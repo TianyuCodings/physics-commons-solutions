@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Verification script for PC-3585 (PC-003585, revised):
+Verification script for PC-3585 (PC-003585, Revision Round 2):
 Origin of the residual specific heat and suppressed thermal transport
 in spin-gapped kappa-(BEDT-TTF)2Cu2(CN)3.
 
@@ -9,20 +9,28 @@ Reproduces and asserts every quantitative claim in SOLUTION.md and CHANGES.md:
   0. Fundamental constants (CODATA 2018) & Jeschke et al. (2012) 5 K structure.
   1. Bulk 2D gapped triplon lower bound on the T -> 0 spin gap Delta_0.
   2. Primary SQUID/NMR susceptibility benchmarks & explicit ESR-to-emu/mol
-     calibration from Miksch et al. (2021) Figs. S2A, S5 & Pustogow (2022) Fig. 3d.
+     calibration from Miksch et al. (2021) Figs. S2A, S5 & Pustogow (2022) Fig. 3d,
+     extracting TOTAL (main + defect) ESR susceptibility for Sample #1 alongside
+     Sample #2 total main-line ESR and Sample #1 shifted-defect-line-only diagnostics.
   3. Independent AF S=1/2 pairs + free spins: entropy sum rule, exact Mellin
-     Wilson-ratio identity, single-point kernel bound, and four analytically
-     certified 4-point dual witnesses (T_chi = 1.90, 2.00, 2.34, 3.83 K).
+     Wilson-ratio identity, single-point kernel bound, and six analytically
+     certified 4-point dual witnesses (T_chi = 1.90, 2.00, 2.34, 3.80, 3.83, 4.50 K).
   4. Two-tier multi-field (B in {0,2,4,6,8} T) linear program over independent
-     AF S=1/2 pairs + free spins (explicit Shimizu 2.9e-4 >60% feasible
-     construction vs. Miksch ESR 10%-21% caps).
+     AF S=1/2 pairs + free spins:
+       - Tier 1 (SQUID): Shimizu 2.90e-4 allows 61.2%-63.0% (explicit >60% construction).
+       - Tier 2 (Total ESR): Sample #1 total main+defect at 3.80-3.83 K (~2.04e-4)
+         caps independent pairs at 51%-60% (0 T witness) / 39%-46% (multi-field LP,
+         with explicit multi-T feasible construction proving higher-T points do not
+         tighten the bound); Sample #2 total main-line ESR at 2.34 K (0.495e-4) caps
+         them at 10%-12%. Shifted-line-only Sample #1 subpopulation diagnostics are
+         segregated explicitly.
   5. Model-class boundary: isolated anisotropic/higher-spin dimers vs. exact
      diagonalization of interacting N_c = 4, 6 Heisenberg clusters (showing
      R_W < 2.6822 and an explicit S=0 -> S=0 plaquette TLS at B = 8 T).
-  6. 1D S=1/2 Heisenberg VBS domain walls (two-tier susceptibility caps +
+  6. 1D S=1/2 Heisenberg VBS domain walls (two-tier SQUID and total-ESR caps +
      bulk-destruction, 8 T saturation, and thermal-transport constraints).
   7. Non-magnetic (S = 0) localized TLS density & STM elastic-coupling window
-     across Lambda_cal in {1, 5, 10} and S=0 fractions f_TLS in {0.4, 0.8, 1.0}.
+     across Lambda_cal in {1, 5, 10} and S=0 fractions f_TLS in {0.4, 0.6, 0.9, 1.0}.
   8. Gapped S = 0 hiding minimax LP on [0.075, 1.5] K.
   9. Exact two-site 63/65Cu NQR (Kobayashi et al. 2020), protonated vs.
      deuterated nuclear Zeeman Schottky, and defect-spin sub-0.3 K upturn.
@@ -192,7 +200,7 @@ chi_squid_saito_10p05K = 4.737e-4  # emu/mol at T = 10.05 K
 chi_squid_saito_300K = 4.912e-4    # emu/mol at T = 300 K
 
 # Saito et al. (2018) single-crystal 13C NMR Knight shift bound (B || a*, outer site):
-#   A_{||a*,out} = 1.59 kOe/mu_B, chemical shift sigma = 117 +- 10 ppm, K(<=4 K) = 0 +- 10 ppm
+#   A_{||a*,out} = 1.59 kOe/mu_B, chemical shift sigma = 117 +- 10 ppm, K(<=3-4 K) = 0 +- 10 ppm
 A_hf_13C_Oe = 1590.0  # Oe / mu_B
 K_over_chi_13C = A_hf_13C_Oe / (NA * muB_cgs)  # mol / emu
 chi_nmr_bulk_ub = 10e-6 / K_over_chi_13C        # emu / mol
@@ -201,7 +209,7 @@ print(f"Static SQUID: Shimizu (2003) chi(1.9 K) = {chi_squid_shimizu_1p9K*1e4:.2
 print(f"Static SQUID: Saito   (2018) chi(2.06 K) = {chi_squid_saito_2p06K*1e4:.3f}e-4, "
       f"chi(10.05 K) = {chi_squid_saito_10p05K*1e4:.3f}e-4, chi(300 K) = {chi_squid_saito_300K*1e4:.3f}e-4 emu/mol")
 print(f"13C NMR Knight shift (Saito 2018): K/chi = {K_over_chi_13C:.4f} mol/emu -> "
-      f"K(<=4 K) = 0 +- 10 ppm bounds uniform chi_bulk(<=4 K) <= {chi_nmr_bulk_ub*1e4:.3f}e-4 emu/mol")
+      f"K(<=3-4 K) = 0 +- 10 ppm bounds uniform chi_bulk <= {chi_nmr_bulk_ub*1e4:.3f}e-4 emu/mol")
 assert abs(K_over_chi_13C - 0.2847) < 0.001
 assert abs(chi_nmr_bulk_ub - 0.351e-4) < 0.005e-4
 
@@ -209,7 +217,7 @@ assert abs(chi_nmr_bulk_ub - 0.351e-4) < 0.005e-4
 # Relative ESR spin susceptibility r(T) = chi_S(T)/chi_S(300 K) in Fig. S2A (S2_ESR_Parameters.eps)
 # is converted to absolute emu/mol in Fig. S5 (S5_SpinGap.eps) by matching T > T* = 6 K (10-300 K)
 # to the Elstner-Singh-Young (1993) [7/7] Pade approximant of the S=1/2 triangular AFH (J = 250 K).
-# Matched Sample #1 (B || a*) points from vector EPS sources:
+# Matched Sample #1 (B || a*) points from vector EPS sources (in exact OriginLab row order):
 s2_main = np.array([
     0.3074, 0.3277, 0.3311, 0.3514, 0.3615, 0.3514, 0.4054,
     0.4020, 0.4561, 0.5676, 0.6689, 0.7230, 0.7736, 0.8007
@@ -219,18 +227,34 @@ s5_main = np.array([
     1.891, 2.140, 2.674, 3.146, 3.401, 3.637, 3.755
 ]) * 1e-4  # emu/mol
 
+# Paired two-Lorentzian fits for Sample #1 (B || a*, T = 3.83-6.71 K) in exact row order:
+# First 3 entries are the 3 paired replicates at T = 3.83 K:
+#   Run 1: 1.438 + 0.621 = 2.059e-4
+#   Run 2: 1.531 + 0.491 = 2.022e-4
+#   Run 3: 1.550 + 0.478 = 2.028e-4
+T_s1_paired = np.array([
+    3.826, 3.826, 3.826, 4.199, 4.402,
+    4.605, 4.808, 5.045, 5.316, 5.858,
+    6.712, 6.712
+])
+s5_main_paired = np.array([
+    1.438, 1.531, 1.550, 1.655, 1.693,
+    1.649, 1.910, 1.891, 2.140, 2.674,
+    3.146, 3.401
+]) * 1e-4  # emu/mol
+s5_def_paired = np.array([
+    0.621, 0.491, 0.478, 0.429, 0.491,
+    0.733, 0.373, 0.509, 0.478, 0.217,
+    0.081, 0.062
+]) * 1e-4  # emu/mol
+s5_tot_paired = s5_main_paired + s5_def_paired
+
 s2_def = np.array([
-    0.1014, 0.1047, 0.1318, 0.0912, 0.1047,
+    0.1318, 0.1047, 0.1014, 0.0912, 0.1047,
     0.1554, 0.0777, 0.1081, 0.1014, 0.0473
 ])
-T_def_s1 = np.array([
-    3.826, 3.826, 3.826, 4.199, 4.402,
-    4.605, 4.808, 5.045, 5.316, 5.858
-])
-s5_def = np.array([
-    0.478, 0.491, 0.621, 0.429, 0.491,
-    0.733, 0.373, 0.509, 0.478, 0.217
-]) * 1e-4  # emu/mol
+T_def_s1 = T_s1_paired[:10]
+s5_def = s5_def_paired[:10]
 
 ratios_main = s5_main / s2_main
 ratios_def = s5_def / s2_def
@@ -239,8 +263,6 @@ chi_300K_esr_std = float(np.std(ratios_main))
 chi_10K_esr = 4.08e-4  # Miksch Fig. S5 at T = 10 K (4.096e-4 at 10.51 K #1, 4.102e-4 at 9.94 K #2)
 
 # Independent cross-check against Miksch SM Eqs. (S2) Arrhenius and (S3) Bulaevskii in S5_SpinGap.eps:
-#   Eq. (S2): chi_S(T) = A * exp(-Delta / T), A = 1.02e-3 emu/mol, Delta = 7.3 K
-#   Eq. (S3): chi_S(T) = alpha * Gamma / T * exp(-Delta / T), alpha = 9.0e-3, Gamma = 4*C_curie = 1.5040, Delta = 12.1 K
 arr_pts = [(2.099, 0.317e-4), (3.115, 0.981e-4), (4.131, 1.745e-4), (5.147, 2.466e-4), (6.163, 3.118e-4)]
 arr_diffs = [abs(1.02e-3 * math.exp(-7.3 / T) - chi_v) for T, chi_v in arr_pts]
 bul_pts = [(2.302, 0.304e-4), (3.996, 1.621e-4), (5.689, 2.820e-4), (7.483, 3.584e-4), (9.786, 4.006e-4)]
@@ -256,23 +278,55 @@ cal_spread_10K_shimizu = chi_squid_shimizu_10K / chi_10K_esr - 1.0
 cal_spread_10K_saito = chi_squid_saito_10p05K / chi_10K_esr - 1.0
 cal_unc_frac = 0.15  # conservative +-15% absolute calibration uncertainty
 
-# Directly measured ESR values (NO Curie extrapolation required):
-# Sample #1 (B || a*, T = 3.826 K, 3 replicate fits; full 3.83-5.32 K scatter):
-chi_s1_3p83K_mean = float(np.mean(s5_def[:3]))
-chi_s1_scatter_min = float(np.min(s5_def[:9]))
-chi_s1_scatter_max = float(np.max(s5_def[:9]))
-chi_s1_3p83K_upper = chi_s1_scatter_max * (1.0 + cal_unc_frac)
-# Sample #1 other orientations from S2_ESR_Parameters.eps * chi_300K_esr:
-chi_s1_b_3p81K = 0.1014 * chi_300K_esr
-chi_s1_c_4p50K = 0.1892 * chi_300K_esr
-# Sample #2 (Tokyo/Kanoda, B || b and B || c, total (BEDT-TTF)_2 ESR susceptibility):
+# -----------------------------------------------------------------------------
+# Direct TOTAL (main + defect) ESR susceptibilities (NO Curie extrapolation):
+# Required for Sample #1 because Miksch et al. (main text p. 278; SM Sec. S2.F)
+# explicitly note that broken-singlet / VBS domain-wall spins away from a Cu2+
+# local moment remain unshifted at B_main (directly seen in Figs. 3B & S13 at 25-50 mK).
+# -----------------------------------------------------------------------------
+# Sample #1 B || a* at 3.83 K (3 paired replicates: 2.059, 2.022, 2.028 e-4):
+chi_s1_tot_3p83K_reps = s5_tot_paired[:3]
+chi_s1_tot_3p83K_mean = float(np.mean(chi_s1_tot_3p83K_reps))
+chi_s1_tot_3p83K_std = float(np.std(chi_s1_tot_3p83K_reps))
+chi_s1_tot_3p83K_max = float(np.max(chi_s1_tot_3p83K_reps))
+chi_s1_tot_3p83K_cal15 = chi_s1_tot_3p83K_mean * (1.0 + cal_unc_frac)
+chi_s1_tot_3p83K_max_cal15 = chi_s1_tot_3p83K_max * (1.0 + cal_unc_frac)
+# Cross-check with unpaired 4th duplicate main point (1.531e-4) included in main mean:
+chi_s1_tot_3p83K_4m3d = float(np.mean([1.438e-4, 1.531e-4, 1.550e-4, 1.531e-4]) + np.mean(s5_def_paired[:3]))
+assert abs(chi_s1_tot_3p83K_4m3d / chi_s1_tot_3p83K_mean - 1.0) < 0.004
+
+# Sample #1 other axes TOTAL (main + defect) from S2_ESR_Parameters.eps * chi_300K_esr:
+#   B || b at 3.80 K: r_main = 0.3277, r_def = 0.1014 -> r_tot = 0.4291
+#   B || c at 4.50 K: r_main = 0.3412, r_def = 0.1892 -> r_tot = 0.5304
+chi_s1_b_main_3p80K = 0.3277 * chi_300K_esr
+chi_s1_b_def_3p80K = 0.1014 * chi_300K_esr
+chi_s1_b_tot_3p80K = chi_s1_b_main_3p80K + chi_s1_b_def_3p80K
+chi_s1_b_tot_3p80K_cal15 = chi_s1_b_tot_3p80K * (1.0 + cal_unc_frac)
+
+chi_s1_c_main_4p50K = 0.3412 * chi_300K_esr
+chi_s1_c_def_4p50K = 0.1892 * chi_300K_esr
+chi_s1_c_tot_4p50K = chi_s1_c_main_4p50K + chi_s1_c_def_4p50K
+chi_s1_c_tot_4p50K_cal15 = chi_s1_c_tot_4p50K * (1.0 + cal_unc_frac)
+
+# Sample #2 (Tokyo/Kanoda, B || b and B || c, single-line TOTAL main-line (BEDT-TTF)_2 ESR):
+# Includes both bulk thermal tail and ALL unshifted broken-singlet / domain-wall spins at B_main;
+# any shifted Cu2+-adjacent line is below detection threshold (Miksch SM Sec. S2.A).
 T_s2_b, chi_s2_b = 2.286, 0.525e-4
 T_s2_c, chi_s2_c = 2.387, 0.466e-4
 T_s2_mean = 0.5 * (T_s2_b + T_s2_c)
 chi_s2_mean = 0.5 * (chi_s2_b + chi_s2_c)
 chi_s2_upper = chi_s2_mean * (1.0 + cal_unc_frac)
 
-# Pustogow (2022) Solids 3, Fig. 3d Curie 1/T extrapolation through Sample #1 defect points:
+# -----------------------------------------------------------------------------
+# Shifted-defect-line-only subpopulation diagnostics for Sample #1
+# (bounds ONLY Cu2+-adjacent shifted defects, NOT unshifted main-line pairs!):
+# -----------------------------------------------------------------------------
+chi_s1_def_3p83K_mean = float(np.mean(s5_def[:3]))
+chi_s1_def_scatter_min = float(np.min(s5_def[:9]))
+chi_s1_def_scatter_max = float(np.max(s5_def[:9]))
+chi_s1_def_3p83K_upper = chi_s1_def_scatter_max * (1.0 + cal_unc_frac)
+
+# Pustogow (2022) Solids 3, Fig. 3d Curie 1/T extrapolation through Sample #1 shifted defect points:
 # Exact vector fit of dashed curve: chi_def(T) / chi(10 K) = 0.500 / T
 C_def_s1_nom = 0.500 * chi_10K_esr              # 2.040e-4 emu K/mol
 n_def_s1_nom = C_def_s1_nom / C_curie           # 0.0543% per dimer
@@ -284,40 +338,46 @@ chi_s1_curie_2K_min = float(np.min(T_def_s1[:9] * s5_def[:9])) / 2.0
 chi_s1_curie_2K_max = float(np.max(T_def_s1[:9] * s5_def[:9])) / 2.0
 chi_s1_curie_2K_lo_cal = chi_s1_curie_2K_min * (1.0 - cal_unc_frac)
 chi_s1_curie_2K_hi_cal = chi_s1_curie_2K_max * (1.0 + cal_unc_frac)
-chi_s2_curie_2K_nom = chi_s2_mean * (T_s2_mean / 2.0)
-chi_s2_curie_2K_upper = chi_s2_curie_2K_nom * (1.0 + cal_unc_frac)
 
-print(f"Miksch Fig. S2A -> Fig. S5 exact scale factor:")
+print("Miksch Fig. S2A -> Fig. S5 exact scale factor:")
 print(f"  chi_S(300 K) = ({chi_300K_esr*1e4:.4f} +- {chi_300K_esr_std*1e4:.4f})e-4 emu/mol (14 main pts); "
       f"({np.mean(ratios_def)*1e4:.4f} +- {np.std(ratios_def)*1e4:.4f})e-4 (10 defect pts)")
 print(f"  Cross-check vs SM Eq. (S2) Arrhenius max diff = {max(arr_diffs)*1e4:.4f}e-4, "
       f"Eq. (S3) Bulaevskii max diff = {max(bul_diffs)*1e4:.4f}e-4 emu/mol")
 print(f"  Scale spread vs SQUID: 300 K (+{cal_spread_300K_shimizu*100:.1f}%, +{cal_spread_300K_saito*100:.1f}%); "
       f"10 K (+{cal_spread_10K_shimizu*100:.1f}%, +{cal_spread_10K_saito*100:.1f}%) -> propagate +-15% cal unc.")
-print(f"Direct ESR (NO Curie extrapolation):")
-print(f"  Sample #1 (B||a*, 3.83 K resolved defect): mean = {chi_s1_3p83K_mean*1e4:.3f}e-4, "
-      f"3.83-5.32 K scatter = [{chi_s1_scatter_min*1e4:.3f}, {chi_s1_scatter_max*1e4:.3f}]e-4, "
-      f"max+15% cal = {chi_s1_3p83K_upper*1e4:.3f}e-4 emu/mol")
-print(f"  Sample #1 (other axes): B||b (3.81 K) = {chi_s1_b_3p81K*1e4:.3f}e-4, B||c (4.50 K) = {chi_s1_c_4p50K*1e4:.3f}e-4 emu/mol")
-print(f"  Sample #2 (B||b,c, {T_s2_mean:.2f} K TOTAL ET ESR): mean = {chi_s2_mean*1e4:.3f}e-4, "
+print("Direct TOTAL (main + defect) ESR susceptibilities (NO Curie extrapolation):")
+print(f"  Sample #1 (B||a*, 3.83 K, 3 paired fits): {np.round(chi_s1_tot_3p83K_reps*1e4, 3)}e-4 -> "
+      f"mean = {chi_s1_tot_3p83K_mean*1e4:.3f}e-4 (+- {chi_s1_tot_3p83K_std*1e4:.3f}e-4; "
+      f"ratio to chi(10 K) = {chi_s1_tot_3p83K_mean/chi_10K_esr:.3f}, matching Pustogow Fig. 3d open squares)")
+print(f"    mean+15% cal = {chi_s1_tot_3p83K_cal15*1e4:.3f}e-4, max rep = {chi_s1_tot_3p83K_max*1e4:.3f}e-4, "
+      f"max+15% cal = {chi_s1_tot_3p83K_max_cal15*1e4:.3f}e-4 emu/mol (4m+3d check: {chi_s1_tot_3p83K_4m3d*1e4:.3f}e-4)")
+print(f"  Sample #1 (B||b, 3.80 K): main={chi_s1_b_main_3p80K*1e4:.3f} + def={chi_s1_b_def_3p80K*1e4:.3f} = "
+      f"{chi_s1_b_tot_3p80K*1e4:.3f}e-4 (+15% cal: {chi_s1_b_tot_3p80K_cal15*1e4:.3f}e-4) emu/mol")
+print(f"  Sample #1 (B||c, 4.50 K): main={chi_s1_c_main_4p50K*1e4:.3f} + def={chi_s1_c_def_4p50K*1e4:.3f} = "
+      f"{chi_s1_c_tot_4p50K*1e4:.3f}e-4 (+15% cal: {chi_s1_c_tot_4p50K_cal15*1e4:.3f}e-4) emu/mol")
+print(f"  Sample #2 (B||b,c, {T_s2_mean:.2f} K TOTAL main-line ET ESR): mean = {chi_s2_mean*1e4:.3f}e-4, "
       f"+15% cal = {chi_s2_upper*1e4:.3f}e-4 emu/mol (Bulaevskii intrinsic tail at 2.30 K = 0.304e-4)")
-print(f"Curie 1/T extrapolation to 2.0 K (Pustogow 2022 Fig. 3d, chi_def/chi(10 K) = 0.500/T):")
-print(f"  Sample #1: C_def = {C_def_s1_nom*1e4:.3f}e-4 emu K/mol (n_def = {n_def_s1_nom*100:.4f}%, "
-      f"pt range {np.min(n_def_s1_pts)*100:.4f}%-{np.max(n_def_s1_pts)*100:.4f}%)")
-print(f"  Sample #1 chi_def^Curie(2.0 K) = {chi_s1_curie_2K_nom*1e4:.3f}e-4 "
-      f"(Shimizu 10 K scale: {chi_s1_curie_2K_shimizu*1e4:.3f}e-4, Saito: {chi_s1_curie_2K_saito*1e4:.3f}e-4; "
-      f"scatter: [{chi_s1_curie_2K_min*1e4:.3f}, {chi_s1_curie_2K_max*1e4:.3f}]e-4; "
-      f"scatter +-15% cal: [{chi_s1_curie_2K_lo_cal*1e4:.3f}, {chi_s1_curie_2K_hi_cal*1e4:.3f}]e-4)")
-print(f"  Sample #2 Curie-scaled total <= {chi_s2_curie_2K_nom*1e4:.3f}e-4 (+15% cal: {chi_s2_curie_2K_upper*1e4:.3f}e-4) emu/mol")
+print("Shifted-defect-line-only subpopulation diagnostics (Sample #1; Cu2+-adjacent only, NOT unshifted main-line pairs):")
+print(f"  Direct 3.83 K shifted defect line: mean = {chi_s1_def_3p83K_mean*1e4:.3f}e-4, "
+      f"3.83-5.32 K scatter = [{chi_s1_def_scatter_min*1e4:.3f}, {chi_s1_def_scatter_max*1e4:.3f}]e-4, "
+      f"max+15% cal = {chi_s1_def_3p83K_upper*1e4:.3f}e-4 emu/mol")
+print(f"  Pustogow Fig. 3d Curie extrap. (2.0 K): C_def = {C_def_s1_nom*1e4:.3f}e-4 emu K/mol "
+      f"(n_def = {n_def_s1_nom*100:.4f}%, pt range {np.min(n_def_s1_pts)*100:.4f}%-{np.max(n_def_s1_pts)*100:.4f}%), "
+      f"chi_def^Curie(2.0 K) = {chi_s1_curie_2K_nom*1e4:.3f}e-4 "
+      f"(scatter +-15% cal: [{chi_s1_curie_2K_lo_cal*1e4:.3f}, {chi_s1_curie_2K_hi_cal*1e4:.3f}]e-4)")
 
 assert abs(chi_300K_esr - 4.695e-4) < 0.01e-4
-assert abs(chi_s1_3p83K_mean - 0.530e-4) < 0.005e-4
+assert abs(chi_s1_tot_3p83K_mean - 2.0363e-4) < 0.005e-4
+assert abs(chi_s1_b_tot_3p80K - 2.015e-4) < 0.005e-4
+assert abs(chi_s1_c_tot_4p50K - 2.490e-4) < 0.005e-4
 assert abs(chi_s2_mean - 0.4955e-4) < 0.005e-4
+assert abs(chi_s1_def_3p83K_mean - 0.530e-4) < 0.005e-4
 assert abs(chi_s1_curie_2K_nom - 1.020e-4) < 0.005e-4
 
 
 # =============================================================================
-# 3. Independent AF S=1/2 Pairs + Free Spins: Sum Rule, Mellin & 4 Witnesses
+# 3. Independent AF S=1/2 Pairs + Free Spins: Sum Rule, Mellin & 6 Witnesses
 # =============================================================================
 print("\n=== 3. Independent AF S=1/2 Pairs + Free Spins: Analytical Bounds ===")
 
@@ -379,7 +439,7 @@ print(f"Single-point kernel bound: lambda=2.0 -> R_W^min={RW_lam2:.4f} (x*={x_la
 assert abs(RW_lam2 - 1.5964) < 0.001
 assert abs(RW_lam_opt - 1.6203) < 0.001
 
-# 3D. Analytically certified 4-point dual witnesses at T_chi = 1.90, 2.00, 2.34, 3.83 K
+# 3D. Analytically certified 4-point dual witnesses at T_chi = 1.90, 2.00, 2.34, 3.80, 3.83, 4.50 K
 def c_dimer_0_mJ(J, T):
     x = np.asarray(J, dtype=float) / T
     ex = np.exp(-np.clip(x, 0.0, 700.0))
@@ -402,10 +462,7 @@ def certify_witness(T_chi, T_wit, w_wit, J_tail, n_grid=1500001):
     w_wit = np.asarray(w_wit, dtype=float)
     a_rates = 1.0 / T_wit - 1.0 / T_chi
     assert np.all(a_rates > 0.0)
-    # R(J) = sum_k c_k * J^2 * [(1 + 3 e^{-J/T_chi}) / (1 + 3 e^{-J/T_k})^2] * e^{-a_k J}
-    # where chi_dimer(J, T_chi) = (8 C_curie / T_chi) * e^{-J/T_chi} / (1 + 3 e^{-J/T_chi})
     c_pref = (w_wit * 3.0 * R * 1e3 / (T_wit ** 3)) / (8.0 * C_curie / T_chi)
-    # Verify exact algebraic identity at a test point J = 2.5 K:
     J_chk = 2.5
     r_direct = float(sum(w_wit[k] * c_dimer_0_mJ(J_chk, T_wit[k]) for k in range(len(T_wit))) / chi_dimer_emu(J_chk, T_chi))
     r_alg = float(np.sum(
@@ -415,15 +472,12 @@ def certify_witness(T_chi, T_wit, w_wit, J_tail, n_grid=1500001):
     ))
     assert abs(r_direct - r_alg) < 1e-12
 
-    # Analytical tail bound for ALL J >= J_tail (valid once J_tail > max_k(2 / a_k)):
     assert np.all(2.0 / a_rates < J_tail)
     tail_ub = (1.0 + 3.0 * math.exp(-J_tail / T_chi)) * float(
         np.sum(c_pref * (J_tail ** 2) * np.exp(-a_rates * J_tail))
     )
     assert tail_ub < 1.0
 
-    # Analytical global Lipschitz constant L_ana on ALL J in [0, inf):
-    # |f_k'(J)| <= 4 * [2/(e*a_k) + (a_k + 3/(4*T_chi) + 3/(2*T_k)) * 4/(e^2 * a_k^2)]
     L_ana = float(np.sum(
         c_pref * 4.0 * (
             2.0 / (math.e * a_rates)
@@ -449,51 +503,63 @@ def certify_witness(T_chi, T_wit, w_wit, J_tail, n_grid=1500001):
 
 T_wit_std = np.array([0.3, 0.6, 1.0, 1.5])
 witness_specs = [
-    ("Shimizu SQUID T=1.90 K", 1.90, np.array([0.783, 0.971, 1.181, 0.720]) * 1e-5, 35.6),
-    ("Reference T=2.00 K",     2.00, np.array([0.728, 0.977, 1.076, 0.906]) * 1e-5, 30.0),
-    ("Miksch #2 T=2.34 K",     2.34, np.array([0.605, 0.927, 0.757, 1.393]) * 1e-5, 30.0),
-    ("Miksch #1 T=3.83 K",     3.83, np.array([0.362, 0.709, 0.000, 2.067]) * 1e-5, 30.0),
+    ("Shimizu SQUID T=1.90 K",   1.90, np.array([0.783, 0.971, 1.181, 0.720]) * 1e-5, 35.6),
+    ("Reference T=2.00 K",       2.00, np.array([0.728, 0.977, 1.076, 0.906]) * 1e-5, 30.0),
+    ("Miksch #2 T=2.34 K",       2.34, np.array([0.605, 0.927, 0.757, 1.393]) * 1e-5, 30.0),
+    ("Miksch #1 B||b T=3.80 K",  3.80, np.array([0.364, 0.715, 0.000, 2.072]) * 1e-5, 30.0),
+    ("Miksch #1 B||a* T=3.83 K", 3.83, np.array([0.362, 0.709, 0.000, 2.067]) * 1e-5, 30.0),
+    ("Miksch #1 B||c T=4.50 K",  4.50, np.array([0.318, 0.596, 0.000, 1.928]) * 1e-5, 30.0),
 ]
 witness_res = {}
 print("Analytically certified 4-point dual witnesses (independent AF S=1/2 pairs + free spins):")
 for label, T_chi, w_vec, J_tail in witness_specs:
     res = certify_witness(T_chi, T_wit_std, w_vec, J_tail)
     witness_res[T_chi] = res
-    print(f"  [{label}] sum_w={res['sum_w']:.5e} (R_W^wit={res['RW_wit']:.4f}), "
+    print(f"  [{label:24s}] sum_w={res['sum_w']:.5e} (R_W^wit={res['RW_wit']:.4f}), "
           f"L_ana={res['L_ana']:.2f} K^-1, max_r={res['max_r']:.6f} @ J={res['J_max']:.4f} K, "
           f"lip_ub={res['lip_ub']:.6f} < 1, tail_ub(J>={J_tail} K)={res['tail_ub']:.4f} < 1")
 
-# Print inverted two-tier witness caps on gamma_pair:
 w190 = witness_res[1.90]["sum_w"]
 w200 = witness_res[2.00]["sum_w"]
 w234 = witness_res[2.34]["sum_w"]
+w380 = witness_res[3.80]["sum_w"]
 w383 = witness_res[3.83]["sum_w"]
+w450 = witness_res[4.50]["sum_w"]
 
 print("Two-tier dual-witness caps on independent AF S=1/2 pairs + free spins:")
 caps_witness = [
-    (f"Tier 1a: Shimizu SQUID (1.90 K, {chi_squid_shimizu_1p9K*1e4:.2f}e-4)",        chi_squid_shimizu_1p9K, w190),
-    (f"Tier 1b: Shimizu SQUID (2.00 K wit, {chi_squid_shimizu_1p9K*1e4:.2f}e-4)",    chi_squid_shimizu_1p9K, w200),
-    (f"Tier 1c: Saito SQUID   (2.00 K wit, {chi_squid_saito_2p06K*1e4:.3f}e-4)",     chi_squid_saito_2p06K,  w200),
-    (f"Tier 2a: Miksch #1 direct (3.83 K mean, {chi_s1_3p83K_mean*1e4:.3f}e-4)",     chi_s1_3p83K_mean,      w383),
-    (f"Tier 2b: Miksch #1 direct (3.83 K max sc, {chi_s1_scatter_max*1e4:.3f}e-4)",  chi_s1_scatter_max,     w383),
-    (f"Tier 2c: Miksch #1 direct (max sc +15% cal, {chi_s1_3p83K_upper*1e4:.3f}e-4)",chi_s1_3p83K_upper,     w383),
-    (f"Tier 2d: Miksch #2 direct (2.34 K mean, {chi_s2_mean*1e4:.3f}e-4)",           chi_s2_mean,            w234),
-    (f"Tier 2e: Miksch #2 direct (2.34 K +15% cal, {chi_s2_upper*1e4:.3f}e-4)",      chi_s2_upper,           w234),
-    (f"Tier 2f: Miksch #1 Curie  (2.00 K nom, {chi_s1_curie_2K_nom*1e4:.3f}e-4)",    chi_s1_curie_2K_nom,    w200),
-    (f"Tier 2g: Miksch #1 Curie  (2.00 K max+cal, {chi_s1_curie_2K_hi_cal*1e4:.3f}e-4)", chi_s1_curie_2K_hi_cal, w200),
+    (f"Tier 1a: Shimizu SQUID (1.90 K, {chi_squid_shimizu_1p9K*1e4:.3f}e-4)",            chi_squid_shimizu_1p9K,    w190),
+    (f"Tier 1b: Shimizu SQUID (2.00 K wit, {chi_squid_shimizu_1p9K*1e4:.3f}e-4)",        chi_squid_shimizu_1p9K,    w200),
+    (f"Tier 1c: Saito SQUID   (2.00 K wit, {chi_squid_saito_2p06K*1e4:.3f}e-4)",         chi_squid_saito_2p06K,     w200),
+    (f"Tier 2a: Miksch #1 TOTAL B||a* (3.83 K mean, {chi_s1_tot_3p83K_mean*1e4:.3f}e-4)",chi_s1_tot_3p83K_mean,     w383),
+    (f"Tier 2a': Miksch #1 TOTAL B||a* (3.83 K max, {chi_s1_tot_3p83K_max*1e4:.3f}e-4)", chi_s1_tot_3p83K_max,      w383),
+    (f"Tier 2b: Miksch #1 TOTAL B||a* (+15% cal, {chi_s1_tot_3p83K_cal15*1e4:.3f}e-4)",  chi_s1_tot_3p83K_cal15,    w383),
+    (f"Tier 2b': Miksch #1 TOTAL B||a* (max+15%, {chi_s1_tot_3p83K_max_cal15*1e4:.3f}e-4)", chi_s1_tot_3p83K_max_cal15, w383),
+    (f"Tier 2c: Miksch #1 TOTAL B||b (3.80 K, {chi_s1_b_tot_3p80K*1e4:.3f}e-4)",         chi_s1_b_tot_3p80K,        w380),
+    (f"Tier 2c': Miksch #1 TOTAL B||b (+15% cal, {chi_s1_b_tot_3p80K_cal15*1e4:.3f}e-4)",chi_s1_b_tot_3p80K_cal15,  w380),
+    (f"Tier 2d: Miksch #1 TOTAL B||c (4.50 K, {chi_s1_c_tot_4p50K*1e4:.3f}e-4)",         chi_s1_c_tot_4p50K,        w450),
+    (f"Tier 2d': Miksch #1 TOTAL B||c (+15% cal, {chi_s1_c_tot_4p50K_cal15*1e4:.3f}e-4)",chi_s1_c_tot_4p50K_cal15,  w450),
+    (f"Tier 2e: Miksch #2 TOTAL main (2.34 K mean, {chi_s2_mean*1e4:.3f}e-4)",           chi_s2_mean,               w234),
+    (f"Tier 2f: Miksch #2 TOTAL main (2.34 K+15%, {chi_s2_upper*1e4:.3f}e-4)",           chi_s2_upper,              w234),
+    (f"Sub-2s1: Miksch #1 shifted ONLY (3.83 K mean, {chi_s1_def_3p83K_mean*1e4:.3f}e-4)",   chi_s1_def_3p83K_mean, w383),
+    (f"Sub-2s1': Miksch #1 shifted ONLY (max+15%, {chi_s1_def_3p83K_upper*1e4:.3f}e-4)",     chi_s1_def_3p83K_upper,w383),
+    (f"Sub-2s2: Miksch #1 shifted Curie (2.00 K nom, {chi_s1_curie_2K_nom*1e4:.3f}e-4)",     chi_s1_curie_2K_nom,   w200),
+    (f"Sub-2s2': Miksch #1 shifted Curie (max+15%, {chi_s1_curie_2K_hi_cal*1e4:.3f}e-4)",    chi_s1_curie_2K_hi_cal,w200),
 ]
 for name, chi_cap, sw in caps_witness:
     g_cap = chi_cap / sw
-    print(f"  {name:55s}: gamma_pair <= {g_cap:5.2f} mJ/(mol K^2) ({g_cap/gamma_exp*100:5.1f}% of 12.6)")
+    print(f"  {name:62s}: gamma_pair <= {g_cap:5.2f} mJ/(mol K^2) ({g_cap/gamma_exp*100:5.1f}% of 12.6)")
 
-# Verify Reviewer #1's exact check: Shimizu 2.90e-4 allows > 62% of 12.6!
+# Verify Tier-1 SQUID check: Shimizu 2.90e-4 allows > 62% of 12.6
 assert 7.90 < chi_squid_shimizu_1p9K / w190 < 7.96
 assert 7.85 < chi_squid_shimizu_1p9K / w200 < 7.89
-# Verify Tier-2 direct Miksch ESR caps are strictly < 22% of 12.6:
-assert chi_s1_3p83K_mean / w383 < 1.75
-assert chi_s1_3p83K_upper / w383 < 2.75
-assert chi_s2_upper / w234 < 1.60
-assert chi_s1_curie_2K_nom / w200 < 2.80
+# Verify Round 2 Sample #1 TOTAL witness (~51.5% at 2.036e-4, ~59.2% at +15% cal):
+assert 6.45 < chi_s1_tot_3p83K_mean / w383 < 6.53
+assert 0.51 < (chi_s1_tot_3p83K_mean / w383) / gamma_exp < 0.525
+assert 7.42 < chi_s1_tot_3p83K_cal15 / w383 < 7.50
+# Verify Sample #2 TOTAL main-line witness (~10.7%-12.3%):
+assert 1.33 < chi_s2_mean / w234 < 1.37
+assert 1.53 < chi_s2_upper / w234 < 1.58
 
 
 # =============================================================================
@@ -518,7 +584,7 @@ nJ = len(J_lp)
 T_lp = np.linspace(0.3, 1.5, 19)
 Bs_lp = [0.0, 2.0, 4.0, 6.0, 8.0]
 A_CB = {B: np.array([[c_dimer_B_mJ(float(J), float(T), B) for J in J_lp] for T in T_lp]) for B in Bs_lp}
-c_chi = {T_c: chi_dimer_emu(J_lp, T_c) for T_c in (1.90, 2.00, 2.06, 2.34, 3.83, 4.50, 6.00)}
+c_chi = {T_c: chi_dimer_emu(J_lp, T_c) for T_c in (1.90, 2.00, 2.06, 2.34, 3.80, 3.83, 4.50, 6.00)}
 
 # 4A. Forward LP: matching 100% of gamma = 12.6 +- tol (with physical spin conservation 2*sum(rho) <= 1)
 print("4A. Forward LP (100% of gamma = 12.6 +- tol, 2*sum(rho) <= 1):")
@@ -558,26 +624,28 @@ for tol in (0.10, 0.20, 0.30):
     assert res_n.fun > 0.0095
 
 # 4B. Inverse Multi-Field LP: maximize uniform floor g_min <= C(T, B)/T across ALL T in [0.3, 1.5] K, B in {0..8} T
-#     subject to chi(T_chi) <= chi_cap and physical spin conservation 2*sum(rho) <= 1.
-#     Variables: x = [rho_0, ..., rho_{nJ-1}, g_min].
 print("4B. Inverse Multi-Field LP (max uniform floor g_min across [0.3, 1.5] K & 0..8 T, 2*sum(rho) <= 1):")
 A_stack_all = np.vstack([A_CB[B] for B in Bs_lp])
 n_rows = A_stack_all.shape[0]
 
-def solve_max_floor_lp(T_chi, chi_cap, flat_ratio=None):
+def solve_max_floor_lp(T_chi, chi_cap, flat_ratio=None, extra_chi_cons=None):
     """
     Maximize g_min s.t. C(T,B)/T >= g_min (all T, B),
     optional C(T,B)/T <= flat_ratio * g_min,
-    chi(T_chi) <= chi_cap, and 2*sum(rho) <= 1.
+    chi(T_chi) <= chi_cap, optional extra (T_k, chi_k) constraints, and 2*sum(rho) <= 1.
     """
     c_obj = np.zeros(nJ + 1)
     c_obj[-1] = -1.0  # maximize g_min
     rows = [
-        np.hstack([-A_stack_all, np.ones((n_rows, 1))]),                  # -A*rho + g_min <= 0
-        np.hstack([c_chi[T_chi][None, :], np.zeros((1, 1))]),             # chi(T_chi) <= chi_cap
-        np.hstack([2.0 * np.ones((1, nJ)), np.zeros((1, 1))]),            # 2*sum(rho) <= 1
+        np.hstack([-A_stack_all, np.ones((n_rows, 1))]),
+        np.hstack([chi_dimer_emu(J_lp, T_chi)[None, :], np.zeros((1, 1))]),
+        np.hstack([2.0 * np.ones((1, nJ)), np.zeros((1, 1))]),
     ]
     rhs = [np.zeros(n_rows), np.array([chi_cap]), np.array([1.0])]
+    if extra_chi_cons:
+        for Tk, ck in extra_chi_cons:
+            rows.append(np.hstack([chi_dimer_emu(J_lp, Tk)[None, :], np.zeros((1, 1))]))
+            rhs.append(np.array([ck]))
     if flat_ratio is not None:
         rows.append(np.hstack([A_stack_all, -flat_ratio * np.ones((n_rows, 1))]))
         rhs.append(np.zeros(n_rows))
@@ -589,28 +657,53 @@ def solve_max_floor_lp(T_chi, chi_cap, flat_ratio=None):
     return g_min, float(vals.max()), float(2.0 * np.sum(rho)), float(c_chi[6.00] @ rho), rho
 
 inv_cases = [
-    (f"Tier 1a: Shimizu SQUID (1.90 K, {chi_squid_shimizu_1p9K*1e4:.2f}e-4)",        1.90, chi_squid_shimizu_1p9K),
-    (f"Tier 1b: Shimizu SQUID (2.00 K, {chi_squid_shimizu_1p9K*1e4:.2f}e-4)",        2.00, chi_squid_shimizu_1p9K),
-    (f"Tier 1c: Saito SQUID   (2.06 K, {chi_squid_saito_2p06K*1e4:.3f}e-4)",         2.06, chi_squid_saito_2p06K),
-    (f"Tier 2a: Miksch #1 direct (3.83 K mean, {chi_s1_3p83K_mean*1e4:.3f}e-4)",     3.83, chi_s1_3p83K_mean),
-    (f"Tier 2b: Miksch #1 direct (3.83 K max,  {chi_s1_scatter_max*1e4:.3f}e-4)",    3.83, chi_s1_scatter_max),
-    (f"Tier 2c: Miksch #1 direct (max+15% cal, {chi_s1_3p83K_upper*1e4:.3f}e-4)",    3.83, chi_s1_3p83K_upper),
-    (f"Tier 2d: Miksch #1 B||c   (4.50 K,      {chi_s1_c_4p50K*1e4:.3f}e-4)",        4.50, chi_s1_c_4p50K),
-    (f"Tier 2e: Miksch #2 direct (2.34 K mean, {chi_s2_mean*1e4:.3f}e-4)",           2.34, chi_s2_mean),
-    (f"Tier 2f: Miksch #2 direct (2.34 K+15%,  {chi_s2_upper*1e4:.3f}e-4)",          2.34, chi_s2_upper),
-    (f"Tier 2g: Miksch #1 Curie  (2.00 K nom,  {chi_s1_curie_2K_nom*1e4:.3f}e-4)",   2.00, chi_s1_curie_2K_nom),
-    (f"Tier 2h: Miksch #1 Curie  (2.00 K max+, {chi_s1_curie_2K_hi_cal*1e4:.3f}e-4)",2.00, chi_s1_curie_2K_hi_cal),
+    ("Tier 1a: Shimizu SQUID (1.90 K, 2.900e-4)",               1.90, chi_squid_shimizu_1p9K),
+    ("Tier 1b: Shimizu SQUID (2.00 K, 2.900e-4)",               2.00, chi_squid_shimizu_1p9K),
+    ("Tier 1c: Saito SQUID   (2.06 K, 2.612e-4)",               2.06, chi_squid_saito_2p06K),
+    ("Tier 2a: Miksch #1 TOTAL B||a* (3.83 K mean, 2.036e-4)",  3.83, chi_s1_tot_3p83K_mean),
+    ("Tier 2a': Miksch #1 TOTAL B||a* (3.83 K max, 2.059e-4)",  3.83, chi_s1_tot_3p83K_max),
+    ("Tier 2b: Miksch #1 TOTAL B||a* (+15% cal, 2.342e-4)",     3.83, chi_s1_tot_3p83K_cal15),
+    ("Tier 2b': Miksch #1 TOTAL B||a* (max+15%, 2.368e-4)",     3.83, chi_s1_tot_3p83K_max_cal15),
+    ("Tier 2c: Miksch #1 TOTAL B||b (3.80 K, 2.015e-4)",        3.80, chi_s1_b_tot_3p80K),
+    ("Tier 2c': Miksch #1 TOTAL B||b (+15% cal, 2.317e-4)",     3.80, chi_s1_b_tot_3p80K_cal15),
+    ("Tier 2d: Miksch #1 TOTAL B||c (4.50 K, 2.490e-4)",        4.50, chi_s1_c_tot_4p50K),
+    ("Tier 2d': Miksch #1 TOTAL B||c (+15% cal, 2.864e-4)",     4.50, chi_s1_c_tot_4p50K_cal15),
+    ("Tier 2e: Miksch #2 TOTAL main (2.34 K mean, 0.495e-4)",   2.34, chi_s2_mean),
+    ("Tier 2f: Miksch #2 TOTAL main (2.34 K+15%, 0.570e-4)",    2.34, chi_s2_upper),
+    ("Sub-2s1: Miksch #1 shifted ONLY (3.83 K mean, 0.530e-4)", 3.83, chi_s1_def_3p83K_mean),
+    ("Sub-2s1': Miksch #1 shifted ONLY (max+15%, 0.843e-4)",    3.83, chi_s1_def_3p83K_upper),
+    ("Sub-2s2: Miksch #1 shifted Curie (2.00 K nom, 1.020e-4)", 2.00, chi_s1_curie_2K_nom),
+    ("Sub-2s2': Miksch #1 shifted Curie (max+15%, 1.941e-4)",   2.00, chi_s1_curie_2K_hi_cal),
 ]
 inv_results = {}
 for idx_case, (name, T_c, cap) in enumerate(inv_cases):
     g_min, g_max, n_sp, chi6, rho = solve_max_floor_lp(T_c, cap, flat_ratio=None)
-    inv_results[idx_case] = (g_min, g_max, n_sp, chi6)
-    print(f"  {name:54s}: max g_min={g_min:5.2f} ({g_min/gamma_exp*100:5.1f}%), "
+    inv_results[idx_case] = (g_min, g_max, n_sp, chi6, rho)
+    print(f"  {name:58s}: max g_min={g_min:5.2f} ({g_min/gamma_exp*100:5.1f}%), "
           f"max C/T={g_max:5.2f}, n_spin={n_sp*100:.2f}%, chi(6K)={chi6*1e4:.2f}e-4")
 
-# Also construct explicit dilute (minimum-n_spin) feasible distributions achieving >= 60.0% of 12.6
-# within a +-10% flat band (C/T in [7.56, 9.24]) across all T in [0.3, 1.5] K & B in {0..8} T,
-# while satisfying both chi(T_chi) <= 2.90e-4 and chi(6 K) <= 3.62e-4 (Saito 6.05 K SQUID):
+# Multi-T check on Sample #1 B || a* TOTAL curve across ALL 9 temperatures (3.83-6.71 K)
+# AND flat (+-10% band, flat_ratio = 1.2222) explicit feasible solution under Sample #1 total ESR:
+s1_higher_T_cons = [
+    (float(T_s1_paired[k]), float(s5_tot_paired[k])) for k in range(3, 11)
+]
+g_s1_multiT, gmax_s1_mT, nsp_s1_mT, chi6_s1_mT, rho_s1_mT = solve_max_floor_lp(
+    3.83, chi_s1_tot_3p83K_mean, flat_ratio=None, extra_chi_cons=s1_higher_T_cons
+)
+g_s1_flat, gmax_s1_fl, nsp_s1_fl, chi6_s1_fl, rho_s1_fl = solve_max_floor_lp(
+    3.83, chi_s1_tot_3p83K_mean, flat_ratio=1.2222, extra_chi_cons=s1_higher_T_cons
+)
+chi19_s1_fl = float(c_chi[1.90] @ rho_s1_fl)
+print(f"  Sample #1 multi-T (3.83-6.71 K) check: max g_min={g_s1_multiT:.3f} ({g_s1_multiT/gamma_exp*100:.2f}%), "
+      f"unchanged from single-T 3.83 K ({inv_results[3][0]:.3f})")
+print(f"  Sample #1 explicit flat (+-10%) multi-T feasible: C/T in [{g_s1_flat:.2f}, {gmax_s1_fl:.2f}] "
+      f"({g_s1_flat/gamma_exp*100:.1f}%-{gmax_s1_fl/gamma_exp*100:.1f}%), n_spin={nsp_s1_fl*100:.3f}%, "
+      f"chi(1.9K)={chi19_s1_fl*1e4:.3f}e-4, chi(3.83K)={float(c_chi[3.83]@rho_s1_fl)*1e4:.3f}e-4, "
+      f"chi(6K)={chi6_s1_fl*1e4:.3f}e-4")
+assert abs(g_s1_multiT - inv_results[3][0]) < 1e-6
+assert g_s1_flat / gamma_exp > 0.39 and nsp_s1_fl < 0.006 and chi19_s1_fl < chi_squid_shimizu_1p9K
+
+# Explicit dilute (minimum-n_spin) feasible distributions achieving >= 60.0% of 12.6 under Shimizu SQUID:
 g_60 = 0.60 * gamma_exp  # 7.56 mJ/(mol K^2)
 sparse_fe = {}
 for Tc in (1.90, 2.00):
@@ -633,19 +726,19 @@ for Tc in (1.90, 2.00):
           f"({vals_sp.min()/gamma_exp*100:.1f}%-{vals_sp.max()/gamma_exp*100:.1f}%), n_spin={n_sp_val*100:.3f}%, "
           f"chi({Tc:.1f}K)={chi_tc_val*1e4:.3f}e-4, chi(6K)={chi_6k_val*1e4:.3f}e-4")
 
-# Assert Reviewer #1's key finding: SQUID 2.9e-4 ALLOWS >60% of 12.6 across 0.3-1.5 K and 0-8 T
-# even with a dilute spin fraction (<0.9%) and chi(6 K) < chi_SQUID(6 K)!
-assert inv_results[0][0] / gamma_exp > 0.61  # Tier 1a Shimizu 1.90 K
-assert inv_results[1][0] / gamma_exp > 0.60  # Tier 1b Shimizu 2.00 K
+# Assert Tier-1 SQUID findings:
+assert inv_results[0][0] / gamma_exp > 0.61 and inv_results[0][0] / gamma_exp < 0.62
+assert inv_results[1][0] / gamma_exp > 0.60
 assert sparse_fe[1.90][0] >= g_60 - 1e-6 and sparse_fe[1.90][2] < 0.009 and sparse_fe[1.90][4] < chi_squid_saito_6p05K
 assert sparse_fe[2.00][0] >= g_60 - 1e-6 and sparse_fe[2.00][2] < 0.009 and sparse_fe[2.00][4] < chi_squid_saito_6p05K
-# Assert Tier 1 STILL excludes 100% (leaves >= 38.5% unaccounted for):
-assert inv_results[0][0] / gamma_exp < 0.62
-# Assert Tier 2 (Miksch direct ESR) caps independent pairs strictly below 22%:
-assert inv_results[3][0] / gamma_exp < 0.11  # Tier 2a Miksch #1 3.83 K mean
-assert inv_results[5][0] / gamma_exp < 0.17  # Tier 2c Miksch #1 max+15% cal
-assert inv_results[8][0] / gamma_exp < 0.12  # Tier 2f Miksch #2 2.34 K+15% cal
-assert inv_results[9][0] / gamma_exp < 0.22  # Tier 2g Miksch #1 Curie 2.00 K nom
+# Assert Round 2 Tier-2 Sample #1 TOTAL multi-field LP caps (~39.3%-45.7% for B||a*, 38.9%-44.8% for B||b, 48.3%-55.5% for B||c):
+assert 0.39 < inv_results[3][0] / gamma_exp < 0.40   # Tier 2a Sample #1 B||a* total mean
+assert 0.45 < inv_results[5][0] / gamma_exp < 0.46   # Tier 2b Sample #1 B||a* total +15% cal
+assert 0.385 < inv_results[7][0] / gamma_exp < 0.395 # Tier 2c Sample #1 B||b total
+assert 0.48 < inv_results[9][0] / gamma_exp < 0.49   # Tier 2d Sample #1 B||c total
+# Assert Tier-2 Sample #2 TOTAL main-line caps (~10.1%-11.6%):
+assert 0.10 < inv_results[11][0] / gamma_exp < 0.105 # Tier 2e Sample #2 2.34 K mean
+assert 0.11 < inv_results[12][0] / gamma_exp < 0.12  # Tier 2f Sample #2 2.34 K +15% cal
 
 
 # =============================================================================
@@ -710,15 +803,8 @@ for label, H_unit in [
     assert RW_iso > 2.90
 
 # 5B. Exact diagonalization of interacting even-spin S=1/2 Heisenberg clusters (N_c = 2, 4, 6)
-# Demonstrates explicitly why general interacting clusters escape the independent-pair bound (R_W^wit = 2.6822)!
 def ed_heisenberg_cluster_RW(N, bonds):
-    """
-    Build SU(2)-invariant Heisenberg Hamiltonian H = sum_{(i,j,Jij)} Jij S_i . S_j
-    in each S_z sector, diagonalize exactly, and compute scale-invariant (flat-J0)
-    Wilson ratio R_W = (4 pi^2 / 3) * (int_0^inf <M^2>(u) du) / (int_0^inf C(u) du).
-    """
     dim = 1 << N
-    # Group computational basis states by popcount (n_up -> M = n_up - N/2)
     sectors = {}
     for st in range(dim):
         nup = st.bit_count()
@@ -748,8 +834,6 @@ def ed_heisenberg_cluster_RW(N, bonds):
     E = np.concatenate(all_E)
     M2 = np.concatenate(all_M2)
     E = E - np.min(E)
-
-    # Confirm singlet ground state (M2 == 0 for all states within 1e-10 of E=0)
     assert np.all(M2[E < 1e-10] < 1e-12)
 
     def c_of_u(u):
@@ -764,7 +848,6 @@ def ed_heisenberg_cluster_RW(N, bonds):
         w = np.exp(-np.clip(u * E, 0.0, 700.0))
         return float(np.sum(w * M2) / np.sum(w))
 
-    # Split integration cleanly for high precision (handles small-gap clusters smoothly)
     Ic1, _ = integrate.quad(c_of_u, 0.0, 5.0, epsabs=1e-11, epsrel=1e-9, limit=100)
     Ic2, _ = integrate.quad(c_of_u, 5.0, 200.0, epsabs=1e-11, epsrel=1e-9, limit=100)
     Ic3, _ = integrate.quad(c_of_u, 200.0, np.inf, epsabs=1e-11, epsrel=1e-9, limit=100)
@@ -775,7 +858,6 @@ def ed_heisenberg_cluster_RW(N, bonds):
     Kchi = K1 + K2 + K3
     RW = (4.0 * math.pi ** 2 / 3.0) * (Kchi / Ic)
 
-    # Identify first excited energy & spin sector (singlet vs triplet)
     exc_mask = E > 1e-8
     E1 = float(np.min(E[exc_mask]))
     E1_M2 = M2[np.abs(E - E1) < 1e-7]
@@ -811,32 +893,25 @@ for name, N_c, bonds in cluster_specs:
     print(f"  {name:42s}: R_W = {RW:.4f} (Ic={Ic:6.3f}, K={Kchi:.3f}) | E1={E1:.3f} (g={g1}, {tag})")
 
 assert abs(ed_RWs["N=2 AF dimer (benchmark)"] - RW_RS_0) < 1e-6
-assert ed_RWs["N=6 triangular cluster (2 tri + bridge)"] < 2.50  # strictly below 2.6822 even with S=1 first exc!
+assert ed_RWs["N=6 triangular cluster (2 tri + bridge)"] < 2.50
 assert ed_RWs["N=4 frustrated plaquette (J2/J1=0.50)"] < 2.58
 assert ed_RWs["N=4 frustrated plaquette (J2/J1=0.80)"] < 1.93
 assert ed_RWs["N=4 frustrated plaquette (J2/J1=0.95)"] < 0.85
 assert ed_RWs["N=6 frustrated J1-J2 ring (J2/J1=0.45)"] < 1.38
 
 # Explicit microscopic S=0 -> S=0 VBS plaquette TLS check at B = 8 T:
-# N=4 frustrated plaquette with J1 = 40.0 K, J2 = 39.5 K -> Delta_SS = 2*(J1 - J2) = 1.0 K, Delta_ST = J1 = 40.0 K.
 J1_pl, J2_pl = 40.0, 39.5
 _, _, _, _, _, _, E_pl_unit, M2_pl = ed_heisenberg_cluster_RW(
     4, [(0, 1, 1.0), (1, 2, 1.0), (2, 3, 1.0), (3, 0, 1.0), (0, 2, J2_pl / J1_pl), (1, 3, J2_pl / J1_pl)]
 )
-# Reconstruct exact M values from sectors for B-field evaluation:
 E_pl = J1_pl * E_pl_unit
-M_pl_vals = []
-for sgn in (1,):  # exact spectrum with signed M
-    # Exact analytical levels of J1-J2 4-spin plaquette (H = J1(S0+S2).(S1+S3) + J2(S0.S2 + S1.S3)):
-    #   S_A = S0+S2 in {0,1}, S_B = S1+S3 in {0,1}, S_tot in |S_A-S_B|..S_A+S_B
-    #   E(S_tot, S_A, S_B) = (J1/2)[S_tot(S_tot+1) - S_A(S_A+1) - S_B(S_B+1)] + (J2/2)[S_A(S_A+1) + S_B(S_B+1) - 3]
-    levels_pl = []
-    for SA in (0, 1):
-        for SB in (0, 1):
-            for St in range(abs(SA - SB), SA + SB + 1):
-                E_lvl = 0.5 * J1_pl * (St * (St + 1) - SA * (SA + 1) - SB * (SB + 1)) + 0.5 * J2_pl * (SA * (SA + 1) + SB * (SB + 1) - 3.0)
-                for m in range(-St, St + 1):
-                    levels_pl.append((E_lvl, m))
+levels_pl = []
+for SA in (0, 1):
+    for SB in (0, 1):
+        for St in range(abs(SA - SB), SA + SB + 1):
+            E_lvl = 0.5 * J1_pl * (St * (St + 1) - SA * (SA + 1) - SB * (SB + 1)) + 0.5 * J2_pl * (SA * (SA + 1) + SB * (SB + 1) - 3.0)
+            for m in range(-St, St + 1):
+                levels_pl.append((E_lvl, m))
 E_pl_an = np.array([lv[0] for lv in levels_pl])
 M_pl_an = np.array([lv[1] for lv in levels_pl])
 assert np.max(np.abs(np.sort(E_pl_an - E_pl_an.min()) - np.sort(E_pl))) < 1e-11
@@ -853,7 +928,7 @@ def c_plaquette(T, B):
 c_pl_0T = c_plaquette(1.0, 0.0)
 c_pl_8T = c_plaquette(1.0, 8.0)
 rel_shift_pl = abs(c_pl_8T - c_pl_0T) / c_pl_0T
-print(f"  Microscopic S=0->S=0 plaquette TLS (J1=40 K, J2=39.5 K -> Delta_SS=1.0 K, Delta_ST=40.0 K):")
+print("  Microscopic S=0->S=0 plaquette TLS (J1=40 K, J2=39.5 K -> Delta_SS=1.0 K, Delta_ST=40.0 K):")
 print(f"    C(1 K, 0 T) = {c_pl_0T:.10f} kB, C(1 K, 8 T) = {c_pl_8T:.10f} kB, rel shift = {rel_shift_pl:.2e}")
 assert rel_shift_pl < 2e-9
 
@@ -868,15 +943,21 @@ chi_1D_126 = RW_1D * chi_over_gamma_RW1 * gamma_exp  # emu/mol
 chi_1D_150 = RW_1D * chi_over_gamma_RW1 * gamma_hi
 gamma_1D_shimizu = chi_squid_shimizu_1p9K / (RW_1D * chi_over_gamma_RW1)
 gamma_1D_saito = chi_squid_saito_2p06K / (RW_1D * chi_over_gamma_RW1)
-gamma_1D_esr_lo = chi_s2_mean / (RW_1D * chi_over_gamma_RW1)
-gamma_1D_esr_hi = chi_s1_curie_2K_nom / (RW_1D * chi_over_gamma_RW1)
+gamma_1D_s1_tot = chi_s1_tot_3p83K_mean / (RW_1D * chi_over_gamma_RW1)
+gamma_1D_s1_tot_cal15 = chi_s1_tot_3p83K_cal15 / (RW_1D * chi_over_gamma_RW1)
+gamma_1D_s2_tot = chi_s2_mean / (RW_1D * chi_over_gamma_RW1)
+gamma_1D_s2_tot_cal15 = chi_s2_upper / (RW_1D * chi_over_gamma_RW1)
 G_Q = (math.pi ** 2 * kB ** 2) / (3.0 * h_planck)  # W K^-2
 
 print(f"Exact 1D AFH Wilson ratio R_W^1D = {RW_1D:.6f}")
 print(f"Forced Pauli chi_1D for 100% of gamma: {chi_1D_126*1e4:.3f}e-4 (gamma=12.6), {chi_1D_150*1e4:.3f}e-4 emu/mol (gamma=15.0)")
-print(f"Inverted 1D chain caps: Shimizu SQUID (2.90e-4) -> <= {gamma_1D_shimizu:.2f} ({gamma_1D_shimizu/gamma_exp*100:.1f}%); "
-      f"Saito SQUID (2.61e-4) -> <= {gamma_1D_saito:.2f} ({gamma_1D_saito/gamma_exp*100:.1f}%); "
-      f"Miksch ESR (0.50-1.02e-4) -> <= {gamma_1D_esr_lo:.2f}-{gamma_1D_esr_hi:.2f} ({gamma_1D_esr_lo/gamma_exp*100:.1f}%-{gamma_1D_esr_hi/gamma_exp*100:.1f}%)")
+print(f"Inverted 1D chain caps (total susceptibility, since unshifted domain walls stay at B_main):")
+print(f"  Shimizu SQUID  (2.900e-4): <= {gamma_1D_shimizu:5.2f} ({gamma_1D_shimizu/gamma_exp*100:5.1f}%)")
+print(f"  Saito SQUID    (2.612e-4): <= {gamma_1D_saito:5.2f} ({gamma_1D_saito/gamma_exp*100:5.1f}%)")
+print(f"  Miksch #1 tot  (2.036e-4): <= {gamma_1D_s1_tot:5.2f} ({gamma_1D_s1_tot/gamma_exp*100:5.1f}%) "
+      f"[+15% cal 2.342e-4: <= {gamma_1D_s1_tot_cal15:5.2f} ({gamma_1D_s1_tot_cal15/gamma_exp*100:5.1f}%)]")
+print(f"  Miksch #2 tot  (0.495e-4): <= {gamma_1D_s2_tot:5.2f} ({gamma_1D_s2_tot/gamma_exp*100:5.1f}%) "
+      f"[+15% cal 0.570e-4: <= {gamma_1D_s2_tot_cal15:5.2f} ({gamma_1D_s2_tot_cal15/gamma_exp*100:5.1f}%)]")
 for J_dw in (250.0, 100.0, 50.0, 25.0, 12.0, 5.38):
     f_dw = (gamma_exp * 1e-3) * (3.0 * J_dw) / (2.0 * R)
     xi_a = 2.0 / f_dw
@@ -885,8 +966,10 @@ for J_dw in (250.0, 100.0, 50.0, 25.0, 12.0, 5.38):
     print(f"  J_dw={J_dw:6.2f} K: f_dw={f_dw*100:5.2f}%, xi/a={xi_a:5.1f}, "
           f"h(8T)/h_sat={h_ratio:.2f}, kappa_dw/T = {k_per_la_mW_cm:.5f} * (l_dw/a) mW/(K^2 cm)")
 
-assert chi_1D_126 > chi_squid_shimizu_1p9K  # even 1D chain cannot carry 100% under Shimizu SQUID!
+assert chi_1D_126 > chi_squid_shimizu_1p9K
 assert abs(gamma_1D_shimizu - 10.55) < 0.05
+assert abs(gamma_1D_s1_tot - 7.41) < 0.05
+assert abs(gamma_1D_s2_tot - 1.80) < 0.05
 assert abs((gamma_exp * 1e-3) * (3.0 * 250.0) / (2.0 * R) - 0.5683) < 0.001
 
 
@@ -934,8 +1017,8 @@ for gam_eV in (0.02, 0.03, 0.05, 0.10, 0.50, 1.00):
     if gam_eV >= 0.50:
         assert l_over_lam < 1.0
 
-print("STM sensitivity across Lambda_cal in {1, 5, 10} and S=0 share f_TLS in {0.4, 0.8, 1.0}:")
-for f_tls in (1.0, 0.8, 0.4):
+print("STM sensitivity across Lambda_cal in {1, 5, 10} and S=0 share f_TLS in {0.4, 0.6, 0.9, 1.0}:")
+for f_tls in (1.0, 0.9, 0.6, 0.4):
     for lam_cal in (1.0, 5.0, 10.0):
         P_ac = f_tls * n0_SH / lam_cal
         gam_lo = math.sqrt(1e-4 * E_mod_ref / P_ac) / eV_J
@@ -944,7 +1027,7 @@ for f_tls in (1.0, 0.8, 0.4):
         l_1eV = 1.0 / (2.0 * math.pi ** 2 * C_1eV * math.tanh(1.9))
         print(f"  f_TLS={f_tls:.1f}, Lambda_cal={lam_cal:4.1f}: glassy gamma_el in [{gam_lo:.3f}, {gam_hi:.3f}] eV, "
               f"at 1.0 eV: C_TLS={C_1eV:.3e} (l/lam={l_1eV:.2f})")
-        assert C_1eV > 0.015  # even at f_TLS=0.4 and Lambda_cal=10, 1 eV is >15x above universal glassy 1e-3!
+        assert C_1eV > 0.015
 
 
 # =============================================================================
@@ -998,9 +1081,6 @@ gam_63Cu = 11.285     # MHz/T, I=3/2
 gam_65Cu = 12.089     # MHz/T, I=3/2
 gam_14N = 3.077       # MHz/T, I=1
 
-# Kobayashi et al., PRR 2, 042023(R) (2020), arXiv:2010.07971:
-# Two inequivalent Cu sites (1:1 Cu1:Cu2 per formula unit); measured nu_NQR already
-# includes sqrt(1 + eta^2/3) (eta ~ 0.5) so doublet splitting is exactly h * nu_NQR:
 nu_63_1, nu_63_2 = 40.70e6, 41.95e6  # Hz
 nu_65_1, nu_65_2 = 37.68e6, 38.82e6  # Hz
 A_NQR_mJ = (R / 4.0) * (
@@ -1036,7 +1116,7 @@ assert abs(A_NQR_mJ - 0.01563) < 1e-4
 assert abs(A_nuc_mJ(8.0, False) - 9.3343) < 0.01
 assert abs(A_nuc_mJ(8.0, False) / A_nuc_mJ(8.0, True) - 9.29) < 0.05
 
-# Sample-dependent magnetic defect upturn (n_def spanning Miksch #1 0.054% and Komatsu 0.0176%-0.240%)
+# Sample-dependent magnetic defect upturn (n_def spanning Miksch #1 shifted 0.054% and Komatsu 0.0176%-0.240%)
 res_ct = optimize.minimize_scalar(
     lambda x: -(x ** 3 * math.exp(-x) / ((1.0 + math.exp(-x)) ** 2)),
     bounds=(1.0, 6.0),

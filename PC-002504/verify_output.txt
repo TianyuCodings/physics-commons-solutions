@@ -1,15 +1,23 @@
-========================================================================
-1. THEOREM 1: VARIATIONAL OBSTRUCTION & EXACT QUANTUM MORI-ZWANZIG
-========================================================================
+==========================================================================
+1. THEOREM 1: NON-PERTURBATIVE MORI-ZWANZIG, OBSTRUCTION CRITERION & JR07
+==========================================================================
   [PASS] Conjugate-ensemble sign reversal: d(sdot_E)/d(tau_tr) > 0, d(sdot_J)/d(tau_tr) < 0.
-  eta=0.05: sigma_exact=0.7353686543, rel_err=6.04e-16, tau_tr=0.05754 >= lb(Q1)=0.02234, lb(J)=0.01855
-  eta=0.20: sigma_exact=1.9786332031, rel_err=1.11e-14, tau_tr=0.15481 >= lb(Q1)=0.08497, lb(J)=0.07085
-  eta=1.00: sigma_exact=3.0192160920, rel_err=1.91e-15, tau_tr=0.23623 >= lb(Q1)=0.23517, lb(J)=0.21329
-  [PASS] Slow-mode bottleneck dominance: eps=[1.0, 0.1, 0.01] -> tau_tr=[1.5, 6.0, 51.0].
+  eta=0.05: sigma_exact=0.7353686543, rel_err=5.19e-14, tau_tr=0.05754 >= lb(V12)=0.02248 >= lb(Q1)=0.02234, lb(J)=0.01855
+  eta=0.20: sigma_exact=1.9786332031, rel_err=1.53e-14, tau_tr=0.15481 >= lb(V12)=0.08525 >= lb(Q1)=0.08497, lb(J)=0.07085
+  eta=1.00: sigma_exact=3.0192160920, rel_err=1.32e-15, tau_tr=0.23623 >= lb(V12)=0.23521 >= lb(Q1)=0.23517, lb(J)=0.21329
+  [PASS] Exact Mazur recovery ([H,Q]=0): M_QQ=0.00e+00, eta*sigma=0.003965 >= beta*chi_JQ^2/chi_QQ=0.003963.
+  [PASS] Two-channel counterexample (w=[0.99, 0.01], Gamma=[1.0, 0.1]/tau_Pl): obstruction theta_2^2/(Gamma_2*tau_Pl)=0.10, tau_tr=1.0900*tau_Pl (Drude tau_tr^*=1.8257*tau_Pl).
+  [PASS] Quantum block-diagonal 99%/1% realization: tau_1=0.07633, tau_2=0.22816, tau_tot=0.07785 == 0.99*tau_1 + 0.01*tau_2 (err=1.4e-17).
+  [PASS] Strong-overlap two-channel bottleneck (w=[0.5, 0.5], Gamma_1=1/tau_Pl, Gamma_2=[1.0, 0.1, 0.01]/tau_Pl): theta_2^2/(Gamma_2*tau_Pl)=[0.5, 5.0, 50.0] -> tau_tr=[1.0, 5.5, 50.5] * tau_Pl.
+  [PASS] Jung-Rosch (0704.0886, Eqs. 15-16) weak-g limit (eta=0.3): monotonic hierarchy=[0.1069, 0.3561, 0.4807, 0.4969]; ||M_S(i*eta)/g^2 - Mtilde^(1)(i*eta)||/||Mtilde^(1)(i*eta)|| at g=1e-1..1e-4 = ['3.90e-02', '4.11e-03', '4.15e-04', '4.15e-05'].
+  Strong-coupling comparison (gapped H0 + g*H1, N=12, eta=0.2):
+    g=0.5: sigma_exact=1.673710 (Thm1 MZ err=5.4e-15), Thm1 lb(2-mode)=1.503174 <= sigma_exact, while pert. JR_1/g^2=351.127 and JR_reg=3.384440 > sigma_exact
+    g=1.0: sigma_exact=0.344809 (Thm1 MZ err=1.1e-14), Thm1 lb(2-mode)=0.250091 <= sigma_exact, while pert. JR_1/g^2=87.782 and JR_reg=3.262059 > sigma_exact
+    g=2.0: sigma_exact=0.008612 (Thm1 MZ err=8.7e-15), Thm1 lb(2-mode)=0.004941 <= sigma_exact, while pert. JR_1/g^2=21.945 and JR_reg=2.893742 > sigma_exact
 
-========================================================================
-2. THEOREMS 2 & 3: EXACT KMS + KRAMERS-KRONIG FLOORS & BATHTUB BRACKETS
-========================================================================
+==========================================================================
+2. THEOREMS 2 & 3: UNCONDITIONAL FLOORS, SLOW-NOISE COUNTEREXAMPLE & CONDITIONAL WINDOW
+==========================================================================
   tau_tr^* floor  = 7*zeta(3)/pi^3 = 0.2713772572 * tau_Pl
   alpha_tr^* ceil = pi^3/(7*zeta(3))= 3.6849071667
   tau_opt floor   = 1/(2*x_1/2*)   = 0.2610955084 * tau_Pl (w_1/2 ceil = 3.8300160963 T)
@@ -18,17 +26,21 @@
   [PASS] T(50) = 4.73080315 vs ln(4*e^gamma*50/pi) = 4.73080315
 
   Lorentzian noise table (in units of tau_Pl = hbar/(k_B T)):
-       bG |   tau_C |  tau_tr | tau_tr* | tau_opt |   tau_F |   a_tr |  a_tr* |  1+lam
-     0.10 | 10.0000 | 10.2704 | 10.0081 | 10.0083 | 10.3725 |  0.097 |  0.100 |  0.974
-     0.50 |  2.0000 |  2.2668 |  2.0360 |  2.0403 |  2.3774 |  0.441 |  0.491 |  0.898
-     1.00 |  1.0000 |  1.2626 |  1.0634 |  1.0740 |  1.3831 |  0.792 |  0.940 |  0.842
-     2.00 |  0.5000 |  0.7553 |  0.6024 |  0.6182 |  0.8932 |  1.324 |  1.660 |  0.798
-     3.14 |  0.3183 |  0.5665 |  0.4502 |  0.4640 |  0.7213 |  1.765 |  2.221 |  0.795
-     6.28 |  0.1592 |  0.3927 |  0.3359 |  0.3388 |  0.5825 |  2.546 |  2.977 |  0.855
-    10.00 |  0.1000 |  0.3214 |  0.3025 |  0.2983 |  0.5391 |  3.111 |  3.306 |  0.941
-    50.00 |  0.0200 |  0.1945 |  0.2734 |  0.2629 |  0.5019 |  5.142 |  3.657 |  1.406
-   100.00 |  0.0100 |  0.1660 |  0.2720 |  0.2616 |  0.5005 |  6.024 |  3.677 |  1.638
-  1000.00 |  0.0010 |  0.1117 |  0.2714 |  0.2611 |  0.5000 |  8.955 |  3.685 |  2.430
+        bG |     tau_C |    tau_tr |   tau_tr* |   tau_opt |     tau_F |   a_tr |  a_tr* |  1+lam
+     0.001 | 1000.0000 | 1000.2714 | 1000.0001 | 1000.0001 | 1000.3711 |  0.001 |  0.001 |  1.000
+     0.010 |  100.0000 |  100.2713 |  100.0008 |  100.0008 |  100.3714 |  0.010 |  0.010 |  0.997
+     0.100 |   10.0000 |   10.2704 |   10.0081 |   10.0083 |   10.3725 |  0.097 |  0.100 |  0.974
+     0.500 |    2.0000 |    2.2668 |    2.0360 |    2.0403 |    2.3774 |  0.441 |  0.491 |  0.898
+     1.000 |    1.0000 |    1.2626 |    1.0634 |    1.0740 |    1.3831 |  0.792 |  0.940 |  0.842
+     2.000 |    0.5000 |    0.7553 |    0.6024 |    0.6182 |    0.8932 |  1.324 |  1.660 |  0.798
+     3.142 |    0.3183 |    0.5665 |    0.4502 |    0.4640 |    0.7213 |  1.765 |  2.221 |  0.795
+     6.283 |    0.1592 |    0.3927 |    0.3359 |    0.3388 |    0.5825 |  2.546 |  2.977 |  0.855
+    10.000 |    0.1000 |    0.3214 |    0.3025 |    0.2983 |    0.5391 |  3.111 |  3.306 |  0.941
+    50.000 |    0.0200 |    0.1945 |    0.2734 |    0.2629 |    0.5019 |  5.142 |  3.657 |  1.406
+   100.000 |    0.0100 |    0.1660 |    0.2720 |    0.2616 |    0.5005 |  6.024 |  3.677 |  1.638
+  1000.000 |    0.0010 |    0.1117 |    0.2714 |    0.2611 |    0.5000 |  8.955 |  3.685 |  2.430
+  [PASS] Reviewer Request 1 slow-relaxation counterexample (Gamma_0*tau_Pl = 0.01, DC-peaked): tau_tr*=100.0008, tau_opt=100.0008, tau_tr=100.2713, tau_F=100.3714 * tau_Pl (all ~ 100 * tau_Pl; DC-peaked noise alone gives no upper Planckian bound).
+  [PASS] Conditional Planckian compression (Gamma_0*tau_Pl in [1, 1000]): tau_tr* in [0.2714, 1.0634] * tau_Pl, tau_opt in [0.2611, 1.0740] * tau_Pl, tau_F in [0.5000, 1.3831] * tau_Pl.
 
   Testing Bathtub & KK two-sided brackets on non-Lorentzian DC-peaked spectra:
   [PASS] Gaussian (G=5)    : tau_F=0.5811 in [0.5294, 1.0718], a_tr=2.322 in [1.209, 2.497], tau_tr*=0.3302 >= 0.2714
@@ -38,9 +50,9 @@
   [PASS] Sharp Drude DC-peaked threshold: alpha <= 2*sqrt(3) = 3.464102; elastic impurity (alpha=10) has max(C_hat/C_hat0) = 2.500 > 1.
   [PASS] Multi-band remainder theorem: tau_tr^*_tot=0.27043, tau_inter=0.01092 <= W_inter/Om_cut^2=0.03358; SI metal (100 K): tau_inter/tau_Pl = 5.80e-04.
 
-========================================================================
+==========================================================================
 3. THEOREM 4: EXACT CONFORMAL SYK_q & CAUSAL 2D MARGINAL FERMI LIQUID
-========================================================================
+==========================================================================
   Exact Conformal SYK_q Lattice Metal (Delta = 1/q):
    Delta |    q |  DC-pk |   tau_tr |  tau_tr* |  alpha* |  tau_opt |    tau_F
   0.0500 | 20.0 |    YES |  1.53884 |  1.58843 |  0.6296 |  1.58820 |  1.80213

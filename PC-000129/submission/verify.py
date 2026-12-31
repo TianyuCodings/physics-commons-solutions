@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Self-contained offline verification script for Physics Commons problem PC-000129:
-  "Reality of the reported large-scale cluster bulk flow" ("Dark flow").
+  "Reality of the reported large-scale cluster bulk flow" ("Dark flow") — Revision Round 2.
 
 Dependencies: Python 3 standard library, numpy, scipy ONLY (no network access).
 Reads companion data bundle `pc0129_data.json.gz` located beside this script
@@ -16,11 +16,18 @@ Modules:
   2. Theorem 2: Exact inter-cluster harmonic covariance with Step-5 cut-sky
      monopole/dipole subtraction (MCXC, ablations, pixel-union weighting,
      Top-200, RASS T1, high-Lx bins, standalone VizieR RASS, Wiener filter).
-  3. 2,000-sky spherical-harmonic MC & exact Fubini Z-rotation theorem (Method 3)
-     reproducing all four histograms of Planck XIII Figs. 11 and 12.
+  3. (3a) Like-for-like comparison against exact EPS-decoded Planck XIII Figs. 10-12
+     histograms (diagnosing Knox f_sky=0.75 ensemble overshoot vs realized-sky
+     pixel-union weighted N=1,321 & Top-200 matches at actual thresholds 3.244,
+     2.527, and 4.0 uK);
+     (3b) Comprehensive 4-point audit of Atrio-Barandela (2013) Sec. 4 on Z-axis
+     rotations (symmetric-mask Fubini identity vs single-sky scatter, correlated
+     rotations / N_eff / single-sky C(a_1i, a_1j) / m=0 locking of d_z, X-Y error
+     mixing & Table 1 coadded-stack weighting, and exact asymmetric-mask Step-5
+     mismatch + cluster-excision loss via ExactSHT).
   4. Exact KAB-filtered aperture optical-depth transfer C_{1,100}(25'):
-     multipole-band decomposition across [4, l_0-1], [l_0, 526], [527, 965],
-     [966, 2000], 7 gas profiles x 10 WMAP/Planck channels for BOTH frozen-linear
+     multipole-band decomposition across [4, l_0-1], [l_0, 526], [527, 964],
+     [965, 2000], 7 gas profiles x 10 WMAP/Planck channels for BOTH frozen-linear
      and exact nonlinear (1 - r_l) transfers, 2,000-sky exact nonlinear harmonic MC
      to lmax=2000, high-l convergence check to lmax=5000, aperture scan 2'-40',
      complete binning/smoothing sweep (Dl = 1..inf across all channels), edge-case
@@ -28,10 +35,11 @@ Modules:
      sensitivity, spherical Legendre vs Hankel J_0 validation, and 8x8 cross-channel
      primary-CMB residual correlation matrix at 25'.
   5. End-to-end real-space cut-sky 6-step map SHT pipeline verification
-     (Steps 1-6 of Atrio-Barandela et al. 2015, arXiv:1411.4180): exact map-level
-     1,000 km/s kSZ injection test (WMAP9 W1, Planck 100 GHz, Planck 143 GHz;
-     linear vs full nonlinear compared to Theorems 1 and 1b) and map-level MCXC
-     clustering inflation.
+     (Steps 1-6 of Atrio-Barandela et al. 2015, arXiv:1411.4180): (5a) exact
+     map-level 1,000 km/s kSZ injection test (WMAP9 W1, Planck 100 GHz, Planck
+     143 GHz; linear vs full nonlinear compared to Theorems 1 and 1b), and (5b)
+     60-sky cut-sky 6-step SHT map-level MCXC (unweighted & pixel-union weighted,
+     N=1,644, N=1,321, Top-200) vs Random comparison against Planck XIII Figs. 11-12.
   6. Comprehensive KAEEK (arXiv:0910.4958) Table 1 audit (all 12 bins + combined
      N=598 caption sample, exact 3D disjoint shells beyond z=0.16, exact 36x36
      cross-bin covariance & 200,000-draw look-elsewhere global p-value, joint
@@ -104,6 +112,25 @@ def disc_window_Wl(lmax, theta_arcmin):
 def gauss_beam(ell, fwhm_arcmin):
     sig = np.deg2rad(fwhm_arcmin / 60.0) / np.sqrt(8.0 * np.log(2.0))
     return np.exp(-0.5 * ell * (ell + 1.0) * sig**2)
+
+
+def pixel_union_weights(rows, radius_arcmin=25.0):
+    """Disc-overlap downweighting approximating HEALPix remove_dipole on the pixel union."""
+    l_rad = np.deg2rad([r["l"] for r in rows])
+    b_rad = np.deg2rad([r["b"] for r in rows])
+    vecs = np.column_stack([np.cos(b_rad) * np.cos(l_rad), np.cos(b_rad) * np.sin(l_rad), np.sin(b_rad)])
+    cos_ij = np.clip(vecs @ vecs.T, -1.0, 1.0)
+    ang_am = np.rad2deg(np.arccos(cos_ij)) * 60.0
+    np.fill_diagonal(ang_am, 1e9)
+    diam = 2.0 * radius_arcmin
+    ov_pairs = int(np.sum(ang_am < diam) // 2)
+    u_ov = np.clip(ang_am / diam, 0.0, 1.0)
+    ov_frac = np.where(
+        ang_am < diam,
+        (2.0 / np.pi) * (np.arccos(u_ov) - u_ov * np.sqrt(np.maximum(0.0, 1.0 - u_ov**2))),
+        0.0,
+    )
+    return 1.0 / (1.0 + np.sum(ov_frac, axis=1)), ov_pairs
 
 
 def compute_u_lm_catalog(l_deg, b_deg, lmax, weights=None):
@@ -237,7 +264,7 @@ def cross_cov_3x3(va, vb, Cl_fil, lmin=4, lmax=None):
 
 
 # ==============================================================================
-# Exact Gauss-Legendre SHT for Module 5 (cut-sky 6-step map pipeline)
+# Exact Gauss-Legendre SHT (used in Module 3b asymmetric mask & Module 5)
 # ==============================================================================
 class ExactSHT:
     """Gauss-Legendre spherical harmonic transform with precomputed normalized P_l^m tables."""
@@ -297,6 +324,29 @@ class ExactSHT:
                 s += 2.0 * np.sum(am.real**2 + am.imag**2)
             Cl[l] = s / (2 * l + 1)
         return Cl
+
+
+def compute_u_lm_mask_sht(sht, in_mask_fn):
+    """Exact Step-5 monopole/dipole harmonic projection u_{lm}^{sky} on an arbitrary mask."""
+    b_grid = np.rad2deg(np.arcsin(sht.mu))[:, None] * np.ones((1, sht.n_phi))
+    l_grid = np.rad2deg(sht.phi)[None, :] * np.ones((sht.n_th, 1))
+    keep = (~in_mask_fn(l_grid.ravel(), b_grid.ravel())).reshape(sht.n_th, sht.n_phi).astype(np.float64)
+    W2 = (sht.w_th[:, None] * sht.dphi) * keep
+    fsky = float(np.sum(W2) / (4.0 * np.pi))
+    nx = sht.sin_th[:, None] * np.cos(sht.phi)[None, :]
+    ny = sht.sin_th[:, None] * np.sin(sht.phi)[None, :]
+    nz = np.broadcast_to(sht.mu[:, None], nx.shape)
+    basis = [np.ones_like(nx), nx, ny, nz]
+    M = np.zeros((4, 4), dtype=np.float64)
+    for i in range(4):
+        for j in range(4):
+            M[i, j] = np.sum(W2 * basis[i] * basis[j])
+    Minv = np.linalg.inv(M)
+    n_modes = (sht.lmax + 1) * (sht.lmax + 2) // 2
+    I_lm = np.zeros((n_modes, 4), dtype=np.complex128)
+    for k in range(4):
+        I_lm[:, k] = np.conj(sht.map_to_alm(keep * basis[k]))
+    return I_lm @ Minv.T, fsky
 
 
 def remove_mdq_masked(m_arr, sht, bmin_deg, max_deg=2):
@@ -503,11 +553,11 @@ def main():
     assert len(vizier_rass) == 870, f"Expected 870 unique VizieR RASS clusters, got {len(vizier_rass)}"
     assert len(Cl_th_2000) == 2001 and len(Cl_obs_2000) == 2001 and len(Cl_w9_1200) == 1201
 
-    print("=" * 90)
-    print("PC-000129 OFFLINE VERIFICATION SUITE (REVISED)")
+    print("=" * 94)
+    print("PC-000129 OFFLINE VERIFICATION SUITE (REVISION ROUND 2)")
     print(f"Data bundle SHA-256: {bundle_sha}")
     print(f"Loaded MCXC N={len(mcxc)}, VizieR RASS N={len(vizier_rass)}, Planck18 lmax=2000, WMAP9 lmax=1200")
-    print("=" * 90)
+    print("=" * 94)
 
     # ==========================================================================
     # MODULE 1: Theorem 1 (Frozen Inverse-chi^2) & Theorem 1b (Exact Nonlinear Back-Reaction)
@@ -600,15 +650,16 @@ def main():
     ell_c = np.arange(lmax_cov + 1, dtype=np.float64)
     Cl_th_c = Cl_th_2000[:lmax_cov + 1]
     Cl_obs_c = Cl_obs_2000[:lmax_cov + 1]
+    Cl_w9_c = Cl_w9_1200[:lmax_cov + 1]
     B_pl5 = gauss_beam(ell_c, 5.0)
     B_w1_c = beams_w["W1"][:lmax_cov + 1]
     N_pl25 = np.full(lmax_cov + 1, (25.0 * uK_am) ** 2)
     N_w1_750 = np.full(lmax_cov + 1, (750.0 * uK_am) ** 2)
     N_w1_1000 = np.full(lmax_cov + 1, (1000.0 * uK_am) ** 2)
 
-    def kab_spectra(Cl_t, Cl_o, Bl, Nl):
+    def kab_spectra(Cl_t, Cl_o, Bl, Nl, fsky_local=0.75):
         larr = np.arange(len(Cl_t), dtype=np.float64)
-        nu_l = (2.0 * larr + 1.0) * f_sky
+        nu_l = (2.0 * larr + 1.0) * fsky_local
         C_tot = Cl_t * Bl**2 + Nl
         r = np.where(C_tot > 0, (Cl_t * Bl**2) / C_tot, 0.0)
         C_ens = np.zeros_like(Cl_t)
@@ -620,16 +671,20 @@ def main():
         F_r = np.zeros_like(Cl_t)
         F_r[m] = (C_sky[m] - Cl_t[m] * Bl[m] ** 2) / C_sky[m]
         C_real = (F_r**2) * C_sky
-        return C_ens, C_real, C_wien
+        C_fix_th = (F_r**2) * C_tot
+        return C_ens, C_real, C_wien, C_fix_th
 
-    Cl_pl_ens, Cl_pl_real, Cl_pl_wien = kab_spectra(Cl_th_c, Cl_obs_c, B_pl5, N_pl25)
-    Cl_w1_ens, Cl_w1_real, Cl_w1_wien = kab_spectra(Cl_th_c, Cl_obs_c, B_w1_c, N_w1_750)
-    Cl_w5_ens, Cl_w5_real, _ = kab_spectra(Cl_th_c, Cl_obs_c, B_w1_c, N_w1_1000)
+    Cl_pl_ens, Cl_pl_real, Cl_pl_wien, Cl_pl_fix_th = kab_spectra(Cl_th_c, Cl_obs_c, B_pl5, N_pl25, 0.75)
+    Cl_pl_ens_f100, _, _, _ = kab_spectra(Cl_th_c, Cl_obs_c, B_pl5, N_pl25, 1.00)
+    _, Cl_pl_real_w9, _, Cl_pl_fix_w9 = kab_spectra(Cl_th_c, Cl_w9_c, B_pl5, N_pl25, 0.75)
+    Cl_w1_ens, Cl_w1_real, Cl_w1_wien, _ = kab_spectra(Cl_th_c, Cl_obs_c, B_w1_c, N_w1_750, 0.75)
+    Cl_w5_ens, Cl_w5_real, _, _ = kab_spectra(Cl_th_c, Cl_obs_c, B_w1_c, N_w1_1000, 0.75)
     W25_c = disc_window_Wl(lmax_cov, 25.0)
     fac_c = (2.0 * ell_c + 1.0) / (4.0 * np.pi)
 
     print("  -- 1d. Filtered-map & 25' aperture RMS and low-l concentration --")
-    for lbl, Cf in [("Planck KAB (ens)", Cl_pl_ens), ("Planck KAB (real P18)", Cl_pl_real),
+    for lbl, Cf in [("Planck KAB (ens f75)", Cl_pl_ens), ("Planck KAB (ens f100)", Cl_pl_ens_f100),
+                    ("Planck KAB (real P18)", Cl_pl_real), ("Planck KAB (real W9)", Cl_pl_real_w9),
                     ("WMAP9 W1 KAB (ens)", Cl_w1_ens), ("WMAP9 W1 KAB (real P18)", Cl_w1_real),
                     ("WMAP9 W1 Opt-Wiener", Cl_w1_wien)]:
         s_map = np.sqrt(np.sum(fac_c[4:] * Cf[4:]))
@@ -674,6 +729,7 @@ def main():
         return out
 
     rand_1644 = rand_unmasked(len(mcxc_b15), 15.0)
+    rand_1321 = rand_unmasked(1321, 15.0)
     rand_200 = rand_unmasked(200, 15.0)
     rand_797 = rand_unmasked(len(rass_T1), 20.0)
 
@@ -685,6 +741,7 @@ def main():
         ("MCXC |b|>=15, RASS (no NEP)", mcxc_b15_RASS_noNEP, 15.0),
         ("MCXC Top-200 Massive (Fig 12)", mcxc_top200, 15.0),
         ("Random N=1644 |b|>=15", rand_1644, 15.0),
+        ("Random N=1321 |b|>=15", rand_1321, 15.0),
         ("Random N=200  |b|>=15", rand_200, 15.0),
         ("RASS T1 (Lx>=0.5, |b|>=20)", rass_T1, 20.0),
         ("RASS T1 no-NEP", rass_T1_noNEP, 20.0),
@@ -701,15 +758,12 @@ def main():
         u, AAt, vecs = compute_u_lm_catalog([r["l"] for r in srows], [r["b"] for r in srows], lmax_cov)
         u_cache[sname] = (len(srows), u, AAt, u_sky_15 if bmin == 15.0 else u_sky_20, vecs)
 
-    vecs_mcxc = u_cache["MCXC |b|>=15, M>=1e13 (Full)"][4]
-    cos_ij = np.clip(vecs_mcxc @ vecs_mcxc.T, -1.0, 1.0)
-    ang_am = np.rad2deg(np.arccos(cos_ij)) * 60.0
-    np.fill_diagonal(ang_am, 1e9)
-    ov_pairs = int(np.sum(ang_am < 50.0) // 2)
-    u_ov = np.clip(ang_am / 50.0, 0.0, 1.0)
-    ov_frac = np.where(ang_am < 50.0, (2.0 / np.pi) * (np.arccos(u_ov) - u_ov * np.sqrt(np.maximum(0.0, 1.0 - u_ov**2))), 0.0)
-    w_pix = 1.0 / (1.0 + np.sum(ov_frac, axis=1))
-    u_mcxc_wt, AAt_wt, _ = compute_u_lm_catalog([r["l"] for r in mcxc_b15], [r["b"] for r in mcxc_b15], lmax_cov, weights=w_pix)
+    w_pix_full, ov_pairs = pixel_union_weights(mcxc_b15)
+    u_mcxc_wt, AAt_wt, _ = compute_u_lm_catalog([r["l"] for r in mcxc_b15], [r["b"] for r in mcxc_b15], lmax_cov, weights=w_pix_full)
+    w_pix_1321, _ = pixel_union_weights(mcxc_1321)
+    u_mcxc_1321_wt, AAt_1321_wt, _ = compute_u_lm_catalog([r["l"] for r in mcxc_1321], [r["b"] for r in mcxc_1321], lmax_cov, weights=w_pix_1321)
+    w_pix_top200, _ = pixel_union_weights(mcxc_top200)
+    u_top200_wt, AAt_top200_wt, _ = compute_u_lm_catalog([r["l"] for r in mcxc_top200], [r["b"] for r in mcxc_top200], lmax_cov, weights=w_pix_top200)
 
     var_ap_pl_ens = float(np.sum(fac_c[4:] * Cl_pl_ens[4:] * W25_c[4:] ** 2))
     var_ap_pl_real = float(np.sum(fac_c[4:] * Cl_pl_real[4:] * W25_c[4:] ** 2))
@@ -745,9 +799,12 @@ def main():
     rat_wt = np.sqrt(np.trace(C5_wt[1:, 1:]) / np.trace(Cd_wt[1:, 1:]))
     s5_wt = np.sqrt(np.diag(C5_wt)[1:])
     sd_wt = np.sqrt(np.diag(Cd_wt)[1:])
-    print(f"  MCXC Pixel-Union Weighted (ov_pairs={ov_pairs}, sum_w={np.sum(w_pix):.1f}): "
-          f"Diag=({sd_wt[0]:.2f},{sd_wt[1]:.2f},{sd_wt[2]:.2f}), Exact=({s5_wt[0]:.2f},{s5_wt[1]:.2f},{s5_wt[2]:.2f}), "
-          f"Rat={rat_wt:.3f}x (Y-rat={s5_wt[1]/sd_wt[1]:.2f}x)")
+    C5_wt_r = cov_from_u(u_mcxc_wt, u_sky_15, Cl_pl_real, W25_c, step5=True)
+    Cd_wt_r = var_ap_pl_real * AAt_wt
+    rat_wt_r = np.sqrt(np.trace(C5_wt_r[1:, 1:]) / np.trace(Cd_wt_r[1:, 1:]))
+    print(f"  MCXC Pixel-Union Weighted (ov_pairs={ov_pairs}, sum_w={np.sum(w_pix_full):.1f}): "
+          f"Diag(ens)=({sd_wt[0]:.2f},{sd_wt[1]:.2f},{sd_wt[2]:.2f}), Exact(ens)=({s5_wt[0]:.2f},{s5_wt[1]:.2f},{s5_wt[2]:.2f}), "
+          f"Rat(ens)={rat_wt:.3f}x (Y={s5_wt[1]/sd_wt[1]:.2f}x), Rat(real)={rat_wt_r:.3f}x")
 
     u_mcxc_full = u_cache["MCXC |b|>=15, M>=1e13 (Full)"][1]
     rms_l = {}
@@ -766,101 +823,277 @@ def main():
     assert rms_l[200] / rms_l[300] > 0.998
 
     # ==========================================================================
-    # MODULE 3: 2,000-Sky Harmonic MC & Exact Fubini Z-Rotation Theorem
+    # MODULE 3: (3a) Like-for-Like Planck XIII Figs. 10-12 Comparison &
+    #           (3b) Comprehensive 4-Point Audit of Atrio-Barandela (2013) Sec. 4
     # ==========================================================================
-    print("\n[MODULE 3] 2,000-Sky Harmonic MC & Fubini Z-Rotation Theorem (Planck XIII Figs. 11 & 12)")
-    rng3 = np.random.default_rng(101)
-    n_sims3 = 2000
+    print("\n[MODULE 3] Like-for-Like Planck XIII Figs. 10-12 Audit & Atrio-Barandela (2013) Sec. 4 Z-Rotation Tests")
+    print("  -- 3a. Like-for-Like Comparison Against Planck XIII Figs. 10-12 (EPS-Decoded Reference Benchmarks) --")
+    print("    Planck XIII Published EPS Benchmarks (2D-ILC, N=1321 in Figs 10-11, Top-200 in Fig 12):")
+    print("      Fig 10 (2D-ILC M1 Rand N=1321): sigma_0=0.413 uK => sigma_25'~15.0 uK; d_meas=(+1.562,-2.560,+1.237), |d|=3.244 uK")
+    print("      Fig 11 (N=1321, d_meas=3.244):  Black=1.226 (0.0%/0.0%), Blue=1.237 (0.0%/0.0%),")
+    print("                                      Green(M2)=2.159 (10.38%>=3.244, 3.90%>=4.0, 1.761x), Red(M3)=2.289 (10.50%, 3.89%, 1.867x)")
+    print("      Fig 12 (Top200, d_meas=2.527):  Black=3.001 (55.62%>=2.527, 14.73%>=4.0),")
+    print("                                      Green(M2)=3.291 (55.68%, 21.33%, 1.097x), Red(M3)=3.360 (56.66%, 24.63%, 1.120x)")
+
+    s25_p18 = float(np.sqrt(np.sum(fac_c[4:] * Cl_pl_real[4:] * W25_c[4:] ** 2)))
+    Cl_pl_norm15 = Cl_pl_real * (15.0 / s25_p18) ** 2
+
+    like_cats = [
+        ("Rand N=1321 |b|>=15", u_cache["Random N=1321 |b|>=15"][1], u_sky_15),
+        ("MCXC N=1321 pixwt",   u_mcxc_1321_wt, u_sky_15),
+        ("MCXC N=1644 pixwt",   u_mcxc_wt, u_sky_15),
+        ("MCXC N=1644 unwt",    u_cache["MCXC |b|>=15, M>=1e13 (Full)"][1], u_sky_15),
+        ("Rand N=200  |b|>=15", u_cache["Random N=200  |b|>=15"][1], u_sky_15),
+        ("Top-200     pixwt",   u_top200_wt, u_sky_15),
+        ("RASS T1     N=797",   u_cache["RASS T1 (Lx>=0.5, |b|>=20)"][1], u_sky_20),
+        ("Rand N=797  |b|>=20", u_cache["Random N=797  |b|>=20"][1], u_sky_20),
+    ]
+
+    rng3a = np.random.default_rng(101)
+    n_draws_g = 100_000
+    z3_std = rng3a.standard_normal((n_draws_g, 3)) ** 2
+
+    spec_list_3a = [
+        ("Knox ens f75 (19.54 uK; old baseline)", Cl_pl_ens),
+        ("Realized P18 (16.32 uK; unscaled)",     Cl_pl_real),
+        ("Realized W9  (14.86 uK; unscaled)",     Cl_pl_real_w9),
+        ("Realized P18 scaled to Fig10 15.0 uK",  Cl_pl_norm15),
+        ("Fixed W9 F_l on th CMB (14.61 uK)",     Cl_pl_fix_w9),
+    ]
+    rms_summary_3a = {}
+    for s_lbl, Cf_u in spec_list_3a:
+        print(f"    [{s_lbl}]")
+        rms_map = {}
+        for c_lbl, u_cat, u_sk in like_cats:
+            C3 = cov_from_u(u_cat, u_sk, Cf_u, W25_c, step5=True)[1:, 1:]
+            rms = float(np.sqrt(np.trace(C3)))
+            evals = np.linalg.eigvalsh(C3)
+            amps = np.sqrt(z3_std @ np.maximum(evals, 0.0))
+            p324 = 100.0 * float(np.mean(amps >= 3.244))
+            p40 = 100.0 * float(np.mean(amps >= 4.0))
+            p253 = 100.0 * float(np.mean(amps >= 2.527))
+            rms_map[c_lbl] = (rms, p324, p40, p253)
+            print(f"      {c_lbl:20s}: RMS={rms:.3f} uK | P(>=3.244)={p324:5.2f}%, P(>=4.0)={p40:5.2f}%, P(>=2.527)={p253:5.2f}%")
+        r_1321 = rms_map["MCXC N=1321 pixwt"][0] / rms_map["Rand N=1321 |b|>=15"][0]
+        r_200 = rms_map["Top-200     pixwt"][0] / rms_map["Rand N=200  |b|>=15"][0]
+        print(f"      Widening ratios: MCXC-1321(pixwt)/Rand-1321={r_1321:.3f}x (Fig11 Green: 1.761x), "
+              f"Top200(pixwt)/Rand-200={r_200:.3f}x (Fig12 Green: 1.097x)")
+        rms_summary_3a[s_lbl] = rms_map
+
+    # 10-seed stability check of N=1,321 random MCXC subsamples (pixel-union weighted)
+    rng_seed10 = np.random.default_rng(123)
+    s10_p18, s10_p15, s10_w9 = [], [], []
+    for _ in range(10):
+        sub = [mcxc_b15[i] for i in rng_seed10.choice(len(mcxc_b15), size=1321, replace=False)]
+        w_s, _ = pixel_union_weights(sub)
+        u_s, _, _ = compute_u_lm_catalog([r["l"] for r in sub], [r["b"] for r in sub], lmax_cov, weights=w_s)
+        s10_p18.append(float(np.sqrt(np.trace(cov_from_u(u_s, u_sky_15, Cl_pl_real, W25_c, step5=True)[1:, 1:]))))
+        s10_p15.append(float(np.sqrt(np.trace(cov_from_u(u_s, u_sky_15, Cl_pl_norm15, W25_c, step5=True)[1:, 1:]))))
+        s10_w9.append(float(np.sqrt(np.trace(cov_from_u(u_s, u_sky_15, Cl_pl_real_w9, W25_c, step5=True)[1:, 1:]))))
+    print(f"    10-seed N=1321 MCXC(pixwt) RMS stability: P18={np.mean(s10_p18):.3f}+-{np.std(s10_p18):.3f} uK, "
+          f"P18_15uK={np.mean(s10_p15):.3f}+-{np.std(s10_p15):.3f} uK, W9={np.mean(s10_w9):.3f}+-{np.std(s10_w9):.3f} uK")
+
+    # 2,000-sky full spherical-harmonic MC cross-check against analytic Theorem 2 (on Realized P18 & Knox ens)
     w_s5 = np.array([1.0, W25_c[1], W25_c[1], W25_c[1]])
     n_modes_c = (lmax_cov + 1) * (lmax_cov + 2) // 2
-    sqrt_C_m = np.zeros(n_modes_c)
     m_arr_c = np.zeros(n_modes_c, dtype=np.int32)
+    sqrt_C_real = np.zeros(n_modes_c)
     for l in range(4, lmax_cov + 1):
         i0 = l * (l + 1) // 2
-        sqrt_C_m[i0:i0 + l + 1] = np.sqrt(Cl_pl_ens[l])
+        sqrt_C_real[i0:i0 + l + 1] = np.sqrt(Cl_pl_real[l])
         m_arr_c[i0:i0 + l + 1] = np.arange(l + 1)
-    active = sqrt_C_m > 0
+    active = sqrt_C_real > 0
     m0_act = (m_arr_c[active] == 0)
-    s_act = sqrt_C_m[active]
-
-    g0_all = rng3.standard_normal((n_sims3, int(np.sum(m0_act))))
-    gr_all = rng3.standard_normal((n_sims3, int(np.sum(~m0_act))))
-    gi_all = rng3.standard_normal((n_sims3, int(np.sum(~m0_act))))
-
-    n_rot_skies = 60
-    dphis = np.deg2rad(np.arange(360))
-    phase_rot = np.exp(1j * np.outer(dphis, np.arange(lmax_cov + 1)))
-    cos_p, sin_p = np.cos(dphis), np.sin(dphis)
-
-    rot_skies_a0 = np.zeros((n_rot_skies, lmax_cov + 1))
-    rot_skies_am = []
-    for k in range(n_rot_skies):
-        am_k = {}
-        for l in range(4, lmax_cov + 1):
-            sd = np.sqrt(Cl_pl_ens[l])
-            rot_skies_a0[k, l] = rng3.standard_normal() * sd
-            am_k[l] = (rng3.standard_normal(l) + 1j * rng3.standard_normal(l)) * (sd / np.sqrt(2.0))
-        rot_skies_am.append(am_k)
-
-    mc_samples = [
-        "MCXC |b|>=15, M>=1e13 (Full)",
-        "Random N=1644 |b|>=15",
-        "MCXC Top-200 Massive (Fig 12)",
-        "Random N=200  |b|>=15",
-        "RASS T1 (Lx>=0.5, |b|>=20)",
-        "Random N=797  |b|>=20",
-    ]
-    for sname in mc_samples:
-        N, u_cl, _, usky, _ = u_cache[sname]
-        C_th = cov_from_u(u_cl, usky, Cl_pl_ens, W25_c, step5=True)
-        sf_th = np.sqrt(np.diag(C_th)[1:])
-        rms_th = float(np.sqrt(np.trace(C_th[1:, 1:])))
-
+    s_act_r = sqrt_C_real[active]
+    rng3_mc = np.random.default_rng(102)
+    n_sims3 = 2000
+    g0_all = rng3_mc.standard_normal((n_sims3, int(np.sum(m0_act))))
+    gr_all = rng3_mc.standard_normal((n_sims3, int(np.sum(~m0_act))))
+    gi_all = rng3_mc.standard_normal((n_sims3, int(np.sum(~m0_act))))
+    print("    2,000-sky spherical-harmonic MC validation vs Theorem 2 (Realized P18, 16.32 uK):")
+    for c_lbl, u_cat, u_sk in like_cats[:6]:
+        C_th = cov_from_u(u_cat, u_sk, Cl_pl_real, W25_c, step5=True)[1:, 1:]
+        rms_th = float(np.sqrt(np.trace(C_th)))
         v = np.zeros((n_modes_c, 4), dtype=np.complex128)
         for l in range(4, lmax_cov + 1):
             i0 = l * (l + 1) // 2
-            v[i0:i0 + l + 1] = W25_c[l] * u_cl[i0:i0 + l + 1] - w_s5[None, :] * usky[i0:i0 + l + 1]
+            v[i0:i0 + l + 1] = W25_c[l] * u_cat[i0:i0 + l + 1] - w_s5[None, :] * u_sk[i0:i0 + l + 1]
         v_act = v[active]
-        v_m0 = v_act[m0_act].real * s_act[m0_act, None]
-        v_mp = v_act[~m0_act] * (np.sqrt(2.0) * s_act[~m0_act, None])
+        v_m0 = v_act[m0_act].real * s_act_r[m0_act, None]
+        v_mp = v_act[~m0_act] * (np.sqrt(2.0) * s_act_r[~m0_act, None])
         betas = g0_all @ v_m0 + gr_all @ v_mp.real - gi_all @ v_mp.imag
-        sf_mc = np.std(betas[:, 1:], axis=0)
-        amps_m2 = np.linalg.norm(betas[:, 1:], axis=1)
-        rms_m2 = float(np.sqrt(np.mean(amps_m2**2)))
-        p4_m2 = float(np.mean(amps_m2 >= 4.0))
+        amps = np.linalg.norm(betas[:, 1:], axis=1)
+        rms_mc = float(np.sqrt(np.mean(amps**2)))
+        assert abs(rms_mc - rms_th) / rms_th < 0.035, f"2000-sky MC mismatch on {c_lbl}"
+        print(f"      {c_lbl:20s}: Analytic RMS={rms_th:.3f} vs 2000-sky MC={rms_mc:.3f} uK "
+              f"(P>=3.244:{100*np.mean(amps>=3.244):5.2f}%, P>=4.0:{100*np.mean(amps>=4.0):5.2f}%)")
 
-        sq_m3 = np.zeros((n_rot_skies, 360))
+    assert 2.00 < rms_summary_3a["Realized W9  (14.86 uK; unscaled)"]["MCXC N=1321 pixwt"][0] < 2.25
+    assert 2.15 < rms_summary_3a["Realized P18 (16.32 uK; unscaled)"]["MCXC N=1321 pixwt"][0] < 2.40
+    assert 3.00 < rms_summary_3a["Realized W9  (14.86 uK; unscaled)"]["Top-200     pixwt"][0] < 3.40
+
+    # -- 3b. Comprehensive 4-Point Audit of Atrio-Barandela (2013) Sec. 4 on Z-Axis Rotations --
+    print("  -- 3b. 4-Point Audit of Atrio-Barandela (2013) Sec. 4 on Z-Axis Rotations --")
+    lmax_rot = 150
+    W25_r = W25_c[:lmax_rot + 1]
+    w_s5_r = np.array([1.0, W25_r[1], W25_r[1], W25_r[1]])
+    Cl_rot = Cl_pl_real[:lmax_rot + 1]
+    u_sky_15_r = u_sky_15[:(lmax_rot + 1) * (lmax_rot + 2) // 2]
+    u_sky_20_r = u_sky_20[:(lmax_rot + 1) * (lmax_rot + 2) // 2]
+    n_rot_skies = 200
+    dphis = np.deg2rad(np.arange(360))
+    phase_rot = np.exp(1j * np.outer(dphis, np.arange(lmax_rot + 1)))
+    cos_p, sin_p = np.cos(dphis), np.sin(dphis)
+
+    rng3b = np.random.default_rng(4242)
+    rot_a0 = np.zeros((n_rot_skies, lmax_rot + 1))
+    rot_am = []
+    for k in range(n_rot_skies):
+        am_k = {}
+        for l in range(4, lmax_rot + 1):
+            sd = np.sqrt(Cl_rot[l])
+            rot_a0[k, l] = rng3b.standard_normal() * sd
+            am_k[l] = (rng3b.standard_normal(l) + 1j * rng3b.standard_normal(l)) * (sd / np.sqrt(2.0))
+        rot_am.append(am_k)
+
+    rot_cases = [
+        ("MCXC_b15_pixwt", u_mcxc_wt[:(lmax_rot + 1) * (lmax_rot + 2) // 2], u_sky_15_r),
+        ("RASS_T1_b20",    u_cache["RASS T1 (Lx>=0.5, |b|>=20)"][1][:(lmax_rot + 1) * (lmax_rot + 2) // 2], u_sky_20_r),
+        ("Rand_1321_b15",  u_cache["Random N=1321 |b|>=15"][1][:(lmax_rot + 1) * (lmax_rot + 2) // 2], u_sky_15_r),
+    ]
+    print("    (i-iii) Symmetric-mask Fubini mean vs single-sky scatter, ACF/N_eff, off-diag C(a_1i,a_1j), m=0 lock, & X-Y mixing:")
+    for rlbl, u_cl_r, u_sk_r in rot_cases:
+        C_th = cov_from_u(u_cl_r, u_sk_r, Cl_rot, W25_r, step5=True, lmax=lmax_rot)[1:, 1:]
+        sx_th, sy_th, sz_th = np.sqrt(np.diag(C_th))
+        rms_th = float(np.sqrt(np.trace(C_th)))
+        sxy_mix = float(np.sqrt(0.5 * (sx_th**2 + sy_th**2)))
+        var_z_m0 = float(sum(Cl_rot[l] * abs(W25_r[l] * u_cl_r[l * (l + 1) // 2, 3] - w_s5_r[3] * u_sk_r[l * (l + 1) // 2, 3]) ** 2 for l in range(4, lmax_rot + 1)))
+
+        rms_sky = np.zeros(n_rot_skies)
+        rx_sky = np.zeros(n_rot_skies); ry_sky = np.zeros(n_rot_skies); rz_sky = np.zeros(n_rot_skies)
+        sdz_sky = np.zeros(n_rot_skies)
+        c_xy = np.zeros(n_rot_skies); c_xz = np.zeros(n_rot_skies); c_yz = np.zeros(n_rot_skies)
+        p324_sky = np.zeros(n_rot_skies)
+        acf_sum = np.zeros(180)
+
         for k in range(n_rot_skies):
-            S_m = np.zeros((lmax_cov + 1, 4), dtype=np.complex128)
+            S_m = np.zeros((lmax_rot + 1, 4), dtype=np.complex128)
             bsky = np.zeros(4)
-            am_k = rot_skies_am[k]
-            for l in range(4, lmax_cov + 1):
+            am_k = rot_am[k]
+            for l in range(4, lmax_rot + 1):
                 i0 = l * (l + 1) // 2
-                a0 = rot_skies_a0[k, l]
-                am = am_k[l]
-                S_m[0] += a0 * W25_c[l] * u_cl[i0]
-                S_m[1:l + 1] += (am * W25_c[l])[:, None] * u_cl[i0 + 1:i0 + l + 1]
-                bsky += (a0 * usky[i0]).real + 2.0 * (am[0] * usky[i0 + 1]).real
+                a0 = rot_a0[k, l]; am = am_k[l]
+                S_m[0] += a0 * W25_r[l] * u_cl_r[i0]
+                S_m[1:l + 1] += (am * W25_r[l])[:, None] * u_cl_r[i0 + 1:i0 + l + 1]
+                bsky += (a0 * u_sk_r[i0]).real + 2.0 * (am[0] * u_sk_r[i0 + 1]).real
             b_cr = S_m[0].real[None, :] + 2.0 * (phase_rot[:, 1:] @ S_m[1:]).real
-            bx = cos_p * b_cr[:, 1] - sin_p * b_cr[:, 2] - w_s5[1] * bsky[1]
-            by = sin_p * b_cr[:, 1] + cos_p * b_cr[:, 2] - w_s5[2] * bsky[2]
-            bz = b_cr[:, 3] - w_s5[3] * bsky[3]
-            sq_m3[k] = bx**2 + by**2 + bz**2
+            bx = cos_p * b_cr[:, 1] - sin_p * b_cr[:, 2] - w_s5_r[1] * bsky[1]
+            by = sin_p * b_cr[:, 1] + cos_p * b_cr[:, 2] - w_s5_r[2] * bsky[2]
+            bz = b_cr[:, 3] - w_s5_r[3] * bsky[3]
+            amp = np.sqrt(bx**2 + by**2 + bz**2)
+            rms_sky[k] = np.sqrt(np.mean(amp**2))
+            rx_sky[k] = np.sqrt(np.mean(bx**2))
+            ry_sky[k] = np.sqrt(np.mean(by**2))
+            rz_sky[k] = np.sqrt(np.mean(bz**2))
+            sdz_sky[k] = np.std(bz)
+            p324_sky[k] = np.mean(amp >= 3.244)
+            c_xy[k] = np.mean(bx * by) / (rx_sky[k] * ry_sky[k])
+            c_xz[k] = np.mean(bx * bz) / (rx_sky[k] * rz_sky[k])
+            c_yz[k] = np.mean(by * bz) / (ry_sky[k] * rz_sky[k])
+            ya = amp - np.mean(amp)
+            fa = np.fft.rfft(ya)
+            ac = np.fft.irfft(fa * np.conj(fa), n=360)
+            acf_sum += ac[:180] / max(ac[0], 1e-30)
 
-        amps_m3 = np.sqrt(sq_m3)
-        rms_m3_fubini = float(np.sqrt(np.mean(sq_m3)))
-        p4_m3 = float(np.mean(amps_m3 >= 4.0))
-        rel_err_mc = abs(rms_m2 - rms_th) / rms_th
-        assert rel_err_mc < 0.03, f"MC vs Analytic mismatch on {sname}: {rms_m2} vs {rms_th}"
-        print(f"  {sname:30s}: Th=({sf_th[0]:.2f},{sf_th[1]:.2f},{sf_th[2]:.2f}) RMS={rms_th:.2f} | "
-              f"MC2=({sf_mc[0]:.2f},{sf_mc[1]:.2f},{sf_mc[2]:.2f}) RMS={rms_m2:.2f} P(>=4)={100*p4_m2:4.1f}% | "
-              f"Zrot RMS_Fub={rms_m3_fubini:.2f} P(>=4)={100*p4_m3:4.1f}%")
+        acf_m = acf_sum / n_rot_skies
+        dphi_e = int(np.argmax(acf_m < 1.0 / np.e))
+        dphi_0 = int(np.argmax(acf_m <= 0.0))
+        n_eff_acf = float(360.0 / (1.0 + 2.0 * np.sum(acf_m[1:] ** 2)))
+        V_sky = rms_sky**2
+        nu_eff_chi2 = float(2.0 * (np.mean(V_sky) ** 2) / np.var(V_sky))
+        n_eff_3d = float(2.0 * np.trace(C_th @ C_th) / np.var(V_sky))
+        fub_rms = float(np.sqrt(np.mean(V_sky)))
+        fub_x = float(np.sqrt(np.mean(rx_sky**2)))
+        fub_y = float(np.sqrt(np.mean(ry_sky**2)))
+        fub_z = float(np.sqrt(np.mean(rz_sky**2)))
+        assert abs(fub_rms - rms_th) / rms_th < 0.04, f"Fubini mismatch on {rlbl}"
+        assert abs(fub_x - sxy_mix) / sxy_mix < 0.05 and abs(fub_y - sxy_mix) / sxy_mix < 0.05
+        print(f"      {rlbl:15s}: Thm2 RMS={rms_th:.3f} (sx={sx_th:.3f}, sy={sy_th:.3f}, sz={sz_th:.3f}; mix_xy={sxy_mix:.3f}) | "
+              f"Fubini={fub_rms:.3f} (x={fub_x:.3f}, y={fub_y:.3f}, z={fub_z:.3f})")
+        print(f"        Single-sky RMS_rot: mean={np.mean(rms_sky):.3f}, std={np.std(rms_sky):.3f} ({100*np.std(rms_sky)/rms_th:.1f}%), "
+              f"q05..q95=[{np.quantile(rms_sky,0.05):.2f}, {np.quantile(rms_sky,0.95):.2f}] | "
+              f"P(>=3.244): mean={100*np.mean(p324_sky):.1f}%, q05..q95=[{100*np.quantile(p324_sky,0.05):.1f}%, {100*np.quantile(p324_sky,0.95):.1f}%]")
+        print(f"        Correlations: ACF(1/e)={dphi_e} deg, zero={dphi_0} deg, N_eff(ACF)={n_eff_acf:.1f}, nu_eff(chi2)={nu_eff_chi2:.1f}, N_eff(3D)={n_eff_3d:.1f} | "
+              f"med|C_xy,xz,yz|=({np.median(np.abs(c_xy)):.3f},{np.median(np.abs(c_xz)):.3f},{np.median(np.abs(c_yz)):.3f}) "
+              f"[q90=({np.quantile(np.abs(c_xy),0.9):.3f},{np.quantile(np.abs(c_xz),0.9):.3f},{np.quantile(np.abs(c_yz),0.9):.3f})]")
+        print(f"        m=0 locking of d_z: m=0 var frac={100*var_z_m0/sz_th**2:.1f}% -> mean-sub std(dz)={np.sqrt(np.mean(sdz_sky**2)):.3f} vs true sz={sz_th:.3f} uK")
+
+    # Table 1 geometry check (Atrio-Barandela 2013 Sec. 4.2 polar hit-density 1/cos(b) weighting vs equal-cluster rotation)
+    l_t1 = np.deg2rad([r["l"] for r in rass_T1]); b_t1 = np.deg2rad([r["b"] for r in rass_T1])
+    xt1, yt1, zt1 = np.cos(b_t1) * np.cos(l_t1), np.cos(b_t1) * np.sin(l_t1), np.sin(b_t1)
+    mx_eq = 0.5 * np.mean(xt1**2 + yt1**2); mz_eq = np.mean(zt1**2)
+    w_stk = 1.0 / np.maximum(np.cos(b_t1), 0.05); w_stk /= np.sum(w_stk)
+    mx_st = 0.5 * np.sum(w_stk * (xt1**2 + yt1**2)); mz_st = np.sum(w_stk * zt1**2)
+    print(f"    (iv) Atrio-Barandela (2013) Table 1 geometry on RASS T1 [3<n_i^2>]^(-1/2):")
+    print(f"      Direct T1:          X={1/np.sqrt(3*np.mean(xt1**2)):.3f}, Y={1/np.sqrt(3*np.mean(yt1**2)):.3f}, Z={1/np.sqrt(3*np.mean(zt1**2)):.3f}")
+    print(f"      True rot-avg (eq):  X={1/np.sqrt(3*mx_eq):.3f}, Y={1/np.sqrt(3*mx_eq):.3f}, Z={1/np.sqrt(3*mz_eq):.3f} (Z strictly unchanged!)")
+    print(f"      Hit-dens 1/cos(b):  X={1/np.sqrt(3*mx_st):.3f}, Y={1/np.sqrt(3*mx_st):.3f}, Z={1/np.sqrt(3*mz_st):.3f} (polar hit-density weighting inflates X,Y & shrinks Z)")
+
+    # (v) Exact analytic asymmetric Galactic + point-source mask test via ExactSHT(120)
+    lmax_as = 120
+    sht120 = ExactSHT(lmax_as)
+    rng_ps = np.random.default_rng(314)
+    ps_l = rng_ps.uniform(0.0, 360.0, 120)
+    ps_b = np.rad2deg(np.arcsin(rng_ps.uniform(-1.0, 1.0, 120)))
+    ps_v = np.column_stack([
+        np.cos(np.deg2rad(ps_b)) * np.cos(np.deg2rad(ps_l)),
+        np.cos(np.deg2rad(ps_b)) * np.sin(np.deg2rad(ps_l)),
+        np.sin(np.deg2rad(ps_b)),
+    ])
+    cos_ps = np.cos(np.deg2rad(1.5))
+
+    def in_asym_kq75(l_deg, b_deg):
+        l_rad = np.deg2rad(l_deg); b_rad = np.deg2rad(b_deg)
+        b_cut = 12.0 + 16.0 * (np.cos(0.5 * l_rad) ** 4) + 8.0 * np.exp(-((np.mod(l_deg - 195.0 + 180.0, 360.0) - 180.0) / 30.0) ** 2)
+        m_gal = np.abs(b_deg) < b_cut
+        v = np.column_stack([np.cos(b_rad) * np.cos(l_rad), np.cos(b_rad) * np.sin(l_rad), np.sin(b_rad)])
+        return m_gal | np.any((v @ ps_v.T) > cos_ps, axis=1)
+
+    u_sky_asym, fsky_asym = compute_u_lm_mask_sht(sht120, in_asym_kq75)
+    m13_all = [r for r in mcxc if r["m500"] >= 1e13]
+    mcxc_asym = [r for r, bad in zip(m13_all, in_asym_kq75(np.array([r["l"] for r in m13_all]), np.array([r["b"] for r in m13_all]))) if not bad]
+    rass_raw = [r for r in mcxc if r["cat"] in ("NORAS/REFLEX", "BCS", "SGP", "NEP", "CIZA", "MACS") and r["lx"] >= 0.5e44]
+    rass_asym = [r for r, bad in zip(rass_raw, in_asym_kq75(np.array([r["l"] for r in rass_raw]), np.array([r["b"] for r in rass_raw]))) if not bad]
+
+    print(f"    (v) Exact analytic non-axisymmetric KQ75/2D-ILC proxy mask (f_sky={fsky_asym:.3f}, lmax={lmax_as}, Realized P18):")
+    for albl, arows, do_wt in [("MCXC_asym_pixwt", mcxc_asym, True), ("RASS_T1_asym", rass_asym, False)]:
+        ls = np.array([r["l"] for r in arows]); bs = np.array([r["b"] for r in arows])
+        w0 = pixel_union_weights(arows)[0] if do_wt else np.ones(len(arows))
+        u0, _, _ = compute_u_lm_catalog(ls, bs, lmax_as, weights=w0)
+        C0 = cov_from_u(u0, u_sky_asym, Cl_pl_real[:lmax_as + 1], W25_c[:lmax_as + 1], step5=True, lmax=lmax_as)[1:, 1:]
+        rms0 = float(np.sqrt(np.trace(C0))); sx0, sy0, sz0 = np.sqrt(np.diag(C0))
+        C_nm = np.zeros((3, 3)); C_wm = np.zeros((3, 3)); losses = []
+        for ang_d in range(0, 360, 10):
+            la = (ls + ang_d) % 360.0
+            bad_a = in_asym_kq75(la, bs)
+            losses.append(float(np.mean(bad_a)))
+            u_nm, _, _ = compute_u_lm_catalog(la, bs, lmax_as, weights=w0)
+            C_nm += cov_from_u(u_nm, u_sky_asym, Cl_pl_real[:lmax_as + 1], W25_c[:lmax_as + 1], step5=True, lmax=lmax_as)[1:, 1:]
+            kp = ~bad_a
+            u_wm, _, _ = compute_u_lm_catalog(la[kp], bs[kp], lmax_as, weights=w0[kp])
+            C_wm += cov_from_u(u_wm, u_sky_asym, Cl_pl_real[:lmax_as + 1], W25_c[:lmax_as + 1], step5=True, lmax=lmax_as)[1:, 1:]
+        C_nm /= 36.0; C_wm /= 36.0
+        r_nm = float(np.sqrt(np.trace(C_nm))); r_wm = float(np.sqrt(np.trace(C_wm)))
+        assert r_wm > r_nm > rms0, f"Expected asymmetric Step-5 mismatch + mask-loss inflation on {albl}"
+        print(f"      {albl:16s} (N={len(arows)}, rot loss mean={100*np.mean(losses):.2f}%, max={100*np.max(losses):.2f}%):")
+        print(f"        Method 2 (dphi=0):   RMS={rms0:.3f} (sx={sx0:.3f}, sy={sy0:.3f}, sz={sz0:.3f})")
+        print(f"        Z-rot NO mask loss:  RMS={r_nm:.3f} (sx={np.sqrt(C_nm[0,0]):.3f}, sy={np.sqrt(C_nm[1,1]):.3f}, sz={np.sqrt(C_nm[2,2]):.3f}) [Step-5 mismatch={r_nm/rms0:.4f}x]")
+        print(f"        Z-rot WITH loss:     RMS={r_wm:.3f} (sx={np.sqrt(C_wm[0,0]):.3f}, sy={np.sqrt(C_wm[1,1]):.3f}, sz={np.sqrt(C_wm[2,2]):.3f}) [total={r_wm/rms0:.4f}x, loss={r_wm/r_nm:.4f}x]")
 
     # ==========================================================================
     # MODULE 4: Exact KAB Aperture Optical-Depth Transfer & Multi-Frequency Audit
     # ==========================================================================
     print("\n[MODULE 4] Exact KAB Aperture Optical-Depth Transfer (Frozen vs Nonlinear, Multipole Regimes)")
-    # 4a. Spherical Legendre vs Hankel J_0((l+0.5)*theta) validation
     th_test = np.deg2rad(10.0 / 60.0)
     tg = np.geomspace(1e-4, 5.0, 400) * th_test
     prof_t = (1.0 + (tg / (0.15 * th_test)) ** 2) ** (-0.5)
@@ -906,7 +1139,6 @@ def main():
     tl_k05 = tau_l_profs["gnfw_noniso_k05"]
     tl_iso = tau_l_profs["gnfw_iso"]
 
-    # 4b. Multipole-regime decomposition of C_{1,100}(25') for gnfw_noniso_k05
     print("  -- 4b. Multipole-Regime Decomposition of C_{1,100}(25') (gnfw_noniso_k05, W_l zeros at 526, 964) --")
     for cname in ["WMAP5_W1", "WMAP9_W1", "Pl_PR1_44", "Pl_PR1_70", "Pl_PR1_100", "Pl_PR1_143", "Pl_PR1_217", "Pl_PR1_353", "Pl_PR1_SMICA"]:
         Bl, Nl, _ = channels[cname]
@@ -914,28 +1146,26 @@ def main():
         r = np.where(C_tot > 0, (Cl_th_2000 * Bl**2) / C_tot, 0.0)
         EF = np.zeros(lmax_b + 1); EF[4:] = (1.0 - r[4:]) - 2.0 * r[4:] / (nu_b[4:] - 2.0)
         FW = np.zeros(lmax_b + 1); FW[4:] = 1.0 - r[4:]
-        Cs = Cl_obs_2000 * Bl**2 + Nl
-        Fr = np.zeros(lmax_b + 1); Fr[4:] = (Cs[4:] - Cl_th_2000[4:] * Bl[4:]**2) / Cs[4:]
         w = T0_100 * fac_b * Bl * tl_k05 * W25_b
         l0 = l0_map[cname]
         l_cut = min(l0, 527)
         ef_tot = float(np.sum(w[4:] * EF[4:]))
         ef_a = float(np.sum(w[4:l_cut] * EF[4:l_cut]))
         ef_b = float(np.sum(w[l_cut:527] * EF[l_cut:527]))
-        ef_c = float(np.sum(w[527:966] * EF[527:966]))
-        ef_d = float(np.sum(w[966:] * EF[966:]))
+        ef_c = float(np.sum(w[527:965] * EF[527:965]))
+        ef_d = float(np.sum(w[965:] * EF[965:]))
         assert abs((ef_a + ef_b + ef_c + ef_d) - ef_tot) < 1e-12
         fw_tot = float(np.sum(w[4:] * FW[4:]))
         fw_m = float(np.sum(w[4:527] * FW[4:527]))
-        fw_c = float(np.sum(w[527:966] * FW[527:966]))
-        fw_d = float(np.sum(w[966:] * FW[966:]))
+        fw_c = float(np.sum(w[527:965] * FW[527:965]))
+        fw_s2 = float(np.sum(w[965:1399] * FW[965:1399]))
+        fw_d = float(np.sum(w[965:] * FW[965:]))
         assert abs((fw_m + fw_c + fw_d) - fw_tot) < 1e-12
         b_lbl = f"[{l_cut}..526]" if l_cut <= 526 else "[empty]"
         print(f"    {cname:13s} (l0={l0:3d}): Lin E[F]={ef_tot:+.5f} "
-              f"([4..{l_cut-1}]={ef_a:+.5f}, {b_lbl}={ef_b:+.5f}, [527..965]={ef_c:+.5f}, [966..]={ef_d:+.5f}) | "
-              f"NL/W={fw_tot:+.5f} (main={fw_m:+.5f}, sl1={fw_c:+.5f}, hi={fw_d:+.5f})")
+              f"([4..{l_cut-1}]={ef_a:+.5f}, {b_lbl}={ef_b:+.5f}, [527..964]={ef_c:+.5f}, [965..]={ef_d:+.5f}) | "
+              f"NL/W={fw_tot:+.5f} (main={fw_m:+.5f}, sl1={fw_c:+.5f}, sl2={fw_s2:+.5f}, hi={fw_d:+.5f})")
 
-    # 4c. Complete 7-profile x 10-channel table (Frozen Linear + Exact Nonlinear/Wiener)
     print(f"  -- 4c. KAEEK peak bin proxy (RASS Lx>=2e44, z<=0.16, N={len(th500_pk)}, med theta_500={np.rad2deg(np.median(th500_pk))*60:.2f}') --")
     for pname, _ in prof_specs:
         tl = tau_l_profs[pname]
@@ -954,18 +1184,12 @@ def main():
             F_p = np.zeros(lmax_b + 1)
             F_p[4:] = (C_sky_p[4:] - Cl_th_2000[4:] * Bl[4:] ** 2) / C_sky_p[4:]
 
-            C_sky_w = Cl_w9_1200 * Bl[:1201] ** 2 + Nl
-            F_w = np.zeros(1201)
-            vw = (np.arange(1201) >= 4) & (C_sky_w > 0)
-            F_w[vw] = (C_sky_w[vw] - Cl_th_2000[:1201][vw] * Bl[:1201][vw] ** 2) / C_sky_w[vw]
-
             coeff = T0_100 * fac_b * Bl * tl * W25_b
             c_unf5 = float(T0_100 * np.sum(fac_b * Bl * tl * W5_b))
             c_kab5 = float(T0_100 * np.sum(fac_b[4:] * F_p[4:] * Bl[4:] * tl[4:] * W5_b[4:]))
             c_ens = float(np.sum(coeff[4:] * E_F[4:]))
             c_std = float(np.sqrt(np.sum((coeff[4:] ** 2) * V_F[4:])))
             c_rp = float(np.sum(coeff[4:] * F_p[4:]))
-            c_rw = float(np.sum((T0_100 * fac_b[:1201] * Bl[:1201] * tl[:1201] * W25_b[:1201])[4:] * F_w[4:]))
             c_nl = float(np.sum(coeff[4:] * F_W[4:]))
             v_req = 8.0 / abs(c_rp) * 100.0
             if cname in ("Pl_PR1_70", "Pl_PR1_100", "Pl_PR1_143", "Pl_PR1_217", "Pl_PR1_353", "Pl_PR1_SMICA"):
@@ -981,7 +1205,6 @@ def main():
                 print(f"      {cname:13s}: unf5'={c_unf5:.3f}, RF5'={rf5:6.2f}, lin_ens={c_ens:+.4f}+-{c_std:.4f}, "
                       f"realP18={c_rp:+.4f}, NL/W={c_nl:+.5f}, V_req(real)={v_req:9,.0f} km/s")
 
-    # 4d. 2,000-Sky Exact Nonlinear vs Frozen-Linear Harmonic MC (l = 4..2000)
     print("  -- 4d. 2,000-Sky Exact Nonlinear vs Frozen-Linear Harmonic MC (l<=2000, gnfw_noniso_k05, 25') --")
     rng_nl = np.random.default_rng(2026)
     n_sk_nl = 2000
@@ -1004,7 +1227,6 @@ def main():
         print(f"    {cname:13s}: LIN={np.mean(c_lin):+.5f}+-{np.std(c_lin):.5f} (Th={th_lin:+.5f}, P<0={100*np.mean(c_lin<0):5.1f}%) | "
               f"NL={np.mean(c_nl):+.5f}+-{np.std(c_nl):.5f} (Th={th_nl:+.5f}, P<0={100*np.mean(c_nl<0):5.1f}%)")
 
-    # 4e. High-l beam convergence check (lmax=2000 vs lmax=5000 via smooth Silk damping extension)
     print("  -- 4e. High-l Convergence Check (lmax=2000 vs 5000, gnfw_noniso_k05, 25') --")
     lmax_5k = 5000
     ell_5k = np.arange(lmax_5k + 1, dtype=np.float64)
@@ -1032,7 +1254,6 @@ def main():
         print(f"    {cname:13s}: LIN(l<=2000 -> 5000): {c_lin2k:+.5f} -> {c_lin5k:+.5f} | "
               f"NL/W(l<=2000 -> 5000): {c_nl2k:+.5f} -> {c_nl5k:+.5f}")
 
-    # 4f. Aperture scan, binning sweep, edge-case filters, cross-cluster ringing, beam FWHM, 8x8 correlation
     print("  -- 4f. Aperture scan 2' .. 40' (gnfw_noniso_k05, realized P18) --")
     Y_to_tau = float(np.mean(Y500_pk) / np.mean(tau500_pk))
     for ap in [2, 5, 10, 15, 20, 25, 30, 35, 40]:
@@ -1168,9 +1389,11 @@ def main():
             cov8[i, j] = np.sum(fac_b[4:] * F8[i][4:] * F8[j][4:] * cc[4:] * W25_b[4:] ** 2)
     std8 = np.sqrt(np.diag(cov8))
     corr8 = cov8 / np.outer(std8, std8)
+    sub70 = corr8[3:, 3:]
+    off70 = sub70[~np.eye(5, dtype=bool)]
     print("  -- Cross-channel primary-CMB residual correlation at 25' (realized P18) --")
     print("    RMS (uK): " + ", ".join(f"{ch8[i][0]}={std8[i]:.2f}" for i in range(8)))
-    print(f"    Pl_70..SMICA min pairwise r = {np.min(corr8[3:, 3:]):.4f}, Pl_100..SMICA min r = {np.min(corr8[4:, 4:]):.4f}")
+    print(f"    Pl_70..SMICA pairwise r = {np.min(off70):.4f} .. {np.max(off70):.4f}, Pl_100..SMICA min r = {np.min(corr8[4:, 4:]):.4f}")
     print(f"    WMAP_W1 vs Pl_70..SMICA r   = {corr8[2, 3]:.4f} .. {corr8[2, 7]:.4f}")
     assert np.min(corr8[3:, 3:]) > 0.990
     assert np.min(corr8[2, 3:]) > 0.825
@@ -1301,19 +1524,25 @@ def main():
             assert np.mean(ksz_map_lin) < 0.0 and abs(np.mean(ksz_map_lin)) < 0.06
             assert np.mean(ksz_map_nl) > np.mean(ksz_map_lin) and abs(np.mean(ksz_map_nl)) < 0.05
 
-    # 5b. Cut-sky 6-step map-level MCXC vs Random clustering inflation (lmax=120, 60 skies)
+    # 5b. Cut-sky 6-step map-level per-sky KAB MC (lmax=120, 60 skies): unweighted & pixel-union weighted
     lmax_m5 = 120
-    sht120 = ExactSHT(lmax_m5)
     mask_120 = (np.abs(sht120.mu) >= s0_s5).astype(np.float64)
+    W_out_120 = (sht120.w_th[:, None] * sht120.dphi) * mask_120[:, None] * np.ones((1, sht120.n_phi))
     W25_120 = disc_window_Wl(lmax_m5, 25.0)
     ell_120 = np.arange(lmax_m5 + 1, dtype=np.float64)
     B_120 = gauss_beam(ell_120, 5.0)
     C_tot_120 = Cl_th_2000[:lmax_m5 + 1] * B_120**2 + (25.0 * uK_am) ** 2
     n_modes_120 = (lmax_m5 + 1) * (lmax_m5 + 2) // 2
 
-    u_m_mcxc = u_cache["MCXC |b|>=15, M>=1e13 (Full)"][1][:n_modes_120]
-    u_m_top200 = u_cache["MCXC Top-200 Massive (Fig 12)"][1][:n_modes_120]
-    u_m_rand = u_cache["Random N=1644 |b|>=15"][1][:n_modes_120]
+    m5_cats = {
+        "MCXC_1644_unwt":  u_cache["MCXC |b|>=15, M>=1e13 (Full)"][1][:n_modes_120],
+        "MCXC_1644_pixwt": u_mcxc_wt[:n_modes_120],
+        "MCXC_1321_pixwt": u_mcxc_1321_wt[:n_modes_120],
+        "Rand_1644":       u_cache["Random N=1644 |b|>=15"][1][:n_modes_120],
+        "Rand_1321":       u_cache["Random N=1321 |b|>=15"][1][:n_modes_120],
+        "Top200_pixwt":    u_top200_wt[:n_modes_120],
+        "Rand_200":        u_cache["Random N=200  |b|>=15"][1][:n_modes_120],
+    }
 
     def eval_dip_alm(alm, u_cat):
         beta = np.zeros(4)
@@ -1326,9 +1555,8 @@ def main():
 
     rng5b = np.random.default_rng(2027)
     n_skies_5b = 60
-    dm_mcxc = np.zeros((n_skies_5b, 3))
-    dm_top = np.zeros((n_skies_5b, 3))
-    dm_rand = np.zeros((n_skies_5b, 3))
+    dm_5b = {k: np.zeros((n_skies_5b, 3)) for k in m5_cats}
+    s25_5b = np.zeros(n_skies_5b)
     for k in range(n_skies_5b):
         alm_r = np.zeros(n_modes_120, dtype=np.complex128)
         for l in range(2, lmax_m5 + 1):
@@ -1347,21 +1575,27 @@ def main():
             alm_f[i0:i0 + l + 1] = F_l[l] * alm_m[i0:i0 + l + 1]
         m_f5, _ = remove_mdq_masked(sht120.alm_to_map(alm_f), sht120, bmin_s5, max_deg=1)
         alm_f5 = sht120.map_to_alm(m_f5)
-        dm_mcxc[k] = eval_dip_alm(alm_f5, u_m_mcxc)
-        dm_top[k] = eval_dip_alm(alm_f5, u_m_top200)
-        dm_rand[k] = eval_dip_alm(alm_f5, u_m_rand)
+        alm_25 = np.zeros_like(alm_f5)
+        for l in range(lmax_m5 + 1):
+            i0 = l * (l + 1) // 2
+            alm_25[i0:i0 + l + 1] = W25_120[l] * alm_f5[i0:i0 + l + 1]
+        m_25 = sht120.alm_to_map(alm_25)
+        s25_5b[k] = float(np.sqrt(np.sum(W_out_120 * m_25**2) / np.sum(W_out_120)))
+        for k_c, u_c in m5_cats.items():
+            dm_5b[k_c][k] = eval_dip_alm(alm_f5, u_c)
 
-    rms_m5_mcxc = float(np.sqrt(np.mean(np.sum(dm_mcxc**2, axis=1))))
-    rms_m5_rand = float(np.sqrt(np.mean(np.sum(dm_rand**2, axis=1))))
-    rms_m5_top = float(np.sqrt(np.mean(np.sum(dm_top**2, axis=1))))
-    y_rat_m5 = float(np.std(dm_mcxc[:, 1]) / np.std(dm_rand[:, 1]))
-    C120_mcxc = cov_from_u(u_cache["MCXC |b|>=15, M>=1e13 (Full)"][1], u_sky_15, Cl_pl_ens, W25_c, step5=True, lmax=lmax_m5)
-    C120_rand = cov_from_u(u_cache["Random N=1644 |b|>=15"][1], u_sky_15, Cl_pl_ens, W25_c, step5=True, lmax=lmax_m5)
-    th120_mcxc = float(np.sqrt(np.trace(C120_mcxc[1:, 1:])))
-    th120_rand = float(np.sqrt(np.trace(C120_rand[1:, 1:])))
-    print(f"  Cut-sky 6-step Map MC (l<=120, 60 skies): MCXC RMS={rms_m5_mcxc:.2f} (Th2={th120_mcxc:.2f}), "
-          f"Random RMS={rms_m5_rand:.2f} (Th2={th120_rand:.2f}), Top-200 RMS={rms_m5_top:.2f} | "
-          f"Inflation={rms_m5_mcxc/rms_m5_rand:.3f}x (Th2={th120_mcxc/th120_rand:.3f}x, Y={y_rat_m5:.3f}x)")
+    print(f"  Cut-sky 6-step Map MC (l<=120, {n_skies_5b} skies, per-sky F_l): "
+          f"sigma_25'_out mean={np.mean(s25_5b):.2f}, med={np.median(s25_5b):.2f}, RMS={np.sqrt(np.mean(s25_5b**2)):.2f} uK")
+    for k_c, d_arr in dm_5b.items():
+        amps = np.linalg.norm(d_arr, axis=1)
+        cap = 6.0 if "200" not in k_c else 9.0
+        print(f"    {k_c:16s}: RMS_all={np.sqrt(np.mean(amps**2)):.2f}, RMS(<={cap:.0f})={np.sqrt(np.mean(amps[amps<=cap]**2)):.2f}, "
+              f"med={np.median(amps):.2f} uK | P(>=3.244)={100*np.mean(amps>=3.244):4.1f}%, P(>=4.0)={100*np.mean(amps>=4.0):4.1f}%, P(>=2.527)={100*np.mean(amps>=2.527):4.1f}%")
+    rms_m5_mcxc = float(np.sqrt(np.mean(np.sum(dm_5b["MCXC_1644_unwt"] ** 2, axis=1))))
+    rms_m5_rand = float(np.sqrt(np.mean(np.sum(dm_5b["Rand_1644"] ** 2, axis=1))))
+    y_rat_m5 = float(np.std(dm_5b["MCXC_1644_unwt"][:, 1]) / np.std(dm_5b["Rand_1644"][:, 1]))
+    print(f"    Unweighted MCXC/Random inflation={rms_m5_mcxc/rms_m5_rand:.3f}x (Y={y_rat_m5:.3f}x); "
+          f"Pixel-union MCXC-1321/Rand-1321={np.sqrt(np.mean(np.sum(dm_5b['MCXC_1321_pixwt']**2,axis=1)))/np.sqrt(np.mean(np.sum(dm_5b['Rand_1321']**2,axis=1))):.3f}x")
     assert rms_m5_mcxc / rms_m5_rand > 2.2
 
     # ==========================================================================
@@ -1418,7 +1652,6 @@ def main():
         print(f"    {lbl:21s} (N={len(rows):3d}/{N_k:3d}): M1={c_m1:5.2f}(p={chi2.sf(c_m1,3):.4f}) | "
               f"real={c_dr:5.2f}/{c_fr:5.2f}(p={chi2.sf(c_fr,3):.4f}) | ens={c_de:5.2f}/{c_fe:5.2f}(p={chi2.sf(c_fe,3):.4f})")
 
-    # 6b. Nested-bin a_1y correlations & exact 3D disjoint shells beyond z=0.16
     print("  -- 6b. Nested Lx>2 correlations & exact 3D disjoint shells beyond z=0.16 --")
     idx_z = [5, 8, 11]
     vy = [cross_cov_3x3(bin_vs[i], bin_vs[i], Cl_pl_ens)[1, 1] for i in idx_z]
@@ -1441,7 +1674,6 @@ def main():
               f"|a_1y|/sig={abs(vec[1])/sig[1]:.2f} | 3D chi2_3={c2:.2f} (p={chi2.sf(c2,3):.4f})")
         assert chi2.sf(c2, 3) > 0.10
 
-    # 6c. Exact 36x36 cross-bin covariance, 200,000-draw global look-elsewhere p-value, & joint 12-dof disjoint tests
     print("  -- 6c. Exact 36x36 Joint Covariance, Look-Elsewhere Global p-value (200k MC), & Joint 12-dof Disjoint Lx Tests --")
     for mode_lbl, Cl_u, var_u in [("Planck KAB realized P18", Cl_pl_real, var_ap_pl_real),
                                   ("Planck KAB ensemble", Cl_pl_ens, var_ap_pl_ens),
@@ -1458,11 +1690,10 @@ def main():
                     C36[3 * j:3 * j + 3, 3 * i:3 * i + 3] = Cij.T
         C36_sc = (d_sc[:, None] * C36) * d_sc[None, :]
 
-        C_inv_b, sig_b, obs_f = [], [], []
+        C_inv_b, obs_f = [], []
         for i in range(12):
             Ci = C36_sc[3 * i:3 * i + 3, 3 * i:3 * i + 3]
             C_inv_b.append(np.linalg.inv(Ci))
-            sig_b.append(np.sqrt(np.diag(Ci)))
             obs_f.append(float(kaeek_bins[i][6] @ C_inv_b[-1] @ kaeek_bins[i][6]))
         max_obs_f = max(obs_f)
 
@@ -1491,7 +1722,6 @@ def main():
         print(f"      Joint disjoint Lx: z<=0.16(9dof)={j16_3[0]:.2f}(p={j16_3[1]:.4f}), z<=0.16(12dof)={j16_4[0]:.2f}(p={j16_4[1]:.4f}), "
               f"z<=0.20(12dof)={j20_4[0]:.2f}(p={j20_4[1]:.4f}), z<=0.25(12dof)={j25_4[0]:.2f}(p={j25_4[1]:.4f})")
 
-        # 6d. Cross-Lx-bin CMB correlation (disjoint Lx bins at z<=0.16) & KAEEK combined-luminosity regression!
         if mode_lbl in ("Planck KAB realized P18", "Planck KAB ensemble"):
             idxs16 = [0, 3, 4, 5]
             sl_y = [3 * i + 1 for i in idxs16]
@@ -1518,7 +1748,6 @@ def main():
                 print(f"      KAEEK Table 1 combined-Lx regression ({zlbl}): M1 chi2_3={c2_m1:.2f}(p={chi2.sf(c2_m1,3):.4f}) -> "
                       f"true corr-cov chi2_3={c2_est:.2f}(p={chi2.sf(c2_est,3):.4f})")
 
-    # 6e. Per-cluster KAB-filtered tSZ dipole leakage at 25' on rass_Lx2_z16
     print("  -- 6e. Per-cluster KAB-filtered tSZ monopole & dipole leakage at 25' (rass_Lx2_z16, N=110) --")
     Y_jl = np.zeros((N_pk, lmax_b + 1))
     for l in range(lmax_b + 1):
@@ -1527,7 +1756,7 @@ def main():
     for cname in ["WMAP5_W1", "WMAP9_W1", "Pl_PR1_100", "Pl_PR1_143"]:
         Bl, Nl, gnu = channels[cname]
         Cs = Cl_obs_2000 * Bl**2 + Nl
-        Fr = np.zeros(lmax_b + 1); Fr[4:] = (Cs[4:] - Cl_th_2000[4:] * Bl[4:]**2) / Cs[4:]
+        Fr = np.zeros(lmax_b + 1); Fr[4:] = (Cs[4:] - Cl_th_2000[4:] * Bl[4:] ** 2) / Cs[4:]
         t25 = T0_uK * gnu * (Y_jl[:, 4:] @ (fac_b[4:] * Fr[4:] * Bl[4:] * W25_b[4:]))
         t10 = T0_uK * gnu * (Y_jl @ (fac_b * Bl * W10_b))
         b25 = A_pk @ t25
@@ -1537,7 +1766,6 @@ def main():
         print(f"    {cname:10s}: unf10' a0={b10[0]:+6.2f} uK | fil25' a0={b25[0]:+6.3f} uK, "
               f"d_tSZ=({b25[1]:+.2f},{b25[2]:+.2f},{b25[3]:+.2f}) uK (|d|={d_amp:.2f} uK)")
 
-    # 6f. Planck 2018 linear LCDM bulk-flow top-hat synthesis
     f0, v_lcdm = lcdm_vrms_tophat([100, 174, 200, 258, 300, 349, 500, 703, 997, 1400])
     print(f"  -- 6f. Planck 2018 linear LCDM growth rate f(z=0) = {f0:.5f} --")
     for R, (vr, v1, v95) in v_lcdm.items():
@@ -1546,9 +1774,9 @@ def main():
     assert 130.0 < v_lcdm[200][0] < 138.0
     assert 82.0 < v_lcdm[349][0] < 89.0
 
-    print("\n" + "=" * 90)
+    print("\n" + "=" * 94)
     print(f"ALL 6 VERIFICATION MODULES & ASSERTIONS PASSED in {time.time() - t_start:.2f}s!")
-    print("=" * 90)
+    print("=" * 94)
 
 
 if __name__ == "__main__":

@@ -34,6 +34,14 @@ PC-002771 OFFLINE VERIFICATION SUITE (stdlib + numpy + scipy ONLY)
      3.70   0.336     8.811     5.960    6.058   18.490   0.03289   0.03289
      4.00   0.113     3.654     2.343    2.306    7.872   0.01349   0.01349
 
+  Bessel-OU Scan l_max in [10, 384] (Delta_u=3.6132):
+       r*  p_loc%  ContPDE%   DiscCK%   MC_1D%  MC_2Dg%   lam0_FD  lam0_1F1
+     3.00   2.929    51.937    43.308   43.512   77.402   0.18450   0.18450
+     3.37   0.994    26.474    20.544   20.268   46.742   0.07843   0.07844
+     3.50   0.657    19.758    14.983   14.790   36.292   0.05642   0.05643
+     3.70   0.336    11.951     8.768    8.800   23.152   0.03289   0.03289
+     4.00   0.113     5.028     3.526    3.772   10.386   0.01349   0.01349
+
   Bessel-OU Scan l_max in [10, 512] (Delta_u=3.9006):
        r*  p_loc%  ContPDE%   DiscCK%   MC_1D%  MC_2Dg%   lam0_FD  lam0_1F1
      3.00   2.929    54.419    46.026   46.182   78.632   0.18450   0.18450
@@ -61,83 +69,171 @@ PC-002771 OFFLINE VERIFICATION SUITE (stdlib + numpy + scipy ONLY)
   Diff SEVEM - SMICA       : RMS(l=2..64) = 1.317 uK (power frac = 4.96e-04)
   Diff SEVEM100 - SEVEM217 : RMS(l=2..64) = 2.018 uK (power frac = 1.16e-03)
   Diff WMAP9_V - WMAP9_W   : RMS(l=2..64) = 3.509 uK (power frac = 3.52e-03)
-  Calibrated cut-sky T BipoSH (120 sims, Nside=256, lmax=384) in 21.8s
-  Real-Data Cut-Sky Deconvolved BipoSH Across Frequencies, Pipelines & Multipole Windows:
-  Window l=[  2, 64] (sigma_th=0.0228):
-    PR3_commander  : A=0.0788, (l,b)=(227.6,-17.6), R=3.46, p_loc= 0.75%
-    PR3_smica      : A=0.0802, (l,b)=(227.3,-18.1), R=3.52, p_loc= 0.61%
-    PR3_smica_nosz : A=0.0808, (l,b)=(228.0,-17.2), R=3.55, p_loc= 0.56%
-    PR3_sevem      : A=0.0796, (l,b)=(227.6,-17.0), R=3.50, p_loc= 0.67%
-    PR3_nilc       : A=0.0795, (l,b)=(226.6,-18.2), R=3.49, p_loc= 0.67%
-    PR3_sevem_100  : A=0.0797, (l,b)=(227.5,-19.1), R=3.50, p_loc= 0.66%
-    PR3_sevem_143  : A=0.0796, (l,b)=(228.1,-17.0), R=3.50, p_loc= 0.66%
-    PR3_sevem_217  : A=0.0809, (l,b)=(225.4,-18.0), R=3.56, p_loc= 0.55%
-    WMAP9_ilc      : A=0.0694, (l,b)=(227.5,-17.2), R=3.05, p_loc= 2.57%
-    WMAP9_Q        : A=0.0787, (l,b)=(231.2,-17.2), R=3.46, p_loc= 0.75%
-    WMAP9_V        : A=0.0769, (l,b)=(227.4,-17.5), R=3.38, p_loc= 0.97%
-    WMAP9_W        : A=0.0768, (l,b)=(226.6,-19.2), R=3.37, p_loc= 0.98%
-  Window l=[  2, 67] (sigma_th=0.0217):
-    PR3_commander  : A=0.0803, (l,b)=(226.1,-21.9), R=3.69, p_loc= 0.35%
-    PR3_smica      : A=0.0819, (l,b)=(225.7,-22.4), R=3.76, p_loc= 0.27%
-    PR3_smica_nosz : A=0.0819, (l,b)=(226.5,-21.6), R=3.77, p_loc= 0.27%
-    PR3_sevem      : A=0.0813, (l,b)=(225.9,-21.3), R=3.74, p_loc= 0.29%
-    PR3_nilc       : A=0.0813, (l,b)=(225.1,-22.6), R=3.74, p_loc= 0.30%
-    PR3_sevem_100  : A=0.0819, (l,b)=(226.1,-23.0), R=3.76, p_loc= 0.27%
-    PR3_sevem_143  : A=0.0813, (l,b)=(226.3,-21.3), R=3.74, p_loc= 0.30%
-    PR3_sevem_217  : A=0.0832, (l,b)=(224.4,-21.7), R=3.82, p_loc= 0.22%
-    WMAP9_ilc      : A=0.0695, (l,b)=(224.9,-21.7), R=3.20, p_loc= 1.69%
-    WMAP9_Q        : A=0.0784, (l,b)=(230.1,-21.4), R=3.61, p_loc= 0.46%
-    WMAP9_V        : A=0.0775, (l,b)=(225.9,-21.8), R=3.56, p_loc= 0.53%
-    WMAP9_W        : A=0.0784, (l,b)=(225.1,-23.3), R=3.60, p_loc= 0.47%
-  Window l=[ 65,128] (sigma_th=0.0133):
-    PR3_commander  : A=0.0198, (l,b)=(229.0,-15.7), R=1.49, p_loc=52.80%
-    PR3_smica      : A=0.0207, (l,b)=(228.4,-14.6), R=1.56, p_loc=48.72%
-    PR3_smica_nosz : A=0.0208, (l,b)=(227.9,-13.7), R=1.57, p_loc=48.26%
-    PR3_sevem      : A=0.0205, (l,b)=(228.3,-14.9), R=1.54, p_loc=49.80%
-    PR3_nilc       : A=0.0206, (l,b)=(226.2,-18.6), R=1.55, p_loc=49.22%
-    PR3_sevem_100  : A=0.0210, (l,b)=(233.5,-14.4), R=1.58, p_loc=47.69%
-    PR3_sevem_143  : A=0.0200, (l,b)=(229.6,-14.9), R=1.50, p_loc=52.01%
-    PR3_sevem_217  : A=0.0221, (l,b)=(233.1, -8.7), R=1.66, p_loc=42.93%
-    WMAP9_ilc      : A=0.0094, (l,b)=( 74.1,-59.8), R=0.71, p_loc=91.88%
-    WMAP9_Q        : A=0.0129, (l,b)=(239.5,-27.3), R=0.97, p_loc=81.35%
-    WMAP9_V        : A=0.0132, (l,b)=(223.9,-28.5), R=0.99, p_loc=80.56%
-    WMAP9_W        : A=0.0155, (l,b)=(237.1,-13.0), R=1.17, p_loc=71.34%
-  Window l=[129,256] (sigma_th=0.0066):
-    PR3_commander  : A=0.0160, (l,b)=(194.7, +0.1), R=2.41, p_loc=12.20%
-    PR3_smica      : A=0.0174, (l,b)=(194.0, -0.5), R=2.63, p_loc= 7.45%
-    PR3_smica_nosz : A=0.0183, (l,b)=(195.0, +0.9), R=2.77, p_loc= 5.38%
-    PR3_sevem      : A=0.0169, (l,b)=(193.7, -2.0), R=2.54, p_loc= 9.06%
-    PR3_nilc       : A=0.0172, (l,b)=(192.9, -1.4), R=2.60, p_loc= 7.97%
-    PR3_sevem_100  : A=0.0134, (l,b)=(191.5, -4.8), R=2.02, p_loc=25.19%
-    PR3_sevem_143  : A=0.0149, (l,b)=(194.5, -0.1), R=2.25, p_loc=16.63%
-    PR3_sevem_217  : A=0.0161, (l,b)=(197.9, +3.1), R=2.43, p_loc=11.75%
-  Window l=[257,384] (sigma_th=0.0051):
-    PR3_commander  : A=0.0027, (l,b)=( 72.0,-24.2), R=0.53, p_loc=96.34%
-    PR3_smica      : A=0.0028, (l,b)=(108.7,-33.1), R=0.55, p_loc=96.04%
-    PR3_smica_nosz : A=0.0028, (l,b)=(131.6,-26.6), R=0.55, p_loc=96.06%
-    PR3_sevem      : A=0.0030, (l,b)=(105.3,-34.7), R=0.59, p_loc=95.17%
-    PR3_nilc       : A=0.0035, (l,b)=(100.4,-43.9), R=0.69, p_loc=92.45%
-    PR3_sevem_100  : A=0.0053, (l,b)=( 57.1,-22.8), R=1.03, p_loc=78.43%
-    PR3_sevem_143  : A=0.0037, (l,b)=( 61.0,-16.4), R=0.71, p_loc=91.72%
-    PR3_sevem_217  : A=0.0017, (l,b)=( 91.5, -9.1), R=0.34, p_loc=99.03%
-  Window l=[ 65,384] (sigma_th=0.0039):
-    PR3_commander  : A=0.0062, (l,b)=(187.7, -7.8), R=1.59, p_loc=46.84%
-    PR3_smica      : A=0.0077, (l,b)=(187.7, -8.5), R=1.98, p_loc=27.21%
-    PR3_smica_nosz : A=0.0085, (l,b)=(189.6, -5.4), R=2.19, p_loc=18.79%
-    PR3_sevem      : A=0.0074, (l,b)=(186.6,-10.7), R=1.92, p_loc=29.95%
-    PR3_nilc       : A=0.0076, (l,b)=(184.9,-14.3), R=1.95, p_loc=28.32%
-    PR3_sevem_100  : A=0.0045, (l,b)=(173.8,-22.9), R=1.16, p_loc=71.87%
-    PR3_sevem_143  : A=0.0053, (l,b)=(184.0, -8.7), R=1.36, p_loc=60.55%
-    PR3_sevem_217  : A=0.0068, (l,b)=(195.4, +0.9), R=1.75, p_loc=38.45%
-  Window l=[  2,384] (sigma_th=0.0038):
-    PR3_commander  : A=0.0080, (l,b)=(197.8,-11.0), R=2.09, p_loc=22.52%
-    PR3_smica      : A=0.0094, (l,b)=(196.3,-11.3), R=2.47, p_loc=10.65%
-    PR3_smica_nosz : A=0.0102, (l,b)=(197.3, -8.3), R=2.68, p_loc= 6.63%
-    PR3_sevem      : A=0.0092, (l,b)=(195.8,-12.7), R=2.41, p_loc=12.21%
-    PR3_nilc       : A=0.0093, (l,b)=(194.2,-15.9), R=2.44, p_loc=11.36%
-    PR3_sevem_100  : A=0.0062, (l,b)=(192.0,-23.4), R=1.62, p_loc=45.06%
-    PR3_sevem_143  : A=0.0071, (l,b)=(196.7,-12.0), R=1.85, p_loc=33.09%
-    PR3_sevem_217  : A=0.0087, (l,b)=(202.7, -4.1), R=2.28, p_loc=15.93%
+  Calibrated cut-sky T BipoSH (1000 masked sims + 60x3 cal, Nside=256, lmax=384) in 10.3s
+  2A. Real-Data Cut-Sky Deconvolved BipoSH (Simulation-Calibrated Local p-Values, N_sim=1000 LOO):
+  Window l=[  2, 64] (sig_th=0.0228, sig_rms=0.0242, std_xyz=[0.0274,0.0248,0.0197]):
+    PR3_commander  : A=0.0782 (227.9,-19.4) | p_sim(|A|)= 1.40% | R_mah=3.07 (p_sim= 2.20%, p_MB= 2.41%) [uncal R_th=3.44]
+    PR3_smica      : A=0.0797 (227.6,-19.9) | p_sim(|A|)= 1.20% | R_mah=3.13 (p_sim= 1.90%, p_MB= 2.04%) [uncal R_th=3.50]
+    PR3_smica_nosz : A=0.0803 (228.3,-18.9) | p_sim(|A|)= 0.90% | R_mah=3.15 (p_sim= 1.80%, p_MB= 1.92%) [uncal R_th=3.53]
+    PR3_sevem      : A=0.0790 (228.0,-18.7) | p_sim(|A|)= 1.40% | R_mah=3.10 (p_sim= 2.00%, p_MB= 2.23%) [uncal R_th=3.47]
+    PR3_nilc       : A=0.0790 (226.9,-20.0) | p_sim(|A|)= 1.40% | R_mah=3.10 (p_sim= 2.00%, p_MB= 2.22%) [uncal R_th=3.47]
+    PR3_sevem_100  : A=0.0792 (227.8,-20.9) | p_sim(|A|)= 1.30% | R_mah=3.12 (p_sim= 1.90%, p_MB= 2.11%) [uncal R_th=3.48]
+    PR3_sevem_143  : A=0.0791 (228.4,-18.8) | p_sim(|A|)= 1.40% | R_mah=3.10 (p_sim= 2.00%, p_MB= 2.21%) [uncal R_th=3.47]
+    PR3_sevem_217  : A=0.0804 (225.7,-19.7) | p_sim(|A|)= 0.90% | R_mah=3.15 (p_sim= 1.80%, p_MB= 1.93%) [uncal R_th=3.53]
+    WMAP9_ilc      : A=0.0689 (227.8,-19.3) | p_sim(|A|)= 4.70% | R_mah=2.70 (p_sim= 6.09%, p_MB= 6.28%) [uncal R_th=3.03]
+    WMAP9_Q        : A=0.0782 (231.5,-19.0) | p_sim(|A|)= 1.40% | R_mah=3.08 (p_sim= 2.20%, p_MB= 2.33%) [uncal R_th=3.44]
+    WMAP9_V        : A=0.0764 (227.8,-19.3) | p_sim(|A|)= 1.70% | R_mah=3.00 (p_sim= 2.70%, p_MB= 2.96%) [uncal R_th=3.36]
+    WMAP9_W        : A=0.0763 (226.9,-21.0) | p_sim(|A|)= 1.70% | R_mah=3.00 (p_sim= 2.70%, p_MB= 2.91%) [uncal R_th=3.35]
+  Window l=[  2, 67] (sig_th=0.0217, sig_rms=0.0232, std_xyz=[0.0264,0.0238,0.0188]):
+    PR3_commander  : A=0.0797 (226.0,-23.4) | p_sim(|A|)= 1.10% | R_mah=3.26 (p_sim= 1.30%, p_MB= 1.40%) [uncal R_th=3.66]
+    PR3_smica      : A=0.0813 (225.7,-23.8) | p_sim(|A|)= 0.70% | R_mah=3.33 (p_sim= 0.90%, p_MB= 1.14%) [uncal R_th=3.74]
+    PR3_smica_nosz : A=0.0813 (226.5,-23.0) | p_sim(|A|)= 0.70% | R_mah=3.32 (p_sim= 0.90%, p_MB= 1.15%) [uncal R_th=3.74]
+    PR3_sevem      : A=0.0806 (225.8,-22.7) | p_sim(|A|)= 0.80% | R_mah=3.29 (p_sim= 1.10%, p_MB= 1.27%) [uncal R_th=3.71]
+    PR3_nilc       : A=0.0807 (225.1,-24.1) | p_sim(|A|)= 0.80% | R_mah=3.30 (p_sim= 0.90%, p_MB= 1.23%) [uncal R_th=3.71]
+    PR3_sevem_100  : A=0.0812 (226.0,-24.5) | p_sim(|A|)= 0.70% | R_mah=3.33 (p_sim= 0.90%, p_MB= 1.12%) [uncal R_th=3.74]
+    PR3_sevem_143  : A=0.0806 (226.2,-22.7) | p_sim(|A|)= 0.80% | R_mah=3.29 (p_sim= 1.00%, p_MB= 1.27%) [uncal R_th=3.71]
+    PR3_sevem_217  : A=0.0825 (224.3,-23.1) | p_sim(|A|)= 0.40% | R_mah=3.36 (p_sim= 0.70%, p_MB= 1.01%) [uncal R_th=3.80]
+    WMAP9_ilc      : A=0.0689 (224.8,-23.4) | p_sim(|A|)= 3.40% | R_mah=2.81 (p_sim= 4.90%, p_MB= 4.78%) [uncal R_th=3.17]
+    WMAP9_Q        : A=0.0778 (230.1,-22.9) | p_sim(|A|)= 1.30% | R_mah=3.19 (p_sim= 1.60%, p_MB= 1.69%) [uncal R_th=3.58]
+    WMAP9_V        : A=0.0769 (225.8,-23.4) | p_sim(|A|)= 1.50% | R_mah=3.14 (p_sim= 1.80%, p_MB= 1.96%) [uncal R_th=3.54]
+    WMAP9_W        : A=0.0778 (225.0,-24.8) | p_sim(|A|)= 1.30% | R_mah=3.19 (p_sim= 1.60%, p_MB= 1.71%) [uncal R_th=3.58]
+  Window l=[ 65,128] (sig_th=0.0133, sig_rms=0.0128, std_xyz=[0.0140,0.0135,0.0109]):
+    PR3_commander  : A=0.0205 (229.8,-13.7) | p_sim(|A|)=46.85% | R_mah=1.53 (p_sim=49.75%, p_MB=50.58%) [uncal R_th=1.54]
+    PR3_smica      : A=0.0214 (229.2,-12.7) | p_sim(|A|)=41.66% | R_mah=1.60 (p_sim=46.85%, p_MB=46.71%) [uncal R_th=1.61]
+    PR3_smica_nosz : A=0.0215 (228.8,-11.9) | p_sim(|A|)=41.26% | R_mah=1.60 (p_sim=46.75%, p_MB=46.37%) [uncal R_th=1.62]
+    PR3_sevem      : A=0.0212 (229.2,-13.0) | p_sim(|A|)=42.86% | R_mah=1.58 (p_sim=47.35%, p_MB=47.76%) [uncal R_th=1.59]
+    PR3_nilc       : A=0.0212 (227.1,-16.6) | p_sim(|A|)=42.56% | R_mah=1.59 (p_sim=47.05%, p_MB=46.96%) [uncal R_th=1.60]
+    PR3_sevem_100  : A=0.0217 (234.1,-12.6) | p_sim(|A|)=40.36% | R_mah=1.62 (p_sim=44.96%, p_MB=45.36%) [uncal R_th=1.63]
+    PR3_sevem_143  : A=0.0207 (230.4,-13.0) | p_sim(|A|)=45.25% | R_mah=1.54 (p_sim=49.25%, p_MB=49.83%) [uncal R_th=1.56]
+    PR3_sevem_217  : A=0.0229 (233.7, -7.2) | p_sim(|A|)=36.86% | R_mah=1.70 (p_sim=40.96%, p_MB=41.04%) [uncal R_th=1.72]
+    WMAP9_ilc      : A=0.0086 ( 75.9,-63.4) | p_sim(|A|)=93.71% | R_mah=0.77 (p_sim=90.51%, p_MB=89.94%) [uncal R_th=0.65]
+    WMAP9_Q        : A=0.0135 (240.1,-23.8) | p_sim(|A|)=77.92% | R_mah=1.04 (p_sim=78.82%, p_MB=78.14%) [uncal R_th=1.02]
+    WMAP9_V        : A=0.0137 (225.5,-25.1) | p_sim(|A|)=77.62% | R_mah=1.05 (p_sim=78.42%, p_MB=77.81%) [uncal R_th=1.03]
+    WMAP9_W        : A=0.0163 (237.7,-10.7) | p_sim(|A|)=65.63% | R_mah=1.22 (p_sim=69.53%, p_MB=68.75%) [uncal R_th=1.23]
+  Window l=[129,256] (sig_th=0.0066, sig_rms=0.0064, std_xyz=[0.0069,0.0065,0.0057]):
+    PR3_commander  : A=0.0147 (195.7, -1.3) | p_sim(|A|)=16.08% | R_mah=2.10 (p_sim=22.58%, p_MB=21.88%) [uncal R_th=2.21]
+    PR3_smica      : A=0.0161 (194.8, -1.9) | p_sim(|A|)=10.39% | R_mah=2.32 (p_sim=15.58%, p_MB=14.71%) [uncal R_th=2.43]
+    PR3_smica_nosz : A=0.0170 (195.9, -0.2) | p_sim(|A|)= 7.89% | R_mah=2.44 (p_sim=11.69%, p_MB=11.27%) [uncal R_th=2.57]
+    PR3_sevem      : A=0.0156 (194.6, -3.5) | p_sim(|A|)=12.19% | R_mah=2.24 (p_sim=18.38%, p_MB=17.19%) [uncal R_th=2.35]
+    PR3_nilc       : A=0.0159 (193.7, -2.8) | p_sim(|A|)=10.69% | R_mah=2.29 (p_sim=16.08%, p_MB=15.53%) [uncal R_th=2.41]
+    PR3_sevem_100  : A=0.0121 (192.3, -7.0) | p_sim(|A|)=30.17% | R_mah=1.74 (p_sim=36.56%, p_MB=38.49%) [uncal R_th=1.83]
+    PR3_sevem_143  : A=0.0136 (195.5, -1.7) | p_sim(|A|)=21.78% | R_mah=1.96 (p_sim=27.27%, p_MB=28.01%) [uncal R_th=2.06]
+    PR3_sevem_217  : A=0.0148 (199.2, +1.9) | p_sim(|A|)=15.58% | R_mah=2.13 (p_sim=21.78%, p_MB=21.07%) [uncal R_th=2.23]
+  Window l=[257,384] (sig_th=0.0051, sig_rms=0.0051, std_xyz=[0.0055,0.0052,0.0045]):
+    PR3_commander  : A=0.0035 ( 78.8,-25.4) | p_sim(|A|)=90.51% | R_mah=0.69 (p_sim=90.91%, p_MB=92.40%) [uncal R_th=0.69]
+    PR3_smica      : A=0.0037 (106.7,-31.7) | p_sim(|A|)=89.31% | R_mah=0.72 (p_sim=90.01%, p_MB=91.53%) [uncal R_th=0.72]
+    PR3_smica_nosz : A=0.0036 (124.4,-27.3) | p_sim(|A|)=90.11% | R_mah=0.69 (p_sim=90.81%, p_MB=92.37%) [uncal R_th=0.70]
+    PR3_sevem      : A=0.0039 (104.3,-33.0) | p_sim(|A|)=87.91% | R_mah=0.76 (p_sim=88.41%, p_MB=90.09%) [uncal R_th=0.76]
+    PR3_nilc       : A=0.0044 (100.5,-40.6) | p_sim(|A|)=85.81% | R_mah=0.88 (p_sim=85.81%, p_MB=85.72%) [uncal R_th=0.85]
+    PR3_sevem_100  : A=0.0060 ( 62.7,-24.2) | p_sim(|A|)=70.93% | R_mah=1.17 (p_sim=71.93%, p_MB=71.50%) [uncal R_th=1.17]
+    PR3_sevem_143  : A=0.0044 ( 68.0,-19.1) | p_sim(|A|)=85.81% | R_mah=0.85 (p_sim=86.41%, p_MB=86.95%) [uncal R_th=0.85]
+    PR3_sevem_217  : A=0.0026 ( 94.4,-15.1) | p_sim(|A|)=95.60% | R_mah=0.50 (p_sim=96.10%, p_MB=96.98%) [uncal R_th=0.50]
+  Window l=[ 65,384] (sig_th=0.0039, sig_rms=0.0039, std_xyz=[0.0042,0.0040,0.0034]):
+    PR3_commander  : A=0.0059 (183.8,-11.3) | p_sim(|A|)=50.55% | R_mah=1.40 (p_sim=58.34%, p_MB=57.94%) [uncal R_th=1.51]
+    PR3_smica      : A=0.0073 (184.6,-11.4) | p_sim(|A|)=30.97% | R_mah=1.76 (p_sim=38.06%, p_MB=37.83%) [uncal R_th=1.89]
+    PR3_smica_nosz : A=0.0081 (186.9, -7.8) | p_sim(|A|)=22.68% | R_mah=1.94 (p_sim=29.17%, p_MB=28.86%) [uncal R_th=2.10]
+    PR3_sevem      : A=0.0071 (183.4,-13.7) | p_sim(|A|)=33.87% | R_mah=1.71 (p_sim=39.96%, p_MB=40.20%) [uncal R_th=1.84]
+    PR3_nilc       : A=0.0073 (181.6,-17.3) | p_sim(|A|)=31.37% | R_mah=1.77 (p_sim=37.76%, p_MB=37.33%) [uncal R_th=1.88]
+    PR3_sevem_100  : A=0.0044 (166.9,-27.9) | p_sim(|A|)=72.13% | R_mah=1.09 (p_sim=74.33%, p_MB=75.35%) [uncal R_th=1.14]
+    PR3_sevem_143  : A=0.0050 (179.1,-12.8) | p_sim(|A|)=64.04% | R_mah=1.19 (p_sim=69.43%, p_MB=69.95%) [uncal R_th=1.29]
+    PR3_sevem_217  : A=0.0063 (192.4, -1.8) | p_sim(|A|)=43.96% | R_mah=1.51 (p_sim=50.35%, p_MB=51.51%) [uncal R_th=1.64]
+  Window l=[  2,384] (sig_th=0.0038, sig_rms=0.0039, std_xyz=[0.0042,0.0040,0.0034]):
+    PR3_commander  : A=0.0076 (195.2,-14.3) | p_sim(|A|)=28.57% | R_mah=1.84 (p_sim=33.77%, p_MB=33.80%) [uncal R_th=1.99]
+    PR3_smica      : A=0.0091 (194.1,-14.1) | p_sim(|A|)=15.38% | R_mah=2.19 (p_sim=18.98%, p_MB=18.81%) [uncal R_th=2.37]
+    PR3_smica_nosz : A=0.0098 (195.3,-10.8) | p_sim(|A|)=10.09% | R_mah=2.36 (p_sim=14.19%, p_MB=13.43%) [uncal R_th=2.58]
+    PR3_sevem      : A=0.0088 (193.5,-15.7) | p_sim(|A|)=17.58% | R_mah=2.14 (p_sim=20.78%, p_MB=20.57%) [uncal R_th=2.31]
+    PR3_nilc       : A=0.0090 (191.7,-18.9) | p_sim(|A|)=16.18% | R_mah=2.19 (p_sim=18.98%, p_MB=18.61%) [uncal R_th=2.36]
+    PR3_sevem_100  : A=0.0060 (187.8,-28.2) | p_sim(|A|)=49.05% | R_mah=1.50 (p_sim=51.85%, p_MB=52.37%) [uncal R_th=1.57]
+    PR3_sevem_143  : A=0.0067 (193.6,-15.8) | p_sim(|A|)=39.66% | R_mah=1.62 (p_sim=45.15%, p_MB=45.09%) [uncal R_th=1.76]
+    PR3_sevem_217  : A=0.0082 (200.6, -6.8) | p_sim(|A|)=21.88% | R_mah=1.98 (p_sim=28.77%, p_MB=27.23%) [uncal R_th=2.16]
+
+  Direct Masked-Simulation l_max-Scan Look-Elsewhere PTEs (N_sim=1000 LOO, PR3 maps):
+    Cumulative profile [PR3_commander]:
+      l_max= 37: A=0.1413 (217.4,-16.6) | R_rms=3.52 (p_sim= 0.60%) | R_mah=3.26 (p_sim= 1.60%)
+      l_max= 64: A=0.0782 (227.9,-19.4) | R_rms=3.24 (p_sim= 1.40%) | R_mah=3.07 (p_sim= 2.20%)
+      l_max= 67: A=0.0797 (226.0,-23.4) | R_rms=3.43 (p_sim= 1.10%) | R_mah=3.26 (p_sim= 1.30%)
+      l_max= 68: A=0.0809 (226.2,-21.7) | R_rms=3.54 (p_sim= 0.80%) | R_mah=3.34 (p_sim= 0.90%)
+      l_max=102: A=0.0512 (233.7,-11.6) | R_rms=3.42 (p_sim= 1.40%) | R_mah=3.28 (p_sim= 1.80%)
+      l_max=132: A=0.0322 (215.6,-15.6) | R_rms=2.82 (p_sim= 5.19%) | R_mah=2.61 (p_sim= 7.39%)
+      l_max=186: A=0.0286 (215.0,-14.0) | R_rms=3.56 (p_sim= 0.70%) | R_mah=3.35 (p_sim= 1.10%)
+      l_max=193: A=0.0279 (207.7,-10.3) | R_rms=3.61 (p_sim= 0.40%) | R_mah=3.36 (p_sim= 0.90%)
+      l_max=220: A=0.0230 (216.2, -8.7) | R_rms=3.45 (p_sim= 0.80%) | R_mah=3.19 (p_sim= 1.20%)
+      l_max=240: A=0.0205 (209.9,-15.1) | R_rms=3.33 (p_sim= 0.80%) | R_mah=3.06 (p_sim= 2.10%)
+      l_max=243: A=0.0211 (208.7,-15.7) | R_rms=3.49 (p_sim= 0.50%) | R_mah=3.19 (p_sim= 1.90%)
+      l_max=384: A=0.0076 (195.2,-14.3) | R_rms=1.95 (p_sim=28.57%) | R_mah=1.84 (p_sim=33.77%)
+    Cumulative profile [PR3_smica]:
+      l_max= 37: A=0.1435 (217.4,-16.5) | R_rms=3.58 (p_sim= 0.50%) | R_mah=3.31 (p_sim= 1.50%)
+      l_max= 64: A=0.0797 (227.6,-19.9) | R_rms=3.30 (p_sim= 1.20%) | R_mah=3.13 (p_sim= 1.90%)
+      l_max= 67: A=0.0813 (225.7,-23.8) | R_rms=3.50 (p_sim= 0.70%) | R_mah=3.33 (p_sim= 0.90%)
+      l_max= 68: A=0.0824 (225.9,-22.1) | R_rms=3.60 (p_sim= 0.70%) | R_mah=3.40 (p_sim= 0.80%)
+      l_max=102: A=0.0523 (232.9,-11.8) | R_rms=3.49 (p_sim= 1.30%) | R_mah=3.35 (p_sim= 1.30%)
+      l_max=132: A=0.0332 (215.7,-15.4) | R_rms=2.91 (p_sim= 3.90%) | R_mah=2.69 (p_sim= 5.89%)
+      l_max=186: A=0.0298 (214.1,-13.7) | R_rms=3.70 (p_sim= 0.50%) | R_mah=3.48 (p_sim= 0.70%)
+      l_max=193: A=0.0291 (207.1,-10.2) | R_rms=3.77 (p_sim= 0.40%) | R_mah=3.51 (p_sim= 0.40%)
+      l_max=220: A=0.0241 (215.3, -8.3) | R_rms=3.61 (p_sim= 0.60%) | R_mah=3.34 (p_sim= 0.70%)
+      l_max=240: A=0.0216 (209.0,-14.5) | R_rms=3.52 (p_sim= 0.40%) | R_mah=3.24 (p_sim= 1.30%)
+      l_max=243: A=0.0222 (208.0,-15.1) | R_rms=3.69 (p_sim= 0.20%) | R_mah=3.37 (p_sim= 0.80%)
+      l_max=384: A=0.0091 (194.1,-14.1) | R_rms=2.33 (p_sim=15.38%) | R_mah=2.19 (p_sim=18.98%)
+    Scan l_max in [10,  64]:
+      PR3_commander : min_p(|A|)=0.60%@l= 37 -> PTE_scan(|A|)= 6.09% | max_Rrms=3.52@l= 37 -> PTE= 7.89% | max_Rmah=3.26@l= 37 -> PTE(Rmah)=12.39% [emp=12.89%]
+      PR3_smica     : min_p(|A|)=0.50%@l= 37 -> PTE_scan(|A|)= 5.39% | max_Rrms=3.58@l= 37 -> PTE= 6.89% | max_Rmah=3.31@l= 37 -> PTE(Rmah)=10.89% [emp=11.59%]
+      PR3_smica_nosz: min_p(|A|)=0.50%@l= 37 -> PTE_scan(|A|)= 5.39% | max_Rrms=3.55@l= 37 -> PTE= 7.29% | max_Rmah=3.28@l= 37 -> PTE(Rmah)=11.29% [emp=12.89%]
+      PR3_sevem     : min_p(|A|)=0.50%@l= 37 -> PTE_scan(|A|)= 5.39% | max_Rrms=3.60@l= 37 -> PTE= 6.39% | max_Rmah=3.32@l= 37 -> PTE(Rmah)=10.39% [emp=12.39%]
+      PR3_nilc      : min_p(|A|)=0.50%@l= 37 -> PTE_scan(|A|)= 5.39% | max_Rrms=3.57@l= 37 -> PTE= 7.09% | max_Rmah=3.30@l= 37 -> PTE(Rmah)=11.29% [emp=12.89%]
+      PR3_sevem_100 : min_p(|A|)=0.50%@l= 37 -> PTE_scan(|A|)= 5.39% | max_Rrms=3.54@l= 37 -> PTE= 7.69% | max_Rmah=3.28@l= 37 -> PTE(Rmah)=11.59% [emp=12.89%]
+      PR3_sevem_143 : min_p(|A|)=0.50%@l= 37 -> PTE_scan(|A|)= 5.39% | max_Rrms=3.61@l= 37 -> PTE= 6.29% | max_Rmah=3.33@l= 37 -> PTE(Rmah)= 9.99% [emp=11.59%]
+      PR3_sevem_217 : min_p(|A|)=0.50%@l= 37 -> PTE_scan(|A|)= 5.39% | max_Rrms=3.55@l= 37 -> PTE= 7.29% | max_Rmah=3.29@l= 37 -> PTE(Rmah)=11.29% [emp=11.59%]
+    Scan l_max in [10, 132]:
+      PR3_commander : min_p(|A|)=0.60%@l= 37 -> PTE_scan(|A|)= 8.39% | max_Rrms=3.54@l= 66 -> PTE= 9.99% | max_Rmah=3.34@l= 68 -> PTE(Rmah)=13.79% [emp=11.59%]
+      PR3_smica     : min_p(|A|)=0.40%@l= 66 -> PTE_scan(|A|)= 6.69% | max_Rrms=3.61@l= 66 -> PTE= 8.49% | max_Rmah=3.40@l= 66 -> PTE(Rmah)=11.09% [emp=11.59%]
+      PR3_smica_nosz: min_p(|A|)=0.40%@l= 66 -> PTE_scan(|A|)= 6.69% | max_Rrms=3.61@l= 68 -> PTE= 8.39% | max_Rmah=3.41@l= 68 -> PTE(Rmah)=10.69% [emp=11.59%]
+      PR3_sevem     : min_p(|A|)=0.40%@l= 66 -> PTE_scan(|A|)= 6.69% | max_Rrms=3.60@l= 37 -> PTE= 8.49% | max_Rmah=3.37@l= 68 -> PTE(Rmah)=12.09% [emp=11.59%]
+      PR3_nilc      : min_p(|A|)=0.40%@l= 66 -> PTE_scan(|A|)= 6.69% | max_Rrms=3.58@l= 66 -> PTE= 9.09% | max_Rmah=3.38@l= 66 -> PTE(Rmah)=12.09% [emp=11.59%]
+      PR3_sevem_100 : min_p(|A|)=0.40%@l= 66 -> PTE_scan(|A|)= 6.69% | max_Rrms=3.61@l= 68 -> PTE= 8.49% | max_Rmah=3.42@l= 68 -> PTE(Rmah)=10.69% [emp=11.59%]
+      PR3_sevem_143 : min_p(|A|)=0.40%@l= 66 -> PTE_scan(|A|)= 6.69% | max_Rrms=3.61@l= 37 -> PTE= 8.39% | max_Rmah=3.37@l= 68 -> PTE(Rmah)=12.09% [emp=11.59%]
+      PR3_sevem_217 : min_p(|A|)=0.30%@l= 66 -> PTE_scan(|A|)= 5.29% | max_Rrms=3.68@l= 68 -> PTE= 6.89% | max_Rmah=3.46@l= 68 -> PTE(Rmah)= 9.89% [emp= 9.89%]
+    Scan l_max in [10, 384]:
+      PR3_commander : min_p(|A|)=0.40%@l=193 -> PTE_scan(|A|)= 9.09% | max_Rrms=3.61@l=193 -> PTE=10.99% | max_Rmah=3.36@l=193 -> PTE(Rmah)=17.08% [emp=15.38%]
+      PR3_smica     : min_p(|A|)=0.20%@l=221 -> PTE_scan(|A|)= 6.09% | max_Rrms=3.77@l=193 -> PTE= 7.19% | max_Rmah=3.51@l=193 -> PTE(Rmah)=12.09% [emp=10.79%]
+      PR3_smica_nosz: min_p(|A|)=0.10%@l=243 -> PTE_scan(|A|)= 4.20% | max_Rrms=3.82@l=193 -> PTE= 6.19% | max_Rmah=3.56@l=193 -> PTE(Rmah)=10.79% [emp= 8.39%]
+      PR3_sevem     : min_p(|A|)=0.40%@l= 66 -> PTE_scan(|A|)= 9.09% | max_Rrms=3.68@l=193 -> PTE= 9.09% | max_Rmah=3.43@l=193 -> PTE(Rmah)=14.69% [emp=12.39%]
+      PR3_nilc      : min_p(|A|)=0.20%@l=221 -> PTE_scan(|A|)= 6.09% | max_Rrms=3.76@l=193 -> PTE= 7.19% | max_Rmah=3.51@l=193 -> PTE(Rmah)=12.09% [emp=10.79%]
+      PR3_sevem_100 : min_p(|A|)=0.40%@l= 66 -> PTE_scan(|A|)= 9.09% | max_Rrms=3.61@l= 68 -> PTE=10.99% | max_Rmah=3.42@l= 68 -> PTE(Rmah)=14.79% [emp=15.38%]
+      PR3_sevem_143 : min_p(|A|)=0.40%@l= 66 -> PTE_scan(|A|)= 9.09% | max_Rrms=3.61@l= 37 -> PTE=10.89% | max_Rmah=3.37@l= 68 -> PTE(Rmah)=16.28% [emp=15.38%]
+      PR3_sevem_217 : min_p(|A|)=0.30%@l= 66 -> PTE_scan(|A|)= 7.29% | max_Rrms=3.70@l=193 -> PTE= 8.19% | max_Rmah=3.46@l= 68 -> PTE(Rmah)=13.29% [emp=10.79%]
+
+  2B. Amplitude Reconciliation: Exact C^-1-Filtered QML vs Cut-Sky Pseudo-BipoSH (Nside=64, lmax=96):
+    Mask: Binary PR3 common mask (fsky=0.785)
+      l=[2,64] Inj(0.0630)-> QML=0.0633, Pseudo=0.0632 | QML std=[0.0228 0.0223 0.0193], Pseudo std=[0.0255 0.0235 0.0197] | |Ap|-|Aq|=+0.0019±0.0073
+        pr3_commander   | QML: A=0.0700 (215.1,-23.1) R_m=3.03 p= 1.2% | Pseudo: A=0.0765 (225.5,-23.0) R_m=3.21 p= 2.5% | dA=+0.0065
+        pr3_smica       | QML: A=0.0722 (214.7,-22.2) R_m=3.12 p= 1.2% | Pseudo: A=0.0776 (224.9,-23.1) R_m=3.25 p= 1.9% | dA=+0.0055
+        pr3_smica_nosz  | QML: A=0.0740 (213.7,-22.0) R_m=3.19 p= 1.2% | Pseudo: A=0.0787 (225.0,-22.3) R_m=3.29 p= 1.9% | dA=+0.0047
+        pr3_sevem       | QML: A=0.0717 (215.3,-21.4) R_m=3.09 p= 1.2% | Pseudo: A=0.0770 (224.9,-22.0) R_m=3.22 p= 1.9% | dA=+0.0052
+        pr3_nilc        | QML: A=0.0712 (213.6,-23.3) R_m=3.08 p= 1.2% | Pseudo: A=0.0770 (223.8,-23.6) R_m=3.23 p= 1.9% | dA=+0.0058
+        wmap9_ilc       | QML: A=0.0645 (210.8,-18.9) R_m=2.77 p= 3.1% | Pseudo: A=0.0678 (223.5,-21.0) R_m=2.82 p= 3.7% | dA=+0.0033
+      l=[2,67] Inj(0.0630)-> QML=0.0633, Pseudo=0.0632 | QML std=[0.0213 0.0217 0.0191], Pseudo std=[0.0241 0.023  0.0196] | |Ap|-|Aq|=+0.0022±0.0072
+        pr3_commander   | QML: A=0.0701 (214.5,-26.4) R_m=3.27 p= 1.2% | Pseudo: A=0.0805 (223.8,-25.1) R_m=3.56 p= 1.2% | dA=+0.0104
+        pr3_smica       | QML: A=0.0739 (213.4,-25.4) R_m=3.44 p= 1.2% | Pseudo: A=0.0820 (222.7,-25.1) R_m=3.63 p= 0.6% | dA=+0.0082
+        pr3_smica_nosz  | QML: A=0.0753 (212.5,-24.9) R_m=3.50 p= 1.2% | Pseudo: A=0.0825 (222.9,-24.4) R_m=3.64 p= 0.6% | dA=+0.0072
+        pr3_sevem       | QML: A=0.0733 (214.2,-24.5) R_m=3.41 p= 1.2% | Pseudo: A=0.0814 (222.7,-24.1) R_m=3.60 p= 1.2% | dA=+0.0081
+        pr3_nilc        | QML: A=0.0728 (212.7,-26.3) R_m=3.39 p= 1.2% | Pseudo: A=0.0816 (221.8,-25.5) R_m=3.61 p= 1.2% | dA=+0.0089
+        wmap9_ilc       | QML: A=0.0646 (209.4,-22.4) R_m=3.00 p= 2.5% | Pseudo: A=0.0704 (221.0,-23.6) R_m=3.10 p= 3.1% | dA=+0.0058
+    Mask: Apodized w_ap mask (fsky_w2=0.697)
+      l=[2,64] Inj(0.0630)-> QML=0.0632, Pseudo=0.0632 | QML std=[0.0238 0.0225 0.0193], Pseudo std=[0.0268 0.024  0.02  ] | |Ap|-|Aq|=+0.0027±0.0081
+        pr3_commander   | QML: A=0.0736 (216.1,-22.3) R_m=3.13 p= 1.2% | Pseudo: A=0.0808 (223.9,-22.4) R_m=3.35 p= 1.9% | dA=+0.0072
+        pr3_smica       | QML: A=0.0749 (215.7,-21.8) R_m=3.19 p= 1.2% | Pseudo: A=0.0824 (223.1,-22.7) R_m=3.41 p= 1.9% | dA=+0.0075
+        pr3_smica_nosz  | QML: A=0.0765 (215.1,-21.4) R_m=3.25 p= 1.2% | Pseudo: A=0.0832 (223.6,-21.7) R_m=3.44 p= 1.9% | dA=+0.0067
+        pr3_sevem       | QML: A=0.0741 (216.4,-20.9) R_m=3.15 p= 1.2% | Pseudo: A=0.0817 (223.2,-21.7) R_m=3.37 p= 1.9% | dA=+0.0076
+        pr3_nilc        | QML: A=0.0740 (214.7,-22.7) R_m=3.15 p= 1.2% | Pseudo: A=0.0817 (222.3,-22.9) R_m=3.38 p= 1.9% | dA=+0.0078
+        wmap9_ilc       | QML: A=0.0664 (212.5,-18.8) R_m=2.80 p= 2.5% | Pseudo: A=0.0715 (222.3,-21.8) R_m=2.95 p= 3.7% | dA=+0.0051
+      l=[2,67] Inj(0.0630)-> QML=0.0632, Pseudo=0.0632 | QML std=[0.0222 0.0218 0.0191], Pseudo std=[0.0255 0.0233 0.0198] | |Ap|-|Aq|=+0.0029±0.0078
+        pr3_commander   | QML: A=0.0745 (215.8,-25.5) R_m=3.41 p= 1.2% | Pseudo: A=0.0831 (222.2,-25.4) R_m=3.65 p= 1.2% | dA=+0.0086
+        pr3_smica       | QML: A=0.0768 (214.7,-25.0) R_m=3.51 p= 1.2% | Pseudo: A=0.0846 (221.1,-25.6) R_m=3.71 p= 1.2% | dA=+0.0078
+        pr3_smica_nosz  | QML: A=0.0780 (214.2,-24.5) R_m=3.56 p= 1.2% | Pseudo: A=0.0848 (221.7,-24.8) R_m=3.72 p= 1.2% | dA=+0.0068
+        pr3_sevem       | QML: A=0.0761 (215.4,-24.0) R_m=3.47 p= 1.2% | Pseudo: A=0.0840 (221.2,-24.7) R_m=3.68 p= 1.2% | dA=+0.0079
+        pr3_nilc        | QML: A=0.0760 (214.1,-25.7) R_m=3.47 p= 1.2% | Pseudo: A=0.0841 (220.5,-25.8) R_m=3.69 p= 1.2% | dA=+0.0081
+        wmap9_ilc       | QML: A=0.0668 (211.3,-22.3) R_m=3.03 p= 2.5% | Pseudo: A=0.0717 (219.5,-25.2) R_m=3.13 p= 3.7% | dA=+0.0050
+    Section 2B QML vs Pseudo reconciliation done in 18.8s
 
   Northern vs Southern Ecliptic Hemisphere Variance Split (l<=64 vs l=65..256):
     pr3_smica      : Tot(N=7392.0,S=8227.9,asym=+0.0535) | l<=64(N=2481.7,S=3288.1,asym=+0.1398) | 65..256(N=4913.9,S=4929.7,asym=+0.0016) | low-l share=96.5%
@@ -168,7 +264,7 @@ PC-002771 OFFLINE VERIFICATION SUITE (stdlib + numpy + scipy ONLY)
     r=10d: A_LV MC=0.06933 vs exact K_r=0.06843 (rel diff=+1.32%)
     r=15d: A_LV MC=0.07525 vs exact K_r=0.07441 (rel diff=+1.13%)
     r=30d: A_LV MC=0.08069 vs exact K_r=0.07961 (rel diff=+1.35%)
-  LVE covariance sims (200+120) done in 53.3s: N_eff = 2.11 out of 8 radii!
+  LVE covariance sims (200+120) done in 4.0s: N_eff = 2.11 out of 8 radii!
   Real-Data LVE Diagonal (2601.13830) vs Full-Covariance GLS (Power-Law vs 1-Param Step l<=64 vs Constant):
     PR3_SMICA      | DIAG: A0=0.0991±0.0103, n=+0.308±0.153 (chi2=0.86) | GLS-iso: A0=0.0976±0.0214, n=+0.306±0.183 (pl=4.70, step64=4.38, const=7.21) | GLS-sig: sigA0=0.0256 (pl=5.11, step64=4.71)
     PR3_Commander  | DIAG: A0=0.0935±0.0103, n=+0.287±0.162 (chi2=0.91) | GLS-iso: A0=0.0923±0.0215, n=+0.288±0.194 (pl=5.12, step64=4.67, const=7.14) | GLS-sig: sigA0=0.0257 (pl=5.58, step64=5.05)
@@ -188,12 +284,12 @@ PC-002771 OFFLINE VERIFICATION SUITE (stdlib + numpy + scipy ONLY)
   Max 3x3 correlation error (40k skies x 3 axes) = 0.0046
 
   Exact Fisher Sensitivity (sigma_A on l=2..64): EE (Delta_l=1) vs Parity-Odd EB (Delta_l=0):
-    CV-limited (r=0, lens B) : sig_EE=0.0191 (SNR=3.67) | sig_EB(a=1)=0.0055 | sig_EB(a_re=0.7)=0.0078 (SNR=8.97) | EB(15..64)=0.0533
-    CMB-S4/PICO (1.0 uK-am)  : sig_EE=0.0191 (SNR=3.67) | sig_EB(a=1)=0.0056 | sig_EB(a_re=0.7)=0.0080 (SNR=8.78) | EB(15..64)=0.0545
-    LiteBIRD (2.2 uK-arcmin) : sig_EE=0.0191 (SNR=3.66) | sig_EB(a=1)=0.0061 | sig_EB(a_re=0.7)=0.0086 (SNR=8.14) | EB(15..64)=0.0587
-    SO/AliCPT (10 uK-arcmin) : sig_EE=0.0199 (SNR=3.52) | sig_EB(a=1)=0.0128 | sig_EB(a_re=0.7)=0.0182 (SNR=3.84) | EB(15..64)=0.1262
-    Planck PR4 (45 uK-am)    : sig_EE=0.0328 (SNR=2.13) | sig_EB(a=1)=0.0529 | sig_EB(a_re=0.7)=0.0753 (SNR=0.93) | EB(15..64)=0.6847
-    Planck PR3 (60 uK-am)    : sig_EE=0.0424 (SNR=1.65) | sig_EB(a=1)=0.0707 | sig_EB(a_re=0.7)=0.1007 (SNR=0.70) | EB(15..64)=1.0503
+    CV-limited (r=0, lens B) : sig_EE=0.0190 (SNR=3.68) | sig_EB(a=1)=0.0055 | sig_EB(a_re=0.7)=0.0078 (SNR=8.97) | EB(15..64)=0.0527
+    CMB-S4/PICO (1.0 uK-am)  : sig_EE=0.0190 (SNR=3.68) | sig_EB(a=1)=0.0056 | sig_EB(a_re=0.7)=0.0080 (SNR=8.78) | EB(15..64)=0.0538
+    LiteBIRD (2.2 uK-arcmin) : sig_EE=0.0191 (SNR=3.67) | sig_EB(a=1)=0.0061 | sig_EB(a_re=0.7)=0.0086 (SNR=8.14) | EB(15..64)=0.0580
+    SO/AliCPT (10 uK-arcmin) : sig_EE=0.0198 (SNR=3.53) | sig_EB(a=1)=0.0128 | sig_EB(a_re=0.7)=0.0182 (SNR=3.84) | EB(15..64)=0.1247
+    Planck PR4 (45 uK-am)    : sig_EE=0.0327 (SNR=2.14) | sig_EB(a=1)=0.0529 | sig_EB(a_re=0.7)=0.0753 (SNR=0.93) | EB(15..64)=0.6747
+    Planck PR3 (60 uK-am)    : sig_EE=0.0421 (SNR=1.66) | sig_EB(a=1)=0.0707 | sig_EB(a_re=0.7)=0.1007 (SNR=0.70) | EB(15..64)=1.0338
 
 [SECTION 5] Direct Real-Data Audit of 2607.28774 §7.2 (Planck PR3 HM1/HM2 + Zero-Shared-Noise PR4 A/B)
   Global PR4 353+30 GHz template regression on PR3 (160' FWHM, 78% pol mask):
@@ -203,21 +299,41 @@ PC-002771 OFFLINE VERIFICATION SUITE (stdlib + numpy + scipy ONLY)
     nilc      : a_353=-0.00211, a_030=-0.00136
 
   5A. Global 78%-Mask MASTER-Deconvolved Cross-Spectra (l=15..40, beam-corrected D_l in uK^2; LCDM EE=0.0209, BB=0.00005):
-    PR3 commander : D_EE(x)=+0.0373, D_BB(x)=+0.0192±0.0033 (+5.7σ) | D_EE(x)-D_BB(x)=+0.0181 | D_BB(n)=0.1085
-    PR3 sevem     : D_EE(x)=+0.0342, D_BB(x)=+0.0153±0.0033 (+4.6σ) | D_EE(x)-D_BB(x)=+0.0190 | D_BB(n)=0.1085
-    PR3 smica     : D_EE(x)=+0.0301, D_BB(x)=+0.0147±0.0033 (+4.4σ) | D_EE(x)-D_BB(x)=+0.0154 | D_BB(n)=0.1075
-    PR3 nilc      : D_EE(x)=+0.0344, D_BB(x)=+0.0217±0.0046 (+4.7σ) | D_EE(x)-D_BB(x)=+0.0127 | D_BB(n)=0.1492
-    PR4_100AxB (353A/B+030)   : D_EE(x)=+0.0178, D_BB(x)=+0.0004±0.0055 (+0.1σ) | D_BB(n)=0.1789
-    PR4_100AxB (353A/B only)  : D_EE(x)=+0.0235, D_BB(x)=+0.0022±0.0055 (+0.4σ) | D_BB(n)=0.1795
-    PR4_143AxB (353A/B+030)   : D_EE(x)=+0.0272, D_BB(x)=+0.0135±0.0041 (+3.3σ) | D_BB(n)=0.1318
-    PR4_143AxB (353A/B only)  : D_EE(x)=+0.0271, D_BB(x)=+0.0127±0.0041 (+3.1σ) | D_BB(n)=0.1322
-  Mask ablation of PR3 Commander D_BB(x) (Galactic vs Ecliptic vs Deprojected vs Raw):
-    PR3_pol_78% (160')        : D_EE(x)=+0.0373, D_BB(x)=+0.0192
-    PR3_pol_78% (353+30 DP)   : D_EE(x)=+0.0362, D_BB(x)=+0.0187
-    PR3_pol_78% (RAW N64)     : D_EE(x)=+0.0375, D_BB(x)=+0.0195
-    HighGal |b|>30 (f=.49)    : D_EE(x)=+0.0285, D_BB(x)=+0.0196
-    Ecl_eq |bE|<30 (f=.39)    : D_EE(x)=+0.0352, D_BB(x)=+0.0228
-    Ecl_pol |bE|>30 (f=.39)   : D_EE(x)=+0.0356, D_BB(x)=+0.0174
+    PR3 commander : D_EE(x)=+0.0373, D_BB(x)=+0.0192±0.0039 (+4.9σ auto; ±0.0034 [+5.7σ MC_ecl]; diff ±0.0033 [+5.7σ]) | D_BB(n)=0.1085
+    PR3 sevem     : D_EE(x)=+0.0342, D_BB(x)=+0.0153±0.0038 (+4.0σ auto; ±0.0040 [+3.8σ MC_ecl]; diff ±0.0033 [+4.6σ]) | D_BB(n)=0.1085
+    PR3 smica     : D_EE(x)=+0.0301, D_BB(x)=+0.0147±0.0038 (+3.9σ auto; ±0.0042 [+3.5σ MC_ecl]; diff ±0.0033 [+4.4σ]) | D_BB(n)=0.1075
+    PR3 nilc      : D_EE(x)=+0.0344, D_BB(x)=+0.0217±0.0053 (+4.1σ auto; ±0.0054 [+4.1σ MC_ecl]; diff ±0.0046 [+4.7σ]) | D_BB(n)=0.1492
+    PR4_100Ax100B (353A/B+030)  : D_EE(x)=+0.0178, D_BB(x)=+0.0004±0.0055 (+0.1σ auto; ±0.0062 [+0.1σ MC_ecl]; diff ±0.0055 [+0.1σ])
+    PR4_100Ax100B (353A/B only) : D_EE(x)=+0.0235, D_BB(x)=+0.0022±0.0056 (+0.4σ auto; diff ±0.0055 [+0.4σ])
+    PR4_143Ax143B (353A/B+030)  : D_EE(x)=+0.0272, D_BB(x)=+0.0135±0.0045 (+3.0σ auto; ±0.0044 [+3.1σ MC_ecl]; diff ±0.0041 [+3.3σ])
+    PR4_143Ax143B (353A/B only) : D_EE(x)=+0.0271, D_BB(x)=+0.0127±0.0045 (+2.8σ auto; diff ±0.0041 [+3.1σ])
+    PR4_100Ax143B (353A/B+030)  : D_EE(x)=+0.0208, D_BB(x)=+0.0032±0.0053 (+0.6σ auto; ±0.0052 [+0.6σ MC_ecl]; diff ±0.0052 [+0.6σ])
+    PR4_100Bx143A (353A/B+030)  : D_EE(x)=+0.0288, D_BB(x)=+0.0141±0.0047 (+3.0σ auto; ±0.0048 [+2.9σ MC_ecl]; diff ±0.0043 [+3.3σ])
+    PR4_100Ax143B (353A/B only) : D_EE(x)=+0.0216, D_BB(x)=+0.0030±0.0053 (+0.6σ auto; diff ±0.0053 [+0.6σ])
+    PR4_100Bx143A (353A/B only) : D_EE(x)=+0.0318, D_BB(x)=+0.0144±0.0047 (+3.0σ auto; diff ±0.0043 [+3.3σ])
+  Mask ablation of PR3 Commander D_BB(x) (Galactic vs Ecliptic vs Deprojected vs Raw vs 4-deg Apodized):
+    PR3_pol_78% (160')        : D_EE(x)=+0.0373, D_BB(x)=+0.0192±0.0039 (+4.9σ)
+    PR3_pol_78% (353+30 DP)   : D_EE(x)=+0.0362, D_BB(x)=+0.0187±0.0039 (+4.8σ)
+    PR3_pol_78% (RAW N64)     : D_EE(x)=+0.0375, D_BB(x)=+0.0195±0.0040 (+4.9σ)
+    PR3_pol_ap4 (RAW N64)     : D_EE(x)=+0.0360, D_BB(x)=+0.0196±0.0040 (+4.9σ)
+    HighGal |b|>30 (f=.49)    : D_EE(x)=+0.0285, D_BB(x)=+0.0196±0.0049 (+4.0σ)
+    Ecl_eq |bE|<30 (f=.39)    : D_EE(x)=+0.0352, D_BB(x)=+0.0228±0.0068 (+3.3σ)
+    Ecl_pol |bE|>30 (f=.39)   : D_EE(x)=+0.0356, D_BB(x)=+0.0174±0.0044 (+3.9σ)
+  Mask ablation of PR4 143Ax143B & 100Ax100B D_BB(x) (Galactic vs Ecliptic vs Raw vs 4-deg Apodized):
+    PR4_143Ax143B 78% pol (160')        : D_EE(x)=+0.0272, D_BB(x)=+0.0135±0.0045 (+3.0σ)
+    PR4_143Ax143B 78% pol (RAW N64)     : D_EE(x)=+0.0276, D_BB(x)=+0.0139±0.0046 (+3.0σ)
+    PR4_143Ax143B 4-deg apod (RAW N64)  : D_EE(x)=+0.0287, D_BB(x)=+0.0130±0.0047 (+2.8σ)
+    PR4_143Ax143B HighGal |b|>30 (f=.49): D_EE(x)=+0.0252, D_BB(x)=+0.0126±0.0058 (+2.2σ)
+    PR4_143Ax143B HighGal |b|>40 (f=.35): D_EE(x)=+0.0289, D_BB(x)=+0.0184±0.0070 (+2.6σ)
+    PR4_143Ax143B Ecl_eq |bE|<30 (f=.39): D_EE(x)=+0.0198, D_BB(x)=+0.0241±0.0078 (+3.1σ)
+    PR4_143Ax143B Ecl_pol |bE|>30 (f=.39): D_EE(x)=+0.0351, D_BB(x)=+0.0038±0.0050 (+0.8σ)
+    PR4_100Ax100B 78% pol (160')        : D_EE(x)=+0.0178, D_BB(x)=+0.0004±0.0055 (+0.1σ)
+    PR4_100Ax100B 78% pol (RAW N64)     : D_EE(x)=+0.0193, D_BB(x)=-0.0006±0.0057 (-0.1σ)
+    PR4_100Ax100B 4-deg apod (RAW N64)  : D_EE(x)=+0.0155, D_BB(x)=+0.0005±0.0058 (+0.1σ)
+    PR4_100Ax100B HighGal |b|>30 (f=.49): D_EE(x)=+0.0258, D_BB(x)=-0.0060±0.0072 (-0.8σ)
+    PR4_100Ax100B HighGal |b|>40 (f=.35): D_EE(x)=+0.0235, D_BB(x)=-0.0041±0.0087 (-0.5σ)
+    PR4_100Ax100B Ecl_eq |bE|<30 (f=.39): D_EE(x)=+0.0283, D_BB(x)=+0.0056±0.0096 (+0.6σ)
+    PR4_100Ax100B Ecl_pol |bE|>30 (f=.39): D_EE(x)=+0.0131, D_BB(x)=-0.0054±0.0061 (-0.9σ)
 
   5B. Inter-Pipeline Difference HM1 x HM2 Cross-Spectra (Zero CMB, Zero Independent Noise, l=15..40):
     commander-smica : D_EE_diff(x)=+0.00622, D_BB_diff(x)=+0.00442 | r(dE,353)=+0.4814, r(dE,030)=+0.1223, r(dB,353)=+0.3523
@@ -260,11 +376,12 @@ PC-002771 OFFLINE VERIFICATION SUITE (stdlib + numpy + scipy ONLY)
       PR4_100AB : EE=0.119 (BB=0.199, p_cond=34.0%) | TE=0.360 (TB=0.135, p_cond= 1.5%)
       PR4_143AB : EE=0.085 (BB=0.136, p_cond=73.5%) | TE=0.256 (TB=0.218, p_cond=18.5%)
   Real-Data Parity-Odd Delta_l=0 EB Cross-BipoSH (l=2..64, 78% pol mask, Planck noise-limited null check):
-    PR3_Comm  : |A_EB(2..64)| = 0.358 ± 0.324 (SNR=1.10)
-    PR3_SEVEM : |A_EB(2..64)| = 0.955 ± 0.476 (SNR=2.01)
-    PR3_SMICA : |A_EB(2..64)| = 0.820 ± 0.555 (SNR=1.48)
-    PR4_100AB : |A_EB(2..64)| = 0.442 ± 0.226 (SNR=1.95)
+    PR3_Comm  : |A_EB(2..64)| = 0.357 ± 0.324 (SNR=1.10)
+    PR3_SEVEM : |A_EB(2..64)| = 0.973 ± 0.475 (SNR=2.05)
+    PR3_SMICA : |A_EB(2..64)| = 0.791 ± 0.554 (SNR=1.43)
+    PR4_100AB : |A_EB(2..64)| = 0.438 ± 0.226 (SNR=1.94)
+    PR4_143AB : |A_EB(2..64)| = 0.379 ± 0.186 (SNR=2.04)
 
 ================================================================================
-ALL PC-002771 ASSERTIONS & INDEPENDENT CROSS-CHECKS PASSED in 173.9s!
+ALL PC-002771 ASSERTIONS & INDEPENDENT CROSS-CHECKS PASSED in 62.8s!
 ================================================================================

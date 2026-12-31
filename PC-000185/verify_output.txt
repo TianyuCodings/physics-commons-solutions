@@ -1,27 +1,36 @@
-[Suite 1] Theorem 1: Universal Parity-Twirl Obstruction (Fermions & Bosons)
+[Suite 1] Theorem 1: Universal Parity-Twirl Obstruction & Locality Necessity
   1A.1 Tightness (tb=0, fermion): <N_a+>=0.21000000, <N_a->=0.21000000, c^2 s^2=0.21000000 (exact)
   1A.2 Tightness (canonical local tb, fermion): <N_a+ + N_a->_mc=0.75000000, 4 c^2 s^2=0.75000000 (exact)
-  1A.3 Non-ideal fermion (25 random GFF/band/locality trials): all Part (a)-(b) & 4th-moment bounds verified
-  1A.4 Counterexample (nonlocal tb=(c/s)b^dag): ||a_+|| = 0 identically (locality strictly necessary)
+  1A.3 Non-ideal fermion (25 random GFF/band/locality trials): Part (a)-(b), 4th-moment & correlator bounds verified
+  1A.4 Reviewer's nonlocal Regime I counterexample (D0=28, D1=12): ||a_+ Pi_E||=||a_- Pi_E||=0, <b^d tb^d>_mc=<tb b>_mc=0.45825757==cs, ||tb_even||=0, ||tb_odd||_rho=0.547723==s, ||tb_odd^d||_rho=0.836660==c, ||{b,tb}Pi_E||_inf=1.527525==c/s
+  1A.4b Choi multiplicative-domain check: exact-exterior-matching UCP map satisfies ||tb_odd|| = 0 identically
+  1A.4c Bounded-moment check (eps=1e-03): ||tb_odd||=0, eta_band=4.00e-06, ||a_+ Pi_E||=0, <b^d tb^d>_mc=0.458258~cs, delta_band=0.766811 (proves delta_band->0 is necessary)
   1A.5 Tightness of subspace threshold alpha_* = D1/D = 0.3000: constructed dC=12 exact vacuum states with ||a_+ V||=||a_- V||=0
-  1A.6 Subspace threshold Part (c) (ideal & non-ideal band leakage): verified
-  1B Boson (Nmax=6, non-ideal): <N_a+>_mc=2.005903 >= LB=1.847548 (ideal c^2 n_bar=1.597052)
+  1A.6 Subspace threshold Part (c) (ideal & non-ideal band leakage, 1/(4 tau(1-tau))): verified
+  1B Boson (Nmax=6, non-ideal): <N_a+>_mc=2.001527 >= LB=1.844061 (ideal c^2 n_bar=1.597052)
 
-[Suite 2] Theorem 2: Non-Commuting UCP Ceiling, Partial-Smoothness Trade-Off & Counterexample
-  2A [Fermions M=3]: max|F_opt - F_max|=3.33e-16; at alpha=0.05: specially chosen F=0.9778 vs Haar-random mean F=0.2330 (exact band mean e^(-S2)=0.2335)
-  2A [Truncated Bosons M=2 (Nmax=2)]: max|F_opt - F_max|=3.33e-16; at alpha=0.05: specially chosen F=0.9627 vs Haar-random mean F=0.2760 (exact band mean e^(-S2)=0.2759)
+[Suite 2] Theorem 2: Non-Commuting UCP Ceiling, Exact Threshold Asymptotics & Trade-Off
+  2A [Fermions M=3]: max|F_opt - F_max|=3.33e-16; at alpha=0.05: specially chosen F=0.9778 vs Haar-random mean F=0.2335 (exact band mean e^(-S2)=0.2335)
+  2A [Truncated Bosons M=2 (Nmax=2)]: max|F_opt - F_max|=3.33e-16; at alpha=0.05: specially chosen F=0.9627 vs Haar-random mean F=0.2753 (exact band mean e^(-S2)=0.2759)
   2B Non-commuting Thm 2(a) ([Pi_E, hat_Pi_n] != 0, no 1/sqrt(alpha) blowup, max ratio=1.0000) & constant-map counterexample: verified
-  2C Joint phase transition (M= 100, S_th= 59.83, std= 4.14): z=-4.0 => F_max=0.000091
-  2C Joint phase transition (M= 100, S_th= 59.83, std= 4.14): z=+0.0 => F_max=0.593426 (CLT pred 0.596377)
-  2C Joint phase transition (M= 100, S_th= 59.83, std= 4.14): z=+4.0 => F_max=0.999964
-  2C Joint phase transition (M=1000, S_th=598.27, std=13.09): z=-4.0 => F_max=0.000033
-  2C Joint phase transition (M=1000, S_th=598.27, std=13.09): z=+0.0 => F_max=0.531615 (CLT pred 0.530477)
-  2C Joint phase transition (M=1000, S_th=598.27, std=13.09): z=+4.0 => F_max=0.999968
-  2D Reviewer counterexample (p1=0.45, 80% paired / 20% unpaired):
+  2C.1 Reviewer benchmark: identical fermions p1=0.2593 (h=1.049610, sig1^2=0.211593, kappa3/(6 V_B)=0.084214):
+       M=  100 (V_B=  21.16, th=0.9300): F_ex=0.59357971, F_naive=0.58672807 (diff*sqrt(VB)=+0.03152), F_edge=0.59830180 (err=4.72e-03, err*VB^1.5=-0.4596)
+       M= 1000 (V_B= 211.59, th=0.3000): F_ex=0.52914232, F_naive=0.52742582 (diff*sqrt(VB)=+0.02497), F_edge=0.52931090 (err=1.69e-04, err*VB^1.5=-0.5189)
+       M=1000 off-threshold tails (p1=0.2593): z=-4 => 0.000030, z=+4 => 0.999965
+       M= 5000 (V_B=1057.96, th=0.5000): F_ex=0.51273733, F_naive=0.51226520 (diff*sqrt(VB)=+0.01536), F_edge=0.51275267 (err=1.53e-05, err*VB^1.5=-0.5278)
+       M=10000 (V_B=2115.93, th=0.0000): F_ex=0.51017970, F_naive=0.50867281 (diff*sqrt(VB)=+0.06932), F_edge=0.51018515 (err=5.45e-06, err*VB^1.5=-0.5302)
+       M=10001 (V_B=2116.14, th=0.2593): F_ex=0.50935260, F_naive=0.50867237 (diff*sqrt(VB)=+0.03129), F_edge=0.50935801 (err=5.41e-06, err*VB^1.5=-0.5266)
+       M=10002 (V_B=2116.35, th=0.5186): F_ex=0.50900522, F_naive=0.50867194 (diff*sqrt(VB)=+0.01533), F_edge=0.50901065 (err=5.43e-06, err*VB^1.5=-0.5289)
+  2C.2 Identical bosons (bw=1.0, M=5000, V_B=4603.37): F_ex=0.50814187, F_edge=0.50814476 (err=2.89e-06, err*VB^1.5=-0.9018)
+  2C.2b Multi-parameter O(V_B^-3/2) sweep (fermions p1 in {0.05,0.35,0.45}, bosons bw in {0.5,2.5}): max |err|*V_B^1.5 = 1.4403 (fermions), 1.3724 (bosons)
+  2C.3 Incommensurate 2-freq i.i.d. blocks (M=2000, p1a=0.2593, p1b=0.37): F_ex=0.52536299, F_nonlat=0.52561150 (diff*sqrt(VB)=-0.00414 vs naive +0.02365)
+  2C.4 Incommensurate 3-freq i.i.d. blocks (M=1200, p1=(0.10,0.25,0.42)): F_ex=0.52913338, F_nonlat=0.52928201 (diff*sqrt(VB)=-0.00246 vs naive +0.08372)
+  2C.5 Non-i.i.d. (9999+1) strictly non-lattice check: (F_ex-F_nonlat)*sqrt(VB)=+0.00635 != 0 (confirms i.i.d.-block/Cramer hypothesis)
+  2D Intermediate-regime counterexample (p1=0.45, 80% paired / 20% unpaired):
      M=5 exact (D=20^5): alpha=0.45^4=0.041006 > e^(-S_th)=0.032042, exc_deph=0.9900=0.8 c^2s^2 M (exc_|0>=0.9450=0.7636 c^2s^2 M) << 2 c^2s^2 M=2.4750
      M=5 dense matrix (D=2000, dC=82): alpha=0.041000 > e^(-S_th)=0.032095, F_vac,A=1.0, F_vac_joint=0.5049 <= F_max=0.7873, paired <b^d tb^d>=c*s=0.497494
-     Large-M: (S-S_C)/M=0.638806 < S_th/M=0.688139 (excess=0.049333), Thm 2(c) approx smooth cap=92.83%, Thm 2(b) Gibbs LB=0.007341 (0.0297 c^2s^2), thermal-ext LB=0.007493 (0.0303 c^2s^2)
-  2E Thm 2(b) Entropy-Excitation Trade-Off: bosonic Z_k(lam) exact to <1e-12 (bw=1.0, 20% excess LB=0.02574), 30 random UCP maps (min ent margin=0.0970, min Gibbs margin=1.6684), non-commuting tau-pinching bound verified
+     Large-M: excess=0.049333/mode, Thm 2(c) approx smooth cap=92.83%, Thm 2(b) Gibbs LB=0.007341 (0.0297 c^2s^2), thermal-ext LB=0.007493 (0.0303 c^2s^2)
+  2E Thm 2(b) Entropy-Excitation Trade-Off: bosonic Z_k(lam) exact to <1e-12 (bw=1.0, 20% excess LB=0.02574), 30 random UCP maps (min ent margin=0.0000, min Gibbs margin=1.6048), non-commuting tau-pinching bound verified
 
 [Suite 3] Theorem 3: Finite-Error Energy-Lowering / Left-Inverse Obstruction
   3A Bosonic saturation (eta_H=0, r=0.4): ||[tb,tb^d]-I||_1/D=0.600000 == 1-r=0.600000, ||.||_inf=1.000000 == 1.0
@@ -30,18 +39,18 @@
 
 [Suite 4] Theorem 4: Constructive Finite-S Polar/Modular Recovery & Approximate-Factorization Stability
   4A Exact spectral inequality sqrt(1+x) >= 1 + x/2 - x^2/2 (x >= -1): verified
-  4B [2 Fermions (x=0.5, 0.35), D=2400]: E[1-<Omega|psi>]=0.000166 <= bnd=0.000625 (asymp=0.000156), 2pt_err=0.00587, 4pt_err=0.01138
-  4B [1 Trunc. Boson (Nmax=3, x=0.45), D=2400]: E[1-<Omega|psi>]=0.000142 <= bnd=0.000625 (asymp=0.000156), 2pt_err=0.00820, 4pt_err=0.01080
-  4C Degenerate tensor-product shells (D=600, K=4): exact CAR & locality verified; E[1-<Omega|psi>]=0.003206 <= bnd=0.012496 (asymp=0.003125)
-  4D Perturbed Thm 4(b) (eps_band=0.03013, eps_op=0.02824, D=200): E[||psi-psi0||]=0.02128 <= 0.03013, ||{b_phys,tb}||_inf=0.03146 <= 0.11180, E[|err|]=0.00319 <= bnd=0.22957
+  4B [2 Fermions (x=0.5, 0.35), D=2400]: E[1-<Omega|psi>]=0.000154 <= bnd=0.000625 (asymp=0.000156), 2pt_err=0.00537, 4pt_err=0.01089
+  4B [1 Trunc. Boson (Nmax=3, x=0.45), D=2400]: E[1-<Omega|psi>]=0.000152 <= bnd=0.000625 (asymp=0.000156), 2pt_err=0.00861, 4pt_err=0.01124
+  4C Degenerate tensor-product shells (D=600, K=4): exact CAR & locality verified; E[1-<Omega|psi>]=0.003187 <= bnd=0.012496 (asymp=0.003125)
+  4D Perturbed Thm 4(b) (eps_band=0.02994, eps_op=0.02832, D=200): E[||psi-psi0||]=0.02116 <= 0.02994, ||{b_phys,tb}||_inf=0.02958 <= 0.11104, E[|err|]=0.00322 <= bnd=0.22927
 
 [Suite 5] Short-Distance Trans-Horizon Kruskal/Hadamard Two-Point Correlator
-  5A Trans-horizon 2-pt correlator (M=4, D=1600): G_HH=1.560570, full-band linear_mc=0.0, partial(3/4 paired)=1.424357, Thm4 Haar-typical mean |G_psi - G_HH|=0.010992 (0.70%)
-  5B Total infalling excitation: full-band linear LB=1.291436 vs Thm4 Haar-typical mean=0.010077
+  5A Trans-horizon 2-pt correlator (M=4, D=1600): G_HH=1.560570, full-band local linear_mc=0.0, partial(3/4 paired)=1.424357, Thm4 Haar-typical mean |G_psi - G_HH|=0.010414 (0.67%)
+  5B Total infalling excitation: full-band local linear LB=1.291436 vs Thm4 Haar-typical mean=0.009781
 
 [Suite 6] Theorem 5: Non-Commuting Covering Bound & State-Dependence Sensitivity
   6A Non-commuting covering bound (M=20, p1=0.45, eps_ext=eta_b=0.01, delta_th=0.02): L >= 440494.0 (ideal 734748.2, e^S2=859354.7)
   6B Lipschitz blowup (fermions & bosons, bw in [0.5, 5.0]) & approx-vacuum +-2*sqrt(eps)/s_k tolerance: verified
   6C High-freq mode (bw=6.0, phi=pi): |<psi|U_pi|psi>|=0.995055, ray_dist=0.099451, op_jump=1.997526, ratio=20.0855 == c/s=exp(bw/2)=20.0855
 
-ALL 6 VERIFICATION SUITES PASSED in 44.71s (exit 0).
+ALL 6 VERIFICATION SUITES PASSED in 109.87s (exit 0).

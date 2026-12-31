@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Self-contained verification script for PC-003212 (PC-3212), Revision 1:
+Self-contained verification script for PC-003212 (PC-3212), Revision 2:
 Sustained magnetic flux and the spin paradox in radio-loud and radio-quiet AGN.
 
 Uses Python 3 stdlib + numpy + scipy ONLY. Zero network calls or external file I/O.
@@ -14,7 +14,7 @@ from scipy.sparse.linalg import spsolve, eigs
 from scipy.special import gamma, ellipk, ellipe
 from scipy.optimize import brentq
 from scipy.integrate import solve_ivp
-from scipy.stats import mannwhitneyu, fisher_exact, pearsonr, spearmanr
+from scipy.stats import mannwhitneyu, fisher_exact, pearsonr, spearmanr, kendalltau
 
 T_START = time.time()
 
@@ -409,15 +409,111 @@ def run_section_1():
 
     rq_spins = [r for r in SMBH_SPINS if r[4] == "RQ"]
     n_rq_hi90 = sum(r[2] >= 0.90 for r in rq_spins)
-    lo_seyf = [r for r in SMBH_SPINS if 1.7 <= r[1] < 30.0]
-    hi_mass = [r for r in SMBH_SPINS if r[1] >= 100.0]
-    n_lo_88 = sum(r[2] >= 0.88 for r in lo_seyf)
-    n_hi_88 = sum(r[2] >= 0.88 for r in hi_mass)
-    _, p_spin_mass = fisher_exact([[n_lo_88, len(lo_seyf)-n_lo_88], [n_hi_88, len(hi_mass)-n_hi_88]], alternative="greater")
-    print(f"  51-SMBH catalog (2605.13949): {n_rq_hi90}/{len(rq_spins)} RQ AGN have a*>=0.90;")
-    print(f"    1.7e6<=M<3e7: {n_lo_88}/{len(lo_seyf)} ({100*n_lo_88/len(lo_seyf):.1f}%) a*>=0.88 vs "
-          f"M>=1e8: {n_hi_88}/{len(hi_mass)} ({100*n_hi_88/len(hi_mass):.1f}%) a*>=0.88 (Fisher p={p_spin_mass:.4f})")
-    assert n_rq_hi90 == 21 and p_spin_mass < 0.01
+    n_rq_hi88 = sum(r[2] >= 0.88 for r in rq_spins)
+    n_all_hi90 = sum(r[2] >= 0.90 for r in SMBH_SPINS)
+    n_all_hi88 = sum(r[2] >= 0.88 for r in SMBH_SPINS)
+    n_well = sum(not r[3] for r in SMBH_SPINS)
+    n_ll = sum(r[3] for r in SMBH_SPINS)
+    print(f"  51-SMBH catalog (Sisk-Reynes+26, 2605.13949; {n_well} well-constrained, {n_ll} lower limits):")
+    print(f"    RQ AGN (N={len(rq_spins)}): {n_rq_hi90}/{len(rq_spins)} ({100*n_rq_hi90/len(rq_spins):.1f}%) have a*>=0.90, "
+          f"{n_rq_hi88}/{len(rq_spins)} ({100*n_rq_hi88/len(rq_spins):.1f}%) have a*>=0.88 [all 51: {n_all_hi90}/51 >=0.90, {n_all_hi88}/51 >=0.88]")
+
+    # Complete 4-interval breakdown covering ALL 51 SMBHs (no objects omitted)
+    spin_bins = [
+        ("M < 1.7e6 Msun",         lambda m: m < 1.7),
+        ("1.7e6 <= M < 3e7 Msun",  lambda m: 1.7 <= m < 30.0),
+        ("3e7 <= M < 1e8 Msun",    lambda m: 30.0 <= m < 100.0),
+        ("M >= 1e8 Msun",          lambda m: m >= 100.0),
+    ]
+    print("    Full-sample 4-bin breakdown (all 51 SMBHs; note non-monotonic low-mass bin):")
+    bin_stats = []
+    for label, pred in spin_bins:
+        sub = [r for r in SMBH_SPINS if pred(r[1])]
+        n88 = sum(r[2] >= 0.88 for r in sub)
+        n90 = sum(r[2] >= 0.90 for r in sub)
+        n_sub_ll = sum(r[3] for r in sub)
+        med_a = np.median([r[2] for r in sub])
+        bin_stats.append((len(sub), n88, n90, n_sub_ll, med_a))
+        print(f"      {label:22s}: N={len(sub):2d} ({len(sub)-n_sub_ll:2d} well-def, {n_sub_ll:2d} LL) | "
+              f"a*>=0.88: {n88:2d}/{len(sub):2d} ({100*n88/len(sub):5.1f}%) | "
+              f"a*>=0.90: {n90:2d}/{len(sub):2d} ({100*n90/len(sub):5.1f}%) | med a*={med_a:.3f}")
+    med_all_51 = np.median([r[2] for r in SMBH_SPINS])
+    print(f"      {'All 51 SMBHs':22s}: N=51 ({n_well:2d} well-def, {n_ll:2d} LL) | "
+          f"a*>=0.88: {n_all_hi88:2d}/51 ({100*n_all_hi88/51:5.1f}%) | "
+          f"a*>=0.90: {n_all_hi90:2d}/51 ({100*n_all_hi90/51:5.1f}%) | med a*={med_all_51:.3f}")
+    assert sum(b[0] for b in bin_stats) == 51
+    assert [b[0] for b in bin_stats] == [14, 15, 9, 13]
+    assert [b[1] for b in bin_stats] == [4, 13, 5, 4]
+    assert [b[2] for b in bin_stats] == [4, 11, 5, 4]
+    assert abs(med_all_51 - 0.88) < 1e-12
+
+    def _fisher_split(sub, mcut, scut):
+        lo = [r for r in sub if r[1] < mcut]
+        hi = [r for r in sub if r[1] >= mcut]
+        nlo = sum(r[2] >= scut for r in lo)
+        nhi = sum(r[2] >= scut for r in hi)
+        _, p1 = fisher_exact([[nlo, len(lo) - nlo], [nhi, len(hi) - nhi]], alternative="greater")
+        _, p2 = fisher_exact([[nlo, len(lo) - nlo], [nhi, len(hi) - nhi]], alternative="two-sided")
+        return nlo, len(lo), nhi, len(hi), p1, p2
+
+    # Full-sample (N=51) splits at 1e8 and 3e7 Msun
+    print("    Full-sample (N=51) mass-spin hypothesis tests (significant-drop claim WITHDRAWN):")
+    fs_1e8_88 = _fisher_split(SMBH_SPINS, 100.0, 0.88)
+    fs_1e8_90 = _fisher_split(SMBH_SPINS, 100.0, 0.90)
+    fs_3e7_88 = _fisher_split(SMBH_SPINS, 30.0, 0.88)
+    fs_3e7_90 = _fisher_split(SMBH_SPINS, 30.0, 0.90)
+    for tag, res in [
+        ("Split 1e8 Msun, a*>=0.88", fs_1e8_88),
+        ("Split 1e8 Msun, a*>=0.90", fs_1e8_90),
+        ("Split 3e7 Msun, a*>=0.88", fs_3e7_88),
+        ("Split 3e7 Msun, a*>=0.90", fs_3e7_90),
+    ]:
+        nlo, Nlo, nhi, Nhi, p1, p2 = res
+        print(f"      {tag:24s}: {nlo:2d}/{Nlo:2d} ({100*nlo/Nlo:5.1f}%) vs {nhi:2d}/{Nhi:2d} ({100*nhi/Nhi:5.1f}%) "
+              f"| Fisher p_1s={p1:.4f}, p_2s={p2:.4f}")
+
+    masses_51 = np.array([r[1] for r in SMBH_SPINS])
+    spins_51 = np.array([r[2] for r in SMBH_SPINS])
+    rho_51, p_rho_51 = spearmanr(masses_51, spins_51)
+    tau_51, p_tau_51 = kendalltau(masses_51, spins_51)
+    _, p_mwu_51_1s = mannwhitneyu(spins_51[masses_51 < 100.0], spins_51[masses_51 >= 100.0], alternative="greater")
+    _, p_mwu_51_2s = mannwhitneyu(spins_51[masses_51 < 100.0], spins_51[masses_51 >= 100.0], alternative="two-sided")
+    print(f"      Full-sample rank corr (N=51): Spearman rho={rho_51:+.4f} (p={p_rho_51:.4f}), Kendall tau={tau_51:+.4f} (p={p_tau_51:.4f})")
+    print(f"      Full-sample MW U (M<1e8 vs >=1e8): med {np.median(spins_51[masses_51<100.0]):.3f} vs {np.median(spins_51[masses_51>=100.0]):.3f} "
+          f"| p_1s={p_mwu_51_1s:.4f}, p_2s={p_mwu_51_2s:.4f}")
+
+    # RQ-only (N=48), censoring (well-constrained N=22, known-status N=42), and Reynolds/Bambi (N=38) sensitivity
+    rq_1e8_88 = _fisher_split(rq_spins, 100.0, 0.88)
+    rq_1e8_90 = _fisher_split(rq_spins, 100.0, 0.90)
+    rho_rq, p_rho_rq = spearmanr([r[1] for r in rq_spins], [r[2] for r in rq_spins])
+    well_22 = [r for r in SMBH_SPINS if not r[3]]
+    w22_1e8_88 = _fisher_split(well_22, 100.0, 0.88)
+    rho_w22, p_rho_w22 = spearmanr([r[1] for r in well_22], [r[2] for r in well_22])
+    known_42 = [r for r in SMBH_SPINS if (not r[3]) or (r[2] >= 0.88)]
+    k42_1e8_88 = _fisher_split(known_42, 100.0, 0.88)
+    mallick_names = {"J0107", "J0940", "J1357", "J1541", "J1140", "J1347", "J1434", "J1631", "J1023", "J1626", "J0228", "POX 52", "J1559"}
+    rey_38 = [r for r in SMBH_SPINS if r[0] not in mallick_names]
+    r38_1e8_90 = _fisher_split(rey_38, 100.0, 0.90)
+    r38_3e7_90 = _fisher_split(rey_38, 30.0, 0.90)
+    r38_1e8_88 = _fisher_split(rey_38, 100.0, 0.88)
+    _, p_mwu_r38_1s = mannwhitneyu([r[2] for r in rey_38 if r[1] < 100.0], [r[2] for r in rey_38 if r[1] >= 100.0], alternative="greater")
+    _, p_mwu_r38_2s = mannwhitneyu([r[2] for r in rey_38 if r[1] < 100.0], [r[2] for r in rey_38 if r[1] >= 100.0], alternative="two-sided")
+    print("    Censoring & sub-sample sensitivity checks:")
+    print(f"      RQ-only (N=48), 1e8, a*>=0.88 : {rq_1e8_88[0]:2d}/{rq_1e8_88[1]:2d} ({100*rq_1e8_88[0]/rq_1e8_88[1]:5.1f}%) vs {rq_1e8_88[2]:2d}/{rq_1e8_88[3]:2d} ({100*rq_1e8_88[2]/rq_1e8_88[3]:5.1f}%) | p_1s={rq_1e8_88[4]:.4f}, p_2s={rq_1e8_88[5]:.4f} (Spearman rho={rho_rq:+.4f}, p={p_rho_rq:.4f})")
+    print(f"      RQ-only (N=48), 1e8, a*>=0.90 : {rq_1e8_90[0]:2d}/{rq_1e8_90[1]:2d} ({100*rq_1e8_90[0]/rq_1e8_90[1]:5.1f}%) vs {rq_1e8_90[2]:2d}/{rq_1e8_90[3]:2d} ({100*rq_1e8_90[2]/rq_1e8_90[3]:5.1f}%) | p_1s={rq_1e8_90[4]:.4f}, p_2s={rq_1e8_90[5]:.4f}")
+    print(f"      Well-def only (N=22), 1e8     : {w22_1e8_88[0]:2d}/{w22_1e8_88[1]:2d} ({100*w22_1e8_88[0]/w22_1e8_88[1]:5.1f}%) vs {w22_1e8_88[2]:2d}/{w22_1e8_88[3]:2d} ({100*w22_1e8_88[2]/w22_1e8_88[3]:5.1f}%) | p_1s={w22_1e8_88[4]:.4f}, p_2s={w22_1e8_88[5]:.4f} (Spearman rho={rho_w22:+.4f}, p={p_rho_w22:.4f})")
+    print(f"      Known-status >=0.88 (N=42),1e8: {k42_1e8_88[0]:2d}/{k42_1e8_88[1]:2d} ({100*k42_1e8_88[0]/k42_1e8_88[1]:5.1f}%) vs {k42_1e8_88[2]:2d}/{k42_1e8_88[3]:2d} ({100*k42_1e8_88[2]/k42_1e8_88[3]:5.1f}%) | p_1s={k42_1e8_88[4]:.4f}, p_2s={k42_1e8_88[5]:.4f}")
+    print(f"      Reynolds/Bambi (N=38), a*>=0.90: 1e8 {r38_1e8_90[0]}/{r38_1e8_90[1]} vs {r38_1e8_90[2]}/{r38_1e8_90[3]} (p_1s={r38_1e8_90[4]:.4f}, p_2s={r38_1e8_90[5]:.4f}) | "
+          f"3e7 {r38_3e7_90[0]}/{r38_3e7_90[1]} vs {r38_3e7_90[2]}/{r38_3e7_90[3]} (p_1s={r38_3e7_90[4]:.4f}, p_2s={r38_3e7_90[5]:.4f}) | MWU p_1s={p_mwu_r38_1s:.4f}, p_2s={p_mwu_r38_2s:.4f}")
+    print(f"      [Post-hoc sensitivity: Reynolds38 at a*>=0.88 gives {r38_1e8_88[0]}/{r38_1e8_88[1]} vs {r38_1e8_88[2]}/{r38_1e8_88[3]}, p_1s={r38_1e8_88[4]:.4f}, p_2s={r38_1e8_88[5]:.4f}]")
+    print("    --> Verdict: NO statistically significant high-mass spin drop in the full 51-SMBH catalog (consistent with Sisk-Reynes+26 & Piotrowska+24).")
+
+    assert len(rq_spins) == 48 and n_rq_hi90 == 21 and n_rq_hi88 == 23
+    assert fs_1e8_88[:4] == (22, 38, 4, 13) and fs_1e8_88[4] > 0.05 and fs_1e8_88[5] > 0.10
+    assert fs_1e8_90[:4] == (20, 38, 4, 13) and fs_1e8_90[4] > 0.10 and fs_1e8_90[5] > 0.15
+    assert abs(rho_51) < 0.05 and p_rho_51 > 0.50
+    assert w22_1e8_88[:4] == (5, 16, 1, 6) and w22_1e8_88[4] > 0.30 and w22_1e8_88[5] > 0.50
+    assert len(rey_38) == 38 and r38_1e8_90[4] > 0.05 and r38_3e7_90[4] > 0.05
 
 
 # ==============================================================================

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Verification script for PC-000119 (Revision of issue #11495):
+Verification script for PC-000119 (Revision Round 2 of issue #11495):
 "Is the low inferred value of S_8 a persistent cosmological discrepancy?"
 
 Reproduces all algebraic identities, 2D (ln Omega_m, ln sigma_8) covariance
@@ -360,9 +360,9 @@ def smail_nz(z, z0, alpha=2.0, beta=1.5):
 
 
 def tomo_bins_des_y6(z):
-    """Four DES Y6 tomographic source bins (mean redshifts 0.324, 0.512, 0.756, 0.926)."""
-    means = [0.324, 0.512, 0.756, 0.926]
-    widths = [0.13, 0.15, 0.18, 0.24]
+    """Four DES Y6 tomographic source bins (Table 1 of 2602.10065: <z> = 0.41, 0.54, 0.85, 1.16)."""
+    means = [0.41, 0.54, 0.85, 1.16]
+    widths = [0.15, 0.17, 0.22, 0.28]
     bins = []
     for zm, zw in zip(means, widths):
         nz = np.exp(-0.5 * ((z - zm) / zw)**2) * (z > 0.02)
@@ -732,9 +732,9 @@ def main():
         print(f"{name:<32} {r['om_int']:.4f}+-{r['sig_om_int']:.4f} {r['s8_int']:6.3f} {r['z_1d_log']:+6.2f} {r['nsig_2d']:6.2f} "
               f"{r['z_cond_ref']:+8.2f} {r['z_cond_A']:+8.2f} {r['delta_growth']:+7.4f} {r['lev_A']:+7.4f} {r['lev_B']:+7.4f}")
         if name == "DES Y6 3x2pt lin (2601.14559)":
-            assert abs(r["dlnS"] - 0.0586) < 0.0002
-            assert abs(r["lev_A"] / r["dlnS"] - 0.717) < 0.005
-            assert abs(r["lev_B"] / r["dlnS"] - 0.155) < 0.005
+            assert abs(r["dlnS"] - 0.05866) < 0.0001
+            assert abs(r["lev_A"] / r["dlnS"] - 0.7158) < 0.001
+            assert abs(r["lev_B"] / r["dlnS"] - 0.1556) < 0.001
         if name != "eROSITA eRASS1 (2402.08458)":
             assert 0.290 <= r["om_int"] <= 0.307 and abs(r["z_cond_ref"]) < 1.2
         else:
@@ -914,11 +914,14 @@ def main():
     assert np.all(np.linalg.eigvalsh(R_model_F) > 0.5)
 
     print(f"\nAssumed Structured 5x5 Correlation Model R_model (min eig = {float(np.min(np.linalg.eigvalsh(R_model))):.4f}, "
-          f"off-diag in [{float(np.min(R_model + np.eye(5))):.3f}, {float(np.max(R_model - np.eye(5))):.3f}]):")
+          f"off-diag in [{float(np.min(R_model + np.eye(5))):.3f}, {float(np.max(R_model - np.eye(5))):.3f}], "
+          f"eta_W in [{float(np.min(eta_W)):.3f}, {float(np.max(eta_W)):.3f}]):")
+    print(f"  High-IA sensitivity matrix R_hiIA (min eig = {float(np.min(np.linalg.eigvalsh(R_hiIA))):.4f}, "
+          f"off-diag in [{float(np.min(R_hiIA + np.eye(5))):.3f}, {float(np.max(R_hiIA - np.eye(5))):.3f}])")
     for i in range(5):
         print(f"  {names_5[i]:<12}: " + " ".join(f"{R_model[i,j]:.3f}" for j in range(5)))
 
-    # Stage-III WL configurations (explicitly noting IA & mnu heterogeneity; NO 'harmonized' claim)
+    # Stage-III WL configurations (explicitly tracking IA and sum m_nu modelling heterogeneity)
     # Index mapping: 0=DES Y6, 1=DECADE NGC, 2=DECADE SGC, 3=KiDS-Legacy, 4=HSC Y3
     wl_configs = [
         ("A1. 5-surv CS (DES fid NLA, var mnu)",    [0,1,2,3,4], [0.798, 0.791, 0.824, 0.813, 0.804], [0.0145, 0.029, 0.037, 0.018,  0.0185], R_model),
@@ -965,6 +968,11 @@ def main():
                 ("Sky",    gls_meta(vs, es, R_sky[np.ix_(idxs, idxs)])),
                 ("R_mod",  res_m),
                 ("R_hiIA", gls_meta(vs, es, R_hiIA[np.ix_(idxs, idxs)])),
+            ]
+        elif cname.startswith(("T3.", "N2.")):
+            rows_to_print = [
+                ("Diag",  gls_meta(vs, es, np.eye(n_s))),
+                ("R_mod", res_m),
             ]
         for ctag, r_ in rows_to_print:
             z = {k: (m - r_["mu"]) / math.sqrt(s**2 + r_["sig"]**2) for k, (m, s) in cmb_refs.items()}
@@ -1246,16 +1254,18 @@ def main():
 
     cp = FlatLCDMCosmology(om_m=0.3014 * 1.015, om_b=0.04822, h=0.6832, n_s=0.9742, sigma8=0.8117)
     cm = FlatLCDMCosmology(om_m=0.3014 / 1.015, om_b=0.04822, h=0.6832, n_s=0.9742, sigma8=0.8117)
-    bins_y6 = tomo_bins_des_y6(z_wl)
+    S8_fid = c0.sigma8 * math.sqrt(c0.om_m / 0.3)
+    z_y6 = np.linspace(0.015, 2.6, 80)
+    bins_y6 = tomo_bins_des_y6(z_y6)
 
     def cs_spectra_nla(cosmo, s8_scale=1.0, A_ia=0.5, pars_bar=None):
-        chi = cosmo.chi(z_wl)
-        dchi_dz = cosmo.c_H0 / cosmo.E(z_wl)
-        D_z = cosmo.D(z_wl)
-        W_g = [compute_lensing_kernel(cosmo, z_wl, b) for b in bins_y6]
+        chi = cosmo.chi(z_y6)
+        dchi_dz = cosmo.c_H0 / cosmo.E(z_y6)
+        D_z = cosmo.D(z_y6)
+        W_g = [compute_lensing_kernel(cosmo, z_y6, b) for b in bins_y6]
         W_i = [-A_ia * 0.0134 * cosmo.om_m / D_z * b / dchi_dz for b in bins_y6]
-        P_grid = np.zeros((len(z_wl), len(ell_wl)))
-        for iz, (zv, cv) in enumerate(zip(z_wl, chi)):
+        P_grid = np.zeros((len(z_y6), len(ell_wl)))
+        for iz, (zv, cv) in enumerate(zip(z_y6, chi)):
             k_arr = (ell_wl + 0.5) / cv
             p = cosmo.P_halofit(k_arr, zv, sigma8_scale=s8_scale)
             if pars_bar is not None:
@@ -1266,12 +1276,15 @@ def main():
         for i in range(nb):
             for j in range(i, nb):
                 W_ij = (W_g[i] + W_i[i]) * (W_g[j] + W_i[j])
-                C[i, j] = C[j, i] = np.trapezoid(((W_ij / chi**2) * dchi_dz)[:, None] * P_grid, z_wl, axis=0)
+                C[i, j] = C[j, i] = np.trapezoid(((W_ij / chi**2) * dchi_dz)[:, None] * P_grid, z_y6, axis=0)
         return C
 
-    def fisher_3param_cs(pars_base, true_items, ell_max_bins, n_eff_tot=8.29, sig_e=0.289, f_sky=4031.0/41253.0):
+    def fisher_3param_cs(pars_base, true_items, ell_max_bins,
+                         n_eff_bins=(2.05, 2.10, 2.14, 2.32),
+                         sig_e_bins=(0.265, 0.287, 0.282, 0.347),
+                         f_sky=4031.0/41253.0):
         nb = len(bins_y6)
-        N_noise = (sig_e**2) / ((n_eff_tot / nb) * (180.0 * 60.0 / math.pi)**2)
+        N_noise = np.array([(se**2) / (ne * (180.0 * 60.0 / math.pi)**2) for ne, se in zip(n_eff_bins, sig_e_bins)])
         C0 = cs_spectra_nla(c0, 1.0, 0.5, pars_base)
         dC_s8 = (cs_spectra_nla(c0, 1.01, 0.5, pars_base) - cs_spectra_nla(c0, 0.99, 0.5, pars_base)) / (2.0 * math.log(1.01))
         dC_Om = (cs_spectra_nla(cp, 1.0, 0.5, pars_base) - cs_spectra_nla(cm, 1.0, 0.5, pars_base)) / (2.0 * math.log(1.015))
@@ -1287,7 +1300,7 @@ def main():
             pairs = [(i, j) for i in range(nb) for j in range(i, nb) if ell <= math.sqrt(ell_max_bins[i] * ell_max_bins[j])]
             if not pairs:
                 continue
-            Cobs = C0[:, :, il] + N_noise * np.eye(nb)
+            Cobs = C0[:, :, il] + np.diag(N_noise)
             Cov = np.zeros((len(pairs), len(pairs)))
             J = np.zeros((len(pairs), 3))
             for a, (i, j) in enumerate(pairs):
@@ -1303,10 +1316,10 @@ def main():
 
         Finv = np.linalg.inv(F + np.diag([1.0 / 0.14**2, 0.0, 1.0 / 1.5**2]))
         g_S8 = np.array([0.5, 1.0, 0.0])
-        sig_S8_fish = 0.805 * math.sqrt(float(g_S8 @ Finv @ g_S8))
+        sig_S8_fish = S8_fid * math.sqrt(float(g_S8 @ Finv @ g_S8))
         l_eff = float(np.exp(np.sum(w_l * np.log(ell_wl)) / np.sum(w_l)))
-        k_eff = (l_eff + 0.5) / float(c0.chi(0.35))
-        return {nm: float(g_S8 @ (Finv @ B[nm])) * 0.805 for nm, _ in true_items}, l_eff, k_eff, sig_S8_fish
+        k_eff = (l_eff + 0.5) / float(c0.chi(0.40))
+        return {nm: float(g_S8 @ (Finv @ B[nm])) * S8_fid for nm, _ in true_items}, l_eff, k_eff, sig_S8_fish
 
     true_items = [
         ("BAHAMAS-7.8",             bar_models["BAHAMAS-7.8"]),
@@ -1317,7 +1330,7 @@ def main():
     res_y6, l_y6, k_y6, s_y6 = fisher_3param_cs(bar_models["DES Y6 base (T_AGN=7.7)"], true_items, [350, 520, 750, 950])
     res_dmo_cut, _, _, _     = fisher_3param_cs(None, true_items, [350, 520, 750, 950])
     res_all, l_all, k_all, s_all = fisher_3param_cs(None, true_items, [3000, 3000, 3000, 3000])
-    assert 0.005 < s_all < 0.007
+    assert 0.0035 < s_all < s_y6 < 0.0060
 
     z_cmbl = np.concatenate([np.linspace(0.02, 2.5, 45), np.linspace(2.6, 8.0, 25)])
     chi_cmbl = c0.chi(z_cmbl); dchi_dz_cmbl = c0.c_H0 / c0.E(z_cmbl)
@@ -1345,9 +1358,9 @@ def main():
     for nm, pars in true_items:
         S_c = np.array([baryonic_suppression_k2((ell_cmbl + 0.5) / cv, zv, *pars) for zv, cv in zip(z_cmbl, chi_cmbl)])
         Ct = np.trapezoid(kern_k * P_c0 * S_c, z_cmbl, axis=0)
-        res_cmbl[nm] = 0.814 * float(np.sum(dCk * (Ct - Cb) / var_Ck) / np.sum(w_k))
+        res_cmbl[nm] = S8_fid * float(np.sum(dCk * (Ct - Cb) / var_Ck) / np.sum(w_k))
         Sr = baryonic_suppression_k2(k_rsd, 0.7, *pars)
-        res_rsd[nm] = 0.814 * float(np.sum(wr * dPr * Pr0 * (Sr - 1.0)) / np.sum(wr * dPr**2))
+        res_rsd[nm] = S8_fid * float(np.sum(wr * dPr * Pr0 * (Sr - 1.0)) / np.sum(wr * dPr**2))
 
     print(f"\nEffective Scales: CS(Y6 cuts) l_eff={l_y6:.0f} (k_eff={k_y6:.2f}, stat+IA sig={s_y6:.4f}), "
           f"CS(all-scales) l_eff={l_all:.0f} (k_eff={k_all:.2f}, stat+IA sig={s_all:.4f}), "

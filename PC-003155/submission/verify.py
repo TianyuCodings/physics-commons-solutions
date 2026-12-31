@@ -14,8 +14,9 @@ quantitative result reported in SOLUTION.md and CHANGES.md across five coupled p
      and Fig. 5c; Yerger et al. 2026 steepness conjecture), and spectral-cliff
      penetration boundary layer (Bowen 2026).
   2. Full hot-plasma generalization of quasi-linear focusing (Yerger et al. 2026),
-     complex non-Maxwellian oblique-ICW plateau instability, and quantitative
-     cold-plasma / bi-Maxwellian diagnostic bias (Bowen et al. 2024 vs Klein et al. 2026).
+     exact hot-vs-cold parallel L-mode crossover and Eq. (12) sign reversal for R_p > 1,
+     spectrum-dependent QL bias (both low-k reversal and PSP k0*dp=1 upward bias),
+     and complex non-Maxwellian oblique-ICW plateau instability (Bowen+2024 vs Klein+2026).
   3. Multi-species (core + beam + alpha + electron) directional asymmetry across
      six published PSP benchmarks, kinetic shielding scans, and obliquity/vA/c checks.
   4. Parameter-free coupled helicity-barrier + CGL + KAW-Landau (sigma_c, beta)
@@ -397,9 +398,13 @@ def compute_hot_parallel_curve(kp_grid, beta_par, R_p, T_e_over_Tp=1.0):
     sp = [p, make_electron_species([p], T_e_over_T_p_par=T_e_over_Tp)]
     w_arr = np.zeros(len(kp_grid), dtype=complex)
     u_rat = np.zeros(len(kp_grid))
-    w_prev = cold_icw_omega(0.0, kp_grid[0])
+    k0 = kp_grid[0]
+    w_prev = (k0 * np.sqrt(max(1.0 + 0.5 * beta_par * (R_p - 1.0), 0.1))
+              if k0 <= 0.1 else cold_icw_omega(0.0, k0))
     for i, kp in enumerate(kp_grid):
         w, err, ok = solve_parallel_mode(kp, sp, w_prev, mode='L')
+        if (not ok or err > 1e-6) and i >= 2:
+            w, err, ok = solve_parallel_mode(kp, sp, 2.0 * w_arr[i - 1] - w_arr[i - 2], mode='L')
         if not ok or err > 1e-6:
             w, _, _ = solve_parallel_mode(kp, sp, cold_icw_omega(0.0, kp) - 0.05j, mode='L')
         w_arr[i] = w
@@ -811,8 +816,9 @@ def main():
     print("  2A. Thermal Enhancement of Quasi-Linear Focusing (k_perp*rho_p = 1.0, v_par = -1.0 v_th_par):")
     kp_qlf = np.linspace(0.2, 2.2, 41)
     for Rp in [1.5, 2.0]:
-        print(f"      --- R_p = {Rp:.1f} ---")
-        print(f"      {'beta':>5s} | {'kP':>6s} | {'kO':>6s} | {'vphP':>6s} | {'vphO':>6s} | {'Dvph_h':>7s} | {'Dvph_c':>7s} | {'Enhanc':>6s} | {'gO/wO':>8s} | {'gP/wP':>8s}")
+        vres_st_2a = -1.0 / ((Rp - 1.0) * np.sqrt(Rp))
+        print(f"      --- R_p = {Rp:.1f} (marginal v_res^* = {vres_st_2a:+.4f} v_A) ---")
+        print(f"      {'beta':>5s} | {'kP':>6s} | {'kO':>6s} | {'vphP_h':>6s} | {'vphP_c':>6s} | {'vphO_h':>6s} | {'Dvph_h':>7s} | {'Dvph_c':>7s} | {'Enhanc':>6s} | {'gO/wO':>8s} | {'gP/wP':>8s}")
         for bp in [0.05, 0.10, 0.20, 0.30, 0.50, 0.80, 1.20]:
             p = {'name': 'p', 'q': 1.0, 'm': 1.0, 'n': 1.0, 'beta_par': bp, 'R': Rp, 'U': 0.0}
             sp = [p, make_electron_species([p])]
@@ -838,20 +844,120 @@ def main():
             kOc = find_k((cold_icw_omega(kperp, kp_qlf) - 1.0) / kp_qlf)
             wPk = np.interp(kP, kp_qlf, wP_a.real) + 1j * np.interp(kP, kp_qlf, wP_a.imag)
             wOk = np.interp(kO, kp_qlf, wO_a.real) + 1j * np.interp(kO, kp_qlf, wO_a.imag)
+            vphPc = cold_icw_omega(0.0, kPc) / kPc
             dv_h = wOk.real / kO - wPk.real / kP
-            dv_c = cold_icw_omega(kperp, kOc) / kOc - cold_icw_omega(0.0, kPc) / kPc
+            dv_c = cold_icw_omega(kperp, kOc) / kOc - vphPc
             enh = dv_h / dv_c
             assert enh > 2.4, f"Expected thermal enhancement > 2.4x, got {enh}"
-            print(f"      {bp:5.2f} | {kP:6.3f} | {kO:6.3f} | {wPk.real/kP:6.3f} | {wOk.real/kO:6.3f} | {dv_h:+7.4f} | {dv_c:+7.4f} | {enh:5.2f}x | {wOk.imag/wOk.real:+8.4f} | {wPk.imag/wPk.real:+8.4f}")
+            print(f"      {bp:5.2f} | {kP:6.3f} | {kO:6.3f} | {wPk.real/kP:6.3f} | {vphPc:6.3f} | {wOk.real/kO:6.3f} | {dv_h:+7.4f} | {dv_c:+7.4f} | {enh:5.2f}x | {wOk.imag/wOk.real:+8.4f} | {wPk.imag/wPk.real:+8.4f}")
 
-    # 2B. Cold-plasma QL diagnostic bias on exact marginally stable hot-plasma PICW plateau VDFs
-    print("\n  2B. Spurious Cold-Plasma Heating on Exact Marginally Stable Hot-Plasma Plateau VDF (true Q_hot = 0):")
+    # 2B. Exact regime map of omega_hot vs omega_cold, Eq. (12) sign reversal, and spectrum-dependent bias
+    print("\n  2B. Exact Regime Map of omega_hot vs omega_cold on Parallel L-Mode & Eq. (12) Sign Reversal:")
+    # (i) Exact algebraic identity F_L(w,k) = w^2/(1-w) - k^2 + [R_p(w_max - w)/(1-w)] * (1 + z1*Z(z1))
+    #     in the m_e -> 0, v_A/c -> 0 limit, and real-axis circle inequality W_r^2 + W_i^2 >= W_r.
+    max_alg_err = 0.0
+    for w_t, k_t, bp_t, Rp_t in [(0.457 + 0.018j, 0.5, 0.3, 2.5), (0.65 - 0.12j, 1.3, 0.5, 1.5), (0.35 - 0.01j, 0.4, 0.2, 0.8)]:
+        z0 = w_t / (k_t * np.sqrt(bp_t))
+        z1 = (w_t - 1.0) / (k_t * np.sqrt(bp_t))
+        chi_direct = z0 * Z_func(z1) + (Rp_t - 1.0) * (1.0 + z1 * Z_func(z1)) - w_t
+        w_max_t = 1.0 - 1.0 / Rp_t
+        chi_exact = (w_t ** 2) / (1.0 - w_t) + (Rp_t * (w_max_t - w_t) / (1.0 - w_t)) * (1.0 + z1 * Z_func(z1))
+        max_alg_err = max(max_alg_err, abs(chi_direct - chi_exact))
+    zs_circ = np.linspace(0.0, 10.0, 20001)
+    W_circ = 1.0 + zs_circ * Z_func(zs_circ)
+    min_circ = float(np.min(W_circ.real ** 2 + W_circ.imag ** 2 - W_circ.real))
+    assert max_alg_err < 1e-14 and min_circ >= -1e-15
+    print(f"      Exact algebraic dispersion identity error = {max_alg_err:.2e}; min(W_r^2 + W_i^2 - W_r) = {min_circ:.2e} (>= 0)")
+
+    # (ii) Direct verification of reviewer benchmark (beta_par=0.3, R_p=2.5) and full crossover table
+    kp_map = np.concatenate([np.linspace(0.02, 0.20, 37), np.linspace(0.21, 2.50, 230)])
+    wc_map = cold_icw_omega(0.0, kp_map)
+    vphc_map = wc_map / kp_map
+    vresc_map = (wc_map - 1.0) / kp_map
+
+    wh_rev, vphh_rev, _, _, _ = compute_hot_parallel_curve(kp_map, 0.3, 2.5)
+    vresh_rev = (wh_rev.real - 1.0) / kp_map
+    bad_rev = np.where(np.gradient(vresh_rev, kp_map) <= 0)[0]
+    ie_rev = bad_rev[0] if len(bad_rev) > 0 else len(kp_map)
+    i05_rev = np.argmin(np.abs(kp_map - 0.50))
+    w_h05, w_c05 = float(wh_rev[i05_rev].real), float(wc_map[i05_rev])
+    vph_h12 = float(interp1d(vresh_rev[:ie_rev], vphh_rev[:ie_rev])(-1.2))
+    vph_c12 = float(interp1d(vresc_map, vphc_map)(-1.2))
+    k_h12 = float(interp1d(vresh_rev[:ie_rev], kp_map[:ie_rev])(-1.2))
+    k_c12 = float(interp1d(vresc_map, kp_map)(-1.2))
+    assert w_h05 > w_c05 and abs(w_h05 - 0.4570) < 5e-4 and abs(w_c05 - 0.3904) < 5e-4
+    assert vph_h12 > vph_c12 and abs(vph_h12 - 0.9302) < 1e-3 and abs(vph_c12 - 0.7787) < 1e-3
+    print(f"      Benchmark beta_par=0.3, R_p=2.5 (analytic k^* d_p = {(2.5-1)/np.sqrt(2.5):.4f}, v_res^* = {-1/((2.5-1)*np.sqrt(2.5)):.4f} v_A):")
+    print(f"        k_par d_p = 0.50: omega_hot/Op = {w_h05:.4f} vs omega_cold/Op = {w_c05:.4f} (v_ph: {w_h05/0.5:.3f} vs {w_c05/0.5:.3f} v_A)")
+    print(f"        v_res = -1.2 v_A: v_ph,hot = {vph_h12:.3f} v_A (k*dp={k_h12:.3f}) vs v_ph,cold = {vph_c12:.3f} v_A (k*dp={k_c12:.3f}) -> Eq. (12) sign REVERSED!")
+
+    print(f"      {'(bp,Rp)':>10s} | {'k^*_an':>7s} | {'k_cross':>7s} | {'vres^*_an':>9s} | {'vres_cr':>9s} | {'max(wh-wc)':>10s} | {'min(wh-wc)':>10s} | {'Regime where wh < wc'}")
+    cross_states = [
+        (0.1, 0.5), (0.1, 1.0), (0.3, 1.0), (0.5, 1.0), (1.0, 1.0),
+        (0.1, 1.5), (0.1, 2.0), (0.1, 2.5), (0.1, 3.0),
+        (0.3, 1.3), (0.3, 1.7), (0.3, 2.1), (0.3, 2.5),
+        (0.5, 1.2), (0.5, 1.5), (0.5, 1.9), (1.2, 2.0),
+    ]
+    for bp_s, Rp_s in cross_states:
+        wh_s, vphh_s, _, _, _ = compute_hot_parallel_curve(kp_map, bp_s, Rp_s)
+        dw_s = wh_s.real - wc_map
+        ci_s = np.where(np.diff(np.sign(dw_s)) != 0)[0]
+        if Rp_s <= 1.0:
+            assert len(ci_s) == 0 and np.all(dw_s < 0.0), f"Expected wh < wc everywhere for R_p={Rp_s} <= 1"
+            print(f"      ({bp_s:3.1f},{Rp_s:4.1f}) | {'none':>7s} | {'none':>7s} | {'none':>9s} | {'none':>9s} | {dw_s.max():+10.5f} | {dw_s.min():+10.5f} | all k_par > 0")
+        else:
+            assert len(ci_s) == 1 and dw_s[0] > 0.0 and dw_s[-1] < 0.0, f"Expected single crossing for ({bp_s},{Rp_s})"
+            j = ci_s[0]
+            k_cr = float(kp_map[j] - dw_s[j] * (kp_map[j + 1] - kp_map[j]) / (dw_s[j + 1] - dw_s[j]))
+            w_cr = float(cold_icw_omega(0.0, k_cr))
+            vr_cr = (w_cr - 1.0) / k_cr
+            k_an = (Rp_s - 1.0) / np.sqrt(Rp_s)
+            vr_an = -1.0 / ((Rp_s - 1.0) * np.sqrt(Rp_s))
+            assert abs(k_cr - k_an) < 6e-3, f"Crossover mismatch for ({bp_s},{Rp_s}): {k_cr} vs {k_an}"
+            print(f"      ({bp_s:3.1f},{Rp_s:4.1f}) | {k_an:7.4f} | {k_cr:7.4f} | {vr_an:+9.4f} | {vr_cr:+9.4f} | {dw_s.max():+10.5f} | {dw_s.min():+10.5f} | k > {k_cr:.3f} (|v_res| < {abs(vr_cr):.3f})")
+
+    # (iii) Explicit integrated QL heating bias reversal (Q_cold < Q_hot) for low-k spectra inside k_par < k^*
     kp_disp = np.linspace(0.15, 4.5, 300)
     vp_g = np.linspace(-4.0, 2.5, 651)
     vt_g = np.linspace(0.0, 4.0, 321)
     VP2, VT2 = np.meshgrid(vp_g, vt_g, indexing='ij')
+    wc_disp = cold_icw_omega(0.0, kp_disp)
+
+    wh_25, vphh_25, _, _, _ = compute_hot_parallel_curve(kp_disp, 0.3, 2.5)
+    vresh_25 = (wh_25.real - 1.0) / kp_disp
+    bad_25 = np.where(np.gradient(vresh_25, kp_disp) <= 0)[0]
+    ie_25 = bad_25[0] if len(bad_25) > 0 else len(kp_disp)
+    vph_25_fn = interp1d(vresh_25[:ie_25], vphh_25[:ie_25], kind='linear', bounds_error=False,
+                         fill_value=(np.sqrt(1.0 + 0.5 * 0.3 * 1.5), vphh_25[ie_25 - 1]))
+    f_plat_25 = exact_ql_plateau_vdf(vp_g, vt_g, vph_25_fn, 0.3, v_star=vresh_25[ie_25 - 1] - 0.02)
+    f_iso_03 = np.exp(-(VT2 ** 2 + VP2 ** 2) / 0.3) / (np.pi ** 1.5 * (0.3 ** 1.5))
+    f_bm_25 = np.exp(-VT2 ** 2 / (0.3 * 2.5) - VP2 ** 2 / 0.3) / (np.pi ** 1.5 * 0.3 * 2.5 * np.sqrt(0.3))
+
+    I_low_plat = lambda k: I_psp_spectrum(k, amp2=1e-2, k0=0.5, sigma_lnk=0.30)
+    Q_iso_low, _, _, _ = compute_ql_heating_2d(f_iso_03, vp_g, vt_g, kp_disp, wc_disp, I_low_plat, k_min=0.15, k_max=4.0)
+    Q_pl_h_low, _, _, _ = compute_ql_heating_2d(f_plat_25, vp_g, vt_g, kp_disp, wh_25.real, I_low_plat, k_min=0.15, k_max=4.0)
+    Q_pl_c_low, _, _, qvp_pl_c = compute_ql_heating_2d(f_plat_25, vp_g, vt_g, kp_disp, wc_disp, I_low_plat, k_min=0.15, k_max=4.0)
+    Q_iso_hi, _, _, _ = compute_ql_heating_2d(f_iso_03, vp_g, vt_g, kp_disp, wc_disp, I_psp_spectrum, k_min=0.15, k_max=4.0)
+    Q_pl_c_hi, _, _, _ = compute_ql_heating_2d(f_plat_25, vp_g, vt_g, kp_disp, wc_disp, I_psp_spectrum, k_min=0.15, k_max=4.0)
+
+    I_flat_low = lambda k: 1e-2 if 0.3 <= k <= 0.9 else 0.0
+    I_nar_075 = lambda k: I_psp_spectrum(k, amp2=1e-2, k0=0.75, sigma_lnk=0.10)
+    Qh_flat, _, _, _ = compute_ql_heating_2d(f_bm_25, vp_g, vt_g, kp_disp, wh_25.real, I_flat_low, k_min=0.15, k_max=4.0)
+    Qc_flat, _, _, _ = compute_ql_heating_2d(f_bm_25, vp_g, vt_g, kp_disp, wc_disp, I_flat_low, k_min=0.15, k_max=4.0)
+    Qh_075, _, _, _ = compute_ql_heating_2d(f_bm_25, vp_g, vt_g, kp_disp, wh_25.real, I_nar_075, k_min=0.15, k_max=4.0)
+    Qc_075, _, _, _ = compute_ql_heating_2d(f_bm_25, vp_g, vt_g, kp_disp, wc_disp, I_nar_075, k_min=0.15, k_max=4.0)
+    assert Q_pl_c_low < 0.0 and Q_pl_c_hi > 0.0 and Qc_flat < Qh_flat and Qc_075 < Qh_075
+    print("      Integrated QL bias sign reversal for spectra concentrated in k_par < k^* (beta_par=0.3, R_p=2.5):")
+    print(f"        Hot plateau (Q_hot~0), k0=0.50 (sig=0.30): Q_hot={Q_pl_h_low:+.2e}, Q_cold={Q_pl_c_low:+.3e} ({100*Q_pl_c_low/Q_iso_low:+.1f}% of Q_iso, SPURIOUS EMISSION!)")
+    print(f"        Hot plateau (Q_hot~0), k0=1.00 (sig=0.45): Q_cold={Q_pl_c_hi:+.3e} ({100*Q_pl_c_hi/Q_iso_hi:+.1f}% of Q_iso, spurious heating)")
+    print(f"        Bi-Maxwellian, flat band k in [0.3,0.9]:   Q_hot={Qh_flat:+.3e}, Q_cold={Qc_flat:+.3e} (Q_cold < Q_hot!)")
+    print(f"        Bi-Maxwellian, narrow k0=0.75 (sig=0.10):  Q_hot={Qh_075:+.3e}, Q_cold={Qc_075:+.3e} (Q_cold < Q_hot, +{(Qc_075/Qh_075-1)*100:.1f}% emission!)")
+
+    # 2C. Numerical cold-plasma QL bias on exact marginally stable hot-plasma PICW plateau VDFs (PSP k0*dp=1.0 spectrum)
+    print("\n  2C. Numerical Cold-Plasma Heating on Marginally Stable Hot-Plasma Plateau VDFs (PSP spectrum k0*dp=1.0, true Q_hot=0):")
     for bp in [0.1, 0.2, 0.3, 0.5]:
         R_ref = 1.0 + 0.43 / (bp ** 0.42)
+        vr_st = -1.0 / ((R_ref - 1.0) * np.sqrt(R_ref))
         wh_r, _, _, _, _ = compute_hot_parallel_curve(kp_disp, bp, R_ref)
         vres_h = (wh_r.real - 1.0) / kp_disp
         bad = np.where(np.gradient(vres_h, kp_disp) <= 0)[0]
@@ -860,28 +966,29 @@ def main():
                             fill_value=(1.0, (wh_r.real / kp_disp)[ie - 1]))
         f_plat = exact_ql_plateau_vdf(vp_g, vt_g, vph_h_fn, bp, v_star=vres_h[ie - 1] - 0.02)
         f_iso = np.exp(-(VT2 ** 2 + VP2 ** 2) / bp) / (np.pi ** 1.5 * (bp ** 1.5))
-        Q_iso_c, _, _, _ = compute_ql_heating_2d(f_iso, vp_g, vt_g, kp_disp, cold_icw_omega(0.0, kp_disp), I_psp_spectrum)
+        Q_iso_c, _, _, _ = compute_ql_heating_2d(f_iso, vp_g, vt_g, kp_disp, wc_disp, I_psp_spectrum)
         Q_ph, _, _, _ = compute_ql_heating_2d(f_plat, vp_g, vt_g, kp_disp, wh_r.real, I_psp_spectrum)
-        Q_pc, _, _, _ = compute_ql_heating_2d(f_plat, vp_g, vt_g, kp_disp, cold_icw_omega(0.0, kp_disp), I_psp_spectrum)
+        Q_pc, _, Q_pc_em, qvp_c = compute_ql_heating_2d(f_plat, vp_g, vt_g, kp_disp, wc_disp, I_psp_spectrum)
         pct_spur = 100.0 * Q_pc / Q_iso_c
-        assert abs(Q_ph) / Q_iso_c < 0.005 and pct_spur > 10.0
-        print(f"      beta={bp:.1f} (R_crit={R_ref:.2f}): Q_hot={Q_ph:+.2e} (~0), Q_cold={Q_pc:+.4e} ({pct_spur:+.1f}% of isotropic Q_iso_cold)")
+        assert abs(Q_ph) / Q_iso_c < 0.005 and pct_spur > 10.0 and Q_pc_em > 0.0
+        print(f"      beta={bp:.1f} (R_crit={R_ref:.2f}, v_res^*={vr_st:.2f}): Q_hot={Q_ph:+.2e} (~0), Q_cold={Q_pc:+.4e} ({pct_spur:+.1f}% of Q_iso; local q_cold<0 tail={Q_pc_em:.2e})")
 
-    # 2C. Bi-Maxwellian cold-vs-hot bias & exact sign flip near threshold
-    print("\n  2C. Bi-Maxwellian Cold-vs-Hot QL Diagnostic Bias & Emission-to-Heating Sign Flip:")
-    print(f"      {'beta':>5s} | {'R_p':>4s} | {'Q_hot_tot':>10s} | {'Q_hot_abs':>9s} | {'Q_hot_em':>9s} | {'Q_cold_tot':>10s} | {'Cold/Hot':>9s} | {'Sign flip?'}")
+    # 2D. Bi-Maxwellian cold-vs-hot numerical comparison for PSP k0*dp=1.0 spectrum
+    print("\n  2D. Bi-Maxwellian Cold-vs-Hot QL Numerical Comparison (PSP spectrum k0*dp=1.0, sigma_lnk=0.45):")
+    print(f"      {'beta':>5s} | {'R_p':>4s} | {'k^*':>5s} | {'Q_hot_tot':>10s} | {'Q_hot_abs':>9s} | {'Q_hot_em':>9s} | {'Q_cold_tot':>10s} | {'Cold/Hot':>9s} | {'Sign flip?'}")
     for bp, Rp in [(0.1, 1.5), (0.1, 2.5), (0.1, 3.0), (0.3, 1.3), (0.3, 2.1), (0.3, 2.5), (0.5, 1.2), (0.5, 1.9)]:
         wh_t, _, _, _, _ = compute_hot_parallel_curve(kp_disp, bp, Rp)
         f_bm = np.exp(-VT2 ** 2 / (bp * Rp) - VP2 ** 2 / bp) / (np.pi ** 1.5 * bp * Rp * np.sqrt(bp))
         Qh, Qha, Qhe, _ = compute_ql_heating_2d(f_bm, vp_g, vt_g, kp_disp, wh_t.real, I_psp_spectrum)
-        Qc, _, _, _ = compute_ql_heating_2d(f_bm, vp_g, vt_g, kp_disp, cold_icw_omega(0.0, kp_disp), I_psp_spectrum)
+        Qc, _, _, _ = compute_ql_heating_2d(f_bm, vp_g, vt_g, kp_disp, wc_disp, I_psp_spectrum)
+        k_st = (Rp - 1.0) / np.sqrt(Rp)
         flip = "YES (EMIT->HEAT)" if (Qh < 0 and Qc > 0) else "no"
-        print(f"      {bp:5.2f} | {Rp:4.1f} | {Qh:+10.3e} | {Qha:9.3e} | {Qhe:9.3e} | {Qc:+10.3e} | {Qc/Qh:+9.2f} | {flip}")
+        print(f"      {bp:5.2f} | {Rp:4.1f} | {k_st:5.2f} | {Qh:+10.3e} | {Qha:9.3e} | {Qhe:9.3e} | {Qc:+10.3e} | {Qc/Qh:+9.2f} | {flip}")
         if bp == 0.3 and Rp == 2.5:
-            assert Qh < 0 and Qc > 0, "Expected cold-plasma sign flip at beta=0.3, R=2.5!"
+            assert Qh < 0 and Qc > 0, "Expected cold-plasma sign flip at beta=0.3, R=2.5 for PSP k0=1 spectrum!"
 
-    # 2D. Exact Complex Non-Maxwellian Oblique-ICW Plateau VDF Scan (n_gauss=95 + UHP quadrature cross-check)
-    print("\n  2D. Exact Complex Non-Maxwellian Oblique-ICW Plateau VDFs f_{p,O} (beta_0=0.15, k_perp*rho_p=1.0):")
+    # 2E. Exact Complex Non-Maxwellian Oblique-ICW Plateau VDF Scan (n_gauss=95 + UHP quadrature cross-check)
+    print("\n  2E. Exact Complex Non-Maxwellian Oblique-ICW Plateau VDFs f_{p,O} (beta_0=0.15, k_perp*rho_p=1.0):")
     bp0, R0 = 0.15, 1.5
     p0 = {'name': 'p', 'q': 1.0, 'm': 1.0, 'n': 1.0, 'beta_par': bp0, 'R': R0, 'U': 0.0}
     sp0 = [p0, make_electron_species([p0])]

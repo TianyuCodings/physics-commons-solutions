@@ -10,9 +10,10 @@ MODULE 0: 2025-2026 OBSERVATIONAL BENCHMARKS & DESI DR2 + CMB CALIBRATION
   DESI DR2 + CMB CPL : chi2 = 7.1155, dchi2 = -8.8218, w0=-0.4244, wa=-1.7204, h=0.6351
 
 ==============================================================================
-MODULE 1 (THEOREM 1): QI APPLICATION OF ERONCEL ET AL. (2501.17226) & PALATINI k=4
+MODULE 1 (THEOREM 1): QI APPLICATION OF ERONCEL ET AL. (2501.17226)
+                      SLOW-ROLL SHARP-TRANSITION vs MODE-INTEGRATED QFT
 ==============================================================================
-  1A(i). Bunch-Davies Mukhanov-Sasaki vs Slow-Roll P_R(k) (Starobinsky):
+  1A(i). Bunch-Davies Mukhanov-Sasaki vs Slow-Roll P_R(k) (Starobinsky inflation exit):
     Nk=50.0: MS/SR = 1.02875 (Stewart-Lyth NLO = 1.02795)
     Nk=20.0: MS/SR = 1.07165 (Stewart-Lyth NLO = 1.06674)
     Nk=10.0: MS/SR = 1.14415 (Stewart-Lyth NLO = 1.12564)
@@ -20,67 +21,119 @@ MODULE 1 (THEOREM 1): QI APPLICATION OF ERONCEL ET AL. (2501.17226) & PALATINI k
     Nk= 3.0: MS/SR = 1.50340 (Stewart-Lyth NLO = 1.34372)
     Nk= 2.0: MS/SR = 1.79200 (Stewart-Lyth NLO = 1.46374)
 
-  1A(ii). End-to-End Bunch-Davies QFT Evolution Across Smooth Inflation->Kination:
-    tanh alpha=1.0          : Hkin_c=2.3364 (delay=0.7536) | Nk=10 tensor/Bessel=1.0219 | QFT/SR_s=1.4268, QFT/Bess_t=0.6785 | R_s/t^QFT=32.36 (SR_Bess=15.39)
-    Alg-Sigmoid phi0=0.40   : Hkin_c=1.6777 (delay=0.8416) | Nk=10 tensor/Bessel=1.0209 | QFT/SR_s=2.1881, QFT/Bess_t=0.9471 | R_s/t^QFT=37.35 (SR_Bess=16.17)
+  1A(ii). Reviewer Counterexample & Grid/Tolerance Convergence Study (tanh gamma=125):
+    tanh alpha=2.3333 (Hkin_c=3.3520, delay=0.6682, dN_2999=1.55):
+      orig  ([-8,2.2], 26pts, rtol=1e-8, 0th IC) : QFT/SR_s=0.98004, QFT/Bess_t=0.50929, R_qft=21.40
+      fine  ([-10,3.0],69pts, rtol=1e-10, dS IC) : QFT/SR_s=0.98091, QFT/Bess_t=0.50860, R_qft=21.45
+      ultra ([-12,3.0]+IR,104pts,rtol=1e-11,xf=55): QFT/SR_s=0.98269 (nodel=1.4707), QFT/Bess_t=0.50888, R_qft=21.48
+    tanh alpha=4.0000 (Hkin_c=4.5736, delay=0.6024, dN_2999=1.92):
+      orig  ([-8,2.2], 26pts, rtol=1e-8, 0th IC) : QFT/SR_s=0.76160, QFT/Bess_t=0.42105, R_qft=16.98
+      fine  ([-10,3.0],69pts, rtol=1e-10, dS IC) : QFT/SR_s=0.76265, QFT/Bess_t=0.42032, R_qft=17.03
+      ultra ([-12,3.0]+IR,104pts,rtol=1e-11,xf=55): QFT/SR_s=0.76429 (nodel=1.2687), QFT/Bess_t=0.42060, R_qft=17.06
 
-  1B. Scalar+Tensor Kination Ceiling Across Five QI Universality Classes:
-  tanh alpha=0.100 (2605/2612)       | R_s/t= 55.6 | T-only: logT>=6.04 N*<=61.97 ns<=0.9673 | S+T(SPA): logT>=7.36 N*<=60.96 Nkin<=11.99 ns<=0.9667 r=0.0003 [z: PACT=-2.23, SPAD=-2.11, SPA=-0.36]
-  tanh alpha=0.333 (2605/2612)       | R_s/t= 26.4 | T-only: logT>=6.42 N*<=62.15 ns<=0.9674 | S+T(SPA): logT>=7.51 N*<=61.32 Nkin<=11.87 ns<=0.9670 r=0.0011 [z: PACT=-2.16, SPAD=-2.02, SPA=-0.29]
-  tanh alpha=1.000 (2605/2612)       | R_s/t= 15.4 | T-only: logT>=6.68 N*<=62.44 ns<=0.9675 | S+T(SPA): logT>=7.60 N*<=61.74 Nkin<=11.79 ns<=0.9671 r=0.0032 [z: PACT=-2.11, SPAD=-1.95, SPA=-0.23]
-  tanh alpha=2.333 (2605/2612)       | R_s/t= 11.1 | T-only: logT>=6.76 N*<=62.81 ns<=0.9674 | S+T(SPA): logT>=7.58 N*<=62.19 Nkin<=11.79 ns<=0.9671 r=0.0072 [z: PACT=-2.11, SPAD=-1.96, SPA=-0.24]
-  Alg-Sigmoid p=3 phi0=0.02 (2612)   | R_s/t=137.9 | T-only: logT>=6.28 N*<=61.83 ns<=0.9754 | S+T(SPA): logT>=7.90 N*<=60.59 Nkin<=11.30 ns<=0.9749 r=0.0005 [z: PACT=+0.17, SPAD=+0.81, SPA=+2.11]
-  Alg-Sigmoid p=3 phi0=0.15 (2612)   | R_s/t= 28.9 | T-only: logT>=6.97 N*<=62.09 ns<=0.9752 | S+T(SPA): logT>=8.09 N*<=61.24 Nkin<=11.23 ns<=0.9748 r=0.0036 [z: PACT=+0.16, SPAD=+0.80, SPA=+2.10]
-  Alg-Sigmoid p=3 phi0=0.40 (2612)   | R_s/t= 16.2 | T-only: logT>=7.16 N*<=62.41 ns<=0.9747 | S+T(SPA): logT>=8.09 N*<=61.69 Nkin<=11.25 ns<=0.9744 r=0.0095 [z: PACT=+0.02, SPAD=+0.63, SPA=+1.96]
-  Alg-Sigmoid p=3 phi0=1.00 (2612)   | R_s/t= 10.6 | T-only: logT>=7.14 N*<=62.94 ns<=0.9733 | S+T(SPA): logT>=7.95 N*<=62.33 Nkin<=11.40 ns<=0.9730 r=0.0234 [z: PACT=-0.37, SPAD=+0.15, SPA=+1.56]
-  NMC Exp f0=0.1 (2608.05079)        | R_s/t= 19.6 | T-only: logT>=6.77 N*<=62.25 ns<=0.9685 | S+T(SPA): logT>=7.77 N*<=61.49 Nkin<=11.61 ns<=0.9681 r=0.0029 [z: PACT=-1.81, SPAD=-1.60, SPA=+0.07]
-  NMC Exp f0=0.2 (2608.05079)        | R_s/t= 19.4 | T-only: logT>=6.77 N*<=62.25 ns<=0.9685 | S+T(SPA): logT>=7.76 N*<=61.50 Nkin<=11.62 ns<=0.9681 r=0.0029 [z: PACT=-1.82, SPAD=-1.60, SPA=+0.06]
-  NMC Exp f0=0.3 (2608.05079)        | R_s/t= 19.2 | T-only: logT>=6.76 N*<=62.26 ns<=0.9684 | S+T(SPA): logT>=7.75 N*<=61.51 Nkin<=11.63 ns<=0.9681 r=0.0030 [z: PACT=-1.83, SPAD=-1.62, SPA=+0.05]
-  NMC Exp f0=1.0 (2608.05079)        | R_s/t= 14.9 | T-only: logT>=6.60 N*<=62.59 ns<=0.9676 | S+T(SPA): logT>=7.51 N*<=61.90 Nkin<=11.84 ns<=0.9672 r=0.0032 [z: PACT=-2.09, SPAD=-1.93, SPA=-0.21]
-  NMC Exp f0=1.3 (2608.05079)        | R_s/t= 12.1 | T-only: logT>=6.27 N*<=63.22 ns<=0.9665 | S+T(SPA): logT>=7.11 N*<=62.58 Nkin<=12.10 ns<=0.9662 r=0.0034 [z: PACT=-2.39, SPAD=-2.29, SPA=-0.52]
-  Holst Starobinsky (2603.15776)     | R_s/t= 19.7 | T-only: logT>=6.77 N*<=62.24 ns<=0.9685 | S+T(SPA): logT>=7.77 N*<=61.49 Nkin<=11.61 ns<=0.9681 r=0.0029 [z: PACT=-1.81, SPAD=-1.59, SPA=+0.07]
-  Palatini F(R,X) PV k=2 phi_s=1     | R_s/t= 29.3 | T-only: logT>=6.92 N*<=62.09 ns<=0.9749 | S+T(SPA): logT>=8.04 N*<=61.24 Nkin<=11.28 ns<=0.9745 r=0.0031 [z: PACT=+0.07, SPAD=+0.68, SPA=+2.01]
-  Palatini F(R,X) PV k=4 phi_s=1     | R_s/t= 58.9 | T-only: logT>=6.38 N*<=61.95 ns<=0.9724 | S+T(SPA): logT>=7.72 N*<=60.92 Nkin<=11.58 ns<=0.9720 r=0.0007 [z: PACT=-0.69, SPAD=-0.23, SPA=+1.23]
-  Palatini F(R,X) PV k=8 phi_s=1     | R_s/t=182.8 | T-only: logT>=5.68 N*<=61.84 ns<=0.9703 | S+T(SPA): logT>=7.40 N*<=60.54 Nkin<=11.83 ns<=0.9697 r=0.0001 [z: PACT=-1.35, SPAD=-1.04, SPA=+0.54]
-  Palatini F(R,X) PV k=4 phi_s=0.3   | R_s/t=241.2 | T-only: logT>=5.76 N*<=61.81 ns<=0.9726 | S+T(SPA): logT>=7.57 N*<=60.44 Nkin<=11.62 ns<=0.9719 r=0.0001 [z: PACT=-0.69, SPAD=-0.24, SPA=+1.22]
-  Palatini F(R,X) PV k=4 phi_s=3.0   | R_s/t= 18.6 | T-only: logT>=6.76 N*<=62.34 ns<=0.9717 | S+T(SPA): logT>=7.74 N*<=61.60 Nkin<=11.62 ns<=0.9713 r=0.0032 [z: PACT=-0.88, SPAD=-0.46, SPA=+1.03]
-  Palatini F(R,X) PV k=4 phi_s=6.0   | R_s/t= 10.0 | T-only: logT>=6.74 N*<=62.99 ns<=0.9699 | S+T(SPA): logT>=7.53 N*<=62.39 Nkin<=11.84 ns<=0.9696 r=0.0092 [z: PACT=-1.38, SPAD=-1.07, SPA=+0.52]
+  1A(iii). Palatini PV k=2 C^1 Curvature-Jump UV Tail (k^4 |beta_k|^2 = const) vs k=4 UV Decay:
+    Palatini PV k=2 ds(ln k = 2.0, 3.0, 3.5, 4.0, 4.5): 8.340e-01, 6.827e-01, 6.761e-01, 6.664e-01, 6.712e-01
+    Palatini PV k=4 ds(ln k = 2.0, 3.0, 3.5, 4.0, 4.5): 2.256e-01, 1.161e-04, 2.004e-05, 0.000e+00, 0.000e+00
 
-  1C. 2612.31547 Table 1 Audit (flat-tensor reproduction vs scalar+tensor):
-    Model II phi0=0.02, logT=7.0: dNeff_t(FT)=0.0144 (Tab.1: 0.014)  | dNeff_s=2.0419, tot=2.0567 (EXCLUDED)
-    Model II phi0=0.15, logT=7.0: dNeff_t(FT)=0.0787 (Tab.1: 0.079)  | dNeff_s=3.4828, tot=3.6031 (EXCLUDED)
-    Model II phi0=0.40, logT=8.0: dNeff_t(FT)=0.0046 (Tab.1: 0.0046) | dNeff_s=0.1642, tot=0.1744 (> 0.131, EXCLUDED)
-    Model II phi0=1.00, logT=8.0: dNeff_t(FT)=0.0026 (Tab.1: 0.0026) | dNeff_s=0.1018, tot=0.1115 (< 0.131, marginal)
+  1B. Slow-Roll Sharp-Transition Estimates vs Converged Mode-Integrated Bounds Across 5 QI Classes:
+  tanh alpha=0.100 (2605/2612)   | Hc=1.38 ks= 3.920 kt=1.427 uv=0.0e+00
+    SR-sharp : R= 55.6 | T-only: logT>=6.04 ns<=0.9673 | S+T(SPA): logT>=7.36 N*<=60.96 Nkin<=11.99 ns<=0.9667 r=0.0003 [z:-2.23,-2.11,-0.36]
+    QFT-mode : R=  152.8 | S+T(SPA): logT>=7.81 N*<=60.51 Nkin<=11.31(tr=11.41) ns<=0.9665 r=0.0003 [z:-2.31,-2.19,-0.44]
+  tanh alpha=0.333 (2605/2612)   | Hc=1.71 ks= 2.292 kt=0.973 uv=2.5e-06
+    SR-sharp : R= 26.4 | T-only: logT>=6.42 ns<=0.9674 | S+T(SPA): logT>=7.51 N*<=61.32 Nkin<=11.87 ns<=0.9670 r=0.0011 [z:-2.16,-2.02,-0.29]
+    QFT-mode : R=   62.1 | S+T(SPA): logT>=7.78 N*<=60.94 Nkin<=11.46(tr=11.64) ns<=0.9667 r=0.0011 [z:-2.22,-2.09,-0.35]
+  tanh alpha=1.000 (2605/2612)   | Hc=2.34 ks= 1.431 kt=0.678 uv=1.6e-06 [t10/Bess=1.0219]
+    SR-sharp : R= 15.4 | T-only: logT>=6.68 ns<=0.9675 | S+T(SPA): logT>=7.60 N*<=61.74 Nkin<=11.79 ns<=0.9671 r=0.0032 [z:-2.11,-1.95,-0.23]
+    QFT-mode : R=   32.5 | S+T(SPA): logT>=7.71 N*<=61.38 Nkin<=11.62(tr=11.90) ns<=0.9669 r=0.0032 [z:-2.16,-2.02,-0.29]
+  tanh alpha=2.333 (2605/2612)   | Hc=3.35 ks= 0.983 kt=0.509 uv=8.2e-06
+    SR-sharp : R= 11.1 | T-only: logT>=6.76 ns<=0.9674 | S+T(SPA): logT>=7.58 N*<=62.19 Nkin<=11.79 ns<=0.9671 r=0.0072 [z:-2.11,-1.96,-0.24]
+    QFT-mode : R=   21.5 | S+T(SPA): logT>=7.57 N*<=61.80 Nkin<=11.81(tr=12.22) ns<=0.9669 r=0.0073 [z:-2.18,-2.04,-0.30]
+  tanh alpha=4.000 (2605/2612)   | Hc=4.57 ks= 0.764 kt=0.421 uv=5.5e-06
+    SR-sharp : R=  9.4 | T-only: logT>=6.74 ns<=0.9672 | S+T(SPA): logT>=7.51 N*<=62.55 Nkin<=11.85 ns<=0.9669 r=0.0121 [z:-2.18,-2.04,-0.31]
+    QFT-mode : R=   17.1 | S+T(SPA): logT>=7.41 N*<=62.12 Nkin<=12.00(tr=12.51) ns<=0.9667 r=0.0123 [z:-2.25,-2.12,-0.38]
+  Alg-Sigmoid p=3 phi0=0.02      | Hc=1.07 ks=560.047 kt=3.394 uv=0.0e+00
+    SR-sharp : R=137.9 | T-only: logT>=6.28 ns<=0.9754 | S+T(SPA): logT>=7.90 N*<=60.59 Nkin<=11.30 ns<=0.9749 r=0.0005 [z:+0.17,+0.81,+2.11]
+    QFT-mode : R=22764.0 | S+T(SPA): logT>=9.98 N*<=58.99 Nkin<= 8.12(tr= 8.14) ns<=0.9742 r=0.0005 [z:-0.03,+0.56,+1.90]
+  Alg-Sigmoid p=3 phi0=0.15      | Hc=1.32 ks= 6.153 kt=1.481 uv=0.0e+00
+    SR-sharp : R= 28.9 | T-only: logT>=6.97 ns<=0.9752 | S+T(SPA): logT>=8.09 N*<=61.24 Nkin<=11.23 ns<=0.9748 r=0.0036 [z:+0.16,+0.80,+2.10]
+    QFT-mode : R=  120.2 | S+T(SPA): logT>=8.68 N*<=60.70 Nkin<=10.32(tr=10.42) ns<=0.9746 r=0.0037 [z:+0.09,+0.71,+2.03]
+  Alg-Sigmoid p=3 phi0=0.40      | Hc=1.68 ks= 2.191 kt=0.947 uv=1.2e-06 [t10/Bess=1.0209]
+    SR-sharp : R= 16.2 | T-only: logT>=7.16 ns<=0.9747 | S+T(SPA): logT>=8.09 N*<=61.69 Nkin<=11.25 ns<=0.9744 r=0.0095 [z:+0.02,+0.63,+1.96]
+    QFT-mode : R=   37.4 | S+T(SPA): logT>=8.34 N*<=61.33 Nkin<=10.87(tr=11.04) ns<=0.9742 r=0.0096 [z:-0.02,+0.58,+1.91]
+  Alg-Sigmoid p=3 phi0=1.00      | Hc=2.46 ks= 1.177 kt=0.629 uv=6.8e-07
+    SR-sharp : R= 10.6 | T-only: logT>=7.14 ns<=0.9733 | S+T(SPA): logT>=7.95 N*<=62.33 Nkin<=11.40 ns<=0.9730 r=0.0234 [z:-0.37,+0.15,+1.56]
+    QFT-mode : R=   19.8 | S+T(SPA): logT>=7.99 N*<=62.00 Nkin<=11.33(tr=11.63) ns<=0.9729 r=0.0236 [z:-0.42,+0.10,+1.51]
+  NMC Exp f0=0.1 (2608.05079)    | Hc=1.46 ks= 3.637 kt=1.159 uv=0.0e+00
+    SR-sharp : R= 19.6 | T-only: logT>=6.77 ns<=0.9685 | S+T(SPA): logT>=7.77 N*<=61.49 Nkin<=11.61 ns<=0.9681 r=0.0029 [z:-1.81,-1.60,+0.07]
+    QFT-mode : R=   61.5 | S+T(SPA): logT>=8.18 N*<=61.05 Nkin<=10.98(tr=11.10) ns<=0.9679 r=0.0030 [z:-1.88,-1.68,+0.00]
+  NMC Exp f0=0.2 (2608.05079)    | Hc=1.54 ks= 2.815 kt=1.077 uv=0.0e+00
+    SR-sharp : R= 19.4 | T-only: logT>=6.77 ns<=0.9685 | S+T(SPA): logT>=7.76 N*<=61.50 Nkin<=11.62 ns<=0.9681 r=0.0029 [z:-1.82,-1.60,+0.06]
+    QFT-mode : R=   50.8 | S+T(SPA): logT>=8.10 N*<=61.10 Nkin<=11.11(tr=11.25) ns<=0.9679 r=0.0030 [z:-1.88,-1.68,+0.00]
+  NMC Exp f0=0.3 (2608.05079)    | Hc=1.68 ks= 2.324 kt=0.972 uv=0.0e+00
+    SR-sharp : R= 19.2 | T-only: logT>=6.76 ns<=0.9684 | S+T(SPA): logT>=7.75 N*<=61.51 Nkin<=11.63 ns<=0.9681 r=0.0030 [z:-1.83,-1.62,+0.05]
+    QFT-mode : R=   45.9 | S+T(SPA): logT>=8.02 N*<=61.14 Nkin<=11.22(tr=11.39) ns<=0.9679 r=0.0030 [z:-1.89,-1.69,-0.01]
+  Holst QP phi_p= 5.1 (2603.15776) | Hc=2.29 ks= 1.460 kt=0.691 uv=2.2e-07
+    SR-sharp : R= 15.5 | T-only: logT>=6.69 ns<=0.9683 | S+T(SPA): logT>=7.62 N*<=61.73 Nkin<=11.77 ns<=0.9679 r=0.0033 [z:-1.87,-1.67,+0.01]
+    QFT-mode : R=   32.8 | S+T(SPA): logT>=7.73 N*<=61.37 Nkin<=11.59(tr=11.87) ns<=0.9677 r=0.0033 [z:-1.93,-1.74,-0.05]
+  Holst QP phi_p=10.4 (2603.15776) | Hc=2.36 ks= 1.424 kt=0.673 uv=1.4e-06
+    SR-sharp : R= 15.5 | T-only: logT>=6.69 ns<=0.9683 | S+T(SPA): logT>=7.61 N*<=61.74 Nkin<=11.77 ns<=0.9679 r=0.0033 [z:-1.87,-1.67,+0.01]
+    QFT-mode : R=   32.8 | S+T(SPA): logT>=7.72 N*<=61.37 Nkin<=11.61(tr=11.89) ns<=0.9677 r=0.0033 [z:-1.93,-1.74,-0.06]
+  Palatini PV k=2 ps=1.0         | SR-sharp ONLY (C^1 UV jump at phi=0):
+    SR-sharp : R= 29.3 | T-only: logT>=6.92 ns<=0.9749 | S+T(SPA): logT>=8.04 N*<=61.24 Nkin<=11.28 ns<=0.9745 r=0.0031 [z:+0.07,+0.68,+2.01]
+  Palatini PV k=4 ps=0.3         | Hc=1.11 ks=32.360 kt=2.927 uv=0.0e+00
+    SR-sharp : R=241.2 | T-only: logT>=5.76 ns<=0.9726 | S+T(SPA): logT>=7.57 N*<=60.44 Nkin<=11.62 ns<=0.9719 r=0.0001 [z:-0.69,-0.24,+1.22]
+    QFT-mode : R= 2667.1 | S+T(SPA): logT>=8.71 N*<=59.54 Nkin<= 9.87(tr= 9.90) ns<=0.9715 r=0.0001 [z:-0.82,-0.39,+1.09]
+  Palatini PV k=4 ps=1.0         | Hc=1.36 ks= 4.568 kt=1.521 uv=5.6e-05
+    SR-sharp : R= 58.9 | T-only: logT>=6.38 ns<=0.9724 | S+T(SPA): logT>=7.72 N*<=60.92 Nkin<=11.58 ns<=0.9720 r=0.0007 [z:-0.69,-0.23,+1.23]
+    QFT-mode : R=  176.9 | S+T(SPA): logT>=8.22 N*<=60.45 Nkin<=10.82(tr=10.92) ns<=0.9717 r=0.0007 [z:-0.75,-0.31,+1.16]
+  Palatini PV k=4 ps=3.0         | Hc=2.21 ks= 1.592 kt=0.722 uv=2.9e-05
+    SR-sharp : R= 18.6 | T-only: logT>=6.76 ns<=0.9717 | S+T(SPA): logT>=7.74 N*<=61.60 Nkin<=11.62 ns<=0.9713 r=0.0032 [z:-0.88,-0.46,+1.03]
+    QFT-mode : R=   40.9 | S+T(SPA): logT>=7.89 N*<=61.22 Nkin<=11.39(tr=11.66) ns<=0.9711 r=0.0033 [z:-0.93,-0.52,+0.98]
+  Palatini PV k=4 ps=6.0         | Hc=3.15 ks= 0.960 kt=0.522 uv=2.9e-05
+    SR-sharp : R= 10.0 | T-only: logT>=6.74 ns<=0.9699 | S+T(SPA): logT>=7.53 N*<=62.39 Nkin<=11.84 ns<=0.9696 r=0.0092 [z:-1.38,-1.07,+0.52]
+    QFT-mode : R=   18.4 | S+T(SPA): logT>=7.50 N*<=62.03 Nkin<=11.87(tr=12.25) ns<=0.9694 r=0.0093 [z:-1.44,-1.14,+0.46]
+  Palatini PV k=8 ps=1.0         | Hc=1.22 ks= 7.912 kt=2.096 uv=0.0e+00
+    SR-sharp : R=182.8 | T-only: logT>=5.68 ns<=0.9703 | S+T(SPA): logT>=7.40 N*<=60.54 Nkin<=11.83 ns<=0.9697 r=0.0001 [z:-1.35,-1.04,+0.54]
+    QFT-mode : R=  689.9 | S+T(SPA): logT>=8.08 N*<=59.96 Nkin<=10.79(tr=10.86) ns<=0.9694 r=0.0001 [z:-1.44,-1.15,+0.45]
+    Hankel H_0^(2) Bogoliubov cross-check (all 19 UV-finite models): max |ks_hk/ks-1|=9.24e-04, max |kt_hk/kt-1|=2.35e-03 (EXACT!)
+
+  1C. arXiv:2612.31547 Table 1 Audit (SR sharp-transition: 3/6 excluded; mode-integrated QFT: 4/6 excluded):
+    Model II phi0=0.02, logT=7.0: dNeff_t(FT)=0.0144 (Tab1:0.014 ) | SR tot= 2.0567 (EXCLUDED) | QFT tot=1144.4895 (EXCLUDED) [Om_s(end)=3.65e-09]
+    Model II phi0=0.02, logT=9.0: dNeff_t(FT)=0.0000 (Tab1:<1e-4 ) | SR tot= 0.0047 (survives) | QFT tot=   2.5950 (EXCLUDED) [Om_s(end)=3.79e-09]
+    Model II phi0=0.15, logT=7.0: dNeff_t(FT)=0.0787 (Tab1:0.079 ) | SR tot= 3.6031 (EXCLUDED) | QFT tot=  21.6755 (EXCLUDED) [Om_s(end)=3.89e-11]
+    Model II phi0=0.15, logT=9.0: dNeff_t(FT)=0.0002 (Tab1:0.0002) | SR tot= 0.0082 (survives) | QFT tot=   0.0491 (survives) [Om_s(end)=4.04e-11]
+    Model II phi0=0.40, logT=8.0: dNeff_t(FT)=0.0046 (Tab1:0.0046) | SR tot= 0.1744 (EXCLUDED) | QFT tot=   0.3717 (EXCLUDED) [Om_s(end)=1.14e-11]
+    Model II phi0=1.00, logT=8.0: dNeff_t(FT)=0.0026 (Tab1:0.0026) | SR tot= 0.1115 (survives) | QFT tot=   0.1273 (survives) [Om_s(end)=3.40e-12]
 
   1D. Palatini F(R,X) Peebles-Vilenkin k=q=4 (2503.21610) Late-Time DE & DESI DR2 + CMB Audit:
     2-sigma (dchi2=+4.0) freeze-out floor (q=4): phi_F_crit = 3.9621 M_Pl (cf. 2503.21610 Tab.1: 4.01 M_Pl) | w0=-0.8615, wa_eff=-0.1913, OmDE0=0.6802, h=0.6603
     Universal kination-onset instant reheating (rho_r=rho_phi at phi=0): phi_F=2.1589 M_Pl, w0=-0.6365, wa=-0.3550, dchi2=+43.26 (EXCLUDED!)
-    phi_s=0.3: viable logT in [7.57, 14.50] (width 6.93 dec; inst=15.15)
-      S+T ceil (7.57): phi_F=29.88, w0=-0.9973, wa=-0.0042, OmDE0=0.6987, dchi2=+0.0091, M=1.84e+05 GeV
-      Interior ( 9.00): dNeff=1.68e-03, ns=0.9714 [PACT=-0.85, SPAD=-0.42, SPA=+1.07], r=0.0001, phi_F=24.51, w0=-0.9960, dchi2=+0.0142, M=1.66e+05 GeV
+    phi_s=0.3: viable logT QFT:[8.71, 14.50] (5.79 dec) | SR:[7.57, 14.50] (6.93 dec; inst=15.15)
+      QFT ceil (8.71): phi_F=25.60, w0=-0.9963, wa=-0.0058, OmDE0=0.6986, dchi2=+0.0129, M=1.70e+05 GeV
+      Interior ( 9.00): dNeff_QFT=5.43e-02 (SR=1.68e-03), ns=0.9714 [PACT=-0.85, SPAD=-0.43, SPA=+1.06], r=0.0001, phi_F=24.51, w0=-0.9960, dchi2=+0.0142, M=1.66e+05 GeV
       DE  ceil (14.50): Nkin=1.00, ns=0.9692, phi_F= 3.96, w0=-0.8615, dchi2=+4.00, M=6.69e+04 GeV
       Inst reh (15.15): phi_F= 2.07, w0=-0.6151, dchi2=+51.53 (EXCLUDED!)
-    phi_s=1.0: viable logT in [7.72, 14.50] (width 6.77 dec; inst=15.28)
-      S+T ceil (7.72): phi_F=29.31, w0=-0.9972, wa=-0.0044, OmDE0=0.6987, dchi2=+0.0095, M=2.73e+05 GeV
-      Interior ( 9.00): dNeff=2.69e-03, ns=0.9715 [PACT=-0.83, SPAD=-0.40, SPA=+1.09], r=0.0007, phi_F=24.52, w0=-0.9960, dchi2=+0.0142, M=2.49e+05 GeV
+    phi_s=1.0: viable logT QFT:[8.22, 14.50] (6.28 dec) | SR:[7.72, 14.50] (6.77 dec; inst=15.28)
+      QFT ceil (8.22): phi_F=27.45, w0=-0.9968, wa=-0.0050, OmDE0=0.6986, dchi2=+0.0110, M=2.63e+05 GeV
+      Interior ( 9.00): dNeff_QFT=1.22e-02 (SR=2.69e-03), ns=0.9714 [PACT=-0.84, SPAD=-0.41, SPA=+1.07], r=0.0007, phi_F=24.52, w0=-0.9960, dchi2=+0.0142, M=2.49e+05 GeV
       DE  ceil (14.50): Nkin=1.21, ns=0.9693, phi_F= 3.96, w0=-0.8615, dchi2=+4.00, M=9.99e+04 GeV
       Inst reh (15.28): phi_F= 1.99, w0=-0.5969, dchi2=+59.70 (EXCLUDED!)
-    phi_s=3.0: viable logT in [7.74, 14.33] (width 6.59 dec; inst=15.33)
-      S+T ceil (7.74): phi_F=28.65, w0=-0.9970, wa=-0.0046, OmDE0=0.6987, dchi2=+0.0100, M=3.85e+05 GeV
-      Interior ( 9.00): dNeff=2.85e-03, ns=0.9708 [PACT=-1.02, SPAD=-0.63, SPA=+0.89], r=0.0033, phi_F=23.92, w0=-0.9958, dchi2=+0.0151, M=3.51e+05 GeV
-      DE  ceil (14.33): Nkin=1.53, ns=0.9687, phi_F= 3.96, w0=-0.8615, dchi2=+4.00, M=1.43e+05 GeV
+    phi_s=3.0: viable logT QFT:[7.89, 14.33] (6.44 dec) | SR:[7.74, 14.33] (6.59 dec; inst=15.33)
+      QFT ceil (7.89): phi_F=28.10, w0=-0.9969, wa=-0.0048, OmDE0=0.6986, dchi2=+0.0104, M=3.81e+05 GeV
+      Interior ( 9.00): dNeff_QFT=4.46e-03 (SR=2.85e-03), ns=0.9707 [PACT=-1.06, SPAD=-0.67, SPA=+0.85], r=0.0034, phi_F=23.93, w0=-0.9958, dchi2=+0.0151, M=3.51e+05 GeV
+      DE  ceil (14.33): Nkin=1.53, ns=0.9685, phi_F= 3.96, w0=-0.8615, dchi2=+4.00, M=1.43e+05 GeV
       Inst reh (15.33): phi_F= 2.30, w0=-0.6668, dchi2=+33.52 (EXCLUDED!)
-    phi_s=6.0: viable logT in [7.53, 14.17] (width 6.64 dec; inst=15.26)
-      S+T ceil (7.53): phi_F=28.84, w0=-0.9971, wa=-0.0046, OmDE0=0.6987, dchi2=+0.0098, M=4.77e+05 GeV
-      Interior ( 9.00): dNeff=1.48e-03, ns=0.9690 [PACT=-1.56, SPAD=-1.29, SPA=+0.33], r=0.0095, phi_F=23.31, w0=-0.9955, dchi2=+0.0160, M=4.27e+05 GeV
-      DE  ceil (14.17): Nkin=1.67, ns=0.9667, phi_F= 3.96, w0=-0.8615, dchi2=+4.00, M=1.76e+05 GeV
+    phi_s=6.0: viable logT QFT:[7.50, 14.17] (6.66 dec) | SR:[7.53, 14.17] (6.64 dec; inst=15.26)
+      QFT ceil (7.50): phi_F=28.93, w0=-0.9971, wa=-0.0045, OmDE0=0.6987, dchi2=+0.0097, M=4.77e+05 GeV
+      Interior ( 9.00): dNeff_QFT=1.39e-03 (SR=1.48e-03), ns=0.9688 [PACT=-1.62, SPAD=-1.36, SPA=+0.27], r=0.0096, phi_F=23.32, w0=-0.9955, dchi2=+0.0160, M=4.26e+05 GeV
+      DE  ceil (14.17): Nkin=1.67, ns=0.9665, phi_F= 3.96, w0=-0.8615, dchi2=+4.00, M=1.76e+05 GeV
       Inst reh (15.26): phi_F= 2.71, w0=-0.7375, dchi2=+17.65 (EXCLUDED!)
     Unbroken inflation-exit -> BBN -> CMB -> z=0 verification (Palatini k=q=4, phi_s=1.0):
-      logT= 7.72: phi_F(z=9)=29.314->phi_0=29.355 | Om(BBN)=2.22e-24, Om(CMB)=1.36e-09, OmDE0=0.6990 | w0=-0.9972, w(0.5)=-0.9986 | M=2.73e+05 GeV
-      logT= 9.00: phi_F(z=9)=24.511->phi_0=24.560 | Om(BBN)=6.57e-27, Om(CMB)=1.36e-09, OmDE0=0.6990 | w0=-0.9960, w(0.5)=-0.9981 | M=2.49e+05 GeV
-      logT=11.00: phi_F(z=9)=16.991->phi_0=17.061 | Om(BBN)=1.27e-28, Om(CMB)=1.37e-09, OmDE0=0.6990 | w0=-0.9916, w(0.5)=-0.9959 | M=2.08e+05 GeV
-      logT=13.00: phi_F(z=9)= 9.471->phi_0= 9.598 | Om(BBN)=1.55e-29, Om(CMB)=1.41e-09, OmDE0=0.6990 | w0=-0.9732, w(0.5)=-0.9868 | M=1.56e+05 GeV
-      logT=14.00: phi_F(z=9)= 5.723->phi_0= 5.937 | Om(BBN)=1.64e-30, Om(CMB)=1.51e-09, OmDE0=0.6990 | w0=-0.9282, w(0.5)=-0.9630 | M=1.22e+05 GeV
+      logT= 8.22: phi_F(z=9)=27.454->phi_0=27.497 | Om(BBN)=2.09e-25, Om(CMB)=1.36e-09, OmDE0=0.6990 | w0=-0.9968, w(0.5)=-0.9984 | M=2.64e+05 GeV
+      logT= 9.00: phi_F(z=9)=24.516->phi_0=24.564 | Om(BBN)=6.57e-27, Om(CMB)=1.36e-09, OmDE0=0.6990 | w0=-0.9960, w(0.5)=-0.9981 | M=2.49e+05 GeV
+      logT=11.00: phi_F(z=9)=16.996->phi_0=17.066 | Om(BBN)=1.27e-28, Om(CMB)=1.37e-09, OmDE0=0.6990 | w0=-0.9916, w(0.5)=-0.9959 | M=2.08e+05 GeV
+      logT=13.00: phi_F(z=9)= 9.477->phi_0= 9.603 | Om(BBN)=1.55e-29, Om(CMB)=1.40e-09, OmDE0=0.6990 | w0=-0.9732, w(0.5)=-0.9868 | M=1.56e+05 GeV
+      logT=14.00: phi_F(z=9)= 5.729->phi_0= 5.942 | Om(BBN)=1.64e-30, Om(CMB)=1.51e-09, OmDE0=0.6990 | w0=-0.9284, w(0.5)=-0.9631 | M=1.22e+05 GeV
 
 ==============================================================================
 MODULE 2 (THEOREM 2): LUMINAL BRAIDED QI (2612.31547) BARRIER & POST-FREEZE-OUT SWITCH
@@ -88,10 +141,10 @@ MODULE 2 (THEOREM 2): LUMINAL BRAIDED QI (2612.31547) BARRIER & POST-FREEZE-OUT 
   2A. Restricted Shortfall of 2612.31547's Stated Eq. (12)-(13) Global-Slope Prescription
       (Note: G_S = 1 + 2u(3 - phi'*g'/g) + (3/2)(phi')^2 u^2 > 0 does NOT bound g'/g where u << 1):
       Verified: G_S > 0.99 even for g'/g = 1e6..1e15 M_Pl^-1 whenever u <= 1e-10..1e-20 (or g == 0).
-    phi0=0.02: H_end=1.95e-06, Nkin<=11.30, dphi=29.37 | req=255.2 | Eq.(12) cap=36.0 (gap=219.3) | u-indep cap=71.9 (gap=183.3)
-    phi0=0.15: H_end=3.69e-06, Nkin<=11.23, dphi=29.20 | req=256.5 | Eq.(12) cap=35.8 (gap=220.7) | u-indep cap=71.5 (gap=185.0)
-    phi0=0.40: H_end=3.99e-06, Nkin<=11.25, dphi=29.24 | req=256.7 | Eq.(12) cap=35.8 (gap=220.8) | u-indep cap=71.6 (gap=185.0)
-    phi0=1.00: H_end=3.20e-06, Nkin<=11.40, dphi=29.62 | req=256.2 | Eq.(12) cap=36.3 (gap=220.0) | u-indep cap=72.5 (gap=183.7)
+    phi0=0.02: SR gap Eq.(12)=219.3 / u-indep=183.3 | QFT gap Eq.(12)=228.8 / u-indep=202.3
+    phi0=0.15: SR gap Eq.(12)=220.7 / u-indep=185.0 | QFT gap Eq.(12)=223.2 / u-indep=189.8
+    phi0=0.40: SR gap Eq.(12)=220.8 / u-indep=185.0 | QFT gap Eq.(12)=221.5 / u-indep=186.3
+    phi0=1.00: SR gap Eq.(12)=220.0 / u-indep=183.7 | QFT gap Eq.(12)=219.3 / u-indep=182.3
 
   2B. Exact Pre-Freeze-Out General-Background Forbidden Barrier Theorem:
     MD (w_b=0)    : u in (0.111111, inf) contains 1/6; Num_max(1/6)*6u = -0.500000 < 0 (EXACT)
@@ -99,14 +152,14 @@ MODULE 2 (THEOREM 2): LUMINAL BRAIDED QI (2612.31547) BARRIER & POST-FREEZE-OUT 
     RD (w_b=1/3)  : u in (0.112702, 0.887298) contains 1/6; Num_max(1/6)*6u = -0.388889 < 0 (EXACT)
 
   2C. Direct Continuous Pre-Freeze-Out RD ODE & Single-Width Logistic Switch Check:
-    Early switch (phi_t=1.0, k=+1)     : N_end=18.00, Om_end=1.0000, w_end=0.2000 (w=1/5 RE-DOMINATION!)
+    Early switch (phi_t=1.0, k=+1)     : N_end=18.00, Om_end=1.0000, w_end=0.2000, cs2=0.306667 (w=1/5, cs2=23/75 RE-DOMINATION!)
     Mid-RD switch (N~8, k=+1)          : N_end= 7.00, Gs_min=3.37e-07 (GHOST CRASH!)
     Post-N_safe (N~9.5, k=+1)          : N_end=18.00, Gs_min=0.664, u_end=2.49e-20 (healthy, frozen)
     Post-N_safe + k:+1->-1 before thaw : N_end=10.03, Gs_min=1.28e-07 (GHOST CRASH!)
     Pre-freeze-out switch interval at T_reh=1e8 GeV: phi_F - phi(N_safe) <= 2.70e-16 M_Pl (applies ONLY if S->O(1) before phi_F)
     Single-width post-freeze-out logistic (dphi_t=0.01, w=1.3e-4): crashed=True, N_crash=-1.230, Gs_min=1.99e-06
 
-  2D. Viable Smooth C^inf Post-Freeze-Out Switch (exp(-1/x) Step, Withdrawing Universal Obstruction):
+  2D. Viable Smooth C^inf Post-Freeze-Out Switch (exp(-1/x) Step):
     Log-concavity of S_bump(t) on (0,1): min[S*(q')^2 + q''] = 30.7163 > 0 => (ln S)'' < 0 everywhere.
     Smooth C^inf bump (off=0.005, W=0.05, dphi_c=0.09, d_c=0.01): crashed=False, Gs_min=0.5095, Fs_min=0.8769, w_min=-3.0312, w0=-0.9238, k0=-1.0000, S0=1.0000
     Placement test    (off=0.010, W=0.05, dphi_c=0.09, d_c=0.01): crashed=False, Gs_min=0.2115, Fs_min=0.8784, w0=-0.9188, k0=-1.0000
@@ -125,14 +178,18 @@ MODULE 3 (THEOREM 3): EGB QI (2604.14659 / 1705.01329) & NMC QI (2608.05079)
     EGB exp  (n= 4, lam=1e-04, xi1=0.003): ns=0.9552, r=0.0099, D_req=254.7, phi_DE-phi_end=24.72, lam_eff(DE)=25.50
     Global min lam_eff across n in [4,12], lam in [1e-8,1e-3] (D_req=250): 2.5149 (> sqrt(3)=1.7321; lam_eff<sqrt(3) needs D_req<152.1)
     Geng et al. (1705.01329) neutrino-trapping coupling needed for sum(m_nu)=0.06 eV: beta >= 1272.3 (corner), 1.1e+05 (n=7,lam=1e-4)
-    Uncoupled late-time ODE (n=4, lam=1e-08): max H^2/H0^2=0.5718 (< 1!), Om_phi0=0.4489, w0=+0.0113
-    Uncoupled late-time ODE (n=7, lam=1e-04): max H^2/H0^2=0.3151 (< 1!), Om_phi0=0.0000, w0=+1.0000
+    Uncoupled late-time ODE (n=4, lam=1e-08): scaling H^2/H0^2=0.5718 (< 1!), Om_phi0=0.4489, w0=+0.0113
+    Uncoupled late-time ODE (n=7, lam=1e-04): scaling H^2/H0^2=0.3151 (< 1!), Om_phi0=0.0000, w0=+1.0000
+    Global frozen-IC scan at lam_eff=2.5149: max Om_phi0=0.5580 (<0.685), max H^2/H0^2=0.7129 (<1), min q0=+0.2007 (>0, ZERO acceleration!)
 
   3B. Nonminimally Coupled Double-Exponential QI (2608.05079) Audit:
     Graceful-exit obstruction: sup eps_V = 2/f0^2 < 1 for ALL f0 > sqrt(2) = 1.4142 M_Pl -> ALL 16 rows of Table 1 invalid!
-    Direct ODE (f0=1.3 M_Pl): exited=True , N_f= 12.40, eps_H_f=1.000000 (asymptote 2/f0^2=1.183432)
-    Direct ODE (f0=1.5 M_Pl): exited=False, N_f=200.00, eps_H_f=0.888889 (asymptote 2/f0^2=0.888889)
-    Direct ODE (f0=2.0 M_Pl): exited=False, N_f=200.00, eps_H_f=0.500000 (asymptote 2/f0^2=0.500000)
+    Non-kination intermediate regime sqrt(2/3) = 0.8165 < f0 < sqrt(2): asymptotic power-law w = -1 + 4/(3 f0^2) < 1:
+    Direct ODE (f0=0.3 M_Pl): exited=True , N_exit=  8.15, eps_asymp=3.00000, w_asymp=+1.00000
+    Direct ODE (f0=1.0 M_Pl): exited=True , N_exit= 10.01, eps_asymp=2.00000, w_asymp=+0.33333
+    Direct ODE (f0=1.3 M_Pl): exited=True , N_exit= 12.40, eps_asymp=1.18343, w_asymp=-0.21105
+    Direct ODE (f0=1.5 M_Pl): exited=False, N_exit=   nan, eps_asymp=0.88889, w_asymp=-0.40741
+    Direct ODE (f0=2.0 M_Pl): exited=False, N_exit=   nan, eps_asymp=0.50000, w_asymp=-0.66667
     NMC Double-Exp lam1=0.0: chi2=15.9373, dchi2=+0.0000, w0=-1.0000, h=0.6828
     NMC Double-Exp lam1=0.4: chi2=16.0943, dchi2=+0.1570, w0=-0.9757, h=0.6790
     NMC Double-Exp lam1=0.6: chi2=16.5421, dchi2=+0.6048, w0=-0.9456, h=0.6743
@@ -183,17 +240,17 @@ MODULE 4 (THEOREM 4): MISHRA-SAHNI STEEP-WALL TRACKER LOCK-IN & N_crit(n)
     (n=4, N=3.0): c=253.20, phi_wall=1.502 | Basin-II tracker= 54.8%, Basin-I flat= 38.7% | w0 in [-1.0000, -0.9572]
 
   4E. Exp-Plateau Small-N Surviving Phase-Immune Corridor (N <= min(N_BK18, N_crit(n))):
-  Exp-Plat n=1, N=0.10 (2402)        | inst(w=1/3): N*=55.80 ns=0.9722 r=0.0055 | stiff-cap(S+T SPA): N*<=61.39 ns<=0.9747 r=0.0048
-  Exp-Plat n=1, N=0.50 (2402)        | inst(w=1/3): N*=56.65 ns=0.9702 r=0.0266 | stiff-cap(S+T SPA): N*<=62.32 ns<=0.9730 r=0.0231
-  Exp-Plat n=1, N=0.68 (2402)        | inst(w=1/3): N*=56.88 ns=0.9692 r=0.0359 | stiff-cap(S+T SPA): N*<=62.60 ns<=0.9722 r=0.0311
-  Exp-Plat n=1, N=0.79 (2402)        | inst(w=1/3): N*=57.00 ns=0.9686 r=0.0414 | stiff-cap(S+T SPA): N*<=62.75 ns<=0.9717 r=0.0359
-  Exp-Plat n=2, N=0.50 (2402)        | inst(w=1/3): N*=55.46 ns=0.9693 r=0.0021 | stiff-cap(S+T SPA): N*<=61.16 ns<=0.9722 r=0.0017
-  Exp-Plat n=2, N=1.05 (2402)        | inst(w=1/3): N*=55.87 ns=0.9693 r=0.0054 | stiff-cap(S+T SPA): N*<=61.54 ns<=0.9721 r=0.0046
-  Exp-Plat n=3, N=0.50 (2402)        | inst(w=1/3): N*=54.96 ns=0.9676 r=0.0004 | stiff-cap(S+T SPA): N*<=60.76 ns<=0.9707 r=0.0004
-  Exp-Plat n=3, N=0.93 (2402)        | inst(w=1/3): N*=55.26 ns=0.9678 r=0.0011 | stiff-cap(S+T SPA): N*<=61.03 ns<=0.9709 r=0.0009
-  Exp-Plat n=4, N=0.50 (2402)        | inst(w=1/3): N*=54.65 ns=0.9665 r=0.0001 | stiff-cap(S+T SPA): N*<=60.51 ns<=0.9698 r=0.0001
-  Exp-Plat n=4, N=0.95 (2402)        | inst(w=1/3): N*=54.96 ns=0.9667 r=0.0004 | stiff-cap(S+T SPA): N*<=60.78 ns<=0.9699 r=0.0003
+  Exp-Plat n=1, N=0.10 (2402)        | inst(w=1/3): N*=55.80 ns=0.9722 r=0.0055 | stiff-cap(SR-sharp SPA): N*<=61.39 ns<=0.9747 r=0.0048
+  Exp-Plat n=1, N=0.50 (2402)        | inst(w=1/3): N*=56.65 ns=0.9702 r=0.0266 | stiff-cap(SR-sharp SPA): N*<=62.32 ns<=0.9730 r=0.0231
+  Exp-Plat n=1, N=0.68 (2402)        | inst(w=1/3): N*=56.88 ns=0.9692 r=0.0359 | stiff-cap(SR-sharp SPA): N*<=62.60 ns<=0.9722 r=0.0311
+  Exp-Plat n=1, N=0.79 (2402)        | inst(w=1/3): N*=57.00 ns=0.9686 r=0.0414 | stiff-cap(SR-sharp SPA): N*<=62.75 ns<=0.9717 r=0.0359
+  Exp-Plat n=2, N=0.50 (2402)        | inst(w=1/3): N*=55.46 ns=0.9693 r=0.0021 | stiff-cap(SR-sharp SPA): N*<=61.16 ns<=0.9722 r=0.0017
+  Exp-Plat n=2, N=1.05 (2402)        | inst(w=1/3): N*=55.87 ns=0.9693 r=0.0054 | stiff-cap(SR-sharp SPA): N*<=61.54 ns<=0.9721 r=0.0046
+  Exp-Plat n=3, N=0.50 (2402)        | inst(w=1/3): N*=54.96 ns=0.9676 r=0.0004 | stiff-cap(SR-sharp SPA): N*<=60.76 ns<=0.9707 r=0.0004
+  Exp-Plat n=3, N=0.93 (2402)        | inst(w=1/3): N*=55.26 ns=0.9678 r=0.0011 | stiff-cap(SR-sharp SPA): N*<=61.03 ns<=0.9709 r=0.0009
+  Exp-Plat n=4, N=0.50 (2402)        | inst(w=1/3): N*=54.65 ns=0.9665 r=0.0001 | stiff-cap(SR-sharp SPA): N*<=60.51 ns<=0.9698 r=0.0001
+  Exp-Plat n=4, N=0.95 (2402)        | inst(w=1/3): N*=54.96 ns=0.9667 r=0.0004 | stiff-cap(SR-sharp SPA): N*<=60.78 ns<=0.9699 r=0.0003
 
 ==============================================================================
-ALL MODULES & ASSERTIONS PASSED SUCCESSFULLY in 49.71 s (exit 0).
+ALL MODULES & ASSERTIONS PASSED SUCCESSFULLY in 149.40 s (exit 0).
 ==============================================================================

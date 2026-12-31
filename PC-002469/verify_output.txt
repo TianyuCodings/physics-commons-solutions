@@ -8,7 +8,7 @@ Exact closed form (1/3)ln2+12z'(-1)= -1.754004664219 (diff = 1.78e-13)
 q=0 Barnes saddle at T=sqrt(3)/2: r_* = 0.3219229101 (within 3.42% of exact 1/3)
   Direct d/dp1 log C_0 at p0=200: 1395.088726 vs leading 1401.368567 (ratio 0.995519)
 
-Exact Genus-1 Fricke-Virasoro Bottleneck Theorem:
+Exact Genus-1 Fricke-Virasoro Bottleneck Theorem (unconditional over all tau in T_{1,1}):
   l_sys^max(0)    = 2*arccosh(3/2) = 1.924847300238
   x_crit          = 3.114907541477  (root of x^3 - 3x^2 - x + 2 = 0)
   L0_crit         = 2.024266821429
@@ -30,16 +30,24 @@ Two-sided genus-1 bridge Sigma_{1,2}(L0, L0) bottleneck at L0 = 40:
   At 2l = 2*L0 (l = L0 = 40):     L_dual = 1.815997e-04 (exponentially pinched!)
 
 ==============================================================================
-SECTION 2: BINARY-TREE RESOLUTION & EXPLICIT SL(2,R) FUCHSIAN CONSTRUCTION
+SECTION 2: BINARY-TREE GEOMETRY, F-MOVE CHECK & SL(2,R) FUCHSIAN CHECK
 ==============================================================================
-Binary-tree Sigma_{g,1}(L0) (delta = 0.25, target leaf cuff l_d <= 1.0 < L0_crit=2.0243):
-   r+/l      L0   d  g=2^d     l_d  leaf_sys  min_cut/L0  leaf_cut/L0  min_seam_dBC
-    0.5  3.1416   3      8  0.8302   1.94190     1.15915      4.94501      2.122353
-    1.0  6.2832   4     16  0.8614   1.94320     1.07958      4.94833      1.695052
-    2.0 12.5664   5     32  0.8771   1.94387     1.03979      4.95003      1.596000
-    5.0 31.4159   6     64  0.9831   1.94872     1.01592      3.96990      1.591601
+2A. Binary-tree Sigma_{g,1}(L0) (delta = 0.25, target leaf cuff l_d <= 1.0 < L0_crit=2.0243):
+   r+/l      L0   d  g=2^d     l_d  leaf_sys  min_cut/L0  leaf_cut/L0   min_dBC   root_dAB
+    0.5  3.1416   3      8  0.8302   1.94190     1.15915      4.94501  2.122353   1.380402
+    1.0  6.2832   4     16  0.8614   1.94320     1.07958      4.94833  1.695052   0.568970
+    2.0 12.5664   5     32  0.8771   1.94387     1.03979      4.95003  1.596000   0.115398
+    5.0 31.4159   6     64  0.9831   1.94872     1.01592      3.96990  1.591601   0.001036
 
-Explicit SL(2,R) discrete Fuchsian Sigma_{2,1}(L0=2.50, l1=1.50):
+2B. Elementary F-move dual-channel bound L_t^min + l_2 > L0 + 2*delta (all twists tau):
+       L0      l1      l2  Lt_exact    Lt_SL2   Lt+l2-L0  2*delta
+   2.5000  1.5000  1.0000    7.8541    7.8541  +6.354078   0.5000
+   6.2832  3.3916  1.9458    7.8219    7.8219  +3.484493   0.5000
+  12.5664  6.5332  3.5166   10.9252   10.9252  +1.875434   0.5000
+  31.4159 15.9580  8.2290   23.8335   23.8335  +0.646564   0.5000
+  60.0000 30.2500 15.3750   45.1292   (exact)  +0.504187   0.5000
+
+2C. Explicit SL(2,R) discrete Fuchsian Sigma_{2,1}(L0=2.50, l1=1.50):
   Boundary trace error |[a1,b1][a2,b2]| vs 2cosh(L0/2): 4.00e-11
   Cyclically reduced words checked (len <= 5):          19624 (0 elliptic elements)
   Separating cuff cut (l1 + l2):                        3.000000 > L0 = 2.50
@@ -47,48 +55,58 @@ Explicit SL(2,R) discrete Fuchsian Sigma_{2,1}(L0=2.50, l1=1.50):
   Shortest cyclically-reduced cross-leaf geodesic:      8.492770 (>> L0 = 2.50)
 
 ==============================================================================
-SECTION 3: VTQFT ROTATING BTZ DENSITY, DESCENDANT DRESSING & LOG CORRECTIONS
+SECTION 3: PRIMARY-ONLY WORMHOLE DENSITY VS SEPARATE PARTITION CONVOLUTION
 ==============================================================================
-Chiral Virasoro primary vs primary+descendant (Brown-Henneaux boundary graviton) density:
-      c  r+/l   S_chiral  log_prim-S  log_full-S   Cardy_log  full-Cardy
-     25   2.0    26.1799    -1.46611    -1.42241    -1.40671    -0.01570
-     25   4.0    52.3599    -2.74832    -2.49917    -2.44643    -0.05274
-     50   2.0    52.3599    -1.80602    -1.76200    -1.75328    -0.00872
-     50   4.0   104.7198    -3.08819    -2.84243    -2.79300    -0.04943
-    100   2.0   104.7198    -2.14928    -2.10514    -2.09985    -0.00528
-    100   4.0   209.4395    -3.43146    -3.18735    -3.13957    -0.04778
-    200   2.0   209.4395    -2.49420    -2.45000    -2.44643    -0.00357
-    200   4.0   418.8790    -3.77638    -3.53310    -3.48615    -0.04695
+Exact integer partitions verified: p(0..10)=[1, 1, 2, 3, 5, 7, 11, 15, 22, 30, 42], p(16)=231, p(100)=190569292
+3A. Full 2-chiral J=0 BTZ: Wormhole primary-only vs Separate partition convolution:
+      c  r+/l      S_BH  S_BH-S_p    lp-S_p   prim_err   lf-S_BH  Cardy_log   full_err    -3/(2S)
+     25   2.0    52.360    1.0579  -2.56749  -0.015878  -3.53577   -3.50656  -0.029214  -0.028648
+     25   4.0   104.720    2.1158  -4.07403  -0.005222  -5.60046   -5.58600  -0.014463  -0.014324
+     25  10.0   261.799    5.2894  -5.98139  -0.001463  -8.34062   -8.33487  -0.005752  -0.005730
+     25  20.0   523.599   10.5788  -7.39303  -0.000630 -10.41718  -10.41431  -0.002870  -0.002865
+     50   2.0   104.720    1.0525  -3.25270  -0.007943  -4.21417   -4.19971  -0.014463  -0.014324
+     50   4.0   209.440    2.1050  -4.76456  -0.002605  -6.28634   -6.27915  -0.007196  -0.007162
+     50  10.0   523.599    5.2624  -6.67380  -0.000729  -9.03089   -9.02802  -0.002870  -0.002865
+     50  20.0  1047.198   10.5249  -8.08586  -0.000313 -11.10889  -11.10746  -0.001434  -0.001432
+    100   2.0   209.440    1.0498  -3.94188  -0.003974  -4.90005   -4.89285  -0.007196  -0.007162
+    100   4.0   418.879    2.0997  -5.45640  -0.001301  -6.97588   -6.97229  -0.003590  -0.003581
+    100  10.0  1047.198    5.2491  -7.36658  -0.000364  -9.72260   -9.72117  -0.001434  -0.001432
+    100  20.0  2094.395   10.4983  -8.77885  -0.000156 -11.80132  -11.80061  -0.000717  -0.000716
+    200   2.0   418.879    1.0485  -4.63304  -0.001991  -5.58959   -5.58600  -0.003590  -0.003581
+    200   4.0   837.758    2.0970  -6.14890  -0.000650  -7.66723   -7.66544  -0.001793  -0.001790
+    200  10.0  2094.395    5.2425  -8.05955  -0.000182 -10.41503  -10.41431  -0.000717  -0.000716
+    200  20.0  4188.790   10.4851  -9.47192  -0.000078 -12.49411  -12.49375  -0.000358  -0.000358
 
-Exact modular S-transform check int_0^inf dP rho_0(P) e^{-beta P^2} (c=50, beta=1.5): rel_err = 2.46e-14
+3B. Exact modular S-transform int_0^inf dP rho_0(P) e^{-beta P^2} (c=50, beta=1.5): rel_err = 2.46e-14
 
-Rotating near-extremal BTZ (c=100, J=5000): exact VTQFT rho_J^prim vs 2006.11317 Eq. (2.29):
+3C. Rotating near-extremal BTZ (c=100, J=5000): exact VTQFT rho_J^prim vs 2006.11317 Eq. (2.29):
   dE=1.0e-04: log_exact=1799.17776943, log_MT=1799.17773762, |diff|=3.182e-05
   dE=1.0e-03: log_exact=1800.37163762, log_MT=1800.37131947, |diff|=3.182e-04
   dE=1.0e-02: log_exact=1801.91516820, log_MT=1801.91198762, |diff|=3.181e-03
+  Left-moving shift at J=5000: S0_prim=1804.7076, S0_full=1813.7994 (diff=9.0918); exact conv - prim = 7.3115
 
 ==============================================================================
 SECTION 4: RANDOM-OPE GRAM MATRIX & SILVERSTEIN-BAI RESOLVENT THEOREM
 ==============================================================================
-4A. Higher-genus bottleneck-free (D_alpha=50, N_handle=1500 >> D_alpha):
+4A. Bottleneck-free random-OPE model (D_alpha^prim=50, N_handle=1500 >> D_alpha):
   Om= 15: rank=15 (exact min=15) | <|G_ij|^2>=0.02020 (1/D+1/N_h=0.02067) | m2=1.2828(1.3000), m3=1.9275(1.9900)
   Om= 30: rank=30 (exact min=30) | <|G_ij|^2>=0.02081 (1/D+1/N_h=0.02067) | m2=1.6036(1.6000), m3=3.1699(3.1600)
   Om= 50: rank=50 (exact min=50) | <|G_ij|^2>=0.02077 (1/D+1/N_h=0.02067) | m2=2.0175(2.0000), m3=5.1022(5.0000)
   Om= 75: rank=50 (exact min=50) | <|G_ij|^2>=0.02059 (1/D+1/N_h=0.02067) | m2=2.5236(2.5000), m3=7.9063(7.7500)
   Om=100: rank=50 (exact min=50) | <|G_ij|^2>=0.02062 (1/D+1/N_h=0.02067) | m2=3.0416(3.0000), m3=11.3602(11.0000)
 
-4B. Genus-1 Fricke-bottlenecked (D_alpha=50, N_handle=17 ~ D_alpha/3 < D_alpha):
+4B. Genus-1 Fricke-bottlenecked model (D_alpha^prim=50, N_handle=17 ~ D_alpha/3 < D_alpha):
   Om= 15: rank=15 (CAPPED at min(Om,17)=15 << D_alpha=50!) | <|G_ij|^2>=0.07566 (1/D+1/N_h=0.07882)
   Om= 30: rank=17 (CAPPED at min(Om,17)=17 << D_alpha=50!) | <|G_ij|^2>=0.07522 (1/D+1/N_h=0.07882)
   Om= 50: rank=17 (CAPPED at min(Om,17)=17 << D_alpha=50!) | <|G_ij|^2>=0.07655 (1/D+1/N_h=0.07882)
   Om= 75: rank=17 (CAPPED at min(Om,17)=17 << D_alpha=50!) | <|G_ij|^2>=0.07777 (1/D+1/N_h=0.07882)
   Om=100: rank=17 (CAPPED at min(Om,17)=17 << D_alpha=50!) | <|G_ij|^2>=0.07614 (1/D+1/N_h=0.07882)
 
-4C. Genus-1 odd-spin J parity obstruction & genus-2 resolution (non-tautological OPE-tensor check):
+4C. Genus-1 odd-spin J parity obstruction & asymmetric genus-2 OPE-tensor check:
   Om=15 (D=20): g=1 even-J rank=15, g=1 odd-J rank= 0 (||Psi||=0.0e+00), asymmetric g=2 odd-J rank=15
   Om=30 (D=20): g=1 even-J rank=20, g=1 odd-J rank= 0 (||Psi||=0.0e+00), asymmetric g=2 odd-J rank=20
 
-4D. Correlated Silverstein-Bai Resolvent Theorem (non-diagonal K_ij = exp(-0.35|i-j|), D=120):
+4D. Correlated Silverstein-Bai Resolvent Theorem (non-diagonal K_ij = exp(-0.35|i-j|), D_prim=120):
   Om= 80, cond(K)=32.95: rank= 80 (min= 80), dim_ker= 0.00 (lim= 0.00000), |m_SB - m_emp|=1.46e-03
   Om=120, cond(K)=33.15: rank=120 (min=120), dim_ker= 0.00 (lim= 0.00001), |m_SB - m_emp|=1.44e-03
   Om=200, cond(K)=33.26: rank=120 (min=120), dim_ker=80.00 (lim=80.00000), |m_SB - m_emp|=6.41e-04
@@ -121,5 +139,5 @@ Exact Young-diagram count (c=24, M*l=10, J=8, S_BH=50.2655):
   Ad-hoc Eq.(5.4) (|R+|=216, |R-|=24): d = 2.4074e+16, ln(d) = 37.7199 (HR: 50.2655)
 
 ==============================================================================
-ALL VERIFICATION CHECKS PASSED SUCCESSFULLY in 3.06 s!
+ALL VERIFICATION CHECKS PASSED SUCCESSFULLY in 3.88 s!
 ==============================================================================

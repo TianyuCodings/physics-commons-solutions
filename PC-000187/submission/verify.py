@@ -1,18 +1,19 @@
 #!/usr/bin/env python3
 """
-Verification script for PC-000187 (revised submission):
+Verification script for PC-000187 (Revision Round 2):
 First-row CKM unitarity and the Cabibbo-angle anomaly (End-2026 synthesis).
 
 Uses only Python standard library, numpy, and scipy. Makes zero network calls.
-Reproduces every benchmark, audit, refit, and table in SOLUTION.md and CHANGES.md,
-and verifies all analytical identities, limiting cases, and numerical convergence.
+Reproduces every benchmark, audit, uncorrected-vs-corrected Wu/Novario control,
+subset refit, and table in SOLUTION.md and CHANGES.md, and verifies all
+analytical identities, limiting cases, and numerical convergence.
 """
 
 import math
 import time
 import numpy as np
 from scipy import integrate, special
-from scipy.optimize import minimize
+from scipy.optimize import minimize, minimize_scalar
 from scipy.stats import chi2 as chi2_dist
 
 t_start = time.time()
@@ -478,7 +479,7 @@ for var in ["0C", "2C", "2D"]:
             print(f"    {lbl:22s}: EM={xE[0]:.5f}({eE[0]*1e5:3.0f}) gp={xE[1]:+.2f} gn={xE[2]:+.2f} | "
                   f"SAT={xS[0]:.5f}({eS[0]*1e5:3.0f}) gp={xS[1]:+.2f} gn={xS[2]:+.2f}")
 
-print("\n(b) Full EFT (2D) EM/SAT-averaged error budgets (following 2611.18843 Eq. 56):")
+print("\n(b) Full EFT (2D) EM/SAT-averaged error budgets (reproducing 2611.18843 Eq. 56):")
 eft2d_summary = {}
 for lbl, z0, dc, gv in [
     ("Novario26 baseline (Eq. 56)", None,     "HT20",  "disp"),
@@ -555,10 +556,10 @@ for inter in ["EM", "SAT"]:
               f"chi2={res.fun:5.2f} (dchi2={res.fun-c2_0C:+6.2f}, p={chi2_dist.sf(res.fun, 10):.4f})")
 
 # =============================================================================
-# 3. COMPLETE AUDIT & ZENODO REFIT: WU ET AL. (2612.03502) VS NOVARIO ET AL.
+# 3. COMPLETE AUDIT & UNCORRECTED-CONTROL REFIT: WU ET AL. VS NOVARIO ET AL.
 # =============================================================================
 print("\n" + "=" * 80)
-print("3. COMPLETE AUDIT & ZENODO REFIT: WU ET AL. (2612.03502) VS NOVARIO ET AL. (2611.18843)")
+print("3. COMPLETE AUDIT & CONTROL REFIT: WU ET AL. (2612.03502) VS NOVARIO ET AL. (2611.18843)")
 print("=" * 80)
 
 # 3(a) Exact Lambda-invariance verification (54Co, Z=26)
@@ -596,9 +597,16 @@ d_wu = (rate_a2_Wu(lnL0 + 1e-4) - rate_a2_Wu(lnL0 - 1e-4)) / 2e-4
 d_wu_exact = ALPHA**2 * Z_test * (Z_test - 1) + 2.0 * ALPHA**2 * Z_test * (1.0 - 1.0 / gV_test)
 assert abs(d_true) < 1e-13, f"True EFT Lambda invariance failed: {d_true}"
 assert abs(d_wu - d_wu_exact) < 1e-12, f"Wu Lambda-derivative theorem failed: {d_wu} vs {d_wu_exact}"
-print("\n(a) Exact Lambda-invariance verification (54Co, Z=26):")
+# Also verify 74Rb (Z=36, rch=4.1870 fm) Wu Lambda-violation derivative including 1/g_V term
+Z_74 = 36
+mu_pi_74 = (HBAR_C / (np.sqrt(5.0 / 3.0) * 4.1870)) * np.exp(0.5 - np.euler_gamma)
+gV_74 = run_gV(mu_pi_74, GV_DISP)
+d_wu_74 = ALPHA**2 * Z_74 * (Z_74 - 1) + 2.0 * ALPHA**2 * Z_74 * (1.0 - 1.0 / gV_74)
+assert abs(d_wu_74 - 67.1622e-3) < 1e-6, f"74Rb Wu Lambda-derivative mismatch: {d_wu_74}"
+print("\n(a) Exact Lambda-invariance verification (54Co, Z=26; 74Rb, Z=36):")
 print(f"  True EFT d(ln Gamma)/d(ln Lambda) = {d_true:.2e} (exact zero)")
-print(f"  Wu et al. d(ln Gamma)/d(ln Lambda) = {d_wu*1e3:+.4f}e-3 (analytic: {d_wu_exact*1e3:+.4f}e-3)")
+print(f"  Wu et al. 54Co d(ln Gamma)/d(ln Lambda) = {d_wu*1e3:+.4f}e-3 (analytic: {d_wu_exact*1e3:+.4f}e-3)")
+print(f"  Wu et al. 74Rb d(ln Gamma)/d(ln Lambda) = {d_wu_74*1e3:+.4f}e-3 (3-body: {ALPHA**2*Z_74*(Z_74-1)*1e3:+.4f}e-3 + 2-body 1/gV: {2*ALPHA**2*Z_74*(1-1/gV_74)*1e3:+.4f}e-3)")
 
 # 3(b) Exact reproduction of Wu et al. published global fits + complete 6-correction model
 WU_11 = ["10C", "22Mg", "26mAl", "26Si", "34Cl", "34Ar", "46V", "50Mn", "54Co", "62Ga", "74Rb"]
@@ -770,39 +778,49 @@ d3b_em_map    = {p: corr_em_11[p]["c3_em"] for p in WU_11}
 d3b_ad_map    = {p: corr_em_11[p]["c3_ad"] for p in WU_11}
 s3b_ad_map    = {p: corr_em_11[p]["s3_ad"] for p in WU_11}
 
-print("\n(c) Complete refits of Wu et al. Zenodo data (11, 10, 8, and 7 transitions) with ALL 6 corrections:")
+print("\n(c) Complete refits of Wu et al. Zenodo data: UNCORRECTED controls vs ALL 6 corrections (11, 10, 8, 7 transitions):")
 wu_refit_cases = [
-    ("Wu EM  11-nuc baseline (unconst 2A)",       WU_11, WU_NUC_EM, None,          None,       False, None,       None, False),
-    ("Wu EM  11-nuc baseline (prior=1 2D)",       WU_11, WU_NUC_EM, None,          None,       False, None,       1.0,  False),
-    ("Wu EM  11-nuc baseline (g=0 0A)",           WU_11, WU_NUC_EM, None,          None,       False, None,       None, True),
-    ("Wu EM  11-nuc + 6 corr EM-3b (unconst)",    WU_11, WU_NUC_EM, Pbar_corr_map, d3b_em_map, True,  s3b_ad_map, None, False),
-    ("Wu EM  11-nuc + 6 corr EM-3b (prior=1)",    WU_11, WU_NUC_EM, Pbar_corr_map, d3b_em_map, True,  s3b_ad_map, 1.0,  False),
-    ("Wu EM  11-nuc + 6 corr EM-3b (g=0)",        WU_11, WU_NUC_EM, Pbar_corr_map, d3b_em_map, True,  s3b_ad_map, None, True),
-    ("Wu EM  11-nuc + 6 corr Ad-3b (unconst)",    WU_11, WU_NUC_EM, Pbar_corr_map, d3b_ad_map, True,  s3b_ad_map, None, False),
-    ("Wu EM  11-nuc + 6 corr Ad-3b (prior=1)",    WU_11, WU_NUC_EM, Pbar_corr_map, d3b_ad_map, True,  s3b_ad_map, 1.0,  False),
-    ("Wu EM  11-nuc + 6 corr Ad-3b (g=0)",        WU_11, WU_NUC_EM, Pbar_corr_map, d3b_ad_map, True,  s3b_ad_map, None, True),
-    ("Wu EM  10-nuc (no 10C) + 6 corr EM-3b (2C)",WU_10, WU_NUC_EM, Pbar_corr_map, d3b_em_map, True,  s3b_ad_map, None, False),
-    ("Wu EM  10-nuc (no 10C) + 6 corr EM-3b (2D)",WU_10, WU_NUC_EM, Pbar_corr_map, d3b_em_map, True,  s3b_ad_map, 1.0,  False),
-    ("Wu EM   8-ov baseline (unconst)",           OV_8,  WU_NUC_EM, None,          None,       False, None,       None, False),
-    ("Wu EM   8-ov + 6 corr EM-3b (unconst)",     OV_8,  WU_NUC_EM, Pbar_corr_map, d3b_em_map, True,  s3b_ad_map, None, False),
-    ("Wu EM   8-ov + 6 corr EM-3b (prior=1)",     OV_8,  WU_NUC_EM, Pbar_corr_map, d3b_em_map, True,  s3b_ad_map, 1.0,  False),
-    ("Wu EM   8-ov + 6 corr Ad-3b (prior=1)",     OV_8,  WU_NUC_EM, Pbar_corr_map, d3b_ad_map, True,  s3b_ad_map, 1.0,  False),
-    ("Wu EM   7-ov (no 10C) baseline (2C)",       OV_7,  WU_NUC_EM, None,          None,       False, None,       None, False),
-    ("Wu EM   7-ov (no 10C) + 6 corr EM-3b (2C)", OV_7,  WU_NUC_EM, Pbar_corr_map, d3b_em_map, True,  s3b_ad_map, None, False),
-    ("Wu EM   7-ov (no 10C) + 6 corr EM-3b (2D)", OV_7,  WU_NUC_EM, Pbar_corr_map, d3b_em_map, True,  s3b_ad_map, 1.0,  False),
-    ("Wu EM   7-ov (no 10C) + 6 corr Ad-3b (2D)", OV_7,  WU_NUC_EM, Pbar_corr_map, d3b_ad_map, True,  s3b_ad_map, 1.0,  False),
-    ("Wu EM   7-ov (no 10C) + 6 corr EM-3b (0C)", OV_7,  WU_NUC_EM, Pbar_corr_map, d3b_em_map, True,  s3b_ad_map, None, True),
-    ("Wu EM   7-ov (no 10C) + 6 corr Ad-3b (0C)", OV_7,  WU_NUC_EM, Pbar_corr_map, d3b_ad_map, True,  s3b_ad_map, None, True),
-    ("Wu GO  11-nuc baseline (unconst 2A)",       WU_11, WU_NUC_GO, None,          None,       False, None,       None, False),
-    ("Wu GO  11-nuc + 6 corr EM-3b (unconst)",    WU_11, WU_NUC_GO, Pbar_corr_map, d3b_em_map, True,  s3b_ad_map, None, False),
-    ("Wu GO  11-nuc + 6 corr EM-3b (prior=1)",    WU_11, WU_NUC_GO, Pbar_corr_map, d3b_em_map, True,  s3b_ad_map, 1.0,  False),
-    ("Wu GO  11-nuc + 6 corr Ad-3b (prior=1)",    WU_11, WU_NUC_GO, Pbar_corr_map, d3b_ad_map, True,  s3b_ad_map, 1.0,  False),
+    ("Wu EM  11-nuc UNCORR (unconst 2A)",            WU_11, WU_NUC_EM, None,          None,       False, None,       None, False),
+    ("Wu EM  11-nuc UNCORR (prior=1 2D)",            WU_11, WU_NUC_EM, None,          None,       False, None,       1.0,  False),
+    ("Wu EM  11-nuc UNCORR (g=0 0A)",                WU_11, WU_NUC_EM, None,          None,       False, None,       None, True),
+    ("Wu EM  11-nuc + 6 corr EM-3b (unconst 2A)",    WU_11, WU_NUC_EM, Pbar_corr_map, d3b_em_map, True,  s3b_ad_map, None, False),
+    ("Wu EM  11-nuc + 6 corr EM-3b (prior=1 2D)",    WU_11, WU_NUC_EM, Pbar_corr_map, d3b_em_map, True,  s3b_ad_map, 1.0,  False),
+    ("Wu EM  11-nuc + 6 corr EM-3b (g=0 0A)",        WU_11, WU_NUC_EM, Pbar_corr_map, d3b_em_map, True,  s3b_ad_map, None, True),
+    ("Wu EM  11-nuc + 6 corr Ad-3b (unconst 2A)",    WU_11, WU_NUC_EM, Pbar_corr_map, d3b_ad_map, True,  s3b_ad_map, None, False),
+    ("Wu EM  11-nuc + 6 corr Ad-3b (prior=1 2D)",    WU_11, WU_NUC_EM, Pbar_corr_map, d3b_ad_map, True,  s3b_ad_map, 1.0,  False),
+    ("Wu EM  10-nuc (no 10C) UNCORR (2C)",           WU_10, WU_NUC_EM, None,          None,       False, None,       None, False),
+    ("Wu EM  10-nuc (no 10C) UNCORR (2D)",           WU_10, WU_NUC_EM, None,          None,       False, None,       1.0,  False),
+    ("Wu EM  10-nuc (no 10C) + 6 corr EM-3b (2C)",   WU_10, WU_NUC_EM, Pbar_corr_map, d3b_em_map, True,  s3b_ad_map, None, False),
+    ("Wu EM  10-nuc (no 10C) + 6 corr EM-3b (2D)",   WU_10, WU_NUC_EM, Pbar_corr_map, d3b_em_map, True,  s3b_ad_map, 1.0,  False),
+    ("Wu EM   8-ov UNCORR (unconst)",                OV_8,  WU_NUC_EM, None,          None,       False, None,       None, False),
+    ("Wu EM   8-ov UNCORR (prior=1 2D)",             OV_8,  WU_NUC_EM, None,          None,       False, None,       1.0,  False),
+    ("Wu EM   8-ov UNCORR (g=0)",                    OV_8,  WU_NUC_EM, None,          None,       False, None,       None, True),
+    ("Wu EM   8-ov + 6 corr EM-3b (unconst)",        OV_8,  WU_NUC_EM, Pbar_corr_map, d3b_em_map, True,  s3b_ad_map, None, False),
+    ("Wu EM   8-ov + 6 corr EM-3b (prior=1 2D)",     OV_8,  WU_NUC_EM, Pbar_corr_map, d3b_em_map, True,  s3b_ad_map, 1.0,  False),
+    ("Wu EM   8-ov + 6 corr Ad-3b (unconst)",        OV_8,  WU_NUC_EM, Pbar_corr_map, d3b_ad_map, True,  s3b_ad_map, None, False),
+    ("Wu EM   8-ov + 6 corr Ad-3b (prior=1 2D)",     OV_8,  WU_NUC_EM, Pbar_corr_map, d3b_ad_map, True,  s3b_ad_map, 1.0,  False),
+    ("Wu EM   7-ov (no 10C) UNCORR (unconst 2C)",    OV_7,  WU_NUC_EM, None,          None,       False, None,       None, False),
+    ("Wu EM   7-ov (no 10C) UNCORR (prior=1 2D)",    OV_7,  WU_NUC_EM, None,          None,       False, None,       1.0,  False),
+    ("Wu EM   7-ov (no 10C) UNCORR (g=0 0C)",        OV_7,  WU_NUC_EM, None,          None,       False, None,       None, True),
+    ("Wu EM   7-ov (no 10C) + 6 corr EM-3b (2C)",    OV_7,  WU_NUC_EM, Pbar_corr_map, d3b_em_map, True,  s3b_ad_map, None, False),
+    ("Wu EM   7-ov (no 10C) + 6 corr EM-3b (2D)",    OV_7,  WU_NUC_EM, Pbar_corr_map, d3b_em_map, True,  s3b_ad_map, 1.0,  False),
+    ("Wu EM   7-ov (no 10C) + 6 corr Ad-3b (2C)",    OV_7,  WU_NUC_EM, Pbar_corr_map, d3b_ad_map, True,  s3b_ad_map, None, False),
+    ("Wu EM   7-ov (no 10C) + 6 corr Ad-3b (2D)",    OV_7,  WU_NUC_EM, Pbar_corr_map, d3b_ad_map, True,  s3b_ad_map, 1.0,  False),
+    ("Wu EM   7-ov (no 10C) + 6 corr EM-3b (0C)",    OV_7,  WU_NUC_EM, Pbar_corr_map, d3b_em_map, True,  s3b_ad_map, None, True),
+    ("Wu GO  11-nuc UNCORR (unconst 2A)",            WU_11, WU_NUC_GO, None,          None,       False, None,       None, False),
+    ("Wu GO  11-nuc UNCORR (prior=1 2D)",            WU_11, WU_NUC_GO, None,          None,       False, None,       1.0,  False),
+    ("Wu GO  11-nuc + 6 corr EM-3b (unconst 2A)",    WU_11, WU_NUC_GO, Pbar_corr_map, d3b_em_map, True,  s3b_ad_map, None, False),
+    ("Wu GO  11-nuc + 6 corr EM-3b (prior=1 2D)",    WU_11, WU_NUC_GO, Pbar_corr_map, d3b_em_map, True,  s3b_ad_map, 1.0,  False),
+    ("Wu GO   8-ov UNCORR (prior=1 2D)",             OV_8,  WU_NUC_GO, None,          None,       False, None,       1.0,  False),
+    ("Wu GO   8-ov + 6 corr EM-3b (prior=1 2D)",     OV_8,  WU_NUC_GO, Pbar_corr_map, d3b_em_map, True,  s3b_ad_map, 1.0,  False),
+    ("Wu GO   7-ov (no 10C) UNCORR (prior=1 2D)",    OV_7,  WU_NUC_GO, None,          None,       False, None,       1.0,  False),
+    ("Wu GO   7-ov (no 10C) + 6 corr EM-3b (2D)",    OV_7,  WU_NUC_GO, Pbar_corr_map, d3b_em_map, True,  s3b_ad_map, 1.0,  False),
 ]
 wu_refit_store = {}
 for lbl, nucs, nd, pb, d3, fg, er, pr, zl in wu_refit_cases:
     r = fit_wu_zenodo(nucs, nd, pb, d3, fg, er, pr, zl)
     wu_refit_store[lbl] = r
-    print(f"  {lbl:43s}: Vud={r['Vud']:.5f}({r['sig']*1e5:5.1f})  gp={r['gp']:+5.2f}({r['sgp']:.2f})  "
+    print(f"  {lbl:44s}: Vud={r['Vud']:.5f}({r['sig']*1e5:5.1f})  gp={r['gp']:+5.2f}({r['sgp']:.2f})  "
           f"gn={r['gn']:+5.2f}({r['sgn']:.2f})  chi2={r['chi2']:5.2f}/{r['dof']}")
 
 print("\n(d) Apples-to-apples Novario et al. (CCSDT-1) fits on identical 8-ov / 7-ov subsets & 14O bridge:")
@@ -827,16 +845,79 @@ for sub_lbl, sub in [
             print(f"  Nov {inter:3s} {sub_lbl:26s} ({var}): Vud={x[0]:.5f}({e[0]*1e5:5.1f})  "
                   f"gp={gp:+5.2f}({sgp:.2f})  gn={gn:+5.2f}({sgn:.2f})  chi2={c2:5.2f}/{dof}")
 
-# Assert apples-to-apples agreement on 8-overlap & 7-overlap 2D (within 0.00010!)
-assert abs(wu_refit_store["Wu EM   8-ov + 6 corr EM-3b (prior=1)"]["Vud"] - nov_sub_store[("EM", "8-overlap", "2D")][0][0]) < 1.0e-4
-assert abs(wu_refit_store["Wu EM   7-ov (no 10C) + 6 corr Ad-3b (2D)"]["Vud"] - nov_sub_store[("EM", "7-overlap (no 10C)", "2D")][0][0]) < 1.0e-4
-# Assert 14O alone raises Novario EM 2D by > +0.00050!
-jump_14O_em = nov_sub_store[("EM", "7-ov + 14O", "2D")][0][0] - nov_sub_store[("EM", "7-overlap (no 10C)", "2D")][0][0]
-jump_14O_sat = nov_sub_store[("SAT", "7-ov + 14O", "2D")][0][0] - nov_sub_store[("SAT", "7-overlap (no 10C)", "2D")][0][0]
+print("\n(e) Side-by-side Wu/Novario control audit (uncorrected vs corrected, sigma=1 prior vs unconstrained):")
+w8u_2d  = wu_refit_store["Wu EM   8-ov UNCORR (prior=1 2D)"]
+w8c_2d  = wu_refit_store["Wu EM   8-ov + 6 corr EM-3b (prior=1 2D)"]
+w8a_2d  = wu_refit_store["Wu EM   8-ov + 6 corr Ad-3b (prior=1 2D)"]
+w8u_2c  = wu_refit_store["Wu EM   8-ov UNCORR (unconst)"]
+w8c_2c  = wu_refit_store["Wu EM   8-ov + 6 corr EM-3b (unconst)"]
+w8a_2c  = wu_refit_store["Wu EM   8-ov + 6 corr Ad-3b (unconst)"]
+n8e_2d  = nov_sub_store[("EM",  "8-overlap", "2D")]
+n8s_2d  = nov_sub_store[("SAT", "8-overlap", "2D")]
+n8e_2c  = nov_sub_store[("EM",  "8-overlap", "2C")]
+n8s_2c  = nov_sub_store[("SAT", "8-overlap", "2C")]
+
+w7u_2d  = wu_refit_store["Wu EM   7-ov (no 10C) UNCORR (prior=1 2D)"]
+w7c_2d  = wu_refit_store["Wu EM   7-ov (no 10C) + 6 corr EM-3b (2D)"]
+w7a_2d  = wu_refit_store["Wu EM   7-ov (no 10C) + 6 corr Ad-3b (2D)"]
+w7u_2c  = wu_refit_store["Wu EM   7-ov (no 10C) UNCORR (unconst 2C)"]
+w7c_2c  = wu_refit_store["Wu EM   7-ov (no 10C) + 6 corr EM-3b (2C)"]
+w7a_2c  = wu_refit_store["Wu EM   7-ov (no 10C) + 6 corr Ad-3b (2C)"]
+n7e_2d  = nov_sub_store[("EM",  "7-overlap (no 10C)", "2D")]
+n7s_2d  = nov_sub_store[("SAT", "7-overlap (no 10C)", "2D")]
+n7e_2c  = nov_sub_store[("EM",  "7-overlap (no 10C)", "2C")]
+n7s_2c  = nov_sub_store[("SAT", "7-overlap (no 10C)", "2C")]
+
+print(f"  [8-ov, sigma=1 prior (2D)]")
+print(f"    Wu EM UNCORR (control)  : {w8u_2d['Vud']:.5f}({w8u_2d['sig']*1e5:4.1f})  chi2={w8u_2d['chi2']:4.2f} | diff vs Nov EM = {w8u_2d['Vud']-n8e_2d[0][0]:+.5f}, vs Nov SAT = {w8u_2d['Vud']-n8s_2d[0][0]:+.5f}")
+print(f"    Wu EM +6corr (EM-3b)    : {w8c_2d['Vud']:.5f}({w8c_2d['sig']*1e5:4.1f})  chi2={w8c_2d['chi2']:4.2f} | diff vs Nov EM = {w8c_2d['Vud']-n8e_2d[0][0]:+.5f}, vs Nov SAT = {w8c_2d['Vud']-n8s_2d[0][0]:+.5f} (shift from control = {w8c_2d['Vud']-w8u_2d['Vud']:+.5f})")
+print(f"    Wu EM +6corr (Ad-3b)    : {w8a_2d['Vud']:.5f}({w8a_2d['sig']*1e5:4.1f})  chi2={w8a_2d['chi2']:4.2f} | diff vs Nov EM = {w8a_2d['Vud']-n8e_2d[0][0]:+.5f}, vs Nov SAT = {w8a_2d['Vud']-n8s_2d[0][0]:+.5f} (shift from control = {w8a_2d['Vud']-w8u_2d['Vud']:+.5f})")
+print(f"    Novario EM  (2D)        : {n8e_2d[0][0]:.5f}({n8e_2d[1][0]*1e5:4.1f})  chi2={n8e_2d[2]:4.2f}")
+print(f"    Novario SAT (2D)        : {n8s_2d[0][0]:.5f}({n8s_2d[1][0]*1e5:4.1f})  chi2={n8s_2d[2]:4.2f}")
+print(f"  [8-ov, UNCONSTRAINED (2A/2C)]")
+print(f"    Wu EM UNCORR (control)  : {w8u_2c['Vud']:.5f}({w8u_2c['sig']*1e5:5.1f}) chi2={w8u_2c['chi2']:4.2f} | diff vs Nov EM = {w8u_2c['Vud']-n8e_2c[0][0]:+.5f}, vs Nov SAT = {w8u_2c['Vud']-n8s_2c[0][0]:+.5f}")
+print(f"    Wu EM +6corr (EM-3b)    : {w8c_2c['Vud']:.5f}({w8c_2c['sig']*1e5:5.1f}) chi2={w8c_2c['chi2']:4.2f} | diff vs Nov EM = {w8c_2c['Vud']-n8e_2c[0][0]:+.5f}, vs Nov SAT = {w8c_2c['Vud']-n8s_2c[0][0]:+.5f}")
+print(f"    Wu EM +6corr (Ad-3b)    : {w8a_2c['Vud']:.5f}({w8a_2c['sig']*1e5:5.1f}) chi2={w8a_2c['chi2']:4.2f} | diff vs Nov EM = {w8a_2c['Vud']-n8e_2c[0][0]:+.5f}, vs Nov SAT = {w8a_2c['Vud']-n8s_2c[0][0]:+.5f}")
+print(f"    Novario EM  (2C)        : {n8e_2c[0][0]:.5f}({n8e_2c[1][0]*1e5:5.1f}) chi2={n8e_2c[2]:4.2f}")
+print(f"    Novario SAT (2C)        : {n8s_2c[0][0]:.5f}({n8s_2c[1][0]*1e5:5.1f}) chi2={n8s_2c[2]:4.2f}")
+print(f"  [7-ov (no 10C), sigma=1 prior (2D)]")
+print(f"    Wu EM UNCORR (control)  : {w7u_2d['Vud']:.5f}({w7u_2d['sig']*1e5:4.1f})  chi2={w7u_2d['chi2']:4.2f} | diff vs Nov EM = {w7u_2d['Vud']-n7e_2d[0][0]:+.5f}, vs Nov SAT = {w7u_2d['Vud']-n7s_2d[0][0]:+.5f}")
+print(f"    Wu EM +6corr (EM-3b)    : {w7c_2d['Vud']:.5f}({w7c_2d['sig']*1e5:4.1f})  chi2={w7c_2d['chi2']:4.2f} | diff vs Nov EM = {w7c_2d['Vud']-n7e_2d[0][0]:+.5f}, vs Nov SAT = {w7c_2d['Vud']-n7s_2d[0][0]:+.5f} (shift from control = {w7c_2d['Vud']-w7u_2d['Vud']:+.5f})")
+print(f"    Wu EM +6corr (Ad-3b)    : {w7a_2d['Vud']:.5f}({w7a_2d['sig']*1e5:4.1f})  chi2={w7a_2d['chi2']:4.2f} | diff vs Nov EM = {w7a_2d['Vud']-n7e_2d[0][0]:+.5f}, vs Nov SAT = {w7a_2d['Vud']-n7s_2d[0][0]:+.5f} (shift from control = {w7a_2d['Vud']-w7u_2d['Vud']:+.5f})")
+print(f"    Novario EM  (2D)        : {n7e_2d[0][0]:.5f}({n7e_2d[1][0]*1e5:4.1f})  chi2={n7e_2d[2]:4.2f}")
+print(f"    Novario SAT (2D)        : {n7s_2d[0][0]:.5f}({n7s_2d[1][0]*1e5:4.1f})  chi2={n7s_2d[2]:4.2f}")
+print(f"  [7-ov (no 10C), UNCONSTRAINED (2C)]")
+print(f"    Wu EM UNCORR (control)  : {w7u_2c['Vud']:.5f}({w7u_2c['sig']*1e5:5.1f}) chi2={w7u_2c['chi2']:4.2f} | diff vs Nov EM = {w7u_2c['Vud']-n7e_2c[0][0]:+.5f}, vs Nov SAT = {w7u_2c['Vud']-n7s_2c[0][0]:+.5f}")
+print(f"    Wu EM +6corr (EM-3b)    : {w7c_2c['Vud']:.5f}({w7c_2c['sig']*1e5:5.1f}) chi2={w7c_2c['chi2']:4.2f} | diff vs Nov EM = {w7c_2c['Vud']-n7e_2c[0][0]:+.5f}, vs Nov SAT = {w7c_2c['Vud']-n7s_2c[0][0]:+.5f}")
+print(f"    Wu EM +6corr (Ad-3b)    : {w7a_2c['Vud']:.5f}({w7a_2c['sig']*1e5:5.1f}) chi2={w7a_2c['chi2']:4.2f} | diff vs Nov EM = {w7a_2c['Vud']-n7e_2c[0][0]:+.5f}, vs Nov SAT = {w7a_2c['Vud']-n7s_2c[0][0]:+.5f}")
+print(f"    Novario EM  (2C)        : {n7e_2c[0][0]:.5f}({n7e_2c[1][0]*1e5:5.1f}) chi2={n7e_2c[2]:4.2f}")
+print(f"    Novario SAT (2C)        : {n7s_2c[0][0]:.5f}({n7s_2c[1][0]*1e5:5.1f}) chi2={n7s_2c[2]:4.2f}")
+
+# Assert uncorrected control values & EM-specific prior agreement vs unconstrained spread
+assert abs(w8u_2d["Vud"] - 0.97334) < 1e-5
+assert abs(n8e_2d[0][0] - 0.97345) < 1e-5
+assert abs(w7u_2d["Vud"] - 0.97349) < 1e-5
+assert abs(n7e_2d[0][0] - 0.97376) < 1e-5
+assert abs(w8c_2d["Vud"] - n8e_2d[0][0]) < 1.0e-4
+assert abs(w7c_2d["Vud"] - n7e_2d[0][0]) < 1.1e-4
+assert abs(w7a_2d["Vud"] - n7e_2d[0][0]) < 1.0e-4
+assert 1.4e-3 < (w8c_2c["Vud"] - n8e_2c[0][0]) < 1.5e-3
+assert 0.95e-3 < (w7c_2c["Vud"] - n7e_2c[0][0]) < 1.05e-3
+wgo8u_2d = wu_refit_store["Wu GO   8-ov UNCORR (prior=1 2D)"]
+wgo8c_2d = wu_refit_store["Wu GO   8-ov + 6 corr EM-3b (prior=1 2D)"]
+wgo7u_2d = wu_refit_store["Wu GO   7-ov (no 10C) UNCORR (prior=1 2D)"]
+wgo7c_2d = wu_refit_store["Wu GO   7-ov (no 10C) + 6 corr EM-3b (2D)"]
+assert abs((wgo8u_2d["Vud"] - n8e_2d[0][0]) - (-3.54e-5)) < 1e-6
+assert abs((wgo7u_2d["Vud"] - n7e_2d[0][0]) - (-2.00e-4)) < 1e-6
+print(f"  Wu GO 2D diffs vs Nov EM: 8-ov UNCORR={wgo8u_2d['Vud']-n8e_2d[0][0]:+.5f} -> +6corr={wgo8c_2d['Vud']-n8e_2d[0][0]:+.5f} | "
+      f"7-ov UNCORR={wgo7u_2d['Vud']-n7e_2d[0][0]:+.5f} -> +6corr={wgo7c_2d['Vud']-n7e_2d[0][0]:+.5f}")
+
+jump_14O_em = nov_sub_store[("EM", "7-ov + 14O", "2D")][0][0] - n7e_2d[0][0]
+jump_14O_sat = nov_sub_store[("SAT", "7-ov + 14O", "2D")][0][0] - n7s_2d[0][0]
 assert jump_14O_em > 5.0e-4
 print(f"  14O-only leverage on 7-ov (2D): EM = {jump_14O_em*1e4:+.2f}x10^-4, SAT = {jump_14O_sat*1e4:+.2f}x10^-4 (avg = {0.5*(jump_14O_em+jump_14O_sat)*1e4:+.2f}x10^-4)")
 
-print("\n(e) Term-by-term NME comparison: VS-IMSRG (Wu, 1/gV fixed) vs CCSDT-1 (Novario) [both 1.8/2.0 EM, 10^-3]:")
+print("\n(f) Term-by-term NME comparison: VS-IMSRG (Wu, 1/gV fixed) vs CCSDT-1 (Novario) [both 1.8/2.0 EM, 10^-3]:")
 print(f"{'Nucl':5s} | {'GT+T+LS (Wu / CC / CC-Wu)':>27s} | {'dE (Wu / CC_ad / diff)':>24s} | {'dp (Wu / CC / diff)':>21s} | {'dn (Wu / CC / diff)':>21s}")
 for p in OV_8:
     d0_x, dE_x, fa2_x, dp_x, dn_x = WU_NUC_EM[p]
@@ -972,7 +1053,7 @@ for gV_src in ["disp", "lat"]:
             print(f"    {tag}: Vud={x0[0]:.5f}({est[0]*1e5:2.0f})st({egV[0]*1e5:2.0f})gV({emu[0]*1e5:1.0f})mu"
                   f"({eCC[0]*1e5:2.0f})CC({eU[0]*1e5:2.0f})U => TOT={et[0]*1e5:2.0f}e-5 [c2/9={f0/9:.2f}]")
             print(f"               gp={x0[1]:+.2f}({est[1]:.2f})st({egV[1]:.4f})gV({eCC[1]:.2f})CC({eU[1]:.2f})U => TOT={et[1]:.2f} | "
-                  f"gn={x0[2]:+.2f}({et[2]:.2f})")
+                  f"gn={x0[2]:+.2f}({et[2]:.2f}) [gV:{egV[2]:.4f}]")
         v_avg = 0.5 * (em_res[0][0] + sat_res[0][0])
         s_chi = 0.5 * abs(em_res[0][0] - sat_res[0][0])
         s_avg = np.hypot(0.5 * (em_res[1][0] + sat_res[1][0]), s_chi)
@@ -986,12 +1067,20 @@ print("\n" + "=" * 80)
 print("5. SCHUR-COMPLEMENT ORTHOGONAL DECOMPOSITION & LEFT/SMEFT MODEL SELECTION")
 print("=" * 80)
 
+# Kaon datasets:
+# - FLAG 2024 lat-IB (Nf=2+1+1): pairs updated PDG 2026 Eq. (67.11) / FlaviaNet-Seng22 |V_us|f_+(0) = 0.21656(35)
+#   with FLAG 2024 f_+(0) = 0.9698(17) (|V_us| = 0.22330(53)) and FLAG 2024 lat-IB |V_us/V_ud| = 0.23131(45)
+#   (decomposed as 0.00028 non-QCD-lat + 0.00035 isosymmetric-fK/fpi lattice, hypot = 0.00045).
+# - FLAG 2024 ChPT-IB (Nf=2+1+1) & FLAG 2024 (Nf=2+1): pure FLAG 2024 Eq. (65) experimental inputs 0.21654(41), 0.27599(41).
+# - PDG 2026 Sec. 67 (Nf=2+1+1): PDG 2026 Eqs. (67.11)-(67.17) verbatim.
 KAON_SETS = [
     ("FLAG 2024 lat-IB (Nf=2+1+1)",  0.21656/0.9698, 0.00035/0.9698, (0.21656/0.9698)*(0.0017/0.9698), 0.23131, 0.00028, 0.00035),
     ("FLAG 2024 ChPT-IB (Nf=2+1+1)", 0.21654/0.9698, 0.00041/0.9698, (0.21654/0.9698)*(0.0017/0.9698), 0.23126, 0.00034, 0.00037),
     ("PDG 2026 Sec. 67 (Nf=2+1+1)",  0.21656/0.9698, 0.00035/0.9698, (0.21656/0.9698)*(0.0017/0.9698), 0.23108, 0.00029, 0.00042),
     ("FLAG 2024 (Nf=2+1)",           0.21654/0.9677, 0.00041/0.9677, (0.21654/0.9677)*(0.0027/0.9677), 0.27599/1.1916, 0.00041/1.1916, (0.27599/1.1916)*(0.0034/1.1916)),
 ]
+
+SCHUR_STATS = {"max_add_err": 0.0, "max_lin_err": 0.0, "max_nl_drift": 0.0}
 
 
 def sm_schur(Vud_b, sVud_b, VK3, sK3e, sK3l, rK2, sre, srl, rho):
@@ -1005,8 +1094,8 @@ def sm_schur(Vud_b, sVud_b, VK3, sK3e, sK3l, rK2, sre, srl, rho):
         d = obs_K - np.array([Vus, Vus / Vud])
         return float(d @ Cov_K_inv @ d)
 
-    res_m = minimize(c2m_fn, [0.2245], method="L-BFGS-B", bounds=[(0.15, 0.35)], options={"ftol": 1e-15, "gtol": 1e-14})
-    Vus_m = res_m.x[0]; Vud_m = np.sqrt(1.0 - Vus_m**2 - VUB2); c2m = res_m.fun
+    res_m = minimize_scalar(lambda Vus: c2m_fn([Vus]), bounds=(0.15, 0.35), method="bounded", options={"xatol": 1e-14})
+    Vus_m = float(res_m.x); Vud_m = np.sqrt(1.0 - Vus_m**2 - VUB2); c2m = float(res_m.fun)
     eps = 1e-6
     d2 = (c2m_fn([Vus_m + eps]) - 2.0 * c2m + c2m_fn([Vus_m - eps])) / eps**2
     sVus_m = np.sqrt(2.0 / d2); sVud_m = sVus_m * (Vus_m / Vud_m)
@@ -1015,11 +1104,34 @@ def sm_schur(Vud_b, sVud_b, VK3, sK3e, sK3l, rK2, sre, srl, rho):
         Vus = p[0]; Vud = np.sqrt(1.0 - Vus**2 - VUB2)
         return c2m_fn([Vus]) + ((Vud_b - Vud) / sVud_b)**2
 
-    res_f = minimize(c2f_fn, [Vus_m], method="L-BFGS-B", bounds=[(0.15, 0.35)], options={"ftol": 1e-15, "gtol": 1e-14})
-    c2f = res_f.fun
+    res_f = minimize_scalar(lambda Vus: c2f_fn([Vus]), bounds=(0.15, 0.35), method="bounded", options={"xatol": 1e-14})
+    c2f = float(res_f.fun)
     c2_bK_ex = c2f - c2m
     c2_bK_sc = (Vud_b - Vud_m)**2 / (sVud_b**2 + sVud_m**2)
-    assert abs(c2_bK_ex - c2_bK_sc) < 2e-3, f"Schur identity drift: {c2_bK_ex} vs {c2_bK_sc}"
+    # 1. Exact nonlinear additive identity: chi2_meson + chi2_beta-K == chi2_SM to machine precision
+    add_err = abs((c2m + c2_bK_ex) - c2f)
+    assert add_err < 1e-14, f"Additive decomposition error: {add_err}"
+    # 2. Exact algebraic linearized Gaussian Schur-complement identity around Vus_m (machine precision)
+    J_K = np.array([1.0, (1.0 - VUB2) / (Vud_m**3)])
+    r0 = np.array([VK3 - Vus_m, rK2 - Vus_m / Vud_m])
+    F_K = float(J_K @ Cov_K_inv @ J_K)
+    dVus_lin_K = float(J_K @ Cov_K_inv @ r0) / F_K
+    c2m_lin = float((r0 - J_K * dVus_lin_K) @ Cov_K_inv @ (r0 - J_K * dVus_lin_K))
+    sVud_lin = (1.0 / np.sqrt(F_K)) * (Vus_m / Vud_m)
+    Vud_m_lin = Vud_m - (Vus_m / Vud_m) * dVus_lin_K
+    J_b = -(Vus_m / Vud_m)
+    rb0 = Vud_b - Vud_m
+    dVus_lin_tot = (float(J_K @ Cov_K_inv @ r0) + J_b * rb0 / (sVud_b**2)) / (F_K + (J_b**2) / (sVud_b**2))
+    c2f_lin = float((r0 - J_K * dVus_lin_tot) @ Cov_K_inv @ (r0 - J_K * dVus_lin_tot)) + ((rb0 - J_b * dVus_lin_tot) / sVud_b)**2
+    c2_sc_lin = (Vud_b - Vud_m_lin)**2 / (sVud_b**2 + sVud_lin**2)
+    lin_err = abs((c2f_lin - c2m_lin) - c2_sc_lin)
+    assert lin_err < 1e-11, f"Exact linearized Schur identity failed: {lin_err}"
+    # 3. Nonlinear curvature drift between exact nonlinear c2_bK_ex and quadratic Schur formula c2_bK_sc
+    nl_drift = abs(c2_bK_ex - c2_bK_sc)
+    assert nl_drift < 2e-3, f"Schur identity drift: {c2_bK_ex} vs {c2_bK_sc}"
+    SCHUR_STATS["max_add_err"] = max(SCHUR_STATS["max_add_err"], add_err)
+    SCHUR_STATS["max_lin_err"] = max(SCHUR_STATS["max_lin_err"], lin_err)
+    SCHUR_STATS["max_nl_drift"] = max(SCHUR_STATS["max_nl_drift"], nl_drift)
     return Vus_m, sVus_m, Vud_m, sVud_m, c2m, c2f, c2_bK_ex
 
 
@@ -1048,6 +1160,14 @@ for kname, VK3, sK3e, sK3l, rK2, sre, srl in KAON_SETS:
         _, _, _, _, _, _, c2b_npd = sm_schur(V_npdg_d,  sV_npdg_d,  VK3, sK3e, sK3l, rK2, sre, srl, rho)
         print(f"    rho={rho:+.2f}: Vud_m={Vud_m:.5f}({sVud_m*1e5:2.0f}) | chi2_m={c2m:5.2f}({np.sqrt(c2m):.2f}s, p={chi2_dist.sf(c2m,1):.4f}) | "
               f"chi2_bK: PDG={c2b_pdg:4.2f} Nov57={c2b_nov:4.2f} Nov56={c2b_n56:4.2f} EFTd={c2b_eft:4.2f} EFTl={c2b_efl:4.2f} Jntd={c2b_jnd:4.2f} Jntl={c2b_jnl:4.2f} nPDG={c2b_npd:4.2f}")
+# Cross-check pure FLAG 2024 Eq. (65) |Vus|f+(0)=0.21654(41) + lat-IB 0.23131(45) sensitivity:
+_, _, _, _, c2m_f24_m, _, _ = sm_schur(0.97420, 0.00048, 0.21654/0.9698, 0.00041/0.9698, (0.21654/0.9698)*(0.0017/0.9698), 0.23131, 0.00028, 0.00035, -0.50)
+_, _, _, _, c2m_f24_0, _, _ = sm_schur(0.97420, 0.00048, 0.21654/0.9698, 0.00041/0.9698, (0.21654/0.9698)*(0.0017/0.9698), 0.23131, 0.00028, 0.00035,  0.00)
+_, _, _, _, c2m_f24_p, _, _ = sm_schur(0.97420, 0.00048, 0.21654/0.9698, 0.00041/0.9698, (0.21654/0.9698)*(0.0017/0.9698), 0.23131, 0.00028, 0.00035, +0.50)
+print(f"  [Sensitivity: pure FLAG24 Eq. (65) 0.21654(41) + lat-IB]: chi2_m(rho=0)={c2m_f24_0:.2f} ({np.sqrt(c2m_f24_0):.2f}s; "
+      f"rho in [-0.5,+0.5]: {np.sqrt(c2m_f24_m):.2f}-{np.sqrt(c2m_f24_p):.2f}s)")
+print(f"  Schur checks across all sets/rho: max |c2m+c2bK-c2SM|={SCHUR_STATS['max_add_err']:.2e}, "
+      f"max linearized Gaussian Schur residual={SCHUR_STATS['max_lin_err']:.2e}, max nonlinear curvature drift={SCHUR_STATS['max_nl_drift']:.2e}")
 
 SCENARIOS = [
     ("PDG 2026 Sec. 67 (HT20)",         0.97367,   0.00032),
@@ -1123,13 +1243,15 @@ for kidx in [0, 3]:
                     dK = np.array([VK3 - pk3, rK2 - pr])
                     return ((Vud_b - pb) / sVud_b)**2 + float(dK @ Cov_K_inv @ dK)
                 if model == "SM":
-                    res = minimize(obj, [0.2245], method="L-BFGS-B", bounds=[(0.15, 0.35)], options={"ftol": 1e-15, "gtol": 1e-14})
-                    return res.fun, res.x, [0.0]
+                    res = minimize_scalar(lambda Vus: obj([Vus]), bounds=(0.15, 0.35), method="bounded", options={"xatol": 1e-14})
+                    return float(res.fun), np.array([float(res.x)]), [0.0]
                 res = minimize(obj, [0.2245, 0.0], method="L-BFGS-B", bounds=[(0.15, 0.35), (-0.05, 0.05)], options={"ftol": 1e-15, "gtol": 1e-14})
                 _, errs, _ = numerical_cov(obj, res.x, np.array([1e-5, 1e-5]))
                 return res.fun, res.x, errs
 
             c2_sm, _, _ = fit_1p("SM")
+            _, _, _, _, c2m_chk, c2f_chk, c2bk_chk = sm_schur(Vud_b, sVud_b, VK3, sK3e, sK3l, rK2, sre, srl, rho)
+            assert abs(c2_sm - c2f_chk) < 1e-13 and abs(c2_sm - (c2m_chk + c2bk_chk)) < 1e-13, f"SM Schur sum mismatch: {c2_sm} vs {c2m_chk}+{c2bk_chk}"
             print(f"    {lbl:22s} | SM: chi2={c2_sm:5.2f} (p={chi2_dist.sf(c2_sm, 2):.4f})")
             for m in ["Univ_eL/eR", "Strange_eRs", "Pseudo_DeP"]:
                 c2_m, xm, em = fit_1p(m)

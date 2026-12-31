@@ -1,5 +1,5 @@
 ==============================================================================
-PART 1: EXACT OVERLAPPING-HEMISPHERE COVARIANCE & CRAMER-RAO PROJECTION BOUND
+PART 1: IDEALIZED OVERLAPPING-HEMISPHERE MODEL & FFP8 SCATTER AUDIT
 ==============================================================================
 Unmasked 48x48 hemisphere kernel K=1-gamma/pi: rank = 25/48 (23 exact zero even-parity modes)
 Exact continuum dipole share of non-monopole variance = 3*(1/2)^2 = 75.00% (48-pix grid: 75.98%)
@@ -14,84 +14,108 @@ Parity-odd and dipole variance fractions in Yeung & Chu (2022) 48 half-sky maps:
   Ase2t : odd_frac =  81.7%, dipole_frac =  67.4%
 
 At |b|>20 deg (f_sky=0.658, rank=25):
-  Physical GLS sig(d_h)/sig_f (Nside=2) = [0.9961 0.9961 0.7193] vs exact CRB [0.9866 0.9866 0.717 ] (efficiency >99%)
-  Physical GLS sig(d_h)/sig_f (Nside=1) = [1.0654 1.0655 0.7495] (Nside=1->2 std ratio = [0.9349 0.9349 0.9597])
-  Naive cosine (n_i.d) exact GLS bias diag = [0.1618 0.1616 1.4621] (6.2x equatorial suppression, 1.46x polar inflation)
-  Naive cosine (n_i.d) OLS std/sf = [0.7642 0.7643 1.0567], resp diag = [0.7672 0.7673 1.4686] (explaining sigma_z > sigma_x,y!)
+  Idealized physical GLS sig(d_h)/sig_f (Nside=2) = [0.9961 0.9961 0.7193] vs exact CRB [0.9866 0.9866 0.717 ]
+  Idealized physical GLS sig(d_h)/sig_f (Nside=1) = [1.0654 1.0655 0.7495] (N1->N2 ratio = [0.9349 0.9349 0.9597])
+  Naive cosine (n_i.d) exact GLS bias diag = [0.1618 0.1616 1.4621]
+  Naive cosine (n_i.d) OLS std/sf (Nside=2) = [0.7642 0.7643 1.0567], resp diag = [0.7672 0.7673 1.4686]
+  Naive cosine (n_i.d) OLS std/sf (Nside=1) = [0.8119 0.8125 1.1117]
+
+AUDIT OF ANALYTIC COVARIANCE SHORTFALL VS YEUNG & CHU FFP8 SIMULATIONS (Request 1):
+  FFP8 Fig. 6 deconv std/sf (Nside=1)     = [1.123  1.0379 1.944 ]
+  FFP8 rescaled to Nside=2                = [1.0499 0.9703 1.8657]
+  Ratio FFP8(N2-scaled) / Analytic OLS(N2)= [1.374 1.269 1.766]  (analytic OLS is 1.27-1.77x smaller!)
+  Ratio FFP8(N1-direct) / Analytic OLS(N1)= [1.383 1.277 1.749]  (analytic OLS is 1.28-1.75x smaller!)
 
 ==============================================================================
-PART 2: RESOLUTION OF YEUNG & CHU (2022) AND NG & CHU (2025)
+PART 2: SOLAR ABERRATION, MULTI-MODEL RESIDUAL CALIBRATION & HARMONIC MC
 ==============================================================================
-Exact conformal Lorentz aberration verified (max |dalpha/dalpha' - sin(a)/sin(a')| < 1e-6; shrinks toward +v_dip):
+Exact conformal Lorentz aberration verified (shrinks toward +v_dip):
   d_sky_aber(100*theta_MC) = [ 8.90e-05  8.50e-04 -9.58e-04]
   Sky amplitude = 0.001284 = 2.747 sigma_f toward -v_dip = (84.02, -48.25) deg
 
 FFP8 Fig. 6 absence-of-aberration test (100 sims, Nside=1):
   Fig. 6 sample mean/sf = [ 0.035 -0.096 -0.126] +- [0.112 0.104 0.194]
-  Mismatch vs aberrated expectation: chi2_3 = 115.4 (phys), 109.3 (OLS), 101.2 (naive) [all >10 sigma!]
-Internal Table I vs Fig. 6 (FFP8) discrepancy (BEFORE aberration):
-  Table I 100*theta_MC direction = (64.7, -35.5) deg -> only 19.1 deg from -v_dip!
-  Table I claimed std/sf = [0.963 0.738 1.241] (d_y=0.738 < unmasked CRB 0.866!)
-  Fig. 6 FFP8 deconv std/sf (N1) = [1.123 1.038 1.944]; N1->N2 scaled = [1.05  0.97  1.866]
+  Mismatch vs aberrated expectation: chi2_3 = 115.4 (phys), 109.3 (OLS), 101.2 (naive) [all >10 sigma]
+
+Internal Table I vs Fig. 6 (FFP8) discrepancy (BEFORE aberration subtraction):
+  Table I 100*theta_MC direction = (64.7, -35.5) deg (19.1 deg from -v_dip)
+  Table I claimed std/sf = [0.963 0.738 1.241] (d_y=0.738 < unmasked CRB 0.866)
   Variance underestimation factors: direct N1=[1.36 1.98 2.46], N1->N2 scaled=[1.19 1.73 2.26]
-  Sum z^2 drops 20.10 -> 10.29 (N1, p=0.0163) / 11.69 (N2-scaled, p=0.0085)
+  Raw sum z^2: 20.10 (Table I, p=0.00016) -> 11.69 (N2-scaled, p=0.0085) / 10.29 (N1, p=0.0163)
   Exact truncated [-4,4]^3 Bayes factor inflation: 64.8x (N1: 0.0041 -> 0.266), 37.0x (N2-scaled: 0.0041 -> 0.152)
 
-100*theta_MC raw vs aberration-subtracted across sky masks (exact physical masked model):
-  unmasked (f=1.00)     : ang(-v_dip)=15.2 deg | RAW chi2=16.42 (p=0.0009, K=0.0052) | ABER-SUB chi2=6.58 (p=0.0864, K_nn=0.62, K_nest=1.84, K_obsvar=0.77)
-  Gal |b|>15 (f=0.74)   : ang(-v_dip)=12.8 deg | RAW chi2=14.36 (p=0.0025, K=0.0125) | ABER-SUB chi2=4.77 (p=0.1895, K_nn=1.46, K_nest=4.36, K_obsvar=1.66)
-  Gal |b|>20 (f=0.66)   : ang(-v_dip)=14.9 deg | RAW chi2=13.97 (p=0.0029, K=0.0148) | ABER-SUB chi2=4.49 (p=0.2127, K_nn=1.62, K_nest=4.84, K_obsvar=1.82)
-  Gal |b|>25 (f=0.58)   : ang(-v_dip)=19.0 deg | RAW chi2=13.70 (p=0.0033, K=0.0167) | ABER-SUB chi2=4.41 (p=0.2203, K_nn=1.61, K_nest=4.82, K_obsvar=1.81)
-  Gal |b|>30 (f=0.50)   : ang(-v_dip)=22.7 deg | RAW chi2=13.75 (p=0.0033, K=0.0163) | ABER-SUB chi2=4.58 (p=0.2056, K_nn=1.41, K_nest=4.21, K_obsvar=1.60)
-  Planck-bulge (f=0.64) : ang(-v_dip)=15.7 deg | RAW chi2=13.48 (p=0.0037, K=0.0182) | ABER-SUB chi2=4.11 (p=0.2500, K_nn=1.92, K_nest=5.76, K_obsvar=2.11)
+COMPLETE MULTI-MODEL RESIDUAL 100*theta_MC CALIBRATION (Request 2 — all models side-by-side):
+  (Aberration is subtracted ONLY from 100*theta_MC.)
+  Table I diag errors (direct aber sub): raw chi2=20.10 (p=0.0002) -> res chi2= 9.54 (p=0.0229) | K_nest(L=2,3,4,6)=[0.13, 0.16, 0.32, 1.06]
+  Table I + FFP8 N2-scaled diag (dir)  : raw chi2=11.69 (p=0.0085) -> res chi2= 5.83 (p=0.1202) | K_nest(L=2,3,4,6)=[0.47, 0.58, 1.02, 3.14]
+  Table I + FFP8 N1-direct diag (dir)  : raw chi2=10.29 (p=0.0163) -> res chi2= 5.12 (p=0.1635) | K_nest(L=2,3,4,6)=[0.59, 0.73, 1.25, 3.78]
+  Analytic physical GLS (|b|>20)       : raw chi2=13.97 (p=0.0029) -> res chi2= 4.49 (p=0.2127) | K_nest(L=2,3,4,6)=[1.01, 2.18, 4.84, 16.24]
+  FFP8-rescaled physical GLS (|b|>20)  : raw chi2= 6.18 (p=0.1032) -> res chi2= 2.13 (p=0.5460) | K_nest(L=2,3,4,6)=[1.51, 2.69, 5.30, 17.22]
+  [Masked-OLS aber sub on Table I: Table I diag p=0.0143, FFP8 N2-scaled p=0.0886, FFP8 N1-direct p=0.1265]
+  [48-pix OLS cosine fit (masked aber sub): Analytic OLS cov p=0.2137, FFP8-rescaled OLS cov p=0.5475]
 
-Prior-width sensitivity of aberration-subtracted Bayes factor K at |b|>20 deg:
+100*theta_MC raw vs aberration-subtracted across sky masks (idealized analytic model):
+  unmasked (f=1.00)     : ang(-v_dip)=15.2 deg | RAW chi2=16.42 (p=0.0009, K=0.0052) | ABER-SUB chi2=6.58 (p=0.0864, K_nn=0.62, K_nest=1.84)
+  Gal |b|>15 (f=0.74)   : ang(-v_dip)=12.8 deg | RAW chi2=14.36 (p=0.0025, K=0.0125) | ABER-SUB chi2=4.77 (p=0.1895, K_nn=1.46, K_nest=4.36)
+  Gal |b|>20 (f=0.66)   : ang(-v_dip)=14.9 deg | RAW chi2=13.97 (p=0.0029, K=0.0148) | ABER-SUB chi2=4.49 (p=0.2127, K_nn=1.62, K_nest=4.84)
+  Gal |b|>25 (f=0.58)   : ang(-v_dip)=19.0 deg | RAW chi2=13.70 (p=0.0033, K=0.0167) | ABER-SUB chi2=4.41 (p=0.2203, K_nn=1.61, K_nest=4.82)
+  Gal |b|>30 (f=0.50)   : ang(-v_dip)=22.7 deg | RAW chi2=13.75 (p=0.0033, K=0.0163) | ABER-SUB chi2=4.58 (p=0.2056, K_nn=1.41, K_nest=4.21)
+  Planck-bulge (f=0.64) : ang(-v_dip)=15.7 deg | RAW chi2=13.48 (p=0.0037, K=0.0182) | ABER-SUB chi2=4.11 (p=0.2500, K_nn=1.92, K_nest=5.76)
+
+Prior-width sensitivity of aberration-subtracted Bayes factor K at |b|>20 deg (analytic model):
   Uniform [-2, +2] sig_f: K_non-nested =  0.34, K_nested =  1.01
   Uniform [-3, +3] sig_f: K_non-nested =  0.73, K_nested =  2.18
   Uniform [-4, +4] sig_f: K_non-nested =  1.62, K_nested =  4.84
   Uniform [-6, +6] sig_f: K_non-nested =  5.44, K_nested = 16.24
   Uniform [-8, +8] sig_f: K_non-nested = 12.89, K_nested = 38.51
 
-All 6 individual parameters in Yeung & Chu (2022) at |b|>20 deg (exact physical masked model):
-  ombh2 : (l,b)=( 96.1,-25.5) | |d_sky|/p=4.522% | chi2_3= 5.67 (p=0.1288) | K_nn=0.856, K_nest=2.73
-  omch2 : (l,b)=(257.3, +0.6) | |d_sky|/p=7.280% | chi2_3= 4.39 (p=0.2226) | K_nn=1.633, K_nest=5.21
-  ns    : (l,b)=( 55.2, -1.8) | |d_sky|/p=3.245% | chi2_3= 7.22 (p=0.0651) | K_nn=0.408, K_nest=1.28
-  H0    : (l,b)=( 84.4,-13.0) | |d_sky|/p=6.832% | chi2_3= 6.40 (p=0.0937) | K_nn=0.614, K_nest=1.96
-  theta : (l,b)=(102.3,-40.9) | |d_sky|/p=0.283% | chi2_3=13.97 (p=0.0029) | K_nn=0.015, K_nest=0.04
-  Ase2t : (l,b)=(229.4, -5.3) | |d_sky|/p=2.967% | chi2_3= 4.38 (p=0.2235) | K_nn=1.806, K_nest=5.16
+All 6 individual parameters in Yeung & Chu (2022) — NO aberration subtracted (raw):
+  ombh2 : (l,b)=( 96.1,-25.5) | Analytic chi2= 5.67 (p=0.1288, K_nest(4)=2.73) | FFP8-resc p=0.3917 | Table-I-diag p=0.6912
+  omch2 : (l,b)=(257.3, +0.6) | Analytic chi2= 4.39 (p=0.2226, K_nest(4)=5.21) | FFP8-resc p=0.4397 | Table-I-diag p=0.3164
+  ns    : (l,b)=( 55.2, -1.8) | Analytic chi2= 7.22 (p=0.0651, K_nest(4)=1.28) | FFP8-resc p=0.2342 | Table-I-diag p=0.2656
+  H0    : (l,b)=( 84.4,-13.0) | Analytic chi2= 6.40 (p=0.0937, K_nest(4)=1.96) | FFP8-resc p=0.2852 | Table-I-diag p=0.1295
+  theta : (l,b)=(102.3,-40.9) | Analytic chi2=13.97 (p=0.0029, K_nest(4)=0.04) | FFP8-resc p=0.1032 | Table-I-diag p=0.0002
+  Ase2t : (l,b)=(229.4, -5.3) | Analytic chi2= 4.38 (p=0.2235, K_nest(4)=5.16) | FFP8-resc p=0.4699 | Table-I-diag p=0.1116
 
-5-Parameter Multivariate Dipole Test (15 dof, official Planck 2018 TT covmat, |b|>20 deg):
-  RAW:             chi2_15 = 25.54 (p = 0.0432)
-  ABER(theta):     chi2_15 = 17.12 (p = 0.3117)
-  ABER(theta+mod): chi2_15 = 17.16 (p = 0.3097)
+5-Parameter Multivariate Dipole Test (15 dof, Planck 2018 TT covmat, |b|>20 deg):
+  Analytic cov — RAW: 25.54 (p=0.0432) | ABER(theta only): 17.12 (p=0.3117) | ABER(theta+mod): 17.16 (p=0.3097)
+  FFP8-resc cov— RAW: 11.98 (p=0.6808) | ABER(theta only): 8.82 (p=0.8866)
+
+Synthetic harmonic-space (a_lm, L<=120, N_iso=200, N_aber=60, exact beta_solar) masked half-sky MC (6.5s):
+  Map-level Lorentz aberration shift vs analytic R_sky*(-beta*v_dip): r = 0.99887, amp ratio = 0.9474
+  Empirical mean half-sky var/sf^2 = 2.143 vs idealized overlap = 2.005 (ratio = 1.069)
+  OLS cosine std/sf: emp = [0.76  0.894 1.124] vs idealized = [0.806 0.806 1.136] (eq ratio = 1.030, z ratio = 0.989)
+  Phys GLS  std/sf:  emp = [0.997 1.173 0.736] vs idealized = [1.058 1.058 0.744] (eq ratio = 1.029, z ratio = 0.989)
+  -> Idealized cosmic-variance a_lm skies match overlap dipole scatter within ~4%, showing the 1.27-1.77x FFP8 excess stems from real Planck mask/noise/pipeline effects!
 
 ==============================================================================
-PART 3: UNIFIED 3-GEOMETRY PROJECTION OF SOLAR ABERRATION & DOPPLER MODULATION
+PART 3: 3-GEOMETRY FISHER/MODEL PROJECTIONS OF ABERRATION & MODULATION
 ==============================================================================
 Flat-LCDM implicit Jacobian: dH0/dwb=+834.7, dH0/dwc=-352.8, dH0/d(100theta_*)=+334.9
 Implied Solar-aberration sky dipole on H0 (fixed wb,wc): 0.4300 km/s/Mpc (0.638%) toward -v_dip
 
 Geometry 1 — Yeung & Chu (2022) 48 half-skies (R=90 deg, b_1=0.500, |b|>20 deg, TT):
-  100*theta_MC aber: |d_sky|/sf=2.747 -> 1D SNR=1.69 sigma (Delta chi2 removed from data = 9.48)
+  100*theta_MC aber: |d_sky|/sf=2.747 -> 1D SNR=1.69 sigma (analytic Delta chi2 removed = 9.48)
   H0 aber:           |d_sky|/sf=0.461 -> 1D SNR=0.28 sigma
   Ase2t mod(143GHz): |d_sky|/sf=0.677 -> 1D SNR=0.42 sigma
 
-Geometry 2 — Planck PR4 (2504.05597) 12 disjoint Nside=1 patches (<r.n_p>=0.9111, TTTEEE):
-  H0 aber (sig=0.50):        mf_amp=0.392 km/s/Mpc toward -v_dip | 1-real SNR=0.47 sigma | 600-sim mf SNR=11.5 sigma
-  As mod (143GHz, sig=0.33%):mf_amp=9.345e-12 (+-0.0093e-9 around 2.120e-9) toward +v_dip | 1-real SNR=0.80 sigma | 600-sim mf SNR=19.6 sigma
-  100*theta_MC (if fitted):  1-real SNR=2.33 sigma | 600-sim mf SNR=57.2 sigma
+Geometry 2 — OUR OWN Fisher/model projections for PR4 12-patch geometry (<r.n_p>=0.9111, TTTEEE):
+  [Note: 2504.05597 itself reports a dipolar A_s mean field aligned with the CMB dipole, notes Doppler boosting as a contributing factor, and subtracts the mean field; SNRs below are our projections, not detections reported there.]
+  Projected H0 aber (sig=0.50):        mf_amp=0.392 km/s/Mpc toward -v_dip | 1-real SNR=0.47 sigma | 600-sim projected SNR=11.5 sigma
+  Projected As mod (143GHz, sig=0.33%):mf_amp=9.345e-12 (+-0.0093e-9 around 2.120e-9) toward +v_dip | 1-real SNR=0.80 sigma | 600-sim projected SNR=19.6 sigma
+  Counterfactual 100*theta_MC:         1-real SNR=2.33 sigma | 600-sim projected SNR=57.2 sigma
 
 Geometry 3 — Fosalba & Gaztanaga (2021) 60-deg discs (R=30 deg, b_1=0.9330, b_1^2=0.8705):
   H0 aber: sky amp=0.638% -> C1_aber=0.495 (2.2% of sim mean ~22.5)
   As mod (b_eff=1.5..2.5): C1_mod=0.166..0.462 (4.8%..13.2% of sim mean ~3.5)
 
 ==============================================================================
-PART 4: EXACT RECALIBRATION OF FOSALBA & GAZTANAGA (2021, p = 3.1e-9)
+PART 4: FOSALBA & GAZTANAGA (2021) ALGEBRAIC +d BIAS & WISHART SENSITIVITY
 ==============================================================================
 60-deg disc top-hat window b_l^2(30 deg): C2/C1=0.750, C3/C1=0.473, C4/C1=0.237, C6/C1=0.0132
   Fraction of isotropic white-noise variance in l=1..2: 42.2%, l=1..4: 76.2%
 Exact algebraic shift identity verified to < 1e-11: mean(Delta chi2_i) == Q_data + ((N-1)/N)*d
-Official Planck TT (fixed tau, cal): r(omch2, H0)=-0.963, r(omch2, As)=+0.925, r(H0, As)=-0.855
+Stand-in Planck TT (fixed tau, cal) R_FG: r(omch2,H0)=-0.963, r(omch2,As)=+0.925, r(H0,As)=-0.855
 
 FG2021 single-parameter recalibration (d=2, N_sim=300):
   omch2 : FG_mean= 7.33 (p_FG=2.56e-02) -> Q_d= 5.34 | p_Gauss=6.94e-02 | p_W(inf)=7.55e-02 | p_W(N=300)=8.06e-02 (   3.1x)
@@ -102,25 +126,30 @@ FG2021 single-parameter recalibration (d=2, N_sim=300):
   Aps   : FG_mean= 6.70 (p_FG=3.51e-02) -> Q_d= 4.71 | p_Gauss=9.51e-02 | p_W(inf)=8.92e-02 | p_W(N=300)=9.33e-02 (   2.7x)
   Correlation paradox check: r(omch2,As)=0.925 -> rho=r^2=0.856, 1/(1-rho)=6.92x
 
-FG2021 combined 5-parameter recalibration (d=10, FG_mean=60.35 -> Q_data=50.38, N_ens=50000):
+FG2021 combined 5-parameter Wishart sensitivity (d=10, FG_mean=60.35 -> Q_data=50.38, N_sim=300, N_ens=50000):
+  [Note: Full-sky Planck TT correlations are used as a model stand-in for FG2021's disc-map correlations.]
   FG claimed Gaussian chi2_10(60.35): p = 3.111e-09 (diag sum 65.37 -> 3.444e-10)
   After +10 algebraic fix only:       p = 2.269e-07 (72.9x)
-  Independent R = I_5                       : p_W(inf) = 2.7200e-03 (8.74e+05x) | p_W(N=300) = 3.6600e-03 (1.18e+06x) | Q_fin 95/99% = 24.9/40.0
-  Official Planck TT (fixed tau, cal) R_FG  : p_W(inf) = 4.0400e-03 (1.30e+06x) | p_W(N=300) = 5.2400e-03 (1.68e+06x) | Q_fin 95/99% = 26.4/43.1
+  Independent R = I_5                     : p_W(inf)=2.7400e-03 | p_W(N=300)=3.6800e-03 (1.18e+06x) | Q95/99=25.4/40.1
+  Half-correlated 0.5*R_FG + 0.5*I        : p_W(inf)=3.8000e-03 | p_W(N=300)=5.1000e-03 (1.64e+06x) | Q95/99=26.3/42.0
+  Planck TT marginalized (free tau,cal)   : p_W(inf)=3.5800e-03 | p_W(N=300)=4.7400e-03 (1.52e+06x) | Q95/99=25.9/42.1
+  Planck TT fixed (tau,cal) R_FG          : p_W(inf)=4.1000e-03 | p_W(N=300)=5.5600e-03 (1.79e+06x) | Q95/99=26.6/43.5
+  Strong disc-like (90% PC1 + 10% I)      : p_W(inf)=4.4800e-03 | p_W(N=300)=6.1600e-03 (1.98e+06x) | Q95/99=26.8/44.3
+  Masked f_sky=0.76 bulge + R_FG          : p_W(inf)=   n/a    | p_W(N=300)=7.0600e-03 (2.27e+06x) | Q95/99=27.3/46.5
 
 ==============================================================================
 PART 5: CORRELATED LOOK-ELSEWHERE CALIBRATION OF PLANCK PR4 (2504.05597)
 ==============================================================================
-Planck 2018 TTTEEE (fixed tau, cal) vs PR4 Table 2 sigma ratios [omch2,ombh2,H0,ns,lnAs]: [1.192 1.115 1.169 1.133 1.109]
+Stand-in Planck 2018 TTTEEE (fixed tau, cal) vs PR4 Table 2 sigma ratios [omch2,ombh2,H0,ns,lnAs]: [1.192 1.115 1.169 1.133 1.109]
 Normalized 12-patch PR4 dipole covariance diag = [1.105 0.965 0.929]
-  Main TTTEEE A_s (fixed tau, 5/600)  : single PTE= 0.83% -> LEE p_global= 2.87% (N_eff=3.48/5)
-  TTTEEE A_s (lmax_EE=1000)           : single PTE= 1.50% -> LEE p_global= 4.93% (N_eff=3.35/5)
-  Free-tau A_s e^{-2tau}              : single PTE= 2.00% -> LEE p_global= 6.40% (N_eff=3.27/5)
-  TTTEEE A_s (lmin=62)                : single PTE= 2.70% -> LEE p_global= 8.47% (N_eff=3.23/5)
-  Main TTTEEE n_s                     : single PTE= 5.83% -> LEE p_global=16.83% (N_eff=3.07/5)
+  Main TTTEEE A_s (fixed tau, 5/600)  : single PTE= 0.83% -> LEE p_global= 2.85% (N_eff=3.45/5)
+  TTTEEE A_s (lmax_EE=1000)           : single PTE= 1.50% -> LEE p_global= 4.90% (N_eff=3.33/5)
+  Free-tau A_s e^{-2tau}              : single PTE= 2.00% -> LEE p_global= 6.35% (N_eff=3.25/5)
+  TTTEEE A_s (lmin=62)                : single PTE= 2.70% -> LEE p_global= 8.37% (N_eff=3.19/5)
+  Main TTTEEE n_s                     : single PTE= 5.83% -> LEE p_global=16.72% (N_eff=3.04/5)
 
 Correlated 5-param Fisher combined test for PR4 (2504.05597 Table 3):
-  TTTEEE (Planck TTTEEE covmat): stat = 24.28 -> correlated p_global = 5.62%
-  Only T (Planck TT covmat):     stat = 5.84 -> correlated p_global = 63.48%
+  TTTEEE (Planck TTTEEE covmat): stat = 24.28 -> correlated p_global = 5.60%
+  Only T (Planck TT covmat):     stat = 5.84 -> correlated p_global = 63.45%
 
-ALL ASSERTIONS PASSED in 29.15s.
+ALL ASSERTIONS PASSED in 57.39s.

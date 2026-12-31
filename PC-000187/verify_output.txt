@@ -38,7 +38,7 @@ Table 15 (tab:phase4, Pbar*t) max |calc - tab| across 12 nuclei: 0.31 s (< 0.01%
     +Crosas26 + Lat gV    : EM=0.97436( 47) gp=+0.37 gn=-0.88 | SAT=0.97414( 41) gp=+0.12 gn=-0.30
     +Crosas26+XSN25+Lat   : EM=0.97426( 55) gp=+0.08 gn=-0.88 | SAT=0.97402( 47) gp=-0.01 gn=-0.41
 
-(b) Full EFT (2D) EM/SAT-averaged error budgets (following 2611.18843 Eq. 56):
+(b) Full EFT (2D) EM/SAT-averaged error budgets (reproducing 2611.18843 Eq. 56):
   Novario26 baseline (Eq. 56) : Vud=0.97420(44)st(12)gV(1)mu(4)CC(9)U(11)chi => TOT=48x10^-5
   EFT2D+Crosas26+HT20 [disp]  : Vud=0.97418(44)st(12)gV(1)mu(4)CC(9)U(11)chi => TOT=48x10^-5
   EFT2D+Crosas26+XSN25[disp]  : Vud=0.97407(51)st(12)gV(1)mu(3)CC(17)U(12)chi => TOT=57x10^-5
@@ -74,12 +74,13 @@ Table 15 (tab:phase4, Pbar*t) max |calc - tab| across 12 nuclei: 0.31 s (< 0.01%
     Isospin cT*(1+2Tz)    : c=-0.00002, mean_shift=-0.007e-3, chi2=36.64 (dchi2=+34.41, p=0.0001)
 
 ================================================================================
-3. COMPLETE AUDIT & ZENODO REFIT: WU ET AL. (2612.03502) VS NOVARIO ET AL. (2611.18843)
+3. COMPLETE AUDIT & CONTROL REFIT: WU ET AL. (2612.03502) VS NOVARIO ET AL. (2611.18843)
 ================================================================================
 
-(a) Exact Lambda-invariance verification (54Co, Z=26):
+(a) Exact Lambda-invariance verification (54Co, Z=26; 74Rb, Z=36):
   True EFT d(ln Gamma)/d(ln Lambda) = 5.20e-14 (exact zero)
-  Wu et al. d(ln Gamma)/d(ln Lambda) = +34.6601e-3 (analytic: +34.6601e-3)
+  Wu et al. 54Co d(ln Gamma)/d(ln Lambda) = +34.6601e-3 (analytic: +34.6601e-3)
+  Wu et al. 74Rb d(ln Gamma)/d(ln Lambda) = +67.1622e-3 (3-body: +67.0967e-3 + 2-body 1/gV: +0.0655e-3)
 
 (b) Complete 6-correction decomposition (EFT_Novario - Wu26) across all 11 Wu transitions [10^-3]:
 Nucl   Z  P_ex-1   P_mod  L0sub   3b_EM   3b_ad   1/gV |  Sum5_ad  Net6_EM  Net6_ad | dVud6_EM dVud6_ad
@@ -95,32 +96,42 @@ Nucl   Z  P_ex-1   P_mod  L0sub   3b_EM   3b_ad   1/gV |  Sum5_ad  Net6_EM  Net6
 62Ga  30 +18.292 +18.292 +4.643 -21.209 -23.149 +0.606 |   -8.713   -2.311   -4.251 |  +11.25e-4  +20.69e-4
 74Rb  36 +25.909 +25.909 +6.842 -31.470 -34.280 +0.883 |  -14.149   -4.678   -7.488 |  +22.77e-4  +36.45e-4
 
-(c) Complete refits of Wu et al. Zenodo data (11, 10, 8, and 7 transitions) with ALL 6 corrections:
-  Wu EM  11-nuc baseline (unconst 2A)        : Vud=0.97305( 80.3)  gp=+0.34(1.23)  gn=+0.56(0.87)  chi2= 5.76/8
-  Wu EM  11-nuc baseline (prior=1 2D)        : Vud=0.97330( 52.7)  gp=+0.09(0.77)  gn=+0.30(0.64)  chi2= 5.96/10
-  Wu EM  11-nuc baseline (g=0 0A)            : Vud=0.97352(  7.9)  gp=+0.00(0.00)  gn=+0.00(0.00)  chi2= 6.18/10
-  Wu EM  11-nuc + 6 corr EM-3b (unconst)     : Vud=0.97250(122.6)  gp=+1.46(1.92)  gn=+1.08(1.17)  chi2= 1.49/8
-  Wu EM  11-nuc + 6 corr EM-3b (prior=1)     : Vud=0.97338( 58.9)  gp=+0.22(0.87)  gn=+0.34(0.71)  chi2= 2.18/10
-  Wu EM  11-nuc + 6 corr EM-3b (g=0)         : Vud=0.97366( 12.4)  gp=+0.00(0.00)  gn=+0.00(0.00)  chi2= 2.43/10
-  Wu EM  11-nuc + 6 corr Ad-3b (unconst)     : Vud=0.97171(122.4)  gp=+2.99(1.92)  gn=+1.83(1.17)  chi2= 4.41/8
-  Wu EM  11-nuc + 6 corr Ad-3b (prior=1)     : Vud=0.97338( 58.8)  gp=+0.50(0.86)  gn=+0.50(0.71)  chi2= 6.83/10
-  Wu EM  11-nuc + 6 corr Ad-3b (g=0)         : Vud=0.97386( 12.4)  gp=+0.00(0.00)  gn=+0.00(0.00)  chi2= 7.52/10
-  Wu EM  10-nuc (no 10C) + 6 corr EM-3b (2C) : Vud=0.97298(151.0)  gp=+1.15(2.00)  gn=+0.49(1.59)  chi2= 1.20/7
-  Wu EM  10-nuc (no 10C) + 6 corr EM-3b (2D) : Vud=0.97359( 64.0)  gp=+0.22(0.87)  gn=+0.02(0.80)  chi2= 1.46/9
-  Wu EM   8-ov baseline (unconst)            : Vud=0.97314( 82.0)  gp=+0.25(1.28)  gn=+0.48(0.89)  chi2= 4.89/5
-  Wu EM   8-ov + 6 corr EM-3b (unconst)      : Vud=0.97262(128.5)  gp=+1.41(2.08)  gn=+0.91(1.20)  chi2= 0.94/5
-  Wu EM   8-ov + 6 corr EM-3b (prior=1)      : Vud=0.97343( 59.2)  gp=+0.20(0.88)  gn=+0.26(0.72)  chi2= 1.46/7
-  Wu EM   8-ov + 6 corr Ad-3b (prior=1)      : Vud=0.97345( 59.2)  gp=+0.47(0.88)  gn=+0.37(0.72)  chi2= 4.63/7
-  Wu EM   7-ov (no 10C) baseline (2C)        : Vud=0.97341( 93.2)  gp=+0.21(1.29)  gn=+0.08(1.10)  chi2= 4.51/4
-  Wu EM   7-ov (no 10C) + 6 corr EM-3b (2C)  : Vud=0.97328(158.2)  gp=+1.00(2.15)  gn=+0.08(1.67)  chi2= 0.43/4
-  Wu EM   7-ov (no 10C) + 6 corr EM-3b (2D)  : Vud=0.97366( 64.5)  gp=+0.21(0.88)  gn=-0.09(0.82)  chi2= 0.64/6
-  Wu EM   7-ov (no 10C) + 6 corr Ad-3b (2D)  : Vud=0.97374( 64.5)  gp=+0.49(0.88)  gn=-0.07(0.82)  chi2= 3.32/6
-  Wu EM   7-ov (no 10C) + 6 corr EM-3b (0C)  : Vud=0.97368( 12.8)  gp=+0.00(0.00)  gn=+0.00(0.00)  chi2= 0.72/6
-  Wu EM   7-ov (no 10C) + 6 corr Ad-3b (0C)  : Vud=0.97387( 12.8)  gp=+0.00(0.00)  gn=+0.00(0.00)  chi2= 3.67/6
-  Wu GO  11-nuc baseline (unconst 2A)        : Vud=0.97350( 92.0)  gp=-1.00(1.43)  gn=+0.55(1.06)  chi2= 7.65/8
-  Wu GO  11-nuc + 6 corr EM-3b (unconst)     : Vud=0.97262(136.6)  gp=+0.72(2.19)  gn=+1.39(1.42)  chi2= 1.16/8
-  Wu GO  11-nuc + 6 corr EM-3b (prior=1)     : Vud=0.97337( 57.4)  gp=-0.03(0.88)  gn=+0.48(0.76)  chi2= 1.80/10
-  Wu GO  11-nuc + 6 corr Ad-3b (prior=1)     : Vud=0.97344( 57.4)  gp=+0.17(0.88)  gn=+0.59(0.76)  chi2= 3.73/10
+(c) Complete refits of Wu et al. Zenodo data: UNCORRECTED controls vs ALL 6 corrections (11, 10, 8, 7 transitions):
+  Wu EM  11-nuc UNCORR (unconst 2A)           : Vud=0.97305( 80.3)  gp=+0.34(1.23)  gn=+0.56(0.87)  chi2= 5.76/8
+  Wu EM  11-nuc UNCORR (prior=1 2D)           : Vud=0.97330( 52.7)  gp=+0.09(0.77)  gn=+0.30(0.64)  chi2= 5.96/10
+  Wu EM  11-nuc UNCORR (g=0 0A)               : Vud=0.97352(  7.9)  gp=+0.00(0.00)  gn=+0.00(0.00)  chi2= 6.18/10
+  Wu EM  11-nuc + 6 corr EM-3b (unconst 2A)   : Vud=0.97250(122.6)  gp=+1.46(1.92)  gn=+1.08(1.17)  chi2= 1.49/8
+  Wu EM  11-nuc + 6 corr EM-3b (prior=1 2D)   : Vud=0.97338( 58.9)  gp=+0.22(0.87)  gn=+0.34(0.71)  chi2= 2.18/10
+  Wu EM  11-nuc + 6 corr EM-3b (g=0 0A)       : Vud=0.97366( 12.4)  gp=+0.00(0.00)  gn=+0.00(0.00)  chi2= 2.43/10
+  Wu EM  11-nuc + 6 corr Ad-3b (unconst 2A)   : Vud=0.97171(122.4)  gp=+2.99(1.92)  gn=+1.83(1.17)  chi2= 4.41/8
+  Wu EM  11-nuc + 6 corr Ad-3b (prior=1 2D)   : Vud=0.97338( 58.8)  gp=+0.50(0.86)  gn=+0.50(0.71)  chi2= 6.83/10
+  Wu EM  10-nuc (no 10C) UNCORR (2C)          : Vud=0.97329( 90.9)  gp=+0.30(1.24)  gn=+0.22(1.06)  chi2= 5.46/7
+  Wu EM  10-nuc (no 10C) UNCORR (2D)          : Vud=0.97344( 56.6)  gp=+0.10(0.77)  gn=+0.08(0.72)  chi2= 5.51/9
+  Wu EM  10-nuc (no 10C) + 6 corr EM-3b (2C)  : Vud=0.97298(151.0)  gp=+1.15(2.00)  gn=+0.49(1.59)  chi2= 1.20/7
+  Wu EM  10-nuc (no 10C) + 6 corr EM-3b (2D)  : Vud=0.97359( 64.0)  gp=+0.22(0.87)  gn=+0.02(0.80)  chi2= 1.46/9
+  Wu EM   8-ov UNCORR (unconst)               : Vud=0.97314( 82.0)  gp=+0.25(1.28)  gn=+0.48(0.89)  chi2= 4.89/5
+  Wu EM   8-ov UNCORR (prior=1 2D)            : Vud=0.97334( 53.1)  gp=+0.06(0.78)  gn=+0.26(0.65)  chi2= 5.03/7
+  Wu EM   8-ov UNCORR (g=0)                   : Vud=0.97353(  7.9)  gp=+0.00(0.00)  gn=+0.00(0.00)  chi2= 5.18/7
+  Wu EM   8-ov + 6 corr EM-3b (unconst)       : Vud=0.97262(128.5)  gp=+1.41(2.08)  gn=+0.91(1.20)  chi2= 0.94/5
+  Wu EM   8-ov + 6 corr EM-3b (prior=1 2D)    : Vud=0.97343( 59.2)  gp=+0.20(0.88)  gn=+0.26(0.72)  chi2= 1.46/7
+  Wu EM   8-ov + 6 corr Ad-3b (unconst)       : Vud=0.97185(128.3)  gp=+3.02(2.08)  gn=+1.56(1.21)  chi2= 2.62/5
+  Wu EM   8-ov + 6 corr Ad-3b (prior=1 2D)    : Vud=0.97345( 59.2)  gp=+0.47(0.88)  gn=+0.37(0.72)  chi2= 4.63/7
+  Wu EM   7-ov (no 10C) UNCORR (unconst 2C)   : Vud=0.97341( 93.2)  gp=+0.21(1.29)  gn=+0.08(1.10)  chi2= 4.51/4
+  Wu EM   7-ov (no 10C) UNCORR (prior=1 2D)   : Vud=0.97349( 57.2)  gp=+0.08(0.78)  gn=+0.02(0.73)  chi2= 4.52/6
+  Wu EM   7-ov (no 10C) UNCORR (g=0 0C)       : Vud=0.97353(  8.0)  gp=+0.00(0.00)  gn=+0.00(0.00)  chi2= 4.53/6
+  Wu EM   7-ov (no 10C) + 6 corr EM-3b (2C)   : Vud=0.97328(158.2)  gp=+1.00(2.15)  gn=+0.08(1.67)  chi2= 0.43/4
+  Wu EM   7-ov (no 10C) + 6 corr EM-3b (2D)   : Vud=0.97366( 64.5)  gp=+0.21(0.88)  gn=-0.09(0.82)  chi2= 0.64/6
+  Wu EM   7-ov (no 10C) + 6 corr Ad-3b (2C)   : Vud=0.97252(157.9)  gp=+2.61(2.15)  gn=+0.72(1.67)  chi2= 2.09/4
+  Wu EM   7-ov (no 10C) + 6 corr Ad-3b (2D)   : Vud=0.97374( 64.5)  gp=+0.49(0.88)  gn=-0.07(0.82)  chi2= 3.32/6
+  Wu EM   7-ov (no 10C) + 6 corr EM-3b (0C)   : Vud=0.97368( 12.8)  gp=+0.00(0.00)  gn=+0.00(0.00)  chi2= 0.72/6
+  Wu GO  11-nuc UNCORR (unconst 2A)           : Vud=0.97350( 92.0)  gp=-1.00(1.43)  gn=+0.55(1.06)  chi2= 7.65/8
+  Wu GO  11-nuc UNCORR (prior=1 2D)           : Vud=0.97340( 53.0)  gp=-0.41(0.81)  gn=+0.39(0.70)  chi2= 8.28/10
+  Wu GO  11-nuc + 6 corr EM-3b (unconst 2A)   : Vud=0.97262(136.6)  gp=+0.72(2.19)  gn=+1.39(1.42)  chi2= 1.16/8
+  Wu GO  11-nuc + 6 corr EM-3b (prior=1 2D)   : Vud=0.97337( 57.4)  gp=-0.03(0.88)  gn=+0.48(0.76)  chi2= 1.80/10
+  Wu GO   8-ov UNCORR (prior=1 2D)            : Vud=0.97342( 53.3)  gp=-0.44(0.82)  gn=+0.38(0.71)  chi2= 5.98/7
+  Wu GO   8-ov + 6 corr EM-3b (prior=1 2D)    : Vud=0.97339( 57.6)  gp=-0.02(0.90)  gn=+0.44(0.77)  chi2= 1.57/7
+  Wu GO   7-ov (no 10C) UNCORR (prior=1 2D)   : Vud=0.97356( 56.2)  gp=-0.41(0.82)  gn=+0.13(0.78)  chi2= 5.37/6
+  Wu GO   7-ov (no 10C) + 6 corr EM-3b (2D)   : Vud=0.97360( 61.1)  gp=+0.04(0.90)  gn=+0.08(0.85)  chi2= 0.55/6
 
 (d) Apples-to-apples Novario et al. (CCSDT-1) fits on identical 8-ov / 7-ov subsets & 14O bridge:
   Nov EM  8-overlap                  (0C): Vud=0.97378( 18.0)  gp=+0.00(0.00)  gn=+0.00(0.00)  chi2= 4.23/7
@@ -145,9 +156,36 @@ Nucl   Z  P_ex-1   P_mod  L0sub   3b_EM   3b_ad   1/gV |  Sum5_ad  Net6_EM  Net6
   Nov EM  Full 11 (Novario baseline) (2D): Vud=0.97431( 47.2)  gp=+0.37(0.94)  gn=-0.88(0.62)  chi2= 3.91/8
   Nov SAT Full 11 (Novario baseline) (0C): Vud=0.97404( 12.2)  gp=+0.00(0.00)  gn=+0.00(0.00)  chi2= 2.25/10
   Nov SAT Full 11 (Novario baseline) (2D): Vud=0.97409( 40.9)  gp=+0.12(0.98)  gn=-0.30(0.78)  chi2= 2.08/8
+
+(e) Side-by-side Wu/Novario control audit (uncorrected vs corrected, sigma=1 prior vs unconstrained):
+  [8-ov, sigma=1 prior (2D)]
+    Wu EM UNCORR (control)  : 0.97334(53.1)  chi2=5.03 | diff vs Nov EM = -0.00011, vs Nov SAT = -0.00029
+    Wu EM +6corr (EM-3b)    : 0.97343(59.2)  chi2=1.46 | diff vs Nov EM = -0.00002, vs Nov SAT = -0.00021 (shift from control = +0.00009)
+    Wu EM +6corr (Ad-3b)    : 0.97345(59.2)  chi2=4.63 | diff vs Nov EM = +0.00000, vs Nov SAT = -0.00018 (shift from control = +0.00011)
+    Novario EM  (2D)        : 0.97345(59.9)  chi2=3.85
+    Novario SAT (2D)        : 0.97364(49.9)  chi2=4.83
+  [8-ov, UNCONSTRAINED (2A/2C)]
+    Wu EM UNCORR (control)  : 0.97314( 82.0) chi2=4.89 | diff vs Nov EM = +0.00197, vs Nov SAT = +0.00239
+    Wu EM +6corr (EM-3b)    : 0.97262(128.5) chi2=0.94 | diff vs Nov EM = +0.00145, vs Nov SAT = +0.00187
+    Wu EM +6corr (Ad-3b)    : 0.97185(128.3) chi2=2.62 | diff vs Nov EM = +0.00068, vs Nov SAT = +0.00110
+    Novario EM  (2C)        : 0.97117(172.5) chi2=1.65
+    Novario SAT (2C)        : 0.97075(231.2) chi2=1.82
+  [7-ov (no 10C), sigma=1 prior (2D)]
+    Wu EM UNCORR (control)  : 0.97349(57.2)  chi2=4.52 | diff vs Nov EM = -0.00026, vs Nov SAT = -0.00039
+    Wu EM +6corr (EM-3b)    : 0.97366(64.5)  chi2=0.64 | diff vs Nov EM = -0.00010, vs Nov SAT = -0.00022 (shift from control = +0.00017)
+    Wu EM +6corr (Ad-3b)    : 0.97374(64.5)  chi2=3.32 | diff vs Nov EM = -0.00001, vs Nov SAT = -0.00014 (shift from control = +0.00025)
+    Novario EM  (2D)        : 0.97376(63.5)  chi2=1.74
+    Novario SAT (2D)        : 0.97388(51.5)  chi2=1.21
+  [7-ov (no 10C), UNCONSTRAINED (2C)]
+    Wu EM UNCORR (control)  : 0.97341( 93.2) chi2=4.51 | diff vs Nov EM = +0.00111, vs Nov SAT = +0.00104
+    Wu EM +6corr (EM-3b)    : 0.97328(158.2) chi2=0.43 | diff vs Nov EM = +0.00098, vs Nov SAT = +0.00091
+    Wu EM +6corr (Ad-3b)    : 0.97252(157.9) chi2=2.09 | diff vs Nov EM = +0.00022, vs Nov SAT = +0.00015
+    Novario EM  (2C)        : 0.97230(230.2) chi2=1.09
+    Novario SAT (2C)        : 0.97237(288.9) chi2=0.93
+  Wu GO 2D diffs vs Nov EM: 8-ov UNCORR=-0.00004 -> +6corr=-0.00006 | 7-ov UNCORR=-0.00020 -> +6corr=-0.00016
   14O-only leverage on 7-ov (2D): EM = +5.80x10^-4, SAT = +2.28x10^-4 (avg = +4.04x10^-4)
 
-(e) Term-by-term NME comparison: VS-IMSRG (Wu, 1/gV fixed) vs CCSDT-1 (Novario) [both 1.8/2.0 EM, 10^-3]:
+(f) Term-by-term NME comparison: VS-IMSRG (Wu, 1/gV fixed) vs CCSDT-1 (Novario) [both 1.8/2.0 EM, 10^-3]:
 Nucl  |   GT+T+LS (Wu / CC / CC-Wu) |   dE (Wu / CC_ad / diff) |   dp (Wu / CC / diff) |   dn (Wu / CC / diff)
 10C   |  -3.359 /  -2.801 /  +0.558 | +1.023 / +1.018 / -0.005 | +0.893 / +0.833 / -0.060 | +0.302 / +0.457 / +0.155
 26mAl |  +0.577 /  +0.612 /  +0.035 | +6.077 / +6.158 / +0.082 | +0.666 / +0.690 / +0.024 | +1.330 / +1.076 / -0.254
@@ -183,35 +221,35 @@ Nucl  |   GT+T+LS (Wu / CC / CC-Wu) |   dE (Wu / CC_ad / diff) |   dp (Wu / CC /
 (b) Joint Correlated Fit: Unconstrained Superallowed EFT (2C, ZERO LEC prior) + Free Neutron:
   [disp g_V | UCNtau25+PERKEO-III] (Neutron-only = 0.97396(41); neutron Fisher weight on Vud: EM=91.1%, SAT=95.0%, avg=93.1%):
     EM  HT20 : Vud=0.97393(37)st(12)gV(1)mu( 2)CC( 3)U => TOT=39e-5 [c2/9=0.23]
-               gp=+1.67(1.05)st(0.0002)gV(0.47)CC(0.19)U => TOT=1.16 | gn=-1.29(0.89)
+               gp=+1.67(1.05)st(0.0002)gV(0.47)CC(0.19)U => TOT=1.16 | gn=-1.29(0.89) [gV:0.0005]
     SAT HT20 : Vud=0.97394(38)st(12)gV(1)mu( 4)CC( 2)U => TOT=40e-5 [c2/9=0.19]
-               gp=+0.94(1.49)st(0.0003)gV(0.94)CC(0.12)U => TOT=1.77 | gn=-0.71(1.49)
+               gp=+0.94(1.49)st(0.0003)gV(0.94)CC(0.12)U => TOT=1.77 | gn=-0.71(1.49) [gV:0.0007]
     EM  XSN25: Vud=0.97401(38)st(12)gV(1)mu( 1)CC( 2)U => TOT=40e-5 [c2/9=0.16]
-               gp=+1.67(1.45)st(0.0002)gV(0.13)CC(0.21)U => TOT=1.47 | gn=-1.98(1.22)
+               gp=+1.67(1.45)st(0.0002)gV(0.13)CC(0.21)U => TOT=1.47 | gn=-1.98(1.22) [gV:0.0004]
     EM/SAT avg (HT20): Vud = 0.97393(40)  (chi spread = 0.4e-5)
   [disp g_V | PDG26 UCN+lam avg] (Neutron-only = 0.97439(86); neutron Fisher weight on Vud: EM=68.2%, SAT=79.7%, avg=73.9%):
     EM  HT20 : Vud=0.97415(71)st(12)gV(3)mu(15)CC(11)U => TOT=74e-5 [c2/9=0.25]
-               gp=+1.19(1.65)st(0.0001)gV(0.76)CC(0.35)U => TOT=1.85 | gn=-1.39(0.96)
+               gp=+1.19(1.65)st(0.0001)gV(0.76)CC(0.35)U => TOT=1.85 | gn=-1.39(0.96) [gV:0.0004]
     SAT HT20 : Vud=0.97422(76)st(12)gV(3)mu(21)CC(10)U => TOT=81e-5 [c2/9=0.21]
-               gp=+0.15(2.34)st(0.0000)gV(1.44)CC(0.33)U => TOT=2.77 | gn=-0.85(1.59)
+               gp=+0.15(2.34)st(0.0000)gV(1.44)CC(0.33)U => TOT=2.77 | gn=-0.85(1.59) [gV:0.0007]
     EM  XSN25: Vud=0.97450(75)st(12)gV(2)mu( 0)CC( 7)U => TOT=76e-5 [c2/9=0.14]
-               gp=+0.71(1.94)st(0.0000)gV(0.22)CC(0.31)U => TOT=1.98 | gn=-2.21(1.29)
+               gp=+0.71(1.94)st(0.0000)gV(0.22)CC(0.31)U => TOT=1.98 | gn=-2.21(1.29) [gV:0.0003]
     EM/SAT avg (HT20): Vud = 0.97419(77)  (chi spread = 3.6e-5)
   [lat g_V | UCNtau25+PERKEO-III] (Neutron-only = 0.97403(40); neutron Fisher weight on Vud: EM=91.1%, SAT=95.0%, avg=93.1%):
     EM  HT20 : Vud=0.97400(37)st( 8)gV(1)mu( 2)CC( 3)U => TOT=38e-5 [c2/9=0.23]
-               gp=+1.67(1.05)st(0.0002)gV(0.47)CC(0.19)U => TOT=1.16 | gn=-1.29(0.89)
+               gp=+1.67(1.05)st(0.0002)gV(0.47)CC(0.19)U => TOT=1.16 | gn=-1.29(0.89) [gV:0.0003]
     SAT HT20 : Vud=0.97401(38)st( 8)gV(1)mu( 4)CC( 2)U => TOT=39e-5 [c2/9=0.19]
-               gp=+0.94(1.49)st(0.0002)gV(0.94)CC(0.12)U => TOT=1.77 | gn=-0.71(1.49)
+               gp=+0.94(1.49)st(0.0002)gV(0.94)CC(0.12)U => TOT=1.77 | gn=-0.71(1.49) [gV:0.0005]
     EM  XSN25: Vud=0.97408(38)st( 8)gV(1)mu( 1)CC( 2)U => TOT=39e-5 [c2/9=0.16]
-               gp=+1.68(1.45)st(0.0001)gV(0.13)CC(0.21)U => TOT=1.47 | gn=-1.98(1.22)
+               gp=+1.68(1.45)st(0.0001)gV(0.13)CC(0.21)U => TOT=1.47 | gn=-1.98(1.22) [gV:0.0003]
     EM/SAT avg (HT20): Vud = 0.97400(39)  (chi spread = 0.4e-5)
   [lat g_V | PDG26 UCN+lam avg] (Neutron-only = 0.97447(86); neutron Fisher weight on Vud: EM=68.2%, SAT=79.7%, avg=73.9%):
     EM  HT20 : Vud=0.97422(71)st( 8)gV(3)mu(15)CC(11)U => TOT=73e-5 [c2/9=0.25]
-               gp=+1.19(1.65)st(0.0001)gV(0.76)CC(0.35)U => TOT=1.85 | gn=-1.39(0.96)
+               gp=+1.19(1.65)st(0.0001)gV(0.76)CC(0.35)U => TOT=1.85 | gn=-1.39(0.96) [gV:0.0003]
     SAT HT20 : Vud=0.97430(76)st( 8)gV(3)mu(21)CC(10)U => TOT=80e-5 [c2/9=0.21]
-               gp=+0.16(2.34)st(0.0000)gV(1.44)CC(0.33)U => TOT=2.77 | gn=-0.85(1.59)
+               gp=+0.16(2.34)st(0.0000)gV(1.44)CC(0.33)U => TOT=2.77 | gn=-0.85(1.59) [gV:0.0004]
     EM  XSN25: Vud=0.97457(75)st( 8)gV(2)mu( 0)CC( 7)U => TOT=76e-5 [c2/9=0.14]
-               gp=+0.71(1.94)st(0.0000)gV(0.22)CC(0.31)U => TOT=1.98 | gn=-2.21(1.29)
+               gp=+0.71(1.94)st(0.0000)gV(0.22)CC(0.31)U => TOT=1.98 | gn=-2.21(1.29) [gV:0.0002]
     EM/SAT avg (HT20): Vud = 0.97426(77)  (chi spread = 3.6e-5)
 
 ================================================================================
@@ -243,6 +281,8 @@ Nucl  |   GT+T+LS (Wu / CC / CC-Wu) |   dE (Wu / CC_ad / diff) |   dp (Wu / CC /
     rho=+0.25: Vud_m=0.97440(13) | chi2_m= 4.10(2.02s, p=0.0429) | chi2_bK: PDG=4.44 Nov57=0.65 Nov56=0.16 EFTd=0.19 EFTl=0.09 Jntd=1.24 Jntl=0.93 nPDG=0.00
     rho=+0.50: Vud_m=0.97439(14) | chi2_m= 5.28(2.30s, p=0.0216) | chi2_bK: PDG=4.26 Nov57=0.63 Nov56=0.14 EFTd=0.18 EFTl=0.08 Jntd=1.19 Jntl=0.88 nPDG=0.00
     rho=+0.75: Vud_m=0.97438(15) | chi2_m= 7.42(2.72s, p=0.0065) | chi2_bK: PDG=4.03 Nov57=0.60 Nov56=0.12 EFTd=0.16 EFTl=0.07 Jntd=1.11 Jntl=0.82 nPDG=0.00
+  [Sensitivity: pure FLAG24 Eq. (65) 0.21654(41) + lat-IB]: chi2_m(rho=0)=8.54 (2.92s; rho in [-0.5,+0.5]: 2.61-3.38s)
+  Schur checks across all sets/rho: max |c2m+c2bK-c2SM|=0.00e+00, max linearized Gaussian Schur residual=7.70e-13, max nonlinear curvature drift=1.56e-03
 
 (b) Unitarity invariants Delta_CKM^(1,2,3) & exact 2-param (eR_d, eR_s, DeR) extraction (rho_lat=0):
     Benchmark Cirigliano et al. (2208.11707 Eq. 11): eR = -6.9(2.7)e-4, DeR = -39(16)e-4 => eR_s = eR + DeR = -45.9e-4
@@ -412,4 +452,4 @@ Nucl  |   GT+T+LS (Wu / CC / CC-Wu) |   dE (Wu / CC_ad / diff) |   dp (Wu / CC /
     HFLAV/PDG26 hadronic tau      : 0.22080(140) | vs unitarity: -1.98s | vs K_l3(2+1+1): -1.67s
     BESIII Nature26 Lambda+LQCD   : 0.23390(410) | vs unitarity: +1.78s | vs K_l3(2+1+1): +2.56s
 
-ALL ASSERTIONS PASSED. Runtime: 9.41 s.
+ALL ASSERTIONS PASSED. Runtime: 8.96 s.

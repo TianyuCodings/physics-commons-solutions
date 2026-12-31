@@ -76,7 +76,8 @@ Single-survey marginal variance drops (NOT cross-survey correlations):
   DES Y6 Sec. VI.3 TATT (m, z, IA): 11.4%, 32.2%, 41.5%
   DECADE IV Tab. 4 NGC TATT (IA):   49.3% (fixing m or dz leaves sigma(S8) ~unchanged)
 
-Assumed Structured 5x5 Correlation Model R_model (min eig = 0.7010, off-diag in [0.149, 0.275]):
+Assumed Structured 5x5 Correlation Model R_model (min eig = 0.7010, off-diag in [0.149, 0.275], eta_W in [0.961, 1.000]):
+  High-IA sensitivity matrix R_hiIA (min eig = 0.5692, off-diag in [0.215, 0.425])
   DES Y6      : 1.000 0.212 0.199 0.231 0.173
   DECADE NGC  : 0.212 1.000 0.268 0.225 0.195
   DECADE SGC  : 0.199 0.268 1.000 0.154 0.149
@@ -108,7 +109,9 @@ T4a. All-TATT 4-surv (DES fix-mnu)           Sky 0.7975+-0.0112 0.94/3  0.816   
 T4a. All-TATT 4-surv (DES fix-mnu)         R_mod 0.7964+-0.0132 1.20/3  0.753   0.0  0.0255  +2.25  +2.18  +1.92  +1.18  +1.16  +1.15  -0.05
 T4a. All-TATT 4-surv (DES fix-mnu)        R_hiIA 0.7955+-0.0137 1.39/3  0.707   0.0  0.0254  +2.25  +2.18  +1.93  +1.20  +1.19  +1.17  -0.02
 T4b. All-TATT 4-surv (DES var-mnu)         R_mod 0.7935+-0.0132 1.72/3  0.633   0.0  0.0280  +2.40  +2.34  +2.08  +1.33  +1.36  +1.28  +0.06
+T3.  All-TATT+var-mnu 3-surv (0-ovlp)       Diag 0.7903+-0.0136 1.01/2  0.602   0.0  0.0361  +2.53  +2.47  +2.21  +1.47  +1.53  +1.40  +0.18
 T3.  All-TATT+var-mnu 3-surv (0-ovlp)      R_mod 0.7874+-0.0157 1.20/2  0.549   0.0  0.0364  +2.49  +2.43  +2.19  +1.50  +1.54  +1.45  +0.28
+N2.  Fix-mnu NLA-fam 2-surv (DES+KiDS)      Diag 0.8068+-0.0111 0.19/1  0.661   0.0  0.0281  +1.83  +1.75  +1.48  +0.69  +0.53  +0.72  -0.48
 N2.  Fix-mnu NLA-fam 2-surv (DES+KiDS)     R_mod 0.8064+-0.0122 0.25/1  0.619   0.0  0.0281  +1.77  +1.69  +1.43  +0.68  +0.52  +0.72  -0.45
 N3c. NLA-fam 3-surv (+NGC clean NLA)       R_mod 0.8077+-0.0120 0.57/2  0.754   0.0  0.0239  +1.71  +1.63  +1.38  +0.61  +0.43  +0.66  -0.51
 
@@ -230,22 +233,22 @@ Mass-Conserving O(k^2) Baryonic Suppression S(k, z=0) = P_hydro / P_DMO:
   Siegel+25 / BAHAMAS-8.0    0.998  0.987  0.967  0.907  0.832  0.805  0.797
   Illustris-1                0.997  0.977  0.943  0.844  0.724  0.683  0.675
 
-Effective Scales: CS(Y6 cuts) l_eff=353 (k_eff=0.37, stat+IA sig=0.0062), CS(all-scales) l_eff=647 (k_eff=0.67, stat+IA sig=0.0054), CMBL L_eff=275 (k_eff=0.08), RSD k_eff=0.13 h/Mpc
+Effective Scales: CS(Y6 cuts) l_eff=364 (k_eff=0.34, stat+IA sig=0.0052), CS(all-scales) l_eff=709 (k_eff=0.65, stat+IA sig=0.0041), CMBL L_eff=275 (k_eff=0.08), RSD k_eff=0.13 h/Mpc
 Feedback Scenario          CS(Y6 vs T7.7)  CS(Y6 vs DMO)  CS(all vs DMO)      CMBL       RSD
-  BAHAMAS-7.8                     -0.0045        -0.0091         -0.0124  -0.00060  -0.00046
-  FLAMINGO fgas-8sig              -0.0066        -0.0112         -0.0153  -0.00072  -0.00055
-  Siegel+25 / BAHAMAS-8.0         -0.0108        -0.0153         -0.0202  -0.00115  -0.00096
-  Illustris-1                     -0.0212        -0.0256         -0.0336  -0.00196  -0.00165
+  BAHAMAS-7.8                     -0.0040        -0.0079         -0.0136  -0.00060  -0.00046
+  FLAMINGO fgas-8sig              -0.0058        -0.0097         -0.0167  -0.00072  -0.00055
+  Siegel+25 / BAHAMAS-8.0         -0.0095        -0.0134         -0.0216  -0.00115  -0.00096
+  Illustris-1                     -0.0187        -0.0225         -0.0357  -0.00195  -0.00165
 
 Computed Baryonic Sensitivity Slopes |dS8 / d(s1)| (s1 = 1 - S(k=1 h/Mpc, z=0)):
-  DES Y6 CS (cuts): 0.1552 (at s1=0.10 vs T7.7: -0.0119)
-  All-scales (DMO): 0.2173 (at s1=0.10: -0.0217)
-  3x2pt (cuts+2x2): 0.0827 (at s1=0.10 vs T7.7: -0.0063)
-  CMB lensing:      0.0123 (at s1=0.10: -0.0012; CS/CMBL = 12.6x)
-  DESI RSD:         0.0103 (at s1=0.10: -0.0010; CS/RSD  = 15.1x)
-  5-Surv C1 (NLA)   residual bias at s1=0.10+-0.02: -0.0068 +- 0.0017 (w_DES=0.50, w_DEC=0.05, w_KH=0.45)
-  5-Surv C2 (TATT)  residual bias at s1=0.10+-0.02: -0.0056 +- 0.0014 (w_DES=0.37, w_DEC=0.07, w_KH=0.56)
-  5-Surv E1 (3x2pt) residual bias at s1=0.10+-0.02: -0.0044 +- 0.0011 (w_DES=0.61, w_DEC=0.03, w_KH=0.36)
+  DES Y6 CS (cuts): 0.1372 (at s1=0.10 vs T7.7: -0.0105)
+  All-scales (DMO): 0.2315 (at s1=0.10: -0.0231)
+  3x2pt (cuts+2x2): 0.0737 (at s1=0.10 vs T7.7: -0.0056)
+  CMB lensing:      0.0123 (at s1=0.10: -0.0012; CS/CMBL = 11.1x)
+  DESI RSD:         0.0103 (at s1=0.10: -0.0010; CS/RSD  = 13.4x)
+  5-Surv C1 (NLA)   residual bias at s1=0.10+-0.02: -0.0060 +- 0.0015 (w_DES=0.50, w_DEC=0.05, w_KH=0.45)
+  5-Surv C2 (TATT)  residual bias at s1=0.10+-0.02: -0.0049 +- 0.0012 (w_DES=0.37, w_DEC=0.07, w_KH=0.56)
+  5-Surv E1 (3x2pt) residual bias at s1=0.10+-0.02: -0.0039 +- 0.0010 (w_DES=0.61, w_DEC=0.03, w_KH=0.36)
 
 Low-z Linear Ensemble A (assumed rho_cross=0.30): S8=0.8031+-0.0117, Q=3.67/3 (p=0.299)
 Low-z Linear Ensemble B (assumed rho_cross=0.25): S8=0.8152+-0.0117, Q=1.97/2 (p=0.373)
@@ -263,34 +266,34 @@ Low-z Linear Ensemble B (assumed rho_cross=0.25): S8=0.8152+-0.0117, Q=1.97/2 (p
 
 --- Joint 2-Parameter Physical Fit: Scale-Independent Linear Shift delta_lin vs Baryonic Suppression s1 ---
   LCDM: CMB_SPA unanchored (primary only):
-    Baryon-corr residual (s1=10+-2%): C1(NLA)=-1.50s | C2(TATT)=-1.77s | E1(3x2)=-2.25s | req s1(Y6 NLA/TATT)=24.9+-12.3% / 33.9+-13.8%
-    Joint 2p (Lin-A+C1-NLA+kSZ): delta_lin=-3.42%+-1.76% (-1.95s, 95%CL sup < 6.9%), s1=9.9%+-2.0%, chi2=0.30/2
-    Joint 2p (Lin-B+C1-NLA+kSZ): delta_lin=-2.92%+-1.76% (-1.66s, 95%CL sup < 6.4%), s1=10.0%+-2.0%, chi2=0.08/2
-    Joint 2p (Lin-A+C2-TATT+kSZ): delta_lin=-3.67%+-1.77% (-2.07s, 95%CL sup < 7.1%), s1=10.0%+-2.0%, chi2=0.22/2
-    Joint 2p (Lin-B+C2-TATT+kSZ): delta_lin=-3.14%+-1.77% (-1.77s, 95%CL sup < 6.6%), s1=10.1%+-2.0%, chi2=0.34/2
+    Baryon-corr residual (s1=10+-2%): C1(NLA)=-1.55s | C2(TATT)=-1.81s | E1(3x2)=-2.28s | req s1(Y6 NLA/TATT)=27.9+-13.9% / 38.1+-15.6%
+    Joint 2p (Lin-A+C1-NLA+kSZ): delta_lin=-3.46%+-1.76% (-1.97s, 95%CL sup < 6.9%), s1=10.0%+-2.0%, chi2=0.27/2
+    Joint 2p (Lin-B+C1-NLA+kSZ): delta_lin=-2.95%+-1.76% (-1.68s, 95%CL sup < 6.4%), s1=10.0%+-2.0%, chi2=0.10/2
+    Joint 2p (Lin-A+C2-TATT+kSZ): delta_lin=-3.69%+-1.77% (-2.09s, 95%CL sup < 7.2%), s1=10.0%+-2.0%, chi2=0.23/2
+    Joint 2p (Lin-B+C2-TATT+kSZ): delta_lin=-3.16%+-1.77% (-1.79s, 95%CL sup < 6.6%), s1=10.1%+-2.0%, chi2=0.39/2
   LCDM: Planck PR4 HiLLiPoP (primary only):
-    Baryon-corr residual (s1=10+-2%): C1(NLA)=-0.39s | C2(TATT)=-0.68s | E1(3x2)=-1.06s | req s1(Y6 NLA/TATT)=12.7+-12.8% / 21.7+-14.2%
-    Joint 2p (Lin-A+C1-NLA+kSZ): delta_lin=-1.18%+-1.91% (-0.62s, 95%CL sup < 4.9%), s1=9.9%+-2.0%, chi2=0.30/2
-    Joint 2p (Lin-B+C1-NLA+kSZ): delta_lin=-0.67%+-1.91% (-0.35s, 95%CL sup < 4.4%), s1=10.0%+-2.0%, chi2=0.08/2
-    Joint 2p (Lin-A+C2-TATT+kSZ): delta_lin=-1.43%+-1.92% (-0.75s, 95%CL sup < 5.2%), s1=10.0%+-2.0%, chi2=0.22/2
-    Joint 2p (Lin-B+C2-TATT+kSZ): delta_lin=-0.89%+-1.92% (-0.46s, 95%CL sup < 4.6%), s1=10.1%+-2.0%, chi2=0.34/2
+    Baryon-corr residual (s1=10+-2%): C1(NLA)=-0.43s | C2(TATT)=-0.71s | E1(3x2)=-1.09s | req s1(Y6 NLA/TATT)=14.0+-14.4% / 24.2+-16.1%
+    Joint 2p (Lin-A+C1-NLA+kSZ): delta_lin=-1.22%+-1.91% (-0.64s, 95%CL sup < 5.0%), s1=10.0%+-2.0%, chi2=0.27/2
+    Joint 2p (Lin-B+C1-NLA+kSZ): delta_lin=-0.70%+-1.91% (-0.37s, 95%CL sup < 4.4%), s1=10.0%+-2.0%, chi2=0.10/2
+    Joint 2p (Lin-A+C2-TATT+kSZ): delta_lin=-1.46%+-1.92% (-0.76s, 95%CL sup < 5.2%), s1=10.0%+-2.0%, chi2=0.23/2
+    Joint 2p (Lin-B+C2-TATT+kSZ): delta_lin=-0.92%+-1.92% (-0.48s, 95%CL sup < 4.7%), s1=10.1%+-2.0%, chi2=0.39/2
   LCDM: Unlensed CMB mnu<0.1 (primary only):
-    Baryon-corr residual (s1=10+-2%): C1(NLA)=-0.47s | C2(TATT)=-0.72s | E1(3x2)=-1.03s | req s1(Y6 NLA/TATT)=14.6+-14.7% / 23.6+-16.0%
-    Joint 2p (Lin-A+C1-NLA+kSZ): delta_lin=-1.54%+-2.35% (-0.66s, 95%CL sup < 6.1%), s1=9.9%+-2.0%, chi2=0.30/2
-    Joint 2p (Lin-B+C1-NLA+kSZ): delta_lin=-1.03%+-2.35% (-0.44s, 95%CL sup < 5.6%), s1=10.0%+-2.0%, chi2=0.08/2
-    Joint 2p (Lin-A+C2-TATT+kSZ): delta_lin=-1.79%+-2.35% (-0.76s, 95%CL sup < 6.4%), s1=10.0%+-2.0%, chi2=0.22/2
-    Joint 2p (Lin-B+C2-TATT+kSZ): delta_lin=-1.25%+-2.36% (-0.53s, 95%CL sup < 5.9%), s1=10.1%+-2.0%, chi2=0.34/2
+    Baryon-corr residual (s1=10+-2%): C1(NLA)=-0.51s | C2(TATT)=-0.75s | E1(3x2)=-1.06s | req s1(Y6 NLA/TATT)=16.2+-16.6% / 26.4+-18.0%
+    Joint 2p (Lin-A+C1-NLA+kSZ): delta_lin=-1.58%+-2.35% (-0.67s, 95%CL sup < 6.2%), s1=10.0%+-2.0%, chi2=0.27/2
+    Joint 2p (Lin-B+C1-NLA+kSZ): delta_lin=-1.07%+-2.35% (-0.45s, 95%CL sup < 5.7%), s1=10.0%+-2.0%, chi2=0.10/2
+    Joint 2p (Lin-A+C2-TATT+kSZ): delta_lin=-1.82%+-2.35% (-0.77s, 95%CL sup < 6.4%), s1=10.0%+-2.0%, chi2=0.23/2
+    Joint 2p (Lin-B+C2-TATT+kSZ): delta_lin=-1.28%+-2.35% (-0.54s, 95%CL sup < 5.9%), s1=10.1%+-2.0%, chi2=0.39/2
   LCDM: CMB_SPA+kGPA+DESI DR2 (no-dup LSS):
-    Baryon-corr residual (s1=10+-2%): C1(NLA)=-0.12s | C2(TATT)=-0.52s | E1(3x2)=-1.06s | req s1(Y6 NLA/TATT)=9.2+-10.0% / 18.2+-11.8%
-    Joint 2p (Lin-A+C1-NLA+kSZ): delta_lin=-0.66%+-1.29% (-0.51s, 95%CL sup < 3.2%), s1=9.9%+-2.0%, chi2=0.24/1
-    Joint 2p (Lin-B+C1-NLA+kSZ): delta_lin=+0.06%+-1.30% (+0.04s, 95%CL sup < 2.5%), s1=10.0%+-2.0%, chi2=0.06/1
-    Joint 2p (Lin-A+C2-TATT+kSZ): delta_lin=-1.03%+-1.33% (-0.78s, 95%CL sup < 3.6%), s1=10.0%+-2.0%, chi2=0.02/1
-    Joint 2p (Lin-B+C2-TATT+kSZ): delta_lin=-0.26%+-1.33% (-0.19s, 95%CL sup < 2.9%), s1=10.1%+-2.0%, chi2=0.34/1
+    Baryon-corr residual (s1=10+-2%): C1(NLA)=-0.18s | C2(TATT)=-0.56s | E1(3x2)=-1.10s | req s1(Y6 NLA/TATT)=10.1+-11.3% / 20.3+-13.3%
+    Joint 2p (Lin-A+C1-NLA+kSZ): delta_lin=-0.71%+-1.29% (-0.55s, 95%CL sup < 3.2%), s1=9.9%+-2.0%, chi2=0.19/1
+    Joint 2p (Lin-B+C1-NLA+kSZ): delta_lin=+0.01%+-1.30% (+0.00s, 95%CL sup < 2.5%), s1=10.0%+-2.0%, chi2=0.09/1
+    Joint 2p (Lin-A+C2-TATT+kSZ): delta_lin=-1.07%+-1.33% (-0.81s, 95%CL sup < 3.7%), s1=10.0%+-2.0%, chi2=0.01/1
+    Joint 2p (Lin-B+C2-TATT+kSZ): delta_lin=-0.30%+-1.33% (-0.22s, 95%CL sup < 2.9%), s1=10.1%+-2.0%, chi2=0.38/1
   w0waCDM: DESI+CMB+DES-SN5YR (no-dup LSS):
-    Baryon-corr residual (s1=10+-2%): C1(NLA)=-1.59s | C2(TATT)=-1.88s | E1(3x2)=-2.51s | req s1(Y6 NLA/TATT)=23.2+-10.8% / 32.2+-12.5%
-    Joint 2p (Lin-A+C1-NLA+kSZ): delta_lin=-3.24%+-1.47% (-2.21s, 95%CL sup < 6.1%), s1=9.9%+-2.0%, chi2=0.24/1
-    Joint 2p (Lin-B+C1-NLA+kSZ): delta_lin=-2.54%+-1.47% (-1.73s, 95%CL sup < 5.4%), s1=10.0%+-2.0%, chi2=0.06/1
-    Joint 2p (Lin-A+C2-TATT+kSZ): delta_lin=-3.60%+-1.50% (-2.41s, 95%CL sup < 6.5%), s1=10.0%+-2.0%, chi2=0.02/1
-    Joint 2p (Lin-B+C2-TATT+kSZ): delta_lin=-2.85%+-1.50% (-1.90s, 95%CL sup < 5.8%), s1=10.1%+-2.0%, chi2=0.34/1
+    Baryon-corr residual (s1=10+-2%): C1(NLA)=-1.65s | C2(TATT)=-1.93s | E1(3x2)=-2.54s | req s1(Y6 NLA/TATT)=25.9+-12.2% / 36.1+-14.1%
+    Joint 2p (Lin-A+C1-NLA+kSZ): delta_lin=-3.29%+-1.47% (-2.24s, 95%CL sup < 6.2%), s1=9.9%+-2.0%, chi2=0.19/1
+    Joint 2p (Lin-B+C1-NLA+kSZ): delta_lin=-2.59%+-1.47% (-1.76s, 95%CL sup < 5.5%), s1=10.0%+-2.0%, chi2=0.09/1
+    Joint 2p (Lin-A+C2-TATT+kSZ): delta_lin=-3.64%+-1.50% (-2.43s, 95%CL sup < 6.6%), s1=10.0%+-2.0%, chi2=0.01/1
+    Joint 2p (Lin-B+C2-TATT+kSZ): delta_lin=-2.89%+-1.50% (-1.93s, 95%CL sup < 5.8%), s1=10.1%+-2.0%, chi2=0.38/1
 
-ALL ASSERTIONS PASSED in 4.61 s.
+ALL ASSERTIONS PASSED in 6.56 s.

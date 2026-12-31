@@ -9,8 +9,9 @@ global profiled chi^2_min, 0^- pseudoscalar audit, unconstrained-eta linear-prog
 
   Part 1:  Exact O(p^2) U(3) ChPT kaon decay amplitudes (Method A un-diagonalized vs Method B
            diagonalized to <1e-14), U(1)_u x U(1)_B gauge invariance (both isospin limit and
-           physical m_{pi+} != m_{pi0} Ward identity to <1e-13), and proof of 6 errors in
-           Hostert, Pospelov & Thompson (arXiv:2602.19479).
+           physical m_{pi+} != m_{pi0} Ward identity to <1e-13), and proof of 7 errors in
+           Hostert, Pospelov & Thompson (arXiv:2602.19479), including the 2x width error in
+           Eqs. (III.5)-(III.6) for K -> pi X.
   Part 2:  Exact Lagrangian-dual-certified 8D chiral spin-1 upper bounds (with explicit PD
            Cholesky + slack eigenvalue certificates and <0.1% primal-dual gap) under nominal LO
            ChPT and +/-30%, +/-50% NLO ChPT amplitude uncertainty, plus the No-12C dual ceiling
@@ -19,8 +20,9 @@ global profiled chi^2_min, 0^- pseudoscalar audit, unconstrained-eta linear-prog
            identifying BOTH excluded multi-nucleus/PADME scenarios AND surviving 8Be-alone and
            no-12C/no-PADME windows).
   Part 2b: Self-contained quantitative audit of the J^P = 0^- pseudoscalar hypothesis: exact
-           parity selection rules (strictly forbidding 12C(17.23) and 4He(20.21)), QCD-axion
-           NA62 K^+ -> pi^+ a a exclusion (arXiv:2307.04579 vs arXiv:2012.02142), and 9-parameter
+           parity selection rules (strictly forbidding 12C(17.23) and 4He(20.21)), independent
+           numerical check of NA62's known published exclusion of the f_a ~ 1 GeV QCD axion
+           via K^+ -> pi^+ a a (arXiv:2307.04579 vs arXiv:2012.02142), and 9-parameter
            profiled fits demonstrating that a generic (non-QCD-axion) 0^- pseudoscalar survives
            for 8Be(18.15) alone and for 8Be + 4He(21.01) when 12C(17.23) is excluded.
   Part 3:  Exact 3x3 (pi^0, eta_8, eta_0) ChPT diagonalization and refutation of Barducci et al.'s
@@ -31,7 +33,7 @@ global profiled chi^2_min, 0^- pseudoscalar audit, unconstrained-eta linear-prog
                  + PDG 2024 unconstrained individual ratio averages (B(eta -> pi0 S) < 2.37% at 95% CL),
              (B) BESIII 2021 (arXiv:2109.12812) standalone unconstrained 4-mode absolute BF sum
                  with Monte Carlo verification of Sec. IV-A inclusive-tag acceptance rho and exact
-                 kinematic non-feedthrough proof M_fake(pi+pi-pi0) >= 620.9 MeV (B < 5.11% at 95% CL),
+                 kinematic non-feedthrough proof M_fake(pi+pi-pi0) >= 621.00 MeV (B < 5.11% at 95% CL),
            evaluated over 2-flavor, 3-flavor, and full 5-parameter (z_u, z_d, z_s, c_G, z_e) EFT
            for FLAG 2024, FLAG +2sigma, Ellis 2000, NLO ChPT form-factor uncertainty, and a full
            (theta_P, m_u/m_d) sensitivity scan.
@@ -66,7 +68,7 @@ m_N      = 938.9187                          # MeV (isospin-averaged nucleon mas
 G_F      = 1.1663788e-11                     # MeV^-2
 V_ud     = 0.97373
 F_chpt   = 93.0                              # MeV (Hostert 2602.19479 convention)
-k8_H     = -7.7e-8                           # Hostert Eq. (2.4)
+k8_H     = -7.7e-8                           # Hostert Eq. (II.4)
 k8_fit   = -7.430e-8                         # Fitted directly to PDG BR(KS -> pi0 pi0) = 0.3069
 Gamma_KL = hbar_s / 5.116e-8                 # MeV
 Gamma_KS = hbar_s / 8.954e-11                # MeV
@@ -451,6 +453,54 @@ C1_r = (-gU3V**2 - gU3V*gU3A_r + 4*g_rand[3]**2 + (2*r_iso/(1-r_iso))*g_rand[4]*
 assert abs(M_L_num - (C0_r + C1_r * x12_0)) < 1e-6
 print(f"  Exact K+->pi+XX longitudinal Bose-symmetric formula verified: num={M_L_num:+.6f}, analytic={C0_r+C1_r*x12_0:+.6f}")
 
+# Verify exact K+ -> pi+ X and K_S -> pi^0 X amplitudes (Method A vs Method B) and 2x width fix to Eqs. (III.5)-(III.6):
+pX_2b = np.sqrt((m_Kp**2 - (m_pip + 17.0)**2)*(m_Kp**2 - (m_pip - 17.0)**2)) / (2.0*m_Kp)
+pK_2b = np.array([m_Kp, 0.0, 0.0, 0.0])
+kX_2b = np.array([np.sqrt(pX_2b**2 + 17.0**2), 0.0, 0.0, pX_2b])
+ppi_2b = pK_2b - kX_2b
+GV_r, GA_r = make_G(g_rand)
+M_Kpip_B = build_L_vertex(['Kp', 'pim'], [-pK_2b, ppi_2b], GV_r, GA_r, m_pip, m_Kp, source='diag_weak', nX=1)
+M_Kpip_A = (build_L_vertex(['Kp', 'pim'], [-pK_2b, ppi_2b], GV_r, GA_r, m_pip, m_Kp, source='weak', nX=1)
+            + weak_2pt('Kp', 'pim', pK_2b, GV_r, GA_r, m_pip, m_Kp) * prop(pK_2b, m_pip)
+              * build_L_vertex(['pip', 'pim'], [-pK_2b, ppi_2b], GV_r, GA_r, m_pip, m_Kp, source='strong', nX=1)
+            + build_L_vertex(['Kp', 'Km'], [-pK_2b, ppi_2b], GV_r, GA_r, m_pip, m_Kp, source='strong', nX=1)
+              * prop(ppi_2b, m_Kp) * weak_2pt('Kp', 'pim', ppi_2b, GV_r, GA_r, m_pip, m_Kp))
+err_Kpip = np.linalg.norm(M_Kpip_A - M_Kpip_B) / np.linalg.norm(M_Kpip_A)
+assert err_Kpip < 1e-14
+# Project orthogonal to kX_2b (exact on-shell polarization sum):
+M_Kpip_sq = (-dot4(M_Kpip_B, M_Kpip_B.conj()) + abs(dot4(kX_2b, M_Kpip_B))**2 / 17.0**2).real
+Gamma_Kpip_exact = (pX_2b / (8.0*np.pi*m_Kp**2)) * M_Kpip_sq * (k8_H**2)
+Gamma_Kpip_form  = (k8_H**2 / (2.0*np.pi)) * (pX_2b**3 / 17.0**2) * (gKpip_r**2)
+assert abs(Gamma_Kpip_exact - Gamma_Kpip_form) / Gamma_Kpip_form < 1e-13
+M_KSpi0_B = build_L_vertex(['KS', 'pi0'], [-pK_2b, ppi_2b], GV_r, GA_r, m_pip, m_Kp, source='diag_weak', nX=1)
+gKpi0_r = 0.5*(3*g_rand[4] - g_rand[1] + g_rand[5] + g_rand[2]) + gU3V/(1.0 - r_iso)
+M_KSpi0_sq = (-dot4(M_KSpi0_B, M_KSpi0_B.conj()) + abs(dot4(kX_2b, M_KSpi0_B))**2 / 17.0**2).real
+Gamma_KSpi0_exact = (pX_2b / (8.0*np.pi*m_Kp**2)) * M_KSpi0_sq * (k8_H**2)
+Gamma_KSpi0_form  = (2.0*k8_H**2 / np.pi) * (pX_2b**3 / 17.0**2) * (gKpi0_r**2)
+assert abs(Gamma_KSpi0_exact - Gamma_KSpi0_form) / Gamma_KSpi0_form < 1e-13
+print(f"  Exact K+->pi+X & KS->pi0X (Method A vs B = {err_Kpip:.2e}): widths = (k8^2/2pi, 2k8^2/pi)*pX^3/mX^2*g^2 (2.000x Hostert Eqs. III.5-III.6)")
+
+# Verify exact K_L -> pi^0 XX contact coupling (Eq. III.38) and K+ -> pi+ gamma X numerator N_0 (Eq. III.30):
+v_KL00_XX = build_L_vertex(['KL', 'pi0'], [-pKX, p1X], GV_r, GA_r, m_pip, m_Kp, source='diag_weak', nX=2)
+gU0A_r = g_rand[4] + g_rand[5]; gU3L_r = 0.5*(gU3V - gU3A_r); gU3R_r = 0.5*(gU3V + gU3A_r)
+gKpi0XX_exact = gU0A_r * gU3R_r + (2.0*r_iso/(1.0 - r_iso)) * gU3L_r * gU3R_r
+assert abs(v_KL00_XX - (-4.0j * gKpi0XX_exact)) < 1e-13
+x_gX_t, x_piX_t = 0.35, 0.45
+rX_t = (1e-3 / m_Kp)**2
+x_pig_t = 1.0 + r_iso + rX_t - x_gX_t - x_piX_t
+Epi_t = 0.5*(1.0 + r_iso - x_gX_t); Eg_t = 0.5*(1.0 - x_piX_t)
+ppi_mt = np.sqrt(Epi_t**2 - r_iso); c_pgt = (2*Epi_t*Eg_t - (x_pig_t - r_iso))/(2*ppi_mt*Eg_t)
+pKt = np.array([1.0, 0, 0, 0]); kgt = np.array([Eg_t, 0, 0, Eg_t])
+ppit = np.array([Epi_t, ppi_mt*np.sqrt(1-c_pgt**2), 0, ppi_mt*c_pgt]); kXt = pKt - kgt - ppit
+g_mt = np.diag([1.0, -1.0, -1.0, -1.0])
+Tt = g_mt + 2.0*(np.outer(pKt, ppit)/(2*dot4(pKt, kgt)) - np.outer(ppit, pKt)/(2*dot4(ppit, kgt)))
+Vt = Tt @ (g_mt @ kXt)
+D1_t = r_iso - x_pig_t; D2_t = r_iso + rX_t - x_pig_t - x_gX_t
+N0_num_t = (-dot4(Vt, Vt)) * (D1_t**2 * D2_t**2) / x_gX_t
+N0_ana_t = (1.0 - r_iso)**2 * (x_pig_t*x_piX_t - r_iso)
+assert abs(N0_num_t - N0_ana_t) / abs(N0_ana_t) < 1e-5
+print(f"  Exact KL->pi0XX coupling & K+->pi+gammaX N0=(1-r)^2(x_pig*x_piX-r) verified (rel diff {abs(N0_num_t-N0_ana_t)/abs(N0_ana_t):.2e})")
+
 def dalitz_KL(mK, mpi, mX, sym, k8=k8_H):
     def f(s12, mode):
         Ek = (mK**2 + mX**2 - s12) / (2*mK)
@@ -511,7 +561,7 @@ def build_kaon_matrices(mX_v=16.9, k8=k8_H):
     M_Kp0 = a_kp*np.outer(v_A, v_A) + b_kp*np.outer(v_B, v_B)
 
     pX = np.sqrt((m_Kp**2 - (m_pip + mX_v)**2)*(m_Kp**2 - (m_pip - mX_v)**2)) / (2*m_Kp)
-    c_KpiX = (k8**2 / (4*np.pi)) * (pX**3 / mX_v**2) / Gamma_Kp
+    c_KpiX = (k8**2 / (2.0*np.pi)) * (pX**3 / mX_v**2) / Gamma_Kp
     v_Kpip = np.array([0.0, (1+r_ch)/(1-r_ch), -(1+r_ch)/(1-r_ch), 2.0, 1.0, 1.0, 0.0, 0.0])
     M_KpiX = c_KpiX * np.outer(v_Kpip, v_Kpip)
 
@@ -662,6 +712,9 @@ for lbl, nlo, k8v in [("LO ChPT (k8=-7.7e-8)", 1.0, k8_H),
     assert (U_c12 - P_c12)/U_c12 < 1e-3 and (U_he_be - P_he_be)/U_he_be < 1e-3
     print(f"  max R_C12 (mesons+KLOE only)       <= {U_c12:.4e} (primal {P_c12:.4e}) vs ATOMKI 3.60e-6")
     print(f"  max R_He4 (given Be18<=8e-6,Be17)  <= {U_he_be:.4f}     (primal {P_he_be:.4f})     vs ATOMKI 0.200")
+    if lbl.startswith("LO"):
+        U_ep_sum, _ = dual_bound_quad(np.outer(eps_pV + eps_nV, eps_pV + eps_nV), cons, n_restarts=5)
+        print(f"  max R_He4|_V (c_He_V={c_He_V:.1f}, |eps_p+eps_n|<={np.sqrt(U_ep_sum):.4e}) <= {c_He_V*U_ep_sum:.4f} ({0.200/(c_He_V*U_ep_sum):.1f}x below 0.200)")
 
 v_gsA = np.array([0,0,0, 0,0,1.0, 0,0])
 U_he_gsA0, P_he_gsA0 = dual_bound_quad(Q_He4, kaons_nom + nonk_cons + [(np.outer(v_gsA, v_gsA), 1e-20, 'gsA=0')], n_restarts=6)
@@ -792,11 +845,16 @@ for nuc, Ji, Pi, Pf in [
 sig_C12_0m = 3.60 / 0.30
 assert abs(sig_C12_0m - 12.0) < 1e-12
 
-# QCD axion (f_a ~ 1 GeV, Alves 2009.05578) vs NA62 K+ -> pi+ a a (arXiv:2307.04579):
-BR_Kpiaa_QCD = 1.7e-5       # Hostert & Pospelov PRD 105, 015017 (2022), arXiv:2012.02142
+# Known published exclusion by NA62 (PLB 846, 138193 (2023), arXiv:2307.04579) vs Hostert & Pospelov (arXiv:2012.02142):
+BR_Kpiaa_QCD = 1.7e-5       # G_8 pion-pole dominance (Hostert & Pospelov PRD 105, 015017 (2022), arXiv:2012.02142)
+BR_Kpiaa_abs = 2.0e-8       # Model-independent K->3pi absorptive floor (arXiv:2012.02142 & arXiv:2307.04579 Intro)
 BR_Kpiaa_NA62 = 2.1e-9      # NA62 PLB 846, 138193 (2023), arXiv:2307.04579 (90% CL @ 17 MeV)
 Bee_min_NA62 = np.sqrt(BR_Kpiaa_NA62 / BR_Kpiaa_QCD)
-print(f"  QCD axion (f_a~1 GeV): BR(K+->pi+aa)=1.7e-5 vs NA62 <2.1e-9 (ratio {BR_Kpiaa_QCD/BR_Kpiaa_NA62:.0f}x; excluded for prompt B_ee > {Bee_min_NA62:.4f})")
+Bee_min_abs  = np.sqrt(BR_Kpiaa_NA62 / BR_Kpiaa_abs)
+assert BR_Kpiaa_QCD / BR_Kpiaa_NA62 > 8000.0 and BR_Kpiaa_abs / BR_Kpiaa_NA62 > 9.0
+print(f"  [Known exclusion: NA62 arXiv:2307.04579, independently checked here] QCD axion (f_a~1 GeV):")
+print(f"    G_8 pion-pole BR(K+->pi+aa)=1.7e-5 vs NA62 <2.1e-9 ({BR_Kpiaa_QCD/BR_Kpiaa_NA62:.0f}x; prompt B_ee > {Bee_min_NA62:.4f})")
+print(f"    Absorptive floor BR(K+->pi+aa)>2.0e-8 vs NA62 <2.1e-9 ({BR_Kpiaa_abs/BR_Kpiaa_NA62:.1f}x; prompt B_ee > {Bee_min_abs:.4f})")
 
 # Non-relativistic 0^- nuclear rates (confirming exact 288*pi*m_N^2 denominator vs 228 typo in 2212.06453 Table 2):
 d0_sq = 15.5 / hbar_c**2
@@ -1133,6 +1191,23 @@ for b_lbl, bmax, min_fl_s, min_el_s in [
     print(f"  Sensitivity scan [{b_lbl}]: worst FLAG R_C<={c_RC_s*worst_fl**2:.3e} ({3.6e-6/(c_RC_s*worst_fl**2):.1f}x below), "
           f"Ellis R_C<={c_RC_s*worst_el**2:.3e} ({3.6e-6/(c_RC_s*worst_el**2):.1f}x below)")
     assert 3.6e-6/(c_RC_s*worst_fl**2) > min_fl_s and 3.6e-6/(c_RC_s*worst_el**2) > min_el_s
+
+# Explicit check of restoring ChPT trace-anomaly gluon term g_G_Kp = -2 k8 (mK^2 + mpi^2 - mS^2) in K+ -> pi+ S
+# at the absolute weakest corner (Bound B <5.11%, NLO low, Gamma_eta +2sig = 1.41 keV, |z_p+z_n|<=0.05):
+g_G_Kp_tr = -2.0 * k8_H * (m_Kp**2 + m_pip**2 - 16.85**2)
+ge_w = g_etapi * nlo_low_scale; gh_w = g_higgs * nlo_low_scale
+el_w = np.sqrt(B_ul_B_95 / (pref_BR_eta * (Gamma_eta / 1.41e-3)))
+A_ls = np.vstack([[1,1,0,0], [-1,-1,0,0],
+                  [ge_w[0], ge_w[1], ge_w[2], -gh_w], [-ge_w[0], -ge_w[1], -ge_w[2], +gh_w],
+                  [g_Kp_S[0], g_Kp_S[1], g_Kp_S[2], g_G_Kp_tr], [-g_Kp_S[0], -g_Kp_S[1], -g_Kp_S[2], -g_G_Kp_tr],
+                  c_zsum, -c_zsum])
+b_ls = np.array([u_max_92, u_max_92, el_w, el_w, Kp_lim, Kp_lim, 0.05, 0.05])
+r_ls_fl = optimize.linprog(-np.array([c_flag[0],  c_flag[1],  0.0, 0.0]), A_ub=A_ls, b_ub=b_ls, bounds=(None, None), method='highs')
+r_ls_el = optimize.linprog(-np.array([c_ellis[0], c_ellis[1], 0.0, 0.0]), A_ub=A_ls, b_ub=b_ls, bounds=(None, None), method='highs')
+f_ls_fl = 3.6e-6 / (c_RC_s * (-r_ls_fl.fun)**2)
+f_ls_el = 3.6e-6 / (c_RC_s * (-r_ls_el.fun)**2)
+assert r_ls_fl.success and r_ls_el.success and f_ls_fl > 30.0 and f_ls_el > 5.0
+print(f"  Trace-anomaly gluon K+->pi+S check [weakest Bound B NLO+2sig, 5p(.05)]: FLAG {f_ls_fl:.1f}x, Ellis {f_ls_el:.1f}x below ATOMKI!")
 
 # ==============================================================================
 # PART 4: ALL-SPIN-PARITY AUDIT OF ATOMKI DEC 7, 2026 LIFETIME (arXiv:2612.11335)

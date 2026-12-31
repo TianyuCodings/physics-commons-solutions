@@ -10,6 +10,8 @@ Method A vs Method B relative diff: KL00=1.91e-18, KLpm=4.15e-16, Kp0=5.96e-16, 
   Physical m_pi+!=m_pi0 Ward identity |k.M(Q_u)|/(|k||M|) = 1.04e-14; |M(Q_u)|^2/|M(gdV=1)|^2 = 3.673e-03
   Exact closed-form KL->pi0pi0X, KL->pi+pi-X, K+->pi+pi0X amplitudes verified to <1e-12!
   Exact K+->pi+XX longitudinal Bose-symmetric formula verified: num=+2.577783, analytic=+2.577783
+  Exact K+->pi+X & KS->pi0X (Method A vs B = 7.88e-16): widths = (k8^2/2pi, 2k8^2/pi)*pX^3/mX^2*g^2 (2.000x Hostert Eqs. III.5-III.6)
+  Exact KL->pi0XX coupling & K+->pi+gammaX N0=(1-r)^2(x_pig*x_piX-r) verified (rel diff 3.83e-11)
   Dalitz @17.0 MeV KL->pi0pi0X: 49.26 * (0.2175 c1^2 + 0.7567 c1*c2 + c2^2)
     Pure-vector ratio (exact + vs Hostert -0.75): 2.11x in bracket, 2.45x total BR!
   Dalitz @17.0 MeV KL->pi+pi-X: 92.22 * (0.1997 c1^2 + 0.7326 c1*c2 + c2^2)
@@ -22,87 +24,88 @@ Isospin-limit kaon rank in R^6_q: 3 K->pipiX channels have exact rank 3 (kernel 
   Exact check: ||G_3pipi @ v_A*|| = 5.44e-16, g_{Kpi+}^X(v_A*) = 8r/(1+r) = 0.59210
 
 --- 8D Certified Bounds [LO ChPT (k8=-7.7e-8)] (min eig = 9.003e+05) ---
-  |g_u^V|            <= 4.1535e-04  (primal 4.1535e-04)
-  |g_d^V|            <= 7.4995e-04  (primal 7.4995e-04)
-  |g_s^V|            <= 7.5605e-04  (primal 7.5605e-04)
-  |g_u^A|            <= 4.4188e-04  (primal 4.4188e-04)
-  |g_d^A|            <= 4.5911e-04  (primal 4.5911e-04)
-  |g_s^A|            <= 1.1916e-03  (primal 1.1916e-03)
-  |eps_n^V|          <= 4.1148e-03  (primal 4.1148e-03)
-  |eps_p^V-eps_n^V|  <= 3.3148e-03  (primal 3.3148e-03)
-  |eps_p^V+eps_n^V|  <= 4.9148e-03  (primal 4.9148e-03)
-  |g_p^A|            <= 2.1123e-04  (primal 2.1123e-04)
-  |g_n^A|            <= 2.3505e-04  (primal 2.3505e-04)
-  |g_p^A+g_n^A|      <= 4.3299e-04  (primal 4.3299e-04)
-  |g_p^A-g_n^A|      <= 7.8911e-05  (primal 7.8911e-05)
-  max R_C12 (mesons+KLOE only)       <= 3.1698e-06 (primal 3.1698e-06) vs ATOMKI 3.60e-6
-  max R_He4 (given Be18<=8e-6,Be17)  <= 0.0509     (primal 0.0509)     vs ATOMKI 0.200
+  |g_u^V|            <= 4.1478e-04  (primal 4.1478e-04)
+  |g_d^V|            <= 7.4881e-04  (primal 7.4881e-04)
+  |g_s^V|            <= 7.5491e-04  (primal 7.5491e-04)
+  |g_u^A|            <= 3.5763e-04  (primal 3.5763e-04)
+  |g_d^A|            <= 3.7657e-04  (primal 3.7657e-04)
+  |g_s^A|            <= 9.8925e-04  (primal 9.8925e-04)
+  |eps_n^V|          <= 4.1092e-03  (primal 4.1092e-03)
+  |eps_p^V-eps_n^V|  <= 3.3092e-03  (primal 3.3092e-03)
+  |eps_p^V+eps_n^V|  <= 4.9092e-03  (primal 4.9092e-03)
+  |g_p^A|            <= 1.7064e-04  (primal 1.7064e-04)
+  |g_n^A|            <= 1.9661e-04  (primal 1.9661e-04)
+  |g_p^A+g_n^A|      <= 3.5397e-04  (primal 3.5397e-04)
+  |g_p^A-g_n^A|      <= 7.6757e-05  (primal 7.6757e-05)
+  max R_C12 (mesons+KLOE only)       <= 3.1591e-06 (primal 3.1591e-06) vs ATOMKI 3.60e-6
+  max R_He4 (given Be18<=8e-6,Be17)  <= 0.0506     (primal 0.0506)     vs ATOMKI 0.200
+  max R_He4|_V (c_He_V=376.1, |eps_p+eps_n|<=4.9092e-03) <= 0.0091 (22.1x below 0.200)
 
---- 8D Certified Bounds [NLO +/-30% amp (1.3^2 BR slack)] (min eig = 7.394e+05) ---
-  |g_u^V|            <= 4.2158e-04  (primal 4.2158e-04)
-  |g_d^V|            <= 7.6240e-04  (primal 7.6240e-04)
-  |g_s^V|            <= 7.7033e-04  (primal 7.7033e-04)
-  |g_u^A|            <= 5.7444e-04  (primal 5.7444e-04)
-  |g_d^A|            <= 5.9685e-04  (primal 5.9685e-04)
-  |g_s^A|            <= 1.5491e-03  (primal 1.5491e-03)
-  |eps_n^V|          <= 4.1765e-03  (primal 4.1765e-03)
-  |eps_p^V-eps_n^V|  <= 3.3765e-03  (primal 3.3765e-03)
-  |eps_p^V+eps_n^V|  <= 4.9765e-03  (primal 4.9765e-03)
-  |g_p^A|            <= 2.7460e-04  (primal 2.7460e-04)
-  |g_n^A|            <= 3.0556e-04  (primal 3.0556e-04)
-  |g_p^A+g_n^A|      <= 5.6289e-04  (primal 5.6289e-04)
-  |g_p^A-g_n^A|      <= 1.0258e-04  (primal 1.0258e-04)
-  max R_C12 (mesons+KLOE only)       <= 3.2890e-06 (primal 3.2890e-06) vs ATOMKI 3.60e-6
+--- 8D Certified Bounds [NLO +/-30% amp (1.3^2 BR slack)] (min eig = 8.994e+05) ---
+  |g_u^V|            <= 4.2084e-04  (primal 4.2084e-04)
+  |g_d^V|            <= 7.6093e-04  (primal 7.6093e-04)
+  |g_s^V|            <= 7.6886e-04  (primal 7.6886e-04)
+  |g_u^A|            <= 4.6492e-04  (primal 4.6492e-04)
+  |g_d^A|            <= 4.8954e-04  (primal 4.8954e-04)
+  |g_s^A|            <= 1.2860e-03  (primal 1.2860e-03)
+  |eps_n^V|          <= 4.1692e-03  (primal 4.1692e-03)
+  |eps_p^V-eps_n^V|  <= 3.3692e-03  (primal 3.3692e-03)
+  |eps_p^V+eps_n^V|  <= 4.9692e-03  (primal 4.9692e-03)
+  |g_p^A|            <= 2.2183e-04  (primal 2.2183e-04)
+  |g_n^A|            <= 2.5559e-04  (primal 2.5559e-04)
+  |g_p^A+g_n^A|      <= 4.6016e-04  (primal 4.6016e-04)
+  |g_p^A-g_n^A|      <= 9.9784e-05  (primal 9.9784e-05)
+  max R_C12 (mesons+KLOE only)       <= 3.2748e-06 (primal 3.2748e-06) vs ATOMKI 3.60e-6
   max R_He4 (given Be18<=8e-6,Be17)  <= 0.0544     (primal 0.0544)     vs ATOMKI 0.200
 
---- 8D Certified Bounds [NLO +/-50% amp (1.5^2 BR slack)] (min eig = 5.554e+05) ---
-  |g_u^V|            <= 4.2573e-04  (primal 4.2573e-04)
-  |g_d^V|            <= 7.7071e-04  (primal 7.7071e-04)
-  |g_s^V|            <= 7.7986e-04  (primal 7.7986e-04)
-  |g_u^A|            <= 6.6281e-04  (primal 6.6281e-04)
-  |g_d^A|            <= 6.8867e-04  (primal 6.8867e-04)
-  |g_s^A|            <= 1.7875e-03  (primal 1.7875e-03)
-  |eps_n^V|          <= 4.2176e-03  (primal 4.2176e-03)
-  |eps_p^V-eps_n^V|  <= 3.4176e-03  (primal 3.4176e-03)
-  |eps_p^V+eps_n^V|  <= 5.0176e-03  (primal 5.0176e-03)
-  |g_p^A|            <= 3.1684e-04  (primal 3.1684e-04)
-  |g_n^A|            <= 3.5257e-04  (primal 3.5257e-04)
-  |g_p^A+g_n^A|      <= 6.4949e-04  (primal 6.4949e-04)
-  |g_p^A-g_n^A|      <= 1.1837e-04  (primal 1.1837e-04)
-  max R_C12 (mesons+KLOE only)       <= 3.3697e-06 (primal 3.3697e-06) vs ATOMKI 3.60e-6
+--- 8D Certified Bounds [NLO +/-50% amp (1.5^2 BR slack)] (min eig = 8.944e+05) ---
+  |g_u^V|            <= 4.2488e-04  (primal 4.2488e-04)
+  |g_d^V|            <= 7.6901e-04  (primal 7.6901e-04)
+  |g_s^V|            <= 7.7816e-04  (primal 7.7816e-04)
+  |g_u^A|            <= 5.3644e-04  (primal 5.3644e-04)
+  |g_d^A|            <= 5.6485e-04  (primal 5.6485e-04)
+  |g_s^A|            <= 1.4839e-03  (primal 1.4839e-03)
+  |eps_n^V|          <= 4.2092e-03  (primal 4.2092e-03)
+  |eps_p^V-eps_n^V|  <= 3.4092e-03  (primal 3.4092e-03)
+  |eps_p^V+eps_n^V|  <= 5.0092e-03  (primal 5.0092e-03)
+  |g_p^A|            <= 2.5596e-04  (primal 2.5596e-04)
+  |g_n^A|            <= 2.9492e-04  (primal 2.9492e-04)
+  |g_p^A+g_n^A|      <= 5.3096e-04  (primal 5.3096e-04)
+  |g_p^A-g_n^A|      <= 1.1514e-04  (primal 1.1514e-04)
+  max R_C12 (mesons+KLOE only)       <= 3.3531e-06 (primal 3.3531e-06) vs ATOMKI 3.60e-6
   max R_He4 (given Be18<=8e-6,Be17)  <= 0.0544     (primal 0.0544)     vs ATOMKI 0.200
 
---- 8D Certified Bounds [Fitted k8=-7.43e-8 + NLO 50%] (min eig = 5.172e+05) ---
-  |g_u^V|            <= 4.2686e-04  (primal 4.2686e-04)
-  |g_d^V|            <= 7.7297e-04  (primal 7.7297e-04)
-  |g_s^V|            <= 7.8245e-04  (primal 7.8245e-04)
-  |g_u^A|            <= 6.8690e-04  (primal 6.8690e-04)
-  |g_d^A|            <= 7.1370e-04  (primal 7.1370e-04)
-  |g_s^A|            <= 1.8524e-03  (primal 1.8524e-03)
-  |eps_n^V|          <= 4.2288e-03  (primal 4.2288e-03)
-  |eps_p^V-eps_n^V|  <= 3.4288e-03  (primal 3.4288e-03)
-  |eps_p^V+eps_n^V|  <= 5.0288e-03  (primal 5.0288e-03)
-  |g_p^A|            <= 3.2836e-04  (primal 3.2836e-04)
-  |g_n^A|            <= 3.6538e-04  (primal 3.6538e-04)
-  |g_p^A+g_n^A|      <= 6.7309e-04  (primal 6.7309e-04)
-  |g_p^A-g_n^A|      <= 1.2267e-04  (primal 1.2267e-04)
-  max R_C12 (mesons+KLOE only)       <= 3.3919e-06 (primal 3.3919e-06) vs ATOMKI 3.60e-6
+--- 8D Certified Bounds [Fitted k8=-7.43e-8 + NLO 50%] (min eig = 8.602e+05) ---
+  |g_u^V|            <= 4.2598e-04  (primal 4.2598e-04)
+  |g_d^V|            <= 7.7121e-04  (primal 7.7121e-04)
+  |g_s^V|            <= 7.8069e-04  (primal 7.8069e-04)
+  |g_u^A|            <= 5.5594e-04  (primal 5.5594e-04)
+  |g_d^A|            <= 5.8538e-04  (primal 5.8538e-04)
+  |g_s^A|            <= 1.5378e-03  (primal 1.5378e-03)
+  |eps_n^V|          <= 4.2201e-03  (primal 4.2201e-03)
+  |eps_p^V-eps_n^V|  <= 3.4201e-03  (primal 3.4201e-03)
+  |eps_p^V+eps_n^V|  <= 5.0201e-03  (primal 5.0201e-03)
+  |g_p^A|            <= 2.6526e-04  (primal 2.6526e-04)
+  |g_n^A|            <= 3.0563e-04  (primal 3.0563e-04)
+  |g_p^A+g_n^A|      <= 5.5025e-04  (primal 5.5025e-04)
+  |g_p^A-g_n^A|      <= 1.1932e-04  (primal 1.1932e-04)
+  max R_C12 (mesons+KLOE only)       <= 3.3746e-06 (primal 3.3746e-06) vs ATOMKI 3.60e-6
   max R_He4 (given Be18<=8e-6,Be17)  <= 0.0544     (primal 0.0544)     vs ATOMKI 0.200
 
-  [g_s^A = 0, mesons+KLOE ONLY] max R_He4 <= 0.0125 (primal 0.0125) — 16x below ATOMKI 0.200!
+  [g_s^A = 0, mesons+KLOE ONLY] max R_He4 <= 0.0123 (primal 0.0123) — 16x below ATOMKI 0.200!
 
 Exact 1-loop (g-2)_e @16.9 MeV: cV=+7.6148e-06, cA=-3.8482e-05 (cA/cV=-5.054)
 
 --- Global 18-Parameter Profiled chi^2_min ---
-  S1a: ALL 4 ATOMKI + MEG II + Kaons (LO) + APV + g-2 + NA64    : chi2_min = 115.37  (fHeA=1.67, gsA=+3.33e-4, geV=-3.28e-4, BR_KpiX=5.45e-06)
-  S1b: ALL 4 ATOMKI + MEG II + Kaons (NLO 50%) + 100% He/C err  : chi2_min = 108.60  (fHeA=1.90, gsA=+2.85e-4, geV=-3.30e-4, BR_KpiX=7.93e-06)
-  S1c: ALL 4 ATOMKI (NO kaons, Fieg setup + g-2 + MEG II)       : chi2_min =  33.74  (fHeA=0.59, gsA=+1.05e-4, geV=+2.40e-4, BR_KpiX=1.96e-05)
-  S2a: NO-12C (Fieg check: NO kaons, NO MEG II, NO g-2)         : chi2_min =   1.65  (fHeA=1.39, gsA=-2.67e-4, geV=-2.06e-4, BR_KpiX=6.41e-05)
-  S2b: NO-12C + Kaons (LO) + APV + g-2 + NA64 + MEG II (50% He) : chi2_min =   6.75  (fHeA=1.68, gsA=-3.42e-4, geV=-2.06e-4, BR_KpiX=3.61e-06)
-  S2c: NO-12C + Kaons (NLO 50%) + APV + g-2 + MEG II (100% He)  : chi2_min =   3.69  (fHeA=2.14, gsA=-2.65e-4, geV=-2.06e-4, BR_KpiX=3.63e-06)
-  S2e: NO-12C + PADME (|g_e|=5.1+-0.5e-4) + Kaons + APV + g-2   : chi2_min =  28.92  (fHeA=1.68, gsA=-3.44e-4, geV=-3.14e-4, BR_KpiX=3.60e-06)
-  S3 : 8Be(18.15) ALONE + MEG II + Kaons + APV + g-2 + NA64     : chi2_min =   0.71  (fHeA=1.00, gsA=-1.56e-4, geV=+2.06e-4, BR_KpiX=2.38e-07)
-  S3p: 8Be(18.15) ALONE + PADME + MEG II + Kaons + APV + g-2    : chi2_min =  22.83  (fHeA=1.00, gsA=-1.52e-4, geV=+3.14e-4, BR_KpiX=2.07e-07)
+  S1a: ALL 4 ATOMKI + MEG II + Kaons (LO) + APV + g-2 + NA64    : chi2_min = 116.94  (fHeA=1.77, gsA=+3.26e-4, geV=-3.28e-4, BR_KpiX=7.28e-06)
+  S1b: ALL 4 ATOMKI + MEG II + Kaons (NLO 50%) + 100% He/C err  : chi2_min = 109.35  (fHeA=1.98, gsA=+2.85e-4, geV=-3.30e-4, BR_KpiX=1.19e-05)
+  S1c: ALL 4 ATOMKI (NO kaons, Fieg setup + g-2 + MEG II)       : chi2_min =  33.74  (fHeA=0.59, gsA=+1.05e-4, geV=+2.40e-4, BR_KpiX=3.92e-05)
+  S2a: NO-12C (Fieg check: NO kaons, NO MEG II, NO g-2)         : chi2_min =   1.65  (fHeA=1.39, gsA=-2.67e-4, geV=-2.06e-4, BR_KpiX=1.28e-04)
+  S2b: NO-12C + Kaons (LO) + APV + g-2 + NA64 + MEG II (50% He) : chi2_min =   7.42  (fHeA=1.70, gsA=+3.53e-4, geV=-2.06e-4, BR_KpiX=4.52e-06)
+  S2c: NO-12C + Kaons (NLO 50%) + APV + g-2 + MEG II (100% He)  : chi2_min =   3.84  (fHeA=2.18, gsA=-2.72e-4, geV=-2.06e-4, BR_KpiX=5.24e-06)
+  S2e: NO-12C + PADME (|g_e|=5.1+-0.5e-4) + Kaons + APV + g-2   : chi2_min =  29.55  (fHeA=1.73, gsA=-3.46e-4, geV=-3.14e-4, BR_KpiX=4.48e-06)
+  S3 : 8Be(18.15) ALONE + MEG II + Kaons + APV + g-2 + NA64     : chi2_min =   0.71  (fHeA=1.00, gsA=-1.58e-4, geV=+2.06e-4, BR_KpiX=3.33e-07)
+  S3p: 8Be(18.15) ALONE + PADME + MEG II + Kaons + APV + g-2    : chi2_min =  22.83  (fHeA=1.00, gsA=-1.55e-4, geV=-3.14e-4, BR_KpiX=2.98e-07)
 
 ================================================================================
 PART 2b: QUANTITATIVE AUDIT OF J^P = 0^- PSEUDOSCALAR (QCD AXION vs GENERIC ALP)
@@ -112,7 +115,9 @@ PART 2b: QUANTITATIVE AUDIT OF J^P = 0^- PSEUDOSCALAR (QCD AXION vs GENERIC ALP)
   Parity rule 4He(20.21, 0+ -> 0+)   (L=0): 0^- FORBIDDEN | 0^+ ALLOWED  
   Parity rule 4He(21.01, 0- -> 0+)   (L=0): 0^- ALLOWED   | 0^+ FORBIDDEN
   Parity rule 12C(17.23, 1- -> 0+)   (L=1): 0^- FORBIDDEN | 0^+ ALLOWED  
-  QCD axion (f_a~1 GeV): BR(K+->pi+aa)=1.7e-5 vs NA62 <2.1e-9 (ratio 8095x; excluded for prompt B_ee > 0.0111)
+  [Known exclusion: NA62 arXiv:2307.04579, independently checked here] QCD axion (f_a~1 GeV):
+    G_8 pion-pole BR(K+->pi+aa)=1.7e-5 vs NA62 <2.1e-9 (8095x; prompt B_ee > 0.0111)
+    Absorptive floor BR(K+->pi+aa)>2.0e-8 vs NA62 <2.1e-9 (9.5x; prompt B_ee > 0.3240)
   Exact 0^- 4He(21.01) width check @omega=20.49, m_a=17.0, h_p+h_n=1e-2: 9.773e-06 eV (matches 2212.06453 Sec. 5.1 '9.7e-6 eV' with denom 288)
   SINDRUM-I 0^- bound: |h_p - h_n|*sqrt(B_ee) <= 2.5912e-03
   Generic 0^-: 8Be(18.15) ALONE + SINDRUM + MEG II                : chi2_min =  0.66 (hp=+1.55e-2, hn=+1.55e-2, fHe=1.00)
@@ -163,6 +168,7 @@ Independent Bound B [BESIII 2021 standalone, arXiv:2109.12812, 4 modes]:
     Ellis 2000 central    : 2f |z-|<= 2.816e-03 (  9.1x) | 3f <= 2.637e-03 ( 10.4x) | 5p(.01) <= 2.580e-03 ( 10.9x) | 5p(.05) <= 2.652e-03 ( 10.3x)
   Sensitivity scan [Bound A (<2.37%)]: worst FLAG R_C<=1.342e-08 (268.3x below), Ellis R_C<=1.885e-07 (19.1x below)
   Sensitivity scan [Bound B (<5.11%)]: worst FLAG R_C<=2.833e-08 (127.1x below), Ellis R_C<=3.106e-07 (11.6x below)
+  Trace-anomaly gluon K+->pi+S check [weakest Bound B NLO+2sig, 5p(.05)]: FLAG 35.2x, Ellis 5.5x below ATOMKI!
 
 ================================================================================
 PART 4: ALL-SPIN-PARITY AUDIT OF ATOMKI tau_X = 4.9 +- 1.2 ps (arXiv:2612.11335)
@@ -180,4 +186,4 @@ PART 4: ALL-SPIN-PARITY AUDIT OF ATOMKI tau_X = 4.9 +- 1.2 ps (arXiv:2612.11335)
     12C(17.23)  : beta*gamma=0.199, lambda=0.292+-0.071 mm, Delta_theta=-0.66 deg, Delta_mX=-0.019 MeV
   MEG II 10 mm vertex miss probability at tau=4.9 ps: 2.83e-08 (acceptance > 99.99999%)
 
-ALL ASSERTIONS PASSED SUCCESSFULLY in 89.0s!
+ALL ASSERTIONS PASSED SUCCESSFULLY in 127.2s!

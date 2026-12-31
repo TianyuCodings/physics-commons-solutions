@@ -5,7 +5,7 @@ Self-contained offline verification script for Physics Commons Problem PC-003186
 
 Dependencies: Python 3 standard library + numpy + scipy ONLY (zero network calls).
 Data directory: Path(__file__).resolve().parent / "data" (all staged offline datasets).
-Usage: cd /tmp && python3 /workspace/submission/PC-003186/verify.py
+Usage: python3 verify.py (works from any current working directory)
 
 Reproduces and asserts every numerical result in SOLUTION.md and CHANGES.md across four pillars:
   1. Redshift-binned age-matched young-host cosmology, cosmology-free Quiescent-vs-Coeval
@@ -19,21 +19,24 @@ Reproduces and asserts every numerical result in SOLUTION.md and CHANGES.md acro
   3. Forensic audit of Sah, Rameez & Sarkar (2026, arXiv:2606.09650, MNRAS) Analysis C1
      (Table 2) & Analysis C2 (Table 1) across all 4 reference frames (zHD, zCMB, zHEL, zLG),
      exposing the +biasCor_m_b sign bug via exact rank-14 + CID-block Woodbury likelihood.
-  4. Analytical & Monte Carlo audit of Chung et al. (2026, arXiv:2605.21586) Fig. 1
-     (exact Pitchfork Bifurcation Instability Theorem for sigma_int-stripped EIV) and
-     Chung+25 / Park+26 HR_young(z) subtraction error-transfer.
+  4. Free-scatter Kelly (2007) LINMIX & controlled EIV reproduction/audit of Chung et al.
+     (2026, arXiv:2605.21586) Fig. 1 (exact vector-extracted N=196/195/100 Pantheon+ sample
+     and error inputs, settling Revision Round 2 Request 1) plus Chung+25 / Park+26
+     HR_young(z) subtraction error-transfer audit.
 """
 from __future__ import annotations
 
 import csv
 import math
+import multiprocessing as mp
 import os
 import time
+from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 # Prevent OpenBLAS/OMP thread oversubscription on small-matrix Woodbury & Cholesky calls
 for _blas_var in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS"):
-    os.environ.setdefault(_blas_var, "1")
+    os.environ[_blas_var] = "1"
 
 import numpy as np
 from scipy import linalg, optimize, special
@@ -339,7 +342,8 @@ def load_pantheon_all():
         "zHD", "zHEL", "zCMB", "MU_SH0ES", "MU_SH0ES_ERR_DIAG", "m_b_corr", "mB", "mBERR",
         "x1", "x1ERR", "c", "cERR", "x0", "COV_x1_c", "COV_x1_x0", "COV_c_x0",
         "HOST_LOGMASS", "biasCor_m_b", "IS_CALIBRATOR", "RA", "DEC",
-        "m_b_corr_err_RAW", "m_b_corr_err_VPEC", "IDSURVEY",
+        "m_b_corr_err_DIAG", "m_b_corr_err_RAW", "m_b_corr_err_VPEC",
+        "biasCor_m_b_COVADD", "biasCor_m_b_COVSCALE", "IDSURVEY",
     ]:
         d[k] = np.array([float(r[cols[k]]) for r in rows], dtype=np.float64)
 
@@ -1353,8 +1357,203 @@ def profile_c2_qm_se(pp, decomp, idx_lane, base_res, **kwargs):
 
 
 # ---------------------------------------------------------------------------
-# PILLAR 4: Audit of Chung+26 Fig. 1 (Pitchfork Bifurcation Theorem) & HR_young(z)
+# PILLAR 4: Free-Scatter Kelly (2007) LINMIX Audit of Chung+26 Fig. 1 & HR_young(z)
 # ---------------------------------------------------------------------------
+def load_chung26_fig1(pp, cov_pp):
+    """
+    Load exact vector-extracted data points & error bars from Chung et al. (2026, arXiv:2605.21586)
+    fig1.pdf (N=196 union; N=195 plotted in Panels 1-3, N=100 in Panel 4), matched 1-to-1 to
+    Pantheon+SH0ES.dat (IDSURVEY==1) and Pantheon+ STAT+SYS covariance diagonal.
+    """
+    sdss = {}
+    for i in range(len(pp["zHD"])):
+        if int(pp["IDSURVEY"][i]) == 1:
+            cid = pp["CID"][i].strip()
+            if cid not in sdss:
+                sdss[cid] = i
+
+    diag_cov = np.sqrt(np.diag(cov_pp))
+    rows = []
+    with open(DATA_DIR / "vizier/chung26_fig1_extracted.csv") as f:
+        for r in csv.DictReader(l for l in f if not l.startswith("#")):
+            rows.append(r)
+
+    cids = np.array([r["CID"] for r in rows])
+    idxs = np.array([sdss[c] for c in cids], dtype=np.int64)
+    age = np.array([float(r["age_gyr"]) for r in rows], dtype=np.float64)
+    age_err = np.array([float(r["age_err_gyr"]) for r in rows], dtype=np.float64)
+    in_p1 = np.array([r["in_p1"] == "1" for r in rows], dtype=bool)
+    in_p2 = np.array([r["in_p2"] == "1" for r in rows], dtype=bool)
+    in_p4 = np.array([r["in_p4"] == "1" for r in rows], dtype=bool)
+    hr_p1 = np.array([float(r["hr_p1"]) if r["hr_p1"] != "" else np.nan for r in rows], dtype=np.float64)
+    shr_p1 = np.array([float(r["shr_p1"]) if r["shr_p1"] != "" else np.nan for r in rows], dtype=np.float64)
+    hr_p2 = np.array([float(r["hr_p2"]) if r["hr_p2"] != "" else np.nan for r in rows], dtype=np.float64)
+    shr_p2 = np.array([float(r["shr_p2"]) if r["shr_p2"] != "" else np.nan for r in rows], dtype=np.float64)
+    shr_p3 = np.array([float(r["shr_p3"]) if r["shr_p3"] != "" else np.nan for r in rows], dtype=np.float64)
+
+    z = pp["zHD"][idxs]
+    zhel = pp["zHEL"][idxs]
+    logM = pp["HOST_LOGMASS"][idxs]
+    c_sn = pp["c"][idxs]
+    x1_sn = pp["x1"][idxs]
+    covadd = pp["biasCor_m_b_COVADD"][idxs]
+    covscale = pp["biasCor_m_b_COVSCALE"][idxs]
+    raw_err = pp["m_b_corr_err_RAW"][idxs]
+    vpec_err = pp["m_b_corr_err_VPEC"][idxs]
+    sig_lens = 0.055 * z
+    sig_cov = diag_cov[idxs]
+    sig_stat = np.sqrt(raw_err ** 2 + vpec_err ** 2 + sig_lens ** 2)
+    mu_th73 = mu_theory_w0wa(z, zhel, 0.334, -1.0, 0.0) - 5.0 * np.log10(73.04 / 70.0)
+    hr_bbc_pp = pp["MU_SH0ES"][idxs] - mu_th73 + 0.022
+    hr_raw_pp = (pp["mB"][idxs] + 0.148 * x1_sn - 3.09 * c_sn + 19.253) - mu_th73 - 0.031
+
+    # Flag G11 membership from VizieR table
+    g11_ids = set()
+    with open(DATA_DIR / "vizier/gupta2011_t2.tsv") as f:
+        cv = None
+        for line in f:
+            if line.startswith("#") or not line.strip():
+                continue
+            if cv is None:
+                cv = [x.strip() for x in line.rstrip("\n").split("\t")]
+                next(f); next(f); continue
+            g11_ids.add(line.rstrip("\n").split("\t")[cv.index("SNID")].strip())
+    in_g11 = np.array([c in g11_ids for c in cids], dtype=bool)
+
+    return {
+        "cids": cids, "idxs": idxs, "z": z, "zhel": zhel, "logM": logM, "c": c_sn, "x1": x1_sn,
+        "age": age, "age_err": age_err, "in_p1": in_p1, "in_p2": in_p2, "in_p4": in_p4, "in_g11": in_g11,
+        "hr_p1": hr_p1, "shr_p1": shr_p1, "hr_p2": hr_p2, "shr_p2": shr_p2, "shr_p3": shr_p3,
+        "hr_bbc_pp": hr_bbc_pp, "hr_raw_pp": hr_raw_pp, "covadd": covadd, "covscale": covscale,
+        "raw_err": raw_err, "vpec_err": vpec_err, "sig_lens": sig_lens, "sig_cov": sig_cov, "sig_stat": sig_stat,
+    }
+
+
+def linmix_collapsed_kelly2007(x, y, xsig, ysig, K=3, nchains=4, n_iter=3000, burn=1000, seed=3186):
+    """
+    Exact Collapsed Kelly (2007, ApJ 665, 1489) hierarchical Bayesian EIV Gibbs sampler:
+    analytically integrates out latent eta_i so y_i | xi_i ~ N(alpha + beta*xi_i, ysig_i^2 + sigsqr),
+    sampling the exact Kelly (2007) posterior (K-component Gaussian mixture prior on latent xi_i,
+    flat priors on alpha, beta, and FREE intrinsic scatter variance sigsqr >= 0) without
+    slow mixing as sigsqr -> 0. Returns posterior summaries and Gelman-Rubin R-hat.
+    """
+    x = np.asarray(x, dtype=np.float64)
+    y = np.asarray(y, dtype=np.float64)
+    xvar = np.asarray(xsig, dtype=np.float64) ** 2
+    yvar = np.asarray(ysig, dtype=np.float64) ** 2
+    inv_xvar = 1.0 / xvar
+    x_over_xvar = x * inv_xvar
+    N = len(x)
+    var_x = float(np.var(x, ddof=1))
+    var_y = float(np.var(y, ddof=1))
+    cov_xy = float(np.cov(x, y, ddof=1)[0, 1])
+    med_xvar = float(np.median(xvar))
+    usqrmax = 1.5 * var_x
+    n_keep = n_iter - burn
+
+    beta_ch = np.empty((nchains, n_keep), dtype=np.float64)
+    alpha_ch = np.empty((nchains, n_keep), dtype=np.float64)
+    sig_ch = np.empty((nchains, n_keep), dtype=np.float64)
+    seeds = np.random.default_rng(seed).integers(0, 2 ** 31 - 1, size=nchains)
+
+    sig2_grid = np.concatenate([[0.0], np.geomspace(1e-7, max(4.0 * var_y, 0.25), 120)])
+    dsig2 = np.empty_like(sig2_grid)
+    dsig2[0] = 0.5 * (sig2_grid[1] - sig2_grid[0])
+    dsig2[-1] = 0.5 * (sig2_grid[-1] - sig2_grid[-2])
+    dsig2[1:-1] = 0.5 * (sig2_grid[2:] - sig2_grid[:-2])
+    log_dsig2 = np.log(dsig2)
+    vy_g = yvar[:, None] + sig2_grid[None, :]
+    hlv = 0.5 * np.sum(np.log(vy_g), axis=0)
+    ivg = 0.5 / vy_g
+
+    for ch in range(nchains):
+        rng = np.random.default_rng(int(seeds[ch]))
+        beta = cov_xy / max(var_x, 1e-6) + rng.normal(0.0, 0.02)
+        alpha = float(np.mean(y)) - beta * float(np.mean(x)) + rng.normal(0.0, 0.05)
+        sigsqr = max(0.01 * var_y * rng.exponential(1.0), 1e-5)
+        mu0 = float(np.median(x)) + rng.normal(0.0, 0.2)
+        wsqr = max(var_x - med_xvar, 0.05 * var_x)
+        usqr = 0.5 * var_x
+        tausqr = np.full(K, max(0.5 * wsqr, 0.1))
+        mu = mu0 + rng.normal(0.0, np.sqrt(wsqr), size=K)
+        G = np.argmin(np.abs(x[:, None] - mu[None, :]), axis=1)
+        pi = rng.dirichlet(np.bincount(G, minlength=K) + 1.0)
+        xi = x.copy()
+
+        for it in range(n_iter):
+            inv_vy = 1.0 / (yvar + sigsqr)
+            inv_tg = 1.0 / tausqr[G]
+            v_xi = 1.0 / (inv_xvar + (beta * beta) * inv_vy + inv_tg)
+            m_xi = v_xi * (x_over_xvar + beta * (y - alpha) * inv_vy + mu[G] * inv_tg)
+            xi = m_xi + np.sqrt(v_xi) * rng.standard_normal(N)
+
+            sw = float(np.sum(inv_vy))
+            swx = float(np.dot(inv_vy, xi))
+            swx2 = float(np.dot(inv_vy, xi * xi))
+            swy = float(np.dot(inv_vy, y))
+            swxy = float(np.dot(inv_vy, xi * y))
+            det = sw * swx2 - swx * swx
+            i00 = swx2 / det; i01 = -swx / det; i11 = sw / det
+            l00 = np.sqrt(i00); l10 = i01 / l00; l11 = np.sqrt(max(i11 - l10 * l10, 1e-18))
+            z0, z1 = rng.standard_normal(2)
+            alpha = (i00 * swy + i01 * swxy) + l00 * z0
+            beta = (i01 * swy + i11 * swxy) + l10 * z0 + l11 * z1
+
+            r2 = (y - alpha - beta * xi) ** 2
+            lp = log_dsig2 - hlv - (r2 @ ivg)
+            lp -= np.max(lp)
+            ps = np.exp(lp); ps /= np.sum(ps)
+            idx_s = min(int(np.searchsorted(np.cumsum(ps), rng.random())), len(sig2_grid) - 1)
+            lo_s = sig2_grid[idx_s] if idx_s == 0 else 0.5 * (sig2_grid[idx_s - 1] + sig2_grid[idx_s])
+            hi_s = sig2_grid[idx_s] if idx_s == len(sig2_grid) - 1 else 0.5 * (sig2_grid[idx_s] + sig2_grid[idx_s + 1])
+            sigsqr = lo_s + (hi_s - lo_s) * rng.random()
+
+            lq = np.log(np.maximum(pi, 1e-300))[None, :] - 0.5 * np.log(tausqr)[None, :] - 0.5 * ((xi[:, None] - mu[None, :]) ** 2) / tausqr[None, :]
+            lq -= np.max(lq, axis=1, keepdims=True)
+            q = np.exp(lq); q /= np.sum(q, axis=1, keepdims=True)
+            G = np.minimum(np.sum(rng.random(N)[:, None] > np.cumsum(q, axis=1), axis=1), K - 1)
+
+            nk = np.bincount(G, minlength=K).astype(np.float64)
+            pi = rng.dirichlet(nk + 1.0)
+            for k in range(K):
+                if nk[k] > 0:
+                    xk = xi[G == k]
+                    vmk = 1.0 / (1.0 / usqr + nk[k] / tausqr[k])
+                    mu[k] = vmk * (mu0 / usqr + float(np.sum(xk)) / tausqr[k]) + np.sqrt(vmk) * rng.standard_normal()
+                    ssk = float(np.sum((xk - mu[k]) ** 2))
+                else:
+                    mu[k] = mu0 + np.sqrt(usqr) * rng.standard_normal()
+                    ssk = 0.0
+                tausqr[k] = (wsqr + ssk) / rng.chisquare(nk[k] + 1.0)
+
+            mu0 = float(np.mean(mu)) + np.sqrt(usqr / K) * rng.standard_normal()
+            ssu = wsqr + float(np.sum((mu - mu0) ** 2))
+            for _ in range(200):
+                uc = ssu / rng.chisquare(K + 1.0)
+                if uc <= usqrmax:
+                    usqr = uc
+                    break
+            wsqr = rng.gamma(0.5 * (K + 3.0), 1.0 / (0.5 * (1.0 / usqr + float(np.sum(1.0 / tausqr)))))
+
+            if it >= burn:
+                j = it - burn
+                beta_ch[ch, j] = beta
+                alpha_ch[ch, j] = alpha
+                sig_ch[ch, j] = np.sqrt(sigsqr)
+
+    W = float(np.mean(np.var(beta_ch, axis=1, ddof=1)))
+    B = float(n_keep * np.var(np.mean(beta_ch, axis=1), ddof=1))
+    rhat = float(np.sqrt((((n_keep - 1.0) / n_keep) * W + B / n_keep) / max(W, 1e-18)))
+    ba = beta_ch.ravel(); aa = alpha_ch.ravel(); sa = sig_ch.ravel()
+    q16, q50, q84 = np.percentile(ba, [16, 50, 84])
+    return {
+        "mean": float(np.mean(ba)), "std": float(np.std(ba)),
+        "med": float(q50), "lo": float(q50 - q16), "hi": float(q84 - q50),
+        "alpha_med": float(np.median(aa)), "sig_med": float(np.median(sa)),
+        "sig_95": float(np.percentile(sa, 95)), "rhat": rhat,
+    }
+
+
 def load_vizier_matched(pp):
     """Exact SDSS (IDSURVEY==1) cross-match of Pantheon+ with Gupta+11 (N=165) & Rose+19 (N=35 non-overlapping)."""
     sdss = {}
@@ -1497,10 +1696,53 @@ def eiv_fit_1d(x, sx, y, sy, free_sint=True, controls=None):
 
 
 # ---------------------------------------------------------------------------
+# Parallel Fork Workers (exact deterministic per-job seeds & read-only COW)
+# ---------------------------------------------------------------------------
+_P3186 = {}
+
+
+def _w_sec2_job(job):
+    kind, name, idx = job
+    if kind == "2B":
+        des = _P3186["des"]; cov_des = _P3186["cov_des"]
+        sn = ExactSubsetSN(des["zHD"][idx], des["zHEL"][idx], des["MU"][idx], cov_des[np.ix_(idx, idx)])
+        lap = fit_joint_w0wa_laplace(sn)
+        aud = sn_only_model_family_q0_audit(sn)
+        q_bao, dc_bao = fit_joint_bao_only(sn)
+        dc_j0 = max(0.0, profile_joint_q0(sn, 0.0) - lap["chi2_map"])
+        dc_j178 = max(0.0, profile_joint_q0(sn, 0.178) - lap["chi2_map"])
+        is_r = importance_sample_joint(sn, lap, n_draws=2000, seed=3186)
+        return kind, name, (len(idx), lap, aud, q_bao, dc_bao, dc_j0, dc_j178, is_r)
+    if kind == "2E":
+        des = _P3186["des"]; cov_des = _P3186["cov_des"]; mu_nomass = _P3186["mu_nomass"]
+        c_sub = cov_des[np.ix_(idx, idx)]
+        nm = fit_joint_w0wa_laplace(ExactSubsetSN(des["zHD"][idx], des["zHEL"][idx], mu_nomass[idx], c_sub))
+        rw = fit_raw_tripp_subset(des["zHD"][idx], des["zHEL"][idx], des["mB"][idx], des["x1"][idx], des["c"][idx], c_sub)
+        return kind, name, (nm, rw)
+    # kind == "2F"
+    pp_hf = _P3186["pp_hf"]; cov_hf = _P3186["cov_hf"]
+    c_sub = cov_hf[np.ix_(idx, idx)]
+    sn = ExactSubsetSN(pp_hf["zHD"][idx], pp_hf["zHEL"][idx], pp_hf["MU_SH0ES"][idx], c_sub)
+    b_r = fit_joint_w0wa_laplace(sn)
+    aud = sn_only_model_family_q0_audit(sn)
+    q_bao, dc_bao = fit_joint_bao_only(sn)
+    dc_j0 = max(0.0, profile_joint_q0(sn, 0.0) - b_r["chi2_map"])
+    r_r = fit_raw_tripp_subset(pp_hf["zHD"][idx], pp_hf["zHEL"][idx], pp_hf["mB"][idx], pp_hf["x1"][idx], pp_hf["c"][idx], c_sub)
+    return kind, name, (len(idx), b_r, aud, q_bao, dc_bao, dc_j0, r_r)
+
+
+def _w_linmix_job(idx_job):
+    tag, xv, yv, sxv, syv = _P3186["lm_jobs"][idx_job]
+    return tag, linmix_collapsed_kelly2007(xv, yv, sxv, syv, K=3, nchains=4, n_iter=3000, burn=1000, seed=3186)
+
+
+# ---------------------------------------------------------------------------
 # Main Verification Driver
 # ---------------------------------------------------------------------------
 def main():
     t_start = time.time()
+    n_workers = min(8, os.cpu_count() or 4)
+    mp_ctx = mp.get_context("fork")
     print("=" * 112)
     print("PC-003186 OFFLINE VERIFICATION SUITE (stdlib + numpy + scipy ONLY, ZERO NETWORK CALLS)")
     print("=" * 112)
@@ -1610,19 +1852,52 @@ def main():
         ("Matched Exp-tau t_host ~ 2.5", m_exp_match),
         ("Quiescent (sSFR<=-10.5)", m_quiesc),
     ]
+    mu_nomass = des["MU"] + float(c_des[4]) * (des_hm - 0.5)
+    des_2e_subs = [
+        ("Full DES-Dovekie", np.ones(1820, dtype=bool)),
+        ("SF (sSFR>-10.5, P>0.99)", p99 & (ssfr_d > -10.5)),
+        ("Starburst (sSFR>-9.5)", p99 & (ssfr_d > -9.5)),
+        ("Matched t_host ~ 2.9 Gyr", m_th_match),
+        ("Matched C14 t_prog ~ 1.8", m_c14_match),
+        ("Dust-free blue SF (c<0,>-10)", p99 & (des["c"] < 0) & (ssfr_d > -10.0)),
+        ("Quiescent (sSFR<=-10.5)", m_quiesc),
+    ]
+    hf = pp["zHD"] > 0.01
+    pp_hf = {k: v[hf] for k, v in pp.items()}
+    cov_hf = cov_pp[np.ix_(hf, hf)]
+    pp_subs = [
+        ("Full Pantheon+ (zHD>0.01)", np.ones(len(pp_hf["zHD"]), dtype=bool)),
+        ("Low-mass (7.01<logM<10)", (pp_hf["HOST_LOGMASS"] > 7.01) & (pp_hf["HOST_LOGMASS"] < 10.0)),
+        ("High-mass (logM>=10)", pp_hf["HOST_LOGMASS"] >= 10.0),
+        ("Low-mass + high-x1 (youngest)", (pp_hf["HOST_LOGMASS"] > 7.01) & (pp_hf["HOST_LOGMASS"] < 10.0) & (pp_hf["x1"] > 0.0)),
+        ("Dust-free blue + low-mass", (pp_hf["HOST_LOGMASS"] > 7.01) & (pp_hf["HOST_LOGMASS"] < 10.0) & (pp_hf["c"] < 0.0)),
+    ]
+    sec2_jobs = (
+        [("2B", nm, np.where(mk)[0]) for nm, mk in des_subs]
+        + [("2F", nm, np.where(mk)[0]) for nm, mk in pp_subs]
+        + [("2E", nm, np.where(mk)[0]) for nm, mk in des_2e_subs]
+    )
+    # Sort longest-N first (LPT) so largest subsets finish early without tail stall
+    sec2_jobs_lpt = sorted(sec2_jobs, key=lambda j: (j[0] != "2E", len(j[2])), reverse=True)
+    _P3186.clear()
+    _P3186.update({"des": des, "cov_des": cov_des, "mu_nomass": mu_nomass, "pp_hf": pp_hf, "cov_hf": cov_hf})
+    res_2b, res_2e, res_2f = {}, {}, {}
+    with ProcessPoolExecutor(max_workers=n_workers, mp_context=mp_ctx) as ex:
+        for kind, nm, payload in ex.map(_w_sec2_job, sec2_jobs_lpt):
+            if kind == "2B":
+                res_2b[nm] = payload
+            elif kind == "2E":
+                res_2e[nm] = payload
+            else:
+                res_2f[nm] = payload
+    _P3186.clear()
+
     des_p1 = {}
-    for name, mask in des_subs:
-        idx = np.where(mask)[0]
-        sn = ExactSubsetSN(des["zHD"][idx], des["zHEL"][idx], des["MU"][idx], cov_des[np.ix_(idx, idx)])
-        lap = fit_joint_w0wa_laplace(sn)
-        aud = sn_only_model_family_q0_audit(sn)
-        q_bao, dc_bao = fit_joint_bao_only(sn)
-        dc_j0 = max(0.0, profile_joint_q0(sn, 0.0) - lap["chi2_map"])
-        dc_j178 = max(0.0, profile_joint_q0(sn, 0.178) - lap["chi2_map"])
-        is_r = importance_sample_joint(sn, lap, n_draws=2000, seed=3186)
+    for name, _ in des_subs:
+        n_sub, lap, aud, q_bao, dc_bao, dc_j0, dc_j178, is_r = res_2b[name]
         des_p1[name] = (lap, aud, q_bao, dc_bao, dc_j0, dc_j178, is_r)
         print(
-            f"    {name:28s} (N={len(idx):4d}) | Om_SN={lap['Om_sn']:.4f}±{lap['sig_Om_sn']:.4f} | "
+            f"    {name:28s} (N={n_sub:4d}) | Om_SN={lap['Om_sn']:.4f}±{lap['sig_Om_sn']:.4f} | "
             f"SN dc(q0=0): LCDM={aud['dc_lcdm']:5.1f} wCDM={aud['dc_wcdm']:5.1f}({aud['sig_wcdm']:4.1f}s) "
             f"w0wa3={aud['dc_wa3_eq0']:4.2f}[1s:{aud['dc_wa3_ge0']:4.2f}] w0waF={aud['dc_waf_eq0']:4.2f}[1s:{aud['dc_waf_ge0']:4.2f}] | "
             f"SN+BAO q0={q_bao:+.3f}(dc0={dc_bao:4.2f}) | "
@@ -1739,46 +2014,18 @@ def main():
             assert dc_marg > 20.0 and dc_fix < -300.0
 
     print("  --- 2E. DES-Dovekie Mass-Step-Removed BBC & RAW SALT3 (No BBC, No Mass Step, No R_V) ---")
-    mu_nomass = des["MU"] + float(c_des[4]) * (des_hm - 0.5)
-    for name, mask in [
-        ("Full DES-Dovekie", np.ones(1820, dtype=bool)),
-        ("SF (sSFR>-10.5, P>0.99)", p99 & (ssfr_d > -10.5)),
-        ("Starburst (sSFR>-9.5)", p99 & (ssfr_d > -9.5)),
-        ("Matched t_host ~ 2.9 Gyr", m_th_match),
-        ("Matched C14 t_prog ~ 1.8", m_c14_match),
-        ("Dust-free blue SF (c<0,>-10)", p99 & (des["c"] < 0) & (ssfr_d > -10.0)),
-        ("Quiescent (sSFR<=-10.5)", m_quiesc),
-    ]:
-        idx = np.where(mask)[0]
-        c_sub = cov_des[np.ix_(idx, idx)]
-        nm = fit_joint_w0wa_laplace(ExactSubsetSN(des["zHD"][idx], des["zHEL"][idx], mu_nomass[idx], c_sub))
-        rw = fit_raw_tripp_subset(des["zHD"][idx], des["zHEL"][idx], des["mB"][idx], des["x1"][idx], des["c"][idx], c_sub)
+    for name, _ in des_2e_subs:
+        nm, rw = res_2e[name]
         print(
             f"    {name:28s} | NoMassBBC: Om={nm['Om_sn']:.4f} q0={nm['q0']:+.3f}±{nm['sig_q0']:.3f} | "
             f"RAW SALT3: Om={rw['Om_sn']:.4f}±{rw['sig_Om_sn']:.4f} q0={rw['q0']:+.3f}"
         )
 
     print("  --- 2F. Pantheon+ (zHD > 0.01, N=1590) Coeval Proxies (Full Model-Family + RAW SALT2) ---")
-    pp_hf = {k: v[hf] for k, v in pp.items()}
-    cov_hf = cov_pp[np.ix_(hf, hf)]
-    pp_subs = [
-        ("Full Pantheon+ (zHD>0.01)", np.ones(len(pp_hf["zHD"]), dtype=bool)),
-        ("Low-mass (7.01<logM<10)", (pp_hf["HOST_LOGMASS"] > 7.01) & (pp_hf["HOST_LOGMASS"] < 10.0)),
-        ("High-mass (logM>=10)", pp_hf["HOST_LOGMASS"] >= 10.0),
-        ("Low-mass + high-x1 (youngest)", (pp_hf["HOST_LOGMASS"] > 7.01) & (pp_hf["HOST_LOGMASS"] < 10.0) & (pp_hf["x1"] > 0.0)),
-        ("Dust-free blue + low-mass", (pp_hf["HOST_LOGMASS"] > 7.01) & (pp_hf["HOST_LOGMASS"] < 10.0) & (pp_hf["c"] < 0.0)),
-    ]
-    for name, mask in pp_subs:
-        idx = np.where(mask)[0]
-        c_sub = cov_hf[np.ix_(idx, idx)]
-        sn = ExactSubsetSN(pp_hf["zHD"][idx], pp_hf["zHEL"][idx], pp_hf["MU_SH0ES"][idx], c_sub)
-        b_r = fit_joint_w0wa_laplace(sn)
-        aud = sn_only_model_family_q0_audit(sn)
-        q_bao, dc_bao = fit_joint_bao_only(sn)
-        dc_j0 = max(0.0, profile_joint_q0(sn, 0.0) - b_r["chi2_map"])
-        r_r = fit_raw_tripp_subset(pp_hf["zHD"][idx], pp_hf["zHEL"][idx], pp_hf["mB"][idx], pp_hf["x1"][idx], pp_hf["c"][idx], c_sub)
+    for name, _ in pp_subs:
+        n_sub, b_r, aud, q_bao, dc_bao, dc_j0, r_r = res_2f[name]
         print(
-            f"    {name:30s} (N={len(idx):4d}) | BBC Om={b_r['Om_sn']:.4f}±{b_r['sig_Om_sn']:.4f} | "
+            f"    {name:30s} (N={n_sub:4d}) | BBC Om={b_r['Om_sn']:.4f}±{b_r['sig_Om_sn']:.4f} | "
             f"SN dc(q0=0): LCDM={aud['dc_lcdm']:5.1f} wCDM={aud['dc_wcdm']:5.1f}({aud['sig_wcdm']:4.1f}s) "
             f"w0wa3={aud['dc_wa3_eq0']:5.2f}[1s:{aud['dc_wa3_ge0']:5.2f}] w0waF={aud['dc_waf_eq0']:4.2f}[1s:{aud['dc_waf_ge0']:4.2f}] | "
             f"SN+BAO q0={q_bao:+.3f}(dc0={dc_bao:5.2f}) | SN+BAO+CMB w0={b_r['w0']:+.3f} q0={b_r['q0']:+.3f}±{b_r['sig_q0']:.3f}(dc0={dc_j0:5.2f}) | "
@@ -1944,112 +2191,188 @@ def main():
         print(f"    C2 monopole {mdl:8s}: qm={rm['qm']:+.4f}[-{em[0]:.3f}/+{em[1]:.3f}], j0/Om={rm.get('j0', rm.get('Om')):+.4f}, m2ll={rm['m2ll']:.2f}")
 
     # =========================================================================
-    # SECTION 5: PILLAR 4 — Pitchfork Bifurcation Theorem (Chung+26) & HR_young(z)
+    # SECTION 5: PILLAR 4 — Free-Scatter Kelly (2007) LINMIX Audit of Chung+26
+    #            Fig. 1 (Exact Sample & Error Inputs) & HR_young(z) Transfer
     # =========================================================================
-    print("\n[SECTION 5] PILLAR 4: Analytical & Empirical Audit of Chung+26 Fig. 1 & Chung+25/Park+26 HR_young(z)")
+    print("\n[SECTION 5] PILLAR 4: Free-Scatter LINMIX Audit of Chung+26 Fig. 1 & Chung+25/Park+26 HR_young(z)")
+    c26 = load_chung26_fig1(pp, cov_pp)
+    N_c26 = len(c26["z"])
+    p1_m, p2_m, p4_m = c26["in_p1"], c26["in_p2"], c26["in_p4"]
+    both_m = p1_m & p2_m
+    hi_m = p2_m & (~p4_m)
+    print(f"  --- 5A. Provenance & Algebraic Verification of Chung+26 Fig. 1 Inputs (N_union={N_c26}, P1={p1_m.sum()}, P2/P3={p2_m.sum()}, P4={p4_m.sum()}, High-z={hi_m.sum()}) ---")
+    assert N_c26 == 196 and int(p1_m.sum()) == 195 and int(p2_m.sum()) == 195 and int(p4_m.sum()) == 100 and int(hi_m.sum()) == 95
+
+    # Validate 7 published preview rows from Chung+25 (2411.05299, Tables 1-2)
+    c25_ref = {"762": (6.96, 3.77), "1032": (8.21, 4.23), "1253": (6.46, 3.56),
+               "1371": (7.34, 1.24), "1580": (6.70, 1.57), "1688": (3.23, 1.13), "1794": (2.48, 0.92)}
+    cid_to_i = {c: i for i, c in enumerate(c26["cids"])}
+    max_da = max(abs(c26["age"][cid_to_i[c]] - v[0]) for c, v in c25_ref.items())
+    max_dsa = max(abs(c26["age_err"][cid_to_i[c]] - v[1]) for c, v in c25_ref.items())
+    std_hr1 = float(np.std(c26["hr_p1"][both_m] - c26["hr_bbc_pp"][both_m]))
+    std_hr2 = float(np.std(c26["hr_p2"][both_m] - c26["hr_raw_pp"][both_m]))
+    diff23_sq = c26["shr_p2"][p2_m] ** 2 - c26["shr_p3"][p2_m] ** 2
+    ca_p2 = c26["covadd"][p2_m]
+    r_covadd = float(np.corrcoef(diff23_sq, ca_p2)[0, 1])
+    med_covadd_res = float(np.median(np.abs(diff23_sq - ca_p2)))
+    frac_zero_ca = float(np.mean(np.abs(diff23_sq) < 5e-4))
+    pred_s2 = np.sqrt((1.0 + c26["covscale"]) * c26["raw_err"] ** 2 + 2.0 * (c26["vpec_err"] ** 2 + c26["sig_lens"] ** 2) + 2.0 * c26["covadd"])
+    med_s2_res = float(np.median(np.abs(c26["shr_p2"][p2_m] - pred_s2[p2_m])))
+    print(f"    Chung+25 Tables 1-2 (7 preview rows) match: max|dAge|={max_da:.3f} Gyr, max|d(sig_Age)|={max_dsa:.3f} Gyr")
+    print(f"    Pantheon+ 196-SN monotonic CID match: std(HR_P1-HR_BBC)={std_hr1:.5f} mag, std(HR_P2-HR_RAW)={std_hr2:.5f} mag")
+    print(f"    Exact Pantheon+ COVADD identity: corr(s_P2^2 - s_P3^2, biasCor_m_b_COVADD) = {r_covadd:.5f}, med|resid|={med_covadd_res:.6f} mag^2 ({100*frac_zero_ca:.1f}% zero)")
+    print(f"    Input HR error scale: med(s_P2)={np.median(c26['shr_p2'][p2_m]):.4f} (med|s_P2-pred|={med_s2_res:.5f}, s_P2/sig_cov={np.median(c26['shr_p2'][p2_m]/c26['sig_cov'][p2_m]):.3f}x), "
+          f"med(s_P3)={np.median(c26['shr_p3'][p2_m]):.4f} full-z / {np.median(c26['shr_p3'][p4_m]):.4f} narrow-z (s_P3/sig_stat={np.median(c26['shr_p3'][p2_m]/c26['sig_stat'][p2_m]):.3f}x; std(HR)={np.std(c26['hr_p2'][p2_m]):.4f}/{np.std(c26['hr_p2'][p4_m]):.4f})")
+    print(f"    Exact Panel 4 z-boundary: P4 zHD in [{c26['z'][p4_m].min():.5f}, {c26['z'][p4_m].max():.5f}] (zHEL<={c26['zhel'][p4_m].max():.5f}) | high-z zHD >= {c26['z'][hi_m].min():.5f}")
+    assert max_da < 0.015 and max_dsa < 0.015 and std_hr1 < 0.003 and std_hr2 < 0.003 and r_covadd > 0.999
+
+    print("  --- 5B. Direct Free-Scatter Kelly (2007) LINMIX Reproduction of ALL 4 Panels of Chung+26 Fig. 1 ---")
+    c26_panels = [
+        ("Panel 1: 0.06<z<0.42 Pantheon+ BBC+mass", p1_m, c26["hr_p1"], c26["shr_p1"], -0.007, 0.011),
+        ("Panel 2: 0.06<z<0.42 w/o mass",           p2_m, c26["hr_p2"], c26["shr_p2"], -0.022, 0.012),
+        ("Panel 3: 0.06<z<0.42 w/o COVADD, w/o M",  p2_m, c26["hr_p2"], c26["shr_p3"], -0.024, 0.012),
+        ("Panel 4: 0.06<z<0.20 w/o COVADD, w/o M",  p4_m, c26["hr_p2"], c26["shr_p3"], -0.034, 0.012),
+    ]
     N_tot = len(vz["z"])
-    narrow = (vz["z"] >= 0.06) & (vz["z"] <= 0.20)
-    N_nar = int(np.sum(narrow))
-    print(f"  Pantheon+ x (Gupta+11 + Rose+19) unique match: N={N_tot} (G11={np.sum(vz['src']=='G11')}, R19={np.sum(vz['src']=='R19')}), narrow-z [0.06,0.20] N={N_nar}")
-    assert N_tot == 200 and N_nar == 101
+    narrow_v = (vz["z"] >= 0.06) & (vz["z"] <= 0.20)
+    N_nar_v = int(np.sum(narrow_v))
+    assert N_tot == 200 and N_nar_v == 101
+    vz_lm_specs = [
+        ("Orig VizieR full-z BBC+mass (sig_full)",    vz["age"], vz["age_err"], vz["hr_bbc"], vz["sig_full"]),
+        ("Orig VizieR narrow-z BBC+mass (sig_strip)", vz["age"][narrow_v], vz["age_err"][narrow_v], vz["hr_bbc"][narrow_v], vz["sig_strip"][narrow_v]),
+        ("Orig VizieR narrow-z RAW (sig_strip)",      vz["age"][narrow_v], vz["age_err"][narrow_v], vz["hr_raw"][narrow_v], vz["sig_strip"][narrow_v]),
+    ]
+    extra_lm = [
+        ("Omitted P1-narrow: 0.06<z<0.20 BBC+mass (s1/s2)", p4_m, c26["hr_p1"], c26["shr_p1"]),
+        ("Omitted P1-narrow: 0.06<z<0.20 BBC+mass (sig_cov)", p4_m, c26["hr_bbc_pp"], c26["sig_cov"]),
+        ("Omitted P2-narrow: 0.06<z<0.20 w/o M + COVADD(s2)", p4_m, c26["hr_p2"], c26["shr_p2"]),
+        ("P4 + TRUE sig_cov (0.06<z<0.20 w/o M, diag_cov)", p4_m, c26["hr_p2"], c26["sig_cov"]),
+        ("P4 + TRUE sig_stat (0.06<z<0.20 w/o M, raw+vp+l)", p4_m, c26["hr_p2"], c26["sig_stat"]),
+        ("Full-z BBC+mass (0.06<z<0.42, TRUE sig_cov)", p1_m, c26["hr_bbc_pp"], c26["sig_cov"]),
+        ("Full-z w/o mass (0.06<z<0.42, TRUE sig_stat)", p2_m, c26["hr_p2"], c26["sig_stat"]),
+        ("Omitted High-z (0.20<=z<0.42) BBC+mass (s1/s2)", p1_m & (~p4_m), c26["hr_p1"], c26["shr_p1"]),
+        ("Omitted High-z (0.20<=z<0.42) w/o M (s3)", hi_m, c26["hr_p2"], c26["shr_p3"]),
+        ("Omitted High-z (0.20<=z<0.42) w/o M (sig_stat)", hi_m, c26["hr_p2"], c26["sig_stat"]),
+    ]
+    lm_jobs = (
+        [(("5B", lbl), c26["age"][mk], yv[mk], c26["age_err"][mk], syv[mk]) for lbl, mk, yv, syv, _, _ in c26_panels]
+        + [(("5Bvz", lbl_v), xv, yv, sxv, syv) for lbl_v, xv, sxv, yv, syv in vz_lm_specs]
+        + [(("5C", lbl), c26["age"][mk], yv[mk], c26["age_err"][mk], syv[mk]) for lbl, mk, yv, syv in extra_lm]
+    )
+    _P3186.clear()
+    _P3186["lm_jobs"] = lm_jobs
+    lm_all = {}
+    with ProcessPoolExecutor(max_workers=n_workers, mp_context=mp_ctx) as ex:
+        for tag, lm_out in ex.map(_w_linmix_job, range(len(lm_jobs))):
+            lm_all[tag] = lm_out
+    _P3186.clear()
 
-    w_full = 1.0 / (vz["sig_full"] ** 2); w_full /= np.sum(w_full)
-    w_strip = 1.0 / (vz["sig_strip"] ** 2); w_strip /= np.sum(w_strip)
-    neff_full = 1.0 / np.sum(w_full ** 2)
-    neff_strip = 1.0 / np.sum(w_strip ** 2)
-    r_wz = float(np.corrcoef(w_strip, vz["z"])[0, 1])
-    print(f"  sigma_int-stripping weight distortion: N_eff {neff_full:.1f} -> {neff_strip:.1f}, max/min {w_full.max()/w_full.min():.1f}x -> {w_strip.max()/w_strip.min():.1f}x, corr(w_strip, z) = {r_wz:+.3f}")
+    p_lm_res = {}
+    for lbl, mk, yv, syv, ref_b, ref_se in c26_panels:
+        xv, sxv, ysub, sysub = c26["age"][mk], c26["age_err"][mk], yv[mk], syv[mk]
+        lm = lm_all[("5B", lbl)]
+        bmf, semf, simf, _, _ = eiv_fit_1d(xv, sxv, ysub, sysub, free_sint=True)
+        b_ols = float(np.polyfit(xv, ysub, 1)[0])
+        w_y = 1.0 / (sysub ** 2)
+        xm = float(np.sum(w_y * xv) / np.sum(w_y)); ym = float(np.sum(w_y * ysub) / np.sum(w_y))
+        b_wls = float(np.sum(w_y * (xv - xm) * (ysub - ym)) / np.sum(w_y * (xv - xm) ** 2))
+        p_lm_res[lbl] = lm
+        print(
+            f"    {lbl:41s} (N={int(mk.sum()):3d}) | Chung+26: {ref_b:+.3f}±{ref_se:.3f} | "
+            f"LINMIX(free si): {lm['mean']:+.4f}±{lm['std']:.4f} ({lm['mean']/lm['std']:+.2f}s, med={lm['med']:+.4f}, si_med={lm['sig_med']:.4f}, Rhat={lm['rhat']:.4f}) | "
+            f"EIV-MLE: {bmf:+.4f}±{semf:.4f} (si={simf:.4f}) | OLS={b_ols:+.4f} WLS={b_wls:+.4f}"
+        )
+        assert lm["rhat"] < 1.02
+    lm_p4 = p_lm_res["Panel 4: 0.06<z<0.20 w/o COVADD, w/o M"]
+    assert abs(lm_p4["mean"] - (-0.034)) < 0.003 and abs(lm_p4["std"] - 0.012) < 0.002
 
-    x_n, sx_n, sy_n = vz["age"][narrow], vz["age_err"][narrow], vz["sig_strip"][narrow]
-    def nll_x0(p):
-        mx0, ltx0 = p[0], p[1]
-        vx0 = np.exp(2.0 * ltx0) + sx_n ** 2
-        return float(np.sum(np.log(vx0) + ((x_n - mx0) ** 2) / vx0))
-    rx0 = optimize.minimize(nll_x0, [float(np.mean(x_n)), np.log(float(np.std(x_n)))], method="BFGS")
-    mx0_hat, tx0_2 = float(rx0.x[0]), float(np.exp(2.0 * rx0.x[1]))
-    vx0 = tx0_2 + sx_n ** 2
-    m_post_0 = (tx0_2 / vx0) * x_n + (sx_n ** 2 / vx0) * mx0_hat
-    v_post_0 = (tx0_2 * sx_n ** 2) / vx0
-    sy2_n = sy_n ** 2
-    m_bar_0 = float(np.sum(m_post_0 / sy2_n) / np.sum(1.0 / sy2_n))
-    sigma_crit = float(np.sqrt(np.sum(((m_post_0 - m_bar_0) ** 2) / sy2_n) / np.sum(v_post_0 / (sy2_n ** 2))))
+    # Transparent comparison on original VizieR G11+R19 ages (N=200 / narrow-z N=101) with FREE-SCATTER LINMIX
+    print(f"    Original VizieR G11+R19 (N={N_tot}, narrow-z N={N_nar_v}) free-scatter LINMIX comparison:")
+    for lbl_v, xv, sxv, yv, syv in vz_lm_specs:
+        lmv = lm_all[("5Bvz", lbl_v)]
+        print(f"      {lbl_v:43s} (N={len(xv):3d}) | LINMIX(free si): {lmv['mean']:+.4f}±{lmv['std']:.4f} ({lmv['mean']/lmv['std']:+.2f}s, si_med={lmv['sig_med']:.4f}, Rhat={lmv['rhat']:.4f})")
+        assert lmv["rhat"] < 1.02
 
-    b_p4_0, se_p4_0, _, _, _ = eiv_fit_1d(x_n, sx_n, vz["hr_raw"][narrow], sy_n, free_sint=False)
-    b_p4_f, se_p4_f, si_p4_f, _, _ = eiv_fit_1d(vz["age"][narrow], vz["age_err"][narrow], vz["hr_raw"][narrow], vz["sig_strip"][narrow], free_sint=True)
-    b_p4_c, se_p4_c, _, _, _ = eiv_fit_1d(vz["age"][narrow], vz["age_err"][narrow], vz["hr_raw"][narrow], vz["sig_strip"][narrow], free_sint=True, controls=[vz["logM"][narrow], vz["z"][narrow]])
-    b_c4d_0, se_c4d_0, _, _, _ = eiv_fit_1d(vz["age"][narrow], vz["age_err"][narrow], vz["hr_bbc"][narrow], vz["sig_strip"][narrow], free_sint=False)
-    b_c4d_f, se_c4d_f, si_c4d_f, _, _ = eiv_fit_1d(vz["age"][narrow], vz["age_err"][narrow], vz["hr_bbc"][narrow], vz["sig_strip"][narrow], free_sint=True)
-    b_p1_f, se_p1_f, _, _, _ = eiv_fit_1d(vz["age"], vz["age_err"], vz["hr_bbc"], vz["sig_full"], free_sint=True)
-    b_p1_c, se_p1_c, _, _, _ = eiv_fit_1d(vz["age"], vz["age_err"], vz["hr_bbc"], vz["sig_full"], free_sint=True, controls=[vz["logM"], vz["z"]])
+    print("  --- 5C. Omitted Controls, True Error Models, Redshift-Split Refutation & EIV De-Attenuation on Chung+26 Sample ---")
+    ex_res = {}
+    for lbl, mk, yv, syv in extra_lm:
+        xv, sxv, ysub, sysub = c26["age"][mk], c26["age_err"][mk], yv[mk], syv[mk]
+        lm = lm_all[("5C", lbl)]
+        b_ols = float(np.polyfit(xv, ysub, 1)[0])
+        ex_res[lbl] = lm
+        print(f"    {lbl:51s} (N={int(mk.sum()):3d}) | LINMIX: {lm['mean']:+.4f}±{lm['std']:.4f} ({lm['mean']/lm['std']:+.2f}s, si_med={lm['sig_med']:.4f}, Rhat={lm['rhat']:.4f}) | OLS={b_ols:+.4f}")
+        assert lm["rhat"] < 1.02
 
-    print(f"  EXACT Pitchfork Bifurcation Threshold (narrow-z N={N_nar}): sigma_crit = {sigma_crit:.4f} mag < sigma_int,true = {si_p4_f:.4f} mag!")
-    print(f"    Panel 1 (BBC+mass, full-z, full sig): EIV={b_p1_f:+.4f}±{se_p1_f:.4f}, EIV|M,z={b_p1_c:+.4f}±{se_p1_c:.4f}")
-    print(f"    Panel 4 (RAW, narrow-z, STRIPPED sig): fixed s_int=0 -> {b_p4_0:+.4f}±{se_p4_0:.4f} ({b_p4_0/se_p4_0:+.2f}s) | free s_int={si_p4_f:.4f} -> {b_p4_f:+.4f}±{se_p4_f:.4f} ({b_p4_f/se_p4_f:+.2f}s) | free|M,z -> {b_p4_c:+.4f}±{se_p4_c:.4f} ({b_p4_c/se_p4_c:+.2f}s)")
-    print(f"    Control 4d (BBC+mass, narrow-z, STRIPPED): fixed s_int=0 -> {b_c4d_0:+.4f}±{se_c4d_0:.4f} ({b_c4d_0/se_c4d_0:+.2f}s SPURIOUS!) | free s_int={si_c4d_f:.4f} -> {b_c4d_f:+.4f}±{se_c4d_f:.4f} ({b_c4d_f/se_c4d_f:+.2f}s)")
-    assert sigma_crit < si_p4_f and b_p4_0 < -0.030 and abs(b_p4_c / se_p4_c) < 1.0 and (b_c4d_0 / se_c4d_0) < -3.0
+    assert abs(ex_res["Omitted P1-narrow: 0.06<z<0.20 BBC+mass (s1/s2)"]["mean"] / ex_res["Omitted P1-narrow: 0.06<z<0.20 BBC+mass (s1/s2)"]["std"]) < 1.6
+    assert abs(ex_res["Omitted High-z (0.20<=z<0.42) w/o M (s3)"]["mean"] / ex_res["Omitted High-z (0.20<=z<0.42) w/o M (s3)"]["std"]) < 1.0
 
+    # Controlled free-scatter EIV MLE (controlling for z, mass-step, logM without R_V dust model)
+    hm_c26 = (c26["logM"] >= 10.0).astype(float)
+    print("    Controlled free-scatter EIV MLE (no R_V dust model) & blue/red color split:")
+    for lbl, mk, yv, syv, ctrls in [
+        ("Full-z (N=195) RAW s3 | z",               p2_m, c26["hr_p2"], c26["shr_p3"], [c26["z"]]),
+        ("Full-z (N=195) RAW s3 | logM, z",         p2_m, c26["hr_p2"], c26["shr_p3"], [c26["logM"], c26["z"]]),
+        ("Full-z (N=195) RAW sig_stat | z",         p2_m, c26["hr_p2"], c26["sig_stat"], [c26["z"]]),
+        ("Full-z (N=195) RAW sig_stat | logM, z",   p2_m, c26["hr_p2"], c26["sig_stat"], [c26["logM"], c26["z"]]),
+        ("Narrow-z (N=100) RAW s3 | mass-step",     p4_m, c26["hr_p2"], c26["shr_p3"], [hm_c26]),
+        ("Narrow-z (N=100) RAW s3 | logM",          p4_m, c26["hr_p2"], c26["shr_p3"], [c26["logM"]]),
+        ("Narrow-z (N=100) RAW sig_stat | mass-step", p4_m, c26["hr_p2"], c26["sig_stat"], [hm_c26]),
+        ("Narrow-z (N=100) RAW sig_stat | logM",    p4_m, c26["hr_p2"], c26["sig_stat"], [c26["logM"]]),
+        ("High-z (N=95) RAW sig_stat | z",          hi_m, c26["hr_p2"], c26["sig_stat"], [c26["z"]]),
+        ("Narrow-z BLUE (c<0) RAW sig_stat",        p4_m & (c26["c"] < 0), c26["hr_p2"], c26["sig_stat"], None),
+        ("Narrow-z RED (c>=0) RAW sig_stat",        p4_m & (c26["c"] >= 0), c26["hr_p2"], c26["sig_stat"], None),
+    ]:
+        cs_sub = None if ctrls is None else [cc[mk] for cc in ctrls]
+        b_c, se_c, si_c, _, _ = eiv_fit_1d(c26["age"][mk], c26["age_err"][mk], yv[mk], syv[mk], free_sint=True, controls=cs_sub)
+        print(f"      {lbl:44s} (N={int(mk.sum()):3d}) | EIV(free si): {b_c:+.4f}±{se_c:.4f} ({b_c/se_c:+.2f}s, si={si_c:.4f})")
+
+    # Redshift-evolution & EIV predictor-noise diagnostics refuting Chung+26's 3-Gyr flattening claim
+    d_age_hilo = float(np.mean(c26["age"][hi_m]) - np.mean(c26["age"][p4_m]))
+    r_az_c26 = float(np.corrcoef(c26["age"][p2_m], c26["z"][p2_m])[0, 1])
+    var_a_lo = float(np.var(c26["age"][p4_m])); ms2_lo = float(np.mean(c26["age_err"][p4_m] ** 2))
+    var_a_hi = float(np.var(c26["age"][hi_m])); ms2_hi = float(np.mean(c26["age_err"][hi_m] ** 2))
+    print(f"    Age-z evolution in Chung+26 N=195: <Age>(low-z)={np.mean(c26['age'][p4_m]):.2f} -> <Age>(high-z)={np.mean(c26['age'][hi_m]):.2f} Gyr (Delta={d_age_hilo:+.2f} Gyr, NOT -3 Gyr; corr(Age,z)={r_az_c26:+.3f})")
+    print(f"    Broadband age-error / signal ratio: low-z <s_age^2>/Var(Age) = {ms2_lo:.2f}/{var_a_lo:.2f} = {ms2_lo/var_a_lo:.2f} | high-z = {ms2_hi:.2f}/{var_a_hi:.2f} = {ms2_hi/var_a_hi:.2f}")
+    print("    Narrow redshift-bin OLS/WLS breakdown (showing break at z=0.20):")
+    for zlo, zhi in [(0.06, 0.14), (0.14, 0.20), (0.20, 0.28), (0.28, 0.42)]:
+        bm = p2_m & (c26["z"] >= zlo) & (c26["z"] < zhi)
+        bo_r = float(np.polyfit(c26["age"][bm], c26["hr_p2"][bm], 1)[0])
+        bo_b = float(np.polyfit(c26["age"][bm], c26["hr_bbc_pp"][bm], 1)[0])
+        w_b = 1.0 / (c26["shr_p3"][bm] ** 2)
+        xmb = float(np.sum(w_b * c26["age"][bm]) / np.sum(w_b)); ymb = float(np.sum(w_b * c26["hr_p2"][bm]) / np.sum(w_b))
+        bw_r = float(np.sum(w_b * (c26["age"][bm] - xmb) * (c26["hr_p2"][bm] - ymb)) / np.sum(w_b * (c26["age"][bm] - xmb) ** 2))
+        se_wb = float(1.0 / np.sqrt(np.sum(w_b * (c26["age"][bm] - xmb) ** 2)))
+        print(f"      [{zlo:.2f},{zhi:.2f}) N={int(bm.sum()):2d} <Age>={np.mean(c26['age'][bm]):.2f}±{np.std(c26['age'][bm]):.2f} med(sA)={np.median(c26['age_err'][bm]):.2f} | RAW: OLS={bo_r:+.4f}, WLS={bw_r:+.4f}±{se_wb:.4f} | BBC+mass OLS={bo_b:+.4f}")
+
+    print("  --- 5D. Chung+25 / Park+26 HR_young(z) Subtraction Error-Transfer & Pure-Mass-Step Null MC ---")
     rng = np.random.default_rng(3186)
-    n_mc = 200
-    b_null_fixed = np.empty(n_mc)
-    b_null_free = np.empty(n_mc)
-    def fast_eiv_b(y_v, free_si):
-        sx2 = sx_n ** 2; sy2 = sy_n ** 2
-        tx2 = max(float(np.var(x_n) - np.mean(sx2)), 0.25)
-        mx = float(np.mean(x_n))
-        mp = (tx2 / (tx2 + sx2)) * (x_n - mx)
-        vp = (tx2 * sx2) / (tx2 + sx2)
-        def obj(p):
-            a, b = p[0], p[1]
-            si2 = np.exp(2.0 * p[2]) if free_si else 0.0
-            if si2 > 1.0:
-                return 1e12
-            v = sy2 + si2 + (b * b) * vp
-            return float(np.sum(np.log(v) + ((y_v - a - b * mp) ** 2) / v))
-        best = None
-        for b0 in (-0.03, 0.0, +0.03):
-            p0 = [0.0, b0, np.log(0.08)] if free_si else [0.0, b0]
-            r = optimize.minimize(obj, p0, method="BFGS")
-            if best is None or r.fun < best.fun:
-                best = r
-        return float(best.x[1])
-
-    for k in range(n_mc):
-        y_sim = rng.normal(0.0, np.sqrt(sy_n ** 2 + 0.11 ** 2))
-        b_null_fixed[k] = fast_eiv_b(y_sim, False)
-        b_null_free[k] = fast_eiv_b(y_sim, True)
-    frac_gt02_fix = float(np.mean(np.abs(b_null_fixed) > 0.02))
-    med_abs_fix = float(np.median(np.abs(b_null_fixed)))
-    frac_gt02_free = float(np.mean(np.abs(b_null_free) > 0.02))
-    med_abs_free = float(np.median(np.abs(b_null_free)))
-    print(f"  200-draw Null MC (b_true=0, sigma_int=0.11): fixed s_int=0 -> P(|b|>0.02)={100*frac_gt02_fix:.1f}%, med|b|={med_abs_fix:.4f} | free s_int -> P(|b|>0.02)={100*frac_gt02_free:.1f}%, med|b|={med_abs_free:.4f}")
-    assert frac_gt02_fix > 0.70 and frac_gt02_free < 0.05
-
-    g11_m = vz["src"] == "G11"
-    z_g, a_g, m_g = vz["z"][g11_m], vz["age"][g11_m], vz["logM"][g11_m]
-    cov_za = float(np.cov(z_g, a_g, ddof=0)[0, 1])
-    var_a = float(np.var(a_g, ddof=0))
-    K_trans = -cov_za / var_a
-    print(f"  Chung+25/Park+26 HR_young(z) audit (G11 N={len(z_g)}): corr(z,Age)={np.corrcoef(z_g,a_g)[0,1]:+.4f}, K_trans=-Cov(z,A)/Var(A)={K_trans:+.5f} z/Gyr")
-    n_mc2 = 1000
-    t_vals = np.empty(n_mc2)
-    young_g = a_g <= 4.0
-    hm_g = (m_g >= 10.0).astype(float)
-    X_a = np.column_stack([np.ones(len(a_g)), a_g - np.mean(a_g)])
-    XtX_inv = linalg.inv(X_a.T @ X_a)
-    for k in range(n_mc2):
-        y_sim = -0.08 * hm_g + rng.normal(0.0, 0.14, size=len(a_g))
-        zy = z_g[young_g]; yy = y_sim[young_g]
-        bz = np.cov(zy, yy, ddof=0)[0, 1] / np.var(zy, ddof=0)
-        y_corr = y_sim - bz * (z_g - np.mean(z_g))
-        beta = XtX_inv @ (X_a.T @ y_corr)
-        res_s = y_corr - X_a @ beta
-        s2 = float(np.sum(res_s ** 2)) / (len(a_g) - 2)
-        se_s = float(np.sqrt(s2 * XtX_inv[1, 1]))
-        t_vals[k] = beta[1] / se_s
-    fpr2 = float(np.mean(np.abs(t_vals) > 2.0))
-    fpr3 = float(np.mean(np.abs(t_vals) > 3.0))
-    print(f"  1000-draw Pure-Mass-Step Null MC (0.08 mag step, s_age=0): FPR(|t|>2)={100*fpr2:.1f}%, FPR(|t|>3)={100*fpr3:.1f}%")
-    assert fpr2 > 0.40
+    for tag_g, z_g, a_g, m_g in [
+        ("Original VizieR G11", vz["z"][vz["src"] == "G11"], vz["age"][vz["src"] == "G11"], vz["logM"][vz["src"] == "G11"]),
+        ("Chung+25 remeasured G11", c26["z"][c26["in_g11"]], c26["age"][c26["in_g11"]], c26["logM"][c26["in_g11"]]),
+    ]:
+        cov_za = float(np.cov(z_g, a_g, ddof=0)[0, 1])
+        var_a = float(np.var(a_g, ddof=0))
+        K_trans = -cov_za / var_a
+        n_mc2 = 1000
+        t_vals = np.empty(n_mc2)
+        young_g = a_g <= 4.0
+        hm_g = (m_g >= 10.0).astype(float)
+        X_a = np.column_stack([np.ones(len(a_g)), a_g - np.mean(a_g)])
+        XtX_inv = linalg.inv(X_a.T @ X_a)
+        for k in range(n_mc2):
+            y_sim = -0.08 * hm_g + rng.normal(0.0, 0.14, size=len(a_g))
+            zy = z_g[young_g]; yy = y_sim[young_g]
+            bz = np.cov(zy, yy, ddof=0)[0, 1] / np.var(zy, ddof=0)
+            y_corr = y_sim - bz * (z_g - np.mean(z_g))
+            beta = XtX_inv @ (X_a.T @ y_corr)
+            res_s = y_corr - X_a @ beta
+            s2 = float(np.sum(res_s ** 2)) / (len(a_g) - 2)
+            se_s = float(np.sqrt(s2 * XtX_inv[1, 1]))
+            t_vals[k] = beta[1] / se_s
+        fpr2 = float(np.mean(np.abs(t_vals) > 2.0))
+        fpr3 = float(np.mean(np.abs(t_vals) > 3.0))
+        print(f"    {tag_g:24s} (N={len(z_g):3d}): corr(z,Age)={np.corrcoef(z_g,a_g)[0,1]:+.4f}, K_trans={K_trans:+.5f} z/Gyr | 1000-draw pure-mass-step Null MC: FPR(|t|>2)={100*fpr2:.1f}%, FPR(|t|>3)={100*fpr3:.1f}%")
+        assert fpr2 > 0.40
 
     print("\n" + "=" * 112)
     print(f"ALL VERIFICATION ASSERTIONS PASSED! Total runtime: {time.time() - t_start:.1f}s")

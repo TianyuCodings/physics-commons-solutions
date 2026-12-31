@@ -1,5 +1,5 @@
-=== PC-002749 VERIFICATION SUITE (workers=8) ===
-[Init] Isolated 2x-padded 3D dipolar kernels & ramp H_th table built in 0.79 s
+=== PC-002749 VERIFICATION SUITE (workers=10) ===
+[Init] Isolated 2x-padded 3D dipolar kernels & ramp H_th table built in 7.80 s
 
 --- MODULE 0: EXACT ANALYTICAL & NUMERICAL BENCHMARKS ---
   polylog_32 max rel err vs quad : 5.46e-11 (< 1e-9 PASS)
@@ -41,7 +41,7 @@
   [Equilibrium hysteresis (M_out - M_in) at fitted eps_dd=1.460]:
     T=112.0nK: Nc=7500:-0.0000, Nc=9500:-0.0001, Nc=11121:-0.0000, Nc=13500:-0.0000, Nc=15500:-0.0000
     T= 68.5nK: Nc=9500:-0.0000, Nc=11218:+0.0000, Nc=13000:+0.1702, Nc=14500:-0.0000, Nc=15500:+0.0000, Nc=16500:+0.0000
-  [Live 3-body loss regression t_h>=1.0s]: Gamma_1=0.0668 s^-1, L_3=8.974e-43 m^6/s, R^2=0.9791 [41.2s]
+  [Live 3-body loss regression t_h>=1.0s]: Gamma_1=0.0668 s^-1, L_3=8.974e-43 m^6/s, R^2=0.9791 [132.0s]
 
 --- MODULE 2: PILLAR 2 (SELF-CONSISTENT 3D HFB + MACROSCOPIC THERMAL CLOUD) ---
   Birth #9 | tegpe_kck          : M_c=0.4380 M_p30=0.3719 M_raw=0.1967 M_sub=0.3022 | Nth= 54293 Nth75=17758 | gnth=4.04 Pdd=+0.00 nK
@@ -57,7 +57,7 @@
   Birth #9 | HFB a_s=89.58      : M_c=0.5017 M_p30=0.4269 M_raw=0.2343 M_sub=0.3726 | Nth= 52669 Nth75=16198 | gnth=4.04 Pdd=+4.49 nK
   Death #23| HFB a_s=89.58      : M_c=0.0197 M_p30=0.0175 M_raw=0.0037 M_sub=0.0117 | Nth= 15169 Nth75= 6967 | gnth=2.25 Pdd=+1.56 nK
   HFB a_s conditionality (a_dd=130.78): dM_sub(85.0 a0)=-0.0418 vs dM_sub(89.58 a0)=+0.3609
-  HFB ideal-gas limit err = 8.75e-05 (< 1e-4 PASS) [40.2s]
+  HFB ideal-gas limit err = 8.75e-05 (< 1e-4 PASS) [132.0s]
 
 --- MODULE 3: PILLAR 3 (3D TRAPPED HO-GALERKIN BdG & THERMAL ROTONS, eps_dd=1.460) ---
   Kohn BEC (11.2k, T=0, as=95)   : Kohn=36.20 w_e= 91.9 w_o=100.4Hz | S_rot=   1.1 M_coh=0.0039 M_flc30=0.0068 | se=0.007 so=0.007 DW=0.000 | fsum=100.8% NBog=   0
@@ -68,7 +68,7 @@
   Birth #5 (6.0k, 122.7nK, BEC)  : Kohn=36.07 w_e= 54.1 w_o= 53.8Hz | S_rot= 146.4 M_coh=0.0075 M_flc30=0.1164 | se=0.110 so=0.110 DW=0.000 | fsum=100.5% NBog= 781
   Birth #6 (7.5k, 116.5nK, BEC)  : Kohn=36.10 w_e= 47.9 w_o= 47.5Hz | S_rot= 194.8 M_coh=0.0127 M_flc30=0.1181 | se=0.113 so=0.114 DW=0.000 | fsum=100.5% NBog= 864
   Decay #21 (13.4k, 76.6nK, SS)  : Kohn=  --- w_e= 45.5 w_o= 19.3Hz | S_rot= 388.3 M_coh=0.2752 M_flc30=0.1231 | se=0.043 so=0.162 DW=0.842 | fsum=100.6% NBog= 881
-  Kohn, f-sum, roton softening & Goldstone/Higgs split verified [24.8s]
+  Kohn, f-sum, roton softening & Goldstone/Higgs split verified [132.0s]
 
 --- MODULE 4: PILLAR 4 (REAL-TIME 3D LOSSY DECAY & 3D HO-SPGPE EQ + FAST RAMP) ---
   [Loss]  Conservative check (L3=0, 50ms)     : Nc= 14500 | M_dyn=0.4125 M_eq=0.4124 dM=+0.0000
@@ -82,7 +82,7 @@
   [SPGPE] STeGPE88.8 eq T=112 mu=6.8          : N_C= 15639 (N_low= 9089) | M_eq=0.1336 +/- 0.0388
   [Ramp]  Fast-ramp growth (NC 11.5-14.5k, 3s): N_C= 13186 (N_low= 6751) | M_ramp=0.1349+/-0.0164 vs M_eq=0.1059 -> dM=+0.0291
   [Ramp]  Fast-ramp hold   (180-260ms, 3s)    : N_C= 15062 (N_low= 8542) | M_ramp=0.1435+/-0.0105 vs M_eq=0.1270 -> dM=+0.0164
-  Loss adiabaticity & SPGPE C/I-region + fast-ramp checks passed [72.4s]
+  Loss adiabaticity & SPGPE C/I-region + fast-ramp checks passed [132.0s]
 
 --- MODULE 5: PILLAR 5 (SELF-CONSISTENT 3D HF BALLISTIC TOF N_c BIAS) ---
   Birth #9 (11.1k, 112nK, 26ms, R=30, y)    : mu=44.6nK N_id= 34202 N_HF= 52078 N_chk= 52078 N_fit= 50673 | dNc_HF= +1405 T_fit=103.1nK
@@ -90,7 +90,7 @@
   Death #23 (11.2k, 68.5nK, 26ms, R=30, y)  : mu=39.2nK N_id=  7825 N_HF= 14037 N_chk= 14037 N_fit= 13578 | dNc_HF=  +459 T_fit= 62.7nK
   Decay #21 (13.4k, 76.6nK, 26ms, R=30, y)  : mu=42.3nK N_id= 10942 N_HF= 19438 N_chk= 19438 N_fit= 18713 | dNc_HF=  +725 T_fit= 69.6nK
   Bench #1 (0, 148nK, sat HF, 26ms)         : mu=27.8nK N_id= 78920 N_HF= 93976 N_chk= 93976 N_fit= 93230 | dNc_HF=  +746 T_fit=144.1nK
-  Unsaturated z=0.65 (148nK, N=60k) fit z=1 : dNc_inferred = -1259 (matches negative sign at t_h=1ms!) [16.7s]
+  Unsaturated z=0.65 (148nK, N=60k) fit z=1 : dNc_inferred = -1259 (matches negative sign at t_h=1ms!) [132.0s]
 
 === ALL PC-002749 VERIFICATION CHECKS PASSED ===
   Sohmen exp Delta M (#9 - #23)            : +0.3563 +/- 0.0143
@@ -102,4 +102,4 @@
   3-body loss dM (1x undamp/damp / 14x)    : +0.0001 / -0.0001 / +0.0730
   Fast-ramp 3D HO-SPGPE dM (growth / hold) : +0.0291 +/- 0.0164 / +0.0164 +/- 0.0105
   Differential TOF bias dNc_HF (#9 - #23)  : +946 atoms (true N0 LOWER at Birth #9 -> opposes dM > 0)
-Total runtime: 196.81 s
+Total runtime: 140.61 s

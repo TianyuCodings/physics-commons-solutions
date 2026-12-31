@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Standalone verification script for PC-000167 (Revised):
+Standalone verification script for PC-000167 (Revision Round 2):
 First-principles light-hadron fragmentation functions in QCD —
   Module 1: Theorem 1 — Unconditional analytic light-quark double-pole obstruction
             in QED_2 (2406.01891v2 Eq. 26) and QCD_2 (2310.17640v1 Eq. 36),
@@ -14,14 +14,16 @@ First-principles light-hadron fragmentation functions in QCD —
             exact 1-meson pole cancellation, surviving multi-particle O(L) volume
             scaling and UV continuum growth (OBC & exact PBC), corrected apples-to-apples
             VEV-to-signal suppression factors, independent meson-state occupancy tests
-            (OBC E-field states & exact PBC Hamiltonian eigenstates), and nonperturbative
-            quark wavepacket fragmentation benchmark (N=14) with uncertainty budget.
+            (OBC E-field states & exact PBC Hamiltonian eigenstates), fixed-volume
+            N=14 quark-wavepacket benchmark (labeled NOT converged in volume), and
+            N=10..20 finite-volume non-convergence audit + physical mechanism dissection
+            (coherent L_0=-1/2 bulk theta=0->pi quench interference & 1/L bin dilution).
   Module 5: 3+1D QCD Spectral Algebra — Free 2-mode single-pion truncation vs.
             interacting multi-pion/continuum O(V_3) survival, UV amplification, and
             Haag-Ruelle Gaussian time-smearing suppression.
 
 Dependencies: Python 3 stdlib + numpy + scipy ONLY. No network or external files.
-Run with: python3 -W error verify.py
+Run with: python3 -B -W error verify.py
 """
 
 import time
@@ -30,9 +32,11 @@ import numpy as np
 from scipy.linalg import eigh, solve
 from scipy.optimize import brentq
 from scipy.integrate import quad
-from scipy.sparse import lil_matrix
+from scipy.sparse import lil_matrix, csr_matrix
 from scipy.sparse.linalg import eigsh, expm_multiply
 from scipy.special import gammaln, roots_jacobi, eval_gegenbauer
+
+_POPCOUNT_LUT = np.array([bin(i).count("1") for i in range(1 << 11)], dtype=np.uint8)
 
 
 # =============================================================================
@@ -42,7 +46,7 @@ from scipy.special import gammaln, roots_jacobi, eval_gegenbauer
 def solve_bergknoff_thooft_ws(m_ratio, K=16, anomaly=True):
     """
     Exact closed-form Gegenbauer + Weber-Schafheitlin eigensolver for:
-      - anomaly=True : massive Schwinger (QED_2) Bergknoff equation (2406.01891v2 Eq. (45))
+      - anomaly=True : massive Schwinger (QED_2) Bergknoff equation (2406.01891v2 Eq. (A1))
       - anomaly=False: 't Hooft (large-N_c QCD_2) equation (2310.17640v1 Eq. (23))
     """
     alpha = m_ratio ** 2
@@ -186,16 +190,12 @@ def verify_theorem_1():
     print("MODULE 1: Theorem 1 — Analytic Light-Quark Double-Pole & Zero-Support Audit")
     print("=" * 78)
 
-    # 1a. Verify analytic proof ingredients:
-    # (i) Exact symmetrized kernel minimum >= 4 on [0,1]^2: (s+t)/(s-t)^2 >= 4 for s,t in [0,1/4]
-    # (ii) Exact log-cutoff capacity constants int_0^1 (ln t/(1-t))^2 dt = pi^2/3, int_0^1 (ln u)^2/(1-u) du = 2*zeta(3)
     val_pi2_3, _ = quad(lambda t: (math.log(t) / (1.0 - t)) ** 2 if abs(1.0 - t) > 1e-8 else 1.0, 0.0, 1.0, epsabs=1e-13)
     val_2z3, _ = quad(lambda u: (math.log(u) ** 2) / (1.0 - u) if u < 1.0 - 1e-10 else 0.0, 0.0, 1.0, epsabs=1e-13)
     assert abs(val_pi2_3 - (math.pi ** 2) / 3.0) < 1e-10
     assert abs(val_2z3 - 2.4041138063191885) < 1e-10
     print(f"[PASS] Log-cutoff capacity constants: pi^2/3={val_pi2_3:.8f}, 2*zeta(3)={val_2z3:.8f}")
 
-    # (iii) Exact GMOR chiral slope 2*pi/sqrt(3) and exact dual chiral-slope formula -2*pi/sqrt(3)*(1 - g_0(0))
     gmor_exact = 2.0 * math.pi / math.sqrt(3.0)
     r_qed_tiny = solve_bergknoff_thooft_ws(1e-4, K=16, anomaly=True)
     r_qcd_tiny = solve_bergknoff_thooft_ws(1e-4, K=16, anomaly=False)
@@ -209,10 +209,8 @@ def verify_theorem_1():
     g0_max = float(np.max(g0_grid))
     g0_min = float(np.min(g0_grid))
     slope_dual_exact = -gmor_exact * (1.0 - g0_grid[0])
-    # Also check smallest nonzero eigenvalue of K on even subspace > 4 (our analytic Poincaré bound!)
     P0 = np.eye(len(xs_g)) - np.ones((len(xs_g), len(xs_g))) / len(xs_g)
     evals_K = np.linalg.eigvalsh(P0 @ Kmat_g @ P0)
-    # Also check golden-ratio 0th-Gegenbauer estimate for comparison
     phi_gr = 0.5 * (1.0 + math.sqrt(5.0))
     val_num, _ = quad(
         lambda x: math.log(x * (1.0 - x)) * (1.0 / ((x - phi_gr) ** 2) - 1.0),
@@ -229,7 +227,6 @@ def verify_theorem_1():
     print(f"[PASS] Dual function g_0 (N=200): min={g0_min:+.6f}, max=g_0(0+)={g0_max:+.6f} < 1/6 (analytic M_0=1/6), lambda_1(K)={evals_K[1]:.4f} > 4")
     print(f"       Chiral pole slope: exact dual -2pi/sqrt(3)*(1-g_0(0))={slope_dual_exact:.6f}, K=16 WS(m=1e-4)={slope_full:.6f}, 0th-Gegenbauer={slope_0th:.6f}")
 
-    # 1b. Sweep massive Schwinger (QED_2) across (0, 1): verify sum rule AND unconditional analytic LB across BOTH regimes!
     print("\n  [QED_2 Massive Schwinger — 2406.01891v2 Eq. (26): Exact Residual vs. Analytic Lower Bound]")
     print(f"  {'m/mS':>7s} {'mu^2':>9s} {'z_*':>8s} {'sumrule_err':>11s} {'f-I(z_*)':>11s} {'Analytic_LB':>11s} {'Proof Regime'}")
     masses = [0.0001, 0.001, 0.01, 0.05, 0.08, 0.082, 0.085, 0.10, 0.177, 0.30, 0.50, 0.806, 0.95]
@@ -243,16 +240,14 @@ def verify_theorem_1():
         assert r["min_phi0_factor"] > 0.0
         assert sr_err < 1e-4, f"First sum rule mismatch at m={m_r}: {sr_err}"
 
-        exact_pos = -r["res"]  # I_0(z_*) - f_0
+        exact_pos = -r["res"]
         if z_s < 2.0 / 3.0:
-            # Analytic Dual-Stampacchia regime: mu^2 < 4/3, M = w_avg^2 / (2*(4-mu^2)) < 1/3
             w_avg = mu2 / (1.0 - alpha)
             M_bound = (w_avg ** 2) / (2.0 * (4.0 - mu2))
             assert mu2 < 4.0 / 3.0 and M_bound < 1.0 / 3.0
             analytic_lb = (alpha * mu2 / (1.0 - alpha) + (1.0 - M_bound) * (mu2 - 1.0)) * f0
             regime = f"Dual-Stampacchia (M={M_bound:.4f}<1/3)"
         else:
-            # Analytic Jensen regime: 4*z_*^2 / (2 - z_*)^2 >= 1
             analytic_lb = ((4.0 * z_s ** 2 / ((2.0 - z_s) ** 2)) - 1.0) * f0
             regime = "Jensen (z_* >= 2/3)"
 
@@ -262,7 +257,6 @@ def verify_theorem_1():
             f"{r['res']:+11.6f} {analytic_lb:11.6f}  {regime}"
         )
 
-    # 1c. Sweep 't Hooft (QCD_2) across (0, 1)
     print("\n  [QCD_2 't Hooft — 2310.17640v1 Eq. (36) Pole Numerator I_0(z_*) > z_*^2 f_0 > 0]")
     print(f"  {'m/s2l':>7s} {'mu^2':>10s} {'z_*':>9s} {'I_0(z_*)':>10s} {'z_*^2*f_0':>10s}")
     for m_r in [0.001, 0.01, 0.05, 0.177, 0.50, 0.806, 0.95]:
@@ -272,7 +266,6 @@ def verify_theorem_1():
         assert r["min_phi0_factor"] > 0.0 and r["I_star"] > lb > 0.0
         print(f"  {m_r:7.3f} {r['mu2']:10.6f} {r['z_star']:9.6f} {r['I_star']:10.6f} {lb:10.6f}")
 
-    # 1d. Zero-support audit for 2406.01891v2 Eq. DPRIMITIVEXX
     P_test = 1.0
     sigma_Z = 50.0
 
@@ -294,108 +287,164 @@ def verify_theorem_1():
 
 
 # =============================================================================
-# SHARED KOGUT-SUSSKIND MASSIVE SCHWINGER MODEL ENGINES (OBC & EXACT PBC)
+# SHARED VECTORIZED KOGUT-SUSSKIND MASSIVE SCHWINGER ENGINES (OBC & EXACT PBC)
 # =============================================================================
 
-def build_schwinger_model(N, m, g=1.0, a=1.0, improved_mass=True, L0_Q1=0.0, with_K=False):
+def _fixed_popcount_states(N, popcount):
+    """Vectorized generation of all sorted N-bit integers with exact popcount."""
+    arr = np.arange(1 << N, dtype=np.uint32)
+    pc = _POPCOUNT_LUT[arr & 0x7FF] + _POPCOUNT_LUT[(arr >> 11) & 0x7FF]
+    return arr[pc == popcount]
+
+
+def _neel_v0(N, st0):
+    """Deterministic staggered Neel-peaked initial guess for faster eigsh convergence."""
+    neel = 0
+    for n in range(N):
+        if n % 2 == 1:
+            neel |= (1 << n)
+    v0 = np.full(len(st0), 1e-3 / math.sqrt(len(st0)), dtype=np.float64)
+    pos = int(np.searchsorted(st0, neel))
+    if pos < len(st0) and st0[pos] == neel:
+        v0[pos] = 1.0
+    v0 /= np.linalg.norm(v0)
+    return v0
+
+
+def build_schwinger_model(N, m, g=1.0, a=1.0, improved_mass=True, L0_Q1=0.0, with_K=False, sectors=(0, 1)):
     """
-    Exact Kogut-Susskind staggered spin Hamiltonian of massive QED_2 in fixed charge
-    sectors Q=0 and Q=+1 (open boundary conditions, axial gauge A^1=0).
+    Vectorized exact Kogut-Susskind staggered spin Hamiltonian of massive QED_2
+    in fixed charge sectors Q=0 and Q=+1 (open boundary conditions, axial gauge A^1=0).
     Matches 2406.01891v2 Eqs. (38)-(40) with improved lattice mass m_lat = m - g^2 a / 8.
     """
     m_eff = m - (g ** 2) * a / 8.0 if improved_mass else m
-    dim_full = 1 << N
-    stQ, idxQ = {}, {}
-    for Q in (0, 1):
-        target = N // 2 + Q
-        st = [s for s in range(dim_full) if s.bit_count() == target]
-        stQ[Q] = st
-        idxQ[Q] = {s: i for i, s in enumerate(st)}
-
-    Hsec, Ksec = {}, {}
+    stQ, Hsec, Ksec = {}, {}, {}
     x_center = 0.5 * (N - 1)
-    for Q in (0, 1):
-        st, idx = stQ[Q], idxQ[Q]
+
+    for Q in sectors:
+        st = _fixed_popcount_states(N, N // 2 + Q)
+        stQ[Q] = st
         d = len(st)
-        H = lil_matrix((d, d), dtype=np.float64)
-        K = lil_matrix((d, d), dtype=np.float64) if with_K else None
         L0 = L0_Q1 if Q == 1 else 0.0
-        for i, s in enumerate(st):
-            hdiag, kdiag, L = 0.0, 0.0, L0
-            for n in range(N):
-                z = 1.0 if ((s >> n) & 1) else -1.0
-                sgn = -1.0 if (n % 2 == 0) else 1.0
-                hdiag += 0.5 * m_eff * sgn * z
-                if with_K:
-                    kdiag += 0.5 * m_eff * sgn * z * ((n - x_center) * a)
-                L += 0.5 * (z + sgn)
-                if n < N - 1:
-                    e_link = 0.5 * a * (g ** 2) * (L * L)
-                    hdiag += e_link
-                    if with_K:
-                        kdiag += e_link * ((n + 0.5 - x_center) * a)
-            H[i, i] = hdiag
+
+        hdiag = np.zeros(d, dtype=np.float64)
+        kdiag = np.zeros(d, dtype=np.float64) if with_K else None
+        L = np.full(d, L0, dtype=np.float64)
+        for n in range(N):
+            bits = ((st >> n) & 1).astype(np.float64)
+            z = 2.0 * bits - 1.0
+            sgn = -1.0 if (n % 2 == 0) else 1.0
+            h_m = 0.5 * m_eff * sgn * z
+            hdiag += h_m
             if with_K:
-                K[i, i] = kdiag
-            for n in range(N - 1):
-                if ((s >> n) & 1) != ((s >> (n + 1)) & 1):
-                    s2 = s ^ (1 << n) ^ (1 << (n + 1))
-                    j = idx[s2]
-                    H[i, j] += 0.5 / a
-                    if with_K:
-                        K[i, j] += (0.5 / a) * ((n + 0.5 - x_center) * a)
-        Hsec[Q] = H.tocsr()
+                kdiag += h_m * ((n - x_center) * a)
+            L += 0.5 * (z + sgn)
+            if n < N - 1:
+                e_link = 0.5 * a * (g ** 2) * (L * L)
+                hdiag += e_link
+                if with_K:
+                    kdiag += e_link * ((n + 0.5 - x_center) * a)
+
+        rows_list = [np.arange(d, dtype=np.int32)]
+        cols_list = [np.arange(d, dtype=np.int32)]
+        vals_list = [hdiag]
+        kvals_list = [kdiag] if with_K else None
+
+        hop = 0.5 / a
+        for n in range(N - 1):
+            b0 = (st >> n) & 1
+            b1 = (st >> (n + 1)) & 1
+            src = np.nonzero(b0 != b1)[0].astype(np.int32)
+            s2 = st[src] ^ np.uint32((1 << n) | (1 << (n + 1)))
+            dst = np.searchsorted(st, s2).astype(np.int32)
+            rows_list.append(src)
+            cols_list.append(dst)
+            vals_list.append(np.full(len(src), hop, dtype=np.float64))
+            if with_K:
+                kvals_list.append(np.full(len(src), hop * ((n + 0.5 - x_center) * a), dtype=np.float64))
+
+        rows = np.concatenate(rows_list)
+        cols = np.concatenate(cols_list)
+        Hsec[Q] = csr_matrix((np.concatenate(vals_list), (rows, cols)), shape=(d, d))
         if with_K:
-            Ksec[Q] = K.tocsr()
+            Ksec[Q] = csr_matrix((np.concatenate(kvals_list), (rows, cols)), shape=(d, d))
 
-    return (stQ, idxQ, Hsec, Ksec) if with_K else (stQ, idxQ, Hsec)
+    return (stQ, Hsec, Ksec) if with_K else (stQ, Hsec)
 
 
-def build_O5_operator(N, stQ, idxQ, Q, P, a=1.0):
+def build_O5_operator(N, stQ, Q, P, a=1.0):
     """
-    Hermitianized lattice axial charge / vector current Fourier mode:
+    Vectorized Hermitianized lattice axial charge / vector current Fourier mode:
       O_5(P) = (i / a) sum_{n=0}^{N-2} e^{-i P (n + 1/2) a} (sigma^+_n sigma^-_{n+1} - sigma^+_{n+1} sigma^-_n)
     """
-    st, idx = stQ[Q], idxQ[Q]
+    st = stQ[Q]
     d = len(st)
-    O5 = lil_matrix((d, d), dtype=np.complex128)
-    for i, s in enumerate(st):
-        for n in range(N - 1):
-            b0 = (s >> n) & 1
-            b1 = (s >> (n + 1)) & 1
-            if b0 != b1:
-                ph = 1j * np.exp(-1j * P * (n + 0.5) * a) / a
-                s2 = s ^ (1 << n) ^ (1 << (n + 1))
-                if b0 == 0:
-                    O5[idx[s2], i] += ph
-                else:
-                    O5[idx[s2], i] -= ph
-    return O5.tocsr()
+    rows_list, cols_list, vals_list = [], [], []
+    for n in range(N - 1):
+        b0 = (st >> n) & 1
+        b1 = (st >> (n + 1)) & 1
+        src = np.nonzero(b0 != b1)[0].astype(np.int32)
+        s2 = st[src] ^ np.uint32((1 << n) | (1 << (n + 1)))
+        dst = np.searchsorted(st, s2).astype(np.int32)
+        ph = 1j * np.exp(-1j * P * (n + 0.5) * a) / a
+        sgn_dir = np.where(b0[src] == 0, 1.0, -1.0)
+        rows_list.append(dst)
+        cols_list.append(src)
+        vals_list.append(sgn_dir * ph)
+    return csr_matrix(
+        (np.concatenate(vals_list), (np.concatenate(rows_list), np.concatenate(cols_list))),
+        shape=(d, d),
+    )
+
+
+def apply_A_lsz(H, O5, E_eff, v):
+    """Apply A = E_eff * O5 - [H, O5] to vector v without forming triple-sparse H @ O5."""
+    O5v = O5 @ v
+    return E_eff * O5v - (H @ O5v) + O5 @ (H @ v)
+
+
+def apply_Adag_lsz(H, O5, E_eff, v):
+    """Apply A^dag = E_eff * O5^dag + [H, O5^dag] to vector v."""
+    O5d = O5.conj().T
+    O5dv = O5d @ v
+    return E_eff * O5dv + (H @ O5dv) - O5d @ (H @ v)
+
+
+def apply_phi_dagger(stQ, site, vec0):
+    """Vectorized Jordan-Wigner fermion creation operator phi_site^dagger: Q=0 -> Q=+1."""
+    st0, st1 = stQ[0], stQ[1]
+    src = np.nonzero(((st0 >> site) & 1) == 0)[0]
+    s_src = st0[src]
+    low = s_src & np.uint32((1 << site) - 1)
+    pc_low = (_POPCOUNT_LUT[low & 0x7FF] + _POPCOUNT_LUT[(low >> 11) & 0x7FF]).astype(np.int32)
+    z_prod = np.where(((site - pc_low) & 1) == 0, 1.0, -1.0)
+    phase = ((-1j) ** site) * z_prod
+    dst = np.searchsorted(st1, s_src | np.uint32(1 << site))
+    out = np.zeros(len(st1), dtype=np.complex128)
+    out[dst] = phase * vec0[src]
+    return out
 
 
 def build_independent_Efield_meson_states(N, stQ, H0, E0, psi0, P, a=1.0):
     """
-    Build independent directional 1-meson states |eta_ind(+P)> and |eta_ind(-P)>
-    on OBC SOLELY from the diagonal electric-field operator L_n (proportional to
+    Vectorized independent directional 1-meson states |eta_ind(+P)> and |eta_ind(-P)>
+    on OBC built SOLELY from the diagonal electric-field operator L_n (proportional to
     the Schwinger boson field phi(x) under bosonization), with ZERO reference to
     O_5(P) or A_LSZ(P). Avoids the Cauchy-Schwarz >= 1 bias of A_LSZ^dag |0>/sqrt(Z).
     """
     st = stQ[0]
     d = len(st)
+    L = np.zeros(d, dtype=np.float64)
     Em = np.zeros(d, dtype=np.complex128)
     Ep = np.zeros(d, dtype=np.complex128)
-    for i, s in enumerate(st):
-        L = 0.0
-        vm, vp = 0.0j, 0.0j
-        for n in range(N - 1):
-            z = 1.0 if ((s >> n) & 1) else -1.0
-            sgn = -1.0 if (n % 2 == 0) else 1.0
-            L += 0.5 * (z + sgn)
-            ph = np.exp(1j * P * (n + 0.5) * a)
-            vm += ph * L       # creates +P
-            vp += np.conj(ph) * L  # creates -P
-        Em[i] = vm
-        Ep[i] = vp
+    for n in range(N - 1):
+        bits = ((st >> n) & 1).astype(np.float64)
+        z = 2.0 * bits - 1.0
+        sgn = -1.0 if (n % 2 == 0) else 1.0
+        L += 0.5 * (z + sgn)
+        ph = np.exp(1j * P * (n + 0.5) * a)
+        Em += ph * L
+        Ep += np.conj(ph) * L
 
     we = Em * psi0
     we -= np.vdot(psi0, we) * psi0
@@ -412,6 +461,31 @@ def build_independent_Efield_meson_states(N, stQ, H0, E0, psi0, P, a=1.0):
     return kp, km
 
 
+def measure_local_profiles(N, st1, ev_k, a=1.0, L0_Q1=-0.5):
+    """Measure local <L_n> and <j5_n^0> across links n=0..N-2 in Q=+1."""
+    prob = np.abs(ev_k) ** 2
+    L_exp = np.zeros(N - 1)
+    L_cur = np.full(len(st1), L0_Q1, dtype=np.float64)
+    for n in range(N - 1):
+        bits = ((st1 >> n) & 1).astype(np.float64)
+        z = 2.0 * bits - 1.0
+        sgn = -1.0 if (n % 2 == 0) else 1.0
+        L_cur += 0.5 * (z + sgn)
+        L_exp[n] = float(np.dot(prob, L_cur))
+
+    j5_exp = np.zeros(N - 1)
+    for n in range(N - 1):
+        b0 = (st1 >> n) & 1
+        b1 = (st1 >> (n + 1)) & 1
+        src = np.nonzero(b0 != b1)[0]
+        s2 = st1[src] ^ np.uint32((1 << n) | (1 << (n + 1)))
+        dst = np.searchsorted(st1, s2)
+        sgn_dir = np.where(b0[src] == 0, 1.0, -1.0)
+        val = np.sum(np.conj(ev_k[dst]) * (1j / a) * sgn_dir * ev_k[src])
+        j5_exp[n] = float(np.real(val))
+    return L_exp, j5_exp
+
+
 def build_pbc_schwinger(N, m, g=1.0, a=1.0, l_max=2, improved_mass=True):
     """
     Exact translation-invariant periodic-boundary Kogut-Susskind Schwinger model
@@ -422,11 +496,16 @@ def build_pbc_schwinger(N, m, g=1.0, a=1.0, l_max=2, improved_mass=True):
     Hamiltonian + momentum eigenstates |1(+P)> and |1(-P)> at P = 2*pi*k / (N*a).
     """
     m_eff = m - (g ** 2) * a / 8.0 if improved_mass else m
-    st_spin = [s for s in range(1 << N) if s.bit_count() == N // 2]
+    st_spin = [int(s) for s in _fixed_popcount_states(N, N // 2)]
     states = []
     for s in st_spin:
-        qs = [0.5 * ((1.0 if ((s >> n) & 1) else -1.0) + (-1.0 if n % 2 == 0 else 1.0)) for n in range(N)]
-        l_center = -int(round(float(np.mean(np.cumsum(qs)))))
+        qs = [((s >> n) & 1) - (1 if n % 2 == 0 else 0) for n in range(N)]
+        cs_sum = 0
+        c_acc = 0
+        for q_site in qs:
+            c_acc += q_site
+            cs_sum += c_acc
+        l_center = -((2 * cs_sum + N) // (2 * N))
         for dl in range(-l_max, l_max + 1):
             states.append((s, l_center + dl))
     idx = {st: i for i, st in enumerate(states)}
@@ -457,12 +536,12 @@ def build_pbc_schwinger(N, m, g=1.0, a=1.0, l_max=2, improved_mass=True):
     T2 = lil_matrix((dim, dim), dtype=np.float64)
     for i, (s, l_ref) in enumerate(states):
         s2 = ((s << 2) & ((1 << N) - 1)) | (s >> (N - 2))
-        q_m2 = 0.5 * ((1.0 if ((s >> (N - 2)) & 1) else -1.0) + (-1.0 if (N - 2) % 2 == 0 else 1.0))
-        q_m1 = 0.5 * ((1.0 if ((s >> (N - 1)) & 1) else -1.0) + (-1.0 if (N - 1) % 2 == 0 else 1.0))
-        l_ref2 = int(round(l_ref - q_m2 - q_m1))
-        if (s2, l_ref2) in idx:
-            T2[idx[(s2, l_ref2)], i] = 1.0
+        q_m2 = ((s >> (N - 2)) & 1) - (1 if (N - 2) % 2 == 0 else 0)
+        q_m1 = ((s >> (N - 1)) & 1) - (1 if (N - 1) % 2 == 0 else 0)
+        l_ref2 = l_ref - q_m2 - q_m1
+        T2[idx[(s2, l_ref2)], i] = 1.0
     T2 = T2.tocsr()
+    assert abs(H @ T2 - T2 @ H).max() < 1e-12
 
     def build_O5_pbc(P):
         O5 = lil_matrix((dim, dim), dtype=np.complex128)
@@ -486,7 +565,8 @@ def build_pbc_schwinger(N, m, g=1.0, a=1.0, l_max=2, improved_mass=True):
 
 def extract_pbc_momentum_eigenstates(N, a, H, T2, P, k_eigs=8):
     """Extract exact simultaneous eigenstates |0>, |1(+P)>, |1(-P)> of (H, T2)."""
-    ev, vec = eigsh(H, k=k_eigs, which="SA")
+    v0 = np.cos(np.arange(1, H.shape[0] + 1, dtype=np.float64))
+    ev, vec = eigsh(H, k=k_eigs, which="SA", v0=v0)
     ord_i = np.argsort(ev)
     ev, vec = ev[ord_i], vec[:, ord_i]
     psi0 = vec[:, 0]
@@ -524,20 +604,6 @@ def extract_pbc_momentum_eigenstates(N, a, H, T2, P, k_eigs=8):
     return E0, psi0, E1p, k1p, k1m, float(dE[1])
 
 
-def apply_phi_dagger(stQ, idxQ, site, vec0):
-    """Apply Jordan-Wigner fermion creation operator phi_site^dagger: Q=0 -> Q=+1."""
-    st0, idx1 = stQ[0], idxQ[1]
-    out = np.zeros(len(stQ[1]), dtype=np.complex128)
-    for i, s in enumerate(st0):
-        if ((s >> site) & 1) == 0:
-            phase = 1.0 + 0.0j
-            for k in range(site):
-                z = 1.0 if ((s >> k) & 1) else -1.0
-                phase *= -1j * z
-            out[idx1[s | (1 << site)]] += phase * vec0[i]
-    return out
-
-
 # =============================================================================
 # MODULE 2: Theorem 2 — Grieninger-Zahed (2406.01891v2) Lattice qFF Breakdown
 # =============================================================================
@@ -559,19 +625,20 @@ def verify_theorem_2():
         Ns = [6, 8, 10, 12]
         vevs, conns = [], []
         for N in Ns:
-            stQ, idxQ, Hsec = build_schwinger_model(N, m, g, a, improved_mass=True, L0_Q1=0.0)
-            ev0, vec0 = eigsh(Hsec[0], k=2, which="SA")
-            psi0 = vec0[:, 0]
-            M_eta = float(ev0[1] - ev0[0])
+            stQ, Hsec = build_schwinger_model(N, m, g, a, improved_mass=True, L0_Q1=0.0)
+            ev0, vec0 = eigsh(Hsec[0], k=2, which="SA", v0=_neel_v0(N, stQ[0]))
+            ord0 = np.argsort(ev0)
+            psi0 = vec0[:, ord0[0]]
+            M_eta = float(ev0[ord0[1]] - ev0[ord0[0]])
             P_val = M_eta * v / math.sqrt(1.0 - v ** 2)
 
-            O5_0 = build_O5_operator(N, stQ, idxQ, 0, P_val, a)
-            O5_1 = build_O5_operator(N, stQ, idxQ, 1, P_val, a)
+            O5_0 = build_O5_operator(N, stQ, 0, P_val, a)
+            O5_1 = build_O5_operator(N, stQ, 1, P_val, a)
             vev = float(np.real(np.vdot(O5_0 @ psi0, O5_0 @ psi0)))
             vevs.append(vev)
 
             c = (N // 2) // 2 * 2
-            ket_c = apply_phi_dagger(stQ, idxQ, c, psi0) + apply_phi_dagger(stQ, idxQ, c + 1, psi0)
+            ket_c = apply_phi_dagger(stQ, c, psi0) + apply_phi_dagger(stQ, c + 1, psi0)
             G0 = float(np.real(np.vdot(ket_c, ket_c)))
             ev_c = expm_multiply(-1j * Hsec[1] * 10.0, ket_c)
             full0 = float(np.real(np.vdot(O5_1 @ ev_c, O5_1 @ ev_c)))
@@ -591,15 +658,17 @@ def verify_theorem_2():
     # 2b. Boosted CVTDX (Eq. 42) vacuum dominance & sign flip at N=10, m/mS=0.177
     N = 10
     m = 0.177 * mS
-    stQ, idxQ, Hsec, Ksec = build_schwinger_model(N, m, g, a, improved_mass=True, L0_Q1=0.0, with_K=True)
-    ev0, vec0 = eigsh(Hsec[0], k=2, which="SA")
-    psi0 = vec0[:, 0]
-    O5_0z = build_O5_operator(N, stQ, idxQ, 0, 0.0, a)
-    O5_1z = build_O5_operator(N, stQ, idxQ, 1, 0.0, a)
+    stQ, Hsec, Ksec = build_schwinger_model(N, m, g, a, improved_mass=True, L0_Q1=0.0, with_K=True)
+    ev0, vec0 = eigsh(Hsec[0], k=2, which="SA", v0=_neel_v0(N, stQ[0]))
+    ord0 = np.argsort(ev0)
+    psi0 = vec0[:, ord0[0]]
+    E0_10 = float(ev0[ord0[0]])
+    O5_0z = build_O5_operator(N, stQ, 0, 0.0, a)
+    O5_1z = build_O5_operator(N, stQ, 1, 0.0, a)
     ket0_b = expm_multiply(-1j * chi * Ksec[0], psi0)
     vev_boost = float(np.real(np.vdot(O5_0z @ ket0_b, O5_0z @ ket0_b)))
     c = (N // 2) // 2 * 2
-    ket_c = apply_phi_dagger(stQ, idxQ, c, psi0) + apply_phi_dagger(stQ, idxQ, c + 1, psi0)
+    ket_c = apply_phi_dagger(stQ, c, psi0) + apply_phi_dagger(stQ, c + 1, psi0)
     G0 = float(np.real(np.vdot(ket_c, ket_c)))
     print(f"\n  [2b. Boosted CVTDX Eq. (42) at N=10, m/mS=0.177, v=0.925 (VEV_boost={vev_boost:.4f})]")
     saw_neg = False
@@ -617,8 +686,8 @@ def verify_theorem_2():
     # 2c. Open-boundary Q=+1 flux-tube energy asymmetry E(n) - E_0
     E_even = []
     for n in [2, 4, 6]:
-        k = apply_phi_dagger(stQ, idxQ, n, psi0)
-        E_even.append(float(np.real(np.vdot(k, Hsec[1] @ k)) / np.real(np.vdot(k, k)) - ev0[0]))
+        k = apply_phi_dagger(stQ, n, psi0)
+        E_even.append(float(np.real(np.vdot(k, Hsec[1] @ k)) / np.real(np.vdot(k, k)) - E0_10))
     slope_flux = (E_even[0] - E_even[2]) / (4.0 * a)
     assert abs(slope_flux - 0.5 * (g ** 2)) < 0.05
     print(
@@ -627,30 +696,31 @@ def verify_theorem_2():
     )
 
     # 2d. Fixed physical volume L = N*a = 8.0 continuum scaling (N=8..18, a=1.0 -> 0.444)
-    #     Evaluated on INDEPENDENT E-field meson states, honestly exposing BOTH GZ collapse
-    #     AND the monotonic UV/continuum rise of normalized N_LSZ VEV (0.00449 -> 0.02051)!
     print("\n  [2d. Fixed-L=8.0 continuum scaling (N=8..18, P=0.8, m/mS=0.177, independent E-field states)]")
     gz_dirs, lsz_vevs = [], []
     for N_lat in [8, 10, 12, 14, 16, 18]:
         a_lat = 8.0 / N_lat
-        stQ_l, idxQ_l, Hsec_l = build_schwinger_model(N_lat, m, g, a_lat, improved_mass=True)
+        stQ_l, Hsec_l = build_schwinger_model(N_lat, m, g, a_lat, improved_mass=True, sectors=(0,))
         H0_l = Hsec_l[0]
-        ev_l, vec_l = eigsh(H0_l, k=2, which="SA")
+        ev_l, vec_l = eigsh(H0_l, k=1, which="SA", v0=_neel_v0(N_lat, stQ_l[0]), tol=1e-10)
         p0 = vec_l[:, 0]
         E0_l = float(ev_l[0])
-        O5p = build_O5_operator(N_lat, stQ_l, idxQ_l, 0, +0.8, a_lat)
-        O5m = build_O5_operator(N_lat, stQ_l, idxQ_l, 0, -0.8, a_lat)
+        O5p = build_O5_operator(N_lat, stQ_l, 0, +0.8, a_lat)
+        O5m = build_O5_operator(N_lat, stQ_l, 0, -0.8, a_lat)
         w = O5m @ p0
         E_eff = float(np.real(np.vdot(w, H0_l @ w - E0_l * w) / np.vdot(w, w)))
-        Ap = E_eff * O5p - (H0_l @ O5p - O5p @ H0_l)
-        Zn = float(np.real(np.vdot(Ap.conj().T @ p0, Ap.conj().T @ p0)))
+        Ap_p0 = apply_A_lsz(H0_l, O5p, E_eff, p0)
+        Ad_p0 = apply_Adag_lsz(H0_l, O5p, E_eff, p0)
+        Zn = float(np.real(np.vdot(Ad_p0, Ad_p0)))
 
         kp_ind, km_ind = build_independent_Efield_meson_states(N_lat, stQ_l, H0_l, E0_l, p0, 0.8, a_lat)
+        Ap_kp = apply_A_lsz(H0_l, O5p, E_eff, kp_ind)
+        Ap_km = apply_A_lsz(H0_l, O5p, E_eff, km_ind)
 
-        vA = float(np.real(np.vdot(Ap @ p0, Ap @ p0)))
+        vA = float(np.real(np.vdot(Ap_p0, Ap_p0)))
         n0 = vA / Zn
-        np1 = float(np.real(np.vdot(Ap @ kp_ind, Ap @ kp_ind))) / Zn
-        nm1 = float(np.real(np.vdot(Ap @ km_ind, Ap @ km_ind))) / Zn
+        np1 = float(np.real(np.vdot(Ap_kp, Ap_kp))) / Zn
+        nm1 = float(np.real(np.vdot(Ap_km, Ap_km))) / Zn
         gz0 = float(np.real(np.vdot(O5p @ p0, O5p @ p0)))
         gzp = float(np.real(np.vdot(O5p @ kp_ind, O5p @ kp_ind))) - gz0
         gzm = float(np.real(np.vdot(O5p @ km_ind, O5p @ km_ind))) - gz0
@@ -662,7 +732,6 @@ def verify_theorem_2():
             f"LSZ <0|A^dag A|0>={vA:7.4f}, norm_VEV={n0:.5f}, <+P>_ind={np1:.4f}, dir={np1/nm1:4.1f}x | "
             f"supp={supp:5.1f}x"
         )
-    # Verify BOTH physical trends: GZ mirror contrast collapses toward 1 AND LSZ norm_VEV rises monotonically as a -> 0!
     assert all(gz_dirs[i] > gz_dirs[i + 1] for i in range(len(gz_dirs) - 1))
     assert all(lsz_vevs[i] < lsz_vevs[i + 1] for i in range(len(lsz_vevs) - 1))
     assert abs(lsz_vevs[0] - 0.004493) < 1e-4 and abs(lsz_vevs[-1] - 0.020511) < 1e-4
@@ -746,15 +815,15 @@ def verify_theorem_4():
 
     # 4a. Exact single-pole cancellation identity on exact lattice eigenstates (OBC N=8)
     N_alg = 8
-    stQ, idxQ, Hsec = build_schwinger_model(N_alg, 0.177 * mS, g, a, improved_mass=True)
-    ev, vec = eigsh(Hsec[0], k=3, which="SA")
-    psi0, psi1 = vec[:, 0], vec[:, 1]
-    E10 = float(ev[1] - ev[0])
-    O5_alg = build_O5_operator(N_alg, stQ, idxQ, 0, 0.0, a)
-    A_exact = E10 * O5_alg - (Hsec[0] @ O5_alg - O5_alg @ Hsec[0])
+    stQ, Hsec = build_schwinger_model(N_alg, 0.177 * mS, g, a, improved_mass=True, sectors=(0,))
+    ev, vec = eigsh(Hsec[0], k=3, which="SA", v0=_neel_v0(N_alg, stQ[0]))
+    ord_e = np.argsort(ev)
+    psi0, psi1 = vec[:, ord_e[0]], vec[:, ord_e[1]]
+    E10 = float(ev[ord_e[1]] - ev[ord_e[0]])
+    O5_alg = build_O5_operator(N_alg, stQ, 0, 0.0, a)
     amp_create_raw = abs(np.vdot(psi1, O5_alg @ psi0))
-    amp_create_lsz = abs(np.vdot(psi1, A_exact @ psi0))
-    amp_annih_lsz = abs(np.vdot(psi0, A_exact @ psi1))
+    amp_create_lsz = abs(np.vdot(psi1, apply_A_lsz(Hsec[0], O5_alg, E10, psi0)))
+    amp_annih_lsz = abs(np.vdot(psi0, apply_A_lsz(Hsec[0], O5_alg, E10, psi1)))
     assert amp_create_raw > 0.5 and amp_create_lsz < 1e-13
     assert abs(amp_annih_lsz - 2.0 * E10 * amp_create_raw) < 1e-12
     print(
@@ -768,17 +837,19 @@ def verify_theorem_4():
     Ns_obc = [6, 8, 10, 12, 14, 16]
     vAs_obc, Zs_obc = [], []
     for N_v in Ns_obc:
-        stQ_v, idxQ_v, Hsec_v = build_schwinger_model(N_v, m, g, 1.0, improved_mass=True)
+        stQ_v, Hsec_v = build_schwinger_model(N_v, m, g, 1.0, improved_mass=True, sectors=(0,))
         H0_v = Hsec_v[0]
-        ev_v, vec_v = eigsh(H0_v, k=2, which="SA")
+        ev_v, vec_v = eigsh(H0_v, k=1, which="SA", v0=_neel_v0(N_v, stQ_v[0]), tol=1e-10)
         p0_v = vec_v[:, 0]
-        O5p_v = build_O5_operator(N_v, stQ_v, idxQ_v, 0, +1.0, 1.0)
-        O5m_v = build_O5_operator(N_v, stQ_v, idxQ_v, 0, -1.0, 1.0)
+        E0_v = float(ev_v[0])
+        O5p_v = build_O5_operator(N_v, stQ_v, 0, +1.0, 1.0)
+        O5m_v = build_O5_operator(N_v, stQ_v, 0, -1.0, 1.0)
         w_v = O5m_v @ p0_v
-        E_eff_v = float(np.real(np.vdot(w_v, H0_v @ w_v - ev_v[0] * w_v) / np.vdot(w_v, w_v)))
-        Ap_v = E_eff_v * O5p_v - (H0_v @ O5p_v - O5p_v @ H0_v)
-        vA_v = float(np.real(np.vdot(Ap_v @ p0_v, Ap_v @ p0_v)))
-        Z_v = float(np.real(np.vdot(Ap_v.conj().T @ p0_v, Ap_v.conj().T @ p0_v)))
+        E_eff_v = float(np.real(np.vdot(w_v, H0_v @ w_v - E0_v * w_v) / np.vdot(w_v, w_v)))
+        Ap_p0 = apply_A_lsz(H0_v, O5p_v, E_eff_v, p0_v)
+        Ad_p0 = apply_Adag_lsz(H0_v, O5p_v, E_eff_v, p0_v)
+        vA_v = float(np.real(np.vdot(Ap_p0, Ap_p0)))
+        Z_v = float(np.real(np.vdot(Ad_p0, Ad_p0)))
         vAs_obc.append(vA_v)
         Zs_obc.append(Z_v)
         print(f"    OBC N={N_v:2d}: <0|A^dag A|0>={vA_v:.6f}, Z={Z_v:7.4f}, norm_VEV={vA_v/Z_v:.6f}")
@@ -791,17 +862,20 @@ def verify_theorem_4():
     pbc_vAs = []
     for N_p in [6, 8, 10, 12, 14]:
         _, H_p, T2_p, bO5_p = build_pbc_schwinger(N_p, m, g, 1.0, l_max=2, improved_mass=True)
-        ev_p, vec_p = eigsh(H_p, k=4, which="SA")
+        v0_p = np.cos(np.arange(1, H_p.shape[0] + 1, dtype=np.float64))
+        ev_p, vec_p = eigsh(H_p, k=4, which="SA", v0=v0_p)
         ord_p = np.argsort(ev_p)
         psi0_p, psi1_p = vec_p[:, ord_p[0]], vec_p[:, ord_p[1]]
         E1_p = float(ev_p[ord_p[1]] - ev_p[ord_p[0]])
         O5_0p = bO5_p(0.0)
-        A0_p = E1_p * O5_0p - (H_p @ O5_0p - O5_0p @ H_p)
-        kill_p = abs(np.vdot(psi1_p, A0_p @ psi0_p))
-        vA_p = float(np.real(np.vdot(A0_p @ psi0_p, A0_p @ psi0_p)))
-        Z_p = float(np.real(np.vdot(A0_p.conj().T @ psi0_p, A0_p.conj().T @ psi0_p)))
-        Z1_p = abs(np.vdot(psi1_p, A0_p.conj().T @ psi0_p)) ** 2
-        n1_p = float(np.real(np.vdot(A0_p @ psi1_p, A0_p @ psi1_p))) / Z_p
+        A0_p0 = apply_A_lsz(H_p, O5_0p, E1_p, psi0_p)
+        A0d_p0 = apply_Adag_lsz(H_p, O5_0p, E1_p, psi0_p)
+        A0_p1 = apply_A_lsz(H_p, O5_0p, E1_p, psi1_p)
+        kill_p = abs(np.vdot(psi1_p, A0_p0))
+        vA_p = float(np.real(np.vdot(A0_p0, A0_p0)))
+        Z_p = float(np.real(np.vdot(A0d_p0, A0d_p0)))
+        Z1_p = abs(np.vdot(psi1_p, A0d_p0)) ** 2
+        n1_p = float(np.real(np.vdot(A0_p1, A0_p1))) / Z_p
         assert kill_p < 1e-11
         pbc_vAs.append(vA_p)
         print(
@@ -817,14 +891,17 @@ def verify_theorem_4():
         _, H_p, T2_p, bO5_p = build_pbc_schwinger(N_p, m, g, a_p, l_max=2, improved_mass=True)
         E0_p, psi0_p, E1_p, k1p, k1m, _ = extract_pbc_momentum_eigenstates(N_p, a_p, H_p, T2_p, P_p)
         O5p_p = bO5_p(+P_p)
-        Ap_p = E1_p * O5p_p - (H_p @ O5p_p - O5p_p @ H_p)
-        kill_p = abs(np.vdot(k1m, Ap_p @ psi0_p))
-        vA_p = float(np.real(np.vdot(Ap_p @ psi0_p, Ap_p @ psi0_p)))
-        Z_p = float(np.real(np.vdot(Ap_p.conj().T @ psi0_p, Ap_p.conj().T @ psi0_p)))
-        Z1_p = abs(np.vdot(k1p, Ap_p.conj().T @ psi0_p)) ** 2
+        Ap_p0 = apply_A_lsz(H_p, O5p_p, E1_p, psi0_p)
+        Ad_p0 = apply_Adag_lsz(H_p, O5p_p, E1_p, psi0_p)
+        Ap_k1p = apply_A_lsz(H_p, O5p_p, E1_p, k1p)
+        Ap_k1m = apply_A_lsz(H_p, O5p_p, E1_p, k1m)
+        kill_p = abs(np.vdot(k1m, Ap_p0))
+        vA_p = float(np.real(np.vdot(Ap_p0, Ap_p0)))
+        Z_p = float(np.real(np.vdot(Ad_p0, Ad_p0)))
+        Z1_p = abs(np.vdot(k1p, Ad_p0)) ** 2
         n0_p = vA_p / Z_p
-        n1p_p = float(np.real(np.vdot(Ap_p @ k1p, Ap_p @ k1p))) / Z_p
-        n1m_p = float(np.real(np.vdot(Ap_p @ k1m, Ap_p @ k1m))) / Z_p
+        n1p_p = float(np.real(np.vdot(Ap_k1p, Ap_k1p))) / Z_p
+        n1m_p = float(np.real(np.vdot(Ap_k1m, Ap_k1m))) / Z_p
         gz0_p = float(np.real(np.vdot(O5p_p @ psi0_p, O5p_p @ psi0_p)))
         gz1p_p = float(np.real(np.vdot(O5p_p @ k1p, O5p_p @ k1p))) - gz0_p
         gz1m_p = float(np.real(np.vdot(O5p_p @ k1m, O5p_p @ k1m))) - gz0_p
@@ -835,44 +912,45 @@ def verify_theorem_4():
             f"    PBC L=8, N={N_p:2d}, a={a_p:.4f}: |<1(-P)|A|0>|={kill_p:.1e}, norm_VEV={n0_p:.6f} (Z1/Z={Z1_p/Z_p:.5f}), "
             f"<1(+P)>={n1p_p:.5f}, dir={n1p_p/n1m_p:4.1f}x (GZ dir={gz1p_p/gz1m_p:.2f}x, supp={supp_p:6.1f}x)"
         )
-    assert pbc_cont_vevs[1] < pbc_cont_vevs[2] < pbc_cont_vevs[3]  # rises at fine a even in exact PBC!
+    assert pbc_cont_vevs[1] < pbc_cont_vevs[2] < pbc_cont_vevs[3]
 
     # 4c. Corrected Apples-to-Apples Suppression & Independent-State Occupancy Tests
     print("\n  [4c-i. OBC 1-Meson Unit Test (N=10, P=1.0, a=1.0): Independent E-field States & Normalized VEV/Signal]")
     N_u = 10
     for m_r in [0.0, 0.177, 0.806]:
-        stQ, idxQ, Hsec = build_schwinger_model(N_u, m_r * mS, g, a, improved_mass=True)
+        stQ, Hsec = build_schwinger_model(N_u, m_r * mS, g, a, improved_mass=True, sectors=(0,))
         H0 = Hsec[0]
-        ev0, vec0 = eigsh(H0, k=2, which="SA")
+        ev0, vec0 = eigsh(H0, k=1, which="SA", v0=_neel_v0(N_u, stQ[0]))
         psi0 = vec0[:, 0]
         E0 = float(ev0[0])
-        O5p = build_O5_operator(N_u, stQ, idxQ, 0, +1.0, a)
-        O5m = build_O5_operator(N_u, stQ, idxQ, 0, -1.0, a)
+        O5p = build_O5_operator(N_u, stQ, 0, +1.0, a)
+        O5m = build_O5_operator(N_u, stQ, 0, -1.0, a)
         w = O5m @ psi0
         E_eff = float(np.real(np.vdot(w, H0 @ w - E0 * w) / np.vdot(w, w)))
-        Ap = E_eff * O5p - (H0 @ O5p - O5p @ H0)
-        Zn = float(np.real(np.vdot(Ap.conj().T @ psi0, Ap.conj().T @ psi0)))
+        Ap_p0 = apply_A_lsz(H0, O5p, E_eff, psi0)
+        Ad_p0 = apply_Adag_lsz(H0, O5p, E_eff, psi0)
+        Zn = float(np.real(np.vdot(Ad_p0, Ad_p0)))
 
-        # Independent E-field meson states (NOT A^dag|0>/sqrt(Z)!)
         kp_ind, km_ind = build_independent_Efield_meson_states(N_u, stQ, H0, E0, psi0, 1.0, a)
+        Ap_kp = apply_A_lsz(H0, O5p, E_eff, kp_ind)
+        Ap_km = apply_A_lsz(H0, O5p, E_eff, km_ind)
 
-        n0 = float(np.real(np.vdot(Ap @ psi0, Ap @ psi0))) / Zn
-        np1_ind = float(np.real(np.vdot(Ap @ kp_ind, Ap @ kp_ind))) / Zn
-        nm1_ind = float(np.real(np.vdot(Ap @ km_ind, Ap @ km_ind))) / Zn
+        n0 = float(np.real(np.vdot(Ap_p0, Ap_p0))) / Zn
+        np1_ind = float(np.real(np.vdot(Ap_kp, Ap_kp))) / Zn
+        nm1_ind = float(np.real(np.vdot(Ap_km, Ap_km))) / Zn
         lsz_sig_ind = np1_ind - n0
 
         gz0 = float(np.real(np.vdot(O5p @ psi0, O5p @ psi0)))
         gzp_ind = float(np.real(np.vdot(O5p @ kp_ind, O5p @ kp_ind))) - gz0
         gzm_ind = float(np.real(np.vdot(O5p @ km_ind, O5p @ km_ind))) - gz0
 
-        # Apples-to-apples dimensionless VEV-to-signal ratios
         lsz_bg_sig = n0 / lsz_sig_ind
         gz_bg_sig = gz0 / gzp_ind
         supp_ind = gz_bg_sig / lsz_bg_sig
 
-        # Also compute on the old A^dag|0>/sqrt(Z) state strictly for CHANGES.md diagnostic comparison
-        kp_old = (Ap.conj().T @ psi0) / math.sqrt(Zn)
-        lsz_sig_old = float(np.real(np.vdot(Ap @ kp_old, Ap @ kp_old))) / Zn - n0
+        kp_old = Ad_p0 / math.sqrt(Zn)
+        Ap_kold = apply_A_lsz(H0, O5p, E_eff, kp_old)
+        lsz_sig_old = float(np.real(np.vdot(Ap_kold, Ap_kold))) / Zn - n0
         gz_sig_old = float(np.real(np.vdot(O5p @ kp_old, O5p @ kp_old))) - gz0
         supp_old_norm = (gz0 / gz_sig_old) / (n0 / lsz_sig_old)
 
@@ -890,13 +968,16 @@ def verify_theorem_4():
         _, H_p, T2_p, bO5_p = build_pbc_schwinger(10, m_r * mS, g, 1.0, l_max=2, improved_mass=True)
         E0_p, psi0_p, E1_p, k1p, k1m, _ = extract_pbc_momentum_eigenstates(10, 1.0, H_p, T2_p, P_pbc)
         O5p_p = bO5_p(+P_pbc)
-        Ap_p = E1_p * O5p_p - (H_p @ O5p_p - O5p_p @ H_p)
-        kill_p = abs(np.vdot(k1m, Ap_p @ psi0_p))
-        Z_p = float(np.real(np.vdot(Ap_p.conj().T @ psi0_p, Ap_p.conj().T @ psi0_p)))
-        Z1_p = abs(np.vdot(k1p, Ap_p.conj().T @ psi0_p)) ** 2
-        n0_p = float(np.real(np.vdot(Ap_p @ psi0_p, Ap_p @ psi0_p))) / Z_p
-        n1p_p = float(np.real(np.vdot(Ap_p @ k1p, Ap_p @ k1p))) / Z_p
-        n1m_p = float(np.real(np.vdot(Ap_p @ k1m, Ap_p @ k1m))) / Z_p
+        Ap_p0 = apply_A_lsz(H_p, O5p_p, E1_p, psi0_p)
+        Ad_p0 = apply_Adag_lsz(H_p, O5p_p, E1_p, psi0_p)
+        Ap_k1p = apply_A_lsz(H_p, O5p_p, E1_p, k1p)
+        Ap_k1m = apply_A_lsz(H_p, O5p_p, E1_p, k1m)
+        kill_p = abs(np.vdot(k1m, Ap_p0))
+        Z_p = float(np.real(np.vdot(Ad_p0, Ad_p0)))
+        Z1_p = abs(np.vdot(k1p, Ad_p0)) ** 2
+        n0_p = float(np.real(np.vdot(Ap_p0, Ap_p0))) / Z_p
+        n1p_p = float(np.real(np.vdot(Ap_k1p, Ap_k1p))) / Z_p
+        n1m_p = float(np.real(np.vdot(Ap_k1m, Ap_k1m))) / Z_p
         gz0_p = float(np.real(np.vdot(O5p_p @ psi0_p, O5p_p @ psi0_p)))
         gz1p_p = float(np.real(np.vdot(O5p_p @ k1p, O5p_p @ k1p))) - gz0_p
         gz1m_p = float(np.real(np.vdot(O5p_p @ k1m, O5p_p @ k1m))) - gz0_p
@@ -908,8 +989,8 @@ def verify_theorem_4():
             f"<1(+P)>={n1p_p:.5f}, <1(-P)>={n1m_p:.5f}, dir={n1p_p/n1m_p:4.1f}x (GZ dir={gz1p_p/gz1m_p:.2f}x)"
         )
 
-    # 4d. Nonperturbative right-moving quark wavepacket fragmentation benchmark (N=14, L0_Q1=-0.5)
-    print("\n  [4d. Nonperturbative Momentum-Space Quark Fragmentation Benchmark (N=14, P=0.45, t=3.5)]")
+    # 4d. Fixed-volume N=14 quark wavepacket benchmark (explicitly NOT converged in volume — see 4e!)
+    print("\n  [4d. Fixed-Volume (N=14, NOT converged in volume) Quark Wavepacket Benchmark (P=0.45, t=3.5)]")
     N_b = 14
     P_val = 0.45
     t_eval = 3.5
@@ -919,41 +1000,41 @@ def verify_theorem_4():
     peaks_by_mass = []
 
     for m_r in [0.0, 0.177, 0.50, 0.806]:
-        stQ, idxQ, Hsec = build_schwinger_model(N_b, m_r * mS, g, a, improved_mass=True, L0_Q1=-0.5)
-        H0 = Hsec[0]
-        ev0, vec0 = eigsh(H0, k=2, which="SA")
-        psi0 = vec0[:, 0]
-        E0 = float(ev0[0])
-        M_eta = float(ev0[1] - E0)
+        stQ, Hsec = build_schwinger_model(N_b, m_r * mS, g, a, improved_mass=True, L0_Q1=-0.5)
+        H0, H1 = Hsec[0], Hsec[1]
+        ev0, vec0 = eigsh(H0, k=2, which="SA", v0=_neel_v0(N_b, stQ[0]))
+        ord0 = np.argsort(ev0)
+        psi0 = vec0[:, ord0[0]]
+        E0 = float(ev0[ord0[0]])
+        M_eta = float(ev0[ord0[1]] - E0)
 
         cells = list(range(0, N_b, 2))
         ket_cells = {
-            c: (apply_phi_dagger(stQ, idxQ, c, psi0) - apply_phi_dagger(stQ, idxQ, c + 1, psi0)) / math.sqrt(2.0)
+            c: (apply_phi_dagger(stQ, c, psi0) - apply_phi_dagger(stQ, c + 1, psi0)) / math.sqrt(2.0)
             for c in cells
         }
-        ev_cells = {c: expm_multiply(-1j * Hsec[1] * t_eval, ket_cells[c]) for c in cells}
+        ev_cells = {c: expm_multiply(-1j * H1 * t_eval, ket_cells[c]) for c in cells}
 
-        O5_0p = build_O5_operator(N_b, stQ, idxQ, 0, +P_val, a)
-        O5_0m = build_O5_operator(N_b, stQ, idxQ, 0, -P_val, a)
+        O5_0p = build_O5_operator(N_b, stQ, 0, +P_val, a)
+        O5_0m = build_O5_operator(N_b, stQ, 0, -P_val, a)
         w = O5_0m @ psi0
         E_eff = float(np.real(np.vdot(w, H0 @ w - E0 * w) / np.vdot(w, w)))
-        A0p = E_eff * O5_0p - (H0 @ O5_0p - O5_0p @ H0)
-        Zn = float(np.real(np.vdot(A0p.conj().T @ psi0, A0p.conj().T @ psi0)))
-        vev_lsz = float(np.real(np.vdot(A0p @ psi0, A0p @ psi0))) / Zn
+        Ap_p0 = apply_A_lsz(H0, O5_0p, E_eff, psi0)
+        Ad_p0 = apply_Adag_lsz(H0, O5_0p, E_eff, psi0)
+        Zn = float(np.real(np.vdot(Ad_p0, Ad_p0)))
+        vev_lsz = float(np.real(np.vdot(Ap_p0, Ap_p0))) / Zn
         vev_gz = float(np.real(np.vdot(O5_0p @ psi0, O5_0p @ psi0)))
 
-        # Apples-to-apples 1-meson VEV/signal normalization on independent E-field state at N=14, P=0.45
         kp_b, _ = build_independent_Efield_meson_states(N_b, stQ, H0, E0, psi0, P_val, a)
-        lsz_1m_sig = float(np.real(np.vdot(A0p @ kp_b, A0p @ kp_b))) / Zn - vev_lsz
+        Ap_kpb = apply_A_lsz(H0, O5_0p, E_eff, kp_b)
+        lsz_1m_sig = float(np.real(np.vdot(Ap_kpb, Ap_kpb))) / Zn - vev_lsz
         gz_1m_sig = float(np.real(np.vdot(O5_0p @ kp_b, O5_0p @ kp_b))) - vev_gz
         supp_14 = (vev_gz / gz_1m_sig) / (vev_lsz / lsz_1m_sig)
 
-        O5_1p = build_O5_operator(N_b, stQ, idxQ, 1, +P_val, a)
-        O5_1m = build_O5_operator(N_b, stQ, idxQ, 1, -P_val, a)
-        A1p = E_eff * O5_1p - (Hsec[1] @ O5_1p - O5_1p @ Hsec[1])
-        A1m = E_eff * O5_1m - (Hsec[1] @ O5_1m - O5_1m @ Hsec[1])
+        O5_1p = build_O5_operator(N_b, stQ, 1, +P_val, a)
+        O5_1m = build_O5_operator(N_b, stQ, 1, -P_val, a)
 
-        lsz_conns, gz_conns, dirs = [], [], []
+        lsz_conns, gz_conns, dirs, coh_fracs = [], [], [], []
         for z in z_grid:
             k_q = P_val / z
             weights = {c: np.exp(-((c + 0.5 - x0) ** 2) / (2.0 * sigma ** 2) + 1j * k_q * (c + 0.5)) for c in cells}
@@ -961,16 +1042,20 @@ def verify_theorem_4():
             norm_k = float(np.linalg.norm(ket_k))
             ev_k = sum(weights[c] * ev_cells[c] for c in cells) / norm_k
 
-            np_val = float(np.real(np.vdot(A1p @ ev_k, A1p @ ev_k))) / Zn
-            nm_val = float(np.real(np.vdot(A1m @ ev_k, A1m @ ev_k))) / Zn
+            A1p_ev = apply_A_lsz(H1, O5_1p, E_eff, ev_k)
+            A1m_ev = apply_A_lsz(H1, O5_1m, E_eff, ev_k)
+            np_val = float(np.real(np.vdot(A1p_ev, A1p_ev))) / Zn
+            nm_val = float(np.real(np.vdot(A1m_ev, A1m_ev))) / Zn
             gz_val = float(np.real(np.vdot(O5_1p @ ev_k, O5_1p @ ev_k)))
 
             lsz_conn = np_val - vev_lsz
             gz_conn = gz_val - vev_gz
+            coh_val = float(abs(np.vdot(ev_k, A1p_ev)) ** 2) / Zn
             assert lsz_conn > 0.0 and np_val / nm_val > 1.2
             lsz_conns.append(lsz_conn)
             gz_conns.append(gz_conn)
             dirs.append(np_val / nm_val)
+            coh_fracs.append(coh_val / lsz_conn)
 
         if m_r == 0.806:
             assert all(x < 0.0 for x in gz_conns)
@@ -978,56 +1063,148 @@ def verify_theorem_4():
         print(
             f"    m/mS={m_r:5.3f} (M={M_eta:.4f}, VEV/1m: LSZ={vev_lsz/lsz_1m_sig:.5f} vs GZ={vev_gz/gz_1m_sig:.3f} [{supp_14:5.1f}x]): "
             f"LSZ_conn(0.35,0.55,0.75,0.95)=({lsz_conns[0]:.4f},{lsz_conns[2]:.4f},{lsz_conns[4]:.4f},{lsz_conns[6]:.4f}), "
-            f"max_dir={max(dirs):.2f}x | GZ_conn(0.55)={gz_conns[2]:+.4f}"
+            f"coh(0.55)={100*coh_fracs[2]:4.1f}%, max_dir={max(dirs):.2f}x | GZ_conn(0.55)={gz_conns[2]:+.4f}"
         )
 
     assert peaks_by_mass[0] > peaks_by_mass[1] > peaks_by_mass[2] > peaks_by_mass[3]
 
-    # 4e. Finite-volume (N=10,12,14) & time-window (t=2.5,3.5,4.5) uncertainty check
-    print("\n  [4e. Finite-Volume & Time-Window Uncertainty Budget (m/mS=0.177, P=0.45, z=0.65)]")
+    # 4e. Finite-Volume NON-CONVERGENCE Audit (N=10, 12, 14, 16, 18, 20) & Mechanism Dissection
+    #     Reproduces Revision 2 Request 1 verbatim and quantifies both physical causes:
+    #       (i) extensive L_0=-1/2 theta=0->pi bulk electric-field quench & P*L interference crest near N=16
+    #       (ii) extensive Z(P)=O(L) single-momentum-bin 1/L dilution of localized fragmentation
+    print("\n  [4e. Finite-Volume NON-CONVERGENCE Audit (N=10..20, m/mS=0.177, P=0.45, z=0.65)]")
+    print(f"    {'N':>2s} {'PL/pi':>6s} {'Z':>7s} {'t=2.5':>7s} {'t=3.5':>7s} {'t=4.5':>7s} {'F_coh3.5':>9s} {'F_inc3.5':>9s} {'coh%':>6s} {'Var_conn':>8s} {'dE_q':>7s}")
     m = 0.177 * mS
     fv_vals = {}
-    for N_fv in [10, 12, 14]:
-        stQ, idxQ, Hsec = build_schwinger_model(N_fv, m, g, a, improved_mass=True, L0_Q1=-0.5)
-        ev0, vec0 = eigsh(Hsec[0], k=2, which="SA")
+    fv_coh, fv_inc, fv_var_conn, fv_dEq = {}, {}, {}, {}
+    for N_fv in [10, 12, 14, 16, 18, 20]:
+        stQ, Hsec = build_schwinger_model(N_fv, m, g, a, improved_mass=True, L0_Q1=-0.5)
+        H0, H1 = Hsec[0], Hsec[1]
+        ev0, vec0 = eigsh(H0, k=1, which="SA", v0=_neel_v0(N_fv, stQ[0]), tol=1e-10)
+        E0 = float(ev0[0])
         psi0 = vec0[:, 0]
-        cells = list(range(0, N_fv, 2))
-        ket_cells = {
-            c: (apply_phi_dagger(stQ, idxQ, c, psi0) - apply_phi_dagger(stQ, idxQ, c + 1, psi0)) / math.sqrt(2.0)
-            for c in cells
-        }
-        O5_0p = build_O5_operator(N_fv, stQ, idxQ, 0, +P_val, a)
-        O5_0m = build_O5_operator(N_fv, stQ, idxQ, 0, -P_val, a)
-        w = O5_0m @ psi0
-        E_eff = float(np.real(np.vdot(w, Hsec[0] @ w - ev0[0] * w) / np.vdot(w, w)))
-        A0p = E_eff * O5_0p - (Hsec[0] @ O5_0p - O5_0p @ Hsec[0])
-        Zn = float(np.real(np.vdot(A0p.conj().T @ psi0, A0p.conj().T @ psi0)))
-        vev = float(np.real(np.vdot(A0p @ psi0, A0p @ psi0))) / Zn
-        O5_1p = build_O5_operator(N_fv, stQ, idxQ, 1, +P_val, a)
-        A1p = E_eff * O5_1p - (Hsec[1] @ O5_1p - O5_1p @ Hsec[1])
 
+        O5_0p = build_O5_operator(N_fv, stQ, 0, +P_val, a)
+        O5_0m = build_O5_operator(N_fv, stQ, 0, -P_val, a)
+        w = O5_0m @ psi0
+        E_eff = float(np.real(np.vdot(w, H0 @ w - E0 * w) / np.vdot(w, w)))
+        Ap_p0 = apply_A_lsz(H0, O5_0p, E_eff, psi0)
+        Ad_p0 = apply_Adag_lsz(H0, O5_0p, E_eff, psi0)
+        Zn = float(np.real(np.vdot(Ad_p0, Ad_p0)))
+        vev_raw = float(np.real(np.vdot(Ap_p0, Ap_p0)))
+        vev = vev_raw / Zn
+        O5_1p = build_O5_operator(N_fv, stQ, 1, +P_val, a)
+
+        cells = list(range(0, N_fv, 2))
         x0_fv = 0.5 * (N_fv - 1) - 1.5
         sig_fv = 2.0
         k_q = P_val / 0.65
-        weights = {c: np.exp(-((c + 0.5 - x0_fv) ** 2) / (2.0 * sig_fv ** 2) + 1j * k_q * (c + 0.5)) for c in cells}
-        ket_k = sum(weights[c] * ket_cells[c] for c in cells)
+        ket_k = np.zeros(len(stQ[1]), dtype=np.complex128)
+        for c in cells:
+            wt = np.exp(-((c + 0.5 - x0_fv) ** 2) / (2.0 * sig_fv ** 2) + 1j * k_q * (c + 0.5))
+            if abs(wt) > 1e-12:
+                kc = (apply_phi_dagger(stQ, c, psi0) - apply_phi_dagger(stQ, c + 1, psi0)) / math.sqrt(2.0)
+                ket_k += wt * kc
         ket_k /= np.linalg.norm(ket_k)
+        dE_q = float(np.real(np.vdot(ket_k, H1 @ ket_k))) - E0
+
+        ev25 = expm_multiply(-1j * H1 * 2.5, ket_k)
+        ev35 = expm_multiply(-1j * H1 * 1.0, ev25)
+        ev45 = expm_multiply(-1j * H1 * 1.0, ev35)
+
         t_vals = []
-        for t_w in [2.5, 3.5, 4.5]:
-            ev_k = expm_multiply(-1j * Hsec[1] * t_w, ket_k)
-            t_vals.append(float(np.real(np.vdot(A1p @ ev_k, A1p @ ev_k))) / Zn - vev)
+        for idx_t, ev_k in enumerate((ev25, ev35, ev45)):
+            A_ev = apply_A_lsz(H1, O5_1p, E_eff, ev_k)
+            raw_tot = float(np.real(np.vdot(A_ev, A_ev)))
+            t_vals.append(raw_tot / Zn - vev)
+            if idx_t == 1:
+                raw_coh = float(abs(np.vdot(ev_k, A_ev)) ** 2)
+                var_conn = (raw_tot - raw_coh) - vev_raw
+                fv_coh[N_fv] = raw_coh / Zn
+                fv_inc[N_fv] = var_conn / Zn
+                fv_var_conn[N_fv] = var_conn
         fv_vals[N_fv] = t_vals
-        mean_t = float(np.mean(t_vals))
-        half_spread_t = 0.5 * (max(t_vals) - min(t_vals))
+        fv_dEq[N_fv] = dE_q
+
+        if N_fv == 18:
+            _, j5_prof = measure_local_profiles(N_fv, stQ[1], ev35, a, L0_Q1=-0.5)
+            j5_left_mean = float(np.mean(j5_prof[1:6]))
+            j5_right_mean = float(np.mean(j5_prof[9:16]))
+
+        L_len = (N_fv - 1) * a
         print(
-            f"    N={N_fv:2d}: t=(2.5,3.5,4.5) -> ({t_vals[0]:.4f}, {t_vals[1]:.4f}, {t_vals[2]:.4f}) "
-            f"| time-window = {mean_t:.4f} +/- {half_spread_t:.4f} ({100*half_spread_t/mean_t:.1f}%)"
+            f"    {N_fv:2d} {P_val*L_len/math.pi:6.3f} {Zn:7.3f} {t_vals[0]:7.4f} {t_vals[1]:7.4f} {t_vals[2]:7.4f} "
+            f"{fv_coh[N_fv]:9.4f} {fv_inc[N_fv]:9.4f} {100*fv_coh[N_fv]/t_vals[1]:5.1f}% {fv_var_conn[N_fv]:8.4f} {dE_q:7.4f}"
         )
-    d10_12 = abs(fv_vals[12][1] - fv_vals[10][1])
-    d12_14 = abs(fv_vals[14][1] - fv_vals[12][1])
-    assert d12_14 < d10_12
-    print(f"    Finite-volume increments at t=3.5: |N12-N10|={d10_12:.4f}, |N14-N12|={d12_14:.4f}")
-    print("[PASS] Theorem 4 fully verified.")
+
+    # Assert exact non-monotonic turnover (peak at N=16, decline at N=18 and N=20)
+    # and that ALL THREE N=20 time points lie strictly outside the previous N=14 band (0.4934 +/- 0.0386)
+    n14_mean = float(np.mean(fv_vals[14]))
+    n14_half = 0.5 * (max(fv_vals[14]) - min(fv_vals[14]))
+    n14_low, n14_high = n14_mean - n14_half, n14_mean + n14_half
+    assert fv_vals[10][1] < fv_vals[12][1] < fv_vals[14][1] < fv_vals[16][1]
+    assert fv_vals[16][1] > fv_vals[18][1] > fv_vals[20][1]
+    assert all(val < n14_low for val in fv_vals[20])
+    # Assert monotonic 1/L dilution of incoherent part F_inc across N=10..20
+    Ns_fv = [10, 12, 14, 16, 18, 20]
+    assert all(fv_inc[Ns_fv[i]] > fv_inc[Ns_fv[i + 1]] for i in range(len(Ns_fv) - 1))
+    # Assert linear extensive quench energy dE_q ~ 0.125*N (slope ~ 0.125/site = g^2/8)
+    c_dEq = np.polyfit(Ns_fv, [fv_dEq[n] for n in Ns_fv], 1)
+    assert abs(c_dEq[0] - 0.125) < 0.005
+    # Assert opposite-sign bulk current quench on left vs right of x0 at N=18
+    assert j5_left_mean < -0.25 and j5_right_mean > 0.35
+    print(
+        f"    [AUDIT] Previous N=14 band: {n14_mean:.4f} +/- {n14_half:.4f} [{n14_low:.4f}, {n14_high:.4f}]. "
+        f"ALL THREE N=20 values ({fv_vals[20][0]:.4f}, {fv_vals[20][1]:.4f}, {fv_vals[20][2]:.4f}) lie BELOW {n14_low:.4f}!"
+    )
+    print(
+        f"    [AUDIT] NOT converged in volume: F(t=3.5) peaks at N=16 ({fv_vals[16][1]:.4f}) and turns over to "
+        f"N=18 ({fv_vals[18][1]:.4f}), N=20 ({fv_vals[20][1]:.4f})."
+    )
+    print(
+        f"    [AUDIT] Quench energy slope d(dE_q)/dN = {c_dEq[0]:.4f}/site (exact g^2/8 = 0.1250); "
+        f"N=18 bulk <j5^0(t=3.5)> left(n=1..5)={j5_left_mean:+.4f}, right(n=9..15)={j5_right_mean:+.4f}."
+    )
+
+    # 4e-ii. High-P (P=0.90) cross-check (N=10..16): far from P*L=2*pi resonance, F_tot drops monotonically as ~1/L
+    print("\n  [4e-ii. Off-resonance P=0.90 cross-check (N=10..16, m/mS=0.177, z=0.65, t=3.5)]")
+    p90_vals = []
+    for N_fv in [10, 12, 14, 16]:
+        stQ, Hsec = build_schwinger_model(N_fv, m, g, a, improved_mass=True, L0_Q1=-0.5)
+        H0, H1 = Hsec[0], Hsec[1]
+        ev0, vec0 = eigsh(H0, k=1, which="SA", v0=_neel_v0(N_fv, stQ[0]), tol=1e-10)
+        E0, psi0 = float(ev0[0]), vec0[:, 0]
+        O5_0p = build_O5_operator(N_fv, stQ, 0, +0.90, a)
+        O5_0m = build_O5_operator(N_fv, stQ, 0, -0.90, a)
+        w = O5_0m @ psi0
+        E_eff = float(np.real(np.vdot(w, H0 @ w - E0 * w) / np.vdot(w, w)))
+        Ap_p0 = apply_A_lsz(H0, O5_0p, E_eff, psi0)
+        Ad_p0 = apply_Adag_lsz(H0, O5_0p, E_eff, psi0)
+        Zn = float(np.real(np.vdot(Ad_p0, Ad_p0)))
+        vev_raw = float(np.real(np.vdot(Ap_p0, Ap_p0)))
+        O5_1p = build_O5_operator(N_fv, stQ, 1, +0.90, a)
+        x0_fv = 0.5 * (N_fv - 1) - 1.5
+        k_q = 0.90 / 0.65
+        ket_k = np.zeros(len(stQ[1]), dtype=np.complex128)
+        for c in range(0, N_fv, 2):
+            wt = np.exp(-((c + 0.5 - x0_fv) ** 2) / (2.0 * 2.0 ** 2) + 1j * k_q * (c + 0.5))
+            kc = (apply_phi_dagger(stQ, c, psi0) - apply_phi_dagger(stQ, c + 1, psi0)) / math.sqrt(2.0)
+            ket_k += wt * kc
+        ket_k /= np.linalg.norm(ket_k)
+        ev35 = expm_multiply(-1j * H1 * 3.5, ket_k)
+        A_ev = apply_A_lsz(H1, O5_1p, E_eff, ev35)
+        raw_tot = float(np.real(np.vdot(A_ev, A_ev)))
+        raw_coh = float(abs(np.vdot(ev35, A_ev)) ** 2)
+        F_tot = (raw_tot - vev_raw) / Zn
+        F_coh = raw_coh / Zn
+        F_inc = (raw_tot - raw_coh - vev_raw) / Zn
+        p90_vals.append(F_tot)
+        print(
+            f"    P=0.90, N={N_fv:2d}: Z={Zn:6.3f}, F_tot={F_tot:.4f} (F_coh={F_coh:.4f} [{100*F_coh/F_tot:4.1f}%], "
+            f"F_inc={F_inc:.4f}, Var_conn={raw_tot-raw_coh-vev_raw:.4f})"
+        )
+    assert all(p90_vals[i] > p90_vals[i + 1] for i in range(len(p90_vals) - 1))
+    print("[PASS] Theorem 4 (including N=10..20 finite-volume non-convergence audit) fully verified.")
 
 
 # =============================================================================
@@ -1087,13 +1264,8 @@ def verify_4d_qcd_spectral_algebra():
             f"pair osc={osc_naive:.5f} | free-LSZ VEV={vev_lsz:.1e}, <+p>={n1p_lsz:.1f}, <-p>={n1m_lsz:.1e}"
         )
 
-    # 5b. Interacting multi-mode spectral extension: add a 3-pion/continuum channel |c(-p)>
-    #     of invariant mass M_c >= 3*m_pi with coupling c_c = eps_c * pref (O(sqrt(V_3)))!
-    #     Proves explicitly that E_p A_0 - [H, A_0] kills ONLY the 1-pion state while leaving
-    #     the continuum state with O(V_3) unnormalized norm growing as (E_c - E_p)^2, and
-    #     verifies exponential suppression under Haag-Ruelle Gaussian time-smearing of width T.
+    # 5b. Interacting multi-mode spectral extension: 1-pion pole + multi-pion/UV continuum mode
     print("\n  [5b. Interacting multi-mode check: 1-pion pole + multi-pion/UV continuum mode (eps_c=0.1)]")
-    # 4-mode truncated Fock space (n_max=2 per mode: a_p, a_m, b_p, b_m -> dim = 2^4 = 16)
     a2 = np.array([[0.0, 1.0], [0.0, 0.0]], dtype=np.complex128)
     I2 = np.eye(2, dtype=np.complex128)
 
@@ -1106,11 +1278,10 @@ def verify_4d_qcd_spectral_algebra():
     bm = kron4(I2, I2, I2, a2)
     vac4 = np.zeros(16, dtype=np.complex128)
     vac4[0] = 1.0
-    k1pi_p = ap.conj().T @ vac4
     k1pi_m = am.conj().T @ vac4
     kc_m = bm.conj().T @ vac4
 
-    eps_c = 0.1  # relative continuum coupling in A_a^0(p)
+    eps_c = 0.1
     for M_c in [3.0 * m_pi, 1.0, 2.0, 5.0]:
         E_c = math.sqrt(p_mag ** 2 + M_c ** 2)
         H4 = E_p * (ap.conj().T @ ap + am.conj().T @ am) + E_c * (bp.conj().T @ bp + bm.conj().T @ bm)
@@ -1119,7 +1290,6 @@ def verify_4d_qcd_spectral_algebra():
             pref = -1j * f_pi * math.sqrt(0.5 * E_p * V3)
             A0_4 = pref * ((ap - am.conj().T) + eps_c * (bp - bm.conj().T))
             A_raw = E_p * A0_4 - (H4 @ A0_4 - A0_4 @ H4)
-            # 1-pion creation vanishes identically, but continuum creation SURVIVES with (E_p - E_c)!
             amp_1pi = abs(np.vdot(k1pi_m, A_raw @ vac4))
             amp_c = abs(np.vdot(kc_m, A_raw @ vac4))
             amp_c_exact = abs(E_p - E_c) * eps_c * abs(pref)
@@ -1130,11 +1300,8 @@ def verify_4d_qcd_spectral_algebra():
             assert abs(vev_raw - amp_c_exact ** 2) < 1e-12
             vevs_by_V3.append((vev_raw, vev_raw / Z_4))
 
-        # Check exact linear O(V_3) scaling of unnormalized <0|A_raw^dag A_raw|0>!
         assert abs(vevs_by_V3[1][0] / vevs_by_V3[0][0] - 10.0) < 1e-12
         assert abs(vevs_by_V3[2][0] / vevs_by_V3[0][0] - 100.0) < 1e-12
-        # Check Haag-Ruelle Gaussian time filter of width T = 1.0 GeV^-1:
-        # multiplies |0> -> |n(-p)> by exp(-0.5 * T^2 * (E_n + E_p)^2) while preserving |1(+p)> -> |0> by factor 1.0!
         T_hr = 1.0
         hr_factor_sq = math.exp(-(T_hr ** 2) * ((E_c + E_p) ** 2))
         print(

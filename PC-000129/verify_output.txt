@@ -1,8 +1,8 @@
-==========================================================================================
-PC-000129 OFFLINE VERIFICATION SUITE (REVISED)
+==============================================================================================
+PC-000129 OFFLINE VERIFICATION SUITE (REVISION ROUND 2)
 Data bundle SHA-256: 37c091e008a28ca094e378d13473e0a56d0ac25f6833dcc80b8e018bf384a293
 Loaded MCXC N=1743, VizieR RASS N=870, Planck18 lmax=2000, WMAP9 lmax=1200
-==========================================================================================
+==============================================================================================
 
 [MODULE 1] Theorem 1 (Frozen KAB Moments), Theorem 1b (Nonlinear Back-Reaction), & Exact l_0
   -- 1a. Frozen-filter inverse-chi^2 moments (200,000 draws, f_sky=0.75) --
@@ -26,8 +26,10 @@ Loaded MCXC N=1743, VizieR RASS N=870, Planck18 lmax=2000, WMAP9 lmax=1200
     Pl_PR1_353   : E[F_l]<0 on [4, 225], E[F_l]>0 for all l>=226 (2/(nu_l0-2)=0.00592) | noise=CMB (r_l=0.5) at l_eq=1103
     Pl_PR1_SMICA : E[F_l]<0 on [4, 564], E[F_l]>0 for all l>=565 (2/(nu_l0-2)=0.00236) | noise=CMB (r_l=0.5) at l_eq=1914
   -- 1d. Filtered-map & 25' aperture RMS and low-l concentration --
-    Planck KAB (ens)          : sigma_map(l<=300)= 19.94 uK, sigma_25'= 19.54 uK, frac(l=4..30)= 82.1%
+    Planck KAB (ens f75)      : sigma_map(l<=300)= 19.94 uK, sigma_25'= 19.54 uK, frac(l=4..30)= 82.1%
+    Planck KAB (ens f100)     : sigma_map(l<=300)= 16.85 uK, sigma_25'= 16.50 uK, frac(l=4..30)= 81.3%
     Planck KAB (real P18)     : sigma_map(l<=300)= 17.12 uK, sigma_25'= 16.32 uK, frac(l=4..30)= 58.3%
+    Planck KAB (real W9)      : sigma_map(l<=300)= 15.58 uK, sigma_25'= 14.86 uK, frac(l=4..30)= 59.8%
     WMAP9 W1 KAB (ens)        : sigma_map(l<=300)= 20.42 uK, sigma_25'= 19.66 uK, frac(l=4..30)= 80.9%
     WMAP9 W1 KAB (real P18)   : sigma_map(l<=300)= 17.16 uK, sigma_25'= 16.07 uK, frac(l=4..30)= 59.5%
     WMAP9 W1 Opt-Wiener       : sigma_map(l<=300)=  5.96 uK, sigma_25'=  3.93 uK, frac(l=4..30)=  0.1%
@@ -41,38 +43,125 @@ Loaded MCXC N=1743, VizieR RASS N=870, Planck18 lmax=2000, WMAP9 lmax=1200
   MCXC |b|>=15, RASS (no NEP)    1093 |  1.21, 1.17, 0.84 |  2.23, 2.56, 1.06 |  1.76, 1.98, 1.04 |   1.520x |    1.413x |    1.007x
   MCXC Top-200 Massive (Fig 12)   200 |  2.71, 2.87, 1.95 |  3.27, 3.00, 1.90 |  2.65, 2.71, 1.90 |   0.963x |    0.972x |    0.996x
   Random N=1644 |b|>=15          1644 |  0.92, 0.90, 0.73 |  1.94, 1.87, 0.71 |  0.93, 0.83, 0.66 |   0.950x |    0.986x |    0.999x
-  Random N=200  |b|>=15           200 |  2.61, 2.62, 2.10 |  3.07, 3.02, 2.06 |  2.46, 2.36, 2.02 |   0.931x |    0.959x |    0.996x
+  Random N=1321 |b|>=15          1321 |  1.03, 1.02, 0.81 |  1.92, 2.06, 0.83 |  0.98, 1.06, 0.79 |   0.997x |    0.957x |    0.998x
+  Random N=200  |b|>=15           200 |  2.62, 2.58, 2.10 |  2.90, 3.15, 2.09 |  2.49, 2.55, 2.07 |   0.972x |    0.993x |    1.000x
   RASS T1 (Lx>=0.5, |b|>=20)      797 |  1.46, 1.37, 0.97 |  2.44, 3.16, 1.24 |  1.95, 2.56, 1.24 |   1.550x |    1.355x |    1.006x
   RASS T1 no-NEP                  777 |  1.46, 1.42, 0.97 |  2.42, 2.64, 1.18 |  1.93, 2.06, 1.19 |   1.355x |    1.245x |    1.003x
-  Random N=797  |b|>=20           797 |  1.42, 1.33, 1.00 |  2.35, 2.37, 1.02 |  1.42, 1.36, 0.95 |   0.999x |    0.999x |    1.002x
+  Random N=797  |b|>=20           797 |  1.33, 1.34, 1.02 |  2.44, 2.49, 1.25 |  1.24, 1.40, 1.13 |   1.017x |    1.020x |    1.000x
   VizieR RASS |b|>=15             786 |  1.37, 1.36, 1.01 |  2.56, 2.67, 1.42 |  2.02, 2.10, 1.35 |   1.474x |    1.400x |    1.003x
   VizieR RASS |b|>=20             739 |  1.46, 1.43, 1.02 |  2.77, 2.89, 1.44 |  2.14, 2.24, 1.32 |   1.475x |    1.393x |    1.003x
   RASS Lx>=2, z<=0.25             266 |  2.39, 2.44, 1.70 |  2.94, 3.13, 1.69 |  2.49, 2.58, 1.65 |   1.033x |    1.014x |    0.995x
   RASS Lx>=2, z<=0.20             184 |  2.88, 2.92, 2.06 |  3.47, 3.66, 2.43 |  3.01, 3.22, 2.37 |   1.090x |    1.058x |    0.998x
   RASS Lx>=2, z<=0.16             110 |  3.58, 4.01, 2.65 |  4.40, 5.10, 3.28 |  4.02, 4.88, 3.21 |   1.183x |    1.113x |    0.996x
-  MCXC Pixel-Union Weighted (ov_pairs=355, sum_w=1495.6): Diag=(1.05,0.97,0.69), Exact=(1.69,2.28,1.00), Rat=1.898x (Y-rat=2.34x)
+  MCXC Pixel-Union Weighted (ov_pairs=355, sum_w=1495.6): Diag(ens)=(1.05,0.97,0.69), Exact(ens)=(1.69,2.28,1.00), Rat(ens)=1.898x (Y=2.34x), Rat(real)=1.605x
   lmax convergence (MCXC Full RMS): l=50:3.3332, l=100:3.3605, l=200:3.3810, l=300:3.3862 uK (l<=200 captures 99.85%)
 
-[MODULE 3] 2,000-Sky Harmonic MC & Fubini Z-Rotation Theorem (Planck XIII Figs. 11 & 12)
-  MCXC |b|>=15, M>=1e13 (Full)  : Th=(1.84,2.63,1.08) RMS=3.39 | MC2=(1.85,2.64,1.09) RMS=3.40 P(>=4)=23.8% | Zrot RMS_Fub=3.33 P(>=4)=22.2%
-  Random N=1644 |b|>=15         : Th=(0.93,0.83,0.66) RMS=1.41 | MC2=(0.92,0.82,0.65) RMS=1.39 P(>=4)= 0.1% | Zrot RMS_Fub=1.40 P(>=4)= 0.0%
-  MCXC Top-200 Massive (Fig 12) : Th=(2.65,2.71,1.90) RMS=4.24 | MC2=(2.69,2.76,1.86) RMS=4.28 P(>=4)=42.4% | Zrot RMS_Fub=4.26 P(>=4)=44.1%
-  Random N=200  |b|>=15         : Th=(2.46,2.36,2.02) RMS=3.96 | MC2=(2.48,2.30,2.07) RMS=3.96 P(>=4)=37.8% | Zrot RMS_Fub=4.00 P(>=4)=38.2%
-  RASS T1 (Lx>=0.5, |b|>=20)    : Th=(1.95,2.56,1.24) RMS=3.45 | MC2=(1.93,2.54,1.23) RMS=3.42 P(>=4)=24.9% | Zrot RMS_Fub=3.38 P(>=4)=23.8%
-  Random N=797  |b|>=20         : Th=(1.42,1.36,0.95) RMS=2.18 | MC2=(1.45,1.37,0.94) RMS=2.21 P(>=4)= 2.5% | Zrot RMS_Fub=2.20 P(>=4)= 2.5%
+[MODULE 3] Like-for-Like Planck XIII Figs. 10-12 Audit & Atrio-Barandela (2013) Sec. 4 Z-Rotation Tests
+  -- 3a. Like-for-Like Comparison Against Planck XIII Figs. 10-12 (EPS-Decoded Reference Benchmarks) --
+    Planck XIII Published EPS Benchmarks (2D-ILC, N=1321 in Figs 10-11, Top-200 in Fig 12):
+      Fig 10 (2D-ILC M1 Rand N=1321): sigma_0=0.413 uK => sigma_25'~15.0 uK; d_meas=(+1.562,-2.560,+1.237), |d|=3.244 uK
+      Fig 11 (N=1321, d_meas=3.244):  Black=1.226 (0.0%/0.0%), Blue=1.237 (0.0%/0.0%),
+                                      Green(M2)=2.159 (10.38%>=3.244, 3.90%>=4.0, 1.761x), Red(M3)=2.289 (10.50%, 3.89%, 1.867x)
+      Fig 12 (Top200, d_meas=2.527):  Black=3.001 (55.62%>=2.527, 14.73%>=4.0),
+                                      Green(M2)=3.291 (55.68%, 21.33%, 1.097x), Red(M3)=3.360 (56.66%, 24.63%, 1.120x)
+    [Knox ens f75 (19.54 uK; old baseline)]
+      Rand N=1321 |b|>=15 : RMS=1.650 uK | P(>=3.244)= 1.00%, P(>=4.0)= 0.08%, P(>=2.527)= 7.30%
+      MCXC N=1321 pixwt   : RMS=3.297 uK | P(>=3.244)=36.69%, P(>=4.0)=21.38%, P(>=2.527)=56.33%
+      MCXC N=1644 pixwt   : RMS=3.011 uK | P(>=3.244)=29.98%, P(>=4.0)=15.79%, P(>=2.527)=49.62%
+      MCXC N=1644 unwt    : RMS=3.386 uK | P(>=3.244)=38.73%, P(>=4.0)=23.21%, P(>=2.527)=58.23%
+      Rand N=200  |b|>=15 : RMS=4.119 uK | P(>=3.244)=59.87%, P(>=4.0)=41.59%, P(>=2.527)=76.65%
+      Top-200     pixwt   : RMS=4.231 uK | P(>=3.244)=61.16%, P(>=4.0)=43.43%, P(>=2.527)=77.45%
+      RASS T1     N=797   : RMS=3.450 uK | P(>=3.244)=41.20%, P(>=4.0)=24.85%, P(>=2.527)=61.06%
+      Rand N=797  |b|>=20 : RMS=2.184 uK | P(>=3.244)= 8.66%, P(>=4.0)= 1.90%, P(>=2.527)=25.87%
+      Widening ratios: MCXC-1321(pixwt)/Rand-1321=1.998x (Fig11 Green: 1.761x), Top200(pixwt)/Rand-200=1.027x (Fig12 Green: 1.097x)
+    [Realized P18 (16.32 uK; unscaled)]
+      Rand N=1321 |b|>=15 : RMS=1.323 uK | P(>=3.244)= 0.07%, P(>=4.0)= 0.00%, P(>=2.527)= 1.36%
+      MCXC N=1321 pixwt   : RMS=2.319 uK | P(>=3.244)=12.85%, P(>=4.0)= 4.56%, P(>=2.527)=29.43%
+      MCXC N=1644 pixwt   : RMS=2.127 uK | P(>=3.244)= 8.78%, P(>=4.0)= 2.53%, P(>=2.527)=23.04%
+      MCXC N=1644 unwt    : RMS=2.358 uK | P(>=3.244)=13.76%, P(>=4.0)= 5.11%, P(>=2.527)=30.60%
+      Rand N=200  |b|>=15 : RMS=3.515 uK | P(>=3.244)=46.16%, P(>=4.0)=27.32%, P(>=2.527)=66.65%
+      Top-200     pixwt   : RMS=3.566 uK | P(>=3.244)=46.70%, P(>=4.0)=28.20%, P(>=2.527)=66.83%
+      RASS T1     N=797   : RMS=2.518 uK | P(>=3.244)=17.62%, P(>=4.0)= 6.75%, P(>=2.527)=36.65%
+      Rand N=797  |b|>=20 : RMS=1.829 uK | P(>=3.244)= 2.54%, P(>=4.0)= 0.31%, P(>=2.527)=12.79%
+      Widening ratios: MCXC-1321(pixwt)/Rand-1321=1.753x (Fig11 Green: 1.761x), Top200(pixwt)/Rand-200=1.015x (Fig12 Green: 1.097x)
+    [Realized W9  (14.86 uK; unscaled)]
+      Rand N=1321 |b|>=15 : RMS=1.209 uK | P(>=3.244)= 0.01%, P(>=4.0)= 0.00%, P(>=2.527)= 0.54%
+      MCXC N=1321 pixwt   : RMS=2.140 uK | P(>=3.244)= 9.07%, P(>=4.0)= 2.65%, P(>=2.527)=23.55%
+      MCXC N=1644 pixwt   : RMS=1.987 uK | P(>=3.244)= 6.08%, P(>=4.0)= 1.39%, P(>=2.527)=18.61%
+      MCXC N=1644 unwt    : RMS=2.198 uK | P(>=3.244)=10.36%, P(>=4.0)= 3.28%, P(>=2.527)=25.47%
+      Rand N=200  |b|>=15 : RMS=3.213 uK | P(>=3.244)=37.94%, P(>=4.0)=20.05%, P(>=2.527)=59.85%
+      Top-200     pixwt   : RMS=3.206 uK | P(>=3.244)=37.24%, P(>=4.0)=19.82%, P(>=2.527)=58.89%
+      RASS T1     N=797   : RMS=2.285 uK | P(>=3.244)=11.82%, P(>=4.0)= 3.66%, P(>=2.527)=28.85%
+      Rand N=797  |b|>=20 : RMS=1.664 uK | P(>=3.244)= 1.15%, P(>=4.0)= 0.10%, P(>=2.527)= 7.74%
+      Widening ratios: MCXC-1321(pixwt)/Rand-1321=1.770x (Fig11 Green: 1.761x), Top200(pixwt)/Rand-200=0.998x (Fig12 Green: 1.097x)
+    [Realized P18 scaled to Fig10 15.0 uK]
+      Rand N=1321 |b|>=15 : RMS=1.216 uK | P(>=3.244)= 0.01%, P(>=4.0)= 0.00%, P(>=2.527)= 0.59%
+      MCXC N=1321 pixwt   : RMS=2.132 uK | P(>=3.244)= 8.97%, P(>=4.0)= 2.67%, P(>=2.527)=23.17%
+      MCXC N=1644 pixwt   : RMS=1.955 uK | P(>=3.244)= 5.57%, P(>=4.0)= 1.29%, P(>=2.527)=17.36%
+      MCXC N=1644 unwt    : RMS=2.167 uK | P(>=3.244)= 9.74%, P(>=4.0)= 3.06%, P(>=2.527)=24.28%
+      Rand N=200  |b|>=15 : RMS=3.231 uK | P(>=3.244)=38.51%, P(>=4.0)=20.44%, P(>=2.527)=60.38%
+      Top-200     pixwt   : RMS=3.278 uK | P(>=3.244)=39.15%, P(>=4.0)=21.52%, P(>=2.527)=60.53%
+      RASS T1     N=797   : RMS=2.314 uK | P(>=3.244)=12.53%, P(>=4.0)= 4.04%, P(>=2.527)=29.76%
+      Rand N=797  |b|>=20 : RMS=1.681 uK | P(>=3.244)= 1.19%, P(>=4.0)= 0.11%, P(>=2.527)= 8.10%
+      Widening ratios: MCXC-1321(pixwt)/Rand-1321=1.753x (Fig11 Green: 1.761x), Top200(pixwt)/Rand-200=1.015x (Fig12 Green: 1.097x)
+    [Fixed W9 F_l on th CMB (14.61 uK)]
+      Rand N=1321 |b|>=15 : RMS=1.206 uK | P(>=3.244)= 0.01%, P(>=4.0)= 0.00%, P(>=2.527)= 0.52%
+      MCXC N=1321 pixwt   : RMS=2.075 uK | P(>=3.244)= 7.72%, P(>=4.0)= 1.98%, P(>=2.527)=21.44%
+      MCXC N=1644 pixwt   : RMS=1.918 uK | P(>=3.244)= 4.84%, P(>=4.0)= 1.00%, P(>=2.527)=16.19%
+      MCXC N=1644 unwt    : RMS=2.124 uK | P(>=3.244)= 8.77%, P(>=4.0)= 2.54%, P(>=2.527)=23.01%
+      Rand N=200  |b|>=15 : RMS=3.121 uK | P(>=3.244)=35.38%, P(>=4.0)=17.83%, P(>=2.527)=57.59%
+      Top-200     pixwt   : RMS=3.201 uK | P(>=3.244)=37.19%, P(>=4.0)=19.73%, P(>=2.527)=58.86%
+      RASS T1     N=797   : RMS=2.232 uK | P(>=3.244)=10.64%, P(>=4.0)= 3.06%, P(>=2.527)=27.07%
+      Rand N=797  |b|>=20 : RMS=1.639 uK | P(>=3.244)= 0.94%, P(>=4.0)= 0.07%, P(>=2.527)= 6.98%
+      Widening ratios: MCXC-1321(pixwt)/Rand-1321=1.721x (Fig11 Green: 1.761x), Top200(pixwt)/Rand-200=1.026x (Fig12 Green: 1.097x)
+    10-seed N=1321 MCXC(pixwt) RMS stability: P18=2.255+-0.040 uK, P18_15uK=2.072+-0.036 uK, W9=2.092+-0.038 uK
+    2,000-sky spherical-harmonic MC validation vs Theorem 2 (Realized P18, 16.32 uK):
+      Rand N=1321 |b|>=15 : Analytic RMS=1.323 vs 2000-sky MC=1.333 uK (P>=3.244: 0.10%, P>=4.0: 0.00%)
+      MCXC N=1321 pixwt   : Analytic RMS=2.319 vs 2000-sky MC=2.352 uK (P>=3.244:14.05%, P>=4.0: 5.00%)
+      MCXC N=1644 pixwt   : Analytic RMS=2.127 vs 2000-sky MC=2.155 uK (P>=3.244: 9.70%, P>=4.0: 2.75%)
+      MCXC N=1644 unwt    : Analytic RMS=2.358 vs 2000-sky MC=2.384 uK (P>=3.244:14.50%, P>=4.0: 5.55%)
+      Rand N=200  |b|>=15 : Analytic RMS=3.515 vs 2000-sky MC=3.588 uK (P>=3.244:49.30%, P>=4.0:29.90%)
+      Top-200     pixwt   : Analytic RMS=3.566 vs 2000-sky MC=3.585 uK (P>=3.244:45.40%, P>=4.0:28.25%)
+  -- 3b. 4-Point Audit of Atrio-Barandela (2013) Sec. 4 on Z-Axis Rotations --
+    (i-iii) Symmetric-mask Fubini mean vs single-sky scatter, ACF/N_eff, off-diag C(a_1i,a_1j), m=0 lock, & X-Y mixing:
+      MCXC_b15_pixwt : Thm2 RMS=2.096 (sx=1.211, sy=1.539, sz=0.748; mix_xy=1.385) | Fubini=2.094 (x=1.391, y=1.374, z=0.749)
+        Single-sky RMS_rot: mean=2.070, std=0.319 (15.2%), q05..q95=[1.60, 2.62] | P(>=3.244): mean=8.3%, q05..q95=[0.6%, 20.6%]
+        Correlations: ACF(1/e)=8 deg, zero=19 deg, N_eff(ACF)=44.7, nu_eff(chi2)=19.0, N_eff(3D)=8.7 | med|C_xy,xz,yz|=(0.153,0.155,0.157) [q90=(0.351,0.391,0.391)]
+        m=0 locking of d_z: m=0 var frac=9.6% -> mean-sub std(dz)=0.712 vs true sz=0.748 uK
+      RASS_T1_b20    : Thm2 RMS=2.467 (sx=1.471, sy=1.749, sz=0.929; mix_xy=1.616) | Fubini=2.478 (x=1.637, y=1.608, z=0.935)
+        Single-sky RMS_rot: mean=2.458, std=0.310 (12.6%), q05..q95=[2.03, 3.01] | P(>=3.244): mean=16.7%, q05..q95=[5.3%, 31.7%]
+        Correlations: ACF(1/e)=6 deg, zero=19 deg, N_eff(ACF)=57.0, nu_eff(chi2)=29.0, N_eff(3D)=12.0 | med|C_xy,xz,yz|=(0.116,0.117,0.141) [q90=(0.318,0.308,0.385)]
+        m=0 locking of d_z: m=0 var frac=12.2% -> mean-sub std(dz)=0.881 vs true sz=0.929 uK
+      Rand_1321_b15  : Thm2 RMS=1.268 (sx=0.779, sy=0.804, sz=0.596; mix_xy=0.792) | Fubini=1.264 (x=0.788, y=0.794, z=0.589)
+        Single-sky RMS_rot: mean=1.260, std=0.098 (7.7%), q05..q95=[1.11, 1.43] | P(>=3.244): mean=0.0%, q05..q95=[0.0%, 0.3%]
+        Correlations: ACF(1/e)=3 deg, zero=21 deg, N_eff(ACF)=119.0, nu_eff(chi2)=81.6, N_eff(3D)=29.2 | med|C_xy,xz,yz|=(0.083,0.086,0.116) [q90=(0.218,0.230,0.248)]
+        m=0 locking of d_z: m=0 var frac=11.2% -> mean-sub std(dz)=0.556 vs true sz=0.596 uK
+    (iv) Atrio-Barandela (2013) Table 1 geometry on RASS T1 [3<n_i^2>]^(-1/2):
+      Direct T1:          X=1.216, Y=1.136, Z=0.803
+      True rot-avg (eq):  X=1.174, Y=1.174, Z=0.803 (Z strictly unchanged!)
+      Hit-dens 1/cos(b):  X=1.441, Y=1.441, Z=0.701 (polar hit-density weighting inflates X,Y & shrinks Z)
+    (v) Exact analytic non-axisymmetric KQ75/2D-ILC proxy mask (f_sky=0.659, lmax=120, Realized P18):
+      MCXC_asym_pixwt  (N=1553, rot loss mean=5.01%, max=8.18%):
+        Method 2 (dphi=0):   RMS=2.191 (sx=1.292, sy=1.586, sz=0.783)
+        Z-rot NO mask loss:  RMS=2.263 (sx=1.515, sy=1.483, sz=0.793) [Step-5 mismatch=1.0332x]
+        Z-rot WITH loss:     RMS=2.283 (sx=1.528, sy=1.506, sz=0.780) [total=1.0421x, loss=1.0085x]
+      RASS_T1_asym     (N=773, rot loss mean=6.29%, max=9.83%):
+        Method 2 (dphi=0):   RMS=2.457 (sx=1.475, sy=1.734, sz=0.925)
+        Z-rot NO mask loss:  RMS=2.580 (sx=1.716, sy=1.672, sz=0.956) [Step-5 mismatch=1.0499x]
+        Z-rot WITH loss:     RMS=2.602 (sx=1.731, sy=1.705, sz=0.931) [total=1.0589x, loss=1.0086x]
 
 [MODULE 4] Exact KAB Aperture Optical-Depth Transfer (Frozen vs Nonlinear, Multipole Regimes)
   4a. Spherical Legendre vs Hankel J_0((l+0.5)theta) max rel err (l=4..1000): 7.56e-06
   -- 4b. Multipole-Regime Decomposition of C_{1,100}(25') (gnfw_noniso_k05, W_l zeros at 526, 964) --
-    WMAP5_W1      (l0= 52): Lin E[F]=+0.04542 ([4..51]=-0.00065, [52..526]=+0.06389, [527..965]=-0.02146, [966..]=+0.00365) | NL/W=+0.04836 (main=+0.06618, sl1=-0.02146, hi=+0.00365)
-    WMAP9_W1      (l0= 67): Lin E[F]=+0.02747 ([4..66]=-0.00083, [67..526]=+0.04537, [527..965]=-0.02070, [966..]=+0.00364) | NL/W=+0.03052 (main=+0.04759, sl1=-0.02071, hi=+0.00364)
-    Pl_PR1_44     (l0=137): Lin E[F]=+0.01135 ([4..136]=-0.00152, [137..526]=+0.01612, [527..965]=-0.00326, [966..]=+0.00001) | NL/W=+0.01446 (main=+0.01771, sl1=-0.00326, hi=+0.00001)
-    Pl_PR1_70     (l0=183): Lin E[F]=-0.00547 ([4..182]=-0.00192, [183..526]=+0.00764, [527..965]=-0.01478, [966..]=+0.00359) | NL/W=-0.00196 (main=+0.00926, sl1=-0.01481, hi=+0.00359)
-    Pl_PR1_100    (l0=305): Lin E[F]=-0.00190 ([4..304]=-0.00298, [305..526]=+0.00076, [527..965]=-0.00332, [966..]=+0.00363) | NL/W=+0.00167 (main=+0.00143, sl1=-0.00339, hi=+0.00364)
-    Pl_PR1_143    (l0=403): Lin E[F]=-0.00422 ([4..402]=-0.00343, [403..526]=+0.00002, [527..965]=-0.00050, [966..]=-0.00031) | NL/W=-0.00062 (main=+0.00026, sl1=-0.00059, hi=-0.00029)
-    Pl_PR1_217    (l0=357): Lin E[F]=-0.00429 ([4..356]=-0.00330, [357..526]=+0.00014, [527..965]=-0.00100, [966..]=-0.00013) | NL/W=-0.00067 (main=+0.00054, sl1=-0.00110, hi=-0.00011)
-    Pl_PR1_353    (l0=226): Lin E[F]=-0.00203 ([4..225]=-0.00230, [226..526]=+0.00379, [527..965]=-0.00899, [966..]=+0.00548) | NL/W=+0.00158 (main=+0.00517, sl1=-0.00908, hi=+0.00549)
-    Pl_PR1_SMICA  (l0=565): Lin E[F]=-0.00388 ([4..526]=-0.00357, [empty]=+0.00000, [527..965]=-0.00018, [966..]=-0.00014) | NL/W=-0.00026 (main=+0.00014, sl1=-0.00028, hi=-0.00012)
+    WMAP5_W1      (l0= 52): Lin E[F]=+0.04542 ([4..51]=-0.00065, [52..526]=+0.06389, [527..964]=-0.02146, [965..]=+0.00365) | NL/W=+0.04836 (main=+0.06618, sl1=-0.02146, sl2=+0.00407, hi=+0.00365)
+    WMAP9_W1      (l0= 67): Lin E[F]=+0.02747 ([4..66]=-0.00083, [67..526]=+0.04537, [527..964]=-0.02071, [965..]=+0.00364) | NL/W=+0.03052 (main=+0.04759, sl1=-0.02071, sl2=+0.00407, hi=+0.00364)
+    Pl_PR1_44     (l0=137): Lin E[F]=+0.01135 ([4..136]=-0.00152, [137..526]=+0.01612, [527..964]=-0.00326, [965..]=+0.00001) | NL/W=+0.01446 (main=+0.01771, sl1=-0.00326, sl2=+0.00001, hi=+0.00001)
+    Pl_PR1_70     (l0=183): Lin E[F]=-0.00547 ([4..182]=-0.00192, [183..526]=+0.00764, [527..964]=-0.01478, [965..]=+0.00359) | NL/W=-0.00196 (main=+0.00926, sl1=-0.01481, sl2=+0.00400, hi=+0.00359)
+    Pl_PR1_100    (l0=305): Lin E[F]=-0.00190 ([4..304]=-0.00298, [305..526]=+0.00076, [527..964]=-0.00332, [965..]=+0.00363) | NL/W=+0.00167 (main=+0.00143, sl1=-0.00339, sl2=+0.00546, hi=+0.00364)
+    Pl_PR1_143    (l0=403): Lin E[F]=-0.00422 ([4..402]=-0.00343, [403..526]=+0.00002, [527..964]=-0.00050, [965..]=-0.00031) | NL/W=-0.00062 (main=+0.00026, sl1=-0.00059, sl2=+0.00167, hi=-0.00029)
+    Pl_PR1_217    (l0=357): Lin E[F]=-0.00429 ([4..356]=-0.00330, [357..526]=+0.00014, [527..964]=-0.00100, [965..]=-0.00013) | NL/W=-0.00067 (main=+0.00054, sl1=-0.00110, sl2=+0.00257, hi=-0.00011)
+    Pl_PR1_353    (l0=226): Lin E[F]=-0.00203 ([4..225]=-0.00230, [226..526]=+0.00379, [527..964]=-0.00899, [965..]=+0.00548) | NL/W=+0.00158 (main=+0.00517, sl1=-0.00908, sl2=+0.01133, hi=+0.00549)
+    Pl_PR1_SMICA  (l0=565): Lin E[F]=-0.00388 ([4..526]=-0.00357, [empty]=+0.00000, [527..964]=-0.00018, [965..]=-0.00014) | NL/W=-0.00026 (main=+0.00014, sl1=-0.00028, sl2=+0.00073, hi=-0.00012)
   -- 4c. KAEEK peak bin proxy (RASS Lx>=2e44, z<=0.16, N=110, med theta_500=7.83') --
     Profile: gnfw_iso
       WMAP5_W1     : unf5'=0.738, RF5'=  1.52, lin_ens=+0.0331+-0.0009, realP18=+0.0325, NL/W=+0.03487, V_req(real)=   24,597 km/s
@@ -180,7 +269,7 @@ Loaded MCXC N=1743, VizieR RASS N=870, Planck18 lmax=2000, WMAP9 lmax=1200
   -- Planck XIII Table 1 FWHM sensitivity (100-353 GHz, 25'): max |dC1,100| = 0.00005 uK/(100 km/s)
   -- Cross-channel primary-CMB residual correlation at 25' (realized P18) --
     RMS (uK): WMAP_Q1=20.35, WMAP_V1=18.51, WMAP_W1=17.68, Pl_70GHz=16.32, Pl_100GHz=16.30, Pl_143GHz=16.33, Pl_217GHz=16.35, Pl_SMICA=16.35
-    Pl_70..SMICA min pairwise r = 0.9911, Pl_100..SMICA min r = 0.9993
+    Pl_70..SMICA pairwise r = 0.9911 .. 0.9999, Pl_100..SMICA min r = 0.9993
     WMAP_W1 vs Pl_70..SMICA r   = 0.8823 .. 0.8711
 
 [MODULE 5] End-to-End Cut-Sky 6-Step Map SHT Pipeline Verification
@@ -191,7 +280,15 @@ Loaded MCXC N=1743, VizieR RASS N=870, Planck18 lmax=2000, WMAP9 lmax=1200
     1000 km/s kSZ(25'): map_lin=-0.0214+-0.0166 uK (1D_Fl=-0.0219, Th1=-0.0339) | map_NL(tot-cmb)=+0.0047+-0.0158 uK (Th1b=+0.0008, shift=+0.0261)
   Cut-sky 6-step (Pl_PR1_100, l<=320, 20 skies): RMS_out=16.22+-3.63 uK
     1000 km/s kSZ(25'): map_lin=-0.0150+-0.0161 uK (1D_Fl=-0.0146, Th1=-0.0301) | map_NL(tot-cmb)=+0.0111+-0.0162 uK (Th1b=+0.0043, shift=+0.0261)
-  Cut-sky 6-step Map MC (l<=120, 60 skies): MCXC RMS=3.21 (Th2=3.37), Random RMS=1.10 (Th2=1.37), Top-200 RMS=3.12 | Inflation=2.923x (Th2=2.462x, Y=4.450x)
+  Cut-sky 6-step Map MC (l<=120, 60 skies, per-sky F_l): sigma_25'_out mean=15.38, med=14.40, RMS=16.15 uK
+    MCXC_1644_unwt  : RMS_all=3.21, RMS(<=6)=2.62, med=2.38 uK | P(>=3.244)=30.0%, P(>=4.0)=15.0%, P(>=2.527)=46.7%
+    MCXC_1644_pixwt : RMS_all=2.83, RMS(<=6)=2.51, med=2.25 uK | P(>=3.244)=21.7%, P(>=4.0)=11.7%, P(>=2.527)=40.0%
+    MCXC_1321_pixwt : RMS_all=3.07, RMS(<=6)=2.70, med=2.31 uK | P(>=3.244)=23.3%, P(>=4.0)=15.0%, P(>=2.527)=43.3%
+    Rand_1644       : RMS_all=1.10, RMS(<=6)=1.10, med=0.98 uK | P(>=3.244)= 0.0%, P(>=4.0)= 0.0%, P(>=2.527)= 0.0%
+    Rand_1321       : RMS_all=1.39, RMS(<=6)=1.39, med=1.12 uK | P(>=3.244)= 1.7%, P(>=4.0)= 1.7%, P(>=2.527)= 3.3%
+    Top200_pixwt    : RMS_all=3.14, RMS(<=9)=2.91, med=2.60 uK | P(>=3.244)=30.0%, P(>=4.0)=18.3%, P(>=2.527)=53.3%
+    Rand_200        : RMS_all=3.70, RMS(<=9)=3.26, med=3.05 uK | P(>=3.244)=45.0%, P(>=4.0)=25.0%, P(>=2.527)=60.0%
+    Unweighted MCXC/Random inflation=2.923x (Y=4.450x); Pixel-union MCXC-1321/Rand-1321=2.211x
 
 [MODULE 6] Comprehensive KAEEK (0910.4958) Table 1 Audit & Linear LCDM Synthesis
   -- 6a. All 12 KAEEK Table 1 bins + N=598 caption sample (Method 1 vs diag/full 3x3 clustering) --
@@ -245,6 +342,6 @@ Loaded MCXC N=1743, VizieR RASS N=870, Planck18 lmax=2000, WMAP9 lmax=1200
     R_TH= 997 h^-1 Mpc: V_rms(3D)= 33.1 km/s, V_1D= 19.1 km/s, 95% CL= 53.4 km/s
     R_TH=1400 h^-1 Mpc: V_rms(3D)= 24.0 km/s, V_1D= 13.8 km/s, 95% CL= 38.7 km/s
 
-==========================================================================================
-ALL 6 VERIFICATION MODULES & ASSERTIONS PASSED in 32.27s!
-==========================================================================================
+==============================================================================================
+ALL 6 VERIFICATION MODULES & ASSERTIONS PASSED in 47.31s!
+==============================================================================================

@@ -15,19 +15,20 @@ C_curie = 0.37601 emu K/mol, chi/gamma(R_W=1) = 1.37464e-05 emu K^2/mJ
 === 2. Primary SQUID/NMR Benchmarks & Explicit ESR-to-emu/mol Calibration ===
 Static SQUID: Shimizu (2003) chi(1.9 K) = 2.90e-4, chi(10.1 K) = 4.44e-4, chi(300 K) ~ 4.85e-4 emu/mol
 Static SQUID: Saito   (2018) chi(2.06 K) = 2.612e-4, chi(10.05 K) = 4.737e-4, chi(300 K) = 4.912e-4 emu/mol
-13C NMR Knight shift (Saito 2018): K/chi = 0.2847 mol/emu -> K(<=4 K) = 0 +- 10 ppm bounds uniform chi_bulk(<=4 K) <= 0.351e-4 emu/mol
+13C NMR Knight shift (Saito 2018): K/chi = 0.2847 mol/emu -> K(<=3-4 K) = 0 +- 10 ppm bounds uniform chi_bulk <= 0.351e-4 emu/mol
 Miksch Fig. S2A -> Fig. S5 exact scale factor:
   chi_S(300 K) = (4.6953 +- 0.0125)e-4 emu/mol (14 main pts); (4.7037 +- 0.0487)e-4 (10 defect pts)
   Cross-check vs SM Eq. (S2) Arrhenius max diff = 0.0037e-4, Eq. (S3) Bulaevskii max diff = 0.0189e-4 emu/mol
   Scale spread vs SQUID: 300 K (+3.3%, +4.6%); 10 K (+8.8%, +16.1%) -> propagate +-15% cal unc.
-Direct ESR (NO Curie extrapolation):
-  Sample #1 (B||a*, 3.83 K resolved defect): mean = 0.530e-4, 3.83-5.32 K scatter = [0.373, 0.733]e-4, max+15% cal = 0.843e-4 emu/mol
-  Sample #1 (other axes): B||b (3.81 K) = 0.476e-4, B||c (4.50 K) = 0.888e-4 emu/mol
-  Sample #2 (B||b,c, 2.34 K TOTAL ET ESR): mean = 0.495e-4, +15% cal = 0.570e-4 emu/mol (Bulaevskii intrinsic tail at 2.30 K = 0.304e-4)
-Curie 1/T extrapolation to 2.0 K (Pustogow 2022 Fig. 3d, chi_def/chi(10 K) = 0.500/T):
-  Sample #1: C_def = 2.040e-4 emu K/mol (n_def = 0.0543%, pt range 0.0477%-0.0898%)
-  Sample #1 chi_def^Curie(2.0 K) = 1.020e-4 (Shimizu 10 K scale: 1.110e-4, Saito: 1.184e-4; scatter: [0.897, 1.688]e-4; scatter +-15% cal: [0.762, 1.941]e-4)
-  Sample #2 Curie-scaled total <= 0.579e-4 (+15% cal: 0.666e-4) emu/mol
+Direct TOTAL (main + defect) ESR susceptibilities (NO Curie extrapolation):
+  Sample #1 (B||a*, 3.83 K, 3 paired fits): [2.059 2.022 2.028]e-4 -> mean = 2.036e-4 (+- 0.016e-4; ratio to chi(10 K) = 0.499, matching Pustogow Fig. 3d open squares)
+    mean+15% cal = 2.342e-4, max rep = 2.059e-4, max+15% cal = 2.368e-4 emu/mol (4m+3d check: 2.042e-4)
+  Sample #1 (B||b, 3.80 K): main=1.539 + def=0.476 = 2.015e-4 (+15% cal: 2.317e-4) emu/mol
+  Sample #1 (B||c, 4.50 K): main=1.602 + def=0.888 = 2.490e-4 (+15% cal: 2.864e-4) emu/mol
+  Sample #2 (B||b,c, 2.34 K TOTAL main-line ET ESR): mean = 0.495e-4, +15% cal = 0.570e-4 emu/mol (Bulaevskii intrinsic tail at 2.30 K = 0.304e-4)
+Shifted-defect-line-only subpopulation diagnostics (Sample #1; Cu2+-adjacent only, NOT unshifted main-line pairs):
+  Direct 3.83 K shifted defect line: mean = 0.530e-4, 3.83-5.32 K scatter = [0.373, 0.733]e-4, max+15% cal = 0.843e-4 emu/mol
+  Pustogow Fig. 3d Curie extrap. (2.0 K): C_def = 2.040e-4 emu K/mol (n_def = 0.0543%, pt range 0.0477%-0.0898%), chi_def^Curie(2.0 K) = 1.020e-4 (scatter +-15% cal: [0.762, 1.941]e-4)
 
 === 3. Independent AF S=1/2 Pairs + Free Spins: Analytical Bounds ===
 Entropy sum rule (for any ensemble of localized S=1/2 spins):
@@ -48,21 +49,30 @@ Exact Mellin identity: I0 = 3.878750841533, -2 Li_2(-3) = 3.878750841533, diff =
     alpha=+0.7: R_W = 13.5385
 Single-point kernel bound: lambda=2.0 -> R_W^min=1.5964 (x*=3.7864), optimal lambda*=2.2199 -> R_W^min=1.6203 (x*=3.5598)
 Analytically certified 4-point dual witnesses (independent AF S=1/2 pairs + free spins):
-  [Shimizu SQUID T=1.90 K] sum_w=3.65500e-05 (R_W^wit=2.6589), L_ana=33.46 K^-1, max_r=0.998801 @ J=9.9040 K, lip_ub=0.999198 < 1, tail_ub(J>=35.6 K)=0.2880 < 1
-  [Reference T=2.00 K] sum_w=3.68700e-05 (R_W^wit=2.6822), L_ana=32.12 K^-1, max_r=0.999503 @ J=1.3288 K, lip_ub=0.999824 < 1, tail_ub(J>=30.0 K)=0.2700 < 1
-  [Miksch #2 T=2.34 K] sum_w=3.68200e-05 (R_W^wit=2.6785), L_ana=29.10 K^-1, max_r=0.998878 @ J=4.8602 K, lip_ub=0.999169 < 1, tail_ub(J>=30.0 K)=0.0549 < 1
-  [Miksch #1 T=3.83 K] sum_w=3.13800e-05 (R_W^wit=2.2828), L_ana=24.54 K^-1, max_r=0.998737 @ J=4.5149 K, lip_ub=0.998983 < 1, tail_ub(J>=30.0 K)=0.0009 < 1
+  [Shimizu SQUID T=1.90 K  ] sum_w=3.65500e-05 (R_W^wit=2.6589), L_ana=33.46 K^-1, max_r=0.998801 @ J=9.9040 K, lip_ub=0.999198 < 1, tail_ub(J>=35.6 K)=0.2880 < 1
+  [Reference T=2.00 K      ] sum_w=3.68700e-05 (R_W^wit=2.6822), L_ana=32.12 K^-1, max_r=0.999503 @ J=1.3288 K, lip_ub=0.999824 < 1, tail_ub(J>=30.0 K)=0.2700 < 1
+  [Miksch #2 T=2.34 K      ] sum_w=3.68200e-05 (R_W^wit=2.6785), L_ana=29.10 K^-1, max_r=0.998878 @ J=4.8602 K, lip_ub=0.999169 < 1, tail_ub(J>=30.0 K)=0.0549 < 1
+  [Miksch #1 B||b T=3.80 K ] sum_w=3.15100e-05 (R_W^wit=2.2922), L_ana=24.56 K^-1, max_r=0.998581 @ J=4.5297 K, lip_ub=0.998827 < 1, tail_ub(J>=30.0 K)=0.0010 < 1
+  [Miksch #1 B||a* T=3.83 K] sum_w=3.13800e-05 (R_W^wit=2.2828), L_ana=24.54 K^-1, max_r=0.998737 @ J=4.5149 K, lip_ub=0.998983 < 1, tail_ub(J>=30.0 K)=0.0009 < 1
+  [Miksch #1 B||c T=4.50 K ] sum_w=2.84200e-05 (R_W^wit=2.0675), L_ana=23.96 K^-1, max_r=0.998533 @ J=1.3424 K, lip_ub=0.998773 < 1, tail_ub(J>=30.0 K)=0.0003 < 1
 Two-tier dual-witness caps on independent AF S=1/2 pairs + free spins:
-  Tier 1a: Shimizu SQUID (1.90 K, 2.90e-4)               : gamma_pair <=  7.93 mJ/(mol K^2) ( 63.0% of 12.6)
-  Tier 1b: Shimizu SQUID (2.00 K wit, 2.90e-4)           : gamma_pair <=  7.87 mJ/(mol K^2) ( 62.4% of 12.6)
-  Tier 1c: Saito SQUID   (2.00 K wit, 2.612e-4)          : gamma_pair <=  7.08 mJ/(mol K^2) ( 56.2% of 12.6)
-  Tier 2a: Miksch #1 direct (3.83 K mean, 0.530e-4)      : gamma_pair <=  1.69 mJ/(mol K^2) ( 13.4% of 12.6)
-  Tier 2b: Miksch #1 direct (3.83 K max sc, 0.733e-4)    : gamma_pair <=  2.34 mJ/(mol K^2) ( 18.5% of 12.6)
-  Tier 2c: Miksch #1 direct (max sc +15% cal, 0.843e-4)  : gamma_pair <=  2.69 mJ/(mol K^2) ( 21.3% of 12.6)
-  Tier 2d: Miksch #2 direct (2.34 K mean, 0.495e-4)      : gamma_pair <=  1.35 mJ/(mol K^2) ( 10.7% of 12.6)
-  Tier 2e: Miksch #2 direct (2.34 K +15% cal, 0.570e-4)  : gamma_pair <=  1.55 mJ/(mol K^2) ( 12.3% of 12.6)
-  Tier 2f: Miksch #1 Curie  (2.00 K nom, 1.020e-4)       : gamma_pair <=  2.77 mJ/(mol K^2) ( 22.0% of 12.6)
-  Tier 2g: Miksch #1 Curie  (2.00 K max+cal, 1.941e-4)   : gamma_pair <=  5.26 mJ/(mol K^2) ( 41.8% of 12.6)
+  Tier 1a: Shimizu SQUID (1.90 K, 2.900e-4)                     : gamma_pair <=  7.93 mJ/(mol K^2) ( 63.0% of 12.6)
+  Tier 1b: Shimizu SQUID (2.00 K wit, 2.900e-4)                 : gamma_pair <=  7.87 mJ/(mol K^2) ( 62.4% of 12.6)
+  Tier 1c: Saito SQUID   (2.00 K wit, 2.612e-4)                 : gamma_pair <=  7.08 mJ/(mol K^2) ( 56.2% of 12.6)
+  Tier 2a: Miksch #1 TOTAL B||a* (3.83 K mean, 2.036e-4)        : gamma_pair <=  6.49 mJ/(mol K^2) ( 51.5% of 12.6)
+  Tier 2a': Miksch #1 TOTAL B||a* (3.83 K max, 2.059e-4)        : gamma_pair <=  6.56 mJ/(mol K^2) ( 52.1% of 12.6)
+  Tier 2b: Miksch #1 TOTAL B||a* (+15% cal, 2.342e-4)           : gamma_pair <=  7.46 mJ/(mol K^2) ( 59.2% of 12.6)
+  Tier 2b': Miksch #1 TOTAL B||a* (max+15%, 2.368e-4)           : gamma_pair <=  7.55 mJ/(mol K^2) ( 59.9% of 12.6)
+  Tier 2c: Miksch #1 TOTAL B||b (3.80 K, 2.015e-4)              : gamma_pair <=  6.39 mJ/(mol K^2) ( 50.7% of 12.6)
+  Tier 2c': Miksch #1 TOTAL B||b (+15% cal, 2.317e-4)           : gamma_pair <=  7.35 mJ/(mol K^2) ( 58.4% of 12.6)
+  Tier 2d: Miksch #1 TOTAL B||c (4.50 K, 2.490e-4)              : gamma_pair <=  8.76 mJ/(mol K^2) ( 69.5% of 12.6)
+  Tier 2d': Miksch #1 TOTAL B||c (+15% cal, 2.864e-4)           : gamma_pair <= 10.08 mJ/(mol K^2) ( 80.0% of 12.6)
+  Tier 2e: Miksch #2 TOTAL main (2.34 K mean, 0.495e-4)         : gamma_pair <=  1.35 mJ/(mol K^2) ( 10.7% of 12.6)
+  Tier 2f: Miksch #2 TOTAL main (2.34 K+15%, 0.570e-4)          : gamma_pair <=  1.55 mJ/(mol K^2) ( 12.3% of 12.6)
+  Sub-2s1: Miksch #1 shifted ONLY (3.83 K mean, 0.530e-4)       : gamma_pair <=  1.69 mJ/(mol K^2) ( 13.4% of 12.6)
+  Sub-2s1': Miksch #1 shifted ONLY (max+15%, 0.843e-4)          : gamma_pair <=  2.69 mJ/(mol K^2) ( 21.3% of 12.6)
+  Sub-2s2: Miksch #1 shifted Curie (2.00 K nom, 1.020e-4)       : gamma_pair <=  2.77 mJ/(mol K^2) ( 22.0% of 12.6)
+  Sub-2s2': Miksch #1 shifted Curie (max+15%, 1.941e-4)         : gamma_pair <=  5.26 mJ/(mol K^2) ( 41.8% of 12.6)
 
 === 4. Two-Tier Multi-Field LP over Independent AF S=1/2 Pairs + Free Spins ===
 4A. Forward LP (100% of gamma = 12.6 +- tol, 2*sum(rho) <= 1):
@@ -72,17 +82,25 @@ Two-tier dual-witness caps on independent AF S=1/2 pairs + free spins:
   Multi-field B=0..8T, tol=+-20%: min chi(1.9K)=3.792e-4, min chi(2.0K)=3.830e-4 (chi(6K)=4.055e-4), min n_spin=1.114%
   Multi-field B=0..8T, tol=+-30%: min chi(1.9K)=3.318e-4, min chi(2.0K)=3.352e-4 (chi(6K)=3.548e-4), min n_spin=0.971%
 4B. Inverse Multi-Field LP (max uniform floor g_min across [0.3, 1.5] K & 0..8 T, 2*sum(rho) <= 1):
-  Tier 1a: Shimizu SQUID (1.90 K, 2.90e-4)              : max g_min= 7.71 ( 61.2%), max C/T= 9.44, n_spin=100.00%, chi(6K)=5.92e-4
-  Tier 1b: Shimizu SQUID (2.00 K, 2.90e-4)              : max g_min= 7.63 ( 60.6%), max C/T= 9.54, n_spin=100.00%, chi(6K)=5.03e-4
-  Tier 1c: Saito SQUID   (2.06 K, 2.612e-4)             : max g_min= 6.84 ( 54.3%), max C/T= 8.69, n_spin=100.00%, chi(6K)=4.48e-4
-  Tier 2a: Miksch #1 direct (3.83 K mean, 0.530e-4)     : max g_min= 1.29 ( 10.2%), max C/T= 1.68, n_spin=0.15%, chi(6K)=0.50e-4
-  Tier 2b: Miksch #1 direct (3.83 K max,  0.733e-4)     : max g_min= 1.78 ( 14.2%), max C/T= 2.32, n_spin=0.20%, chi(6K)=0.70e-4
-  Tier 2c: Miksch #1 direct (max+15% cal, 0.843e-4)     : max g_min= 2.05 ( 16.3%), max C/T= 2.67, n_spin=0.23%, chi(6K)=0.80e-4
-  Tier 2d: Miksch #1 B||c   (4.50 K,      0.888e-4)     : max g_min= 2.17 ( 17.2%), max C/T= 2.77, n_spin=0.24%, chi(6K)=0.85e-4
-  Tier 2e: Miksch #2 direct (2.34 K mean, 0.495e-4)     : max g_min= 1.27 ( 10.1%), max C/T= 1.65, n_spin=100.00%, chi(6K)=1.19e-4
-  Tier 2f: Miksch #2 direct (2.34 K+15%,  0.570e-4)     : max g_min= 1.46 ( 11.6%), max C/T= 1.90, n_spin=100.00%, chi(6K)=1.27e-4
-  Tier 2g: Miksch #1 Curie  (2.00 K nom,  1.020e-4)     : max g_min= 2.68 ( 21.3%), max C/T= 3.36, n_spin=100.00%, chi(6K)=3.05e-4
-  Tier 2h: Miksch #1 Curie  (2.00 K max+, 1.941e-4)     : max g_min= 5.11 ( 40.5%), max C/T= 6.39, n_spin=100.00%, chi(6K)=4.02e-4
+  Tier 1a: Shimizu SQUID (1.90 K, 2.900e-4)                 : max g_min= 7.71 ( 61.2%), max C/T= 9.44, n_spin=100.00%, chi(6K)=5.92e-4
+  Tier 1b: Shimizu SQUID (2.00 K, 2.900e-4)                 : max g_min= 7.63 ( 60.6%), max C/T= 9.54, n_spin=100.00%, chi(6K)=5.03e-4
+  Tier 1c: Saito SQUID   (2.06 K, 2.612e-4)                 : max g_min= 6.84 ( 54.3%), max C/T= 8.69, n_spin=100.00%, chi(6K)=4.48e-4
+  Tier 2a: Miksch #1 TOTAL B||a* (3.83 K mean, 2.036e-4)    : max g_min= 4.96 ( 39.3%), max C/T= 6.44, n_spin=0.56%, chi(6K)=1.94e-4
+  Tier 2a': Miksch #1 TOTAL B||a* (3.83 K max, 2.059e-4)    : max g_min= 5.01 ( 39.8%), max C/T= 6.51, n_spin=0.57%, chi(6K)=1.96e-4
+  Tier 2b: Miksch #1 TOTAL B||a* (+15% cal, 2.342e-4)       : max g_min= 5.70 ( 45.2%), max C/T= 7.40, n_spin=0.65%, chi(6K)=2.23e-4
+  Tier 2b': Miksch #1 TOTAL B||a* (max+15%, 2.368e-4)       : max g_min= 5.76 ( 45.7%), max C/T= 7.49, n_spin=0.66%, chi(6K)=2.25e-4
+  Tier 2c: Miksch #1 TOTAL B||b (3.80 K, 2.015e-4)          : max g_min= 4.90 ( 38.9%), max C/T= 6.37, n_spin=0.56%, chi(6K)=1.92e-4
+  Tier 2c': Miksch #1 TOTAL B||b (+15% cal, 2.317e-4)       : max g_min= 5.64 ( 44.8%), max C/T= 7.33, n_spin=0.64%, chi(6K)=2.20e-4
+  Tier 2d: Miksch #1 TOTAL B||c (4.50 K, 2.490e-4)          : max g_min= 6.09 ( 48.3%), max C/T= 7.77, n_spin=0.69%, chi(6K)=2.37e-4
+  Tier 2d': Miksch #1 TOTAL B||c (+15% cal, 2.864e-4)       : max g_min= 7.00 ( 55.5%), max C/T= 8.93, n_spin=0.79%, chi(6K)=2.73e-4
+  Tier 2e: Miksch #2 TOTAL main (2.34 K mean, 0.495e-4)     : max g_min= 1.27 ( 10.1%), max C/T= 1.65, n_spin=100.00%, chi(6K)=1.19e-4
+  Tier 2f: Miksch #2 TOTAL main (2.34 K+15%, 0.570e-4)      : max g_min= 1.46 ( 11.6%), max C/T= 1.90, n_spin=100.00%, chi(6K)=1.27e-4
+  Sub-2s1: Miksch #1 shifted ONLY (3.83 K mean, 0.530e-4)   : max g_min= 1.29 ( 10.2%), max C/T= 1.68, n_spin=0.15%, chi(6K)=0.50e-4
+  Sub-2s1': Miksch #1 shifted ONLY (max+15%, 0.843e-4)      : max g_min= 2.05 ( 16.3%), max C/T= 2.67, n_spin=0.23%, chi(6K)=0.80e-4
+  Sub-2s2: Miksch #1 shifted Curie (2.00 K nom, 1.020e-4)   : max g_min= 2.68 ( 21.3%), max C/T= 3.36, n_spin=100.00%, chi(6K)=3.05e-4
+  Sub-2s2': Miksch #1 shifted Curie (max+15%, 1.941e-4)     : max g_min= 5.11 ( 40.5%), max C/T= 6.39, n_spin=100.00%, chi(6K)=4.02e-4
+  Sample #1 multi-T (3.83-6.71 K) check: max g_min=4.957 (39.34%), unchanged from single-T 3.83 K (4.957)
+  Sample #1 explicit flat (+-10%) multi-T feasible: C/T in [4.95, 6.06] (39.3%-48.1%), n_spin=0.564%, chi(1.9K)=1.866e-4, chi(3.83K)=2.036e-4, chi(6K)=1.936e-4
   Explicit dilute feasible @ T_chi=1.90 K (<=2.90e-4, >=60%): C/T in [7.56, 9.24] (60.0%-73.3%), n_spin=0.843%, chi(1.9K)=2.900e-4, chi(6K)=2.989e-4
   Explicit dilute feasible @ T_chi=2.00 K (<=2.90e-4, >=60%): C/T in [7.56, 9.24] (60.0%-73.3%), n_spin=0.845%, chi(2.0K)=2.900e-4, chi(6K)=2.958e-4
 
@@ -112,7 +130,11 @@ Exact diagonalization of interacting even-spin S=1/2 Heisenberg clusters (flat-J
 === 6. 1D Spin-1/2 Heisenberg VBS Domain Walls ===
 Exact 1D AFH Wilson ratio R_W^1D = 2.000000
 Forced Pauli chi_1D for 100% of gamma: 3.464e-4 (gamma=12.6), 4.124e-4 emu/mol (gamma=15.0)
-Inverted 1D chain caps: Shimizu SQUID (2.90e-4) -> <= 10.55 (83.7%); Saito SQUID (2.61e-4) -> <= 9.50 (75.4%); Miksch ESR (0.50-1.02e-4) -> <= 1.80-3.71 (14.3%-29.4%)
+Inverted 1D chain caps (total susceptibility, since unshifted domain walls stay at B_main):
+  Shimizu SQUID  (2.900e-4): <= 10.55 ( 83.7%)
+  Saito SQUID    (2.612e-4): <=  9.50 ( 75.4%)
+  Miksch #1 tot  (2.036e-4): <=  7.41 ( 58.8%) [+15% cal 2.342e-4: <=  8.52 ( 67.6%)]
+  Miksch #2 tot  (0.495e-4): <=  1.80 ( 14.3%) [+15% cal 0.570e-4: <=  2.07 ( 16.4%)]
   J_dw=250.00 K: f_dw=56.83%, xi/a=  3.5, h(8T)/h_sat=0.02, kappa_dw/T = 0.00213 * (l_dw/a) mW/(K^2 cm)
   J_dw=100.00 K: f_dw=22.73%, xi/a=  8.8, h(8T)/h_sat=0.05, kappa_dw/T = 0.00085 * (l_dw/a) mW/(K^2 cm)
   J_dw= 50.00 K: f_dw=11.37%, xi/a= 17.6, h(8T)/h_sat=0.11, kappa_dw/T = 0.00043 * (l_dw/a) mW/(K^2 cm)
@@ -133,13 +155,16 @@ Baseline (f_TLS = 1.0, Lambda_cal = 1):
   gamma_el=0.10 eV: C_TLS=3.98e-03, l_ph/lambda_ph=  13.3, kappa_TLS/T(0.1K)=0.0058, (1K)=0.0580 mW/(K^2 cm)
   gamma_el=0.50 eV: C_TLS=9.95e-02, l_ph/lambda_ph=   0.5, kappa_TLS/T(0.1K)=0.0002, (1K)=0.0023 mW/(K^2 cm)
   gamma_el=1.00 eV: C_TLS=3.98e-01, l_ph/lambda_ph=   0.1, kappa_TLS/T(0.1K)=0.0001, (1K)=0.0006 mW/(K^2 cm)
-STM sensitivity across Lambda_cal in {1, 5, 10} and S=0 share f_TLS in {0.4, 0.8, 1.0}:
+STM sensitivity across Lambda_cal in {1, 5, 10} and S=0 share f_TLS in {0.4, 0.6, 0.9, 1.0}:
   f_TLS=1.0, Lambda_cal= 1.0: glassy gamma_el in [0.016, 0.050] eV, at 1.0 eV: C_TLS=3.979e-01 (l/lam=0.13)
   f_TLS=1.0, Lambda_cal= 5.0: glassy gamma_el in [0.035, 0.112] eV, at 1.0 eV: C_TLS=7.959e-02 (l/lam=0.67)
   f_TLS=1.0, Lambda_cal=10.0: glassy gamma_el in [0.050, 0.159] eV, at 1.0 eV: C_TLS=3.979e-02 (l/lam=1.33)
-  f_TLS=0.8, Lambda_cal= 1.0: glassy gamma_el in [0.018, 0.056] eV, at 1.0 eV: C_TLS=3.183e-01 (l/lam=0.17)
-  f_TLS=0.8, Lambda_cal= 5.0: glassy gamma_el in [0.040, 0.125] eV, at 1.0 eV: C_TLS=6.367e-02 (l/lam=0.83)
-  f_TLS=0.8, Lambda_cal=10.0: glassy gamma_el in [0.056, 0.177] eV, at 1.0 eV: C_TLS=3.183e-02 (l/lam=1.66)
+  f_TLS=0.9, Lambda_cal= 1.0: glassy gamma_el in [0.017, 0.053] eV, at 1.0 eV: C_TLS=3.581e-01 (l/lam=0.15)
+  f_TLS=0.9, Lambda_cal= 5.0: glassy gamma_el in [0.037, 0.118] eV, at 1.0 eV: C_TLS=7.163e-02 (l/lam=0.74)
+  f_TLS=0.9, Lambda_cal=10.0: glassy gamma_el in [0.053, 0.167] eV, at 1.0 eV: C_TLS=3.581e-02 (l/lam=1.48)
+  f_TLS=0.6, Lambda_cal= 1.0: glassy gamma_el in [0.020, 0.065] eV, at 1.0 eV: C_TLS=2.388e-01 (l/lam=0.22)
+  f_TLS=0.6, Lambda_cal= 5.0: glassy gamma_el in [0.046, 0.145] eV, at 1.0 eV: C_TLS=4.775e-02 (l/lam=1.11)
+  f_TLS=0.6, Lambda_cal=10.0: glassy gamma_el in [0.065, 0.205] eV, at 1.0 eV: C_TLS=2.388e-02 (l/lam=2.22)
   f_TLS=0.4, Lambda_cal= 1.0: glassy gamma_el in [0.025, 0.079] eV, at 1.0 eV: C_TLS=1.592e-01 (l/lam=0.33)
   f_TLS=0.4, Lambda_cal= 5.0: glassy gamma_el in [0.056, 0.177] eV, at 1.0 eV: C_TLS=3.183e-02 (l/lam=1.66)
   f_TLS=0.4, Lambda_cal=10.0: glassy gamma_el in [0.079, 0.251] eV, at 1.0 eV: C_TLS=1.592e-02 (l/lam=3.33)

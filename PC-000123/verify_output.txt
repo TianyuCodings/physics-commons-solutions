@@ -259,5 +259,5 @@ MODULE 6: GLOBAL 3D CROSS-SURVEY CONSISTENCY (RADIO + QUASARS + DESI DR1)
   C. NVSS_N + SUMSS + MALS + CatWISE + Quaia + DESI  [polar_ray]: H0=57.27/18(4.54s) | H1=49.77/15(4.36s, v=1.23) | H2=42.08/15(3.70s)
 
 ================================================================================
-ALL 6 VERIFICATION MODULES & ASSERTIONS PASSED IN 65.7s!
+ALL 6 VERIFICATION MODULES & ASSERTIONS PASSED IN 70.8s!
 ================================================================================

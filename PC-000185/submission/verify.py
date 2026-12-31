@@ -1,16 +1,23 @@
 #!/usr/bin/env python3
 """
-Standalone verification suite for PC-000185 (PC-185):
+Standalone verification suite for PC-000185 (PC-185, Revision Round 2):
 Horizon smoothness in typical holographic black-hole microstates —
 Non-Asymptotic Obstructions, Partial-Smoothness Trade-Offs, and State-Dependent Recovery.
 
 Uses ONLY Python standard library, numpy, and scipy (no network calls).
-Verifies Theorems 1-5, non-commuting projector extensions (no [H, N_b]=0),
-the partial-smoothness entropy-excitation trade-off (Theorem 2b) and subset
-ceiling (Theorem 2c), the reviewer's p1=0.45 80%/20% counterexample,
-Haar-random vs. specially chosen code subspaces, approximate-factorization
-stability (Theorem 4b), short-distance trans-horizon correlators, and
-non-commuting chart-covering / approximate-vacuum Lipschitz bounds (Theorem 5).
+Verifies:
+  - Theorem 1: Parity-twirl obstruction, explicit locality hypothesis, Choi multiplicative-domain
+    implication for exact-exterior-matching UCP maps, and the reviewer's exact full-band nonlocal
+    fermionic counterexample tb = b^dag (-(s/c) P_R0 + (c/s) P_R1).
+  - Theorem 2: Non-commuting UCP fidelity ceiling (no [H, N_b]=0), exact Edgeworth + lattice
+    threshold asymptotics at p1 = 0.2593 (fermions), identical bosons, and incommensurate modes
+    (confirming O(V_B^{-1/2}) skewness+lattice terms and O(V_B^{-3/2}) remainder), partial-smoothness
+    entropy-excitation trade-off (Theorem 2b), subset ceiling (Theorem 2c), reviewer's p1=0.45
+    80%/20% counterexample, and Haar-random vs. specially chosen code subspaces.
+  - Theorem 3: Finite-error energy-lowering / left-inverse obstruction.
+  - Theorem 4: State-dependent Löwdin polar/modular recovery and approximate-factorization stability.
+  - Suite 5: Short-distance trans-horizon Kruskal/Hadamard two-point correlator.
+  - Theorem 5: Non-commuting linear-chart covering bound and approximate-vacuum frequency sensitivity.
 """
 
 import math
@@ -19,6 +26,8 @@ import time
 import numpy as np
 from scipy.linalg import expm
 from scipy.optimize import minimize_scalar
+from scipy.special import erfc
+from scipy.stats import binom, nbinom
 
 
 def make_rng(seed: int = 20261229) -> np.random.Generator:
@@ -85,17 +94,19 @@ def gibbs_lb_per_mode(excess_per_mode: float, mode_fn) -> tuple:
     """Maximize (excess_per_mode - mode_fn(lam)) / lam over lam > 0."""
     if excess_per_mode <= 0.0:
         return 0.0, 0.0
+
     def neg_obj(log_lam: float) -> float:
         lam = math.exp(log_lam)
         return -(excess_per_mode - mode_fn(lam)) / lam
+
     res = minimize_scalar(neg_obj, bounds=(-6.0, 8.0), method="bounded")
     return max(0.0, -float(res.fun)), math.exp(float(res.x))
 
 
 def verify_theorem_1(rng: np.random.Generator) -> None:
-    print("[Suite 1] Theorem 1: Universal Parity-Twirl Obstruction (Fermions & Bosons)")
+    print("[Suite 1] Theorem 1: Universal Parity-Twirl Obstruction & Locality Necessity")
 
-    # --- 1A. Fermionic mode: ideal, non-ideal, tightness, counterexample, subspace threshold ---
+    # --- 1A. Fermionic mode: ideal, non-ideal, tightness, reviewer counterexample, subspace threshold ---
     D0, D1 = 28, 12
     D = D0 + D1
     p0, p1 = D0 / D, D1 / D
@@ -124,11 +135,11 @@ def verify_theorem_1(rng: np.random.Generator) -> None:
     d_blk = 9 * d_rem
     dim_can = 4 * d_blk
     b_can = np.zeros((dim_can, dim_can), dtype=complex)
-    b_can[0:d_blk, 2*d_blk:3*d_blk] = np.eye(d_blk)
-    b_can[d_blk:2*d_blk, 3*d_blk:4*d_blk] = np.eye(d_blk)
+    b_can[0:d_blk, 2 * d_blk:3 * d_blk] = np.eye(d_blk)
+    b_can[d_blk:2 * d_blk, 3 * d_blk:4 * d_blk] = np.eye(d_blk)
     tb_can = np.zeros((dim_can, dim_can), dtype=complex)
-    tb_can[0:d_blk, d_blk:2*d_blk] = np.eye(d_blk)
-    tb_can[2*d_blk:3*d_blk, 3*d_blk:4*d_blk] = -np.eye(d_blk)
+    tb_can[0:d_blk, d_blk:2 * d_blk] = np.eye(d_blk)
+    tb_can[2 * d_blk:3 * d_blk, 3 * d_blk:4 * d_blk] = -np.eye(d_blk)
     assert np.allclose(b_can @ tb_can + tb_can @ b_can, 0.0, atol=1e-14)
     assert np.allclose(b_can @ tb_can.conj().T + tb_can.conj().T @ b_can, 0.0, atol=1e-14)
     assert np.allclose(tb_can @ tb_can.conj().T + tb_can.conj().T @ tb_can, np.eye(dim_can), atol=1e-14)
@@ -172,13 +183,20 @@ def verify_theorem_1(rng: np.random.Generator) -> None:
                     max(0.0, s * norm_rho(tbd_e, rho_bar) - c * norm_rho(b_e, rho_bar))**2)
         assert lhs_p >= rhs_p_lb - 1e-12
 
-        corr_bar = abs(np.trace(rho_bar @ b_op.conj().T @ tb_op.conj().T))
+        Y_corr = b_op.conj().T @ tb_op.conj().T
+        corr_bar = abs(np.trace(rho_bar @ Y_corr))
         corr_ub = (norm_rho(b_o, rho_bar) * norm_rho(tbd_o, rho_bar) +
                    norm_rho(b_e, rho_bar) * norm_rho(tbd_e, rho_bar))
         assert corr_bar <= corr_ub + 1e-12
 
         Q = U_op @ Pi_E @ U_op
         eta_band = float(np.real(np.trace((np.eye(dim) - Pi_E) @ Q))) / D
+        corr_mc = abs(np.trace(rho_mc @ Y_corr))
+        delta_corr = 0.5 * math.sqrt(max(0.0, eta_band)) * (
+            norm_rho(Y_corr, rho_mc) + norm_rho(Y_corr.conj().T, U_op @ rho_mc @ U_op)
+        )
+        assert corr_mc <= corr_ub + delta_corr + 1e-12
+
         X_p = ap.conj().T @ ap
         delta_actual = 0.5 * abs(float(np.real(np.trace((U_op @ rho_mc @ U_op - rho_mc) @ X_p))))
         delta_4th = 0.5 * math.sqrt(max(0.0, eta_band)) * (
@@ -194,32 +212,116 @@ def verify_theorem_1(rng: np.random.Generator) -> None:
         rhs_m_lb = (max(0.0, s * norm_rho(bd_o, rho_bar) - c * norm_rho(tb_o, rho_bar))**2 +
                     max(0.0, c * norm_rho(tb_e, rho_bar) - s * norm_rho(bd_e, rho_bar))**2)
         assert lhs_m >= rhs_m_lb - 1e-12
-    print("  1A.3 Non-ideal fermion (25 random GFF/band/locality trials): all Part (a)-(b) & 4th-moment bounds verified")
+    print("  1A.3 Non-ideal fermion (25 random GFF/band/locality trials): Part (a)-(b), 4th-moment & correlator bounds verified")
 
-    # 1A.4 Counterexample dropping locality
-    tb_nl = (c / s) * b_ideal.conj().T
-    assert np.linalg.norm(c * b_ideal - s * tb_nl.conj().T) < 1e-14
-    print("  1A.4 Counterexample (nonlocal tb=(c/s)b^dag): ||a_+|| = 0 identically (locality strictly necessary)")
+    # 1A.4 Reviewer's exact Regime I counterexample dropping exterior locality (tb_odd != 0):
+    # Band H_E = |0> (x) R0 (+) |1> (x) R1 inside C^2_B (x) (R0 (+) R1), R0 _|_ R1, dim R1 / dim R0 = e^{-bw}
+    # Fixed linear operator: tb_rev = b^dag (-(s/c) P_R0 + (c/s) P_R1)
+    dim_rem_rev = D0 + D1
+    dim_rev = 2 * dim_rem_rev
+    b_rev = np.zeros((dim_rev, dim_rev), dtype=complex)
+    b_rev[:dim_rem_rev, dim_rem_rev:] = np.eye(dim_rem_rev)
+    bd_rev = b_rev.conj().T
+    U_rev = np.diag([1.0] * dim_rem_rev + [-1.0] * dim_rem_rev)
+    P_R0 = np.kron(np.eye(2), np.diag([1.0] * D0 + [0.0] * D1))
+    P_R1 = np.kron(np.eye(2), np.diag([0.0] * D0 + [1.0] * D1))
+    Pi_E_rev = np.zeros((dim_rev, dim_rev), dtype=complex)
+    Pi_E_rev[:D0, :D0] = np.eye(D0)
+    Pi_E_rev[dim_rem_rev + D0:dim_rem_rev + D0 + D1, dim_rem_rev + D0:dim_rem_rev + D0 + D1] = np.eye(D1)
+    rho_rev = Pi_E_rev / D
+    assert np.linalg.norm(Pi_E_rev @ U_rev - U_rev @ Pi_E_rev) < 1e-14
+
+    tb_rev = bd_rev @ (-(s / c) * P_R0 + (c / s) * P_R1)
+    ap_rev = c * b_rev - s * tb_rev.conj().T
+    am_rev = c * tb_rev + s * bd_rev
+    assert np.linalg.norm(ap_rev @ Pi_E_rev) < 1e-14
+    assert np.linalg.norm(am_rev @ Pi_E_rev) < 1e-14
+    corr_bd_tbd = float(np.real(np.trace(rho_rev @ bd_rev @ tb_rev.conj().T)))
+    corr_tb_b = float(np.real(np.trace(rho_rev @ tb_rev @ b_rev)))
+    corr_b_tb = float(np.real(np.trace(rho_rev @ b_rev @ tb_rev)))
+    assert abs(corr_bd_tbd - c * s) < 1e-14
+    assert abs(corr_tb_b - c * s) < 1e-14
+    assert abs(corr_b_tb + c * s) < 1e-14
+    tb_rev_e, tb_rev_o = split_parity(tb_rev, U_rev)
+    assert np.linalg.norm(tb_rev_e) < 1e-14
+    assert np.linalg.norm(tb_rev_o - tb_rev) < 1e-14
+    norm_tbo = norm_rho(tb_rev_o, rho_rev)
+    norm_tbdo = norm_rho(tb_rev_o.conj().T, rho_rev)
+    assert abs(norm_tbo - s) < 1e-14 and abs(norm_tbdo - c) < 1e-14
+    anticomm_norm = float(np.linalg.norm((b_rev @ tb_rev + tb_rev @ b_rev) @ Pi_E_rev, 2))
+    assert abs(anticomm_norm - c / s) < 1e-14
+    print(f"  1A.4 Reviewer's nonlocal Regime I counterexample (D0={D0}, D1={D1}): ||a_+ Pi_E||=||a_- Pi_E||=0, "
+          f"<b^d tb^d>_mc=<tb b>_mc={corr_bd_tbd:.8f}==cs, ||tb_even||=0, ||tb_odd||_rho={norm_tbo:.6f}==s, "
+          f"||tb_odd^d||_rho={norm_tbdo:.6f}==c, ||{{b,tb}}Pi_E||_inf={anticomm_norm:.6f}==c/s")
+
+    # 1A.4b Choi multiplicative-domain lemma: exact-exterior-matching UCP map automatically has tb_odd == 0
+    d_h_choi = 24
+    d_anc_choi = 16
+    V_blk0, _ = np.linalg.qr(random_complex_matrix(rng, 2 * d_anc_choi, d_h_choi // 2))
+    V_blk1, _ = np.linalg.qr(random_complex_matrix(rng, 2 * d_anc_choi, d_h_choi // 2))
+    V_choi = np.zeros((4 * d_anc_choi, d_h_choi), dtype=complex)
+    V_choi[:2 * d_anc_choi, :d_h_choi // 2] = V_blk0
+    V_choi[2 * d_anc_choi:, d_h_choi // 2:] = V_blk1
+    U_choi = np.diag([1.0] * (d_h_choi // 2) + [-1.0] * (d_h_choi // 2))
+    tb_bulk = np.zeros((4, 4), dtype=complex)
+    tb_bulk[0, 1] = 1.0
+    tb_bulk[2, 3] = -1.0
+    tb_ucp = V_choi.conj().T @ np.kron(tb_bulk, np.eye(d_anc_choi)) @ V_choi
+    _, tb_ucp_odd = split_parity(tb_ucp, U_choi)
+    assert np.linalg.norm(tb_ucp_odd) < 1e-14
+    print("  1A.4b Choi multiplicative-domain check: exact-exterior-matching UCP map satisfies ||tb_odd|| = 0 identically")
+
+    # 1A.4c Bounded-moment necessity when eta_band > 0: exact parity-even tb (tb_odd == 0) on tilted band
+    # achieves a_+ Pi_E == 0 and <b^d tb^d>_mc -> cs while eta_band -> 0, because delta_band(a_+) does not -> 0
+    eps_tilt = 1e-3
+    ce_t, se_t = math.cos(eps_tilt), math.sin(eps_tilt)
+    V_tilt = np.zeros((dim_rev, D), dtype=complex)
+    for j in range(D0):
+        V_tilt[j, j] = ce_t
+        V_tilt[dim_rem_rev + j, j] = se_t
+    for j in range(D1):
+        V_tilt[D0 + j, D0 + j] = se_t
+        V_tilt[dim_rem_rev + D0 + j, D0 + j] = ce_t
+    Pi_tilt = V_tilt @ V_tilt.conj().T
+    rho_tilt = Pi_tilt / D
+    eta_tilt = float(np.real(np.trace((np.eye(dim_rev) - Pi_tilt) @ (U_rev @ Pi_tilt @ U_rev)))) / D
+    assert abs(eta_tilt - math.sin(2.0 * eps_tilt)**2) < 1e-14
+    P0_B = np.diag([1.0] * dim_rem_rev + [0.0] * dim_rem_rev)
+    tb_tilt = P0_B @ ((c * se_t / (s * ce_t)) * P_R0 + (c * ce_t / (s * se_t)) * P_R1)
+    _, tb_tilt_odd = split_parity(tb_tilt, U_rev)
+    assert np.linalg.norm(tb_tilt_odd) < 1e-14
+    ap_tilt = c * b_rev - s * tb_tilt.conj().T
+    assert np.linalg.norm(ap_tilt @ Pi_tilt) < 1e-12
+    corr_tilt = float(np.real(np.trace(rho_tilt @ bd_rev @ tb_tilt.conj().T)))
+    assert abs(corr_tilt - c * s) < 1e-4
+    X_tilt = ap_tilt.conj().T @ ap_tilt
+    delta_tilt = 0.5 * math.sqrt(eta_tilt) * (
+        math.sqrt(max(0.0, float(np.real(np.trace(rho_tilt @ X_tilt @ X_tilt))))) +
+        math.sqrt(max(0.0, float(np.real(np.trace(U_rev @ rho_tilt @ U_rev @ X_tilt @ X_tilt)))))
+    )
+    assert delta_tilt > 0.7 and abs(delta_tilt - 2.0 * c**2 * s * ce_t**2) < 1e-3
+    print(f"  1A.4c Bounded-moment check (eps={eps_tilt:.0e}): ||tb_odd||=0, eta_band={eta_tilt:.2e}, ||a_+ Pi_E||=0, "
+          f"<b^d tb^d>_mc={corr_tilt:.6f}~cs, delta_band={delta_tilt:.6f} (proves delta_band->0 is necessary)")
 
     # 1A.5 Single-mode subspace threshold saturation at alpha_* = D1/D
     dim_sat = 4 * D0
     b_sat = np.zeros((dim_sat, dim_sat), dtype=complex)
-    b_sat[0:D0, 2*D0:3*D0] = np.eye(D0)
-    b_sat[D0:2*D0, 3*D0:4*D0] = np.eye(D0)
+    b_sat[0:D0, 2 * D0:3 * D0] = np.eye(D0)
+    b_sat[D0:2 * D0, 3 * D0:4 * D0] = np.eye(D0)
     tb_sat = np.zeros((dim_sat, dim_sat), dtype=complex)
-    tb_sat[0:D0, D0:2*D0] = np.eye(D0)
-    tb_sat[2*D0:3*D0, 3*D0:4*D0] = -np.eye(D0)
+    tb_sat[0:D0, D0:2 * D0] = np.eye(D0)
+    tb_sat[2 * D0:3 * D0, 3 * D0:4 * D0] = -np.eye(D0)
     V_vac = np.zeros((dim_sat, D1), dtype=complex)
     for j in range(D1):
         V_vac[j, j] = c
-        V_vac[3*D0 + j, j] = s
+        V_vac[3 * D0 + j, j] = s
     ap_sat = c * b_sat - s * tb_sat.conj().T
     am_sat = c * tb_sat + s * b_sat.conj().T
     assert np.linalg.norm(ap_sat @ V_vac) < 1e-14
     assert np.linalg.norm(am_sat @ V_vac) < 1e-14
     print(f"  1A.5 Tightness of subspace threshold alpha_* = D1/D = {D1/D:.4f}: constructed dC={D1} exact vacuum states with ||a_+ V||=||a_- V||=0")
 
-    # 1A.6 Subspace threshold Part (c) with ideal & non-ideal band leakage
+    # 1A.6 Subspace threshold Part (c) with ideal & non-ideal band leakage (exact 1/(4 tau (1-tau)) bound)
     for eps_u in [0.0, 0.01]:
         V_rot = expm(1j * eps_u * random_hermitian(rng, dim))
         U_op = V_rot @ U_ideal @ V_rot.conj().T
@@ -243,11 +345,11 @@ def verify_theorem_1(rng: np.random.Generator) -> None:
             if tau == 0.0:
                 lb = max(0.0, 1.0 - D_minus_eff / dC) * (s**2)
             else:
-                codim_ub = D_minus_eff / (1.0 - tau) + D * eta_band / (2.0 * tau * (1.0 - tau))
+                codim_ub = D_minus_eff / (1.0 - tau) + D * eta_band / (4.0 * tau * (1.0 - tau))
                 per_vec = max(0.0, math.sqrt(1.0 - tau) * s - op_norm_sum * math.sqrt(tau))**2
                 lb = max(0.0, 1.0 - codim_ub / dC) * per_vec
             assert Na_tot_C >= lb - 1e-12
-    print("  1A.6 Subspace threshold Part (c) (ideal & non-ideal band leakage): verified")
+    print("  1A.6 Subspace threshold Part (c) (ideal & non-ideal band leakage, 1/(4 tau(1-tau))): verified")
 
     # 1B Truncated bosonic mode (Nmax = 6)
     x_b = 0.45
@@ -260,13 +362,13 @@ def verify_theorem_1(rng: np.random.Generator) -> None:
     dim_b = (Nmax + 2) * D_base
     b_bos = np.zeros((dim_b, dim_b), dtype=complex)
     for n in range(1, Nmax + 2):
-        b_bos[(n - 1)*D_base:n*D_base, n*D_base:(n + 1)*D_base] = math.sqrt(n) * np.eye(D_base)
+        b_bos[(n - 1) * D_base:n * D_base, n * D_base:(n + 1) * D_base] = math.sqrt(n) * np.eye(D_base)
     U_bos = np.zeros((dim_b, dim_b), dtype=complex)
     for n in range(Nmax + 2):
-        U_bos[n*D_base:(n + 1)*D_base, n*D_base:(n + 1)*D_base] = ((-1.0)**n) * np.eye(D_base)
+        U_bos[n * D_base:(n + 1) * D_base, n * D_base:(n + 1) * D_base] = ((-1.0)**n) * np.eye(D_base)
     Pi_Eb = np.zeros((dim_b, dim_b), dtype=complex)
     for n in range(Nmax + 1):
-        Pi_Eb[n*D_base:n*D_base + Ds_b[n], n*D_base:n*D_base + Ds_b[n]] = np.eye(Ds_b[n])
+        Pi_Eb[n * D_base:n * D_base + Ds_b[n], n * D_base:n * D_base + Ds_b[n]] = np.eye(Ds_b[n])
     rho_mcb = Pi_Eb / D_b
     n_bar_b = float(np.real(np.trace(rho_mcb @ b_bos.conj().T @ b_bos)))
 
@@ -275,7 +377,7 @@ def verify_theorem_1(rng: np.random.Generator) -> None:
     b_bop = b_bos + 0.01 * random_complex_matrix(rng, dim_b, dim_b)
     tb_bop = np.zeros((dim_b, dim_b), dtype=complex)
     for n in range(Nmax + 2):
-        tb_bop[n*D_base:(n + 1)*D_base, n*D_base:(n + 1)*D_base] = 0.5 * random_complex_matrix(rng, D_base, D_base)
+        tb_bop[n * D_base:(n + 1) * D_base, n * D_base:(n + 1) * D_base] = 0.5 * random_complex_matrix(rng, D_base, D_base)
     tb_bop += 0.02 * random_complex_matrix(rng, dim_b, dim_b)
     rho_barb = 0.5 * (rho_mcb + U_bop @ rho_mcb @ U_bop)
     ap_b = c_b * b_bop - s_b * tb_bop.conj().T
@@ -299,7 +401,7 @@ def verify_theorem_1(rng: np.random.Generator) -> None:
 
 
 def verify_theorem_2(rng: np.random.Generator) -> None:
-    print("\n[Suite 2] Theorem 2: Non-Commuting UCP Ceiling, Partial-Smoothness Trade-Off & Counterexample")
+    print("\n[Suite 2] Theorem 2: Non-Commuting UCP Ceiling, Exact Threshold Asymptotics & Trade-Off")
 
     # --- 2A. Exact saturation on specially chosen subspaces vs. Haar-random subspaces ---
     cases = [
@@ -307,7 +409,7 @@ def verify_theorem_2(rng: np.random.Generator) -> None:
          np.array([(0.5**n0 / 1.5) * (0.35**n1 / 1.35) * (0.25**n2 / 1.25)
                    for n0 in [0, 1] for n1 in [0, 1] for n2 in [0, 1]]), 300),
         ("Truncated Bosons M=2 (Nmax=2)",
-         np.array([((1-0.4)*0.4**n0) * ((1-0.3)*0.3**n1)
+         np.array([((1 - 0.4) * 0.4**n0) * ((1 - 0.3) * 0.3**n1)
                    for n0 in range(3) for n1 in range(3)]), 300),
     ]
     for label, ps_raw, D_tot in cases:
@@ -335,7 +437,6 @@ def verify_theorem_2(rng: np.random.Generator) -> None:
         e_mS2 = float(np.sum(ps**2))
         assert abs(float(evals_opt.mean()) - e_mS2) < 1e-14
 
-        # Contrast: Haar-random subspaces of small fraction alpha=0.05 under the SAME optimal map Phi_opt
         dC_small = int(round(0.05 * D_tot))
         F_special = float(evals_opt[:dC_small].mean())
         haar_F = []
@@ -348,7 +449,6 @@ def verify_theorem_2(rng: np.random.Generator) -> None:
         print(f"  2A [{label}]: max|F_opt - F_max|={max_diff:.2e}; at alpha=0.05: specially chosen F={F_special:.4f} "
               f"vs Haar-random mean F={mean_haar_F:.4f} (exact band mean e^(-S2)={e_mS2:.4f})")
 
-        # 20 random non-optimal contractions
         for _ in range(20):
             T_rand = np.zeros((d_anc, D_tot), dtype=complex)
             off = 0
@@ -362,7 +462,7 @@ def verify_theorem_2(rng: np.random.Generator) -> None:
                 dC = max(1, int(round(alpha * D_tot)))
                 assert float(ev_r[:dC].mean()) <= float(np.sum(ps * np.minimum(1.0, Ds / dC))) + 1e-12
 
-    # --- 2B. Three-term NON-COMMUTING Theorem 2(a) ([Pi_E, hat_Pi_n] != 0, NO 1/sqrt(alpha) blowup!) ---
+    # --- 2B. Three-term NON-COMMUTING Theorem 2(a) ([Pi_E, hat_Pi_n] != 0, NO 1/sqrt(alpha) blowup) ---
     dim_full = 160
     D_nc = 100
     K_nc = 4
@@ -391,7 +491,6 @@ def verify_theorem_2(rng: np.random.Generator) -> None:
         U_rot = expm(1j * eps_comm * random_hermitian(rng, dim_full))
         hat_Pis = [U_rot @ P @ U_rot.conj().T for P in hat_Pis_0]
         ps_nc = np.array([float(np.real(np.trace(Pi_E_nc @ P))) / D_nc for P in hat_Pis])
-        # Also test nonzero Hellinger mismatch delta_th with a perturbed target distribution p_th
         p_th = ps_nc.copy()
         if eps_comm > 0.0:
             p_th = np.array([0.38, 0.28, 0.20, 0.14])
@@ -403,7 +502,7 @@ def verify_theorem_2(rng: np.random.Generator) -> None:
             Phi_ns = [U_map.conj().T @ hat_Pis[n] @ U_map for n in range(K_nc)]
             Omega_bra = np.zeros((d_anc_nc, K_nc * K_nc * d_anc_nc), dtype=complex)
             for n in range(K_nc):
-                Omega_bra[:, (n*K_nc+n)*d_anc_nc:(n*K_nc+n+1)*d_anc_nc] = math.sqrt(p_th[n]) * np.eye(d_anc_nc)
+                Omega_bra[:, (n * K_nc + n) * d_anc_nc:(n * K_nc + n + 1) * d_anc_nc] = math.sqrt(p_th[n]) * np.eye(d_anc_nc)
             T = Omega_bra @ V @ Pi_E_nc
             _, _, Vt = np.linalg.svd(T[:, E_idx], full_matrices=True)
             for alpha in [0.05, 0.15, 0.5, 1.0]:
@@ -424,51 +523,229 @@ def verify_theorem_2(rng: np.random.Generator) -> None:
                     rhs = math.sqrt(F_id) + math.sqrt(max(0.0, eps_ext_C)) + math.sqrt(max(0.0, eta_band_C)) + delta_th
                     assert math.sqrt(max(0.0, F_val)) <= rhs + 1e-12
                     max_nc_ratio = max(max_nc_ratio, math.sqrt(max(0.0, F_val)) / rhs)
-    # Counterexample when exterior matching is completely violated: constant UCP map gives F=1 with eps_ext = 1 - sum p_n^2
     ps_ex = np.array([0.35, 0.30, 0.20, 0.15])
     eps_const = 1.0 - float(np.sum(ps_ex**2))
     assert 1.0 <= math.sqrt(float(np.sum(ps_ex**2))) + math.sqrt(eps_const) + 1e-12
     print(f"  2B Non-commuting Thm 2(a) ([Pi_E, hat_Pi_n] != 0, no 1/sqrt(alpha) blowup, max ratio={max_nc_ratio:.4f}) & constant-map counterexample: verified")
 
-    # --- 2C. Sharp asymptotic phase transition of joint M-mode fidelity at S_C = S - S_th(B) ---
-    for M_large in [100, 1000]:
-        x_mode = 0.4
-        p1_m = x_mode / (1.0 + x_mode)
-        p0_m = 1.0 - p1_m
-        S_th_1 = h2(p1_m)
-        S_th_B = M_large * S_th_1
-        var_1 = p0_m * (math.log(p0_m) + S_th_1)**2 + p1_m * (math.log(p1_m) + S_th_1)**2
-        std_B = math.sqrt(M_large * var_1)
-        log_p_k = np.array([(M_large - k) * math.log(p0_m) + k * math.log(p1_m) for k in range(M_large + 1)])
-        log_comb = np.array([math.lgamma(M_large + 1) - math.lgamma(k + 1) - math.lgamma(M_large - k + 1)
-                             for k in range(M_large + 1)])
-        weight_k = np.exp(log_comb + log_p_k)
-        assert abs(weight_k.sum() - 1.0) < 1e-11
-        crit_pred = 0.5 + 1.0 / (math.sqrt(2.0 * math.pi) * std_B)
-        for z, expect in [(-4.0, "low"), (0.0, "crit"), (+4.0, "high")]:
-            ln_inv_alpha = S_th_B + z * std_B
-            ratio = np.minimum(1.0, np.exp(np.clip(log_p_k + ln_inv_alpha, -700, 100)))
-            F_asymp = float(np.sum(weight_k * ratio))
-            if expect == "high":
-                assert F_asymp > 0.999
-            elif expect == "crit":
-                assert abs(F_asymp - crit_pred) < 0.025
-            elif expect == "low":
-                assert F_asymp < 0.01
-            print(f"  2C Joint phase transition (M={M_large:4d}, S_th={S_th_B:6.2f}, std={std_B:5.2f}): z={z:+4.1f} => F_max={F_asymp:.6f}"
-                  + (f" (CLT pred {crit_pred:.6f})" if expect == "crit" else ""))
+    # --- 2C. Exact Theorem 2(a) Threshold Asymptotics: Skewness + Lattice Edgeworth Expansion ---
+    # 2C.1 Reviewer benchmark: identical fermion modes with p1 = 0.2593 (h = ln(p0/p1) = 1.049610)
+    p1_b = 0.2593
+    p0_b = 1.0 - p1_b
+    h_b = math.log(p0_b / p1_b)
+    S1_b = h2(p1_b)
+    sig1_sq_b = p0_b * p1_b * h_b**2
+    skew_b = h_b * (1.0 - 2.0 * p1_b) / 6.0  # kappa_3 / (6 V_B)
+    rho3_1_b = p0_b * abs(-h_b * p1_b)**3 + p1_b * abs(h_b * p0_b)**3  # E[|y_1 - mu_1|^3]
 
-    # --- 2D. Reviewer's explicit counterexample (p1 = 0.45, 80% paired / 20% uncorrelated) & Theorem 2(c) ---
+    # Exact Tonelli identity check at M = 50: F_max = int_0^inf e^{-t} P(W <= t) dt
+    M_ton = 50
+    ks_t = np.arange(M_ton + 1)
+    log_pk_t = (M_ton - ks_t) * math.log(p0_b) + ks_t * math.log(p1_b)
+    wt_t = binom.pmf(ks_t, M_ton, p1_b)
+    S_th_t = M_ton * S1_b
+    F_sum_t = float(np.sum(wt_t * np.minimum(1.0, np.exp(np.clip(log_pk_t + S_th_t, -700, 100)))))
+    # Exact piecewise analytic integral int_0^inf e^{-t} F_W(t) dt over jump points w_k = h_b*(k - M*p1) > 0:
+    ws_t = h_b * (ks_t - M_ton * p1_b)
+    k0_t = int(math.floor(M_ton * p1_b + 1e-12))
+    cdf_t = np.cumsum(wt_t)
+    ton_int = cdf_t[k0_t] * (1.0 - math.exp(-ws_t[k0_t + 1]))
+    for k in range(k0_t + 1, M_ton):
+        ton_int += cdf_t[k] * (math.exp(-ws_t[k]) - math.exp(-ws_t[k + 1]))
+    ton_int += cdf_t[M_ton] * math.exp(-ws_t[M_ton])
+    assert abs(F_sum_t - ton_int) < 1e-14
+
+    print(f"  2C.1 Reviewer benchmark: identical fermions p1={p1_b} (h={h_b:.6f}, sig1^2={sig1_sq_b:.6f}, kappa3/(6 V_B)={skew_b:.6f}):")
+    L_min_b = 1.0 + math.log((0.5 * h_b) / math.sinh(0.5 * h_b))
+    L_max_b = 0.5 * h_b / math.tanh(0.5 * h_b)
+    for M_val in [100, 500, 1000, 5000, 10000, 10001, 10002]:
+        V_B = M_val * sig1_sq_b
+        S_th_B = M_val * S1_b
+        ks = np.arange(M_val + 1)
+        log_pk = (M_val - ks) * math.log(p0_b) + ks * math.log(p1_b)
+        wt = binom.pmf(ks, M_val, p1_b)
+        assert abs(wt.sum() - 1.0) < 1e-13
+        F_ex = float(np.sum(wt * np.minimum(1.0, np.exp(np.clip(log_pk + S_th_B, -700, 100)))))
+        mp = M_val * p1_b
+        theta = mp - math.floor(mp + 1e-12)
+        if abs(theta) < 1e-11:
+            theta = 0.0
+        L_val = h_b * (0.5 - theta + math.exp(-h_b * (1.0 - theta)) / (1.0 - math.exp(-h_b)))
+        assert L_min_b - 1e-12 <= L_val <= L_max_b + 1e-12
+        F_naive = 0.5 + 1.0 / math.sqrt(2.0 * math.pi * V_B)
+        F_edge = 0.5 + (skew_b + L_val) / math.sqrt(2.0 * math.pi * V_B)
+        # Universal Berry-Esseen bound check (Shevtsova i.i.d. C_BE = 0.4748):
+        F_gauss_exact = 0.5 + 0.5 * math.exp(0.5 * V_B) * float(erfc(math.sqrt(0.5 * V_B))) if V_B < 500 else F_naive
+        be_bnd = 0.4748 * (M_val * rho3_1_b) / (V_B**1.5)
+        assert abs(F_ex - F_gauss_exact) <= be_bnd + 1e-9
+        # Exact O(V_B^{-3/2}) remainder check:
+        rem_scaled = (F_ex - F_edge) * (V_B**1.5)
+        assert abs(rem_scaled) < 0.6
+        if M_val in [100, 1000, 5000, 10000, 10001, 10002]:
+            print(f"       M={M_val:5d} (V_B={V_B:7.2f}, th={theta:.4f}): F_ex={F_ex:.8f}, F_naive={F_naive:.8f} "
+                  f"(diff*sqrt(VB)={(F_ex-F_naive)*math.sqrt(V_B):+.5f}), F_edge={F_edge:.8f} "
+                  f"(err={abs(F_ex-F_edge):.2e}, err*VB^1.5={rem_scaled:+.4f})")
+        # Also verify off-threshold z = +/-4 sharp transition at M = 1000
+        if M_val == 1000:
+            for z, expect in [(-4.0, "low"), (+4.0, "high")]:
+                ln_inv_alpha = S_th_B + z * math.sqrt(V_B)
+                F_z = float(np.sum(wt * np.minimum(1.0, np.exp(np.clip(log_pk + ln_inv_alpha, -700, 100)))))
+                if expect == "high":
+                    assert F_z > 0.999
+                else:
+                    assert F_z < 0.001
+            print(f"       M=1000 off-threshold tails (p1={p1_b}): z=-4 => {float(np.sum(wt * np.minimum(1.0, np.exp(np.clip(log_pk + S_th_B - 4.0*math.sqrt(V_B), -700, 100))))):.6f}, "
+                  f"z=+4 => {float(np.sum(wt * np.minimum(1.0, np.exp(np.clip(log_pk + S_th_B + 4.0*math.sqrt(V_B), -700, 100))))):.6f}")
+
+    # 2C.2 Identical bosonic modes (bw = 1.0, exact negative-binomial sums) -> same Edgeworth+lattice formula to O(V_B^{-3/2})
+    bw_c = 1.0
+    x_c = math.exp(-bw_c)
+    mn_c = x_c / (1.0 - x_c)
+    vn_c = x_c / ((1.0 - x_c)**2)
+    sig1_sq_c = (bw_c**2) * vn_c
+    skew_c = bw_c * (1.0 + x_c) / (6.0 * (1.0 - x_c))
+    S1_c = (1.0 + mn_c) * math.log(1.0 + mn_c) - mn_c * math.log(mn_c)
+    for M_b in [500, 1000, 5000]:
+        V_Bb = M_b * sig1_sq_c
+        S_th_Bb = M_b * S1_c
+        kmax = int(M_b * mn_c + 18.0 * math.sqrt(M_b * vn_c)) + 50
+        ks_b = np.arange(kmax + 1)
+        log_pk_b = M_b * math.log(1.0 - x_c) + ks_b * math.log(x_c)
+        wt_b = nbinom.pmf(ks_b, M_b, 1.0 - x_c)
+        assert abs(wt_b.sum() - 1.0) < 1e-12
+        F_ex_b = float(np.sum(wt_b * np.minimum(1.0, np.exp(np.clip(log_pk_b + S_th_Bb, -700, 100)))))
+        mp_b = M_b * mn_c
+        th_b = mp_b - math.floor(mp_b + 1e-12)
+        L_b = bw_c * (0.5 - th_b + math.exp(-bw_c * (1.0 - th_b)) / (1.0 - math.exp(-bw_c)))
+        F_edge_b = 0.5 + (skew_c + L_b) / math.sqrt(2.0 * math.pi * V_Bb)
+        rem_b = (F_ex_b - F_edge_b) * (V_Bb**1.5)
+        assert abs(rem_b) < 1.0
+    print(f"  2C.2 Identical bosons (bw={bw_c}, M=5000, V_B={5000*sig1_sq_c:.2f}): F_ex={F_ex_b:.8f}, F_edge={F_edge_b:.8f} "
+          f"(err={abs(F_ex_b-F_edge_b):.2e}, err*VB^1.5={rem_b:+.4f})")
+
+    # 2C.2b Multi-parameter O(V_B^{-3/2}) sweep across fermionic p1 in {0.05, 0.35, 0.45} & bosonic bw in {0.5, 2.5}
+    max_ferm_c32 = 0.0
+    for p1_s in [0.05, 0.35, 0.45]:
+        p0_s = 1.0 - p1_s
+        h_s = math.log(p0_s / p1_s)
+        S1_s = h2(p1_s)
+        v1_s = p0_s * p1_s * h_s**2
+        sk_s = h_s * (1.0 - 2.0 * p1_s) / 6.0
+        for M_s in [2000, 10001]:
+            V_Bs = M_s * v1_s
+            ks_s = np.arange(M_s + 1)
+            lp_s = (M_s - ks_s) * math.log(p0_s) + ks_s * math.log(p1_s)
+            wt_s = binom.pmf(ks_s, M_s, p1_s)
+            F_ex_s = float(np.sum(wt_s * np.minimum(1.0, np.exp(np.clip(lp_s + M_s * S1_s, -700, 100)))))
+            th_s = M_s * p1_s - math.floor(M_s * p1_s + 1e-12)
+            if abs(th_s) < 1e-11:
+                th_s = 0.0
+            L_s = h_s * (0.5 - th_s + math.exp(-h_s * (1.0 - th_s)) / (1.0 - math.exp(-h_s)))
+            F_ed_s = 0.5 + (sk_s + L_s) / math.sqrt(2.0 * math.pi * V_Bs)
+            c32_s = abs(F_ex_s - F_ed_s) * (V_Bs**1.5)
+            max_ferm_c32 = max(max_ferm_c32, c32_s)
+            assert c32_s < 2.0
+    max_bos_c32 = 0.0
+    for bw_s in [0.5, 2.5]:
+        x_s = math.exp(-bw_s)
+        mn_s, vn_s = x_s / (1.0 - x_s), x_s / ((1.0 - x_s)**2)
+        v1_bs = (bw_s**2) * vn_s
+        sk_bs = bw_s * (1.0 + x_s) / (6.0 * (1.0 - x_s))
+        S1_bs = (1.0 + mn_s) * math.log(1.0 + mn_s) - mn_s * math.log(mn_s)
+        for M_bs in [2000, 5001]:
+            V_Bbs = M_bs * v1_bs
+            kmin_bs = max(0, int(M_bs * mn_s - 20.0 * math.sqrt(M_bs * vn_s)) - 50)
+            kmax_bs = int(M_bs * mn_s + 20.0 * math.sqrt(M_bs * vn_s)) + 50
+            ks_bs = np.arange(kmin_bs, kmax_bs + 1)
+            wt_bs = nbinom.pmf(ks_bs, M_bs, 1.0 - x_s)
+            lm_bs = float(nbinom.cdf(kmin_bs - 1, M_bs, 1.0 - x_s)) if kmin_bs > 0 else 0.0
+            lp_bs = M_bs * math.log(1.0 - x_s) + ks_bs * math.log(x_s)
+            F_ex_bs = lm_bs + float(np.sum(wt_bs * np.minimum(1.0, np.exp(np.clip(lp_bs + M_bs * S1_bs, -700, 100)))))
+            th_bs = M_bs * mn_s - math.floor(M_bs * mn_s + 1e-12)
+            L_bs = bw_s * (0.5 - th_bs + math.exp(-bw_s * (1.0 - th_bs)) / (1.0 - math.exp(-bw_s)))
+            F_ed_bs = 0.5 + (sk_bs + L_bs) / math.sqrt(2.0 * math.pi * V_Bbs)
+            c32_bs = abs(F_ex_bs - F_ed_bs) * (V_Bbs**1.5)
+            max_bos_c32 = max(max_bos_c32, c32_bs)
+            assert c32_bs < 2.0
+    print(f"  2C.2b Multi-parameter O(V_B^-3/2) sweep (fermions p1 in {{0.05,0.35,0.45}}, bosons bw in {{0.5,2.5}}): "
+          f"max |err|*V_B^1.5 = {max_ferm_c32:.4f} (fermions), {max_bos_c32:.4f} (bosons)")
+
+    # 2C.3 Two- and three-frequency i.i.d. non-lattice fermion blocks (+ non-i.i.d. counterexample)
+    p1a, p1b = 0.2593, 0.37
+    p0a, p0b = 1.0 - p1a, 1.0 - p1b
+    ha, hb = math.log(p0a / p1a), math.log(p0b / p1b)
+    S1a, S1b = h2(p1a), h2(p1b)
+    va, vb = p0a * p1a * ha**2, p0b * p1b * hb**2
+    m3a, m3b = p0a * p1a * (p0a - p1a) * ha**3, p0b * p1b * (p0b - p1b) * hb**3
+    for m_pair in [200, 1000]:
+        V_B2 = m_pair * (va + vb)
+        k3_2 = m_pair * (m3a + m3b)
+        S_th2 = m_pair * (S1a + S1b)
+        ka = np.arange(max(0, int(m_pair * p1a - 10 * math.sqrt(m_pair * p0a * p1a))),
+                       min(m_pair, int(m_pair * p1a + 10 * math.sqrt(m_pair * p0a * p1a)) + 1) + 1)
+        kb = np.arange(max(0, int(m_pair * p1b - 10 * math.sqrt(m_pair * p0b * p1b))),
+                       min(m_pair, int(m_pair * p1b + 10 * math.sqrt(m_pair * p0b * p1b)) + 1) + 1)
+        lpa = (m_pair - ka) * math.log(p0a) + ka * math.log(p1a)
+        lpb = (m_pair - kb) * math.log(p0b) + kb * math.log(p1b)
+        W2 = np.outer(binom.pmf(ka, m_pair, p1a), binom.pmf(kb, m_pair, p1b))
+        LP2 = lpa[:, None] + lpb[None, :]
+        F_ex2 = float(np.sum(W2 * np.minimum(1.0, np.exp(np.clip(LP2 + S_th2, -700, 100)))))
+        F_nonlat = 0.5 + (1.0 + k3_2 / (6.0 * V_B2)) / math.sqrt(2.0 * math.pi * V_B2)
+        F_nv2 = 0.5 + 1.0 / math.sqrt(2.0 * math.pi * V_B2)
+        if m_pair == 1000:
+            assert abs(F_ex2 - F_nonlat) * math.sqrt(V_B2) < 0.01
+            assert abs(F_ex2 - F_nonlat) < 0.25 * abs(F_ex2 - F_nv2)
+            print(f"  2C.3 Incommensurate 2-freq i.i.d. blocks (M=2000, p1a={p1a}, p1b={p1b}): F_ex={F_ex2:.8f}, "
+                  f"F_nonlat={F_nonlat:.8f} (diff*sqrt(VB)={(F_ex2-F_nonlat)*math.sqrt(V_B2):+.5f} vs naive {(F_ex2-F_nv2)*math.sqrt(V_B2):+.5f})")
+
+    # 3-frequency i.i.d. non-lattice blocks (p1 = 0.10, 0.25, 0.42; m_blk = 400 -> M = 1200)
+    p3s = [0.10, 0.25, 0.42]
+    m3_blk = 400
+    h3s = [math.log((1.0 - p) / p) for p in p3s]
+    V_B3 = m3_blk * sum((1.0 - p) * p * h**2 for p, h in zip(p3s, h3s))
+    k3_3 = m3_blk * sum((1.0 - p) * p * (1.0 - 2.0 * p) * h**3 for p, h in zip(p3s, h3s))
+    S_th3 = m3_blk * sum(h2(p) for p in p3s)
+    g3w, g3lp = [], []
+    for p in p3s:
+        sd = math.sqrt(m3_blk * p * (1.0 - p))
+        ks3 = np.arange(max(0, int(m3_blk * p - 9 * sd)), min(m3_blk, int(m3_blk * p + 9 * sd) + 1) + 1)
+        g3w.append(binom.pmf(ks3, m3_blk, p))
+        g3lp.append((m3_blk - ks3) * math.log(1.0 - p) + ks3 * math.log(p))
+    W3 = g3w[0][:, None, None] * g3w[1][None, :, None] * g3w[2][None, None, :]
+    LP3 = g3lp[0][:, None, None] + g3lp[1][None, :, None] + g3lp[2][None, None, :]
+    F_ex3 = float(np.sum(W3 * np.minimum(1.0, np.exp(np.clip(LP3 + S_th3, -700, 100)))))
+    F_nl3 = 0.5 + (1.0 + k3_3 / (6.0 * V_B3)) / math.sqrt(2.0 * math.pi * V_B3)
+    F_nv3 = 0.5 + 1.0 / math.sqrt(2.0 * math.pi * V_B3)
+    assert abs(F_ex3 - F_nl3) * math.sqrt(V_B3) < 0.005
+    assert abs(F_ex3 - F_nl3) < 0.05 * abs(F_ex3 - F_nv3)
+    print(f"  2C.4 Incommensurate 3-freq i.i.d. blocks (M=1200, p1=(0.10,0.25,0.42)): F_ex={F_ex3:.8f}, "
+          f"F_nonlat={F_nl3:.8f} (diff*sqrt(VB)={(F_ex3-F_nl3)*math.sqrt(V_B3):+.5f} vs naive {(F_ex3-F_nv3)*math.sqrt(V_B3):+.5f})")
+
+    # Non-i.i.d. strictly non-lattice counterexample: (M-1) identical modes + 1 incommensurate mode retains O(V_B^{-1/2}) oscillation
+    na_cx = 9999
+    V_Bcx = na_cx * va + vb
+    k3_cx = na_cx * m3a + m3b
+    S_thcx = na_cx * S1a + S1b
+    ka_cx = np.arange(na_cx + 1)
+    wa_cx = binom.pmf(ka_cx, na_cx, p1a)
+    lpa_cx = (na_cx - ka_cx) * math.log(p0a) + ka_cx * math.log(p1a)
+    F_ex_cx = sum(
+        wb * float(np.sum(wa_cx * np.minimum(1.0, np.exp(np.clip(lpa_cx + lpb + S_thcx, -700, 100)))))
+        for wb, lpb in [(p0b, math.log(p0b)), (p1b, math.log(p1b))]
+    )
+    F_nl_cx = 0.5 + (1.0 + k3_cx / (6.0 * V_Bcx)) / math.sqrt(2.0 * math.pi * V_Bcx)
+    assert abs(F_ex_cx - F_nl_cx) * math.sqrt(V_Bcx) > 0.005
+    print(f"  2C.5 Non-i.i.d. (9999+1) strictly non-lattice check: (F_ex-F_nonlat)*sqrt(VB)={(F_ex_cx-F_nl_cx)*math.sqrt(V_Bcx):+.5f} != 0 (confirms i.i.d.-block/Cramer hypothesis)")
+
+    # --- 2D. Reviewer's Round-1 counterexample (p1 = 0.45, 80% paired / 20% uncorrelated) & Theorem 2(c) ---
     p1_r = 0.45
     p0_r = 1.0 - p1_r
     c_r, s_r = math.sqrt(p0_r), math.sqrt(p1_r)
     c2s2_r = p0_r * p1_r
     S1_r = h2(p1_r)
 
-    # 2D.1 Exact M = 5 (4 paired = 80%, 1 unpaired = 20%) with EXACT integer band D = 20^5 = 3,200,000
-    # and explicit dense matrix verification at D = 2000!
     M5, k5 = 5, 4
-    K5 = 2**M5  # 32
+    K5 = 2**M5
     D5_exact = 20**M5
     Ds5_ex = np.array([
         (9 ** bin(n).count("1")) * (11 ** (M5 - bin(n).count("1")))
@@ -482,27 +759,16 @@ def verify_theorem_2(rng: np.random.Generator) -> None:
     exp_mSth5 = math.exp(-M5 * S1_r)
     assert alpha5_ex > exp_mSth5
 
-    # Construct the EXACT reduced density matrix sigma_5 on C^32_B (x) C^32_tB for the two uncorrelated variants
-    # Variant 1: dephased |n_5, n_5> on mode 5 (exact-exterior-matching aligned-shell map, excitation = 4 c^2 s^2 = 0.8 c^2 s^2 M)
-    # Variant 2: fixed |n_5, 0> on mode 5 (exact-exterior-matching map, excitation = s^2 + 2 c^2 s^2 = 0.7636 c^2 s^2 M)
-    Om4 = np.zeros(16 * 16, dtype=complex)  # |Omega_in, A> on 4 modes (basis idx (nA, tA))
-    for n_a in range(16):
-        wt = math.sqrt((p1_r ** bin(n_a).count("1")) * (p0_r ** (4 - bin(n_a).count("1"))))
-        Om4[n_a * 16 + n_a] = wt
-    assert abs(np.linalg.norm(Om4) - 1.0) < 1e-14
-
-    # Single-mode 4x4 operators on (n, t) in {00, 01, 10, 11}
     b1 = np.zeros((4, 4), dtype=complex); b1[0, 2] = 1.0; b1[1, 3] = 1.0
     tb1 = np.zeros((4, 4), dtype=complex); tb1[0, 1] = 1.0; tb1[2, 3] = -1.0
     ap1 = c_r * b1 - s_r * tb1.conj().T
     am1 = c_r * tb1 + s_r * b1.conj().T
     Na1 = ap1.conj().T @ ap1 + am1.conj().T @ am1
-    corr1 = b1.conj().T @ tb1.conj().T  # <Omega| b^dag tb^dag |Omega> = c*s
+    corr1 = b1.conj().T @ tb1.conj().T
     Om1 = np.array([c_r, 0.0, 0.0, s_r], dtype=complex)
     assert abs(float(np.real(Om1.conj().T @ Na1 @ Om1))) < 1e-14
     assert abs(float(np.real(Om1.conj().T @ corr1 @ Om1)) - c_r * s_r) < 1e-14
 
-    # Reduced 1-mode states on paired modes (k=0..3) and unpaired mode (k=4):
     rho_paired = np.outer(Om1, Om1.conj())
     rho_unp_deph = p0_r * np.diag([1.0, 0.0, 0.0, 0.0]) + p1_r * np.diag([0.0, 0.0, 0.0, 1.0])
     rho_unp_zero = p0_r * np.diag([1.0, 0.0, 0.0, 0.0]) + p1_r * np.diag([0.0, 0.0, 1.0, 0.0])
@@ -517,7 +783,6 @@ def verify_theorem_2(rng: np.random.Generator) -> None:
     assert abs(corr_paired - c_r * s_r) < 1e-14
     assert abs(corr_unp_deph) < 1e-14
 
-    # Explicit dense-matrix construction on M=5, D=2000 (explicit Stinespring isometry W & code projector P_C)
     D5_mat = 2000
     Ds5_m = np.maximum(1, np.round(ps5_ex * D5_mat).astype(int))
     Ds5_m[0] += D5_mat - Ds5_m.sum()
@@ -538,25 +803,17 @@ def verify_theorem_2(rng: np.random.Generator) -> None:
                 V_C5[offsets5[idx_sec] + j, col] = wt
             col += 1
     assert np.allclose(V_C5.conj().T @ V_C5, np.eye(dC5_m), atol=1e-13)
-    # Directly compute the exact 1024x1024 reduced density matrix sigma_mat = Phi*(rho_C) from V_C5
-    # under the exact-exterior-matching Stinespring isometry W|n_a, n_ac, j> = |n_a, n_a>_A |n_ac, n_ac>_5 |n_ac, j>_anc:
-    # For each sector idx_sec = (n_a << 1) | n_ac, W maps local index j into B-state idx_sec, tB-state idx_sec, anc=(n_ac, j).
-    # Verify exact exterior matching: W^dag (|n><n|_B x I_{tB,anc}) W = Pi_n identically by orthogonal ancilla/sector structure!
     d_anc_0 = max(Ds5_m[(n_a << 1) | 0] for n_a in range(16))
     d_anc_1 = max(Ds5_m[(n_a << 1) | 1] for n_a in range(16))
-    # Build the 32 x (d_anc_tot * dC5_m) diagonal-paired amplitude matrix M_sec[n, (anc, c)]
-    # Since W maps |n, j> to |n>_B |n>_tB |n_ac, j>_anc, sigma_mat is supported on the 32D diagonal subspace {|n, n>}_{n=0..31}!
     M_diag = np.zeros((K5, (d_anc_0 + d_anc_1) * dC5_m), dtype=complex)
     for n_sec in range(K5):
         n_ac = n_sec & 1
         anc_off = 0 if n_ac == 0 else d_anc_0
         sz = Ds5_m[n_sec]
-        blk = V_C5[offsets5[n_sec]:offsets5[n_sec] + sz, :]  # (sz, dC5_m)
+        blk = V_C5[offsets5[n_sec]:offsets5[n_sec] + sz, :]
         M_diag[n_sec, anc_off * dC5_m:(anc_off + sz) * dC5_m] = blk.reshape(-1)
-    sigma_diag = (M_diag @ M_diag.conj().T) / dC5_m  # exact 32x32 restriction of sigma_mat to span{|n, n>}
+    sigma_diag = (M_diag @ M_diag.conj().T) / dC5_m
     assert abs(float(np.real(np.trace(sigma_diag))) - 1.0) < 1e-13
-    # Verify F_{vac, A}(H_C) = 1.0 directly from sigma_diag:
-    # P_{vac, A} x I_{A^c} on span{|n, n>} is sum_{n_ac} |Om4, n_ac><Om4, n_ac|
     F_vac_A_m = 0.0
     for n_ac in [0, 1]:
         v_om = np.zeros(K5, dtype=complex)
@@ -564,22 +821,18 @@ def verify_theorem_2(rng: np.random.Generator) -> None:
             v_om[(n_a << 1) | n_ac] = math.sqrt((p1_r ** bin(n_a).count("1")) * (p0_r ** (4 - bin(n_a).count("1"))))
         F_vac_A_m += float(np.real(v_om.conj().T @ sigma_diag @ v_om))
     assert abs(F_vac_A_m - 1.0) < 1e-13
-    # Verify joint F_vac directly from sigma_diag
     v_om5 = np.sqrt(ps5_ex).astype(complex)
     F_vac_joint_m = float(np.real(v_om5.conj().T @ sigma_diag @ v_om5))
     F_max_5_m = float(np.sum(ps5_m * np.minimum(1.0, ps5_m / alpha5_m)))
     assert F_vac_joint_m <= F_max_5_m + 1e-12
-    # Verify per-mode excitations and trans-horizon correlators directly from sigma_diag for ALL 5 modes!
     tot_exc_5_m = 0.0
     for k_mode in range(M5):
         bit = 1 << (M5 - 1 - k_mode)
-        # On span{|n, n>}, single-mode reduced state on {|00>, |11>}:
         rho00 = sum(sigma_diag[n, n] for n in range(K5) if (n & bit) == 0)
         rho11 = sum(sigma_diag[n, n] for n in range(K5) if (n & bit) != 0)
         rho01 = sum(sigma_diag[n, n | bit] for n in range(K5) if (n & bit) == 0)
-        # <N_a+ + N_a-> = 2 * (s^2 rho00 + c^2 rho11 - 2 c s Re(rho01))
         exc_k = float(np.real(2.0 * (p1_r * rho00 + p0_r * rho11 - 2.0 * c_r * s_r * np.real(rho01))))
-        corr_k = float(np.real(rho01))  # <b_k^dag tb_k^dag> = Re(rho01) on span{|n, n>}
+        corr_k = float(np.real(rho01))
         tot_exc_5_m += exc_k
         if k_mode < 4:
             assert abs(exc_k) < 1e-13
@@ -587,17 +840,15 @@ def verify_theorem_2(rng: np.random.Generator) -> None:
         else:
             assert abs(corr_k) < 1e-13
     assert tot_exc_5_m < 0.81 * c2s2_r * M5
-    # Large-M reviewer counterexample (M = 100 and M = 1000)
-    excess_rev = S1_r - 0.8 * math.log(1.0 / p1_r)  # = 0.049333 per mode
-    f_approx_max = (0.8 * math.log(1.0 / p1_r)) / S1_r  # = 0.928310
-    lb_rev_mode, lam_rev = gibbs_lb_per_mode(excess_rev, lambda l: fermion_logZ_plus_bwn(l, p1_r))
-    # Verify Theorem 2(b) small-delta asymptotic scaling: delta^2 / (2 (bw)^2 c^2 s^2)
+
+    excess_rev = S1_r - 0.8 * math.log(1.0 / p1_r)
+    f_approx_max = (0.8 * math.log(1.0 / p1_r)) / S1_r
+    lb_rev_mode, _ = gibbs_lb_per_mode(excess_rev, lambda l: fermion_logZ_plus_bwn(l, p1_r))
     bw_r = math.log(p0_r / p1_r)
     delta_tiny = 1e-4
     lb_tiny, _ = gibbs_lb_per_mode(delta_tiny, lambda l: fermion_logZ_plus_bwn(l, p1_r))
     asymp_tiny = (delta_tiny**2) / (2.0 * (bw_r**2) * c2s2_r)
     assert abs(lb_tiny - asymp_tiny) / asymp_tiny < 0.05
-    # Sharper exterior-thermal entropy bound 2 * h2^{-1}(excess_rev / 2) for reviewer's counterexample
     res_inv = minimize_scalar(lambda nu: (2.0 * h2(nu) - excess_rev)**2, bounds=(1e-9, 0.5), method="bounded")
     lb_rev_therm_ext = 2.0 * float(res_inv.x)
     assert lb_rev_therm_ext > lb_rev_mode and lb_rev_therm_ext < exc_unp_zero / M5
@@ -606,24 +857,22 @@ def verify_theorem_2(rng: np.random.Generator) -> None:
         ln_exp_mSth = -M_rev * S1_r
         assert ln_alpha_rev > ln_exp_mSth
         F_joint_rev = (p0_r**2 + p1_r**2) ** (0.2 * M_rev)
-        # Compare with Theorem 2(a) ceiling F_max(alpha)
         log_pk = np.array([(M_rev - k) * math.log(p0_r) + k * math.log(p1_r) for k in range(M_rev + 1)])
         log_cb = np.array([math.lgamma(M_rev + 1) - math.lgamma(k + 1) - math.lgamma(M_rev - k + 1) for k in range(M_rev + 1)])
         wt_k = np.exp(log_cb + log_pk)
         F_max_rev = float(np.sum(wt_k * np.minimum(1.0, np.exp(np.clip(log_pk - ln_alpha_rev, -700, 100)))))
         assert F_joint_rev <= F_max_rev + 1e-12
         assert F_max_rev < 0.05 if M_rev == 100 else F_max_rev < 1e-10
-    print(f"  2D Reviewer counterexample (p1=0.45, 80% paired / 20% unpaired):")
+    print(f"  2D Intermediate-regime counterexample (p1=0.45, 80% paired / 20% unpaired):")
     print(f"     M=5 exact (D=20^5): alpha=0.45^4={alpha5_ex:.6f} > e^(-S_th)={exp_mSth5:.6f}, "
           f"exc_deph={exc_unp_deph:.4f}=0.8 c^2s^2 M (exc_|0>={exc_unp_zero:.4f}=0.7636 c^2s^2 M) << 2 c^2s^2 M={2*c2s2_r*M5:.4f}")
     print(f"     M=5 dense matrix (D={D5_mat}, dC={dC5_m}): alpha={alpha5_m:.6f} > e^(-S_th)={math.exp(-S_th_5_m):.6f}, "
           f"F_vac,A=1.0, F_vac_joint={F_vac_joint_m:.4f} <= F_max={F_max_5_m:.4f}, paired <b^d tb^d>=c*s={corr_paired:.6f}")
-    print(f"     Large-M: (S-S_C)/M={0.8*math.log(1/p1_r):.6f} < S_th/M={S1_r:.6f} (excess={excess_rev:.6f}), "
-          f"Thm 2(c) approx smooth cap={100*f_approx_max:.2f}%, Thm 2(b) Gibbs LB={lb_rev_mode:.6f} ({lb_rev_mode/c2s2_r:.4f} c^2s^2), "
+    print(f"     Large-M: excess={excess_rev:.6f}/mode, Thm 2(c) approx smooth cap={100*f_approx_max:.2f}%, "
+          f"Thm 2(b) Gibbs LB={lb_rev_mode:.6f} ({lb_rev_mode/c2s2_r:.4f} c^2s^2), "
           f"thermal-ext LB={lb_rev_therm_ext:.6f} ({lb_rev_therm_ext/c2s2_r:.4f} c^2s^2)")
 
     # --- 2E. Theorem 2(b): Universal Entropy-Excitation Trade-Off (Fermions & Bosons, Ideal & Non-Commuting) ---
-    # 2E.1 Verify closed-form bosonic Gibbs Z_k(lam) against exact angular-momentum-block Fock diagonalization
     for bw in [0.6, 1.2, 2.0]:
         x = math.exp(-bw)
         c2, s2 = 1.0 / (1.0 - x), x / (1.0 - x)
@@ -636,12 +885,11 @@ def verify_theorem_2(rng: np.random.Generator) -> None:
                 np_arr = np.arange(nmin_p, nmin_p + sz, dtype=float)
                 nm_arr = np.arange(nmin_m, nmin_m + sz, dtype=float)
                 diag = (lam + bw * c2) * np_arr + (lam + bw * s2) * nm_arr + bw * s2
-                off = bw * cs * np.sqrt((np_arr[:-1] + 1.0) * (nm_arr[:-1] + 1.0))
-                ev = np.linalg.eigvalsh(np.diag(diag) + np.diag(off, 1) + np.diag(off, -1))
+                off_d = bw * cs * np.sqrt((np_arr[:-1] + 1.0) * (nm_arr[:-1] + 1.0))
+                ev = np.linalg.eigvalsh(np.diag(diag) + np.diag(off_d, 1) + np.diag(off_d, -1))
                 Z_num += float(np.sum(np.exp(-ev)))
             Z_exact = math.exp(boson_logZ_plus_bwn(lam, bw) - bw * s2)
             assert abs(Z_num - Z_exact) / Z_exact < 1e-12
-    # Evaluate bosonic Gibbs LB at bw = 1.0 (S_th(1) = (1+s^2)ln(1+s^2) - s^2 ln s^2)
     bw_test = 1.0
     x_bt = math.exp(-bw_test)
     s2_bt = x_bt / (1.0 - x_bt)
@@ -649,9 +897,8 @@ def verify_theorem_2(rng: np.random.Generator) -> None:
     lb_bos_20, _ = gibbs_lb_per_mode(0.2 * S1_bos, lambda l: boson_logZ_plus_bwn(l, bw_test))
     assert lb_bos_20 > 0.0
 
-    # 2E.2 30 random exact-exterior-matching UCP maps + random subspaces (M=2 fermions, D=400)
     p1s_2 = [0.45, 0.40]
-    ps_2 = np.array([0.55*0.6, 0.55*0.4, 0.45*0.6, 0.45*0.4])
+    ps_2 = np.array([0.55 * 0.6, 0.55 * 0.4, 0.45 * 0.6, 0.45 * 0.4])
     D_2 = 400
     Ds_2 = np.round(ps_2 * D_2).astype(int)
     assert Ds_2.sum() == D_2 and np.allclose(Ds_2 / D_2, ps_2, atol=1e-15)
@@ -670,18 +917,18 @@ def verify_theorem_2(rng: np.random.Generator) -> None:
     Na_m0, Na_m1 = single_mode_Na(p1s_2[0]), single_mode_Na(p1s_2[1])
     Na_2tot = np.zeros((16, 16), dtype=complex)
     for b0 in range(2):
-        for b1 in range(2):
+        for b1_i in range(2):
             for t0 in range(2):
                 for t1 in range(2):
-                    r = (b0*2 + b1)*4 + (t0*2 + t1)
+                    r = (b0 * 2 + b1_i) * 4 + (t0 * 2 + t1)
                     for b0p in range(2):
                         for t0p in range(2):
-                            c_idx = (b0p*2 + b1)*4 + (t0p*2 + t1)
-                            Na_2tot[r, c_idx] += Na_m0[b0*2 + t0, b0p*2 + t0p]
+                            c_idx = (b0p * 2 + b1_i) * 4 + (t0p * 2 + t1)
+                            Na_2tot[r, c_idx] += Na_m0[b0 * 2 + t0, b0p * 2 + t0p]
                     for b1p in range(2):
                         for t1p in range(2):
-                            c_idx = (b0*2 + b1p)*4 + (t0*2 + t1p)
-                            Na_2tot[r, c_idx] += Na_m1[b1*2 + t1, b1p*2 + t1p]
+                            c_idx = (b0 * 2 + b1p) * 4 + (t0 * 2 + t1p)
+                            Na_2tot[r, c_idx] += Na_m1[b1_i * 2 + t1, b1p * 2 + t1p]
 
     min_ent_margin = 1e9
     min_gibbs_margin = 1e9
@@ -703,9 +950,9 @@ def verify_theorem_2(rng: np.random.Generator) -> None:
         sigma = np.zeros((16, 16), dtype=complex)
         for n in range(4):
             for m in range(4):
-                sigma[n*4:(n+1)*4, m*4:(m+1)*4] = (Ms[n] @ Ms[m].conj().T) / dC
+                sigma[n * 4:(n + 1) * 4, m * 4:(m + 1) * 4] = (Ms[n] @ Ms[m].conj().T) / dC
         S_sig = vn_entropy(sigma)
-        S_tB_B = sum(qs[n] * vn_entropy(sigma[n*4:(n+1)*4, n*4:(n+1)*4] / qs[n]) for n in range(4) if qs[n] > 1e-15)
+        S_tB_B = sum(qs[n] * vn_entropy(sigma[n * 4:(n + 1) * 4, n * 4:(n + 1) * 4] / qs[n]) for n in range(4) if qs[n] > 1e-15)
         rhs = math.log(dC) - S_2 - float(np.sum(qs * np.log(ps_2)))
         min_ent_margin = min(min_ent_margin, (S_sig - S_tB_B) - rhs)
         assert (S_sig - S_tB_B) >= rhs - 1e-12
@@ -715,7 +962,6 @@ def verify_theorem_2(rng: np.random.Generator) -> None:
             min_gibbs_margin = min(min_gibbs_margin, Na_val - rhs_g)
             assert Na_val >= rhs_g - 1e-12
 
-    # 2E.3 Non-commuting Theorem 2(b) with tau-pinching ([Pi_E, hat_Pi_n] != 0 and Phi_n != hat_Pi_n)
     S_nc = math.log(D_nc)
     for eps_comm in [0.0, 0.05, 0.15]:
         U_rot = expm(1j * eps_comm * random_hermitian(rng, dim_full))
@@ -768,7 +1014,7 @@ def verify_theorem_3(rng: np.random.Generator) -> None:
     D_Emw = int(round(r * D_E))
     D_leak = 20
     dim = D_E + D_Emw + D_leak
-    Pi_E = np.diag([1.0]*D_E + [0.0]*(D_Emw + D_leak))
+    Pi_E = np.diag([1.0] * D_E + [0.0] * (D_Emw + D_leak))
 
     tb_dag_sat = np.zeros((dim, dim), dtype=complex)
     tb_dag_sat[D_E:D_E + D_Emw, :D_E][:D_Emw, :D_Emw] = np.eye(D_Emw)
@@ -780,7 +1026,7 @@ def verify_theorem_3(rng: np.random.Generator) -> None:
     assert abs(op_sat - 1.0) < 1e-14
     print(f"  3A Bosonic saturation (eta_H=0, r={r}): ||[tb,tb^d]-I||_1/D={tr_sat:.6f} == 1-r={1-r:.6f}, ||.||_inf={op_sat:.6f} == 1.0")
 
-    P_C_sat = np.diag([1.0]*D_Emw + [0.0]*(dim - D_Emw))
+    P_C_sat = np.diag([1.0] * D_Emw + [0.0] * (dim - D_Emw))
     assert np.linalg.norm(P_C_sat @ (tb_sat @ tb_dag_sat - tb_dag_sat @ tb_sat - np.eye(dim)) @ P_C_sat) < 1e-14
     print(f"  3B Code-subspace saturation at alpha = r = {r}: exact CCR on dC={D_Emw} states")
 
@@ -789,8 +1035,8 @@ def verify_theorem_3(rng: np.random.Generator) -> None:
         assert r_test < phi_inv
         d_low = int(round(r_test * D_E))
         dim_t = D_E + d_low + D_leak
-        Pi_Et = np.diag([1.0]*D_E + [0.0]*(d_low + D_leak))
-        Pi_lt = np.diag([0.0]*D_E + [1.0]*d_low + [0.0]*D_leak)
+        Pi_Et = np.diag([1.0] * D_E + [0.0] * (d_low + D_leak))
+        Pi_lt = np.diag([0.0] * D_E + [1.0] * d_low + [0.0] * D_leak)
         for leak in [0.0, 0.2, 0.4]:
             A = np.zeros((dim_t, dim_t), dtype=complex)
             A[D_E:D_E + d_low, :D_E] = random_complex_matrix(rng, d_low, D_E)
@@ -814,7 +1060,6 @@ def verify_theorem_3(rng: np.random.Generator) -> None:
 def verify_theorem_4(rng: np.random.Generator) -> None:
     print("\n[Suite 4] Theorem 4: Constructive Finite-S Polar/Modular Recovery & Approximate-Factorization Stability")
 
-    # 4A Exact spectral inequality
     xs_grid = np.linspace(-1.0, 10.0, 2000)
     ts_grid = np.sqrt(1.0 + xs_grid)
     lhs_grid = ts_grid - (1.0 + 0.5 * xs_grid - 0.5 * xs_grid**2)
@@ -823,9 +1068,8 @@ def verify_theorem_4(rng: np.random.Generator) -> None:
     assert np.min(lhs_grid) >= -1e-14
     print("  4A Exact spectral inequality sqrt(1+x) >= 1 + x/2 - x^2/2 (x >= -1): verified")
 
-    # 4B Exact direct-sum non-degenerate shells (2 fermions & 1 truncated boson)
     for stat_label, ps_raw in [
-        ("2 Fermions (x=0.5, 0.35)", np.array([(0.5**n0/1.5)*(0.35**n1/1.35) for n0 in [0, 1] for n1 in [0, 1]])),
+        ("2 Fermions (x=0.5, 0.35)", np.array([(0.5**n0 / 1.5) * (0.35**n1 / 1.35) for n0 in [0, 1] for n1 in [0, 1]])),
         ("1 Trunc. Boson (Nmax=3, x=0.45)", np.array([0.45**n for n in range(4)])),
     ]:
         ps_raw = ps_raw / ps_raw.sum()
@@ -886,7 +1130,6 @@ def verify_theorem_4(rng: np.random.Generator) -> None:
                 print(f"  4B [{stat_label}, D={D}]: E[1-<Omega|psi>]={emp_inf:.6f} <= bnd={bnd_inf:.6f} (asymp={asymp_inf:.6f}), "
                       f"2pt_err={np.mean(corr2_err):.5f}, 4pt_err={np.mean(corr4_err):.5f}")
 
-    # 4C Exact direct-sum degenerate tensor-product shells (D=600, K=4)
     K_deg, D_rem = 4, 150
     D_tp = K_deg * D_rem
     errs_deg = []
@@ -925,21 +1168,16 @@ def verify_theorem_4(rng: np.random.Generator) -> None:
     print(f"  4C Degenerate tensor-product shells (D={D_tp}, K={K_deg}): exact CAR & locality verified; "
           f"E[1-<Omega|psi>]={emp_deg:.6f} <= bnd={bnd_deg:.6f} (asymp={asymp_deg:.6f})")
 
-    # 4D Theorem 4(b): Perturbed / Approximate Direct-Sum Factorization Stability
-    # Exact ambient space H_amb = C^2_B (x) H_rem where H_rem = H_rem(E) (+) H_rem(E-w) = C^{D0_4d} (+) C^{D1_4d} (dim_rem = D0+D1 = 200)
-    # Ideal direct-sum band H_E^id = |0>_B (x) H_rem(E) (+) |1>_B (x) H_rem(E-w) of dim D = 200 inside dim_4d = 400!
     D0_4d, D1_4d = 110, 90
     D_4d = D0_4d + D1_4d
     D_rem_4d = D_4d
     dim_4d = 2 * D_rem_4d
     b_id = np.zeros((dim_4d, dim_4d), dtype=complex)
     b_id[:D_rem_4d, D_rem_4d:] = np.eye(D_rem_4d)
-    # Ideal band H_E^id: |0> (x) {0..D0-1} and |1> (x) {D0..D0+D1-1} (strictly orthogonal remainder energy shells!)
     id_idx = list(range(D0_4d)) + list(range(D_rem_4d + D0_4d, D_rem_4d + D0_4d + D1_4d))
     U_id = np.eye(dim_4d)[:, id_idx]
     Pi_E_id = U_id @ U_id.conj().T
 
-    # Perturb BOTH Pi_E (breaking exact direct sum / [H, N_b]=0) AND exterior operator b_phys (GFF/factorization error)
     U_band = expm(1j * 0.03 * random_hermitian(rng, dim_4d))
     U_phys = U_band @ U_id
     Pi_E_phys = U_phys @ U_phys.conj().T
@@ -962,16 +1200,14 @@ def verify_theorem_4(rng: np.random.Generator) -> None:
         z = rng.standard_normal(D_4d) + 1j * rng.standard_normal(D_4d)
         z /= np.linalg.norm(z)
         psi_phys = U_phys @ z
-        psi_0 = W_polar.conj().T @ psi_phys  # exact Haar-uniform on H_E^id!
+        psi_0 = W_polar.conj().T @ psi_phys
         vec_dists.append(float(np.linalg.norm(psi_phys - psi_0)))
         v0 = psi_0[:D_rem_4d]
         v1 = psi_0[D_rem_4d:]
         q0, q1 = float(np.vdot(v0, v0).real), float(np.vdot(v1, v1).real)
-        # Because H_rem(E) _|_ H_rem(E-w), chi0 _|_ chi1 exactly (Gamma = I_2)!
         e0, e1 = v0 / math.sqrt(q0), v1 / math.sqrt(q1)
         assert abs(np.vdot(e0, e1)) < 1e-13
         if trial == 0:
-            # Verify exterior-interior anticommutator stability: ||{b_phys, tb^(psi)}||_inf <= 2 ||b_phys - b_id||_inf
             tb_rem = np.outer(e0, e1.conj())
             sign_b = np.diag([1.0, -1.0])
             TB_full = np.kron(sign_b, tb_rem)
@@ -984,7 +1220,6 @@ def verify_theorem_4(rng: np.random.Generator) -> None:
         pair_errs.append(abs(val_phys - target_pair))
     mean_dist = float(np.mean(vec_dists))
     mean_err = float(np.mean(pair_errs))
-    # For orthogonal shells (m_n = 1), exact Thm 4(a) term is 2 * sqrt((K - 1)/(D + 1)) <= 2 * sqrt((K^2 - 1)/D)
     pert_bnd = 2.0 * math.sqrt((2 - 1) / (D_4d + 1)) + 2.0 * eps_band + eps_op
     assert mean_dist <= eps_band + 1e-3
     assert mean_err <= pert_bnd
@@ -1045,19 +1280,16 @@ def verify_short_distance_hadamard(rng: np.random.Generator) -> None:
     mean_Na_rec = float(np.mean(Na_sum_errs))
     assert mean_G_err < 0.03 * abs(G_HH)
     assert mean_Na_rec < 0.01 * firewall_lb
-    # Partial-smoothness contrast: 3 of 4 modes paired (modes 0,1,2), mode 3 uncorrelated -> retains G_HH_partial > 0!
     G_partial = complex(np.sum((f_ext[:3].conj() * f_int[:3].conj() + f_ext[:3] * f_int[:3]) * (cs[:3] * ss[:3])))
     print(f"  5A Trans-horizon 2-pt correlator (M={M}, D={D}): G_HH={G_HH.real:.6f}, "
-          f"full-band linear_mc=0.0, partial(3/4 paired)={G_partial.real:.6f}, "
+          f"full-band local linear_mc=0.0, partial(3/4 paired)={G_partial.real:.6f}, "
           f"Thm4 Haar-typical mean |G_psi - G_HH|={mean_G_err:.6f} ({100*mean_G_err/abs(G_HH):.2f}%)")
-    print(f"  5B Total infalling excitation: full-band linear LB={firewall_lb:.6f} vs Thm4 Haar-typical mean={mean_Na_rec:.6f}")
+    print(f"  5B Total infalling excitation: full-band local linear LB={firewall_lb:.6f} vs Thm4 Haar-typical mean={mean_Na_rec:.6f}")
 
 
 def verify_theorem_5(rng: np.random.Generator) -> None:
     print("\n[Suite 6] Theorem 5: Non-Commuting Covering Bound & State-Dependence Sensitivity")
 
-    # 6A Non-commuting chart-covering bound: L >= eta * (sqrt(1-eps) - sqrt(eps_ext) - sqrt(eta_b) - delta_th)_+^2 * e^{S_2(B)}
-    # Test on explicit non-commuting parameters: M=20 identical fermions p1=0.45 => S_2(1) = -ln(0.505) = 0.683197
     p1_c = 0.45
     S2_1 = -math.log(p1_c**2 + (1.0 - p1_c)**2)
     M_c = 20
@@ -1070,11 +1302,10 @@ def verify_theorem_5(rng: np.random.Generator) -> None:
     factor_nc = max(0.0, math.sqrt(1.0 - eps_vac) - math.sqrt(eps_ext_c) - math.sqrt(eta_b_c) - delta_th_c)**2
     L_min_nc = eta_cov * factor_nc * math.exp(S2_B)
     L_min_id = eta_cov * (1.0 - eps_vac) * math.exp(S2_B)
-    assert L_min_nc > 4.0e5  # exponential in M even with O(1) non-commuting errors (eps_ext=eta_b=0.01)!
+    assert L_min_nc > 4.0e5
     print(f"  6A Non-commuting covering bound (M={M_c}, p1={p1_c}, eps_ext=eta_b=0.01, delta_th=0.02): "
           f"L >= {L_min_nc:.1f} (ideal {L_min_id:.1f}, e^S2={math.exp(S2_B):.1f})")
 
-    # 6B Exact phase-shift excitation, Lipschitz blowup 1/s_k = sqrt(e^{bw} - sigma), & approx-vacuum tolerance +-2*sqrt(eps)/s_k
     for stat in ["fermion", "boson"]:
         for bw in [0.5, 1.5, 3.0, 5.0]:
             x = math.exp(-bw)
@@ -1117,14 +1348,12 @@ def verify_theorem_5(rng: np.random.Generator) -> None:
                     if phi == 1e-3:
                         assert abs(op_jump / ray_dist - target_lip) / target_lip < 1e-4
 
-    # 6C Approximate-vacuum jump tolerance: | ||(tb_phi^d - tb^d)|psi_phi>|| - 2|sin(phi/2)|c*sqrt(<Nb>)/s | <= 2*sqrt(eps)/s
     bw_t = 1.5
     x_t = math.exp(-bw_t)
     c_t, s_t = 1.0 / math.sqrt(1.0 + x_t), math.sqrt(x_t / (1.0 + x_t))
     b_t = np.zeros((4, 4), dtype=complex); b_t[0, 2] = 1.0; b_t[1, 3] = 1.0
     tb_t = np.zeros((4, 4), dtype=complex); tb_t[0, 1] = 1.0; tb_t[2, 3] = -1.0
     Nb_t = b_t.conj().T @ b_t
-    # Perturb |psi_vac> by small admixture of |0,1> (which has N_a+ = 1!)
     psi_approx = np.array([c_t, 0.05, 0.0, s_t], dtype=complex)
     psi_approx /= np.linalg.norm(psi_approx)
     ap_t = c_t * b_t - s_t * tb_t.conj().T
@@ -1141,7 +1370,6 @@ def verify_theorem_5(rng: np.random.Generator) -> None:
         center = 2.0 * abs(math.sin(phi / 2.0)) * c_t * math.sqrt(n_b_app) / s_t
         assert abs(jump - center) <= 2.0 * math.sqrt(eps_max) / s_t + 1e-12
 
-    # 6D High-frequency fermionic parity flip (bw = 6.0, phi = pi)
     bw_hi = 6.0
     x_hi = math.exp(-bw_hi)
     c_hi, s_hi = 1.0 / math.sqrt(1.0 + x_hi), math.sqrt(x_hi / (1.0 + x_hi))

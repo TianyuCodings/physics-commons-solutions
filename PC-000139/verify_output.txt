@@ -4,14 +4,16 @@ BLOCK 1: Analytic Variational Theorems 1 & 2 for Local I_C[w] and WKB I[w]
 C(0)=0.562500 (9/16), C(1/3)=1.000000 (1), C(1)=g(1)=1.273240 (4/pi)
 C(-0.30)=9.303e-06, C(-0.33)=9.887e-54 (overflow-safe gammaln)
 min_[0.5,1) d/dp ln g(p) = 1.618157 (exact 4 ln 2 - 2 gamma_E; d^2/dp^2 ln g >= pi^2/3 = 3.2899 > 0) > 2(ln 2 - gamma_E) = 0.231863 > 0
-Corollary 1.1 (red tensor tilt n_t in [-0.01, 0]) verified: d/dp ln g_{n_t}(p) >= 1.618 > 0.
+Corollary 1.1 (red tensor tilt n_t in [-0.01, 0]) verified: d/dp ln g_{n_t}(p) >= 1.618157 > 0.
 2,000 random causal histories on [0, 1] (w_bar=0.60, N_re=10, X0=8.0): ALL 2,000 PASS!
   WKB I[w]:  Floor=2979.96 < Min(stiff->m)=2981.43 < Const=5214.93 < Max(m->stiff)=242640.71
   Local I_C: Floor=3794.20 < Stiff->m=3795.73 < Const=6043.18 < M->stiff=252160.95
   Ratio I_C[stiff->m]/I_C[const] = 0.6281 (const is 1.5921x larger); 929/2000 beat const-w.
 2,000 random causal histories on [-0.30, 1] (w_bar=0.60, N_re=10, X0=8.0): ALL 2,000 PASS!
   Local I_C: Floor=3794.20 < Stiff->(-0.3)=3795.47 < Const=6043.18 < (-0.3)->stiff=1312858.72; 914/2000 beat const-w.
-I_C[w] convexity nuance at switching corner (N_re=2.0, w_min=-0.30, X0=1.075): stiff->soft=3.424358 vs corner-smoothed=3.419485 (diff=-0.004873, still > Floor=2.457343).
+I_C[w] corner-smoothing nuance (N_re=2.0, w_min=-0.30, X0=1.075): stiff->soft=3.424358 vs smoothed=3.419485 (diff=-4.873215e-03, still > Floor=2.457343).
+I_C[w] corner-smoothing nuance (N_re=2.0, w_min=+0.00, X0=1.600): stiff->soft=5.889170 vs smoothed=5.888814 (diff=-3.557016e-04, still > Floor=5.033157).
+I_C[w] corner-smoothing nuance (N_re=10.0, w_min=+0.00, X0=8.000): stiff->soft=3795.726369 vs smoothed=3795.726354 (diff=-1.449918e-05, still > Floor=3794.200351).
 
 ==============================================================================
 BLOCK 2: Exact Tensor Mode Equation (Reviewer Cases, Asymptotics, KKT & BD QFT)
@@ -26,23 +28,23 @@ BLOCK 2: Exact Tensor Mode Equation (Reviewer Cases, Asymptotics, KKT & BD QFT)
   (3.0, 0.7) smooth (delta=0.22): ODE/I_C   = 0.87542 | ODE/[g1*Delta(e^X)]   = 0.97461 | I_C/[g1*Delta(e^X)] = 1.11330
 
 2C. Unbounded Bulk Breakdown Proof: Periodic w1=1, w2=-1/3^+ (fixed Delta X = 3.0):
-  N2= 0.7, N1= 2.20: Exact/[g1*Delta(e^X)] = 0.82288 | Analytic integral = 0.81372 | 0.5*sqrt(pi/N2)/(1-e^-3) = 1.11474
-  N2= 2.0, N1= 3.50: Exact/[g1*Delta(e^X)] = 0.59803 | Analytic integral = 0.59239 | 0.5*sqrt(pi/N2)/(1-e^-3) = 0.65949
-  N2= 5.0, N1= 6.50: Exact/[g1*Delta(e^X)] = 0.39688 | Analytic integral = 0.40092 | 0.5*sqrt(pi/N2)/(1-e^-3) = 0.41710
-  N2=10.0, N1=11.50: Exact/[g1*Delta(e^X)] = 0.28633 | Analytic integral = 0.28931 | 0.5*sqrt(pi/N2)/(1-e^-3) = 0.29493
-  N2=20.0, N1=21.50: Exact/[g1*Delta(e^X)] = 0.20535 | Analytic integral = 0.20658 | 0.5*sqrt(pi/N2)/(1-e^-3) = 0.20855
+  N2= 0.7, N1= 2.20: Exact/[g1*Delta(e^X)] = 0.82289 | Analytic integral = 0.81372 | 0.5*sqrt(pi/N2)/(1-e^-3) = 1.11474
+  N2= 2.0, N1= 3.50: Exact/[g1*Delta(e^X)] = 0.59804 | Analytic integral = 0.59239 | 0.5*sqrt(pi/N2)/(1-e^-3) = 0.65949
+  N2= 5.0, N1= 6.50: Exact/[g1*Delta(e^X)] = 0.39686 | Analytic integral = 0.40092 | 0.5*sqrt(pi/N2)/(1-e^-3) = 0.41710
+  N2=10.0, N1=11.50: Exact/[g1*Delta(e^X)] = 0.28624 | Analytic integral = 0.28931 | 0.5*sqrt(pi/N2)/(1-e^-3) = 0.29493
+  N2=20.0, N1=21.50: Exact/[g1*Delta(e^X)] = 0.20498 | Analytic integral = 0.20658 | 0.5*sqrt(pi/N2)/(1-e^-3) = 0.20855
 
 2D. Full Integral [k_re, k_end] Exact Mode-Equation Tests (X0 = 8.0, N_re = 10, w_bar = 0.60):
   History                                | Cl/g1_fl  | dS-BD/g1_fl | I_C/g1_fl | Cl/I_C  
   -------------------------------------------------------------------------------------
   Pure kination w=1 (N=4)                |   1.14775 |     0.88007 |   1.00000 |  1.14775
-  Stiff->matter (6.0, 4.0) [MIN]         |   1.14819 |     0.88052 |   1.00040 |  1.14773
+  Stiff->matter (6.0, 4.0)               |   1.14819 |     0.88052 |   1.00040 |  1.14773
   Stiff->(-0.3) (6.923, 3.077)           |   1.14812 |     0.88044 |   1.00033 |  1.14773
   Alternating (1,1.0),(-0.3,0.7)->rem    |   1.44128 |     1.16922 |   1.37683 |  1.04681
   Alternating (1,0.5),(-0.3,0.5)->rem    |   1.61777 |     1.25954 |   1.58388 |  1.02139
-  Constant w=0.60 (Dorsch 2606.28502)    |   1.83498 |     1.51067 |   1.59274 |  1.15209
-  Rad->stiff (6.0, 4.0)                  |   6.05395 |     5.66097 |   5.71397 |  1.05950
-  Matter->stiff (4.0, 6.0) [MAX]         |  57.17727 |    56.40812 |  66.45958 |  0.86033
+  Constant w=0.60 (Sec. V base)          |   1.83498 |     1.51067 |   1.59274 |  1.15209
+  Rad->stiff (6.0, 4.0) [Sec. V]         |   6.05395 |     5.66097 |   5.71397 |  1.05950
+  Matter->stiff (4.0, 6.0) [Sec. V]      |  57.17727 |    56.40812 |  66.45958 |  0.86033
   Full-integral ratio Constant / Stiff->matter: 1.598x (classical), 1.716x (sharp dS BD).
   KKT functional-derivative check (40 bins): stiff-first locally optimal at X0=8.0 across classical & dS-BD (w_min in {0, -0.3}); small-X0 (N=2, X0=1.08, w_min=-0.3) exhibits corner-smoothing violation (max_stiff_g=1.033 > min_soft_g=1.030).
   2D dip search (1, N1)->(-1/3, N2)->(1, 7-N1)->(-1/3, 3-N2): 0/30 dips beat stiff-first (both classical & dS-BD).
@@ -51,12 +53,12 @@ BLOCK 2: Exact Tensor Mode Equation (Reviewer Cases, Asymptotics, KKT & BD QFT)
   History                   | Exact (k<=0.5) | Local I_C (<=0.5) | Exact/I_C
   -------------------------------------------------------------------------
   pure_stiff (w=1)          |        1991.64 |           1896.46 |    1.0502
-  stiff->matter (MIN)       |        1995.14 |           1897.99 |    1.0512
+  stiff->matter             |        1995.14 |           1897.99 |    1.0512
   smooth_stiff->matter      |        2001.69 |           1897.65 |    1.0548
   oscillatory (w_bar=0.6)   |        2803.93 |           2698.26 |    1.0392
   constant (w=0.6)          |        4249.03 |           4066.10 |    1.0450
-  rad->stiff (Dorsch)       |       19786.77 |          19613.71 |    1.0088
-  matter->stiff (MAX)       |      211756.70 |         249645.77 |    0.8482
+  rad->stiff (Sec. V)       |       19786.77 |          19613.71 |    1.0088
+  matter->stiff (Sec. V)    |      211756.70 |         249645.77 |    0.8482
   7-history hierarchy verified: constant-w is 2.13x ABOVE stiff->matter; matter->stiff is 106x ABOVE.
 
 2F. Smooth de Sitter -> Pure Kination BD QFT (all k vs k <= k_end):
@@ -86,7 +88,7 @@ Multi-Family Bunch-Davies QFT Verification (smooth dN_t=0.25 -> pure kination, N
   Range across all 4 families: BD_all/Floor = 3.72--6.28x (k<=k_end: 2.26--4.99x; tightens N_*^max by 0.33--0.46 e-folds).
 
 ==============================================================================
-BLOCK 3: 2025-2026 Delta N_eff Bounds & Exact Theorem 3 Universal Ceiling (I_C[w])
+BLOCK 3: 2025-2026 Delta N_eff Bounds & Exact Theorem 3 Expansion Ceiling (I_C[w])
 ==============================================================================
   SO goal (sigma=0.05, fid SM)    : dNeff < 0.0980 (95%) | K = 61.6639 | f_end^max = 4.662e+10 Hz
   CMB-SPA (2506.20707)            : dNeff < 0.1309 (95%) | K = 61.7364 | f_end^max = 5.012e+10 Hz
@@ -105,20 +107,20 @@ Theorem 3 exact cancellation verified to <1e-8 across g_* in {10.75, 106.75, 228
   SM thermodynamics boost C_g(T_BBN=5.96 MeV) / C_g(T>=10 TeV) = 2.1496x
 
 Starobinsky (alpha=1) T_re^min(w_bar) [GeV] under I_C[w] for P-ACT-LB-DHe (dNeff < 0.1374), T_BBN = 5.96 MeV:
-w_bar  | Const (g=106.75)   | Const (SM g*)      | MIN stiff->m (SM)  | Const/MIN | MAX m->stiff (SM) 
-----------------------------------------------------------------------------------------------------
-  0.55 |    5.960e-03 (BBN) |    5.960e-03 (BBN) |    5.960e-03 (BBN) |      1.00 |    9.838e+02      
-  0.58 |    5.960e-03 (BBN) |    5.960e-03 (BBN) |    5.960e-03 (BBN) |      1.00 |    2.507e+03      
-  0.60 |    8.392e-03       |    4.498e-02       |    2.298e-02       |      1.96 |    4.443e+03      
-  0.65 |    1.431e+00       |    1.788e+00       |    1.148e+00       |      1.56 |    1.594e+04      
-  0.70 |    6.112e+01       |    6.464e+01       |    4.746e+01       |      1.36 |    4.767e+04      
-  0.80 |    1.024e+04       |    1.024e+04       |    8.777e+03       |      1.17 |    2.823e+05      
-  0.90 |    2.863e+05       |    2.863e+05       |    2.702e+05       |      1.06 |    1.101e+06      
-  1.00 |    2.975e+06       |    2.975e+06       |    2.975e+06       |      1.00 |    2.975e+06      
+w_bar  | Const (g=106.75)   | Const (SM g*)      | Stiff->m (SM)      | Const/S->m | M->stiff (SM)     
+-----------------------------------------------------------------------------------------------------
+  0.55 |    5.960e-03 (BBN) |    5.960e-03 (BBN) |    5.960e-03 (BBN) |       1.00 |    9.838e+02      
+  0.58 |    5.960e-03 (BBN) |    5.960e-03 (BBN) |    5.960e-03 (BBN) |       1.00 |    2.507e+03      
+  0.60 |    8.392e-03       |    4.498e-02       |    2.298e-02       |       1.96 |    4.443e+03      
+  0.65 |    1.431e+00       |    1.788e+00       |    1.148e+00       |       1.56 |    1.594e+04      
+  0.70 |    6.112e+01       |    6.464e+01       |    4.746e+01       |       1.36 |    4.767e+04      
+  0.80 |    1.024e+04       |    1.024e+04       |    8.777e+03       |       1.17 |    2.823e+05      
+  0.90 |    2.863e+05       |    2.863e+05       |    2.702e+05       |       1.06 |    1.101e+06      
+  1.00 |    2.975e+06       |    2.975e+06       |    2.975e+06       |       1.00 |    2.975e+06      
   w_crit (T_GW = 5.96 MeV) [const, g=106.75, dNeff=0.17       ]: w_crit = 0.5998
   w_crit (T_GW = 5.96 MeV) [const, SM g*, dNeff=0.1374        ]: w_crit = 0.5836
-  w_crit (T_GW = 5.96 MeV) [MIN stiff->m, SM g*, dNeff=0.1374 ]: w_crit = 0.5895
-  w_crit (T_GW = 5.96 MeV) [MIN stiff->m, SM g*, dNeff=0.40   ]: w_crit = 0.6020
+  w_crit (T_GW = 5.96 MeV) [stiff->m, SM g*, dNeff=0.1374     ]: w_crit = 0.5895
+  w_crit (T_GW = 5.96 MeV) [stiff->m, SM g*, dNeff=0.40       ]: w_crit = 0.6020
 
 ==============================================================================
 BLOCK 5: Multi-Model Ceilings (I_C[w]) & Global alpha-Maxima
@@ -247,5 +249,5 @@ Scalar-field kination at k_KD=k_end (2501.17226 + Tensor): dNeff_tot = 2.5 * dNe
   Starobinsky (alpha=1, P-ACT-LB-DHe): N_*^max = 62.23, ns^max = 0.96887 (tension vs P-ACT-LB2: 2.11sig)
 
 ==============================================================================
-ALL ASSERTIONS PASSED SUCCESSFULLY in 84.0 s.
+ALL ASSERTIONS PASSED SUCCESSFULLY in 92.5 s.
 ==============================================================================

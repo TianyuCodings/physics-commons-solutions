@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """
-Verification script for Physics Commons problem PC-000139 (PC-139, Revision of #11511):
+Verification script for Physics Commons problem PC-000139 (PC-139, Revision 2 of #11511):
 1. Analytic variational Theorems 1-3 & Corollary 1.1 for the local constant-w Bessel transfer
    functional I_C[w] and unit-transfer WKB functional I[w] (including 2,000-history stress
-   tests on both [0, 1] and [-0.30, 1] and the corner-smoothing nuance in I_C[w] for w_min < 0).
+   tests on both [0, 1] and [-0.30, 1] and the corner-smoothing nuance in I_C[w] for w_min <= 0,
+   confirming stiff-first is an asymptotic near-minimizer of I_C[w], not its exact minimizer).
 2. Linear tensor perturbation mode equation analysis (piecewise DOP853 ODE solver AND
    independent closed-form 2x2 Bessel transfer matrix):
    - Exact non-local energy evolution law dE_k/dN = (1 - 3w) e^X h_k (h_{k,N} + h_k) and
@@ -31,7 +32,7 @@ import numpy as np
 from scipy.integrate import solve_ivp, quad
 from scipy.interpolate import PchipInterpolator
 from scipy.optimize import brentq, minimize_scalar
-from scipy.special import gammaln, digamma, polygamma, jv, yv
+from scipy.special import gammaln, digamma, polygamma, zeta, jv, yv
 from scipy.stats import norm
 
 t_start = time.time()
@@ -134,9 +135,11 @@ print(f"C(-0.30)={C_w(-0.30):.3e}, C(-0.33)={C_w(-0.33):.3e} (overflow-safe gamm
 p_grid = np.linspace(0.5, 0.9999, 5000)
 dln_g = 1.0 / (1.0 - p_grid) + 2.0 * np.log(2.0 / p_grid) - 2.0 + 2.0 * digamma(p_grid + 0.5)
 d2ln_g = 1.0 / (1.0 - p_grid)**2 - 2.0 / p_grid + 2.0 * polygamma(1, p_grid + 0.5)
+d3ln_g = 2.0 / (1.0 - p_grid)**3 + 2.0 / p_grid**2 + 2.0 * polygamma(2, p_grid + 0.5)
 min_dln_g = float(np.min(dln_g))
 exact_at_half = 4.0 * np.log(2.0) - 2.0 * np.euler_gamma
 analytic_lb = 2.0 * (np.log(2.0) - np.euler_gamma)
+assert np.all(d3ln_g > 18.0 - 4.0 * zeta(3.0)) and (18.0 - 4.0 * zeta(3.0) > 13.0)
 assert np.all(d2ln_g > 0.0) and abs(d2ln_g[0] - np.pi**2 / 3.0) < 1e-12
 assert abs(min_dln_g - exact_at_half) < 1e-12
 assert min_dln_g > analytic_lb > 0.0
@@ -152,8 +155,8 @@ for wmax in [0.40, 0.50, 0.60, 2.0 / 3.0, 0.75, 0.90, 1.00]:
 for nt in [0.0, -0.0005, -0.005, -0.01]:
     p_v = np.linspace(0.5, 1.0 + 0.5 * nt - 1e-4, 2000)
     dln_gnt = 2.0 / (2.0 * (1.0 - p_v) + nt) + 2.0 * np.log(2.0 / p_v) - 2.0 + 2.0 * digamma(p_v + 0.5)
-    assert np.all(dln_gnt > analytic_lb)
-print("Corollary 1.1 (red tensor tilt n_t in [-0.01, 0]) verified: d/dp ln g_{n_t}(p) >= 1.618 > 0.")
+    assert np.all(dln_gnt >= exact_at_half - 1e-12) and np.all(dln_gnt > analytic_lb)
+print("Corollary 1.1 (red tensor tilt n_t in [-0.01, 0]) verified: d/dp ln g_{n_t}(p) >= 1.618157 > 0.")
 
 # 1C. 2,000-history random stress tests at fixed (w_bar = 0.60, N_re = 10, X0 = 8.0) on [0, 1] AND [-0.30, 1]
 def run_mc_stress(w_min_mc, seed):
@@ -236,7 +239,7 @@ res_mc_neg = run_mc_stress(-0.30, 20261229)
 print(f"2,000 random causal histories on [-0.30, 1] (w_bar=0.60, N_re=10, X0=8.0): ALL 2,000 PASS!")
 print(f"  Local I_C: Floor={res_mc_neg[4]:.2f} < Stiff->(-0.3)={res_mc_neg[5]:.2f} < Const={res_mc_neg[6]:.2f} < (-0.3)->stiff={res_mc_neg[7]:.2f}; {res_mc_neg[8]}/2000 beat const-w.")
 
-# 1D. Explicitly verify the subtle nonlinearity/corner-smoothing nuance in I_C[w] for w_min < 0 vs exact bang-bang for I[w]
+# 1D. Explicitly verify the subtle nonlinearity/corner-smoothing nuance in I_C[w] for w_min <= 0 vs exact bang-bang for I[w]
 def eval_IC_bins(w_arr, dN):
     n = len(w_arr)
     Xe = np.zeros(n + 1)
@@ -248,19 +251,27 @@ def eval_IC_bins(w_arr, dN):
         tot += C_w(w) * 0.5 * (1.0 + 3.0 * w) * int_eX
     return Xe[0], tot
 
-n_c = 40
-w_sf_small = np.array([1.0]*25 + [-0.30]*15)  # N_re=2.0, dN=0.05, w_bar=0.5125, X0=1.075
-X0_sm, ic_sf_sm = eval_IC_bins(w_sf_small, 2.0 / n_c)
-best_ic_sm, best_dw_sm = ic_sf_sm, 0.0
-for dw in np.linspace(0.0, 0.65, 131):
-    wt = w_sf_small.copy()
-    wt[24] -= dw; wt[25] += dw
-    _, ic_t = eval_IC_bins(wt, 2.0 / n_c)
-    if ic_t < best_ic_sm:
-        best_ic_sm, best_dw_sm = ic_t, dw
-assert best_ic_sm < ic_sf_sm and best_ic_sm > g_w(1.0) * (np.exp(X0_sm) - 1.0)
-print(f"I_C[w] convexity nuance at switching corner (N_re=2.0, w_min=-0.30, X0={X0_sm:.3f}): "
-      f"stiff->soft={ic_sf_sm:.6f} vs corner-smoothed={best_ic_sm:.6f} (diff={best_ic_sm - ic_sf_sm:+.6f}, still > Floor={g_w(1.0)*(np.exp(X0_sm)-1):.6f}).")
+# Verify Fréchet corner-derivative jump f'(1) > f'(w_min) for w_min in {-0.30, 0.0} and sub-chord property up to w_min = 1/3
+f_loc = lambda w: C_w(w) * 0.5 * (1.0 + 3.0 * w)
+df_loc = lambda w, h=1e-6: (f_loc(w + h) - f_loc(w - h)) / (2.0 * h)
+assert df_loc(1.0) > df_loc(0.0) > df_loc(-0.30) > 0.0
+ws_ch = np.linspace(1.0 / 3.0, 1.0, 401)
+assert np.min([f_loc(w) - (f_loc(1.0 / 3.0) + (f_loc(1.0) - f_loc(1.0 / 3.0)) * (w - 1.0 / 3.0) / (2.0 / 3.0)) for w in ws_ch]) < -1e-4
+
+for n_c, N_re_c, k_c, w_min_c in [(40, 2.0, 25, -0.30), (40, 2.0, 24, 0.0), (200, 10.0, 120, 0.0)]:
+    w_sf_c = np.array([1.0]*k_c + [w_min_c]*(n_c - k_c))
+    X0_c, ic_sf_c = eval_IC_bins(w_sf_c, N_re_c / n_c)
+    best_ic_c = ic_sf_c
+    for dw in np.linspace(0.0, 0.65, 131):
+        wt = w_sf_c.copy()
+        wt[k_c - 1] -= dw; wt[k_c] += dw
+        if wt[k_c - 1] >= w_min_c and wt[k_c] <= 1.0:
+            _, ic_t = eval_IC_bins(wt, N_re_c / n_c)
+            if ic_t < best_ic_c:
+                best_ic_c = ic_t
+    assert best_ic_c < ic_sf_c and best_ic_c > g_w(1.0) * (np.exp(X0_c) - 1.0)
+    print(f"I_C[w] corner-smoothing nuance (N_re={N_re_c:.1f}, w_min={w_min_c:+.2f}, X0={X0_c:.3f}): "
+          f"stiff->soft={ic_sf_c:.6f} vs smoothed={best_ic_c:.6f} (diff={best_ic_c - ic_sf_c:+.6e}, still > Floor={g_w(1.0)*(np.exp(X0_c)-1):.6f}).")
 
 # ============================================================================
 # BLOCK 2: Exact Linear Tensor Mode Equation vs Local I_C[w] & Bunch-Davies QFT
@@ -281,9 +292,10 @@ def propagate_segment_exact(h, hN, w, dN, kap_a):
         em = np.exp(-dN)
         if np.any(sub):
             s = np.sqrt(1.0 - kap[sub]**2)
-            ch, sh = np.cosh(s * dN), np.sinh(s * dN)
-            h_out[sub]  = em * (h[sub] * (ch + sh / s) + hN[sub] * (sh / s))
-            hN_out[sub] = em * (-kap[sub]**2 * h[sub] * (sh / s) + hN[sub] * (ch - sh / s))
+            ep = np.exp(-(1.0 - s) * dN)
+            em2 = np.exp(-(1.0 + s) * dN)
+            h_out[sub]  = 0.5 * h[sub] * ((1.0 + 1.0 / s) * ep + (1.0 - 1.0 / s) * em2) + 0.5 * hN[sub] * (ep - em2) / s
+            hN_out[sub] = -0.5 * kap[sub]**2 * h[sub] * (ep - em2) / s + 0.5 * hN[sub] * ((1.0 - 1.0 / s) * ep + (1.0 + 1.0 / s) * em2)
         if np.any(sup):
             om = np.sqrt(kap[sup]**2 - 1.0)
             cs, sn = np.cos(om * dN), np.sin(om * dN)
@@ -454,7 +466,8 @@ xs_as = np.linspace(0.0, 1.0, 2001)
 bulk_ratios = []
 for N2 in [0.7, 2.0, 5.0, 10.0, 20.0]:
     N1 = N2 + 1.5  # exact 2*N1 - 2*N2 = 3.0
-    u_g = np.concatenate([np.linspace(0.0, 4.0, 201), np.linspace(4.0, 2.0 * N1, 81)[1:]])
+    u_split = min(12.0, 2.0 * N1)
+    u_g = np.concatenate([np.linspace(0.0, u_split, 501), np.linspace(u_split, 2.0 * N1, 101)[1:]]) if 2.0 * N1 > u_split else np.linspace(0.0, 2.0 * N1, 501)
     # Propagate deep-superhorizon modes through end of Period 1 (w1=1, N1_pre) -> w2=-1/3 (N2) ->
     # exact analytic z -> inf Bessel matching into Period 2's w1=1 phase (z0 = 0.5*x <= 0.5, zero large-z precision loss!)
     N1_pre = min(N1, 4.0)
@@ -480,13 +493,13 @@ print("\n2D. Full Integral [k_re, k_end] Exact Mode-Equation Tests (X0 = 8.0, N_
 f1_neg = 9.0 / 13.0
 full_histories = [
     ("Pure kination w=1 (N=4)",             [(1.0, 4.0)]),
-    ("Stiff->matter (6.0, 4.0) [MIN]",      [(1.0, 6.0), (0.0, 4.0)]),
+    ("Stiff->matter (6.0, 4.0)",            [(1.0, 6.0), (0.0, 4.0)]),
     ("Stiff->(-0.3) (6.923, 3.077)",        [(1.0, 10.0 * f1_neg), (-0.3, 10.0 * (1.0 - f1_neg))]),
     ("Alternating (1,1.0),(-0.3,0.7)->rem", [(1.0, 1.0), (-0.3, 0.7), (1.0, 10.0*f1_neg - 1.0), (-0.3, 10.0*(1.0-f1_neg) - 0.7)]),
     ("Alternating (1,0.5),(-0.3,0.5)->rem", [(1.0, 0.5), (-0.3, 0.5), (1.0, 10.0*f1_neg - 0.5), (-0.3, 10.0*(1.0-f1_neg) - 0.5)]),
-    ("Constant w=0.60 (Dorsch 2606.28502)", [(0.60, 10.0)]),
-    ("Rad->stiff (6.0, 4.0)",               [(1.0/3.0, 6.0), (1.0, 4.0)]),
-    ("Matter->stiff (4.0, 6.0) [MAX]",      [(0.0, 4.0), (1.0, 6.0)]),
+    ("Constant w=0.60 (Sec. V base)",       [(0.60, 10.0)]),
+    ("Rad->stiff (6.0, 4.0) [Sec. V]",      [(1.0/3.0, 6.0), (1.0, 4.0)]),
+    ("Matter->stiff (4.0, 6.0) [Sec. V]",   [(0.0, 4.0), (1.0, 6.0)]),
 ]
 print(f"  {'History':38s} | {'Cl/g1_fl':9s} | {'dS-BD/g1_fl':11s} | {'I_C/g1_fl':9s} | {'Cl/I_C':8s}")
 print("  " + "-" * 85)
@@ -512,10 +525,11 @@ for lbl, segs in full_histories:
 # Assert UV-boundary dependence at constant w=1 (classical > 1, sharp dS BD k<=k_end < 1) AND strict hierarchy!
 assert 1.14 < full_res["Pure kination w=1 (N=4)"][0] < 1.16
 assert 0.87 < full_res["Pure kination w=1 (N=4)"][1] < 0.89
-assert full_res["Stiff->matter (6.0, 4.0) [MIN]"][0] < full_res["Constant w=0.60 (Dorsch 2606.28502)"][0] < full_res["Matter->stiff (4.0, 6.0) [MAX]"][0]
-assert full_res["Stiff->matter (6.0, 4.0) [MIN]"][1] < full_res["Constant w=0.60 (Dorsch 2606.28502)"][1] < full_res["Matter->stiff (4.0, 6.0) [MAX]"][1]
-print(f"  Full-integral ratio Constant / Stiff->matter: {full_res['Constant w=0.60 (Dorsch 2606.28502)'][0]/full_res['Stiff->matter (6.0, 4.0) [MIN]'][0]:.3f}x (classical), "
-      f"{full_res['Constant w=0.60 (Dorsch 2606.28502)'][1]/full_res['Stiff->matter (6.0, 4.0) [MIN]'][1]:.3f}x (sharp dS BD).")
+# Verify both Dorsch Sec. V within-family ordering (const < rad->stiff < matter->stiff) and outside-family stiff->matter < const!
+assert full_res["Stiff->matter (6.0, 4.0)"][0] < full_res["Constant w=0.60 (Sec. V base)"][0] < full_res["Rad->stiff (6.0, 4.0) [Sec. V]"][0] < full_res["Matter->stiff (4.0, 6.0) [Sec. V]"][0]
+assert full_res["Stiff->matter (6.0, 4.0)"][1] < full_res["Constant w=0.60 (Sec. V base)"][1] < full_res["Rad->stiff (6.0, 4.0) [Sec. V]"][1] < full_res["Matter->stiff (4.0, 6.0) [Sec. V]"][1]
+print(f"  Full-integral ratio Constant / Stiff->matter: {full_res['Constant w=0.60 (Sec. V base)'][0]/full_res['Stiff->matter (6.0, 4.0)'][0]:.3f}x (classical), "
+      f"{full_res['Constant w=0.60 (Sec. V base)'][1]/full_res['Stiff->matter (6.0, 4.0)'][1]:.3f}x (sharp dS BD).")
 
 # Exact KKT functional-derivative test around stiff-first (40 bins) at X0=8.0 (holds!) and X0=1.075 (corner nuance!)
 def kkt_check(N_re_k, w_bar_k, w_min_k, ic_k, n_bins=40):
@@ -634,12 +648,12 @@ print("  " + "-" * 73)
 ode_res = {}
 for name, kind, data in [
     ("pure_stiff (w=1)",        "pw",     [(1.0, 4.0)]),
-    ("stiff->matter (MIN)",     "pw",     [(1.0, 6.0), (0.0, 4.0)]),
+    ("stiff->matter",           "pw",     [(1.0, 6.0), (0.0, 4.0)]),
     ("smooth_stiff->matter",    "smooth", (10.0, lambda n: 0.5 * (1.0 - np.tanh((n - 6.0) / 0.5)))),
     ("oscillatory (w_bar=0.6)", "smooth", (10.0, lambda n: 0.6 + 0.35 * np.sin(2.0 * np.pi * n / 5.0))),
     ("constant (w=0.6)",        "pw",     [(0.6, 10.0)]),
-    ("rad->stiff (Dorsch)",     "pw",     [(1.0 / 3.0, 6.0), (1.0, 4.0)]),
-    ("matter->stiff (MAX)",     "pw",     [(0.0, 4.0), (1.0, 6.0)]),
+    ("rad->stiff (Sec. V)",     "pw",     [(1.0 / 3.0, 6.0), (1.0, 4.0)]),
+    ("matter->stiff (Sec. V)",  "pw",     [(0.0, 4.0), (1.0, 6.0)]),
 ]:
     if kind == "pw":
         o05, a05 = eval_piecewise_05(data)
@@ -648,10 +662,10 @@ for name, kind, data in [
     ode_res[name] = o05
     print(f"  {name:25s} | {o05:14.2f} | {a05:17.2f} | {o05/a05:9.4f}")
 
-assert ode_res["pure_stiff (w=1)"] < ode_res["stiff->matter (MIN)"] < ode_res["smooth_stiff->matter"]
+assert ode_res["pure_stiff (w=1)"] < ode_res["stiff->matter"] < ode_res["smooth_stiff->matter"]
 assert ode_res["smooth_stiff->matter"] < ode_res["oscillatory (w_bar=0.6)"] < ode_res["constant (w=0.6)"]
-assert ode_res["constant (w=0.6)"] < ode_res["rad->stiff (Dorsch)"] < ode_res["matter->stiff (MAX)"]
-print(f"  7-history hierarchy verified: constant-w is {ode_res['constant (w=0.6)']/ode_res['stiff->matter (MIN)']:.2f}x ABOVE stiff->matter; matter->stiff is {ode_res['matter->stiff (MAX)']/ode_res['stiff->matter (MIN)']:.0f}x ABOVE.")
+assert ode_res["constant (w=0.6)"] < ode_res["rad->stiff (Sec. V)"] < ode_res["matter->stiff (Sec. V)"]
+print(f"  7-history hierarchy verified: constant-w is {ode_res['constant (w=0.6)']/ode_res['stiff->matter']:.2f}x ABOVE stiff->matter; matter->stiff is {ode_res['matter->stiff (Sec. V)']/ode_res['stiff->matter']:.0f}x ABOVE.")
 
 # 2F. Inflationary Background ODE & Full Bunch-Davies QFT Verification (including alternating histories!)
 def get_model_potentials(name, alpha):
@@ -856,7 +870,7 @@ print(f"  Range across all 4 families: BD_all/Floor = {min(bd_fam_ratios):.2f}--
 # BLOCK 3: 2025-2026 Delta N_eff Bounds & Exact Theorem 3 (for I_C[w])
 # ============================================================================
 print("\n" + "=" * 78)
-print("BLOCK 3: 2025-2026 Delta N_eff Bounds & Exact Theorem 3 Universal Ceiling (I_C[w])")
+print("BLOCK 3: 2025-2026 Delta N_eff Bounds & Exact Theorem 3 Expansion Ceiling (I_C[w])")
 print("=" * 78)
 
 neff_datasets = [
@@ -1028,22 +1042,22 @@ def Tmin_w(w_bar, dneff_max, eval_fn, mode='const', use_sm_g=True):
     return 10.0**lt, True
 
 print("\nStarobinsky (alpha=1) T_re^min(w_bar) [GeV] under I_C[w] for P-ACT-LB-DHe (dNeff < 0.1374), T_BBN = 5.96 MeV:")
-print(f"{'w_bar':6s} | {'Const (g=106.75)':18s} | {'Const (SM g*)':18s} | {'MIN stiff->m (SM)':18s} | {'Const/MIN':9s} | {'MAX m->stiff (SM)':18s}")
-print("-" * 100)
+print(f"{'w_bar':6s} | {'Const (g=106.75)':18s} | {'Const (SM g*)':18s} | {'Stiff->m (SM)':18s} | {'Const/S->m':10s} | {'M->stiff (SM)':18s}")
+print("-" * 101)
 for wb in [0.55, 0.58, 0.60, 0.65, 0.70, 0.80, 0.90, 1.00]:
     t1, f1 = Tmin_w(wb, DNEFF_ACT_BBN, ev_s1, 'const', False)
     t2, f2 = Tmin_w(wb, DNEFF_ACT_BBN, ev_s1, 'const', True)
     t3, f3 = Tmin_w(wb, DNEFF_ACT_BBN, ev_s1, 'stiff_first', True)
     t4, f4 = Tmin_w(wb, DNEFF_ACT_BBN, ev_s1, 'matter_first', True)
     if wb < 1.0 and f2 and f3:
-        assert t3 < t2
-    print(f"{wb:6.2f} | {t1:12.3e}{'' if f1 else ' (BBN)':6s} | {t2:12.3e}{'' if f2 else ' (BBN)':6s} | {t3:12.3e}{'' if f3 else ' (BBN)':6s} | {t2/t3:9.2f} | {t4:12.3e}{'' if f4 else ' (BBN)':6s}")
+        assert t3 < t2 < t4
+    print(f"{wb:6.2f} | {t1:12.3e}{'' if f1 else ' (BBN)':6s} | {t2:12.3e}{'' if f2 else ' (BBN)':6s} | {t3:12.3e}{'' if f3 else ' (BBN)':6s} | {t2/t3:10.2f} | {t4:12.3e}{'' if f4 else ' (BBN)':6s}")
 
 for lbl, mode, smg, dn in [
     ("const, g=106.75, dNeff=0.17",       'const',       False, 0.17),
     ("const, SM g*, dNeff=0.1374",        'const',       True,  DNEFF_ACT_BBN),
-    ("MIN stiff->m, SM g*, dNeff=0.1374", 'stiff_first', True,  DNEFF_ACT_BBN),
-    ("MIN stiff->m, SM g*, dNeff=0.40",   'stiff_first', True,  0.40),
+    ("stiff->m, SM g*, dNeff=0.1374",     'stiff_first', True,  DNEFF_ACT_BBN),
+    ("stiff->m, SM g*, dNeff=0.40",       'stiff_first', True,  0.40),
 ]:
     wc = brentq(lambda wb: dneff_wT(wb, T_BBN_GEV, ev_s1, mode=mode, use_sm_g=smg) - dn, 0.35, 0.95)
     print(f"  w_crit (T_GW = 5.96 MeV) [{lbl:34s}]: w_crit = {wc:.4f}")

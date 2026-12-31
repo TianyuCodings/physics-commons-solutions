@@ -72,7 +72,7 @@ MODULE 3: Theorem 3 — Li-Xing-Zhang (2406.05683v1) SIHO Kinematic Obstruction
 ==============================================================================
 MODULE 4: Theorem 4 — Single-Meson Pole-Cancelling Directional Operator N_LSZ
 ==============================================================================
-[PASS] Exact 1-meson pole cancellation (OBC N=8): |<1|O|0>|=1.818644, |<1|A_LSZ|0>|=1.91e-15, |<0|A_LSZ|1>|/(2*E_10*|<1|O|0>|)=1.000000000000
+[PASS] Exact 1-meson pole cancellation (OBC N=8): |<1|O|0>|=1.818644, |<1|A_LSZ|0>|=6.08e-15, |<0|A_LSZ|1>|/(2*E_10*|<1|O|0>|)=1.000000000000
 
   [4b-i. OBC Volume Scaling of Unnormalized <0|A^dag A|0> (P=1.0, m/mS=0.177, a=1.0)]
     OBC N= 6: <0|A^dag A|0>=0.110958, Z=18.0562, norm_VEV=0.006145
@@ -84,15 +84,15 @@ MODULE 4: Theorem 4 — Single-Meson Pole-Cancelling Directional Operator N_LSZ
     OBC linear fit <0|A^dag A|0> = 0.00780*N + 0.06398 (R^2=0.999979; O(V) survives!)
 
   [4b-ii. Exact PBC Volume Scaling (a=1.0, P=0) & Fixed-L=8.0 Continuum Scaling (P=2*pi/8), m/mS=0.177]
-    PBC P=0, N= 6, a=1.0: |<1|A|0>|=7.3e-15, <0|A^dag A|0>=0.013721, Z= 5.7447 (Z1/Z=0.98806), norm_VEV=0.002389, <1|N_LSZ|1>=1.03486
-    PBC P=0, N= 8, a=1.0: |<1|A|0>|=1.2e-14, <0|A^dag A|0>=0.015453, Z= 7.7060 (Z1/Z=0.99093), norm_VEV=0.002005, <1|N_LSZ|1>=1.02832
-    PBC P=0, N=10, a=1.0: |<1|A|0>|=3.7e-15, <0|A^dag A|0>=0.018672, Z= 9.6441 (Z1/Z=0.99156), norm_VEV=0.001936, <1|N_LSZ|1>=1.02212
-    PBC P=0, N=12, a=1.0: |<1|A|0>|=1.1e-15, <0|A^dag A|0>=0.022260, Z=11.5757 (Z1/Z=0.99169), norm_VEV=0.001923, <1|N_LSZ|1>=1.01752
-    PBC P=0, N=14, a=1.0: |<1|A|0>|=3.9e-14, <0|A^dag A|0>=0.025937, Z=13.5057 (Z1/Z=0.99172), norm_VEV=0.001920, <1|N_LSZ|1>=1.01414
-    PBC L=8, N= 8, a=1.0000: |<1(-P)|A|0>|=2.3e-15, norm_VEV=0.001346 (Z1/Z=0.99325), <1(+P)>=1.00688, dir=58.1x (GZ dir=4.28x, supp= 912.8x)
-    PBC L=8, N=10, a=0.8000: |<1(-P)|A|0>|=6.5e-14, norm_VEV=0.000608 (Z1/Z=0.99747), <1(+P)>=1.00498, dir=51.0x (GZ dir=2.14x, supp=1923.0x)
-    PBC L=8, N=12, a=0.6667: |<1(-P)|A|0>|=9.0e-15, norm_VEV=0.000982 (Z1/Z=0.99467), <1(+P)>=1.00019, dir=56.1x (GZ dir=1.64x, supp=1157.9x)
-    PBC L=8, N=14, a=0.5714: |<1(-P)|A|0>|=1.7e-13, norm_VEV=0.001980 (Z1/Z=0.98891), <1(+P)>=0.99428, dir=61.7x (GZ dir=1.42x, supp= 564.9x)
+    PBC P=0, N= 6, a=1.0: |<1|A|0>|=5.4e-15, <0|A^dag A|0>=0.013721, Z= 5.7447 (Z1/Z=0.98806), norm_VEV=0.002389, <1|N_LSZ|1>=1.03486
+    PBC P=0, N= 8, a=1.0: |<1|A|0>|=6.4e-15, <0|A^dag A|0>=0.015453, Z= 7.7060 (Z1/Z=0.99093), norm_VEV=0.002005, <1|N_LSZ|1>=1.02832
+    PBC P=0, N=10, a=1.0: |<1|A|0>|=1.1e-14, <0|A^dag A|0>=0.018672, Z= 9.6441 (Z1/Z=0.99156), norm_VEV=0.001936, <1|N_LSZ|1>=1.02212
+    PBC P=0, N=12, a=1.0: |<1|A|0>|=7.7e-15, <0|A^dag A|0>=0.022260, Z=11.5757 (Z1/Z=0.99169), norm_VEV=0.001923, <1|N_LSZ|1>=1.01752
+    PBC P=0, N=14, a=1.0: |<1|A|0>|=1.9e-14, <0|A^dag A|0>=0.025937, Z=13.5057 (Z1/Z=0.99172), norm_VEV=0.001920, <1|N_LSZ|1>=1.01414
+    PBC L=8, N= 8, a=1.0000: |<1(-P)|A|0>|=8.2e-15, norm_VEV=0.001346 (Z1/Z=0.99325), <1(+P)>=1.00688, dir=58.1x (GZ dir=4.28x, supp= 912.8x)
+    PBC L=8, N=10, a=0.8000: |<1(-P)|A|0>|=1.8e-14, norm_VEV=0.000608 (Z1/Z=0.99747), <1(+P)>=1.00498, dir=51.0x (GZ dir=2.14x, supp=1923.0x)
+    PBC L=8, N=12, a=0.6667: |<1(-P)|A|0>|=1.4e-14, norm_VEV=0.000982 (Z1/Z=0.99467), <1(+P)>=1.00019, dir=56.1x (GZ dir=1.64x, supp=1157.9x)
+    PBC L=8, N=14, a=0.5714: |<1(-P)|A|0>|=1.6e-14, norm_VEV=0.001980 (Z1/Z=0.98891), <1(+P)>=0.99428, dir=61.7x (GZ dir=1.42x, supp= 564.9x)
 
   [4c-i. OBC 1-Meson Unit Test (N=10, P=1.0, a=1.0): Independent E-field States & Normalized VEV/Signal]
     m/mS=0.000: LSZ VEV/sig=0.01021 vs GZ VEV/sig=1.1159 -> supp= 109.3x (on A^dag|0>:  112.9x) | <+P>_ind=0.99099, <-P>_ind=0.01428, dir=69.4x (GZ dir=3.09x)
@@ -100,22 +100,34 @@ MODULE 4: Theorem 4 — Single-Meson Pole-Cancelling Directional Operator N_LSZ
     m/mS=0.806: LSZ VEV/sig=0.00061 vs GZ VEV/sig=1.2837 -> supp=2096.3x (on A^dag|0>: 2099.2x) | <+P>_ind=1.00739, <-P>_ind=0.01053, dir=95.7x (GZ dir=2.18x)
 
   [4c-ii. PBC Exact Independent Hamiltonian Eigenstates (N=10, a=1.0, P=2*pi/10=0.6283)]
-    m/mS=0.000: |<1(-P)|A|0>|=8.5e-15, Z1/Z=0.96814 | LSZ VEV/sig=0.00801 vs GZ VEV/sig=1.127 -> supp= 140.7x | <1(+P)>=0.98769, <1(-P)>=0.01953, dir=50.6x (GZ dir=2.03x)
-    m/mS=0.177: |<1(-P)|A|0>|=2.2e-14, Z1/Z=0.99636 | LSZ VEV/sig=0.00092 vs GZ VEV/sig=1.229 -> supp=1330.4x | <1(+P)>=1.00879, <1(-P)>=0.01868, dir=54.0x (GZ dir=1.94x)
-    m/mS=0.806: |<1(-P)|A|0>|=2.3e-14, Z1/Z=0.98566 | LSZ VEV/sig=0.00113 vs GZ VEV/sig=1.563 -> supp=1383.7x | <1(+P)>=1.00045, <1(-P)>=0.02159, dir=46.3x (GZ dir=1.74x)
+    m/mS=0.000: |<1(-P)|A|0>|=1.4e-14, Z1/Z=0.96814 | LSZ VEV/sig=0.00801 vs GZ VEV/sig=1.127 -> supp= 140.7x | <1(+P)>=0.98769, <1(-P)>=0.01953, dir=50.6x (GZ dir=2.03x)
+    m/mS=0.177: |<1(-P)|A|0>|=4.5e-14, Z1/Z=0.99636 | LSZ VEV/sig=0.00092 vs GZ VEV/sig=1.229 -> supp=1330.4x | <1(+P)>=1.00879, <1(-P)>=0.01868, dir=54.0x (GZ dir=1.94x)
+    m/mS=0.806: |<1(-P)|A|0>|=1.3e-14, Z1/Z=0.98566 | LSZ VEV/sig=0.00113 vs GZ VEV/sig=1.563 -> supp=1383.7x | <1(+P)>=1.00045, <1(-P)>=0.02159, dir=46.3x (GZ dir=1.74x)
 
-  [4d. Nonperturbative Momentum-Space Quark Fragmentation Benchmark (N=14, P=0.45, t=3.5)]
-    m/mS=0.000 (M=0.5959, VEV/1m: LSZ=0.01115 vs GZ=1.170 [104.9x]): LSZ_conn(0.35,0.55,0.75,0.95)=(0.5057,0.6912,0.7059,0.6810), max_dir=2.14x | GZ_conn(0.55)=+7.1797
-    m/mS=0.177 (M=0.7626, VEV/1m: LSZ=0.00299 vs GZ=1.234 [413.2x]): LSZ_conn(0.35,0.55,0.75,0.95)=(0.3749,0.4686,0.4453,0.4161), max_dir=2.16x | GZ_conn(0.55)=+4.5108
-    m/mS=0.500 (M=1.0814, VEV/1m: LSZ=0.00207 vs GZ=1.339 [645.8x]): LSZ_conn(0.35,0.55,0.75,0.95)=(0.1690,0.2110,0.1816,0.1587), max_dir=2.61x | GZ_conn(0.55)=+0.3534
-    m/mS=0.806 (M=1.3934, VEV/1m: LSZ=0.00176 vs GZ=1.410 [802.1x]): LSZ_conn(0.35,0.55,0.75,0.95)=(0.0705,0.1047,0.0933,0.0812), max_dir=2.61x | GZ_conn(0.55)=-0.5310
+  [4d. Fixed-Volume (N=14, NOT converged in volume) Quark Wavepacket Benchmark (P=0.45, t=3.5)]
+    m/mS=0.000 (M=0.5959, VEV/1m: LSZ=0.01115 vs GZ=1.170 [104.9x]): LSZ_conn(0.35,0.55,0.75,0.95)=(0.5057,0.6912,0.7059,0.6810), coh(0.55)=59.6%, max_dir=2.14x | GZ_conn(0.55)=+7.1797
+    m/mS=0.177 (M=0.7626, VEV/1m: LSZ=0.00299 vs GZ=1.234 [413.2x]): LSZ_conn(0.35,0.55,0.75,0.95)=(0.3749,0.4686,0.4453,0.4161), coh(0.55)=56.6%, max_dir=2.16x | GZ_conn(0.55)=+4.5108
+    m/mS=0.500 (M=1.0814, VEV/1m: LSZ=0.00207 vs GZ=1.339 [645.8x]): LSZ_conn(0.35,0.55,0.75,0.95)=(0.1690,0.2110,0.1816,0.1587), coh(0.55)=33.8%, max_dir=2.61x | GZ_conn(0.55)=+0.3534
+    m/mS=0.806 (M=1.3934, VEV/1m: LSZ=0.00176 vs GZ=1.410 [802.1x]): LSZ_conn(0.35,0.55,0.75,0.95)=(0.0705,0.1047,0.0933,0.0812), coh(0.55)=17.6%, max_dir=2.61x | GZ_conn(0.55)=-0.5310
 
-  [4e. Finite-Volume & Time-Window Uncertainty Budget (m/mS=0.177, P=0.45, z=0.65)]
-    N=10: t=(2.5,3.5,4.5) -> (0.3906, 0.3489, 0.3377) | time-window = 0.3591 +/- 0.0265 (7.4%)
-    N=12: t=(2.5,3.5,4.5) -> (0.4773, 0.4200, 0.3949) | time-window = 0.4307 +/- 0.0412 (9.6%)
-    N=14: t=(2.5,3.5,4.5) -> (0.5346, 0.4882, 0.4573) | time-window = 0.4934 +/- 0.0386 (7.8%)
-    Finite-volume increments at t=3.5: |N12-N10|=0.0710, |N14-N12|=0.0682
-[PASS] Theorem 4 fully verified.
+  [4e. Finite-Volume NON-CONVERGENCE Audit (N=10..20, m/mS=0.177, P=0.45, z=0.65)]
+     N  PL/pi       Z   t=2.5   t=3.5   t=4.5  F_coh3.5  F_inc3.5   coh% Var_conn    dE_q
+    10  1.289  15.527  0.3906  0.3489  0.3377    0.1644    0.1845  47.1%   2.8646  1.4181
+    12  1.576  18.372  0.4773  0.4200  0.3949    0.2529    0.1671  60.2%   3.0692  1.6824
+    14  1.862  21.219  0.5346  0.4882  0.4573    0.3442    0.1440  70.5%   3.0564  1.9411
+    16  2.149  24.066  0.5308  0.5173  0.4925    0.3906    0.1267  75.5%   3.0487  2.1954
+    18  2.435  26.914  0.4662  0.4883  0.4770    0.3733    0.1150  76.4%   3.0964  2.4474
+    20  2.722  29.763  0.3696  0.4113  0.4127    0.3046    0.1067  74.1%   3.1756  2.6983
+    [AUDIT] Previous N=14 band: 0.4934 +/- 0.0386 [0.4547, 0.5320]. ALL THREE N=20 values (0.3696, 0.4113, 0.4127) lie BELOW 0.4547!
+    [AUDIT] NOT converged in volume: F(t=3.5) peaks at N=16 (0.5173) and turns over to N=18 (0.4883), N=20 (0.4113).
+    [AUDIT] Quench energy slope d(dE_q)/dN = 0.1279/site (exact g^2/8 = 0.1250); N=18 bulk <j5^0(t=3.5)> left(n=1..5)=-0.3155, right(n=9..15)=+0.4495.
+
+  [4e-ii. Off-resonance P=0.90 cross-check (N=10..16, m/mS=0.177, z=0.65, t=3.5)]
+    P=0.90, N=10: Z=27.713, F_tot=0.2592 (F_coh=0.0355 [13.7%], F_inc=0.2237, Var_conn=6.1998)
+    P=0.90, N=12: Z=33.520, F_tot=0.2210 (F_coh=0.0337 [15.3%], F_inc=0.1873, Var_conn=6.2781)
+    P=0.90, N=14: Z=39.330, F_tot=0.1750 (F_coh=0.0203 [11.6%], F_inc=0.1547, Var_conn=6.0853)
+    P=0.90, N=16: Z=45.140, F_tot=0.1475 (F_coh=0.0155 [10.5%], F_inc=0.1320, Var_conn=5.9565)
+[PASS] Theorem 4 (including N=10..20 finite-volume non-convergence audit) fully verified.
 
 ==============================================================================
 MODULE 5: 3+1D QCD Spectral Algebra — Free Limit vs. Multi-Pion/Continuum Survival
@@ -133,5 +145,5 @@ MODULE 5: 3+1D QCD Spectral Algebra — Free Limit vs. Multi-Pion/Continuum Surv
 [PASS] Module 5 (free limit vs. interacting O(V_3) continuum survival & HR filter) verified.
 
 ==============================================================================
-ALL 5 VERIFICATION MODULES PASSED WITH ZERO WARNINGS in 25.55s
+ALL 5 VERIFICATION MODULES PASSED WITH ZERO WARNINGS in 64.49s
 ==============================================================================

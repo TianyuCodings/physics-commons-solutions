@@ -52,8 +52,29 @@ SECTION 1: HORIZON-FLUX INVERSION & SPIN PARADOX (2025-2026 CATALOGS)
     RL fraction logM in [8.0, 8.5):  1/23 =   4.3%
     RL fraction logM in [8.5, 9.0):  2/22 =   9.1%
     RL fraction logM in [9.0, 10.5): 13/22 =  59.1%
-  51-SMBH catalog (2605.13949): 21/48 RQ AGN have a*>=0.90;
-    1.7e6<=M<3e7: 13/15 (86.7%) a*>=0.88 vs M>=1e8: 4/13 (30.8%) a*>=0.88 (Fisher p=0.0037)
+  51-SMBH catalog (Sisk-Reynes+26, 2605.13949; 22 well-constrained, 29 lower limits):
+    RQ AGN (N=48): 21/48 (43.8%) have a*>=0.90, 23/48 (47.9%) have a*>=0.88 [all 51: 24/51 >=0.90, 26/51 >=0.88]
+    Full-sample 4-bin breakdown (all 51 SMBHs; note non-monotonic low-mass bin):
+      M < 1.7e6 Msun        : N=14 (13 well-def,  1 LL) | a*>=0.88:  4/14 ( 28.6%) | a*>=0.90:  4/14 ( 28.6%) | med a*=0.765
+      1.7e6 <= M < 3e7 Msun : N=15 ( 2 well-def, 13 LL) | a*>=0.88: 13/15 ( 86.7%) | a*>=0.90: 11/15 ( 73.3%) | med a*=0.920
+      3e7 <= M < 1e8 Msun   : N= 9 ( 1 well-def,  8 LL) | a*>=0.88:  5/ 9 ( 55.6%) | a*>=0.90:  5/ 9 ( 55.6%) | med a*=0.900
+      M >= 1e8 Msun         : N=13 ( 6 well-def,  7 LL) | a*>=0.88:  4/13 ( 30.8%) | a*>=0.90:  4/13 ( 30.8%) | med a*=0.760
+      All 51 SMBHs          : N=51 (22 well-def, 29 LL) | a*>=0.88: 26/51 ( 51.0%) | a*>=0.90: 24/51 ( 47.1%) | med a*=0.880
+    Full-sample (N=51) mass-spin hypothesis tests (significant-drop claim WITHDRAWN):
+      Split 1e8 Msun, a*>=0.88: 22/38 ( 57.9%) vs  4/13 ( 30.8%) | Fisher p_1s=0.0853, p_2s=0.1164
+      Split 1e8 Msun, a*>=0.90: 20/38 ( 52.6%) vs  4/13 ( 30.8%) | Fisher p_1s=0.1489, p_2s=0.2111
+      Split 3e7 Msun, a*>=0.88: 17/29 ( 58.6%) vs  9/22 ( 40.9%) | Fisher p_1s=0.1660, p_2s=0.2640
+      Split 3e7 Msun, a*>=0.90: 15/29 ( 51.7%) vs  9/22 ( 40.9%) | Fisher p_1s=0.3150, p_2s=0.5730
+      Full-sample rank corr (N=51): Spearman rho=-0.0160 (p=0.9111), Kendall tau=-0.0159 (p=0.8707)
+      Full-sample MW U (M<1e8 vs >=1e8): med 0.900 vs 0.760 | p_1s=0.1734, p_2s=0.3468
+    Censoring & sub-sample sensitivity checks:
+      RQ-only (N=48), 1e8, a*>=0.88 : 20/36 ( 55.6%) vs  3/12 ( 25.0%) | p_1s=0.0653, p_2s=0.0978 (Spearman rho=-0.0439, p=0.7671)
+      RQ-only (N=48), 1e8, a*>=0.90 : 18/36 ( 50.0%) vs  3/12 ( 25.0%) | p_1s=0.1191, p_2s=0.1846
+      Well-def only (N=22), 1e8     :  5/16 ( 31.2%) vs  1/ 6 ( 16.7%) | p_1s=0.4586, p_2s=0.6341 (Spearman rho=+0.1855, p=0.4086)
+      Known-status >=0.88 (N=42),1e8: 22/33 ( 66.7%) vs  4/ 9 ( 44.4%) | p_1s=0.2023, p_2s=0.2653
+      Reynolds/Bambi (N=38), a*>=0.90: 1e8 16/25 vs 4/13 (p_1s=0.0539, p_2s=0.0869) | 3e7 11/16 vs 9/22 (p_1s=0.0852, p_2s=0.1119) | MWU p_1s=0.0926, p_2s=0.1852
+      [Post-hoc sensitivity: Reynolds38 at a*>=0.88 gives 18/25 vs 4/13, p_1s=0.0179, p_2s=0.0199]
+    --> Verdict: NO statistically significant high-mass spin drop in the full 51-SMBH catalog (consistent with Sisk-Reynes+26 & Piotrowska+24).
 
 ==============================================================================
 SECTION 2: VYAS & PE'ER (2026) BENCHMARK & MODEL-DEPENDENT BATTERY ESTIMATES
@@ -182,5 +203,5 @@ SECTION 5: FLUX RETENTION, BONDI BUDGET & COUPLED GRMHD SPIN-DOWN
     phi_t=1.000: a_eq(Eq.4)=0.120 | a(0.95->dM=0.25)=0.179 | a(0.20->dM=1.5)=0.121 | dM(0.95->0.5)=0.070 ( 31.5 Myr @ lam=0.1)
 
 ==============================================================================
-ALL PC-003212 VERIFICATION ASSERTIONS PASSED in 28.95 s.
+ALL PC-003212 VERIFICATION ASSERTIONS PASSED in 27.40 s.
 ==============================================================================

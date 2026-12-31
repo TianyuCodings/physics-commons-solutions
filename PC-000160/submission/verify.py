@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
 """
-Standalone verification script for PC-000160 (Gallium Anomaly, Revision of #11515):
-Quantum-Mechanical Fock-Space and Conditional Bounds on Lepton-Nuclear
-Non-Factorization, (p,n) Self-Consistency, and Universal Dirac Energy Scaling
-in 71Ga(nu_e, e-)71Ge.
+Standalone verification script for PC-000160 (Gallium Anomaly, Issue #11515 Rev 2):
+Fock-Space and Conditional Bounds on Lepton-Nuclear Non-Factorization,
+(p,n) Self-Consistency, and Universal Dirac Energy Scaling in 71Ga(nu_e, e-)71Ge.
 
 Dependencies: Python 3 standard library, numpy, scipy (no network or disk I/O).
 """
@@ -397,7 +396,7 @@ def verify_tier2a_counterexample():
 
 def main():
     print("=" * 78)
-    print("PC-000160 VERIFICATION (REV #11515): FOCK-SPACE & CONDITIONAL BOUNDS IN 71Ga")
+    print("PC-000160 VERIFICATION (#11515 REV 2): FOCK-SPACE & CONDITIONAL BOUNDS IN 71Ga")
     print("=" * 78)
 
     # -----------------------------------------------------------------------
@@ -663,6 +662,9 @@ def main():
                     C_opt[i1] += dx[1] * B_r[i1]
         ec_err = abs(float(np.sum(w_trap * K_ec * C_opt)) - H_ec_exp) / H_ec_exp
         assert ec_err < 1e-12
+        assert float(np.max(np.abs(C_opt) - B_r)) <= 1e-12
+        if M_max is not None:
+            assert abs(float(np.sum(w_trap * w_r * C_opt))) <= M_max + 1e-9
         pr_full = eval_sig(C_opt, kerns)
         gap = (pr_full - d_val**2) / (d_val**2)
         return d_val**2, pr_full, gap, C_opt
@@ -757,31 +759,65 @@ def main():
     lb_3_ws_cr, _, _ = dual_lb_box(K_u_cr, sig_cr_ref, B_ws_pf)
     lb_3_ws_ar, _, _ = dual_lb_box(K_u_ar, sig_ar_ref, B_ws_pf)
 
-    # Worst-case bimodal subdensity inside total 2pF (0 <= rho_val <= rho_2pF, Zv=4, Nv=12)
-    def bimodal_sub(rho_tot, N_val, f_in):
-        N_in, N_out = f_in * N_val, (1.0 - f_in) * N_val
-        cum_in = np.cumsum(w_trap * rho_tot)
-        cum_out = np.cumsum((w_trap * rho_tot)[::-1])[::-1]
-        sub = np.zeros_like(rho_tot)
-        if N_in > 1e-12:
-            i_in = int(np.searchsorted(cum_in, N_in))
-            sub[:i_in] = rho_tot[:i_in]
-            if i_in < len(r_ev):
-                rem = N_in - np.sum(w_trap[:i_in] * rho_tot[:i_in])
-                sub[i_in] = max(0.0, min(rho_tot[i_in], rem / w_trap[i_in]))
-        if N_out > 1e-12:
-            i_out = len(r_ev) - 1 - int(np.searchsorted(cum_out[::-1], N_out))
-            sub[i_out + 1:] = rho_tot[i_out + 1:]
-            if i_out >= 0:
-                rem = N_out - np.sum(w_trap[i_out + 1:] * rho_tot[i_out + 1:])
-                sub[i_out] = max(0.0, min(rho_tot[i_out], rem / w_trap[i_out]))
-        return sub * (N_val / np.sum(w_trap * sub))
+    # Exact global worst-case subdensity inside total 2pF (0 <= rho_val <= rho_2pF, Zv=4, Nv=12)
+    # Since sqrt(rp * rn) is jointly concave, alternating water-filling reaches the global KKT
+    # maximum and pointwise Young duality sqrt(rp*rn) <= 0.5*(lam*rp + rn/lam) certifies zero gap.
+    def waterfill_kkt(s, cap, target):
+        pos = (s > 1e-300) & (cap > 1e-300)
+        ratios = cap[pos] / s[pos]
+        lo, hi = np.log(np.min(ratios)) - 40.0, np.log(np.max(ratios)) + 5.0
+        for _ in range(100):
+            mid = 0.5 * (lo + hi)
+            if np.sum(w_trap * np.minimum(cap, np.exp(mid) * s)) < target:
+                lo = mid
+            else:
+                hi = mid
+        alpha = np.exp(0.5 * (lo + hi))
+        return np.minimum(cap, alpha * s), alpha
 
-    B_bimod = (4.0 / np.sqrt(3.0)) * np.sqrt(bimodal_sub(rho_p_ge, 4.0, 0.50) * bimodal_sub(rho_n_ga, 12.0, 0.20))
-    lb_3_bim_cr, _, _ = dual_lb_box(K_u_cr, sig_cr_ref, B_bimod)
-    lb_3_bim_ar, _, _ = dual_lb_box(K_u_ar, sig_ar_ref, B_bimod)
+    def exact_worst_subdensity_2pf(K_u, kerns, sref):
+        mu0_l = np.sqrt(sref) / H_ec_exp
 
-    # Arbitrary radial shapes bounded only by int B_val <= 16 on [0, R_cut]
+        def solve_inner(mu):
+            a = np.abs(K_u - mu * K_ec)
+            rp = (4.0 / 32.0) * rho_p_ge.copy()
+            rn = (12.0 / 40.0) * rho_n_ga.copy()
+            for _ in range(90):
+                rp, ap = waterfill_kkt(a**2 * rn, rho_p_ge, 4.0)
+                rn, an = waterfill_kkt(a**2 * rp, rho_n_ga, 12.0)
+            lam = np.where(a < 1e-30, 1.0, np.sqrt(np.maximum(rn, 1e-300) / np.maximum(rp, 1e-300)))
+            gp, gn = 0.5 / np.sqrt(ap), 0.5 / np.sqrt(an)
+            p_ov = (4.0 / np.sqrt(3.0)) * np.sum(w_trap * a * np.sqrt(rp * rn))
+            d_ov = (4.0 / np.sqrt(3.0)) * (
+                gp * 4.0 + gn * 12.0
+                + np.sum(w_trap * np.maximum(0.0, 0.5 * a * lam - gp) * rho_p_ge)
+                + np.sum(w_trap * np.maximum(0.0, 0.5 * a / lam - gn) * rho_n_ga)
+            )
+            return p_ov, d_ov, rp, rn
+
+        res = minimize_scalar(
+            lambda mu: -(mu * H_ec_exp - solve_inner(mu)[1]),
+            bounds=(0.90 * mu0_l, 1.10 * mu0_l), method='bounded'
+        )
+        p_ov, d_ov, rp_opt, rn_opt = solve_inner(res.x)
+        cert_lb = (res.x * H_ec_exp - d_ov)**2
+        inner_gap = (d_ov - p_ov) / d_ov
+        assert np.all(rp_opt >= -1e-15) and np.all(rp_opt <= rho_p_ge + 1e-15)
+        assert np.all(rn_opt >= -1e-15) and np.all(rn_opt <= rho_n_ga + 1e-15)
+        assert abs(float(np.sum(w_trap * rp_opt)) - 4.0) < 1e-7
+        assert abs(float(np.sum(w_trap * rn_opt)) - 12.0) < 1e-7
+        assert 0.0 <= inner_gap < 2e-5
+        # Construct explicit primal feasible witness on B_opt via scaled HiGHS LP to certify tightness
+        B_opt = (4.0 / np.sqrt(3.0)) * np.sqrt(rp_opt * rn_opt)
+        _, pr_wit, _, _ = scaled_lp_box(K_u, kerns, B_opt)
+        tot_gap = (pr_wit - cert_lb) / cert_lb
+        assert 0.0 <= tot_gap < 1e-4
+        return cert_lb, pr_wit, inner_gap, tot_gap
+
+    lb_3_sub_cr, pr_3_sub_cr, igap_3d_cr, tgap_3d_cr = exact_worst_subdensity_2pf(K_u_cr, cr_kerns, sig_cr_ref)
+    lb_3_sub_ar, pr_3_sub_ar, igap_3d_ar, tgap_3d_ar = exact_worst_subdensity_2pf(K_u_ar, ar_kerns, sig_ar_ref)
+
+    # Unconstrained valence radial profiles bounded only by int B_val <= 16 on [0, R_cut]
     mu0 = np.sqrt(sig_cr_ref) / H_ec_exp
     arb_val_drops = {}
     for R_cut in [5.2, 6.0, 7.0]:
@@ -836,6 +872,7 @@ def main():
     idx_sw = int(np.searchsorted(r_ev, r_sw))
     rem = H_ec_exp - np.trapezoid(K_ec * C_bang, r_ev)
     C_bang[idx_sw] += rem / (K_ec[idx_sw] * 0.5 * (r_ev[idx_sw + 1] - r_ev[idx_sw - 1]))
+    assert float(np.max(np.abs(C_bang) - B_QM)) <= 1e-12
     primal_1b = eval_sig(C_bang, cr_kerns)
     gap_1b = (primal_1b - lb_1b_cr) / lb_1b_cr
     assert 0.0 <= gap_1b < 2e-4
@@ -868,14 +905,16 @@ def main():
         ("Tier 3b': HO b=2.05 fm max fpg (p=1p^4,n=1p^6g^6)", ho_results[2.05][2], ho_results[2.05][3]),
         ("Tier 3b': HO b=2.10 fm max fpg (p=1p^4,n=1p^6g^6)", ho_results[2.10][2], ho_results[2.10][3]),
         ("Tier 3c: Woods-Saxon fpg (p=1p3/2^4, n=pf^12)",    lb_3_ws_cr,  lb_3_ws_ar),
-        ("Tier 3d: Worst bimodal subdensity inside 2pF",     lb_3_bim_cr, lb_3_bim_ar),
+        ("Tier 3d: Exact worst subdensity inside 2pF",       lb_3_sub_cr, lb_3_sub_ar),
         ("Tier 3e: HO b=2.00 p=1p^4, arb. n-val (Nv=12)",    ho_results[2.00][4], ho_results[2.00][5]),
         ("Tier 3e: HO b=2.10 p=1p^4, arb. n-val (Nv=12)",    ho_results[2.10][4], ho_results[2.10][5]),
     ]
     for lbl, s_cr, s_ar in t3_rows:
         print(f"  {lbl:50s} | Cr>={s_cr:.4f} (drop<={(1-s_cr/sig_cr_ref)*100:5.2f}%) "
               f"| Ar>={s_ar:.4f} (drop<={(1-s_ar/sig_ar_ref)*100:5.2f}%)")
-    print(f"  Tier 3f (arb. shapes, int B<=16 on [0,R]): R=5.2 fm: Cr>={arb_val_drops[5.2]:.4f} ({(1-arb_val_drops[5.2]/sig_cr_ref)*100:.2f}%), "
+    print(f"    -> Tier 3d Young-dual cert: Cr primal={pr_3_sub_cr:.4f} (inner_gap={igap_3d_cr:.2e}, tot_gap={tgap_3d_cr:.2e}) | "
+          f"Ar primal={pr_3_sub_ar:.4f} (inner_gap={igap_3d_ar:.2e}, tot_gap={tgap_3d_ar:.2e})")
+    print(f"  Tier 3f (unconstrained profiles, int B<=16 on [0,R]): R=5.2 fm: Cr>={arb_val_drops[5.2]:.4f} ({(1-arb_val_drops[5.2]/sig_cr_ref)*100:.2f}%), "
           f"R=6.0: {arb_val_drops[6.0]:.4f} ({(1-arb_val_drops[6.0]/sig_cr_ref)*100:.2f}%), "
           f"R=7.0: {arb_val_drops[7.0]:.4f} ({(1-arb_val_drops[7.0]/sig_cr_ref)*100:.2f}%)")
     print("  Woods-Saxon fpg orbital energies & RMS radii:")
@@ -896,13 +935,20 @@ def main():
     # -----------------------------------------------------------------------
     print("\n[5] UNIVERSAL L1 SUPPORT-RADIUS LOWER BOUND (ARBITRARY 1BC + 2BC CURRENTS)")
     sig_cent, sig_1s = 4.44, 4.44 + 0.33
-    ts = np.linspace(0.85 * mu0, 1.15 * mu0, 4001)
     for R_cut in [5.2, 6.0, 7.0, 8.0, 10.0, 12.0, 15.0, 20.0]:
         mask = r_ev <= R_cut
         ke_m, ku_m = K_ec[mask], K_u_cr[mask]
-        denoms = np.max(np.abs(ts[:, None] * ke_m[None, :] - ku_m[None, :]), axis=1)
-        L1_c = float(np.max((ts * H_ec_exp - np.sqrt(sig_cent)) / denoms))
-        L1_1 = float(np.max((ts * H_ec_exp - np.sqrt(sig_1s)) / denoms))
+        t_cusp = (ku_m[0] + ku_m[-1]) / (ke_m[0] + ke_m[-1])
+
+        def exact_L1(sig_t):
+            def neg_obj(t):
+                return -(t * H_ec_exp - np.sqrt(sig_t)) / float(np.max(np.abs(t * ke_m - ku_m)))
+            r1 = minimize_scalar(neg_obj, bounds=(0.80 * mu0, t_cusp), method='bounded', options={'xatol': 1e-13})
+            r2 = minimize_scalar(neg_obj, bounds=(t_cusp, 1.20 * mu0), method='bounded', options={'xatol': 1e-13})
+            return max(-neg_obj(t_cusp), -r1.fun, -r2.fun)
+
+        L1_c = exact_L1(sig_cent)
+        L1_1 = exact_L1(sig_1s)
         print(f"  R_cut={R_cut:4.1f} fm: min int|C|dr >= {L1_c:6.2f} ({L1_c/H0_exp:5.1f}x H0, central 4.44), "
               f">= {L1_1:6.2f} (1sig 4.77)")
     assert L1_c > 7.5
@@ -1030,9 +1076,10 @@ def main():
         sig = pref_ibd * pe * Ee * F_spl(Ea[m]) * (M_2pf**2) * scale_HR
         return float(np.trapezoid(Psp[m] * sig, Ea[m]) / norm)
 
-    f_13N_gs = gs_beta_cs(1.1982 + ME, 6) / 6.04
-    f_15O_gs = gs_beta_cs(1.7317 + ME, 7) / 11.40
-    w_13N = (3.102 * 6.04 * 0.55) / (3.102 * 6.04 * 0.55 + 2.351 * 11.40 * 0.535)
+    # Haxton & Rule (arXiv:2501.03528 Table 5) cross sections: 13N = 5.94, 15O/17F = 11.2 (10^-45 cm^2)
+    f_13N_gs = gs_beta_cs(1.1982 + ME, 6) / 5.94
+    f_15O_gs = gs_beta_cs(1.7317 + ME, 7) / 11.20
+    w_13N = (3.102 * 5.94 * 0.55) / (3.102 * 5.94 * 0.55 + 2.351 * 11.20 * 0.535)
     w_15O = 1.0 - w_13N
 
     print("  Solar Ga rates [SNU] vs SAGE+GALLEX/GNO (66.1 +- 3.1 SNU; ER26 baseline 67.47+1.42/-1.11):")
@@ -1101,7 +1148,7 @@ def main():
         ("Tier 3b: HO b=2.10 (p=1p^4, n=1p^6 0f^6)",  ho_results[2.10][0] / sig_cr_ref, ho_results[2.10][1] / sig_ar_ref),
         ("Tier 3b': HO b=2.10 max fpg (n=1p^6 0g^6)", ho_results[2.10][2] / sig_cr_ref, ho_results[2.10][3] / sig_ar_ref),
         ("Tier 3c: Woods-Saxon fpg (p=1p3/2^4)",      lb_3_ws_cr / sig_cr_ref, lb_3_ws_ar / sig_ar_ref),
-        ("Tier 3d: Worst bimodal 2pF valence",        lb_3_bim_cr / sig_cr_ref, lb_3_bim_ar / sig_ar_ref),
+        ("Tier 3d: Exact worst subdensity inside 2pF", lb_3_sub_cr / sig_cr_ref, lb_3_sub_ar / sig_ar_ref),
         ("Tier 3e: HO b=2.10 p=1p^4, arb. n-val",     ho_results[2.10][4] / sig_cr_ref, ho_results[2.10][5] / sig_ar_ref),
         ("Tier 4b: (p,n) 2sig PWIA (0% atten)",       t4_results["PWIA (0% atten)"][0] / sig_cr_ref,        t4_results["PWIA (0% atten)"][1] / sig_ar_ref),
         ("Tier 4b: (p,n) 2sig DWIA (10% atten)",      t4_results["Mild DWIA (10% atten)"][0] / sig_cr_ref,  t4_results["Mild DWIA (10% atten)"][1] / sig_ar_ref),

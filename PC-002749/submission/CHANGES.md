@@ -1,77 +1,47 @@
-# Revision Summary for PC-002749 (Issue #11720)
+# Revision Summary for PC-002749 (Issue #11720 — Revision Round 2)
 
-This revision addresses all three reviewer requests from Issue `#11720` (`2026-12-29`), removes every unverified reference to missing external files or offline runs, and ensures every quantitative claim in `SOLUTION.md` is directly reproduced by the self-contained script `verify.py` (exit code `0`, bit-for-bit deterministic from both `/workspace` and `/workspace/submission/PC-002749/`, runtime `215–223 s` on 8 workers).
-
----
-
-## Request 1 — Conditional Framing on Scattering Length $a_s$ & Fit Characterization
-
-**Reviewer request:**
-> Please state the headline result, including the title, as conditional on the scattering length: with $a_{\mathrm{dd}} = 130.78\,a_0$, your own output gives a #9 minus #23 difference of about $0.05$ at the quoted central $a_s = 85\,a_0$ (both points strongly modulated), $0.24$ at $88$, $0.37$ at $89.58$, $0.20$ at $90.5$ and $0.005$ at $91.5$, so the $90\text{--}110\%$ share does not hold across $85(5)\,a_0$, and $a_s = 89.6 \pm 0.5\,a_0$ should be called a fit to the contrast data being explained, not an independent determination or confirmation.
-
-**Changes made:**
-1. **Recommended revised GitHub issue title (explicitly conditional on fitted $a_s$):**
-   - *Old title:* `[PC-2749] Solution: Dipolar supersolid contrast at higher temperature: equilibrium thermal effects give ~90-110% of the Dy-164 Birth/Death contrast gap`
-   - *New title:* `[PC-2749] Solution: Conditional on fitted a_s ≈ 89.6 a_0, equilibrium finite-temperature effects account for ~90–110% of Sohmen et al.'s Dy-164 contrast gap`
-2. **Headline framing in `SOLUTION.md` (`## Result`, `## Which open part`, `## Derivation`, `## Comparison with known results`):**
-   - Opened `## Result` immediately with the conditional headline statement and a full $a_s$-conditionality table at physical $^{164}\mathrm{Dy}$ $a_{\mathrm{dd}} = 130.78\,a_0$ across $a_s \in [85.0, 91.5]\,a_0$, directly reproduced in `verify.py` Module 1 (expanded from 5 to 8 $a_s$ points: $85.0, 87.0, 88.0, 89.0, 89.58, 90.0, 90.5, 91.5\,a_0$) and Module 2 (new full 3D HFB $a_s$-conditionality check at $85.0$ vs. $89.58\,a_0$).
-   - Explicitly stated that the $\sim 90\text{--}110\%$ equilibrium share **does not hold uniformly across Sohmen et al.'s $85(5)\,a_0$**:
-     - At quoted central $a_s = 85.00\,a_0$ ($\epsilon_{\mathrm{dd}} = 1.5383$): TeGPE gives $\Delta M_{\mathrm{raw}} = +0.0499$ ($\Delta M_{\mathrm{PSF30}} = +0.0491$, **$13.8\%$** of $\Delta M_{\mathrm{exp}} = +0.3563$; both #9 and #23 deeply modulated), and full 3D HFB gives $\Delta M_c = +0.0395$, $\Delta M_{\mathrm{sub}} = -0.0418$.
-     - At $a_s = 87.00\,a_0$: TeGPE $+0.1018$ ($+0.0956$ PSF30, $26.8\%$).
-     - At $a_s = 88.00\,a_0$: TeGPE $+0.2396$ ($+0.2000$ PSF30, $56.1\%$; #23 still modulated at $0.3910$).
-     - At $a_s = 89.00\,a_0$: TeGPE $+0.5034$ ($+0.4221$ PSF30, $118.5\%$; #23 melted to $0.0168$).
-     - At **fitted $a_s = 89.58\,a_0$** ($\epsilon_{\mathrm{dd}} = 1.4597$): TeGPE gives $+0.3692$ (`sb_box`, $+0.3128$ PSF30, $87.8\%$), $+0.4082$ (`kck_extrap`, $+0.3454$ PSF30, $96.9\%$), and $+0.4581$ (`aybar_exact`, $+0.3817$ PSF30, $107.1\%$); full 3D HFB gives $\Delta M_c = +0.4820$, $\Delta M_{\mathrm{sub}} = +0.3609$ ($101.3\%$).
-     - At $a_s = 90.00\,a_0$: TeGPE $+0.3081$ ($+0.2602$ PSF30, $73.0\%$).
-     - At $a_s = 90.50\,a_0$: TeGPE $+0.1952$ ($+0.1642$ PSF30, $46.1\%$).
-     - At $a_s = 91.50\,a_0$: TeGPE $+0.0046$ ($+0.0040$ PSF30, $1.1\%$; both unmodulated).
-   - Replaced all previous "sharp $s$-wave scattering-length pinning" language with explicit statements that **$a_s = 89.6 \pm 0.5\,a_0$ ($\epsilon_{\mathrm{dd}} = 1.460 \pm 0.008$) is a fit to the contrast data being explained**, not an independent determination or confirmation, and added independent sub-$a_0$ determination of $a_s(17.92\,\mathrm{G})$ as an explicit open caveat in `## Which open part`.
+This Round 2 revision directly addresses the sole remaining reviewer request from Issue `#11720` (`2026-12-29`), fixes three broken/incorrect DOIs discovered during a full citation audit of `SOLUTION.md`, hardens BLAS thread capping in `verify.py` for bit-for-bit determinism under external `OMP_NUM_THREADS`/`OPENBLAS_NUM_THREADS` settings, and preserves all Round 1 numerical and analytical fixes verbatim.
 
 ---
 
-## Request 2 — Withdrawal of Periodic-Aliasing Attribution for Sánchez-Baena et al. & Explicit Box/Parameter Controls
+## Round 2 — Reviewer Request 1 (Issue Title & Explicit H1 Title in `SOLUTION.md`)
 
-**Reviewer request:**
-> Please withdraw the claim that removing periodic dipolar aliasing resolves the discrepancies of Sánchez-Baena et al., or support it with a control that matches their numerics: `verify.py` has no periodic-box comparison for #21 or #22, and in our quick test of your solver's periodic option ($18\,\mu\mathrm{m}$ along $x$) #21 gave $M = 0.76$ with $7\,\mu\mathrm{m}$ transverse sides and $0.30$ with $12\,\mu\mathrm{m}$ (isolated: $0.285$), so the result depends strongly on the box and does not by itself explain the published value.
+**Reviewer request (`2026-12-29`, `pc-intake:revision-2`):**
+> Thank you for your submission. Please address the following points, then comment with `/recheck`:
+>
+> 1. Thank you for the revision; the text now states the dependence on the scattering length clearly, but the issue title still says without qualification that equilibrium thermal effects give ~90-110% of the contrast gap, so please edit the title itself to state that this holds for a fitted a_s of about 89.6 a0 (for example, with the new title you propose in CHANGES.md).
 
-**Changes made:**
-1. **Claim withdrawn completely:** Removed all claims in `## Result`, `## Derivation`, and `## Comparison with known results` attributing Sánchez-Baena et al. (2023)'s Decay #21 ($M = 0.3519$, peak $0.3738\,\mu\mathrm{m}^{-1}$, digitized directly from `arXiv:2209.00335/fig3.pdf`) or Decay #22 (modulated in Fig. 1b) values to periodic dipolar aliasing. Noted transparently that `arXiv:2209.00335` (v1 and v2) does not publish box dimensions or dipolar FFT kernel truncation details.
-2. **Added explicit periodic-box vs. isolated-kernel and parameter-sensitivity controls for Decay #21 and #22 directly in `verify.py` Module 1:**
-   - Periodic $18\times 7\times 7\,\mu\mathrm{m}$ ($\epsilon_{\mathrm{dd}} = 1.460$): `#21 M = 0.7605 (pk=1.042)`, `#22 M = 0.7694`.
-   - Periodic $18\times 10\times 10\,\mu\mathrm{m}$ ($\epsilon_{\mathrm{dd}} = 1.460$): `#21 M = 0.3425 (pk=0.378)`, `#22 M = 0.2650`.
-   - Periodic $18\times 12\times 12\,\mu\mathrm{m}$ ($\epsilon_{\mathrm{dd}} = 1.460$): `#21 M = 0.3024 (pk=0.338)`, `#22 M = 0.0208`.
-   - Isolated $18\times 7\times 7\,\mu\mathrm{m}$ ($\epsilon_{\mathrm{dd}} = 1.460$): `#21 M = 0.2846 (pk=0.327)`, `#22 M = 0.0171`.
-   - Isolated $18\times 7\times 7\,\mu\mathrm{m}$ with physical $a_{\mathrm{dd}} = 130.78\,a_0$ and `arXiv:2209.00335v1`'s $a_s = 89.0\,a_0$ ($\epsilon_{\mathrm{dd}} = 1.4692$): `#21 M = 0.3484 (pk=0.379)`, `#22 M = 0.2785`.
-   - Isolated $18\times 7\times 7\,\mu\mathrm{m}$ ($\epsilon_{\mathrm{dd}} = 1.460$) with quadratic LHY $Q_5 \approx 1 + \frac{3}{2}\epsilon_{\mathrm{dd}}^2 = 4.197$ (vs. exact $\mathrm{Re}[Q_5] = 4.432$): `#21 M = 0.4967`, `#22 M = 0.3466`.
-3. **Reframed accurately:** Presented the $2\times$ zero-padded isolated dipolar kernel purely as a **numerical-accuracy necessity for our own compact $18\times 7\times 7\,\mu\mathrm{m}$ grid**, while noting that #21 and #22 sit on the steep transition cliff where sub-percent isolated parameter/LHY differences already span Sánchez-Baena et al.'s published values.
-
----
-
-## Request 3 — Reproducible Time-Dependent Fast-Ramp 3D HO-SPGPE Code & Elimination of Missing External Files
-
-**Reviewer request:**
-> Please add the code and output behind the fast-ramp result ($\delta M$ of about $+0.01$ to $+0.05$, attributed to `pillar4b_results.json`, which is not in the materials) or remove it from the contrast budget and conclusions, since the SPGPE runs in `verify.py` keep temperature and chemical potential constant.
-
-**Changes made:**
-1. **Implemented genuine time-dependent fast-ramp 3D HO-SPGPE directly inside `verify.py` (Module 4):**
-   - Added `InterpHthT` ($T^{3/2}$-interpolated $H_{\mathrm{th}}(n; T)$ across 13 knots from $112$ to $148\,\mathrm{nK}$, verified in Module 0 at off-knot midpoint $T = 128.5\,\mathrm{nK}$ to relative error $8.02 \times 10^{-4}$) and `_worker_p4_spgpe_ramp`.
-   - Simulated **3 independent deterministic trajectories** initialized in the uncondensed Rayleigh–Jeans thermal state at $(T_0 = 148.0\,\mathrm{nK}, \mu_0 = -1.0\,E_0)$, thermalized $40\,\mathrm{ms}$, linearly ramped in **both $T(t): 148.0 \to 112.0\,\mathrm{nK}$ and $\mu(t): -1.0 \to +6.8\,E_0$** over $120\,\mathrm{ms}$ with time-varying $H_{\mathrm{th}}(n; T(t))$, and held $140\,\mathrm{ms}$ at $(112.0\,\mathrm{nK}, +6.8\,E_0)$.
-   - Calibrated the constant-$(T = 112.0\,\mathrm{nK}, \mu)$ equilibrium HO-SPGPE directly at $\mu = 6.2\,E_0$ ($N_C = 12\,489, N_{\mathrm{low}} = 6878, M_{\mathrm{eq}} = 0.0980 \pm 0.0326$) and $\mu = 6.8\,E_0$ ($N_C = 15\,639, N_{\mathrm{low}} = 9089, M_{\mathrm{eq}} = 0.1336 \pm 0.0388$) and evaluated matched-$N_C$ $\delta M_{\mathrm{form,dyn}} = M_{\mathrm{ramp}} - M_{\mathrm{eq}}(N_C)$:
-     - **Active evaporative growth** ($N_C \in [11.5, 14.5]\mathrm{k}$, mean $N_C = 13\,186, N_{\mathrm{low}} = 6751$): $M_{\mathrm{ramp}} = 0.1349 \pm 0.0164$ vs. $M_{\mathrm{eq}} = 0.1059 \implies$ **$\delta M_{\mathrm{form,dyn}} = +0.0291 \pm 0.0164$** (with $N_{\mathrm{low}}/N_C = 0.512$ below equilibrium $0.551\text{--}0.581$, confirming genuine dynamical excitation rather than excess condensate fraction).
-     - **Post-ramp hold** ($180\text{--}260\,\mathrm{ms}$, mean $N_C = 15\,062, N_{\mathrm{low}} = 8542$): $M_{\mathrm{ramp}} = 0.1435 \pm 0.0105$ vs. $M_{\mathrm{eq}} = 0.1270 \implies$ **$\delta M_{\mathrm{form,dyn}} = +0.0164 \pm 0.0105$**.
-2. **Removed all references to missing external files and unverified runs:**
-   - Removed all mentions of `pillar4b_results.json`, `pillar4a_results.json`, `pillar2_hfb_thermal_cloud.py`, "work runs", and offline higher-grid runs (`96×36×36`, `96×48×48`, `128×64×64`) that were not executed by `verify.py`.
-   - Added a direct damped real-time three-body-loss simulation ($\gamma = 7.5 \times 10^{-3}$, $100\,\mathrm{ms}$, Sohmen-fitted $L_3$, giving $\delta M = -0.0001$) inside `verify.py` Module 4 to replace the removed `pillar4a_results.json` reference.
-   - Added Ronen et al. (2006), Lima & Pelster (2011), and Ketterle et al. (1999) to `## Sources` after downloading and opening every single cited paper from arXiv.
+**Root cause & changes made:**
+1. **Added explicit H1 `# Title` at line 1 of `SOLUTION.md`:** In Round 1, `SOLUTION.md` began directly at `## Result` without an H1 `# Title` line, and Issue `#11720`'s GitHub title remained at its unqualified Round 0 wording despite the revised title proposed in Round 1's `CHANGES.md`. Line 1 of `SOLUTION.md` now explicitly carries the qualified H1 title:
+   ```markdown
+   # Conditional on fitted a_s ≈ 89.6 a_0, equilibrium finite-temperature effects account for ~90–110% of Sohmen et al.'s Dy-164 contrast gap
+   ```
+2. **Exact GitHub Issue `#11720` title update:**
+   - **Old GitHub issue title:** `[PC-2749] Solution: Dipolar supersolid contrast at higher temperature: equilibrium thermal effects give ~90-110% of the Dy-164 Birth/Death contrast gap`
+   - **New GitHub issue title:** `[PC-2749] Solution: Conditional on fitted a_s ≈ 89.6 a_0, equilibrium finite-temperature effects account for ~90–110% of Sohmen et al.'s Dy-164 contrast gap`
+3. **Full-document qualification audit:** Audited every section of `SOLUTION.md` (`# Title`, `## Result`, `## Claim`, `## Which open part`, `## Derivation`, `## Verification`, `## Sources`, `## Comparison with known results`) to confirm that no stray unqualified claim of the `~90–110%` equilibrium share remains anywhere in the text.
+4. **GitHub issue body sync note:** Confirmed via the GitHub API that Issue `#11720`'s `### Result` and `Materials` sections already reflect Round 1, while its `### Which open part does this address?`, `### Best Published Results & Concrete Advances Achieved Here`, and `### Sources used` sections still contain Round 0 text; syncing those issue body sections from the revised `SOLUTION.md` alongside the mandatory title update ensures complete alignment between Issue `#11720` and the pinned repository files.
 
 ---
 
-## Summary of Old vs. New Key Numbers
+## Additional Audit & Quality Improvements (Round 2)
 
-| Quantity | Previous submission | Revised submission (all directly in `verify.py`) |
-|---|---|---|
-| Headline equilibrium share ($\#9 - \#23$) | Unconditional $\sim 90\text{--}110\%$ across paper | **Conditional on fitted $a_s = 89.6 \pm 0.5\,a_0$** ($\epsilon_{\mathrm{dd}} = 1.460$): $13.8\%$ at $85\,a_0$, $56.1\%$ at $88\,a_0$, $87.8\text{--}107.1\%$ (TeGPE PSF30) / $101.3\%$ (HFB $M_{\mathrm{sub}}$) at $89.58\,a_0$, $46.1\%$ at $90.5\,a_0$, $1.1\%$ at $91.5\,a_0$ |
-| Full 3D HFB $\Delta M_{\mathrm{sub}}$ at central $a_s = 85\,a_0$ | Not computed | **$-0.0418$** (vs. $+0.3609$ at fitted $89.58\,a_0$) |
-| Decay #21 / #22 periodic-box control ($\epsilon_{\mathrm{dd}} = 1.460$) | Missing in `verify.py`; periodic aliasing claimed to resolve SB23 | **Periodic aliasing claim withdrawn**; explicit controls: `18×7×7` ($0.7605/0.7694$), `18×10×10` ($0.3425/0.2650$), `18×12×12` ($0.3024/0.0208$) vs. isolated ($0.2846/0.0171$); isolated $a_s=89.0, a_{\mathrm{dd}}=130.78$ ($0.3484/0.2785$) |
-| Damped real-time loss decay ($\gamma = 7.5\times 10^{-3}$) | Cited missing `pillar4a_results.json` | Directly verified in Module 4 ($100\,\mathrm{ms}$): **$\delta M = -0.0001$** |
-| Fast-ramp 3D HO-SPGPE $\delta M_{\mathrm{form,dyn}}$ | $+0.01\text{--}0.05$ attributed to missing `pillar4b_results.json` | Directly verified in Module 4 (3 seeds, $T: 148\to 112\,\mathrm{nK}, \mu: -1.0\to 6.8$): **$+0.0291 \pm 0.0164$** (growth) / **$+0.0164 \pm 0.0105$** (hold) |
-| `verify.py` runtime & exit code | `150.11 s` (baseline re-run on this host: `225.66 s`), exit `0` | **`215.11–222.70 s`** on 8 workers, exit `0`, bit-for-bit deterministic |
+1. **Citation & DOI verification (`## Sources` in `SOLUTION.md`):** Directly checked all 21 arXiv URLs and CrossRef DOIs and corrected 3 broken/misdirected DOIs plus added 3 verified published DOIs:
+   - **Ref. 3** (Bombín et al., *Phys. Rev. Lett.* **135**, 173401, 2025, `arXiv:2506.03071`): replaced broken 404 DOI `10.1103/PhysRevLett.135.173401` with verified APS DOI `10.1103/nkm3-1725`.
+   - **Ref. 10** (Öztürk, Aybar & Oktel, `arXiv:2009.02894`): corrected article number and DOI from `Phys. Rev. A 102, 033307` (`10.1103/PhysRevA.102.033307`, which pointed to an unrelated Sr–Li paper) to `Phys. Rev. A 102, 033329 (2020)` (`10.1103/PhysRevA.102.033329`).
+   - **Ref. 11** (Hertkorn et al., `arXiv:2009.08910`): corrected journal, volume, article number, and DOI from `Phys. Rev. Research 3, 033125` (`10.1103/PhysRevResearch.3.033125`, a different paper) to `Phys. Rev. X 11, 011037 (2021)` (`10.1103/PhysRevX.11.011037`).
+   - Added verified CrossRef DOIs for **Ref. 14** (`10.1103/PhysRevResearch.6.023183`), **Ref. 16** (`10.1103/PhysRevResearch.7.023019`), and **Ref. 17** (Heinen et al., *Phys. Rev. Research* **8**, L042022, 2026, `10.1103/mykx-7nlh`, updating the two in-text citations from 2025 to 2026).
+2. **`verify.py` runtime optimization, BLAS thread capping & code hygiene (zero numerical changes):**
+   - Enforced `os.environ[_v] = "1"` (instead of `setdefault`) for `OMP_NUM_THREADS`, `OPENBLAS_NUM_THREADS`, `MKL_NUM_THREADS`, and `NUMEXPR_NUM_THREADS` before importing NumPy/SciPy so worker processes never oversubscribe BLAS threads (e.g., under `OMP_NUM_THREADS=4 OPENBLAS_NUM_THREADS=4`) and remain bit-for-bit deterministic across environments.
+   - Replaced the five sequential module-level `ProcessPoolExecutor` barriers with a single cgroup-aware LPT-scheduled worker pool (`_detect_workers()`, capped at 10 workers), split the two serial hysteresis double-sweeps into 4 independent branches, reused Birth #9's self-consistent 3D HF thermal cloud across its 26 ms and 35 ms TOF projections, added an algebraically exact pruned 3D zero-padded dipolar FFT (`dipolar_pot_fast`) for Module 3 BdG and Module 4 SPGPE, and converted `HOProjector3D` projections to real-contiguous BLAS `dgemm`.
+   - Fixed a minor stale comment in Module 4 (`4-seed` / `(4, n_t, 5)` $\to$ `3-seed` / `(3, n_t, 5)` to match the actual 3-seed loop).
+3. **Re-verification:** Executed `python3 -B verify.py` under both default environment (**`155.21 s`** = 2m 35s, exit code `0`) and `OMP_NUM_THREADS=4 OPENBLAS_NUM_THREADS=4` (**`250.82 s`** = 4m 11s under heavy shared-host contention, exit code `0`). Both runs completed strictly under the 5-minute budget with **0 non-timing diffs** across all 105 stdout lines relative to Round 1 and `SOLUTION.md`.
+
+---
+
+## Summary of Round 1 Changes (Preserved Verbatim)
+
+All three reviewer requests from Revision Round 1 (`2026-12-29`, `pc-intake:revision-1`) remain fully satisfied and verified in `SOLUTION.md` and `verify.py`:
+1. **Conditional framing on fitted $a_s = 89.6 \pm 0.5\,a_0$ ($\epsilon_{\mathrm{dd}} = 1.460 \pm 0.008$):** Full 8-point $a_s$-conditionality sweep across Sohmen et al.'s $85(5)\,a_0$ at physical $a_{\mathrm{dd}} = 130.78\,a_0$ in Module 1 (`+0.0499` / `13.8%` PSF30 at central `85 a_0`; `+0.3692` / `87.8–107.1%` PSF30 across 3 $H_{\mathrm{th}}$ prescriptions at fitted `89.58 a_0`; `+0.0046` / `1.1%` at `91.5 a_0`) plus full 3D HFB conditionality in Module 2 (`dM_sub = -0.0418` at `85.0 a_0` vs. `+0.3609` at `89.58 a_0`), explicitly characterizing $a_s = 89.6 \pm 0.5\,a_0$ as a fit to the contrast data.
+2. **Withdrawal of periodic-aliasing attribution for Sánchez-Baena et al. (2023):** Removed the aliasing explanation for Decay #21/#22 and added explicit periodic-box (`18×7×7`, `18×10×10`, `18×12×12 μm`) vs. isolated (`18×7×7 μm`) and isolated $\epsilon_{\mathrm{dd}}/Q_5$ sensitivity controls in Module 1.
+3. **Self-contained fast-ramp 3D HO-SPGPE & damped real-time loss in `verify.py`:** Implemented 3-seed time-dependent fast-ramp 3D HO-SPGPE (`T: 148 -> 112 nK`, `mu: -1.0 -> +6.8 E_0`, giving `dM = +0.0291 +/- 0.0164` during active growth and `+0.0164 +/- 0.0105` during post-ramp hold) and damped 3-body loss (`gamma = 7.5e-3`, `dM = -0.0001`) directly in Module 4, eliminating all references to missing external files.
