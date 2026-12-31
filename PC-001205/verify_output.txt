@@ -8,20 +8,20 @@ SUITE 1: Minimal QED SME k_F Decomposition & Cross-Sector Invariant
   [PASS] Suite 1 passed.
 
 ========================================================================
-SUITE 2: Exact All-Orders GL(4,R) Coordinate-Redefinition Invariance
+SUITE 2: All-Orders GL(4,R) Coordinate-Redefinition Invariance
 ========================================================================
   Correlator rel invariance (dual vs mat / ph):    4.28e-14 / 1.28e-14
   Full finite-time response rel inv (1v2 / 1v3):   1.90e-14 / 6.44e-14
   [PASS] Suite 2 passed.
 
 ========================================================================
-SUITE 3: Exact Nonbirefringent Correlators & Massless QED Spectral Distortion
+SUITE 3: Nonbirefringent Correlators, Spectral Distortion & Spin-Flip B
 ========================================================================
-  Standard QED limit & eternal thermal spectrum:  exact (<1e-12)
+  Standard QED limit & eternal thermal spectrum:  verified (<1e-12)
   Algebraic identity G00+G11-2G01^2/G00 error:    2.22e-16
-  Exact closed-form WE, WB, WEB max error:        < 1e-14
-  Boost-weight +-1 nonbirefringent & Fermi-Dirac FT verified (<1e-12).
-  Magic crossover Om = sqrt(2)*a & min(alpha_E)=0.25 verified.
+  Closed-form WE, WB, WEB & transverse spin B:    verified (<1e-13)
+  Boost-weight +-1 nonbirefringent & Fermi-Dirac: verified (<1e-12)
+  Crossover Om = sqrt(2)*a & min(alpha_E)=0.25:   verified.
   [PASS] Suite 3 passed.
 
 ========================================================================
@@ -29,32 +29,44 @@ SUITE 4: 10-Component Birefringent (Weyl) Sector & Mode-Sum Cross-Check
 ========================================================================
   Linearized Maxwell / Bianchi residuals:         3.91e-10 / 1.09e-10
   CMP 3D mode-sum cross-check max diff:           1.75e-10
-  All 10 Weyl Rindler correlators & sigma(+-e_1): exact (< 1e-11)
+  All 10 Weyl Rindler correlators & sigma(+-e_1): verified (< 1e-11)
   [PASS] Suite 4 passed.
 
 ========================================================================
-SUITE 5: CPT-Odd (k_AF)^mu Wightman Tensor & Fermi-Dirac Helicity Asymmetry
+SUITE 5: CPT-Odd (k_AF)^mu Wightman Tensor & Fermi-Dirac Helicity
 ========================================================================
   Maxwell-Chern-Simons / Bianchi residuals:       1.96e-10 / 1.00e-10
-  Circular mode-sum & all 4 Rindler correlators:  exact (< 1e-12)
-  Fermi-Dirac FT & zero crossing Om=sqrt(3)/2*a:  exact (< 1e-12)
+  Circular mode-sum & all 4 Rindler correlators:  verified (< 1e-12)
+  Fermi-Dirac FT & zero crossing Om=sqrt(3)/2*a:  verified (< 1e-12)
   Om->0 helicity factor A_circ/(kAF'_1/a):        3.53429173 (9pi/8 = 3.53429174)
   [PASS] Suite 5 passed.
 
 ========================================================================
-SUITE 6: Fermion Spin Sector (b_mu, d_{mu nu}, H_{mu nu}) & Chirped Gap
+SUITE 6: Full Table P58 Fermion Sector (a..H), Table P60 btilde & e,f,g
 ========================================================================
-  Dirac 4x4 rest-frame Hamiltonian matches Data Tables Table P3 exactly.
-  Positive chirped-gap d_{mu nu} response & Fermi-Dirac b_mu verified (<1e-12).
+  Rest-frame H vs Kostelecky-Lane & Table P60 (h0 / btilde): 4.44e-16 / 0.00e+00
+  All 8 spinor redef blocks invariance (btilde / c_ST):      1.78e-15 / 0.00e+00
+  All-orders finite elimination errors (f_mu / e_mu):        4.44e-16 / 8.88e-16
   [PASS] Suite 6 passed.
 
 ========================================================================
-SUITE 7: Finite-Time QED Response vs. BNS26 (a*sigma=10) & Protocol I
+SUITE 7: 3-Axis Spin Sector (j=1,2,3), Chirped Gap & 35/35 Rank Theorem
+========================================================================
+  3-axis boost decomposition max error:                     7.11e-15
+  Universal chirped-gap S^(1) (FD) & S^(2) (BE) verified:   < 1e-12
+  Single orientation ranks (j=1 all/dyn | j=1,2,3 all/dyn): 5/4 | 15/12
+  Earth rotation j=1 only (mid-lat all/dyn | full SO(3)):   19/16 | 21
+  Earth rotation j=1,2,3 dynamic ONLY (mid/pole/equator):   35 / 24 / 12
+  Exact Table P60 subspace equivalence rank([P60; Dyn]):    35 == 35
+  [PASS] Suite 7 passed.
+
+========================================================================
+SUITE 8: Finite-Time QED Response vs. BNS26 (a*sigma=10) & Protocol I
 ========================================================================
   BNS26 scalar reproduction at a*sigma=10, Om=0:
     m/a=1.0: 0.004790 | m/a=1.2: 0.003260 | LV2(vc=0,4,8): 0.003208, 0.002861, 0.002020
 
-  Exact non-perturbative massless QED at a*sigma=10, LV2 (delta=6.7e-7, vc=0):
+  Non-perturbative massless QED at a*sigma=10, LV2 (delta=6.7e-7, vc=0):
   Om/a   |  Gamma_std  | E11/std | E22/std | B22/std | (E22-B22)/(E22+B22)
   0.100  | 1.25447e-02 | 0.67191 | 0.65276 | 0.72107 | -0.04973
   0.500  | 3.09352e-03 | 0.67191 | 0.66200 | 0.71183 | -0.03627
@@ -62,7 +74,7 @@ SUITE 7: Finite-Time QED Response vs. BNS26 (a*sigma=10) & Protocol I
   1.414  | 6.55889e-05 | 0.67191 | 0.68648 | 0.68735 | -0.00063
   2.000  | 3.93170e-06 | 0.67191 | 0.69363 | 0.68020 | +0.00978
 
-  Gaussian-tail erf check (LV2): exact E11/std = 0.67191, erf(ln(2/(e*d))/(2a*sig)) = 0.67465
+  Gaussian-tail erf check (LV2): exact E11/std = 0.67191, erf = 0.67465
   Nonstationarity of QED LV2 at Om/a=0.5 (vc = 0, 4, 8):
     vc=0.0: E11/std=0.67191, E22/std=0.66200, B22/std=0.71183
     vc=4.0: E11/std=0.59939, E22/std=0.59025, B22/std=0.63939
@@ -70,36 +82,53 @@ SUITE 7: Finite-Time QED Response vs. BNS26 (a*sigma=10) & Protocol I
 
   Boosted-beam Protocol I (gamma_0=1e4, a*sigma=1.0, delta=1e-10, Om/a=0.5):
     E11/std=0.91902, E22/std=0.89129, B22/std=0.95608, (E22-B22)/(E22+B22)=-0.03507
-  [PASS] Suite 7 passed.
-
-========================================================================
-SUITE 8: Sun-Centered Frame (SCF) Sidereal & O(beta_oplus) Harmonics
-========================================================================
-  Max error across all DC/w/2w/O(beta_oplus) SCF harmonics: 3.33e-16
   [PASS] Suite 8 passed.
 
 ========================================================================
-SUITE 9: Realistic QED Experimental Sensitivities vs. 2026 Data Tables
+SUITE 9: Complete SCF Sidereal Harmonics (Photon, Cross-Sector & Spin)
 ========================================================================
-  Schwinger critical acceleration a_S = 2.327e+29 m/s^2
-  Setup                             |  T_U [K] |   P_flip |    |cbar| |  |B_Q|(E) |    sig_Ch | |k_AF|GeV | |b_mu|GeV |    |d_mn|
-  ------------------------------------------------------------------------------------------------------------------------------
-  Cavity atoms (Deswal+ 2025)       | 4.06e+00 | 9.00e-20 |  5.66e-03 |  5.68e-03 |    N/A    |  1.52e-14 |  9.88e-15 |  5.51e-11
-  BNS26 QED-equiv (v_max=10)        | 4.06e+04 | 9.00e-12 |  2.42e-11 |  2.44e-11 |  4.12e-09 |  1.40e-14 |  9.06e-15 |  2.36e-15
-  PW laser-plasma (ELI, 5 GeV e-)   | 4.06e+05 | 9.00e-10 |  1.47e-11 |  1.48e-11 |  5.00e-09 |  7.70e-14 |  4.99e-14 |  1.43e-14
-  Storage ring (LEP, 45.6 GeV e-)   | 9.33e+02 | 4.76e-15 |  1.86e-13 |  1.87e-13 |  6.31e-11 |  1.99e-17 |  1.29e-17 |  4.16e-19
-  Linear accel (SLAC, 50 GeV e-)    | 1.42e-02 | 1.10e-24 |  1.47e-13 |  1.48e-13 |  5.00e-11 |  2.69e-22 |  1.75e-22 |  5.01e-24
-  Channeling (CERN NA63, 180 GeV)   | 4.06e+09 | 9.00e-02 |  1.20e-14 |  1.21e-14 |  4.08e-12 |  2.20e-11 |  1.42e-11 |  1.17e-13
-
-  Feb 2026 SME Data Tables (arXiv:0801.0287) reference bounds:
-    |k_AF|           < 1e-44 GeV (CMB), < 8e-23 GeV (PVLAS lab), < 1e-19 GeV (H spec)
-    |ke+, ko-| biref < 1e-35 (astrophysical polarimetry)
-    |ke-| nonbiref   < 3e-22..1e-16 (interferometry/cavities)
-    |ko+| nonbiref   < 5e-15 (lab cavities/Compton), < 2e-18 (astro)
-    |k_tr|           < 4e-10 (lab cavities), |k_tr - 4/3 c_00^e| < 5e-15 (LEP), < 6e-21 (astro)
-    |d_mn^e|         < 1e-19..1e-24 (spin-polarized torsion/atomic bounds)
+  Photon / cross-sector DC,w,2w,O(beta_oplus) max err: 1.11e-16
+  All 15 spin-sector SCF harmonic templates max err:   8.88e-16
+  Max k>=3 spin harmonic amplitude (identically 0):    1.57e-16
   [PASS] Suite 9 passed.
 
 ========================================================================
-ALL 9 VERIFICATION SUITES PASSED in 1.29 s.
+SUITE 10: Counting-Statistics Sensitivities (Strictly Linear, a << a_S)
+========================================================================
+  Schwinger critical acceleration a_S = 2.327e+29 m/s^2
+  Excluded regime 1 (Storage rings / LEP): circular motion at const gamma (no Rindler horizon; Sokolov-Ternov/Thomas precession).
+  Excluded regime 2 (Channeling a=1e30 m/s^2): a/a_S = 4.30 > 1, k_B T_U = 349.4 keV (~0.68 m_e c^2) -> recoil invalidates 2-level model.
+  Cavity atoms (Deswal+ 2025, 10 GHz, alpha=1e-11..1e-9): a = 1.88e+08..1.88e+10 m/s^2, gamma~1 (no gamma^2 boost; cavity-dominated).
+  Self-consistent linear accelerations:
+    RF linac (20 MV/m, 50 GeV)       : a = 3.518e+18 m/s^2, a/a_S = 1.51e-11, T_U = 1.43e-02 K, gamma_max = 1.0e+05
+    LWFA stage (1 TV/m, 5 GeV)       : a = 1.759e+23 m/s^2, a/a_S = 7.56e-07, T_U = 7.13e+02 K, gamma_max = 1.0e+04
+    SW PW node (a0=100, 800 nm)      : a = 1.412e+26 m/s^2, a/a_S = 6.07e-04, T_U = 5.72e+05 K, gamma_max = 2.0e+02
+    SW 100-PW node (a0=1000, 800 nm) : a = 1.412e+27 m/s^2, a/a_S = 6.07e-03, T_U = 5.72e+06 K, gamma_max = 2.0e+03
+    SW mid-IR (a0=1000, 10 um)       : a = 1.129e+26 m/s^2, a/a_S = 4.85e-04, T_U = 4.58e+05 K, gamma_max = 2.0e+03
+
+  A. Matched-gap linear sub-Schwinger electron benchmarks (x = Om/a = 0.5; B_Q at x=0.2, r_bg=0 shot-noise floor):
+  Scenario                          |   a/a_S |   P_flip |    N_sig |    eps_0 | |cbar|Bp | |cbar|Bt | |BQ|(0.2) | |kAF|GeV |  |S1|GeV |    |d,g|
+  ----------------------------------------------------------------------------------------------------------------------------------------------
+  RF linac (20 MV/m, 50 GeV)        | 1.5e-11 | 2.20e-25 | 2.20e-07 |      N<1 |  starved |  starved |  starved |  starved |  starved |  starved
+  LWFA stage (1 TV/m, 5 GeV)        | 7.6e-07 | 3.14e-16 | 3.14e-01 |      N<1 |  starved |  starved |  starved |  starved |  starved |  starved
+  SW PW node (a0=100, 800 nm)       | 6.1e-04 | 1.01e-10 | 1.01e+04 | 9.94e-03 | 2.07e-07 | 9.55e-08 | 1.89e-07 | 1.40e-11 | 3.50e-12 | 6.28e-11
+  SW 100-PW node (a0=1000, 800 nm)  | 6.1e-03 | 1.01e-08 | 1.01e+06 | 9.94e-04 | 2.07e-10 | 9.55e-11 | 1.89e-10 | 1.40e-12 | 3.50e-13 | 6.28e-13
+  SW mid-IR (a0=1000, 10 um)        | 4.9e-04 | 6.48e-11 | 6.48e+03 | 1.24e-02 | 2.59e-09 | 1.19e-09 | 2.36e-09 | 1.40e-12 | 3.50e-13 | 6.28e-13
+
+  B. Low-gap limit (x = Om/a << 1, lab B_0 ~ 10 T, h(0)=1/(2pi)) & B/S=10^3 background audit:
+  SW PW node (a0=100, 800 nm): B_match(x=0.5)=1.34 MT | x->0: N_sig=5.71e+04, eps_0=4.18e-03
+    r_bg=0   : |cbar|(Bt)=5.23e-08, |BQ|=1.05e-07, |kAF|=1.83e-12 GeV, |S^(1)|=1.38e-12 GeV
+    r_bg=10^3: |cbar|(Bt)=2.34e-06, |BQ|=4.68e-06, |kAF|=8.21e-11 GeV, |S^(1)|=6.16e-11 GeV
+  SW 100-PW node (a0=1000, 800 nm): B_match(x=0.5)=13.39 MT | x->0: N_sig=5.71e+06, eps_0=4.18e-04
+    r_bg=0   : |cbar|(Bt)=5.23e-11, |BQ|=1.05e-10, |kAF|=1.83e-13 GeV, |S^(1)|=1.38e-13 GeV
+    r_bg=10^3: |cbar|(Bt)=2.34e-09, |BQ|=4.68e-09, |kAF|=8.21e-12 GeV, |S^(1)|=6.16e-12 GeV
+  SW mid-IR (a0=1000, 10 um): B_match(x=0.5)=1.07 MT | x->0: N_sig=3.65e+04, eps_0=5.23e-03
+    r_bg=0   : |cbar|(Bt)=6.54e-10, |BQ|=1.31e-09, |kAF|=1.83e-13 GeV, |S^(1)|=1.38e-13 GeV
+    r_bg=10^3: |cbar|(Bt)=2.92e-08, |BQ|=5.85e-08, |kAF|=8.21e-12 GeV, |S^(1)|=6.16e-12 GeV
+
+  Chen-Tajima radiative Unruh/Larmor ratio (a0=100, 800 nm): Delta I_U / Delta I_L = 9.57e-04 (r_bg ~ 1.0e+03)
+  [PASS] Suite 10 passed.
+
+========================================================================
+ALL 10 VERIFICATION SUITES PASSED in 1.85 s.
 ========================================================================

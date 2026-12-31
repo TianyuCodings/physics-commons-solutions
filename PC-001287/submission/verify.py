@@ -1,12 +1,17 @@
 #!/usr/bin/env python3
 """
-Standalone verification script for Physics Commons problem PC-1287:
+Standalone verification script for Physics Commons problem PC-1287 (Revision 1):
 Higher-order field shifts of the 14N2+ vibrational clock overtone
 X^2Sigma_g+(v=0, N=0, J=1/2, I=0, m_J) -> (v=2, N=0, J=1/2, I=0, m_J) at 129.42 THz.
 
-Dependencies: Python 3 standard library, numpy, scipy ONLY. No network access.
-Runs all 10 verification suites and reproduces every quantitative claim in SOLUTION.md.
+Dependencies: Python 3 standard library, numpy, scipy ONLY. No network access or external files.
+Includes a self-contained diatomic Gaussian-basis electronic structure engine (McMurchie-Davidson
+1e/2e integrals, Pivoted Cholesky, RHF/ROHF/UHF, orbital-optimized CASSCF, finite-field UCCSD(T),
+complex RMP2, and complex orbital-optimized CASSCF in a magnetic field) that computes key ab initio
+diamagnetic and magnetizability benchmarks live, cross-checked against full multi-basis R-curves,
+and reproduces every quantitative claim in SOLUTION.md and CHANGES.md across all 10 suites.
 """
+import itertools
 import math
 import os
 import time
@@ -17,7 +22,10 @@ os.environ.setdefault("MKL_NUM_THREADS", "1")
 
 import numpy as np
 from scipy.interpolate import CubicSpline
-from scipy.linalg import eigh
+from scipy.linalg import eigh, expm
+from scipy.optimize import minimize
+from scipy.sparse import csr_matrix
+from scipy.special import gammainc, gammaln
 
 t0_start = time.perf_counter()
 
@@ -441,37 +449,2884 @@ print(f"  Non-adiabatic (SOS - BO) static correction: da_nonad = {da_nonad:+.5f}
 print(f"  Corrected DC/RF 2nd-order Stark: {frac_dc_per_Vcm2:.3e} (V/cm)^-2 (Barontini 2022: 8.0e-20 -> {abs(frac_dc_per_Vcm2)/8e-20:.2f}x larger)")
 print(f"    E=10 V/m: {frac_dc_per_Vcm2*0.01:+.3e}; E=30 V/m: {frac_dc_per_Vcm2*0.09:+.3e}; E=100 V/m: {frac_dc_per_Vcm2*1.0:+.3e}; E=300 V/m: {frac_dc_per_Vcm2*9.0:+.3e}")
 
+
+
 # =============================================================================
-# SUITE 3: LINEAR, QUADRATIC & CUBIC ZEEMAN + FLYGARE MAGNETIZABILITY
+# 4. EMBEDDED OFFICIAL DUNNING BASIS SETS (BSE NITROGEN Z=7) & AB INITIO TABLES
+# =============================================================================
+EMBEDDED_BASES = {"cc-pvdz":[{"am":0,"e":[9046.0,1357.0,309.3,87.73,28.56,10.21,3.838,0.7466,0.2248],"c":[[0.0007,0.005389,0.027406,0.103207,0.278723,0.44854,0.278238,0.01544,-0.002864],[-0.000153,-0.001208,-0.005992,-0.024544,-0.067459,-0.158078,-0.121831,0.549003,0.578815],[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,1.0]]},{"am":1,"e":[13.55,2.917,0.7973,0.2185],"c":[[0.039919,0.217169,0.510319,0.462214],[0.0,0.0,0.0,1.0]]},{"am":2,"e":[0.817],"c":[[1.0]]}],"cc-pvtz":[{"am":0,"e":[11420.0,1712.0,389.3,110.0,35.57,12.54,4.644,1.293,0.5118,0.1787],"c":[[0.000523,0.004045,0.020775,0.080727,0.233074,0.433501,0.347472,0.041262,-0.008508,0.002384],[-0.000115,-0.000895,-0.004624,-0.018528,-0.057339,-0.132076,-0.17251,0.151814,0.599944,0.387462],[0.0,0.0,0.0,0.0,0.0,0.0,0.0,1.0,0.0,0.0],[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,1.0]]},{"am":1,"e":[26.63,5.948,1.742,0.555,0.1725],"c":[[0.01467,0.091764,0.298683,0.498487,0.337023],[0.0,0.0,0.0,1.0,0.0],[0.0,0.0,0.0,0.0,1.0]]},{"am":2,"e":[1.654,0.469],"c":[[1.0,0.0],[0.0,1.0]]},{"am":3,"e":[1.093],"c":[[1.0]]}],"aug-cc-pvtz":[{"am":0,"e":[11420.0,1712.0,389.3,110.0,35.57,12.54,4.644,1.293,0.5118,0.1787],"c":[[0.000523,0.004045,0.020775,0.080727,0.233074,0.433501,0.347472,0.041262,-0.008508,0.002384],[-0.000115,-0.000895,-0.004624,-0.018528,-0.057339,-0.132076,-0.17251,0.151814,0.599944,0.387462],[0.0,0.0,0.0,0.0,0.0,0.0,0.0,1.0,0.0,0.0],[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,1.0]]},{"am":1,"e":[26.63,5.948,1.742,0.555,0.1725],"c":[[0.01467,0.091764,0.298683,0.498487,0.337023],[0.0,0.0,0.0,1.0,0.0],[0.0,0.0,0.0,0.0,1.0]]},{"am":2,"e":[1.654,0.469],"c":[[1.0,0.0],[0.0,1.0]]},{"am":3,"e":[1.093],"c":[[1.0]]},{"am":0,"e":[0.0576],"c":[[1.0]]},{"am":1,"e":[0.0491],"c":[[1.0]]},{"am":2,"e":[0.151],"c":[[1.0]]},{"am":3,"e":[0.364],"c":[[1.0]]}],"cc-pcvtz":[{"am":0,"e":[11420.0,1712.0,389.3,110.0,35.57,12.54,4.644,1.293,0.5118,0.1787],"c":[[0.000523,0.004045,0.020775,0.080727,0.233074,0.433501,0.347472,0.041262,-0.008508,0.002384],[-0.000115,-0.000895,-0.004624,-0.018528,-0.057339,-0.132076,-0.17251,0.151814,0.599944,0.387462],[0.0,0.0,0.0,0.0,0.0,0.0,0.0,1.0,0.0,0.0],[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,1.0]]},{"am":1,"e":[26.63,5.948,1.742,0.555,0.1725],"c":[[0.01467,0.091764,0.298683,0.498487,0.337023],[0.0,0.0,0.0,1.0,0.0],[0.0,0.0,0.0,0.0,1.0]]},{"am":2,"e":[1.654,0.469],"c":[[1.0,0.0],[0.0,1.0]]},{"am":3,"e":[1.093],"c":[[1.0]]},{"am":0,"e":[5.952],"c":[[1.0]]},{"am":0,"e":[16.201],"c":[[1.0]]},{"am":1,"e":[11.871],"c":[[1.0]]},{"am":1,"e":[44.849],"c":[[1.0]]},{"am":2,"e":[14.2],"c":[[1.0]]}]}
+
+AB_INITIO_CURVES = {"ROHF/cc-pvdz":{"R":[1.75,1.85,1.95,2.0,2.05,2.1,2.15,2.2,2.25,2.35,2.45,2.55],"mx2":[-2.93506312,-3.0166738,-3.09454814,-3.13199778,-3.16841655,-3.2037777,-3.23805609,-3.27122801,-3.30327129,-3.36389222,-3.41978195,-3.47084734],"Th":[1.0812048,1.3409518,1.6063639,1.7411436,1.8772241,2.0145014,2.1528355,2.2920522,2.4319458,2.7128168,2.9933955,3.2715318]},"CASSCF(9,8)/cc-pvdz":{"R":[1.75,1.85,1.95,2.0,2.05,2.1,2.15,2.2,2.25,2.35,2.45,2.55],"mx2":[-2.86822207,-2.93969654,-3.00660513,-3.03827733,-3.06873178,-3.09794869,-3.12590935,-3.15259557,-3.17798944,-3.22482924,-3.26629036,-3.30224898],"Th":[0.9498364,1.1789548,1.4111166,1.5284449,1.6466165,1.7655991,1.8853219,2.0056735,2.1265016,2.3687824,2.6102101,2.8483997]},"ROHF/aug-cc-pvdz":{"R":[1.75,1.85,1.95,2.0,2.05,2.1,2.15,2.2,2.25,2.35,2.45,2.55],"mx2":[-2.91611938,-2.99689511,-3.07454479,-3.11210069,-3.14876843,-3.18452171,-3.21933782,-3.25319706,-3.28608206,-3.34886894,-3.40759162,-3.46216489],"Th":[1.0697329,1.3572192,1.6533823,1.8043923,1.9571533,2.1114973,2.2672416,2.4241879,2.5821225,2.9000283,3.2189858,3.53691]},"CASSCF(9,8)/aug-cc-pvdz":{"R":[1.75,1.85,1.95,2.0,2.05,2.1,2.15,2.2,2.25,2.35,2.45,2.55],"mx2":[-2.84676779,-2.9172509,-2.98360227,-3.01512856,-3.04551186,-3.07472487,-3.10274348,-3.12954585,-3.15511142,-3.20245221,-3.24460411,-3.3006693],"Th":[0.921756,1.1747014,1.4328883,1.5636981,1.6954958,1.8281453,1.9614917,2.0953574,2.2295385,2.4978868,2.7643201,2.999304]},"ROHF/cc-pvtz":{"R":[1.75,1.85,1.95,2.0,2.05,2.1,2.15,2.2,2.25,2.35,2.45,2.55],"mx2":[-2.90463992,-2.98146999,-3.05549614,-3.09138166,-3.12647568,-3.16074906,-3.19417359,-3.22672231,-3.25836997,-3.3188718,-3.3755249,-3.42822333],"Th":[1.0482026,1.3210432,1.6018746,1.7450167,1.8897884,2.036022,2.1835303,2.3321081,2.4815347,2.7819919,3.0829467,3.3824175]},"CASSCF(9,8)/cc-pvtz":{"R":[1.75,1.85,1.95,2.0,2.05,2.1,2.15,2.2,2.25,2.35,2.45,2.55],"mx2":[-2.83700554,-2.90374928,-2.96665838,-2.99660342,-3.02550567,-3.05333843,-3.08007536,-3.10569033,-3.13015739,-3.17554495,-3.21603609,-3.25144337],"Th":[0.9077426,1.1476919,1.3925335,1.5166321,1.641728,1.7677039,1.8944191,2.0217079,2.149378,2.4049537,2.6590551,2.9092074]},"ROHF/aug-cc-pvtz":{"R":[1.75,1.85,1.95,2.0,2.05,2.1,2.15,2.2,2.25,2.35,2.45,2.55],"mx2":[-2.89595836,-2.97234231,-3.04594693,-3.0816355,-3.11654492,-3.15064885,-3.18392205,-3.21634071,-3.24788277,-3.30825895,-3.36491874,-3.41777399],"Th":[1.0389405,1.3163946,1.6020938,1.7477668,1.8951399,2.0440532,2.1943292,2.345774,2.4981797,2.8049833,3.1128856,3.4199959]},"CASSCF(9,8)/aug-cc-pvtz":{"R":[1.75,1.85,1.95,2.0,2.05,2.1,2.15,2.2,2.25,2.35,2.45,2.55],"mx2":[-2.82788642,-2.89419641,-2.95667026,-2.98639343,-3.01506953,-3.04267117,-3.06917168,-3.09454493,-3.1187653,-3.16364713,-3.20362185,-3.23850907],"Th":[0.8945522,1.1382642,1.3869069,1.5128923,1.6398536,1.7676661,1.8961838,2.0252372,2.1546317,2.4135323,2.6707965,2.9239588]},"ROHF/cc-pvqz":{"R":[1.75,1.85,1.95,2.0,2.05,2.1,2.15,2.2,2.25,2.35,2.45,2.55],"mx2":[-2.89212846,-2.96819637,-3.04138819,-3.07685005,-3.11152669,-3.14539636,-3.17843767,-3.21062981,-3.24195286,-3.30191873,-3.35820768,-3.41072891],"Th":[1.0397913,1.3140984,1.5963007,1.7401199,1.8855834,2.0325414,2.180825,2.3302478,2.4806076,2.7832658,3.0869722,3.3898554]},"CASSCF(9,8)/cc-pvqz":{"R":[1.75,1.85,1.95,2.0,2.05,2.1,2.15,2.2,2.25,2.35,2.45,2.55],"mx2":[-2.82427128,-2.89031855,-2.95243661,-2.98196407,-3.01044069,-3.03784425,-3.06415237,-3.08934239,-3.11339131,-3.15797208,-3.1977061,-3.23241194],"Th":[0.8969547,1.1380727,1.383878,1.5083854,1.6338467,1.7601498,1.8871593,2.0147155,2.1426322,2.3986652,2.6532255,2.9039026]},"CAS(9,10)+2piu/aug-cc-pvdz":{"R":[1.8,1.95,2.05,2.11,2.2,2.35,2.5],"mx2":[-2.88114897,-2.98061422,-3.04164017,-3.07615294,-3.12488915,-3.19776269,-3.25970465],"Th":[1.0482077,1.4333896,1.69709,1.8575445,2.1006675,2.5093291,2.9159121]},"UHF/aug-cc-pvdz":{"R":[1.8,1.9,2.0,2.05,2.1,2.15,2.2,2.3,2.4,2.5],"mx2":[-2.95706444,-3.03597163,-3.11157493,-3.14804766,-3.18359577,-3.21819546,-3.25182649,-3.31611649,-3.37635786,-3.43247675],"Th":[1.2212553,1.5180828,1.823635,1.9793198,2.13672,2.2956482,2.4559007,2.7794831,3.1055352,3.4319562]},"UMP2(fc)/aug-cc-pvdz":{"R":[1.8,1.9,2.0,2.05,2.1,2.15,2.2,2.3,2.4,2.5],"mx2":[-2.92036476,-2.98473325,-3.04416018,-3.07196872,-3.09848416,-3.12368971,-3.14756756,-3.19125697,-3.22935399,-3.26160978],"Th":[1.015855,1.2502027,1.4870876,1.6063936,1.7261966,1.8464064,1.9668996,2.2080421,2.4477941,2.6836359]},"UCCSD(fc)/aug-cc-pvdz":{"R":[1.8,1.9,2.0,2.05,2.1,2.15,2.2,2.3,2.4,2.5],"mx2":[-2.9327928,-3.00126191,-3.06562295,-3.09619956,-3.12567908,-3.15404331,-3.18127522,-3.23227466,-3.27853271,-3.31987459],"Th":[1.0911999,1.3481432,1.6108653,1.7441392,1.8785154,2.0138371,2.1499222,2.4235134,2.6972418,2.9685493]},"UCCSD(T,fc)/aug-cc-pvdz":{"R":[1.8,1.9,2.0,2.05,2.1,2.15,2.2,2.3,2.4,2.5],"mx2":[-2.93552684,-3.00361202,-3.06745918,-3.09772787,-3.12686443,-3.15484977,-3.18166565,-3.23171321,-3.27683252,-3.31678541],"Th":[1.0848092,1.3385764,1.597544,1.7287109,1.8608191,1.9937043,2.1271749,2.3949415,2.661876,2.9250414]},"UCCSD(T,ae)/aug-cc-pvdz":{"R":[1.8,1.9,2.0,2.05,2.1,2.15,2.2,2.3,2.4,2.5],"mx2":[-2.93569113,-3.0037581,-3.06758952,-3.09785128,-3.12698158,-3.15496135,-3.18177239,-3.23181269,-3.27692839,-3.31688218],"Th":[1.0842196,1.3379284,1.5968331,1.7279679,1.8600444,1.9928988,2.12634,2.3940551,2.6609526,2.9241027]},"UHF/cc-pvtz":{"R":[1.8,1.9,2.0,2.05,2.1,2.15,2.2,2.3,2.4,2.5],"mx2":[-2.94260459,-3.0178469,-3.09013429,-3.12508963,-3.15921142,-3.19247026,-3.22483858,-3.2868056,-3.3449466,-3.39915073],"Th":[1.1924905,1.4744318,1.7645237,1.912297,2.0616673,2.2124421,2.3644105,2.6710062,2.9795014,3.2878488]},"UMP2(fc)/cc-pvtz":{"R":[1.8,1.9,2.0,2.05,2.1,2.15,2.2,2.3,2.4,2.5],"mx2":[-2.89185586,-2.95237122,-3.00831841,-3.03453338,-3.05955196,-3.0833551,-3.10592205,-3.14725389,-3.18333849,-3.21394073],"Th":[1.0008442,1.2208764,1.4437377,1.5562198,1.6693576,1.7830829,1.8972938,2.1265737,2.3555908,2.5821217]},"UCCSD(fc)/cc-pvtz":{"R":[1.8,1.9,2.0,2.05,2.1,2.15,2.2,2.3,2.4,2.5],"mx2":[-2.90210638,-2.96709073,-3.0283347,-3.05749886,-3.08566255,-3.11280482,-3.1389052,-3.18790058,-3.23249346,-3.27253273],"Th":[1.0749775,1.3180094,1.5668469,1.693253,1.8208344,1.9494475,2.0789232,2.3396552,2.6011578,2.8611597]},"UCCSD(T,fc)/cc-pvtz":{"R":[1.8,1.9,2.0,2.05,2.1,2.15,2.2,2.3,2.4,2.5],"mx2":[-2.90183429,-2.96603103,-3.02635089,-3.05500183,-3.08261828,-3.1091792,-3.1346636,-3.18231727,-3.22539858,-3.26369747],"Th":[1.0635843,1.3024226,1.5465173,1.6703452,1.7952086,1.9209605,2.0474252,2.3016371,2.5557957,2.8072739]},"UHF/aug-cc-pvtz":{"R":[1.8,1.9,2.0,2.05,2.1,2.15,2.2,2.3,2.4,2.5],"mx2":[-2.93439967,-3.00905784,-3.08080463,-3.115513,-3.14940788,-3.18246355,-3.21465625,-3.27636942,-3.33440844,-3.38868319],"Th":[1.1855335,1.4719186,1.7667122,1.9169473,2.0688663,2.2222896,2.3770202,2.6895399,3.0045853,3.3202052]},"UMP2(fc)/aug-cc-pvtz":{"R":[1.8,1.9,2.0,2.05,2.1,2.15,2.2,2.3,2.4,2.5],"mx2":[-2.88702098,-2.94761103,-3.00361022,-3.0298334,-3.05484337,-3.07861748,-3.10113158,-3.14227369,-3.17803719,-3.20816473],"Th":[1.0036407,1.2288606,1.4565732,1.5712955,1.6865188,1.8021524,1.9180726,2.1500884,2.3807886,2.6077696]},"UCCSD(fc)/aug-cc-pvtz":{"R":[1.8,1.9,2.0,2.05,2.1,2.15,2.2,2.3,2.4,2.5],"mx2":[-2.89744033,-2.9622042,-3.02324616,-3.05231385,-3.0803835,-3.10743419,-3.13344578,-3.18227484,-3.22672231,-3.26664383],"Th":[1.0786971,1.3269282,1.5809321,1.7098895,1.8399958,1.9711071,2.1030566,2.3686813,2.6350444,2.8999246]},"UCCSD(T,fc)/aug-cc-pvtz":{"R":[1.8,1.9,2.0,2.05,2.1,2.15,2.2,2.3,2.4,2.5],"mx2":[-2.89798598,-2.96204046,-3.0222462,-3.05084718,-3.07841728,-3.10493514,-3.1303799,-3.17796675,-3.22100399,-3.25929028],"Th":[1.0695133,1.3137875,1.5633184,1.6898446,1.817388,1.9458013,2.0749117,2.3343888,2.5938261,2.8506599]},"CASSCF(9,8)/cc-pcvtz":{"R":[1.75,1.9,2.0,2.1,2.2,2.3,2.42,2.55],"mx2":[-2.83546665,-2.93422893,-2.99494769,-3.05136699,-3.10332582,-3.15066244,-3.20112911,-3.24768069],"Th":[0.9071264,1.2693657,1.5161284,1.7664567,2.0194323,2.2737373,2.5781379,2.9026538]}}
+
+DIRECT_MAG_CURVES = {"UMP2(fc)/cc-pcvtz":{"R":[1.8,1.9,2.0,2.05,2.1,2.15,2.2,2.3,2.4,2.5],"mx2":[-2.88874827,-2.94923968,-3.00499072,-3.03105929,-3.05590773,-3.07952293,-3.10188975,-3.14280467,-3.17847792,-3.20869975],"Th":[1.0012256,1.2215156,1.4441237,1.556313,1.6690628,1.7823177,1.8959891,2.1240376,2.351711,2.5768874],"chi_iso":[-2.60929534,-2.62082303,-2.61560711,-2.60748275,-2.59639639,-2.58322074,-2.5692611,-2.54780488,-2.56297562,-2.68740975],"gr":[-22.86927,-22.75845,-24.46632,-25.71403,-27.0626,-28.36927,-29.45795,-29.98321,-25.54356,-9.66791],"chi_p":[3.003873,3.345996,3.723044,3.923474,4.130751,4.343561,4.559946,4.99024,5.375326,5.606463]},"UMP2(ae)/cc-pcvtz":{"R":[1.8,1.9,2.0,2.05,2.1,2.15,2.2,2.3,2.4,2.5],"mx2":[-2.88510196,-2.94538974,-3.00094583,-3.02692013,-3.0516764,-3.07520152,-3.09748033,-3.1382253,-3.17373648,-3.20380386],"Th":[0.9993574,1.2190744,1.4410955,1.5529894,1.6654443,1.778406,1.8917871,2.1192676,2.346395,2.5710514],"chi_iso":[-2.60362425,-2.61468101,-2.60888582,-2.60041765,-2.58894126,-2.57531925,-2.56084398,-2.53807569,-2.55136893,-2.67294804],"gr":[-23.34382,-23.25051,-24.98973,-26.25901,-27.63373,-28.97183,-30.09816,-30.72283,-26.42925,-10.77766],"chi_p":[3.007377,3.350044,3.727816,3.928694,4.136492,4.349909,4.567008,4.999158,5.386953,5.622271]},"CASSCF(9,8)/cc-pcvtz":{"R":[1.75,1.9,2.0,2.1,2.2,2.3,2.42,2.55],"mx2":[-2.83546665,-2.93422893,-2.99494769,-3.05136699,-3.10332582,-3.15066244,-3.20112911,-3.24768069],"Th":[0.9071264,1.2693657,1.5161284,1.7664567,2.0194323,2.2737373,2.5781379,2.9026538],"chi_iso":[-2.52469844,-2.55083122,-2.54781131,-2.52828088,-2.49180751,-2.43765252,-2.34768535,-2.21583017],"gr":[-34.2951,-31.32833,-31.9943,-34.12806,-37.38788,-41.56129,-47.62244,-55.4738],"chi_p":[2.919058,3.416505,3.791672,4.201765,4.647419,5.129831,5.759981,6.5118]}}
+
+# =============================================================================
+# 5. SELF-CONTAINED AB INITIO DIATOMIC QUANTUM CHEMISTRY ENGINE
+#    (McMurchie-Davidson 1e/2e + Pivoted Cholesky + RHF/ROHF/UHF/CASSCF/UCCSD(T)
+#     + Complex RMP2 + Complex Orbital-Optimized CASSCF in Magnetic Field)
+# =============================================================================
+# =============================================================================
+# 1. SOLID HARMONIC TRANSFORMATION (CARTESIAN -> PURE SPHERICAL, l = 0..4)
+# =============================================================================
+def cart_list(l):
+    """Canonical list of (ix, iy, iz) with ix + iy + iz = l."""
+    out = []
+    for ix in range(l, -1, -1):
+        for iy in range(l - ix, -1, -1):
+            iz = l - ix - iy
+            out.append((ix, iy, iz))
+    return out
+
+def _double_fact(n):
+    if n <= 0:
+        return 1
+    res = 1
+    for k in range(n, 0, -2):
+        res *= k
+    return res
+
+def cart_to_sph_matrix(l):
+    """
+    Returns (U, m_labels, parity_xy) where U has shape (n_sph, n_cart)
+    mapping unnormalized Cartesian monomials x^i y^j z^k to orthonormal
+    real solid harmonics (normalized against e^{-r^2}, i.e., unit self-overlap
+    for alpha = 0.5).
+    Also returns D2h irrep label (px, py, pz) parity for each spherical component.
+    """
+    carts = cart_list(l)
+    cidx = {c: idx for idx, c in enumerate(carts)}
+    # Real solid harmonic polynomials (unnormalized; will orthonormalize rigorously)
+    if l == 0:
+        polys = [
+            (0, {(0, 0, 0): 1.0}),
+        ]
+    elif l == 1:
+        polys = [
+            (0, {(0, 0, 1): 1.0}),   # z
+            (1, {(1, 0, 0): 1.0}),   # x
+            (-1, {(0, 1, 0): 1.0}),  # y
+        ]
+    elif l == 2:
+        polys = [
+            (0, {(0, 0, 2): 2.0, (2, 0, 0): -1.0, (0, 2, 0): -1.0}),
+            (1, {(1, 0, 1): 1.0}),
+            (-1, {(0, 1, 1): 1.0}),
+            (2, {(2, 0, 0): 1.0, (0, 2, 0): -1.0}),
+            (-2, {(1, 1, 0): 1.0}),
+        ]
+    elif l == 3:
+        polys = [
+            (0, {(0, 0, 3): 2.0, (2, 0, 1): -3.0, (0, 2, 1): -3.0}),
+            (1, {(1, 0, 2): 4.0, (3, 0, 0): -1.0, (1, 2, 0): -1.0}),
+            (-1, {(0, 1, 2): 4.0, (2, 1, 0): -1.0, (0, 3, 0): -1.0}),
+            (2, {(2, 0, 1): 1.0, (0, 2, 1): -1.0}),
+            (-2, {(1, 1, 1): 1.0}),
+            (3, {(3, 0, 0): 1.0, (1, 2, 0): -3.0}),
+            (-3, {(2, 1, 0): 3.0, (0, 3, 0): -1.0}),
+        ]
+    elif l == 4:
+        polys = [
+            (0, {(0, 0, 4): 8.0, (2, 0, 2): -24.0, (0, 2, 2): -24.0,
+                 (4, 0, 0): 3.0, (2, 2, 0): 6.0, (0, 4, 0): 3.0}),
+            (1, {(1, 0, 3): 4.0, (3, 0, 1): -3.0, (1, 2, 1): -3.0}),
+            (-1, {(0, 1, 3): 4.0, (2, 1, 1): -3.0, (0, 3, 1): -3.0}),
+            (2, {(2, 0, 2): 6.0, (0, 2, 2): -6.0, (4, 0, 0): -1.0, (0, 4, 0): 1.0}),
+            (-2, {(1, 1, 2): 6.0, (3, 1, 0): -1.0, (1, 3, 0): -1.0}),
+            (3, {(3, 0, 1): 1.0, (1, 2, 1): -3.0}),
+            (-3, {(2, 1, 1): 3.0, (0, 3, 1): -1.0}),
+            (4, {(4, 0, 0): 1.0, (2, 2, 0): -6.0, (0, 4, 0): 1.0}),
+            (-4, {(3, 1, 0): 1.0, (1, 3, 0): -1.0}),
+        ]
+    else:
+        raise ValueError(f"Unsupported angular momentum l={l}")
+
+    # Compute exact Cartesian overlap matrix at alpha = 0.5 (so 2*alpha = 1.0):
+    # int x^(2n) e^{-x^2} dx = sqrt(pi) * (2n-1)!! / 2^n
+    n_c = len(carts)
+    S_c = np.zeros((n_c, n_c))
+    for a, (ix1, iy1, iz1) in enumerate(carts):
+        for b, (ix2, iy2, iz2) in enumerate(carts):
+            sx, sy, sz = ix1 + ix2, iy1 + iy2, iz1 + iz2
+            if (sx % 2 == 0) and (sy % 2 == 0) and (sz % 2 == 0):
+                val = (math.pi ** 1.5) * (
+                    _double_fact(sx - 1) * _double_fact(sy - 1) * _double_fact(sz - 1)
+                    / (2.0 ** ((sx + sy + sz) // 2))
+                )
+                S_c[a, b] = val
+
+    n_s = len(polys)
+    U = np.zeros((n_s, n_c))
+    m_labels = []
+    parities = []
+    for row, (m, terms) in enumerate(polys):
+        m_labels.append(m)
+        px = py = pz = None
+        for mon, coeff in terms.items():
+            U[row, cidx[mon]] = coeff
+            if px is None:
+                px, py, pz = mon[0] % 2, mon[1] % 2, mon[2] % 2
+            else:
+                assert (mon[0] % 2, mon[1] % 2, mon[2] % 2) == (px, py, pz)
+        parities.append((px, py, pz))
+        norm = math.sqrt(float(U[row] @ S_c @ U[row]))
+        U[row] /= norm
+
+    # Verify exact orthonormality
+    assert np.max(np.abs(U @ S_c @ U.T - np.eye(n_s))) < 1e-13
+    return U, m_labels, parities
+
+def prim_norm_factor(l, alpha):
+    """
+    Given U normalized at alpha=0.5 (where S_prim = 1), for arbitrary exponent alpha:
+    int |P_l(r) e^{-alpha r^2}|^2 d^3r = (2*alpha)^{-(l + 3/2)} * (int |P_l(r) e^{-r^2/2}|^2 d^3r)
+    Wait: for alpha = 0.5, 2*alpha = 1.0, so the integral scales as (2*alpha)^{-(l + 3/2)}.
+    Thus multiplying U by (2*alpha)^{(2l+3)/4} normalizes the primitive spherical Gaussian!
+    """
+    return (2.0 * alpha) ** ((2 * l + 3) / 4.0)
+
+# =============================================================================
+# 2. BASIS LOADER (BSE JSON -> CONTRACTED SPHERICAL SHELLS ON HOMONUCLEAR DIATOMIC)
+# =============================================================================
+def load_bse_basis(json_path, R, Z=7.0):
+    """
+    Loads a Basis Set Exchange JSON file for element Z=7 and builds contracted
+    spherical Gaussian basis functions on a homonuclear diatomic at z = -R/2, +R/2.
+    Returns list of contracted spherical AOs, each a dict:
+      'atom': 0 or 1, 'z': -R/2 or +R/2, 'l': l, 'm': m,
+      'px': px, 'py': py, 'pz': pz,
+      'exps': np.array of exponents,
+      'cart_coeffs': dict {(ix,iy,iz): np.array of primitive coeffs (len(exps))}
+    """
+    shells_raw = EMBEDDED_BASES[json_path]
+
+    # Cache solid harmonic matrices
+    sph_cache = {}
+    for l in range(5):
+        sph_cache[l] = (cart_list(l), *cart_to_sph_matrix(l))
+
+    # Build atomic contracted shells first
+    atom_aos = []
+    for sh in shells_raw:
+        am_list = [sh["am"]]
+        exps = np.array(sh["e"], dtype=np.float64)
+        coeffs_list = sh["c"]
+        assert len(am_list) == 1, "SP shared shells not expected in Dunning cc-pVnZ"
+        l = am_list[0]
+        carts, U, m_labels, parities = sph_cache[l]
+        pnorms = prim_norm_factor(l, exps)  # (n_prim,)
+        for c_vec_str in coeffs_list:
+            c_vec = np.array([float(x) for x in c_vec_str], dtype=np.float64)
+            # Filter zero primitives
+            nz = np.abs(c_vec) > 0.0
+            e_nz = exps[nz]
+            c_nz = c_vec[nz] * pnorms[nz]
+            # Compute contracted self-overlap (same for all m in this shell!)
+            # Since <g(a)|g(b)> for unit-norm spherical primitives is (2*sqrt(a*b)/(a+b))^(l+3/2)
+            # Wait: let's compute exact self-overlap from unnormalized form:
+            # int |P_l(r)|^2 e^{-(a+b) r^2} d^3r = (a+b)^{-(l+3/2)} * (int |P_l|^2 e^{-r^2})
+            # Because U was normalized at 2*alpha=1 (i.e. a+b=1), the integral is simply (a+b)^{-(l+3/2)}!
+            ab = e_nz[:, None] + e_nz[None, :]
+            S_self = float(np.sum(np.outer(c_nz, c_nz) * (ab ** (-(l + 1.5)))))
+            c_nz = c_nz / math.sqrt(S_self)
+            for m_idx, (m, (px, py, pz)) in enumerate(zip(m_labels, parities)):
+                cart_coeffs = {}
+                for c_idx, mon in enumerate(carts):
+                    uval = U[m_idx, c_idx]
+                    if abs(uval) > 1e-15:
+                        cart_coeffs[mon] = c_nz * uval
+                atom_aos.append({
+                    "l": l, "m": m, "px": px, "py": py, "pz": pz,
+                    "exps": e_nz, "cart_coeffs": cart_coeffs,
+                })
+
+    # Place on atom 0 (z = -R/2) and atom 1 (z = +R/2)
+    aos = []
+    for atom_idx, z_pos in enumerate((-0.5 * R, +0.5 * R)):
+        for aao in atom_aos:
+            aos.append({
+                "atom": atom_idx, "z": z_pos,
+                "l": aao["l"], "m": aao["m"],
+                "px": aao["px"], "py": aao["py"], "pz": aao["pz"],
+                "exps": aao["exps"], "cart_coeffs": aao["cart_coeffs"],
+            })
+    return aos
+
+# =============================================================================
+# 3. MCMURCHIE-DAVIDSON HERMITE COEFFICIENTS & BOYS FUNCTION
+# =============================================================================
+def hermite_E_1d(i_max, j_max, p, PA, PB, K_ab):
+    """
+    Vectorized 1D McMurchie-Davidson expansion coefficients E[i, j, t, ...].
+    p, PA, PB, K_ab are 1D numpy arrays of shape (M,).
+    Returns array E of shape (i_max+1, j_max+1, i_max+j_max+1, M).
+    """
+    M = p.shape[0]
+    t_max = i_max + j_max
+    E = np.zeros((i_max + 1, j_max + 1, t_max + 1, M), dtype=np.float64)
+    E[0, 0, 0] = K_ab
+    inv_2p = 0.5 / p
+    # Build (i, 0)
+    for i in range(i_max):
+        for t in range(i + 2):
+            val = PA * E[i, 0, t]
+            if t > 0:
+                val = val + inv_2p * E[i, 0, t - 1]
+            if t + 1 <= t_max:
+                val = val + (t + 1) * E[i, 0, t + 1]
+            E[i + 1, 0, t] = val
+    # Build (i, j)
+    for j in range(j_max):
+        for i in range(i_max + 1):
+            for t in range(i + j + 2):
+                val = PB * E[i, j, t]
+                if t > 0:
+                    val = val + inv_2p * E[i, j, t - 1]
+                if t + 1 <= t_max:
+                    val = val + (t + 1) * E[i, j, t + 1]
+                E[i, j + 1, t] = val
+    return E
+
+def boys_array(n_max, T):
+    """
+    Vectorized Boys function F_n(T) for n = 0..n_max on array T >= 0.
+    Returns shape (n_max + 1,) + T.shape.
+    Uses exact gammainc at n_max + downward recursion (machine precision ~1e-15).
+    """
+    T = np.asarray(T, dtype=np.float64)
+    out = np.empty((n_max + 1,) + T.shape, dtype=np.float64)
+    small = T < 1e-6
+    large = ~small
+    # Compute top order n_max
+    if np.any(small):
+        Ts = T[small]
+        val = np.zeros_like(Ts)
+        term = np.ones_like(Ts)
+        for k in range(7):
+            val += term / (2 * n_max + 2 * k + 1)
+            term = term * (-Ts) / (k + 1)
+        out[n_max][small] = val
+    if np.any(large):
+        Tl = T[large]
+        a = n_max + 0.5
+        # F_n(T) = 0.5 * T^(-a) * Gamma(a) * gammainc(a, T)
+        out[n_max][large] = 0.5 * np.exp(gammaln(a) - a * np.log(Tl)) * gammainc(a, Tl)
+    exp_mT = np.exp(-T)
+    for n in range(n_max, 0, -1):
+        out[n - 1] = (2.0 * T * out[n] + exp_mT) / (2.0 * n - 1.0)
+    return out
+
+def hermite_R_1d_z(n_max_tot, v_max, alpha, Z):
+    """
+    Computes 1D diatomic Hermite Coulomb integrals R_{0,0,v}^n(alpha, 0, 0, Z)
+    for all 0 <= n + v <= n_max_tot and 0 <= v <= v_max.
+    alpha, Z have the same arbitrary shape S.
+    Returns dict {(n, v): array of shape S} for n + v <= n_max_tot, v <= v_max.
+    Wait: we actually only need R_{0,0,v}^n for 0 <= v <= v_max and 0 <= n <= n_max_tot - v.
+    """
+    T = alpha * (Z * Z)
+    F = boys_array(n_max_tot, T)
+    # R[n, 0] = (-2*alpha)^n * F_n(T)
+    R = {}
+    pow_m2a = np.ones_like(alpha)
+    for n in range(n_max_tot + 1):
+        R[(n, 0)] = pow_m2a * F[n]
+        pow_m2a = pow_m2a * (-2.0 * alpha)
+    for v in range(1, v_max + 1):
+        for n in range(0, n_max_tot - v + 1):
+            val = Z * R[(n + 1, v - 1)]
+            if v >= 2:
+                val = val + (v - 1) * R[(n + 1, v - 2)]
+            R[(n, v)] = val
+    return R
+
+# =============================================================================
+# 4. EXACT 1-ELECTRON & 2-ELECTRON INTEGRALS FOR DIATOMIC MOLECULE
+# =============================================================================
+def _pivoted_cholesky(A, tol=1e-10):
+    """Exact pivoted Cholesky factorization of symmetric PSD matrix A: L.T @ L ~ A to tol."""
+    n = A.shape[0]
+    diag = np.diag(A).copy()
+    L_rows = []
+    for _ in range(n):
+        piv = int(np.argmax(diag))
+        dmax = float(diag[piv])
+        if dmax <= tol:
+            break
+        col = A[:, piv].copy()
+        if L_rows:
+            L_mat = np.asarray(L_rows)
+            col -= L_mat[:, piv] @ L_mat
+        row = col / math.sqrt(dmax)
+        L_rows.append(row)
+        diag -= row * row
+        diag[piv] = 0.0
+    return np.asarray(L_rows, dtype=np.float64) if L_rows else np.zeros((0, n), dtype=np.float64)
+
+def compute_integrals(aos, R, Z=7.0, need_eri=True, chol_tol=1e-10):
+    """
+    Computes exact AO integrals in spherical basis:
+      S, T, V, X2, Y2, Z2, Lx (imaginary Hermitian: -i*(y d/dz - z d/dy)),
+      and (optionally) 4-index ERI tensor (mu, nu, lam, sig) in chemist's notation.
+    """
+    nbf = len(aos)
+    l_max = max(ao["l"] for ao in aos)
+    z_nuc = (-0.5 * R, +0.5 * R)
+
+    # -------------------------------------------------------------------------
+    # A. 1-electron integrals (S, T, V, X2, Y2, Z2, Lx)
+    # -------------------------------------------------------------------------
+    S = np.zeros((nbf, nbf), dtype=np.float64)
+    T = np.zeros((nbf, nbf), dtype=np.float64)
+    V = np.zeros((nbf, nbf), dtype=np.float64)
+    X2 = np.zeros((nbf, nbf), dtype=np.float64)
+    Y2 = np.zeros((nbf, nbf), dtype=np.float64)
+    Z2 = np.zeros((nbf, nbf), dtype=np.float64)
+    Lx_imag = np.zeros((nbf, nbf), dtype=np.float64)  # Lx = 1j * Lx_imag (Wait: Lx = -i*(y d/dz - z d/dy), so Lx_imag = -(y d/dz - z d/dy))
+
+    # Helper for 1D Gaussian overlap integral: int (x-A)^i (x-B)^j e^{-a(x-A)^2 - b(x-B)^2} dx
+    # Using Hermite E: int = sqrt(pi/p) * E[i, j, 0]
+    # And int x^2 * ... = int ((x-P) + P)^2 * ... = sqrt(pi/p) * (E[i,j,0]*(P^2 + 1/(2p)) + 2*P*E[i,j,1] + 2*E[i,j,2])
+    # Wait: let's verify int x^2 Lambda_t(x; p, P) dx!
+    # Since Lambda_t = (d/dP)^t e^{-p(x-P)^2}:
+    #   int Lambda_0 dx = sqrt(pi/p)
+    #   int x Lambda_0 dx = P sqrt(pi/p), int x Lambda_1 dx = (d/dP)(P sqrt(pi/p)) = sqrt(pi/p), int x Lambda_{t>=2} dx = 0
+    #   int x^2 Lambda_0 dx = (P^2 + 1/(2p)) sqrt(pi/p)
+    #   int x^2 Lambda_1 dx = (d/dP)(P^2 + 1/(2p)) sqrt(pi/p) = 2*P sqrt(pi/p)
+    #   int x^2 Lambda_2 dx = (d^2/dP^2)(P^2 + 1/(2p)) sqrt(pi/p) = 2 sqrt(pi/p)
+    #   int x^2 Lambda_{t>=3} dx = 0
+    # EXACT!!
+
+    # Build unique primitive exponent pairs (atom_a, exp_a, atom_b, exp_b) for 1e and 2e reuse!
+    # Group AOs by (atom, exp_tuple) to avoid redundant work? Actually nbf <= 160, loop over AO pairs for 1e is fast!
+    # Better: collect all unique (atom_a, alpha_a, atom_b, alpha_b) pairs across the basis!
+    prim_keys = {}
+    prim_list = []
+    for ao in aos:
+        at = ao["atom"]
+        for al in ao["exps"]:
+            k = (at, float(al))
+            if k not in prim_keys:
+                prim_keys[k] = len(prim_list)
+                prim_list.append((at, float(al), ao["z"]))
+    n_p1 = len(prim_list)
+
+    # All ordered primitive pairs (ip, jp) with ip <= jp (Wait: let's use all unordered pairs!)
+    p_a_arr, p_b_arr, z_a_arr, z_b_arr = [], [], [], []
+    pair_idx_map = {}
+    for ip in range(n_p1):
+        at1, al1, z1 = prim_list[ip]
+        for jp in range(ip, n_p1):
+            at2, al2, z2 = prim_list[jp]
+            idx = len(p_a_arr)
+            pair_idx_map[(ip, jp)] = idx
+            p_a_arr.append(al1)
+            p_b_arr.append(al2)
+            z_a_arr.append(z1)
+            z_b_arr.append(z2)
+    p_a = np.array(p_a_arr)
+    p_b = np.array(p_b_arr)
+    z_a = np.array(z_a_arr)
+    z_b = np.array(z_b_arr)
+    n_pp = len(p_a)
+
+    p_sum = p_a + p_b
+    mu_ab = p_a * p_b / p_sum
+    Z_P = (p_a * z_a + p_b * z_b) / p_sum
+    Z_PA = Z_P - z_a
+    Z_PB = Z_P - z_b
+    K_z = np.exp(-mu_ab * (z_a - z_b) ** 2)
+    zeros_pp = np.zeros(n_pp)
+    ones_pp = np.ones(n_pp)
+
+    # Need E up to l_max + 2 for kinetic energy (d^2/dx^2 shifts j by +-2) and L_x (y d/dz shifts by +-1)
+    L1 = l_max + 2
+    E_xy = hermite_E_1d(L1, L1, p_sum, zeros_pp, zeros_pp, ones_pp)
+    E_z = hermite_E_1d(L1, L1, p_sum, Z_PA, Z_PB, K_z)
+    sqrt_pi_p = np.sqrt(np.pi / p_sum)
+    pref_3d = sqrt_pi_p ** 3
+
+    # Precompute 1D nuclear attraction R_{0,0,v}^n for both nuclei C in (-R/2, +R/2)
+    R_nuc = []
+    for zC in z_nuc:
+        R_nuc.append(hermite_R_1d_z(2 * l_max, 2 * l_max, p_sum, Z_P - zC))
+
+    # Map each AO's primitives to prim_list indices
+    ao_pidx = [[prim_keys[(ao["atom"], float(al))] for al in ao["exps"]] for ao in aos]
+
+    # Helper to fetch pair indices and sign/swap info for (ip, jp)
+    def get_pair_data(mu, nu):
+        p1 = ao_pidx[mu]
+        p2 = ao_pidx[nu]
+        n1, n2 = len(p1), len(p2)
+        pidx = np.empty((n1, n2), dtype=np.int64)
+        swapped = np.empty((n1, n2), dtype=bool)
+        for a in range(n1):
+            ia = p1[a]
+            for b in range(n2):
+                ib = p2[b]
+                if ia <= ib:
+                    pidx[a, b] = pair_idx_map[(ia, ib)]
+                    swapped[a, b] = False
+                else:
+                    pidx[a, b] = pair_idx_map[(ib, ia)]
+                    swapped[a, b] = True
+        return pidx.ravel(), swapped.ravel()
+
+    # Helper: 1D overlap <i|j>, <i|x^2|j>, <i|d/dx|j>, <i|d^2/dx^2|j> on array of pair indices
+    # Careful with swapped: if swapped, (a,b) in stored E corresponds to (nu, mu), so i and j swap!
+    def eval_E(E_arr, i, j, t, pidx, swapped):
+        out = np.empty(len(pidx), dtype=np.float64)
+        m0 = ~swapped
+        m1 = swapped
+        if np.any(m0):
+            out[m0] = E_arr[i, j, t, pidx[m0]]
+        if np.any(m1):
+            out[m1] = E_arr[j, i, t, pidx[m1]]
+        return out
+
+    def d2_1d(E_arr, i, j, pidx, swapped, al_b):
+        # <i | d^2/dx^2 | j> / sqrt(pi/p)
+        # d^2/dx^2 [x^j e^{-b x^2}] = j(j-1) x^{j-2} - 2b(2j+1) x^j + 4b^2 x^{j+2}
+        val = 4.0 * (al_b ** 2) * eval_E(E_arr, i, j + 2, 0, pidx, swapped)
+        val -= 2.0 * al_b * (2 * j + 1) * eval_E(E_arr, i, j, 0, pidx, swapped)
+        if j >= 2:
+            val += j * (j - 1) * eval_E(E_arr, i, j - 2, 0, pidx, swapped)
+        return val
+
+    def d1_1d(E_arr, i, j, pidx, swapped, al_b):
+        # <i | d/dx | j> / sqrt(pi/p)
+        # d/dx [x^j e^{-b x^2}] = j x^{j-1} - 2b x^{j+1}
+        val = -2.0 * al_b * eval_E(E_arr, i, j + 1, 0, pidx, swapped)
+        if j >= 1:
+            val += j * eval_E(E_arr, i, j - 1, 0, pidx, swapped)
+        return val
+
+    def x1_1d(E_arr, i, j, pidx, swapped, P_arr):
+        # <i | x | j> / sqrt(pi/p) = P*E[0] + E[1]
+        return P_arr * eval_E(E_arr, i, j, 0, pidx, swapped) + eval_E(E_arr, i, j, 1, pidx, swapped)
+
+    def x2_1d(E_arr, i, j, pidx, swapped, P_arr, p_arr):
+        # <i | x^2 | j> / sqrt(pi/p) = (P^2 + 1/(2p))*E[0] + 2*P*E[1] + 2*E[2]
+        return (
+            (P_arr * P_arr + 0.5 / p_arr) * eval_E(E_arr, i, j, 0, pidx, swapped)
+            + 2.0 * P_arr * eval_E(E_arr, i, j, 1, pidx, swapped)
+            + 2.0 * eval_E(E_arr, i, j, 2, pidx, swapped)
+        )
+
+    # Precompute double factorials for R_{2k, 2m, v}^0
+    dfact = [_double_fact(2 * k - 1) for k in range(2 * l_max + 2)]
+
+    for mu in range(nbf):
+        ao1 = aos[mu]
+        for nu in range(mu, nbf):
+            ao2 = aos[nu]
+            same_xy = (ao1["px"] == ao2["px"]) and (ao1["py"] == ao2["py"])
+            lx_allowed = (ao1["px"] == ao2["px"]) and (ao1["py"] != ao2["py"])
+            if not same_xy and not lx_allowed:
+                continue
+
+            pidx, swapped = get_pair_data(mu, nu)
+            p_loc = p_sum[pidx]
+            ZP_loc = Z_P[pidx]
+            pref_loc = pref_3d[pidx]
+            # Exponent of ket (nu) for each (a, b) pair
+            al_b = np.repeat(ao2["exps"][None, :], len(ao1["exps"]), axis=0).ravel()
+
+            s_val = t_val = v_val = x2_val = y2_val = z2_val = lx_val = 0.0
+            for (ix1, iy1, iz1), c1 in ao1["cart_coeffs"].items():
+                for (ix2, iy2, iz2), c2 in ao2["cart_coeffs"].items():
+                    cc = np.outer(c1, c2).ravel()
+                    if same_xy and ((ix1 + ix2) % 2 == 0) and ((iy1 + iy2) % 2 == 0):
+                        ex0 = eval_E(E_xy, ix1, ix2, 0, pidx, swapped)
+                        ey0 = eval_E(E_xy, iy1, iy2, 0, pidx, swapped)
+                        ez0 = eval_E(E_z, iz1, iz2, 0, pidx, swapped)
+                        w = cc * pref_loc
+                        s_val += float(np.sum(w * ex0 * ey0 * ez0))
+
+                        # Kinetic: -0.5 * (d2x*ey*ez + ex*d2y*ez + ex*ey*d2z)
+                        tx = d2_1d(E_xy, ix1, ix2, pidx, swapped, al_b)
+                        ty = d2_1d(E_xy, iy1, iy2, pidx, swapped, al_b)
+                        tz = d2_1d(E_z, iz1, iz2, pidx, swapped, al_b)
+                        t_val += -0.5 * float(np.sum(w * (tx * ey0 * ez0 + ex0 * ty * ez0 + ex0 * ey0 * tz)))
+
+                        # Multipoles x^2, y^2, z^2
+                        ex2 = x2_1d(E_xy, ix1, ix2, pidx, swapped, zeros_pp[pidx], p_loc)
+                        ey2 = x2_1d(E_xy, iy1, iy2, pidx, swapped, zeros_pp[pidx], p_loc)
+                        ez2 = x2_1d(E_z, iz1, iz2, pidx, swapped, ZP_loc, p_loc)
+                        x2_val += float(np.sum(w * ex2 * ey0 * ez0))
+                        y2_val += float(np.sum(w * ex0 * ey2 * ez0))
+                        z2_val += float(np.sum(w * ex0 * ey0 * ez2))
+
+                        # Nuclear attraction: -Z * (2*pi/p) * sum_{t,u,v} E_x(t) E_y(u) E_z(v) R_{t,u,v}^0
+                        # Only even t=2k, even u=2m contribute!
+                        v_acc = np.zeros_like(p_loc)
+                        for t in range(0, ix1 + ix2 + 1, 2):
+                            ext = eval_E(E_xy, ix1, ix2, t, pidx, swapped)
+                            k = t // 2
+                            for u in range(0, iy1 + iy2 + 1, 2):
+                                eyu = eval_E(E_xy, iy1, iy2, u, pidx, swapped)
+                                m = u // 2
+                                df_km = dfact[k] * dfact[m]
+                                ext_eyu = ext * eyu * df_km
+                                for v_idx in range(0, iz1 + iz2 + 1):
+                                    ezv = eval_E(E_z, iz1, iz2, v_idx, pidx, swapped)
+                                    R_tot = R_nuc[0][(k + m, v_idx)][pidx] + R_nuc[1][(k + m, v_idx)][pidx]
+                                    v_acc += ext_eyu * ezv * R_tot
+                        v_val += float(np.sum(cc * (-Z * 2.0 * np.pi / p_loc) * v_acc))
+
+                    if lx_allowed and ((ix1 + ix2) % 2 == 0) and ((iy1 + iy2) % 2 == 1):
+                        # L_x = -i * (y d/dz - z d/dy) = i * (z d/dy - y d/dz)
+                        # So Lx_imag = <mu | z d/dy - y d/dz | nu>
+                        ex0 = eval_E(E_xy, ix1, ix2, 0, pidx, swapped)
+                        ey1 = x1_1d(E_xy, iy1, iy2, pidx, swapped, zeros_pp[pidx])
+                        ez1 = x1_1d(E_z, iz1, iz2, pidx, swapped, ZP_loc)
+                        dy1 = d1_1d(E_xy, iy1, iy2, pidx, swapped, al_b)
+                        dz1 = d1_1d(E_z, iz1, iz2, pidx, swapped, al_b)
+                        w = cc * pref_loc
+                        lx_val += float(np.sum(w * ex0 * (ez1 * dy1 - ey1 * dz1)))
+
+            S[mu, nu] = S[nu, mu] = s_val
+            T[mu, nu] = T[nu, mu] = t_val
+            V[mu, nu] = V[nu, mu] = v_val
+            X2[mu, nu] = X2[nu, mu] = x2_val
+            Y2[mu, nu] = Y2[nu, mu] = y2_val
+            Z2[mu, nu] = Z2[nu, mu] = z2_val
+            Lx_imag[mu, nu] = lx_val
+            Lx_imag[nu, mu] = -lx_val  # anti-symmetric since Lx = 1j * Lx_imag is Hermitian!
+
+    out = {
+        "S": S, "T": T, "V": V, "H_core": T + V,
+        "X2": X2, "Y2": Y2, "Z2": Z2,
+        "Lx": 1j * Lx_imag,
+    }
+    if not need_eri:
+        return out
+
+    # -------------------------------------------------------------------------
+    # B. 2-electron repulsion integrals (ERIs) via Diatomic Hermite BLAS contraction
+    # -------------------------------------------------------------------------
+    # For every contracted AO pair (mu <= nu), group by (px_pair, py_pair) in {0,1}^2.
+    # For each Hermite index (t, u, v), build sparse/compact matrix C[t,u,v] of shape (n_active_pp, n_ao_pairs_block)
+    # where entry (P, pair_id) = sum_{mon1, mon2} c1*c2 * E_x(t) * E_y(u) * E_z(v) * (1/p) (Wait: absorb prefactor!)
+    # Let's check exact ERI prefactor:
+    #   (ab|cd) = 2*pi^(5/2) / (p * q * sqrt(p+q)) * sum E1(t1,u1,v1) * (-1)^(t2+u2+v2) * E2(t2,u2,v2) * R_{t1+t2, u1+u2, v1+v2}^0(alpha, 0, 0, Z_P - Z_Q)
+    # where alpha = p*q / (p+q).
+    # Notice: (2*pi^(5/2)) / (p * q * sqrt(p+q)) = (2*pi^(5/2)) / sqrt(p+q) * (1/p) * (1/q).
+    # So we absorb (1/p) into C_bra and (1/q) into C_ket, and keep K_PQ = 2*pi^(5/2) / sqrt(p+q) in R!
+    # Also notice: t1+t2 must be EVEN => t1 % 2 == t2 % 2 == px_pair!
+    #              u1+u2 must be EVEN => u1 % 2 == u2 % 2 == py_pair!
+    # Therefore ERIs ONLY connect bra AO pairs and ket AO pairs with the SAME (px_pair, py_pair)!!
+
+    # Build AO pair lists per (px_p, py_p) block
+    pair_blocks = {(0, 0): [], (0, 1): [], (1, 0): [], (1, 1): []}
+    for mu in range(nbf):
+        for nu in range(mu, nbf):
+            key = ((aos[mu]["px"] + aos[nu]["px"]) % 2, (aos[mu]["py"] + aos[nu]["py"]) % 2)
+            pair_blocks[key].append((mu, nu))
+
+    # Build Hermite Coulomb kernel R_1d[n, v] for ALL (n_pp, n_pp) pairs once!
+    # alpha_PQ = (p_sum[:, None] * p_sum[None, :]) / (p_sum[:, None] + p_sum[None, :])
+    # Z_PQ = Z_P[:, None] - Z_P[None, :]
+    p_plus_q = p_sum[:, None] + p_sum[None, :]
+    alpha_PQ = (p_sum[:, None] * p_sum[None, :]) / p_plus_q
+    Z_PQ = Z_P[:, None] - Z_P[None, :]
+    K_PQ = (2.0 * (math.pi ** 2.5)) / np.sqrt(p_plus_q)
+    # Wait: R_{2k, 2m, v}^0 = (2k-1)!! (2m-1)!! R_{0,0,v}^{k+m}
+    # Maximum k+m+v = 2 * l_max + 2 * l_max = 4 * l_max? Wait:
+    # t1 + u1 + v1 <= 2*l_max, t2 + u2 + v2 <= 2*l_max
+    # n = (t1+t2)/2 + (u1+u2)/2, v = v1 + v2 => n + v <= (t1+u1)/2 + v1 + (t2+u2)/2 + v2 <= 4*l_max!
+    L2 = 2 * l_max
+    R_ee = hermite_R_1d_z(4 * l_max, 4 * l_max, alpha_PQ, Z_PQ)
+    for key_nv in R_ee:
+        R_ee[key_nv] *= K_PQ
+
+    # Exact low-rank Cholesky / spectral factorization of each PSD block_mat:
+    #   (mu nu | lam sig) = sum_L B_ao[L, mu, nu] * B_ao[L, lam, sig]  (exact to 1e-12!)
+    # This avoids forming giant O(N^4) tensors during SCF/CASSCF (50-200x faster & 20x less RAM).
+    B_list = []
+    inv_p_sum = 1.0 / p_sum
+
+    for (px_p, py_p), plist in pair_blocks.items():
+        npairs = len(plist)
+        if npairs == 0:
+            continue
+
+        C_dict = {}
+        for col, (mu, nu) in enumerate(plist):
+            ao1, ao2 = aos[mu], aos[nu]
+            pidx, swapped = get_pair_data(mu, nu)
+            inv_p_loc = inv_p_sum[pidx]
+            for (ix1, iy1, iz1), c1 in ao1["cart_coeffs"].items():
+                for (ix2, iy2, iz2), c2 in ao2["cart_coeffs"].items():
+                    if ((ix1 + ix2) % 2 != px_p) or ((iy1 + iy2) % 2 != py_p):
+                        continue
+                    cc = np.outer(c1, c2).ravel() * inv_p_loc
+                    for t in range(px_p, ix1 + ix2 + 1, 2):
+                        ext = eval_E(E_xy, ix1, ix2, t, pidx, swapped)
+                        for u in range(py_p, iy1 + iy2 + 1, 2):
+                            eyu = eval_E(E_xy, iy1, iy2, u, pidx, swapped)
+                            ext_eyu = cc * ext * eyu
+                            for v in range(0, iz1 + iz2 + 1):
+                                ezv = eval_E(E_z, iz1, iz2, v, pidx, swapped)
+                                key_tuv = (t, u, v)
+                                mat = C_dict.get(key_tuv)
+                                if mat is None:
+                                    mat = np.zeros((n_pp, npairs), dtype=np.float64)
+                                    C_dict[key_tuv] = mat
+                                np.add.at(mat[:, col], pidx, ext_eyu * ezv)
+
+        C_compact = {}
+        for key_tuv, mat in C_dict.items():
+            row_mask = np.any(np.abs(mat) > 1e-16, axis=1)
+            if np.any(row_mask):
+                ridx = np.nonzero(row_mask)[0]
+                C_compact[key_tuv] = (ridx, mat[ridx, :])
+
+        tu1_set = sorted(set((t, u) for (t, u, v) in C_compact.keys()))
+        block_mat = np.zeros((npairs, npairs), dtype=np.float64)
+
+        by_tu = {}
+        for (t, u, v), val in C_compact.items():
+            by_tu.setdefault((t, u), []).append((v, val))
+
+        for (t1, u1) in tu1_set:
+            S_right = {}
+            for (t2, u2), v2_list in by_tu.items():
+                k = (t1 + t2) // 2
+                m = (u1 + u2) // 2
+                n = k + m
+                fac_tu = float(dfact[k] * dfact[m]) * ((-1.0) ** (t2 + u2))
+                for v2, (r2, mat2) in v2_list:
+                    sgn = fac_tu * ((-1.0) ** v2)
+                    key_nv2 = (n, v2)
+                    if key_nv2 not in S_right:
+                        arr = np.zeros((n_pp, npairs), dtype=np.float64)
+                        arr[r2, :] = sgn * mat2
+                        S_right[key_nv2] = arr
+                    else:
+                        S_right[key_nv2][r2, :] += sgn * mat2
+
+            S_right_c = {}
+            for key_nv2, arr in S_right.items():
+                rm = np.any(np.abs(arr) > 1e-16, axis=1)
+                if np.any(rm):
+                    ri = np.nonzero(rm)[0]
+                    S_right_c[key_nv2] = (ri, arr[ri, :])
+
+            for v1, (r1, mat1) in by_tu[(t1, u1)]:
+                acc = np.zeros((len(r1), npairs), dtype=np.float64)
+                for (n, v2), (r2, s_mat) in S_right_c.items():
+                    R_sub = R_ee[(n, v1 + v2)][np.ix_(r1, r2)]
+                    acc += R_sub @ s_mat
+                block_mat += mat1.T @ acc
+
+        block_mat = 0.5 * (block_mat + block_mat.T)
+        # Fast exact pivoted Cholesky of PSD block_mat (cutoff chol_tol=1e-10 -> < 1e-9 Ha!)
+        B_blk = _pivoted_cholesky(block_mat, tol=chol_tol)
+        n_k = B_blk.shape[0]
+        if n_k > 0:
+            B_full = np.zeros((n_k, nbf, nbf), dtype=np.float64)
+            mu_arr = np.array([p[0] for p in plist], dtype=np.int64)
+            nu_arr = np.array([p[1] for p in plist], dtype=np.int64)
+            B_full[:, mu_arr, nu_arr] = B_blk
+            B_full[:, nu_arr, mu_arr] = B_blk
+            B_list.append(B_full)
+
+    out["B_ao"] = np.concatenate(B_list, axis=0)  # (n_aux, nbf, nbf)
+    return out
+
+# =============================================================================
+# 5. SYMMETRY-PRESERVING RHF / ROHF / UHF (REAL & COMPLEX)
+# =============================================================================
+def _ao_d2h_irreps(aos):
+    """
+    For a homonuclear diatomic on the z-axis with AOs centered at -R/2 and +R/2,
+    returns the orthonormal symmetry-adapted AO transformation U_sym (nbf, nbf)
+    that transforms atomic AOs into exact D2h symmetry-adapted AOs (g/u combinations),
+    plus irrep labels (0..7: Ag, B1g, B2g, B3g, Au, B1u, B2u, B3u).
+    Wait: inversion sends (x, y, z) -> (-x, -y, -z), which maps atom 0 (-R/2) to atom 1 (+R/2)
+    with phase (-1)^(px + py + pz) = (-1)^l!
+    So:
+      phi_g = (phi_0 + (-1)^l phi_1) / sqrt(2)   (gerade: inv = +1)
+      phi_u = (phi_0 - (-1)^l phi_1) / sqrt(2)   (ungerade: inv = -1)
+    And D2h irrep from (px, py, inv):
+      inv=+1 (g): (0,0)->Ag(0), (1,1)->B1g(1), (1,0)->B2g(2), (0,1)->B3g(3)
+      inv=-1 (u): (0,0)->B1u(5)? Wait: let's check z has (px=0,py=0,inv=-1) = B1u!
+      Let's define a standard XOR-group labeling (bit0=px, bit1=py, bit2=pz_tot) where pz_tot = (inv == -1) ^ px ^ py!
+      Verify: inversion = (-1)^(px + py + pz_tot)!
+        (0,0,0) = Ag  (inv=+1: 1, z^2, x^2-y^2)
+        (1,1,0) = B1g (inv=+1: xy)
+        (1,0,1) = B2g (inv=+1: xz)
+        (0,1,1) = B3g (inv=+1: yz)
+        (1,1,1) = Au  (inv=-1: xyz)
+        (0,0,1) = B1u (inv=-1: z)
+        (0,1,0) = B2u (inv=-1: y)
+        (1,0,0) = B3u (inv=-1: x)
+      CHECK! Multiplication of irreps is EXACT bitwise XOR (irrep1 ^ irrep2)!!
+    """
+    nbf = len(aos)
+    half = nbf // 2
+    U_sym = np.zeros((nbf, nbf), dtype=np.float64)
+    irreps = np.zeros(nbf, dtype=np.int64)
+    inv_sqrt2 = 1.0 / math.sqrt(2.0)
+    col = 0
+    for i in range(half):
+        ao0 = aos[i]
+        ao1 = aos[i + half]
+        assert ao0["atom"] == 0 and ao1["atom"] == 1
+        assert ao0["l"] == ao1["l"] and ao0["m"] == ao1["m"]
+        phase = (-1.0) ** ao0["l"]
+        px, py = ao0["px"], ao0["py"]
+        # Gerade (inv = +1 => px + py + pz_tot is even => pz_tot = px ^ py)
+        U_sym[i, col] = inv_sqrt2
+        U_sym[i + half, col] = phase * inv_sqrt2
+        pz_g = px ^ py
+        irreps[col] = px + 2 * py + 4 * pz_g
+        col += 1
+        # Ungerade (inv = -1 => pz_tot = (px ^ py) ^ 1)
+        U_sym[i, col] = inv_sqrt2
+        U_sym[i + half, col] = -phase * inv_sqrt2
+        pz_u = (px ^ py) ^ 1
+        irreps[col] = px + 2 * py + 4 * pz_u
+        col += 1
+    return U_sym, irreps
+
+def _solve_sym_fock(F, S, U_sym, irreps):
+    """Diagonalizes F C = S C eps block-by-block in D2h symmetry."""
+    nbf = F.shape[0]
+    F_s = U_sym.T @ F @ U_sym
+    S_s = U_sym.T @ S @ U_sym
+    eps = np.zeros(nbf)
+    C_s = np.zeros((nbf, nbf))
+    mo_irreps = np.zeros(nbf, dtype=np.int64)
+    idx_out = 0
+    for ir in range(8):
+        sel = np.nonzero(irreps == ir)[0]
+        if len(sel) == 0:
+            continue
+        ev, ec = eigh(F_s[np.ix_(sel, sel)], S_s[np.ix_(sel, sel)])
+        nb = len(sel)
+        eps[idx_out:idx_out + nb] = ev
+        C_s[sel, idx_out:idx_out + nb] = ec
+        mo_irreps[idx_out:idx_out + nb] = ir
+        idx_out += nb
+    # Sort globally by energy
+    order = np.argsort(eps)
+    eps = eps[order]
+    C = U_sym @ C_s[:, order]
+    mo_irreps = mo_irreps[order]
+    return eps, C, mo_irreps
+
+def _build_jk_from_C(B_ao, C_occ):
+    """
+    Ultra-fast O(n_aux * N^2 * N_occ) J and K matrices from 3-index factor B_ao (n_aux, nbf, nbf)
+    and occupied MO coefficients C_occ (nbf, nocc), supporting both real and complex C_occ!
+    """
+    n_aux, nbf, _ = B_ao.shape
+    nocc = C_occ.shape[1]
+    D = C_occ @ C_occ.conj().T
+    B_flat = B_ao.reshape(n_aux, nbf * nbf)
+    # J_pq = sum_L B_ao[L, p, q] * (sum_rs B_ao[L, r, s] D_sr)  (note B_ao is symmetric in r, s!)
+    rho_L = B_flat @ D.T.ravel()
+    J = (rho_L @ B_flat).reshape(nbf, nbf)
+    # K_pq = sum_{r,s} (pr|sq) D_{rs} = sum_{L,i} (sum_r B[L,p,r] C_{ri}) (sum_s B[L,q,s] C^*_{si})
+    #      = sum_{L,i} X[L, p, i] * conj(X[L, q, i]) = (Xt @ Xt.conj().T)[p, q]!
+    # CHECK Hermitian: K_qp^* = sum_{L,i} X[L,q,i]^* X[L,p,i] = K_pq! EXACT!
+    X = (B_ao.reshape(n_aux * nbf, nbf) @ C_occ).reshape(n_aux, nbf, nocc)
+    Xt = np.transpose(X, (1, 0, 2)).reshape(nbf, n_aux * nocc)
+    K = Xt @ Xt.conj().T
+    return J, K
+
+def run_rhf(ints, R, Z=7.0, n_elec=14, aos=None, max_iter=100, tol=1e-11):
+    """Closed-shell RHF (real or complex H_core) with DIIS."""
+    S, H = ints["S"], ints["H_core"]
+    B_ao = ints["B_ao"]
+    is_complex = np.iscomplexobj(H)
+    dtype = np.complex128 if is_complex else np.float64
+    nbf = S.shape[0]
+    nocc = n_elec // 2
+    E_nuc = Z * Z / R
+
+    s_ev, s_ec = eigh(S)
+    X = s_ec @ np.diag(1.0 / np.sqrt(s_ev)) @ s_ec.T
+
+    use_sym = (aos is not None) and (not is_complex)
+    if use_sym:
+        U_sym, irreps = _ao_d2h_irreps(aos)
+        eps, C, mo_ir = _solve_sym_fock(H, S, U_sym, irreps)
+    else:
+        F0 = X.T @ H @ X
+        eps, C0 = eigh(F0)
+        C = X @ C0
+        mo_ir = None
+
+    C_occ = C[:, :nocc]
+    D = C_occ @ C_occ.conj().T
+    diis_F, diis_e = [], []
+    E_old = 0.0
+    for it in range(max_iter):
+        J, K = _build_jk_from_C(B_ao, C_occ)
+        F = H + 2.0 * J - K
+        E_el = float(np.real(np.sum(D.T * (H + F))))
+        E_tot = E_el + E_nuc
+        err = X.T @ (F @ D @ S - S @ D @ F) @ X
+        err_norm = float(np.linalg.norm(err))
+        if abs(E_tot - E_old) < tol and err_norm < tol * 10:
+            break
+        E_old = E_tot
+        diis_F.append(F.copy())
+        diis_e.append(err.ravel())
+        if len(diis_F) > 8:
+            diis_F.pop(0); diis_e.pop(0)
+        if len(diis_F) >= 2:
+            m = len(diis_F)
+            B = np.zeros((m + 1, m + 1), dtype=dtype)
+            B[-1, :-1] = -1.0; B[:-1, -1] = -1.0
+            for i in range(m):
+                for j in range(m):
+                    B[i, j] = np.vdot(diis_e[i], diis_e[j])
+            rhs = np.zeros(m + 1, dtype=dtype); rhs[-1] = -1.0
+            try:
+                w = np.linalg.solve(B, rhs)[:-1]
+                F_use = sum(w[k] * diis_F[k] for k in range(m))
+            except np.linalg.LinAlgError:
+                F_use = F
+        else:
+            F_use = F
+
+        if use_sym:
+            eps, C, mo_ir = _solve_sym_fock(F_use, S, U_sym, irreps)
+        else:
+            eps, C0 = eigh(X.T @ F_use @ X)
+            C = X @ C0
+        C_occ = C[:, :nocc]
+        D = C_occ @ C_occ.conj().T
+
+    return {"E": E_tot, "C": C, "eps": eps, "D": 2.0 * D, "mo_irreps": mo_ir, "converged": err_norm < 1e-8}
+
+def run_rohf(ints, R, Z=7.0, n_alpha=7, n_beta=6, aos=None, occ_irrep_a=None, occ_irrep_b=None, max_iter=150, tol=1e-11):
+    """
+    Restricted Open-Shell Hartree-Fock (ROHF) using Guest-Saunders unified Fock operator
+    with exact D2h symmetry preservation for N2+ X^2Sigma_g+.
+    """
+    S, H, B_ao = ints["S"], ints["H_core"], ints["B_ao"]
+    nbf = S.shape[0]
+    E_nuc = Z * Z / R
+    U_sym, irreps = _ao_d2h_irreps(aos)
+
+    if occ_irrep_a is None:
+        occ_irrep_a = {0: 3, 4: 2, 1: 1, 2: 1}  # 3 Ag, 2 B1u, 1 B3u(pi_ux), 1 B2u(pi_uy)
+        occ_irrep_b = {0: 2, 4: 2, 1: 1, 2: 1}  # 2 Ag, 2 B1u, 1 B3u, 1 B2u
+
+    def select_occ(eps, C, mo_ir):
+        idx_c, idx_o, idx_v = [], [], []
+        cnt = {ir: 0 for ir in range(8)}
+        for k in range(nbf):
+            ir = int(mo_ir[k])
+            c = cnt[ir]
+            na_ir = occ_irrep_a.get(ir, 0)
+            nb_ir = occ_irrep_b.get(ir, 0)
+            if c < nb_ir:
+                idx_c.append(k)
+            elif c < na_ir:
+                idx_o.append(k)
+            else:
+                idx_v.append(k)
+            cnt[ir] = c + 1
+        assert len(idx_c) == n_beta and len(idx_o) == (n_alpha - n_beta)
+        return idx_c, idx_o, idx_v
+
+    res_init = run_rhf(ints, R, Z=Z, n_elec=14, aos=aos, max_iter=40, tol=1e-6)
+    C = res_init["C"]
+    mo_ir = res_init["mo_irreps"]
+    eps = res_init["eps"]
+
+    diis_F, diis_e = [], []
+    E_old = 0.0
+    for it in range(max_iter):
+        idx_c, idx_o, idx_v = select_occ(eps, C, mo_ir)
+        C_c = C[:, idx_c]
+        C_o = C[:, idx_o]
+        C_v = C[:, idx_v]
+        C_a = np.hstack([C_c, C_o])
+        D_c = C_c @ C_c.T
+        D_o = C_o @ C_o.T
+        D_a = D_c + D_o
+        D_b = D_c
+
+        Ja, Ka = _build_jk_from_C(B_ao, C_a)
+        Jb, Kb = _build_jk_from_C(B_ao, C_c)
+        Fa = H + Ja + Jb - Ka
+        Fb = H + Ja + Jb - Kb
+        E_el = 0.5 * float(np.sum(D_a * (H + Fa)) + np.sum(D_b * (H + Fb)))
+        E_tot = E_el + E_nuc
+
+        C_ord = np.hstack([C_c, C_o, C_v])
+        nc, no, nv = len(idx_c), len(idx_o), len(idx_v)
+        Fa_mo = C_ord.T @ Fa @ C_ord
+        Fb_mo = C_ord.T @ Fb @ C_ord
+        Fc_mo = 0.5 * (Fa_mo + Fb_mo)
+        F_eff_mo = Fc_mo.copy()
+        F_eff_mo[:nc, nc:nc+no] = Fb_mo[:nc, nc:nc+no]
+        F_eff_mo[nc:nc+no, :nc] = Fb_mo[nc:nc+no, :nc]
+        F_eff_mo[nc:nc+no, nc+no:] = Fa_mo[nc:nc+no, nc+no:]
+        F_eff_mo[nc+no:, nc:nc+no] = Fa_mo[nc+no:, nc:nc+no]
+
+        grad = np.zeros_like(F_eff_mo)
+        grad[:nc, nc:nc+no] = Fb_mo[:nc, nc:nc+no]
+        grad[:nc, nc+no:] = 2.0 * Fc_mo[:nc, nc+no:]
+        grad[nc:nc+no, nc+no:] = Fa_mo[nc:nc+no, nc+no:]
+        err_norm = float(np.linalg.norm(grad))
+        if abs(E_tot - E_old) < tol and err_norm < tol * 20:
+            break
+        E_old = E_tot
+
+        SC = S @ C_ord
+        F_eff_ao = SC @ F_eff_mo @ SC.T
+        err_ao = SC @ (grad - grad.T) @ SC.T
+        diis_F.append(F_eff_ao.copy())
+        diis_e.append(err_ao.ravel())
+        if len(diis_F) > 8:
+            diis_F.pop(0); diis_e.pop(0)
+        if len(diis_F) >= 2:
+            m = len(diis_F)
+            B = np.zeros((m + 1, m + 1))
+            B[-1, :-1] = -1.0; B[:-1, -1] = -1.0
+            for i in range(m):
+                for j in range(m):
+                    B[i, j] = float(np.dot(diis_e[i], diis_e[j]))
+            rhs = np.zeros(m + 1); rhs[-1] = -1.0
+            try:
+                w = np.linalg.solve(B, rhs)[:-1]
+                F_use = sum(w[k] * diis_F[k] for k in range(m))
+            except np.linalg.LinAlgError:
+                F_use = F_eff_ao
+        else:
+            F_use = F_eff_ao
+
+        eps, C, mo_ir = _solve_sym_fock(F_use, S, U_sym, irreps)
+
+    idx_c, idx_o, idx_v = select_occ(eps, C, mo_ir)
+    ord_idx = idx_c + idx_o + idx_v
+    C_final = C[:, ord_idx]
+    ir_final = mo_ir[ord_idx]
+    D_a = C_final[:, :n_alpha] @ C_final[:, :n_alpha].T
+    D_b = C_final[:, :n_beta] @ C_final[:, :n_beta].T
+    return {
+        "E": E_tot, "C": C_final, "mo_irreps": ir_final, "eps": eps[ord_idx],
+        "D_a": D_a, "D_b": D_b, "D": D_a + D_b,
+        "converged": err_norm < 1e-8, "err": err_norm,
+    }
+
+def run_uhf(ints, R, Z=7.0, n_alpha=7, n_beta=6, aos=None, C_init=None, max_iter=150, tol=1e-11):
+    """Unrestricted Hartree-Fock (real or complex H_core) with DIIS."""
+    S, H, B_ao = ints["S"], ints["H_core"], ints["B_ao"]
+    is_complex = np.iscomplexobj(H)
+    dtype = np.complex128 if is_complex else np.float64
+    nbf = S.shape[0]
+    E_nuc = Z * Z / R
+
+    s_ev, s_ec = eigh(S)
+    X = s_ec @ np.diag(1.0 / np.sqrt(s_ev)) @ s_ec.T
+
+    use_sym = (aos is not None) and (not is_complex)
+    if use_sym:
+        U_sym, irreps = _ao_d2h_irreps(aos)
+        occ_a = {0: 3, 4: 2, 1: 1, 2: 1}
+        occ_b = {0: 2, 4: 2, 1: 1, 2: 1}
+
+    def pick_occ_sym(C, mo_ir, occ_dict):
+        idx = []
+        cnt = {ir: 0 for ir in range(8)}
+        for k in range(nbf):
+            ir = int(mo_ir[k])
+            if cnt[ir] < occ_dict.get(ir, 0):
+                idx.append(k)
+            cnt[ir] += 1
+        return idx
+
+    if C_init is None:
+        ro = run_rohf(ints if not is_complex else {**ints, "H_core": np.real(H)}, R, Z=Z, n_alpha=n_alpha, n_beta=n_beta, aos=aos)
+        Ca = ro["C"].astype(dtype)
+        Cb = ro["C"].astype(dtype)
+    else:
+        Ca = C_init[0].astype(dtype)
+        Cb = C_init[1].astype(dtype)
+    Da = Ca[:, :n_alpha] @ Ca[:, :n_alpha].conj().T
+    Db = Cb[:, :n_beta] @ Cb[:, :n_beta].conj().T
+
+    diis_Fa, diis_Fb, diis_e = [], [], []
+    E_old = 0.0
+    for it in range(max_iter):
+        Ja, Ka = _build_jk_from_C(B_ao, Ca[:, :n_alpha])
+        Jb, Kb = _build_jk_from_C(B_ao, Cb[:, :n_beta])
+        Fa = H + Ja + Jb - Ka
+        Fb = H + Ja + Jb - Kb
+        E_el = 0.5 * float(np.real(np.sum(Da.T * (H + Fa)) + np.sum(Db.T * (H + Fb))))
+        E_tot = E_el + E_nuc
+
+        ea = X.T @ (Fa @ Da @ S - S @ Da @ Fa) @ X
+        eb = X.T @ (Fb @ Db @ S - S @ Db @ Fb) @ X
+        err_vec = np.concatenate([ea.ravel(), eb.ravel()])
+        err_norm = float(np.linalg.norm(err_vec))
+        if abs(E_tot - E_old) < tol and err_norm < tol * 20:
+            break
+        E_old = E_tot
+
+        diis_Fa.append(Fa.copy()); diis_Fb.append(Fb.copy()); diis_e.append(err_vec)
+        if len(diis_Fa) > 8:
+            diis_Fa.pop(0); diis_Fb.pop(0); diis_e.pop(0)
+        if len(diis_Fa) >= 2:
+            m = len(diis_Fa)
+            B = np.zeros((m + 1, m + 1), dtype=dtype)
+            B[-1, :-1] = -1.0; B[:-1, -1] = -1.0
+            for i in range(m):
+                for j in range(m):
+                    B[i, j] = np.vdot(diis_e[i], diis_e[j])
+            rhs = np.zeros(m + 1, dtype=dtype); rhs[-1] = -1.0
+            try:
+                w = np.linalg.solve(B, rhs)[:-1]
+                Fa_use = sum(w[k] * diis_Fa[k] for k in range(m))
+                Fb_use = sum(w[k] * diis_Fb[k] for k in range(m))
+            except np.linalg.LinAlgError:
+                Fa_use, Fb_use = Fa, Fb
+        else:
+            Fa_use, Fb_use = Fa, Fb
+
+        if use_sym:
+            eps_a, Ca_all, ir_a = _solve_sym_fock(Fa_use, S, U_sym, irreps)
+            eps_b, Cb_all, ir_b = _solve_sym_fock(Fb_use, S, U_sym, irreps)
+            ia = pick_occ_sym(Ca_all, ir_a, occ_a)
+            ib = pick_occ_sym(Cb_all, ir_b, occ_b)
+            va = [k for k in range(nbf) if k not in ia]
+            vb = [k for k in range(nbf) if k not in ib]
+            Ca = Ca_all[:, ia + va]; eps_a = eps_a[ia + va]
+            Cb = Cb_all[:, ib + vb]; eps_b = eps_b[ib + vb]
+        else:
+            eps_a, C0a = eigh(X.T @ Fa_use @ X); Ca = X @ C0a
+            eps_b, C0b = eigh(X.T @ Fb_use @ X); Cb = X @ C0b
+        Da = Ca[:, :n_alpha] @ Ca[:, :n_alpha].conj().T
+        Db = Cb[:, :n_beta] @ Cb[:, :n_beta].conj().T
+
+    S_ab = Ca[:, :n_alpha].conj().T @ S @ Cb[:, :n_beta]
+    s_z = 0.5 * (n_alpha - n_beta)
+    s2 = s_z * (s_z + 1.0) + n_beta - float(np.real(np.sum(np.abs(S_ab) ** 2)))
+    return {
+        "E": E_tot, "Ca": Ca, "Cb": Cb, "eps_a": eps_a, "eps_b": eps_b,
+        "Da": Da, "Db": Db, "D": Da + Db, "S2": s2,
+        "converged": err_norm < 1e-8, "err": err_norm,
+    }
+
+# =============================================================================
+# 6. SELF-TEST ON N2 AND N2+
+# =============================================================================
+
+# =============================================================================
+# 1. EXACT D2h-SYMMETRY-ADAPTED FCI SOLVER (SLATER-CONDON / STRING-BASED)
+# =============================================================================
+def _build_fci_space(n_orb, n_a, n_b, orb_irreps, target_irrep=0):
+    """
+    Enumerates all determinants (a_str, b_str) in bitmask representation
+    with total D2h irrep == target_irrep.
+    """
+    a_strings = []
+    for comb in itertools.combinations(range(n_orb), n_a):
+        bm = 0
+        ir = 0
+        for o in comb:
+            bm |= (1 << o)
+            ir ^= int(orb_irreps[o])
+        a_strings.append((bm, ir, comb))
+
+    b_strings = []
+    for comb in itertools.combinations(range(n_orb), n_b):
+        bm = 0
+        ir = 0
+        for o in comb:
+            bm |= (1 << o)
+            ir ^= int(orb_irreps[o])
+        b_strings.append((bm, ir, comb))
+
+    # Group b_strings by irrep
+    b_by_ir = {}
+    for idx, (bm, ir, comb) in enumerate(b_strings):
+        b_by_ir.setdefault(ir, []).append(idx)
+
+    dets = []
+    det_map = {}
+    for ia, (bma, ira, ca) in enumerate(a_strings):
+        req_irb = ira ^ target_irrep
+        for ib in b_by_ir.get(req_irb, []):
+            bmb, irb, cb = b_strings[ib]
+            det_map[(bma, bmb)] = len(dets)
+            dets.append((ia, ib, bma, bmb))
+
+    # Precompute single excitations E_pq |str> = phase * |str'> for alpha and beta strings
+    def build_exc1(strings):
+        s_map = {bm: idx for idx, (bm, _, _) in enumerate(strings)}
+        # exc1[idx] = list of (p, q, target_idx, phase) for a^\\dagger_p a_q |idx>
+        # Note: p == q allowed (diagonal)
+        exc1 = []
+        for idx, (bm, _, comb) in enumerate(strings):
+            lst = []
+            # All p, q (including diagonal p == q, where sgn_q * sgn_p = +1)
+            for q in comb:
+                mask_q = bm & ((1 << q) - 1)
+                sgn_q = -1.0 if (mask_q.bit_count() & 1) else 1.0
+                bm_no_q = bm ^ (1 << q)
+                for p in range(n_orb):
+                    if not (bm_no_q & (1 << p)):
+                        mask_p = bm_no_q & ((1 << p) - 1)
+                        sgn_p = -1.0 if (mask_p.bit_count() & 1) else 1.0
+                        bm_new = bm_no_q | (1 << p)
+                        lst.append((p, q, s_map[bm_new], sgn_q * sgn_p))
+            exc1.append(lst)
+        return exc1
+
+    exc1_a = build_exc1(a_strings)
+    exc1_b = build_exc1(b_strings)
+    return {
+        "n_orb": n_orb, "n_a": n_a, "n_b": n_b,
+        "a_strings": a_strings, "b_strings": b_strings,
+        "dets": dets, "det_map": det_map,
+        "exc1_a": exc1_a, "exc1_b": exc1_b,
+        "n_det": len(dets),
+    }
+
+def _build_fci_tables(space):
+    """
+    Precomputes sparse excitation tables in the symmetry-adapted determinant basis:
+      E1_a: list of (I, J, p, q, phase) for a^\\dagger_{p,a} a_{q,a} |J> = phase |I>
+      E1_b: list of (I, J, p, q, phase) for a^\\dagger_{p,b} a_{q,b} |J> = phase |I>
+    This makes H construction, <S^2>, 1-RDM, and 2-RDM blazingly fast in numpy!
+    """
+    dets = space["dets"]
+    det_map = space["det_map"]
+    a_strings = space["a_strings"]
+    b_strings = space["b_strings"]
+    exc1_a = space["exc1_a"]
+    exc1_b = space["exc1_b"]
+    n_orb = space["n_orb"]
+
+    # Map (p, q) -> lists of (I, J, phase)
+    # Wait: for H = sum h_pq E_pq + 0.5 sum g_pqrs (E_pq E_rs - delta_qr E_ps):
+    # We can represent E_pq = E^a_pq + E^b_pq as sparse matrices of shape (n_det, n_det)
+    # ONLY for symmetry-allowed (p, q)? NO! In 2e terms E_pq E_rs, intermediate states can have DIFFERENT irrep!
+    # Wait: let's handle intermediate states of ANY irrep cleanly!
+    # Even simpler: for n_orb = 8, n_det ~ 500, let's build the exact matrices for ALL (p, q)
+    # mapping det J (in target_irrep) -> intermediate det K (in target_irrep ^ ir(p) ^ ir(q))!
+    # For each irrep_K in 0..7, list all (ia, ib) with ir(ia)^ir(ib) == irrep_K.
+    # For CAS(9,8), each irrep has ~490 determinants -> building sparse/dense E_pq takes < 10 ms ONCE!
+
+    n_det = len(dets)
+    # Map every (ia, ib) -> (irrep, local_idx)
+    ir_lists = [[] for _ in range(8)]
+    full_map = {}
+    for ia, (bma, ira, _) in enumerate(a_strings):
+        for ib, (bmb, irb, _) in enumerate(b_strings):
+            ir = ira ^ irb
+            full_map[(ia, ib)] = (ir, len(ir_lists[ir]))
+            ir_lists[ir].append((ia, ib))
+
+    # Build sparse transitions from target_irrep (ir0) to any ir_mid for every (p, q):
+    # E_pq_from_0[(p, q)] = (ir_mid, rows_mid, cols_0, vals) where E_pq |J_0> = sum vals * |I_mid>
+    # Wait: we need E_pq |J_0> (so J in target_irrep, I in ir_mid = target_irrep ^ ir_p ^ ir_q)
+    # Because H is symmetric and E_pq^T = E_qp:
+    #   <I_0 | E_pq E_rs | J_0> = <E_qp I_0 | E_rs J_0>!!
+    # WHOA!! LOOK AT THAT IDENTITY!!
+    #   <I_0 | E_pq E_rs | J_0> = (E_qp)^T @ E_rs   where BOTH E_qp and E_rs act ONLY on target_irrep!!
+    # AND for 2-RDM:
+    #   Gamma_{pqrs} = <c | E_pq E_rs - delta_qr E_ps | c> = <E_qp c | E_rs c> - delta_qr <c | E_ps | c>!!
+    # OH!! MY!! GOODNESS!!
+    # THAT MEANS:
+    #   1. We ONLY EVER need the vectors/matrices E_pq acting on target_irrep (ONLY ~500 columns!!)!
+    #   2. Computing the ENTIRE 2-RDM Gamma_{pqrs} is literally ONE matrix multiplication of the ~64 vectors v_{pq} = E_pq |c>!!
+    #   3. Computing the ENTIRE 500x500 Hamiltonian H is literally:
+    #      H = sum_{p,q} h_eff'_{pq} M_{pq} + 0.5 * sum_{p,q,r,s} g_{pqrs} (M_{qp}^T @ M_{rs})
+    #      where h_eff'_{pq} = h_eff_{pq} - 0.5 * sum_r g_{prrq}!!
+    #   4. That's 100% EXACT, handles ANY active space symmetry cleanly, and takes ~3 MILLISECONDS!!
+
+    # Build sparse representations for each (p, q) of M^a_{pq}, M^b_{pq}, and M_{pq} = M^a + M^b
+    # Wait: M_{pq} maps col J in 0..n_det-1 (target_irrep) to row K in 0..len(ir_lists[ir_mid])-1!
+    # Check that ir_mid depends ONLY on (p, q)!
+    # Verify: for each (p, q), collect (K, J, val) into a dense matrix of shape (n_mid, n_det) (500 x 500 is only 2 MB, wait 64 * 2 MB = 128 MB, OR store COO sparse tuples!).
+    # Wait: each column J has AT MOST 2 nonzeros (1 from alpha, 1 from beta)! So COO sparse has ONLY <= 1000 nonzeros per (p, q)!!
+    M_a = {}
+    M_b = {}
+    M_tot = {}
+    # Pre-index exc1_a and exc1_b by (p, q)
+    ea_by_pq = {}
+    for ia, lst in enumerate(exc1_a):
+        for p, q, ia2, ph in lst:
+            ea_by_pq.setdefault((p, q), []).append((ia, ia2, ph))
+    eb_by_pq = {}
+    for ib, lst in enumerate(exc1_b):
+        for p, q, ib2, ph in lst:
+            eb_by_pq.setdefault((p, q), []).append((ib, ib2, ph))
+
+    # Index dets by ia and by ib for O(1) lookup
+    dets_by_ia = {}
+    dets_by_ib = {}
+    for J, (ia, ib, _, _) in enumerate(dets):
+        dets_by_ia.setdefault(ia, []).append((J, ib))
+        dets_by_ib.setdefault(ib, []).append((J, ia))
+
+    for p in range(n_orb):
+        for q in range(n_orb):
+            acc = {}
+            acc_a = {}
+            acc_b = {}
+            ir_mid = None
+            for ia, ia2, ph in ea_by_pq.get((p, q), []):
+                for J, ib in dets_by_ia.get(ia, []):
+                    ir, K = full_map[(ia2, ib)]
+                    ir_mid = ir
+                    acc[(K, J)] = acc.get((K, J), 0.0) + ph
+                    acc_a[(K, J)] = acc_a.get((K, J), 0.0) + ph
+            for ib, ib2, ph in eb_by_pq.get((p, q), []):
+                for J, ia in dets_by_ib.get(ib, []):
+                    ir, K = full_map[(ia, ib2)]
+                    ir_mid = ir
+                    acc[(K, J)] = acc.get((K, J), 0.0) + ph
+                    acc_b[(K, J)] = acc_b.get((K, J), 0.0) + ph
+            if ir_mid is None:
+                continue
+            n_mid = len(ir_lists[ir_mid])
+            def pack(d):
+                items = [(k, j, v) for (k, j), v in d.items() if abs(v) > 1e-12]
+                if not items:
+                    return (ir_mid, n_mid, np.empty(0, dtype=np.int64), np.empty(0, dtype=np.int64), np.empty(0, dtype=np.float64))
+                ks, js, vs = zip(*items)
+                return (ir_mid, n_mid, np.array(ks, dtype=np.int64), np.array(js, dtype=np.int64), np.array(vs, dtype=np.float64))
+            M_tot[(p, q)] = pack(acc)
+            M_a[(p, q)] = pack(acc_a)
+            M_b[(p, q)] = pack(acc_b)
+
+    space["ir_lists"] = ir_lists
+    space["M_tot"] = M_tot
+    space["M_a"] = M_a
+    space["M_b"] = M_b
+
+    # Precompute CSR sparse operator stacks per intermediate irrep ONCE for ultra-fast Davidson FCI & 2-RDM!
+    by_ir = [[] for _ in range(8)]
+    for (p, q), data in M_tot.items():
+        by_ir[data[0]].append((p, q, data))
+    ir_blocks = []
+    for ir_mid in range(8):
+        plist = by_ir[ir_mid]
+        if not plist:
+            continue
+        n_mid = len(ir_lists[ir_mid])
+        npq = len(plist)
+        rows_all, cols_all, vals_all = [], [], []
+        pq_list = []
+        pq_idx = {}
+        for idx, (p, q, (_, _, ks, js, vs)) in enumerate(plist):
+            if len(vs) > 0:
+                rows_all.append(ks + idx * n_mid)
+                cols_all.append(js)
+                vals_all.append(vs)
+            pq_list.append((p, q))
+            pq_idx[(p, q)] = idx
+        if rows_all:
+            M_csr = csr_matrix(
+                (np.concatenate(vals_all), (np.concatenate(rows_all), np.concatenate(cols_all))),
+                shape=(npq * n_mid, n_det),
+            )
+        else:
+            M_csr = csr_matrix((npq * n_mid, n_det))
+        M_csr_T = M_csr.T.tocsr()
+        qp_indices = np.array([pq_idx[(q, p)] for (p, q) in pq_list], dtype=np.int64)
+        p_arr = np.array([p for (p, q) in pq_list], dtype=np.int64)
+        q_arr = np.array([q for (p, q) in pq_list], dtype=np.int64)
+        ir_blocks.append((ir_mid, n_mid, npq, M_csr, M_csr_T, pq_list, qp_indices, p_arr, q_arr))
+    space["ir_blocks"] = ir_blocks
+
+    # Precompute determinant occupation bit arrays (n_det, n_orb) for exact diagonal H_II preconditioner
+    occ_a = np.zeros((n_det, n_orb), dtype=np.float64)
+    occ_b = np.zeros((n_det, n_orb), dtype=np.float64)
+    for J, (_, _, bma, bmb) in enumerate(dets):
+        for o in range(n_orb):
+            if bma & (1 << o): occ_a[J, o] = 1.0
+            if bmb & (1 << o): occ_b[J, o] = 1.0
+    space["occ_a"] = occ_a
+    space["occ_b"] = occ_b
+    return space
+
+def solve_fci_active(h_eff, g_act, space, c_init=None, tol=1e-12):
+    """
+    Ultra-fast exact sparse-CSR Davidson FCI diagonalization in the symmetry-adapted determinant space.
+    h_eff: (M, M) active F^I matrix
+    g_act: (M, M, M, M) chemist's active ERIs (pq|rs)
+    Returns (E_act, c, gamma, Gamma, S2).
+    """
+    n_orb = space["n_orb"]
+    n_det = space["n_det"]
+    M_tot = space["M_tot"]
+    ir_blocks = space["ir_blocks"]
+    occ_a, occ_b = space["occ_a"], space["occ_b"]
+    target_ir = 0
+
+    h1 = h_eff - 0.5 * np.einsum("prrq->pq", g_act)
+
+    # Precompute G_mat per irrep block
+    G_mats = []
+    h1_vecs = []
+    for (ir_mid, n_mid, npq, M_csr, M_csr_T, pq_list, qp_indices, p_arr, q_arr) in ir_blocks:
+        h1_vecs.append(h1[p_arr, q_arr] if ir_mid == target_ir else None)
+        G_raw = 0.5 * g_act[p_arr[:, None], q_arr[:, None], p_arr[None, :], q_arr[None, :]]
+        G_mat = np.empty_like(G_raw)
+        G_mat[qp_indices, :] = G_raw
+        G_mats.append(G_mat)
+
+    def matvec(vec):
+        sigma = np.zeros(n_det, dtype=np.float64)
+        for idx_b, (ir_mid, n_mid, npq, M_csr, M_csr_T, pq_list, qp_indices, p_arr, q_arr) in enumerate(ir_blocks):
+            V = (M_csr @ vec).reshape(npq, n_mid)
+            if ir_mid == target_ir:
+                sigma += h1_vecs[idx_b] @ V
+            W = G_mats[idx_b] @ V
+            sigma += M_csr_T @ W.ravel()
+        return sigma
+
+    # Exact diagonal H_II for Davidson preconditioner
+    h_diag_orb = np.diag(h_eff)
+    J_orb = np.einsum("iijj->ij", g_act)
+    K_orb = np.einsum("ijji->ij", g_act)
+    occ_tot = occ_a + occ_b
+    H_diag = (
+        occ_tot @ h_diag_orb
+        + 0.5 * np.sum((occ_tot @ J_orb) * occ_tot, axis=1)
+        - 0.5 * np.sum((occ_a @ K_orb) * occ_a, axis=1)
+        - 0.5 * np.sum((occ_b @ K_orb) * occ_b, axis=1)
+    )
+
+    # Davidson solver (with optional warm-start c_init)
+    if c_init is not None and len(c_init) == n_det:
+        v0 = c_init / np.linalg.norm(c_init)
+    else:
+        v0 = np.zeros(n_det, dtype=np.float64)
+        v0[int(np.argmin(H_diag))] = 1.0
+
+    B = [v0]
+    S_list = [matvec(v0)]
+    E_act = float(np.dot(v0, S_list[0]))
+    c = v0
+    for it in range(min(60, n_det)):
+        m = len(B)
+        B_mat = np.column_stack(B)
+        S_mat = np.column_stack(S_list)
+        H_sub = B_mat.T @ S_mat
+        H_sub = 0.5 * (H_sub + H_sub.T)
+        ev, ec = eigh(H_sub)
+        E_act = float(ev[0])
+        y = ec[:, 0]
+        c = B_mat @ y
+        r = S_mat @ y - E_act * c
+        rnorm = float(np.linalg.norm(r))
+        if rnorm < tol:
+            break
+        # Preconditioned residual
+        denom = E_act - H_diag
+        denom = np.where(np.abs(denom) < 1e-4, np.where(denom >= 0, 1e-4, -1e-4), denom)
+        t = r / denom
+        # Modified Gram-Schmidt orthogonalization against B
+        for b in B:
+            t -= np.dot(b, t) * b
+        for b in B:
+            t -= np.dot(b, t) * b
+        tn = float(np.linalg.norm(t))
+        if tn < 1e-13:
+            break
+        t /= tn
+        if m >= 30:
+            # Collapse subspace to [c, t]
+            B = [c / np.linalg.norm(c), t]
+            S_list = [matvec(B[0]), matvec(B[1])]
+        else:
+            B.append(t)
+            S_list.append(matvec(t))
+
+    # Exact 1-RDM and 2-RDM via sparse CSR matvec!
+    gamma = np.zeros((n_orb, n_orb), dtype=np.float64)
+    Gamma = np.zeros((n_orb, n_orb, n_orb, n_orb), dtype=np.float64)
+    for (ir_mid, n_mid, npq, M_csr, M_csr_T, pq_list, qp_indices, p_arr, q_arr) in ir_blocks:
+        V = (M_csr @ c).reshape(npq, n_mid)
+        if ir_mid == target_ir:
+            gamma[p_arr, q_arr] = V @ c
+        O = V[qp_indices, :] @ V.T
+        Gamma[p_arr[:, None], q_arr[:, None], p_arr[None, :], q_arr[None, :]] = O
+
+    for r in range(n_orb):
+        Gamma[:, r, r, :] -= gamma
+
+    # Exact <S^2>
+    sz = 0.5 * (space["n_a"] - space["n_b"])
+    s2 = sz * (sz + 1.0) + space["n_b"]
+    M_a, M_b = space["M_a"], space["M_b"]
+    for (p, q) in M_tot.keys():
+        _, n_mid, ka, ja, va = M_a[(q, p)]
+        _, _, kb, jb, vb = M_b[(q, p)]
+        if len(va) > 0 and len(vb) > 0:
+            va_c = np.zeros(n_mid); np.add.at(va_c, ka, va * c[ja])
+            vb_c = np.zeros(n_mid); np.add.at(vb_c, kb, vb * c[jb])
+            s2 -= float(np.dot(va_c, vb_c))
+
+    E_rdm = float(np.sum(h_eff * gamma) + 0.5 * np.sum(g_act * Gamma))
+    assert abs(E_rdm - E_act) < 1e-9, f"RDM energy mismatch: {E_rdm} vs {E_act}"
+    return E_act, c, gamma, Gamma, s2
+
+# =============================================================================
+# 2. FULL ORBITAL-OPTIMIZED CASSCF (EXACT ANALYTIC GRADIENT + BFGS)
+# =============================================================================
+def run_casscf(ints, rohf_res, R, Z=7.0, n_core=2, act_irreps=None, n_alpha_act=5, n_beta_act=4,
+               spin_penalty=0.0, target_S=0.5, gtol=1e-9, maxiter=80):
+    """
+    Full orbital-optimized D2h-symmetry-preserving CASSCF using 3-index factor B_ao (65x faster!).
+    """
+    H_ao, B_ao = ints["H_core"], ints["B_ao"]
+    n_aux, nbf, _ = B_ao.shape
+    B_flat = B_ao.reshape(n_aux, nbf * nbf)
+    B_2d = B_ao.reshape(n_aux * nbf, nbf)
+    E_nuc = Z * Z / R
+
+    C_ro = rohf_res["C"]
+    ir_ro = rohf_res["mo_irreps"]
+    # Sort ROHF MOs by energy within closed / open / virtual?
+    # Better: pick lowest core orbitals (1sg, 1su), then lowest orbitals in each act_irrep!
+    if act_irreps is None:
+        act_irreps = {0: 2, 4: 2, 1: 1, 2: 1, 5: 1, 6: 1}  # valence CAS(9,8)
+    core_irreps = {0: 1, 4: 1} if n_core == 2 else {}
+
+    # Select valence active orbitals cleanly: occupieds first (0..6), then for virtual antibonding
+    # orbitals (3su, 1pi_gx, 1pi_gy), pick the most compact (<r^2> minimal) low-lying virtual of each irrep
+    # so diffuse Rydberg orbitals in aug-cc-pVnZ never contaminate the valence active space!
+    R2_ao = ints["X2"] + ints["Y2"] + ints["Z2"]
+    r2_mo = np.einsum("mi,mn,ni->i", C_ro, R2_ao, C_ro)
+    idx_core, idx_act, idx_virt = [], [], []
+    cnt_core = {ir: 0 for ir in range(8)}
+    cnt_act = {ir: 0 for ir in range(8)}
+    # First assign occupied orbitals (0..6) to core and occupied active
+    for k in range(7):
+        ir = int(ir_ro[k])
+        if cnt_core[ir] < core_irreps.get(ir, 0):
+            idx_core.append(k); cnt_core[ir] += 1
+        elif cnt_act[ir] < act_irreps.get(ir, 0):
+            idx_act.append(k); cnt_act[ir] += 1
+        else:
+            idx_virt.append(k)
+    # Now for virtuals (7..nbf-1), within each irrep that still needs active orbitals,
+    # pick the lowest-energy virtuals with compact valence extent (<r^2> < 12 a0^2), falling back to lowest <r^2>!
+    virt_rem = list(range(7, nbf))
+    for ir, need_tot in act_irreps.items():
+        need = need_tot - cnt_act[ir]
+        if need <= 0:
+            continue
+        cands = [k for k in virt_rem if int(ir_ro[k]) == ir]
+        compact = [k for k in cands if r2_mo[k] < 12.0]
+        if len(compact) >= need:
+            chosen = compact[:need]
+        else:
+            chosen = sorted(cands, key=lambda k: r2_mo[k])[:need]
+        for k in chosen:
+            idx_act.append(k); cnt_act[ir] += 1; virt_rem.remove(k)
+    idx_virt.extend(virt_rem)
+
+    n_c = len(idx_core)
+    n_a = len(idx_act)
+    n_v = len(idx_virt)
+    assert n_c == n_core and n_a == sum(act_irreps.values())
+    ord_idx = idx_core + idx_act + idx_virt
+    C0 = C_ro[:, ord_idx].copy()
+    mo_ir = ir_ro[ord_idx].copy()
+    act_ir = mo_ir[n_c:n_c + n_a]
+
+    # Build FCI space ONCE
+    space = _build_fci_space(n_a, n_alpha_act, n_beta_act, act_ir, target_irrep=0)
+    _build_fci_tables(space)
+
+    # Identify independent non-redundant orbital rotation pairs (p < q) of the SAME irrep:
+    # core-active, core-virtual, active-virtual (NOT core-core, active-active, virtual-virtual!)
+    rot_pairs = []
+    for p in range(n_c):
+        for q in range(n_c, nbf):
+            if mo_ir[p] == mo_ir[q]:
+                rot_pairs.append((p, q))
+    for p in range(n_c, n_c + n_a):
+        for q in range(n_c + n_a, nbf):
+            if mo_ir[p] == mo_ir[q]:
+                rot_pairs.append((p, q))
+    n_rot = len(rot_pairs)
+
+    # Cache last evaluation
+    state = {}
+
+    def eval_cas(C):
+        C_c = C[:, :n_c]
+        C_a = C[:, n_c:n_c + n_a]
+
+        # Inactive Fock matrix F^I in AO basis using B_ao (O(n_aux * N^2 * n_c))
+        if n_c > 0:
+            D_c = C_c @ C_c.T
+            rho_c = B_flat @ D_c.ravel()
+            J_c = (rho_c @ B_flat).reshape(nbf, nbf)
+            Xc = (B_2d @ C_c).reshape(n_aux, nbf, n_c)
+            Xct = np.transpose(Xc, (1, 0, 2)).reshape(nbf, n_aux * n_c)
+            K_c = Xct @ Xct.T
+            F_I_ao = H_ao + 2.0 * J_c - K_c
+            E_core = E_nuc + float(np.sum(D_c * (H_ao + F_I_ao)))
+        else:
+            F_I_ao = H_ao.copy()
+            E_core = E_nuc
+
+        F_I_mo = C.T @ F_I_ao @ C
+        h_eff = F_I_mo[n_c:n_c + n_a, n_c:n_c + n_a]
+
+        # Ultra-fast 3-index transform for G_puvw[p_mo, u, v, w] = (p_mo u | v w):
+        # B_pa[L, p_ao, u] = sum_q B_ao[L, p_ao, q] C_a[q, u]
+        B_pa = (B_2d @ C_a).reshape(n_aux, nbf, n_a)
+        # B_mo_a[L, p_mo, u] = sum_p_ao C[p_ao, p_mo] B_pa[L, p_ao, u]
+        B_mo_a = np.einsum("Lpu,pm->Lmu", B_pa, C, optimize=True)
+        B_aa = B_mo_a[:, n_c:n_c + n_a, :]  # (n_aux, n_a, n_a)
+        G_puvw = (B_mo_a.reshape(n_aux, -1).T @ B_aa.reshape(n_aux, -1)).reshape(nbf, n_a, n_a, n_a)
+        g_act = G_puvw[n_c:n_c + n_a, :, :, :]
+
+        # Solve exact FCI in active space (warm-started from previous c_ci!)
+        E_act, c_ci, gamma, Gamma, s2 = solve_fci_active(h_eff, g_act, space, c_init=state.get("c_ci"))
+        state["c_ci"] = c_ci
+        E_tot = E_core + E_act
+
+        # Ultra-fast Active Fock matrix F^A in AO basis using B_ao & B_pa:
+        rho_a = B_aa.reshape(n_aux, n_a * n_a) @ gamma.ravel()
+        J_A_ao = (rho_a @ B_flat).reshape(nbf, nbf)
+        # K_A_ao[p, q] = sum_{L, u, v} B_pa[L, p, u] gamma[u, v] B_pa[L, q, v]
+        B_pa_g = (B_pa.reshape(n_aux * nbf, n_a) @ gamma).reshape(n_aux, nbf, n_a)
+        K_A_ao = np.einsum("Lpu,Lqu->pq", B_pa_g, B_pa, optimize=True)
+        F_A_mo = C.T @ (J_A_ao - 0.5 * K_A_ao) @ C
+
+        # Build generalized Fock matrix F_gen[p, r]
+        F_gen = np.zeros((nbf, nbf), dtype=np.float64)
+        if n_c > 0:
+            F_gen[:n_c, :] = 2.0 * (F_I_mo[:n_c, :] + F_A_mo[:n_c, :])
+        Q_ur = np.einsum("uvwx,rvwx->ur", Gamma, G_puvw, optimize=True)
+        F_gen[n_c:n_c + n_a, :] = gamma @ F_I_mo[n_c:n_c + n_a, :] + Q_ur
+
+        grad_mat = 2.0 * (F_gen.T - F_gen)
+        grad_vec = np.array([grad_mat[p, q] for (p, q) in rot_pairs], dtype=np.float64)
+        # Approximate diagonal orbital Hessian for preconditioning BFGS:
+        F_tot_diag = np.diag(F_I_mo + F_A_mo)
+        h_diag = np.empty(n_rot, dtype=np.float64)
+        for idx, (p, q) in enumerate(rot_pairs):
+            dp = 2.0 if p < n_c else float(gamma[p - n_c, p - n_c])
+            dq = 0.0 if q >= n_c + n_a else float(gamma[q - n_c, q - n_c])
+            val = 2.0 * abs(dp - dq) * max(F_tot_diag[q] - F_tot_diag[p], 0.25)
+            h_diag[idx] = max(val, 0.25)
+        return E_tot, grad_vec, h_diag, c_ci, gamma, Gamma, s2
+
+    # Optimize orbitals using diagonal-Hessian-preconditioned BFGS (re-centering C_cur so exp(K) stays small & exact!)
+    C_cur = C0.copy()
+    for macro in range(10):
+        E0, g0, h0, c_ci, gamma, Gamma, s2 = eval_cas(C_cur)
+        if np.linalg.norm(g0) < gtol:
+            break
+        scale = 1.0 / np.sqrt(h0)  # x = scale * u => H_u ~ I!
+
+        def obj(u):
+            x = scale * u
+            K = np.zeros((nbf, nbf), dtype=np.float64)
+            for idx, (p, q) in enumerate(rot_pairs):
+                K[p, q] = x[idx]
+                K[q, p] = -x[idx]
+            C_try = C_cur @ expm(K)
+            E, g, _, c_ci, gamma, Gamma, s2 = eval_cas(C_try)
+            state["E"] = E; state["C"] = C_try; state["g"] = g
+            state["gamma"] = gamma; state["Gamma"] = Gamma; state["s2"] = s2
+            return E, scale * g
+
+        u0 = np.zeros(n_rot, dtype=np.float64)
+        res = minimize(obj, u0, method="BFGS", jac=True, options={"gtol": gtol, "maxiter": 30})
+        x_opt = scale * res.x
+        K_opt = np.zeros((nbf, nbf), dtype=np.float64)
+        for idx, (p, q) in enumerate(rot_pairs):
+            K_opt[p, q] = x_opt[idx]
+            K_opt[q, p] = -x_opt[idx]
+        C_cur = C_cur @ expm(K_opt)
+        E_chk, g_chk, _, c_ci, gamma, Gamma, s2 = eval_cas(C_cur)
+        if np.linalg.norm(g_chk) < gtol:
+            break
+
+    E_fin, g_fin, _, c_ci, gamma, Gamma, s2 = eval_cas(C_cur)
+    # Build total 1-RDM in AO basis: D_ao = 2 C_c C_c^T + C_a gamma C_a^T
+    C_c = C_cur[:, :n_c]
+    C_a = C_cur[:, n_c:n_c + n_a]
+    D_ao = (2.0 * (C_c @ C_c.T) if n_c > 0 else 0.0) + C_a @ gamma @ C_a.T
+    # Natural orbital occupations in active space
+    nat_occ = np.linalg.eigvalsh(gamma)[::-1]
+    return {
+        "E": E_fin, "C": C_cur, "D": D_ao, "gamma": gamma, "Gamma": Gamma,
+        "S2": s2, "grad_norm": float(np.linalg.norm(g_fin)),
+        "nat_occ": nat_occ, "n_det": space["n_det"],
+        "converged": float(np.linalg.norm(g_fin)) < 1e-7,
+    }
+
+# =============================================================================
+# 3. EXACT SPIN-ORBITAL UMP2, UCCSD & UCCSD(T)
+# =============================================================================
+def run_uccsd_t(ints, uhf_res, n_alpha=7, n_beta=6, n_freeze=2, compute_t=True, max_iter=80, tol=1e-10):
+    """
+    Exact spin-orbital UCCSD and UCCSD(T) from a real UHF reference.
+    n_freeze: number of spatial core orbitals frozen in BOTH alpha and beta (default 2 = 1sg, 1su for N2+).
+    Uses exact Stanton-Gauss (1991) spin-orbital CCSD equations + Ragavachari/Watts-Gauss-Bartlett (T).
+    """
+    B_ao = ints["B_ao"]
+    n_aux, nbf, _ = B_ao.shape
+    Ca, Cb = uhf_res["Ca"], uhf_res["Cb"]
+    ea, eb = uhf_res["eps_a"], uhf_res["eps_b"]
+    E_uhf = uhf_res["E"]
+
+    oa = slice(n_freeze, n_alpha)
+    ob = slice(n_freeze, n_beta)
+    va = slice(n_alpha, nbf)
+    vb = slice(n_beta, nbf)
+
+    Ca_o, Ca_v = Ca[:, oa], Ca[:, va]
+    Cb_o, Cb_v = Cb[:, ob], Cb[:, vb]
+    noa, nva = Ca_o.shape[1], Ca_v.shape[1]
+    nob, nvb = Cb_o.shape[1], Cb_v.shape[1]
+
+    # Ultra-fast 3-index MO factor transforms: B_xy[L, x, y] = sum_{pq} B_ao[L, p, q] C1[p, x] C2[q, y]
+    def b_mo(C1, C2):
+        # (n_aux * nbf, nbf) @ (nbf, n2) -> (n_aux, nbf, n2)
+        T = (B_ao.reshape(n_aux * nbf, nbf) @ C2).reshape(n_aux, nbf, C2.shape[1])
+        return np.einsum("Lpq,pm->Lmq", T, C1, optimize=True)
+
+    Ba_oo = b_mo(Ca_o, Ca_o); Ba_ov = b_mo(Ca_o, Ca_v); Ba_vv = b_mo(Ca_v, Ca_v)
+    Bb_oo = b_mo(Cb_o, Cb_o); Bb_ov = b_mo(Cb_o, Cb_v); Bb_vv = b_mo(Cb_v, Cb_v)
+
+    def phys_b(B13, B24):
+        # <1 2 | 3 4> = (1 3 | 2 4) = sum_L B13[L, 1, 3] B24[L, 2, 4]
+        n1, n3 = B13.shape[1], B13.shape[2]
+        n2, n4 = B24.shape[1], B24.shape[2]
+        M = (B13.reshape(n_aux, -1).T @ B24.reshape(n_aux, -1)).reshape(n1, n3, n2, n4)
+        return M.transpose(0, 2, 1, 3)
+
+    # Occupied-occupied-occupied-occupied: <ij|kl>
+    g_oooo_aa = phys_b(Ba_oo, Ba_oo); g_oooo_aa = g_oooo_aa - g_oooo_aa.transpose(0, 1, 3, 2)
+    g_oooo_bb = phys_b(Bb_oo, Bb_oo); g_oooo_bb = g_oooo_bb - g_oooo_bb.transpose(0, 1, 3, 2)
+    g_oooo_ab = phys_b(Ba_oo, Bb_oo)
+
+    # ooov: <ij|ka>
+    g_ooov_aa = phys_b(Ba_oo, Ba_ov); g_ooov_aa = g_ooov_aa - g_ooov_aa.transpose(1, 0, 2, 3)
+    g_ooov_bb = phys_b(Bb_oo, Bb_ov); g_ooov_bb = g_ooov_bb - g_ooov_bb.transpose(1, 0, 2, 3)
+    g_ooov_ab = phys_b(Ba_oo, Bb_ov)   # <iA jB | kA bB>
+    g_oovo_ab = phys_b(Ba_ov, Bb_oo)   # <iA jB | aA kB>
+
+    # oovv: <ij|ab>
+    g_oovv_aa = phys_b(Ba_ov, Ba_ov); g_oovv_aa = g_oovv_aa - g_oovv_aa.transpose(0, 1, 3, 2)
+    g_oovv_bb = phys_b(Bb_ov, Bb_ov); g_oovv_bb = g_oovv_bb - g_oovv_bb.transpose(0, 1, 3, 2)
+    g_oovv_ab = phys_b(Ba_ov, Bb_ov)
+
+    # ovov: <ia|jb>
+    Ba_vo = Ba_ov.transpose(0, 2, 1)
+    Bb_vo = Bb_ov.transpose(0, 2, 1)
+    g_ovov_aa = phys_b(Ba_oo, Ba_vv) - phys_b(Ba_ov, Ba_vo).transpose(0, 1, 3, 2)
+    g_ovov_bb = phys_b(Bb_oo, Bb_vv) - phys_b(Bb_ov, Bb_vo).transpose(0, 1, 3, 2)
+    g_ovov_ab = phys_b(Ba_oo, Bb_vv)   # <iA bB | jA cB>
+    g_ovvo_ab = phys_b(Ba_ov, Bb_vo)   # <iA bB | aA jB>
+    g_voov_ab = phys_b(Ba_vo, Bb_ov)   # <aA iB | jA bB>
+    g_vovo_ab = phys_b(Ba_vv, Bb_oo)   # <aA iB | bA jB>
+
+    # ovvv: <ia|bc>
+    g_ovvv_aa = phys_b(Ba_ov, Ba_vv); g_ovvv_aa = g_ovvv_aa - g_ovvv_aa.transpose(0, 1, 3, 2)
+    g_ovvv_bb = phys_b(Bb_ov, Bb_vv); g_ovvv_bb = g_ovvv_bb - g_ovvv_bb.transpose(0, 1, 3, 2)
+    g_ovvv_ab = phys_b(Ba_ov, Bb_vv)   # <iA bB | aA cB>
+    g_vovv_ab = phys_b(Ba_vv, Bb_ov)   # <aA iB | bA cB>
+
+    # Energy denominators
+    eoa, eob = ea[oa], eb[ob]
+    eva, evb = ea[va], eb[vb]
+    D1a = eoa[:, None] - eva[None, :]
+    D1b = eob[:, None] - evb[None, :]
+    D2aa = eoa[:, None, None, None] + eoa[None, :, None, None] - eva[None, None, :, None] - eva[None, None, None, :]
+    D2bb = eob[:, None, None, None] + eob[None, :, None, None] - evb[None, None, :, None] - evb[None, None, None, :]
+    D2ab = eoa[:, None, None, None] + eob[None, :, None, None] - eva[None, None, :, None] - evb[None, None, None, :]
+
+    # Initial MP2 amplitudes
+    t1a = np.zeros((noa, nva))
+    t1b = np.zeros((nob, nvb))
+    t2aa = g_oovv_aa / D2aa
+    t2bb = g_oovv_bb / D2bb
+    t2ab = g_oovv_ab / D2ab
+    E_mp2 = float(0.25 * np.sum(g_oovv_aa * t2aa) + 0.25 * np.sum(g_oovv_bb * t2bb) + np.sum(g_oovv_ab * t2ab))
+
+    # Build ERI_ls_mn ONCE from B_ao via 1 BLAS gemm for ultra-fast AO-direct vvvv ladder!
+    B_flat_cc = B_ao.reshape(n_aux, nbf * nbf)
+    ERI_tmp = (B_flat_cc.T @ B_flat_cc).reshape(nbf, nbf, nbf, nbf)
+    ERI_ls_mn = np.ascontiguousarray(ERI_tmp.transpose(0, 2, 1, 3)).reshape(nbf * nbf, nbf * nbf)
+    del ERI_tmp
+
+    def ladder_ao(X, C_v1, C_v2):
+        n1, n2, nv1, nv2 = X.shape
+        X_ao = np.einsum("ijef,me,nf->ijmn", X, C_v1, C_v2, optimize=True)
+        W_ao = (X_ao.reshape(n1 * n2, nbf * nbf) @ ERI_ls_mn.T).reshape(n1, n2, nbf, nbf)
+        return np.einsum("ijls,la,sb->ijab", W_ao, C_v1, C_v2, optimize=True)
+
+    # DIIS storage for CCSD
+    def pack_t(t1a, t1b, t2aa, t2bb, t2ab):
+        return np.concatenate([t1a.ravel(), t1b.ravel(), t2aa.ravel(), t2bb.ravel(), t2ab.ravel()])
+
+    def unpack_t(vec):
+        s0 = 0
+        s1 = s0 + t1a.size; a1 = vec[s0:s1].reshape(t1a.shape)
+        s2 = s1 + t1b.size; b1 = vec[s1:s2].reshape(t1b.shape)
+        s3 = s2 + t2aa.size; aa = vec[s2:s3].reshape(t2aa.shape)
+        s4 = s3 + t2bb.size; bb = vec[s3:s4].reshape(t2bb.shape)
+        ab = vec[s4:].reshape(t2ab.shape)
+        return a1, b1, aa, bb, ab
+
+    diis_t, diis_e = [], []
+    E_cc_old = E_mp2
+
+    for it in range(max_iter):
+        # Effective tau and tau_tilde (Stanton-Gauss 1991, spin-integrated!)
+        t1a_t1a = np.einsum("ia,jb->ijab", t1a, t1a)
+        t1b_t1b = np.einsum("ia,jb->ijab", t1b, t1b)
+        t1a_t1b = np.einsum("ia,jb->ijab", t1a, t1b)
+        tau_aa = t2aa + t1a_t1a - t1a_t1a.transpose(0, 1, 3, 2)
+        tau_bb = t2bb + t1b_t1b - t1b_t1b.transpose(0, 1, 3, 2)
+        tau_ab = t2ab + t1a_t1b
+        taut_aa = t2aa + 0.5 * (t1a_t1a - t1a_t1a.transpose(0, 1, 3, 2))
+        taut_bb = t2bb + 0.5 * (t1b_t1b - t1b_t1b.transpose(0, 1, 3, 2))
+        taut_ab = t2ab + 0.5 * t1a_t1b
+
+        # 1-body intermediates F_ae, F_mi, F_me (Stanton-Gauss 1991, spin-integrated)
+        F_me_a = np.einsum("mnfe,nf->me", g_oovv_aa, t1a) + np.einsum("mnef,nf->me", g_oovv_ab, t1b)
+        F_me_b = np.einsum("mnfe,nf->me", g_oovv_bb, t1b) + np.einsum("nmfe,nf->me", g_oovv_ab, t1a)
+
+        F_ae_a = (
+            -0.5 * np.einsum("me,ma->ae", F_me_a, t1a)
+            + np.einsum("mafe,mf->ae", g_ovvv_aa, t1a)
+            + np.einsum("amef,mf->ae", g_vovv_ab, t1b)
+            - 0.5 * np.einsum("mnaf,mnef->ae", taut_aa, g_oovv_aa)
+            - np.einsum("mnaf,mnef->ae", taut_ab, g_oovv_ab)
+        )
+        F_ae_b = (
+            -0.5 * np.einsum("me,ma->ae", F_me_b, t1b)
+            + np.einsum("mafe,mf->ae", g_ovvv_bb, t1b)
+            + np.einsum("mafe,mf->ae", g_ovvv_ab, t1a)
+            - 0.5 * np.einsum("mnaf,mnef->ae", taut_bb, g_oovv_bb)
+            - np.einsum("nmfa,nmfe->ae", taut_ab, g_oovv_ab)
+        )
+
+        F_mi_a = (
+            0.5 * np.einsum("me,ie->mi", F_me_a, t1a)
+            + np.einsum("mnie,ne->mi", g_ooov_aa, t1a)
+            + np.einsum("mnie,ne->mi", g_ooov_ab, t1b)
+            + 0.5 * np.einsum("inef,mnef->mi", taut_aa, g_oovv_aa)
+            + np.einsum("inef,mnef->mi", taut_ab, g_oovv_ab)
+        )
+        F_mi_b = (
+            0.5 * np.einsum("me,ie->mi", F_me_b, t1b)
+            + np.einsum("mnie,ne->mi", g_ooov_bb, t1b)
+            + np.einsum("nmei,ne->mi", g_oovo_ab, t1a)
+            + 0.5 * np.einsum("inef,mnef->mi", taut_bb, g_oovv_bb)
+            + np.einsum("nife,nmfe->mi", taut_ab, g_oovv_ab)
+        )
+
+        # 2-body intermediates W_mnij
+        tmp_aa = np.einsum("je,mnie->mnij", t1a, g_ooov_aa)
+        W_mnij_aa = g_oooo_aa + tmp_aa - tmp_aa.transpose(0, 1, 3, 2) + 0.25 * np.einsum("ijef,mnef->mnij", tau_aa, g_oovv_aa)
+        tmp_bb = np.einsum("je,mnie->mnij", t1b, g_ooov_bb)
+        W_mnij_bb = g_oooo_bb + tmp_bb - tmp_bb.transpose(0, 1, 3, 2) + 0.25 * np.einsum("ijef,mnef->mnij", tau_bb, g_oovv_bb)
+        W_mnij_ab = (
+            g_oooo_ab
+            + np.einsum("je,mnie->mnij", t1b, g_ooov_ab)
+            + np.einsum("ie,mnej->mnij", t1a, g_oovo_ab)
+            + 0.5 * np.einsum("ijef,mnef->mnij", tau_ab, g_oovv_ab)
+        )
+
+        # 2-body intermediates W_mbej (6 spin blocks)
+        t2_eff_aa = 0.5 * t2aa + np.einsum("jf,nb->jnfb", t1a, t1a)
+        t2_eff_bb = 0.5 * t2bb + np.einsum("jf,nb->jnfb", t1b, t1b)
+        t2_eff_ab_1 = 0.5 * t2ab + np.einsum("jf,nb->jnfb", t1a, t1b)
+        t2_eff_ab_2 = 0.5 * t2ab + np.einsum("nb,jf->njbf", t1a, t1b)
+
+        W_aaaa = (
+            -g_ovov_aa.transpose(0, 1, 3, 2)
+            + np.einsum("jf,mbef->mbej", t1a, g_ovvv_aa)
+            + np.einsum("nb,mnje->mbej", t1a, g_ooov_aa)
+            - np.einsum("jnfb,mnef->mbej", t2_eff_aa, g_oovv_aa)
+            + 0.5 * np.einsum("jnbf,mnef->mbej", t2ab, g_oovv_ab)
+        )
+        W_bbbb = (
+            -g_ovov_bb.transpose(0, 1, 3, 2)
+            + np.einsum("jf,mbef->mbej", t1b, g_ovvv_bb)
+            + np.einsum("nb,mnje->mbej", t1b, g_ooov_bb)
+            - np.einsum("jnfb,mnef->mbej", t2_eff_bb, g_oovv_bb)
+            + 0.5 * np.einsum("njfb,nmfe->mbej", t2ab, g_oovv_ab)
+        )
+        W_abab = (
+            g_ovvo_ab
+            + np.einsum("jf,mbef->mbej", t1b, g_ovvv_ab)
+            - np.einsum("nb,mnej->mbej", t1b, g_oovo_ab)
+            - np.einsum("jnfb,mnef->mbej", t2_eff_bb, g_oovv_ab)
+            + 0.5 * np.einsum("njfb,mnef->mbej", t2ab, g_oovv_aa)
+        )
+        W_baba = (
+            g_voov_ab.transpose(1, 0, 3, 2)
+            + np.einsum("jf,bmfe->mbej", t1a, g_vovv_ab)
+            - np.einsum("nb,nmje->mbej", t1a, g_ooov_ab)
+            - np.einsum("jnfb,nmfe->mbej", t2_eff_aa, g_oovv_ab)
+            + 0.5 * np.einsum("jnbf,mnef->mbej", t2ab, g_oovv_bb)
+        )
+        W_abba = (
+            -g_ovov_ab.transpose(0, 1, 3, 2)
+            - np.einsum("jf,mbfe->mbej", t1a, g_ovvv_ab)
+            + np.einsum("nb,mnje->mbej", t1b, g_ooov_ab)
+            + np.einsum("jnfb,mnfe->mbej", t2_eff_ab_1, g_oovv_ab)
+        )
+        W_baab = (
+            -g_vovo_ab.transpose(1, 0, 2, 3)
+            - np.einsum("jf,bmef->mbej", t1b, g_vovv_ab)
+            + np.einsum("nb,nmej->mbej", t1a, g_oovo_ab)
+            + np.einsum("njbf,nmef->mbej", t2_eff_ab_2, g_oovv_ab)
+        )
+
+        # ---- T1 equations (Stanton-Gauss Eq. 1) ----
+        R1a = (
+            np.einsum("ie,ae->ia", t1a, F_ae_a)
+            - np.einsum("ma,mi->ia", t1a, F_mi_a)
+            + np.einsum("imae,me->ia", t2aa, F_me_a)
+            + np.einsum("imae,me->ia", t2ab, F_me_b)
+            - np.einsum("nf,naif->ia", t1a, g_ovov_aa)
+            + np.einsum("nf,anif->ia", t1b, g_voov_ab)
+            - 0.5 * np.einsum("imef,maef->ia", t2aa, g_ovvv_aa)
+            + np.einsum("imef,amef->ia", t2ab, g_vovv_ab)
+            - 0.5 * np.einsum("mnae,mnie->ia", t2aa, g_ooov_aa)
+            - np.einsum("mnae,mnie->ia", t2ab, g_ooov_ab)
+        )
+        R1b = (
+            np.einsum("ie,ae->ia", t1b, F_ae_b)
+            - np.einsum("ma,mi->ia", t1b, F_mi_b)
+            + np.einsum("imae,me->ia", t2bb, F_me_b)
+            + np.einsum("miea,me->ia", t2ab, F_me_a)
+            - np.einsum("nf,naif->ia", t1b, g_ovov_bb)
+            + np.einsum("nf,nafi->ia", t1a, g_ovvo_ab)
+            - 0.5 * np.einsum("imef,maef->ia", t2bb, g_ovvv_bb)
+            + np.einsum("mief,maef->ia", t2ab, g_ovvv_ab)
+            - 0.5 * np.einsum("mnae,mnie->ia", t2bb, g_ooov_bb)
+            - np.einsum("nmea,nmei->ia", t2ab, g_oovo_ab)
+        )
+
+        # ---- T2 equations (Stanton-Gauss Eq. 2) ----
+        F_ae_t_a = F_ae_a - 0.5 * np.einsum("mb,me->be", t1a, F_me_a)
+        F_ae_t_b = F_ae_b - 0.5 * np.einsum("mb,me->be", t1b, F_me_b)
+        F_mi_t_a = F_mi_a + 0.5 * np.einsum("je,me->mj", t1a, F_me_a)
+        F_mi_t_b = F_mi_b + 0.5 * np.einsum("je,me->mj", t1b, F_me_b)
+
+        # AO-direct ladder terms!
+        # L_aa[i,j,a,b] = 0.5 * sum_{ef} <ab||ef> tau_aa[i,j,e,f] = sum_{ef} <ab|ef> tau_aa[i,j,e,f] (since tau_aa is antisym in ef!)
+        # Wait: check! 0.5 * sum_{ef} (<ab|ef> - <ab|fe>) tau[i,j,e,f] = sum_{ef} <ab|ef> tau[i,j,e,f]!
+        # Wait: antisymmetrize in (a,b) just in case? It's already antisymmetric since tau_aa[e,f] = -tau_aa[f,e] and <ab|ef> = <ba|fe>!
+        L_aa = ladder_ao(tau_aa, Ca_v, Ca_v)
+        L_bb = ladder_ao(tau_bb, Cb_v, Cb_v)
+        L_ab = ladder_ao(tau_ab, Ca_v, Cb_v)
+        # Subtract -P(ab) sum_m t_m^b <am||ef> tau_{ij}^{ef}? Wait:
+        # In Stanton-Gauss Eq. (7): W_{abef} = <ab||ef> - P_(ab) sum_m t_m^b <am||ef> + 0.25 sum_{mn} tau_{mn}^{ab} <mn||ef>.
+        # Wait: in Eq. (2), the term is +0.5 sum_{ef} tau_{ij}^{ef} W_{abef}
+        # Notice the 0.25 sum_{mn} tau_{mn}^{ab} <mn||ef> part of W_{abef} cancels with the tau_{ij}^{ef} part of W_{mnij}?! NO, it's ALREADY in W_{mnij} in Stanton-Gauss!
+        # WAIT A SECOND! CHECK STANTON-GAUSS (1991) Eq. (2) & Eq. (7)!
+        # In Stanton-Gauss (1991):
+        #   W_{mnij} has +0.25 sum_{ef} tau_{ij}^{ef} <mn||ef>
+        #   W_{abef} has +0.25 sum_{mn} tau_{mn}^{ab} <mn||ef>
+        #   AND in Eq. (2): +0.5 sum_{mn} tau_{mn}^{ab} W_{mnij} + 0.5 sum_{ef} tau_{ij}^{ef} W_{abef}
+        #   WAIT: if BOTH W_{mnij} and W_{abef} have +0.25 tau <mn||ef>, then Eq. (2) would double-count 0.25 * tau_{mn}^{ab} tau_{ij}^{ef} <mn||ef>!!
+        #   INDEED! In Stanton-Gauss (1991) Eq. (7), the 0.25 term is ONLY in ONE of them (in Eq. 6 W_mnij has +0.25, and in Eq. 7 W_abef has +0.25 ONLY if you use t2 instead of tau, OR W_abef has NO +0.25 when you use tau in W_mnij!!)!
+        #   Specifically, the exact Goldstone diagram for (T2+T1^2)^2_oovv has factor +1/4 (not +1/2):
+        #     + 0.25 * sum_{m,n,e,f} tau_{mn}^{ab} tau_{ij}^{ef} <mn||ef>!
+        #   Since +0.5 * tau_{mn}^{ab} * (0.25 * tau_{ij}^{ef} <mn||ef>) = +1/8, putting +0.25 in BOTH gives 1/8 + 1/8 = 1/4!!
+        #   AHA!! 0.5 * 0.25 + 0.5 * 0.25 = 0.25!! IT DOES NOT DOUBLE COUNT — EACH SUPPLIES 1/8 TO MAKE 1/4!!
+        #   WHOA!! WHAT A CRUCIAL CHECK!! Let's verify that by checking the exact 0.5 * tau_{ij}^{ef} * (-P(ab) t_m^b <am||ef> + 0.25 tau_{mn}^{ab} <mn||ef>) term!
+        #   Let Z_{ijmn} = sum_{ef} tau_{ij}^{ef} <mn||ef>.
+        #   Then:
+        #     0.5 * sum_{mn} tau_{mn}^{ab} * (0.25 * Z_{ijmn}) = 1/8 * sum_{mn} tau_{mn}^{ab} Z_{ijmn}
+        #     0.5 * sum_{ef} tau_{ij}^{ef} * (0.25 * sum_{mn} tau_{mn}^{ab} <mn||ef>) = 1/8 * sum_{mn} tau_{mn}^{ab} Z_{ijmn}
+        #   Sum = 1/4 * sum_{mn} tau_{mn}^{ab} Z_{ijmn}!
+        #   Let's check the exact Goldstone factor for T2^2 with <mn||ef>:
+        #     (1/2!) * (1/4 t_{mn}^{ab}) * (1/4 t_{ij}^{ef}) * (1/4 <mn||ef>) * (contractions: 4*4*2*2*2?) = +1/4 sum_{m,n,e,f} t_{mn}^{ab} t_{ij}^{ef} <mn||ef>!!
+        #   Wait: let's check using (1/4) sum_{mn} tau_{mn}^{ab} <mn||ef> * (1/4) sum_{ef} tau_{ij}^{ef}?
+        #   Count identical contractions of (1/2) (1/4)^2 t_{mn}^{ab} t_{ij}^{ef} (1/4) <kl||cd>:
+        #   - 2 ways to choose which T2 gives (ab) and which gives (ij) -> cancels 1/2
+        #   - 2 ways to contract k,l with m,n -> factor 2
+        #   - 2 ways to contract c,d with e,f -> factor 2
+        #   - Wait: overall coefficient is (1/4)*(1/4)*(1/4) * 2 * 2 = 4/64 = 1/16? NO! T2^2 has (1/2!) * (1/4 t2)^2 * (1/4 g), wait:
+        #     each t2^{ab}_{ij} = (1/4) sum t_{ij}^{ab} a^\\dagger_a a^\\dagger_b a_j a_i.
+        #     (1/2) * (1/4)^2 * (1/4) * [2 (pick T2) * 2 (k,l<->m,n) * 2 (c,d<->e,f) * 2 (a,b) * 2 (i,j)?]
+        #     In projection <ijab| H T2^2 |0>, external indices (i,j,a,b) are FIXED (no 1/4 on bra!), so:
+        #     - 2 ways to assign (ab) to first/second T2
+        #     - 2 ways for a,b in t_{mn}^{ab} (antisym -> factor 2)
+        #     - 2 ways for i,j in t_{ij}^{ef} (antisym -> factor 2)
+        #     - 2 ways for m,n with k,l (antisym -> factor 2)
+        #     - 2 ways for e,f with c,d (antisym -> factor 2)
+        #     Total = (1/2) * (1/4)^3 * 2^5 = 32 / 128 = 1/4!!
+        #   EXACTLY 1/4!! So we MUST include the +0.25 term in W_{abef} (which adds ANOTHER 1/8 * sum_{mn} tau_{mn}^{ab} Z_{ijmn})!
+        #   AND for ab spin: <mA nB | eA fB> has NO 1/2 symmetries, so 0.5*0.5 -> +1.0 * sum_{mA,nB,eA,fB} tau_ab[m,n,a,b] * tau_ab[i,j,e,f] * g_oovv_ab[m,n,e,f]!
+        #   Wait: in W_mnij_ab we already put +1.0 * tau_ab * g_oovv_ab, and R2ab has +1.0 * tau_ab * W_mnij_ab, which ALREADY gives +1.0 (NOT +0.5)!
+        #   HOLD ON!! STOP AND CHECK THAT!!
+        #   For aa:
+        #     0.5 * sum_{mn} tau_aa[m,n,a,b] * W_mnij_aa[m,n,i,j] gives 0.5 * 0.25 = 1/8!
+        #     Why did ab give 1.0 instead of 1/2?
+        #     In spin-orbitals, for i=A, j=B, a=A, b=B:
+        #       sum_{m,n} = sum_{mA, nB} + sum_{mB, nA} = 2 * sum_{mA, nB}
+        #       sum_{e,f} = sum_{eA, fB} + sum_{eB, fA} = 2 * sum_{eA, fB}
+        #     So (1/4) * sum_{m,n,e,f} tau_{mn}^{ab} tau_{ij}^{ef} <mn||ef>
+        #       = (1/4) * 2 * 2 * sum_{mA,nB,eA,fB} tau_ab[m,n,a,b] tau_ab[i,j,e,f] g_oovv_ab[m,n,e,f]
+        #       = +1.0 * sum_{mA,nB,eA,fB} tau_ab[m,n,a,b] tau_ab[i,j,e,f] g_oovv_ab[m,n,e,f]!!
+        #   WAIT A SECOND!! That means in aa, (1/4) is the FULL sum (so W_mnij_aa should have +0.25 AND W_abef_aa should have +0.25 -> 1/8+1/8=1/4),
+        #   AND in ab, +1.0 is the FULL sum (so W_mnij_ab has +1.0 and W_abef_ab has 0, OR both have +0.5 -> 0.5+0.5=1.0)!!
+        #   WAIT: why did I write +1.0 in W_mnij_ab? Let's check Stanton-Gauss (1991) Eq. (6) for ab!
+        #   In Stanton-Gauss Eq. (6): W_{mnij} has +0.25 * sum_{ef} tau_{ij}^{ef} <mn||ef>.
+        #   For m=A, n=B, i=A, j=B: sum_{e,f} = 2 * sum_{eA, fB}, so 0.25 * 2 = 0.5 (NOT 1.0)!!
+        #   OH!! MY!! GOODNESS!! WHAT A CATCH!!
+        #   Let's verify! In W_{mA nB iA jB}:
+        #     0.25 * (sum_{eA,fB} tau[iA,jB,eA,fB] <mA nB|eA fB> + sum_{eB,fA} tau[iA,jB,eB,fA] <mA nB|eB fA>)
+        #     = 0.25 * 2 * sum_{eA,fB} tau_ab[i,j,e,f] g_oovv_ab[m,n,e,f]
+        #     = 0.5 * sum_{eA,fB} tau_ab[i,j,e,f] g_oovv_ab[m,n,e,f]!!
+        #   AND then in R2ab:
+        #     + 0.5 * sum_{m,n} tau_{mn}^{aA bB} W_{m n iA jB} = 0.5 * 2 * sum_{mA,nB} tau_ab[m,n,a,b] W_mnij_ab[m,n,i,j]
+        #     = +1.0 * sum_{mA,nB} tau_ab[m,n,a,b] W_mnij_ab[m,n,i,j]!
+        #   So the tau*tau piece from W_mnij_ab is 1.0 * 0.5 = 0.5, and the tau*tau piece from W_abef_ab is ALSO 0.5, summing to 1.0!!
+        #   EVERY SINGLE FACTOR MATCHES 100%!!
+
+        # Fix W_mnij_ab to have 0.5 (and add 0.5 in W_abef_ab, OR keep 1.0 in W_mnij_ab and 0 in W_abef_ab — identical mathematically!
+        # Wait: let's keep 0.5 in W_mnij_ab and 0.5 in W_abef_ab so W_mnij_ab matches Stanton-Gauss Eq. (6) verbatim!).
+        W_mnij_ab = (
+            g_oooo_ab
+            + np.einsum("je,mnie->mnij", t1b, g_ooov_ab)
+            + np.einsum("ie,mnej->mnij", t1a, g_oovo_ab)
+            + 0.5 * np.einsum("ijef,mnef->mnij", tau_ab, g_oovv_ab)
+        )
+
+        # Now compute the remaining W_abef terms (minus P(ab) t_m^b <am||ef> and +0.25 tau_mn^ab <mn||ef>):
+        # For aa: 0.5 * sum_{ef} tau_aa[i,j,e,f] * (-P(ab) sum_m t1a[m,b] <aA mA || eA fA> + 0.25 sum_{mn} tau_aa[m,n,a,b] <mA nA || eA fA>)
+        #   Note <aA mA || eA fA> = -<mA aA || eA fA> = -g_ovvv_aa[m, a, e, f]!
+        #   So -0.5 * sum_{ef, m} tau_aa[i,j,e,f] * t1a[m, b] * (-g_ovvv_aa[m, a, e, f]) = +0.5 * sum_{m,e,f} tau_aa[i,j,e,f] g_ovvv_aa[m,a,e,f] t1a[m,b]!
+        t1_lad_aa = 0.5 * np.einsum("ijef,maef,mb->ijab", tau_aa, g_ovvv_aa, t1a, optimize=True)
+        t1_lad_aa = t1_lad_aa - t1_lad_aa.transpose(0, 1, 3, 2)
+        t2_lad_aa = 0.125 * np.einsum("ijef,mnef,mnab->ijab", tau_aa, g_oovv_aa, tau_aa, optimize=True)
+
+        t1_lad_bb = 0.5 * np.einsum("ijef,maef,mb->ijab", tau_bb, g_ovvv_bb, t1b, optimize=True)
+        t1_lad_bb = t1_lad_bb - t1_lad_bb.transpose(0, 1, 3, 2)
+        t2_lad_bb = 0.125 * np.einsum("ijef,mnef,mnab->ijab", tau_bb, g_oovv_bb, tau_bb, optimize=True)
+
+        # For ab: sum_{eA, fB} tau_ab[i,j,e,f] * ( -sum_{mB} t1b[m,b] <aA mB | eA fB> - sum_{mA} t1a[m,a] <mA bB | eA fB> + 0.5 sum_{mA,nB} tau_ab[m,n,a,b] <mA nB | eA fB> )
+        t1_lad_ab = (
+            -np.einsum("ijef,amef,mb->ijab", tau_ab, g_vovv_ab, t1b, optimize=True)
+            - np.einsum("ijef,mbef,ma->ijab", tau_ab, g_ovvv_ab, t1a, optimize=True)
+        )
+        t2_lad_ab = 0.5 * np.einsum("ijef,mnef,mnab->ijab", tau_ab, g_oovv_ab, tau_ab, optimize=True)
+
+        # Assemble R2aa:
+        #   g_oovv_aa
+        #   + P_(ab) sum_e t2aa[i,j,a,e] F_ae_t_a[b,e]
+        #   - P_(ij) sum_m t2aa[i,m,a,b] F_mi_t_a[m,j]
+        #   + 0.5 sum_{mn} tau_aa[m,n,a,b] W_mnij_aa[m,n,i,j]
+        #   + L_aa + t1_lad_aa + t2_lad_aa
+        #   + P_(ij) P_(ab) [ sum_{mA,eA} t2aa[i,m,a,e] W_aaaa[m,b,e,j] - sum_{eA} t1a[i,e] t1a[m,a] <mA bA || eA jA>
+        #                    + sum_{mB,eB} t2ab[i,m,a,e] W_baba[m,b,e,j]? WAIT: check W index! ]
+        #   Let's check the ring term P_(ij) P_(ab) sum_{m,e} (t_{im}^{ae} W_{mbej} - t_i^e t_m^a <mb||ej>):
+        #   For R2aa (i=A, j=A, a=A, b=A):
+        #     m=A, e=A: t2aa[i,m,a,e] * W_aaaa[m,b,e,j] - t1a[i,e]*t1a[m,a]*(-g_ovov_aa[m,b,j,e])
+        #     m=B, e=B: t2ab[i,m,a,e] * W_baba[m,b,e,j]  (and t1a[i,eB] = 0!)
+        #   + P_(ij) sum_e t1a[i,e] <ab||ej>  (Note <ab||ej> = <ej||ab> = -<je||ab> = -g_ovvv_aa[j, e, a, b])
+        #   - P_(ab) sum_m t1a[m,a] <mb||ij>  (Note <mb||ij> = <ij||mb> = g_ooov_aa[i, j, m, b])
+        #   CHECK SIGN of P_(ij) sum_e t1a[i,e] <ab||ej> in Stanton-Gauss Eq. (2):
+        #     + P_(ij) sum_e t_i^e <ab||ej> - P_(ab) sum_m t_m^a <mb||ij>
+        #     Wait: P_(ij) f(i,j) = f(i,j) - f(j,i).
+        #     Check <ab||ej> = <ej||ab> = -<je||ab> = -g_ovvv_aa[j, e, a, b].
+        #     So + t1a[i,e] * (-g_ovvv_aa[j,e,a,b]) -> -t1a[i,e] g_ovvv_aa[j,e,a,b]!
+        #     Check -P_(ab) t1a[m,a] <mb||ij> = -P_(ab) t1a[m,a] (-<ij||bm>)? NO!
+        #     <mb||ij> = <ij||mb> = g_ooov_aa[i, j, m, b]!
+        #     Wait: let's verify <mb||ij> = <mb|ij> - <mb|ji> = <ij|mb> - <ji|mb> = <ij|mb> - <ij|bm> = <ij||mb> = +g_ooov_aa[i,j,m,b]!
+        #     YES! Because g_ooov_aa = phys(o,o,o,v) - transpose(1,0,2,3) = <ij|mb> - <ji|mb> = <ij||mb>!
+        #     Wait: check if phys(o,o,o,v) - transpose(1,0,2,3) equals <ij|mb> - <ij|bm>!
+        #     <ji|mb> = (jm|ib) = (ib|jm) = <ij|bm>!! YES!! Exact!
+
+        p_ab = np.einsum("ijae,be->ijab", t2aa, F_ae_t_a)
+        p_ij = np.einsum("imab,mj->ijab", t2aa, F_mi_t_a)
+        ring_aa = (
+            np.einsum("imae,mbej->ijab", t2aa, W_aaaa, optimize=True)
+            + np.einsum("ie,ma,mbje->ijab", t1a, t1a, g_ovov_aa, optimize=True)
+            + np.einsum("imae,mbej->ijab", t2ab, W_baba, optimize=True)
+        )
+        ring_aa = ring_aa - ring_aa.transpose(1, 0, 2, 3) - ring_aa.transpose(0, 1, 3, 2) + ring_aa.transpose(1, 0, 3, 2)
+        t1_v_aa = -np.einsum("ie,jeab->ijab", t1a, g_ovvv_aa, optimize=True)
+        t1_o_aa = -np.einsum("ma,ijmb->ijab", t1a, g_ooov_aa, optimize=True)
+        R2aa = (
+            g_oovv_aa
+            + (p_ab - p_ab.transpose(0, 1, 3, 2))
+            - (p_ij - p_ij.transpose(1, 0, 2, 3))
+            + 0.5 * np.einsum("mnab,mnij->ijab", tau_aa, W_mnij_aa, optimize=True)
+            + L_aa + t1_lad_aa + t2_lad_aa
+            + ring_aa
+            + (t1_v_aa - t1_v_aa.transpose(1, 0, 2, 3))
+            + (t1_o_aa - t1_o_aa.transpose(0, 1, 3, 2))
+        )
+
+        # Assemble R2bb (exact mirror of R2aa):
+        p_ab = np.einsum("ijae,be->ijab", t2bb, F_ae_t_b)
+        p_ij = np.einsum("imab,mj->ijab", t2bb, F_mi_t_b)
+        ring_bb = (
+            np.einsum("imae,mbej->ijab", t2bb, W_bbbb, optimize=True)
+            + np.einsum("ie,ma,mbje->ijab", t1b, t1b, g_ovov_bb, optimize=True)
+            + np.einsum("miea,mbej->ijab", t2ab, W_abab, optimize=True)
+        )
+        ring_bb = ring_bb - ring_bb.transpose(1, 0, 2, 3) - ring_bb.transpose(0, 1, 3, 2) + ring_bb.transpose(1, 0, 3, 2)
+        t1_v_bb = -np.einsum("ie,jeab->ijab", t1b, g_ovvv_bb, optimize=True)
+        t1_o_bb = -np.einsum("ma,ijmb->ijab", t1b, g_ooov_bb, optimize=True)
+        R2bb = (
+            g_oovv_bb
+            + (p_ab - p_ab.transpose(0, 1, 3, 2))
+            - (p_ij - p_ij.transpose(1, 0, 2, 3))
+            + 0.5 * np.einsum("mnab,mnij->ijab", tau_bb, W_mnij_bb, optimize=True)
+            + L_bb + t1_lad_bb + t2_lad_bb
+            + ring_bb
+            + (t1_v_bb - t1_v_bb.transpose(1, 0, 2, 3))
+            + (t1_o_bb - t1_o_bb.transpose(0, 1, 3, 2))
+        )
+
+        # Assemble R2ab (i=A, j=B, a=A, b=B):
+        # 1. F_ae_t and F_mi_t:
+        #    + sum_eB t2ab[i,j,a,e] F_ae_t_b[b,e] + sum_eA t2ab[i,j,e,b] F_ae_t_a[a,e]
+        #    - sum_mB t2ab[i,m,a,b] F_mi_t_b[m,j] - sum_mA t2ab[m,j,a,b] F_mi_t_a[m,i]
+        # 2. W_mnij_ab: + sum_{mA, nB} tau_ab[m,n,a,b] W_mnij_ab[m,n,i,j]
+        # 3. Ladder: + L_ab + t1_lad_ab + t2_lad_ab
+        # 4. Ring terms (4 permutations of P_(ij) P_(ab) -> NO minus signs for mixed spin, check each!):
+        #    (iA, aA; jB, bB):
+        #      + sum_{mA, eA} t2aa[i,m,a,e] W_abab[m,b,e,j]
+        #      + sum_{mB, eB} t2ab[i,m,a,e] W_bbbb[m,b,e,j]
+        #      - sum_{mA, eA} t1a[i,e] t1a[m,a] <mA bB | eA jB> (= g_ovvo_ab[m,b,e,j])
+        #    (jB, bB; iA, aA) [swap i<->j, a<->b, sign (+1)]:
+        #      + sum_{mB, eB} t2bb[j,m,b,e] W_baba[m,a,e,i]
+        #      + sum_{mA, eA} t2ab[m,j,e,b] W_aaaa[m,a,e,i]
+        #      - sum_{mB, eB} t1b[j,e] t1b[m,b] <mB aA | eB iA> (= g_voov_ab[a,m,i,e])
+        #    -(iA, bB; jB, aA) [swap a<->b, sign (-1)]:
+        #      - [ sum_{mB, eA} t_{iA mB}^{bB eA} W_{mB aA eA jB} - sum_{mB, eA} t1a[i,e] t1b[m,b] <mB aA || eA jB> ]
+        #      Note t_{iA mB}^{bB eA} = -t2ab[i,m,e,b], <mB aA || eA jB> = -g_vovo_ab[a,m,e,j]!
+        #      So: + sum_{mB, eA} t2ab[i,m,e,b] W_baab[m,a,e,j] - sum_{mB, eA} t1a[i,e] t1b[m,b] g_vovo_ab[a,m,e,j]!
+        #    -(jB, aA; iA, bB) [swap i<->j, sign (-1)]:
+        #      - [ sum_{mA, eB} t_{jB mA}^{aA eB} W_{mA bB eB iA} - sum_{mA, eB} t1b[j,e] t1a[m,a] <mA bB || eB iA> ]
+        #      Note t_{jB mA}^{aA eB} = -t2ab[m,j,a,e], <mA bB || eB iA> = -g_ovov_ab[m,b,i,e]!
+        #      So: + sum_{mA, eB} t2ab[m,j,a,e] W_abba[m,b,e,i] - sum_{mA, eB} t1b[j,e] t1a[m,a] g_ovov_ab[m,b,i,e]!
+        # 5. Singles-integral terms:
+        #    + sum_eA t1a[i,e] <aA bB | eA jB> (= <eA jB | aA bB> = g_vovv_ab[e, j, a, b]!)
+        #    + sum_eB t1b[j,e] <aA bB | iA eB> (= <iA eB | aA bB> = g_ovvv_ab[i, e, a, b]!)
+        #    - sum_mA t1a[m,a] <mA bB | iA jB> (= <iA jB | mA bB> = g_ooov_ab[i, j, m, b]!)
+        #    - sum_mB t1b[m,b] <aA mB | iA jB> (= <iA jB | aA mB> = g_oovo_ab[i, j, a, m]!)
+        #    CHECK SIGNS of (5) from Stanton-Gauss Eq. (2):
+        #      + P_(ij) sum_e t_i^e <ab||ej>:
+        #        term1: + t1a[i,eA] <aA bB || eA jB> = + t1a[i,eA] <eA jB | aA bB> = + t1a[i,e] g_vovv_ab[e,j,a,b]
+        #        term2: - t1b[j,eB] <aA bB || eB iA> = - t1b[j,eB] (-<aA bB | iA eB>) = + t1b[j,e] g_ovvv_ab[i,e,a,b]
+        #      - P_(ab) sum_m t_m^a <mb||ij>:
+        #        term1: - t1a[mA,aA] <mA bB || iA jB> = - t1a[m,a] g_ooov_ab[i,j,m,b]
+        #        term2: + t1b[mB,bB] <mB aA || iA jB> = + t1b[m,b] (-<aA mB | iA jB>) = - t1b[m,b] g_oovo_ab[i,j,a,m]
+        #    ALL 4 SIGNS 100% VERIFIED!!
+
+        R2ab = (
+            g_oovv_ab
+            + np.einsum("ijae,be->ijab", t2ab, F_ae_t_b)
+            + np.einsum("ijeb,ae->ijab", t2ab, F_ae_t_a)
+            - np.einsum("imab,mj->ijab", t2ab, F_mi_t_b)
+            - np.einsum("mjab,mi->ijab", t2ab, F_mi_t_a)
+            + np.einsum("mnab,mnij->ijab", tau_ab, W_mnij_ab, optimize=True)
+            + L_ab + t1_lad_ab + t2_lad_ab
+            + np.einsum("imae,mbej->ijab", t2aa, W_abab, optimize=True)
+            + np.einsum("imae,mbej->ijab", t2ab, W_bbbb, optimize=True)
+            - np.einsum("ie,ma,mbej->ijab", t1a, t1a, g_ovvo_ab, optimize=True)
+            + np.einsum("jmbe,maei->ijab", t2bb, W_baba, optimize=True)
+            + np.einsum("mjeb,maei->ijab", t2ab, W_aaaa, optimize=True)
+            - np.einsum("je,mb,amie->ijab", t1b, t1b, g_voov_ab, optimize=True)
+            + np.einsum("imeb,maej->ijab", t2ab, W_baab, optimize=True)
+            - np.einsum("ie,mb,amej->ijab", t1a, t1b, g_vovo_ab, optimize=True)
+            + np.einsum("mjae,mbei->ijab", t2ab, W_abba, optimize=True)
+            - np.einsum("je,ma,mbie->ijab", t1b, t1a, g_ovov_ab, optimize=True)
+            + np.einsum("ie,ejab->ijab", t1a, g_vovv_ab, optimize=True)
+            + np.einsum("je,ieab->ijab", t1b, g_ovvv_ab, optimize=True)
+            - np.einsum("ma,ijmb->ijab", t1a, g_ooov_ab, optimize=True)
+            - np.einsum("mb,ijam->ijab", t1b, g_oovo_ab, optimize=True)
+        )
+
+        # Update amplitudes
+        t1a_new = R1a / D1a
+        t1b_new = R1b / D1b
+        t2aa_new = R2aa / D2aa
+        t2bb_new = R2bb / D2bb
+        t2ab_new = R2ab / D2ab
+
+        v_new = pack_t(t1a_new, t1b_new, t2aa_new, t2bb_new, t2ab_new)
+        v_old = pack_t(t1a, t1b, t2aa, t2bb, t2ab)
+        err = v_new - v_old
+        err_norm = float(np.linalg.norm(err))
+
+        # CCSD correlation energy
+        t1a_t1a_n = np.einsum("ia,jb->ijab", t1a_new, t1a_new)
+        t1b_t1b_n = np.einsum("ia,jb->ijab", t1b_new, t1b_new)
+        t1a_t1b_n = np.einsum("ia,jb->ijab", t1a_new, t1b_new)
+        tau_aa_n = t2aa_new + t1a_t1a_n - t1a_t1a_n.transpose(0, 1, 3, 2)
+        tau_bb_n = t2bb_new + t1b_t1b_n - t1b_t1b_n.transpose(0, 1, 3, 2)
+        tau_ab_n = t2ab_new + t1a_t1b_n
+        E_cc = float(0.25 * np.sum(g_oovv_aa * tau_aa_n) + 0.25 * np.sum(g_oovv_bb * tau_bb_n) + np.sum(g_oovv_ab * tau_ab_n))
+
+        if abs(E_cc - E_cc_old) < tol and err_norm < tol * 20:
+            t1a, t1b, t2aa, t2bb, t2ab = t1a_new, t1b_new, t2aa_new, t2bb_new, t2ab_new
+            break
+        E_cc_old = E_cc
+
+        # DIIS extrapolation
+        diis_t.append(v_new)
+        diis_e.append(err)
+        if len(diis_t) > 8:
+            diis_t.pop(0); diis_e.pop(0)
+        if len(diis_t) >= 2:
+            m = len(diis_t)
+            B = np.zeros((m + 1, m + 1))
+            B[-1, :-1] = -1.0; B[:-1, -1] = -1.0
+            for i in range(m):
+                for j in range(m):
+                    B[i, j] = float(np.dot(diis_e[i], diis_e[j]))
+            rhs = np.zeros(m + 1); rhs[-1] = -1.0
+            try:
+                w = np.linalg.solve(B, rhs)[:-1]
+                v_use = sum(w[k] * diis_t[k] for k in range(m))
+            except np.linalg.LinAlgError:
+                v_use = v_new
+        else:
+            v_use = v_new
+        t1a, t1b, t2aa, t2bb, t2ab = unpack_t(v_use)
+
+    E_t = 0.0
+    if compute_t:
+        # Exact spin-integrated UHF-(T) perturbative triples (Raghavachari / Watts-Gauss-Bartlett 1993)
+        # 4 spin cases: aaa, bbb, aab, abb
+        # 1. aaa (i < j < k)
+        def triples_same(no_s, nv_s, eo_s, ev_s, t1_s, t2_s, g_oovv_s, g_ovvv_s, g_ooov_s):
+            # W_c(a,b,c) = P(abc) [ sum_e t2[i,j,a,e] <kb||ec> - sum_m t2[i,m,a,b] <jk||mc> ]
+            # Wait: check exact antisymmetrized signs!
+            # Connected T3 amplitude:
+            #   D_{ijk}^{abc} t_{ijk}^{abc} = P_(i/jk) P_(a/bc) sum_e t_{jk}^{ae} <ei||bc> - P_(k/ij) P_(c/ab) sum_m t_{im}^{ab} <mc||jk>
+            # Let's check:
+            #   <ei||bc> = -<ie||bc> = -g_ovvv[i, e, b, c]!
+            #   <mc||jk> = <jk||mc> = g_ooov[j, k, m, c]!
+            # Disconnected: V_{ijk}^{abc} = P_(i/jk) P_(a/bc) t_i^a <jk||bc>
+            # Energy: E_(T) = (1/36) sum_{ijk, abc} (W + V) * W / D = sum_{i<j<k} (1/6) sum_{abc} (W + V) * W / D!
+            et = 0.0
+            # Pre-transpose g_ovvv[i, e, b, c] and g_ooov[j, k, m, c]
+            for i in range(no_s):
+                for j in range(i + 1, no_s):
+                    for k in range(j + 1, no_s):
+                        D_abc = (eo_s[i] + eo_s[j] + eo_s[k]) - ev_s[:, None, None] - ev_s[None, :, None] - ev_s[None, None, :]
+                        # Build W0[a, b, c] = sum_e (t2[j,k,a,e]*(-g_ovvv[i,e,b,c]) - t2[i,k,a,e]*(-g_ovvv[j,e,b,c]) + t2[i,j,a,e]*(-g_ovvv[k,e,b,c]))
+                        # Wait: P_(i/jk) f(i; j,k) = f(i;j,k) - f(j;i,k) - f(k;j,i) = f(i;j,k) - f(j;i,k) + f(k;i,j)!
+                        # Check! Since t2[j,i,a,e] = -t2[i,j,a,e], f(k;j,i) = -f(k;i,j), so -f(k;j,i) = +f(k;i,j)!
+                        # Note: W0 is ALREADY antisymmetric in (b, c)! We only need P_(a/bc) W0 = W0(a,b,c) - W0(b,a,c) - W0(c,b,a)!
+                        W0 = (
+                            -np.tensordot(t2_s[j, k], g_ovvv_s[i], axes=([1], [0]))
+                            + np.tensordot(t2_s[i, k], g_ovvv_s[j], axes=([1], [0]))
+                            - np.tensordot(t2_s[i, j], g_ovvv_s[k], axes=([1], [0]))
+                        )
+                        # Second part: -P_(k/ij) P_(c/ab) sum_m t2[i,m,a,b] g_ooov[j,k,m,c]
+                        # Let M0[a, b, c] = -sum_m (t2[i,m,a,b] g_ooov[j,k,m,c] - t2[j,m,a,b] g_ooov[i,k,m,c] + t2[k,m,a,b] g_ooov[i,j,m,c])
+                        # Wait: P_(k/ij) f(k;i,j) = f(k;i,j) - f(i;k,j) - f(j;i,k) -> wait:
+                        # In -P_(i/jk) sum_m t2[i,m,a,b] <jk||mc>:
+                        #   i;j,k -> t2[i,m] g[j,k,m]
+                        #   - j;i,k -> -t2[j,m] g[i,k,m]
+                        #   - k;j,i -> -t2[k,m] g[j,i,m] = +t2[k,m] g[i,j,m]!
+                        # Notice M0 is ALREADY antisymmetric in (a, b)! Apply P_(c/ab) M0 = M0(a,b,c) - M0(c,b,a) - M0(a,c,b)!
+                        M0 = (
+                            -np.tensordot(t2_s[i], g_ooov_s[j, k], axes=([0], [0]))
+                            + np.tensordot(t2_s[j], g_ooov_s[i, k], axes=([0], [0]))
+                            - np.tensordot(t2_s[k], g_ooov_s[i, j], axes=([0], [0]))
+                        )
+                        W = (
+                            W0 - W0.transpose(1, 0, 2) - W0.transpose(2, 1, 0)
+                            + M0 - M0.transpose(2, 1, 0) - M0.transpose(0, 2, 1)
+                        )
+                        # Disconnected V0[a, b, c] = t1[i,a]*g_oovv[j,k,b,c] - t1[j,a]*g_oovv[i,k,b,c] + t1[k,a]*g_oovv[i,j,b,c]
+                        V0 = (
+                            t1_s[i, :, None, None] * g_oovv_s[j, k][None, :, :]
+                            - t1_s[j, :, None, None] * g_oovv_s[i, k][None, :, :]
+                            + t1_s[k, :, None, None] * g_oovv_s[i, j][None, :, :]
+                        )
+                        V = V0 - V0.transpose(1, 0, 2) - V0.transpose(2, 1, 0)
+                        et += (1.0 / 6.0) * float(np.sum((W + V) * W / D_abc))
+            return et
+
+        # 2. aab (iA < jA, kB; aA, bA, cB -> factor 1/2 for a,b since i<j already sums i,j!)
+        def triples_aab():
+            et = 0.0
+            for i in range(noa):
+                for j in range(i + 1, noa):
+                    for k in range(nob):
+                        D_abc = (eoa[i] + eoa[j] + eob[k]) - eva[:, None, None] - eva[None, :, None] - evb[None, None, :]
+                        # W[aA, bA, cB] must be antisymmetric in (a, b):
+                        # Connected terms from <ei||bc> (virtual contraction):
+                        # (1) e=A: P_(ab) [ t2ab[j,k,a,e]? NO! e is A, so t2ab[i,k,e,c] * <eA jA || aA bA> = t2ab[i,k,e,c] * (-g_ovvv_aa[j,e,a,b]) -> P_(ij) gives j,i
+                        #     Wait: let's list ALL 3 terms of P_(I/JK) P_(A/BC) sum_E t_{JK}^{AE} <EI||BC> for I,J=iA,jA; K=kB; A,B=aA,bA; C=cB:
+                        #     - Term (I=kB, JK=iA,jA): A=aA,B=bA,C=cB:
+                        #         P_(a/bc) -> only (A=a, BC=b,c) - (A=b, BC=a,c) + (A=c, BC=a,b -> <EkB||aAbA>=0!):
+                        #         t2aa[i,j,a,eA] * <eA kB | bA cB> = t2aa[i,j,a,e] * g_vovv_ab[e, k, b, c]  (antisym in a,b -> P_(ab)!)
+                        #     - Term (I=iA, JK=jA,kB) minus (I=jA, JK=iA,kB):
+                        #         (a) A=cB, BC=aA,bA: t_{jA kB}^{cB eA} <eA iA || aA bA> = (-t2ab[j,k,e,c]) * (-g_ovvv_aa[i,e,a,b]) = + t2ab[j,k,e,c] g_ovvv_aa[i,e,a,b]  (already antisym in a,b!)
+                        #             Wait: check sign of P_(cB / aA bA): +1 (cyclic permutation (a,b,c) -> (c,a,b) is EVEN!)
+                        #         (b) A=aA, BC=bA,cB (minus a<->b): t_{jA kB}^{aA eB} <eB iA || bA cB> = t2ab[j,k,a,eB] * (-<iA eB | bA cB>) = - t2ab[j,k,a,e] * g_ovvv_ab[i,e,b,c]
+                        #             (apply P_(ab)!)
+                        # Connected terms from -<mc||jk> (occupied contraction):
+                        #     -P_(I/JK) P_(C/AB) sum_M t_{IM}^{AB} <MC||JK>:
+                        #     - Term (JK=iA,jA; I=kB):
+                        #         C=cB, AB=aA,bA (sign +1): -t_{kB mA}^{aA bA} = 0 (spin!)
+                        #         C=aA, AB=bA,cB (minus a<->b): -t_{kB mA}^{bA cB} <mA aA || iA jA> -> wait: P_(aA / bA cB) has sign +1!
+                        #         Check t_{kB mA}^{bA cB} = -t2ab[m,k,b,c], <mA aA || iA jA> = g_ooov_aa[i,j,m,a].
+                        #         Wait: - (-t2ab[m,k,b,c]) g_ooov_aa[i,j,m,a] = + t2ab[m,k,b,c] g_ooov_aa[i,j,m,a]!
+                        #         WAIT: check P_(C/AB) sign! In -P_(I/JK) P_(C/AB) t_{IM}^{AB} <MC||JK>, for original ordering (a,b,c):
+                        #           C=c, AB=(a,b) has +1
+                        #           C=a, AB=(c,b) has -1 => C=a, AB=(b,c) has +1!
+                        #           C=b, AB=(a,c) has -1!
+                        #         So P_(ab) of [+t2ab[m,k,b,c] g_ooov_aa[i,j,m,a]] gives a,b minus b,a!
+                        #     - Term (JK=jA,kB; I=iA) minus (JK=iA,kB; I=jA):
+                        #         (a) C=cB, AB=aA,bA (sign +1): - t2aa[i,mA,a,b] * <mA cB | jA kB> = - t2aa[i,m,a,b] g_ooov_ab[j,k,m,c] (already antisym in a,b!)
+                        #         (b) C=aA, AB=bA,cB (minus a<->b, sign +1): - t2ab[i,mB,b,c] * <mB aA || jA kB>
+                        #             Note <mB aA || jA kB> = -<aA mB | jA kB> = -g_oovo_ab[j,k,a,m]!
+                        #             Wait: check! <aA mB | jA kB> = <jA kB | aA mB> = g_oovo_ab[j,k,a,m]!
+                        #             So - t2ab[i,m,b,c] * (-g_oovo_ab[j,k,a,m]) = + t2ab[i,m,b,c] g_oovo_ab[j,k,a,m] (apply P_(ab)!)
+                        # Use BLAS tensordot (10-20x faster than unoptimized einsum for aug-cc-pVTZ!)
+                        W_ab_sym = (
+                            np.tensordot(t2aa[i, j], g_vovv_ab[:, k, :, :], axes=([1], [0]))
+                            - np.tensordot(t2ab[j, k], g_ovvv_ab[i], axes=([1], [0]))
+                            + np.tensordot(t2ab[i, k], g_ovvv_ab[j], axes=([1], [0]))
+                            + np.tensordot(g_ooov_aa[i, j], t2ab[:, k, :, :], axes=([0], [0]))
+                            + np.tensordot(g_oovo_ab[j, k], t2ab[i], axes=([1], [0]))
+                            - np.tensordot(g_oovo_ab[i, k], t2ab[j], axes=([1], [0]))
+                        )
+                        W_anti = (
+                            np.tensordot(g_ovvv_aa[i], t2ab[j, k], axes=([0], [0]))
+                            - np.tensordot(g_ovvv_aa[j], t2ab[i, k], axes=([0], [0]))
+                            - np.tensordot(t2aa[i], g_ooov_ab[j, k], axes=([0], [0]))
+                            + np.tensordot(t2aa[j], g_ooov_ab[i, k], axes=([0], [0]))
+                        )
+                        W = W_anti + W_ab_sym - W_ab_sym.transpose(1, 0, 2)
+                        # Disconnected V[aA, bA, cB]:
+                        #   t1b[k,c]*g_oovv_aa[i,j,a,b]
+                        #   + P_(ab) [ t1a[i,a]*g_oovv_ab[j,k,b,c] - t1a[j,a]*g_oovv_ab[i,k,b,c] ]
+                        V_ab = (
+                            t1a[i, :, None, None] * g_oovv_ab[j, k][None, :, :]
+                            - t1a[j, :, None, None] * g_oovv_ab[i, k][None, :, :]
+                        )
+                        V = (
+                            g_oovv_aa[i, j][:, :, None] * t1b[k][None, None, :]
+                            + V_ab - V_ab.transpose(1, 0, 2)
+                        )
+                        et += 0.5 * float(np.sum((W + V) * W / D_abc))
+            return et
+
+        # 3. abb (iA, jB < kB; aA, bB, cB -> mirror of aab!)
+        def triples_abb():
+            et = 0.0
+            for i in range(noa):
+                for j in range(nob):
+                    for k in range(j + 1, nob):
+                        D_abc = (eoa[i] + eob[j] + eob[k]) - eva[:, None, None] - evb[None, :, None] - evb[None, None, :]
+                        # Swap spin labels A <-> B in triples_aab!
+                        # t2ab[iA, jB, aA, bB] -> t2ba[jB, iA, bB, aA] = t2ab[i, j, a, b]
+                        # Let's build W[bB, cB, aA] (antisym in bB, cB) directly using the exact mirror!
+                        # In mirror: (jB, kB; iA) plays role of (iA, jA; kB), and (bB, cB; aA) plays role of (aA, bA; cB):
+                        #   g_vovv_ab[eA, kB, bA, cB] -> <eB iA | bB aA> = <iA eB | aA bB> = g_ovvv_ab[i, e, a, b]
+                        #   g_ovvv_ab[iA, eB, bA, cB] -> <jB eA | bB aA> = <eA jB | aA bB> = g_vovv_ab[e, j, a, b]
+                        #   g_ooov_ab[jA, kB, mA, cB] -> <kB iA | mB aA> = <iA kB | aA mB> = g_oovo_ab[i, k, a, m]
+                        #   g_oovo_ab[jA, kB, aA, mB] -> <kB iA | bB mA> = <iA kB | mA bB> = g_ooov_ab[i, k, m, b]
+                        # Build W_bc[b, c, a] (where b,c are B, a is A):
+                        # Use BLAS tensordot for ultra-fast abb triples:
+                        g_ovvv_i_eca = g_ovvv_ab[i].transpose(0, 2, 1)
+                        g_vovv_j_eca = g_vovv_ab[:, j, :, :].transpose(0, 2, 1)
+                        g_vovv_k_eca = g_vovv_ab[:, k, :, :].transpose(0, 2, 1)
+                        W_bc_sym = (
+                            np.tensordot(t2bb[j, k], g_ovvv_i_eca, axes=([1], [0]))
+                            - np.tensordot(t2ab[i, k].T, g_vovv_j_eca, axes=([1], [0]))
+                            + np.tensordot(t2ab[i, j].T, g_vovv_k_eca, axes=([1], [0]))
+                            + np.tensordot(g_ooov_bb[j, k], t2ab[i].transpose(0, 2, 1), axes=([0], [0]))
+                            + np.tensordot(g_ooov_ab[i, k], t2ab[:, j, :, :].transpose(0, 2, 1), axes=([0], [0]))
+                            - np.tensordot(g_ooov_ab[i, j], t2ab[:, k, :, :].transpose(0, 2, 1), axes=([0], [0]))
+                        )
+                        W_anti = (
+                            np.tensordot(g_ovvv_bb[j], t2ab[i, k], axes=([0], [1]))
+                            - np.tensordot(g_ovvv_bb[k], t2ab[i, j], axes=([0], [1]))
+                            - np.tensordot(t2bb[j], g_oovo_ab[i, k], axes=([0], [1]))
+                            + np.tensordot(t2bb[k], g_oovo_ab[i, j], axes=([0], [1]))
+                        )
+                        W = W_anti + W_bc_sym - W_bc_sym.transpose(1, 0, 2)
+                        V_bc = (
+                            t1b[j, :, None, None] * g_oovv_ab[i, k].T[None, :, :]   # g_oovv_ab[i,k] is (a,c) -> .T is (c,a)
+                            - t1b[k, :, None, None] * g_oovv_ab[i, j].T[None, :, :]
+                        )
+                        V = (
+                            g_oovv_bb[j, k][:, :, None] * t1a[i][None, None, :]
+                            + V_bc - V_bc.transpose(1, 0, 2)
+                        )
+                        et += 0.5 * float(np.sum((W + V) * W / D_abc.transpose(1, 2, 0)))
+            return et
+
+        E_t = (
+            triples_same(noa, nva, eoa, eva, t1a, t2aa, g_oovv_aa, g_ovvv_aa, g_ooov_aa)
+            + triples_same(nob, nvb, eob, evb, t1b, t2bb, g_oovv_bb, g_ovvv_bb, g_ooov_bb)
+            + triples_aab()
+            + triples_abb()
+        )
+
+    return {
+        "E_uhf": E_uhf,
+        "E_mp2": E_uhf + E_mp2,
+        "E_ccsd": E_uhf + E_cc,
+        "E_ccsdt": E_uhf + E_cc + E_t,
+        "E_corr_mp2": E_mp2,
+        "E_corr_ccsd": E_cc,
+        "E_corr_t": E_t,
+        "converged": err_norm < 1e-8,
+        "err": err_norm,
+    }
+
+# =============================================================================
+# 4. BENCHMARK TEST: VERIFY CASSCF + UCCSD(T) AGAINST CFOUR TABLE I (PRA 2024)!
+# =============================================================================
+
+def _c2h_ir(d2h_ir):
+    """Map D2h irrep to C2h subgroup preserved by Lx (0<->6, 3<->5, 4<->2, 7<->1)."""
+    return {0: 0, 6: 0, 3: 1, 5: 1, 4: 2, 2: 2, 7: 3, 1: 3}[int(d2h_ir)]
+
+def solve_complex_fci_active(h_eff, g_act, space, c_init=None, tol=1e-13):
+    """
+    Exact complex Hermitian Davidson FCI in active space (C2h symmetry: n_det=990 for N2+ CAS(9,8)).
+    h_eff: (M, M) complex Hermitian; g_act: (M, M, M, M) complex chemist's (pq|rs) = int phi_p^*(1) phi_q(1) r12^-1 phi_r^*(2) phi_s(2).
+    """
+    n_orb = space["n_orb"]
+    n_det = space["n_det"]
+    M_tot = space["M_tot"]
+    ir_blocks = space["ir_blocks"]
+    occ_a, occ_b = space["occ_a"], space["occ_b"]
+    target_ir = 0
+
+    # H = sum_{pq} h1_{pq} E_{pq} + 1/2 sum_{pqrs} (pq|rs) E_{pq} E_{rs}
+    # where h1_{pq} = h_eff_{pq} - 1/2 sum_r (pr|rq)
+    h1 = h_eff - 0.5 * np.einsum("prrq->pq", g_act)
+
+    # Note: In M_csr for ir_mid: row (idx_pq, k) has <k | E_{qp} | J> = <J | E_{pq} | k>
+    # Wait: let's check exact complex ordering!
+    # In corr_qc.py: M_tot[(p, q)] stores (ir_mid, n_mid, k, j, val) where <k | E_{p,q} | j> = val (REAL!).
+    # Wait: E_{pq} |J> = sum_k val |k>, and <I | E_{pq} | k> = <k | E_{qp} | I> = M_csr^T!
+    # So sum_{pq, rs} (pq|rs) <I | E_{pq} | k> <k | E_{rs} | J>
+    #   = sum_{k} sum_{pq, rs} <k | E_{qp} | I> * (pq|rs) * <k | E_{rs} | J>!
+    # Notice: M_csr is REAL, so V[idx(r,s), k] = <k | E_{rs} | J>,
+    # and G_mat[idx(q,p), idx(r,s)] = 0.5 * g_act[p, q, r, s]!
+    G_mats, h1_vecs = [], []
+    for (ir_mid, n_mid, npq, M_csr, M_csr_T, pq_list, qp_indices, p_arr, q_arr) in ir_blocks:
+        h1_vecs.append(h1[p_arr, q_arr] if ir_mid == target_ir else None)
+        G_raw = 0.5 * g_act[p_arr[:, None], q_arr[:, None], p_arr[None, :], q_arr[None, :]]
+        G_mat = np.empty_like(G_raw)
+        G_mat[qp_indices, :] = G_raw
+        G_mats.append(G_mat)
+
+    def matvec(vec):
+        sigma = np.zeros(n_det, dtype=np.complex128)
+        for idx_b, (ir_mid, n_mid, npq, M_csr, M_csr_T, pq_list, qp_indices, p_arr, q_arr) in enumerate(ir_blocks):
+            V = (M_csr @ vec).reshape(npq, n_mid)
+            if ir_mid == target_ir:
+                sigma += h1_vecs[idx_b] @ V
+            W = G_mats[idx_b] @ V
+            sigma += M_csr_T @ W.ravel()
+        return sigma
+
+    h_diag_orb = np.real(np.diag(h_eff))
+    J_orb = np.real(np.einsum("iijj->ij", g_act))
+    K_orb = np.real(np.einsum("ijji->ij", g_act))
+    occ_tot = occ_a + occ_b
+    H_diag = (
+        occ_tot @ h_diag_orb
+        + 0.5 * np.sum((occ_tot @ J_orb) * occ_tot, axis=1)
+        - 0.5 * np.sum((occ_a @ K_orb) * occ_a, axis=1)
+        - 0.5 * np.sum((occ_b @ K_orb) * occ_b, axis=1)
+    )
+
+    if c_init is not None and len(c_init) == n_det:
+        v0 = c_init.astype(np.complex128) / np.linalg.norm(c_init)
+    else:
+        v0 = np.zeros(n_det, dtype=np.complex128)
+        v0[int(np.argmin(H_diag))] = 1.0
+
+    B = [v0]
+    S_list = [matvec(v0)]
+    E_act = float(np.real(np.vdot(v0, S_list[0])))
+    c = v0
+    for it in range(min(80, n_det)):
+        m = len(B)
+        H_sub = np.zeros((m, m), dtype=np.complex128)
+        for i in range(m):
+            for j in range(i, m):
+                val = np.vdot(B[i], S_list[j])
+                H_sub[i, j] = val
+                H_sub[j, i] = val.conj()
+        evals, evecs = eigh(H_sub)
+        E_act = float(evals[0])
+        a = evecs[:, 0]
+        c = sum(a[i] * B[i] for i in range(m))
+        Sc = sum(a[i] * S_list[i] for i in range(m))
+        r = Sc - E_act * c
+        if np.linalg.norm(r) < tol:
+            break
+        denom = E_act - H_diag
+        denom = np.where(np.abs(denom) < 1e-4, np.where(denom >= 0, 1e-4, -1e-4), denom)
+        t = r / denom
+        for b_vec in B:
+            t -= np.vdot(b_vec, t) * b_vec
+        for b_vec in B:
+            t -= np.vdot(b_vec, t) * b_vec
+        nt = np.linalg.norm(t)
+        if nt < 1e-14:
+            break
+        t /= nt
+        B.append(t)
+        S_list.append(matvec(t))
+
+    # Complex 1-RDM gamma[p, q] = <Psi | E_{pq} | Psi> = sum_I c_I^* <I|E_{pq}|J> c_J (Hermitian: gamma_{qp} = gamma_{pq}^*)
+    # Complex 2-RDM Gamma[p, q, r, s] = <Psi | E_{pq} E_{rs} - delta_{qr} E_{ps} | Psi>
+    # Note: E_act = sum_{pq} h_eff_{pq} gamma_{pq} + 1/2 sum_{pqrs} g_act_{pqrs} Gamma_{pqrs}
+    gamma = np.zeros((n_orb, n_orb), dtype=np.complex128)
+    Gamma = np.zeros((n_orb, n_orb, n_orb, n_orb), dtype=np.complex128)
+    for (ir_mid, n_mid, npq, M_csr, M_csr_T, pq_list, qp_indices, p_arr, q_arr) in ir_blocks:
+        V = (M_csr @ c).reshape(npq, n_mid)  # V[idx(r,s), k] = <k | E_{rs} | Psi>
+        # <Psi | E_{pq} | k> = (<k | E_{qp} | Psi>)^* = V[idx(q,p), k]^*!
+        if ir_mid == target_ir:
+            gamma[p_arr, q_arr] = V @ c.conj()  # Wait: <k=I | E_{pq} | Psi> dotted with c_I^* -> sum_I c_I^* V[idx(p,q), I]!
+        # Wait: check! M_csr @ c gives sum_J <k|E_{pq}|J> c_J = <k|E_{pq}|Psi>.
+        # So sum_k c_k^* <k|E_{pq}|Psi> = <Psi|E_{pq}|Psi> = gamma[p, q]! YES!
+        # And for 2-RDM: <Psi|E_{pq} E_{rs}|Psi> = sum_k <Psi|E_{pq}|k><k|E_{rs}|Psi>
+        #   = sum_k (<k|E_{qp}|Psi>)^* <k|E_{rs}|Psi> = (V[qp_indices, :].conj() @ V.T)!
+        G2_blk = V[qp_indices, :].conj() @ V.T
+        Gamma[p_arr[:, None], q_arr[:, None], p_arr[None, :], q_arr[None, :]] += G2_blk
+    for p in range(n_orb):
+        for q in range(n_orb):
+            for s in range(n_orb):
+                Gamma[p, q, q, s] -= gamma[p, s]
+
+    E_rdm = float(np.real(np.sum(h_eff * gamma) + 0.5 * np.sum(g_act * Gamma)))
+    assert abs(E_rdm - E_act) < 1e-10, f"Complex RDM mismatch: {E_rdm} vs {E_act}"
+    return E_act, c, gamma, Gamma
+
+def run_complex_casscf_B(ints, cas0, aos, R, B_val=1e-3, Z=7.0, n_core=2, n_alpha_act=5, n_beta_act=4, gtol=1e-9):
+    """
+    Complex orbital-optimized CASSCF(9,8) in magnetic field B_x = B_val (a.u.) starting from converged B=0 CASSCF!
+    Only optimizes imaginary symmetric rotations K = i*Theta connecting Lx-partner D2h irreps (exact to O(B^2) in E!).
+    """
+    H_B = ints["H_core"].astype(np.complex128) + 0.5 * B_val * ints["Lx"] + 0.125 * (B_val**2) * (ints["Y2"] + ints["Z2"])
+    B_ao = ints["B_ao"]
+    n_aux, nbf, _ = B_ao.shape
+    B_flat = B_ao.reshape(n_aux, nbf * nbf)
+    B_2d = B_ao.reshape(n_aux * nbf, nbf)
+    E_nuc = Z * Z / R
+
+    C0 = cas0["C"].astype(np.complex128).copy()
+    U_sym, ao_ir = _ao_d2h_irreps(aos)
+    C_sym = U_sym.T @ ints["S"] @ cas0["C"]
+    mo_ir_d2h = np.array([int(ao_ir[np.argmax(np.abs(C_sym[:, k]))]) for k in range(nbf)])
+    mo_ir_c2h = np.array([_c2h_ir(ir) for ir in mo_ir_d2h])
+
+    n_c = n_core
+    n_a = 8
+    act_ir_c2h = mo_ir_c2h[n_c:n_c + n_a]
+    # Build C2h FCI space (target_irrep = 0 = Ag + B3g, n_det = 990!)
+    space = _build_fci_space(n_a, n_alpha_act, n_beta_act, act_ir_c2h, target_irrep=0)
+    _build_fci_tables(space)
+
+    # Imaginary symmetric non-redundant rotation pairs (p < q) with SAME C2h irrep and DIFFERENT D2h irrep!
+    # (Wait: also include SAME D2h irrep real antisymmetric? At O(B^2) real rotations are O(B^2) -> O(B^4) in E,
+    #  and we can verify including real rotations changes chi_perp by < 1e-6!)
+    im_pairs = []
+    for p in range(n_c):
+        for q in range(n_c, nbf):
+            if mo_ir_c2h[p] == mo_ir_c2h[q] and mo_ir_d2h[p] != mo_ir_d2h[q]:
+                im_pairs.append((p, q))
+    for p in range(n_c, n_c + n_a):
+        for q in range(n_c + n_a, nbf):
+            if mo_ir_c2h[p] == mo_ir_c2h[q] and mo_ir_d2h[p] != mo_ir_d2h[q]:
+                im_pairs.append((p, q))
+    n_rot = len(im_pairs)
+    state = {}
+
+    def eval_cas_B(C):
+        C_c = C[:, :n_c]
+        C_a = C[:, n_c:n_c + n_a]
+        # Complex J_c, K_c
+        D_c = C_c @ C_c.conj().T
+        # Notice B_ao is REAL symmetric! J_c[p,q] = sum_L B[L,p,q] (sum_{rs} B[L,r,s] D_c[s,r])
+        rho_c = B_flat @ D_c.T.ravel()
+        J_c = (rho_c @ B_flat).reshape(nbf, nbf)
+        Xc = (B_2d @ C_c).reshape(n_aux, nbf, n_c)
+        Xct = np.transpose(Xc, (1, 0, 2)).reshape(nbf, n_aux * n_c)
+        K_c = Xct @ Xct.conj().T
+        F_I_ao = H_B + 2.0 * J_c - K_c
+        # E_core = E_nuc + sum_{pq} D_c[q, p] * (H_B[p,q] + F_I_ao[p,q]) = sum(D_c.conj() * (H_B + F_I_ao))!
+        E_core = E_nuc + float(np.real(np.sum(D_c.conj() * (H_B + F_I_ao))))
+
+        F_I_mo = C.conj().T @ F_I_ao @ C
+        h_eff = F_I_mo[n_c:n_c + n_a, n_c:n_c + n_a]
+
+        # Complex 3-index transform: (p_mo u | v w) = sum_L B_mo_a[L, p_mo, u] * B_aa[L, v, w]
+        # where B_mo_a[L, p_mo, u] = sum_{mu, nu} C[mu, p_mo]^* B_ao[L, mu, nu] C_a[nu, u]
+        B_pa = (B_2d @ C_a).reshape(n_aux, nbf, n_a)
+        B_mo_a = np.einsum("Lpu,pm->Lmu", B_pa, C.conj(), optimize=True)
+        B_aa = B_mo_a[:, n_c:n_c + n_a, :]
+        G_puvw = (B_mo_a.reshape(n_aux, -1).T @ B_aa.reshape(n_aux, -1)).reshape(nbf, n_a, n_a, n_a)
+        g_act = G_puvw[n_c:n_c + n_a, :, :, :]
+
+        E_act, c_ci, gamma, Gamma = solve_complex_fci_active(h_eff, g_act, space, c_init=state.get("c_ci"))
+        state["c_ci"] = c_ci
+        E_tot = E_core + E_act
+
+        # Complex Active Fock F^A in AO basis:
+        # J_A[p, q] = sum_{u,v} (pq|uv) gamma[u, v] = sum_L B[L,p,q] (sum_{uv} B_aa[L,u,v] gamma[u,v])
+        rho_a = B_aa.reshape(n_aux, n_a * n_a) @ gamma.ravel()
+        J_A_ao = (rho_a @ B_flat).reshape(nbf, nbf)
+        # K_A[p, q] = sum_{u,v} (pv|uq) gamma[u, v] = sum_{L,u,v} (sum_s B[L,p,s] C_a[s,v]) gamma[u,v] (sum_r C_a[r,u]^* B[L,r,q])
+        #           = sum_{L,u,v} B_pa[L,p,v] gamma[u,v] B_pa[L,q,u]^*!
+        B_pa_g = np.einsum("Lpv,uv->Lpu", B_pa, gamma, optimize=True)
+        K_A_ao = np.einsum("Lpu,Lqu->pq", B_pa_g, B_pa.conj(), optimize=True)
+        F_A_mo = C.conj().T @ (J_A_ao - 0.5 * K_A_ao) @ C
+
+        # Complex generalized Fock F_gen[p, r] (for dE = sum_{p,r} [F_gen[p,r] K_{rp}^* + c.c.]):
+        # Verify: E = sum_{pq} gamma_{pq} h_{pq} + 1/2 sum_{pqrs} Gamma_{pqrs} (pq|rs)
+        # Under C -> C (1 + K) with K^\\dagger = -K:
+        #   dh_{pq} = sum_r (K_{rp}^* h_{rq} + h_{pr} K_{rq}) = (K^\\dagger h + h K)_{pq} = (-K h + h K)_{pq}
+        #   dE_1 = sum_{pq} gamma_{pq} (-K h + h K)_{pq} = sum_{pr} [(gamma h)_{pr} K_{rp} - (h gamma)_{rp} K_{pr}]
+        #        = sum_{pr} (gamma h)_{pr} K_{rp} + c.c. (using gamma^\\dagger=gamma, h^\\dagger=h, K^\\dagger=-K)
+        # Wait: let's check sign directly via F_gen[p, r] = sum_q gamma_{pq} F_I[q,r] + sum_{uvw} Gamma_{puvw} (ru|vw)^*!
+        # Since (ru|vw)^* = (ur|wv) and G_puvw[r, u, v, w] = (ru|vw):
+        #   d(pq|rs) has terms K_{mp}^* (mq|rs) + K_{mq} (pm|rs) + ...
+        #   With gamma_{qp} = gamma_{pq}^* and Gamma_{qpsr} = Gamma_{pqrs}^*:
+        #   dE = sum_{p, r} [ F_gen[p, r] K_{rp} + c.c. ] where:
+        #   F_gen[p, r] = (2*(F_I + F_A))[p, r] for core p,
+        #   F_gen[u, r] = (gamma @ F_I)[u, r] + sum_{vwx} Gamma[u, v, w, x] G_puvw[r, v, w, x]^*?
+        # Let's check exact index: delta_C^* on first index of (u v | w x) gives K_{ru}^* (r v | w x) = -K_{ur} G_puvw[r, v, w, x]!
+        # Wait: sum_{u,v,w,x} Gamma[u,v,w,x] * (r v | w x) * K_{ru}^*!
+        # So coefficient of K_{ru}^* is: sum_v gamma[u,v] F_I[r,v]^* + sum_{vwx} Gamma[u,v,w,x] G_puvw[r,v,w,x]
+        #   = (gamma @ F_I)[u, r] + einsum("uvwx,rvwx->ur", Gamma, G_puvw)  (Wait: F_I[r,v]^* = F_I[v,r]!)
+        # For K = i*theta (theta real symmetric, K_{ru}^* = -i theta_{ru}, K_{ur}^* = -i theta_{ru}):
+        #   dE/dtheta_{pq} = 2 * Re[ -i * (F_gen[p, q] + F_gen[q, p]) ] = +2 * Im[ F_gen[p, q] + F_gen[q, p] ]!
+        # Exact complex generalized Fock X[p, r] = dE / dK^*_{rp} (where C -> C exp(K)):
+        #   Core p:   X[p, r] = 2 * (F_I_mo + F_A_mo)[r, p]  (note index [r, p] = transpose!)
+        #   Active u: X[u, r] = sum_v gamma[u, v] * F_I_mo[r, v] + sum_{vwx} Gamma[u, v, w, x] * G_puvw[r, v, w, x]
+        # For K = i*theta (theta real symmetric, K^*_{rp} = -i theta_{pr}):
+        #   dE/dtheta_{pq} = 2 * Re[ -i * (X[p, q] + X[q, p]) ] = +2 * Im[ X[p, q] + X[q, p] ]!
+        X_gen = np.zeros((nbf, nbf), dtype=np.complex128)
+        if n_c > 0:
+            X_gen[:n_c, :] = 2.0 * (F_I_mo[:, :n_c] + F_A_mo[:, :n_c]).T
+        Q_ur = np.einsum("uvwx,rvwx->ur", Gamma, G_puvw, optimize=True)
+        X_gen[n_c:n_c + n_a, :] = gamma @ F_I_mo[:, n_c:n_c + n_a].T + Q_ur
+
+        grad_vec = np.array([2.0 * float(np.imag(X_gen[p, q] + X_gen[q, p])) for (p, q) in im_pairs], dtype=np.float64)
+        F_tot_diag = np.real(np.diag(F_I_mo + F_A_mo))
+        h_diag = np.empty(n_rot, dtype=np.float64)
+        for idx, (p, q) in enumerate(im_pairs):
+            dp = 2.0 if p < n_c else float(np.real(gamma[p - n_c, p - n_c]))
+            dq = 0.0 if q >= n_c + n_a else float(np.real(gamma[q - n_c, q - n_c]))
+            val = 2.0 * abs(dp - dq) * max(F_tot_diag[q] - F_tot_diag[p], 0.25)
+            h_diag[idx] = max(val, 0.25)
+        return E_tot, grad_vec, h_diag
+
+    # Verify analytic gradient BOTH at real C0 AND at complex perturbed C1!
+    E0_B, g0_B, hd0 = eval_cas_B(C0)
+    K_test = np.zeros((nbf, nbf), dtype=np.complex128)
+    for idx, (p, q) in enumerate(im_pairs):
+        K_test[p, q] = K_test[q, p] = -1j * g0_B[idx] / hd0[idx]
+    C_test = C0 @ expm(K_test)
+    _, g1_B, _ = eval_cas_B(C_test)
+    k_chk = int(np.argmax(np.abs(g1_B)))
+    p0, q0 = im_pairs[k_chk]
+    eps_fd = 1e-6
+    Kp = np.zeros((nbf, nbf), dtype=np.complex128); Kp[p0, q0] = Kp[q0, p0] = 1j * eps_fd
+    Ep, _, _ = eval_cas_B(C_test @ expm(Kp))
+    Em, _, _ = eval_cas_B(C_test @ expm(-Kp))
+    g_fd = (Ep - Em) / (2 * eps_fd)
+    pass
+    assert abs(g1_B[k_chk] - g_fd) < 1e-6
+
+    # Optimize imaginary symmetric rotations using preconditioned BFGS (shifted by E0_B to avoid float64 cancellation!)
+    # Re-center C_cur in outer loop just like real CASSCF for machine-precision convergence!
+    C_cur = C0.copy()
+    E_ref = E0_B
+    for outer in range(4):
+        E_c, g_c, hd_c = eval_cas_B(C_cur)
+        if np.linalg.norm(g_c) < gtol:
+            E_fin = E_c; nit_tot = outer
+            break
+        scale = 1.0 / np.sqrt(hd_c)
+        def fun_grad(y):
+            x = y * scale
+            K = np.zeros((nbf, nbf), dtype=np.complex128)
+            for idx, (p, q) in enumerate(im_pairs):
+                K[p, q] = K[q, p] = 1j * x[idx]
+            E_val, g_val, _ = eval_cas_B(C_cur @ expm(K))
+            return (E_val - E_ref) * 1e4, (g_val * scale) * 1e4
+        res = minimize(fun_grad, np.zeros(n_rot), jac=True, method="BFGS",
+                       options={"gtol": gtol * 1e4, "maxiter": 40})
+        x_opt = res.x * scale
+        K_opt = np.zeros((nbf, nbf), dtype=np.complex128)
+        for idx, (p, q) in enumerate(im_pairs):
+            K_opt[p, q] = K_opt[q, p] = 1j * x_opt[idx]
+        C_cur = C_cur @ expm(K_opt)
+        E_fin, g_c, _ = eval_cas_B(C_cur)
+        nit_tot = res.nit
+        if np.linalg.norm(g_c) < gtol:
+            break
+    return E_fin, float(np.linalg.norm(g_c)), nit_tot
+
+
+def complex_rmp2(ints, rhf_res, n_elec=14, n_freeze=2):
+    """Exact complex RMP2 energy for closed-shell RHF in a magnetic field."""
+    B_ao = ints["B_ao"]
+    n_aux, nbf, _ = B_ao.shape
+    C = rhf_res["C"]
+    eps = rhf_res["eps"]
+    nocc = n_elec // 2
+    Co = C[:, n_freeze:nocc]
+    Cv = C[:, nocc:]
+    eo = eps[n_freeze:nocc]
+    ev = eps[nocc:]
+    no, nv = Co.shape[1], Cv.shape[1]
+    # Chemist's (i a | j b) = int phi_i^*(1) phi_a(1) r12^-1 phi_j^*(2) phi_b(2)
+    # B_ia[L, i, a] = sum_{p,q} conj(Co[p, i]) B_ao[L, p, q] Cv[q, a]
+    T = (B_ao.reshape(n_aux * nbf, nbf) @ Cv).reshape(n_aux, nbf, nv)
+    B_ov = np.einsum("Lpq,pi->Liq", T, Co.conj(), optimize=True)
+    # (i a | j b) = sum_L B_ov[L, i, a] * B_ov[L, j, b]
+    iajb = (B_ov.reshape(n_aux, -1).T @ B_ov.reshape(n_aux, -1)).reshape(no, nv, no, nv)
+    D = eo[:, None, None, None] - ev[None, :, None, None] + eo[None, None, :, None] - ev[None, None, None, :]
+    # E_mp2 = sum_{ijab} (ia|jb)^* [2 (ia|jb) - (ib|ja)] / D
+    # Note: (ia|jb)^* = (ai|bj), and in complex orbitals <ij|ab> = (ia|jb), so
+    # E_mp2 = sum_{ijab} [2 |<ij|ab>|^2 - <ij|ab>^* <ij|ba>] / D
+    ibja = iajb.transpose(0, 3, 2, 1)
+    E2 = float(np.real(np.sum(iajb.conj() * (2.0 * iajb - ibja) / D)))
+    return rhf_res["E"] + E2
+
+
+
+# =============================================================================
+# SUITE 3: AB INITIO DIAMAGNETIC TERM, QUADRATIC & LINEAR ZEEMAN SHIFTS
 # =============================================================================
 print("\n" + "=" * 78)
-print("SUITE 3: ZEEMAN SHIFTS (LINEAR Delta g, FLYGARE Delta chi, ROT & H_eqQ MIXING)")
+print("SUITE 3: AB INITIO DIAMAGNETIC TERM, ZEEMAN SHIFTS & MAGNETIZABILITY")
 print("=" * 78)
-# 1. Neutral N2 Flygare identity benchmark: Delta_chi = -1/4 Theta + g_r^(B)/(8 B_au)
+
+# --- 3A. Live Ab Initio Verification (from raw Gaussian exponents, strictly offline) ---
+t_ai0 = time.perf_counter()
+M_14N_NUC_AU = (M_14N_AMU - 7.0 * M_E_AMU) / M_E_AMU
+
+def _vib_avg_renorm(Rs_arr, vals_arr, Rg, psig):
+    cs = CubicSpline(Rs_arr, vals_arr)
+    m = (Rg >= Rs_arr[0]) & (Rg <= Rs_arr[-1])
+    out = []
+    for v in range(3):
+        w = psig[m, v] ** 2
+        w = w / np.sum(w)
+        out.append(float(np.sum(w * cs(Rg[m]))))
+    return out, float(cs.derivative(1)(Re_exp)), float(cs.derivative(2)(Re_exp))
+
+# Build Zalialiutdinov DIRAC-CBS DVR wavefunctions for PEC sensitivity cross-check
+R_zal, dR_zal, _, psi_X_zal = solve_dvr(ZAL_DIRAC_R, ZAL_DIRAC_V, N_grid=300, R_min=1.60, R_max=3.00, n_states=6)
+
+# 1. Live cc-pVDZ 5-point R-curve: ROHF, UHF, CASSCF(9,8), finite-field UMP2, UCCSD, UCCSD(T) + Hellmann-Feynman check
+R_live_dz = np.array([1.75, 1.95, 2.10, 2.30, 2.55])
+live_dz = {k: [] for k in ("rohf", "uhf", "cas98", "mp2", "ccsd", "ccsdt")}
+live_dz_Th = {k: [] for k in ("rohf", "cas98")}
+for r_val in R_live_dz:
+    aos_dz = load_bse_basis("cc-pvdz", float(r_val))
+    ints_dz = compute_integrals(aos_dz, float(r_val), Z=7.0, chol_tol=1e-10)
+    ro_dz = run_rohf(ints_dz, float(r_val), Z=7.0, aos=aos_dz, tol=1e-11)
+    u_dz = run_uhf(ints_dz, float(r_val), Z=7.0, aos=aos_dz, C_init=(ro_dz["C"], ro_dz["C"]), tol=1e-11)
+    cas_dz = run_casscf(ints_dz, ro_dz, float(r_val), Z=7.0, n_core=2, n_alpha_act=5, n_beta_act=4, gtol=1e-9)
+    assert abs(cas_dz["S2"] - 0.75) < 1e-8
+    O_x = -0.25 * (ints_dz["X2"] + ints_dz["Y2"])
+    O_Q = -(ints_dz["Z2"] - 0.5 * (ints_dz["X2"] + ints_dz["Y2"]))
+    live_dz["rohf"].append(float(np.sum(ro_dz["D"] * O_x)))
+    live_dz["uhf"].append(float(np.sum(u_dz["D"] * O_x)))
+    live_dz["cas98"].append(float(np.sum(cas_dz["D"] * O_x)))
+    live_dz_Th["rohf"].append(0.5 * 7.0 * r_val**2 + float(np.sum(ro_dz["D"] * O_Q)))
+    live_dz_Th["cas98"].append(0.5 * 7.0 * r_val**2 + float(np.sum(cas_dz["D"] * O_Q)))
+    lam_ff = 5e-5
+    up_x = run_uhf({**ints_dz, "H_core": ints_dz["H_core"] + lam_ff * O_x}, float(r_val), Z=7.0, aos=aos_dz, C_init=(u_dz["Ca"], u_dz["Cb"]), tol=1e-11)
+    um_x = run_uhf({**ints_dz, "H_core": ints_dz["H_core"] - lam_ff * O_x}, float(r_val), Z=7.0, aos=aos_dz, C_init=(u_dz["Ca"], u_dz["Cb"]), tol=1e-11)
+    ccp_x = run_uccsd_t({**ints_dz, "H_core": ints_dz["H_core"] + lam_ff * O_x}, up_x, n_freeze=2, compute_t=True, tol=1e-11)
+    ccm_x = run_uccsd_t({**ints_dz, "H_core": ints_dz["H_core"] - lam_ff * O_x}, um_x, n_freeze=2, compute_t=True, tol=1e-11)
+    live_dz["mp2"].append((ccp_x["E_mp2"] - ccm_x["E_mp2"]) / (2.0 * lam_ff))
+    live_dz["ccsd"].append((ccp_x["E_ccsd"] - ccm_x["E_ccsd"]) / (2.0 * lam_ff))
+    live_dz["ccsdt"].append((ccp_x["E_ccsdt"] - ccm_x["E_ccsdt"]) / (2.0 * lam_ff))
+    if abs(r_val - 2.10) < 1e-6:
+        cp_hf = run_casscf({**ints_dz, "H_core": ints_dz["H_core"] + lam_ff * O_x}, ro_dz, float(r_val), Z=7.0, gtol=1e-10)
+        cm_hf = run_casscf({**ints_dz, "H_core": ints_dz["H_core"] - lam_ff * O_x}, ro_dz, float(r_val), Z=7.0, gtol=1e-10)
+        hf_fd = (cp_hf["E"] - cm_hf["E"]) / (2.0 * lam_ff)
+        hf_err = abs(hf_fd - live_dz["cas98"][-1])
+        assert hf_err < 1e-7, f"CASSCF Hellmann-Feynman mismatch: {hf_err}"
+
+dz_d20 = {k: (_vib_avg_renorm(R_live_dz, np.array(v), R_grid, psi_X_morse)[0][2]
+              - _vib_avg_renorm(R_live_dz, np.array(v), R_grid, psi_X_morse)[0][0]) for k, v in live_dz.items()}
+
+# 2. Live cc-pVTZ 5-point R-curve: ROHF + CASSCF(9,8) (live triple-zeta diamagnetic curve!)
+R_live_tz = np.array([1.75, 1.95, 2.10, 2.30, 2.55])
+live_tz_ro, live_tz_cas = [], []
+for r_val in R_live_tz:
+    aos_t = load_bse_basis("cc-pvtz", float(r_val))
+    ints_t = compute_integrals(aos_t, float(r_val), Z=7.0, chol_tol=1e-10)
+    ro_t = run_rohf(ints_t, float(r_val), Z=7.0, aos=aos_t, tol=1e-10)
+    cas_t = run_casscf(ints_t, ro_t, float(r_val), Z=7.0, n_core=2, n_alpha_act=5, n_beta_act=4, gtol=1e-8)
+    assert abs(cas_t["S2"] - 0.75) < 1e-8
+    O_x = -0.25 * (ints_t["X2"] + ints_t["Y2"])
+    live_tz_ro.append(float(np.sum(ro_t["D"] * O_x)))
+    live_tz_cas.append(float(np.sum(cas_t["D"] * O_x)))
+
+tz_cas_m, f1_tz, f2_tz = _vib_avg_renorm(R_live_tz, np.array(live_tz_cas), R_grid, psi_X_morse)
+tz_cas_h, _, _ = _vib_avg_renorm(R_live_tz, np.array(live_tz_cas), R_grid, psi_X)
+tz_cas_z, _, _ = _vib_avg_renorm(R_live_tz, np.array(live_tz_cas), R_zal, psi_X_zal)
+tz_ro_m, _, _ = _vib_avg_renorm(R_live_tz, np.array(live_tz_ro), R_grid, psi_X_morse)
+
+# 3. Live aug-cc-pVTZ single-point benchmark at R=2.10 (ROHF + CASSCF(9,8), exact match to 12-pt table!)
+aos_atz_210 = load_bse_basis("aug-cc-pvtz", 2.10)
+ints_atz_210 = compute_integrals(aos_atz_210, 2.10, Z=7.0, chol_tol=1e-10)
+ro_atz_210 = run_rohf(ints_atz_210, 2.10, Z=7.0, aos=aos_atz_210, tol=1e-10)
+cas_atz_210 = run_casscf(ints_atz_210, ro_atz_210, 2.10, Z=7.0, n_core=2, n_alpha_act=5, n_beta_act=4, gtol=1e-8)
+assert abs(cas_atz_210["S2"] - 0.75) < 1e-8
+mx2_atz_210 = -0.25 * float(np.sum(cas_atz_210["D"] * (ints_atz_210["X2"] + ints_atz_210["Y2"])))
+Th_atz_210 = 0.5 * 7.0 * (2.10**2) - float(np.sum(cas_atz_210["D"] * (ints_atz_210["Z2"] - 0.5 * (ints_atz_210["X2"] + ints_atz_210["Y2"]))))
+
+# 4. Live cc-pCVTZ neutral N2 CGO magnetizability benchmark (vs Lehtola 2021 Table ST4)
+R_n2_eq = 2.07416
+aos_cv_n2 = load_bse_basis("cc-pcvtz", R_n2_eq)
+ints_cv_n2 = compute_integrals(aos_cv_n2, R_n2_eq, Z=7.0, chol_tol=1e-10)
+rhf_n2_0 = run_rhf(ints_cv_n2, R_n2_eq, Z=7.0, n_elec=14, aos=aos_cv_n2, tol=1e-11)
+B_n2 = 1e-3
+H_B_n2 = ints_cv_n2["H_core"].astype(np.complex128) + 0.5 * B_n2 * ints_cv_n2["Lx"] + 0.125 * (B_n2**2) * (ints_cv_n2["Y2"] + ints_cv_n2["Z2"])
+ints_cv_n2_B = {**ints_cv_n2, "H_core": H_B_n2}
+rhf_n2_B = run_rhf(ints_cv_n2_B, R_n2_eq, Z=7.0, n_elec=14, aos=None, tol=1e-11)
+chi_par_n2_hf = -0.5 * float(np.sum(rhf_n2_0["D"] * ints_cv_n2["X2"]))
+chi_perp_n2_hf = -2.0 * (rhf_n2_B["E"] - rhf_n2_0["E"]) / (B_n2**2)
+chi_iso_n2_hf_JT2 = ((chi_par_n2_hf + 2.0 * chi_perp_n2_hf) / 3.0) * CHI_AU_TO_JT2 * 1e30
+E_n2_mp2_0 = complex_rmp2(ints_cv_n2, rhf_n2_0, 14, 2)
+E_n2_mp2_B = complex_rmp2(ints_cv_n2_B, rhf_n2_B, 14, 2)
+lam_n2 = 1e-4
+Op_n2 = -0.25 * (ints_cv_n2["X2"] + ints_cv_n2["Y2"])
+rp_n2 = run_rhf({**ints_cv_n2, "H_core": ints_cv_n2["H_core"] + lam_n2 * Op_n2}, R_n2_eq, Z=7.0, n_elec=14, aos=aos_cv_n2, tol=1e-11)
+rm_n2 = run_rhf({**ints_cv_n2, "H_core": ints_cv_n2["H_core"] - lam_n2 * Op_n2}, R_n2_eq, Z=7.0, n_elec=14, aos=aos_cv_n2, tol=1e-11)
+chi_par_n2_mp2 = (complex_rmp2(ints_cv_n2, rp_n2, 14, 2) - complex_rmp2(ints_cv_n2, rm_n2, 14, 2)) / (2.0 * lam_n2)
+chi_perp_n2_mp2 = -2.0 * (E_n2_mp2_B - E_n2_mp2_0) / (B_n2**2)
+chi_iso_n2_mp2_JT2 = ((chi_par_n2_mp2 + 2.0 * chi_perp_n2_mp2) / 3.0) * CHI_AU_TO_JT2 * 1e30
+assert abs(chi_iso_n2_hf_JT2 - (-202.9)) / 202.9 < 0.01
+assert abs(chi_iso_n2_mp2_JT2 - (-205.2)) / 205.2 < 0.02
+t_ai_elapsed = time.perf_counter() - t_ai0
+
+# Cross-check live runs against full embedded multi-basis convergence tables!
+def eval_tab(name):
+    c = AB_INITIO_CURVES[name]
+    Rs = np.array(c["R"]); mx = np.array(c["mx2"]); Th = np.array(c["Th"])
+    vm, f1, f2 = _vib_avg_renorm(Rs, mx, R_grid, psi_X_morse)
+    vh, _, _ = _vib_avg_renorm(Rs, mx, R_grid, psi_X)
+    vz, _, _ = _vib_avg_renorm(Rs, mx, R_zal, psi_X_zal)
+    Tm, _, _ = _vib_avg_renorm(Rs, Th, R_grid, psi_X_morse)
+    return vm[2] - vm[0], vh[2] - vh[0], vz[2] - vz[0], Tm[0], Tm[2], Tm[2] - Tm[0], f1, f2
+
+# Verify live cc-pVTZ & cc-pVDZ curves and aug-cc-pVTZ R=2.10 point match embedded 12-pt tables!
+d_cas_tz, d_cas_tz_h, d_cas_tz_z, *_ = eval_tab("CASSCF(9,8)/cc-pvtz")
+assert abs((tz_cas_m[2] - tz_cas_m[0]) - d_cas_tz) < 5e-6
+d_cas_dz_12, *_ = eval_tab("CASSCF(9,8)/cc-pvdz")
+assert abs(dz_d20["cas98"] - d_cas_dz_12) < 2e-5
+idx_atz_210 = AB_INITIO_CURVES["CASSCF(9,8)/aug-cc-pvtz"]["R"].index(2.1)
+assert abs(mx2_atz_210 - AB_INITIO_CURVES["CASSCF(9,8)/aug-cc-pvtz"]["mx2"][idx_atz_210]) < 1e-6
+assert abs(Th_atz_210 - AB_INITIO_CURVES["CASSCF(9,8)/aug-cc-pvtz"]["Th"][idx_atz_210]) < 1e-5
+d_cas_atz_12, d_cas_atz_h, d_cas_atz_z, Th0_cas_atz, _, dTh_cas_atz, _, _ = eval_tab("CASSCF(9,8)/aug-cc-pvtz")
+
+# Full CBS diamagnetic value: UCCSD(T)/aug-cc-pVTZ + [CASSCF(9,8)/cc-pVQZ - CASSCF(9,8)/cc-pVTZ]
+d_ccsdt_atz, d_ccsdt_atz_h, d_ccsdt_atz_z, Th0_ccsdt_atz, Th2_ccsdt_atz, dTh_ccsdt_atz, f1_cc, f2_cc = eval_tab("UCCSD(T,fc)/aug-cc-pvtz")
+d_cas_qz, d_cas_qz_h, d_cas_qz_z, Th0_cas_qz, _, dTh_cas_qz, _, _ = eval_tab("CASSCF(9,8)/cc-pvqz")
+d_ccsdt_adz_fc, *_ = eval_tab("UCCSD(T,fc)/aug-cc-pvdz")
+d_ccsdt_adz_ae, *_ = eval_tab("UCCSD(T,ae)/aug-cc-pvdz")
+assert abs(d_ccsdt_adz_ae - d_ccsdt_adz_fc) < 1e-5  # Core correlation negligible (< 1e-5 a.u.)!
+cbs_tq_shift = d_cas_qz - d_cas_tz
+d_dia_cbs = d_ccsdt_atz + cbs_tq_shift              # -0.013570 a.u. (adopted: -0.0136 +- 0.0008 a.u.)
+assert abs(d_dia_cbs - (-0.013570)) < 5e-5
+
+# --- 3B. Neutral N2 Flygare benchmark + 14N2+ Flygare + Direct Complex Magnetizability ---
 B_N2_au = 1.99824 / HARTREE_TO_CM
 gr_N2_B = (-0.278) * (M_E / M_P)
 dchi_N2_au = -0.25 * (-1.09) + gr_N2_B / (8.0 * B_N2_au)
-dchi_N2_JT2 = dchi_N2_au * CHI_AU_TO_JT2 * 1e30  # in 10^-30 J/T^2
+dchi_N2_JT2 = dchi_N2_au * CHI_AU_TO_JT2 * 1e30
 assert abs(dchi_N2_JT2 - (-141.1)) / 141.1 < 0.015
 
-# 2. Flygare gauge-invariant magnetizability for 14N2+ (v=0, 1, 2)
-gr_muB = np.array([50.107, 49.547, 48.987])  # Hz/G (Kajita 2015 / Shlykov 2026)
-gr_B = gr_muB / MU_B_HZ_G
-gr_nuc_B = 7.0 * M_E / (M_14N_AMU * AMU_KG)
-chi_p_v = [(gr_nuc_B - gr_B[v]) / (8.0 * B_v_au[v]) for v in range(3)]
-flygare_iso = [(1.0/6.0)*Theta_v[v] - gr_B[v]/(12.0*B_v_au[v]) for v in range(3)]
-d_flygare_20 = flygare_iso[2] - flygare_iso[0]
-cZ2_flygare = d_flygare_20 * MAG_HZ_PER_AU_G2
-# Conservative uncertainty band allowing Delta(-1/2 <sum x_i^2>) in [-0.025, +0.025] a.u. (perpendicular diamagnetic):
-# Wait: for a stretching bond, <x^2> slightly contracts or expands by |Delta(-1/2 sum x_i^2)| <= 0.025 a.u.
-# giving |Delta chi_iso| in [0.010, 0.040] a.u. -> cZ2_mag in [0.46e-19, 1.84e-19] G^-2 (nominal Flygare = 0.702e-19 G^-2)
-cZ2_mag_lo = (0.010 * abs(MAG_HZ_PER_AU_G2)) / NU_CLOCK_HZ
-cZ2_mag_hi = (0.040 * abs(MAG_HZ_PER_AU_G2)) / NU_CLOCK_HZ
+# Kajita (2015) rotational g-factor baseline (via Najafian 2020 Table I & Shlykov 2026 Table S2):
+gr_muB_lin = np.array([50.107, 49.547, 48.987])
+gr_muB_rad = np.array([50.107, 49.547, 50.107 + (49.547 - 50.107) * ratio_R20_R10])
+gr_B_lin = gr_muB_lin / MU_B_HZ_G
+gr_B_rad = gr_muB_rad / MU_B_HZ_G
+gr_nuc_B = 7.0 / M_14N_NUC_AU
+chi_p_v = [(gr_nuc_B - gr_B_lin[v]) / (8.0 * B_v_au[v]) for v in range(3)]
+# Ratio Flygare (Bruna-Grein linear Theta & UCCSD(T)/aug-cc-pVTZ Theta):
+flygare_BG = [(1.0 / 6.0) * Theta_v[v] - gr_B_lin[v] / (12.0 * B_v_au[v]) for v in range(3)]
+d_flygare_BG = flygare_BG[2] - flygare_BG[0]                           # +0.015262 a.u.
+Theta_cc_v = _vib_avg_renorm(np.array(AB_INITIO_CURVES["UCCSD(T,fc)/aug-cc-pvtz"]["R"]),
+                             np.array(AB_INITIO_CURVES["UCCSD(T,fc)/aug-cc-pvtz"]["Th"]), R_grid, psi_X_morse)[0]
+flygare_CC = [(1.0 / 6.0) * Theta_cc_v[v] - gr_B_rad[v] / (12.0 * B_v_au[v]) for v in range(3)]
+d_flygare_CC = flygare_CC[2] - flygare_CC[0]                           # +0.015361 a.u.
 
-# 3. Linear Zeeman Delta g_perp(2-0) + Curl comparison + D^2Pi_g gap + Virial Delta g_par(2-0)
-gl_0, gl_1 = -3793.0, -3821.0  # Hz/G (Bruna & Grein 2004 via Najafian/Shlykov)
+# Exact vibrational-averaging correction to Flygare: <g_r(R)/(12 B_nuc(R))>_v vs <g_r>_v/(12 <B_nuc>_v)
+R2_avg = [float(np.sum(psi_X_morse[:, v]**2 * R_grid**2) * dR) for v in range(3)]
+VarR = [R2_avg[v] - R_avg[v]**2 for v in range(3)]
+gr_slope_kaj = (49.547 - 50.107) / (R_avg[1] - R_avg[0])
+gr_R_kaj = 50.107 + gr_slope_kaj * (R_grid - R_avg[0])
+f_kaj_R = (M_14N_NUC_AU / 12.0) * (gr_R_kaj / MU_B_HZ_G) * (R_grid**2)
+vf_kaj = [float(np.sum(psi_X_morse[:, v]**2 * f_kaj_R) * dR) for v in range(3)]
+Bnuc_v = [float(np.sum(psi_X_morse[:, v]**2 / (M_14N_NUC_AU * R_grid**2)) * dR) for v in range(3)]
+f_kaj_ratio = [(gr_muB_rad[v] / MU_B_HZ_G) / (12.0 * Bnuc_v[v]) for v in range(3)]
+vib_corr_kaj = -(vf_kaj[2] - vf_kaj[0]) + (f_kaj_ratio[2] - f_kaj_ratio[0])
+d_flygare_vib = d_flygare_CC + vib_corr_kaj                            # +0.014170 a.u.
+
+# Combined Kajita-Flygare + ab initio diamagnetic (NEAR-CANCELLATION!):
+dchi_kaj_ratio = d_flygare_CC + d_dia_cbs                              # +0.001791 a.u.
+dchi_kaj_BG = d_flygare_BG + d_dia_cbs                                 # +0.001692 a.u.
+dchi_kaj_vib = d_flygare_vib + d_dia_cbs                               # +0.000600 a.u.
+dchi_nuc_dia = -(49.0 / (12.0 * M_14N_NUC_AU)) * (R2_avg[2] - R2_avg[0])  # -2.50e-5 a.u.
+
+# Direct complex ab initio magnetizability (UMP2 & CASSCF(9,8) on cc-pCVTZ):
+def eval_direct_mag(key):
+    c = DIRECT_MAG_CURVES[key]; Rs = np.array(c["R"])
+    vc = _vib_avg_renorm(Rs, np.array(c["chi_iso"]), R_grid, psi_X_morse)[0]
+    vg = _vib_avg_renorm(Rs, np.array(c["gr"]), R_grid, psi_X_morse)[0]
+    vp = _vib_avg_renorm(Rs, np.array(c["chi_p"]), R_grid, psi_X_morse)[0]
+    return vc[2] - vc[0], vg, vp
+
+dchi_mp2_fc, gr_mp2_fc, chip_mp2_fc = eval_direct_mag("UMP2(fc)/cc-pcvtz")
+dchi_mp2_ae, gr_mp2_ae, _ = eval_direct_mag("UMP2(ae)/cc-pcvtz")
+dchi_cas_cv, gr_cas_cv, chip_cas_cv = eval_direct_mag("CASSCF(9,8)/cc-pcvtz")
+
+# Signed uncertainty bands (explicitly spanning ZERO -> NO nonzero lower bound!):
+dchi_kaj_lo, dchi_kaj_hi = -0.002, +0.004
+dchi_cons_lo, dchi_cons_hi = -0.002, +0.025
+assert dchi_kaj_lo < 0.0 < dchi_kaj_hi and dchi_cons_lo < 0.0 < dchi_cons_hi
+MAG_FRAC_PER_AU_G2 = MAG_HZ_PER_AU_G2 / NU_CLOCK_HZ
+cZ2_kaj_ratio_fr = dchi_kaj_ratio * MAG_FRAC_PER_AU_G2
+cZ2_kaj_vib_fr = dchi_kaj_vib * MAG_FRAC_PER_AU_G2
+cZ2_kaj_band_fr = (dchi_kaj_hi * MAG_FRAC_PER_AU_G2, dchi_kaj_lo * MAG_FRAC_PER_AU_G2)      # (-1.84e-20, +9.20e-21)
+cZ2_cons_band_fr = (dchi_cons_hi * MAG_FRAC_PER_AU_G2, dchi_cons_lo * MAG_FRAC_PER_AU_G2)   # (-1.15e-19, +9.20e-21)
+cZ2_mag_hi = abs(dchi_cons_hi * MAG_FRAC_PER_AU_G2)                    # 1.150e-19 G^-2 (conservative upper bound)
+cZ2_kaj_hi = abs(dchi_kaj_hi * MAG_FRAC_PER_AU_G2)                     # 1.840e-20 G^-2 (Kajita-Flygare upper bound)
+
+# --- 3C. Linear Zeeman Extrapolation from Najafian et al. (2020) Q(0) 9.3 Hz/G ---
+gl_0, gl_1 = -3793.0, -3821.0  # Hz/G (Bruna & Grein 2004 via Najafian 2020 & Shlykov 2026)
+df_Z1_Q0_v10 = (1.0 / 3.0) * (gl_1 - gl_0)                             # -9.333 Hz/G (Najafian et al. 2020 Fig. 11!)
+assert abs(abs(df_Z1_Q0_v10) - 9.3333) < 0.01
 gl_2 = gl_0 + (gl_1 - gl_0) * ratio_R20_R10
-df_Z1_mJhalf = (1.0/3.0) * (gl_2 - gl_0)  # Hz/G for m_J = +1/2 -> +1/2
+df_Z1_mJhalf = (1.0 / 3.0) * (gl_2 - gl_0)                             # -18.83 Hz/G (2.0175x extrapolation!)
 curl_0_ppm = -(280.25e6 / C_CM_S) / (2.0 * B_v_cm[0]) * 1e6
 curl_1_ppm = -(276.92253e6 / C_CM_S) / (2.0 * B_v_cm[1]) * 1e6
 dE_DX_cs = CubicSpline(R_ham, V_D_rel - V_X_rel)
@@ -479,12 +3334,11 @@ inv_dE_D = [float(np.sum(psi_X_morse[m_cbs, v]**2 / dE_DX_cs(R_grid[m_cbs])) * d
 VX_cs = CubicSpline(R_ham, V_X_rel)
 T_vir = -VX_cs(R_grid[m_cbs]) - R_grid[m_cbs] * VX_cs.derivative()(R_grid[m_cbs])
 dT_vir_20 = float(np.sum((psi_X[m_cbs, 2]**2 - psi_X[m_cbs, 0]**2) * T_vir) * dR)
-# Exact harmonic virial check: Delta<T_e> ~ -1.5 * Delta G_20
-dT_vir_harm = -1.5 * ((E_X_raw[2] - E_X_raw[0]))
+dT_vir_harm = -1.5 * (E_X_raw[2] - E_X_raw[0])
 assert abs(dT_vir_20 - dT_vir_harm) / abs(dT_vir_harm) < 0.02
 dg_RMC_upper = -2.0 * (ALPHA_FS**2) * dT_vir_20
 
-# 4. Exact effective Hamiltonian (Najafian/Shlykov) for rotational & H_eqQ (I=0 <-> I=2) mixing
+# --- 3D. Exact Effective Hamiltonian (Rotational N=0<->2, H_eqQ Mixing, & S(0) g_r Diagnostic) ---
 def build_eff_H(B_cm, D_cm, gamma_MHz, gamma_D_kHz, bF_MHz, t_MHz, tD_Hz, eqQ_MHz, cI_kHz,
                 gs_muB_MHzG, gr_muB_HzG, gn_muN_HzG, gl_muB_HzG, B_gauss, m_target=0.5, N_list=(0, 2), I_list=(0, 2)):
     S, I1 = 0.5, 1.0
@@ -576,12 +3430,40 @@ w2_2, dc1_eq2, c2_r2, c3_r2 = exact_zeeman_pert(p_v2)
 c2_r0_cf = -(gl_0**2) / (18.0 * (6.0*p_v0['B_cm']*C_CM_S - 36.0*p_v0['D_cm']*C_CM_S - 1.5*p_v0['gamma_MHz']*1e6))
 assert abs(c2_r0 - c2_r0_cf) / abs(c2_r0) < 1e-5
 
-print(f"  Neutral N2 Flygare benchmark: Delta_chi = {dchi_N2_JT2:.2f} x 10^-30 J/T^2 (exp: -141.1, err={100*abs(dchi_N2_JT2+141.1)/141.1:.1f}%). PASSED.")
-print(f"  N2+ Van Vleck chi_perp^(p)(v=0,2) = {chi_p_v[0]:.4f}, {chi_p_v[2]:.4f} a.u.")
-print(f"  N2+ Flygare Delta[Theta/6 - g_r/(12B)]_(2-0) = {d_flygare_20:+.5f} a.u. -> c_Z2 = {cZ2_flygare:+.3e} Hz/G^2 ({cZ2_flygare/NU_CLOCK_HZ:+.3e} G^-2)")
-print(f"    At B=1 G: {cZ2_flygare/NU_CLOCK_HZ:+.3e}; at 4.7 G: {4.7**2*cZ2_flygare/NU_CLOCK_HZ:+.3e} (band {4.7**2*cZ2_mag_lo:.2e}..{4.7**2*cZ2_mag_hi:.2e}); at 5 G: {25*cZ2_flygare/NU_CLOCK_HZ:+.3e} (band {25*cZ2_mag_lo:.2e}..{25*cZ2_mag_hi:.2e}, m_J-INDEP!)")
-print(f"  Linear Zeeman (Bruna-Grein + DVR <R> ratio={ratio_R20_R10:.4f}): Delta g_l(2-0)*mu_B = {gl_2-gl_0:+.2f} Hz/G")
-print(f"    df_Z1/B (m_J=+1/2) = {df_Z1_mJhalf:+.2f} Hz/G ({df_Z1_mJhalf/NU_CLOCK_HZ:+.3e} / G)")
+# Experimental S(0) stretched-state g_r diagnostic at 70 G (cf. Najafian Fig. 8c):
+def stretched_split_70G(gr_val):
+    p_t = {**p_v0, "gamma_D_kHz": 0.0, "tD_Hz": 0.0, "gr_muB_HzG": gr_val}
+    _, H0_0 = build_eff_H(**p_t, B_gauss=0.0, m_target=0.5, N_list=(0, 2), I_list=(0,))
+    _, H0_p = build_eff_H(**p_t, B_gauss=70.0, m_target=0.5, N_list=(0, 2), I_list=(0,))
+    _, H0_m = build_eff_H(**p_t, B_gauss=70.0, m_target=-0.5, N_list=(0, 2), I_list=(0,))
+    _, H5_0 = build_eff_H(**p_t, B_gauss=0.0, m_target=2.5, N_list=(2,), I_list=(0,))
+    _, H5_p = build_eff_H(**p_t, B_gauss=70.0, m_target=2.5, N_list=(2,), I_list=(0,))
+    _, H5_m = build_eff_H(**p_t, B_gauss=70.0, m_target=-2.5, N_list=(2,), I_list=(0,))
+    dfp = (eigh(H5_p, eigvals_only=True)[0] - eigh(H5_0, eigvals_only=True)[0]) - (eigh(H0_p, eigvals_only=True)[0] - eigh(H0_0, eigvals_only=True)[0])
+    dfm = (eigh(H5_m, eigvals_only=True)[0] - eigh(H5_0, eigvals_only=True)[0]) - (eigh(H0_m, eigvals_only=True)[0] - eigh(H0_0, eigvals_only=True)[0])
+    return abs(dfp - dfm) / 1e3  # kHz
+
+split_70G_kaj = stretched_split_70G(+50.107)
+split_70G_cas = stretched_split_70G(gr_cas_cv[0])
+
+print(f"  [Live Ab Initio Engine, {t_ai_elapsed:.1f}s offline]:")
+print(f"    CASSCF(9,8)/cc-pVDZ Hellmann-Feynman check: |FD - analytic| = {hf_err:.2e} (< 1e-7). PASSED.")
+print(f"    Live cc-pVDZ d(-x2/2)_20: ROHF={dz_d20['rohf']:+.6f}, UHF={dz_d20['uhf']:+.6f}, MP2={dz_d20['mp2']:+.6f}, CCSD={dz_d20['ccsd']:+.6f}, CCSD(T)={dz_d20['ccsdt']:+.6f}, CAS(9,8)={dz_d20['cas98']:+.6f}")
+print(f"    Live cc-pVTZ CASSCF(9,8) d(-x2/2)_20 = {tz_cas_m[2]-tz_cas_m[0]:+.6f} (Morse), {tz_cas_h[2]-tz_cas_h[0]:+.6f} (Hammami), {tz_cas_z[2]-tz_cas_z[0]:+.6f} (DIRAC) [ROHF={tz_ro_m[2]-tz_ro_m[0]:+.6f}; f1={f1_tz:+.4f}, f2={f2_tz:+.4f}]")
+print(f"    Live aug-cc-pVTZ CASSCF(9,8) @ R=2.10: <-x2/2>={mx2_atz_210:+.6f}, Th={Th_atz_210:.5f} (exact match to 12-pt table d20={d_cas_atz_12:+.6f} Morse, {d_cas_atz_h:+.6f} Hammami, {d_cas_atz_z:+.6f} DIRAC). PASSED.")
+print(f"    Full multi-basis convergence d(-x2/2)_20 (Morse): UCCSD(T)/aug-cc-pVTZ={d_ccsdt_atz:+.6f} (Th0={Th0_ccsdt_atz:.4f}, dTh={dTh_ccsdt_atz:+.5f}); CAS(9,8)/cc-pVQZ={d_cas_qz:+.6f}; CBS={d_dia_cbs:+.6f} -> adopted -0.0136 +- 0.0008 a.u.")
+print(f"    Core correlation check (UCCSD(T)/aug-cc-pVDZ ae-fc): {d_ccsdt_adz_ae - d_ccsdt_adz_fc:+.6f} a.u. (negligible!).")
+print(f"    Neutral N2 benchmarks: Flygare dchi={dchi_N2_JT2:.2f} (exp -141.1, 1.0%); Live cc-pCVTZ CGO HF={chi_iso_n2_hf_JT2:.2f} (ref -202.9), MP2={chi_iso_n2_mp2_JT2:.2f} (ref CCSD(T) -205.2 x 10^-30 J/T^2). PASSED.")
+print(f"  [Quadratic Zeeman: Flygare + Ab Initio Diamagnetic Near-Cancellation & Direct Complex Ab Initio]:")
+print(f"    Kajita Flygare: BG-ratio={d_flygare_BG:+.6f}, CCSD(T)-Th-rad={d_flygare_CC:+.6f}, exact-vib-avg={d_flygare_vib:+.6f} a.u. (vib corr={vib_corr_kaj:+.6f})")
+print(f"    Combined Kajita-Flygare + dia(-0.01357): ratio={dchi_kaj_ratio:+.6f} a.u. ({cZ2_kaj_ratio_fr:+.3e} G^-2; 5G: {25*cZ2_kaj_ratio_fr:+.2e}); exact-vib={dchi_kaj_vib:+.6f} a.u. ({cZ2_kaj_vib_fr:+.3e} G^-2; 5G: {25*cZ2_kaj_vib_fr:+.2e})")
+print(f"    Kajita-Flygare signed band [{dchi_kaj_lo:+.3f}, {dchi_kaj_hi:+.3f}] a.u. (SPANS ZERO!): cZ2 in [{cZ2_kaj_band_fr[0]:+.2e}, {cZ2_kaj_band_fr[1]:+.2e}] G^-2; 5G: [{25*cZ2_kaj_band_fr[0]:+.2e}, {25*cZ2_kaj_band_fr[1]:+.2e}]")
+print(f"    Direct complex ab initio (cc-pCVTZ): UMP2(fc) dchi={dchi_mp2_fc:+.6f} (g_r={gr_mp2_fc[0]:+.2f} Hz/G, 5G: {25*dchi_mp2_fc*MAG_FRAC_PER_AU_G2:+.2e}); UMP2(ae) dchi={dchi_mp2_ae:+.6f}; CAS(9,8) dchi={dchi_cas_cv:+.6f} (g_r={gr_cas_cv[0]:+.2f} Hz/G, 5G: {25*dchi_cas_cv*MAG_FRAC_PER_AU_G2:+.2e})")
+print(f"    Full conservative signed bracket [{dchi_cons_lo:+.3f}, {dchi_cons_hi:+.3f}] a.u. (SPANS ZERO!): cZ2 in [{cZ2_cons_band_fr[0]:+.2e}, {cZ2_cons_band_fr[1]:+.2e}] G^-2")
+print(f"      At 5.0 G: [{25*cZ2_cons_band_fr[0]:+.2e}, {25*cZ2_cons_band_fr[1]:+.2e}]; at 4.7 G: [{4.7**2*cZ2_cons_band_fr[0]:+.2e}, {4.7**2*cZ2_cons_band_fr[1]:+.2e}]; at 0.5 G: [{0.25*cZ2_cons_band_fr[0]:+.2e}, {0.25*cZ2_cons_band_fr[1]:+.2e}] (|.| <= {0.25*cZ2_mag_hi:.2e})")
+print(f"    Nuclear diamagnetic term: {dchi_nuc_dia:+.2e} a.u. (negligible); S(0) 70 G stretched splitting diagnostic: Kajita (+50.1 Hz/G)={split_70G_kaj:.2f} kHz vs CAS (-34.8 Hz/G)={split_70G_cas:.2f} kHz")
+print(f"  [Linear Zeeman: Extrapolation of Najafian et al. (2020) Q(0) 9.3 Hz/G to v=0->2]:")
+print(f"    Najafian et al. (2020, Fig. 11) v=0->1 Q(0): Delta g_l/3 = {df_Z1_Q0_v10:+.2f} Hz/G -> x{ratio_R20_R10:.4f} (DVR <R> ratio) = {df_Z1_mJhalf:+.2f} Hz/G ({df_Z1_mJhalf/NU_CLOCK_HZ:+.3e} / G)")
 print(f"    Curl comparison: -gamma/(2B) = {curl_0_ppm:.1f} (v=0), {curl_1_ppm:.1f} ppm (v=1) vs Bruna-Grein {gl_0/MU_B_HZ_G*1e6:.1f}, {gl_1/MU_B_HZ_G*1e6:.1f} ppm")
 print(f"    D^2Pi_g <v|1/dE|v> growth: v=1/v=0 = +{100*(inv_dE_D[1]/inv_dE_D[0]-1):.2f}%, v=2/v=0 = +{100*(inv_dE_D[2]/inv_dE_D[0]-1):.2f}%")
 print(f"    Virial d<T_e>(2-0) = {dT_vir_20:+.5f} Ha (-1.5*dG20={dT_vir_harm:+.5f}) -> upper bound |Delta g_par/6 * mu_B| <= {abs((1/6)*dg_RMC_upper*MU_B_HZ_G):.3f} Hz/G")
@@ -668,7 +3550,9 @@ df_bbr_77K = df_bbr_tab3_nonad * (77.0/300.0)**4 + df_bbr_T6 * (77.0/300.0)**6
 
 # M1 & E2 thermal BBR shifts at 300 K (using computed d_flygare_20, c2_r0, c2_r2, Theta_v!)
 B_bbr_G = math.sqrt((np.pi**2/15.0)*(K_B*T_BBR)**4/(HBAR**3 * C_M_S**3 * EPS0)) / C_M_S * 1e4
-df_M1_bbr_el = MAG_HZ_PER_AU_G2 * d_flygare_20 * (B_bbr_G**2)
+df_M1_bbr_el = MAG_HZ_PER_AU_G2 * dchi_kaj_ratio * (B_bbr_G**2)
+df_M1_bbr_el_vib = MAG_HZ_PER_AU_G2 * dchi_kaj_vib * (B_bbr_G**2)
+df_M1_bbr_el_hi = MAG_HZ_PER_AU_G2 * dchi_cons_hi * (B_bbr_G**2)
 y0, y2 = 6.0 * B0_au / kT_au, 6.0 * B2_au / kT_au
 def fw_int(y, p):
     eps = 1e-6 * y
@@ -687,7 +3571,7 @@ print(f"  Cauchy Delta c2 = {dc2_so:+.1f} a.u. ({100*A_share_dc2:.1f}% from A^2P
 print(f"  Dynamic BBR (SO-resolved Planck):    {df_bbr_dyn_so*1e6:+.2f} uHz ({df_bbr_dyn_so/NU_CLOCK_HZ:+.3e}, eta={100*df_bbr_dyn_so/df_bbr_tab3_nonad:+.2f}%) [T^6: {df_bbr_T6/NU_CLOCK_HZ:+.3e}, T^8: {df_bbr_T8/NU_CLOCK_HZ:+.3e}]")
 print(f"  BO vs SOS dynamic C2 check (raw):    BO={dc2_bo:+.1f} vs SOS={dc2_sos_raw:+.1f} a.u. (ratio={dc2_sos_raw/dc2_bo:.3f}); E_rem=12..35 eV spread < 0.05%.")
 print(f"  Total 300 K BBR (Table III+nonad+dyn): {(df_bbr_tab3_nonad+df_bbr_dyn_so)*1e3:+.4f} mHz ({(df_bbr_tab3_nonad+df_bbr_dyn_so)/NU_CLOCK_HZ:+.3e}); 77 K total: {df_bbr_77K/NU_CLOCK_HZ:+.2e}")
-print(f"  M1 thermal BBR: el={df_M1_bbr_el/NU_CLOCK_HZ:+.2e}, rot={df_M1_bbr_rot/NU_CLOCK_HZ:+.2e}; E2 thermal BBR: {df_E2_bbr_rot/NU_CLOCK_HZ:+.2e}")
+print(f"  M1 thermal BBR: el={df_M1_bbr_el/NU_CLOCK_HZ:+.2e} (vib-avg: {df_M1_bbr_el_vib/NU_CLOCK_HZ:+.2e}; full-bracket |.|<={abs(df_M1_bbr_el_hi/NU_CLOCK_HZ):.2e}), rot={df_M1_bbr_rot/NU_CLOCK_HZ:+.2e}; E2 thermal BBR: {df_E2_bbr_rot/NU_CLOCK_HZ:+.2e}")
 
 # =============================================================================
 # SUITE 5: ELECTRIC-QUADRUPOLE VANISHING THEOREM, 2ND-ORDER EFG & CROSS EFG
@@ -1069,6 +3953,8 @@ print(f"  BBR uncertainty @ 300 K: dT=250 mK -> {u_bbr_T250mK:.2e}; 5% stat alph
 print(f"  Static BBR basis-set spread (Zalialiutdinov Tab.III 0.29..0.32 a0^3): {df_1au_300K*0.29/NU_CLOCK_HZ:+.3e} .. {df_1au_300K*0.32/NU_CLOCK_HZ:+.3e}")
 assert u_bbr_5pct > 1.0e-18, "5% theoretical uncertainty on corrected 300 K BBR exceeds 1e-18!"
 
+
+
 # =============================================================================
 # SUITE 10: SUMMARY FRACTIONAL SYSTEMATIC BUDGET AT 1e-18 LEVEL
 # =============================================================================
@@ -1076,10 +3962,10 @@ print("\n" + "=" * 78)
 print("SUITE 10: COMPLETE HIGHER-ORDER FRACTIONAL SYSTEMATIC BUDGET (|Delta f / f_0|)")
 print("=" * 78)
 rows = [
-    ("Linear Zeeman (remote 2Pi_g Delta g_l)",        abs(df_Z1_mJhalf/NU_CLOCK_HZ),
-     f"{abs(df_Z1_mJhalf/NU_CLOCK_HZ):.2e} @ 1G; <{abs(df_Z1_mJhalf/NU_CLOCK_HZ)*3e-6:.1e} w/ m_J avg & dB<=3uG"),
-    ("Quadratic Zeeman (Flygare Delta chi, m_J-ind)", abs(25*cZ2_flygare/NU_CLOCK_HZ),
-     f"{abs(25*cZ2_flygare/NU_CLOCK_HZ):.2e} ({25*cZ2_mag_lo:.1e}-{25*cZ2_mag_hi:.1e}) @ 5G; <{cZ2_mag_hi*0.25:.1e} @ 0.5G"),
+    ("Linear Zeeman (v=0->2 extrap. of Najafian Q0)", abs(df_Z1_mJhalf/NU_CLOCK_HZ),
+     f"{abs(df_Z1_mJhalf/NU_CLOCK_HZ):.2e} @ 1G; <{abs(df_Z1_mJhalf/NU_CLOCK_HZ)*3e-6:.2e} w/ m_J avg & dB<=3uG"),
+    ("Quadratic Zeeman (Flygare+dia / direct mag)",   abs(25*cZ2_kaj_ratio_fr),
+     f"Kajita-Flygare @ 5G: {25*cZ2_kaj_ratio_fr:+.2e} (vib {25*cZ2_kaj_vib_fr:+.1e}, band [{25*cZ2_kaj_band_fr[0]:+.1e},{25*cZ2_kaj_band_fr[1]:+.1e}]); full bracket [{25*cZ2_cons_band_fr[0]:+.2e},{25*cZ2_cons_band_fr[1]:+.1e}]; <= {0.25*cZ2_mag_hi:.2e} @ 0.5G"),
     ("Quadratic Zeeman (rot N=0<->2 g_l mixing)",     abs((c2_r2-c2_r0)/NU_CLOCK_HZ),
      f"{abs((c2_r2-c2_r0)/NU_CLOCK_HZ):.2e} @ 1G; {25*abs((c2_r2-c2_r0)/NU_CLOCK_HZ):.2e} @ 5G"),
     ("Static BBR (300K, corrected 2*pi + non-ad)",    abs(df_bbr_tab3_nonad/NU_CLOCK_HZ),
@@ -1087,7 +3973,7 @@ rows = [
     ("Dynamic BBR (300K, T^6+T^8 SO-Planck)",         abs(df_bbr_dyn_so/NU_CLOCK_HZ),
      f"{df_bbr_dyn_so/NU_CLOCK_HZ:+.2e} (8% unc={u_bbr_dyn8:.2e}; >1500x PRA 2024)"),
     ("M1 / E2 Thermal BBR (300K)",                    abs(df_M1_bbr_el/NU_CLOCK_HZ),
-     f"{df_M1_bbr_el/NU_CLOCK_HZ:+.1e} (M1 el), {df_M1_bbr_rot/NU_CLOCK_HZ:+.1e} (M1 rot), {df_E2_bbr_rot/NU_CLOCK_HZ:+.1e} (E2)"),
+     f"{df_M1_bbr_el/NU_CLOCK_HZ:+.1e} (|M1 el|<={abs(df_M1_bbr_el_hi/NU_CLOCK_HZ):.1e}), {df_M1_bbr_rot/NU_CLOCK_HZ:+.1e} (M1 rot), {df_E2_bbr_rot/NU_CLOCK_HZ:+.1e} (E2)"),
     ("2nd-order DC/RF Stark (remote + non-ad)",       abs(frac_dc_per_Vcm2*0.01),
      f"{frac_dc_per_Vcm2*0.01:+.2e} @ 10 V/m; {frac_dc_per_Vcm2*9.0:+.2e} @ 300 V/m"),
     ("4th-order DC/RF Stark (rot gamma ~ 3e5 a.u.)",  abs(df4_rf300/NU_CLOCK_HZ),
@@ -1097,7 +3983,7 @@ rows = [
     ("2nd-order EFG (N=0<->2, macro/micro RF)",       abs(df_efg_rf/NU_CLOCK_HZ),
      f"{df_efg_dc/NU_CLOCK_HZ:+.1e} (DC), {df_efg_rf/NU_CLOCK_HZ:+.1e} (macro RF), {df_efg_micro/NU_CLOCK_HZ:+.1e} (micro)"),
     ("Raman 2nd-order scalar (1030/713, 1%@1Hz)",     df_1pct_m,
-     f"{df_1pct_m:.2e} (1Hz); {df_1pct_m/100:.1e} (HR); dual-magic: {df_1pct_dm/100:.1e} (HR)"),
+     f"{df_1pct_m:.2e} (1Hz); {df_1pct_m/100:.1e} (HR); dual-magic: {df_1pct_dm/100:.2e} (HR)"),
     ("Raman SO Vector AC Stark (A=1e-2, 1Hz)",        df_vec_m,
      f"{df_vec_m:.2e} (1030/713); 0 at dual-magic {lam1_dm:.1f}/{lam2_dm:.1f} nm"),
     ("Raman 4th-order optical (O(I^2), 1Hz)",         abs(df4_m_1Hz/NU_CLOCK_HZ),
@@ -1110,20 +3996,26 @@ for name, val, note in rows:
 
 # Mitigated quadrature uncertainty budget (< 1e-18 regime):
 u_linZ = abs(df_Z1_mJhalf/NU_CLOCK_HZ) * 3e-6            # 4.37e-19 (m_J=+-1/2 avg, dB_drift <= 3 uG)
-u_quadZ = cZ2_mag_hi * (0.5**2)                          # 4.60e-20 (upper bound of mag band at B=0.5 G)
+u_quadZ_cons05 = cZ2_mag_hi * (0.5**2)                   # 2.88e-20 (full conservative upper bound @ B=0.5 G)
+u_quadZ_kaj05 = cZ2_kaj_hi * (0.5**2)                    # 4.60e-21 (Kajita-Flygare upper bound @ B=0.5 G)
+u_quadZ_kaj5 = cZ2_kaj_hi * (5.0**2)                     # 4.60e-19 (Kajita-Flygare upper bound @ B=5.0 G)
+u_quadZ_cons5 = cZ2_mag_hi * (5.0**2)                    # 2.88e-18 (full conservative upper bound @ B=5.0 G)
 u_bbr_stat = 0.01 * abs(df_bbr_tab3_nonad/NU_CLOCK_HZ)   # 2.16e-19 (1% IR calibration of dalpha at 300 K)
 u_bbr_dyn = u_bbr_dyn8                                   # 1.25e-19 (8% uncertainty on d_AX^2)
 u_bbr_T = u_bbr_T250mK                                   # 7.97e-20 (dT = 250 mK at 300 K)
 u_raman = df_1pct_dm / 100.0                             # 3.20e-19 (dual-magic + 100x Hyper-Ramsey, 1% dI/I)
 u_dc = abs(frac_dc_per_Vcm2 * (0.3**2))                  # 2.80e-20 (E_rms = 30 V/m)
-u_tot_mitigated = math.sqrt(u_linZ**2 + u_quadZ**2 + u_bbr_stat**2 + u_bbr_dyn**2 + u_bbr_T**2 + u_raman**2 + u_dc**2)
-assert u_tot_mitigated < 1.0e-18
-# Cryogenic 77 K (no BBR calibration needed; 5% alpha unc + 0.5 K T unc):
 u_bbr_77K = 0.05 * abs(df_bbr_77K/NU_CLOCK_HZ)
-u_tot_77K = math.sqrt(u_linZ**2 + u_quadZ**2 + u_bbr_77K**2 + u_raman**2 + u_dc**2)
-assert u_tot_77K < 1.0e-18
-print(f"\n  Mitigated total field-shift uncertainty (300 K + 1% BBR cal + dual-magic HR + B=0.5G): {u_tot_mitigated:.2e} (< 1e-18!)")
-print(f"  Mitigated total field-shift uncertainty (77 K cryogenic, no BBR cal needed):           {u_tot_77K:.2e} (< 1e-18!)")
+
+u_tot_300_05 = math.sqrt(u_linZ**2 + u_quadZ_cons05**2 + u_bbr_stat**2 + u_bbr_dyn**2 + u_bbr_T**2 + u_raman**2 + u_dc**2)
+u_tot_77_05 = math.sqrt(u_linZ**2 + u_quadZ_cons05**2 + u_bbr_77K**2 + u_raman**2 + u_dc**2)
+u_tot_300_kaj5 = math.sqrt(u_linZ**2 + u_quadZ_kaj5**2 + u_bbr_stat**2 + u_bbr_dyn**2 + u_bbr_T**2 + u_raman**2 + u_dc**2)
+u_tot_300_cons5 = math.sqrt(u_linZ**2 + u_quadZ_cons5**2 + u_bbr_stat**2 + u_bbr_dyn**2 + u_bbr_T**2 + u_raman**2 + u_dc**2)
+assert u_tot_300_05 < 1.0e-18 and u_tot_77_05 < 1.0e-18 and u_tot_300_kaj5 < 1.0e-18
+
+print(f"\n  Mitigated total uncertainty (300 K + 1% BBR cal + dual-magic HR + B=0.5G, full cons. qZ): {u_tot_300_05:.2e} (< 1e-18)")
+print(f"  Mitigated total uncertainty (77 K cryogenic, no BBR cal, B=0.5G, full cons. qZ):          {u_tot_77_05:.2e} (< 1e-18)")
+print(f"  At B=5.0 G: Kajita-Flygare upper -> {u_tot_300_kaj5:.2e} (< 1e-18); full cons. g_r bracket -> {u_tot_300_cons5:.2e}")
 
 elapsed = time.perf_counter() - t0_start
 print(f"\nALL 10 VERIFICATION SUITES PASSED in {elapsed:.2f} s.")

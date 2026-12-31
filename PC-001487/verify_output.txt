@@ -1,76 +1,101 @@
-================================================================================
-PC-001487 INDEPENDENT VERIFICATION SUITE
-================================================================================
+====================================================================================
+PC-001487 INDEPENDENT VERIFICATION SUITE (REVISED: SU(3) pi + eta_8 EXCHANGE)
+====================================================================================
 
-[1] EXACT EWALD LUSCHER & STUMP (2611.37496) ROUND-TRIP VERIFICATION
+[1] EWALD LUSCHER ROUND-TRIP & 144-DIM SPIN x SU(3)_f ALGEBRA VERIFICATION
   Ewald lambda-invariance (0.6, 1.0, 1.6): max spread = 4.16e-17 GeV [PASS]
-  Deduced m_pi from Fig.6.13/6.14 ratio: 0.420002 GeV [PASS]
-  Round-trip Luscher(Fig.6.13 q^2) vs Fig.6.14 (7 pts): max diff = 4.22e-05 [PASS]
+  Deduced m_pi = 0.420002 GeV; Fig.6.13 -> Fig.6.14 round-trip max diff = 4.22e-05 [PASS]
   Stump 8 red squares linear ERE: a0 = -1.6835 fm, r0 = +0.3828 fm (max resid = 1.03e-05 GeV) [PASS]
   Pole-factored Luscher splines max error: 1.01e-08 GeV [PASS]
-  HQSS/OPE 16-dim spin algebra max err = 3.33e-16; analytic OPE vs 64-pt quad max err = 5.33e-15 [PASS]
+  16-dim spin err = 3.33e-16; 9-dim SU(3)_f octet err = 4.44e-16 (C_I0 = -3 + 1/3 = -8/3 -> ratio 8/9) [PASS]
+  Analytic partial-wave OPE+eta vs 64-pt quadrature max err = 4.44e-15 [PASS]
+  Batched LSE spline check (4-ch coupled, 18 nodes) vs direct t_onshell_E: max diff = 6.73e-16 GeV [PASS]
 
-[2] DIMENSIONLESS OPE LEFT-HAND-CUT STRENGTH & N/D NO-GO BOUND
-  DDstar_280        : q_lhc=126.0 MeV, E_lhc=-7.987 MeV, gP= 6.03 GeV^-2, xi_OPE=0.3772
-  BBstar_420_gb568  : q_lhc=209.1 MeV, E_lhc=-8.084 MeV, gP= 7.25 GeV^-2, xi_OPE=2.0499
-  BBstar_420_gb500  : q_lhc=209.1 MeV, E_lhc=-8.084 MeV, gP= 5.62 GeV^-2, xi_OPE=1.5885
-  BBstar_phys_pi0   : q_lhc= 63.6 MeV, E_lhc=-0.763 MeV, gP= 9.24 GeV^-2, xi_OPE=0.7791
-  BBstar_phys_pip   : q_lhc= 66.0 MeV, E_lhc=-0.822 MeV, gP= 9.24 GeV^-2, xi_OPE=0.8089
-  Enhancement vs DD*(280): BB*(420) = 5.43x; BB*(phys pi0) = 2.07x [PASS]
+[2] DIMENSIONLESS LHC STRENGTH (SU(3) pi+eta_8 AT 420 MeV) & DU ET AL. VIRTUAL-POLE BOUND
+  DDstar_280_pi           : q_lhc=126.0 MeV, E_lhc=-7.987 MeV, gP_eff=6.026 GeV^-2, xi=0.3772
+  BBstar_420_pi_only_ref  : q_lhc=209.1 MeV, E_lhc=-8.084 MeV, gP_eff=7.247 GeV^-2, xi=2.0499
+  BBstar_420_gb568_su3    : q_lhc=209.1 MeV, E_lhc=-8.084 MeV, gP_eff=6.441 GeV^-2, xi=1.8222
+  BBstar_420_gb500_su3    : q_lhc=209.1 MeV, E_lhc=-8.084 MeV, gP_eff=4.991 GeV^-2, xi=1.4120
+  BBstar_phys_pi0         : q_lhc= 63.6 MeV, E_lhc=-0.763 MeV, gP_eff=9.243 GeV^-2, xi=0.7791
+  BBstar_phys_pip         : q_lhc= 66.0 MeV, E_lhc=-0.822 MeV, gP_eff=9.243 GeV^-2, xi=0.8089
+  BBstar_phys_eta_lhc     : q_lhc=273.0 MeV, E_lhc=-14.056 MeV (remote secondary cut)
+  Discontinuity strength ratio vs DD*(280): BB*(420, pi+eta) = 4.83x (g_b=0.500: 3.74x); BB*(phys pi0) = 2.07x [PASS]
 
-[3] MULTI-FRAMEWORK FITS AT m_pi = 420 MeV (NAIVE ERE vs N/D-LHC vs CHIRAL EFT)
-  Model 0 Naive ERE [Baseline (rho_stat=0.00)]: chi2=3.748/6, a0=-1.316(0.575)(0.530) fm, r0=+0.159(0.497)(0.317) fm, E_v=-3.72 MeV
-  Model 0 Naive ERE [Stump-matched (rho_stat=0.50)]: chi2=5.157/6, a0=-1.699(0.795)(0.709) fm, r0=+0.252(0.367)(0.245) fm, E_v=-2.18 MeV
-  Model 1 N/D [0,1] (rho=0.00): chi2=2.750/6, g0=+0.1870, E_zero=-6.29 MeV, S2 res=-2.32-3.96i MeV [PASS]
-  Model 1 N/D [0,1] (rho=0.50): chi2=3.721/6, g0=+0.1654, E_zero=-6.56 MeV, S2 res=-2.55-3.04i MeV [PASS]
-  3S1_L07_base    : chi2=2.583/6, a0=-1.08, r0=-1.32, E_z=-6.04, S2r=-1.88-4.10i MeV [PASS]
-  3S1_L09_base    : chi2=2.619/6, a0=-1.10, r0=-1.20, E_z=-6.12, S2r=-2.01-4.00i MeV [PASS]
-  3S1_L11_base    : chi2=2.627/6, a0=-1.11, r0=-1.17, E_z=-6.13, S2r=-2.04-3.98i MeV [PASS]
-  3S1_L13_base    : chi2=2.631/6, a0=-1.11, r0=-1.17, E_z=-6.14, S2r=-2.05-3.97i MeV [PASS]
-  3S1_L09_stump   : chi2=3.476/6, a0=-1.34, r0=-0.82, E_z=-6.38, S2r=-2.26-3.19i MeV [PASS]
-  3SD_L07_base    : chi2=2.629/6, a0=-1.09, r0=-1.22, E_z=-6.15, S2r=-1.71-4.32i MeV [PASS]
-  3SD_L09_base    : chi2=2.699/6, a0=-1.13, r0=-1.02, E_z=-6.28, S2r=-1.98-4.19i MeV [PASS]
-  3SD_L11_base    : chi2=2.726/6, a0=-1.14, r0=-0.95, E_z=-6.33, S2r=-2.08-4.11i MeV [PASS]
-  3SD_L09_g50     : chi2=2.858/6, a0=-1.15, r0=-0.78, E_z=-6.78, S2r=-2.56-4.22i MeV [PASS]
-  3SD_L09_stump   : chi2=3.605/6, a0=-1.37, r0=-0.67, E_z=-6.54, S2r=-2.42-3.39i MeV [PASS]
-  Coupled BB*-B*B* (rho=0.00): chi2=2.838/5, E_z=-6.49, S2r=-2.38-4.12i MeV [PASS]
-  Coupled BB*-B*B* (rho=0.50): chi2=3.821/5, E_z=-6.74, S2r=-2.93-3.15i MeV [PASS]
+[3] MULTI-FRAMEWORK FITS AT m_pi = m_eta8 = 420 MeV (ERE vs SU(3) pi+eta_8 N/D & ChEFT)
+  Model 0 Naive ERE [Baseline (rho_stat=0.00)]: chi2=3.748/6 (p=0.71), a0=-1.316(0.575)(0.530) fm, r0=+0.159(0.497)(0.317) fm, E_v=-3.72 MeV
+  Model 0 Naive ERE [Stump-matched (rho_stat=0.50)]: chi2=5.157/6 (p=0.52), a0=-1.699(0.795)(0.709) fm, r0=+0.252(0.367)(0.245) fm, E_v=-2.18 MeV
+  Model 1 N/D [0,1] (rho=0.00): chi2=2.829/6 (dchi2=-0.919), a0=-1.13, r0=-0.88, Ez=-6.55, S2r=-2.56-3.94i MeV [PASS]
+  Model 1 N/D [0,1] (rho=0.50): chi2=3.839/6 (dchi2=-1.318), a0=-1.39, r0=-0.54, Ez=-6.81, S2r=-2.78-2.92i MeV [PASS]
+  3S1_L07_base   : chi2=2.663/6, a0=-1.10, r0=-1.15, E_z=-6.31, S2r=-2.13-4.13i MeV [PASS]
+  3S1_L09_base   : chi2=2.705/6, a0=-1.12, r0=-1.03, E_z=-6.39, S2r=-2.27-4.00i MeV [PASS]
+  3S1_L11_base   : chi2=2.715/6, a0=-1.13, r0=-1.01, E_z=-6.41, S2r=-2.30-3.97i MeV [PASS]
+  3S1_L13_base   : chi2=2.718/6, a0=-1.13, r0=-1.00, E_z=-6.41, S2r=-2.31-3.97i MeV [PASS]
+  3S1_L09_stump  : chi2=3.611/6, a0=-1.37, r0=-0.68, E_z=-6.65, S2r=-2.51-3.08i MeV [PASS]
+  3SD_L07_base   : chi2=2.702/6, a0=-1.10, r0=-1.08, E_z=-6.40, S2r=-1.97-4.36i MeV [PASS]
+  3SD_L09_base   : chi2=2.774/6, a0=-1.14, r0=-0.90, E_z=-6.52, S2r=-2.24-4.21i MeV [PASS]
+  3SD_L11_base   : chi2=2.800/6, a0=-1.15, r0=-0.84, E_z=-6.56, S2r=-2.34-4.14i MeV [PASS]
+  3SD_L09_g50    : chi2=2.926/6, a0=-1.17, r0=-0.68, E_z=-6.99, S2r=-2.85-4.20i MeV [PASS]
+  3SD_L09_stump  : chi2=3.721/6, a0=-1.40, r0=-0.57, E_z=-6.77, S2r=-2.71-3.30i MeV [PASS]
+  Coupled BB*-B*B* (rho=0.00): chi2=2.888/5, E_z=-6.68, S2r=-2.59-4.14i MeV [PASS]
+  Coupled BB*-B*B* (rho=0.50): chi2=3.896/5, E_z=-6.92, S2r=-3.16-3.05i MeV [PASS]
 
-[4] DIRECT 3D CUBIC-BOX PLANE-WAVE FINITE-VOLUME vs LUSCHER QC
-  B450 [000] T1+ (11 O_h shells): q2_PW=-0.013652 vs q2_Luscher=-0.013632 | diff=-0.000020 GeV^2 (-3.7 keV) [PASS]
-  N202 [000] T1+ (18 O_h shells): q2_PW=-0.008231 vs q2_Luscher=-0.008249 | diff=+0.000018 GeV^2 (+3.3 keV) [PASS]
+[4] DIRECT 3D CUBIC-BOX PLANE-WAVE FINITE-VOLUME vs LUSCHER QC (SU(3) pi+eta_8)
+  B450 [000] T1+ (11 O_h shells): q2_PW=-0.014084 vs q2_Luscher=-0.013964 | diff=-0.000120 GeV^2 (-22.1 keV, 82x < stat err) [PASS]
+  N202 [000] T1+ (18 O_h shells): q2_PW=-0.008370 vs q2_Luscher=-0.008394 | diff=+0.000024 GeV^2 (+4.4 keV, 221x < stat err) [PASS]
 
-[5] EXPLICIT TWO-POLE COEXISTENCE (DEEP COMPACT T_bb + SHALLOW MOLECULAR T_bb')
-  m_pi=420: chi2_8=2.567/6 | Deep T_bb=-55.00 MeV (P_comp=0.930) | S2 res=-1.85-4.06i MeV [PASS]
-  m_pi=135 (same E0):  S1=[-55.80 (P_comp=0.910), -0.687 (P_mol=0.961)] MeV [PASS]
-  m_pi=135 (deep -98): S1=[-98.33 (P_comp=0.967), -1.856 (P_mol=0.984)] MeV [PASS]
+[5] ILLUSTRATIVE TWO-POLE COUPLED-CHANNEL MODEL (NOT A DEMONSTRATION; SENSITIVITY SCAN)
+  gT=0.15 GeV^-1/2 (E0=-53.04 MeV): 420 chi2_8=2.686/6 | deep=-55.00 MeV (Pc=0.975) | S2r=-2.21-4.02i MeV [PASS]
+    dE0=  +0 MeV -> [pi-only] deep=-55.24 (Pc=0.969), shallow=-0.432 (Pmol=0.989) | [pi+eta] deep=-55.29, shallow=-0.943 (Pmol=0.984) MeV
+    dE0= -30 MeV -> [pi-only] deep=-84.59 (Pc=0.985), shallow=-0.674 (Pmol=0.994) | [pi+eta] deep=-84.61, shallow=-1.259 (Pmol=0.993) MeV
+    dE0= -45 MeV -> [pi-only] deep=-99.39 (Pc=0.989), shallow=-0.747 (Pmol=0.996) | [pi+eta] deep=-99.41, shallow=-1.351 (Pmol=0.995) MeV
+  gT=0.25 GeV^-1/2 (E0=-49.36 MeV): 420 chi2_8=2.648/6 | deep=-55.00 MeV (Pc=0.929) | S2r=-2.09-4.08i MeV [PASS]
+    dE0=  +0 MeV -> [pi-only] deep=-55.68 (Pc=0.912), shallow=-0.264 (Pmol=0.973) | [pi+eta] deep=-55.82, shallow=-0.674 (Pmol=0.961) MeV
+    dE0= -30 MeV -> [pi-only] deep=-83.81 (Pc=0.956), shallow=-0.967 (Pmol=0.982) | [pi+eta] deep=-83.89, shallow=-1.576 (Pmol=0.978) MeV
+    dE0= -45 MeV -> [pi-only] deep=-98.25 (Pc=0.967), shallow=-1.209 (Pmol=0.986) | [pi+eta] deep=-98.30, shallow=-1.865 (Pmol=0.983) MeV
+  gT=0.35 GeV^-1/2 (E0=-43.34 MeV): 420 chi2_8=2.578/6 | deep=-55.00 MeV (Pc=0.855) | S2r=-1.85-4.16i MeV [PASS]
+    dE0=  +0 MeV -> [pi-only] deep=-56.36 (Pc=0.824), shallow=-0.064 (Pmol=0.968) | [pi+eta] deep=-56.64, shallow=-0.308 (Pmol=0.939) MeV
+    dE0= -30 MeV -> [pi-only] deep=-82.53 (Pc=0.909), shallow=-1.518 (Pmol=0.956) | [pi+eta] deep=-82.68, shallow=-2.139 (Pmol=0.950) MeV
+    dE0= -45 MeV -> [pi-only] deep=-96.33 (Pc=0.931), shallow=-2.113 (Pmol=0.965) | [pi+eta] deep=-96.45, shallow=-2.811 (Pmol=0.960) MeV
 
-[6] CHIRAL EXTRAPOLATION (m_pi: 420 -> 135 MeV) & CORRELATED BOOTSTRAP (N=60)
-  3S1_L07_base   -> m_pi=135 (D2=0): a0=+4.74 fm, Sheet I E_B' = -0.341 MeV [PASS]
-  3S1_L09_base   -> m_pi=135 (D2=0): a0=+2.83 fm, Sheet I E_B' = -1.106 MeV [PASS]
-    D2 naturalness [3S1_L09, dC0=-1.0 GeV^-2]: Sheet I E_B'=-3.794 MeV
-    D2 naturalness [3S1_L09, dC0=+0.5 GeV^-2]: Sheet I E_B'=-0.285 MeV
-    D2 naturalness [3S1_L09, dC0=+0.9 GeV^-2]: Sheet I E_B'=-0.001 MeV
-    D2 naturalness [3S1_L09, dC0=+1.5 GeV^-2]: Sheet II res=-0.34-0.75i MeV
-  3S1_L11_base   -> m_pi=135 (D2=0): a0=+2.32 fm, Sheet I E_B' = -1.815 MeV [PASS]
-  3S1_L13_base   -> m_pi=135 (D2=0): a0=+2.16 fm, Sheet I E_B' = -2.202 MeV [PASS]
-  3SD_L07_base   -> m_pi=135 (D2=0): a0=+2.21 fm, Sheet I E_B' = -2.586 MeV [PASS]
-  3SD_L09_base   -> m_pi=135 (D2=0): a0=+1.63 fm, Sheet I E_B' = -6.505 MeV [PASS]
-    D2 naturalness [3SD_L09, dC0=-1.0 GeV^-2]: Sheet I E_B'=-9.495 MeV
-    D2 naturalness [3SD_L09, dC0=+1.0 GeV^-2]: Sheet I E_B'=-4.111 MeV
-    D2 naturalness [3SD_L09, dC0=+2.5 GeV^-2]: Sheet I E_B'=-1.634 MeV
-  3SD_L11_base   -> m_pi=135 (D2=0): a0=+1.35 fm, Sheet I E_B' = -12.107 MeV [PASS]
-  MC Bootstrap 3S1-3D1 [base, N=60]: m_pi=420 P(Res)=90.0%, P(Virt)=10.0%, P(Bound)=0.0%
-    E_res(420) = (-1.97 +1.88/-1.12) + i(-4.56 +1.81/-1.48) MeV
-    m_pi=135 (D2=0): P(Bound)=100.0%, E_B' = -6.61 (+1.52/-0.81) MeV [PASS]
-  MC Bootstrap 3S1-3D1 [stump, N=60]: m_pi=420 P(Res)=90.0%, P(Virt)=10.0%, P(Bound)=0.0%
-    E_res(420) = (-2.26 +1.16/-2.00) + i(-4.06 +1.94/-1.68) MeV
-    m_pi=135 (D2=0): P(Bound)=100.0%, E_B' = -6.59 (+1.39/-1.19) MeV [PASS]
+[6] CHIRAL EXTRAPOLATION (420 [SU(3) pi+eta_8] -> 135 MeV), D2 SCAN & CONDITIONAL BOOTSTRAPS
+  3S1_L07_base  -> 135 (D2=0): [pi-only] a0=+10.13 fm, E_B'=-0.070 MeV | [pi+phys eta] a0=+4.91 fm, E_B'=-0.315 MeV [PASS]
+  3S1_L09_base  -> 135 (D2=0): [pi-only] a0=+3.84 fm, E_B'=-0.534 MeV | [pi+phys eta] a0=+2.83 fm, E_B'=-1.100 MeV [PASS]
+    D2 naturalness [3S1_L09 pi-only, dC0=-1.0 GeV^-2]: Sheet I E_B'=-2.924 MeV
+    D2 naturalness [3S1_L09 pi-only, dC0=-0.5 GeV^-2]: Sheet I E_B'=-1.550 MeV
+    D2 naturalness [3S1_L09 pi-only, dC0=+0.4 GeV^-2]: Sheet I E_B'=-0.065 MeV
+    D2 naturalness [3S1_L09 pi-only, dC0=+0.6 GeV^-2]: Sheet II virt=-0.688 MeV
+    D2 naturalness [3S1_L09 pi-only, dC0=+1.0 GeV^-2]: Sheet II res=-0.31-0.53i MeV
+    D2 naturalness [3S1_L09 pi-only, dC0=+1.5 GeV^-2]: Sheet II res=-0.47-1.44i MeV
+  3S1_L11_base  -> 135 (D2=0): [pi-only] a0=+2.86 fm, E_B'=-1.055 MeV | [pi+phys eta] a0=+2.29 fm, E_B'=-1.879 MeV [PASS]
+  3S1_L13_base  -> 135 (D2=0): [pi-only] a0=+2.55 fm, E_B'=-1.403 MeV | [pi+phys eta] a0=+2.09 fm, E_B'=-2.388 MeV [PASS]
+  3SD_L07_base  -> 135 (D2=0): [pi-only] a0=+2.26 fm, E_B'=-2.403 MeV | [pi+phys eta] a0=+2.20 fm, E_B'=-2.594 MeV [PASS]
+  3SD_L09_base  -> 135 (D2=0): [pi-only] a0=+1.61 fm, E_B'=-6.738 MeV | [pi+phys eta] a0=+1.61 fm, E_B'=-6.700 MeV [PASS]
+    D2 naturalness [3SD_L09 pi-only, dC0=-1.0 GeV^-2]: Sheet I E_B'=-9.775 MeV
+    D2 naturalness [3SD_L09 pi-only, dC0=+1.0 GeV^-2]: Sheet I E_B'=-4.295 MeV
+    D2 naturalness [3SD_L09 pi-only, dC0=+2.5 GeV^-2]: Sheet I E_B'=-1.745 MeV
+    D2 naturalness [3SD_L09 pi-only, dC0=+3.5 GeV^-2]: Sheet I E_B'=-0.728 MeV
+  3SD_L11_base  -> 135 (D2=0): [pi-only] a0=+1.31 fm, E_B'=-13.431 MeV | [pi+phys eta] a0=+1.32 fm, E_B'=-12.681 MeV [PASS]
+  Unitary crossing (1/a0=0) [3S1_L09_base, pi-only]: m_pi* = 197.6 MeV [PASS]
+  Unitary crossing (1/a0=0) [3S1_L09_base, pi+GMO-eta]: m_pi* = 240.4 MeV [PASS]
+  Unitary crossing (1/a0=0) [3SD_L09_base, pi-only]: m_pi* = 328.7 MeV [PASS]
+  Unitary crossing (1/a0=0) [3SD_L09_base, pi+GMO-eta]: m_pi* = 327.2 MeV [PASS]
+  Conditional MC [3SD base, N=60]: m_pi=420 P(Res)=96.7%, P(Virt)=1.7%, P(Bound)=1.7%
+    E_res(420) = (-2.40 +1.89/-2.32) + i(-4.42 +1.81/-1.64) MeV
+    135 (D2=0) [pi-only]: P(Bnd)=100.0%, E_B'=-6.84 (+1.47/-0.80) MeV | [pi+eta]: P(Bnd)=100.0%, E_B'=-6.81 (+1.54/-0.81) MeV [PASS]
+  Conditional MC [3SD stump, N=60]: m_pi=420 P(Res)=95.0%, P(Virt)=5.0%, P(Bound)=0.0%
+    E_res(420) = (-2.81 +1.50/-3.16) + i(-3.97 +1.71/-1.81) MeV
+    135 (D2=0) [pi-only]: P(Bnd)=100.0%, E_B'=-6.84 (+1.37/-1.15) MeV | [pi+eta]: P(Bnd)=100.0%, E_B'=-6.78 (+1.40/-1.23) MeV [PASS]
+  Conditional MC [3S1 base, N=60]: m_pi=420 P(Res)=86.7%, P(Virt)=13.3%, P(Bound)=0.0%
+    E_res(420) = (-2.28 +1.82/-0.45) + i(-4.55 +2.11/-1.79) MeV
+    135 (D2=0) [pi-only]: P(Bnd)=93.3%, E_B'=-0.58 (+0.41/-0.47) MeV | [pi+eta]: P(Bnd)=100.0%, E_B'=-1.14 (+0.65/-0.60) MeV [PASS]
+  Conditional MC [3S1 stump, N=60]: m_pi=420 P(Res)=81.7%, P(Virt)=18.3%, P(Bound)=0.0%
+    E_res(420) = (-2.43 +1.11/-0.64) + i(-4.07 +2.51/-1.94) MeV
+    135 (D2=0) [pi-only]: P(Bnd)=95.0%, E_B'=-0.66 (+0.51/-0.63) MeV | [pi+eta]: P(Bnd)=100.0%, E_B'=-1.20 (+0.75/-0.69) MeV [PASS]
 
 [7] PHYSICAL THRESHOLDS & CONSTRUCTIVE ISOVECTOR XEFT M1 RADIATIVE DECAY WIDTH
   bb ubar dbar: strong B^- Bbar^*0 = 10604.05 MeV | rad B^- Bbar^0 gamma = 10558.99 MeV (gap = -45.06 MeV)
   bb ubar sbar: strong Bbar_s^0 B*- = 10691.59 MeV (B^- Bbar_s^*0 = 10694.74 MeV) | rad B^- Bbar_s^0 gamma = 10646.22 MeV (gap = -45.37 MeV)
-  Alexandrou et al. (2404.03588) T_bbs central mass = 10664.74 MeV -> +18.52 MeV ABOVE B^- Bbar_s^0 gamma (straddling threshold within +11/-31 MeV sys)!
+  Alexandrou et al. (2404.03588) T_bbs central mass = 10664.74 MeV -> +18.52 MeV ABOVE B^- Bbar_s^0 gamma (straddling within +11/-31 MeV sys)
   XEFT M1 free-limit theorem (E_B'=1e-6 MeV): 0.3107 keV vs 0.5*(G_B*0+G_B*+) = 0.3123 keV (err=0.51%) [PASS]
   E_B' =  0.1 MeV: Gamma(T_bb'^- -> B^- Bbar^0 gamma) = 0.425 keV (incoherent 0.255 keV, enhancement 1.67x) [PASS]
   E_B' =  0.5 MeV: Gamma(T_bb'^- -> B^- Bbar^0 gamma) = 0.358 keV (incoherent 0.197 keV, enhancement 1.82x) [PASS]
@@ -78,7 +103,7 @@ PC-001487 INDEPENDENT VERIFICATION SUITE
   E_B' =  2.0 MeV: Gamma(T_bb'^- -> B^- Bbar^0 gamma) = 0.219 keV (incoherent 0.117 keV, enhancement 1.86x) [PASS]
   E_B' =  6.0 MeV: Gamma(T_bb'^- -> B^- Bbar^0 gamma) = 0.088 keV (incoherent 0.047 keV, enhancement 1.88x) [PASS]
 
-================================================================================
+====================================================================================
 ALL VERIFICATION ASSERTIONS PASSED!
-SUMMARY_JSON: {"E_lhc_BBstar_420_MeV": -8.084, "E_lhc_BBstar_phys_pi0_MeV": -0.763, "chiral_3S1_L09_EB_MeV": -1.106, "chiral_3SD_L09_EB_MeV": -6.505, "eft_3S1_L09_base_Eres_MeV": [-2.01, -4.0], "eft_3S1_L09_base_chi2": 2.619, "eft_3SD_L09_base_Eres_MeV": [-1.98, -4.19], "eft_3SD_L09_base_chi2": 2.699, "eft_3SD_L09_stump_Eres_MeV": [-2.42, -3.39], "eft_3SD_L09_stump_chi2": 3.605, "eft_coupled_base_chi2": 2.838, "eft_coupled_stump_chi2": 3.821, "ere_base_chi2": 3.748, "ere_stump_chi2": 5.157, "ewald_lambda_spread_GeV": 4.163336342344337e-17, "fig613_fig614_roundtrip_max_diff": 4.2248614508744176e-05, "fv_pw_bias_B450_keV": -3.74, "fv_pw_bias_N202_keV": 3.35, "mc_base_EB_135_med_MeV": -6.61, "mc_base_Eres_420_med_MeV": [-1.97, -4.56], "mc_base_P_bound_135_pct": 100.0, "mc_base_P_res_420_pct": 90.0, "mc_base_P_virt_420_pct": 10.0, "mc_stump_EB_135_med_MeV": -6.59, "mc_stump_Eres_420_med_MeV": [-2.26, -4.06], "mc_stump_P_bound_135_pct": 100.0, "mc_stump_P_res_420_pct": 90.0, "mc_stump_P_virt_420_pct": 10.0, "nd01_base_Eres_MeV": [-2.32, -3.96], "nd01_base_Ezero_MeV": -6.29, "nd01_base_chi2": 2.75, "nd01_stump_Eres_MeV": [-2.55, -3.04], "nd01_stump_chi2": 3.721, "runtime_s": 131.67, "stump_red_squares_max_resid_GeV": 1.0325335743327502e-05, "stump_unrounded_a0_fm": -1.6835, "stump_unrounded_r0_fm": 0.3828, "twopole_135_phys_deep_MeV": -98.33, "twopole_135_phys_shallow_MeV": -1.856, "twopole_135_shallow_Pmol": 0.984, "twopole_420_Eres_MeV": [-1.85, -4.06], "twopole_420_chi2": 2.567, "xeft_interference_enh_2MeV": 1.864, "xeft_rad_1MeV_keV": 0.296, "xeft_rad_2MeV_keV": 0.219, "xeft_rad_6MeV_keV": 0.088, "xi_ope_BBstar_420": 2.0499, "xi_ope_BBstar_phys_pi0": 0.7791, "xi_ope_DDstar_280": 0.3772, "xi_ratio_BB420_to_DD280": 5.43}
-================================================================================
+SUMMARY_JSON: {"E_lhc_BBstar_420_MeV": -8.084, "E_lhc_BBstar_phys_eta_MeV": -14.06, "E_lhc_BBstar_phys_pi0_MeV": -0.763, "chiral_3S1_L09_pe_EB_MeV": -1.1, "chiral_3S1_L09_pi_EB_MeV": -0.534, "chiral_3SD_L09_pe_EB_MeV": -6.7, "chiral_3SD_L09_pi_EB_MeV": -6.738, "eft_3S1_L09_base_Eres_MeV": [-2.27, -4.0], "eft_3S1_L09_base_chi2": 2.705, "eft_3S1_L09_stump_Eres_MeV": [-2.51, -3.08], "eft_3S1_L09_stump_chi2": 3.611, "eft_3SD_L09_base_Eres_MeV": [-2.24, -4.21], "eft_3SD_L09_base_chi2": 2.774, "eft_3SD_L09_stump_Eres_MeV": [-2.71, -3.3], "eft_3SD_L09_stump_chi2": 3.721, "eft_coupled_base_Eres_MeV": [-2.59, -4.14], "eft_coupled_base_chi2": 2.888, "eft_coupled_stump_Eres_MeV": [-3.16, -3.05], "eft_coupled_stump_chi2": 3.896, "ere_base_chi2": 3.748, "ere_base_pval": 0.71, "ere_stump_chi2": 5.157, "ere_stump_pval": 0.52, "ewald_lambda_spread_GeV": 4.163336342344337e-17, "fig613_fig614_roundtrip_max_diff": 4.2248614508744176e-05, "fv_pw_bias_B450_keV": -22.14, "fv_pw_bias_N202_keV": 4.41, "mc_3S1_base_EB_135_pe_med_MeV": -1.14, "mc_3S1_base_EB_135_pi_med_MeV": -0.58, "mc_3S1_base_Eres_420_med_MeV": [-2.28, -4.55], "mc_3S1_base_P_bnd_135_pi_pct": 93.3, "mc_3S1_base_P_bnd_420_pct": 0.0, "mc_3S1_base_P_res_420_pct": 86.7, "mc_3S1_base_P_virt_420_pct": 13.3, "mc_3S1_stump_EB_135_pe_med_MeV": -1.2, "mc_3S1_stump_EB_135_pi_med_MeV": -0.66, "mc_3S1_stump_Eres_420_med_MeV": [-2.43, -4.07], "mc_3S1_stump_P_bnd_135_pi_pct": 95.0, "mc_3S1_stump_P_bnd_420_pct": 0.0, "mc_3S1_stump_P_res_420_pct": 81.7, "mc_3S1_stump_P_virt_420_pct": 18.3, "mc_3SD_base_EB_135_pe_med_MeV": -6.81, "mc_3SD_base_EB_135_pi_med_MeV": -6.84, "mc_3SD_base_Eres_420_med_MeV": [-2.4, -4.42], "mc_3SD_base_P_bnd_135_pi_pct": 100.0, "mc_3SD_base_P_bnd_420_pct": 1.7, "mc_3SD_base_P_res_420_pct": 96.7, "mc_3SD_base_P_virt_420_pct": 1.7, "mc_3SD_stump_EB_135_pe_med_MeV": -6.78, "mc_3SD_stump_EB_135_pi_med_MeV": -6.84, "mc_3SD_stump_Eres_420_med_MeV": [-2.81, -3.97], "mc_3SD_stump_P_bnd_135_pi_pct": 100.0, "mc_3SD_stump_P_bnd_420_pct": 0.0, "mc_3SD_stump_P_res_420_pct": 95.0, "mc_3SD_stump_P_virt_420_pct": 5.0, "nd01_base_Eres_MeV": [-2.56, -3.94], "nd01_base_Ezero_MeV": -6.55, "nd01_base_chi2": 2.829, "nd01_stump_Eres_MeV": [-2.78, -2.92], "nd01_stump_Ezero_MeV": -6.81, "nd01_stump_chi2": 3.839, "runtime_s": 24.03, "stump_unrounded_a0_fm": -1.6835, "stump_unrounded_r0_fm": 0.3828, "su3_flavor_algebra_err": 4.440892098500626e-16, "twopole_135_g25_dE45_pe_shallow_MeV": -1.865, "twopole_135_g25_dE45_pi_Pmol": 0.986, "twopole_135_g25_dE45_pi_deep_MeV": -98.25, "twopole_135_g25_dE45_pi_shallow_MeV": -1.209, "twopole_420_g25_Eres_MeV": [-2.09, -4.08], "twopole_420_g25_chi2": 2.648, "unitary_mpi_3S1_pi_GMO_eta_MeV": 240.4, "unitary_mpi_3S1_pi_only_MeV": 197.6, "unitary_mpi_3SD_pi_GMO_eta_MeV": 327.2, "unitary_mpi_3SD_pi_only_MeV": 328.7, "xeft_interference_enh_2MeV": 1.864, "xeft_rad_0p5MeV_keV": 0.358, "xeft_rad_1MeV_keV": 0.296, "xeft_rad_2MeV_keV": 0.219, "xeft_rad_6MeV_keV": 0.088, "xi_ope_BBstar_phys_pi0": 0.7791, "xi_ope_DDstar_280": 0.3772, "xi_ps_BBstar_420_g50_su3": 1.412, "xi_ps_BBstar_420_su3": 1.8222, "xi_ratio_BB420su3_to_DD280": 4.83}
+====================================================================================

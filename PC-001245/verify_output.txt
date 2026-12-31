@@ -1,51 +1,86 @@
 ==============================================================================
-SUITE 1: BASELINE 2603.24228 REPRODUCTION & SI EQ. (S10) ERRATUM
+SUITE 1: BASELINE 2603.24228, NON-IDEAL THETA DIAGNOSIS & DARUS-3339 AUDIT
 ==============================================================================
-  2000 * sum(L_sim(2000K)) = 1.08650e-06 cm^2/s vs Fig.3a lambda_1 = 1.08660e-06 cm^2/s (MATCH!)
-  Zhang 2025 W harmonic Vineyard nu_qh(1700..3400K) = 20.68 +/- 0.64 THz
-  Forslund 2023 S_eff(Tm) = c*Tm/kB across [V, Ta, Mo, W]: [4.21, 4.23, 4.033, 4.345] (mean 4.204 +/- 0.112 kB)
-  Cross-check Cr TDEP (2112.10866): homologous S_eff(1200K) = 2.31 kB vs TDEP 2.25 kB
-  2603.24228 SI Eq.(S10) literal (F=f0/(1-f0)): LAA=1.4802, LAB=0.2040, LBB=0.4592
-  Corrected M0=2*f0/(1-f0) (=Manning exact)   : LAA=1.8701, LAB=0.1260, LBB=0.4748
+  2000 * sum(L_sim(2000K)) = 1.08650e-06 cm^2/s vs Fig.3a lambda_1 = 1.08660e-06 cm^2/s
+  Extracted baseline x_Va^(0)(2000K) = 5.520e-08 (cross-check <D*_i>/(D*_Va*x_Va) = 0.7279 vs f0=0.7272)
+  Ideal Theta D^(0) eigenvalues : [1.0865e-06, 7.5731e-14, 6.5263e-14, 4.7244e-14, 3.5443e-14, 1.4941e-14]
+  Actual Fig.3a D^(0) eigvals   : [1.0866e-06, 8.6717e-14, 7.1163e-14, 4.4964e-14, 1.7326e-14, 1.2424e-14]
+  Non-ideality ratios act/ideal : [1.0001, 1.1451, 1.0904, 0.9517, 0.4888, 0.8315]
+  Baseline lam2/lam6            : ideal=5.0686 vs actual Fig.3a=6.9798 (+37.7%)
+  Spectrum-matched SPD Theta_chem eigenvalues: [2.792, 4.897, 5.689, 6.0, 6.548, 6.923] (exact Fig.3a match < 1e-8)
+
+  DaRUS-4564 W Source_Data cross-check (Fig. 3a,b vs Fig. 6a DFT_full):
+    T=1700K: D_calc=2.9640e-16 vs Fig.6a=2.9640e-16 cm^2/s (ratio=1.0000)
+    T=2100K: D_calc=2.8882e-13 vs Fig.6a=2.8280e-13 cm^2/s (ratio=0.9792)
+    T=2500K: D_calc=3.1573e-11 vs Fig.6a=3.1570e-11 cm^2/s (ratio=0.9999)
+    T=3000K: D_calc=4.5564e-09 vs Fig.6a=4.5570e-09 cm^2/s (ratio=1.0001)
+    T=3400K: D_calc=1.2390e-07 vs Fig.6a=1.2390e-07 cm^2/s (ratio=1.0000)
+  Zhang DaRUS-4564 W harmonic Vineyard nu_qh(1700..3400K) = 20.69 +/- 0.64 THz
+  Zhang DaRUS-4564 dGm_ahel (tau^2,tau^4) fit: c2=-0.00412, c4=-0.29276 eV (RMSE=7.4 meV)
+
+  DaRUS-3339 homologous S_eff(Tm) = c_f * Tm / kB across [V, Ta, Mo, W]:
+    Consistent PBE (2140, 3000, 2750, 3349 K) [PRIMARY]   : [3.852, 3.6, 3.575, 3.684] -> 3.678 +/- 0.108 kB (CV=2.95%)
+    Forslund Tab.II (2154, 3000, 2750, 3349 K)            : [3.877, 3.6, 3.575, 3.684] -> 3.684 +/- 0.119 kB (CV=3.22%)
+    Consistent Exp (2183, 3290, 2895, 3687 K)             : [3.929, 3.948, 3.763, 4.056] -> 3.924 +/- 0.105 kB (CV=2.66%)
+    Old table limits (2339, 3525, 3102, 3950 K = 15/14)   : [4.21, 4.23, 4.033, 4.345] -> 4.204 +/- 0.112 kB (CV=2.66%)
+    Old mixed (2339, 3525, 3102, 3349 K)                  : [4.21, 4.23, 4.033, 3.684] -> 4.039 +/- 0.219 kB (CV=5.42%)
+  Zhang (8-pt TSTI) vs Forslund (2-pt quad) W at 3349 K: dGf=-1.1808 (4.092 kB) vs -1.0632 eV (3.684 kB), diff=-0.1176 eV
+
+  2603.24228 SI Eq.(S10) erratum check (xA=0.5, wA/wB=5):
+    Literal F=f0/(1-f0): LAA=1.4802, LAB=0.2040, LBB=0.4592
+    True  M0=2f0/(1-f0): LAA=1.8701, LAB=0.1260, LBB=0.4748
+    Errors of literal S10: LAA -20.9%, LAB +61.9%
 
 ==============================================================================
-SUITE 2: EFFECT 1 — ZERO-FREE-PARAM Mo-W BENCHMARK, VCrNbMoTaW, NON-CANCELLATION
+SUITE 2: EFFECT 1 — PURE W, CONDITIONAL Mo-W & VCrNbMoTaW, THETA INVARIANCE
 ==============================================================================
-  Mo-W 2173 K benchmark (ZERO empirical parameters):
-    Pure W (x_Mo->0): R_W = 407.0x -> D* = 3.237e-13 cm^2/s (expt 6.40e-13, raw kMC 7.955e-16)
-    Pure Mo (x_Mo=1): R_Mo= 740.7x -> D* = 2.884e-11 cm^2/s (expt 1.80e-11, raw kMC 3.893e-14)
+  Pure bcc W (published DaRUS-4564 Source_Data.xlsx, Tm_PBE = 3349 K):
+    T=1700K (tau=0.51): R_qh=  42.4x, R_qh+ah= 154.0x, R_full=  249.2x (ah=3.63x, el=1.62x, R_lam1=23.5x)
+    T=2100K (tau=0.63): R_qh=  45.2x, R_qh+ah= 179.5x, R_full=  370.1x (ah=3.97x, el=2.06x, R_lam1=27.1x)
+    T=2500K (tau=0.75): R_qh=  45.6x, R_qh+ah= 216.4x, R_full=  491.4x (ah=4.75x, el=2.27x, R_lam1=32.6x)
+    T=3000K (tau=0.90): R_qh=  44.2x, R_qh+ah= 366.9x, R_full= 1495.1x (ah=8.31x, el=4.08x, R_lam1=45.4x)
+    T=3400K (tau=1.02): R_qh=  42.6x, R_qh+ah= 771.6x, R_full= 4199.6x (ah=18.11x, el=5.44x, R_lam1=65.0x)
 
-  Equiatomic VCrNbMoTaW (Tm_ROM_PBE = 2874.2 K, Tm_ROM_exp = 2831.0 K, nu_qh = 24.64 THz):
-  T(K) | tau  | f_exp | f_qh(L) | f_qh+ah(L) | f_full(L) [1-sigma range]    | f_full(lam1) | Q_app(eV) | x_Va_0K  | x_Va_full
-  2000 | 0.70 | 1.118 |    53.6 |      265.3 |     756.7 [ 444.0.. 1289.5] |         40.6 |    4.791  | 5.66e-08 | 1.06e-06
-  2250 | 0.78 | 1.127 |    53.1 |      329.4 |    1319.3 [ 709.2.. 2454.2] |         49.1 |    5.039  | 3.26e-07 | 8.76e-06
-  2500 | 0.87 | 1.135 |    52.3 |      486.2 |    2366.4 [1293.4.. 4329.5] |         61.1 |    5.333  | 1.32e-06 | 5.13e-05
-  2750 | 0.96 | 1.144 |    51.2 |      787.5 |    4367.1 [2390.9.. 7976.8] |         78.2 |    5.677  | 4.16e-06 | 2.33e-04
-  2874 | 1.00 | 1.148 |    50.6 |     1012.8 |    5980.7 [3219.7..11109.3] |         89.3 |    5.867  | 6.83e-06 | 4.57e-04
+  Mo-W 2173 K benchmark (W exact published TSTI; Mo conditional on W-rescaled dGm):
+    Direct PBE T=2173K : W R= 391.8x -> 3.115e-13 (expt 6.40e-13, ratio 0.49); Mo R= 769.1x -> 2.994e-11 (expt 1.80e-11, ratio 1.66)
+    Homol tau=2173/Tm_e: W R= 330.8x -> 2.630e-13 (expt 6.40e-13, ratio 0.41); Mo R= 619.8x -> 2.413e-11 (expt 1.80e-11, ratio 1.34)
 
-  Pure bcc W (exact Zhang 2025 TSTI, Tm_PBE = 3349 K):
-    T=1700K (tau=0.51): R_qh=  42.4x, R_qh+ah= 154.2x, R_full=  249.3x (ah=3.63x, el=1.62x)
-    T=2100K (tau=0.63): R_qh=  45.2x, R_qh+ah= 186.1x, R_full=  384.0x (ah=4.12x, el=2.06x)
-    T=2500K (tau=0.75): R_qh=  45.6x, R_qh+ah= 225.8x, R_full=  512.8x (ah=4.96x, el=2.27x)
-    T=3000K (tau=0.90): R_qh=  44.1x, R_qh+ah= 419.4x, R_full= 1708.3x (ah=9.51x, el=4.07x)
-    T=3400K (tau=1.02): R_qh=  42.6x, R_qh+ah= 938.2x, R_full= 5106.0x (ah=22.03x, el=5.44x)
+  Equiatomic VCrNbMoTaW CONDITIONAL estimates (Tm_ROM_PBE = 2689.8 K, nu_qh = 23.83 THz):
+  T(K) | tau  | f_exp | f_qh(L) | f_qh+ah(L) | f_full(L) [1-sigma range]    | f_full(lam1) | R_xVa | Q_app(eV) | x_Va_0K  | x_Va_full
+  2000 | 0.74 | 1.116 |    51.6 |      233.6 |     581.6 [ 354.5..  954.1] |         37.8 |  15.4 |    4.741  | 5.52e-08 | 8.50e-07  [dQ=0.696: f=68%, m=31%, exp=1.1%]
+  2250 | 0.84 | 1.127 |    50.7 |      341.7 |     983.7 [ 575.0.. 1683.0] |         45.4 |  21.7 |    4.999  | 3.18e-07 | 6.90e-06  [dQ=0.954: f=62%, m=36%, exp=1.1%]
+  2500 | 0.93 | 1.138 |    49.8 |      530.0 |    1739.3 [ 931.6.. 3247.4] |         57.0 |  30.5 |    5.324  | 1.29e-06 | 3.94e-05  [dQ=1.279: f=58%, m=41%, exp=1.1%]
+  2555 | 0.95 | 1.140 |    49.5 |      597.2 |    1986.0 [1031.8.. 3822.8] |         60.3 |  32.9 |    5.406  | 1.70e-06 | 5.58e-05  [dQ=1.361: f=57%, m=42%, exp=1.0%]
+  2690 | 1.00 | 1.146 |    48.9 |      794.6 |    2770.1 [1339.3.. 5729.6] |         70.0 |  39.6 |    5.622  | 3.14e-06 | 1.24e-04  [dQ=1.577: f=54%, m=45%, exp=1.0%]
 
-  Species-dependent prefactor effects on 6x6 VCrNbMoTaW at 2000 K:
-    Baseline (uniform nu*=1THz) : Nb>V>Ta>Cr>Mo>W   | D*_V/D*_Nb=0.931, D*_Cr/D*_Ta=0.733, lam2/lam6=5.167
-    Pure kinematic mass (m^-1/2): V>Nb>Cr>Ta>Mo>W   | D*_V/D*_Nb=1.103, D*_Cr/D*_Ta=1.153, lam2/lam6=7.740
-    Elastic Debye (Ba/m)^1/2    : V>Nb>Cr>Ta>Mo>W   | D*_V/D*_Nb=1.096, D*_Cr/D*_Ta=1.192, lam2/lam6=6.297
+  Fixed homologous tau scan & melting-point scale sensitivity for VCrNbMoTaW:
+    Primary PBE-ROM (2689.8 K, s=3.678)         : at 2000K R_L= 581.6x; at tau=0.95 R_L=1986.0x (R_xVa=32.9x); at tau=1.00 R_L=2770.1x
+    Cr=2180K PBE-ROM (2661.5 K, s=3.678)        : at 2000K R_L= 607.2x; at tau=0.95 R_L=1986.0x (R_xVa=32.9x); at tau=1.00 R_L=2770.1x
+    Consistent Exp-ROM (2830.8 K, s=3.924)      : at 2000K R_L= 567.7x; at tau=0.95 R_L=2509.9x (R_xVa=41.6x); at tau=1.00 R_L=3544.2x
+    -10% Solidus Dep (2420.9 K, s=3.678)        : at 2000K R_L= 925.9x; at tau=0.95 R_L=1986.0x (R_xVa=32.9x); at tau=1.00 R_L=2770.1x
 
-  B2 MoTa sublattice asymmetry at 3000 K (Xu et al. 2026, arXiv:2605.04969):
+  Exact Theta^chem-independence check for scalar (R_f=15.40, R_m=37.76) at 2000 K:
+    [Ideal Theta                      ]: lam1 ratio rel-err=1.05e-06, max lam2..6 ratio rel-err=7.76e-08
+    [Spectrum-matched non-ideal Theta ]: lam1 ratio rel-err=1.05e-06, max lam2..6 ratio rel-err=9.32e-08
+    [Random rotated non-ideal Theta #0]: lam1 ratio rel-err=1.04e-06, max lam2..6 ratio rel-err=8.92e-08
+
+  Species-dependent prefactor effects on 6x6 VCrNbMoTaW at 2000 K (CONDITIONAL on Theta^chem):
+    Baseline (uniform nu*=1THz) : Nb>V>Ta>Cr>Mo>W   | V/Nb=0.931, Cr/Ta=0.733 | d(lam2/lam6): id=+0.0%, matched=+0.0%, nonideal-ens=[+0.0%..+0.0%]
+    Pure kinematic mass (m^-1/2): V>Nb>Cr>Ta>Mo>W   | V/Nb=1.103, Cr/Ta=1.153 | d(lam2/lam6): id=+49.8%, matched=+50.0%, nonideal-ens=[+31.4%..+52.5%]
+    Elastic Debye (DFT B0)      : V>Nb>Cr>Ta>Mo>W   | V/Nb=1.102, Cr/Ta=1.078 | d(lam2/lam6): id=+19.4%, matched=+19.5%, nonideal-ens=[+5.9%..+22.7%]
+    Elastic Debye (Expt B0)     : V>Nb>Cr>Ta>Mo>W   | V/Nb=1.045, Cr/Ta=1.007 | d(lam2/lam6): id=+13.5%, matched=+13.7%, nonideal-ens=[+1.0%..+15.8%]
+
+  B2 MoTa sublattice asymmetry at 3000 K (Xu et al. 2026, arXiv:2605.04969 Table S3):
     Local vib+el (-0.47 eV) -> x_Va(Ta)/x_Va(Mo) shift = 6.16x; Full B2 (-0.97 eV) -> 42.6x
 
-  Jensen-convexity homologous non-cancellation in eta_Va & eta_D* (relative to pure-element ROM):
-    MoW         (2173K): eta_xVa_anh = 0.960, eta_Va_anh = 0.970, product eta_D*_anh = 0.932
-    NbMo        (2000K): eta_xVa_anh = 0.998, eta_Va_anh = 0.998, product eta_D*_anh = 0.996
-    CrW         (2500K): eta_xVa_anh = 0.776, eta_Va_anh = 0.769, product eta_D*_anh = 0.597
-    VW          (2000K): eta_xVa_anh = 0.818, eta_Va_anh = 0.851, product eta_D*_anh = 0.696
-    CrMoW       (2500K): eta_xVa_anh = 0.845, eta_Va_anh = 0.839, product eta_D*_anh = 0.709
-    VCrNbMoTaW  (2000K): eta_xVa_anh = 0.892, eta_Va_anh = 0.911, product eta_D*_anh = 0.812
-    VCrNbMoTaW  (2500K): eta_xVa_anh = 0.867, eta_Va_anh = 0.859, product eta_D*_anh = 0.745
+  Jensen-convexity homologous non-cancellation in eta_xVa, eta_Va, eta_D* (PBE scale | Exp scale):
+    MoW         (2173K): PBE [eta_xVa=0.975, eta_m=0.978, prod=0.954] | Exp [eta_xVa=0.963, eta_m=0.974, prod=0.938]
+    NbMo        (2000K): PBE [eta_xVa=0.996, eta_m=0.996, prod=0.992] | Exp [eta_xVa=0.998, eta_m=0.999, prod=0.997]
+    CrW         (2500K): PBE [eta_xVa=0.903, eta_m=0.872, prod=0.787] | Exp [eta_xVa=0.790, eta_m=0.744, prod=0.587]
+    VW          (2000K): PBE [eta_xVa=0.872, eta_m=0.878, prod=0.766] | Exp [eta_xVa=0.829, eta_m=0.860, prod=0.713]
+    CrMoW       (2500K): PBE [eta_xVa=0.933, eta_m=0.912, prod=0.851] | Exp [eta_xVa=0.854, eta_m=0.821, prod=0.701]
+    VCrNbMoTaW  (2000K): PBE [eta_xVa=0.941, eta_m=0.943, prod=0.887] | Exp [eta_xVa=0.899, eta_m=0.915, prod=0.822]
+    VCrNbMoTaW  (2500K): PBE [eta_xVa=0.926, eta_m=0.908, prod=0.841] | Exp [eta_xVa=0.875, eta_m=0.841, prod=0.736]
 
 ==============================================================================
 SUITE 3: EFFECT 2 — EXACT 3D BCC 1NN+2NN GREEN'S FUNCTION, SCMF & 3D kMC
@@ -56,59 +91,86 @@ SUITE 3: EFFECT 2 — EXACT 3D BCC 1NN+2NN GREEN'S FUNCTION, SCMF & 3D kMC
     f0(gamma=1.0) = 0.80706623 (maximum correlation factor)
     f0(gamma->inf)= 0.65310885 (exact sc Montet  = 0.65310884)
     Small-gamma slope: D*(gamma)/D*(0) = 1 + 1.3998 * gamma + O(gamma^2)
-  Zhang 2025 W 3400K MD bound (0/754 2NN hops): gamma_W < 0.0053 (95% CL) => E_m^2NN - E_m^1NN > 1.53 eV
+  Note (Reviewer Point 2): Previous 0/754 bound from Fig. S6 of 2311.00633 is WITHDRAWN.
+  Published DaRUS-4564 Suppl. Fig. 8 (MTP-MD / MTP-TSTI in pure W): 3000K=0.707, 3400K=0.669 (consistent with recrossing kappa<1; not a <1% bound on gamma).
 
   3D bcc kMC validation of 2-shell 1NN+2NN SCMF (xA=0.5, wA1=5, wB1=1):
     gamma=0 (1NN only)    : SCMF=[1.870,0.126,0.475] vs kMC=[1.858+/-0.055,0.133+/-0.020,0.476+/-0.014] (max |z|=0.37)
     gamma=0.5 (uniform)   : SCMF=[3.070,0.137,0.723] vs kMC=[3.001+/-0.088,0.154+/-0.030,0.744+/-0.022] (max |z|=1.00)
     species-dep (0.5,0.5) : SCMF=[2.161,0.136,0.715] vs kMC=[2.143+/-0.066,0.140+/-0.026,0.737+/-0.022] (max |z|=0.95)
 
-  6-component VCrNbMoTaW 2NN sensitivity at 2000 K:
-    gamma=0.0053: d(lam1)/lam1=+0.60%, d(lam2)/lam2=+0.93%, d(L_NbTa/L_TaTa)=-0.73%
-    gamma=0.0500: d(lam1)/lam1=+5.65%, d(lam2)/lam2=+8.61%, d(L_NbTa/L_TaTa)=-6.20%
-    gamma=0.0720: d(lam1)/lam1=+8.12%, d(lam2)/lam2=+12.30%, d(L_NbTa/L_TaTa)=-8.50%
-    gamma=0.1000: d(lam1)/lam1=+11.25%, d(lam2)/lam2=+16.91%, d(L_NbTa/L_TaTa)=-11.13%
-    gamma=0.2500: d(lam1)/lam1=+27.78%, d(lam2)/lam2=+40.29%, d(L_NbTa/L_TaTa)=-20.96%
+  CONDITIONAL 6-component VCrNbMoTaW 2NN sensitivity map at 2000 K (uncomputed gamma = w2/w1):
+    gamma=0.005: d(lam1)=+0.57% | d(lam2): id=+0.88%, mat=+0.88%, ens=[+0.80%..+0.88%] | d(L_NbTa/L_TaTa)=-0.69%
+    gamma=0.010: d(lam1)=+1.13% | d(lam2): id=+1.75%, mat=+1.75%, ens=[+1.60%..+1.75%] | d(L_NbTa/L_TaTa)=-1.36%
+    gamma=0.050: d(lam1)=+5.65% | d(lam2): id=+8.61%, mat=+8.61%, ens=[+7.90%..+8.60%] | d(L_NbTa/L_TaTa)=-6.20%
+    gamma=0.072: d(lam1)=+8.12% | d(lam2): id=+12.30%, mat=+12.30%, ens=[+11.29%..+12.29%] | d(L_NbTa/L_TaTa)=-8.50%
+    gamma=0.100: d(lam1)=+11.25% | d(lam2): id=+16.91%, mat=+16.90%, ens=[+15.55%..+16.89%] | d(L_NbTa/L_TaTa)=-11.13%
+    gamma=0.250: d(lam1)=+27.78% | d(lam2): id=+40.29%, mat=+40.28%, ens=[+37.33%..+40.25%] | d(L_NbTa/L_TaTa)=-20.96%
 
 ==============================================================================
 SUITE 4: EFFECT 3 — EXACT DIVACANCY VIRIAL THEOREM & 2-VACANCY 3D BCC kMC
 ==============================================================================
-  Exact ideal hard-core lattice gas limit: kappa_L = -2.000000, dZb = -1.000000 (EXACT: -2, -1!)
-  Exact f_CM = 1 symmetry theorem on 38-state bcc (1NN+2NN+4NN) graph: max|b_CM| = 2.78e-17 (IDENTICALLY ZERO!)
-  2-vac 3D bcc kMC check (Ta at 3349K): exact kappa_L = +67.26 vs kMC = +60.67 +/- 21.42 (|z|=0.31)
-  2-vac 3D bcc kMC check (W at 3182K): exact kappa_L = -25.39 vs kMC = -21.17 +/- 18.42 (|z|=0.23)
+  Exact ideal hard-core lattice gas limit: kappa_L = -2.000000, dZb = -1.000000
+  Exact f_CM = 1 symmetry theorem on 38-state bcc graph: max|b_CM| = 1.39e-16
+  Exact Theta^chem-independence of mean-field divacancy shifts verified (< 1e-4) on ideal & matched Theta.
+  2-vac 3D bcc kMC check (Ta at 2850K = 0.95*Tm_PBE): exact kappa_L = +87.87 vs kMC = +65.19 +/- 20.20 (|z|=1.12)
+  2-vac 3D bcc kMC check (W at 3182K = 0.95*Tm_PBE): exact kappa_L = -25.40 vs kMC = -21.15 +/- 18.42 (|z|=0.23)
 
-  Divacancy correction at tau = 0.95 (showing static-0K vs anharmonic synergy & opposite lam1 sign):
+  Divacancy corrections at tau = 0.95 — CONSISTENT PBE-Tm SCALE (PRIMARY):
   System      | T(K) | x1v_anh  | kappa_mean | dL/L(0K) | dL/L(anh) | d(lam1)/lam1 | dL/L(het-Jensen) | Synergy
-  V           | 2222 | 1.77e-04 |     +85.23 |  +0.028% |   +1.511% |      -2.726% |          +1.511% |   54.3x
-  Nb          | 2612 | 2.46e-04 |     +78.88 |  +0.036% |   +1.941% |      -3.030% |          +1.941% |   54.3x
-  Ta          | 3349 | 2.25e-03 |     +67.26 |  +0.279% |  +15.134% |     -22.543% |         +15.134% |   54.3x
-  Mo          | 2947 | 7.66e-04 |      -9.78 |  -0.014% |   -0.749% |      +0.274% |          -0.749% |   54.3x
-  W           | 3182 | 2.95e-04 |     -25.40 |  -0.014% |   -0.749% |      +0.605% |          -0.749% |   54.3x
-  VNbTa       | 2728 | 5.57e-04 |     +74.45 |  +0.076% |   +4.145% |      -6.508% |          +4.222% |   54.3x
-  MoW         | 3064 | 4.67e-04 |     -18.59 |  -0.016% |   -0.868% |      +0.634% |          -0.831% |   54.3x
-  CrMoW       | 2733 | 1.51e-04 |     -19.85 |  -0.006% |   -0.299% |      +0.227% |          -0.289% |   54.3x
-  MoTa        | 3148 | 1.36e-03 |     +20.80 |  +0.052% |   +2.827% |      -4.326% |          +4.416% |   54.3x
-  VCrNbMoTaW  | 2730 | 2.08e-04 |     +10.88 |  +0.004% |   +0.227% |      -0.403% |          +0.588% |   54.3x
+  V           | 2033 | 3.92e-05 |    +100.73 |  +0.010% |   +0.395% |      -0.740% |          +0.395% |   38.8x
+  Nb          | 2422 | 5.68e-05 |     +90.77 |  +0.016% |   +0.516% |      -0.829% |          +0.516% |   32.9x
+  Ta          | 2850 | 2.17e-04 |     +87.87 |  +0.062% |   +1.904% |      -2.985% |          +1.904% |   30.6x
+  Mo          | 2612 | 1.01e-04 |     -10.59 |  -0.004% |   -0.107% |      +0.035% |          -0.107% |   29.9x
+  W           | 3182 | 1.57e-04 |     -25.40 |  -0.012% |   -0.398% |      +0.322% |          -0.398% |   33.1x
+  VNbTa       | 2435 | 8.49e-05 |     +90.97 |  +0.023% |   +0.772% |      -1.263% |          +0.789% |   32.9x
+  MoW         | 2897 | 1.34e-04 |     -19.37 |  -0.008% |   -0.259% |      +0.189% |          -0.248% |   32.9x
+  CrMoW       | 2676 | 5.37e-05 |     -20.52 |  -0.003% |   -0.110% |      +0.080% |          -0.107% |   32.9x
+  MoTa        | 2731 | 1.64e-04 |     +25.18 |  +0.013% |   +0.412% |      -0.645% |          +0.690% |   32.9x
+  VCrNbMoTaW  | 2555 | 5.58e-05 |     +11.57 |  +0.002% |   +0.065% |      -0.121% |          +0.180% |   32.9x
+
+  Divacancy corrections at tau = 0.95 — CONSISTENT EXP-Tm SCALE (SENSITIVITY):
+  System      | T(K) | x1v_anh  | kappa_mean | dL/L(0K) | dL/L(anh) | d(lam1)/lam1 | dL/L(het-Jensen) | Synergy
+  V           | 2074 | 5.54e-05 |     +96.96 |  +0.013% |   +0.537% |      -0.998% |          +0.537% |   41.8x
+  Nb          | 2612 | 1.89e-04 |     +78.88 |  +0.036% |   +1.487% |      -2.322% |          +1.487% |   41.6x
+  Ta          | 3126 | 8.58e-04 |     +75.23 |  +0.152% |   +6.453% |      -9.812% |          +6.453% |   42.5x
+  Mo          | 2750 | 2.27e-04 |     -10.23 |  -0.006% |   -0.232% |      +0.079% |          -0.232% |   35.7x
+  W           | 3503 | 6.87e-04 |     -23.70 |  -0.035% |   -1.628% |      +1.321% |          -1.628% |   47.1x
+  VNbTa       | 2604 | 2.47e-04 |     +80.70 |  +0.048% |   +1.994% |      -3.181% |          +2.033% |   41.6x
+  MoW         | 3126 | 4.21e-04 |     -18.31 |  -0.019% |   -0.771% |      +0.564% |          -0.739% |   41.6x
+  CrMoW       | 2775 | 1.09e-04 |     -19.99 |  -0.005% |   -0.218% |      +0.158% |          -0.212% |   41.6x
+  MoTa        | 2938 | 4.88e-04 |     +22.82 |  +0.027% |   +1.114% |      -1.723% |          +1.798% |   41.6x
+  VCrNbMoTaW  | 2689 | 1.30e-04 |     +10.77 |  +0.003% |   +0.140% |      -0.262% |          +0.378% |   41.6x
+
+  Pure W sensitivity using Zhang DaRUS-4564 8-pt G_f(3182K): x1v=2.39e-04, dL/L=-0.608%, d(lam1)/lam1=+0.491%
+  Cr Eb sensitivity on CrMoW & VCrNbMoTaW at 0.95*Tm_PBE (since Cr 1-5NN Eb is uncomputed):
+    Cr=Mo-like      | CrMoW      : kappa_m= -17.40, dL/L=-0.093%, d(lam1)/lam1=+0.061%
+    Cr=Mo-like      | VCrNbMoTaW : kappa_m= +14.52, dL/L=+0.081%, d(lam1)/lam1=-0.143%
+    Cr=W-like       | CrMoW      : kappa_m= -23.43, dL/L=-0.126%, d(lam1)/lam1=+0.096%
+    Cr=W-like       | VCrNbMoTaW : kappa_m=  +8.75, dL/L=+0.049%, d(lam1)/lam1=-0.100%
+    Cr=Zero-binding | CrMoW      : kappa_m= -15.21, dL/L=-0.082%, d(lam1)/lam1=+0.061%
+    Cr=Zero-binding | VCrNbMoTaW : kappa_m= +16.74, dL/L=+0.093%, d(lam1)/lam1=-0.147%
 
 ==============================================================================
 SUITE 5: EFFECT 4 — EXACT RING-EXCHANGE NULL-VECTOR THEOREM & THRESHOLDS
 ==============================================================================
-  Exact 4-atom bcc Zener ring verified: sum(dr_k)=0, |dr_k|^2=3/4 a^2, dr_k.dr_l=-1/4 a^2 (k!=l)!
-  [Ideal Theta        ] D_ring=lam2: |d(lam1)/lam1| = 1.559e-15 (O(x_Va^2)!), d(lam2)/lam2 = +100.0%, L_NbTa: +1.888e-15 -> -1.891e-16
-  [Non-ideal SRO Theta] D_ring=lam2: |d(lam1)/lam1| = 7.796e-16 (O(x_Va^2)!), d(lam2)/lam2 = +108.9%, L_NbTa: +1.888e-15 -> -2.806e-16
+  Exact 4-atom bcc Zener ring verified: sum(dr_k)=0, |dr_k|^2=3/4 a^2, dr_k.dr_l=-1/4 a^2 (k!=l).
+  [Ideal Theta (exact xVa)   ] D_ring=lam2: |d(lam1)/lam1|=1.169e-15 (O(xVa^2)), d(lam2)/lam2=+100.0%, d(lam6)/lam6=+506.9%, L_NbTa flip at D_ring/lam2=0.909
+  [Spectrum-matched non-ideal] D_ring=lam2: |d(lam1)/lam1|=1.754e-15 (O(xVa^2)), d(lam2)/lam2=+114.5%, d(lam6)/lam6=+380.7%, L_NbTa flip at D_ring/lam2=0.794
+  [200-sample non-ideal ens  ] D_ring=lam2: max |d(lam1)/lam1|=2.729e-15, d(lam2)/lam2=[+90.7%..+114.4%]
 
-  Ring-exchange 10% competition threshold E_ring*(10%) vs Frenkel-pair scale E_FP at T = 0.95 Tm:
-    V           (2222K): Q_1v=2.303 eV, E*(1e14)=2.693 eV, E*(1e15)=3.134 eV, E_FP=4.83 eV, 0.69*E_FP=3.33 eV (margin +0.20..+2.14 eV)
-    Nb          (2612K): Q_1v=2.521 eV, E*(1e14)=3.044 eV, E*(1e15)=3.562 eV, E_FP=6.72 eV, 0.69*E_FP=4.64 eV (margin +1.07..+3.68 eV)
-    Ta          (3349K): Q_1v=2.512 eV, E*(1e14)=3.259 eV, E*(1e15)=3.924 eV, E_FP=7.68 eV, 0.69*E_FP=5.30 eV (margin +1.38..+4.42 eV)
-    Cr          (2071K): Q_1v=3.277 eV, E*(1e14)=3.619 eV, E*(1e15)=4.030 eV, E_FP=8.95 eV, 0.69*E_FP=6.18 eV (margin +2.15..+5.33 eV)
-    Mo          (2947K): Q_1v=3.073 eV, E*(1e14)=3.625 eV, E*(1e15)=4.210 eV, E_FP=10.24 eV, 0.69*E_FP=7.06 eV (margin +2.85..+6.61 eV)
-    W           (3182K): Q_1v=4.019 eV, E*(1e14)=4.682 eV, E*(1e15)=5.313 eV, E_FP=13.57 eV, 0.69*E_FP=9.37 eV (margin +4.05..+8.89 eV)
-    VCrNbMoTaW  (2730K): Q_1v=3.099 eV, E*(1e14)=3.626 eV, E*(1e15)=4.168 eV, E_FP=8.52 eV, 0.69*E_FP=5.88 eV (margin +1.71..+4.90 eV)
-    VNbTa       (2728K): Q_1v=2.448 eV, E*(1e14)=2.993 eV, E*(1e15)=3.534 eV, E_FP=6.41 eV, 0.69*E_FP=4.42 eV (margin +0.89..+3.42 eV)
-    CrMoW       (2733K): Q_1v=3.398 eV, E*(1e14)=3.909 eV, E*(1e15)=4.451 eV, E_FP=10.92 eV, 0.69*E_FP=7.53 eV (margin +3.08..+7.01 eV)
+  CONDITIONAL ring-exchange 10% competition threshold E_ring*(10%) at T = 0.95 * Tm_PBE:
+  System      | T(K) | Q_1v(eV) | E*(1e14) | E*(1e15) | E_FP(DFT) | E_A(FE20 MD) | Margin vs E_FP
+  V           | 2033 |   2.428  |   2.822  |   3.225  |    4.83   |       n/a    | +1.60..+2.01 eV
+  Nb          | 2422 |   2.691  |   3.222  |   3.702  |    6.72   |    3.85 eV   | +3.02..+3.50 eV
+  Ta          | 2850 |   2.832  |   3.522  |   4.087  |    7.68   |    3.78 eV   | +3.59..+4.16 eV
+  Cr          | 2232 |   3.458  |   3.896  |   4.339  |    9.09   |       n/a    | +4.75..+5.19 eV
+  Mo          | 2612 |   3.312  |   3.846  |   4.365  |   10.24   |    7.11 eV   | +5.87..+6.39 eV
+  W           | 3182 |   4.057  |   4.775  |   5.407  |   13.61   |    7.52 eV   | +8.20..+8.84 eV
+  VCrNbMoTaW  | 2555 |   3.269  |   3.815  |   4.322  |    8.52   |       n/a    | +4.20..+4.71 eV
+  VNbTa       | 2435 |   2.654  |   3.185  |   3.669  |    6.41   |       n/a    | +2.74..+3.22 eV
+  CrMoW       | 2676 |   3.602  |   4.161  |   4.692  |   10.98   |       n/a    | +6.29..+6.82 eV
 
 ==============================================================================
-ALL 5 VERIFICATION SUITES PASSED SUCCESSFULLY IN 9.24 s!
+ALL 5 VERIFICATION SUITES PASSED SUCCESSFULLY IN 9.57 s!
 ==============================================================================

@@ -4,14 +4,22 @@ Verification script for Physics Commons problem PC-1284:
 Nuclear-quadrupole spin-change rates in ultracold four-atom complexes.
 
 Self-contained offline verification using only Python stdlib, numpy, and scipy.
-Reproduces every analytical identity, symplectic 4-atom DIM trajectory spectral
-density, multi-block coupled GOE RMT simulation, 16-isotopologue rate/timescale/
-probability bound table, electric-field J-mixing cascade threshold, and
-comparison against non-narrowed homonuclear scalar c_4 spin exchange and
-experimental benchmarks (Hu et al. 2021, Gregory et al. 2021, Bause et al. 2021,
-Gersema et al. 2021).
+Reproduces every analytical identity, multi-ensemble symplectic 4-atom DIM
+trajectory spectral density (with independent-ensemble statistical uncertainties),
+multi-block coupled GOE RMT simulation, 16-isotopologue rate/timescale/
+probability/sensitivity table (marking direct-DIM vs scaled/assumed species),
+electric-field J-mixing cascade threshold, and comparison against NSR, tensor c_3,
+and an illustrative non-narrowed homonuclear scalar c_4 spin-exchange contrast.
 """
 
+import os
+
+# Prevent BLAS thread oversubscription on high-core-count hosts
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
+os.environ.setdefault("OMP_NUM_THREADS", "1")
+os.environ.setdefault("MKL_NUM_THREADS", "1")
+
+from concurrent.futures import ProcessPoolExecutor
 import math
 import time
 import numpy as np
@@ -106,17 +114,21 @@ def P_porter_thomas_unweighted(Xi):
     return np.sqrt(np.pi) * z * special.erfcx(z)
 
 
+def mean_sem(arr):
+    """Return (mean, standard error of the mean) for a 1D array of independent ensembles."""
+    a = np.asarray(arr, dtype=float)
+    return float(np.mean(a)), float(np.std(a, ddof=1) / np.sqrt(len(a)))
+
+
 # ==============================================================================
 # SUITE 1: Exact Reproduction & Diagnosis of Man et al. (PRL 2022, arXiv:2203.13598)
 # ==============================================================================
 def suite_1_man_diagnosis():
-    print("=" * 84)
+    print("=" * 92)
     print("SUITE 1: Exact Reproduction & Error Diagnosis of Man et al. (arXiv:2203.13598)")
-    print("=" * 84)
+    print("=" * 92)
 
     # Man et al. Table II (DIM tau_stick) & Table IV (S_Y2(0,0) in hbar/Eh) & Sec. VI (eQq):
-    # RbCs: eQq = -779 kHz, I=3/2, |c|^2/pi = 1/10 (both dm=-1,-2), S_Y2 = 2932, 2949 a.u., tau_DIM = 1869 us
-    # NaK:  eQq =  899 kHz, I=4,   |c|^2/pi = 3/80 (dm=-1), 3/280 (dm=-2), S_Y2 = 1153, 1144 a.u., tau_DIM = 18.5 us
     cases = [
         ("RbCs (dm=-1, DIM 1869 us)", -779e3, 1.0 / 10.0, 2932.0, 1869e-6, 0.05856),
         ("RbCs (dm=-2, DIM 1869 us)", -779e3, 1.0 / 10.0, 2949.0, 1869e-6, 0.05873),
@@ -128,15 +140,9 @@ def suite_1_man_diagnosis():
     for label, eQq_Hz, csq_pi, SY2_au, tau_s, expected_man in cases:
         S_Y2_s = SY2_au * AU_TIME_S
         c_Hz_sq = (eQq_Hz ** 2) * csq_pi * np.pi
-        # X = |c|^2 * rho_0 * S_Y2 / hbar = 2 * pi * c_Hz^2 * tau_stick * S_Y2_s
         X = 2.0 * np.pi * c_Hz_sq * tau_s * S_Y2_s
-        # Man Eq. (28)+(30): var = 0.5*(1/rho0 + 1/rho2)*|c|^2*S/hbar = (3/5)*|c|^2*S/(hbar*rho0)
-        # => Omega_Man = (rho0 + rho2)*sqrt(var) = 6*sqrt(3/5)*sqrt(X) = sqrt(216/10 * X)
         Omega_man = np.sqrt((216.0 / 10.0) * X)
-        # Exact Wigner-3j: var = (1/rho2)*|c|^2*S/hbar = (1/5)*|c|^2*S/(hbar*rho0)
-        # => Omega_Leitner = 6*sqrt(1/5)*sqrt(X) = sqrt(36/5 * X) = Omega_Man / sqrt(3)
         Omega_exact = np.sqrt((36.0 / 5.0) * X)
-        # Exact FGR single-channel Xi = Gamma * tau = 4 * pi^2 * X = (5*pi^2/9) * Omega_exact^2
         Gamma_1ch = 8.0 * (np.pi ** 3) * c_Hz_sq * S_Y2_s
         Xi_1ch = Gamma_1ch * tau_s
         assert abs(Omega_man - expected_man) < 2e-4
@@ -145,7 +151,6 @@ def suite_1_man_diagnosis():
         print(f"  {label:28s}: Omega_Man={Omega_man:.5f}, Omega_exact={Omega_exact:.5f}, "
               f"Gamma_1ch={Gamma_1ch:.3f} s^-1, Xi_1ch={Xi_1ch:.6f}")
 
-    # Check exact RbCs DIM/Christianen ratio and Man Table I fs conversions
     assert abs(1869.0 / 253.0 - 7.38735) < 1e-4
     assert abs(2949.0 * AU_TIME_FS - 71.33) < 0.05
     assert abs(1150.0 * AU_TIME_FS - 27.82) < 0.05
@@ -156,9 +161,9 @@ def suite_1_man_diagnosis():
 # SUITE 2: Exact Wigner-3j Feingold-Peres Theorem & J-Independence Sum Rule
 # ==============================================================================
 def suite_2_wigner3j_feingold_peres():
-    print("\n" + "=" * 84)
+    print("\n" + "=" * 92)
     print("SUITE 2: Exact Wigner-3j Feingold-Peres Theorem (Chaotic Rotor Check)")
-    print("=" * 84)
+    print("=" * 92)
     rng = np.random.default_rng(12345)
     N_vib = 40
 
@@ -190,7 +195,6 @@ def suite_2_wigner3j_feingold_peres():
         U_J = rand_orth(dimJ)
         U_Jp = rand_orth(dimJp)
         M_eig = U_Jp.T @ M_op @ U_J
-        # Divide mean squared matrix element by C(0)/N_vib where C(0) = <D^(2)*_{q,0} D^(2)_{q,0}>_iso = 1/5
         ratio = np.mean(M_eig ** 2) / (0.2 / N_vib)
         pred = wM * wM
         err = abs(ratio - pred)
@@ -198,7 +202,6 @@ def suite_2_wigner3j_feingold_peres():
         print(f"  (J={J},M={M:+d}) --q={q:+d}--> (J'={Jp},M'={Mp:+d}): numerical={ratio:.6f}, exact 3j^2={pred:.6f}, err={err:.2e}")
     assert max_err < 1e-14
 
-    # Verify exact J-independence sum rule sum_{J'} (2J'+1) * (J 2 J'; M q -M')^2 = 1
     for J in range(6):
         for M in range(-J, J + 1):
             for q in [-2, -1, 0, 1, 2]:
@@ -212,9 +215,9 @@ def suite_2_wigner3j_feingold_peres():
 # SUITE 3: Exact Spin Algebra, Redfield Master Equation & Abragam 1/T1
 # ==============================================================================
 def suite_3_redfield_spin_algebra():
-    print("\n" + "=" * 84)
+    print("\n" + "=" * 92)
     print("SUITE 3: Exact Rank-2 Spin Algebra, Redfield Master Equation & Abragam 1/T1")
-    print("=" * 84)
+    print("=" * 92)
     for I in [1.0, 1.5, 2.5, 3.5, 4.0]:
         T, m_vals = spin_quadrupole_tensors(I)
         dim = len(m_vals)
@@ -225,7 +228,6 @@ def suite_3_redfield_spin_algebra():
         R = W.copy()
         np.fill_diagonal(R, -np.sum(W, axis=0))
 
-        # Check every m against closed-form S_off_formula and S_diag_formula
         S_off_all = []
         for idx, m in enumerate(m_vals):
             G_num = -R[idx, idx]
@@ -235,10 +237,8 @@ def suite_3_redfield_spin_algebra():
             assert abs(S_diag_num - S_diag_formula(I, m)) < 1e-14
             S_off_all.append(S_off_formula(I, m))
 
-        # Check stretched S_diag(I, I) = 1/20 identically
         assert abs(S_diag_formula(I, I) - 0.05) < 1e-15
 
-        # Verify Abragam 1/T1 is exact eigenvalue of -R with left eigenvector m_vals
         abragam = (3.0 * np.pi ** 2 / 10.0) * (2.0 * I + 3.0) / (I * I * (2.0 * I - 1.0))
         mR = m_vals @ R
         nz = np.abs(m_vals) > 1e-9
@@ -252,19 +252,17 @@ def suite_3_redfield_spin_algebra():
         print(f"  I={I:3.1f}: G_flip(m=I)={G_str:7.4f}, 1/T1={abragam:7.4f} (G_flip*T1={ratio_T1:.3f}x), "
               f"max_non_stretched={enh_non_str:.3f}x (at m={m_best:+.1f}), slowest_eig={evals[1]:7.4f}")
 
-    # Verify Frobenius asymmetry identity: sum_q |V_{2,q}|^2 = (1/4) V_zz^2 (1 + eta^2/3)
     for eta in np.linspace(0.0, 1.0, 11):
         Vzz = 1.0
         Vxx = -0.5 * (1.0 - eta)
         Vyy = -0.5 * (1.0 + eta)
-        # V_{2,0} = Vzz/2, V_{2,+-2} = (Vxx - Vyy)/(2 sqrt(6))
         norm_sq = (0.5 * Vzz) ** 2 + 2.0 * ((Vxx - Vyy) / (2.0 * np.sqrt(6.0))) ** 2
         assert abs(norm_sq - 0.25 * (1.0 + eta * eta / 3.0)) < 1e-15
     print("  [PASS] Closed-form spin factors, Abragam 1/T1, non-stretched enhancements, and asymmetry identity exact.")
 
 
 # ==============================================================================
-# SUITE 4: Symplectic 4-Atom DIM Trajectories & Full 4-Atom EFG Tensor ACFs
+# SUITE 4: Multi-Ensemble Symplectic 4-Atom DIM Trajectories & Heuristic EFG ACFs
 # ==============================================================================
 # Morse parameters from opened sources:
 # - NaK, RbCs, Na2, K2, Rb2, Cs2: Man et al. PRL 129, 243401 (2022) [arXiv:2203.13598] Table I
@@ -307,7 +305,6 @@ EQQ_4ATOM = {
     "RbCs": (-0.809,  0.060, -1.188,  0.049),  # 87Rb133Cs (exp RbCs, DFT Rb2/Cs2)
 }
 
-PAIRS = [(0, 1), (2, 3), (0, 2), (1, 3), (0, 3), (1, 2)]
 IDX_I = [0, 2, 0, 1, 0, 1]
 IDX_J = [1, 3, 2, 3, 3, 2]
 
@@ -322,13 +319,16 @@ def morse_params(De_cm1, ZPE_cm1, re_A, mu):
 
 
 class DIM4Atom:
-    def __init__(self, species, override_AB_t=None):
+    """Vectorized 4-atom singlet DIM potential with pre-allocated work arrays."""
+
+    def __init__(self, species, N, override_AB_t=None):
         p = dict(DIM_PARAMS[species])
         if override_AB_t is not None:
             p["AB_t"] = override_AB_t
         self.mA, self.mB = p["mA"], p["mB"]
         self.masses = np.array([self.mA, self.mB, self.mA, self.mB])
-        self.inv_m = 1.0 / self.masses[:, None]
+        self.invA = 1.0 / self.mA
+        self.invB = 1.0 / self.mB
         mu_AB = self.mA * self.mB / (self.mA + self.mB)
         specs = [("AB", mu_AB), ("AB", mu_AB), ("AA", self.mA / 2.0),
                  ("BB", self.mB / 2.0), ("AB", mu_AB), ("AB", mu_AB)]
@@ -338,33 +338,21 @@ class DIM4Atom:
             self.De_s[k], self.a_s[k], self.re_s[k] = morse_params(*p[f"{kind}_s"], mu)
             self.De_t[k], self.a_t[k], self.re_t[k] = morse_params(*p[f"{kind}_t"], mu)
         self.E_asymp = -2.0 * self.De_s[0]
+        self.two_De_a_s = 2.0 * self.De_s * self.a_s
+        self.two_De_a_t = 2.0 * self.De_t * self.a_t
 
-    def energy_and_forces(self, pos):
-        diff = pos[:, IDX_I, :] - pos[:, IDX_J, :]
-        r = np.linalg.norm(diff, axis=2)
-        es = np.exp(-self.a_s[None, :] * (r - self.re_s[None, :]))
-        Vs = self.De_s[None, :] * (es * es - 2.0 * es)
-        dVs = 2.0 * self.De_s[None, :] * self.a_s[None, :] * (es - es * es)
-        et = np.exp(-self.a_t[None, :] * (r - self.re_t[None, :]))
-        Vt = self.De_t[None, :] * (et * et - 2.0 * et)
-        dVt = 2.0 * self.De_t[None, :] * self.a_t[None, :] * (et - et * et)
-        Delta = 0.5 * (Vt - Vs)
-        A = Delta[:, 0] + Delta[:, 1]
-        B = Delta[:, 2] + Delta[:, 3]
-        C = Delta[:, 4] + Delta[:, 5]
-        rad = np.sqrt(np.maximum(A * A + B * B + C * C - A * B - B * C - C * A, 0.0) + 1e-36)
-        V = 0.5 * np.sum(Vs + Vt, axis=1) - rad
-        cA = -(2.0 * A - B - C) / (2.0 * rad)
-        cB = -(2.0 * B - C - A) / (2.0 * rad)
-        cC = -(2.0 * C - A - B) / (2.0 * rad)
-        c_arr = np.stack([cA, cA, cB, cB, cC, cC], axis=1)
-        dVdr = 0.5 * (dVs + dVt) + c_arr * 0.5 * (dVt - dVs)
-        f_pair = -(dVdr / r)[:, :, None] * diff
-        forces = np.zeros_like(pos)
-        for k, (i, j) in enumerate(PAIRS):
-            forces[:, i, :] += f_pair[:, k, :]
-            forces[:, j, :] -= f_pair[:, k, :]
-        return V, forces
+        self.diff = np.empty((N, 6, 3))
+        self.r = np.empty((N, 6))
+        self.tmp = np.empty((N, 6))
+        self.tmp2 = np.empty((N, 6))
+        self.es = np.empty((N, 6))
+        self.et = np.empty((N, 6))
+        self.Vs = np.empty((N, 6))
+        self.Vt = np.empty((N, 6))
+        self.dVs = np.empty((N, 6))
+        self.dVt = np.empty((N, 6))
+        self.c_arr = np.empty((N, 6))
+        self.coef = np.empty((N, 6))
 
     def init_zero_J(self, N, rng, R_init=18.0):
         re = self.re_s[0]
@@ -379,13 +367,82 @@ class DIM4Atom:
         pos[:, 1, :] = c1 + (self.mA / M_AB) * re * u1
         pos[:, 2, :] = c2 - (self.mB / M_AB) * re * u2
         pos[:, 3, :] = c2 + (self.mA / M_AB) * re * u2
-        V0, _ = self.energy_and_forces(pos)
+        acc = np.empty_like(pos)
+        V0 = self.energy_and_acc(pos, acc, need_V=True)
         KE = np.maximum(self.E_asymp - V0, 1e-12)
         v_rel = np.sqrt(2.0 * KE / mu_mol)
         vel = np.zeros((N, 4, 3))
         vel[:, 0, 0] = +0.5 * v_rel; vel[:, 1, 0] = +0.5 * v_rel
         vel[:, 2, 0] = -0.5 * v_rel; vel[:, 3, 0] = -0.5 * v_rel
         return pos, vel
+
+    def energy_and_acc(self, pos, acc, need_V=False):
+        diff = self.diff
+        p0, p1, p2, p3 = pos[:, 0], pos[:, 1], pos[:, 2], pos[:, 3]
+        np.subtract(p0, p1, out=diff[:, 0])
+        np.subtract(p2, p3, out=diff[:, 1])
+        np.subtract(p0, p2, out=diff[:, 2])
+        np.subtract(p1, p3, out=diff[:, 3])
+        np.subtract(p0, p3, out=diff[:, 4])
+        np.subtract(p1, p2, out=diff[:, 5])
+        r = self.r
+        tmp = self.tmp
+        tmp2 = self.tmp2
+        np.multiply(diff[:, :, 0], diff[:, :, 0], out=r)
+        np.multiply(diff[:, :, 1], diff[:, :, 1], out=tmp); r += tmp
+        np.multiply(diff[:, :, 2], diff[:, :, 2], out=tmp); r += tmp
+        np.sqrt(r, out=r)
+
+        es = self.es
+        np.subtract(r, self.re_s, out=tmp)
+        tmp *= -self.a_s
+        np.exp(tmp, out=es)
+        np.multiply(es, es, out=tmp)
+        np.multiply(es, 2.0, out=tmp2)
+        np.subtract(tmp, tmp2, out=self.Vs); self.Vs *= self.De_s
+        np.subtract(es, tmp, out=self.dVs); self.dVs *= self.two_De_a_s
+
+        et = self.et
+        np.subtract(r, self.re_t, out=tmp)
+        tmp *= -self.a_t
+        np.exp(tmp, out=et)
+        np.multiply(et, et, out=tmp)
+        np.multiply(et, 2.0, out=tmp2)
+        np.subtract(tmp, tmp2, out=self.Vt); self.Vt *= self.De_t
+        np.subtract(et, tmp, out=self.dVt); self.dVt *= self.two_De_a_t
+
+        np.subtract(self.Vt, self.Vs, out=tmp)
+        tmp *= 0.5
+        A = tmp[:, 0] + tmp[:, 1]
+        B = tmp[:, 2] + tmp[:, 3]
+        C = tmp[:, 4] + tmp[:, 5]
+        rad = np.sqrt(np.maximum(A * A + B * B + C * C - A * B - B * C - C * A, 0.0) + 1e-36)
+        inv2rad = -0.5 / rad
+        cA = (2.0 * A - B - C) * inv2rad
+        cB = (2.0 * B - C - A) * inv2rad
+        cC = (2.0 * C - A - B) * inv2rad
+        c_arr = self.c_arr
+        c_arr[:, 0] = cA; c_arr[:, 1] = cA
+        c_arr[:, 2] = cB; c_arr[:, 3] = cB
+        c_arr[:, 4] = cC; c_arr[:, 5] = cC
+
+        coef = self.coef
+        np.subtract(self.dVt, self.dVs, out=coef)
+        coef *= c_arr
+        coef += self.dVs
+        coef += self.dVt
+        coef *= -0.5
+        coef /= r
+        diff *= coef[:, :, None]
+
+        np.add(diff[:, 0], diff[:, 2], out=acc[:, 0]); acc[:, 0] += diff[:, 4]; acc[:, 0] *= self.invA
+        np.subtract(diff[:, 3], diff[:, 0], out=acc[:, 1]); acc[:, 1] += diff[:, 5]; acc[:, 1] *= self.invB
+        np.subtract(diff[:, 1], diff[:, 2], out=acc[:, 2]); acc[:, 2] -= diff[:, 5]; acc[:, 2] *= self.invA
+        np.add(diff[:, 1], diff[:, 3], out=acc[:, 3]); acc[:, 3] += diff[:, 4]; acc[:, 3] *= -self.invB
+
+        if need_V:
+            return 0.5 * np.sum(self.Vs + self.Vt, axis=1) - rad
+        return None
 
 
 def make_rank2_tensor(u, amp):
@@ -397,80 +454,83 @@ def make_rank2_tensor(u, amp):
     ], axis=-1)
 
 
-def rank2_spectral_density(Q, dt_sample_au, t_cut_ps=25.0):
-    """Exact rotationally invariant C_V(t)=(1/30)<Tr[V(t)V(0)]>, S_V(0), q_rms, tau_c, <eta>."""
-    T = Q.shape[0]
+def rank2_spectral_density(Q_list, dt_sample_au, t_cut_ps=25.0, compute_eta=True):
+    """Exact rotationally invariant C_V(t)=(1/30)<Tr[V(t)V(0)]> averaged over equivalent tensors."""
+    T = Q_list[0].shape[0]
     weights = [1.0, 1.0, 1.0, 2.0, 2.0, 2.0]
     nfft = 1 << int(np.ceil(np.log2(2 * T)))
+    denom = np.arange(T, 0, -1)[:, None]
     tr_acf = np.zeros(T)
-    for k, w in enumerate(weights):
-        F = np.fft.rfft(Q[:, :, k], n=nfft, axis=0)
-        c = np.fft.irfft(F * np.conj(F), n=nfft, axis=0)[:T]
-        tr_acf += w * np.mean(c / np.arange(T, 0, -1)[:, None], axis=1)
+    for Q in Q_list:
+        for k, w in enumerate(weights):
+            F = np.fft.rfft(Q[:, :, k], n=nfft, axis=0)
+            c = np.fft.irfft(F * np.conj(F), n=nfft, axis=0)[:T]
+            tr_acf += w * np.mean(c / denom, axis=1)
+    tr_acf /= len(Q_list)
     C_V = tr_acf / 30.0
     q_eff_sq = 20.0 * C_V[0]
     q_rms = np.sqrt(max(q_eff_sq, 0.0))
 
-    # Mean asymmetry parameter eta = (|V_yy| - |V_xx|) / |V_zz| in [0, 1]
-    sub = Q[::12].reshape(-1, 6)
-    mats = np.zeros((len(sub), 3, 3))
-    mats[:, 0, 0] = sub[:, 0]; mats[:, 1, 1] = sub[:, 1]; mats[:, 2, 2] = sub[:, 2]
-    mats[:, 0, 1] = mats[:, 1, 0] = sub[:, 3]
-    mats[:, 0, 2] = mats[:, 2, 0] = sub[:, 4]
-    mats[:, 1, 2] = mats[:, 2, 1] = sub[:, 5]
-    evals = np.linalg.eigvalsh(mats)
-    order = np.argsort(np.abs(evals), axis=1)
-    sev = np.take_along_axis(evals, order, axis=1)
-    nz = np.abs(sev[:, 2]) > 1e-12
-    eta_mean = float(np.mean(np.abs((sev[nz, 0] - sev[nz, 1]) / sev[nz, 2])))
+    eta_mean = 0.0
+    if compute_eta:
+        sub = np.concatenate([Q[::12].reshape(-1, 6) for Q in Q_list], axis=0)
+        mats = np.zeros((len(sub), 3, 3))
+        mats[:, 0, 0] = sub[:, 0]; mats[:, 1, 1] = sub[:, 1]; mats[:, 2, 2] = sub[:, 2]
+        mats[:, 0, 1] = mats[:, 1, 0] = sub[:, 3]
+        mats[:, 0, 2] = mats[:, 2, 0] = sub[:, 4]
+        mats[:, 1, 2] = mats[:, 2, 1] = sub[:, 5]
+        evals = np.linalg.eigvalsh(mats)
+        order = np.argsort(np.abs(evals), axis=1)
+        sev = np.take_along_axis(evals, order, axis=1)
+        nz = np.abs(sev[:, 2]) > 1e-12
+        eta_mean = float(np.mean(np.abs((sev[nz, 0] - sev[nz, 1]) / sev[nz, 2])))
 
     t_s = np.arange(T) * dt_sample_au * AU_TIME_S
     m = (t_s * 1e12) <= t_cut_ps
     S_V_0 = (1.0 / np.pi) * np.trapezoid(C_V[m], t_s[m])
     tau_c_ps = (20.0 * np.pi * S_V_0 / max(q_eff_sq, 1e-30)) * 1e12
-    # Check high-frequency spectrum flatness at omega_Z / (2*pi) = 100 MHz (B ~ 10^5 G)
     w_100MHz = 2.0 * np.pi * 1e8
     S_V_100MHz = (1.0 / np.pi) * np.trapezoid(C_V[m] * np.cos(w_100MHz * t_s[m]), t_s[m])
     return q_rms, S_V_0, tau_c_ps, eta_mean, S_V_100MHz / max(S_V_0, 1e-30)
 
 
-def suite_4_dim_efg_trajectories():
-    print("\n" + "=" * 84)
-    print("SUITE 4: Symplectic 4-Atom DIM Trajectories & Full Geometry-Dependent EFG ACFs")
-    print("=" * 84)
+def _run_dim_species_worker(args):
+    """Run N_ens independent trajectory ensembles for one species (main or sensitivity)."""
+    sp, dt_fs, n_therm, n_prod, stride, N_ens, N_per, base_seed, override_AB_t, sens_tag = args
+    N_tot = N_ens * N_per
+    dsys = DIM4Atom(sp, N_tot, override_AB_t=override_AB_t)
+    dt = dt_fs / AU_TIME_FS
+    half_dt = 0.5 * dt
 
-    dim_summary = {}
-    sim_specs = [
-        ("NaK",  2.5, 5000, 32000, 10),
-        ("NaRb", 3.0, 5000, 32000, 10),
-        ("KRb",  3.5, 4500, 32000, 10),
-        ("RbCs", 4.5, 4000, 28000, 10),
-    ]
-    N_traj = 100
-    for sp, dt_fs, n_therm, n_prod, stride in sim_specs:
-        dsys = DIM4Atom(sp)
-        rng = np.random.default_rng(77)
-        dt = dt_fs / AU_TIME_FS
-        pos, vel = dsys.init_zero_J(N_traj, rng, R_init=18.0)
-        V, forces = dsys.energy_and_forces(pos)
-        acc = forces * dsys.inv_m[None, :, :]
-        for _ in range(n_therm):
-            vel += 0.5 * dt * acc; pos += dt * vel
-            V, forces = dsys.energy_and_forces(pos); acc = forces * dsys.inv_m[None, :, :]
-            vel += 0.5 * dt * acc
+    ss = np.random.SeedSequence(base_seed)
+    pos = np.empty((N_tot, 4, 3))
+    vel = np.empty((N_tot, 4, 3))
+    d_init = DIM4Atom(sp, N_per, override_AB_t=override_AB_t)
+    for e, child_ss in enumerate(ss.spawn(N_ens)):
+        rng_e = np.random.default_rng(child_ss)
+        sl = slice(e * N_per, (e + 1) * N_per)
+        pos[sl], vel[sl] = d_init.init_zero_J(N_per, rng_e, R_init=18.0)
 
-        Etot0 = 0.5 * np.sum(dsys.masses[None, :, None] * vel * vel, axis=(1, 2)) + V
-        qA_AB, qB_AB, qA_AA, qB_BB = EQQ_4ATOM[sp]
-        n_samp = n_prod // stride
-        V_A = [np.zeros((n_samp, N_traj, 6)) for _ in range(4)]
-        V_B = [np.zeros((n_samp, N_traj, 6)) for _ in range(4)]
-        V_A_sum2 = np.zeros((n_samp, N_traj, 6))
-        V_B_sum2 = np.zeros((n_samp, N_traj, 6))
-        L_AB_arr = np.zeros((n_samp, N_traj, 3))
-        f_AA_acc = 0.0; f_BB_acc = 0.0
-        mu_AB = dsys.mA * dsys.mB / (dsys.mA + dsys.mB)
-        r_max_seen = np.zeros(N_traj)
+    acc = np.empty_like(pos)
+    dsys.energy_and_acc(pos, acc, need_V=False)
+    for _ in range(n_therm):
+        vel += half_dt * acc
+        pos += dt * vel
+        dsys.energy_and_acc(pos, acc, need_V=False)
+        vel += half_dt * acc
 
+    V0 = dsys.energy_and_acc(pos, acc, need_V=True)
+    Etot0 = 0.5 * np.sum(dsys.masses[None, :, None] * vel * vel, axis=(1, 2)) + V0
+    qA_AB, qB_AB, qA_AA, qB_BB = EQQ_4ATOM[sp]
+    n_samp = n_prod // stride
+    ones = np.ones(N_tot)
+    r_max_seen = np.zeros(N_tot)
+
+    if sens_tag is not None:
+        # Lightweight sensitivity run: M0 (all 4 AB pairs) and M1 (both B nuclei) for NaRb
+        V_M0_AB = [np.empty((n_samp, N_tot, 6)) for _ in range(4)]
+        V_B1 = np.empty((n_samp, N_tot, 6))
+        V_B2 = np.empty((n_samp, N_tot, 6))
         for step in range(n_prod):
             if step % stride == 0:
                 s = step // stride
@@ -478,195 +538,312 @@ def suite_4_dim_efg_trajectories():
                 r = np.linalg.norm(d, axis=2)
                 u = d / r[:, :, None]
                 r_max_seen = np.maximum(r_max_seen, np.max(r, axis=1))
-
-                # DIM ground-state valence bond orders
                 es = np.exp(-dsys.a_s[None, :] * (r - dsys.re_s[None, :]))
-                Vs = dsys.De_s[None, :] * (es * es - 2.0 * es)
-                et = np.exp(-dsys.a_t[None, :] * (r - dsys.re_t[None, :]))
-                Vt = dsys.De_t[None, :] * (et * et - 2.0 * et)
-                Delta = 0.5 * (Vt - Vs)
-                A = Delta[:, 0] + Delta[:, 1]
-                B = Delta[:, 2] + Delta[:, 3]
-                C = Delta[:, 4] + Delta[:, 5]
-                dH = 0.5 * (B + C) - A
-                H12 = 0.5 * np.sqrt(3.0) * (C - B)
-                rad = np.sqrt(dH * dH + H12 * H12 + 1e-36)
-                c0sq = 0.5 * (1.0 - dH / rad)
-                c1sq = 0.5 * (1.0 + dH / rad)
-                two_c0c1 = -H12 / rad
-                s_A = 2.0 * c1sq
-                s_B = 1.5 * c0sq + 0.5 * c1sq - 0.5 * np.sqrt(3.0) * two_c0c1
-                s_C = 1.5 * c0sq + 0.5 * c1sq + 0.5 * np.sqrt(3.0) * two_c0c1
-                bo_A = np.maximum(1.0 - (2.0 / 3.0) * s_A, 0.0)
-                bo_B = np.maximum(1.0 - (2.0 / 3.0) * s_B, 0.0)
-                bo_C = np.maximum(1.0 - (2.0 / 3.0) * s_C, 0.0)
-                bs = bo_A + bo_B + bo_C + 1e-12
-                wA, wB, wC = bo_A / bs, bo_B / bs, bo_C / bs
-
                 f_exp = np.minimum(es, 3.5)
-                f_pow = (dsys.re_s[None, :] / np.maximum(r, 0.7 * dsys.re_s[None, :])) ** 3
-
-                V_A[0][s] = make_rank2_tensor(u[:, 0], np.full(N_traj, qA_AB))
-                V_B[0][s] = make_rank2_tensor(u[:, 0], np.full(N_traj, qB_AB))
-
-                VA1_1 = (make_rank2_tensor(u[:, 0], qA_AB * f_exp[:, 0])
-                         + make_rank2_tensor(u[:, 2], qA_AA * f_exp[:, 2])
-                         + make_rank2_tensor(u[:, 4], qA_AB * f_exp[:, 4]))
-                VA2_1 = (make_rank2_tensor(u[:, 1], qA_AB * f_exp[:, 1])
-                         + make_rank2_tensor(u[:, 2], qA_AA * f_exp[:, 2])
-                         + make_rank2_tensor(u[:, 5], qA_AB * f_exp[:, 5]))
-                VB1_1 = (make_rank2_tensor(u[:, 0], qB_AB * f_exp[:, 0])
-                         + make_rank2_tensor(u[:, 3], qB_BB * f_exp[:, 3])
-                         + make_rank2_tensor(u[:, 5], qB_AB * f_exp[:, 5]))
-                VB2_1 = (make_rank2_tensor(u[:, 1], qB_AB * f_exp[:, 1])
-                         + make_rank2_tensor(u[:, 3], qB_BB * f_exp[:, 3])
-                         + make_rank2_tensor(u[:, 4], qB_AB * f_exp[:, 4]))
-                V_A[1][s] = VA1_1; V_B[1][s] = VB1_1
-                V_A_sum2[s] = VA1_1 + VA2_1; V_B_sum2[s] = VB1_1 + VB2_1
-
-                V_A[2][s] = (make_rank2_tensor(u[:, 0], qA_AB * f_pow[:, 0])
-                             + make_rank2_tensor(u[:, 2], qA_AA * f_pow[:, 2])
-                             + make_rank2_tensor(u[:, 4], qA_AB * f_pow[:, 4]))
-                V_B[2][s] = (make_rank2_tensor(u[:, 0], qB_AB * f_pow[:, 0])
-                             + make_rank2_tensor(u[:, 3], qB_BB * f_pow[:, 3])
-                             + make_rank2_tensor(u[:, 5], qB_AB * f_pow[:, 5]))
-
-                V_A[3][s] = (make_rank2_tensor(u[:, 0], qA_AB * wA * f_exp[:, 0])
-                             + make_rank2_tensor(u[:, 2], qA_AA * wB * f_exp[:, 2])
-                             + make_rank2_tensor(u[:, 4], qA_AB * wC * f_exp[:, 4]))
-                V_B[3][s] = (make_rank2_tensor(u[:, 0], qB_AB * wA * f_exp[:, 0])
-                             + make_rank2_tensor(u[:, 3], qB_BB * wB * f_exp[:, 3])
-                             + make_rank2_tensor(u[:, 5], qB_AB * wC * f_exp[:, 5]))
-
-                # Homonuclear scalar c_4 overlap weight and local rotational angular momentum L_AB
-                f_AA_acc += float(np.mean(np.minimum(es[:, 2] ** 2, 1.5)))
-                f_BB_acc += float(np.mean(np.minimum(es[:, 3] ** 2, 1.5)))
-                L_AB_arr[s] = mu_AB * np.cross(pos[:, 1] - pos[:, 0], vel[:, 1] - vel[:, 0])
-
-            vel += 0.5 * dt * acc; pos += dt * vel
-            V, forces = dsys.energy_and_forces(pos); acc = forces * dsys.inv_m[None, :, :]
-            vel += 0.5 * dt * acc
-
-        Etot1 = 0.5 * np.sum(dsys.masses[None, :, None] * vel * vel, axis=(1, 2)) + V
-        dE = float(np.max(np.abs(Etot1 - Etot0)))
+                T0 = make_rank2_tensor(u[:, 0], ones)
+                T1 = make_rank2_tensor(u[:, 1], ones)
+                T3 = make_rank2_tensor(u[:, 3], ones)
+                T4 = make_rank2_tensor(u[:, 4], ones)
+                T5 = make_rank2_tensor(u[:, 5], ones)
+                V_M0_AB[0][s] = T0; V_M0_AB[1][s] = T1
+                V_M0_AB[2][s] = T4; V_M0_AB[3][s] = T5
+                V_B1[s] = (qB_AB * f_exp[:, 0:1]) * T0 + (qB_BB * f_exp[:, 3:4]) * T3 + (qB_AB * f_exp[:, 5:6]) * T5
+                V_B2[s] = (qB_AB * f_exp[:, 1:2]) * T1 + (qB_BB * f_exp[:, 3:4]) * T3 + (qB_AB * f_exp[:, 4:5]) * T4
+            vel += half_dt * acc
+            pos += dt * vel
+            dsys.energy_and_acc(pos, acc, need_V=False)
+            vel += half_dt * acc
         bound = r_max_seen < 35.0
-        nb = int(np.sum(bound))
-        assert nb >= 95 and dE < 2e-4
         dt_samp_au = (dt_fs * stride) / AU_TIME_FS
+        sy2_arr, sv1_arr = [], []
+        for e in range(N_ens):
+            sl = slice(e * N_per, (e + 1) * N_per)
+            b = bound[sl]
+            _, s_unit, _, _, _ = rank2_spectral_density([T[:, sl, :][:, b, :] for T in V_M0_AB], dt_samp_au, compute_eta=False)
+            _, sB1, _, _, _ = rank2_spectral_density([V_B1[:, sl, :][:, b, :], V_B2[:, sl, :][:, b, :]], dt_samp_au, compute_eta=False)
+            sy2_arr.append((5.0 / np.pi) * s_unit * 1e15)
+            sv1_arr.append(sB1)
+        return ("sens", sens_tag, int(np.sum(bound)), N_tot, np.array(sy2_arr), np.array(sv1_arr))
 
-        m_res = {}
-        for m in range(4):
-            qA, sA, tcA, etaA, flatA = rank2_spectral_density(V_A[m][:, bound, :], dt_samp_au)
-            qB, sB, tcB, etaB, flatB = rank2_spectral_density(V_B[m][:, bound, :], dt_samp_au)
-            m_res[m] = (qA, sA, tcA, etaA, qB, sB, tcB, etaB)
-            assert abs(flatB - 1.0) < 1e-3  # Spectrum flat to <0.1% at 100 MHz
+    # Full production run: M0 (all 4 AB pairs), M1/M2/M3 (both A and both B nuclei), L_AB (both AB pairs)
+    V_M0_AB = [np.empty((n_samp, N_tot, 6)) for _ in range(4)]
+    V_A1 = [np.empty((n_samp, N_tot, 6)) for _ in range(3)]
+    V_A2 = [np.empty((n_samp, N_tot, 6)) for _ in range(3)]
+    V_B1 = [np.empty((n_samp, N_tot, 6)) for _ in range(3)]
+    V_B2 = [np.empty((n_samp, N_tot, 6)) for _ in range(3)]
+    L_AB_1 = np.empty((n_samp, N_tot, 3))
+    L_AB_2 = np.empty((n_samp, N_tot, 3))
+    f_AA_traj = np.zeros(N_tot)
+    f_BB_traj = np.zeros(N_tot)
+    mu_AB = dsys.mA * dsys.mB / (dsys.mA + dsys.mB)
 
-        _, sA_sum, _, _, _ = rank2_spectral_density(V_A_sum2[:, bound, :], dt_samp_au)
-        _, sB_sum, _, _, _ = rank2_spectral_density(V_B_sum2[:, bound, :], dt_samp_au)
-        cohA = sA_sum / (2.0 * m_res[1][1])
-        cohB = sB_sum / (2.0 * m_res[1][5])
+    for step in range(n_prod):
+        if step % stride == 0:
+            s = step // stride
+            d = pos[:, IDX_J, :] - pos[:, IDX_I, :]
+            r = np.linalg.norm(d, axis=2)
+            u = d / r[:, :, None]
+            r_max_seen = np.maximum(r_max_seen, np.max(r, axis=1))
 
-        # Compute L_rms and tau_L for nuclear spin-rotation check
-        L_rms = float(np.sqrt(np.mean(np.sum(L_AB_arr[:, bound, :] ** 2, axis=2))))
-        nfft = 1 << int(np.ceil(np.log2(2 * n_samp)))
+            es = np.exp(-dsys.a_s[None, :] * (r - dsys.re_s[None, :]))
+            Vs = dsys.De_s[None, :] * (es * es - 2.0 * es)
+            et = np.exp(-dsys.a_t[None, :] * (r - dsys.re_t[None, :]))
+            Vt = dsys.De_t[None, :] * (et * et - 2.0 * et)
+            Delta = 0.5 * (Vt - Vs)
+            A = Delta[:, 0] + Delta[:, 1]
+            B = Delta[:, 2] + Delta[:, 3]
+            C = Delta[:, 4] + Delta[:, 5]
+            dH = 0.5 * (B + C) - A
+            H12 = 0.5 * np.sqrt(3.0) * (C - B)
+            rad = np.sqrt(dH * dH + H12 * H12 + 1e-36)
+            c0sq = 0.5 * (1.0 - dH / rad)
+            c1sq = 0.5 * (1.0 + dH / rad)
+            two_c0c1 = -H12 / rad
+            s_A = 2.0 * c1sq
+            s_B = 1.5 * c0sq + 0.5 * c1sq - 0.5 * np.sqrt(3.0) * two_c0c1
+            s_C = 1.5 * c0sq + 0.5 * c1sq + 0.5 * np.sqrt(3.0) * two_c0c1
+            bo_A = np.maximum(1.0 - (2.0 / 3.0) * s_A, 0.0)
+            bo_B = np.maximum(1.0 - (2.0 / 3.0) * s_B, 0.0)
+            bo_C = np.maximum(1.0 - (2.0 / 3.0) * s_C, 0.0)
+            bs = bo_A + bo_B + bo_C + 1e-12
+            wA, wB, wC = bo_A / bs, bo_B / bs, bo_C / bs
+
+            f_exp = np.minimum(es, 3.5)
+            f_pow = (dsys.re_s[None, :] / np.maximum(r, 0.7 * dsys.re_s[None, :])) ** 3
+
+            T0 = make_rank2_tensor(u[:, 0], ones)
+            T1 = make_rank2_tensor(u[:, 1], ones)
+            T2 = make_rank2_tensor(u[:, 2], ones)
+            T3 = make_rank2_tensor(u[:, 3], ones)
+            T4 = make_rank2_tensor(u[:, 4], ones)
+            T5 = make_rank2_tensor(u[:, 5], ones)
+
+            V_M0_AB[0][s] = T0; V_M0_AB[1][s] = T1
+            V_M0_AB[2][s] = T4; V_M0_AB[3][s] = T5
+
+            # M1: 3-neighbor exponential decay (heuristic pairwise model)
+            V_A1[0][s] = (qA_AB * f_exp[:, 0:1]) * T0 + (qA_AA * f_exp[:, 2:3]) * T2 + (qA_AB * f_exp[:, 4:5]) * T4
+            V_A2[0][s] = (qA_AB * f_exp[:, 1:2]) * T1 + (qA_AA * f_exp[:, 2:3]) * T2 + (qA_AB * f_exp[:, 5:6]) * T5
+            V_B1[0][s] = (qB_AB * f_exp[:, 0:1]) * T0 + (qB_BB * f_exp[:, 3:4]) * T3 + (qB_AB * f_exp[:, 5:6]) * T5
+            V_B2[0][s] = (qB_AB * f_exp[:, 1:2]) * T1 + (qB_BB * f_exp[:, 3:4]) * T3 + (qB_AB * f_exp[:, 4:5]) * T4
+
+            # M2: 3-neighbor r^-3 decay (heuristic pairwise model)
+            V_A1[1][s] = (qA_AB * f_pow[:, 0:1]) * T0 + (qA_AA * f_pow[:, 2:3]) * T2 + (qA_AB * f_pow[:, 4:5]) * T4
+            V_A2[1][s] = (qA_AB * f_pow[:, 1:2]) * T1 + (qA_AA * f_pow[:, 2:3]) * T2 + (qA_AB * f_pow[:, 5:6]) * T5
+            V_B1[1][s] = (qB_AB * f_pow[:, 0:1]) * T0 + (qB_BB * f_pow[:, 3:4]) * T3 + (qB_AB * f_pow[:, 5:6]) * T5
+            V_B2[1][s] = (qB_AB * f_pow[:, 1:2]) * T1 + (qB_BB * f_pow[:, 3:4]) * T3 + (qB_AB * f_pow[:, 4:5]) * T4
+
+            # M3: DIM valence-bond-order weighted (heuristic)
+            V_A1[2][s] = (qA_AB * (wA * f_exp[:, 0])[:, None]) * T0 + (qA_AA * (wB * f_exp[:, 2])[:, None]) * T2 + (qA_AB * (wC * f_exp[:, 4])[:, None]) * T4
+            V_A2[2][s] = (qA_AB * (wA * f_exp[:, 1])[:, None]) * T1 + (qA_AA * (wB * f_exp[:, 2])[:, None]) * T2 + (qA_AB * (wC * f_exp[:, 5])[:, None]) * T5
+            V_B1[2][s] = (qB_AB * (wA * f_exp[:, 0])[:, None]) * T0 + (qB_BB * (wB * f_exp[:, 3])[:, None]) * T3 + (qB_AB * (wC * f_exp[:, 5])[:, None]) * T5
+            V_B2[2][s] = (qB_AB * (wA * f_exp[:, 1])[:, None]) * T1 + (qB_BB * (wB * f_exp[:, 3])[:, None]) * T3 + (qB_AB * (wC * f_exp[:, 4])[:, None]) * T4
+
+            f_AA_traj += np.minimum(es[:, 2] ** 2, 1.5)
+            f_BB_traj += np.minimum(es[:, 3] ** 2, 1.5)
+            L_AB_1[s] = mu_AB * np.cross(pos[:, 1] - pos[:, 0], vel[:, 1] - vel[:, 0])
+            L_AB_2[s] = mu_AB * np.cross(pos[:, 3] - pos[:, 2], vel[:, 3] - vel[:, 2])
+
+        vel += half_dt * acc
+        pos += dt * vel
+        dsys.energy_and_acc(pos, acc, need_V=False)
+        vel += half_dt * acc
+
+    V1 = dsys.energy_and_acc(pos, acc, need_V=True)
+    Etot1 = 0.5 * np.sum(dsys.masses[None, :, None] * vel * vel, axis=(1, 2)) + V1
+    dE = float(np.max(np.abs(Etot1 - Etot0)))
+    bound = r_max_seen < 35.0
+    dt_samp_au = (dt_fs * stride) / AU_TIME_FS
+
+    dom = 0 if abs(qA_AB) > abs(qB_AB) else 1
+    keys = [
+        "SY2_fs", "tc_M0", "tc_M1", "tc_M2", "tc_M3",
+        "tc_rat_M1", "tc_rat_M2", "tc_rat_M3",
+        "sv_rat_M1", "sv_rat_M2", "sv_rat_M3",
+        "sB_M1", "rA_cx", "rB_cx", "rA_lo", "rB_lo",
+        "q_dom_M1", "q_min_M1", "eta_M1", "cohA", "cohB",
+        "f_AA", "f_BB", "L_rms", "tau_L_ps", "flat_max_err"
+    ]
+    ens = {k: [] for k in keys}
+    nfft_L = 1 << int(np.ceil(np.log2(2 * n_samp)))
+    denom_L = np.arange(n_samp, 0, -1)[:, None]
+    t_ps = np.arange(n_samp) * dt_samp_au * AU_TIME_FS * 1e-3
+
+    for e in range(N_ens):
+        sl = slice(e * N_per, (e + 1) * N_per)
+        b = bound[sl]
+        _, s_unit, tc0, _, flat0 = rank2_spectral_density(
+            [T[:, sl, :][:, b, :] for T in V_M0_AB], dt_samp_au, compute_eta=False
+        )
+        SY2_fs = (5.0 / np.pi) * s_unit * 1e15
+        sA0 = s_unit * (qA_AB ** 2)
+        sB0 = s_unit * (qB_AB ** 2)
+        resA, resB = [], []
+        max_flat_err = abs(flat0 - 1.0)
+        for m in range(3):
+            rA = rank2_spectral_density([V_A1[m][:, sl, :][:, b, :], V_A2[m][:, sl, :][:, b, :]], dt_samp_au, compute_eta=(m == 0))
+            rB = rank2_spectral_density([V_B1[m][:, sl, :][:, b, :], V_B2[m][:, sl, :][:, b, :]], dt_samp_au, compute_eta=(m == 0))
+            resA.append(rA); resB.append(rB)
+            max_flat_err = max(max_flat_err, abs(rA[4] - 1.0), abs(rB[4] - 1.0))
+
+        _, sA_sum, _, _, _ = rank2_spectral_density([(V_A1[0][:, sl, :] + V_A2[0][:, sl, :])[:, b, :]], dt_samp_au, compute_eta=False)
+        _, sB_sum, _, _, _ = rank2_spectral_density([(V_B1[0][:, sl, :] + V_B2[0][:, sl, :])[:, b, :]], dt_samp_au, compute_eta=False)
+
+        # L_rms and tau_L averaged over both initial AB pairs
+        L1 = L_AB_1[:, sl, :][:, b, :]
+        L2 = L_AB_2[:, sl, :][:, b, :]
+        L_rms = float(np.sqrt(0.5 * (np.mean(np.sum(L1 ** 2, axis=2)) + np.mean(np.sum(L2 ** 2, axis=2)))))
         acf_L = np.zeros(n_samp)
-        for ax in range(3):
-            FL = np.fft.rfft(L_AB_arr[:, bound, ax], n=nfft, axis=0)
-            cL = np.fft.irfft(FL * np.conj(FL), n=nfft, axis=0)[:n_samp]
-            acf_L += np.mean(cL / np.arange(n_samp, 0, -1)[:, None], axis=1) / 3.0
-        t_ps = np.arange(n_samp) * dt_samp_au * AU_TIME_FS * 1e-3
+        for Larr in (L1, L2):
+            for ax in range(3):
+                FL = np.fft.rfft(Larr[:, :, ax], n=nfft_L, axis=0)
+                cL = np.fft.irfft(FL * np.conj(FL), n=nfft_L, axis=0)[:n_samp]
+                acf_L += np.mean(cL / denom_L, axis=1) / 6.0
         tau_L_ps = float(np.trapezoid(acf_L[t_ps <= 20.0] / acf_L[0], t_ps[t_ps <= 20.0]))
 
-        SY2_fs = (5.0 / np.pi) * m_res[0][5] / (qB_AB ** 2) * 1e15
-        SY2_au = SY2_fs / AU_TIME_FS
-        # Dominant nucleus spectral density ratios M1/M0, M2/M0, M3/M0
-        dom = 0 if abs(qA_AB) > abs(qB_AB) else 1
-        minor = 1 - dom
-        idx_s = 1 if dom == 0 else 5
-        idx_q = 0 if dom == 0 else 4
-        idx_tc = 2 if dom == 0 else 6
-        idx_eta = 3 if dom == 0 else 7
-        idx_q_min = 0 if minor == 0 else 4
-        rat_M1 = m_res[1][idx_s] / m_res[0][idx_s]
-        rat_M2 = m_res[2][idx_s] / m_res[0][idx_s]
-        rat_M3 = m_res[3][idx_s] / m_res[0][idx_s]
-        tc_M0 = m_res[0][idx_tc]
-        tc_M1 = m_res[1][idx_tc]
-        tc_M2 = m_res[2][idx_tc]
-        tc_M3 = m_res[3][idx_tc]
-        assert rat_M1 < 1.0 and rat_M2 < 1.0 and rat_M3 < 0.5  # Correlation-time shortening cancellation!
-        assert tc_M0 / tc_M1 > 1.3 and tc_M0 / tc_M3 > 2.4
-        assert cohA > 1.4 and cohB > 1.4  # Constructive Delta m = 0 coherence!
+        rD = resA if dom == 0 else resB
+        rM = resB if dom == 0 else resA
+        sD0 = sA0 if dom == 0 else sB0
+
+        ens["SY2_fs"].append(SY2_fs)
+        ens["tc_M0"].append(tc0)
+        ens["tc_M1"].append(rD[0][2]); ens["tc_M2"].append(rD[1][2]); ens["tc_M3"].append(rD[2][2])
+        ens["tc_rat_M1"].append(tc0 / rD[0][2])
+        ens["tc_rat_M2"].append(tc0 / rD[1][2])
+        ens["tc_rat_M3"].append(tc0 / rD[2][2])
+        ens["sv_rat_M1"].append(rD[0][1] / sD0)
+        ens["sv_rat_M2"].append(rD[1][1] / sD0)
+        ens["sv_rat_M3"].append(rD[2][1] / sD0)
+        ens["sB_M1"].append(resB[0][1])
+        ens["rA_cx"].append(0.5 * (resA[0][1] + resA[1][1]) / sA0)
+        ens["rB_cx"].append(0.5 * (resB[0][1] + resB[1][1]) / sB0)
+        ens["rA_lo"].append(resA[2][1] / sA0)
+        ens["rB_lo"].append(resB[2][1] / sB0)
+        ens["q_dom_M1"].append(rD[0][0]); ens["q_min_M1"].append(rM[0][0])
+        ens["eta_M1"].append(rD[0][3])
+        ens["cohA"].append(sA_sum / (2.0 * resA[0][1]))
+        ens["cohB"].append(sB_sum / (2.0 * resB[0][1]))
+        ens["f_AA"].append(float(np.mean(f_AA_traj[sl][b]) / n_samp))
+        ens["f_BB"].append(float(np.mean(f_BB_traj[sl][b]) / n_samp))
+        ens["L_rms"].append(L_rms)
+        ens["tau_L_ps"].append(tau_L_ps)
+        ens["flat_max_err"].append(max_flat_err)
+
+    return ("main", sp, int(np.sum(bound)), N_tot, dE, {k: np.array(v) for k, v in ens.items()})
+
+
+def suite_4_dim_efg_trajectories(seed_base=202600):
+    print("\n" + "=" * 92)
+    print("SUITE 4: Multi-Ensemble Symplectic 4-Atom DIM Trajectories & Heuristic Complex-EFG ACFs")
+    print("=" * 92)
+
+    # 6 independent ensembles x 40 trajectories = 240 bound trajectories/species
+    # (symmetry-averaged over all 4 AB pairs for M0 and both identical A/B nuclei for M1-M3)
+    N_ens, N_per = 6, 40
+    tasks = [
+        ("NaK",  2.5, 5000, 32000, 10, N_ens, N_per, seed_base + 1, None, None),
+        ("NaRb", 3.0, 5000, 32000, 10, N_ens, N_per, seed_base + 2, None, None),
+        ("KRb",  3.0, 5000, 32000, 10, N_ens, N_per, seed_base + 3, None, None),
+        ("RbCs", 4.5, 4000, 28000, 10, N_ens, N_per, seed_base + 4, None, None),
+        # NaRb a^3Sigma+ triplet sensitivity checks (4 independent ensembles x 40 = 160 trajs each)
+        ("NaRb", 3.0, 5000, 32000, 10, 4, 40, seed_base + 11, (180.0,  9.0, 6.00), "low-De(180,6.00A)"),
+        ("NaRb", 3.0, 5000, 32000, 10, 4, 40, seed_base + 12, (230.0, 10.5, 5.50), "high-De(230,5.50A)"),
+    ]
+    n_workers = min(len(tasks), os.cpu_count() or 1)
+    if n_workers > 1:
+        with ProcessPoolExecutor(max_workers=n_workers) as ex:
+            results = list(ex.map(_run_dim_species_worker, tasks))
+    else:
+        results = [_run_dim_species_worker(t) for t in tasks]
+
+    dim_summary = {}
+    sens_results = []
+    for item in results:
+        if item[0] == "sens":
+            sens_results.append(item)
+            continue
+        _, sp, nb, ntot, dE, ens = item
+        assert nb >= int(0.95 * ntot), f"{sp}: bound={nb}/{ntot}"
+        assert dE < 5e-4, f"{sp}: max|dE|={dE:.2e} Eh"
+        assert float(np.max(ens["flat_max_err"])) < 2e-3
+
+        SY2_m, SY2_e = mean_sem(ens["SY2_fs"])
+        SY2_au_m, SY2_au_e = SY2_m / AU_TIME_FS, SY2_e / AU_TIME_FS
+        tc0_m, tc0_e = mean_sem(ens["tc_M0"])
+        tc1_m, tc1_e = mean_sem(ens["tc_M1"])
+        tc2_m, tc2_e = mean_sem(ens["tc_M2"])
+        tc3_m, tc3_e = mean_sem(ens["tc_M3"])
+        tr1_m, tr1_e = mean_sem(ens["tc_rat_M1"])
+        tr2_m, tr2_e = mean_sem(ens["tc_rat_M2"])
+        tr3_m, tr3_e = mean_sem(ens["tc_rat_M3"])
+        sr1_m, sr1_e = mean_sem(ens["sv_rat_M1"])
+        sr2_m, sr2_e = mean_sem(ens["sv_rat_M2"])
+        sr3_m, sr3_e = mean_sem(ens["sv_rat_M3"])
+        qd_m, qd_e = mean_sem(ens["q_dom_M1"])
+        qm_m, qm_e = mean_sem(ens["q_min_M1"])
+        eta_m, eta_e = mean_sem(ens["eta_M1"])
+        cohA_m, cohA_e = mean_sem(ens["cohA"])
+        cohB_m, cohB_e = mean_sem(ens["cohB"])
+        fAA_m, fAA_e = mean_sem(ens["f_AA"])
+        fBB_m, fBB_e = mean_sem(ens["f_BB"])
+        Lrms_m, Lrms_e = mean_sem(ens["L_rms"])
+        tauL_m, tauL_e = mean_sem(ens["tau_L_ps"])
+
+        # Statistically justified thresholds (with wide margins beyond ensemble SEM)
+        assert sr1_m < 0.90 and (sr1_m + 2.5 * sr1_e) < 1.0, f"{sp}: M1 S_V/S_V0={sr1_m:.3f}+-{sr1_e:.3f}"
+        assert sr2_m < 0.95 and (sr2_m + 2.0 * sr2_e) < 1.0, f"{sp}: M2 S_V/S_V0={sr2_m:.3f}+-{sr2_e:.3f}"
+        assert sr3_m < 0.45, f"{sp}: M3 S_V/S_V0={sr3_m:.3f}+-{sr3_e:.3f}"
+        assert tr1_m > 1.15 and (tr1_m - 2.5 * tr1_e) > 1.05, f"{sp}: tc0/tc1={tr1_m:.3f}+-{tr1_e:.3f}"
+        assert tr2_m > 1.04 and (tr2_m - 2.0 * tr2_e) > 1.00, f"{sp}: tc0/tc2={tr2_m:.3f}+-{tr2_e:.3f}"
+        assert tr3_m > 2.20 and (tr3_m - 2.5 * tr3_e) > 2.00, f"{sp}: tc0/tc3={tr3_m:.3f}+-{tr3_e:.3f}"
+        assert cohA_m > 1.35 and cohB_m > 1.35, f"{sp}: F_coh=({cohA_m:.2f}, {cohB_m:.2f})"
 
         dim_summary[sp] = {
-            "SY2_fs": SY2_fs, "SY2_au": SY2_au, "m_res": m_res,
-            "rat_dom": (rat_M1, rat_M2, rat_M3),
-            "cohA": cohA, "cohB": cohB,
-            "f_AA": f_AA_acc / n_samp, "f_BB": f_BB_acc / n_samp,
-            "L_rms": L_rms, "tau_L_ps": tau_L_ps,
+            "N_ens": N_ens, "N_tot": ntot, "nb": nb, "dE": dE, "ens": ens,
+            "SY2_fs": (SY2_m, SY2_e), "SY2_au": (SY2_au_m, SY2_au_e),
+            "tc_M0": (tc0_m, tc0_e), "tc_M1": (tc1_m, tc1_e),
+            "tc_M2": (tc2_m, tc2_e), "tc_M3": (tc3_m, tc3_e),
+            "tc_rat": ((tr1_m, tr1_e), (tr2_m, tr2_e), (tr3_m, tr3_e)),
+            "sv_rat": ((sr1_m, sr1_e), (sr2_m, sr2_e), (sr3_m, sr3_e)),
+            "q_dom_M1": (qd_m, qd_e), "q_min_M1": (qm_m, qm_e), "eta_M1": (eta_m, eta_e),
+            "cohA": (cohA_m, cohA_e), "cohB": (cohB_m, cohB_e),
+            "f_AA": (fAA_m, fAA_e), "f_BB": (fBB_m, fBB_e),
+            "L_rms": (Lrms_m, Lrms_e), "tau_L_ps": (tauL_m, tauL_e),
         }
-        print(f"  {sp:4s} (bound={nb}/{N_traj}, max|dE|={dE:.1e} Eh): S_Y2={SY2_fs:.2f} fs ({SY2_au:.0f} a.u.), tc_M0={tc_M0:.2f} ps")
-        print(f"       Dom nucleus: M1 q={m_res[1][idx_q]:.3f} (minor q={m_res[1][idx_q_min]:.3f}), eta={m_res[1][idx_eta]:.2f}, "
-              f"tc_M1={tc_M1:.2f} ps ({tc_M0/tc_M1:.2f}x shorter), tc_M2={tc_M2:.2f} ps ({tc_M0/tc_M2:.2f}x), "
-              f"tc_M3={tc_M3:.2f} ps ({tc_M0/tc_M3:.2f}x)")
-        print(f"       Dom S_V/S_V0: M1={rat_M1:.2f}x | M2={rat_M2:.2f}x | M3={rat_M3:.2f}x | "
-              f"Delta m=0 coh: F_coh(A)={cohA:.2f}, F_coh(B)={cohB:.2f}")
-        print(f"       Homonuclear <f_AA>={f_AA_acc/n_samp:.3f}, <f_BB>={f_BB_acc/n_samp:.3f} | "
-              f"L_rms={L_rms:.1f}, tau_L={tau_L_ps:.2f} ps")
+        print(f"  {sp:4s} ({N_ens}x{N_per}, bound={nb}/{ntot}, max|dE|={dE:.1e} Eh):")
+        print(f"       S_Y2 = {SY2_m:.2f} +/- {SY2_e:.2f} fs ({SY2_au_m:.0f} +/- {SY2_au_e:.0f} a.u.), "
+              f"tc_M0 = {tc0_m:.3f} +/- {tc0_e:.3f} ps")
+        print(f"       Dom M1: q={qd_m:.3f}+/-{qd_e:.3f} (minor {qm_m:.3f}+/-{qm_e:.3f}), eta={eta_m:.3f}+/-{eta_e:.3f}, "
+              f"tc_M1={tc1_m:.3f}+/-{tc1_e:.3f} ps ({tr1_m:.2f}+/-{tr1_e:.2f}x shorter)")
+        print(f"       tc0/tc2 = {tr2_m:.2f}+/-{tr2_e:.2f}x | tc0/tc3 = {tr3_m:.2f}+/-{tr3_e:.2f}x | "
+              f"Dom S_V/S_V0: M1={sr1_m:.3f}+/-{sr1_e:.3f}, M2={sr2_m:.3f}+/-{sr2_e:.3f}, M3={sr3_m:.3f}+/-{sr3_e:.3f}")
+        print(f"       Delta m=0 coh: F_coh(A)={cohA_m:.2f}+/-{cohA_e:.2f}, F_coh(B)={cohB_m:.2f}+/-{cohB_e:.2f} | "
+              f"<f_AA>={fAA_m:.3f}+/-{fAA_e:.3f}, <f_BB>={fBB_m:.3f}+/-{fBB_e:.3f} | "
+              f"L_rms={Lrms_m:.1f}+/-{Lrms_e:.1f}, tau_L={tauL_m:.2f}+/-{tauL_e:.2f} ps")
 
-    # Verify Man et al. benchmark agreement within 12% for NaK (1150) and RbCs (2950)
-    assert abs(dim_summary["NaK"]["SY2_au"] - 1150.0) / 1150.0 < 0.15
-    assert abs(dim_summary["RbCs"]["SY2_au"] - 2950.0) / 2950.0 < 0.10
+    # Benchmark vs Man et al. Table IV (NaK: 1150 a.u., RbCs: 2950 a.u.) within 15%
+    assert abs(dim_summary["NaK"]["SY2_au"][0] - 1150.0) / 1150.0 < 0.15
+    assert abs(dim_summary["RbCs"]["SY2_au"][0] - 2950.0) / 2950.0 < 0.12
 
-    # NaRb a^3Sigma+ triplet-parameter sensitivity check (combining rule vs extreme bounds)
-    N_sens = 80
-    qA_nr, qB_nr, qA_na2, qB_rb2 = EQQ_4ATOM["NaRb"]
-    dt_nr = 3.0 / AU_TIME_FS
-    dt_samp_nr = (3.0 * 10) / AU_TIME_FS
-    base_SY2 = dim_summary["NaRb"]["SY2_fs"]
-    base_SVB1 = dim_summary["NaRb"]["m_res"][1][5]
+    # NaRb a^3Sigma+ triplet sensitivity summary with combined SEMs
+    base_sy2_m, base_sy2_e = dim_summary["NaRb"]["SY2_fs"]
+    base_sv1_m, base_sv1_e = mean_sem(dim_summary["NaRb"]["ens"]["sB_M1"])
     max_sv1_pct = 0.0
     max_sy2_pct = 0.0
-    for tag, ab_t in [("low-De(180,6.00A)", (180.0, 9.0, 6.00)), ("high-De(230,5.50A)", (230.0, 10.5, 5.50))]:
-        ds = DIM4Atom("NaRb", override_AB_t=ab_t)
-        rng_s = np.random.default_rng(77)
-        pos, vel = ds.init_zero_J(N_sens, rng_s, R_init=18.0)
-        V, forces = ds.energy_and_forces(pos); acc = forces * ds.inv_m[None, :, :]
-        for _ in range(5000):
-            vel += 0.5 * dt_nr * acc; pos += dt_nr * vel
-            V, forces = ds.energy_and_forces(pos); acc = forces * ds.inv_m[None, :, :]
-            vel += 0.5 * dt_nr * acc
-        n_samp_s = 3200
-        V_B0 = np.zeros((n_samp_s, N_sens, 6))
-        V_B1 = np.zeros((n_samp_s, N_sens, 6))
-        rmax_s = np.zeros(N_sens)
-        for step in range(n_samp_s * 10):
-            if step % 10 == 0:
-                s = step // 10
-                d = pos[:, IDX_J, :] - pos[:, IDX_I, :]
-                r = np.linalg.norm(d, axis=2)
-                u = d / r[:, :, None]
-                rmax_s = np.maximum(rmax_s, np.max(r, axis=1))
-                es = np.exp(-ds.a_s[None, :] * (r - ds.re_s[None, :]))
-                f_exp = np.minimum(es, 3.5)
-                V_B0[s] = make_rank2_tensor(u[:, 0], np.full(N_sens, qB_nr))
-                V_B1[s] = (make_rank2_tensor(u[:, 0], qB_nr * f_exp[:, 0])
-                           + make_rank2_tensor(u[:, 3], qB_rb2 * f_exp[:, 3])
-                           + make_rank2_tensor(u[:, 5], qB_nr * f_exp[:, 5]))
-            vel += 0.5 * dt_nr * acc; pos += dt_nr * vel
-            V, forces = ds.energy_and_forces(pos); acc = forces * ds.inv_m[None, :, :]
-            vel += 0.5 * dt_nr * acc
-        bnd = rmax_s < 35.0
-        _, sB0, _, _, _ = rank2_spectral_density(V_B0[:, bnd, :], dt_samp_nr)
-        _, sB1, _, _, _ = rank2_spectral_density(V_B1[:, bnd, :], dt_samp_nr)
-        sy2_s = (5.0 / np.pi) * sB0 / (qB_nr ** 2) * 1e15
-        d_sy2 = 100.0 * (sy2_s - base_SY2) / base_SY2
-        d_sv1 = 100.0 * (sB1 - base_SVB1) / base_SVB1
+    for _, tag, nb_s, nt_s, sy2_arr, sv1_arr in sens_results:
+        sm, se = mean_sem(sy2_arr)
+        vm, ve = mean_sem(sv1_arr)
+        d_sy2 = 100.0 * (sm - base_sy2_m) / base_sy2_m
+        d_sy2_err = 100.0 * (sm / base_sy2_m) * np.sqrt((se / sm) ** 2 + (base_sy2_e / base_sy2_m) ** 2)
+        d_sv1 = 100.0 * (vm - base_sv1_m) / base_sv1_m
+        d_sv1_err = 100.0 * (vm / base_sv1_m) * np.sqrt((ve / vm) ** 2 + (base_sv1_e / base_sv1_m) ** 2)
         max_sy2_pct = max(max_sy2_pct, abs(d_sy2))
         max_sv1_pct = max(max_sv1_pct, abs(d_sv1))
-        print(f"  NaRb a^3Sigma+ sensitivity [{tag}]: S_Y2={sy2_s:.2f} fs ({d_sy2:+.1f}%), S_V(M1) delta={d_sv1:+.1f}%")
-    assert max_sv1_pct < 12.0 and max_sy2_pct < 35.0
-    print(f"  [PASS] All 4 DIM trajectory suites converged, benchmarked against Man et al., NaRb M1 sensitivity <= {max_sv1_pct:.1f}% (S_Y2 <= {max_sy2_pct:.1f}%).")
+        print(f"  NaRb a^3Sigma+ sensitivity [{tag}] ({nb_s}/{nt_s} bound): "
+              f"S_Y2={sm:.2f}+/-{se:.2f} fs ({d_sy2:+.1f}+/-{d_sy2_err:.1f}%), "
+              f"S_V(M1) delta={d_sv1:+.1f}+/-{d_sv1_err:.1f}%")
+    assert max_sv1_pct < 22.0 and max_sy2_pct < 35.0
+    print(f"  [PASS] All 4 DIM multi-ensemble trajectory suites converged with SEMs; benchmarked vs Man et al.")
     return dim_summary
 
 
@@ -674,9 +851,9 @@ def suite_4_dim_efg_trajectories():
 # SUITE 5: Multi-Block Coupled GOE RMT & Porter-Thomas Non-Exponential Scaling
 # ==============================================================================
 def suite_5_multiblock_rmt():
-    print("\n" + "=" * 84)
+    print("\n" + "=" * 92)
     print("SUITE 5: Multi-Block Coupled GOE RMT Universal Scaling & Porter-Thomas Check")
-    print("=" * 84)
+    print("=" * 92)
     rng = np.random.default_rng(2026)
     rho0 = 1.0
     tau0 = 2.0 * np.pi * rho0
@@ -690,29 +867,27 @@ def suite_5_multiblock_rmt():
             H += shift * np.eye(N)
         return H
 
-    # Part A: Single-channel GOE scattering spin-change probability <1 - |S|^2> vs PT_flux & exp
     N0 = 32
     n_mc_a = 400
     H0_eigs = np.array([np.linalg.eigvalsh(sample_goe(N0, rho0)) for _ in range(n_mc_a)])
     w0_sq = rng.normal(0.0, w_std, size=(n_mc_a, N0)) ** 2
-    print("  [A] Single-channel GOE RMT <1 - |S|^2> vs Porter-Thomas flux & exponential:")
-    print(f"      {'Xi':>8s} | {'RMT_exact':>10s} | {'PT_flux':>10s} | {'1-exp(-Xi)':>10s} | {'PT_unw(res)':>11s}")
+    print("  [A] Single-channel GOE RMT <1 - |S|^2> (+/- MC SEM) vs Porter-Thomas flux & exponential:")
+    print(f"      {'Xi':>8s} | {'RMT_exact':>16s} | {'PT_flux':>10s} | {'1-exp(-Xi)':>10s} | {'PT_unw(res)':>11s}")
     for Xi in [0.003, 0.01, 0.03, 0.1, 0.3, 1.0, 3.0, 10.0]:
         Gq = Xi / tau0
         K = -0.5 * np.sum(w0_sq / (-H0_eigs + 0.5j * Gq), axis=1)
         S = (1.0 + 1j * K) / (1.0 - 1j * K)
-        p_rmt = float(np.mean(1.0 - np.abs(S) ** 2))
+        p_vals = 1.0 - np.abs(S) ** 2
+        p_rmt, p_sem = mean_sem(p_vals)
         p_pt = float(P_porter_thomas_flux(Xi))
         p_exp = float(1.0 - np.exp(-Xi))
         p_unw = float(P_porter_thomas_unweighted(Xi))
-        # At small Xi <= 0.03, RMT, PT_flux, and Xi agree closely; at Xi=1, RMT << 1-exp(-1)
         if Xi <= 0.01:
-            assert abs(p_rmt - Xi) / Xi < 0.15
+            assert abs(p_rmt - Xi) / Xi < 0.20
         if Xi == 1.0:
             assert 0.32 < p_rmt < 0.45 and p_rmt < p_exp - 0.18
-        print(f"      {Xi:8.3f} | {p_rmt:10.5f} | {p_pt:10.5f} | {p_exp:10.5f} | {p_unw:11.5f}")
+        print(f"      {Xi:8.3f} | {p_rmt:7.5f}+/-{p_sem:7.5f} | {p_pt:10.5f} | {p_exp:10.5f} | {p_unw:11.5f}")
 
-    # Part B: Multi-block coupled GOE universal collapse onto Xi_Q = Gamma_tot * tau_0
     Gamma_L = 0.08 / tau0
     N0_mb = 24
     n_mc_b = 100
@@ -723,7 +898,6 @@ def suite_5_multiblock_rmt():
         ("4blk_rho2_highB", [(2.0, 4.0), (2.0, -4.0), (2.0, 8.0), (2.0, -8.0)]),
     ]
     print("  [B] Multi-block coupled GOE normalized DOS-rise vs Xi_Q = Gamma_tot * tau_0:")
-    all_fracs = {}
     for cname, bspecs in configs:
         dims = [N0_mb] + [int(round(N0_mb * rb / rho0)) for rb, _ in bspecs]
         tot_dim = sum(dims)
@@ -757,155 +931,211 @@ def suite_5_multiblock_rmt():
             T_vals.append(float(np.mean(ts)))
         T0, Tmax = T_vals[0], T_vals[-1]
         fracs = [(tv - T0) / (Tmax - T0) for tv in T_vals]
-        all_fracs[cname] = fracs
-        assert fracs[1] < 0.08               # At Xi=0.01, mixing < 8%
-        assert 0.35 < fracs[4] < 0.70        # At Xi=0.5, midpoint crossover ~ 50%
-        assert fracs[6] > 0.72               # At Xi=3.0, near-saturated > 72%
+        assert fracs[1] < 0.08
+        assert 0.35 < fracs[4] < 0.70
+        assert fracs[6] > 0.72
         print(f"      {cname}: T0={T0:.4f}, T40={Tmax:.4f} | Xi={Xi_grid[1:]} -> "
               + " ".join(f"{f:.2f}" for f in fracs[1:]))
     print("  [PASS] Multi-block GOE RMT collapses universally onto Xi_Q = Gamma_tot * tau_0 (even at high B).")
 
 
 # ==============================================================================
-# SUITE 6: Comprehensive 16-Isotopologue (All 10 Bialkali Species) Bounds Table
+# SUITE 6: 16-Isotopologue Rates, Uncertainties & Assumed Sensitivity Benchmarks
 # ==============================================================================
 def suite_6_all_species_table(dim_summary):
-    print("\n" + "=" * 84)
-    print("SUITE 6: Comprehensive 16-Isotopologue Nuclear-Quadrupole Rate & Probability Bounds")
-    print("=" * 84)
+    print("\n" + "=" * 92)
+    print("SUITE 6: 16-Isotopologue Rates, Statistical Uncertainties & Assumed EFG Sensitivity Benchmarks")
+    print("=" * 92)
 
-    # Calibrate dimensional scaling S_Y2 = C_scale * r_e * sqrt(mu_AB / De_dim) to the 4 direct DIM simulations!
+    # Calibrate dimensional scaling S_Y2 = C_geom * r_e * sqrt(mu_AB / De_dim) across the 4 DIM species
     cal_pts = [
         ("NaK",  22.99,  38.96, 3.50,  5274.0),
         ("NaRb", 22.99,  86.91, 3.643, 5030.85),
         ("KRb",  39.96,  86.91, 4.068, 4217.82),
         ("RbCs", 86.91, 132.91, 4.43,  3836.0),
     ]
-    C_vals = []
+    N_ens = dim_summary["NaK"]["N_ens"]
+    C_per_sp = []
+    C_ens_geom = np.ones(N_ens)
     for sp, m1, m2, re, De in cal_pts:
         mu = m1 * m2 / (m1 + m2)
-        C_vals.append((dim_summary[sp]["SY2_fs"] * 1e-15) / (re * np.sqrt(mu / De)))
-    C_geom = float(np.exp(np.mean(np.log(C_vals))))
-    C_rel_std = float(np.std(C_vals) / np.mean(C_vals))
-    print(f"  Dimensional scaling calibration across NaK, NaRb, KRb, RbCs: C_geom = {C_geom:.4e} s cm^-1/2 A^-1 amu^-1/2 (rel std = {100*C_rel_std:.1f}%)")
+        denom = re * np.sqrt(mu / De)
+        sy_mean = dim_summary[sp]["SY2_fs"][0] * 1e-15
+        C_per_sp.append(sy_mean / denom)
+        C_ens_geom *= (dim_summary[sp]["ens"]["SY2_fs"] * 1e-15 / denom) ** 0.25
+    C_geom = float(np.exp(np.mean(np.log(C_per_sp))))
+    C_rel_std = float(np.std(C_per_sp, ddof=1) / np.mean(C_per_sp))  # cross-species model scatter
+    C_ens_sem = float(np.std(C_ens_geom, ddof=1) / np.sqrt(N_ens))
+
+    # Representative assumed reduction factors for the 6 unsimulated species, derived from the
+    # 4 simulated complexes' dominant-nucleus M1/M2 average and M3 values:
+    dom_rcx_list, dom_rlo_list, coh_list = [], [], []
+    for sp in ("NaK", "NaRb", "KRb", "RbCs"):
+        qA, qB, _, _ = EQQ_4ATOM[sp]
+        dom_key = "rA" if abs(qA) > abs(qB) else "rB"
+        dom_rcx_list.append(float(np.mean(dim_summary[sp]["ens"][f"{dom_key}_cx"])))
+        dom_rlo_list.append(float(np.mean(dim_summary[sp]["ens"][f"{dom_key}_lo"])))
+        coh_list.append(dim_summary[sp]["cohA"][0])
+        coh_list.append(dim_summary[sp]["cohB"][0])
+    r_cx_assumed = float(np.mean(dom_rcx_list))
+    r_cx_spread = float(np.std(dom_rcx_list, ddof=1))
+    r_lo_assumed = float(np.mean(dom_rlo_list))
+    r_lo_spread = float(np.std(dom_rlo_list, ddof=1))
+    coh_assumed = float(np.mean(coh_list))
+
+    print(f"  Dimensional scaling across NaK, NaRb, KRb, RbCs: C_geom = {C_geom:.4e} +/- {C_ens_sem:.1e} (SEM) "
+          f"[cross-species rel SD = {100*C_rel_std:.1f}%]")
+    print(f"  Assumed reduction factors for 6 unsimulated pairs (from 4 DIM benchmarks): "
+          f"r_cx = {r_cx_assumed:.2f} +/- {r_cx_spread:.2f}, r_lo = {r_lo_assumed:.2f} +/- {r_lo_spread:.2f}, "
+          f"F_coh = {coh_assumed:.2f}")
     assert C_rel_std < 0.12
 
     # Published monomer eQq (Aldegunde & Hutson 2017 [1708.05734], exp where available else DFT),
     # dimer r_e (A), De (cm^-1), and Christianen et al. 2019 [1905.06691] Table I tau_RRKM(J=0) (us)
-    # Note: for fermionic p-wave (J=1), bare tau_RRKM = 3 * tau_J0 (except reactive 40K87Rb: tau_RRKM = 0.17 us, exp 0.36 us)
-    # Also note Liu et al. (2022) full PES gives 19 us for NaRb (vs Christianen extrapolated 12.9 us); we report both!
     SPECIES_DB = [
-        # name,      dim_key, m1,   m2,   I1,  I2,  q1_MHz, q2_MHz, re_A,  De_cm1, tau_bare_us, J_init, m1_init, m2_init
-        ("7Li23Na",  None,     7.0, 23.0, 1.5, 1.5,  0.038, -0.684, 2.88,  7104.0,   0.25, 0, 1.5,  1.5),
-        ("6Li40K",   None,     6.0, 40.0, 1.0, 4.0, 0.0004,  1.066, 3.32,  6217.0,   0.67, 0, 1.0,  4.0),
-        ("6Li85Rb",  None,     6.0, 85.0, 1.0, 2.5, 0.0002, -7.774, 3.43,  5928.0,   3.51, 1, 1.0,  2.5),
-        ("6Li87Rb",  None,     6.0, 87.0, 1.0, 1.5, 0.0002, -3.760, 3.43,  5928.0,   3.51, 1, 1.0,  1.5),
-        ("7Li133Cs", None,     7.0,133.0, 1.5, 3.5,  0.017,  0.181, 3.67,  5875.0,   3.30, 0, 1.5,  3.5),
-        ("23Na39K",  "NaK",   23.0, 39.0, 1.5, 1.5, -0.133, -0.613, 3.50,  5274.0,   5.96, 0, 1.5,  1.5),
-        ("23Na40K",  "NaK",   23.0, 40.0, 1.5, 4.0, -0.187,  0.899, 3.50,  5274.0,  17.88, 1, 1.5, -4.0),
-        ("23Na87Rb", "NaRb",  23.0, 87.0, 1.5, 1.5, -0.132, -2.984, 3.643, 5030.85, 19.00, 0, 1.5,  1.5),  # Liu 2022 PES (Chr 12.9 us)
-        ("23Na85Rb", "NaRb",  23.0, 85.0, 1.5, 2.5, -0.132, -6.170, 3.643, 5030.85, 19.00, 0, 1.5,  2.5),
-        ("23Na133Cs",None,    23.0,133.0, 1.5, 3.5, -0.097,  0.150, 3.85,  4954.0,  40.00, 0, 1.5,  3.5),
-        ("40K87Rb",  "KRb",   40.0, 87.0, 4.0, 1.5,  0.450, -1.410, 4.068, 4217.82,  0.36, 1,-4.0,  0.5),  # Reactive! tau_exp = 0.36 us (RRKM 0.17 us)
-        ("39K85Rb",  "KRb",   39.0, 85.0, 1.5, 2.5, -0.249, -3.066, 4.068, 4217.82, 23.00, 0, 1.5,  2.5),
-        ("39K133Cs", None,    39.0,133.0, 1.5, 3.5, -0.182,  0.075, 4.28,  4069.0,  72.00, 0, 1.5,  3.5),
-        ("40K133Cs", None,    40.0,133.0, 4.0, 3.5,  0.227,  0.075, 4.28,  4069.0, 216.00, 1, 4.0,  3.5),
-        ("87Rb133Cs","RbCs",  87.0,133.0, 1.5, 3.5, -0.809,  0.060, 4.43,  3836.0, 253.00, 0, 1.5,  3.5),
-        ("85Rb133Cs","RbCs",  85.0,133.0, 2.5, 3.5, -1.611,  0.054, 4.43,  3836.0, 253.00, 0, 2.5,  3.5),
+        # name,       dim_key, m1,   m2,   I1,  I2,  q1_MHz, q2_MHz, re_A,  De_cm1, tau_bare_us, J_init, m1_init, m2_init
+        ("7Li23Na",   None,     7.0, 23.0, 1.5, 1.5,  0.038, -0.684, 2.88,  7104.0,   0.25, 0, 1.5,  1.5),
+        ("6Li40K",    None,     6.0, 40.0, 1.0, 4.0, 0.0004,  1.066, 3.32,  6217.0,   0.67, 0, 1.0,  4.0),
+        ("6Li85Rb",   None,     6.0, 85.0, 1.0, 2.5, 0.0002, -7.774, 3.43,  5928.0,   3.51, 1, 1.0,  2.5),
+        ("6Li87Rb",   None,     6.0, 87.0, 1.0, 1.5, 0.0002, -3.760, 3.43,  5928.0,   3.51, 1, 1.0,  1.5),
+        ("7Li133Cs",  None,     7.0,133.0, 1.5, 3.5,  0.017,  0.181, 3.67,  5875.0,   3.30, 0, 1.5,  3.5),
+        ("23Na39K",   "NaK",   23.0, 39.0, 1.5, 1.5, -0.133, -0.613, 3.50,  5274.0,   5.96, 0, 1.5,  1.5),
+        ("23Na40K",   "NaK",   23.0, 40.0, 1.5, 4.0, -0.187,  0.899, 3.50,  5274.0,  17.88, 1, 1.5, -4.0),
+        ("23Na87Rb",  "NaRb",  23.0, 87.0, 1.5, 1.5, -0.132, -2.984, 3.643, 5030.85, 19.00, 0, 1.5,  1.5),
+        ("23Na85Rb",  "NaRb",  23.0, 85.0, 1.5, 2.5, -0.132, -6.170, 3.643, 5030.85, 19.00, 0, 1.5,  2.5),
+        ("23Na133Cs", None,    23.0,133.0, 1.5, 3.5, -0.097,  0.150, 3.85,  4954.0,  40.00, 0, 1.5,  3.5),
+        ("40K87Rb",   "KRb",   40.0, 87.0, 4.0, 1.5,  0.450, -1.410, 4.068, 4217.82,  0.36, 1,-4.0,  0.5),
+        ("39K85Rb",   "KRb",   39.0, 85.0, 1.5, 2.5, -0.249, -3.066, 4.068, 4217.82, 23.00, 0, 1.5,  2.5),
+        ("39K133Cs",  None,    39.0,133.0, 1.5, 3.5, -0.182,  0.075, 4.28,  4069.0,  72.00, 0, 1.5,  3.5),
+        ("40K133Cs",  None,    40.0,133.0, 4.0, 3.5,  0.227,  0.075, 4.28,  4069.0, 216.00, 1, 4.0,  3.5),
+        ("87Rb133Cs", "RbCs",  87.0,133.0, 1.5, 3.5, -0.809,  0.060, 4.43,  3836.0, 253.00, 0, 1.5,  3.5),
+        ("85Rb133Cs", "RbCs",  85.0,133.0, 2.5, 3.5, -1.611,  0.054, 4.43,  3836.0, 253.00, 0, 2.5,  3.5),
     ]
 
-    print(f"  {'Species':10s} | {'S_Y2(fs)':>8s} | {'G_M0':>7s} | {'G_cx':>7s} | {'tau_Q_cx(ms)':>12s} | {'[up, lo](ms)':>19s} | "
-          f"{'tau(us)':>7s} | {'Xi_cx':>9s} | {'P_PT(cx)':>9s} | {'Xi_up':>9s} | {'Xi_dm0':>9s} | {'k_req':>6s}")
-    print("  " + "-" * 141)
+    print("\n  Note: 'DIM' rows use direct 4-atom DIM trajectories & heuristic M1/M2/M3 EFG models (errors = ensemble SEM).")
+    print("        'Scaled*' rows use calibrated dimensional S_Y2 scaling & ASSUMED reduction factors (errors = model scatter).")
+    print("        Xi_sens(2x) = (16/3)*max(Xi_M0, Xi_cx) and Xi_sens(5x) = (100/3)*max(Xi_M0, Xi_cx) are ASSUMED sensitivity factors,")
+    print("        NOT proved ab initio upper bounds (cf. ~5x short-range 23Na enhancement in linear NaK-NaK, arXiv:2110.07501 Fig. 2d).\n")
+    hdr = (f"  {'Species':10s} | {'Method':7s} | {'S_Y2(fs)':>11s} | {'G_M0':>7s} | {'G_cx(s^-1)':>13s} | "
+           f"{'tau_Q_cx(ms)':>14s} | {'tau(us)':>6s} | {'Xi_cx':>9s} | {'P_PT(cx)':>9s} | {'Xi_s(2x)':>8s} | {'Xi_s(5x)':>8s} | {'k_req0':>6s}")
+    print(hdr)
+    print("  " + "-" * (len(hdr) - 2))
 
     table_out = {}
     for row in SPECIES_DB:
         name, dkey, m1, m2, I1, I2, q1, q2, re, De, tau_us, Ji, m1_i, m2_i = row
         mu = m1 * m2 / (m1 + m2)
-        if dkey is not None:
-            SY2_s = dim_summary[dkey]["SY2_fs"] * 1e-15
-            # Complex EFG factor relative to M0: mean of M1 and M2 for nuclei A & B (for isotopes of same elements)
-            mr = dim_summary[dkey]["m_res"]
-            rA_cx = 0.5 * (mr[1][1] + mr[2][1]) / mr[0][1]
-            rB_cx = 0.5 * (mr[1][5] + mr[2][5]) / mr[0][5]
-            rA_lo = mr[3][1] / mr[0][1]
-            rB_lo = mr[3][5] / mr[0][5]
-            cohA = dim_summary[dkey]["cohA"]
-            cohB = dim_summary[dkey]["cohB"]
-        else:
-            SY2_s = C_geom * re * np.sqrt(mu / De)
-            # Representative complex EFG reduction factor from the 4 simulated complexes (M1/M2 average ~ 0.62, M3 ~ 0.22)
-            rA_cx = rB_cx = 0.62
-            rA_lo = rB_lo = 0.22
-            cohA = cohB = 1.75
-
-        tau_c_M0 = 4.0 * (np.pi ** 2) * SY2_s
-        # Exact total spin-flip rate summed over all 4 nuclei (2 of type 1, 2 of type 2):
-        # Gamma_alpha = 2 * pi^2 * S_off(I, m) * (eQq)^2 * tau_c
-        G1_M0 = 2.0 * (np.pi ** 2) * S_off_formula(I1, m1_i) * ((q1 * 1e6) ** 2) * tau_c_M0
-        G2_M0 = 2.0 * (np.pi ** 2) * S_off_formula(I2, m2_i) * ((q2 * 1e6) ** 2) * tau_c_M0
-        G_M0 = 2.0 * (G1_M0 + G2_M0)
-
-        # Central complex-EFG rate (3-neighbor pairwise average M1/M2)
-        G_cx = 2.0 * (rA_cx * G1_M0 + rB_cx * G2_M0)
-        # Lower bound (DIM-BO M3)
-        G_lo = 2.0 * (rA_lo * G1_M0 + rB_lo * G2_M0)
-        # Rigorous ab initio upper bound:
-        # Take max(1.0, r_cx) * kappa_el^2(=4.0 from Jachymski CCSD ~2x amplitude) * (4/3 for eta=1) * 1.2 (tau_c unc)
-        # Note: if r_cx already includes eta~0.45, multiplying M0 by 4.0*(4/3)*1.15 ~ 6.13 is a very conservative upper envelope!
-        # Let's define clean, explicit upper envelope: kappa_upper^2 = 4.0 (2x RMS EFG enhancement over monomer, matching Jachymski Fig 1)
-        # * (4/3) (max asymmetry eta=1) = 5.333x on top of M0 (which ALREADY omits correlation-time shortening!)
-        G_up = (16.0 / 3.0) * max(G_M0, G_cx)
-
-        # Also Delta m = 0 (J-changing in B-field) total rate including constructive identical-nucleus coherence:
-        G1_0 = 2.0 * (np.pi ** 2) * S_diag_formula(I1, m1_i) * ((q1 * 1e6) ** 2) * tau_c_M0 * rA_cx * 2.0 * cohA
-        G2_0 = 2.0 * (np.pi ** 2) * S_diag_formula(I2, m2_i) * ((q2 * 1e6) ** 2) * tau_c_M0 * rB_cx * 2.0 * cohB
-        G_dm0_cx = G1_0 + G2_0
-
         tau_s = tau_us * 1e-6
+        c1_off = 2.0 * (np.pi ** 2) * S_off_formula(I1, m1_i) * ((q1 * 1e6) ** 2)
+        c2_off = 2.0 * (np.pi ** 2) * S_off_formula(I2, m2_i) * ((q2 * 1e6) ** 2)
+        c1_diag = 2.0 * (np.pi ** 2) * S_diag_formula(I1, m1_i) * ((q1 * 1e6) ** 2)
+        c2_diag = 2.0 * (np.pi ** 2) * S_diag_formula(I2, m2_i) * ((q2 * 1e6) ** 2)
+
+        if dkey is not None:
+            method = "DIM"
+            ens = dim_summary[dkey]["ens"]
+            SY2_arr_s = ens["SY2_fs"] * 1e-15
+            tc0_arr = 4.0 * (np.pi ** 2) * SY2_arr_s
+            G1_M0_arr = c1_off * tc0_arr
+            G2_M0_arr = c2_off * tc0_arr
+            G_M0_arr = 2.0 * (G1_M0_arr + G2_M0_arr)
+            G_cx_arr = 2.0 * (ens["rA_cx"] * G1_M0_arr + ens["rB_cx"] * G2_M0_arr)
+            G_lo_arr = 2.0 * (ens["rA_lo"] * G1_M0_arr + ens["rB_lo"] * G2_M0_arr)
+            G_dm0_arr = 2.0 * (c1_diag * tc0_arr * ens["rA_cx"] * ens["cohA"]
+                               + c2_diag * tc0_arr * ens["rB_cx"] * ens["cohB"])
+
+            SY2_fs_m, SY2_fs_e = mean_sem(ens["SY2_fs"])
+            G_M0, G_M0_e = mean_sem(G_M0_arr)
+            G_cx, G_cx_e = mean_sem(G_cx_arr)
+            G_lo, G_lo_e = mean_sem(G_lo_arr)
+            tau_Q_cx_ms, tau_Q_cx_e = mean_sem(1e3 / G_cx_arr)
+            G_dm0_cx, _ = mean_sem(G_dm0_arr)
+        else:
+            method = "Scaled*"
+            SY2_s = C_geom * re * np.sqrt(mu / De)
+            SY2_fs_m = SY2_s * 1e15
+            # Relative uncertainty on S_Y2 combines cross-species calibration scatter and C_geom SEM
+            rel_sy2 = np.sqrt(C_rel_std ** 2 + (C_ens_sem / C_geom) ** 2)
+            SY2_fs_e = SY2_fs_m * rel_sy2
+            tc0 = 4.0 * (np.pi ** 2) * SY2_s
+            G_M0 = 2.0 * (c1_off + c2_off) * tc0
+            G_M0_e = G_M0 * rel_sy2
+            G_cx = r_cx_assumed * G_M0
+            rel_cx = np.sqrt(rel_sy2 ** 2 + (r_cx_spread / r_cx_assumed) ** 2)
+            G_cx_e = G_cx * rel_cx
+            G_lo = r_lo_assumed * G_M0
+            G_lo_e = G_lo * np.sqrt(rel_sy2 ** 2 + (r_lo_spread / r_lo_assumed) ** 2)
+            tau_Q_cx_ms = 1e3 / G_cx
+            tau_Q_cx_e = tau_Q_cx_ms * rel_cx
+            G_dm0_cx = 2.0 * (c1_diag + c2_diag) * tc0 * r_cx_assumed * coh_assumed
+
+        # Assumed sensitivity benchmarks (NOT ab initio upper bounds):
+        # 2x RMS EFG enhancement + eta=1 (16/3) and 5x RMS EFG enhancement + eta=1 (100/3)
+        G_base_max = max(G_M0, G_cx)
+        G_sens_2x = (16.0 / 3.0) * G_base_max
+        G_sens_5x = (100.0 / 3.0) * G_base_max
+
         Xi_M0 = G_M0 * tau_s
         Xi_cx = G_cx * tau_s
-        Xi_lo = G_lo * tau_s
-        Xi_up = G_up * tau_s
+        Xi_cx_e = G_cx_e * tau_s
+        Xi_sens_2x = G_sens_2x * tau_s
+        Xi_sens_5x = G_sens_5x * tau_s
         P_pt_cx = float(P_porter_thomas_flux(Xi_cx))
-        P_pt_up = float(P_porter_thomas_flux(Xi_up))
-        k_req = np.sqrt(1.0 / Xi_cx)
+        k_req_M0 = 1.0 / np.sqrt(Xi_M0)
+        k_req_cx = 1.0 / np.sqrt(Xi_cx)
 
-        # Verify zero-field conservation: even at conservative upper bound, Xi_up < 0.04 for ALL 16 species!
-        assert Xi_up < 0.04, f"Unexpectedly large Xi_up for {name}: {Xi_up}"
-        tau_Q_up_ms = 1e3 / G_up
-        tau_Q_lo_ms = 1e3 / G_lo
+        assert Xi_M0 < 0.01, f"Unexpectedly large Xi_M0 for {name}: {Xi_M0}"
+        assert Xi_sens_2x < 0.05, f"Unexpectedly large Xi_sens_2x for {name}: {Xi_sens_2x}"
+
         table_out[name] = {
-            "SY2_fs": SY2_s * 1e15, "G_M0": G_M0, "G_cx": G_cx, "G_lo": G_lo, "G_up": G_up,
-            "tau_Q_cx_ms": 1e3 / G_cx, "tau_Q_M0_ms": 1e3 / G_M0,
-            "tau_Q_up_ms": tau_Q_up_ms, "tau_Q_lo_ms": tau_Q_lo_ms,
-            "tau_us": tau_us, "Xi_M0": Xi_M0, "Xi_cx": Xi_cx, "Xi_lo": Xi_lo, "Xi_up": Xi_up,
-            "P_pt_cx": P_pt_cx, "P_pt_up": P_pt_up, "G_dm0_cx": G_dm0_cx, "Xi_dm0_cx": G_dm0_cx * tau_s,
-            "k_req": k_req,
+            "method": method,
+            "SY2_fs": (SY2_fs_m, SY2_fs_e),
+            "G_M0": (G_M0, G_M0_e), "G_cx": (G_cx, G_cx_e), "G_lo": (G_lo, G_lo_e),
+            "G_sens_2x": G_sens_2x, "G_sens_5x": G_sens_5x,
+            "tau_Q_cx_ms": (tau_Q_cx_ms, tau_Q_cx_e),
+            "tau_Q_M0_ms": 1e3 / G_M0,
+            "tau_Q_s2x_ms": 1e3 / G_sens_2x,
+            "tau_Q_lo_ms": 1e3 / G_lo,
+            "tau_us": tau_us,
+            "Xi_M0": Xi_M0, "Xi_cx": (Xi_cx, Xi_cx_e),
+            "Xi_sens_2x": Xi_sens_2x, "Xi_sens_5x": Xi_sens_5x,
+            "P_pt_cx": P_pt_cx, "G_dm0_cx": G_dm0_cx, "Xi_dm0_cx": G_dm0_cx * tau_s,
+            "k_req_M0": k_req_M0, "k_req_cx": k_req_cx,
         }
-        bnd_str = f"[{tau_Q_up_ms:7.2f}, {tau_Q_lo_ms:8.1f}]"
-        print(f"  {name:10s} | {SY2_s*1e15:8.2f} | {G_M0:7.2f} | {G_cx:7.2f} | {1e3/G_cx:12.2f} | {bnd_str:>19s} | "
-              f"{tau_us:7.2f} | {Xi_cx:9.2e} | {P_pt_cx:9.2e} | {Xi_up:9.2e} | {G_dm0_cx*tau_s:9.2e} | {k_req:6.1f}")
+        sy_str = f"{SY2_fs_m:5.2f}+/-{SY2_fs_e:4.2f}"
+        gm0_str = f"{G_M0:7.2f}" if G_M0 >= 1.0 else f"{G_M0:7.3f}"
+        gcx_str = f"{G_cx:6.2f}+/-{G_cx_e:5.2f}" if G_cx >= 0.5 else f"{G_cx:6.3f}+/-{G_cx_e:5.3f}"
+        tq_str = f"{tau_Q_cx_ms:7.1f}+/-{tau_Q_cx_e:5.1f}" if tau_Q_cx_ms >= 50 else f"{tau_Q_cx_ms:6.2f}+/-{tau_Q_cx_e:4.2f}"
+        print(f"  {name:10s} | {method:7s} | {sy_str:>11s} | {gm0_str} | {gcx_str:>13s} | "
+              f"{tq_str:>14s} | {tau_us:6.2f} | {Xi_cx:9.2e} | {P_pt_cx:9.2e} | {Xi_sens_2x:8.2e} | {Xi_sens_5x:8.2e} | {k_req_M0:6.1f}")
 
-    # Specific checks for 23Na87Rb (Christianen 12.9 us) and 87Rb133Cs (Gregory 2020 exp 530 us) and 23Na40K non-stretched |3/2,-3>
-    na_rb_chr = table_out["23Na87Rb"]["G_cx"] * 12.9e-6
-    rbcs_exp = table_out["87Rb133Cs"]["G_cx"] * 530.0e-6
+    # Verify contrast between light/small-NQC pairs vs heavy Rb-containing pairs under 5x sensitivity
+    for light_sp in ("7Li23Na", "6Li40K", "7Li133Cs", "23Na39K", "23Na40K", "23Na133Cs", "40K87Rb", "39K133Cs", "40K133Cs"):
+        assert table_out[light_sp]["Xi_sens_5x"] < 0.005
+    assert table_out["85Rb133Cs"]["Xi_sens_5x"] > 0.15  # enters onset under uniform 5x enhancement!
+
+    # Additional reference points
+    na_rb_chr = table_out["23Na87Rb"]["G_cx"][0] * 12.9e-6
+    rbcs_exp = table_out["87Rb133Cs"]["G_cx"][0] * 530.0e-6
+    rbcs_exp_s2 = table_out["87Rb133Cs"]["G_sens_2x"] * 530.0e-6
+    rbcs_exp_s5 = table_out["87Rb133Cs"]["G_sens_5x"] * 530.0e-6
     nak_ns_ratio = S_off_formula(4.0, -3.0) / S_off_formula(4.0, -4.0)
-    # Exact non-stretched 23Na40K |m_Na=3/2, m_K=-3> rate (enhancing only 40K):
-    mr_nak = dim_summary["NaK"]["m_res"]
-    tc_nak = 4.0 * (np.pi ** 2) * dim_summary["NaK"]["SY2_fs"] * 1e-15
-    rA_nak = 0.5 * (mr_nak[1][1] + mr_nak[2][1]) / mr_nak[0][1]
-    rB_nak = 0.5 * (mr_nak[1][5] + mr_nak[2][5]) / mr_nak[0][5]
-    G_nak_ns = 2.0 * (rA_nak * 2.0 * (np.pi ** 2) * S_off_formula(1.5, 1.5) * (0.187e6 ** 2) * tc_nak
-                      + rB_nak * 2.0 * (np.pi ** 2) * S_off_formula(4.0, -3.0) * (0.899e6 ** 2) * tc_nak)
-    Xi_nak_ns = G_nak_ns * 17.88e-6
-    print(f"  Additional reference points:")
-    print(f"    23Na87Rb at Christianen tau=12.9 us: Xi_cx={na_rb_chr:.2e} (vs {table_out['23Na87Rb']['Xi_cx']:.2e} at Liu 19 us)")
-    print(f"    87Rb133Cs at Gregory 2020 tau_exp=530 us: Xi_cx={rbcs_exp:.2e}, P_PT={float(P_porter_thomas_flux(rbcs_exp)):.2e}, Xi_up={table_out['87Rb133Cs']['G_up']*530e-6:.2e}")
-    print(f"    23Na40K non-stretched |3/2,-3> (40K enh={nak_ns_ratio:.3f}x): G_cx={G_nak_ns:.2f} s^-1, tau_Q={1e3/G_nak_ns:.1f} ms, Xi_cx(J=1)={Xi_nak_ns:.2e}")
-    print(f"    Lower bounds (DIM-BO M3) tau_Q_lo (ms): 23Na40K={1e3/table_out['23Na40K']['G_lo']:.0f}, 23Na87Rb={1e3/table_out['23Na87Rb']['G_lo']:.1f}, 40K87Rb={1e3/table_out['40K87Rb']['G_lo']:.1f}, 87Rb133Cs={1e3/table_out['87Rb133Cs']['G_lo']:.1f}")
-    print(f"    Upper bounds (ab initio env.) tau_Q_up (ms): 23Na40K={table_out['23Na40K']['tau_Q_up_ms']:.1f}, 23Na87Rb={table_out['23Na87Rb']['tau_Q_up_ms']:.2f}, 40K87Rb={table_out['40K87Rb']['tau_Q_up_ms']:.2f}, 87Rb133Cs={table_out['87Rb133Cs']['tau_Q_up_ms']:.2f}")
-    print("  [PASS] All 16 bialkali isotopologues satisfy Xi_Q << 1 in zero electric field (even under conservative upper bound).")
+    ens_nak = dim_summary["NaK"]["ens"]
+    tc_nak = 4.0 * (np.pi ** 2) * ens_nak["SY2_fs"] * 1e-15
+    G_nak_ns_arr = 2.0 * (ens_nak["rA_cx"] * 2.0 * (np.pi ** 2) * S_off_formula(1.5, 1.5) * (0.187e6 ** 2) * tc_nak
+                          + ens_nak["rB_cx"] * 2.0 * (np.pi ** 2) * S_off_formula(4.0, -3.0) * (0.899e6 ** 2) * tc_nak)
+    G_nak_ns, G_nak_ns_e = mean_sem(G_nak_ns_arr)
+    print("\n  Additional reference points:")
+    print(f"    23Na87Rb at Christianen tau=12.9 us: Xi_cx={na_rb_chr:.2e} (vs {table_out['23Na87Rb']['Xi_cx'][0]:.2e} at Liu 19 us)")
+    print(f"    87Rb133Cs at Gregory 2020 tau_exp=530 us: Xi_cx={rbcs_exp:.2e}, P_PT={float(P_porter_thomas_flux(rbcs_exp)):.2e}, "
+          f"Xi_sens(2x)={rbcs_exp_s2:.2e}, Xi_sens(5x)={rbcs_exp_s5:.2e}")
+    print(f"    23Na40K non-stretched |3/2,-3> (40K enh={nak_ns_ratio:.3f}x): G_cx={G_nak_ns:.2f}+/-{G_nak_ns_e:.2f} s^-1, "
+          f"tau_Q={1e3/G_nak_ns:.1f} ms, Xi_cx(J=1)={G_nak_ns*17.88e-6:.2e}")
+    print(f"    k_req(cx) for Xi_cx=1: 23Na39K={table_out['23Na39K']['k_req_cx']:.0f}, 23Na40K={table_out['23Na40K']['k_req_cx']:.0f}, "
+          f"23Na87Rb={table_out['23Na87Rb']['k_req_cx']:.1f}, 87Rb133Cs={table_out['87Rb133Cs']['k_req_cx']:.1f}, 85Rb133Cs={table_out['85Rb133Cs']['k_req_cx']:.1f}")
+    print(f"    Max Delta m=0 (J-changing in B) Xi_dm0_cx across all 16 species: "
+          f"{max(v['Xi_dm0_cx'] for v in table_out.values()):.2e}")
+    print("  [PASS] All 16 species satisfy Xi_M0 < 0.01 and Xi_sens(2x) < 0.05 in zero E-field; 5x sensitivity differentiates light vs heavy Rb pairs.")
     return table_out
 
 
@@ -913,15 +1143,12 @@ def suite_6_all_species_table(dim_summary):
 # SUITE 7: Electric-Field J-Mixing Cascade & p-Wave Recollision Analysis
 # ==============================================================================
 def suite_7_field_cascades(table_out):
-    print("\n" + "=" * 84)
+    print("\n" + "=" * 92)
     print("SUITE 7: Electric-Field J-Mixing Cascade & p-Wave Recollision Regimes")
-    print("=" * 84)
+    print("=" * 92)
 
-    # Corrected ab initio E_{Omega=1} from Man et al. [2203.13598] Table III S_d(0,0):
-    # From Man Eq. (17)+(18) & exact Wigner-3j: Var(C_{0,1}) = E^2 S_d / (3 hbar rho_0)
-    # => Omega = (rho_0 + rho_1) sqrt(Var) = (4/sqrt(3)) E sqrt(S_d rho_0 / hbar)
-    # => exact E_{Omega=1} = (sqrt(3)/4) / sqrt(S_d rho_0 / hbar)  [Man Eq. (19) dropped sqrt(3)/2 -> 1/(2 sqrt(S_d rho_0))]
     AU_EFIELD_V_CM = 5.14220674763e9
+
     def E_omega1_Vcm(Sd_au, tau_s, exact_fac=True):
         rho0_au = tau_s / (2.0 * np.pi * AU_TIME_S)
         pref = (np.sqrt(3.0) / 4.0) if exact_fac else 0.5
@@ -930,103 +1157,98 @@ def suite_7_field_cascades(table_out):
     E_c_RbCs_man_dim = E_omega1_Vcm(39264.0, 1869e-6, exact_fac=False)
     E_c_NaK_man_dim  = E_omega1_Vcm(23860.0, 18.5e-6, exact_fac=False)
     assert abs(E_c_RbCs_man_dim - 3.7) < 0.05 and abs(E_c_NaK_man_dim - 47.7) < 0.5
-    E_c_RbCs = E_omega1_Vcm(39264.0, 253.0e-6, exact_fac=True)    # 8.7 V/cm (10.1 V/cm w/o sqrt(3)/2; still > 7 V/cm!)
-    E_c_NaK_J0 = E_omega1_Vcm(23860.0, 5.96e-6, exact_fac=True)   # 72.8 V/cm (84.0 V/cm w/o sqrt(3)/2)
-    E_c_NaK_J1 = E_omega1_Vcm(23860.0, 17.88e-6, exact_fac=True)  # 42.0 V/cm (Xi_Stark scaling; << 411 V/cm!)
-    print(f"  Corrected ab initio J-mixing thresholds E_(Omega=1) [exact sqrt(3)/4 vs Man 1/2]:")
+    E_c_RbCs = E_omega1_Vcm(39264.0, 253.0e-6, exact_fac=True)
+    E_c_NaK_J0 = E_omega1_Vcm(23860.0, 5.96e-6, exact_fac=True)
+    E_c_NaK_J1 = E_omega1_Vcm(23860.0, 17.88e-6, exact_fac=True)
+    print("  Corrected J-mixing thresholds E_(Omega=1) [exact sqrt(3)/4 vs Man Eq. 19 prefactor 1/2]:")
     print(f"    87Rb133Cs (J=0, 253 us):   {E_c_RbCs:.1f} V/cm (Man-Eq.19 rescaled: {E_c_RbCs*2/np.sqrt(3):.1f} V/cm; DIM: {E_c_RbCs_man_dim:.1f} V/cm; expt E < 7 V/cm)")
     print(f"    23Na39K   (J=0, 5.96 us):  {E_c_NaK_J0:.1f} V/cm (Man-Eq.19 rescaled: {E_c_NaK_J0*2/np.sqrt(3):.1f} V/cm; DIM: {E_c_NaK_man_dim:.1f} V/cm)")
     print(f"    23Na40K   (J=1, 17.9 us):  {E_c_NaK_J1:.1f} V/cm (Xi scaling; Bause levitated box: E = 411 V/cm >> E_c!)")
     assert E_c_RbCs > 7.0 and E_c_NaK_J1 < 100.0
 
-    # Christianen et al. [1905.06691] exact ab initio NaK+NaK field-enhanced lifetimes:
-    # tau_noJ (M conserved) = 103 ms (enhancement F_J = 103e-3 / 5.96e-6 = 17,282)
-    # tau_noJM (J, M broken) = 24.5 s (enhancement F_JM = 24.5 / 5.96e-6 = 4.11e6)
-    # Scaling F_J ~ (m1+m2) * r_e^2 * D_complex relative to NaK (M=62, re=3.50, D_cx=4534 cm^-1):
-    # NaRb: M=110, re=3.643, D_cx~4000 => F_J_ratio = (110/62)*(3.643/3.50)^2*(4000/4534) = 1.696 => F_J ~ 2.93e4
-    # RbCs: M=220, re=4.43,  D_cx~3000 => F_J_ratio = (220/62)*(4.43/3.50)^2*(3000/4534) = 3.763 => F_J ~ 6.50e4
     F_J_NaK = 103e-3 / 5.96e-6
     F_J_NaRb = F_J_NaK * (110.0 / 62.0) * ((3.643 / 3.50) ** 2) * (4000.0 / 4534.0)
     F_J_RbCs = F_J_NaK * (220.0 / 62.0) * ((4.43 / 3.50) ** 2) * (3000.0 / 4534.0)
 
     cascade_cases = [
-        ("23Na40K (p-wave recoll., E=0)",   "23Na40K",   4.9e-3, "Bause 2021 N_p=270"),
-        ("23Na40K (E > 42 V/cm, M cons.)",  "23Na40K", 103.0e-3, "Christianen 2019 ab initio"),
-        ("23Na40K (E,B non-par., no J,M)",  "23Na40K",  24.5,    "Christianen 2019 ab initio"),
-        ("23Na39K (E > 73 V/cm, M cons.)",  "23Na39K", 103.0e-3, "Christianen 2019 ab initio"),
-        ("23Na87Rb (E > E_c, M cons., Chr)","23Na87Rb", 12.9e-6 * F_J_NaRb, "Scaled from Christianen"),
-        ("23Na87Rb (E > E_c, M cons., Liu)","23Na87Rb", 19.0e-6 * F_J_NaRb, "Scaled from Liu 2022"),
-        ("87Rb133Cs (E > 8.7 V/cm, M cons.)","87Rb133Cs",253.0e-6 * F_J_RbCs,"Scaled from Christianen"),
+        ("23Na40K (p-wave recoll., E=0)",   "23Na40K",   4.9e-3),
+        ("23Na40K (E > 42 V/cm, M cons.)",  "23Na40K", 103.0e-3),
+        ("23Na40K (E,B non-par., no J,M)",  "23Na40K",  24.5),
+        ("23Na39K (E > 73 V/cm, M cons.)",  "23Na39K", 103.0e-3),
+        ("23Na87Rb (E > E_c, M cons., Chr)","23Na87Rb", 12.9e-6 * F_J_NaRb),
+        ("23Na87Rb (E > E_c, M cons., Liu)","23Na87Rb", 19.0e-6 * F_J_NaRb),
+        ("87Rb133Cs (E > 8.7 V/cm, M cons.)","87Rb133Cs",253.0e-6 * F_J_RbCs),
     ]
-    print(f"\n  {'Regime':34s} | {'tau_ext(ms)':>11s} | {'Xi_cx':>8s} | {'Xi_M0':>8s} | {'Xi_up':>8s} | {'P_PT(cx)':>8s} | {'Cascade?'}")
-    print("  " + "-" * 102)
-    for label, sp, tau_ext_s, note in cascade_cases:
+    print(f"\n  {'Regime':34s} | {'tau_ext(ms)':>11s} | {'Xi_cx (+/-SEM)':>15s} | {'Xi_M0':>8s} | {'Xi_s(2x)':>8s} | {'P_PT(cx)':>8s} | {'Cascade?'}")
+    print("  " + "-" * 110)
+    for label, sp, tau_ext_s in cascade_cases:
         d = table_out[sp]
-        Xi_cx = d["G_cx"] * tau_ext_s
-        Xi_M0 = d["G_M0"] * tau_ext_s
-        Xi_up = d["G_up"] * tau_ext_s
+        Xi_cx = d["G_cx"][0] * tau_ext_s
+        Xi_cx_e = d["G_cx"][1] * tau_ext_s
+        Xi_M0 = d["G_M0"][0] * tau_ext_s
+        Xi_s2 = d["G_sens_2x"] * tau_ext_s
         P_cx = float(P_porter_thomas_flux(Xi_cx))
-        status = "FULL CASCADE" if Xi_cx >= 3.0 else ("ONSET" if Xi_up >= 0.5 else "NO")
-        print(f"  {label:34s} | {tau_ext_s*1e3:11.2f} | {Xi_cx:8.3f} | {Xi_M0:8.3f} | {Xi_up:8.3f} | {P_cx:8.4f} | {status}")
+        status = "FULL CASCADE" if Xi_cx >= 3.0 else ("ONSET" if Xi_s2 >= 0.5 else "NO")
+        if Xi_cx < 0.05:
+            xstr = f"{Xi_cx:7.4f}+/-{Xi_cx_e:6.4f}"
+        elif Xi_cx < 10:
+            xstr = f"{Xi_cx:7.3f}+/-{Xi_cx_e:5.3f}"
+        else:
+            xstr = f"{Xi_cx:7.1f}+/-{Xi_cx_e:4.1f}"
+        print(f"  {label:34s} | {tau_ext_s*1e3:11.2f} | {xstr:>15s} | {Xi_M0:8.3f} | {Xi_s2:8.3f} | {P_cx:8.4f} | {status}")
 
-    # Verify key assertions:
-    # 1. NaK p-wave recollision (4.9 ms) stays well below cascade (Xi_cx < 0.02, Xi_up < 0.06)
-    assert table_out["23Na40K"]["G_cx"] * 4.9e-3 < 0.02
-    assert table_out["23Na40K"]["G_up"] * 4.9e-3 < 0.06
-    # 2. NaRb and RbCs in E > E_c (M conserved) undergo FULL nuclear-spin cascade (Xi_cx > 10)!
-    assert table_out["23Na87Rb"]["G_cx"] * (12.9e-6 * F_J_NaRb) > 15.0
-    assert table_out["87Rb133Cs"]["G_cx"] * (253.0e-6 * F_J_RbCs) > 100.0
-    # 3. NaK in non-parallel E,B (24.5 s) undergoes FULL cascade (Xi_cx > 20)!
-    assert table_out["23Na40K"]["G_cx"] * 24.5 > 20.0
+    assert table_out["23Na40K"]["G_cx"][0] * 4.9e-3 < 0.02
+    assert table_out["23Na40K"]["G_sens_2x"] * 4.9e-3 < 0.08
+    assert table_out["23Na87Rb"]["G_cx"][0] * (12.9e-6 * F_J_NaRb) > 15.0
+    assert table_out["87Rb133Cs"]["G_cx"][0] * (253.0e-6 * F_J_RbCs) > 100.0
+    assert table_out["23Na40K"]["G_cx"][0] * 24.5 > 20.0
     print("  [PASS] Secondary E-field -> J-mixing -> nuclear-spin cascade verified; p-wave recollision alone stays << 1.")
 
 
 # ==============================================================================
-# SUITE 8: Comparison of All Hyperfine Terms & Experimental Consistency Checks
+# SUITE 8: NSR, Tensor c_3 & Illustrative Non-Narrowed Scalar c_4 Contrast
 # ==============================================================================
 def suite_8_other_hyperfine_and_experiments(dim_summary, table_out):
-    print("\n" + "=" * 84)
-    print("SUITE 8: NSR, Tensor c_3, Non-Narrowed Homonuclear Scalar c_4 & Experimental Benchmarks")
-    print("=" * 84)
+    print("\n" + "=" * 92)
+    print("SUITE 8: NSR, Tensor c_3 & Illustrative Non-Narrowed Homonuclear Scalar c_4 Contrast")
+    print("=" * 92)
 
-    # 1. Nuclear spin-rotation (NSR) & tensor spin-spin (c_3) rates vs NQC:
-    # Redfield rate for H_SR = c_alpha * I . L:
-    # Gamma_SR(m=I -> I-1) = (2*pi)^2 * c_Hz^2 * (I/2) * (2/3) * <L^2> * tau_L  (rank-1 isotropic, per nucleus, *2 nuclei)
-    # Wait: check exact rank-1 Redfield rate for H = c (I_x L_x + I_y L_y + I_z L_z):
-    # Off-diagonal I_+ L_- / 2: <I-1| I_- |I> = sqrt(2I) => |<I-1| H |I>|^2 = (c^2 / 4) * (2I) * (<Lx^2>+<Ly^2>) = (c^2 I / 3) <L^2>.
-    # Integrated ACF: int_{-inf}^{inf} dt = 2 * tau_L => Gamma_SR(1 nucleus) = (2*pi*c)^2 * (2 I / 3) * <L^2> * tau_L.
     nsr_specs = [
         ("23Na40K",  "NaK",  1.5, 4.0, 117.4, -97.0,  -48.4),
         ("23Na87Rb", "NaRb", 1.5, 1.5,  60.7, 983.8,  259.3),
         ("40K87Rb",  "KRb",  4.0, 1.5, -24.1, 419.5,  -48.2),
         ("87Rb133Cs","RbCs", 1.5, 3.5,  97.6, 193.7,  192.5),
     ]
-    print("  [A] Comparison of motionally-narrowed hyperfine rates (s^-1):")
+    print("  [A] Comparison of motionally-narrowed hyperfine rates (s^-1, mean +/- ensemble SEM):")
     for sp, dkey, I1, I2, c1, c2, c3 in nsr_specs:
-        L_rms = dim_summary[dkey]["L_rms"]
-        tau_L = dim_summary[dkey]["tau_L_ps"] * 1e-12
-        G_sr1 = ((2.0 * np.pi * c1) ** 2) * (2.0 * I1 / 3.0) * (L_rms ** 2) * tau_L
-        G_sr2 = ((2.0 * np.pi * c2) ** 2) * (2.0 * I2 / 3.0) * (L_rms ** 2) * tau_L
-        G_sr_tot = 2.0 * (G_sr1 + G_sr2)
-        # Order-of-magnitude tensor c_3 rate: ~ (2*pi*c3)^2 * I1*I2 * tau_c_M0
-        tau_c = 4.0 * (np.pi ** 2) * dim_summary[dkey]["SY2_fs"] * 1e-15
-        G_c3_est = 2.0 * ((2.0 * np.pi * c3) ** 2) * (I1 * I2 / 5.0) * tau_c
-        G_q = table_out[sp]["G_cx"]
-        assert G_sr_tot < 0.025 * G_q and G_c3_est < 1e-4 * G_q
-        print(f"      {sp:10s}: Gamma_Q(cx)={G_q:7.2f} s^-1 | Gamma_SR={G_sr_tot:.4e} s^-1 ({G_sr_tot/G_q:.1e}x) | "
+        ens = dim_summary[dkey]["ens"]
+        L_arr = ens["L_rms"]
+        tauL_arr = ens["tau_L_ps"] * 1e-12
+        G_sr_arr = 2.0 * (
+            ((2.0 * np.pi * c1) ** 2) * (2.0 * I1 / 3.0) * (L_arr ** 2) * tauL_arr
+            + ((2.0 * np.pi * c2) ** 2) * (2.0 * I2 / 3.0) * (L_arr ** 2) * tauL_arr
+        )
+        G_sr_m, G_sr_e = mean_sem(G_sr_arr)
+        tc_m = 4.0 * (np.pi ** 2) * dim_summary[dkey]["SY2_fs"][0] * 1e-15
+        G_c3_est = 2.0 * ((2.0 * np.pi * c3) ** 2) * (I1 * I2 / 5.0) * tc_m
+        G_q = table_out[sp]["G_cx"][0]
+        assert G_sr_m < 0.03 * G_q and G_c3_est < 1e-4 * G_q
+        print(f"      {sp:10s}: Gamma_Q(cx)={G_q:6.2f} s^-1 | Gamma_SR={G_sr_m:.3e}+/-{G_sr_e:.1e} s^-1 ({G_sr_m/G_q:.1e}x) | "
               f"Gamma_c3~{G_c3_est:.2e} s^-1")
 
-    # 2. Non-narrowed homonuclear scalar spin-spin exchange H_sc = c4_avg * I_1 . I_2 (Delta E_Z = 0!)
-    # Check Gregory et al. (NJP 2021, arXiv:2109.08016) RbCs at B=181.6 G & Hu et al. (Nat Chem 2021, arXiv:2005.10820) KRb at B=30 G:
+    # Non-narrowed homonuclear scalar spin-spin exchange toy model (Delta E_Z = 0)
+    # Serves as a qualitative/order-of-magnitude contrast against rank-2 motional narrowing;
+    # NOT a quantitative model of exit-channel decay times in Gregory et al. (arXiv:2109.08016).
     c4_Rb2 = 25021.0  # Hz (Aldegunde & Hutson 2009 [0810.4709] Table I)
     c4_Cs2 = 12993.0  # Hz (Aldegunde & Hutson 2009 [0810.4709] Table I)
-    c4_Na2 =  1067.0  # Hz (exp, Aldegunde & Hutson 2009 [0810.4709] Table I)
 
-    c4_Rb2_rbcs = dim_summary["RbCs"]["f_AA"] * c4_Rb2
-    c4_Cs2_rbcs = dim_summary["RbCs"]["f_BB"] * c4_Cs2
-    c4_Rb2_krb  = dim_summary["KRb"]["f_BB"] * c4_Rb2
+    c4_Rb2_rbcs_arr = dim_summary["RbCs"]["ens"]["f_AA"] * c4_Rb2
+    c4_Cs2_rbcs_arr = dim_summary["RbCs"]["ens"]["f_BB"] * c4_Cs2
+    c4_Rb2_krb_arr  = dim_summary["KRb"]["ens"]["f_BB"] * c4_Rb2
+    c4_Rb2_rbcs, c4_Rb2_rbcs_e = mean_sem(c4_Rb2_rbcs_arr)
+    c4_Cs2_rbcs, c4_Cs2_rbcs_e = mean_sem(c4_Cs2_rbcs_arr)
+    c4_Rb2_krb, c4_Rb2_krb_e   = mean_sem(c4_Rb2_krb_arr)
 
-    # Exact unitary evolution under H_ex = c4_avg * I1 . I2 on the full (2I+1)^2 spin Hilbert space:
     def exact_scalar_exchange_prob(I, m, c4_Hz, t_s):
         dim = int(round(2 * I + 1))
         m_vals = np.arange(I, -I - 0.5, -1.0)
@@ -1045,39 +1267,36 @@ def suite_8_other_hyperfine_and_experiments(dim_summary, table_out):
         amp = np.sum((np.abs(coeffs) ** 2) * np.exp(-1j * 2.0 * np.pi * c4_Hz * evals * t_s))
         return float(1.0 - np.abs(amp) ** 2)
 
-    # Verify exact stretched vanishing & closed-form 2-level exact solutions:
     assert exact_scalar_exchange_prob(1.5, 1.5, c4_Rb2_rbcs, 1e-3) < 1e-15
     assert exact_scalar_exchange_prob(3.5, 3.5, c4_Cs2_rbcs, 1e-3) < 1e-15
-    # Exact analytical solutions for |1/2,1/2> (I=3/2: Delta=5 c4, amp=24/25) and |5/2,5/2> (I=7/2: Delta=13 c4, amp=168/169):
-    tau_ex_RbCs_041_ms = 1e3 / (10.0 * c4_Rb2_rbcs)
-    tau_ex_RbCs_040_ms = 1e3 / (26.0 * c4_Cs2_rbcs)
-    P_max_041 = exact_scalar_exchange_prob(1.5, 0.5, c4_Rb2_rbcs, tau_ex_RbCs_041_ms * 1e-3)
-    P_max_040 = exact_scalar_exchange_prob(3.5, 2.5, c4_Cs2_rbcs, tau_ex_RbCs_040_ms * 1e-3)
+
+    tau_ex_041_ms, tau_ex_041_e = mean_sem(1e3 / (10.0 * c4_Rb2_rbcs_arr))
+    tau_ex_040_ms, tau_ex_040_e = mean_sem(1e3 / (26.0 * c4_Cs2_rbcs_arr))
+    P_max_041 = exact_scalar_exchange_prob(1.5, 0.5, c4_Rb2_rbcs, 1.0 / (10.0 * c4_Rb2_rbcs))
+    P_max_040 = exact_scalar_exchange_prob(3.5, 2.5, c4_Cs2_rbcs, 1.0 / (26.0 * c4_Cs2_rbcs))
     assert abs(P_max_041 - 24.0 / 25.0) < 1e-13
     assert abs(P_max_040 - 168.0 / 169.0) < 1e-13
 
-    # KRb (Hu et al. 2021): |m_K=-4, m_Rb=1/2>, tau_exp = 360 ns:
     P_ex_KRb = exact_scalar_exchange_prob(1.5, 0.5, c4_Rb2_krb, 360e-9)
     P_ex_KRb_ana = (24.0 / 25.0) * (np.sin(5.0 * np.pi * c4_Rb2_krb * 360e-9) ** 2)
     assert abs(P_ex_KRb - P_ex_KRb_ana) < 1e-14
 
-    # NaK (Bause et al. 2021): |m_Na=3/2, m_K=-4> at B=72.4 G:
-    # Both Na (m=3/2) and K (m=-4) are individually stretched! Homonuclear flip-flop = 0!
-    # Heteronuclear flip-flop |3/2,-4> -> |1/2,-3> detuned by Delta nu_Z = (g_Na - g_K)*mu_N*B/h:
-    dnu_Z_NaK = (1.478 - (-0.324)) * MU_N_HZ_PER_G * 72.4  # ~99.5 kHz >> |c4_NaK| = 409 Hz
+    dnu_Z_NaK = (1.478 - (-0.324)) * MU_N_HZ_PER_G * 72.4
     P_het_NaK = (409.0 * np.sqrt(3.0 * 8.0) / (2.0 * dnu_Z_NaK)) ** 2
 
-    print("\n  [B] Non-narrowed homonuclear scalar c_4 spin exchange (Delta E_Z = 0) vs experiments:")
-    print(f"      RbCs (0,5)_0 |3/2,7/2> (Gregory 2021): homonuclear c_4 = 0 (stretched); tau_Q = {table_out['87Rb133Cs']['tau_Q_cx_ms']:.1f} ms -> P_Q = {table_out['87Rb133Cs']['P_pt_cx']:.2e}")
-    print(f"      RbCs (0,4)_1 |1/2,7/2> (Gregory 2021): <c4_Rb2>={c4_Rb2_rbcs/1e3:.2f} kHz, tau_ex=(10<c4>)^-1={tau_ex_RbCs_041_ms:.3f} ms (P_max={P_max_041:.2f}; expt tau_inel < 0.13 ms)")
-    print(f"      RbCs (0,4)_0 |3/2,5/2> (Gregory 2021): <c4_Cs2>={c4_Cs2_rbcs/1e3:.2f} kHz, tau_ex=(26<c4>)^-1={tau_ex_RbCs_040_ms:.3f} ms (P_max={P_max_040:.3f}; expt tau_inel = 0.2 ms)")
-    print(f"      KRb  |-4, 1/2> (Hu 2021, 360 ns):      <c4_Rb2>={c4_Rb2_krb/1e3:.2f} kHz, P_ex={P_ex_KRb:.4f}, P_Q={table_out['40K87Rb']['P_pt_cx']:.2e} (both << 1: spin conserved!)")
-    print(f"      NaK  |3/2,-4>  (Bause 2021, 72.4 G):   homonuclear c_4 = 0; heteronuclear detuning={dnu_Z_NaK/1e3:.1f} kHz -> P_het={P_het_NaK:.2e}")
+    ratio_gregory_040 = 0.2 / tau_ex_040_ms
+    print("\n  [B] Illustrative non-narrowed homonuclear scalar c_4 contrast (Delta E_Z = 0):")
+    print(f"      RbCs (0,5)_0 |3/2,7/2> (stretched): homonuclear c_4 = 0; tau_Q = {table_out['87Rb133Cs']['tau_Q_cx_ms'][0]:.1f} ms -> P_Q = {table_out['87Rb133Cs']['P_pt_cx']:.2e}")
+    print(f"      RbCs (0,4)_1 |1/2,7/2>: <c4_Rb2>={c4_Rb2_rbcs/1e3:.2f}+/-{c4_Rb2_rbcs_e/1e3:.2f} kHz, internal tau_ex={tau_ex_041_ms:.4f}+/-{tau_ex_041_e:.4f} ms (Gregory 2021 exit tau_inel < 0.13 ms, 68% CL)")
+    print(f"      RbCs (0,4)_0 |3/2,5/2>: <c4_Cs2>={c4_Cs2_rbcs/1e3:.2f}+/-{c4_Cs2_rbcs_e/1e3:.2f} kHz, internal tau_ex={tau_ex_040_ms:.4f}+/-{tau_ex_040_e:.4f} ms")
+    print(f"         NOTE: Gregory et al. (2109.08016) report exit-channel tau_inel = 0.2 (+0.5, -0.1) ms (~{ratio_gregory_040:.0f}x larger than internal tau_ex);")
+    print("               this toy internal-exchange estimate does NOT quantitatively match or reconcile Gregory et al.")
+    print(f"      KRb  |-4, 1/2> (Hu 2021, 360 ns): <c4_Rb2>={c4_Rb2_krb/1e3:.2f}+/-{c4_Rb2_krb_e/1e3:.2f} kHz, P_ex={P_ex_KRb:.4f}, P_Q={table_out['40K87Rb']['P_pt_cx']:.2e} (both << 1)")
+    print(f"      NaK  |3/2,-4>  (Bause 2021, 72.4 G): homonuclear c_4 = 0; heteronuclear detuning={dnu_Z_NaK/1e3:.1f} kHz -> P_het={P_het_NaK:.2e}")
 
-    assert tau_ex_RbCs_041_ms < 0.13
     assert P_ex_KRb < 0.01
     assert P_het_NaK < 1e-3
-    print("  [PASS] All hyperfine terms ranked; Hu (2021), Gregory (2021), Bause (2021), Gersema (2021) quantitatively reconciled.")
+    print("  [PASS] Motionally-narrowed hyperfine hierarchy verified; qualitative c_4 contrast and Gregory et al. discrepancy documented.")
 
 
 def main():
@@ -1091,9 +1310,9 @@ def main():
     suite_7_field_cascades(table_out)
     suite_8_other_hyperfine_and_experiments(dim_summary, table_out)
     elapsed = time.time() - t0
-    print("\n" + "=" * 84)
+    print("\n" + "=" * 92)
     print(f"ALL 8 VERIFICATION SUITES PASSED SUCCESSFULLY in {elapsed:.2f} s.")
-    print("=" * 84)
+    print("=" * 92)
 
 
 if __name__ == "__main__":

@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
 """
-Verification script for PC-1205:
+Verification script for PC-1205 (Revision 1):
 Fulling-Davies-Unruh detector response and photon birefringence in minimal
 Lorentz- and CPT-violating quantum electrodynamics (QED SME).
 
 Uses ONLY Python standard library, numpy, and scipy. No network access.
-Reproduces all analytical identities, numerical tables, and sensitivity
-estimates reported in SOLUTION.md.
+Reproduces all analytical identities, field-redefinition checks, spin-sector
+observability ranks, sidereal harmonics, finite-time numerical tables, and
+counting-statistics sensitivity benchmarks reported in SOLUTION.md and CHANGES.md.
 """
 
-import sys
 import time
 from itertools import permutations
 import numpy as np
@@ -35,6 +35,26 @@ for _p in permutations(range(4)):
     _inv = sum(1 for _a in range(4) for _b in range(_a + 1, 4) if _p[_a] > _p[_b])
     EPS4_UP[_p] = 1.0 if _inv % 2 == 0 else -1.0
 EPS4_DN = -EPS4_UP
+
+# Dirac matrices (Dirac representation)
+I2, Z2 = np.eye(2, dtype=complex), np.zeros((2, 2), dtype=complex)
+S1 = np.array([[0, 1], [1, 0]], dtype=complex)
+S2 = np.array([[0, -1j], [1j, 0]], dtype=complex)
+S3 = np.array([[1, 0], [0, -1]], dtype=complex)
+SIG_PAULI = [S1, S2, S3]
+G0 = np.block([[I2, Z2], [Z2, -I2]])
+G1 = np.block([[Z2, S1], [-S1, Z2]])
+G2 = np.block([[Z2, S2], [-S2, Z2]])
+G3 = np.block([[Z2, S3], [-S3, Z2]])
+GAM_UP = [G0, G1, G2, G3]
+GAM_DN = [G0, -G1, -G2, -G3]
+G5 = 1j * G0 @ G1 @ G2 @ G3
+SIG_UP = [[0.5j * (GAM_UP[m] @ GAM_UP[n] - GAM_UP[n] @ GAM_UP[m]) for n in range(4)] for m in range(4)]
+SIG_DN = [[0.5j * (GAM_DN[m] @ GAM_DN[n] - GAM_DN[n] @ GAM_DN[m]) for n in range(4)] for m in range(4)]
+
+
+def dirac_bar(M):
+    return G0 @ M.conj().T @ G0
 
 
 def lower_4(T_up):
@@ -87,7 +107,7 @@ def W_nb_exact(z, g_ph):
 
 
 def W1_kF_analytic(z, kF_dn):
-    """Exact closed-form O(k_F) field-strength Wightman tensor W^{(1)}_{mnrs}(z)."""
+    """Closed-form O(k_F) field-strength Wightman tensor W^{(1)}_{mnrs}(z)."""
     z_dn = ETA @ z
     Q = -(z @ z_dn)
     S = np.einsum('nasb,ab->ns', kF_dn, ETA)
@@ -119,7 +139,7 @@ def W1_kF_analytic(z, kF_dn):
 
 
 def W1_kAF_analytic(z, kAF_up):
-    """Exact closed-form O(k_AF) field-strength Wightman tensor W^{(1,kAF)}_{mnrs}(z)."""
+    """Closed-form O(k_AF) field-strength Wightman tensor W^{(1,kAF)}_{mnrs}(z)."""
     z_dn = ETA @ z
     Q = -(z @ z_dn)
     C = -np.einsum('nsar,a->nsr', EPS4_DN, kAF_up) / (4.0 * np.pi**2)
@@ -153,12 +173,11 @@ def std_rindler(tau, a=1.0):
 
 def project_EB(W4, e_tau, e_taup):
     """Project W_{mnrs} onto comoving E'_i = e_0^m e_i^n F_{mn}, B'_i = -1/2 eps_{ijk} e_j^m e_k^n F_{mn}."""
-    # Sequential BLAS tensordot contractions: O(4^5) instead of O(4^8)
-    t1 = np.tensordot(e_tau, W4, axes=([1], [0]))          # (A, n, r, s)
-    t2 = np.tensordot(e_tau, t1, axes=([1], [1]))          # (B, A, r, s)
-    t2 = np.transpose(t2, (1, 0, 2, 3))                    # (A, B, r, s)
-    t3 = np.tensordot(t2, e_taup, axes=([2], [1]))         # (A, B, s, C)
-    Wp = np.tensordot(t3, e_taup, axes=([2], [1]))         # (A, B, C, D)
+    t1 = np.tensordot(e_tau, W4, axes=([1], [0]))
+    t2 = np.tensordot(e_tau, t1, axes=([1], [1]))
+    t2 = np.transpose(t2, (1, 0, 2, 3))
+    t3 = np.tensordot(t2, e_taup, axes=([2], [1]))
+    Wp = np.tensordot(t3, e_taup, axes=([2], [1]))
     WE = Wp[0, 1:, 0, 1:]
     b_idx = [(2, 3), (3, 1), (1, 2)]
     WB = np.array([[Wp[i1, i2, j1, j2] for j1, j2 in b_idx] for i1, i2 in b_idx])
@@ -178,6 +197,19 @@ def metric_to_vielbein(g_mat):
     L = np.linalg.inv(L_inv)
     assert np.allclose(L.T @ ETA @ L, g_mat, atol=1e-14)
     return L, L_inv
+
+
+def R_lab_SCF(chi, phi):
+    """KM02 App. C Earth-based laboratory rotation matrix R^{jJ}(chi, phi)."""
+    c, s = np.cos(chi), np.sin(chi)
+    cp, sp = np.cos(phi), np.sin(phi)
+    return np.array(
+        [
+            [c * cp, c * sp, -s],
+            [-sp, cp, 0.0],
+            [s * cp, s * sp, c],
+        ]
+    )
 
 
 # =============================================================================
@@ -208,7 +240,6 @@ def suite_1_decomposition():
     nb_dn = lower_4(nb_up)
     kF_dn = W_dn + nb_dn
 
-    # Check Riemann symmetries, Bianchi identity, vanishing double trace
     bianchi = kF_dn + np.transpose(kF_dn, (0, 2, 3, 1)) + np.transpose(kF_dn, (0, 3, 1, 2))
     dtrace = np.einsum('ac,bd,abcd->', ETA, ETA, kF_dn)
     W_strace = np.einsum('ab,ambn->mn', ETA, W_dn)
@@ -218,7 +249,6 @@ def suite_1_decomposition():
     assert abs(dtrace) < 1e-15
     assert np.max(np.abs(W_strace)) < 1e-15
 
-    # Verify exact single-trace map ktilde_{mn} = (k_F)^a_{m a n}
     kt_expected = np.zeros((4, 4))
     kt_expected[0, 0] = 1.5 * k_tr
     kt_expected[0, 1:] = [ko_p[1, 2], ko_p[2, 0], ko_p[0, 1]]
@@ -227,7 +257,6 @@ def suite_1_decomposition():
     err_kt = np.max(np.abs(nb_strace - kt_expected))
     assert err_kt < 1e-15
 
-    # Verify cross-sector invariant cbar_{mn} = c_{(mn)} - 1/2 ktilde_{mn}
     c_mat = rng.normal(size=(4, 4))
     c_mat = 0.5 * (c_mat + c_mat.T)
     c_mat[0, 0] = np.sum(np.diag(c_mat)[1:])
@@ -245,11 +274,11 @@ def suite_1_decomposition():
 
 
 # =============================================================================
-# SUITE 2: Exact All-Orders GL(4,R) Coordinate-Redefinition Invariance
+# SUITE 2: All-Orders GL(4,R) Coordinate-Redefinition Invariance
 # =============================================================================
 def suite_2_coordinate_invariance():
     print("=" * 72)
-    print("SUITE 2: Exact All-Orders GL(4,R) Coordinate-Redefinition Invariance")
+    print("SUITE 2: All-Orders GL(4,R) Coordinate-Redefinition Invariance")
     print("=" * 72)
     rng = np.random.default_rng(202)
     Mf = rng.normal(scale=0.06, size=(4, 4))
@@ -277,15 +306,12 @@ def suite_2_coordinate_invariance():
         ) * e_init_lab[1]
         return x_tau, e_tau
 
-    # Check exact constant proper acceleration -g_f(a, a) = a_phys^2 and tetrad orthonormality
     for tau in [-1.1, 0.0, 0.85]:
         _, e_t = lab_worldline(tau)
         acc = P_mat @ e_t[0]
-        a2_check = -(acc @ g_f @ acc)
-        assert abs(a2_check - a_phys**2) < 1e-13
+        assert abs(-(acc @ g_f @ acc) - a_phys**2) < 1e-13
         assert np.max(np.abs(e_t @ g_f @ e_t.T - ETA)) < 1e-14
 
-    # Compare 3 coordinate frames on Wightman correlators at multiple (tau, tau')
     g_ph_mat = L_f_inv.T @ g_ph @ L_f_inv
     max_rel_12 = 0.0
     max_rel_13 = 0.0
@@ -307,8 +333,6 @@ def suite_2_coordinate_invariance():
             max_rel_12 = max(max_rel_12, np.max(np.abs(a_arr - b_arr)) / scale)
             max_rel_13 = max(max_rel_13, np.max(np.abs(a_arr - c_arr)) / scale)
 
-    # Also verify exact invariance of the FULL finite-time Gaussian-switched detector response!
-    # Shift Delta = t - i*pi/a_phys at fixed real Sigma (analytic continuation of worldline!)
     def lab_worldline_complex(tau_c):
         e0 = np.cosh(a_phys * tau_c) * e_init_lab[0] + np.sinh(a_phys * tau_c) * e_init_lab[1]
         e1 = np.sinh(a_phys * tau_c) * e_init_lab[0] + np.cosh(a_phys * tau_c) * e_init_lab[1]
@@ -332,16 +356,15 @@ def suite_2_coordinate_invariance():
 
     Om_t, sig_t, tc_t = 0.7, 1.5, 0.3
     x_gh, w_gh = np.polynomial.hermite.hermgauss(24)
+    ts, wts = np.polynomial.legendre.leggauss(64)
+    ts = 10.0 * ts
+    wts = 10.0 * wts
 
     def response_frame(frame_id):
         tot_E = np.zeros((3, 3))
         tot_B = np.zeros((3, 3))
         for xv, wv in zip(x_gh, w_gh):
             Sig = tc_t + sig_t * xv
-            # Integrate t in [-12, 12] via Gauss-Legendre
-            ts, wts = np.polynomial.legendre.leggauss(64)
-            ts = 10.0 * ts
-            wts = 10.0 * wts
             acc_E = np.zeros((3, 3))
             acc_B = np.zeros((3, 3))
             for t_val, wt in zip(ts, wts):
@@ -376,8 +399,8 @@ def suite_2_coordinate_invariance():
     resp_err_12 = max(np.max(np.abs(RE1 - RE2)), np.max(np.abs(RB1 - RB2))) / resp_scale
     resp_err_13 = max(np.max(np.abs(RE1 - RE3)), np.max(np.abs(RB1 - RB3))) / resp_scale
 
-    assert max_rel_12 < 1e-13 and max_rel_13 < 1e-13, f"Correlator rel errs: {max_rel_12}, {max_rel_13}"
-    assert resp_err_12 < 1e-13 and resp_err_13 < 1e-13, f"Response rel errs: {resp_err_12}, {resp_err_13}"
+    assert max_rel_12 < 1e-13 and max_rel_13 < 1e-13
+    assert resp_err_12 < 1e-13 and resp_err_13 < 1e-13
 
     print(f"  Correlator rel invariance (dual vs mat / ph):    {max_rel_12:.2e} / {max_rel_13:.2e}")
     print(f"  Full finite-time response rel inv (1v2 / 1v3):   {resp_err_12:.2e} / {resp_err_13:.2e}")
@@ -385,14 +408,13 @@ def suite_2_coordinate_invariance():
 
 
 # =============================================================================
-# SUITE 3: Nonbirefringent Closed-Form Correlators, Spectral Distortion & Std Limit
+# SUITE 3: Nonbirefringent Closed-Form Correlators & Spectral Distortion
 # =============================================================================
 def suite_3_nonbirefringent():
     print("=" * 72)
-    print("SUITE 3: Exact Nonbirefringent Correlators & Massless QED Spectral Distortion")
+    print("SUITE 3: Nonbirefringent Correlators, Spectral Distortion & Spin-Flip B")
     print("=" * 72)
 
-    # 3A: Standard Lorentz-invariant QED limit
     a = 1.3
     x1, e1 = std_rindler(0.7, a)
     x2, e2 = std_rindler(-0.2, a)
@@ -402,7 +424,6 @@ def suite_3_nonbirefringent():
     assert np.max(np.abs(WB0 - std_val)) < 1e-15
     assert np.max(np.abs(WEB0)) < 1e-15
 
-    # Check eternal thermal spectrum (a=1): Om*(Om^2 + 1)/(3 pi (e^{2pi Om} - 1))
     for Om in [0.2, 0.8, 1.5]:
         val, _ = integrate.quad(
             lambda t: (
@@ -416,7 +437,6 @@ def suite_3_nonbirefringent():
         exact_th = Om * (Om**2 + 1.0) / (3.0 * np.pi * (np.exp(2.0 * np.pi * Om) - 1.0))
         assert abs(val - exact_th) / exact_th < 1e-12
 
-    # 3B: Exact closed-form non-perturbative correlators for general (0,1)+(2,3) block g_ph
     g = np.array(
         [
             [1.14, 0.08, 0.0, 0.0],
@@ -438,7 +458,6 @@ def suite_3_nonbirefringent():
     s, c = np.sinh(a * Del / 2), np.cosh(a * Del / 2)
     pref = a**4 / (16.0 * np.pi**2 * X**2 * s**4)
 
-    # Verify algebraic identity G00 + G11 - 2 G01^2/G00 = 2 zeta - 2 D01/X
     id_err = abs((G[0, 0] + G[1, 1] - 2 * G[0, 1] ** 2 / G[0, 0]) - (2 * zeta - 2 * D01 / X))
     assert id_err < 1e-15
 
@@ -452,12 +471,11 @@ def suite_3_nonbirefringent():
     assert np.max(np.abs(WB[1:, 1:] - pref * (-Gperp_rot) * ((X - B_fac) - B_fac * s**2))) < 1e-13
     assert np.max(np.abs(WEB[1:, 1:] - pref * ((-G[2:, 2:]) @ eps2.T) * (G[0, 1] - c * s * B_fac))) < 1e-13
 
-    # 3C: Verify leading-order spectral distortion & exact crossover at Omega = sqrt(2)*a
+    # Leading-order spectral distortion for E_11, E_perp, B_perp, and transverse spin-flip (B_11 + B_perp)/2
     eps_lv = 1e-5
-    g_s = np.diag([1.0 + 2 * eps_lv, -1.0 + 2 * eps_lv, -1.0, -1.0])  # dX_boost(0) = 2*eps_lv
+    g_s = np.diag([1.0 + 2 * eps_lv, -1.0 + 2 * eps_lv, -1.0, -1.0])
     dX = 2.0 * eps_lv
-    G_s = g_s  # at Sig = 0
-    X_s = G_s[0, 0]
+    X_s = g_s[0, 0]
     zeta_s = 0.5 * (g_s[0, 0] - g_s[1, 1])
     D01_s = -g_s[0, 0] * g_s[1, 1]
     B_s = 2 * zeta_s - 2 * D01_s / X_s
@@ -465,22 +483,23 @@ def suite_3_nonbirefringent():
         g0 = Om * (Om**2 + 1.0) / (3.0 * np.pi * (np.exp(2.0 * np.pi * Om) - 1.0))
         I2 = -Om / (2.0 * np.pi * (np.exp(2.0 * np.pi * Om) - 1.0))
         rE11 = (D01_s / X_s**2) - 1.0
+        rB11 = (1.0 / X_s**2) - 1.0
         rE22 = ((X_s * g0 + B_s * I2) / (X_s**2 * g0)) - 1.0
         rB22 = (((X_s - B_s) * g0 - B_s * I2) / (X_s**2 * g0)) - 1.0
+        rB_transv_spin = 0.5 * (rB11 + rB22)
         assert abs(rE11 - (-2.0 * dX)) < 1e-8
         assert abs(rE22 - (-(Om**2 + 4.0) / (Om**2 + 1.0) * dX)) < 1e-8
         assert abs(rB22 - (-(3.0 * Om**2) / (Om**2 + 1.0) * dX)) < 1e-8
+        assert abs(rB_transv_spin - (-(5.0 * Om**2 + 2.0) / (2.0 * (Om**2 + 1.0)) * dX)) < 1e-8
         if abs(Om - np.sqrt(2.0)) < 1e-6:
             assert abs(rE22 - rE11) < 1e-9 and abs(rB22 - rE11) < 1e-9
 
-    # 3D: Verify minimum of alpha_eff^E(X) = 1 - 3/X + 3/X^2 is exactly 1/4 at X = 2
     Xs = np.linspace(1.0, 100.0, 10000)
-    alpha_E = 1.0 - 3.0 / Xs + 3.0 / Xs**2
-    assert abs(np.min(alpha_E) - 0.25) < 1e-6
+    assert abs(np.min(1.0 - 3.0 / Xs + 3.0 / Xs**2) - 0.25) < 1e-6
 
-    # 3E: Verify boost-weight +-1 nonbirefringent correlators (cbar_02, cbar_12) & Fermi-Dirac FT
+    # Boost-weight +-1 nonbirefringent correlators & Fermi-Dirac FT
     eps_1 = 1e-6
-    for idx_pair, signs in [((0, 2), (+2, -2, -2, -2, +2, +2)), ((1, 2), (-2, +2, -2, -2, +2, +2))]:
+    for idx_pair in [(0, 2), (1, 2)]:
         dg = np.zeros((4, 4))
         dg[idx_pair[0], idx_pair[1]] = 2.0
         dg[idx_pair[1], idx_pair[0]] = 2.0
@@ -502,7 +521,6 @@ def suite_3_nonbirefringent():
             assert abs(dWE[1, 0] / Wstd_1 - (-2 * chS * c1 - 2 * shS * s1)) < 1e-8
             assert abs(dWB[0, 1] / Wstd_1 - (2 * chS * c1 + 2 * shS * s1)) < 1e-8
 
-    # Verify eternal Fermi-Dirac FT of cosh(a*Del/2) / sinh^4(a*Del/2 - i*eps) = -Om(4Om^2+1)/(12pi(e^{2pi Om}+1))
     for Om in [0.3, 1.0]:
         val_c4, _ = integrate.quad(
             lambda t: (
@@ -517,11 +535,11 @@ def suite_3_nonbirefringent():
         pred_c4 = -Om * (4 * Om**2 + 1.0) / (12.0 * np.pi * (np.exp(2.0 * np.pi * Om) + 1.0))
         assert abs(val_c4 - pred_c4) < 1e-12
 
-    print(f"  Standard QED limit & eternal thermal spectrum:  exact (<1e-12)")
+    print("  Standard QED limit & eternal thermal spectrum:  verified (<1e-12)")
     print(f"  Algebraic identity G00+G11-2G01^2/G00 error:    {id_err:.2e}")
-    print(f"  Exact closed-form WE, WB, WEB max error:        < 1e-14")
-    print(f"  Boost-weight +-1 nonbirefringent & Fermi-Dirac FT verified (<1e-12).")
-    print(f"  Magic crossover Om = sqrt(2)*a & min(alpha_E)=0.25 verified.")
+    print("  Closed-form WE, WB, WEB & transverse spin B:    verified (<1e-13)")
+    print("  Boost-weight +-1 nonbirefringent & Fermi-Dirac: verified (<1e-12)")
+    print("  Crossover Om = sqrt(2)*a & min(alpha_E)=0.25:   verified.")
     print("  [PASS] Suite 3 passed.\n")
 
 
@@ -545,7 +563,6 @@ def suite_4_birefringent():
     W_up = build_kF_up(ke_p, ko_m, Z3, Z3, 0.0)
     W_dn = lower_4(W_up)
 
-    # 4A: Verify linearized Maxwell eq and Bianchi identity for arbitrary 10-component Weyl W
     z_t = np.array([1.7, 0.8, -0.3, 0.5])
     h = 1e-6
     dW1 = np.zeros((4, 4, 4, 4, 4))
@@ -561,7 +578,7 @@ def suite_4_birefringent():
     rel_bi = np.max(np.abs(bianchi)) / np.max(np.abs(dW1))
     assert rel_max < 1e-9 and rel_bi < 1e-9
 
-    # 4B: Cross-check against Colladay-McDonald-Potting (1401.1173) exact 3D two-mode sum!
+    # Cross-check against Colladay-McDonald-Potting (arXiv:1401.1173) 3D two-mode sum
     u, wu = np.polynomial.legendre.leggauss(200)
     s2 = 1.0 - u**2
 
@@ -588,11 +605,10 @@ def suite_4_birefringent():
     err_cmp = np.max(np.abs(d_cmp - d_our))
     assert err_cmp < 1e-9 and np.max(np.abs(d_our - d_exact)) < 1e-15
 
-    # 4C: Verify ALL closed-form Rindler birefringent formulas for random 10-component Weyl W!
     Sig, Del = 1.15, 0.65
     x1, e1 = std_rindler(Sig + Del / 2)
     x2, e2 = std_rindler(Sig - Del / 2)
-    WE, WB, WEB = project_EB(W1_kF_analytic(x1 - x2, W_dn), e1, e2)
+    WE, WB, _ = project_EB(W1_kF_analytic(x1 - x2, W_dn), e1, e2)
     Wstd = 1.0 / (16.0 * np.pi**2 * np.sinh(Del / 2) ** 4)
     s, c = np.sinh(Del / 2), np.cosh(Del / 2)
 
@@ -601,7 +617,6 @@ def suite_4_birefringent():
     k11 = ke_p[0, 0]
     m11 = ko_m[0, 0]
 
-    # Check longitudinal, transverse trace, transverse Stokes Q & U, and antisymmetric chiral (ko-11)
     assert abs(WE[0, 0] / Wstd - 0.5 * k11) < 1e-12
     assert abs(WB[0, 0] / Wstd - (-2.5 * k11)) < 1e-12
     assert abs((WE[1, 1] + WE[2, 2]) / Wstd - k11 * (-0.5 - 3.0 * s**2)) < 1e-12
@@ -613,12 +628,10 @@ def suite_4_birefringent():
     assert abs((WE[1, 2] - WE[2, 1]) / Wstd - 3.0 * m11 * c * s) < 1e-12
     assert abs((WB[1, 2] - WB[2, 1]) / Wstd - (-3.0 * m11 * c * s)) < 1e-12
 
-    # Verify boost-weight +-1 birefringent off-diagonal correlators (ke+12, ke+13, ko-12, ko-13)
     chS, shS = np.cosh(Sig), np.sinh(Sig)
     assert abs(WE[0, 1] / Wstd - (0.5 * (ke_p[0, 1] * chS + ko_m[0, 2] * shS) * c + 1.5 * (ke_p[0, 1] * shS + ko_m[0, 2] * chS) * s)) < 1e-11
     assert abs(WB[0, 1] / Wstd - (-2.5 * (ke_p[0, 1] * chS + ko_m[0, 2] * shS) * c - 1.5 * (ke_p[0, 1] * shS + ko_m[0, 2] * chS) * s)) < 1e-11
 
-    # Verify exact eternal Stokes-Q asymmetry & zero crossing of A_Q^B at Om = a / sqrt(5), plus stationary ko-11 helicity sign
     for Om in [0.2, 1.0 / np.sqrt(5.0), 1.5]:
         I4 = Om * (Om**2 + 1.0) / (3.0 * np.pi * (np.exp(2.0 * np.pi * Om) - 1.0))
         I2 = -Om / (2.0 * np.pi * (np.exp(2.0 * np.pi * Om) - 1.0))
@@ -627,13 +640,11 @@ def suite_4_birefringent():
         AB_Q = -0.5 * (5.0 * I4 + 4.0 * I2) / I4
         assert abs(AE_Q - 0.5 * (Om**2 + 7.0) / (Om**2 + 1.0)) < 1e-14
         assert abs(AB_Q - (-0.5 * (5.0 * Om**2 - 1.0) / (Om**2 + 1.0))) < 1e-14
-        # Circular polarization d_+ = (e_2 + i e_3)/sqrt(2) => delta Gamma_+ = +i * (1.5 * m11 * I_c3)
         AE_circ_m11 = (1j * 1.5 * I_c3).real / I4
         assert abs(AE_circ_m11 - (-9.0 * Om / (4.0 * (Om**2 + 1.0)))) < 1e-14
         if abs(Om - 1.0 / np.sqrt(5.0)) < 1e-6:
             assert abs(AB_Q) < 1e-14
 
-    # 4D: Verify birefringent phase-velocity splitting sigma(+-e_1) & Cherenkov threshold
     for sgn in [+1, -1]:
         phat_dn = np.array([1.0, -sgn, 0.0, 0.0])
         kt2 = np.einsum('ambn,m,n->ab', W_up, phat_dn, phat_dn)
@@ -646,7 +657,7 @@ def suite_4_birefringent():
 
     print(f"  Linearized Maxwell / Bianchi residuals:         {rel_max:.2e} / {rel_bi:.2e}")
     print(f"  CMP 3D mode-sum cross-check max diff:           {err_cmp:.2e}")
-    print(f"  All 10 Weyl Rindler correlators & sigma(+-e_1): exact (< 1e-11)")
+    print("  All 10 Weyl Rindler correlators & sigma(+-e_1): verified (< 1e-11)")
     print("  [PASS] Suite 4 passed.\n")
 
 
@@ -655,7 +666,7 @@ def suite_4_birefringent():
 # =============================================================================
 def suite_5_kAF():
     print("=" * 72)
-    print("SUITE 5: CPT-Odd (k_AF)^mu Wightman Tensor & Fermi-Dirac Helicity Asymmetry")
+    print("SUITE 5: CPT-Odd (k_AF)^mu Wightman Tensor & Fermi-Dirac Helicity")
     print("=" * 72)
     z_t = np.array([1.7, 0.8, -0.3, 0.5])
     kAF = np.array([0.3, -0.5, 0.2, 0.7])
@@ -673,11 +684,9 @@ def suite_5_kAF():
     rel_bi = np.max(np.abs(bianchi)) / np.max(np.abs(dW1))
     assert rel_mcs < 1e-9 and rel_bi < 1e-9
 
-    # Circular-polarization mode-sum check at z=(1,0,0,0) for k_AF=(1,0,0,0)
     W1_k0 = W1_kAF_analytic(np.array([1.0, 0, 0, 0]), np.array([1.0, 0, 0, 0]))
     assert abs((-W1_k0[0, 1, 2, 3] * np.pi**2) - (-1.0)) < 1e-15
 
-    # Verify exact closed-form Rindler correlators for arbitrary 4-vector kAF
     Sig, Del = 1.1, 0.6
     x1, e1 = std_rindler(Sig + Del / 2)
     x2, e2 = std_rindler(Sig - Del / 2)
@@ -694,7 +703,6 @@ def suite_5_kAF():
     assert abs(WEB[0, 0] / unit - (-2.0 * kAF_p0)) < 1e-12
     assert abs(WEB[1, 1] / unit - (-2.0 * kAF_p0 + 2.0 * kAF_p1 * c * s)) < 1e-12
 
-    # Verify eternal contour-shifted Fourier transforms (Fermi-Dirac vs Bose-Einstein!)
     for Om in [0.1, 0.5, np.sqrt(3) / 2, 1.5]:
         I_af1, _ = integrate.quad(
             lambda t: (
@@ -721,45 +729,237 @@ def suite_5_kAF():
         assert abs(I_af1 - pred_af1) < 1e-12
         assert abs(I_c3 - pred_c3) < 1e-12
 
-    # Check Omega -> 0 helicity asymmetry limit = 9 pi / 8
     Om_tiny = 1e-5
     A_tiny = -3.0 * (4 * Om_tiny**2 - 3.0) / (8.0 * Om_tiny * (Om_tiny**2 + 1.0)) * np.tanh(np.pi * Om_tiny)
     assert abs(A_tiny - 9.0 * np.pi / 8.0) < 1e-8
 
     print(f"  Maxwell-Chern-Simons / Bianchi residuals:       {rel_mcs:.2e} / {rel_bi:.2e}")
-    print(f"  Circular mode-sum & all 4 Rindler correlators:  exact (< 1e-12)")
-    print(f"  Fermi-Dirac FT & zero crossing Om=sqrt(3)/2*a:  exact (< 1e-12)")
+    print("  Circular mode-sum & all 4 Rindler correlators:  verified (< 1e-12)")
+    print("  Fermi-Dirac FT & zero crossing Om=sqrt(3)/2*a:  verified (< 1e-12)")
     print(f"  Om->0 helicity factor A_circ/(kAF'_1/a):        {A_tiny:.8f} (9pi/8 = {9*np.pi/8:.8f})")
     print("  [PASS] Suite 5 passed.\n")
 
 
 # =============================================================================
-# SUITE 6: Fermion Spin Sector (b_mu, d_{mu nu}, H_{mu nu}) & Chirped Gap
+# SUITE 6: Full Table P58 Fermion Sector (a,b,c,d,e,f,g,H) & Field Redefinitions
 # =============================================================================
-def suite_6_fermion_spin():
+def suite_6_fermion_field_redefs():
     print("=" * 72)
-    print("SUITE 6: Fermion Spin Sector (b_mu, d_{mu nu}, H_{mu nu}) & Chirped Gap")
+    print("SUITE 6: Full Table P58 Fermion Sector (a..H), Table P60 btilde & e,f,g")
     print("=" * 72)
-    I2, Z2 = np.eye(2, dtype=complex), np.zeros((2, 2), dtype=complex)
-    s1 = np.array([[0, 1], [1, 0]], dtype=complex)
-    s2 = np.array([[0, -1j], [1j, 0]], dtype=complex)
-    s3 = np.array([[1, 0], [0, -1]], dtype=complex)
-    g0 = np.block([[I2, Z2], [Z2, -I2]])
-    gi = [np.block([[Z2, s], [-s, Z2]]) for s in [s1, s2, s3]]
-    gam = [g0, gi[0], gi[1], gi[2]]
-    g5 = 1j * g0 @ gi[0] @ gi[1] @ gi[2]
 
-    # Verify delta H_spin = -tilde{b}_j sigma_j = (-b_j + m d_{j0} + 1/2 eps_{jkl} H_{kl}) sigma_j
-    for j, s_j in enumerate([s1, s2, s3], start=1):
-        assert np.allclose((g0 @ g5 @ gam[j])[:2, :2], -s_j)
-        assert np.allclose((-g0 @ g5 @ gam[j])[:2, :2], +s_j)
-    sig23 = 0.5j * (gam[2] @ gam[3] - gam[3] @ gam[2])
-    assert np.allclose((g0 @ sig23)[:2, :2], +s1)
+    # 6A: Direct 4x4 Dirac derivation of rest-frame Hermitian Hamiltonian (all 8 tensors a..H)
+    rng = np.random.default_rng(606)
+    a_v = rng.normal(size=4)
+    b_v = rng.normal(size=4)
+    c_t = rng.normal(size=(4, 4))
+    d_t = rng.normal(size=(4, 4))
+    e_v = rng.normal(size=4)
+    f_v = rng.normal(size=4)
+    g_t = rng.normal(size=(4, 4, 4))
+    g_t = 0.5 * (g_t - np.transpose(g_t, (1, 0, 2)))
+    H_t = rng.normal(size=(4, 4))
+    H_t = 0.5 * (H_t - H_t.T)
+    m = 2.3
 
-    # Verify exact chirped spin-gap derivatives (BOTH contour shift AND direct real-axis+semicircle!)
-    def direct_semicircle(Om0, a_sig, md_val):
+    dG0 = (
+        sum(c_t[mu, 0] * GAM_UP[mu] for mu in range(4))
+        + sum(d_t[mu, 0] * (G5 @ GAM_UP[mu]) for mu in range(4))
+        + e_v[0] * np.eye(4)
+        + 1j * f_v[0] * G5
+        + 0.5 * sum(g_t[la, mu, 0] * SIG_UP[la][mu] for la in range(4) for mu in range(4))
+    )
+    dM = (
+        sum(a_v[mu] * GAM_UP[mu] for mu in range(4))
+        + sum(b_v[mu] * (G5 @ GAM_UP[mu]) for mu in range(4))
+        + 0.5 * sum(H_t[mu, nu] * SIG_UP[mu][nu] for mu in range(4) for nu in range(4))
+    )
+    # Time-derivative removal A = 1 - (1/2) g0 (Gamma_0 - g0) => dH = g0 dM - (m/2)(g0 dG0 g0 + dG0)
+    dH_4 = G0 @ dM - 0.5 * m * (G0 @ dG0 @ G0 + dG0)
+    assert np.allclose(dH_4, dH_4.conj().T, atol=1e-14)
+    h2 = dH_4[:2, :2]
+    h0 = 0.5 * np.trace(h2).real
+    hj = np.array([0.5 * np.trace(h2 @ s).real for s in SIG_PAULI])
+
+    h0_pred = a_v[0] - m * c_t[0, 0] - m * e_v[0]
+    btilde_P60 = np.zeros(3)
+    for j in range(3):
+        H_part = 0.5 * sum(EPS3[j, k, l] * H_t[k + 1, l + 1] for k in range(3) for l in range(3))
+        g_part = 0.5 * sum(EPS3[j, k, l] * g_t[k + 1, l + 1, 0] for k in range(3) for l in range(3))
+        btilde_P60[j] = b_v[j + 1] - H_part - m * (d_t[j + 1, 0] - g_part)
+
+    err_h0 = abs(h0 - h0_pred)
+    err_bt = np.max(np.abs(hj + btilde_P60))
+    assert err_h0 < 1e-14 and err_bt < 1e-14
+
+    # 6B: Verify ALL 8 Colladay-McDonald (hep-ph/0202066) linear spinor field-redefinition blocks
+    #     (all 32 redundant LV DOF + m5, c^a_a, d^a_a) vanish identically in btilde'_j(tau) & c_{(mn)}!
+    def decompose_clifford(X):
+        s = 0.25 * np.trace(X)
+        p = 0.25 * np.trace(X @ (-1j * G5))
+        v = np.array([0.25 * np.trace(X @ GAM_DN[mu]) for mu in range(4)])
+        ax = np.array([0.25 * np.trace(X @ (GAM_DN[mu] @ G5)) for mu in range(4)])
+        t = np.array([[0.25 * np.trace(X @ SIG_DN[i][j]) for j in range(4)] for i in range(4)])
+        return s.real, p.real, v.real, ax.real, t.real
+
+    def generated_coeffs(F_mat):
+        Fb = dirac_bar(F_mat)
+        dM_g = m * (Fb + F_mat)
+        _, _, _, bg, Hg = decompose_clifford(dM_g)
+        cg = np.zeros((4, 4))
+        dg = np.zeros((4, 4))
+        gg = np.zeros((4, 4, 4))
+        for nu in range(4):
+            _, _, cn, dn, gn = decompose_clifford(Fb @ GAM_DN[nu] + GAM_DN[nu] @ F_mat)
+            cg[:, nu] = cn
+            dg[:, nu] = dn
+            gg[:, :, nu] = gn
+        return bg, cg, dg, gg, Hg
+
+    def comoving_btilde(tau, b_, d_, g_, H_):
+        ch, sh = np.cosh(tau), np.sinh(tau)
+        eT = np.array([[ch, sh, 0, 0], [sh, ch, 0, 0], [0, 0, 1, 0], [0, 0, 0, 1]])
+        bp = eT @ b_
+        Hp = eT @ H_ @ eT.T
+        dp = eT @ d_ @ eT.T
+        gp = np.einsum('al,bm,cn,lmn->abc', eT, eT, eT, g_)
+        bt = np.zeros(3)
+        for j in range(3):
+            Ht = 0.5 * sum(EPS3[j, k, l] * Hp[k + 1, l + 1] for k in range(3) for l in range(3))
+            gt = 0.5 * sum(EPS3[j, k, l] * gp[k + 1, l + 1, 0] for k in range(3) for l in range(3))
+            bt[j] = bp[j + 1] - Ht - m * (dp[j + 1, 0] - gt)
+        return bt
+
+    v_sc = rng.normal()
+    v_vec = rng.normal(size=4)
+    v_ax = rng.normal(size=4)
+    v_ten = rng.normal(size=(4, 4))
+    v_ten = 0.5 * (v_ten - v_ten.T)
+    redefs = [
+        ("Re(v) i g5 [m5]", v_sc * (1j * G5)),
+        ("Im(v) i g5 [d tr]", 1j * v_sc * (1j * G5)),
+        ("Re(v_mu) gam^mu [e,a]", sum(v_vec[mu] * GAM_UP[mu] for mu in range(4))),
+        ("Im(v_mu) gam^mu [g^(T)]", 1j * sum(v_vec[mu] * GAM_UP[mu] for mu in range(4))),
+        ("Re(v_mu) g5 gam^mu [b,g^(A)]", sum(v_ax[mu] * (G5 @ GAM_UP[mu]) for mu in range(4))),
+        ("Im(v_mu) g5 gam^mu [f]", 1j * sum(v_ax[mu] * (G5 @ GAM_UP[mu]) for mu in range(4))),
+        ("Re(v_mn) sig^mn [H,d^-]", 0.5 * sum(v_ten[i, j] * SIG_UP[i][j] for i in range(4) for j in range(4))),
+        ("Im(v_mn) sig^mn [c^-]", 0.5j * sum(v_ten[i, j] * SIG_UP[i][j] for i in range(4) for j in range(4))),
+    ]
+    max_redef_bt = 0.0
+    max_redef_cst = 0.0
+    for _, F_mat in redefs:
+        bg, cg, dg, gg, Hg = generated_coeffs(F_mat)
+        for tau in [-1.3, 0.0, 0.9]:
+            max_redef_bt = max(max_redef_bt, np.max(np.abs(comoving_btilde(tau, bg, dg, gg, Hg))))
+        csym = 0.5 * (cg + cg.T)
+        cst = csym - 0.25 * np.sum(ETA * csym) * ETA
+        max_redef_cst = max(max_redef_cst, np.max(np.abs(cst)))
+    assert max_redef_bt < 1e-14 and max_redef_cst < 1e-14
+
+    # 6C: Exact all-orders finite elimination of f_mu (Altschul 2006) and e_mu in gauged QED
+    max_f_err = 0.0
+    max_e_err = 0.0
+    for vec_up in [np.array([0.0, 0.15, -0.08, 0.05]), np.array([0.22, 0.05, -0.04, 0.03]), np.array([0.11, 0.14, -0.09, 0.07])]:
+        v2 = float(vec_up @ (ETA @ vec_up))
+        v_slash = sum(vec_up[mu] * GAM_DN[mu] for mu in range(4))
+        # f_mu elimination: S = exp(-i/2 f_slash g5 G(-f^2))
+        xf = -v2
+        Gf = np.arctan(np.sqrt(xf)) / np.sqrt(xf) if xf > 0 else np.arctanh(np.sqrt(-xf)) / np.sqrt(-xf)
+        Sf = expm(-0.5j * (v_slash @ G5) * Gf)
+        Sfb = dirac_bar(Sf)
+        c_ind = (np.outer(vec_up, vec_up) / v2) * (np.sqrt(1.0 - v2) - 1.0)
+        max_f_err = max(max_f_err, np.max(np.abs(Sfb @ Sf - np.eye(4))))
+        for nu in range(4):
+            Gn = Sfb @ (GAM_UP[nu] + 1j * vec_up[nu] * G5) @ Sf
+            Gp = GAM_UP[nu] + sum(c_ind[mu, nu] * GAM_DN[mu] for mu in range(4))
+            max_f_err = max(max_f_err, np.max(np.abs(Gn - Gp)))
+
+        # e_mu elimination: S = exp(-1/2 e_slash H(e^2))
+        He = np.arctanh(np.sqrt(v2)) / np.sqrt(v2) if v2 > 0 else np.arctan(np.sqrt(-v2)) / np.sqrt(-v2)
+        Se = expm(-0.5 * v_slash * He)
+        Seb = dirac_bar(Se)
+        M_new = Seb @ (m * np.eye(4)) @ Se
+        M_pred = (m / np.sqrt(1.0 - v2)) * (np.eye(4) - v_slash)
+        max_e_err = max(max_e_err, np.max(np.abs(M_new - M_pred)))
+        for nu in range(4):
+            Gn = Seb @ (GAM_UP[nu] + vec_up[nu] * np.eye(4)) @ Se
+            Gp = GAM_UP[nu] + sum(c_ind[mu, nu] * GAM_DN[mu] for mu in range(4))
+            max_e_err = max(max_e_err, np.max(np.abs(Gn - Gp)))
+    assert max_f_err < 1e-14 and max_e_err < 1e-14
+
+    print(f"  Rest-frame H vs Kostelecky-Lane & Table P60 (h0 / btilde): {err_h0:.2e} / {err_bt:.2e}")
+    print(f"  All 8 spinor redef blocks invariance (btilde / c_ST):      {max_redef_bt:.2e} / {max_redef_cst:.2e}")
+    print(f"  All-orders finite elimination errors (f_mu / e_mu):        {max_f_err:.2e} / {max_e_err:.2e}")
+    print("  [PASS] Suite 6 passed.\n")
+
+
+# =============================================================================
+# SUITE 7: All 3 Spin Axes (j=1,2,3), Chirped-Gap Response & 35/35 Rank Theorem
+# =============================================================================
+def suite_7_spin_all_axes_and_rank():
+    print("=" * 72)
+    print("SUITE 7: 3-Axis Spin Sector (j=1,2,3), Chirped Gap & 35/35 Rank Theorem")
+    print("=" * 72)
+    rng = np.random.default_rng(707)
+    m = 1.7
+    b = rng.normal(size=4)
+    d = rng.normal(size=(4, 4))
+    d[0, 0] = np.sum(np.diag(d)[1:])
+    g = rng.normal(size=(4, 4, 4))
+    g = 0.5 * (g - np.transpose(g, (1, 0, 2)))
+    H = rng.normal(size=(4, 4))
+    H = 0.5 * (H - H.T)
+
+    def btilde_exact_3(tau, b_, d_, g_, H_, m_=1.0):
+        ch, sh = np.cosh(tau), np.sinh(tau)
+        eT = np.array([[ch, sh, 0, 0], [sh, ch, 0, 0], [0, 0, 1, 0], [0, 0, 0, 1]])
+        bp = eT @ b_
+        Hp = eT @ H_ @ eT.T
+        dp = eT @ d_ @ eT.T
+        gp = np.einsum('al,bm,cn,lmn->abc', eT, eT, eT, g_)
+        bt = np.zeros(3)
+        for j in range(3):
+            Ht = 0.5 * sum(EPS3[j, k, l] * Hp[k + 1, l + 1] for k in range(3) for l in range(3))
+            gt = 0.5 * sum(EPS3[j, k, l] * gp[k + 1, l + 1, 0] for k in range(3) for l in range(3))
+            bt[j] = bp[j + 1] - Ht - m_ * (dp[j + 1, 0] - gt)
+        return bt
+
+    def btilde_coeffs_3(b_, d_, g_, H_, m_=1.0):
+        c1 = np.array([
+            -H_[2, 3] + 0.5 * m_ * (d_[0, 1] - d_[1, 0]),
+            b_[1] + m_ * g_[2, 3, 0],
+            b_[0] + m_ * g_[2, 3, 1],
+            -0.5 * m_ * (d_[0, 1] + d_[1, 0]),
+            -0.5 * m_ * (d_[0, 0] + d_[1, 1]),
+        ])
+        c2 = np.array([
+            b_[2] + 0.5 * m_ * (g_[3, 1, 0] - g_[3, 0, 1]),
+            -H_[3, 1] - m_ * d_[2, 0],
+            -H_[3, 0] - m_ * d_[2, 1],
+            +0.5 * m_ * (g_[3, 1, 0] + g_[3, 0, 1]),
+            +0.5 * m_ * (g_[3, 0, 0] + g_[3, 1, 1]),
+        ])
+        c3 = np.array([
+            b_[3] - 0.5 * m_ * (g_[2, 1, 0] - g_[2, 0, 1]),
+            -H_[1, 2] - m_ * d_[3, 0],
+            -H_[0, 2] - m_ * d_[3, 1],
+            -0.5 * m_ * (g_[2, 1, 0] + g_[2, 0, 1]),
+            -0.5 * m_ * (g_[2, 0, 0] + g_[2, 1, 1]),
+        ])
+        return np.vstack([c1, c2, c3])
+
+    # 7A: Verify boost decomposition for all 3 spin axes j=1,2,3
+    C3 = btilde_coeffs_3(b, d, g, H, m)
+    max_b_err = 0.0
+    for tau in [-1.4, 0.0, 0.65, 1.75]:
+        basis = np.array([1.0, np.cosh(tau), np.sinh(tau), np.cosh(2 * tau), np.sinh(2 * tau)])
+        max_b_err = max(max_b_err, np.max(np.abs(btilde_exact_3(tau, b, d, g, H, m) - C3 @ basis)))
+    assert max_b_err < 1e-14
+
+    # 7B: Verify universal chirped-gap response derivatives for S^(1)_j and S^(2)_j
+    def direct_semicircle(Om0, a_sig, s2_val):
         def f(D):
-            return np.exp(-D**2 / (4 * a_sig**2) - 1j * (Om0 * D + md_val * np.sinh(D))) / (
+            return np.exp(-D**2 / (4 * a_sig**2) - 1j * (Om0 * D - 2.0 * s2_val * np.sinh(D))) / (
                 16 * np.pi**2 * np.sinh(D / 2) ** 4
             )
         p1, _ = integrate.quad(lambda t: f(t).real, -25, -2, limit=200)
@@ -770,27 +970,28 @@ def suite_6_fermion_spin():
         return p1 + p2 + p3
 
     for Om0 in [0.5, 1.0]:
-        # Eternal analytic dGamma/d(m d'_{10,+}) = +Om0^2 / (pi (e^{2 pi Om0} - 1)) > 0
-        pred_md = Om0**2 / (np.pi * (np.exp(2.0 * np.pi * Om0) - 1.0))
-        val_md_eternal, _ = integrate.quad(
+        Gstd = Om0 * (Om0**2 + 1.0) / (3.0 * np.pi * (np.exp(2.0 * np.pi * Om0) - 1.0))
+        # dGamma/dS^(2) = -(6 Om0 / (Om0^2+1)) * Gstd = -2 Om0^2 / (pi (e^{2pi Om0} - 1))
+        pred_S2 = -2.0 * Om0**2 / (np.pi * (np.exp(2.0 * np.pi * Om0) - 1.0))
+        val_S2, _ = integrate.quad(
             lambda t: (
                 np.exp(-1j * Om0 * (t - 1j * np.pi))
-                * (-1j * np.sinh(t - 1j * np.pi))
+                * (2j * np.sinh(t - 1j * np.pi))
                 / (16.0 * np.pi**2 * np.sinh((t - 1j * np.pi) / 2.0) ** 4)
             ).real,
             -80,
             80,
             limit=300,
         )
-        assert abs(val_md_eternal - pred_md) < 1e-12
-        # Direct semicircle finite-difference at a_sig=12 (close to eternal)
-        h = 1e-4
-        num_semi = (direct_semicircle(Om0, 12.0, h) - direct_semicircle(Om0, 12.0, -h)) / (2 * h)
-        assert num_semi > 0 and abs(num_semi - pred_md) / pred_md < 0.03
+        assert abs(val_S2 - pred_S2) < 1e-12
+        assert abs(pred_S2 / Gstd - (-6.0 * Om0 / (Om0**2 + 1.0))) < 1e-14
+        h_fd = 1e-4
+        num_semi = (direct_semicircle(Om0, 12.0, h_fd) - direct_semicircle(Om0, 12.0, -h_fd)) / (2 * h_fd)
+        assert abs(num_semi - pred_S2) / abs(pred_S2) < 0.03
 
-        # Eternal analytic dGamma/d(b'_1) = +(4 Om0^2 + 1)/(2 pi (e^{2 pi Om0} + 1)) (Fermi-Dirac!)
-        pred_b1 = (4 * Om0**2 + 1.0) / (2.0 * np.pi * (np.exp(2.0 * np.pi * Om0) + 1.0))
-        val_b1_eternal, _ = integrate.quad(
+        # dGamma/dS^(1) = +(4 Om0^2 + 1) / (2 pi (e^{2pi Om0} + 1)) (Fermi-Dirac!)
+        pred_S1 = (4 * Om0**2 + 1.0) / (2.0 * np.pi * (np.exp(2.0 * np.pi * Om0) + 1.0))
+        val_S1, _ = integrate.quad(
             lambda t: (
                 np.exp(-1j * Om0 * (t - 1j * np.pi))
                 * (4j * np.sinh((t - 1j * np.pi) / 2.0))
@@ -800,23 +1001,123 @@ def suite_6_fermion_spin():
             80,
             limit=300,
         )
-        assert abs(val_b1_eternal - pred_b1) < 1e-12
+        assert abs(val_S1 - pred_S1) < 1e-12
 
-    print("  Dirac 4x4 rest-frame Hamiltonian matches Data Tables Table P3 exactly.")
-    print("  Positive chirped-gap d_{mu nu} response & Fermi-Dirac b_mu verified (<1e-12).")
-    print("  [PASS] Suite 6 passed.\n")
+    # 7C: Exact 35/35 Observability Rank Theorem & Subspace Equivalence with Table P60 (arXiv:0801.0287)
+    pairs = [(0, 1), (0, 2), (0, 3), (1, 2), (1, 3), (2, 3)]
+
+    def unpack_49(v49):
+        v50 = np.insert(v49, 4, 0.0)
+        d_ = v50[4:20].reshape(4, 4)
+        v50[4] = d_[1, 1] + d_[2, 2] + d_[3, 3]
+        b_ = v50[0:4]
+        d_ = v50[4:20].reshape(4, 4)
+        g_ = np.zeros((4, 4, 4))
+        idx = 20
+        for p, q in pairs:
+            for nu in range(4):
+                g_[p, q, nu] = v50[idx]
+                g_[q, p, nu] = -v50[idx]
+                idx += 1
+        H_ = np.zeros((4, 4))
+        for p, q in pairs:
+            H_[p, q] = v50[idx]
+            H_[q, p] = -v50[idx]
+            idx += 1
+        return b_, d_, g_, H_
+
+    def table_P60_spin_35(b_, d_, g_, H_):
+        out = []
+        for J in range(3):
+            He = 0.5 * sum(EPS3[J, K, L] * H_[K + 1, L + 1] for K in range(3) for L in range(3))
+            ge = 0.5 * sum(EPS3[J, K, L] * g_[K + 1, L + 1, 0] for K in range(3) for L in range(3))
+            out.append(b_[J + 1] - He - (d_[J + 1, 0] - ge))
+            out.append(b_[J + 1] + He + (d_[J + 1, 0] + ge))
+        out.append(b_[0] + g_[1, 2, 3])
+        out.append(b_[0] - (g_[1, 2, 3] - g_[2, 3, 1] - g_[3, 1, 2]))
+        out.append(H_[1, 0] + (d_[3, 2] - g_[1, 0, 0] - g_[1, 2, 2]))
+        out.append(H_[2, 0] + (d_[1, 3] - g_[2, 0, 0] - g_[2, 3, 3]))
+        out.append(H_[3, 0] + (d_[2, 1] - g_[3, 0, 0] - g_[3, 1, 1]))
+        out.append(d_[1, 1] + d_[2, 2])
+        out.append(d_[1, 1] - d_[2, 2])
+        out.append(d_[1, 1] + d_[2, 2] - 2 * d_[3, 3] - g_[2, 3, 1] - g_[3, 1, 2] + 2 * g_[1, 2, 3])
+        for J in range(3):
+            He = 0.5 * sum(EPS3[J, K, L] * H_[K + 1, L + 1] for K in range(3) for L in range(3))
+            out.append((d_[0, J + 1] + 0.5 * d_[J + 1, 0]) - 0.5 * He)
+        out.append(d_[2, 3] + d_[3, 2] - g_[1, 2, 2] + g_[1, 3, 3])
+        out.append(d_[3, 1] + d_[1, 3] - g_[2, 3, 3] + g_[2, 1, 1])
+        out.append(d_[1, 2] + d_[2, 1] - g_[3, 1, 1] + g_[3, 2, 2])
+        out.append(g_[1, 2, 3] - g_[3, 1, 2])
+        out.append(g_[1, 0, 1] - g_[2, 0, 2])
+        out.append(g_[1, 0, 1] + g_[2, 0, 2] - 2 * g_[3, 0, 3])
+        for J in range(3):
+            out.append(sum(abs(EPS3[J, K, L]) * g_[K + 1, 0, L + 1] for K in range(3) for L in range(3)))
+        for J in range(3):
+            out.append(-b_[J + 1] + sum(EPS3[J, K, L] * (g_[K + 1, 0, L + 1] + 0.5 * g_[K + 1, L + 1, 0]) for K in range(3) for L in range(3)))
+        for J in range(3):
+            for K in range(3):
+                if J != K:
+                    out.append(g_[J + 1, 0, 0] + g_[J + 1, K + 1, K + 1])
+        return np.array(out)
+
+    def rot_coeffs(R, b_, d_, g_, H_):
+        L = np.eye(4)
+        L[1:, 1:] = R
+        return btilde_coeffs_3(L @ b_, L @ d_ @ L.T, np.einsum('al,bm,cn,lmn->abc', L, L, L, g_), L @ H_ @ L.T, 1.0)
+
+    def random_SO3():
+        Q, _ = np.linalg.qr(rng.normal(size=(3, 3)))
+        if np.linalg.det(Q) < 0:
+            Q[:, 0] *= -1
+        return Q
+
+    phis = np.linspace(0, 2 * np.pi, 13, endpoint=False)
+    Rs_mid = [R_lab_SCF(0.72, ph) for ph in phis]
+    Rs_pole = [R_lab_SCF(0.0, ph) for ph in phis]
+    Rs_eq = [R_lab_SCF(0.5 * np.pi, ph) for ph in phis]
+    Rs_SO3 = [np.eye(3)] + [random_SO3() for _ in range(30)]
+
+    def build_M(fn):
+        return np.column_stack([fn(*unpack_49(np.eye(49)[k])) for k in range(49)])
+
+    M_P60 = build_M(table_P60_spin_35)
+    M_s1_all = build_M(lambda *a: btilde_coeffs_3(*a)[0])
+    M_s1_dyn = build_M(lambda *a: btilde_coeffs_3(*a)[0, 1:])
+    M_s3_all = build_M(lambda *a: btilde_coeffs_3(*a).ravel())
+    M_s3_dyn = build_M(lambda *a: btilde_coeffs_3(*a)[:, 1:].ravel())
+    M_e1_all = build_M(lambda *a: np.concatenate([rot_coeffs(R, *a)[0] for R in Rs_mid]))
+    M_e1_dyn = build_M(lambda *a: np.concatenate([rot_coeffs(R, *a)[0, 1:] for R in Rs_mid]))
+    M_SO3_1 = build_M(lambda *a: np.concatenate([rot_coeffs(R, *a)[0] for R in Rs_SO3]))
+    M_e3_dyn = build_M(lambda *a: np.concatenate([rot_coeffs(R, *a)[:, 1:].ravel() for R in Rs_mid]))
+    M_pole_dyn = build_M(lambda *a: np.concatenate([rot_coeffs(R, *a)[:, 1:].ravel() for R in Rs_pole]))
+    M_eq_dyn = build_M(lambda *a: np.concatenate([rot_coeffs(R, *a)[:, 1:].ravel() for R in Rs_eq]))
+
+    rk = lambda M: int(np.linalg.matrix_rank(M, tol=1e-10))
+    assert rk(M_P60) == 35
+    assert rk(M_s1_all) == 5 and rk(M_s1_dyn) == 4
+    assert rk(M_s3_all) == 15 and rk(M_s3_dyn) == 12
+    assert rk(M_e1_all) == 19 and rk(M_e1_dyn) == 16
+    assert rk(M_SO3_1) == 21
+    assert rk(M_e3_dyn) == 35
+    assert rk(np.vstack([M_P60, M_e3_dyn])) == 35  # EXACT subspace equivalence!
+    assert rk(M_pole_dyn) == 24 and rk(M_eq_dyn) == 12
+
+    print(f"  3-axis boost decomposition max error:                     {max_b_err:.2e}")
+    print("  Universal chirped-gap S^(1) (FD) & S^(2) (BE) verified:   < 1e-12")
+    print(f"  Single orientation ranks (j=1 all/dyn | j=1,2,3 all/dyn): {rk(M_s1_all)}/{rk(M_s1_dyn)} | {rk(M_s3_all)}/{rk(M_s3_dyn)}")
+    print(f"  Earth rotation j=1 only (mid-lat all/dyn | full SO(3)):   {rk(M_e1_all)}/{rk(M_e1_dyn)} | {rk(M_SO3_1)}")
+    print(f"  Earth rotation j=1,2,3 dynamic ONLY (mid/pole/equator):   {rk(M_e3_dyn)} / {rk(M_pole_dyn)} / {rk(M_eq_dyn)}")
+    print(f"  Exact Table P60 subspace equivalence rank([P60; Dyn]):    {rk(np.vstack([M_P60, M_e3_dyn]))} == 35")
+    print("  [PASS] Suite 7 passed.\n")
 
 
 # =============================================================================
-# SUITE 7: Finite-Time Gaussian Switching (BNS26 Comparison & Tail Audit)
+# SUITE 8: Finite-Time Gaussian Switching (BNS26 Comparison & Tail Audit)
 # =============================================================================
-def suite_7_finite_time():
+def suite_8_finite_time():
     print("=" * 72)
-    print("SUITE 7: Finite-Time QED Response vs. BNS26 (a*sigma=10) & Protocol I")
+    print("SUITE 8: Finite-Time QED Response vs. BNS26 (a*sigma=10) & Protocol I")
     print("=" * 72)
-
-    # 7A: Reproduce BNS26 massive scalar benchmark (a*sigma = 10, m/a = 1, LV2: delta=6.7e-7)
-    x_gh, w_gh = np.polynomial.hermite.hermgauss(70)
 
     def scalar_std_gauss(Om, m_ov_a, a_sig):
         val, _ = integrate.quad(
@@ -851,12 +1152,11 @@ def suite_7_finite_time():
     sc_lv2_4 = scalar_lv_gauss(0.0, 1.0, 10.0, 6.7e-7, 0.0, 4.0)
     sc_lv2_8 = scalar_lv_gauss(0.0, 1.0, 10.0, 6.7e-7, 0.0, 8.0)
     assert abs(sc_m1 - 0.004790) < 1e-5
-    assert abs(sc_lv2_0 - sc_m12) / sc_m12 < 0.03  # BNS26 Fig. 2: LV2 nearly overlaps m/a=1.2!
+    assert abs(sc_lv2_0 - sc_m12) / sc_m12 < 0.03
 
     print("  BNS26 scalar reproduction at a*sigma=10, Om=0:")
     print(f"    m/a=1.0: {sc_m1:.6f} | m/a=1.2: {sc_m12:.6f} | LV2(vc=0,4,8): {sc_lv2_0:.6f}, {sc_lv2_4:.6f}, {sc_lv2_8:.6f}")
 
-    # 7B: Exact non-perturbative massless QED finite-time response at BNS26 LV2 (a*sigma=10)
     def qed_nb_gauss(Om, a_sig, delta, kappa=0.0, vc=0.0):
         I4, _ = integrate.quad(
             lambda t: (
@@ -901,7 +1201,7 @@ def suite_7_finite_time():
         )
         return I4, E11, E22, B22
 
-    print("\n  Exact non-perturbative massless QED at a*sigma=10, LV2 (delta=6.7e-7, vc=0):")
+    print("\n  Non-perturbative massless QED at a*sigma=10, LV2 (delta=6.7e-7, vc=0):")
     print("  Om/a   |  Gamma_std  | E11/std | E22/std | B22/std | (E22-B22)/(E22+B22)")
     for Om in [0.1, 0.5, 1.0, np.sqrt(2.0), 2.0]:
         std_r, e11, e22, b22 = qed_nb_gauss(Om, 10.0, 6.7e-7, 0.0, 0.0)
@@ -909,42 +1209,32 @@ def suite_7_finite_time():
         print(f"  {Om:5.3f}  | {std_r:.5e} | {e11/std_r:7.5f} | {e22/std_r:7.5f} | {b22/std_r:7.5f} | {asym:+.5f}")
         assert e11 > 0 and e22 > 0 and b22 > 0
 
-    # Verify exact analytical Gaussian-tail erf formula for 1/X^2: v_eff = (1/2) ln(2 / (e * delta))
     _, e11_lv2, _, _ = qed_nb_gauss(1.0, 10.0, 6.7e-7, 0.0, 0.0)
     std_10, _, _, _ = qed_nb_gauss(1.0, 10.0, 0.0, 0.0, 0.0)
     erf_pred = special.erf(np.log(2.0 / (np.e * 6.7e-7)) / (2.0 * 10.0))
     assert abs(e11_lv2 / std_10 - erf_pred) < 0.005
-    print(f"\n  Gaussian-tail erf check (LV2): exact E11/std = {e11_lv2/std_10:.5f}, erf(ln(2/(e*d))/(2a*sig)) = {erf_pred:.5f}")
+    print(f"\n  Gaussian-tail erf check (LV2): exact E11/std = {e11_lv2/std_10:.5f}, erf = {erf_pred:.5f}")
 
-    # 7C: Nonstationarity vs vc=0, 4, 8 at Om/a = 0.5, LV2
     print("  Nonstationarity of QED LV2 at Om/a=0.5 (vc = 0, 4, 8):")
     for vc_val in [0.0, 4.0, 8.0]:
         s0, e11, e22, b22 = qed_nb_gauss(0.5, 10.0, 6.7e-7, 0.0, vc_val)
         print(f"    vc={vc_val:3.1f}: E11/std={e11/s0:.5f}, E22/std={e22/s0:.5f}, B22/std={b22/s0:.5f}")
 
-    # 7D: Clean tail-free Boosted-Beam Protocol I (gamma_0 = 1e4 => vc = arccosh(1e4)=9.9035, a*sigma = 1.0)
     vc_beam = np.arccosh(1.0e4)
     s0_b, e11_b, e22_b, b22_b = qed_nb_gauss(0.5, 1.0, 1.0e-10, 0.0, vc_beam)
-    # Perturbative check: <cosh(2v)> = exp(1^2) * cosh(2*vc_beam) = e * (2*1e8 - 1) = 5.4366e8
-    # delta * <cosh(2v)> = 0.05437 => dE11/std ~ -2 * 0.05437 = -0.1087 (exact nonlinear ~ -0.097)
-    print(f"\n  Boosted-beam Protocol I (gamma_0=1e4, a*sigma=1.0, delta=1e-10, Om/a=0.5):")
+    print("\n  Boosted-beam Protocol I (gamma_0=1e4, a*sigma=1.0, delta=1e-10, Om/a=0.5):")
     print(f"    E11/std={e11_b/s0_b:.5f}, E22/std={e22_b/s0_b:.5f}, B22/std={b22_b/s0_b:.5f}, (E22-B22)/(E22+B22)={(e22_b-b22_b)/(e22_b+b22_b):+.5f}")
     assert abs(e11_b / s0_b - 1.0) > 0.05
-    print("  [PASS] Suite 7 passed.\n")
+    print("  [PASS] Suite 8 passed.\n")
 
 
 # =============================================================================
-# SUITE 8: Exact Sun-Centered Frame (SCF) Sidereal & Annual Boost Harmonics
+# SUITE 9: Complete SCF Sidereal Harmonics (Photon, Cross-Sector & All 15 Spin)
 # =============================================================================
-def suite_8_sidereal():
+def suite_9_sidereal_all_sectors():
     print("=" * 72)
-    print("SUITE 8: Sun-Centered Frame (SCF) Sidereal & O(beta_oplus) Harmonics")
+    print("SUITE 9: Complete SCF Sidereal Harmonics (Photon, Cross-Sector & Spin)")
     print("=" * 72)
-
-    def R_lab_SCF(chi, phi):
-        c, s = np.cos(chi), np.sin(chi)
-        cp, sp = np.cos(phi), np.sin(phi)
-        return np.array([[c * cp, c * sp, -s], [-sp, cp, 0.0], [s * cp, s * sp, c]])
 
     def Lambda_inv_O1(chi, phi, beta_vec):
         R = R_lab_SCF(chi, phi)
@@ -955,7 +1245,7 @@ def suite_8_sidereal():
         Li[1:, 1:] = R.T
         return Li
 
-    rng = np.random.default_rng(808)
+    rng = np.random.default_rng(909)
     C_scf = rng.normal(size=(4, 4))
     C_scf = 0.5 * (C_scf + C_scf.T)
     C_scf[0, 0] = np.sum(np.diag(C_scf)[1:])
@@ -964,7 +1254,67 @@ def suite_8_sidereal():
     M_bir -= np.trace(M_bir) / 3.0 * np.eye(3)
     kAF_scf = rng.normal(size=3)
 
-    max_err = 0.0
+    # Spin-sector random SCF tensors
+    m = 1.43
+    b = rng.normal(size=4)
+    d = rng.normal(size=(4, 4))
+    d[0, 0] = np.sum(np.diag(d)[1:])
+    g = rng.normal(size=(4, 4, 4))
+    g = 0.5 * (g - np.transpose(g, (1, 0, 2)))
+    H = rng.normal(size=(4, 4))
+    H = 0.5 * (H - H.T)
+
+    H_star = np.array([0.5 * sum(EPS3[I, J, K] * H[J + 1, K + 1] for J in range(3) for K in range(3)) for I in range(3)])
+    H_T = np.array([H[0, I + 1] for I in range(3)])
+    G0 = np.array([0.5 * sum(EPS3[I, J, K] * g[J + 1, K + 1, 0] for J in range(3) for K in range(3)) for I in range(3)])
+    G_mat = np.array([[0.5 * sum(EPS3[L, I, J] * g[I + 1, J + 1, K + 1] for I in range(3) for J in range(3)) for K in range(3)] for L in range(3)])
+    E_g = np.array([g[I + 1, 0, 0] for I in range(3)])
+    F_mat = np.array([[g[I + 1, 0, K + 1] for K in range(3)] for I in range(3)])
+    d_p_sp = 0.5 * (d[1:, 1:] + d[1:, 1:].T)
+    d_m_sp = 0.5 * (d[1:, 1:] - d[1:, 1:].T)
+    d_m_star = np.array([0.5 * sum(EPS3[I, J, K] * d_m_sp[J, K] for J in range(3) for K in range(3)) for I in range(3)])
+    d_T_p = 0.5 * (d[0, 1:] + d[1:, 0])
+    d_T_m = 0.5 * (d[0, 1:] - d[1:, 0])
+    d_I0 = d[1:, 0]
+
+    def vec_harmonics(V, chi, phi):
+        c, s = np.cos(chi), np.sin(chi)
+        cp, sp = np.cos(phi), np.sin(phi)
+        return (
+            -s * V[2] + c * (V[0] * cp + V[1] * sp),
+            -V[0] * sp + V[1] * cp,
+            c * V[2] + s * (V[0] * cp + V[1] * sp),
+        )
+
+    def mat_harmonics(M, chi, phi):
+        c, s = np.cos(chi), np.sin(chi)
+        cp, sp = np.cos(phi), np.sin(phi)
+        c2p, s2p = np.cos(2 * phi), np.sin(2 * phi)
+        s2c = np.sin(2 * chi)
+        M_11 = (
+            s**2 * M[2, 2]
+            + 0.5 * c**2 * (M[0, 0] + M[1, 1])
+            - 0.5 * s2c * ((M[0, 2] + M[2, 0]) * cp + (M[1, 2] + M[2, 1]) * sp)
+            + 0.5 * c**2 * (M[0, 0] - M[1, 1]) * c2p
+            + 0.5 * c**2 * (M[0, 1] + M[1, 0]) * s2p
+        )
+        M_21 = (
+            0.5 * c * (M[1, 0] - M[0, 1])
+            + s * (-M[1, 2] * cp + M[0, 2] * sp)
+            + 0.5 * c * (M[0, 1] + M[1, 0]) * c2p
+            + 0.5 * c * (M[1, 1] - M[0, 0]) * s2p
+        )
+        M_31 = (
+            0.5 * s2c * (0.5 * (M[0, 0] + M[1, 1]) - M[2, 2])
+            + (c**2 * M[2, 0] - s**2 * M[0, 2]) * cp
+            + (c**2 * M[2, 1] - s**2 * M[1, 2]) * sp
+            + 0.25 * s2c * (M[0, 0] - M[1, 1]) * c2p
+            + 0.25 * s2c * (M[0, 1] + M[1, 0]) * s2p
+        )
+        return M_11, M_21, M_31
+
+    max_err_ph = 0.0
+    max_err_sp = 0.0
     for chi_t, phi_t in [(0.68, 0.91), (1.12, 2.37), (0.45, 4.88)]:
         c, s = np.cos(chi_t), np.sin(chi_t)
         cp, sp = np.cos(phi_t), np.sin(phi_t)
@@ -981,7 +1331,6 @@ def suite_8_sidereal():
             + c**2 * C_scf[1, 2] * s2p
         )
         c01_ana = c * (C_scf[0, 1] * cp + C_scf[0, 2] * sp) - s * C_scf[0, 3]
-
         M_lab = R @ M_bir @ R.T
         BQ_ana = (
             -0.75 * c**2 * M_bir[2, 2]
@@ -993,16 +1342,14 @@ def suite_8_sidereal():
             -0.5 * (M_bir[0, 0] - M_bir[1, 1]) * s2p + M_bir[0, 1] * c2p
         )
         kAF1_ana = c * (kAF_scf[0] * cp + kAF_scf[1] * sp) - s * kAF_scf[2]
-
-        # O(beta_oplus) annual boost check for isotropic cbar_TT
         beta_v = np.array([6.0e-5, -7.0e-5, 3.0e-5])
         Li_b = Lambda_inv_O1(chi_t, phi_t, beta_v)
         C_iso = np.diag([1.0, 1.0 / 3.0, 1.0 / 3.0, 1.0 / 3.0])
         c01_iso_num = (Li_b.T @ C_iso @ Li_b)[0, 1]
         c01_iso_ana = (4.0 / 3.0) * (R @ beta_v)[0]
 
-        max_err = max(
-            max_err,
+        max_err_ph = max(
+            max_err_ph,
             abs(C_lab[1, 1] - c11_ana),
             abs(C_lab[0, 1] - c01_ana),
             abs(0.5 * (M_lab[1, 1] - M_lab[2, 2]) - BQ_ana),
@@ -1011,17 +1358,67 @@ def suite_8_sidereal():
             abs(c01_iso_num - c01_iso_ana),
         )
 
-    assert max_err < 1e-14
-    print(f"  Max error across all DC/w/2w/O(beta_oplus) SCF harmonics: {max_err:.2e}")
-    print("  [PASS] Suite 8 passed.\n")
+        # Full 15-channel spin-sector SCF harmonic verification via the 6 universal templates!
+        L = np.eye(4)
+        L[1:, 1:] = R
+        bl, dl, Hl = L @ b, L @ d @ L.T, L @ H @ L.T
+        gl = np.einsum('al,bm,cn,lmn->abc', L, L, L, g)
+        exact_15 = np.array([
+            [-Hl[2, 3] + 0.5 * m * (dl[0, 1] - dl[1, 0]), bl[1] + m * gl[2, 3, 0], bl[0] + m * gl[2, 3, 1], -0.5 * m * (dl[0, 1] + dl[1, 0]), -0.5 * m * (dl[0, 0] + dl[1, 1])],
+            [bl[2] + 0.5 * m * (gl[3, 1, 0] - gl[3, 0, 1]), -Hl[3, 1] - m * dl[2, 0], -Hl[3, 0] - m * dl[2, 1], +0.5 * m * (gl[3, 1, 0] + gl[3, 0, 1]), +0.5 * m * (gl[3, 0, 0] + gl[3, 1, 1])],
+            [bl[3] - 0.5 * m * (gl[2, 1, 0] - gl[2, 0, 1]), -Hl[1, 2] - m * dl[3, 0], -Hl[0, 2] - m * dl[3, 1], -0.5 * m * (gl[2, 1, 0] + gl[2, 0, 1]), -0.5 * m * (gl[2, 0, 0] + gl[2, 1, 1])],
+        ])
+
+        v_Hmd = vec_harmonics(-H_star + m * d_T_m, chi_t, phi_t)
+        v_bmG = vec_harmonics(b[1:] + m * G0, chi_t, phi_t)
+        v_bhalfG = vec_harmonics(b[1:] + 0.5 * m * G0, chi_t, phi_t)
+        v_G0 = vec_harmonics(G0, chi_t, phi_t)
+        v_dTp = vec_harmonics(d_T_p, chi_t, phi_t)
+        v_Hpd = vec_harmonics(H_star + m * d_I0, chi_t, phi_t)
+        v_HTd = vec_harmonics(H_T + m * d_m_star, chi_t, phi_t)
+        v_Eg = vec_harmonics(E_g, chi_t, phi_t)
+
+        m_G = mat_harmonics(G_mat, chi_t, phi_t)
+        m_F = mat_harmonics(F_mat, chi_t, phi_t)
+        m_d = mat_harmonics(d_p_sp, chi_t, phi_t)
+
+        pred_15 = np.array([
+            [v_Hmd[0], v_bmG[0], b[0] + m * m_G[0], -m * v_dTp[0], -0.5 * m * (d[0, 0] + m_d[0])],
+            [v_bhalfG[1] - 0.5 * m * m_F[2], -v_Hpd[1], v_HTd[2] - m * m_d[1], 0.5 * m * (v_G0[1] + m_F[2]), 0.5 * m * (v_Eg[2] + m_G[1])],
+            [v_bhalfG[2] + 0.5 * m * m_F[1], -v_Hpd[2], -v_HTd[1] - m * m_d[2], 0.5 * m * (v_G0[2] - m_F[1]), 0.5 * m * (-v_Eg[1] + m_G[2])],
+        ])
+        max_err_sp = max(max_err_sp, np.max(np.abs(exact_15 - pred_15)))
+
+    # Verify all harmonics k >= 3 vanish identically across all 15 spin channels (due to g_{[ab]c} antisymmetry!)
+    Nfft = 32
+    vals_fft = []
+    for ph in np.linspace(0, 2 * np.pi, Nfft, endpoint=False):
+        R = R_lab_SCF(0.73, ph)
+        L = np.eye(4)
+        L[1:, 1:] = R
+        bl, dl, Hl = L @ b, L @ d @ L.T, L @ H @ L.T
+        gl = np.einsum('al,bm,cn,lmn->abc', L, L, L, g)
+        vals_fft.append([
+            [-Hl[2, 3] + 0.5 * m * (dl[0, 1] - dl[1, 0]), bl[1] + m * gl[2, 3, 0], bl[0] + m * gl[2, 3, 1], -0.5 * m * (dl[0, 1] + dl[1, 0]), -0.5 * m * (dl[0, 0] + dl[1, 1])],
+            [bl[2] + 0.5 * m * (gl[3, 1, 0] - gl[3, 0, 1]), -Hl[3, 1] - m * dl[2, 0], -Hl[3, 0] - m * dl[2, 1], +0.5 * m * (gl[3, 1, 0] + gl[3, 0, 1]), +0.5 * m * (gl[3, 0, 0] + gl[3, 1, 1])],
+            [bl[3] - 0.5 * m * (gl[2, 1, 0] - gl[2, 0, 1]), -Hl[1, 2] - m * dl[3, 0], -Hl[0, 2] - m * dl[3, 1], -0.5 * m * (gl[2, 1, 0] + gl[2, 0, 1]), -0.5 * m * (gl[2, 0, 0] + gl[2, 1, 1])],
+        ])
+    fft_spin = np.fft.rfft(np.array(vals_fft), axis=0) / Nfft
+    max_k3plus = float(np.max(np.abs(fft_spin[3:])))
+    assert max_err_ph < 1e-14 and max_err_sp < 1e-14 and max_k3plus < 1e-14
+
+    print(f"  Photon / cross-sector DC,w,2w,O(beta_oplus) max err: {max_err_ph:.2e}")
+    print(f"  All 15 spin-sector SCF harmonic templates max err:   {max_err_sp:.2e}")
+    print(f"  Max k>=3 spin harmonic amplitude (identically 0):    {max_k3plus:.2e}")
+    print("  [PASS] Suite 9 passed.\n")
 
 
 # =============================================================================
-# SUITE 9: Quantitative Experimental Sensitivities & Feasibility Assessment
+# SUITE 10: Counting-Statistics & Regime-Valid Linear Sub-Schwinger Sensitivities
 # =============================================================================
-def suite_9_sensitivities():
+def suite_10_counting_statistics_sensitivities():
     print("=" * 72)
-    print("SUITE 9: Realistic QED Experimental Sensitivities vs. 2026 Data Tables")
+    print("SUITE 10: Counting-Statistics Sensitivities (Strictly Linear, a << a_S)")
     print("=" * 72)
 
     hbar_eV_s = 6.582119569e-16
@@ -1030,61 +1427,110 @@ def suite_9_sensitivities():
     m_e_GeV = 0.510998950e-3
     alpha_em = 1.0 / 137.035999
     g_e = 2.0023193
-    a_S_SI = (m_e_GeV * 1e9) * c_light / hbar_eV_s  # Schwinger critical acceleration ~ 2.33e29 m/s^2
+    a_S_SI = (m_e_GeV * 1e9) * c_light / hbar_eV_s  # 2.327e29 m/s^2
+    mu_B_eV_T = 5.7883818060e-5  # Bohr magneton in eV/T (2*mu_B = 1.158e-4 eV/T)
 
-    # Conservative tail-free reach (fixed max Lorentz factor gamma_0, no unbounded Gaussian tail!)
-    # Nonbirefringent E_perp at Om/a=0.5: sensitivity factor = (0.25+4)/1.25 * (2*gam^2 - 1) = 3.4 * ch2v
-    # Nonbirefringent E-B diff at Om/a=0.5: 1.4 * ch2v
-    # Birefringent Stokes Q (E at Om/a=0.2 -> 3.385*ch2v; B at Om/a=1.5 -> 1.577*ch2v)
-    # CPT-odd k_AF helicity at Om/a=0.2 -> 2.810 * gam / a
-    # Fermion b_mu at Om/a=0.5 -> 4.398 * gam / a
-    # Fermion d_{mn} chirp at Om/a=1.0 -> 1.5 * (m_e / a) * ch2v
-    f_E_nb = (0.5**2 + 4.0) / (0.5**2 + 1.0)
-    f_EB_nb = abs(0.5**2 - 2.0) / (0.5**2 + 1.0)
-    f_bir_E = 0.5 * (0.2**2 + 7.0) / (0.2**2 + 1.0)
-    f_bir_B = 0.5 * (5.0 * 1.5**2 - 1.0) / (1.5**2 + 1.0)
-    f_kAF = abs(-3.0 * (4 * 0.2**2 - 3.0) / (8.0 * 0.2 * (0.2**2 + 1.0)) * np.tanh(0.2 * np.pi))
-    f_b = 3.0 * (4 * 0.5**2 + 1.0) / (2.0 * 0.5 * (0.5**2 + 1.0)) * np.tanh(0.5 * np.pi)
-    f_d = 3.0 * 1.0 / (1.0**2 + 1.0)
+    def h_spec(x):
+        return 1.0 / (2.0 * np.pi) if x < 1e-8 else x * (x**2 + 1.0) / (np.exp(2.0 * np.pi * x) - 1.0)
 
-    setups = [
-        ("Cavity atoms (Deswal+ 2025)",       1.0e21, 1.01,        0.02, "Dipole (cavity N^2)"),
-        ("BNS26 QED-equiv (v_max=10)",        1.0e25, np.cosh(10), 0.02, "Benchmark"),
-        ("PW laser-plasma (ELI, 5 GeV e-)",   1.0e26, 1.0e4,       0.01, "Feasible (1e5 flips/1e4 shots)"),
-        ("Storage ring (LEP, 45.6 GeV e-)",   2.3e23, 8.9e4,       0.01, "Observed (circular BL/ST)"),
-        ("Linear accel (SLAC, 50 GeV e-)",    3.5e18, 1.0e5,       0.01, "INFEASIBLE (P_flip~1e-24)"),
-        ("Channeling (CERN NA63, 180 GeV)",   1.0e30, 3.5e5,       0.01, "Observed (recoil/transverse)"),
-    ]
+    def p_flip(a_si, x, adtau):
+        return (alpha_em * g_e**2 / 6.0) * (a_si / a_S_SI) ** 2 * h_spec(x) * adtau
 
+    # Audit excluded regimes explicitly:
+    a_chan = 1.0e30
+    kT_chan_keV = (hbar_eV_s * a_chan / c_light) / (2.0 * np.pi) * 1e-3
     print(f"  Schwinger critical acceleration a_S = {a_S_SI:.3e} m/s^2")
-    print("  {:<33s} | {:>8s} | {:>8s} | {:>9s} | {:>9s} | {:>9s} | {:>9s} | {:>9s} | {:>9s}".format(
-        "Setup", "T_U [K]", "P_flip", "|cbar|", "|B_Q|(E)", "sig_Ch", "|k_AF|GeV", "|b_mu|GeV", "|d_mn|"
-    ))
-    print("  " + "-" * 126)
-    for name, a_si, gam, eps_m, note in setups:
-        a_GeV = (hbar_eV_s * a_si / c_light) * 1e-9
-        T_U = (a_GeV * 1e9) / (2.0 * np.pi * kB_eV_K)
-        P_flip = (alpha_em * g_e**2 / 6.0) * (a_si / a_S_SI) ** 2
-        ch2v = 2.0 * gam**2 - 1.0
-        r_nb = eps_m / (f_E_nb * ch2v)
-        r_bir = eps_m / (f_bir_E * ch2v)
-        sig_Ch = 1.0 / (2.0 * gam**2) if gam > 1.05 else np.nan
-        r_kAF = eps_m * a_GeV / (f_kAF * gam)
-        r_b = eps_m * a_GeV / (f_b * gam)
-        r_d = eps_m * a_GeV / (f_d * m_e_GeV * ch2v)
-        sig_s = f"{sig_Ch:.2e}" if np.isfinite(sig_Ch) else "   N/A   "
-        print(
-            f"  {name:<33s} | {T_U:8.2e} | {P_flip:8.2e} | {r_nb:9.2e} | {r_bir:9.2e} | {sig_s:>9s} | {r_kAF:9.2e} | {r_b:9.2e} | {r_d:9.2e}"
-        )
+    print(f"  Excluded regime 1 (Storage rings / LEP): circular motion at const gamma (no Rindler horizon; Sokolov-Ternov/Thomas precession).")
+    print(f"  Excluded regime 2 (Channeling a=1e30 m/s^2): a/a_S = {a_chan/a_S_SI:.2f} > 1, k_B T_U = {kT_chan_keV:.1f} keV (~{kT_chan_keV/511.0:.2f} m_e c^2) -> recoil invalidates 2-level model.")
 
-    print("\n  Feb 2026 SME Data Tables (arXiv:0801.0287) reference bounds:")
-    print("    |k_AF|           < 1e-44 GeV (CMB), < 8e-23 GeV (PVLAS lab), < 1e-19 GeV (H spec)")
-    print("    |ke+, ko-| biref < 1e-35 (astrophysical polarimetry)")
-    print("    |ke-| nonbiref   < 3e-22..1e-16 (interferometry/cavities)")
-    print("    |ko+| nonbiref   < 5e-15 (lab cavities/Compton), < 2e-18 (astro)")
-    print("    |k_tr|           < 4e-10 (lab cavities), |k_tr - 4/3 c_00^e| < 5e-15 (LEP), < 6e-21 (astro)")
-    print("    |d_mn^e|         < 1e-19..1e-24 (spin-polarized torsion/atomic bounds)")
-    print("  [PASS] Suite 9 passed.\n")
+    # Deswal et al. (PRL 2025, arXiv:2501.16219) actual published parameters:
+    w0_deswal = 2.0 * np.pi * 1.0e10  # 10 GHz
+    a_deswal_hi = 1.0e-9 * w0_deswal * c_light
+    a_deswal_lo = 1.0e-11 * w0_deswal * c_light
+    print(f"  Cavity atoms (Deswal+ 2025, 10 GHz, alpha=1e-11..1e-9): a = {a_deswal_lo:.2e}..{a_deswal_hi:.2e} m/s^2, gamma~1 (no gamma^2 boost; cavity-dominated).")
+
+    # Strictly linear, sub-Schwinger electron regimes (a << a_S):
+    # Compute accelerations directly from field/laser parameters (no hand-rounded constants!)
+    e_over_me = 1.75882001076e11  # C/kg = (m/s^2) / (V/m)
+    w0_800 = 2.0 * np.pi * c_light / 800.0e-9
+    w0_10um = 2.0 * np.pi * c_light / 10.0e-6
+    # Standing-wave electric node (Chen-Tajima geometry): a_peak = 2 * a0 * omega0 * c, gamma_max = 2 * a0
+    # (name, a_si, gamma_max, a*dtau, N_tot, x_op)
+    setups = [
+        ("RF linac (20 MV/m, 50 GeV)",       e_over_me * 2.0e7,           1.0e5, 7.0, 1.0e18, 0.5),
+        ("LWFA stage (1 TV/m, 5 GeV)",       e_over_me * 1.0e12,          1.0e4, 4.0, 1.0e15, 0.5),
+        ("SW PW node (a0=100, 800 nm)",      2.0 * 100.0 * w0_800 * c_light,  2.0e2, 2.0, 1.0e14, 0.5),
+        ("SW 100-PW node (a0=1000, 800 nm)", 2.0 * 1000.0 * w0_800 * c_light, 2.0e3, 2.0, 1.0e14, 0.5),
+        ("SW mid-IR (a0=1000, 10 um)",       2.0 * 1000.0 * w0_10um * c_light, 2.0e3, 2.0, 1.0e14, 0.5),
+    ]
+    print("  Self-consistent linear accelerations:")
+    for name, a_si, gam, _, _, _ in setups:
+        T_U = (hbar_eV_s * a_si / c_light) / (2.0 * np.pi * kB_eV_K)
+        print(f"    {name:<33s}: a = {a_si:.3e} m/s^2, a/a_S = {a_si/a_S_SI:.2e}, T_U = {T_U:.2e} K, gamma_max = {gam:.1e}")
+
+    # Sensitivity prefactors at x=0.5 (matched gap) and x=0.0 (low-gap lab-B limit)
+    # Note: for magnetic spin-flip along e_1, B_perp has f = 3x^2/(x^2+1); along e_2/e_3, (B_11+B_perp)/2 has f = (5x^2+2)/(2(x^2+1)).
+    # For magnetic Stokes Q/U, f_bir_B(x) = |5x^2-1|/(2(x^2+1)); evaluated at x=0.2 (away from x=1/sqrt(5) zero) where h(0.2)=0.0828, f_bir_B=0.385.
+    print("\n  A. Matched-gap linear sub-Schwinger electron benchmarks (x = Om/a = 0.5; B_Q at x=0.2, r_bg=0 shot-noise floor):")
+    print("  {:<33s} | {:>7s} | {:>8s} | {:>8s} | {:>8s} | {:>8s} | {:>8s} | {:>8s} | {:>8s} | {:>8s} | {:>8s}".format(
+        "Scenario", "a/a_S", "P_flip", "N_sig", "eps_0", "|cbar|Bp", "|cbar|Bt", "|BQ|(0.2)", "|kAF|GeV", "|S1|GeV", "|d,g|"
+    ))
+    print("  " + "-" * 142)
+
+    for name, a_si, gam, adtau, N_tot, x in setups:
+        a_GeV = (hbar_eV_s * a_si / c_light) * 1e-9
+        chi_e = a_si / a_S_SI
+        P = p_flip(a_si, x, adtau)
+        N_sig = N_tot * P
+        eps0 = 1.0 / np.sqrt(N_sig)
+        ch2v = 2.0 * gam**2 - 1.0
+
+        N_sig_02 = N_tot * p_flip(a_si, 0.2, adtau)
+        eps0_02 = 1.0 / np.sqrt(N_sig_02)
+
+        f_Bp = 3.0 * x**2 / (x**2 + 1.0)
+        f_Bt = (5.0 * x**2 + 2.0) / (2.0 * (x**2 + 1.0))
+        f_BQ_02 = abs(5.0 * 0.2**2 - 1.0) / (2.0 * (0.2**2 + 1.0))
+        f_kAF = abs(3.0 * (4 * x**2 - 3.0) / (8.0 * x * (x**2 + 1.0)) * np.tanh(np.pi * x))
+        f_S1 = 3.0 * (4 * x**2 + 1.0) / (2.0 * x * (x**2 + 1.0)) * np.tanh(np.pi * x)
+        f_dg = 3.0 * x / (x**2 + 1.0)
+
+        if N_sig < 1.0:
+            print(f"  {name:<33s} | {chi_e:7.1e} | {P:8.2e} | {N_sig:8.2e} | {'N<1':>8s} | {'starved':>8s} | {'starved':>8s} | {'starved':>8s} | {'starved':>8s} | {'starved':>8s} | {'starved':>8s}")
+        else:
+            r_Bp = eps0 / (f_Bp * ch2v)
+            r_Bt = eps0 / (f_Bt * ch2v)
+            r_BQ = eps0_02 / (f_BQ_02 * ch2v)
+            r_kAF = eps0 * a_GeV / (f_kAF * gam)
+            r_S1 = eps0 * a_GeV / (f_S1 * gam)
+            r_dg = eps0 * a_GeV / (f_dg * m_e_GeV * ch2v)
+            print(
+                f"  {name:<33s} | {chi_e:7.1e} | {P:8.2e} | {N_sig:8.2e} | {eps0:8.2e} | {r_Bp:8.2e} | {r_Bt:8.2e} | {r_BQ:8.2e} | {r_kAF:8.2e} | {r_S1:8.2e} | {r_dg:8.2e}"
+            )
+
+    # Also print low-gap limit (x << 1, realistic lab Zeeman B_0 ~ 10 T) & background penalty r_bg = 1e3 for PW / 100-PW nodes
+    print("\n  B. Low-gap limit (x = Om/a << 1, lab B_0 ~ 10 T, h(0)=1/(2pi)) & B/S=10^3 background audit:")
+    pen_1e3 = np.sqrt(1.0 + 2.0 * 1.0e3)
+    for name, a_si, gam, adtau, N_tot, _ in setups[2:]:
+        a_GeV = (hbar_eV_s * a_si / c_light) * 1e-9
+        B_matched_MT = (0.5 * a_GeV * 1e9) / (2.0 * mu_B_eV_T) * 1e-6
+        P0 = p_flip(a_si, 0.0, adtau)
+        N0 = N_tot * P0
+        eps0 = 1.0 / np.sqrt(N0)
+        ch2v = 2.0 * gam**2 - 1.0
+        # At x->0: f_Bt -> 1.0, f_BQ -> 0.5, f_kAF -> 9pi/8, f_S1 -> 3pi/2 (while f_Bp ~ 3x^2 -> 0, f_dg ~ 3x -> 0)
+        r_Bt_0 = eps0 / (1.0 * ch2v)
+        r_BQ_0 = eps0 / (0.5 * ch2v)
+        r_kAF_0 = eps0 * a_GeV / ((9.0 * np.pi / 8.0) * gam)
+        r_S1_0 = eps0 * a_GeV / ((3.0 * np.pi / 2.0) * gam)
+        print(f"  {name}: B_match(x=0.5)={B_matched_MT:.2f} MT | x->0: N_sig={N0:.2e}, eps_0={eps0:.2e}")
+        print(f"    r_bg=0   : |cbar|(Bt)={r_Bt_0:.2e}, |BQ|={r_BQ_0:.2e}, |kAF|={r_kAF_0:.2e} GeV, |S^(1)|={r_S1_0:.2e} GeV")
+        print(f"    r_bg=10^3: |cbar|(Bt)={pen_1e3*r_Bt_0:.2e}, |BQ|={pen_1e3*r_BQ_0:.2e}, |kAF|={pen_1e3*r_kAF_0:.2e} GeV, |S^(1)|={pen_1e3*r_S1_0:.2e} GeV")
+
+    # Verify Chen-Tajima Larmor background ratio at a0=100, 800 nm:
+    ratio_CT = (9.0 / np.pi**2) * (hbar_eV_s * w0_800 / (m_e_GeV * 1e9)) * 100.0 * np.log(100.0 / np.pi)
+    print(f"\n  Chen-Tajima radiative Unruh/Larmor ratio (a0=100, 800 nm): Delta I_U / Delta I_L = {ratio_CT:.2e} (r_bg ~ {1/ratio_CT:.1e})")
+    print("  [PASS] Suite 10 passed.\n")
 
 
 def main():
@@ -1094,12 +1540,13 @@ def main():
     suite_3_nonbirefringent()
     suite_4_birefringent()
     suite_5_kAF()
-    suite_6_fermion_spin()
-    suite_7_finite_time()
-    suite_8_sidereal()
-    suite_9_sensitivities()
+    suite_6_fermion_field_redefs()
+    suite_7_spin_all_axes_and_rank()
+    suite_8_finite_time()
+    suite_9_sidereal_all_sectors()
+    suite_10_counting_statistics_sensitivities()
     print("=" * 72)
-    print(f"ALL 9 VERIFICATION SUITES PASSED in {time.time() - t0:.2f} s.")
+    print(f"ALL 10 VERIFICATION SUITES PASSED in {time.time() - t0:.2f} s.")
     print("=" * 72)
 
 

@@ -8,41 +8,81 @@ PC-001495 STANDALONE VERIFICATION SUITE (2-Loop 3D EFT, Errata, Lattice, Bounce,
       max|d ln(p_3D)/d ln(Lam)| = 1.65e-10 (kap=1e-4) -> 1.59e-12 (kap=1e-5) [strictly O(g^6), PASS]
   1c. Erratum #1 (1802.05056v2 Eq. 74): exact 8x8 3D CW coeff = +23.9988 (exact +24, NOT printed +48)  [PASS]
   1d. Erratum #2 (1802.05056v2 Eq. 80): tree Lam6 = 1.0000000000*(-|l6|^2/m^2) [NOT +8/3]; new 1-loop box rel_err = 4.664e-04  [PASS]
-  1e. Erratum #3 (1802.05056v2 Eqs. 177-178, 3/16->3/4): 2-loop 3D Veff RG-invariance (th=0.73) = 3.244e-10  [PASS]
+  1e. Erratum #3 (1802.05056v2 Eqs. 177-178, 3/16->3/4): 2-loop 3D Veff RG-invariance (th=0.73) = 4.241e-12  [PASS]
 
 [MODULE 2] Linearized 1-Loop 2HDM Pole-to-MSbar Matching & Benchmarks Validation (SM, 1904.01329 BM2)
   2a. Exact 1-loop 2HDM beta-function match across all 8 pole-matched params: max_rel = 1.751e-07  [PASS]
   2b. SM 2-loop 3D EFT crossover: T(y=0) = 158.16 GeV, x = 0.3045 (lattice: 159.5 +/- 1.5 GeV)  [PASS]
-  2c. 1904.01329 BM2: l3_MS=3.6739 (pub 3.675), Tc=105.72 GeV (pub 106.63+/-4.03; lat 112.45), xi_c=0.919, L/Tc4=0.489, Tn=105.53, vw=0.361  [PASS]
+  2c. 1904.01329 BM2: l3_MS=3.6739 (pub 3.675), Tc=105.72 GeV (pub 106.63+/-4.03; lat 112.45), xi_c=0.919, L/Tc4=0.489, Tn=105.53, xi_n=1.011, b/H=1.48e+05, al=0.0041, vw=0.361, Ups=0.0014, SNR7=1.38e-18 (noUps 9.58e-16)  [PASS]
 
-[MODULE 3] Pillar 2: Lattice (2205.07238) + 2025 Sphaleron Washout (2506.01585) Boundaries in 2504.07705
-  3a. M=150 GeV: crossover endpoint m_Phi = 290.28 GeV (ultrasoft breaks down before x_c=0.036)
-  3b. M=200 GeV: crossover=333.58, complete-washout(0.036)=346.67, Strong-BNPC(0.025)=348.64 GeV
-      At (340,200): Tc_lat=132.53, x_c=0.0694, eps_dec=0.17, R6=+0.19 [controlled complete washout]
-      At (350,200): Tc_lat=131.06, x_c=0.0167, eps_dec=1.84, R6=+10.09 [dim-6 box breakdown!]
-  3c. M=250 GeV: crossover endpoint m_Phi = 377.30 GeV; M=30 GeV (350,30): x_us(100)=-1.633 < 0 [ultrasoft breakdown]  [PASS]
+[MODULE 3] Pillar 2: Lattice (2205.07238) + Sphaleron Washout (2506.01585) + High-T Validity Closure
+  3a. Low-M reference slices (aligned degenerate gen-2HDM, lam2=0.5):
+      M=150 GeV: cross=290.27, x=0.036=303.66 (R6=+1.49), x=0.025=305.67 (eps=1.19, R6=+3.98)
+      M=200 GeV: cross=333.58, x=0.036=346.68 (R6=+1.20), x=0.025=348.65 (eps=0.89, R6=+3.19)
+        At (340,200): Tc_lat=132.53, x_c=0.0694, eps_dec=0.17, R6=+0.19 [controlled complete washout]
+        At (350,200): Tc_lat=131.06, x_c=0.0167, eps_dec=1.84, R6=+10.09 [dim-6 box breakdown!]
+      M=250 GeV: cross=377.31, x=0.036=390.05 (R6=+0.99), x=0.025=391.97 (eps=0.70, R6=+2.64)
+      M=30 GeV (350,30): x_us(100)=-1.633 < 0 [ultrasoft breakdown]
+  3b. Large-M diagnostic (m_Phi, M) = (875.9, 800) GeV, lam2=0.5 (Reviewer Point 2):
+      Truncated high-T 3D EFT: Tc_lat=195.71 GeV, x_c=0.0245, eps_dec=0.249, R6=+0.916, kl=1.096
+      High-T breakdown: M/(pi Tc)=1.301, m_th/(pi Tc)=1.329 > 1 (JB'' anti-decoupling turnaround at y=pi; JB'<0 for y>2.9361)
+      1-loop exact-JB shift at Tc: dx_hT=+0.1496 (x_corr=0.1741 >> 0.0983), dy_hT=+1.53
+      Exact-JB Boltzmann-corrected transition: T(y=0)=132.54 GeV, x_B=0.2233 >> x_*=0.0983 [SMOOTH CROSSOVER, PASS]
+  3c. Full parameter-space scan along Strong-BNPC boundary x_c = 0.025:
+      deg lam2=0.5   M= 150: mP= 305.67, Tc=130.06, eps=1.20, R6=+3.98, M/piT=0.367, mt/piT=0.441, x_corr=0.031 [dim-6 R6>1]
+      deg lam2=0.5   M= 200: mP= 348.66, Tc=130.94, eps=0.89, R6=+3.20, M/piT=0.486, mt/piT=0.549, x_corr=0.038 [dim-6 R6>1]
+      deg lam2=0.5   M= 250: mP= 391.97, Tc=132.39, eps=0.70, R6=+2.64, M/piT=0.601, mt/piT=0.656, x_corr=0.047 [dim-6 R6>1]
+      deg lam2=0.5   M= 300: mP= 435.19, Tc=134.52, eps=0.57, R6=+2.23, M/piT=0.710, mt/piT=0.759, x_corr=0.060 [dim-6 R6>1]
+      deg lam2=0.5   M= 350: mP= 478.24, Tc=137.49, eps=0.48, R6=+1.91, M/piT=0.810, mt/piT=0.855, x_corr=0.075 [dim-6 R6>1]
+      deg lam2=0.5   M= 400: mP= 521.20, Tc=141.37, eps=0.42, R6=+1.65, M/piT=0.901, mt/piT=0.941, x_corr=0.091 [dim-6 R6>1]
+      deg lam2=0.5   M= 450: mP= 564.26, Tc=146.15, eps=0.37, R6=+1.46, M/piT=0.980, mt/piT=1.018, x_corr=0.106 [BOTH R6>1 & high-T>1]
+      deg lam2=0.5   M= 500: mP= 607.56, Tc=151.73, eps=0.33, R6=+1.31, M/piT=1.049, mt/piT=1.084, x_corr=0.120 [BOTH R6>1 & high-T>1]
+      deg lam2=0.5   M= 600: mP= 695.30, Tc=164.79, eps=0.29, R6=+1.09, M/piT=1.159, mt/piT=1.191, x_corr=0.144 [BOTH R6>1 & high-T>1]
+      deg lam2=0.5   M= 700: mP= 784.74, Tc=179.65, eps=0.26, R6=+0.94, M/piT=1.240, mt/piT=1.270, x_corr=0.162 [HIGH-T BREAKDOWN]
+      deg lam2=0.5   M= 800: mP= 875.83, Tc=195.69, eps=0.23, R6=+0.83, M/piT=1.301, mt/piT=1.329, x_corr=0.174 [HIGH-T BREAKDOWN]
+      deg lam2=0.5   M=1000: mP=1062.01, Tc=229.68, eps=0.21, R6=+0.69, M/piT=1.386, mt/piT=1.412, x_corr=0.187 [HIGH-T BREAKDOWN]
+      deg lam2=0.5   M=1200: mP=1252.04, Tc=264.60, eps=0.19, R6=+0.57, M/piT=1.444, mt/piT=1.468, x_corr=0.191 [HIGH-T BREAKDOWN]
+      deg lam2=0.1   M= 400: mP= 523.35, Tc=140.25, eps=0.42, R6=+1.65, M/piT=0.908, mt/piT=0.938, x_corr=0.090 [dim-6 R6>1]
+      deg lam2=0.1   M= 700: mP= 786.83, Tc=176.29, eps=0.25, R6=+0.90, M/piT=1.264, mt/piT=1.283, x_corr=0.163 [HIGH-T BREAKDOWN]
+      deg lam2=2.0   M= 400: mP= 513.66, Tc=141.54, eps=0.40, R6=+1.55, M/piT=0.900, mt/piT=0.975, x_corr=0.096 [dim-6 R6>1]
+      deg lam2=2.0   M= 700: mP= 776.77, Tc=186.80, eps=0.27, R6=+1.03, M/piT=1.193, mt/piT=1.258, x_corr=0.165 [BOTH R6>1 & high-T>1]
+      deg lam2=4.0   M= 350: mP= 462.65, Tc=127.85, eps=0.38, R6=+1.40, M/piT=0.871, mt/piT=0.975, x_corr=0.092 [dim-6 R6>1]
+      deg lam2=4.0   M= 600: mP= 677.20, Tc=165.62, eps=0.26, R6=+0.99, M/piT=1.153, mt/piT=1.250, x_corr=0.158 [HIGH-T BREAKDOWN]
+      custodial_A    M= 400: mP= 527.87, Tc=139.86, eps=0.47, R6=+1.73, M/piT=0.910, mt/piT=0.938, x_corr=0.086 [dim-6 R6>1]
+      custodial_A    M= 600: mP= 701.23, Tc=159.48, eps=0.30, R6=+1.05, M/piT=1.198, mt/piT=1.217, x_corr=0.139 [BOTH R6>1 & high-T>1]
+      deg lam7=1.0   M= 350: mP= 478.98, Tc=132.45, eps=0.44, R6=+1.44, M/piT=0.841, mt/piT=0.879, x_corr=0.072 [dim-6 R6>1]
+      deg lam7=1.0   M= 450: mP= 564.91, Tc=140.82, eps=0.34, R6=+1.16, M/piT=1.017, mt/piT=1.049, x_corr=0.104 [BOTH R6>1 & high-T>1]
+      Type-I tb=1.5  M= 370: mP= 494.49, Tc=124.18, eps=0.36, R6=+1.20, M/piT=0.948, mt/piT=0.997, x_corr=0.091 [dim-6 R6>1]
+      Type-I tb=2.0  M= 350: mP= 477.33, Tc=111.45, eps=0.34, R6=+1.07, M/piT=1.000, mt/piT=1.047, x_corr=0.098 [BOTH R6>1 & high-T>1]
+      Type-I tb=2.0  M= 380: mP= 501.48, Tc=113.95, eps=0.30, R6=+0.94, M/piT=1.061, mt/piT=1.110, x_corr=0.108 [HIGH-T BREAKDOWN]
+      => ZERO points out of 27 slices satisfy Strong BNPC (x_c<=0.025) within high-T (m_th/(pi Tc)<=1) & decoupling (eps<=0.5, |R6|<=1)  [PASS]
 
 [MODULE 4] Pillars 3 & 4: Full 2-Doublet 2-Loop 3D EFT + 3D O(3) Bounce + LTE Wall + LISA GW
-  gen(300,0)        : Tc=101.45, xi_c=1.625, L/Tc4= 1.50 | Tn=99.41, xi_n=1.799, b/H=12774.9, al=0.0134, vw=0.507 (deflagration      ), Ups=0.0042, SNR7=3.16e-10
-  gen(350,150)      : Tc=107.45, xi_c=1.154, L/Tc4= 0.79 | Tn=106.99, xi_n=1.264, b/H=64922.6, al=0.0066, vw=0.407 (deflagration      ), Ups=0.0020, SNR7=9.64e-16
-  gen(350,30)_noCPV : Tc=85.52, xi_c=2.516, L/Tc4= 4.19 | Tn=79.23, xi_n=3.017, b/H= 3080.5, al=0.0526, vw=0.551 (hybrid            ), Ups=0.0055, SNR7=4.20e-05
-  fig3_red(350,30)  : Tc=83.08, xi_c=2.575, L/Tc4= 4.68 | Tn=77.10, xi_n=3.090, b/H= 3155.9, al=0.0586, vw=0.540 (hybrid            ), Ups=0.0050, SNR7=4.22e-05
-  gen(400,0)        : Tc=61.68, xi_c=2.816, L/Tc4= 6.06 | Tn=54.74, xi_n=3.743, b/H= 1653.9, al=0.1340, vw=1.000 (detonation_runaway), Ups=0.0239, SNR7=1.15e-02
-  BP-AMD(a3=0)      : Tc=75.43, xi_c=3.173, L/Tc4=10.57 | Tn=71.09, xi_n=3.875, b/H= 4244.6, al=0.1467, vw=0.413 (deflagration      ), Ups=0.0021, SNR7=8.38e-06
-  BP-AMD(a3=-0.25)  : Tc=75.61, xi_c=3.162, L/Tc4=10.95 | Tn=70.55, xi_n=4.030, b/H= 3294.9, al=0.1771, vw=1.000 (detonation_runaway), Ups=0.0120, SNR7=3.16e-04
-    fig3_red scale [Lam4D=0.5piT]: Tc=87.58, Tn=79.97, xi_n=3.302, vw=0.563 (hybrid), SNR7=1.70e-04
-    fig3_red scale [Lam4D=2piT  ]: Tc=82.01, Tn=76.44, xi_n=3.059, vw=0.530 (hybrid), SNR7=2.90e-05
-    fig3_red scale [Lam3=0.5T   ]: Tc=81.34, Tn=75.29, xi_n=3.198, vw=0.535 (hybrid), SNR7=6.07e-05
-    fig3_red scale [Lam3=2T     ]: Tc=84.97, Tn=79.06, xi_n=2.980, vw=0.545 (hybrid), SNR7=2.74e-05
+  4a. Boundary fail-loudly test (cap=4.5 at T=68.1 GeV): raised RuntimeError as required  [PASS]
+      Auto-widened analyze_benchmark_full on gen(400,100): status=ok, Tc=79.81, Tn=68.07 GeV, xi_n=5.005 (NO vacuum trapping!)  [PASS]
+  gen(300,0)        : Tc=101.45, xi_c=1.625, L/Tc4= 1.50 | Tn=99.41, xi_n=1.799, b/H=12765.4, al=0.0134, cb2=0.305(raw 0.305), vw=0.507 (deflagration      ), Ups=0.0042, SNR7=3.17e-10 (noUps 7.49e-08)
+  gen(350,150)      : Tc=107.45, xi_c=1.153, L/Tc4= 0.79 | Tn=106.99, xi_n=1.264, b/H=64283.2, al=0.0066, cb2=0.277(raw 0.277), vw=0.407 (deflagration      ), Ups=0.0020, SNR7=1.02e-15 (noUps 5.12e-13)
+  gen(350,30)_noCPV : Tc=85.52, xi_c=2.516, L/Tc4= 4.19 | Tn=79.23, xi_n=3.017, b/H= 3078.1, al=0.0526, cb2=0.289(raw 0.289), vw=0.551 (hybrid            ), Ups=0.0055, SNR7=4.22e-05 (noUps 7.68e-03)
+  fig3_red(350,30)  : Tc=83.08, xi_c=2.575, L/Tc4= 4.68 | Tn=77.10, xi_n=3.090, b/H= 3159.9, al=0.0585, cb2=0.283(raw 0.283), vw=0.540 (hybrid            ), Ups=0.0050, SNR7=4.19e-05 (noUps 8.33e-03)
+  gen(400,100)      : Tc=79.81, xi_c=3.431, L/Tc4=10.20 | Tn=68.08, xi_n=5.004, b/H= 1205.9, al=0.3768, cb2=0.150(raw 0.085), vw=0.492 (hybrid            ), Ups=0.0049, SNR7=5.02e-02 (noUps 1.03e+01)
+  gen(400,0)        : Tc=61.68, xi_c=2.816, L/Tc4= 6.06 | Tn=54.74, xi_n=3.743, b/H= 1656.9, al=0.1340, cb2=0.203(raw 0.203), vw=1.000 (detonation_runaway), Ups=0.0238, SNR7=1.14e-02 (noUps 4.79e-01)
+  BP-AMD(a3=0)      : Tc=75.43, xi_c=3.173, L/Tc4=10.57 | Tn=71.09, xi_n=3.875, b/H= 4245.1, al=0.1467, cb2=0.177(raw 0.177), vw=0.413 (deflagration      ), Ups=0.0021, SNR7=8.37e-06 (noUps 3.93e-03)
+  BP-AMD(a3=-0.25)  : Tc=75.61, xi_c=3.162, L/Tc4=10.95 | Tn=70.55, xi_n=4.030, b/H= 3297.1, al=0.1771, cb2=0.160(raw 0.160), vw=1.000 (detonation_runaway), Ups=0.0120, SNR7=3.15e-04 (noUps 2.62e-02)
+    fig3_red scale [Lam4D=0.5piT]: Tc=87.58, Tn=79.97, xi_n=3.302, vw=0.563 (hybrid), SNR7=1.72e-04
+    fig3_red scale [Lam4D=2piT  ]: Tc=82.01, Tn=76.44, xi_n=3.059, vw=0.530 (hybrid), SNR7=2.87e-05
+    fig3_red scale [Lam3=0.5T   ]: Tc=81.34, Tn=75.29, xi_n=3.198, vw=0.535 (hybrid), SNR7=6.17e-05
+    fig3_red scale [Lam3=2T     ]: Tc=84.97, Tn=79.05, xi_n=2.980, vw=0.545 (hybrid), SNR7=2.75e-05
 
 [MODULE 5] Pillar 5: RG UV Cutoffs, Perturbative Breakdown of 2505.09670 BP-SG/ISG & Heavy 2HDM, 2026 LHC
   BM2 (1904)        : max|l|(mu0)= 3.67, Lam_2pi=  3708, Lam_uni= 10048, Lam_4pi= 17032, Lam_bfb=  inf GeV | kl=1.235 (2026 HH: [-0.71,6.1])
   gen(300,0)        : max|l|(mu0)= 3.08, Lam_2pi= 11297, Lam_uni= 18059, Lam_4pi= 43518, Lam_bfb=  inf GeV | kl=1.288 (2026 HH: [-0.71,6.1])
   gen(350,150)      : max|l|(mu0)= 3.46, Lam_2pi=  6594, Lam_uni= 11776, Lam_4pi= 26522, Lam_bfb=  inf GeV | kl=1.291 (2026 HH: [-0.71,6.1])
   fig3_red(350,30)  : max|l|(mu0)= 4.12, Lam_2pi=  2067, Lam_uni=  3288, Lam_4pi=  6594, Lam_bfb=  inf GeV | kl=1.523 (2026 HH: [-0.71,6.1])
+  gen(400,100)      : max|l|(mu0)= 5.31, Lam_2pi=   816, Lam_uni=  2296, Lam_4pi=  4573, Lam_bfb=  inf GeV | kl=1.751 (2026 HH: [-0.71,6.1])
   gen(400,0)        : max|l|(mu0)= 5.69, Lam_2pi=   578, Lam_uni=  1824, Lam_4pi=  3431, Lam_bfb=  inf GeV | kl=1.911 (2026 HH: [-0.71,6.1])
   gen(450,100)      : max|l|(mu0)= 6.97, Lam_2pi=   385, Lam_uni=  1136, Lam_4pi=  2007, Lam_bfb=  inf GeV | kl=2.254 (2026 HH: [-0.71,6.1])
   gen(500,0)        : max|l|(mu0)= 9.31, Lam_2pi=   425, Lam_uni=   668, Lam_4pi=   992, Lam_bfb=  425 GeV | kl=3.225 (2026 HH: [-0.71,6.1])
+  gen(875.9,800)    : max|l|(mu0)= 4.50, Lam_2pi=  4090, Lam_uni=  8715, Lam_4pi= 18569, Lam_bfb=  inf GeV | kl=1.096 (2026 HH: [-0.71,6.1])
   BP-SG(a3=0)       : max|l|(mu0)= 9.52, Lam_2pi=   505, Lam_uni=  1101, Lam_4pi=  1042, Lam_bfb=  505 GeV | kl=2.067 (2026 HH: [-0.71,6.1])
   BP-ISG(a3=pi/2)   : max|l|(mu0)= 8.60, Lam_2pi=   505, Lam_uni=   505, Lam_4pi=   834, Lam_bfb=  inf GeV | kl=1.673 (2026 HH: [-0.71,6.1])
   BP-AMD(a3=0)      : max|l|(mu0)= 5.44, Lam_2pi=   473, Lam_uni=   708, Lam_4pi=  1334, Lam_bfb=  inf GeV | kl=1.522 (2026 HH: [-0.71,6.1])
@@ -50,5 +90,5 @@ PC-001495 STANDALONE VERIFICATION SUITE (2-Loop 3D EFT, Errata, Lattice, Bounce,
   5b. BP-SG 3D soft light quartic at T=80 GeV: bar_lam_light = -0.110 < 0 (3D EFT unbounded!)  [PASS]
 
 ============================================================================================
-ALL PC-001495 VERIFICATION ASSERTIONS PASSED IN 66.65 s!
+ALL PC-001495 VERIFICATION ASSERTIONS PASSED IN 28.70 s!
 ============================================================================================

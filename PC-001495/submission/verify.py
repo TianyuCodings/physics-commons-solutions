@@ -6,9 +6,14 @@ LTE Hydrodynamic Wall Velocities, LISA GW Visibility, RG UV Cutoffs, and 2026 LH
 
 Dependencies: Python 3 stdlib + numpy + scipy ONLY (100% offline, zero external files).
 """
+import math
+import os
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
+os.environ.setdefault("OMP_NUM_THREADS", "1")
+os.environ.setdefault("MKL_NUM_THREADS", "1")
 import time
 import numpy as np
-from scipy.integrate import solve_ivp, simpson
+from scipy.integrate import quad, solve_ivp, simpson
 from scipy.interpolate import CubicSpline
 from scipy.optimize import brentq, minimize, minimize_scalar, root_scalar
 
@@ -439,26 +444,31 @@ PI = np.pi
 PI2 = 16.0 * PI**2
 
 
+_LOG = math.log
+_INV_4PI = 1.0 / (4.0 * math.pi)
+_INV_PI2 = 1.0 / (16.0 * math.pi * math.pi)
+
+
 def I1_3d(m):
-    return -m / (4.0 * PI)
+    return -m * _INV_4PI
 
 
 def D_SSS(m1, m2, m3, Lam3):
     s = m1 + m2 + m3
     if s < 1e-12:
         return 0.0
-    return (0.5 + np.log(Lam3 / s)) / PI2
+    return (0.5 + _LOG(Lam3 / s)) * _INV_PI2
 
 
 def D_VGG(m, Lam3):
     if m < 1e-12:
         return 0.0
-    return 0.25 * m**2 * D_SSS(m, 0.0, 0.0, Lam3)
+    return 0.25 * m * m * (0.5 + _LOG(Lam3 / m)) * _INV_PI2
 
 
 def D_VV(m1, m2):
     # (d-1)^3 / d * I1(m1) * I1(m2) at d=3 (no 1/eps pole!) = (8/3) * I1(m1) * I1(m2)
-    return (8.0 / 3.0) * I1_3d(m1) * I1_3d(m2)
+    return (8.0 / 3.0) * (m1 * m2 * _INV_4PI * _INV_4PI)
 
 
 def D_VSS(m1, m2, m3, Lam3):
@@ -467,15 +477,19 @@ def D_VSS(m1, m2, m3, Lam3):
         s12 = m1 + m2
         if s12 < 1e-12:
             return 0.0
-        return -((m1**2 + m2**2) * (0.5 + 2.0 * np.log(Lam3 / s12)) / PI2 + 2.0 * I1_3d(m1) * I1_3d(m2))
-    I1m1, I1m2, I1m3 = I1_3d(m1), I1_3d(m2), I1_3d(m3)
+        return -((m1 * m1 + m2 * m2) * (0.5 + 2.0 * _LOG(Lam3 / s12)) * _INV_PI2 + 2.0 * (m1 * m2 * _INV_4PI * _INV_4PI))
+    I1m1, I1m2, I1m3 = -m1 * _INV_4PI, -m2 * _INV_4PI, -m3 * _INV_4PI
+    m12, m22, m32 = m1 * m1, m2 * m2, m3 * m3
+    s12 = m1 + m2
+    d0 = (0.5 + _LOG(Lam3 / s12)) * _INV_PI2 if s12 > 1e-12 else 0.0
+    d3 = (0.5 + _LOG(Lam3 / (s12 + m3))) * _INV_PI2
     num = (
-        (-m1**2 + m2**2 + m3**2) * I1m2 * I1m3
-        + (-m3**2 * I1m2 + (m1**2 - m2**2 + m3**2) * I1m3) * I1m1
-        - (m1**2 - m2**2) ** 2 * D_SSS(m1, m2, 0.0, Lam3)
-        + (m1 - m2 - m3) * (m1 + m2 - m3) * (m1 - m2 + m3) * (m1 + m2 + m3) * D_SSS(m1, m2, m3, Lam3)
+        (-m12 + m22 + m32) * I1m2 * I1m3
+        + (-m32 * I1m2 + (m12 - m22 + m32) * I1m3) * I1m1
+        - (m12 - m22) ** 2 * d0
+        + (m1 - m2 - m3) * (m1 + m2 - m3) * (m1 - m2 + m3) * (m1 + m2 + m3) * d3
     )
-    return num / (m3**2)
+    return num / m32
 
 
 def D_VVS(m1, m2, m3, Lam3):
@@ -485,25 +499,29 @@ def D_VVS(m1, m2, m3, Lam3):
     if m2 < 1e-6 * max(m1, 1.0):
         if m1 < 1e-12:
             return 0.0
-        return (0.125 + 1.5 * np.log(Lam3 / m1)) / PI2
+        return (0.125 + 1.5 * _LOG(Lam3 / m1)) * _INV_PI2
     if m3 < 1e-6 * max(m1 + m2, 1.0):
         if m1 < 1e-6 * m2:
-            return (0.375 + 1.5 * np.log(Lam3 / m2)) / PI2
-        return (
-            -(0.5 / (m2**2)) * ((m1**2 - 3.0 * m2**2) * D_SSS(m1, m2, 0.0, Lam3)
-                                - m1**2 * D_SSS(m1, 0.0, 0.0, Lam3) + I1_3d(m1) * I1_3d(m2))
-            - 0.375 / PI2
-        )
-    I1m1, I1m2, I1m3 = I1_3d(m1), I1_3d(m2), I1_3d(m3)
+            return (0.375 + 1.5 * _LOG(Lam3 / m2)) * _INV_PI2
+        m12, m22 = m1 * m1, m2 * m2
+        d12 = (0.5 + _LOG(Lam3 / (m1 + m2))) * _INV_PI2
+        d10 = (0.5 + _LOG(Lam3 / m1)) * _INV_PI2
+        return -(0.5 / m22) * ((m12 - 3.0 * m22) * d12 - m12 * d10 + (m1 * m2 * _INV_4PI * _INV_4PI)) - 0.375 * _INV_PI2
+    I1m1, I1m2, I1m3 = -m1 * _INV_4PI, -m2 * _INV_4PI, -m3 * _INV_4PI
+    m12, m22, m32 = m1 * m1, m2 * m2, m3 * m3
+    d10 = (0.5 + _LOG(Lam3 / m1)) * _INV_PI2 if m1 > 1e-12 else 0.0
+    d12 = (0.5 + _LOG(Lam3 / (m1 + m2))) * _INV_PI2
+    d13 = (0.5 + _LOG(Lam3 / (m1 + m3))) * _INV_PI2
+    d123 = (0.5 + _LOG(Lam3 / (m1 + m2 + m3))) * _INV_PI2
     num = (
-        -m3**2 * I1m1 * I1m2
-        + (-m2**2 * I1m1 + (-m1**2 + m2**2 + m3**2) * I1m2) * I1m3
-        + m1**4 * D_SSS(m1, 0.0, 0.0, Lam3)
-        - (m2**2 - m1**2) ** 2 * D_SSS(m1, m2, 0.0, Lam3)
-        - (m3**2 - m1**2) ** 2 * D_SSS(m1, m3, 0.0, Lam3)
-        + ((m2**2 - m1**2) ** 2 + (-2.0 * m1**2 + 6.0 * m2**2) * m3**2 + m3**4) * D_SSS(m1, m2, m3, Lam3)
+        -m32 * I1m1 * I1m2
+        + (-m22 * I1m1 + (-m12 + m22 + m32) * I1m2) * I1m3
+        + m12 * m12 * d10
+        - (m22 - m12) ** 2 * d12
+        - (m32 - m12) ** 2 * d13
+        + ((m22 - m12) ** 2 + (-2.0 * m12 + 6.0 * m22) * m32 + m32 * m32) * d123
     )
-    return num / (4.0 * m2**2 * m3**2) - 0.5 / PI2
+    return num / (4.0 * m22 * m32) - 0.5 * _INV_PI2
 
 
 def D_VVV(m1, m2, Lam3):
@@ -758,7 +776,7 @@ def prepare_3d_context(par):
                 tri_a.append(a); tri_b.append(b); tri_c.append(c)
                 tri_w.append((1 if (a == b == c) else (3 if (a == b or b == c) else 6)) / 12.0)
     return dict(
-        par=par, M2=M2, C4=C4, Tm=Tm, g2=g2, gp2=gp2, g=g, gp=gp, Lam3=par['Lam3'],
+        par=par, M2=M2, C4=C4, C4_mat=C4.reshape(64, 64), Tm=Tm, g2=g2, gp2=gp2, g=g, gp=gp, Lam3=par['Lam3'],
         tri_a=np.array(tri_a), tri_b=np.array(tri_b), tri_c=np.array(tri_c), tri_w=np.array(tri_w),
     )
 
@@ -786,19 +804,19 @@ def V_eff_3d_2loop_fast(v1, v2, th, ctx, include_2loop=True):
     if not include_2loop:
         return V0, V1, 0.0, ms, mv
 
-    # Transform vertices to scalar mass eigenbasis via fast matrix multiplies
-    # C3m = C3_orig x O x O x O
+    # Transform vertices to scalar mass eigenbasis via fast BLAS matrix multiplies
     tmp = np.tensordot(C3_orig, O, axes=([2], [0]))          # (8,8,8)
-    tmp = np.tensordot(tmp, O, axes=([1], [0]))              # (8,8,8) -> (i, c, b)
-    C3m = np.tensordot(O, tmp, axes=([0], [0]))              # (a, c, b), symmetric anyway
-    # C4_aabb
-    P = O.T[:, :, None] * O.T[:, None, :]                    # (8,8,8)
-    C4_aabb = np.einsum('ijkl,aij,bkl->ab', C4, P, P, optimize=True)
-    TmO = np.einsum('vij,ja->via', Tm, O)
-    G_vss = np.einsum('ia,via->vab', O, TmO) if False else np.einsum('ia,vib->vab', O, TmO)
-    Tmx0 = np.einsum('vij,j->vi', Tm, x0)
-    G_vvs = np.einsum('vi,wia->vwa', Tmx0, TmO) + np.einsum('wi,via->vwa', Tmx0, TmO)
-    G_vvss = np.einsum('via,via->va', TmO, TmO)
+    tmp = np.tensordot(tmp, O, axes=([1], [0]))              # (8,8,8)
+    C3m = np.tensordot(O, tmp, axes=([0], [0]))              # (8,8,8)
+    OT = O.T
+    P_flat = (OT[:, :, None] * OT[:, None, :]).reshape(8, 64)
+    C4_aabb = (P_flat @ ctx['C4_mat']) @ P_flat.T
+    TmO = Tm @ O
+    G_vss = OT @ TmO
+    Tmx0 = Tm @ x0
+    A_vwa = np.tensordot(Tmx0, TmO, axes=([1], [1]))
+    G_vvs = A_vwa + A_vwa.transpose(1, 0, 2)
+    G_vvss = np.sum(TmO * TmO, axis=1)
 
     # 1) SSS vectorized!
     c3sq = C3m[ctx['tri_a'], ctx['tri_b'], ctx['tri_c']] ** 2
@@ -807,8 +825,8 @@ def V_eff_3d_2loop_fast(v1, v2, th, ctx, include_2loop=True):
     SSS = float(np.sum(ctx['tri_w'][mask] * c3sq[mask] * (0.5 + np.log(Lam3 / s_tri[mask])) / PI2))
 
     # 2) SS
-    I1s = -ms / (4.0 * PI)
-    SS = -0.125 * float(np.einsum('ab,a,b->', C4_aabb, I1s, I1s))
+    I1s = -ms * _INV_4PI
+    SS = -0.125 * float(I1s @ (C4_aabb @ I1s))
 
     # 3) VSS (only ~20 non-zero terms!)
     VSS = 0.0
@@ -1832,23 +1850,32 @@ def solve_2doublet_3d_Tc(y0, mu0, mu4d_ratio=np.pi, mu3d_ratio=1.0, T_min=50.0, 
             v0, v1, v2, _, _ = V_eff_3d_2loop(v1_, v2_, 0.0, diag, include_2loop=use_2loop)
             return (v0 + v1 + v2) - V_origin
 
-        # Scan along light direction v1 in [0.15*sqrt(T), 3.0*sqrt(T)] to find broken minimum bracket, then 2D refine!
-        v_grid = np.linspace(0.2 * np.sqrt(T), 2.8 * np.sqrt(T), 40)
-        vals = np.array([dV([vg, 0.0]) for vg in v_grid])
-        # Find local minimum away from origin (skip monotonic rise from origin if no barrier!)
-        best_i = None
-        for i in range(1, len(v_grid) - 1):
-            if vals[i] < vals[i - 1] and vals[i] <= vals[i + 1]:
-                if best_i is None or vals[i] < vals[best_i]:
-                    best_i = i
-        if best_i is None:
-            # Check if minimum is below 0 anyway (second-order / small barrier)
-            bi = int(np.argmin(vals))
-            if vals[bi] < -1e-6:
-                best_i = bi
+        # Auto-widening scan along light direction v1 up to xi_max_cap=28 (fails loudly at boundary)
+        sT = np.sqrt(T)
+        xi_hi = 14.0
+        xi_cap = 28.0
+        v1_seed = None
+        while xi_hi <= xi_cap + 1e-9:
+            n_g = max(84, int(6 * xi_hi))
+            v_grid = np.linspace(0.1 * sT, xi_hi * sT, n_g)
+            vals = np.array([dV([vg, 0.0]) for vg in v_grid])
+            best_i = None
+            for i in range(1, len(v_grid) - 1):
+                if vals[i] < vals[i - 1] and vals[i] <= vals[i + 1]:
+                    if best_i is None or vals[i] < vals[best_i]:
+                        best_i = i
+            if best_i is not None:
+                v1_seed = v_grid[best_i]
+                break
+            if vals[-1] < vals[-2]:
+                if xi_hi >= xi_cap - 1e-9:
+                    raise RuntimeError(f"solve_2doublet_3d_Tc: broken minimum hit upper cap xi={xi_cap} at T={T:.3f} GeV")
+                xi_hi = min(xi_cap, 2.0 * xi_hi)
             else:
                 return None, None, None, diag
-        res = minimize(dV, [v_grid[best_i], 0.0], method='Nelder-Mead', options={'xatol': 1e-6, 'fatol': 1e-6, 'maxiter': 500})
+        if v1_seed is None:
+            return None, None, None, diag
+        res = minimize(dV, [v1_seed, 0.0], method='Nelder-Mead', options={'xatol': 1e-6, 'fatol': 1e-6, 'maxiter': 500})
         v1m, v2m = res.x[0], res.x[1]
         v_tot = np.hypot(v1m, v2m)
         if v_tot < 0.1 * np.sqrt(T):
@@ -2082,13 +2109,35 @@ G_STAR_2HDM = 110.75   # SM 106.75 + 4 real BSM scalars
 def solve_o3_bounce_1d(phi_grid, V_grid, phi_true, max_bisect=65):
     """Solve d^2 phi / dr^2 + (2/r) dphi/dr = dV/dphi on [0, inf) with phi'(0)=0, phi(inf)=0,
     where V(0) = 0, V(phi_true) < 0, and a barrier exists on (0, phi_true).
-    Returns dict(S3, phi0, r_wall, L_wall, ok) where S3 = S_3 / T for 3D-normalized fields."""
-    # Ensure exact V(0)=0 and build smooth cubic spline
+    Uses direct piecewise-quadratic evaluation of the CubicSpline derivative with a geometric-ramp
+    RK4 integrator (verified by the 3D virial identity S3 = (2/3) T_kin to < 1e-4).
+    Returns dict(S3, S3_virial, virial_err, phi0, r_wall, L_wall, ok)."""
     V_grid = np.asarray(V_grid, dtype=float) - V_grid[0]
     phi_grid = np.asarray(phi_grid, dtype=float)
     cs = CubicSpline(phi_grid, V_grid)
     dcs = cs.derivative(1)
-    d2cs = cs.derivative(2)
+
+    # Extract exact piecewise-quadratic coefficients of dV/dphi on uniform phi_grid
+    h_p = float(phi_grid[1] - phi_grid[0])
+    inv_h = 1.0 / h_p
+    n_seg = len(phi_grid) - 1
+    p_max = float(phi_grid[-1])
+    c0 = dcs.c[0].tolist()
+    c1 = dcs.c[1].tolist()
+    c2 = dcs.c[2].tolist()
+    p0_arr = phi_grid[:-1].tolist()
+
+    def dv(p):
+        if p <= 0.0:
+            return c2[0]
+        if p >= p_max:
+            dx = p_max - p0_arr[-1]
+            return (c0[-1] * dx + c1[-1]) * dx + c2[-1]
+        idx = int(p * inv_h)
+        if idx >= n_seg:
+            idx = n_seg - 1
+        dx = p - p0_arr[idx]
+        return (c0[idx] * dx + c1[idx]) * dx + c2[idx]
 
     # Locate exact broken minimum phi_min and barrier maximum phi_bar on (0, phi_min)
     imin = int(np.argmin(V_grid))
@@ -2119,49 +2168,71 @@ def solve_o3_bounce_1d(phi_grid, V_grid, phi_true, max_bisect=65):
 
     # Natural radial scale R0 = phi_min / sqrt(2 * max(V_bar, |V_min|))
     R0 = phi_min / np.sqrt(2.0 * max(V_bar, abs(V_min), 1e-12))
-    r_eps = 1e-4 * R0
+    r_eps = 1e-3 * R0
     r_max = 120.0 * R0
 
     def shoot(phi0, store_sol=False):
-        """Integrate from r_eps with Taylor start phi(r_eps) = phi0 + (1/6) V'(phi0) r_eps^2.
+        """Integrate from r_eps with Taylor start phi(r_eps) = phi0 + (1/6) V'(phi0) r_eps^2
+        using geometric step ramp near r_eps and uniform RK4 step dr_max thereafter.
         Returns +1 for overshoot (crosses phi=0), -1 for undershoot (turns around dphi/dr >= 0 before 0)."""
-        vp0 = float(dcs(phi0))
-        vpp0 = float(d2cs(phi0))
-        y0 = [phi0 + (1.0 / 6.0) * vp0 * r_eps**2, (1.0 / 3.0) * vp0 * r_eps]
-
-        def rhs(r, y):
-            p, dp = y
-            if p < 0.0:
-                p_eval = 0.0
-            elif p > phi_grid[-1]:
-                p_eval = phi_grid[-1]
-            else:
-                p_eval = p
-            return [dp, float(dcs(p_eval)) - (2.0 / r) * dp]
-
-        def ev_over(r, y):
-            return y[0]
-        ev_over.terminal = True
-        ev_over.direction = -1
-
-        def ev_under(r, y):
-            return y[1] if r > 2.0 * r_eps else -1.0
-        ev_under.terminal = True
-        ev_under.direction = 1
-
-        sol = solve_ivp(rhs, (r_eps, r_max), y0, events=[ev_over, ev_under],
-                        rtol=1e-8, atol=1e-10, max_step=0.25 * R0 if store_sol else 0.6 * R0)
-        if len(sol.t_events[0]) > 0:
-            outcome = +1  # overshoot (reached phi=0 with negative velocity)
-        elif len(sol.t_events[1]) > 0:
-            outcome = -1  # undershoot (velocity turned positive before phi=0)
-        else:
-            outcome = -1 if sol.y[0, -1] > 0.0 else +1
-        return (outcome, sol) if store_sol else outcome
+        vp0 = dv(phi0)
+        r = r_eps
+        p = phi0 + (1.0 / 6.0) * vp0 * r_eps * r_eps
+        dp = (1.0 / 3.0) * vp0 * r_eps
+        if store_sol:
+            rs, ps, dps = [r], [p], [dp]
+        dr_max = 0.02 * R0 if store_sol else 0.035 * R0
+        outcome = None
+        while r < r_max:
+            h = dr_max if r > 4.0 * dr_max else min(dr_max, 0.25 * r)
+            h2 = 0.5 * h
+            h6 = h / 6.0
+            k1p = dp
+            k1d = dv(p) - (2.0 / r) * dp
+            rm = r + h2
+            pm = p + h2 * k1p
+            dpm = dp + h2 * k1d
+            k2p = dpm
+            k2d = dv(pm) - (2.0 / rm) * dpm
+            pm2 = p + h2 * k2p
+            dpm2 = dp + h2 * k2d
+            k3p = dpm2
+            k3d = dv(pm2) - (2.0 / rm) * dpm2
+            rn = r + h
+            pn = p + h * k3p
+            dpn = dp + h * k3d
+            k4p = dpn
+            k4d = dv(pn) - (2.0 / rn) * dpn
+            p_new = p + h6 * (k1p + 2.0 * k2p + 2.0 * k3p + k4p)
+            dp_new = dp + h6 * (k1d + 2.0 * k2d + 2.0 * k3d + k4d)
+            if p_new <= 0.0:
+                if store_sol:
+                    frac = p / max(p - p_new, 1e-30)
+                    rs.append(r + frac * h)
+                    ps.append(0.0)
+                    dps.append(dp + frac * (dp_new - dp))
+                outcome = +1
+                break
+            if dp_new >= 0.0 and rn > 2.0 * r_eps:
+                if store_sol:
+                    frac = (-dp) / max(dp_new - dp, 1e-30)
+                    rs.append(r + frac * h)
+                    ps.append(max(p + frac * (p_new - p), 0.0))
+                    dps.append(0.0)
+                outcome = -1
+                break
+            r, p, dp = rn, p_new, dp_new
+            if store_sol:
+                rs.append(r)
+                ps.append(p)
+                dps.append(dp)
+        if outcome is None:
+            outcome = -1 if p > 0.0 else +1
+        if store_sol:
+            return outcome, (np.array(rs), np.array(ps), np.array(dps))
+        return outcome
 
     # Parameterize phi0 = phi_min - (phi_min - phi_esc) * exp(-u) to handle extreme thin-wall precision!
-    # At u=0 -> phi0 = phi_esc (always undershoots, -1).
-    # Increase u until overshoot (+1) is bracketed!
     u_lo = 0.0
     u_hi = 1.0
     while u_hi < 35.0:
@@ -2171,13 +2242,11 @@ def solve_o3_bounce_1d(phi_grid, V_grid, phi_true, max_bisect=65):
         u_lo = u_hi
         u_hi += 2.0
     if u_hi >= 35.0:
-        # Extreme thin-wall analytic fallback (surface tension sigma = int_0^phi_min sqrt(2 V) dphi)
         xs = np.linspace(0.0, phi_esc, 500)
         sigma = float(np.trapezoid(np.sqrt(2.0 * np.maximum(cs(xs), 0.0)), xs))
         S3_tw = (16.0 * PI / 3.0) * sigma**3 / (abs(V_min) ** 2)
         return dict(S3=S3_tw, S3_virial=S3_tw, virial_err=0.0, phi0=phi_min, r_wall=2.0 * sigma / abs(V_min), L_wall=R0, ok=True, thin_wall=True)
 
-    # Bisect in u
     for _ in range(max_bisect):
         u_mid = 0.5 * (u_lo + u_hi)
         phi_mid = phi_min - (phi_min - phi_esc) * np.exp(-u_mid)
@@ -2188,22 +2257,14 @@ def solve_o3_bounce_1d(phi_grid, V_grid, phi_true, max_bisect=65):
         if (u_hi - u_lo) < 1e-11:
             break
 
-    # Use midpoint (slightly on undershoot or overshoot side — truncate tail cleanly at min(|phi|, velocity turn))
     u_best = 0.5 * (u_lo + u_hi)
     phi0 = phi_min - (phi_min - phi_esc) * np.exp(-u_best)
-    _, sol = shoot(phi0, store_sol=True)
-    r = sol.t
-    p = np.clip(sol.y[0], 0.0, phi_grid[-1])
-    dp = sol.y[1]
-    # Compute Euclidean action S3 = 4 pi int_0^R r^2 [ 1/2 (dp)^2 + V(p) ] dr
-    # Also cross-check virial theorem: S3 = 4 pi int r^2 (1/3) (dp)^2 dr  (since T = -3 V_pot => S = T + V_pot = (2/3) T!)
-    # Wait: in D=3, rescaling r -> lam r gives S(lam) = lam T_kin + lam^3 V_pot => T_kin + 3 V_pot = 0 => V_pot = -T_kin/3 => S = (2/3) T_kin!!
-    # Check! Using the virial identity S3 = (8 pi / 3) int r^2 (dp)^2 dr is INSENSITIVE to tail truncation at large r!
+    _, (r, p, dp) = shoot(phi0, store_sol=True)
+    p = np.clip(p, 0.0, p_max)
     T_kin = 4.0 * PI * float(np.trapezoid(0.5 * (r**2) * (dp**2), r))
     V_pot = 4.0 * PI * float(np.trapezoid((r**2) * cs(p), r))
     S3_direct = T_kin + V_pot
     S3_virial = (2.0 / 3.0) * T_kin
-    # Wall radius (where phi = phi0/2) and wall width L_w ~ phi0 / (2 * max|dp|)
     idx_half = int(np.argmin(np.abs(p - 0.5 * phi0)))
     r_wall = float(r[idx_half])
     max_dp = float(np.max(np.abs(dp)))
@@ -2248,8 +2309,11 @@ def build_3d_soft_diag(y0, mu0, T, mu4d_ratio=np.pi, mu3d_ratio=1.0):
     return diag, ctx, r
 
 
-def eval_broken_min_3d(y0, mu0, T, mu4d_ratio=np.pi, mu3d_ratio=1.0, use_2loop=True, allow_2d=True, v_hint=None, check_barrier=True):
-    """Fast broken-minimum finder in the 2-doublet 3D EFT (uses v_hint when scanning T for ~10x speedup)."""
+def eval_broken_min_3d(y0, mu0, T, mu4d_ratio=np.pi, mu3d_ratio=1.0, use_2loop=True, allow_2d=True,
+                       v_hint=None, check_barrier=True, xi_max_init=14.0, xi_max_cap=28.0):
+    """Broken-minimum finder in the 2-doublet 3D EFT with adaptive auto-widening search domain.
+    Widens from xi_max_init (default 14) up to xi_max_cap (default 28) on a fine grid and raises
+    RuntimeError if a descending broken minimum ever presses against the outer search boundary."""
     diag, ctx, r = build_3d_soft_diag(y0, mu0, T, mu4d_ratio=mu4d_ratio, mu3d_ratio=mu3d_ratio)
     V0_0, V1_0, V2_0, _, _ = V_eff_3d_2loop_fast(0.0, 0.0, 0.0, ctx, include_2loop=use_2loop)
     V_origin = V0_0 + V1_0 + V2_0
@@ -2263,32 +2327,46 @@ def eval_broken_min_3d(y0, mu0, T, mu4d_ratio=np.pi, mu3d_ratio=1.0, use_2loop=T
         return (v0 + v1 + v2) - V_origin
 
     sT = np.sqrt(T)
+    v1_init = None
     if v_hint is not None and v_hint > 0.15 * sT:
-        # Fast bracket around v_hint
-        lo, hi = max(0.08 * sT, 0.55 * v_hint), min(4.5 * sT, 1.55 * v_hint)
-        res1 = minimize_scalar(dV_1d, bounds=(lo, hi), method='bounded', options={'xatol': 1e-4})
-        v1_init = float(res1.x)
-        # Verify it is an interior local minimum (not pushed to boundary)
-        if abs(v1_init - lo) < 2e-3 * sT or abs(v1_init - hi) < 2e-3 * sT:
-            v_hint = None  # fallback to global scan
-    if v_hint is None:
-        v_grid = np.linspace(0.1 * sT, 3.8 * sT, 24)
-        vals = np.array([dV_1d(vg) for vg in v_grid])
-        best_i = None
-        for i in range(1, len(v_grid) - 1):
-            if vals[i] < vals[i - 1] and vals[i] <= vals[i + 1]:
-                if best_i is None or vals[i] < vals[best_i]:
-                    best_i = i
-        if best_i is None:
-            bi = int(np.argmin(vals))
-            if vals[bi] < -1e-6 and 0 < bi < len(v_grid) - 1:
-                best_i = bi
+        # Fast interior bracket around v_hint (widened cleanly up to xi_max_cap)
+        lo = max(0.08 * sT, 0.55 * v_hint)
+        hi = min(xi_max_cap * sT, max(xi_max_init * sT, 1.65 * v_hint))
+        if hi > lo + 1e-2 * sT:
+            res1 = minimize_scalar(dV_1d, bounds=(lo, hi), method='bounded', options={'xatol': 1e-4})
+            cand = float(res1.x)
+            # Accept only if strictly interior (not pressed against lo or hi)
+            if abs(cand - lo) > 2e-3 * sT and abs(cand - hi) > 2e-3 * sT:
+                v1_init = cand
+
+    if v1_init is None:
+        # Auto-widening fine global scan: starts at xi_max_init, doubles up to xi_max_cap, fails loudly at cap!
+        xi_hi = float(xi_max_init)
+        while xi_hi <= xi_max_cap + 1e-9:
+            n_grid = max(84, int(round(6.5 * xi_hi)))
+            v_grid = np.linspace(0.08 * sT, xi_hi * sT, n_grid)
+            vals = np.array([dV_1d(vg) for vg in v_grid])
+            best_i = None
+            for i in range(1, len(v_grid) - 1):
+                if vals[i] < vals[i - 1] and vals[i] <= vals[i + 1]:
+                    if best_i is None or vals[i] < vals[best_i]:
+                        best_i = i
+            if best_i is not None:
+                lo = v_grid[best_i - 1]
+                hi = v_grid[best_i + 1]
+                res1 = minimize_scalar(dV_1d, bounds=(lo, hi), method='bounded', options={'xatol': 1e-5})
+                v1_init = float(res1.x)
+                break
+            # Check if potential is still decreasing at the upper search boundary!
+            if vals[-1] < vals[-2]:
+                if xi_hi >= xi_max_cap - 1e-9:
+                    raise RuntimeError(
+                        f"eval_broken_min_3d: broken minimum hit upper search boundary "
+                        f"v/sqrt(T) = {xi_max_cap:.2f} at T = {T:.3f} GeV (dV decreasing at boundary)"
+                    )
+                xi_hi = min(xi_max_cap, 2.0 * xi_hi)
             else:
                 return None
-        lo = v_grid[max(0, best_i - 1)]
-        hi = v_grid[min(len(v_grid) - 1, best_i + 1)]
-        res1 = minimize_scalar(dV_1d, bounds=(lo, hi), method='bounded', options={'xatol': 1e-4})
-        v1_init = float(res1.x)
 
     if allow_2d:
         res = minimize(dV_2d, [v1_init, 0.0], method='Nelder-Mead',
@@ -2298,11 +2376,15 @@ def eval_broken_min_3d(y0, mu0, T, mu4d_ratio=np.pi, mu3d_ratio=1.0, use_2loop=T
         v1m, v2m, dV_min = v1_init, 0.0, float(dV_1d(v1_init))
 
     v_tot = float(np.hypot(v1m, v2m))
+    if v_tot >= 0.99 * xi_max_cap * sT:
+        raise RuntimeError(
+            f"eval_broken_min_3d: 2D refined minimum v/sqrt(T) = {v_tot/sT:.2f} hit cap {xi_max_cap:.2f} at T = {T:.3f} GeV"
+        )
     if v_tot < 0.08 * sT:
         return None
     V_bar = 0.0
     if check_barrier:
-        s_bar = np.linspace(0.05, 0.85, 14)
+        s_bar = np.linspace(0.03, 0.90, 20)
         ray_vals = np.array([dV_2d([s * v1m, s * v2m]) for s in s_bar])
         V_bar = float(np.max(ray_vals))
     return dict(T=T, dV=dV_min, v1=v1m, v2=v2m, v_tot=v_tot, xi=v_tot / sT,
@@ -2339,6 +2421,8 @@ def analyze_benchmark_full(name, y0, mu0, mu4d_ratio=np.pi, mu3d_ratio=1.0, use_
         try:
             st = eval_broken_min_3d(y0, mu0, T, mu4d_ratio=mu4d_ratio, mu3d_ratio=mu3d_ratio,
                                     use_2loop=use_2loop, allow_2d=False, check_barrier=False)
+        except RuntimeError:
+            raise
         except Exception:
             st = None
         dVs.append(np.nan if st is None else st['dV'])
@@ -2623,56 +2707,170 @@ def lat_yc_of_x(x):
     return float(np.interp(x, LAT_X, LAT_YC))
 
 
-def solve_ultrasoft_lattice_Tc(y0, mu0, mu4d_ratio=PI, T_lo=70.0, T_hi=170.0):
-    Ts = np.linspace(T_hi, T_lo, 22)
-    fvals = []
-    for T in Ts:
-        r = dr_2hdm(y0, mu0, T, mu4d_ratio=mu4d_ratio)
-        if (not r.get('heavy_ok', False)) or r['x'] <= 0.005 or r['x'] > 0.45:
-            fvals.append(np.nan)
+# ---------------------------------------------------------------------------
+# Exact 1-loop bosonic finite-T thermal derivatives J_B'(y), J_B''(y) vs high-T truncation
+# ---------------------------------------------------------------------------
+_CB_HT = 1.5 + 2.0 * np.log(4.0 * PI) - 2.0 * GAMMA_E
+_JB_CACHE = None
+
+
+def _init_jb_cache():
+    global _JB_CACHE
+    if _JB_CACHE is not None:
+        return _JB_CACHE
+
+    def _d1(y):
+        def f(x):
+            E = math.sqrt(x * x + y * y)
+            return 0.0 if E > 500.0 else 0.5 * x * x / (E * math.expm1(E))
+        return quad(f, 0.0, np.inf, epsrel=1e-11)[0]
+
+    def _d2(y):
+        y2 = y * y
+        eps = 1e-5 * max(y2, 1e-3)
+        return (_d1(math.sqrt(y2 + eps)) - _d1(math.sqrt(y2 - eps))) / (2.0 * eps)
+
+    ys = np.concatenate([np.linspace(0.05, 1.0, 40), np.linspace(1.05, 10.0, 180), np.linspace(10.2, 30.0, 45)])
+    d1s = np.array([_d1(float(y)) for y in ys])
+    d2s = np.array([_d2(float(y)) for y in ys])
+    _JB_CACHE = (ys, d1s, d2s)
+    return _JB_CACHE
+
+
+def JB_d1_exact(y):
+    ys, d1s, _ = _init_jb_cache()
+    return float(np.interp(y, ys, d1s)) if y < 30.0 else 0.0
+
+
+def JB_d2_exact(y):
+    ys, _, d2s = _init_jb_cache()
+    return float(np.interp(y, ys, d2s)) if y < 30.0 else 0.0
+
+
+def JB_d1_highT(y):
+    return (PI**2) / 12.0 - 0.25 * PI * y - (y**2 / 16.0) * (2.0 * np.log(max(y, 1e-30)) - _CB_HT + 0.5)
+
+
+def JB_d2_highT(y):
+    return -PI / (8.0 * y) - (1.0 / 16.0) * (2.0 * np.log(max(y, 1e-30)) - _CB_HT + 1.5)
+
+
+def dr_boltz_1loop_corrected(y0, mu0, T, mu4d_ratio=PI):
+    """Replace ONLY the truncated 1-loop high-T heavy-doublet thermal functions (JB', JB'') in dr_2hdm
+    with the exact all-orders-in-(m_theta/T) bosonic integrals JB_d1_exact, JB_d2_exact."""
+    r = dr_2hdm(y0, mu0, T, mu4d_ratio=mu4d_ratio)
+    if not r.get('heavy_ok', False):
+        return r
+    mt = r['mt']
+    y_th = mt / T
+    l3_4d = r['diag']['l3'] / T
+    l4_4d = r['diag']['l4'] / T
+    l5_4d = abs(r['diag']['l5']) / T
+    S_c2 = 0.5 * (2.0 * l3_4d**2 + 2.0 * l3_4d * l4_4d + l4_4d**2 + l5_4d**2)
+    dlam_3d = T * (S_c2 / PI**2) * (JB_d2_exact(y_th) - JB_d2_highT(y_th))
+    dmu2_3d = ((2.0 * l3_4d + l4_4d) * T**2 / PI**2) * (JB_d1_exact(y_th) - JB_d1_highT(y_th))
+    return dict(
+        x_hT=r['x'], y_hT=r['y'],
+        x_B=(r['hlam'] + dlam_3d) / r['hg32'],
+        y_B=(r['hmu2'] + dmu2_3d) / (r['hg32'] ** 2),
+        dx_hT=dlam_3d / r['hg32'], dy_hT=dmu2_3d / (r['hg32'] ** 2),
+        mt=mt, y_th=y_th, mt_piT=y_th / PI,
+    )
+
+
+def solve_ultrasoft_lattice_Tc(y0, mu0, mu4d_ratio=PI, T_lo=60.0, T_hi=300.0, T_cap=1500.0, n_scan=45):
+    """Auto-widening ultrasoft lattice Tc solver. Widens T_hi up to T_cap if still in broken phase
+    (y < y_c) at T_hi and raises RuntimeError if T_cap is reached without entering symmetric phase."""
+    def eval_f(T_):
+        r = dr_2hdm(y0, mu0, T_, mu4d_ratio=mu4d_ratio)
+        if (not r.get('heavy_ok', False)) or r['x'] <= 0.002 or r['x'] > 0.65:
+            return np.nan, r
+        return r['y'] - lat_yc_of_x(r['x']), r
+
+    cur_hi = float(T_hi)
+    while cur_hi < T_cap - 1e-9:
+        fh, _ = eval_f(cur_hi)
+        if np.isfinite(fh) and fh < 0.0:
+            cur_hi = min(T_cap, 1.6 * cur_hi)
         else:
-            fvals.append(r['y'] - lat_yc_of_x(r['x']))
-    fvals = np.array(fvals)
-    idx = np.where((fvals[:-1] * fvals[1:] <= 0) & np.isfinite(fvals[:-1]) & np.isfinite(fvals[1:]))[0]
+            break
+    fh_cap, _ = eval_f(cur_hi)
+    if cur_hi >= T_cap - 1e-9 and np.isfinite(fh_cap) and fh_cap < 0.0:
+        raise RuntimeError(f"solve_ultrasoft_lattice_Tc: still in broken phase at T_cap={T_cap:.1f} GeV")
+
+    # Coarse-then-fine temperature bracket scan (fast on smooth cases, falls back to fine grid on narrow brackets)
+    idx = np.array([], dtype=int)
+    for n_try in (16, n_scan):
+        Ts = np.linspace(cur_hi, T_lo, n_try)
+        fvals = np.array([eval_f(T)[0] for T in Ts])
+        idx = np.where((fvals[:-1] * fvals[1:] <= 0) & np.isfinite(fvals[:-1]) & np.isfinite(fvals[1:]))[0]
+        if len(idx) > 0:
+            break
     if len(idx) == 0:
         return None
     i0 = idx[0]
-    Tc = brentq(lambda T_: dr_2hdm(y0, mu0, T_, mu4d_ratio=mu4d_ratio)['y']
-                - lat_yc_of_x(dr_2hdm(y0, mu0, T_, mu4d_ratio=mu4d_ratio)['x']), Ts[i0 + 1], Ts[i0], xtol=1e-3)
-    rc = dr_2hdm(y0, mu0, Tc, mu4d_ratio=mu4d_ratio)
+    Tc = brentq(lambda T_: eval_f(T_)[0], Ts[i0 + 1], Ts[i0], xtol=1e-3)
+    _, rc = eval_f(Tc)
     xc, mt = rc['x'], rc['mt']
     dT = 0.25
     dy_dT = (dr_2hdm(y0, mu0, Tc + dT, mu4d_ratio=mu4d_ratio)['y']
              - dr_2hdm(y0, mu0, Tc - dT, mu4d_ratio=mu4d_ratio)['y']) / (2.0 * dT)
-    if LAT_X[0] <= xc <= 0.0983:
-        dphi2_g3 = float(np.interp(xc, LAT_X, LAT_DPHI2))
+    if 0.002 < xc <= 0.0983:
+        dphi2_g3 = (float(np.interp(xc, LAT_X, LAT_DPHI2)) if xc >= LAT_X[0]
+                    else float(LAT_DPHI2[0] * (LAT_X[0] / xc) ** 1.5))
         L_lat = (rc['hg32'] / Tc) ** 3 * (Tc * dy_dT) * dphi2_g3
         v_lat_sq = 2.0 * dphi2_g3 * rc['hg32']
         xi_lat = np.sqrt(v_lat_sq / Tc)
         eps_dec = abs(rc['diag']['l3']) * v_lat_sq / (2.0 * mt**2)
-        R6 = (rc['Lam6_tree'] + rc['Lam6_1loop']) * v_lat_sq / (2.0 * max(abs(rc['hlam']), 1e-6))
+        eps_max = max(
+            abs(rc['diag']['l3']),
+            abs(rc['diag']['l3'] + rc['diag']['l4'] + abs(rc['diag']['l5'])),
+            abs(rc['diag']['l3'] + rc['diag']['l4'] - abs(rc['diag']['l5'])),
+        ) * v_lat_sq / (2.0 * mt**2)
+        R6_tr = rc['Lam6_tree'] * v_lat_sq / (2.0 * max(abs(rc['hlam']), 1e-6))
+        R6_1l = rc['Lam6_1loop'] * v_lat_sq / (2.0 * max(abs(rc['hlam']), 1e-6))
+        R6 = R6_tr + R6_1l
     else:
-        L_lat = xi_lat = eps_dec = R6 = np.nan
-    return dict(Tc_lat=Tc, x_c=xc, xi_lat=xi_lat, L_lat=L_lat, m_th_T=mt / Tc, eps_dec=eps_dec, R6=R6)
+        L_lat = xi_lat = eps_dec = eps_max = R6 = R6_tr = R6_1l = np.nan
+
+    y_th = mt / Tc
+    l3_4d, l4_4d, l5_4d = rc['diag']['l3'] / Tc, rc['diag']['l4'] / Tc, abs(rc['diag']['l5']) / Tc
+    S_c2 = 0.5 * (2.0 * l3_4d**2 + 2.0 * l3_4d * l4_4d + l4_4d**2 + l5_4d**2)
+    dx_hT = ((S_c2 / PI**2) * (JB_d2_exact(y_th) - JB_d2_highT(y_th))) / (rc['hg32'] / Tc)
+    dy_hT = (((2.0 * l3_4d + l4_4d) * Tc**2 / PI**2) * (JB_d1_exact(y_th) - JB_d1_highT(y_th))) / (rc['hg32'] ** 2)
+    return dict(
+        Tc_lat=Tc, x_c=xc, xi_lat=xi_lat, L_lat=L_lat,
+        mt=mt, m_th_T=y_th, mt_piTc=y_th / PI,
+        eps_dec=eps_dec, eps_max=eps_max, R6=R6, R6_1l=R6_1l, R6_tr=R6_tr,
+        dx_hT=dx_hT, dy_hT=dy_hT, x_corr=xc + dx_hT,
+        v6_ratio=rc['v6_ratio'], max_lam4d=rc['max_lam4d'],
+    )
 
 
 def solve_2field_fast(y0, mu0, Tc_br, Tn_br, init_z, r4=PI, r3=1.0, use_2loop=True, do_2d=True):
     """Exact 2-field + CPV phase (xi1, xi2, th) 2-loop 3D EFT Tc, L/Tc^4, 3D O(3) bounce Tn,
-    beta/H, EOS (alpha_n, Psi_n, cb2), LTE wall velocity vw, and LISA GW SNR from first principles."""
+    beta/H, EOS (alpha_n, Psi_n, cb2), LTE wall velocity vw, and LISA GW SNR with auto-widening bounds."""
     def min_at(T, z_hint):
         diag, ctx, r = build_3d_soft_diag(y0, mu0, T, mu4d_ratio=r4, mu3d_ratio=r3)
         V0 = sum(V_eff_3d_2loop_fast(0.0, 0.0, 0.0, ctx, include_2loop=use_2loop)[:3])
         sT = np.sqrt(T)
         if not do_2d:
+            lo = max(0.15, 0.45 * z_hint[0])
+            hi = max(14.0, 2.0 * z_hint[0])
             res = minimize_scalar(lambda x: sum(V_eff_3d_2loop_fast(x * sT, 0.0, 0.0, ctx, include_2loop=use_2loop)[:3]) - V0,
-                                  bounds=(max(0.25, 0.5 * z_hint[0]), min(5.5, 1.6 * z_hint[0])),
-                                  method='bounded', options={'xatol': 1e-5})
+                                  bounds=(lo, hi), method='bounded', options={'xatol': 1e-5})
+            if abs(res.x - hi) < 1e-2:
+                hi2 = 28.0
+                res = minimize_scalar(lambda x: sum(V_eff_3d_2loop_fast(x * sT, 0.0, 0.0, ctx, include_2loop=use_2loop)[:3]) - V0,
+                                      bounds=(lo, hi2), method='bounded', options={'xatol': 1e-5})
+                if abs(res.x - hi2) < 1e-2:
+                    raise RuntimeError(f"solve_2field_fast: broken minimum hit upper cap xi={hi2} at T={T:.3f} GeV")
             zf = np.array([float(res.x), 0.0, 0.0])
             dvm = float(res.fun)
         elif abs(z_hint[2]) < 1e-6:
             def dV2(z):
                 return sum(V_eff_3d_2loop_fast(z[0] * sT, z[1] * sT, 0.0, ctx, include_2loop=use_2loop)[:3]) - V0
-            res = minimize(dV2, z_hint[:2], method='Nelder-Mead', options={'xatol': 5e-4, 'fatol': 5e-4, 'maxiter': 140})
+            res = minimize(dV2, z_hint[:2], method='Nelder-Mead', options={'xatol': 5e-4, 'fatol': 5e-4, 'maxiter': 160})
             zf = np.array([float(res.x[0]), float(res.x[1]), 0.0])
             dvm = float(res.fun)
         else:
@@ -2684,7 +2882,7 @@ def solve_2field_fast(y0, mu0, Tc_br, Tn_br, init_z, r4=PI, r3=1.0, use_2loop=Tr
         xi = float(np.hypot(zf[0], zf[1]))
         return dict(T=T, dV=dvm, z=zf, xi=xi, v_tot=xi * sT, ctx=ctx, V0=V0, diag=diag, dr=r)
 
-    def bounce_at(T, z_hint, n_pts=30):
+    def bounce_at(T, z_hint, n_pts=32):
         st = min_at(T, z_hint)
         sT = np.sqrt(T)
         v1m, v2m, thm = st['z'][0] * sT, st['z'][1] * sT, st['z'][2]
@@ -2721,11 +2919,11 @@ def solve_2field_fast(y0, mu0, Tc_br, Tn_br, init_z, r4=PI, r3=1.0, use_2loop=Tr
         return s0 + 1.5 * np.log(s0 / (2.0 * PI))
 
     tn_hi = min(Tn_br[1], Tc - 0.03)
-    Tn = brentq(lambda x: bounce_at(x, st_c['z'], n_pts=28)[0]['S3'] - S_crit(x), Tn_br[0], tn_hi, xtol=1e-2)
-    bn, st_n = bounce_at(Tn, st_c['z'], n_pts=36)
+    Tn = brentq(lambda x: bounce_at(x, st_c['z'], n_pts=30)[0]['S3'] - S_crit(x), Tn_br[0], tn_hi, xtol=1e-2)
+    bn, st_n = bounce_at(Tn, st_c['z'], n_pts=40)
     dTn = max(0.06, min(0.003 * Tn, 0.25 * (Tc - Tn)))
-    bp, st_p = bounce_at(Tn + dTn, st_n['z'], n_pts=36)
-    bm, st_m = bounce_at(Tn - dTn, st_n['z'], n_pts=36)
+    bp, st_p = bounce_at(Tn + dTn, st_n['z'], n_pts=40)
+    bm, st_m = bounce_at(Tn - dTn, st_n['z'], n_pts=40)
     beta_H = Tn * (bp['S3'] - bm['S3']) / (2.0 * dTn)
     a_rad = (PI**2 / 90.0) * G_STAR_2HDM
     w_s = 4.0 * a_rad * (Tn**4)
@@ -2733,13 +2931,14 @@ def solve_2field_fast(y0, mu0, Tc_br, Tn_br, init_z, r4=PI, r3=1.0, use_2loop=Tr
     dp1 = (dpp - dpm) / (2.0 * dTn)
     dp2 = (dpp - 2.0 * dp0 + dpm) / (dTn**2)
     Psi_n = 1.0 + (Tn * dp1) / w_s
-    cb2 = float(np.clip((4.0 * a_rad * Tn**3 + dp1) / (12.0 * a_rad * Tn**3 + Tn * dp2), 0.15, 1.0 / 3.0))
+    cb2_raw = float((4.0 * a_rad * Tn**3 + dp1) / (12.0 * a_rad * Tn**3 + Tn * dp2))
+    cb2 = float(np.clip(cb2_raw, 0.15, 1.0 / 3.0))
     al_n = ((1.0 + 1.0 / cb2) * dp0 - Tn * dp1) / (3.0 * w_s)
     lte = solve_lte_wall(al_n, Psi_n, cb2=cb2, cs2=1.0 / 3.0)
     gw = gw_sound_wave_lisa(al_n, beta_H, Tn, lte['vw'], lte['kappa_sw'], gstar=G_STAR_2HDM)
     out.update(dict(
-        Tn=Tn, xi_n=st_n['xi'], S3_n=bn['S3'], virial_err=bn['virial_err'], beta_H=beta_H,
-        alpha_n=al_n, Psi_n=Psi_n, cb2=cb2, vw_lte=lte['vw'], vJ=lte['vJ'], lte_regime=lte['regime'],
+        Tn=Tn, xi_n=st_n['xi'], S3_n=bn['S3'], Scrit_n=S_crit(Tn), virial_err=bn['virial_err'], beta_H=beta_H,
+        alpha_n=al_n, Psi_n=Psi_n, cb2=cb2, cb2_raw=cb2_raw, vw_lte=lte['vw'], vJ=lte['vJ'], lte_regime=lte['regime'],
         kappa_sw=lte['kappa_sw'], Upsilon=gw['Upsilon'], snr_4yr=gw['snr_4yr'],
         snr_7yr=gw['snr_7yr'], snr_7yr_noUps=gw['snr_7yr_noUps'],
     ))
@@ -2847,7 +3046,7 @@ def run_all_verifications():
     f22 = ((45.0/16.0)*bg32**2 - (7.0/16.0)*bgp32**2 - (9.0/8.0)*bg32*bgp32 + 3*(3*bg32+bgp32)*bl2 - 12*bl2**2
            + 0.5*(3*bg32+bgp32)*(2*bl3+bl4) - 2*(bl3**2+bl3*bl4+bl4**2) - 3*abs(bl5)**2 - 3*abs(bl6)**2 - 9*abs(bl7)**2)
     f12 = (1.5*(3*bg32+bgp32)*(bl6+np.conj(bl7)) - 3*bl6*(2*bl1+bl3+bl4) - 3*np.conj(bl7)*(2*bl2+bl3+bl4) - 3*bl5*(np.conj(bl6)+bl7))
-    eps_r = 1e-5
+    eps_r = 1e-3  # V2 is strictly linear in ln(Lam3), so finite-diff has zero truncation error!
     par_rp = dict(par_rg); par_rp['Lam3'] = par_rg['Lam3'] * np.exp(eps_r)
     par_rm = dict(par_rg); par_rm['Lam3'] = par_rg['Lam3'] * np.exp(-eps_r)
     v1_r, v2_r, th_r = 8.5, 6.3, 0.73
@@ -2896,27 +3095,50 @@ def run_all_verifications():
     res_bm2 = solve_2field_fast(y_bm2, mu0_bm2, (105.50, 105.75), (105.38, 105.68), [0.95, 0.027, 0.0], do_2d=True)
     assert 102.0 < res_bm2['Tc'] < 111.0 and res_bm2['virial_err'] < 2e-3
     print(f'  2c. 1904.01329 BM2: l3_MS={p_bm2["l3"]:.4f} (pub 3.675), Tc={res_bm2["Tc"]:.2f} GeV (pub 106.63+/-4.03; lat 112.45), '
-          f'xi_c={res_bm2["xi_c"]:.3f}, L/Tc4={res_bm2["L_Tc4"]:.3f}, Tn={res_bm2["Tn"]:.2f}, vw={res_bm2["vw_lte"]:.3f}  [PASS]')
+          f'xi_c={res_bm2["xi_c"]:.3f}, L/Tc4={res_bm2["L_Tc4"]:.3f}, Tn={res_bm2["Tn"]:.2f}, xi_n={res_bm2["xi_n"]:.3f}, '
+          f'b/H={res_bm2["beta_H"]:.2e}, al={res_bm2["alpha_n"]:.4f}, vw={res_bm2["vw_lte"]:.3f}, Ups={res_bm2["Upsilon"]:.4f}, '
+          f'SNR7={res_bm2["snr_7yr"]:.2e} (noUps {res_bm2["snr_7yr_noUps"]:.2e})  [PASS]')
 
     # -----------------------------------------------------------------------
     # MODULE 3: Pillar 2 — Nonperturbative Lattice (2205.07238) + 2025 Sphaleron Washout (2506.01585)
+    #           + High-T Expansion Validity Closure Across Full (M, m_Phi, lam2, splittings, Type-I) Space
     # -----------------------------------------------------------------------
-    print('\n[MODULE 3] Pillar 2: Lattice (2205.07238) + 2025 Sphaleron Washout (2506.01585) Boundaries in 2504.07705')
-    def find_m_star(M_val, x_targ, m_lo, m_hi):
-        def gx(mP):
-            mu_ = (MH + 4.0 * mP) / 5.0
-            y_, _ = hdm2_1loop_msbar_aligned(mP, mP, mP, M_val, 1.0, l2_std_in=0.5, is_gen2hdm=True, mu=mu_)
-            r_ = solve_ultrasoft_lattice_Tc(y_, mu_)
-            return r_['x_c'] - x_targ
-        return brentq(gx, m_lo, m_hi, xtol=0.05)
+    print('\n[MODULE 3] Pillar 2: Lattice (2205.07238) + Sphaleron Washout (2506.01585) + High-T Validity Closure')
 
-    m150_cr = find_m_star(150.0, 0.0983, 280.0, 300.0)
-    m200_cr = find_m_star(200.0, 0.0983, 325.0, 340.0)
-    m200_wo = find_m_star(200.0, 0.0360, 340.0, 349.0)
-    m200_bn = find_m_star(200.0, 0.0250, 345.0, 350.0)
-    m250_cr = find_m_star(250.0, 0.0983, 370.0, 382.0)
-    assert 288.0 < m150_cr < 293.0 and 331.0 < m200_cr < 336.0 and 345.0 < m200_wo < 348.0 and 347.0 < m200_bn < 350.0
-    # Check EFT diagnostics at M=200, mPhi=340 (controlled washout) vs mPhi=350 (R6 explosion!) and M=30 (x_us < 0 breakdown!)
+    def find_m_star(M_val, x_targ, m_lo, m_hi, l2_std=0.5, split_mode='deg', l7=0.0j, tb=1.0, is_gen=True):
+        def eval_pt(mP):
+            if split_mode == 'deg':
+                mH, mA, mHc = mP, mP, mP
+            elif split_mode == 'custodial_A':
+                mH, mA, mHc = M_val, mP, mP
+            else:
+                raise ValueError(split_mode)
+            mu_ = (MH + mH + mA + 2.0 * mHc) / 5.0
+            y_, _ = hdm2_1loop_msbar_aligned(mH, mA, mHc, M_val, tb, l2_std_in=l2_std, l7_in=l7, is_gen2hdm=is_gen, mu=mu_)
+            r_ = solve_ultrasoft_lattice_Tc(y_, mu_, T_hi=max(220.0, 0.4 * M_val), n_scan=36)
+            return r_, y_, mu_
+
+        def gx(mP):
+            r_, _, _ = eval_pt(mP)
+            return -1.0 if r_ is None else r_['x_c'] - x_targ
+
+        m_star = brentq(gx, m_lo, m_hi, xtol=0.02)
+        rs, ys, _ = eval_pt(m_star)
+        return m_star, rs, ys
+
+    # 3a. Fine-grid low-M reference slices (M = 150, 200, 250, 30 GeV; lam2 = 0.5)
+    m150_cr, _, _ = find_m_star(150.0, 0.0983, 280.0, 300.0)
+    m150_wo, r150_wo, _ = find_m_star(150.0, 0.0360, 298.0, 305.5)
+    m150_bn, r150_bn, _ = find_m_star(150.0, 0.0250, 302.0, 308.0)
+    m200_cr, _, _ = find_m_star(200.0, 0.0983, 325.0, 340.0)
+    m200_wo, r200_wo, _ = find_m_star(200.0, 0.0360, 340.0, 348.5)
+    m200_bn, r200_bn, _ = find_m_star(200.0, 0.0250, 345.0, 350.0)
+    m250_cr, _, _ = find_m_star(250.0, 0.0983, 370.0, 384.0)
+    m250_wo, r250_wo, _ = find_m_star(250.0, 0.0360, 384.0, 391.5)
+    m250_bn, r250_bn, _ = find_m_star(250.0, 0.0250, 389.0, 394.0)
+    assert 288.0 < m150_cr < 293.0 and 302.0 < m150_wo < 305.0 and 304.0 < m150_bn < 307.0
+    assert 331.0 < m200_cr < 336.0 and 345.0 < m200_wo < 348.0 and 347.0 < m200_bn < 350.0
+    assert 375.0 < m250_cr < 380.0 and 388.0 < m250_wo < 392.0 and 390.0 < m250_bn < 394.0
     y_200_340, _ = hdm2_1loop_msbar_aligned(340., 340., 340., 200., 1., l2_std_in=0.5, is_gen2hdm=True, mu=(MH+4*340.)/5.)
     y_200_350, _ = hdm2_1loop_msbar_aligned(350., 350., 350., 200., 1., l2_std_in=0.5, is_gen2hdm=True, mu=(MH+4*350.)/5.)
     y_30_350, _ = hdm2_1loop_msbar_aligned(350., 350., 350., 30., 1., l2_std_in=0.5, is_gen2hdm=True, mu=(MH+4*350.)/5.)
@@ -2924,11 +3146,98 @@ def run_all_verifications():
     r_350 = solve_ultrasoft_lattice_Tc(y_200_350, (MH+4*350.)/5.)
     x_30_350 = dr_2hdm(y_30_350, (MH+4*350.)/5., 100.0)['x']
     assert r_340['R6'] < 0.5 and r_350['R6'] > 5.0 and x_30_350 < -1.0
-    print(f'  3a. M=150 GeV: crossover endpoint m_Phi = {m150_cr:.2f} GeV (ultrasoft breaks down before x_c=0.036)')
-    print(f'  3b. M=200 GeV: crossover={m200_cr:.2f}, complete-washout(0.036)={m200_wo:.2f}, Strong-BNPC(0.025)={m200_bn:.2f} GeV')
-    print(f'      At (340,200): Tc_lat={r_340["Tc_lat"]:.2f}, x_c={r_340["x_c"]:.4f}, eps_dec={r_340["eps_dec"]:.2f}, R6={r_340["R6"]:+.2f} [controlled complete washout]')
-    print(f'      At (350,200): Tc_lat={r_350["Tc_lat"]:.2f}, x_c={r_350["x_c"]:.4f}, eps_dec={r_350["eps_dec"]:.2f}, R6={r_350["R6"]:+.2f} [dim-6 box breakdown!]')
-    print(f'  3c. M=250 GeV: crossover endpoint m_Phi = {m250_cr:.2f} GeV; M=30 GeV (350,30): x_us(100)={x_30_350:+.3f} < 0 [ultrasoft breakdown]  [PASS]')
+    print(f'  3a. Low-M reference slices (aligned degenerate gen-2HDM, lam2=0.5):')
+    print(f'      M=150 GeV: cross={m150_cr:.2f}, x=0.036={m150_wo:.2f} (R6={r150_wo["R6"]:+.2f}), x=0.025={m150_bn:.2f} (eps={r150_bn["eps_dec"]:.2f}, R6={r150_bn["R6"]:+.2f})')
+    print(f'      M=200 GeV: cross={m200_cr:.2f}, x=0.036={m200_wo:.2f} (R6={r200_wo["R6"]:+.2f}), x=0.025={m200_bn:.2f} (eps={r200_bn["eps_dec"]:.2f}, R6={r200_bn["R6"]:+.2f})')
+    print(f'        At (340,200): Tc_lat={r_340["Tc_lat"]:.2f}, x_c={r_340["x_c"]:.4f}, eps_dec={r_340["eps_dec"]:.2f}, R6={r_340["R6"]:+.2f} [controlled complete washout]')
+    print(f'        At (350,200): Tc_lat={r_350["Tc_lat"]:.2f}, x_c={r_350["x_c"]:.4f}, eps_dec={r_350["eps_dec"]:.2f}, R6={r_350["R6"]:+.2f} [dim-6 box breakdown!]')
+    print(f'      M=250 GeV: cross={m250_cr:.2f}, x=0.036={m250_wo:.2f} (R6={r250_wo["R6"]:+.2f}), x=0.025={m250_bn:.2f} (eps={r250_bn["eps_dec"]:.2f}, R6={r250_bn["R6"]:+.2f})')
+    print(f'      M=30 GeV (350,30): x_us(100)={x_30_350:+.3f} < 0 [ultrasoft breakdown]')
+
+    # 3b. Explicit reproduction & high-T anti-decoupling diagnosis of Reviewer Point 2: (m_Phi, M) = (875.9, 800) GeV!
+    mu_800 = (MH + 4.0 * 875.9) / 5.0
+    y_800, _ = hdm2_1loop_msbar_aligned(875.9, 875.9, 875.9, 800.0, 1.0, l2_std_in=0.5, is_gen2hdm=True, mu=mu_800)
+    # Verify fail-loudly T_cap guard when T_cap is artificially set below Tc (~195.7 GeV)
+    tcap_raised = False
+    try:
+        solve_ultrasoft_lattice_Tc(y_800, mu_800, T_hi=150.0, T_cap=170.0)
+    except RuntimeError:
+        tcap_raised = True
+    assert tcap_raised, "solve_ultrasoft_lattice_Tc failed to raise RuntimeError when T_cap was below Tc!"
+    r_800 = solve_ultrasoft_lattice_Tc(y_800, mu_800, T_hi=300.0)
+    kl_800 = kappa_lambda_1loop_aligned(875.9, 875.9, 875.9, 800.0)
+    M_piTc_800 = 800.0 / (PI * r_800['Tc_lat'])
+    assert abs(r_800['x_c'] - 0.0245) < 0.0005 and abs(r_800['eps_dec'] - 0.25) < 0.02 and abs(r_800['R6'] - 0.92) < 0.03
+    assert abs(kl_800 - 1.10) < 0.02 and abs(M_piTc_800 - 1.30) < 0.02
+    # Exact analytical high-T breakdown checks:
+    # (i) d/dy JB_d2_highT(y) = (pi - y)/(8 y^2) vanishes at y = pi (m_theta/(pi T) = 1) -> unphysical anti-decoupling for y > pi!
+    eps_y = 1e-4
+    d_jb2_ht_pi = (JB_d2_highT(PI + eps_y) - JB_d2_highT(PI - eps_y)) / (2.0 * eps_y)
+    d_jb2_ht_4 = (JB_d2_highT(4.18 + eps_y) - JB_d2_highT(4.18 - eps_y)) / (2.0 * eps_y)
+    d_jb2_ex_4 = (JB_d2_exact(4.18 + eps_y) - JB_d2_exact(4.18 - eps_y)) / (2.0 * eps_y)
+    assert abs(d_jb2_ht_pi) < 1e-7 and d_jb2_ht_4 < -0.005 and d_jb2_ex_4 > 0.0
+    # (ii) JB_d1_highT crosses zero at y0 = 2.9361 (m/(pi T) = 0.9346) and turns unphysically negative!
+    y_zero_d1 = brentq(JB_d1_highT, 2.0, 3.5, xtol=1e-8)
+    assert abs(y_zero_d1 - 2.9361) < 1e-3 and JB_d1_highT(r_800['m_th_T']) < -0.20 and JB_d1_exact(r_800['m_th_T']) > 0.015
+    # (iii) Exact-JB Boltzmann-resummed 1-loop heavy-scalar matching at (875.9, 800): smooth crossover!
+    Tc_B_800 = brentq(lambda T_: dr_boltz_1loop_corrected(y_800, mu_800, T_)['y_B'], 110.0, 155.0, xtol=1e-3)
+    rB_800 = dr_boltz_1loop_corrected(y_800, mu_800, Tc_B_800)
+    assert rB_800['x_B'] > 0.20  # >> x_* = 0.0983 (deep inside smooth crossover!)
+    print(f'  3b. Large-M diagnostic (m_Phi, M) = (875.9, 800) GeV, lam2=0.5 (Reviewer Point 2):')
+    print(f'      Truncated high-T 3D EFT: Tc_lat={r_800["Tc_lat"]:.2f} GeV, x_c={r_800["x_c"]:.4f}, eps_dec={r_800["eps_dec"]:.3f}, R6={r_800["R6"]:+.3f}, kl={kl_800:.3f}')
+    print(f'      High-T breakdown: M/(pi Tc)={M_piTc_800:.3f}, m_th/(pi Tc)={r_800["mt_piTc"]:.3f} > 1 (JB\'\' anti-decoupling turnaround at y=pi; JB\'<0 for y>{y_zero_d1:.4f})')
+    print(f'      1-loop exact-JB shift at Tc: dx_hT={r_800["dx_hT"]:+.4f} (x_corr={r_800["x_corr"]:.4f} >> 0.0983), dy_hT={r_800["dy_hT"]:+.2f}')
+    print(f'      Exact-JB Boltzmann-corrected transition: T(y=0)={Tc_B_800:.2f} GeV, x_B={rB_800["x_B"]:.4f} >> x_*=0.0983 [SMOOTH CROSSOVER, PASS]')
+
+    # 3c. Full parameter-space closure of Strong BNPC (x_c <= 0.025) under high-T (m_th/(pi Tc) <= 1) + decoupling (eps<=0.5, |R6|<=1)!
+    print('  3c. Full parameter-space scan along Strong-BNPC boundary x_c = 0.025:')
+    scan_specs = [
+        # (label, M, m_lo, m_hi, l2_std, split_mode, l7, tb, is_gen)
+        ('deg lam2=0.5', 150., 302., 308., 0.5, 'deg', 0j, 1.0, True),
+        ('deg lam2=0.5', 200., 346., 351., 0.5, 'deg', 0j, 1.0, True),
+        ('deg lam2=0.5', 250., 389., 395., 0.5, 'deg', 0j, 1.0, True),
+        ('deg lam2=0.5', 300., 432., 438., 0.5, 'deg', 0j, 1.0, True),
+        ('deg lam2=0.5', 350., 475., 481., 0.5, 'deg', 0j, 1.0, True),
+        ('deg lam2=0.5', 400., 518., 524., 0.5, 'deg', 0j, 1.0, True),
+        ('deg lam2=0.5', 450., 561., 567., 0.5, 'deg', 0j, 1.0, True),
+        ('deg lam2=0.5', 500., 604., 611., 0.5, 'deg', 0j, 1.0, True),
+        ('deg lam2=0.5', 600., 692., 699., 0.5, 'deg', 0j, 1.0, True),
+        ('deg lam2=0.5', 700., 781., 789., 0.5, 'deg', 0j, 1.0, True),
+        ('deg lam2=0.5', 800., 872., 880., 0.5, 'deg', 0j, 1.0, True),
+        ('deg lam2=0.5', 1000., 1058., 1066., 0.5, 'deg', 0j, 1.0, True),
+        ('deg lam2=0.5', 1200., 1247., 1257., 0.5, 'deg', 0j, 1.0, True),
+        ('deg lam2=0.1', 400., 519., 527., 0.1, 'deg', 0j, 1.0, True),
+        ('deg lam2=0.1', 700., 783., 791., 0.1, 'deg', 0j, 1.0, True),
+        ('deg lam2=2.0', 400., 510., 518., 2.0, 'deg', 0j, 1.0, True),
+        ('deg lam2=2.0', 700., 773., 781., 2.0, 'deg', 0j, 1.0, True),
+        ('deg lam2=4.0', 350., 458., 466., 4.0, 'deg', 0j, 1.0, True),
+        ('deg lam2=4.0', 600., 673., 681., 4.0, 'deg', 0j, 1.0, True),
+        ('custodial_A',  400., 524., 532., 0.5, 'custodial_A', 0j, 1.0, True),
+        ('custodial_A',  600., 697., 705., 0.5, 'custodial_A', 0j, 1.0, True),
+        ('deg lam7=1.0', 350., 475., 483., 0.5, 'deg', 1.0+0j, 1.0, True),
+        ('deg lam7=1.0', 450., 561., 569., 0.5, 'deg', 1.0+0j, 1.0, True),
+        ('Type-I tb=1.5', 370., 491., 498., 0.5, 'deg', 0j, 1.5, False),
+        ('Type-I tb=2.0', 320., 450., 457., 0.5, 'deg', 0j, 2.0, False),
+        ('Type-I tb=2.0', 350., 474., 481., 0.5, 'deg', 0j, 2.0, False),
+        ('Type-I tb=2.0', 380., 498., 505., 0.5, 'deg', 0j, 2.0, False),
+    ]
+    n_valid_bnpc = 0
+    for lbl, Mv, mlo, mhi, l2v, smode, l7v, tbv, igen in scan_specs:
+        ms, rs, _ = find_m_star(Mv, 0.025, mlo, mhi, l2_std=l2v, split_mode=smode, l7=l7v, tb=tbv, is_gen=igen)
+        M_piT = Mv / (PI * rs['Tc_lat'])
+        mt_piT = rs['mt_piTc']
+        both_ok = (mt_piT <= 1.0) and (rs['eps_max'] <= 0.5) and (abs(rs['R6']) <= 1.0)
+        both_ok_M = (M_piT <= 1.0) and (rs['eps_max'] <= 0.5) and (abs(rs['R6']) <= 1.0)
+        if both_ok or both_ok_M:
+            n_valid_bnpc += 1
+        # Assert every scanned point violates EITHER |R6| <= 1 OR M/(pi Tc) <= 1 (and m_th/(pi Tc) <= 1)!
+        assert (abs(rs['R6']) > 1.0) or (mt_piT > 1.0 and M_piT > 1.0), f'Unexpected valid point: {lbl} M={Mv}'
+        if lbl == 'deg lam2=0.5' or Mv in (350., 370., 380., 400., 450., 600., 700.):
+            verdict = 'dim-6 R6>1' if abs(rs['R6']) > 1.0 and mt_piT <= 1.0 else ('BOTH R6>1 & high-T>1' if abs(rs['R6']) > 1.0 else 'HIGH-T BREAKDOWN')
+            print(f'      {lbl:14s} M={Mv:4.0f}: mP={ms:7.2f}, Tc={rs["Tc_lat"]:6.2f}, eps={rs["eps_max"]:.2f}, '
+                  f'R6={rs["R6"]:+5.2f}, M/piT={M_piT:.3f}, mt/piT={mt_piT:.3f}, x_corr={rs["x_corr"]:.3f} [{verdict}]')
+    assert n_valid_bnpc == 0
+    print(f'      => ZERO points out of {len(scan_specs)} slices satisfy Strong BNPC (x_c<=0.025) within high-T (m_th/(pi Tc)<=1) & decoupling (eps<=0.5, |R6|<=1)  [PASS]')
 
     # -----------------------------------------------------------------------
     # MODULE 4: Pillars 3 & 4 — Full Dynamical 2-Doublet 2-Loop 3D EFT + Bounce + Scale Bands + LTE + LISA GW
@@ -2937,6 +3246,24 @@ def run_all_verifications():
     l7_f = 1.0 * np.exp(-1j * PI / 4.0)
     rho_f = 0.1 * np.exp(-1j * PI / 4.0)
     M_amd = np.sqrt(360.0**2 - 330.0**2)
+
+    # 4a. Unit test Reviewer Point 1: fail-loudly boundary check + auto-widened analyze_benchmark_full on gen(400, 100)!
+    mu_400_100 = (MH + 4.0 * 400.0) / 5.0
+    y_400_100, _ = hdm2_1loop_msbar_aligned(400., 400., 400., 100., 1., l2_std_in=0.5, is_gen2hdm=True, mu=mu_400_100)
+    boundary_raised = False
+    try:
+        eval_broken_min_3d(y_400_100, mu_400_100, 68.1, allow_2d=False, xi_max_init=4.0, xi_max_cap=4.5)
+    except RuntimeError:
+        boundary_raised = True
+    assert boundary_raised, "eval_broken_min_3d failed to raise RuntimeError when minimum exceeded xi_max_cap!"
+    st_400_100_wide = eval_broken_min_3d(y_400_100, mu_400_100, 68.1, allow_2d=False)
+    assert st_400_100_wide is not None and abs(st_400_100_wide['xi'] - 5.00) < 0.05
+    # Verify analyze_benchmark_full (which uses eval_broken_min_3d) now finds nucleation (NOT vacuum_trapped!)
+    full_400_100 = analyze_benchmark_full('gen(400,100)', y_400_100, mu_400_100, T_min=55.0, T_max=105.0)
+    assert full_400_100['status'] == 'ok' and abs(full_400_100['Tn'] - 68.07) < 0.15 and abs(full_400_100['xi_n'] - 5.006) < 0.05
+    print(f'  4a. Boundary fail-loudly test (cap=4.5 at T=68.1 GeV): raised RuntimeError as required  [PASS]')
+    print(f'      Auto-widened analyze_benchmark_full on gen(400,100): status={full_400_100["status"]}, '
+          f'Tc={full_400_100["Tc"]:.2f}, Tn={full_400_100["Tn"]:.2f} GeV, xi_n={full_400_100["xi_n"]:.3f} (NO vacuum trapping!)  [PASS]')
 
     bm_specs = [
         ('gen(300,0)',        dict(mH=300.,mA=300.,mHc=300.,M=0.,tb=1.,l2_std_in=0.5,is_gen2hdm=True),
@@ -2947,6 +3274,8 @@ def run_all_verifications():
          (MH+4*350.)/5., (84.3, 86.7), (78.2, 80.4), [2.5, 0., 0.], False),
         ('fig3_red(350,30)',  dict(mH=350.,mA=350.,mHc=350.,M=30.,tb=1.,l2_std_in=0.5,l7_in=l7_f,rho_tt=rho_f,is_gen2hdm=True),
          (MH+4*350.)/5., (82.0, 84.2), (76.0, 78.4), [2.31, -1.14, 0.28], True),
+        ('gen(400,100)',      dict(mH=400.,mA=400.,mHc=400.,M=100.,tb=1.,l2_std_in=0.5,is_gen2hdm=True),
+         (MH+4*400.)/5., (78.5, 81.2), (66.5, 70.0), [3.43, 0., 0.], False),
         ('gen(400,0)',        dict(mH=400.,mA=400.,mHc=400.,M=0.,tb=1.,l2_std_in=0.5,is_gen2hdm=True),
          (MH+4*400.)/5., (60.5, 62.9), (53.6, 56.0), [2.8, 0., 0.], False),
         ('BP-AMD(a3=0)',      dict(mH=360.,mA=390.,mHc=400.,M=M_amd,tb=1.8,cba=0.0,alpha3=0.0,is_gen2hdm=False),
@@ -2959,16 +3288,21 @@ def run_all_verifications():
         y_, _ = hdm2_1loop_msbar_aligned(**kw, mu=mu0)
         r = solve_2field_fast(y_, mu0, tcb, tnb, z0, do_2d=d2)
         res_map[nm] = r
-        assert r['virial_err'] < 5e-3
+        assert r['virial_err'] < 5e-3 and abs(r['S3_n'] - r['Scrit_n']) < 0.3
         print(f'  {nm:18s}: Tc={r["Tc"]:5.2f}, xi_c={r["xi_c"]:.3f}, L/Tc4={r["L_Tc4"]:5.2f} | '
               f'Tn={r["Tn"]:5.2f}, xi_n={r["xi_n"]:.3f}, b/H={r["beta_H"]:7.1f}, al={r["alpha_n"]:.4f}, '
-              f'vw={r["vw_lte"]:.3f} ({r["lte_regime"]:18s}), Ups={r["Upsilon"]:.4f}, SNR7={r["snr_7yr"]:.2e}')
+              f'cb2={r["cb2"]:.3f}(raw {r["cb2_raw"]:.3f}), vw={r["vw_lte"]:.3f} ({r["lte_regime"]:18s}), '
+              f'Ups={r["Upsilon"]:.4f}, SNR7={r["snr_7yr"]:.2e} (noUps {r["snr_7yr_noUps"]:.2e})')
 
     # Key physics assertions on Module 4!
     assert abs(res_map['fig3_red(350,30)']['Tc'] - 83.08) < 0.25
     assert abs(res_map['fig3_red(350,30)']['Tn'] - 77.10) < 0.25
     assert res_map['fig3_red(350,30)']['lte_regime'] == 'hybrid'
     assert res_map['fig3_red(350,30)']['snr_7yr'] < 1e-4
+    assert abs(res_map['gen(400,100)']['Tc'] - 79.81) < 0.15
+    assert abs(res_map['gen(400,100)']['Tn'] - 68.07) < 0.15
+    assert abs(res_map['gen(400,100)']['xi_n'] - 5.006) < 0.05
+    assert res_map['gen(400,100)']['snr_7yr'] < 0.1
     assert res_map['gen(400,0)']['lte_regime'] == 'detonation_runaway'
     assert res_map['BP-AMD(a3=0)']['lte_regime'] == 'deflagration'
     assert res_map['BP-AMD(a3=-0.25)']['lte_regime'] == 'detonation_runaway'
@@ -2996,9 +3330,11 @@ def run_all_verifications():
         ('gen(300,0)',        dict(mH=300.,mA=300.,mHc=300.,M=0.,tb=1.,l2_std_in=0.5,is_gen2hdm=True),  265.0,   (300.,300.,300.,0.)),
         ('gen(350,150)',      dict(mH=350.,mA=350.,mHc=350.,M=150.,tb=1.,l2_std_in=0.5,is_gen2hdm=True),305.0,   (350.,350.,350.,150.)),
         ('fig3_red(350,30)',  dict(mH=350.,mA=350.,mHc=350.,M=30.,tb=1.,l2_std_in=0.5,l7_in=l7_f,rho_tt=rho_f,is_gen2hdm=True), 305.0, (350.,350.,350.,30.)),
+        ('gen(400,100)',      dict(mH=400.,mA=400.,mHc=400.,M=100.,tb=1.,l2_std_in=0.5,is_gen2hdm=True),345.0,   (400.,400.,400.,100.)),
         ('gen(400,0)',        dict(mH=400.,mA=400.,mHc=400.,M=0.,tb=1.,l2_std_in=0.5,is_gen2hdm=True),  345.0,   (400.,400.,400.,0.)),
         ('gen(450,100)',      dict(mH=450.,mA=450.,mHc=450.,M=100.,tb=1.,l2_std_in=0.5,is_gen2hdm=True),385.0,   (450.,450.,450.,100.)),
         ('gen(500,0)',        dict(mH=500.,mA=500.,mHc=500.,M=0.,tb=1.,l2_std_in=0.5,is_gen2hdm=True),  425.0,   (500.,500.,500.,0.)),
+        ('gen(875.9,800)',    dict(mH=875.9,mA=875.9,mHc=875.9,M=800.,tb=1.,l2_std_in=0.5,is_gen2hdm=True), mu_800, (875.9,875.9,875.9,800.)),
         ('BP-SG(a3=0)',       dict(mH=420.,mA=660.,mHc=660.,M=420.,tb=3.0,cba=0.0,alpha3=0.0,is_gen2hdm=False), 505.0, (420.,660.,660.,420.)),
         ('BP-ISG(a3=pi/2)',   dict(mH=650.,mA=450.,mHc=650.,M=450.,tb=1.5,cba=0.0,alpha3=0.0,is_gen2hdm=False), 505.0, (650.,450.,650.,450.)),
         ('BP-AMD(a3=0)',      dict(mH=360.,mA=390.,mHc=400.,M=M_amd,tb=1.8,cba=0.0,alpha3=0.0,is_gen2hdm=False), 335.0, (360.,390.,400.,M_amd)),

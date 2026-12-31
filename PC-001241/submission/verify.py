@@ -2,9 +2,12 @@
 """Standalone verification script for Physics Commons problem PC-1241:
 Thermal feedback in metal-on-ice sliding.
 
-Reproduces every quantitative result, analytical theorem, 2D conjugate integral
+Reproduces every quantitative result, analytical identity, 2D conjugate integral
 solution, transient blade-warming calculation, thermodynamic energy-budget
-bound, and zero-free-parameter experimental benchmark reported in SOLUTION.md.
+bound, Evans-Nye-Cheeseman (1976) comparison, and experimental/model benchmark
+reported in SOLUTION.md, using BPS26's published silica-calibrated constitutive
+parameters without refitting (with explicit sensitivity tests to unmeasured
+contact-spot radii R_p / R_asp).
 
 Dependencies: Python 3 standard library, numpy, scipy only. No network or
 external files required.
@@ -19,7 +22,7 @@ from scipy.optimize import brentq, minimize_scalar
 from scipy.special import erf, gamma as sp_gamma, j0
 
 # ============================================================================
-# 1. Exact Calibrated Parameters from Bore, Persson & Sveinsson (PRL 2026,
+# 1. Calibrated Parameters from Bore, Persson & Sveinsson (PRL 2026,
 #    arXiv:2603.11539v4, Zenodo 10.5281/zenodo.20407640 / v.23205825)
 # ============================================================================
 BPS = dict(
@@ -43,14 +46,16 @@ ICE["D"] = ICE["kappa"] / (ICE["rho"] * ICE["cp"])
 ICE["e"] = math.sqrt(ICE["kappa"] * ICE["rho"] * ICE["cp"])
 ETA_W = 1.79e-3  # Pa s, bulk liquid water viscosity at 0 degC
 
-# Exact 2D isothermal-disk strong-feedback constants (derived in SOLUTION.md)
+# Analytical 2D isothermal-disk strong-feedback constants (derived in SOLUTION.md)
 C_M_2D = 4.0 / math.pi                                         # 1.273240 (Weber-Copson)
 C_I_2D_PE = 4.0 * sp_gamma(1.25) / (math.pi * sp_gamma(1.75))  # 1.255701 (Abel advective disk)
 C_I_2D_OVER_0D = 8.0 * sp_gamma(1.25) / ((math.pi ** 1.5) * sp_gamma(1.75))  # 1.416907
 C_I_RATIO_SQ = (C_I_2D_PE / C_M_2D) ** 2                       # 0.972640
 
-# Counterface material library (BPS26 Table 1; Kietzig et al. 2010 Table 1; standard metals)
+# Counterface material library (BPS26 Table 1; Kietzig et al. 2010 Table 1;
+# Evans, Nye & Cheeseman 1976; Scherge et al. 2018 Table 3; standard metals)
 MATERIALS = {
+    "Perspex (PMMA)":    dict(kappa=0.19, rho=1190.0, cp=1470.0),
     "Glass (soda-lime)": dict(kappa=1.05, rho=2500.0, cp=840.0),
     "Granite (BPS26)":   dict(kappa=3.2,  rho=2700.0, cp=800.0),
     "Ti-6Al-4V":         dict(kappa=7.0,  rho=4430.0, cp=520.0),
@@ -59,6 +64,7 @@ MATERIALS = {
     "AISI 420":          dict(kappa=22.0, rho=7600.0, cp=460.0),
     "AISI P20":          dict(kappa=28.0, rho=7800.0, cp=460.0),
     "Mild/Carbon steel": dict(kappa=45.0, rho=7850.0, cp=460.0),
+    "Steel (Scherge18)": dict(kappa=55.0, rho=7900.0, cp=460.0),
     "Brass (C360)":      dict(kappa=115.0,rho=8500.0, cp=380.0),
     "Aluminum (6061)":   dict(kappa=237.0,rho=2780.0, cp=850.0),
     "Copper (OFHC)":     dict(kappa=390.0,rho=8960.0, cp=385.0),
@@ -189,7 +195,7 @@ def sigma_f_iso(v: float, dT_sub: float, T_m: float = BPS["T_m"]) -> float:
 
 
 def solve_theta(Lam: float, beta: float = BPS["beta"]) -> float:
-    """Exact unique root theta in (0, 1] of universal feedback equation 1 - theta = Lam * theta^beta."""
+    """Unique root theta in (0, 1] of universal feedback equation 1 - theta = Lam * theta^beta."""
     if Lam <= 0.0:
         return 1.0
     if Lam < 1e-12:
@@ -221,7 +227,7 @@ def alpha_pair_0d(v: float, mat: dict, R_p: float = BPS["R_p"], geom: str = "II"
 
 
 def alpha_pair_2d_eff(v: float, kappa_m: float, R_p: float = BPS["R_p"]):
-    """Exact 2D isothermal-disk strong-feedback conductance pair in Geometry II."""
+    """2D isothermal-disk strong-feedback conductance pair in Geometry II."""
     Pe_i = v * R_p / (2.0 * ICE["D"])
     a_m = C_M_2D * kappa_m / R_p
     a_i = C_M_2D * (ICE["kappa"] / R_p) * math.sqrt(1.0 + C_I_RATIO_SQ * Pe_i)
@@ -244,6 +250,7 @@ def solve_state_0d(v: float, dT0: float, mat: dict, R_p: float = BPS["R_p"],
     dT_sub = theta * dT0
     sig_f = sig_iso * (theta ** BPS["beta"])
     mu = sig_f / sigma_P
+    mu_enc = (a_tot * dT0) / (sigma_P * 1e6 * max(v, 1e-30))
     h_nm = BPS["h_0"] + BPS["a_film"] * ((-math.log(max(dT_sub / T_m, 1e-30))) ** BPS["gamma_film"]) * (1.0 + v / BPS["v_0_film"])
     eta_mPas = (sig_f * 1e6) * (h_nm * 1e-9) / max(v, 1e-30) * 1e3
     g_loop = BPS["beta"] * (1.0 - theta) / max(theta, 1e-30)
@@ -265,7 +272,7 @@ def solve_state_0d(v: float, dT0: float, mat: dict, R_p: float = BPS["R_p"],
     dlnmu_dlndT0 = BPS["beta"] / (theta + BPS["beta"] * (1.0 - theta))
     return dict(
         v=v, dT0=dT0, a_s=a_s, a_i=a_i, a_tot=a_tot, s_slider=s_slider,
-        Lam=Lam, theta=theta, dT_sub=dT_sub, sig_f=sig_f, mu=mu,
+        Lam=Lam, theta=theta, dT_sub=dT_sub, sig_f=sig_f, mu=mu, mu_enc=mu_enc,
         h_nm=h_nm, eta_mPas=eta_mPas, g_loop=g_loop, E_fb=E_fb,
         dlnmu_dlnv=dlnmu_dlnv, dlnmu_dlnkappa=dlnmu_dlnkappa, dlnmu_dlndT0=dlnmu_dlndT0,
     )
@@ -278,7 +285,7 @@ def r2_log(y, yhat) -> float:
 
 
 # ============================================================================
-# 3. Exact 2D Spatially Resolved Conjugate Integral-Equation Solver
+# 3. 2D Spatially Resolved Conjugate Integral-Equation Solver
 # ============================================================================
 def build_disk_grid(n_diam: int = 24, R_p: float = BPS["R_p"]):
     assert n_diam % 2 == 0
@@ -369,7 +376,7 @@ def build_halfspace_matrix(xs, ys, dx: float, Pe: float, kappa: float, R_p: floa
 
 def slab_correction_matrix(G_unit, xs, ys, dx: float, kappa_par: float, kappa_z: float,
                            d_m: float, h_b: float):
-    """Exact Hankel-transform finite-thickness (anisotropic) slab Green's matrix."""
+    """Hankel-transform finite-thickness (anisotropic) slab Green's matrix."""
     k_eff = math.sqrt(kappa_par * kappa_z)
     gam = math.sqrt(kappa_par / kappa_z)
     scale = gam * d_m
@@ -554,11 +561,11 @@ def main():
     t_start = time.time()
 
     # ------------------------------------------------------------------
-    # CHECK 1: Exact reproduction of BPS26 glass/granite baseline
+    # CHECK 1: Reproduction of BPS26 glass/granite baseline
     # ------------------------------------------------------------------
-    print("=" * 78)
+    print("=" * 84)
     print("CHECK 1: BPS26 (PRL 2026) Glass/Granite-on-Ice Baseline Reproduction")
-    print("=" * 78)
+    print("=" * 84)
     obs_all, pred_all, obs_val, pred_val, pred_273 = [], [], [], [], []
     for ds, T_C, v, mu_obs in BPS26_EXP_DATA:
         st = solve_state_0d(v, -T_C, MATERIALS["Granite (BPS26)"], geom="I", T_m=BPS["T_m"])
@@ -580,11 +587,11 @@ def main():
     assert abs(r2_val - 0.882710) < 1e-4
 
     # ------------------------------------------------------------------
-    # CHECK 2: Exact Analytical Log-Derivative & Bifurcation Identities
+    # CHECK 2: Analytical Log-Derivative & Bifurcation Identities
     # ------------------------------------------------------------------
-    print("\n" + "=" * 78)
-    print("CHECK 2: Exact Feedback Sensitivities, Monotonicity Bifurcation & Geom I vs II")
-    print("=" * 78)
+    print("\n" + "=" * 84)
+    print("CHECK 2: Feedback Sensitivities, Monotonicity Bifurcation & Geom I vs II")
+    print("=" * 84)
     eps = 1e-6
     for geom in ["I", "II"]:
         mat = MATERIALS["AISI 304L (SS)"]
@@ -641,7 +648,6 @@ def main():
         if name == "Copper (OFHC)":
             assert abs(mus[imax] / mu0 - 2.06) < 0.02
 
-    # Verify exact 2D heat-partition reversal coefficient vs 0D Greenwood
     c_rev_0d = 8.0 / math.pi
     c_rev_2d = 2.0 / C_I_RATIO_SQ
     v_rev_304_2d = c_rev_2d * (ICE["D"] / BPS["R_p"]) * ((15.0 / ICE["kappa"])**2 - 1.0)
@@ -650,8 +656,7 @@ def main():
           f"304L v_rev(2D)={v_rev_304_2d:.3f} m/s (s_2D={s_check_rev:.6f})")
     assert abs(s_check_rev - 0.5) < 1e-12
 
-    # Premelted film thickness h(v,T) and effective viscosity eta(v,T) under metal thermal feedback (exact 2D-eff, -10 C)
-    print("\n  Premelted film h (nm), subcooling dT_sub (K), & viscosity eta (mPa s) at T0 = -10 C (Geom II, exact 2D-eff):")
+    print("\n  Premelted film h (nm), subcooling dT_sub (K), & viscosity eta (mPa s) at T0 = -10 C (Geom II, 2D-eff):")
     print(f"  {'Material':<18} | {'h(0.1)':>6} {'eta(0.1)':>8} | {'h(1.0)':>6} {'eta(1.0)':>8} {'dTs(1)':>7} | {'h(10)':>6} {'eta(10)':>7} | {'eta(30)':>7}")
     for name in ["Granite (BPS26)", "AISI 304L (SS)", "Mild/Carbon steel", "Copper (OFHC)"]:
         mat = MATERIALS[name]
@@ -662,8 +667,7 @@ def main():
         print(f"  {name:<18} | {s01['h_nm']:6.2f} {s01['eta_mPas']:8.2f} | {s1['h_nm']:6.2f} {s1['eta_mPas']:8.2f} {s1['dT_sub']:7.4f} | "
               f"{s10['h_nm']:6.2f} {s10['eta_mPas']:7.3f} | {s30['eta_mPas']:7.3f}")
 
-    # Friction coefficient vs ice temperature T0 and speed v (exact 2D-eff Geometry II, R_p = 0.5 mm)
-    print("\n  Friction mu(v, T0) & metal/glass ratio across ice temperatures (Geom II, exact 2D-eff, R_p = 0.5 mm):")
+    print("\n  Friction mu(v, T0) & metal/glass ratio across ice temperatures (Geom II, 2D-eff, R_p = 0.5 mm):")
     print(f"  {'T0(C)':>5} {'v(m/s)':>6} | {'Glass':>7} {'304L':>7} {'MildSt':>7} {'Copper':>7} | {'304L/Gl':>7} {'Cu/Gl':>7} {'dlnmu/dlndT0(304L)':>18}")
     for T0_C in [-2, -5, -10, -20, -40]:
         for vv in [0.01, 0.1, 1.0, 10.0]:
@@ -677,13 +681,13 @@ def main():
             assert BPS["beta"] - 1e-6 <= s3["dlnmu_dlndT0"] <= 1.0 + 1e-6
 
     # ------------------------------------------------------------------
-    # CHECK 3: Exact 2D Spatially Resolved Conjugate Integral Solver
+    # CHECK 3: 2D Spatially Resolved Conjugate Integral Solver
     # ------------------------------------------------------------------
-    print("\n" + "=" * 78)
-    print("CHECK 3: Exact 2D Conjugate Integral Solver & Exact Strong-Feedback Constants")
-    print("=" * 78)
+    print("\n" + "=" * 84)
+    print("CHECK 3: 2D Conjugate Integral Solver & Analytical Strong-Feedback Constants")
+    print("=" * 84)
     R_p = BPS["R_p"]
-    print(f"  Exact analytical constants: 4/pi = {C_M_2D:.6f}, 8*Gamma(5/4)/(pi^(3/2)*Gamma(7/4)) = {C_I_2D_OVER_0D:.6f}")
+    print(f"  Analytical constants: 4/pi = {C_M_2D:.6f}, 8*Gamma(5/4)/(pi^(3/2)*Gamma(7/4)) = {C_I_2D_OVER_0D:.6f}")
     print(f"  Implied effective radius R_eff/R_true: ice-advective = {1.0/C_I_2D_OVER_0D**2:.5f} (BPS26: 0.50, diff={(1.0/C_I_2D_OVER_0D**2 - 0.5)/0.5*100:+.2f}%), "
           f"metal-sink = {1.0/C_M_2D:.5f} (shift={(1.0/C_M_2D)/(1.0/C_I_2D_OVER_0D**2):.2f}x)")
     assert abs(1.0 / C_I_2D_OVER_0D**2 - 0.49810) < 1e-4
@@ -767,79 +771,158 @@ def main():
     assert sl_16 < 0.0 and sl_17 > 0.0
 
     # ------------------------------------------------------------------
-    # CHECK 4: Transient Skate-Blade Warming (Lever et al. 2022 & de Koning 1992)
+    # CHECK 4: Transient Skate-Blade Warming vs Lever (2022) Model Predictions
+    #          and de Koning (1992) Measurements (with R_asp Sensitivity)
     # ------------------------------------------------------------------
-    print("\n" + "=" * 78)
-    print("CHECK 4: Transient Blade Warming (Volterra-Abel) vs Lever (2022) & de Koning (1992)")
-    print("=" * 78)
+    print("\n" + "=" * 84)
+    print("CHECK 4: Skate Comparison (Lever 2022 Model Predictions & de Koning 1992 Data)")
+    print("=" * 84)
     e_420 = MATERIALS["AISI 420"]["e"]
     e_304 = MATERIALS["AISI 304L (SS)"]["e"]
     e_gl = MATERIALS["Glass (soda-lime)"]["e"]
     e_cu = MATERIALS["Copper (OFHC)"]["e"]
-    t20_304 = 4.0 * (e_304 / ICE["e"])**2 * (0.0378 / 8.0)
-    t20_420 = 4.0 * (e_420 / ICE["e"])**2 * (0.0378 / 8.0)
-    t20_gl = 4.0 * (e_gl / ICE["e"])**2 * (0.0378 / 8.0)
-    t20_cu = 4.0 * (e_cu / ICE["e"])**2 * (0.0378 / 8.0)
-    print(f"  Exact s<20% blade-warming time t_20% = 4*(e_m/e_i)^2*(L/v) at 8 m/s, L=37.8 mm:")
-    print(f"    Glass={t20_gl:.3f} s | AISI 304L={t20_304:.3f} s | AISI 420={t20_420:.3f} s (Lever Fig. 12: ~0.3 s) | Copper={t20_cu:.2f} s")
-    assert 0.20 < t20_304 < 0.40 and 0.25 < t20_420 < 0.45
-
-    res_dk_multi = solve_transient_blade_glide(8.0, 5.0, MATERIALS["AISI 420"], 0.0378, 0.0011, 706.0, t_end=2.0, R_asp=0.0005)
-    res_dk_full  = solve_transient_blade_glide(8.0, 5.0, MATERIALS["AISI 420"], 0.0378, 0.0011, 706.0, t_end=2.0, R_asp=None)
-    res_lv_25    = solve_transient_blade_glide(2.0, 2.5, MATERIALS["AISI 420"], 0.033,  0.00104, 608.0, t_end=2.0, R_asp=0.0005)
-    res_lv_10    = solve_transient_blade_glide(2.0, 10.0, MATERIALS["AISI 420"], 0.033, 0.00104, 608.0, t_end=2.0, R_asp=0.0005)
-    res_ir_full  = solve_transient_blade_glide(2.7, 4.7, MATERIALS["AISI 420"], 0.035,  0.00104, 608.0, t_end=2.0, R_asp=None)
-    res_ir_multi = solve_transient_blade_glide(2.7, 4.7, MATERIALS["AISI 420"], 0.035,  0.00104, 608.0, t_end=2.0, R_asp=0.0005)
+    print("  Analytical full-patch s<20% blade-warming time t_20% = 4*(e_m/e_i)^2*(L/v):")
+    for lbl, v_s, L_s in [
+        ("de Koning speed skate (8.0 m/s, L=37.8 mm)",   8.0, 0.0378),
+        ("Lever Fig. 12 hockey  (4.0 m/s, L=28.5 mm)",   4.0, 0.0285),
+        ("Lever Tab. 4 speed    (2.0 m/s, L=33.0 mm)",   2.0, 0.0330),
+    ]:
+        t_gl = 4.0 * (e_gl / ICE["e"])**2 * (L_s / v_s)
+        t_304 = 4.0 * (e_304 / ICE["e"])**2 * (L_s / v_s)
+        t_420 = 4.0 * (e_420 / ICE["e"])**2 * (L_s / v_s)
+        t_cu = 4.0 * (e_cu / ICE["e"])**2 * (L_s / v_s)
+        print(f"    {lbl}: Glass={t_gl:.3f}s | 304L={t_304:.3f}s | AISI420={t_420:.3f}s | Cu={t_cu:.2f}s")
+    t20_304_dk = 4.0 * (e_304 / ICE["e"])**2 * (0.0378 / 8.0)
+    t20_420_dk = 4.0 * (e_420 / ICE["e"])**2 * (0.0378 / 8.0)
+    assert 0.20 < t20_304_dk < 0.40 and 0.25 < t20_420_dk < 0.45
 
     def at_t(res, ts):
         idx = int(np.argmin(np.abs(res["t"] - ts)))
         return res["mu"][idx], res["s_blade"][idx], res["dT_int"][idx], res["qm_real"][idx]
 
-    print(f"  de Koning (8 m/s, -5 C, obs 0.0046+-0.0004): multi-asp(2s)={at_t(res_dk_multi,2.0)[0]:.4f}, full-patch(2s)={at_t(res_dk_full,2.0)[0]:.4f}")
-    print(f"  Lever speed skate (2 m/s, -2.5 C): multi-asp 5ms={at_t(res_lv_25,0.005)[0]:.4f} -> 2s={at_t(res_lv_25,2.0)[0]:.4f} (ratio={at_t(res_lv_25,0.005)[0]/at_t(res_lv_25,2.0)[0]:.2f}x; Lever Table 4: 0.0104->0.0049, 2.12x)")
-    print(f"  Lever speed skate (2 m/s, -10 C):  multi-asp 5ms={at_t(res_lv_10,0.005)[0]:.4f} -> 2s={at_t(res_lv_10,2.0)[0]:.4f} (Lever Table 4: 0.0299->0.0070)")
-    print(f"  Lever IR 210112 (2.7 m/s, -4.7 C, t=1.5s): full-patch s={at_t(res_ir_full,1.5)[1]*100:.1f}%, q_m={at_t(res_ir_full,1.5)[3]/1e4:.2f}e4 W/m^2 | multi-asp s={at_t(res_ir_multi,1.5)[1]*100:.1f}%, T_int={-4.7+at_t(res_ir_multi,1.5)[2]:.3f} C (obs: -0.45 C, ~2e4 W/m^2, ~10%)")
-    assert 0.0040 < at_t(res_dk_multi, 2.0)[0] < 0.0048
-    assert at_t(res_dk_full, 2.0)[0] < 0.0010
+    print("\n  de Koning (1992) measured speed skate (8 m/s, -5 C, obs = 0.0046 +- 0.0004):")
+    print("  Sensitivity to unmeasured asperity radius R_asp (AISI 420, L=37.8 mm, w=1.1 mm, F_N=706 N):")
+    print(f"  {'Contact assumption':<18} | {'mu(5 ms)':>8} {'mu(2 s)':>8} {'ratio to 0.0046':>15} {'s_blade(2 s)':>12}")
+    dk_by_r = {}
+    for r_mm in [0.05, 0.10, 0.25, 0.50, 1.00, 2.00, None]:
+        R_asp = None if r_mm is None else r_mm * 1e-3
+        res_dk = solve_transient_blade_glide(8.0, 5.0, MATERIALS["AISI 420"], 0.0378, 0.0011, 706.0, t_end=2.0, R_asp=R_asp)
+        m5, _, _, _ = at_t(res_dk, 0.005)
+        m2, s2, _, _ = at_t(res_dk, 2.0)
+        lbl = "Full patch (phi=1)" if r_mm is None else f"R_asp = {r_mm:4.2f} mm"
+        dk_by_r[r_mm] = m2
+        print(f"  {lbl:<18} | {m5:8.4f} {m2:8.4f} {m2/0.0046:14.2f}x {s2*100:11.1f}%")
+    assert abs(dk_by_r[0.10] - 0.0094) < 0.0003
+    assert abs(dk_by_r[0.50] - 0.0043) < 0.0003
+    assert abs(dk_by_r[2.00] - 0.0022) < 0.0003
+    assert abs(dk_by_r[None] - 0.0007) < 0.0002
+
+    print("\n  Inter-model comparison vs Lever et al. (2022) Table 4 MODEL PREDICTIONS (NOT measurements):")
+    print(f"  {'Case (Lever Tab. 4 model)':<25} | {'BPS(0.5mm) 5ms->2s':>18} {'BPS full 5ms->2s':>16} | {'Lever Tab.4 init->2s':>20} {'BPS/Lever(2s)':>13}")
+    lever_cases = [
+        ("Speed skate,  -2.5 C", 2.0,  2.5, 0.0330, 0.00104, 608.0, 0.0104, 0.0049),
+        ("Speed skate, -10.0 C", 2.0, 10.0, 0.0330, 0.00104, 608.0, 0.0299, 0.0070),
+        ("Hockey skate, -2.5 C", 4.0,  2.5, 0.0285, 0.00150, 755.4, 0.0125, 0.0068),
+        ("Hockey skate,-10.0 C", 4.0, 10.0, 0.0285, 0.00150, 755.4, 0.0296, 0.0080),
+    ]
+    lv_2s_multi = {}
+    for lbl, vv, dT, LL, ww, FN, lv_i, lv_2 in lever_cases:
+        rm = solve_transient_blade_glide(vv, dT, MATERIALS["AISI 420"], LL, ww, FN, t_end=2.0, R_asp=0.0005)
+        rf = solve_transient_blade_glide(vv, dT, MATERIALS["AISI 420"], LL, ww, FN, t_end=2.0, R_asp=None)
+        m5, m2 = at_t(rm, 0.005)[0], at_t(rm, 2.0)[0]
+        f5, f2 = at_t(rf, 0.005)[0], at_t(rf, 2.0)[0]
+        lv_2s_multi[lbl] = m2
+        print(f"  {lbl:<25} | {m5:7.4f} -> {m2:7.4f} | {f5:6.4f} -> {f2:6.4f} | {lv_i:8.4f} -> {lv_2:8.4f} | {m2/lv_2:12.2f}x")
+    assert abs(lv_2s_multi["Speed skate, -10.0 C"] - 0.0175) < 0.0004
+    ratio_T_bps = lv_2s_multi["Speed skate, -10.0 C"] / lv_2s_multi["Speed skate,  -2.5 C"]
+    print(f"  Temperature scaling (-10 C / -2.5 C at 2 s, speed skate): BPS26 = {ratio_T_bps:.2f}x vs Lever Tab.4 model = {0.0070/0.0049:.2f}x")
+
+    res_ir_full  = solve_transient_blade_glide(2.7, 4.7, MATERIALS["AISI 420"], 0.035, 0.00104, 608.0, t_end=2.0, R_asp=None)
+    res_ir_multi = solve_transient_blade_glide(2.7, 4.7, MATERIALS["AISI 420"], 0.035, 0.00104, 608.0, t_end=2.0, R_asp=0.0005)
+    print(f"  Lever IR 210112 measurement (2.7 m/s, -4.7 C, t=1.5s): full-patch s={at_t(res_ir_full,1.5)[1]*100:.1f}%, q_m={at_t(res_ir_full,1.5)[3]/1e4:.2f}e4 W/m^2 | "
+          f"multi-asp s={at_t(res_ir_multi,1.5)[1]*100:.1f}%, T_int={-4.7+at_t(res_ir_multi,1.5)[2]:.3f} C (measured corner: -0.45 C, ~2e4 W/m^2, ~10%)")
 
     # ------------------------------------------------------------------
-    # CHECK 5: Zero-Free-Parameter Benchmarks on Kietzig (2010), Weber (2018), Liefferink (2021)
+    # CHECK 5: Experimental Transferability Benchmarks (Kietzig 2010,
+    #          Liefferink 2021, Weber 2018)
     # ------------------------------------------------------------------
-    print("\n" + "=" * 78)
-    print("CHECK 5: Experimental Transferability Benchmarks (Kietzig 2010, Weber 2018, Liefferink 2021)")
-    print("=" * 78)
+    print("\n" + "=" * 84)
+    print("CHECK 5: Experimental Benchmarks (Kietzig 2010, Liefferink 2021, Weber 2018)")
+    print("=" * 84)
     ks = np.array([r[1] for r in KIETZIG_FIG5])
+    by_name = {r[0]: r for r in KIETZIG_FIG5}
     vs_k = [0.004, 0.036, 0.108, 0.361]
     obs_k, pred_k_2d, pred_k_0d, pred_k_165 = [], [], [], []
-    print("  Kietzig (2010) Fig. 5 (13 metals, T0 = -7 C, F_N = 3 N):")
-    print(f"  {'v(m/s)':>7} | {'Obs dmu/dk':>10} {'Obs R':>6} {'Obs mu':>7} | {'2D(0.5) dmu/dk':>14} {'mu':>6} | {'2D(0.165) dmu/dk':>16} {'mu':>6}")
+    obs_k39, pred_k39_2d, pred_k39_0d, pred_k39_165 = [], [], [], []
+
+    print("  Kietzig (2010) Fig. 5 (13 metals, T0 = -7 C, F_N = 3 N) — ALL speeds:")
+    print(f"  {'v(m/s)':>6} | {'Obs mu':>6} {'2D(0.5)':>7} {'Bias%':>7} {'0D(0.5)':>7} {'2D(.165)':>8} | {'Obs dmu/dk':>10} {'R':>5} {'2D dmu/dk':>10} {'Ratio':>7} {'(.165) sl':>10}")
+    slopes_2d, slopes_obs, bias_2d = {}, {}, {}
     for iv, vv in enumerate(vs_k):
         yo = np.array([r[2 + iv] for r in KIETZIG_FIG5])
         y2d = np.array([solve_state_0d(vv, 7.0, dict(kappa=k, rho=7800, cp=460, D=k/(7800*460)), R_p=0.0005, exact_2d_eff=True)["mu"] for k in ks])
         y0d = np.array([solve_state_0d(vv, 7.0, dict(kappa=k, rho=7800, cp=460, D=k/(7800*460)), R_p=0.0005, exact_2d_eff=False)["mu"] for k in ks])
         y165 = np.array([solve_state_0d(vv, 7.0, dict(kappa=k, rho=7800, cp=460, D=k/(7800*460)), R_p=0.000165, exact_2d_eff=True)["mu"] for k in ks])
-        slo = np.polyfit(ks, yo, 1)[0]; ro = float(np.corrcoef(ks, yo)[0, 1])
-        sl2 = np.polyfit(ks, y2d, 1)[0]; sl165 = np.polyfit(ks, y165, 1)[0]
-        print(f"  {vv:7.3f} | {slo:+10.5f} {ro:+6.2f} {np.mean(yo):7.4f} | {sl2:+14.5f} {np.mean(y2d):6.4f} | {sl165:+16.5f} {np.mean(y165):6.4f}")
+        slo = float(np.polyfit(ks, yo, 1)[0]); ro = float(np.corrcoef(ks, yo)[0, 1])
+        sl2 = float(np.polyfit(ks, y2d, 1)[0]); sl165 = float(np.polyfit(ks, y165, 1)[0])
+        b2 = (float(np.mean(y2d)) / float(np.mean(yo)) - 1.0) * 100.0
+        slopes_obs[vv], slopes_2d[vv], bias_2d[vv] = slo, sl2, b2
+        print(f"  {vv:6.3f} | {np.mean(yo):6.4f} {np.mean(y2d):7.4f} {b2:+6.1f}% {np.mean(y0d):7.4f} {np.mean(y165):8.4f} | "
+              f"{slo:+10.5f} {ro:+5.2f} {sl2:+10.5f} {sl2/slo:+6.2f}x {sl165:+10.5f}")
         obs_k.extend(yo); pred_k_2d.extend(y2d); pred_k_0d.extend(y0d); pred_k_165.extend(y165)
+        if vv >= 0.036:
+            obs_k39.extend(yo); pred_k39_2d.extend(y2d); pred_k39_0d.extend(y0d); pred_k39_165.extend(y165)
+
     r2_k_2d = r2_log(obs_k, pred_k_2d)
     r2_k_0d = r2_log(obs_k, pred_k_0d)
     r2_k_165 = r2_log(obs_k, pred_k_165)
-    print(f"  Kietzig 13-metal pool (n=52): R2_log(0.5mm 2D)={r2_k_2d:.3f}, (0.5mm 0D)={r2_k_0d:.3f}, (0.165mm 2D)={r2_k_165:.3f}")
-    assert r2_k_2d < 0.0 and r2_k_165 < -2.0
-    for vv in [0.004, 0.036, 0.108, 0.361]:
+    r2_k39_2d = r2_log(obs_k39, pred_k39_2d)
+    r2_k39_0d = r2_log(obs_k39, pred_k39_0d)
+    r2_k39_165 = r2_log(obs_k39, pred_k39_165)
+    print(f"  Kietzig all 4 speeds (n=52):      R2_log(0.5mm 2D)={r2_k_2d:.3f}, (0.5mm 0D)={r2_k_0d:+.3f}, (0.165mm 2D)={r2_k_165:.3f}")
+    print(f"  Kietzig 0.036-0.361 m/s (n=39):   R2_log(0.5mm 2D)={r2_k39_2d:.3f}, (0.5mm 0D)={r2_k39_0d:+.3f}, (0.165mm 2D)={r2_k39_165:.3f}")
+    assert r2_k_2d < 0.0 and r2_k39_2d < -0.5 and r2_k_165 < -2.0
+    assert bias_2d[0.036] > 55.0 and bias_2d[0.108] > 50.0
+    assert abs(slopes_2d[0.108] / slopes_obs[0.108] - 3.49) < 0.10
+    assert slopes_obs[0.361] < 0.0 and slopes_2d[0.361] > 0.0
+
+    print("\n  Kietzig (2010) pairwise contrasts — ALL speeds & BOTH pairs (Kietzig p. 477: P20/Ti-6-4 +65..85%, P20/Stellite 6B +15..25%):")
+    print(f"  {'v(m/s)':>7} | {'Obs P20/Ti':>10} {'2D(0.5)':>8} {'2D(.165)':>9} | {'Obs P20/St':>10} {'2D(0.5)':>8} {'2D(.165)':>9}")
+    fig5_idx = {0.004: 2, 0.036: 3, 0.108: 4, 0.361: 5}
+    p20_st_05 = {}
+    for vv in [0.004, 0.0108, 0.036, 0.108, 0.361, 1.45]:
         m_ti  = solve_state_0d(vv, 7.0, MATERIALS["Ti-6Al-4V"], exact_2d_eff=True)["mu"]
         m_st  = solve_state_0d(vv, 7.0, MATERIALS["Stellite 6B"], exact_2d_eff=True)["mu"]
         m_p20 = solve_state_0d(vv, 7.0, MATERIALS["AISI P20"], exact_2d_eff=True)["mu"]
-        print(f"    Pairwise (v={vv:5.3f}): P20/Ti-6-4 = {(m_p20/m_ti-1)*100:+5.1f}%, P20/Stellite = {(m_p20/m_st-1)*100:+5.1f}%")
-    print("  Geom I vs Geom II on Kietzig at v=0.361 m/s, T0=-7 C (obs mu ~ 0.041-0.058):")
+        m_ti165  = solve_state_0d(vv, 7.0, MATERIALS["Ti-6Al-4V"], R_p=0.000165, exact_2d_eff=True)["mu"]
+        m_st165  = solve_state_0d(vv, 7.0, MATERIALS["Stellite 6B"], R_p=0.000165, exact_2d_eff=True)["mu"]
+        m_p20165 = solve_state_0d(vv, 7.0, MATERIALS["AISI P20"], R_p=0.000165, exact_2d_eff=True)["mu"]
+        c_ti = (m_p20 / m_ti - 1.0) * 100.0
+        c_st = (m_p20 / m_st - 1.0) * 100.0
+        c_ti165 = (m_p20165 / m_ti165 - 1.0) * 100.0
+        c_st165 = (m_p20165 / m_st165 - 1.0) * 100.0
+        p20_st_05[vv] = c_st
+        if vv in fig5_idx:
+            ic = fig5_idx[vv]
+            obs_ti_s = f"{(by_name['AISI P20'][ic]/by_name['Ti-6-4'][ic]-1)*100:+9.1f}%"
+            obs_st_s = f"{(by_name['AISI P20'][ic]/by_name['Stellite 6B'][ic]-1)*100:+9.1f}%"
+        else:
+            obs_ti_s = "  (Fig. 4)"
+            obs_st_s = "  (Fig. 4)"
+        print(f"  {vv:7.4f} | {obs_ti_s:>10} {c_ti:+7.1f}% {c_ti165:+8.1f}% | {obs_st_s:>10} {c_st:+7.1f}% {c_st165:+8.1f}%")
+    assert abs(p20_st_05[0.004] - 2.3) < 0.2
+    assert abs(p20_st_05[0.036] - 18.7) < 0.2
+    assert abs(p20_st_05[0.108] - 39.6) < 0.2
+    assert abs(p20_st_05[0.361] - 40.5) < 0.2
+
+    print("\n  Geom I vs Geom II on Kietzig at v=0.361 m/s, T0=-7 C (obs mu ~ 0.041-0.058):")
     for nm in ["Ti-6Al-4V", "AISI 304L (SS)", "AISI P20"]:
-        mI  = solve_state_0d(0.361, 7.0, MATERIALS[nm], geom="I")["mu"]
+        mI   = solve_state_0d(0.361, 7.0, MATERIALS[nm], geom="I")["mu"]
         mII0 = solve_state_0d(0.361, 7.0, MATERIALS[nm], geom="II", exact_2d_eff=False)["mu"]
         mII2 = solve_state_0d(0.361, 7.0, MATERIALS[nm], geom="II", exact_2d_eff=True)["mu"]
         print(f"    {nm:<15}: GeomI={mI:.4f}, GeomII(0D)={mII0:.4f}, GeomII(2D)={mII2:.4f}")
 
-    # Exact Kietzig v = 0.004 m/s energy-budget impossibility bound
+    # Kietzig v = 0.004 m/s energy-budget impossibility bound
     A_ring = 0.25 * math.pi * (0.0254**2 - 0.0214**2)
     C_ring = 7900.0 * 500.0 * A_ring * 0.001
     P_004 = 0.149 * 3.0 * 0.004
@@ -850,10 +933,9 @@ def main():
     dT_fl_209 = (0.149 * 208.6e6 * 0.004 * Rm_209) / (15.0 + ICE["kappa"] * math.sqrt(1.0 + (math.pi/8.0)*0.004*Rm_209/ICE["D"]))
     max_bps_drop = (1.0 - ((7.0 - (dT_adiab_60 + dT_fl_35)) / 7.0) ** BPS["beta"]) * 100.0
     print(f"  Kietzig v=0.004 m/s energy bound (304L, mu=0.149): P={P_004*1e3:.2f} mW, dT_adiab(60s)={dT_adiab_60:.3f} K, "
-          f"dT_fl(35MPa)={dT_fl_35:.3f} K, dT_fl(209MPa)={dT_fl_209:.3f} K -> max BPS drop={max_bps_drop:.1f}% (obs FG drop: 48-68%!)")
+          f"dT_fl(35MPa)={dT_fl_35:.3f} K, dT_fl(209MPa)={dT_fl_209:.3f} K -> max BPS drop={max_bps_drop:.1f}% (obs FG drop: 48-68%)")
     assert dT_adiab_60 < 0.25 and dT_fl_35 < 0.25 and max_bps_drop < 5.0
 
-    # TPG finite-ring confinement length
     L_tpg = math.sqrt(1700.0 / 6.0) * 1e-3
     print(f"  TPG anisotropy spreading length = {L_tpg*1e3:.2f} mm = {L_tpg/2e-3:.2f} x ring width (k_eff={math.sqrt(1700*6):.1f} W/mK)")
     assert L_tpg > 0.015
@@ -876,15 +958,15 @@ def main():
     mu_web_bps_hi = solve_state_0d(1e-1, 21.0, MATERIALS["AISI 304L (SS)"], R_p=a_H_web, exact_2d_eff=True)["mu"]
     a_m_w, a_i_w = alpha_pair_2d_eff(0.1, 15.0, R_p=a_H_web)
     dT_web_actual = (0.028 * P_H_web * 1e6 * 0.1) / (a_m_w + a_i_w)
-    print(f"  Weber (2018) SS sphere (a_H={a_H_web*1e6:.1f} um, P_c={P_H_web:.1f} MPa, -21 C): BPS mu={mu_web_bps_lo:.3f}->{mu_web_bps_hi:.3f} (obs ~0.028 flat!), actual dT(0.1 m/s)={dT_web_actual:.3f} K")
+    print(f"  Weber (2018) SS sphere (a_H={a_H_web*1e6:.1f} um, P_c={P_H_web:.1f} MPa, -21 C): BPS mu={mu_web_bps_lo:.3f}->{mu_web_bps_hi:.3f} (obs ~0.028 flat), actual dT(0.1 m/s)={dT_web_actual:.3f} K")
     assert mu_web_bps_hi > mu_web_bps_lo * 1.3 and dT_web_actual < 0.35
 
     # ------------------------------------------------------------------
-    # CHECK 6: High-Speed Bulk-Water Viscosity Floor & Exact Stefan Minimum
+    # CHECK 6: Bulk-Water Viscosity Floor, Stefan Minimum & Scherge (2018)
     # ------------------------------------------------------------------
-    print("\n" + "=" * 78)
-    print("CHECK 6: Bulk-Water Viscosity Floor (eta < 1.79 mPa s) & Exact Stefan Minimum")
-    print("=" * 78)
+    print("\n" + "=" * 84)
+    print("CHECK 6: Bulk-Water Viscosity Floor (eta < 1.79 mPa s), Stefan Minimum & Scherge (2018)")
+    print("=" * 84)
     c_const = (2.0 * math.sqrt(2.0) * sp_gamma(1.25) / (math.pi * sp_gamma(1.75))) * ICE["e"]
     b_const = 2.0 * ICE["rho"] * ICE["Lf"] * ETA_W
     v_min_coeff = math.sqrt(3.0) * c_const / math.sqrt(b_const)
@@ -896,8 +978,8 @@ def main():
     q_c0 = (a_m0 + a_i0) * 5.0
     q_lat0 = (ICE["rho"] * ICE["Lf"] * v_min_num0 / (2.0 * 0.0005)) * (h_min_num0 * 1e-9)
     lat_share0 = q_lat0 / (q_c0 + q_lat0)
-    print(f"  Exact ice-advective Stefan minimum (u_* = 3): v_min^(ice) = {v_min_coeff:.4f} * dT0 m/s")
-    print(f"  Check at -5 C (k_m->0): v_min={v_min_num0:.4f} vs exact {v_min_coeff*5:.4f} m/s; "
+    print(f"  Ice-advective Stefan minimum (u_* = 3): v_min^(ice) = {v_min_coeff:.4f} * dT0 m/s")
+    print(f"  Check at -5 C (k_m->0): v_min={v_min_num0:.4f} vs analytical {v_min_coeff*5:.4f} m/s; "
           f"mu_min/mu_cond={mu_min_num0/mu_cond0:.6f} (exact 1.500000); q_lat/q_tot={lat_share0:.6f} (exact 0.333333)")
     assert abs(v_min_num0 / (v_min_coeff * 5.0) - 1.0) < 1e-3
     assert abs(mu_min_num0 / mu_cond0 - 1.5) < 1e-3
@@ -912,10 +994,48 @@ def main():
             mumin, hmin = mu_stefan_melt(vmin, -T0_C_s, k, R_p=0.0005)
             print(f"  T0={T0_C_s:3d} C | {name:<18} (k={k:5.1f}): v_eta={v_eta:5.2f} m/s, v_min(Stefan)={vmin:6.2f} m/s, mu_min={mumin:.4f}, h_min={hmin:5.1f} nm")
 
+    print("\n  Scherge et al. (2018, Lubricants) high-speed steel-on-ice check (1-65 m/s, k=55 W/mK per Table 3, R_p=0.5 mm):")
+    print("  (Obs: mu(1 m/s) ~ 0.03, 0.06, 0.09 at -6, -10, -17 C; floor ~ 0.008 at 20-55 m/s; rising at -6 C)")
+    for T0_C_sc in [-6, -10, -17]:
+        mat_sc = MATERIALS["Steel (Scherge18)"]
+        b1, s1 = solve_state_0d(1.0, -T0_C_sc, mat_sc, exact_2d_eff=True)["mu"], mu_stefan_melt(1.0, -T0_C_sc, 55.0)[0]
+        b25, s25 = solve_state_0d(25.0, -T0_C_sc, mat_sc, exact_2d_eff=True)["mu"], mu_stefan_melt(25.0, -T0_C_sc, 55.0)[0]
+        b65, s65 = solve_state_0d(65.0, -T0_C_sc, mat_sc, exact_2d_eff=True)["mu"], mu_stefan_melt(65.0, -T0_C_sc, 55.0)[0]
+        rmin_sc = minimize_scalar(lambda lv: mu_stefan_melt(10**lv, -T0_C_sc, 55.0)[0], bounds=(0.0, 2.5), method="bounded")
+        vmin_sc = 10.0 ** rmin_sc.x
+        mumin_sc, _ = mu_stefan_melt(vmin_sc, -T0_C_sc, 55.0)
+        print(f"    T0={T0_C_sc:3d} C | v=1: BPS={b1:.4f}, Stf={s1:.4f} | v=25: BPS={b25:.4f}, Stf={s25:.4f} | v=65: BPS={b65:.4f}, Stf={s65:.4f} | Stf min: {mumin_sc:.4f} at {vmin_sc:.1f} m/s")
+
+    # ------------------------------------------------------------------
+    # CHECK 7: Direct Quantitative Comparison with Evans, Nye & Cheeseman (1976)
+    # ------------------------------------------------------------------
+    print("\n" + "=" * 84)
+    print("CHECK 7: Comparison with Evans, Nye & Cheeseman (1976, doi:10.1098/rspa.1976.0013)")
+    print("=" * 84)
+    print("  T0 = -11.5 C, v = 0.2 to 10 m/s (ENC76 experimental window; mild steel data in Marmo 2005 Fig. 9):")
+    print("  Comparing coupled sub-melting BPS26 (Geom II, 2D-eff) vs ENC76 T=T_m conduction limit mu_ENC = (a_m+a_i)*dT0/(sigma_P*v):")
+    for R_mm in [0.5, 1.0, 2.0]:
+        R_test = R_mm * 1e-3
+        print(f"\n  --- Contact radius R_p = {R_mm:.1f} mm ---")
+        print(f"  {'Material':<18} {'v(m/s)':>6} | {'mu_BPS':>7} {'mu_ENC':>7} {'BPS/ENC':>7} | {'Lam':>6} {'theta':>6} {'T_int(C)':>8} {'s_m':>5} {'dlnmu/dlnv':>10}")
+        for nm in ["Perspex (PMMA)", "Mild/Carbon steel", "Copper (OFHC)"]:
+            mat = MATERIALS[nm]
+            for vv in [0.2, 1.0, 5.0, 10.0]:
+                st = solve_state_0d(vv, 11.5, mat, R_p=R_test, geom="II", exact_2d_eff=True)
+                T_int_C = -st["dT_sub"]
+                print(f"  {nm:<18} {vv:6.1f} | {st['mu']:7.4f} {st['mu_enc']:7.4f} {st['mu']/st['mu_enc']:7.3f} | "
+                      f"{st['Lam']:6.1f} {st['theta']:6.4f} {T_int_C:8.3f} {st['s_slider']:5.3f} {st['dlnmu_dlnv']:+10.3f}")
+                if R_mm == 0.5 and nm == "Perspex (PMMA)" and vv >= 1.0:
+                    assert st["mu"] / st["mu_enc"] > 0.995 and st["s_slider"] < 0.01
+                if R_mm == 0.5 and nm == "Mild/Carbon steel" and vv >= 1.0:
+                    assert st["mu"] / st["mu_enc"] > 0.99
+                if R_mm == 0.5 and nm == "Copper (OFHC)" and vv == 0.2:
+                    assert abs(st["mu"] / st["mu_enc"] - 0.308) < 0.01 and st["theta"] > 0.65
+
     elapsed = time.time() - t_start
-    print("\n" + "=" * 78)
+    print("\n" + "=" * 84)
     print(f"ALL VERIFICATION CHECKS PASSED SUCCESSFULLY in {elapsed:.2f} s.")
-    print("=" * 78)
+    print("=" * 84)
 
 
 if __name__ == "__main__":

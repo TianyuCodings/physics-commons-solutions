@@ -17,14 +17,26 @@ SUITE 2: STATIC POLARIZABILITY, REMOTE STATES, NON-ADIABATIC & DC/RF STARK
     E=10 V/m: -3.115e-21; E=30 V/m: -2.804e-20; E=100 V/m: -3.115e-19; E=300 V/m: -2.804e-18
 
 ==============================================================================
-SUITE 3: ZEEMAN SHIFTS (LINEAR Delta g, FLYGARE Delta chi, ROT & H_eqQ MIXING)
+SUITE 3: AB INITIO DIAMAGNETIC TERM, ZEEMAN SHIFTS & MAGNETIZABILITY
 ==============================================================================
-  Neutral N2 Flygare benchmark: Delta_chi = -142.52 x 10^-30 J/T^2 (exp: -141.1, err=1.0%). PASSED.
-  N2+ Van Vleck chi_perp^(p)(v=0,2) = 3.4026, 3.4831 a.u.
-  N2+ Flygare Delta[Theta/6 - g_r/(12B)]_(2-0) = +0.01526 a.u. -> c_Z2 = -9.088e-06 Hz/G^2 (-7.022e-20 G^-2)
-    At B=1 G: -7.022e-20; at 4.7 G: -1.551e-18 (band 1.02e-18..4.07e-18); at 5 G: -1.755e-18 (band 1.15e-18..4.60e-18, m_J-INDEP!)
-  Linear Zeeman (Bruna-Grein + DVR <R> ratio=2.0175): Delta g_l(2-0)*mu_B = -56.49 Hz/G
-    df_Z1/B (m_J=+1/2) = -18.83 Hz/G (-1.455e-13 / G)
+  [Live Ab Initio Engine, 50.8s offline]:
+    CASSCF(9,8)/cc-pVDZ Hellmann-Feynman check: |FD - analytic| = 1.02e-09 (< 1e-7). PASSED.
+    Live cc-pVDZ d(-x2/2)_20: ROHF=-0.018833, UHF=-0.018681, MP2=-0.011774, CCSD=-0.014369, CCSD(T)=-0.013922, CAS(9,8)=-0.014121
+    Live cc-pVTZ CASSCF(9,8) d(-x2/2)_20 = -0.013824 (Morse), -0.013632 (Hammami), -0.013385 (DIRAC) [ROHF=-0.019040; f1=-0.5415, f2=+0.4407]
+    Live aug-cc-pVTZ CASSCF(9,8) @ R=2.10: <-x2/2>=-3.042671, Th=1.76767 (exact match to 12-pt table d20=-0.013652 Morse, -0.013461 Hammami, -0.013219 DIRAC). PASSED.
+    Full multi-basis convergence d(-x2/2)_20 (Morse): UCCSD(T)/aug-cc-pVTZ=-0.013841 (Th0=1.8636, dTh=+0.08652); CAS(9,8)/cc-pVQZ=-0.013554; CBS=-0.013570 -> adopted -0.0136 +- 0.0008 a.u.
+    Core correlation check (UCCSD(T)/aug-cc-pVDZ ae-fc): +0.000001 a.u. (negligible!).
+    Neutral N2 benchmarks: Flygare dchi=-142.52 (exp -141.1, 1.0%); Live cc-pCVTZ CGO HF=-202.04 (ref -202.9), MP2=-207.77 (ref CCSD(T) -205.2 x 10^-30 J/T^2). PASSED.
+  [Quadratic Zeeman: Flygare + Ab Initio Diamagnetic Near-Cancellation & Direct Complex Ab Initio]:
+    Kajita Flygare: BG-ratio=+0.015262, CCSD(T)-Th-rad=+0.015361, exact-vib-avg=+0.014170 a.u. (vib corr=-0.001191)
+    Combined Kajita-Flygare + dia(-0.01357): ratio=+0.001791 a.u. (-8.240e-21 G^-2; 5G: -2.06e-19); exact-vib=+0.000600 a.u. (-2.762e-21 G^-2; 5G: -6.90e-20)
+    Kajita-Flygare signed band [-0.002, +0.004] a.u. (SPANS ZERO!): cZ2 in [-1.84e-20, +9.20e-21] G^-2; 5G: [-4.60e-19, +2.30e-19]
+    Direct complex ab initio (cc-pCVTZ): UMP2(fc) dchi=+0.008973 (g_r=-27.45 Hz/G, 5G: -1.03e-18); UMP2(ae) dchi=+0.009509; CAS(9,8) dchi=+0.024965 (g_r=-34.84 Hz/G, 5G: -2.87e-18)
+    Full conservative signed bracket [-0.002, +0.025] a.u. (SPANS ZERO!): cZ2 in [-1.15e-19, +9.20e-21] G^-2
+      At 5.0 G: [-2.88e-18, +2.30e-19]; at 4.7 G: [-2.54e-18, +2.03e-19]; at 0.5 G: [-2.88e-20, +2.30e-21] (|.| <= 2.88e-20)
+    Nuclear diamagnetic term: -2.50e-05 a.u. (negligible); S(0) 70 G stretched splitting diagnostic: Kajita (+50.1 Hz/G)=64.60 kHz vs CAS (-34.8 Hz/G)=40.82 kHz
+  [Linear Zeeman: Extrapolation of Najafian et al. (2020) Q(0) 9.3 Hz/G to v=0->2]:
+    Najafian et al. (2020, Fig. 11) v=0->1 Q(0): Delta g_l/3 = -9.33 Hz/G -> x2.0175 (DVR <R> ratio) = -18.83 Hz/G (-1.455e-13 / G)
     Curl comparison: -gamma/(2B) = -2431.4 (v=0), -2426.5 ppm (v=1) vs Bruna-Grein -2710.0, -2730.0 ppm
     D^2Pi_g <v|1/dE|v> growth: v=1/v=0 = +2.12%, v=2/v=0 = +5.33%
     Virial d<T_e>(2-0) = -0.02936 Ha (-1.5*dG20=-0.02965) -> upper bound |Delta g_par/6 * mu_B| <= 0.729 Hz/G
@@ -42,7 +54,7 @@ SUITE 4: BBR 2*pi AUDIT, DYNAMIC T^6/T^8 PLANCK INTEGRAL, M1 & E2 THERMAL SHIFTS
   Dynamic BBR (SO-resolved Planck):    -202.39 uHz (-1.564e-18, eta=+7.25%) [T^6: -1.428e-18, T^8: -1.158e-19]
   BO vs SOS dynamic C2 check (raw):    BO=+1365.1 vs SOS=+1353.2 a.u. (ratio=0.991); E_rem=12..35 eV spread < 0.05%.
   Total 300 K BBR (Table III+nonad+dyn): -2.9929 mHz (-2.312e-17); 77 K total: -9.40e-20
-  M1 thermal BBR: el=-5.41e-23, rot=+1.03e-28; E2 thermal BBR: +3.15e-27
+  M1 thermal BBR: el=-6.35e-24 (vib-avg: -2.13e-24; full-bracket |.|<=8.86e-23), rot=+1.03e-28; E2 thermal BBR: +3.15e-27
 
 ==============================================================================
 SUITE 5: QUADRUPOLE VANISHING THEOREM, 2ND-ORDER EFG & CROSS-FIELD B*EFG
@@ -97,22 +109,23 @@ SUITE 9: SENSITIVITY CHECKS (RAW vs NIST PECs, BASIS SPREAD, TEMPERATURE)
 ==============================================================================
 SUITE 10: COMPLETE HIGHER-ORDER FRACTIONAL SYSTEMATIC BUDGET (|Delta f / f_0|)
 ==============================================================================
-  Linear Zeeman (remote 2Pi_g Delta g_l)           |   1.45e-13 | 1.45e-13 @ 1G; <4.4e-19 w/ m_J avg & dB<=3uG
-  Quadratic Zeeman (Flygare Delta chi, m_J-ind)    |   1.76e-18 | 1.76e-18 (1.2e-18-4.6e-18) @ 5G; <4.6e-20 @ 0.5G
+  Linear Zeeman (v=0->2 extrap. of Najafian Q0)    |   1.45e-13 | 1.45e-13 @ 1G; <4.36e-19 w/ m_J avg & dB<=3uG
+  Quadratic Zeeman (Flygare+dia / direct mag)      |   2.06e-19 | Kajita-Flygare @ 5G: -2.06e-19 (vib -6.9e-20, band [-4.6e-19,+2.3e-19]); full bracket [-2.88e-18,+2.3e-19]; <= 2.88e-20 @ 0.5G
   Quadratic Zeeman (rot N=0<->2 g_l mixing)        |   9.09e-22 | 9.09e-22 @ 1G; 2.27e-20 @ 5G
   Static BBR (300K, corrected 2*pi + non-ad)       |   2.16e-17 | -2.16e-17 (5% unc=1.08e-18; dT=250mK:8.0e-20)
   Dynamic BBR (300K, T^6+T^8 SO-Planck)            |   1.56e-18 | -1.56e-18 (8% unc=1.25e-19; >1500x PRA 2024)
-  M1 / E2 Thermal BBR (300K)                       |   5.41e-23 | -5.4e-23 (M1 el), +1.0e-28 (M1 rot), +3.1e-27 (E2)
+  M1 / E2 Thermal BBR (300K)                       |   6.35e-24 | -6.3e-24 (|M1 el|<=8.9e-23), +1.0e-28 (M1 rot), +3.1e-27 (E2)
   2nd-order DC/RF Stark (remote + non-ad)          |   3.12e-21 | -3.12e-21 @ 10 V/m; -2.80e-18 @ 300 V/m
   4th-order DC/RF Stark (rot gamma ~ 3e5 a.u.)     |   2.18e-32 | +1.8e-38 @ 10 V/m; +2.2e-32 @ 300 V/m; +1.3e-30 (BBR)
   1st-order Electric Quadrupole (F=1/2)            |   0.00e+00 | IDENTICALLY 0 (Wigner-Eckart to all orders in internal mixing)
   2nd-order EFG (N=0<->2, macro/micro RF)          |   5.43e-22 | -2.1e-26 (DC), -5.4e-22 (macro RF), -1.4e-20 (micro)
-  Raman 2nd-order scalar (1030/713, 1%@1Hz)        |   6.35e-17 | 6.35e-17 (1Hz); 6.3e-19 (HR); dual-magic: 3.2e-19 (HR)
+  Raman 2nd-order scalar (1030/713, 1%@1Hz)        |   6.35e-17 | 6.35e-17 (1Hz); 6.3e-19 (HR); dual-magic: 3.20e-19 (HR)
   Raman SO Vector AC Stark (A=1e-2, 1Hz)           |   2.77e-18 | 2.77e-18 (1030/713); 0 at dual-magic 1005.7/701.2 nm
   Raman 4th-order optical (O(I^2), 1Hz)            |   2.93e-28 | -2.93e-28 (1030/713), -1.38e-27 (dual-magic) @ 1Hz
   Cross-field (I*B, B*EFG, I*EFG, DC^2*B)          |   6.61e-22 | -6.6e-22 (I*B), +5.9e-24 (B*EFG), -1.7e-26 (I*EFG)
 
-  Mitigated total field-shift uncertainty (300 K + 1% BBR cal + dual-magic HR + B=0.5G): 6.04e-19 (< 1e-18!)
-  Mitigated total field-shift uncertainty (77 K cryogenic, no BBR cal needed):           5.44e-19 (< 1e-18!)
+  Mitigated total uncertainty (300 K + 1% BBR cal + dual-magic HR + B=0.5G, full cons. qZ): 6.03e-19 (< 1e-18)
+  Mitigated total uncertainty (77 K cryogenic, no BBR cal, B=0.5G, full cons. qZ):          5.43e-19 (< 1e-18)
+  At B=5.0 G: Kajita-Flygare upper -> 7.58e-19 (< 1e-18); full cons. g_r bracket -> 2.94e-18
 
-ALL 10 VERIFICATION SUITES PASSED in 0.29 s.
+ALL 10 VERIFICATION SUITES PASSED in 51.10 s.

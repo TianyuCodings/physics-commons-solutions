@@ -4,12 +4,14 @@ SUITE 1: EXACT 3j SUM RULES, MAN ET AL. (2203.13598) AUDIT, & QUADRUPOLE q=0
 ==============================================================================
 [PASS] Exact Wigner-Eckart 3j sum rule sum_{J'}(2J'+1)(J' k J;-M 0 M)^2 = 1 verified (<1e-13).
 [PASS] Exact k=1, M=0 identity (J+1 1 J; 0 0 0)^2 = (1/4)[1/(2J+1)+1/(2J+3)] verified (<1e-15).
-  NaK+NaK (DIM)   : Man Eq.(797) =    47.71 V/cm (pub:    48.0) | Exact Omega=1 =    41.32 V/cm
-  RbCs+RbCs (DIM) : Man Eq.(797) =     3.70 V/cm (pub:     3.7) | Exact Omega=1 =     3.20 V/cm
-  NaK+K (DIM)     : Man Eq.(797) = 14763.21 V/cm (pub: 14763.0) | Exact Omega=1 = 12785.31 V/cm
-[PASS] Rank-2 sum-rule audit: Man Eq.(1098) / exact (2 2 0; 0 0 0)^2 = 3.0x in Var (sqrt(3) = 1.7321x in Omega).
+  NaK+NaK (DIM)   : Man Eq.(17) =    47.71 V/cm (pub:    48.0) | Exact Omega=1 =    41.32 V/cm
+  RbCs+RbCs (DIM) : Man Eq.(17) =     3.70 V/cm (pub:     3.7) | Exact Omega=1 =     3.20 V/cm
+  NaK+K (DIM)     : Man Eq.(17) = 14763.21 V/cm (pub: 14763.0) | Exact Omega=1 = 12785.31 V/cm
+[PASS] Rank-2 sum-rule audit: Man Supp Eq.(28) / exact (2 2 0; 0 0 0)^2 = 3.0x in Var (sqrt(3) = 1.7321x in Omega).
   Quadrupole I=1.5: c(q=0)=0.396333 (sqrt(pi/20)), |c(q=1)|=0.560499, |c(q=2)|=0.560499, Casimir=-0.050000 [EXACT]
   Quadrupole I=4.0: c(q=0)=0.396333 (sqrt(pi/20)), |c(q=1)|=0.343234, |c(q=2)|=0.183466, Casimir=-0.050000 [EXACT]
+[PASS] Aymar-Dulieu (quant-ph/0502059) d(r) tables verified (<0.01 D vs Table VI).
+       RbCs dipole audit: Man Supp.Fig.3 d(8.30 a0)=2.31 D (peak 2.42 D) vs Aymar-Dulieu C 1.20 D (exp 1.225 D) => 1.92x ratio (3.67x in d^2).
 
 ==============================================================================
 SUITE 2: UNIVERSAL CORE-SCREENING g_r LAW & FLYGARE MAGNETIZABILITY THEOREM
@@ -25,66 +27,117 @@ SUITE 2: UNIVERSAL CORE-SCREENING g_r LAW & FLYGARE MAGNETIZABILITY THEOREM
 [PASS] Flygare theorem validated on 85Rb2 at 4000 G: (1/3)|dchi|B^2/h = 14.74 kHz (Aldegunde & Hutson: ~15 kHz).
 
 ==============================================================================
-SUITE 3: FIRST-PRINCIPLES SYMPLECTIC DIM MD FOR MAGNETIC & Y20 ACFs
+SUITE 3: SYMPLECTIC PEFRL DIM MD FOR MAGNETIC, Y20, & DIRECT DIPOLE S_d ACFs
 ==============================================================================
-  23Na39K    (56/56 bound, dE=2.2e-04, dJ=1.2e-11): S_Y20=1067+-55, S_Y20sum=953+-48, S_muA=2049+-74, S_muB=3740+-140 (Ront=1.69%), LA_rms=66.0, J_dim=281.6
-  23Na40K    (56/56 bound, dE=4.0e-04, dJ=1.3e-11): S_Y20=989+-52, S_Y20sum=929+-40, S_muA=2242+-67, S_muB=3835+-129 (Ront=1.72%), LA_rms=66.4, J_dim=283.0
-  40K87Rb    (56/56 bound, dE=1.2e-04, dJ=1.7e-11): S_Y20=1768+-93, S_Y20sum=1440+-84, S_muA=4293+-145, S_muB=3549+-106 (Ront=0.06%), LA_rms=100.2, J_dim=420.1
-  87Rb133Cs  (56/56 bound, dE=3.1e-04, dJ=1.9e-11): S_Y20=2762+-116, S_Y20sum=2004+-126, S_muA=1175+-36, S_muB=2258+-77 (Ront=0.32%), LA_rms=142.2, J_dim=592.3
-[PASS] DIM MD validated against Man et al. Table IV (elapsed 152.7s).
+  23Na39K    (48/48 bound, dE=3.0e-04, dJ=1.1e-11): S_Y20=1107+-65, S_Y20sum=1057+-89, S_muA=1906+-96, S_muB=3497+-116 (Ront=1.72%), LA_rms=65.7, J_dim=281.4
+      Direct pairwise S_d[Man_NaK   ] =   23995 +-  940 a.u. (<d^2>/3 = 10.00 D^2)
+      Direct pairwise S_d[AD_NaK_B  ] =   21637 +-  847 a.u. (<d^2>/3 =  9.09 D^2)
+  23Na40K    (48/48 bound, dE=4.7e-04, dJ=9.1e-12): S_Y20=1102+-96, S_Y20sum=937+-63, S_muA=2214+-85, S_muB=3519+-148 (Ront=1.71%), LA_rms=66.2, J_dim=282.8
+      Direct pairwise S_d[Man_NaK   ] =   23324 +-  943 a.u. (<d^2>/3 = 10.04 D^2)
+      Direct pairwise S_d[AD_NaK_B  ] =   21018 +-  849 a.u. (<d^2>/3 =  9.13 D^2)
+  40K87Rb    (48/48 bound, dE=4.1e-05, dJ=1.4e-11): S_Y20=1706+-90, S_Y20sum=1186+-107, S_muA=4199+-173, S_muB=3633+-116 (Ront=0.05%), LA_rms=99.9, J_dim=420.7
+      Direct pairwise S_d[AD_KRb_B  ] =    1439 +-   54 a.u. (<d^2>/3 =  0.39 D^2)
+  87Rb133Cs  (48/48 bound, dE=1.6e-04, dJ=1.9e-11): S_Y20=2716+-163, S_Y20sum=2112+-188, S_muA=1170+-54, S_muB=2261+-69 (Ront=0.35%), LA_rms=142.4, J_dim=593.5
+      Direct pairwise S_d[Man_RbCs  ] =   38771 +- 1491 a.u. (<d^2>/3 =  6.68 D^2)
+      Direct pairwise S_d[AD_RbCs_C ] =    9204 +-  351 a.u. (<d^2>/3 =  1.64 D^2)
+      Direct pairwise S_d[AD_RbCs_B ] =   10171 +-  388 a.u. (<d^2>/3 =  1.82 D^2)
+[PASS] DIM MD validated against Man et al. Table III/IV: S_d(NaK)=23995 (pub 23860), S_d(RbCs)=38771 (pub 39264) (elapsed 48.2s).
 
 ==============================================================================
 SUITE 4: COMPLETE 5-SPECIES ELECTRIC, MAGNETIC, & HYPERFINE CROSSOVER SCALES
 ==============================================================================
-  23Na87Rb mass/dipole-scaled ACFs (from 23Na39K MD, r_tau=1.121): S_d=37582, S_Y20sum=1069, S_muA=9613, S_muB=5047
-  23Na39K (J=0, ab init)     | E_c=  72.8 V/cm | B_rot= 30.9- 41.7 T | B_dia= 69.3 T | B_CSA=  896017 T | Om_hf(q1/q0)=0.0011/0.0007
-  23Na39K (J=0, DIM)         | E_c=  41.3 V/cm | B_rot= 17.5- 23.7 T | B_dia= 52.2 T | B_CSA=  508574 T | Om_hf(q1/q0)=0.0019/0.0013
-  23Na40K (J=1, M=0, ab)     | E_c=  57.5 V/cm | B_rot= 24.1- 31.5 T | B_dia= 66.8 T | B_CSA=  377529 T | Om_hf(q1/q0)=0.0009/0.0010
-  23Na40K (J=1, M=+-1, ab)   | E_c=  66.5 V/cm | B_rot= 27.8- 36.4 T | B_dia= 73.9 T | B_CSA=  462377 T | Om_hf(q1/q0)=0.0007/0.0008
-  23Na87Rb (J=0, 12.9 us)    | E_c=  39.4 V/cm | B_rot= 13.1- 18.1 T | B_dia= 34.4 T | B_CSA=   49487 T | Om_hf(q1/q0)=0.0069/0.0046
-  23Na87Rb (J=0, 19.0 us)    | E_c=  32.5 V/cm | B_rot= 10.8- 14.9 T | B_dia= 31.2 T | B_CSA=   40776 T | Om_hf(q1/q0)=0.0083/0.0056
-  40K87Rb (J=1, static)      | E_c=  56.1 V/cm | B_rot= 11.6- 12.8 T | B_dia= 36.3 T | B_CSA=   36443 T | Om_hf(q1/q0)=0.0058/0.0037
-  40K87Rb (react 360 ns)     | E_c= 255.4 V/cm | B_rot= 52.8- 58.0 T | B_dia= 79.5 T | B_CSA=   36443 T | Om_hf(q1/q0)=0.0058/0.0037
-  40K87Rb (react 170 ns)     | E_c= 371.7 V/cm | B_rot= 76.8- 84.4 T | B_dia= 95.9 T | B_CSA=   36443 T | Om_hf(q1/q0)=0.0058/0.0037
-  87Rb133Cs (J=0, ab init)   | E_c=   8.7 V/cm | B_rot=  6.1-  8.5 T | B_dia= 20.0 T | B_CSA=    4267 T | Om_hf(q1/q0)=0.0125/0.0076
-  87Rb133Cs (J=0, DIM)       | E_c=   3.2 V/cm | B_rot=  2.2-  3.1 T | B_dia= 12.1 T | B_CSA=    1570 T | Om_hf(q1/q0)=0.0341/0.0205
+  23Na87Rb mass/dipole-scaled ACFs (r_tau=1.121): S_d(exp-scaled)=37582, S_d(AD-scaled)=34630, S_Y20sum=1185, S_muA=8939, S_muB=4720
+  40K87Rb direct DIM MD + Aymar-Dulieu Basis B: S_d = 1439 +- 54 a.u.
+  87Rb133Cs direct DIM MD + Aymar-Dulieu C/B:   S_d = 9204 / 10171 a.u. (vs Man 39264 a.u.)
+  23Na39K (J=0, ab, Man Sd)    | E_c=  72.8 V/cm | B_rot= 31.9- 43.2 T | B_dia= 67.5 T | B_CSA=  850989 T | Om_hf(q1/q0)=0.0011/0.0007
+  23Na39K (J=0, ab, AD Sd)     | E_c=  76.4 V/cm | B_rot= 31.9- 43.2 T | B_dia= 67.5 T | B_CSA=  850989 T | Om_hf(q1/q0)=0.0011/0.0007
+  23Na39K (J=0, DIM)           | E_c=  41.3 V/cm | B_rot= 18.1- 24.5 T | B_dia= 50.9 T | B_CSA=  483015 T | Om_hf(q1/q0)=0.0019/0.0013
+  23Na40K (J=1, M=0, ab)       | E_c=  57.5 V/cm | B_rot= 25.2- 31.7 T | B_dia= 66.6 T | B_CSA=  375898 T | Om_hf(q1/q0)=0.0009/0.0010
+  23Na40K (J=1, M=+-1, ab)     | E_c=  66.5 V/cm | B_rot= 29.0- 36.6 T | B_dia= 73.7 T | B_CSA=  460379 T | Om_hf(q1/q0)=0.0007/0.0008
+  23Na87Rb (J=0, 12.9 us)      | E_c=  39.4 V/cm | B_rot= 13.6- 18.7 T | B_dia= 33.5 T | B_CSA=   47000 T | Om_hf(q1/q0)=0.0070/0.0048
+  23Na87Rb (J=0, 19.0 us)      | E_c=  32.5 V/cm | B_rot= 11.2- 15.4 T | B_dia= 30.4 T | B_CSA=   38727 T | Om_hf(q1/q0)=0.0085/0.0059
+  40K87Rb (J=1, static, AD)    | E_c= 119.3 V/cm | B_rot= 11.7- 12.6 T | B_dia= 38.1 T | B_CSA=   40154 T | Om_hf(q1/q0)=0.0057/0.0033
+  40K87Rb (react 360 ns, AD)   | E_c= 542.9 V/cm | B_rot= 53.4- 57.4 T | B_dia= 83.5 T | B_CSA=   40154 T | Om_hf(q1/q0)=0.0057/0.0033
+  40K87Rb (react 170 ns, AD)   | E_c= 790.0 V/cm | B_rot= 77.6- 83.5 T | B_dia=100.7 T | B_CSA=   40154 T | Om_hf(q1/q0)=0.0057/0.0033
+  87Rb133Cs (ab, Man Sd)       | E_c=   8.7 V/cm | B_rot=  6.1-  8.5 T | B_dia= 19.7 T | B_CSA=    4157 T | Om_hf(q1/q0)=0.0124/0.0078
+  87Rb133Cs (ab, AD-C Sd)      | E_c=  18.0 V/cm | B_rot=  6.1-  8.5 T | B_dia= 19.7 T | B_CSA=    4157 T | Om_hf(q1/q0)=0.0124/0.0078
+  87Rb133Cs (ab, AD-B Sd)      | E_c=  17.1 V/cm | B_rot=  6.1-  8.5 T | B_dia= 19.7 T | B_CSA=    4157 T | Om_hf(q1/q0)=0.0124/0.0078
+  87Rb133Cs (DIM, Man Sd)      | E_c=   3.2 V/cm | B_rot=  2.2-  3.1 T | B_dia= 11.9 T | B_CSA=    1529 T | Om_hf(q1/q0)=0.0338/0.0211
   23Na40K M=+-1 vertical rung (J=1,- <-> J=1,+): E_c = 68.6 V/cm
+  40K87Rb relativistic dipole sensitivity (+20..40% in d): E_c^react(360 ns) = 387.8-542.9 V/cm; (170 ns) = 564.3-790.0 V/cm
   Indirect F-breaking threshold (if Om_hf >= 1): B_F(NaK) ~ 2.37 mG, B_F(RbCs) ~ 0.045 mG
   Relativistic SO triplet admixture factor (xi_SO/Delta E_ST)^2: NaK=1.65e-04, RbCs=4.91e-02
-[PASS] Complete 5-species field hierarchy verified (direct B_c = 24-41 T NaK, 6-8.5 T RbCs; CSA > 1e3 T).
+[PASS] Complete 5-species field hierarchy verified (all S_d values directly sourced or DIM-MD computed).
 
 ==============================================================================
-SUITE 5: EXACT NON-HERMITIAN RMT+MQDT (QUANTUM LOCALIZATION & T-TILDE GOE)
+SUITE 5: NON-HERMITIAN RMT+MQDT (T-TILDE GOE, PORTER-THOMAS, & MASTER-EQ ERROR)
 ==============================================================================
-[PASS] Generalized time-reversal T_tilde = sigma_xz * T proven: max|Im(D^dag H_B D)| = 0.00e+00, <r_gap> = 0.5261 (GOE=0.5307, GUE=0.5996).
+[PASS] Generalized time-reversal T_tilde = sigma_xz * T proven: max|Im(D^dag H_B D)| = 0.00e+00, <r_gap> = 0.5261 (GOE=0.5307).
+  Exact single-channel Porter-Thomas tau_eff/tau_RRKM: z=0.25 -> 0.654 (GOE N0=60 med: 0.653), z=2.25 -> 0.461 (sat R=9 ratio = 6.35 vs exp 9.00), z=6.25 -> 0.401 (sat R=25 ratio = 15.32 vs exp 25.00).
 
-  --- s-wave C^-2=1.0 (N_recoll = 1.0) ---
-   Omega | RMT tau_eff/t0 |  RMT R_IPR | Master(loc) | Master(FGR)
-    0.00 |          1.000 |      1.000 |       1.000 |       1.000
-    0.03 |          1.131 |      0.992 |       1.007 |       1.026
-    0.10 |          1.436 |      1.277 |       1.073 |       1.272
-    0.20 |          2.137 |      1.937 |       1.308 |       1.938
-    0.50 |          2.962 |      3.359 |       4.008 |       4.517
-    1.00 |          5.134 |      5.382 |       7.046 |       7.047
-    2.00 |          6.952 |      6.096 |       8.400 |       8.400
+  === RMT vs Master Equation: J=[0, 1, 2] (R_sat=9, N0=12, dim=108, n_real=24) ===
 
-  --- p-wave C^-2=0.0037 (N_recoll = 270.3) ---
-   Omega | RMT tau_eff/t0 |  RMT R_IPR | Master(loc) | Master(FGR)
-    0.00 |          1.000 |      1.000 |       1.000 |       1.000
-    0.03 |          1.301 |      0.992 |       1.007 |       4.474
-    0.10 |          1.744 |      1.277 |       1.075 |       8.148
-    0.20 |          2.905 |      1.937 |       1.318 |       8.768
-    0.50 |          4.318 |      3.359 |       8.909 |       8.962
-    1.00 |          6.772 |      5.382 |       8.990 |       8.990
-    2.00 |          8.470 |      6.096 |       8.998 |       8.998
-[PASS] Quantum spectral localization confirmed at C^-2=0.0037, Omega=0.10: RMT=1.74, LocMaster=1.08 vs FGR=8.15 (elapsed 20.2s).
+  --- s-wave C^-2=1.0 (N_recoll = 1.0, Gamma*tau0_eff = 0.25) ---
+   Omega | RMT tau/t0 | RMT R_IPR | Master(loc) | Master(FGR) | Loc/RMT
+    0.00 |      1.000 |     1.000 |       1.000 |       1.000 |    1.00
+    0.03 |      0.936 |     0.951 |       1.007 |       1.026 |    1.08
+    0.10 |      1.160 |     1.041 |       1.073 |       1.273 |    0.92
+    0.20 |      1.192 |     1.460 |       1.309 |       1.942 |    1.10
+    0.40 |      2.514 |     2.486 |       2.719 |       3.699 |    1.08
+    0.50 |      2.161 |     3.109 |       4.017 |       4.527 |    1.86
+    0.80 |      3.949 |     4.113 |       6.313 |       6.331 |    1.60
+    1.00 |      3.509 |     5.086 |       7.054 |       7.054 |    2.01
+    2.00 |      4.551 |     5.567 |       8.403 |       8.403 |    1.85
+  -> Max Loc/RMT overshoot in onset window [0.4, 1.0]: 2.01x
+
+  --- p-wave C^-2=0.0037 (N_recoll = 270.3, Gamma*tau0_eff = 0.25) ---
+   Omega | RMT tau/t0 | RMT R_IPR | Master(loc) | Master(FGR) | Loc/RMT
+    0.00 |      1.000 |     1.000 |       1.000 |       1.000 |    1.00
+    0.03 |      1.065 |     0.951 |       1.007 |       4.474 |    0.95
+    0.10 |      1.504 |     1.041 |       1.075 |       8.148 |    0.71
+    0.20 |      1.800 |     1.460 |       1.318 |       8.768 |    0.73
+    0.40 |      3.539 |     2.486 |       3.197 |       8.941 |    0.90
+    0.50 |      3.330 |     3.109 |       8.909 |       8.962 |    2.68
+    0.80 |      5.281 |     4.113 |       8.985 |       8.985 |    1.70
+    1.00 |      5.032 |     5.086 |       8.990 |       8.990 |    1.79
+    2.00 |      5.541 |     5.567 |       8.998 |       8.998 |    1.62
+  -> Max Loc/RMT overshoot in onset window [0.4, 1.0]: 2.68x
+
+  === RMT vs Master Equation: J=[0, 1, 2, 3, 4] (R_sat=25, N0=8, dim=200, n_real=16) ===
+
+  --- s-wave C^-2=1.0 (N_recoll = 1.0, Gamma*tau0_eff = 0.25) ---
+   Omega | RMT tau/t0 | RMT R_IPR | Master(loc) | Master(FGR) | Loc/RMT
+    0.00 |      1.000 |     1.000 |       1.000 |       1.000 |    1.00
+    0.03 |      1.405 |     1.214 |       1.007 |       1.026 |    0.72
+    0.10 |      1.617 |     1.528 |       1.073 |       1.273 |    0.66
+    0.20 |      1.976 |     2.054 |       1.314 |       1.950 |    0.66
+    0.40 |      3.368 |     3.783 |       3.057 |       4.010 |    0.91
+    0.50 |      4.179 |     5.622 |       4.670 |       5.267 |    1.12
+    0.80 |      8.389 |     8.964 |       9.234 |       9.274 |    1.10
+    1.00 |      7.115 |    10.983 |      11.741 |      11.744 |    1.65
+    2.00 |      9.748 |    15.385 |      19.251 |      19.251 |    1.97
+  -> Max Loc/RMT overshoot in onset window [0.4, 1.0]: 1.65x
+
+  --- p-wave C^-2=0.0037 (N_recoll = 270.3, Gamma*tau0_eff = 0.25) ---
+   Omega | RMT tau/t0 | RMT R_IPR | Master(loc) | Master(FGR) | Loc/RMT
+    0.00 |      1.000 |     1.000 |       1.000 |       1.000 |    1.00
+    0.03 |      1.486 |     1.214 |       1.007 |       5.179 |    0.68
+    0.10 |      2.231 |     1.528 |       1.075 |      17.387 |    0.48
+    0.20 |      3.430 |     2.054 |       1.327 |      22.484 |    0.39
+    0.40 |      6.272 |     3.783 |      23.218 |      24.316 |    3.70
+    0.50 |      8.077 |     5.622 |      24.378 |      24.558 |    3.02
+    0.80 |     15.056 |     8.964 |      24.823 |      24.825 |    1.65
+    1.00 |     14.816 |    10.983 |      24.888 |      24.888 |    1.68
+    2.00 |     15.429 |    15.385 |      24.972 |      24.972 |    1.62
+  -> Max Loc/RMT overshoot in onset window [0.4, 1.0]: 3.70x
+[PASS] RMT localization & Porter-Thomas error envelope verified across J_max=2 and J_max=4 (elapsed 14.7s).
 
 ==============================================================================
-SUITE 6: FULL PHYSICAL J-MANIFOLD CROSSOVER, BESSEL LAW, & DARK SURVIVAL P(t)
+SUITE 6: FULL J-MANIFOLD CROSSOVERS (NaK, RbCs AUDIT, NaRb, p-WAVE, & B-FIELD)
 ==============================================================================
   NaK+NaK physical manifold: J=0..160 (J_cut=160.9), tau_sat=51.43 ms, E_c=72.79 V/cm
 
-  Electric crossover at Gamma = 316 s^-1 (E_sat = 152.5 V/cm):
+  NaK Electric crossover at Gamma = 316 s^-1 (E_sat = 152.5 V/cm):
     E (V/cm) |  Omega | J_Gamma | tau_eff (ms) | Bessel (ms) |   P_loss
          1.0 |   0.01 |    0.61 |       0.0065 |      0.0152 |  0.00205
         10.0 |   0.14 |    6.09 |       0.0216 |      0.2261 |  0.00679
@@ -98,7 +151,7 @@ SUITE 6: FULL PHYSICAL J-MANIFOLD CROSSOVER, BESSEL LAW, & DARK SURVIVAL P(t)
       3000.0 |  41.21 | 1826.97 |      51.1238 |     51.1787 |  0.94171
      10000.0 | 137.38 | 6089.89 |      51.4012 |     51.4062 |  0.94200
 
-  Electric crossover at Gamma = 10000 s^-1 (E_sat = 858.1 V/cm):
+  NaK Electric crossover at Gamma = 10000 s^-1 (E_sat = 858.1 V/cm):
     E (V/cm) |  Omega | J_Gamma | tau_eff (ms) | Bessel (ms) |   P_loss
          1.0 |   0.01 |    0.11 |       0.0060 |      0.0073 |  0.05644
         10.0 |   0.14 |    1.08 |       0.0080 |      0.0248 |  0.07396
@@ -112,15 +165,77 @@ SUITE 6: FULL PHYSICAL J-MANIFOLD CROSSOVER, BESSEL LAW, & DARK SURVIVAL P(t)
       3000.0 |  41.21 |  324.77 |      43.2754 |     44.5486 |  0.99769
      10000.0 | 137.38 | 1082.56 |      50.5696 |     50.7228 |  0.99803
 
-  Dark survival P(t) (Gamma = 0, NaK+NaK J=0):
-    E (V/cm) | tau_1/2 (ms) | tau_1/e (ms) | P(100 us) |  P(1 ms) | P(10 ms)
-        10.0 |      0.00416 |      0.00604 |    0.0162 |   0.0068 |   0.0005
-        30.0 |      0.00575 |      0.01225 |    0.2611 |   0.2108 |   0.1748
-        50.0 |      0.39839 |     17.35443 |    0.5549 |   0.4684 |   0.3930
-        73.0 |     17.27814 |     42.89277 |    0.7062 |   0.6342 |   0.5457
-       200.0 |     34.16778 |     51.25422 |    0.9316 |   0.9073 |   0.7717
-       411.0 |     35.32923 |     51.41945 |    0.9795 |   0.9623 |   0.8105
-      1000.0 |     35.59543 |     51.42918 |    0.9948 |   0.9776 |   0.8211
+  NaK Dark-trap stray-field breakdown (Bause nonlev G=2712, lev G=316, Gersema AOM G=2, dark chopper t_dark=0.50 ms):
+    E(V/cm) |    Om | G=2712(x) | G=316(x) |  G=10(x) |   G=2(x) | t_chop(ms) |  t1/2(ms) |  t1/e(ms)
+        0.5 |  0.01 |      1.00 |     1.02 |     1.59 |     2.65 |     0.0060 |   0.00413 |   0.00596
+        1.0 |  0.01 |      1.01 |     1.09 |     2.48 |     3.49 |     0.0060 |   0.00413 |   0.00596
+        2.0 |  0.03 |      1.05 |     1.33 |     3.40 |     3.94 |     0.0063 |   0.00413 |   0.00596
+        5.0 |  0.07 |      1.26 |     2.33 |     4.46 |     5.96 |     0.0080 |   0.00414 |   0.00598
+       10.0 |  0.14 |      1.88 |     3.63 |     7.91 |    10.80 |     0.0128 |   0.00416 |   0.00604
+       20.0 |  0.27 |      4.76 |    23.46 |   573.37 |  2242.64 |     0.0308 |   0.00430 |   0.00638
+       30.0 |  0.41 |     21.29 |   136.17 |  2550.96 |  5819.25 |     0.1292 |   0.00575 |   0.01225
+       50.0 |  0.69 |     69.79 |   437.01 |  5128.94 |  7587.00 |     0.3508 |   0.39838 |  17.35442
+       73.0 |  1.00 |    134.18 |   843.99 |  6548.17 |  8111.89 |     0.6229 |  17.27811 |  42.89250
+      200.0 |  2.75 |    753.83 |  3715.91 |  8277.49 |  8556.30 |     3.2106 |  34.16778 |  51.25400
+      411.0 |  5.65 |   2364.92 |  6553.38 |  8543.06 |  8611.67 |    10.5155 |  35.32898 |  51.41884
+     1000.0 | 13.74 |   5916.75 |  8189.48 |  8614.36 |  8626.07 |    30.7199 |  35.59540 |  51.42857
+  NaK exact thresholds: E_FGR (W_01*tau0=1, Om=0.3676) = 26.76 V/cm; E_10%(G=1e4/2712/316) = 5.32 / 3.00 / 1.05 V/cm; E(tau_chop=0.35/1.0 ms) = 49.9 / 98.8 V/cm
+
+  RbCs Electric Crossover (Man S_d = 39264 a.u., tau0=253 us, R_sat=38382, E_c=8.71 V/cm, E_FGR=3.20 V/cm, E[tau_chop=0.53 ms]=4.48 V/cm):
+    E(V/cm) |    Om | G=1e4(x) | G=1500(x) | G=316(x) |  G=10(x) | t_chop(ms) |   t1/2(ms)
+        0.0 |  0.00 |     1.00 |      1.00 |     1.00 |     1.00 |     0.2530 |     0.1754
+        1.0 |  0.11 |     1.03 |      1.08 |     1.19 |     2.99 |     0.2558 |     0.1763
+        2.0 |  0.23 |     1.14 |      1.36 |     1.79 |     7.00 |     0.2652 |     0.1797
+        3.0 |  0.34 |     1.30 |      2.03 |     3.81 |    53.55 |     0.3058 |     0.1970
+        4.0 |  0.46 |     1.52 |      3.21 |     8.44 |   144.54 |     0.4435 |     0.3358
+        5.0 |  0.57 |     1.79 |      4.64 |    13.80 |   242.24 |     0.6260 |     2.1537
+        7.0 |  0.80 |     2.42 |      7.68 |    24.83 |   455.50 |     0.9838 |   175.4113
+        8.7 |  1.00 |     3.04 |     10.55 |    35.34 |   669.06 |     1.3007 |  2418.8339
+       10.0 |  1.15 |     3.56 |     12.99 |    44.35 |   855.10 |     1.5653 |  3809.9154
+       15.0 |  1.72 |     5.96 |     24.31 |    86.98 |  1747.74 |     2.7811 |  5728.2798
+       18.0 |  2.07 |     7.67 |     32.52 |   118.38 |  2406.90 |     3.6555 |  6090.0743
+
+  RbCs Electric Crossover (Aymar-Dulieu C S_d = 9204 a.u., tau0=253 us, R_sat=38382, E_c=17.99 V/cm, E_FGR=6.61 V/cm, E[tau_chop=0.53 ms]=9.25 V/cm):
+    E(V/cm) |    Om | G=1e4(x) | G=1500(x) | G=316(x) |  G=10(x) | t_chop(ms) |   t1/2(ms)
+        0.0 |  0.00 |     1.00 |      1.00 |     1.00 |     1.00 |     0.2530 |     0.1754
+        1.0 |  0.06 |     1.01 |      1.02 |     1.05 |     1.83 |     0.2536 |     0.1756
+        2.0 |  0.11 |     1.03 |      1.08 |     1.18 |     2.93 |     0.2556 |     0.1763
+        3.0 |  0.17 |     1.07 |      1.18 |     1.41 |     3.91 |     0.2591 |     0.1775
+        4.0 |  0.22 |     1.13 |      1.33 |     1.74 |     6.17 |     0.2644 |     0.1794
+        5.0 |  0.28 |     1.20 |      1.58 |     2.32 |    19.42 |     0.2737 |     0.1830
+        7.0 |  0.39 |     1.38 |      2.44 |     5.39 |    86.60 |     0.3486 |     0.2220
+        8.7 |  0.48 |     1.58 |      3.50 |     9.57 |   165.09 |     0.4811 |     0.4415
+       10.0 |  0.56 |     1.74 |      4.41 |    12.95 |   226.57 |     0.5968 |     1.5409
+       15.0 |  0.83 |     2.51 |      8.10 |    26.37 |   486.32 |     1.0310 |   321.6156
+       18.0 |  1.00 |     3.04 |     10.58 |    35.44 |   671.08 |     1.3036 |  2439.5532
+
+  RbCs Electric Crossover (Aymar-Dulieu B S_d = 10171 a.u., tau0=253 us, R_sat=38382, E_c=17.11 V/cm, E_FGR=6.29 V/cm, E[tau_chop=0.53 ms]=8.80 V/cm):
+    E(V/cm) |    Om | G=1e4(x) | G=1500(x) | G=316(x) |  G=10(x) | t_chop(ms) |   t1/2(ms)
+        0.0 |  0.00 |     1.00 |      1.00 |     1.00 |     1.00 |     0.2530 |     0.1754
+        1.0 |  0.06 |     1.01 |      1.02 |     1.05 |     1.89 |     0.2537 |     0.1756
+        2.0 |  0.12 |     1.04 |      1.08 |     1.20 |     3.03 |     0.2559 |     0.1764
+        3.0 |  0.18 |     1.08 |      1.20 |     1.45 |     4.09 |     0.2598 |     0.1777
+        4.0 |  0.23 |     1.14 |      1.38 |     1.83 |     7.59 |     0.2658 |     0.1799
+        5.0 |  0.29 |     1.22 |      1.66 |     2.55 |    25.05 |     0.2779 |     0.1846
+        7.0 |  0.41 |     1.42 |      2.65 |     6.21 |   102.71 |     0.3728 |     0.2408
+        8.7 |  0.51 |     1.63 |      3.81 |    10.73 |   186.07 |     0.5204 |     0.6476
+       10.0 |  0.58 |     1.81 |      4.77 |    14.28 |   251.16 |     0.6425 |     2.6004
+       15.0 |  0.88 |     2.64 |      8.72 |    28.60 |   531.35 |     1.0989 |   708.5944
+       18.0 |  1.05 |     3.22 |     11.39 |    38.44 |   732.84 |     1.3922 |  3003.3776
+
+  NaRb Electric Crossover (tau0=19.0 us, scaled R_sat=11215, S_d=37582 a.u., E_c=32.48 V/cm, Gersema t_dark=0.67 ms):
+  NaRb exact thresholds: E_FGR=11.94 V/cm; E_10%(G=1e4/316)=3.52/0.83 V/cm; E(tau_chop=1.2/4.0 ms)=38.0/79.8 V/cm
+    E(V/cm) |    Om | G=1e4(x) | G=316(x) |  G=10(x) |   G=2(x) | t_chop(ms) |   t1/2(ms)
+        0.0 |  0.00 |     1.00 |     1.00 |     1.00 |     1.00 |     0.0190 |     0.0132
+        0.5 |  0.02 |     1.00 |     1.04 |     1.83 |     2.97 |     0.0191 |     0.0132
+        1.0 |  0.03 |     1.01 |     1.14 |     2.82 |     3.70 |     0.0195 |     0.0132
+        2.0 |  0.06 |     1.03 |     1.50 |     3.72 |     4.49 |     0.0212 |     0.0132
+        5.0 |  0.15 |     1.20 |     2.86 |     6.84 |     9.82 |     0.0315 |     0.0133
+       10.0 |  0.31 |     2.10 |    15.27 |   351.53 |  1511.39 |     0.0773 |     0.0141
+       15.0 |  0.46 |     4.79 |    69.02 |  1404.71 |  4572.23 |     0.2608 |     0.0258
+       20.0 |  0.62 |     8.28 |   131.53 |  2454.46 |  6468.92 |     0.4510 |     0.3444
+       32.5 |  1.00 |    17.83 |   312.78 |  4781.32 |  8815.13 |     0.9434 |    68.0869
+       50.0 |  1.54 |    35.30 |   658.45 |  7129.11 | 10056.67 |     1.8502 |   122.5986
 
   Fermionic p-wave 23Na40K (J_init=1, Gamma=316 s^-1): M=0 vs M=+-1 double ladder:
     -- bare C^-2=1 (tau1=17.9 us) --
@@ -139,24 +254,24 @@ SUITE 6: FULL PHYSICAL J-MANIFOLD CROSSOVER, BESSEL LAW, & DARK SURVIVAL P(t)
   Combined Magnetic Crossover (Rotational Zeeman Delta J=+-1 + Diamagnetic Delta J=+-2, Gamma=316 s^-1):
   --- 23Na39K (tau_0=5.96 us, R_sat=8629, tau_sat=51.4 ms) ---
     B=  0.01 T: rot=   0.0060 ms, dia=   0.0060 ms, combined=   0.0060 ms
-    B=  1.00 T: rot=   0.0086 ms, dia=   0.0060 ms, combined=   0.0086 ms
-    B=  6.00 T: rot=   0.0297 ms, dia=   0.0061 ms, combined=   0.0298 ms
-    B= 10.00 T: rot=   0.3170 ms, dia=   0.0069 ms, combined=   0.3208 ms
-    B= 20.00 T: rot=   2.3390 ms, dia=   0.0162 ms, combined=   2.4040 ms
-    B= 30.00 T: rot=   4.7712 ms, dia=   0.0333 ms, combined=   5.0588 ms
-    B= 50.00 T: rot=  10.9214 ms, dia=   1.3910 ms, combined=  12.5202 ms
-    B=100.00 T: rot=  26.3091 ms, dia=  12.6076 ms, combined=  33.4811 ms
-  --- 87Rb133Cs (tau_0=253.0 us, R_sat=38191, tau_sat=9662.3 ms) ---
+    B=  1.00 T: rot=   0.0084 ms, dia=   0.0060 ms, combined=   0.0084 ms
+    B=  6.00 T: rot=   0.0283 ms, dia=   0.0061 ms, combined=   0.0285 ms
+    B= 10.00 T: rot=   0.2716 ms, dia=   0.0070 ms, combined=   0.2755 ms
+    B= 20.00 T: rot=   2.1958 ms, dia=   0.0169 ms, combined=   2.2685 ms
+    B= 30.00 T: rot=   4.5076 ms, dia=   0.0357 ms, combined=   4.8299 ms
+    B= 50.00 T: rot=  10.3765 ms, dia=   1.5761 ms, combined=  12.1851 ms
+    B=100.00 T: rot=  25.4575 ms, dia=  13.2630 ms, combined=  33.5898 ms
+  --- 87Rb133Cs (tau_0=253.0 us, R_sat=38382, tau_sat=9710.8 ms) ---
     B=  0.01 T: rot=   0.2530 ms, dia=   0.2530 ms, combined=   0.2530 ms
-    B=  1.00 T: rot=   0.3522 ms, dia=   0.2530 ms, combined=   0.3522 ms
-    B=  6.00 T: rot=   8.7276 ms, dia=   0.2790 ms, combined=   8.8301 ms
-    B= 10.00 T: rot=  20.2707 ms, dia=   0.4810 ms, combined=  20.9878 ms
-    B= 20.00 T: rot=  66.1973 ms, dia=   8.7388 ms, combined=  76.1891 ms
-    B= 30.00 T: rot= 134.2540 ms, dia=  34.7301 ms, combined= 180.4273 ms
-    B= 50.00 T: rot= 329.9958 ms, dia= 208.4665 ms, combined= 636.4529 ms
-    B=100.00 T: rot=1103.3070 ms, dia=1890.7113 ms, combined=3814.5290 ms
-[PASS] Full physical J-manifold crossover, closed-form Bessel law, p-wave double ladder, and combined B-field verified.
+    B=  1.00 T: rot=   0.3523 ms, dia=   0.2530 ms, combined=   0.3523 ms
+    B=  6.00 T: rot=   8.7387 ms, dia=   0.2804 ms, combined=   8.8467 ms
+    B= 10.00 T: rot=  20.2974 ms, dia=   0.4973 ms, combined=  21.0527 ms
+    B= 20.00 T: rot=  66.2879 ms, dia=   9.1301 ms, combined=  76.8063 ms
+    B= 30.00 T: rot= 134.4415 ms, dia=  36.3416 ms, combined= 183.0143 ms
+    B= 50.00 T: rot= 330.4734 ms, dia= 218.3111 ms, combined= 652.2697 ms
+    B=100.00 T: rot=1105.1386 ms, dia=1953.9454 ms, combined=3915.4526 ms
+[PASS] Full physical J-manifold crossovers (NaK, RbCs audit, NaRb, p-wave double ladder, B-field) verified.
 
 ==============================================================================
-ALL 6 VERIFICATION SUITES PASSED SUCCESSFULLY in 173.3s!
+ALL 6 VERIFICATION SUITES PASSED SUCCESSFULLY in 66.1s!
 ==============================================================================

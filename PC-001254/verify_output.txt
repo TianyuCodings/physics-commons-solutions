@@ -1,86 +1,121 @@
 === SUITE 1: KOK (2011) SIZE-RANGE HARMONIZATION ===
-  PM2.5=0.07124, PM10=0.72835 (>10um missing=27.17%), PM20=0.99812 (>20um missing=0.19%)
-  Exact harmonization factor PM20/PM10 = 1.37038 (PM10/PM20 = 0.72972)
+  PM2.5=0.07124, PM10=0.72835 (>10um missing=27.17%), PM20=0.99812 (>20um missing=0.19%), PM30=1.00000
+  Harmonization factor PM20/PM10 = 1.37038 (PM10/PM20 = 0.72972)
 
-=== SUITE 2: PART (i) OBSERVATIONALLY CONSTRAINED >60N EMISSION BUDGET ===
-  Pathway A (Top-Down 6-site inversion, WRF-Chem-Polar operator):
-    alpha_pan = 0.637 (stat sigma_ln=0.323, with sys 0.25 -> total sigma_ln=0.408)
-    PM20 = 21.6 Tg/yr | 68% CI [14.3, 32.4] | 95% CI [9.7, 48.0]
-    PM10 = 15.7 Tg/yr | 68% CI [10.5, 23.7] | 95% CI [7.1, 35.0]
-    Leave-one-out PM20 median range: 17.6–24.6 Tg/yr
+=== SUITE 2: LITERATURE-INFORMED SEMI-EMPIRICAL >60N BUDGET & PRIOR SENSITIVITY ===
+  Regional Synthesis Breakdown (Non-Siberian 6 Regions, PM20 Tg/yr):
+    Iceland       :  4.30 [68%:  2.93- 6.32] (sig=0.385) | Tier 1: FLEXDUST 27-yr + station/res spread
+    Canada        :  4.88 [68%:  3.07- 7.76] (sig=0.464) | Tier 2: WRF-NEW scaled to Alert + CampCentury
+    Alaska        :  1.22 [68%:  0.65- 2.29] (sig=0.633) | Tier 2: A * measured Bellamy DV flux * Nd
+    Greenland     :  0.71 [68%:  0.28- 1.79] (sig=0.920) | Tier 3: 90% bracket [WRF-NEW, CAM-ATRAS PM20eq]
+    Fennoscandia  :  0.14 [68%:  0.07- 0.29] (sig=0.700) | Tier 3: geom mean(WRF-NEW, UKESM1), sig=0.70
+    Svalbard      :  0.09 [68%:  0.04- 0.23] (sig=0.922) | Tier 3: 90% bracket [0.02, CAM-ATRAS_PM20/10]
+  Non-Siberian 6-region subtotal (PM20, incl. sys 0.25): 12.47 [68%: 8.67-18.06 | 95%: 6.10-25.90] Tg/yr
+  Non-Siberian 6-region subtotal (PM10, incl. sys 0.25): 9.10 [68%: 6.32-13.18] Tg/yr
 
-  Pathway B (7-Region Hierarchical Synthesis, N=300,000 MC):
-    Iceland       :  4.60 [ 3.25,  6.50] Tg/yr PM20 ( 3.36 PM10)
-    Canada        :  4.88 [ 3.08,  7.74] Tg/yr PM20 ( 3.56 PM10)
-    Greenland     :  1.40 [ 0.73,  2.67] Tg/yr PM20 ( 1.02 PM10)
-    Alaska        :  1.20 [ 0.67,  2.13] Tg/yr PM20 ( 0.87 PM10)
-    Svalbard      :  0.08 [ 0.04,  0.16] Tg/yr PM20 ( 0.06 PM10)
-    Fennoscandia  :  0.15 [ 0.07,  0.30] Tg/yr PM20 ( 0.11 PM10)
-    N_Eurasia     : 10.41 [ 6.02, 17.96] Tg/yr PM20 ( 7.60 PM10)
-    Non-Siberian >60N (PM20, incl. sys): 13.30 [68%: 9.39–18.97 | 95%: 6.71–26.88] Tg/yr
-    Pan-Arctic PM20 (stat only):         24.43 [68%: 18.72–32.77 | 95%: 14.69–45.56] Tg/yr
-    Pan-Arctic PM20 (stat + sys 0.25):   24.58 [68%: 17.03–36.10 | 95%: 12.06–53.68] Tg/yr
-    Pan-Arctic PM10 (stat + sys 0.25):   17.94 [68%: 12.43–26.34 | 95%: 8.80–39.17] Tg/yr
-    Siberian share of regional statistical variance: 80.5%
-    Pathway A vs Pathway B consistency: 21.6 vs 24.6 Tg/yr (0.32 sigma)
+  Siberian Prior-Sensitivity Sweep & Pan-Arctic (>60N) Synthesis (PM20 Tg/yr, incl. sys 0.25):
+    Low prior (UKESM1=2.80, sig=0.80)         : Sib= 4.73 (sig=0.67) -> Tot=18.01 [68%: 12.47-26.30 | 95%:  8.79-38.58] | SibVar=59.5%
+    Flat log-prior (Zeppelin+Villum only)     : Sib= 8.89 (sig=0.86) -> Tot=22.63 [68%: 14.66-37.25 | 95%:  9.90-67.80] | SibVar=92.8%
+    Ref wide (3-mod geom=10.70, sig=1.05)     : Sib= 9.99 (sig=0.63) -> Tot=23.42 [68%: 15.81-35.57 | 95%: 10.92-55.49] | SibVar=84.2%
+    Ref mid  (3-mod geom=10.70, sig=0.80)     : Sib=10.25 (sig=0.55) -> Tot=23.59 [68%: 16.19-34.93 | 95%: 11.36-52.29] | SibVar=79.1%
+    Prior-only (no WRF update, 10.70/1.05)    : Sib=10.70 (sig=1.05) -> Tot=24.68 [68%: 15.08-46.38 | 95%:  9.95-103.69] | SibVar=98.1%
+    High prior (WRF-NEW=22.65, sig=0.80)      : Sib=14.34 (sig=0.55) -> Tot=27.76 [68%: 18.73-42.01 | 95%: 13.00-64.85] | SibVar=88.1%
+  Reference Pan-Arctic PM20 (Ref wide prior): 23.4 [68%: 15.8-35.6 | 95%: 10.9-55.5] Tg/yr
+  Reference Pan-Arctic PM10 (Ref wide prior): 17.1 [68%: 11.5-26.0 | 95%: 8.0-40.5] Tg/yr
+  Full Siberian-prior sensitivity envelope (data-updated priors): median 18.0-27.8 Tg/yr | 68% envelope 12.5-42.0 Tg/yr PM20
 
-=== SUITE 3: TWO-LEVEL QUANTITATIVE MODEL DISCRIMINATION ===
-  Pan-Arctic PM20 log-posterior (incl. sys): exp(mu)=24.80 Tg/yr, sigma_ln=0.381
-    WRF-OLD / CESM2.2 / CAMS (0 Tg/yr)  : PM20=  0.01 | z=-20.54 | p=0
-    UKESM1 N96 (135 km, native)         : PM20= 11.02 | z= -2.13 | p=0.03304
-    UKESM1 N216 (60 km, native)         : PM20= 19.84 | z= -0.59 | p=0.5576
-    UKESM1 N512 (25 km, native)         : PM20= 30.61 | z= +0.55 | p=0.5802
-    WRF-Chem-Polar NEW (100 km, PM20)   : PM20= 33.85 | z= +0.82 | p=0.4136
-    FLEXDUST (Groot Zwaaftink 2016)     : PM20= 48.00 | z= +1.74 | p=0.08267
-    CAM-ATRAS (Ren/Kawai 2026, PM20eq)  : PM20= 59.65 | z= +2.31 | p=0.02108
-    E3SMv1 HLD_half (Shi 2022, PM20eq)  : PM20= 98.67 | z= +3.63 | p=0.0002845
-    E3SMv1 CTRL (Shi 2022, PM20eq)      : PM20=197.33 | z= +5.45 | p=5.021e-08
-  Level-2 Strictly Non-Zero Regional Vector chi^2 Tests:
-    UKESM1 N512 (native, 4 nonzero: Ice/Can/Gr/AK)  : chi2= 102.6 (dof=4, p=2.77e-21, 9.5sigma) | z=[-7.9, 3.26, -4.06, -3.62]
-    CAM-ATRAS (PM20eq, 4 nonzero: Ice/Can/Gr/Sval)  : chi2= 225.2 (dof=4, p=1.39e-47, 14.5sigma) | z=[-13.52, 3.66, 0.88, 5.31]
-    WRF-Chem-NEW (PM20, all 5: Ice/Can/Gr/AK/Sval)  : chi2=  25.2 (dof=5, p=1.29e-04, 3.8sigma) | z=[-3.07, 1.23, -3.03, -2.25, 0.0]
+  Dependent Single-Model Check (6-site WRF-Chem-Polar uniform scaling; NOT independent):
+    alpha_pan = 0.637 (stat=0.323, tot=0.408)
+    PM20 = 21.6 [68%: 14.3-32.4 | 95%: 9.7-48.0] Tg/yr (LOO range 17.6-24.6; 7-site incl. GRIP=21.5)
 
-=== SUITE 4: UKESM1 N96->N512 SUB-GRID PARAMETERIZATION & BELLAMY TOWER ===
+=== SUITE 3: SIZE-HARMONIZED & REGIONAL MODEL COMPARISON (NO SIGNIFICANCE TESTS) ===
+  Reference PM20 synthesis: 23.4 (68% 15.8-35.6, 95% 10.9-55.5); Siberian-prior 68% envelope: 12.5-42.0 Tg/yr
+    WRF-OLD / CESM2.2 / CAMS (0 HLD)    :   0.00 Tg/yr | zero HLD (obs underpredicted 2x-140x at Arctic sites)
+    UKESM1 N96 (135 km, native)         :  11.02 Tg/yr | below 68% prior-sensitivity envelope
+    UKESM1 N216 (60 km, native)         :  19.84 Tg/yr | within 68% prior-sensitivity envelope
+    UKESM1 N512 (25 km, native)         :  30.61 Tg/yr | within 68% prior-sensitivity envelope
+    WRF-Chem-Polar NEW (100 km, PM20)   :  33.84 Tg/yr | within 68% prior-sensitivity envelope
+    FLEXDUST (Groot Zwaaftink 2016)     :  48.00 Tg/yr | above 68% envelope, within ref 95% CI
+    CAM-ATRAS (Ren 2026, PM20eq)        :  59.69 Tg/yr | above ref 95% CI (near high-prior upper tail)
+    E3SMv1 HLD_half (Shi 2022, PM20eq)  :  98.67 Tg/yr | well above all synthesis & prior-sensitivity 95% CIs
+    E3SMv1 CTRL (Shi 2022, PM20eq)      : 197.33 Tg/yr | well above all synthesis & prior-sensitivity 95% CIs
+  Direct Arctic Station Obs / Model Concentration Ratios (Marelle et al. 2026 CSVs):
+    Storhofdi-Heimaey : obs=9.000 | WRF-NEW=9.643 (1.07x) | WRF-OLD=0.253 (0.03x) | CESM2.2=0.145 (0.016x) | CAMS=0.127 (0.014x)
+    Alert             : obs=1.550 | WRF-NEW=2.234 (1.44x) | WRF-OLD=0.151 (0.10x) | CESM2.2=0.011 (0.007x) | CAMS=0.032 (0.021x)
+    Zeppelin          : obs=0.527 | WRF-NEW=1.108 (2.10x) | WRF-OLD=0.128 (0.24x) | CESM2.2=0.018 (0.034x) | CAMS=0.013 (0.025x)
+    Villum/Nord       : obs=0.328 | WRF-NEW=0.307 (0.94x) | WRF-OLD=0.150 (0.46x) | CESM2.2=0.016 (0.049x) | CAMS=0.054 (0.165x)
+  Regional Emissions Comparison (Tg/yr PM20 / native for UKESM1) vs Synthesis Medians:
+    Region         |  Synth | UKESM N512 | CAM-ATRAS* |    WRF-NEW
+    Iceland        |   4.30 |      0.154 |      0.011 |      1.227
+    Canada         |   4.88 |     27.254 |     32.933 |      9.323
+    Greenland      |   0.71 |      0.083 |      3.242 |      0.157
+    Alaska         |   1.22 |      0.125 |      0.000 |      0.305
+    Svalbard       |   0.09 |      0.000 |      4.159 |      0.077
+    Fennoscandia   |   0.14 |      0.194 |      0.000 |      0.105
+    N_Eurasia      |   9.99 |      2.795 |     19.347 |     22.651
+
+=== SUITE 4: UKESM1 N96->N512 SUB-GRID SENSITIVITY & BELLAMY TOWER AUDIT ===
   Exact N96->N512 July 2008 (>60N): 4.524 -> 12.559 Tg (ratio=2.776x)
-    Decomposition: LR-active cells 4.523 -> 6.192 Tg (1.369x, 20.8% of jump)
-                   LR-inactive cells 0.000 -> 6.367 Tg (50.7% of N512 total, 79.2% of jump)
-  Zero-free-parameter Gauss-Hermite sub-grid test on N96 (target N512 = 12.56 Tg, 2.78x):
-    Grid-mean N96 (CV=0):           4.52 Tg (1.00x) | act=2.39, new=2.13 | r_N512=0.530
-    + u* PDF (CV_u=0.28):           8.41 Tg (1.86x) | act=3.72, new=4.69 | r_N512=0.565
-    + u* & sm PDF (0.28, 0.29):     8.99 Tg (1.99x) | act=3.68, new=5.31 | r_N512=0.576
-    + dry/windy corr (rho=-0.3):    9.74 Tg (2.16x) | act=3.85, new=5.89 | r_N512=0.574 (77.5% of N512)
-  Bellamy (2026) 30-min A'ay Chu valley (N=1537):
+    LR-active cells  : 4.523 -> 6.192 Tg (1.369x, 20.8% of jump)
+    LR-inactive cells: 0.000 -> 6.367 Tg (50.7% of N512 total, 79.2% of jump)
+  Gauss-Hermite sub-grid sensitivity on coarse N96 (target N512 = 12.56 Tg, 2.78x):
+    Grid-mean N96 (CV=0)                                :  4.52 Tg (1.00x, 36.0% of N512) | act=2.39, new=2.13 | r=0.530
+    Measured positive-land spatial (0.142,0.148,-0.06)  :  5.76 Tg (1.27x, 45.9% of N512) | act=2.77, new=3.00 | r=0.562
+    Representative sub-grid (0.28, 0.29, rho=0)         :  8.99 Tg (1.99x, 71.6% of N512) | act=3.68, new=5.31 | r=0.576
+    Representative + dry/windy (0.28, 0.29, -0.3)       :  9.74 Tg (2.15x, 77.5% of N512) | act=3.85, new=5.89 | r=0.574
+    Measured all-land incl. ice/coast (0.318,0.325)     : 10.28 Tg (2.27x, 81.9% of N512) | act=4.06, new=6.22 | r=0.575
+
+  Bellamy et al. (2026) Observed DV Tower Flux vs. WRF-Chem Table 6 Simulated Totals:
+    OBSERVED DV tower (0.25-9.81 um, Fd_2019.csv, s01 12 d May 2019):     0.05573 kg/m2 = 4643.8 kg km-2 d-1 (active-row mean u*=0.284 m/s)
+    OBSERVED DV tower (0.25-9.81 um, Fd_2021.csv, s02 16 d Jun-Jul 2021): 0.11004 kg/m2 = 6877.5 kg km-2 d-1 (active-row mean u*=0.306 m/s, +48.1% vs May!)
+    OBSERVED combined 28 d: 0.16577 kg/m2 = 5920.2 kg km-2 d-1 PM10 (= 8113.0 PM20eq; paper reports 0.166 kg/m2 & 5.9e3 kg km-2 d-1)
+    WRF-Chem Table 6 SIMULATED (domain d01, NOT obs): s01=449.35, s02=155.67, s03=260.68 t/d
+  Bellamy 30-min A'ay Chu valley tower intermittency (N=1537):
     u* = 0.284 +/- 0.124 m/s (CV=0.437; Weibull k=2.455, scale=0.321)
-    Power law (u*>=0.22): Fd ~ u*^5.88 (r=0.718) | MB fit: u*_t=0.215 m/s
-    Temporal Jensen amplification: MB=2.14x | pure u*^3=1.60x | empirical u*^5.88=5.90x
+    Power law (u*>=0.22): Fd ~ u*^5.88 (r=0.718) | MB u*_t=0.215 m/s
+    Temporal Jensen amplification: MB=2.14x | u*^3=1.60x | empirical=5.90x
 
-=== SUITE 5: SEASONAL PHASE AUDIT & TWO-REGIME THREE-GATE MODEL TEST ===
-  St. Elias Table 6 check (May : Jun18-Jul3 : Sep): obs=[1.0, 0.35, 0.58] vs Three-Gate=[1.0, 0.35, 0.7]
+=== SUITE 5: CONTROLLED SEASONAL ABLATIONS & LEAVE-ONE-SITE-OUT VALIDATION ===
+  (a) One-Change-at-a-Time Ablation of Previous Site-Tuned Alert Model (reproducing Reviewer Point 2):
+    Full previous Alert (m_fr=10.5, du=.25, a=.75)  : r12=+0.873 | r_MJJASO=+0.903 | RMSE=0.51 | SON/JJA=1.88
+    Drop ONLY inund (alpha=0)                       : r12=+0.772 | r_MJJASO=+0.783 | RMSE=0.67 | SON/JJA=1.37
+    Drop inund + snow (keep Alert wind)             : r12=+0.685 | r_MJJASO=+0.895 | RMSE=0.76 | SON/JJA=1.83
+    Drop ONLY late freeze (m_fr=9.0)                : r12=+0.299 | r_MJJASO=+0.030 | RMSE=1.10 | SON/JJA=0.78
+    Drop ONLY wind amp (delta_u=0.00)               : r12=+0.706 | r_MJJASO=+0.675 | RMSE=0.75 | SON/JJA=1.23
+    Prev confounded ctrl (m_fr=9, du=.1, a=0)       : r12=-0.138 | r_MJJASO=-0.854 | RMSE=1.30 | SON/JJA=0.46
+  (a2) One-Change-at-a-Time Ablation of Previous Site-Tuned Villum Model:
+    Full previous Villum (alpha=0.65)               : r12=+0.931 | r_MJJASO=+0.927 | RMSE=0.063 | SON/JJA=0.75
+    Drop ONLY inund (alpha=0.00)                    : r12=+0.923 | r_MJJASO=+0.927 | RMSE=0.066 | SON/JJA=0.63
+    Drop inund + snow (keep wind)                   : r12=+0.529 | r_MJJASO=-0.031 | RMSE=0.151 | SON/JJA=1.12
 
-  Receptor Timing Test — EBAS Alert (82.5N, 1980-1995, N=732; obs SON/JJA=3.17):
-    Model 1a: UKESM1 N512 (Jul-Aug) + LLD     : r12=-0.281 | r_MJJASO=-0.611 | RMSE=1.37 | SON/JJA=0.49 | HLD= 2.9%
-    Model 1b: CAM-ATRAS (Jul-Aug) + LLD       : r12=-0.282 | r_MJJASO=-0.783 | RMSE=1.36 | SON/JJA=0.44 | HLD=10.5%
-    Model 2: Sub-grid wind ONLY (no inund)    : r12=-0.138 | r_MJJASO=-0.854 | RMSE=1.30 | SON/JJA=0.46 | HLD=25.8%
-    Model 3: Three-Gate (snow+inund+wind)     : r12=+0.873 | r_MJJASO=+0.903 | RMSE=0.51 | SON/JJA=1.88 | HLD=52.2%
+  (b) Fixed Shared-Parameter Ablation Across Alert, Villum, Zeppelin (zero gate tuning):
+    UKESM1 N512 (Canada) + LLD            | mean_nR=0.696 | Aler:r12=-0.28/r6=-0.61/nR=0.88 | Vill:r12=+0.59/r6=+0.30/nR=0.54 | Zepp:r12=+0.17/r6=+0.51/nR=0.66
+    CAM-ATRAS (surface) + LLD             | mean_nR=0.666 | Aler:r12=-0.28/r6=-0.78/nR=0.87 | Vill:r12=+0.71/r6=+0.50/nR=0.46 | Zepp:r12=+0.17/r6=+0.51/nR=0.66
+    Full 3-Gate (snow+wind+inund)         | mean_nR=0.510 | Aler:r12=+0.68/r6=+0.64/nR=0.51 | Vill:r12=+0.82/r6=+0.65/nR=0.36 | Zepp:r12=+0.16/r6=+0.51/nR=0.66
+    No inund (snow+wind, alpha=0)         | mean_nR=0.522 | Aler:r12=+0.55/r6=+0.40/nR=0.59 | Vill:r12=+0.87/r6=+0.81/nR=0.32 | Zepp:r12=+0.17/r6=+0.51/nR=0.66
+    Wind seasonality only (no snow/in)    | mean_nR=0.548 | Aler:r12=+0.72/r6=+0.84/nR=0.47 | Vill:r12=+0.43/r6=-0.15/nR=0.57 | Zepp:r12=-0.03/r6=+0.79/nR=0.60
+    Snow + inund only (delta_u=0)         | mean_nR=0.529 | Aler:r12=+0.47/r6=+0.22/nR=0.63 | Vill:r12=+0.89/r6=+0.85/nR=0.29 | Zepp:r12=+0.17/r6=+0.51/nR=0.66
+    Snow window only (du=0, alpha=0)      | mean_nR=0.589 | Aler:r12=+0.16/r6=-0.68/nR=0.75 | Vill:r12=+0.83/r6=+0.69/nR=0.36 | Zepp:r12=+0.17/r6=+0.51/nR=0.66
+    Early freeze (m_fr=9.0, +wind+in.)    | mean_nR=0.553 | Aler:r12=+0.16/r6=-0.22/nR=0.75 | Vill:r12=+0.92/r6=+0.91/nR=0.24 | Zepp:r12=+0.17/r6=+0.51/nR=0.66
 
-  Receptor Timing Test — EBAS Villum/Nord (81.6N, 1995-2000, N=284; obs SON/JJA=0.78):
-    Model 1a: UKESM1 N512 (Jul-Aug) + LLD     : r12=+0.593 | r_MJJASO=+0.297 | RMSE=0.15 | SON/JJA=0.28 | HLD=24.9%
-    Model 1b: CAM-ATRAS (Jul-Aug) + LLD       : r12=+0.713 | r_MJJASO=+0.500 | RMSE=0.13 | SON/JJA=0.33 | HLD=29.8%
-    Model 3: Three-Gate (snow+inund+wind)     : r12=+0.931 | r_MJJASO=+0.927 | RMSE=0.06 | SON/JJA=0.75 | HLD=39.9%
+  (c) Joint Shared-Parameter Fit & LOSO Cross-Validation — 2-site (Alert, Villum):
+    V0_LLD_only         (k=0): Joint nR=0.792 r12=-0.013 | LOSO nR=0.792 r12=-0.013 (Aler:r12=-0.26/nR=0.88, Vill:r12=+0.23/nR=0.70)
+    V1_Snow_only        (k=2): Joint nR=0.432 r12=+0.749 | LOSO nR=0.584 r12=+0.477 (Aler:r12=+0.24/nR=0.73, Vill:r12=+0.72/nR=0.44)
+    V2_Wind_only        (k=2): Joint nR=0.441 r12=+0.739 | LOSO nR=0.571 r12=+0.513 (Aler:r12=+0.47/nR=0.61, Vill:r12=+0.56/nR=0.53)
+    V3_Snow+Wind        (k=4): Joint nR=0.408 r12=+0.771 | LOSO nR=0.652 r12=+0.344 (Aler:r12=+0.26/nR=0.72, Vill:r12=+0.43/nR=0.58)
+    V4_Snow+Inund       (k=4): Joint nR=0.403 r12=+0.769 | LOSO nR=0.649 r12=+0.351 (Aler:r12=+0.25/nR=0.73, Vill:r12=+0.46/nR=0.57)
+    V5_Snow+Wind+Inund  (k=6): Joint nR=0.403 r12=+0.769 | LOSO nR=0.662 r12=+0.319 (Aler:r12=+0.21/nR=0.74, Vill:r12=+0.43/nR=0.58)
 
-  Regional Seasonal Profiles (Monthly Shares %, Jan-Dec):
-    Iceland (S+NE composite)  : peak=Sep (12.4%) | JJA=31.6% | SON=23.0% | MAM=33.2% | DJF=12.2%
-    St. Elias/Yukon (Reg B)   : peak=May (22.6%) | JJA=39.3% | SON=22.3% | MAM=38.1% | DJF= 0.4%
-    W. Greenland (Reg B)      : peak=Sep (30.1%) | JJA=27.0% | SON=61.3% | MAM=11.0% | DJF= 0.7%
-    S. Alaska/Copper (Reg B)  : peak=Oct (32.2%) | JJA=13.0% | SON=79.5% | MAM= 1.9% | DJF= 5.6%
-    Can. Archipelago (Reg A)  : peak=Aug (33.9%) | JJA=74.8% | SON=21.9% | MAM= 3.3% | DJF= 0.0%
-    Alert Coastal HLD         : peak=Sep (32.9%) | JJA=22.7% | SON=75.6% | MAM= 0.5% | DJF= 1.2%
+  (c) Joint Shared-Parameter Fit & LOSO Cross-Validation — 3-site (Alert, Villum, Zeppelin_med):
+    V0_LLD_only         (k=0): Joint nR=0.749 r12=+0.049 | LOSO nR=0.749 r12=+0.049 (Aler:r12=-0.26/nR=0.88, Vill:r12=+0.23/nR=0.70, Zepp:r12=+0.17/nR=0.66)
+    V1_Snow_only        (k=2): Joint nR=0.508 r12=+0.540 | LOSO nR=0.609 r12=+0.360 (Aler:r12=+0.24/nR=0.73, Vill:r12=+0.72/nR=0.44, Zepp:r12=+0.13/nR=0.66)
+    V2_Wind_only        (k=2): Joint nR=0.512 r12=+0.511 | LOSO nR=0.611 r12=+0.330 (Aler:r12=+0.47/nR=0.61, Vill:r12=+0.44/nR=0.57, Zepp:r12=+0.08/nR=0.66)
+    V3_Snow+Wind        (k=4): Joint nR=0.489 r12=+0.549 | LOSO nR=0.655 r12=+0.265 (Aler:r12=+0.27/nR=0.72, Vill:r12=+0.42/nR=0.59, Zepp:r12=+0.12/nR=0.66)
+    V4_Snow+Inund       (k=4): Joint nR=0.485 r12=+0.545 | LOSO nR=0.653 r12=+0.268 (Aler:r12=+0.25/nR=0.73, Vill:r12=+0.45/nR=0.57, Zepp:r12=+0.11/nR=0.66)
+    V5_Snow+Wind+Inund  (k=6): Joint nR=0.485 r12=+0.545 | LOSO nR=0.664 r12=+0.241 (Aler:r12=+0.21/nR=0.74, Vill:r12=+0.40/nR=0.60, Zepp:r12=+0.11/nR=0.66)
 
-  Pan-Arctic (>60N) Flux-Weighted Composite vs UKESM1 N512 Monthly Shares (%):
-    Month:         Jan   Feb   Mar   Apr   May   Jun   Jul   Aug   Sep   Oct   Nov   Dec
-    UKESM1 N512:   0.0   0.0   0.0   0.0   0.6   9.1  44.3  39.3   6.4   0.3   0.0   0.0
-    Pan-Arctic:    0.7   1.2   2.1   3.1   5.5  10.7  15.7  21.9  21.1  12.6   4.3   1.2
-    UKESM1 N512: Jul+Aug=83.6%, May+Sep+Oct=7.3%, NDJFMA=0.0%
-    Pan-Arctic : Jul+Aug=37.6%, May+Sep+Oct=39.2%, NDJFMA=12.5%
+  (d) Observed vs UKESM1 N512 Seasonal Diagnostics:
+    UKESM1 N512 (>60N): Jul+Aug=83.6%, May+Sep+Oct=7.3%, Nov-Apr=0.0%
+    Observed EBAS SON/JJA ratios: Alert=3.17, Villum=0.78, Zeppelin(med)=2.14
 
-ALL 5 VERIFICATION SUITES PASSED IN 0.21 s.
+ALL 5 VERIFICATION SUITES PASSED IN 28.21 s.

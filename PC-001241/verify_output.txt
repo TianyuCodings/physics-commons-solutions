@@ -1,13 +1,13 @@
-==============================================================================
+====================================================================================
 CHECK 1: BPS26 (PRL 2026) Glass/Granite-on-Ice Baseline Reproduction
-==============================================================================
+====================================================================================
   Full pool (n=88):  R2_log = 0.938378 (BPS26 Zenodo: 0.938381)
   Held-out (n=55):   R2_log = 0.882711 (BPS26 Zenodo: 0.882710)
   T_m=273.15 K check: R2_log = 0.937248 | AISI 304L (-10 C) shift: +3.50% (v=1e-5), +0.009% (v=1 m/s)
 
-==============================================================================
-CHECK 2: Exact Feedback Sensitivities, Monotonicity Bifurcation & Geom I vs II
-==============================================================================
+====================================================================================
+CHECK 2: Feedback Sensitivities, Monotonicity Bifurcation & Geom I vs II
+====================================================================================
   Geom I derivative verification: err_v=2.06e-10, err_k=2.60e-11, err_T=2.19e-11
   Geom II derivative verification: err_v=2.22e-10, err_k=1.27e-10, err_T=1.58e-10
 
@@ -32,14 +32,14 @@ CHECK 2: Exact Feedback Sensitivities, Monotonicity Bifurcation & Geom I vs II
 
   Heat-partition reversal prefactor: 0D = 2.5465, 2D = 2.0563 (19.25% lower); 304L v_rev(2D)=0.214 m/s (s_2D=0.500000)
 
-  Premelted film h (nm), subcooling dT_sub (K), & viscosity eta (mPa s) at T0 = -10 C (Geom II, exact 2D-eff):
+  Premelted film h (nm), subcooling dT_sub (K), & viscosity eta (mPa s) at T0 = -10 C (Geom II, 2D-eff):
   Material           | h(0.1) eta(0.1) | h(1.0) eta(1.0)  dTs(1) |  h(10) eta(10) | eta(30)
   Granite (BPS26)    |   1.49    47.28 |   4.00     3.60  0.0173 |  14.34   0.382 |   0.196
   AISI 304L (SS)     |   1.22    64.35 |   3.63     4.34  0.0276 |  13.87   0.412 |   0.205
   Mild/Carbon steel  |   1.02    86.34 |   3.04     5.94  0.0615 |  12.89   0.481 |   0.227
   Copper (OFHC)      |   0.86   117.33 |   1.61    15.76  0.8667 |   8.43   1.052 |   0.429
 
-  Friction mu(v, T0) & metal/glass ratio across ice temperatures (Geom II, exact 2D-eff, R_p = 0.5 mm):
+  Friction mu(v, T0) & metal/glass ratio across ice temperatures (Geom II, 2D-eff, R_p = 0.5 mm):
   T0(C) v(m/s) |   Glass    304L  MildSt  Copper | 304L/Gl   Cu/Gl dlnmu/dlndT0(304L)
      -2   0.10 |  0.0162  0.0340  0.0630  0.1356 |   2.09x   8.35x             0.9517
      -2   1.00 |  0.0048  0.0069  0.0112  0.0593 |   1.42x  12.28x             0.9994
@@ -54,10 +54,10 @@ CHECK 2: Exact Feedback Sensitivities, Monotonicity Bifurcation & Geom I vs II
     -40   0.10 |  0.2888  0.4992  0.7007  0.9428 |   1.73x   3.26x             0.8285
     -40   1.00 |  0.0963  0.1364  0.2213  1.0111 |   1.42x  10.50x             0.9958
 
-==============================================================================
-CHECK 3: Exact 2D Conjugate Integral Solver & Exact Strong-Feedback Constants
-==============================================================================
-  Exact analytical constants: 4/pi = 1.273240, 8*Gamma(5/4)/(pi^(3/2)*Gamma(7/4)) = 1.416907
+====================================================================================
+CHECK 3: 2D Conjugate Integral Solver & Analytical Strong-Feedback Constants
+====================================================================================
+  Analytical constants: 4/pi = 1.273240, 8*Gamma(5/4)/(pi^(3/2)*Gamma(7/4)) = 1.416907
   Implied effective radius R_eff/R_true: ice-advective = 0.49810 (BPS26: 0.50, diff=-0.38%), metal-sink = 0.78540 (shift=1.58x)
   Disk benchmark (n_diam=24, M=224): static err=-0.59%, high-Pe(1000) err=-0.23%
   Grid conv (n=16, M=104): mu_2D=0.012419, s_2D=0.17018, cons_err=1.4e-15
@@ -95,46 +95,71 @@ CHECK 3: Exact 2D Conjugate Integral Solver & Exact Strong-Feedback Constants
   Insulation reductions: 304L(1mm, 0.1 m/s) = -28.1%; Cu(1mm, 1.0 m/s) = 2.37x; Cu(0.2mm, 1.0 m/s) = 5.73x
   2D bifurcation sign flip at T0=-10 C: dmu/dv(k=16)=-0.0661, dmu/dv(k=17)=+0.0560 s/m
 
-==============================================================================
-CHECK 4: Transient Blade Warming (Volterra-Abel) vs Lever (2022) & de Koning (1992)
-==============================================================================
-  Exact s<20% blade-warming time t_20% = 4*(e_m/e_i)^2*(L/v) at 8 m/s, L=37.8 mm:
-    Glass=0.010 s | AISI 304L=0.264 s | AISI 420=0.343 s (Lever Fig. 12: ~0.3 s) | Copper=6.00 s
-  de Koning (8 m/s, -5 C, obs 0.0046+-0.0004): multi-asp(2s)=0.0043, full-patch(2s)=0.0007
-  Lever speed skate (2 m/s, -2.5 C): multi-asp 5ms=0.0084 -> 2s=0.0044 (ratio=1.92x; Lever Table 4: 0.0104->0.0049, 2.12x)
-  Lever speed skate (2 m/s, -10 C):  multi-asp 5ms=0.0336 -> 2s=0.0175 (Lever Table 4: 0.0299->0.0070)
-  Lever IR 210112 (2.7 m/s, -4.7 C, t=1.5s): full-patch s=29.4%, q_m=3.99e4 W/m^2 | multi-asp s=5.9%, T_int=-0.002 C (obs: -0.45 C, ~2e4 W/m^2, ~10%)
+====================================================================================
+CHECK 4: Skate Comparison (Lever 2022 Model Predictions & de Koning 1992 Data)
+====================================================================================
+  Analytical full-patch s<20% blade-warming time t_20% = 4*(e_m/e_i)^2*(L/v):
+    de Koning speed skate (8.0 m/s, L=37.8 mm): Glass=0.010s | 304L=0.264s | AISI420=0.343s | Cu=6.00s
+    Lever Fig. 12 hockey  (4.0 m/s, L=28.5 mm): Glass=0.015s | 304L=0.399s | AISI420=0.517s | Cu=9.05s
+    Lever Tab. 4 speed    (2.0 m/s, L=33.0 mm): Glass=0.034s | 304L=0.923s | AISI420=1.198s | Cu=20.96s
 
-==============================================================================
-CHECK 5: Experimental Transferability Benchmarks (Kietzig 2010, Weber 2018, Liefferink 2021)
-==============================================================================
-  Kietzig (2010) Fig. 5 (13 metals, T0 = -7 C, F_N = 3 N):
-   v(m/s) | Obs dmu/dk  Obs R  Obs mu | 2D(0.5) dmu/dk     mu | 2D(0.165) dmu/dk     mu
-    0.004 |   +0.00331  +0.70  0.1152 |       +0.00042 0.1734 |         +0.00016 0.1793
-    0.036 |   +0.00235  +0.66  0.0952 |       +0.00244 0.1547 |         +0.00155 0.2002
-    0.108 |   +0.00086  +0.47  0.0688 |       +0.00301 0.1079 |         +0.00403 0.1941
-    0.361 |   -0.00017  -0.23  0.0448 |       +0.00135 0.0497 |         +0.00361 0.1111
-  Kietzig 13-metal pool (n=52): R2_log(0.5mm 2D)=-0.318, (0.5mm 0D)=0.017, (0.165mm 2D)=-3.263
-    Pairwise (v=0.004): P20/Ti-6-4 =  +6.0%, P20/Stellite =  +2.3%
-    Pairwise (v=0.036): P20/Ti-6-4 = +44.4%, P20/Stellite = +18.7%
-    Pairwise (v=0.108): P20/Ti-6-4 = +84.5%, P20/Stellite = +39.6%
-    Pairwise (v=0.361): P20/Ti-6-4 = +77.0%, P20/Stellite = +40.5%
+  de Koning (1992) measured speed skate (8 m/s, -5 C, obs = 0.0046 +- 0.0004):
+  Sensitivity to unmeasured asperity radius R_asp (AISI 420, L=37.8 mm, w=1.1 mm, F_N=706 N):
+  Contact assumption | mu(5 ms)  mu(2 s) ratio to 0.0046 s_blade(2 s)
+  R_asp = 0.05 mm    |   0.0157   0.0132           2.87x         1.0%
+  R_asp = 0.10 mm    |   0.0119   0.0094           2.04x         1.4%
+  R_asp = 0.25 mm    |   0.0083   0.0060           1.30x         2.2%
+  R_asp = 0.50 mm    |   0.0063   0.0043           0.93x         3.0%
+  R_asp = 1.00 mm    |   0.0046   0.0030           0.66x         4.2%
+  R_asp = 2.00 mm    |   0.0031   0.0022           0.48x         5.8%
+  Full patch (phi=1) |   0.0033   0.0007           0.16x        17.6%
+
+  Inter-model comparison vs Lever et al. (2022) Table 4 MODEL PREDICTIONS (NOT measurements):
+  Case (Lever Tab. 4 model) | BPS(0.5mm) 5ms->2s BPS full 5ms->2s | Lever Tab.4 init->2s BPS/Lever(2s)
+  Speed skate,  -2.5 C      |  0.0084 ->  0.0044 | 0.0057 -> 0.0009 |   0.0104 ->   0.0049 |         0.89x
+  Speed skate, -10.0 C      |  0.0336 ->  0.0175 | 0.0230 -> 0.0036 |   0.0299 ->   0.0070 |         2.50x
+  Hockey skate, -2.5 C      |  0.0051 ->  0.0030 | 0.0030 -> 0.0006 |   0.0125 ->   0.0068 |         0.45x
+  Hockey skate,-10.0 C      |  0.0203 ->  0.0122 | 0.0122 -> 0.0025 |   0.0296 ->   0.0080 |         1.52x
+  Temperature scaling (-10 C / -2.5 C at 2 s, speed skate): BPS26 = 4.00x vs Lever Tab.4 model = 1.43x
+  Lever IR 210112 measurement (2.7 m/s, -4.7 C, t=1.5s): full-patch s=29.4%, q_m=3.99e4 W/m^2 | multi-asp s=5.9%, T_int=-0.002 C (measured corner: -0.45 C, ~2e4 W/m^2, ~10%)
+
+====================================================================================
+CHECK 5: Experimental Benchmarks (Kietzig 2010, Liefferink 2021, Weber 2018)
+====================================================================================
+  Kietzig (2010) Fig. 5 (13 metals, T0 = -7 C, F_N = 3 N) — ALL speeds:
+  v(m/s) | Obs mu 2D(0.5)   Bias% 0D(0.5) 2D(.165) | Obs dmu/dk     R  2D dmu/dk   Ratio  (.165) sl
+   0.004 | 0.1152  0.1734  +50.5%  0.1710   0.1793 |   +0.00331 +0.70   +0.00042  +0.13x   +0.00016
+   0.036 | 0.0952  0.1547  +62.4%  0.1382   0.2002 |   +0.00235 +0.66   +0.00244  +1.04x   +0.00155
+   0.108 | 0.0688  0.1079  +56.7%  0.0860   0.1941 |   +0.00086 +0.47   +0.00301  +3.49x   +0.00403
+   0.361 | 0.0448  0.0497  +10.8%  0.0371   0.1111 |   -0.00017 -0.23   +0.00135  -7.76x   +0.00361
+  Kietzig all 4 speeds (n=52):      R2_log(0.5mm 2D)=-0.318, (0.5mm 0D)=+0.017, (0.165mm 2D)=-3.263
+  Kietzig 0.036-0.361 m/s (n=39):   R2_log(0.5mm 2D)=-0.578, (0.5mm 0D)=-0.020, (0.165mm 2D)=-5.716
+
+  Kietzig (2010) pairwise contrasts — ALL speeds & BOTH pairs (Kietzig p. 477: P20/Ti-6-4 +65..85%, P20/Stellite 6B +15..25%):
+   v(m/s) | Obs P20/Ti  2D(0.5)  2D(.165) | Obs P20/St  2D(0.5)  2D(.165)
+   0.0040 |     +78.0%    +6.0%     +2.1% |     +28.3%    +2.3%     +0.8%
+   0.0108 |   (Fig. 4)   +15.2%     +5.7% |   (Fig. 4)    +6.1%     +2.2%
+   0.0360 |     +65.1%   +44.4%    +20.2% |     +18.4%   +18.7%     +8.0%
+   0.1080 |     +15.6%   +84.5%    +61.6% |     +10.6%   +39.6%    +25.9%
+   0.3610 |     -27.8%   +77.0%   +101.0% |      -3.5%   +40.5%    +48.2%
+   1.4500 |   (Fig. 4)   +45.8%    +70.9% |   (Fig. 4)   +26.5%    +38.2%
+
   Geom I vs Geom II on Kietzig at v=0.361 m/s, T0=-7 C (obs mu ~ 0.041-0.058):
     Ti-6Al-4V      : GeomI=0.0403, GeomII(0D)=0.0270, GeomII(2D)=0.0369
     AISI 304L (SS) : GeomI=0.0740, GeomII(0D)=0.0357, GeomII(2D)=0.0479
     AISI P20       : GeomI=0.0966, GeomII(0D)=0.0496, GeomII(2D)=0.0654
-  Kietzig v=0.004 m/s energy bound (304L, mu=0.149): P=1.79 mW, dT_adiab(60s)=0.185 K, dT_fl(35MPa)=0.198 K, dT_fl(209MPa)=0.486 K -> max BPS drop=3.4% (obs FG drop: 48-68%!)
+  Kietzig v=0.004 m/s energy bound (304L, mu=0.149): P=1.79 mW, dT_adiab(60s)=0.185 K, dT_fl(35MPa)=0.198 K, dT_fl(209MPa)=0.486 K -> max BPS drop=3.4% (obs FG drop: 48-68%)
   TPG anisotropy spreading length = 16.83 mm = 8.42 x ring width (k_eff=101.0 W/mK)
   Liefferink (2021) SiC vs glass at 0.38 mm/s, -10 C: diff = +0.632% (<1%, null test PASSED)
   Liefferink (2021) SiC vs glass at 0.38 mm/s, -50 C: diff = +0.337% (<1%, null test PASSED)
   Liefferink model SS skate (-7.7 C, 0.38 mm/s, obs 0.039): BPS26=0.1856 (4.76x obs; Arrhenius=0.0275)
-  Weber (2018) SS sphere (a_H=128.8 um, P_c=19.2 MPa, -21 C): BPS mu=0.343->0.490 (obs ~0.028 flat!), actual dT(0.1 m/s)=0.264 K
+  Weber (2018) SS sphere (a_H=128.8 um, P_c=19.2 MPa, -21 C): BPS mu=0.343->0.490 (obs ~0.028 flat), actual dT(0.1 m/s)=0.264 K
 
-==============================================================================
-CHECK 6: Bulk-Water Viscosity Floor (eta < 1.79 mPa s) & Exact Stefan Minimum
-==============================================================================
-  Exact ice-advective Stefan minimum (u_* = 3): v_min^(ice) = 3.0230 * dT0 m/s
-  Check at -5 C (k_m->0): v_min=15.1205 vs exact 15.1150 m/s; mu_min/mu_cond=1.500155 (exact 1.500000); q_lat/q_tot=0.333402 (exact 0.333333)
+====================================================================================
+CHECK 6: Bulk-Water Viscosity Floor (eta < 1.79 mPa s), Stefan Minimum & Scherge (2018)
+====================================================================================
+  Ice-advective Stefan minimum (u_* = 3): v_min^(ice) = 3.0230 * dT0 m/s
+  Check at -5 C (k_m->0): v_min=15.1205 vs analytical 15.1150 m/s; mu_min/mu_cond=1.500155 (exact 1.500000); q_lat/q_tot=0.333402 (exact 0.333333)
   T0= -5 C | Granite (BPS26)    (k=  3.2): v_eta= 1.23 m/s, v_min(Stefan)= 15.75 m/s, mu_min=0.0046, h_min=176.6 nm
   T0= -5 C | AISI 304L (SS)     (k= 15.0): v_eta= 1.43 m/s, v_min(Stefan)= 17.89 m/s, mu_min=0.0048, h_min=192.6 nm
   T0= -5 C | Mild/Carbon steel  (k= 45.0): v_eta= 1.81 m/s, v_min(Stefan)= 22.51 m/s, mu_min=0.0051, h_min=223.7 nm
@@ -144,6 +169,63 @@ CHECK 6: Bulk-Water Viscosity Floor (eta < 1.79 mPa s) & Exact Stefan Minimum
   T0=-10 C | Mild/Carbon steel  (k= 45.0): v_eta= 2.66 m/s, v_min(Stefan)= 41.18 m/s, mu_min=0.0070, h_min=298.8 nm
   T0=-10 C | Copper (OFHC)      (k=390.0): v_eta= 5.89 m/s, v_min(Stefan)= 92.89 m/s, mu_min=0.0097, h_min=487.5 nm
 
-==============================================================================
-ALL VERIFICATION CHECKS PASSED SUCCESSFULLY in 15.60 s.
-==============================================================================
+  Scherge et al. (2018, Lubricants) high-speed steel-on-ice check (1-65 m/s, k=55 W/mK per Table 3, R_p=0.5 mm):
+  (Obs: mu(1 m/s) ~ 0.03, 0.06, 0.09 at -6, -10, -17 C; floor ~ 0.008 at 20-55 m/s; rising at -6 C)
+    T0= -6 C | v=1: BPS=0.0378, Stf=0.0381 | v=25: BPS=0.0038, Stf=0.0057 | v=65: BPS=0.0021, Stf=0.0065 | Stf min: 0.0057 at 27.9 m/s
+    T0=-10 C | v=1: BPS=0.0629, Stf=0.0634 | v=25: BPS=0.0063, Stf=0.0077 | v=65: BPS=0.0035, Stf=0.0074 | Stf min: 0.0072 at 43.3 m/s
+    T0=-17 C | v=1: BPS=0.1067, Stf=0.1078 | v=25: BPS=0.0107, Stf=0.0116 | v=65: BPS=0.0060, Stf=0.0091 | Stf min: 0.0091 at 69.0 m/s
+
+====================================================================================
+CHECK 7: Comparison with Evans, Nye & Cheeseman (1976, doi:10.1098/rspa.1976.0013)
+====================================================================================
+  T0 = -11.5 C, v = 0.2 to 10 m/s (ENC76 experimental window; mild steel data in Marmo 2005 Fig. 9):
+  Comparing coupled sub-melting BPS26 (Geom II, 2D-eff) vs ENC76 T=T_m conduction limit mu_ENC = (a_m+a_i)*dT0/(sigma_P*v):
+
+  --- Contact radius R_p = 0.5 mm ---
+  Material           v(m/s) |  mu_BPS  mu_ENC BPS/ENC |    Lam  theta T_int(C)   s_m dlnmu/dlnv
+  Perspex (PMMA)        0.2 |  0.0603  0.0615   0.980 |   10.6 0.0203   -0.233 0.013     -0.484
+  Perspex (PMMA)        1.0 |  0.0270  0.0271   0.998 |   50.2 0.0016   -0.019 0.006     -0.503
+  Perspex (PMMA)        5.0 |  0.0120  0.0120   1.000 |  129.7 0.0003   -0.004 0.003     -0.502
+  Perspex (PMMA)       10.0 |  0.0085  0.0085   1.000 |  183.6 0.0002   -0.002 0.002     -0.501
+  Mild/Carbon steel     0.2 |  0.2100  0.2490   0.844 |    2.6 0.1565   -1.799 0.756     -0.553
+  Mild/Carbon steel     1.0 |  0.0641  0.0646   0.993 |   21.1 0.0067   -0.077 0.583     -0.781
+  Mild/Carbon steel     5.0 |  0.0195  0.0195   0.999 |   79.9 0.0008   -0.009 0.385     -0.692
+  Mild/Carbon steel    10.0 |  0.0123  0.0123   1.000 |  127.5 0.0004   -0.004 0.307     -0.653
+  Copper (OFHC)         0.2 |  0.5207  1.6923   0.308 |    0.4 0.6923   -7.962 0.964     +0.203
+  Copper (OFHC)         1.0 |  0.3202  0.3532   0.906 |    3.8 0.0936   -1.076 0.924     -0.782
+  Copper (OFHC)         5.0 |  0.0767  0.0773   0.993 |   20.2 0.0072   -0.082 0.845     -0.912
+  Copper (OFHC)        10.0 |  0.0410  0.0411   0.997 |   38.0 0.0026   -0.030 0.793     -0.893
+
+  --- Contact radius R_p = 1.0 mm ---
+  Material           v(m/s) |  mu_BPS  mu_ENC BPS/ENC |    Lam  theta T_int(C)   s_m dlnmu/dlnv
+  Perspex (PMMA)        0.2 |  0.0426  0.0431   0.989 |   15.1 0.0115   -0.132 0.009     -0.491
+  Perspex (PMMA)        1.0 |  0.0191  0.0191   0.999 |   71.2 0.0009   -0.011 0.004     -0.502
+  Perspex (PMMA)        5.0 |  0.0085  0.0085   1.000 |  183.6 0.0002   -0.002 0.002     -0.501
+  Perspex (PMMA)       10.0 |  0.0060  0.0060   1.000 |  259.9 0.0001   -0.001 0.001     -0.501
+  Mild/Carbon steel     0.2 |  0.1274  0.1368   0.931 |    4.8 0.0690   -0.793 0.688     -0.697
+  Mild/Carbon steel     1.0 |  0.0377  0.0378   0.997 |   35.9 0.0028   -0.032 0.498     -0.745
+  Mild/Carbon steel     5.0 |  0.0123  0.0123   1.000 |  127.5 0.0004   -0.004 0.307     -0.653
+  Mild/Carbon steel    10.0 |  0.0079  0.0079   1.000 |  198.1 0.0002   -0.002 0.239     -0.619
+  Copper (OFHC)         0.2 |  0.4278  0.8585   0.498 |    0.8 0.5017   -5.770 0.950     -0.042
+  Copper (OFHC)         1.0 |  0.1758  0.1822   0.965 |    7.5 0.0350   -0.403 0.896     -0.879
+  Copper (OFHC)         5.0 |  0.0410  0.0411   0.997 |   38.0 0.0026   -0.030 0.793     -0.893
+  Copper (OFHC)        10.0 |  0.0223  0.0223   0.999 |   70.0 0.0009   -0.011 0.731     -0.864
+
+  --- Contact radius R_p = 2.0 mm ---
+  Material           v(m/s) |  mu_BPS  mu_ENC BPS/ENC |    Lam  theta T_int(C)   s_m dlnmu/dlnv
+  Perspex (PMMA)        0.2 |  0.0301  0.0303   0.994 |   21.5 0.0065   -0.075 0.007     -0.495
+  Perspex (PMMA)        1.0 |  0.0135  0.0135   0.999 |  100.9 0.0005   -0.006 0.003     -0.501
+  Perspex (PMMA)        5.0 |  0.0060  0.0060   1.000 |  259.8 0.0001   -0.001 0.001     -0.501
+  Perspex (PMMA)       10.0 |  0.0043  0.0043   1.000 |  367.7 0.0001   -0.001 0.001     -0.500
+  Mild/Carbon steel     0.2 |  0.0749  0.0772   0.971 |    8.4 0.0289   -0.333 0.610     -0.744
+  Mild/Carbon steel     1.0 |  0.0228  0.0228   0.999 |   59.5 0.0012   -0.014 0.412     -0.704
+  Mild/Carbon steel     5.0 |  0.0079  0.0079   1.000 |  198.1 0.0002   -0.002 0.239     -0.619
+  Mild/Carbon steel    10.0 |  0.0052  0.0052   1.000 |  301.2 0.0001   -0.001 0.181     -0.591
+  Copper (OFHC)         0.2 |  0.3090  0.4380   0.705 |    1.5 0.2945   -3.387 0.931     -0.361
+  Copper (OFHC)         1.0 |  0.0938  0.0950   0.987 |   14.3 0.0125   -0.144 0.859     -0.905
+  Copper (OFHC)         5.0 |  0.0223  0.0223   0.999 |   70.0 0.0009   -0.011 0.731     -0.864
+  Copper (OFHC)        10.0 |  0.0124  0.0124   1.000 |  126.0 0.0004   -0.004 0.658     -0.828
+
+====================================================================================
+ALL VERIFICATION CHECKS PASSED SUCCESSFULLY in 19.24 s.
+====================================================================================
