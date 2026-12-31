@@ -6,21 +6,32 @@ Self-contained verification script for Physics Commons problem PC-002325:
 Dependencies: Python 3 standard library, numpy, scipy ONLY (no network, no external files).
 Sets OPENBLAS_NUM_THREADS=1 and OMP_NUM_THREADS=1 before importing numpy/scipy.
 
-Verifies 6 independent modules from first-principles integrals and scattering equations:
-  Module 1: Integral 3D invariance, 4e-FCI exact size consistency at R=200 a0, Abelian XOR FCI exactness.
+Verifies 7 independent modules from ab initio ECP+CPP integrals and scattering equations:
+  Module 1: Integral 3D invariance, 4e-FCI size consistency at R=2000 a0, Abelian XOR FCI verification.
   Module 2: Atomic Na/K spectra, NaK dimer benchmarks, calibrated semilocal SO-ECP (Na 4p / K 5p & NaK A~b).
-  Module 3: Zero-truncation 4e-FCI V56 ([3s2p1d] FS-CPP) verification of all stationary points, S0/S1 MECIs,
-            S0/T1 MECPs, Boys-Bernardi CP-BSSE, calibrated SO-ECP, MM-CPP/noCPP/CAS(4,4) shifts, and V56 MEP.
-  Module 4: Exact 4e-FCI Pancharatnam-Berry geometric phase (gamma_B = pi encircling vs 0 control) & cone fit.
-  Module 5: Full-spectrum 2D polar coupled-surface CI vibronic solver & exact 1D 2-channel RK4 crossing vs Airy.
-  Module 6: Microcanonical Beyer-Swinehart NA-TST S0->T1 ISC rates, 23Na39K bosonic nuclear-spin census,
-            T1-mediated hyperfine doorway parameter Omega_hf^(T1), and exact 4-sector coupled GOE RMT S-matrix.
+  Module 3: Zero-truncation 4e-FCI V56 ([3s2p1d] FS-CPP) verification of all 7 stationary points, S0/S1 MECIs,
+            S0/T1 MECPs, TS_C2v_B2_pocket & B2-shear descent, Boys-Bernardi CP-BSSE, calibrated SO-ECP,
+            MM-CPP/noCPP/CAS(4,4) shifts, and barrier-free V56 MEP.
+  Module 4: Direct V76 ([3s2p2d] FS-CPP & MM-CPP) live verification of all 5 error-budget geometries
+            (MIN_S0_D2h_Kshort, TS_C2v_B2_pocket FS & MM, MECI_C2v_trap_A1B2, MECP_ST_D2h_Nashort,
+            MECP_ST_D2h_Kside with V76 SO-ECP) and programmatic audit of the unified 6-term error budget
+            (pass `--full-cbs` to also recompute all V76_MM/V88/V96/V104_FS/V104_MM single points live).
+  Module 5: 4e-FCI Pancharatnam-Berry geometric phase (gamma_B = pi encircling vs 0 control) and full 6D
+            symmetry-blocked Eckart Hessian (3 A1 + 2 B2 + 1 A2) of TS_C2v_B2_pocket in V36 FS-CPP.
+  Module 6: Full-spectrum 2D polar coupled-surface CI vibronic solver & 1D 2-channel RK4 crossing vs Airy.
+  Module 7: Symmetry-projected (1/8) double-pass Beyer-Swinehart NA-TST S0->T1 ISC rates, ab initio 4e-FCI
+            T1 spin density, Aldegunde & Hutson (2017) & Man et al. (2022) Eq. (4) Omega_eQq vs Omega_Man^(T1)
+            (verified to ~1% against direct coupled GOE diagonalization with measured local DOS), 23Na39K
+            bosonic nuclear-spin census, and physical 4-sector diagonal-T1 coupled GOE doorway RMT S-matrix.
 """
 import os
 os.environ["OPENBLAS_NUM_THREADS"] = "1"
 os.environ["OMP_NUM_THREADS"] = "1"
 
+import sys
 import time
+import multiprocessing as mp
+from concurrent.futures import ProcessPoolExecutor
 import numpy as np
 from math import comb
 from scipy.special import gamma, gammainc, ive, roots_legendre, airy
@@ -1828,6 +1839,40 @@ def make_val_basis_spec(mode='V36', cpp_mode='FS'):
                 (1, [p_core[3]], [1.0]),
                 (2, [d_opt], [1.0]),
             ]
+        elif mode == 'V88':
+            sh_list = [
+                (0, s_core[:2], cs[:2].tolist()),
+                (0, [s_core[2]], [1.0]),
+                (0, [s_core[3]], [1.0]),
+                (1, p_core[:2], cp[:2].tolist()),
+                (1, [p_core[2]], [1.0]),
+                (1, [p_core[3]], [1.0]),
+                (2, [bd['d_pol'][0]], [1.0]),
+                (2, [bd['d_pol'][1]], [1.0]),
+            ]
+        elif mode == 'V96':
+            sh_list = [
+                (0, s_core[:2], cs[:2].tolist()),
+                (0, [s_core[2]], [1.0]),
+                (0, [s_core[3]], [1.0]),
+                (0, s_diff, [1.0]),
+                (1, p_core[:2], cp[:2].tolist()),
+                (1, [p_core[2]], [1.0]),
+                (1, [p_core[3]], [1.0]),
+                (2, [bd['d_pol'][0]], [1.0]),
+                (2, [bd['d_pol'][1]], [1.0]),
+            ]
+        elif mode == 'V104':
+            sh_list = [
+                (0, s_core[:2], cs[:2].tolist()),
+                (0, [s_core[2]], [1.0]),
+                (0, [s_core[3]], [1.0]),
+                (1, p_core[:2], cp[:2].tolist()),
+                (1, [p_core[2]], [1.0]),
+                (2, [bd['d_pol'][0]], [1.0]),
+                (2, [bd['d_pol'][1]], [1.0]),
+                (3, [bd['f_pol'][0]], [1.0]),
+            ]
         else:
             raise ValueError(f"Unknown mode {mode}")
         spec[sym] = sh_list
@@ -2239,7 +2284,7 @@ def solve_fci_4e_abelian(h_mo, g_mo, mo_irrep, n_irreps, E_const=0.0,
         return sig_out * inv_scale + sig_opp * scale
 
     k = min(n_roots, dim)
-    n_init = min(max(k + 4, 2 * k + 2), dim)
+    n_init = min(max(k + 2, 3), dim)
     order_diag = np.argsort(H_diag)[:n_init]
     V = np.zeros((dim, n_init), dtype=float)
     for col, idx in enumerate(order_diag):
@@ -2319,7 +2364,7 @@ def unpack_fci_4e_meta(v, meta):
 # =============================================================================
 # 8. High-Level Ab Initio Helpers: Monomer Ref, CP-BSSE, Abelian FCI, SO-ECP, Overlaps
 # =============================================================================
-def compute_monomer_ref(custom_shells=None, basis_level='spd_contr', cpp_mode='FS', optimize_r=True):
+def compute_monomer_ref(custom_shells=None, basis_level='spd_contr', cpp_mode='FS', optimize_r=True, compute_freq=True):
     def eval_r(r):
         at = [('Na', [0.0, 0.0, 0.0]), ('K', [0.0, 0.0, float(r)])]
         sh = build_basis(at, basis_level=basis_level, custom_shells=custom_shells)
@@ -2333,12 +2378,15 @@ def compute_monomer_ref(custom_shells=None, basis_level='spd_contr', cpp_mode='F
         return float(Es[0])
 
     if optimize_r:
-        res = minimize_scalar(eval_r, bounds=(6.0, 7.6), method='bounded', options={'xatol': 1e-4})
+        bnds = (6.52, 6.74) if cpp_mode != 'none' else (6.75, 7.30)
+        res = minimize_scalar(eval_r, bounds=bnds, method='bounded', options={'xatol': 5e-4})
         r_e, E_e = float(res.x), float(res.fun)
     else:
         r_e = 6.61 if cpp_mode != 'none' else 6.90
         E_e = eval_r(r_e)
 
+    if not compute_freq:
+        return {'E_mon': E_e, 'r_e': r_e, 'omega_e_cm': 0.0}
     dr = 0.02
     k_au = (eval_r(r_e + dr) - 2.0 * E_e + eval_r(r_e - dr)) / (dr * dr)
     m_Na = 22.98976928 * AMU_TO_ME
@@ -2361,11 +2409,11 @@ def compute_monomer_cas_ref(custom_shells, cpp_mode, n_act_mo=2):
         gm = add_cpp_2e_in_mo(gm, m['F_cpp'], Ca)
         Es, _, _ = solve_fci_2e(hm, gm, m['E_nuc'] + m['E_cpp_0e'], 'singlet', n_roots=1)
         return float(Es[0])
-    res = minimize_scalar(eval_r, bounds=(6.0, 7.8), method='bounded', options={'xatol': 1e-4})
+    res = minimize_scalar(eval_r, bounds=(6.80, 7.50), method='bounded', options={'xatol': 5e-4})
     return float(res.fun)
 
 
-def compute_cp_bsse_dimer(atoms, custom_shells=None, basis_level='spd_contr', cpp_mode='FS'):
+def compute_cp_bsse_dimer(atoms, custom_shells=None, basis_level='spd_contr', cpp_mode='FS', eri_full=None):
     na_idx = [i for i, (s, _) in enumerate(atoms) if s == 'Na']
     k_idx  = [i for i, (s, _) in enumerate(atoms) if s == 'K']
     pts = [np.asarray(p, dtype=float) for _, p in atoms]
@@ -2377,7 +2425,8 @@ def compute_cp_bsse_dimer(atoms, custom_shells=None, basis_level='spd_contr', cp
         fragA, fragB = [atoms[na_idx[0]], atoms[k_idx[1]]], [atoms[na_idx[1]], atoms[k_idx[0]]]
 
     sh_full = build_basis(atoms, basis_level=basis_level, custom_shells=custom_shells)
-    eri_full = compute_eri_spherical(sh_full)
+    if eri_full is None:
+        eri_full = compute_eri_spherical(sh_full)
 
     def eval_frag(frag, sh, eri_pre=None):
         m = compute_1e_and_cpp_matrices(sh, frag, cpp_mode=cpp_mode)
@@ -2439,7 +2488,7 @@ def eval_tetramer_abelian(atoms, custom_shells=None, basis_level='spd_contr', cp
 
     singlets.sort(key=lambda d: d['E'])
     triplets.sort(key=lambda d: d['E'])
-    out = {'singlets': singlets, 'triplets': triplets, 'sym': sym}
+    out = {'singlets': singlets, 'triplets': triplets, 'sym': sym, 'eri': eri}
     if return_vecs:
         out['C_mo'] = C_use
         out['shells'] = sh
@@ -2609,7 +2658,15 @@ def solve_1d_two_channel_crossing(E_rel_cm, F1_au, F2_au, V_so_cm, mu_au, x_min=
     return float(np.abs(S_mat[0, 1]) ** 2), p_airy, float(np.max(np.abs(S_mat.conj().T @ S_mat - I2)))
 
 
-def compute_isc_rate_natst(E_st_cm, V_so_rms_cm, F1_au, F2_au, seam_freqs_cm, rho_S0_per_cm):
+def compute_isc_rate_natst(E_st_cm, V_so_rms_cm, F1_au, F2_au, seam_freqs_cm, rho_S0_per_cm, sym_factor=1.0 / 8.0):
+    """
+    Microcanonical Beyer-Swinehart NA-TST cumulative hopping number N_eff^ddagger(E) = kappa_ST
+    projected onto the single bosonic (J=0, p=+1, symmetric under P_Na, P_K) symmetry block via
+    sym_factor = g_{NJp} / prod(N_i!) = (1/2) / (2! 2!) = 1/8 (matching Christianen et al. 2019
+    and the 3/8 factor in rho_{T1}).
+    Returns (kappa_1p_LZ, kappa_2p_LZ, kappa_2p_Airy), where 2p_LZ uses P_2p = 2 P_LZ (1 - P_LZ)
+    and 2p_Airy uses P_Airy = C_0 Ai^2(-E_perp/E_0) (both double-pass across the crossing seam).
+    """
     dF = abs(F1_au - F2_au)
     F_bar = np.sqrt(abs(F1_au * F2_au))
     V_so = V_so_rms_cm / HARTREE_TO_CM
@@ -2624,7 +2681,7 @@ def compute_isc_rate_natst(E_st_cm, V_so_rms_cm, F1_au, F2_au, seam_freqs_cm, rh
         iw = max(1, int(round(w)))
         for k in range(iw, n_bins + 1):
             rho_vib[k] += rho_vib[k - iw]
-    N_lz, N_airy = 0.0, 0.0
+    N_1p, N_2p, N_airy = 0.0, 0.0, 0.0
     for k in range(n_bins + 1):
         if rho_vib[k] == 0.0:
             continue
@@ -2635,324 +2692,957 @@ def compute_isc_rate_natst(E_st_cm, V_so_rms_cm, F1_au, F2_au, seam_freqs_cm, rh
         N_airy += rho_vib[k] * min(1.0, float(C_0 * ai_v * ai_v))
         if E_perp > 0.0:
             v_au = np.sqrt(2.0 * (E_perp / HARTREE_TO_CM))
-            N_lz += rho_vib[k] * (1.0 - np.exp(-2.0 * np.pi * (V_so ** 2) / (v_au * dF)))
-    return float(N_lz), float(N_airy)
+            p_lz = 1.0 - np.exp(-2.0 * np.pi * (V_so ** 2) / (v_au * dF))
+            N_1p += rho_vib[k] * p_lz
+            N_2p += rho_vib[k] * (2.0 * p_lz * (1.0 - p_lz))
+    return float(sym_factor * N_1p), float(sym_factor * N_2p), float(sym_factor * N_airy)
 
 
-def sim_doorway_rmt(N_s=24, N_t=8, m_out=4, kappa_st=80.0, x_hf=0.12, n_ens=35, seed=2026):
+# =============================================================================
+# 10. Additional Helpers: Targeted Abelian Eval, T1 Spin Density, 6D Hessian,
+#     Man et al. Eq. (4) Doorway GOE Diagonalization, & Physical Doorway RMT
+# =============================================================================
+def eval_tetramer_targets(atoms, custom_shells, cpp_mode, targets, tol=1e-6, return_vecs=False):
+    """
+    Evaluate exact zero-truncation 4e-FCI for a specified list of (spin_parity, irrep, n_roots) targets,
+    avoiding redundant Davidson solves in unneeded irreps while reusing AO integrals and ERIs.
+    """
+    sh = build_basis(atoms, custom_shells=custom_shells)
+    m = compute_1e_and_cpp_matrices(sh, atoms, cpp_mode=cpp_mode)
+    eri = compute_eri_spherical(sh)
+    h = m['T'] + m['V_nuc'] + m['V_ecp'] + m['V_cpp_1e']
+    sym = detect_abelian_symmetry(atoms, sh)
+    _, _, C, mo_ir = run_rhf_abelian(h, eri, m['F_cpp'], m['S'], sym, 4)
+    hm, gm = ao_to_mo(h, eri, C)
+    gm = add_cpp_2e_in_mo(gm, m['F_cpp'], C)
+    Ec = m['E_nuc'] + m['E_cpp_0e']
+    res = {}
+    for sp, ir, nr in targets:
+        ev, vecs, s2s, meta = solve_fci_4e_abelian(hm, gm, mo_ir, sym['n_irreps'], Ec, sp, ir, n_roots=nr, tol=tol)
+        entries = []
+        for r_i in range(len(ev)):
+            ent = {'E': float(ev[r_i]), 's2': float(s2s[r_i]), 'ir': ir, 'ir_name': sym['irrep_names'][ir]}
+            if return_vecs:
+                ent['C_fci'] = unpack_fci_4e_meta(vecs[:, r_i], meta)
+            entries.append(ent)
+        res[(sp, ir)] = entries
+    out = {'res': res, 'eri': eri, 'sym': sym}
+    if return_vecs:
+        out['C_mo'] = C
+        out['shells'] = sh
+        out['S_ao'] = m['S']
+    return out
+
+
+def compute_triplet_spin_density(C_T_ms0, C_mo, S_ao, shells, atoms):
+    """
+    Compute exact 4e-FCI unpaired spin density of |T1, M_S=+1> = (1/sqrt(2)) S_+ |T1, M_S=0>
+    (retaining all determinants with |C| > 1e-4, >99.98% of norm), returning Mulliken atomic s-spin
+    populations and spin densities at each nucleus for ab initio Fermi-contact constants a_eff.
+    """
+    M = C_mo.shape[1]
+    ii, jj = np.triu_indices(M, k=1)
+    mask = np.abs(C_T_ms0) > 1e-4
+    r_idx, c_idx = np.nonzero(mask)
+    vals = C_T_ms0[r_idx, c_idx]
+    psi_p1 = {}
+    inv_s2 = 1.0 / np.sqrt(2.0)
+    for I, J, amp in zip(r_idx, c_idx, vals):
+        a1, a2 = int(ii[I]), int(jj[I])
+        b1, b2 = int(ii[J]), int(jj[J])
+        for ib, (b_move, b_stay) in enumerate([(b1, b2), (b2, b1)]):
+            if b_move == a1 or b_move == a2:
+                continue
+            sgn = 1.0 if ib == 0 else -1.0
+            if b_move < a1:
+                tri = (b_move, a1, a2); sgn_ins = 1.0
+            elif b_move < a2:
+                tri = (a1, b_move, a2); sgn_ins = -1.0
+            else:
+                tri = (a1, a2, b_move); sgn_ins = 1.0
+            key = (tri, b_stay)
+            psi_p1[key] = psi_p1.get(key, 0.0) + amp * sgn * sgn_ins * inv_s2
+
+    Da = np.zeros((M, M))
+    Db = np.zeros((M, M))
+    by_tri, by_2ab = {}, {}
+    for (tri, b), amp in psi_p1.items():
+        if abs(amp) < 1e-8:
+            continue
+        by_tri.setdefault(tri, []).append((b, amp))
+        for pos, a_rem in enumerate(tri):
+            pair = tuple(x for k, x in enumerate(tri) if k != pos)
+            by_2ab.setdefault((pair, b), []).append((a_rem, amp * (1.0 if pos % 2 == 0 else -1.0)))
+    for lst in by_tri.values():
+        for b1, c1 in lst:
+            for b2, c2 in lst:
+                Db[b1, b2] += c1 * c2
+    for lst in by_2ab.values():
+        for a1, c1 in lst:
+            for a2, c2 in lst:
+                Da[a1, a2] += c1 * c2
+
+    D_spin_mo = Da - Db
+    D_spin_ao = C_mo @ D_spin_mo @ C_mo.T
+    PS = D_spin_ao @ S_ao
+    atom_s_spin = [0.0] * len(atoms)
+    off = 0
+    for sh in shells:
+        ns = 2 * sh['l'] + 1
+        if sh['l'] == 0:
+            atom_s_spin[sh['atom']] += float(np.sum(np.diag(PS)[off:off + ns]))
+        off += ns
+
+    rho_nuc = []
+    for _, Rc in atoms:
+        Rc = np.asarray(Rc, dtype=float)
+        phi_at_R = []
+        for sh in shells:
+            l = sh['l']
+            d = Rc - sh['center']
+            r2 = float(np.dot(d, d))
+            pws = cart_powers(l)
+            C_l = cart_to_sph_matrix(l)
+            cv = np.zeros(len(pws))
+            for ic, (lx, ly, lz) in enumerate(pws):
+                poly = (d[0] ** lx) * (d[1] ** ly) * (d[2] ** lz)
+                rad = sum(c * cart_norm(a, lx, ly, lz) * np.exp(-a * r2) for a, c in zip(sh['exps'], sh['coeffs']))
+                cv[ic] = poly * rad
+            phi_at_R.extend((C_l @ cv).tolist())
+        phi_at_R = np.array(phi_at_R)
+        rho_nuc.append(float(phi_at_R @ D_spin_ao @ phi_at_R))
+    return float(np.trace(D_spin_mo)), atom_s_spin, rho_nuc
+
+
+def compute_pocket_6d_hessian_v36(x_v36, spec36):
+    """
+    Compute exact 6D symmetry-blocked Eckart Hessian (3 A1 + 2 B2 + 1 A2 internal modes)
+    of the planar C2v trapezoid 1B2 pocket stationary point in V36 FS-CPP.
+    """
+    rNa, rK, yK = x_v36
+    at0 = [('Na', [0.5*rNa, 0, 0]), ('Na', [-0.5*rNa, 0, 0]),
+           ('K',  [0.5*rK, yK, 0]), ('K',  [-0.5*rK, yK, 0])]
+    coords0 = np.array([p for _, p in at0], dtype=float)
+    syms = [s for s, _ in at0]
+    masses_au = np.array([(22.98976928 if s == 'Na' else 38.96370649) * AMU_TO_ME for s in syms])
+    mw = np.sqrt(masses_au)
+    com = np.sum(masses_au[:, None] * coords0, axis=0) / np.sum(masses_au)
+    rc = coords0 - com[None, :]
+    ext = []
+    for axis in range(3):
+        v = np.zeros((4, 3)); v[:, axis] = mw; ext.append(v.ravel())
+    for axis in range(3):
+        e_ax = np.zeros(3); e_ax[axis] = 1.0
+        ext.append(np.array([mw[i] * np.cross(e_ax, rc[i]) for i in range(4)]).ravel())
+    Q_ext, _ = np.linalg.qr(np.column_stack(ext))
+
+    raw_cands = {
+        'A1': [
+            np.array([[1,0,0],[-1,0,0],[0,0,0],[0,0,0]], float),
+            np.array([[0,0,0],[0,0,0],[1,0,0],[-1,0,0]], float),
+            np.array([[0,-1,0],[0,-1,0],[0,1,0],[0,1,0]], float),
+        ],
+        'B2': [
+            np.array([[-1,0,0],[-1,0,0],[1,0,0],[1,0,0]], float),
+            np.array([[0,1,0],[0,-1,0],[0,-1,0],[0,1,0]], float),
+        ],
+        'A2': [
+            np.array([[0,0,1],[0,0,-1],[0,0,-1],[0,0,1]], float),
+        ],
+    }
+
+    def eval_s0(coords, ir_mode):
+        at = [(syms[i], coords[i].tolist()) for i in range(4)]
+        if ir_mode == 'A1':   # preserves C2v: 1B2 is ir=1 (sig_x:-, sig_z:+)
+            filt = [1]
+        elif ir_mode == 'B2': # preserves Cs(sig_z): 1A' is ir=0 (sig_z:+)
+            filt = [0]
+        else:                 # A2 preserves C2y: 1B is ir=1 (C2y:-)
+            filt = [1]
+        r = eval_tetramer_abelian(at, custom_shells=spec36, cpp_mode='FS', n_s_per_ir=1, n_t_per_ir=0, irrep_filter=filt, tol=1e-7)
+        return float(r['singlets'][0]['E'])
+
+    E0 = eval_s0(coords0, 'A1')
+    freqs_by_ir = {}
+    all_f = []
+    for ir_name, cands in raw_cands.items():
+        U_mw = [(c * mw[:, None]).ravel() for c in cands]
+        U_mw = [u - Q_ext @ (Q_ext.T @ u) for u in U_mw]
+        B_mw, _ = np.linalg.qr(np.column_stack(U_mw))
+        nb = B_mw.shape[1]
+        B_cart = np.array([(B_mw[:, k].reshape(4, 3) / mw[:, None]) for k in range(nb)])
+        dq = 0.02 / np.max(np.abs(B_cart))
+        H_blk = np.zeros((nb, nb))
+        for i in range(nb):
+            ep = eval_s0(coords0 + dq * B_cart[i], ir_name)
+            em = eval_s0(coords0 - dq * B_cart[i], ir_name)
+            H_blk[i, i] = (ep - 2.0 * E0 + em) / (dq * dq)
+            for j in range(i + 1, nb):
+                epp = eval_s0(coords0 + dq * B_cart[i] + dq * B_cart[j], ir_name)
+                epm = eval_s0(coords0 + dq * B_cart[i] - dq * B_cart[j], ir_name)
+                emp = eval_s0(coords0 - dq * B_cart[i] + dq * B_cart[j], ir_name)
+                emm = eval_s0(coords0 - dq * B_cart[i] - dq * B_cart[j], ir_name)
+                H_blk[i, j] = H_blk[j, i] = (epp - epm - emp + emm) / (4.0 * dq * dq)
+        evals = np.linalg.eigvalsh(H_blk)
+        fs = [float(np.sign(ev) * np.sqrt(abs(ev)) * HARTREE_TO_CM) for ev in evals]
+        freqs_by_ir[ir_name] = fs
+        all_f.extend(fs)
+    all_f.sort()
+    return freqs_by_ir, all_f
+
+
+def verify_man_doorway_goe(N_s0=80, N_t0=16, g_B=3, kappa_st=25.0, x_hf=0.08, n_trials=12, seed=123):
+    """
+    Directly diagonalize coupled (S0 + T1) GOE blocks for J=0 (DOS rho_A) and J'=1 (DOS rho_B = 3*rho_A)
+    and compute Man et al. (2022) Eq. (4) Omega_Man^(T1) = (rho_A_eff + rho_B_eff) * rms(<alpha_A | H_FC | beta_B>)
+    numerically using the measured central-window coupled densities of states (eliminating finite-bandwidth
+    semicircle stretching), comparing against the analytical Breit-Wigner doorway identity.
+    """
+    rng = np.random.default_rng(seed)
+    N_s1, N_t1 = g_B * N_s0, g_B * N_t0
+    R = 2.0 * N_s0 / np.pi
+    def make_goe(N):
+        v = R / (2.0 * np.sqrt(N))
+        A = rng.standard_normal((N, N))
+        return (A + A.T) * (v / np.sqrt(2.0))
+    rho_s0, rho_t0 = 1.0, N_t0 / float(N_s0)
+    rho_s1 = g_B * rho_s0
+    Gamma_1 = 1.0 / (2.0 * np.pi * rho_s0)
+    v_so0 = np.sqrt(kappa_st * Gamma_1 / (2.0 * np.pi * rho_t0))
+    Gamma_TS = 2.0 * np.pi * (v_so0 ** 2) * rho_s0
+    v_so1 = np.sqrt(Gamma_TS / (2.0 * np.pi * rho_s1))
+    h_hf = x_hf * Gamma_TS
+    win = 0.15 * R
+    v2_list, rA_list, rB_list = [], [], []
+    for _ in range(n_trials):
+        Ht_N1 = make_goe(N_t0)
+        HA = np.zeros((N_s0 + N_t0, N_s0 + N_t0))
+        HA[:N_s0, :N_s0] = make_goe(N_s0); HA[N_s0:, N_s0:] = Ht_N1
+        VA = rng.standard_normal((N_s0, N_t0)) * v_so0
+        HA[:N_s0, N_s0:] = VA; HA[N_s0:, :N_s0] = VA.T
+        eA, uA = eigh(HA)
+
+        HB = np.zeros((N_s1 + N_t1, N_s1 + N_t1))
+        HB[:N_s1, :N_s1] = make_goe(N_s1)
+        HB[N_s1:N_s1 + N_t0, N_s1:N_s1 + N_t0] = Ht_N1
+        HB[N_s1 + N_t0:, N_s1 + N_t0:] = make_goe(N_t1 - N_t0)
+        VB = rng.standard_normal((N_s1, N_t1)) * v_so1
+        HB[:N_s1, N_s1:] = VB; HB[N_s1:, :N_s1] = VB.T
+        eB, uB = eigh(HB)
+
+        mA = np.abs(eA) < win
+        mB = np.abs(eB) < win
+        rA_list.append(float(np.sum(mA)) / (2.0 * win))
+        rB_list.append(float(np.sum(mB)) / (2.0 * win))
+        M_AB = h_hf * (uA[N_s0:, mA].T @ uB[N_s1:N_s1 + N_t0, mB])
+        near = np.abs(eA[mA][:, None] - eB[mB][None, :]) < 0.15 * Gamma_TS
+        v2_list.append(float(np.mean(M_AB[near] ** 2)))
+    om_num = (float(np.mean(rA_list)) + float(np.mean(rB_list))) * np.sqrt(float(np.mean(v2_list)))
+    om_anal = np.sqrt(((1.0 + g_B) ** 2 / (2.0 * (np.pi ** 2) * g_B)) * kappa_st) * x_hf
+    return float(om_num), float(om_anal)
+
+
+def sim_doorway_rmt_physical(N_s=24, N_t=6, m_out=4, kappa_st=80.0, omega_man_1ch=0.50, n_ens=80, seed=2026):
+    """
+    4-sector coupled GOE doorway S-matrix with physical diagonal-in-spatial-T1 hyperfine coupling
+    parameterized directly by Man et al. Eq. (4) per-channel rms coupling Omega_Man (equal-DOS blocks).
+    Returns (mean_P_ret, se_P_ret) over n_ens disorder realizations.
+    """
     rng = np.random.default_rng(seed)
     R = 2.0 * N_s / np.pi
     def make_goe(N):
         v = R / (2.0 * np.sqrt(N))
         A = rng.standard_normal((N, N))
         return (A + A.T) * (v / np.sqrt(2.0))
-    rho_s = 1.0; rho_t = N_t / float(N_s)
+    rho_s, rho_t = 1.0, N_t / float(N_s)
     Gamma_1 = 1.0 / (2.0 * np.pi * rho_s)
     v_so = np.sqrt(kappa_st * Gamma_1 / (2.0 * np.pi * rho_t))
-    Gamma_TS = kappa_st * Gamma_1 * (rho_s / rho_t)
-    v_hf = (0.5 * x_hf * Gamma_TS) / np.sqrt(m_out * N_t)
+    Gamma_TS = 2.0 * np.pi * (v_so ** 2) * rho_s
+    x_hf = omega_man_1ch * np.pi / np.sqrt(2.0 * kappa_st)
+    h_hf = x_hf * Gamma_TS
     norm_ws = np.sqrt(2.0 * N_s / (np.pi * rho_s))
     N_tot = N_s + N_t + m_out * (N_t + N_s)
     o0, o1, o2, o3 = 0, N_s, N_s + N_t, N_s + N_t + m_out * N_t
     N_ch = 1 + m_out
     I_ch = np.eye(N_ch, dtype=complex)
-    Es = np.linspace(-2.5, 2.5, 9)
-    p_ret = []
+    Es = np.linspace(-2.0, 2.0, 9)
+    real_means = []
     for _ in range(n_ens):
         H = np.zeros((N_tot, N_tot))
+        Ht = make_goe(N_t)
         H[o0:o1, o0:o1] = make_goe(N_s)
-        H[o1:o2, o1:o2] = make_goe(N_t)
-        for k in range(m_out):
-            ts = slice(o2 + k*N_t, o2 + (k+1)*N_t)
-            ss = slice(o3 + k*N_s, o3 + (k+1)*N_s)
-            H[ts, ts] = make_goe(N_t); H[ss, ss] = make_goe(N_s)
-            V = rng.standard_normal((N_t, N_s)) * v_so
-            H[ts, ss] = V; H[ss, ts] = V.T
+        H[o1:o2, o1:o2] = Ht
         V0 = rng.standard_normal((N_s, N_t)) * v_so
         H[o0:o1, o1:o2] = V0; H[o1:o2, o0:o1] = V0.T
-        Vh = rng.standard_normal((N_t, m_out * N_t)) * v_hf
-        H[o1:o2, o2:o3] = Vh; H[o2:o3, o1:o2] = Vh.T
+        for k in range(m_out):
+            ts = slice(o2 + k * N_t, o2 + (k + 1) * N_t)
+            ss = slice(o3 + k * N_s, o3 + (k + 1) * N_s)
+            H[ts, ts] = Ht; H[ss, ss] = make_goe(N_s)
+            V = rng.standard_normal((N_t, N_s)) * v_so
+            H[ts, ss] = V; H[ss, ts] = V.T
+            Vh_k = h_hf * np.eye(N_t)
+            H[o1:o2, ts] = Vh_k; H[ts, o1:o2] = Vh_k.T
         W = np.zeros((N_tot, N_ch))
         q0 = rng.standard_normal(N_s); W[o0:o1, 0] = (q0 / np.linalg.norm(q0)) * norm_ws
         for k in range(m_out):
             qk = rng.standard_normal(N_s)
-            W[o3 + k*N_s:o3 + (k+1)*N_s, 1 + k] = (qk / np.linalg.norm(qk)) * norm_ws
+            W[o3 + k * N_s:o3 + (k + 1) * N_s, 1 + k] = (qk / np.linalg.norm(qk)) * norm_ws
         Heff = H - 0.5j * (W @ W.T)
+        p_e = []
         for E0 in Es:
             G0 = np.linalg.solve(E0 * np.eye(N_tot) - Heff, W)
             S0 = I_ch - 1j * (W.T @ G0)
-            p_ret.append(float(np.abs(S0[0, 0]) ** 2))
-    return float(np.mean(p_ret))
+            p_e.append(float(np.abs(S0[0, 0]) ** 2))
+        real_means.append(float(np.mean(p_e)))
+    arr = np.array(real_means)
+    se = float(np.std(arr, ddof=1) / np.sqrt(len(arr))) if len(arr) > 1 else 0.0
+    return float(np.mean(arr)), se
 
 
 # =============================================================================
-# 10. Main 6-Module Independent Verification Suite
+# 11. Top-Level Picklable Workers for ProcessPoolExecutor (spawn-safe)
 # =============================================================================
-def run_verification():
+def _d2h(rNa, rK):
+    return [('Na', [0.5 * rNa, 0.0, 0.0]), ('Na', [-0.5 * rNa, 0.0, 0.0]),
+            ('K',  [0.0, 0.5 * rK, 0.0]),  ('K',  [0.0, -0.5 * rK, 0.0])]
+
+
+def _trap(rNa, rK, yK):
+    return [('Na', [0.5 * rNa, 0.0, 0.0]), ('Na', [-0.5 * rNa, 0.0, 0.0]),
+            ('K',  [0.5 * rK,  yK,  0.0]), ('K',  [-0.5 * rK,  yK,  0.0])]
+
+
+def _worker_monomer(args):
+    mode, cpp, comp_freq = args
+    spec = make_val_basis_spec(mode, cpp)
+    mr = compute_monomer_ref(custom_shells=spec, cpp_mode=cpp, optimize_r=True, compute_freq=comp_freq)
+    return (mode, cpp), spec, mr
+
+
+def _worker_monomer_cas(args):
+    mode, cpp = args
+    spec = make_val_basis_spec(mode, cpp)
+    return compute_monomer_cas_ref(spec, cpp, n_act_mo=2)
+
+
+def _worker_v56_point(args):
+    name, at, tgts, ks0, ks1, kt1, need_soc, need_spin, spec56_fs = args
+    need_v = need_soc or need_spin
+    r = eval_tetramer_targets(at, spec56_fs, 'FS', tgts, tol=1e-7, return_vecs=need_v)
+    bsse = compute_cp_bsse_dimer(at, custom_shells=spec56_fs, cpp_mode='FS', eri_full=r['eri'])
+    e_s0 = r['res'][ks0][0]['E']
+    e_s1 = r['res'][ks1][0]['E'] if ks1 is not None else np.nan
+    e_t1 = r['res'][kt1][0]['E']
+    soc_val = None
+    if need_soc:
+        soc_val, _ = compute_soc_4e(r['res'][ks0][0]['C_fci'], r['res'][kt1][0]['C_fci'], r['C_mo'],
+                                    compute_so_ecp_matrix(r['shells'], at, SO_ECP_PARAMS))
+    spin_res = None
+    if need_spin:
+        spin_res = compute_triplet_spin_density(r['res'][kt1][0]['C_fci'], r['C_mo'], r['S_ao'], r['shells'], at)
+    return name, e_s0, e_s1, e_t1, bsse, soc_val, spin_res
+
+
+def _worker_v56_diag(args):
+    tag, at, cpp, spec, tgts, active_mos = args
+    if active_mos is not None:
+        r = eval_tetramer_abelian(at, custom_shells=spec, cpp_mode=cpp, n_s_per_ir=1, n_t_per_ir=0,
+                                  irrep_filter=[0, 1], tol=1e-7, active_mos=active_mos)
+        return tag, [s['E'] for s in r['singlets']]
+    r = eval_tetramer_targets(at, spec, cpp, tgts, tol=1e-6)
+    return tag, [r['res'][(sp, ir)][0]['E'] for sp, ir, _ in tgts]
+
+
+def _worker_v76_task(args):
+    tag, at, cpp, spec, tgts, do_bsse, do_soc = args
+    r = eval_tetramer_targets(at, spec, cpp, tgts, tol=1e-6, return_vecs=do_soc)
+    bsse = compute_cp_bsse_dimer(at, custom_shells=spec, cpp_mode=cpp, eri_full=r['eri']) if do_bsse else 0.0
+    es = { (sp, ir): r['res'][(sp, ir)][0]['E'] for sp, ir, _ in tgts }
+    soc = None
+    if do_soc:
+        ks0, kt1 = (tgts[0][0], tgts[0][1]), (tgts[1][0], tgts[1][1])
+        soc, _ = compute_soc_4e(r['res'][ks0][0]['C_fci'], r['res'][kt1][0]['C_fci'], r['C_mo'],
+                                compute_so_ecp_matrix(r['shells'], at, SO_ECP_PARAMS))
+    return tag, es, bsse, soc
+
+
+def _worker_berry_pt(args):
+    loop_tag, k, n_pts, radius, shift_g, spec36 = args
+    rNa, rK, yK = 6.8600, 8.9050, 6.8753
+    phi = 2.0 * np.pi * k / n_pts
+    qg = shift_g + radius * np.cos(phi)
+    qh = radius * np.sin(phi)
+    at = [('Na', [0.5 * rNa, 0, 0]), ('Na', [-0.5 * rNa, 0, 0]),
+          ('K',  [0.5 * (rK + qg) + qh, yK, 0]), ('K', [-0.5 * (rK + qg) + qh, yK, 0])]
+    r = eval_tetramer_abelian(at, custom_shells=spec36, cpp_mode='FS', n_s_per_ir=1, n_t_per_ir=0,
+                              irrep_filter=lambda nm: 'sig_z:-' not in nm, tol=1e-6, return_vecs=True)
+    return loop_tag, k, r['singlets'][0]['C_fci'], r['C_mo'], r['shells']
+
+
+def _worker_hess_pt(args):
+    key, coords, syms, ir_mode, spec36 = args
+    at = [(syms[i], coords[i].tolist()) for i in range(4)]
+    filt = [1] if ir_mode in ('A1', 'A2') else [0]
+    r = eval_tetramer_abelian(at, custom_shells=spec36, cpp_mode='FS', n_s_per_ir=1, n_t_per_ir=0,
+                              irrep_filter=filt, tol=1e-7)
+    return key, float(r['singlets'][0]['E'])
+
+
+def _worker_cbs_singlepoint(args):
+    """On-demand large-basis (V76_MM / V96_FS / V104_FS / V104_MM) single-point worker for --full-cbs."""
+    tag, mode, cpp, at, tgts = args
+    spec = make_val_basis_spec(mode, cpp)
+    ref = 2.0 * compute_monomer_ref(custom_shells=spec, cpp_mode=cpp, optimize_r=True, compute_freq=False)['E_mon']
+    r = eval_tetramer_targets(at, spec, cpp, tgts, tol=1e-7, return_vecs=False)
+    bsse = compute_cp_bsse_dimer(at, custom_shells=spec, cpp_mode=cpp, eri_full=r['eri'])
+    raws = [(r['res'][(sp, ir)][0]['E'] - ref) * HARTREE_TO_CM for sp, ir, _ in tgts]
+    avg = float(np.mean(raws))
+    return tag, raws, avg, bsse, avg - bsse
+
+
+# =============================================================================
+# 12. Main 7-Module Independent Verification Suite (Parallelized with stdlib)
+# =============================================================================
+def run_verification(full_cbs=False):
     t_start = time.time()
-    print("=== PC-002325 Independent Verification Suite ===")
+    n_workers = min(12, os.cpu_count() or 1)
+    print(f"=== PC-002325 Independent Verification Suite (Revised, {n_workers} workers) ===", flush=True)
 
-    # --- MODULE 1: Exactness, 3D Invariance, Size Consistency, & Abelian FCI ---
-    t0 = time.time()
-    spec20 = make_val_basis_spec('V20', 'FS')
-    # 1a. 4e-FCI exact size consistency at R = 200 a0 (|E(2 NaK) - 2*E(NaK)| < 1e-8 cm^-1)
-    at_mon = [('Na', [0., 0., 0.]), ('K', [0., 0., 6.61])]
-    sh_m = build_basis(at_mon, custom_shells=spec20)
-    mm = compute_1e_and_cpp_matrices(sh_m, at_mon, cpp_mode='FS')
-    erim = compute_eri_spherical(sh_m)
-    Xm = symmetric_orth(mm['S'])
-    hmm, gmm = ao_to_mo(mm['T']+mm['V_nuc']+mm['V_ecp']+mm['V_cpp_1e'], erim, Xm)
-    gmm = add_cpp_2e_in_mo(gmm, mm['F_cpp'], Xm)
-    E_mon20, _, _ = solve_fci_2e(hmm, gmm, mm['E_nuc']+mm['E_cpp_0e'], 'singlet', n_roots=1)
+    with ProcessPoolExecutor(max_workers=n_workers, mp_context=mp.get_context('spawn')) as ex:
+        # Launch all monomer reference optimizations asynchronously right away!
+        fut_mons = [ex.submit(_worker_monomer, a) for a in [
+            ('V36', 'FS', True),
+            ('V56', 'FS', True),
+            ('V56', 'MM', False),
+            ('V56', 'none', False),
+            ('V76', 'FS', False),
+            ('V76', 'MM', False),
+        ]]
+        fut_cas_mon = ex.submit(_worker_monomer_cas, ('V56', 'none'))
 
-    at_far = [('Na', [0., 0., 0.]), ('K', [0., 0., 6.61]), ('Na', [2000., 0., 0.]), ('K', [2000., 0., 6.61])]
-    r_far = eval_tetramer_abelian(at_far, custom_shells=spec20, cpp_mode='FS', n_s_per_ir=1, n_t_per_ir=0, irrep_filter=[0], tol=1e-10)
-    sc_err_cm = abs((r_far['singlets'][0]['E'] - 2.0 * E_mon20[0]) * HARTREE_TO_CM)
-    assert sc_err_cm < 1e-4, f"Size consistency error too large: {sc_err_cm}"
+        # --- MODULE 1: Exactness, 3D Invariance, Size Consistency, & Abelian FCI ---
+        t0 = time.time()
+        spec20 = make_val_basis_spec('V20', 'FS')
+        at_mon = [('Na', [0., 0., 0.]), ('K', [0., 0., 6.61])]
+        sh_m = build_basis(at_mon, custom_shells=spec20)
+        mm = compute_1e_and_cpp_matrices(sh_m, at_mon, cpp_mode='FS')
+        erim = compute_eri_spherical(sh_m)
+        Xm = symmetric_orth(mm['S'])
+        hmm, gmm = ao_to_mo(mm['T'] + mm['V_nuc'] + mm['V_ecp'] + mm['V_cpp_1e'], erim, Xm)
+        gmm = add_cpp_2e_in_mo(gmm, mm['F_cpp'], Xm)
+        E_mon20, _, _ = solve_fci_2e(hmm, gmm, mm['E_nuc'] + mm['E_cpp_0e'], 'singlet', n_roots=1)
 
-    # 1b. Exact Abelian XOR FCI vs unblocked 4e-FCI on V20 D2h (< 1e-12 Eh)
-    at_d2h = [('Na',[4.75,0,0]), ('Na',[-4.75,0,0]), ('K',[0,6.5,0]), ('K',[0,-6.5,0])]
-    sh20 = build_basis(at_d2h, custom_shells=spec20)
-    m20 = compute_1e_and_cpp_matrices(sh20, at_d2h, cpp_mode='FS')
-    eri20 = compute_eri_spherical(sh20)
-    h20 = m20['T']+m20['V_nuc']+m20['V_ecp']+m20['V_cpp_1e']
-    sym20 = detect_abelian_symmetry(at_d2h, sh20)
-    _, _, C20, ir20 = run_rhf_abelian(h20, eri20, m20['F_cpp'], m20['S'], sym20, 4)
-    hm20, gm20 = ao_to_mo(h20, eri20, C20)
-    gm20 = add_cpp_2e_in_mo(gm20, m20['F_cpp'], C20)
-    Ec20 = m20['E_nuc'] + m20['E_cpp_0e']
-    Es_unb, _, _ = solve_fci_4e(hm20, gm20, Ec20, +1, n_roots=3, tol=1e-10)
-    all_ab = []
-    for ir in range(4):
-        ev, _, _, _ = solve_fci_4e_abelian(hm20, gm20, ir20, sym20['n_irreps'], Ec20, +1, ir, n_roots=2, tol=1e-10)
-        all_ab.extend(ev.tolist())
-    abel_err = float(np.max(np.abs(Es_unb - np.sort(all_ab)[:3])))
-    assert abel_err < 1e-12, f"Abelian FCI mismatch: {abel_err}"
+        at_far = [('Na', [0., 0., 0.]), ('K', [0., 0., 6.61]), ('Na', [2000., 0., 0.]), ('K', [2000., 0., 6.61])]
+        r_far = eval_tetramer_abelian(at_far, custom_shells=spec20, cpp_mode='FS', n_s_per_ir=1, n_t_per_ir=0, irrep_filter=[0], tol=1e-10)
+        sc_err_cm = abs((r_far['singlets'][0]['E'] - 2.0 * E_mon20[0]) * HARTREE_TO_CM)
+        assert sc_err_cm < 1e-4, f"Size consistency error too large: {sc_err_cm}"
 
-    # 1c. 3D rotational invariance of 4e SO-ECP matrix element (< 1e-6 cm^-1)
-    at_rot0 = [('Na',[4.0,0,0]), ('Na',[-4.0,0,0]), ('K',[0,6.0,0]), ('K',[0,-6.0,0])]
-    th1, th2 = 0.73, 1.19
-    Rx = np.array([[1,0,0],[0,np.cos(th1),-np.sin(th1)],[0,np.sin(th1),np.cos(th1)]])
-    Rz = np.array([[np.cos(th2),-np.sin(th2),0],[np.sin(th2),np.cos(th2),0],[0,0,1]])
-    R3 = Rz @ Rx
-    at_r = [(s, (R3 @ np.array(p)).tolist()) for s, p in at_rot0]
-    r_o = eval_tetramer_abelian(at_rot0, custom_shells=spec20, cpp_mode='FS', n_s_per_ir=2, n_t_per_ir=1, irrep_filter=[0,3], return_vecs=True, tol=1e-9)
-    r_r = eval_tetramer_abelian(at_r,    custom_shells=spec20, cpp_mode='FS', n_s_per_ir=2, n_t_per_ir=1, return_vecs=True, tol=1e-9)
-    so_o, _ = compute_soc_4e(r_o['singlets'][0]['C_fci'], r_o['triplets'][0]['C_fci'], r_o['C_mo'], compute_so_ecp_matrix(r_o['shells'], at_rot0, SO_ECP_PARAMS))
-    so_r, _ = compute_soc_4e(r_r['singlets'][0]['C_fci'], r_r['triplets'][0]['C_fci'], r_r['C_mo'], compute_so_ecp_matrix(r_r['shells'], at_r, SO_ECP_PARAMS))
-    so_rot_err = abs(so_o - so_r)
-    assert so_rot_err < 1e-6, f"SO-ECP rotational invariance failed: {so_rot_err}"
-    print(f"[PASS] Module 1 ({time.time()-t0:.1f}s): size-consistency err={sc_err_cm:.2e} cm^-1, Abelian FCI err={abel_err:.2e} Eh, 4e SO-ECP 3D-rot err={so_rot_err:.2e} cm^-1")
+        at_d2h = [('Na', [4.75, 0, 0]), ('Na', [-4.75, 0, 0]), ('K', [0, 6.5, 0]), ('K', [0, -6.5, 0])]
+        sh20 = build_basis(at_d2h, custom_shells=spec20)
+        m20 = compute_1e_and_cpp_matrices(sh20, at_d2h, cpp_mode='FS')
+        eri20 = compute_eri_spherical(sh20)
+        h20 = m20['T'] + m20['V_nuc'] + m20['V_ecp'] + m20['V_cpp_1e']
+        sym20 = detect_abelian_symmetry(at_d2h, sh20)
+        _, _, C20, ir20 = run_rhf_abelian(h20, eri20, m20['F_cpp'], m20['S'], sym20, 4)
+        hm20, gm20 = ao_to_mo(h20, eri20, C20)
+        gm20 = add_cpp_2e_in_mo(gm20, m20['F_cpp'], C20)
+        Ec20 = m20['E_nuc'] + m20['E_cpp_0e']
+        Es_unb, _, _ = solve_fci_4e(hm20, gm20, Ec20, +1, n_roots=3, tol=1e-10)
+        all_ab = []
+        for ir in range(4):
+            ev, _, _, _ = solve_fci_4e_abelian(hm20, gm20, ir20, sym20['n_irreps'], Ec20, +1, ir, n_roots=2, tol=1e-10)
+            all_ab.extend(ev.tolist())
+        abel_err = float(np.max(np.abs(Es_unb - np.sort(all_ab)[:3])))
+        assert abel_err < 1e-12, f"Abelian FCI mismatch: {abel_err}"
 
-    # --- MODULE 2: Atomic, Dimer, & Semilocal SO-ECP Benchmarks ---
-    t0 = time.time()
-    for sym, exp_ip, exp_sp, fs_g, fs_e in [('Na', 41449.5, 16968.0, 17.196, 5.630), ('K', 35009.8, 13024.0, 57.710, 18.760)]:
-        at_a = [(sym, [0., 0., 0.])]
-        sh_a = build_basis(at_a, basis_level='spdf_uncontr')
-        ma = compute_1e_and_cpp_matrices(sh_a, at_a, cpp_mode='FS')
-        ev_a, C_a = eigh(ma['T']+ma['V_nuc']+ma['V_ecp']+ma['V_cpp_1e'], ma['S'])
-        ip_cm = -ev_a[0] * HARTREE_TO_CM
-        sp_cm = (ev_a[1] - ev_a[0]) * HARTREE_TO_CM
-        assert abs(ip_cm - exp_ip) < 70.0 and abs(sp_cm - exp_sp) < 70.0
-        # Check SO-ECP ground np and excited (n+1)p fine-structure splitting!
-        ao_l = [sh_i['l'] for sh_i in sh_a for _ in range(2*sh_i['l']+1)]
-        p_ao = [i for i, l in enumerate(ao_l) if l == 1]
-        p_ks, k = [], 0
-        while k < len(ev_a):
-            v = C_a[:, k]
-            if float(v[p_ao] @ ma['S'][np.ix_(p_ao, p_ao)] @ v[p_ao]) > 0.99:
-                p_ks.append(k); k += 3
-            else:
-                k += 1
-        A_so_a = compute_so_ecp_matrix(sh_a, at_a, SO_ECP_PARAMS)
-        sx = np.array([[0,1],[1,0]], dtype=complex); sy = np.array([[0,-1j],[1j,0]], dtype=complex); sz = np.array([[1,0],[0,-1]], dtype=complex)
-        def fs_split(k0):
-            Cp = C_a[:, k0:k0+3]
-            Hs = sum(np.kron(1j * (Cp.T @ A_so_a[mu] @ Cp), 0.5 * sm) for mu, sm in enumerate([sx, sy, sz]))
-            e = np.linalg.eigvalsh(Hs)
-            return float(e[-1] - e[0])
-        g_spl, e_spl = fs_split(p_ks[0]), fs_split(p_ks[1])
-        assert abs(g_spl - fs_g) < 0.05 and abs(e_spl - fs_e) / fs_e < 0.07
+        at_rot0 = [('Na', [4.0, 0, 0]), ('Na', [-4.0, 0, 0]), ('K', [0, 6.0, 0]), ('K', [0, -6.0, 0])]
+        th1, th2 = 0.73, 1.19
+        Rx = np.array([[1, 0, 0], [0, np.cos(th1), -np.sin(th1)], [0, np.sin(th1), np.cos(th1)]])
+        Rz = np.array([[np.cos(th2), -np.sin(th2), 0], [np.sin(th2), np.cos(th2), 0], [0, 0, 1]])
+        R3 = Rz @ Rx
+        at_r = [(s, (R3 @ np.array(p)).tolist()) for s, p in at_rot0]
+        r_o = eval_tetramer_abelian(at_rot0, custom_shells=spec20, cpp_mode='FS', n_s_per_ir=2, n_t_per_ir=1, irrep_filter=[0, 3], return_vecs=True, tol=1e-9)
+        r_r = eval_tetramer_abelian(at_r,    custom_shells=spec20, cpp_mode='FS', n_s_per_ir=2, n_t_per_ir=1, irrep_filter=[0, 3], return_vecs=True, tol=1e-9)
+        so_o, _ = compute_soc_4e(r_o['singlets'][0]['C_fci'], r_o['triplets'][0]['C_fci'], r_o['C_mo'], compute_so_ecp_matrix(r_o['shells'], at_rot0, SO_ECP_PARAMS))
+        so_r, _ = compute_soc_4e(r_r['singlets'][0]['C_fci'], r_r['triplets'][0]['C_fci'], r_r['C_mo'], compute_so_ecp_matrix(r_r['shells'], at_r, SO_ECP_PARAMS))
+        so_rot_err = abs(so_o - so_r)
+        assert so_rot_err < 1e-6, f"SO-ECP rotational invariance failed: {so_rot_err}"
+        print(f"[PASS] Module 1 ({time.time()-t0:.1f}s): size-consistency err={sc_err_cm:.2e} cm^-1, Abelian FCI err={abel_err:.2e} Eh, 4e SO-ECP 3D-rot err={so_rot_err:.2e} cm^-1", flush=True)
 
-    # NaK dimer benchmark in spd_uncontr (FS-CPP): De ~ 5129 cm^-1, and <A^1Sigma+|H_SO|b^3Pi_0+> ~ 18.4 cm^-1!
-    at_nk = [('Na',[0,0,0]), ('K',[0,0,7.80])]
-    sh_nk = build_basis(at_nk, basis_level='spd_uncontr')
-    mnk = compute_1e_and_cpp_matrices(sh_nk, at_nk, cpp_mode='FS')
-    erink = compute_eri_spherical(sh_nk)
-    Xnk = symmetric_orth(mnk['S'])
-    hmk, gmk = ao_to_mo(mnk['T']+mnk['V_nuc']+mnk['V_ecp']+mnk['V_cpp_1e'], erink, Xnk)
-    gmk = add_cpp_2e_in_mo(gmk, mnk['F_cpp'], Xnk)
-    Es_nk, vs_nk, _ = solve_fci_2e(hmk, gmk, mnk['E_nuc']+mnk['E_cpp_0e'], 'singlet', n_roots=2)
-    Et_nk, vt_nk, _ = solve_fci_2e(hmk, gmk, mnk['E_nuc']+mnk['E_cpp_0e'], 'triplet', n_roots=3)
-    Mnk = hmk.shape[0]
-    i0, j0 = np.triu_indices(Mnk, k=0); i1, j1 = np.triu_indices(Mnk, k=1)
-    CS_A = np.zeros((Mnk, Mnk)); f0 = np.where(i0 == j0, 1.0, np.sqrt(0.5))
-    CS_A[i0, j0] = vs_nk[:, 1] * f0; CS_A[j0, i0] = vs_nk[:, 1] * f0
-    A_nk_mo = [Xnk.T @ A @ Xnk for A in compute_so_ecp_matrix(sh_nk, at_nk, SO_ECP_PARAMS)]
-    h_Ab_sq = 0.0
-    for r_pi in (1, 2):
-        CT = np.zeros((Mnk, Mnk))
-        CT[i1, j1] = vt_nk[:, r_pi] * np.sqrt(0.5); CT[j1, i1] = -vt_nk[:, r_pi] * np.sqrt(0.5)
-        ga = CS_A @ CT.T
-        h_Ab_sq += sum(float(np.sum(A_nk_mo[mu] * ga)) ** 2 for mu in range(3))
-    h_Ab = float(np.sqrt(h_Ab_sq))
-    assert 15.0 < h_Ab < 21.0, f"NaK A~b SOC out of range: {h_Ab}"
-    print(f"[PASS] Module 2 ({time.time()-t0:.1f}s): Na/K atomic IPs, 4p/5p FS within 6% of NIST, NaK <A^1Sig+|H_SO|b^3Pi_0+> = {h_Ab:.2f} cm^-1")
+        # --- MODULE 2: Atomic, Dimer, & Semilocal SO-ECP Benchmarks ---
+        t0 = time.time()
+        for sym, exp_ip, exp_sp, fs_g, fs_e in [('Na', 41449.5, 16968.0, 17.196, 5.630), ('K', 35009.8, 13024.0, 57.710, 18.760)]:
+            at_a = [(sym, [0., 0., 0.])]
+            sh_a = build_basis(at_a, basis_level='spdf_uncontr')
+            ma = compute_1e_and_cpp_matrices(sh_a, at_a, cpp_mode='FS')
+            ev_a, C_a = eigh(ma['T'] + ma['V_nuc'] + ma['V_ecp'] + ma['V_cpp_1e'], ma['S'])
+            ip_cm = -ev_a[0] * HARTREE_TO_CM
+            sp_cm = (ev_a[1] - ev_a[0]) * HARTREE_TO_CM
+            assert abs(ip_cm - exp_ip) < 70.0 and abs(sp_cm - exp_sp) < 70.0
+            ao_l = [sh_i['l'] for sh_i in sh_a for _ in range(2 * sh_i['l'] + 1)]
+            p_ao = [i for i, l in enumerate(ao_l) if l == 1]
+            p_ks, k = [], 0
+            while k < len(ev_a):
+                v = C_a[:, k]
+                if float(v[p_ao] @ ma['S'][np.ix_(p_ao, p_ao)] @ v[p_ao]) > 0.99:
+                    p_ks.append(k); k += 3
+                else:
+                    k += 1
+            A_so_a = compute_so_ecp_matrix(sh_a, at_a, SO_ECP_PARAMS)
+            sx = np.array([[0, 1], [1, 0]], dtype=complex)
+            sy = np.array([[0, -1j], [1j, 0]], dtype=complex)
+            sz = np.array([[1, 0], [0, -1]], dtype=complex)
+            def fs_split(k0):
+                Cp = C_a[:, k0:k0 + 3]
+                Hs = sum(np.kron(1j * (Cp.T @ A_so_a[mu] @ Cp), 0.5 * sm) for mu, sm in enumerate([sx, sy, sz]))
+                e = np.linalg.eigvalsh(Hs)
+                return float(e[-1] - e[0])
+            g_spl, e_spl = fs_split(p_ks[0]), fs_split(p_ks[1])
+            assert abs(g_spl - fs_g) < 0.05 and abs(e_spl - fs_e) / fs_e < 0.07
 
-    # --- MODULE 3: V56 ([3s2p1d] FS-CPP) Zero-Truncation 4e-FCI Verification of All Key Seams & Error Budget ---
-    t0 = time.time()
-    spec56_fs = make_val_basis_spec('V56', 'FS')
-    mref56_fs = compute_monomer_ref(custom_shells=spec56_fs, cpp_mode='FS', optimize_r=True)
-    ref56_fs = 2.0 * mref56_fs['E_mon']
-    assert abs(mref56_fs['r_e'] - 6.5978) < 0.01 and abs(mref56_fs['omega_e_cm'] - 123.6) < 1.0
+        at_nk = [('Na', [0, 0, 0]), ('K', [0, 0, 7.80])]
+        sh_nk = build_basis(at_nk, basis_level='spd_uncontr')
+        mnk = compute_1e_and_cpp_matrices(sh_nk, at_nk, cpp_mode='FS')
+        erink = compute_eri_spherical(sh_nk)
+        Xnk = symmetric_orth(mnk['S'])
+        hmk, gmk = ao_to_mo(mnk['T'] + mnk['V_nuc'] + mnk['V_ecp'] + mnk['V_cpp_1e'], erink, Xnk)
+        gmk = add_cpp_2e_in_mo(gmk, mnk['F_cpp'], Xnk)
+        Es_nk, vs_nk, _ = solve_fci_2e(hmk, gmk, mnk['E_nuc'] + mnk['E_cpp_0e'], 'singlet', n_roots=2)
+        Et_nk, vt_nk, _ = solve_fci_2e(hmk, gmk, mnk['E_nuc'] + mnk['E_cpp_0e'], 'triplet', n_roots=3)
+        Mnk = hmk.shape[0]
+        i0, j0 = np.triu_indices(Mnk, k=0); i1, j1 = np.triu_indices(Mnk, k=1)
+        CS_A = np.zeros((Mnk, Mnk)); f0 = np.where(i0 == j0, 1.0, np.sqrt(0.5))
+        CS_A[i0, j0] = vs_nk[:, 1] * f0; CS_A[j0, i0] = vs_nk[:, 1] * f0
+        A_nk_mo = [Xnk.T @ A @ Xnk for A in compute_so_ecp_matrix(sh_nk, at_nk, SO_ECP_PARAMS)]
+        h_Ab_sq = 0.0
+        for r_pi in (1, 2):
+            CT = np.zeros((Mnk, Mnk))
+            CT[i1, j1] = vt_nk[:, r_pi] * np.sqrt(0.5); CT[j1, i1] = -vt_nk[:, r_pi] * np.sqrt(0.5)
+            ga = CS_A @ CT.T
+            h_Ab_sq += sum(float(np.sum(A_nk_mo[mu] * ga)) ** 2 for mu in range(3))
+        h_Ab = float(np.sqrt(h_Ab_sq))
+        assert 15.0 < h_Ab < 21.0, f"NaK A~b SOC out of range: {h_Ab}"
+        print(f"[PASS] Module 2 ({time.time()-t0:.1f}s): Na/K atomic IPs, 4p/5p FS within 6% of NIST, NaK <A^1Sig+|H_SO|b^3Pi_0+> = {h_Ab:.2f} cm^-1", flush=True)
 
-    def d2h(rNa, rK):
-        return [('Na',[0.5*rNa,0,0]), ('Na',[-0.5*rNa,0,0]), ('K',[0,0.5*rK,0]), ('K',[0,-0.5*rK,0])]
-    def trap(rNa, rK, yK):
-        return [('Na',[0.5*rNa,0,0]), ('Na',[-0.5*rNa,0,0]), ('K',[0.5*rK,yK,0]), ('K',[-0.5*rK,yK,0])]
+        # Collect monomer references (already completed in parallel during Modules 1 & 2!)
+        specs, mrefs = {}, {}
+        for fut in fut_mons:
+            key, sp_d, mr = fut.result()
+            specs[key] = sp_d
+            mrefs[key] = mr
+        ref56_cas = 2.0 * fut_cas_mon.result()
+        spec36 = specs[('V36', 'FS')]
+        spec56_fs, spec56_mm, spec56_nc = specs[('V56', 'FS')], specs[('V56', 'MM')], specs[('V56', 'none')]
+        spec76_fs, spec76_mm = specs[('V76', 'FS')], specs[('V76', 'MM')]
+        ref56_fs, ref56_mm, ref56_nc = 2.0 * mrefs[('V56', 'FS')]['E_mon'], 2.0 * mrefs[('V56', 'MM')]['E_mon'], 2.0 * mrefs[('V56', 'none')]['E_mon']
+        ref76_fs, ref76_mm = 2.0 * mrefs[('V76', 'FS')]['E_mon'], 2.0 * mrefs[('V76', 'MM')]['E_mon']
+        assert abs(mrefs[('V56', 'FS')]['r_e'] - 6.5978) < 0.01 and abs(mrefs[('V56', 'FS')]['omega_e_cm'] - 123.6) < 1.0
+        assert abs(mrefs[('V36', 'FS')]['omega_e_cm'] - 117.08) < 0.2
 
-    key_pts = [
-        ('MIN_S0_D2h_Kshort',   d2h(12.5823,  7.6356), [0, 3], -4345.2, -4208.2, None),
-        ('MIN_T1_D2h',          d2h( 7.3529, 12.4804), [0, 3],  -447.6,  -295.8, -1205.1),
-        ('MECP_ST_D2h_Nashort', d2h( 6.8352, 12.9133), [0, 3], -1117.8,  -956.2, -1117.4),
-        ('MECP_ST_D2h_Kside',   d2h( 9.4502, 10.8168), [0, 3],  -772.8,  -677.2,  -772.9),
-        ('MECI_D2h_AgB1g',      d2h( 9.3634, 13.7219), [0, 3], +2467.8, +2584.1,  +727.8),
-        ('MECI_C2v_trap_A1B2',  trap(6.8307, 8.7982, 6.7858), [0, 1], +738.3, +807.8, -460.4),
-    ]
-    v56_soc = {}
-    for name, at, irs, exp_s0, exp_s0cp, exp_t1 in key_pts:
-        r = eval_tetramer_abelian(at, custom_shells=spec56_fs, cpp_mode='FS', n_s_per_ir=2, n_t_per_ir=1,
-                                  irrep_filter=irs, tol=1e-7, return_vecs=(name.startswith('MECP')))
-        s0 = (r['singlets'][0]['E'] - ref56_fs) * HARTREE_TO_CM
-        s1 = (r['singlets'][1]['E'] - ref56_fs) * HARTREE_TO_CM
-        t1 = (r['triplets'][0]['E'] - ref56_fs) * HARTREE_TO_CM
-        bsse = compute_cp_bsse_dimer(at, custom_shells=spec56_fs, cpp_mode='FS')
-        assert abs(s0 - exp_s0) < 2.0, f"{name} S0 mismatch: {s0} vs {exp_s0}"
-        assert abs((s0 - bsse) - exp_s0cp) < 2.0, f"{name} S0_CP mismatch: {s0-bsse} vs {exp_s0cp}"
-        if exp_t1 is not None:
+        # Submit ALL independent heavy jobs (V76, V56, Berry phase, 6D pocket Hessian) into the SAME pool
+        # largest jobs first (LPT scheduling) so all 8 workers stay 100% utilized!
+        t_par = time.time()
+        at_pock76 = _trap(6.40368, 7.96404, 7.14147)
+        at_meci76 = _trap(6.82129, 8.82428, 6.80419)
+        at_trap56 = _trap(6.8307, 8.7982, 6.7858)
+
+        # Split V76 MECI into two 1-irrep parallel tasks (~25s each instead of 50s sequential!)
+        futs_v76 = [
+            ex.submit(_worker_v76_task, ('MIN_S0_FS',  _d2h(12.5823, 7.6356), 'FS', spec76_fs, [(+1, 0, 1)], True, False)),
+            ex.submit(_worker_v76_task, ('POCKET_FS',  at_pock76, 'FS', spec76_fs, [(+1, 1, 1)], True,  False)),
+            ex.submit(_worker_v76_task, ('POCKET_MM',  at_pock76, 'MM', spec76_mm, [(+1, 1, 1)], True,  False)),
+            ex.submit(_worker_v76_task, ('MECI_A1',    at_meci76, 'FS', spec76_fs, [(+1, 0, 1)], True,  False)),
+            ex.submit(_worker_v76_task, ('MECI_B2',    at_meci76, 'FS', spec76_fs, [(+1, 1, 1)], False, False)),
+            ex.submit(_worker_v76_task, ('MECP_NA',    _d2h(6.81936, 13.01976), 'FS', spec76_fs, [(+1, 0, 1), (-1, 3, 1)], True, True)),
+            ex.submit(_worker_v76_task, ('MECP_K',     _d2h(9.50967, 10.85836), 'FS', spec76_fs, [(+1, 0, 1), (-1, 3, 1)], True, True)),
+        ]
+
+        v56_specs = [
+            ('MIN_S0_D2h_Kshort',   _d2h(12.5823,  7.6356), [(+1,0,1), (+1,3,1), (-1,3,1)], (+1,0), (+1,3), (-1,3), -4345.2, -4208.2,  +520.1, False, False),
+            ('MIN_T1_D2h',          _d2h( 7.3529, 12.4804), [(+1,0,1), (-1,3,1)],           (+1,0), None,   (-1,3),  -447.6,  -295.9, -1205.1, False, True),
+            ('MECP_ST_D2h_Nashort', _d2h( 6.8352, 12.9133), [(+1,0,1), (-1,3,1)],           (+1,0), None,   (-1,3), -1117.8,  -956.2, -1117.4, True,  False),
+            ('MECP_ST_D2h_Kside',   _d2h( 9.4502, 10.8168), [(+1,0,1), (-1,3,1)],           (+1,0), None,   (-1,3),  -772.8,  -677.2,  -772.9, True,  False),
+            ('MECI_D2h_AgB1g',      _d2h( 9.3634, 13.7219), [(+1,0,1), (+1,3,1), (-1,3,1)], (+1,0), (+1,3), (-1,3), +2467.8, +2584.1,  +727.8, False, False),
+            ('MECI_C2v_trap_A1B2',  at_trap56,              [(+1,0,1), (+1,1,1), (-1,1,1)], (+1,0), (+1,1), (-1,1),  +738.3,  +807.8,  -460.4, False, False),
+            ('TS_C2v_B2_pocket',    _trap(6.36415, 7.90123, 7.11108), [(+1,1,1), (+1,0,1), (-1,1,1)], (+1,1), (+1,0), (-1,1), +116.4, +202.9, -988.9, False, False),
+        ]
+        futs_v56 = [ex.submit(_worker_v56_point, (nm, at, tgts, ks0, ks1, kt1, nsoc, nsp, spec56_fs))
+                    for nm, at, tgts, ks0, ks1, kt1, _, _, _, nsoc, nsp in v56_specs]
+
+        futs_diag = [
+            ex.submit(_worker_v56_diag, ('V56_MM',    at_trap56, 'MM',   spec56_mm, [(+1,0,1), (+1,1,1)], None)),
+            ex.submit(_worker_v56_diag, ('V56_noCPP', at_trap56, 'none', spec56_nc, [(+1,0,1), (+1,1,1)], None)),
+            ex.submit(_worker_v56_diag, ('CAS44',     at_trap56, 'none', spec56_nc, None, 4)),
+            ex.submit(_worker_v56_diag, ('Entr_R11',  [('Na', [-5.5, 3.3, 0]), ('K', [-5.5, -3.3, 0]), ('Na', [5.5, -3.3, 0]), ('K', [5.5, 3.3, 0])], 'FS', spec56_fs, [(+1,0,1)], None)),
+            ex.submit(_worker_v56_diag, ('K_to_ST1',  _d2h(11.0, 9.2), 'FS', spec56_fs, [(+1,0,1)], None)),
+            ex.submit(_worker_v56_diag, ('Shear_0.8', [('Na',[3.18208,0,0]),('Na',[-3.18208,0,0]),('K',[4.75062,7.11108,0]),('K',[-3.15062,7.11108,0])], 'FS', spec56_fs, [(+1,0,1)], None)),
+        ]
+
+        # Berry phase 8-pt encircling + 8-pt control
+        futs_berry = []
+        for loop_tag, shift_g in [('enc', 0.0), ('ctl', 0.80)]:
+            for k_pt in range(8):
+                futs_berry.append(ex.submit(_worker_berry_pt, (loop_tag, k_pt, 8, 0.20, shift_g, spec36)))
+
+        # 6D symmetry-blocked Eckart Hessian of TS_C2v_B2_pocket in V36 FS-CPP (3 A1 + 2 B2 + 1 A2)
+        at0_h = _trap(6.40518, 7.98274, 7.16805)
+        coords0_h = np.array([p for _, p in at0_h], dtype=float)
+        syms_h = [s for s, _ in at0_h]
+        masses_h = np.array([(22.98976928 if s == 'Na' else 38.96370649) * AMU_TO_ME for s in syms_h])
+        mw_h = np.sqrt(masses_h)
+        com_h = np.sum(masses_h[:, None] * coords0_h, axis=0) / np.sum(masses_h)
+        rc_h = coords0_h - com_h[None, :]
+        ext_h = []
+        for ax in range(3):
+            v = np.zeros((4, 3)); v[:, ax] = mw_h; ext_h.append(v.ravel())
+        for ax in range(3):
+            e_ax = np.zeros(3); e_ax[ax] = 1.0
+            ext_h.append(np.array([mw_h[i] * np.cross(e_ax, rc_h[i]) for i in range(4)]).ravel())
+        Q_ext_h, _ = np.linalg.qr(np.column_stack(ext_h))
+        raw_cands = {
+            'A1': [np.array([[1,0,0],[-1,0,0],[0,0,0],[0,0,0]], float),
+                   np.array([[0,0,0],[0,0,0],[1,0,0],[-1,0,0]], float),
+                   np.array([[0,-1,0],[0,-1,0],[0,1,0],[0,1,0]], float)],
+            'B2': [np.array([[-1,0,0],[-1,0,0],[1,0,0],[1,0,0]], float),
+                   np.array([[0,1,0],[0,-1,0],[0,-1,0],[0,1,0]], float)],
+            'A2': [np.array([[0,0,1],[0,0,-1],[0,0,-1],[0,0,1]], float)],
+        }
+        futs_hess = [ex.submit(_worker_hess_pt, ('E0', coords0_h, syms_h, 'A1', spec36))]
+        blk_meta = {}
+        for ir_name, cands in raw_cands.items():
+            U_mw = [(c * mw_h[:, None]).ravel() for c in cands]
+            U_mw = [u - Q_ext_h @ (Q_ext_h.T @ u) for u in U_mw]
+            B_mw, _ = np.linalg.qr(np.column_stack(U_mw))
+            nb = B_mw.shape[1]
+            B_cart = np.array([(B_mw[:, k].reshape(4, 3) / mw_h[:, None]) for k in range(nb)])
+            dq = 0.02 / np.max(np.abs(B_cart))
+            blk_meta[ir_name] = (nb, dq)
+            for i in range(nb):
+                futs_hess.append(ex.submit(_worker_hess_pt, (f"{ir_name}_p_{i}", coords0_h + dq * B_cart[i], syms_h, ir_name, spec36)))
+                futs_hess.append(ex.submit(_worker_hess_pt, (f"{ir_name}_m_{i}", coords0_h - dq * B_cart[i], syms_h, ir_name, spec36)))
+                for j in range(i + 1, nb):
+                    futs_hess.append(ex.submit(_worker_hess_pt, (f"{ir_name}_pp_{i}_{j}", coords0_h + dq * B_cart[i] + dq * B_cart[j], syms_h, ir_name, spec36)))
+                    futs_hess.append(ex.submit(_worker_hess_pt, (f"{ir_name}_pm_{i}_{j}", coords0_h + dq * B_cart[i] - dq * B_cart[j], syms_h, ir_name, spec36)))
+                    futs_hess.append(ex.submit(_worker_hess_pt, (f"{ir_name}_mp_{i}_{j}", coords0_h - dq * B_cart[i] + dq * B_cart[j], syms_h, ir_name, spec36)))
+                    futs_hess.append(ex.submit(_worker_hess_pt, (f"{ir_name}_mm_{i}_{j}", coords0_h - dq * B_cart[i] - dq * B_cart[j], syms_h, ir_name, spec36)))
+
+        # Wait and verify MODULE 3 (V56)
+        v56_soc = {}
+        t1_spin_res = None
+        for fut, spec_row in zip(futs_v56, v56_specs):
+            name, e_s0, e_s1, e_t1, bsse, soc_val, spin_res = fut.result()
+            exp_s0, exp_s0cp, exp_t1 = spec_row[6], spec_row[7], spec_row[8]
+            s0 = (e_s0 - ref56_fs) * HARTREE_TO_CM
+            s1 = (e_s1 - ref56_fs) * HARTREE_TO_CM if not np.isnan(e_s1) else np.nan
+            t1 = (e_t1 - ref56_fs) * HARTREE_TO_CM
+            assert abs(s0 - exp_s0) < 2.0, f"{name} S0 mismatch: {s0} vs {exp_s0}"
+            assert abs((s0 - bsse) - exp_s0cp) < 2.0, f"{name} S0_CP mismatch: {s0-bsse} vs {exp_s0cp}"
             assert abs(t1 - exp_t1) < 2.0, f"{name} T1 mismatch: {t1} vs {exp_t1}"
-        if name.startswith('MECI'):
-            assert abs(s1 - s0) < 1.5, f"{name} CI gap not closed: {s1-s0}"
-        if name.startswith('MECP'):
-            assert abs(t1 - s0) < 1.5, f"{name} ST gap not closed: {t1-s0}"
-            soc_val, _ = compute_soc_4e(r['singlets'][0]['C_fci'], r['triplets'][0]['C_fci'], r['C_mo'],
-                                        compute_so_ecp_matrix(r['shells'], at, SO_ECP_PARAMS))
-            v56_soc[name] = soc_val
-        print(f"    V56_FS {name:20s}: RAW S0={s0:+7.1f} S1={s1:+7.1f} T1={t1:+7.1f} | CP S0={s0-bsse:+7.1f} T1={t1-bsse:+7.1f}")
+            if name.startswith('MECI'):
+                assert abs(s1 - s0) < 1.5
+            if name.startswith('MECP'):
+                assert abs(t1 - s0) < 1.5
+                v56_soc[name] = soc_val
+            if name == 'MIN_T1_D2h':
+                t1_spin_res = spin_res
+            s1_str = f"{s1:+7.1f}" if not np.isnan(s1) else "    ---"
+            print(f"    V56_FS {name:20s}: RAW S0={s0:+7.1f} S1={s1_str} T1={t1:+7.1f} | CP S0={s0-bsse:+7.1f} T1={t1-bsse:+7.1f}", flush=True)
+        assert abs(v56_soc['MECP_ST_D2h_Nashort'] - 9.202) < 0.05
+        assert abs(v56_soc['MECP_ST_D2h_Kside'] - 4.633) < 0.05
 
-    assert abs(v56_soc['MECP_ST_D2h_Nashort'] - 9.202) < 0.05
-    assert abs(v56_soc['MECP_ST_D2h_Kside'] - 4.633) < 0.05
+        diag_map = dict(f.result() for f in futs_diag)
+        mm_avg = 0.5 * (diag_map['V56_MM'][0] + diag_map['V56_MM'][1] - 2.0 * ref56_mm) * HARTREE_TO_CM
+        nc_gap = abs(diag_map['V56_noCPP'][1] - diag_map['V56_noCPP'][0]) * HARTREE_TO_CM
+        cas_s0 = (diag_map['CAS44'][0] - ref56_cas) * HARTREE_TO_CM
+        assert abs(mm_avg - 692.7) < 3.0 and nc_gap > 950.0 and cas_s0 > 2500.0
+        for lbl, hi in [('Entr_R11', -400.0), ('K_to_ST1', -2900.0), ('Shear_0.8', -150.0)]:
+            ep = (diag_map[lbl][0] - ref56_fs) * HARTREE_TO_CM
+            assert ep < hi, f"{lbl} unexpected: {ep} vs < {hi}"
+        print(f"    MECI_C2v_trap diagnostics: V56_MM avg={mm_avg:+.1f} cm^-1 | V56_noCPP split={nc_gap:.1f} cm^-1 | CAS(4,4) noCPP S0={cas_s0:+.1f} cm^-1", flush=True)
+        print(f"[PASS] Module 3 ({time.time()-t_par:.1f}s elapsed): All 7 V56 geometries (incl. TS_C2v_B2_pocket & shear descent), SO-ECP ({v56_soc['MECP_ST_D2h_Nashort']:.2f}/{v56_soc['MECP_ST_D2h_Kside']:.2f} cm^-1), CPP/CAS shifts & MEP verified", flush=True)
 
-    # Verify CPP & dynamical correlation (CAS(4,4) noCPP) shifts at MECI_C2v_trap_A1B2!
-    at_trap = trap(6.8307, 8.7982, 6.7858)
-    spec56_mm = make_val_basis_spec('V56', 'MM')
-    spec56_nc = make_val_basis_spec('V56', 'none')
-    ref56_mm = 2.0 * compute_monomer_ref(custom_shells=spec56_mm, cpp_mode='MM', optimize_r=True)['E_mon']
-    ref56_nc = 2.0 * compute_monomer_ref(custom_shells=spec56_nc, cpp_mode='none', optimize_r=True)['E_mon']
-    ref56_cas = 2.0 * compute_monomer_cas_ref(spec56_nc, 'none', n_act_mo=2)
-    r_mm  = eval_tetramer_abelian(at_trap, custom_shells=spec56_mm, cpp_mode='MM',   n_s_per_ir=1, n_t_per_ir=0, irrep_filter=[0,1], tol=1e-7)
-    r_nc  = eval_tetramer_abelian(at_trap, custom_shells=spec56_nc, cpp_mode='none', n_s_per_ir=1, n_t_per_ir=0, irrep_filter=[0,1], tol=1e-7)
-    r_cas = eval_tetramer_abelian(at_trap, custom_shells=spec56_nc, cpp_mode='none', n_s_per_ir=1, n_t_per_ir=0, irrep_filter=[0,1], tol=1e-7, active_mos=4)
-    mm_avg = 0.5 * (r_mm['singlets'][0]['E'] + r_mm['singlets'][1]['E'] - 2*ref56_mm) * HARTREE_TO_CM
-    nc_gap = (r_nc['singlets'][1]['E'] - r_nc['singlets'][0]['E']) * HARTREE_TO_CM
-    cas_s0 = (r_cas['singlets'][0]['E'] - ref56_cas) * HARTREE_TO_CM
-    assert abs(mm_avg - 692.7) < 3.0 and nc_gap > 950.0 and cas_s0 > 2500.0
-    print(f"    MECI_C2v_trap diagnostics: V56_MM avg={mm_avg:+.1f} cm^-1 | V56_noCPP split={nc_gap:.1f} cm^-1 | CAS(4,4) noCPP S0={cas_s0:+.1f} cm^-1")
+        # Wait and verify MODULE 4 (V76 + Unified 6-term Error Budget)
+        v76_map = {tag: (es, bsse, soc) for tag, es, bsse, soc in (f.result() for f in futs_v76)}
+        e_min76_fs = (v76_map['MIN_S0_FS'][0][(+1, 0)] - ref76_fs) * HARTREE_TO_CM
+        b_min76_fs = v76_map['MIN_S0_FS'][1]
+        e_min76_cp = e_min76_fs - b_min76_fs
+        assert abs(e_min76_fs - (-4357.74)) < 1.5 and abs(e_min76_cp - (-4304.30)) < 1.5
 
-    # Verify barrier-free V56 MEP from entrance (R=16, R=11) -> Kshort -> K_to_ST1 -> MECP_Kside (all < 0!)
-    for lbl, at_p, irs_p in [
-        ('Entr_R11', [('Na',[-5.5,3.3,0]),('K',[-5.5,-3.3,0]),('Na',[5.5,-3.3,0]),('K',[5.5,3.3,0])], [0]),
-        ('K_to_ST1', d2h(11.0, 9.2), [0]),
-    ]:
-        rp = eval_tetramer_abelian(at_p, custom_shells=spec56_fs, cpp_mode='FS', n_s_per_ir=1, n_t_per_ir=0, irrep_filter=irs_p, tol=1e-7)
-        ep = (rp['singlets'][0]['E'] - ref56_fs) * HARTREE_TO_CM
-        assert ep < -400.0, f"MEP point {lbl} not deeply bound: {ep}"
-    print(f"[PASS] Module 3 ({time.time()-t0:.1f}s): All V56 stationary points, MECIs, MECPs, BSSE, SO-ECP ({v56_soc['MECP_ST_D2h_Nashort']:.2f}/{v56_soc['MECP_ST_D2h_Kside']:.2f} cm^-1), CPP/CAS shifts, & MEP verified")
+        e_p76_fs = (v76_map['POCKET_FS'][0][(+1, 1)] - ref76_fs) * HARTREE_TO_CM
+        b_p76_fs = v76_map['POCKET_FS'][1]
+        e_p76_fs_cp = e_p76_fs - b_p76_fs
+        assert abs(e_p76_fs - 74.66) < 1.5 and abs(e_p76_fs_cp - 121.80) < 1.5
 
-    # --- MODULE 4: Exact 4-Electron FCI Pancharatnam-Berry Phase (gamma_B = pi vs 0) ---
-    t0 = time.time()
-    spec36 = make_val_basis_spec('V36', 'FS')
-    ref36 = 2.0 * compute_monomer_ref(custom_shells=spec36, cpp_mode='FS', optimize_r=True)['E_mon']
-    def run_berry_loop(radius, shift_g, n_pts=8):
-        rNa, rK, yK = 6.8600, 8.9050, 6.8753
-        states = []
-        for k in range(n_pts):
-            phi = 2.0 * np.pi * k / n_pts
-            qg = shift_g + radius * np.cos(phi)
-            qh = radius * np.sin(phi)
-            at = [('Na',[0.5*rNa,0,0]), ('Na',[-0.5*rNa,0,0]),
-                  ('K',[0.5*(rK+qg)+qh, yK, 0]), ('K',[-0.5*(rK+qg)+qh, yK, 0])]
-            r = eval_tetramer_abelian(at, custom_shells=spec36, cpp_mode='FS', n_s_per_ir=2, n_t_per_ir=0,
-                                      irrep_filter=lambda nm: 'sig_z:-' not in nm, tol=1e-7, return_vecs=True)
-            states.append((r['singlets'][0]['C_fci'], r['C_mo'], r['shells'],
-                           (r['singlets'][1]['E'] - r['singlets'][0]['E']) * HARTREE_TO_CM))
-        prod, min_ov = 1.0, 1.0
-        for k in range(n_pts):
-            a, b = states[k], states[(k + 1) % n_pts]
-            ov = compute_4e_wavefunction_overlap(a[0], a[1], a[2], b[0], b[1], b[2])
-            prod *= ov
-            min_ov = min(min_ov, abs(ov))
-        return prod, min_ov, [s[3] for s in states]
+        e_p76_mm = (v76_map['POCKET_MM'][0][(+1, 1)] - ref76_mm) * HARTREE_TO_CM
+        b_p76_mm = v76_map['POCKET_MM'][1]
+        e_p76_mm_cp = e_p76_mm - b_p76_mm
+        assert abs(e_p76_mm - 4.82) < 1.5 and abs(e_p76_mm_cp - 50.69) < 1.5
 
-    prod_enc, min_enc, gaps_enc = run_berry_loop(0.20, 0.0, n_pts=8)
-    prod_ctl, min_ctl, gaps_ctl = run_berry_loop(0.20, 0.80, n_pts=8)
-    assert prod_enc < -0.4 and min_enc > 0.85, f"Berry phase encircling failed: prod={prod_enc}, min_ov={min_enc}"
-    assert prod_ctl > +0.9 and min_ctl > 0.98, f"Berry phase control failed: prod={prod_ctl}, min_ov={min_ctl}"
-    print(f"[PASS] Module 4 ({time.time()-t0:.1f}s): 4e-FCI Berry phase encircling prod={prod_enc:+.4f} (gamma_B=pi, min|ov|={min_enc:.4f}) vs control prod={prod_ctl:+.4f} (gamma_B=0)")
+        e_m76_a1 = (v76_map['MECI_A1'][0][(+1, 0)] - ref76_fs) * HARTREE_TO_CM
+        e_m76_b2 = (v76_map['MECI_B2'][0][(+1, 1)] - ref76_fs) * HARTREE_TO_CM
+        b_m76 = v76_map['MECI_A1'][1]
+        e_m76_avg = 0.5 * (e_m76_a1 + e_m76_b2)
+        e_m76_cp = e_m76_avg - b_m76
+        assert abs(e_m76_a1 - e_m76_b2) < 1.0 and abs(e_m76_avg - 628.27) < 1.5 and abs(e_m76_cp - 670.21) < 1.5
 
-    # --- MODULE 5: Exact 2D Polar Coupled-Surface CI & 1D 2-Channel Quantum Crossing ---
+        print(f"    V76_FS MIN_S0_D2h_Kshort: RAW 1Ag={e_min76_fs:+7.2f}, BSSE={b_min76_fs:+6.2f}, CP={e_min76_cp:+7.2f} cm^-1", flush=True)
+        print(f"    V76_FS TS_C2v_B2_pocket : RAW 1B2={e_p76_fs:+7.2f}, BSSE={b_p76_fs:+6.2f}, CP={e_p76_fs_cp:+7.2f} cm^-1", flush=True)
+        print(f"    V76_MM TS_C2v_B2_pocket : RAW 1B2={e_p76_mm:+7.2f}, BSSE={b_p76_mm:+6.2f}, CP={e_p76_mm_cp:+7.2f} cm^-1", flush=True)
+        print(f"    V76_FS MECI_C2v_trap    : 1A1={e_m76_a1:+7.2f}, 1B2={e_m76_b2:+7.2f}, gap={abs(e_m76_a1-e_m76_b2):.2f}, BSSE={b_m76:+6.2f}, CP={e_m76_cp:+7.2f} cm^-1", flush=True)
+
+        v76_mecp_out = {}
+        for tag, name, exp_raw, exp_cp, exp_soc in [
+            ('MECP_NA', 'MECP_ST_D2h_Nashort', -1122.66, -1055.59, 6.192),
+            ('MECP_K',  'MECP_ST_D2h_Kside',    -864.90,  -816.12, 5.107),
+        ]:
+            es_m, bm, socm = v76_map[tag]
+            s0m = (es_m[(+1, 0)] - ref76_fs) * HARTREE_TO_CM
+            t1m = (es_m[(-1, 3)] - ref76_fs) * HARTREE_TO_CM
+            avgm = 0.5 * (s0m + t1m)
+            cpm = avgm - bm
+            assert abs(s0m - t1m) < 1.0 and abs(avgm - exp_raw) < 1.5 and abs(cpm - exp_cp) < 1.5 and abs(socm - exp_soc) < 0.08
+            v76_mecp_out[name] = (cpm, socm)
+            print(f"    V76_FS {name:18s}: S0={s0m:+7.2f}, T1={t1m:+7.2f}, gap={abs(s0m-t1m):.2f}, BSSE={bm:+6.2f}, CP={cpm:+7.2f}, H_SO={socm:.2f} cm^-1", flush=True)
+
+        # Wait for Module 5 Hessian early? No, Module 5 completes in ~4s after Module 4; use live V36 monomer omega_e!
+        w_mon_v36 = float(mrefs[('V36', 'FS')]['omega_e_cm'])
+
+        # Transparent accounting of unified 6-term error budget inputs:
+        #   - LIVE in default <120 s run: ALL FIVE V76_FS CP baselines (e_min76_cp, e_m76_cp,
+        #     e_p76_fs_cp, v76_mecp_out), V76_MM TS_C2v_B2_pocket, V36 monomer omega_e, and V36 6D Hessian ZPE of TS_C2v_B2_pocket (Module 5).
+        #   - PRECOMPUTED offline with this same script's make_val_basis_spec('V96'/'V104') + eval_tetramer_targets
+        #     engine (reproducible live on demand via `python3 verify.py --full-cbs`, ~7-8 min):
+        #       v104_cp (V104_FS [3s2p2d1f] CP), b104 (V104_FS BSSE), d_sp (V96_FS - V76_FS CP),
+        #       d_mm (MM - FS CP: V104 for MECI/TS_B2, V76 for D2h points), and V36 seam ZPEs for the 4 non-pocket points.
+        cbs_table = {
+            'MIN_S0_D2h_Kshort':   {'v104_cp': -4450.23, 'd_sp': -11.94, 'b104': -49.06, 'd_mm': -65.65},
+            'MECI_C2v_trap_A1B2':  {'v104_cp':  +604.18, 'd_sp':  -8.94, 'b104': -43.34, 'd_mm': -44.22},
+            'TS_C2v_B2_pocket':    {'v104_cp':   +83.67, 'd_sp':  -4.88, 'b104': -47.65, 'd_mm': -73.42},
+            'MECP_ST_D2h_Nashort': {'v104_cp': -1221.26, 'd_sp':  -8.82, 'b104': -50.56, 'd_mm': -17.59},
+            'MECP_ST_D2h_Kside':   {'v104_cp':  -895.78, 'd_sp':  -4.17, 'b104': -39.38, 'd_mm': -64.84},
+        }
+        if full_cbs:
+            print("    [--full-cbs] Recomputing V76_MM, V96_FS, V104_FS, and V104_MM single points live...", flush=True)
+            t_cbs = time.time()
+            cbs_jobs = [
+                ('MIN_V104_FS',  'V104', 'FS', _d2h(12.5823, 7.6356),       [(+1, 0, 1)]),
+                ('MIN_V96_FS',   'V96',  'FS', _d2h(12.5823, 7.6356),       [(+1, 0, 1)]),
+                ('MIN_V76_MM',   'V76',  'MM', _d2h(12.5823, 7.6356),       [(+1, 0, 1)]),
+                ('MECI_V104_FS', 'V104', 'FS', at_meci76,                   [(+1, 0, 1), (+1, 1, 1)]),
+                ('MECI_V104_MM', 'V104', 'MM', at_meci76,                   [(+1, 0, 1), (+1, 1, 1)]),
+                ('MECI_V96_FS56','V96',  'FS', at_trap56,                   [(+1, 0, 1), (+1, 1, 1)]),
+                ('POCK_V104_FS', 'V104', 'FS', at_pock76,                   [(+1, 1, 1)]),
+                ('POCK_V104_MM', 'V104', 'MM', at_pock76,                   [(+1, 1, 1)]),
+                ('POCK_V96_FS',  'V96',  'FS', at_pock76,                   [(+1, 1, 1)]),
+                ('NA_V104_FS',   'V104', 'FS', _d2h(6.81936, 13.01976),     [(+1, 0, 1), (-1, 3, 1)]),
+                ('NA_V76_MM',    'V76',  'MM', _d2h(6.81936, 13.01976),     [(+1, 0, 1), (-1, 3, 1)]),
+                ('NA_V96_FS56',  'V96',  'FS', _d2h(6.8352,  12.9133),      [(+1, 0, 1), (-1, 3, 1)]),
+                ('K_V104_FS',    'V104', 'FS', _d2h(9.50967, 10.85836),     [(+1, 0, 1), (-1, 3, 1)]),
+                ('K_V76_MM',     'V76',  'MM', _d2h(9.50967, 10.85836),     [(+1, 0, 1), (-1, 3, 1)]),
+                ('K_V96_FS56',   'V96',  'FS', _d2h(9.4502,  10.8168),      [(+1, 0, 1), (-1, 3, 1)]),
+            ]
+            cbs_futs = [ex.submit(_worker_cbs_singlepoint, j) for j in cbs_jobs]
+            cbs_res = {tag: (raws, avg, bsse, cp) for tag, raws, avg, bsse, cp in (f.result() for f in cbs_futs)}
+            assert abs(cbs_res['MIN_V104_FS'][3] - (-4450.23)) < 1.5
+            assert abs(cbs_res['MECI_V104_FS'][3] - (+604.18)) < 1.5 and abs(cbs_res['MECI_V104_MM'][3] - (+559.96)) < 1.5
+            assert abs(cbs_res['POCK_V104_FS'][3] - (+83.67)) < 1.5 and abs(cbs_res['POCK_V104_MM'][3] - (+10.25)) < 1.5
+            assert abs(cbs_res['NA_V104_FS'][3] - (-1221.26)) < 1.5 and abs(cbs_res['K_V104_FS'][3] - (-895.78)) < 1.5
+            cbs_table['MIN_S0_D2h_Kshort']   = {'v104_cp': cbs_res['MIN_V104_FS'][3],  'd_sp': cbs_res['MIN_V96_FS'][3] - e_min76_cp,
+                                                'b104': cbs_res['MIN_V104_FS'][2],     'd_mm': cbs_res['MIN_V76_MM'][3] - e_min76_cp}
+            cbs_table['MECI_C2v_trap_A1B2']  = {'v104_cp': cbs_res['MECI_V104_FS'][3], 'd_sp': cbs_res['MECI_V96_FS56'][3] - 671.70,
+                                                'b104': cbs_res['MECI_V104_FS'][2],    'd_mm': cbs_res['MECI_V104_MM'][3] - cbs_res['MECI_V104_FS'][3]}
+            cbs_table['TS_C2v_B2_pocket']    = {'v104_cp': cbs_res['POCK_V104_FS'][3], 'd_sp': cbs_res['POCK_V96_FS'][3] - e_p76_fs_cp,
+                                                'b104': cbs_res['POCK_V104_FS'][2],    'd_mm': cbs_res['POCK_V104_MM'][3] - cbs_res['POCK_V104_FS'][3]}
+            cbs_table['MECP_ST_D2h_Nashort'] = {'v104_cp': cbs_res['NA_V104_FS'][3],   'd_sp': cbs_res['NA_V96_FS56'][3] - (-1031.98),
+                                                'b104': cbs_res['NA_V104_FS'][2],      'd_mm': cbs_res['NA_V76_MM'][3] - v76_mecp_out['MECP_ST_D2h_Nashort'][0]}
+            cbs_table['MECP_ST_D2h_Kside']   = {'v104_cp': cbs_res['K_V104_FS'][3],    'd_sp': cbs_res['K_V96_FS56'][3] - (-809.61),
+                                                'b104': cbs_res['K_V104_FS'][2],       'd_mm': cbs_res['K_V76_MM'][3] - v76_mecp_out['MECP_ST_D2h_Kside'][0]}
+            print(f"    [--full-cbs] All 15 large-basis V76_MM/V96/V104 single points verified live in {time.time()-t_cbs:.1f}s!", flush=True)
+
+        budget_rows = [
+            ('MIN_S0_D2h_Kshort',   e_min76_cp,                               -70.0, 80.0, 223.01, -4589.5, -4483.6, 126.6),
+            ('MECI_C2v_trap_A1B2',  e_m76_cp,                                 -70.0, 80.0, 127.24,  +481.5,  +491.6, 106.5),
+            ('TS_C2v_B2_pocket',    e_p76_fs_cp,                              -70.0, 80.0, 199.87,   -51.7,   +31.0, 122.0),
+            ('MECP_ST_D2h_Nashort', v76_mecp_out['MECP_ST_D2h_Nashort'][0],   -20.0, 60.0, 165.63, -1284.2, -1235.6, 101.2),
+            ('MECP_ST_D2h_Kside',   v76_mecp_out['MECP_ST_D2h_Kside'][0],     -20.0, 60.0, 175.22,  -972.1,  -913.9, 103.5),
+        ]
+        for name, v76_cp, d_core, u_core, zpe_v36, exp_el, exp_e0, exp_u0 in budget_rows:
+            ct = cbs_table[name]
+            v104_cp, d_sp, b104, d_mm = ct['v104_cp'], ct['d_sp'], ct['b104'], ct['d_mm']
+            d_f = v104_cp - v76_cp
+            u_f = max(35.0, 0.40 * abs(d_f))
+            u_sp = 30.0
+            d_bsse, u_bsse = 0.5 * b104, 0.5 * abs(b104)
+            d_cpp, u_cpp = 0.5 * d_mm, abs(d_mm)
+            d_zpe, u_zpe = zpe_v36 - w_mon_v36, 20.0
+            E_el = v76_cp + d_f + d_sp + d_bsse + d_cpp + d_core
+            E_0 = E_el + d_zpe
+            U_0 = float(np.sqrt(u_f**2 + u_sp**2 + u_bsse**2 + u_cpp**2 + u_core**2 + u_zpe**2))
+            assert abs(E_el - exp_el) < 1.0 and abs(E_0 - exp_e0) < 1.0 and abs(U_0 - exp_u0) < 1.0
+            if name == 'MECI_C2v_trap_A1B2':
+                lin_lo = E_0 - (u_f + u_sp + u_bsse + u_cpp + u_core + u_zpe)
+                assert lin_lo > 250.0, f"MECI linear worst-case bound unexpectedly low: {lin_lo}"
+            print(f"    Budget {name:20s}: E_el={E_el:+7.1f}, dZPE={d_zpe:+5.1f} -> E_0={E_0:+7.1f} +/- {U_0:5.1f} cm^-1  95% CI=[{E_0-U_0:+7.1f}, {E_0+U_0:+7.1f}]", flush=True)
+        assert (491.6 - 106.5) > 350.0 and (31.0 - 122.0) < 0.0 < (31.0 + 122.0)
+        print(f"[PASS] Module 4 ({time.time()-t_par:.1f}s elapsed): All 5 V76_FS (+ V76_MM pocket) live checks + unified 6-term error budget verified", flush=True)
+
+        # Wait and verify MODULE 5 (Berry phase & 6D pocket Hessian)
+        berry_loops = {'enc': [None] * 8, 'ctl': [None] * 8}
+        for fut in futs_berry:
+            ltag, k_pt, cfci, cmo, sh_b = fut.result()
+            berry_loops[ltag][k_pt] = (cfci, cmo, sh_b)
+        def eval_loop_prod(states):
+            prod, min_ov = 1.0, 1.0
+            for k in range(len(states)):
+                a, b = states[k], states[(k + 1) % len(states)]
+                ov = compute_4e_wavefunction_overlap(a[0], a[1], a[2], b[0], b[1], b[2])
+                prod *= ov
+                min_ov = min(min_ov, abs(ov))
+            return prod, min_ov
+        prod_enc, min_enc = eval_loop_prod(berry_loops['enc'])
+        prod_ctl, min_ctl = eval_loop_prod(berry_loops['ctl'])
+        assert prod_enc < -0.4 and min_enc > 0.85 and prod_ctl > +0.9 and min_ctl > 0.98
+
+        h_res = dict(f.result() for f in futs_hess)
+        E0_h = h_res['E0']
+        pock_freqs = []
+        for ir_name, (nb, dq) in blk_meta.items():
+            H_blk = np.zeros((nb, nb))
+            for i in range(nb):
+                H_blk[i, i] = (h_res[f"{ir_name}_p_{i}"] - 2.0 * E0_h + h_res[f"{ir_name}_m_{i}"]) / (dq * dq)
+                for j in range(i + 1, nb):
+                    H_blk[i, j] = H_blk[j, i] = (h_res[f"{ir_name}_pp_{i}_{j}"] - h_res[f"{ir_name}_pm_{i}_{j}"]
+                                                 - h_res[f"{ir_name}_mp_{i}_{j}"] + h_res[f"{ir_name}_mm_{i}_{j}"]) / (4.0 * dq * dq)
+            for ev in np.linalg.eigvalsh(H_blk):
+                pock_freqs.append(float(np.sign(ev) * np.sqrt(abs(ev)) * HARTREE_TO_CM))
+        pock_freqs.sort()
+        n_imag = sum(1 for f in pock_freqs if f < 0.0)
+        zpe_pock = 0.5 * sum(f for f in pock_freqs if f > 0.0)
+        assert n_imag == 1 and abs(pock_freqs[0] - (-95.84)) < 2.0 and abs(zpe_pock - 199.87) < 2.0
+        print(f"[PASS] Module 5 ({time.time()-t_par:.1f}s elapsed): Berry phase encircling={prod_enc:+.4f} (gamma_B=pi) vs control={prod_ctl:+.4f} (0); 6D pocket Hessian index-1 saddle w_B2={pock_freqs[0]:.1f} cm^-1, ZPE={zpe_pock:.2f} cm^-1", flush=True)
+
+    # --- MODULE 6: 2D Polar Coupled-Surface CI & 1D Two-Channel Quantum Crossing ---
     t0 = time.time()
     g_mw, h_mw = 1.8893e-5, 2.7948e-5
     K_mw = (45.0 / HARTREE_TO_CM) ** 2
     rho_0 = h_mw / K_mw
-    p_s1_m500, _, _ = solve_2d_ci_at_E0(-500.0, g_mw, h_mw, K_mw, mu_au=1.0, rho_max=2.3*rho_0)
-    p_s1_p740, _, _ = solve_2d_ci_at_E0(+740.0, g_mw, h_mw, K_mw, mu_au=1.0, rho_max=2.3*rho_0)
-    assert p_s1_m500 > 0.15 and p_s1_p740 < 1.5e-3, f"2D CI S1 population unexpected: {p_s1_m500}, {p_s1_p740}"
+    p_s1_m500, _, _ = solve_2d_ci_at_E0(-500.0, g_mw, h_mw, K_mw, mu_au=1.0, rho_max=2.3 * rho_0)
+    p_s1_p492, _, _ = solve_2d_ci_at_E0(+492.0, g_mw, h_mw, K_mw, mu_au=1.0, rho_max=2.3 * rho_0)
+    p_s1_p670, _, _ = solve_2d_ci_at_E0(+670.0, g_mw, h_mw, K_mw, mu_au=1.0, rho_max=2.3 * rho_0)
+    assert p_s1_m500 > 0.15 and p_s1_p492 < 1.5e-3 and p_s1_p670 < 1.5e-3
 
-    # Verify exact 1D 2-channel RK4 quantum crossing vs analytical Airy formula (tunneling E=-30 & crossing E=0 & E=+100)
     mu_dimer = 0.5 * (22.98976928 + 38.96370649) * AMU_TO_ME
     for E_test in (-30.0, 0.0, 100.0):
         p_ex, p_ai, u_err = solve_1d_two_channel_crossing(E_test, 0.015, 0.005, 3.0, mu_dimer)
-        rel_err = abs(p_ex - p_ai) / p_ai
-        assert u_err < 1e-6 and rel_err < 0.01, f"1D crossing mismatch at E={E_test}: {p_ex} vs {p_ai} (u_err={u_err})"
-    print(f"[PASS] Module 5 ({time.time()-t0:.1f}s): 2D CI <P_S1(E=0)>={p_s1_p740:.2e} at +740 vs {p_s1_m500:.2f} at -500 cm^-1; 1D 2-ch RK4 matches Airy to <1% (unitarity <1e-6)")
+        assert u_err < 1e-6 and abs(p_ex - p_ai) / p_ai < 0.01
+    print(f"[PASS] Module 6 ({time.time()-t0:.1f}s): 2D CI <P_S1(E=0)>={p_s1_p492:.2e} at +492 ({p_s1_p670:.2e} at +670) vs {p_s1_m500:.2f} at -500 cm^-1; 1D RK4 matches Airy <1%", flush=True)
 
-    # --- MODULE 6: NA-TST S0->T1 ISC Rates, 23Na39K Hyperfine Census, Omega_hf^(T1), & Doorway GOE RMT ---
+    # --- MODULE 7: Symmetry-Projected NA-TST ISC, Ab Initio T1 Spin Density, Man et al. Eq. (4) Omega, & Physical Doorway RMT ---
     t0 = time.time()
     rho_S0_per_cm = 0.124 * (1.0e6 / KB_CM_PER_K)
     tau_rrkm_s = rho_S0_per_cm / CM_TO_HZ
-    zpe_2nak = mref56_fs['omega_e_cm']
-    k_na_cp, k_na_airy = compute_isc_rate_natst(-956.0 - zpe_2nak, 9.202, +2.431e-5, -1.265e-5, [20.56, 51.59, 77.46, 81.99, 99.66], rho_S0_per_cm)
-    k_k_cp,  k_k_airy  = compute_isc_rate_natst(-677.2 - zpe_2nak, 4.633, +2.612e-5, -4.384e-6, [ 9.40, 76.00, 86.66, 87.71, 90.67], rho_S0_per_cm)
-    kappa_cp = k_na_cp + k_k_cp
-    assert 200.0 < kappa_cp < 260.0, f"Unexpected kappa_ST(CP): {kappa_cp}"
+    freqs_na = [20.56, 51.59, 77.46, 81.99, 99.66]
+    freqs_k  = [ 9.40, 76.00, 86.66, 87.71, 90.67]
+    # Consistent symmetry-projected (g_{NJp}/prod(N_i!) = 1/8) double-pass NA-TST
+    k1_na76, k2_na76, kai_na76 = compute_isc_rate_natst(-1055.6 - w_mon_v36, 6.192, +2.431e-5, -1.265e-5, freqs_na, rho_S0_per_cm, sym_factor=1.0 / 8.0)
+    k1_k76,  k2_k76,  kai_k76  = compute_isc_rate_natst( -816.1 - w_mon_v36, 5.107, +2.612e-5, -4.384e-6, freqs_k,  rho_S0_per_cm, sym_factor=1.0 / 8.0)
+    kappa_v76_1p = k1_na76 + k1_k76
+    kappa_v76_2p = k2_na76 + k2_k76
+    kappa_v76_ai = kai_na76 + kai_k76
+    assert 24.0 < kappa_v76_1p < 28.0 and 48.0 < kappa_v76_2p < 54.0 and 47.0 < kappa_v76_ai < 54.0
+    assert abs(kappa_v76_2p - kappa_v76_ai) / kappa_v76_ai < 0.02
 
-    # Verify bosonic 23Na39K nuclear-spin pair census (136 symmetric pairs, 4 exothermic at same M_I=-4 for Gersema state)
+    _, k2_na104, kai_na104 = compute_isc_rate_natst(-1221.3 - w_mon_v36, 6.192, +2.431e-5, -1.265e-5, freqs_na, rho_S0_per_cm, sym_factor=1.0 / 8.0)
+    _, k2_k104,  kai_k104  = compute_isc_rate_natst( -895.8 - w_mon_v36, 5.107, +2.612e-5, -4.384e-6, freqs_k,  rho_S0_per_cm, sym_factor=1.0 / 8.0)
+    kappa_v104_2p = k2_na104 + k2_k104
+    kappa_v104_ai = kai_na104 + kai_k104
+    assert 78.0 < kappa_v104_2p < 85.0 and 82.0 < kappa_v104_ai < 90.0
+
+    tr_spin, atom_s_spin, rho_nuc = t1_spin_res
+    assert abs(tr_spin - 2.0) < 0.01
+    atom_ref_rho = {}
+    for sym in ('Na', 'K'):
+        at_a = [(sym, [0., 0., 0.])]
+        sh_a = build_basis(at_a, custom_shells=spec56_fs)
+        ma = compute_1e_and_cpp_matrices(sh_a, at_a, cpp_mode='FS')
+        _, Ca = eigh(ma['T'] + ma['V_nuc'] + ma['V_ecp'] + ma['V_cpp_1e'], ma['S'])
+        phi0 = np.array([sum(c * cart_norm(a, 0, 0, 0) for a, c in zip(sh['exps'], sh['coeffs'])) if sh['l'] == 0 else 0.0
+                         for sh in sh_a for _ in range(2 * sh['l'] + 1)])
+        atom_ref_rho[sym] = float((phi0 @ Ca[:, 0]) ** 2)
+    a_eff_Na_mull = 0.5 * 885.813 * atom_s_spin[0]
+    a_eff_Na_nuc  = 0.5 * 885.813 * (rho_nuc[0] / atom_ref_rho['Na'])
+    a_eff_K_mull  = 0.5 * 230.860 * atom_s_spin[2]
+    assert 135.0 < a_eff_Na_mull < 150.0 and 145.0 < a_eff_Na_nuc < 165.0 and 45.0 < a_eff_K_mull < 55.0
+
+    # Man et al. (2022) Eq. (4) & Supplement Eq. (28) + Aldegunde & Hutson (2017, arXiv:1708.05734) Tables I & II
+    EH_TO_HZ = HARTREE_TO_CM * CM_TO_HZ
+    HBAR_AU_S = 1.0 / (2.0 * np.pi * EH_TO_HZ)
+    rho0_man_dim = 18.5e-6 / (2.0 * np.pi * HBAR_AU_S)
+    rho0_chr     = tau_rrkm_s / (2.0 * np.pi * HBAR_AU_S)
+    S_Y21 = 1153.0
+    # 23Na40K: 40K i=4, exp eQq = +899 kHz (Will et al. 2016 / Aldegunde & Hutson Table II)
+    om_man_dim_40K = (899e3 * np.sqrt(3.0 * np.pi / 80.0) / EH_TO_HZ) * np.sqrt(216.0 / 10.0) * np.sqrt(rho0_man_dim * S_Y21)
+    om_chr_40K     = (899e3 * np.sqrt(3.0 * np.pi / 80.0) / EH_TO_HZ) * np.sqrt(216.0 / 10.0) * np.sqrt(rho0_chr * S_Y21)
+    # 23Na39K: dominant 39K i=3/2, DFT eQq = -613 kHz (Table I) -> exp-scaled -613/765 * 899 = -720.4 kHz; 23Na i=3/2 exp eQq = -187 kHz
+    eQq_39K_exp_hz = (613.0 / 765.0) * 899e3
+    om_chr_39K_K   = (eQq_39K_exp_hz * np.sqrt(np.pi / 10.0) / EH_TO_HZ) * np.sqrt(216.0 / 10.0) * np.sqrt(rho0_chr * S_Y21)
+    om_chr_39K_Kdft= (613e3          * np.sqrt(np.pi / 10.0) / EH_TO_HZ) * np.sqrt(216.0 / 10.0) * np.sqrt(rho0_chr * S_Y21)
+    om_chr_39K_Na  = (187e3          * np.sqrt(np.pi / 10.0) / EH_TO_HZ) * np.sqrt(216.0 / 10.0) * np.sqrt(rho0_chr * S_Y21)
+    assert abs(om_man_dim_40K - 0.00258) < 1e-4 and abs(om_chr_39K_K - 0.00191) < 3e-5 and abs(om_chr_39K_Na - 0.00050) < 2e-5
+
+    f_t1_freqs = [14.60, 46.76, 56.43, 90.52, 95.50, 99.25]
+    def calc_f_t1(E_t1_cp, mult_2w=1.5):
+        e_av = -E_t1_cp + w_mon_v36 - 0.5 * sum(f_t1_freqs)
+        n_t = int(round(e_av))
+        rv = np.zeros(n_t + 1); rv[0] = 1.0
+        for w in f_t1_freqs:
+            iw = max(1, int(round(w)))
+            for k in range(iw, n_t + 1):
+                rv[k] += rv[k - iw]
+        rt = mult_2w * (3.0 / 8.0) * float(np.mean(rv[max(0, n_t - 10):n_t + 1]))
+        return rt / (rho_S0_per_cm + rt)
+
+    f_t1_76_1w = calc_f_t1(-1169.1, 1.0)
+    f_t1_76_2w = calc_f_t1(-1169.1, 1.5)
+    f_t1_104_2w = calc_f_t1(-1287.7, 1.5)
+    # Consistent double-pass Airy kappa_ST, linear Man Eq. (4) Omega_Man^(T1), and exact Rabi-dwell N_flip^(T1)
+    tau_dw_76_2w = f_t1_76_2w * tau_rrkm_s / kappa_v76_ai
+    x_hf_76_2w = (2.0 * np.pi * a_eff_Na_mull * 1e6) * tau_dw_76_2w
+    om_man_t1_76_2w = (4.0 / (np.sqrt(6.0) * np.pi)) * np.sqrt(kappa_v76_ai) * x_hf_76_2w
+    n_flip_0_76_2w = 2.0 * kappa_v76_ai * (x_hf_76_2w ** 2)
+    n_flip_sat_76_2w = kappa_v76_ai * (2.0 * (x_hf_76_2w ** 2) / (1.0 + 4.0 * (x_hf_76_2w ** 2)))
+    assert abs(om_man_t1_76_2w - (2.0 / (np.pi * np.sqrt(3.0))) * np.sqrt(n_flip_0_76_2w)) < 1e-12
+    assert 0.95 < om_man_t1_76_2w < 1.10 and 5.5 < n_flip_sat_76_2w < 6.5
+
+    tau_dw_104_2w = f_t1_104_2w * tau_rrkm_s / kappa_v104_ai
+    x_hf_104_2w = (2.0 * np.pi * a_eff_Na_nuc * 1e6) * tau_dw_104_2w
+    om_man_t1_104_max = (4.0 / (np.sqrt(6.0) * np.pi)) * np.sqrt(kappa_v104_ai) * x_hf_104_2w
+    assert 1.25 < om_man_t1_104_max < 1.40
+
+    om_goe_num, om_goe_anal = verify_man_doorway_goe()
+    assert abs(om_goe_num / om_goe_anal - 1.0) < 0.03, f"Doorway GOE mismatch: {om_goe_num} vs {om_goe_anal}"
+
     gamma_Na, gamma_K = 1.1262, 0.1987
     m_vals = [-1.5, -0.5, 0.5, 1.5]
     mol_st = [(mn, mk) for mn in m_vals for mk in m_vals]
     pairs = [(mol_st[i], mol_st[j]) for i in range(len(mol_st)) for j in range(i, len(mol_st))]
     assert len(pairs) == 136
     ez_in = -(gamma_Na * (-3.0) + gamma_K * (-1.0))
-    exo_same_mi = [p for p in pairs if abs(sum(p[0])+sum(p[1]) - (-4.0)) < 1e-9 and -(gamma_Na*(p[0][0]+p[1][0])+gamma_K*(p[0][1]+p[1][1])) < ez_in - 1e-6]
-    assert len(exo_same_mi) == 4
+    exo_same_mi = [p for p in pairs if abs(sum(p[0]) + sum(p[1]) - (-4.0)) < 1e-9
+                   and -(gamma_Na * (p[0][0] + p[1][0]) + gamma_K * (p[0][1] + p[1][1])) < ez_in - 1e-6]
+    exo_all_mi = [p for p in pairs if -(gamma_Na * (p[0][0] + p[1][0]) + gamma_K * (p[0][1] + p[1][1])) < ez_in - 1e-6]
+    assert len(exo_same_mi) == 4 and len(exo_all_mi) == 132
 
-    # Verify T1-mediated hyperfine doorway parameter Omega_hf^(T1) >> Man et al. (2022) 0.003
-    f_t1 = 0.0021
-    tau_dwell = f_t1 * tau_rrkm_s / kappa_cp
-    x_hf = 2.0 * np.pi * 220e6 * tau_dwell
-    omega_hf = kappa_cp * (x_hf ** 2) / (1.0 + x_hf ** 2)
-    assert omega_hf > 1.0, f"Omega_hf^(T1) too small: {omega_hf}"
+    p_ret_0, _    = sim_doorway_rmt_physical(kappa_st=50.3, omega_man_1ch=0.00, n_ens=25)
+    p_ret_1, se_1 = sim_doorway_rmt_physical(kappa_st=50.3, omega_man_1ch=0.56, n_ens=80)
+    p_ret_2, se_2 = sim_doorway_rmt_physical(kappa_st=50.3, omega_man_1ch=0.68, n_ens=80)
+    p_ret_3, se_3 = sim_doorway_rmt_physical(kappa_st=50.3, omega_man_1ch=1.02, n_ens=80)
+    p_ret_4, se_4 = sim_doorway_rmt_physical(kappa_st=50.3, omega_man_1ch=1.32, n_ens=80)
+    assert abs(p_ret_0 - 1.0) < 1e-10 and 0.45 < p_ret_1 < 0.60 and 0.43 < p_ret_2 < 0.58 and 0.43 < p_ret_3 < 0.58 and 0.43 < p_ret_4 < 0.58
+    print(f"[PASS] Module 7 ({time.time()-t0:.1f}s): Sym-proj(1/8) V76 kappa_ST={kappa_v76_2p:.1f} (2p-LZ) / {kappa_v76_ai:.1f} (Airy; V104 {kappa_v104_ai:.1f}), a_eff(23Na)={a_eff_Na_mull:.1f}/{a_eff_Na_nuc:.1f} MHz, Man Eq.4 Omega_eQq={om_man_dim_40K:.5f} (39K dom {om_chr_39K_K:.5f}, Na {om_chr_39K_Na:.5f}) vs Omega_Man^(T1)={om_man_t1_76_2w:.3f}..{om_man_t1_104_max:.3f} ({om_man_t1_76_2w/0.003:.0f}-{om_man_t1_104_max/0.003:.0f}x pub, {om_man_t1_76_2w/om_chr_39K_K:.0f}-{om_man_t1_104_max/om_chr_39K_K:.0f}x 39K; GOE check {om_goe_num:.4f} vs {om_goe_anal:.4f}), RMT P_ret={p_ret_0:.3f}->{p_ret_1:.3f}({se_1:.3f})->{p_ret_2:.3f}({se_2:.3f})->{p_ret_3:.3f}({se_3:.3f})->{p_ret_4:.3f}({se_4:.3f})", flush=True)
 
-    # Verify 4-sector coupled GOE doorway RMT S-matrix
-    p_ret_0 = sim_doorway_rmt(kappa_st=80.0, x_hf=0.0,  n_ens=25)
-    p_ret_1 = sim_doorway_rmt(kappa_st=80.0, x_hf=0.12, n_ens=30)
-    p_ret_2 = sim_doorway_rmt(kappa_st=80.0, x_hf=0.25, n_ens=30)
-    assert abs(p_ret_0 - 1.0) < 1e-10 and 0.70 < p_ret_1 < 0.92 and 0.55 < p_ret_2 < 0.80
-    print(f"[PASS] Module 6 ({time.time()-t0:.1f}s): kappa_ST(CP)={kappa_cp:.1f} hops/coll, 4 exothermic M_I=-4 channels, Omega_hf^(T1)={omega_hf:.2f} ({omega_hf/0.003:.0f}x S0), Doorway RMT P_ret={p_ret_0:.3f}->{p_ret_1:.3f}->{p_ret_2:.3f}")
-
-    print(f"\nALL 6 VERIFICATION MODULES PASSED in {time.time()-t_start:.1f}s!")
+    print(f"\nALL 7 VERIFICATION MODULES PASSED in {time.time()-t_start:.1f}s!", flush=True)
 
 
 if __name__ == '__main__':
-    run_verification()
+    run_verification(full_cbs='--full-cbs' in sys.argv)

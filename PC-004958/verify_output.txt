@@ -2,21 +2,34 @@
 SUITE 1: DIRECT O(kappa^1) GRAVITATIONAL PATH INTEGRAL (HH & VILENKIN)
 ======================================================================
 
-[1A] HH Path Integral (Tree Backreaction + 1-Loop Mixed Gel'fand-Yaglom) vs WdW:
-  Single-mode n=2 (tau0=4.5): |dOm0|=7.46e-08, rel|dGam|=2.84e-07, rel|dOm1_Psi|=1.06e-03, rel|dOm1_FP|=9.77e-04
-  Single-mode n=3 (tau0=3.5): |dOm0|=5.89e-09, rel|dGam|=1.84e-07, rel|dOm1_Psi|=3.97e-04, rel|dOm1_FP|=2.58e-04
-  Two-mode (2,3) (tau0=4.0): rel|dLam_23|=8.08e-07, rel|dOm1_2^(3)|=9.51e-03
+[1A-i] Exact All-Modes 1-Loop WdW Transport Identity (Theorem 1.1B):
+  Coupled 2-mode (2,3) at finite (v1=0.08, v2=0.06, kap=1): |div(A^2 P)|/(|div P| A^2) = 4.240e-09
+
+[1A-ii] HH Path Integral (Tree Backreaction + 1-Loop Mixed GY + Exact Finite-Cap Law) vs WdW:
+  Single-mode n=2 (tau0=4.5, z0^(n-1)-extrap from 4.0,4.5): |dOm0|=7.46e-08, rel|dGam|=3.57e-07, raw rel|dOm1_Psi|=2.28e-03, extrap rel|dOm1_Psi|=2.54e-05, rel|dOm1_FP|=2.34e-05
+    Cross-mode (2<-3): finite-cap C/z0^(n-1)=+27.150 (exact=27.00), extrap rel|dOm1_2^(3)|=2.72e-05
+    Cross-mode (2<-4): finite-cap C/z0^(n-1)=+36.206 (exact=36.00), extrap rel|dOm1_2^(4)|=2.79e-05
+  Single-mode n=3 (tau0=3.5, z0^(n-1)-extrap from 3.0,3.5): |dOm0|=5.89e-09, rel|dGam|=2.34e-07, raw rel|dOm1_Psi|=1.44e-04, extrap rel|dOm1_Psi|=8.24e-06, rel|dOm1_FP|=5.35e-06
+    Cross-mode (3<-2): finite-cap C/z0^(n-1)=+73.179 (exact=72.00), extrap rel|dOm1_3^(2)|=4.64e-06
+    Cross-mode (3<-4): finite-cap C/z0^(n-1)=+146.836 (exact=144.00), extrap rel|dOm1_3^(4)|=5.54e-06
+  Single-mode n=4 (tau0=3.0 direct): |dOm0|=3.89e-10, rel|dGam|=1.55e-07, rel|dOm1_Psi|=1.20e-05, rel|dOm1_FP|=5.55e-06
+  Full coupled 3x3 GY (2,3): rel|dLam_23|=6.28e-07, raw(tau0=4.0) rel|dOm1_2^(3)|=9.49e-03 (exact 27*z0/y2^2 pred=9.40e-03), extrap(4.0,4.5) rel|dOm1_2^(3)|=4.92e-05
 
 [1B] Finite-c Covariant Boundary Action Map (2610.39965 Eqs. 57 & 86):
   c H0^2=1e-02: z0=-1.0659265136e-02, series=-1.0600000000e-02, rel_err=5.56e-03
   c H0^2=1e-03: z0=-1.0060535604e-03, series=-1.0060000000e-03, rel_err=5.32e-05
   c H0^2=1e-04: z0=-1.0006005306e-04, series=-1.0006000000e-04, rel_err=5.30e-07
 
-[1C] Vilenkin-Yamada Obstruction 1 (O(kappa^0), anti-Gaussian divergence for n=2..5):
-  n=2: const(gam=n) ratio=0.9999816 | VY-Eq101 ratio=0.9999846
-  n=3: const(gam=n) ratio=0.9999672 | VY-Eq101 ratio=0.9999713
-  n=4: const(gam=n) ratio=0.9999539 | VY-Eq101 ratio=0.9999585
-  n=5: const(gam=n) ratio=0.9999410 | VY-Eq101 ratio=0.9999459
+[1C] Exact Resolution of 1808.02032 Appendix A & Vilenkin-Yamada Obstruction 1:
+  n=2 (tau0=-4.0): (d_tau+n+1)phi^- == (n+1)e^(-(n-1)tau) (rel=1.9e-13), iS_B0[phi^-]=-8.9459e+03 vs -(n^2-1)e^(-2(n-1)tau0)=-8.9429e+03
+  n=3 (tau0=-4.0): (d_tau+n+1)phi^- == (n+1)e^(-(n-1)tau) (rel=1.4e-13), iS_B0[phi^-]=-7.1089e+07 vs -(n^2-1)e^(-2(n-1)tau0)=-7.1089e+07
+  n=4 (tau0=-4.0): (d_tau+n+1)phi^- == (n+1)e^(-(n-1)tau) (rel=4.3e-13), iS_B0[phi^-]=-3.9729e+11 vs -(n^2-1)e^(-2(n-1)tau0)=-3.9734e+11
+  Eq.(A.18) PI n=2 (tau0=-6): under-barrier alpha0=+9.060e-10>0, R_PI=-0.958399 -> R_anti=-0.958258 (vs R_WDW=+1.534150) | Lorentzian |R_PI-R_anti|=8.73e-05 | tuned(tau0=-2.5) alpha0=-6.515e-05<0 (|R-R_WDW|=1.3e-13)
+  Eq.(A.18) PI n=3 (tau0=-6): under-barrier alpha0=+6.040e-10>0, R_PI=-1.817264 -> R_anti=-1.817264 (vs R_WDW=+2.479067) | Lorentzian |R_PI-R_anti|=1.91e-09 | tuned(tau0=-2.5) alpha0=-1.418e-06<0 (|R-R_WDW|=5.9e-12)
+  n=2 c2/c1 asymp: const(gam=n) ratio=0.9999816 | VY-Eq(A.18) ratio=0.9999846
+  n=3 c2/c1 asymp: const(gam=n) ratio=0.9999672 | VY-Eq(A.18) ratio=0.9999713
+  n=4 c2/c1 asymp: const(gam=n) ratio=0.9999539 | VY-Eq(A.18) ratio=0.9999585
+  n=5 c2/c1 asymp: const(gam=n) ratio=0.9999410 | VY-Eq(A.18) ratio=0.9999459
 
 [1D] Vilenkin-Yamada Obstruction 2 (O(kappa^1)) Direct Nonlinear Path Integral:
   n=2, tau0=1.5: |dOm0_V|=4.82e-13, C_Gam_PI=-9.144634e+03, -U(z0)=-9.144734e+03, rel_err=1.09e-05
@@ -24,10 +37,10 @@ SUITE 1: DIRECT O(kappa^1) GRAVITATIONAL PATH INTEGRAL (HH & VILENKIN)
   n=3, tau0=1.5: |dOm0_V|=1.23e-10, C_Gam_PI=-9.201638e+06, -U(z0)=-9.201553e+06, rel_err=2.36e-05
   Counterterm restoration (n=2, tau0=1.5, Gamma_ini=Gamma_HH(z0)): rel|Gam_V - Gam_HH|=5.37e-04
   Asymptotic blow-up C_Gam^V(a0) ratios at tau0=5.0: n=2:0.999591, n=3:0.999433, n=4:0.999259
-  Asymptotic cross-mode blow-up C_Lam23^V(a0) = -U_23(z0) ratio (parity (-1)^(n+n'+1)) at tau0=5.0: 0.999516 (Im/Re=3.5e-17)
+  Asymptotic cross-mode blow-up C_Lam23^V(a0) = -U_23(z0) ratio at tau0=5.0: 0.999516 (Im/Re=3.5e-17)
 
 ======================================================================
-SUITE 2: COUPLED MULTI-MODE UNITARY FP HIERARCHY & UV COUNTERTERMS
+SUITE 2: COUPLED MULTI-MODE UNITARY FP HIERARCHY & ALGEBRAIC CLOSURE
 ======================================================================
 
 [2A] Two-Mode Connected 4-pt Correlator, Variance Shift & FP Unitarity:
@@ -40,8 +53,9 @@ SUITE 2: COUPLED MULTI-MODE UNITARY FP HIERARCHY & UV COUNTERTERMS
   Exact Fraction match across ALL 45 pairs 2<=n<=n'<=10: PASS (zero remainder)!
   Flat-dS closed-form Lambda_{k1,k2}^{BD}(chi) ODE residual <1e-8 & late-time rel_err <1e-7: PASS!
 
-[2C] Exact Three-Term Counterterm Absorption on S^3 & Universal Slow-Roll Mean-Field Theorem:
-  Exact 3-term absorption max |delta_{2<-n'} - (c1 n' + c_-1/n' + c_-3/(n'(n'^2-1)))| (n'=2..50): 4.44e-16
+[2C] Exact Three-Term Algebraic Closure on S^3 & Universal Slow-Roll Mean-Field Theorem:
+  Exact 3-term algebraic closure max |delta_{2<-n'} - (c1 n' + c_-1/n' + c_-3/(n'(n'^2-1)))| (n'=2..50): 4.44e-16
+  Physical-cutoff scaling (a=2.0 vs a=5.0): quartic E0/a^4=3.21e+09 vs 3.20e+09 (rel=1.50e-03), quadratic E2/a^4=-4.00e+04 vs -4.00e+04 (rel=7.46e-04), log E4/(a^4 ln(a Lam))=-0.2436 vs -0.2443 (asymp -0.2500)
   Universal slow-roll scalar-tensor mean-field check: coupled=+0.655922120176, mean-field=+0.655922120176, diff=1.78e-13
   UV-finite scalar-tensor connected 4-pt C_{T,S}/kap = +4.1393828967
 
@@ -49,19 +63,19 @@ SUITE 2: COUPLED MULTI-MODE UNITARY FP HIERARCHY & UV COUNTERTERMS
 SUITE 3: QUASI-DE SITTER SLOW-ROLL 2D FP UNITARIZATION & POWER SPECTRA
 ======================================================================
 
-[3A] Exact All-Orders 2D (alpha, phi_tilde) Power-Law WdW & FP Reduction:
+[3A] Exact All-Orders 2D (alpha, phi_tilde) Power-Law WdW, FP & 2D HJ Backreaction:
   2D box_DW (alpha,phi) vs (chi,sigma) rel_err=2.48e-07
-  G^{chi,chi} = 0.140698698478 vs (1-3eps)(1-eps)^2 H^2 chi^4 = 0.140698698478 (diff=5.55e-17; 1-5eps vs 1611.02932 1-11/3 eps)
+  G^{chi,chi} = 0.140698698478 vs (1-3eps)(1-eps)^2 H^2 chi^4 = 0.140698698478 (diff=5.55e-17; 2D HJ diff=4.94e-12)
 
 [3B] Zero-Cancellation Master Formula, Exact Slow-Roll Expansion & r^(1)/r^(0):
   Exact dS check: C_pow=+2.000000000000000, C_fin=-0.166666666666667, |const - (4-2gE-2ln2)|=9.33e-15
   Master formula vs direct (Gamma,Om1) ODE (nu=1.55, ag=0.06, x=-0.05): diff=1.38e-10
   Slow-roll asymp vs exact at z=1e-4: asymp=+28.1093846788, exact=+28.1093846297, diff=+4.91e-08
   Analytic Mellin-Gamma D_ag const: exact=+0.581509536282 vs num=+0.581509538322 (diff=2.04e-09)
-  D_nu(L) = +2 L^2 + (-9.0244706737) L + (+13.0355197167)
-  Planck benchmark (eps=0.005, del=-0.015, z=1e-3): dT=+15.160422, dS=+18.420748, dT-dS=-3.260326 (1st-order=-2.927236) vs BKK=-0.051200 (63.7x larger!)
+  D_nu(L) = +2 L^2 + (-9.0244706737) L + (+13.0355197167) | c_T^(0): 2D=-0.759161529, 1D=+3.034930031
+  Planck benchmark (eps=0.005, del=-0.015, z=1e-3): 1st-order dT-dS=-2.927236 (57.2x BKK), const-(nu,ag) resummed=-3.260326 (dT=+15.160422, dS=+18.420748, 63.7x BKK) vs BKK=-0.051200
 
 [3C] Closed-S^3 Real-Tunneling Slow-Roll Bounce Turning-Point Zero-Residue:
   |Res_{chi_*}[g_SR Q_T Q_S]| = 3.161e-12 (IDENTICALLY ZERO!)
 
-ALL VERIFICATION SUITES PASSED IN 3.90s (EXIT 0).
+ALL VERIFICATION SUITES PASSED IN 5.54s (EXIT 0).

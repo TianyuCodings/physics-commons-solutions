@@ -1,21 +1,18 @@
 
 === MODULE 1: Covariant RMHD Wave Speeds vs Linearized PDE Eigenvalues ===
-  Linearized PDE: c_slow = 0.286376180289, c_fast = 0.862500530588
+  Linearized PDE:  c_slow = 0.286376180289, c_fast = 0.862500530588
   Quartic formula: c_slow = 0.286376180289, c_A = 0.517690032319, c_fast = 0.862500530588 (max_err = 1.11e-16)
 
-=== MODULE 2: Exact Analytic Limits & High-sigma Two-Stage Trichotomy ===
-  Harris-tanh resistive core Ohmic fraction = 0.6666666667 (exact 2/3)
-  Cold non-rel switch-off exhaust (sig=1e-4, Th=1e-8): rho2/rho1=4.00332 (exact 4), Ms_ex=2.44561 (exact sqrt(6)=2.44949)
-  High-sigma slow shock (sig=1000, Th=0.1, thB=0.003):
-    g2/sqrt(sig) = 1.00050, p2/(0.5*sig*h0) = 1.00014, rho2/(2*sqrt(sig)) = 1.02273
-    K2 / (2^(-7/3) h0 sig^(1/3)) = 0.97061
-  High-sigma termination fast shock:
-    v_sh = 0.33318 (exact 1/3), K3/K2 / ((4^(2/3)/3) g2^(2/3)) = 1.02232
-    K3 / ((1/6) h0 sig^(2/3)) = 0.99260 (exact 1.000)
-    ds_fast - ds_slow = -3.4317 vs asymptote -3.5884 (< 0 for all Th < 4.29)
-  Exact log-entropy parity temperature Theta0_eq (alpha_u=1, sig->inf) = 4.2906
+=== MODULE 2: Analytic Limits & High-sigma Two-Stage Trichotomy ===
+  Harris-tanh resistive core Ohmic fraction = 0.6666666667 (2/3)
+  Cold switch-off exhaust (sig=1e-4, Th=1e-8): rho2/rho1=4.0033 (4), Ms_ex=2.4456 (sqrt(6)=2.4495)
+  High-sigma (sig=1000, Th=0.1, thB=0.003):
+    g2/sqrt(sig)=1.00050, p2/(0.5*sig*h0)=1.00014, rho2/(2*sqrt(sig))=1.02273
+    v_sh=0.33318 (1/3), K3/((1/6)*h0*sig^(2/3))=0.99260
+    ds_fast - ds_slow = -3.4317 vs asymptote -3.5884
+  Log-entropy parity temperature Theta0_eq = 4.290566 (4.2906)
 
-=== MODULE 3: Exact 1D Resistive Slow-Shock Sub-Shock Criticality Theorem ===
+=== MODULE 3: 1D Resistive Slow-Shock Sub-Shock Criticality ===
   thB=0.05, sig=  1.0: Theta0_crit=0.000940 | 0.95*Th_c: Ms1=1.026, smooth=False | 1.05*Th_c: max_Ms=0.976, smooth=True
   thB=0.05, sig= 10.0: Theta0_crit=0.001715 | 0.95*Th_c: Ms1=1.026, smooth=False | 1.05*Th_c: max_Ms=0.976, smooth=True
   thB=0.05, sig=100.0: Theta0_crit=0.001869 | 0.95*Th_c: Ms1=1.026, smooth=False | 1.05*Th_c: max_Ms=0.976, smooth=True
@@ -39,31 +36,90 @@
      0.55 |     0.565 |     21.761 |      6.297 |   40.7% |   57.2% |   22.0%
      0.45 |     0.999 |     37.188 |     11.551 |   33.1% |   47.5% |   17.7%
 
-=== MODULE 5: Pure-NumPy 1D Shock-Capturing RRMHD PDE Verification ===
-  (a) Komissarov diffusion: dS_Ohm/dS_tot=0.99920, dK_Ohm/dK_tot=0.99991, dE/E=0.00e+00 (1.2s)
-  (b) Relativistic fast shock: Sdot_num=9.50628 vs exact 9.48985 (err=0.17%), Non-Ohmic=99.43% (2.6s)
-  (c) Slow shock (sub, Th0=0.1807, Th_c=0.0452): dFS=0.63474 (exact 0.63945), Ohmic=84.5%, Sub-shock=15.5% (3.8s)
-  (c) Slow shock (sup, Th0=0.0068, Th_c=0.0452): dFS=2.33104 (exact 2.35311), Ohmic=38.9%, Sub-shock=61.1% (4.7s)
+=== MODULE 5: Live Pure-NumPy 2D RRMHD Solver (use_numba=False) & Calibration ===
+  5a. Komissarov 1D-in-2D (x): dS_Ohm/dS_tot=0.99949, dK_Ohm/dK_tot=0.99952, max|B-B_ex|=2.977e-04, divB=0.0e+00
+  5a. Komissarov 1D-in-2D (y): dS_Ohm/dS_tot=0.99949, dK_Ohm/dK_tot=0.99952, max|B-B_ex|=2.977e-04, divB=0.0e+00
+  5b. 2D Fast shock calibration: n_FAST=4/4, Sdot_rh=0.0850 vs exact 0.0828 (err=2.76%), Ohmic=0.98%
+  5c. 2D Slow shock calibration (sig=5, thB=0.25): n_SLOW=4/4, Sdot_rh=0.0508 vs exact 0.0504 (err=0.71%)
+  5c. 2D Slow criticality subcritical (4*Th_c)     : dFS=0.6088 (ex 0.6394), Ohm=104.9%, nonOhm=-4.9%
+  5c. 2D Slow criticality supercritical (0.15*Th_c): dFS=2.2197 (ex 2.3531), Ohm=42.5%, nonOhm=57.5%
+  5d. Live 2D Harris sheet (96x32, 40 steps): dE/E=0.00e+00, max|divB|=1.92e-13, JE/(-dE_em)=0.99750, K_ohm/dK=1.00090, floor=0.0e+00
 
-=== MODULE 6: 6-Invariant Relativistic RH Shock Analyzer Self-Test ===
-  Rotated slow shock: type=SLOW, err_RH6=3.15e-16, Ms:3.104->0.652, ds=4.5739
-  Moving fast shock:  type=FAST, v_sh=-0.38742, err_RH6=1.28e-15, Mf:6.877->0.509, ds=2.1339
+=== MODULE 6: Strict Jump-Normalized Exact-RH Shock Verifier ===
+  6a. Rotated slow shock:     type=SLOW valid=True eps_flux=1.27e-15 eps_Bn=1.48e-16 eps_rh=3.96e-14
+  6a. Moving perp fast shock: type=FAST valid=True eps_flux=4.28e-15 eps_rh=3.16e-15
+  6a. Tangential discontinuity: valid=False (correctly rejected)
 
-=== MODULE 6B: Independent 6-Invariant RH Check on Extracted 2D Plasmoid-Chain Shocks ===
-  [FAST] sig=2, S=2e4, t=4.30tA  : v_sh=-0.720 r2/r1=1.61 p2/p1= 2.5 ds=0.90 Ms: 1.83-> 1.51 Mf:1.14->0.97 errRH=0.016 err6=0.084
-  [FAST] sig=5, S=2e4, t=3.90tA  : v_sh=-0.773 r2/r1=2.66 p2/p1= 5.0 ds=0.91 Ms:149.79->213.74 Mf:3.61->1.03 errRH=0.065 err6=0.112
-  [FAST] sig=10, S=2e4, t=4.30tA : v_sh=-0.521 r2/r1=1.21 p2/p1= 1.6 ds=0.70 Ms:123.90->108.04 Mf:1.08->0.91 errRH=0.064 err6=0.116
-  [FAST] sig=20, S=2e4, t=3.50tA : v_sh=-0.454 r2/r1=1.61 p2/p1= 2.2 ds=0.47 Ms: 4.10-> 6.20 Mf:1.52->0.95 errRH=0.042 err6=0.183
-  [SLOW] sig=2, S=2e4, t=3.50tA  : v_sh=-0.005 r2/r1=2.35 p2/p1=12.2 ds=4.09 Ms: 1.49-> 0.29 Mf:0.01->0.01 errRH=0.003 err6=0.018
-  [SLOW] sig=5, S=2e4, t=2.70tA  : v_sh=-0.168 r2/r1=3.56 p2/p1=15.5 ds=3.15 Ms: 1.88-> 0.40 Mf:0.09->0.06 errRH=0.040 err6=0.040
-  [SLOW] sig=10, S=2e4, t=1.90tA : v_sh=+0.051 r2/r1=2.00 p2/p1=26.5 ds=7.06 Ms: 1.53-> 0.23 Mf:0.00->0.00 errRH=0.076 err6=0.076
-  [SLOW] sig=20, S=2e4, t=2.30tA : v_sh=-0.147 r2/r1=2.40 p2/p1=12.2 ds=3.99 Ms: 1.85-> 0.83 Mf:0.05->0.06 errRH=0.042 err6=0.050
-  [SLOW] sig=10, S=4e4, t=1.90tA : v_sh=-0.006 r2/r1=1.83 p2/p1=25.7 ds=7.33 Ms: 1.37-> 0.67 Mf:0.00->0.01 errRH=0.051 err6=0.094
+  6b. Audit of previous submission's 9 states (issue #14992):
+      [FAST] prev sig=2  4.30tA : valid=False ds_meas=0.90 ds_RH=0.016 Bn2/Bn1= 0.87 eBn=0.14 eFlux=0.41
+      [FAST] prev sig=5  3.90tA : valid=False ds_meas=0.91 ds_RH=1.171 Bn2/Bn1= 1.07 eBn=0.01 eFlux=0.84
+      [FAST] prev sig=10 4.30tA : valid=False ds_meas=0.70 ds_RH=0.001 Bn2/Bn1= 2.67 eBn=0.16 eFlux=1.85
+      [FAST] prev sig=20 3.50tA : valid=False ds_meas=0.47 ds_RH=0.054 Bn2/Bn1= 0.73 eBn=0.31 eFlux=1.76
+      [SLOW] prev sig=2  3.50tA : valid=False ds_meas=4.09 ds_RH=0.018 Bn2/Bn1= 1.38 eBn=0.32 eFlux=0.68
+      [SLOW] prev sig=5  2.70tA : valid=False ds_meas=3.15 ds_RH=0.358 Bn2/Bn1= 1.13 eBn=0.12 eFlux=1.85
+      [SLOW] prev sig=10 1.90tA : valid=False ds_meas=7.06 ds_RH=0.000 Bn2/Bn1= 1.97 eBn=0.65 eFlux=0.90
+      [SLOW] prev sig=20 2.30tA : valid=False ds_meas=3.99 ds_RH=0.624 Bn2/Bn1= 1.05 eBn=0.05 eFlux=1.31
+      [SLOW] prev sig=10 S4e4   : valid=False ds_meas=7.33 ds_RH=0.188 Bn2/Bn1= 0.70 eBn=0.35 eFlux=0.94
+  Previous submission states passing strict jump-normalized RH check: 0 / 9
 
-=== MODULE 7: 2D RRMHD Parameter-Sweep & Budget Consistency Audit ===
-  S-sweep (sigma=10, S=2e3..4e4): Ohm/JE falls monotonically 100% -> 21.7%, fSt_S rises monotonically 1.1% -> 69.4% (crosses 50% at S ~ 2e4) [PASS]
-  sigma-sweep (S=2e4): fSt_S crosses 50% between sigma=1 (44.2%) and sigma=2 (55.8%), peaking at 60.9% (fFa_Q=35.0%) at sigma=5 [PASS]
-  Theta0-sweep (sig=10, S=2e4): fSt_Q drops monotonically 37.6% -> 31.1% -> 26.9% and fFa_Q 22.0% -> 14.4% -> 11.4% [PASS]
-  3-level convergence (sig=10, S=2e4, 512->1024->1536): u_max/uA 0.63->0.80->1.00, fSt_S 50.5% vs 50.2%, fFa_Q 4.6%->14.4%->25.2% [PASS]
+  6c. Independent exact-RH re-verification of newly extracted 2D shock crossings from outputs/*.json:
+      [FAST] conv_sig5_S2e4_1024    t=1.80tA (  90, 95): r=4.01 p2/p1= 8.3 ds=0.809(RH 0.605) Bn:-0.02->-0.02(eBn=0.00) eF=0.23 eRH=0.25 Mf:2.73->0.60 Ms:57.84->50.24
+      [FAST] sig2_S2e4_1024         t=1.80tA (  97,103): r=2.34 p2/p1= 3.4 ds=0.263(RH 0.189) Bn:-0.18->-0.18(eBn=0.00) eF=0.20 eRH=0.28 Mf:1.85->0.71 Ms:9.34->8.53
+      [FAST] sig2_S2e4_1024         t=1.80tA (  97, 88): r=2.34 p2/p1= 3.4 ds=0.263(RH 0.189) Bn:+0.18->+0.18(eBn=0.00) eF=0.20 eRH=0.28 Mf:1.85->0.71 Ms:9.34->8.53
+      [FAST] conv_sig5_S2e4_1024    t=1.50tA ( 944, 96): r=3.59 p2/p1= 6.0 ds=0.270(RH 0.322) Bn:+0.07->+0.05(eBn=0.02) eF=0.17 eRH=0.16 Mf:2.22->0.61 Ms:32.11->49.41
+      [FAST] conv_sig5_S5e3_1024    t=3.90tA ( 176, 96): r=4.46 p2/p1= 8.5 ds=0.444(RH 0.431) Bn:-0.01->-0.01(eBn=0.00) eF=0.19 eRH=0.17 Mf:2.43->0.51 Ms:84.12->95.70
+      [SLOW] sig10_S2e4_Th0p02_1024 t=2.10tA ( 577,117): r=5.95 p2/p1=135.7 ds=7.596(RH 5.093) Bn:+1.52->+1.52(eBn=0.00) eF=0.22 eRH=0.34 Mf:0.11->0.07 Ms:5.06->0.46
+      [SLOW] sig10_S2e4_Th0p02_1024 t=2.10tA ( 577, 74): r=5.95 p2/p1=135.7 ds=7.596(RH 5.093) Bn:-1.52->-1.52(eBn=0.00) eF=0.22 eRH=0.34 Mf:0.11->0.07 Ms:5.06->0.46
+      [SLOW] sig10_S4e4_1024        t=3.00tA ( 536, 58): r=3.02 p2/p1= 5.0 ds=0.429(RH 0.511) Bn:+3.35->+3.12(eBn=0.07) eF=0.22 eRH=0.29 Mf:0.50->0.33 Ms:1.76->0.75
+      [SLOW] sig10_S4e4_1024        t=3.00tA ( 536,133): r=3.02 p2/p1= 5.0 ds=0.429(RH 0.511) Bn:-3.35->-3.12(eBn=0.07) eF=0.22 eRH=0.29 Mf:0.50->0.33 Ms:1.76->0.75
+      [SLOW] conv_sig10_S2e4_1536   t=2.70tA (   3,196): r=3.01 p2/p1= 5.3 ds=0.619(RH 0.730) Bn:-1.88->-1.64(eBn=0.14) eF=0.19 eRH=0.29 Mf:0.20->0.14 Ms:1.75->0.79
+  Total raw 2D crossings independently re-verified from outputs/*.json: 110 (FAST=10, SLOW=87, INTERM=13)
 
-ALL 7 MODULES PASSED in 12.8s!
+=== MODULE 7: Independent 2D Sweep, Matched-Phi Convergence & Local-K Partition Audit ===
+
+  --- Master 2D RRMHD Parameter-Sweep Summary (Periodic-x Closed Box, Matched Window Phi in [0.15, 0.55]) ---
+  Run                    | Grid      |  sig |     S |  Th0 | nO |  R_rec |   Ms |  Qnum |  Qohm |    WL |  nonK |       ST(S/K/Q) |  MD_S |      Part O/F(n)/C/S
+  --------------------------------------------------------------------------------------------------------------------------------------------------------------
+  conv_sig5_S5e3_512     |  512x96   |  5.0 |  5000 | 0.10 |  5 | 0.0274 | 3.20 |  9.7% | 47.3% | 43.1% | 33.6% |  0.0/ 0.0/ 0.0% |  0.1% |     63/10( 7)/24/ 2%
+  conv_sig5_S2e4_512     |  512x96   |  5.0 | 20000 | 0.10 |  8 | 0.0357 | 4.09 | 27.5% | 14.4% | 58.0% | 80.4% |  0.0/ 0.0/ 0.0% |  0.3% |     18/31(20)/44/ 6%
+  conv_sig10_S2e4_512    |  512x96   | 10.0 | 20000 | 0.10 | 10 | 0.0336 | 4.15 | 27.6% | 13.7% | 58.7% | 79.1% |  0.0/ 0.0/ 0.0% |  0.9% |     19/26(10)/50/ 5%
+  sig0p2_S2e4_1024       | 1024x192  |  0.2 | 20000 | 0.10 |  5 | 0.0227 | 1.36 | 17.7% | 40.0% | 42.3% | 45.6% |  0.4/ 0.4/ 0.4% |  1.8% |     55/ 2( 2)/40/ 2%
+  sig0p5_S2e4_1024       | 1024x192  |  0.5 | 20000 | 0.10 |  7 | 0.0228 | 2.13 | 17.1% | 35.5% | 47.4% | 51.5% |  1.7/ 1.1/ 1.2% |  7.4% |     47/ 9( 7)/40/ 4%
+  sig1_S2e4_1024         | 1024x192  |  1.0 | 20000 | 0.10 |  7 | 0.0263 | 2.82 | 17.3% | 31.7% | 50.9% | 57.3% |  1.7/ 0.9/ 1.1% |  7.4% |     43/18(12)/37/ 3%
+  sig2_S2e4_1024         | 1024x192  |  2.0 | 20000 | 0.10 |  9 | 0.0277 | 3.78 | 17.4% | 27.9% | 54.8% | 60.7% |  2.2/ 1.0/ 1.3% |  9.5% |     37/27(19)/32/ 4%
+  conv_sig5_S5e3_1024    | 1024x192  |  5.0 |  5000 | 0.10 |  4 | 0.0134 | 3.00 |  1.9% | 81.9% | 16.2% | -1.7% |  0.1/ 0.1/ 0.1% |  0.5% |    103/ 0( 0)/-2/-0%
+  conv_sig5_S2e4_1024    | 1024x192  |  5.0 | 20000 | 0.10 | 11 | 0.0337 | 4.79 | 18.1% | 24.1% | 57.8% | 64.3% |  1.3/ 1.7/ 2.3% |  3.3% |     36/28(17)/31/ 4%
+  sig10_S2e3_1024        | 1024x192  | 10.0 |  2000 | 0.10 |  1 | 0.0123 | 1.74 |  0.2% | 97.2% |  2.6% |  1.2% |  0.0/ 0.0/ 0.0% |  0.0% |    105/ 0( 0)/-5/ 1%
+  sig10_S5e3_1024        | 1024x192  | 10.0 |  5000 | 0.10 |  3 | 0.0143 | 3.33 |  1.9% | 76.0% | 22.1% | -0.9% |  0.2/ 0.1/ 0.1% |  0.6% |    101/ 2( 2)/-2/ 0%
+  sig10_S1e4_1024        | 1024x192  | 10.0 | 10000 | 0.10 |  8 | 0.0271 | 4.70 | 10.2% | 54.7% | 35.1% | 26.2% |  0.1/ 0.1/ 0.1% |  1.4% |     68/11( 8)/20/ 2%
+  sig10_S2e4_Th0p02_1024 | 1024x192  | 10.0 | 20000 | 0.02 | 14 | 0.0327 | 6.57 | 21.4% | 26.8% | 51.8% | 61.3% |  1.6/ 0.3/ 0.4% |  6.2% |     38/25(16)/34/ 6%
+  sig10_S2e4_1024        | 1024x192  | 10.0 | 20000 | 0.10 | 16 | 0.0351 | 4.93 | 23.2% | 26.2% | 50.6% | 63.1% |  1.1/ 0.4/ 0.7% |  3.7% |     38/22(12)/33/ 9%
+  sig10_S2e4_Th1p0_1024  | 1024x192  | 10.0 | 20000 | 1.00 | 16 | 0.0363 | 5.13 | 21.3% | 23.7% | 55.0% | 63.2% |  1.0/ 0.4/ 0.6% |  2.4% |     36/19(11)/37/ 8%
+  sig10_S4e4_1024        | 1024x192  | 10.0 | 40000 | 0.10 | 15 | 0.0330 | 5.87 | 28.0% | 14.1% | 57.9% | 78.3% |  1.9/ 0.4/ 0.6% |  3.2% |     24/22(15)/43/13%
+  sig20_S2e4_1024        | 1024x192  | 20.0 | 20000 | 0.10 | 13 | 0.0342 | 5.60 | 21.6% | 25.5% | 52.9% | 61.4% |  0.4/ 0.1/ 0.1% |  2.8% |     40/18( 9)/35/ 8%
+  conv_sig5_S2e4_1536    | 1536x288  |  5.0 | 20000 | 0.10 | 12 | 0.0306 | 4.94 | 13.3% | 34.7% | 52.1% | 48.3% |  1.7/ 0.4/ 0.5% |  6.9% |     50/26(17)/21/ 5%
+  conv_sig10_S2e4_1536   | 1536x288  | 10.0 | 20000 | 0.10 | 18 | 0.0324 | 5.02 | 16.9% | 36.7% | 46.5% | 48.1% |  1.6/ 0.3/ 0.5% |  3.5% |     49/22(13)/23/ 8%
+
+  --- Open-x Outflow Boundary Control (Boundary-Independent Local RH Shock Rates) ---
+  sig5_S2e4_openx_1024   | 1024x192  | sig= 5.0 S=20000 Phi=[0.15,0.53] nO=11 R=0.0282 Ms=4.17 | STRICT(F=0,S=50): S=6.72% K=1.64% Q=2.96% | MOD_S=13.05%
+
+  --- Matched-Phi Multi-Resolution Convergence Ladders (Phi in [0.15, 0.55] & Cum [0, 0.55]) ---
+  Ladder A (sig=10, S=2e4):
+     512x96 : R=0.0336 | WIN Qnum=27.6% Qohm=13.7% nonK= 79.1% (CUM  71.9%) | Part O= 19.0% F=25.8%(net 10.4%) C=50.0% S= 5.0% | ST_S=0.00% ST_K=0.00% (MD_S=0.87%)
+    1024x192: R=0.0351 | WIN Qnum=23.2% Qohm=26.2% nonK= 63.1% (CUM  52.0%) | Part O= 37.7% F=21.9%(net 11.9%) C=33.1% S= 8.7% | ST_S=1.08% ST_K=0.45% (MD_S=3.71%)
+    1536x288: R=0.0324 | WIN Qnum=16.9% Qohm=36.7% nonK= 48.1% (CUM  35.5%) | Part O= 48.7% F=22.2%(net 12.8%) C=23.3% S= 8.4% | ST_S=1.57% ST_K=0.31% (MD_S=3.55%)
+    -> Confirmed: Qnum & unresolved CS decrease, Ohmic share increases, and global nonOhmK drops monotonically to 48.1% (< 50%)!
+  Ladder B (sig=5,  S=2e4):
+     512x96 : R=0.0357 | WIN Qnum=27.5% Qohm=14.4% nonK= 80.4% (CUM  73.2%) | Part O= 18.3% F=31.2%(net 19.7%) C=43.6% S= 6.0% | ST_S=0.00% ST_K=0.00% (MD_S=0.26%)
+    1024x192: R=0.0337 | WIN Qnum=18.1% Qohm=24.1% nonK= 64.3% (CUM  53.7%) | Part O= 36.3% F=28.0%(net 17.4%) C=31.2% S= 4.4% | ST_S=1.31% ST_K=1.71% (MD_S=3.29%)
+    1536x288: R=0.0306 | WIN Qnum=13.3% Qohm=34.7% nonK= 48.3% (CUM  36.3%) | Part O= 49.5% F=25.9%(net 17.2%) C=20.7% S= 5.2% | ST_S=1.75% ST_K=0.40% (MD_S=6.89%)
+    -> Confirmed: Qnum & unresolved CS decrease, Ohmic share increases, and global nonOhmK drops monotonically to 48.3% (< 50%)!
+  Ladder C (sig=5,  S=5e3, resolved control):
+     512x96 : R=0.0274 | WIN Qnum= 9.7% Qohm=47.3% nonK= 33.6% (CUM  22.0%) | Part O= 62.8% F= 9.9%(net  6.9%) C=24.3% S= 2.2% | ST_S=0.00% ST_K=0.00% (MD_S=0.15%)
+    1024x192: R=0.0134 | WIN Qnum= 1.9% Qohm=81.9% nonK= -1.7% (CUM  -1.3%) | Part O=103.1% F= 0.2%(net  0.1%) C=-1.9% S=-0.3% | ST_S=0.11% ST_K=0.08% (MD_S=0.50%)
+    -> Confirmed: Qnum & unresolved CS decrease, Ohmic share increases, and global nonOhmK drops monotonically to -1.7% (< 50%)!
+
+  Global strict-RH upper envelope across all 20 runs: max f_st^(S)=6.72%, max f_st^(K)=1.71%, max mod f_st^(S)=13.05%
+  Theta0-sweep (1.0 -> 0.1 -> 0.02 at sig=10, S=2e4): local-K FAST_non = 18.8% -> 21.9% -> 24.7%
+
+ALL 7 VERIFICATION MODULES PASSED (20 runs audited) in 19.41 s.

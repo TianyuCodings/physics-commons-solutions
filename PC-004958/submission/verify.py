@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Independent verification suite for PC-004958:
+Independent verification suite for PC-004958 (Revision addressing Issue #14976):
 Relation between the perturbative Bunch-Davies Wheeler-DeWitt state and the
 Hartle-Hawking and Vilenkin wave functions through O(kappa), kappa = 4 pi G / 3.
 
@@ -8,13 +8,19 @@ Uses ONLY Python standard library + numpy + scipy. No network access.
 Exit status 0 iff every analytical identity, sign, factor of 2, and numerical
 benchmark passes all assertions.
 """
+import os
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
+os.environ.setdefault("OMP_NUM_THREADS", "1")
+os.environ.setdefault("MKL_NUM_THREADS", "1")
+os.environ.setdefault("NUMEXPR_NUM_THREADS", "1")
+
 import cmath
 import math
 import time
 from fractions import Fraction
 import numpy as np
 from scipy.integrate import quad, solve_ivp
-from scipy.special import gamma, hankel1e, hankel2e, jv, yv
+from scipy.special import exp1, gamma, hankel1e, hankel2e, jv, yv
 
 t_start = time.time()
 
@@ -292,51 +298,139 @@ def compute_1loop_logpref(a, vs, N, modes, kap, t, J_full):
     detPhi1 = np.linalg.det(Phi1)
     return -0.5 * cmath.log(d2SdN2) - 0.5 * cmath.log((N ** (1 + M)) * detPhi1)
 
-# 1A. HH direct coupled path-integral (single-mode + 1-loop mixed GY + two-mode)
-print("\n[1A] HH Path Integral (Tree Backreaction + 1-Loop Mixed Gel'fand-Yaglom) vs WdW:")
-th_f = -0.5; zf = cmath.exp(2j * th_f); kap = 1e-4; vf = 0.04
-for n, tau0 in [(2, 4.5), (3, 3.5)]:
-    Om0_w, Gam_w, Om1t_w, Om1P_w = wdw_hh_single(n, th_f)
-    a0, _, v0, _, N0, _, t, J0 = solve_1st_order_cheb([n], tau0, th_f, [0.0], kap, K=72)
-    a1, _, v1, _, N1, p1, _, J1 = solve_1st_order_cheb([n], tau0, th_f, [vf], kap, K=72)
-    a2, _, v2, _, N2, p2, _, J2 = solve_1st_order_cheb([n], tau0, th_f, [2 * vf], kap, K=72)
-    Om0_PI = -1j * (4.0 * p1[0] - 0.5 * p2[0]) / (3.0 * vf)
-    Gam_PI = -1j * (0.5 * p2[0] - p1[0]) / (3.0 * kap * vf**3)
-    lp0 = compute_1loop_logpref(a0, v0, N0, [n], kap, t, J0)
-    lp1 = compute_1loop_logpref(a1, v1, N1, [n], kap, t, J1)
-    lp2 = compute_1loop_logpref(a2, v2, N2, [n], kap, t, J2)
-    Om1P_PI = -2.0 * (16.0 * (lp1 - lp0) - (lp2 - lp0)) / (12.0 * kap * vf**2)
-    Om1t_PI = Om1P_PI + 0.5 * g_z(zf) * (Q_z(n, zf) / (y_z(n, zf) ** 2))
-    err_Om0 = abs(Om0_PI - Om0_w)
-    err_Gam = abs(Gam_PI - Gam_w) / abs(Gam_w)
-    err_Om1P = abs(Om1P_PI - Om1P_w) / abs(Om1P_w)
-    err_Om1t = abs(Om1t_PI - Om1t_w) / abs(Om1t_w)
-    print(f"  Single-mode n={n} (tau0={tau0}): |dOm0|={err_Om0:.2e}, rel|dGam|={err_Gam:.2e}, "
-          f"rel|dOm1_Psi|={err_Om1P:.2e}, rel|dOm1_FP|={err_Om1t:.2e}")
-    assert err_Om0 < 1e-7 and err_Gam < 5e-7 and err_Om1P < 2e-3 and err_Om1t < 2e-3
+# 1A-i. Direct verification of Theorem 1.1B: exact all-orders-in-v_f 1-loop WdW transport equation
+print("\n[1A-i] Exact All-Modes 1-Loop WdW Transport Identity (Theorem 1.1B):")
+def eval_A2_P(af_val, v1_val, v2_val, tau0_tr=2.5, K_tr=56):
+    th_eff = -np.arcsin(1.0 / af_val)
+    a, pa, vs, pvs, N, _, t_tr, J_tr = solve_1st_order_cheb([2, 3], tau0_tr, th_eff, [v1_val, v2_val], 1.0, K=K_tr)
+    lnA = compute_1loop_logpref(a, vs, N, [2, 3], 1.0, t_tr, J_tr)
+    return lnA, np.array([pa[-1], pvs[0][-1], pvs[1][-1]])
 
-# Two-mode HH path integral: cross-mode Lambda_{2,3} and 1-loop spectator shift Omega_{2;1}^{(3)}!
-tau0_2m = 4.0; v1f, v2f = 0.04, 0.04
-Lam23_w, Om1_2_from_3_tilde_w = wdw_hh_two_mode(2, 3, th_f)
-a00, _, v00, _, N00, _, t2, J00 = solve_1st_order_cheb([2, 3], tau0_2m, th_f, [0.0, 0.0], kap, K=72)
-a10, _, v10, _, N10, p10, _, J10 = solve_1st_order_cheb([2, 3], tau0_2m, th_f, [v1f, 0.0], kap, K=72)
-a20, _, v20, _, N20, _, _, J20 = solve_1st_order_cheb([2, 3], tau0_2m, th_f, [2 * v1f, 0.0], kap, K=72)
-a11, _, v11, _, N11, p11, _, _ = solve_1st_order_cheb([2, 3], tau0_2m, th_f, [v1f, v2f], kap, K=72)
-Lam23_PI = -1j * (p11[0] - p10[0]) / (kap * v1f * v2f**2)
-err_Lam23 = abs(Lam23_PI - Lam23_w) / abs(Lam23_w)
-a0_1m, _, v0_1m, _, N0_1m, _, t1, J0_1m = solve_1st_order_cheb([2], tau0_2m, th_f, [0.0], kap, K=72)
-a1_1m, _, v1_1m, _, N1_1m, _, _, J1_1m = solve_1st_order_cheb([2], tau0_2m, th_f, [v1f], kap, K=72)
-a2_1m, _, v2_1m, _, N2_1m, _, _, J2_1m = solve_1st_order_cheb([2], tau0_2m, th_f, [2 * v1f], kap, K=72)
-lp00_2m = compute_1loop_logpref(a00, v00, N00, [2, 3], kap, t2, J00)
-d1_2m = compute_1loop_logpref(a10, v10, N10, [2, 3], kap, t2, J10) - lp00_2m
-d2_2m = compute_1loop_logpref(a20, v20, N20, [2, 3], kap, t2, J20) - lp00_2m
-lp0_1m = compute_1loop_logpref(a0_1m, v0_1m, N0_1m, [2], kap, t1, J0_1m)
-d1_1m = compute_1loop_logpref(a1_1m, v1_1m, N1_1m, [2], kap, t1, J1_1m) - lp0_1m
-d2_1m = compute_1loop_logpref(a2_1m, v2_1m, N2_1m, [2], kap, t1, J2_1m) - lp0_1m
-Om1_2_from_3_PI = -2.0 * ((16.0 * (d1_2m - d1_1m) - (d2_2m - d2_1m)) / 12.0) / (kap * v1f**2)
-err_sp23 = abs(Om1_2_from_3_PI - Om1_2_from_3_tilde_w) / abs(Om1_2_from_3_tilde_w)
-print(f"  Two-mode (2,3) (tau0={tau0_2m}): rel|dLam_23|={err_Lam23:.2e}, rel|dOm1_2^(3)|={err_sp23:.2e}")
-assert err_Lam23 < 3e-5 and err_sp23 < 1.2e-2
+af0_tr = -1.0 / np.sin(-0.5)
+v10_tr, v20_tr = 0.08, 0.06  # large finite amplitudes testing nonlinear backreaction!
+h_tr = 1e-4
+lnA0_tr, P0_tr = eval_A2_P(af0_tr, v10_tr, v20_tr)
+dlnA_tr = np.zeros(3, dtype=complex); dP_tr = np.zeros(3, dtype=complex)
+for idx, delta in enumerate([(h_tr, 0, 0), (0, h_tr, 0), (0, 0, h_tr)]):
+    lp, Pp = eval_A2_P(af0_tr + delta[0], v10_tr + delta[1], v20_tr + delta[2])
+    lm, Pm = eval_A2_P(af0_tr - delta[0], v10_tr - delta[1], v20_tr - delta[2])
+    dlnA_tr[idx] = (lp - lm) / (2.0 * h_tr)
+    dP_tr[idx] = (Pp[idx] - Pm[idx]) / (2.0 * h_tr)
+div_P_tr = np.sum(dP_tr)
+tr_res = abs(div_P_tr + 2.0 * np.sum(P0_tr * dlnA_tr)) / abs(div_P_tr)
+print(f"  Coupled 2-mode (2,3) at finite (v1={v10_tr}, v2={v20_tr}, kap=1): "
+      f"|div(A^2 P)|/(|div P| A^2) = {tr_res:.3e}")
+assert tr_res < 1e-7
+
+# 1A-ii. HH direct coupled path-integral (single-mode n=2,3,4 + coupled 2-mode (2,3),(2,4),(3,4))
+#        + exact finite-cap z0^(n-1) law & Richardson a0 -> 0^+ extrapolation
+print("\n[1A-ii] HH Path Integral (Tree Backreaction + 1-Loop Mixed GY + Exact Finite-Cap Law) vs WdW:")
+th_f = -0.5; zf = cmath.exp(2j * th_f); kap_pi = 1.0; vf_tree = 1e-3; vf_1l = 1e-2
+
+def gy_spectator_1d(t_nodes, a_arr, N_val, n_sp):
+    def rhs(tau, y):
+        at = cheb_bary_eval(t_nodes, a_arr, tau)
+        return [y[1], -(N_val ** 2) * (n_sp**2 - 2.0 * at**2) * y[0]]
+    sol = solve_ivp(rhs, (0.0, 1.0), [0j, 1.0 + 0j], method="DOP853", rtol=1e-13, atol=1e-14)
+    return -0.5 * cmath.log(N_val * sol.y[0, -1])
+
+# Single-mode n=2, 3 (with z0^(n-1) extrapolation) and n=4 (direct tau0=3.0)
+saved_n2_1m = {}
+for n, taus in [(2, [4.0, 4.5]), (3, [3.0, 3.5])]:
+    Om0_w, Gam_w, Om1t_w, Om1P_w = wdw_hh_single(n, th_f)
+    yn = y_z(n, zf)
+    om1p_list = []
+    sp_lists = {nsp: [] for nsp in [2, 3, 4] if nsp != n}
+    for tau0 in taus:
+        a0, _, v0, _, N0, _, t_n, J0 = solve_1st_order_cheb([n], tau0, th_f, [0.0], kap_pi, K=72)
+        a1, _, v1, _, N1, _, _, J1 = solve_1st_order_cheb([n], tau0, th_f, [vf_1l], kap_pi, K=72)
+        a2, _, v2, _, N2, _, _, J2 = solve_1st_order_cheb([n], tau0, th_f, [2 * vf_1l], kap_pi, K=72)
+        lp0 = compute_1loop_logpref(a0, v0, N0, [n], kap_pi, t_n, J0)
+        lp1 = compute_1loop_logpref(a1, v1, N1, [n], kap_pi, t_n, J1)
+        lp2 = compute_1loop_logpref(a2, v2, N2, [n], kap_pi, t_n, J2)
+        if n == 2:
+            saved_n2_1m[tau0] = (lp1 - lp0, lp2 - lp0)
+        Om1P_PI = -2.0 * (16.0 * (lp1 - lp0) - (lp2 - lp0)) / (12.0 * kap_pi * vf_1l**2)
+        om1p_list.append(Om1P_PI)
+        for nsp in sp_lists:
+            s0 = gy_spectator_1d(t_n, a0, N0, nsp)
+            s1 = gy_spectator_1d(t_n, a1, N1, nsp)
+            s2 = gy_spectator_1d(t_n, a2, N2, nsp)
+            sp_lists[nsp].append(-2.0 * (16.0 * (s1 - s0) - (s2 - s0)) / (12.0 * kap_pi * vf_1l**2))
+        if tau0 == taus[-1]:
+            _, _, _, _, _, p1t, _, _ = solve_1st_order_cheb([n], tau0, th_f, [vf_tree], kap_pi, K=72)
+            _, _, _, _, _, p2t, _, _ = solve_1st_order_cheb([n], tau0, th_f, [2 * vf_tree], kap_pi, K=72)
+            Om0_PI = -1j * (4.0 * p1t[0] - 0.5 * p2t[0]) / (3.0 * vf_tree)
+            Gam_PI = -1j * (0.5 * p2t[0] - p1t[0]) / (3.0 * kap_pi * vf_tree**3)
+            err_Om0 = abs(Om0_PI - Om0_w)
+            err_Gam = abs(Gam_PI - Gam_w) / abs(Gam_w)
+            err_Om1P_raw = abs(Om1P_PI - Om1P_w) / abs(Om1P_w)
+    zA = (-np.exp(-2.0 * taus[0])) ** (n - 1)
+    zB = (-np.exp(-2.0 * taus[1])) ** (n - 1)
+    Om1P_ext = (zA * om1p_list[1] - zB * om1p_list[0]) / (zA - zB)
+    Om1t_ext = Om1P_ext + 0.5 * g_z(zf) * (Q_z(n, zf) / (yn ** 2))
+    err_Om1P_ext = abs(Om1P_ext - Om1P_w) / abs(Om1P_w)
+    err_Om1t_ext = abs(Om1t_ext - Om1t_w) / abs(Om1t_w)
+    print(f"  Single-mode n={n} (tau0={taus[-1]}, z0^(n-1)-extrap from {taus[0]},{taus[1]}): "
+          f"|dOm0|={err_Om0:.2e}, rel|dGam|={err_Gam:.2e}, raw rel|dOm1_Psi|={err_Om1P_raw:.2e}, "
+          f"extrap rel|dOm1_Psi|={err_Om1P_ext:.2e}, rel|dOm1_FP|={err_Om1t_ext:.2e}")
+    assert err_Om0 < 1e-7 and err_Gam < 1e-6 and err_Om1P_ext < 5e-5 and err_Om1t_ext < 5e-5
+    for nsp, vals_sp in sp_lists.items():
+        _, Om1_sp_w = wdw_hh_two_mode(n, nsp, th_f)
+        # Check exact analytical finite-cap law at tau0=taus[-1]: (y_n^2) * (Om1_PI - Om1_w) / z0^(n-1) == n^2 (n+1)^2 n' / 4
+        C_sp_obs = (yn ** 2) * (vals_sp[1] - Om1_sp_w) / zB
+        C_sp_pred = 0.25 * (n ** 2) * ((n + 1) ** 2) * nsp
+        Om1_sp_ext = (zA * vals_sp[1] - zB * vals_sp[0]) / (zA - zB)
+        err_sp_ext = abs(Om1_sp_ext - Om1_sp_w) / abs(Om1_sp_w)
+        print(f"    Cross-mode ({n}<-{nsp}): finite-cap C/z0^(n-1)={C_sp_obs.real:+.3f} (exact={C_sp_pred:.2f}), "
+              f"extrap rel|dOm1_{n}^({nsp})|={err_sp_ext:.2e}")
+        assert abs(C_sp_obs - C_sp_pred) / C_sp_pred < 0.03 and err_sp_ext < 4e-5
+
+# Single-mode n=4 direct check at tau0=3.0 (z0^3 ~ -1.5e-8 already tiny!)
+Om0_w4, Gam_w4, Om1t_w4, Om1P_w4 = wdw_hh_single(4, th_f)
+a0, _, v0, _, N0, _, t4, J0 = solve_1st_order_cheb([4], 3.0, th_f, [0.0], kap_pi, K=72)
+a1, _, v1, _, N1, _, _, J1 = solve_1st_order_cheb([4], 3.0, th_f, [vf_1l], kap_pi, K=72)
+a2, _, v2, _, N2, _, _, J2 = solve_1st_order_cheb([4], 3.0, th_f, [2 * vf_1l], kap_pi, K=72)
+_, _, _, _, _, p1t4, _, _ = solve_1st_order_cheb([4], 3.0, th_f, [vf_tree], kap_pi, K=72)
+_, _, _, _, _, p2t4, _, _ = solve_1st_order_cheb([4], 3.0, th_f, [2 * vf_tree], kap_pi, K=72)
+Om0_PI4 = -1j * (4.0 * p1t4[0] - 0.5 * p2t4[0]) / (3.0 * vf_tree)
+Gam_PI4 = -1j * (0.5 * p2t4[0] - p1t4[0]) / (3.0 * kap_pi * vf_tree**3)
+lp0 = compute_1loop_logpref(a0, v0, N0, [4], kap_pi, t4, J0)
+lp1 = compute_1loop_logpref(a1, v1, N1, [4], kap_pi, t4, J1)
+lp2 = compute_1loop_logpref(a2, v2, N2, [4], kap_pi, t4, J2)
+Om1P_PI4 = -2.0 * (16.0 * (lp1 - lp0) - (lp2 - lp0)) / (12.0 * kap_pi * vf_1l**2)
+Om1t_PI4 = Om1P_PI4 + 0.5 * g_z(zf) * (Q_z(4, zf) / (y_z(4, zf) ** 2))
+print(f"  Single-mode n=4 (tau0=3.0 direct): |dOm0|={abs(Om0_PI4-Om0_w4):.2e}, "
+      f"rel|dGam|={abs(Gam_PI4-Gam_w4)/abs(Gam_w4):.2e}, rel|dOm1_Psi|={abs(Om1P_PI4-Om1P_w4)/abs(Om1P_w4):.2e}, "
+      f"rel|dOm1_FP|={abs(Om1t_PI4-Om1t_w4)/abs(Om1t_w4):.2e}")
+assert abs(Om0_PI4 - Om0_w4) < 1e-8 and abs(Gam_PI4 - Gam_w4) / abs(Gam_w4) < 1e-6 and abs(Om1P_PI4 - Om1P_w4) / abs(Om1P_w4) < 3e-5
+
+# Full coupled 3x3 Matrix Gel'fand-Yaglom check for (2, 3) (confirming exact block factorization + Lam_23!)
+Lam23_w, Om1_2_from_3_w = wdw_hh_two_mode(2, 3, th_f)
+om1_23_full = []
+for tau0_2m in [4.0, 4.5]:
+    a00, _, v00, _, N00, _, t2, J00 = solve_1st_order_cheb([2, 3], tau0_2m, th_f, [0.0, 0.0], kap_pi, K=72)
+    a10, _, v10, _, N10, _, _, J10 = solve_1st_order_cheb([2, 3], tau0_2m, th_f, [vf_1l, 0.0], kap_pi, K=72)
+    a20, _, v20, _, N20, _, _, J20 = solve_1st_order_cheb([2, 3], tau0_2m, th_f, [2 * vf_1l, 0.0], kap_pi, K=72)
+    if tau0_2m == 4.0:
+        _, _, _, _, _, p10t, _, _ = solve_1st_order_cheb([2, 3], tau0_2m, th_f, [vf_tree, 0.0], kap_pi, K=72)
+        _, _, _, _, _, p11t, _, _ = solve_1st_order_cheb([2, 3], tau0_2m, th_f, [vf_tree, vf_tree], kap_pi, K=72)
+        Lam23_PI = -1j * (p11t[0] - p10t[0]) / (kap_pi * vf_tree * vf_tree**2)
+        err_Lam23 = abs(Lam23_PI - Lam23_w) / abs(Lam23_w)
+    lp00_2m = compute_1loop_logpref(a00, v00, N00, [2, 3], kap_pi, t2, J00)
+    d1_2m = compute_1loop_logpref(a10, v10, N10, [2, 3], kap_pi, t2, J10) - lp00_2m
+    d2_2m = compute_1loop_logpref(a20, v20, N20, [2, 3], kap_pi, t2, J20) - lp00_2m
+    d1_1m, d2_1m = saved_n2_1m[tau0_2m]
+    om1_23_full.append(-2.0 * ((16.0 * (d1_2m - d1_1m) - (d2_2m - d2_1m)) / 12.0) / (kap_pi * vf_1l**2))
+zA23, zB23 = -np.exp(-8.0), -np.exp(-9.0)
+raw_err_23 = abs(om1_23_full[0] - Om1_2_from_3_w) / abs(Om1_2_from_3_w)
+pred_raw_23 = abs(27.0 * zA23 / (y_z(2, zf) ** 2)) / abs(Om1_2_from_3_w)
+ext_23 = (zA23 * om1_23_full[1] - zB23 * om1_23_full[0]) / (zA23 - zB23)
+ext_err_23 = abs(ext_23 - Om1_2_from_3_w) / abs(Om1_2_from_3_w)
+print(f"  Full coupled 3x3 GY (2,3): rel|dLam_23|={err_Lam23:.2e}, "
+      f"raw(tau0=4.0) rel|dOm1_2^(3)|={raw_err_23:.2e} (exact 27*z0/y2^2 pred={pred_raw_23:.2e}), "
+      f"extrap(4.0,4.5) rel|dOm1_2^(3)|={ext_err_23:.2e}")
+assert err_Lam23 < 5e-6 and ext_err_23 < 6e-5
 
 # 1B. Finite-c covariant boundary action (2610.39965) bridge
 print("\n[1B] Finite-c Covariant Boundary Action Map (2610.39965 Eqs. 57 & 86):")
@@ -349,8 +443,70 @@ for ch2 in [1e-2, 1e-3, 1e-4]:
     print(f"  c H0^2={ch2:.0e}: z0={z0_ex:+.10e}, series={z0_ser:+.10e}, rel_err={rel:.2e}")
     assert rel < 6e-3 * (ch2 / 1e-2) ** 2 + 1e-12
 
-# 1C. Vilenkin-Yamada Obstruction 1 (O(kappa^0)) for n = 2, 3, 4, 5
-print("\n[1C] Vilenkin-Yamada Obstruction 1 (O(kappa^0), anti-Gaussian divergence for n=2..5):")
+# 1C. Exact analysis of 1808.02032 Appendix A (Eqs. A.13-A.18 / PRD Eqs. 96-101) & Obstruction 1
+print("\n[1C] Exact Resolution of 1808.02032 Appendix A & Vilenkin-Yamada Obstruction 1:")
+def phi_m(n, tau):
+    return 0.5 * (n + 1) * np.exp(-(n - 1) * tau) + 0.5 * (n - 1) * np.exp(-(n + 1) * tau)
+def dphi_m(n, tau):
+    return -0.5 * (n + 1) * (n - 1) * np.exp(-(n - 1) * tau) - 0.5 * (n - 1) * (n + 1) * np.exp(-(n + 1) * tau)
+def ddphi_m(n, tau):
+    return 0.5 * (n + 1) * ((n - 1) ** 2) * np.exp(-(n - 1) * tau) + 0.5 * (n - 1) * ((n + 1) ** 2) * np.exp(-(n + 1) * tau)
+def phi_p(n, tau):
+    return 0.5 * (n - 1) * np.exp((n + 1) * tau) + 0.5 * (n + 1) * np.exp((n - 1) * tau)
+def dphi_p(n, tau):
+    return 0.5 * (n - 1) * (n + 1) * np.exp((n + 1) * tau) + 0.5 * (n + 1) * (n - 1) * np.exp((n - 1) * tau)
+def ddphi_p(n, tau):
+    return 0.5 * (n - 1) * ((n + 1) ** 2) * np.exp((n + 1) * tau) + 0.5 * (n + 1) * ((n - 1) ** 2) * np.exp((n - 1) * tau)
+
+# Verify exact two-exponential mode solutions and non-cancellation of 1808.02032 Eq. (A.13)-(A.14) boundary action
+tau_chk = -0.7; tau0_bd = -4.0; a0_bd = 1.0 / np.cosh(tau0_bd)
+for n in [2, 3, 4]:
+    ode_m = abs(ddphi_m(n, tau_chk) - 2.0 * np.tanh(tau_chk) * dphi_m(n, tau_chk) - (n**2 - 1) * phi_m(n, tau_chk))
+    ode_p = abs(ddphi_p(n, tau_chk) - 2.0 * np.tanh(tau_chk) * dphi_p(n, tau_chk) - (n**2 - 1) * phi_p(n, tau_chk))
+    rob_res = dphi_m(n, tau0_bd) + (n + 1) * phi_m(n, tau0_bd)
+    rob_ex = (n + 1) * np.exp(-(n - 1) * tau0_bd)
+    iS_B0 = -0.5 * (a0_bd ** 2) * phi_m(n, tau0_bd) * rob_res
+    iS_B0_as = -(n**2 - 1) * np.exp(-2.0 * (n - 1) * tau0_bd)
+    assert ode_m < 1e-12 and ode_p < 1e-12 and abs(rob_res - rob_ex) / rob_ex < 1e-11
+    assert abs(iS_B0 / iS_B0_as - 1.0) < 2e-3
+    print(f"  n={n} (tau0={tau0_bd}): (d_tau+n+1)phi^- == (n+1)e^(-(n-1)tau) (rel={abs(rob_res-rob_ex)/rob_ex:.1e}), "
+          f"iS_B0[phi^-]={iS_B0:+.4e} vs -(n^2-1)e^(-2(n-1)tau0)={iS_B0_as:+.4e}")
+
+# Exact Gaussian path integral of 1808.02032 Eqs. (A.17)-(A.18) [PRD Eqs. (100)-(101)]
+def vy_exact_gaussian_pi(n, tau0, tau1, gamma_tilde=None):
+    a0 = 1.0 / np.cosh(tau0); a1 = 1.0 / np.cosh(tau1)
+    M = np.array([[phi_m(n, tau0), phi_p(n, tau0)],
+                  [phi_m(n, tau1), phi_p(n, tau1)]], dtype=np.complex128)
+    AB0 = np.linalg.solve(M, [1.0, 0.0])
+    AB1 = np.linalg.solve(M, [0.0, 1.0])
+    d0_0 = AB0[0] * dphi_m(n, tau0) + AB0[1] * dphi_p(n, tau0)
+    d0_1 = AB0[0] * dphi_m(n, tau1) + AB0[1] * dphi_p(n, tau1)
+    d1_0 = AB1[0] * dphi_m(n, tau0) + AB1[1] * dphi_p(n, tau0)
+    d1_1 = AB1[0] * dphi_m(n, tau1) + AB1[1] * dphi_p(n, tau1)
+    gt = float(n + 1) if gamma_tilde is None else gamma_tilde
+    alpha0 = (a0 ** 2) * (d0_0 + gt)
+    gamma0 = -(a1 ** 2) * d1_1
+    beta0 = 0.5 * ((a1 ** 2) * d0_1 - (a0 ** 2) * d1_0)
+    return alpha0, gamma0 - (beta0 ** 2) / alpha0
+
+tau1_ub = -0.5; a1_ub = 1.0 / np.cosh(tau1_ub)
+tau1_lor = -1j * (th_f + 0.5 * np.pi); a1_lor = (1.0 / np.cosh(tau1_lor)).real
+for n in [2, 3]:
+    R_wdw_ub = -(a1_ub ** 2) * dphi_m(n, tau1_ub) / phi_m(n, tau1_ub)
+    R_anti_ub = -(a1_ub ** 2) * dphi_p(n, tau1_ub) / phi_p(n, tau1_ub)
+    al_ub, R_pi_ub = vy_exact_gaussian_pi(n, -6.0, tau1_ub)
+    R_wdw_L = -(a1_lor ** 2) * dphi_m(n, tau1_lor) / phi_m(n, tau1_lor)
+    R_anti_L = -(a1_lor ** 2) * dphi_p(n, tau1_lor) / phi_p(n, tau1_lor)
+    al_L, R_pi_L = vy_exact_gaussian_pi(n, -6.0, tau1_lor)
+    # Also check exact tuned width gamma_tilde = -dphi_m(tau0)/phi_m(tau0): alpha0_tuned < 0 under barrier!
+    al_tuned, R_pi_tuned = vy_exact_gaussian_pi(n, -2.5, tau1_ub, gamma_tilde=-dphi_m(n, -2.5) / phi_m(n, -2.5))
+    print(f"  Eq.(A.18) PI n={n} (tau0=-6): under-barrier alpha0={al_ub.real:+.3e}>0, "
+          f"R_PI={R_pi_ub.real:+.6f} -> R_anti={R_anti_ub.real:+.6f} (vs R_WDW={R_wdw_ub.real:+.6f}) | "
+          f"Lorentzian |R_PI-R_anti|={abs(R_pi_L-R_anti_L):.2e} | tuned(tau0=-2.5) alpha0={al_tuned.real:+.3e}<0 (|R-R_WDW|={abs(R_pi_tuned-R_wdw_ub):.1e})")
+    assert al_ub.real > 0 and abs(R_pi_ub - R_anti_ub) < 2e-4 and abs(R_pi_L - R_anti_L) < 1e-4
+    assert al_tuned.real < 0 and abs(R_pi_tuned - R_wdw_ub) < 1e-9
+
+# Asymptotic c2/c1 divergence check for n = 2, 3, 4, 5
 tau0_ob1 = 6.0; z0_ob1 = -np.exp(2.0 * tau0_ob1); a0_ob1 = 1.0 / np.cosh(tau0_ob1)
 for n in [2, 3, 4, 5]:
     dlog_y = 1j * Om0_z(n, z0_ob1)
@@ -360,46 +516,45 @@ for n in [2, 3, 4, 5]:
     gam_vy = (n + 1) - np.tanh(tau0_ob1)
     r_vy = -(y_z(n, z0_ob1) / ys_z(n, z0_ob1)) * (dlog_y - 1j * gam_vy) / (dlog_ys - 1j * gam_vy)
     as_vy = ((-1) ** (n - 1)) * (1.0 / n) * ((4.0 / a0_ob1**2) ** (n - 1))
-    print(f"  n={n}: const(gam=n) ratio={abs(r_const/as_const):.7f} | VY-Eq101 ratio={abs(r_vy/as_vy):.7f}")
+    print(f"  n={n} c2/c1 asymp: const(gam=n) ratio={abs(r_const/as_const):.7f} | VY-Eq(A.18) ratio={abs(r_vy/as_vy):.7f}")
     assert abs(r_const / as_const - 1.0) < 1e-4 and abs(r_vy / as_vy - 1.0) < 1e-4
 
 # 1D. Vilenkin-Yamada Obstruction 2 (O(kappa^1)) direct nonlinear path integral + exact counterterm
 print("\n[1D] Vilenkin-Yamada Obstruction 2 (O(kappa^1)) Direct Nonlinear Path Integral:")
+kap_v = 1e-4
 for (n, tau0_v, vf_v) in [(2, 1.5, 1e-3), (2, 2.0, 1e-3), (3, 1.5, 1e-3)]:
     Om0_w, Gam_w, _, _ = wdw_hh_single(n, th_f)
     chi_0 = -0.5 * np.pi - 1j * tau0_v
     z0_v = cmath.exp(2j * chi_0)
     gam_ex = Om0_z(n, z0_v)
     U_z0, Gam_HH_z0 = wdw_hh_U_vilenkin(n, z0_v)
-    _, _, _, _, _, p1v, _, _ = solve_1st_order_cheb([n], tau0_v, th_f, [vf_v], kap, K=64, branch="V",
+    _, _, _, _, _, p1v, _, _ = solve_1st_order_cheb([n], tau0_v, th_f, [vf_v], kap_v, K=64, branch="V",
                                                     v_bc="robin", v_robin_gamma=[gam_ex], v_quartic_gamma_ini=[0.0])
-    _, _, _, _, _, p2v, _, _ = solve_1st_order_cheb([n], tau0_v, th_f, [2 * vf_v], kap, K=64, branch="V",
+    _, _, _, _, _, p2v, _, _ = solve_1st_order_cheb([n], tau0_v, th_f, [2 * vf_v], kap_v, K=64, branch="V",
                                                     v_bc="robin", v_robin_gamma=[gam_ex], v_quartic_gamma_ini=[0.0])
     Om0_V = -1j * (4.0 * p1v[0] - 0.5 * p2v[0]) / (3.0 * vf_v)
-    Gam_V = -1j * (0.5 * p2v[0] - p1v[0]) / (3.0 * kap * vf_v**3)
+    Gam_V = -1j * (0.5 * p2v[0] - p1v[0]) / (3.0 * kap_v * vf_v**3)
     C_Gam_PI = (Gam_V - Gam_w) * (y_z(n, zf) ** 4)
     rel_CG = abs(C_Gam_PI + U_z0) / abs(U_z0)
     print(f"  n={n}, tau0={tau0_v}: |dOm0_V|={abs(Om0_V-Om0_w):.2e}, C_Gam_PI={C_Gam_PI.real:+.6e}, "
           f"-U(z0)={-U_z0.real:+.6e}, rel_err={rel_CG:.2e}")
     assert abs(Om0_V - Om0_w) < 1e-9 and rel_CG < 5e-5
 
-# Exact initial non-Gaussian counterterm cancellation test (n=2, tau0=1.5)
 n_ct, tau0_ct, vf_ct = 2, 1.5, 1e-2
 _, Gam_w2, _, _ = wdw_hh_single(n_ct, th_f)
 z0_ct = cmath.exp(2j * (-0.5 * np.pi - 1j * tau0_ct))
 _, Gam_HH_z0_ct = wdw_hh_U_vilenkin(n_ct, z0_ct)
-_, _, _, _, _, p1c, _, _ = solve_1st_order_cheb([n_ct], tau0_ct, th_f, [vf_ct], kap, K=64, branch="V",
+_, _, _, _, _, p1c, _, _ = solve_1st_order_cheb([n_ct], tau0_ct, th_f, [vf_ct], kap_v, K=64, branch="V",
                                                 v_bc="robin", v_robin_gamma=[Om0_z(n_ct, z0_ct)],
                                                 v_quartic_gamma_ini=[Gam_HH_z0_ct])
-_, _, _, _, _, p2c, _, _ = solve_1st_order_cheb([n_ct], tau0_ct, th_f, [2 * vf_ct], kap, K=64, branch="V",
+_, _, _, _, _, p2c, _, _ = solve_1st_order_cheb([n_ct], tau0_ct, th_f, [2 * vf_ct], kap_v, K=64, branch="V",
                                                 v_bc="robin", v_robin_gamma=[Om0_z(n_ct, z0_ct)],
                                                 v_quartic_gamma_ini=[Gam_HH_z0_ct])
-Gam_Vc = -1j * (0.5 * p2c[0] - p1c[0]) / (3.0 * kap * vf_ct**3)
+Gam_Vc = -1j * (0.5 * p2c[0] - p1c[0]) / (3.0 * kap_v * vf_ct**3)
 rel_ct = abs(Gam_Vc - Gam_w2) / abs(Gam_w2)
 print(f"  Counterterm restoration (n=2, tau0=1.5, Gamma_ini=Gamma_HH(z0)): rel|Gam_V - Gam_HH|={rel_ct:.2e}")
 assert rel_ct < 1e-3
 
-# Asymptotic blow-up scaling check at tau0=4.0 (single-mode and cross-mode)
 tau0_as = 5.0; z0_as = -np.exp(2.0 * tau0_as); a0_as = 1.0 / np.cosh(tau0_as)
 ratios_as = []
 for n in [2, 3, 4]:
@@ -409,7 +564,6 @@ for n in [2, 3, 4]:
     ratios_as.append(f"n={n}:{ratio:.6f}")
     assert abs(ratio - 1.0) < 1e-3 and abs(U_as.imag) / abs(U_as.real) < 1e-9
 print("  Asymptotic blow-up C_Gam^V(a0) ratios at tau0=5.0:", ", ".join(ratios_as))
-# Cross-mode Vilenkin blow-up check for (2,3) at tau0=5.0
 def dU_cross_23(w):
     return -4.0 * (w ** 5) * (w**2 - 3.0) * (2.0 * w**2 - 4.0) / (((w + 1.0) ** 2) * ((w - 1.0) ** 4))
 def seg_c(a, b):
@@ -419,15 +573,15 @@ def seg_c(a, b):
 U23_as = seg_c(0.0, 1j) + seg_c(1j, z0_as + 1j) + seg_c(z0_as + 1j, z0_as)
 pred_23_as = ((-1) ** (2 + 3)) * (4.0 * 1.0 * 2.0 / 4.0) * ((4.0 / a0_as**2) ** 4)
 ratio_23 = U23_as.real / pred_23_as
-print(f"  Asymptotic cross-mode blow-up C_Lam23^V(a0) = -U_23(z0) ratio (parity (-1)^(n+n'+1)) at tau0=5.0: {ratio_23:.6f} (Im/Re={abs(U23_as.imag/U23_as.real):.1e})")
+print(f"  Asymptotic cross-mode blow-up C_Lam23^V(a0) = -U_23(z0) ratio at tau0=5.0: {ratio_23:.6f} (Im/Re={abs(U23_as.imag/U23_as.real):.1e})")
 assert abs(ratio_23 - 1.0) < 1e-3 and abs(U23_as.imag / U23_as.real) < 1e-9
 
 
 # ==============================================================================
-# SUITE 2: PILLAR 2 -- COUPLED MULTI-MODE UNITARY FP HIERARCHY & COUNTERTERMS
+# SUITE 2: PILLAR 2 -- COUPLED MULTI-MODE UNITARY FP HIERARCHY & CLOSURE
 # ==============================================================================
 print("\n======================================================================")
-print("SUITE 2: COUPLED MULTI-MODE UNITARY FP HIERARCHY & UV COUNTERTERMS")
+print("SUITE 2: COUPLED MULTI-MODE UNITARY FP HIERARCHY & ALGEBRAIC CLOSURE")
 print("======================================================================")
 
 # 2A. Exact 2-mode Gauss-Hermite correlators & FP unitarity conservation
@@ -440,18 +594,14 @@ _, Om1_3_from_2 = wdw_hh_two_mode(3, 2, th_2m)
 Om1_2_tot = Om1_2_self + Om1_2_from_3
 Om1_3_tot = Om1_3_self + Om1_3_from_2
 
-# 2D Gauss-Hermite quadrature on |tilde_psi(v1, v2)|^2 at small kappa_q = 1e-5
 kap_q = 1e-5
 u1, u2 = Om0_2.real, Om0_3.real
 xg, wg = np.polynomial.hermite.hermgauss(24)
-# Change of variables: v1 = x1 / sqrt(u1), v2 = x2 / sqrt(u2)
 V1, V2 = np.meshgrid(xg / np.sqrt(u1), xg / np.sqrt(u2), indexing="ij")
 W2D = np.outer(wg, wg)
-# Perturbed density factor exp(-kap (Re Om1_2 v1^2 + Re Om1_3 v2^2) - (kap/2)(Re Gam_2 v1^4 + Re Gam_3 v2^4) - kap Re Lam_23 v1^2 v2^2)
 f_pert = np.exp(-kap_q * (Om1_2_tot.real * V1**2 + Om1_3_tot.real * V2**2)
                 - 0.5 * kap_q * (Gam_2.real * V1**4 + Gam_3.real * V2**4)
                 - kap_q * Lam_23.real * (V1**2) * (V2**2))
-Z0 = np.sum(W2D)
 Z = np.sum(W2D * f_pert)
 ev1_2 = np.sum(W2D * f_pert * V1**2) / Z
 ev2_2 = np.sum(W2D * f_pert * V2**2) / Z
@@ -466,7 +616,6 @@ print(f"  2-mode variance delta_2: Gauss-Hermite={d1_num:+.10f} vs analytic={d1_
       f"(rel={abs(d1_num-d1_th)/abs(d1_th):.2e})")
 assert abs(C23_num - C23_th) / abs(C23_th) < 1e-4 and abs(d1_num - d1_th) / abs(d1_th) < 1e-4
 
-# Direct 2-mode PDE check & exact O(kappa^1) FP norm conservation d/dtheta int |tilde_psi|^2 dv1 dv2 = O(kappa^2)!
 h_th = 1e-6
 def two_mode_state_coeffs(th):
     zf_l = cmath.exp(2j * th)
@@ -481,24 +630,9 @@ cp = two_mode_state_coeffs(th_2m + h_th)
 cm = two_mode_state_coeffs(th_2m - h_th)
 o1, o2, g1, g2, l12, O1, O2, gval, w1s, w2s = c0
 do1, do2, dg1, dg2, dl12, dO1, dO2 = [(cp[i] - cm[i]) / (2.0 * h_th) for i in range(7)]
-# Check exact coupled ODEs for Lam_12, Om1_1, Om1_2:
 res_L = 1j * dl12 - 2.0 * (o1 + o2) * l12 - 0.5 * gval * (o1**2 - w1s) * (o2**2 - w2s)
 res_O1 = 1j * dO1 - 2.0 * o1 * O1 + 3.0 * g1 + l12 + 1.5 * gval * o1 * (o1**2 - w1s) + 0.5 * gval * o2 * (o1**2 - w1s)
 res_O2 = 1j * dO2 - 2.0 * o2 * O2 + 3.0 * g2 + l12 + 1.5 * gval * o2 * (o2**2 - w2s) + 0.5 * gval * o1 * (o2**2 - w2s)
-# Exact FP normalization conservation at O(kappa^1):
-# log Z_FP = log|N|^2 - (1/2) log(u1 u2) - (kap/2)(Re O1/u1 + Re O2/u2) - (3 kap/8)(Re g1/u1^2 + Re g2/u2^2) - (kap/4)(Re l12/(u1 u2))
-# With i (ln N)' = (1/2)(o1 + o2) + (kap/2)(O1 + O2) + (kap/8) gval [ (o1 + o2)^2 + 2(o1^2 - w1s) + 2(o2^2 - w2s)? ]
-# Check exact 0th-order + 1st-order norm derivative using the exact v1=v2=0 term of H_eff tilde_psi:
-# At v1=v2=0: (H_1 + H_2) tilde_psi / tilde_psi = (1/2)(o1 + o2) + (kap/2)(O1 + O2),
-# and (H_1 + H_2)^2 tilde_psi_0 / tilde_psi_0 |_{v=0} = (1/4)(o1 + o2)^2 + (1/2)(o1^2 - w1s) + (1/2)(o2^2 - w2s) - ...
-# Wait: H_j = (1/2)(-d_j^2 + w_j^2 v_j^2). For psi_0 = exp(-(o1 v1^2 + o2 v2^2)/2):
-#   H_j psi_0 = (1/2)[ o_j - (o_j^2 - w_j^2) v_j^2 ] psi_0.
-#   H_j^2 psi_0 |_{v=0} = (1/4)[ o_j^2 + 2(o_j^2 - w_j^2) ] psi_0  (since -d_j^2(v_j^2) = -2, so -(1/2)*(-(o_j^2-w_j^2)*(-2))? Check:
-#     H_j (v_j^2 psi_0) |_{v=0} = -(1/2) d_j^2(v_j^2 psi_0)|_{v=0} = -1!
-#     So H_j( -(1/2)(o_j^2 - w_j^2) v_j^2 psi_0 )|_{v=0} = +(1/2)(o_j^2 - w_j^2)!!).
-#   And 2 H_1 H_2 psi_0 |_{v=0} = 2 * (1/2) o1 * (1/2) o2 = (1/2) o1 o2!
-#   So i (ln N)' = (1/2)(o1 + o2) + (kap/2)(O1 + O2) - (kap/2) gval [ (1/4)(o1 + o2)^2 + (1/2)(o1^2 - w1s) + (1/2)(o2^2 - w2s) ]!
-#   Then d/dtheta (ln |N|^2) = 2 Re( (ln N)' ) = 2 Im( i (ln N)' )!
 d_lnN2_kap0 = 2.0 * (0.5 * (o1 + o2)).imag
 d_lnN2_kap1 = 2.0 * (0.5 * (O1 + O2) - 0.5 * gval * (0.25 * (o1 + o2) ** 2 + 0.5 * (o1**2 - w1s) + 0.5 * (o2**2 - w2s))).imag
 def log_int_kap(c):
@@ -546,8 +680,6 @@ for n in range(2, 11):
         assert exact_R_nn(n, np_) == Clog * H_frac(m) + R_poly
 print("  Exact Fraction match across ALL 45 pairs 2<=n<=n'<=10: PASS (zero remainder)!")
 
-# Flat-dS closed form Lambda_{k1,k2}^{BD}(chi) ODE residual & late-time check
-from scipy.special import exp1
 def Lam_flat_closed(k1, k2, chi):
     s = k1 + k2; p = k1 * k2
     U = (cmath.exp(2j * s * chi) * (1j / (6.0 * chi**3) + s / (3.0 * chi**2) + 1j * (2.0 * s**2 / 3.0 - 2.0 * p) / chi)
@@ -569,8 +701,8 @@ for (k1, k2) in [(1.0, 1.0), (1.0, 1.7), (0.8, 2.3)]:
     assert abs(res) < 1e-8 and abs(val_lt - as_lt) / abs(as_lt) < 1e-7
 print("  Flat-dS closed-form Lambda_{k1,k2}^{BD}(chi) ODE residual <1e-8 & late-time rel_err <1e-7: PASS!")
 
-# 2C. Exact Three-Term Local Counterterm Absorption Theorem on S^3 de Sitter & Universal Mean-Field Factorization
-print("\n[2C] Exact Three-Term Counterterm Absorption on S^3 & Universal Slow-Roll Mean-Field Theorem:")
+# 2C. Exact Three-Term Algebraic Closure Identity on S^3 & Universal Slow-Roll Mean-Field Theorem
+print("\n[2C] Exact Three-Term Algebraic Closure on S^3 & Universal Slow-Roll Mean-Field Theorem:")
 n_probe = 2; u_probe = Om0_z(n_probe, zf_2m).real
 a2_w = lambda w: -4.0 * w / ((w - 1.0) ** 2)
 c1_ct = -(cint_radial(lambda w: (0.25 / w) * g_z(w) * Q_z(n_probe, w), zf_2m) / (y_z(n_probe, zf_2m) ** 2)).real / u_probe
@@ -583,15 +715,34 @@ for np_ in [2, 3, 4, 5, 7, 10, 20, 50]:
     d_sp = -Om1_sp.real / u_probe - Lam_sp.real / (2.0 * u_probe * u_sp)
     d_pred = c1_ct * np_ + cm1_ct / np_ + cm3_ct / (np_ * (np_**2 - 1.0))
     max_ct_err = max(max_ct_err, abs(d_sp - d_pred))
-    # Also verify exact closed-form <H_{n'}>_0 = (1/2)[n' - a^2/n' - a^4/(2 n'(n'^2-1))]
     a_val = -1.0 / np.sin(th_2m)
     om_np = Om0_z(np_, zf_2m)
     E0_num = (abs(om_np) ** 2 + (np_**2 - 2.0 * a_val**2)) / (4.0 * om_np.real)
     E0_ex = 0.5 * (np_ - (a_val**2) / np_ - (a_val**4) / (2.0 * np_ * (np_**2 - 1.0)))
     assert abs(E0_num - E0_ex) < 1e-13
-print(f"  Exact 3-term absorption max |delta_{{2<-n'}} - (c1 n' + c_-1/n' + c_-3/(n'(n'^2-1)))| "
+print(f"  Exact 3-term algebraic closure max |delta_{{2<-n'}} - (c1 n' + c_-1/n' + c_-3/(n'(n'^2-1)))| "
       f"(n'=2..50): {max_ct_err:.2e}")
 assert max_ct_err < 1e-14
+
+# Verify physical (covariant) cutoff n_max(a) = a * Lam_phys scaling on de Sitter:
+# quartic (t0) and quadratic (t2) scale as a^4, while logarithmic (t4) scales as a^4 * ln(a * Lam_phys) (trace anomaly).
+Lam_phys = 400.0
+a_test1, a_test2 = 2.0, 5.0
+def uv_terms_phys(a_v):
+    Nmax = int(round(a_v * Lam_phys))
+    ns_arr = np.arange(2, Nmax + 1, dtype=float)
+    g_deg = ns_arr ** 2  # scalar S^3 degeneracy
+    t0 = np.sum(g_deg * 0.5 * ns_arr)
+    t2 = np.sum(g_deg * (-0.5 * (a_v**2) / ns_arr))
+    t4 = np.sum(g_deg * (-0.25 * (a_v**4) / (ns_arr * (ns_arr**2 - 1.0))))
+    return t0 / (a_v**4), t2 / (a_v**4), t4 / (a_v**4 * np.log(a_v * Lam_phys))
+u_a1, u_a2 = uv_terms_phys(a_test1), uv_terms_phys(a_test2)
+print(f"  Physical-cutoff scaling (a={a_test1} vs a={a_test2}): "
+      f"quartic E0/a^4={u_a1[0]:.2e} vs {u_a2[0]:.2e} (rel={abs(u_a1[0]-u_a2[0])/u_a1[0]:.2e}), "
+      f"quadratic E2/a^4={u_a1[1]:.2e} vs {u_a2[1]:.2e} (rel={abs(u_a1[1]-u_a2[1])/abs(u_a1[1]):.2e}), "
+      f"log E4/(a^4 ln(a Lam))={u_a1[2]:.4f} vs {u_a2[2]:.4f} (asymp -0.2500)")
+assert abs(u_a1[0] - u_a2[0]) / abs(u_a1[0]) < 3e-3 and abs(u_a1[1] - u_a2[1]) / abs(u_a1[1]) < 3e-3
+assert abs(u_a1[2] + 0.25) < 0.03 and abs(u_a2[2] + 0.25) < 0.03 and abs(u_a2[2] + 0.25) < abs(u_a1[2] + 0.25)
 
 # Universal Mean-Field Factorization verified in slow-roll scalar-tensor coupled ODE
 def y_k(nu, k, x):
@@ -649,9 +800,9 @@ print("\n======================================================================"
 print("SUITE 3: QUASI-DE SITTER SLOW-ROLL 2D FP UNITARIZATION & POWER SPECTRA")
 print("======================================================================")
 
-# 3A. Exact all-orders-in-epsilon 2D power-law WdW & FP identity
-print("\n[3A] Exact All-Orders 2D (alpha, phi_tilde) Power-Law WdW & FP Reduction:")
-eps_2d = 0.09; H0_2d = 1.2; nu_2d = (3.0 - eps_2d) / (2.0 * (1.0 - eps_2d))
+# 3A. Exact all-orders-in-epsilon 2D power-law WdW, FP reduction & 2D HJ tree-level backreaction
+print("\n[3A] Exact All-Orders 2D (alpha, phi_tilde) Power-Law WdW, FP & 2D HJ Backreaction:")
+eps_2d = 0.09; H0_2d = 1.2
 chi_2d, sig_2d = -0.7, 0.3
 a_of = lambda c, s: -(1.0 / (1.0 - eps_2d)) * np.log(-(1.0 - eps_2d) * H0_2d * c) + (np.sqrt(3.0 * eps_2d) / (1.0 - eps_2d)) * s
 p_of = lambda c, s: -(np.sqrt(eps_2d / 3.0) / (1.0 - eps_2d)) * np.log(-(1.0 - eps_2d) * H0_2d * c) + (1.0 / (1.0 - eps_2d)) * s
@@ -677,12 +828,17 @@ box_cs = (1.0 / mu0_v) * (c_cc * (-chi_2d) * d2Fc - c_cc * dFc + 2.0 * c_cs * d2
 rel_box = abs(box_ap - box_cs) / abs(box_ap)
 G_cc = c_cc * (-chi_2d) / mu0_v
 G_cc_exact = (1.0 - 3.0 * eps_2d) * ((1.0 - eps_2d) ** 2) * (H_of(p0_2d) ** 2) * (chi_2d ** 4)
+# Also verify 2D Hamilton-Jacobi metric contraction e^{-2a}[(dchi/da)^2 - (dchi/dphi)^2] == G^{chi,chi}
+chi_ap = lambda a, p: -np.exp(-a) / ((1.0 - eps_2d) * H_of(p))
+dchi_da = (chi_ap(a0_2d + h2, p0_2d) - chi_ap(a0_2d - h2, p0_2d)) / (2.0 * h2)
+dchi_dp = (chi_ap(a0_2d, p0_2d + h2) - chi_ap(a0_2d, p0_2d - h2)) / (2.0 * h2)
+G_cc_hj = np.exp(-2.0 * a0_2d) * (dchi_da**2 - dchi_dp**2)
 print(f"  2D box_DW (alpha,phi) vs (chi,sigma) rel_err={rel_box:.2e}")
 print(f"  G^{{chi,chi}} = {G_cc:.12f} vs (1-3eps)(1-eps)^2 H^2 chi^4 = {G_cc_exact:.12f} "
-      f"(diff={abs(G_cc-G_cc_exact):.2e}; 1-5eps vs 1611.02932 1-11/3 eps)")
-assert rel_box < 1e-6 and abs(G_cc - G_cc_exact) < 1e-14
+      f"(diff={abs(G_cc-G_cc_exact):.2e}; 2D HJ diff={abs(G_cc_hj-G_cc_exact):.2e})")
+assert rel_box < 1e-6 and abs(G_cc - G_cc_exact) < 1e-14 and abs(G_cc_hj - G_cc_exact) < 1e-9
 
-# 3B & 3C. Zero-cancellation Bessel master formula, exact slow-roll asymptotics, and Planck-like benchmark
+# 3B. Zero-cancellation Bessel master formula, exact slow-roll asymptotics, and Planck-like benchmark
 print("\n[3B] Zero-Cancellation Master Formula, Exact Slow-Roll Expansion & r^(1)/r^(0):")
 def c_minus_sq(nu):
     return (4.0 ** nu) * (gamma(nu) ** 2) / (2.0 * np.pi)
@@ -742,14 +898,12 @@ def delta_exact_z(nu, ag, z_f):
     denom = uY**2 + uJ**2
     return 3.0 * (((uY**2 - uJ**2) / denom) * Ji - (2.0 * uY * uJ / denom) * Jr)
 
-# Check exact dS constant to 14 digits
 Cp0, Cf0, Cc0, _ = exact_asymp_params(1.5, 0.0)
 gE = np.euler_gamma; ln2 = np.log(2.0)
 err_dS0 = abs((Cf0 + Cc0) - (4.0 - 2.0 * gE - 2.0 * ln2))
 print(f"  Exact dS check: C_pow={Cp0:+.15f}, C_fin={Cf0:+.15f}, |const - (4-2gE-2ln2)|={err_dS0:.2e}")
 assert abs(Cp0 - 2.0) < 1e-14 and abs(Cf0 + 1.0 / 6.0) < 1e-14 and err_dS0 < 1e-13
 
-# Cross-check master formula vs direct coupled (Gamma, Omega_1) ODE at nu=1.55, ag=0.06, x=-0.05
 nu_sr, ag_sr, xf_sr = 1.55, 0.06, -0.05
 def rhs_sr_ode(x, Y):
     G, O1 = Y
@@ -768,14 +922,12 @@ d_mas_sr = delta_exact_z(nu_sr, ag_sr, -xf_sr)
 print(f"  Master formula vs direct (Gamma,Om1) ODE (nu=1.55, ag=0.06, x=-0.05): diff={abs(d_mas_sr - d_ode_sr):.2e}")
 assert abs(d_mas_sr - d_ode_sr) < 1e-9
 
-# Verify exact slow-roll asymptotics vs full exact integral at z = 1e-4
 Cp_sr, Cf_sr, Cc_sr, bt_sr = exact_asymp_params(nu_sr, ag_sr)
 d_as4 = Cp_sr * (1.0 - (1e-4) ** bt_sr) / bt_sr + Cf_sr * ((1e-4) ** bt_sr) + Cc_sr
 d_ex4 = delta_exact_z(nu_sr, ag_sr, 1e-4)
 print(f"  Slow-roll asymp vs exact at z=1e-4: asymp={d_as4:+.10f}, exact={d_ex4:+.10f}, diff={d_as4-d_ex4:+.2e}")
 assert abs(d_as4 - d_ex4) < 1e-7
 
-# Verify exact analytic Mellin-Gamma closed form for D_ag(L) and Richardson nu_L0
 h_d = 1e-5
 _, Cf_pa, Cc_pa, _ = exact_asymp_params(1.5, +h_d)
 _, Cf_ma, Cc_ma, _ = exact_asymp_params(1.5, -h_d)
@@ -785,7 +937,6 @@ print(f"  Analytic Mellin-Gamma D_ag const: exact={dS_dag_ex:+.12f} vs num={dS_d
       f"(diff={abs(dS_dag_ex-dS_dag_num):.2e})")
 assert abs(dS_dag_ex - dS_dag_num) < 1e-8
 
-# Richardson nu_L0
 dS_nu_vals = []
 for hv in [2e-5, 1e-5]:
     _, Cfp, Ccp, _ = exact_asymp_params(1.5 + hv, 0.0)
@@ -794,13 +945,13 @@ for hv in [2e-5, 1e-5]:
 dS_nu_R = (4.0 * dS_nu_vals[1] - dS_nu_vals[0]) / 3.0
 dCp_ex = 35.0 / 3.0 - 4.0 * gE - 4.0 * ln2
 nu_L0 = 2.0 * ln2**2 - (1.0 / 3.0 - dCp_ex) * ln2 + dS_nu_R
-ag_L0 = -ln2**2 + (1.0 / 6.0) * ln2 + dS_dag_ex
-ag_L1 = 2.0 * ln2 - 1.0 / 6.0
 nu_L1 = -34.0 / 3.0 + 4.0 * gE
-print(f"  D_nu(L) = +2 L^2 + ({nu_L1:+.10f}) L + ({nu_L0:+.10f})")
-assert abs(nu_L0 - 13.035519717) < 1e-6
+D_ag_0 = 61.0 / 12.0 - (25.0 / 6.0) * gE + gE**2 - np.pi**2 / 12.0 + (2.0 * gE - 4.0) * ln2
+cT0_2D = -5.0 * (4.0 - 2.0 * gE) + 2.0 * D_ag_0 + nu_L0
+cT0_1D = (-11.0 / 3.0) * (4.0 - 2.0 * gE) + 2.0 * D_ag_0 + nu_L0
+print(f"  D_nu(L) = +2 L^2 + ({nu_L1:+.10f}) L + ({nu_L0:+.10f}) | c_T^(0): 2D={cT0_2D:+.9f}, 1D={cT0_1D:+.9f}")
+assert abs(nu_L0 - 13.035519717) < 1e-6 and abs(cT0_2D - (-0.759161529)) < 1e-6 and abs(cT0_1D - 3.034930031) < 1e-6
 
-# Planck-like slow-roll benchmark (eps=0.005, del=-0.015, z=1e-3, 2D c_g=-5)
 eps_p, del_p, z_p = 0.005, -0.015, 1e-3
 L_p = np.log(2.0 * z_p)
 dT_ex = (1.0 - 5.0 * eps_p) * delta_exact_z(1.5 + eps_p, 2.0 * eps_p, z_p)
@@ -808,9 +959,9 @@ dS_ex = (1.0 - 5.0 * eps_p) * delta_exact_z(1.5 + 2.0 * eps_p - del_p, 2.0 * eps
 dr_ex = dT_ex - dS_ex
 dr_1st = (del_p - eps_p) * (2.0 * L_p**2 + nu_L1 * L_p + nu_L0)
 dr_bkk = 2.56 * (del_p - eps_p)
-print(f"  Planck benchmark (eps=0.005, del=-0.015, z=1e-3): dT={dT_ex:+.6f}, dS={dS_ex:+.6f}, "
-      f"dT-dS={dr_ex:+.6f} (1st-order={dr_1st:+.6f}) vs BKK={dr_bkk:+.6f} ({abs(dr_ex/dr_bkk):.1f}x larger!)")
-assert abs(dr_ex / dr_bkk) > 60.0 and abs(dr_ex - dr_1st) / abs(dr_ex) < 0.12
+print(f"  Planck benchmark (eps=0.005, del=-0.015, z=1e-3): 1st-order dT-dS={dr_1st:+.6f} ({abs(dr_1st/dr_bkk):.1f}x BKK), "
+      f"const-(nu,ag) resummed={dr_ex:+.6f} (dT={dT_ex:+.6f}, dS={dS_ex:+.6f}, {abs(dr_ex/dr_bkk):.1f}x BKK) vs BKK={dr_bkk:+.6f}")
+assert abs(dr_1st / dr_bkk) > 55.0 and abs(dr_ex / dr_bkk) > 60.0 and abs(dr_ex - dr_1st) / abs(dr_ex) < 0.12
 
 # 3C. Closed-S^3 real-tunneling slow-roll bounce turning-point zero-residue
 print("\n[3C] Closed-S^3 Real-Tunneling Slow-Roll Bounce Turning-Point Zero-Residue:")

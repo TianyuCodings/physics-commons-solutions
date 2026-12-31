@@ -1,94 +1,197 @@
 ==============================================================================
 SUITE 1: GLAUBER-GRIBOV MATHEMATICAL & QUADRATURE CONVERGENCE CHECKS
 ==============================================================================
-  Grid convergence (N14 @ sig=60 mb, B=15): std=330.261 vs fine=330.379 mb (diff=0.0359%)
-  Screening monotonicity (N14 @ 60 mb): lam=0:340.43 > lam=0.5:336.19 > lam=0.8:324.90 mb [PASS]
-  HO 16O charge parameter a_ch = 1.8331 fm (De Vries 1987 lit: 1.833 fm) [PASS]
+  64-pt GL (u=t^4) vs scipy.integrate.quad: max rel err sig_tot=1.88e-16, B_el=1.33e-13 [PASS]
+  A=1 exact unitarity (sig=60 mb, B=15, lam=0.7, rho=0.00): sig_tot=60.000000 mb, B_el=15.000000 GeV^-2, |sig_qe|=9.57e-14 mb [PASS]
+  A=1 exact unitarity (sig=60 mb, B=15, lam=0.7, rho=0.10): sig_tot=60.000000 mb, B_el=15.000000 GeV^-2, |sig_qe|=8.76e-14 mb [PASS]
+  Grid convergence (N14 @ sig=60 mb, B=15): std=331.997 vs fine=332.115 mb (diff=0.0356%)
+  Screening monotonicity (N14 @ 60 mb): lam=0:342.50 > lam=0.5:338.12 > lam=0.8:326.46 mb [PASS]
+  HO 16O charge parameter a_ch = 1.8331 fm (1408.2549 Table I: 1.833 fm) [PASS]
 
 ==============================================================================
-SUITE 2: ELEMENTARY pp & pi+/-p FITS (COMPETE + LHC 7/13 TeV + SELEX + LHCf)
+SUITE 2: PURE ACCELERATOR + FIXED-TARGET JOINT 7-PARAM FIT & LHCf BENCHMARK
 ==============================================================================
-  LHC-updated COMPETE B (all pp)  : 0.2946 +/- 0.0034 mb
-  TOTEM+CDF upper branch B        : 0.3184 +/- 0.0087 mb
-  ATLAS+E710/811 lower branch B   : 0.2903 +/- 0.0037 mb
-  Eikonal-AQM pp   : g_pp=22.99 mb, Delta=0.1033, B0_pp=6.56 GeV^-2
-  Eikonal-AQM pi-p : g_pip=13.99 mb (g_pip/g_pp=0.609), Y1=36.86, B0_pi=4.46 GeV^-2
+  Pure 7-pt accelerator COMPETE B : 0.29456 +/- 0.00338 mb (shift if Auger 57 TeV added: -0.000011 mb)
+  TOTEM+CDF upper branch B        : 0.31867 +/- 0.00872 mb
+  ATLAS+E710/811 lower branch B   : 0.29032 +/- 0.00366 mb
+  SELEX Eq. (31) forward B_el^{pi p}(158 GeV/c, q^2=0.02): 10.630 +/- 0.30 GeV^-2
+  Full joint 7-param Eikonal-AQM + GG fit (chi2=33.14/17 dof [elem=25.39, nuc=7.75], Birge=1.40):
+    pp   : g_pp=22.81+/-0.41 mb, Delta=0.1009+/-0.0014, B0_pp=7.86+/-0.42 GeV^-2
+    pi-p : g_pip=13.95 mb (g_pip/g_pp=0.612), Y1=29.31+/-2.92, B0_pi=6.98+/-0.29 GeV^-2, c_soft=0.917+/-0.015
+    nuc  : lambda_pi=0.7713+/-0.0312 (Birge +/-0.0436)
+    Predicted B_el^{pi p}: 158 GeV/c = 10.45, 13.7 TeV = 18.80, 100 TeV = 21.84 GeV^-2
 
+  INDEPENDENT VALIDATION BENCHMARK (NOT FITTED) -- LHCf leading-neutron pi+ p:
   Model         | SELEX(610) | KMR LHCf (2.31/2.94/3.48 TeV) | chi2_KMR | chi2_Ryu | sig(100 TeV)
-  L2u_TOTEM     |   25.96 mb |  66.8 /  70.6 /  73.3 mb       |  11.17/3 |  22.21/3 |  142.3 mb
-  L2u_central   |   25.67 mb |  63.4 /  66.9 /  69.4 mb       |   8.29/3 |  17.24/3 |  133.2 mb
-  Eik_AQM       |   25.87 mb |  53.5 /  55.8 /  57.5 mb       |   3.19/3 |   6.71/3 |  100.8 mb
+  L2u_TOTEM     |   25.96 mb |  66.9 /  70.6 /  73.3 mb       |  11.20/3 |  22.27/3 |  142.4 mb
+  L2u_central   |   25.67 mb |  63.4 /  66.9 /  69.4 mb       |   8.29/3 |  17.23/3 |  133.2 mb
+  Eik_AQM       |   26.13 mb |  53.9 /  56.2 /  57.9 mb       |   3.31/3 |   7.02/3 |  101.4 mb
   L2_AQM        |   25.43 mb |  51.0 /  53.3 /  55.0 mb       |   2.68/3 |   5.18/3 |   98.7 mb
   RRL_nf        |   25.71 mb |  52.7 /  54.7 /  56.1 mb       |   3.03/3 |   6.10/3 |   85.4 mb
 
 ==============================================================================
-SUITE 3: GLAUBER-GRIBOV CALIBRATION TO FIXED-TARGET & COLLIDER/EAS NUCLEAR DATA
+SUITE 3: FIXED-TARGET NUCLEAR DIAGNOSTICS + COLLIDER/EAS VALIDATION BENCHMARKS
 ==============================================================================
-  8-point NA61+SELEX global fit (HO_cm): best lambda_pi = 0.70 (1sig: [0.68, 0.72]), chi2 = 6.47 / 7 dof
-  ATLAS 2026 p-O @ 9.62 TeV : pred=477.9 mb (ATLAS: 438+/-32 mb, pull=+1.24s; MC models: 465-497 mb)
-  ATLAS 2026 pN/pO ratio    : pred=0.899 (ATLAS MC mean: 0.90+/-0.02)
-  ATLAS 2026 p-air @ 9.62TeV: pred=443.9 mb (ATLAS: 406+/-30 mb, pull=+1.26s)
-  Auger 2012 p-air @ 57 TeV : pred=498.0 mb (Auger: 505 +36/-42 mb, pull=-0.17s)
+  Joint 7-param lambda_pi             : 0.7713 +/- 0.0312 (chi2_nuc = 7.75 / 8 pts)
+  1D conditional cross-check (fixed p6): 0.7713 +0.0224/-0.0237 (chi2 = 7.75 / 7 dof)
+  Off-diag Corr(lam_pi, [g_pp,Delta,B0_pp,Y1_pi,B0_pi,c_soft]): [-0.004, 0.036, -0.039, -0.318, 0.21, 0.362]
+
+  INDEPENDENT NUCLEAR VALIDATION BENCHMARKS (NOT FITTED; lambda_p=0.50+/-0.15 from 1208.1520 p.7):
+    Eikonal pp inputs         : 9.62 TeV -> (100.2 mb, 20.41 GeV^-2); 57 TeV -> (131.3 mb, 23.51 GeV^-2)
+    ATLAS 2026 p-O @ 9.62 TeV : pred=486.6 [lam_p 0.35-0.65: 482.1-489.1] mb (ATLAS: 438+/-32.2 mb, diff=+1.51 sigma_exp; MC: 465-497 mb)
+    ATLAS 2026 pN/pO ratio    : pred=0.900 (ATLAS MC mean: 0.90+/-0.02)
+    ATLAS 2026 p-air @ 9.62TeV: pred=452.2 [lam_p 0.35-0.65: 448.1-454.6] mb (ATLAS: 406+/-30.0 mb, diff=+1.54 sigma_exp)
+    Auger 2012 p-air @ 57 TeV : pred=510.1 [lam_p 0.35-0.65: 506.3-512.4] mb (Auger: 505 +36/-42 mb, diff=+0.14 sigma_exp)
 
 ==============================================================================
-SUITE 4: sigma_{pi-air}^{prod/inel}(E_lab) & ORTHOGONAL 5-COMPONENT ERROR BUDGET
+SUITE 4: sigma_{pi-air}^{prod/inel}(E_lab): JOINT 7x7 FIT COV vs MODEL ENVELOPE
 ==============================================================================
-E_lab(GeV)   sqrt_s |   prod  [1sig Lo, Hi]   Rel lam_pi |   inel   qe | asymp data  scr B_el  nuc
-   1.0e+02     13.7 |  195.9 [186.5,206.0]  5.0%  124.4 |  212.8 16.9 |   0.0  3.4  4.5  5.1  6.0
-   1.0e+03     43.3 |  214.0 [202.7,225.5]  5.3%  114.0 |  230.5 16.5 |   1.7  3.6  5.5  5.6  6.8
-   1.0e+04    137.0 |  241.6 [226.3,256.1]  6.2%  100.9 |  259.4 17.8 |   5.8  3.8  7.0  6.7  8.3
-   1.0e+05    433.2 |  273.2 [254.6,294.1]  7.2%   89.2 |  293.1 19.8 |  10.5  4.0  8.8  8.3 10.1
-   1.0e+06   1369.9 |  307.0 [285.0,336.6]  8.4%   79.4 |  329.3 22.3 |  14.7  4.5 10.7 10.3 12.1
-   1.0e+07   4331.9 |  342.2 [315.9,380.6]  9.5%   71.3 |  367.2 25.1 |  18.2  5.3 12.8 12.7 14.2
-   1.0e+08  13698.7 |  378.1 [346.1,424.3] 10.3%   64.5 |  406.1 28.0 |  23.9  5.9 14.2 15.6 16.3
-   1.0e+09  43319.1 |  414.7 [375.9,467.2] 11.0%   58.8 |  445.9 31.2 |  30.3  6.3 14.8 19.2 18.5
-   1.0e+10 136987.0 |  451.8 [404.0,509.1] 11.6%   54.0 |  486.4 34.6 |  36.3  6.5 15.5 23.6 20.6
-   1.0e+11 433191.0 |  489.2 [430.7,549.0] 12.1%   49.8 |  527.4 38.2 |  40.9  5.1 16.3 28.9 22.7
+E_lab(GeV)   sqrt_s |   prod  d_fit   [Env Lo, Hi]  Env% lam_pi |   inel   qe | asymp data  scr B_el  nuc
+   1.0e+02     13.7 |  199.9    1.1 [190.4,211.3]  5.2%  122.0 |  211.4 11.4 |   0.3  3.6  6.1  4.5  6.1
+   1.0e+03     43.3 |  219.4    1.1 [207.3,232.6]  5.8%  111.1 |  231.3 11.8 |   2.5  3.8  7.3  5.2  7.0
+   1.0e+04    137.0 |  247.3    1.5 [230.5,263.2]  6.6%   98.6 |  260.5 13.2 |   6.1  4.0  9.2  6.4  8.4
+   1.0e+05    433.2 |  279.0    1.8 [258.7,300.9]  7.6%   87.4 |  293.9 14.9 |  11.0  4.2 11.5  7.9 10.2
+   1.0e+06   1369.9 |  312.8    2.2 [289.2,343.7]  8.7%   78.0 |  329.8 17.0 |  15.6  4.8 13.9  9.8 12.1
+   1.0e+07   4331.9 |  348.1    2.6 [320.3,388.8]  9.8%   70.0 |  367.5 19.4 |  19.6  5.8 16.3 11.9 14.1
+   1.0e+08  13698.7 |  384.8    3.0 [351.2,434.4] 10.8%   63.4 |  406.9 22.0 |  26.4  6.7 18.0 14.4 16.2
+   1.0e+09  43319.1 |  422.6    3.3 [381.9,479.7] 11.6%   57.7 |  447.6 25.0 |  34.2  7.4 18.6 17.4 18.3
+   1.0e+10 136987.0 |  461.3    3.7 [411.2,524.3] 12.3%   52.9 |  489.6 28.3 |  41.8  8.0 18.8 21.1 20.5
+   1.0e+11 433191.0 |  500.5    4.0 [439.2,567.8] 12.8%   48.7 |  532.4 31.8 |  48.9  8.3 18.9 25.4 22.6
+
+  Conditional 7-param fit-covariance vs Variation Envelope comparison at key energies:
+    E=1.0e+02 GeV: fit_cov=+/-0.5% (Birge +/-0.7%) | QuadEnv=+/-5.2% (no-ATLAS-ramp +/-5.2%) | LinSum=+/-10.3%
+    E=1.0e+03 GeV: fit_cov=+/-0.5% (Birge +/-0.7%) | QuadEnv=+/-5.8% (no-ATLAS-ramp +/-5.7%) | LinSum=+/-11.8%
+    E=1.0e+06 GeV: fit_cov=+/-0.7% (Birge +/-1.0%) | QuadEnv=+/-8.7% (no-ATLAS-ramp +/-8.3%) | LinSum=+/-17.9%
+    E=1.0e+09 GeV: fit_cov=+/-0.8% (Birge +/-1.1%) | QuadEnv=+/-11.6% (no-ATLAS-ramp +/-10.9%) | LinSum=+/-22.7%
+    E=1.0e+10 GeV: fit_cov=+/-0.8% (Birge +/-1.1%) | QuadEnv=+/-12.3% (no-ATLAS-ramp +/-11.6%) | LinSum=+/-23.9%
 
   Closed-form cubic fits in L = log10(E_lab / 1 TeV) over [10^2, 10^11] GeV:
-    sigma_prod^cent(L) = 216.04 + 24.01 L + 2.414 L^2 -0.1451 L^3 mb  (max resid = 2.06 mb)
-    sigma_prod^low(L)  = 203.90 + 21.06 L + 2.457 L^2 -0.1948 L^3 mb  (max resid = 1.20 mb)
-    sigma_prod^high(L) = 227.00 + 26.56 L + 4.058 L^2 -0.2956 L^3 mb  (max resid = 1.46 mb)
-    sigma_inel^cent(L) = 232.90 + 24.67 L + 2.842 L^2 -0.1676 L^3 mb
+    sigma_prod^cent(L) = 221.15 + 24.65 L + 2.209 L^2 -0.1169 L^3 mb  (max resid = 1.73 mb)
+    sigma_prod^low(L)  = 208.12 + 21.05 L + 2.435 L^2 -0.1831 L^3 mb  (max resid = 0.92 mb)
+    sigma_prod^high(L) = 233.35 + 27.01 L + 3.960 L^2 -0.2655 L^3 mb  (max resid = 1.05 mb)
+    sigma_inel^cent(L) = 233.18 + 25.61 L + 2.454 L^2 -0.1239 L^3 mb
 
-  Generator comparison vs Accelerator+Glauber-Gribov 1-sigma band (pulls in sigma):
-  E_lab(GeV)   Bound[Lo,Hi] |    EPOS LHC-R      EPOS LHC QGSJET-III.01  QGSJET-II.04   SIBYLL 2.3e
-     1.0e+03 [202.7,225.5] |  200.7(-1.2s)  218.7(+0.4s)  220.6(+0.6s)  217.0(+0.3s)  217.8(+0.3s)
-     1.0e+04 [226.3,256.1] |  218.0(-1.5s)  240.7(-0.1s)  246.9(+0.4s)  242.3(+0.0s)  238.3(-0.2s)
-     1.0e+05 [254.6,294.1] |  244.1(-1.6s)  265.0(-0.4s)  280.1(+0.3s)  271.2(-0.1s)  277.3(+0.2s)
-     1.0e+06 [285.0,336.6] |  276.5(-1.4s)  297.9(-0.4s)  319.1(+0.4s)  305.4(-0.1s)  331.4(+0.8s)
-     1.0e+07 [315.9,380.6] |  319.5(-0.9s)  349.2(+0.2s)  360.9(+0.5s)  344.3(+0.1s)  379.8(+1.0s)
-     1.0e+08 [346.1,424.3] |  367.2(-0.3s)  402.8(+0.5s)  403.8(+0.6s)  384.4(+0.1s)  429.6(+1.1s)
-     1.0e+09 [375.9,467.2] |  421.7(+0.1s)  453.8(+0.7s)  445.3(+0.6s)  422.9(+0.2s)  480.1(+1.2s)
-     1.0e+10 [404.0,509.1] |  475.4(+0.4s)  504.7(+0.9s)  483.6(+0.6s)  458.7(+0.1s)  531.3(+1.4s)
+  Generator comparison vs Accelerator+GG Model Variation Envelope (offset in units of envelope half-width Delta/Delta_env):
+  E_lab(GeV)     Env[Lo,Hi] |     EPOS LHC-R       EPOS LHC  QGSJET-III.01   QGSJET-II.04    SIBYLL 2.3e
+     1.0e+03 [207.3,232.6] |  200.7(-1.55e)  218.7(-0.06e)  220.6(+0.09e)  217.0(-0.20e)  217.8(-0.14e)
+     1.0e+04 [230.5,263.2] |  218.0(-1.74e)  240.7(-0.39e)  246.9(-0.02e)  242.3(-0.30e)  238.3(-0.54e)
+     1.0e+05 [258.7,300.9] |  244.1(-1.72e)  265.0(-0.69e)  280.1(+0.05e)  271.2(-0.38e)  277.3(-0.08e)
+     1.0e+06 [289.2,343.7] |  276.5(-1.53e)  297.9(-0.63e)  319.1(+0.20e)  305.4(-0.31e)  331.4(+0.60e)
+     1.0e+07 [320.3,388.8] |  319.5(-1.03e)  349.2(+0.03e)  360.9(+0.31e)  344.3(-0.14e)  379.8(+0.78e)
+     1.0e+08 [351.2,434.4] |  367.2(-0.53e)  402.8(+0.36e)  403.8(+0.38e)  384.4(-0.01e)  429.6(+0.90e)
+     1.0e+09 [381.9,479.7] |  421.7(-0.02e)  453.8(+0.55e)  445.3(+0.40e)  422.9(+0.01e)  480.1(+1.01e)
+     1.0e+10 [411.2,524.3] |  475.4(+0.22e)  504.7(+0.69e)  483.6(+0.35e)  458.7(-0.05e)  531.3(+1.11e)
 
 ==============================================================================
-SUITE 5: INDIRECT EAS MARGINALIZATION OVER COMPOSITION & SECONDARY PION SPECTRA
+SUITE 5: GRID-CONVERGED COUPLED 1D HADRONIC-EM-MUON CASCADE SOLVER
 ==============================================================================
-  2607.22323 Table 1 linear calibration: d<Xmax>/d<ln kappa_el> = +46.1 g/cm^2 (rms=4.7 g/cm^2)
+  Production grid: DX=1.0 g/cm^2, DU=0.050 (NE=221, NX=1801)
+  Kernel energy conservation @ 5 EeV: N=1.000000000000, pi=1.000000000000 [PASS]
+  1st-int check vs 2607.22323 Table I: alpha_had=0.799 [0.79-0.81], zeta_had=1.93 [1.77-2.25], zeta_EM=0.70 [0.61-0.85]
 
-  Marginalization Scenario                             | Xmax only |  Xmax+Rmu |  +Xmax^mu
-  S0: Fixed composition & fixed secondary spectra      | +/- 25.4% | +/- 25.2% | +/- 13.6%
-  S1a: + Auger 2D residual comp (0.35) & sigma_p       | +/- 31.7% | +/- 30.5% | +/- 14.3%
-  S1b: + Full unconstrained p-Fe comp (1.16) & sig_p   | +/- 65.4% | +/- 45.0% | +/- 15.3%
-  S2a: + Comp(0.35) + LHC-constrained secondary spec   | +/- 41.6% | +/- 41.6% | +/- 23.9%
-  S2b: + Full p-Fe(1.16) + generator-range sec spec    | +/- 80.4% | +/- 76.3% | +/- 37.5%
+  Benchmark 5.1 -- Ulrich et al. 1010.4310 (10^19.5 eV p, 0 deg, f19=0.5 above 1 PeV):
+    Base Xmax = 829.4 g/cm^2 [1010.4310: ~820]; f19=0.5 shift = +99.3 (dX1=+56.1, d(DeltaX)=+43.2) [1010.4310: +97 (+50,+47)]
+    Exact post-X1 decomposition: secondary N=+16.1 (37% of dDeltaX), secondary pi=+26.0 (60% of dDeltaX, 26% of total dXmax)
 
-  Combined Global Bound (Acc+GG + Marginalized Auger UHE EAS):
-    10^9  GeV: Acc+GG = +/-11.0%  -> +EAS(S2a) = +/-10.0%, +EAS(S2b) = +/-10.6% (tightening 9.2% / 4.0%)
-    10^10 GeV: Acc+GG = +/-11.6% -> +EAS(S2a) = +/-10.5%, +EAS(S2b) = +/-11.1% (tightening 10.1% / 4.5%)
+  Benchmark 5.2 -- Ostapchenko & Bleicher 1601.06567 (10^19 eV vertical p) & Cazon 2504.08610 Eq. 7:
+    Base Xmax=798.0 [lit: ~790], Xmax^mu=565.0 [lit: ~568]
+    Uniform d/dln(sig_pi): dXmax=-102.8, dXmax^mu=-435.3, ratio Xmax^mu/Xmax=4.23 [1601.06567: ~14/3 = 4.6]
+    Cazon 2504.08610 Eq. 7 analytic 2nd-gen floor (-lambda_pi*(alpha_had-kappa_el)): -27.7 g/cm^2
 
-  Posterior shift delta(ln sigma_pi-air) inferred from PUBLISHED Auger observables:
-    QGSJET-II.04 (3-obs, 2401.10740+1407.5919)  : delta_pi =  -4.3% +/- 23.3%  (d_el=+0.36, d_BB=-0.39)
-    EPOS LHC     (3-obs, 2401.10740+1407.5919)  : delta_pi = +29.7% +/- 23.3%  (d_el=+0.29, d_BB=-0.34)
-    EPOS LHC-R   (2-obs, 2507.09802)            : delta_pi =  +1.7% +/- 38.4%  (d_alpha=+1.2%, d_el=-0.01)
-    QGSJET-III   (2-obs, 2507.09802)            : delta_pi = -32.2% +/- 38.4%  (d_alpha=+4.2%, d_el=-0.02)
-    SIBYLL 2.3e  (2-obs, 2507.09802)            : delta_pi = -49.9% +/- 38.4%  (d_alpha=+3.1%, d_el=+0.00)
+  Benchmark 5.3 -- Blazek et al. 2601.12422 (5 EeV p, 60 deg, X_obs=1760 g/cm^2):
+    Cross-sec (f19: 0.8->1.2, E>1e16 eV): dXmax=-29.7 [lit: -27], dlnNmu=-0.043 [lit: -0.042]
+    Elasticity(f19: 0.6->1.5, E>1e14 eV): dXmax=+31.6 [lit: +35], dlnNmu=+0.051 [lit: +0.032]
+    Zenith sign reversal of d(ln N_mu)/d(ln kappa_el): 0 deg = -0.154 [1010.4310 < 0], 60 deg = +0.037 [2601.12422 > 0]
 
-  Multi-TeV Underground Muon-Bundle Synergy (Hymon & Fedynitch 2507.22463):
-    E_lab=1.0e+03 GeV: Acc+GG = +/- 5.3%, IceCube proj = +/-12.5% -> Combined = +/- 4.9% (tightening  8.0%)
-    E_lab=1.0e+04 GeV: Acc+GG = +/- 6.2%, IceCube proj = +/-35.0% -> Combined = +/- 6.1% (tightening  1.5%)
-    E_lab=2.0e+05 GeV: Acc+GG = +/- 7.6%, IceCube proj = +/-27.5% -> Combined = +/- 7.3% (tightening  3.6%)
-    E_lab=1.0e+06 GeV: Acc+GG = +/- 8.4%, IceCube proj = +/-35.0% -> Combined = +/- 8.2% (tightening  2.8%)
+  Benchmark 5.4 -- Superposition composition slopes (10^19 eV p vs Fe, 55 deg, X_obs=1525):
+    d<Xmax>/dlnA=-27.7 [lit: -24.8], d(ln N_mu)/dlnA=+0.081 [lit: +0.080-0.085], d<Xmax^mu>/dlnA=-23.3 [lit: -18.6]
 
-ALL VERIFICATION SUITES PASSED IN 39.64 s.
+  SUITE 5 GRID-CONVERGENCE TABLE (A=5, 5 EeV, 55 deg, X_obs=1525, log-ramp E>1 TeV @ 10^9 GeV):
+    Grid (DX, DU)   |  Xmax  Xmax^mu |      col_pi (X, mu, Xmu)       |      col_el (X, mu, Xmu)      | S2a(%)  S2b(%)
+    (2.0, 0.050)    | 734.84  509.52 | (-47.88, -0.1609, -150.56) | (+39.44, +0.0701, +84.47) | 20.43%  33.35%
+    (1.0, 0.050)*   | 734.84  509.46 | (-47.86, -0.1610, -150.57) | (+39.43, +0.0700, +84.45) | 20.42%  33.34%
+    (0.5, 0.025)    | 735.01  510.11 | (-47.87, -0.1619, -150.91) | (+39.75, +0.0689, +84.77) | 20.39%  33.28%
+    Max rel diff (1.0,0.05) vs (0.5,0.025): H entries=1.62%, S2a=0.16%, S2b=0.20% [PASS]
+
+  Cascade-derived sigma_pi sensitivity across energy-dependence profiles (5 EeV, A=5, 55 deg, X_obs=1525):
+    Uniform (all E >= 1 GeV)            : c_X= -91.1, c_mu=-0.469, c_Xmu=-451.0 (ratio=4.95)
+    Actual GG asymp shape (norm @ 10^9) : c_X= -56.4, c_mu=-0.184, c_Xmu=-173.6 (ratio=3.08)
+    Log-ramp E>100 GeV (norm @ 10^9)    : c_X= -53.8, c_mu=-0.198, c_Xmu=-187.6 (ratio=3.49)
+    Log-ramp E>1 TeV   (norm @ 10^9)    : c_X= -47.9, c_mu=-0.161, c_Xmu=-150.6 (ratio=3.15)
+    Log-ramp E>1 TeV   (norm @ 10^10)   : c_X= -41.0, c_mu=-0.138, c_Xmu=-129.1 (ratio=3.15)
+    Ulrich ramp E>1 PeV(norm @ 10^10)   : c_X= -16.2, c_mu=-0.037, c_Xmu= -37.0 (ratio=2.29)
+
+==============================================================================
+SUITE 6: AUDITED RESPONSE MATRIX H, MARGINALIZATION & SENSITIVITY ANALYSIS
+==============================================================================
+  2607.22323 Table I regression: d<Xmax>/d<ln kappa_el> = +46.1 g/cm^2 (rms=4.7 g/cm^2)
+
+  Fully audited 3x6 Response Matrix H (baseline: Mixed A=5, 5 EeV, 55 deg, log-ramp E>1 TeV @ 10^9 GeV):
+  Note: Cols 3 & 4 are orthogonal in (c_sec, kappa_el); Col 5 mixes 1601.06567 (0 deg p) & 2404.02085; Col 6 uses superposition.
+                    delta_pi(C)       dlnA(P) d_alpha|el(C)   d_el|c_s(C)   d_piSpec(P)    delta_p(C)
+    Delta Xmax            -47.9         -24.8         -36.9         +39.4          +6.0         -70.0
+    ln R_mu              -0.161        +0.085        +3.376        +0.070        +0.100        -0.111
+    Delta Xmax^mu        -150.6         -18.6         +49.1         +84.4         +26.0        -101.6
+
+  Marginalization Scenario                               | Xmax only |  Xmax+Rmu |  +Xmax^mu
+  S0:  Fixed composition & fixed secondary spectra       | +/- 25.5% | +/- 23.9% | +/- 11.6%
+  S1a: + Auger comp (0.35) & pub p-air (0.075)           | +/- 33.2% | +/- 28.6% | +/- 12.7%
+  S1b: + Full p-Fe comp (1.16) & pub p-air (0.075)       | +/- 66.2% | +/- 34.5% | +/- 13.0%
+  S2a: + Comp(0.35) + LHC-constrained secondary spectra  | +/- 39.7% | +/- 37.4% | +/- 20.4%
+  S2b: + Full p-Fe(1.16) + wide generator-range spectra  | +/- 77.6% | +/- 66.0% | +/- 33.3%
+
+  Proxy Combination (Acc+GG Envelope half-width as effective prior + Marginalized Auger EAS):
+    10^9  GeV (EAS S2a=+/-20.4%, S2b=+/-33.3%): Acc+GG env=+/-11.6% -> +EAS(S2a)=+/-10.1% (422.6+/-42.6 mb), +EAS(S2b)=+/-10.9% (422.6+/-46.2 mb) (tightening 13.0% / 5.5%)
+    10^10 GeV (EAS S2a=+/-23.8%, S2b=+/-38.9%): Acc+GG env=+/-12.3% -> +EAS(S2a)=+/-10.9% (461.3+/-50.3 mb), +EAS(S2b)=+/-11.7% (461.3+/-53.9 mb) (tightening 11.1% / 4.6%)
+
+  Posterior shift delta_pi (at 10^9 GeV) inferred from PUBLISHED Auger observables (S2a):
+    QGSJET-II.04 (3-obs, 2401.10740+1407.5919)  : delta_pi = +23.4% +/- 20.0%  (dlnA=-0.57, d_alpha=+3.5%, d_el=+0.21, d_piSpec=-0.02)
+    EPOS LHC     (3-obs, 2401.10740+1407.5919)  : delta_pi = +47.4% +/- 20.0%  (dlnA=-0.43, d_alpha=+3.9%, d_el=+0.16, d_piSpec=-0.00)
+    EPOS LHC-R   (2-obs, 2507.09802)            : delta_pi =  -2.0% +/- 35.1%  (d_alpha=+1.3%, d_el=-0.00)
+    QGSJET-III   (2-obs, 2507.09802)            : delta_pi = -43.4% +/- 35.1%  (d_alpha=+3.6%, d_el=+0.01)
+    SIBYLL 2.3e  (2-obs, 2507.09802)            : delta_pi = -56.8% +/- 35.1%  (d_alpha=+2.0%, d_el=+0.02)
+
+  SYSTEMATIC SENSITIVITY ANALYSIS OF 3-OBS EAS UNCERTAINTIES (S2a / S2b):
+    Baseline (Mixed A=5, log-ramp E>1 TeV @ 10^9)       : S2a=+/-20.4%, S2b=+/- 33.3%
+    Pure proton (A=1) cascade H                         : S2a=+/-17.5%, S2b=+/- 28.5%
+    Strict fixed-alpha_had orthog col 4 (d_el|alpha)    : S2a=+/-19.8%, S2b=+/- 33.4%  [col4=(+44.9,-0.230,+82.2)]
+    Profile: Uniform (all E >= 1 GeV)                   : S2a=+/- 6.1%, S2b=+/-  9.4%
+    Profile: Actual GG asymp shape (norm @ 10^9)        : S2a=+/-17.8%, S2b=+/- 29.2%
+    Profile: Log-ramp E>100 GeV (norm @ 10^9)           : S2a=+/-16.0%, S2b=+/- 25.6%
+    Profile: Log-ramp E>1 TeV   (norm @ 10^10)          : S2a=+/-23.8%, S2b=+/- 38.9%
+    Profile: Ulrich ramp E>1 PeV(norm @ 10^10)          : S2a=+/-86.8%, S2b=+/-152.5%
+    c_{X,alpha} = 0 (Baur/2105.06148 Fig. 11)           : S2a=+/-20.4%, S2b=+/- 33.6%
+    c_{X,alpha} = +80 (correlated-manifold old entry)   : S2a=+/-20.4%, S2b=+/- 34.1%
+    c_{Xmu,el} = +22 (old unsourced entry)              : S2a=+/-15.9%, S2b=+/- 25.8%
+    c_{Xmu,el} = +126.7 (+50% elasticity Xmax^mu)       : S2a=+/-26.4%, S2b=+/- 46.5%
+    c_{mu,el} = -0.10 (vertical-zenith sign)            : S2a=+/-20.5%, S2b=+/- 34.8%
+    c_{mu,sig_pi} = -0.05 (vertical-zenith value)       : S2a=+/-20.0%, S2b=+/- 31.4%
+    Zero all 4 small ln R_mu entries (cols 0,3,4,5)     : S2a=+/-20.4%, S2b=+/- 34.7%
+    c_{X,sig_p}=-55, c_{Xmu,sig_p}=-42 (old entries)    : S2a=+/-20.1%, S2b=+/- 33.3%
+    c_{Xmu,piSpec} = +50 (old entry)                    : S2a=+/-25.6%, S2b=+/- 52.2%
+    Correlation r(Xmax, Xmax^mu) = 0.00                 : S2a=+/-21.3%, S2b=+/- 35.5%
+    Correlation r(Xmax, Xmax^mu) = 0.25                 : S2a=+/-21.1%, S2b=+/- 34.6%
+    Correlation r(Xmax, Xmax^mu) = 0.50                 : S2a=+/-20.4%, S2b=+/- 33.3%
+    Correlation r(Xmax, Xmax^mu) = 0.75                 : S2a=+/-18.8%, S2b=+/- 31.7%
+    All nuisance priors scaled by 0.5x                  : S2a=+/-14.6%, S2b=+/- 20.6%
+    All nuisance priors scaled by 1.5x                  : S2a=+/-26.6%, S2b=+/- 46.3%
+    All nuisance priors scaled by 2.0x                  : S2a=+/-32.8%, S2b=+/- 59.6%
+
+  Single-prior sensitivity in S2a (halving / doubling each nuisance prior individually):
+    dlnA         (0.5x / 2.0x): S2a = +/-20.4% / +/-20.5%
+    d_alpha|el   (0.5x / 2.0x): S2a = +/-20.4% / +/-20.4%
+    d_el|c_s     (0.5x / 2.0x): S2a = +/-17.1% / +/-28.7%
+    d_piSpec     (0.5x / 2.0x): S2a = +/-18.9% / +/-25.0%
+    delta_p      (0.5x / 2.0x): S2a = +/-20.2% / +/-21.3%
+
+  10,000-draw Monte Carlo (all H entries +/-30%, all priors x[0.67,1.5], r in [0,0.75]):
+    S2a: median=+/-21.8%, 16-84%=[16.9%, 28.6%], 5-95%=[14.6%, 32.9%]
+    S2b: median=+/-36.5%, 16-84%=[26.1%, 51.2%], 5-95%=[21.6%, 60.3%]
+
+  Multi-TeV Underground Muon-Bundle Synergy (Hymon & Fedynitch 2507.22463, proxy quadrature):
+    E_lab=1.0e+03 GeV: Acc+GG env = +/- 5.8%, IceCube proj = +/-12.5% -> Combined = +/- 5.2% (tightening  9.2%)
+    E_lab=1.0e+04 GeV: Acc+GG env = +/- 6.6%, IceCube proj = +/-35.0% -> Combined = +/- 6.5% (tightening  1.7%)
+    E_lab=2.0e+05 GeV: Acc+GG env = +/- 7.9%, IceCube proj = +/-27.5% -> Combined = +/- 7.6% (tightening  3.9%)
+    E_lab=1.0e+06 GeV: Acc+GG env = +/- 8.7%, IceCube proj = +/-35.0% -> Combined = +/- 8.5% (tightening  3.0%)
+
+ALL 6 VERIFICATION SUITES PASSED IN 23.43 s.

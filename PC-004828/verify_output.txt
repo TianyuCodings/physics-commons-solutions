@@ -2,8 +2,16 @@
 PART 1: EXACT POTENTIAL BIFURCATION FAMILY & CLOSED-FORM SQUASHING FACTOR
 ==============================================================================
 Matched coronal plasma: L0=10.0 Mm, B0=50 G, n0=5.0e+09 cm^-3, T_amb=2.0 MK
-  v_A = 1542.34 km/s, beta0 = 0.0278, Phi_rec = 250 kV, Omega0_e = 2.933e+07
+  v_A = 1542.34 km/s, tau_A = 6.484 s, beta0 = 0.0278, Phi_rec = 250 kV, Omega0_e = 2.933e+07
 Exact harmonic equilibrium audit: max |div B| = 1.11e-10, max |curl B| = 1.24e-10
+Exact continuous RMS normalization audit ([-0.5,0.5]^3): max |analytic - GL12| = 5.55e-16
+Exact Brown (1971) Bethe-Heitler thick-target integral audit (vs GL64): max rel_err = 9.88e-16
+
+Separator null Jacobian eigenstructure audit:
+  S_L at (0,0,+0.50): eigvals=(-0.900, -0.600, +1.500) | fan plane: x + y = 0, spine: x = y
+  S_L at (0,0,-0.50): eigvals=(-1.500, +0.600, +0.900) | fan plane: x - y = 0, spine: x = -y
+  S_S at (0,0,+0.20): eigvals=(-1.080, -0.240, +1.320) | fan plane: x + y = 0, spine: x = y
+  S_S at (0,0,-0.20): eigvals=(-1.320, +0.240, +1.080) | fan plane: x - y = 0, spine: x = -y
 
 QSL/HFT axial squashing factor Q_0(b_g) (exact closed-form vs RK4):
   b_g=1.10 (eps=-0.7260): Lambda= 2.683 | Q_exact= 2.140e+02 | Q_RK4= 2.140e+02 | rel_err=4.99e-11
@@ -13,139 +21,223 @@ QSL/HFT axial squashing factor Q_0(b_g) (exact closed-form vs RK4):
   b_g=0.35 (eps=-0.0735): Lambda=14.104 | Q_exact= 1.782e+12 | Q_RK4= 1.782e+12 | rel_err=3.96e-07
 
 ==============================================================================
-PART 2: 3D COMPRESSIBLE RESISTIVE MHD OUTFLOWS & FULL-SPHERE EUV SPECTROSCOPY
+PART 2: GRID-CONVERGED 3D MHD OUTFLOWS & FULL-SPHERE EUV SPECTROSCOPY
 ==============================================================================
-6 matched 3D resistive MHD runs (N_G=29, t_end=1.35 tau_A, v_dr=0.18 v_A):
-  N   (3D Null (spine-fan)                   ): v_max=323.4 km/s, T_max= 4.8 MK, eig(K)=(0.799,0.193,0.008), lam3/lam1=0.011, rms(divB)=1.0e-14
-  S_L (Long Separator (z_N=0.50, L_sep=10 Mm)): v_max=343.4 km/s, T_max= 9.7 MK, eig(K)=(0.640,0.324,0.035), lam3/lam1=0.055, rms(divB)=1.0e-14
-  S_S (Short Separator (z_N=0.20, L_sep=4 Mm)): v_max=382.3 km/s, T_max=11.5 MK, eig(K)=(0.608,0.348,0.044), lam3/lam1=0.072, rms(divB)=1.0e-14
-  Q_H (Ultra-high-Q HFT (b_g=0.35, Q=1.8e12) ): v_max=388.5 km/s, T_max=10.3 MK, eig(K)=(0.582,0.365,0.053), lam3/lam1=0.091, rms(divB)=9.8e-15
-  Q_M (Moderate-Q HFT (b_g=0.65, Q=2.1e5)    ): v_max=306.3 km/s, T_max= 5.5 MK, eig(K)=(0.574,0.372,0.055), lam3/lam1=0.095, rms(divB)=1.0e-14
-  Q_L (Low-Q / Strong-B_g QSL (b_g=1.10, Q=2.1e2)): v_max=230.8 km/s, T_max= 2.4 MK, eig(K)=(0.624,0.357,0.019), lam3/lam1=0.031, rms(divB)=8.5e-15
+6 matched 3D resistive MHD runs (production grid N_G=37, t_end=1.35 tau_A, v_dr=0.18 v_A):
+  N   (3D Null (spine-fan)                   ): v_max=345.5 km/s, T_max= 5.98 MK, eig(K)=(0.785,0.206,0.010), lam3/lam1=0.012, rms(divB)=1.1e-14
+  S_L (Long Separator (z_N=0.50, L_sep=10 Mm)): v_max=368.6 km/s, T_max=11.77 MK, eig(K)=(0.670,0.295,0.035), lam3/lam1=0.052, rms(divB)=1.2e-14
+  S_S (Short Separator (z_N=0.20, L_sep=4 Mm)): v_max=415.1 km/s, T_max=14.72 MK, eig(K)=(0.627,0.329,0.043), lam3/lam1=0.069, rms(divB)=1.2e-14
+  Q_H (Ultra-high-Q HFT (b_g=0.35, Q=1.8e12) ): v_max=415.6 km/s, T_max=13.45 MK, eig(K)=(0.606,0.338,0.056), lam3/lam1=0.092, rms(divB)=1.2e-14
+  Q_M (Moderate-Q HFT (b_g=0.65, Q=2.1e5)    ): v_max=313.0 km/s, T_max= 6.60 MK, eig(K)=(0.559,0.380,0.060), lam3/lam1=0.108, rms(divB)=1.2e-14
+  Q_L (Low-Q / Strong-B_g QSL (b_g=1.10, Q=2.1e2)): v_max=225.9 km/s, T_max= 2.42 MK, eig(K)=(0.636,0.339,0.025), lam3/lam1=0.040, rms(divB)=9.2e-15
 
-Grid convergence check (N_G = 21, 29, 35):
-  N   N_G=21: v_max=340.3 km/s, T_max= 4.3 MK, eig=(0.803,0.190,0.007)
-  N   N_G=29: v_max=323.4 km/s, T_max= 4.8 MK, eig=(0.799,0.193,0.008)
-  N   N_G=35: v_max=347.8 km/s, T_max= 6.0 MK, eig=(0.793,0.198,0.010)
-  Q_H N_G=21: v_max=419.6 km/s, T_max= 8.3 MK, eig=(0.557,0.399,0.044)
-  Q_H N_G=29: v_max=388.5 km/s, T_max=10.3 MK, eig=(0.582,0.365,0.053)
-  Q_H N_G=35: v_max=420.7 km/s, T_max=13.5 MK, eig=(0.624,0.318,0.058)
+4-Grid Convergence Study & Discretization Uncertainties (N_G = 21, 29, 37, 45):
+  N   N_G=21 (dx=0.1000): v_max=364.8 km/s, T_max= 5.28 MK, eig=(0.787,0.203,0.010), divB=5.8e-15
+  N   N_G=29 (dx=0.0714): v_max=343.5 km/s, T_max= 5.73 MK, eig=(0.786,0.204,0.010), divB=8.3e-15
+  N   N_G=37 (dx=0.0556): v_max=345.5 km/s, T_max= 5.98 MK, eig=(0.785,0.206,0.010), divB=1.1e-14
+  N   N_G=45 (dx=0.0455): v_max=345.1 km/s, T_max= 6.07 MK, eig=(0.784,0.206,0.010), divB=1.6e-14
+  -> N   raw (37->45): dv=-0.3 km/s (0.10%), dT=+0.09 MK (1.56%), dlam1=-0.0007
+  -> N   Rich err at N_G=37 (3.025x raw): dv=-1.0 km/s (0.30%), dT=+0.28 MK (4.70%), dlam1=-0.0022 | Rich. ext: v=344.4 km/s, T=6.26 MK, lam1=0.783
+  S_L N_G=21 (dx=0.1000): v_max=418.0 km/s, T_max=10.33 MK, eig=(0.566,0.404,0.029), divB=6.0e-15
+  S_L N_G=29 (dx=0.0714): v_max=363.5 km/s, T_max=11.53 MK, eig=(0.643,0.324,0.033), divB=8.3e-15
+  S_L N_G=37 (dx=0.0556): v_max=368.6 km/s, T_max=11.77 MK, eig=(0.670,0.295,0.035), divB=1.2e-14
+  S_L N_G=45 (dx=0.0455): v_max=368.8 km/s, T_max=11.72 MK, eig=(0.676,0.288,0.036), divB=1.6e-14
+  -> S_L raw (37->45): dv=+0.2 km/s (0.05%), dT=-0.05 MK (0.43%), dlam1=+0.0061
+  -> S_L Rich err at N_G=37 (3.025x raw): dv=+0.6 km/s (0.16%), dT=-0.15 MK (1.30%), dlam1=+0.0186 | Rich. ext: v=369.2 km/s, T=11.61 MK, lam1=0.689
+  Q_H N_G=21 (dx=0.1000): v_max=478.9 km/s, T_max=11.21 MK, eig=(0.531,0.424,0.045), divB=5.7e-15
+  Q_H N_G=29 (dx=0.0714): v_max=407.4 km/s, T_max=12.95 MK, eig=(0.578,0.371,0.052), divB=8.3e-15
+  Q_H N_G=37 (dx=0.0556): v_max=415.6 km/s, T_max=13.45 MK, eig=(0.606,0.338,0.056), divB=1.2e-14
+  Q_H N_G=45 (dx=0.0455): v_max=417.8 km/s, T_max=13.48 MK, eig=(0.608,0.334,0.057), divB=1.6e-14
+  -> Q_H raw (37->45): dv=+2.2 km/s (0.53%), dT=+0.02 MK (0.18%), dlam1=+0.0027
+  -> Q_H Rich err at N_G=37 (3.025x raw): dv=+6.6 km/s (1.60%), dT=+0.07 MK (0.54%), dlam1=+0.0080 | Rich. ext: v=422.3 km/s, T=13.53 MK, lam1=0.614
 
 --- Full-Sphere Spectral Distinguishability (UNKNOWN LOS, N_ph=2000): Hinode/EIS (35 km/s) ---
-  N  : sigma_LOS in [ 44.6, 146.8] km/s, excess_kurtosis in [-0.89, +0.41]
-  S_L: sigma_LOS in [ 60.2, 144.4] km/s, excess_kurtosis in [-0.57, +0.22]
-  S_S: sigma_LOS in [ 62.2, 149.2] km/s, excess_kurtosis in [-0.26, +0.22]
-  Q_H: sigma_LOS in [ 62.3, 143.5] km/s, excess_kurtosis in [-0.20, +0.38]
-  Q_M: sigma_LOS in [ 57.3, 122.8] km/s, excess_kurtosis in [-0.44, +0.16]
-  Q_L: sigma_LOS in [ 44.8,  94.3] km/s, excess_kurtosis in [-0.52, +0.08]
-  Pairwise Unknown-LOS Median SNR (% of sky >= 5 sigma) [Known-LOS median]:
-  N  : N=  0.0(  0%) S_L=  5.8( 56%) S_S=  7.0( 60%) Q_H=  6.8( 56%) Q_M=  4.4( 42%) Q_L=  9.4( 62%)
-  S_L: N=  7.1( 73%) S_L=  0.0(  0%) S_S=  3.7( 19%) Q_H=  4.0( 29%) Q_M=  6.1( 56%) Q_L= 19.1( 81%)
-  S_S: N= 10.2( 75%) S_L=  3.5( 12%) S_S=  0.0(  0%) Q_H=  2.3(  0%) Q_M=  8.7( 67%) Q_L= 20.4( 83%)
-  Q_H: N=  9.3( 73%) S_L=  4.2(  4%) S_S=  2.2(  0%) Q_H=  0.0(  0%) Q_M=  6.9( 58%) Q_L= 17.8( 83%)
-  Q_M: N=  4.6( 40%) S_L=  3.5(  6%) S_S=  4.6( 33%) Q_H=  3.9( 15%) Q_M=  0.0(  0%) Q_L=  8.4( 65%)
-  Q_L: N=  3.4( 17%) S_L=  4.4( 44%) S_S=  5.1( 52%) Q_H=  4.0( 35%) Q_M=  3.4( 17%) Q_L=  0.0(  0%)
+  N  : sigma_LOS in [ 45.5, 158.4] km/s, excess_kurtosis in [-1.00, +0.19]
+  S_L: sigma_LOS in [ 62.1, 167.3] km/s, excess_kurtosis in [-0.82, +0.10]
+  S_S: sigma_LOS in [ 65.5, 177.8] km/s, excess_kurtosis in [-0.61, +0.17]
+  Q_H: sigma_LOS in [ 66.5, 167.0] km/s, excess_kurtosis in [-0.53, -0.00]
+  Q_M: sigma_LOS in [ 59.5, 129.0] km/s, excess_kurtosis in [-0.67, -0.13]
+  Q_L: sigma_LOS in [ 44.5,  92.6] km/s, excess_kurtosis in [-0.62, -0.03]
+  Pairwise Unknown-LOS Median SNR (% of sky >= 5 sigma):
+  N  : N=  0.0(  0%) S_L=  5.4( 67%) S_S=  6.0( 54%) Q_H=  5.7( 56%) Q_M=  5.0( 50%) Q_L= 13.5( 67%)
+  S_L: N=  5.9( 69%) S_L=  0.0(  0%) S_S=  3.9( 17%) Q_H=  4.3( 27%) Q_M=  7.3( 54%) Q_L= 25.7( 83%)
+  S_S: N=  9.0( 69%) S_L=  3.7( 10%) S_S=  0.0(  0%) Q_H=  2.5(  0%) Q_M= 11.5( 67%) Q_L= 28.0( 90%)
+  Q_H: N=  7.5( 67%) S_L=  4.5( 15%) S_S=  2.5(  0%) Q_H=  0.0(  0%) Q_M=  9.0( 60%) Q_L= 25.6( 90%)
+  Q_M: N=  4.8( 42%) S_L=  3.7( 19%) S_S=  4.5( 42%) Q_H=  4.4( 19%) Q_M=  0.0(  0%) Q_L= 13.4( 75%)
+  Q_L: N=  3.7( 19%) S_L=  5.7( 60%) S_S=  6.7( 71%) Q_H=  5.5( 58%) Q_M=  3.2( 19%) Q_L=  0.0(  0%)
 
 --- Full-Sphere Spectral Distinguishability (UNKNOWN LOS, N_ph=2000): SolO/SPICE (20 km/s) ---
-  N  : sigma_LOS in [ 34.1, 144.0] km/s, excess_kurtosis in [-0.96, +0.53]
-  S_L: sigma_LOS in [ 52.9, 141.6] km/s, excess_kurtosis in [-0.62, +0.29]
-  S_S: sigma_LOS in [ 55.2, 146.5] km/s, excess_kurtosis in [-0.28, +0.26]
-  Q_H: sigma_LOS in [ 55.3, 140.6] km/s, excess_kurtosis in [-0.22, +0.41]
-  Q_M: sigma_LOS in [ 49.6, 119.4] km/s, excess_kurtosis in [-0.50, +0.19]
-  Q_L: sigma_LOS in [ 34.3,  89.8] km/s, excess_kurtosis in [-0.72, +0.10]
-  Pairwise Unknown-LOS Median SNR (% of sky >= 5 sigma) [Known-LOS median]:
-  N  : N=  0.0(  0%) S_L=  7.5( 90%) S_S=  9.4( 71%) Q_H=  9.2( 69%) Q_M=  6.0( 71%) Q_L= 11.5( 79%)
-  S_L: N=  8.6( 92%) S_L=  0.0(  0%) S_S=  4.9( 48%) Q_H=  5.5( 69%) Q_M=  8.5( 65%) Q_L= 21.8( 83%)
-  S_S: N= 11.8( 81%) S_L=  4.9( 48%) S_S=  0.0(  0%) Q_H=  3.1(  0%) Q_M= 11.1( 71%) Q_L= 22.5( 92%)
-  Q_H: N= 10.6( 79%) S_L=  5.7( 73%) S_S=  3.0(  0%) Q_H=  0.0(  0%) Q_M=  8.7( 73%) Q_L= 20.0( 90%)
-  Q_M: N=  6.2( 79%) S_L=  4.9( 48%) S_S=  6.5( 73%) Q_H=  5.6( 65%) Q_M=  0.0(  0%) Q_L= 10.5( 77%)
-  Q_L: N=  5.2( 56%) S_L=  7.0( 67%) S_S=  7.9( 85%) Q_H=  6.3( 77%) Q_M=  5.1( 54%) Q_L=  0.0(  0%)
+  N  : sigma_LOS in [ 35.3, 155.8] km/s, excess_kurtosis in [-1.06, +0.23]
+  S_L: sigma_LOS in [ 55.1, 164.8] km/s, excess_kurtosis in [-0.88, +0.14]
+  S_S: sigma_LOS in [ 58.9, 175.5] km/s, excess_kurtosis in [-0.65, +0.27]
+  Q_H: sigma_LOS in [ 60.0, 164.5] km/s, excess_kurtosis in [-0.56, -0.00]
+  Q_M: sigma_LOS in [ 52.1, 125.8] km/s, excess_kurtosis in [-0.75, -0.18]
+  Q_L: sigma_LOS in [ 33.9,  88.0] km/s, excess_kurtosis in [-0.83, -0.07]
+  Pairwise Unknown-LOS Median SNR (% of sky >= 5 sigma):
+  N  : N=  0.0(  0%) S_L=  6.7( 79%) S_S=  8.1( 75%) Q_H=  7.3( 79%) Q_M=  6.6( 79%) Q_L= 15.7( 88%)
+  S_L: N=  7.2( 81%) S_L=  0.0(  0%) S_S=  5.2( 60%) Q_H=  5.9( 73%) Q_M=  8.3( 69%) Q_L= 27.9( 85%)
+  S_S: N= 10.3( 73%) S_L=  5.0( 48%) S_S=  0.0(  0%) Q_H=  3.3(  0%) Q_M= 13.2( 77%) Q_L= 30.1( 92%)
+  Q_H: N=  8.6( 73%) S_L=  5.9( 75%) S_S=  3.3(  0%) Q_H=  0.0(  0%) Q_M= 10.2( 81%) Q_L= 27.4( 92%)
+  Q_M: N=  6.5( 81%) S_L=  5.4( 65%) S_S=  6.4( 71%) Q_H=  5.9( 71%) Q_M=  0.0(  0%) Q_L= 15.4( 85%)
+  Q_L: N=  5.8( 73%) S_L=  8.6( 75%) S_S= 10.6( 85%) Q_H=  8.5( 81%) Q_M=  5.1( 54%) Q_L=  0.0(  0%)
 
 --- Full-Sphere Spectral Distinguishability (UNKNOWN LOS, N_ph=2000): IRIS Fe XXI (5 km/s) ---
-  N  : sigma_LOS in [ 28.1, 142.7] km/s, excess_kurtosis in [-1.00, +0.60]
-  S_L: sigma_LOS in [ 49.3, 140.2] km/s, excess_kurtosis in [-0.64, +0.34]
-  S_S: sigma_LOS in [ 51.7, 145.2] km/s, excess_kurtosis in [-0.29, +0.34]
-  Q_H: sigma_LOS in [ 51.8, 139.2] km/s, excess_kurtosis in [-0.23, +0.43]
-  Q_M: sigma_LOS in [ 45.7, 117.8] km/s, excess_kurtosis in [-0.54, +0.20]
-  Q_L: sigma_LOS in [ 28.3,  87.7] km/s, excess_kurtosis in [-0.84, +0.11]
-  Pairwise Unknown-LOS Median SNR (% of sky >= 5 sigma) [Known-LOS median]:
-  N  : N=  0.0(  0%) S_L=  8.8(100%) S_S= 10.6( 85%) Q_H= 10.5( 92%) Q_M=  8.1( 96%) Q_L= 13.1( 90%)
-  S_L: N= 10.0(100%) S_L=  0.0(  0%) S_S=  6.0( 69%) Q_H=  6.8( 81%) Q_M=  9.6( 81%) Q_L= 23.8( 98%)
-  S_S: N= 12.8( 85%) S_L=  6.2( 71%) S_S=  0.0(  0%) Q_H=  3.7(  0%) Q_M= 12.5( 88%) Q_L= 24.5( 98%)
-  Q_H: N= 11.6( 92%) S_L=  7.0( 85%) S_S=  3.6(  0%) Q_H=  0.0(  0%) Q_M=  9.9( 85%) Q_L= 21.4(100%)
-  Q_M: N=  7.5( 98%) S_L=  6.2( 81%) S_S=  7.9( 88%) Q_H=  6.9( 81%) Q_M=  0.0(  0%) Q_L= 12.2( 90%)
-  Q_L: N=  7.2( 81%) S_L=  9.2( 94%) S_S= 10.5( 98%) Q_H=  8.5(100%) Q_M=  6.9( 83%) Q_L=  0.0(  0%)
-Part 2 elapsed: 20.99 s
+  N  : sigma_LOS in [ 29.6, 154.6] km/s, excess_kurtosis in [-1.10, +0.25]
+  S_L: sigma_LOS in [ 51.6, 163.7] km/s, excess_kurtosis in [-0.91, +0.16]
+  S_S: sigma_LOS in [ 55.6, 174.4] km/s, excess_kurtosis in [-0.67, +0.34]
+  Q_H: sigma_LOS in [ 56.8, 163.3] km/s, excess_kurtosis in [-0.58, -0.00]
+  Q_M: sigma_LOS in [ 48.4, 124.3] km/s, excess_kurtosis in [-0.79, -0.20]
+  Q_L: sigma_LOS in [ 27.9,  85.9] km/s, excess_kurtosis in [-0.97, -0.12]
+  Pairwise Unknown-LOS Median SNR (% of sky >= 5 sigma):
+  N  : N=  0.0(  0%) S_L=  7.9( 96%) S_S=  9.2( 83%) Q_H=  8.5( 88%) Q_M=  8.0( 96%) Q_L= 16.8( 90%)
+  S_L: N=  8.6( 96%) S_L=  0.0(  0%) S_S=  6.1( 71%) Q_H=  6.9( 88%) Q_M=  8.9( 83%) Q_L= 29.2( 94%)
+  S_S: N= 11.4( 83%) S_L=  6.1( 75%) S_S=  0.0(  0%) Q_H=  3.8(  4%) Q_M= 13.8( 90%) Q_L= 31.3( 98%)
+  Q_H: N=  9.4( 83%) S_L=  7.1( 90%) S_S=  3.8(  2%) Q_H=  0.0(  0%) Q_M= 11.0( 96%) Q_L= 28.4( 96%)
+  Q_M: N=  7.7( 96%) S_L=  6.5( 79%) S_S=  7.7( 83%) Q_H=  7.0( 96%) Q_M=  0.0(  0%) Q_L= 16.8( 90%)
+  Q_L: N=  7.4( 81%) S_L= 11.4( 92%) S_S= 13.6( 98%) Q_H= 11.0( 94%) Q_M=  7.2( 73%) Q_L=  0.0(  0%)
+
+Spectroscopic SNR grid stability check (IRIS, N_G=37 vs N_G=45):
+  N  ->S_L: N_G=37 SNR=  7.9 ( 96%) | N_G=45 SNR=  7.7 ( 94%)
+  N  ->Q_H: N_G=37 SNR=  8.5 ( 88%) | N_G=45 SNR=  8.1 ( 88%)
+  S_L->Q_H: N_G=37 SNR=  6.9 ( 88%) | N_G=45 SNR=  6.9 ( 90%)
+Part 2 elapsed: 32.52 s
 
 ==============================================================================
-PART 3: FLARE RIBBON MORPHOLOGY, SLIP-RUNNING & AIA/EUI/IRIS THRESHOLDS
+PART 3: DIRECT 3D FIELD-LINE RIBBONS, MHD SLIPPAGE & 1D KINEMATIC THRESHOLDS
 ==============================================================================
-Ribbon benchmark: L_rib = 20 Mm, v_QSL = 25 km/s, v_A = 1542 km/s, tau_cool = 6 s, 50% diffuse ribbon floor:
-  SDO/AIA 1600A : v_slip,cad=  380 km/s (best   761) | Q_spat=5.3e+02 Q_cad=2.3e+02 (b_g=1.090) | Q_5sig=1.43e+04 (b_g=0.766) | d_null,crit=1.30 Mm
-  SDO/AIA EUV   : v_slip,cad=  761 km/s (best  1522) | Q_spat=5.3e+02 Q_cad=9.3e+02 (b_g=0.950) | Q_5sig=5.85e+04 (b_g=0.700) | d_null,crit=1.30 Mm
-  SolO/EUI HRI  : v_slip,cad= 3203 km/s (best  6407) | Q_spat=2.6e+03 Q_cad=1.6e+04 (b_g=0.759) | Q_5sig=5.17e+05 (b_g=0.618) | d_null,crit=0.58 Mm
-  IRIS SJI fast : v_slip,cad= 5741 km/s (best 11482) | Q_spat=6.9e+03 Q_cad=5.3e+04 (b_g=0.704) | Q_5sig=1.45e+06 (b_g=0.587) | d_null,crit=0.36 Mm
+3A. Exact Equilibrium Separatrix / QSL Boundary Geometry (from B_pot_analytic, L0 = 10 Mm):
+  N (Null): 36/36 fan rays bend downward (z(r=L0) in [-0.075, -0.067] L0; closed ellipse on z=-L0 at r in [4.142, 4.311] L0) + spine kernels.
+  S_L (z_N=0.50): +z_N fan trace on R=L0 is open planar arc in x+y=0 (max|x+y|=0.0e+00, z in [-0.56, +1.00] L0); -z_N fan trace symmetric in x-y=0.
+  S_S (z_N=0.20): +z_N fan trace on R=L0 is open planar arc in x+y=0 (max|x+y|=0.0e+00, z in [-0.29, +1.00] L0); -z_N fan trace symmetric in x-y=0.
+  Q_H (b_g=0.35): straight hyperbolic QSL ridge (v_out/u_out=0.0e+00), Q_0=1.78e+12, 3D-traced QSL width w_Q=6.524e-06 Mm (L0=10 Mm scale).
+  Q_M (b_g=0.65): straight hyperbolic QSL ridge (v_out/u_out=0.0e+00), Q_0=2.07e+05, 3D-traced QSL width w_Q=2.009e-02 Mm (L0=10 Mm scale).
+  Q_L (b_g=1.10): straight hyperbolic QSL ridge (v_out/u_out=0.0e+00), Q_0=2.14e+02, 3D-traced QSL width w_Q=6.536e-01 Mm (L0=10 Mm scale).
 
-Null-dome topological closure check: 36/36 fan azimuths bend strictly downward (z(r=L0) in [-0.075, -0.067] L0) -> closed circular/elliptical ribbon + spine kernels.
-Part 3 elapsed: 0.08 s
+3B. Direct 3D MHD Ribbon Footprints Phi_FL = |int E_par ds| (N_G=37, 101x101 grid, px=0.180 Mm):
+  N  : sphere max(Phi)=0.0218, bright_area= 4.0%, f_polar=0.377 | z=+0.90: std_u=0.159, std_v=0.159 (aspect= 1.0)
+  S_L: sphere max(Phi)=0.0106, bright_area= 5.8%, f_polar=0.381 | z=+0.90: std_u=0.607, std_v=0.287 (aspect= 2.1)
+  S_S: sphere max(Phi)=0.0163, bright_area= 2.8%, f_polar=0.476 | z=+0.90: std_u=0.612, std_v=0.185 (aspect= 3.3)
+  Q_H: sphere max(Phi)=0.0332, bright_area= 2.1%, f_polar=0.416 | z=+0.90: std_u=0.589, std_v=0.107 (aspect= 5.5)
+  Q_M: sphere max(Phi)=0.0639, bright_area= 1.3%, f_polar=0.385 | z=+0.90: std_u=0.652, std_v=0.044 (aspect=14.8)
+  Q_L: sphere max(Phi)=0.0141, bright_area=15.2%, f_polar=0.488 | z=+0.90: std_u=0.641, std_v=0.059 (aspect=10.8)
+  Disk pixel coverage inside r <= 0.90 L0: 7839 direct pixels (px=0.180 Mm, unsampled_interior_bins=0.0%).
+  Note: On N_G=37 (dx=0.56 Mm, eta_max=0.022), resistive/grid diffusion broadens Q_H's MHD ribbon to std_v=1.07 Mm (>10^5x wider than ideal w_Q=6.524e-6 Mm).
+
+  Pairwise 2D MHD Ribbon Imaging SNR (N_ph=2000, continuous 72-orientation minimization):
+    Endplate z=+0.90   | SDO/AIA (0.87 Mm) : N-S_L=55.9 | N-Q_H=58.9 | S_S-Q_H=12.3 | S_L-Q_H=24.4 | S_L-Q_M=41.1 | S_L-Q_L=46.4
+    Endplate z=+0.90   | SolO/EUI (0.39 Mm): N-S_L=57.3 | N-Q_H=61.4 | S_S-Q_H=13.6 | S_L-Q_H=26.4 | S_L-Q_M=44.1 | S_L-Q_L=48.3
+    Endplate z=+0.90   | IRIS SJI (0.24 Mm): N-S_L=57.6 | N-Q_H=62.0 | S_S-Q_H=14.2 | S_L-Q_H=27.2 | S_L-Q_M=45.1 | S_L-Q_L=48.8
+    Sphere z>0 (1-hem) | SDO/AIA (0.87 Mm) : N-S_L=65.8 | N-Q_H=66.3 | S_S-Q_H=20.2 | S_L-Q_H=39.2 | S_L-Q_M=52.5 | S_L-Q_L=53.4
+    Sphere z>0 (1-hem) | SolO/EUI (0.39 Mm): N-S_L=67.5 | N-Q_H=69.3 | S_S-Q_H=24.7 | S_L-Q_H=43.2 | S_L-Q_M=55.5 | S_L-Q_L=54.9
+    Sphere z>0 (1-hem) | IRIS SJI (0.24 Mm): N-S_L=68.0 | N-Q_H=70.0 | S_S-Q_H=26.5 | S_L-Q_H=44.5 | S_L-Q_M=56.5 | S_L-Q_L=55.4
+    Sphere z>0+z<0     | SDO/AIA (0.87 Mm) : N-S_L=53.9 | N-Q_H=52.4 | S_S-Q_H=14.5 | S_L-Q_H=23.2 | S_L-Q_M=27.8 | S_L-Q_L=28.9
+    Sphere z>0+z<0     | SolO/EUI (0.39 Mm): N-S_L=56.3 | N-Q_H=56.6 | S_S-Q_H=19.3 | S_L-Q_H=28.7 | S_L-Q_M=33.5 | S_L-Q_L=33.3
+    Sphere z>0+z<0     | IRIS SJI (0.24 Mm): N-S_L=57.0 | N-Q_H=57.7 | S_S-Q_H=21.1 | S_L-Q_H=30.6 | S_L-Q_M=35.6 | S_L-Q_L=34.6
+  2D MHD Ribbon SNR grid stability (Endplate z=+0.90, IRIS 0.24 Mm, 72-orient, N_G=37 vs 45):
+    N   vs S_L: N_G=37 SNR= 57.6 | N_G=45 SNR= 58.0
+    N   vs Q_H: N_G=37 SNR= 62.0 | N_G=45 SNR= 62.3
+    S_L vs Q_H: N_G=37 SNR= 27.2 | N_G=45 SNR= 27.1
+
+3C. Direct 3D MHD Conjugate Footpoint Slipping Velocity on R=0.90 (IRIS 1.9 s cadence, RK2 + exact r=R; chord bound = 6.142 v_A):
+    (Eulerian fixed-anchor caveat: boundary driving v_dr=0.18 v_A induces ~0.13-0.25 v_A baseline flow)
+  N  : max_r=0.900000 | p95=0.24 v_A | max=1.28 v_A ( 1971 km/s) | frac(>1 v_A)= 0.2% | frac(>3 v_A jump)= 0.0%
+  S_L: max_r=0.900000 | p95=0.14 v_A | max=5.60 v_A ( 8635 km/s) | frac(>1 v_A)= 2.0% | frac(>3 v_A jump)= 1.8%
+  S_S: max_r=0.900000 | p95=0.13 v_A | max=6.14 v_A ( 9472 km/s) | frac(>1 v_A)= 1.5% | frac(>3 v_A jump)= 1.5%
+  Q_H: max_r=0.900000 | p95=0.16 v_A | max=6.13 v_A ( 9461 km/s) | frac(>1 v_A)= 1.5% | frac(>3 v_A jump)= 1.0%
+  Q_M: max_r=0.900000 | p95=0.25 v_A | max=5.04 v_A ( 7776 km/s) | frac(>1 v_A)= 1.8% | frac(>3 v_A jump)= 0.8%
+  Q_L: max_r=0.900000 | p95=0.24 v_A | max=0.36 v_A (  558 km/s) | frac(>1 v_A)= 0.0% | frac(>3 v_A jump)= 0.0%
+
+3D. Complementary 1D+t Kinematic Slip-Running Scaling Ceilings (L_rib = 2*L0 = 20 Mm):
+  Benchmark A (v_QSL = 25 km/s, tau_cool = 6 s, 50% diffuse background floor) & Benchmark B (v_QSL = 4.6 km/s):
+    SDO/AIA 1600A : v_slip,cad=  380 km/s (best   761) | Q_spat=5.3e+02 Q_cad=2.3e+02 (b_g=1.090) | Q_5sig=1.43e+04 (b_g=0.766) | Q_cad(4.6 km/s)=6.8e+03 | d_null,crit=1.30 Mm
+    SDO/AIA EUV   : v_slip,cad=  761 km/s (best  1522) | Q_spat=5.3e+02 Q_cad=9.3e+02 (b_g=0.950) | Q_5sig=5.85e+04 (b_g=0.700) | Q_cad(4.6 km/s)=2.7e+04 | d_null,crit=1.30 Mm
+    SolO/EUI HRI  : v_slip,cad= 1922 km/s (best  3844) | Q_spat=2.6e+03 Q_cad=5.9e+03 (b_g=0.816) | Q_5sig=2.30e+05 (b_g=0.646) | Q_cad(4.6 km/s)=1.7e+05 | d_null,crit=0.58 Mm
+    IRIS SJI fast : v_slip,cad= 5137 km/s (best 10274) | Q_spat=6.9e+03 Q_cad=4.2e+04 (b_g=0.714) | Q_5sig=1.15e+06 (b_g=0.594) | Q_cad(4.6 km/s)=1.2e+06 | d_null,crit=0.36 Mm
+Part 3 elapsed: 4.37 s
 
 ==============================================================================
 PART 4: RELATIVISTIC ELECTRON ACCELERATION & STIX/RHESSI HXR DIAGNOSTICS
 ==============================================================================
+Monte Carlo ensemble: N_p = 60000 electrons/case (8 independent sub-batches x 7500);
+Exact closed-form Brown (1971) thick-target Bethe-Heitler integral; primary = escaped (~alive), sensitivity = all.
 
---- Convention A: Matched Reconnection Rate (Phi_rec = 250 kV each) ---
-  N   (Phi_MHD=0.0246): f_NT=0.557 | delta_e=0.83 gamma_X=2.63 | E95=135.2 E99=188.1 Emax=229.0 keV | trap=0.156
-  S_L (Phi_MHD=0.0576): f_NT=0.336 | delta_e=1.73 gamma_X=2.84 | E95= 84.6 E99=141.4 Emax=242.7 keV | trap=0.454
-  S_S (Phi_MHD=0.0258): f_NT=0.234 | delta_e=2.10 gamma_X=2.87 | E95= 62.6 E99=128.3 Emax=199.8 keV | trap=0.599
-  Q_H (Phi_MHD=0.0455): f_NT=0.350 | delta_e=1.48 gamma_X=3.01 | E95= 86.8 E99=134.3 Emax=244.1 keV | trap=0.461
-  Q_M (Phi_MHD=0.0557): f_NT=0.621 | delta_e=1.44 gamma_X=2.79 | E95=115.9 E99=169.4 Emax=222.6 keV | trap=0.107
-  Q_L (Phi_MHD=0.0141): f_NT=0.995 | delta_e=-1.35 gamma_X=2.50 | E95=176.3 E99=196.2 Emax=205.4 keV | trap=0.000
-  SolO/STIX HXR Spectral SNR (10^4 counts in 20..150 keV, 1 keV FWHM):
-    N  : N=  0.0 S_L=  8.6 S_S= 11.4 Q_H= 13.5 Q_M=  6.5 Q_L=  5.6
-    S_L: N=  8.6 S_L=  0.0 S_S=  4.0 Q_H=  5.2 Q_M=  2.5 Q_L= 14.1
-    S_S: N= 11.4 S_L=  4.0 S_S=  0.0 Q_H=  3.9 Q_M=  5.1 Q_L= 16.5
-    Q_H: N= 13.5 S_L=  5.2 S_S=  3.9 Q_H=  0.0 Q_M=  7.2 Q_L= 18.9
-    Q_M: N=  6.5 S_L=  2.5 S_S=  5.1 Q_H=  7.2 Q_M=  0.0 Q_L= 11.8
-    Q_L: N=  5.6 S_L= 14.1 S_S= 16.5 Q_H= 18.9 Q_M= 11.8 Q_L=  0.0
+--- Convention A: Matched Global Reconnection Potential (Phi_rec = 250 kV each) ---
+  Primary thick-target population: ESCAPED/precipitating electrons (~alive) [with all-electron sensitivity]:
+  N   (Phi_MHD=0.0294): f_NT(all/esc)=0.552/0.548 | delta_e= 0.88 | gamma_X= 2.69+/-0.01 (all: 2.69+/-0.01) | E99=190.0+/-1.3 (all:185.2) Emax=253.3 keV | trap=0.158 | f_z=0.173
+  S_L (Phi_MHD=0.0990): f_NT(all/esc)=0.228/0.220 | delta_e= 2.14 | gamma_X= 3.69+/-0.03 (all: 3.69+/-0.03) | E99=117.3+/-2.2 (all: 96.7) Emax=199.8 keV | trap=0.599 | f_z=0.000
+  S_S (Phi_MHD=0.0669): f_NT(all/esc)=0.086/0.075 | delta_e= 3.45 | gamma_X= 4.93+/-0.06 (all: 4.96+/-0.07) | E99= 77.4+/-1.0 (all: 56.6) Emax=137.2 keV | trap=0.832 | f_z=0.126
+  Q_H (Phi_MHD=0.1109): f_NT(all/esc)=0.178/0.167 | delta_e= 3.24 | gamma_X= 4.69+/-0.06 (all: 4.68+/-0.05) | E99= 82.1+/-1.9 (all: 64.9) Emax=151.7 keV | trap=0.698 | f_z=0.305
+  Q_M (Phi_MHD=0.0667): f_NT(all/esc)=0.594/0.592 | delta_e= 1.59 | gamma_X= 2.90+/-0.01 (all: 2.90+/-0.01) | E99=167.2+/-0.8 (all:163.6) Emax=218.1 keV | trap=0.146 | f_z=0.503
+  Q_L (Phi_MHD=0.0148): f_NT(all/esc)=0.996/0.996 | delta_e=-1.16 | gamma_X= 2.56+/-0.00 (all: 2.56+/-0.00) | E99=192.4+/-0.3 (all:192.4) Emax=208.2 keV | trap=0.000 | f_z=0.913
+  SolO/STIX HXR Spectral SNR (10^4 counts in 20..150 keV, 1 keV FWHM) — ESCAPED (~alive) primary:
+    N  : N=  0.0 S_L= 31.1 S_S= 58.4 Q_H= 56.8 Q_M=  8.7 Q_L=  5.4
+    S_L: N= 31.1 S_L=  0.0 S_S= 31.6 Q_H= 29.5 Q_M= 22.9 Q_L= 36.0
+    S_S: N= 58.4 S_L= 31.6 S_S=  0.0 Q_H=  5.6 Q_M= 51.1 Q_L= 63.0
+    Q_H: N= 56.8 S_L= 29.5 S_S=  5.6 Q_H=  0.0 Q_M= 49.4 Q_L= 61.5
+    Q_M: N=  8.7 S_L= 22.9 S_S= 51.1 Q_H= 49.4 Q_M=  0.0 Q_L= 13.8
+    Q_L: N=  5.4 S_L= 36.0 S_S= 63.0 Q_H= 61.5 Q_M= 13.8 Q_L=  0.0
+  Headline Pairs STIX SNR +/- 1-sigma MC SE (escaped primary | all-electron sensitivity):
+    N   vs S_L: esc =  31.1 +/- 0.8 | all =  31.2 +/- 0.8
+    N   vs Q_H: esc =  56.8 +/- 1.1 | all =  57.2 +/- 1.1
+    S_S vs Q_H: esc =   5.6 +/- 1.3 | all =   5.5 +/- 1.4
+    S_L vs Q_H: esc =  29.5 +/- 1.6 | all =  29.8 +/- 1.5
+    S_L vs Q_M: esc =  22.9 +/- 0.9 | all =  23.0 +/- 0.9
+    S_L vs Q_L: esc =  36.0 +/- 0.7 | all =  36.1 +/- 0.7
+    N   vs Q_L: esc =   5.4 +/- 0.2 | all =   5.5 +/- 0.2
 
 --- Convention B: Matched External Driving (common v_dr -> self-consistent MHD E_ni) ---
-  N   (Phi_MHD=0.0246): f_NT=0.361 | delta_e=2.39 gamma_X=6.72 | E95= 57.5 E99= 78.7 Emax= 97.9 keV | trap=0.329
-  S_L (Phi_MHD=0.0576): f_NT=0.336 | delta_e=1.73 gamma_X=2.84 | E95= 84.6 E99=141.4 Emax=242.7 keV | trap=0.454
-  S_S (Phi_MHD=0.0258): f_NT=0.090 | delta_e=2.52 gamma_X=7.12 | E95= 28.6 E99= 56.6 Emax= 91.5 keV | trap=0.810
-  Q_H (Phi_MHD=0.0455): f_NT=0.300 | delta_e=1.89 gamma_X=3.50 | E95= 68.4 E99=106.3 Emax=192.8 keV | trap=0.528
-  Q_M (Phi_MHD=0.0557): f_NT=0.612 | delta_e=1.48 gamma_X=2.84 | E95=112.2 E99=163.9 Emax=215.3 keV | trap=0.115
-  Q_L (Phi_MHD=0.0141): f_NT=0.574 | delta_e=3.34 gamma_X=10.69 | E95= 44.1 E99= 49.0 Emax= 52.2 keV | trap=0.030
-  SolO/STIX HXR Spectral SNR (10^4 counts in 20..150 keV, 1 keV FWHM):
-    N  : N=  0.0 S_L= 51.5 S_S=  7.7 Q_H= 34.4 Q_M= 51.9 Q_L= 57.5
-    S_L: N= 51.5 S_L=  0.0 S_S= 56.6 Q_H= 20.5 Q_M=  2.0 Q_L= 93.1
-    S_S: N=  7.7 S_L= 56.6 S_S=  0.0 Q_H= 40.1 Q_M= 57.1 Q_L= 53.1
-    Q_H: N= 34.4 S_L= 20.5 S_S= 40.1 Q_H=  0.0 Q_M= 20.5 Q_L= 80.4
-    Q_M: N= 51.9 S_L=  2.0 S_S= 57.1 Q_H= 20.5 Q_M=  0.0 Q_L= 93.6
-    Q_L: N= 57.5 S_L= 93.1 S_S= 53.1 Q_H= 80.4 Q_M= 93.6 Q_L=  0.0
+  Primary thick-target population: ESCAPED/precipitating electrons (~alive) [with all-electron sensitivity]:
+  N   (Phi_MHD=0.0294): f_NT(all/esc)=0.231/0.225 | delta_e= 4.40 | gamma_X= 6.04+/-0.07 (all: 6.05+/-0.07) | E99= 58.9+/-0.5 (all: 55.0) Emax= 78.6 keV | trap=0.433 | f_z=0.104
+  S_L (Phi_MHD=0.0990): f_NT(all/esc)=0.228/0.220 | delta_e= 2.14 | gamma_X= 3.69+/-0.03 (all: 3.69+/-0.03) | E99=117.3+/-2.2 (all: 96.7) Emax=199.8 keV | trap=0.599 | f_z=0.000
+  S_S (Phi_MHD=0.0669): f_NT(all/esc)=0.045/0.038 | delta_e= 4.13 | gamma_X= 6.18+/-0.19 (all: 6.19+/-0.19) | E99= 55.8+/-1.0 (all: 38.4) Emax= 92.8 keV | trap=0.900 | f_z=0.193
+  Q_H (Phi_MHD=0.1109): f_NT(all/esc)=0.201/0.189 | delta_e= 2.89 | gamma_X= 4.48+/-0.06 (all: 4.49+/-0.04) | E99= 90.0+/-1.7 (all: 72.6) Emax=169.7 keV | trap=0.669 | f_z=0.286
+  Q_M (Phi_MHD=0.0667): f_NT(all/esc)=0.454/0.450 | delta_e= 2.14 | gamma_X= 3.89+/-0.02 (all: 3.89+/-0.02) | E99=115.4+/-0.9 (all:110.7) Emax=147.5 keV | trap=0.266 | f_z=0.538
+  Q_L (Phi_MHD=0.0148): f_NT(all/esc)=0.234/0.229 | delta_e=13.21 | gamma_X=14.98+/-0.13 (all:14.93+/-0.15) | E99= 30.2+/-0.0 (all: 30.0) Emax= 36.2 keV | trap=0.142 | f_z=0.996
+  SolO/STIX HXR Spectral SNR (10^4 counts in 20..150 keV, 1 keV FWHM) — ESCAPED (~alive) primary:
+    N  : N=  0.0 S_L= 58.7 S_S=  5.2 Q_H= 40.6 Q_M= 57.1 Q_L= 93.6
+    S_L: N= 58.7 S_L=  0.0 S_S= 60.5 Q_H= 21.9 Q_M=  5.0 Q_L=125.1
+    S_S: N=  5.2 S_L= 60.5 S_S=  0.0 Q_H= 42.3 Q_M= 58.9 Q_L= 91.6
+    Q_H: N= 40.6 S_L= 21.9 S_S= 42.3 Q_H=  0.0 Q_M= 19.4 Q_L=114.0
+    Q_M: N= 57.1 S_L=  5.0 S_S= 58.9 Q_H= 19.4 Q_M=  0.0 Q_L=124.2
+    Q_L: N= 93.6 S_L=125.1 S_S= 91.6 Q_H=114.0 Q_M=124.2 Q_L=  0.0
+  Headline Pairs STIX SNR +/- 1-sigma MC SE (escaped primary | all-electron sensitivity):
+    N   vs S_L: esc =  58.7 +/- 0.8 | all =  58.7 +/- 0.8
+    N   vs Q_H: esc =  40.6 +/- 1.2 | all =  40.4 +/- 1.1
+    S_S vs Q_H: esc =  42.3 +/- 2.3 | all =  42.4 +/- 2.0
+    S_L vs Q_H: esc =  21.9 +/- 1.5 | all =  22.2 +/- 1.4
+    S_L vs Q_M: esc =   5.0 +/- 0.7 | all =   5.0 +/- 0.7
+    S_L vs Q_L: esc = 125.1 +/- 0.3 | all = 124.9 +/- 0.3
+    N   vs Q_L: esc =  93.6 +/- 0.5 | all =  93.4 +/- 0.5
 
---- 2D HXR (>20 keV) Footpoint Spatial Imaging SNR (N_cnt=2000, rotation-minimized) ---
-  SolO/STIX (7'' ~ 5.0 Mm)  : N-S_L= 76.8 | N-Q_H= 67.8 | S_L-S_S= 41.3 | S_L-Q_H= 28.6 | S_S-Q_H= 41.3 | S_L-Q_M= 45.0
-  RHESSI (2.3'' ~ 1.7 Mm)   : N-S_L= 84.6 | N-Q_H= 80.7 | S_L-S_S= 41.4 | S_L-Q_H= 32.0 | S_S-Q_H= 46.4 | S_L-Q_M= 50.8
+--- 2D HXR (>20 keV, escaped ~alive) Footpoint Spatial Imaging SNR (N_cnt=2000, 72-orient) ---
+    (Note: local box exit-plane projection; S_S vs Q_H contrast reflects lateral vs axial wall exits f_z)
+  SolO/STIX (7'' ~ 5.0 Mm)  : N-S_L= 76.7 | N-Q_H= 66.1 | S_S-Q_H= 40.6 | S_L-Q_H= 33.6 | S_L-Q_M= 45.0 | S_L-Q_L= 70.1
+  RHESSI (2.3'' ~ 1.7 Mm)   : N-S_L= 84.3 | N-Q_H= 79.8 | S_S-Q_H= 48.1 | S_L-Q_H= 37.3 | S_L-Q_M= 50.6 | S_L-Q_L= 79.7
 
---- Hybrid RGC + Full-Lorentz Boris Non-Adiabatic Validation (Omega0 = 2000) ---
-  N   (Omega0=2000): f_NT=0.563, gamma_X=2.67, E99=185.7 keV, non-ad_frac=0.0015
-  S_L (Omega0=2000): f_NT=0.345, gamma_X=2.86, E99=140.8 keV, non-ad_frac=0.0005
-  Q_H (Omega0=2000): f_NT=0.347, gamma_X=3.20, E99=130.9 keV, non-ad_frac=0.0000
-Part 4 elapsed: 27.97 s
+--- HXR Spectral Grid Convergence Check (Conv. A, escaped ~alive, N_G = 37 vs 45, matched seeds) ---
+  N  : N_G=37 gamma_X=2.69+/-0.01, E99=190.0 keV (Phi=0.0294) | N_G=45 gamma_X=2.68+/-0.01, E99=191.0 keV (Phi=0.0304)
+  S_L: N_G=37 gamma_X=3.69+/-0.03, E99=117.3 keV (Phi=0.0990) | N_G=45 gamma_X=3.69+/-0.03, E99=115.3 keV (Phi=0.1023)
+  Q_H: N_G=37 gamma_X=4.69+/-0.06, E99= 82.1 keV (Phi=0.1109) | N_G=45 gamma_X=4.70+/-0.04, E99= 82.9 keV (Phi=0.1148)
+
+--- Hybrid RGC + Full-Lorentz Boris Non-Adiabatic Validation (Omega0 = 2000, matched seeds) ---
+  N   (Omega0=2000): f_NT=0.552, gamma_X=2.68 (ad:2.69), E99=190.2 keV (ad:190.0), non-ad_frac=0.00182
+  S_L (Omega0=2000): f_NT=0.228, gamma_X=3.69 (ad:3.69), E99=117.3 keV (ad:117.3), non-ad_frac=0.00013
+  Q_H (Omega0=2000): f_NT=0.178, gamma_X=4.69 (ad:4.69), E99= 82.1 keV (ad: 82.1), non-ad_frac=0.00000
+Part 4 elapsed: 84.81 s
 
 ==============================================================================
 PART 5: UNIFIED MULTI-INSTRUMENT DISTINGUISHABILITY SYNTHESIS & ASSERTIONS
 ==============================================================================
-Unified Pairwise Summary (SNR >= 5 threshold):
-  Pair       |   EIS |  IRIS | STIX-A | STIX-B | HXR-2D | Verdict
-  ------------------------------------------------------------------------------------------------------
-  N vs S_L   |   5.8 |   8.8 |    8.6 |   51.5 |   76.8 | DISTINGUISHABLE (circular+spine vs open C-ribbons; IRIS 100%, STIX)
-  N vs Q_H   |   6.8 |  10.5 |   13.5 |   34.4 |   67.8 | DISTINGUISHABLE (circular+spine vs continuous J-ribbon; IRIS 92%, STIX)
-  S_S vs Q_H |   2.3 |   3.7 |    3.9 |   40.1 |   41.3 | INDISTINGUISHABLE in EIS/SPICE/IRIS(0%), AIA/EUI/IRIS ribbons, STIX(Conv.A)
-  S_L vs Q_H |   4.0 |   6.8 |    5.2 |   20.5 |   28.6 | INDISTINGUISHABLE in AIA/EUI/IRIS ribbons & 71% EIS sky; IRIS/STIX(B) partial
-  S_L vs Q_M |   6.1 |   9.6 |    2.5 |    2.0 |   45.0 | INDISTINGUISHABLE in STIX HXR (A&B); DISTINGUISHABLE by IRIS slip-running
-  S_L vs Q_L |  19.1 |  23.8 |   14.1 |   93.1 |    N/A | STRONGLY DISTINGUISHABLE across ALL diagnostics (outflows, ribbons, HXR)
+Unified Pairwise Summary (SNR >= 5 threshold; spectroscopic forward/reverse A->B / B->A):
+  Pair       | EIS (A->B/B->A) | IRIS (A->B/B->A) |  Rib-IRIS(z/1h/2h) | STIX-A (esc) | STIX-B (esc) | HXR-STIX/RH
+  ------------------------------------------------------------------------------------------------------------
+  N vs S_L   |        5.4/ 5.9 |         7.9/ 8.6 |     57.6/68.0/57.0 |   31.1+/-0.8 |   58.7+/-0.8 |  76.7 / 84.3
+  N vs Q_H   |        5.7/ 7.5 |         8.5/ 9.4 |     62.0/70.0/57.7 |   56.8+/-1.1 |   40.6+/-1.2 |  66.1 / 79.8
+  S_S vs Q_H |        2.5/ 2.5 |         3.8/ 3.8 |     14.2/26.5/21.1 |    5.6+/-1.3 |   42.3+/-2.3 |  40.6 / 48.1
+  S_L vs Q_H |        4.3/ 4.5 |         6.9/ 7.1 |     27.2/44.5/30.6 |   29.5+/-1.6 |   21.9+/-1.5 |  33.6 / 37.3
+  S_L vs Q_M |        7.3/ 3.7 |         8.9/ 6.5 |     45.1/56.5/35.6 |   22.9+/-0.9 |    5.0+/-0.7 |  45.0 / 50.6
+  S_L vs Q_L |       25.7/ 5.7 |        29.2/11.4 |     48.8/55.4/34.6 |   36.0+/-0.7 |  125.1+/-0.3 |  70.1 / 79.7
 
 ALL FORMAL ASSERTIONS PASSED.
 
-TOTAL VERIFICATION WALL TIME: 49.34 s
+TOTAL VERIFICATION WALL TIME: 122.02 s (workers=4)

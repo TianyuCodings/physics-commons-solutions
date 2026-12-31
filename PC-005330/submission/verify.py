@@ -1,13 +1,20 @@
 #!/usr/bin/env python3
 """
-Standalone verification script for Physics Commons problem PC-5330 (PC-005330):
+Standalone verification script for Physics Commons problem PC-5330 (PC-005330),
+revised submission addressing reviewer requests 1 and 2 on issue #14982:
   "Effective pseudo-critical baryon densities and excitation-sensitive signatures
    separating soft and hard deconfinement"
 
 Dependencies: Python 3 stdlib, numpy, scipy only. Zero network calls or external files.
-Runtime: ~60-90 seconds (< 5 min limit). Exits with code 0 iff all theoretical theorems,
-literature reproductions, thermodynamic identities, and two-stage checks pass.
+Runtime: ~55-75 seconds (< 5 min limit). Exits with code 0 iff all theoretical theorems,
+literature reproductions, thermodynamic identities, mixing-rule audits, percolation
+threshold checks, and temperature-ordering checks pass.
 """
+
+import os
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
+os.environ.setdefault("OMP_NUM_THREADS", "1")
+os.environ.setdefault("MKL_NUM_THREADS", "1")
 
 import time
 import numpy as np
@@ -75,9 +82,19 @@ def fermi_pts(kF, That, M, scale=1.0):
 
 
 def emt3d(k1, k2, w):
-    """3D Bruggeman / Landauer symmetric Effective Medium Theory (percolation threshold w=1/3)."""
+    """3D Bruggeman / Landauer symmetric Effective Medium Theory.
+    Percolation thresholds: w = 1/3 (for k2 >> k1) and w = 2/3 (for k1 >> k2)."""
     b = (2.0 - 3.0 * w) * k1 + (3.0 * w - 1.0) * k2
     return 0.25 * (b + np.sqrt(b**2 + 8.0 * k1 * k2))
+
+
+def h1_threshold_u(w_target, r_hard_fm=0.50, p_low=0.34, p_high=0.74, width_scale=0.50):
+    """Exact analytic density u = n_B / n_0 where w_H^core(n_B) = w_target."""
+    p_mid = 0.5 * (p_low + p_high)
+    dp = width_scale * (p_high - p_low)
+    p_target = p_mid + dp * np.arctanh(2.0 * w_target - 1.0)
+    vc_fm3 = (4.0 / 3.0) * np.pi * r_hard_fm**3
+    return p_target / (vc_fm3 * 0.16)
 
 
 # ==============================================================================
@@ -137,7 +154,6 @@ class FiniteTIdylliQ:
 
         kmax = max(k_top, kbu + 0.1)
 
-        # Vectorized shell & bulk quadrature (evaluates EB, fFD, f1mf ONCE!)
         ks, ws = panel_nw(kbu, kmax, pts_k)
         EB_s = np.sqrt(ks**2 + self.MN**2)
         xs = (EB_s - muhat) / That
@@ -362,7 +378,6 @@ def quark_thermo(T, nB, mq=0.005, Nc=3.0, mode='SNM', B_bag=0.0):
         mu0 = Eq(qF0)
         qmax = np.sqrt(max((mu0 + 38.0 * T)**2 - mq**2, 0.0))
         pts = fermi_pts(qF0, T, mq, 1.0)
-        # Fast 2-step Newton from Sommerfeld estimate, fallback to brentq
         mu_s = mu0 - (np.pi**2 / 6.0) * T**2 * (2.0 * qF0**2 + mq**2) / (qF0**2 * mu0)
         def n_of_m(m):
             return (1.0 / np.pi**2) * quad_split(
@@ -396,12 +411,14 @@ def wH_core(nB, r_hard_fm=0.50, p_low=0.34, p_high=0.74, width_scale=0.50):
     return float(0.5 * (1.0 + np.tanh((nB * v_c - p_mid) / dp))), 0.0
 
 
-def wH_debye(T, mu_q, Nc=3.0, Nf=2.0, Tc=0.158, delta_D=0.15):
-    xD = np.sqrt((T / Tc)**2 + (3.0 * Nf / (np.pi**2 * (2.0 * Nc + Nf))) * (mu_q / Tc)**2)
+def wH_debye(T, mu_q, dmuq2_dT=0.0, Nc=3.0, Nf=2.0, Tc=0.158, delta_D=0.15):
+    c_mu = 3.0 * Nf / (np.pi**2 * (2.0 * Nc + Nf))
+    xD = np.sqrt((T / Tc)**2 + c_mu * (mu_q / Tc)**2)
     z = (xD - 1.0) / delta_D
     wH = float(0.5 * (1.0 + np.tanh(z)))
     sech2 = 1.0 / np.cosh(np.clip(z, -20.0, 20.0))**2
-    dwH_dT = float(0.5 * sech2 / delta_D * (T / (xD * Tc**2)))
+    dxD_dT = (T + 0.5 * c_mu * dmuq2_dT) / (xD * Tc**2)
+    dwH_dT = float(0.5 * sech2 / delta_D * dxD_dT)
     return wH, dwH_dT
 
 
@@ -683,7 +700,7 @@ def get_thermo_grids(model, T, us, mq=0.005, mode='SNM', fixed_bg_s=False):
 def run_idylliq_two_stage(
     label, model, T, us, hard_mode='core', r_hard_fm=0.50, width_scale=0.50,
     mq=0.005, alpha_s=0.45, mode='SNM', Tc=0.158, delta_D=0.15,
-    tau_T_mode='physT', fixed_bg_s=False, verbose_table=False
+    tau_T_mode='physT', fixed_bg_s=False, verbose_table=False, quiet=False
 ):
     Ts, dT, rc_grid, rq_grid = get_thermo_grids(model, T, us, mq=mq, mode=mode, fixed_bg_s=fixed_bg_s)
     nB_arr = us * N0
@@ -709,10 +726,19 @@ def run_idylliq_two_stage(
             wHs, dwHs = [wH0, wH0, wH0], [0.0, 0.0, 0.0]
         else:
             wHs, dwHs = [], []
+            dmuq2_mid = (rqs[2]['mu_q']**2 - rqs[0]['mu_q']**2) / (2.0 * dT)
             for j, Tj in enumerate(Ts):
-                wh, dwh = wH_debye(Tj, rqs[j]['mu_q'], Nc=Nc, Tc=Tc, delta_D=delta_D)
+                # Since mu_q(T)^2 = mu_q(0)^2 - c*T^2 + O(T^4) at fixed n_B, d(mu_q^2)/dT scales linearly with T
+                dmuq2_j = (Tj / T) * dmuq2_mid
+                wh, dwh = wH_debye(Tj, rqs[j]['mu_q'], dmuq2_dT=dmuq2_j, Nc=Nc, Tc=Tc, delta_D=delta_D)
                 wHs.append(wh)
                 dwHs.append(dwh)
+            # Check exact fixed-nB thermodynamic consistency s = -(df/dT)_nB on the 3-point stencil
+            f_m = (1.0 - wHs[0]) * rcs[0]['f'] + wHs[0] * (rqs[0]['f'] + B_bag)
+            f_p = (1.0 - wHs[2]) * rcs[2]['f'] + wHs[2] * (rqs[2]['f'] + B_bag)
+            s_fd = -(f_p - f_m) / (2.0 * dT)
+            s_an = (1.0 - wHs[1]) * rcs[1]['s'] + wHs[1] * rqs[1]['s'] - dwHs[1] * (rqs[1]['f'] + B_bag - rcs[1]['f'])
+            assert abs(s_an - s_fd) / max(abs(s_fd), 1e-12) < 2.0e-3, f"Debye H2 Maxwell mismatch at u={u}: {s_an} vs {s_fd}"
         wH_grid.append(wHs)
         s_tots = [(1.0 - wHs[j]) * rcs[j]['s'] + wHs[j] * rqs[j]['s'] - dwHs[j] * (rqs[j]['f'] + B_bag - rcs[j]['f']) for j in range(3)]
         f_tot = (1.0 - wHs[1]) * rcs[1]['f'] + wHs[1] * (rqs[1]['f'] + B_bag)
@@ -729,10 +755,14 @@ def run_idylliq_two_stage(
     P_arr = nB_arr * muB_arr - f_arr
     cs2_T = (nB_arr / muB_arr) * np.gradient(muB_arr, nB_arr)
 
-    k_emt, k_par, k_mat, a_k, DBh, DBein, DBkin = [], [], [], [], [], [], []
+    k_emt, k_par, k_mat = [], [], []
+    a_k, a_k_par, a_k_mat = [], [], []
+    DBh, DBh_par, DBh_mat = [], [], []
+    DBein, DBein_par, DBein_mat = [], [], []
+    DBkin, DBkin_par, DBkin_mat = [], [], []
+    wH_arr, fq_par_arr, hfac_arr, efac_arr = [], [], [], []
     for i in range(len(us)):
         rcs, rqs, wHs = rc_grid[i], rq_grid[i], wH_grid[i]
-        # Exact 2nd-order c_V(T) and dc_V/dT from 3-point stencil [T-dT, T, T+dT]:
         cVc_0 = T * (rcs[2]['s'] - rcs[0]['s']) / (2.0 * dT)
         dcVc_dT = (rcs[2]['s'] - rcs[0]['s']) / (2.0 * dT) + T * (rcs[2]['s'] - 2.0 * rcs[1]['s'] + rcs[0]['s']) / dT**2
         cVc = [cVc_0 - dT * dcVc_dT, cVc_0, cVc_0 + dT * dcVc_dT]
@@ -759,74 +789,141 @@ def run_idylliq_two_stage(
             kE = emt3d(kc, kq, wH)
             kP = (1.0 - wH) * kc + wH * kq
             kM = (1.0 / 3.0) * ((1.0 - wH) * cVc[j] + wH * cVq[j]) * ((1.0 - wH) * rc['v2_th'] + wH * vq**2) / ((1.0 - wH) * itk_c + wH * itk_q)
-            Dkin = emt3d(Dc, Dq, wH)
+            DkE = emt3d(Dc, Dq, wH)
+            DkP = (1.0 - wH) * Dc + wH * Dq
+            DkM = (1.0 / 3.0) * ((1.0 - wH) * rc['v2_th'] + wH * vq**2) / ((1.0 - wH) * itD_c + wH * itD_q)
             pv_eff = (1.0 - wH) * rc['kv_th'] + wH * qF * vq
-            DEin = Dkin * (3.0 * muB_arr[i] * max(cs2_T[i], 1e-6) / pv_eff)
-            return kE, kP, kM, DEin, Dkin
+            efac = 3.0 * muB_arr[i] * max(cs2_T[i], 1e-6) / pv_eff
+            fq_par = (wH * kq) / kP
+            return kE, kP, kM, DkE, DkP, DkM, efac, fq_par
 
-        kEm, _, _, _, _ = eval_k(0)
-        kE0, kP0, kM0, DEin0, Dkin0 = eval_k(1)
-        kEp, _, _, _, _ = eval_k(2)
+        kEm, kPm, kMm, *_ = eval_k(0)
+        kE0, kP0, kM0, DkE0, DkP0, DkM0, efac0, fq_par0 = eval_k(1)
+        kEp, kPp, kMp, *_ = eval_k(2)
         ak = -(T / kE0) * (kEp - kEm) / (2.0 * dT)
+        akP = -(T / kP0) * (kPp - kPm) / (2.0 * dT)
+        akM = -(T / kM0) * (kMp - kMm) / (2.0 * dT)
         eps_tot = f_arr[i] + T * (sT_arr[i] * T * HBARC**2)
         w_enth = eps_tot + P_arr[i]
-        DB_h = (max(cs2_T[i], 1e-8) / w_enth) * T * kE0
-        k_emt.append(kE0); k_par.append(kP0); k_mat.append(kM0); a_k.append(ak)
-        DBh.append(DB_h * HBARC); DBein.append(DEin0 * HBARC); DBkin.append(Dkin0 * HBARC)
+        hfac = (max(cs2_T[i], 1e-8) / w_enth) * T * HBARC
+        wH_arr.append(wHs[1]); fq_par_arr.append(fq_par0)
+        hfac_arr.append(hfac); efac_arr.append(efac0)
+        k_emt.append(kE0); k_par.append(kP0); k_mat.append(kM0)
+        a_k.append(ak); a_k_par.append(akP); a_k_mat.append(akM)
+        DBh.append(hfac * kE0); DBh_par.append(hfac * kP0); DBh_mat.append(hfac * kM0)
+        DBein.append(DkE0 * efac0 * HBARC); DBein_par.append(DkP0 * efac0 * HBARC); DBein_mat.append(DkM0 * efac0 * HBARC)
+        DBkin.append(DkE0 * HBARC); DBkin_par.append(DkP0 * HBARC); DBkin_mat.append(DkM0 * HBARC)
 
     k_emt = np.array(k_emt); k_par = np.array(k_par); k_mat = np.array(k_mat)
-    a_k = np.array(a_k); DBh = np.array(DBh); DBein = np.array(DBein); DBkin = np.array(DBkin)
+    a_k = np.array(a_k); a_k_par = np.array(a_k_par); a_k_mat = np.array(a_k_mat)
+    DBh = np.array(DBh); DBh_par = np.array(DBh_par); DBh_mat = np.array(DBh_mat)
+    DBein = np.array(DBein); DBein_par = np.array(DBein_par); DBein_mat = np.array(DBein_mat)
+    DBkin = np.array(DBkin); DBkin_par = np.array(DBkin_par); DBkin_mat = np.array(DBkin_mat)
+    wH_arr = np.array(wH_arr); fq_par_arr = np.array(fq_par_arr)
+    hfac_arr = np.array(hfac_arr); efac_arr = np.array(efac_arr)
+
     dsT = np.gradient(sT_arr, us); dcVT = np.gradient(cVT_arr, us)
     dlnk = np.gradient(np.log(k_emt), us); dlnkP = np.gradient(np.log(k_par), us); dlnkM = np.gradient(np.log(k_mat), us)
-    dak = -np.gradient(a_k, us)
-    dlnDBh = np.gradient(np.log(DBh), us); dlnDBe = np.gradient(np.log(DBein), us); dlnDBk = np.gradient(np.log(DBkin), us)
+    dak = -np.gradient(a_k, us); dakP = -np.gradient(a_k_par, us); dakM = -np.gradient(a_k_mat, us)
+    dlnDBh = np.gradient(np.log(DBh), us); dlnDBhP = np.gradient(np.log(DBh_par), us); dlnDBhM = np.gradient(np.log(DBh_mat), us)
+    dlnDBe = np.gradient(np.log(DBein), us); dlnDBeP = np.gradient(np.log(DBein_par), us); dlnDBeM = np.gradient(np.log(DBein_mat), us)
+    dlnDBk = np.gradient(np.log(DBkin), us); dlnDBkP = np.gradient(np.log(DBkin_par), us); dlnDBkM = np.gradient(np.log(DBkin_mat), us)
+    dlnhfac = np.gradient(np.log(hfac_arr), us); dlnefac = np.gradient(np.log(efac_arr), us)
 
     mask = (us >= 1.05) & (us <= us[-4])
     idx = np.where(mask)[0]
     lm = lambda y: [(round(float(us[j]), 2), round(float(y[j]), 3)) for j in idx if y[j] > y[j - 1] and y[j] >= y[j + 1]]
     ln = lambda y: [(round(float(us[j]), 2), round(float(y[j]), 3)) for j in idx if y[j] < y[j - 1] and y[j] <= y[j + 1]]
 
-    print(f"\n[{label}] cs2_T=[{cs2_T[3:-3].min():.3f}, {cs2_T[3:-3].max():.3f}] B={B_bag*1000/HBARC**3:+.1f} MeV/fm^3")
-    print(f"  d(s/T)/du     MAX={lm(dsT)}  MIN={ln(dsT)}")
-    print(f"  d(cV/T)/du    MAX={lm(dcVT)}  MIN={ln(dcVT)}")
-    print(f"  dlnk(EMT)/du  MAX={lm(dlnk)}  MIN={ln(dlnk)}")
-    print(f"  dlnk(par/Mat) parMAX={lm(dlnkP)}  MatMAX={lm(dlnkM)}")
-    print(f"  -d(a_k)/du    MAX={sorted(lm(dak), key=lambda z: -z[1])[:2]}  MIN={sorted(ln(dak), key=lambda z: z[1])[:1]}")
-    print(f"  dln(DBh)/du   MAX={lm(dlnDBh)}  MIN={ln(dlnDBh)}")
-    print(f"  dln(DBEin)/du MAX={lm(dlnDBe)}")
-    print(f"  dln(DBkin)/du MAX={lm(dlnDBk)}")
+    if not quiet:
+        print(f"\n[{label}] cs2_T=[{cs2_T[3:-3].min():.3f}, {cs2_T[3:-3].max():.3f}] B={B_bag*1000/HBARC**3:+.1f} MeV/fm^3")
+        print(f"  d(s/T)/du       MAX={lm(dsT)}  MIN={ln(dsT)}")
+        print(f"  d(cV/T)/du      MAX={lm(dcVT)}  MIN={ln(dcVT)}")
+        print(f"  dlnk(EMT)/du    MAX={lm(dlnk)}  MIN={ln(dlnk)}")
+        print(f"  dlnk(par)/du    MAX={lm(dlnkP)}  MIN={ln(dlnkP)}")
+        print(f"  dlnk(Mat)/du    MAX={lm(dlnkM)}  MIN={ln(dlnkM)}")
+        print(f"  -d(a_k)/du      EMT={sorted(lm(dak), key=lambda z: -z[1])[:2]}  par={sorted(lm(dakP), key=lambda z: -z[1])[:2]}  Mat={sorted(lm(dakM), key=lambda z: -z[1])[:2]}")
+        print(f"  dln(DBh)/du     EMT={lm(dlnDBh)}  par={lm(dlnDBhP)}  Mat={lm(dlnDBhM)}")
+        print(f"  dln(DBEin)/du   EMT={lm(dlnDBe)}  par={lm(dlnDBeP)}  Mat={lm(dlnDBeM)}")
+        print(f"  dln(DBkin)/du   EMT={lm(dlnDBk)}  par={lm(dlnDBkP)}  Mat={lm(dlnDBkM)}")
 
     if verbose_table:
-        print("\n  Detailed benchmark profile (u = n_B/n_0):")
+        print(f"  Thermo factors  dln(cs2/w_enth) MAX={lm(dlnhfac)} | dln(3muB*cs2/<kv>) MAX={lm(dlnefac)}")
+        print("\n  Detailed benchmark profile — Table 1 (u = n_B/n_0):")
         print("    u    Z_Teff  s/T    cV/T   a_s   k_EMT    k_par    k_Mat    a_k    DB_hyd   DB_Ein   DB_kin   cs2_T")
         for u_p in (0.8, 1.0, 1.2, 1.4, 1.6, 2.0, 3.0, 4.0, 5.0, 5.8, 6.4, 7.2, 8.0, 10.0):
             j = int(np.argmin(np.abs(us - u_p)))
             print(f"  {us[j]:4.1f}  {ZTeff_arr[j]:6.3f} {sT_arr[j]:6.2f} {cVT_arr[j]:6.2f} {as_arr[j]:5.3f} "
                   f"{k_emt[j]:8.5f} {k_par[j]:8.5f} {k_mat[j]:8.5f} {a_k[j]:6.3f} "
                   f"{DBh[j]:8.5f} {DBein[j]:8.4f} {DBkin[j]:8.4f} {cs2_T[j]:6.3f}")
+        print("\n  Detailed parallel-mixing profile — Table 1B (u = n_B/n_0):")
+        print("    u     w_H   wH*kQ/kP  dlnk_par  dlnk_EMT  a_k,par  DBh_par   DBe_par   DBk_par  dlnDBh_P dlnDBe_P dlnDBk_P")
+        for u_p in (0.8, 1.0, 1.2, 1.4, 1.6, 2.0, 3.0, 4.0, 5.0, 5.6, 6.4, 7.2, 8.0, 10.0):
+            j = int(np.argmin(np.abs(us - u_p)))
+            print(f"  {us[j]:4.1f}  {wH_arr[j]:6.4f}   {fq_par_arr[j]:6.4f}  {dlnkP[j]:+8.4f}  {dlnk[j]:+8.4f}  "
+                  f"{a_k_par[j]:7.4f}  {DBh_par[j]:8.5f} {DBein_par[j]:9.4f} {DBkin_par[j]:8.4f} "
+                  f"{dlnDBhP[j]:+8.4f} {dlnDBeP[j]:+8.4f} {dlnDBkP[j]:+8.4f}")
 
     return dict(
-        us=us, sT=sT_arr, cVT=cVT_arr, k_emt=k_emt, a_k=a_k, DBh=DBh, DBein=DBein, DBkin=DBkin,
-        cs2_T=cs2_T, lm_dsT=lm(dsT), ln_dsT=ln(dsT), lm_dlnk=lm(dlnk), ln_dlnk=ln(dlnk),
-        lm_dak=sorted(lm(dak), key=lambda z: -z[1])[:2], lm_DBh=lm(dlnDBh), lm_DBe=lm(dlnDBe)
+        us=us, wH=wH_arr, sT=sT_arr, cVT=cVT_arr, k_emt=k_emt, k_par=k_par, k_mat=k_mat,
+        a_k=a_k, a_k_par=a_k_par, DBh=DBh, DBh_par=DBh_par, DBein=DBein, DBein_par=DBein_par,
+        DBkin=DBkin, DBkin_par=DBkin_par, cs2_T=cs2_T,
+        dlnk=dlnk, dlnkP=dlnkP, dlnkM=dlnkM, dak=dak,
+        lm_dsT=lm(dsT), ln_dsT=ln(dsT), lm_dlnk=lm(dlnk), ln_dlnk=ln(dlnk),
+        lm_dlnkP=lm(dlnkP), ln_dlnkP=ln(dlnkP), lm_dlnkM=lm(dlnkM), ln_dlnkM=ln(dlnkM),
+        lm_dak=sorted(lm(dak), key=lambda z: -z[1])[:2],
+        lm_DBh=lm(dlnDBh), lm_DBhP=lm(dlnDBhP), lm_DBe=lm(dlnDBe), lm_DBeP=lm(dlnDBeP),
+        lm_DBk=lm(dlnDBk), lm_DBkP=lm(dlnDBkP), lm_DBkM=lm(dlnDBkM),
     )
 
 
 # ==============================================================================
-# SECTION 3: BENCHMARK TWO-STAGE PROFILES & EXACT THERMAL BLIND SPOT T_cross^(kappa)
+# SECTION 3: BENCHMARK TWO-STAGE PROFILES, PARALLEL-MIXING AUDIT & EMT THRESHOLDS
 # ==============================================================================
 print("\n" + "=" * 80)
-print("SECTION 3: BENCHMARK TWO-STAGE PROFILES (IDYLLIQ + CORE PERCOLATION, T=10 MeV)")
+print("SECTION 3: BENCHMARK TWO-STAGE PROFILES, PARALLEL-MIXING AUDIT & w_H = 1/3, 2/3 THRESHOLDS")
 print("=" * 80)
 
 m_std = FiniteTIdylliQ(Lam=0.30, w=0.05, nu=1.0, Nc=3.0, mode='SNM')
-# Fine 0.1 n0 grid in soft-onset region [0.6, 2.6], 0.2 n0 in [2.8, 10.6] (61 points)
 us_bench = np.concatenate([np.arange(0.6, 2.65, 0.1), np.arange(2.8, 10.65, 0.2)])
 res_bench = run_idylliq_two_stage(
     "BENCHMARK Core H1 T=10 MeV (Lam=0.30, w=0.05, rH=0.50, ws=0.50, SNM)",
     m_std, 0.010, us_bench, hard_mode='core', r_hard_fm=0.50, width_scale=0.50, verbose_table=True
 )
 assert res_bench['cs2_T'][3:-3].min() > 0.0 and res_bench['cs2_T'][3:-3].max() < 1.0
+# Verify parallel-mixing behavior at T=10 MeV benchmark (Request 1):
+assert len(res_bench['lm_dlnkP']) == 1 and abs(res_bench['lm_dlnkP'][0][0] - 1.4) < 0.05
+assert len(res_bench['lm_DBkP']) == 0
+assert [p[0] for p in res_bench['lm_DBhP'][:2]] == [1.2, 4.6]
+assert [p[0] for p in res_bench['lm_DBeP'][:2]] == [1.2, 4.6]
+
+print("\nAnalytical Bruggeman EMT thresholds in H1 tanh window (w_H=1/3: quark percolation; w_H=2/3: confined disconnection):")
+for ws_val in (0.50, 0.60):
+    dp_val = ws_val * (0.74 - 0.34)
+    p13 = 0.54 - dp_val * 0.5 * np.log(2.0)
+    p23 = 0.54 + dp_val * 0.5 * np.log(2.0)
+    print(f"  Delta_p={dp_val:.2f}: p(w_H=1/3)={p13:.6f}, p_mid={0.54:.6f}, p(w_H=2/3)={p23:.6f}")
+    for rH in (0.50, 0.45, 0.55):
+        u13 = h1_threshold_u(1.0 / 3.0, r_hard_fm=rH, width_scale=ws_val)
+        u12 = h1_threshold_u(0.5, r_hard_fm=rH, width_scale=ws_val)
+        u23 = h1_threshold_u(2.0 / 3.0, r_hard_fm=rH, width_scale=ws_val)
+        print(f"    r_hard={rH:.2f} fm: n(w_H=1/3)={u13:.2f} n0, n_H(w_H=1/2)={u12:.2f} n0, n(w_H=2/3)={u23:.2f} n0")
+
+assert abs(h1_threshold_u(1.0 / 3.0, 0.50, width_scale=0.50) - 5.6184) < 1e-3
+assert abs(h1_threshold_u(1.0 / 3.0, 0.45, width_scale=0.50) - 7.7070) < 1e-3
+assert abs(h1_threshold_u(1.0 / 3.0, 0.55, width_scale=0.50) - 4.2212) < 1e-3
+assert abs(h1_threshold_u(2.0 / 3.0, 0.50, width_scale=0.50) - 7.2732) < 1e-3
+
+print("\nFine-grid (du=0.02 n0) verification of T=10 MeV kappa_EMT & alpha_kappa hard peaks vs w_H=1/3:")
+for rH, lo_u, hi_u in ((0.50, 5.2, 6.0), (0.45, 7.3, 8.1), (0.55, 3.8, 4.6)):
+    us_f = np.arange(lo_u, hi_u + 1e-9, 0.02)
+    rf = run_idylliq_two_stage(f"Fine rH={rH:.2f}", m_std, 0.010, us_f, r_hard_fm=rH, width_scale=0.50, quiet=True)
+    j_k = 2 + int(np.argmax(rf['dlnk'][2:-2]))
+    j_a = 2 + int(np.argmax(rf['dak'][2:-2]))
+    u13 = h1_threshold_u(1.0 / 3.0, r_hard_fm=rH, width_scale=0.50)
+    print(f"  r_hard={rH:.2f} fm: exact n(w_H=1/3)={u13:.2f} n0 | fine dlnk_EMT max={us_f[j_k]:.2f} n0 (w_H={rf['wH'][j_k]:.4f}) | fine -da_k max={us_f[j_a]:.2f} n0 (w_H={rf['wH'][j_a]:.4f})")
+    assert abs(us_f[j_k] - u13) < 0.05
+    assert abs(us_f[j_a] - u13) < 0.03
 
 nH_std = 0.54 / ((4.0 / 3.0) * np.pi * (0.50 / HBARC)**3)
 def log_k_ratio(T_MeV, alpha_s=0.45):
@@ -853,23 +950,64 @@ print(f"  alpha_s=0.30 -> {Tcross_030:.4f} MeV | alpha_s=0.45 -> {Tcross_045:.4f
 # SECTION 4: TEMPERATURE SWEEP (CORE H1) & OPPOSITE THERMAL DRIFT (DEBYE H2)
 # ==============================================================================
 print("\n" + "=" * 80)
-print("SECTION 4: TEMPERATURE REGIMES (CORE H1) & OPPOSITE THERMAL DRIFT (DEBYE H2)")
+print("SECTION 4: TEMPERATURE REGIMES (CORE H1, ORDERING INVERSION AUDIT) & OPPOSITE THERMAL DRIFT (DEBYE H2)")
 print("=" * 80)
 
-for T_MeV in (0.05, 0.2, 0.5, 2.0, 5.0, 20.0):
+nH_u = nH_std / N0
+t_results = {}
+for T_MeV in (0.05, 0.2, 0.356, 0.5, 1.0, 2.0, 5.0, 20.0):
     rT = run_idylliq_two_stage(f"Core H1 T={T_MeV} MeV", m_std, T_MeV * 1e-3, us_bench, hard_mode='core', width_scale=0.50)
     assert rT['cs2_T'][3:-3].min() > 0.0 and rT['cs2_T'][3:-3].max() < 1.0
+    t_results[T_MeV] = rT
+
+# Verify Request 2 ordering inversion explicitly:
+# For T = 0.05 and 0.2 MeV (< T_cross^kappa): kappa_EMT and alpha_kappa lie ABOVE n_H = 6.45 n0, while D_B remains BELOW n_H:
+assert t_results[0.05]['ln_dlnk'][0][0] == 7.4 and t_results[0.05]['ln_dlnk'][0][0] > nH_u
+assert t_results[0.2]['ln_dlnk'][0][0] == 8.0 and t_results[0.2]['ln_dlnk'][0][0] > nH_u
+assert t_results[0.05]['lm_dak'][0][0] == 7.2 and t_results[0.05]['lm_dak'][0][0] > nH_u
+assert t_results[0.2]['lm_dak'][0][0] == 6.8 and t_results[0.2]['lm_dak'][0][0] > nH_u
+assert t_results[0.05]['lm_DBh'][1][0] < nH_u and t_results[0.05]['lm_DBe'][1][0] < nH_u
+assert t_results[0.2]['lm_DBh'][1][0] < nH_u and t_results[0.2]['lm_DBe'][1][0] < nH_u
+# In the blind-spot band T in [0.356, 1.0] MeV: dlnk_EMT has NO interior hard extremum, while alpha_kappa crosses n_H (~6.4 at 0.356 -> 6.2 at 0.5 -> 5.8 at 1.0):
+for Tb in (0.356, 0.5, 1.0):
+    assert len(t_results[Tb]['lm_dlnk']) == 1 and len(t_results[Tb]['ln_dlnk']) == 0
+    assert len(t_results[Tb]['lm_dlnkP']) == 1 and len(t_results[Tb]['ln_dlnkP']) == 0
+assert t_results[0.356]['lm_dak'][0][0] == 6.4
+assert t_results[0.5]['lm_dak'][0][0] == 6.2 < nH_u
+assert t_results[1.0]['lm_dak'][0][0] == 5.8 < nH_u
+# For T >= 2.0 MeV: kappa_EMT, alpha_kappa, and D_B all lie strictly BELOW n_H = 6.45 n0, while kappa_par has NO hard max:
+for Tw in (2.0, 5.0, 20.0):
+    assert t_results[Tw]['lm_dlnk'][1][0] < nH_u
+    assert t_results[Tw]['lm_dak'][0][0] < nH_u
+    assert t_results[Tw]['lm_DBh'][1][0] < nH_u and t_results[Tw]['lm_DBe'][1][0] < nH_u
+    assert len(t_results[Tw]['lm_dlnkP']) == 1
+# Fine blind-spot boundary check for kappa_EMT hard extremum (T in [0.20, 1.9] MeV)
+bs_scan = {}
+for T_chk in (0.21, 0.25, 0.30, 1.5, 1.8, 1.9):
+    rc_chk = run_idylliq_two_stage(f"Blind-spot check T={T_chk} MeV", m_std, T_chk * 1e-3, us_bench, hard_mode='core', width_scale=0.50, quiet=True)
+    bs_scan[T_chk] = (rc_chk['lm_dlnk'], rc_chk['ln_dlnk'], rc_chk['lm_dak'])
+print(f"\nTemperature-dependent ordering inversion & blind-spot audit around T_cross^(kappa)={Tcross_045:.3f} MeV (n_H={nH_u:.2f} n0):")
+print("  T < T_cross (0.05, 0.20 MeV): n_hard(D_B) < n_H < n_hard(alpha_k=7.2, 6.8) < n_hard(k_EMT=7.4, 8.0) [w_H -> 2/3 at 7.27 n0]")
+print(f"  Fine cold-to-warm boundary:   T=0.21 MIN={bs_scan[0.21][1]}, T=0.25 MIN={bs_scan[0.25][1]}, T=0.30 MIN={bs_scan[0.30][1]} | "
+      f"T=1.5 MAX={bs_scan[1.5][0]}, T=1.8 MAX={bs_scan[1.8][0]}, T=1.9 MAX={bs_scan[1.9][0]}")
+print("  T in [0.356, 1.8] MeV:        k_EMT has no interior hard extremum (negative min already reaches 0 at T=0.21, vanishes above 0.30; warm hard max returns at T=1.9 MeV)")
+print("  T >= 1.9 MeV (2..20 MeV):     n_hard(k_EMT, alpha_k, D_B) < n_H (locking to w_H=1/3 at 5.62 n0 for T >= 5 MeV)")
 
 us_deb = np.concatenate([np.arange(0.6, 2.65, 0.1), np.arange(2.8, 14.25, 0.2)])
-deb_soft, deb_hard = [], []
+deb_soft, deb_hard, deb_hard_val = [], [], []
 for T_MeV in (5.0, 10.0, 20.0, 30.0):
     rD = run_idylliq_two_stage(f"Debye H2 T={T_MeV} MeV (Tc=158)", m_std, T_MeV * 1e-3, us_deb, hard_mode='debye', Tc=0.158, delta_D=0.15)
     assert rD['cs2_T'][3:-3].min() > 0.0 and rD['cs2_T'][3:-3].max() < 1.0
+    assert len(rD['lm_dlnkP']) == 1  # Parallel mixing lacks hard peak in Debye H2 as well
+    u13_deb = float(np.interp(1.0 / 3.0, rD['wH'], us_deb))
+    u12_deb = float(np.interp(0.5, rD['wH'], us_deb))
+    print(f"    Debye H2 w_H thresholds: u(w_H=1/3)={u13_deb:.2f} n0, u(w_H=1/2)={u12_deb:.2f} n0")
     deb_soft.append(rD['lm_dlnk'][0][0])
     deb_hard.append(rD['ln_dsT'][-1][0])
+    deb_hard_val.append(rD['ln_dsT'][-1][1])
 assert deb_soft[-1] > deb_soft[0] and deb_hard[-1] < deb_hard[0]
-print(f"\nOpposite thermal drift confirmed (Debye H2, T=5->30 MeV): soft {deb_soft[0]}->{deb_soft[-1]} n0 (UP), "
-      f"hard(s/T) {deb_hard[0]}->{deb_hard[-1]} n0 (DOWN)")
+print(f"\nOpposite thermal drift confirmed (Debye H2, exact fixed-nB dwH/dT, T=5->30 MeV): "
+      f"soft {deb_soft[0]}->{deb_soft[-1]} n0 (UP), hard(s/T) min {deb_hard[0]} ({deb_hard_val[0]:+.3f})->{deb_hard[-1]} ({deb_hard_val[-1]:+.3f}) n0 (DOWN; flips positive at T>=20 MeV)")
 
 
 # ==============================================================================
@@ -890,9 +1028,10 @@ for w_reg, ws_use in ((0.10, 0.50), (0.15, 0.50), (0.25, 0.60), (0.30, 0.60)):
 us_r45 = np.concatenate([np.arange(0.6, 2.65, 0.1), np.arange(2.8, 13.45, 0.2)])
 rR45 = run_idylliq_two_stage("r_hard=0.45 fm (Lam=0.30, w=0.05)", m_std, 0.010, us_r45, r_hard_fm=0.45, width_scale=0.50)
 assert rR45['cs2_T'][3:-3].min() > 0.0 and rR45['cs2_T'][3:-3].max() < 1.0
-# Cached thermodynamic grid for r_hard=0.55, alpha_s=0.30/0.60, and Control C (instant!)
+assert len(rR45['lm_dlnkP']) == 1 and len(rR45['lm_DBkP']) == 0
 rR55 = run_idylliq_two_stage("r_hard=0.55 fm (Lam=0.30, w=0.05)", m_std, 0.010, us_bench, r_hard_fm=0.55, width_scale=0.50)
 assert rR55['cs2_T'][3:-3].min() > 0.0 and rR55['cs2_T'][3:-3].max() < 1.0
+assert len(rR55['lm_dlnkP']) == 1 and all(p[0] < 2.0 for p in rR55['lm_DBkP'])
 for als in (0.30, 0.60):
     run_idylliq_two_stage(f"alpha_s={als:.2f} (Lam=0.30, w=0.05)", m_std, 0.010, us_bench, alpha_s=als, width_scale=0.50)
 
@@ -1094,7 +1233,8 @@ def run_qqmc_two_stage(rp_fm, w, mode='SNM', T=0.010, r_hard_fm=0.50, alpha_s=0.
     P_arr = nB_arr * muB_arr - f_arr
     cs2_T = (nB_arr / muB_arr) * np.gradient(muB_arr, nB_arr)
 
-    k_emt, a_k, DBh, DBein, cVT_arr = [], [], [], [], []
+    k_emt, k_par, k_mat, a_k, cVT_arr = [], [], [], [], []
+    DBh, DBh_par, DBein, DBein_par, DBkin, DBkin_par, DBkin_mat = [], [], [], [], [], [], []
     for i in range(len(us)):
         wH = wH_arr[i]
         cVc_0 = T * (grids[2][i]['s'] - grids[0][i]['s']) / (2.0 * dT)
@@ -1107,50 +1247,73 @@ def run_qqmc_two_stage(rp_fm, w, mode='SNM', T=0.010, r_hard_fm=0.50, alpha_s=0.
         def eval_k(j):
             Tj = Ts[j]
             rc, rq = grids[j][i], qgrids[j][i]
-            kc = (1.0 / 3.0) * cVc[j] * rc['v2_th'] / ((8.0 / 15.0) * rc['E_th'] * Tj**2 * sigma_eff)
-            Dc = (1.0 / 3.0) * rc['v2_th'] / ((2.0 / 9.0) * rc['E_th'] * Tj**2 * sigma_eff)
+            itk_c = (8.0 / 15.0) * rc['E_th'] * Tj**2 * sigma_eff
+            itD_c = (2.0 / 9.0) * rc['E_th'] * Tj**2 * sigma_eff
+            kc = (1.0 / 3.0) * cVc[j] * rc['v2_th'] / itk_c
+            Dc = (1.0 / 3.0) * rc['v2_th'] / itD_c
             qF = float(np.mean(rq['qF_list']))
             Eq = np.sqrt(qF**2 + 0.005**2)
             vq = qF / Eq
             qD = np.sqrt(4.0 * alpha_s / np.pi) * rq['mu_q']
-            kq = (1.0 / 3.0) * cVq[j] * vq**2 / ((4.0 * ZETA3 / np.pi**2) * alpha_s * Tj)
+            itk_q = (4.0 * ZETA3 / np.pi**2) * alpha_s * Tj
+            kq = (1.0 / 3.0) * cVq[j] * vq**2 / itk_q
             itDq = (16.0 / (3.0 * np.pi)) * alpha_s**2 * Tj * (1.81 * (Tj / qD)**(2.0 / 3.0) + (np.pi**3 / 12.0) * (Tj / qD))
             Dq = (1.0 / 3.0) * vq**2 / itDq
             kE = emt3d(kc, kq, wH)
-            Dkin = emt3d(Dc, Dq, wH)
+            kP = (1.0 - wH) * kc + wH * kq
+            kM = (1.0 / 3.0) * ((1.0 - wH) * cVc[j] + wH * cVq[j]) * ((1.0 - wH) * rc['v2_th'] + wH * vq**2) / ((1.0 - wH) * itk_c + wH * itk_q)
+            DkE = emt3d(Dc, Dq, wH)
+            DkP = (1.0 - wH) * Dc + wH * Dq
+            DkM = (1.0 / 3.0) * ((1.0 - wH) * rc['v2_th'] + wH * vq**2) / ((1.0 - wH) * itD_c + wH * itDq)
             pv = (1.0 - wH) * rc['kv_th'] + wH * qF * vq
-            DE = Dkin * (3.0 * muB_arr[i] * max(cs2_T[i], 1e-6) / pv)
-            return kE, DE
+            ef = 3.0 * muB_arr[i] * max(cs2_T[i], 1e-6) / pv
+            return kE, kP, kM, DkE, DkP, DkM, ef
 
-        km, _ = eval_k(0)
-        k0, DE0 = eval_k(1)
-        kp, _ = eval_k(2)
+        km, *_ = eval_k(0)
+        k0, kP0, kM0, DkE0, DkP0, DkM0, ef0 = eval_k(1)
+        kp, *_ = eval_k(2)
         ak = -(T / k0) * (kp - km) / (2.0 * dT)
         eps_t = f_arr[i] + T * (sT_arr[i] * T * HBARC**2)
-        k_emt.append(k0); a_k.append(ak)
-        DBh.append((max(cs2_T[i], 1e-8) / (eps_t + P_arr[i])) * T * k0 * HBARC)
-        DBein.append(DE0 * HBARC)
+        hfac = (max(cs2_T[i], 1e-8) / (eps_t + P_arr[i])) * T * HBARC
+        k_emt.append(k0); k_par.append(kP0); k_mat.append(kM0); a_k.append(ak)
+        DBh.append(hfac * k0); DBh_par.append(hfac * kP0)
+        DBein.append(DkE0 * ef0 * HBARC); DBein_par.append(DkP0 * ef0 * HBARC)
+        DBkin.append(DkE0 * HBARC); DBkin_par.append(DkP0 * HBARC); DBkin_mat.append(DkM0 * HBARC)
         cVT_arr.append(((1.0 - wH) * cVc_0 + wH * cVq_0) / T / HBARC**2)
 
-    k_emt = np.array(k_emt); a_k = np.array(a_k); DBh = np.array(DBh); DBein = np.array(DBein); cVT_arr = np.array(cVT_arr)
+    k_emt = np.array(k_emt); k_par = np.array(k_par); k_mat = np.array(k_mat)
+    a_k = np.array(a_k); cVT_arr = np.array(cVT_arr)
+    DBh = np.array(DBh); DBh_par = np.array(DBh_par)
+    DBein = np.array(DBein); DBein_par = np.array(DBein_par)
+    DBkin = np.array(DBkin); DBkin_par = np.array(DBkin_par); DBkin_mat = np.array(DBkin_mat)
+
     dsT = np.gradient(sT_arr, us); dcVT = np.gradient(cVT_arr, us)
-    dlnk = np.gradient(np.log(k_emt), us); dak = -np.gradient(a_k, us)
-    dlnDBh = np.gradient(np.log(DBh), us); dlnDBe = np.gradient(np.log(DBein), us)
+    dlnk = np.gradient(np.log(k_emt), us); dlnkP = np.gradient(np.log(k_par), us); dlnkM = np.gradient(np.log(k_mat), us)
+    dak = -np.gradient(a_k, us)
+    dlnDBh = np.gradient(np.log(DBh), us); dlnDBhP = np.gradient(np.log(DBh_par), us)
+    dlnDBe = np.gradient(np.log(DBein), us); dlnDBeP = np.gradient(np.log(DBein_par), us)
+    dlnDBk = np.gradient(np.log(DBkin), us); dlnDBkP = np.gradient(np.log(DBkin_par), us); dlnDBkM = np.gradient(np.log(DBkin_mat), us)
     idx = np.where((us >= 1.2) & (us <= 9.2))[0]
     lm = lambda y: [(round(float(us[j]), 2), round(float(y[j]), 3)) for j in idx if y[j] > y[j - 1] and y[j] >= y[j + 1]]
     ln = lambda y: [(round(float(us[j]), 2), round(float(y[j]), 3)) for j in idx if y[j] < y[j - 1] and y[j] <= y[j + 1]]
     print(f"\n[QQMC(rp={rp_fm:.1f} fm, w={w:.1f} GeV, {mode}) + Core(rH={r_hard_fm}) T=10 MeV] "
           f"cs2_T=[{cs2_T[2:-2].min():.3f}, {cs2_T[2:-2].max():.3f}] B={B_bag*1000/HBARC**3:+.1f} MeV/fm^3")
-    print(f"  d(s/T)/du     MAX={lm(dsT)}  MIN={ln(dsT)}")
-    print(f"  d(cV/T)/du    MAX={lm(dcVT)}  MIN={ln(dcVT)}")
-    print(f"  dlnk(EMT)/du  MAX={lm(dlnk)}  MIN={ln(dlnk)}")
-    print(f"  -d(a_k)/du    MAX={sorted(lm(dak), key=lambda z: -z[1])[:2]}")
-    print(f"  dln(DBh)/du   MAX={lm(dlnDBh)}  MIN={ln(dlnDBh)}")
-    print(f"  dln(DBEin)/du MAX={lm(dlnDBe)}")
+    print(f"  d(s/T)/du       MAX={lm(dsT)}  MIN={ln(dsT)}")
+    print(f"  d(cV/T)/du      MAX={lm(dcVT)}  MIN={ln(dcVT)}")
+    print(f"  dlnk(EMT)/du    MAX={lm(dlnk)}  MIN={ln(dlnk)}")
+    print(f"  dlnk(par/Mat)   parMAX={lm(dlnkP)}  MatMAX={lm(dlnkM)}")
+    print(f"  -d(a_k)/du      MAX={sorted(lm(dak), key=lambda z: -z[1])[:2]}")
+    print(f"  dln(DBh)/du     EMT={lm(dlnDBh)}  par={lm(dlnDBhP)}")
+    print(f"  dln(DBEin)/du   EMT={lm(dlnDBe)}  par={lm(dlnDBeP)}")
+    print(f"  dln(DBkin)/du   EMT={lm(dlnDBk)}  par={lm(dlnDBkP)}  Mat={lm(dlnDBkM)}")
     assert cs2_T[2:-2].min() > 0.0
+    if rp_fm == 0.7 and w == 0.2 and mode == 'SNM':
+        assert len(lm(dlnkP)) == 1 and lm(dlnkP)[0][0] == 2.29  # No hard peak under parallel mixing in QQMC either!
+        assert len(lm(dlnDBkP)) == 1 and lm(dlnDBkP)[0][0] == 2.54
 
 for rp, w_q, mode_q in (
     (0.8, 0.2, 'SNM'),
+    (0.8, 0.4, 'SNM'),  # 2611.40584 L287 HIC flow-favored parameter point
     (0.7, 0.2, 'SNM'),
     (0.7, 0.3, 'SNM'),
     (0.7, 0.4, 'SNM'),

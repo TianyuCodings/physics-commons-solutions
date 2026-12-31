@@ -5,7 +5,9 @@ Verification script for Physics Commons problem PC-006312 (PC-6312):
 
 Dependencies: Python 3 standard library, numpy, scipy ONLY (no numba, no network).
 Reproduces every theorem verification, published-record reproduction, multi-model table,
-and 3D-model cross-validation reported in SOLUTION.md, asserting all key claims.
+diagnosed-flux bias-removal analysis (Wood 2019 Table 1 + Chapman 2024 Table S3),
+DePreSys monostability audit, and 3D-model cross-validation reported in SOLUTION.md
+and CHANGES.md, asserting all key claims.
 """
 import time
 import numpy as np
@@ -15,24 +17,37 @@ from scipy.integrate import solve_ivp
 T_START = time.perf_counter()
 
 # ==============================================================================
-# PART 1: EXACT 5-BOX GLOBAL OCEAN MODEL (Wood 2019; Alkhayuon 2019; Chapman 2024)
+# PART 1: 5-BOX GLOBAL OCEAN MODEL (Wood 2019; Alkhayuon 2019; Chapman 2024)
 # ==============================================================================
 ALPHA_W = 0.12     # kg m^-3 K^-1
 BETA_W  = 790.0    # kg m^-3 (salinity as mass fraction, 0.035 = 35 psu)
 S0_W    = 0.035    # reference salinity (mass fraction)
 YEAR_S  = 3.15e7   # s yr^-1 (Alkhayuon et al. 2019 Appendix B)
 
+# Chapman et al. (2024, Environ. Res. Commun. 6:111003, DOI 10.1088/2515-7620/ad8f98;
+# arXiv:2405.10929) verbatim Table S3 directly diagnosed piControl (years 2000-2050)
+# surface freshwater fluxes F^0 (with F_IP^0 = -(F_N^0 + F_T^0 + F_S^0) per Table S3
+# caption), separated cleanly from Table S4 maximum-likelihood 3-box tuning offsets:
+CHAPMAN_S3_LL_F   = (0.5296, -0.8022, 0.9088, -(0.5296 - 0.8022 + 0.9088))
+CHAPMAN_S3_MM_F   = (0.5996, -0.7527, 1.1260, -(0.5996 - 0.7527 + 1.1260))
+CHAPMAN_S4_LL_MLE = (-0.1538, +0.0686, -(-0.1538 + 0.0686), 0.0)
+CHAPMAN_S4_MM_MLE = (-0.3197, -0.0393, -(-0.3197 - 0.0393), 0.0)
+
 # Published 5-box calibrations verbatim from:
 #   - Wood et al. (2019), Clim. Dyn. 53:6815-6834, Table 1 (7 states)
 #   - Chapman et al. (2024), Environ. Res. Commun. 6:111003, Tables S3 & S4 (2 CMIP6 states)
 # Note on printed-table rounding: DePreSys Table 1 prints A_S = -0.282 (sum=+0.001) and
 # HadGEM3-GC3.1-MM Table S3 prints A_S = -0.1742 (sum=+0.0001). Setting A_S = -(A_N+A_T+A_IP)
-# enforces exact salt conservation sum(A_i)=0 without changing H(q) (since w_S = 0 identically).
+# enforces salt conservation sum(A_i)=0 without changing H(q) (since w_S = 0 identically).
+# Each entry carries F (operating calibration flux) and F_diag (directly diagnosed GCM
+# surface flux: identical to F for all 7 Wood 2019 models, and equal to Table S3 F^0
+# WITHOUT Table S4 MLE offsets for HadGEM3-GC3.1-LL and HadGEM3-GC3.1-MM).
 WOOD_MODELS = {
     "FAMOUS_A_1xCO2": dict(
         V=(3.683, 5.151, 10.28, 21.29, 88.12),
         A=(0.194, 0.597, -0.226, -0.565),
         F=(0.375, -0.723, 1.014, -0.666),
+        F_diag=(0.375, -0.723, 1.014, -0.666),
         TS=5.571, T0=3.26, mu=7.0, lam=2.66,
         KN=5.439, KS=1.880, KIP=89.778, eta=66.061, gamma=0.58,
     ),
@@ -40,6 +55,7 @@ WOOD_MODELS = {
         V=(3.261, 7.777, 8.897, 22.02, 86.490),
         A=(0.070, 0.752, -0.257, -0.565),
         F=(0.384, -0.723, 1.078, -0.739),
+        F_diag=(0.384, -0.723, 1.078, -0.739),
         TS=4.773, T0=2.65, mu=5.5, lam=2.79,
         KN=5.456, KS=5.447, KIP=96.817, eta=74.492, gamma=0.39,
     ),
@@ -47,6 +63,7 @@ WOOD_MODELS = {
         V=(3.683, 5.418, 6.097, 14.86, 99.25),
         A=(0.131, 0.696, -0.263, -0.564),
         F=(0.486, -0.997, 1.265, -0.754),
+        F_diag=(0.486, -0.997, 1.265, -0.754),
         TS=7.919, T0=3.87, mu=22.0, lam=1.62,
         KN=1.762, KS=1.872, KIP=99.977, eta=33.264, gamma=0.36,
     ),
@@ -54,6 +71,7 @@ WOOD_MODELS = {
         V=(3.557, 8.908, 10.330, 19.219, 90.23),
         A=(0.117, 0.703, -0.303, -0.517),
         F=(0.453, -0.798, 0.901, -0.556),
+        F_diag=(0.453, -0.798, 0.901, -0.556),
         TS=6.456, T0=2.71, mu=1.4, lam=2.17,
         KN=5.601, KS=7.169, KIP=459.095, eta=3.758, gamma=0.85,
     ),
@@ -61,6 +79,7 @@ WOOD_MODELS = {
         V=(5.259, 7.400, 9.336, 19.220, 89.90),
         A=(0.285, 0.522, -0.299, -0.508),
         F=(0.496, -0.921, 1.021, -0.596),
+        F_diag=(0.496, -0.921, 1.021, -0.596),
         TS=7.424, T0=3.29, mu=16.0, lam=1.66,
         KN=15.890, KS=6.828, KIP=1029.641, eta=9.871, gamma=0.73,
     ),
@@ -68,6 +87,7 @@ WOOD_MODELS = {
         V=(5.257, 7.454, 9.462, 19.155, 90.78),
         A=(0.197, 0.620, -0.326, -0.491),
         F=(0.577, -1.099, 1.114, -0.592),
+        F_diag=(0.577, -1.099, 1.114, -0.592),
         TS=8.710, T0=3.70, mu=28.0, lam=1.28,
         KN=20.954, KS=8.384, KIP=477.332, eta=6.773, gamma=0.39,
     ),
@@ -75,24 +95,35 @@ WOOD_MODELS = {
         V=(4.854, 7.583, 17.247, 38.856, 73.55),
         A=(0.194, 0.608, -(0.194 + 0.608 - 0.519), -0.519),
         F=(0.531, -0.743, 0.849, -0.637),
+        F_diag=(0.531, -0.743, 0.849, -0.637),
         TS=4.385, T0=2.12, mu=2.7, lam=3.53,
         KN=17.07, KS=3.546, KIP=192.649, eta=19.689, gamma=0.33,
     ),
-    # CMIP6 HadGEM3-GC3.1-LL & MM (Chapman et al. 2024 Table S3 + Table S4 MLE flux adjustments)
+    # CMIP6 HadGEM3-GC3.1-LL & MM (Chapman et al. 2024):
+    # F      = Table S3 + Table S4 MLE operating calibration (used in Sec. 1B-1E for ON-branch state)
+    # F_diag = Table S3 directly diagnosed piControl fluxes ONLY (used in Table 3 bias-removal analysis)
     "HadGEM3_GC31_LL_MLE": dict(
         V=(4.633, 4.358, 11.13, 18.46, 94.98),
         A=(0.9802, -0.1752, -0.2045, -0.6005),
-        F=(0.5296 - 0.1538, -0.8022 + 0.0686, 0.9088 - (-0.1538 + 0.0686), -(0.5296 - 0.8022 + 0.9088)),
+        F=tuple(np.array(CHAPMAN_S3_LL_F) + np.array(CHAPMAN_S4_LL_MLE)),
+        F_diag=CHAPMAN_S3_LL_F,
         TS=5.831, T0=5.33, mu=0.0, lam=1.69,
         KN=6.58, KS=2.68, KIP=106.09, eta=4.821, gamma=0.58,
     ),
     "HadGEM3_GC31_MM_MLE": dict(
         V=(4.192, 4.191, 13.26, 16.95, 96.76),
         A=(0.9841, -0.1853, -(0.9841 - 0.1853 - 0.6245), -0.6245),
-        F=(0.5996 - 0.3197, -0.7527 - 0.0393, 1.126 - (-0.3197 - 0.0393), -(0.5996 - 0.7527 + 1.126)),
+        F=tuple(np.array(CHAPMAN_S3_MM_F) + np.array(CHAPMAN_S4_MM_MLE)),
+        F_diag=CHAPMAN_S3_MM_F,
         TS=5.349, T0=4.514, mu=0.0, lam=2.328,
         KN=4.73, KS=7.68, KIP=123.49, eta=6.211, gamma=0.58,
     ),
+}
+
+# Pure Table S3 diagnosed-flux versions of HadGEM3-GC3.1-LL & MM (no Table S4 MLE offsets)
+HADGEM3_S3_MODELS = {
+    "HadGEM3_GC31_LL_S3": dict(WOOD_MODELS["HadGEM3_GC31_LL_MLE"], F=CHAPMAN_S3_LL_F),
+    "HadGEM3_GC31_MM_S3": dict(WOOD_MODELS["HadGEM3_GC31_MM_MLE"], F=CHAPMAN_S3_MM_F),
 }
 
 def lam_sv(p): return p["lam"] * 10.0
@@ -134,8 +165,9 @@ def G_off(m, p):
     neg_dS = (L * ALPHA_W * (p["TS"] - p["T0"]) + (1.0 + L * ALPHA_W * M) * m) / (L * BETA_W)
     return D_m * neg_dS / S0_W
 
-def H_of_q5(q, p, dF5=None, A5=None):
-    F5 = np.array([*p["F"], 0.0], dtype=float)
+def H_of_q5(q, p, dF5=None, A5=None, F_override=None):
+    F_src = p["F"] if F_override is None else F_override
+    F5 = np.array([*F_src, 0.0], dtype=float)
     if dF5 is not None:
         F5 = F5 + np.asarray(dF5, dtype=float)
     A_vec = np.array([*p["A"], 0.0], dtype=float) if A5 is None else np.asarray(A5, dtype=float)
@@ -207,47 +239,48 @@ def jacobian_4d(q, p, F5):
         J[:, j] = (f4(s0 + dp) - f4(s0 - dp)) / (2.0 * eps)
     return J
 
-def solve_bifs_5box(p, dF5=None, compute_hopf=False):
-    F5_base = np.array([*p["F"], 0.0], dtype=float)
+def solve_bifs_5box(p, dF5=None, compute_hopf=False, F_override=None, A5=None):
+    F_src = p["F"] if F_override is None else F_override
+    F5_base = np.array([*F_src, 0.0], dtype=float)
     if dF5 is not None:
         F5_base = F5_base + np.asarray(dF5, dtype=float)
-    A5 = np.array([*p["A"], 0.0], dtype=float)
+    A_vec = np.array([*p["A"], 0.0], dtype=float) if A5 is None else np.asarray(A5, dtype=float)
 
     qs_p = np.linspace(1e-4, 35.0, 2500)
-    Hs_p = np.array([H_of_q5(q, p, dF5) for q in qs_p])
+    Hs_p = np.array([H_of_q5(q, p, dF5, A_vec, F_override) for q in qs_p])
     im = int(np.argmax(Hs_p))
     if im == 0:
-        q_usn, H_usn = 0.0, H_of_q5(0.0, p, dF5)
+        q_usn, H_usn = 0.0, H_of_q5(0.0, p, dF5, A_vec, F_override)
     else:
         def dH(q):
             h = max(1e-7 * q, 1e-8)
-            return (H_of_q5(q + h, p, dF5) - H_of_q5(q - h, p, dF5)) / (2 * h)
+            return (H_of_q5(q + h, p, dF5, A_vec, F_override) - H_of_q5(q - h, p, dF5, A_vec, F_override)) / (2 * h)
         q_usn = brentq(dH, qs_p[max(im - 2, 0)], qs_p[min(im + 2, len(qs_p) - 1)], xtol=1e-12)
-        H_usn = H_of_q5(q_usn, p, dF5)
+        H_usn = H_of_q5(q_usn, p, dF5, A_vec, F_override)
 
     q_eq0 = np.nan
     for i in range(im, len(qs_p) - 1):
         if Hs_p[i] >= 0.0 and Hs_p[i + 1] <= 0.0:
-            q_eq0 = brentq(lambda q: H_of_q5(q, p, dF5), qs_p[i], qs_p[i + 1], xtol=1e-12)
+            q_eq0 = brentq(lambda q: H_of_q5(q, p, dF5, A_vec, F_override), qs_p[i], qs_p[i + 1], xtol=1e-12)
             break
 
     qs_n = np.linspace(-1e-4, -35.0, 2500)
-    Hs_n = np.array([H_of_q5(q, p, dF5) for q in qs_n])
+    Hs_n = np.array([H_of_q5(q, p, dF5, A_vec, F_override) for q in qs_n])
     inm = int(np.argmin(Hs_n))
     if inm == 0:
-        q_lsn, H_lsn = 0.0, H_of_q5(-1e-12, p, dF5)
+        q_lsn, H_lsn = 0.0, H_of_q5(-1e-12, p, dF5, A_vec, F_override)
     else:
         def dHn(q):
             h = max(1e-7 * abs(q), 1e-8)
-            return (H_of_q5(q + h, p, dF5) - H_of_q5(q - h, p, dF5)) / (2 * h)
+            return (H_of_q5(q + h, p, dF5, A_vec, F_override) - H_of_q5(q - h, p, dF5, A_vec, F_override)) / (2 * h)
         q_lsn = brentq(dHn, qs_n[min(inm + 2, len(qs_n) - 1)], qs_n[max(inm - 2, 0)], xtol=1e-12)
-        H_lsn = H_of_q5(q_lsn, p, dF5)
+        H_lsn = H_of_q5(q_lsn, p, dF5, A_vec, F_override)
 
     H_hopf = np.nan
     if compute_hopf and q_usn > 1e-4:
         def max_re(q):
-            Hq = H_of_q5(q, p, dF5)
-            return np.max(np.real(np.linalg.eigvals(jacobian_4d(q, p, F5_base + Hq * A5))))
+            Hq = H_of_q5(q, p, dF5, A_vec, F_override)
+            return np.max(np.real(np.linalg.eigvals(jacobian_4d(q, p, F5_base + Hq * A_vec))))
         qg = np.linspace(q_usn + 1e-4, min(q_usn + 12.0, 30.0), 120)
         rv = np.array([max_re(q) for q in qg])
         if rv[0] > 0:
@@ -255,7 +288,7 @@ def solve_bifs_5box(p, dF5=None, compute_hopf=False):
             if len(ni) > 0:
                 k = ni[0]
                 qh = brentq(max_re, qg[k - 1], qg[k], xtol=1e-10)
-                H_hopf = H_of_q5(qh, p, dF5)
+                H_hopf = H_of_q5(qh, p, dF5, A_vec, F_override)
         else:
             H_hopf = H_usn
 
@@ -267,6 +300,13 @@ def solve_bifs_5box(p, dF5=None, compute_hopf=False):
 
     return dict(q_eq0=q_eq0, B_ov=B_ov, q_usn=q_usn, H_usn=H_usn,
                 H_hopf=H_hopf, q_lsn=q_lsn, H_lsn=H_lsn, W=H_usn - H_lsn)
+
+def regime_at_H0(b):
+    if b["H_usn"] < 0.0:
+        return "OFF-only"
+    elif b["H_lsn"] < 0.0 <= b["H_usn"]:
+        return "BISTABLE"
+    return "ON-only"
 
 def transient_Hcrit(p, rate=5e-4):
     F5 = np.array([*p["F"], 0.0], dtype=float)
@@ -282,7 +322,9 @@ def transient_Hcrit(p, rate=5e-4):
                     [0.0, 2200.0], S0_init, method="Radau", rtol=1e-8, atol=1e-10, events=ev_q0)
     return rate * sol.t_events[0][0]
 
-# Surface area fractions derived from Chapman et al. (2024) Table S3 GCM box areas (phi_A = 0.240)
+# Standard global-ocean surface area partition (phi_A = phi_N + phi_T = 0.240;
+# bracketed across phi_A in [0.20, 0.28] and consistent with Chapman et al. Table S3
+# compensating fractions -A_T : -A_S : -A_IP, which yield phi_A = 0.230 at phi_N = 0.057).
 PHI_SCOMP = np.array([0.057, 0.183, 0.213, 0.547, 0.0])
 
 def make_dF5(p, dF_IP, dF_T, dF_N=0.0, protocol="SCOMP", phi_scomp=PHI_SCOMP):
@@ -302,7 +344,7 @@ def make_dF5(p, dF_IP, dF_T, dF_N=0.0, protocol="SCOMP", phi_scomp=PHI_SCOMP):
     return dF5
 
 print("================================================================================")
-print("SECTION 1: EXACT 5-BOX MASTER EQUILIBRIUM, VCOMP & SENSITIVITY THEOREMS (1 & 2)")
+print("SECTION 1: 5-BOX MASTER EQUILIBRIUM, VCOMP & SENSITIVITY THEOREMS (1 & 2)")
 print("================================================================================")
 
 # 1A. Verify Theorem 1 (exactness & salt-content shift invariance for both F_B=0 and F_B!=0)
@@ -324,8 +366,8 @@ print(f"Theorem 1 max ODE residual (VCOMP, F_B != 0)     : {max_res_v:.3e} yr^-1
 assert max_res_s < 1e-14 and max_res_v < 1e-14
 
 # 1B. Baseline bifurcations & published reproductions (Wood 2019 Fig. 5, Alkhayuon 2019 Table 2, Chapman 2024)
-print("\nBaseline 5-Box Bifurcations & Published Reproductions:")
-print(f"{'Model':<22} {'q(0)':>6} {'B_ov':>7} {'H_lsn':>8} {'H_Hopf':>8} {'H_usn':>8} {'W_eq':>7} {'H_crit_tr':>10}")
+print("\nBaseline 5-Box Bifurcations & Published Reproductions (Operating Calibrations + Raw Table S3):")
+print(f"{'Model':<22} {'q(0)':>6} {'B_ov':>7} {'H_lsn':>8} {'H_Hopf':>8} {'H_usn':>8} {'W_eq':>7} {'H_crit_tr':>10} {'H=0 state':>10}")
 base5 = {}
 hcrit5 = {}
 for name, p in WOOD_MODELS.items():
@@ -333,7 +375,16 @@ for name, p in WOOD_MODELS.items():
     hc = transient_Hcrit(p)
     base5[name] = b
     hcrit5[name] = hc
-    print(f"{name:<22} {b['q_eq0']:6.2f} {b['B_ov']:+7.3f} {b['H_lsn']:+8.4f} {b['H_hopf']:+8.4f} {b['H_usn']:+8.4f} {b['W']:7.4f} {hc:10.4f}")
+    print(f"{name:<22} {b['q_eq0']:6.2f} {b['B_ov']:+7.3f} {b['H_lsn']:+8.4f} {b['H_hopf']:+8.4f} {b['H_usn']:+8.4f} {b['W']:7.4f} {hc:10.4f} {regime_at_H0(b):>10}")
+
+base5_s3 = {}
+for name, p in HADGEM3_S3_MODELS.items():
+    b = solve_bifs_5box(p, compute_hopf=True)
+    base5_s3[name] = b
+    q_str = f"{b['q_eq0']:6.2f}" if not np.isnan(b["q_eq0"]) else "  none"
+    b_str = f"{b['B_ov']:+7.3f}" if not np.isnan(b["B_ov"]) else "    n/a"
+    hc_str = f"{transient_Hcrit(p):10.4f}" if not np.isnan(b["q_eq0"]) else "       n/a"
+    print(f"{name:<22} {q_str} {b_str} {b['H_lsn']:+8.4f} {b['H_hopf']:+8.4f} {b['H_usn']:+8.4f} {b['W']:7.4f} {hc_str} {regime_at_H0(b):>10}")
 
 # Strict assertions against published benchmarks
 assert abs(base5["FAMOUS_B_1xCO2"]["H_lsn"] - (-0.07996)) < 4e-4
@@ -345,11 +396,12 @@ assert abs((hcrit5["HadGEM2_AO_2xCO2"] - hcrit5["HadGEM2_AO_1xCO2"]) - 0.27) < 0
 assert abs((hcrit5["HadGEM2_AO_4xCO2"] - hcrit5["HadGEM2_AO_1xCO2"]) - 0.43) < 0.015
 assert abs(hcrit5["DePreSys_1999_2008"] - 0.35) < 0.015
 assert abs(base5["HadGEM3_GC31_MM_MLE"]["q_eq0"] - 15.31) < 0.15
+assert base5["DePreSys_1999_2008"]["H_lsn"] > 0.12  # DePreSys itself is monostable ON at H=0!
 
 # 1C. Verify Theorem 2 (Exact Implicit-Function Saddle-Node Sensitivity)
 max_fd_err = 0.0
 eps_fd = 1e-5
-print("\nTheorem 2 Exact Implicit-Function Sensitivity Vector (comp. in box S, w_S=0):")
+print("\nTheorem 2 Implicit-Function Sensitivity Vector (comp. in box S, w_S=0):")
 print(f"{'Model':<22} {'dHusn/dFN':>10} {'dHusn/dFT':>10} {'dHusn/dFIP':>11} | {'dHlsn/dFN':>10} {'dHlsn/dFT':>10} {'dHlsn/dFIP':>11} | {'max_err':>8}")
 for name, p in WOOD_MODELS.items():
     b = base5[name]
@@ -380,7 +432,7 @@ for name, p in WOOD_MODELS.items():
         vals.append((b1["H_usn"] - b0["H_usn"], b1["H_lsn"] - b0["H_lsn"]))
     print(f"{name:<22} | {vals[0][0]:+9.4f} {vals[0][1]:+9.4f} | {vals[1][0]:+9.4f} {vals[1][1]:+9.4f} | {vals[2][0]:+9.4f} {vals[2][1]:+9.4f}")
 
-# Sensitivity to phi_A in [0.20, 0.24, 0.28] across 5 PI AOGCMs
+# Check sensitivity to phi_A in [0.20, 0.24, 0.28] (and Chapman Table S3 compensating ratio phi_A=0.230) across 5 PI AOGCMs
 PI_5 = ["FAMOUS_A_1xCO2", "FAMOUS_B_1xCO2", "HadGEM2_AO_1xCO2", "HadGEM3_GC31_LL_MLE", "HadGEM3_GC31_MM_MLE"]
 print("\nAtlantic-Area Sensitivity of SCOMP I(+1.50 = +0.24 Sv) across 5 PI AOGCMs:")
 for phi_A in (0.20, 0.24, 0.28):
@@ -391,6 +443,21 @@ for phi_A in (0.20, 0.24, 0.28):
     du = [solve_bifs_5box(WOOD_MODELS[m], dF5=make_dF5(WOOD_MODELS[m], 0.24, 0.0, 0.0, "SCOMP", p_vec))["H_usn"] - base5[m]["H_usn"] for m in PI_5]
     dl = [solve_bifs_5box(WOOD_MODELS[m], dF5=make_dF5(WOOD_MODELS[m], 0.24, 0.0, 0.0, "SCOMP", p_vec))["H_lsn"] - base5[m]["H_lsn"] for m in PI_5]
     print(f"  phi_A={phi_A:.2f}: dH_usn mean={np.mean(du):+.4f} [{min(du):+.4f}, {max(du):+.4f}], dH_lsn mean={np.mean(dl):+.4f} [{min(dl):+.4f}, {max(dl):+.4f}] Sv")
+
+# Verify Table S3 vs MLE perturbation invariance for HadGEM3-GC3.1-LL & MM
+max_s3_mle_diff = 0.0
+for s3_nm, mle_nm in [("HadGEM3_GC31_LL_S3", "HadGEM3_GC31_LL_MLE"), ("HadGEM3_GC31_MM_S3", "HadGEM3_GC31_MM_MLE")]:
+    for dFI, dFT in [(0.24, 0.0), (0.24, -0.15)]:
+        p_s3, p_ml = HADGEM3_S3_MODELS[s3_nm], WOOD_MODELS[mle_nm]
+        b1_s3 = solve_bifs_5box(p_s3, dF5=make_dF5(p_s3, dFI, dFT, 0.0, "SCOMP"))
+        b1_ml = solve_bifs_5box(p_ml, dF5=make_dF5(p_ml, dFI, dFT, 0.0, "SCOMP"))
+        max_s3_mle_diff = max(
+            max_s3_mle_diff,
+            abs((b1_s3["H_usn"] - base5_s3[s3_nm]["H_usn"]) - (b1_ml["H_usn"] - base5[mle_nm]["H_usn"])),
+            abs((b1_s3["H_lsn"] - base5_s3[s3_nm]["H_lsn"]) - (b1_ml["H_lsn"] - base5[mle_nm]["H_lsn"])),
+        )
+print(f"Max HadGEM3 standardized-perturbation difference (Table S3 vs MLE baseline): {max_s3_mle_diff:.4f} Sv")
+assert max_s3_mle_diff < 0.003
 
 # 1E. Table 2: Standardized CMIP6 & Boot Bias Suite across 6 PI Models + Reanalysis (SCOMP)
 PI_6 = PI_5 + ["DePreSys_1999_2008"]
@@ -425,27 +492,102 @@ for m in PI_5:
 print(f"Max Hopf-to-saddle-node gap shift under CMIP6_hi across 5 PI AOGCMs: {max_hopf_gap_shift:.5f} Sv")
 assert max_hopf_gap_shift < 0.01
 
-# 1F. Table 3: Direct Removal of Climatological Freshwater Flux Biases (F_model -> F_DePreSys)
-print("\nTable 3 — Direct AOGCM Climatological Freshwater Bias Effect (F_model vs. F_DePreSys):")
-F_obs = np.array(WOOD_MODELS["DePreSys_1999_2008"]["F"], dtype=float)
-print(f"{'Model':<22} {'dF_Atl':>8} {'dF_IP':>8} | {'H_usn(m)':>8} {'H_usn(o)':>8} {'dH_usn':>8} | {'H_lsn(m)':>8} {'H_lsn(o)':>8} {'dH_lsn':>8} | {'dW':>8}")
-cross_zero_count = 0
-for m in PI_5:
-    p = WOOD_MODELS[m]
-    Fm = np.array(p["F"], dtype=float)
-    dF5_rem = np.array([*(F_obs - Fm), 0.0])
-    b0 = base5[m]
-    bc = solve_bifs_5box(p, dF5=dF5_rem)
-    if b0["H_lsn"] > 0.0 and bc["H_lsn"] < 0.0:
-        cross_zero_count += 1
-    print(f"{m:<22} {(Fm[0]+Fm[1])-(F_obs[0]+F_obs[1]):+8.4f} {Fm[3]-F_obs[3]:+8.4f} | "
-          f"{b0['H_usn']:+8.4f} {bc['H_usn']:+8.4f} {b0['H_usn']-bc['H_usn']:+8.4f} | "
-          f"{b0['H_lsn']:+8.4f} {bc['H_lsn']:+8.4f} {b0['H_lsn']-bc['H_lsn']:+8.4f} | {b0['W']-bc['W']:+8.4f}")
-print(f"Models shifted from bistable (H_lsn<0) to monostable (H_lsn>0) by own F-bias: {cross_zero_count}/5")
-assert cross_zero_count == 3
+# 1F. Table 3: Direct Diagnosed Climatological Surface Freshwater Flux Biases
+#     (Wood 2019 Table 1 for FAMOUS_A, FAMOUS_B, HadGEM2-AO;
+#      Chapman 2024 Table S3 diagnosed fluxes WITHOUT Table S4 MLE offsets for HadGEM3-LL/MM)
+print("\nTable 3a — Direct Diagnosed Surface Freshwater Flux Bias Effect (F_diag vs. F_DePreSys):")
+F_obs = np.array(WOOD_MODELS["DePreSys_1999_2008"]["F_diag"], dtype=float)
+DIAG_5 = [
+    ("FAMOUS_A_1xCO2",      WOOD_MODELS["FAMOUS_A_1xCO2"]),
+    ("FAMOUS_B_1xCO2",      WOOD_MODELS["FAMOUS_B_1xCO2"]),
+    ("HadGEM2_AO_1xCO2",    WOOD_MODELS["HadGEM2_AO_1xCO2"]),
+    ("HadGEM3_GC31_LL_S3",  HADGEM3_S3_MODELS["HadGEM3_GC31_LL_S3"]),
+    ("HadGEM3_GC31_MM_S3",  HADGEM3_S3_MODELS["HadGEM3_GC31_MM_S3"]),
+]
+print(f"{'Model':<20} {'dF_N':>7} {'dF_T':>7} {'dF_Atl':>8} {'dF_IP':>8} | {'Hu(m)':>7} {'Hu(o)':>7} {'dHu':>7} | {'Hl(m)':>7} {'Hl(o)':>7} {'dHl':>7} | {'dW':>7} | {'H=0 (m -> o)'}")
+dF_atl_5, dHu_5, dHl_5, dW_5 = [], [], [], []
+cross_mono_to_bi = 0
+bi_to_off = 0
+for lbl, p in DIAG_5:
+    Fm = np.array(p["F_diag"], dtype=float)
+    b0 = solve_bifs_5box(p, F_override=Fm)
+    bc = solve_bifs_5box(p, F_override=F_obs)
+    dF_N = Fm[0] - F_obs[0]
+    dF_T = Fm[1] - F_obs[1]
+    dF_atl = (Fm[0] + Fm[1]) - (F_obs[0] + F_obs[1])
+    dF_ip = Fm[3] - F_obs[3]
+    dHu, dHl, dW = b0["H_usn"] - bc["H_usn"], b0["H_lsn"] - bc["H_lsn"], b0["W"] - bc["W"]
+    dF_atl_5.append(dF_atl); dHu_5.append(dHu); dHl_5.append(dHl); dW_5.append(dW)
+    r_m, r_o = regime_at_H0(b0), regime_at_H0(bc)
+    if r_m == "ON-only" and r_o == "BISTABLE":
+        cross_mono_to_bi += 1
+    if r_m == "BISTABLE" and r_o == "OFF-only":
+        bi_to_off += 1
+    print(f"{lbl:<20} {dF_N:+7.4f} {dF_T:+7.4f} {dF_atl:+8.4f} {dF_ip:+8.4f} | "
+          f"{b0['H_usn']:+7.4f} {bc['H_usn']:+7.4f} {dHu:+7.4f} | "
+          f"{b0['H_lsn']:+7.4f} {bc['H_lsn']:+7.4f} {dHl:+7.4f} | {dW:+7.4f} | {r_m} -> {r_o}")
 
-# 1G. Table 4: Exact B_ov (F_ovS) Insufficiency Jacobian Ratio
-print("\nTable 4 — Exact Jacobian Ratio (dH_usn/dp) / (dB_ov/dp) in FAMOUS_A, FAMOUS_B, HadGEM2-AO:")
+neg_atl_count = sum(1 for x in dF_atl_5 if x < 0.0)
+pos_atl_count = sum(1 for x in dF_atl_5 if x > 0.0)
+print(f"Summary (all 5 diagnosed-flux AOGCMs): dF_Atl in [{min(dF_atl_5):+.4f}, {max(dF_atl_5):+.4f}] Sv "
+      f"({neg_atl_count}/5 negative, {pos_atl_count}/5 positive)")
+print(f"  dH_usn: mean={np.mean(dHu_5):+.4f}, range=[{min(dHu_5):+.4f}, {max(dHu_5):+.4f}] Sv")
+print(f"  dH_lsn: mean={np.mean(dHl_5):+.4f}, range=[{min(dHl_5):+.4f}, {max(dHl_5):+.4f}] Sv")
+print(f"  H=0 regime changes (F_diag -> F_DePreSys): {cross_mono_to_bi}/5 ON-only->BISTABLE (FAMOUS_A only), "
+      f"{bi_to_off}/5 BISTABLE->OFF-only (FAMOUS_B, HadGEM2-AO)")
+print(f"Summary (3 native Wood 2019 5-box AOGCMs): dF_Atl in [{min(dF_atl_5[:3]):+.4f}, {max(dF_atl_5[:3]):+.4f}] Sv (3/3 negative)")
+print(f"  dH_usn: mean={np.mean(dHu_5[:3]):+.4f}, range=[{min(dHu_5[:3]):+.4f}, {max(dHu_5[:3]):+.4f}] Sv")
+print(f"  dH_lsn: mean={np.mean(dHl_5[:3]):+.4f}, range=[{min(dHl_5[:3]):+.4f}, {max(dHl_5[:3]):+.4f}] Sv; 1/3 ON-only->BISTABLE")
+
+# Strict assertions verifying Request 1 revisions
+assert neg_atl_count == 4 and pos_atl_count == 1
+assert cross_mono_to_bi == 1 and bi_to_off == 2
+assert abs(dHu_5[3] - 0.0577) < 5e-4 and abs(dHl_5[3] - 0.0330) < 5e-4
+assert abs(dHu_5[4] - (-0.0679)) < 5e-4 and abs(dHl_5[4] - (-0.0701)) < 5e-4
+
+# Table 3b: Robustness Checks & Request 2 DePreSys Monostability Audit
+print("\nTable 3b — Robustness Checks & DePreSys Reference Monostability Audit (Request 2):")
+# (i) MLE-anchored diagnosed-bias removal for HadGEM3-LL/MM (holding Table S4 offset fixed)
+print("  (i) MLE-anchored diagnosed-bias removal (F_MLE -> F_MLE - (F_S3 - F_DePreSys)):")
+for mle_nm in ("HadGEM3_GC31_LL_MLE", "HadGEM3_GC31_MM_MLE"):
+    p = WOOD_MODELS[mle_nm]
+    F_mle = np.array(p["F"], dtype=float)
+    F_s3  = np.array(p["F_diag"], dtype=float)
+    b_m = solve_bifs_5box(p, F_override=F_mle)
+    b_c = solve_bifs_5box(p, F_override=F_mle - (F_s3 - F_obs))
+    print(f"      {mle_nm:<22}: Hu {b_m['H_usn']:+.4f}->{b_c['H_usn']:+.4f} (dHu={b_m['H_usn']-b_c['H_usn']:+.4f}) | "
+          f"Hl {b_m['H_lsn']:+.4f}->{b_c['H_lsn']:+.4f} (dHl={b_m['H_lsn']-b_c['H_lsn']:+.4f}) | {regime_at_H0(b_m)} -> {regime_at_H0(b_c)}")
+    assert regime_at_H0(b_m) == "ON-only" and regime_at_H0(b_c) == "ON-only"
+
+# (ii) Common-ocean bias-injection test on DePreSys_1999_2008 (common ocean params & 20-50N hosing)
+p_dep = WOOD_MODELS["DePreSys_1999_2008"]
+b_dep = base5["DePreSys_1999_2008"]
+print(f"  (ii) Common-ocean injection of diagnosed F_diag into DePreSys_1999_2008 "
+      f"(baseline H_lsn={b_dep['H_lsn']:+.4f}, H_usn={b_dep['H_usn']:+.4f}, {regime_at_H0(b_dep)}):")
+dHu_dep, dHl_dep = [], []
+for lbl, p in DIAG_5:
+    b_inj = solve_bifs_5box(p_dep, F_override=p["F_diag"])
+    dHu_dep.append(b_inj["H_usn"] - b_dep["H_usn"])
+    dHl_dep.append(b_inj["H_lsn"] - b_dep["H_lsn"])
+    assert regime_at_H0(b_inj) == "ON-only"
+    print(f"      DePreSys + F_diag({lbl:<18}): Hu={b_inj['H_usn']:+.4f} (dHu={dHu_dep[-1]:+.4f}) | "
+          f"Hl={b_inj['H_lsn']:+.4f} (dHl={dHl_dep[-1]:+.4f}) | {regime_at_H0(b_inj)}")
+print(f"      Common-ocean range: dH_usn=[{min(dHu_dep):+.4f}, {max(dHu_dep):+.4f}] (mean {np.mean(dHu_dep):+.4f}), "
+      f"dH_lsn=[{min(dHl_dep):+.4f}, {max(dHl_dep):+.4f}] (mean {np.mean(dHl_dep):+.4f}) Sv; 0/5 cross H_lsn=0")
+
+# (iii) DePreSys K_N sensitivity explaining why DePreSys itself has H_lsn = +0.1271 Sv > 0
+def dep_Hlsn_of_KN(kn_val):
+    pt = dict(p_dep, KN=kn_val)
+    return solve_bifs_5box(pt)["H_lsn"]
+KN_star = brentq(dep_Hlsn_of_KN, 5.0, 17.07, xtol=1e-8)
+b_dep_kn55 = solve_bifs_5box(dict(p_dep, KN=5.5))
+print(f"  (iii) DePreSys K_N audit: K_N=17.07 Sv (Wood Table 1) gives H_lsn={b_dep['H_lsn']:+.4f} Sv (ON-only, W={b_dep['W']:.4f} Sv);")
+print(f"        H_lsn crosses 0 at K_N*={KN_star:.2f} Sv; at AOGCM-like K_N=5.50 Sv, DePreSys has "
+      f"H_lsn={b_dep_kn55['H_lsn']:+.4f}, H_usn={b_dep_kn55['H_usn']:+.4f}, W={b_dep_kn55['W']:.4f} Sv (BISTABLE).")
+assert 10.5 < KN_star < 12.0 and b_dep_kn55["H_lsn"] < -0.30
+
+# 1G. Table 4: B_ov (F_ovS) Insufficiency Jacobian Ratio
+print("\nTable 4 — Jacobian Ratio (dH_usn/dp) / (dB_ov/dp) in FAMOUS_A, FAMOUS_B, HadGEM2-AO:")
 for m in ("FAMOUS_A_1xCO2", "FAMOUS_B_1xCO2", "HadGEM2_AO_1xCO2"):
     p = WOOD_MODELS[m]
     eps = 1e-4
@@ -471,7 +613,7 @@ for m in ("FAMOUS_A_1xCO2", "FAMOUS_B_1xCO2", "HadGEM2_AO_1xCO2"):
           f"FIP(SCOMP)={ratios['FIP_S']:+6.2f}, KN={ratios['KN']:+6.2f}, KS={ratios['KS']:+6.2f}, dT={ratios['dT']:+7.2f}, gamma={ratios['gamma']:+6.2f}")
 
 # ==============================================================================
-# PART 2: EXACT CESM-CALIBRATED E-CCM REDUCTION & INVARIANCE (Theorem 3)
+# PART 2: CESM-CALIBRATED E-CCM REDUCTION & INVARIANCE (Theorem 3)
 # ==============================================================================
 print("\n================================================================================")
 print("SECTION 2: CESM-CALIBRATED 5-BOX E-CCM REDUCTION & INVARIANCE (THEOREM 3)")
@@ -561,18 +703,17 @@ assert abs(r_e0["EA2"] - 0.1857) < 2e-4
 assert abs(r_e1["EA1"] - 0.83495) < 1e-4
 assert abs(r_cc["EA1"] - 0.342) < 1e-3
 
-# Verify exact Southern-Entrance Invariance (dE1/dE_ts == 0 to all orders when q_S > 0!)
+# Verify Southern-Entrance Invariance (dE1/dE_ts == 0 to all orders when q_S > 0)
 r_ts_big = eccm_saddle_nodes(xi=0.0, dE=np.array([0.0, 0.25, 0.0, -0.25]), temp_on=True, ice_on=False)
 inv_err = abs(r_ts_big["EA1"] - r_e0["EA1"])
-print(f"Theorem 3 Southern-Entrance Invariance |E1(dE_ts=+0.25 Sv) - E1(0)| = {inv_err:.3e} Sv (exact zero!)")
+print(f"Theorem 3 Southern-Entrance Invariance |E1(dE_ts=+0.25 Sv) - E1(0)| = {inv_err:.3e} Sv (exact zero)")
 assert inv_err < 1e-12
 
 # Verify E-CCM sensitivities & Cimatoribus Delta_E offset
-print("\nTable 5 — E-CCM Exact Sensitivities & Coupled-Feedback Shifts (xi=0.0, 0.5):")
+print("\nTable 5 — E-CCM Sensitivities & Coupled-Feedback Shifts (xi=0.0, 0.5):")
 for lbl, ton, ion in [("Isothermal CCM", False, False), ("E-CCM (+Temp)", True, False), ("E-CCM (+Temp+Ice)", True, True)]:
     for xi in (0.0, 0.5):
         r = eccm_saddle_nodes(xi=xi, temp_on=ton, ice_on=ion)
-        # Check exact FD at xi=0
         if xi == 0.0:
             eps = 1e-4
             rp = eccm_saddle_nodes(xi=0.0, dE=np.array([eps, 0, 0, -eps]), temp_on=ton, ice_on=ion)
@@ -592,7 +733,9 @@ for lbl, ton in [("Isothermal CCM", False), ("CESM E-CCM (+Temp)", True)]:
     EA_f0 = eccm_EA_of_D(D_f0, xi=0.0, temp_on=ton)[0]
     print(f"  Cimatoribus offset ({lbl}): E2={r['EA2']:.5f}, E(FovS=0)={EA_f0:.5f}, Delta_E={r['EA2']-EA_f0:+.5f} Sv")
 
-# E-CCM nonlinear CMIP6 shifts
+# E-CCM nonlinear CMIP6 shifts (note: +0.06 Sv in box ts compensated in box s represents
+# Agulhas-leakage entry of IO freshening; by Theorem 3, E_A^1 is strictly invariant to this
+# ts-s exchange, while E_A^2 shifts by < 0.0006 Sv)
 for xi in (0.0, 0.5):
     r0 = eccm_saddle_nodes(xi=xi, temp_on=True, ice_on=False)
     r0i = eccm_saddle_nodes(xi=xi, temp_on=True, ice_on=True)
@@ -603,6 +746,11 @@ for xi in (0.0, 0.5):
     ]:
         r1 = eccm_saddle_nodes(xi=xi, dE=dE, temp_on=True, ice_on=False)
         r1i = eccm_saddle_nodes(xi=xi, dE=dE, temp_on=True, ice_on=True)
+        # Verify E_A^1 invariance to the +0.06 ts-s exchange
+        if dE[1] != 0.0:
+            dE_no_ts = dE.copy(); dE_no_ts[3] += dE_no_ts[1]; dE_no_ts[1] = 0.0
+            r1_nots = eccm_saddle_nodes(xi=xi, dE=dE_no_ts, temp_on=True, ice_on=False)
+            assert abs(r1["EA1"] - r1_nots["EA1"]) < 1e-13
         print(f"  E-CCM xi={xi:.1f} {cname:<15}: Temp (dE1={r1['EA1']-r0['EA1']:+.4f}, dE2={r1['EA2']-r0['EA2']:+.4f}, dW={r1['W']-r0['W']:+.4f}) | "
               f"+Ice (dE1={r1i['EA1']-r0i['EA1']:+.4f}, dE2={r1i['EA2']-r0i['EA2']:+.4f})")
 
@@ -706,6 +854,7 @@ pos26 = np.array([r[2] >= -0.05 for r in cmip6])
 assert pos26.sum() == 26 and (~pos26).sum() == 13
 assert abs(np.mean([r[1] for r, m in zip(cmip6, pos26) if m]) - 17.4) < 0.05
 assert abs(np.mean([r[1] for r, m in zip(cmip6, ~pos26) if m]) - 12.6) < 0.05
+assert sum(1 for r in cmip6 if r[2] > 0.0) == 22
 
 dFHc, dFH0, dW, c_asw, c_nadw, c_aaiw, c_aabw, c_psi = ([] for _ in range(8))
 for r in cmip6:

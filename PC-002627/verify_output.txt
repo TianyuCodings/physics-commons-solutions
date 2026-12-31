@@ -1,37 +1,70 @@
-==============================================================================
-THEOREM 1: 4-SINK DEFECT CONSERVATION, VARIATIONAL CEILING & 17-DATASET AUDIT
-==============================================================================
+====================================================================================
+THEOREM 1: 4-SINK CONSERVATION, PROVED UPPER BOUNDS & CASE A vs. CASE B AUDIT
+====================================================================================
 [PASS] Exact 4-sink conservation identity verified (2000 trials, max err = 9.32e-17)
 [PASS] AM-GM variational ceiling verified (1000 trials, opt err = 4.34e-19, max viol = 4.34e-19)
 
---- Table 1: Dimensionless Bubble-Sink Suppression R_sup & Exact Ceilings f_v',max (%/dpa) ---
-Regime (beta, nu)              | R_sup(B) | R_sup(A) | B/A   | CeilB(.0050) | CeilB(.0066) | CeilB(.0080) | CeilB(.0120)
-He-free limit (0.00, 0.00)     |   1.0000 |   1.0000 |  1.00 |       0.1228 |       0.1634 |       0.1976 |       0.2956
-He-free + GB  (0.00, 0.08)     |   0.9266 |   0.9266 |  1.00 |       0.1138 |       0.1514 |       0.1831 |       0.2740
-DuET STEM 13He (0.64, 0.05)    |   0.7426 |   0.5941 |  1.25 |       0.0911 |       0.1213 |       0.1469 |       0.2199
-MIBL TI 100dpa (1.11, 0.23)    |   0.5773 |   0.4298 |  1.34 |       0.0708 |       0.0943 |       0.1142 |       0.1711
-MIBL TI mean   (1.80, 0.27)    |   0.4855 |   0.3279 |  1.48 |       0.0595 |       0.0793 |       0.0961 |       0.1439
-MIBL DI mean   (2.74, 0.32)    |   0.4023 |   0.2482 |  1.62 |       0.0493 |       0.0657 |       0.0796 |       0.1193
-MIBL TI 150dpa (2.92, 0.29)    |   0.3964 |   0.2393 |  1.66 |       0.0486 |       0.0648 |       0.0784 |       0.1176
-MIBL DI 150dpa (4.86, 0.41)    |   0.2958 |   0.1608 |  1.84 |       0.0363 |       0.0483 |       0.0586 |       0.0878
+--- Table 1A: Corollary 1b Packing Lower Bound k_b,min & Implied beta_min(k_d) (T=500 C, dg=0.2122 nm) ---
+Packing input (r_c*, y_max, C_He,b)  | kb_min(1e14) | beta(2.5e15) | beta(1.2e15) | beta(4.5e14)
+r_c*=2.5 nm, y=0.494, 200 appm       |         0.81 |        0.032 |        0.068 |        0.180
+r_c*=2.0 nm, y=0.494, 200 appm       |         1.27 |        0.051 |        0.106 |        0.282
+r_c*=2.0 nm, y=0.400, 300 appm       |         2.35 |        0.094 |        0.196 |        0.522
+r_c*=2.0 nm, y=0.494, 500 appm       |         3.17 |        0.127 |        0.264 |        0.704
+r_c*=1.5 nm, y=0.400, 300 appm       |         4.17 |        0.167 |        0.348 |        0.928
 
---- Table 2: Clowers & Was (OSTI-3991215) F82H-IEA 500 C & 450 C Zero-Fit Reconciliation ---
-  DI (0 H/10 He):  S slopes 50->100=0.0211, 100->150=0.0197, OLS=0.0204%/dpa (Di=18.7 dpa); f_v' OLS=0.0197%/dpa
-  TI (40 H/10 He): S slopes 50->100=0.0319, 100->150=0.0444 (jump 1.39x), OLS=0.0381%/dpa; f_v' OLS=0.0360%/dpa
-  DI 500C  50 dpa : beta=1.89, nu=0.40 | CaseA(STEM)=0.0277%/dpa | CaseB(Chang)=0.0388%/dpa
-  DI 500C 100 dpa : beta=2.11, nu=0.22 | CaseA(STEM)=0.0250%/dpa | CaseB(Chang)=0.0397%/dpa
-  DI 500C 150 dpa : beta=4.86, nu=0.41 | CaseA(STEM)=0.0129%/dpa | CaseB(Chang)=0.0276%/dpa
-  TI 500C  50 dpa : beta=1.61, nu=0.31 | CaseA(STEM)=0.0335%/dpa | CaseB(Chang)=0.0445%/dpa
-  TI 500C 100 dpa : beta=1.11, nu=0.23 | CaseA(STEM)=0.0464%/dpa | CaseB(Chang)=0.0544%/dpa
-  TI 500C 150 dpa : beta=2.92, nu=0.29 | CaseA(STEM)=0.0231%/dpa | CaseB(Chang)=0.0384%/dpa
-  DI 450C  50 dpa : beta=1.82, nu=0.20 | CaseA(STEM)=0.0193%/dpa | CaseB(Chang)=0.0312%/dpa
-  TI 450C  50 dpa : beta=1.36, nu=0.20 | CaseA(STEM)=0.0426%/dpa | CaseB(Chang)=0.0534%/dpa
-  TI80 450C 50dpa : beta=2.37, nu=0.18 | CaseA(STEM)=0.0067%/dpa | CaseB(Chang)=0.0140%/dpa
-  50-150 dpa mean: DI CaseA=0.0227 (obs 0.0197), TI CaseA=0.0373 (obs 0.0360), TI/DI=1.65x (obs 1.82x)
-  50-150 dpa mean: DI CaseB(Chang)=0.0364, TI CaseB(Chang)=0.0479, TI/DI=1.31x
-  TI 50->100 dpa sink jump: pred(CaseA)=1.39x vs obs=1.39x
-  450 C 40H/DI ratio: pred(CaseA)=2.20x vs obs=2.15x
-  450 C 80H/DI ratio: pred(CaseA)=0.35x, pred(CaseB)=0.45x vs obs=0.55x
+--- Table 1B: Proved Algebraic Upper Bounds vs. Conditioned Ceilings f_v',max^(B) (%/dpa) ---
+    [R_sup evaluated at B_d=0.020; varies <=0.001 across B_d in [0.015, 0.030]]
+Tier / Regime (beta, nu)               | R_sup(B) | R_sup(A) | c(.00495) | c(.00660) | c(.00800) | c(.01200)
+[PROVED] Zero-sink (0.000, 0.000)      |   1.0000 |   1.0000 |    0.1228 |    0.1634 |    0.1976 |    0.2956
+[PROVED] GB-only   (0.000, 0.048)      |   0.9546 |   0.9546 |    0.1172 |    0.1560 |    0.1887 |    0.2822
+[PROVED] Cor.1b lo kd=2.5 (0.032,.048) |   0.9403 |   0.9262 |    0.1155 |    0.1536 |    0.1858 |    0.2780
+[PROVED] Cor.1b hi kd=2.5 (0.167,.048) |   0.8863 |   0.8245 |    0.1088 |    0.1448 |    0.1752 |    0.2622
+[PROVED] Cor.1b lo kd=0.45(0.180,.267) |   0.7399 |   0.6932 |    0.0908 |    0.1209 |    0.1463 |    0.2190
+[PROVED] Cor.1b hi kd=0.45(0.928,.267) |   0.5915 |   0.4582 |    0.0726 |    0.0966 |    0.1170 |    0.1752
+[COND-ODE] High-kd ODE (0.330, 0.048)  |   0.8301 |   0.7277 |    0.1019 |    0.1356 |    0.1641 |    0.2456
+[COND-EMP] DuET STEM  (0.640, 0.050)   |   0.7426 |   0.5941 |    0.0911 |    0.1213 |    0.1469 |    0.2199
+[COND-EMP] MIBL TI 100(1.110, 0.230)   |   0.5773 |   0.4298 |    0.0708 |    0.0943 |    0.1142 |    0.1711
+[COND-EMP] MIBL TI avg(1.800, 0.270)   |   0.4855 |   0.3279 |    0.0595 |    0.0793 |    0.0961 |    0.1439
+[COND-EMP] MIBL DI avg(2.740, 0.320)   |   0.4023 |   0.2482 |    0.0493 |    0.0657 |    0.0796 |    0.1193
+[COND-EMP] MIBL TI 150(2.920, 0.290)   |   0.3964 |   0.2393 |    0.0486 |    0.0648 |    0.0784 |    0.1176
+[COND-EMP] MIBL DI 150(4.860, 0.410)   |   0.2958 |   0.1608 |    0.0363 |    0.0483 |    0.0586 |    0.0878
+
+--- Table 2: Clowers & Was (OSTI-3991215) F82H-IEA Side-by-Side Case A vs. Case B Audit ---
+  Observed 50-150 dpa OLS: DI S'=0.0204, fv'=0.0197%/dpa; TI S'=0.0381, fv'=0.0360%/dpa (TI/DI=1.82x; TI (100->150)/(50->100) interval ratio: fv'=1.34x, S'=1.39x)
+  DuET STEM calibration check (kd=2.5, kb=1.6, kv=1.6, fv'=0.083%/dpa, kn=0):
+    Case A fit (gs=1.0): Bd=0.0206 (eta*Bd=0.00680) [matches OSTI-2417874 Table 6 Bd=0.020]
+    Case B fit (gs=1.0): Bd=0.0148 (eta*Bd=0.00488) [factor 1.39x lower; close to Chang 0.015]
+    Case B fit (gs=0.9): Bd=0.0164 (eta*Bd=0.00543)
+
+  Condition        | beta | CaseA(STEM) | CaseB(STEM) | CaseB(Chang) | CaseB(Refit) | CaseA(Chang)
+  DI 500C  50 dpa  | 1.89 |      0.0277 |      0.0517 |       0.0388 |       0.0383 |       0.0208
+  DI 500C 100 dpa  | 2.11 |      0.0250 |      0.0528 |       0.0397 |       0.0391 |       0.0188
+  DI 500C 150 dpa  | 4.86 |      0.0129 |      0.0368 |       0.0276 |       0.0272 |       0.0097
+  TI 500C  50 dpa  | 1.61 |      0.0335 |      0.0592 |       0.0445 |       0.0439 |       0.0251
+  TI 500C 100 dpa  | 1.11 |      0.0464 |      0.0724 |       0.0544 |       0.0536 |       0.0349
+  TI 500C 150 dpa  | 2.92 |      0.0231 |      0.0512 |       0.0384 |       0.0379 |       0.0173
+  DI 450C  50 dpa  | 1.82 |      0.0193 |      0.0416 |       0.0312 |       0.0308 |       0.0145
+  TI 450C  50 dpa  | 1.36 |      0.0426 |      0.0711 |       0.0534 |       0.0527 |       0.0320
+  TI80 450C 50dpa  | 2.37 |      0.0067 |      0.0187 |       0.0140 |       0.0138 |       0.0050
+
+  50-150 dpa Trapezoidal Means & Ratios (at fixed g_s = 0.90):
+    CaseA(STEM)  : DI=0.0227 (1.15x obs), TI=0.0373 (1.04x obs), TI/DI=1.65x, TI 100/50 pt=1.39x (int=0.87x), 450C 40H/DI=2.20x, 80H/DI=0.35x
+    CaseB(STEM)  : DI=0.0485 (2.46x obs), TI=0.0638 (1.77x obs), TI/DI=1.31x, TI 100/50 pt=1.22x (int=0.94x), 450C 40H/DI=1.71x, 80H/DI=0.45x
+    CaseB(Chang) : DI=0.0364 (1.85x obs), TI=0.0479 (1.33x obs), TI/DI=1.31x, TI 100/50 pt=1.22x (int=0.94x), 450C 40H/DI=1.71x, 80H/DI=0.45x
+    CaseB(Refit) : DI=0.0359 (1.82x obs), TI=0.0472 (1.31x obs), TI/DI=1.31x, TI 100/50 pt=1.22x (int=0.94x), 450C 40H/DI=1.71x, 80H/DI=0.45x
+    CaseA(Chang) : DI=0.0170 (0.86x obs), TI=0.0280 (0.78x obs), TI/DI=1.65x, TI 100/50 pt=1.39x (int=0.87x), 450C 40H/DI=2.20x, 80H/DI=0.35x
+
+  Physical discrepancy diagnostics for Case A vs. Case B in MIBL:
+    (1) Implied bubble growth fb' in Case A(STEM): DI=0.0653, TI=0.0665%/dpa (~75-160x larger than measured ~0.00045-0.00080%/dpa in OSTI-3991215 Fig. 20b3)
+    (2) Self-consistent pure-matrix bulk recombination (calibrated to DuET g_s=0.90 at k_tot=5.70e15 m^-2):
+        [DuET nominal 2e-3 dpa/s] E_m,eff=0.940 eV => fusion FW g_s=0.994-0.999; MIBL g_s=0.564-0.759
+          CaseB(Chang, sc-gs): DI=0.0286, TI=0.0356%/dpa (TI/DI=1.24x)
+          CaseB(Refit, sc-gs): DI=0.0314, TI=0.0390%/dpa (TI/DI=1.24x)
+        [MIBL-matched 1e-3 dpa/s] E_m,eff=0.986 eV => fusion FW g_s=0.988-0.999; MIBL g_s=0.449-0.649
+          CaseB(Chang, sc-gs): DI=0.0241, TI=0.0294%/dpa (TI/DI=1.22x)
+          CaseB(Refit, sc-gs): DI=0.0264, TI=0.0322%/dpa (TI/DI=1.22x)
+    (3) Additive Eq.(2) loss Delta_loss=3.5e-04 (IIE + 500C thermal emission) on CaseB(Chang, gs=0.90):
+        DI=0.0230, TI=0.0340%/dpa, raising TI/DI from 1.31x to 1.48x (obs 1.82x)
 
 --- Table 3: 17-Condition Published Experimental Audit Against Theorem 1a Variational Ceiling ---
   He-free SI T91/HT9 (OSTI-2417873)         | beta=0.00 | obs=0.2000 | ceil(.0080)=0.1831 | ceil(.0120)=0.2740
@@ -43,7 +76,7 @@ MIBL DI 150dpa (4.86, 0.41)    |   0.2958 |   0.1608 |  1.84 |       0.0363 |   
   MIBL TI 40H F82H 50-150 dpa (3991215)     | beta=1.80 | obs=0.0360 | ceil(.0080)=0.0961 | ceil(.0120)=0.1439
   MIBL TI 80H F82H 450 C (3991215)          | beta=2.37 | obs=0.0080 | ceil(.0080)=0.0903 | ceil(.0120)=0.1353
   Odette SIR 1200 nm DII zone (3009427)     | beta=1.60 | obs=0.0033 | ceil(.0080)=0.1131 | ceil(.0120)=0.1694
-  Odette SIR 1700 nm peak zone (3009427)    | beta=0.20 | obs=0.0270 | ceil(.0080)=0.1725 | ceil(.0120)=0.2581
+  Odette SIR 1700 nm peak* (3009427)        | beta=0.20 | obs=0.0270 | ceil(.0080)=0.1725 | ceil(.0120)=0.2581
   HFIR ISHI E97 22 He/dpa (OSTI-2417873)    | beta=1.00 | obs=0.0170 | ceil(.0080)=0.1290 | ceil(.0120)=0.1933
   HFIR ISHI E97 50 He/dpa (OSTI-2417873)    | beta=1.67 | obs=0.0340 | ceil(.0080)=0.1093 | ceil(.0120)=0.1638
   Woodley T91 0 He 50-150 dpa (1850450)     | beta=0.00 | obs=0.0058 | ceil(.0080)=0.1706 | ceil(.0120)=0.2553
@@ -51,69 +84,92 @@ MIBL DI 150dpa (4.86, 0.41)    |   0.2958 |   0.1608 |  1.84 |       0.0363 |   
   Woodley T91 4.0 He 50-150 dpa (1850450)   | beta=7.89 | obs=0.0005 | ceil(.0080)=0.0478 | ceil(.0120)=0.0717
   Woodley HT9 0 He 188 dpa (1850450)        | beta=0.00 | obs=0.0350 | ceil(.0080)=0.1678 | ceil(.0120)=0.2511
   Woodley HT9 4.0 He 188 dpa (1850450)      | beta=1.57 | obs=0.0130 | ceil(.0080)=0.1028 | ceil(.0120)=0.1540
-[PASS] 13/13 gas-bearing RAFM/FM datasets strictly below calibrated ceil(.0080); all 17/17 consistent with published corner ceil(.0120) (within Table 4 1-He error bar 0.29+-0.04).
+[PASS] 13/13 gas-bearing RAFM/FM datasets strictly below calibrated ceil(.0080); all 17/17 consistent with published corner ceil(.0120) (*SIR beta assumed).
 
---- Corollary 1b: Exact Helium Hard-Sphere Packing Lower Bound on k_b (T=500 C, dg=0.2122 nm) ---
-  r_c*=2.5 nm, y_max=0.494, C_He,b=200 appm => k_b >=  0.81 x 10^14 m^-2
-  r_c*=2.0 nm, y_max=0.494, C_He,b=200 appm => k_b >=  1.27 x 10^14 m^-2
-  r_c*=2.0 nm, y_max=0.400, C_He,b=300 appm => k_b >=  2.35 x 10^14 m^-2
-  r_c*=1.5 nm, y_max=0.400, C_He,b=300 appm => k_b >=  4.17 x 10^14 m^-2
-  r_c*=2.0 nm, y_max=0.494, C_He,b=500 appm => k_b >=  3.17 x 10^14 m^-2
-[PASS] Theorem 1 & Corollary 1b verified.
-
-==============================================================================
-THEOREM 2: EXACT CLOSED-FORM TRANSIENT ODE, REALIZABILITY & SIR RESOLUTION
-==============================================================================
+====================================================================================
+THEOREM 2: CLOSED-FORM ODE, REALIZABILITY, SIR SENSITIVITY & COUPLED DYNAMIC ODE
+====================================================================================
 [PASS] Closed-form ODE vs RK45 max error over [0, 200] dpa: 3.59e-12
-[PASS] Universal 80%-plateau sink ratio u+/u- >= 6.854 => volume-fraction ratio >= 322.0x
-  Dec 2024 SIR 1700 nm (geom-mean Nv=1.08e21 m^-3, Chang eta*Bd=0.00495, gs=0.90):
-    Predicted f_v(280 dpa) = 7.44% (obs: 7.5 +- 1.3%), u/u* = 0.113
-  OSTI-2417873 Table 4 Case 1 (Nv=2.7e21, kd=1.55e15, kb=0, Chang eta*Bd=0.00495):
+[PASS] Universal 80%-plateau sink ratio u+/u- >= 6.854 => volume-fraction ratio >= 321.99x (exact min 321.997x)
+
+--- Table 4A: Dec 2024 SIR (1700 nm, obs f_v = 7.5 +- 1.3%, measured geom-mean N_v = 1.08e21 m^-3) ---
+    [Plausible-parameter sensitivity across UNMEASURED k_d, k_b, eta*B_d, g_s, Delta D; NOT a zero-fit prediction]
+  Assumed SIR parameter case                              | f_v (%) | u/u*  | N_v,crit (1e21)
+  Assumed base (kd=2.5, kb=0.2 [b=0.08], Chang, 280)      |   7.44% | 0.113 |        5.75e21
+  Consistent b=0.20 (kd=2.5, kb=0.5, Chang, 280)          |   6.53% | 0.103 |        6.19e21
+  Zero bubbles (kd=2.5, kb=0.0 [b=0.00], Chang, 280)      |   8.18% | 0.121 |        5.44e21
+  STEM eta*Bd=0.0066 (kd=2.5, kb=0.2 [b=0.08], 280)       |  11.05% | 0.129 |        5.77e21
+  STEM eta*Bd=0.0066 (kd=2.5, kb=0.5 [b=0.20], 280)       |   9.72% | 0.118 |        6.21e21
+  He-free eta*Bd=0.0080 (kd=2.5, kb=0.2 [b=0.08], 280)    |  14.35% | 0.140 |        5.78e21
+  Mid kd=1.5e15 (kb=0.2 [b=0.13], Chang, 280)             |  11.55% | 0.208 |        2.88e21
+  Low kd=1.0e15 (kb=0.2 [b=0.20], Chang, 280)             |  14.65% | 0.318 |        1.72e21
+  Low kd=1.0e15 (kb=0.08 [b=0.08], Chang, 280)            |  16.16% | 0.344 |        1.60e21
+  Low Delta D=240 dpa (dpa_i=80, base)                    |   5.99% | 0.105 |        5.75e21
+  High Delta D=320 dpa (dpa_i=0, base)                    |   8.97% | 0.121 |        5.75e21
+  No recomb g_s=1.00 (base)                               |   8.62% | 0.119 |        5.75e21
+  Sample M15 low N_v=0.59e21 (base)                       |   4.50% | 0.064 |        5.75e21
+  Sample A15 high N_v=2.92e21 (base)                      |  15.00% | 0.278 |        5.75e21
+  Case A (kd=2.5, kb=0.5 [b=0.20], Chang, 280)            |   5.18% | 0.088 |        7.06e21
+
+  Published-input check vs. OSTI-2417873 Table 4 Case 1 (N_v=2.7e21, k_d=1.55e15, k_b=0, Chang eta*Bd=0.00495):
     Delta= 33 dpa: Closed-form ODE =  1.58% vs Yamamoto Eq.(3) =  1.19% (diff = +0.39%)
     Delta= 83 dpa: Closed-form ODE =  5.29% vs Yamamoto Eq.(3) =  5.02% (diff = +0.27%)
     Delta=133 dpa: Closed-form ODE =  9.59% vs Yamamoto Eq.(3) =  9.10% (diff = +0.50%)
     Delta=183 dpa: Closed-form ODE = 14.23% vs Yamamoto Eq.(3) = 14.40% (diff = -0.17%)
 
---- Table 4: Realizability Threshold N_v,crit (f_v,lim=10%) & Transient Duration Delta D_80 ---
-  Fusion 400-425 C (kd=2.0e15, b=0.8)     | Nv_crit(B/A)=5.94/ 9.19e21 (YES) | dD80_B=[  2.5,  28.3] (fv=[0.22, 1.57]%) | dD80_A=[  7.7,  88.1]
-  Fusion 425-475 C (kd=1.2e15, b=1.0)     | Nv_crit(B/A)=3.09/ 5.12e21 (YES) | dD80_B=[  0.9,  18.8] (fv=[0.07, 0.96]%) | dD80_A=[  3.3,  69.4]
-  Fusion 425-475 C (kd=0.5e15, b=1.8)     | Nv_crit(B/A)=1.18/ 2.39e21 (YES) | dD80_B=[  0.6,  14.3] (fv=[0.03, 0.56]%) | dD80_A=[  3.4,  87.6]
-  Fusion 475-500 C (kd=0.5e15, b=1.5)     | Nv_crit(B/A)=1.10/ 2.05e21 (YES) | dD80_B=[  0.5,  11.7] (fv=[0.03, 0.48]%) | dD80_A=[  2.2,  57.9]
+--- Table 4B: Realizability Threshold N_v,crit (f_v,lim=10%) & Transient Duration Delta D_80 ---
+  Fusion 400-425 C (kd=2.0e15, b=0.80)    | Nv_crit(B/A)=5.94/ 9.19e21 (YES) | dD80_B=[  2.5,  28.3] (fv=[0.22, 1.57]%) | dD80_A=[  7.7,  88.1]
+  Fusion 425-475 C (kd=1.2e15, b=1.00)    | Nv_crit(B/A)=3.09/ 5.12e21 (YES) | dD80_B=[  0.9,  18.8] (fv=[0.07, 0.96]%) | dD80_A=[  3.3,  69.4]
+  Fusion 425-475 C (kd=0.5e15, b=1.80)    | Nv_crit(B/A)=1.18/ 2.39e21 (YES) | dD80_B=[  0.6,  14.3] (fv=[0.03, 0.56]%) | dD80_A=[  3.4,  87.6]
+  Fusion 475-500 C (kd=0.5e15, b=1.50)    | Nv_crit(B/A)=1.10/ 2.05e21 (YES) | dD80_B=[  0.5,  11.7] (fv=[0.03, 0.48]%) | dD80_A=[  2.2,  57.9]
   Fusion 500 C DuET (kd=2.5e15, b=0.64)   | Nv_crit(B/A)=7.69/11.11e21 (YES) | dD80_B=[  4.8,  22.8] (fv=[0.46, 1.34]%) | dD80_A=[ 12.6,  59.7]
-  Dec 2024 SIR 1700nm (kd=2.5e15, b=0.2)  | Nv_crit(B/A)=6.21/ 7.08e21 (NO ) | dD80_B=[405.2,16039.3] (fv=[45.16,1106.17]%) | dD80_A=[575.1,22767.7]
+  SIR 1700nm* (kd=2.5e15, b=0.08)         | Nv_crit(B/A)=5.77/ 6.10e21 (NO ) | dD80_B=[332.4,13157.2] (fv=[39.00,955.16]%) | dD80_A=[385.1,15245.9]
+  SIR 1700nm* (kd=2.5e15, b=0.20)         | Nv_crit(B/A)=6.21/ 7.08e21 (NO ) | dD80_B=[405.2,16039.3] (fv=[45.16,1106.17]%) | dD80_A=[575.1,22767.7]
   He-free SI T91/HT9 (kd=1.55e15, b=0)    | Nv_crit(B/A)=2.78/ 2.78e21 (NO ) | dD80_B=[ 89.5, 144.6] (fv=[10.60,10.60]%) | dD80_A=[ 89.5, 144.6]
 
---- Coupled Dynamic (f_v(D), k_b(D)) ODE Verification (10 appm He/dpa, 450 C, eta*Bd=0.0066) ---
-  [MIBL-like low-kd (45H/10He)]
-    D= 50: beta=1.31, fv= 3.37%, S= 3.49%, fv'=0.0879%/dpa <= ceilB=0.0881, S'=0.0942%/dpa
-    D=100: beta=1.58, fv= 7.58%, S= 8.21%, fv'=0.0809%/dpa <= ceilB=0.0830, S'=0.0948%/dpa
-    D=150: beta=1.79, fv=11.50%, S=13.00%, fv'=0.0762%/dpa <= ceilB=0.0796, S'=0.0973%/dpa
-    D=200: beta=1.97, fv=15.22%, S=17.95%, fv'=0.0726%/dpa <= ceilB=0.0769, S'=0.1010%/dpa
-    Engineering S' 50-200 dpa half-spread: +-3.5%
-  [Mid-kd fusion FW (45H/10He)]
-    D= 50: beta=0.52, fv= 4.43%, S= 4.63%, fv'=0.1214%/dpa <= ceilB=0.1215, S'=0.1329%/dpa
-    D=100: beta=0.62, fv=10.39%, S=11.59%, fv'=0.1168%/dpa <= ceilB=0.1178, S'=0.1454%/dpa
-    D=150: beta=0.69, fv=16.11%, S=19.21%, fv'=0.1124%/dpa <= ceilB=0.1152, S'=0.1598%/dpa
-    D=200: beta=0.75, fv=21.64%, S=27.62%, fv'=0.1088%/dpa <= ceilB=0.1131, S'=0.1772%/dpa
-    Engineering S' 50-200 dpa half-spread: +-14.3%
-  [DuET-like high-kd (10He)]
-    D= 50: beta=0.33, fv= 4.18%, S= 4.36%, fv'=0.1351%/dpa <= ceilB=0.1357, S'=0.1472%/dpa
-    D=100: beta=0.37, fv=10.89%, S=12.22%, fv'=0.1325%/dpa <= ceilB=0.1335, S'=0.1668%/dpa
-    D=150: beta=0.41, fv=17.42%, S=21.09%, fv'=0.1286%/dpa <= ceilB=0.1318, S'=0.1885%/dpa
-    D=200: beta=0.43, fv=23.76%, S=31.16%, fv'=0.1251%/dpa <= ceilB=0.1305, S'=0.2153%/dpa
-    Engineering S' 50-200 dpa half-spread: +-18.8%
-[PASS] Theorem 2 closed-form ODE, realizability criterion, SIR check & dynamic ceiling verified.
+--- Table 4C: Coupled Dynamic (f_v(D), k_b(D)) ODE Verification & Reconciled Ceilings ---
+  [MIBL-like low-kd (45H/10He, STEM .0066)] (proved Cor.1b pack ceil = 0.1209%/dpa, S' half-spread +-3.5%)
+    D= 50: rb=0.94nm, beta=1.31, fv= 3.37%, S= 3.49%, fv'=0.0879 <= ceilB(beta)=0.0881, S'=0.0942%/dpa
+    D=100: rb=1.13nm, beta=1.58, fv= 7.58%, S= 8.21%, fv'=0.0809 <= ceilB(beta)=0.0830, S'=0.0948%/dpa
+    D=150: rb=1.28nm, beta=1.79, fv=11.50%, S=13.00%, fv'=0.0762 <= ceilB(beta)=0.0796, S'=0.0973%/dpa
+    D=200: rb=1.41nm, beta=1.97, fv=15.22%, S=17.95%, fv'=0.0726 <= ceilB(beta)=0.0769, S'=0.1010%/dpa
+  [Mid-kd fusion FW (45H/10He, STEM .0066)] (proved Cor.1b pack ceil = 0.1443%/dpa, S' half-spread +-14.3%)
+    D= 50: rb=0.83nm, beta=0.52, fv= 4.43%, S= 4.63%, fv'=0.1214 <= ceilB(beta)=0.1215, S'=0.1329%/dpa
+    D=100: rb=0.98nm, beta=0.62, fv=10.39%, S=11.59%, fv'=0.1168 <= ceilB(beta)=0.1178, S'=0.1454%/dpa
+    D=150: rb=1.09nm, beta=0.69, fv=16.11%, S=19.21%, fv'=0.1124 <= ceilB(beta)=0.1152, S'=0.1598%/dpa
+    D=200: rb=1.19nm, beta=0.75, fv=21.64%, S=27.62%, fv'=0.1088 <= ceilB(beta)=0.1131, S'=0.1772%/dpa
+  [DuET-like high-kd (50% ret, STEM .0066)] (proved Cor.1b pack ceil = 0.1536%/dpa, S' half-spread +-18.8%)
+    D= 50: rb=0.70nm, beta=0.33, fv= 4.18%, S= 4.36%, fv'=0.1351 <= ceilB(beta)=0.1357, S'=0.1472%/dpa
+    D=100: rb=0.79nm, beta=0.37, fv=10.89%, S=12.22%, fv'=0.1325 <= ceilB(beta)=0.1335, S'=0.1668%/dpa
+    D=150: rb=0.86nm, beta=0.41, fv=17.42%, S=21.09%, fv'=0.1286 <= ceilB(beta)=0.1318, S'=0.1885%/dpa
+    D=200: rb=0.92nm, beta=0.43, fv=23.76%, S=31.16%, fv'=0.1251 <= ceilB(beta)=0.1305, S'=0.2153%/dpa
+  [DuET-like high-kd (50% ret, Chang .00495)] (proved Cor.1b pack ceil = 0.1155%/dpa, S' half-spread +-13.8%)
+    D= 50: rb=0.70nm, beta=0.33, fv= 3.07%, S= 3.16%, fv'=0.1005 <= ceilB(beta)=0.1018, S'=0.1069%/dpa
+    D=100: rb=0.80nm, beta=0.38, fv= 8.10%, S= 8.81%, fv'=0.0999 <= ceilB(beta)=0.1001, S'=0.1183%/dpa
+    D=150: rb=0.88nm, beta=0.41, fv=13.03%, S=14.99%, fv'=0.0976 <= ceilB(beta)=0.0988, S'=0.1290%/dpa
+    D=200: rb=0.94nm, beta=0.44, fv=17.86%, S=21.74%, fv'=0.0953 <= ceilB(beta)=0.0977, S'=0.1412%/dpa
+  [DuET-like high-kd (50% ret, 0.20 .0080)] (proved Cor.1b pack ceil = 0.1858%/dpa, S' half-spread +-23.5%)
+    D= 50: rb=0.69nm, beta=0.33, fv= 5.13%, S= 5.41%, fv'=0.1642 <= ceilB(beta)=0.1644, S'=0.1824%/dpa
+    D=100: rb=0.78nm, beta=0.37, fv=13.24%, S=15.26%, fv'=0.1595 <= ceilB(beta)=0.1618, S'=0.2119%/dpa
+    D=150: rb=0.85nm, beta=0.40, fv=21.08%, S=26.71%, fv'=0.1542 <= ceilB(beta)=0.1599, S'=0.2476%/dpa
+    D=200: rb=0.90nm, beta=0.43, fv=28.67%, S=40.20%, fv'=0.1497 <= ceilB(beta)=0.1583, S'=0.2943%/dpa
+  [DuET-like (Odette gam=1.8, 100%ret, 13.4He)] (proved Cor.1b pack ceil = 0.1536%/dpa, S' half-spread +-16.7%)
+    D= 50: rb=1.09nm, beta=0.51, fv= 3.86%, S= 4.01%, fv'=0.1252 <= ceilB(beta)=0.1268, S'=0.1355%/dpa
+    D=100: rb=1.28nm, beta=0.60, fv=10.08%, S=11.21%, fv'=0.1228 <= ceilB(beta)=0.1230, S'=0.1519%/dpa
+    D=150: rb=1.42nm, beta=0.67, fv=16.12%, S=19.22%, fv'=0.1190 <= ceilB(beta)=0.1203, S'=0.1692%/dpa
+    D=200: rb=1.54nm, beta=0.73, fv=21.99%, S=28.19%, fv'=0.1156 <= ceilB(beta)=0.1181, S'=0.1900%/dpa
+[PASS] Theorem 2 closed-form ODE, realizability, SIR sensitivity & reconciled dynamic ODE verified.
 
-==============================================================================
+====================================================================================
 THEOREM 3: EXACT EOS-INVARIANT CRITICAL-BUBBLE SCALING & H-SYNERGY TURNOVER
-==============================================================================
+====================================================================================
   Ideal Gas         : rc0=0.559 nm, mc0= 210.4 | r1/r0=0.726141, m1/m0=0.382880 | dimless |f|=3.3e-16, |r*df/dr|=0.0e+00
   Carnahan-Starling : rc0=0.702 nm, mc0=  62.0 | r1/r0=0.726141, m1/m0=0.382880 | dimless |f|=0.0e+00, |r*df/dr|=8.3e-11
   Van der Waals     : rc0=0.733 nm, mc0=  51.0 | r1/r0=0.726141, m1/m0=0.382880 | dimless |f|=0.0e+00, |r*df/dr|=1.7e-10
   3-Term HS Virial  : rc0=0.687 nm, mc0=  66.2 | r1/r0=0.726141, m1/m0=0.382880 | dimless |f|=0.0e+00, |r*df/dr|=8.3e-11
 [PASS] Exact EOS invariance verified across 4 EOSs (Ideal Gas overestimates m_c* by 3.39x vs Carnahan-Starling).
 
---- Table 5: Non-Monotonic H-Synergy Incubation Competition (Clowers & Was OSTI-3000876 Table 5 & 3991215 Fig. 19) ---
+--- Table 5: Non-Monotonic H-Synergy Incubation Competition (OSTI-3000876 Table 5 & OSTI-3991215 Fig. 19) ---
   450 C, 40 H/dpa (calc dgam=-0.30)  | g/g0=0.876 | mc*/mc0*=0.671 | Nb/Nb0=1.25 | Di/Di0=0.839 | kb_min_fac=1.30 | S_obs/S0=2.145
   450 C, 80 H/dpa (calc dgam=-0.43)  | g/g0=0.822 | mc*/mc0*=0.555 | Nb/Nb0=2.33 | Di/Di0=1.294 | kb_min_fac=1.48 | S_obs/S0=0.552
   500 C, 40 H/dpa 50dpa (calc=-0.64) | g/g0=0.734 | mc*/mc0*=0.396 | Nb/Nb0=1.51 | Di/Di0=0.599 | kb_min_fac=1.85 | S_obs/S0=1.613
@@ -121,33 +177,35 @@ THEOREM 3: EXACT EOS-INVARIANT CRITICAL-BUBBLE SCALING & H-SYNERGY TURNOVER
   500 C, 40 H/dpa 150dpa(calc=-0.52) | g/g0=0.784 | mc*/mc0*=0.482 | Nb/Nb0=1.25 | Di/Di0=0.603 | kb_min_fac=1.63 | S_obs/S0=1.810
   500 C, 40 H/dpa 150dpa(EELS=-0.68) | g/g0=0.718 | mc*/mc0*=0.370 | Nb/Nb0=1.25 | Di/Di0=0.462 | kb_min_fac=1.94 | S_obs/S0=1.810
   500 C, 80 H/dpa 50dpa (calc=-0.99) | g/g0=0.589 | mc*/mc0*=0.205 | Nb/Nb0=2.13 | Di/Di0=0.436 | kb_min_fac=2.88 | S_obs/S0=0.560
-[PASS] Theorem 3 quantitatively reproduces the 450 C 40->80 H/dpa non-monotonic turnover (0.839 < 1 -> 1.294 > 1).
+[PASS] Theorem 3 reproduces the 450 C 40->80 H/dpa non-monotonic turnover (0.839 < 1 -> 1.294 > 1).
 
-==============================================================================
+====================================================================================
 THEOREM 4: DYNAMIC H-RETENTION SHIFT & UNIFIED 400-500 C FUSION RAFM BOUNDS
-==============================================================================
+====================================================================================
   H-generation flux ratio (MIBL 40 H/dpa @ 1e-3 vs FW 47.5 H/dpa @ 5e-7): 1684.2x (ln = 7.429)
   Effective enthalpy from 37x EELS drop (500->550 C, OSTI-3000876 Table 3): 3.96 eV
-  Trap Energy E_tot (eV)       | Ion 500C -> Fus  | Ion 550C -> Fus  | tau(400/450/500 C) [s]
-  Pure Fe-He MD (0.75+0.055)   |         205.6 C |         224.3 C | 1.1e-07 / 4.1e-08 / 1.8e-08
-  Mid DFT Cr/W  (1.05+0.055)   |         260.8 C |         284.2 C | 1.9e-05 / 5.0e-06 / 1.6e-06
-  Max DFT 1ML Ta (1.311+0.055) |         294.4 C |         320.8 C | 1.7e-03 / 3.3e-04 / 8.0e-05
-  Max DFT + He   (1.40+0.055)  |         303.8 C |         331.1 C | 7.8e-03 / 1.4e-03 / 3.1e-04
-  Empirical EELS (3.96 eV)     |         414.2 C |         453.4 C | 4.8e+16 / 4.3e+14 / 7.0e+12
-[PASS] Dynamic H-retention shift verified: single-atom DFT H shifts < 325 C; even EELS 3.96 eV collapses above ~454 C.
+  Trap Energy E_tot (eV)          | Ion 500C -> Fus  | Ion 550C -> Fus  | tau(400/450/500 C) [s]
+  Pure Fe-He MD (0.75+0.055)      |         205.6 C |         224.3 C | 1.1e-07 / 4.1e-08 / 1.8e-08
+  Mid DFT Cr/W  (1.05+0.055)      |         260.8 C |         284.2 C | 1.9e-05 / 5.0e-06 / 1.6e-06
+  Max DFT (100) Ta (1.311+0.055)  |         294.4 C |         320.8 C | 1.7e-03 / 3.3e-04 / 8.0e-05
+  DFT (100)+He ~0.1eV(1.40+.055)  |         303.8 C |         331.1 C | 7.8e-03 / 1.4e-03 / 3.1e-04
+  Exploratory (110) (1.60+0.055)  |         322.0 C |         351.2 C | 2.5e-01 / 3.4e-02 / 6.1e-03
+  Empirical EELS (3.96 eV)        |         414.2 C |         453.4 C | N/A (effective multi-H slope)
+[PASS] Dynamic H-retention shift verified: single-atom DFT H shifts < 355 C (<=331 C at 1.40 eV); EELS 3.96 eV collapses > 453.4 C.
 
---- Table 6: Fusion RAFM Cumulative Swelling S(D) Envelope vs Yamamoto & Odette (2023, 500 C) ---
-Dose  | YO23 Nom [Low, High]    | Ours Calib [Low, Nom, Hi-STEM, Hi-0.20]   | Worst-Case Corner
- 50   |  1.21% [ 0.34,  2.87%]   | [ 0.25%,  3.40%,  5.35%,  6.67%]          | 10.87%
-100   |  5.28% [ 2.19,  9.60%]   | [ 1.13%,  8.97%, 12.55%, 15.73%]          | 26.08%
-150   | 10.01% [ 4.36, 17.57%]   | [ 2.21%, 15.23%, 20.74%, 26.33%]          | 45.57%
-200   | 16.82% [ 7.06, 31.47%]   | [ 3.41%, 22.20%, 30.08%, 38.83%]          | 71.46%
+--- Table 6: Conditional Cumulative Swelling S(D) vs. Yamamoto & Odette (2023, 500 C) ---
+    [Note: 'Lo' uses Case A high-beta empirical MIBL-DI lower benchmark (~0.017-0.020%/dpa); all other cols use Case B]
+Dose | YO23 Nom [Lo, Hi]     | Cond. Emp-beta [Lo*, Nom, Hi66, Hi80]   | Dyn-ODE (b=.33-.43) [.0066/.0080] | Worst(b=.64/.032)
+ 50  |  1.21% [0.34, 2.87%] | [0.25%,  3.40%,  5.35%,  6.67%]        |   4.36% /   5.41%                 | 10.90% / 14.53%
+100  |  5.28% [2.19, 9.60%] | [1.13%,  8.97%, 12.55%, 15.73%]        |  12.22% /  15.26%                 | 26.15% / 34.74%
+150  | 10.01% [4.36,17.57%] | [2.21%, 15.23%, 20.74%, 26.33%]        |  21.09% /  26.71%                 | 45.70% / 61.98%
+200  | 16.82% [7.06,31.47%] | [3.41%, 22.20%, 30.08%, 38.83%]        |  31.16% /  40.20%                 | 71.68% / 101.17%
 
   Edge-dislocation 80% saturation dose (OSTI-2417874 Eq. 5, dpa_d=6): 9.66 dpa (95% at 18.0 dpa)
   H1 incubation bound: [3.2, 21.8] dpa; H0 incubation bound: [7.0, 26.0] dpa (<=30 dpa at 400 C)
-  Unified steady-state onset D_ss (Case B): [10, 54] dpa (nominal 20-40 dpa); Case A upper extension: <= 110 dpa
-[PASS] Theorem 4 & all unified 400-500 C numerical bounds verified.
+  Unified steady-state onset D_ss (Case B): [10, 54] dpa (nominal 20-40 dpa); Case A upper extension: <= 110 dpa H1 / <= 114 dpa H0
+[PASS] Theorem 4 & all unified 400-500 C bounds & conditional estimates verified.
 
-==============================================================================
-ALL ASSERTIONS PASSED IN 0.08 s. EXIT 0.
-==============================================================================
+====================================================================================
+ALL ASSERTIONS PASSED IN 0.11 s. EXIT 0.
+====================================================================================

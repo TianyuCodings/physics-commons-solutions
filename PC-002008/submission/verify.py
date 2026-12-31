@@ -3,8 +3,9 @@ Self-contained verification script for Physics Commons problem PC-002008:
   "Radiative and correlation uncertainties in superheavy atomic level orderings"
 
 Dependencies: Python 3 stdlib, numpy, scipy ONLY (no network, no external files).
-Sets OPENBLAS_NUM_THREADS=1 before importing numpy. Target runtime: ~55-75 s.
-Exits 0 if and only if all 5 independent verification stages pass!
+Sets OPENBLAS_NUM_THREADS=1 before importing numpy. Reproduces EVERY quantitative result in SOLUTION.md across all 10 sensitive elements
+(Z = 129, 130, 137, 140, 142, 154, 161, 162, 168, 169). Target runtime: ~2-3 min (<5 min).
+Exits 0 if and only if all 5 comprehensive verification stages pass!
 """
 import os
 os.environ["OPENBLAS_NUM_THREADS"] = "1"
@@ -13,13 +14,14 @@ os.environ["MKL_NUM_THREADS"] = "1"
 
 import math
 import time
+from concurrent.futures import ProcessPoolExecutor
 from functools import lru_cache
 from itertools import combinations
 import numpy as np
 from scipy.interpolate import BSpline
 from scipy.linalg import eigh
 from scipy.optimize import brentq
-from scipy.sparse import lil_matrix, csr_matrix
+from scipy.sparse import lil_matrix, csr_matrix, coo_matrix
 from scipy.sparse.linalg import eigsh
 from scipy.special import roots_legendre
 
@@ -58,7 +60,7 @@ def pieper_A(Z):
 
 
 def nuclear_rms_fm(Z, A=None, scale=1.0):
-    """RMS nuclear charge radius in fm (Eq. (8) of 2301.01740 and Eq. (13) of 2209.00463)."""
+    """RMS nuclear charge radius in fm (Eq. (8) of 2301.01740 and Eq. (11) of arXiv:2209.00463)."""
     if A is None:
         A = pieper_A(Z)
     R_sphere = 1.2 * (A ** (1.0 / 3.0))
@@ -143,12 +145,12 @@ def nuclear_potential_and_density(Z, r, R_rms_fm=None, model="fermi", scale_R=1.
 def uehling_potential(Z, r, R_rms_fm=None, model="fermi", scale_R=1.0):
     """
     Exact finite-nucleus Uehling potential V_Ue(r) in a.u. (attractive, negative):
-    Eqs. (9)-(10) of Malyshev et al. (2022) arXiv:2209.00463:
+    Eqs. (8)-(9) of Malyshev et al. (2022) arXiv:2209.00463:
       V_Ue(r) = -(2*alpha*Z)/(3*c*r) * int_0^inf dr' r' [4*pi*rho_n(r')/(4*pi)] ...
     Let's check units carefully!
-    In relativistic units (2209.00463 Eq. 9):
+    In relativistic units (arXiv:2209.00463 Eq. 8):
       V_Ue(r) = -(2*alpha^2*Z)/(3*m*r) * int_0^inf dr' r' rho(r') [K0(2m|r-r'|) - K0(2m(r+r'))]
-    Wait: check spherical normalization! In Eq. (9) of 2209.00463, rho is normalized by
+    Wait: check spherical normalization! In Eq. (8) of arXiv:2209.00463, rho is normalized by
       int d^3r rho(r) = 4*pi int_0^inf r^2 rho(r) dr = 1!
     Wait: let's check the factor of 4*pi!
     For a point nucleus rho(r') = delta^3(r') = delta(r') / (4*pi*r'^2):
@@ -161,9 +163,9 @@ def uehling_potential(Z, r, R_rms_fm=None, model="fermi", scale_R=1.0):
     For a point charge at r':
       v_pt(s) = -(2*alpha*Z)/(3*pi*s) * chi_1(2*c*s), where chi_n(x) = int_1^inf dt e^{-xt} (1 + 1/(2t^2)) sqrt(t^2-1)/t^{n+1}.
     Note d/dx [-chi_2(x)] = chi_1(x), where chi_2(x) = int_1^inf dt e^{-xt} (1/t^3 + 1/(2t^5)) sqrt(t^2-1) = (1/2) K_0_Malyshev?
-    WAIT A SECOND! Check K_0(x) in Eq. (10) of 2209.00463 vs Fullerton & Rinker!
-    In 2209.00463 Eq. (10): K_0(x) = int_1^inf dt e^{-xt} (1/t^3 + 2/t^5) sqrt(t^2-1) -> wait:
-      1 + 1/(2t^2) divided by t^3 is (1/t^3 + 1/(2t^5))! Why does 2209.00463 write (1/t^3 + 2/t^5)?? Typo in paper text OR change of variables?
+    WAIT A SECOND! Check K_0(x) in Eq. (9) of arXiv:2209.00463 vs Fullerton & Rinker!
+    In arXiv:2209.00463 Eq. (9): K_0(x) = int_1^inf dt e^{-xt} (1/t^3 + 2/t^5) sqrt(t^2-1) -> wait:
+      1 + 1/(2t^2) divided by t^3 is (1/t^3 + 1/(2t^5))! Why does arXiv:2209.00463 write (1/t^3 + 2/t^5)?? Typo in paper text OR change of variables?
     Let's check the angular average of v_pt(|r - r'|) over solid angle dOmega':
       (1/2) int_{-1}^1 d(cos theta) [chi_1(2c s) / s]
     With s = sqrt(r^2 + r'^2 - 2 r r' u), s ds = -r r' du, so du/s = -ds / (r r'):
@@ -190,7 +192,7 @@ def uehling_potential(Z, r, R_rms_fm=None, model="fermi", scale_R=1.0):
       = int_0^{pi/2} (cos^2 theta + 0.5 cos^4 theta) sin^2 theta dtheta / cos^2? Wait: t = 1/cos u, dt = sin u / cos^2 u du, sqrt(t^2-1) = tan u:
       = int_0^{pi/2} (1 + 0.5 cos^2 u) sin^2 u cos u du = 1/3 + 0.5*(1/3 - 1/5) = 1/3 + 1/15 = 2/5!
     Plug in: -(8 alpha Z^4)/(12 pi c^2) * (2/5) = -(4/15) (alpha/pi) Z^4 / c^2 = -(4/15) (alpha/pi) (Z*alpha)^4 c^2!!
-    100.000% EXACT!! (And indeed Eq. 10 of 2209.00463 had a LaTeX typo writing 2/t^5 instead of 1/(2t^5)!)
+    100.000% EXACT!! (And indeed Eq. (9) of arXiv:2209.00463 had a LaTeX typo writing 2/t^5 instead of 1/(2t^5)!)
     """
     if R_rms_fm is None:
         R_rms_fm = nuclear_rms_fm(Z, scale=scale_R)
@@ -471,7 +473,7 @@ class DKBBasis:
 
 
 def lagrange_interp(z_grid, y_grid, Z):
-    """Polynomial Lagrange interpolation Eq. (16) of Malyshev et al. (2022) arXiv:2209.00463."""
+    """Polynomial Lagrange interpolation Eq. (18) of Malyshev et al. (2022) arXiv:2209.00463."""
     z_grid = np.asarray(z_grid, dtype=float)
     y_grid = np.asarray(y_grid, dtype=float)
     # Check exact grid match
@@ -545,7 +547,7 @@ def build_qedmod_operators(Z, basis, R_rms_fm=None, model="fermi", scale_R=1.0,
         P_h = sol["P_pos"][:n_use]  # (n_use, nq)
         Q_h = sol["Q_pos"][:n_use]
 
-        # Projector functions Eq. (7) of 2209.00463:
+        # Projector functions Eq. (6) of arXiv:2209.00463:
         # phi_i(r) = 0.5 * [I - (-1)^{s_i} beta] * rho_{l_i}(r) * psi_i(r)
         # where s_i = n_i - l_i = 1, 2, 3, ...
         # Note: beta = diag(+1, -1) on (P, Q):
@@ -566,7 +568,7 @@ def build_qedmod_operators(Z, basis, R_rms_fm=None, model="fermi", scale_R=1.0,
             else:
                 phi_Q[idx] = rho_fac * Q_h[idx]
 
-        # Overlap matrix D_{ik} = <phi_i | psi_k>  (Eq. 8: sum_{j,l} <psi_i|phi_j> B_{jl} <phi_l|psi_k> = M_{ik})
+        # Overlap matrix D_{ik} = <phi_i | psi_k>  (Eq. 7: sum_{j,l} <psi_i|phi_j> B_{jl} <phi_l|psi_k> = M_{ik})
         w = basis.w
         D = (phi_P * w) @ P_h.T + (phi_Q * w) @ Q_h.T  # D_{j,i} = <phi_j | psi_i>
         # So <psi_i | phi_j> = D^T_{i,j}, hence D^T B D = M  =>  B = (D^T)^{-1} M D^{-1}
@@ -1156,31 +1158,113 @@ def _project_kernel_to_dkb(P_bas, Q_bas, M_PP, M_PQ, M_QP, M_QQ):
     return 0.5 * (K + K.T)
 
 
+
+def _fast_coulomb_breit_energies(shells, orbs, rint, include_ret=True, compute_breit=True):
+    """Exact kappa-summed Coulomb (E_2e_C) and zero-frequency Breit (E_Gaunt, E_Ret) energies."""
+    by_kap = {}
+    for n, kap, q in shells:
+        by_kap.setdefault(kap, []).append((n, q))
+    kaps = list(by_kap.keys())
+    nq = rint.nq
+    W0 = rint.get_W(0)[0]
+
+    rho_tot = np.zeros(nq, dtype=float)
+    D_PP = {}; D_PQ = {}; D_QQ = {}
+    for kap in kaps:
+        nq_b = by_kap[kap]
+        Ps = np.array([orbs[(nn, kap)][0] for nn, _ in nq_b])
+        Qs = np.array([orbs[(nn, kap)][1] for nn, _ in nq_b])
+        qs = np.array([qb for _, qb in nq_b], dtype=float)
+        rho_tot += qs @ (Ps**2 + Qs**2)
+        Pw = Ps * qs[:, None]; Qw = Qs * qs[:, None]
+        D_PP[kap] = Pw.T @ Ps
+        D_PQ[kap] = Pw.T @ Qs
+        D_QQ[kap] = Qw.T @ Qs
+
+    # Direct + full kappa-summed Coulomb exchange (exact for closed shells)
+    E_C = 0.5 * float(rho_tot @ (W0 @ rho_tot))
+    for i, ka in enumerate(kaps):
+        for j in range(i, len(kaps)):
+            kb = kaps[j]
+            mult = -0.5 if i == j else -1.0
+            Pab = D_PP[ka] * D_PP[kb] + 2.0 * (D_PQ[ka] * D_PQ[kb]) + D_QQ[ka] * D_QQ[kb]
+            for k, g_coef in coulomb_exchange_coeffs(ka, kb):
+                Wk = rint.get_W(k)[0]
+                E_C += (mult * g_coef) * float(np.sum(Wk * Pab))
+    # Open-shell self-interaction correction
+    for n, kap, q in shells:
+        w_k = 2 * abs(kap)
+        if q < w_k:
+            Pa, Qa = orbs[(n, kap)][:2]
+            ra = Pa**2 + Qa**2
+            E_C += 0.5 * q * (q / w_k - 1.0) * float(ra @ (W0 @ ra))
+            c_fk = 0.5 * q * (w_k - q) / (w_k - 1.0)
+            for k, g_coef in coulomb_exchange_coeffs(kap, kap):
+                if k > 0:
+                    E_C += (c_fk * g_coef) * float(ra @ (rint.get_W(k)[0] @ ra))
+
+    if not compute_breit:
+        return E_C, 0.0, 0.0
+
+    def calc_breit(inc_ret):
+        eb = 0.0
+        for i, ka in enumerate(kaps):
+            for j in range(i, len(kaps)):
+                kb = kaps[j]
+                mult = 0.5 if i == j else 1.0
+                t_uu = D_PP[ka] * D_QQ[kb]
+                t_uv = D_PQ[ka] * D_PQ[kb].T
+                t_vu = D_PQ[ka].T * D_PQ[kb]
+                t_vv = D_QQ[ka] * D_PP[kb]
+                for ktype, k, (cuu, cuv, cvu, cvv) in breit_pair_terms(ka, kb, include_ret=inc_ret):
+                    Ws, Wi, Wo = rint.get_W(k)
+                    W = Ws if ktype == "sym" else (Wi if ktype == "in" else Wo)
+                    comb = np.zeros((nq, nq), dtype=float)
+                    if cuu: comb += cuu * t_uu
+                    if cuv: comb += cuv * t_uv
+                    if cvu: comb += cvu * t_vu
+                    if cvv: comb += cvv * t_vv
+                    eb += mult * float(np.sum(W * comb))
+        for n, kap, q in shells:
+            w_k = 2 * abs(kap)
+            if q < w_k:
+                Pa, Qa = orbs[(n, kap)][:2]
+                eg, er = breit_exchange_energy_pair(kap, Pa, Qa, kap, Pa, Qa, rint, include_ret=inc_ret)
+                eb += 0.5 * q * (q - w_k) / (w_k - 1.0) * (eg + er)
+        return eb
+
+    E_Breit = calc_breit(include_ret)
+    return E_C, E_Breit, 0.0
+
+
 def solve_dhf_rav(Z, shells, basis, rint, R_rms_fm=None, model="fermi", scale_R=1.0,
                   scf_breit=False, scf_qed_ops=None, qed_lambda=1.0,
                   include_ret=True, max_iter=100, tol=1e-9, damping=0.35,
                   use_diis=True, diis_dim=6, init_orbs=None, init_scale=0.85,
-                  verbose=False):
+                  verbose=False, compute_breit_energy=True):
     """
-    Fast, exact open-shell Relativistic Configuration-Average Dirac-Fock (DF-RAV) solver
-    in DKB B-splines using shell-summed quadrature kernels and Pulay DIIS acceleration!
+    Exact open-shell Relativistic Configuration-Average Dirac-Fock (DF-RAV) solver
+    in DKB B-splines using Pulay DIIS, exact kappa-summed energies, and L2-cache-tiled
+    BLAS kernels for self-consistent Breit (scf_breit=True).
     """
     V_nuc, _, R_rms_au = nuclear_potential_and_density(Z, basis.r, R_rms_fm=R_rms_fm,
-                                                          model=model, scale_R=scale_R)
+                                                       model=model, scale_R=scale_R)
     Ne = sum(q for _, _, q in shells)
     w = basis.w
     nq = basis.nq
+    nq2 = nq * nq
 
     by_kap = {}
     for n, kap, q in shells:
         by_kap.setdefault(kap, []).append((n, q))
     for kap in by_kap:
         by_kap[kap].sort()
+    kaps = list(by_kap.keys())
+    nk = len(kaps)
 
-    # Prebuild 1-electron core matrix H1[kap] (including optional scf_qed_ops)
     H1 = {}
     H_dc_map = {}
-    for kap in by_kap:
+    for kap in kaps:
         d = basis.get_dkb(kap)
         Vmat_dc = (d["Pw"] * V_nuc[None, :]) @ d["P"].T + (d["Qw"] * V_nuc[None, :]) @ d["Q"].T
         H_dc = d["H0"] + 0.5 * (Vmat_dc + Vmat_dc.T)
@@ -1197,151 +1281,227 @@ def solve_dhf_rav(Z, shells, basis, rint, R_rms_fm=None, model="fermi", scale_R=
             H = 0.5 * (H + H.T)
         H1[kap] = H
 
-    # Initial guess
+    # Pre-cache open-shell self-correction kernels
+    open_kaps = {}
+    for kap, nq_list in by_kap.items():
+        w_kap = 2 * abs(kap)
+        ol = [(n, q) for n, q in nq_list if q < w_kap]
+        assert len(ol) <= 1, f"At most 1 open shell per kappa supported, got {ol}"
+        if ol:
+            nv, qv = ol[0]
+            WsPP = np.zeros((nq, nq)); WsPQ = np.zeros((nq, nq)); WsQQ = np.zeros((nq, nq))
+            WsPPb = np.zeros((nq, nq)); WsPQb = np.zeros((nq, nq)); WsQQb = np.zeros((nq, nq))
+            for k, g_coef in coulomb_exchange_coeffs(kap, kap):
+                Ws = rint.get_W(k)[0]
+                c = qv * g_coef
+                WsPP += c * Ws; WsPQ += c * Ws; WsQQ += c * Ws
+            if scf_breit:
+                delta_b = (qv - 1.0) * (w_kap / (w_kap - 1.0)) - qv
+                for kt, k, (cuu, cuv, cvu, cvv) in breit_pair_terms(kap, kap, include_ret=include_ret):
+                    Ws, Wi, Wo = rint.get_W(k)
+                    W = Ws if kt == "sym" else (Wi if kt == "in" else Wo)
+                    if cuu: WsPPb += (delta_b * cuu) * W
+                    if cuv: WsPQb += (delta_b * cuv) * W
+                    if cvv: WsQQb += (delta_b * cvv) * W
+            open_kaps[kap] = (nv, qv, WsPP, WsPQ, WsQQ, WsPPb, WsPQb, WsQQb)
+
+    # Prebuild tiled Breit coupling tensors only when scf_breit=True
+    if scf_breit:
+        tri_i, tri_j = np.triu_indices(nq)
+        n_tri = len(tri_i)
+        C_PP_dpp = {}; C_PP_dqq = {}
+        C_QQ_dqq = {}; C_QQ_dpp = {}
+        C_PQ_dpq = {}; C_PQ_dpqt = {}
+        def _add_m(dct, key, i, j, val):
+            if val == 0.0: return
+            m = dct.get(key)
+            if m is None:
+                m = np.zeros((nk, nk), dtype=float)
+                dct[key] = m
+            m[i, j] += val
+        for i, kap in enumerate(kaps):
+            for j, kb in enumerate(kaps):
+                for k, g_coef in coulomb_exchange_coeffs(kap, kb):
+                    _add_m(C_PP_dpp, ("sym", k), i, j, -g_coef)
+                    _add_m(C_QQ_dqq, ("sym", k), i, j, -g_coef)
+                    _add_m(C_PQ_dpq, ("sym", k), i, j, -g_coef)
+                for kt, k, (cuu, cuv, cvu, cvv) in breit_pair_terms(kap, kb, include_ret=include_ret):
+                    _add_m(C_PP_dqq, (kt, k), i, j, cuu)
+                    _add_m(C_QQ_dpp, (kt, k), i, j, cvv)
+                    _add_m(C_PQ_dpqt, (kt, k), i, j, cuv)
+        def _collapse_sym(dct):
+            for kt, k in list(dct.keys()):
+                if kt == "in" and ("out", k) in dct:
+                    if np.allclose(dct[("in", k)], dct[("out", k)], atol=1e-15, rtol=0.0):
+                        C_add = dct.pop(("in", k)); dct.pop(("out", k))
+                        dct[("sym", k)] = dct.get(("sym", k), 0.0) + C_add
+        _collapse_sym(C_PP_dqq); _collapse_sym(C_QQ_dpp)
+        PP_ops = []
+        for key in sorted(set(C_PP_dpp) | set(C_PP_dqq)):
+            W_tri = np.ascontiguousarray(rint.get_W(key[1])[0][tri_i, tri_j])
+            C = np.hstack([C_PP_dpp.get(key, np.zeros((nk, nk))), C_PP_dqq.get(key, np.zeros((nk, nk)))])
+            PP_ops.append((np.ascontiguousarray(C), W_tri))
+        QQ_ops = []
+        for key in sorted(set(C_QQ_dqq) | set(C_QQ_dpp)):
+            W_tri = np.ascontiguousarray(rint.get_W(key[1])[0][tri_i, tri_j])
+            C = np.hstack([C_QQ_dpp.get(key, np.zeros((nk, nk))), C_QQ_dqq.get(key, np.zeros((nk, nk)))])
+            QQ_ops.append((np.ascontiguousarray(C), W_tri))
+        PQ_ops = []
+        for kt, k in sorted(set(C_PQ_dpq) | set(C_PQ_dpqt)):
+            Ws, Wi, Wo = rint.get_W(k)
+            W_f = np.ascontiguousarray((Ws if kt == "sym" else (Wi if kt == "in" else Wo)).ravel())
+            C = np.hstack([C_PQ_dpq.get((kt, k), np.zeros((nk, nk))), C_PQ_dpqt.get((kt, k), np.zeros((nk, nk)))])
+            PQ_ops.append((np.ascontiguousarray(C), W_f))
+    else:
+        tri_i, tri_j = np.triu_indices(nq)
+        n_tri = len(tri_i)
+        C_coul = {}
+        for i, kap in enumerate(kaps):
+            for j, kb in enumerate(kaps):
+                for k, g_coef in coulomb_exchange_coeffs(kap, kb):
+                    if k not in C_coul:
+                        C_coul[k] = np.zeros((nk, nk), dtype=float)
+                    C_coul[k][i, j] -= g_coef
+        coul_ops_tri = [(np.ascontiguousarray(C), np.ascontiguousarray(rint.get_W(k)[0][tri_i, tri_j]))
+                        for k, C in sorted(C_coul.items())]
+        coul_ops_full = [(np.ascontiguousarray(C), np.ascontiguousarray(rint.get_W(k)[0].ravel()))
+                         for k, C in sorted(C_coul.items())]
+
     orbs = {}
+    missing = [(n, kap, q) for (n, kap, q) in shells if (init_orbs is None or (n, kap) not in init_orbs)]
     if init_orbs is not None:
         for (n, kap, q) in shells:
-            P, Q, vec = init_orbs[(n, kap)][:3]
-            orbs[(n, kap)] = (P.copy(), Q.copy(), vec.copy(), 0.0)
-    else:
+            if (n, kap) in init_orbs:
+                P, Q, vec = init_orbs[(n, kap)][:3]
+                orbs[(n, kap)] = (P.copy(), Q.copy(), vec.copy(), 0.0)
+    if missing:
         V_init = V_nuc + init_scale * gaspar_potential(Z, basis.r, Ne=Ne)
-        for kap, nq_list in by_kap.items():
+        miss_by_kap = {}
+        for n, kap, q in missing:
+            miss_by_kap.setdefault(kap, []).append((n, q))
+        for kap, nq_list in miss_by_kap.items():
             sol = basis.solve_dirac(kap, V_init)
             l = kap if kap > 0 else -kap - 1
             for n, q in nq_list:
                 idx = n - (l + 1)
                 orbs[(n, kap)] = (
-                    sol["P_pos"][idx].copy(),
-                    sol["Q_pos"][idx].copy(),
-                    sol["vecs_pos"][:, idx].copy(),
-                    float(sol["evals_pos"][idx]),
+                    sol["P_pos"][idx].copy(), sol["Q_pos"][idx].copy(),
+                    sol["vecs_pos"][:, idx].copy(), float(sol["evals_pos"][idx]),
                 )
 
+    BLK = 8192
     def build_F_matrices(cur_orbs):
-        # 1. Total Hartree potential V_H(r)
         rho_tot = np.zeros(nq, dtype=float)
         for n, kap, q in shells:
-            P, Q, _, _ = cur_orbs[(n, kap)]
+            P, Q = cur_orbs[(n, kap)][:2]
             rho_tot += q * (P**2 + Q**2)
         V_H = rint.Yk(0, rho_tot)
 
-        # 2. Group per-kappa density matrices summed over all shells n of the SAME kb:
-        #    D_PP[kb] = sum_{n in kb} q_{n,kb} P_n P_n^T   (nq x nq), etc.
-        #    WAIT: THAT REDUCES 34 SHELLS TO ONLY ~10 KAPPA BLOCKS!!
-        D_PP = {}
-        D_PQ = {}
-        D_QQ = {}
-        for kb, nq_b in by_kap.items():
-            Ps = np.array([cur_orbs[(nb_n, kb)][0] for nb_n, _ in nq_b])  # (m, nq)
-            Qs = np.array([cur_orbs[(nb_n, kb)][1] for nb_n, _ in nq_b])
-            qs = np.array([qb for _, qb in nq_b], dtype=float)
-            Pw = Ps * qs[:, None]
-            Qw = Qs * qs[:, None]
-            D_PP[kb] = Pw.T @ Ps
-            D_PQ[kb] = Pw.T @ Qs
-            D_QQ[kb] = Qw.T @ Qs
+        F_C = {}; F_v = {}
+        if scf_breit:
+            D_PP_t = np.empty((nk, n_tri), dtype=float)
+            D_QQ_t = np.empty((nk, n_tri), dtype=float)
+            D_PQ_f = np.empty((nk, nq2), dtype=float)
+            D_PQT_f = np.empty((nk, nq2), dtype=float)
+            for j, kb in enumerate(kaps):
+                nq_b = by_kap[kb]
+                Ps = np.array([cur_orbs[(nb_n, kb)][0] for nb_n, _ in nq_b])
+                Qs = np.array([cur_orbs[(nb_n, kb)][1] for nb_n, _ in nq_b])
+                qs = np.array([qb for _, qb in nq_b], dtype=float)
+                Pw = Ps * qs[:, None]; Qw = Qs * qs[:, None]
+                dpp = Pw.T @ Ps; dpq = Pw.T @ Qs; dqq = Qw.T @ Qs
+                D_PP_t[j] = dpp[tri_i, tri_j]
+                D_QQ_t[j] = dqq[tri_i, tri_j]
+                D_PQ_f[j] = dpq.ravel()
+                D_PQT_f[j] = dpq.T.ravel()
+            D_sym = np.vstack([D_PP_t, D_QQ_t])
+            D_pq_all = np.vstack([D_PQ_f, D_PQT_f])
+            M_PP_tri = np.zeros((nk, n_tri), dtype=float)
+            M_QQ_tri = np.zeros((nk, n_tri), dtype=float)
+            for b0 in range(0, n_tri, BLK):
+                b1 = min(n_tri, b0 + BLK)
+                Ds = D_sym[:, b0:b1]
+                acc_p = np.zeros((nk, b1 - b0), dtype=float)
+                for C, Wt in PP_ops:
+                    acc_p += (C @ Ds) * Wt[None, b0:b1]
+                M_PP_tri[:, b0:b1] = acc_p
+                acc_q = np.zeros((nk, b1 - b0), dtype=float)
+                for C, Wt in QQ_ops:
+                    acc_q += (C @ Ds) * Wt[None, b0:b1]
+                M_QQ_tri[:, b0:b1] = acc_q
+            M_PQ_all = np.zeros((nk, nq2), dtype=float)
+            for b0 in range(0, nq2, BLK):
+                b1 = min(nq2, b0 + BLK)
+                Db = D_pq_all[:, b0:b1]
+                acc = np.zeros((nk, b1 - b0), dtype=float)
+                for C, Wf in PQ_ops:
+                    acc += (C @ Db) * Wf[None, b0:b1]
+                M_PQ_all[:, b0:b1] = acc
+            M_PP = np.empty((nq, nq), dtype=float)
+            M_QQ = np.empty((nq, nq), dtype=float)
+        else:
+            D_PP_t = np.empty((nk, n_tri), dtype=float)
+            D_QQ_t = np.empty((nk, n_tri), dtype=float)
+            D_PQ_f = np.empty((nk, nq2), dtype=float)
+            for j, kb in enumerate(kaps):
+                nq_b = by_kap[kb]
+                Ps = np.array([cur_orbs[(nb_n, kb)][0] for nb_n, _ in nq_b])
+                Qs = np.array([cur_orbs[(nb_n, kb)][1] for nb_n, _ in nq_b])
+                qs = np.array([qb for _, qb in nq_b], dtype=float)
+                Pw = Ps * qs[:, None]; Qw = Qs * qs[:, None]
+                dpp = Pw.T @ Ps; dpq = Pw.T @ Qs; dqq = Qw.T @ Qs
+                D_PP_t[j] = dpp[tri_i, tri_j]
+                D_QQ_t[j] = dqq[tri_i, tri_j]
+                D_PQ_f[j] = dpq.ravel()
+            M_PP_tri = np.zeros((nk, n_tri), dtype=float)
+            M_QQ_tri = np.zeros((nk, n_tri), dtype=float)
+            for b0 in range(0, n_tri, BLK):
+                b1 = min(n_tri, b0 + BLK)
+                Dp = D_PP_t[:, b0:b1]; Dq = D_QQ_t[:, b0:b1]
+                ap = np.zeros((nk, b1 - b0), dtype=float)
+                aq = np.zeros((nk, b1 - b0), dtype=float)
+                for C, Wt in coul_ops_tri:
+                    wt = Wt[None, b0:b1]
+                    ap += (C @ Dp) * wt
+                    aq += (C @ Dq) * wt
+                M_PP_tri[:, b0:b1] = ap
+                M_QQ_tri[:, b0:b1] = aq
+            M_PQ_all = np.zeros((nk, nq2), dtype=float)
+            for b0 in range(0, nq2, BLK):
+                b1 = min(nq2, b0 + BLK)
+                Db = D_PQ_f[:, b0:b1]
+                apq = np.zeros((nk, b1 - b0), dtype=float)
+                for C, Wf in coul_ops_full:
+                    apq += (C @ Db) * Wf[None, b0:b1]
+                M_PQ_all[:, b0:b1] = apq
+            M_PP = np.empty((nq, nq), dtype=float)
+            M_QQ = np.empty((nq, nq), dtype=float)
 
-        F_C = {}
-        F_v = {}
-        for kap, nq_list in by_kap.items():
-            d = basis.get_dkb(kap)
-            P_bas = d["P"]
-            Q_bas = d["Q"]
+        for i, kap in enumerate(kaps):
+            d = basis.get_dkb(kap); P_bas = d["P"]; Q_bas = d["Q"]
             V_H_mat = (d["Pw"] * V_H[None, :]) @ P_bas.T + (d["Qw"] * V_H[None, :]) @ Q_bas.T
             Fc = H1[kap] + 0.5 * (V_H_mat + V_H_mat.T)
-
-            # Accumulate Coulomb exchange kernel (-K^C) + optional Breit exchange kernel (+K^B)
-            # directly on the (nq, nq) radial grid BEFORE projecting to DKB basis!
-            M_PP = np.zeros((nq, nq), dtype=float)
-            M_PQ = np.zeros((nq, nq), dtype=float)
-            M_QP = np.zeros((nq, nq), dtype=float)
-            M_QQ = np.zeros((nq, nq), dtype=float)
-
-            # Group by multipole k first so we multiply by W[k] only ONCE per k!
-            coul_by_k = {}  # k -> list of (kb, g_coef)
-            for kb in by_kap:
-                for k, g_coef in coulomb_exchange_coeffs(kap, kb):
-                    coul_by_k.setdefault(k, []).append((kb, g_coef))
-            for k, items in coul_by_k.items():
-                W_sym, _, _ = rint.get_W(k)
-                R_PP = np.zeros((nq, nq), dtype=float)
-                R_PQ = np.zeros((nq, nq), dtype=float)
-                R_QQ = np.zeros((nq, nq), dtype=float)
-                for kb, g_coef in items:
-                    R_PP += g_coef * D_PP[kb]
-                    R_PQ += g_coef * D_PQ[kb]
-                    R_QQ += g_coef * D_QQ[kb]
-                # Coulomb exchange has MINUS sign!
-                M_PP -= W_sym * R_PP
-                M_PQ -= W_sym * R_PQ
-                M_QP -= W_sym * R_PQ.T
-                M_QQ -= W_sym * R_QQ
-
-            if scf_breit:
-                # Breit exchange has PLUS sign (since breit_pair_terms already includes -1/(wa*wb))!
-                # Recall u = P_a Q_b, v = Q_a P_b:
-                #   c_uu * u(1) W u(2) = P_a(1) [c_uu W * Q_b(1) Q_b(2)] P_a(2) -> M_PP += c_uu * W * D_QQ[kb]
-                #   c_uv * u(1) W v(2) = P_a(1) [c_uv W * Q_b(1) P_b(2)] Q_a(2) -> M_PQ += c_uv * W * D_PQ[kb].T
-                #   c_vu * v(1) W u(2) = Q_a(1) [c_vu W * P_b(1) Q_b(2)] P_a(2) -> M_QP += c_vu * W * D_PQ[kb]
-                #   c_vv * v(1) W v(2) = Q_a(1) [c_vv W * P_b(1) P_b(2)] Q_a(2) -> M_QQ += c_vv * W * D_PP[kb]
-                breit_by_key = {}
-                for kb in by_kap:
-                    for ktype, k, coeffs in breit_pair_terms(kap, kb, include_ret=include_ret):
-                        breit_by_key.setdefault((ktype, k), []).append((kb, coeffs))
-                for (ktype, k), items in breit_by_key.items():
-                    W_sym, W_in, W_out = rint.get_W(k)
-                    W = W_sym if ktype == "sym" else (W_in if ktype == "in" else W_out)
-                    B_PP = np.zeros((nq, nq), dtype=float)
-                    B_PQ = np.zeros((nq, nq), dtype=float)
-                    B_QP = np.zeros((nq, nq), dtype=float)
-                    B_QQ = np.zeros((nq, nq), dtype=float)
-                    for kb, (cuu, cuv, cvu, cvv) in items:
-                        if cuu: B_PP += cuu * D_QQ[kb]
-                        if cuv: B_PQ += cuv * D_PQ[kb].T
-                        if cvu: B_QP += cvu * D_PQ[kb]
-                        if cvv: B_QQ += cvv * D_PP[kb]
-                    M_PP += W * B_PP
-                    M_PQ += W * B_PQ
-                    M_QP += W * B_QP
-                    M_QQ += W * B_QQ
-
-            Fc = Fc + _project_kernel_to_dkb(P_bas, Q_bas, M_PP, M_PQ, M_QP, M_QQ)
+            M_PP[tri_i, tri_j] = M_PP_tri[i]; M_PP[tri_j, tri_i] = M_PP_tri[i]
+            M_QQ[tri_i, tri_j] = M_QQ_tri[i]; M_QQ[tri_j, tri_i] = M_QQ_tri[i]
+            M_PQ = M_PQ_all[i].reshape(nq, nq)
+            T_PQ = (P_bas @ M_PQ) @ Q_bas.T
+            K_ex = (P_bas @ M_PP) @ P_bas.T + (Q_bas @ M_QQ) @ Q_bas.T + T_PQ + T_PQ.T
+            Fc = Fc + 0.5 * (K_ex + K_ex.T)
             F_C[kap] = 0.5 * (Fc + Fc.T)
 
-            # Check for open shell in this kappa
-            w_kap = 2 * abs(kap)
-            open_list = [(n, q) for n, q in nq_list if q < w_kap]
-            assert len(open_list) <= 1, f"At most 1 open shell per kappa supported, got {open_list}"
-            if len(open_list) == 1:
-                nv, qv = open_list[0]
-                Pv, Qv, _, _ = cur_orbs[(nv, kap)]
-                # Remove qv * (Coulomb exchange of v) and add local V_self(r) for v!
-                Dv_PP = np.outer(Pv, Pv)
-                Dv_PQ = np.outer(Pv, Qv)
-                Dv_QQ = np.outer(Qv, Qv)
-                V_self_M_PP = np.zeros((nq, nq), dtype=float)
-                V_self_M_PQ = np.zeros((nq, nq), dtype=float)
-                V_self_M_QP = np.zeros((nq, nq), dtype=float)
-                V_self_M_QQ = np.zeros((nq, nq), dtype=float)
-                for k, g_coef in coulomb_exchange_coeffs(kap, kap):
-                    W_sym, _, _ = rint.get_W(k)
-                    c = qv * g_coef
-                    V_self_M_PP += c * W_sym * Dv_PP
-                    V_self_M_PQ += c * W_sym * Dv_PQ
-                    V_self_M_QP += c * W_sym * Dv_PQ.T
-                    V_self_M_QQ += c * W_sym * Dv_QQ
+            if kap in open_kaps:
+                nv, qv, WsPP, WsPQ, WsQQ, WsPPb, WsPQb, WsQQb = open_kaps[kap]
+                w_kap = 2 * abs(kap)
+                Pv, Qv = cur_orbs[(nv, kap)][:2]
+                Dv_PP = np.outer(Pv, Pv); Dv_PQ = np.outer(Pv, Qv); Dv_QQ = np.outer(Qv, Qv)
+                V_PP = WsPP * Dv_PP; V_PQ = WsPQ * Dv_PQ; V_QQ = WsQQ * Dv_QQ
                 if scf_breit:
-                    # Replace +qv * KB_vv with +(qv-1)*(w/(w-1)) * KB_vv
-                    delta_b = (qv - 1.0) * (w_kap / (w_kap - 1.0)) - qv
-                    for ktype, k, (cuu, cuv, cvu, cvv) in breit_pair_terms(kap, kap, include_ret=include_ret):
-                        W_sym, W_in, W_out = rint.get_W(k)
-                        W = W_sym if ktype == "sym" else (W_in if ktype == "in" else W_out)
-                        if cuu: V_self_M_PP += (delta_b * cuu) * W * Dv_QQ
-                        if cuv: V_self_M_PQ += (delta_b * cuv) * W * Dv_PQ.T
-                        if cvu: V_self_M_QP += (delta_b * cvu) * W * Dv_PQ
-                        if cvv: V_self_M_QQ += (delta_b * cvv) * W * Dv_PP
-
-                K_corr = _project_kernel_to_dkb(P_bas, Q_bas, V_self_M_PP, V_self_M_PQ, V_self_M_QP, V_self_M_QQ)
+                    V_PP = V_PP + WsPPb * Dv_QQ
+                    V_PQ = V_PQ + WsPQb * Dv_PQ.T
+                    V_QQ = V_QQ + WsQQb * Dv_PP
+                Tv = (P_bas @ V_PQ) @ Q_bas.T
+                K_corr = (P_bas @ V_PP) @ P_bas.T + (Q_bas @ V_QQ) @ Q_bas.T + Tv + Tv.T
+                K_corr = 0.5 * (K_corr + K_corr.T)
                 rho_v = Pv**2 + Qv**2
                 V_self = -rint.Yk(0, rho_v)
                 for k, g_coef in coulomb_exchange_coeffs(kap, kap):
@@ -1353,27 +1513,16 @@ def solve_dhf_rav(Z, shells, basis, rint, R_rms_fm=None, model="fermi", scale_R=
                 F_v[kap] = 0.5 * (Fv + Fv.T)
         return F_C, F_v
 
-    # DIIS storage per kappa (global coupled DIIS vector over all kappas!)
-    diis_F_hist = []  # list of dicts {kap: Feff}
-    diis_e_hist = []  # list of flattened residual vectors
-    F_prev = {}
-    max_change = 1.0
+    diis_F_hist = []; diis_e_hist = []; F_prev = {}; max_change = 1.0
     for it in range(max_iter):
         F_C, F_v = build_F_matrices(orbs)
-        Feff_cur = {}
-        err_parts = []
+        Feff_cur = {}; err_parts = []
         for kap, nq_list in by_kap.items():
-            d = basis.get_dkb(kap)
-            S = d["S"]
-            w_kap = 2 * abs(kap)
-            open_list = [(n, q) for n, q in nq_list if q < w_kap]
-
-            # Build unified Roothaan Fock matrix Feff[kap]
-            if len(open_list) == 0:
+            d = basis.get_dkb(kap); S = d["S"]; w_kap = 2 * abs(kap)
+            if kap not in open_kaps:
                 Feff = F_C[kap]
             else:
-                nv, qv = open_list[0]
-                f_occ = qv / float(w_kap)
+                nv, qv = open_kaps[kap][:2]; f_occ = qv / float(w_kap)
                 closed_vecs = [orbs[(n, kap)][2] for n, q in nq_list if q == w_kap]
                 v_vec = orbs[(nv, kap)][2]
                 C_occ = np.column_stack(closed_vecs + [v_vec])
@@ -1381,50 +1530,34 @@ def solve_dhf_rav(Z, shells, basis, rint, R_rms_fm=None, model="fermi", scale_R=
                     for i in range(j):
                         C_occ[:, j] -= float(C_occ[:, i] @ S @ C_occ[:, j]) * C_occ[:, i]
                     C_occ[:, j] /= math.sqrt(float(C_occ[:, j] @ S @ C_occ[:, j]))
-                n_cl = len(closed_vecs)
-                C_c = C_occ[:, :n_cl]
-                C_v = C_occ[:, n_cl:n_cl + 1]
+                n_cl = len(closed_vecs); C_c = C_occ[:, :n_cl]; C_v = C_occ[:, n_cl:n_cl + 1]
                 R_C = (C_c @ (C_c.T @ S)) if n_cl > 0 else np.zeros_like(S)
-                R_v = C_v @ (C_v.T @ S)
-                R_U = np.eye(S.shape[0]) - R_C - R_v
-                Fc = F_C[kap]
-                Fv = F_v[kap]
-                H_cv = (Fc - f_occ * Fv) / (1.0 - f_occ)
+                R_v = C_v @ (C_v.T @ S); R_U = np.eye(S.shape[0]) - R_C - R_v
+                Fc = F_C[kap]; Fv = F_v[kap]; H_cv = (Fc - f_occ * Fv) / (1.0 - f_occ)
                 Feff = (R_C.T @ Fc @ R_C + R_v.T @ Fv @ R_v + R_U.T @ Fc @ R_U)
                 off = R_U.T @ Fc @ R_C + R_U.T @ Fv @ R_v + R_v.T @ H_cv @ R_C
                 Feff = 0.5 * (Feff + off + off.T + (Feff + off + off.T).T)
             Feff_cur[kap] = Feff
-
-            # Pulay commutator residual e = F D S - S D F (where D = sum_i c_i c_i^T)
             C_all = np.column_stack([orbs[(n, kap)][2] for n, _ in nq_list])
-            D_occ = C_all @ C_all.T
-            FDS = Feff @ D_occ @ S
-            err = FDS - FDS.T
-            err_parts.append(err.ravel())
-
+            FDS = Feff @ (C_all @ C_all.T) @ S
+            err_parts.append((FDS - FDS.T).ravel())
         err_vec = np.concatenate(err_parts)
         diis_err = float(np.linalg.norm(err_vec))
 
-        # Apply DIIS after iter >= 2 (if error is reasonable), else linear mixing
         use_extrap = False
         if use_diis and it >= 2:
-            diis_F_hist.append(Feff_cur)
-            diis_e_hist.append(err_vec)
+            diis_F_hist.append(Feff_cur); diis_e_hist.append(err_vec)
             if len(diis_F_hist) > diis_dim:
-                diis_F_hist.pop(0)
-                diis_e_hist.pop(0)
+                diis_F_hist.pop(0); diis_e_hist.pop(0)
             m = len(diis_F_hist)
             if m >= 2:
                 Bmat = np.zeros((m + 1, m + 1), dtype=float)
                 for i in range(m):
                     for j in range(i, m):
-                        v = float(diis_e_hist[i] @ diis_e_hist[j])
-                        Bmat[i, j] = v
-                        Bmat[j, i] = v
-                Bmat[:m, m] = -1.0
-                Bmat[m, :m] = -1.0
-                rhs = np.zeros(m + 1, dtype=float)
-                rhs[m] = -1.0
+                        vv = float(diis_e_hist[i] @ diis_e_hist[j])
+                        Bmat[i, j] = vv; Bmat[j, i] = vv
+                Bmat[:m, m] = -1.0; Bmat[m, :m] = -1.0
+                rhs = np.zeros(m + 1, dtype=float); rhs[m] = -1.0
                 try:
                     c_diis = np.linalg.solve(Bmat, rhs)[:m]
                     if np.all(np.isfinite(c_diis)) and np.max(np.abs(c_diis)) < 20.0:
@@ -1432,12 +1565,9 @@ def solve_dhf_rav(Z, shells, basis, rint, R_rms_fm=None, model="fermi", scale_R=
                 except np.linalg.LinAlgError:
                     use_extrap = False
 
-        max_change = 0.0
-        new_orbs = {}
-        full_spec = {}
+        max_change = 0.0; new_orbs = {}; full_spec = {}
         for kap, nq_list in by_kap.items():
-            d = basis.get_dkb(kap)
-            S = d["S"]
+            d = basis.get_dkb(kap); S = d["S"]
             if use_extrap:
                 Feff_use = sum(c_diis[j] * diis_F_hist[j][kap] for j in range(len(c_diis)))
                 Feff_use = 0.5 * (Feff_use + Feff_use.T)
@@ -1448,91 +1578,33 @@ def solve_dhf_rav(Z, shells, basis, rint, R_rms_fm=None, model="fermi", scale_R=
             F_prev[kap] = Feff_use
 
             evals, vecs = eigh(Feff_use, S)
-            nb = basis.nb
-            evals_pos = evals[nb:]
-            vecs_pos = vecs[:, nb:]
-            P_pos = vecs_pos.T @ d["P"]
-            Q_pos = vecs_pos.T @ d["Q"]
+            nb = basis.nb; evals_pos = evals[nb:]; vecs_pos = vecs[:, nb:]
+            P_pos = vecs_pos.T @ d["P"]; Q_pos = vecs_pos.T @ d["Q"]
             full_spec[kap] = (evals, vecs, evals_pos, vecs_pos, P_pos, Q_pos)
-
             l = kap if kap > 0 else -kap - 1
             for n, q in nq_list:
                 idx = n - (l + 1)
-                P_i = P_pos[idx].copy()
-                Q_i = Q_pos[idx].copy()
-                vec_i = vecs_pos[:, idx].copy()
+                P_i = P_pos[idx].copy(); Q_i = Q_pos[idx].copy(); vec_i = vecs_pos[:, idx].copy()
                 pmax = np.max(np.abs(P_i))
                 idx0 = np.argmax(np.abs(P_i) > 1e-3 * pmax)
                 if P_i[idx0] < 0:
                     P_i *= -1.0; Q_i *= -1.0; vec_i *= -1.0
                 eps_i = float(evals_pos[idx])
-                old_P = orbs[(n, kap)][0]
-                diff = math.sqrt(float(np.sum(w * (P_i - old_P) ** 2)))
-                if diff > max_change:
-                    max_change = diff
+                diff = math.sqrt(float(np.sum(w * (P_i - orbs[(n, kap)][0]) ** 2)))
+                if diff > max_change: max_change = diff
                 new_orbs[(n, kap)] = (P_i, Q_i, vec_i, eps_i)
-
         orbs = new_orbs
         if verbose and (it % 5 == 0 or max_change < tol):
             print(f"  iter {it:3d}: max ||dP|| = {max_change:.3e}, diis_err = {diis_err:.3e}")
         if max_change < tol and it >= 3:
             break
 
-    # Recompute exact energies from converged orbitals
-    E_1e = 0.0
-    for n, kap, q in shells:
-        vec = orbs[(n, kap)][2]
-        E_1e += q * float(vec @ H_dc_map[kap] @ vec)
-
-    W0 = rint.get_W(0)[0]
-    E_2e_C = 0.0
-    nshells = len(shells)
-    for i in range(nshells):
-        na, ka, qa = shells[i]
-        Pa, Qa, _, _ = orbs[(na, ka)]
-        wa = 2 * abs(ka)
-        rho_a = Pa**2 + Qa**2
-        if qa > 1:
-            F0 = float(rho_a @ (W0 @ rho_a))
-            ex_same = 0.0
-            for k, g_coef in coulomb_exchange_coeffs(ka, ka):
-                if k > 0:
-                    f_coef = (wa / (wa - 1.0)) * g_coef
-                    Wk = rint.get_W(k)[0]
-                    ex_same += f_coef * float(rho_a @ (Wk @ rho_a))
-            E_2e_C += 0.5 * qa * (qa - 1) * (F0 - ex_same)
-        for j in range(i + 1, nshells):
-            nb_n, kb, qb = shells[j]
-            Pb, Qb, _, _ = orbs[(nb_n, kb)]
-            rho_b = Pb**2 + Qb**2
-            F0 = float(rho_a @ (W0 @ rho_b))
-            rho_ab = Pa * Pb + Qa * Qb
-            ex_ab = 0.0
-            for k, g_coef in coulomb_exchange_coeffs(ka, kb):
-                Wk = rint.get_W(k)[0]
-                ex_ab += g_coef * float(rho_ab @ (Wk @ rho_ab))
-            E_2e_C += qa * qb * (F0 - ex_ab)
+    E_1e = sum(q * float(orbs[(n, kap)][2] @ H_dc_map[kap] @ orbs[(n, kap)][2]) for n, kap, q in shells)
+    E_2e_C, E_Gaunt, E_Ret = _fast_coulomb_breit_energies(
+        shells, orbs, rint, include_ret=include_ret, compute_breit=compute_breit_energy
+    )
     E_DF = E_1e + E_2e_C
-
-    E_Gaunt = 0.0
-    E_Ret = 0.0
-    for i in range(nshells):
-        na, ka, qa = shells[i]
-        Pa, Qa, _, _ = orbs[(na, ka)]
-        wa = 2 * abs(ka)
-        if qa > 1:
-            eg, er = breit_exchange_energy_pair(ka, Pa, Qa, ka, Pa, Qa, rint, include_ret=include_ret)
-            fac = 0.5 * qa * (qa - 1) * (wa / (wa - 1.0))
-            E_Gaunt += fac * eg
-            E_Ret   += fac * er
-        for j in range(i + 1, nshells):
-            nb_n, kb, qb = shells[j]
-            Pb, Qb, _, _ = orbs[(nb_n, kb)]
-            eg, er = breit_exchange_energy_pair(ka, Pa, Qa, kb, Pb, Qb, rint, include_ret=include_ret)
-            E_Gaunt += qa * qb * eg
-            E_Ret   += qa * qb * er
     E_Breit = E_Gaunt + E_Ret
-
     return {
         "Z": Z, "shells": shells, "orbs": orbs, "converged": (max_change < tol),
         "n_iter": it + 1, "max_change": max_change,
@@ -1581,7 +1653,7 @@ Quantitative radiative & nuclear-structure error benchmarking module for superhe
                    fitted to exact 2209.00463 H-like n=4,5 SE & WK values)
   3. Perturbative vs self-consistent Breit + QED relaxation, O((h^Q)^2) reducible second-order
      QED, Breit x QED cross-relaxation, indirect core-relaxation decomposition, and exact
-     single-particle negative-energy-continuum QED shift (Eq. 17 of Shabaev et al. PRA 101,
+     single-particle negative-energy-continuum QED shift (Eq. 14 of Shabaev et al. PRA 101,
      052502, 2020, arXiv:2001.02715).
   4. Two-loop QED (SESE + SEVP + VPVP + SVPE) model & bounds anchored to Yerokhin & Shabaev
      JPCRD 44, 033103 (2015) (arXiv:1506.01885), Yerokhin et al. (arXiv:2502.13623), and
@@ -1835,17 +1907,17 @@ def build_fgrp_she_operators(Z, basis, R_rms_fm=None, model="fermi", scale_R=1.0
     return ops
 
 
-def eval_neg_energy_qed_shift(res_dc, qed_ops, basis, rint, include_ret=True):
+def eval_neg_energy_qed_shift(res_dc, qed_ops, basis, rint, include_ret=True, qed_ops_extra=None):
     """
-    Evaluate the exact single-particle negative-energy-continuum QED shift Eq. (17) of
+    Evaluate the exact single-particle negative-energy-continuum QED shift Eq. (14) of
     Shabaev et al. PRA 101, 052502 (2020) (arXiv:2001.02715):
       Delta E_neg^QED = 2 * sum_{p in occ} q_p * sum_{n < 0}
                             <p | h^QED | n> * <n | K^B | p> / (eps_p - eps_n)
     where p runs over occupied DC-DF orbitals, n runs over negative-energy eigenstates
     of the SAME kappa from the DC-DF Fock matrix (so <n | F^DC | p> = 0 identically,
     leaving ONLY the Breit Fock operator K^B coupling p to n!).
-    Wait: for open shells, F_eff uses Roothaan coupling so check <n | F^DC_shell | p> too!
-    We compute BOTH the exact <n | K^B | p> term AND verify <n | F^DC | p> ~ 0!
+    If `qed_ops_extra` is provided, also evaluates Delta E_neg^QED for the second operator
+    reusing the exact same K^B matrices, returning (E_neg_tot, E_neg_by_kap, E_neg_tot2).
     """
     shells = res_dc["shells"]
     orbs = res_dc["orbs"]
@@ -1866,19 +1938,24 @@ def eval_neg_energy_qed_shift(res_dc, qed_ops, basis, rint, include_ret=True):
         D_PQ[kb] = (Ps * qs[:, None]).T @ Qs
         D_QQ[kb] = (Qs * qs[:, None]).T @ Qs
 
+    def _build_Hq(d, P_bas, Q_bas, kap, qops):
+        Vue = qops["V_ue"]
+        H_q = (d["Pw"] * Vue[None, :]) @ P_bas.T + (d["Qw"] * Vue[None, :]) @ Q_bas.T
+        H_q = 0.5 * (H_q + H_q.T)
+        if kap in qops["SE"]:
+            H_q = H_q + qops["SE"][kap]["H_dkb"] + qops["WK"][kap]["H_dkb"]
+        if "extra_dkb" in qops and kap in qops["extra_dkb"]:
+            H_q = H_q + qops["extra_dkb"][kap]
+        return H_q
+
     E_neg_tot = 0.0
+    E_neg_tot2 = 0.0
     E_neg_by_kap = {}
     for kap, nq_list in by_kap.items():
         d = basis.get_dkb(kap)
         P_bas = d["P"]; Q_bas = d["Q"]
-        # Build h^QED matrix in DKB basis for this kappa
-        Vue = qed_ops["V_ue"]
-        H_q = (d["Pw"] * Vue[None, :]) @ P_bas.T + (d["Qw"] * Vue[None, :]) @ Q_bas.T
-        H_q = 0.5 * (H_q + H_q.T)
-        if kap in qed_ops["SE"]:
-            H_q = H_q + qed_ops["SE"][kap]["H_dkb"] + qed_ops["WK"][kap]["H_dkb"]
-        if "extra_dkb" in qed_ops and kap in qed_ops["extra_dkb"]:
-            H_q = H_q + qed_ops["extra_dkb"][kap]
+        H_q = _build_Hq(d, P_bas, Q_bas, kap, qed_ops)
+        H_q2 = _build_Hq(d, P_bas, Q_bas, kap, qed_ops_extra) if qed_ops_extra is not None else None
 
         # Build Breit Fock matrix K^B in DKB basis for closed shells (+ open-shell self correction)
         M_PP = np.zeros((nq, nq)); M_PQ = np.zeros((nq, nq))
@@ -1933,8 +2010,13 @@ def eval_neg_energy_qed_shift(res_dc, qed_ops, basis, rint, include_ret=True):
             denom = eps_p - evals_neg  # > 0 (~ +2 c^2)
             term = 2.0 * q_occ * float(np.sum((hq_np * kb_np) / denom))
             e_k += term
+            if H_q2 is not None:
+                hq2_np = vecs_neg.T @ (H_q2 @ vec_p)
+                E_neg_tot2 += 2.0 * q_occ * float(np.sum((hq2_np * kb_np) / denom))
         E_neg_by_kap[kap] = e_k
         E_neg_tot += e_k
+    if qed_ops_extra is not None:
+        return E_neg_tot, E_neg_by_kap, E_neg_tot2
     return E_neg_tot, E_neg_by_kap
 
 
@@ -2345,6 +2427,7 @@ class TwoElectronCache:
         self.include_ret = include_ret
         self._rk_cache = {}
         self._xb_cache = {}
+        self._xj_cache = {}
         # Precompute radial densities rho_ac = P_a P_c + Q_a Q_c
         n_o = len(orb_list)
         self._rho = {}
@@ -2369,6 +2452,10 @@ class TwoElectronCache:
 
     def X_J(self, J, a, b, c, d):
         """Total reduced multipole X_J(ab, cd) = X_J^C(ab, cd) + X_J^B(ab, cd)."""
+        key = (J, a, b, c, d) if (a, b, c, d) <= (b, a, d, c) else (J, b, a, d, c)
+        cached = self._xj_cache.get(key)
+        if cached is not None:
+            return cached
         oa, ob, oc, od = self.orbs[a], self.orbs[b], self.orbs[c], self.orbs[d]
         ka, kb, kc, kd = oa["kap"], ob["kap"], oc["kap"], od["kap"]
         val = 0.0
@@ -2378,8 +2465,6 @@ class TwoElectronCache:
             if c2 != 0.0:
                 val += c1 * c2 * self.Rk(J, a, c, b, d)
         if self.include_breit:
-            # Canonicalize (ab, cd) <-> (ba, dc)
-            key = (J, a, b, c, d) if (a, b, c, d) <= (b, a, d, c) else (J, b, a, d, c)
             vb = self._xb_cache.get(key)
             if vb is None:
                 vb = _breit_X_reduced(ka, oa["P"], oa["Q"], kb, ob["P"], ob["Q"],
@@ -2387,6 +2472,7 @@ class TwoElectronCache:
                                       J, self.rint, include_ret=self.include_ret)
                 self._xb_cache[key] = vb
             val += vb
+        self._xj_cache[key] = val
         return val
 
     def v_so(self, a, ma2, b, mb2, c, mc2, d, md2):
@@ -2804,7 +2890,8 @@ def assemble_and_solve_ci(dets, orb_list, so_list, h1_orb, v2_cache,
 
 
 def compute_sigma1_mbpt2(core_spec, rint, target_orbs, n_virt_max=25, l_max=6,
-                         core_min_n=1, core_shells_active=None, E_eval_map=None):
+                         core_min_n=1, core_shells_active=None, E_eval_map=None,
+                         l_split=None, sub_core_exclude=None):
     """
     Exact second-order relativistic core-valence self-energy Sigma_1^(2)(v, w)
     (2p1h + 2h1p Goldstone diagrams, Dzuba-Flambaum-Kozlov PRA 54, 3948, 1996 Eq. 24;
@@ -2818,7 +2905,6 @@ def compute_sigma1_mbpt2(core_spec, rint, target_orbs, n_virt_max=25, l_max=6,
     where:
       X_k(ab, cd) = (-1)^k * C_red(ka, kc, k) * C_red(kb, kd, k) * R^k(ac, bd)
       Z_k(ab, cd) = X_k(ab, cd) + (2k+1) * sum_l {j_a j_c k; j_b j_d l} * X_l(ab, dc)
-    WAIT: Verify exact phase of X_k and Z_k directly in our unit test below!
 
     Parameters:
       - target_orbs: list of (kap, idx_pos) pairs for which we compute Sigma_1^(2)(v, w)
@@ -2826,18 +2912,22 @@ def compute_sigma1_mbpt2(core_spec, rint, target_orbs, n_virt_max=25, l_max=6,
       - n_virt_max: number of positive-energy states per kappa included above core
       - l_max: maximum partial wave l in virtual sums (up to 6 = i-waves!)
       - core_shells_active: optional set of (n, kap) core shells to include (default: ALL core shells with n >= core_min_n)
-    Returns dict mapping (kap, iv, iw) -> {"tot": ..., "2p1h": ..., "2h1p": ...}
+      - l_split: optional partial-wave cutoff (e.g. 4) to accumulate l <= l_split in the same pass
+      - sub_core_exclude: optional set of (n, kap) core shells excluded from an extra core-subset accumulation
+    Returns dict mapping (kap, iv, iw) -> {"tot": ..., "2p1h": ..., "2h1p": ..., ...}
     """
     spec = core_spec["spec"]
     kappas_all = sorted([k for k in spec.keys() if spec[k]["l"] <= l_max])
 
     # Collect active core orbitals and non-core (valence + virtual) orbitals per kappa
     core_by_kap = {}
+    core_sub_mask = {}
     virt_by_kap = {}
     for kap in kappas_all:
         sp = spec[kap]
         nc = sp["n_core"]
         c_list = []
+        m_list = []
         for ic in range(nc):
             n_orb = sp["n_min"] + ic
             if core_shells_active is not None:
@@ -2846,8 +2936,12 @@ def compute_sigma1_mbpt2(core_spec, rint, target_orbs, n_virt_max=25, l_max=6,
             elif n_orb < core_min_n:
                 continue
             c_list.append(ic)
+            if sub_core_exclude is not None:
+                m_list.append((n_orb, kap) not in sub_core_exclude)
         if c_list:
             core_by_kap[kap] = c_list
+            if sub_core_exclude is not None:
+                core_sub_mask[kap] = np.array(m_list, dtype=bool)
         n_avail = len(sp["evals_pos"])
         v_end = min(n_avail, nc + n_virt_max)
         virt_by_kap[kap] = list(range(nc, v_end))
@@ -2857,10 +2951,7 @@ def compute_sigma1_mbpt2(core_spec, rint, target_orbs, n_virt_max=25, l_max=6,
     for kap, idx in target_orbs:
         targets_by_kap.setdefault(kap, []).append(idx)
 
-    # Helper to compute radial integral tensor R^k(P1, Q1; P2, Q2) -> shape (n1, n2, n3, n4)
-    # Wait: for a fixed (k, ka, kc, kb, kd), we compute rho_13 = P1*P3 + Q1*Q3 (n1*n3, nq)
-    # and rho_24 = P2*P4 + Q2*Q4 (n2*n4, nq), then R = (rho_13 @ W_sym[k]) @ rho_24.T!
-    # Vectorized BLAS DGEMM! Blazingly fast!
+    # Vectorized BLAS DGEMM radial integral tensor
     def rk_tensor(k, P1, Q1, P3, Q3, P2, Q2, P4, Q4):
         n1, nq = P1.shape; n3 = P3.shape[0]; n2 = P2.shape[0]; n4 = P4.shape[0]
         rho13 = (P1[:, None, :] * P3[None, :, :] + Q1[:, None, :] * Q3[None, :, :]).reshape(n1 * n3, nq)
@@ -2879,6 +2970,12 @@ def compute_sigma1_mbpt2(core_spec, rint, target_orbs, n_virt_max=25, l_max=6,
 
         s_2p1h = np.zeros((nv, nv), dtype=float)
         s_2h1p = np.zeros((nv, nv), dtype=float)
+        s_2p1h_ls = np.zeros((nv, nv), dtype=float) if l_split is not None else None
+        s_2h1p_ls = np.zeros((nv, nv), dtype=float) if l_split is not None else None
+        s_2p1h_sub = np.zeros((nv, nv), dtype=float) if sub_core_exclude is not None else None
+        s_2h1p_sub = np.zeros((nv, nv), dtype=float) if sub_core_exclude is not None else None
+        s_2p1h_sub_ls = np.zeros((nv, nv), dtype=float) if (l_split is not None and sub_core_exclude is not None) else None
+        s_2h1p_sub_ls = np.zeros((nv, nv), dtype=float) if (l_split is not None and sub_core_exclude is not None) else None
 
         # ---- Diagram 1: 2p1h (a in C; m, n not in C) ----
         for ka, a_idxs in core_by_kap.items():
@@ -2886,7 +2983,9 @@ def compute_sigma1_mbpt2(core_spec, rint, target_orbs, n_virt_max=25, l_max=6,
             ja2 = 2 * abs(ka) - 1
             Pa = sp_a["P_pos"][a_idxs]; Qa = sp_a["Q_pos"][a_idxs]
             ea = sp_a["evals_pos"][a_idxs]
-            na = len(a_idxs)
+            mask_a = core_sub_mask.get(ka)
+            has_sub_a = (mask_a is not None and bool(np.any(mask_a)))
+            all_sub_a = (mask_a is not None and bool(np.all(mask_a)))
             for km in kappas_all:
                 m_idxs = virt_by_kap[km]
                 if not m_idxs: continue
@@ -2896,14 +2995,12 @@ def compute_sigma1_mbpt2(core_spec, rint, target_orbs, n_virt_max=25, l_max=6,
                 for kn in kappas_all:
                     n_idxs = virt_by_kap[kn]
                     if not n_idxs: continue
-                    # Parity check: lv + la + lm + ln must be even!
                     if (sp_v["l"] + sp_a["l"] + sp_m["l"] + spec[kn]["l"]) % 2 != 0:
                         continue
                     sp_n = spec[kn]; jn2 = 2 * abs(kn) - 1
                     Pn = sp_n["P_pos"][n_idxs]; Qn = sp_n["Q_pos"][n_idxs]
                     en = sp_n["evals_pos"][n_idxs]
 
-                    # Allowed direct multipoles k (v->m, a->n) and exchange multipoles l (v->n, a->m)
                     k_min = max(abs(jv2 - jm2) // 2, abs(ja2 - jn2) // 2)
                     k_max = min((jv2 + jm2) // 2, (ja2 + jn2) // 2)
                     ks = [k for k in range(k_min, k_max + 1)
@@ -2916,7 +3013,6 @@ def compute_sigma1_mbpt2(core_spec, rint, target_orbs, n_virt_max=25, l_max=6,
                     ls = [l for l in range(l_min, l_max_e + 1)
                           if (sp_v["l"] + sp_n["l"] + l) % 2 == 0 and (sp_a["l"] + sp_m["l"] + l) % 2 == 0]
 
-                    # Build X_dir[k] of shape (nv, nm, na, nn) -> X_k(va, mn)
                     X_dir = {}
                     for k in ks:
                         c1 = C_red(kv, km, k); c2 = C_red(ka, kn, k)
@@ -2925,49 +3021,54 @@ def compute_sigma1_mbpt2(core_spec, rint, target_orbs, n_virt_max=25, l_max=6,
                     if not X_dir:
                         continue
 
-                    # Build X_exc[l] of shape (nv, nn, na, nm) -> transpose to (nv, nm, na, nn)
                     X_exc = {}
                     for l in ls:
                         c1 = C_red(kv, kn, l); c2 = C_red(ka, km, l)
                         if c1 != 0.0 and c2 != 0.0:
-                            # rk_tensor gives (nv, nn, na, nm); transpose(0, 3, 2, 1) -> (nv, nm, na, nn)
                             X_exc[l] = ((-1)**l * c1 * c2) * rk_tensor(l, Pv, Qv, Pn, Qn, Pa, Qa, Pm, Qm).transpose(0, 3, 2, 1)
 
-                    # Energy denominator: E_vw + eps_a - eps_m - eps_n
-                    # Use symmetric E_vw = 0.5*(ev[i] + ev[j]) -> for diagonal exact E_v!
-                    # Shape: for each (i, j) pair of valence states
+                    in_ls = (l_split is not None and sp_a["l"] <= l_split and sp_m["l"] <= l_split and sp_n["l"] <= l_split)
                     for k, Xk in X_dir.items():
                         Zk = Xk.copy()
                         for l, Xl in X_exc.items():
-                            # Exact 6j coupling: Z_k(va, mn) = X_k(va, mn) + (2k+1) * sum_l {jv jm k; ja jn l} * (-1)^{k+l}?
-                            # Wait: CHECK PHASE OF {jv jm k; ja jn l}!
-                            # Standard Johnson Eq. 6.136: Z_k(abcd) = X_k(abcd) + (2k+1) sum_l {ja jc k; jb jd l} X_l(abdc)
-                            # where X_k(abcd) = (-1)^k <a||C^k||c><b||C^k||d> R^k(ac,bd)!
-                            # Note: in our X_dir, (a,b,c,d) = (v,a,m,n), so {jv jm k; ja jn l}!
                             sj = wigner_6j_2(jv2, jm2, 2*k, ja2, jn2, 2*l)
                             if sj != 0.0:
                                 Zk += (2*k + 1) * sj * Xl
-                        # Sum over (m, a, n)
-                        # denom_base(m, a, n) = ea[a] - em[m] - en[n]
                         denom_base = ea[None, :, None] - em[:, None, None] - en[None, None, :]
                         fac = 1.0 / ((jv2 + 1.0) * (2*k + 1.0))
                         for i in range(nv):
                             for j in range(i, nv):
                                 E_vw = 0.5 * (ev[i] + ev[j])
-                                val = fac * float(np.sum(Xk[i] * Zk[j] / (E_vw + denom_base)))
+                                term = Xk[i] * Zk[j] / (E_vw + denom_base)
+                                val = fac * float(np.sum(term))
                                 s_2p1h[i, j] += val
-                                if j != i:
-                                    s_2p1h[j, i] += val
+                                if j != i: s_2p1h[j, i] += val
+                                if in_ls:
+                                    s_2p1h_ls[i, j] += val
+                                    if j != i: s_2p1h_ls[j, i] += val
+                                if has_sub_a:
+                                    val_s = val if all_sub_a else (fac * float(np.sum(term[:, mask_a, :])))
+                                    s_2p1h_sub[i, j] += val_s
+                                    if j != i: s_2p1h_sub[j, i] += val_s
+                                    if in_ls:
+                                        s_2p1h_sub_ls[i, j] += val_s
+                                        if j != i: s_2p1h_sub_ls[j, i] += val_s
 
         # ---- Diagram 2: 2h1p (a, b in C; m not in C) ----
         for ka, a_idxs in core_by_kap.items():
             sp_a = spec[ka]; ja2 = 2 * abs(ka) - 1
             Pa = sp_a["P_pos"][a_idxs]; Qa = sp_a["Q_pos"][a_idxs]
             ea = sp_a["evals_pos"][a_idxs]
+            mask_a = core_sub_mask.get(ka)
+            has_sub_a = (mask_a is not None and bool(np.any(mask_a)))
+            all_sub_a = (mask_a is not None and bool(np.all(mask_a)))
             for kb, b_idxs in core_by_kap.items():
                 sp_b = spec[kb]; jb2 = 2 * abs(kb) - 1
                 Pb = sp_b["P_pos"][b_idxs]; Qb = sp_b["Q_pos"][b_idxs]
                 eb = sp_b["evals_pos"][b_idxs]
+                mask_b = core_sub_mask.get(kb)
+                has_sub_ab = (has_sub_a and mask_b is not None and bool(np.any(mask_b)))
+                all_sub_ab = (all_sub_a and mask_b is not None and bool(np.all(mask_b)))
                 for km in kappas_all:
                     m_idxs = virt_by_kap[km]
                     if not m_idxs: continue
@@ -2977,7 +3078,6 @@ def compute_sigma1_mbpt2(core_spec, rint, target_orbs, n_virt_max=25, l_max=6,
                     Pm = sp_m["P_pos"][m_idxs]; Qm = sp_m["Q_pos"][m_idxs]
                     em = sp_m["evals_pos"][m_idxs]
 
-                    # Direct: (a->v, b->m), Exchange: (a->m, b->v)
                     k_min = max(abs(ja2 - jv2) // 2, abs(jb2 - jm2) // 2)
                     k_max = min((ja2 + jv2) // 2, (jb2 + jm2) // 2)
                     ks = [k for k in range(k_min, k_max + 1)
@@ -2993,7 +3093,6 @@ def compute_sigma1_mbpt2(core_spec, rint, target_orbs, n_virt_max=25, l_max=6,
                     for k in ks:
                         c1 = C_red(ka, kv, k); c2 = C_red(kb, km, k)
                         if c1 != 0.0 and c2 != 0.0:
-                            # rk_tensor gives (na, nv, nb, nm) -> transpose to (nv, na, nb, nm)
                             X_dir[k] = ((-1)**k * c1 * c2) * rk_tensor(k, Pa, Qa, Pv, Qv, Pb, Qb, Pm, Qm).transpose(1, 0, 2, 3)
                     if not X_dir: continue
 
@@ -3001,9 +3100,9 @@ def compute_sigma1_mbpt2(core_spec, rint, target_orbs, n_virt_max=25, l_max=6,
                     for l in ls:
                         c1 = C_red(ka, km, l); c2 = C_red(kb, kv, l)
                         if c1 != 0.0 and c2 != 0.0:
-                            # rk_tensor gives (na, nm, nb, nv) -> transpose to (nv, na, nb, nm)
                             X_exc[l] = ((-1)**l * c1 * c2) * rk_tensor(l, Pa, Qa, Pm, Qm, Pb, Qb, Pv, Qv).transpose(3, 0, 2, 1)
 
+                    in_ls = (l_split is not None and sp_a["l"] <= l_split and sp_b["l"] <= l_split and sp_m["l"] <= l_split)
                     for k, Xk in X_dir.items():
                         Zk = Xk.copy()
                         for l, Xl in X_exc.items():
@@ -3011,23 +3110,39 @@ def compute_sigma1_mbpt2(core_spec, rint, target_orbs, n_virt_max=25, l_max=6,
                             if sj != 0.0:
                                 Zk += (2*k + 1) * sj * Xl
                         denom_base = ea[:, None, None] + eb[None, :, None] - em[None, None, :]
-                        # MINUS sign for 2h1p (Pauli-blocking shifts valence energy UP!)
                         fac = -1.0 / ((jv2 + 1.0) * (2*k + 1.0))
                         for i in range(nv):
                             for j in range(i, nv):
                                 E_vw = 0.5 * (ev[i] + ev[j])
-                                val = fac * float(np.sum(Xk[i] * Zk[j] / (denom_base - E_vw)))
+                                term = Xk[i] * Zk[j] / (denom_base - E_vw)
+                                val = fac * float(np.sum(term))
                                 s_2h1p[i, j] += val
-                                if j != i:
-                                    s_2h1p[j, i] += val
+                                if j != i: s_2h1p[j, i] += val
+                                if in_ls:
+                                    s_2h1p_ls[i, j] += val
+                                    if j != i: s_2h1p_ls[j, i] += val
+                                if has_sub_ab:
+                                    val_s = val if all_sub_ab else (fac * float(np.sum(term[mask_a][:, mask_b, :])))
+                                    s_2h1p_sub[i, j] += val_s
+                                    if j != i: s_2h1p_sub[j, i] += val_s
+                                    if in_ls:
+                                        s_2h1p_sub_ls[i, j] += val_s
+                                        if j != i: s_2h1p_sub_ls[j, i] += val_s
 
         for i, iv in enumerate(v_idxs):
             for j, iw in enumerate(v_idxs):
-                out[(kv, iv, iw)] = {
+                ent = {
                     "2p1h": float(s_2p1h[i, j]),
                     "2h1p": float(s_2h1p[i, j]),
                     "tot":  float(s_2p1h[i, j] + s_2h1p[i, j]),
                 }
+                if l_split is not None:
+                    ent["tot_ls"] = float(s_2p1h_ls[i, j] + s_2h1p_ls[i, j])
+                if sub_core_exclude is not None:
+                    ent["tot_sub"] = float(s_2p1h_sub[i, j] + s_2h1p_sub[i, j])
+                    if l_split is not None:
+                        ent["tot_sub_ls"] = float(s_2p1h_sub_ls[i, j] + s_2h1p_sub_ls[i, j])
+                out[(kv, iv, iw)] = ent
     return out
 
 
@@ -3329,6 +3444,18 @@ def compute_sigma2_mbpt2(core_spec, rint, val_orbs, ci_orbs_set=None,
                             denom_sum = (1.0 / (d1 + eam)) + (1.0 / (d2 + eam))
                             val = ph_am * float(np.sum(Z1 * Z2 * denom_sum))
                             S_scr[(x, v, y, w, K)] = S_scr.get((x, v, y, w, K), 0.0) + val
+        # Hermitian Bloch/Brandow symmetrization S_scr(x,v,y,w,K) <-> S_scr(v,x,w,y,K)
+        # preserves exact SO(3) rotational invariance (<J^2> to <1e-12)!
+        S_sym = {}
+        for (x, v, y, w, K), val in S_scr.items():
+            jx2, jv2, jy2, jw2 = val_orbs[x]["j2"], val_orbs[v]["j2"], val_orbs[y]["j2"], val_orbs[w]["j2"]
+            # Under (x,y) <-> (v,w): 3j(jx K jv;-mx q mv) = (-1)^{jx+jv+K} 3j(jv K jx; mv q -mx)
+            # and (-1)^{q + jx-mx + jy-my} vs (-1)^{-q + jv-mv + jw-mw}:
+            # net Hermitian transpose phase = (-1)^{(jx2-jv2+jy2-jw2)//2}
+            ph_h = -1.0 if (((jx2 - jv2 + jy2 - jw2) // 2) & 1) else 1.0
+            val_t = S_scr.get((v, x, w, y, K), 0.0)
+            S_sym[(x, v, y, w, K)] = 0.5 * (val + ph_h * val_t)
+        S_scr = S_sym
 
     # Build fast spin-orbital evaluator sigma2_fn(ox, mx2, oy, my2, ov, mv2, ow, mw2)
     def eval_T_so(x, mx2, y, my2, v, mv2, w, mw2):
@@ -3603,9 +3730,652 @@ def build_vn1_basis_light(Z, res_neut, core_shells, val_scale, basis, rint, qed_
     return {"Z": Z, "spec": spec}
 
 
+
+# ==============================================================================
+# Helper Functions for Full 10-Element Radiative, Z=154 Pole, & CI+MBPT(2) Suite
+# ==============================================================================
+
+C_120 = [(8, -1, 2)]
+C_128 = C_120 + [(5, 4, 8)]
+C_130 = C_120 + [(8, 1, 2), (5, 4, 8)]
+C_146 = C_130 + [(5, -5, 10), (6, 3, 6)]
+C_158 = C_146 + [(6, -4, 8), (7, 2, 4)]
+C_164 = C_158 + [(7, -3, 6)]
+
+
+def make_lambda_plus_qedmod(res_ref, qops, basis):
+    """Project nonlocal QEDMOD SE+WK matrices onto the positive-energy DC-DF subspace Lambda+."""
+    out = {"V_ue": qops["V_ue"], "SE": {}, "WK": {}}
+    for kap in qops["SE"]:
+        d = basis.get_dkb(kap); S = d["S"]
+        Cp = res_ref["full_spec"][kap][3]  # positive-energy eigenvectors (2*nb, nb)
+        SCp = S @ Cp
+        for kind in ["SE", "WK"]:
+            H_orig = qops[kind][kap]["H_dkb"]
+            H_proj = SCp @ (Cp.T @ H_orig @ Cp) @ SCp.T
+            out[kind][kap] = dict(qops[kind][kap])
+            out[kind][kap]["H_dkb"] = 0.5 * (H_proj + H_proj.T)
+    return out
+
+
+def eval_qed_dkb_total(res, qops, basis):
+    """Evaluate total QED expectation value using DKB matrices (required for Lambda+-projected ops)."""
+    w = basis.w; Vue = qops["V_ue"]; tot = 0.0
+    for n, kap, q in res["shells"]:
+        P, Q, vec, _ = res["orbs"][(n, kap)]
+        val = float(np.sum(w * (P**2 + Q**2) * Vue))
+        if kap in qops["SE"]:
+            val += float(vec @ (qops["SE"][kap]["H_dkb"] + qops["WK"][kap]["H_dkb"]) @ vec)
+        if "extra_dkb" in qops and kap in qops["extra_dkb"]:
+            val += float(vec @ qops["extra_dkb"][kap] @ vec)
+        tot += q * val
+    return tot
+
+
+def assemble_ci_split(dets, orb_list, so_list, h1_bare, v2_cache, h1_s1=None, sigma2_fn=None, E_core=0.0):
+    """
+    Assemble bare CI matrix H_bare and core-MBPT(2) correction matrix H_mbpt in ONE pass
+    using fast COO-list construction so pure CI, CI+CoreMBPT2(1.0), and CI+CoreMBPT2(0.75)
+    avoid redundant Hamiltonian builds!
+    """
+    n_det = len(dets); n_so = len(so_list)
+    use_sparse = (n_det > 1200)
+    has_mbpt = (h1_s1 is not None or sigma2_fn is not None)
+    if use_sparse:
+        rb, cb, vb_list = [], [], []
+        rm, cm, vm_list = [], [], []
+    else:
+        H_bare = np.zeros((n_det, n_det), dtype=float)
+        H_mbpt = np.zeros((n_det, n_det), dtype=float) if has_mbpt else None
+
+    g_bare_cache = {}
+    g_s2_cache = {}
+    v_so = v2_cache.v_so
+
+    def get_g_pair(p, q, r, s):
+        sgn = 1.0
+        if p > q: p, q = q, p; sgn = -sgn
+        if r > s: r, s = s, r; sgn = -sgn
+        if (p, q) > (r, s): p, q, r, s = r, s, p, q
+        key = (p, q, r, s)
+        vb = g_bare_cache.get(key)
+        if vb is None:
+            op, mp = so_list[p]; oq, mq = so_list[q]
+            or_, mr = so_list[r]; os_, ms = so_list[s]
+            vb = v_so(op, mp, oq, mq, or_, mr, os_, ms) - v_so(op, mp, oq, mq, os_, ms, or_, mr)
+            g_bare_cache[key] = vb
+            if sigma2_fn is not None:
+                g_s2_cache[key] = sigma2_fn(op, mp, oq, mq, or_, mr, os_, ms)
+        vs = g_s2_cache.get(key, 0.0) if sigma2_fn is not None else 0.0
+        return sgn * vb, sgn * vs
+
+    h1_b_so = np.zeros((n_so, n_so), dtype=float)
+    h1_m_so = np.zeros((n_so, n_so), dtype=float) if h1_s1 is not None else None
+    for p, (op, mp) in enumerate(so_list):
+        kp = orb_list[op]["kap"]
+        for r, (or_, mr) in enumerate(so_list):
+            if mp == mr and orb_list[or_]["kap"] == kp:
+                h1_b_so[p, r] = h1_bare[op, or_]
+                if h1_s1 is not None:
+                    h1_m_so[p, r] = h1_s1[op, or_]
+
+    occ_lists = []
+    for det in dets:
+        lst = []; tmp = det
+        while tmp:
+            lsb = tmp & -tmp
+            lst.append(lsb.bit_length() - 1)
+            tmp ^= lsb
+        occ_lists.append(lst)
+
+    for I in range(n_det):
+        occ = occ_lists[I]; eb = E_core; em = 0.0; n_o = len(occ)
+        for a in range(n_o):
+            p = occ[a]; eb += h1_b_so[p, p]
+            if h1_m_so is not None: em += h1_m_so[p, p]
+            for b in range(a + 1, n_o):
+                gb, gs = get_g_pair(p, occ[b], p, occ[b])
+                eb += gb; em += gs
+        if use_sparse:
+            rb.append(I); cb.append(I); vb_list.append(eb)
+            if has_mbpt and abs(em) > 1e-15:
+                rm.append(I); cm.append(I); vm_list.append(em)
+        else:
+            H_bare[I, I] = eb
+            if has_mbpt and abs(em) > 1e-15:
+                H_mbpt[I, I] = em
+
+    b1 = {}
+    for I, dI in enumerate(dets):
+        for p in occ_lists[I]:
+            b1.setdefault(dI ^ (1 << p), []).append((I, p))
+    for grp in b1.values():
+        ng = len(grp)
+        if ng < 2: continue
+        for a in range(ng):
+            I, p = grp[a]; dI = dets[I]; occI = occ_lists[I]
+            for b in range(a + 1, ng):
+                J, r = grp[b]
+                sgn = _annihilate_create_phase(dI, [p], [r])
+                vb = h1_b_so[r, p]
+                vm = h1_m_so[r, p] if h1_m_so is not None else 0.0
+                for q in occI:
+                    if q != p:
+                        gb, gs = get_g_pair(r, q, p, q)
+                        vb += gb; vm += gs
+                vb *= sgn; vm *= sgn
+                if use_sparse:
+                    if abs(vb) > 1e-15:
+                        rb.append(I); cb.append(J); vb_list.append(vb)
+                        rb.append(J); cb.append(I); vb_list.append(vb)
+                    if has_mbpt and abs(vm) > 1e-15:
+                        rm.append(I); cm.append(J); vm_list.append(vm)
+                        rm.append(J); cm.append(I); vm_list.append(vm)
+                else:
+                    if abs(vb) > 1e-15:
+                        H_bare[I, J] = vb; H_bare[J, I] = vb
+                    if has_mbpt and abs(vm) > 1e-15:
+                        H_mbpt[I, J] = vm; H_mbpt[J, I] = vm
+
+    b2 = {}
+    for I, dI in enumerate(dets):
+        occI = occ_lists[I]; no = len(occI)
+        for a in range(no):
+            p = occI[a]; dp = dI ^ (1 << p)
+            for b in range(a + 1, no):
+                b2.setdefault(dp ^ (1 << occI[b]), []).append((I, p, occI[b]))
+    for grp in b2.values():
+        ng = len(grp)
+        if ng < 2: continue
+        for a in range(ng):
+            I, p, q = grp[a]; dI = dets[I]
+            for b in range(a + 1, ng):
+                J, r, s = grp[b]
+                if p == r or p == s or q == r or q == s:
+                    continue
+                gb, gs = get_g_pair(r, s, p, q)
+                if abs(gb) <= 1e-15 and (not has_mbpt or abs(gs) <= 1e-15):
+                    continue
+                sgn = _annihilate_create_phase(dI, [p, q], [r, s])
+                vb = sgn * gb; vm = sgn * gs
+                if use_sparse:
+                    if abs(vb) > 1e-15:
+                        rb.append(I); cb.append(J); vb_list.append(vb)
+                        rb.append(J); cb.append(I); vb_list.append(vb)
+                    if has_mbpt and abs(vm) > 1e-15:
+                        rm.append(I); cm.append(J); vm_list.append(vm)
+                        rm.append(J); cm.append(I); vm_list.append(vm)
+                else:
+                    if abs(vb) > 1e-15:
+                        H_bare[I, J] = vb; H_bare[J, I] = vb
+                    if has_mbpt and abs(vm) > 1e-15:
+                        H_mbpt[I, J] = vm; H_mbpt[J, I] = vm
+
+    if use_sparse:
+        H_bare = coo_matrix((vb_list, (rb, cb)), shape=(n_det, n_det)).tocsr()
+        H_mbpt = coo_matrix((vm_list, (rm, cm)), shape=(n_det, n_det)).tocsr() if has_mbpt else None
+    return H_bare, H_mbpt, occ_lists, use_sparse
+
+
+def solve_ci_matrix(H, dets, occ_lists, orb_list, so_list, use_sparse, n_eigs=5):
+    """Diagonalize pre-assembled CI Hamiltonian H and compute exact <J^2> and config weights."""
+    n_det = len(dets); k_eig = min(n_eigs, n_det)
+    if use_sparse:
+        if k_eig >= n_det - 1:
+            evals, vecs = eigh(H.toarray()); evals, vecs = evals[:k_eig], vecs[:, :k_eig]
+        else:
+            evals, vecs = eigsh(H, k=k_eig, which="SA", tol=1e-11)
+            order = np.argsort(evals); evals, vecs = evals[order], vecs[:, order]
+    else:
+        evals, vecs = eigh(H); evals, vecs = evals[:k_eig], vecs[:, :k_eig]
+
+    so_map = {(oidx, m2): idx for idx, (oidx, m2) in enumerate(so_list)}
+    jp_map = {}
+    for s_idx, (oidx, m2) in enumerate(so_list):
+        j2 = orb_list[oidx]["j2"]
+        if m2 + 2 <= j2:
+            jp_map[s_idx] = (so_map[(oidx, m2 + 2)], math.sqrt(0.25 * (j2 - m2) * (j2 + m2 + 2)))
+    M_val = 0.5 * sum(so_list[p][1] for p in occ_lists[0])
+
+    results = []
+    for k in range(k_eig):
+        vec = vecs[:, k]
+        jp_amps = {}
+        for I, amp in enumerate(vec):
+            if abs(amp) < 1e-12: continue
+            dI = dets[I]
+            for p in occ_lists[I]:
+                if p in jp_map:
+                    r, c = jp_map[p]
+                    if not (dI & (1 << r)):
+                        d_new = (dI ^ (1 << p)) | (1 << r)
+                        jp_amps[d_new] = jp_amps.get(d_new, 0.0) + amp * c * _annihilate_create_phase(dI, [p], [r])
+        j2_exp = M_val * (M_val + 1.0) + sum(v * v for v in jp_amps.values())
+        J_val = 0.5 * (-1.0 + math.sqrt(max(0.0, 1.0 + 4.0 * j2_exp)))
+        J_r = round(2.0 * J_val) / 2.0
+        cfg_wts = {}
+        for I, amp in enumerate(vec):
+            w2 = float(amp * amp)
+            if w2 < 1e-6: continue
+            occ_cfg = {}
+            for p in occ_lists[I]:
+                o = orb_list[so_list[p][0]]
+                lbl = shell_label(o["n"], o["kap"])
+                occ_cfg[lbl] = occ_cfg.get(lbl, 0) + 1
+            ckey = " ".join(f"{lbl}^{q}" for lbl, q in sorted(occ_cfg.items()))
+            cfg_wts[ckey] = cfg_wts.get(ckey, 0.0) + w2
+        results.append({
+            "E": float(evals[k]), "J": J_r, "J_exact": float(J_val),
+            "J2_err": abs(j2_exp - J_r * (J_r + 1.0)),
+            "top_cfgs": sorted(cfg_wts.items(), key=lambda x: -x[1])[:4],
+        })
+    return results
+
+
+def _make_orb_list(cs, shells_nkap):
+    orbs = []
+    for n, kap in shells_nkap:
+        sp = cs["spec"][kap]; idx = n - sp["n_min"]
+        l, j2 = kappa_to_l_j2(kap)
+        orbs.append({"n": n, "kap": kap, "l": l, "j2": j2,
+                     "P": sp["P_pos"][idx], "Q": sp["Q_pos"][idx],
+                     "eps": float(sp["evals_pos"][idx]), "idx_pos": idx})
+    return orbs
+
+
+def _build_h1_pair(cs, orb_list, sigma1=None):
+    no = len(orb_list)
+    h1_b = np.zeros((no, no), dtype=float)
+    h1_s = np.zeros((no, no), dtype=float) if sigma1 is not None else None
+    for i, oi in enumerate(orb_list):
+        ki = oi["kap"]; H1k = cs["spec"][ki]["H1_dcbq"]
+        for j, oj in enumerate(orb_list):
+            if oj["kap"] == ki:
+                h1_b[i, j] = float(H1k[oi["idx_pos"], oj["idx_pos"]])
+                if sigma1 is not None:
+                    ent = sigma1.get((ki, oi["idx_pos"], oj["idx_pos"]))
+                    if ent is not None:
+                        h1_s[i, j] = ent["tot"]
+    h1_b = 0.5 * (h1_b + h1_b.T)
+    if h1_s is not None:
+        h1_s = 0.5 * (h1_s + h1_s.T)
+    return h1_b, h1_s
+
+
+def _src_min_energy_from_res(res, val_list, target_J, qop, basis, rint):
+    """Exact single-relativistic-configuration (DCBQ-SRC) lowest level energy for target_J."""
+    eq = eval_qed_expectation(res, qop, basis)["E_QED"]
+    E_rav = res["E_DCB"] + eq
+    open_orbs = []; open_cfg = {}
+    for n, kap, q in val_list:
+        if 0 < q < 2 * abs(kap):
+            P, Q, _, _ = res["orbs"][(n, kap)]
+            l, j2 = kappa_to_l_j2(kap)
+            open_cfg[len(open_orbs)] = q
+            open_orbs.append({"n": n, "kap": kap, "l": l, "j2": j2, "P": P, "Q": Q})
+    W0 = rint.get_W(0)[0]; E_vv = 0.0; no = len(open_orbs)
+    for i in range(no):
+        oi = open_orbs[i]; qi = open_cfg[i]; ki = oi["kap"]; wi = 2 * abs(ki)
+        Pi, Qi = oi["P"], oi["Q"]; ri = Pi**2 + Qi**2
+        if qi > 1:
+            F0 = float(ri @ (W0 @ ri))
+            ex = sum((wi / (wi - 1.0)) * g * float(ri @ (rint.get_W(k)[0] @ ri))
+                     for k, g in coulomb_exchange_coeffs(ki, ki) if k > 0)
+            eg, er = breit_exchange_energy_pair(ki, Pi, Qi, ki, Pi, Qi, rint, True)
+            E_vv += 0.5 * qi * (qi - 1) * (F0 - ex + (wi / (wi - 1.0)) * (eg + er))
+        for j in range(i + 1, no):
+            oj = open_orbs[j]; qj = open_cfg[j]; kj = oj["kap"]
+            Pj, Qj = oj["P"], oj["Q"]; rj = Pj**2 + Qj**2
+            F0 = float(ri @ (W0 @ rj)); rij = Pi * Pj + Qi * Qj
+            ex = sum(g * float(rij @ (rint.get_W(k)[0] @ rij)) for k, g in coulomb_exchange_coeffs(ki, kj))
+            eg, er = breit_exchange_energy_pair(ki, Pi, Qi, kj, Pj, Qj, rint, True)
+            E_vv += qi * qj * (F0 - ex + eg + er)
+    so = build_spin_orbitals(open_orbs)
+    v2 = TwoElectronCache(open_orbs, rint, include_breit=True, include_ret=True)
+    dets = generate_determinants(open_orbs, so, [open_cfg], int(round(2 * target_J)))
+    eigs = assemble_and_solve_ci(dets, open_orbs, so, np.zeros((no, no)), v2, n_eigs=min(4, len(dets)), E_core=0.0)
+    m = [e for e in eigs if abs(e["J"] - target_J) < 0.05][0]
+    return E_rav + (m["E"] - E_vv), m["J2_err"]
+
+
+# Top-level worker for Stage 4 (one element Z with all its competing configs)
+def _worker_element_radiative(spec):
+    """
+    Compute complete radiative, Breit-QED, negative-continuum, second-order QED,
+    two-loop QED, direct 5g/6f SE, and nuclear-radius/model error budget for one Z.
+    """
+    Z, core_ex_list, configs_dict, pairs, extra_opts = spec
+    MEV = HARTREE_EV * 1000.0
+    basis = DKBBasis(R_max=55.0, n_intervals=60, k=7, r0=1.5e-5, n_quad=8)
+    rint = RadialIntegrator(basis, k_max=10)
+
+    q_std = build_qedmod_operators(Z, basis, extended_n5=False)
+    q_fgrp = build_fgrp_she_operators(Z, basis)
+    q_p5 = build_qedmod_operators(Z, basis, scale_R=1.05)
+    q_m5 = build_qedmod_operators(Z, basis, scale_R=0.95)
+    q_sph = build_qedmod_operators(Z, basis, model="sphere")
+
+    core_set = set((n, k) for n, k, _ in parse_config_from_og(core_ex_list))
+
+    cfg_data = {}
+    prev_orbs = None
+    for cname, extra_sh in configs_dict.items():
+        sh = parse_config_from_og(extra_sh)
+        r_dc = solve_dhf_rav(Z, sh, basis, rint, tol=1e-7, damping=0.45, init_orbs=prev_orbs)
+        prev_orbs = r_dc["orbs"]
+
+        q_dc = eval_qed_expectation(r_dc, q_std, basis)
+        f_dc = eval_qed_expectation(r_dc, q_fgrp, basis)
+        q_spd = sum(info["q"] * info["tot"] for (_, k), info in q_dc["per_shell"].items() if (k if k > 0 else -k - 1) <= 2)
+        f_spd = sum(info["q"] * info["tot"] for (_, k), info in f_dc["per_shell"].items() if (k if k > 0 else -k - 1) <= 2)
+        hl_dc = eval_high_l_se_atom(r_dc, basis, rint)
+        tl_dc = eval_twoloop_qed_estimate(q_dc, Z)
+        neg_dc, _, neg_fgrp = eval_neg_energy_qed_shift(r_dc, q_std, basis, rint, qed_ops_extra=q_fgrp)
+
+        # Self-consistent Breit (DCB-SCF, tol=1e-6 -> accurate to <0.0002 meV in dBxQ!)
+        r_b = solve_dhf_rav(Z, sh, basis, rint, scf_breit=True, tol=1e-6, damping=0.45,
+                            init_orbs=r_dc["orbs"], compute_breit_energy=True)
+        q_b = eval_qed_expectation(r_b, q_std, basis)
+
+        # Second-order reducible QED: DC+QEDMOD(scf) (and DC+FGRP(scf) at Z=154 where QEDMOD has pole)
+        r_q = solve_dhf_rav(Z, sh, basis, rint, scf_breit=False, scf_qed_ops=q_std, tol=1e-6,
+                            damping=0.45, init_orbs=r_dc["orbs"], compute_breit_energy=False)
+        E_so_std = (r_q["E_DF"] + eval_qed_expectation(r_q, q_std, basis)["E_QED"]) - (r_dc["E_DF"] + q_dc["E_QED"])
+
+        E_so_fgrp = None
+        if extra_opts.get("do_fgrp_scf"):
+            r_qf = solve_dhf_rav(Z, sh, basis, rint, scf_breit=False, scf_qed_ops=q_fgrp, tol=1e-6,
+                                 damping=0.45, init_orbs=r_dc["orbs"], compute_breit_energy=False)
+            E_so_fgrp = (r_qf["E_DF"] + eval_qed_expectation(r_qf, q_fgrp, basis)["E_QED"]) - (r_dc["E_DF"] + f_dc["E_QED"])
+
+        E_so_lp = None
+        if extra_opts.get("do_lambda_plus"):
+            q_lp = make_lambda_plus_qedmod(r_dc, q_std, basis)
+            r_lp = solve_dhf_rav(Z, sh, basis, rint, scf_breit=False, scf_qed_ops=q_lp, tol=1e-6,
+                                 damping=0.45, init_orbs=r_dc["orbs"], compute_breit_energy=False)
+            E_so_lp = (r_lp["E_DF"] + eval_qed_dkb_total(r_lp, q_lp, basis)) - (r_dc["E_DF"] + eval_qed_dkb_total(r_dc, q_lp, basis))
+
+        # Nuclear radius +5%, -5%, and homogeneous sphere (variational tol=1e-6 -> energy exact to ~1e-11 a.u.)
+        r_p5 = solve_dhf_rav(Z, sh, basis, rint, scale_R=1.05, tol=1e-6, damping=0.45, init_orbs=r_dc["orbs"])
+        E_p5 = r_p5["E_DCB"] + eval_qed_expectation(r_p5, q_p5, basis)["E_QED"]
+        r_m5 = solve_dhf_rav(Z, sh, basis, rint, scale_R=0.95, tol=1e-6, damping=0.45, init_orbs=r_dc["orbs"])
+        E_m5 = r_m5["E_DCB"] + eval_qed_expectation(r_m5, q_m5, basis)["E_QED"]
+        r_sp = solve_dhf_rav(Z, sh, basis, rint, model="sphere", tol=1e-6, damping=0.45, init_orbs=r_dc["orbs"])
+        E_sp = r_sp["E_DCB"] + eval_qed_expectation(r_sp, q_sph, basis)["E_QED"]
+
+        # Collect 5g/6f Z_eff and magnetic screening ratios for occupied valence (open) 5g/6f shells
+        occ_map = {(n, k): q for n, k, q in sh}
+        hl_diag = []
+        for (nh, kh), info in hl_dc["per_shell"].items():
+            if (nh, kh) in [(5, 4), (5, -5), (6, 3), (6, -4)]:
+                is_open = (occ_map.get((nh, kh), 0) < 2 * abs(kh))
+                ratio = info["E_mag_nuc"] / info["E_mag_scr"] if abs(info["E_mag_scr"]) > 1e-12 else 0.0
+                hl_diag.append((nh, kh, info["Z_eff"], ratio, is_open))
+
+        cfg_data[cname] = {
+            "E_DF": r_dc["E_DF"], "E_DCB": r_dc["E_DCB"], "E_QED": q_dc["E_QED"],
+            "E_DCBQ": r_dc["E_DCB"] + q_dc["E_QED"],
+            "q_per_shell": q_dc["per_shell"], "f_E_QED": f_dc["E_QED"],
+            "q_spd": q_spd, "f_spd": f_spd,
+            "hl_tot": hl_dc["E_tot_scr"], "hl_diag": hl_diag,
+            "q_b_E_QED": q_b["E_QED"], "r_b_E_DCB": r_b["E_DCB"],
+            "neg": neg_dc, "neg_fgrp": neg_fgrp,
+            "E_so_std": E_so_std, "E_so_fgrp": E_so_fgrp, "E_so_lp": E_so_lp,
+            "tl": tl_dc["E_2l_tot"], "tl_sese": tl_dc["E_2l_sese"],
+            "tl_sevp": tl_dc["E_2l_sevp"], "tl_vpvp": tl_dc["E_2l_vpvp"],
+            "E_p5": E_p5, "E_m5": E_m5, "E_sp": E_sp,
+            "res_dc": r_dc if extra_opts.get("keep_res") else None,
+        }
+
+    # Optional Z=142 SRC using the already-converged DC orbitals!
+    src_out = None
+    if Z == 142:
+        e_gs, jerr_gs = _src_min_energy_from_res(cfg_data["A"]["res_dc"], [(7,2,2),(6,3,2),(5,-5,8)], 2.0, q_std, basis, rint)
+        e_b,  jerr_b  = _src_min_energy_from_res(cfg_data["B"]["res_dc"], [(7,2,2),(6,3,3),(5,-5,7)], 4.0, q_std, basis, rint)
+        e_c,  jerr_c  = _src_min_energy_from_res(cfg_data["C"]["res_dc"], [(7,2,1),(6,3,3),(5,-5,8)], 4.0, q_std, basis, rint)
+        d_src_ab = (e_b - e_gs) * MEV
+        d_hl_ab  = (cfg_data["B"]["hl_tot"] - cfg_data["A"]["hl_tot"]) * MEV
+        src_out = {
+            "d_src_ab": d_src_ab, "d_hl_ab": d_hl_ab, "d_src_hl_ab": d_src_ab + d_hl_ab,
+            "d_src_ac": (e_c - e_gs) * MEV, "max_j2_err": max(jerr_gs, jerr_b, jerr_c),
+        }
+
+    # Optional V^(N-1) Sigma_1^(2) for Group B + Z=154 (reusing converged DC orbitals!)
+    sigma1_diag = None
+    if "sigma1_spec" in extra_opts:
+        ref_key, c_ex, val_sh, t_nk = extra_opts["sigma1_spec"]
+        r_ref = cfg_data[ref_key]["res_dc"]
+        M_val = sum(q for _, _, q in val_sh)
+        core_sh = parse_config_from_og(c_ex)
+        cs = build_vn1_basis_light(Z, r_ref, core_sh, (M_val - 1.0) / M_val, basis, rint, q_std, l_max=6)
+        targets = [(kap, n - cs["spec"][kap]["n_min"]) for n, kap in t_nk]
+        s6 = compute_sigma1_mbpt2(cs, rint, targets, n_virt_max=22, l_max=6, core_min_n=5, l_split=4)
+        max_core = max((cs["spec"][k]["evals_pos"][n - cs["spec"][k]["n_min"]], shell_label(n, k))
+                       for n, k, _ in core_sh)
+        orbs_s1 = {}
+        for n, kap in t_nk:
+            idx = n - cs["spec"][kap]["n_min"]
+            e4 = s6[(kap, idx, idx)]["tot_ls"] * MEV
+            e6 = s6[(kap, idx, idx)]["tot"] * MEV
+            orbs_s1[shell_label(n, kap)] = {
+                "eps": float(cs["spec"][kap]["evals_pos"][idx]),
+                "l4": e4, "l6": e6, "hi": e6 - e4,
+            }
+        sigma1_diag = {"max_core_lbl": max_core[1], "max_core_eps": float(max_core[0]), "orbs": orbs_s1}
+
+    # Assemble pair results (Config B - Config A)
+    pair_results = []
+    for plabel, cA, cB, gap_ci2 in pairs:
+        A = cfg_data[cA]; B = cfg_data[cB]
+        dQ_std = (B["E_QED"] - A["E_QED"]) * MEV
+        dQ_core = sum(A["q_per_shell"][k]["q"] * (B["q_per_shell"][k]["tot"] - A["q_per_shell"][k]["tot"])
+                      for k in core_set if k in A["q_per_shell"] and k in B["q_per_shell"]) * MEV
+        core_pct = 100.0 * dQ_core / dQ_std if abs(dQ_std) > 1e-9 else 0.0
+        dFGRP = ((B["f_E_QED"] - A["f_E_QED"]) - (B["E_QED"] - A["E_QED"])) * MEV
+        dFGRP_spd = ((B["f_spd"] - A["f_spd"]) - (B["q_spd"] - A["q_spd"])) * MEV
+        dFGRP_fg = dFGRP - dFGRP_spd
+        dHL = (B["hl_tot"] - A["hl_tot"]) * MEV
+        dBxQ = ((B["q_b_E_QED"] - A["q_b_E_QED"]) - (B["E_QED"] - A["E_QED"])) * MEV
+        dBxB = ((B["r_b_E_DCB"] - A["r_b_E_DCB"]) - (B["E_DCB"] - A["E_DCB"])) * MEV
+        dNeg = (B["neg"] - A["neg"]) * MEV
+        dNeg_fgrp = (B["neg_fgrp"] - A["neg_fgrp"]) * MEV
+        dSO_std = (B["E_so_std"] - A["E_so_std"]) * MEV
+        dSO_fgrp = (B["E_so_fgrp"] - A["E_so_fgrp"]) * MEV if (A["E_so_fgrp"] is not None) else None
+        dSO_lp = (B["E_so_lp"] - A["E_so_lp"]) * MEV if (A["E_so_lp"] is not None) else None
+        d2L = (B["tl"] - A["tl"]) * MEV
+        dSS = (B["tl_sese"] - A["tl_sese"]) * MEV
+        dSV = (B["tl_sevp"] - A["tl_sevp"]) * MEV
+        dVV = (B["tl_vpvp"] - A["tl_vpvp"]) * MEV
+        d2L_sig = math.sqrt((0.5 * dSS)**2 + (0.5 * dSV)**2 + (0.5 * dVV)**2)
+        dE0 = B["E_DCBQ"] - A["E_DCBQ"]
+        dRp5 = ((B["E_p5"] - A["E_p5"]) - dE0) * MEV
+        dRm5 = ((B["E_m5"] - A["E_m5"]) - dE0) * MEV
+        dSph = ((B["E_sp"] - A["E_sp"]) - dE0) * MEV
+        pair_results.append({
+            "Z": Z, "label": plabel, "gap_ci2": gap_ci2,
+            "E_QED_A": A["E_QED"], "E_DF_diff_au": B["E_DF"] - A["E_DF"],
+            "E_DCB_diff_au": B["E_DCB"] - A["E_DCB"], "E_DCBQ_diff_au": dE0,
+            "dQ_std": dQ_std, "core_pct": core_pct,
+            "dFGRP": dFGRP, "dFGRP_spd": dFGRP_spd, "dFGRP_fg": dFGRP_fg, "dHL": dHL,
+            "dBxQ": dBxQ, "dBxB": dBxB, "dNeg": dNeg, "dNeg_fgrp": dNeg_fgrp,
+            "neg_A_au": A["neg"], "neg_fgrp_A_au": A["neg_fgrp"],
+            "dSO_std": dSO_std, "dSO_fgrp": dSO_fgrp, "dSO_lp": dSO_lp,
+            "E_A_so_au": A["E_so_std"], "E_A_sof_au": A["E_so_fgrp"],
+            "d2L": d2L, "d2L_sig": d2L_sig,
+            "dRp5": dRp5, "dRm5": dRm5, "dSph": dSph,
+            "hl_diag": A["hl_diag"] + B["hl_diag"],
+        })
+    return {"Z": Z, "pairs": pair_results, "src": src_out, "sigma1": sigma1_diag}
+
+
+# Top-level worker for Stage 5 CI+MBPT(2) tasks
+def _worker_cimbpt_task(task_spec):
+    """Run neutral-core V^(N-1) CI2 + Core-MBPT(2) for Z=161, 162, 168 (R_N scan), or 169 (R_N scan)."""
+    kind = task_spec[0]
+    MEV = HARTREE_EV * 1000.0
+    basis = DKBBasis(R_max=55.0, n_intervals=60, k=7, r0=1.5e-5, n_quad=8)
+    rint = RadialIntegrator(basis, k_max=10)
+
+    if kind == "z161_162":
+        _, Z = task_spec
+        qop = build_qedmod_operators(Z, basis, extended_n5=False)
+        M = Z - 158; val_scale = (M - 1.0) / M
+        sh_ref = parse_config_from_og(C_158 + ([(7,-3,2),(9,-1,1)] if Z == 161 else [(7,-3,3),(9,-1,1)]))
+        r_ref = solve_dhf_rav(Z, sh_ref, basis, rint, tol=1e-8, damping=0.45, compute_breit_energy=False)
+        core158 = parse_config_from_og(C_158)
+        cs = build_vn1_basis_light(Z, r_ref, core158, val_scale, basis, rint, qop, l_max=6)
+
+        val_nk = [(7,-3), (9,-1), (8,-2)]
+        val_targets = [(kap, n - cs["spec"][kap]["n_min"]) for n, kap in val_nk]
+        s1_l6 = compute_sigma1_mbpt2(cs, rint, val_targets, n_virt_max=22, l_max=6, core_min_n=5,
+                                     l_split=4, sub_core_exclude={(7, 2)})
+        d_l4 = (s1_l6[(-3, 4, 4)]["tot_ls"] - s1_l6[(-1, 8, 8)]["tot_ls"]) * MEV
+        d_l6 = (s1_l6[(-3, 4, 4)]["tot"] - s1_l6[(-1, 8, 8)]["tot"]) * MEV
+        hi = d_l6 - d_l4
+        d_sub_l6 = (s1_l6[(-3, 4, 4)]["tot_sub"] - s1_l6[(-1, 8, 8)]["tot_sub"]) * MEV
+        d_sub_l4 = (s1_l6[(-3, 4, 4)]["tot_sub_ls"] - s1_l6[(-1, 8, 8)]["tot_sub_ls"]) * MEV
+        hi_sub = d_sub_l6 - d_sub_l4
+
+        # Core cutoff check n>=4 vs n>=5 on Z=162
+        n4_diff = None
+        if Z == 162:
+            s1_n4 = compute_sigma1_mbpt2(cs, rint, [(-3, 4), (-1, 8)], n_virt_max=22, l_max=6, core_min_n=4)
+            d_n4 = (s1_n4[(-3, 4, 4)]["tot"] - s1_n4[(-1, 8, 8)]["tot"]) * MEV
+            n4_diff = d_n4 - d_l6
+
+        virt_ci2 = [(10,-1), (9,1), (9,-2), (8,2), (8,-3), (7,3), (7,-4), (6,4), (6,-5)]
+        val_orbs = _make_orb_list(cs, val_nk)
+        all_orbs = _make_orb_list(cs, val_nk + virt_ci2)
+        so_all = build_spin_orbitals(all_orbs)
+        _, s2_ci_fn, _ = compute_sigma2_mbpt2(cs, rint, val_orbs, n_virt_max=22, l_max=5, core_min_n=5,
+                                              include_2p_ext=False, include_scr=True, include_2h=True)
+        s2_all = s2_ci_fn(all_orbs)
+        v2_all = TwoElectronCache(all_orbs, rint, include_breit=True, include_ret=True)
+        refs = ([{0:3}, {0:2, 1:1}, {0:1, 1:2}, {0:2, 2:1}] if Z == 161 else [{0:4}, {0:3, 1:1}, {0:2, 1:2}])
+        M2 = 1 if Z == 161 else 0
+        dets = generate_determinants(all_orbs, so_all, refs, M2, target_parity=1,
+                                     allow_sd_from_refs=True, virt_orb_indices=list(range(len(all_orbs))))
+        h1_b, h1_s = _build_h1_pair(cs, all_orbs, s1_l6)
+        Hb, Hm, occs, sp = assemble_ci_split(dets, all_orbs, so_all, h1_b, v2_all, h1_s, s2_all)
+        modes = {}
+        for mname, sc in [("pure", 0.0), ("mbpt_1.0", 1.0), ("mbpt_0.75", 0.75)]:
+            H_use = Hb if sc == 0.0 else (Hb + sc * Hm)
+            eigs = solve_ci_matrix(H_use, dets, occs, all_orbs, so_all, sp, n_eigs=4)
+            modes[mname] = eigs
+        return {"kind": kind, "Z": Z, "d_l4": d_l4, "d_l6": d_l6, "hi": hi,
+                "d_sub_l6": d_sub_l6, "hi_sub": hi_sub,
+                "n4_diff": n4_diff, "n_det": len(dets), "modes": modes}
+
+    elif kind == "z168_rn":
+        _, sr = task_spec
+        Z = 168
+        qop = build_qedmod_operators(Z, basis, extended_n5=False, scale_R=sr)
+        sh_ref = parse_config_from_og(C_164 + [(9,-1,2), (8,-2,1), (9,1,1)])
+        r_ref = solve_dhf_rav(Z, sh_ref, basis, rint, scale_R=sr, tol=1e-8, damping=0.45, compute_breit_energy=False)
+        core164 = parse_config_from_og(C_164)
+        cs = build_vn1_basis_light(Z, r_ref, core164, 0.75, basis, rint, qop, l_max=6)
+
+        val_nk = [(9,-1), (8,-2), (9,1)]
+        virt_ci2 = [(9,-2), (10,-1), (10,1), (10,-2), (8,2), (8,-3), (7,3), (7,-4), (6,4), (6,-5)]
+        val_targets = [(kap, n - cs["spec"][kap]["n_min"]) for n, kap in val_nk]
+        s1_l6 = compute_sigma1_mbpt2(cs, rint, val_targets, n_virt_max=22, l_max=6, core_min_n=5,
+                                     l_split=4, sub_core_exclude={(7, 2), (7, -3)})
+        d_9p_8p = (s1_l6[(1, 7, 7)]["tot"] - s1_l6[(-2, 6, 6)]["tot"]) * MEV
+        d_9p_8p_hi = d_9p_8p - (s1_l6[(1, 7, 7)]["tot_ls"] - s1_l6[(-2, 6, 6)]["tot_ls"]) * MEV
+        d_9p_8p_sub = (s1_l6[(1, 7, 7)]["tot_sub"] - s1_l6[(-2, 6, 6)]["tot_sub"]) * MEV
+        d_9p_8p_sub_hi = d_9p_8p_sub - (s1_l6[(1, 7, 7)]["tot_sub_ls"] - s1_l6[(-2, 6, 6)]["tot_sub_ls"]) * MEV
+
+        val_orbs = _make_orb_list(cs, val_nk)
+        all_orbs = _make_orb_list(cs, val_nk + virt_ci2)
+        so_all = build_spin_orbitals(all_orbs)
+        _, s2_ci_fn, _ = compute_sigma2_mbpt2(cs, rint, val_orbs, n_virt_max=22, l_max=5, core_min_n=5,
+                                              include_2p_ext=False, include_scr=True, include_2h=True)
+        s2_all = s2_ci_fn(all_orbs)
+        v2_all = TwoElectronCache(all_orbs, rint, include_breit=True, include_ret=True)
+
+        refs_even = [{0:2, 2:2}, {0:2, 1:1, 2:1}, {0:2, 1:2}, {1:2, 2:2}, {1:3, 2:1}, {1:4}]
+        refs_odd  = [{0:1, 1:2, 2:1}, {0:1, 1:1, 2:2}, {0:1, 1:3}]
+        dets_e = generate_determinants(all_orbs, so_all, refs_even, 0, target_parity=1,
+                                       allow_sd_from_refs=True, virt_orb_indices=list(range(len(all_orbs))))
+        dets_o = generate_determinants(all_orbs, so_all, refs_odd,  0, target_parity=-1,
+                                       allow_sd_from_refs=True, virt_orb_indices=list(range(len(all_orbs))))
+        h1_b, h1_s = _build_h1_pair(cs, all_orbs, s1_l6)
+        Hb_e, Hm_e, occ_e, sp_e = assemble_ci_split(dets_e, all_orbs, so_all, h1_b, v2_all, h1_s, s2_all)
+        Hb_o, Hm_o, occ_o, sp_o = assemble_ci_split(dets_o, all_orbs, so_all, h1_b, v2_all, h1_s, s2_all)
+        modes = {}
+        for mname, sc in [("pure", 0.0), ("mbpt_1.0", 1.0), ("mbpt_0.75", 0.75)]:
+            ee = solve_ci_matrix(Hb_e if sc == 0.0 else (Hb_e + sc * Hm_e), dets_e, occ_e, all_orbs, so_all, sp_e, n_eigs=3)
+            eo = solve_ci_matrix(Hb_o if sc == 0.0 else (Hb_o + sc * Hm_o), dets_o, occ_o, all_orbs, so_all, sp_o, n_eigs=3)
+            comb = sorted([(e["E"], f"{e['J']:.0f}+", e["top_cfgs"], e["J2_err"]) for e in ee[:2]]
+                          + [(e["E"], f"{e['J']:.0f}-", e["top_cfgs"], e["J2_err"]) for e in eo[:2]])
+            modes[mname] = comb
+        return {"kind": kind, "Z": Z, "scale_R": sr, "d_9p_8p": d_9p_8p,
+                "d_9p_8p_hi": d_9p_8p_hi, "d_9p_8p_sub": d_9p_8p_sub, "d_9p_8p_sub_hi": d_9p_8p_sub_hi,
+                "n_det": (len(dets_e), len(dets_o)), "modes": modes}
+
+    elif kind == "z169_rn":
+        _, sr = task_spec
+        Z = 169
+        qop = build_qedmod_operators(Z, basis, extended_n5=False, scale_R=sr)
+        sh_ref = parse_config_from_og(C_164 + [(9,-1,2), (8,-2,2), (9,1,1)])
+        r_ref = solve_dhf_rav(Z, sh_ref, basis, rint, scale_R=sr, tol=1e-8, damping=0.45, compute_breit_energy=False)
+        core164 = parse_config_from_og(C_164)
+        cs = build_vn1_basis_light(Z, r_ref, core164, 0.80, basis, rint, qop, l_max=6)
+
+        val_nk = [(9,-1), (8,-2), (9,1)]
+        virt_ci2 = [(9,-2), (7,3), (7,-4), (10,-1), (10,1), (10,-2), (8,2), (8,-3), (8,3), (8,-4), (6,4), (6,-5)]
+        val_targets = [(kap, n - cs["spec"][kap]["n_min"]) for n, kap in val_nk]
+        s1_l6 = compute_sigma1_mbpt2(cs, rint, val_targets, n_virt_max=22, l_max=6, core_min_n=5,
+                                     l_split=4, sub_core_exclude={(7, -3)})
+        d_9p_8p = (s1_l6[(1, 7, 7)]["tot"] - s1_l6[(-2, 6, 6)]["tot"]) * MEV
+        d_9p_8p_hi = d_9p_8p - (s1_l6[(1, 7, 7)]["tot_ls"] - s1_l6[(-2, 6, 6)]["tot_ls"]) * MEV
+        d_9p_8p_sub = (s1_l6[(1, 7, 7)]["tot_sub"] - s1_l6[(-2, 6, 6)]["tot_sub"]) * MEV
+        d_9p_8p_sub_hi = d_9p_8p_sub - (s1_l6[(1, 7, 7)]["tot_sub_ls"] - s1_l6[(-2, 6, 6)]["tot_sub_ls"]) * MEV
+
+        val_orbs = _make_orb_list(cs, val_nk)
+        all_orbs = _make_orb_list(cs, val_nk + virt_ci2)
+        so_all = build_spin_orbitals(all_orbs)
+        _, s2_ci_fn, _ = compute_sigma2_mbpt2(cs, rint, val_orbs, n_virt_max=22, l_max=5, core_min_n=5,
+                                              include_2p_ext=False, include_scr=True, include_2h=True)
+        s2_all = s2_ci_fn(all_orbs)
+        v2_all = TwoElectronCache(all_orbs, rint, include_breit=True, include_ret=True)
+
+        refs_odd = [{0:2, 1:2, 2:1}, {0:2, 1:1, 2:2}, {0:2, 1:3}]
+        dets_o = generate_determinants(all_orbs, so_all, refs_odd, 1, target_parity=-1,
+                                       allow_sd_from_refs=True, virt_orb_indices=list(range(len(all_orbs))))
+        h1_b, h1_s = _build_h1_pair(cs, all_orbs, s1_l6)
+        Hb_o, Hm_o, occ_o, sp_o = assemble_ci_split(dets_o, all_orbs, so_all, h1_b, v2_all, h1_s, s2_all)
+        modes = {}
+        for mname, sc in [("pure", 0.0), ("mbpt_1.0", 1.0), ("mbpt_0.75", 0.75)]:
+            eigs = solve_ci_matrix(Hb_o if sc == 0.0 else (Hb_o + sc * Hm_o), dets_o, occ_o, all_orbs, so_all, sp_o, n_eigs=4)
+            modes[mname] = eigs
+        return {"kind": kind, "Z": Z, "scale_R": sr, "d_9p_8p": d_9p_8p,
+                "d_9p_8p_hi": d_9p_8p_hi, "d_9p_8p_sub": d_9p_8p_sub, "d_9p_8p_sub_hi": d_9p_8p_sub_hi,
+                "n_det": len(dets_o), "modes": modes}
+
+    elif kind == "z125_src":
+        q125 = build_qedmod_operators(125, basis, extended_n5=False)
+        sh_a = parse_config_from_og(C_120 + [(8,1,1),(7,2,1),(6,3,2),(5,4,1)])
+        sh_b = parse_config_from_og(C_120 + [(8,1,1),(6,3,3),(5,4,1)])
+        r_a = solve_dhf_rav(125, sh_a, basis, rint, tol=1e-8, damping=0.45)
+        r_b = solve_dhf_rav(125, sh_b, basis, rint, tol=1e-8, damping=0.45)
+        e172, jerr1 = _src_min_energy_from_res(r_a, [(8,1,1),(7,2,1),(6,3,2),(5,4,1)], 8.5, q125, basis, rint)
+        e132, jerr2 = _src_min_energy_from_res(r_b, [(8,1,1),(6,3,3),(5,4,1)],         6.5, q125, basis, rint)
+        qa = eval_qed_expectation(r_a, q125, basis)["E_QED"]
+        qb = eval_qed_expectation(r_b, q125, basis)["E_QED"]
+        return {
+            "kind": kind, "d125_src": e132 - e172,
+            "dDF_125": r_a["E_DF"] - r_b["E_DF"],
+            "dDCB_125": r_a["E_DCB"] - r_b["E_DCB"],
+            "dDCBQ_125": (r_a["E_DCB"] + qa) - (r_b["E_DCB"] + qb),
+            "max_j2_err": max(jerr1, jerr2),
+        }
+
+
 def main():
     t0 = time.time()
     MEV = HARTREE_EV * 1000.0
+    n_workers = min(os.cpu_count() or 1, 10)
     basis = DKBBasis(R_max=55.0, n_intervals=60, k=7, r0=1.5e-5, n_quad=8)
     rint = RadialIntegrator(basis, k_max=10)
 
@@ -3617,19 +4387,20 @@ def main():
     Vue92 = uehling_potential(92, basis.r, R_rms_fm=5.8571, model="fermi")
     pref92 = (ALPHA / math.pi) * ((92 * ALPHA)**4) * (C_LIGHT**2)
     ref_ue92 = [(1, -1, -0.38819), (2, -1, -0.54623), (2, 1, -0.09641), (2, -2, -0.00420)]
+    ue92_got = []
     for n, kap, f_ref in ref_ue92:
         l = kap if kap > 0 else -kap - 1
-        sol = basis.solve_dirac(kap, V92)
-        idx = n - (l + 1)
+        sol = basis.solve_dirac(kap, V92); idx = n - (l + 1)
         e_ue = float(np.sum(basis.w * (sol["P_pos"][idx]**2 + sol["Q_pos"][idx]**2) * Vue92))
         f_got = e_ue * (n**3) / pref92
         assert abs(f_got - f_ref) < 2e-4, f"Z=92 Ue mismatch ({n},{kap}): {f_got} vs {f_ref}"
+        ue92_got.append(f"{shell_label(n,kap)}={f_got:.5f}")
 
-    # Verify Malyshev et al. (2209.00463) QEDMOD predictions for H-like n=5 at Z=130, 160
     refs_2209 = {
         130: [(4,-1,3.326), (5,-1,3.122), (5,1,1.856), (5,-2,0.492), (5,2,0.041), (5,-3,0.104)],
         160: [(4,-1,4.275), (5,-1,3.740), (5,1,3.757), (5,-2,0.499), (5,2,0.073), (5,-3,0.130)],
     }
+    max_q_err = 0.0
     for Zt, checks in refs_2209.items():
         qop = build_qedmod_operators(Zt, basis, extended_n5=False)
         prefZ = (ALPHA / math.pi) * ((Zt * ALPHA)**4) * (C_LIGHT**2)
@@ -3638,31 +4409,53 @@ def main():
             sol = qop["h_like"][kap]; idx = n - (l + 1)
             e_se = eval_nonlocal_me(qop["SE"][kap], sol["P_pos"][idx], sol["Q_pos"][idx], basis.w)
             f_got = e_se * (n**3) / prefZ
+            max_q_err = max(max_q_err, abs(f_got - f_ref))
             assert abs(f_got - f_ref) < 0.003, f"QEDMOD Z={Zt} ({n},{kap}): {f_got:.4f} vs {f_ref}"
 
-    # Verify QEDMOD p1/2 spectral pole at Z=154, 156 (1+l) & Z=139 (|kappa|) and FGRP-SHE boundedness
+    # Verify QEDMOD p1/2 spectral poles at Z=154, 155, 156 (1+l), Z=139 (|kappa|), and Z=162 s1/2 nmax=5 cond(D)
     d_p12 = basis.get_dkb(1)
-    q154 = build_qedmod_operators(154, basis, extended_n5=False)
-    q156 = build_qedmod_operators(156, basis, extended_n5=False)
+    norms_p12 = {}
+    for Zt in [154, 155, 156]:
+        qop = build_qedmod_operators(Zt, basis, extended_n5=False)
+        ev = eigh(qop["SE"][1]["H_dkb"] + qop["WK"][1]["H_dkb"], d_p12["S"], eigvals_only=True)
+        norms_p12[Zt] = max(abs(ev[0]), abs(ev[-1]))
     q139_abs = build_qedmod_operators(139, basis, extended_n5=False, use_abs_kappa_rho=True)
-    ev154 = eigh(q154["SE"][1]["H_dkb"] + q154["WK"][1]["H_dkb"], d_p12["S"], eigvals_only=True)
-    ev156 = eigh(q156["SE"][1]["H_dkb"] + q156["WK"][1]["H_dkb"], d_p12["S"], eigvals_only=True)
     ev139 = eigh(q139_abs["SE"][1]["H_dkb"] + q139_abs["WK"][1]["H_dkb"], d_p12["S"], eigvals_only=True)
-    n154 = max(abs(ev154[0]), abs(ev154[-1]))
-    n156 = max(abs(ev156[0]), abs(ev156[-1]))
     n139 = max(abs(ev139[0]), abs(ev139[-1]))
-    assert n154 > 1.0e5 and n156 > 3.0e6 and n139 > 1.0e10, f"Pole check failed: {n154}, {n156}, {n139}"
+    assert norms_p12[154] > 1.0e5 and norms_p12[155] > 3.0e5 and norms_p12[156] > 3.0e6 and n139 > 1.0e10
+
+    V162, _, _ = nuclear_potential_and_density(162, basis.r)
+    sol_s162 = basis.solve_dirac(-1, V162)
+    P_h = sol_s162["P_pos"][:5]; Q_h = sol_s162["Q_pos"][:5]
+    rho_s = np.exp(-2.0 * 162 * basis.r)
+    phi_P = np.zeros_like(P_h); phi_Q = np.zeros_like(Q_h)
+    for i in range(5):
+        if (i + 1) % 2 == 1: phi_P[i] = rho_s * P_h[i]
+        else: phi_Q[i] = rho_s * Q_h[i]
+    cond_s162 = float(np.linalg.cond((phi_P * basis.w) @ P_h.T + (phi_Q * basis.w) @ Q_h.T))
+    assert cond_s162 > 2.0e9
+
     fgrp154 = build_fgrp_she_operators(154, basis)
     for kap in [-1, 1, -2, 2, -3]:
         assert abs(fgrp154["fit_diag"][kap]["hlike"][5]["se_err_pct"]) < 1e-3
-    print(f"  PASS: Z=92 Uehling exact; Z=130/160 QEDMOD exact; QEDMOD p1/2 pole verified "
-          f"(||h_154||={n154:.2e}, ||h_156||={n156:.2e}, ||h_139_absK||={n139:.2e} a.u.) [{time.time()-t0:.1f}s]")
+
+    # Grid convergence check: (60, 8) vs (75, 10) on H-like Z=160 (relative 1s and 5s/5p1/2)
+    b_fine = DKBBasis(R_max=55.0, n_intervals=75, k=7, r0=1.5e-5, n_quad=10)
+    V160_c, _, _ = nuclear_potential_and_density(160, basis.r)
+    V160_f, _, _ = nuclear_potential_and_density(160, b_fine.r)
+    e1s_c = basis.solve_dirac(-1, V160_c)["evals_pos"][0]
+    e1s_f = b_fine.solve_dirac(-1, V160_f)["evals_pos"][0]
+    grid_rel_err = abs(e1s_c - e1s_f) / abs(e1s_f)
+    assert grid_rel_err < 1e-7
+    print(f"  PASS: Z=92 Uehling ({', '.join(ue92_got)}); Z=130/160 QEDMOD max err={max_q_err:.4f};")
+    print(f"        QEDMOD poles: ||h_154||={norms_p12[154]:.2e}, ||h_155||={norms_p12[155]:.2e}, ||h_156||={norms_p12[156]:.2e} a.u., "
+          f"||h_139_absK||={n139:.2e} a.u., cond(D_s162,n5)={cond_s162:.2e}; H-like Z=160 1s grid rel err={grid_rel_err:.2e} [{time.time()-t0:.1f}s]")
 
     # ------------------------------------------------------------------
     # STAGE 2: High-l (f, g) SE Calibration vs Le Bigot, Indelicato, Mohr (0105018)
     # ------------------------------------------------------------------
     print("[Stage 2] High-l (4f, 5f, 5g) self-energy vs Le Bigot, Indelicato, Mohr (physics/0105018)...")
-    max_hl_err = 0.0
+    max_hl_err = 0.0; max_5g_err = 0.0
     for (n, kap), F_refs in LBIM_F.items():
         l = kap if kap > 0 else -kap - 1
         for Zt, F_ref in zip(LBIM_Z, F_refs):
@@ -3673,151 +4466,198 @@ def main():
             F_mod = E_mag / pref + F_elec_high_l(n, kap, Zt)
             rel = 100.0 * abs(F_mod - F_ref) / abs(F_ref)
             max_hl_err = max(max_hl_err, rel)
-    assert max_hl_err < 0.70, f"High-l LBIM error {max_hl_err:.2f}% > 0.70%"
-    print(f"  PASS: All 36 H-like 4f/5f/5g entries (Z=60..110) matched within {max_hl_err:.2f}% [{time.time()-t0:.1f}s]")
+            if l == 4:
+                max_5g_err = max(max_5g_err, rel)
+    assert max_hl_err < 0.70 and max_5g_err < 0.07
+    print(f"  PASS: All 36 H-like 4f/5f/5g entries (Z=60..110) matched within {max_hl_err:.2f}% "
+          f"(5g max error = {max_5g_err:.3f}%) [{time.time()-t0:.1f}s]")
 
     # ------------------------------------------------------------------
-    # STAGE 3: DF-RAV Table 2 (Z=140) & SRC Fig. 1 (Z=125) vs Savelyev et al. (2301.01740)
+    # STAGES 3, 4, 5 (Parallel Dispatch across all 10 Elements + CI+MBPT(2))
     # ------------------------------------------------------------------
-    print("[Stage 3] DF-RAV Table 2 (Z=140) & DCBQ-SRC Fig. 1 (Z=125) calibration vs 2301.01740...")
-    # Z=140 Table 2
-    C_130 = [(8,-1,2), (8,1,2), (5,4,8)]
-    q140 = build_qedmod_operators(140, basis, extended_n5=False)
-    sh140_a = parse_config_from_og(C_130 + [(7,2,2), (6,3,2), (5,-5,6)])
-    sh140_b = parse_config_from_og(C_130 + [(7,2,1), (6,3,3), (5,-5,6)])
-    r140_a = solve_dhf_rav(140, sh140_a, basis, rint, tol=1e-8, damping=0.45)
-    r140_b = solve_dhf_rav(140, sh140_b, basis, rint, tol=1e-8, damping=0.45, init_orbs=r140_a["orbs"])
-    qa140 = eval_qed_expectation(r140_a, q140, basis)
-    qb140 = eval_qed_expectation(r140_b, q140, basis)
-    dDF_140 = r140_b["E_DF"] - r140_a["E_DF"]
-    dDCB_140 = r140_b["E_DCB"] - r140_a["E_DCB"]
-    dDCBQ_140 = (r140_b["E_DCB"] + qb140["E_QED"]) - (r140_a["E_DCB"] + qa140["E_QED"])
+    print(f"[Stages 3-5] Running full 10-element radiative/nuclear error budget + Z=125/142 SRC + "
+          f"neutral-core CI+MBPT(2) ({n_workers} workers)...")
+
+    # Stage 4 element specifications (deduplicated configs; core_ex matches 2301.01740 Table 1/6 closed shells)
+    elem_specs = [
+        (129, C_120,
+         {"A": C_120 + [(8,1,1),(7,2,1),(6,3,3),(5,4,4)], "B": C_120 + [(8,1,2),(6,3,3),(5,4,4)]},
+         [("8p2 6f3 5g4 - 8p1 7d1 6f3 5g4", "A", "B", 92.5)],
+         {"keep_res": True, "sigma1_spec": ("A", C_120, [(8,1,1),(7,2,1),(6,3,3),(5,4,4)], [(8,1),(7,2),(6,3),(5,4)])}),
+        (130, C_120,
+         {"A": C_120 + [(8,1,2),(6,3,3),(5,4,5)], "B": C_120 + [(8,1,1),(7,2,1),(6,3,3),(5,4,5)]},
+         [("8p1 7d1 6f3 5g5 - 8p2 6f3 5g5", "A", "B", 24.5)],
+         {"keep_res": True, "sigma1_spec": ("A", C_120, [(8,1,2),(6,3,3),(5,4,5)], [(8,1),(7,2),(6,3),(5,4)])}),
+        (137, C_128,
+         {"A": C_130 + [(7,2,1),(6,3,3),(5,-5,3)], "B": C_130 + [(6,3,4),(5,-5,3)]},
+         [("8p2 6f4 5g3 - 8p2 7d1 6f3 5g3", "A", "B", 117.0)],
+         {"keep_res": True, "sigma1_spec": ("A", C_130, [(7,2,1),(6,3,3),(5,-5,3)], [(7,2),(6,3),(5,-5)])}),
+        (140, C_130,
+         {"A": C_130 + [(7,2,1),(6,3,3),(5,-5,6)], "B": C_130 + [(7,2,2),(6,3,2),(5,-5,6)]},
+         [("7d2 6f2 5g6 - 7d1 6f3 5g6", "A", "B", 239.5)],
+         {"keep_res": True, "sigma1_spec": ("A", C_130, [(7,2,1),(6,3,3),(5,-5,6)], [(7,2),(6,3),(5,-5)])}),
+        (142, C_130,
+         {"A": C_130 + [(7,2,2),(6,3,2),(5,-5,8)],
+          "B": C_130 + [(7,2,2),(6,3,3),(5,-5,7)],
+          "C": C_130 + [(7,2,1),(6,3,3),(5,-5,8)]},
+         [("7d2 6f3 5g7 - 7d2 6f2 5g8", "A", "B", 125.2),
+          ("7d1 6f3 5g8 - 7d2 6f2 5g8", "A", "C", 125.2)],
+         {"keep_res": True, "do_fgrp_scf": True,
+          "sigma1_spec": ("A", C_130, [(7,2,2),(6,3,2),(5,-5,8)], [(7,2),(6,3),(5,-5)])}),
+        (154, C_146,
+         {"A": C_146 + [(7,2,2),(6,-4,6)],
+          "B": C_146 + [(6,-4,7),(9,-1,1)],
+          "C": C_146 + [(7,2,1),(6,-4,7)]},
+         [("6f7/2^7 9s1 - 7d3/2^2 6f7/2^6", "A", "B", 21.8),
+          ("7d3/2^1 6f7/2^7 - 7d3/2^2 6f7/2^6", "A", "C", 21.8)],
+         {"keep_res": True, "do_lambda_plus": True, "do_fgrp_scf": True,
+          "sigma1_spec": ("A", C_146, [(7,2,2),(6,-4,6)], [(7,2),(6,-4),(9,-1)])}),
+        (161, C_158,
+         {"A": C_158 + [(7,-3,2),(9,-1,1)], "B": C_158 + [(7,-3,3)]},
+         [("7d5/2^3 - 7d5/2^2 9s1", "A", "B", 160.5)], {}),
+        (162, C_158,
+         {"A": C_158 + [(7,-3,3),(9,-1,1)], "B": C_158 + [(7,-3,4)]},
+         [("7d5/2^4 - 7d5/2^3 9s1", "A", "B", 43.5)], {"do_fgrp_scf": True}),
+        (168, C_164,
+         {"A": C_164 + [(9,-1,2),(8,-2,1),(9,1,1)],
+          "B": C_164 + [(9,-1,2),(9,1,2)],
+          "C": C_164 + [(9,-1,1),(8,-2,2),(9,1,1)]},
+         [("9s2 9p2 - 9s2 8p3/2^1 9p1", "A", "B", 247.6),
+          ("9s1 8p3/2^2 9p1 - 9s2 8p3/2^1 9p1", "A", "C", 299.3)], {}),
+        (169, C_164,
+         {"A": C_164 + [(9,-1,2),(8,-2,2),(9,1,1)], "B": C_164 + [(9,-1,2),(8,-2,1),(9,1,2)]},
+         [("9s2 8p3/2^1 9p2 - 9s2 8p3/2^2 9p1", "A", "B", 236.7)], {"do_fgrp_scf": True}),
+    ]
+
+    cimbpt_specs = [
+        ("z169_rn", 0.95), ("z169_rn", 1.00), ("z169_rn", 1.05),
+        ("z168_rn", 0.95), ("z168_rn", 1.00), ("z168_rn", 1.05),
+        ("z161_162", 162), ("z161_162", 161), ("z125_src",),
+    ]
+    # LPT scheduling: submit heaviest 3-config radiative tasks (Z=154, 142, 168) FIRST to minimize tail wait
+    elem_order = [154, 142, 168, 129, 130, 137, 140, 162, 169, 161]
+    elem_by_z = {sp[0]: sp for sp in elem_specs}
+
+    with ProcessPoolExecutor(max_workers=n_workers) as ex:
+        fut_rad = [ex.submit(_worker_element_radiative, elem_by_z[z]) for z in elem_order[:3]]
+        fut_ci  = [ex.submit(_worker_cimbpt_task, sp) for sp in cimbpt_specs[:6]]
+        fut_rad += [ex.submit(_worker_element_radiative, elem_by_z[z]) for z in elem_order[3:]]
+        fut_ci += [ex.submit(_worker_cimbpt_task, sp) for sp in cimbpt_specs[6:]]
+        rad_res = {r["Z"]: r for r in (f.result() for f in fut_rad)}
+        ci_list = [f.result() for f in fut_ci]
+
+    ci_map = {}
+    for item in ci_list:
+        k = item["kind"]
+        if k == "z125_src": ci_map["z125"] = item
+        elif k == "z161_162": ci_map[f"z{item['Z']}"] = item
+        elif k == "z168_rn": ci_map[f"z168_{item['scale_R']:.2f}"] = item
+        elif k == "z169_rn": ci_map[f"z169_{item['scale_R']:.2f}"] = item
+
+    # ---- Stage 3 Checks & Prints ----
+    print("\n[Stage 3] Calibration vs Savelyev et al. (2301.01740) Table 2, Fig. 1, & Z=142 SRC...")
+    p140 = rad_res[140]["pairs"][0]
+    # Note: Table 2 reports (7d1 6f3 5g6 - 7d2 6f2 5g6) = -(B - A)
+    dDF_140 = -p140["E_DF_diff_au"]; dDCB_140 = -p140["E_DCB_diff_au"]; dDCBQ_140 = -p140["E_DCBQ_diff_au"]
     assert abs(dDF_140 - 0.0025) < 1e-4 and abs(dDCB_140 - (-0.0023)) < 1e-4 and abs(dDCBQ_140 - (-0.0038)) < 1e-4
-    # Check direct high-l SE & indirect core QED at Z=140
-    hl140_a = eval_high_l_se_atom(r140_a, basis, rint)
-    hl140_b = eval_high_l_se_atom(r140_b, basis, rint)
-    dhl_140_meV = (hl140_a["E_tot_scr"] - hl140_b["E_tot_scr"]) * MEV
-    assert 1.8 < dhl_140_meV < 2.6, f"Z=140 direct 6f SE unexpected: {dhl_140_meV}"
+    z125 = ci_map["z125"]
+    assert abs(z125["d125_src"] - 0.0245) < 2e-4
+    assert abs(z125["dDF_125"] - 0.0028) < 1e-4 and abs(z125["dDCB_125"] - 0.0063) < 1e-4 and abs(z125["dDCBQ_125"] - 0.0075) < 1e-4
+    src142 = rad_res[142]["src"]
+    assert abs(src142["d_src_ab"] - 204.84) < 0.2 and abs(src142["d_hl_ab"] - (-8.56)) < 0.15
+    assert abs(src142["d_src_hl_ab"] - 196.28) < 0.2 and src142["max_j2_err"] < 1e-11
+    print(f"  PASS: Z=140 Table 2 (dDF={dDF_140:+.4f}, dDCB={dDCB_140:+.4f}, dDCBQ={dDCBQ_140:+.4f} a.u.);")
+    print(f"        Z=125 Table 2 (dDF={z125['dDF_125']:+.4f}, dDCB={z125['dDCB_125']:+.4f}, dDCBQ={z125['dDCBQ_125']:+.4f}) "
+          f"& Fig.1 SRC={z125['d125_src']:+.5f} a.u. (ref 0.0245);")
+    print(f"        Z=142 SRC (7d2 6f3 5g7 J=4 - 7d2 6f2 5g8 J=2) = {src142['d_src_ab']:+.2f} meV, "
+          f"direct 5g/6f SE = {src142['d_hl_ab']:+.2f} meV -> {src142['d_src_hl_ab']:+.2f} meV "
+          f"(7d1 6f3 5g8 J=4 = {src142['d_src_ac']:+.1f} meV)")
 
-    # Z=125 Fig. 1 SRC: 8p1 6f3 5g1 (J=13/2) vs 8p1 7d1 6f2 5g1 (J=17/2) -> ref 0.0245 a.u.!
-    C_120 = [(8,-1,2)]
-    q125 = build_qedmod_operators(125, basis, extended_n5=False)
-    def src_min_E(Z, core_ex, val_list, target_J, qop):
-        sh = parse_config_from_og(core_ex + val_list)
-        r = solve_dhf_rav(Z, sh, basis, rint, tol=1e-8, damping=0.45)
-        eq = eval_qed_expectation(r, qop, basis)["E_QED"]
-        E_rav = r["E_DCB"] + eq
-        open_orbs = []; open_cfg = {}
-        for n, kap, q in val_list:
-            if 0 < q < 2 * abs(kap):
-                P, Q, _, _ = r["orbs"][(n, kap)]
-                l, j2 = kappa_to_l_j2(kap)
-                open_cfg[len(open_orbs)] = q
-                open_orbs.append({"n": n, "kap": kap, "l": l, "j2": j2, "P": P, "Q": Q})
-        W0 = rint.get_W(0)[0]; E_vv = 0.0; no = len(open_orbs)
-        for i in range(no):
-            oi = open_orbs[i]; qi = open_cfg[i]; ki = oi["kap"]; wi = 2*abs(ki)
-            Pi, Qi = oi["P"], oi["Q"]; ri = Pi**2 + Qi**2
-            if qi > 1:
-                F0 = float(ri @ (W0 @ ri))
-                ex = sum((wi/(wi-1.0))*g*float(ri @ (rint.get_W(k)[0] @ ri))
-                         for k, g in coulomb_exchange_coeffs(ki, ki) if k > 0)
-                eg, er = breit_exchange_energy_pair(ki, Pi, Qi, ki, Pi, Qi, rint, True)
-                E_vv += 0.5 * qi * (qi - 1) * (F0 - ex + (wi/(wi-1.0))*(eg + er))
-            for j in range(i + 1, no):
-                oj = open_orbs[j]; qj = open_cfg[j]; kj = oj["kap"]
-                Pj, Qj = oj["P"], oj["Q"]; rj = Pj**2 + Qj**2
-                F0 = float(ri @ (W0 @ rj)); rij = Pi*Pj + Qi*Qj
-                ex = sum(g*float(rij @ (rint.get_W(k)[0] @ rij)) for k, g in coulomb_exchange_coeffs(ki, kj))
-                eg, er = breit_exchange_energy_pair(ki, Pi, Qi, kj, Pj, Qj, rint, True)
-                E_vv += qi * qj * (F0 - ex + eg + er)
-        so = build_spin_orbitals(open_orbs)
-        v2 = TwoElectronCache(open_orbs, rint, include_breit=True, include_ret=True)
-        dets = generate_determinants(open_orbs, so, [open_cfg], int(round(2*target_J)))
-        eigs = assemble_and_solve_ci(dets, open_orbs, so, np.zeros((no, no)), v2, n_eigs=min(4, len(dets)), E_core=0.0)
-        m = [e for e in eigs if abs(e["J"] - target_J) < 0.05][0]
-        return E_rav + (m["E"] - E_vv)
+    # ---- Stage 4 Complete 10-Element Table + Z=154 Pole Diagnosis + Nuclear-Radius Audit ----
+    print("\n[Stage 4] Complete 10-Element Radiative, Higher-Order QED, Two-Loop, & Nuclear-Radius Error Budget (meV):")
+    hdr = (f"  {'Z':>3s} | {'Pair (Config B - Config A)':34s} | {'CI2':>5s} | {'dQ_std (core%)':>14s} | "
+           f"{'FGRP(l<=2)':>10s} {'[full]':>7s} | {'5g/6f':>6s} | {'BxQ':>5s} {'NegQ':>5s} {'NegF':>5s} {'SO_Q':>6s} {'SO_F':>5s} | "
+           f"{'2-L':>5s} | {'R+5%':>6s} {'R-5%':>6s} {'Sph':>5s}")
+    print(hdr)
+    print("  " + "-" * (len(hdr) - 2))
+    all_zeff = []; closed_zeff = []; open_mrat = []; all_bxb = []; all_neg_fgrp = []; all_2l_sig = []
+    for Z in [129, 130, 137, 140, 142, 154, 161, 162, 168, 169]:
+        for p in rad_res[Z]["pairs"]:
+            all_bxb.append((Z, p["label"], p["dBxB"]))
+            all_neg_fgrp.append(abs(p["dNeg_fgrp"]))
+            all_2l_sig.append(p["d2L_sig"])
+            for _, _, zf, mr, is_open in p["hl_diag"]:
+                if is_open:
+                    all_zeff.append(zf)
+                    if mr > 0: open_mrat.append(mr)
+                else:
+                    closed_zeff.append(zf)
+            so_f_s = f"{p['dSO_fgrp']:+5.2f}" if p["dSO_fgrp"] is not None else "   --"
+            print(f"  {Z:3d} | {p['label']:34s} | {p['gap_ci2']:5.1f} | "
+                  f"{p['dQ_std']:+6.2f} ({p['core_pct']:5.1f}%) | "
+                  f"{p['dFGRP_spd']:+10.2f} {p['dFGRP']:+7.2f} | {p['dHL']:+6.2f} | "
+                  f"{p['dBxQ']:+5.2f} {p['dNeg']:+5.2f} {p['dNeg_fgrp']:+5.2f} {p['dSO_std']:+6.2f} {so_f_s} | "
+                  f"{p['d2L']:+5.2f} | {p['dRp5']:+6.1f} {p['dRm5']:+6.1f} {p['dSph']:+5.1f}")
 
-    e125_172 = src_min_E(125, C_120, [(8,1,1),(7,2,1),(6,3,2),(5,4,1)], 8.5, q125)
-    e125_132 = src_min_E(125, C_120, [(8,1,1),(6,3,3),(5,4,1)],         6.5, q125)
-    d125_src = e125_132 - e125_172
-    assert abs(d125_src - 0.0245) < 2e-4, f"Z=125 Fig. 1 SRC mismatch: {d125_src:.5f} vs 0.0245"
-    print(f"  PASS: Z=140 Table 2 (dDF={dDF_140:+.4f}, dDCB={dDCB_140:+.4f}, dDCBQ={dDCBQ_140:+.4f}, "
-          f"dHighL={dhl_140_meV:+.2f} meV); Z=125 Fig.1 SRC={d125_src:+.5f} a.u. (ref 0.0245) [{time.time()-t0:.1f}s]")
+    # Key assertions on Stage 4
+    p142_main = rad_res[142]["pairs"][0]
+    p142_sec  = rad_res[142]["pairs"][1]
+    p154_9s   = rad_res[154]["pairs"][0]
+    p154_7d   = rad_res[154]["pairs"][1]
+    p161      = rad_res[161]["pairs"][0]
+    p162      = rad_res[162]["pairs"][0]
+    p168_0    = rad_res[168]["pairs"][0]
+    p168_2    = rad_res[168]["pairs"][1]
+    p169      = rad_res[169]["pairs"][0]
 
-    # ------------------------------------------------------------------
-    # STAGE 4: Key Radiative, Two-Loop, & Nuclear-Radius Benchmarks (Z=154, 162, 169)
-    # ------------------------------------------------------------------
-    print("[Stage 4] Radiative model error, high-l SE, two-loop QED, & nuclear-radius (+/-5%) sensitivity...")
-    C_146 = C_130 + [(5,-5,10), (6,3,6)]
-    C_158 = C_146 + [(6,-4,8), (7,2,4)]
-    C_164 = C_158 + [(7,-3,6)]
+    assert abs(p142_main["dHL"] - (-8.56)) < 0.10 and abs(p142_main["dFGRP_spd"] - (-3.88)) < 0.15
+    assert abs(p142_sec["dFGRP_spd"] - 2.49) < 0.15
+    assert abs(p154_9s["dHL"] - 4.85) < 0.10 and abs(p154_9s["dFGRP_spd"] - 1.46) < 0.15 and abs(p154_9s["dFGRP"] - 6.96) < 0.15
+    assert abs(p154_7d["dFGRP_spd"] - 1.84) < 0.15 and abs(p154_7d["dFGRP"] - 7.59) < 0.15
+    assert abs(p154_7d["E_A_so_au"] - 95.55) < 0.25
+    assert abs(p154_7d["dSO_std"] - (-20.07)) < 0.25 and abs(p154_7d["dSO_lp"] - 0.81) < 0.10 and abs(p154_7d["dSO_fgrp"] - 0.09) < 0.05
+    assert abs(p154_9s["dSO_std"] - (-9.18)) < 0.25 and abs(p154_9s["dSO_lp"] - 0.37) < 0.10 and abs(p154_9s["dSO_fgrp"] - 0.11) < 0.05
+    # Verify unprojected QEDMOD(scf) pole-tail positive total second-order energy vs variationally negative FGRP-SHE(scf)
+    assert p142_main["E_A_so_au"] > 3.0 and p162["E_A_so_au"] > 20.0 and p169["E_A_so_au"] > 0.0
+    assert p142_main["E_A_sof_au"] < 0.0 and p154_9s["E_A_sof_au"] < 0.0 and p162["E_A_sof_au"] < 0.0 and p169["E_A_sof_au"] < 0.0
+    # Verify QEDMOD neg-energy pole sign flip across Z=156 vs smooth FGRP-SHE |dNeg_fgrp| <= 0.06 meV (<= 0.02 meV on all 10 primary pairs)
+    prim_neg_fgrp = [abs(rad_res[Z]["pairs"][0]["dNeg_fgrp"]) for Z in [129, 130, 137, 140, 142, 154, 161, 162, 168, 169]]
+    assert p154_9s["neg_A_au"] > 8.0 and p162["neg_A_au"] < -4.0 and max(prim_neg_fgrp) < 0.03 and max(all_neg_fgrp) < 0.08
+    assert abs(p168_0["E_QED_A"] - (-0.91)) < 0.05 and abs(p169["E_QED_A"] - (-16.07)) < 0.10
+    assert abs(p168_0["dFGRP_spd"] - (-6.46)) < 0.15 and abs(p169["dFGRP_spd"] - (-8.10)) < 0.15
+    assert abs(p161["dFGRP_spd"] - 2.53) < 0.10 and abs(p162["dFGRP_spd"] - 2.63) < 0.10
 
-    # Z=154: 6f7/2^7 9s1 vs 7d2 6f7/2^6 (direct 6f7/2 SE = +4.85 meV = 22% of CI2 gap!)
-    sh154_0 = parse_config_from_og(C_146 + [(7,2,2), (6,-4,6)])
-    sh154_1 = parse_config_from_og(C_146 + [(6,-4,7), (9,-1,1)])
-    r154_0 = solve_dhf_rav(154, sh154_0, basis, rint, tol=1e-8, damping=0.45)
-    r154_1 = solve_dhf_rav(154, sh154_1, basis, rint, tol=1e-8, damping=0.45)
-    hl154 = (eval_high_l_se_atom(r154_1, basis, rint)["E_tot_scr"]
-             - eval_high_l_se_atom(r154_0, basis, rint)["E_tot_scr"]) * MEV
-    q154_std_d  = (eval_qed_expectation(r154_1, q154, basis)["E_QED"]
-                   - eval_qed_expectation(r154_0, q154, basis)["E_QED"]) * MEV
-    q154_fgrp_d = (eval_qed_expectation(r154_1, fgrp154, basis)["E_QED"]
-                   - eval_qed_expectation(r154_0, fgrp154, basis)["E_QED"]) * MEV
-    assert 4.4 < hl154 < 5.3 and 6.0 < (q154_fgrp_d - q154_std_d) < 8.0
+    # Strict Request 1 arithmetic assertions: +/-5% R_N ALONE flips Z=154 and Z=162, NOT Z=168 or Z=169!
+    assert abs(p154_9s["dRp5"]) > p154_9s["gap_ci2"] and abs(p162["dRp5"]) > p162["gap_ci2"]
+    assert abs(p168_0["dRm5"]) < p168_0["gap_ci2"] and abs(p168_2["dRp5"]) < p168_2["gap_ci2"] and abs(p168_2["dRm5"]) < p168_2["gap_ci2"]
+    assert abs(p169["dRm5"]) < p169["gap_ci2"]
+    rem168_0 = p168_0["gap_ci2"] + p168_0["dRm5"]   # > 0 (~68.4 meV)
+    rem168_2 = p168_2["gap_ci2"] + p168_2["dRp5"]   # > 0 (~121.7 meV)
+    rem169   = p169["gap_ci2"]   + p169["dRm5"]     # > 0 (~4.1 meV)
+    assert rem168_0 > 60.0 and rem168_2 > 110.0 and 0.0 < rem169 < 10.0
 
-    # Z=162: 7d5/2^4 vs 7d5/2^3 9s1 -> R_N +5% shift = -76.2 meV (nearly 2x the 43.5 meV CI2 gap!)
-    q162 = build_qedmod_operators(162, basis, extended_n5=False)
-    fgrp162 = build_fgrp_she_operators(162, basis)
-    q162_p5 = build_qedmod_operators(162, basis, scale_R=1.05)
-    sh162_0 = parse_config_from_og(C_158 + [(7,-3,3), (9,-1,1)])
-    sh162_1 = parse_config_from_og(C_158 + [(7,-3,4)])
-    r162_0 = solve_dhf_rav(162, sh162_0, basis, rint, tol=1e-8, damping=0.45)
-    r162_1 = solve_dhf_rav(162, sh162_1, basis, rint, tol=1e-8, damping=0.45, init_orbs=r162_0["orbs"])
-    r162_0p = solve_dhf_rav(162, sh162_0, basis, rint, scale_R=1.05, tol=1e-8, damping=0.45, init_orbs=r162_0["orbs"])
-    r162_1p = solve_dhf_rav(162, sh162_1, basis, rint, scale_R=1.05, tol=1e-8, damping=0.45, init_orbs=r162_1["orbs"])
-    q162_0 = eval_qed_expectation(r162_0, q162, basis)
-    q162_1 = eval_qed_expectation(r162_1, q162, basis)
-    d162_std = ((r162_1["E_DCB"] + q162_1["E_QED"]) - (r162_0["E_DCB"] + q162_0["E_QED"])) * MEV
-    d162_p5  = ((r162_1p["E_DCB"] + eval_qed_expectation(r162_1p, q162_p5, basis)["E_QED"])
-                - (r162_0p["E_DCB"] + eval_qed_expectation(r162_0p, q162_p5, basis)["E_QED"])) * MEV
-    d162_Rp5 = d162_p5 - d162_std
-    d162_fgrp_diff = ((eval_qed_expectation(r162_1, fgrp162, basis)["E_QED"]
-                       - eval_qed_expectation(r162_0, fgrp162, basis)["E_QED"])
-                      - (q162_1["E_QED"] - q162_0["E_QED"])) * MEV
-    d162_2l = (eval_twoloop_qed_estimate(q162_1, 162)["E_2l_tot"]
-               - eval_twoloop_qed_estimate(q162_0, 162)["E_2l_tot"]) * MEV
-    assert -80.0 < d162_Rp5 < -72.0 and 1.8 < d162_fgrp_diff < 3.0 and 0.6 < d162_2l < 1.2
+    print(f"  Z=154 SCF pole diagnosis: unproj QEDMOD(scf) dE_tot = {p154_7d['E_A_so_au']:+.2f} a.u.;")
+    print(f"        7d1 6f7 - 7d2 6f6: unproj={p154_7d['dSO_std']:+.2f} meV -> Lambda+={p154_7d['dSO_lp']:+.2f} meV, FGRP-SHE={p154_7d['dSO_fgrp']:+.2f} meV")
+    print(f"        6f7 9s1 - 7d2 6f6: unproj={p154_9s['dSO_std']:+.2f} meV -> Lambda+={p154_9s['dSO_lp']:+.2f} meV, FGRP-SHE={p154_9s['dSO_fgrp']:+.2f} meV")
+    print(f"  QEDMOD pole wing vs FGRP-SHE(scf) total E_so (a.u.): "
+          f"Z=142 ({p142_main['E_A_so_au']:+.2f} vs {p142_main['E_A_sof_au']:+.2f}), "
+          f"Z=154 ({p154_9s['E_A_so_au']:+.2f} vs {p154_9s['E_A_sof_au']:+.2f}), "
+          f"Z=162 ({p162['E_A_so_au']:+.2f} vs {p162['E_A_sof_au']:+.2f}), "
+          f"Z=169 ({p169['E_A_so_au']:+.2f} vs {p169['E_A_sof_au']:+.2f})")
+    print(f"  Neg-energy QED pole sign flip (QEDMOD): Z=154 {p154_9s['neg_A_au']:+.2f} a.u. -> Z=162 {p162['neg_A_au']:+.2f} a.u.; "
+          f"FGRP-SHE max |dNeg_F| = {max(prim_neg_fgrp):.2f} meV primary ({max(all_neg_fgrp):.2f} meV incl. Z=168 9s1)")
+    print(f"  Total Lamb shift sign inversion: E_QED(Z=168)={p168_0['E_QED_A']:+.2f} a.u., E_QED(Z=169)={p169['E_QED_A']:+.2f} a.u.")
+    bxb_vals = [abs(x[2]) for x in all_bxb]
+    print(f"  Breit relaxation |dE^(BxB)| range: [{min(bxb_vals):.2f}, {max(bxb_vals):.2f}] meV; "
+          f"2-loop 50% quadrature sigma range: [{min(all_2l_sig):.2f}, {max(all_2l_sig):.2f}] meV")
+    print(f"  High-l open-valence screening: Z_eff(5g,6f) in [{min(all_zeff):.1f}, {max(all_zeff):.1f}] "
+          f"(closed 5g/6f <= {max(closed_zeff):.1f}); "
+          f"unscreened/screened V_mag ratio in [{min(open_mrat):.2f}x, {max(open_mrat):.2f}x]")
+    print(f"  Nuclear R_N (+/-5%) vs CI2 gaps alone: Z=154 & Z=162 FLIP (>1.75x gap); "
+          f"Z=168 leaves {rem168_0:.1f} meV (J=0+) & {rem168_2:.1f} meV (J=2-); Z=169 leaves {rem169:.1f} meV (no flip alone!)")
 
-    # Z=169: 9s2 8p1 9p2 vs 9s2 8p2 9p1 -> Q_tot < 0, FGRP-std = -8.1 meV, R_N +5% = +215.4 meV!
-    q169 = build_qedmod_operators(169, basis, extended_n5=False)
-    fgrp169 = build_fgrp_she_operators(169, basis)
-    q169_p5 = build_qedmod_operators(169, basis, scale_R=1.05)
-    sh169_0 = parse_config_from_og(C_164 + [(9,-1,2), (8,-2,2), (9,1,1)])
-    sh169_1 = parse_config_from_og(C_164 + [(9,-1,2), (8,-2,1), (9,1,2)])
-    r169_0 = solve_dhf_rav(169, sh169_0, basis, rint, tol=1e-8, damping=0.45)
-    r169_1 = solve_dhf_rav(169, sh169_1, basis, rint, tol=1e-8, damping=0.45, init_orbs=r169_0["orbs"])
-    r169_0p = solve_dhf_rav(169, sh169_0, basis, rint, scale_R=1.05, tol=1e-8, damping=0.45, init_orbs=r169_0["orbs"])
-    r169_1p = solve_dhf_rav(169, sh169_1, basis, rint, scale_R=1.05, tol=1e-8, damping=0.45, init_orbs=r169_1["orbs"])
-    q169_0 = eval_qed_expectation(r169_0, q169, basis)
-    q169_1 = eval_qed_expectation(r169_1, q169, basis)
-    assert q169_0["E_QED"] < -15.0  # Uehling overtakes SE -> negative total atomic Lamb shift!
-    d169_std = ((r169_1["E_DCB"] + q169_1["E_QED"]) - (r169_0["E_DCB"] + q169_0["E_QED"])) * MEV
-    d169_p5  = ((r169_1p["E_DCB"] + eval_qed_expectation(r169_1p, q169_p5, basis)["E_QED"])
-                - (r169_0p["E_DCB"] + eval_qed_expectation(r169_0p, q169_p5, basis)["E_QED"])) * MEV
-    d169_Rp5 = d169_p5 - d169_std
-    d169_fgrp_diff = ((eval_qed_expectation(r169_1, fgrp169, basis)["E_QED"]
-                       - eval_qed_expectation(r169_0, fgrp169, basis)["E_QED"])
-                      - (q169_1["E_QED"] - q169_0["E_QED"])) * MEV
-    assert 208.0 < d169_Rp5 < 224.0 and -9.5 < d169_fgrp_diff < -6.5
-    print(f"  PASS: Z=154 dHighL={hl154:+.2f} meV, FGRP-std={q154_fgrp_d-q154_std_d:+.2f} meV; "
-          f"Z=162 dR(+5%)={d162_Rp5:+.1f} meV, 2-loop={d162_2l:+.2f} meV; "
-          f"Z=169 E_Q={q169_0['E_QED']:.2f} a.u., FGRP-std={d169_fgrp_diff:+.2f} meV, dR(+5%)={d169_Rp5:+.1f} meV [{time.time()-t0:.1f}s]")
-
-    # ------------------------------------------------------------------
-    # STAGE 5: Exact Reduced-Angular MBPT(2) (Sigma1 & Sigma2) Oracle + Z=162 Core-Valence Check
-    # ------------------------------------------------------------------
-    print("[Stage 5] Exact Sigma_1^(2) & Sigma_2^(2) 4-electron Be oracle + Z=162 core-valence l_max=4->6 check...")
+    # ---- Stage 5: Be Oracle + Full CI+MBPT(2) Orderings (Z=161, 162, 168, 169) + Group B Sigma1 ----
+    print("\n[Stage 5] Be 4-electron MBPT(2) oracle, 2e Hermiticity, CI+MBPT(2) (Z=161,162,168,169), & Group B Sigma_1^(2)...")
     b_be = DKBBasis(R_max=25.0, n_intervals=22, k=7, r0=1e-3, n_quad=6)
     r_be = RadialIntegrator(b_be, k_max=4)
     cs_be = build_core_spectrum(4, [(1,-1,2)], b_be, r_be, l_max=1, scf_breit=False)
@@ -3831,13 +4671,30 @@ def main():
             if i < nc: core_be.append(oidx)
             elif i == nc: val_be.append(oidx)
     so_be = build_spin_orbitals(orb_be)
+    v2_be_b = TwoElectronCache(orb_be, r_be, include_breit=True, include_ret=True)
+    # Verify Coulomb+Breit 2-electron Hermiticity/exchange symmetry to <1e-15
+    herm_err = 0.0
+    for s1 in range(min(8, len(so_be))):
+        o1, m1 = so_be[s1]
+        for s2 in range(min(8, len(so_be))):
+            o2, m2 = so_be[s2]
+            for s3 in range(min(8, len(so_be))):
+                o3, m3 = so_be[s3]
+                for s4 in range(min(8, len(so_be))):
+                    o4, m4 = so_be[s4]
+                    if m1 + m2 == m3 + m4:
+                        v12 = v2_be_b.v_so(o1, m1, o2, m2, o3, m3, o4, m4)
+                        v34 = v2_be_b.v_so(o3, m3, o4, m4, o1, m1, o2, m2)
+                        v21 = v2_be_b.v_so(o2, m2, o1, m1, o4, m4, o3, m3)
+                        herm_err = max(herm_err, abs(v12 - v34), abs(v12 - v21))
+    assert herm_err < 1e-15
+
     v2_be = TwoElectronCache(orb_be, r_be, include_breit=False)
     eps_be = [orb_be[o]["eps"] for o, _ in so_be]
     core_sos = [s for s, (o, _) in enumerate(so_be) if o in core_be]
     val_sos  = [s for s, (o, _) in enumerate(so_be) if o in val_be]
     nc_sos   = [s for s, (o, _) in enumerate(so_be) if o not in core_be]
-    val_set  = set(val_sos)
-    g_be = {}
+    val_set  = set(val_sos); g_be = {}
     def gas_be(p, q, r, s):
         k = (p, q, r, s)
         if k not in g_be:
@@ -3848,7 +4705,6 @@ def main():
     _, s2_be_ci, _ = compute_sigma2_mbpt2(cs_be, r_be, [orb_be[i] for i in val_be],
                                           n_virt_max=n_vm, l_max=1, core_min_n=1)
     s2_fn = s2_be_ci(orb_be)
-    # Check 2s_dn 2s_up diagonal Sigma1 + Sigma2 vs brute-force Goldstone sum!
     s0, s1 = val_sos[0], val_sos[1]
     bf_s1 = (0.5 * sum(gas_be(s0, a, m, n)**2 / (eps_be[s0] + eps_be[a] - eps_be[m] - eps_be[n])
                        for a in core_sos for m in nc_sos for n in nc_sos)
@@ -3866,22 +4722,88 @@ def main():
                          for m in nc_sos for n in nc_sos if not (m in val_set and n in val_set)))
     got_s2 = s2_fn(so_be[s0][0], so_be[s0][1], so_be[s1][0], so_be[s1][1],
                    so_be[s0][0], so_be[s0][1], so_be[s1][0], so_be[s1][1])
-    assert abs(got_s2 - bf_s2) < 1e-13, f"Be Sigma2 mismatch: {abs(got_s2-bf_s2):.2e}"
+    assert abs(got_s2 - bf_s2) < 1e-13
+    print(f"  PASS: 2e Coulomb+Breit Hermiticity err={herm_err:.2e}; Be Sigma1/Sigma2 oracle err={abs(got_s2-bf_s2):.2e}")
 
-    # Verify Z=162 neutral-core V^(N-1) Brueckner Sigma_1^(2) & h+i partial-wave shift!
-    core158 = parse_config_from_og(C_158)
-    cs162 = build_vn1_basis_light(162, r162_0, core158, 0.75, basis, rint, q162, l_max=6)
-    t162 = [(-3, 7 - 3), (-1, 9 - 1)]  # 7d5/2, 9s1/2
-    s1_162_l4 = compute_sigma1_mbpt2(cs162, rint, t162, n_virt_max=22, l_max=4, core_min_n=5)
-    s1_162_l6 = compute_sigma1_mbpt2(cs162, rint, t162, n_virt_max=22, l_max=6, core_min_n=5)
-    diff_162_l6 = (s1_162_l6[(-3, 4, 4)]["tot"] - s1_162_l6[(-1, 8, 8)]["tot"]) * MEV
-    hi_162 = ((s1_162_l6[(-3, 4, 4)]["tot"] - s1_162_l4[(-3, 4, 4)]["tot"])
-              - (s1_162_l6[(-1, 8, 8)]["tot"] - s1_162_l4[(-1, 8, 8)]["tot"])) * MEV
-    assert -1450.0 < diff_162_l6 < -1300.0 and -310.0 < hi_162 < -250.0
-    print(f"  PASS: Be Sigma1/Sigma2 exact to <1e-13 ({abs(got_s2-bf_s2):.1e}); "
-          f"Z=162 V^(N-1) dSigma1(7d5/2-9s1/2)={diff_162_l6:+.1f} meV (h+i waves alone={hi_162:+.1f} meV) [{time.time()-t0:.1f}s]")
+    # Z=161 and Z=162 CI+MBPT(2)
+    for Z in [161, 162]:
+        c = ci_map[f"z{Z}"]
+        m_p = c["modes"]["pure"][0]; m_1 = c["modes"]["mbpt_1.0"][0]; m_75 = c["modes"]["mbpt_0.75"][0]
+        assert m_p["J2_err"] < 1e-11 and m_1["J2_err"] < 1e-11 and m_75["J2_err"] < 1e-11
+        if Z == 161:
+            assert -1420.0 < c["d_l6"] < -1310.0 and -280.0 < c["hi"] < -245.0
+            assert -900.0 < c["d_sub_l6"] < -810.0 and -240.0 < c["hi_sub"] < -200.0
+            assert "7d5/2^2 9s1/2^1" in m_p["top_cfgs"][0][0]
+            assert "7d5/2^3" in m_1["top_cfgs"][0][0] and abs(m_1["J"] - 4.5) < 0.05
+            assert "7d5/2^3" in m_75["top_cfgs"][0][0] and abs(m_75["J"] - 4.5) < 0.05
+        else:
+            assert -1430.0 < c["d_l6"] < -1320.0 and -300.0 < c["hi"] < -265.0
+            assert -930.0 < c["d_sub_l6"] < -840.0 and -260.0 < c["hi_sub"] < -220.0
+            assert abs(c["n4_diff"]) < 15.0
+            assert "7d5/2^3 9s1/2^1" in m_p["top_cfgs"][0][0] and abs(m_p["J"] - 5.0) < 0.05
+            assert "7d5/2^4" in m_1["top_cfgs"][0][0] and abs(m_1["J"] - 4.0) < 0.05
+            assert "7d5/2^4" in m_75["top_cfgs"][0][0] and abs(m_75["J"] - 4.0) < 0.05
+        extra_n4 = f", core n>=4 vs 5 diff={c['n4_diff']:+.1f} meV" if c["n4_diff"] is not None else ""
+        print(f"  Z={Z} CI+MBPT(2) (n_det={c['n_det']}, dSigma1[core158]={c['d_l6']:+.1f} [h+i={c['hi']:+.1f}], "
+              f"below-Tab3={c['d_sub_l6']:+.1f} [h+i={c['hi_sub']:+.1f}] meV{extra_n4}):")
+        for lbl, key in [("CI2-val pure", "pure"), ("CI2+CoreMBPT2(1.0)", "mbpt_1.0"), ("CI2+CoreMBPT2(0.75)", "mbpt_0.75")]:
+            es = c["modes"][key]; e0 = es[0]["E"]
+            s = " | ".join(f"J={e['J']:.1f} (+{(e['E']-e0)*MEV:.1f} meV: {e['top_cfgs'][0][1]:.2f}*{e['top_cfgs'][0][0]})" for e in es[:3])
+            print(f"        {lbl:20s}: {s}")
 
-    print(f"\nALL 5 VERIFICATION STAGES PASSED in {time.time()-t0:.1f}s!")
+    # Z=168 CI+MBPT(2) across R_N x 0.95, 1.00, 1.05
+    c168_095 = ci_map["z168_0.95"]; c168_100 = ci_map["z168_1.00"]; c168_105 = ci_map["z168_1.05"]
+    assert -225.0 < c168_100["d_9p_8p"] < -195.0 and -75.0 < c168_100["d_9p_8p_sub"] < -50.0
+    assert c168_100["modes"]["mbpt_1.0"][0][1] == "0+" and c168_100["modes"]["mbpt_0.75"][0][1] == "2-"
+    assert c168_095["modes"]["mbpt_1.0"][0][1] == "0+" and c168_105["modes"]["mbpt_1.0"][0][1] == "2-"
+    print(f"  Z=168 CI+MBPT(2) (n_det={c168_100['n_det']}, dSigma1[core164]={c168_100['d_9p_8p']:+.1f} [h+i={c168_100['d_9p_8p_hi']:+.1f}], "
+          f"below-Tab3={c168_100['d_9p_8p_sub']:+.1f} [h+i={c168_100['d_9p_8p_sub_hi']:+.1f}] meV; "
+          f"R_N scan dSigma1={c168_095['d_9p_8p']:+.1f}/{c168_100['d_9p_8p']:+.1f}/{c168_105['d_9p_8p']:+.1f}):")
+    for sr_lbl, c168 in [("R_N x 0.95", c168_095), ("R_N x 1.00", c168_100), ("R_N x 1.05", c168_105)]:
+        for m_lbl, m_key in [("CI2-val pure", "pure"), ("CI2+CoreMBPT2(1.0)", "mbpt_1.0"), ("CI2+CoreMBPT2(0.75)", "mbpt_0.75")]:
+            comb = c168["modes"][m_key]; e0 = comb[0][0]
+            assert all(x[3] < 1e-11 for x in comb)
+            s = " | ".join(f"J={j} (+{(E-e0)*MEV:.1f} meV: {cf[0][1]:.2f}*{cf[0][0]})" for E, j, cf, _ in comb[:3])
+            print(f"        [{sr_lbl} | {m_lbl:19s}]: {s}")
+
+    # Z=169 CI+MBPT(2) across R_N x 0.95, 1.00, 1.05
+    c169_095 = ci_map["z169_0.95"]; c169_100 = ci_map["z169_1.00"]; c169_105 = ci_map["z169_1.05"]
+    assert -280.0 < c169_100["d_9p_8p"] < -250.0 and -150.0 < c169_100["d_9p_8p_sub"] < -120.0
+    gs169_m = c169_095["modes"]["mbpt_1.0"][0]; gs169_0 = c169_100["modes"]["mbpt_1.0"][0]; gs169_p = c169_105["modes"]["mbpt_1.0"][0]
+    assert abs(gs169_0["J"] - 1.5) < 0.05
+    j52_gap_169 = (c169_100["modes"]["mbpt_1.0"][2]["E"] - gs169_0["E"]) * MEV
+    assert 1500.0 < j52_gap_169 < 1800.0
+    # Verify actual dominant-config reversal within +/-5% inside CI2+CoreMBPT2(1.0)!
+    assert "8p3/2^1 9p1/2^2" in gs169_m["top_cfgs"][0][0]
+    assert "8p3/2^2 9p1/2^1" in gs169_p["top_cfgs"][0][0]
+    max_j2_169_gs = max(c["modes"][m][0]["J2_err"] for c in (c169_095, c169_100, c169_105) for m in ("pure", "mbpt_1.0", "mbpt_0.75"))
+    max_j2_169_ex = max(e["J2_err"] for c in (c169_095, c169_100, c169_105) for m in ("pure", "mbpt_1.0", "mbpt_0.75") for e in c["modes"][m][:3])
+    assert max_j2_169_gs < 2.5e-5 and max_j2_169_ex < 4.0e-4
+    print(f"  Z=169 CI+MBPT(2) (n_det={c169_100['n_det']}, dSigma1[core164]={c169_100['d_9p_8p']:+.1f} [h+i={c169_100['d_9p_8p_hi']:+.1f}], "
+          f"below-Tab3={c169_100['d_9p_8p_sub']:+.1f} [h+i={c169_100['d_9p_8p_sub_hi']:+.1f}] meV; "
+          f"R_N scan dSigma1={c169_095['d_9p_8p']:+.1f}/{c169_100['d_9p_8p']:+.1f}/{c169_105['d_9p_8p']:+.1f}; "
+          f"J=5/2- at +{j52_gap_169/1000:.2f} eV, max J2_err GS={max_j2_169_gs:.2e} / ex={max_j2_169_ex:.2e}):")
+    for sr_lbl, c169 in [("R_N x 0.95", c169_095), ("R_N x 1.00", c169_100), ("R_N x 1.05", c169_105)]:
+        for m_lbl, m_key in [("CI2-val pure", "pure"), ("CI2+CoreMBPT2(1.0)", "mbpt_1.0"), ("CI2+CoreMBPT2(0.75)", "mbpt_0.75")]:
+            es = c169["modes"][m_key]; e0 = es[0]["E"]
+            top2 = ", ".join(f"{w:.2f}*{cf}" for cf, w in es[0]["top_cfgs"][:2])
+            j52 = next((e for e in es if abs(e["J"] - 2.5) < 0.05), None)
+            j52_s = f" | J=2.5 (+{(j52['E']-e0)*MEV:.1f} meV)" if j52 else ""
+            print(f"        [{sr_lbl} | {m_lbl:19s}]: GS J={es[0]['J']:.1f} ({top2}){j52_s}")
+
+    # Group B (Z=129, 130, 137, 140, 142) & Z=154 V^(N-1) Sigma_1^(2) intruder poles & h+i increments
+    print("  Group B & Z=154 V^(N-1) Sigma_1^(2) (orbital inversion, intruder poles, and h+i partial waves):")
+    for Z in [129, 130, 137, 140, 142, 154]:
+        sd = rad_res[Z]["sigma1"]
+        parts = [f"{lbl}(eps={d['eps']:.3f}, l6={d['l6']:+.0f}, h+i={d['hi']:+.0f} meV)" for lbl, d in sd["orbs"].items()]
+        print(f"        Z={Z} (max core {sd['max_core_lbl']}={sd['max_core_eps']:.3f}): " + " | ".join(parts))
+    # Assert explicit intruder poles at Z=129, 140 and huge 5g/6f h+i increments
+    assert rad_res[129]["sigma1"]["orbs"]["7d3/2"]["l6"] > 0.0
+    assert rad_res[140]["sigma1"]["orbs"]["7d3/2"]["l6"] > 0.0
+    assert rad_res[142]["sigma1"]["orbs"]["5g9/2"]["hi"] < -2500.0
+    assert rad_res[142]["sigma1"]["orbs"]["6f5/2"]["hi"] < -600.0
+
+    print(f"\nALL 5 COMPREHENSIVE VERIFICATION STAGES PASSED in {time.time()-t0:.1f}s!")
 
 
 if __name__ == "__main__":

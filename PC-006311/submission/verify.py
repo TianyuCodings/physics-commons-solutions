@@ -4,32 +4,38 @@ Verification script for Physics Commons problem PC-006311:
   "Probability that Atlantic overturning starts to collapse before 2100"
 
 Self-contained (Python 3 standard library + numpy + scipy only; zero network,
-zero external file reads). Reproduces every theorem, statistical audit,
-leave-one-model-out cross-validation, dynamical bifurcation/rate-tipping
-threshold, and observation-constrained SSP probability interval in SOLUTION.md.
+zero external file reads). Reproduces every theorem, model-expected 5-parameter
+Strang-splitting likelihood audit (maximizing over all nuisances including
+sigma^2), leave-one-model-out cross-validation, dynamical bifurcation/rate-
+tipping threshold, PlaSim-LSG [360, 460] ppm sensitivity analysis, and
+observation-constrained SSP probability interval in SOLUTION.md and CHANGES.md.
 """
 import time
 import numpy as np
 from scipy.interpolate import PchipInterpolator
 from scipy.linalg import solve_banded
 from scipy.optimize import brentq, minimize, root
-from scipy.stats import chi2, linregress, norm, t as student_t
+from scipy.stats import chi2, gamma as gamma_dist, linregress, norm, t as student_t
 
 
 def main():
     t0_wall = time.time()
     print("=" * 78)
-    print("PC-006311 VERIFICATION SUITE")
+    print("PC-006311 VERIFICATION SUITE (REVISED)")
     print("=" * 78)
 
     # =========================================================================
-    # SECTION 1: THEOREMS 1 & 2 — EXACT MATHEMATICAL AUDIT OF DITLEVSEN ET AL.
-    #            (2026, Research Square rs-9180655)
+    # SECTION 1: THEOREMS 1 & 2 — MODEL-EXPECTED LIKELIHOOD AUDIT OF
+    #            DITLEVSEN ET AL. (2026, Research Square rs-9180655)
+    #            NOTE: Cited ERDA archive e3cfe2b5af4a73c148bac99cc6ee333c
+    #            returns HTTP 404 (unfrozen draft), so Theorem 1 evaluates
+    #            model-expected (Asimov) likelihood-ratio approximations under
+    #            the published Table 1 MLE rather than empirical data CIs.
     # =========================================================================
-    print("\n[SECTION 1] Theorems 1 & 2: Ditlevsen et al. (2026, rs-9180655) Audit")
+    print("\n[SECTION 1] Theorems 1 & 2: Model-Expected Audit of Ditlevsen et al. (2026)")
     print("-" * 78)
 
-    # Published Table 1 MLE parameters (rs-9180655, manuscript p. 6)
+    # Published Table 1 MLE parameters (rs-9180655, manuscript p. 6 / PDF p. 7)
     A_hat = 0.064
     m_hat = -19.84
     lam0_hat = -30.47
@@ -68,9 +74,15 @@ def main():
         return PchipInterpolator(yrs, vals)
 
     co2_hist_fn = get_co2_fn(None)
+    dt_m = 1.0 / 12.0
+    h_half = 0.5 * dt_m
+    t_m = np.arange(1870.0, 2025.0 + 1e-9, dt_m)
+    u_m = np.log(co2_hist_fn(t_m) / CO2_ref)
+    n_steps = len(u_m) - 1  # 1860 monthly transitions
 
-    # 1A. Chang-Cooper Forward Fokker-Planck over 1870-2025 for EXACT non-Gaussian
-    #     moments (Gram matrix G_fp) and exact Girsanov KL divergence (Theorem 2).
+    # 1A. Chang-Cooper Forward Fokker-Planck over 1870-2025 (monthly step dt_m=1/12 yr)
+    #     for non-Gaussian moments (CT Gram matrix G_fp), Theorem 2 KL divergence,
+    #     and zero-MC-noise 5-parameter discrete monthly Strang-splitting quadrature.
     nx_fp = 400
     x_grid = np.linspace(m_hat - 15.0, m_hat + 40.0, nx_fp)
     dx_fp = x_grid[1] - x_grid[0]
@@ -104,172 +116,202 @@ def main():
         rhs[0] = 0.0
         return solve_banded((1, 1), ab, rhs)
 
-    u_1870 = float(np.log(co2_hist_fn(1870.0) / CO2_ref))
-    lam_1870 = lam0_hat * (1.0 - u_1870 / lb0)
-    mu_1870 = m_hat + np.sqrt(abs(lam_1870) / A_hat)
-    al_1870 = 2.0 * np.sqrt(A_hat * abs(lam_1870))
-    p_cur = norm.pdf(x_grid, loc=mu_1870, scale=np.sqrt(sig2_hat / (2.0 * al_1870)))
+    lam_m = lam0_hat * (1.0 - u_m[:-1] / lb0)
+    al_m = 2.0 * np.sqrt(A_hat * np.abs(lam_m))
+    mu_m = m_hat + np.sqrt(np.abs(lam_m) / A_hat)
+    p_cur = norm.pdf(x_grid, loc=mu_m[0], scale=np.sqrt(sig2_hat / (2.0 * al_m[0])))
     p_cur /= float(np.sum(p_cur) * dx_fp)
 
-    dt_hist = 0.25
-    n_hist_fp = int(round((2025.0 - 1870.0) / dt_hist))
     G_fp = np.zeros((4, 4))
-    G_gauss = np.zeros((4, 4))
+    p_all = np.empty((n_steps, nx_fp))
     dkl_unshift = 0.0
-    dkl_meanm = 0.0
     dkl_cubic = 0.0
     c3_mono = 1.0e-4  # strictly positive globally stabilizing cubic term
+    Z_g = x_grid - m_hat
+    mass_cur = 1.0
 
-    for step in range(n_hist_fp):
-        t_mid = 1870.0 + (step + 0.5) * dt_hist
-        u = float(np.log(co2_hist_fn(t_mid) / CO2_ref))
-        lam = lam0_hat * (1.0 - u / lb0)
-        r = np.sqrt(abs(lam) / A_hat)
-        mu_t = m_hat + r
-        al_t = 2.0 * np.sqrt(A_hat * abs(lam))
-        v_t = sig2_hat / (2.0 * al_t)
-
-        p_cur = fp_step(p_cur, x_grid, dx_fp, dt_hist, A_hat, m_hat, lam, D_diff)
+    for i in range(n_steps):
         mass_cur = float(np.sum(p_cur) * dx_fp)
         p_norm = p_cur / mass_cur
+        p_all[i] = p_norm
 
-        eps = x_grid - mu_t
+        u = float(u_m[i])
+        eps = x_grid - mu_m[i]
         E_eps2 = float(np.sum(p_norm * eps**2) * dx_fp)
-        dkl_unshift += (0.5 / sig2_hat) * float(np.sum(p_norm * (A_hat * eps**2) ** 2) * dx_fp) * dt_hist
-        dkl_meanm += (0.5 / sig2_hat) * float(np.sum(p_norm * (A_hat * (eps**2 - E_eps2)) ** 2) * dx_fp) * dt_hist
+        dkl_unshift += (0.5 / sig2_hat) * float(np.sum(p_norm * (A_hat * eps**2) ** 2) * dx_fp) * dt_m
         dkl_cubic += (0.5 / sig2_hat) * float(
             np.sum(p_norm * (-A_hat * (eps**2 - E_eps2) + c3_mono * eps**3) ** 2) * dx_fp
-        ) * dt_hist
+        ) * dt_m
 
-        Z = x_grid - m_hat
-        EZ1 = float(np.sum(p_norm * Z) * dx_fp)
-        EZ2 = float(np.sum(p_norm * Z**2) * dx_fp)
-        EZ3 = float(np.sum(p_norm * Z**3) * dx_fp)
-        EZ4 = float(np.sum(p_norm * Z**4) * dx_fp)
+        EZ1 = float(np.sum(p_norm * Z_g) * dx_fp)
+        EZ2 = float(np.sum(p_norm * Z_g**2) * dx_fp)
+        EZ3 = float(np.sum(p_norm * Z_g**3) * dx_fp)
+        EZ4 = float(np.sum(p_norm * Z_g**4) * dx_fp)
         G_fp += np.array([
             [EZ4, EZ3, EZ2, u * EZ2],
             [EZ3, EZ2, EZ1, u * EZ1],
             [EZ2, EZ1, 1.0, u],
             [u * EZ2, u * EZ1, u, u * u],
-        ]) * dt_hist / sig2_hat
+        ]) * dt_m / sig2_hat
 
-        g2 = r**2 + v_t
-        g3 = r**3 + 3.0 * r * v_t
-        g4 = r**4 + 6.0 * (r**2) * v_t + 3.0 * (v_t**2)
-        G_gauss += np.array([
-            [g4, g3, g2, u * g2],
-            [g3, g2, r, u * r],
-            [g2, r, 1.0, u],
-            [u * g2, u * r, u, u * u],
-        ]) * dt_hist / sig2_hat
+        p_cur = fp_step(p_cur, x_grid, dx_fp, dt_m, A_hat, m_hat, lam_m[i], D_diff)
 
     assert mass_cur > 0.99999, f"Unexpected historical tipping mass: {1.0 - mass_cur}"
 
-    # Verify exact algebraic bijection Jacobian: c = (-A, 2*A*dm, -A*dm^2 - lam0, lam0/ln(beta))
-    # at dm = 0 -> J = d(c)/d(beta, A, m, lam0)
+    # Algebraic bijection Jacobian: c = (-A, 2*A*dm, -A*dm^2 - lam0, lam0/ln(beta))
     J_bi = np.array([
         [0.0, -1.0, 0.0, 0.0],
         [0.0, 0.0, 2.0 * A_hat, 0.0],
         [0.0, 0.0, 0.0, -1.0],
         [-lam0_hat / (beta_hat * lb0**2), 0.0, 0.0, 1.0 / lb0],
     ])
-    I_fp_theta = J_bi.T @ G_fp @ J_bi
-    I_gauss_theta = J_bi.T @ G_gauss @ J_bi
-    cov_fp_theta = np.linalg.inv(I_fp_theta)
-    cov_gauss_theta = np.linalg.inv(I_gauss_theta)
-    se_slice_fp = 1.0 / np.sqrt(np.diag(I_fp_theta))
-    se_joint_fp = np.sqrt(np.diag(cov_fp_theta))
-    vif_fp = np.diag(I_fp_theta) * np.diag(cov_fp_theta)
-    vif_gauss = np.diag(I_gauss_theta) * np.diag(cov_gauss_theta)
+    I_fp_4 = J_bi.T @ G_fp @ J_bi
+    cov_fp_4 = np.linalg.inv(I_fp_4)
+    vif_fp_4 = np.diag(I_fp_4) * np.diag(cov_fp_4)
 
-    # Verify discrete monthly Strang-splitting Fisher information (Eq. 16 of rs-9180655)
-    dt_m = 1.0 / 12.0
-    t_m = np.arange(1870.0, 2025.0 + 1e-9, dt_m)
-    u_m = np.log(co2_hist_fn(t_m) / CO2_ref)
+    # Deterministic quadrature (zero MC noise) for the 5-parameter discrete monthly
+    # Strang-splitting pseudo-likelihood (Eqs. 15-17 of rs-9180655), including sigma^2!
+    # Unbinned spatial density (bin=1) on active support + 7-pt Gauss-Hermite in W_i,
+    # sampled at 62 evenly spaced monthly strata (stride=30; verified <0.05% vs stride=15).
+    stride_q = 30
+    idx_q = np.arange(stride_q // 2, n_steps, stride_q)
+    p_sub = p_all[idx_q]
+    active_x = np.max(p_sub, axis=0) * dx_fp > 1e-10
+    ia = np.where(active_x)[0]
+    i0_x, i1_x = ia[0], ia[-1] + 1
+    y0_nodes = x_grid[i0_x:i1_x]
+    w_y = p_sub[:, i0_x:i1_x] * dx_fp
+    w_y /= w_y.sum(axis=1, keepdims=True)
+    gh_x, gh_w = np.polynomial.hermite.hermgauss(7)
+    z_gh = np.sqrt(2.0) * gh_x
+    w_gh = gh_w / np.sqrt(np.pi)
 
-    def strang_nll_vec(theta, y_arr):
+    u_sub = u_m[idx_q]
+    al0_q = al_m[idx_q][:, None, None]
+    mu0_q = mu_m[idx_q][:, None, None]
+    ea0_q = np.exp(-al0_q * dt_m)
+    sd0_q = np.sqrt((sig2_hat / (2.0 * al0_q)) * (1.0 - np.exp(-2.0 * al0_q * dt_m)))
+    Y0_q = y0_nodes[None, :, None]
+    p0_q = (mu0_q * A_hat * h_half * (Y0_q - mu0_q) + Y0_q) / (A_hat * h_half * (Y0_q - mu0_q) + 1.0)
+    p1_q = ea0_q * p0_q + mu0_q * (1.0 - ea0_q) + sd0_q * z_gh[None, None, :]
+    Y1_q = (mu0_q * A_hat * h_half * (p1_q - mu0_q) + p1_q) / (A_hat * h_half * (p1_q - mu0_q) + 1.0)
+    W_q = w_y[:, :, None] * w_gh[None, None, :]
+    w_scale = float(n_steps) / len(idx_q)
+
+    def strang_nll_grid(theta):
         b_p, A_p, m_p, l0_p, s2_p = theta
         lb_p = np.log(b_p)
-        lam_a = l0_p * (1.0 - u_m[:-1] / lb_p)
+        lam_a = l0_p * (1.0 - u_sub / lb_p)
         al_a = 2.0 * np.sqrt(A_p * np.abs(lam_a))
         mu_a = m_p + np.sqrt(np.abs(lam_a) / A_p)
-        h = 0.5 * dt_m
-        y0, y1 = y_arr[:-1], y_arr[1:]
-        d0 = A_p * h * (y0 - mu_a) + 1.0
-        d1 = -A_p * h * (y1 - mu_a) + 1.0
-        phi0 = (mu_a * A_p * h * (y0 - mu_a) + y0) / d0
-        inv1 = (-mu_a * A_p * h * (y1 - mu_a) + y1) / d1
-        eadt = np.exp(-al_a * dt_m)
-        om = (s2_p / (2.0 * al_a)) * (1.0 - np.exp(-2.0 * al_a * dt_m))
-        Z_a = inv1 - eadt * phi0 - mu_a * (1.0 - eadt)
-        return 0.5 * np.log(om) + 0.5 * (Z_a**2 / om) + 2.0 * np.log(d1)
+        ea = np.exp(-al_a * dt_m)
+        om = s2_p * (1.0 - np.exp(-2.0 * al_a * dt_m)) / (2.0 * al_a)
+        mu3 = mu_a[:, None, None]
+        ea3 = ea[:, None, None]
+        om3 = om[:, None, None]
+        d0 = A_p * h_half * (Y0_q - mu3) + 1.0
+        d1 = -A_p * h_half * (Y1_q - mu3) + 1.0
+        phi0 = (mu3 * A_p * h_half * (Y0_q - mu3) + Y0_q) / d0
+        inv1 = (-mu3 * A_p * h_half * (Y1_q - mu3) + Y1_q) / d1
+        Z_a = inv1 - ea3 * phi0 - mu3 * (1.0 - ea3)
+        return 0.5 * np.log(om3) + 0.5 * (Z_a**2 / om3) + 2.0 * np.log(d1)
 
-    # Exact Bartlett outer-product-of-gradients (OPG) Fisher info: E[sum_t g_t g_t^T]
-    rng_st = np.random.default_rng(42)
+    def exp_strang_nll(b_p, A_p, m_p, l0_p, s2_fix=None):
+        lb_p = np.log(b_p)
+        lam_a = l0_p * (1.0 - u_sub / lb_p)
+        if np.any(lam_a >= -1e-9) or A_p <= 1e-9:
+            return 1e12, np.nan
+        al_a = 2.0 * np.sqrt(A_p * np.abs(lam_a))
+        mu_a = m_p + np.sqrt(np.abs(lam_a) / A_p)
+        ea = np.exp(-al_a * dt_m)
+        tw = (1.0 - np.exp(-2.0 * al_a * dt_m)) / (2.0 * al_a)
+        mu3 = mu_a[:, None, None]
+        ea3 = ea[:, None, None]
+        d0 = A_p * h_half * (Y0_q - mu3) + 1.0
+        d1 = -A_p * h_half * (Y1_q - mu3) + 1.0
+        if np.any(d0 <= 1e-6) or np.any(d1 <= 1e-6):
+            return 1e12, np.nan
+        phi0 = (mu3 * A_p * h_half * (Y0_q - mu3) + Y0_q) / d0
+        inv1 = (-mu3 * A_p * h_half * (Y1_q - mu3) + Y1_q) / d1
+        Z_a = inv1 - ea3 * phi0 - mu3 * (1.0 - ea3)
+        Ez2 = np.sum(W_q * (Z_a * Z_a), axis=(1, 2))
+        Eld1 = np.sum(W_q * np.log(d1), axis=(1, 2))
+        s2_opt = float(np.mean(Ez2 / tw))  # exact closed-form concentrated sigma^2 (Eq. 17)
+        if s2_fix is None:
+            nll = 0.5 * n_steps * (1.0 + np.log(s2_opt)) + 0.5 * w_scale * float(np.sum(np.log(tw))) + 2.0 * w_scale * float(np.sum(Eld1))
+            return nll, s2_opt
+        nll = 0.5 * n_steps * np.log(s2_fix) + 0.5 * n_steps * (s2_opt / s2_fix) + 0.5 * w_scale * float(np.sum(np.log(tw))) + 2.0 * w_scale * float(np.sum(Eld1))
+        return nll, s2_fix
+
+    # Verify exact stationarity at published Table 1 MLE and build 5x5 Fisher matrix
     theta_mle = np.array([beta_hat, A_hat, m_hat, lam0_hat, sig2_hat])
-    eps_sc = np.array([1e-6, 1e-7, 1e-6, 1e-6, 1e-6])
-    I_opg = np.zeros((5, 5))
-    n_fi_paths = 200
-    h_half = 0.5 * dt_m
-    lam_sim = lam0_hat * (1.0 - u_m[:-1] / lb0)
-    al_sim = 2.0 * np.sqrt(A_hat * np.abs(lam_sim))
-    mu_sim = m_hat + np.sqrt(np.abs(lam_sim) / A_hat)
-    eadt_sim = np.exp(-al_sim * dt_m)
-    sd_sim = np.sqrt((sig2_hat / (2.0 * al_sim)) * (1.0 - np.exp(-2.0 * al_sim * dt_m)))
-    for _ in range(n_fi_paths):
-        y_s = np.empty(len(u_m))
-        y_s[0] = mu_sim[0] + rng_st.normal(0.0, np.sqrt(sig2_hat / (2.0 * al_sim[0])))
-        z_n = rng_st.normal(0.0, 1.0, len(u_m) - 1)
-        for i in range(len(u_m) - 1):
-            p0 = (mu_sim[i] * A_hat * h_half * (y_s[i] - mu_sim[i]) + y_s[i]) / (A_hat * h_half * (y_s[i] - mu_sim[i]) + 1.0)
-            p1 = eadt_sim[i] * p0 + mu_sim[i] * (1.0 - eadt_sim[i]) + sd_sim[i] * z_n[i]
-            y_s[i + 1] = (mu_sim[i] * A_hat * h_half * (p1 - mu_sim[i]) + p1) / (A_hat * h_half * (p1 - mu_sim[i]) + 1.0)
-        G_step = np.empty((len(u_m) - 1, 5))
-        for k in range(5):
-            ek = np.zeros(5)
-            ek[k] = eps_sc[k]
-            G_step[:, k] = (strang_nll_vec(theta_mle + ek, y_s) - strang_nll_vec(theta_mle - ek, y_s)) / (2.0 * eps_sc[k])
-        I_opg += G_step.T @ G_step
-    I_strang = I_opg / n_fi_paths
-    cov_strang = np.linalg.inv(I_strang)
-    se_slice_st = 1.0 / np.sqrt(np.diag(I_strang))
-    se_joint_st = np.sqrt(np.diag(cov_strang))
-    vif_st = np.diag(I_strang) * np.diag(cov_strang)
+    eps_sc = np.array([1e-6, 1e-7, 1e-6, 1e-6, 1e-5])
+    G_q = np.empty((5,) + Y1_q.shape)
+    for k in range(5):
+        ek = np.zeros(5)
+        ek[k] = eps_sc[k]
+        G_q[k] = (strang_nll_grid(theta_mle + ek) - strang_nll_grid(theta_mle - ek)) / (2.0 * eps_sc[k])
+    score_mean = np.array([w_scale * float(np.sum(W_q * G_q[k])) for k in range(5)])
+    assert np.max(np.abs(score_mean)) < 1e-6, f"Nonzero score at MLE: {score_mean}"
 
-    z66 = np.sqrt(chi2.ppf(0.66, 1))
-    z90 = np.sqrt(chi2.ppf(0.90, 1))
+    I_st_5 = np.zeros((5, 5))
+    for i in range(5):
+        for j in range(5):
+            I_st_5[i, j] = w_scale * float(np.sum(W_q * G_q[i] * G_q[j]))
+    I_st_4 = I_st_5[:4, :4]
+    cov_st_5 = np.linalg.inv(I_st_5)
+    cov_st_4 = np.linalg.inv(I_st_4)
+    se_slice_st = 1.0 / np.sqrt(np.diag(I_st_5))
+    se_joint_st = np.sqrt(np.diag(cov_st_5))
+    vif_st_5 = np.diag(I_st_5) * np.diag(cov_st_5)
+    vif_st_4 = np.diag(I_st_4) * np.diag(cov_st_4)
+    corr_beta_sig2 = float(cov_st_5[0, 4] / np.sqrt(cov_st_5[0, 0] * cov_st_5[4, 4]))
+
     q66 = float(chi2.ppf(0.66, 1))
     q90 = float(chi2.ppf(0.90, 1))
+    z66 = np.sqrt(q66)
+    z90 = np.sqrt(q90)
 
-    # Table 1 reported half-widths vs Strang-splitting fixed-nuisance slice Fisher
-    t1_hw90 = np.array([(2.85 - 2.33) / 2.0, (0.066 - 0.063) / 2.0, (-19.59 - (-20.08)) / 2.0, (-29.73 - (-31.21)) / 2.0])
-    pnames = ["beta", "A", "m", "lam0"]
-    print("  1A. Fixed-Nuisance Slice vs Joint Fisher Info (Reproducing Table 1 of rs-9180655):")
+    t1_hw90 = np.array([
+        (2.85 - 2.33) / 2.0,
+        (0.066 - 0.063) / 2.0,
+        (-19.59 - (-20.08)) / 2.0,
+        (-29.73 - (-31.21)) / 2.0,
+        (25.03 - 20.37) / 2.0,
+    ])
+    pnames = ["beta", "A", "m", "lam0", "sig2"]
+    print("  1A. Model-Expected 5x5 Discrete Strang Fisher (incl. sigma^2) vs 4x4 CT-FP:")
     for k, nm in enumerate(pnames):
         st_hw90 = z90 * se_slice_st[k]
-        rel_err = abs(st_hw90 - t1_hw90[k]) / t1_hw90[k]
-        assert rel_err < 0.05, f"Slice Fisher mismatch on {nm}: {st_hw90} vs {t1_hw90[k]}"
-        # Verify < 2% agreement between continuous-time non-Gaussian FP and discrete monthly Strang OPG!
-        assert abs(np.sqrt(vif_fp[k]) - np.sqrt(vif_st[k])) / np.sqrt(vif_fp[k]) < 0.02
+        if k < 4:
+            rel_err = abs(st_hw90 - t1_hw90[k]) / t1_hw90[k]
+            assert rel_err < 0.03, f"Slice Fisher mismatch on {nm}: {st_hw90} vs {t1_hw90[k]}"
+            assert abs(np.sqrt(vif_fp_4[k]) - np.sqrt(vif_st_5[k])) / np.sqrt(vif_fp_4[k]) < 0.02
+            fp_str = f"CT-FP sqrt(VIF)={np.sqrt(vif_fp_4[k]):5.2f}x (VIF={vif_fp_4[k]:6.1f})"
+            v4_str = f"4x4={vif_st_4[k]:6.1f}"
+        else:
+            fp_str = "CT-FP N/A (fixed in CT)"
+            v4_str = "4x4=   N/A"
         print(
             f"    {nm:4s}: Table1 90%-hw={t1_hw90[k]:.4f} vs Strang-slice={st_hw90:.4f} | "
-            f"CT-FP sqrt(VIF)={np.sqrt(vif_fp[k]):6.2f}x (VIF={vif_fp[k]:7.1f}) | "
-            f"Strang-OPG sqrt(VIF)={np.sqrt(vif_st[k]):6.2f}x (VIF={vif_st[k]:7.1f})"
+            f"Strang-5x5 sqrt(VIF)={np.sqrt(vif_st_5[k]):5.2f}x (VIF={vif_st_5[k]:6.1f}, {v4_str}) | {fp_str}"
         )
 
-    cov66_fp = 2.0 * norm.cdf(z66 / np.sqrt(vif_fp[0])) - 1.0
-    cov90_fp = 2.0 * norm.cdf(z90 / np.sqrt(vif_fp[0])) - 1.0
-    cov66_st = 2.0 * norm.cdf(z66 / np.sqrt(vif_st[0])) - 1.0
-    cov90_st = 2.0 * norm.cdf(z90 / np.sqrt(vif_st[0])) - 1.0
-    assert vif_fp[0] > 60.0 and vif_st[0] > 60.0
-    print(f"    True asymptotic coverage of nominal 66% / 90% slice CI for CO2_c:")
-    print(f"      Exact non-Gaussian CT-FP: {100*cov66_fp:.1f}% / {100*cov90_fp:.1f}%")
-    print(f"      Discrete monthly Strang:  {100*cov66_st:.1f}% / {100*cov90_st:.1f}%")
+    cov66_st = 2.0 * norm.cdf(z66 / np.sqrt(vif_st_5[0])) - 1.0
+    cov90_st = 2.0 * norm.cdf(z90 / np.sqrt(vif_st_5[0])) - 1.0
+    cov66_fp = 2.0 * norm.cdf(z66 / np.sqrt(vif_fp_4[0])) - 1.0
+    cov90_fp = 2.0 * norm.cdf(z90 / np.sqrt(vif_fp_4[0])) - 1.0
+    assert vif_st_5[0] > 60.0 and vif_fp_4[0] > 60.0 and abs(corr_beta_sig2) < 0.01
+    print(f"    Fisher-inverse Corr(beta, sigma^2) = {corr_beta_sig2:+.4f} (near-orthogonal: VIF_beta 5x5={vif_st_5[0]:.2f} vs 4x4={vif_st_4[0]:.2f})")
+    print(f"    Model-expected asymptotic coverage of nominal 66% / 90% slice CI for CO2_c:")
+    print(f"      5-param discrete Strang: {100*cov66_st:.1f}% / {100*cov90_st:.1f}% | 4-param CT-FP: {100*cov66_fp:.1f}% / {100*cov90_fp:.1f}%")
 
-    # 1B. Exact nonlinear profile likelihood using G_fp (exact non-Gaussian FP Gram matrix!)
+    # 1B. Model-Expected Profile Log-Likelihood:
+    #     (i) 4-param continuous-time non-Gaussian FP Girsanov quadratic form (fixed sigma^2)
+    #     (ii) 5-param discrete monthly Strang-splitting maximizing over (A, m, lam0, sigma^2)
     c_true = np.array([-A_hat, 0.0, -lam0_hat, lam0_hat / lb0])
 
-    def profile_2dkl_fp(co2_c):
+    def profile_ct_fp(co2_c):
         B = np.log(co2_c / CO2_ref)
         def obj(p3):
             c2, c1, c0 = p3
@@ -285,34 +327,95 @@ def main():
         A_p = -c2
         m_p = m_hat + c1 / (2.0 * A_p)
         l0_p = -c0 + c1**2 / (4.0 * c2)
-        return float(res.fun), (co2_c / CO2_ref, A_p, m_p, l0_p)
+        return float(res.fun), (co2_c / CO2_ref, A_p, m_p, l0_p, sig2_hat), res.x
 
-    # Exact slice 2*D_KL at Table 1 90% bounds
-    slice_lo = float(((lam0_hat / np.log(653.4 / CO2_ref) - lam0_hat / lb0) ** 2) * G_fp[3, 3])
-    slice_hi = float(((lam0_hat / np.log(798.7 / CO2_ref) - lam0_hat / lb0) ** 2) * G_fp[3, 3])
-    prof_at_653, _ = profile_2dkl_fp(653.4)
-    prof_at_799, _ = profile_2dkl_fp(798.7)
-    # Pure linear OU (c2 = 0, CO2_c -> +infinity) exact limit
+    nll_st_mle, s2_st_mle = exp_strang_nll(beta_hat, A_hat, m_hat, lam0_hat, None)
+    assert abs(s2_st_mle - sig2_hat) < 1e-8
+
+    def profile_strang_5p(co2_c, prof_sigma2=True):
+        b_p = co2_c / CO2_ref
+        _, _, c_init = profile_ct_fp(co2_c)  # warm start from CT-FP solution
+        def obj(p3):
+            c2, c1, c0 = p3
+            if c2 >= -1e-7:
+                return 1e12
+            A_p = -c2
+            m_p = m_hat + c1 / (2.0 * A_p)
+            l0_p = -c0 + c1**2 / (4.0 * c2)
+            if l0_p >= -1e-7:
+                return 1e12
+            return exp_strang_nll(b_p, A_p, m_p, l0_p, None if prof_sigma2 else sig2_hat)[0]
+        res = minimize(obj, c_init, method="BFGS", options={"gtol": 1e-6})
+        c2, c1, c0 = res.x
+        A_p = -c2
+        m_p = m_hat + c1 / (2.0 * A_p)
+        l0_p = -c0 + c1**2 / (4.0 * c2)
+        val, s2_opt = exp_strang_nll(b_p, A_p, m_p, l0_p, None if prof_sigma2 else sig2_hat)
+        return 2.0 * (val - nll_st_mle), (b_p, A_p, m_p, l0_p, s2_opt)
+
+    # Pure linear non-tipping OU limit (A -> 0, CO2_c -> +infinity) in both CT-FP and 5-param discrete Strang
     G_ff = G_fp[1:, 1:]
     G_f0 = G_fp[1:, 0]
     dc_free = -np.linalg.solve(G_ff, G_f0 * A_hat)
     dc_lin = np.array([A_hat, dc_free[0], dc_free[1], dc_free[2]])
-    two_dkl_ou = float(dc_lin @ G_fp @ dc_lin)
-    assert two_dkl_ou < q90, f"Expected linear OU within 90% profile CI: {two_dkl_ou} >= {q90}"
+    two_dkl_ou_ct = float(dc_lin @ G_fp @ dc_lin)
 
-    co2_66_lo = brentq(lambda c: profile_2dkl_fp(c)[0] - q66, 440.0, 714.0)
-    co2_66_hi = brentq(lambda c: profile_2dkl_fp(c)[0] - q66, 715.0, 20000.0)
-    co2_90_lo = brentq(lambda c: profile_2dkl_fp(c)[0] - q90, 440.0, 714.0)
-    _, pars_66_lo = profile_2dkl_fp(co2_66_lo)
-    _, pars_66_hi = profile_2dkl_fp(co2_66_hi)
-    _, pars_90_lo = profile_2dkl_fp(co2_90_lo)
+    def exp_ou_nll(p3, s2_fix=None):
+        al_p, mu0_p, sl_u = p3
+        if al_p <= 1e-7:
+            return 1e12, np.nan
+        mu_a = mu0_p + sl_u * u_sub
+        ea = np.exp(-al_p * dt_m)
+        tw = (1.0 - np.exp(-2.0 * al_p * dt_m)) / (2.0 * al_p)
+        Z_a = Y1_q - ea * Y0_q - mu_a[:, None, None] * (1.0 - ea)
+        s2_opt = float(np.mean(np.sum(W_q * (Z_a * Z_a), axis=(1, 2)) / tw))
+        if s2_fix is None:
+            return 0.5 * n_steps * (1.0 + np.log(s2_opt)) + 0.5 * n_steps * np.log(tw), s2_opt
+        return 0.5 * n_steps * np.log(s2_fix) + 0.5 * n_steps * (s2_opt / s2_fix) + 0.5 * n_steps * np.log(tw), s2_fix
 
-    print("  1B. Exact Nonlinear Profile-Likelihood Ratio 2*D_KL (Exact Non-Gaussian FP):")
-    print(f"    At Table 1 90% slice bounds (653.4 / 798.7 ppm): slice 2*D_KL = {slice_lo:.3f} / {slice_hi:.3f} (chi2_90={q90:.3f})")
-    print(f"      True profile 2*D_KL at same bounds: {prof_at_653:.4f} / {prof_at_799:.4f} ({slice_lo/prof_at_653:.0f}x / {slice_hi/prof_at_799:.0f}x smaller!)")
-    print(f"    Pure Linear Non-Tipping OU limit (CO2_c -> +inf): 2*D_KL = {two_dkl_ou:.3f} < chi2_90 = {q90:.3f}!")
-    print(f"    Valid 66% expected profile CI for CO2_c: [{co2_66_lo:.1f}, {co2_66_hi:.1f}] ppm (Table 1 slice: [677.1, 760.0])")
-    print(f"    Valid 90% expected profile CI for CO2_c: [{co2_90_lo:.1f}, +infinity) ppm (Table 1 slice: [653.4, 798.7])")
+    res_ou_5p = minimize(lambda p: exp_ou_nll(p, None)[0], [2.4, 2.0, -11.0], method="BFGS")
+    nll_ou_5p, s2_ou_5p = exp_ou_nll(res_ou_5p.x, None)
+    two_dlr_ou_5p = 2.0 * (nll_ou_5p - nll_st_mle)
+    res_ou_4p = minimize(lambda p: exp_ou_nll(p, sig2_hat)[0], res_ou_5p.x, method="BFGS")
+    nll_ou_4p, _ = exp_ou_nll(res_ou_4p.x, sig2_hat)
+    two_dlr_ou_4p = 2.0 * (nll_ou_4p - nll_st_mle)
+    assert two_dlr_ou_5p < q90 and two_dlr_ou_4p < q90 and two_dkl_ou_ct < q90
+
+    # Slice vs profile at Table 1 90% slice bounds (653.4 / 798.7 ppm)
+    slice_st_lo = 2.0 * (exp_strang_nll(653.4 / CO2_ref, A_hat, m_hat, lam0_hat, sig2_hat)[0] - nll_st_mle)
+    slice_st_hi = 2.0 * (exp_strang_nll(798.7 / CO2_ref, A_hat, m_hat, lam0_hat, sig2_hat)[0] - nll_st_mle)
+    prof5_653, pars5_653 = profile_strang_5p(653.4, True)
+    prof5_799, pars5_799 = profile_strang_5p(798.7, True)
+    slice_ct_lo = float(((lam0_hat / np.log(653.4 / CO2_ref) - lam0_hat / lb0) ** 2) * G_fp[3, 3])
+    slice_ct_hi = float(((lam0_hat / np.log(798.7 / CO2_ref) - lam0_hat / lb0) ** 2) * G_fp[3, 3])
+    profct_653, _, _ = profile_ct_fp(653.4)
+    profct_799, _, _ = profile_ct_fp(798.7)
+
+    # 66% and 90% model-expected profile intervals (5-param discrete Strang incl. sigma^2, and 4-param CT-FP)
+    co2_66_lo_5p = brentq(lambda c: profile_strang_5p(c, True)[0] - q66, 530.0, 545.0, xtol=0.02)
+    co2_66_hi_5p = brentq(lambda c: profile_strang_5p(c, True)[0] - q66, 2100.0, 2600.0, xtol=0.5)
+    co2_90_lo_5p = brentq(lambda c: profile_strang_5p(c, True)[0] - q90, 480.0, 495.0, xtol=0.02)
+    _, pars5_66_lo = profile_strang_5p(co2_66_lo_5p, True)
+    _, pars5_66_hi = profile_strang_5p(co2_66_hi_5p, True)
+    _, pars5_90_lo = profile_strang_5p(co2_90_lo_5p, True)
+    co2_90_lo_4p = brentq(lambda c: profile_strang_5p(c, False)[0] - q90, 480.0, 495.0, xtol=0.02)
+
+    co2_66_lo_ct = brentq(lambda c: profile_ct_fp(c)[0] - q66, 520.0, 560.0, xtol=0.01)
+    co2_66_hi_ct = brentq(lambda c: profile_ct_fp(c)[0] - q66, 2000.0, 3000.0, xtol=0.1)
+    co2_90_lo_ct = brentq(lambda c: profile_ct_fp(c)[0] - q90, 470.0, 510.0, xtol=0.01)
+
+    print("  1B. Model-Expected Profile Log-Likelihood Ratio (NOT empirical data CIs):")
+    print(f"    Table 1 90% slice bounds (653.4 / 798.7 ppm):")
+    print(f"      5-param discrete Strang slice 2*dE[ell] = {slice_st_lo:.3f} / {slice_st_hi:.3f} (chi2_90={q90:.3f})")
+    print(f"      5-param discrete Strang prof (incl. sigma^2) = {prof5_653:.4f} / {prof5_799:.4f} ({slice_st_lo/prof5_653:.0f}x / {slice_st_hi/prof5_799:.0f}x smaller)")
+    print(f"      4-param CT-FP slice = {slice_ct_lo:.3f} / {slice_ct_hi:.3f} | CT-FP prof = {profct_653:.4f} / {profct_799:.4f}")
+    print(f"    Non-tipping Linear OU limit (CO2_c -> +inf):")
+    print(f"      5-param Strang (sigma^2 profiled): 2*dE[ell] = {two_dlr_ou_5p:.3f} (s2*={s2_ou_5p:.3f}) < {q90:.3f}")
+    print(f"      4-param Strang (sigma^2 fixed):    2*dE[ell] = {two_dlr_ou_4p:.3f} | CT-FP: 2*D_KL = {two_dkl_ou_ct:.3f}")
+    print(f"    Model-expected 66% profile interval for CO2_c:")
+    print(f"      5-param Strang (incl. sigma^2): [{co2_66_lo_5p:.1f}, {co2_66_hi_5p:.1f}] ppm (s2*={pars5_66_lo[4]:.3f}, {pars5_66_hi[4]:.3f}) | CT-FP: [{co2_66_lo_ct:.1f}, {co2_66_hi_ct:.1f}] ppm")
+    print(f"    Model-expected 90% profile interval for CO2_c:")
+    print(f"      5-param Strang (incl. sigma^2): [{co2_90_lo_5p:.1f}, +infinity) ppm (s2*={pars5_90_lo[4]:.3f}; fix s2: {co2_90_lo_4p:.1f}) | CT-FP: [{co2_90_lo_ct:.1f}, +infinity) ppm")
 
     # 1C. Theorem 2: Girsanov KL & Bretagnolle-Huber bound vs globally monostable cubic drift
     tv_cubic = np.sqrt(1.0 - np.exp(-dkl_cubic))
@@ -323,8 +426,8 @@ def main():
     print(f"    Mean-matched cubic (c3=1e-4 > 0):  D_KL = {dkl_cubic:.4f} nats (2*D_KL = {2*dkl_cubic:.4f} < {q90:.3f})")
     print(f"    Bretagnolle-Huber TV <= {tv_cubic:.4f}  =>  Optimal Bayes error >= {100*bayes_lb_cubic:.1f}%")
 
-    # 1D. Forward Fokker-Planck replication of Table 1 + Profile-Corrected SSP Probabilities
-    def tipping_prob_pde(ssp, beta_p, A_p, m_p, lam0_p, dt_p=0.5, nx_p=240):
+    # 1D. Forward Fokker-Planck SSP probabilities at Table 1 slice vs 5-param model-expected profile endpoints
+    def tipping_prob_pde(ssp, beta_p, A_p, m_p, lam0_p, sig2_p, dt_p=0.5, nx_p=240):
         co2_f = get_co2_fn(ssp)
         lb_p = np.log(beta_p)
         u0 = float(np.log(co2_f(2025.0) / CO2_ref))
@@ -333,7 +436,7 @@ def main():
             return 1.0, 1.0
         mu_i = m_p + np.sqrt(abs(lam_i) / A_p)
         al_i = 2.0 * np.sqrt(A_p * abs(lam_i))
-        sd_i = np.sqrt(sig2_hat / (2.0 * al_i))
+        sd_i = np.sqrt(sig2_p / (2.0 * al_i))
         xv = np.linspace(m_p - max(15.0, 6.0 * sd_i), mu_i + max(18.0, 8.0 * sd_i), nx_p)
         dxv = xv[1] - xv[0]
         pv = norm.pdf(xv, loc=mu_i, scale=sd_i)
@@ -342,20 +445,20 @@ def main():
         p2100 = 0.0
         for st in range(n_s):
             tm = 2025.0 + (st + 0.5) * dt_p
-            lam_m = lam0_p * (1.0 - float(np.log(co2_f(tm) / CO2_ref)) / lb_p)
-            pv = fp_step(pv, xv, dxv, dt_p, A_p, m_p, lam_m, 0.5 * sig2_hat)
+            lam_m_s = lam0_p * (1.0 - float(np.log(co2_f(tm) / CO2_ref)) / lb_p)
+            pv = fp_step(pv, xv, dxv, dt_p, A_p, m_p, lam_m_s, 0.5 * sig2_p)
             if abs(2025.0 + (st + 1) * dt_p - 2100.0) < 1e-6:
                 p2100 = float(np.clip(1.0 - np.sum(pv) * dxv, 0.0, 1.0))
         return p2100, float(np.clip(1.0 - np.sum(pv) * dxv, 0.0, 1.0))
 
-    print("  1D. Fokker-Planck Replication of Table 1 Slice vs Valid Profile-Likelihood CIs (<2100 | <2200):")
+    print("  1D. Fokker-Planck SSP Probabilities: Table 1 Slice vs 5-Param Model-Expected Profile (<2100 | <2200):")
     for ssp in ["SSP1-1.9", "SSP1-2.6", "SSP2-4.5", "SSP3-7.0", "SSP5-8.5"]:
-        p1_m, p2_m = tipping_prob_pde(ssp, beta_hat, A_hat, m_hat, lam0_hat)
-        p1_sl_lo, p2_sl_lo = tipping_prob_pde(ssp, 798.7 / CO2_ref, A_hat, m_hat, lam0_hat)
-        p1_sl_hi, p2_sl_hi = tipping_prob_pde(ssp, 653.4 / CO2_ref, A_hat, m_hat, lam0_hat)
-        p1_pr66_lo, _ = tipping_prob_pde(ssp, *pars_66_hi)
-        p1_pr66_hi, _ = tipping_prob_pde(ssp, *pars_66_lo)
-        p1_pr90_hi, p2_pr90_hi = tipping_prob_pde(ssp, *pars_90_lo)
+        p1_m, p2_m = tipping_prob_pde(ssp, beta_hat, A_hat, m_hat, lam0_hat, sig2_hat)
+        p1_sl_lo, _ = tipping_prob_pde(ssp, 798.7 / CO2_ref, A_hat, m_hat, lam0_hat, sig2_hat)
+        p1_sl_hi, _ = tipping_prob_pde(ssp, 653.4 / CO2_ref, A_hat, m_hat, lam0_hat, sig2_hat)
+        p1_pr66_lo, _ = tipping_prob_pde(ssp, *pars5_66_hi)
+        p1_pr66_hi, _ = tipping_prob_pde(ssp, *pars5_66_lo)
+        p1_pr90_hi, _ = tipping_prob_pde(ssp, *pars5_90_lo)
         if ssp == "SSP2-4.5":
             assert 0.002 < p1_m < 0.008 and 0.11 < p1_sl_hi < 0.15
             assert p1_pr66_hi > 0.99 and p1_pr90_hi > 0.99
@@ -363,7 +466,7 @@ def main():
             assert p1_m > 0.999 and 0.85 < p1_sl_lo < 0.92 and p1_pr66_lo < 1e-4
         print(
             f"    {ssp}: MLE={100*p1_m:5.2f}% | Slice90=[{100*p1_sl_lo:5.2f}%,{100*p1_sl_hi:6.2f}%] | "
-            f"Prof66=[{100*p1_pr66_lo:5.2f}%,{100*p1_pr66_hi:6.2f}%] | Prof90=[ 0.00%,{100*p1_pr90_hi:6.2f}%] "
+            f"ExpProf66=[{100*p1_pr66_lo:5.2f}%,{100*p1_pr66_hi:6.2f}%] | ExpProf90=[ 0.00%,{100*p1_pr90_hi:6.2f}%] "
             f"(<2200 MLE={100*p2_m:5.1f}%)"
         )
 
@@ -375,8 +478,7 @@ def main():
     print("\n[SECTION 2] CMIP6 24-Model B_surf Emergent Constraint + GrIS Meltwater")
     print("-" * 78)
 
-    # Exact Table S1 of van Westen et al. (2024, arXiv:2407.19909)
-    # (name, B_hist, FovS_hist, AMOC_hist, yr_245, yr_585, B_3C_585, dB_245, dB_585)
+    # Table S1 of van Westen et al. (2024, arXiv:2407.19909, p. 30)
     CMIP6_T1 = [
         ("NESM3",            0.151, -0.17,  6.8, 1855, 1855,  0.31, 0.18, 0.21),
         ("IPSL-CM6A-LR",     0.111, -0.17, 10.2, 1855, 1855,  0.18, 0.12, 0.17),
@@ -412,9 +514,8 @@ def main():
     B3_585 = np.array([r[6] for r in CMIP6_T1])
     dB245 = np.array([r[7] for r in CMIP6_T1])
     dB585 = np.array([r[8] for r in CMIP6_T1])
-    kappa_post = (B3_585 - B0) / (3.0 - 0.7)  # post-2000 slope (B_surf flat pre-2000; dT_2000=0.7 K)
+    kappa_post = (B3_585 - B0) / (3.0 - 0.7)
 
-    # Verify Table S1 summary row & published univariate R^2
     assert abs(B0.mean() - (-0.141)) < 0.002
     assert abs(AMOC.mean() - 15.2) < 0.1
     assert abs(dB245.mean() - 0.25) < 0.005 and abs(dB585.mean() - 0.37) < 0.005
@@ -472,20 +573,16 @@ def main():
     print(f"      LOMOCV Sign-Change Classification: SSP2-4.5 Acc={100*acc_245:.1f}% (BSS={bss_245:+.3f}), SSP5-8.5 Acc={100*acc_585:.1f}% (BSS={bss_585:+.3f})")
     print(f"      Post-2000 sensitivity kappa_post ~ 1 + AMOC: R^2 = {R2_kp:.3f}, slope = {b_kp[1]:+.4f} J/kg/K/Sv")
 
-    # Physical GrIS meltwater surface buoyancy factor (arXiv:2407.19909 Eq. 645 / JGR 2025 Eq. 5)
-    # B_surf^S = beta * g * S_surf * Q_fresh, Q_fresh = f_NA * F_GrIS * 1e6 * sec_yr / A_NA
+    # Physical GrIS meltwater surface buoyancy factor (arXiv:2407.19909 Eq. 3b, p. 15)
     c_buoy_Sv = 8.0e-4 * 9.8 * 35.0 * 1.0e6 * (365.25 * 86400.0) / 8.5e12  # 1.019 J/kg per Sv
-    # Verify CESM hosing calibration (arXiv:2407.19909 line 256: 0.45 Sv over 20-50N -> ~30% in 40-60N -> 0.132 J/kg)
     assert abs(0.135 * c_buoy_Sv - 0.132) < 0.01
 
-    # Meinshausen et al. (2020, GMD Table 7) 2081-2100 GMSAT (K rel. PI: median, 5%, 95%)
     GMT_M20_end = {
         "SSP1-2.6": (1.6, 1.0, 2.4),
         "SSP2-4.5": (2.6, 1.7, 3.8),
         "SSP3-7.0": (3.8, 2.6, 5.7),
         "SSP5-8.5": (5.0, 3.3, 7.6),
     }
-    # GrIS 2080-2100 meltwater anomaly (Sv above historical 13.2 mSv): ISMIP6 (Goelzer 2020) to CESM2-CISM2 (Mehling 2025)
     GrIS_Sv = {
         "SSP1-2.6": (0.005, 0.015),
         "SSP2-4.5": (0.012, 0.035),
@@ -503,16 +600,16 @@ def main():
     lev_a = np.einsum("ij,jk,ik->i", X_oa, C_kp, X_oa)
     rho_0k = float(np.corrcoef(r_B0, r_kp)[0, 1])
     z1 = rng_p2.standard_t(dof_B0, M_mc)
-    z2 = rho_0k * z1 + np.sqrt(1.0 - rho_0k**2) * rng_p2.standard_t(dof_kp, M_mc)
+    z2_t = rho_0k * z1 + np.sqrt(1.0 - rho_0k**2) * rng_p2.standard_t(dof_kp, M_mc)
 
     B2000_A_raw = X_of @ b_B0 + s_B0 * np.sqrt(1.0 + lev_f) * z1
-    keep_A = B2000_A_raw < 0.0  # physical admissibility: present-day B_surf < 0
+    keep_A = B2000_A_raw < 0.0
     B2000_A = B2000_A_raw[keep_A]
-    kap_A = np.maximum(0.01, (X_oa @ b_kp + s_kp * np.sqrt(1.0 + lev_a) * z2)[keep_A])
-    B2000_B = rng_p2.normal(-0.23, 0.05, M_mc)  # SODA3.15.2 (1980-2022) direct constraint
-    kap_B = np.maximum(0.01, X_oa @ b_kp + s_kp * np.sqrt(1.0 + lev_a) * z2)
+    kap_A = np.maximum(0.01, (X_oa @ b_kp + s_kp * np.sqrt(1.0 + lev_a) * z2_t)[keep_A])
+    B2000_B = rng_p2.normal(-0.23, 0.05, M_mc)
+    kap_B = np.maximum(0.01, X_oa @ b_kp + s_kp * np.sqrt(1.0 + lev_a) * z2_t)
 
-    print(f"  2B. Observational B_surf(2000) Priors: (A) Indirect (F_ovS,AMOC)|B<0 = {B2000_A.mean():.3f}±{B2000_A.std():.3f} | (B) SODA3.15.2 = {B2000_B.mean():.3f}±{B2000_B.std():.3f} J/kg")
+    print(f"  2B. Observational B_surf(2000) Priors: (A) Indirect (F_ovS,AMOC)|B<0 = {B2000_A.mean():.3f}+/-{B2000_A.std():.3f} | (B) SODA3.15.2 = {B2000_B.mean():.3f}+/-{B2000_B.std():.3f} J/kg")
     print("  2C. Observation-Constrained P(B_surf sign-change onset < 2100) [No GrIS -> +GrIS]:")
     cmip6_probs = {}
     for ssp in ["SSP1-2.6", "SSP2-4.5", "SSP3-7.0", "SSP5-8.5"]:
@@ -533,7 +630,6 @@ def main():
             f"(A) F_ovS+AMOC EC = {100*pA0:5.1f}% -> {100*pAg:5.1f}% | "
             f"dB_rad=+{dB_rB.mean():.3f}, dB_GrIS=+{dB_g.mean():.3f} J/kg"
         )
-    # Monotonicity across SSPs
     for idx_m in range(4):
         vals_m = [cmip6_probs[s][idx_m] for s in ["SSP1-2.6", "SSP2-4.5", "SSP3-7.0", "SSP5-8.5"]]
         assert all(vals_m[i] < vals_m[i + 1] for i in range(3))
@@ -545,7 +641,6 @@ def main():
     print("\n[SECTION 3] Theorem 3 & Process-Based Dynamical-Stochastic Hierarchy")
     print("-" * 78)
 
-    # Exact E-CCM physical constants (van Westen et al. 2024b, 2025a, 2026 arXiv:2602.09964)
     V_0, V_n, V_s = 3.0e17, 3.0e15, 9.0e15
     A_pyc, L_xA, L_y, L_xS = 1.0e14, 1.0e7, 1.0e6, 3.0e7
     tau_w, A_GM, f_s, rho_0, kappa_v = 0.1, 1700.0, -1.0e-4, 1027.5, 1.0e-5
@@ -555,21 +650,20 @@ def main():
     SEC_YR = 365.0 * 86400.0
     q_Ek = (tau_w * L_xS) / (rho_0 * abs(f_s))
 
-    # Exact baseline steady state at E_A=0, Delta T_n^a=0 (published eccm_init.txt, van Westen et al. 2024b/2025a)
     T_ts_a0 = 1.667740676229534813e01
     T_n_a0 = -2.096541343133797142e00
     T_t_a0, T_s_a0 = T_ts_a0, T_n_a0
     y_init_0 = np.array([
-        3.527536430278689039e01,  # S_t
-        3.490908589796521255e01,  # S_ts
-        3.491113439861306489e01,  # S_n
-        3.478363554431695803e01,  # S_s
-        1.602718674635684692e01,  # T_t
-        1.000000000000000000e01,  # T_ts
-        5.000000000000000000e00,  # T_n
-        -6.885281692876787929e-02,  # T_s
-        5.000000004842490850e00,  # T_d
-        7.636657947843409602e02,  # D
+        3.527536430278689039e01,
+        3.490908589796521255e01,
+        3.491113439861306489e01,
+        3.478363554431695803e01,
+        1.602718674635684692e01,
+        1.000000000000000000e01,
+        5.000000000000000000e00,
+        -6.885281692876787929e-02,
+        5.000000004842490850e00,
+        7.636657947843409602e02,
     ], dtype=float)
 
     def eccm_rhs_vec(Y, E_A_Sv, dT_n_a):
@@ -645,7 +739,6 @@ def main():
                 st *= 0.5
         return ea
 
-    # 3A. Verify E-CCM saddle-node bifurcations & Theorem 3a competition threshold gamma_crit
     ea_sn0 = trace_sn(0.0)
     ea_sn5 = trace_sn(5.0)
     assert abs(ea_sn0 - 0.48612) < 5e-5 and abs(ea_sn5 - 0.34205) < 5e-4
@@ -671,7 +764,7 @@ def main():
     gamma_crit_obs = lambda_T / alpha_n_obs
     assert abs(gamma_crit_obs - 0.0456) < 0.001
 
-    # Verify arXiv:2602.09964 Fig. 6 R-tipping benchmark (bar_E_A=0.45, gamma=0.04: +0.01 K/yr tracks ON, +0.05 K/yr R-tips)
+    # arXiv:2602.09964 Fig. 6 R-tipping benchmark
     y45 = ea_to_y(0.45)
     Tn45 = float(y45[6])
     q_fig6 = []
@@ -688,14 +781,13 @@ def main():
             k4 = eccm_rhs_vec(y4, 0.45 - 0.04 * (y4[6] - Tn45), dta)
             yr = yr + (k1 + 2.0 * k2 + 2.0 * k3 + k4) / 6.0
         q_fig6.append(float(eccm_qN_Mov(yr)[0]))
-    assert q_fig6[0] > 9.0 and q_fig6[1] < 1.0, f"Fig. 6 R-tipping reproduction failed: {q_fig6}"
+    assert q_fig6[0] > 9.0 and q_fig6[1] < 1.0
 
     print(f"  3A. E-CCM Saddle-Nodes: E_A^1(0C)={ea_sn0:.5f} Sv, E_A^1(+5C)={ea_sn5:.5f} Sv (pub: 0.486, 0.342 Sv)")
     print(f"      Theorem 3a Competition Law: lambda_T={lambda_T:.5f} Sv/K, alpha_n={alpha_n_obs:.4f} => gamma_crit={gamma_crit_obs:.4f} Sv/K")
     print(f"      arXiv:2602.09964 Fig. 6 check (bar_E_A=0.45, gamma=0.04): +0.01 K/yr -> {q_fig6[0]:.2f} Sv (ON); +0.05 K/yr -> {q_fig6[1]:.2f} Sv (R-tipped)")
 
-    # 3B. Theorem 3b — Triple observational convergence of PI freshwater stability margin
-    # (1) van Westen et al. (2025 ESD, Eq. 15), (2) E-CCM direct M_ov, (3) Wood (2019) DePreSys 1999-2008 5-box
+    # 3B. Theorem 3b — Triple observational margin convergence
     c1_e, c2_e, g1_e, n1_e, S0_e, eff_e = 0.52, 20.0, 0.032, 0.025, 35.0, 0.86
     def FHc_eq15(Psi0, FovS0):
         num = Psi0**2 + c2_e * (1.0 - c1_e) * S0_e * FovS0 + (n1_e + g1_e) * S0_e * Psi0
@@ -703,11 +795,10 @@ def main():
         dfh = (num / (2.0 * Psi0**2)) / eff_e
         return fh, dfh
 
-    fhc_cesm, dfh_cesm = FHc_eq15(16.0, +0.22)
+    fhc_cesm, _ = FHc_eq15(16.0, +0.22)
     fhc_obs, dfh_obs = FHc_eq15(16.9, -0.15)
     assert abs(fhc_cesm - 0.4425) < 0.002 and abs(fhc_obs - 0.2191) < 0.002
 
-    # Wood (2019) Table 1 exact parameters for DePreSys 1999-2008, FAMOUS_B (1x, 2x), HadGEM2-AO (1x, 2x, 4x)
     WOOD_T1 = {
         "DePreSys_1999_2008": dict(VN=4.854e16, VT=7.583e16, VS=17.247e16, VIP=38.856e16, VB=73.55e16, AN=0.194, AT=0.608, AS=-0.282, AIP=-0.519, FN=0.531, FS=0.849, FT=-0.743, FIP=-0.637, TS=4.385, T0=2.12, mu=2.7e-8, lam=3.53e7, KN=17.07, KS=3.546, KIP=192.649, eta=19.689, gam=0.33),
         "FAMOUS_B_1xCO2":     dict(VN=3.261e16, VT=7.777e16, VS=8.897e16,  VIP=22.02e16,  VB=86.49e16, AN=0.070, AT=0.752, AS=-0.257, AIP=-0.565, FN=0.384, FS=1.078, FT=-0.723, FIP=-0.739, TS=4.773, T0=2.65, mu=5.5e-8, lam=2.79e7, KN=5.456, KS=5.447, KIP=96.817,  eta=74.492, gam=0.39),
@@ -842,7 +933,6 @@ def main():
         q_fin = relax(Y, 300)
         q_dfin = relax(Yd, 300) if sigma_E > 0.0 else q_fin
 
-        # Slow adiabatic twin (400 yr ramp + 240 yr relax) to separate B-tipping from R-tipping
         Ys = Y0.copy()
         for k in range(200):
             f0, f1 = k / 200.0, (k + 1) / 200.0
@@ -873,11 +963,9 @@ def main():
             row[ssp] = (pt, pb, pr, pn)
             print(f"      {ssp}: Total={100*pt:5.1f}%  (B={100*pb:5.1f}%, R={100*pr:4.1f}%, N={100*pn:4.1f}%)")
         eccm_summary[(calib, gmode, gris)] = row
-        # Monotonicity across SSPs
         pts = [row[s][0] for s in ["SSP1-2.6", "SSP2-4.5", "SSP3-7.0", "SSP5-8.5"]]
         assert all(pts[i] <= pts[i + 1] + 0.015 for i in range(3))
 
-    # Verify GrIS increases SSP5-8.5 onset probability significantly in direct_Mov
     assert eccm_summary[("direct_Mov", "mix", True)]["SSP5-8.5"][0] > eccm_summary[("direct_Mov", "mix", False)]["SSP5-8.5"][0] + 0.05
 
     # 3D. Wood (2019) DePreSys + Chapman (2024) RAPID-scaled freshwater-only lower bound
@@ -894,7 +982,7 @@ def main():
     for b_lbl, Bs in B_chap_rapid.items():
         N_m = 1000
         S_st = np.tile(s0_dep[:, None], (1, N_m))
-        H_test = 0.09  # CESM2-CISM2 SSP5-8.5 high-end GrIS meltwater (Mehling et al. 2025)
+        H_test = 0.09
         FN = p_dep["FN"] + H_test * p_dep["AN"]
         FT = p_dep["FT"] + H_test * p_dep["AT"]
         FS = p_dep["FS"] + H_test * p_dep["AS"]
@@ -922,32 +1010,92 @@ def main():
         print(f"    {b_lbl:18s} | H_GrIS=0.09 Sv (100 yr): P(q<5 Sv) = {100*p_fw:5.2f}%, SD(q) = {np.std(q_end):.2f} Sv")
 
     # =========================================================================
-    # SECTION 4: THEOREM 4 — ONSET-VS-ARRIVAL LAG RECONCILIATION OF
-    #            CINI ET AL. (2026) & BORNER ET AL. (2025/2026) PLASIM-LSG
+    # SECTION 4: THEOREM 4 — ONSET-VS-ARRIVAL INEQUALITY & PLASIM-LSG FULL
+    #            [360, 460] PPM SENSITIVITY ANALYSIS (REVISED FOR REQUEST 2)
     # =========================================================================
-    print("\n[SECTION 4] Theorem 4: PlaSim-LSG Onset-vs-Arrival Lag Reconciliation")
+    print("\n[SECTION 4] Theorem 4: Onset-vs-Arrival Inequality & PlaSim-LSG [360, 460] ppm Sensitivity")
     print("-" * 78)
 
-    t_cross_460 = {}
-    for ssp in ["SSP1-2.6", "SSP2-4.5", "SSP4-6.0", "SSP5-8.5"]:
-        fn = PchipInterpolator(ssp_years, ssp_co2_table5[ssp])
-        t_cross_460[ssp] = float(brentq(lambda t: float(fn(t)) - 460.0, 2025.0, 2055.0))
-        print(f"  {ssp}: crosses PlaSim-LSG 460 ppm boundary crisis at year {t_cross_460[ssp]:.1f} (2100 CO2 = {ssp_co2_table5[ssp][4]:.1f} ppm)")
+    co2_ssp = {s: get_co2_fn(s) for s in ["SSP1-2.6", "SSP2-4.5", "SSP4-6.0", "SSP5-8.5"]}
+    p1_c, p2_c, p3_c = 4.10e-5, 0.205, 0.955  # Cini et al. (2026) Table 1 SSP5-8.5 (<2100, <2150, <2200)
+    z2_c, z3_c = norm.ppf(p2_c), norm.ppf(p3_c)
+    w2_c, w3_c = np.log(-np.log(1.0 - p2_c)), np.log(-np.log(1.0 - p3_c))
 
+    # 4A. Model-free centennial delay ratios directly from Cini et al. (2026) Table 1
     tau_500 = -150.0 / np.log(1.0 - 0.013)
     tau_600 = -150.0 / np.log(1.0 - 0.075)
-    dt_2100 = 2100.0 - t_cross_460["SSP5-8.5"]
-    dt_2150 = 2150.0 - t_cross_460["SSP5-8.5"]
-    dt_2200 = 2200.0 - t_cross_460["SSP5-8.5"]
-    z2, z3 = norm.ppf(0.205), norm.ppf(0.955)
-    s_ln = (np.log(dt_2200) - np.log(dt_2150)) / (z3 - z2)
-    mu_ln = np.log(dt_2150) - s_ln * z2
-    med_lag = float(np.exp(mu_ln))
-    p_2100_oos = float(norm.cdf((np.log(dt_2100) - mu_ln) / s_ln))
-    assert 120.0 < med_lag < 145.0 and p_2100_oos < 1e-4
-    print(f"  Constant-CO2 ghost escape times (Cini Table 1): 500 ppm -> {tau_500:.0f} yr; 600 ppm -> {tau_600:.0f} yr")
-    print(f"  SSP5-8.5 post-crisis (t_c={t_cross_460['SSP5-8.5']:.1f}) transit-lag fit to (2150: 20.5%, 2200: 95.5%):")
-    print(f"    Median arrival lag = {med_lag:.1f} yr (sigma_ln = {s_ln:.3f}) => OOS P(arr < 2100) = {p_2100_oos:.2e} (Cini TAMS: 4.10e-5)")
+    t_500_585 = float(brentq(lambda t: float(co2_ssp["SSP5-8.5"](t)) - 500.0, 2020.0, 2060.0))
+    ratio_460 = 0.0369 / p1_c
+    ratio_245 = 0.022 / p1_c
+    ratio_c500 = 0.013 / p1_c
+    print("  4A. Model-Free Direct Delay Evidence in Cini et al. (2026) Table 1:")
+    print(f"    Constant-CO2 ghost escape times (150-yr TAMS): 500 ppm (1.3%) -> {tau_500:.0f} yr; 600 ppm (7.5%) -> {tau_600:.0f} yr")
+    print(f"    SSP5-8.5 (<2100): CO2(2100)=1135.2 ppm (exceeds 500 ppm in {t_500_585:.1f}), P_TAMS = 4.10e-05")
+    print(f"    SSP4-6.0 (<2200): CO2(2200)= 783.9 ppm (-351.3 ppm lower), P_TAMS = 3.69e-02 ({ratio_460:.0f}x higher)")
+    print(f"    SSP2-4.5 (<2200): CO2(2200)= 643.1 ppm (-492.1 ppm lower), P_TAMS = 2.20e-02 ({ratio_245:.0f}x higher)")
+    print(f"    Const 500 ppm (150 yr):                                     P_TAMS = 1.30e-02 ({ratio_c500:.0f}x higher)")
+
+    # 4B. Full [360, 460] ppm crisis-bracket sensitivity across 4 parametric lag families
+    print("  4B. Full [360, 460] ppm Crisis-Bracket Sensitivity (2-pt fit to SSP5-8.5 2150=20.5%, 2200=95.5%):")
+    print("    CO2_c | t_c(585) | t_c(460) | t_c(245) | Med_LN | P_LN(<2100) [vs Cini] | P_Gam(<2100) [vs Cini] | P_Norm(<2100) | P_Weib(<2100)")
+    p_ln_list, p_gam_list, p_wb_list = [], [], []
+    for co2c in [360.0, 380.0, 400.0, 420.0, 440.0, 460.0]:
+        tc5 = float(brentq(lambda t: float(co2_ssp["SSP5-8.5"](t)) - co2c, 1980.0, 2060.0))
+        tc4 = float(brentq(lambda t: float(co2_ssp["SSP4-6.0"](t)) - co2c, 1980.0, 2060.0))
+        tc2 = float(brentq(lambda t: float(co2_ssp["SSP2-4.5"](t)) - co2c, 1980.0, 2060.0))
+        dt1, dt2, dt3 = 2100.0 - tc5, 2150.0 - tc5, 2200.0 - tc5
+        # Lognormal
+        s_ln = (np.log(dt3) - np.log(dt2)) / (z3_c - z2_c)
+        mu_ln = np.log(dt2) - s_ln * z2_c
+        med_ln = float(np.exp(mu_ln))
+        p_ln = float(norm.cdf((np.log(dt1) - mu_ln) / s_ln))
+        # Gamma
+        a_g = brentq(lambda a: gamma_dist.ppf(p3_c, a) / gamma_dist.ppf(p2_c, a) - dt3 / dt2, 1.0, 500.0)
+        sc_g = dt2 / gamma_dist.ppf(p2_c, a_g)
+        p_gam = float(gamma_dist.cdf(dt1, a_g, scale=sc_g))
+        # Gaussian (t_c-independent arrival time distribution!)
+        sig_n = (dt3 - dt2) / (z3_c - z2_c)
+        mu_n = dt2 - sig_n * z2_c
+        p_norm = float(norm.cdf((dt1 - mu_n) / sig_n))
+        # Weibull
+        k_w = (w3_c - w2_c) / (np.log(dt3) - np.log(dt2))
+        lam_w = dt2 / ((-np.log(1.0 - p2_c)) ** (1.0 / k_w))
+        p_wb = float(1.0 - np.exp(-((dt1 / lam_w) ** k_w)))
+        p_ln_list.append(p_ln)
+        p_gam_list.append(p_gam)
+        p_wb_list.append(p_wb)
+        print(
+            f"    {co2c:5.0f} | {tc5:8.1f} | {tc4:8.1f} | {tc2:8.1f} | {med_ln:6.1f} | "
+            f"{p_ln:11.2e} ({p1_c/p_ln:4.1f}x lo) | {p_gam:12.2e} ({p1_c/p_gam:3.1f}x lo) | "
+            f"{p_norm:13.2e} | {p_wb:13.2e}"
+        )
+    tc126_460 = float(brentq(lambda t: float(co2_ssp["SSP1-2.6"](t)) - 460.0, 2025.0, 2060.0))
+    print(f"    SSP1-2.6 crosses [360, 460] ppm in [1994.4, {tc126_460:.1f}] (brief peak 471.0 ppm in 2075, 445.6 ppm in 2100)")
+    assert max(p_ln_list) < p1_c / 5.0 and min(p_ln_list) < p1_c / 35.0
+    assert min(p_wb_list) > 90.0 * p1_c
+
+    # 4C. Quasi-steady power-law crisis hazard h(C) = A*(C - C_c)^gamma matched to 500 & 600 ppm
+    h500 = -np.log(1.0 - 0.013) / 150.0
+    h600 = -np.log(1.0 - 0.075) / 150.0
+    t_haz = np.linspace(1994.0, 2200.0, 2061)
+    dt_haz = t_haz[1] - t_haz[0]
+    c5_h = co2_ssp["SSP5-8.5"](t_haz)
+    c4_h = co2_ssp["SSP4-6.0"](t_haz)
+    c2_h = co2_ssp["SSP2-4.5"](t_haz)
+    print("  4C. Quasi-Steady Crisis Hazard h(C)=A*(C-C_c)^gamma Matched to Const 500 & 600 ppm (Zero Transit Lag):")
+    for cc in [360.0, 400.0, 430.0, 460.0]:
+        gam_h = np.log(h600 / h500) / np.log((600.0 - cc) / (500.0 - cc))
+        A_h = h500 / ((500.0 - cc) ** gam_h)
+        def p_qs(c_arr, yr):
+            m = t_haz <= yr
+            return float(1.0 - np.exp(-np.sum(A_h * (np.maximum(0.0, c_arr[m] - cc) ** gam_h)) * dt_haz))
+        p5_2100, p5_2150, p5_2200 = p_qs(c5_h, 2100.0), p_qs(c5_h, 2150.0), p_qs(c5_h, 2200.0)
+        p4_2200, p2_2200 = p_qs(c4_h, 2200.0), p_qs(c2_h, 2200.0)
+        assert p5_2100 > 0.10  # >2500x above Cini's 4.10e-5, proving transit lag is essential
+        print(
+            f"    C_c={cc:3.0f} ppm (gamma={gam_h:.2f}): SSP5-8.5 P(<2100)={100*p5_2100:5.1f}% ({p5_2100/p1_c:5.0f}x Cini), "
+            f"P(<2150)={100*p5_2150:5.1f}%, P(<2200)={100*p5_2200:5.1f}% | SSP4-6.0(<2200)={100*p4_2200:4.1f}%, SSP2-4.5(<2200)={100*p2_2200:4.1f}%"
+        )
 
     # =========================================================================
     # SECTION 5: UNIFIED OBSERVATION-CONSTRAINED SYNTHESIS SUMMARY
@@ -959,9 +1107,8 @@ def main():
     for ssp in ["SSP1-2.6", "SSP2-4.5", "SSP3-7.0", "SSP5-8.5"]:
         e_lo = eccm_summary[("direct_Mov", "mix", True)][ssp][0]
         e_hi = eccm_summary[("cesm_aligned", "zero", True)][ssp][0]
-        c_lo = cmip6_probs[ssp][1]  # SODA3.15.2 + GrIS
-        c_hi = cmip6_probs[ssp][3]  # F_ovS+AMOC EC (B<0) + GrIS
-        # Combined calibrated physics envelope (excluding degenerate freshwater-only & unidentifiable univariate proxy)
+        c_lo = cmip6_probs[ssp][1]
+        c_hi = cmip6_probs[ssp][3]
         env_lo = min(e_lo, c_lo)
         env_hi = max(e_hi, c_hi)
         print(

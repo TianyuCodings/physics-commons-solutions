@@ -1,14 +1,17 @@
 #!/usr/bin/env python3
 """
-Verification suite for Physics Commons PC-006319:
+Verification suite for Physics Commons PC-006319 (PC-6319):
 "Contribution of sling events to collision speeds of settling cloud droplets"
 
 Uses ONLY Python standard library, numpy, and scipy. Zero network calls, zero external files.
 Strictly separates:
-  - Part I:   Mathematically proved theorems (Theorems 1, 2, 3) verified numerically.
-  - Part II:  Multi-DNS cross-validation across six published DNS datasets.
-  - Part III: DNS-calibrated warm-rain onset phase diagrams, critical curves,
-              uncertainty bands, and scale-separated K62 parcel intermittency.
+  - Part I:   Mathematically proved theorems (Theorems 1A, 1B, 1C, 2, 3) verified numerically.
+  - Part II:  Six indirect/ancillary DNS benchmark comparisons (explicitly noting that NONE
+              of these six benchmarks directly measures the isolated sling share of the
+              contact inward relative speed for settling droplets).
+  - Part III: Untested model estimates for warm-rain onset phase diagrams, full Low-Base-High
+              uncertainty bands across ALL regime boundaries, K62 parcel intermittency bands,
+              and one-at-a-time sensitivity audit of ALL closure constants.
 """
 
 import time
@@ -32,7 +35,9 @@ G_ACC = 9.81           # m/s^2
 C2_KOLM = 2.13         # universal Kolmogorov second-order longitudinal constant
 R_STAR = (15.0 * C2_KOLM) ** 0.75  # Batchelor crossover scale = 13.385 eta
 
-# Batge, Fouxon & Wilczek (2023) PRL 131, 054001 Eq. (S22) DNS-fitted constants
+# Batge, Fouxon & Wilczek (2023) PRL 131, 054001 Eq. (S22) DNS-fitted constants (Fr = inf)
+# Published +/-1 sigma errors (SI Sec. S3): b=2.55+/-0.04, mu0=-0.006+/-0.005,
+# Hpp=18.6+/-0.8, a0=0.41+/-0.01, beta=0.022+/-0.003, delta=1.30+/-0.05, gamma=8.8+/-1.2
 BFW_B = 2.55
 BFW_MU0 = -0.006
 BFW_HPP = 18.6
@@ -66,16 +71,13 @@ print("PART I: VERIFICATION OF MATHEMATICALLY PROVED THEOREMS")
 print("=" * 78)
 
 # ------------------------------------------------------------------------------
-# THEOREM 1: 4-Way Decomposition, Exact Axisymmetric Spherical Flux Integral,
-#            Exact k_3=0 Spectral Projection, Correction to Fouxon et al. (2022),
-#            Universal Eulerian-Sweeping Strain-Timescale Ratios, & Exact 1D
-#            Structure-Function Reduction for Differential Acceleration
+# THEOREM 1A: 4-Way Decomposition & Axisymmetric/Isotropic Spherical Flux Integral
 # ------------------------------------------------------------------------------
-print("\n[Theorem 1A] Exact closed-form isotropic & axisymmetric Gaussian+settling flux:")
+print("\n[Theorem 1A] Closed-form isotropic & axisymmetric Gaussian+settling flux:")
 
 
 def S_axisym_quad(sig_perp, sig_par, dW):
-    """Exact inward flux S_{-par} = (1/2) <|w_r|> for w ~ N(-dW e_3, diag(s_p^2, s_p^2, s_z^2))."""
+    """Inward flux S_{-par} = (1/2) <|w_r|> for w ~ N(-dW e_3, diag(s_p^2, s_p^2, s_z^2))."""
     dW = abs(dW)
     if sig_perp == 0.0 and sig_par == 0.0:
         return 0.25 * dW
@@ -92,7 +94,7 @@ def S_axisym_quad(sig_perp, sig_par, dW):
 
 
 def S_iso_closed(sig, dW):
-    """Exact closed-form spherical flux for isotropic Gaussian + vertical settling drift."""
+    """Closed-form spherical flux for isotropic Gaussian + vertical settling drift."""
     dW = abs(dW)
     if dW == 0.0:
         return sig / np.sqrt(2.0 * np.pi)
@@ -106,23 +108,26 @@ max_iso_err = 0.0
 for sig, dW in [(1.0, 0.0), (1.0, 0.1), (1.0, 1.0), (1.0, 3.0), (1.0, 10.0), (0.2, 5.0)]:
     q_val = S_axisym_quad(sig, sig, dW)
     c_val = S_iso_closed(sig, dW)
-    err = abs(q_val - c_val)
-    max_iso_err = max(max_iso_err, err)
+    max_iso_err = max(max_iso_err, abs(q_val - c_val))
 assert max_iso_err < 1e-13, f"Isotropic closed-form error {max_iso_err}"
-# Verify exact pure-Gaussian oblate closed form (sig_perp > sig_par, dW = 0)
+
 sig_p_t, sig_z_t = 2.0, 1.0
 k_ecc = np.sqrt(1.0 - (sig_z_t / sig_p_t) ** 2)
 S_oblate_closed = (sig_p_t / np.sqrt(2.0 * np.pi)) * 0.5 * (np.sqrt(1.0 - k_ecc ** 2) + np.arcsin(k_ecc) / k_ecc)
 S_oblate_quad = S_axisym_quad(sig_p_t, sig_z_t, 0.0)
 assert abs(S_oblate_closed - S_oblate_quad) < 1e-13
-# Verify large-drift asymptotic S_iso(sig, dW) = dW/4 + sig^2/(4 dW) + O(exp(-dW^2/(2 sig^2)))
+
 err_hi = abs(S_iso_closed(0.2, 5.0) - (0.25 * 5.0 + 0.2 ** 2 / (4.0 * 5.0)))
 assert err_hi < 1e-14
 print(f"  Max quadrature-vs-closed-form error (6 isotropic cases): {max_iso_err:.2e}")
 print(f"  Oblate closed-form (sig_perp=2, sig_par=1, dW=0): {S_oblate_closed:.12f} (err {abs(S_oblate_closed-S_oblate_quad):.2e})")
 print(f"  Large-drift expansion error at dW/sig=25: {err_hi:.2e}")
 
-print("\n[Theorem 1B] Exact k_3=0 spectral projection, Fouxon (2022) Eq. (70) correction, & strain-timescale ratios:")
+# ------------------------------------------------------------------------------
+# THEOREM 1B: Exact k_3=0 Spectral Projection, Fouxon (2022) Eq. (70) Correction,
+#             Spherical Harmonic Ratios (C_2^0/C_0^0, C_4^0/C_0^0), & Strain Ratios
+# ------------------------------------------------------------------------------
+print("\n[Theorem 1B] Exact k_3=0 spectral projection, Fouxon (2022) Eq. (70) correction, & strain ratios:")
 phis = np.linspace(0.0, 2.0 * np.pi, 10000, endpoint=False)
 n_vec = np.stack([np.cos(phis), np.sin(phis), np.zeros_like(phis)], axis=-1)
 T_k30 = np.zeros((3, 3, 3, 3))
@@ -132,24 +137,22 @@ for i in range(3):
             for l in range(3):
                 T_k30[i, j, k, l] = np.mean(n_vec[:, j] * n_vec[:, l] * ((1.0 if i == k else 0.0) - n_vec[:, i] * n_vec[:, k]))
 
-# Verify all vertical-derivative entries vanish identically (T_{i3kl} = T_{ijk3} = 0)
 max_vert_deriv = max(np.max(np.abs(T_k30[:, 2, :, :])), np.max(np.abs(T_k30[:, :, :, 2])))
 assert max_vert_deriv < 1e-15
-# Verify horizontal block matches (1/8)*(3 d_ik d_jl - d_ij d_kl - d_il d_jk)
 for i in range(2):
     for j in range(2):
         for k in range(2):
             for l in range(2):
                 expected = 3 * (i == k) * (j == l) - (i == j) * (k == l) - (i == l) * (j == k)
                 assert abs(8.0 * T_k30[i, j, k, l] - expected) < 1e-13
-# Verify NONZERO horizontal gradient of vertical velocity: 8*T_{3131} = 8*T_{3232} = 4 (4x larger than 8*T_{1111}=1!)
 assert abs(8.0 * T_k30[2, 0, 2, 0] - 4.0) < 1e-13
 assert abs(8.0 * T_k30[2, 1, 2, 1] - 4.0) < 1e-13
-assert abs(8.0 * T_k30[0, 0, 2, 0]) < 1e-15  # zero cross-correlation between d_h v_h and d_h v_3
+assert abs(8.0 * T_k30[0, 0, 2, 0]) < 1e-15
 
-# Universal Eulerian-sweeping strain timescale ratios L^{(3)}_{S_ij S_kl} / L^{(3)}_{S_11 S_11}
+
 def T_strain(i, j, k, l):
     return 0.25 * (T_k30[i, j, k, l] + T_k30[j, i, k, l] + T_k30[i, j, l, k] + T_k30[j, i, l, k])
+
 
 base_L = T_strain(0, 0, 0, 0) / (1.0 / 15.0)
 L_ratios = {
@@ -166,20 +169,27 @@ assert abs(L_ratios["S12S12"] - 4.0 / 3.0) < 1e-13
 assert abs(L_ratios["S13S13"] - 4.0 / 3.0) < 1e-13
 assert abs(L_ratios["S11S22"] - 2.0) < 1e-13
 sum_TS = sum(T_strain(i, j, i, j) for i in range(3) for j in range(3))
-assert abs(8.0 * sum_TS - 8.0) < 1e-13  # Exact L^{(3)}_{SS} / eta = 8 * c_0
+assert abs(8.0 * sum_TS - 8.0) < 1e-13  # Exact L^(3)_SS / eta = 8 * c_0
 
-# Exact smooth-flow angular boost & quadrupole ratio C_2^0 / C_0^0 vs Fouxon (2022) Eq. (70)
 f_exact_ang = lambda mu: np.sqrt((1.0 - mu ** 2) * (1.0 + 3.0 * mu ** 2))
 f_foux_ang = lambda mu: 1.0 - mu ** 2
 P2 = lambda mu: 0.5 * (3.0 * mu ** 2 - 1.0)
+P4 = lambda mu: (35.0 * mu ** 4 - 30.0 * mu ** 2 + 3.0) / 8.0
 I_exact, _ = quad(f_exact_ang, 0.0, 1.0, epsabs=1e-13, epsrel=1e-13)
 I_foux = 2.0 / 3.0
 boost_foux = I_exact / I_foux
 C20_exact = np.sqrt(5.0) * quad(lambda m: P2(m) * f_exact_ang(m), 0.0, 1.0, epsabs=1e-13)[0] / I_exact
 C20_foux = np.sqrt(5.0) * quad(lambda m: P2(m) * f_foux_ang(m), 0.0, 1.0, epsabs=1e-13)[0] / I_foux
+C40_exact = np.sqrt(9.0) * quad(lambda m: P4(m) * f_exact_ang(m), 0.0, 1.0, epsabs=1e-13)[0] / I_exact
+C40_foux = np.sqrt(9.0) * quad(lambda m: P4(m) * f_foux_ang(m), 0.0, 1.0, epsabs=1e-13)[0] / I_foux
+theta_peak_deg = np.degrees(np.arccos(1.0 / np.sqrt(3.0)))
+peak_ratio = (2.0 / np.sqrt(3.0)) / I_exact
+eq_ratio = 1.0 / I_exact
 assert abs(C20_foux - (-1.0 / np.sqrt(5.0))) < 1e-13
+assert abs(C40_foux) < 1e-13
 assert abs(boost_foux - 1.52620917) < 1e-6
 assert abs(C20_exact - (-0.106871)) < 1e-5
+assert abs(C40_exact - (-0.134196)) < 1e-5
 
 print(f"  Vertical-derivative diffusion max|T_i3kl, T_ijk3| = {max_vert_deriv:.2e} (exact 0)")
 print(f"  Horizontal-gradient vertical-velocity 8*T_3131 = {8.0*T_k30[2,0,2,0]:.6f} (exact 4; 4x larger than 8*T_1111=1)")
@@ -187,8 +197,13 @@ print(f"  Exact strain-timescale ratios: S33={L_ratios['S33S33']:.1f}, S11S33={L
       f"S11={L_ratios['S11S11']:.1f}, S12={L_ratios['S12S12']:.4f}, S13={L_ratios['S13S13']:.4f}, S11S22={L_ratios['S11S22']:.1f}")
 print(f"  Exact total scalar strain lengthscale: L^(3)_SS / eta = {8.0*sum_TS:.6f} * c_0")
 print(f"  Exact smooth-flow boost over Fouxon (2022) Eq. (70): I_exact/I_foux = {boost_foux:.6f} (+{100*(boost_foux-1):.2f}%)")
-print(f"  Exact quadrupole anisotropy C_2^0/C_0^0: exact k3=0 = {C20_exact:+.5f} vs Fouxon = {C20_foux:+.5f} [Ireland DNS St=3: -0.100]")
+print(f"  Exact quadrupole C_2^0/C_0^0: exact k3=0 = {C20_exact:+.5f} vs Fouxon = {C20_foux:+.5f} [Ireland DNS St=3: -0.100]")
+print(f"  Exact hexadecapole C_4^0/C_0^0: exact k3=0 = {C40_exact:+.5f} vs Fouxon = {C40_foux:+.5f} [Ireland DNS St=3: -0.065..-0.085]")
+print(f"  Exact angular peak at theta = {theta_peak_deg:.2f} deg (f/I = {peak_ratio:.4f} vs equator {eq_ratio:.4f})")
 
+# ------------------------------------------------------------------------------
+# THEOREM 1C: Exact 1D Structure-Function Reduction
+# ------------------------------------------------------------------------------
 print("\n[Theorem 1C] Exact 1D reduction of bidisperse linear-filter structure-function double integral:")
 
 
@@ -201,7 +216,6 @@ def D_NN_batch(r):
     return D_LL_batch(r) * (2.0 - (2.0 / 3.0) * q / (1.0 + q))
 
 
-# Verify -(1/2) int_0^inf int_0^inf K12(s) K12(s') D(v*|s-s'|) ds ds' == ((t1-t2)/(2(t1+t2))) int_0^inf e^-x [D(v*t1*x)-D(v*t2*x)] dx
 t1_chk, t2_chk, v_chk = 0.7, 0.3, 4.0
 K12 = lambda s: (1.0 / t2_chk) * np.exp(-s / t2_chk) - (1.0 / t1_chk) * np.exp(-s / t1_chk)
 val_2d, _ = dblquad(lambda sp, s: -0.5 * K12(s) * K12(sp) * D_LL_batch(v_chk * abs(s - sp)),
@@ -215,11 +229,10 @@ print(f"  2D double integral = {val_2d:.9f}, exact 1D reduction = {val_1d:.9f} (
 
 # ------------------------------------------------------------------------------
 # THEOREM 2: Exact 3D-to-2D Fast-Settling Caustic Reduction & Exact 2D Instanton
-#            Action S_2D = 1/3 (verified via exact positive-det QR SDE)
+#            Action S_2D = 1/3 (verified via positive-det QR SDE)
 # ------------------------------------------------------------------------------
-print("\n[Theorem 2] 3D-to-2D Fast-Settling Caustic Reduction & Exact 2D Horizontal Riccati Rate:")
+print("\n[Theorem 2] 3D-to-2D Fast-Settling Caustic Reduction & 2D Horizontal Riccati Rate:")
 
-# Verify algebraic block lower-triangularity: eigenvalues of [[P_perp, 0], [p_3perp^T, 0]] == {0} U eig(P_perp)
 rng_alg = np.random.default_rng(1)
 P_2 = rng_alg.standard_normal((2, 2))
 p_3 = rng_alg.standard_normal((1, 2))
@@ -242,19 +255,14 @@ def J_1D_exact(D):
 
 
 def Phi_2D_approx(D):
-    """Smooth analytic representation of exact 2D horizontal Riccati rate Phi_2D(D) = J_2D * tau."""
+    """Smooth numerical fit to QR-SDE solution of Theorem 2 2D horizontal Riccati rate."""
     if D <= 1e-4:
         return 0.0
     return (1.45 ** 3.5 + (0.74 / np.sqrt(D)) ** 3.5) ** (1.0 / 3.5) * J_1D_exact(D)
 
 
 def simulate_2d_riccati_qr(D_vals, T_total=350.0, dt=0.005, n_ens=192, w_scale=1.0, seed=42):
-    """
-    Exact positive-determinant QR-stabilized SDE solver for 2x2 horizontal Riccati system:
-      dX/ds = V,  dV/ds = -V + A_tilde(s) X,
-    with A_tilde = [[a, b+w], [b-w, -a]], <a^2>=D, <b^2>=D, <w^2>=2*D*w_scale^2 (white noise).
-    Sign changes of det(X) count exact caustic blowups without finite-cutoff bias or collinearity.
-    """
+    """Positive-determinant QR-stabilized SDE solver for 2x2 horizontal Riccati system."""
     rng = np.random.default_rng(seed)
     n_steps = int(T_total / dt)
     n_warm = int(25.0 / dt)
@@ -325,7 +333,6 @@ for D, r, e in sde_res:
     max_fit_err = max(max_fit_err, abs(fe))
     print(f"  {D:7.2f} | {r:11.4e} {e:8.1e} | {j1:10.4e} | {r/j1:8.3f} | {np.sqrt(D)*r/j1:15.4f} | {fe:+7.2%}")
 
-# Verify exact Freidlin-Wentzell instanton action S_2D = 1/3 via small-D slope of ln(sqrt(D)*Phi_2D) vs 1/D
 Ds_lo = np.array([x[0] for x in sde_res[:4]])
 Rs_lo = np.array([x[1] for x in sde_res[:4]])
 slope_S, _ = np.polyfit(1.0 / Ds_lo, np.log(np.sqrt(Ds_lo) * Rs_lo), 1)
@@ -338,8 +345,7 @@ print(f"  Vorticity ablation at D=0.20: full (w=1) = {sde_res[3][1]:.4e}, zero-v
 
 
 # ------------------------------------------------------------------------------
-# THEOREM 3: Exact Tilted Viscous Strain-Sheet Cutoff, Ballistic No-Caustic
-#            Identity J(u) === dxi/du, & Equatorial Orientation-Cone Selection
+# THEOREM 3: Tilted Localized Viscous Strain-Sheet Cutoff & Ballistic Theorem
 # ------------------------------------------------------------------------------
 print("\n[Theorem 3] Tilted Localized Viscous Strain-Sheet Caustic Cutoff & Ballistic Theorem:")
 
@@ -352,10 +358,7 @@ def check_sheet_caustic(alpha, beta, xi0=-6.0, v0_mode="terminal", profile="gaus
     else:
         phi = lambda x: np.tanh(x)
         dphi = lambda x: 1.0 / (np.cosh(x) ** 2)
-    if v0_mode == "terminal":
-        v0 = alpha * (G - phi(xi0))
-    else:
-        v0 = alpha * G
+    v0 = alpha * (G - phi(xi0)) if v0_mode == "terminal" else alpha * G
 
     def rhs(s, y):
         xi, v, J, dJ = y
@@ -372,7 +375,6 @@ def check_sheet_caustic(alpha, beta, xi0=-6.0, v0_mode="terminal", profile="gaus
     return len(sol.t_events[0]) > 0, float(np.min(sol.y[2]))
 
 
-# 3A. Verify exact alpha -> inf Hamiltonian ballistic Jacobian identity J(u) === sqrt(1 + (2/beta)*exp(-xi^2/2)) >= 1
 phi_g = lambda x: x * np.exp(-0.5 * x * x)
 dphi_g = lambda x: (1.0 - x * x) * np.exp(-0.5 * x * x)
 errs_ball = []
@@ -389,12 +391,10 @@ for alpha_b in [100.0, 400.0, 1600.0]:
     rel_e = float(np.max(np.abs(sol_b.y[2] - J_ex) / J_ex))
     errs_ball.append(rel_e)
     assert np.min(sol_b.y[2]) > 0.75
-assert errs_ball[1] < 0.6 * errs_ball[0] and errs_ball[2] < 0.6 * errs_ball[1]  # Exact O(alpha^{-1/2}) convergence!
+assert errs_ball[1] < 0.6 * errs_ball[0] and errs_ball[2] < 0.6 * errs_ball[1]
 print(f"  Ballistic Jacobian convergence to sqrt(1+(2/beta)e^(-xi^2/2)) at beta=1 (alpha=100,400,1600): "
       f"{errs_ball[0]:.3e} -> {errs_ball[1]:.3e} -> {errs_ball[2]:.3e} (ratio {errs_ball[0]/errs_ball[1]:.2f}, {errs_ball[1]/errs_ball[2]:.2f}; exact 2.00)")
 
-# 3B. Verify bounded caustic island [alpha_min(beta), alpha_max(beta)] and saddle-node cutoff beta_crit ~ 0.531
-# Tight brackets around exact ODE boundaries keep runtime < 4 s while verifying every boundary to 1e-3!
 BETA_BRACKETS = [
     (0.05, (0.28, 0.38), None),
     (0.10, (0.35, 0.46), None),
@@ -434,14 +434,12 @@ for b_val, (lo, hi), up_br in BETA_BRACKETS:
         a_max_str = " >50.0"
     print(f"    beta={b_val:4.2f}: alpha_min={a_min:6.3f}, alpha_max={a_max_str}")
 
-# Confirm ZERO caustics for beta >= 0.55 across all alpha in [0.25, 100]
 for b_no in [0.55, 0.70, 1.00, 2.00]:
     for a_t in [0.5, 1.5, 4.0, 8.0, 15.0, 40.0, 100.0]:
         c_flag, _ = check_sheet_caustic(a_t, b_no, -6.0, "terminal", "gauss")
         assert not c_flag, f"Unexpected caustic at beta={b_no}, alpha={a_t}"
 print("  Verified NO caustic at any alpha in [0.5, 100] for beta in {0.55, 0.70, 1.00, 2.00} (saddle-node cutoff beta_crit ~ 0.531).")
 
-# Also verify sudden in-sheet release (xi0=0, v0=alpha*G) has zero caustics above undamped ceiling beta=2.0
 for b_sud in [2.05, 3.0]:
     for a_t in [1.0, 5.0, 20.0, 60.0]:
         c_flag, _ = check_sheet_caustic(a_t, b_sud, 0.0, "still", "gauss")
@@ -454,32 +452,37 @@ BETA_CRIT = 0.531
 
 
 # ==============================================================================
-# PART II: COMPLETE 4-WAY CONTACT-SPEED MODEL & 6-DATASET DNS CROSS-VALIDATION
+# PART II: 4-WAY CLOSURE MODEL & 6 INDIRECT/ANCILLARY DNS BENCHMARKS
+# NOTE: None of [DNS-1]..[DNS-6] directly measures the isolated sling share
+#       f_sling = Delta_S_sling / S_total for settling droplets!
 # ==============================================================================
 print("\n" + "=" * 78)
-print("PART II: MULTI-DNS CROSS-VALIDATION (6 PUBLISHED DNS DATASETS)")
+print("PART II: SIX INDIRECT/ANCILLARY DNS BENCHMARKS (NOT SETTLING SLING SHARE)")
 print("=" * 78)
 
 
-def F_bfw_1d(St, Re_l, bfw_shift=0.0):
+def F_bfw_1d(St, Re_l, bfw_shift=0.0, include_bg=False):
     if St <= 1e-6:
         return 0.0
+    b = BFW_B - (0.04 * bfw_shift if include_bg else 0.0)
     a0 = BFW_A0 + 0.01 * bfw_shift
     Hpp = BFW_HPP - 0.8 * bfw_shift
     mu0 = BFW_MU0 + 0.005 * bfw_shift
     beta = BFW_BETA - 0.003 * bfw_shift
     delta = BFW_DELTA + 0.05 * bfw_shift
+    gamma = BFW_GAMMA - (1.2 * bfw_shift if include_bg else 0.0)
     lnRe = np.log(Re_l)
     arg = np.sqrt(Hpp / (2.0 * lnRe)) * (np.log(Re_l ** beta / (4.0 * a0 * St)) - mu0 * lnRe)
-    return (delta / (4.0 * BFW_B * np.sqrt(1.0 + BFW_GAMMA * St ** 2))) * erfc(arg)
+    return (delta / (4.0 * b * np.sqrt(1.0 + gamma * St ** 2))) * erfc(arg)
 
 
-def F_3d_corr(St):
-    return 1.0 + 0.55 * (St ** 1.15) / (1.0 + 0.12 * (St ** 1.15))
+def F_3d_corr(St, f3d_A=0.55, f3d_p=1.15, f3d_B=0.12):
+    return 1.0 + f3d_A * (St ** f3d_p) / (1.0 + f3d_B * (St ** f3d_p))
 
 
-def F_sling_channels(St, Fr, Re_l, c_ell=3.8, Lambda=4.0, c0_spec=1.55, bfw_shift=0.0):
-    F_nog = F_bfw_1d(St, Re_l, bfw_shift) * F_3d_corr(St)
+def F_sling_channels(St, Fr, Re_l, c_ell=3.8, Lambda=4.0, c0_spec=1.55, bfw_shift=0.0,
+                     include_bg=False, f3d_A=0.55, rg_cross=4.0, d_eff_k=7.5):
+    F_nog = F_bfw_1d(St, Re_l, bfw_shift, include_bg) * F_3d_corr(St, f3d_A=f3d_A)
     if np.isinf(Fr):
         return F_nog, 0.0, F_nog, 1.0 / 3.0
     Fp = St ** 3 / (Fr ** 2)
@@ -490,12 +493,12 @@ def F_sling_channels(St, Fr, Re_l, c_ell=3.8, Lambda=4.0, c0_spec=1.55, bfw_shif
         if beta_eff < BETA_CRIT:
             am = float(np.interp(beta_eff, BETA_GRID, AMIN_GRID))
             St_eff = St / (4.0 * am)
-            f_loc = F_bfw_1d(St_eff, Re_l, bfw_shift) * F_3d_corr(St_eff)
+            f_loc = F_bfw_1d(St_eff, Re_l, bfw_shift, include_bg) * F_3d_corr(St_eff, f3d_A=f3d_A)
             F_sh += w * f_loc
             mu2_wt += w * f_loc * (mu ** 2)
     r_g = St ** 2 / Fr
-    w_fast = (r_g ** 2) / (r_g ** 2 + 16.0)
-    D_eff = (c0_spec * Fr) * (St ** 2) / (St ** 2 + 7.5 * c0_spec * Fr)
+    w_fast = (r_g ** 2) / (r_g ** 2 + rg_cross ** 2)
+    D_eff = (c0_spec * Fr) * (St ** 2) / (St ** 2 + d_eff_k * c0_spec * Fr)
     F_2d = w_fast * Phi_2D_approx(D_eff) / max(St, 1e-6)
     F_tot = min(F_nog, F_sh + F_2d)
     sc = F_tot / max(F_sh + F_2d, 1e-30)
@@ -522,17 +525,19 @@ def rdf_monodisperse(r_eta, St, Fr, c0_spec=1.55):
     return max(1.0, c_pref * (r_eta ** (-c1)))
 
 
-def rdf_bidisperse(r_eta, St1, St2, Fr, c0_spec=1.55):
+def rdf_bidisperse(r_eta, St1, St2, Fr, c0_spec=1.55, rdf_scale=1.0):
     if abs(St1 - St2) < 1e-12:
-        return rdf_monodisperse(r_eta, St1, Fr, c0_spec)
-    g1 = rdf_monodisperse(r_eta, St1, Fr, c0_spec)
-    g2 = rdf_monodisperse(r_eta, St2, Fr, c0_spec)
-    theta = abs(St1 - St2) / (St1 + St2)
-    rho = min(1.0, 0.77 * np.exp(-27.9 * theta) + 1.96 * np.exp(-4.67 * theta) * 0.5 * (1.0 + np.tanh(theta - 1.0)))
-    return 1.0 + rho * np.sqrt(max(0.0, g1 - 1.0) * max(0.0, g2 - 1.0))
+        g = rdf_monodisperse(r_eta, St1, Fr, c0_spec)
+    else:
+        g1 = rdf_monodisperse(r_eta, St1, Fr, c0_spec)
+        g2 = rdf_monodisperse(r_eta, St2, Fr, c0_spec)
+        theta = abs(St1 - St2) / (St1 + St2)
+        rho = min(1.0, 0.77 * np.exp(-27.9 * theta) + 1.96 * np.exp(-4.67 * theta) * 0.5 * (1.0 + np.tanh(theta - 1.0)))
+        g = 1.0 + rho * np.sqrt(max(0.0, g1 - 1.0) * max(0.0, g2 - 1.0))
+    return max(1.0, 1.0 + rdf_scale * (g - 1.0))
 
 
-def sigma_shear_sq(mu, R_eta, St1, St2, Fr, c0_spec=1.55):
+def sigma_shear_sq(mu, R_eta, St1, St2, Fr, c0_spec=1.55, shear_Sv0=7.0):
     base = (R_eta ** 2) / 15.0
     if np.isinf(Fr):
         return base
@@ -541,7 +546,7 @@ def sigma_shear_sq(mu, R_eta, St1, St2, Fr, c0_spec=1.55):
     St_p = max(St1 * St2, 1e-12)
     Sv_g = np.sqrt(St_p) / Fr
     return base * (
-        (c2 ** 2) / (1.0 + (Sv_g / 7.0) ** 2)
+        (c2 ** 2) / (1.0 + (Sv_g / shear_Sv0) ** 2)
         + (s2 ** 2) / (1.0 + 2.0 * St_p / (15.0 * c0_spec * Fr))
         + (2.0 * s2 * c2) / (1.0 + St_p / (15.0 * c0_spec * Fr))
     )
@@ -565,18 +570,25 @@ def sigma_acc_sq(St1, St2, Fr, Re_l):
     return w_t * v_lag + vp, w_t * v_lag + vz
 
 
-def sling_flux_single(St, Fr, Re_l, C_sl=4.2, c_ell=3.8, Lambda=4.0, c0_spec=1.55, Delta_int=0.0, bfw_shift=0.0):
-    F_sh, F_2d, F_tot, m2 = F_sling_channels(St, Fr, Re_l, c_ell, Lambda, c0_spec, bfw_shift)
+def sling_flux_single(St, Fr, Re_l, C_sl=4.2, c_ell=3.8, Lambda=4.0, c0_spec=1.55,
+                      Delta_int=0.0, bfw_shift=0.0, include_bg=False,
+                      f3d_A=0.55, rg_cross=4.0, d_eff_k=7.5, ell_sh_k=1.2, ell_2d_k=2.0):
+    F_sh, F_2d, F_tot, m2 = F_sling_channels(
+        St, Fr, Re_l, c_ell, Lambda, c0_spec, bfw_shift, include_bg, f3d_A, rg_cross, d_eff_k
+    )
     c1, _ = rdf_c1_c0(St, Fr, c0_spec)
-    ell_sh = (St ** 0.5) * np.sqrt(1.0 + 1.2 * St ** 2) * ((Re_l / 400.0) ** (-Delta_int))
+    ell_sh = (St ** 0.5) * np.sqrt(1.0 + ell_sh_k * St ** 2) * ((Re_l / 400.0) ** (-Delta_int))
     g_sh = (1.0 / ell_sh) ** c1 if ell_sh < 1.0 else 1.0
-    ell_2d = np.sqrt(1.0 + 2.0 * c0_spec * min(Fr, 2.0) * St)
+    ell_2d = np.sqrt(1.0 + ell_2d_k * c0_spec * min(Fr, 2.0) * St)
     return C_sl * (F_sh * ell_sh * g_sh + F_2d * ell_2d), m2, F_tot
 
 
-def decompose_speed(R_eta, St1, St2, Fr, Re_l, C_sl=4.2, c_ell=3.8, Lambda=4.0, c0_spec=1.55, Delta_int=0.0, bfw_shift=0.0):
+def decompose_speed(R_eta, St1, St2, Fr, Re_l, C_sl=4.2, c_ell=3.8, Lambda=4.0, c0_spec=1.55,
+                    Delta_int=0.0, bfw_shift=0.0, include_bg=False,
+                    f3d_A=0.55, rg_cross=4.0, d_eff_k=7.5, ell_sh_k=1.2, ell_2d_k=2.0,
+                    sig2_a=2.0, sig2_b=1.5, shear_Sv0=7.0, rdf_scale=1.0):
     dW = 0.0 if np.isinf(Fr) else abs(St1 - St2) / Fr
-    S_sh_only = 0.5 * sum(w * np.sqrt(2.0 / np.pi) * np.sqrt(max(sigma_shear_sq(mu, R_eta, St1, St2, Fr, c0_spec), 1e-30))
+    S_sh_only = 0.5 * sum(w * np.sqrt(2.0 / np.pi) * np.sqrt(max(sigma_shear_sq(mu, R_eta, St1, St2, Fr, c0_spec, shear_Sv0), 1e-30))
                           for mu, w in zip(_MU_GL, _W_GL))
     S_g_only = 0.25 * dW
     v_ap, v_az = sigma_acc_sq(St1, St2, Fr, Re_l)
@@ -584,26 +596,26 @@ def decompose_speed(R_eta, St1, St2, Fr, Re_l, C_sl=4.2, c_ell=3.8, Lambda=4.0, 
                            for mu, w in zip(_MU_GL, _W_GL))
     S_non_sl = 0.0
     for mu, w in zip(_MU_GL, _W_GL):
-        s = np.sqrt(max(sigma_shear_sq(mu, R_eta, St1, St2, Fr, c0_spec) + v_ap * (1.0 - mu ** 2) + v_az * (mu ** 2), 1e-30))
+        s = np.sqrt(max(sigma_shear_sq(mu, R_eta, St1, St2, Fr, c0_spec, shear_Sv0) + v_ap * (1.0 - mu ** 2) + v_az * (mu ** 2), 1e-30))
         m = dW * mu
         x = m / (np.sqrt(2.0) * s)
         S_non_sl += 0.5 * w * (s * np.sqrt(2.0 / np.pi) * np.exp(-x ** 2) + m * erf(x))
-    f1, m1, F1 = sling_flux_single(St1, Fr, Re_l, C_sl, c_ell, Lambda, c0_spec, Delta_int, bfw_shift)
-    f2, m2, F2 = sling_flux_single(St2, Fr, Re_l, C_sl, c_ell, Lambda, c0_spec, Delta_int, bfw_shift)
-    g12 = rdf_bidisperse(R_eta, St1, St2, Fr, c0_spec)
+    f1, m1, F1 = sling_flux_single(St1, Fr, Re_l, C_sl, c_ell, Lambda, c0_spec, Delta_int, bfw_shift, include_bg, f3d_A, rg_cross, d_eff_k, ell_sh_k, ell_2d_k)
+    f2, m2, F2 = sling_flux_single(St2, Fr, Re_l, C_sl, c_ell, Lambda, c0_spec, Delta_int, bfw_shift, include_bg, f3d_A, rg_cross, d_eff_k, ell_sh_k, ell_2d_k)
+    g12 = rdf_bidisperse(R_eta, St1, St2, Fr, c0_spec, rdf_scale)
     dS_raw = 0.5 * (f1 + f2) / g12
     if dS_raw <= 1e-18:
         dS_sl = 0.0
     else:
         m_avg = (f1 * m1 + f2 * m2) / max(f1 + f2, 1e-30)
-        sig2 = 2.0 + 1.5 * max(St1, St2)
+        sig2 = sig2_a + sig2_b * max(St1, St2)
         vsp = 1.5 * (1.0 - m_avg) * sig2
         vsz = 3.0 * m_avg * sig2
         S_sl_p = 0.5 * sum(w * np.sqrt(2.0 / np.pi) * np.sqrt(max(vsp * (1.0 - mu ** 2) + vsz * (mu ** 2), 1e-30))
                            for mu, w in zip(_MU_GL, _W_GL))
         S_pair = 0.0
         for mu, w in zip(_MU_GL, _W_GL):
-            s = np.sqrt(max(sigma_shear_sq(mu, R_eta, St1, St2, Fr, c0_spec) + (v_ap + vsp) * (1.0 - mu ** 2) + (v_az + vsz) * (mu ** 2), 1e-30))
+            s = np.sqrt(max(sigma_shear_sq(mu, R_eta, St1, St2, Fr, c0_spec, shear_Sv0) + (v_ap + vsp) * (1.0 - mu ** 2) + (v_az + vsz) * (mu ** 2), 1e-30))
             m = dW * mu
             x = m / (np.sqrt(2.0) * s)
             S_pair += 0.5 * w * (s * np.sqrt(2.0 / np.pi) * np.exp(-x ** 2) + m * erf(x))
@@ -617,7 +629,7 @@ def decompose_speed(R_eta, St1, St2, Fr, Re_l, C_sl=4.2, c_ell=3.8, Lambda=4.0, 
     }
 
 
-# 1. Ireland (2016) R_lambda=398 acceleration variances (ZERO free parameters!)
+# 1. Ireland (2016) R_lambda=398 acceleration variances (tests Theorem 1C smooth acceleration, NOT slings)
 ire_St = [0.05, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0, 1.5, 2.0, 3.0]
 ire_a_nog = [3.22, 2.75, 2.26, 1.99, 1.80, 1.67, 1.56, 1.47, 1.39, 1.32, 1.26, 1.03, 0.86, 0.65]
 ire_a1_g = [3.37, 3.39, 4.39, 5.75, 6.67, 7.41, 7.86, 8.01, 8.00, 7.92, 7.74, 6.65, 5.76, 4.53]
@@ -631,46 +643,46 @@ for St, anog, a1d, a3d in zip(ire_St, ire_a_nog, ire_a1_g, ire_a3_g):
     ea1.append(abs(a1_m - a1d) / a1d)
     ea3.append(abs(a3_m - a3d) / a3d)
 assert np.mean(ea1) < 0.07 and np.mean(ea3) < 0.07
-print(f"\n[DNS-1] Ireland et al. (2016) R_l=398, Fr=0.052 acceleration variances (0 free params): "
-      f"MAE horiz = {100*np.mean(ea1):.1f}%, vert = {100*np.mean(ea3):.1f}% (14 St points)")
+print(f"\n[DNS-1] Ireland et al. (2016) R_l=398, Fr=0.052 single-particle acceleration variances (0 free params):")
+print(f"        MAE horiz = {100*np.mean(ea1):.1f}%, vert = {100*np.mean(ea3):.1f}% (14 St points) [tests smooth accel; NOT slings]")
 
-# 2. Ireland (2016) R_lambda=398 T_SS^p/tau_eta (Fr=0.052) with exact L^(3)_SS = 8*c0*eta (c0=1.55)
+# 2. Ireland (2016) R_lambda=398 T_SS^p/tau_eta (tests Theorem 1B L^(3)_SS = 8*c0*eta, NOT slings)
 ire_T_nog = [2.075, 2.124, 2.205, 2.267, 2.304, 2.357, 2.397, 2.435, 2.453, 2.487, 2.511, 2.597, 2.622, 2.568]
 ire_T_g = [2.016, 1.901, 1.684, 1.450, 1.242, 0.988, 0.802, 0.679, 0.590, 0.519, 0.469, 0.331, 0.263, 0.197]
-eT = []
-for St, T0, Td in zip(ire_St, ire_T_nog, ire_T_g):
-    T_pred = 1.0 / (1.0 / T0 + (St / 0.052) / (8.0 * 1.55))
-    eT.append(abs(T_pred - Td) / Td)
+eT = [abs(1.0 / (1.0 / T0 + (St / 0.052) / (8.0 * 1.55)) - Td) / Td for St, T0, Td in zip(ire_St, ire_T_nog, ire_T_g)]
 assert np.mean(eT) < 0.13 and np.mean(eT[10:]) < 0.08
-print(f"[DNS-2] Ireland et al. (2016) R_l=398, Fr=0.052 strain timescale T_SS^p (L=8*c0*eta, c0=1.55): "
-      f"MAE(all 14) = {100*np.mean(eT):.1f}%, MAE(St>=1) = {100*np.mean(eT[10:]):.1f}%")
+print(f"[DNS-2] Ireland et al. (2016) R_l=398, Fr=0.052 strain timescale T_SS^p (L=8*c0*eta, c0=1.55):")
+print(f"        MAE(all 14) = {100*np.mean(eT):.1f}%, MAE(St>=1) = {100*np.mean(eT[10:]):.1f}% [constrains c0; NOT slings]")
 
-# 3. Ireland (2016) R_lambda=398 S_{-par}^p (Fr=inf & Fr=0.052)
-R_ire = 0.0353 * np.sqrt(30.0 * np.pi)
+# 3. Ireland (2016) R_lambda=398 TOTAL S_{-par}^p (Fr=inf & Fr=0.052; does NOT separate sling share)
+R_ire = 0.0353 * np.sqrt(30.0 * np.pi)  # 0.3427 eta (effective radius of [0, 0.5 eta] bin matching St->0)
 ire_nog = [0.0354, 0.0361, 0.0376, 0.0390, 0.0406, 0.0427, 0.0450, 0.0478, 0.0508, 0.0544, 0.0586, 0.0850, 0.1232, 0.2290]
 ire_g = [0.0353, 0.0364, 0.0370, 0.0364, 0.0354, 0.0341, 0.0326, 0.0309, 0.0291, 0.0276, 0.0260, 0.0197, 0.0152, 0.0102]
-e_ire0, e_ireg = [], []
+e_ire0, e_ireg, fsl_ireg = [], [], []
 for St, d0, dg in zip(ire_St, ire_nog, ire_g):
     r0 = decompose_speed(R_ire, St, St, np.inf, 398.0)
     rg = decompose_speed(R_ire, St, St, 0.052, 398.0)
     e_ire0.append(abs(r0["S_total"] - d0) / d0)
     e_ireg.append(abs(rg["S_total"] - dg) / dg)
+    fsl_ireg.append(rg["f_sling"])
 assert np.mean(e_ire0) < 0.15 and np.mean(e_ireg) < 0.12
-print(f"[DNS-3] Ireland et al. (2016) R_l=398 S_-par(0.25 eta): MAE(Fr=inf) = {100*np.mean(e_ire0):.1f}%, MAE(Fr=0.052) = {100*np.mean(e_ireg):.1f}%")
+print(f"[DNS-3] Ireland et al. (2016) R_l=398 TOTAL S_-par(0.25 eta bin, R_eff={R_ire:.4f} eta):")
+print(f"        MAE(Fr=inf) = {100*np.mean(e_ire0):.1f}%, MAE(Fr=0.052) = {100*np.mean(e_ireg):.1f}%")
+print(f"        Model f_sling at Fr=0.052 is only {100*max(fsl_ireg[:11]):.1f}% max for St<=1 ({100*fsl_ireg[-1]:.1f}% at St=3),")
+print(f"        smaller than/comparable to the 10.8% total-speed MAE -> tests smooth baseline, NOT settling sling share.")
 
-# 4. Batge et al. (2023) Fig. 4 (Re_lambda=271, Fr=inf)
+# 4. Batge et al. (2023) Fig. 4 (Re_lambda=271, Fr=inf; non-settling 1D blowup rate)
 bfw_St = [0.1, 0.2, 0.3, 0.5]
 bfw_dns = [3.736e-5, 2.297e-3, 1.077e-2, 3.483e-2]
 e_bfw = [abs(F_bfw_1d(s, 271.0) - d) / d for s, d in zip(bfw_St, bfw_dns)]
 assert np.mean(e_bfw) < 0.10
-print(f"[DNS-4] Batge et al. (2023) Re_l=271 F*tau_K: MAE = {100*np.mean(e_bfw):.1f}% (St=0.1..0.5)")
+print(f"[DNS-4] Batge et al. (2023) Re_l=271, Fr=inf 1D sling rate F*tau_K: MAE = {100*np.mean(e_bfw):.1f}% (St=0.1..0.5) [zero gravity]")
 
-# 5. Falkovich & Pumir (2007) Fig. 3 (R_l=105, Fr=5 vs Fr=0.4)
+# 5. Falkovich & Pumir (2007) Fig. 3 (R_l=105, Fr=5 vs Fr=0.4; single-particle blowup ratio, NOT contact speed share)
 fp_St = [0.40, 0.80, 1.20, 1.60, 2.40, 3.60, 5.00, 7.00]
 fp_Fr5 = [0.0222, 0.0729, 0.0850, 0.0846, 0.0772, 0.0672, 0.0597, 0.0533]
 fp_Fr04 = [0.0186, 0.0553, 0.0606, 0.0574, 0.0486, 0.0399, 0.0335, 0.0291]
-e_fp_rat = []
-fp_rats_dns, fp_rats_mod = [], []
+e_fp_rat, fp_rats_dns, fp_rats_mod = [], [], []
 for St, f5, f04 in zip(fp_St, fp_Fr5, fp_Fr04):
     m5 = F_sling_channels(St, 5.0, 105.0)[2]
     m04 = F_sling_channels(St, 0.4, 105.0)[2]
@@ -678,10 +690,10 @@ for St, f5, f04 in zip(fp_St, fp_Fr5, fp_Fr04):
     fp_rats_mod.append(m04 / m5)
     e_fp_rat.append(abs((m04 / m5) - (f04 / f5)) / (f04 / f5))
 assert np.mean(e_fp_rat) < 0.25
-print(f"[DNS-5] Falkovich & Pumir (2007) R_l=105 gravity ratio f_bu(0.4)/f_bu(5): "
-      f"DNS={fp_rats_dns[0]:.2f}->{fp_rats_dns[-1]:.2f}, Mod={fp_rats_mod[0]:.2f}->{fp_rats_mod[-1]:.2f} (MAE={100*np.mean(e_fp_rat):.1f}%)")
+print(f"[DNS-5] Falkovich & Pumir (2007) R_l=105 single-particle blowup gravity ratio f_bu(0.4)/f_bu(5):")
+print(f"        DNS={fp_rats_dns[0]:.2f}->{fp_rats_dns[-1]:.2f}, Mod={fp_rats_mod[0]:.2f}->{fp_rats_mod[-1]:.2f} (MAE={100*np.mean(e_fp_rat):.1f}%) [moderate Fr=0.4, NOT contact speed share]")
 
-# 6. Vosskuhle et al. (2014) & Codispoti et al. (2026) Table II (rho_p/rho_f = 800, Re_l=418)
+# 6. Vosskuhle et al. (2014) (Fr=inf) & Codispoti et al. (2026) Table II (Fr=inf) + qualitative Fr=0.173 sign check
 R_voss = 2.0 * np.sqrt(4.5e-3 * 0.30)
 rv = decompose_speed(R_voss, 0.30, 0.30, np.inf, 130.0)
 gam_voss = 4.0 * np.pi * rv["g12"] * rv["S_total"]
@@ -697,7 +709,6 @@ for s1, s2, gd in codi_bi:
     gm = 4.0 * np.pi * r0["g12"] * r0["S_total"]
     e_cb.append(abs(gm - gd) / gd)
 assert np.mean(e_cb) < 0.18
-# Check Codispoti Fr=0.173 diagonal suppression vs off-diagonal enhancement
 r_diag0 = decompose_speed(0.15, 1.0, 1.0, np.inf, 418.0)
 r_diagg = decompose_speed(0.15, 1.0, 1.0, 0.173, 418.0)
 r_off0 = decompose_speed(0.075 * (np.sqrt(0.3) + 1.0), 0.3, 1.0, np.inf, 418.0)
@@ -705,19 +716,26 @@ r_offg = decompose_speed(0.075 * (np.sqrt(0.3) + 1.0), 0.3, 1.0, 0.173, 418.0)
 diag_rat = (r_diagg["g12"] * r_diagg["S_total"]) / (r_diag0["g12"] * r_diag0["S_total"])
 off_rat = (r_offg["g12"] * r_offg["S_total"]) / (r_off0["g12"] * r_off0["S_total"])
 assert diag_rat < 0.8 and off_rat > 2.0
-print(f"[DNS-6] Vosskuhle (2014) St=0.30: Gamma/(u_eta R^2) = {gam_voss:.2f} [DNS: 1.30]")
-print(f"        Codispoti (2026) Table II (7 bidisp pairs, rho_p/rho_f=800): MAE = {100*np.mean(e_cb):.1f}%")
-print(f"        Codispoti Fr=0.173/Fr=inf: diagonal (1.0,1.0) = {diag_rat:.2f} (suppression), off-diag (0.3,1.0) = {off_rat:.2f} (enhancement)")
+print(f"[DNS-6] Vosskuhle (2014) St=0.30, Fr=inf: Gamma/(u_eta R^2) = {gam_voss:.2f} [DNS: 1.30] (model f_sling={100*rv['f_sling']:.1f}% at Fr=inf)")
+print(f"        Codispoti (2026) Table II (7 bidisp pairs, Fr=inf, rho_p/rho_f=800): MAE = {100*np.mean(e_cb):.1f}%")
+print(f"        Codispoti Fr=0.173/Fr=inf total kernel ratio (qualitative direction check): diag(1,1)={diag_rat:.2f} (<1), off(0.3,1)={off_rat:.2f} (>1)")
 
 
 # ==============================================================================
-# PART III: WARM-RAIN ONSET PHASE DIAGRAMS, CRITICAL CURVES & UNCERTAINTY BANDS
+# PART III: UNTESTED MODEL ESTIMATES FOR WARM-RAIN ONSET, FULL BAND BOUNDARIES,
+#           K62 INTERMITTENCY BANDS, & COMPLETE PARAMETER SENSITIVITY AUDIT
 # ==============================================================================
 print("\n" + "=" * 78)
-print("PART III: WARM-RAIN ONSET PHASE DIAGRAMS, CRITICAL CURVES & SENSITIVITY")
+print("PART III: UNTESTED MODEL ESTIMATES FOR SETTLING SLING SHARE (Re_l = 10^4)")
 print("=" * 78)
 
-print("\n[Table 1] Monodisperse sling fraction f_sling = Delta_S_sling / S_total at Re_lambda = 10^4:")
+# Low, Base, High closure parameter configurations (identical to Table 5 definition)
+CFG_LOW = dict(C_sl=3.2, c_ell=2.8, Lambda=3.0, Delta_int=0.10, bfw_shift=-1.0)
+CFG_BASE = dict(C_sl=4.2, c_ell=3.8, Lambda=4.0, Delta_int=0.00, bfw_shift=0.0)
+CFG_HIGH = dict(C_sl=5.2, c_ell=4.8, Lambda=6.0, Delta_int=0.00, bfw_shift=+1.0)
+CFGS = [CFG_LOW, CFG_BASE, CFG_HIGH]
+
+print("\n[Table 1] Baseline (untested model estimate) monodisperse f_sling at Re_lambda = 10^4:")
 r_cols = [10, 12, 15, 18, 20, 22, 25, 30, 35, 40]
 print(f"  {'eps':>5s} {'Fr':>6s} | " + " ".join([f"{r:2d}um " for r in r_cols]))
 for eps in [10, 50, 100, 200, 400, 700, 1000, 2000]:
@@ -728,91 +746,158 @@ for eps in [10, 50, 100, 200, 400, 700, 1000, 2000]:
         vals.append(f"{100*decompose_speed(2.0*r_eta, St, St, Fr, 1e4)['f_sling']:4.1f}%")
     print(f"  {eps:5d} {Fr_e:6.3f} | " + " ".join(vals))
 
-# Verify bounded monodisperse radius window [r_min, r_max] for f_sling >= 10% at eps=100, 200 cm^2/s^3
-print("\n[Table 2] Bounded monodisperse radius window [r_min, r_max] for f_sling >= 10% at Re_l=10^4:")
-for eps in [100, 200]:
-    r_grid = np.linspace(10.0, 45.0, 141)
-    f_vals = [decompose_speed(2.0 * cloud_params(r, eps)[8], cloud_params(r, eps)[1],
-                              cloud_params(r, eps)[1], cloud_params(r, eps)[2], 1e4)["f_sling"] - 0.10 for r in r_grid]
+print("\n[Table 2] Full Low / Base / High monodisperse >=10% radius windows inside [10, 40] um (Re_l = 10^4):")
+
+
+def mono_window_10(eps, cfg):
+    r_grid = np.linspace(10.0, 40.0, 151)
+    fs = [decompose_speed(2.0 * cloud_params(r, eps)[8], cloud_params(r, eps)[1],
+                          cloud_params(r, eps)[1], cloud_params(r, eps)[2], 1e4, **cfg)["f_sling"] for r in r_grid]
+    pk = float(max(fs))
+    r_pk = float(r_grid[int(np.argmax(fs))])
     crossings = []
     for i in range(len(r_grid) - 1):
-        if f_vals[i] * f_vals[i + 1] <= 0:
+        if (fs[i] - 0.10) * (fs[i + 1] - 0.10) <= 0.0 and fs[i] != fs[i + 1]:
             root = brentq(lambda r: decompose_speed(2.0 * cloud_params(r, eps)[8], cloud_params(r, eps)[1],
-                                                    cloud_params(r, eps)[1], cloud_params(r, eps)[2], 1e4)["f_sling"] - 0.10,
+                                                    cloud_params(r, eps)[1], cloud_params(r, eps)[2], 1e4, **cfg)["f_sling"] - 0.10,
                           r_grid[i], r_grid[i + 1])
             crossings.append(root)
-    assert len(crossings) == 2, f"Expected bounded window at eps={eps}, got {crossings}"
-    print(f"  eps={eps:3d} cm^2/s^3 (Fr={cloud_params(20,eps)[2]:.3f}): f_sling >= 10% ONLY inside r in [{crossings[0]:.1f}, {crossings[1]:.1f}] um")
+    if pk < 0.10:
+        return pk, r_pk, "NONE (<10% everywhere)", crossings
+    if len(crossings) == 2 and fs[0] < 0.10 and fs[-1] < 0.10:
+        return pk, r_pk, f"[{crossings[0]:.1f}, {crossings[1]:.1f}] um (bounded)", crossings
+    if len(crossings) == 1 and fs[-1] >= 0.10:
+        return pk, r_pk, f"[{crossings[0]:.1f}, 40.0+] um", crossings
+    if len(crossings) == 3 and fs[-1] >= 0.10:
+        return pk, r_pk, f"[{crossings[0]:.1f}, {crossings[1]:.1f}] U [{crossings[2]:.1f}, 40.0+] um", crossings
+    return pk, r_pk, f"crossings={[round(c,1) for c in crossings]}", crossings
 
-print("\n[Table 3] Monodisperse critical dissipation eps_crit [cm^2/s^3] (Re_l=400 vs Re_l=10^4):")
-print(f"  {'r[um]':>5s} {'Fp':>6s} | {'eps10(400)':>10s} {'eps25(400)':>10s} | {'eps10(1e4)':>10s} {'eps25(1e4)':>10s} {'eps50(1e4)':>10s}")
-for r in [12, 15, 18, 20, 25, 30, 35, 40]:
+
+for eps in [10, 50, 100, 200, 400, 700, 1000]:
+    print(f"  eps={eps:4d} cm^2/s^3 (Fr={cloud_params(20, eps)[2]:.3f}):")
+    for lbl, cfg in zip(["Low ", "Base", "High"], CFGS):
+        pk, r_pk, wstr, cr = mono_window_10(eps, cfg)
+        print(f"    {lbl}: peak={100*pk:4.1f}% at r={r_pk:4.1f}um | f_sling>=10%: {wstr}")
+        if eps == 100 and lbl == "Low ":
+            assert pk < 0.03, f"Expected eps=100 Low peak ~2.4%, got {pk}"
+        if eps == 100 and lbl == "Base":
+            assert len(cr) == 2 and abs(cr[0] - 22.2) < 0.2 and abs(cr[1] - 34.1) < 0.2
+        if eps == 200 and lbl == "Low ":
+            assert pk < 0.10
+        if eps == 200 and lbl == "Base":
+            assert len(cr) == 2 and abs(cr[0] - 17.5) < 0.2 and abs(cr[1] - 37.4) < 0.2
+        if eps == 400 and lbl == "Low ":
+            assert len(cr) == 2 and cr[0] < 19.0 and cr[1] > 25.0
+        if eps == 1000 and lbl == "Low ":
+            assert len(cr) == 1 and cr[0] < 14.5
+
+
+def max_f_mono(eps, cfg):
+    rs = np.linspace(10.0, 40.0, 121)
+    return max(decompose_speed(2.0 * cloud_params(r, eps)[8], cloud_params(r, eps)[1],
+                               cloud_params(r, eps)[1], cloud_params(r, eps)[2], 1e4, **cfg)["f_sling"] for r in rs)
+
+
+eps_hi_10 = brentq(lambda e: max_f_mono(e, CFG_HIGH) - 0.10, 10.0, 50.0)
+eps_ba_10 = brentq(lambda e: max_f_mono(e, CFG_BASE) - 0.10, 40.0, 100.0)
+eps_lo_10 = brentq(lambda e: max_f_mono(e, CFG_LOW) - 0.10, 200.0, 400.0)
+eps_lo_25 = brentq(lambda e: max_f_mono(e, CFG_LOW) - 0.25, 900.0, 1500.0)
+print("\n  Global monodisperse onset dissipation over r in [10, 40] um (Re_l = 10^4):")
+print(f"    Entire band stays <10% everywhere for eps <= {eps_hi_10:6.1f} cm^2/s^3 (Fr = {cloud_params(20, eps_hi_10)[2]:.3f}) [High edge hits 10%]")
+print(f"    Base case first reaches 10% at        eps =  {eps_ba_10:6.1f} cm^2/s^3 (Fr = {cloud_params(20, eps_ba_10)[2]:.3f})")
+print(f"    Entire band reaches >=10% (Low>=10%)  eps >= {eps_lo_10:6.1f} cm^2/s^3 (Fr = {cloud_params(20, eps_lo_10)[2]:.3f})")
+print(f"    Entire band reaches >=25% (Low>=25%)  eps >= {eps_lo_25:6.1f} cm^2/s^3 (Fr = {cloud_params(20, eps_lo_25)[2]:.3f})")
+
+print("\n[Table 3] Monodisperse critical dissipation eps_crit [cm^2/s^3] (Re_l=400 Base vs Re_l=10^4 [High-edge, Base, Low-edge]):")
+print(f"  {'r[um]':>5s} {'Fp':>6s} | {'eps10(400)':>10s} {'eps25(400)':>10s} | {'eps10(1e4) [Hi, Base, Lo]':>29s} | {'eps25(1e4)':>10s} {'eps50(1e4)':>10s}")
+
+
+def find_eps_crit(r, Re_l, f_star, cfg):
+    def fn_e(le):
+        _, St, Fr, _, _, _, _, _, re = cloud_params(r, 10.0 ** le)
+        return decompose_speed(2.0 * re, St, St, Fr, Re_l, **cfg)["f_sling"] - f_star
+    g_le = np.linspace(0.5, 4.5, 161)
+    vs = [fn_e(x) for x in g_le]
+    for i in range(len(g_le) - 1):
+        if vs[i] < 0 <= vs[i + 1]:
+            return 10.0 ** brentq(fn_e, g_le[i], g_le[i + 1])
+    return None
+
+
+for r in [10, 12, 15, 18, 20, 25, 30, 35, 40]:
     _, _, _, _, Fp, _, _, _, _ = cloud_params(r, 100.0)
-    out_c = []
-    for Re_l, f_list in [(400.0, [0.10, 0.25]), (1e4, [0.10, 0.25, 0.50])]:
-        for f_star in f_list:
-            def fn_e(le):
-                _, St, Fr, _, _, _, _, _, re = cloud_params(r, 10.0 ** le)
-                return decompose_speed(2.0 * re, St, St, Fr, Re_l)["f_sling"] - f_star
-            g_le = np.linspace(0.5, 4.5, 81)
-            vs = [fn_e(x) for x in g_le]
-            val = None
-            for i in range(len(g_le) - 1):
-                if vs[i] < 0 <= vs[i + 1]:
-                    val = 10.0 ** brentq(fn_e, g_le[i], g_le[i + 1])
-                    break
-            out_c.append(f"{val:10.1f}" if val is not None else "    >31600")
-    print(f"  {r:5d} {Fp:6.3f} | {out_c[0]} {out_c[1]} | {out_c[2]} {out_c[3]} {out_c[4]}")
+    e10_4 = find_eps_crit(r, 400.0, 0.10, CFG_BASE)
+    e25_4 = find_eps_crit(r, 400.0, 0.25, CFG_BASE)
+    e10_hi = find_eps_crit(r, 1e4, 0.10, CFG_HIGH)
+    e10_ba = find_eps_crit(r, 1e4, 0.10, CFG_BASE)
+    e10_lo = find_eps_crit(r, 1e4, 0.10, CFG_LOW)
+    e25_ba = find_eps_crit(r, 1e4, 0.25, CFG_BASE)
+    e50_ba = find_eps_crit(r, 1e4, 0.50, CFG_BASE)
+    fmt = lambda v: f"{v:8.1f}" if v is not None else "  >31600"
+    fmt10 = lambda v: f"{v:10.1f}" if v is not None else "    >31600"
+    print(f"  {r:5d} {Fp:6.3f} | {fmt10(e10_4)} {fmt10(e25_4)} | [{fmt(e10_hi)}, {fmt(e10_ba)}, {fmt(e10_lo)}] | {fmt10(e25_ba)} {fmt10(e50_ba)}")
 
-print("\n[Table 4] Bidisperse 4-way speed breakdown & critical size mismatch |Delta r|_crit (Re_l=10^4):")
-print(f"  {'r1':>3s} {'eps':>4s} {'Fr':>5s} | {'f_mono':>6s} | {'dr(10%)':>8s} {'dr(25%)':>8s} | {'At dr=2um [cm/s]: sh / set / acc / sl (f_sl)':>46s}")
+print("\n[Table 4] Bidisperse 4-way speed breakdown & critical size mismatch |Delta r|_crit [Low, Base, High] (Re_l=10^4):")
+print(f"  {'r1':>3s} {'eps':>4s} {'Fr':>5s} | {'f_mono[Lo,Ba,Hi]':>17s} | {'dr_10 [Lo, Ba, Hi] um':>23s} | {'dr25(Ba)':>8s} | {'At dr=2um [cm/s] Ba(sh/set/acc/sl) & f_sl[Lo,Ba,Hi]':>52s}")
+
+
+def find_dr_crit(r1, eps, f_star, cfg):
+    _, St1, Fr, _, _, _, _, _, r1e = cloud_params(r1, eps)
+    if decompose_speed(2.0 * r1e, St1, St1, Fr, 1e4, **cfg)["f_sling"] < f_star:
+        return 0.0
+    def fn_d(dr):
+        _, St2, _, _, _, _, _, _, r2e = cloud_params(r1 + dr, eps)
+        return decompose_speed(r1e + r2e, St1, St2, Fr, 1e4, **cfg)["f_sling"] - f_star
+    if fn_d(20.0) >= 0.0:
+        return 20.0
+    hi = 20.0
+    for g in [0.02, 0.05, 0.1, 0.2, 0.5, 1.0, 2.0, 5.0, 10.0, 20.0]:
+        if fn_d(g) < 0.0:
+            hi = g
+            break
+    return brentq(fn_d, 0.0, hi)
+
+
 for r1, eps in [(15, 100), (15, 400), (15, 1000), (20, 100), (20, 400), (20, 1000),
                 (25, 100), (25, 400), (25, 1000), (30, 400), (30, 1000), (35, 1000)]:
     _, St1, Fr, _, _, _, u_eta, _, r1e = cloud_params(r1, eps)
-    rm = decompose_speed(2.0 * r1e, St1, St1, Fr, 1e4)
-    drc = []
-    for fs in [0.10, 0.25]:
-        if rm["f_sling"] < fs:
-            drc.append("    --- ")
-        else:
-            def fn_d(dr):
-                _, St2, _, _, _, _, _, _, r2e = cloud_params(r1 + dr, eps)
-                return decompose_speed(r1e + r2e, St1, St2, Fr, 1e4)["f_sling"] - fs
-            if fn_d(20.0) >= 0:
-                drc.append("  >20.0 ")
-            else:
-                hi = 20.0
-                for g in [0.05, 0.1, 0.2, 0.5, 1.0, 2.0, 5.0, 10.0, 20.0]:
-                    if fn_d(g) < 0:
-                        hi = g
-                        break
-                drc.append(f"{brentq(fn_d, 0.0, hi):6.2f}um")
     _, St2, _, _, _, _, _, _, r2e = cloud_params(r1 + 2.0, eps)
-    r2 = decompose_speed(r1e + r2e, St1, St2, Fr, 1e4)
-    print(f"  {r1:3d} {eps:4d} {Fr:5.3f} | {100*rm['f_sling']:5.1f}% | {drc[0]} {drc[1]} | "
-          f"{r2['S_shear']*u_eta:5.3f} / {r2['S_settling']*u_eta:5.2f} / {r2['S_acc']*u_eta:5.3f} / {r2['Delta_S_sling']*u_eta:5.3f} ({100*r2['f_sling']:4.1f}%)")
+    fm = [100.0 * decompose_speed(2.0 * r1e, St1, St1, Fr, 1e4, **c)["f_sling"] for c in CFGS]
+    d10 = [find_dr_crit(r1, eps, 0.10, c) for c in CFGS]
+    d25 = find_dr_crit(r1, eps, 0.25, CFG_BASE)
+    r2_ba = decompose_speed(r1e + r2e, St1, St2, Fr, 1e4, **CFG_BASE)
+    f2 = [100.0 * decompose_speed(r1e + r2e, St1, St2, Fr, 1e4, **c)["f_sling"] for c in CFGS]
+    d25_s = f"{d25:6.2f}um" if d25 > 0.0 else "    --- "
+    print(f"  {r1:3d} {eps:4d} {Fr:5.3f} | [{fm[0]:4.1f},{fm[1]:4.1f},{fm[2]:4.1f}]% | "
+          f"[{d10[0]:5.2f}, {d10[1]:5.2f}, {d10[2]:5.2f}] um | {d25_s} | "
+          f"{r2_ba['S_shear']*u_eta:5.3f}/{r2_ba['S_settling']*u_eta:4.2f}/{r2_ba['S_acc']*u_eta:5.3f}/{r2_ba['Delta_S_sling']*u_eta:5.3f} "
+          f"[{f2[0]:4.1f},{f2[1]:4.1f},{f2[2]:4.1f}]%")
 
-print("\n[Table 5] Full Uncertainty Bands [Low, Base, High] at Re_lambda = 10^4:")
+# Global worst-case High-edge bidisperse check at eps = 100 cm^2/s^3 across r1 in [10, 38] um
+max_dr100_hi = max(find_dr_crit(r1, 100.0, 0.10, CFG_HIGH) for r1 in np.linspace(10.0, 38.0, 57))
+max_f2_100_hi = max(
+    decompose_speed(cloud_params(r1, 100.0)[8] + cloud_params(r1 + 2.0, 100.0)[8],
+                    cloud_params(r1, 100.0)[1], cloud_params(r1 + 2.0, 100.0)[1],
+                    cloud_params(r1, 100.0)[2], 1e4, **CFG_HIGH)["f_sling"]
+    for r1 in np.linspace(10.0, 38.0, 57)
+)
+assert max_dr100_hi < 0.50 and max_f2_100_hi < 0.04
+print(f"  Global High-edge worst case at eps=100 over r1 in [10,38]um: max |dr|_crit(10%) = {max_dr100_hi:.2f} um, max f_sling(dr=2um) = {100*max_f2_100_hi:.1f}%")
+
+print("\n[Table 5] Full Monodisperse Uncertainty Bands [Low, Base, High] at Re_lambda = 10^4:")
 # Low:  C_sl=3.2, c_ell=2.8, Lambda=3.0, Delta_int=0.10, bfw_shift=-1.0
 # Base: C_sl=4.2, c_ell=3.8, Lambda=4.0, Delta_int=0.00, bfw_shift= 0.0
 # High: C_sl=5.2, c_ell=4.8, Lambda=6.0, Delta_int=0.00, bfw_shift=+1.0
-cfgs = [
-    dict(C_sl=3.2, c_ell=2.8, Lambda=3.0, Delta_int=0.10, bfw_shift=-1.0),
-    dict(C_sl=4.2, c_ell=3.8, Lambda=4.0, Delta_int=0.00, bfw_shift=0.0),
-    dict(C_sl=5.2, c_ell=4.8, Lambda=6.0, Delta_int=0.00, bfw_shift=+1.0),
-]
-for eps in [50, 100, 400, 1000]:
+for eps in [10, 50, 100, 200, 400, 1000]:
     parts = []
     for r in [15, 20, 25, 30, 40]:
         _, St, Fr, _, _, _, _, _, re = cloud_params(r, eps)
-        vs = [100.0 * decompose_speed(2.0 * re, St, St, Fr, 1e4, **kw)["f_sling"] for kw in cfgs]
+        vs = [100.0 * decompose_speed(2.0 * re, St, St, Fr, 1e4, **kw)["f_sling"] for kw in CFGS]
         assert vs[0] <= vs[1] + 1e-9 and vs[1] <= vs[2] + 1e-9
         parts.append(f"r={r}:[{vs[0]:4.1f},{vs[1]:4.1f},{vs[2]:4.1f}]%")
     print(f"  eps={eps:4d}: " + "  ".join(parts))
 
-print("\n[Table 6] Scale-Separated K62 Log-Normal Cloud-Parcel Intermittency (ZERO double-counting):")
-# Cloud Re_l=10^4 (L/eta ~ 1.7e4); parcel scale ell_p ~ 100 eta => Re_{l,parcel} = 400,
-# outer macro-to-parcel log-normal variance sigma_{ln eps}^2 = mu_int * ln(L/ell_p) = 0.25 * ln(170) = 1.284!
+print("\n[Table 6] Scale-Separated K62 Log-Normal Cloud-Parcel Intermittency [Low, Base, High] (ZERO double-counting):")
 zs, w_gh = np.polynomial.hermite.hermgauss(25)
 zs = np.sqrt(2.0) * zs
 w_gh = w_gh / np.sqrt(np.pi)
@@ -820,33 +905,92 @@ sigma_ln = np.sqrt(0.25 * np.log(170.0))
 for eps_bar in [50, 100, 400]:
     print(f"  Mean eps_bar = {eps_bar:3d} cm^2/s^3 (outer sigma^2={sigma_ln**2:.2f}, inner Re_l,parcel=400):")
     for r1, dr in [(20, 0.0), (25, 0.0), (20, 1.0), (20, 2.0), (25, 2.0)]:
-        _, St1, Fr0, _, _, _, u0, _, r1e = cloud_params(r1, eps_bar)
+        _, St1, Fr0, _, _, _, _, _, r1e = cloud_params(r1, eps_bar)
         _, St2, _, _, _, _, _, _, r2e = cloud_params(r1 + dr, eps_bar)
-        f_hom = decompose_speed(r1e + r2e, St1, St2, Fr0, 1e4)["f_sling"]
-        nS = dS = nK = dK = 0.0
-        for z, wz in zip(zs, w_gh):
-            el = float(np.clip(eps_bar * np.exp(sigma_ln * z - 0.5 * sigma_ln ** 2), 0.5, 5e4))
-            _, s1, fl, _, _, _, ul, _, r1l = cloud_params(r1, el)
-            _, s2, _, _, _, _, _, _, r2l = cloud_params(r1 + dr, el)
-            rl = decompose_speed(r1l + r2l, s1, s2, fl, 400.0)
-            nS += wz * rl["Delta_S_sling"] * ul
-            dS += wz * rl["S_total"] * ul
-            nK += wz * rl["g12"] * rl["Delta_S_sling"] * ul
-            dK += wz * rl["g12"] * rl["S_total"] * ul
-        print(f"    r1={r1}um, dr={dr:.1f}um: hom(Re=1e4)={100*f_hom:4.1f}% | K62 speed <dS>/<S>={100*nS/dS:4.1f}% | K62 flux <g*dS>/<g*S>={100*nK/dK:4.1f}%")
+        f_hom = [100.0 * decompose_speed(r1e + r2e, St1, St2, Fr0, 1e4, **c)["f_sling"] for c in CFGS]
+        f_sp, f_fl = [], []
+        for cfg in CFGS:
+            nS = dS = nK = dK = 0.0
+            for z, wz in zip(zs, w_gh):
+                el = float(np.clip(eps_bar * np.exp(sigma_ln * z - 0.5 * sigma_ln ** 2), 0.5, 5e4))
+                _, s1, fl, _, _, _, ul, _, r1l = cloud_params(r1, el)
+                _, s2, _, _, _, _, _, _, r2l = cloud_params(r1 + dr, el)
+                rl = decompose_speed(r1l + r2l, s1, s2, fl, 400.0, **cfg)
+                nS += wz * rl["Delta_S_sling"] * ul
+                dS += wz * rl["S_total"] * ul
+                nK += wz * rl["g12"] * rl["Delta_S_sling"] * ul
+                dK += wz * rl["g12"] * rl["S_total"] * ul
+            f_sp.append(100.0 * nS / dS)
+            f_fl.append(100.0 * nK / dK)
+        print(f"    r1={r1}um, dr={dr:.1f}um: hom=[{f_hom[0]:4.1f},{f_hom[1]:4.1f},{f_hom[2]:4.1f}]% | "
+              f"K62 speed=[{f_sp[0]:4.1f},{f_sp[1]:4.1f},{f_sp[2]:4.1f}]% | "
+              f"K62 flux=[{f_fl[0]:4.1f},{f_fl[1]:4.1f},{f_fl[2]:4.1f}]%")
 
-# Final integrity assertions on core warm-rain physics conclusions
-# 1. Stratocumulus / low turbulence (eps=10 cm^2/s^3): slings negligible (<1%) everywhere
+print("\n[Table 7] One-at-a-Time Sensitivity Audit of ALL Secondary & Primary Closure Constants (Re_l = 10^4):")
+audit_pts = [
+    ("A:(100,25,25)", 25.0, 25.0, 100.0),
+    ("B:(400,20,20)", 20.0, 20.0, 400.0),
+    ("C:(1000,40,40)", 40.0, 40.0, 1000.0),
+    ("D:(400,20,22)", 20.0, 22.0, 400.0),
+    ("E:(1000,20,22)", 20.0, 22.0, 1000.0),
+]
+
+
+def eval_pt(r1, r2, eps, **kw):
+    _, s1, Fr, _, _, _, _, _, re1 = cloud_params(r1, eps)
+    _, s2, _, _, _, _, _, _, re2 = cloud_params(r2, eps)
+    return 100.0 * decompose_speed(re1 + re2, s1, s2, Fr, 1e4, **kw)["f_sling"]
+
+
+base_p = [eval_pt(r1, r2, eps) for _, r1, r2, eps in audit_pts]
+print("  Baseline: " + "  ".join(f"{n}={v:4.1f}%" for (n, *_), v in zip(audit_pts, base_p)))
+print(f"  {'Perturbation':26s} | " + " | ".join(f"{n:14s}" for n, *_ in audit_pts))
+audit_tests = [
+    ("C_sl [3.2, 5.2]", dict(C_sl=3.2), dict(C_sl=5.2)),
+    ("c_ell [2.8, 4.8]", dict(c_ell=2.8), dict(c_ell=4.8)),
+    ("Lambda [3.0, 6.0]", dict(Lambda=3.0), dict(Lambda=6.0)),
+    ("Delta_int [0.10, 0.00]", dict(Delta_int=0.10), dict(Delta_int=0.00)),
+    ("BFW 5-param [-1, +1]sig", dict(bfw_shift=-1.0), dict(bfw_shift=+1.0)),
+    ("BFW all 7-param [-1,+1]s", dict(bfw_shift=-1.0, include_bg=True), dict(bfw_shift=+1.0, include_bg=True)),
+    ("c0_spec [1.35, 1.75]", dict(c0_spec=1.35), dict(c0_spec=1.75)),
+    ("F_3d_A [0.35, 0.75]", dict(f3d_A=0.35), dict(f3d_A=0.75)),
+    ("rg_cross [6.0, 2.0]", dict(rg_cross=6.0), dict(rg_cross=2.0)),
+    ("d_eff_k [12.0, 4.0]", dict(d_eff_k=12.0), dict(d_eff_k=4.0)),
+    ("ell_sh_k [0.5, 2.0]", dict(ell_sh_k=0.5), dict(ell_sh_k=2.0)),
+    ("ell_2d_k [1.0, 3.0]", dict(ell_2d_k=1.0), dict(ell_2d_k=3.0)),
+    ("sig2_a [1.0, 4.0]", dict(sig2_a=1.0), dict(sig2_a=4.0)),
+    ("sig2_b [0.75, 3.0]", dict(sig2_b=0.75), dict(sig2_b=3.0)),
+    ("shear_Sv0 [4.0, 12.0]", dict(shear_Sv0=4.0), dict(shear_Sv0=12.0)),
+    ("RDF (g-1)x[1.5, 0.6]", dict(rdf_scale=1.5), dict(rdf_scale=0.6)),
+]
+for label, kw_lo, kw_hi in audit_tests:
+    cols = [f"[{eval_pt(r1, r2, eps, **kw_lo):4.1f}, {eval_pt(r1, r2, eps, **kw_hi):4.1f}]%" for _, r1, r2, eps in audit_pts]
+    print(f"  {label:26s} | " + " | ".join(f"{c:14s}" for c in cols))
+
+# Verify how adding b+/-0.04 and gamma+/-1.2 affects full Low/High at (100,25,25) and (400,20,20)
+lo_7_100 = eval_pt(25.0, 25.0, 100.0, **CFG_LOW, include_bg=True)
+hi_7_100 = eval_pt(25.0, 25.0, 100.0, **CFG_HIGH, include_bg=True)
+lo_7_400 = eval_pt(20.0, 20.0, 400.0, **CFG_LOW, include_bg=True)
+hi_7_400 = eval_pt(20.0, 20.0, 400.0, **CFG_HIGH, include_bg=True)
+print(f"  Full band including BFW b+/-0.04 & gamma+/-1.2: A(100,25)=[{lo_7_100:.1f},{hi_7_100:.1f}]%, B(400,20)=[{lo_7_400:.1f},{hi_7_400:.1f}]%")
+
+# Final integrity assertions on BAND-WIDE conclusions (hold across ALL Low..High configs)
+# 1. Quiet stratocumulus (eps=10 cm^2/s^3): even HIGH edge < 5% for all r in [10, 40] um
 for r in [10, 15, 20, 25, 30, 35, 40]:
     _, St, Fr, _, _, _, _, _, re = cloud_params(r, 10.0)
-    assert decompose_speed(2.0 * re, St, St, Fr, 1e4)["f_sling"] < 0.01
-# 2. Small droplets (r=10 um) even at strong turbulence eps=1000: shear dominates (f_sling < 10%)
+    assert decompose_speed(2.0 * re, St, St, Fr, 1e4, **CFG_HIGH)["f_sling"] < 0.05
+# 2. Small droplets (r=10 um): even HIGH edge < 10% for all eps <= 1000 cm^2/s^3
 _, St10, Fr1000, _, _, _, _, _, re10 = cloud_params(10.0, 1000.0)
-assert decompose_speed(2.0 * re10, St10, St10, Fr1000, 1e4)["f_sling"] < 0.10
-# 3. Typical cumulus (eps=100, dr=2 um): differential settling overwhelms slings (f_sling < 2%)
-_, s20, fr100, _, _, _, _, _, r20 = cloud_params(20.0, 100.0)
-_, s22, _, _, _, _, _, _, r22 = cloud_params(22.0, 100.0)
-assert decompose_speed(r20 + r22, s20, s22, fr100, 1e4)["f_sling"] < 0.02
+assert decompose_speed(2.0 * re10, St10, St10, Fr1000, 1e4, **CFG_HIGH)["f_sling"] < 0.10
+# 3. Moderate cumulus (eps=100, dr=2 um): even HIGH edge < 4% for all r1 in [10, 38] um
+assert max_f2_100_hi < 0.04 and max_dr100_hi < 0.50
+# 4. Vigorous cumulus (eps=400, r=20,25 um; eps=1000, r in [15..40] um): even LOW edge >= 10%
+for r in [20, 25]:
+    _, St, Fr, _, _, _, _, _, re = cloud_params(r, 400.0)
+    assert decompose_speed(2.0 * re, St, St, Fr, 1e4, **CFG_LOW)["f_sling"] >= 0.10
+for r in [15, 20, 25, 30, 40]:
+    _, St, Fr, _, _, _, _, _, re = cloud_params(r, 1000.0)
+    assert decompose_speed(2.0 * re, St, St, Fr, 1e4, **CFG_LOW)["f_sling"] >= 0.10
 
 print("\n" + "=" * 78)
 print(f"ALL ASSERTIONS PASSED SUCCESSFULLY in {time.perf_counter() - t0_global:.2f} s.")

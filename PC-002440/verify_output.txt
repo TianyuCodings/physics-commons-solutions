@@ -1,11 +1,14 @@
-==============================================================================
-MODULE 1: COSMOLOGY, INFLATIONARY BENCHMARKS, & CONFORMAL DISTANCES
-==============================================================================
+================================================================================
+MODULE 1: COSMOLOGY, EXACT INFLATIONARY BACKGROUNDS, & CONFORMAL DISTANCES
+================================================================================
 m_P = sqrt(3/(4pi G)) = 5.96530e+18 GeV, kappa = 1/m_P^2 = 2.81019e-38 GeV^-2
-Planck 2018 LCDM: h=0.6736, Om_b=0.04930, Om_c=0.26447, Om_m=0.31377, Om_r=9.212e-05, Om_L=0.68614
+Planck 2018 LCDM: h=0.6736, Om_b=0.04930, Om_c=0.26447, Om_m=0.31377, Om_r=9.2124e-05, Om_L=0.68614
   As=2.09890e-09, ns=0.9649, H0=2.246888e-04 Mpc^-1 = 1.4369e-42 GeV
-BK18 upper bound (r=0.036): eps=0.00225, delta=-0.01305, kappa*H_*^2=6.21460e-11, H_*=4.7026e+13 GeV
-Starobinsky R^2 (N*=55):    r=0.00397, eps=2.47934e-04, delta=-0.01769, ns=0.96364, kappa*H_*^2=6.84805e-12, H_*=1.5610e+13 GeV
+Exact Starobinsky R^2 (E-model alpha=1, N*=55):
+  eps_*=2.27689e-04, delta_*=-0.01732, r_*=0.00364, ns_*=0.96444, kappa*H_*^2=6.28887e-12, H_*=1.4960e+13 GeV
+Exact BK18-saturating E-model (alpha=20.8780, N*=55):
+  eps_*=2.25000e-03, delta_*=-0.01192, r_*=0.03600, ns_*=0.96716, kappa*H_*^2=6.21460e-11, H_*=4.7026e+13 GeV
+Leading-SR Starobinsky reference: eps_*^SR=2.47934e-04, kappa*H_*^2=6.84805e-12
 Conformal times: eta_0 = 14174.64 Mpc, eta_rec = 280.53 Mpc, chi_rec = 13894.11 Mpc, k_IR = 1/eta_0 = 7.05485e-05 Mpc^-1
 Linear growth (MD norm D=a at a<<1):
   z=0.00: D_MD=0.78712, D(z)/D(0)=1.00000, f(z)=0.52597, calH=2.24689e-04 Mpc^-1, chi=0.0 Mpc
@@ -13,151 +16,187 @@ Linear growth (MD norm D=a at a<<1):
   z=1.20: D_MD=0.43903, D(z)/D(0)=0.55777, f(z)=0.90290, calH=2.05010e-04 Mpc^-1, chi=3875.3 Mpc
   z=1.40: D_MD=0.40550, D(z)/D(0)=0.51517, f(z)=0.92288, calH=2.09901e-04 Mpc^-1, chi=4294.9 Mpc
   z=1.65: D_MD=0.36971, D(z)/D(0)=0.46970, f(z)=0.94111, calH=2.16664e-04 Mpc^-1, chi=4759.7 Mpc
-EH98 scales: z_eq=3427.9, k_eq=0.01042 Mpc^-1, z_d=1020.7, s=151.09 Mpc, k_Silk=0.0903 Mpc^-1
-EH98 massless-nu sigma_8(z=0) = 0.8294 (Planck 2018 Table 2 w/ 0.06 eV nu: 0.8111)
+EH98 scales: z_eq=3427.9, k_eq=0.01042 Mpc^-1, z_d=1020.7, s=151.09 Mpc, k_Silk=0.0903 Mpc^-1, sigma_8(0)=0.8294
 
-==============================================================================
-MODULE 2: PRIMORDIAL CANONICAL WDW SCHEMES & UNITARY SLOW-ROLL EXTENSION
-==============================================================================
-CK21 de Sitter verification: rel_err(Ga, xi=1)=9.34e-15, rel_err(Om1, xi=1)=2.89e-15, |delta(N=60) - asymp|=1.32e-12
-  de Sitter     : alpha_SR=+0.00000, A_SR=2.000000, delta(N=0)=0.45196, delta(N=55)= 111.459, kurt(N=55)=  884.58, d(delta)/dN rel_err=4.38e-12
-  Starobinsky S : alpha_SR=+0.03587, A_SR=2.115349, delta(N=0)=0.50647, delta(N=55)= 366.683, kurt(N=55)= 2926.10, d(delta)/dN rel_err=4.62e-12
-  BK18 max-r S  : alpha_SR=+0.03060, A_SR=2.096462, delta(N=0)=0.50509, delta(N=55)= 301.787, kurt(N=55)= 2406.95, d(delta)/dN rel_err=1.13e-09
-  Starobinsky T : alpha_SR=+0.00000, A_SR=1.999815, delta(N=0)=0.45276, delta(N=55)= 111.450, kurt(N=55)=  884.51, d(delta)/dN rel_err=6.13e-13
-  BK18 max-r T  : alpha_SR=+0.00000, A_SR=1.998385, delta(N=0)=0.45928, delta(N=55)= 111.379, kurt(N=55)=  883.92, d(delta)/dN rel_err=5.14e-13
-  Blue-tilted S : alpha_SR=-0.03000, A_SR=1.905241, delta(N=0)=0.42632, delta(N=55)=  52.676, kurt(N=55)=  414.50, d(delta)/dN rel_err=4.53e-12
-Clock-foliation sensitivity check (c_V in {11/3 [BKK], 4 [a-clock], 5 [conf-clock]}):
-  Starobinsky: delta(N=55) = [366.6834, 366.6532, 366.5624] (max spread = 0.033%)
-  BK18 max-r : delta(N=55) = [301.7867, 301.5624, 300.8915] (max spread = 0.297%)
-BKK-2 exact beta_dS = 0.987590 (published: 0.988)
-  c_BKK(Starobinsky) = 1.03364, c_BKK(BK18) = 1.02806
-KTV16 (N*=55): c_KTV(Starobinsky) = +0.23283, c_KTV(BK18) = +0.34550
+================================================================================
+MODULE 2: PRIMORDIAL WDW — RUNNING eps(N) TO eps=1 & EXACT ZETA-BASIS THEOREM
+================================================================================
+2A. CK21 de Sitter check: err(Ga,1)=9.34e-15, err(Om1,1)=2.89e-15, |del(60)-asymp|=1.32e-12
+    Restricted constant-(eps,delta) diagnostic (valid ONLY for |eps2*N|<<1, NOT N=55!):
+      Frozen Starobinsky(SR) N=55: 366.683; Frozen BK18 N=55: 301.787; Blue-tilted (0.005,0.02): 52.676
 
-==============================================================================
-MODULE 3: POST-INFLATIONARY DIRECT QG EVOLUTION SUPPRESSION BOUNDS
-==============================================================================
-  Inflation (BK18 max r=0.036)    : H=4.703e+13 GeV, kappa*H^2=6.215e-11, (H/H_Staro)^2=9.08e+00, (H/H_BK18)^2=1.00e+00
-  Inflation (Starobinsky N*=55)   : H=1.561e+13 GeV, kappa*H^2=6.848e-12, (H/H_Staro)^2=1.00e+00, (H/H_BK18)^2=1.10e-01
-  Reheating (T_reh=1e12 GeV)      : H=1.405e+06 GeV, kappa*H^2=5.547e-26, (H/H_Staro)^2=8.10e-15, (H/H_BK18)^2=8.93e-16
-  Reheating (T_reh=1e9 GeV)       : H=1.405e+00 GeV, kappa*H^2=5.547e-38, (H/H_Staro)^2=8.10e-27, (H/H_BK18)^2=8.93e-28
-  Equality (z_eq=3400)            : H=2.257e-37 GeV, kappa*H^2=1.431e-111, (H/H_Staro)^2=2.09e-100, (H/H_BK18)^2=2.30e-101
-  Recombination (z*=1089.9)       : H=3.332e-38 GeV, kappa*H^2=3.121e-113, (H/H_Staro)^2=4.56e-102, (H/H_BK18)^2=5.02e-103
-  Euclid bin 1 (z=1.0)            : H=2.569e-42 GeV, kappa*H^2=1.855e-121, (H/H_Staro)^2=2.71e-110, (H/H_BK18)^2=2.99e-111
-  Today (z=0.0)                   : H=1.437e-42 GeV, kappa*H^2=5.802e-122, (H/H_Staro)^2=8.47e-111, (H/H_BK18)^2=9.34e-112
-Donoghue 1-loop EFT potential shift at k=0.1 Mpc^-1, z=1.0: (41/10pi)(l_P k_phys)^2 = 1.432e-116
+2B. Exact Running-Background Unitary WDW (v-basis) up to eps = 1 (N* = 55):
+    Reviewer leading-rate check [2*eps_SR/eps_*]: eps=0.01 -> 588.59, eps=0.10 -> 2099.15, eps=1 -> 6875.94
+    Exact SH theorem check [Starobinsky BKK    ]: SH=22305.57 vs Full-6ODE=22298.07 (rel_diff=0.034%)
+    Exact SH theorem check [Starobinsky a-clock]: SH=18735.97 vs Full-6ODE=18729.85 (rel_diff=0.033%)
 
-==============================================================================
-MODULE 4: EUCLID H-ALPHA OBSERVED P_gg(k, mu, z) & GR HORIZON EFFECTS
-==============================================================================
+    Summary of Exact Running-eps(N) Unitary v-Basis Results (N* = 55):
+    Model                    |  d(N=0) | d(e=.01) | d(e=.10) | d(e=1,BKK) |  d(e=1,a) |  I_end | A_WDW(e=1) | d_T(e=1)
+    Starobinsky R^2 (a=1)    |  0.5034 |   725.25 |  3121.30 |   22298.07 |  18729.85 |  5.077 | 1.4023e-07 |   110.30
+    BK18 E-mod (a=20.88)     |  0.4950 |   154.37 |   660.34 |    2300.97 |   2022.24 |  5.177 | 1.4300e-07 |   108.74
+    Monomial phi^(2/3)       |  0.4806 |   136.14 |   452.00 |    3537.20 |   2852.27 | 10.823 | 2.9893e-07 |   109.60
+    Monomial phi^2           |  0.4855 |    11.79 |   278.56 |     701.33 |    633.52 |  6.399 | 1.7675e-07 |   106.76
+    Clock-foliation spread (BKK vs a-clock):
+      Starobinsky: eps=0.01 -> 0.13%, eps=0.10 -> 1.28%, eps=1.00 -> 16.00%
+      BK18 E-mod : eps=0.01 -> 0.18%, eps=0.10 -> 1.19%, eps=1.00 -> 12.11%
+    Tensor delta_T (Starobinsky): eps=0.01 -> 97.26, eps=0.10 -> 107.98, eps=1.00 -> 110.30
+    Matching-point check (N_pre=1 vs 2): BK18 d(0)=0.4950/0.4977, d(55)=2300.97/2300.99; phi^2 d(0)=0.4855/0.4870, d(55)=701.33/701.33
+    Kurtosis/delta_S ratio at eps=1: Staro=3.99984, BK18=3.99841 (exact asymptote = 4)
+    Physical excess kurtosis gamma_2(k_*, k_bar=k_*): Staro=5.6090e-07, BK18=5.7176e-07
+    Approximate r-independence: A_WDW(Staro, r=0.00364) = 1.4023e-07 vs A_WDW(BK18, r=0.0360) = 1.4300e-07 (diff 1.97% despite 9.88x change in r!)
+
+    Exact k-dependence at eps = 1 (verifying effective slope p_eff ~ 4 - n_s):
+      Starobinsky  : 4 - n_s = 3.03556; p_eff(k/k_*=0.02, 0.1, 0.5, 2.0) = 3.03403, 3.03450, 3.03498, 3.03541
+      BK18 E-model : 4 - n_s = 3.03284; p_eff(k/k_*=0.02, 0.1, 0.5, 2.0) = 3.03235, 3.03281, 3.03328, 3.03370
+
+2C. Exact Physical Curvature (zeta, pi_zeta) Basis Unitary WDW Theorem:
+    Exact rational de Sitter zeta-basis verified: delta_dS^(zeta)(xi) === -3/4 for all xi > 0
+      ODE residuals at xi=0.73: |res_Ga|=3.22e-10, |res_Om1|=7.99e-10; kurtosis coeff = +15/16 = +0.9375
+    Numerical zeta-basis freezing check (N=0, N=5, N=10):
+      de Sitter  : -0.75000000, -0.75000000, -0.75000000
+      Starobinsky: -0.68891834, -0.70839965, -0.70839965 (frozen shift |N10-N5|=1.49e-09)
+      BK18 E-mod : -0.69717246, -0.71258510, -0.71258510 (frozen shift |N10-N5|=7.78e-10)
+    Full running-eps(N) zeta-basis to eps=1 (N=5 vs N=55):
+      Starobinsky: -0.708426 -> -0.708426 (|d55-d5|=1.06e-09)
+      BK18 E-mod : -0.712472 -> -0.712472 (|d55-d5|=4.24e-10)
+
+2D. BKK-2 & KTV16 comparison schemes:
+    BKK-2: beta_dS=0.987590, c_BKK(Staro)=1.03265, c_BKK(BK18)=1.02517
+    KTV16: c_KTV(Staro, N*=55)=+0.24925, c_KTV(BK18, N*=55)=+0.39380
+
+================================================================================
+MODULE 3: POST-INFLATIONARY WDW THROUGH REHEATING, RADIATION DOMINATION, & z=1
+================================================================================
+3A. Exact Starobinsky post-inflationary oscillations (t in [0, 25 M^-1], Delta N = 1.467):
+    phi=0 crossings (V_BKK=0, eps=3): 8; phidot=0 crossings (z=0, eps=0): 7; <w>=+0.0387
+3B. Matter-like reheating (w=0) verification:
+    v-basis: d(kappa*delta_v)/dN / [(1/2cs^2)<zeta^2>] at eta=50 = -0.999995 (exact EOS theorem: -1.000000)
+    z-basis: delta_z / [(1/2cs^2)<zeta^2>] at om*eta=0.01 = +6.42853e-10 (exact (9/140)(om*eta)^4 = +6.42857e-10)
+3C. Radiation domination (w=1/3, c_s^2=1/3, om=c_s*k=1e-03; values multiply 2*<zeta_k^2>):
+    eta=   2.0 (om*eta= 0.002): <Hv>/V=5.0000e-01, <Hz>/V=2.0000e-06, del_v=-1.50000e+00, del_z=+5.70000e-12
+    eta=  10.0 (om*eta= 0.010): <Hv>/V=5.0000e-01, <Hz>/V=4.9999e-05, del_v=-2.69991e+00, del_z=+3.99904e-09
+    eta=  50.0 (om*eta= 0.050): <Hv>/V=5.0000e-01, <Hz>/V=1.2493e-03, del_v=-2.93755e+00, del_z=+2.49962e-06
+    eta= 100.0 (om*eta= 0.100): <Hv>/V=5.0000e-01, <Hz>/V=4.9889e-03, del_v=-2.96009e+00, del_z=+3.99757e-05
+    eta=1000.0 (om*eta= 1.000): <Hv>/V=5.0000e-01, <Hz>/V=3.9939e-01, del_v=-1.92435e+00, del_z=+3.78378e-01
+    eta=2000.0 (om*eta= 2.000): <Hv>/V=5.0000e-01, <Hz>/V=7.9255e-01, del_v=+2.74457e+00, del_z=+5.60884e+00
+
+3D. Complete Post-Inflationary Budget for k = k_bar = k_* = 0.05 Mpc^-1 (z_entry = 21543.3):
+    Super-horizon RD v-basis saturating shift: -12 pi^2 As = -2.4858e-07
+    Super-horizon RD zeta-basis shift at T_reh=1e12 GeV: (4/45)*(k_*/calH)^4*<zeta^2> = 2.644e-91
+    Exact classical Newtonian MD backreaction |H_k^MD|/(2 E_bg): z=1.0 -> 1.846e-06, z=0.0 -> 1.185e-06
+    Epoch                      |  k_*/calH |  (k/cH)^4 |     k*H^2 |  ZP ratio |    QG env |    <Hz>/V |    <Hv>/V
+    Reheating (T=1e12 GeV, RD) |  2.91e-21 |  7.18e-83 |  5.55e-26 | 1.99e-108 |  2.77e-26 |  1.17e-49 |  4.14e-08
+    Reheating (T=1e9 GeV, RD)  |  2.91e-18 |  7.18e-71 |  5.55e-38 | 1.99e-108 |  2.77e-38 |  1.17e-43 |  4.14e-08
+    EW scale (T=100 GeV, RD)   |  2.91e-11 |  7.18e-43 |  5.55e-66 | 1.99e-108 |  2.77e-66 |  1.17e-29 |  4.14e-08
+    BBN (T=1 MeV, RD)          |  4.27e-06 |  3.32e-22 |  5.59e-87 | 9.26e-109 |  2.79e-87 |  2.52e-19 |  4.14e-08
+    Horizon entry (k_*=calH)   |  1.00e+00 |  1.00e+00 | 1.33e-108 | 6.67e-109 | 6.67e-109 |  4.14e-08 |  4.14e-08
+    Equality (z=3400)          |  4.82e+00 |  5.39e+02 | 1.43e-111 | 3.86e-109 | 3.86e-109 |  4.14e-08 |  4.14e-08
+    Recombination (z=1089.9)   |  1.05e+01 |  1.20e+04 | 3.12e-113 | 1.87e-109 | 1.87e-109 |  4.14e-08 |  4.14e-08
+    Euclid bin 1 (z=1.0)       |  2.49e+02 |  3.84e+09 | 1.86e-121 | 3.56e-112 | 3.56e-112 |  1.85e-06 |  1.85e-06
+    Today (z=0.0)              |  2.23e+02 |  2.45e+09 | 5.80e-122 | 7.11e-113 | 7.11e-113 |  1.19e-06 |  1.19e-06
+    Mode occupation & Moyal shift n_k^-2 (k=k_bar=k_*): entry n_k=3.11e+100 (n_k^-2=1.04e-201); z=1.0 n_k=2.59e+105 (n_k^-2=1.49e-211)
+    At k=0.1 Mpc^-1, z=1.0 (k_bar=k_*): QG vacuum (1/2)kappa*hbar*H^2*(k_bar/k)^3*(k/calH)^4 = 7.119e-112; Donoghue 1-loop EFT (r=1/k_phys) = 1.432e-116
+
+================================================================================
+MODULE 4: EUCLID H-ALPHA OBSERVED P_gg(k, mu, z) & UPDATED WDW TABLE
+================================================================================
       z_bin |   b1 |   Q(z) |   be(z) |    C(z) |    A(z) |    B(z) | V [Gpc^3] |      k_min
 [0.90,1.10] | 1.46 |  2.076 |  -5.940 |  +0.171 |  -3.703 |  -5.930 |     25.98 | 2.1215e-03
 [1.10,1.30] | 1.61 |  2.260 |  -5.542 |  -0.104 |  -4.811 |  -6.001 |     29.94 | 2.0235e-03
 [1.30,1.50] | 1.75 |  2.410 |  -5.135 |  -0.397 |  -5.793 |  -6.028 |     32.88 | 1.9612e-03
 [1.50,1.80] | 1.90 |  2.554 |  -4.632 |  -0.753 |  -6.814 |  -6.009 |     53.07 | 1.6720e-03
-Total Euclid H-alpha volume = 141.87 Gpc^3 (43.36 h^-3 Gpc^3)
+Total Euclid H-alpha volume = 141.87 Gpc^3
+Ratio (k_IR / k_*)^3 = 2.8090e-09
 
-Ratio (k_IR / k_*)^3 = (7.0549e-05 / 0.05)^3 = 2.8090e-09
+Euclid H-alpha monopole P_gg^(l=0)(k, z=1.0) & linear WDW Delta P_gg / P_gg (k_bar = k_* = 0.05 Mpc^-1):
+      k |     P_gg^0 |   GR/K |  BKK(BK18) |  Zeta(BK18) | U-e.01(St) |  U-e.1(St) |   U-e1(St) | U-e1(BK18)
+ 0.0002 |  2.316e+04 |  5.046 | +1.021e-03 |  -7.094e-04 | +8.672e-02 | +3.732e-01 | +2.666e+00 | +2.679e+00
+ 0.0005 |  1.157e+04 |  1.049 | +6.504e-05 |  -4.521e-05 | +5.372e-03 | +2.312e-02 | +1.652e-01 | +1.663e-01
+ 0.0010 |  2.087e+04 |  0.991 | +8.105e-06 |  -5.634e-06 | +6.552e-04 | +2.820e-03 | +2.014e-02 | +2.033e-02
+ 0.0030 |  5.258e+04 |  0.998 | +2.987e-07 |  -2.076e-07 | +2.334e-05 | +1.004e-04 | +7.175e-04 | +7.261e-04
+ 0.0100 |  9.259e+04 |  1.000 | +8.022e-09 |  -5.576e-09 | +6.037e-07 | +2.598e-06 | +1.856e-05 | +1.884e-05
+ 0.0500 |  3.569e+04 |  1.000 | +6.371e-11 |  -4.428e-11 | +4.561e-09 | +1.963e-08 | +1.402e-07 | +1.430e-07
+ 0.1000 |  1.280e+04 |  1.000 | +7.939e-12 |  -5.518e-12 | +5.562e-10 | +2.394e-09 | +1.710e-08 | +1.747e-08
+Perturbative breakdown scale (Delta_zeta = 1 at k_bar = k_*): Staro k_pert = 2.763e-04 Mpc^-1, BK18 k_pert = 2.768e-04 Mpc^-1
+Asymptotic ultra-large slope (k=1e-5, p=3): -6.0356 (exact ns-7 = -6.0351)
 
-Euclid H-alpha monopole P_gg^(l=0)(k, z=1.0) [Mpc^3] & linear WDW Delta P_gg / P_gg (for k_bar = k_* = 0.05 Mpc^-1):
-k [Mpc^-1] | x=k/calH | P_gg^0 [Mpc^3] |  GR/Kais |   BKK(BK18) | Unit-hor(BK18) | Unit-N55(Staro) | Unit-N55(BK18)
-    0.0002 |    0.996 |     2.3158e+04 |    5.046 |   1.023e-03 |      5.028e-04 |       4.796e-02 |      3.557e-01
-    0.0005 |    2.489 |     1.1573e+04 |    1.049 |   6.523e-05 |      3.205e-05 |       2.969e-03 |      2.205e-02
-    0.0010 |    4.978 |     2.0869e+04 |    0.991 |   8.128e-06 |      3.993e-06 |       3.619e-04 |      2.689e-03
-    0.0030 |   14.933 |     5.2580e+04 |    0.998 |   2.996e-07 |      1.472e-07 |       1.288e-05 |      9.584e-05
-    0.0100 |   49.776 |     9.2591e+04 |    1.000 |   8.044e-09 |      3.952e-09 |       3.328e-07 |      2.481e-06
-    0.0500 |  248.882 |     3.5693e+04 |    1.000 |   6.389e-11 |      3.139e-11 |       2.511e-09 |      1.875e-08
-    0.1000 |  497.764 |     1.2801e+04 |    1.000 |   7.961e-12 |      3.911e-12 |       3.061e-10 |      2.288e-09
-    0.1500 |  746.647 |     6.0568e+03 |    1.000 |   2.355e-12 |      1.157e-12 |       8.936e-11 |      6.683e-10
-Asymptotic log-slopes d ln(Delta P_gg^(l=0)) / d ln k (for k^-3 WDW):
-  k=1e-5 Mpc^-1 (k << calH):        slope = -6.0356 (exact ns - 7 = -6.0351)
-  k=2e-3 Mpc^-1 (calH < k < k_eq):  slope = -2.1761 (pure super-eq ns - 3 = -2.0351)
-
-==============================================================================
+================================================================================
 MODULE 5: 1-LOOP SPT NONLINEAR MODE-COUPLING SPILLOVER & BIAS SENSITIVITY
-==============================================================================
-Verified exact SPT separate-universe kernel C_SU(n) = 2519/2205 - (23/42)n + (1/10)n^2 to < 1e-5!
-1-Loop SPT spillover at z = 1.0 (unit A_WDW = 1 at k_bar = 0.05 Mpc^-1):
+================================================================================
+Verified exact separate-universe kernel C_SU(n) = 2519/2205 - (23/42)n + (1/10)n^2 to < 1e-5.
 k [Mpc^-1] |  P1l/Plin | dP1l/dPlin(p=3) | dP1l/dPlin(4-ns) | dP1l/Plin(NW) | C_SU*dSigL^2
-    0.0030 |   -0.0001 |         -0.0001 |          -0.0001 |      -0.63970 |     +0.05190
     0.0100 |   -0.0014 |         +0.0001 |          +0.0002 |      +0.01317 |     +0.20393
-    0.0300 |   -0.0052 |         +0.1553 |          +0.1666 |      +0.66715 |     +0.64774
     0.0500 |   -0.0065 |         +0.7243 |          +0.7819 |      +0.92927 |     +0.89607
-    0.0800 |   +0.0256 |         +4.9025 |          +5.3427 |      +1.16409 |     +1.12790
     0.1000 |   +0.0458 |         +9.4992 |         +10.4364 |      +1.26282 |     +1.22826
     0.1500 |   +0.1756 |        +50.0787 |         +55.8870 |      +1.41121 |     +1.38430
     0.2000 |   +0.3267 |       +111.1418 |        +124.8891 |      +1.49198 |     +1.47239
+IR convergence (p = 3   , k=0.10, z=1): 1e-5->+9.4992, 1e-6->+9.5075 (shift=0.088%)
+IR convergence (p = 4-ns, k=0.10, z=1): 1e-5->+10.4364, 1e-6->+10.4483 (shift=0.114%)
+Crossover scale (BAO, p=3) z=0.00: k_cross = 0.0393 Mpc^-1
+Crossover scale (BAO, p=3) z=1.00: k_cross = 0.0540 Mpc^-1
+Crossover scale (BAO, p=3) z=1.65: k_cross = 0.0593 Mpc^-1
+1-loop bias sensitivity z=1.00, k=0.10: mm=+9.50, b2d=-5.55, bs2d=+0.08, tot(kdep/sub)=+5.11/-2.91 (dP_WN=8.71e+03)
+1-loop bias sensitivity z=1.65, k=0.10: mm=+5.69, b2d=-0.90, bs2d=+0.07, tot(kdep/sub)=+4.92/+3.65 (dP_WN=1.40e+03)
 
-IR-cutoff convergence check at k = 0.10 Mpc^-1, z = 1.0:
-  p = 3 (ns-1 > -1)       : k_ir=1e-4 -> +9.42190, 1e-5 -> +9.49916, 1e-6 -> +9.50754 (shift 1e-5..1e-6: 0.088%)
-  p = 4-ns (2ns-2 > -1)   : k_ir=1e-4 -> +10.33526, 1e-5 -> +10.43640, 1e-6 -> +10.44828 (shift 1e-5..1e-6: 0.114%)
+================================================================================
+MODULE 6: MULTI-TRACER NO-GO, UPDATED 3D FISHER BOUNDS, & CMB QUADRUPOLE
+================================================================================
+Seljak 2-tracer no-go (n*P_m=1e10): sigma_2tr(A_WDW)=1.414213 (CV floor sqrt(2)=1.414214), sigma_2tr(f_NL)=2.236e-05
 
-Crossover scale k_cross(z) where Delta P_1loop_mm = Delta P_lin_mm (smooth NW & full BAO, p=3):
-  z=0.00 (D_MD=0.7871): k_cross(NW) = 0.0387 Mpc^-1, k_cross(BAO) = 0.0393 Mpc^-1
-  z=1.00 (D_MD=0.4779): k_cross(NW) = 0.0510 Mpc^-1, k_cross(BAO) = 0.0540 Mpc^-1
-  z=1.20 (D_MD=0.4390): k_cross(NW) = 0.0535 Mpc^-1, k_cross(BAO) = 0.0558 Mpc^-1
-  z=1.40 (D_MD=0.4055): k_cross(NW) = 0.0560 Mpc^-1, k_cross(BAO) = 0.0574 Mpc^-1
-  z=1.65 (D_MD=0.3697): k_cross(NW) = 0.0590 Mpc^-1, k_cross(BAO) = 0.0593 Mpc^-1
+3D Fisher 1-sigma sensitivity on A_WDW (k_*=0.05, k_max=0.10 Mpc^-1):
+  Euclid per-bin  (p=3 / p=4-ns): sigma_marg = 2.3173e-05 / 2.0884e-05
+  Euclid global   (p=3 / p=4-ns): sigma_marg = 1.2535e-05 / 1.1135e-05 (k_min=1.2047e-03)
+  CVL z<3 (1159 Gpc^3, p=3/4-ns): sigma_marg = 1.1846e-06 / 1.0258e-06 (analytic 1p p=3: 1.1832e-06)
 
-Quadratic & tidal 1-loop bias sensitivity (Lazeyras+16 b2(b1) & co-evolution b_s2 = -4/7(b1-1)):
-  Euclid z=1.00: b1=1.46, b2=-0.712, b_s2=-0.263
-    k=0.05 Mpc^-1: mm_1l= +0.72, b2d= -0.48, bs2d=+0.02, quad(kdep/sub)=+0.13/ -0.23 => tot(kdep/sub)= +0.40/ +0.04 (dP_WN=8.71e+03)
-    k=0.10 Mpc^-1: mm_1l= +9.50, b2d= -5.55, bs2d=+0.08, quad(kdep/sub)=+1.08/ -6.94 => tot(kdep/sub)= +5.11/ -2.91 (dP_WN=8.71e+03)
-    k=0.15 Mpc^-1: mm_1l=+50.08, b2d=-19.89, bs2d=+0.19, quad(kdep/sub)=+3.73/-53.44 => tot(kdep/sub)=+34.11/-23.07 (dP_WN=8.71e+03)
-  Euclid z=1.65: b1=1.90, b2=-0.251, b_s2=-0.514
-    k=0.05 Mpc^-1: mm_1l= +0.43, b2d= -0.08, bs2d=+0.02, quad(kdep/sub)=+0.01/ -0.05 => tot(kdep/sub)= +0.39/ +0.33 (dP_WN=1.40e+03)
-    k=0.10 Mpc^-1: mm_1l= +5.69, b2d= -0.90, bs2d=+0.07, quad(kdep/sub)=+0.06/ -1.21 => tot(kdep/sub)= +4.92/ +3.65 (dP_WN=1.40e+03)
-    k=0.15 Mpc^-1: mm_1l=+29.97, b2d= -3.23, bs2d=+0.17, quad(kdep/sub)=+0.22/ -8.84 => tot(kdep/sub)=+27.14/+18.07 (dP_WN=1.40e+03)
+Updated 2-sigma upper bounds on fiducial IR box scale k_bar_max [Mpc^-1] (L_min = 1/k_bar_max [Mpc]):
+  -- Euclid per-bin marg --
+     BKK-2 (BK18, p=3)                    : |A|=6.371e-11, SNR(k_* )=2.749e-06, k_bar_max=4.4968 Mpc^-1 (L_min=0.22 Mpc)
+     BKK-2 (Starobinsky, p=3)             : |A|=6.494e-12, SNR(k_* )=2.802e-07, k_bar_max=9.6264 Mpc^-1 (L_min=0.10 Mpc)
+     Unitary zeta-basis (BK18, p=3)       : |A|=4.428e-11, SNR(k_* )=1.911e-06, k_bar_max=5.0764 Mpc^-1 (L_min=0.20 Mpc)
+     Unitary zeta-basis (Staro, p=3)      : |A|=4.455e-12, SNR(k_* )=1.923e-07, k_bar_max=10.9150 Mpc^-1 (L_min=0.09 Mpc)
+     Unitary v hor. xi=1 (BK18, p=3)      : |A|=3.076e-11, SNR(k_* )=1.327e-06, k_bar_max=5.7321 Mpc^-1 (L_min=0.17 Mpc)
+     Unitary v eps=0.01 (Staro, p=4-ns)   : |A|=4.561e-09, SNR(k_* )=2.184e-04, k_bar_max=1.0461 Mpc^-1 (L_min=0.96 Mpc)
+     Unitary v eps=0.10 (Staro, p=4-ns)   : |A|=1.963e-08, SNR(k_* )=9.399e-04, k_bar_max=0.6431 Mpc^-1 (L_min=1.55 Mpc)
+     Unitary v eps=1 BKK (Staro, p=4-ns)  : |A|=1.402e-07, SNR(k_* )=6.715e-03, k_bar_max=0.3339 Mpc^-1 (L_min=2.99 Mpc)
+     Unitary v eps=1 a-cl (Staro, p=4-ns) : |A|=1.178e-07, SNR(k_* )=5.640e-03, k_bar_max=0.3539 Mpc^-1 (L_min=2.83 Mpc)
+     Unitary v eps=1 BKK (BK18, p=4-ns)   : |A|=1.430e-07, SNR(k_* )=6.847e-03, k_bar_max=0.3317 Mpc^-1 (L_min=3.01 Mpc)
+     Unitary v eps=1 a-cl (BK18, p=4-ns)  : |A|=1.257e-07, SNR(k_* )=6.018e-03, k_bar_max=0.3463 Mpc^-1 (L_min=2.89 Mpc)
+  -- Euclid global marg --
+     BKK-2 (BK18, p=3)                    : |A|=6.371e-11, SNR(k_* )=5.083e-06, k_bar_max=3.6640 Mpc^-1 (L_min=0.27 Mpc)
+     BKK-2 (Starobinsky, p=3)             : |A|=6.494e-12, SNR(k_* )=5.181e-07, k_bar_max=7.8436 Mpc^-1 (L_min=0.13 Mpc)
+     Unitary zeta-basis (BK18, p=3)       : |A|=4.428e-11, SNR(k_* )=3.533e-06, k_bar_max=4.1362 Mpc^-1 (L_min=0.24 Mpc)
+     Unitary zeta-basis (Staro, p=3)      : |A|=4.455e-12, SNR(k_* )=3.554e-07, k_bar_max=8.8935 Mpc^-1 (L_min=0.11 Mpc)
+     Unitary v hor. xi=1 (BK18, p=3)      : |A|=3.076e-11, SNR(k_* )=2.454e-06, k_bar_max=4.6705 Mpc^-1 (L_min=0.21 Mpc)
+     Unitary v eps=0.01 (Staro, p=4-ns)   : |A|=4.561e-09, SNR(k_* )=4.096e-04, k_bar_max=0.8482 Mpc^-1 (L_min=1.18 Mpc)
+     Unitary v eps=0.10 (Staro, p=4-ns)   : |A|=1.963e-08, SNR(k_* )=1.763e-03, k_bar_max=0.5215 Mpc^-1 (L_min=1.92 Mpc)
+     Unitary v eps=1 BKK (Staro, p=4-ns)  : |A|=1.402e-07, SNR(k_* )=1.259e-02, k_bar_max=0.2708 Mpc^-1 (L_min=3.69 Mpc)
+     Unitary v eps=1 a-cl (Staro, p=4-ns) : |A|=1.178e-07, SNR(k_* )=1.058e-02, k_bar_max=0.2870 Mpc^-1 (L_min=3.48 Mpc)
+     Unitary v eps=1 BKK (BK18, p=4-ns)   : |A|=1.430e-07, SNR(k_* )=1.284e-02, k_bar_max=0.2690 Mpc^-1 (L_min=3.72 Mpc)
+     Unitary v eps=1 a-cl (BK18, p=4-ns)  : |A|=1.257e-07, SNR(k_* )=1.129e-02, k_bar_max=0.2808 Mpc^-1 (L_min=3.56 Mpc)
+  -- Full-sky CVL z<3 --
+     BKK-2 (BK18, p=3)                    : |A|=6.371e-11, SNR(k_* )=5.378e-05, k_bar_max=1.6689 Mpc^-1 (L_min=0.60 Mpc)
+     BKK-2 (Starobinsky, p=3)             : |A|=6.494e-12, SNR(k_* )=5.482e-06, k_bar_max=3.5727 Mpc^-1 (L_min=0.28 Mpc)
+     Unitary zeta-basis (BK18, p=3)       : |A|=4.428e-11, SNR(k_* )=3.738e-05, k_bar_max=1.8840 Mpc^-1 (L_min=0.53 Mpc)
+     Unitary zeta-basis (Staro, p=3)      : |A|=4.455e-12, SNR(k_* )=3.761e-06, k_bar_max=4.0509 Mpc^-1 (L_min=0.25 Mpc)
+     Unitary v hor. xi=1 (BK18, p=3)      : |A|=3.076e-11, SNR(k_* )=2.597e-05, k_bar_max=2.1274 Mpc^-1 (L_min=0.47 Mpc)
+     Unitary v eps=0.01 (Staro, p=4-ns)   : |A|=4.561e-09, SNR(k_* )=4.446e-03, k_bar_max=0.3831 Mpc^-1 (L_min=2.61 Mpc)
+     Unitary v eps=0.10 (Staro, p=4-ns)   : |A|=1.963e-08, SNR(k_* )=1.914e-02, k_bar_max=0.2355 Mpc^-1 (L_min=4.25 Mpc)
+     Unitary v eps=1 BKK (Staro, p=4-ns)  : |A|=1.402e-07, SNR(k_* )=1.367e-01, k_bar_max=0.1223 Mpc^-1 (L_min=8.18 Mpc)
+     Unitary v eps=1 a-cl (Staro, p=4-ns) : |A|=1.178e-07, SNR(k_* )=1.148e-01, k_bar_max=0.1296 Mpc^-1 (L_min=7.72 Mpc)
+     Unitary v eps=1 BKK (BK18, p=4-ns)   : |A|=1.430e-07, SNR(k_* )=1.394e-01, k_bar_max=0.1215 Mpc^-1 (L_min=8.23 Mpc)
+     Unitary v eps=1 a-cl (BK18, p=4-ns)  : |A|=1.257e-07, SNR(k_* )=1.225e-01, k_bar_max=0.1268 Mpc^-1 (L_min=7.88 Mpc)
 
-==============================================================================
-MODULE 6: MULTI-TRACER NO-GO PROOF, 3D FISHER FORECASTS, & CMB CORRECTION
-==============================================================================
-Seljak (2009) 2-tracer single-mode error test (b_a=2, b_b=1, P_m=1e4, r_ab=1):
-  n*P_m =  1.0e+00: sigma_2tr(A_WDW) = 1.697056 (CV floor sqrt(2)=1.414214), sigma_2tr(f_NL) = 1.603567e+00 (-> 0!)
-  n*P_m =  1.0e+02: sigma_2tr(A_WDW) = 1.417042 (CV floor sqrt(2)=1.414214), sigma_2tr(f_NL) = 2.220643e-01 (-> 0!)
-  n*P_m =  1.0e+04: sigma_2tr(A_WDW) = 1.414242 (CV floor sqrt(2)=1.414214), sigma_2tr(f_NL) = 2.235911e-02 (-> 0!)
-  n*P_m =  1.0e+08: sigma_2tr(A_WDW) = 1.414214 (CV floor sqrt(2)=1.414214), sigma_2tr(f_NL) = 2.236068e-04 (-> 0!)
+CMB Sachs-Wolfe Quadrupole (chi_rec = 13894.11 Mpc, distance-cubed correction = 7819.8x, CV_2 = 0.6325):
+  I_2(-3)/I_2(0) = 4pi/105 = 0.11967972; tilted I_2(ns-4)/I_2(ns-1) = 0.12495956
+  Published BKK-2/CKM23 (700 Mpc, kH2=1.7e-10):   dC2/C2 = 8.723e-07 -> Corrected (13894 Mpc): 6.821e-03
+  BKK-2 (BK18, p=3)                    : dC2/C2(k_*)=+2.556e-03, dC2/C2(1/eta_0)=+7.181e-12, k_bar_max(2CV)=0.3955 Mpc^-1 (L_min=2.53 Mpc)
+  Unitary zeta-basis (BK18, p=3)       : dC2/C2(k_*)=-1.777e-03, dC2/C2(1/eta_0)=-4.991e-12, k_bar_max(2CV)=0.4464 Mpc^-1 (L_min=2.24 Mpc)
+  Unitary zeta-basis (Staro, p=3)      : dC2/C2(k_*)=-1.788e-04, dC2/C2(1/eta_0)=-5.021e-13, k_bar_max(2CV)=0.9599 Mpc^-1 (L_min=1.04 Mpc)
+  Unitary v eps=0.01 (Staro, p=4-ns)   : dC2/C2(k_*)=+2.404e-01, dC2/C2(1/eta_0)=+6.754e-10, k_bar_max(2CV)=0.0870 Mpc^-1 (L_min=11.50 Mpc)
+  Unitary v eps=0.10 (Staro, p=4-ns)   : dC2/C2(k_*)=+1.035e+00, dC2/C2(1/eta_0)=+2.907e-09, k_bar_max(2CV)=0.0535 Mpc^-1 (L_min=18.70 Mpc)
+  Unitary v eps=1 BKK (Staro, p=4-ns)  : dC2/C2(k_*)=+7.392e+00, dC2/C2(1/eta_0)=+2.076e-08, k_bar_max(2CV)=0.0278 Mpc^-1 (L_min=36.02 Mpc)
+  Unitary v eps=1 a-cl (Staro, p=4-ns) : dC2/C2(k_*)=+6.209e+00, dC2/C2(1/eta_0)=+1.744e-08, k_bar_max(2CV)=0.0294 Mpc^-1 (L_min=33.99 Mpc)
+  Unitary v eps=1 BKK (BK18, p=4-ns)   : dC2/C2(k_*)=+7.538e+00, dC2/C2(1/eta_0)=+2.117e-08, k_bar_max(2CV)=0.0276 Mpc^-1 (L_min=36.26 Mpc)
+  Unitary v eps=1 a-cl (BK18, p=4-ns)  : dC2/C2(k_*)=+6.625e+00, dC2/C2(1/eta_0)=+1.861e-08, k_bar_max(2CV)=0.0288 Mpc^-1 (L_min=34.73 Mpc)
 
-3D Galaxy Survey 1-sigma Fisher Sensitivity on A_WDW (defined at k_* = 0.05 Mpc^-1):
-  Euclid H-alpha (per-bin k_min, p=3):    sigma_1p = 2.2819e-05, sigma_marg = 2.3173e-05
-  Euclid H-alpha (global k_min=1.2047e-03, p=3): sigma_1p = 1.2452e-05, sigma_marg = 1.2535e-05
-  Euclid H-alpha (per-bin k_min, p=4-ns): sigma_1p = 2.0585e-05, sigma_marg = 2.0884e-05
-  Euclid H-alpha (global k_min,  p=4-ns): sigma_1p = 1.1066e-05, sigma_marg = 1.1135e-05
-  Full-sky CVL z<3 (V=1158.9 Gpc^3, k_min=5.9818e-04, p=3): sigma_1p = 1.1832e-06 (analytic 1.1832e-06), sigma_marg = 1.1846e-06
-  Full-sky CVL z<3 (p=4-ns):              sigma_1p = 1.0248e-06, sigma_marg = 1.0258e-06
-
-Implied 2-sigma upper bounds on fiducial IR scale k_bar_max [Mpc^-1] (and minimum box L_min = 1/k_bar_max [Mpc]):
-  -- Euclid H-alpha (per-bin marg) --
-     BKK-2 (BK18 r=0.036, p=3)     : A(k_*)=6.389e-11, SNR(k_bar=k_*)=2.757e-06, k_bar_max(2sig)=4.493 Mpc^-1 (L_min=0.223 Mpc)
-     BKK-2 (Starobinsky, p=3)      : A(k_*)=7.078e-12, SNR(k_bar=k_*)=3.055e-07, k_bar_max(2sig)=9.354 Mpc^-1 (L_min=0.107 Mpc)
-     Unitary hor. (BK18, p=3)      : A(k_*)=3.139e-11, SNR(k_bar=k_*)=1.355e-06, k_bar_max(2sig)=5.694 Mpc^-1 (L_min=0.176 Mpc)
-     Unitary N*=55 (BK18, p=4-ns)  : A(k_*)=1.875e-08, SNR(k_bar=k_*)=8.981e-04, k_bar_max(2sig)=0.653 Mpc^-1 (L_min=1.532 Mpc)
-     Unitary N*=55 (Staro, p=4-ns) : A(k_*)=2.511e-09, SNR(k_bar=k_*)=1.202e-04, k_bar_max(2sig)=1.276 Mpc^-1 (L_min=0.783 Mpc)
-  -- Euclid H-alpha (global marg) --
-     BKK-2 (BK18 r=0.036, p=3)     : A(k_*)=6.389e-11, SNR(k_bar=k_*)=5.097e-06, k_bar_max(2sig)=3.661 Mpc^-1 (L_min=0.273 Mpc)
-     BKK-2 (Starobinsky, p=3)      : A(k_*)=7.078e-12, SNR(k_bar=k_*)=5.647e-07, k_bar_max(2sig)=7.622 Mpc^-1 (L_min=0.131 Mpc)
-     Unitary hor. (BK18, p=3)      : A(k_*)=3.139e-11, SNR(k_bar=k_*)=2.504e-06, k_bar_max(2sig)=4.639 Mpc^-1 (L_min=0.216 Mpc)
-     Unitary N*=55 (BK18, p=4-ns)  : A(k_*)=1.875e-08, SNR(k_bar=k_*)=1.684e-03, k_bar_max(2sig)=0.529 Mpc^-1 (L_min=1.889 Mpc)
-     Unitary N*=55 (Staro, p=4-ns) : A(k_*)=2.511e-09, SNR(k_bar=k_*)=2.255e-04, k_bar_max(2sig)=1.035 Mpc^-1 (L_min=0.966 Mpc)
-  -- Full-sky CVL z<3 (marg) --
-     BKK-2 (BK18 r=0.036, p=3)     : A(k_*)=6.389e-11, SNR(k_bar=k_*)=5.393e-05, k_bar_max(2sig)=1.667 Mpc^-1 (L_min=0.600 Mpc)
-     BKK-2 (Starobinsky, p=3)      : A(k_*)=7.078e-12, SNR(k_bar=k_*)=5.975e-06, k_bar_max(2sig)=3.472 Mpc^-1 (L_min=0.288 Mpc)
-     Unitary hor. (BK18, p=3)      : A(k_*)=3.139e-11, SNR(k_bar=k_*)=2.650e-05, k_bar_max(2sig)=2.113 Mpc^-1 (L_min=0.473 Mpc)
-     Unitary N*=55 (BK18, p=4-ns)  : A(k_*)=1.875e-08, SNR(k_bar=k_*)=1.828e-02, k_bar_max(2sig)=0.239 Mpc^-1 (L_min=4.182 Mpc)
-     Unitary N*=55 (Staro, p=4-ns) : A(k_*)=2.511e-09, SNR(k_bar=k_*)=2.448e-03, k_bar_max(2sig)=0.467 Mpc^-1 (L_min=2.139 Mpc)
-
-CMB Sachs-Wolfe Multipole Verification & Correction of BKK-2 Eq. (120) / CKM23 Eq. (115)-(116):
-Exact Sachs-Wolfe ratio I_2(-3)/I_2(0) = 4*pi/105 = 0.11967972 (BKK-2/CKM23: 0.12)
-Tilted Sachs-Wolfe ratio I_2(ns-4)/I_2(ns-1) = 0.12495956 (with ns=0.9649)
-Distance-cubed error factor (chi_rec / 700 Mpc)^3 = (13894.1/700)^3 = 7819.8
-  Published BKK-2/CKM23 (D=700 Mpc, kH2=1.7e-10, c=1, k_bar=k_*):     dC2/C2 = 8.723e-07 (pub: 8.8e-7)
-  Corrected D=13894 Mpc (same kH2=1.7e-10, c=1, k_bar=k_*):           dC2/C2 = 6.821e-03
-  Corrected D + BK18 + BKK-2 (k_bar=k_*, p=3):                        dC2/C2 = 2.564e-03
-  Corrected D + BK18 + Unitary N*=55 (k_bar=k_*, p=3):                dC2/C2 = 7.526e-01
-  Corrected D + BK18 + Unitary N*=55 (k_bar=k_*, exact p=4-ns):       dC2/C2 = 9.886e-01 (vs CV=0.632!)
-  Corrected D + Starobinsky + Unitary N*=55 (k_bar=k_*, p=4-ns):      dC2/C2 = 1.324e-01
-  Physical IR cutoff k_bar=1/eta_0 + BK18 + Unitary N*=55 (p=4-ns):   dC2/C2 = 2.777e-09
-  CMB quadrupole (2*CV) k_bar_max [BKK-2 (BK18, p=3)             ]: 0.3951 Mpc^-1 (L_min=2.53 Mpc)
-  CMB quadrupole (2*CV) k_bar_max [Unitary N*=55 (BK18, p=4-ns)  ]: 0.0543 Mpc^-1 (L_min=18.42 Mpc)
-  CMB quadrupole (2*CV) k_bar_max [Unitary N*=55 (Staro, p=4-ns) ]: 0.1061 Mpc^-1 (L_min=9.42 Mpc)
-
-ALL ASSERTIONS PASSED CLEANLY in 7.21 s.
+ALL ASSERTIONS PASSED CLEANLY in 11.98 s.

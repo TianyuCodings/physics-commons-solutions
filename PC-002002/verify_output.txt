@@ -1,55 +1,84 @@
 ============================================================================
-MODULE 1: EXACT FINITE-B0 CANONICAL NULL & THINNING INVARIANCE (THMS 1-2)
+MODULE 1: FINITE-B0 NULL, THINNING, PGV nu_dyn & LI-SHI-DU COMPARISON
 ============================================================================
-Exact finite-B0=52 inhomogeneous ideal HRG (eps_A*q_A=0.2736, eps_B*q_B=0.3916):
+1A. Exact finite-B0=52 inhomogeneous ideal HRG (eps_A*q_A=0.2736, eps_B*q_B=0.3916):
   <N_A>_ce = 5.520872, <N_B>_ce = 7.200652
   Contrast T_pq : D2=-2.357e-14, D3=-3.720e-14, M3=-1.319e-13, D4=-3.287e-13, M4=+7.814e-13
   Single-window : c2=-7.97053e-03, c3=+1.62206e-04, c4=-5.17662e-06
-Bin-dependent thinning invariance (correlated 1..4-body clusters):
-  Ref (1.0, 1.0)       : D2=+5.60264e-02, D3=-1.68096e-04, M3=+3.25690e-03, D4=+2.39119e-04, M4=+1.37721e-04
-  Max |diff| at (0.2736, 0.3916): 7.927e-14
+1B. Credit & comparison with PGV nu_dyn (nucl-ex/0204011 Eq. 14) and Li-Shi-Du (2609.01859):
+  Ideal CE: R_AA=-7.97053e-03, R_BB=-7.97053e-03, R_AB=-7.97053e-03 (non-zero; needs 4pi subtraction in S_11)
+  nu_dyn = R_AA + R_BB - 2*R_AB = +6.174e-14 == D2 (-2.357e-14), diff=8.53e-14
+  With v2=0.06750 volume fluctuation: R_AB shifts to +5.95295e-02 (>0), while D2=nu_dyn stays -2.357e-14
+1C. Bin-dependent thinning invariance (correlated 1..4-body clusters):
+  Ref (1.0, 1.0)       : D2=nu_dyn=+5.60264e-02, D3=-1.68096e-04, M3=+3.25690e-03, D4=+2.39119e-04, M4=+1.37721e-04
+  Max |diff| at (0.2736, 0.3916): 7.927e-14 (|nu_dyn - D2| = 1.12e-15)
   [PASS] Module 1 verified.
 
 ============================================================================
-MODULE 2: EXACT VOLUME-FLUCTUATION IMMUNITY THEOREM (THEOREM 3)
+MODULE 2: VOLUME-FLUCTUATION IMMUNITY (THM 3, S_4) & SHAPE / BUTTERFLY MODES
 ============================================================================
-Skewed non-Gaussian volume distribution (<V>=1): v2=0.06750, v3=+0.00858, v4=+0.00083
+2A. Skewed non-Gaussian volume distribution (<V>=1): v2=0.06750, v3=+0.00858, v4=+0.00083
   |D2_vol - D2_fix|                         = 4.753e-15  (STRICTLY STRONGLY INTENSIVE)
   |D3_vol - D3_fix|                         = 5.922e-15  (STRICTLY STRONGLY INTENSIVE)
+  |S4_vol - S4_fix| (S4 = D4 - 3*D2*M3)     = 4.808e-13  (STRICTLY STRONGLY INTENSIVE!)
   |M3_vol - (M3_fix + v2*D2)|               = 1.187e-14  (ZERO v3 contamination)
   |D4_vol - (D4_fix + 3*v2*D2^2)|           = 4.821e-13  (ZERO v3, v4 contamination)
   |M4_vol - exact_v2v3_formula|             = 5.063e-14  (ZERO v4 contamination)
   Single-window contamination: c2 +0.0332->+0.1007, c3 +0.0013->+0.0166, c4 +0.0000->+0.0031
-  Projectile-target tilt (sigma_dA=0.025, alpha=0.5, y2=0.6):
-    IO parity-even bins: D2_tilt = 0 identically; FB bins: D2_tilt = +5.62e-05
+
+2B. Longitudinal source-shape fluctuations (Bzdak & Teaney, arXiv:1210.1965):
+  Two-state +/-5% butterfly (conditionally Poisson IO bins):
+    D2 = +0.010000 (exact 4*delta^2 = +0.010000), D3 = +1.29e-16, M3 = +1.11e-16
+    D4 = -2.000000e-04 (exact -2*(2*delta)^4 = -2.000e-04), S4 = -2.000000e-04 (breaks Thm 4 4th-order null!)
+    Nested-window surrogate (fA=0.4, fB=0.6): dc2 = +0.002400 (>0)
+  Bzdak-Teaney Chebyshev parity complementarity (Y=2.0, y1=0.3, y2=0.6, sig_a=(0.1,0.08,0.05)):
+    IO(0.3, 0.6): a0 & a1 cancel identically; butterfly a2 gives D2 = +2.02500e-05 (>0)
+    FB(0, 0.6)  : a0 & a2 (butterfly) cancel identically; tilt a1 gives D2 = +5.76000e-04 (>0)
+    Participant tilt benchmark (sig_dA=0.025, alpha=0.5, y2=0.6): IO=0, FB=+5.625e-05
+  Law-of-total-covariance check (correlated clusters + volume + butterfly):
+    Exact D2 = +1.055913e-02, <D2_cond(mu)> + Var(shape) = +1.055913e-02 (diff=6.75e-15)
+    Naive <D2|S> + Var(shape) = +1.038635e-02 (Jensen mismatch = -1.728e-04)
   [PASS] Module 2 verified.
 
 ============================================================================
-MODULE 3: SAM-3.0 TWO-BODY RESOLUTION, EXACT FINITE-B0 DIMER & MULTI-CHARGE
+MODULE 3: RESTRICTED THM 4, VOLUME-IMMUNE S_4, FB PARITY & EXACT FINITE-B0
 ============================================================================
-3A. Exact SAM-3.0 identities under two-body-only (gamma1=1.35, dhat3=dhat4=0, inhomog w_+):
+3A. Restricted Theorem 4 (fixed volume, global B cons, uniform gamma1=1.35, dhat3=dhat4=0):
   h_XB = -2.082e-17, D2_ce = +5.680402e-03 (D2_gce = +5.680402e-03)
   D3_ce = +6.006e-21 (vs single-window fake c3(Y) = +3.09471e-04)
   M3_ce + (2/kB2_bar)*D2_ce = -2.711e-20
   D4_ce + 12*D2_ce^2/kB2    = +0.000e+00
 
+3A-vol. Theorems 3 + 4 combined (extensive non-Gaussian volume fluctuations, v2=0.06750):
+  M3_vol + 2*D2/kB2_bar = +3.834515e-04 vs v2*D2     = +3.834515e-04 (diff=4.33e-15)
+  D4_vol + 12*D2^2/kB2  = +6.534476e-06 vs 3*v2*D2^2 = +6.534476e-06 (diff=2.81e-13)
+  Volume-free gamma1 from D2_vol: 1.350000000000 (exact 1.350000000000) -> kB2(V=1)=118.125000 (exact 118.125000)
+  Volume-immune S4 = D4 - 3*D2*M3: S4_vol + (12/kB2 - 6/kB2_bar)*D2^2 = +2.812e-13 (EXACT NULL!)
+
+3A-sym. Parity-symmetric FB vs asymmetric bins WITH genuine 3- & 4-body correlations + vol fluct:
+  Symmetric FB (d3,d4!=0, +vol): D3 = +2.60e-16 (IDENTICALLY 0 BY PARITY!), S4 null resid = -4.72182e-06 (analytic diff=3.99e-13)
+  Asymmetric   (d3,d4!=0, +vol): D3 = -1.71848e-06 (NONZERO), S4 null resid = -1.05067e-05 (analytic diff=4.13e-13)
+
 3B. Exact finite-B0=240 dimer+monomer canonical Fourier benchmark (NO saddle approx):
   D2 (GCE-norm): GCE=+1.039284e-03, SAM3(LO+NLO)=+1.037060e-03, EXACT_CE=+1.037059e-03 (rel err=8.09e-07)
   D2 (CE-norm) : EXACT_CE=+1.038045e-03 (retention=99.88% of GCE)
-  D3 (CE-norm) : SAM3_LO=0, EXACT_CE=-3.830e-14 vs single-window c3(A)=+1.176e-05 (ratio=3.26e-09)
-  D4 (CE-norm) : SAM3_LO=-2.97962e-08, EXACT_CE=-2.97248e-08, residual |D4+12*D2^2/kB2|=4.136e-13 (ratio to |c4(A)|=6.30e-06)
+  D3 (CE-norm) : SAM3_LO=0, EXACT_CE=+4.425e-15 vs single-window c3(A)=+1.176e-05 (ratio=3.76e-10)
+  D4 (CE-norm) : SAM3_LO=-2.97962e-08, EXACT_CE=-2.97259e-08, residual |D4+12*D2^2/kB2|=7.267e-13 (ratio to |c4(A)|=1.11e-05)
+  + Discrete skewed vol (V in {0.8,1.3}, v2=0.060, B0 in {192,312}):
+    D4+12*D2^2/kB2 = +1.94798e-07 vs 3*v2*D2^2 = +1.93957e-07
+    S4 = -1.08076e-08 vs SAM3_LO = -1.11469e-08; |resid| = 3.393e-10 (1.75e-03 of 3*v2*D2^2, 5.07e-08 of |c4(A)|)
 
 3C. Realistic 3+1D BES-II 19.6 GeV inhomogeneous gamma1(eta)=0.80+0.04*eta^2 + (B,E,Pz):
-  IO (0.3, 0.6) : hXB=-6.55e-03 | D2=-1.659e-04 (dE=-3.30e-06, dPz=-2.10e-37) | D3=-1.94e-08, M3+2D2/kB2b=-6.54e-08 | single c3=+1.97e-05
-  IO (0.5, 1.0) : hXB=-1.76e-02 | D2=-5.093e-04 (dE=-2.76e-05, dPz=-8.41e-37) | D3=-1.60e-07, M3+2D2/kB2b=-1.73e-07 | single c3=+1.64e-05
-  FB (0, 0.6)   : hXB=-1.11e-16 | D2=-9.103e-04 (dE=-4.93e-35, dPz=-9.96e-05) | D3=-1.81e-21, M3+2D2/kB2b=-2.82e-07 | single c3=+1.98e-05
-  FB (0, 1.0)   : hXB=+0.00e+00 | D2=-1.318e-03 (dE=-0.00e+00, dPz=-3.07e-04) | D3=+0.00e+00, M3+2D2/kB2b=-3.52e-07 | single c3=+1.65e-05
+  IO (0.3, 0.6) : hXB=-6.55e-03 | D2=-1.659e-04 (dE=-3.30e-06, dPz=-2.10e-37) | D3=-1.94e-08, D4+12D2^2/kB2=-3.83e-12, M3+2(hYB/kB2)D2=-1.40e-08 (unif=-6.54e-08) | c3=+1.97e-05
+  IO (0.5, 1.0) : hXB=-1.76e-02 | D2=-5.093e-04 (dE=-2.76e-05, dPz=-8.41e-37) | D3=-1.60e-07, D4+12D2^2/kB2=-8.55e-11, M3+2(hYB/kB2)D2=-3.77e-08 (unif=-1.73e-07) | c3=+1.64e-05
+  FB (0, 0.6)   : hXB=-1.11e-16 | D2=-9.103e-04 (dE=-4.93e-35, dPz=-9.96e-05) | D3=-1.81e-21, D4+12D2^2/kB2=+0.00e+00, M3+2(hYB/kB2)D2=+0.00e+00 (unif=-2.82e-07) | c3=+1.98e-05
+  FB (0, 1.0)   : hXB=+0.00e+00 | D2=-1.318e-03 (dE=-0.00e+00, dPz=-3.07e-04) | D3=+0.00e+00, D4+12D2^2/kB2=+0.00e+00, M3+2(hYB/kB2)D2=+0.00e+00 (unif=-3.52e-07) | c3=+1.65e-05
   [PASS] Module 3 verified.
 
 ============================================================================
-MODULE 4: DEFINITE-SIGN NON-CRITICAL SEPARATION (STOPPING & LOCAL V_c)
+MODULE 4: FIXED-SHAPE NON-CRITICAL BOUNDS (STOPPING & LOCAL V_c BREAKING)
 ============================================================================
-4A. Savchuk-Stashko (2612.10170) 3-window Nc-quark stopping + hadronic diffusion:
+4A. Savchuk-Stashko (2612.10170) 3-window Nc-quark stopping + hadronic diffusion (at fixed shape):
   [N_c = 1]
     rho=0.00 (a11=0.323): D2=+5.8224e-18 (exact=-0.0000e+00), D3=-8.048e-18, D4=-6.065e-17 | single-W c2=-2.959e-03, c3=+1.751e-05
     rho=0.50 (a11=0.366): D2=-1.9980e-15 (exact=-0.0000e+00), D3=-9.991e-15, D4=-8.036e-14 | single-W c2=-2.959e-03, c3=+1.751e-05
@@ -61,24 +90,24 @@ MODULE 4: DEFINITE-SIGN NON-CRITICAL SEPARATION (STOPPING & LOCAL V_c)
     rho=0.85 (a11=0.540): D2=-2.1780e-05 (exact=-2.1780e-05), D3=+9.939e-09, D4=-1.920e-11 | single-W c2=-3.376e-03, c3=+2.568e-05
     rho=0.95 (a11=0.717): D2=-2.8718e-04 (exact=-2.8718e-04), D3=+7.676e-07, D4=-5.724e-09 | single-W c2=-4.363e-03, c3=+4.745e-05
 
-4B. Translation-invariant phase-averaged local V_c conservation (L_tot=6.0, B_tot=340, N_pairs=24.4):
-  L_c=6.0 IO (0.3, 0.6) : D2=-2.217e-15, M3=-1.887e-15, D3=+7.85e-14, M4=-3.844e-14 | M3/D2=+0.0000, M4/D2=+0.00e+00
-  L_c=6.0 FB (0, 0.6)   : D2=+4.077e-16, M3=-4.940e-15, D3=+8.56e-14, M4=-3.833e-14 | M3/D2=+0.0000, M4/D2=+0.00e+00
-  L_c=3.0 IO (0.3, 0.6) : D2=-3.648e-05, M3=+1.738e-07, D3=-2.39e-14, M4=-1.789e-09 | M3/D2=-0.0048, M4/D2=+4.90e-05
-  L_c=3.0 FB (0, 0.6)   : D2=-6.285e-04, M3=+2.995e-06, D3=+1.86e-14, M4=-2.545e-08 | M3/D2=-0.0048, M4/D2=+4.05e-05
-  L_c=2.0 IO (0.3, 0.6) : D2=-8.724e-05, M3=+6.524e-07, D3=+8.80e-09, M4=-1.033e-08 | M3/D2=-0.0075, M4/D2=+1.18e-04
-  L_c=2.0 FB (0, 0.6)   : D2=-1.404e-03, M3=+9.977e-06, D3=-3.52e-12, M4=-1.261e-07 | M3/D2=-0.0071, M4/D2=+8.98e-05
-  L_c=1.5 IO (0.3, 0.6) : D2=-1.871e-04, M3=+1.966e-06, D3=+1.64e-07, M4=-4.058e-08 | M3/D2=-0.0105, M4/D2=+2.17e-04
-  L_c=1.5 FB (0, 0.6)   : D2=-2.332e-03, M3=+2.094e-05, D3=-5.15e-15, M4=-3.313e-07 | M3/D2=-0.0090, M4/D2=+1.42e-04
-  L_c=1.0 IO (0.3, 0.6) : D2=-4.684e-04, M3=+6.368e-06, D3=+1.28e-06, M4=-1.576e-07 | M3/D2=-0.0136, M4/D2=+3.37e-04
-  L_c=1.0 FB (0, 0.6)   : D2=-3.866e-03, M3=+4.268e-05, D3=+7.70e-15, M4=-8.154e-07 | M3/D2=-0.0110, M4/D2=+2.11e-04
+4B. Local V_c conservation in ideal HRG (L_tot=6.0, B_tot=340, N_pairs=24.4) & Thm 4 residuals:
+  L_c=6.0 IO (0.3, 0.6) : D2=-2.217e-15, D3=+7.85e-14, M3/D2=+0.0000, M4/D2=+0.00e+00 | Thm4 res: M3+2D2/kB=-1.90e-15, D4+12D2^2/kB=+7.20e-13, S4+6D2^2/kB=+7.20e-13
+  L_c=6.0 FB (0, 0.6)   : D2=+4.077e-16, D3=+8.56e-14, M3/D2=+0.0000, M4/D2=+0.00e+00 | Thm4 res: M3+2D2/kB=-4.94e-15, D4+12D2^2/kB=+7.19e-13, S4+6D2^2/kB=+7.19e-13
+  L_c=3.0 IO (0.3, 0.6) : D2=-3.648e-05, D3=-2.39e-14, M3/D2=-0.0048, M4/D2=+4.90e-05 | Thm4 res: M3+2D2/kB=-1.38e-08, D4+12D2^2/kB=-1.63e-12, S4+6D2^2/kB=-3.14e-12
+  L_c=3.0 FB (0, 0.6)   : D2=-6.285e-04, D3=+1.86e-14, M3/D2=-0.0048, M4/D2=+4.05e-05 | Thm4 res: M3+2D2/kB=-2.38e-07, D4+12D2^2/kB=-3.97e-09, S4+6D2^2/kB=-4.42e-09
+  L_c=2.0 IO (0.3, 0.6) : D2=-8.724e-05, D3=+8.80e-09, M3/D2=-0.0075, M4/D2=+1.18e-04 | Thm4 res: M3+2D2/kB=+2.04e-07, D4+12D2^2/kB=-1.82e-12, S4+6D2^2/kB=+5.15e-11
+  L_c=2.0 FB (0, 0.6)   : D2=-1.404e-03, D3=-3.52e-12, M3/D2=-0.0071, M4/D2=+8.98e-05 | Thm4 res: M3+2D2/kB=+2.75e-06, D4+12D2^2/kB=-2.13e-08, S4+6D2^2/kB=-9.69e-09
+  L_c=1.5 IO (0.3, 0.6) : D2=-1.871e-04, D3=+1.64e-07, M3/D2=-0.0105, M4/D2=+2.17e-04 | Thm4 res: M3+2D2/kB=+1.00e-06, D4+12D2^2/kB=-3.91e-10, S4+6D2^2/kB=+1.73e-10
+  L_c=1.5 FB (0, 0.6)   : D2=-2.332e-03, D3=-5.15e-15, M3/D2=-0.0090, M4/D2=+1.42e-04 | Thm4 res: M3+2D2/kB=+8.95e-06, D4+12D2^2/kB=-7.51e-08, S4+6D2^2/kB=-1.26e-08
+  L_c=1.0 IO (0.3, 0.6) : D2=-4.684e-04, D3=+1.28e-06, M3/D2=-0.0136, M4/D2=+3.37e-04 | Thm4 res: M3+2D2/kB=+3.96e-06, D4+12D2^2/kB=-8.11e-09, S4+6D2^2/kB=-2.55e-09
+  L_c=1.0 FB (0, 0.6)   : D2=-3.866e-03, D3=+7.70e-15, M3/D2=-0.0110, M4/D2=+2.11e-04 | Thm4 res: M3+2D2/kB=+2.28e-05, D4+12D2^2/kB=-3.06e-07, S4+6D2^2/kB=-4.18e-08
   [PASS] Module 4 verified.
 
 ============================================================================
 MODULE 5: NON-EQUILIBRIUM BAND-PASS UNMASKING (2606.02446 FICKIAN & MC)
 ============================================================================
 Fickian W4 equilibrium fixed-point check (T=0.125, mu=0.366 GeV):
-  Exact T^3*chi4 = +1.458048e-02; c_pp=1 fixed point = +1.458048e-02 (exact!); c_pp=3 (Eq.C.38 typo) = -1.285441e-02
+  Exact T^3*chi4 = +1.458048e-02; c_pp=1 fixed point = +1.458048e-02 (exact!); c_pp=3 (App.E.2 typo) = -1.285441e-02
 
 5A. Fickian W2 critical-excess enhancement (near mu=0.366 vs far mu=0.100, |y|<0.6, sigma_y=0.35):
   Single |y|<0.6 : far=0.8820, near=0.9906, near/far=1.123 (excess=+0.123)
@@ -143,7 +172,7 @@ MODULE 6: 3D ISING UNIVERSAL RATIO & 2-FIELD (eps, n) MAXENT FREEZE-OUT
   [PASS] Module 6 verified.
 
 ============================================================================
-MODULE 7: EXACT POISSON-NULL VARIANCES & STAR BES-II / iTPC / CBM SNR
+MODULE 7: EXACT POISSON-NULL VARIANCES (INC. S_4) & STAR BES-II / CBM SNR
 ============================================================================
 7A. Poisson-null std verification (300 trials x 20k events, muA=muB=20):
   D2 (T20)  : MC = 9.50317e-04, Exact = 1.00000e-03, ratio = 0.9503
@@ -151,6 +180,7 @@ MODULE 7: EXACT POISSON-NULL VARIANCES & STAR BES-II / iTPC / CBM SNR
   M3 (T21)  : MC = 1.67059e-04, Exact = 1.58114e-04, ratio = 1.0566
   D4 (T40)  : MC = 3.29895e-04, Exact = 3.46410e-04, ratio = 0.9523
   M4 (T22)  : MC = 3.36476e-05, Exact = 3.53553e-05, ratio = 0.9517
+  S4        : MC = 3.29882e-04, Exact = 3.46410e-04, ratio = 0.9523
 
 7B. Thermal-smearing geometric integrals J_pq (sigma_th=0.3932) & 3-sigma om_min:
   [IO (0.3, 0.6)] dA=0.60: J_D2=0.0939, J_D3=+0.01764, J_M3=0.0530, J_D4=0.0082, J_M4=0.0345
@@ -212,5 +242,5 @@ MODULE 8: PUBLISHED STAR BES-I (101356) & BES-II (159490) DATA ANALYSIS
   [PASS] Module 8 verified.
 
 ============================================================================
-ALL VERIFICATION CHECKS PASSED. (Total runtime: 5.40 s)
+ALL VERIFICATION CHECKS PASSED. (Total runtime: 5.65 s)
 ============================================================================

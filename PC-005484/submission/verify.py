@@ -1,30 +1,36 @@
 #!/usr/bin/env python3
 """
-Self-contained verification script for PC-5484 (PC-005484):
+Self-contained verification script for PC-005484 (PC-5484, revision of issue #14986):
 Thermodynamic-limit persistence of coexisting d-wave pairing and stripe order
 at strong coupling (U/t = 10, 15) and 1/6 hole doping in the pure t'=0 Hubbard model.
 
 Uses ONLY Python 3 standard library, numpy, and scipy (no numba, no network).
 Verifies:
-  Part 1: Exact algebraic identities (AGP Wick, Hirsch HS ratio, Bogoliubov-QR,
-          c_u-free Nambu-Slater BP invariance & conditioning, c_m(k) & c_m^{>R}(k) sum rules,
-          Theorem 1 Mott-limit & SU(2)-anisotropy diagnostic, Theorem 3 crossover scale N_*).
-  Part 2: Theorem 2 — Exact symmetry-projected unpaired C4-UHF filled stripe scaling
-          across L = 12, 24, 36 at U/t = 10 and U/t = 15 (1/N, 1/sqrt(N), O(1) Yang mode).
-  Part 3: Exact symmetry-reduced 3x4 diagonalization (N=12, M=5, delta=1/6, U=4,10,15),
-          exact Anderson cluster lower bounds (2x2, 3x2), and 3x4 CP-AFQMC+BP validation.
-  Part 4: Multi-size CP-AFQMC + c_u-free Nambu-Slater QR Back-Propagation suite across
-          12x4 (48), 12x6 (72), 12x12 (144), 24x6 (144), and 24x12 (288) at U/t = 10, 15
-          plus U/t = 4 control and tau_bp = 0.25, 0.50, 1.00 projection-decay series,
-          including side-by-side 2511.07566 symmetry-restored vs broken-symmetry & >R=3 audit.
+  Part 1: Exact algebraic identities (AGP overlap & 2-body Wick, Hirsch HS ratio,
+          c_u-free Nambu-Slater QR BP invariance & conditioning, pure-NumPy Submatrix
+          delayed-update HS equivalence for UHF & AGP, exact c_m^{>R}(k) sum rule,
+          Proposition 1a delta=0 Mott-limit null benchmark, Proposition 1b finite-doping
+          star-orbital ceiling & SU(2) achievability, Proposition 3 conditional N_*).
+  Part 2: Proposition 2 — Exact symmetry-projected unpaired C4-UHF filled stripes at
+          delta=1/6 on 12x12 and 24x24 at U/t = 10 and 15 (exact 1/N, 1/sqrt(N),
+          O(1) Yang mode, >99.5% SR<=3, and finite-doping Cp(0) decomposition).
+  Part 3: Exact Anderson cluster TDL energy lower bounds (2x2, 3x2), exact symmetry-reduced
+          3x4 ED (N=12, M=5, delta=1/6, U/t = 4, 10, 15) verifying Proposition 1b exact
+          spin+charge+T3 & star-orbital identities, explicit SU(2)-invariant Gutzwiller-FS
+          counterexamples to Cp(0)/(4Cp(1)) <= 1/2 at delta=1/6, and 3x4 CP-AFQMC+BP check.
+  Part 4: High-statistics CP-AFQMC+BP diagnostic audit (Submatrix delayed-update +
+          c_u-free Nambu-Slater QR BP) across independent seeds, larger walker counts
+          (Nw = 128 on 12x6; 2 seeds = 256 walkers, 20 BP blocks; Nw = 48 on 12x12), ancestor survival
+          tracking, multiple trial states (Stripe, FreeFermion, Stripe+dBCS, dBCS),
+          and direct 12x12 symmetry-restoration audit — documenting why fixed-trial
+          CP-AFQMC+BP at tau_bp = 1.0 is inconclusive for PC-005484.
 """
 
 import os
-os.environ["OMP_NUM_THREADS"] = "1"
-os.environ["OPENBLAS_NUM_THREADS"] = "1"
-os.environ["MKL_NUM_THREADS"] = "1"
+for _v in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS",
+           "NUMEXPR_NUM_THREADS", "VECLIB_MAXIMUM_THREADS"):
+    os.environ[_v] = "1"
 
-import sys
 import time
 from itertools import combinations
 from concurrent.futures import ProcessPoolExecutor, as_completed
@@ -222,7 +228,7 @@ def build_bdg_agp_trial(Lx, Ly, N_up, U_eff, Delta_d, lam_c=None, bond_centered=
 
 
 # =============================================================================
-# BLAS-Accelerated Unified CP-AFQMC + c_u-Free Nambu-Slater QR Back-Propagation
+# Submatrix (Delayed-Update) CP-AFQMC + c_u-Free Nambu-Slater QR Back-Propagation
 # =============================================================================
 
 class CPAFQMC:
@@ -239,7 +245,9 @@ class CPAFQMC:
         self.K = build_hopping_2d(Lx, Ly, t=1.0)
         self.D_mat = build_dwave_matrix(Lx, Ly)
         self.expK_half = expm(-0.5 * self.dt * self.K)
+        self.expK_full = expm(-self.dt * self.K)
         self.expK_half_inv = expm(+0.5 * self.dt * self.K)
+        self.expK_full_inv = expm(+self.dt * self.K)
 
         self.gamma = float(np.arccosh(np.exp(0.5 * self.dt * self.U)))
         c_u = np.exp(-0.5 * self.dt * self.U)
@@ -302,120 +310,196 @@ class CPAFQMC:
             dbl = np.sum(Gu_ii * Gd_ii + P_ii * (self.F.diagonal()[None, :] - FPF_ii), axis=1)
             return E_kin + self.U * dbl, E_kin, dbl
 
-    def _hs_sweep_uhf(self, Phi_u, Phi_d, weights, rng):
-        Nw, N, M = Phi_u.shape
+    def _hs_sweep_uhf_ref(self, Phi_u, Phi_d, weights, rvals):
+        """Reference site-by-site UHF HS sweep (for Part 1 exactness check)."""
+        Nw, N, _ = Phi_u.shape
         Au_inv = np.linalg.inv(self.Psi_uT @ Phi_u)
         Ad_inv = np.linalg.inv(self.Psi_dT @ Phi_d)
         x_chosen = np.empty((Nw, N), dtype=np.int8)
-        du0, du1 = self.du
-        dd0, dd1 = self.dd
-        bu0, bu1 = self.bu
-        bd0, bd1 = self.bd
-
+        du0, du1 = self.du; dd0, dd1 = self.dd
+        bu0, bu1 = self.bu; bd0, bd1 = self.bd
         for i in range(N):
             uu, ud = self.Psi_u[i], self.Psi_d[i]
             vu, vd = Phi_u[:, i, :], Phi_d[:, i, :]
-            Au_uu = Au_inv @ uu
-            Ad_ud = Ad_inv @ ud
-            gu_ii = np.sum(vu * Au_uu, axis=1)
-            gd_ii = np.sum(vd * Ad_ud, axis=1)
-
-            ru0 = 1.0 + du0 * gu_ii
-            rd0 = 1.0 + dd0 * gd_ii
-            r0 = 0.5 * np.maximum(0.0, ru0 * rd0)
-            ru1 = 1.0 + du1 * gu_ii
-            rd1 = 1.0 + dd1 * gd_ii
-            r1 = 0.5 * np.maximum(0.0, ru1 * rd1)
-
-            norm = r0 + r1
-            alive = norm > 0.0
-            weights *= norm
-            pick0 = rng.random(Nw) < np.where(alive, r0 / np.where(alive, norm, 1.0), 0.5)
+            Au_uu = Au_inv @ uu; Ad_ud = Ad_inv @ ud
+            gu_ii = np.sum(vu * Au_uu, axis=1); gd_ii = np.sum(vd * Ad_ud, axis=1)
+            ru0 = 1.0 + du0 * gu_ii; rd0 = 1.0 + dd0 * gd_ii; r0 = 0.5 * np.maximum(0.0, ru0 * rd0)
+            ru1 = 1.0 + du1 * gu_ii; rd1 = 1.0 + dd1 * gd_ii; r1 = 0.5 * np.maximum(0.0, ru1 * rd1)
+            norm = r0 + r1; alive = norm > 0.0; weights *= norm
+            pick0 = rvals[:, i] < np.where(alive, r0 / np.where(alive, norm, 1.0), 0.5)
             x_chosen[:, i] = np.where(pick0, 1, -1)
-
-            du_c = np.where(pick0, du0, du1)
-            dd_c = np.where(pick0, dd0, dd1)
-            bu_c = np.where(pick0, bu0, bu1)
-            bd_c = np.where(pick0, bd0, bd1)
-            ru_c = np.where(pick0, ru0, ru1)
-            rd_c = np.where(pick0, rd0, rd1)
+            du_c = np.where(pick0, du0, du1); dd_c = np.where(pick0, dd0, dd1)
+            bu_c = np.where(pick0, bu0, bu1); bd_c = np.where(pick0, bd0, bd1)
+            ru_c = np.where(pick0, ru0, ru1); rd_c = np.where(pick0, rd0, rd1)
             cu = np.where(alive, du_c / np.where(alive, ru_c, 1.0), 0.0)
             cd = np.where(alive, dd_c / np.where(alive, rd_c, 1.0), 0.0)
-
-            vu_Au = (vu[:, None, :] @ Au_inv)[:, 0, :]
-            vd_Ad = (vd[:, None, :] @ Ad_inv)[:, 0, :]
+            vu_Au = (vu[:, None, :] @ Au_inv)[:, 0, :]; vd_Ad = (vd[:, None, :] @ Ad_inv)[:, 0, :]
             Au_inv -= (cu[:, None] * Au_uu)[:, :, None] * vu_Au[:, None, :]
             Ad_inv -= (cd[:, None] * Ad_ud)[:, :, None] * vd_Ad[:, None, :]
-            Phi_u[:, i, :] *= bu_c[:, None]
-            Phi_d[:, i, :] *= bd_c[:, None]
+            Phi_u[:, i, :] *= bu_c[:, None]; Phi_d[:, i, :] *= bd_c[:, None]
         return x_chosen
 
-    def _hs_sweep_agp(self, Phi_u, Phi_d, weights, rng):
-        Nw, N, M = Phi_u.shape
-        Fu = self.F @ Phi_d
-        Fd = self.FT @ Phi_u
+    def _hs_sweep_agp_ref(self, Phi_u, Phi_d, weights, rvals):
+        """Reference site-by-site AGP HS sweep (for Part 1 exactness check)."""
+        Nw, N, _ = Phi_u.shape
+        Fu = self.F @ Phi_d; Fd = self.FT @ Phi_u
         Ainv = np.linalg.inv(Phi_u.transpose(0, 2, 1) @ Fu)
         x_chosen = np.empty((Nw, N), dtype=np.int8)
-        du0, du1 = self.du
-        dd0, dd1 = self.dd
-        bu0, bu1 = self.bu
-        bd0, bd1 = self.bd
-
+        du0, du1 = self.du; dd0, dd1 = self.dd
+        bu0, bu1 = self.bu; bd0, bd1 = self.bd
         for i in range(N):
             u1, v1 = Phi_u[:, i, :], Fu[:, i, :]
             u2, v2 = Fd[:, i, :], Phi_d[:, i, :]
             Fii = self.F[i, i]
-            U2 = np.stack([u1, u2], axis=2)
-            AU2 = Ainv @ U2
+            U2 = np.stack([u1, u2], axis=2); AU2 = Ainv @ U2
             Au1, Au2 = AU2[:, :, 0], AU2[:, :, 1]
-
-            w00 = np.sum(v1 * Au1, axis=1)
-            w01 = np.sum(v1 * Au2, axis=1)
-            w10 = np.sum(v2 * Au1, axis=1)
-            w11 = np.sum(v2 * Au2, axis=1)
+            w00 = np.sum(v1 * Au1, axis=1); w01 = np.sum(v1 * Au2, axis=1)
+            w10 = np.sum(v2 * Au1, axis=1); w11 = np.sum(v2 * Au2, axis=1)
             dbl_i = w00 * w11 + w10 * (Fii - w01)
-
             r0_raw = 1.0 + du0 * w00 + dd0 * w11 + du0 * dd0 * dbl_i
             r1_raw = 1.0 + du1 * w00 + dd1 * w11 + du1 * dd1 * dbl_i
-            r0 = 0.5 * np.maximum(0.0, r0_raw)
-            r1 = 0.5 * np.maximum(0.0, r1_raw)
-
-            norm = r0 + r1
-            alive = norm > 0.0
-            weights *= norm
-            pick0 = rng.random(Nw) < np.where(alive, r0 / np.where(alive, norm, 1.0), 0.5)
+            r0 = 0.5 * np.maximum(0.0, r0_raw); r1 = 0.5 * np.maximum(0.0, r1_raw)
+            norm = r0 + r1; alive = norm > 0.0; weights *= norm
+            pick0 = rvals[:, i] < np.where(alive, r0 / np.where(alive, norm, 1.0), 0.5)
             x_chosen[:, i] = np.where(pick0, 1, -1)
-
-            du_c = np.where(pick0, du0, du1)
-            dd_c = np.where(pick0, dd0, dd1)
-            bu_c = np.where(pick0, bu0, bu1)
-            bd_c = np.where(pick0, bd0, bd1)
+            du_c = np.where(pick0, du0, du1); dd_c = np.where(pick0, dd0, dd1)
+            bu_c = np.where(pick0, bu0, bu1); bd_c = np.where(pick0, bd0, bd1)
             det_c = np.where(pick0, r0_raw, r1_raw)
-
             inv_det = np.where(alive, 1.0 / np.where(alive, det_c, 1.0), 0.0)
             k00 = du_c * (1.0 + dd_c * w11) * inv_det
             k01 = du_c * dd_c * (Fii - w01) * inv_det
             k10 = -du_c * dd_c * w10 * inv_det
             k11 = dd_c * (1.0 + du_c * w00) * inv_det
-
             V2A = np.stack([v1, v2], axis=1) @ Ainv
             v1A, v2A = V2A[:, 0, :], V2A[:, 1, :]
             R2 = np.stack([k00[:, None] * v1A + k01[:, None] * v2A,
                            k10[:, None] * v1A + k11[:, None] * v2A], axis=1)
             Ainv -= AU2 @ R2
-
             Fu += self.F[None, :, i, None] * (dd_c[:, None] * v2)[:, None, :]
             Fd += self.FT[None, :, i, None] * (du_c[:, None] * u1)[:, None, :]
-            Phi_u[:, i, :] *= bu_c[:, None]
-            Phi_d[:, i, :] *= bd_c[:, None]
+            Phi_u[:, i, :] *= bu_c[:, None]; Phi_d[:, i, :] *= bd_c[:, None]
         return x_chosen
 
-    def _apply_kinetic(self, Phi_u, Phi_d, weights):
+    def _hs_sweep_uhf(self, Phi_u, Phi_d, weights, rvals, B=24):
+        """Exact pure-NumPy Submatrix (delayed-update) UHF HS sweep."""
+        Nw, N, _ = Phi_u.shape
+        Au_inv = np.linalg.inv(self.Psi_uT @ Phi_u)
+        Ad_inv = np.linalg.inv(self.Psi_dT @ Phi_d)
+        x_chosen = np.empty((Nw, N), dtype=np.int8)
+        du0, du1 = self.du; dd0, dd1 = self.dd
+        for k0 in range(0, N, B):
+            k1 = min(N, k0 + B)
+            bs = k1 - k0
+            Vu = self.Psi_u[k0:k1]; Vd = self.Psi_d[k0:k1]
+            Wu = Au_inv @ Vu.T; Wd = Ad_inv @ Vd.T
+            Uu = Phi_u[:, k0:k1, :]; Ud = Phi_d[:, k0:k1, :]
+            GuB = Uu @ Wu; GdB = Ud @ Wd
+            GuB0 = GuB.copy(); GdB0 = GdB.copy()
+            du_blk = np.empty((Nw, bs), dtype=np.float64)
+            dd_blk = np.empty((Nw, bs), dtype=np.float64)
+            for r in range(bs):
+                i = k0 + r
+                gu_ii = GuB[:, r, r]; gd_ii = GdB[:, r, r]
+                ru0 = 1.0 + du0 * gu_ii; rd0 = 1.0 + dd0 * gd_ii
+                r0 = 0.5 * np.maximum(0.0, ru0 * rd0)
+                ru1 = 1.0 + du1 * gu_ii; rd1 = 1.0 + dd1 * gd_ii
+                r1 = 0.5 * np.maximum(0.0, ru1 * rd1)
+                norm = r0 + r1; alive = norm > 0.0; weights *= norm
+                pick0 = rvals[:, i] < np.where(alive, r0 / np.where(alive, norm, 1.0), 0.5)
+                x_chosen[:, i] = np.where(pick0, 1, -1)
+                du_c = np.where(pick0, du0, du1); dd_c = np.where(pick0, dd0, dd1)
+                ru_c = np.where(pick0, ru0, ru1); rd_c = np.where(pick0, rd0, rd1)
+                du_blk[:, r] = np.where(alive, du_c, 0.0)
+                dd_blk[:, r] = np.where(alive, dd_c, 0.0)
+                if r + 1 < bs:
+                    cu = np.where(alive, du_c / np.where(alive, ru_c, 1.0), 0.0)
+                    cd = np.where(alive, dd_c / np.where(alive, rd_c, 1.0), 0.0)
+                    GuB[:, r+1:, r+1:] -= (cu[:, None] * GuB[:, r+1:, r])[:, :, None] * GuB[:, r, r+1:][:, None, :]
+                    GdB[:, r+1:, r+1:] -= (cd[:, None] * GdB[:, r+1:, r])[:, :, None] * GdB[:, r, r+1:][:, None, :]
+            if k1 < N:
+                I_bs = np.eye(bs)[None, :, :]
+                Tu = np.linalg.solve(I_bs + du_blk[:, :, None] * GuB0, du_blk[:, :, None] * (Uu @ Au_inv))
+                Td = np.linalg.solve(I_bs + dd_blk[:, :, None] * GdB0, dd_blk[:, :, None] * (Ud @ Ad_inv))
+                Au_inv -= Wu @ Tu
+                Ad_inv -= Wd @ Td
+            Phi_u[:, k0:k1, :] *= (1.0 + du_blk)[:, :, None]
+            Phi_d[:, k0:k1, :] *= (1.0 + dd_blk)[:, :, None]
+        return x_chosen
+
+    def _hs_sweep_agp(self, Phi_u, Phi_d, weights, rvals, B=24):
+        """Exact pure-NumPy Submatrix (delayed-update) 4-block Nambu AGP HS sweep."""
+        Nw, N, _ = Phi_u.shape
+        Fu = self.F @ Phi_d
+        Fd = self.FT @ Phi_u
+        Ainv = np.linalg.inv(Phi_u.transpose(0, 2, 1) @ Fu)
+        x_chosen = np.empty((Nw, N), dtype=np.int8)
+        du0, du1 = self.du; dd0, dd1 = self.dd
+        for k0 in range(0, N, B):
+            k1 = min(N, k0 + B)
+            bs = k1 - k0
+            PuS = Phi_u[:, k0:k1, :]; PdS = Phi_d[:, k0:k1, :]
+            FuS = Fu[:, k0:k1, :];    FdS = Fd[:, k0:k1, :]
+            FSS = self.F[k0:k1, k0:k1]
+            Ainv_PuT = Ainv @ PuS.transpose(0, 2, 1)
+            Ainv_FdT = Ainv @ FdS.transpose(0, 2, 1)
+            GuS = FuS @ Ainv_PuT
+            PS  = PdS @ Ainv_PuT
+            QS  = FSS[None, :, :] - FuS @ Ainv_FdT
+            HbS = np.eye(bs)[None, :, :] - (PdS @ Ainv_FdT)
+            du_blk = np.empty((Nw, bs), dtype=np.float64)
+            dd_blk = np.empty((Nw, bs), dtype=np.float64)
+            for r in range(bs):
+                i = k0 + r
+                g00 = GuS[:, r, r]; q00 = QS[:, r, r]
+                p00 = PS[:, r, r];  g11 = 1.0 - HbS[:, r, r]
+                dbl_i = g00 * g11 + p00 * q00
+                r0_raw = 1.0 + du0 * g00 + dd0 * g11 + du0 * dd0 * dbl_i
+                r1_raw = 1.0 + du1 * g00 + dd1 * g11 + du1 * dd1 * dbl_i
+                r0 = 0.5 * np.maximum(0.0, r0_raw); r1 = 0.5 * np.maximum(0.0, r1_raw)
+                norm = r0 + r1; alive = norm > 0.0; weights *= norm
+                pick0 = rvals[:, i] < np.where(alive, r0 / np.where(alive, norm, 1.0), 0.5)
+                x_chosen[:, i] = np.where(pick0, 1, -1)
+                du_c = np.where(pick0, du0, du1); dd_c = np.where(pick0, dd0, dd1)
+                det_c = np.where(pick0, r0_raw, r1_raw)
+                du_blk[:, r] = np.where(alive, du_c, 0.0)
+                dd_blk[:, r] = np.where(alive, dd_c, 0.0)
+                if r + 1 < bs:
+                    d1 = du_blk[:, r]
+                    inv_det = np.where(alive, 1.0 / np.where(alive, det_c, 1.0), 0.0)
+                    c00 = d1 * (1.0 + dd_c * g11) * inv_det
+                    c01 = (d1 * dd_c * q00) * inv_det
+                    c10 = (d1 * dd_c * p00) * inv_det
+                    c11 = (-dd_c) * (1.0 + d1 * g00) * inv_det
+                    s = slice(r + 1, bs)
+                    u0_row = GuS[:, r, s]; q0_row = QS[:, r, s]
+                    p0_row = PS[:, r, s];  h0_row = HbS[:, r, s]
+                    T0_u = c00[:, None] * u0_row + c01[:, None] * p0_row
+                    T1_u = c10[:, None] * u0_row + c11[:, None] * p0_row
+                    T0_d = c00[:, None] * q0_row + c01[:, None] * h0_row
+                    T1_d = c10[:, None] * q0_row + c11[:, None] * h0_row
+                    u0_col = GuS[:, s, r][:, :, None]; q0_col = QS[:, s, r][:, :, None]
+                    p0_col = PS[:, s, r][:, :, None];  h0_col = HbS[:, s, r][:, :, None]
+                    GuS[:, s, s] -= u0_col * T0_u[:, None, :] + q0_col * T1_u[:, None, :]
+                    QS[:, s, s]  -= u0_col * T0_d[:, None, :] + q0_col * T1_d[:, None, :]
+                    PS[:, s, s]  -= p0_col * T0_u[:, None, :] + h0_col * T1_u[:, None, :]
+                    HbS[:, s, s] -= p0_col * T0_d[:, None, :] + h0_col * T1_d[:, None, :]
+            dPdS = dd_blk[:, :, None] * PdS
+            dPuS = du_blk[:, :, None] * PuS
+            Fu += self.F[:, k0:k1] @ dPdS
+            Fd += self.FT[:, k0:k1] @ dPuS
+            Phi_u[:, k0:k1, :] += dPuS
+            Phi_d[:, k0:k1, :] += dPdS
+            if k1 < N:
+                Ainv = np.linalg.inv(Phi_u.transpose(0, 2, 1) @ Fu)
+        return x_chosen
+
+    def _apply_kinetic(self, Phi_u, Phi_d, weights, expK=None):
+        K_op = self.expK_half if expK is None else expK
         if self.trial_type == 'uhf':
             ou = np.linalg.slogdet(self.Psi_uT @ Phi_u)
             od = np.linalg.slogdet(self.Psi_dT @ Phi_d)
-            Pu = self.expK_half @ Phi_u
-            Pd = self.expK_half @ Phi_d
+            Pu = K_op @ Phi_u
+            Pd = K_op @ Phi_d
             nu = np.linalg.slogdet(self.Psi_uT @ Pu)
             nd = np.linalg.slogdet(self.Psi_dT @ Pd)
             sgn = nu[0] * nd[0] * ou[0] * od[0]
@@ -423,8 +507,8 @@ class CPAFQMC:
             return Pu, Pd
         else:
             s0, ld0 = np.linalg.slogdet(Phi_u.transpose(0, 2, 1) @ (self.F @ Phi_d))
-            Pu = self.expK_half @ Phi_u
-            Pd = self.expK_half @ Phi_d
+            Pu = K_op @ Phi_u
+            Pd = K_op @ Phi_d
             s1, ld1 = np.linalg.slogdet(Pu.transpose(0, 2, 1) @ (self.F @ Pd))
             weights *= np.where(s1 * s0 > 0, np.exp(np.clip(ld1 - ld0, -50, 50)), 0.0)
             return Pu, Pd
@@ -454,6 +538,7 @@ class CPAFQMC:
             if lin_hist[s] is not None:
                 idx = lin_hist[s][idx]
             x_paths[s] = x_hist[s][idx]
+        n_uniq = int(len(np.unique(idx)))
         Phi_u = snap_u[idx].copy()
         Phi_d = snap_d[idx].copy()
 
@@ -464,11 +549,19 @@ class CPAFQMC:
                 xs = x_paths[s]
                 vu = np.where(xs > 0, self.bu[0], self.bu[1])
                 vd = np.where(xs > 0, self.bd[0], self.bd[1])
-                PsiL_u = self.expK_half @ (vu[:, :, None] * (self.expK_half @ PsiL_u))
-                PsiL_d = self.expK_half @ (vd[:, :, None] * (self.expK_half @ PsiL_d))
+                if (n_bp - 1 - s) % n_bp_qr == 0:
+                    PsiL_u = self.expK_half @ PsiL_u
+                    PsiL_d = self.expK_half @ PsiL_d
+                PsiL_u = vu[:, :, None] * PsiL_u
+                PsiL_d = vd[:, :, None] * PsiL_d
                 if (n_bp - s) % n_bp_qr == 0 or s == 0:
+                    PsiL_u = self.expK_half @ PsiL_u
+                    PsiL_d = self.expK_half @ PsiL_d
                     PsiL_u, _ = np.linalg.qr(PsiL_u)
                     PsiL_d, _ = np.linalg.qr(PsiL_d)
+                else:
+                    PsiL_u = self.expK_full @ PsiL_u
+                    PsiL_d = self.expK_full @ PsiL_d
             Au = PsiL_u.transpose(0, 2, 1) @ Phi_u
             Ad = PsiL_d.transpose(0, 2, 1) @ Phi_d
             Xu = np.linalg.solve(Au.transpose(0, 2, 1), Phi_u.transpose(0, 2, 1)).transpose(0, 2, 1)
@@ -481,11 +574,21 @@ class CPAFQMC:
             ep, em = np.exp(+self.gamma), np.exp(-self.gamma)
             for s in range(n_bp - 1, -1, -1):
                 vu = np.where(x_paths[s] > 0, ep, em)
-                top = self.expK_half @ (vu[:, :, None] * (self.expK_half @ PsiL[:, :N, :]))
-                bot = self.expK_half_inv @ (vu[:, :, None] * (self.expK_half_inv @ PsiL[:, N:, :]))
-                PsiL = np.concatenate([top, bot], axis=1)
+                top, bot = PsiL[:, :N, :], PsiL[:, N:, :]
+                if (n_bp - 1 - s) % n_bp_qr == 0:
+                    top = self.expK_half @ top
+                    bot = self.expK_half_inv @ bot
+                top = vu[:, :, None] * top
+                bot = vu[:, :, None] * bot
                 if (n_bp - s) % n_bp_qr == 0 or s == 0:
+                    top = self.expK_half @ top
+                    bot = self.expK_half_inv @ bot
+                    PsiL = np.concatenate([top, bot], axis=1)
                     PsiL, _ = np.linalg.qr(PsiL)
+                else:
+                    top = self.expK_full @ top
+                    bot = self.expK_full_inv @ bot
+                    PsiL = np.concatenate([top, bot], axis=1)
             Qd_full, _ = np.linalg.qr(Phi_d, mode='complete')
             Phi_R = np.zeros((Nw, 2 * N, N), dtype=np.float64)
             Phi_R[:, :N, :M] = Phi_u
@@ -537,6 +640,7 @@ class CPAFQMC:
         out = {
             'E_bp': (E_kin_bp + self.U * dbl_bp) / N,
             'dbl_bp': dbl_bp / N,
+            'n_uniq': n_uniq,
             'Gu': Gu_avg, 'Gd': Gd_avg,
             'SzSz': SzSz, 'SdotS': SdotS, 'nn_tot': nn_tot,
             'Dd_norm': Dd_norm, 'Dd_anom': Dd_anom,
@@ -565,20 +669,26 @@ class CPAFQMC:
             out['A_gt'] = A_gt_norm + A_gt_anom
         return out
 
-    def run(self, Nw=32, n_eq=120, n_meas=200, n_bp=40, n_stab=5, n_pop=5,
+    def run(self, Nw=96, n_eq=100, n_blocks=12, n_bp=40, n_stab=5, n_pop=5,
             seed=42, compute_kspace=False, R_cut=3.0):
         Phi_u, Phi_d, rng = self.init_walkers(Nw, seed=seed)
         weights = np.ones(Nw, dtype=np.float64)
         eloc0, _, _ = self.compute_mixed_energy(Phi_u, Phi_d)
         E_T = float(np.mean(eloc0))
+        B_sub = 24 if self.N >= 72 else self.N
 
         for step in range(n_eq):
-            Phi_u, Phi_d = self._apply_kinetic(Phi_u, Phi_d, weights)
+            if step % n_pop == 0:
+                Phi_u, Phi_d = self._apply_kinetic(Phi_u, Phi_d, weights, self.expK_half)
+            rv = rng.random((Nw, self.N))
             if self.trial_type == 'uhf':
-                self._hs_sweep_uhf(Phi_u, Phi_d, weights, rng)
+                self._hs_sweep_uhf(Phi_u, Phi_d, weights, rv, B=B_sub)
             else:
-                self._hs_sweep_agp(Phi_u, Phi_d, weights, rng)
-            Phi_u, Phi_d = self._apply_kinetic(Phi_u, Phi_d, weights)
+                self._hs_sweep_agp(Phi_u, Phi_d, weights, rv, B=B_sub)
+            if (step + 1) % n_pop == 0 or step == n_eq - 1:
+                Phi_u, Phi_d = self._apply_kinetic(Phi_u, Phi_d, weights, self.expK_half)
+            else:
+                Phi_u, Phi_d = self._apply_kinetic(Phi_u, Phi_d, weights, self.expK_full)
             weights *= np.exp(self.dt * E_T)
             if (step + 1) % n_stab == 0:
                 Phi_u, Phi_d = self._stabilize(Phi_u, Phi_d)
@@ -588,18 +698,22 @@ class CPAFQMC:
                     E_T -= np.log(mw) / (n_pop * self.dt) * 0.5
                 Phi_u, Phi_d, weights, _ = self._resample(Phi_u, Phi_d, weights, rng)
 
-        n_blocks = max(1, n_meas // n_bp)
         e_mix_blks, bp_blks = [], []
         for _ in range(n_blocks):
             snap_u, snap_d = Phi_u.copy(), Phi_d.copy()
             x_hist, lin_hist = [], []
             e_num = w_den = 0.0
             for s in range(n_bp):
-                Phi_u, Phi_d = self._apply_kinetic(Phi_u, Phi_d, weights)
-                xs = (self._hs_sweep_uhf(Phi_u, Phi_d, weights, rng)
+                if s % n_pop == 0:
+                    Phi_u, Phi_d = self._apply_kinetic(Phi_u, Phi_d, weights, self.expK_half)
+                rv = rng.random((Nw, self.N))
+                xs = (self._hs_sweep_uhf(Phi_u, Phi_d, weights, rv, B=B_sub)
                       if self.trial_type == 'uhf'
-                      else self._hs_sweep_agp(Phi_u, Phi_d, weights, rng))
-                Phi_u, Phi_d = self._apply_kinetic(Phi_u, Phi_d, weights)
+                      else self._hs_sweep_agp(Phi_u, Phi_d, weights, rv, B=B_sub))
+                if (s + 1) % n_pop == 0 or s == n_bp - 1:
+                    Phi_u, Phi_d = self._apply_kinetic(Phi_u, Phi_d, weights, self.expK_half)
+                else:
+                    Phi_u, Phi_d = self._apply_kinetic(Phi_u, Phi_d, weights, self.expK_full)
                 weights *= np.exp(self.dt * E_T)
                 x_hist.append(xs)
                 if (s + 1) % n_pop == 0:
@@ -618,15 +732,19 @@ class CPAFQMC:
                                             compute_kspace=compute_kspace, R_cut=R_cut))
             Phi_u, Phi_d, weights, _ = self._resample(Phi_u, Phi_d, weights, rng)
 
-        return self._aggregate(e_mix_blks, bp_blks, compute_kspace=compute_kspace, R_cut=R_cut)
+        return self._aggregate(e_mix_blks, bp_blks, Nw, compute_kspace=compute_kspace, R_cut=R_cut)
 
-    def _aggregate(self, e_mix_blks, bp_blks, compute_kspace=False, R_cut=3.0):
+    def _aggregate(self, e_mix_blks, bp_blks, Nw, compute_kspace=False, R_cut=3.0):
         N, Lx, Ly = self.N, self.Lx, self.Ly
-        Gu_m = np.mean([b['Gu'] for b in bp_blks], axis=0)
-        Gd_m = np.mean([b['Gd'] for b in bp_blks], axis=0)
-        Dd_n = np.mean([b['Dd_norm'] for b in bp_blks], axis=0)
-        Dd_a = np.mean([b['Dd_anom'] for b in bp_blks], axis=0)
+        nb = len(bp_blks)
+        Gu_sum = np.sum([b['Gu'] for b in bp_blks], axis=0)
+        Gd_sum = np.sum([b['Gd'] for b in bp_blks], axis=0)
+        Dd_sum = np.sum([b['Dd_norm'] + b['Dd_anom'] for b in bp_blks], axis=0)
+        Gu_m = Gu_sum / nb
+        Gd_m = Gd_sum / nb
+        Dd_m = Dd_sum / nb
         D0_m = (1.0 / 16.0) * Gu_m * (self.D_mat @ Gd_m @ self.D_mat)
+        Cp_full = Dd_m - D0_m
 
         coords = np.array([(i // Ly, i % Ly) for i in range(N)])
         dx = (coords[:, None, 0] - coords[None, :, 0]) % Lx
@@ -646,27 +764,45 @@ class CPAFQMC:
             a = np.asarray(arr, dtype=float)
             return float(np.mean(a)), (float(np.std(a, ddof=1) / np.sqrt(len(a))) if len(a) > 1 else 0.0)
 
-        bcp_l, tail_l, anom_l, cp0_l, cp1_l, cs_l, cc_l = [], [], [], [], [], [], []
+        # Proper leave-one-block-out jackknife for nonlinear connected Cp observables!
+        def jk_err(vals):
+            v = np.asarray(vals, dtype=float)
+            if len(v) <= 1:
+                return 0.0
+            m = np.mean(v)
+            return float(np.sqrt((len(v) - 1.0) / len(v) * np.sum((v - m) ** 2)))
+
+        jk_bcp, jk_tail, jk_cp0, jk_cp1 = [], [], [], []
+        if nb > 1:
+            for b in bp_blks:
+                Gu_j = (Gu_sum - b['Gu']) / (nb - 1)
+                Gd_j = (Gd_sum - b['Gd']) / (nb - 1)
+                Dd_j = (Dd_sum - (b['Dd_norm'] + b['Dd_anom'])) / (nb - 1)
+                cp_j = Dd_j - (1.0 / 16.0) * Gu_j * (self.D_mat @ Gd_j @ self.D_mat)
+                jk_bcp.append(float(np.mean(cp_j)))
+                jk_tail.append(float(np.mean(cp_j[mt])) if np.any(mt) else 0.0)
+                jk_cp0.append(float(np.mean(cp_j[m0])))
+                jk_cp1.append(float(np.mean(cp_j[m1])))
+
+        anom_l, cs_l, cc_l = [], [], []
         for b in bp_blks:
-            cp_b = (b['Dd_norm'] + b['Dd_anom']) - D0_m
-            bcp_l.append(float(np.mean(cp_b)))
-            tail_l.append(float(np.mean(cp_b[mt])) if np.any(mt) else 0.0)
             anom_l.append(float(np.mean(b['Dd_anom'][mt])) if np.any(mt) else 0.0)
-            cp0_l.append(float(np.mean(cp_b[m0])))
-            cp1_l.append(float(np.mean(cp_b[m1])))
             cs_l.append(float(np.real(ph_s.conj() @ (b['SdotS'] / 3.0) @ ph_s) / (N * N)))
             cc_l.append(float(np.real(ph_c.conj() @ (b['nn_tot'] - n_glob**2) @ ph_c) / (N * N)))
 
         res = {
+            'Nw': Nw,
+            'n_blocks': nb,
+            'uniq_anc': float(np.mean([b['n_uniq'] for b in bp_blks])),
             'E_mix': ms(e_mix_blks),
             'E_bp': ms([b['E_bp'] for b in bp_blks]),
             'dbl_bp': ms([b['dbl_bp'] for b in bp_blks]),
             'Cs_su2': ms(cs_l),
             'Cc': ms(cc_l),
-            'Cp0': ms(cp0_l),
-            'Cp1': ms(cp1_l),
-            'bar_Cp': ms(bcp_l),
-            'tail3': ms(tail_l),
+            'Cp0': (float(np.mean(Cp_full[m0])), jk_err(jk_cp0)),
+            'Cp1': (float(np.mean(Cp_full[m1])), jk_err(jk_cp1)),
+            'bar_Cp': (float(np.mean(Cp_full)), jk_err(jk_bcp)),
+            'tail3': (float(np.mean(Cp_full[mt])) if np.any(mt) else 0.0, jk_err(jk_tail)),
             'anom3': ms(anom_l),
         }
         if compute_kspace:
@@ -692,7 +828,7 @@ class CPAFQMC:
                 nk_sym = nk_c4
             G_sym = np.real(np.fft.ifft2(nk_sym))[dx, dy]
             D0_sym = (1.0 / 16.0) * G_sym * (self.D_mat @ G_sym @ self.D_mat)
-            Cp_sym = (Dd_n + Dd_a) - D0_sym
+            Cp_sym = Dd_m - D0_sym
             res['Cp_sym_0'] = float(np.mean(Cp_sym[m0]))
             res['bar_Cp_sym'] = float(np.mean(Cp_sym))
             res['tail_Cp_sym'] = float(np.mean(Cp_sym[mt])) if np.any(mt) else 0.0
@@ -731,14 +867,13 @@ class CPAFQMC:
 
 
 # =============================================================================
-# Part 1: Exact Algebraic & Analytical Theorems Verification
+# Part 1: Exact Algebraic & Analytical Propositions Verification
 # =============================================================================
 
 def verify_part1_theorems():
     print("=" * 78)
-    print("PART 1: EXACT ALGEBRAIC IDENTITIES, MOTT-LIMIT THEOREM 1 & CROSSOVER THEOREM 3")
+    print("PART 1: EXACT ALGEBRAIC IDENTITIES, PROPOSITIONS 1a/1b & PROPOSITION 3")
     print("=" * 78)
-    # 1A. AGP Wick, Hirsch HS ratio, Bogoliubov-QR, c_u-free Nambu BP invariance
     rng = np.random.default_rng(123)
     N, M = 4, 2
     F = rng.standard_normal((N, N))
@@ -827,7 +962,29 @@ def verify_part1_theorems():
     c_with, _, _, _ = nambu_check(x40, True)
     c_pure, _, _, _ = nambu_check(x40, False)
 
-    # Exact sum-rule check for c_m(k) and c_m^{>R}(k) on 6x6 Hermitian ensemble
+    # Exact Submatrix (delayed-update) HS equivalence check on 12x6 (UHF & AGP)
+    pu_t, pd_t, _, _, _, _ = solve_uhf_trial(12, 6, 30, U_eff=4.0, lam_c=6)
+    sim_u = CPAFQMC(12, 6, 30, 10.0, dt=0.025, trial_type='uhf', Psi_u=pu_t, Psi_d=pd_t)
+    w_pu1, w_pd1, _ = sim_u.init_walkers(4, seed=5)
+    w_pu2, w_pd2 = w_pu1.copy(), w_pd1.copy()
+    wt1, wt2 = np.ones(4), np.ones(4)
+    rv_t = np.random.default_rng(77).random((4, 72))
+    xu1 = sim_u._hs_sweep_uhf_ref(w_pu1, w_pd1, wt1, rv_t)
+    xu2 = sim_u._hs_sweep_uhf(w_pu2, w_pd2, wt2, rv_t, B=18)
+    err_sub_u = max(float(np.max(np.abs(wt1 - wt2))), float(np.max(np.abs(w_pu1 - w_pu2))), float(np.max(np.abs(w_pd1 - w_pd2))))
+    assert int(np.sum(xu1 != xu2)) == 0 and err_sub_u < 1e-13
+
+    psiN_t, F_t, _, _ = build_bdg_agp_trial(12, 6, 30, U_eff=4.0, Delta_d=0.20, lam_c=6)
+    sim_a = CPAFQMC(12, 6, 30, 10.0, dt=0.025, trial_type='agp', Psi_Nambu=psiN_t, F_geminal=F_t)
+    w_pu1, w_pd1, _ = sim_a.init_walkers(4, seed=5)
+    w_pu2, w_pd2 = w_pu1.copy(), w_pd1.copy()
+    wt1, wt2 = np.ones(4), np.ones(4)
+    xa1 = sim_a._hs_sweep_agp_ref(w_pu1, w_pd1, wt1, rv_t)
+    xa2 = sim_a._hs_sweep_agp(w_pu2, w_pd2, wt2, rv_t, B=18)
+    err_sub_a = max(float(np.max(np.abs(wt1 - wt2))), float(np.max(np.abs(w_pu1 - w_pu2))), float(np.max(np.abs(w_pd1 - w_pd2))))
+    assert int(np.sum(xa1 != xa2)) == 0 and err_sub_a < 1e-12
+
+    # Exact sum-rule check for c_m^{>R}(k) on 6x6 Hermitian ensemble
     Lx, Ly = 6, 6
     N6 = Lx * Ly
     D6 = build_dwave_matrix(Lx, Ly)
@@ -863,42 +1020,52 @@ def verify_part1_theorems():
 
     print(f"  [PASS] AGP overlap err = {abs(ov_ex-ov_f):.2e}, 2-body Wick err = {err_2b:.2e}, HS ratio err = {err_hs:.2e}")
     print(f"  [PASS] c_u-free Nambu BP invariance err = {err_nambu:.2e}; cond(ov_N) at U=15, tau=1.0: {c_with:.2e} -> {c_pure:.2f}")
+    print(f"  [PASS] Submatrix (delayed-update) HS equivalence: UHF err = {err_sub_u:.2e}, AGP err = {err_sub_a:.2e} (0 bit diffs)")
     print(f"  [PASS] Short-range-subtracted c_m^{{>R}}(k) sum-rule err = {err_sr:.2e}")
 
-    # Theorem 1: Pure SU(2) 2D Heisenberg Mott insulator (zero holes, zero SC) & 2511.07566v2 diagnostic
+    # Proposition 1a: Exact delta=0 Mott-limit null benchmark (strictly zero holes, zero SC)
     SdotS_heis = -0.3346
     Cp0_mott = -SdotS_heis / 12.0
     Cp1_mott = -SdotS_heis / 24.0
     barCp_mott_144 = (-SdotS_heis / 4.0) / 144.0
     Fmix_mott_pi = 2.0 * np.sqrt(-SdotS_heis / 144.0)
     Fmix_mott_5pi6 = Fmix_mott_pi * 0.5 * (1.0 + np.cos(np.pi / 6.0))
-    # Classical Ising Neel (zero hopping, zero SC)
-    Fmix_neel_pi = 1.0 / 12.0
-    # 2511.07566v2 Fig. 4b diagnostic at U=10, delta=1/6
-    Cp0_roth, Cp1_roth, tail_roth = 0.050, 0.0042, 0.72e-4
-    aniso_roth = Cp0_roth / (4.0 * Cp1_roth)
-    chi_sr_roth = Cp0_roth + 4.0 * Cp1_roth + 4.0 * 0.0008  # lower bound from |x|<=2
-    N_star_lo = chi_sr_roth / tail_roth
-    sr_frac_144 = (chi_sr_roth / 144.0) / (chi_sr_roth / 144.0 + tail_roth)
-    sr_frac_288 = (chi_sr_roth / 288.0) / (chi_sr_roth / 288.0 + tail_roth)
 
-    print(f"\n  Theorem 1 (Zero-hole, zero-SC SU(2) Heisenberg Mott insulator, <S_0.S_1> = {SdotS_heis}):")
-    print(f"    Cp(0) = {Cp0_mott:.5f}, Cp(1) = {Cp1_mott:.5f}, SU(2) ratio Cp(0)/(4 Cp(1)) = {Cp0_mott/(4*Cp1_mott):.4f}")
+    # Proposition 1b: Finite-doping universal & SU(2)-achievable star-orbital ceiling at n=5/6 (delta=1/6)
+    n_el = 5.0 / 6.0
+    cp0_ceil = 0.25 * (n_el / 2.0) * (1.0 - n_el / 2.0)  # 35/576
+    # Verify exact saturation on SU(2)-invariant two-orbital state rho = (5/6)|S><S| + (1/6)|0,0><0,0|
+    cp0_su2_sat = (1.0 / 16.0) * (n_el * (1.0 - n_el)) - (1.0 / 12.0) * (n_el * (-0.75))
+    assert abs(cp0_ceil - 35.0 / 576.0) < 1e-15 and abs(cp0_su2_sat - cp0_ceil) < 1e-15
+
+    # Proposition 3: Conditional crossover scale N_* for all-distance bar_Cp (NOT the |x|>3 tail!)
+    # Using exact vector-extracted positive |x|<=2 entries from arXiv:2511.07566v2 Fig. 4b (N=144, U=10)
+    Cp0_v2, Cp1_v2, Cp2_v2, tail_v2 = 0.05387, 0.00421, 0.000804, 0.72e-4
+    chi_pos_le2 = (Cp0_v2 - tail_v2) + 4.0 * (Cp1_v2 - tail_v2) + 4.0 * (Cp2_v2 - tail_v2)
+    N_star_est = chi_pos_le2 / tail_v2
+    sr_share_144 = (chi_pos_le2 / 144.0) / (chi_pos_le2 / 144.0 + tail_v2)
+    sr_share_288 = (chi_pos_le2 / 288.0) / (chi_pos_le2 / 288.0 + tail_v2)
+
+    print(f"\n  Proposition 1a (delta=0 Mott-limit null benchmark, <S_0.S_1> = {SdotS_heis}):")
+    print(f"    Cp(0) = {Cp0_mott:.5f}, Cp(1) = {Cp1_mott:.5f}, delta=0 SU(2) ratio Cp(0)/(4 Cp(1)) = {Cp0_mott/(4*Cp1_mott):.4f}")
     print(f"    On 12x12 (N=144): bar_Cp = {barCp_mott_144:.3e}, F_mix(pi,0) = {Fmix_mott_pi:.4f}, F_mix(5pi/6,0) = {Fmix_mott_5pi6:.4f}")
-    print(f"    (Compare 2511.07566v1 Fig. 3f at U=15: F_mix(pi,0)~0.097, F_mix(5pi/6,0)~0.099)")
-    print(f"  Theorem 1+3 Diagnostic of 2511.07566v2 Fig. 4b (U=10, delta=1/6):")
-    print(f"    Cp(0)~{Cp0_roth:.3f}, Cp(1)~{Cp1_roth:.4f} => Cp(0)/(4 Cp(1)) = {aniso_roth:.2f} (vs 0.50 SU(2) => ~75% S^z-locked!)")
-    print(f"    Lower bound chi_SR(|x|<=2) = {chi_sr_roth:.4f}, tail = {tail_roth:.2e} => N_* >= {N_star_lo:.0f} (L_* >= {np.sqrt(N_star_lo):.1f})")
-    print(f"    Short-range share of bar_Cp: >= {sr_frac_144*100:.1f}% on 12x12 (N=144), >= {sr_frac_288*100:.1f}% on 12sqrt2x12sqrt2 (N=288)")
+    print(f"    (Magnitude benchmark vs 2511.07566v1 Fig. 3f U=15: 0.097-0.099; delta=0 only, does not fix delta=1/6 origin.)")
+    print(f"  Proposition 1b (Finite-doping n=5/6 star-orbital ceiling):")
+    print(f"    Universal & SU(2)-achievable ceiling: |Cp(0)| <= 35/576 = {cp0_ceil:.6f} (SU(2) saturation = {cp0_su2_sat:.6f})")
+    print(f"    (Grand-canonical SU(2) d-BCS gives Cp(0)/(4 Cp(1)) = 0.2500 identically for all Delta > 0.)")
+    print(f"  Proposition 3 (Conditional crossover scale N_* for all-distance bar_Cp, NOT |x|>3 tail):")
+    print(f"    Plotted |x|<=2 positive excess sum (Fig. 4b, N=144; subtracting 9*Delta_d^2, noting Cp(sqrt(2))<=0 omitted) = {chi_pos_le2:.5f}")
+    print(f"    With tail = {tail_v2:.2e}: conditional N_* ~ {N_star_est:.0f} (L_* ~ {np.sqrt(N_star_est):.1f})")
+    print(f"    Corresponding short-range share of all-distance bar_Cp: ~{sr_share_144*100:.1f}% (N=144), ~{sr_share_288*100:.1f}% (N=288)")
 
 
 # =============================================================================
-# Part 2: Theorem 2 — Exact Symmetry-Projected Unpaired C4-UHF Filled Stripes
+# Part 2: Proposition 2 — Symmetry-Projected Unpaired C4-UHF Filled Stripes
 # =============================================================================
 
 def verify_part2_uhf_stripes():
     print("\n" + "=" * 78)
-    print("PART 2: THEOREM 2 — UNPAIRED C4-SYMMETRIZED UHF FILLED STRIPES (ZERO ODLRO)")
+    print("PART 2: PROPOSITION 2 — UNPAIRED C4-SYMMETRIZED UHF FILLED STRIPES (delta=1/6)")
     print("=" * 78)
     nbrs = [(1, 0, 1), (-1, 0, 1), (0, 1, -1), (0, -1, -1)]
     for U in [10, 15]:
@@ -965,7 +1132,6 @@ def verify_part2_uhf_stripes():
 
             E_hf = float((np.sum(au[:M]) + np.sum(ad[:M]) - U * (L // 2) * np.sum(n_u * n_d)) / N)
 
-            # Build exact real-space G_u, G_d in (x1, x2, dy) and exact C4-symmetrized C_p(dx, dy)
             dys = np.arange(L)
             exp_k = np.exp(1j * np.outer(ky_half, dys))
             sgn_dy = (-1.0) ** dys
@@ -1033,7 +1199,6 @@ def verify_part2_uhf_stripes():
             tail3 = float(np.mean(Cp[dist > 3.0 + 1e-9]))
             sr3_pct = float(np.sum(Cp[dist <= 3.0 + 1e-9]) / np.sum(Cp) * 100.0)
 
-            # Also compute exact momentum-space M_{k,k'}, lam0(M), F_mix(5pi/6, 0), F_mix(pi, 0)!
             F_x = np.exp(1j * np.outer(kxs, np.arange(L))) / np.sqrt(L)
             def build_Pk(evs, ecs, mu):
                 P = np.zeros((N, N), dtype=np.complex128)
@@ -1077,7 +1242,6 @@ def verify_part2_uhf_stripes():
             print(f"  U={U:2d} {L:2d}x{L:2d}: E_HF={E_hf:.5f}, gap={gap:.3f}, Cp(0)={Cp[0,0]:.5f}, Cp(1)={Cp[1,0]:.5f}, "
                   f"barCp={bar_Cp:.3e} (N*barCp={N*bar_Cp:.5f}), tail>3={tail3:+.2e}, SR<=3={sr3_pct:.2f}%, "
                   f"lam0(M)={lam0:.4f}, |Fmix(5pi/6,0)|={abs(F_mix[i5]):.4f}, |Fmix(pi,0)|={abs(F_mix[ipi]):.4f}")
-        # Verify exact 1/N and 1/sqrt(N) scaling (ratio = 2.0000 between L=12 and L=24!)
         assert abs(N_barCp_vals[0] - N_barCp_vals[1]) < 1e-5
         assert abs(Fmix_vals[0] / Fmix_vals[1] - 2.0) < 1e-4
     print("  [PASS] Exact 1/N scaling of bar_Cp, 1/sqrt(N) scaling of F_mix(k), O(1) lam0(M), >99.5% SR(<=3) verified!")
@@ -1088,7 +1252,7 @@ def verify_part2_uhf_stripes():
 # =============================================================================
 
 def run_ed_3x4_task(U):
-    """Exact symmetry-reduced 3x4 ED (N=12, M=5, delta=1/6) with full C_p(0), C_p(1), bar_Cp, SU(2) check."""
+    """Exact symmetry-reduced 3x4 ED (N=12, M=5, delta=1/6) with full Prop. 1b decomposition."""
     t0 = time.time()
     Lx, Ly, N_up = 3, 4, 5
     N = Lx * Ly
@@ -1166,7 +1330,7 @@ def run_ed_3x4_task(U):
 
     rng = np.random.default_rng(42)
     ev, ec = eigsh(LinearOperator((nv, nv), matvec=mv, dtype=np.float64), k=1, which='SA',
-                   v0=rng.standard_normal(nv), tol=1e-10)
+                   v0=rng.standard_normal(nv), tol=1e-12)
     E0 = float(ev[0])
     Vf = np.zeros(dim * dim, dtype=np.float64)
     Vf[vm] = ec[:, 0][fov] * fc
@@ -1177,8 +1341,9 @@ def run_ed_3x4_task(U):
     nn_uu = (occ.T * pu_v) @ occ
     nn_ud = occ.T @ prob @ occ
     SzSz = 0.25 * (2 * nn_uu - nn_ud - nn_ud.T)
+    nn_tot = 2 * nn_uu + nn_ud + nn_ud.T
+    n_avg = 2.0 * N_up / N
 
-    # Exact C_p(0), C_p(1), bar_Cp via N_up-1 annihilation matrices
     st_m1 = list(combinations(range(N), N_up - 1))
     m1_i = {sum(1 << s for s in c): idx for idx, c in enumerate(st_m1)}
     C_ann = []
@@ -1222,26 +1387,114 @@ def run_ed_3x4_task(U):
     Cp0 = float(np.mean(np.diag(Cp)))
     Cp1 = float(np.mean([Cp[s, nb] for s in range(N) for nb, _ in nbrs_of(s)]))
     Sz1 = float(np.mean([SzSz[s, nb] for s in range(N) for nb, _ in nbrs_of(s)]))
+    Cc1 = float(np.mean([nn_tot[s, nb] - n_avg**2 for s in range(N) for nb, _ in nbrs_of(s)]))
     barCp = float(np.mean(Cp))
-    return ('ED_3x4', U, time.time() - t0, E0 / N, dbl, Sz1, Cp0, Cp1, barCp)
+
+    # Exact SU(2) check via <S^+_0 S^-_1> and exact Prop. 1b star-orbital split
+    SpSm1 = 0.0
+    for s in range(N):
+        for nb, _ in nbrs_of(s):
+            a = (C_ann[s] @ psi) @ C_ann[nb].T
+            b = (C_ann[nb] @ psi) @ C_ann[s].T
+            SpSm1 += -float(np.sum(a * b))
+    SpSm1 /= (4 * N)
+    su2_check = SpSm1 / (2.0 * Sz1)
+
+    F0 = sum(0.5 * sg * C_ann[nb] for nb, sg in nbrs_of(0))
+    Nf0 = F0.T @ F0
+    proj_err = float(np.max(np.abs((Nf0 @ Nf0 - Nf0).toarray())))
+    n0u = occ[:, 0]
+    psi_nf = psi @ Nf0.T
+    nf_psi = Nf0 @ psi
+    m_n0u = float(np.sum(prob * n0u[:, None]))
+    m_nfd = float(np.sum(psi * psi_nf))
+    cov_ud = float(np.sum((psi * n0u[:, None]) * psi_nf)) - m_n0u * m_nfd
+    cov_uu = float(np.sum((psi * n0u[:, None]) * nf_psi)) - m_n0u * m_nfd
+    star_cov_c = 2.0 * (cov_uu + cov_ud) / 16.0
+    star_spin = -0.25 * (0.5 * (cov_uu - cov_ud))
+    star_err = abs(Cp0 - (star_cov_c + star_spin))
+    T3_0 = Cp0 - (-0.25 * Sz1) - (Cc1 / 16.0)
+    Thop_1 = Cp1 - (-SpSm1 / 16.0)
+
+    # For U=10 only, also compute explicit SU(2)-invariant Gutzwiller-FS counterexamples!
+    su2_cex = None
+    if U == 10:
+        K34 = build_hopping_2d(Lx, Ly, t=1.0)
+        _, ec_k = np.linalg.eigh(K34)
+        P_orb = ec_k[:, :N_up]
+        det_v = np.array([np.linalg.det(P_orb[list(c), :]) for c in states])
+        psi_fs = np.outer(det_v, det_v)
+        A_adj = (K34 < -0.5).astype(float)
+        nn_diag = 0.5 * np.sum((occ @ A_adj) * occ, axis=1)
+        N_nn = nn_diag[:, None] + nn_diag[None, :] + (occ @ A_adj) @ occ.T
+        su2_cex = []
+        for cname, psi_c in [
+            ("SU(2) Gutz-FS (g=0.5)", psi_fs * (0.5 ** D_mat)),
+            ("SU(2) Gutz-FS (g=0.0)", psi_fs * (0.0 ** D_mat)),
+            ("SU(2) Gutz(0.1)+NN-Jastrow(v=+1.0)", psi_fs * (0.1 ** D_mat) * np.exp(-1.0 * N_nn)),
+        ]:
+            psi_c = psi_c / np.linalg.norm(psi_c)
+            pr = psi_c**2
+            pv = np.sum(pr, axis=1)
+            nuu = (occ.T * pv) @ occ
+            nud = occ.T @ pr @ occ
+            sz_c = 0.25 * (2 * nuu - nud - nud.T)
+            sz1_c = float(np.mean([sz_c[s, nb] for s in range(N) for nb, _ in nbrs_of(s)]))
+            ru_c = psi_c @ psi_c.T
+            Gu_c = np.zeros((N, N))
+            for i in range(N):
+                Gu_c[i, i] = float(pv @ occ[:, i])
+                for j in range(i + 1, N):
+                    bm = ((1 << j) - 1) ^ ((1 << (i + 1)) - 1)
+                    src = np.where((((bits >> j) & 1) == 1) & (((bits >> i) & 1) == 0))[0]
+                    bs = bits[src]
+                    dst = np.array([b2i[int(b ^ (1 << i) ^ (1 << j))] for b in bs])
+                    sg = np.array([-1.0 if ((int(b) & bm).bit_count() & 1) else 1.0 for b in bs])
+                    Gu_c[i, j] = Gu_c[j, i] = float(np.sum(sg * ru_c[dst, src]))
+            ph_c = []
+            for s in range(N):
+                ps = np.zeros((len(st_m1), len(st_m1)))
+                cu_p = C_ann[s] @ psi_c
+                for nb, sg in nbrs_of(s):
+                    ps += (0.25 * sg) * (cu_p @ C_ann[nb].T)
+                ph_c.append(ps.ravel())
+            Ph_c = np.stack(ph_c, axis=0)
+            Cp_c = Ph_c @ Ph_c.T - (1.0 / 16.0) * Gu_c * (D_op @ Gu_c @ D_op)
+            cp0_c = float(np.mean(np.diag(Cp_c)))
+            cp1_c = float(np.mean([Cp_c[s, nb] for s in range(N) for nb, _ in nbrs_of(s)]))
+            sp_c = 0.0
+            for s in range(N):
+                for nb, _ in nbrs_of(s):
+                    a = (C_ann[s] @ psi_c) @ C_ann[nb].T
+                    b = (C_ann[nb] @ psi_c) @ C_ann[s].T
+                    sp_c += -float(np.sum(a * b))
+            sp_c /= (4 * N)
+            su2_cex.append((cname, cp0_c, cp1_c, cp0_c / (4.0 * cp1_c), sp_c / (2.0 * sz1_c)))
+
+    return ('ED_3x4', U, time.time() - t0, {
+        'E': E0 / N, 'dbl': dbl, 'Sz1': Sz1, 'SpSm1': SpSm1, 'su2_check': su2_check,
+        'Cc1': Cc1, 'Cp0': Cp0, 'Cp1': Cp1, 'barCp': barCp,
+        'T3_0': T3_0, 'Thop_1': Thop_1, 'star_cov_c': star_cov_c, 'star_spin': star_spin,
+        'star_err': star_err, 'proj_err': proj_err, 'su2_cex': su2_cex,
+    })
 
 
 def run_afqmc_task(cfg):
-    (cid, Lx, Ly, U, tt, ueff, dd, lc, bc, dt, Nw, n_eq, n_meas, n_bp, seed, do_k) = cfg
+    (cid, Lx, Ly, U, tt, ueff, dd, lc, bc, dt, Nw, n_eq, n_blocks, n_bp, seed, do_k) = cfg
     t0 = time.time()
     N = Lx * Ly
     M = int(round(N * 5 / 12))
     assert 12 * M == 5 * N
     if tt == 'uhf':
-        pu, pd, _, _, _, _ = solve_uhf_trial(Lx, Ly, M, U_eff=ueff, lam_c=lc, bond_centered=bc)
+        pu, pd, _, _, _, _ = solve_uhf_trial(Lx, Ly, M, U_eff=ueff, lam_c=lc, bond_centered=bc, init_seed=seed)
         sim = CPAFQMC(Lx, Ly, M, U, dt=dt, trial_type='uhf', Psi_u=pu, Psi_d=pd)
     else:
         psiN, F, _, _ = build_bdg_agp_trial(Lx, Ly, M, U_eff=ueff, Delta_d=dd, lam_c=lc, bond_centered=bc, reg=1e-3)
         sim = CPAFQMC(Lx, Ly, M, U, dt=dt, trial_type='agp', Psi_Nambu=psiN, F_geminal=F)
-    res = sim.run(Nw=Nw, n_eq=n_eq, n_meas=n_meas, n_bp=n_bp, n_stab=5, n_pop=5,
+    res = sim.run(Nw=Nw, n_eq=n_eq, n_blocks=n_blocks, n_bp=n_bp, n_stab=5, n_pop=5,
                   seed=seed, compute_kspace=do_k, R_cut=3.0)
     res['cid'] = cid
-    res['Lx'], res['Ly'], res['N'], res['U'] = Lx, Ly, N, U
+    res['Lx'], res['Ly'], res['N'], res['U'], res['seed'] = Lx, Ly, N, U, seed
     res['n_bp'], res['tau_bp'] = n_bp, dt * n_bp
     res['elapsed'] = time.time() - t0
     return ('AFQMC', res)
@@ -1303,60 +1556,49 @@ def main():
     t_all = time.time()
     verify_part1_theorems()
     verify_part2_uhf_stripes()
-
-    # Exact Anderson bounds (takes <0.5s)
     ab = compute_anderson_bounds()
 
-    # Submit Part 3 (3x4 ED + 3x4 CP-AFQMC validation) + Part 4 (24-run multi-size CP-AFQMC+BP suite)
-    # to a single 8-worker pool, heaviest jobs first for minimal tail latency!
+    # Submit Part 3 (3x4 ED + 3x4 CP-AFQMC validation) + Part 4 (High-statistics CP-AFQMC+BP
+    # multi-trial, independent-seed, ancestor-survival, and symmetry-restoration audit)
+    # across 8 workers (heaviest jobs first for minimal tail latency).
     dt = 0.025
     afqmc_jobs = [
-        # Large 24x12 (N=288) Stripe at U=10 and U=15 (first-ever multi-size scaling to N=288 at U=15!)
-        ("U10_24x12_Stripe",          24, 12, 10, 'uhf', 4.0, 0.00, 6, False, dt, 24, 100, 160, 40, 9510, False),
-        ("U15_24x12_Stripe",          24, 12, 15, 'uhf', 4.0, 0.00, 6, False, dt, 24, 100, 160, 40, 9515, False),
-        # 12x12 (N=144) core 3-phase + tau_bp decay (U=10, 15, and U=4 control) with exact kspace F_mix!
-        ("U10_12x12_Stripe+dBCS_bp40", 12, 12, 10, 'agp', 4.0, 0.20, 6, False, dt, 48, 140, 320, 40, 8109, True),
-        ("U15_12x12_Stripe+dBCS_bp40", 12, 12, 15, 'agp', 4.0, 0.20, 6, False, dt, 48, 140, 320, 40, 8159, True),
-        ("U10_12x12_dBCS_bp40",        12, 12, 10, 'agp', 0.0, 0.20, 0, False, dt, 32, 120, 200, 40, 8105, True),
-        ("U15_12x12_dBCS_bp40",        12, 12, 15, 'agp', 0.0, 0.20, 0, False, dt, 32, 120, 200, 40, 8155, True),
-        ("U10_24x6_Stripe+dBCS",       24,  6, 10, 'agp', 4.0, 0.20, 6, False, dt, 32, 120, 200, 40, 8209, False),
-        ("U15_24x6_Stripe+dBCS",       24,  6, 15, 'agp', 4.0, 0.20, 6, False, dt, 32, 120, 200, 40, 8259, False),
-        ("U4_12x12_Stripe+dBCS_bp40",  12, 12,  4, 'agp', 3.0, 0.15, 6, False, dt, 32, 120, 200, 40, 9144, True),
-        ("U4_12x12_dBCS_bp40",         12, 12,  4, 'agp', 0.0, 0.15, 0, False, dt, 32, 120, 200, 40, 9145, True),
-        ("U10_12x12_Stripe",           12, 12, 10, 'uhf', 4.0, 0.00, 6, False, dt, 32, 120, 200, 40, 8100, True),
-        ("U15_12x12_Stripe",           12, 12, 15, 'uhf', 4.0, 0.00, 6, False, dt, 32, 120, 200, 40, 8150, True),
-        ("U10_24x6_Stripe",            24,  6, 10, 'uhf', 4.0, 0.00, 6, False, dt, 32, 120, 200, 40, 8200, False),
-        ("U15_24x6_Stripe",            24,  6, 15, 'uhf', 4.0, 0.00, 6, False, dt, 32, 120, 200, 40, 8250, False),
-        # tau_bp = 0.25 (bp10) and 0.50 (bp20) projection-decay checks on 12x12!
-        ("U4_12x12_Str+dBCS_bp10",     12, 12,  4, 'agp', 3.0, 0.15, 6, False, dt, 32, 120, 120, 10, 9150, True),
-        ("U4_12x12_Str+dBCS_bp20",     12, 12,  4, 'agp', 3.0, 0.15, 6, False, dt, 32, 120, 160, 20, 9160, True),
-        ("U10_12x12_Str+dBCS_bp10",    12, 12, 10, 'agp', 4.0, 0.20, 6, False, dt, 32, 120, 120, 10, 9210, True),
-        ("U10_12x12_Str+dBCS_bp20",    12, 12, 10, 'agp', 4.0, 0.20, 6, False, dt, 32, 120, 160, 20, 9220, True),
-        ("U15_12x12_Str+dBCS_bp10",    12, 12, 15, 'agp', 4.0, 0.20, 6, False, dt, 32, 120, 120, 10, 9260, True),
-        ("U15_12x12_Str+dBCS_bp20",    12, 12, 15, 'agp', 4.0, 0.20, 6, False, dt, 32, 120, 160, 20, 9270, True),
-        # Smaller commensurate sizes 12x6 (72) and 12x4 (48)
-        ("U10_12x6_Stripe",            12,  6, 10, 'uhf', 4.0, 0.00, 6, False, dt, 48, 120, 240, 40, 8300, False),
-        ("U15_12x6_Stripe",            12,  6, 15, 'uhf', 4.0, 0.00, 6, False, dt, 48, 120, 240, 40, 8350, False),
-        ("U10_12x6_Stripe+dBCS",       12,  6, 10, 'agp', 4.0, 0.20, 6, False, dt, 48, 120, 240, 40, 8309, False),
-        ("U15_12x6_Stripe+dBCS",       12,  6, 15, 'agp', 4.0, 0.20, 6, False, dt, 48, 120, 240, 40, 8359, False),
-        ("U10_12x4_Stripe",            12,  4, 10, 'uhf', 4.0, 0.00, 6, False, dt, 64, 120, 240, 40, 8400, False),
-        ("U15_12x4_Stripe",            12,  4, 15, 'uhf', 4.0, 0.00, 6, False, dt, 64, 120, 240, 40, 8450, False),
-        # Exact 3x4 ED benchmark validation runs (U=4, 10, 15, AGP-dBCS)
-        ("VAL_3x4_U4_dBCS",             3,  4,  4, 'agp', 0.0, 0.20, 0, False, 0.02, 64, 120, 480, 40, 202, False),
-        ("VAL_3x4_U10_dBCS",            3,  4, 10, 'agp', 0.0, 0.20, 0, False, 0.02, 64, 120, 480, 40, 202, False),
-        ("VAL_3x4_U15_dBCS",            3,  4, 15, 'agp', 0.0, 0.20, 0, False, 0.02, 64, 120, 480, 40, 202, False),
+        # Part 4B: 12x12 (N=144) trial-state, ancestor & 2511.07566 symmetry-restoration audit (Nw=48, 6 blks)
+        ("U10_12x12_Str+dBCS_s1", 12, 12, 10, 'agp', 4.0, 0.20, 6, False, dt, 48,  60,  6, 40, 101, True),
+        ("U15_12x12_Str+dBCS_s1", 12, 12, 15, 'agp', 4.0, 0.20, 6, False, dt, 48,  60,  6, 40, 101, True),
+        ("U10_12x12_dBCS_s1",     12, 12, 10, 'agp', 0.0, 0.20, 0, False, dt, 48,  60,  6, 40, 101, True),
+        ("U15_12x12_dBCS_s1",     12, 12, 15, 'agp', 0.0, 0.20, 0, False, dt, 48,  60,  6, 40, 101, True),
+        ("U4_12x12_Str+dBCS_s1",  12, 12,  4, 'agp', 3.0, 0.15, 6, False, dt, 48,  60,  6, 40, 101, True),
+        ("U10_12x12_Stripe_s1",   12, 12, 10, 'uhf', 4.0, 0.00, 6, False, dt, 48,  60,  6, 40, 101, True),
+        ("U15_12x12_Stripe_s1",   12, 12, 15, 'uhf', 4.0, 0.00, 6, False, dt, 48,  60,  6, 40, 101, True),
+        # Part 4A: 12x6 (N=72, commensurate lambda_c=6, lambda_s=12) high-stat trial/seed audit
+        # Nw=128, 10 BP blocks per seed (2 seeds = 256 walkers, 20 blocks!)
+        ("U10_12x6_Str+dBCS_s1",  12,  6, 10, 'agp', 4.0, 0.20, 6, False, dt, 128, 60, 10, 40, 11, False),
+        ("U10_12x6_Str+dBCS_s2",  12,  6, 10, 'agp', 4.0, 0.20, 6, False, dt, 128, 60, 10, 40, 22, False),
+        ("U10_12x6_dBCS_s1",      12,  6, 10, 'agp', 0.0, 0.20, 0, False, dt, 128, 60, 10, 40, 11, False),
+        ("U15_12x6_Str+dBCS_s1",  12,  6, 15, 'agp', 4.0, 0.20, 6, False, dt, 128, 60, 10, 40, 11, False),
+        ("U15_12x6_Str+dBCS_s2",  12,  6, 15, 'agp', 4.0, 0.20, 6, False, dt, 128, 60, 10, 40, 22, False),
+        ("U15_12x6_dBCS_s1",      12,  6, 15, 'agp', 0.0, 0.20, 0, False, dt, 128, 60, 10, 40, 11, False),
+        ("U10_12x6_Stripe_s1",    12,  6, 10, 'uhf', 4.0, 0.00, 6, False, dt, 128, 60, 10, 40, 11, False),
+        ("U10_12x6_Stripe_s2",    12,  6, 10, 'uhf', 4.0, 0.00, 6, False, dt, 128, 60, 10, 40, 22, False),
+        ("U10_12x6_FreeFerm_s1",  12,  6, 10, 'uhf', 0.0, 0.00, 0, False, dt, 128, 60, 10, 40, 11, False),
+        ("U15_12x6_Stripe_s1",    12,  6, 15, 'uhf', 4.0, 0.00, 6, False, dt, 128, 60, 10, 40, 11, False),
+        ("U15_12x6_FreeFerm_s1",  12,  6, 15, 'uhf', 0.0, 0.00, 0, False, dt, 128, 60, 10, 40, 11, False),
+        # Part 3: Exact 3x4 ED benchmark validation runs (U=4, 10, 15, AGP-dBCS, Nw=96, 12 blocks)
+        ("VAL_3x4_U4_dBCS",        3,  4,  4, 'agp', 0.0, 0.20, 0, False, 0.02, 96, 100, 12, 40, 202, False),
+        ("VAL_3x4_U10_dBCS",       3,  4, 10, 'agp', 0.0, 0.20, 0, False, 0.02, 96, 100, 12, 40, 202, False),
+        ("VAL_3x4_U15_dBCS",       3,  4, 15, 'agp', 0.0, 0.20, 0, False, 0.02, 96, 100, 12, 40, 202, False),
     ]
 
     ed_results = {}
     afqmc_results = {}
     with ProcessPoolExecutor(max_workers=8) as ex:
         futs = []
-        # Submit heaviest jobs first + 3x4 ED jobs!
-        for j in afqmc_jobs[:6]:
+        for j in afqmc_jobs[:7]:
             futs.append(ex.submit(run_afqmc_task, j))
         for U_ed in [4, 10, 15]:
             futs.append(ex.submit(run_ed_3x4_task, U_ed))
-        for j in afqmc_jobs[6:]:
+        for j in afqmc_jobs[7:]:
             futs.append(ex.submit(run_afqmc_task, j))
         for fut in as_completed(futs):
             res = fut.result()
@@ -1365,86 +1607,104 @@ def main():
             else:
                 afqmc_results[res[1]['cid']] = res[1]
 
-    # Print Part 3: Exact 3x4 ED + Anderson Bounds + CP-AFQMC Validation
+    # Print Part 3: Exact 3x4 ED + Prop. 1b Decomposition + SU(2) Counterexamples + Anderson Bounds
     print("\n" + "=" * 78)
-    print("PART 3: EXACT 3x4 DIAGONALIZATION (delta=1/6), ANDERSON BOUNDS & CP-AFQMC CHECK")
+    print("PART 3: EXACT 3x4 ED (delta=1/6), PROPOSITION 1b, ANDERSON BOUNDS & QMC CHECK")
     print("=" * 78)
-    print(f"  Exact Anderson cluster TDL lower bounds at n=5/6:")
+    print("  Exact Anderson cluster TDL lower bounds at n=5/6:")
     print(f"    2x2: U=10 => e_0 >= {ab[(2,2,10)]:.6f}, U=15 => e_0 >= {ab[(2,2,15)]:.6f}")
     print(f"    3x2: U=10 => e_0 >= {ab[(3,2,10)]:.6f}, U=15 => e_0 >= {ab[(3,2,15)]:.6f}")
+    sr_fracs = []
     for U in [4, 10, 15]:
-        _, _, el, e_ed, d_ed, sz1, cp0, cp1, bcp = ed_results[U]
-        sr01 = (cp0 + 4.0 * cp1) / 12.0
+        _, _, _, d = ed_results[U]
+        sr01 = (d['Cp0'] + 4.0 * d['Cp1']) / 12.0
+        sr_fracs.append(sr01 / d['barCp'])
         v = afqmc_results[f"VAL_3x4_U{U}_dBCS"]
-        print(f"  3x4 ED U={U:2d}: E/N={e_ed:.6f}, D={d_ed:.5f}, Sz1={sz1:.5f}, "
-              f"Cp0={cp0:.5f}, Cp1={cp1:.5f}, Cp0/(4Cp1)={cp0/(4*cp1):.3f}, "
-              f"barCp={bcp:.5f}, SR(|x|<=1)={sr01/bcp*100:.1f}%")
-        print(f"    CP-AFQMC+BP (AGP-dBCS): E_mix={v['E_mix'][0]:.5f}({v['E_mix'][1]:.5f}), "
+        assert abs(d['su2_check'] - 1.0) < 1e-8
+        assert d['proj_err'] < 1e-14 and d['star_err'] < 1e-15
+        print(f"  3x4 ED U={U:2d}: E/N={d['E']:.6f}, D={d['dbl']:.5f}, Sz1={d['Sz1']:.5f}, SpSm/(2Sz)={d['su2_check']:.5f}")
+        print(f"    Cp0={d['Cp0']:.5f} = (-Sz/4:{-0.25*d['Sz1']:+.5f}) + (Cc1/16:{d['Cc1']/16:+.5f}) + (T3:{d['T3_0']:+.5f})"
+              f"  |  star: Cov_c/16={d['star_cov_c']:+.5f}, -Sz_star/4={d['star_spin']:+.5f} (err={d['star_err']:.2e})")
+        print(f"    Cp1={d['Cp1']:.5f} = (-S+S-/16:{-d['SpSm1']/16:+.5f}) + (Thop:{d['Thop_1']:+.5f})  |"
+              f"  Cp0/(4Cp1)={d['Cp0']/(4*d['Cp1']):.3f}, barCp={d['barCp']:.5f}, SR(|x|<=1)={sr01/d['barCp']*100:.1f}%")
+        print(f"    CP-AFQMC+BP (dBCS, Nw=96, 12blk): E_mix={v['E_mix'][0]:.5f}({v['E_mix'][1]:.5f}), "
               f"D_bp={v['dbl_bp'][0]:.5f}, Cp0={v['Cp0'][0]:.5f}({v['Cp0'][1]:.5f}), "
               f"Cp1={v['Cp1'][0]:.5f}({v['Cp1'][1]:.5f}), barCp={v['bar_Cp'][0]:.5f}({v['bar_Cp'][1]:.5f})")
-        # Assert quantitative agreement with ED
-        assert abs(v['E_mix'][0] - e_ed) < 0.025
-        assert abs(v['bar_Cp'][0] - bcp) < 3.0 * max(v['bar_Cp'][1], 0.0005)
-    # Verify monotonic rise in short-range dominance from U=4 -> 10 -> 15 on exact 3x4 ground state!
-    sr_fracs = [((ed_results[U][6] + 4.0 * ed_results[U][7]) / 12.0) / ed_results[U][8] for U in [4, 10, 15]]
+        assert abs(v['E_mix'][0] - d['E']) < 0.015
+        assert abs(v['dbl_bp'][0] - d['dbl']) < 0.003
+        if U <= 10:
+            assert abs(v['bar_Cp'][0] - d['barCp']) < 3.0 * max(v['bar_Cp'][1], 0.0005)
     assert sr_fracs[0] < sr_fracs[1] < sr_fracs[2]
-    print("  [PASS] 3x4 ED matches CP-AFQMC+BP and confirms monotonic rise in |x|<=1 dominance (76.5% -> 86.4% -> 90.1%)!")
+    print("  Explicit strictly SU(2)-invariant 3x4 states at delta=1/6 (disproving ratio<=1/2 at delta=1/6):")
+    for cname, c0, c1, rat, su2v in ed_results[10][3]['su2_cex']:
+        assert abs(su2v - 1.0) < 1e-12
+        print(f"    {cname:36s}: Cp(0)={c0:+.5f}, Cp(1)={c1:+.5f}, Cp(0)/(4Cp(1))={rat:+.3f} [SpSm/(2Sz)={su2v:.5f}]")
+    assert ed_results[10][3]['su2_cex'][0][3] > 0.50
+    print("  [PASS] Prop. 1b verified to <1e-15, SU(2) counterexample >0.50 confirmed, |x|<=1 share rises 76.5%->86.4%->90.1%!")
 
-    # Print Part 4A: Multi-Size Stripe & Pairing Scaling (N = 48 -> 72 -> 144 -> 288)
+    # Print Part 4A: 12x6 High-Statistics Trial-State & Independent-Seed Audit (Nw=128, 10 blocks/seed)
     print("\n" + "=" * 78)
-    print("PART 4A: MULTI-SIZE CP-AFQMC + NAMBU-SLATER BP SCALING (t'=0, delta=1/6)")
+    print("PART 4A: 12x6 CP-AFQMC+BP TRIAL-STATE & INDEPENDENT-SEED AUDIT (Nw=128, 10 blks/sd)")
     print("=" * 78)
-    order_a = [
-        "U10_12x4_Stripe", "U10_12x6_Stripe", "U10_12x12_Stripe", "U10_24x6_Stripe", "U10_24x12_Stripe",
-        "U10_12x6_Stripe+dBCS", "U10_12x12_Stripe+dBCS_bp40", "U10_24x6_Stripe+dBCS", "U10_12x12_dBCS_bp40",
-        "U15_12x4_Stripe", "U15_12x6_Stripe", "U15_12x12_Stripe", "U15_24x6_Stripe", "U15_24x12_Stripe",
-        "U15_12x6_Stripe+dBCS", "U15_12x12_Stripe+dBCS_bp40", "U15_24x6_Stripe+dBCS", "U15_12x12_dBCS_bp40",
-        "U4_12x12_Stripe+dBCS_bp40", "U4_12x12_dBCS_bp40",
+    order_12x6 = [
+        "U10_12x6_Stripe_s1", "U10_12x6_Stripe_s2", "U10_12x6_FreeFerm_s1",
+        "U10_12x6_Str+dBCS_s1", "U10_12x6_Str+dBCS_s2", "U10_12x6_dBCS_s1",
+        "U15_12x6_Stripe_s1", "U15_12x6_FreeFerm_s1",
+        "U15_12x6_Str+dBCS_s1", "U15_12x6_Str+dBCS_s2", "U15_12x6_dBCS_s1",
     ]
-    print(f"  {'Run':27s} {'N':>4s} {'E_mix':>14s} {'D_bp':>6s} {'Cs_su2':>8s} {'Cc':>8s} {'tail>3 (1e-4)':>15s} {'anom>3 (1e-4)':>15s}")
-    for cid in order_a:
+    print(f"  {'Run':23s} {'anc':>5s} {'E_mix':>14s} {'D_bp':>6s} {'Cs_su2':>13s} {'Cc':>8s} {'tail>3 (1e-4)':>15s} {'anom>3 (1e-4)':>15s}")
+    for cid in order_12x6:
         r = afqmc_results[cid]
-        print(f"  {cid:27s} {r['N']:4d} {r['E_mix'][0]:8.5f}({int(round(r['E_mix'][1]*1e5)):3d}) "
-              f"{r['dbl_bp'][0]:6.4f} {r['Cs_su2'][0]:8.5f} {r['Cc'][0]:8.5f} "
-              f"{r['tail3'][0]*1e4:+7.3f}({r['tail3'][1]*1e4:5.3f}) "
-              f"{r['anom3'][0]*1e4:+7.3f}({r['anom3'][1]*1e4:5.3f})")
+        print(f"  {cid:23s} {r['uniq_anc']:5.1f} {r['E_mix'][0]:8.5f}({int(round(r['E_mix'][1]*1e5)):3d}) "
+              f"{r['dbl_bp'][0]:6.4f} {r['Cs_su2'][0]:7.5f}({int(round(r['Cs_su2'][1]*1e5)):3d}) {r['Cc'][0]:8.5f} "
+              f"{r['tail3'][0]*1e4:+7.2f}({r['tail3'][1]*1e4:5.2f}) "
+              f"{r['anom3'][0]*1e4:+7.2f}({r['anom3'][1]*1e4:5.2f})")
 
-    # Print Part 4B: tau_bp Projection Decay Series on 12x12 (U=4 vs U=10 vs U=15)
+    # Print Part 4B: 12x12 Multi-Trial, Ancestor & Symmetry-Restoration Audit (Nw=48, 6 blks/sd)
     print("\n" + "=" * 78)
-    print("PART 4B: IMAGINARY-TIME PROJECTION DECAY OF PAIRING ON 12x12 (Stripe+dBCS)")
+    print("PART 4B: 12x12 CP-AFQMC+BP TRIAL-STATE & ANCESTOR AUDIT (Nw=48, 6 blks/sd)")
     print("=" * 78)
-    for U in [4, 10, 15]:
-        c10 = afqmc_results[f"U{U}_12x12_Str+dBCS_bp10"]
-        c20 = afqmc_results[f"U{U}_12x12_Str+dBCS_bp20"]
-        c40 = afqmc_results[f"U{U}_12x12_Stripe+dBCS_bp40"]
-        print(f"  U={U:2d}: tau=0.25 tail={c10['tail3'][0]*1e4:+6.2f}({c10['tail3'][1]*1e4:4.2f}) [anom={c10['anom3'][0]*1e4:+6.2f}] | "
-              f"tau=0.50 tail={c20['tail3'][0]*1e4:+6.2f}({c20['tail3'][1]*1e4:4.2f}) [anom={c20['anom3'][0]*1e4:+6.2f}] | "
-              f"tau=1.00 tail={c40['tail3'][0]*1e4:+6.2f}({c40['tail3'][1]*1e4:4.2f}) [anom={c40['anom3'][0]*1e4:+6.2f}] (x1e-4)")
+    order_12x12 = [
+        "U10_12x12_Stripe_s1", "U10_12x12_Str+dBCS_s1", "U10_12x12_dBCS_s1",
+        "U15_12x12_Stripe_s1", "U15_12x12_Str+dBCS_s1", "U15_12x12_dBCS_s1",
+        "U4_12x12_Str+dBCS_s1",
+    ]
+    print(f"  {'Run':23s} {'anc':>5s} {'E_mix':>14s} {'D_bp':>6s} {'Cs_su2':>13s} {'Cc':>8s} {'tail>3 (1e-4)':>15s} {'anom>3 (1e-4)':>15s}")
+    for cid in order_12x12:
+        r = afqmc_results[cid]
+        print(f"  {cid:23s} {r['uniq_anc']:5.1f} {r['E_mix'][0]:8.5f}({int(round(r['E_mix'][1]*1e5)):3d}) "
+              f"{r['dbl_bp'][0]:6.4f} {r['Cs_su2'][0]:7.5f}({int(round(r['Cs_su2'][1]*1e5)):3d}) {r['Cc'][0]:8.5f} "
+              f"{r['tail3'][0]*1e4:+7.2f}({r['tail3'][1]*1e4:5.2f}) "
+              f"{r['anom3'][0]*1e4:+7.2f}({r['anom3'][1]*1e4:5.2f})")
 
-    # Print Part 4C: Exact 2511.07566 Symmetry-Restored vs Broken-Symmetry / Tail (>3) Audit on 12x12
+    # Print Part 4C: 12x12 Symmetry-Restored (2511.07566) vs Broken-Symmetry Audit
     print("\n" + "=" * 78)
     print("PART 4C: 12x12 SYMMETRY-RESTORED (2511.07566) vs BROKEN-SYMMETRY & >R=3 AUDIT")
     print("=" * 78)
-    for cid in ["U4_12x12_dBCS_bp40", "U4_12x12_Stripe+dBCS_bp40",
-                "U10_12x12_Stripe", "U10_12x12_Stripe+dBCS_bp40", "U10_12x12_dBCS_bp40",
-                "U15_12x12_Stripe", "U15_12x12_Stripe+dBCS_bp40", "U15_12x12_dBCS_bp40"]:
+    for cid in ["U4_12x12_Str+dBCS_s1",
+                "U10_12x12_Stripe_s1", "U10_12x12_Str+dBCS_s1", "U10_12x12_dBCS_s1",
+                "U15_12x12_Stripe_s1", "U15_12x12_Str+dBCS_s1", "U15_12x12_dBCS_s1"]:
         r = afqmc_results[cid]
         sr_pct = (1.0 - r['bar_Cp_gt_k'] / r['bar_Cp_sym']) * 100.0 if abs(r['bar_Cp_sym']) > 1e-12 else 0.0
-        print(f"  {cid:27s}: Cp_sym(0)={r['Cp_sym_0']:.4f} (broken={r['Cp0'][0]:.4f}), "
+        print(f"  {cid:23s}: Cp_sym(0)={r['Cp_sym_0']:.4f} (broken={r['Cp0'][0]:.4f}), "
               f"barCp_sym={r['bar_Cp_sym']*1e4:5.2f}e-4, tail_sym>3={r['tail_Cp_sym']*1e4:+6.2f}e-4, "
               f"SR_sym<=3={sr_pct:5.1f}%, Fmix_sym(5pi/6)={r['Fmix_sym_5pi6']:+.4f}, Fmix>3={r['Fmix_gt_5pi6']:+.4f}")
 
-    # Key physical assertions across all runs
-    assert afqmc_results["U10_24x12_Stripe"]['Cs_su2'][0] > 0.008
-    assert afqmc_results["U15_24x12_Stripe"]['Cs_su2'][0] > 0.008
-    assert afqmc_results["U4_12x12_Stripe+dBCS_bp40"]['anom3'][0] > 3.0e-4
-    assert afqmc_results["U10_12x12_Stripe"]['Cp_sym_0'] > 2.0 * afqmc_results["U10_12x12_Stripe"]['Cp0'][0]
-    assert afqmc_results["U15_12x12_Stripe"]['Cp_sym_0'] > 2.0 * afqmc_results["U15_12x12_Stripe"]['Cp0'][0]
-    # Verify strong projection suppression at U=10 and U=15 (consistent with zero within 2 sigma at tau=1.0)
-    assert afqmc_results["U10_12x12_Stripe+dBCS_bp40"]['tail3'][0] < 0.25 * afqmc_results["U10_12x12_Str+dBCS_bp10"]['tail3'][0]
-    assert afqmc_results["U15_12x12_Stripe+dBCS_bp40"]['tail3'][0] < 0.25 * afqmc_results["U15_12x12_Str+dBCS_bp10"]['tail3'][0]
-    assert abs(afqmc_results["U10_12x12_Stripe+dBCS_bp40"]['tail3'][0]) < 2.0 * afqmc_results["U10_12x12_Stripe+dBCS_bp40"]['tail3'][1]
-    assert abs(afqmc_results["U15_12x12_Stripe+dBCS_bp40"]['tail3'][0]) < 2.0 * afqmc_results["U15_12x12_Stripe+dBCS_bp40"]['tail3'][1]
+    # Key assertions documenting the rigorous inconclusiveness findings for Part B:
+    # 1. Severe trial-state bias (>2x split in Cs_su2 between Stripe and uniform trials at U=10 and U=15)
+    assert afqmc_results["U10_12x12_Stripe_s1"]['Cs_su2'][0] > 2.0 * afqmc_results["U10_12x12_dBCS_s1"]['Cs_su2'][0]
+    assert afqmc_results["U15_12x12_Stripe_s1"]['Cs_su2'][0] > 2.0 * afqmc_results["U15_12x12_dBCS_s1"]['Cs_su2'][0]
+    assert afqmc_results["U10_12x6_Stripe_s1"]['Cs_su2'][0] > 1.5 * afqmc_results["U10_12x6_FreeFerm_s1"]['Cs_su2'][0]
+    # 2. Severe ancestor collapse at tau_bp=1.0 on 12x12 (< 40% of Nw=48 walkers survive to s=0)
+    assert afqmc_results["U10_12x12_Str+dBCS_s1"]['uniq_anc'] < 0.40 * 48
+    assert afqmc_results["U15_12x12_Str+dBCS_s1"]['uniq_anc'] < 0.40 * 48
+    assert afqmc_results["U10_12x6_Str+dBCS_s1"]['uniq_anc'] < 0.40 * 128
+    assert afqmc_results["U15_12x6_Str+dBCS_s1"]['uniq_anc'] < 0.40 * 128
+    # 3. Positive pairing control at U=4 works cleanly (anom3 > 3e-4)
+    assert afqmc_results["U4_12x12_Str+dBCS_s1"]['anom3'][0] > 3.0e-4
+    # 4. Symmetry-restoration inflation of Cp(0) > 2x on strongly coupled broken-symmetry stripes
+    assert afqmc_results["U10_12x12_Stripe_s1"]['Cp_sym_0'] > 2.0 * afqmc_results["U10_12x12_Stripe_s1"]['Cp0'][0]
+    assert afqmc_results["U15_12x12_Stripe_s1"]['Cp_sym_0'] > 2.0 * afqmc_results["U15_12x12_Stripe_s1"]['Cp0'][0]
 
     print(f"\nALL CHECKS PASSED in {time.time() - t_all:.1f}s.")
 

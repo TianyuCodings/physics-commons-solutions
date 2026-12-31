@@ -442,8 +442,12 @@ print(f"    L1={p_base['L1']:.3f}, L2={p_base['L2']:.3f}, Locn1={p_base['Locn1']
       f"Locn2={p_base['Locn2']:.3f} W m^-2 K^-1 | gamma1={p_base['g1']:.4f}, "
       f"gamma2={p_base['g2']:.4f}, gamma1*gamma2={p_base['g1']*p_base['g2']:.4f} (<1)")
 
-for label, lsw in [("Baseline+HS (SW=0.0)", 0.0), ("CESM2 Strong Trades (SW=9.22, L2<0)", 9.22)]:
-    m = FourBoxPacific(A_W=4.0e6, A_H=1.0e6, kappa_HS=0.05, lambda2_sw=lsw)
+for label, kHS, lsw in [
+    ("Baseline+HS (SW=0.0)", 0.05, 0.0),
+    ("Reviewer L2<0 case (kHS=0, SW=7.0)", 0.00, 7.0),
+    ("CESM2 Strong Trades (SW=9.22, L2<0)", 0.05, 9.22),
+]:
+    m = FourBoxPacific(A_W=4.0e6, A_H=1.0e6, kappa_HS=kHS, lambda2_sw=lsw)
     p = m.linear_params()
     eps_F = 1e-5
     T12_p = m.solve_fast_equilibrium(eps_F, eps_F)
@@ -455,16 +459,18 @@ for label, lsw in [("Baseline+HS (SW=0.0)", 0.0), ("CESM2 Strong Trades (SW=9.22
     g_eq_th = m.theorem1_dG(1.0, 1.0, dT_lin[2], dT_lin[3])
     err_f = abs(g_fast_th - g_fast_fd) / abs(g_fast_fd)
     err_e = abs(g_eq_th - g_eq_jac) / abs(g_eq_jac)
-    assert np.all(np.real(evals) < 0) and p["D_tilde"] > 0
+    assert np.all(np.real(evals) < 0) and p["D_tilde"] > 0 and p["L2_t"] > 0
     assert err_f < 1e-7 and err_e < 1e-7
     print(f"    [{label}] L2={p['L2']:+.3f}, L2_t={p['L2_t']:.3f}, D_tilde={p['D_tilde']:.3f} | "
           f"g_fast={g_fast_th:+.6f} (err={err_f:.2e}), g_inf={g_eq_th:+.6f} (err={err_e:.2e})")
 
-# Bjerknes sign-invariance corollary
+# Bjerknes sign-invariance corollary:
+# (i) Exact invariance at fixed background state (T*, q*, lambda2_sw) & prescribed (dT3, dT4);
+# (ii) Interactive 4-box Box-3 coupling check showing dT3_crit stays strictly invariant while dT3 shifts slightly.
 g_fast_0 = m_base.theorem1_dG(1.0, 1.0, 0.0, 0.0)
 dT_0, _ = m_base.full_linear_eq_dT(1.0, 1.0, 1.0)
 g_eq_0 = m_base.theorem1_dG(1.0, 1.0, dT_0[2], dT_0[3])
-rhos_aw = []
+rhos_prescribed = []
 for aw_sv in (0.0, 2.0, 4.0, 6.0):
     aW_t = (aw_sv * 1e6 / p_base["q"]) - 0.5 * p_base["bH"]
     D_t = p_base["L1_t"] * p_base["L2_t"] * (
@@ -474,24 +480,50 @@ for aw_sv in (0.0, 2.0, 4.0, 6.0):
     assert D_t > 0
     gf = g_fast_0 * (p_base["D_tilde"] / D_t)
     ge = g_eq_0 * (p_base["D_tilde"] / D_t)
-    rhos_aw.append(gf / abs(ge))
-assert max(rhos_aw) - min(rhos_aw) < 1e-12
-print(f"1c. Bjerknes sign-invariance (A_W=0..6 Sv/K): rho={rhos_aw[0]:.6f} invariant "
-      f"(spread {max(rhos_aw)-min(rhos_aw):.1e})")
+    rhos_prescribed.append(gf / abs(ge))
+assert max(rhos_prescribed) - min(rhos_prescribed) < 1e-12
+
+# Interactive Box-3 check at fixed background state (T*, q*):
+T1_0, T2_0, T3_0, T4_0 = m_base.T_ctrl
+q_0 = m_base.q_ctrl
+L3_0 = dQlat_dT(T3_0, m_base.Va[2], m_base.RH[2], m_base.C_L) + 4.0 * E_LW * SIGMA_SB * T3_0 ** 3
+Locn3_0 = RHO_O * CP_O * q_0 / A3
+H3_0 = EPS_EXP * (T2_0 - T3_0) + (1.0 - EPS_EXP) * (T1_0 - T3_0)
+rhos_4box, dT3_4box = [], []
+for aw_sv in (0.0, 2.0, 4.0, 6.0):
+    aW = aw_sv * 1e6 / q_0
+    aH = p_base["aH"]
+    bH = p_base["bH"]
+    c1, c2, c3 = aW - 0.5 * bH, -aW - 0.5 * bH, -aH
+    G_s, M_s = p_base["G_star"], p_base["M_star"]
+    M4 = np.array([
+        [p_base["L1_t"] + p_base["Locn1"] * G_s * c1, -p_base["Locn1"] + p_base["Locn1"] * G_s * c2, p_base["Locn1"] * G_s * c3, 0.0],
+        [p_base["Locn2"] * M_s * c1, p_base["L2_t"] + p_base["Locn2"] * M_s * c2, p_base["Locn2"] * M_s * c3, -p_base["Locn2"]],
+        [-Locn3_0 * (1.0 - EPS_EXP) - Locn3_0 * H3_0 * c1, -Locn3_0 * EPS_EXP - Locn3_0 * H3_0 * c2, L3_0 + Locn3_0 - Locn3_0 * H3_0 * c3, 0.0],
+        [0.0, 0.0, -1.0, 1.0],
+    ])
+    dT_4 = np.linalg.solve(M4, [1.0, 1.0, 1.0, 0.0])
+    dT_f = np.linalg.solve(M4[:2, :2], [1.0, 1.0])
+    rhos_4box.append((dT_f[0] - dT_f[1]) / abs(dT_4[0] - dT_4[1]))
+    dT3_4box.append(float(dT_4[2]))
+print(f"1c. Bjerknes sign-invariance (A_W=0..6 Sv/K, fixed background):")
+print(f"    Prescribed (dT3, dT4): rho={rhos_prescribed[0]:.6f} invariant (spread {max(rhos_prescribed)-min(rhos_prescribed):.1e}); dT3_crit independent of A_W")
+print(f"    Interactive 4-box eq : dT3 shifts {dT3_4box[0]:.4f}->{dT3_4box[-1]:.4f} K/(W m^-2), rho_4box shifts {rhos_4box[0]:.3f}->{rhos_4box[-1]:.3f} (signs unchanged)")
 
 # ==============================================================================
-# SECTION 2: THEOREM 2 VERIFICATION (FAST VS. EQUILIBRIUM SIGN REGIMES)
+# SECTION 2: THEOREM 2 VERIFICATION (NON-SINGULAR FAST & EQUILIBRIUM SIGN LAWS)
 # ==============================================================================
-print("\n=== SECTION 2: THEOREM 2 (EXACT FAST VS. EQUILIBRIUM SIGN BOUNDARIES) ===")
+print("\n=== SECTION 2: THEOREM 2 (FAST VS. EQUILIBRIUM SIGN BOUNDARIES & L2<=0 AUDIT) ===")
 regimes = [
     ("Heede 2020/21 baseline (kHS=0, SW=0)",          dict(A_W=4e6, A_H=1e6, kappa_HS=0.00, lambda2_sw=0.00)),
+    ("Reviewer L2<0 case (kHS=0, SW=7.0)",            dict(A_W=4e6, A_H=1e6, kappa_HS=0.00, lambda2_sw=7.00)),
     ("Baseline + Held-Soden (kHS=0.05, SW=0)",        dict(A_W=4e6, A_H=1e6, kappa_HS=0.05, lambda2_sw=0.00)),
     ("CESM2 Weak Trades SW (+1.27, SA&F 2026)",       dict(A_W=4e6, A_H=1e6, kappa_HS=0.05, lambda2_sw=1.27)),
     ("Intermediate SW (+4.00)",                       dict(A_W=4e6, A_H=1e6, kappa_HS=0.05, lambda2_sw=4.00)),
     ("CESM2 Moderate Trades SW (+8.38, SA&F 2026)",   dict(A_W=4e6, A_H=1e6, kappa_HS=0.05, lambda2_sw=8.38)),
     ("CESM2 Strong Trades SW (+9.22, SA&F/Fu)",       dict(A_W=4e6, A_H=1e6, kappa_HS=0.05, lambda2_sw=9.22)),
-    ("Seager 2019 Obs RH/W (SW=0, Loophole 1)",       dict(A_W=4e6, A_H=1e6, kappa_HS=0.05, lambda2_sw=0.00, Va=(4.5, 6.5, 8.0), RH=(0.82, 0.75, 0.80))),
-    ("Seager 2019 Obs RH/W + SW (+3.50)",             dict(A_W=4e6, A_H=1e6, kappa_HS=0.05, lambda2_sw=3.50, Va=(4.5, 6.5, 8.0), RH=(0.82, 0.75, 0.80))),
+    ("Seager 2019 Obs RH/W (SW=0, Route 1)",          dict(A_W=4e6, A_H=1e6, kappa_HS=0.05, lambda2_sw=0.00, Va=(4.5, 6.5, 8.0), RH=(0.82, 0.75, 0.80))),
+    ("Seager 2019 Obs RH/W + SW (+3.50, Route 3)",    dict(A_W=4e6, A_H=1e6, kappa_HS=0.05, lambda2_sw=3.50, Va=(4.5, 6.5, 8.0), RH=(0.82, 0.75, 0.80))),
     ("Seager 2019 CMIP5-bias (RH2=0.84, W2=4.2)",     dict(A_W=4e6, A_H=1e6, kappa_HS=0.05, lambda2_sw=1.27, Va=(5.0, 4.2, 8.0), RH=(0.79, 0.84, 0.80))),
 ]
 
@@ -500,11 +532,12 @@ for name, kw in regimes:
     p = m.linear_params()
     g_f = m.theorem1_dG(1.0, 1.0, 0.0, 0.0)
     dT_lin, evals = m.full_linear_eq_dT(1.0, 1.0, 1.0)
-    assert np.all(np.real(evals) < 0)
+    assert np.all(np.real(evals) < 0) and p["D_tilde"] > 0 and p["L2_t"] > 0
     g_e = dT_lin[0] - dT_lin[1]
     assert (g_f > 0) == (m.lambda2_sw < p["lsw_crit"])
     num_t3 = (p["L2_t"] - p["Locn2"] * p["M_star"] * p["bH"]) - (p["L1"] - p["Locn1"] * p["G_star"] * p["bH"])
     den_t3 = p["Locn2"] * (p["L1"] - p["Locn1"] * p["G_star"] * p["bH"]) + p["aH"] * p["L2_t"] * p["B_tilde"]
+    assert den_t3 > 0
     dT3_crit = num_t3 / den_t3
     assert (g_e < 0) == (dT_lin[2] > dT3_crit)
     T_2x, _ = m.solve_equilibrium(dF=(3.93, 3.93, 3.93), n_steps=16)
@@ -516,40 +549,98 @@ for name, kw in regimes:
     dG_05x = (T_05x[0] - T_05x[1]) - p["G_star"]
     dTm_05x = np.mean(T_05x[:3] - m.T_ctrl[:3])
     w_c_ratio = (dG_4x / dTm_4x) / (dG_05x / dTm_05x)
-    print(f"  [{name:45s}] lsw_crit={p['lsw_crit']:5.2f} | "
-          f"g_fast={g_f:+.4f} ({'+' if g_f>0 else '-'}) | g_inf={g_e:+.4f} ({'+' if g_e>0 else '-'}) | "
-          f"dT3_crit={dT3_crit:+.4f} vs dT3={dT_lin[2]:+.4f} | "
-          f"2x={dG_2x:+.3f}K, 4x={dG_4x:+.3f}K, W/C={w_c_ratio:.2f}x")
+    print(f"  [{name:45s}] L2={p['L2']:+6.2f} | lsw_c={p['lsw_crit']:5.2f} | "
+          f"g_f={g_f:+.4f} ({'+' if g_f>0 else '-'}) | g_inf={g_e:+.4f} ({'+' if g_e>0 else '-'}) | "
+          f"dT3_c={dT3_crit:+.4f} vs dT3={dT_lin[2]:+.4f} | 2x={dG_2x:+.3f}K, 4x={dG_4x:+.3f}K, W/C={w_c_ratio:.2f}x")
 
-# Verify Theorem 2b exact polar-amplified guarantee in under-saturated regime (B_tilde > 0)
-# AND verify Route 3 (over-saturated flushing B_tilde < 0) in Seager Obs RH/W + SW!
+# Explicit verification of Reviewer Request 1 counterexample (kappa_HS=0, lambda2_sw=7.0, L2=-0.2021 < 0)
+m_rev = FourBoxPacific(A_W=4e6, A_H=1e6, kappa_HS=0.0, lambda2_sw=7.0)
+pr = m_rev.linear_params()
+dT_rev, ev_rev = m_rev.full_linear_eq_dT(1.0, 1.0, 1.0)
+C3_rev = pr["Locn2"] * (pr["L1"] - pr["Locn1"] * pr["G_star"] * pr["bH"]) + pr["aH"] * pr["L2_t"] * pr["B_tilde"]
+dT3_crit_rev = ((pr["L2_t"] - pr["Locn2"] * pr["M_star"] * pr["bH"]) - (pr["L1"] - pr["Locn1"] * pr["G_star"] * pr["bH"])) / C3_rev
+g_rev_t3_0 = m_rev.theorem1_dG(1.0, 1.0, 0.0, 0.0)
+g_rev_t3_L1 = m_rev.theorem1_dG(1.0, 1.0, 1.0 / pr["L1"], 1.0 / pr["L1"])
+g_rev_4box = dT_rev[0] - dT_rev[1]
+assert np.all(np.real(ev_rev) < 0) and pr["D_tilde"] > 0 and pr["L2_t"] > 0 and pr["B_tilde"] > 0
+assert pr["L2"] < 0 and (0.0 >= 1.0 / pr["L2"])  # old singular benchmark vacuously holds at dT3=0
+assert g_rev_t3_0 > 0 and 0.0 < dT3_crit_rev < 1.0 / pr["L1"]  # Route 2 under non-singular dF/L1 benchmark
+assert g_rev_t3_L1 < 0 and g_rev_4box < 0
+print(f"  Reviewer Request 1 counterexample (kHS=0, SW=7.0): L2={pr['L2']:+.4f} (<0), L2_t={pr['L2_t']:.3f}, "
+      f"D_tilde={pr['D_tilde']:.2f} (stable), B_tilde={pr['B_tilde']:+.2f} (>0)")
+print(f"    Old singular dF/L2={1.0/pr['L2']:+.4f} (<0): dT3=0 satisfies dT3>=dF/L2 yet g_inf(dT3=0)={g_rev_t3_0:+.6f} > 0!")
+print(f"    Non-singular benchmark dF/L1={1.0/pr['L1']:+.4f} (> dT3_crit={dT3_crit_rev:+.5f} > 0): "
+      f"g_inf(dF/L1)={g_rev_t3_L1:+.6f} < 0, g_inf(4-box eq, dT3={dT_rev[2]:+.4f})={g_rev_4box:+.6f} < 0")
+
+# Vectorized adversarial verification of Non-Singular Theorem 2b across 200,000 random states
+# covering L2 > 0, L2 = 0, L2 < 0, L2 = L1, B_tilde = 0, aW = 0, aH = 0, kHS = 0, and L2_eff <= 0!
+rng_t2 = np.random.default_rng(202601)
+N_scan = 200000
+L1_s = rng_t2.uniform(0.05, 20.0, N_scan)
+modes = rng_t2.integers(0, 4, N_scan)
+L2_s = np.where(modes == 0, L1_s, np.where(modes == 1, 0.0, np.where(modes == 2, rng_t2.uniform(-15.0, 0.0, N_scan), rng_t2.uniform(0.0, L1_s))))
+Locn1_s = rng_t2.uniform(0.05, 20.0, N_scan)
+Locn2_s = rng_t2.uniform(np.maximum(0.05, -L2_s + 0.05), 30.0, N_scan)
+G_s = rng_t2.uniform(0.0, 15.0, N_scan)
+L2t_s = L2_s + Locn2_s
+M_min = Locn1_s * G_s * L2t_s / (L1_s * Locn2_s)
+M_s = M_min + np.where(rng_t2.random(N_scan) < 0.1, 0.0, rng_t2.uniform(0.0, 15.0, N_scan))
+aW_s = np.where(rng_t2.random(N_scan) < 0.2, 0.0, rng_t2.uniform(0.0, 1.0, N_scan))
+aH_s = np.where(rng_t2.random(N_scan) < 0.2, 0.0, rng_t2.uniform(0.0, 1.0, N_scan))
+kHS_s = np.where(rng_t2.random(N_scan) < 0.2, 0.0, rng_t2.uniform(0.0, 2.0, N_scan))
+bH_s = kHS_s - aH_s
+L1t_s = L1_s + Locn1_s
+Bt_s = (L1_s / L2t_s) * Locn2_s * M_s - Locn1_s * G_s
+L2eff_s = L2t_s - Locn2_s * M_s * bH_s
+Dt_s = L1t_s * L2eff_s - L2t_s * Bt_s * (aW_s - 0.5 * bH_s)
+valid = Dt_s > 1e-9
+L1eff_v = L1_s[valid] - Locn1_s[valid] * G_s[valid] * bH_s[valid]
+C3_v = Locn2_s[valid] * L1eff_v + aH_s[valid] * L2t_s[valid] * Bt_s[valid]
+dT3_v = 1.0 / L1_s[valid]
+lhs_v = L2eff_s[valid] - L1eff_v - dT3_v * C3_v
+rhs_v = (L1eff_v / L1_s[valid]) * (L2_s[valid] - L1_s[valid]) - (L2t_s[valid] / L1_s[valid]) * Bt_s[valid] * kHS_s[valid]
+assert np.max(np.abs(lhs_v - rhs_v)) < 1e-10
+assert np.all(L1eff_v > 0.0) and np.all(C3_v > 0.0)
+assert np.all(lhs_v / Dt_s[valid] <= 1e-12)
+strict_mask = L2_s[valid] < L1_s[valid] - 1e-9
+assert np.all(lhs_v[strict_mask] / Dt_s[valid][strict_mask] < 0.0)
+n_L2le0 = int(np.sum(L2_s[valid] <= 0.0))
+n_L2effle0 = int(np.sum(L2eff_s[valid] <= 0.0))
+print(f"  Adversarial Non-Singular Theorem 2b audit: {int(valid.sum())} valid coupled states "
+      f"({n_L2le0} with L2<=0, {n_L2effle0} with L2_eff<=0) -> max id err={np.max(np.abs(lhs_v-rhs_v)):.2e}, 0 violations")
+
+# Verify Theorem 2b under-saturated guarantee (both dF/L1 and dF/L2) AND Route 3 (over-saturated flushing B_tilde < 0)
 m_under_sw = FourBoxPacific(A_W=4e6, A_H=1e6, kappa_HS=0.05, lambda2_sw=1.27)
 pu = m_under_sw.linear_params()
-assert pu["B_tilde"] > 0 and pu["L1"] > pu["L2"]
-g_inf_under_a1 = m_under_sw.theorem1_dG(1.0, 1.0, 1.0 / pu["L2"], 1.0 / pu["L2"])
-assert g_inf_under_a1 < 0
+assert pu["B_tilde"] > 0 and pu["L1"] > pu["L2"] > 0
+g_inf_under_L1 = m_under_sw.theorem1_dG(1.0, 1.0, 1.0 / pu["L1"], 1.0 / pu["L1"])
+g_inf_under_L2 = m_under_sw.theorem1_dG(1.0, 1.0, 1.0 / pu["L2"], 1.0 / pu["L2"])
+assert g_inf_under_L1 < 0 and g_inf_under_L2 < 0
 
 m_seager_sw = FourBoxPacific(A_W=4e6, A_H=1e6, kappa_HS=0.05, lambda2_sw=3.50,
                              Va=(4.5, 6.5, 8.0), RH=(0.82, 0.75, 0.80))
 ps = m_seager_sw.linear_params()
-assert ps["B_tilde"] < 0 and ps["g1"] * ps["g2"] > 1.0  # Over-saturated (Route 3)!
+assert ps["B_tilde"] < 0 and ps["g1"] * ps["g2"] > 1.0
+g_inf_s_L1 = m_seager_sw.theorem1_dG(1.0, 1.0, 1.0 / ps["L1"], 1.0 / ps["L1"])
 g_inf_s_a10 = m_seager_sw.theorem1_dG(1.0, 1.0, 1.0 / ps["L2"], 1.0 / ps["L2"])
 g_inf_s_a12 = m_seager_sw.theorem1_dG(1.0, 1.0, 1.2 / ps["L2"], 1.2 / ps["L2"])
-assert g_inf_s_a10 > 0 and g_inf_s_a12 < 0
-print(f"  Under-saturated guarantee (SW=1.27, B_tilde={pu['B_tilde']:+.2f}>0, dT3=dF/L2): g_inf={g_inf_under_a1:+.4f} < 0")
+assert g_inf_s_L1 > 0 and g_inf_s_a10 > 0 and g_inf_s_a12 < 0
+print(f"  Under-saturated guarantee (SW=1.27, B_tilde={pu['B_tilde']:+.2f}>0): "
+      f"g_inf(dF/L1)={g_inf_under_L1:+.4f} < 0, g_inf(dF/L2)={g_inf_under_L2:+.4f} < 0")
 print(f"  Route 3 over-saturated check (Seager+SW=3.50, g1*g2={ps['g1']*ps['g2']:.2f}>1, B_tilde={ps['B_tilde']:+.2f}<0):")
-print(f"    at alpha_ext=1.0: g_inf={g_inf_s_a10:+.4f} > 0 (Walker-slowdown de-flushing); at alpha_ext=1.2: g_inf={g_inf_s_a12:+.4f} < 0")
+print(f"    at dF/L1: g_inf={g_inf_s_L1:+.4f} > 0; at dF/L2: g_inf={g_inf_s_a10:+.4f} > 0; at 1.2*dF/L2: g_inf={g_inf_s_a12:+.4f} < 0")
 
 # ==============================================================================
-# SECTION 3: THEOREM 3 (TWO-TIMESCALE CROSSOVER & ACCELERATING HISTORICAL PARADOX)
+# SECTION 3: THEOREM 3 (TWO-TIMESCALE CROSSOVER & TWO-THRESHOLD EXPONENTIAL LAW)
 # ==============================================================================
-print("\n=== SECTION 3: THEOREM 3 (CROSSOVER LAW & HISTORICAL ACCELERATION) ===")
+print("\n=== SECTION 3: THEOREM 3 (CROSSOVER LAW, TWO-THRESHOLD EXP LAW & BYRNE AUDIT) ===")
 for rho in (0.3, 0.5, 1.0, 1.5, 2.0, 3.0):
     xa = np.log(1.0 + rho)
     xr = (1.0 + rho) + float(np.real(lambertw(-(1.0 + rho) * np.exp(-(1.0 + rho)), k=0)))
     xr_num = brentq(lambda x: (1.0 + rho) * (1.0 - np.exp(-x)) - x, 1e-9, 1.0 + rho + 5.0)
     assert abs(xr - xr_num) < 1e-12 and xr / xa > 2.0
-    print(f"  rho={rho:3.1f}: xa={xa:.5f}, xr={xr:.5f}, ratio={xr/xa:.5f} (>2), mu_crit*tau={1.0/rho:.4f}")
+    print(f"  rho={rho:3.1f}: xa={xa:.5f}, xr={xr:.5f}, ratio={xr/xa:.5f} (>2), "
+          f"mu_crit*tau={1.0/rho:.4f}, mu_accel*tau={1.0+1.0/rho:.4f}")
 
 m_dyn = FourBoxPacific(A_W=4.0e6, A_H=1.0e6, kappa_HS=0.05, lambda2_sw=1.27, V3_mult=6.0, V4_mult=6.0)
 p_dyn = m_dyn.linear_params()
@@ -584,34 +675,77 @@ print(f"  Full 4-box ODE (SW=1.27, rho={rho_d:.3f}): eigenmode taus={[round(floa
 print(f"    Abrupt 2xCO2 flip={t_ab_nl:.2f} yr (peak {pk_ab:+.3f} K at yr {tpk_ab:.1f}, yr-300 {end_ab:+.3f} K)")
 print(f"    1%/yr ramp flip={t_rmp_nl:.2f} yr (Lambert-W pred {t_rmp_pred:.2f} yr; ratio={t_rmp_nl/t_ab_nl:.3f} > 2)")
 
-tau_ex, rho_ex, g_inf_ex = 50.0, 1.5, -0.15
-g_f_ex = rho_ex * abs(g_inf_ex)
-mu_crit_ex = 1.0 / (rho_ex * tau_ex)
-t_ex = np.linspace(0.0, 125.0, 1251)
-for mu_t in (0.008, mu_crit_ex, 0.022):
-    c_e = (rho_ex * mu_t * tau_ex - 1.0) / (1.0 + mu_t * tau_ex)
-    c_d = -(1.0 + rho_ex) * mu_t * tau_ex / (1.0 + mu_t * tau_ex)
-    dG_ex = 0.25 * abs(g_inf_ex) * (c_e * np.exp(mu_t * t_ex) + c_d * np.exp(-t_ex / tau_ex) + 1.0)
-    sol_e = solve_ivp(lambda t, S: (0.25 * (np.exp(mu_t * t) - 1.0) - S) / tau_ex,
-                      [0.0, 125.0], [0.0], t_eval=t_ex, rtol=1e-11, atol=1e-13)
-    dG_ode = g_f_ex * 0.25 * (np.exp(mu_t * t_ex) - 1.0) - (g_f_ex - g_inf_ex) * sol_e.y[0]
-    err_e = float(np.max(np.abs(dG_ex - dG_ode)))
-    assert err_e < 1e-11
-    d2_100 = float((dG_ex[1010] - 2.0 * dG_ex[1000] + dG_ex[990]) / 1.0)
-    if mu_t > mu_crit_ex:
-        assert dG_ex[-1] > 0 and d2_100 > 0
-    print(f"  Causal exp forcing (mu={mu_t:.4f} vs mu_crit={mu_crit_ex:.4f}): max_err={err_e:.2e}, "
-          f"dG(125)={dG_ex[-1]:+.4f} K, d2G/dt2(100)={d2_100:+.6f} K/yr^2")
+# Causal exponential forcing F(t) = F0*(exp(mu*t) - 1): exact closed-form dG, dG', dG'', t_infl
+def exp_analytic(t, rho, tau, mu, F0=0.25, g_inf=-0.15):
+    x = mu * tau
+    ga = abs(g_inf)
+    val = F0 * ga * (((rho * x - 1.0) / (1.0 + x)) * np.exp(mu * t)
+                     - (((1.0 + rho) * x) / (1.0 + x)) * np.exp(-t / tau) + 1.0)
+    d1 = F0 * ga * (mu / (1.0 + x)) * ((rho * x - 1.0) * np.exp(mu * t) + (1.0 + rho) * np.exp(-t / tau))
+    d2 = F0 * ga * (mu / (tau * (1.0 + x))) * (x * (rho * x - 1.0) * np.exp(mu * t) - (1.0 + rho) * np.exp(-t / tau))
+    return val, d1, d2
 
+t_ex = np.linspace(0.0, 125.0, 1251)
+exp_cases = [
+    ("Sub-critical (rho=1.5,tau=50,mu=0.008)",          1.5, 50.0, 0.0080),
+    ("Critical boundary (rho=1.5,tau=50,mu=mu_crit)",   1.5, 50.0, 1.0 / 75.0),
+    ("Delayed-accel (rho=1.5,tau=50,mu=0.022)",         1.5, 50.0, 0.0220),
+    ("Reviewer Req 2 (rho=2.0,tau=75,mu=0.010)",        2.0, 75.0, 0.0100),
+    ("All-time accel (rho=2.0,tau=75,mu=0.0206)",       2.0, 75.0, 0.0206),
+]
+for lbl_e, rho_e, tau_e, mu_e in exp_cases:
+    g_inf_e = -0.15
+    g_f_e = rho_e * abs(g_inf_e)
+    mu_c = 1.0 / (rho_e * tau_e)
+    mu_a = (1.0 + rho_e) / (rho_e * tau_e)
+    dG_an, d1_an, d2_an = exp_analytic(t_ex, rho_e, tau_e, mu_e, F0=0.25, g_inf=g_inf_e)
+    sol_e = solve_ivp(lambda t, S: (0.25 * (np.exp(mu_e * t) - 1.0) - S) / tau_e,
+                      [0.0, 125.0], [0.0], t_eval=t_ex, rtol=1e-11, atol=1e-13)
+    dG_ode = g_f_e * 0.25 * (np.exp(mu_e * t_ex) - 1.0) - (g_f_e - g_inf_e) * sol_e.y[0]
+    err_e = float(np.max(np.abs(dG_an - dG_ode)))
+    assert err_e < 1e-11
+    # Check exact initial curvature formula d2G(0) = F0 * g_fast * mu * (mu - mu_accel)
+    d2_0_formula = 0.25 * g_f_e * mu_e * (mu_e - mu_a)
+    assert abs(d2_an[0] - d2_0_formula) < 1e-15
+    if mu_e < mu_c - 1e-12:
+        assert np.all(d2_an < 0.0)
+        t_pk = (tau_e / (1.0 + mu_e * tau_e)) * np.log((1.0 + rho_e) / (1.0 - rho_e * mu_e * tau_e))
+        _, d1_pk, _ = exp_analytic(t_pk, rho_e, tau_e, mu_e, F0=0.25, g_inf=g_inf_e)
+        assert abs(d1_pk) < 1e-12
+        info_str = f"t_peak={t_pk:.2f} yr, d2<0 always"
+    elif abs(mu_e - mu_c) < 1e-12:
+        asymp = 0.25 * abs(g_inf_e) * (1.0 - np.exp(-t_ex / tau_e))
+        assert np.max(np.abs(dG_an - asymp)) < 1e-13 and np.all(d2_an < 0.0)
+        info_str = "exact F0|g_inf|(1-e^-t/tau), d2<0 always"
+    elif mu_e < mu_a - 1e-12:
+        x_e = mu_e * tau_e
+        t_infl = (tau_e / (1.0 + x_e)) * np.log((1.0 + rho_e) / (x_e * (rho_e * x_e - 1.0)))
+        _, _, d2_infl = exp_analytic(t_infl, rho_e, tau_e, mu_e, F0=0.25, g_inf=g_inf_e)
+        assert abs(d2_infl) < 1e-14 and d2_an[0] < 0.0 and np.all(d1_an > 0.0)
+        assert np.all(d2_an[t_ex < t_infl - 1e-6] < 0.0) and np.all(d2_an[t_ex > t_infl + 1e-6] > 0.0)
+        info_str = f"d2(0)={d2_an[0]:+.2e} (<0), t_infl={t_infl:.2f} yr"
+    else:
+        assert d2_an[0] >= -1e-15 and np.all(d2_an[1:] > 0.0) and np.all(d1_an > 0.0)
+        info_str = f"d2(0)={d2_an[0]:+.2e} (>=0), t_infl=0.00 yr"
+    print(f"  [{lbl_e:45s}] mu*tau={mu_e*tau_e:.3f} vs ({1/rho_e:.3f}, {1+1/rho_e:.3f}) | "
+          f"err={err_e:.1e} | dG(125)={dG_an[-1]:+.4f} K | {info_str}")
+
+# Historical IPCC AR6 ERF & SSP2-4.5 / SSP5-8.5 trajectories + Byrne et al. (2025) second-order trends
 yrs_hist = np.array([1850, 1900, 1950, 1970, 1980, 1990, 2000, 2010, 2019, 2024], dtype=float)
 erf_hist = np.array([0.00, 0.25, 0.57, 0.85, 1.25, 1.52, 1.85, 2.25, 2.72, 2.95], dtype=float)
 mu_hist = float(np.polyfit(yrs_hist[1:] - 1900.0, np.log(erf_hist[1:]), 1)[0])
-print(f"  IPCC AR6 historical ERF (1900-2024): mu_hist={mu_hist:.4f} yr^-1 (doubling={np.log(2)/mu_hist:.1f} yr)")
 
 F_245 = PchipInterpolator(np.concatenate([yrs_hist, [2040, 2060, 2080, 2100, 2150, 2200]]),
                           np.concatenate([erf_hist, [3.65, 4.25, 4.50, 4.60, 4.60, 4.60]]))
 F_585 = PchipInterpolator(np.concatenate([yrs_hist, [2040, 2060, 2080, 2100, 2150, 2200]]),
                           np.concatenate([erf_hist, [4.30, 5.95, 7.60, 8.80, 9.50, 9.50]]))
+
+t_50_85 = np.linspace(1950.0, 1985.0, 351)
+t_85_24 = np.linspace(1985.0, 2024.0, 391)
+mu_50_85 = float(np.polyfit(t_50_85 - 1950.0, np.log(F_245(t_50_85)), 1)[0])
+mu_85_24 = float(np.polyfit(t_85_24 - 1985.0, np.log(F_245(t_85_24)), 1)[0])
+print(f"  IPCC AR6 historical ERF: 1900-2024 mu_hist={mu_hist:.4f} yr^-1 (doubling={np.log(2)/mu_hist:.1f} yr); "
+      f"sub-periods 1950-1985 mu={mu_50_85:.4f}, 1985-2024 mu={mu_85_24:.4f} yr^-1")
 
 t_grid = np.linspace(1850.0, 2200.0, 3501)
 dt_g = t_grid[1] - t_grid[0]
@@ -629,6 +763,14 @@ def cross_after_2020(t_arr, G_arr):
         return float(t_arr[i0])
     return float(np.interp(0.0, [G_arr[i0], G_arr[i0 - 1]], [t_arr[i0], t_arr[i0 - 1]]))
 
+def byrne_second_order(t_arr, G_arr, L_yr, start=1870, end=2024):
+    yrs = np.arange(start, end + 1, dtype=float)
+    G_yr = np.interp(yrs, t_arr, G_arr)
+    slopes = np.array([np.polyfit(yrs[s:s + L_yr], G_yr[s:s + L_yr], 1)[0] * 10.0
+                       for s in range(len(yrs) - L_yr + 1)])
+    starts = yrs[:len(yrs) - L_yr + 1]
+    return float(np.polyfit(starts, slopes, 1)[0] * 100.0)  # (K/dec) per century
+
 for label, rv, tv in [
     ("CMIP-like weak thermostat",     0.4, 30.0),
     ("Moderate ocean thermostat",     1.0, 50.0),
@@ -641,27 +783,51 @@ for label, rv, tv in [
     m2 = (t_grid >= 1985) & (t_grid <= 2024)
     sl1 = float(np.polyfit(t_grid[m1], g245[m1], 1)[0] * 10.0)
     sl2 = float(np.polyfit(t_grid[m2], g245[m2], 1)[0] * 10.0)
+    s2_30 = byrne_second_order(t_grid, g245, 30)
+    s2_80 = byrne_second_order(t_grid, g245, 80)
+    s2_130 = byrne_second_order(t_grid, g245, 130)
     yc245 = cross_after_2020(t_grid, g245)
     yc585 = cross_after_2020(t_grid, g585)
+    mu_c = 1.0 / (rv * tv)
+    mu_a = (1.0 + rv) / (rv * tv)
     if rv >= 1.0:
         assert yc245 < yc585
-    print(f"  [{label:30s}] mu_crit={1/(rv*tv):.4f}: dG(2024)={g245[1740]:+.3f} K, "
-          f"accel={sl2-sl1:+.4f} K/dec | flip SSP2-4.5={yc245:.1f}, SSP5-8.5={yc585:.1f}")
+    if abs(rv - 1.5) < 1e-9:
+        # Reviewer Request 2 check: mu_crit=0.0111 < mu_hist < mu_accel=0.0278 ->
+        # positive dG(2024) and positive Byrne 1870-2024 2nd-order trend, BUT negative 1950-2024 sub-period accel!
+        assert g245[1740] > 0 and (sl2 - sl1) < 0 and s2_30 > 0 and s2_80 > 0 and s2_130 > 0
+    if abs(rv - 2.0) < 1e-9:
+        # mu_accel=0.0200 < mu_hist -> positive on BOTH Byrne 1870-2024 AND 1950-2024 sub-period accel!
+        assert g245[1740] > 0 and (sl2 - sl1) > 0 and s2_30 > 0 and s2_80 > 0 and s2_130 > 0
+    print(f"  [{label:30s}] mu_c={mu_c:.4f}, mu_a={mu_a:.4f}: dG(2024)={g245[1740]:+.3f} K, "
+          f"sl(50-85)={sl1:+.4f}, sl(85-24)={sl2:+.4f} (accel={sl2-sl1:+.4f} K/dec) | "
+          f"Byrne2nd(30/80/130)={s2_30:+.4f}/{s2_80:+.4f}/{s2_130:+.4f} | flip 245={yc245:.1f}, 585={yc585:.1f}")
 
 m_hist = FourBoxPacific(A_W=4.0e6, A_H=1.0e6, kappa_HS=0.05, lambda2_sw=1.27, V3_mult=10.0, V4_mult=10.0)
+p_mh = m_hist.linear_params()
+dT_mh, ev_mh = m_hist.full_linear_eq_dT(1.0, 1.0, 1.0)
+taus_mh = np.sort(-1.0 / (np.real(ev_mh) * SEC_PER_YR))
+rho_mh = m_hist.theorem1_dG(1.0, 1.0, 0.0, 0.0) / abs(dT_mh[0] - dT_mh[1])
+sol_mh_lin = solve_ivp(lambda t, y: m_hist.rhs(y, dF=(0.01, 0.01, 0.01)) * SEC_PER_YR,
+                       [0.0, 400.0], m_hist.T_ctrl, rtol=1e-10, atol=1e-12, max_step=0.5)
+t_ab_mh, _, _, _ = find_crossover(sol_mh_lin, p_mh["G_star"])
+tau_eff_mh = t_ab_mh / np.log(1.0 + rho_mh)
 yc_nl = {}
 for scen, F_fn in (("SSP2-4.5", F_245), ("SSP5-8.5", F_585)):
     sol_h = solve_ivp(lambda t, y: m_hist.rhs(y, dF=(float(F_fn(t)),) * 3) * SEC_PER_YR,
                       [1850.0, 2200.0], m_hist.T_ctrl, t_eval=np.arange(1850.0, 2201.0, 1.0),
                       rtol=1e-9, atol=1e-11)
-    Gh = (sol_h.y[0] - sol_h.y[1]) - m_hist.linear_params()["G_star"]
+    Gh = (sol_h.y[0] - sol_h.y[1]) - p_mh["G_star"]
     sl1 = float(np.polyfit(sol_h.t[100:136], Gh[100:136], 1)[0] * 10.0)
     sl2 = float(np.polyfit(sol_h.t[135:175], Gh[135:175], 1)[0] * 10.0)
+    b30 = byrne_second_order(sol_h.t, Gh, 30)
+    b80 = byrne_second_order(sol_h.t, Gh, 80)
+    b130 = byrne_second_order(sol_h.t, Gh, 130)
     yc_nl[scen] = cross_after_2020(sol_h.t, Gh)
-    assert Gh[174] > 0 and (sl2 - sl1) > 0 and Gh[350] < 0
-    print(f"  Nonlinear 4-box {scen}: dG(2024)={Gh[174]:+.3f} K, sl(50-85)={sl1:+.4f}, "
-          f"sl(85-24)={sl2:+.4f} K/dec (accel={sl2-sl1:+.4f}), flip={yc_nl[scen]:.1f}, "
-          f"dG(2100)={Gh[250]:+.3f}, dG(2200)={Gh[350]:+.3f} K")
+    assert Gh[174] > 0 and (sl2 - sl1) > 0 and b30 > 0 and b80 > 0 and b130 > 0 and Gh[350] < 0
+    print(f"  Nonlinear 4-box {scen} (tau_eff={tau_eff_mh:.2f} yr, mu_c={1/(rho_mh*tau_eff_mh):.4f}, mu_a={(1+rho_mh)/(rho_mh*tau_eff_mh):.4f}): "
+          f"dG(2024)={Gh[174]:+.3f} K, sl(50-85)={sl1:+.4f}, sl(85-24)={sl2:+.4f} (accel={sl2-sl1:+.4f}), "
+          f"Byrne2nd={b30:+.4f}/{b80:+.4f}/{b130:+.4f}, flip={yc_nl[scen]:.1f}, dG(2100)={Gh[250]:+.3f}, dG(2200)={Gh[350]:+.3f} K")
 assert yc_nl["SSP2-4.5"] < yc_nl["SSP5-8.5"]
 
 # ==============================================================================
@@ -689,11 +855,9 @@ for phi_t, L_t in ((0.25, 10), (0.85, 30)):
 lens_raw = np.frombuffer(zlib.decompress(base64.b64decode(CESM2_LENS_B64)), dtype=np.float64).reshape(100, 3)
 sd_lens_50_100 = float(np.std(lens_raw[:, 2], ddof=1))
 sig_eff_lens = sd_lens_50_100 / np.sqrt(1.0 / 50.0 + 1.0 / 100.0)
-# Regime A (Moderate-IPO, matched to annual ENSO SD=0.50 K from Chung 2025 LEs & near CESM2 LENS SD_50_100):
 sE_A, pE_A, sI_A, pI_A = 0.50, 0.00, 0.12, 0.85
 sd_50_100_A = np.sqrt(var_ar1_mean(50, sE_A, pE_A) + var_ar1_mean(100, sE_A, pE_A)
                       + var_ar1_mean(50, sI_A, pI_A) + var_ar1_mean(100, sI_A, pI_A))
-# Regime B (High-IPO observed envelope: 41% ENSO / 59% IPO long-run variance, matching Byrne 2025 45/55%):
 sE_B, pE_B, sI_B, pI_B = 0.50, 0.25, 0.22, 0.85
 sd_50_100_B = np.sqrt(var_ar1_mean(50, sE_B, pE_B) + var_ar1_mean(100, sE_B, pE_B)
                       + var_ar1_mean(50, sI_B, pI_B) + var_ar1_mean(100, sI_B, pI_B))
@@ -721,12 +885,14 @@ for sname, dg in [
     ("SSP5-8.5 constrained (|dG|=0.64 K)",       0.64),
     ("4xCO2 equilibrium (|dG|=0.894 K)",         0.894),
 ]:
-    L_enso_sig = min_L(dg, sE_B, pE_B, 0.0, 0.0, z_sig, True)
+    LA_enso = min_L(dg, sE_A, pE_A, 0.0, 0.0, z_sig, True)
+    LB_enso = min_L(dg, sE_B, pE_B, 0.0, 0.0, z_sig, True)
+    LB_enso_pow = min_L(dg, sE_B, pE_B, 0.0, 0.0, z_pow, True)
     LA_sig, LA_pow = min_L(dg, sE_A, pE_A, sI_A, pI_A, z_sig, True), min_L(dg, sE_A, pE_A, sI_A, pI_A, z_pow, True)
     LB_sig, LB_pow = min_L(dg, sE_B, pE_B, sI_B, pI_B, z_sig, True), min_L(dg, sE_B, pE_B, sI_B, pI_B, z_pow, True)
-    assert LB_sig > L_enso_sig and LB_pow > LB_sig and LA_pow > LA_sig
-    print(f"  {sname:37s}: Mod-IPO(2w 95%sig/90%pow)={LA_sig:3d}/{LA_pow:3d} yr | "
-          f"High-IPO(2w 95%sig/90%pow)={LB_sig:3d}/{LB_pow:3d} yr (ENSO-only 95%sig={L_enso_sig:2d} yr)")
+    assert LB_sig > LB_enso and LB_pow > LB_sig and LA_pow > LA_sig
+    print(f"  {sname:37s}: Mod-IPO={LA_sig:3d}/{LA_pow:3d} yr (ENSO-A={LA_enso:2d}) | "
+          f"High-IPO={LB_sig:3d}/{LB_pow:3d} yr (ENSO-B={LB_enso:2d}/{LB_enso_pow:3d}, ratio={LB_sig/LB_enso:.2f}x/{LB_pow/LB_enso_pow:.2f}x)")
 
 # ==============================================================================
 # SECTION 5: AUDIT & BAYESIAN REANALYSIS OF STUIVENVOLT-ALLEN & FEDOROV (2026)

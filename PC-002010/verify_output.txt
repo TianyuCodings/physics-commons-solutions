@@ -21,6 +21,10 @@ MODULE B: FINITE-(T, mu_q) CALORON ZERO-MODE MATCHING PRESCRIPTIONS
 F_T(0.05)=0.996571 vs F_vac(0.05)=0.996510; large-lam asymptote c_inf = 1.22267619
 F_T sample values: lam=0.5:0.871926, 1.0:0.712978, 1.5:0.586393, 2.0:0.490922
 F_mu(y) peak = 1.134869 at y = 1.1431; crosses 1 at y = 2.4315; asymptote 3/y verified
+Carter-Diakonov/Schaefer massless zero mode checks at rho=0.33 fm, mu_q=308 MeV (y=0.515084):
+  Fermi surface (p4=0, |p|=mu): F_+ = 1.000000 (==1), F_- = 1.055685 (!=1)
+  Prescr. II (p4=0, p=0)      : F_mu = 1.083288, F_mu^6 = 1.616086 (vs F_vac(iy) = 1.132487-0.152004j, |F_vac(iy)|^6 = 2.225680)
+  Massless shifted (lim p4->-i*mu of p->0): F_{m=0} = 1 + y^2/8 = 1.033164, sixth power = 1.216229 (mu_c^(m=0) = 0)
 On-shell (Prescr. I):  I_on^(K) = 0.29003913 (lam_pk=1.5189, <lam>=1.5459), I_mu,on^(K) = 40/243 = 0.16460905 (y_pk=1.4720)
 Off-shell (Prescr. II): I_Mat^(K) = 0.01330306 (lam_pk=1.3315, <lam>=1.3649; suppression = 21.802x; vs F_vac: 2.125x)
                         I_mu,off^(K) = 0.31637335 (enhancement = 1.9220x)
@@ -34,25 +38,25 @@ MODULE C: 2-LOOP RGI + 1-LOOP OPERATOR-RG DIGA AT FIXED mu_R = 2 GeV
 
 Finite-T (mu_q=0) 2-loop RGI + operator-RG K_S(T, 0; mu_R=2 GeV) [on-shell]:
  T[GeV] |  K_S[GeV^-5] | spread | rho_*[fm] | a_s(1/r*) |  a_eff | ms shift
-   0.30 |   4.9460e+00 |    nan |    0.2742 |     0.745 |   8.52 |   -3.92%
-   0.42 |   1.9547e-01 |   2.57 |    0.2042 |     0.491 |  10.39 |   -2.22%
-   0.50 |   3.0466e-02 |   2.38 |    0.1738 |     0.423 |  10.90 |   -1.63%
-   0.75 |   3.1033e-04 |   1.80 |    0.1181 |     0.324 |  11.65 |   -0.77%
-   1.00 |   1.0342e-05 |   1.59 |    0.0894 |     0.280 |  11.98 |   -0.45%
-   2.00 |   2.1119e-09 |   1.34 |    0.0454 |     0.212 |  12.48 |   -0.12%
+   0.30 |   4.9460e+00 |    nan |    0.2742 |     0.745 |   8.52 |   -2.79%
+   0.42 |   1.9547e-01 |   2.57 |    0.2042 |     0.491 |  10.39 |   -1.67%
+   0.50 |   3.0466e-02 |   2.38 |    0.1738 |     0.423 |  10.90 |   -1.26%
+   0.75 |   3.1033e-04 |   1.80 |    0.1181 |     0.324 |  11.65 |   -0.63%
+   1.00 |   1.0342e-05 |   1.59 |    0.0894 |     0.280 |  11.98 |   -0.37%
+   2.00 |   2.1119e-09 |   1.34 |    0.0454 |     0.212 |  12.48 |   -0.10%
    3.00 |   1.2850e-11 |   1.26 |    0.0304 |     0.186 |  12.67 |   -0.05%
    5.00 |   1.8903e-14 |   1.20 |    0.0184 |     0.162 |  12.85 |   -0.02%
-  10.00 |   2.3977e-18 |   1.15 |    0.0092 |     0.138 |  13.03 |   -0.01%
-Current m_s(2GeV)=93.6 MeV shift at T=0.25 GeV: -5.19%, at mu_q=0.75 GeV: -5.24%
+  10.00 |   2.3977e-18 |   1.15 |    0.0092 |     0.138 |  13.03 |   -0.00%
+Current m_s(2GeV)=93.6 MeV shift at T=0.25 GeV: -3.56%, at mu_q=0.75 GeV: -3.55%
 
 Finite-mu_q (T=0) 2-loop RGI + operator-RG K_S(0, mu_q; mu_R=2 GeV) [on-shell]:
 mu[GeV] |  K_S[GeV^-5] | spread | rho_*[fm] | a_s(1/r*) |  b_eff | ms shift
-   0.90 |   4.6206e+00 |    nan |    0.2745 |     0.746 |   8.21 |   -4.01%
-   1.50 |   3.0693e-02 |   2.23 |    0.1753 |     0.426 |  10.83 |   -1.68%
-   2.00 |   1.2400e-03 |   1.87 |    0.1336 |     0.349 |  11.43 |   -1.00%
-   3.00 |   1.0727e-05 |   1.56 |    0.0904 |     0.281 |  11.96 |   -0.47%
-   5.00 |   2.1340e-08 |   1.37 |    0.0549 |     0.227 |  12.36 |   -0.18%
-  10.00 |   3.5605e-12 |   1.24 |    0.0278 |     0.181 |  12.71 |   -0.05%
+   0.90 |   4.6206e+00 |    nan |    0.2745 |     0.746 |   8.21 |   -2.84%
+   1.50 |   3.0693e-02 |   2.23 |    0.1753 |     0.426 |  10.83 |   -1.30%
+   2.00 |   1.2400e-03 |   1.87 |    0.1336 |     0.349 |  11.43 |   -0.79%
+   3.00 |   1.0727e-05 |   1.56 |    0.0904 |     0.281 |  11.96 |   -0.39%
+   5.00 |   2.1340e-08 |   1.37 |    0.0549 |     0.227 |  12.36 |   -0.15%
+  10.00 |   3.5605e-12 |   1.24 |    0.0278 |     0.181 |  12.71 |   -0.04%
 Perturbative validity (alpha_s(1/rho_*) = 0.35): T = 657.4 MeV, mu_q = 1993.5 MeV
 
 Equal-magnitude contours K_S(T,0) = K_S(0, mu_eq):
@@ -93,7 +97,23 @@ Four IR-regulator switching table (<rho>_K(0) = 0.33 fm):
   ILM rho^4    : 50%/90% DIGA at T = 429.6/ 717.0 MeV | mu_q = 1310/2189 MeV
   Gaussian IR  : 50%/90% DIGA at T = 912.2/2388.5 MeV | mu_q = 2781/7286 MeV
 
-T=0 Silver Blaze (mu_q < 308 MeV): naive Gaussian violates plateau by 48.2% (rho=0.30 fm) / 54.9% (rho=0.33 fm)
+T=0 Silver Blaze verification (gapped 1PI loop with M_q=350 MeV, m_g=500 MeV; direct real-q4 quadrature):
+  mu=  0 MeV: B=0 C(mu)/C(0)=1.000000000000 | I_SB(-i*mu;mu)/I0=1.000000000000 | I_unsh(0;mu)/I0=1.000000 (== I_vac(+i*mu;0)/I0, diff=0.0e+00) | m_g=0 unsh=1.000000
+  mu=150 MeV: B=0 C(mu)/C(0)=1.000000000000 | I_SB(-i*mu;mu)/I0=0.999999999999 | I_unsh(0;mu)/I0=1.021790 (== I_vac(+i*mu;0)/I0, diff=3.8e-13) | m_g=0 unsh=1.104900
+  mu=250 MeV: B=0 C(mu)/C(0)=1.000000000000 | I_SB(-i*mu;mu)/I0=0.999999999997 | I_unsh(0;mu)/I0=1.063458 (== I_vac(+i*mu;0)/I0, diff=1.0e-12) | m_g=0 unsh=1.398982
+  mu=308 MeV: B=0 C(mu)/C(0)=1.000000000000 | I_SB(-i*mu;mu)/I0=0.999999999995 | I_unsh(0;mu)/I0=1.100270 (== I_vac(+i*mu;0)/I0, diff=1.6e-12) | m_g=0 unsh=1.922768
+  Collinear null (p4=0, |p|=308 MeV): I_coll/I0 = 1.0000000002 (m_g=500 MeV), 1.0000000001 (m_g=138 MeV < mu_q); SO(4) chiral null-tensor max = 1.9e-16
+  Above gap M_q=350 MeV: B=0 C(400)/C(0)=0.8865, C(500)/C(0)=0.6358
+
+T=0 sub-onset comparison (0 <= mu_q <= 308 MeV; fixed rho=0.33 fm):
+  mu[MeV] | y=rho*mu | K_SB/K0 | exp(-3y^2) | F_mu(y)^6 |     prod | (1+y^2/8)^6
+        0 |  0.00000 |  1.0000 |   1.000000 |  1.000000 | 1.000000 |    1.000000
+      100 |  0.16724 |  1.0000 |   0.919521 |  1.123357 | 1.032950 |    1.021160
+      200 |  0.33447 |  1.0000 |   0.714901 |  1.346984 | 0.962960 |    1.086891
+      308 |  0.51508 |  1.0000 |   0.451159 |  1.616086 | 0.729112 |    1.216229
+Naive Gaussian exp(-3*rho^2*mu^2) at 308 MeV drops by 48.2% (rho=0.30 fm) / 54.9% (rho=0.33 fm)
+Massless Prescr. II F_mu^6 at 308 MeV: 1.5468 (0.30 fm) / 1.6161 (0.33 fm) / 1.6613 (0.35 fm)
+Size-integrated (<rho>_K=0.33 fm) at 308 MeV: <F_mu^6> = [1.6157, 1.6141, 1.6120] | <exp(-3y^2)*F_mu^6> = [0.7277, 0.7242, 0.7209] (Sharp / ILM rho^4 / Gauss)
 Strange constituent-mass threshold (M_s* = 500 MeV) enhancements at T=0:
   mu_q= 350 MeV: D_eff/D_3=0.6667, fixed-rho ratio=1.41x, 1-loop DIGA ratio=17.086x
   mu_q= 500 MeV: D_eff/D_3=0.6667, fixed-rho ratio=2.01x, 1-loop DIGA ratio=17.086x
@@ -148,5 +168,5 @@ Audit of Fejos-Patkos (2311.02186 Eq. 11 & fn. 2): T^-5 vs T^-14 (|Q|=1) and T^-
 Audit of Pisarski-Rennecke (1910.14052 App. C Eq. C7 & App. G Eqs. G10-G11): missing 1/2 in varphi_R varphi_R^dag = (1/2) P_R inflates kappa_{1,LO} by 2^Nf = 8x (kappa_2 by 2^(2Nf) = 64x).
 
 ============================================================================
-ALL ASSERTIONS PASSED IN 10.07 s.
+ALL ASSERTIONS PASSED IN 11.29 s.
 ============================================================================

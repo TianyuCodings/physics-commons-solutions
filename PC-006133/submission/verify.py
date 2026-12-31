@@ -6,13 +6,19 @@ Self-contained verification script for Physics Commons PC-6133 (PC-006133):
 Dependencies: Python 3 stdlib + numpy + scipy ONLY (zero network calls).
 
 Embedded real public data provenance:
-  1. Peterson (1993) USGS OFR 93-322 Tables 1 & 2 (NLNM & NHNM analytic breakpoints).
+  1. Peterson (1993) USGS OFR 93-322 Tables 1 & 2 (NLNM & NHNM analytic breakpoints,
+     cross-verified to 0.0006 dB against ObsPy noise_models.npz).
   2. Yamashita et al. (2021, Nat. Commun. 12:4302, doi:10.1038/s41467-021-24625-4)
-     Source Data (41467_2021_24625_MOESM2_ESM.xlsx) — the exact meter-scale lab
-     catalogs LB12-011 (1176 foreshocks + 41 mainshocks) and LB12-012 (641 + 186)
-     used by Norisugi, Kaneko & Rouet-Leduc (2025, Nat. Commun. s41467-025-64542-4).
-  3. IRIS/EarthScope MUSTANG continuous hourly 5-band crustal PSDs (0.5-16 Hz,
-     0.5-dB int8 quantized) + USGS ComCat M>=1.5 catalogs for:
+     Source Data (41467_2021_24625_MOESM2_ESM.xlsx) — the discrete meter-scale lab
+     AE catalogs LB12-011 (1176 foreshocks/aftershocks + 41 mainshocks) and LB12-012
+     (641 + 186) used by Norisugi, Kaneko & Rouet-Leduc (2025, Nat. Commun.
+     s41467-025-64542-4). Note: raw 4 TB continuous PZT waveforms are not publicly
+     hosted; Section 4 explicitly synthesizes Brune spectral proxies from these
+     discrete AE catalogs and applies matched completeness cuts Mc to both features
+     and ETAS.
+  3. IRIS/EarthScope MUSTANG measured continuous hourly 5-band crustal PSDs
+     (0.5-16 Hz, 0.5-dB int8 quantized, computed directly from recorded seismograms)
+     + USGS ComCat M>=1.5 catalogs for:
        - PB.B087..EHZ.M (San Jacinto Fault borehole, 2012-01-01 to 2021-01-01)
        - PB.B921..EHZ.M (Ridgecrest borehole, 2017-01-01 to 2019-07-10; Mw 6.4 & 7.1)
        - BK.PKD..BHZ.M  (Parkfield SAF broadband, 2004-04-21 to 2004-10-04; Mw 5.97)
@@ -30,7 +36,7 @@ from scipy.optimize import minimize
 from scipy.stats import norm, ttest_1samp
 
 # ==============================================================================
-# 0. PETERSON (1993) USGS OFR 93-322 EXACT TABLES & EMBEDDED REAL DATASETS
+# 0. PETERSON (1993) USGS OFR 93-322 TABLES & EMBEDDED REAL DATASETS
 # ==============================================================================
 NLNM_TAB = [
     (0.10, -162.36, 5.64), (0.17, -166.7, 0.0), (0.40, -170.0, -8.3),
@@ -148,19 +154,17 @@ def fit_poisson_ll(X, y, l2=15.0, offset=None):
 
 def fit_etas_lbfgs(grid, tr_mask, tc_units, mc_mag, mc_cut, dt_unit, K=60,
                    c_bounds=(1e-4, 1.0), p_max=3.5, alpha_max=3.0, check_grad=False):
-    """Exact analytic-gradient L-BFGS-B MLE for causal binned temporal ETAS."""
+    """Analytic-gradient L-BFGS-B MLE for causal binned temporal ETAS."""
     m = mc_mag >= mc_cut
     tc = tc_units[m]
     mm = mc_mag[m] - mc_cut
     n = len(grid)
-    # Build causal event count per bin [grid[j], grid[j]+dt_unit)
     y_ev = np.zeros(n, dtype=np.float64)
     for ti in tc:
         if grid[0] <= ti < grid[-1] + dt_unit:
             j = np.searchsorted(grid, ti, side="right") - 1
             if 0 <= j < n and grid[j] <= ti < grid[j] + dt_unit:
                 y_ev[j] += 1.0
-    # Build strictly causal lag matrix DT (strictly t_i < grid[j])
     DT = np.full((n, K), np.inf, dtype=np.float64)
     MM = np.zeros((n, K), dtype=np.float64)
     for j in range(n):
@@ -229,7 +233,7 @@ def fit_etas_lbfgs(grid, tr_mask, tc_units, mc_mag, mc_cut, dt_unit, K=60,
     return r_etas, (mu, A, alpha, c, p)
 
 # ==============================================================================
-# SECTION 1: ELASTODYNAMIC RADIOMETRIC DETECTABILITY & SUB-CATALOG SHADOW
+# SECTION 1: ELASTODYNAMIC RADIOMETRIC DETECTABILITY & PARTIAL SHADOWING
 # ==============================================================================
 def subcatalog_Sv(f_hz, M0_dot, Mc, M_min=-2.0, b=1.0, r_m=10e3, dsig=3.0e6,
                   rho=2700.0, beta=3500.0, Q0=180.0, eta=0.45, kappa0=0.015,
@@ -255,9 +259,9 @@ def subcatalog_Sv(f_hz, M0_dot, Mc, M_min=-2.0, b=1.0, r_m=10e3, dsig=3.0e6,
 
 def run_section1(psds):
     print("=" * 78)
-    print("SECTION 1: ELASTODYNAMIC RADIOMETRIC DETECTABILITY & SUB-CATALOG SHADOW")
+    print("SECTION 1: ELASTODYNAMIC RADIOMETRIC DETECTABILITY & PARTIAL SHADOWING")
     print("=" * 78)
-    # 1a. Exact Parseval identity check
+    # 1a. Parseval Brune energy identity check
     rho, beta, dsig, M0, r = 2700.0, 3500.0, 3.0e6, 1e15, 10e3
     mu = rho * beta ** 2
     a = (7.0 * M0 / (16.0 * dsig)) ** (1.0 / 3.0)
@@ -267,10 +271,10 @@ def run_section1(psds):
     ES_num = rho * beta * 4.0 * np.pi * r ** 2 * val
     ES_exact = (2.0 * (2.34 ** 3) / (35.0 * np.pi)) * (dsig / mu) * M0
     rel_err = abs(ES_num - ES_exact) / ES_exact
-    print(f"Parseval Brune check: E_S/M0 num={ES_num/M0:.8e}, exact={ES_exact/M0:.8e}, rel_err={rel_err:.2e}")
+    print(f"Parseval Brune check: E_S/M0 num={ES_num/M0:.8e}, analytic={ES_exact/M0:.8e}, rel_err={rel_err:.2e}")
     assert rel_err < 1e-10
 
-    # 1b. Exact Rubin-Ampuero nucleation length check for Norisugi et al. (2025) Table S1
+    # 1b. Rubin-Ampuero nucleation length check for Norisugi et al. (2025) Table S1
     mu_lab, nu_lab, b_vw, a_vw, Drs, sig_lab = 41.2e9, 0.25, 0.023, 0.020, 1.5e-9, 6.7e6
     mu_p = mu_lab / (1.0 - nu_lab)
     h_star_lab = (2.0 / np.pi) * (mu_p * b_vw * Drs) / (sig_lab * (b_vw - a_vw) ** 2)
@@ -308,19 +312,18 @@ def run_section1(psds):
         print(f"  {st_meta[st]:42s} (N={len(th):5d}h):")
         print(f"    Excess over NLNM (dB): {[round(float(x),1) for x in ex]} | Day-Night (dB): {[round(x,1) for x in dn]} | trim CV_env: {[round(x,2) for x in cvs]}")
 
-    # 1d. Sub-catalog radiometric detectability & Exact GR Sub-Catalog Shadow Identity
-    # Verify exact GR identity N_cat = ((3 - 2b)/(2b)) * 10^(1.5*(Mw_eq - Mc)) numerically
+    # 1d. Sub-catalog radiometric detectability & GR Sub-Catalog Shadow Relation
     b_val = 1.0
     beta_gr = 2.0 * b_val / 3.0
     Mc_chk = 1.5
     M0_c = 10.0 ** (1.5 * (Mc_chk + 6.067))
-    # Direct numerical integral of M0 * beta * M0_c^beta * M0^(-1-beta) from 0 to M0_c
     m0_sub_num, _ = quad(lambda x: beta_gr * (M0_c ** beta_gr) * (x ** (-beta_gr)), 0.0, M0_c)
     ratio_exact = beta_gr / (1.0 - beta_gr)
     assert abs(m0_sub_num / M0_c - ratio_exact) < 1e-10
+    # Finite M_min=-2.0 truncation correction: 1 - 10^(-(3-2b)/2 * (Mc - M_min))
+    trunc_corr = {mc: 1.0 - 10.0 ** (-0.5 * (3.0 - 2.0 * b_val) * (mc - (-2.0))) for mc in (1.0, 1.5, 2.0)}
+    print(f"\nGR M_min=-2.0 sub-catalog moment fraction (vs M_min->-inf): Mc=1.0:{trunc_corr[1.0]:.4f}, Mc=1.5:{trunc_corr[1.5]:.4f}, Mc=2.0:{trunc_corr[2.0]:.4f}")
 
-    print("\nSub-catalog radiometric detectability (D_KL >= 1 nat, Tw=1h, r=15 km, b=1.0):")
-    print("  Regime                            Mc    M0_dot_min(Nm/s)  Mw_eq_min  Implied N_cat(M>=Mc)  P(0 cat ev)")
     regimes = [
         ("Ideal NLNM (stationary, CV=0)", 0.0, [0.0]*5, 0.005),
         ("Measured PB.B087 borehole (SJF)", None, measured_cv["b087"], 0.005),
@@ -329,54 +332,64 @@ def run_section1(psds):
         ("Peterson NHNM (surface, CV=0.8)", "NHNM", [0.8]*5, 0.030),
     ]
     shadow_results = {}
-    for label, noise_spec, cv_vec, kap in regimes:
-        ex_vec = measured_excess["b087"] if "B087" in label else (measured_excess["b921"] if "B921" in label else (measured_excess["pkd"] if "PKD" in label else None))
-        for Mc in (1.0, 1.5, 2.0):
-            Tw = 3600.0
-            rho1, Neffs = [], []
-            for k, (f1, f2) in enumerate(CRUST_BANDS):
-                fg = np.linspace(f1, f2, 32)
-                Sv_s1 = subcatalog_Sv(fg, 1.0, Mc, r_m=15e3, kappa0=kap)
-                if noise_spec == "NHNM":
-                    Sv_n = peterson_Sv(fg, "NHNM")
-                elif ex_vec is not None:
-                    Sv_n = peterson_Sv(fg, "NLNM") * (10.0 ** (ex_vec[k] / 10.0))
-                else:
-                    Sv_n = peterson_Sv(fg, "NLNM")
-                rho1.append(np.trapezoid(Sv_s1, fg) / np.trapezoid(Sv_n, fg))
-                Nk = 2.0 * (f2 - f1) * Tw
-                cvk = cv_vec[k]
-                Neffs.append(2.0 / (2.0 / Nk + cvk ** 2) if cvk > 0 else Nk)
-            rho1 = np.array(rho1)
-            Neffs = np.array(Neffs)
-            lo, hi = -6.0, 22.0
-            for _ in range(80):
-                mid = 0.5 * (lo + hi)
-                rv = (10.0 ** mid) * rho1
-                dkl = 0.5 * np.sum(Neffs * (rv - np.log1p(rv)))
-                if dkl < 1.0:
-                    lo = mid
-                else:
-                    hi = mid
-            m0_dot = 10.0 ** (0.5 * (lo + hi))
-            mw_eq = (2.0 / 3.0) * np.log10(m0_dot * Tw) - 6.067
-            n_cat = ((3.0 - 2.0 * b_val) / (2.0 * b_val)) * (10.0 ** (1.5 * (mw_eq - Mc)))
-            p_silent = np.exp(-min(n_cat, 700.0))
-            shadow_results[(label, Mc)] = (mw_eq, n_cat)
-            if Mc == 1.5 or ("B087" in label):
-                print(f"  {label:33s} {Mc:3.1f}   {m0_dot:12.2e}      {mw_eq:+6.2f}     {n_cat:12.2e}         {p_silent:.2e}")
-    # Verify real borehole B087 at Mc=1.5 lies firmly in the shadow regime (Mw_eq_min > Mc => N_cat > 1)
-    assert shadow_results[("Measured PB.B087 borehole (SJF)", 1.0)][0] > 1.0
-    assert shadow_results[("Measured BK.PKD surface (SAF)", 1.5)][0] > 1.5
-    assert shadow_results[("Measured PB.B087 borehole (SJF)", 1.5)][0] - shadow_results[("Ideal NLNM (stationary, CV=0)", 1.5)][0] > 3.0
-    assert shadow_results[("Ideal NLNM (stationary, CV=0)", 1.5)][0] < 0.0
+    for dkl_thr in (1.0, 5.0):
+        print(f"\nSub-catalog radiometric detectability (variance-matched Gamma D_KL >= {dkl_thr:.1f} nat, Tw=1h, r=15 km, b=1.0):")
+        print("  Regime                            Mc    M0_dot_min(Nm/s)  Mw_eq_min   N_cat(M>=Mc)  P(0 cat)  P(>=1 cat)")
+        for label, noise_spec, cv_vec, kap in regimes:
+            ex_vec = measured_excess["b087"] if "B087" in label else (measured_excess["b921"] if "B921" in label else (measured_excess["pkd"] if "PKD" in label else None))
+            for Mc in (1.0, 1.5, 2.0):
+                Tw = 3600.0
+                rho1, Neffs = [], []
+                for k, (f1, f2) in enumerate(CRUST_BANDS):
+                    fg = np.linspace(f1, f2, 32)
+                    Sv_s1 = subcatalog_Sv(fg, 1.0, Mc, r_m=15e3, kappa0=kap)
+                    if noise_spec == "NHNM":
+                        Sv_n = peterson_Sv(fg, "NHNM")
+                    elif ex_vec is not None:
+                        Sv_n = peterson_Sv(fg, "NLNM") * (10.0 ** (ex_vec[k] / 10.0))
+                    else:
+                        Sv_n = peterson_Sv(fg, "NLNM")
+                    rho1.append(np.trapezoid(Sv_s1, fg) / np.trapezoid(Sv_n, fg))
+                    Nk = 2.0 * (f2 - f1) * Tw
+                    cvk = cv_vec[k]
+                    Neffs.append(2.0 / (2.0 / Nk + cvk ** 2) if cvk > 0 else Nk)
+                rho1 = np.array(rho1)
+                Neffs = np.array(Neffs)
+                lo, hi = -6.0, 22.0
+                for _ in range(80):
+                    mid = 0.5 * (lo + hi)
+                    rv = (10.0 ** mid) * rho1
+                    dkl = 0.5 * np.sum(Neffs * (rv - np.log1p(rv)))
+                    if dkl < dkl_thr:
+                        lo = mid
+                    else:
+                        hi = mid
+                m0_dot = 10.0 ** (0.5 * (lo + hi))
+                mw_eq = (2.0 / 3.0) * np.log10(m0_dot * Tw) - 6.067
+                n_cat = ((3.0 - 2.0 * b_val) / (2.0 * b_val)) * (10.0 ** (1.5 * (mw_eq - Mc)))
+                p_silent = np.exp(-min(n_cat, 700.0))
+                shadow_results[(dkl_thr, label, Mc)] = (mw_eq, n_cat, p_silent)
+                if dkl_thr == 1.0 or Mc in (1.0, 1.5):
+                    print(f"  {label:33s} {Mc:3.1f}   {m0_dot:12.2e}      {mw_eq:+6.2f}     {n_cat:10.2e}     {p_silent:7.3f}    {1.0-p_silent:7.3f}")
+
+    # Verify partial-shadowing regime accurately (no overclaim of complete shadowing at D_KL=1)
+    mw_nlnm, _, p0_nlnm = shadow_results[(1.0, "Ideal NLNM (stationary, CV=0)", 1.5)]
+    mw_b87_15, _, p0_b87_15 = shadow_results[(1.0, "Measured PB.B087 borehole (SJF)", 1.5)]
+    mw_b87_10, _, p0_b87_10 = shadow_results[(1.0, "Measured PB.B087 borehole (SJF)", 1.0)]
+    mw_pkd_15, _, p0_pkd_15 = shadow_results[(1.0, "Measured BK.PKD surface (SAF)", 1.5)]
+    mw_pkd_10, _, p0_pkd_10 = shadow_results[(1.0, "Measured BK.PKD surface (SAF)", 1.0)]
+    assert mw_b87_15 - mw_nlnm > 3.0
+    assert p0_b87_15 > 0.90  # largely unshadowed at Mc=1.5
+    assert 0.25 < p0_b87_10 < 0.35  # partial shadowing (P(0) ~ 0.304)
+    assert 0.35 < p0_pkd_15 < 0.45  # partial shadowing (P(0) ~ 0.397)
+    assert p0_pkd_10 < 1e-6         # near-complete shadowing at Mc=1.0
 
 # ==============================================================================
 # SECTION 2: THEOREMS 1 & 2 (KL TRANSFER IDENTITY & SPECTRAL-OVERLAP BOUND)
 # ==============================================================================
 def run_section2():
     print("\n" + "=" * 78)
-    print("SECTION 2: EXACT POINT-PROCESS TRANSFER (THEOREMS 1 & 2) & BRUNE SHIFT")
+    print("SECTION 2: POINT-PROCESS TRANSFER (THEOREMS 1 & 2) & BRUNE SHIFT")
     print("=" * 78)
     rng = np.random.default_rng(42)
     Ns = np.array([200.0, 400.0, 700.0, 1000.0, 800.0])
@@ -396,30 +409,26 @@ def run_section2():
     cS = -0.5 * np.sum(Ns * np.log1p(rho_S))
     X_0 = np.column_stack([rng.gamma(Nk / 2.0, 2.0 / Nk, size=M_mc) for Nk in Ns])
     log_rS_0 = cS + X_0 @ wS
-    # Exact check E_P0[r_S] == 1 (important: importance variance can be noisy if D_KL large, so check on moderate-SNR case)
     for label, rL in cases:
         X_L = np.column_stack([rng.gamma(Nk / 2.0, 2.0 * (1.0 + rk) / Nk, size=M_mc) for Nk, rk in zip(Ns, rL)])
         log_rS_L = cS + X_L @ wS
         ig_th = dkl_gamma(Ns, rL, np.zeros_like(rL)) - dkl_gamma(Ns, rL, rho_S)
-        # Closed-form direct formula check
         ig_direct = 0.5 * np.sum(Ns * (rho_S * rL / (1.0 + rho_S) - (np.log1p(rho_S) - rho_S / (1.0 + rho_S))))
         assert abs(ig_th - ig_direct) < 1e-12
-        # Analytic E_P0[r_S] = 1 identically, so MC estimate of E_PL[log r_S] checks the identity directly
-        ig_mc_exact_norm = float(np.mean(log_rS_L))
-        err_mc = abs(ig_th - ig_mc_exact_norm)
-        # Spectral-overlap efficiency eta_spec and matched-filter d'
+        ig_mc = float(np.mean(log_rS_L))
+        err_mc = abs(ig_th - ig_mc)
         a_vec = rho_S / (1.0 + rho_S)
         dprime_oracle = np.sqrt(np.sum(0.5 * Ns * (rL ** 2)))
         eta = float(np.sum(Ns * a_vec * rL) / (np.sqrt(np.sum(Ns * a_vec ** 2) * np.sum(Ns * rL ** 2)))) if dprime_oracle > 0 else 0.0
         dprime_th = eta * dprime_oracle
         dprime_mc = float((np.mean(log_rS_L) - np.mean(log_rS_0)) / np.std(log_rS_0))
-        print(f"  [{label:33s}] D_KL(PL||P0)={dkl_gamma(Ns,rL,0*rL):+7.3f} | 0-shot dIG: th={ig_th:+7.3f}, MC={ig_mc_exact_norm:+7.3f} (err={err_mc:.3f}) | eta={eta:.4f}, d': th={dprime_th:.3f}, MC={dprime_mc:.3f}")
+        print(f"  [{label:33s}] D_KL(PL||P0)={dkl_gamma(Ns,rL,0*rL):+7.3f} | 0-shot dIG: th={ig_th:+7.3f}, MC={ig_mc:+7.3f} (err={err_mc:.3f}) | eta={eta:.4f}, d': th={dprime_th:.3f}, MC={dprime_mc:.3f}")
         assert err_mc < 0.05
         assert abs(dprime_th - dprime_mc) < 0.06
         if "shifted" in label or "No large" in label:
-            assert ig_th < 0.0, "Expected negative zero-shot transfer skill under shift/null"
+            assert ig_th < 0.0
 
-    # Brune corner-frequency spectral shift M_S = 2.0 -> M_L = 2..8 across 6 bands (0.1-16 Hz)
+    # Brune corner-frequency spectral shift (assuming precursor f_c scales with target M_w)
     bands6 = [(0.1, 0.3), (0.5, 1.5), (1.5, 3.5), (3.5, 7.0), (7.0, 12.0), (12.0, 16.0)]
     Nk6 = np.array([2.0 * (f2 - f1) * 3600.0 for f1, f2 in bands6])
     def brune_profile(Mw, r_m=15e3, dsig=3.0e6, Q0=180.0, eta_q=0.45, kap=0.015):
@@ -436,55 +445,71 @@ def run_section2():
         return p / np.sqrt(np.sum(Nk6 * p ** 2)), fc
 
     pS, fcS = brune_profile(2.0)
-    print(f"\nBrune corner-frequency spectral-overlap efficiency (M_S=2.0, fc={fcS:.2f} Hz -> M_L, 0.1-16 Hz):")
+    print(f"\nBrune corner-frequency spectral-overlap efficiency (assuming precursor f_c scales with M; M_S=2.0, fc={fcS:.2f} Hz -> M_L, 0.1-16 Hz):")
     for Mw_L in (2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0):
         pL, fcL = brune_profile(Mw_L)
         eta_val = float(np.sum(Nk6 * pS * pL))
-        print(f"  M_L={Mw_L:.1f} (fc={fcL:6.3f} Hz): eta_spec={eta_val:.4f}, retained oracle IG fraction eta^2={eta_val**2:.4f}")
+        print(f"  M_L={Mw_L:.1f} (fc={fcL:6.3f} Hz): eta_spec={eta_val:.4f}, retained weak-signal oracle IG fraction eta^2={eta_val**2:.4f}")
         if Mw_L >= 6.0:
             assert eta_val < 0.50
 
 # ==============================================================================
-# SECTION 3: THEOREMS 3 & 4 (MIXTURE CEILING, SAMPLE COMPLEXITY, TTF COLLAPSE)
+# SECTION 3: THEOREMS 3 & 4 (MIXTURE AREA-SKILL CEILING, BINARY-ALARM tau
+#            SENSITIVITY, & BIAS-VARIANCE log-TTF IDENTITY)
 # ==============================================================================
 def run_section3():
     print("\n" + "=" * 78)
-    print("SECTION 3: ETAS+PRESLIP MIXTURE CEILING (THM 3) & TTF COLLAPSE (THM 4)")
+    print("SECTION 3: MIXTURE CEILING & tau-SENSITIVITY (THM 3) + log-TTF IDENTITY (THM 4)")
     print("=" * 78)
     z95, z99 = norm.ppf(0.95), norm.ppf(0.99)
+    print("Theorem 3A: Mixture Molchan Area-Skill ceiling A_skill <= (1 + pi_pre)/2")
+    print("  (Note: pi_pre is feature-space prevalence; Moutote 2021 3/53 & 10/53 are")
+    print("   20-day CATALOG-rate anomaly fractions and do NOT bound waveform features.)")
+    print("Theorem 3B: Binary-alarm dIG(pi_pre, tau) & Wald N_L depend strongly on alarm fraction tau")
+    print("  (dIG -> +inf as tau -> 0+; Wald N95 -> z95^2*(1-pi)/pi; 1-hit N(80%)=ln(0.2)/ln(1-pi)):")
     scenarios = [
-        ("Moutote (2021) mainshock-specific (3/53, tau=0.01)", 3.0 / 53.0, 0.01),
-        ("Moutote (2021) all non-ETAS (10/53, tau=0.032)",    10.0 / 53.0, 0.032),
-        ("Hypothetical 50% preslip (tau=0.05)",               0.50,        0.05),
+        ("Illustrative pi_pre = 3/53  (5.66%; Moutote catalog-specific)", 3.0 / 53.0),
+        ("Illustrative pi_pre = 10/53 (18.87%; Moutote all non-ETAS cat)", 10.0 / 53.0),
+        ("Illustrative pi_pre = 0.50  (50.0%; hypothetical feature prev)", 0.50),
     ]
-    for name, pi_pre, tau in scenarios:
-        h = (1.0 - pi_pre) * tau + pi_pre
+    chk_3_53 = {}
+    for name, pi_pre in scenarios:
         A_max = 0.5 * (1.0 + pi_pre)
-        l1 = np.log(h / tau)
-        l0 = np.log((1.0 - h) / (1.0 - tau))
-        ig = h * l1 + (1.0 - h) * l0
-        var_ig = h * (1.0 - h) * (l1 - l0) ** 2
-        n95 = (z95 ** 2) * var_ig / (ig ** 2)
-        n99 = (z99 ** 2) * var_ig / (ig ** 2)
-        print(f"  {name}:")
-        print(f"    A_skill_max={A_max:.3f}, Gain G={h/tau:.2f}, dIG={ig:.3f} nats/ev, N_L(95%)={n95:.1f}, N_L(99%)={n99:.1f}")
-    # Verify Moutote 3/53 requires >100 held-out large events at 95% confidence
-    h3 = (1.0 - 3.0/53.0)*0.01 + 3.0/53.0
-    ig3 = h3*np.log(h3/0.01) + (1-h3)*np.log((1-h3)/0.99)
-    v3 = h3*(1-h3)*(np.log(h3/0.01) - np.log((1-h3)/0.99))**2
-    assert (z95**2)*v3/(ig3**2) > 120.0
+        n95_floor = (z95 ** 2) * (1.0 - pi_pre) / pi_pre
+        n_hit80 = np.log(0.20) / np.log(1.0 - pi_pre)
+        n_hit95 = np.log(0.05) / np.log(1.0 - pi_pre)
+        print(f"\n  {name}:")
+        print(f"    A_skill_max={A_max:.4f} | Wald floor(tau->0) N95={n95_floor:.1f} | Exact 1-hit N(80% pwr)={n_hit80:.1f}, N(95% pwr)={n_hit95:.1f}")
+        for tau in (1e-1, 0.032, 1e-2, 1e-3, 1e-4, 1e-6):
+            h = (1.0 - pi_pre) * tau + pi_pre
+            l1 = np.log(h / tau)
+            l0 = np.log((1.0 - h) / (1.0 - tau))
+            ig = h * l1 + (1.0 - h) * l0
+            var_ig = h * (1.0 - h) * (l1 - l0) ** 2
+            n95 = (z95 ** 2) * var_ig / (ig ** 2)
+            n99 = (z99 ** 2) * var_ig / (ig ** 2)
+            if abs(pi_pre - 3.0 / 53.0) < 1e-9:
+                chk_3_53[tau] = (ig, n95)
+            print(f"    tau={tau:8.1e}: h={h:.5f}, Gain={h/tau:10.2f}, dIG_bin={ig:.3f} nats/ev, N_Wald(95%)={n95:6.1f}, N_Wald(99%)={n99:6.1f}")
+    # Verify exact reviewer check for pi_pre = 3/53 across tau
+    assert abs(chk_3_53[1e-2][0] - 0.0702) < 1e-3
+    assert abs(chk_3_53[1e-3][0] - 0.1783) < 1e-3
+    assert abs(chk_3_53[1e-6][0] - 0.5645) < 1e-3
+    assert chk_3_53[1e-6][1] < chk_3_53[1e-3][1] < chk_3_53[1e-2][1]
 
-    # Theorem 4 theoretical bound for Gutenberg-Richter TTF scale shift
-    print("\nTheorem 4 (GR Recurrence-Scale TTF Regression Collapse, b=1.0, Var(log10 y_L)=0.50):")
-    for dM in (1.0, 2.0, 3.0, 4.0):
-        # Upper bound on logR2 when bias = b * dM
-        r2_ub = 1.0 - ((1.0 * dM) ** 2) / 0.50
-        print(f"  Delta M = M_L - M_S = {dM:.1f} (rate ratio 10^{dM:.0f}): logR2_TTF <= {r2_ub:+.2f}")
-        if dM >= 2.0:
-            assert r2_ub < 0.0
+    # Theorem 4 exact algebraic bias-variance decomposition for log10(TTF) R^2
+    print("\nTheorem 4 (Bias-Variance Identity for log10-TTF R^2: logR2 = logR2_centered - Delta^2/V_L <= 1 - Delta^2/V_L):")
+    print("  Negative logR2 is forced unconditionally ONLY when |Delta| > sqrt(V_L) (i.e. Delta^2/V_L > 1):")
+    for ratio in (0.50, 0.70, 1.00, 1.50, 2.00):
+        pen = ratio ** 2
+        ub = 1.0 - pen
+        regime = "positive logR2 possible" if ub > 0 else ("zero ceiling" if ub == 0 else "negative logR2 forced")
+        print(f"  |Delta|/sqrt(V_L) = {ratio:4.2f} -> bias penalty Delta^2/V_L = {pen:5.2f}, upper bound 1 - Delta^2/V_L = {ub:+6.2f} ({regime})")
+    assert (1.0 - 0.50 ** 2) > 0.0 and (1.0 - 1.50 ** 2) < 0.0
 
 # ==============================================================================
-# SECTION 4: REAL METER-SCALE LAB BENCHMARK (YAMASHITA 2021 / NORISUGI 2025)
+# SECTION 4: METER-SCALE LAB AE-CATALOG BENCHMARKS LB12-011 & LB12-012
+#            (CATALOG-SYNTHESIZED BRUNE PROXIES, MATCHED-Mc CUTS)
 # ==============================================================================
 def brune_band_energy_lab(mw, f1, f2, dsig=0.72e6, cs=3630.0):
     M0 = 10.0 ** (1.5 * (mw + 6.067))
@@ -494,7 +519,9 @@ def brune_band_energy_lab(mw, f1, f2, dsig=0.72e6, cs=3630.0):
     I = 0.5 * (np.arctan(u2) - u2 / (1.0 + u2 ** 2)) - 0.5 * (np.arctan(u1) - u1 / (1.0 + u1 ** 2))
     return (M0 ** 2) * (fc ** 3) * I
 
-def build_lab_band_power(grid, t_ev, mw_ev, dt):
+def build_lab_band_power(grid, t_ev, mw_ev, dt, tr_mask):
+    """Synthesize causal Brune band-energy proxy from discrete AE catalog (t_ev, mw_ev),
+    scaling strictly by training-period positive medians (no test leakage)."""
     bands = [(20e3, 80e3), (80e3, 200e3), (200e3, 500e3)]
     taus = [0.2, 1.0, 4.0]
     cols, meds = [], []
@@ -514,14 +541,18 @@ def build_lab_band_power(grid, t_ev, mw_ev, dt):
             np.add.at(imp, idx_m[ok], E[mid][ok] * np.exp(-(grid[idx_m[ok]] - t_ev[mid][ok]) / tau))
             for j in range(1, n):
                 arr[j] = arr[j - 1] * dec + imp[j]
-            med = float(np.median(arr[arr > 0])) if np.any(arr > 0) else 1.0
+            pos_tr = arr[tr_mask & (arr > 0)]
+            med = float(np.median(pos_tr)) if len(pos_tr) > 0 else 1.0
             cols.append(arr)
             meds.append(med)
     return cols, meds
 
 def run_section4(lab_data):
     print("\n" + "=" * 78)
-    print("SECTION 4: REAL METER-SCALE LAB FAULTS LB12-011 & LB12-012 (YAMASHITA 2021)")
+    print("SECTION 4: METER-SCALE LAB AE-CATALOG BENCHMARKS LB12-011 & LB12-012")
+    print("  [PROVENANCE: Band power is SYNTHESIZED from published discrete AE catalogs")
+    print("   (times & Mw, Brune formula; raw 4 TB waveforms are not publicly archived).")
+    print("   Both synthesized features and ETAS receive the EXACT SAME catalog cut Mc.]")
     print("=" * 78)
     a1, tm1, a2, tm2 = lab_data
     t1, ts1, mw1 = a1[:, 0], a1[:, 1], a1[:, 2]
@@ -540,8 +571,8 @@ def run_section4(lab_data):
         if 200.0 <= tm < g1[-1] + dt:
             ym1[int(np.floor((tm - 200.0) / dt))] = 1
 
-    raw_cols, med_cols = build_lab_band_power(g1, t1, mw1, dt)
-    X1 = np.column_stack([np.log1p(a / m) for a, m in zip(raw_cols, med_cols)])
+    raw_full, med_full = build_lab_band_power(g1, t1, mw1, dt, tr1)
+    X1 = np.column_stack([np.log1p(a / m) for a, m in zip(raw_full, med_full)])
 
     # Baselines: B0 Poisson, B1 Lognormal Renewal (train only)
     lam0 = ym1[tr1].mean()
@@ -551,8 +582,9 @@ def run_section4(lab_data):
     u1 = np.maximum([tj - tm1[tm1 < tj][-1] if np.any(tm1 < tj) else 10.0 for tj in g1], 1e-3)
     z1 = (np.log(u1) - mu_ln) / sd_ln
     h_ren = np.clip((norm.pdf(z1) / (u1 * sd_ln)) / np.maximum(norm.sf(z1), 1e-12) * dt, 1e-10, 0.5)
+    r_ren = h_ren / np.mean(h_ren[tr1])
     log_b1 = np.log(h_ren[te1])
-    print(f"\nLB12-011 Test (16 held-out mainshocks, {te1.sum()} continuous 50-ms bins):")
+    print(f"\nLB12-011 Test (16 held-out mainshocks, {te1.sum()} continuous 50-ms bins, full catalog Mc=-6.88):")
     print(f"  B1 (Lognormal Renewal):              A={molchan_auc(log_b1, ym1[te1]):.3f}, dIG vs B0={ig_per_event(log_b1, log_b0, ym1[te1]):+.3f}")
 
     # Oracle mainshock-trained on train mainshocks
@@ -560,7 +592,7 @@ def run_section4(lab_data):
     sc_m = bm + ((X1[te1] - mum) / sdm) @ wm
     print(f"  Oracle Mainshock-trained (20 train): A={molchan_auc(sc_m, ym1[te1]):.3f}, dIG vs B0={ig_per_event(sc_m, log_b0, ym1[te1]):+.3f}, vs B1={ig_per_event(sc_m, log_b1, ym1[te1]):+.3f}")
 
-    # Zero-mainshock small-to-large transfer (exclude +-0.5s of ALL mainshocks from training!)
+    # Zero-mainshock small-to-large transfer (exclude +-0.5s of ALL mainshocks from training)
     near_m = np.zeros(len(g1), dtype=bool)
     for tm in tm1:
         near_m |= (np.abs(g1 - tm) <= 0.5)
@@ -577,48 +609,105 @@ def run_section4(lab_data):
     print(f"  Small->Large (Mw>=-5.0, 0 main):     A={molchan_auc(log_rS_te, ym1[te1]):.3f}, 0-shot dIG vs B0={ig_s_b0:+.3f}, on B1 vs B1={ig_s_b1:+.3f}")
     assert ig_s_b0 > 1.0 and ig_s_b1 > 0.3
 
-    # Sub-catalog phase transition vs analytic-gradient Causal ETAS across Mc in [-6.8, -5.0, -4.5, -4.2]
+    # 4A. MATCHED-Mc COMPARISON: Exact same catalog cut Mc applied to BOTH synthesized Brune features AND ETAS
+    print("\nLB12-011 Matched-Mc Comparison (SAME cut Mc applied to BOTH catalog-synthesized Brune features AND ETAS):")
+    print("  (4A-i) Foreshock-only catalog (both Brune features & ETAS use foreshocks Mw >= Mc; strictly causal train-norm):")
+    ig_fore_etas = {}
+    ig_fore_ren_etas = {}
+    for idx_mc, mc_cut in enumerate((-6.8, -5.5, -5.0, -4.5, -4.2)):
+        sel = mw1 >= mc_cut
+        raw_mc, med_mc = build_lab_band_power(g1, t1[sel], mw1[sel], dt, tr1)
+        X_mc = np.column_stack([np.log1p(a / m) for a, m in zip(raw_mc, med_mc)])
+        r_etas, ep = fit_etas_lbfgs(g1, tr1, t1, mw1, mc_cut, dt, K=40,
+                                    c_bounds=(1e-4, 5.0), p_max=4.0, check_grad=(idx_mc == 0))
+        log_b2 = np.log(lam0) + np.log(r_etas[te1])
+
+        m_tgt = max(-5.0, mc_cut)
+        y_sm = np.zeros(len(g1), dtype=int)
+        for ti, mwi in zip(t1, mw1):
+            if mwi >= m_tgt and 200.0 <= ti < g1[-1] + dt:
+                y_sm[int(np.floor((ti - 200.0) / dt))] = 1
+
+        # Standalone S->L on X_mc
+        bs_m, ws_m, mus_m, sds_m = fit_poisson_ll(X_mc[sm_tr], y_sm[sm_tr], l2=10.0)
+        eta_sm = bs_m + ((X_mc[sm_tr] - mus_m) / sds_m) @ ws_m
+        lr_sm = (bs_m + ((X_mc[te1] - mus_m) / sds_m) @ ws_m) - np.log(np.mean(np.exp(eta_sm)))
+        ig_sm_b0 = ig_per_event(log_b0 + lr_sm, log_b0, ym1[te1])
+        ig_sm_b1 = ig_per_event(log_b1 + lr_sm, log_b1, ym1[te1])
+
+        # Residual ETAS + S->L on X_mc
+        bo, wo, muo, sdo = fit_poisson_ll(X_mc[sm_tr], y_sm[sm_tr], l2=15.0, offset=np.log(np.maximum(r_etas[sm_tr], 1e-12)))
+        mult_te = np.exp(np.clip(((X_mc[te1] - muo) / sdo) @ wo, -10, 10))
+        mult_tr = np.exp(np.clip(((X_mc[tr1] - muo) / sdo) @ wo, -10, 10))
+        comb = (r_etas[te1] * mult_te) / np.mean(r_etas[tr1] * mult_tr)
+        log_comb = np.log(lam0) + np.log(comb)
+        ig_vs_e = ig_per_event(log_comb, log_b2, ym1[te1])
+        ig_fore_etas[mc_cut] = ig_vs_e
+
+        # Combined Renewal * ETAS baseline (catalog + recurrence history)
+        r_base = (r_ren * r_etas) / np.mean((r_ren * r_etas)[tr1])
+        log_base = np.log(lam0) + np.log(r_base[te1])
+        bo_r, wo_r, muo_r, sdo_r = fit_poisson_ll(X_mc[sm_tr], y_sm[sm_tr], l2=15.0, offset=np.log(np.maximum(r_base[sm_tr], 1e-12)))
+        mr_te = np.exp(np.clip(((X_mc[te1] - muo_r) / sdo_r) @ wo_r, -10, 10))
+        mr_tr = np.exp(np.clip(((X_mc[tr1] - muo_r) / sdo_r) @ wo_r, -10, 10))
+        log_comb_r = np.log(lam0) + np.log((r_base[te1] * mr_te) / np.mean(r_base[tr1] * mr_tr))
+        ig_vs_re = ig_per_event(log_comb_r, log_base, ym1[te1])
+        ig_fore_ren_etas[mc_cut] = ig_vs_re
+
+        print(f"    Mc={mc_cut:4.1f} (N_ev={sel.sum():4d}, N_tgt={y_sm[sm_tr].sum():3d}): S->L A={molchan_auc(lr_sm,ym1[te1]):.3f} (vs B0={ig_sm_b0:+.3f}, B1={ig_sm_b1:+.3f}) | ETAS A={molchan_auc(log_b2,ym1[te1]):.3f} ({ig_per_event(log_b2,log_b0,ym1[te1]):+.3f}) | ETAS+S->L A={molchan_auc(log_comb,ym1[te1]):.3f} (vs ETAS={ig_vs_e:+.3f}) | vs Ren*ETAS={ig_vs_re:+.3f}")
+
+    # Assert that once both models receive the exact same catalog cut Mc, ETAS+S->L does NOT beat ETAS!
+    assert all(val < 0.0 for val in ig_fore_etas.values()), f"Expected negative dIG vs matched-Mc ETAS: {ig_fore_etas}"
+    assert all(val < 0.0 for val in ig_fore_ren_etas.values()), f"Expected negative dIG vs matched-Mc Ren*ETAS: {ig_fore_ren_etas}"
+
+    # (4A-ii) Full-catalog ETAS (foreshocks+mainshocks >= Mc) vs matched-Mc foreshock Brune features
     t_cat = np.concatenate([t1, tm1])
     mw_cat = np.concatenate([mw1, np.full(len(tm1), -2.0)])
     oc = np.argsort(t_cat)
     t_cat, mw_cat = t_cat[oc], mw_cat[oc]
-    print("\nLB12-011 Sub-Catalog Phase Transition (Continuous sensor sees all M>=-6.88; ETAS catalog cut at Mc):")
-    ig_vs_etas_map = {}
-    for idx_mc, mc_cut in enumerate((-6.8, -5.0, -4.5, -4.2)):
-        r_etas, ep = fit_etas_lbfgs(g1, tr1, t_cat, mw_cat, mc_cut, dt, K=40,
-                                    c_bounds=(1e-4, 5.0), p_max=4.0, check_grad=(idx_mc == 0))
-        log_b2 = np.log(lam0) + np.log(r_etas[te1]) - np.log(np.mean(r_etas[te1]))
-        # Case A: residual S->L trained on Mw>=-5.0
-        bo, wo, muo, sdo = fit_poisson_ll(X1[sm_tr], y_sm50[sm_tr], l2=15.0, offset=np.log(np.maximum(r_etas[sm_tr], 1e-12)))
-        combA = r_etas[te1] * np.exp(np.clip(((X1[te1] - muo) / sdo) @ wo, -10, 10))
-        log_combA = np.log(lam0) + np.log(combA) - np.log(np.mean(combA))
-        igA = ig_per_event(log_combA, log_b2, ym1[te1])
-        ig_vs_etas_map[mc_cut] = igA
-        extra = ""
-        if mc_cut == -4.2:
-            # Case B: training labels ALSO restricted strictly to Mw >= -4.2!
-            y_sm42 = np.zeros(len(g1), dtype=int)
-            for ti, mwi in zip(t1, mw1):
-                if mwi >= -4.2 and 200.0 <= ti < g1[-1] + dt:
-                    y_sm42[int(np.floor((ti - 200.0) / dt))] = 1
-            boB, woB, muoB, sdoB = fit_poisson_ll(X1[sm_tr], y_sm42[sm_tr], l2=15.0, offset=np.log(np.maximum(r_etas[sm_tr], 1e-12)))
-            combB = r_etas[te1] * np.exp(np.clip(((X1[te1] - muoB) / sdoB) @ woB, -10, 10))
-            log_combB = np.log(lam0) + np.log(combB) - np.log(np.mean(combB))
-            igB = ig_per_event(log_combB, log_b2, ym1[te1])
-            extra = f" | Case B (train>=Mc, N={y_sm42[sm_tr].sum()}): A={molchan_auc(log_combB, ym1[te1]):.3f}, dIG={igB:+.3f}"
-            assert igB > 0.1
-        print(f"  Mc={mc_cut:4.1f}: ETAS A={molchan_auc(log_b2, ym1[te1]):.3f} (dIG={ig_per_event(log_b2, log_b0, ym1[te1]):+.3f}) | ETAS+S->L A={molchan_auc(log_combA, ym1[te1]):.3f} (dIG vs ETAS={igA:+.3f}){extra}")
-    assert ig_vs_etas_map[-6.8] < 0.0 and ig_vs_etas_map[-4.2] > 0.25
+    print("  (4A-ii) Full-catalog ETAS (incl. Mw=-2 mainshocks) vs matched-Mc foreshock Brune features:")
+    ig_full_etas = {}
+    for mc_cut in (-6.8, -5.5, -5.0, -4.5, -4.2):
+        sel = mw1 >= mc_cut
+        raw_mc, med_mc = build_lab_band_power(g1, t1[sel], mw1[sel], dt, tr1)
+        X_mc = np.column_stack([np.log1p(a / m) for a, m in zip(raw_mc, med_mc)])
+        r_etas, ep = fit_etas_lbfgs(g1, tr1, t_cat, mw_cat, mc_cut, dt, K=40, c_bounds=(1e-4, 5.0), p_max=4.0)
+        log_b2 = np.log(lam0) + np.log(r_etas[te1])
+        m_tgt = max(-5.0, mc_cut)
+        y_sm = np.zeros(len(g1), dtype=int)
+        for ti, mwi in zip(t1, mw1):
+            if mwi >= m_tgt and 200.0 <= ti < g1[-1] + dt:
+                y_sm[int(np.floor((ti - 200.0) / dt))] = 1
+        bo, wo, muo, sdo = fit_poisson_ll(X_mc[sm_tr], y_sm[sm_tr], l2=15.0, offset=np.log(np.maximum(r_etas[sm_tr], 1e-12)))
+        mult_te = np.exp(np.clip(((X_mc[te1] - muo) / sdo) @ wo, -10, 10))
+        mult_tr = np.exp(np.clip(((X_mc[tr1] - muo) / sdo) @ wo, -10, 10))
+        log_comb = np.log(lam0) + np.log((r_etas[te1] * mult_te) / np.mean(r_etas[tr1] * mult_tr))
+        ig_vs_e = ig_per_event(log_comb, log_b2, ym1[te1])
+        ig_full_etas[mc_cut] = ig_vs_e
+        print(f"    Mc={mc_cut:4.1f} (ETAS alpha={ep[2]:.3f}): ETAS A={molchan_auc(log_b2,ym1[te1]):.3f} ({ig_per_event(log_b2,log_b0,ym1[te1]):+.3f}) | ETAS+S->L A={molchan_auc(log_comb,ym1[te1]):.3f} (vs ETAS={ig_vs_e:+.3f})")
+    assert all(val < 0.0 for val in ig_full_etas.values())
 
-    # Extended ambient noise sweep on LB12-011
-    print("\nLB12-011 Ambient Noise Sweep (CV_env=0.5, 5-seed mean):")
+    # (4A-iii) Post-mainshock quiescence audit: why including Mw=-2 mainshocks in ETAS crushes alpha=0.05
+    r_e_full, ep_f = fit_etas_lbfgs(g1, tr1, t_cat, mw_cat, -6.8, dt, K=40, c_bounds=(1e-4, 5.0), p_max=4.0)
+    raw_m_only, med_m_only = build_lab_band_power(g1, tm1, np.full(len(tm1), -2.0), dt, tr1)
+    Xm_only = np.column_stack([np.log1p(a / m) for a, m in zip(raw_m_only[:3], med_m_only[:3])])
+    bom, wom, mum_o, sdm_o = fit_poisson_ll(Xm_only[sm_tr], y_sm50[sm_tr], l2=15.0, offset=np.log(np.maximum(r_e_full[sm_tr], 1e-12)))
+    mm_te = np.exp(np.clip(((Xm_only[te1] - mum_o) / sdm_o) @ wom, -10, 10))
+    mm_tr = np.exp(np.clip(((Xm_only[tr1] - mum_o) / sdm_o) @ wom, -10, 10))
+    log_comb_m = np.log(lam0) + np.log((r_e_full[te1] * mm_te) / np.mean(r_e_full[tr1] * mm_tr))
+    ig_m_audit = ig_per_event(log_comb_m, np.log(lam0) + np.log(r_e_full[te1]), ym1[te1])
+    print(f"  (4A-iii) Quiescence audit (Mc=-6.8): Mainshock-only decay indicator (ZERO foreshocks) on full-cat ETAS gives dIG={ig_m_audit:+.3f} (suppressing post-mainshock ETAS false alarms where alpha hit lower bound {ep_f[2]:.3f}).")
+    assert ig_m_audit > 0.2
+
+    # 4B. Synthetic ambient noise-injection ablation on catalog-synthesized LB12-011 features
+    print("\nLB12-011 Synthetic Gamma Noise-Injection Ablation on Catalog-Synthesized Brune Proxy (CV_env=0.5, 5-seed mean):")
     auc_hi_noise = None
     for nr in (0.0, 1e4, 1e5, 1e6, 1e7, 1e8):
         aucs, igs = [], []
         for seed in range(5):
             rng = np.random.default_rng(100 + seed)
             if nr > 0:
-                Xn = np.column_stack([np.log((a + rng.gamma(4.0, (nr * m) / 4.0, len(g1))) / (nr * m)) for a, m in zip(raw_cols, med_cols)])
+                Xn = np.column_stack([np.log((a + rng.gamma(4.0, (nr * m) / 4.0, len(g1))) / (nr * m)) for a, m in zip(raw_full, med_full)])
             else:
                 Xn = X1
             b_n, w_n, mu_n, sd_n = fit_poisson_ll(Xn[sm_tr], y_sm50[sm_tr], l2=10.0)
@@ -631,7 +720,7 @@ def run_section4(lab_data):
             auc_hi_noise = float(np.mean(aucs))
     assert abs(auc_hi_noise - 0.50) < 0.08
 
-    # Causal Lead-Time Transition on LB12-011 (cascade) vs LB12-012 (smooth preslip)
+    # 4C. AE-Catalog Causal Lead-Time Transition on LB12-011 (cascade) vs LB12-012 (smooth preslip)
     def eval_lead(t_ev, tm_te, t_lo, t_hi, lead_s, tau=0.2):
         def sc(t_arr):
             out = np.zeros(len(t_arr))
@@ -645,16 +734,19 @@ def run_section4(lab_data):
         neg = sc(np.arange(t_lo, t_hi, 0.05))
         return molchan_auc(np.concatenate([pos, neg]), np.concatenate([np.ones(len(pos), int), np.zeros(len(neg), int)]))
 
-    print("\nCausal Lead-Time Transition (tau=0.2s): LB12-011 (cascade) vs LB12-012 (preslip):")
+    print("\nAE-Catalog Causal Lead-Time Transition (tau=0.2s): LB12-011 (cascade) vs LB12-012 (preslip):")
     a12_1ms = eval_lead(t2, tm2[tm2 >= 550.0], 550.0, tm2[-1], 0.001)
     a12_50ms = eval_lead(t2, tm2[tm2 >= 550.0], 550.0, tm2[-1], 0.050)
     for lead in (0.001, 0.005, 0.010, 0.020, 0.050, 0.200):
         a11_l = eval_lead(t1, tm1[tm1 >= 600.0], 600.0, tm1[-1], lead)
         a12_l = eval_lead(t2, tm2[tm2 >= 550.0], 550.0, tm2[-1], lead)
-        print(f"  Lead={lead*1000:5.1f} ms | LB12-011 A={a11_l:.3f} | LB12-012 A={a12_l:.3f}")
+        a12_55 = eval_lead(t2[mw2 >= -5.5], tm2[tm2 >= 550.0], 550.0, tm2[-1], lead)
+        print(f"  Lead={lead*1000:5.1f} ms | LB12-011 (all) A={a11_l:.3f} | LB12-012 (all) A={a12_l:.3f} | LB12-012 (Mc=-5.5) A={a12_55:.3f}")
     assert a12_1ms > 0.80 and a12_50ms < 0.25
 
-    # Theorem 4 TTF regression test on LB12-011
+    # 4D. Theorem 4 Bias-Variance log10-TTF Verification on LB12-011 (Discrete Instants vs Continuous Grid)
+    print("\nLB12-011 Theorem 4 Bias-Variance log10-TTF Verification (logR2 = logR2_centered - Delta^2/V_L):")
+    # (i) Discrete foreshock instants (wide V_L = 0.989 dec^2 -> Delta^2/V_L < logR2_centered -> POSITIVE logR2!)
     ev_tr = (t1 >= 200.0) & (t1 < 600.0)
     ev_te = (t1 >= 600.0) & (t1 < tm1[-1])
     t_sm_ev = t1[mw1 >= -5.0]
@@ -673,14 +765,49 @@ def run_section4(lab_data):
     reg = 10.0 * np.diag([0.0] + [1.0] * X1.shape[1])
     ws_r = np.linalg.solve(Xs_tr.T @ Xs_tr + reg, Xs_tr.T @ np.log10(ttf_s_tr[oks]))
     wm_r = np.linalg.solve(Xm_tr.T @ Xm_tr + reg, Xm_tr.T @ np.log10(ttf_m_tr[okm]))
-    yte = np.log10(ttf_m_te[okte])
-    r2_m = 1.0 - np.sum((yte - Xte_r @ wm_r) ** 2) / np.sum((yte - yte.mean()) ** 2)
-    r2_s = 1.0 - np.sum((yte - Xte_r @ ws_r) ** 2) / np.sum((yte - yte.mean()) ** 2)
-    print(f"\nLB12-011 Theorem 4 TTF check: Mainshock-trained logR2={r2_m:+.3f} vs Small-trained logR2={r2_s:+.3f} (bias={np.mean(np.log10(ttf_s_tr[oks]))-yte.mean():+.3f} dec)")
-    assert r2_s < r2_m
+    yte_f = np.log10(ttf_m_te[okte])
+    Vf = float(np.var(yte_f))
+    yhat_sf, yhat_mf = Xte_r @ ws_r, Xte_r @ wm_r
+    bias_tr_f = float(np.mean(np.log10(ttf_s_tr[oks])) - np.mean(yte_f))
+    delta_f = float(np.mean(yhat_sf) - np.mean(yte_f))
+    r2_sf_cent = 1.0 - float(np.var(yte_f - yhat_sf)) / Vf
+    r2_sf = 1.0 - float(np.mean((yte_f - yhat_sf) ** 2)) / Vf
+    r2_mf_cent = 1.0 - float(np.var(yte_f - yhat_mf)) / Vf
+    r2_mf = 1.0 - float(np.mean((yte_f - yhat_mf) ** 2)) / Vf
+    assert abs(r2_sf - (r2_sf_cent - delta_f ** 2 / Vf)) < 1e-12
+    print(f"  (i)  Discrete foreshock instants (V_L={Vf:.3f} dec^2, std={np.sqrt(Vf):.3f} dec):")
+    print(f"       Mainshock-trained: logR2={r2_mf:+.3f} (centered={r2_mf_cent:+.3f}, pred_bias={np.mean(yhat_mf)-np.mean(yte_f):+.3f} dec)")
+    print(f"       Small-trained:     logR2={r2_sf:+.3f} (centered={r2_sf_cent:+.3f}, pred_bias={delta_f:+.3f} dec, train_mean_shift={bias_tr_f:+.3f} dec, Delta^2/V_L={delta_f**2/Vf:.3f}, ceiling={1-delta_f**2/Vf:+.3f})")
+
+    # (ii) Uniform continuous 50-ms grid (narrow V_L = 0.193 dec^2 -> Delta^2/V_L > logR2_centered -> NEGATIVE logR2!)
+    ttf_s_g = np.array([t_sm_ev[t_sm_ev > tj][0] - tj if np.any(t_sm_ev > tj) else np.nan for tj in g1])
+    ttf_m_g = np.array([tm1[tm1 > tj][0] - tj if np.any(tm1 > tj) else np.nan for tj in g1])
+    ok_str = tr1 & (~near_m) & np.isfinite(ttf_s_g) & (ttf_s_g > 1e-4)
+    ok_mtr = tr1 & np.isfinite(ttf_m_g) & (ttf_m_g > 1e-4)
+    ok_te_g = te1 & np.isfinite(ttf_m_g) & (ttf_m_g > 1e-4)
+    mu_g, sd_g = X1[ok_str].mean(0), X1[ok_str].std(0) + 1e-8
+    Xs_g = np.column_stack([np.ones(ok_str.sum()), (X1[ok_str] - mu_g) / sd_g])
+    Xm_g = np.column_stack([np.ones(ok_mtr.sum()), (X1[ok_mtr] - mu_g) / sd_g])
+    Xte_g = np.column_stack([np.ones(ok_te_g.sum()), (X1[ok_te_g] - mu_g) / sd_g])
+    ws_g = np.linalg.solve(Xs_g.T @ Xs_g + reg, Xs_g.T @ np.log10(ttf_s_g[ok_str]))
+    wm_g = np.linalg.solve(Xm_g.T @ Xm_g + reg, Xm_g.T @ np.log10(ttf_m_g[ok_mtr]))
+    yte_g = np.log10(ttf_m_g[ok_te_g])
+    Vg = float(np.var(yte_g))
+    yhat_sg, yhat_mg = Xte_g @ ws_g, Xte_g @ wm_g
+    bias_tr_g = float(np.mean(np.log10(ttf_s_g[ok_str])) - np.mean(yte_g))
+    delta_g = float(np.mean(yhat_sg) - np.mean(yte_g))
+    r2_sg_cent = 1.0 - float(np.var(yte_g - yhat_sg)) / Vg
+    r2_sg = 1.0 - float(np.mean((yte_g - yhat_sg) ** 2)) / Vg
+    r2_mg_cent = 1.0 - float(np.var(yte_g - yhat_mg)) / Vg
+    r2_mg = 1.0 - float(np.mean((yte_g - yhat_mg) ** 2)) / Vg
+    assert abs(r2_sg - (r2_sg_cent - delta_g ** 2 / Vg)) < 1e-12
+    print(f"  (ii) Uniform continuous 50-ms grid (V_L={Vg:.3f} dec^2, std={np.sqrt(Vg):.3f} dec):")
+    print(f"       Mainshock-trained: logR2={r2_mg:+.3f} (centered={r2_mg_cent:+.3f}, pred_bias={np.mean(yhat_mg)-np.mean(yte_g):+.3f} dec)")
+    print(f"       Small-trained:     logR2={r2_sg:+.3f} (centered={r2_sg_cent:+.3f}, pred_bias={delta_g:+.3f} dec, train_mean_shift={bias_tr_g:+.3f} dec, Delta^2/V_L={delta_g**2/Vg:.3f}, ceiling={1-delta_g**2/Vg:+.3f})")
+    assert r2_sf > 0.15 and r2_sg < -0.30 and r2_sf_cent > 0.35 and r2_sg_cent > 0.35
 
 # ==============================================================================
-# SECTION 5: REAL EARTH FAULT BENCHMARKS (SAN JACINTO, RIDGECREST, PARKFIELD)
+# SECTION 5: REAL EARTH RECORDED CONTINUOUS-WAVEFORM PSD BENCHMARKS
 # ==============================================================================
 def build_natural_features(th, P, t_split, t_end):
     step = 3600.0
@@ -711,7 +838,7 @@ def build_natural_features(th, P, t_split, t_end):
 
 def run_section5(psds, cats):
     print("\n" + "=" * 78)
-    print("SECTION 5: REAL EARTH CONTINUOUS BOREHOLE/BROADBAND FAULT BENCHMARKS")
+    print("SECTION 5: REAL EARTH MEASURED CONTINUOUS-WAVEFORM PSD BENCHMARKS (IRIS MUSTANG)")
     print("=" * 78)
     # 5A. San Jacinto Fault Zone (PB.B087, 9 years 2012-2021)
     th_s, P_s = psds["b087"]
@@ -720,14 +847,12 @@ def run_section5(psds, cats):
     t_en_s = datetime.datetime(2021, 1, 1, tzinfo=datetime.timezone.utc).timestamp()
     g_s, tr_s, te_s, Xraw_s, Xdeb_s, Pc_s, _ = build_natural_features(th_s, P_s, t_sp_s, t_en_s)
 
-    # Check completeness (daytime frac) on SJF M in [1.5, 1.8)
     in_s = (tc_s >= g_s[0]) & (tc_s < g_s[-1]) & (mc_s >= 1.5) & (mc_s < 1.8)
     h_ev = ((tc_s[in_s] // 3600) % 24).astype(int)
     f_day = float(np.mean((h_ev >= 14) | (h_ev < 2)))
     print(f"5A. San Jacinto Fault (PB.B087 borehole, 2012-2021, N_tr={tr_s.sum()}h, N_te={te_s.sum()}h):")
     print(f"    Catalog completeness check M in [1.5,1.8): N={in_s.sum()}, daytime frac={f_day:.3f} (0.500 = complete)")
 
-    # Print causal pre-rupture PSDs for the 2013 M4.70, 2016 M5.19, 2018 M4.41 mainshocks
     med_b087 = np.nanmedian(Pc_s[th_s < t_sp_s], axis=0)
     print(f"    B087 train median PSD (0.5-16 Hz): {[round(float(x),1) for x in med_b087]} dB")
     for ti, mi in zip(tc_s, mc_s):
@@ -741,7 +866,6 @@ def run_section5(psds, cats):
             else:
                 print(f"    Pre-rupture {dt_str} M={mi:.2f}: station outage (gap={gap_h:.0f}h)")
 
-    # Targets: held-out M >= 3.5 (all and isolated >72h)
     y_lg = np.zeros(len(g_s), dtype=int)
     for ti, mi in zip(tc_s, mc_s):
         if mi >= 3.5 and g_s[0] <= ti < g_s[-1] + 3600.0:
@@ -754,15 +878,18 @@ def run_section5(psds, cats):
             near_lg |= (np.abs(g_s - ti) <= 86400.0)
     tr_clean = tr_s & (~near_lg)
 
+    lam0_tr = y_lg[tr_s].mean()
     lam0_s = y_lg[te_s].mean()
+    log_b0_tr = np.full(te_s.sum(), np.log(lam0_tr))
     log_b0_s = np.full(te_s.sum(), np.log(lam0_s))
     ev_idx = np.where(y_lg[te_s] == 1)[0]
     pvals_sjf = []
     for mc_cat in (1.5, 2.5):
         r_etas, ep = fit_etas_lbfgs(g_s / 86400.0, tr_s, tc_s / 86400.0, mc_s, mc_cat, 1.0 / 24.0, K=80,
                                     c_bounds=(1e-4, 0.5), p_max=2.5, alpha_max=2.5)
+        log_etas_tr = np.log(lam0_tr) + np.log(r_etas[te_s])
         log_etas = np.log(lam0_s) + np.log(r_etas[te_s]) - np.log(np.mean(r_etas[te_s]))
-        print(f"    ETAS(Mc={mc_cat:.1f}) fit: mu={ep[0]:.3f}/d, A={ep[1]:.4f}, alpha={ep[2]:.2f}, c={ep[3]:.4f}d, p={ep[4]:.2f} | A={molchan_auc(log_etas, y_lg[te_s]):.3f}, dIG={ig_per_event(log_etas, log_b0_s, y_lg[te_s]):+.3f}")
+        print(f"    ETAS(Mc={mc_cat:.1f}) fit: mu={ep[0]:.3f}/d, A={ep[1]:.4f}, alpha={ep[2]:.2f}, c={ep[3]:.4f}d, p={ep[4]:.2f} | A={molchan_auc(log_etas, y_lg[te_s]):.3f}, dIG(tr-norm)={ig_per_event(log_etas_tr, log_b0_tr, y_lg[te_s]):+.3f}, (te-norm)={ig_per_event(log_etas, log_b0_s, y_lg[te_s]):+.3f}")
         for sm_lab, mlo, mhi in (("[1.5,2.5)", 1.5, 2.5), ("[2.0,3.2)", 2.0, 3.2)):
             y_sm = np.zeros(len(g_s), dtype=int)
             for ti, mi in zip(tc_s, mc_s):
@@ -773,16 +900,22 @@ def run_section5(psds, cats):
             bs, ws, mus, sds = fit_poisson_ll(Xdeb_s[tr_clean], y_sm[tr_clean], l2=40.0)
             eta_tr = bs + ((Xdeb_s[tr_clean] - mus) / sds) @ ws
             lr_te = (bs + ((Xdeb_s[te_s] - mus) / sds) @ ws) - np.log(np.mean(np.exp(eta_tr)))
+            log_psd_tr = np.log(lam0_tr) + lr_te
             log_psd_n = np.log(lam0_s) + lr_te - np.log(np.mean(np.exp(lr_te)))
             bo, wo, muo, sdo = fit_poisson_ll(Xdeb_s[tr_clean], y_sm[tr_clean], l2=40.0, offset=np.log(np.maximum(r_etas[tr_clean], 1e-12)))
-            comb = r_etas[te_s] * np.exp(np.clip(((Xdeb_s[te_s] - muo) / sdo) @ wo, -8, 8))
+            mult_te = np.exp(np.clip(((Xdeb_s[te_s] - muo) / sdo) @ wo, -8, 8))
+            mult_tr = np.exp(np.clip(((Xdeb_s[tr_s] - muo) / sdo) @ wo, -8, 8))
+            log_comb_tr = np.log(lam0_tr) + np.log((r_etas[te_s] * mult_te) / np.mean(r_etas[tr_s] * mult_tr))
+            comb = r_etas[te_s] * mult_te
             log_comb = np.log(lam0_s) + np.log(comb) - np.log(np.mean(comb))
+            ig_psd_tr = ig_per_event(log_psd_tr, log_etas_tr, y_lg[te_s])
+            ig_cmb_tr = ig_per_event(log_comb_tr, log_etas_tr, y_lg[te_s])
             d_psd = log_psd_n[ev_idx] - log_etas[ev_idx]
             d_cmb = log_comb[ev_idx] - log_etas[ev_idx]
             _, p_psd = ttest_1samp(d_psd, 0.0)
             _, p_cmb = ttest_1samp(d_cmb, 0.0)
             pvals_sjf.append(p_cmb)
-            print(f"      Train {sm_lab} (N_sm={y_sm[tr_clean].sum():3d}) -> Test M>=3.5 (N={len(ev_idx)}): PSD A={molchan_auc(lr_te,y_lg[te_s]):.3f} (vs ETAS={d_psd.mean():+.3f}±{d_psd.std(ddof=1)/np.sqrt(len(ev_idx)):.3f}, p={p_psd:.3f}) | ETAS+PSD A={molchan_auc(log_comb,y_lg[te_s]):.3f} (vs ETAS={d_cmb.mean():+.3f}±{d_cmb.std(ddof=1)/np.sqrt(len(ev_idx)):.3f}, p={p_cmb:.3f})")
+            print(f"      Train {sm_lab} (N_sm={y_sm[tr_clean].sum():3d}) -> Test M>=3.5 (N={len(ev_idx)}): PSD A={molchan_auc(lr_te,y_lg[te_s]):.3f} (vs ETAS tr={ig_psd_tr:+.3f}, te={d_psd.mean():+.3f}±{d_psd.std(ddof=1)/np.sqrt(len(ev_idx)):.3f}, p={p_psd:.3f}) | ETAS+PSD A={molchan_auc(log_comb,y_lg[te_s]):.3f} (vs ETAS tr={ig_cmb_tr:+.3f}, te={d_cmb.mean():+.3f}±{d_cmb.std(ddof=1)/np.sqrt(len(ev_idx)):.3f}, p={p_cmb:.3f})")
     assert all(p > 0.05 for p in pvals_sjf), "Expected no p<0.05 residual gain over ETAS on SJF"
 
     # 5B. Ridgecrest (PB.B921 borehole, 2017-2019, held-out Mw 6.4 & Mw 7.1)
@@ -814,7 +947,6 @@ def run_section5(psds, cats):
     print(f"\n5B. Ridgecrest (PB.B921 borehole, N_tr={tr_r.sum()}h, N_sm={y_sm_r[tr_r].sum()} | N_te={te_r.sum()}h, N_lg(M>=4)={y_lg_r[te_r].sum()}):")
     print(f"    ETAS baseline:              A={auc_rc_etas:.3f}, dIG vs Poisson={ig_per_event(log_etas_r, log_b0_r, y_lg_r[te_r]):+.3f}")
     print(f"    Diurnal-debiased PSD (S->L): A={auc_rc_psd:.3f}, 0-shot dIG vs Poisson={ig_rc_psd:+.3f} (extrapolation sign-inversion collapse!)")
-    # Print pre-M6.4 & pre-M7.1 PSD surge
     med_r = np.nanmedian(Pc_r[th_r < t_sp_r], axis=0)
     for lab, ts_u in (("Pre-M6.4 (2019-07-04 17:00)", datetime.datetime(2019,7,4,17,0,0,tzinfo=datetime.timezone.utc).timestamp()),
                       ("Pre-M7.1 (2019-07-06 03:00)", datetime.datetime(2019,7,6,3,0,0,tzinfo=datetime.timezone.utc).timestamp())):

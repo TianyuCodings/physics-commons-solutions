@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Standalone verification script for Physics Commons problem PC-005341 (PC-5341):
+Standalone verification script for Physics Commons problem PC-005341 (PC-5341), revised:
 "Role of first-forbidden versus Gamow-Teller transitions in beta-minus decay above N = 126"
 
 Requirements: Python 3 standard library, numpy, scipy ONLY. No network access, no external files.
@@ -15,6 +15,11 @@ cited in SOLUTION.md (with SHA-256 provenance recorded in the embedded payload):
   6. Official IAEA AMDC NUBASE2026 / AME2026 (Chin. Phys. C 50(12), 120001-120003 (2026))
      and NUBASE2020 (Chin. Phys. C 45, 030001 (2021)).
 """
+
+import os
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
+os.environ.setdefault("OMP_NUM_THREADS", "1")
+os.environ.setdefault("MKL_NUM_THREADS", "1")
 
 import base64
 import json
@@ -141,24 +146,58 @@ def parse_jpi(s):
     return j, pi
 
 
-def logit(p):
-    p = np.clip(p, 1e-4, 1.0 - 1e-4)
-    return np.log(p / (1.0 - p))
+def fit_ols(X, y):
+    b, _, _, _ = np.linalg.lstsq(X, y, rcond=None)
+    res = y - X @ b
+    r2 = 1.0 - float(np.sum(res**2)) / float(np.sum((y - np.mean(y))**2))
+    return r2, b, res
 
 
-def fit_het_uq(res_tr, fr_tr, sedf_tr):
+def extract_3edf_features(keys, ddpc1, ddpcx, sko, frdm12):
+    """Purely theoretical inputs shared identically by CV validation and waiting-point prediction."""
+    M3 = np.column_stack([[ddpc1[k]['logT'] for k in keys],
+                          [ddpcx[k]['logT'] for k in keys],
+                          [sko[k]['logT'] for k in keys]])
+    med3 = np.median(M3, axis=1)
+    std3 = np.std(M3, axis=1, ddof=1)
+    Q4 = np.column_stack([[ddpc1[k]['Q'] for k in keys],
+                          [ddpcx[k]['Q'] for k in keys],
+                          [sko[k]['Q'] for k in keys],
+                          [frdm12[k]['Q'] for k in keys]])
+    Qmed = np.median(Q4, axis=1)
+    sQ_mod = np.std(Q4, axis=1, ddof=1)
+    fr_med = np.array([fr_exact_mev(k[0] + 1, k[0] + k[1], float(Qmed[i])) / math.log(10.0)
+                       for i, k in enumerate(keys)])
+    return med3, std3, Qmed, sQ_mod, fr_med
+
+
+def fit_het_uq_unified(res_tr, fr_tr, sedf_tr, sqmod_tr):
+    """
+    Maximum-likelihood fit of the unified heteroscedastic predictive model:
+      y_pred = med3 - b0
+      sigma^2 = s0^2 + (fr_med * max(sQ, sQ_mod))^2 + std3^2
+    Uses ONLY theoretical inputs (med3, std3, Qmed, sQ_mod, fr_med), so the exact same
+    predictive interval formula is tested in Protocols A-C and tabulated for waiting points.
+    """
     def nll(p):
-        b0, l_s0, l_sq = p
-        s0, sq = math.exp(l_s0), math.exp(l_sq)
-        var = s0**2 + (fr_tr * sq)**2 + sedf_tr**2
-        return 0.5 * np.sum(np.log(2.0 * np.pi * var) + (res_tr - b0)**2 / var)
+        b0, s0, sq = p
+        sq_eff = np.maximum(sq, sqmod_tr)
+        var = s0**2 + (fr_tr * sq_eff)**2 + sedf_tr**2
+        return 0.5 * float(np.sum(np.log(2.0 * np.pi * var) + (res_tr - b0)**2 / var))
+
+    bounds = [(-1.5, 1.5), (0.0, 2.0), (0.0, 5.0)]
     best = None
-    for s0_init in (0.15, 0.30, 0.50):
-        for sq_init in (0.5, 1.0, 1.5):
-            r = optimize.minimize(nll, [0.0, math.log(s0_init), math.log(sq_init)], method='Nelder-Mead')
+    for s0_init in (0.05, 0.18, 0.35):
+        for sq_init in (0.3, 0.6, 1.2):
+            r = optimize.minimize(nll, [0.0, s0_init, sq_init], method='L-BFGS-B', bounds=bounds)
             if best is None or r.fun < best.fun:
                 best = r
-    return float(best.x[0]), math.exp(float(best.x[1])), math.exp(float(best.x[2]))
+    return float(best.x[0]), float(best.x[1]), float(best.x[2])
+
+
+def eval_sigma_unified(s0, sq, fr_v, sedf_v, sqmod_v):
+    sq_eff = np.maximum(sq, sqmod_v)
+    return np.sqrt(s0**2 + (fr_v * sq_eff)**2 + sedf_v**2)
 
 
 def compute_saha_path(mass_mode, T9, log10_nn, ddpc1, ddpcx, sko, d3cs, qrpa19, frdm12):
@@ -228,7 +267,6 @@ def main():
         fr_r = fr_exact_mev(Zf, A, Q_r)
         fr_p = fr_primakoff_rosen(Q_r)
         ratio = fr_p / fr_r
-        # Check asymptotic convergence at W0=979.5 (Q=500 MeV) and r-process Q=12 MeV
         f1_12, _, _, f4_12, f1u_12 = phase_space_all(Zf, A, 12.0, 64)
         W12 = 1.0 + 12.0 / ME_MEV
         a1_12 = C0 * W12**(3 + 2 * g1) * special.beta(2 * g1 + 1, 3)
@@ -243,8 +281,8 @@ def main():
         print(f"  Zf={Zf:3d} A={A}: gamma1={g1:.4f}, 3+2g1={3+2*g1:.3f}, xi={xi:.2f}, "
               f"p_rel(10MeV)={Q_r*fr_r:.3f}, PR/rel={ratio:.3f}, f1/asym(12MeV)={f1_12/a1_12:.4f}, (500MeV)={f1_hi/a1_hi:.6f}")
 
-    # --- SECTION 2: NUBASE2026 / AME2026 BENCHMARK, BAYES FACTORS, Q_beta COMPENSATION & GLITCH AUDIT ---
-    print("\n[2] NUBASE2026/AME2026 N>126 BENCHMARK, BAYES FACTORS & Q_beta-NME COMPENSATION")
+    # --- SECTION 2: NUBASE2026/AME2026 BENCHMARK, BAYES FACTORS & ENDPOINT-ENERGY SENSITIVITY ---
+    print("\n[2] NUBASE2026/AME2026 N>126 BENCHMARK, BAYES FACTORS & E_eff SENSITIVITY")
     exp_n126 = sorted(k for k, v in exp26.items() if k[1] > 126 and v['Tb'] is not None)
     new26 = sorted(k for k in exp_n126 if k not in exp20)
     rev26 = sorted(k for k in exp_n126 if k in exp20 and abs(math.log10(exp26[k]['Tb'] / exp20[k]['Tb'])) > 0.05)
@@ -253,7 +291,6 @@ def main():
     print(f"  NUBASE2026 measured N>126 B- emitters: {len(exp_n126)} (4 brand-new post-2020: {[exp26[k]['sym'] for k in new26]}; "
           f"4 revised >12%: {[exp26[k]['sym'] for k in rev26]})")
 
-    # Experimental ground-state J^pi selection rules
     n_ff_gs, n_gt_gs, n_other_gs = 0, 0, 0
     for k in exp_n126:
         if exp26[k]['Tb'] > 1e5 or (k[0] + 1, k[1] - 1) not in exp26:
@@ -271,52 +308,100 @@ def main():
             n_other_gs += 1
     assert (n_ff_gs, n_gt_gs, n_other_gs) == (46, 22, 48)
     print(f"  Experimental g.s.->g.s. selection rules (T_b<=1e5 s): FF={n_ff_gs}, GT={n_gt_gs}, higher-forbidden/0+->0+={n_other_gs}")
-    # Textbook 209Pb falsification of D3C*
+
     assert abs(d3cs[(82, 127)]['T12'] - 120.2) < 1.0 and abs(100 * d3cs[(82, 127)]['ff'] - 23.0) < 1.0
     print(f"  209Pb (9/2+->9/2-, 100% FF exp, T_exp={exp26[(82,127)]['Tb']:.0f} s): "
           f"D3C* T1/2={d3cs[(82,127)]['T12']:.1f} s ({exp26[(82,127)]['Tb']/d3cs[(82,127)]['T12']:.1f}x too fast), FF={100*d3cs[(82,127)]['ff']:.1f}%")
 
-    # Benchmark on T_b <= 100 s (n=40) and <= 1000 s (n=66)
     sub66 = sorted(k for k in exp_n126 if exp26[k]['Tb'] <= 1000.0
                    and all(k in m for m in (ddpc1, ddpcx, sko, d3cs, qrpa19, frdm12))
                    and k in ame26 and ame26[k]['qb'] > 0.5)
     sub40 = [k for k in sub66 if exp26[k]['Tb'] <= 100.0]
-    sub22 = [k for k in sub66 if exp26[k]['Tb'] <= 30.0]
-    assert len(sub66) == 66 and len(sub40) == 40 and len(sub22) == 22
+    assert len(sub66) == 66 and len(sub40) == 40
 
     Y40 = np.array([math.log10(exp26[k]['Tb']) for k in sub40])
-    sse_pc1_40 = np.sum((np.array([ddpc1[k]['logT'] for k in sub40]) - Y40)**2)
-    print(f"  Benchmark on T_b <= 100 s (n=40, N>126, AME2026 Q_beta):")
-    for name, m, qsrc in [('DD-PC1', ddpc1, ddpc1), ('DD-PCX', ddpcx, ddpcx), ("SkO'", sko, sko), ('QRPA2019', qrpa19, frdm12), ('D3C*', d3cs, d3cs)]:
-        r_raw = np.array([m[k]['logT'] - math.log10(exp26[k]['Tb']) for k in sub40])
-        r_qcorr, dqs = [], []
-        for k in sub40:
+    Y66 = np.array([math.log10(exp26[k]['Tb']) for k in sub66])
+    sse_pc1_40 = float(np.sum((np.array([ddpc1[k]['logT'] for k in sub40]) - Y40)**2))
+    sse_pc1_66 = float(np.sum((np.array([ddpc1[k]['logT'] for k in sub66]) - Y66)**2))
+
+    # Common floor-free subset where Q_exp and all 3 deformed EDF Q_th > 2.5 MeV
+    sub32_hiq = [k for k in sub40 if min(ame26[k]['qb'], ddpc1[k]['Q'], ddpcx[k]['Q'], sko[k]['Q']) > 2.5]
+    assert len(sub32_hiq) == 32
+
+    print("  Benchmark on T_b <= 100 s (n=40, N>126, AME2026 Q_beta) & E_eff sensitivity:")
+    print("    Model            dQ(MeV) | RAW_mn  RMS(fac)  BF40   BF66 | rQ(Q)  rQ(0.6Q) rQ(Q-2) rQ(Q-2,hiQ)")
+    qcorr_summary = {}
+    model_specs = [
+        ('DD-PC1', ddpc1, ddpc1, None),
+        ('DD-PCX(all40)', ddpcx, ddpcx, None),
+        ('DD-PCX(-217Bi)', ddpcx, ddpcx, (83, 134)),
+        ("SkO'", sko, sko, None),
+        ('QRPA2019', qrpa19, frdm12, None),
+        ('D3C*', d3cs, d3cs, None),
+    ]
+    for name, m, qsrc, excl in model_specs:
+        ks40 = [k for k in sub40 if k != excl]
+        r_raw = np.array([m[k]['logT'] - math.log10(exp26[k]['Tb']) for k in ks40])
+        dqs = np.array([qsrc[k]['Q'] - ame26[k]['qb'] for k in ks40])
+        rms_raw = math.sqrt(float(np.mean(r_raw**2)))
+        log10_bf40 = -0.5 * len(sub40) * math.log(float(np.sum((np.array([m[k]['logT'] for k in sub40]) - Y40)**2)) / sse_pc1_40) / math.log(10.0)
+        log10_bf66 = -0.5 * len(sub66) * math.log(float(np.sum((np.array([m[k]['logT'] for k in sub66]) - Y66)**2)) / sse_pc1_66) / math.log(10.0)
+
+        rq_full, rq_06, rq_m2, rq_m2_hiq = [], [], [], []
+        for k in ks40:
             z, n = k
             qex, qth = ame26[k]['qb'], qsrc[k]['Q']
-            f_th = phase_space_all(z + 1, z + n, qth, 32)[0]
-            f_ex = phase_space_all(z + 1, z + n, qex, 32)[0]
-            r_qcorr.append(m[k]['logT'] - math.log10(exp26[k]['Tb']) + math.log10(f_th / f_ex))
-            dqs.append(qth - qex)
-        r_qcorr, dqs = np.array(r_qcorr), np.array(dqs)
-        rms_raw = math.sqrt(float(np.mean(r_raw**2)))
-        log10_bf = -0.5 * len(sub40) * math.log(float(np.sum(r_raw**2)) / sse_pc1_40) / math.log(10.0)
-        print(f"    {name:9s}: dQ={np.mean(dqs):+.3f} MeV | RAW mean={np.mean(r_raw):+.3f}, RMS={rms_raw:.3f} ({10**rms_raw:5.2f}x), "
-              f"log10(BF)={log10_bf:+6.2f} | Q-CORR mean={np.mean(r_qcorr):+.3f}")
+            dq = qth - qex
+            raw = m[k]['logT'] - math.log10(exp26[k]['Tb'])
+            # (a) Full ground-state endpoint E_eff = Q_beta
+            rq_full.append(raw + math.log10(phase_space_all(z+1, z+n, qth, 32)[0] / phase_space_all(z+1, z+n, qex, 32)[0]))
+            # (b) E_eff = 0.6 * Q_beta with same dQ (floored at 0.05 MeV)
+            e1_06, e2_06 = 0.6 * qex, max(0.05, 0.6 * qex + dq)
+            rq_06.append(raw + math.log10(phase_space_all(z+1, z+n, e2_06, 32)[0] / phase_space_all(z+1, z+n, e1_06, 32)[0]))
+            # (c) E_eff = max(0.3, Q_beta - 2 MeV) with same dQ (E_th floored at 0.05 MeV)
+            e1_m2 = max(0.30, qex - 2.0)
+            e2_m2 = max(0.05, e1_m2 + dq)
+            rq_m2.append(raw + math.log10(phase_space_all(z+1, z+n, e2_m2, 32)[0] / phase_space_all(z+1, z+n, e1_m2, 32)[0]))
+            # (d) Floor-free common high-Q subset (Q_exp, Q_th > 2.5 MeV) with E_eff = Q_beta - 2 MeV
+            if k in sub32_hiq:
+                rq_m2_hiq.append(raw + math.log10(phase_space_all(z+1, z+n, qth - 2.0, 32)[0] / phase_space_all(z+1, z+n, qex - 2.0, 32)[0]))
+        m_full, m_06, m_m2, m_hiq = float(np.mean(rq_full)), float(np.mean(rq_06)), float(np.mean(rq_m2)), float(np.mean(rq_m2_hiq))
+        qcorr_summary[name] = (m_full, m_06, m_m2, m_hiq)
+        bf_str = f"{log10_bf40:+6.2f} {log10_bf66:+6.2f}" if excl is None else "   ---    ---"
+        print(f"    {name:15s} {np.mean(dqs):+7.3f} | {np.mean(r_raw):+6.3f}  {rms_raw:.3f}({10**rms_raw:4.2f}x) {bf_str} | "
+              f"{m_full:+6.3f}  {m_06:+7.3f}  {m_m2:+7.3f}  {m_hiq:+7.3f}")
         if name == 'DD-PC1':
-            assert abs(rms_raw - 0.344) < 0.005 and abs(np.mean(r_qcorr) - 0.246) < 0.01
+            assert abs(rms_raw - 0.344) < 0.005 and abs(m_full - 0.246) < 0.005
+            assert abs(m_06 - 0.336) < 0.005 and abs(m_m2 - 0.523) < 0.005
+        if name == 'DD-PCX(-217Bi)':
+            assert abs(rms_raw - 0.335) < 0.005 and abs(m_full - 0.336) < 0.005
+            assert abs(m_06 - 0.485) < 0.005 and abs(m_m2 - 0.682) < 0.005
         if name == "SkO'":
-            assert abs(np.mean(r_raw) - 0.585) < 0.01 and abs(np.mean(r_qcorr) - 0.310) < 0.01
+            assert abs(np.mean(r_raw) - 0.585) < 0.005 and abs(m_full - 0.310) < 0.005
+            assert abs(m_06 - 0.060) < 0.005 and abs(m_m2 - (-0.096)) < 0.005
         if name == 'D3C*':
-            assert log10_bf < -24.0 and rms_raw > 1.40
+            assert abs(log10_bf40 - (-24.71)) < 0.05 and abs(log10_bf66 - (-27.20)) < 0.05
 
-    # Glitch audit on 216Bi and 217Bi in DD-PCX
-    r_pcx_no217 = np.array([ddpcx[k]['logT'] - math.log10(exp26[k]['Tb']) for k in sub40 if k != (83, 134)])
-    rms_pcx_no217 = math.sqrt(float(np.mean(r_pcx_no217**2)))
+    # Floor-free 0.6*Q_beta check for SkO' (n=39 excluding 220Po where 0.6*Q_exp + dQ < 0)
+    rq_sko_06_no220 = []
+    for k in sub40:
+        z, n = k
+        qex, qth = ame26[k]['qb'], sko[k]['Q']
+        e1, e2 = 0.6 * qex, 0.6 * qex + (qth - qex)
+        if e1 <= 0.05 or e2 <= 0.05:
+            continue
+        rq_sko_06_no220.append(sko[k]['logT'] - math.log10(exp26[k]['Tb'])
+                               + math.log10(phase_space_all(z+1, z+n, e2, 32)[0] / phase_space_all(z+1, z+n, e1, 32)[0]))
+    assert len(rq_sko_06_no220) == 39 and abs(np.mean(rq_sko_06_no220) - 0.049) < 0.005
+    spread_q = max(qcorr_summary[m][0] for m in ('DD-PC1', 'DD-PCX(-217Bi)', "SkO'")) - min(qcorr_summary[m][0] for m in ('DD-PC1', 'DD-PCX(-217Bi)', "SkO'"))
+    spread_06 = max(qcorr_summary[m][1] for m in ('DD-PC1', 'DD-PCX(-217Bi)', "SkO'")) - min(qcorr_summary[m][1] for m in ('DD-PC1', 'DD-PCX(-217Bi)', "SkO'"))
+    spread_m2 = max(qcorr_summary[m][2] for m in ('DD-PC1', 'DD-PCX(-217Bi)', "SkO'")) - min(qcorr_summary[m][2] for m in ('DD-PC1', 'DD-PCX(-217Bi)', "SkO'"))
+    assert spread_q < 0.10 and spread_06 > 0.40 and spread_m2 > 0.75
+    print(f"  3-EDF rQ spread: {spread_q:.3f} dex (E_eff=Q) -> {spread_06:.3f} dex (0.6Q; SkO' floor-free n=39: {np.mean(rq_sko_06_no220):+.3f}) -> {spread_m2:.3f} dex (Q-2 MeV)")
     assert abs(ddpcx[(83, 133)]['logT'] - ddpc1[(83, 133)]['logT'] - 3.45) < 0.05
     assert abs(ddpcx[(83, 134)]['logT'] - ddpc1[(83, 134)]['logT'] - 3.34) < 0.05
-    assert abs(rms_pcx_no217 - 0.335) < 0.005
     print(f"  Unflagged DD-PCX contour glitches: 216Bi (+{ddpcx[(83,133)]['logT']-ddpc1[(83,133)]['logT']:.2f} dex), "
-          f"217Bi (+{ddpcx[(83,134)]['logT']-ddpc1[(83,134)]['logT']:.2f} dex); DD-PCX excl. 217Bi RMS={rms_pcx_no217:.3f} ({10**rms_pcx_no217:.2f}x)")
+          f"217Bi (+{ddpcx[(83,134)]['logT']-ddpc1[(83,134)]['logT']:.2f} dex)")
 
     # --- SECTION 3: GLOBAL N>126 RATE DECOMPOSITION (RESOLVING D3C* DISCREPANCY) ---
     print("\n[3] GLOBAL N>126 HEAVY r-PROCESS BAND DECOMPOSITION (n=1590, 2 <= S2n_FRDM <= 8 MeV)")
@@ -336,7 +421,6 @@ def main():
         if name == 'D3C*':
             assert abs(100 * np.median(ffs) - 21.0) < 0.5 and abs(dgt - 2.129) < 0.02 and abs(dff - 0.689) < 0.02
 
-    # Spherical N=175-184 proof that D3C* error is NOT sphericity
     sph_184 = [k for k in rpath if 175 <= k[1] <= 184]
     b2_184 = np.median([abs(ddpc1[k]['beta2']) for k in sph_184])
     d3_tot_184 = np.median([math.log10(d3cs[k]['lam'] / ddpc1[k]['lam']) for k in sph_184])
@@ -346,45 +430,88 @@ def main():
     print(f"  Spherical N=175-184 (n={len(sph_184)}, med|b2|={b2_184:.2f}): "
           f"D3C*/PC1 TOT={d3_tot_184:+.2f} dex ({10**d3_tot_184:.0f}x), GT={d3_gt_184:+.2f} dex ({10**d3_gt_184:.0f}x), FF={d3_ff_184:+.2f} dex ({10**d3_ff_184:.1f}x)")
 
-    # Parity invariance check (rules out odd-nucleus non-blocking as primary cause)
     ee_gt = np.median([math.log10(d3cs[k]['lgt'] / ddpc1[k]['lgt']) for k in rpath if k[0] % 2 == 0 and k[1] % 2 == 0 and d3cs[k]['lgt'] > 1e-30 and ddpc1[k]['lgt'] > 1e-30])
     oo_gt = np.median([math.log10(d3cs[k]['lgt'] / ddpc1[k]['lgt']) for k in rpath if k[0] % 2 == 1 and k[1] % 2 == 1 and d3cs[k]['lgt'] > 1e-30 and ddpc1[k]['lgt'] > 1e-30])
     assert abs(ee_gt - oo_gt) < 0.2
     print(f"  D3C* GT excess parity check: even-even={ee_gt:+.2f} dex vs odd-odd={oo_gt:+.2f} dex (parity-invariant)")
 
-    # --- SECTION 4: DEFORMATION CONTROL LAW & CAUSAL NATURAL EXPERIMENT ---
-    print("\n[4] QUADRUPOLE DEFORMATION |beta2| CONTROL LAW & SAME-(Z,N) CAUSAL NATURAL EXPERIMENT")
+    # --- SECTION 4: SHELL STRUCTURE vs QUADRUPOLE DEFORMATION |beta2| VARIANCE PARTITIONING ---
+    print("\n[4] SHELL-STRUCTURE vs |beta2| VARIANCE PARTITIONING (NON-CAUSAL, n=1590)")
+    Z_a = np.array([k[0] for k in rpath], float)
+    N_a = np.array([k[1] for k in rpath], float)
+    oz_a = np.array([k[0] % 2 for k in rpath], float)
+    on_a = np.array([k[1] % 2 for k in rpath], float)
+    dNmin = np.minimum(np.abs(N_a - 126.0), np.abs(N_a - 184.0))
+    dZmin = np.minimum(np.abs(Z_a - 82.0), np.abs(Z_a - 126.0))
+    dN184 = np.abs(N_a - 184.0)
+    dZ82 = np.abs(Z_a - 82.0)
+    zn = (Z_a - 85.0) / 15.0
+    nn = (N_a - 165.0) / 30.0
+    poly_terms = [(zn**i) * (nn**(deg - i)) for deg in range(1, 5) for i in range(deg + 1)]
+    mid_mask = (N_a >= 140) & (N_a <= 170)
+
     for name, m in [('DD-PC1', ddpc1), ('DD-PCX', ddpcx), ("SkO'", sko)]:
-        Z_a = np.array([k[0] for k in rpath], float)
-        N_a = np.array([k[1] for k in rpath], float)
         b2_a = np.array([abs(m[k]['beta2']) for k in rpath], float)
         obl_a = np.array([1.0 if m[k]['beta2'] < -0.05 else 0.0 for k in rpath], float)
         Q_a = np.array([m[k]['Q'] for k in rpath], float)
-        oz_a = np.array([k[0] % 2 for k in rpath], float)
-        on_a = np.array([k[1] % 2 for k in rpath], float)
         ff_a = 100.0 * np.array([m[k]['ff'] for k in rpath], float)
-        Xfull = np.column_stack([np.ones(len(rpath)), (Z_a - 85)/10, (N_a - 165)/10, b2_a, obl_a, (Q_a - 10)/5, oz_a, on_a])
-        Xnob2 = np.column_stack([np.ones(len(rpath)), (Z_a - 85)/10, (N_a - 165)/10, (Q_a - 10)/5, oz_a, on_a])
-        bf, _, _, _ = np.linalg.lstsq(Xfull, ff_a, rcond=None)
-        bn, _, _, _ = np.linalg.lstsq(Xnob2, ff_a, rcond=None)
-        r2f = 1.0 - np.sum((ff_a - Xfull @ bf)**2) / np.sum((ff_a - np.mean(ff_a))**2)
-        r2n = 1.0 - np.sum((ff_a - Xnob2 @ bn)**2) / np.sum((ff_a - np.mean(ff_a))**2)
-        bb2, _, _, _ = np.linalg.lstsq(Xnob2, b2_a, rcond=None)
-        rp = stats.pearsonr(b2_a - Xnob2 @ bb2, ff_a - Xnob2 @ bn).statistic
-        assert rp < -0.65 and bf[3] < -50.0
-        print(f"  {name:7s}: R^2={r2f:.3f} (no-beta2: {r2n:.3f}), partial r(|b2|,FF)={rp:+.3f}, d(FF%)/d|b2|={bf[3]:+.1f} pp")
 
-    # Same-(Z,N) shape-divergent natural experiment
+        X_lin = np.column_stack([np.ones(len(rpath)), (Z_a-85)/10, (N_a-165)/10, (Q_a-10)/5, oz_a, on_a])
+        X_sh2 = np.column_stack([X_lin, dNmin/10, dZmin/10])
+        X_sh4 = np.column_stack([X_sh2, dN184/10, dZ82/10])
+        X_p4  = np.column_stack([np.ones(len(rpath)), (Q_a-10)/5, oz_a, on_a] + poly_terms)
+
+        r2_lin, _, _ = fit_ols(X_lin, ff_a)
+        r2_lin_b2, _, _ = fit_ols(np.column_stack([X_lin, b2_a]), ff_a)
+
+        r2_sh2, _, res_ff_sh2 = fit_ols(X_sh2, ff_a)
+        r2_sh2_b2, b_sh2, _ = fit_ols(np.column_stack([X_sh2, b2_a]), ff_a)
+        _, _, res_b2_sh2 = fit_ols(X_sh2, b2_a)
+        rp_sh2 = stats.pearsonr(res_b2_sh2, res_ff_sh2).statistic
+
+        r2_sh4, _, res_ff_sh4 = fit_ols(X_sh4, ff_a)
+        r2_sh4_b2, b_sh4, _ = fit_ols(np.column_stack([X_sh4, b2_a]), ff_a)
+        _, _, res_b2_sh4 = fit_ols(X_sh4, b2_a)
+        rp_sh4 = stats.pearsonr(res_b2_sh4, res_ff_sh4).statistic
+
+        r2_p4, _, res_ff_p4 = fit_ols(X_p4, ff_a)
+        r2_p4_b2, _, _ = fit_ols(np.column_stack([X_p4, b2_a, obl_a]), ff_a)
+        _, _, res_b2_p4 = fit_ols(X_p4, b2_a)
+        rp_p4 = stats.pearsonr(res_b2_p4, res_ff_p4).statistic
+
+        # Communality / variance partitioning between 4-term shell baseline and |beta2|
+        r2_b2_only, _, _ = fit_ols(np.column_stack([np.ones(len(rpath)), b2_a]), ff_a)
+        r2_collin, _, _ = fit_ols(X_sh4, b2_a)
+        uniq_sh4 = r2_sh4_b2 - r2_b2_only
+        uniq_b2 = r2_sh4_b2 - r2_sh4
+        shared_sh4 = r2_sh4 + r2_b2_only - r2_sh4_b2
+
+        # Within mid-shell (N=140-170) partial r
+        X_mid = np.column_stack([np.ones(int(np.sum(mid_mask))), Z_a[mid_mask], N_a[mid_mask], Q_a[mid_mask], oz_a[mid_mask], on_a[mid_mask]])
+        _, _, r_ff_mid = fit_ols(X_mid, ff_a[mid_mask])
+        _, _, r_b2_mid = fit_ols(X_mid, b2_a[mid_mask])
+        rp_mid = stats.pearsonr(r_b2_mid, r_ff_mid).statistic
+
+        print(f"  {name:7s}: lin-only no-b2={r2_lin:.3f}->{r2_lin_b2:.3f} (+|b2|={r2_lin_b2-r2_lin:+.3f}) | "
+              f"2-dist shell={r2_sh2:.3f}->{r2_sh2_b2:.3f} (+|b2|={r2_sh2_b2-r2_sh2:+.3f}, r_p={rp_sh2:+.3f}, sl={b_sh2[-1]:+.1f}pp)")
+        print(f"           4-dist shell={r2_sh4:.3f}->{r2_sh4_b2:.3f} (+|b2|={uniq_b2:+.3f}, r_p={rp_sh4:+.3f}, sl={b_sh4[-1]:+.1f}pp) | "
+              f"deg4-poly={r2_p4:.3f}->{r2_p4_b2:.3f} (+|b2|+obl={r2_p4_b2-r2_p4:+.3f}, r_p={rp_p4:+.3f})")
+        print(f"           Variance part. (4-dist base): R2(|b2|~base)={r2_collin:.3f}, uniq_base={uniq_sh4:.3f}, shared={shared_sh4:.3f}, uniq_|b2|={uniq_b2:.3f} | mid-shell r_p={rp_mid:+.3f}")
+        assert r2_sh2 > 0.35 and 0.10 < (r2_sh2_b2 - r2_sh2) < 0.20
+        assert r2_collin > 0.55 and uniq_b2 < 0.16 and rp_mid < -0.60
+
+    # Associative inter-EDF shape-divergent consistency check (explicitly NOT causal)
     for (nA, mA), (nB, mB) in [(('DD-PC1', ddpc1), ('DD-PCX', ddpcx)),
                                (('DD-PC1', ddpc1), ("SkO'", sko)),
                                (('DD-PCX', ddpcx), ("SkO'", sko))]:
         db2 = np.array([abs(mA[k]['beta2']) - abs(mB[k]['beta2']) for k in rpath])
+        dq = np.array([mA[k]['Q'] - mB[k]['Q'] for k in rpath])
         dff = 100.0 * np.array([mA[k]['ff'] - mB[k]['ff'] for k in rpath])
         mask = np.abs(db2) > 0.05
         sp = stats.spearmanr(db2[mask], dff[mask])
-        lr = stats.linregress(db2[mask], dff[mask])
-        assert sp.statistic < -0.25 and sp.pvalue < 2e-6 and lr.slope < -40.0
-        print(f"  Causal {nA}-{nB} (|d|b2||>0.05, n={int(np.sum(mask)):3d}): rho={sp.statistic:+.3f} (p={sp.pvalue:.1e}), d(FF%)/d|b2|={lr.slope:+.1f} pp")
+        r2_both, b_both, _ = fit_ols(np.column_stack([np.ones(int(np.sum(mask))), dq[mask], db2[mask]]), dff[mask])
+        assert sp.statistic < -0.25 and sp.pvalue < 2e-6
+        print(f"  Assoc. inter-EDF (non-causal) {nA}-{nB} (n={int(np.sum(mask)):3d}): rho={sp.statistic:+.3f} (p={sp.pvalue:.1e}), slope|dQ={b_both[2]:+.1f} pp")
 
     # --- SECTION 5: BEYOND-MEAN-FIELD QVC SCALING & EXACT 0- CHIRAL MEC AMPLIFICATION ---
     print("\n[5] BEYOND-MEAN-FIELD QVC SCALING & EXACT 0- AXIAL-CHARGE MEC THEOREM (2403.17115)")
@@ -399,7 +526,6 @@ def main():
         print(f"  N={Nval} fast (T_RQRPA<=1s, n={len(fast)}): med dlog10(T_QTBA/T_QRPA)={np.median(dlogT):+.3f} "
               f"({10**(-np.median(dlogT)):.2f}x faster), med dFF={np.median(dFF):+.1f} pp | RQTBA (0-/1-/2-)={f0:.1f}/{f1:.1f}/{f2:.1f}%")
 
-    # Exact 0- MEC sensitivity identity from rates_0minus_N126.dat
     for mode in ('RQRPA', 'RQTBA'):
         etas, sens, a15s, a20s = [], [], [], []
         for row in rqtba_0m[mode]:
@@ -413,21 +539,23 @@ def main():
               f"d(ln l_0-)/d(ln eps)|_1={np.median(sens):.2f} (vs naive 2.0), amp(eps=1.5)={np.median(a15s):.2f}x, amp(eps=2.0)={np.median(a20s):.2f}x")
         if mode == 'RQTBA':
             med_a15_qtba = float(np.median(a15s))
-            med_a20_qtba = float(np.median(a20s))
             assert abs(np.median(sens) - 4.76) < 0.05 and abs(med_a15_qtba - 4.84) < 0.05
-    # Propagate onto N=184 Z=80..104
     r15_list = [(1.0 - rqtba_hl[(z, 184)]['ff0_rqtba']) + rqtba_hl[(z, 184)]['ff0_rqtba'] * med_a15_qtba for z in range(80, 106, 2)]
     ff15_list = [100.0 * ((rqtba_hl[(z, 184)]['ff_rqtba'] - rqtba_hl[(z, 184)]['ff0_rqtba']) + rqtba_hl[(z, 184)]['ff0_rqtba'] * med_a15_qtba) / r15
                  for z, r15 in zip(range(80, 106, 2), r15_list)]
     print(f"  N=184 RQTBA (Z=80..104) under eps_MEC=1.5: rate speedup={min(r15_list):.2f}x..{max(r15_list):.2f}x, FF={min(ff15_list):.1f}%..{max(ff15_list):.1f}%")
-    # Verify discrete daughter excitation centroid offset in 280Cm & 264Hg
+
     for nuc in ('264Hg', '280Cm'):
         d_m = partial_rates[nuc]['RQTBA']
         e_gt = sum(e * r for e, r in d_m['GT']) / sum(r for _, r in d_m['GT'])
         ff_all = d_m['0-'] + d_m['1-'] + d_m['2-']
         e_ff = sum(e * r for e, r in ff_all) / sum(r for _, r in ff_all)
-        assert e_gt - e_ff > 0.6
-        print(f"  Discrete RQTBA centroid {nuc}: <E_f>_GT={e_gt:+.2f} MeV vs <E_f>_FF={e_ff:+.2f} MeV (FF deeper by {e_gt-e_ff:+.2f} MeV)")
+        all_tr = d_m['GT'] + ff_all
+        q_max = -min(e for e, _ in all_tr) - ME_MEV
+        q_avg = -(sum(e * r for e, r in all_tr) / sum(r for _, r in all_tr)) - ME_MEV
+        assert e_gt - e_ff > 0.6 and 0.35 < q_avg / q_max < 0.70
+        print(f"  Discrete RQTBA {nuc}: <E_f>_GT={e_gt:+.2f} vs <E_f>_FF={e_ff:+.2f} MeV (FF deeper by {e_gt-e_ff:+.2f} MeV); "
+              f"<E_eff>/Q_max={q_avg/q_max:.2f} (<E_eff>={q_avg:.2f}/{q_max:.2f} MeV)")
 
     # --- SECTION 6: EXACT SAHA (n,g)<->(g,n) HEAVY r-PROCESS PATH & TRAVERSAL TIMESCALE ---
     print("\n[6] SAHA (n,gamma)<->(gamma,n) HEAVY r-PROCESS PATH & MASS-RATE CONSISTENCY")
@@ -442,7 +570,7 @@ def main():
     t_sc_sko = sum(saha_sko[z]['T_SkO'] / math.log(2.0) for z in zs_tr)
     assert abs(t_frdm['PC1'] - 1.990) < 0.02 and abs(t_frdm['QR19'] - 0.556) < 0.02 and abs(t_frdm['D3C'] - 0.064) < 0.005
     assert abs(t_sc_pc1 - 1.261) < 0.02 and abs(t_sc_sko - 0.968) < 0.02
-    print(f"  Standard freeze-out (T9=1.0, nn=1e23, FRDM2012 masses) t_trans(Z=74->94):")
+    print("  Standard freeze-out (T9=1.0, nn=1e23, FRDM2012 masses) t_trans(Z=74->94):")
     print(f"    DD-PC1={t_frdm['PC1']:.3f}s, DD-PCX={t_frdm['PCX']:.3f}s, SkO'={t_frdm['SkO']:.3f}s (3-EDF spread <6%), "
           f"QRPA2019={t_frdm['QR19']:.3f}s ({t_frdm['PC1']/t_frdm['QR19']:.2f}x faster), D3C*={t_frdm['D3C']:.4f}s ({t_frdm['PC1']/t_frdm['D3C']:.1f}x faster)")
     print(f"  Self-consistent EDF masses t_trans(Z=74->94): "
@@ -450,7 +578,6 @@ def main():
           f"DD-PCX={t_sc_pcx:.3f}s (-{100*(1-t_sc_pcx/t_frdm['PCX']):.1f}%), "
           f"SkO'={t_sc_sko:.3f}s (-{100*(1-t_sc_sko/t_frdm['SkO']):.1f}%)")
 
-    # 3-regime path summary on FRDM2012 standard path
     for rname, z1, z2 in [("Regime A (deformed mid-shell Z=72-83)", 72, 83),
                           ("Regime B (N=184 climb Z=84-97)", 84, 97),
                           ("Regime C (trans-N=184 Z=98-103)", 98, 103)]:
@@ -460,52 +587,59 @@ def main():
         ffmed = 100.0 * np.median([np.median([saha_frdm[z]['FF_PC1'], saha_frdm[z]['FF_PCX'], saha_frdm[z]['FF_SkO']]) for z in zs])
         print(f"  {rname:38s}: med|b2|={b2m:.2f}, med tau_beta(3-EDF)={tmed*1000:6.1f} ms, med FF={ffmed:5.1f}%")
 
-    # --- SECTION 7: 3-PROTOCOL OUT-OF-SAMPLE CV & EXTRAPOLATION UNCERTAINTY ---
-    print("\n[7] 3-PROTOCOL OUT-OF-SAMPLE VALIDATION & ILLUSION-OF-CONVERGENCE CHECK")
-    Y66 = np.array([math.log10(exp26[k]['Tb']) for k in sub66])
-    Q66 = np.array([ame26[k]['qb'] for k in sub66])
+    # --- SECTION 7: UNIFIED 3-PROTOCOL OUT-OF-SAMPLE VALIDATION (EXACT TABULATED FORMULA) ---
+    print("\n[7] UNIFIED 3-PROTOCOL OUT-OF-SAMPLE VALIDATION (IDENTICAL FORMULA TO TABLE)")
+    Q66_exp = np.array([ame26[k]['qb'] for k in sub66])
     Z66 = np.array([k[0] for k in sub66])
-    fr66 = np.array([fr_exact_mev(k[0] + 1, k[0] + k[1], ame26[k]['qb']) / math.log(10.0) for k in sub66])
-    M3 = np.column_stack([[ddpc1[k]['logT'] for k in sub66],
-                          [ddpcx[k]['logT'] for k in sub66],
-                          [sko[k]['logT'] for k in sub66]])
-    med3 = np.median(M3, axis=1)
-    mad3 = 1.4826 * np.median(np.abs(M3 - med3[:, None]), axis=1)
+    med3, std3, Q66_med, sQ66_mod, fr66_med = extract_3edf_features(sub66, ddpc1, ddpcx, sko, frdm12)
 
-    # Protocol A: Leave-one-Z-chain-out CV
+    # Protocol A: Leave-one-Z-chain-out CV (n=66)
     z_A = np.zeros(len(sub66))
     for zh in sorted(set(Z66)):
         tr, te = Z66 != zh, Z66 == zh
-        b0, s0, sq = fit_het_uq(med3[tr] - Y66[tr], fr66[tr], mad3[tr])
-        sig = np.sqrt(s0**2 + (fr66[te] * sq)**2 + mad3[te]**2)
+        b0, s0, sq = fit_het_uq_unified(med3[tr] - Y66[tr], fr66_med[tr], std3[tr], sQ66_mod[tr])
+        sig = eval_sigma_unified(s0, sq, fr66_med[te], std3[te], sQ66_mod[te])
         z_A[te] = ((med3[te] - b0) - Y66[te]) / sig
     cov90_A = float(np.mean(np.abs(z_A) <= 1.645))
     cov95_A = float(np.mean(np.abs(z_A) <= 1.96))
-    assert cov90_A >= 0.88 and cov95_A >= 0.90
+    assert 0.86 <= cov90_A <= 0.94 and cov95_A >= 0.90
 
-    # Protocol B: Low-Q (<3.5) -> High-Q (>=3.5) extrapolation CV
-    trB, teB = Q66 < 3.5, Q66 >= 3.5
-    b0B, s0B, sqB = fit_het_uq(med3[trB] - Y66[trB], fr66[trB], mad3[trB])
-    sigB = np.sqrt(s0B**2 + (fr66[teB] * sqB)**2 + mad3[teB]**2)
+    # Protocol B: Low-Q (<3.5 MeV) -> High-Q (>=3.5 MeV) extrapolation CV (both Q_exp and purely theoretical Q_med splits)
+    trB, teB = Q66_exp < 3.5, Q66_exp >= 3.5
+    b0B, s0B, sqB = fit_het_uq_unified(med3[trB] - Y66[trB], fr66_med[trB], std3[trB], sQ66_mod[trB])
+    sigB = eval_sigma_unified(s0B, sqB, fr66_med[teB], std3[teB], sQ66_mod[teB])
     errB = (med3[teB] - b0B) - Y66[teB]
     rmsB = math.sqrt(float(np.mean(errB**2)))
     cov90_B = float(np.mean(np.abs(errB / sigB) <= 1.645))
-    assert rmsB < 0.45 and cov90_B >= 0.88
+    cov95_B = float(np.mean(np.abs(errB / sigB) <= 1.96))
+
+    trBm, teBm = Q66_med < 3.5, Q66_med >= 3.5
+    b0Bm, s0Bm, sqBm = fit_het_uq_unified(med3[trBm] - Y66[trBm], fr66_med[trBm], std3[trBm], sQ66_mod[trBm])
+    sigBm = eval_sigma_unified(s0Bm, sqBm, fr66_med[teBm], std3[teBm], sQ66_mod[teBm])
+    errBm = (med3[teBm] - b0Bm) - Y66[teBm]
+    cov90_Bm = float(np.mean(np.abs(errBm / sigBm) <= 1.645))
+    assert rmsB < 0.46 and cov90_B >= 0.86 and cov90_Bm >= 0.85
 
     # Protocol C: Blind temporal validation (NUBASE2020 -> 7 new/revised NUBASE2026)
     new_rev = {(79, 127), (84, 136), (84, 137), (84, 138), (84, 139), (85, 140), (85, 141)}
     trC = np.array([k not in new_rev for k in sub66])
     teC = np.array([k in new_rev for k in sub66])
-    b0C, s0C, sqC = fit_het_uq(med3[trC] - Y66[trC], fr66[trC], mad3[trC])
-    sigC = np.sqrt(s0C**2 + (fr66[teC] * sqC)**2 + mad3[teC]**2)
+    b0C, s0C, sqC = fit_het_uq_unified(med3[trC] - Y66[trC], fr66_med[trC], std3[trC], sQ66_mod[trC])
+    sigC = eval_sigma_unified(s0C, sqC, fr66_med[teC], std3[teC], sQ66_mod[teC])
     errC = (med3[teC] - b0C) - Y66[teC]
     rmsC = math.sqrt(float(np.mean(errC**2)))
     cov68_C = float(np.mean(np.abs(errC / sigC) <= 1.0))
+    cov90_C = float(np.mean(np.abs(errC / sigC) <= 1.645))
     cov95_C = float(np.mean(np.abs(errC / sigC) <= 1.96))
-    assert cov95_C == 1.0 and rmsC < 0.55
+    assert cov90_C == 1.0 and cov95_C == 1.0 and rmsC < 0.55
 
-    # Full-sample heteroscedastic fit & illusion-of-convergence metrics
-    b0F, s0F, sqF = fit_het_uq(med3 - Y66, fr66, mad3)
+    # Full-sample unified fit & glitch-exclusion robustness check (n=64 excl. 216,217Bi)
+    b0F, s0F, sqF = fit_het_uq_unified(med3 - Y66, fr66_med, std3, sQ66_mod)
+    keep64 = np.array([k not in {(83, 133), (83, 134)} for k in sub66])
+    b0_64, s0_64, sq_64 = fit_het_uq_unified(med3[keep64] - Y66[keep64], fr66_med[keep64], std3[keep64], sQ66_mod[keep64])
+    assert abs(s0F - s0_64) < 0.01 and abs(sqF - sq_64) < 0.02
+
+    # Illusion-of-convergence metrics
     near_stab = [k for k in common_n126 if frdm12[k]['S2n'] is not None and frdm12[k]['S2n'] >= 8.0]
     near_drip = [k for k in common_n126 if frdm12[k]['S2n'] is not None and 0.0 <= frdm12[k]['S2n'] < 2.0]
     sq_stab = np.median([np.std([frdm12[k]['Q'], ddpc1[k]['Q'], ddpcx[k]['Q'], sko[k]['Q']], ddof=1) for k in near_stab])
@@ -514,16 +648,14 @@ def main():
     sedf_drip = np.median([np.std([ddpc1[k]['logT'], ddpcx[k]['logT'], sko[k]['logT']], ddof=1) for k in near_drip])
     assert sq_drip > 1.8 * sq_stab and sedf_drip < 0.4 * sedf_stab
 
-    print(f"  Protocol A (LOO-Z CV, n=66)      : 90% cov={100*cov90_A:.1f}%, 95% cov={100*cov95_A:.1f}%")
-    print(f"  Protocol B (Low-Q->High-Q, n=35) : RMS={rmsB:.3f} dex, 90% cov={100*cov90_B:.1f}% (sQ_tr={sqB:.3f} MeV)")
-    print(f"  Protocol C (Blind 2020->2026 n=7): RMS={rmsC:.3f} dex, 1-sig={100*cov68_C:.1f}%, 95%={100*cov95_C:.1f}%")
-    print(f"  Full-sample UQ (n=66): b0={b0F:+.3f} dex, sQ={sqF:.3f} MeV | "
-          f"Illusion of convergence: sig_Q {sq_stab:.2f}->{sq_drip:.2f} MeV while 3-EDF sig_logT {sedf_stab:.2f}->{sedf_drip:.2f} dex")
+    print(f"  Protocol A (LOO-Z CV, n=66)          : 90% cov={100*cov90_A:.1f}% ({int(np.sum(np.abs(z_A)<=1.645))}/66), 95% cov={100*cov95_A:.1f}%")
+    print(f"  Protocol B (Low-Q->High-Q, n=35)     : RMS={rmsB:.3f} dex, 90% cov={100*cov90_B:.1f}%, 95% cov={100*cov95_B:.1f}% (Q_med split n=33: 90% cov={100*cov90_Bm:.1f}%)")
+    print(f"  Protocol C (Blind 2020->2026, n=7)   : RMS={rmsC:.3f} dex, 1-sig={100*cov68_C:.1f}%, 90% cov={100*cov90_C:.1f}%, 95% cov={100*cov95_C:.1f}%")
+    print(f"  Full-sample unified fit (n=66)       : b0={b0F:+.3f} dex, s0={s0F:.3f} dex, sQ={sqF:.3f} MeV (excl. 216,217Bi: b0={b0_64:+.3f}, s0={s0_64:.3f}, sQ={sq_64:.3f})")
+    print(f"  Illusion of convergence              : sig_Q {sq_stab:.2f}->{sq_drip:.2f} MeV while 3-EDF sig_logT {sedf_stab:.2f}->{sedf_drip:.2f} dex")
 
-
-    # --- SECTION 8: REPRESENTATIVE HEAVY r-PROCESS WAITING POINTS (4-COMPONENT UQ) & N=184 6-MODEL TABLE ---
-    print("\n[8] HEAVY r-PROCESS WAITING POINTS: CONSENSUS ln(2)/lambda_beta, FF/GT & 4-COMPONENT UQ")
-    # Also check 3-EDF Median & 4-Model Median MAE vs individual models on n=40 (T_b<=100s)
+    # --- SECTION 8: HEAVY r-PROCESS WAITING POINTS (VALIDATED 90% PI vs SEPARATE UNVALIDATED QVC SCENARIO) ---
+    print("\n[8] HEAVY r-PROCESS WAITING POINTS: VALIDATED 3-EDF 90% PI & SEPARATE UNVALIDATED QVC SCENARIO")
     M3_40 = np.column_stack([[ddpc1[k]['logT'] for k in sub40], [ddpcx[k]['logT'] for k in sub40], [sko[k]['logT'] for k in sub40]])
     M4_40 = np.column_stack([M3_40, [qrpa19[k]['logT'] for k in sub40]])
     mae_pc1_40 = float(np.mean(np.abs(M3_40[:, 0] - Y40)))
@@ -534,30 +666,55 @@ def main():
 
     reps = [(74, 146), (78, 152), (82, 162), (86, 172), (90, 178),
             (92, 184), (94, 184), (96, 184), (98, 192), (100, 200), (102, 202)]
-    print(f"  {'Nucl':>6s} {'|b2|':>4s} {'Q_m':>4s} | {'T_EDF':>7s} {'T_QVC':>7s} {'90%_CI':>15s} | {'FF_EDF':>6s} {'FF_QVC':>6s} {'T_QR19':>7s} {'T_D3C*':>7s} {'T_QTBA':>7s}")
-    for Z, N in reps:
+    med3_r, std3_r, Qmed_r, sQmod_r, frmed_r = extract_3edf_features(reps, ddpc1, ddpcx, sko, frdm12)
+    sig_r = eval_sigma_unified(s0F, sqF, frmed_r, std3_r, sQmod_r)
+
+    print(f"  {'Nucl':>6s} {'|b2|':>4s} {'Q_m':>4s} | {'T_EDF':>7s} {'T_cal':>7s} {'90%_PI_valid':>15s} | {'FF_EDF':>6s} | {'T_QR19':>7s} {'T_D3C*':>7s} {'T_QTBA':>7s} | {'T_QVC*':>7s} {'FF_QVC*':>7s} {'QVC_heur_env*':>15s}")
+    n_qtba_in_valid, n_qtba_below_valid = 0, 0
+    d3c_ratios_all, d3c_ratios_184 = [], []
+    for i, (Z, N) in enumerate(reps):
         k = (Z, N)
         sym = f"{Z+N}{ELEMS[Z-1]}"
         b2 = float(np.median([abs(ddpc1[k]['beta2']), abs(ddpcx[k]['beta2']), abs(sko[k]['beta2'])]))
-        Qmed = float(np.median([ddpc1[k]['Q'], ddpcx[k]['Q'], sko[k]['Q'], frdm12[k]['Q']]))
-        logT_edf = float(np.median([ddpc1[k]['logT'], ddpcx[k]['logT'], sko[k]['logT']]))
-        s_edf = float(np.std([ddpc1[k]['logT'], ddpcx[k]['logT'], sko[k]['logT']], ddof=1))
-        s_Q_mod = float(np.std([ddpc1[k]['Q'], ddpcx[k]['Q'], sko[k]['Q'], frdm12[k]['Q']], ddof=1))
-        s_ps = (fr_exact_mev(Z + 1, Z + N, Qmed) / math.log(10.0)) * max(sqF, s_Q_mod)
-        logT_qvc = logT_edf - 0.29
-        s_lo = math.sqrt(s_ps**2 + s_edf**2 + 0.15**2 + 0.18**2)
-        T_lo90 = 10.0**(logT_qvc - 1.645 * s_lo)
-        T_hi90 = 10.0**(logT_edf + 1.645 * math.sqrt(s_ps**2 + s_edf**2))
+        logT_edf = float(med3_r[i])
+        logT_cal = logT_edf - b0F
+        # Exact validated 90% predictive interval (identical to Protocols A-C)
+        T_lo_val = 10.0**(logT_cal - 1.645 * float(sig_r[i]))
+        T_hi_val = 10.0**(logT_cal + 1.645 * float(sig_r[i]))
         ff_edf = 100.0 * float(np.median([ddpc1[k]['ff'], ddpcx[k]['ff'], sko[k]['ff']]))
+        d3c_ratios_all.append(T_lo_val / d3cs[k]['T12'])
+
+        # Separate, explicitly UNVALIDATED model-based QVC+MEC heuristic sensitivity scenario
+        # (centered consistently on logT_cal; applies spherical magic-N shift uniformly as sensitivity)
+        logT_qvc = logT_cal - 0.29
+        s_lo_heur = math.sqrt(float(sig_r[i])**2 + 0.15**2 + 0.18**2)
+        T_lo_heur = 10.0**(logT_qvc - 1.645 * s_lo_heur)
+        T_hi_heur = T_hi_val
         ff_qvc = max(0.0, ff_edf - 13.8)
+
         t_qtba = f"{rqtba_hl[k]['T_rqtba']:7.4f}" if k in rqtba_hl else "      -"
         if k in rqtba_hl:
-            # Verify RQTBA lies inside our 90% CI while D3C* lies far outside for Z=92,94,96, N=184!
-            assert T_lo90 <= rqtba_hl[k]['T_rqtba'] <= T_hi90, f"RQTBA outside 90% CI at {sym}"
-            assert d3cs[k]['T12'] < T_lo90, f"D3C* unexpectedly inside 90% CI at {sym}"
-        print(f"  {sym:>6s} {b2:4.2f} {Qmed:4.1f} | {10**logT_edf:7.4f} {10**logT_qvc:7.4f} [{T_lo90:6.4f},{T_hi90:6.4f}] | "
-              f"{ff_edf:5.1f}% {ff_qvc:5.1f}% {qrpa19[k]['T12']:7.4f} {d3cs[k]['T12']:7.4f} {t_qtba}")
+            # Non-circular comparison of UNSHIFTED validated 3-EDF 90% PI against RQTBA & D3C*
+            if T_lo_val <= rqtba_hl[k]['T_rqtba'] <= T_hi_val:
+                n_qtba_in_valid += 1
+            elif rqtba_hl[k]['T_rqtba'] < T_lo_val:
+                n_qtba_below_valid += 1
+            d3c_ratios_184.append(T_lo_val / d3cs[k]['T12'])
+            assert d3cs[k]['T12'] < T_lo_val / 4.5, f"D3C* not far below validated 90% PI at {sym}"
+        print(f"  {sym:>6s} {b2:4.2f} {Qmed_r[i]:4.1f} | {10**logT_edf:7.4f} {10**logT_cal:7.4f} [{T_lo_val:6.4f},{T_hi_val:6.4f}] | "
+              f"{ff_edf:5.1f}% | {qrpa19[k]['T12']:7.4f} {d3cs[k]['T12']:7.4f} {t_qtba} | "
+              f"{10**logT_qvc:7.4f} {ff_qvc:6.1f}% [{T_lo_heur:6.4f},{T_hi_heur:6.4f}]")
 
+    # Compute exact fractional offsets for RQTBA at 278Pu and 280Cm vs unshifted validated lower 90% PI
+    lo_278 = 10.0**((float(med3_r[6]) - b0F) - 1.645 * float(sig_r[6]))
+    lo_280 = 10.0**((float(med3_r[7]) - b0F) - 1.645 * float(sig_r[7]))
+    pct_278 = 100.0 * (rqtba_hl[(94, 184)]['T_rqtba'] / lo_278 - 1.0)
+    pct_280 = 100.0 * (rqtba_hl[(96, 184)]['T_rqtba'] / lo_280 - 1.0)
+    assert n_qtba_in_valid == 1 and n_qtba_below_valid == 2
+    assert min(d3c_ratios_all) > 3.5 and min(d3c_ratios_184) > 4.9
+    print(f"  Non-circular check vs unshifted validated 90% PI at N=184: RQTBA inside={n_qtba_in_valid}/3 (276U), below={n_qtba_below_valid}/3 (278Pu: {pct_278:+.1f}%, 280Cm: {pct_280:+.1f}%); "
+          f"D3C* below lower 90% bound by {min(d3c_ratios_all):.1f}x..{max(d3c_ratios_all):.0f}x ({min(d3c_ratios_184):.1f}x..{max(d3c_ratios_184):.0f}x at N=184).")
+    print("  (*T_QVC, FF_QVC, and QVC_heur_env are UNVALIDATED model-based heuristic sensitivity estimates, not empirically calibrated CIs.)")
     print(f"\nALL ASSERTIONS PASSED SUCCESSFULLY in {time.time() - t0:.2f} s.")
 
 

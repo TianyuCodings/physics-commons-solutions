@@ -7,17 +7,20 @@ PC-005341 VERIFICATION: BETA-MINUS DECAY & FF vs GT COMPETITION ABOVE N=126
   Zf= 93 A=250: gamma1=0.7345, 3+2g1=4.469, xi=17.33, p_rel(10MeV)=4.259, PR/rel=1.118, f1/asym(12MeV)=0.9982, (500MeV)=1.000001
   Zf=105 A=290: gamma1=0.6426, 3+2g1=4.285, xi=18.63, p_rel(10MeV)=4.089, PR/rel=1.164, f1/asym(12MeV)=0.9965, (500MeV)=1.000000
 
-[2] NUBASE2026/AME2026 N>126 BENCHMARK, BAYES FACTORS & Q_beta-NME COMPENSATION
+[2] NUBASE2026/AME2026 N>126 BENCHMARK, BAYES FACTORS & E_eff SENSITIVITY
   NUBASE2026 measured N>126 B- emitters: 145 (4 brand-new post-2020: ['220Po', '223Po', '225At', '226At']; 4 revised >12%: ['206Au', '221Po', '222Po', '236Np'])
   Experimental g.s.->g.s. selection rules (T_b<=1e5 s): FF=46, GT=22, higher-forbidden/0+->0+=48
   209Pb (9/2+->9/2-, 100% FF exp, T_exp=11646 s): D3C* T1/2=120.0 s (97.0x too fast), FF=22.6%
-  Benchmark on T_b <= 100 s (n=40, N>126, AME2026 Q_beta):
-    DD-PC1   : dQ=+0.432 MeV | RAW mean=+0.006, RMS=0.344 ( 2.21x), log10(BF)= -0.00 | Q-CORR mean=+0.246
-    DD-PCX   : dQ=+0.727 MeV | RAW mean=+0.071, RMS=0.590 ( 3.89x), log10(BF)= -9.39 | Q-CORR mean=+0.412
-    SkO'     : dQ=-0.544 MeV | RAW mean=+0.585, RMS=0.860 ( 7.24x), log10(BF)=-15.93 | Q-CORR mean=+0.310
-    QRPA2019 : dQ=-0.002 MeV | RAW mean=+0.181, RMS=0.508 ( 3.22x), log10(BF)= -6.78 | Q-CORR mean=+0.211
-    D3C*     : dQ=+0.633 MeV | RAW mean=-0.832, RMS=1.425 (26.60x), log10(BF)=-24.71 | Q-CORR mean=-0.504
-  Unflagged DD-PCX contour glitches: 216Bi (+3.45 dex), 217Bi (+3.34 dex); DD-PCX excl. 217Bi RMS=0.335 (2.16x)
+  Benchmark on T_b <= 100 s (n=40, N>126, AME2026 Q_beta) & E_eff sensitivity:
+    Model            dQ(MeV) | RAW_mn  RMS(fac)  BF40   BF66 | rQ(Q)  rQ(0.6Q) rQ(Q-2) rQ(Q-2,hiQ)
+    DD-PC1           +0.432 | +0.006  0.344(2.21x)  -0.00  -0.00 | +0.246   +0.336   +0.523   +0.221
+    DD-PCX(all40)    +0.727 | +0.071  0.590(3.89x)  -9.39  -7.23 | +0.412   +0.562   +0.762   +0.497
+    DD-PCX(-217Bi)   +0.732 | -0.007  0.335(2.16x)    ---    --- | +0.336   +0.485   +0.682   +0.389
+    SkO'             -0.544 | +0.585  0.860(7.24x) -15.93  -5.20 | +0.310   +0.060   -0.096   +0.076
+    QRPA2019         -0.002 | +0.181  0.508(3.22x)  -6.78  +7.30 | +0.211   +0.220   +0.287   +0.102
+    D3C*             +0.633 | -0.832  1.425(26.60x) -24.71 -27.20 | -0.504   -0.364   -0.140   -0.557
+  3-EDF rQ spread: 0.090 dex (E_eff=Q) -> 0.425 dex (0.6Q; SkO' floor-free n=39: +0.049) -> 0.779 dex (Q-2 MeV)
+  Unflagged DD-PCX contour glitches: 216Bi (+3.45 dex), 217Bi (+3.34 dex)
 
 [3] GLOBAL N>126 HEAVY r-PROCESS BAND DECOMPOSITION (n=1590, 2 <= S2n_FRDM <= 8 MeV)
   DD-PC1 : med FF= 84.8%, frac(FF>50%)= 99.7% | med log10(lam/PC1): TOT=+0.000, GT=+0.000, FF=+0.000
@@ -27,13 +30,19 @@ PC-005341 VERIFICATION: BETA-MINUS DECAY & FF vs GT COMPETITION ABOVE N=126
   Spherical N=175-184 (n=205, med|b2|=0.03): D3C*/PC1 TOT=+1.86 dex (73x), GT=+3.45 dex (2842x), FF=+0.84 dex (6.9x)
   D3C* GT excess parity check: even-even=+2.20 dex vs odd-odd=+2.10 dex (parity-invariant)
 
-[4] QUADRUPOLE DEFORMATION |beta2| CONTROL LAW & SAME-(Z,N) CAUSAL NATURAL EXPERIMENT
-  DD-PC1 : R^2=0.525 (no-beta2: 0.077), partial r(|b2|,FF)=-0.678, d(FF%)/d|b2|=-55.2 pp
-  DD-PCX : R^2=0.587 (no-beta2: 0.123), partial r(|b2|,FF)=-0.721, d(FF%)/d|b2|=-59.4 pp
-  SkO'   : R^2=0.836 (no-beta2: 0.549), partial r(|b2|,FF)=-0.797, d(FF%)/d|b2|=-71.9 pp
-  Causal DD-PC1-DD-PCX (|d|b2||>0.05, n= 88): rho=-0.766 (p=3.8e-18), d(FF%)/d|b2|=-57.5 pp
-  Causal DD-PC1-SkO' (|d|b2||>0.05, n=351): rho=-0.254 (p=1.5e-06), d(FF%)/d|b2|=-47.8 pp
-  Causal DD-PCX-SkO' (|d|b2||>0.05, n=209): rho=-0.366 (p=5.0e-08), d(FF%)/d|b2|=-44.7 pp
+[4] SHELL-STRUCTURE vs |beta2| VARIANCE PARTITIONING (NON-CAUSAL, n=1590)
+  DD-PC1 : lin-only no-b2=0.077->0.501 (+|b2|=+0.424) | 2-dist shell=0.356->0.515 (+|b2|=+0.158, r_p=-0.496, sl=-43.8pp)
+           4-dist shell=0.483->0.564 (+|b2|=+0.082, r_p=-0.397, sl=-35.1pp) | deg4-poly=0.523->0.676 (+|b2|+obl=+0.152, r_p=-0.560)
+           Variance part. (4-dist base): R2(|b2|~base)=0.596, uniq_base=0.176, shared=0.306, uniq_|b2|=0.082 | mid-shell r_p=-0.631
+  DD-PCX : lin-only no-b2=0.123->0.579 (+|b2|=+0.456) | 2-dist shell=0.425->0.591 (+|b2|=+0.166, r_p=-0.537, sl=-49.3pp)
+           4-dist shell=0.448->0.591 (+|b2|=+0.143, r_p=-0.509, sl=-49.2pp) | deg4-poly=0.495->0.697 (+|b2|+obl=+0.202, r_p=-0.626)
+           Variance part. (4-dist base): R2(|b2|~base)=0.587, uniq_base=0.082, shared=0.366, uniq_|b2|=0.143 | mid-shell r_p=-0.620
+  SkO'   : lin-only no-b2=0.549->0.835 (+|b2|=+0.287) | 2-dist shell=0.720->0.836 (+|b2|=+0.116, r_p=-0.644, sl=-69.8pp)
+           4-dist shell=0.782->0.875 (+|b2|=+0.093, r_p=-0.654, sl=-64.9pp) | deg4-poly=0.831->0.937 (+|b2|+obl=+0.106, r_p=-0.791)
+           Variance part. (4-dist base): R2(|b2|~base)=0.652, uniq_base=0.598, shared=0.184, uniq_|b2|=0.093 | mid-shell r_p=-0.837
+  Assoc. inter-EDF (non-causal) DD-PC1-DD-PCX (n= 88): rho=-0.766 (p=3.8e-18), slope|dQ=-59.6 pp
+  Assoc. inter-EDF (non-causal) DD-PC1-SkO' (n=351): rho=-0.254 (p=1.5e-06), slope|dQ=-47.9 pp
+  Assoc. inter-EDF (non-causal) DD-PCX-SkO' (n=209): rho=-0.366 (p=5.0e-08), slope|dQ=-45.1 pp
 
 [5] BEYOND-MEAN-FIELD QVC SCALING & EXACT 0- AXIAL-CHARGE MEC THEOREM (2403.17115)
   N=126 fast (T_RQRPA<=1s, n=10): med dlog10(T_QTBA/T_QRPA)=-0.296 (1.98x faster), med dFF=-20.3 pp | RQTBA (0-/1-/2-)=11.9/19.5/9.1%
@@ -41,8 +50,8 @@ PC-005341 VERIFICATION: BETA-MINUS DECAY & FF vs GT COMPETITION ABOVE N=126
   0- MEC (RQRPA, N=126, n=14): med cancellation=84.7%, d(ln l_0-)/d(ln eps)|_1=4.49 (vs naive 2.0), amp(eps=1.5)=4.52x, amp(eps=2.0)=10.55x
   0- MEC (RQTBA, N=126, n=14): med cancellation=87.4%, d(ln l_0-)/d(ln eps)|_1=4.76 (vs naive 2.0), amp(eps=1.5)=4.84x, amp(eps=2.0)=11.60x
   N=184 RQTBA (Z=80..104) under eps_MEC=1.5: rate speedup=1.65x..2.67x, FF=74.6%..99.8%
-  Discrete RQTBA centroid 264Hg: <E_f>_GT=-8.37 MeV vs <E_f>_FF=-9.06 MeV (FF deeper by +0.69 MeV)
-  Discrete RQTBA centroid 280Cm: <E_f>_GT=-2.35 MeV vs <E_f>_FF=-4.17 MeV (FF deeper by +1.82 MeV)
+  Discrete RQTBA 264Hg: <E_f>_GT=-8.37 vs <E_f>_FF=-9.06 MeV (FF deeper by +0.69 MeV); <E_eff>/Q_max=0.40 (<E_eff>=8.27/20.79 MeV)
+  Discrete RQTBA 280Cm: <E_f>_GT=-2.35 vs <E_f>_FF=-4.17 MeV (FF deeper by +1.82 MeV); <E_eff>/Q_max=0.55 (<E_eff>=3.40/6.23 MeV)
 
 [6] SAHA (n,gamma)<->(gamma,n) HEAVY r-PROCESS PATH & MASS-RATE CONSISTENCY
   Standard freeze-out (T9=1.0, nn=1e23, FRDM2012 masses) t_trans(Z=74->94):
@@ -52,25 +61,28 @@ PC-005341 VERIFICATION: BETA-MINUS DECAY & FF vs GT COMPETITION ABOVE N=126
   Regime B (N=184 climb Z=84-97)        : med|b2|=0.02, med tau_beta(3-EDF)= 119.3 ms, med FF= 95.8%
   Regime C (trans-N=184 Z=98-103)       : med|b2|=0.22, med tau_beta(3-EDF)= 111.4 ms, med FF= 84.7%
 
-[7] 3-PROTOCOL OUT-OF-SAMPLE VALIDATION & ILLUSION-OF-CONVERGENCE CHECK
-  Protocol A (LOO-Z CV, n=66)      : 90% cov=92.4%, 95% cov=93.9%
-  Protocol B (Low-Q->High-Q, n=35) : RMS=0.428 dex, 90% cov=91.4% (sQ_tr=1.081 MeV)
-  Protocol C (Blind 2020->2026 n=7): RMS=0.504 dex, 1-sig=85.7%, 95%=100.0%
-  Full-sample UQ (n=66): b0=-0.034 dex, sQ=1.056 MeV | Illusion of convergence: sig_Q 0.56->1.07 MeV while 3-EDF sig_logT 0.20->0.06 dex
+[7] UNIFIED 3-PROTOCOL OUT-OF-SAMPLE VALIDATION (IDENTICAL FORMULA TO TABLE)
+  Protocol A (LOO-Z CV, n=66)          : 90% cov=89.4% (59/66), 95% cov=92.4%
+  Protocol B (Low-Q->High-Q, n=35)     : RMS=0.448 dex, 90% cov=88.6%, 95% cov=91.4% (Q_med split n=33: 90% cov=87.9%)
+  Protocol C (Blind 2020->2026, n=7)   : RMS=0.504 dex, 1-sig=100.0%, 90% cov=100.0%, 95% cov=100.0%
+  Full-sample unified fit (n=66)       : b0=-0.008 dex, s0=0.187 dex, sQ=0.540 MeV (excl. 216,217Bi: b0=-0.011, s0=0.189, sQ=0.538)
+  Illusion of convergence              : sig_Q 0.56->1.07 MeV while 3-EDF sig_logT 0.20->0.06 dex
 
-[8] HEAVY r-PROCESS WAITING POINTS: CONSENSUS ln(2)/lambda_beta, FF/GT & 4-COMPONENT UQ
+[8] HEAVY r-PROCESS WAITING POINTS: VALIDATED 3-EDF 90% PI & SEPARATE UNVALIDATED QVC SCENARIO
   N>126 T_b<=100s (n=40) MAE: DD-PC1=0.260, 3-EDF Median=0.246, 4-Model Median=0.237 dex
-    Nucl |b2|  Q_m |   T_EDF   T_QVC          90%_CI | FF_EDF FF_QVC  T_QR19  T_D3C*  T_QTBA
-    220W 0.29 11.2 |  0.0245  0.0126 [0.0040,0.0510] |  72.5%  58.7%  0.0118  0.0028       -
-   230Pt 0.29 10.4 |  0.0384  0.0197 [0.0061,0.0819] |  73.4%  59.6%  0.0145  0.0032       -
-   244Pb 0.24 10.3 |  0.0421  0.0216 [0.0066,0.0935] |  74.2%  60.4%  0.0149  0.0020       -
-   258Rn 0.09 10.3 |  0.0429  0.0220 [0.0068,0.0925] |  84.9%  71.1%  0.0126  0.0015       -
-   268Th 0.00  9.2 |  0.1031  0.0529 [0.0158,0.2334] |  95.5%  81.7%  0.0259  0.0017       -
-    276U 0.00  7.9 |  0.1060  0.0544 [0.0147,0.2760] |  96.8%  83.0%  0.0222  0.0026  0.0392
-   278Pu 0.00  7.4 |  0.2481  0.1272 [0.0326,0.6957] |  98.3%  84.5%  0.0456  0.0005  0.0745
-   280Cm 0.00  6.6 |  0.5658  0.2902 [0.0692,1.7449] |  99.6%  85.8%  0.1275  0.0385  0.1120
-   290Cf 0.12  8.4 |  0.1353  0.0694 [0.0188,0.3526] |  84.7%  70.9%  0.0302  0.0010       -
-   300Fm 0.23  9.0 |  0.0820  0.0420 [0.0127,0.1831] |  84.2%  70.4%  0.0176  0.0008       -
-   304No 0.24  8.3 |  0.1197  0.0614 [0.0178,0.2828] |  84.7%  70.9%  0.0263  0.0007       -
+    Nucl |b2|  Q_m |   T_EDF   T_cal    90%_PI_valid | FF_EDF |  T_QR19  T_D3C*  T_QTBA |  T_QVC* FF_QVC*   QVC_heur_env*
+    220W 0.29 11.2 |  0.0245  0.0250 [0.0105,0.0595] |  72.5% |  0.0118  0.0028       - |  0.0128   58.7% [0.0037,0.0595]
+   230Pt 0.29 10.4 |  0.0384  0.0392 [0.0165,0.0927] |  73.4% |  0.0145  0.0032       - |  0.0201   59.6% [0.0058,0.0927]
+   244Pb 0.24 10.3 |  0.0421  0.0429 [0.0163,0.1134] |  74.2% |  0.0149  0.0020       - |  0.0220   60.4% [0.0059,0.1134]
+   258Rn 0.09 10.3 |  0.0429  0.0438 [0.0155,0.1238] |  84.9% |  0.0126  0.0015       - |  0.0224   71.1% [0.0057,0.1238]
+   268Th 0.00  9.2 |  0.1031  0.1051 [0.0356,0.3101] |  95.5% |  0.0259  0.0017       - |  0.0539   81.7% [0.0133,0.3101]
+    276U 0.00  7.9 |  0.1060  0.1081 [0.0347,0.3363] |  96.8% |  0.0222  0.0026  0.0392 |  0.0554   83.0% [0.0131,0.3363]
+   278Pu 0.00  7.4 |  0.2481  0.2529 [0.0847,0.7549] |  98.3% |  0.0456  0.0005  0.0745 |  0.1297   84.5% [0.0317,0.7549]
+   280Cm 0.00  6.6 |  0.5658  0.5768 [0.1917,1.7357] |  99.6% |  0.1275  0.0385  0.1120 |  0.2958   85.8% [0.0719,1.7357]
+   290Cf 0.12  8.4 |  0.1353  0.1379 [0.0495,0.3838] |  84.7% |  0.0302  0.0010       - |  0.0707   70.9% [0.0182,0.3838]
+   300Fm 0.23  9.0 |  0.0820  0.0836 [0.0311,0.2247] |  84.2% |  0.0176  0.0008       - |  0.0429   70.4% [0.0114,0.2247]
+   304No 0.24  8.3 |  0.1197  0.1220 [0.0454,0.3277] |  84.7% |  0.0263  0.0007       - |  0.0626   70.9% [0.0166,0.3277]
+  Non-circular check vs unshifted validated 90% PI at N=184: RQTBA inside=1/3 (276U), below=2/3 (278Pu: -12.1%, 280Cm: -41.6%); D3C* below lower 90% bound by 3.8x..185x (5.0x..185x at N=184).
+  (*T_QVC, FF_QVC, and QVC_heur_env are UNVALIDATED model-based heuristic sensitivity estimates, not empirically calibrated CIs.)
 
-ALL ASSERTIONS PASSED SUCCESSFULLY in 1.32 s.
+ALL ASSERTIONS PASSED SUCCESSFULLY in 1.98 s.

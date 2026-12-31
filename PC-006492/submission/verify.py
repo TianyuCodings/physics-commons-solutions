@@ -9,6 +9,8 @@ Dependencies: Python 3 standard library, numpy, scipy ONLY. No network access, n
 Embedded published observational datasets (full covariances):
   1. CamSpec PR4 compressed early-Universe CMB (theta_*, omega_b, omega_bc):
      Lemos & Lewis (2023, arXiv:2302.12911); DESI DR2 Appendix A Eqs. (A1)-(A2) (arXiv:2503.14738).
+     Plus SimpleMC's built-in PLK18 compressed CMB (SimpleCMBLikelihood.py, lines 85-92) and
+     DESI DR1 BAO (desi_2024_gaussian_bao_ALL_GCcomb_*) for exact Suite A reconciliation with arXiv:2607.12283.
   2. DESI DR2 BAO (13 measurements + 13x13 cov): Abdul Karim et al. (2025, arXiv:2503.14738, Table IV).
   3. Cosmic Chronometers (15 H(z) + 15x15 stat+sys cov): Moresco et al. (2020, arXiv:2003.07362).
   4. Union3 SNe Ia (22 bins + 22x22 cov): Rubin et al. (2023, arXiv:2311.12098).
@@ -841,30 +843,185 @@ def compute_evidence_student_t(loglike_fn, samples, bounds, prior_vol, n_is=4000
     w_mean = np.mean(w)
     return float(m_max + np.log(w_mean)), float(np.std(w, ddof=1) / (np.sqrt(n_is) * w_mean))
 
+
+# ==================== SIMPLEMC EXACT LIKELIHOODS (FOR SUITE A RECONCILIATION) ====================
+# Provenance SHA-256 prefixes (ja-vazquez/SimpleMC master):
+#   desi_2024_gaussian_bao_ALL_GCcomb_mean.txt: b0bd7c65cf89b629
+#   desi_2024_gaussian_bao_ALL_GCcomb_cov.txt:  bbafa9074b51cf1a
+DR1_Z = np.array([0.295, 0.51, 0.51, 0.706, 0.706, 0.93, 0.93, 1.317, 1.317, 1.491, 2.33, 2.33], dtype=np.float64)
+DR1_VAL = np.array([7.92512927, 13.6200308, 20.98334647, 16.84645313, 20.07872919, 21.70841761,
+                    17.87612922, 27.78720817, 13.82372285, 26.07217182, 39.70838281, 8.52256583], dtype=np.float64)
+DR1_TYP = [3, 4, 5, 4, 5, 4, 5, 4, 5, 3, 4, 5]
+DR1_COV = _dec((
+    "eNoT3q+VvMNluj0DjYE7Z3VPkP0G+0bfHunc7o37qW0+zNxpJ2Midty7TnP/dNkHTRCR3mVvzlp5/HvZFqr7B2bu6wj3Zu/1"
+    "12juH+Hpju2dcVvsWd903NItW0x1/8DMnX9Q+o7Uln0098+rQy235Rru2T+6lqEfN+EA1f0DM7fNNCF44sVjNPePRON5kTtz"
+    "79DcngPfXyjernhj73KoK+nGps1UDzeYuSsPffT99GiuPQA0BFzd"
+), (12, 12))
+# SimpleMC DESIBAOLikelihood.py line 36: cov += 3**2 ("Adding marginalising constant")
+DR1_ICOV_SIMPLEMC = linalg.inv(DR1_COV + 9.0)
+BAO_ICOV_SIMPLEMC = linalg.inv(BAO_COV + 9.0)
+
+# SimpleMC SimpleCMBLikelihood.py lines 85-92 (PLK18: [Obh2, Ocbh2, D_M(z*=1090)/r_d])
+PLK18_MEAN = np.array([2.23619584e-02, 1.425557737e-01, 9.43342292580e+01], dtype=np.float64)
+PLK18_COV = np.array([
+    [2.2280476e-08, -9.5339119e-08, -1.5060900e-06],
+    [-9.5339119e-08, 1.6369370e-06,  1.1826342e-05],
+    [-1.5060900e-06, 1.1826342e-05,  7.9308203e-04]
+], dtype=np.float64)
+PLK18_ICOV = linalg.inv(PLK18_COV)
+
+# Exact arXiv:2607.12283 Table 1 prior box: Om in [0.1,0.5], Obh2 in [0.02,0.025], h in [0.4,0.9], xi in [0,4], wX in [-2,2]
+BOUNDS_2607_EX = [(0.10, 0.50), (0.020, 0.025), (0.40, 0.90), (0.0, 4.0), (-2.0, 2.0)]
+V_2607_EX = float(np.prod([b[1] - b[0] for b in BOUNDS_2607_EX]))
+V_2607_EX_BASE = float(np.prod([b[1] - b[0] for b in BOUNDS_2607_EX[:3]]))
+
+def rd_brieden_approx(obh2, ocbh2, Nnu=3.044):
+    # SimpleMC cosmoApprox.py line 110 (Brieden et al. 2022, arXiv:2212.04522)
+    return 147.05 * (ocbh2 / 0.1432)**(-0.23) * (Nnu / 3.04)**(-0.1) * (obh2 / 0.02236)**(-0.13)
+
+def eval_chi2_simplemc(params, model="smc_xi_a0", sn_name="Union3", dr=2, rad_xi=False, bao_bug=True):
+    """
+    Exact SimpleMC pipeline (ja-vazquez/SimpleMC):
+      - LCDMCosmology: Ocb = Om - Omnu - Omrad, rd = rd_Brieden_approx(Obh2, Ocb*h^2),
+        CMBSimpleVec = [Obh2, Ocbh2, D_M(z*=1090)/rd] vs PLK18.
+      - DESIBAOLikelihood.py line 36: cov += 3**2 (when bao_bug=True).
+      - HD23 Cosmic Chronometers + Union3 / Pantheon+ / DES-Dovekie SNe.
+      - smc_xi_a0: Eq. (151) of 2607.12283 (no radiation if rad_xi=False) with present-day Ocb*h^2 in PLK18 & rd.
+      - smc_xi_a1: Controlled ablation — IDENTICAL SimpleMC pipeline with ONLY Ocb*h^2 -> Ocb_early*h^2 in PLK18 & rd.
+    """
+    Om0, obh2, h = params[0], params[1], params[2]
+    h2 = h * h
+    ocb0 = Om0 * h2 - OMEGA_NU0 - OMEGA_GAMMA
+    if ocb0 <= 0.002: return 1e30
+
+    if model == "smc_lcdm":
+        ode = h2 - (Om0 * h2 - OMEGA_NU0) - OMEGA_RAD_NU_0
+        if ode <= 0.02: return 1e30
+        def H_of_a(a): return 100.0 * np.sqrt(omega_rad_nu(a) + (Om0 * h2 - OMEGA_NU0) * a**(-3) + ode)
+        ocb_use = ocb0
+    else:
+        xi, wX = params[3], params[4]
+        if xi <= 0.01: return 1e30
+        p_exp = -3.0 * wX / xi
+        if not rad_xi:
+            kap = (1.0 - Om0) / Om0
+            if kap <= 0.01: return 1e30
+            ocb_early = ocb0 * (1.0 + kap)**((xi + 3.0 * wX) / xi)
+            if not np.isfinite(ocb_early) or ocb_early <= 0.02 or ocb_early > 0.8: return 1e30
+            def H_of_a(a): return 100.0 * h * np.sqrt(a**(-3) * (Om0 + (1.0 - Om0) * a**xi)**p_exp)
+        else:
+            om0 = Om0 * h2 - OMEGA_NU0
+            omix0 = h2 - OMEGA_RAD_NU_0
+            if om0 <= 0.002 or omix0 <= om0 + 0.01: return 1e30
+            kap = (omix0 - om0) / om0
+            ocb_early = ocb0 * (1.0 + kap)**((xi + 3.0 * wX) / xi)
+            om_e = om0 * (1.0 + kap)**((xi + 3.0 * wX) / xi)
+            if not np.isfinite(ocb_early) or ocb_early <= 0.02 or ocb_early > 0.8: return 1e30
+            def H_of_a(a): return 100.0 * np.sqrt(omega_rad_nu(a) + om_e * a**(-3) * (1.0 + kap * a**xi)**p_exp)
+        ocb_use = ocb_early if model == "smc_xi_a1" else ocb0
+
+    rd = rd_brieden_approx(obh2, ocb_use)
+    L = np.log1p(1090.0)
+    a_hi = np.exp(-0.5 * L * (GL96_X + 1.0))
+    dm_star = C_LIGHT * 0.5 * L * np.sum(GL96_W / (a_hi * H_of_a(a_hi)))
+    d_cmb = np.array([obh2, ocb_use, dm_star / rd]) - PLK18_MEAN
+    chi2 = float(d_cmb @ PLK18_ICOV @ d_cmb)
+
+    def DM_low(z_arr):
+        z_arr = np.asarray(z_arr)
+        zm = 0.5 * z_arr[:, None] * (GL32_X[None, :] + 1.0)
+        return C_LIGHT * 0.5 * z_arr * np.sum(GL32_W[None, :] / H_of_a(1.0 / (1.0 + zm)), axis=1)
+
+    if dr == 1:
+        dm_b = DM_low(DR1_Z)
+        dh_b = C_LIGHT / H_of_a(1.0 / (1.0 + DR1_Z))
+        pred_b = np.array([dm_b[i]/rd if DR1_TYP[i]==4 else (dh_b[i]/rd if DR1_TYP[i]==5 else (DR1_Z[i]*dm_b[i]**2*dh_b[i])**(1.0/3.0)/rd) for i in range(len(DR1_Z))])
+        d_bao = pred_b - DR1_VAL
+        chi2 += float(d_bao @ (DR1_ICOV_SIMPLEMC if bao_bug else linalg.inv(DR1_COV)) @ d_bao)
+    else:
+        dm_b = DM_low(BAO_Z)
+        dh_b = C_LIGHT / H_of_a(1.0 / (1.0 + BAO_Z))
+        pred_b = np.array([dm_b[i]/rd if q=="DM_over_rs" else (dh_b[i]/rd if q=="DH_over_rs" else (BAO_Z[i]*dm_b[i]**2*dh_b[i])**(1.0/3.0)/rd) for i, q in enumerate(BAO_QTY)])
+        d_bao = pred_b - BAO_VAL
+        chi2 += float(d_bao @ (BAO_ICOV_SIMPLEMC if bao_bug else BAO_ICOV) @ d_bao)
+
+    d_cc = H_of_a(1.0 / (1.0 + CC_Z)) - CC_H
+    chi2 += float(d_cc @ CC_ICOV @ d_cc)
+
+    if sn_name == "Union3":
+        dm_u3 = DM_low(U3_Z)
+        r = U3_MAG - (5.0 * np.log10((1.0 + U3_Z) * dm_u3) + 25.0)
+        chi2 += float(r @ U3_ICOV @ r)
+    elif sn_name == "Pantheon+":
+        kz, chat, F, c0 = PP_COMP
+        dc = (5.0 * np.log10((1.0 + kz) * DM_low(kz) / kz) + 25.0) - chat
+        chi2 += c0 + float(dc @ F @ dc)
+    elif sn_name == "DES-Dovekie":
+        kz, chat, F, c0 = DD_COMP
+        dc = (5.0 * np.log10((1.0 + kz) * DM_low(kz) / kz) + 25.0) - chat
+        chi2 += c0 + float(dc @ F @ dc)
+    return chi2
+
+def super_hubble_matrix(d0, wX, cs2=1.0, q=1.0, mom="geodesic_cdm"):
+    """Exact 2x2 super-Hubble linear perturbation matrix M for (delta_X, theta_tilde_X) as a -> 0
+    from Gavela et al. (0901.1611) Eqs. (333)-(341) and Clemson et al. (1109.6234) Eq. (269)."""
+    if mom == "geodesic_cdm":
+        m22 = 3.0 * cs2 - 1.0 - q + 3.0 * d0 * (cs2 + 1.0)
+    elif mom == "comoving_de":
+        m22 = 3.0 * cs2 - 1.0 - q + 3.0 * d0 * cs2
+    else:
+        raise ValueError(mom)
+    return np.array([
+        [-3.0 * (cs2 - wX), -9.0 * (cs2 - wX) * (1.0 + d0)],
+        [cs2,                m22]
+    ], dtype=np.float64)
+
+def _prof_job(args):
+    kind, dv, mod, sn, lens, rsd, fb, h_g, w_g = args
+    om_g = float(np.clip(0.305 * np.exp(-0.42 * dv), 0.06, 0.55))
+    def objp(x):
+        Om0, ob, h, wX = x
+        xi = dv - 3.0 * wX
+        if Om0 <= 0.02 or Om0 >= 0.70 or ob <= 0.018 or ob >= 0.026 or h <= 0.40 or h >= 0.90 or xi <= 0.5 or xi >= 6.5 or wX <= -2.0 or wX >= -0.2:
+            return 1e20
+        return eval_chi2([Om0, ob, h, xi, wX], mod, sn, True, True, lens, rsd, fb, "geodesic_cdm")
+    rp = optimize.minimize(objp, [om_g, 0.02223, h_g, w_g], method="Nelder-Mead", options={"maxiter": 2500, "xatol": 1e-5, "fatol": 1e-5})
+    return kind, dv, float(rp.fun), float(rp.x[3])
+
 def worker_job(job):
-    tag, model, sn_name, lens, rsd, use_fb, pert, bounds, prior_vol, stable_only, nw, nb, ns, nis, seed = job
+    tag, model, sn_name, lens, rsd, use_fb, pert, bounds, prior_vol, stable_only, nw, nb, ns, nis, seed, extra_kw = job
     lo = np.array([b[0] for b in bounds])
     hi = np.array([b[1] for b in bounds])
     efilt = (lambda x: (x[3] + 3.0 * x[4]) * (1.0 + x[4]) > 0.0) if stable_only else None
+    is_smc = model.startswith("smc_")
+
     def loglike(x):
         if efilt is not None and not efilt(x): return -np.inf
-        c2 = eval_chi2(x, model=model, sn_name=sn_name, use_bao=True, use_cc=True, lens=lens, rsd=rsd, use_fb=use_fb, pert=pert)
+        if is_smc:
+            c2 = eval_chi2_simplemc(x, model=model, sn_name=sn_name, **extra_kw)
+        else:
+            c2 = eval_chi2(x, model=model, sn_name=sn_name, use_bao=True, use_cc=True, lens=lens, rsd=rsd, use_fb=use_fb, pert=pert)
         return -np.inf if (c2 >= 1e20 or not np.isfinite(c2)) else -0.5 * c2
+
     def obj(x):
         if np.any(x <= lo) or np.any(x >= hi): return 1e20
         ll = loglike(x)
         return 1e20 if not np.isfinite(ll) else -2.0 * ll
-    if model == "lcdm":
-        starts, isc = [[0.305, 0.02223, 0.680]], np.array([0.005, 0.00015, 0.004])
+
+    if model in ("lcdm", "smc_lcdm"):
+        starts, isc = [[0.305, 0.02230, 0.680]], np.array([0.005, 0.00015, 0.004])
     elif model == "wcdm":
         starts, isc = [[0.305, 0.02223, 0.680, -0.98]], np.array([0.006, 0.00015, 0.006, 0.025])
     elif model == "w0wa":
         starts, isc = [[0.315, 0.02223, 0.672, -0.80, -0.70], [0.305, 0.02223, 0.680, -1.0, 0.0]], np.array([0.008, 0.00015, 0.008, 0.06, 0.15])
-    elif model == "xi_inconsistent":
-        starts, isc = [[0.309, 0.02223, 0.678, 2.80, -0.94], [0.305, 0.02223, 0.682, 3.0, -1.0]], np.array([0.005, 0.00015, 0.005, 0.05, 0.015])
+    elif model == "smc_xi_a0":
+        starts, isc = [[0.308, 0.02236, 0.682, 2.82, -0.95], [0.300, 0.02236, 0.689, 2.95, -0.99]], np.array([0.006, 0.00015, 0.006, 0.08, 0.025])
+    elif model == "smc_xi_a1":
+        starts, isc = [[0.14, 0.02236, 0.674, 3.60, -0.68], [0.22, 0.02236, 0.679, 3.25, -0.85]], np.array([0.015, 0.00015, 0.006, 0.12, 0.030])
     else:
         starts = [[0.26, 0.02223, 0.678, 3.20, -0.90], [0.14, 0.02223, 0.672, 3.90, -0.68], [0.09, 0.02223, 0.662, 4.50, -0.56], [0.305, 0.02223, 0.680, 3.05, -0.99]]
         isc = np.array([0.015, 0.00015, 0.005, 0.12, 0.035])
+
     best = None
     for s in starts:
         s_arr = np.clip(np.array(s, dtype=float), lo + 1e-4*(hi-lo), hi - 1e-4*(hi-lo))
@@ -881,14 +1038,25 @@ def worker_job(job):
     out = {"map_x": map_x.tolist(), "map_chi2": map_chi2, "lnZ": lnZ, "se_lnZ": se_lnZ, "Rhat": Rhat,
            "Om0": (float(samples[:, 0].mean()), float(samples[:, 0].std(ddof=1))),
            "h": (float(samples[:, 2].mean()), float(samples[:, 2].std(ddof=1)))}
-    if model.startswith("xi"):
+    if model.startswith("xi") or model.startswith("smc_xi"):
         delta = samples[:, 3] + 3.0 * samples[:, 4]
+        w_s = samples[:, 4]
+        denom = 3.0 * (1.0 + w_s)
+        doom0 = np.where(np.abs(denom) > 1e-12, -delta / denom, np.sign(-delta) * np.inf)
         q025, q975 = np.percentile(delta, [2.5, 97.5])
         out["xi"] = (float(samples[:, 3].mean()), float(samples[:, 3].std(ddof=1)))
-        out["wX"] = (float(samples[:, 4].mean()), float(samples[:, 4].std(ddof=1)))
+        out["wX"] = (float(w_s.mean()), float(w_s.std(ddof=1)))
         out["delta"] = (float(delta.mean()), float(delta.std(ddof=1)), float(q025), float(q975),
-                        float(np.mean(delta > 0.0)), float(np.mean(delta * (1.0 + samples[:, 4]) > 0.0)))
+                        float(np.mean(delta > 0.0)), float(np.mean(doom0 < 0.0)))
+        out["doom_fracs"] = (
+            float(np.mean(doom0 < 0.0)),
+            float(np.mean((doom0 >= 0.0) & (doom0 <= 0.5))),
+            float(np.mean(doom0 > 0.5)),
+            float(np.mean(doom0 > 1.0)),
+            float(np.mean((w_s > -1.0) & (delta > 0.0))),
+        )
         out["map_delta"] = float(map_x[3] + 3.0 * map_x[4])
+        out["map_wX"] = float(map_x[4])
     elif model == "w0wa":
         out["w0"] = (float(samples[:, 3].mean()), float(samples[:, 3].std(ddof=1)))
         out["wa"] = (float(samples[:, 4].mean()), float(samples[:, 4].std(ddof=1)))
@@ -915,7 +1083,6 @@ def main():
     assert abs(rs_p - 144.43) < 0.05 and abs(rd_p - 147.09) < 0.05 and abs(th100 - 1.04110) < 0.0002
     assert abs(S8_P18_RAW - 0.8111) < 0.005
 
-    # Validate DESI DR2 + CamSpec CMB LCDM against 2503.14738 (Om=0.3027+-0.0036, H0=68.17+-0.28)
     r_desi = optimize.minimize(lambda x: eval_chi2(x, "lcdm", None, True, False), [0.303, 0.02223, 0.682], method="Nelder-Mead")
     print(f"  DESI DR2 + CamSpec LCDM: Om0={r_desi.x[0]:.4f} (2503.14738: 0.3027+-0.0036), H0={100*r_desi.x[2]:.2f} (68.17+-0.28)")
     assert abs(r_desi.x[0] - 0.3027) < 0.003 and abs(100*r_desi.x[2] - 68.17) < 0.3
@@ -932,7 +1099,7 @@ def main():
     print(f"  Theorem 1a (z*=1090): kappa*a_*^xi = {kap_t * a_s**xi_t:.2e}, |a^3 rho_m(a_*)/rho_m^early - 1| = {rel_asymp:.2e}")
     assert rel_asymp < 1e-8
 
-    # Theorem 1b: Consistent CMB + ACT DR6 Lensing ALONE flat valley (refuting 2512.07281 +-0.014)
+    # Theorem 1b: 1D degeneracy valley in compressed CamSpec CMB (3 nums) + scalar ACT DR6 lensing amplitude (1 num)
     cl_chi2s = []
     for dv in [-1.0, -0.5, 0.0, 0.5, 1.0, 1.5]:
         def obj_cl(x):
@@ -944,8 +1111,8 @@ def main():
         om_g = np.clip(0.31 * np.exp(-0.4 * dv), 0.08, 0.60)
         r_cl = optimize.minimize(obj_cl, [om_g, 0.02223, 0.674, -1.0], method="Nelder-Mead", options={"maxiter": 2000})
         cl_chi2s.append((dv, r_cl.fun))
-    print("  Theorem 1b (Consistent CMB + ACT Lensing alone):", ", ".join(f"d={d:+.1f}: chi2={c:.3f}" for d, c in cl_chi2s))
-    assert all(c < 1.0 for _, c in cl_chi2s), "Consistent CMB+lensing alone must admit a flat valley!"
+    print("  Theorem 1b (Compressed CamSpec CMB + scalar ACT Lensing 1D valley):", ", ".join(f"d={d:+.1f}: chi2={c:.3f}" for d, c in cl_chi2s))
+    assert all(c < 1.0 for _, c in cl_chi2s), "Compressed 4-observable CMB+Alens likelihood admits a 1D valley in 5 parameters!"
 
     # Theorem 2: Exact Monotonicity & Sign-Flip Identity dw_eff/dz
     rng = np.random.default_rng(42)
@@ -969,62 +1136,99 @@ def main():
     print(f"  Theorem 2 (w_eff monotonicity & sign flip): {n_chk} random points, max rel err = {max_rel:.2e}, 100% sign match")
     assert max_rel < 1e-5
 
-    # Theorem 3: Doom factor at published vs consistent fits + exact stable prior area
+    # Theorem 3: Exact super-Hubble linear stability eigenvalues (Gavela et al. 0901.1611 Eqs. 333-341)
+    max_det_err = 0.0
+    for _ in range(200):
+        cs2_r = rng.uniform(0.05, 1.5); w_r = rng.uniform(-2.0, -0.35); d_r = rng.uniform(-3.0, 3.0); q_r = rng.choice([0.5, 1.0])
+        M_g = super_hubble_matrix(d_r, w_r, cs2=cs2_r, q=q_r, mom="geodesic_cdm")
+        det_ana = 3.0 * (cs2_r - w_r) * (1.0 + q_r - 3.0 * d_r)
+        max_det_err = max(max_det_err, abs(linalg.det(M_g) - det_ana))
+        M_x = super_hubble_matrix(d_r, w_r, cs2=cs2_r, q=q_r, mom="comoving_de")
+        det_x_ana = 3.0 * (cs2_r - w_r) * (1.0 + q_r)
+        max_det_err = max(max_det_err, abs(linalg.det(M_x) - det_x_ana))
+    assert max_det_err < 1e-11
     d_2512 = -(-0.013) / (3.0 * (1.0 - 0.989))
     d_2607 = -(-0.035) / (3.0 * (1.0 - 0.932))
     d_cons = -(+2.80) / (3.0 * (1.0 - 0.569))
-    # Verify stable area = 7.76 / 10.80 by Monte Carlo
+    lam_2512_rd = float(np.max(np.real(linalg.eigvals(super_hubble_matrix(d_2512, -0.989, 1.0, 1.0)))))
+    lam_2512_md = float(np.max(np.real(linalg.eigvals(super_hubble_matrix(d_2512, -0.989, 1.0, 0.5)))))
+    lam_2607_rd = float(np.max(np.real(linalg.eigvals(super_hubble_matrix(d_2607, -0.932, 1.0, 1.0)))))
+    lam_2607_md = float(np.max(np.real(linalg.eigvals(super_hubble_matrix(d_2607, -0.932, 1.0, 0.5)))))
+    lam_cons_rd = float(np.max(np.real(linalg.eigvals(super_hubble_matrix(d_cons, -0.569, 1.0, 1.0)))))
+    lam_d1_rd   = float(np.max(np.real(linalg.eigvals(super_hubble_matrix(1.0, -0.989, 1.0, 1.0)))))
+    lam_d1_md   = float(np.max(np.real(linalg.eigvals(super_hubble_matrix(1.0, -0.989, 1.0, 0.5)))))
     xi_mc = rng.uniform(0.5, 6.5, 200000); w_mc = rng.uniform(-2.0, -0.2, 200000)
     area_mc = 10.8 * float(np.mean((xi_mc + 3*w_mc)*(1 + w_mc) > 0.0))
-    print(f"  Theorem 3 (Doom factor d): 2512.07281={d_2512:+.3f} (unstable), 2607.12283={d_2607:+.3f} (unstable), "
-          f"consistent Union3={d_cons:+.3f} (stable); stable prior area={area_mc:.3f} (exact 7.760)")
-    assert d_2512 > 0 and d_2607 > 0 and d_cons < 0 and abs(area_mc - 7.76) < 0.05
+    print(f"  Theorem 3 (Super-Hubble stability, max det err={max_det_err:.1e}): geodesic thresholds d_crit=2/3 (RD), 1/2 (MD); Gavela d=1 -> lam={lam_d1_rd:+.3f}(RD)/{lam_d1_md:+.3f}(MD)")
+    print(f"    Central fits: 2607.12283 d0={d_2607:+.3f} (maxRe lam={lam_2607_rd:+.3f} RD, {lam_2607_md:+.3f} MD -> linearly stable); "
+          f"2512.07281 d0={d_2512:+.3f} ({lam_2512_rd:+.3f} RD, {lam_2512_md:+.3f} MD -> linearly stable); "
+          f"Union3 BG MAP d0={d_cons:+.3f} ({lam_cons_rd:+.3f} RD -> a priori stable)")
+    print(f"    A priori d0<0 prior area = {area_mc:.3f} (analytic 7.760 / 10.80)")
+    assert 0.0 < d_2607 < 0.5 and 0.0 < d_2512 < 0.5 and d_cons < 0.0
+    assert lam_2607_rd < 0 and lam_2607_md < 0 and lam_2512_rd < 0 and lam_2512_md < 0 and lam_cons_rd < 0
+    assert lam_d1_rd > 3.0 and lam_d1_md > 3.8 and abs(area_mc - 7.76) < 0.05
 
-    # --- CHECK 3 (fast): 1D Union3 Profile Likelihoods ---
-    print("\n[CHECK 3] 1D Profile Likelihood chi2(xi + 3w_X) on Union3 (CDM, geodesic)")
+    # --- CHECK 3: 1D Profile Likelihoods (Union3 and No-SN, parallelized) ---
+    n_workers = min(48, os.cpu_count() or 1)
     deltas_prof = [-0.6, -0.3, -0.035, 0.0, 0.2, 0.4, 0.7, 1.0, 1.5, 2.0, 2.8]
+    deltas_nosn = [-0.6, -0.3, -0.1, -0.035, 0.0, 0.15, 0.4, 0.7]
+    u3_cfgs = [(None, None, False), (ALENS_ACT, None, False), (None, "eboss7", False),
+               (None, "sag22", False), (ALENS_ACT, "eboss7", False), (ALENS_ACT, "eboss7", True)]
+    ns_cfgs = [("xi_consistent_cdm", None, None, False), ("xi_consistent_cdm", ALENS_ACT, "eboss7", False),
+               ("xi_consistent_total", ALENS_ACT, "eboss7", False), ("xi_consistent_cdm", ALENS_ACT, "eboss7", True)]
+    pjobs = []
+    for dv in deltas_prof:
+        w_g = float(np.clip(-0.95 + 0.14 * dv, -1.3, -0.45))
+        for j, (lens, rsd, fb) in enumerate(u3_cfgs):
+            pjobs.append((("u3", j), dv, "xi_consistent_cdm", "Union3", lens, rsd, fb, 0.678, w_g))
+    for dv in deltas_nosn:
+        w_g = float(np.clip(-1.02 + 0.14 * dv, -1.35, -0.45))
+        for j, (mod, lens, rsd, fb) in enumerate(ns_cfgs):
+            pjobs.append((("ns", j), dv, mod, None, lens, rsd, fb, 0.690, w_g))
+    pres = {}
+    with ProcessPoolExecutor(max_workers=n_workers) as ex:
+        for kind, dv, fun, wx in ex.map(_prof_job, pjobs):
+            pres[(kind, dv)] = (fun, wx)
+
+    print("\n[CHECK 3a] 1D Profile Likelihood chi2(xi + 3w_X) on Union3 (CDM, geodesic)")
     print(f"  {'xi+3wX':>7s} | {'BG_only':>7s} | {'+Lens':>7s} | {'+RSD7':>7s} | {'+Sag22':>7s} | {'+L+RSD7':>7s} | {'+L+R7+fb':>8s}")
     prof_store = {}
     for dv in deltas_prof:
-        row = []
-        om_g = float(np.clip(0.305 * np.exp(-0.42 * dv), 0.06, 0.55))
-        w_g = float(np.clip(-0.95 + 0.14 * dv, -1.3, -0.45))
-        for lens, rsd, fb in [(None, None, False), (ALENS_ACT, None, False), (None, "eboss7", False),
-                              (None, "sag22", False), (ALENS_ACT, "eboss7", False), (ALENS_ACT, "eboss7", True)]:
-            def objp(x):
-                Om0, ob, h, wX = x
-                xi = dv - 3.0 * wX
-                if Om0 <= 0.02 or Om0 >= 0.70 or ob <= 0.018 or ob >= 0.026 or h <= 0.40 or h >= 0.90 or xi <= 0.5 or xi >= 6.5 or wX <= -2.0 or wX >= -0.2:
-                    return 1e20
-                return eval_chi2([Om0, ob, h, xi, wX], "xi_consistent_cdm", "Union3", True, True, lens, rsd, fb, "geodesic_cdm")
-            rp = optimize.minimize(objp, [om_g, 0.02223, 0.678, w_g], method="Nelder-Mead", options={"maxiter": 2500, "xatol": 1e-5, "fatol": 1e-5})
-            row.append(float(rp.fun))
+        row = [pres[(("u3", j), dv)][0] for j in range(len(u3_cfgs))]
         prof_store[dv] = row
         print(f"  {dv:+7.3f} | {row[0]:7.2f} | {row[1]:7.2f} | {row[2]:7.2f} | {row[3]:7.2f} | {row[4]:7.2f} | {row[5]:8.2f}")
-    # Assert key profile physics: BG favors +2.8 by >12 over 0; +Lens penalizes +2.8 by >14 over +0.7; -0.035 worse than 0 in all consistent columns
     assert prof_store[0.0][0] - prof_store[2.8][0] > 12.0
     assert prof_store[2.8][1] - prof_store[0.7][1] > 14.0
     assert prof_store[0.0][5] - prof_store[0.4][5] < 2.0
     assert all(prof_store[-0.035][j] > prof_store[0.0][j] for j in range(6))
 
-    # --- SUITES A, B, C, D: Parallel MCMC + Student-t Bayesian Evidence ---
+    print("\n[CHECK 3b] 1D Profile Likelihood chi2(xi + 3w_X) on No-SN (flat around 0 with w_X < -1)")
+    print(f"  {'xi+3wX':>7s} | {'CDM_BG':>7s} | {'CDM+L+R7':>8s} | {'Tot+L+R7':>8s} | {'CDM+L+R7+fb':>11s} | {'wX(CDM+L+R7)':>12s}")
+    nosn_prof = {}
+    for dv in deltas_nosn:
+        row = [pres[(("ns", j), dv)][0] for j in range(len(ns_cfgs))]
+        wxs = [pres[(("ns", j), dv)][1] for j in range(len(ns_cfgs))]
+        nosn_prof[dv] = (row, wxs)
+        print(f"  {dv:+7.3f} | {row[0]:7.2f} | {row[1]:8.2f} | {row[2]:8.2f} | {row[3]:11.2f} | {wxs[1]:+12.3f}")
+    assert abs(nosn_prof[-0.3][0][1] - nosn_prof[0.0][0][1]) < 0.35 and nosn_prof[0.0][1][1] < -1.0
+
+    # --- SUITES A0, A1, B, C, D: Parallel MCMC + Student-t Bayesian Evidence ---
     jobs = []
-    seed_i = 200
-    def add(tag, model, sn, lens, rsd, fb, pert, bounds, pvol, stable=False, nw=None, nb=None, ns=None, nis=None):
+    # Preserve exact deterministic seeds (209+) for Suites B, C, D!
+    seed_i = 208
+    def add(tag, model, sn, lens, rsd, fb, pert, bounds, pvol, stable=False, nw=None, nb=None, ns=None, nis=None, seed_override=None, extra_kw=None):
         nonlocal seed_i
-        seed_i += 1
+        if seed_override is None:
+            seed_i += 1
+            sd = seed_i
+        else:
+            sd = seed_override
         if nw is None:
-            if model in ("lcdm", "wcdm"): nw, nb, ns, nis = 16, 100, 260, 2500
+            if model in ("lcdm", "wcdm", "smc_lcdm"): nw, nb, ns, nis = 16, 100, 260, 2500
             else: nw, nb, ns, nis = 20, 160, 340, 3500
-        jobs.append((tag, model, sn, lens, rsd, fb, pert, bounds, pvol, stable, nw, nb, ns, nis, seed_i))
+        jobs.append((tag, model, sn, lens, rsd, fb, pert, bounds, pvol, stable, nw, nb, ns, nis, sd, extra_kw or {}))
 
-    # Suite A: Inconsistent 2607.12283 reproduction
-    for sn in [None, "Pantheon+", "DES-Dovekie", "Union3"]:
-        k = sn if sn else "NoSN"
-        add(f"A:{k}:lcdm", "lcdm", sn, None, None, False, "geodesic_cdm", BOUNDS_2607[:3], V_2607_BASE)
-        add(f"A:{k}:xi_inc", "xi_inconsistent", sn, None, None, False, "geodesic_cdm", BOUNDS_2607, V_2607)
-
-    # Suite B: Consistent BG-only (very fast, no growth ODE -> high MCMC steps for ultra-clean banana convergence!)
+    # Suite B (seeds 209..228): Consistent BG-only
     for sn in [None, "Pantheon+", "DES-Dovekie", "Union3"]:
         k = sn if sn else "NoSN"
         add(f"B:{k}:lcdm", "lcdm", sn, None, None, False, "geodesic_cdm", BOUNDS_BASE, V_BASE)
@@ -1033,7 +1237,7 @@ def main():
         add(f"B:{k}:xi_cdm", "xi_consistent_cdm", sn, None, None, False, "geodesic_cdm", BOUNDS_XI, V_XI, nw=28, nb=320, ns=600, nis=6000)
         add(f"B:{k}:xi_tot", "xi_consistent_total", sn, None, None, False, "geodesic_cdm", BOUNDS_XI, V_XI, nw=28, nb=320, ns=600, nis=6000)
 
-    # Suite C: Full Consistent Early+Late (+ACT Lensing + RSD7, and +Cluster fb)
+    # Suite C (seeds 229..264): Full Consistent Early+Late (+ACT Lensing + RSD7, and +Cluster fb)
     for sn in [None, "Pantheon+", "DES-Dovekie", "Union3"]:
         k = sn if sn else "NoSN"
         add(f"C1:{k}:lcdm", "lcdm", sn, ALENS_ACT, "eboss7", False, "geodesic_cdm", BOUNDS_BASE, V_BASE)
@@ -1046,7 +1250,7 @@ def main():
         add(f"C2:{k}:w0wa", "w0wa", sn, ALENS_ACT, "eboss7", True, "geodesic_cdm", BOUNDS_W0WA, V_W0WA)
         add(f"C2:{k}:xi_cdm", "xi_consistent_cdm", sn, ALENS_ACT, "eboss7", True, "geodesic_cdm", BOUNDS_XI, V_XI, nw=24, nb=220, ns=440, nis=4000)
 
-    # Suite D: Robustness Matrix on Union3 (reusing C1/C2 LCDM & wCDM where identical!)
+    # Suite D (seeds 265..282): Robustness Matrix on Union3
     d_cfgs = [
         ("PR4_L_R7_fb", ALENS_PR4, "eboss7", True, "geodesic_cdm", False, V_XI, None),
         ("ACTPR4_L_R7_fb", ALENS_ACT_PR4, "eboss7", True, "geodesic_cdm", False, V_XI, None),
@@ -1063,23 +1267,84 @@ def main():
             add(f"D:{rname}:wcdm", "wcdm", "Union3", lens, rsd, fb, pert, BOUNDS_WCDM, V_WCDM)
         add(f"D:{rname}:xi_cdm", "xi_consistent_cdm", "Union3", lens, rsd, fb, pert, BOUNDS_XI, pvol, stable=stable, nw=18, nb=140, ns=280, nis=2800)
 
-    n_workers = min(32, os.cpu_count() or 1)
-    print(f"\n[SUITES A-D] Running {len(jobs)} MCMC + Student-t Bayesian evidence jobs across {n_workers} workers...")
+    # Suite A0 (exact SimpleMC 2607.12283 reproduction: DR1 NoSN/Union3 + all 4 DR2) & Suite A1 (controlled ablation: ONLY ocb & rd -> early)
+    smc_seed = 500
+    for dr, sn in [(1, None), (1, "Union3"), (2, None), (2, "Pantheon+"), (2, "DES-Dovekie"), (2, "Union3")]:
+        k = f"DR{dr}_{sn if sn else 'NoSN'}"
+        smc_seed += 1
+        add(f"A0:{k}:lcdm", "smc_lcdm", sn, None, None, False, "geodesic_cdm", BOUNDS_2607_EX[:3], V_2607_EX_BASE,
+            nw=16, nb=120, ns=280, nis=2500, seed_override=smc_seed, extra_kw={"dr": dr, "rad_xi": False, "bao_bug": True})
+        smc_seed += 1
+        add(f"A0:{k}:xi", "smc_xi_a0", sn, None, None, False, "geodesic_cdm", BOUNDS_2607_EX, V_2607_EX,
+            nw=24, nb=240, ns=560, nis=4000, seed_override=smc_seed, extra_kw={"dr": dr, "rad_xi": False, "bao_bug": True})
+        if dr == 2:
+            smc_seed += 1
+            add(f"A1:{k}:xi", "smc_xi_a1", sn, None, None, False, "geodesic_cdm", BOUNDS_2607_EX, V_2607_EX,
+                nw=28, nb=320, ns=600, nis=5000, seed_override=smc_seed, extra_kw={"dr": 2, "rad_xi": False, "bao_bug": True})
+
+    # Schedule slowest multi-probe jobs first (LPT) without changing any deterministic per-job seeds
+    jobs_sorted = sorted(jobs, key=lambda j: (0 if (j[3] is not None or j[4] is not None) else 1, -j[10] * (j[11] + j[12])))
+    print(f"\n[SUITES A0,A1,B,C,D] Running {len(jobs)} MCMC + Student-t Bayesian evidence jobs across {n_workers} workers...")
     res = {}
     with ProcessPoolExecutor(max_workers=n_workers) as ex:
-        for fut in as_completed([ex.submit(worker_job, j) for j in jobs]):
+        for fut in as_completed([ex.submit(worker_job, j) for j in jobs_sorted]):
             tag, out = fut.result()
             res[tag] = out
 
-    # --- PRINT & ASSERT SUITE A ---
-    print("\n[CHECK 4 — SUITE A] Inconsistent 2607.12283 Reproduction (omega_bc_0 in CMB & r_d)")
-    for k in ["NoSN", "Pantheon+", "DES-Dovekie", "Union3"]:
-        sl, sx = res[f"A:{k}:lcdm"], res[f"A:{k}:xi_inc"]
-        dm, ds, _, _, ppos, pstab = sx["delta"]
+    # --- PRINT & ASSERT SUITE A0 & A1 ---
+    print("\n[CHECK 4a — SUITE A0] SimpleMC Pipeline Reproduction of arXiv:2607.12283 Table 2")
+    print("  (PLK18 + Brieden rd at present-day omega_cb,0; DESIBAOLikelihood cov+=3^2; Eq.(151) no-rad xiIDE; 2607.12283 Table 1 priors)")
+    pub_2607 = {
+        "DR1_NoSN":        (0.676, 0.310, -0.006, 0.032, -1.21),
+        "DR1_Union3":      (0.673, 0.314, -0.031, 0.031, -2.19),
+        "DR2_NoSN":        (0.681, 0.303, -0.022, 0.024, -2.83),
+        "DR2_Pantheon+":   (0.679, 0.306, -0.029, 0.022, -3.77),
+        "DR2_DES-Dovekie": (0.679, 0.307, -0.031, 0.023, -4.14),
+        "DR2_Union3":      (0.679, 0.306, -0.035, 0.023, -4.26),
+    }
+    for k, (phL, pomL, pd_pub, ps_pub, pm_pub) in pub_2607.items():
+        sl, sx = res[f"A0:{k}:lcdm"], res[f"A0:{k}:xi"]
+        dm, ds, _, _, _, _ = sx["delta"]
+        p_neg, p_wpos, p_gt05, p_gt1, _ = sx["doom_fracs"]
+        dchi2 = sx["map_chi2"] - sl["map_chi2"]
+        dmaxlike = 0.5 * dchi2
         lnB = sl["lnZ"] - sx["lnZ"]
-        print(f"  {k:12s}: xi={sx['xi'][0]:.2f}+-{sx['xi'][1]:.2f}, wX={sx['wX'][0]:+.3f}+-{sx['wX'][1]:.3f}, "
-              f"xi+3wX={dm:+.3f}+-{ds:.3f} (P_stab={pstab:.3f}) | dchi2={sx['map_chi2']-sl['map_chi2']:+.2f}, lnB(L/xi)={lnB:+.2f}")
-        assert dm < -0.025 and ds < 0.025 and lnB > 2.5
+        print(f"  {k:15s} | LCDM: h={sl['h'][0]:.3f}+-{sl['h'][1]:.3f} Om={sl['Om0'][0]:.3f}+-{sl['Om0'][1]:.3f} (pub {phL:.3f}, {pomL:.3f})")
+        print(f"                  | xi  : h={sx['h'][0]:.3f}+-{sx['h'][1]:.3f} Om={sx['Om0'][0]:.3f}+-{sx['Om0'][1]:.3f} xi={sx['xi'][0]:.2f}+-{sx['xi'][1]:.2f} wX={sx['wX'][0]:+.3f}+-{sx['wX'][1]:.3f} xi+3wX={dm:+.3f}+-{ds:.3f} (MAP={sx['map_delta']:+.3f}; pub {pd_pub:+.3f}+-{ps_pub:.3f})")
+        print(f"                  | fit : dchi2={dchi2:+.2f}, d(-maxlnL)={dmaxlike:+.2f} (pub {pm_pub:+.2f}), lnB={lnB:+.2f} | doom: P(<0)={p_neg:.3f}, P(0..0.5)={p_wpos:.3f}, P(>0.5)={p_gt05:.3f}, P(>1)={p_gt1:.3f} [R={sx['Rhat']:.3f}]")
+        assert abs(sx["map_delta"] - pd_pub) < 0.005 and abs(ds - ps_pub) < 0.005
+        assert abs(dmaxlike - pm_pub) < 0.20 and abs(sl["h"][0] - phL) < 0.003 and abs(sl["Om0"][0] - pomL) < 0.003
+        if k.startswith("DR2_") and k != "DR2_NoSN":
+            assert p_wpos > 0.75 and p_gt1 < 0.05
+
+    print("\n[CHECK 4b — SUITE A1] Controlled Ablation Inside Reproduced SimpleMC Setup (ONLY omega_cb & rd -> early)")
+    for sn in [None, "Pantheon+", "DES-Dovekie", "Union3"]:
+        k = f"DR2_{sn if sn else 'NoSN'}"
+        sl, s0, s1 = res[f"A0:{k}:lcdm"], res[f"A0:{k}:xi"], res[f"A1:{k}:xi"]
+        dm, ds, c025, c975, ppos, pnegd = s1["delta"]
+        dchi2_L = s1["map_chi2"] - sl["map_chi2"]
+        dchi2_0 = s1["map_chi2"] - s0["map_chi2"]
+        lnB = sl["lnZ"] - s1["lnZ"]
+        print(f"  {k:15s}: Om0={s1['Om0'][0]:.3f}+-{s1['Om0'][1]:.3f}, h={s1['h'][0]:.3f}+-{s1['h'][1]:.3f}, xi={s1['xi'][0]:.2f}+-{s1['xi'][1]:.2f}, wX={s1['wX'][0]:+.3f}+-{s1['wX'][1]:.3f}, "
+              f"xi+3wX={dm:+.2f}+-{ds:.2f} (MAP={s1['map_delta']:+.2f}, P>0={ppos:.4f}) | dchi2_L={dchi2_L:+.2f}, dchi2(A1-A0)={dchi2_0:+.2f}, lnB={lnB:+.2f} [R={s1['Rhat']:.3f}]")
+        assert dm > 0.90 and s1["map_delta"] > 1.20 and ppos > 0.94 and dchi2_0 < -0.50
+
+    print("\n[CHECK 4c — SUITE A2] Step-by-Step MAP Decomposition (Union3 & NoSN: A0 -> A0+rad -> A1 -> A1+rad -> Suite B)")
+    for sn in [None, "Union3"]:
+        k = sn if sn else "NoSN"
+        def min_smc(mod, rad_xi, bao_bug, bounds, x0):
+            lo = np.array([b[0] for b in bounds]); hi = np.array([b[1] for b in bounds])
+            r = optimize.minimize(lambda x: 1e30 if (np.any(x<=lo) or np.any(x>=hi)) else eval_chi2_simplemc(x, mod, sn, 2, rad_xi, bao_bug),
+                                  x0, method="Nelder-Mead", options={"maxiter": 6000, "xatol": 1e-6, "fatol": 1e-6})
+            return r.x, r.fun
+        x_a0, c_a0 = min_smc("smc_xi_a0", False, True, BOUNDS_2607_EX, [0.308, 0.02236, 0.682, 2.80, -0.94])
+        x_a0r, c_a0r = min_smc("smc_xi_a0", True, True, BOUNDS_2607_EX, [0.310, 0.02236, 0.680, 2.75, -0.93])
+        x_a1, c_a1 = min_smc("smc_xi_a1", False, True, BOUNDS_2607_EX, [0.11, 0.02236, 0.668, 3.80, -0.63])
+        x_a1r, c_a1r = min_smc("smc_xi_a1", True, True, BOUNDS_2607_EX, [0.105, 0.02236, 0.665, 3.80, -0.62])
+        x_a1w, c_a1w = min_smc("smc_xi_a1", True, True, BOUNDS_XI, [0.05, 0.02236, 0.658, 4.60, -0.52])
+        sb = res[f"B:{k}:xi_tot"]
+        print(f"  {k:6s}: A0(repro)={x_a0[3]+3*x_a0[4]:+.3f} -> A0+rad={x_a0r[3]+3*x_a0r[4]:+.3f} -> A1(early ocb,rd)={x_a1[3]+3*x_a1[4]:+.3f} "
+              f"-> A1+rad={x_a1r[3]+3*x_a1r[4]:+.3f} -> A1+rad+wide={x_a1w[3]+3*x_a1w[4]:+.3f} -> SuiteB(Tot)={sb['map_delta']:+.3f}")
 
     # --- PRINT & ASSERT SUITE B ---
     print("\n[CHECK 5 — SUITE B] Consistent Early+Late Background-Only (Sign Flip to DM -> DE)")
@@ -1087,11 +1352,12 @@ def main():
         sl, sw, swa = res[f"B:{k}:lcdm"], res[f"B:{k}:wcdm"], res[f"B:{k}:w0wa"]
         for mtag, mk, mname in [("CDM", "xi_cdm", "xi_consistent_cdm"), ("Tot", "xi_tot", "xi_consistent_total")]:
             sx = res[f"B:{k}:{mk}"]
-            dm, ds, c025, c975, ppos, pstab = sx["delta"]
+            dm, ds, c025, c975, ppos, pnegd = sx["delta"]
+            _, _, _, _, pq1 = sx["doom_fracs"]
             dc_l, dc_w = sx["map_chi2"] - sl["map_chi2"], sx["map_chi2"] - sw["map_chi2"]
             lnB_l = sl["lnZ"] - sx["lnZ"]
-            # Predict A_lens and (for CDM) cluster h^{3/2}*Om_b/Om_m at the Suite B MAP optimum
             mp = sx["map_x"]
+            d0_map = -sx["map_delta"] / (3.0 * (1.0 + sx["map_wX"]))
             dm_g, _, Ob_g, Oc_g, H_g, ob_e, obc_e = solve_growth_fast(mp, mname)
             zs_b = z_star_hs(obc_e, ob_e)
             L_b = np.log1p(zs_b)
@@ -1104,14 +1370,14 @@ def main():
                 _, _, Ob08, Oc08, *_ = get_bg_arrays(mp, mname, a08, omega_rad_nu(a08), np.zeros(1))
                 fb_b = mp[2]**1.5 * float(Ob08[0] / (Ob08[0] + Oc08[0]))
                 pred_str = f"Alens={Alens_b:.3f}, fb={fb_b:.3f}"
-                assert fb_b > 0.16, f"Expected inflated baryon fraction at Suite B MAP ({k}): {fb_b}"
+                assert fb_b > 0.16
             else:
                 pred_str = f"Alens={Alens_b:.3f}"
-            assert 0.78 < Alens_b < 0.92, f"Expected suppressed A_lens at Suite B MAP ({k} {mtag}): {Alens_b}"
+            assert 0.78 < Alens_b < 0.92
             print(f"  {k:12s} ({mtag}): Om0={sx['Om0'][0]:.3f}+-{sx['Om0'][1]:.3f}, xi={sx['xi'][0]:.2f}+-{sx['xi'][1]:.2f}, "
-                  f"wX={sx['wX'][0]:+.3f}+-{sx['wX'][1]:.3f}, xi+3wX={dm:+.2f}+-{ds:.2f} (MAP={sx['map_delta']:+.2f}, 95%:[{c025:+.2f},{c975:+.2f}], P>0={ppos:.4f}) | "
+                  f"wX={sx['wX'][0]:+.3f}+-{sx['wX'][1]:.3f}, xi+3wX={dm:+.2f}+-{ds:.2f} (MAP={sx['map_delta']:+.2f}, 95%:[{c025:+.2f},{c975:+.2f}], P>0={ppos:.4f}, d0_MAP={d0_map:+.2f}, P_Q1={pq1:.4f}) | "
                   f"dchi2_L={dc_l:+.2f}, dchi2_w={dc_w:+.2f} ({np.sqrt(max(0,-dc_w)):.2f}s), lnB(L/xi)={lnB_l:+.2f} | {pred_str} [R={sx['Rhat']:.3f}]")
-            assert dm > 1.2 and ppos > 0.97 and np.sqrt(max(0, -dc_w)) > 2.5 and sx["map_delta"] > 1.5
+            assert dm > 1.2 and ppos > 0.97 and np.sqrt(max(0, -dc_w)) > 2.5 and sx["map_delta"] > 1.5 and d0_map < 0.0
 
     # --- PRINT & ASSERT SUITE C ---
     print("\n[CHECK 6 — SUITE C] Full Consistent Early+Late (+ACT Lensing + RSD7 [+Cluster fb])")
@@ -1121,20 +1387,24 @@ def main():
         print(f"  --- {k} (w0waCDM +L+R7+fb: Om0={swa2['Om0'][0]:.3f}, w0={swa2['w0'][0]:+.3f}, wa={swa2['wa'][0]:+.3f}, dchi2_L={swa2['map_chi2']-sl2['map_chi2']:+.2f}, lnB(L/w0wa)={sl2['lnZ']-swa2['lnZ']:+.2f}) ---")
         for prefix, mk, label in [(f"C1:{k}", "xi_cdm", "CDM +L+RSD7"), (f"C1:{k}", "xi_tot", "Tot +L+RSD7"), (f"C2:{k}", "xi_cdm", "CDM +L+R7+fb")]:
             sl, sw, swa, sx = res[f"{prefix}:lcdm"], res[f"{prefix}:wcdm"], res[f"{prefix}:w0wa"], res[f"{prefix}:{mk}"]
-            dm, ds, c025, c975, ppos, pstab = sx["delta"]
+            dm, ds, c025, c975, ppos, _ = sx["delta"]
+            p_neg, p_wpos, p_gt05, p_gt1, pq1 = sx["doom_fracs"]
+            d0_mean = -dm / (3.0 * (1.0 + sx["wX"][0]))
             dc_l = sx["map_chi2"] - sl["map_chi2"]
             dc_w = sx["map_chi2"] - sw["map_chi2"]
             dc_wa = sx["map_chi2"] - swa["map_chi2"]
             nsig = np.sqrt(max(0.0, -dc_w))
             lnB_l, lnB_wa = sl["lnZ"] - sx["lnZ"], swa["lnZ"] - sx["lnZ"]
-            print(f"    {label:13s}: Om0={sx['Om0'][0]:.3f}+-{sx['Om0'][1]:.3f}, h={sx['h'][0]:.3f}+-{sx['h'][1]:.3f}, xi={sx['xi'][0]:.2f}+-{sx['xi'][1]:.2f}, wX={sx['wX'][0]:+.3f}+-{sx['wX'][1]:.3f}, "
+            print(f"    {label:13s}: Om0={sx['Om0'][0]:.3f}+-{sx['Om0'][1]:.3f}, h={sx['h'][0]:.3f}+-{sx['h'][1]:.3f}, xi={sx['xi'][0]:.2f}+-{sx['xi'][1]:.2f}, wX={sx['wX'][0]:+.3f}+-{sx['wX'][1]:.3f} (MAP={sx['map_wX']:+.3f}), "
                   f"xi+3wX={dm:+.3f}+-{ds:.3f} (MAP={sx['map_delta']:+.3f}, 95%:[{c025:+.2f},{c975:+.2f}], P>0={ppos:.3f}) | "
-                  f"dchi2_L={dc_l:+.2f}, dchi2_w={dc_w:+.2f} ({nsig:.2f}s), dchi2_w0wa={dc_wa:+.2f}, lnB(L/xi)={lnB_l:+.2f}, lnB(w0wa/xi)={lnB_wa:+.2f} [R={sx['Rhat']:.3f}]")
+                  f"dchi2_L={dc_l:+.2f}, dchi2_w={dc_w:+.2f} ({nsig:.2f}s), dchi2_w0wa={dc_wa:+.2f}, lnB(L/xi)={lnB_l:+.2f}, lnB(w0wa/xi)={lnB_wa:+.2f} | "
+                  f"d0_mean={d0_mean:+.2f}, P(d0<0)={p_neg:.3f}, P(>0.5)={p_gt05:.3f}, P(>1)={p_gt1:.3f} [R={sx['Rhat']:.3f}]")
             assert c025 < 0.0 < c975, f"Zero must lie inside 95% CI for {k} {label}!"
             assert nsig < 1.6, f"Significance should collapse below 1.6 sigma for {k} {label}!"
-            assert sx["map_delta"] > 0.0, f"MAP xi+3wX should remain positive for {k} {label}!"
             if k != "NoSN":
-                assert dm > 0.0, f"Residual mean should remain positive for {k} {label}!"
+                assert dm > 0.0 and sx["wX"][0] > -1.0 and d0_mean < 0.0
+            else:
+                assert sx["wX"][0] < -1.0
             assert lnB_l > 2.8 and lnB_wa > 3.0 and dc_wa > 6.0
 
     # --- PRINT & ASSERT SUITE D ---
@@ -1143,7 +1413,7 @@ def main():
         sl = res[f"{reuse}:lcdm"] if reuse else res[f"D:{rname}:lcdm"]
         sw = res[f"{reuse}:wcdm"] if reuse else res[f"D:{rname}:wcdm"]
         sx = res[f"D:{rname}:xi_cdm"]
-        dm, ds, c025, c975, ppos, pstab = sx["delta"]
+        dm, ds, c025, c975, ppos, _ = sx["delta"]
         dc_l, dc_w = sx["map_chi2"] - sl["map_chi2"], sx["map_chi2"] - sw["map_chi2"]
         nsig = np.sqrt(max(0.0, -dc_w))
         lnB_l = sl["lnZ"] - sx["lnZ"]

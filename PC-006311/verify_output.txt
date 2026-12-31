@@ -1,33 +1,40 @@
 ==============================================================================
-PC-006311 VERIFICATION SUITE
+PC-006311 VERIFICATION SUITE (REVISED)
 ==============================================================================
 
-[SECTION 1] Theorems 1 & 2: Ditlevsen et al. (2026, rs-9180655) Audit
+[SECTION 1] Theorems 1 & 2: Model-Expected Audit of Ditlevsen et al. (2026)
 ------------------------------------------------------------------------------
-  1A. Fixed-Nuisance Slice vs Joint Fisher Info (Reproducing Table 1 of rs-9180655):
-    beta: Table1 90%-hw=0.2600 vs Strang-slice=0.2532 | CT-FP sqrt(VIF)=  7.96x (VIF=   63.3) | Strang-OPG sqrt(VIF)=  7.92x (VIF=   62.8)
-    A   : Table1 90%-hw=0.0015 vs Strang-slice=0.0015 | CT-FP sqrt(VIF)= 45.09x (VIF= 2033.2) | Strang-OPG sqrt(VIF)= 44.85x (VIF= 2011.8)
-    m   : Table1 90%-hw=0.2450 vs Strang-slice=0.2448 | CT-FP sqrt(VIF)= 86.32x (VIF= 7450.3) | Strang-OPG sqrt(VIF)= 85.94x (VIF= 7386.3)
-    lam0: Table1 90%-hw=0.7400 vs Strang-slice=0.7397 | CT-FP sqrt(VIF)= 36.42x (VIF= 1326.2) | Strang-OPG sqrt(VIF)= 36.46x (VIF= 1329.1)
-    True asymptotic coverage of nominal 66% / 90% slice CI for CO2_c:
-      Exact non-Gaussian CT-FP: 9.5% / 16.4%
-      Discrete monthly Strang:  9.6% / 16.4%
-  1B. Exact Nonlinear Profile-Likelihood Ratio 2*D_KL (Exact Non-Gaussian FP):
-    At Table 1 90% slice bounds (653.4 / 798.7 ppm): slice 2*D_KL = 2.718 / 2.712 (chi2_90=2.706)
-      True profile 2*D_KL at same bounds: 0.0454 / 0.0405 (60x / 67x smaller!)
-    Pure Linear Non-Tipping OU limit (CO2_c -> +inf): 2*D_KL = 2.367 < chi2_90 = 2.706!
-    Valid 66% expected profile CI for CO2_c: [538.1, 2376.5] ppm (Table 1 slice: [677.1, 760.0])
-    Valid 90% expected profile CI for CO2_c: [486.2, +infinity) ppm (Table 1 slice: [653.4, 798.7])
+  1A. Model-Expected 5x5 Discrete Strang Fisher (incl. sigma^2) vs 4x4 CT-FP:
+    beta: Table1 90%-hw=0.2600 vs Strang-slice=0.2534 | Strang-5x5 sqrt(VIF)= 7.90x (VIF=  62.4, 4x4=  62.4) | CT-FP sqrt(VIF)= 7.97x (VIF=  63.5)
+    A   : Table1 90%-hw=0.0015 vs Strang-slice=0.0015 | Strang-5x5 sqrt(VIF)=44.78x (VIF=2005.7, 4x4=2000.9) | CT-FP sqrt(VIF)=45.18x (VIF=2041.0)
+    m   : Table1 90%-hw=0.2450 vs Strang-slice=0.2451 | Strang-5x5 sqrt(VIF)=85.64x (VIF=7334.2, 4x4=7334.1) | CT-FP sqrt(VIF)=86.49x (VIF=7480.3)
+    lam0: Table1 90%-hw=0.7400 vs Strang-slice=0.7401 | Strang-5x5 sqrt(VIF)=36.23x (VIF=1312.6, 4x4=1306.5) | CT-FP sqrt(VIF)=36.49x (VIF=1331.8)
+    sig2: Table1 90%-hw=2.3300 vs Strang-slice=1.2157 | Strang-5x5 sqrt(VIF)= 1.11x (VIF=   1.2, 4x4=   N/A) | CT-FP N/A (fixed in CT)
+    Fisher-inverse Corr(beta, sigma^2) = +0.0045 (near-orthogonal: VIF_beta 5x5=62.42 vs 4x4=62.42)
+    Model-expected asymptotic coverage of nominal 66% / 90% slice CI for CO2_c:
+      5-param discrete Strang: 9.6% / 16.5% | 4-param CT-FP: 9.5% / 16.4%
+  1B. Model-Expected Profile Log-Likelihood Ratio (NOT empirical data CIs):
+    Table 1 90% slice bounds (653.4 / 798.7 ppm):
+      5-param discrete Strang slice 2*dE[ell] = 2.709 / 2.703 (chi2_90=2.706)
+      5-param discrete Strang prof (incl. sigma^2) = 0.0459 / 0.0410 (59x / 66x smaller)
+      4-param CT-FP slice = 2.714 / 2.708 | CT-FP prof = 0.0452 / 0.0404
+    Non-tipping Linear OU limit (CO2_c -> +inf):
+      5-param Strang (sigma^2 profiled): 2*dE[ell] = 2.395 (s2*=22.512) < 2.706
+      4-param Strang (sigma^2 fixed):    2*dE[ell] = 2.396 | CT-FP: 2*D_KL = 2.359
+    Model-expected 66% profile interval for CO2_c:
+      5-param Strang (incl. sigma^2): [538.5, 2332.1] ppm (s2*=22.528, 22.531) | CT-FP: [537.9, 2390.1] ppm
+    Model-expected 90% profile interval for CO2_c:
+      5-param Strang (incl. sigma^2): [486.5, +infinity) ppm (s2*=22.507; fix s2: 486.5) | CT-FP: [485.9, +infinity) ppm
   1C. Theorem 2 — Girsanov KL vs Globally Monostable Cubic Drift (1870-2025):
-    Unshifted (-alpha*eps):            D_KL = 0.8743 nats (2*D_KL = 1.7486)
-    Mean-matched cubic (c3=1e-4 > 0):  D_KL = 0.5916 nats (2*D_KL = 1.1832 < 2.706)
-    Bretagnolle-Huber TV <= 0.6683  =>  Optimal Bayes error >= 16.6%
-  1D. Fokker-Planck Replication of Table 1 Slice vs Valid Profile-Likelihood CIs (<2100 | <2200):
-    SSP1-1.9: MLE= 0.00% | Slice90=[ 0.00%,  0.00%] | Prof66=[ 0.00%,  1.22%] | Prof90=[ 0.00%, 58.56%] (<2200 MLE=  0.0%)
-    SSP1-2.6: MLE= 0.00% | Slice90=[ 0.00%,  0.00%] | Prof66=[ 0.00%, 26.33%] | Prof90=[ 0.00%, 99.76%] (<2200 MLE=  0.0%)
-    SSP2-4.5: MLE= 0.39% | Slice90=[ 0.00%, 13.20%] | Prof66=[ 0.00%,100.00%] | Prof90=[ 0.00%,100.00%] (<2200 MLE= 25.4%)
-    SSP3-7.0: MLE=99.99% | Slice90=[87.42%,100.00%] | Prof66=[ 0.00%,100.00%] | Prof90=[ 0.00%,100.00%] (<2200 MLE=100.0%)
-    SSP5-8.5: MLE=100.00% | Slice90=[100.00%,100.00%] | Prof66=[ 0.00%,100.00%] | Prof90=[ 0.00%,100.00%] (<2200 MLE=100.0%)
+    Unshifted (-alpha*eps):            D_KL = 0.8733 nats (2*D_KL = 1.7467)
+    Mean-matched cubic (c3=1e-4 > 0):  D_KL = 0.5909 nats (2*D_KL = 1.1817 < 2.706)
+    Bretagnolle-Huber TV <= 0.6679  =>  Optimal Bayes error >= 16.6%
+  1D. Fokker-Planck SSP Probabilities: Table 1 Slice vs 5-Param Model-Expected Profile (<2100 | <2200):
+    SSP1-1.9: MLE= 0.00% | Slice90=[ 0.00%,  0.00%] | ExpProf66=[ 0.00%,  1.16%] | ExpProf90=[ 0.00%, 57.65%] (<2200 MLE=  0.0%)
+    SSP1-2.6: MLE= 0.00% | Slice90=[ 0.00%,  0.00%] | ExpProf66=[ 0.00%, 25.60%] | ExpProf90=[ 0.00%, 99.73%] (<2200 MLE=  0.0%)
+    SSP2-4.5: MLE= 0.39% | Slice90=[ 0.00%, 13.20%] | ExpProf66=[ 0.00%,100.00%] | ExpProf90=[ 0.00%,100.00%] (<2200 MLE= 25.4%)
+    SSP3-7.0: MLE=99.99% | Slice90=[87.42%,100.00%] | ExpProf66=[ 0.00%,100.00%] | ExpProf90=[ 0.00%,100.00%] (<2200 MLE=100.0%)
+    SSP5-8.5: MLE=100.00% | Slice90=[100.00%,100.00%] | ExpProf66=[ 0.00%,100.00%] | ExpProf90=[ 0.00%,100.00%] (<2200 MLE=100.0%)
 
 [SECTION 2] CMIP6 24-Model B_surf Emergent Constraint + GrIS Meltwater
 ------------------------------------------------------------------------------
@@ -35,7 +42,7 @@ PC-006311 VERIFICATION SUITE
       LOMOCV B_surf,0: R^2_LOO = 0.798, RMSE = 0.0703 J/kg (raw SD = 0.1599)
       LOMOCV Sign-Change Classification: SSP2-4.5 Acc=87.5% (BSS=+0.464), SSP5-8.5 Acc=91.7% (BSS=+0.384)
       Post-2000 sensitivity kappa_post ~ 1 + AMOC: R^2 = 0.442, slope = +0.0080 J/kg/K/Sv
-  2B. Observational B_surf(2000) Priors: (A) Indirect (F_ovS,AMOC)|B<0 = -0.127±0.074 | (B) SODA3.15.2 = -0.230±0.050 J/kg
+  2B. Observational B_surf(2000) Priors: (A) Indirect (F_ovS,AMOC)|B<0 = -0.127+/-0.074 | (B) SODA3.15.2 = -0.230+/-0.050 J/kg
   2C. Observation-Constrained P(B_surf sign-change onset < 2100) [No GrIS -> +GrIS]:
     SSP1-2.6: (B) SODA3.15.2 =   7.5% ->   9.0% | (A) F_ovS+AMOC EC =  43.1% ->  47.3% | dB_rad=+0.109, dB_GrIS=+0.010 J/kg
     SSP2-4.5: (B) SODA3.15.2 =  44.8% ->  52.6% | (A) F_ovS+AMOC EC =  79.5% ->  84.6% | dB_rad=+0.227, dB_GrIS=+0.022 J/kg
@@ -83,15 +90,28 @@ PC-006311 VERIFICATION SUITE
     CanESM5 x RAPID    | H_GrIS=0.09 Sv (100 yr): P(q<5 Sv) =  0.00%, SD(q) = 1.12 Sv
     MPI x RAPID        | H_GrIS=0.09 Sv (100 yr): P(q<5 Sv) =  0.00%, SD(q) = 2.82 Sv
 
-[SECTION 4] Theorem 4: PlaSim-LSG Onset-vs-Arrival Lag Reconciliation
+[SECTION 4] Theorem 4: Onset-vs-Arrival Inequality & PlaSim-LSG [360, 460] ppm Sensitivity
 ------------------------------------------------------------------------------
-  SSP1-2.6: crosses PlaSim-LSG 460 ppm boundary crisis at year 2040.4 (2100 CO2 = 445.6 ppm)
-  SSP2-4.5: crosses PlaSim-LSG 460 ppm boundary crisis at year 2034.9 (2100 CO2 = 602.8 ppm)
-  SSP4-6.0: crosses PlaSim-LSG 460 ppm boundary crisis at year 2034.6 (2100 CO2 = 668.4 ppm)
-  SSP5-8.5: crosses PlaSim-LSG 460 ppm boundary crisis at year 2031.7 (2100 CO2 = 1135.2 ppm)
-  Constant-CO2 ghost escape times (Cini Table 1): 500 ppm -> 11463 yr; 600 ppm -> 1924 yr
-  SSP5-8.5 post-crisis (t_c=2031.7) transit-lag fit to (2150: 20.5%, 2200: 95.5%):
-    Median arrival lag = 132.7 yr (sigma_ln = 0.140) => OOS P(arr < 2100) = 1.02e-06 (Cini TAMS: 4.10e-5)
+  4A. Model-Free Direct Delay Evidence in Cini et al. (2026) Table 1:
+    Constant-CO2 ghost escape times (150-yr TAMS): 500 ppm (1.3%) -> 11463 yr; 600 ppm (7.5%) -> 1924 yr
+    SSP5-8.5 (<2100): CO2(2100)=1135.2 ppm (exceeds 500 ppm in 2039.7), P_TAMS = 4.10e-05
+    SSP4-6.0 (<2200): CO2(2200)= 783.9 ppm (-351.3 ppm lower), P_TAMS = 3.69e-02 (900x higher)
+    SSP2-4.5 (<2200): CO2(2200)= 643.1 ppm (-492.1 ppm lower), P_TAMS = 2.20e-02 (537x higher)
+    Const 500 ppm (150 yr):                                     P_TAMS = 1.30e-02 (317x higher)
+  4B. Full [360, 460] ppm Crisis-Bracket Sensitivity (2-pt fit to SSP5-8.5 2150=20.5%, 2200=95.5%):
+    CO2_c | t_c(585) | t_c(460) | t_c(245) | Med_LN | P_LN(<2100) [vs Cini] | P_Gam(<2100) [vs Cini] | P_Norm(<2100) | P_Weib(<2100)
+      360 |   1994.4 |   1994.4 |   1994.4 |  170.4 |    7.50e-06 ( 5.5x lo) |     3.61e-05 (1.1x lo) |      4.14e-04 |      6.11e-03
+      380 |   2005.1 |   2005.1 |   2005.1 |  159.7 |    4.92e-06 ( 8.3x lo) |     2.85e-05 (1.4x lo) |      4.14e-04 |      5.56e-03
+      400 |   2015.0 |   2015.0 |   2015.0 |  149.6 |    3.04e-06 (13.5x lo) |     2.19e-05 (1.9x lo) |      4.14e-04 |      5.00e-03
+      420 |   2021.8 |   2022.3 |   2022.1 |  142.8 |    2.06e-06 (19.9x lo) |     1.77e-05 (2.3x lo) |      4.14e-04 |      4.59e-03
+      440 |   2027.1 |   2028.7 |   2028.6 |  137.4 |    1.45e-06 (28.4x lo) |     1.47e-05 (2.8x lo) |      4.14e-04 |      4.26e-03
+      460 |   2031.7 |   2034.6 |   2034.9 |  132.7 |    1.02e-06 (40.3x lo) |     1.22e-05 (3.4x lo) |      4.14e-04 |      3.96e-03
+    SSP1-2.6 crosses [360, 460] ppm in [1994.4, 2040.4] (brief peak 471.0 ppm in 2075, 445.6 ppm in 2100)
+  4C. Quasi-Steady Crisis Hazard h(C)=A*(C-C_c)^gamma Matched to Const 500 & 600 ppm (Zero Transit Lag):
+    C_c=360 ppm (gamma=3.31): SSP5-8.5 P(<2100)= 29.3% ( 7151x Cini), P(<2150)= 99.1%, P(<2200)=100.0% | SSP4-6.0(<2200)=23.7%, SSP2-4.5(<2200)= 8.8%
+    C_c=400 ppm (gamma=2.57): SSP5-8.5 P(<2100)= 21.0% ( 5127x Cini), P(<2150)= 89.0%, P(<2200)= 99.9% | SSP4-6.0(<2200)=20.9%, SSP2-4.5(<2200)= 8.6%
+    C_c=430 ppm (gamma=2.01): SSP5-8.5 P(<2100)= 15.3% ( 3744x Cini), P(<2150)= 68.5%, P(<2200)= 96.3% | SSP4-6.0(<2200)=18.3%, SSP2-4.5(<2200)= 8.4%
+    C_c=460 ppm (gamma=1.42): SSP5-8.5 P(<2100)= 10.3% ( 2514x Cini), P(<2150)= 41.5%, P(<2200)= 72.5% | SSP4-6.0(<2200)=15.3%, SSP2-4.5(<2200)= 8.2%
 
 [SECTION 5] Unified Observation-Constrained SSP Synthesis (<2100)
 ------------------------------------------------------------------------------
@@ -103,5 +123,5 @@ PC-006311 VERIFICATION SUITE
   SSP5-8.5  |  18.9% -  94.3%       |  94.4% -  98.8%       |  18.9% -  98.8%
 
 ==============================================================================
-ALL ASSERTIONS PASSED SUCCESSFULLY. Runtime: 16.13 s
+ALL ASSERTIONS PASSED SUCCESSFULLY. Runtime: 27.39 s
 ==============================================================================

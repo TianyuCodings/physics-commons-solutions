@@ -2,17 +2,21 @@
 PART I: EXACT POINT-PROCESS PREDICTABILITY THEOREMS (THEOREMS 1-4) & MONTE CARLO VERIFICATION
 ====================================================================================================
 [Theorem 1.1] Exact Count-Space Bregman/KL Factorization max error = 4.26e-14 (< 1e-12 PASS)
-[Theorem 1.2] Pointwise sandwich verified on 5000 samples (PASS); extreme-burst (CV=13.4) adiabatic IGPE(n=0.80) = 0.0865 <= ln(1/n) = 0.2231 (PASS)
+[Theorem 1.2] Pointwise sandwich verified on 5000 samples (PASS); extreme-burst (CV=13.4) adiabatic mean-field IGPE(n=0.80) = 0.0865 <= ln(1/n) = 0.2231 (PASS)
 [Theorem 1.3] Exp Volterra max err = 2.19e-07, phi_1d = 0.4736, Mbar_1d^2 = 2.492x; Omori(c=0.005d,p=1.15,n=0.70): Mbar_1d = 1.4875, phi_1d = 0.4463, Mbar_1d^2 = 2.21x (PASS)
-[Cox-Hawkes MC N=129494] CT IGPE=0.00371 (th=0.00353, J=1.255) | 1d IGPE=0.00808 (th=0.00814, J_1d=1.161) | 1d/CT amp=2.18x (th=2.31x)
+[Cox-Hawkes MC N=129494] CT IGPE=0.00371 (th=0.00353, J_stoch=1.255) | 1d IGPE=0.00808 (th=0.00814, J_1d=1.161) | 1d/CT amp=2.18x (Mbar^2*J_1d/J_stoch=2.31x vs Mbar^2=2.492x)
 [Theorem 2.0-2.3] R_obs MC=13.175 (exact 13.333, ac1=+0.0002); 30-seed Riccati MSE=0.7133 (exact 0.7136)
   1d IGPE vs Stat-ETAS: Cat-Kalman=0.00228 (th 0.00220) < Ext-only=0.00333 (th 0.00309) < Fused=0.00379 (th 0.00362)
   Corollary 2.3: 50d Fano MC=28.26 (inf th=36.11); stationary-ETAS bias n=0.70 -> n_eff=0.834
-[Theorem 3] Fault-zone anisotropy KL (a=3.5): MC=0.63745 vs exact ln((a+1/a)/2)=0.63809 (PASS)
+[Theorem 2.2 All-Lag Exact Check] (tau_c=10, Delta=1, gamma_ext=3: R2_filt=0.3333, R2_noncausal=0.5000; max Toeplitz-Schur err=4.33e-06 < 1e-5 PASS):
+  lag=+5: 0.1004(0.1004) | lag=+1: 0.2234(0.2234) | lag=+0: 0.2729(0.2729) | lag=-1: 0.3333(0.3333) | lag=-2: 0.3883(0.3883) | lag=-4: 0.4498(0.4498) | lag=-8: 0.4899(0.4899) | lag=-15: 0.4994(0.4994) | lag=-30: 0.5000(0.5000)
+[Theorem 3] Single isotropic Gaussian KL (a=3.5): MC=0.63745 vs exact ln((a+1/a)/2)=0.63809 (PASS)
+  Isotropic Gaussian mixture along strike (exact quad KL): K=4:0.3755, K=16:4.96e-03, K=32:2.62e-05, K=64:7.43e-10 (< 1e-8 PASS)
 [Theorem 4] Spatial Dilution Paradox (10x mu boost, eps=0.05): exact spatial loss = -0.8309 nats/event (PASS)
+[Spatial Cell Integral] 32-node Gamma-Gaussian erf power-law (q=1.6, d=0.09km on 4km cell) max err vs dblquad = 5.04e-06 (< 1e-5 PASS)
 
 ====================================================================================================
-PART II: STRICT CAUSAL NEXT-DAY MULTI-SWARM CALIFORNIA BENCHMARK (8 OOS EVALUATIONS, 5 REGIONS)
+PART II: STRICT ZERO-LEAKAGE CAUSAL NEXT-DAY CALIFORNIA BENCHMARK (8 OOS EVALUATIONS, 5 REGIONS)
 ====================================================================================================
 [Embedded Real-Data Provenance (Zero Network Calls)]:
   lv_07_25      : n= 3616, sha256_16=b15100cee9ae4b67, src=usgs_longvalley_2007_2025.csv
@@ -30,136 +34,182 @@ PART II: STRICT CAUSAL NEXT-DAY MULTI-SWARM CALIFORNIA BENCHMARK (8 OOS EVALUATI
   gnss_P506     : n= 5738, sha256_16=4a9094c0927dc53c, src=gnss_P506.tenv3
   nwis_11463000 : n= 4019, sha256_16=03199c547328c99e, src=nwis_11463000.json
 
-[System 1: Long Valley Caldera] Train 2007-2013 MLE: n=0.933, mu0=0.1723/d, d0=0.09km, Mbar_1d=1.457, phi_1d=0.098
-  RS-GNSS (RDOM-MWTP dE, 1d lag): r=0.2166/d, Asig'=32.08mm, ta=6.36yr
+[System 1: Long Valley Caldera] Train-only grid 24x24 (cw=2.07km, center=(37.5370,-118.8453), OOS_clipped=3/2676, n_tr=926)
+  Train 2007-2013 MLE (400d): n=0.940 (n400=0.553), mu0=0.1727/d, d0=0.101km, Mbar_1d=1.405, phi_1d=0.084
+  Physics-motivated RS-GNSS (RDOM-MWTP dE, 1d lag): r=0.2269/d, Asig'=36.43mm, ta=7.27yr | Train LRT=+2.56, Delta-AIC=-1.44 (<0: NOT AIC-gated)
+  Alternative RS-GNSS (RDOM U uplift, 1d lag):      r=0.2048/d, Asig'=205.34mm, ta=14.11yr | Train LRT=+1.94, Delta-AIC=-2.06
 
---- System 1a: Long Valley Caldera 2014-2025 (12 yr OOS, 4361d, UNR GNSS 1d lag) ---
-Model                     |  Nfore/Nobs | IGPE_tot | IGPE_cnt | IGPE_spc | IGPE_nbd | IGPA_bin |  p_tot |  p_cnt | Cov95
----------------------------------------------------------------------------------------------------------------
-M0_StaticKDE              | 1598.1/2676 |  -1.7141 |  -0.4626 |  -1.2515 |  -0.1280 |  -0.7934 | 0.0002 | 0.0042 | 0.949
-M1_StatETAS               | 1990.4/2676 |  +0.0000 |  +0.0000 |  +0.0000 |  +0.0000 |  +0.0000 | 1.0000 | 1.0000 | 0.960
-M2a_LMEns_StatSpc         | 2879.0/2676 |  -0.1180 |  +0.0529 |  -0.1709 |  +0.0051 |  -0.0885 | 0.0182 | 0.2010 | 0.963
-M2b_LMEns_2CompCond       | 2879.0/2676 |  +0.0576 |  +0.0529 |  +0.0047 |  +0.0051 |  +0.0060 | 0.1906 | 0.2010 | 0.963
-M3a_Kalman_StatSpc        | 2269.7/2676 |  +0.0212 |  +0.0671 |  -0.0459 |  +0.0115 |  -0.0261 | 0.2976 | 0.0011 | 0.964
-M3_Kalman_2CompCond       | 2269.7/2676 |  +0.0761 |  +0.0671 |  +0.0090 |  +0.0115 |  +0.0087 | 0.0013 | 0.0011 | 0.964
-M4a_ExtRS_GNSS_StatSpc    | 1971.3/2676 |  +0.0180 |  +0.0254 |  -0.0074 |  +0.0097 |  -0.0028 | 0.0001 | 0.0000 | 0.956
-M4b_ExtRS_GNSS_2CompC     | 1971.3/2676 |  +0.0350 |  +0.0254 |  +0.0097 |  +0.0097 |  +0.0075 | 0.0000 | 0.0000 | 0.956
-M5_Fused_RSdE_Kal_2C      | 2279.5/2676 |  +0.0976 |  +0.0873 |  +0.0104 |  +0.0186 |  +0.0105 | 0.0003 | 0.0002 | 0.962
-M5u_Fused_RSU_Kal_2C      | 2096.7/2676 |  +0.0790 |  +0.0702 |  +0.0088 |  +0.0138 |  +0.0111 | 0.0005 | 0.0004 | 0.958
-  >> Paired HAC (M5_Fused_RSdE_Kal_2C vs M3_Kalman_2CompCond): dIGPE_tot=+0.0215 (p=0.0001, VIF=1.11), dIGPE_cnt=+0.0201 (p=0.0000)
+--- System 1a: Long Valley Caldera 2014-2025 (12 yr OOS, 4361d, UNR GNSS 1d lag, exact cell integral) ---
+Model                     |  Nfore/Nobs | IGPE_tot | IGPE_cnt | IGPE_spc | IGPE_nbd | IGPA_bin |  p_tot |  p_cnt |  p_spc | Cov95
+------------------------------------------------------------------------------------------------------------------------
+M0_StaticKDE              | 1598.1/2676 |  -1.5972 |  -0.4378 |  -1.1593 |  -0.1067 |  -0.7542 | 0.0002 | 0.0040 | 0.0001 | 0.949
+M1_StatETAS               | 1878.7/2676 |  +0.0000 |  +0.0000 |  +0.0000 |  +0.0000 |  +0.0000 | 1.0000 | 1.0000 | 1.0000 | 0.959
+M2a_LMEns_StatSpc         | 2811.5/2676 |  -0.0996 |  +0.0790 |  -0.1786 |  +0.0066 |  -0.1006 | 0.0374 | 0.0979 | 0.0043 | 0.963
+M2b_LMEns_2CompCond       | 2811.5/2676 |  +0.0969 |  +0.0790 |  +0.0179 |  +0.0066 |  +0.0075 | 0.0578 | 0.0979 | 0.1657 | 0.963
+M3a_Kalman_StatSpc        | 2185.7/2676 |  +0.0343 |  +0.0825 |  -0.0482 |  +0.0124 |  -0.0349 | 0.1539 | 0.0006 | 0.0012 | 0.963
+M3_Kalman_2CompCond       | 2185.7/2676 |  +0.0976 |  +0.0825 |  +0.0151 |  +0.0124 |  +0.0111 | 0.0003 | 0.0006 | 0.0278 | 0.963
+M4a_ExtRS_GNSS_StatSpc    | 1921.7/2676 |  +0.0191 |  +0.0297 |  -0.0106 |  +0.0096 |  -0.0056 | 0.0000 | 0.0000 | 0.0008 | 0.956
+M4b_ExtRS_GNSS_2CompC     | 1921.7/2676 |  +0.0427 |  +0.0297 |  +0.0130 |  +0.0096 |  +0.0100 | 0.0000 | 0.0000 | 0.0110 | 0.956
+M5_Fused_RSdE_Kal_2C      | 2254.6/2676 |  +0.1229 |  +0.1046 |  +0.0183 |  +0.0188 |  +0.0138 | 0.0001 | 0.0001 | 0.0480 | 0.962
+M5u_Fused_RSU_Kal_2C      | 2082.7/2676 |  +0.1039 |  +0.0891 |  +0.0147 |  +0.0151 |  +0.0130 | 0.0001 | 0.0002 | 0.0224 | 0.958
+  >> Paired HAC (M5_Fused_RSdE_Kal_2C vs M3_Kalman_2CompCond): dIGPE_tot=+0.0253 (p=0.0000, VIF=1.09), dIGPE_cnt=+0.0221 (p=0.0000)
 
 --- System 1b: Long Valley CAUSAL ACTIVE SWARMS (prev7>=5, 991d) ---
-Model                     |  Nfore/Nobs | IGPE_tot | IGPE_cnt | IGPE_spc | IGPE_nbd | IGPA_bin |  p_tot |  p_cnt | Cov95
----------------------------------------------------------------------------------------------------------------
-M0_StaticKDE              |  363.1/1342 |  -2.7442 |  -0.8766 |  -1.8676 |  -0.2350 |  -1.2007 | 0.0021 | 0.0053 | 0.854
-M1_StatETAS               |  748.2/1342 |  +0.0000 |  +0.0000 |  +0.0000 |  +0.0000 |  +0.0000 | 1.0000 | 1.0000 | 0.901
-M2a_LMEns_StatSpc         | 1669.8/1342 |  -0.2080 |  +0.1094 |  -0.3174 |  +0.0159 |  -0.1970 | 0.0345 | 0.1613 | 0.939
-M2b_LMEns_2CompCond       | 1669.8/1342 |  +0.0868 |  +0.1094 |  -0.0226 |  +0.0159 |  -0.0006 | 0.2911 | 0.1613 | 0.939
-M3a_Kalman_StatSpc        |  991.9/1342 |  +0.0410 |  +0.1197 |  -0.0788 |  +0.0167 |  -0.0536 | 0.3129 | 0.0020 | 0.919
-M3_Kalman_2CompCond       |  991.9/1342 |  +0.1236 |  +0.1197 |  +0.0038 |  +0.0167 |  +0.0143 | 0.0050 | 0.0020 | 0.919
-M4a_ExtRS_GNSS_StatSpc    |  779.3/1342 |  +0.0111 |  +0.0197 |  -0.0086 |  +0.0052 |  -0.0063 | 0.0285 | 0.0000 | 0.904
-M4b_ExtRS_GNSS_2CompC     |  779.3/1342 |  +0.0227 |  +0.0197 |  +0.0031 |  +0.0052 |  +0.0038 | 0.0000 | 0.0000 | 0.904
-M5_Fused_RSdE_Kal_2C      | 1042.6/1342 |  +0.1393 |  +0.1364 |  +0.0029 |  +0.0199 |  +0.0142 | 0.0041 | 0.0015 | 0.928
-M5u_Fused_RSU_Kal_2C      |  959.0/1342 |  +0.1240 |  +0.1200 |  +0.0040 |  +0.0178 |  +0.0144 | 0.0035 | 0.0013 | 0.917
-  >> Paired HAC (M5_Fused_RSdE_Kal_2C vs M3_Kalman_2CompCond): dIGPE_tot=+0.0157 (p=0.0055, VIF=1.73), dIGPE_cnt=+0.0167 (p=0.0012)
+Model                     |  Nfore/Nobs | IGPE_tot | IGPE_cnt | IGPE_spc | IGPE_nbd | IGPA_bin |  p_tot |  p_cnt |  p_spc | Cov95
+------------------------------------------------------------------------------------------------------------------------
+M0_StaticKDE              |  363.1/1342 |  -2.5736 |  -0.8295 |  -1.7441 |  -0.1959 |  -1.1532 | 0.0022 | 0.0052 | 0.0017 | 0.854
+M1_StatETAS               |  688.3/1342 |  +0.0000 |  +0.0000 |  +0.0000 |  +0.0000 |  +0.0000 | 1.0000 | 1.0000 | 1.0000 | 0.898
+M2a_LMEns_StatSpc         | 1627.7/1342 |  -0.1755 |  +0.1595 |  -0.3350 |  +0.0184 |  -0.2219 | 0.0633 | 0.0772 | 0.0047 | 0.941
+M2b_LMEns_2CompCond       | 1627.7/1342 |  +0.1524 |  +0.1595 |  -0.0071 |  +0.0184 |  -0.0021 | 0.1065 | 0.0772 | 0.6861 | 0.941
+M3a_Kalman_StatSpc        |  951.3/1342 |  +0.0639 |  +0.1481 |  -0.0842 |  +0.0184 |  -0.0730 | 0.1805 | 0.0011 | 0.0032 | 0.917
+M3_Kalman_2CompCond       |  951.3/1342 |  +0.1573 |  +0.1481 |  +0.0092 |  +0.0184 |  +0.0150 | 0.0016 | 0.0011 | 0.3560 | 0.917
+M4a_ExtRS_GNSS_StatSpc    |  730.8/1342 |  +0.0152 |  +0.0260 |  -0.0108 |  +0.0058 |  -0.0096 | 0.0164 | 0.0000 | 0.0177 | 0.901
+M4b_ExtRS_GNSS_2CompC     |  730.8/1342 |  +0.0307 |  +0.0260 |  +0.0047 |  +0.0058 |  +0.0061 | 0.0000 | 0.0000 | 0.0612 | 0.901
+M5_Fused_RSdE_Kal_2C      | 1018.9/1342 |  +0.1761 |  +0.1680 |  +0.0081 |  +0.0215 |  +0.0148 | 0.0012 | 0.0008 | 0.4728 | 0.926
+M5u_Fused_RSU_Kal_2C      |  942.5/1342 |  +0.1622 |  +0.1533 |  +0.0089 |  +0.0199 |  +0.0152 | 0.0011 | 0.0007 | 0.3771 | 0.917
+  >> Paired HAC (M5_Fused_RSdE_Kal_2C vs M3_Kalman_2CompCond): dIGPE_tot=+0.0188 (p=0.0026, VIF=1.47), dIGPE_cnt=+0.0199 (p=0.0016)
   [CSEP Binary Spatial Calibration (Bayona et al. 2026 Fig. 5)]:
-    M1_StatETAS             : calibration area A = 0.073, frac(zeta>0.05) = 0.950
-    M2a_LMEns_StatSpc       : calibration area A = 0.104, frac(zeta>0.05) = 0.957
-    M3_Kalman_2CompCond     : calibration area A = 0.077, frac(zeta>0.05) = 0.952
-    M4b_ExtRS_GNSS_2CompC   : calibration area A = 0.071, frac(zeta>0.05) = 0.949
-    M5_Fused_RSdE_Kal_2C    : calibration area A = 0.075, frac(zeta>0.05) = 0.949
-  [Long Valley UNR GNSS Operational Latency Sweep (M4a_ExtRS vs M1_StatETAS)]:
-    lag=  0.0d: IGPE_cnt=+0.0277 (p=0.0000), IGPE_nbd=+0.0104
-    lag=  1.0d: IGPE_cnt=+0.0254 (p=0.0000), IGPE_nbd=+0.0097
-    lag=  7.0d: IGPE_cnt=+0.0230 (p=0.0000), IGPE_nbd=+0.0090
-    lag= 30.0d: IGPE_cnt=+0.0264 (p=0.0000), IGPE_nbd=+0.0099
-    lag= 90.0d: IGPE_cnt=+0.0215 (p=0.0000), IGPE_nbd=+0.0084
-    lag=365.0d: IGPE_cnt=+0.0161 (p=0.0000), IGPE_nbd=+0.0062
+    M1_StatETAS             : calibration area A = 0.069, frac(zeta>0.05) = 0.971
+    M2a_LMEns_StatSpc       : calibration area A = 0.104, frac(zeta>0.05) = 0.973
+    M3_Kalman_2CompCond     : calibration area A = 0.057, frac(zeta>0.05) = 0.967
+    M4b_ExtRS_GNSS_2CompC   : calibration area A = 0.059, frac(zeta>0.05) = 0.967
+    M5_Fused_RSdE_Kal_2C    : calibration area A = 0.050, frac(zeta>0.05) = 0.963
+  [Long Valley UNR GNSS Latency Sweep (M4a_ExtRS vs M1_StatETAS; zero yg[0] backward leak)]:
+    (Note: lag=0.0d is a NON-CAUSAL same-day upper bound [UNR .tenv3 averages 00:00-24:00 UTC]; real-time UNR rapid/final adds ~1-2d / ~14d.)
+    lag=  0.0d (n_tr=2557): Fixed-1d-par cnt=+0.0323(p=0.0000,nbd=+0.0103) | Per-lag-refit cnt=+0.0254(p=0.0000,ta=8.6yr) [NON-CAUSAL SAME-DAY UB]
+    lag=  1.0d (n_tr=2557): Fixed-1d-par cnt=+0.0297(p=0.0000,nbd=+0.0096) | Per-lag-refit cnt=+0.0297(p=0.0000,ta=7.3yr)
+    lag=  7.0d (n_tr=2557): Fixed-1d-par cnt=+0.0270(p=0.0000,nbd=+0.0089) | Per-lag-refit cnt=+0.0314(p=0.0000,ta=6.7yr)
+    lag= 30.0d (n_tr=2557): Fixed-1d-par cnt=+0.0310(p=0.0000,nbd=+0.0098) | Per-lag-refit cnt=+0.0295(p=0.0000,ta=7.8yr)
+    lag= 90.0d (n_tr=2524): Fixed-1d-par cnt=+0.0263(p=0.0000,nbd=+0.0085) | Per-lag-refit cnt=+0.0327(p=0.0000,ta=7.1yr)
+    lag=365.0d (n_tr=2249): Fixed-1d-par cnt=+0.0236(p=0.0000,nbd=+0.0073) | Per-lag-refit cnt=-0.3808(p=0.0000,ta=118.9yr)
 
-[System 2: The Geysers] Train 2015-2018 MLE: n=0.258, mu0=0.4307/d, d0=0.14km; NWIS-Hydro beta=+0.071, LRT=+3.61, Delta-AIC=+1.61
+[System 2: The Geysers] Train-only grid 20x20 (cw=0.82km, center=(38.8108,-122.7950), OOS_clipped=24/1184, n_tr=754)
+  Train 2015-2018 MLE (400d): n=0.807 (n400=0.296, p=1.030), mu0=0.3964/d, d0=0.135km
+  NWIS-Hydro 11463000 (2d lag, zero PST/UTC overlap): beta=+0.062, LRT=+2.34, Delta-AIC=+0.34 -> KEPT (AIC-gated)
 
---- System 2: The Geysers 2019-2024 (6 yr OOS, 2191d, USGS NWIS 11463000 1d lag) ---
-Model                     |  Nfore/Nobs | IGPE_tot | IGPE_cnt | IGPE_spc | IGPE_nbd | IGPA_bin |  p_tot |  p_cnt | Cov95
----------------------------------------------------------------------------------------------------------------
-M0_StaticKDE              | 1144.2/1184 |  -0.0255 |  -0.0035 |  -0.0219 |  -0.0023 |  -0.0216 | 0.0044 | 0.3504 | 0.965
-M1_StatETAS               | 1205.2/1184 |  +0.0000 |  +0.0000 |  +0.0000 |  +0.0000 |  +0.0000 | 1.0000 | 1.0000 | 0.967
-M2a_LMEns_StatSpc         | 1214.2/1184 |  -0.0267 |  -0.0257 |  -0.0009 |  -0.0191 |  -0.0009 | 0.0412 | 0.0488 | 0.972
-M2b_LMEns_2CompCond       | 1214.2/1184 |  -0.0132 |  -0.0257 |  +0.0126 |  -0.0191 |  +0.0119 | 0.3814 | 0.0488 | 0.972
-M3a_Kalman_StatSpc        | 1298.3/1184 |  +0.0001 |  +0.0018 |  -0.0018 |  +0.0023 |  -0.0019 | 0.9944 | 0.8211 | 0.977
-M3_Kalman_2CompCond       | 1298.3/1184 |  +0.0140 |  +0.0018 |  +0.0122 |  +0.0023 |  +0.0111 | 0.1912 | 0.8211 | 0.977
-M4a_ExtHydro_StatSpc      | 1132.7/1184 |  +0.0116 |  +0.0112 |  +0.0004 |  +0.0082 |  +0.0004 | 0.0006 | 0.0011 | 0.967
-M5_Fused_HydKal_2C        | 1254.9/1184 |  +0.0205 |  +0.0082 |  +0.0123 |  +0.0068 |  +0.0114 | 0.0624 | 0.3411 | 0.976
-  >> Paired HAC (M4a_ExtHydro_StatSpc vs M2a_LMEns_StatSpc): dIGPE_tot=+0.0382 (p=0.0012, VIF=0.69), dIGPE_cnt=+0.0369 (p=0.0020)
+--- System 2: The Geysers 2019-2024 (6 yr OOS, 2191d, USGS NWIS 11463000 2d lag) ---
+Model                     |  Nfore/Nobs | IGPE_tot | IGPE_cnt | IGPE_spc | IGPE_nbd | IGPA_bin |  p_tot |  p_cnt |  p_spc | Cov95
+------------------------------------------------------------------------------------------------------------------------
+M0_StaticKDE              | 1144.2/1184 |  -0.0458 |  -0.0034 |  -0.0425 |  -0.0022 |  -0.0414 | 0.0001 | 0.4389 | 0.0000 | 0.965
+M1_StatETAS               | 1203.4/1184 |  +0.0000 |  +0.0000 |  +0.0000 |  +0.0000 |  +0.0000 | 1.0000 | 1.0000 | 1.0000 | 0.967
+M2a_LMEns_StatSpc         | 1248.0/1184 |  -0.0301 |  -0.0275 |  -0.0026 |  -0.0192 |  -0.0019 | 0.0123 | 0.0232 | 0.1833 | 0.974
+M2b_LMEns_2CompCond       | 1248.0/1184 |  -0.0219 |  -0.0275 |  +0.0057 |  -0.0192 |  +0.0051 | 0.1259 | 0.0232 | 0.3226 | 0.974
+M3a_Kalman_StatSpc        | 1294.0/1184 |  -0.0031 |  +0.0002 |  -0.0034 |  +0.0012 |  -0.0028 | 0.6586 | 0.9740 | 0.0260 | 0.977
+M3_Kalman_2CompCond       | 1294.0/1184 |  +0.0072 |  +0.0002 |  +0.0069 |  +0.0012 |  +0.0061 | 0.4665 | 0.9740 | 0.1593 | 0.977
+M4a_ExtHydro_StatSpc      | 1144.6/1184 |  +0.0092 |  +0.0091 |  +0.0001 |  +0.0066 |  +0.0002 | 0.0005 | 0.0009 | 0.7907 | 0.968
+M5_Fused_HydKal_2C        | 1257.3/1184 |  +0.0134 |  +0.0058 |  +0.0076 |  +0.0050 |  +0.0067 | 0.1838 | 0.4512 | 0.1180 | 0.976
+  >> Paired HAC (M4a_ExtHydro_StatSpc vs M2a_LMEns_StatSpc): dIGPE_tot=+0.0394 (p=0.0004, VIF=0.68), dIGPE_cnt=+0.0367 (p=0.0011)
+
+[System 3: 2015 San Ramon] Train-only grid 20x20 (cw=0.95km, center=(37.8025,-121.9667), OOS_clipped=0/247, n_tr=280); MLE n=0.940 (n400=0.582), d0=0.213km
 
 --- System 3: 2015 San Ramon Swarm (Llenos & Michael 2019 event; Train 2005-2014) ---
-Model                     |  Nfore/Nobs | IGPE_tot | IGPE_cnt | IGPE_spc | IGPE_nbd | IGPA_bin |  p_tot |  p_cnt | Cov95
----------------------------------------------------------------------------------------------------------------
-M0_StaticKDE              |    4.7/247  |  -6.2352 |  -3.0026 |  -3.2325 |  -0.9804 |  -3.0149 | 0.0528 | 0.0616 | 0.623
-M1_StatETAS               |   70.2/247  |  +0.0000 |  +0.0000 |  +0.0000 |  +0.0000 |  +0.0000 | 1.0000 | 1.0000 | 0.787
-M2a_LMEns_StatSpc         |  192.8/247  |  -0.4191 |  +0.4173 |  -0.8364 |  +0.0057 |  -0.7817 | 0.0356 | 0.1507 | 0.770
-M2b_LMEns_2CompCond       |  192.8/247  |  +0.3053 |  +0.4173 |  -0.1120 |  +0.0057 |  -0.0716 | 0.1651 | 0.1507 | 0.770
-M3a_Kalman_StatSpc        |   72.0/247  |  -0.0022 |  +0.0201 |  -0.0223 |  +0.0027 |  -0.0263 | 0.3648 | 0.0639 | 0.787
-M3_Kalman_2CompCond       |   72.0/247  |  +0.0160 |  +0.0201 |  -0.0041 |  +0.0027 |  -0.0038 | 0.0647 | 0.0639 | 0.787
+Model                     |  Nfore/Nobs | IGPE_tot | IGPE_cnt | IGPE_spc | IGPE_nbd | IGPA_bin |  p_tot |  p_cnt |  p_spc | Cov95
+------------------------------------------------------------------------------------------------------------------------
+M0_StaticKDE              |    4.7/247  |  -6.1739 |  -3.0281 |  -3.1457 |  -0.9805 |  -3.0909 | 0.0518 | 0.0610 | 0.0445 | 0.623
+M1_StatETAS               |   76.0/247  |  +0.0000 |  +0.0000 |  +0.0000 |  +0.0000 |  +0.0000 | 1.0000 | 1.0000 | 1.0000 | 0.787
+M2a_LMEns_StatSpc         |  196.4/247  |  -0.4195 |  +0.3983 |  -0.8178 |  +0.0055 |  -0.7531 | 0.0357 | 0.1576 | 0.0835 | 0.770
+M2b_LMEns_2CompCond       |  196.4/247  |  +0.3621 |  +0.3983 |  -0.0362 |  +0.0055 |  -0.0317 | 0.1540 | 0.1576 | 0.3720 | 0.770
+M3a_Kalman_StatSpc        |   77.6/247  |  -0.0019 |  +0.0172 |  -0.0191 |  +0.0023 |  -0.0231 | 0.3970 | 0.0808 | 0.0735 | 0.787
+M3_Kalman_2CompCond       |   77.6/247  |  +0.0154 |  +0.0172 |  -0.0018 |  +0.0023 |  -0.0017 | 0.0733 | 0.0808 | 0.2810 | 0.787
+
+[System 4: 2025-2026 San Ramon] Train-only grid 20x20 (cw=0.91km, center=(37.7871,-121.9635), OOS_clipped=1/450, n_tr=538); MLE n=0.940 (n400=0.789), d0=0.174km
 
 --- System 4: 2025-2026 San Ramon Swarm (Post-2019 OOS! Train 2005-2015) ---
-Model                     |  Nfore/Nobs | IGPE_tot | IGPE_cnt | IGPE_spc | IGPE_nbd | IGPA_bin |  p_tot |  p_cnt | Cov95
----------------------------------------------------------------------------------------------------------------
-M0_StaticKDE              |   97.2/450  |  -3.8644 |  -1.3858 |  -2.4786 |  -0.4019 |  -2.4895 | 0.0084 | 0.0287 | 0.924
-M1_StatETAS               |  323.1/450  |  +0.0000 |  +0.0000 |  +0.0000 |  +0.0000 |  +0.0000 | 1.0000 | 1.0000 | 0.961
-M2a_LMEns_StatSpc         |  523.5/450  |  -0.4696 |  -0.1467 |  -0.3229 |  -0.0476 |  -0.3837 | 0.0007 | 0.0755 | 0.956
-M2b_LMEns_2CompCond       |  523.5/450  |  -0.1892 |  -0.1467 |  -0.0425 |  -0.0476 |  -0.0455 | 0.0182 | 0.0755 | 0.956
-M3a_Kalman_StatSpc        |  329.9/450  |  -0.0028 |  +0.0119 |  -0.0147 |  +0.0052 |  -0.0144 | 0.4898 | 0.0766 | 0.961
-M3_Kalman_2CompCond       |  329.9/450  |  +0.0143 |  +0.0119 |  +0.0024 |  +0.0052 |  +0.0015 | 0.0587 | 0.0766 | 0.961
+Model                     |  Nfore/Nobs | IGPE_tot | IGPE_cnt | IGPE_spc | IGPE_nbd | IGPA_bin |  p_tot |  p_cnt |  p_spc | Cov95
+------------------------------------------------------------------------------------------------------------------------
+M0_StaticKDE              |   97.2/450  |  -3.9534 |  -1.3986 |  -2.5548 |  -0.5571 |  -2.5558 | 0.0078 | 0.0255 | 0.0043 | 0.924
+M1_StatETAS               |  315.7/450  |  +0.0000 |  +0.0000 |  +0.0000 |  +0.0000 |  +0.0000 | 1.0000 | 1.0000 | 1.0000 | 0.963
+M2a_LMEns_StatSpc         |  508.5/450  |  -0.4577 |  -0.1335 |  -0.3243 |  -0.0514 |  -0.4000 | 0.0008 | 0.0998 | 0.0045 | 0.957
+M2b_LMEns_2CompCond       |  508.5/450  |  -0.1714 |  -0.1335 |  -0.0379 |  -0.0514 |  -0.0450 | 0.0328 | 0.0998 | 0.0239 | 0.957
+M3a_Kalman_StatSpc        |  324.5/450  |  -0.0078 |  +0.0124 |  -0.0202 |  +0.0055 |  -0.0212 | 0.0455 | 0.0918 | 0.0194 | 0.963
+M3_Kalman_2CompCond       |  324.5/450  |  +0.0145 |  +0.0124 |  +0.0021 |  +0.0055 |  +0.0014 | 0.0745 | 0.0918 | 0.1018 | 0.963
 
---- System 5: Cahuilla Fluid Swarm 2017-2019 (Ross et al. 2020; Train 2015-2016) ---
-Model                     |  Nfore/Nobs | IGPE_tot | IGPE_cnt | IGPE_spc | IGPE_nbd | IGPA_bin |  p_tot |  p_cnt | Cov95
----------------------------------------------------------------------------------------------------------------
-M0_StaticKDE              |   34.5/455  |  -3.5981 |  -1.5586 |  -2.0395 |  -1.0251 |  -2.0827 | 0.0000 | 0.0000 | 0.920
-M1_StatETAS               |  171.0/455  |  +0.0000 |  +0.0000 |  +0.0000 |  +0.0000 |  +0.0000 | 1.0000 | 1.0000 | 0.940
-M2a_LMEns_StatSpc         |  495.9/455  |  -0.3921 |  +0.2950 |  -0.6871 |  +0.1213 |  -0.7294 | 0.0000 | 0.0001 | 0.970
-M2b_LMEns_2CompCond       |  495.9/455  |  +0.2133 |  +0.2950 |  -0.0817 |  +0.1213 |  -0.0906 | 0.0017 | 0.0001 | 0.970
-M3a_Kalman_StatSpc        |  175.7/455  |  +0.0010 |  +0.0180 |  -0.0170 |  +0.0101 |  -0.0191 | 0.5386 | 0.0000 | 0.940
-M3_Kalman_2CompCond       |  175.7/455  |  +0.0146 |  +0.0180 |  -0.0033 |  +0.0101 |  -0.0038 | 0.0000 | 0.0000 | 0.940
+[System 5: Cahuilla] Train-only grid 20x20 (cw=0.67km, center=(33.5180,-116.7928), OOS_clipped=2/455, n_tr=23 [small sample!]); MLE n=0.940 (n400=0.439), d0=0.162km
 
-[BSZ Train 2005-2011] MLE n=0.848, mu0=0.0563/d; UNR P506-GNSS monotonic beta=+0.0000, LRT=+0.00, Delta-AIC=-2.00 -> GATED OUT (Theorem 2 negative SNR/latency regime!)
+--- System 5: Cahuilla Fluid Swarm 2017-2019 (Ross et al. 2020; Train 2015-2016, 23 events) ---
+Model                     |  Nfore/Nobs | IGPE_tot | IGPE_cnt | IGPE_spc | IGPE_nbd | IGPA_bin |  p_tot |  p_cnt |  p_spc | Cov95
+------------------------------------------------------------------------------------------------------------------------
+M0_StaticKDE              |   34.5/455  |  -3.4772 |  -1.4400 |  -2.0373 |  -0.7893 |  -2.0553 | 0.0000 | 0.0000 | 0.0000 | 0.920
+M1_StatETAS               |  142.2/455  |  +0.0000 |  +0.0000 |  +0.0000 |  +0.0000 |  +0.0000 | 1.0000 | 1.0000 | 1.0000 | 0.929
+M2a_LMEns_StatSpc         |  484.0/455  |  -0.3856 |  +0.4090 |  -0.7946 |  +0.1220 |  -0.8359 | 0.0000 | 0.0000 | 0.0000 | 0.969
+M2b_LMEns_2CompCond       |  484.0/455  |  +0.3945 |  +0.4090 |  -0.0145 |  +0.1220 |  -0.0165 | 0.0000 | 0.0000 | 0.2838 | 0.969
+M3a_Kalman_StatSpc        |  147.0/455  |  +0.0020 |  +0.0237 |  -0.0218 |  +0.0108 |  -0.0242 | 0.2605 | 0.0000 | 0.0000 | 0.929
+M3_Kalman_2CompCond       |  147.0/455  |  +0.0229 |  +0.0237 |  -0.0008 |  +0.0108 |  -0.0007 | 0.0000 | 0.0000 | 0.2740 | 0.929
 
---- System 6: 2012 Brawley Swarm (Bayona 2026 event; Train 2005-2011) ---
-Model                     |  Nfore/Nobs | IGPE_tot | IGPE_cnt | IGPE_spc | IGPE_nbd | IGPA_bin |  p_tot |  p_cnt | Cov95
----------------------------------------------------------------------------------------------------------------
-M0_StaticKDE              |   16.9/317  |  -2.1407 |  -1.3896 |  -0.7511 |  -0.2486 |  -1.0913 | 0.2459 | 0.2664 | 0.827
-M1_StatETAS               |  203.0/317  |  +0.0000 |  +0.0000 |  +0.0000 |  +0.0000 |  +0.0000 | 1.0000 | 1.0000 | 0.973
-M2a_LMEns_StatSpc         |  202.9/317  |  -0.2541 |  -0.2636 |  +0.0096 |  -0.1955 |  +0.0151 | 0.3026 | 0.3012 | 0.973
-M2b_LMEns_2CompCond       |  202.9/317  |  -0.2502 |  -0.2636 |  +0.0134 |  -0.1955 |  +0.0221 | 0.3038 | 0.3012 | 0.973
-M3a_Kalman_StatSpc        |  207.6/317  |  +0.0122 |  +0.0139 |  -0.0017 |  +0.0127 |  -0.0010 | 0.5033 | 0.4647 | 0.973
-M3_Kalman_2CompCond       |  207.6/317  |  +0.0199 |  +0.0139 |  +0.0059 |  +0.0127 |  +0.0032 | 0.4440 | 0.4647 | 0.973
+[BSZ Train 2005-2011] Exact fixed box [-18,18]x[-22,22]km+5% 20x24 (cw=2.00km, n_tr=575); MLE n=0.894 (n400=0.834), mu0=0.0538/d, d0=0.442km
+  UNR P506-GNSS (2465 operational train days): monotonic beta=+0.0000, LRT=+0.00, Delta-AIC=-2.00 -> GATED OUT (AIC-gated)
 
---- System 7: 2016 Bombay Beach Swarm (Train 2005-2011) ---
-Model                     |  Nfore/Nobs | IGPE_tot | IGPE_cnt | IGPE_spc | IGPE_nbd | IGPA_bin |  p_tot |  p_cnt | Cov95
----------------------------------------------------------------------------------------------------------------
-M0_StaticKDE              |   16.9/139  |  -4.7075 |  -1.5187 |  -3.1888 |  -0.4391 |  -2.5422 | 0.2669 | 0.2723 | 0.880
-M1_StatETAS               |   64.1/139  |  +0.0000 |  +0.0000 |  +0.0000 |  +0.0000 |  +0.0000 | 1.0000 | 1.0000 | 0.933
-M2a_LMEns_StatSpc         |  132.9/139  |  -0.4258 |  +0.2064 |  -0.6322 |  +0.0614 |  -0.7143 | 0.1368 | 0.5759 | 0.920
-M2b_LMEns_2CompCond       |  132.9/139  |  +0.1304 |  +0.2064 |  -0.0759 |  +0.0614 |  -0.1843 | 0.7114 | 0.5759 | 0.920
-M3a_Kalman_StatSpc        |   70.4/139  |  +0.0266 |  +0.0134 |  +0.0132 |  +0.0058 |  +0.0323 | 0.2725 | 0.5890 | 0.947
-M3_Kalman_2CompCond       |   70.4/139  |  +0.0122 |  +0.0134 |  -0.0012 |  +0.0058 |  -0.0040 | 0.6387 | 0.5890 | 0.947
+--- System 6: 2012 Brawley Swarm (Bayona 2026 event; Train 2005-2011) [OOS_clipped=2/317] ---
+Model                     |  Nfore/Nobs | IGPE_tot | IGPE_cnt | IGPE_spc | IGPE_nbd | IGPA_bin |  p_tot |  p_cnt |  p_spc | Cov95
+------------------------------------------------------------------------------------------------------------------------
+M0_StaticKDE              |   16.9/317  |  -2.1524 |  -1.3533 |  -0.7991 |  -0.2319 |  -1.0462 | 0.2510 | 0.2739 | 0.2155 | 0.827
+M1_StatETAS               |  215.6/317  |  +0.0000 |  +0.0000 |  +0.0000 |  +0.0000 |  +0.0000 | 1.0000 | 1.0000 | 1.0000 | 0.960
+M2a_LMEns_StatSpc         |  255.2/317  |  -0.3197 |  -0.2786 |  -0.0411 |  -0.1741 |  -0.0568 | 0.2776 | 0.2846 | 0.3252 | 0.933
+M2b_LMEns_2CompCond       |  255.2/317  |  -0.2650 |  -0.2786 |  +0.0136 |  -0.1741 |  +0.0256 | 0.2875 | 0.2846 | 0.2424 | 0.933
+M3a_Kalman_StatSpc        |  219.8/317  |  +0.0139 |  +0.0148 |  -0.0009 |  +0.0136 |  +0.0035 | 0.4635 | 0.4573 | 0.7635 | 0.960
+M3_Kalman_2CompCond       |  219.8/317  |  +0.0171 |  +0.0148 |  +0.0023 |  +0.0136 |  +0.0032 | 0.4512 | 0.4573 | 0.4122 | 0.960
 
---- System 8: 2020 Westmorland Swarm (Train 2005-2011) ---
-Model                     |  Nfore/Nobs | IGPE_tot | IGPE_cnt | IGPE_spc | IGPE_nbd | IGPA_bin |  p_tot |  p_cnt | Cov95
----------------------------------------------------------------------------------------------------------------
-M0_StaticKDE              |   13.7/440  |  -6.0678 |  -4.0360 |  -2.0318 |  -0.7752 |  -1.5605 | 0.2807 | 0.2825 | 0.820
-M1_StatETAS               |  213.1/440  |  +0.0000 |  +0.0000 |  +0.0000 |  +0.0000 |  +0.0000 | 1.0000 | 1.0000 | 0.902
-M2a_LMEns_StatSpc         |  385.0/440  |  -0.5421 |  -0.4154 |  -0.1267 |  -0.1051 |  -0.2198 | 0.2569 | 0.2575 | 0.902
-M2b_LMEns_2CompCond       |  385.0/440  |  -0.4651 |  -0.4154 |  -0.0497 |  -0.1051 |  -0.0626 | 0.2548 | 0.2575 | 0.902
-M3a_Kalman_StatSpc        |  218.1/440  |  +0.0013 |  +0.0007 |  +0.0006 |  +0.0006 |  -0.0026 | 0.8651 | 0.9099 | 0.869
-M3_Kalman_2CompCond       |  218.1/440  |  +0.0007 |  +0.0007 |  +0.0000 |  +0.0006 |  -0.0006 | 0.9159 | 0.9099 | 0.869
+--- System 7: 2016 Bombay Beach Swarm (Train 2005-2011) [OOS_clipped=0/139] ---
+Model                     |  Nfore/Nobs | IGPE_tot | IGPE_cnt | IGPE_spc | IGPE_nbd | IGPA_bin |  p_tot |  p_cnt |  p_spc | Cov95
+------------------------------------------------------------------------------------------------------------------------
+M0_StaticKDE              |   16.9/139  |  -4.7850 |  -1.5175 |  -3.2675 |  -0.4383 |  -2.6795 | 0.2698 | 0.2729 | 0.2685 | 0.880
+M1_StatETAS               |   68.9/139  |  +0.0000 |  +0.0000 |  +0.0000 |  +0.0000 |  +0.0000 | 1.0000 | 1.0000 | 1.0000 | 0.947
+M2a_LMEns_StatSpc         |  137.3/139  |  -0.4355 |  +0.2109 |  -0.6464 |  +0.0681 |  -0.7465 | 0.1335 | 0.5585 | 0.2388 | 0.920
+M2b_LMEns_2CompCond       |  137.3/139  |  +0.1366 |  +0.2109 |  -0.0743 |  +0.0681 |  -0.1951 | 0.6891 | 0.5585 | 0.0616 | 0.920
+M3a_Kalman_StatSpc        |   74.6/139  |  +0.0253 |  +0.0117 |  +0.0137 |  +0.0056 |  +0.0288 | 0.2738 | 0.6181 | 0.6160 | 0.933
+M3_Kalman_2CompCond       |   74.6/139  |  +0.0112 |  +0.0117 |  -0.0004 |  +0.0056 |  -0.0054 | 0.6233 | 0.6181 | 0.8310 | 0.933
+
+--- System 8: 2020 Westmorland Swarm (Train 2005-2011) [OOS_clipped=0/440] ---
+Model                     |  Nfore/Nobs | IGPE_tot | IGPE_cnt | IGPE_spc | IGPE_nbd | IGPA_bin |  p_tot |  p_cnt |  p_spc | Cov95
+------------------------------------------------------------------------------------------------------------------------
+M0_StaticKDE              |   13.7/440  |  -5.9848 |  -3.9905 |  -1.9942 |  -0.7692 |  -1.4773 | 0.2829 | 0.2848 | 0.2795 | 0.820
+M1_StatETAS               |  228.1/440  |  +0.0000 |  +0.0000 |  +0.0000 |  +0.0000 |  +0.0000 | 1.0000 | 1.0000 | 1.0000 | 0.836
+M2a_LMEns_StatSpc         |  401.4/440  |  -0.5305 |  -0.4035 |  -0.1270 |  -0.0906 |  -0.2148 | 0.2581 | 0.2592 | 0.2546 | 0.836
+M2b_LMEns_2CompCond       |  401.4/440  |  -0.4483 |  -0.4035 |  -0.0448 |  -0.0906 |  -0.0572 | 0.2556 | 0.2592 | 0.2716 | 0.836
+M3a_Kalman_StatSpc        |  232.8/440  |  +0.0023 |  +0.0008 |  +0.0015 |  +0.0008 |  +0.0037 | 0.7598 | 0.8961 | 0.8493 | 0.836
+M3_Kalman_2CompCond       |  232.8/440  |  -0.0001 |  +0.0008 |  -0.0010 |  +0.0008 |  -0.0016 | 0.9832 | 0.8961 | 0.1351 | 0.836
 
 ====================================================================================================
-POOLED CROSS-SWARM SYNTHESIS (8 INDEPENDENT OOS CALIFORNIA EVALUATIONS, ZERO PER-SWARM TUNING)
+POOLED CROSS-SWARM SYNTHESIS (8 INDEPENDENT OOS CALIFORNIA EVALUATIONS)
 ====================================================================================================
 Total OOS target earthquakes: 5908 across 8 independent California swarm evaluations
-  M2a_LMEns_StatSpc   (Llenos-Michael static space): event-weighted IGPE_tot = -0.2063 (0/8 positive)
-  M2b_LMEns_2CompCond (+ Conduit 2-Comp spatial)   : event-weighted IGPE_tot = -0.0068 (spatial rescue = +0.1995)
-  M3_Kalman_2CompCond (Catalog Kalman + 2-Comp)    : event-weighted IGPE_tot = +0.0416 (cnt +0.0350, spc +0.0066; 8/8 positive)
-  M5_BIC/AIC-Gated Fused External + Kalman + 2-Comp: event-weighted IGPE_tot = +0.0526 (8/8 positive)
+  M2a_LMEns_StatSpc     (Llenos-Michael static space): IGPE_tot = -0.2002 (cnt +0.0282, spc -0.2284; 0/8 positive)
+    M2a loss taxonomy: 8/8 spc<0, 4/8 cnt<0 | 4/8 pure spatial dilution, 4/8 both cnt&spc<0, 0/8 pure count loss
+  M2b_LMEns_2CompCond   (+ Conduit 2-Comp spatial)   : IGPE_tot = +0.0276 (spatial rescue = +0.2278; improves spc on 8/8)
+  M3a_Kalman_StatSpc    (Catalog Kalman static space): IGPE_tot = +0.0159 (spc -0.0262; beats M3 on Systems 7-8 Bombay Beach & Westmorland)
+  M3_Kalman_2CompCond   (Catalog Kalman + 2-Comp)    : IGPE_tot = +0.0503 (cnt +0.0421, spc +0.0083; 7/8 positive, beats M3a on 6/8, Westmorland tie -0.0001)
+  M5_StrictAIC          (Uniform AIC gate; LV->M3)   : IGPE_tot = +0.0516 (cnt +0.0432, spc +0.0084; Geysers kept, LV & BSZ gated out)
+  M5_Fused_Hybrid       (LV phys RS-GNSS + AIC GY/BSZ): IGPE_tot = +0.0630 (cnt +0.0532, spc +0.0099; 7/8 positive)
 
-ALL VERIFICATION CHECKS PASSED (elapsed 23.6s).
+====================================================================================================
+PART III: UNCACHED CELL-SIZE STABILITY & DISCRETIZATION AUDIT (STRICT TRAINING-ONLY GRIDS)
+====================================================================================================
+[III.A Long Valley Caldera (100% Uncached Refits, Exact Gamma-erf Cell Integral): Legacy h=max(d0,0.55*cw) vs Physical h=d0]
+ Grid |   cw |    d0 | Leg0.55 ACT(M3/M5) |     Phys d0 FULL M3(p) / M5(p) |      Phys d0 ACT M3(p) / M5(p) |  ACT IGPA(M3/M5)
+------------------------------------------------------------------------------------------------------------------------------
+12x12 | 4.15 | 0.113 | -0.0447 / -0.0633  | +0.0133(0.014) / +0.0202(0.020) | +0.0082(0.237) / +0.0076(0.383) | +0.0153/+0.0153
+14x14 | 3.55 | 0.109 | -0.0390 / -0.0528  | +0.0119(0.027) / +0.0168(0.038) | +0.0077(0.314) / +0.0068(0.459) | +0.0154/+0.0155
+18x18 | 2.76 | 0.105 | -0.0306 / -0.0431  | +0.0136(0.040) / +0.0174(0.069) | +0.0067(0.460) / +0.0050(0.644) | +0.0149/+0.0139
+24x24 | 2.07 | 0.101 | -0.0160 / -0.0239  | +0.0151(0.028) / +0.0183(0.048) | +0.0092(0.356) / +0.0081(0.473) | +0.0150/+0.0148
+36x36 | 1.38 | 0.100 | +0.0002 / -0.0044  | +0.0137(0.054) / +0.0167(0.081) | +0.0072(0.467) / +0.0050(0.662) | +0.0121/+0.0096
+  [Spatial Discretization Cross-Check at Long Valley 24x24 (Exact Gamma-erf vs 15x15 Quadrature vs Cell-Center sub=1)]:
+    Exact Gamma-erf (M1 OOS lls=-10292.1): FULL spc M3=+0.0151(p=0.0278), M5=+0.0183(p=0.0480) | ACT spc M3=+0.0092(p=0.3560,IGPA=+0.0150), M5=+0.0081(p=0.4728,IGPA=+0.0148)
+    15x15 Midpoint  (M1 OOS lls=-10294.7): FULL spc M3=+0.0151(p=0.0279), M5=+0.0183(p=0.0485) | ACT spc M3=+0.0092(p=0.3534,IGPA=+0.0148), M5=+0.0082(p=0.4702,IGPA=+0.0145)
+    Cell-Center 1x1 (M1 OOS lls=-10390.8): FULL spc M3=+0.0185(p=0.0060), M5=+0.0241(p=0.0082) | ACT spc M3=+0.0134(p=0.1574,IGPA=+0.0216), M5=+0.0139(p=0.1974,IGPA=+0.0235)
+
+[III.B Cross-Swarm Cell-Size Stability across All 8 Evaluations (100% Uncached Refits; 0.6x Coarse, 1.0x Base, 1.5x Fine; Exact Gamma-erf, h=d0)]
+Evaluation         |     0.6x cw/M3_tot/M3_spc |     1.0x cw/M3_tot/M3_spc |     1.5x cw/M3_tot/M3_spc |    M5_spc (0.6/1.0/1.5x)
+--------------------------------------------------------------------------------------------------------------------------------
+LongValley_14_25   | 3.55km +0.0865 +0.0119   | 2.07km +0.0976 +0.0151   | 1.38km +0.0971 +0.0137   |  +0.0168/+0.0183/+0.0167
+Geysers_19_24      | 1.36km +0.0119 +0.0123   | 0.82km +0.0072 +0.0069   | 0.54km +0.0046 +0.0044   |  +0.0130/+0.0076/+0.0056
+SanRamon_2015      | 1.59km +0.0149 -0.0022   | 0.95km +0.0154 -0.0018   | 0.64km +0.0152 -0.0020   |       (gated / cat-only)
+SanRamon_25_26     | 1.52km +0.0148 +0.0024   | 0.91km +0.0145 +0.0021   | 0.61km +0.0145 +0.0021   |       (gated / cat-only)
+Cahuilla_17_19     | 1.11km +0.0226 -0.0008   | 0.67km +0.0229 -0.0008   | 0.44km +0.0230 -0.0008   |       (gated / cat-only)
+br_12              | 3.38km +0.0241 +0.0042   | 2.00km +0.0171 +0.0023   | 1.33km +0.0153 +0.0008   |       (gated / cat-only)
+bb_16              | 3.38km +0.0130 -0.0004   | 2.00km +0.0112 -0.0004   | 1.33km +0.0109 -0.0008   |       (gated / cat-only)
+wm_20              | 3.38km +0.0015 -0.0003   | 2.00km -0.0001 -0.0010   | 1.33km -0.0000 -0.0008   |       (gated / cat-only)
+  POOLED [0.6x Coarse]: M2a=-0.1979, M2b=+0.0279, M3=+0.0468(spc=+0.0081), M5_StrictAIC=+0.0480(spc=+0.0082), M5_Hybrid=+0.0617(spc=+0.0104)
+  POOLED [1.0x Base  ]: M2a=-0.2002, M2b=+0.0276, M3=+0.0503(spc=+0.0083), M5_StrictAIC=+0.0516(spc=+0.0084), M5_Hybrid=+0.0630(spc=+0.0099)
+  POOLED [1.5x Fine  ]: M2a=-0.2049, M2b=+0.0242, M3=+0.0495(spc=+0.0071), M5_StrictAIC=+0.0509(spc=+0.0073), M5_Hybrid=+0.0621(spc=+0.0087)
+
+ALL VERIFICATION CHECKS PASSED (elapsed 21.9s).

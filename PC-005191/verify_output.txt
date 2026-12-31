@@ -17,63 +17,100 @@ PART 1: THEOREM 1 — EXACT FIRST-VARIATION SCALE-DEPTH KERNEL VERIFICATION
     HR_NYF_01Sv_vs_Ctrl    (H0=1165m, z_crit=1320m): 200m:+14.9m(+2.6%), 400m:+30.0m(+5.2%), 800m:+61.6m(+10.6%), 1200m:+95.7m(+16.5%), 2000m:-211.8m(-36.5%)
 
 ==============================================================================
-PART 2: THEOREM 2 — CROSS-ISOBATH EDDY VS. GM DIFFUSIVITY REGIME SCALING
+PART 2: BASIN POLYGON / DEPTH ENGINE & LIVE NATIVE-GRID ZENODO INTEGRATION
 ==============================================================================
-  K_eff (quiet WGC baroclinic): 112-600 m^2/s vs K_GM = 600-1000 m^2/s
-  K_eff (Cape Desolation Irminger-Ring hotspot): 600-2000 m^2/s
-
-  Model Class                                     dx60/Ld  dx35/Ld  Regime
-  1 deg + GM (LR-POP / EC-Earth3 / HadGEM3-LL)       6.47     3.03  Regime I (GM-diffusive)
-  1/2 deg + GM (FOCI ORCA05)                         3.29     1.53  Regime I (GM-diffusive)
-  1/4 deg no-GM (HadGEM3-MM / ORCA025)               1.65     0.77  Regime II (eddy-permitting, no GM)
-  1/10 deg no-GM (HR-POP / FOCI-VIKING10)            0.65     0.30  Regime IIb (subpolar marginal, STG resolved)
-  1/12 deg no-GM (EC-Earth3P-VHR / HYCOM 0.08)       0.54     0.25  Regime IIb/III transition
-  1/20-1/24 deg no-GM (VIKING20X / CREG12)           0.29     0.14  Regime III (subpolar eddy-rich)
-[PASS] Scale-separation criterion verified: 1/10 deg resolves STG eddies (dx/Ld=0.30) but is marginal at 60N (0.65); <=1/20 deg resolves 60N (0.29)
+[PASS] Analytic engine checks passed (polygon, depth-overlap partition, spherical areas <1e-4; 13 harmonized polygons)
+[PASS] Live LR-POP native integration (10751 cells, dye_LR_ann_2170.nc & dye_LR-nyf_ann_2170.nc): max dye diff=0.00e+00%, max MLD diff=0.00e+00 m
+[PASS] Live NAHosMIP 1x1 deg integration (5 models x 68x107 cells) completed
 
 ==============================================================================
 PART 3: PAIRED HR-POP (1/10 DEG) VS LR-POP (1 DEG) — ZENODO 20355645
 ==============================================================================
-  Global dye inventories: HR=73630 km^3, LR=72108 km^3, LR-NYF=64516 km^3 (2.5 Sv*yr = 78894 km^3)
+  Archive files: dye_snapshots/dye_HR_ann_0289.nc, dye_snapshots/dye_LR_ann_2170.nc, dye_snapshots/dye_LR-nyf_ann_2170.nc
+  Global dye inventories: HR=73630.7 km^3, LR=73031.6 km^3, LR-NYF=65148.6 km^3 (2.5 Sv*yr = 78894 km^3)
 
-  Basin                    HR%     LR%   HR/LR%  HR_0-200  LR_0-200    NYF%
-  Labrador_deep1500       2.28    3.19   -28.6%      1.02      1.66    3.53
-  Labrador_shelf          0.81    0.76    +6.2%      0.80      0.76    0.72
-  Irminger_deep1500       1.26    1.59   -20.4%      0.45      0.61    1.84
-  Nordic_deep1500         3.20    4.13   -22.6%      1.37      1.59    2.40
-  SPG_45N_GSR            20.49   23.68   -13.5%      8.86     10.23   26.36
-  SPNA_total             27.36   31.17   -12.2%     13.11     14.64   32.55
-  MidAtlBight             3.00    1.96   +53.3%      1.28      0.67    6.10
-  STG_15N_45N            47.99   44.01    +9.0%     21.66     20.42   50.58
-[PASS] POP 3D dye & gateway selectivity verified: Lab shelf/deep +48.8%, STG/SPG 1.62 vs 1.32, OSNAP-Total 1.84x Sv (-13.2% vs -4.0%), Nordic >1200m 5.8x
+  Basin                  A_HR   A_LR    HR%    LR%  HR/LR% HR_0-200 LR_0-200   NYF%
+  Labrador_all          1.291  1.294   3.68   4.91  -25.0%     1.86     2.60   5.43
+  Labrador_deep1500     0.809  0.799   1.99   2.78  -28.5%     0.49     0.80   3.35
+  Labrador_shelf1500    0.482  0.495   1.69   2.13  -20.5%     1.37     1.80   2.08
+  Labrador_deep800      0.887  0.921   2.23   3.27  -31.9%     0.60     1.11   3.85
+  Irminger_all          0.732  0.727   1.43   1.74  -17.9%     0.51     0.61   2.07
+  Irminger_deep1500     0.511  0.479   1.00   1.14  -12.2%     0.22     0.21   1.44
+  Nordic_all            2.490  2.471   3.80   4.53  -16.2%     1.87     1.90   2.82
+  Nordic_deep1500       1.435  1.364   2.05   2.58  -20.8%     0.67     0.80   1.57
+  SPG_45N_GSR           7.533  7.453  20.00  22.88  -12.6%     8.21     9.49  25.63
+  SPNA_total           10.890 10.791  27.34  30.97  -11.7%    12.78    14.38  32.52
+  MidAtlBight           1.697  1.633   3.80   2.41  +57.8%     1.53     0.86   7.32
+  STG_15N_45N          20.960 21.002  46.30  41.91  +10.5%    19.85    18.63  49.64
+    Layer highlights: Lab_deep1500 0-200m=0.49% vs 0.80% (-39.2%); MAB 0-200m=1.53% vs 0.86% (+78.8%)
+    STG 200-1200m=20.41% vs 13.31% (+53.3%, NYF=13.67%); STG >1200m=6.04% vs 9.97% (-39.4%, NYF=29.02%); Nordic_deep1500 >1200m=0.293% vs 0.040% (7.4x, NYF=0.102%, zbar=580 vs 383 m)
+
+  POP March MLD (2080-2099 Melt vs Ref, harmonized polygons):
+  Basin               HR_Ref  HR_dMLD     HR% |  LR_Ref  LR_dMLD     LR%
+  Labrador_all         119.5   -17.78  -14.9% |   110.2   -22.28  -20.2%
+  Labrador_deep1500    165.8   -25.31  -15.3% |   140.7   -27.34  -19.4%
+  Irminger_all         145.7    -9.07   -6.2% |   127.4    -0.84   -0.7%
+  Irminger_deep1500    156.8    -7.02   -4.5% |   138.7    +1.66   +1.2%
+  IcelandBasin         155.3    -6.24   -4.0% |   153.1    -5.42   -3.5%
+  Nordic_all           136.4   -14.42  -10.6% |   240.5    -1.63   -0.7%
+  Nordic_deep1500      147.3   -14.71  -10.0% |   301.9    -2.45   -0.8%
+  SPG_45N_GSR          117.1    -7.09   -6.1% |   103.8    -6.00   -5.8%
+
+  POP Gateways (2080-2099, sigma0): OSNAP-Total HR=-0.91 Sv (-13.2%) vs LR=-0.49 Sv (-4.0%) -> 1.84x (3.33x in %)
+    OSNAP-East: HR=-0.97 Sv (-14.7%) vs LR=+0.26 Sv; GSR: HR=-0.70 Sv (-13.8%) vs LR=+0.12 Sv; OSNAP-West: HR=+0.005 Sv vs LR=-0.24 Sv (-13.6%)
+    26.5N z-space AMOC (2080-2099): HR=-0.587 Sv vs LR=-0.529 Sv (similar across resolutions)
+[PASS] POP 3D dye & gateway verification passed: Lab shelf/deep +11.1% (0.850 vs 0.765), MB STG/SPG 1.645 vs 1.337 (NYF 1.279), STG 200-1200m +53.3%, Nordic >1200m 7.4x
 
 ==============================================================================
-PART 4: EC-EARTH3P-VHR (1/12 DEG) 3-MEMBER BUDGET — ZENODO 15499526/20662548
+PART 4: STANDALONE EC-EARTH3P-VHR (1/12 DEG) 3-MEMBER BUDGET — ZENODO 15499526
 ==============================================================================
-  Forcing = 0.0419 Sv; mid-decade (16.5 yr) cumulative injection = 21817 km^3
-  Basin                      dFWC (km^3)        % Inj     dSSS    dS200
-  Full_cutout_50_85N      +11098+/- 2961 +50.9+/-13.6%   -0.336   -0.168
-  SPG_cutout_50_66N        +6098+/- 2282 +27.9+/-10.5%   -0.122   -0.093
-  Labrador_all             +1642+/-  275  +7.5+/- 1.3%   -0.237   -0.161
-  Labrador_deep_gt1500      +997+/-  237  +4.6+/- 1.1%   -0.165   -0.102
-  Labrador_shelf_lt1500     +646+/-   39  +3.0+/- 0.2%   -0.370   -0.289
-  Irminger_all              +693+/-  184  +3.2+/- 0.8%   -0.145   -0.073
-  Irminger_deep_gt1500      +355+/-  127  +1.6+/- 0.6%   -0.031   -0.026
-  Irminger_shelf_lt1500     +338+/-   84  +1.5+/- 0.4%   -0.418   -0.192
-  Nordic_W_66_80N          +2262+/-  614 +10.4+/- 2.8%   -0.675   -0.289
-  Nordic_W_deep_gt1500      +641+/-  290  +2.9+/- 1.3%   -0.151   -0.101
-  Iceland_Basin            +1021+/-  617  +4.7+/- 2.8%   -0.061   -0.059
-[PASS] EC-Earth3P-VHR verified: Nordic shelf trap=71.6%, Irminger shelf/int SSS=13.6x, Lab share of V500 loss=94.2%, 60.2N(sigma)->26.5N(z) attenuation=2.66x, isopycnal-shift share=37.7%
+  Forcing = 0.0419 Sv; mid-decade (16.5 yr) cumulative injection = 21817 km^3 (S_ref=34.8 psu)
+  Note: Coupled salinity-derived dFWC anomaly (NO coarse twin; NOT compared against POP passive dye).
+  Basin                  Area     dFWC (km^3)         % Inj     dSSS    dS200
+  Full_50_85N           8.292  +11098+/- 2961 +50.9+/-13.6%   -0.336   -0.173
+  SPG_50_GSR            5.418   +5949+/- 2174 +27.3+/-10.0%   -0.125   -0.097
+  Labrador_all          1.295   +1794+/-  283  +8.2+/- 1.3%   -0.245   -0.171
+  Labrador_deep1500     0.792   +1015+/-  241  +4.7+/- 1.1%   -0.163   -0.104
+  Labrador_shelf1500    0.502    +780+/-   43  +3.6+/- 0.2%   -0.373   -0.296
+  Irminger_all          0.731    +641+/-  168  +2.9+/- 0.8%   -0.147   -0.076
+  Irminger_deep1500     0.470    +289+/-  112  +1.3+/- 0.5%   -0.028   -0.023
+  Irminger_shelf1500    0.261    +352+/-   94  +1.6+/- 0.4%   -0.362   -0.178
+  Nordic_W              1.468   +2597+/-  754 +11.9+/- 3.5%   -0.578   -0.262
+  Nordic_W_deep1500     0.710    +716+/-  338  +3.3+/- 1.5%   -0.133   -0.092
+  Nordic_W_shelf1500    0.758   +1881+/-  418  +8.6+/- 1.9%   -0.994   -0.436
+  IcelandBasin          0.790    +986+/-  550  +4.5+/- 2.5%   -0.062   -0.060
+  BaffinBay             0.771   +1135+/-  167  +5.2+/- 0.8%   -0.652   -0.354
+  Vertical layers (km^3): Lab_deep1500 [0-200:475, 200-1200:388, >1200:152]; Irm_deep1500 [0-200:62, 200-1200:162, >1200:64]
+
+  March MLD Labrador_all: 316.9 -> 216.2 m (-100.7+/-17.4 m, -31.8%); Irminger_all: 290.9 -> 276.4 m (-14.5+/-15.9 m, -5.0%)
+    Vex500: Lab 70.24->21.38 (-69.6%) vs SPG 83.12->31.30 (-62.3%, Lab share=94.3%)
+    Vtot500: Lab 223.12->91.01 (-59.2%) vs SPG 363.63->214.96 (-40.9%, Lab share=88.9%)
+  AMOC attenuation: 60.2N(sigma) -1.84+/-0.29 (-10.6%) -> 45N(z) -1.24+/-0.07 (-9.6%) -> 26.5N(z) -0.69+/-0.03 Sv (-4.7%, 2.66x)
+    Full rho-profile (60.2/55/45/33.8/26.5N): -1.84 / -1.64 / -1.38 / -1.05 / -0.28 Sv; z-space 33.8N=-1.40 Sv
+    Fixed-sigma0 peak (60.21N, 1027.5): -2.964 Sv (-19.9%) -> 37.8% isopycnal lightening (1027.42->1027.40)
+[PASS] EC-Earth3P-VHR verified: Nordic shelf trap=72.4%, Irminger shelf/deep SSS=13.0x
 
 ==============================================================================
-PART 5: NAHOSMIP PAIRED MODELS & DE-CONFOUNDED MULTI-MODEL SYNTHESIS
+PART 5: NAHOSMIP PAIRED MODELS & MULTI-MODEL AMOC / DE-CONFOUNDING SYNTHESIS
 ==============================================================================
-  HadGEM3-MM vs LL (g01-hos y91-100): -7.09 Sv (-43.8%) vs -3.08 Sv (-20.3%) -> 2.30x
-    Greenland/Uniform efficiency eta: MM=1.68 vs LL=1.23 (+37.0%); Lab V500 ctrl 9.6x
-  MPI-HR vs LR (g01-hos): y41-50 -20.1% vs -14.8% (1.36x); y91-100 -16.3% vs -11.1% (1.46x)
-  Coupled u03-hos Lab dSSS amplification: HadGEM3-MM/LL=1.88x, MPI-HR/LR=1.56x
-  EC-Earth3P-VHR (1/12 deg) vs EC-Earth3 (1 deg): 26.5N -16.6 vs -7.9 Sv/Sv (2.10x); 60.2N(sigma) -44.0 Sv/Sv
-  De-confounding factors: Atm coupling damping = 2.72x (GM) / 3.07x (eddy); Warming damping = 5.0x (HR) / 5.6x (LR)
-[PASS] All NAHosMIP and de-confounded multi-model assertions passed!
+  Live NAHosMIP u03-hos Labrador_all (y1-10 -> y41-50, harmonized polygon):
+  Model              MLD(y1-10->41-50)         Vex500        Vtot500  dSSS_Lab  dSSS_Irm
+  HadGEM3-GC3-1LL    163.3 ->  49.0 m   18.6->  0.0   76.3->  0.0    -0.977    -0.877
+  HadGEM3-GC3-1MM    375.8 ->  47.8 m  189.6->  0.0  331.8->  0.0    -1.798    -1.487
+  MPI-ESM1-2-LR      608.3 -> 238.4 m  397.4-> 62.7  653.7->194.8    -0.521    -0.643
+  MPI-ESM1-2-HR      493.2 ->  65.8 m  242.0->  0.0  499.1->  0.0    -1.016    -1.032
+  EC-Earth3           51.0 ->  40.4 m    0.0->  0.0    0.0->  0.0    -0.783    -0.225
+
+  Matched-Pair Large-Scale Depth-Space AMOC Weakening (HR vs LR):
+    Forced FOCI (1/10 vs 1/2+GM, y43-62):      -4.60 vs -4.90 Sv (ratio=0.94x, HR slightly weaker)
+    Coupled FOCI (1/10 vs 1/2+GM, y43-62):     -1.50 vs -1.80 Sv (ratio=0.83x); y51-100: -2.30 vs -1.50 Sv (1.53x)
+    Forced POP SSP5-8.5 (1/10 vs 1+GM, 26.5N): -0.587 vs -0.529 Sv (ratio=1.11x, similar within unc.)
+    Forced POP 0.1Sv NYF (26.5N, y21-25):      -2.972 vs -2.517 Sv (ratio=1.18x)
+    Coupled MPI-ESM1-2 (0.4 vs 1.5, g01):      y41-50 -3.33 (-20.1%) vs -2.94 Sv (-14.8%, 1.36x %); y91-100 -2.69 (-16.3%) vs -2.21 Sv (-11.1%, 1.46x %)
+    Coupled HadGEM3 (0.25 vs 1+GM, g01):       y11-20 -2.34 vs -0.70 Sv (3.34x); y91-100 -7.09 (-43.8%) vs -3.08 Sv (-20.3%, 2.30x; eta 1.68 vs 1.23 [+37.0%]; Lab Vex500 10.2x, Vtot500 4.35x)
+  Coupled u03-hos Lab dSSS ratio (y41-50 vs y1-10): HadGEM3-MM/LL=1.84x (Nordic -1.331 vs -0.359), MPI-HR/LR=1.95x
+  Non-matched EC-Earth context: VHR (1/12) -16.6 Sv/Sv @ 26.5N (-44.0 @ 60.2N sigma); EC-Earth3 (1 deg) g01-hos drifts 15.23->16.51->16.85 Sv (no piControl msftyz in archive; hist 2005-2014 = 17.3 Sv not subtracted)
+  De-confounding controls: Atm coupling damping = 2.72x (GM) / 3.07x (eddy); Warming damping @ 26.5N = 5.06x (HR 0.1Sv) / 5.11x (LR-nyf) / 4.76x (LR 0.1Sv)
+[PASS] All NAHosMIP & multi-model synthesis assertions passed!
 
 ALL VERIFICATION CHECKS PASSED WITH EXIT CODE 0.

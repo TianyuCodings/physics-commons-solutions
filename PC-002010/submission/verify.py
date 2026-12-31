@@ -459,6 +459,19 @@ def F_vac_exact(x):
     return float(-z * d)
 
 
+def F_vac_complex(x):
+    """Analytic continuation of vacuum instanton zero-mode form factor F_vac(x = rho*sqrt(p^2))."""
+    if abs(x) <= 1e-10:
+        return 1.0 + 0.0j
+    z = 0.5 * x
+    d = (
+        2.0 * special.iv(1, z) * special.kv(0, z)
+        - 2.0 * special.iv(0, z) * special.kv(1, z)
+        + (2.0 / z) * special.iv(1, z) * special.kv(1, z)
+    )
+    return complex(-z * d)
+
+
 def F_mu_exact(y):
     """
     Exact closed-form T=0, finite-mu_q zero-momentum (p_4=0, vec_p=0) form factor:
@@ -470,6 +483,61 @@ def F_mu_exact(y):
     i0k0 = float(special.i0e(z) * special.k0e(z))
     i1k1 = float(special.i1e(z) * special.k1e(z))
     return 2.0 * z * z * (i0k0 - i1k1) + 2.0 * i1k1
+
+
+def phi_cd_exact(p4, p, mu, rho=1.0):
+    """
+    Exact Carter-Diakonov (hep-ph/9812445 App.) / Schaefer (hep-ph/0201189 App. A)
+    massless finite-mu_q single-instanton zero-mode Fourier components (phi_4, phi_r).
+    """
+    def _f12(z):
+        i0, i1 = special.iv(0, z), special.iv(1, z)
+        k0, k1 = special.kv(0, z), special.kv(1, z)
+        return (i1 * k0 - i0 * k1) / z, (i1 * k1) / (z * z)
+
+    zm = 0.5 * rho * np.sqrt(p4**2 + (p - mu)**2 + 0j)
+    zp = 0.5 * rho * np.sqrt(p4**2 + (p + mu)**2 + 0j)
+    f1m, f2m = _f12(zm)
+    f1p, f2p = _f12(zp)
+    pref = math.pi * rho**2 / (4.0 * p)
+    phi4 = pref * (
+        (p - mu - 1j * p4) * ((2.0 * p4 + 1j * mu) * f1m + 1j * (p - mu - 1j * p4) * f2m)
+        + (p + mu + 1j * p4) * ((2.0 * p4 + 1j * mu) * f1p - 1j * (p + mu + 1j * p4) * f2p)
+    )
+    phir = pref * (
+        (2.0 * p - mu) * (p - mu - 1j * p4) * f1m
+        + (2.0 * p + mu) * (p + mu + 1j * p4) * f1p
+        + (2.0 * (p - mu) * (p - mu - 1j * p4) - (1.0 / p) * (mu + 1j * p4) * (p4**2 + (p - mu)**2)) * f2m
+        + (2.0 * (p + mu) * (p + mu + 1j * p4) + (1.0 / p) * (mu + 1j * p4) * (p4**2 + (p + mu)**2)) * f2p
+    )
+    return complex(phi4), complex(phir)
+
+
+def F_cd_helicity(p4, p, mu, rho=1.0):
+    """
+    Amputated zero-mode helicity eigenvalues F_+, F_- (normalized so F_vac(0) = +1):
+      F_pm = -((p4 + i*mu) -/+ i*p) * (phi_4 +/- i*phi_r) / (2*pi*rho).
+    """
+    phi4, phir = phi_cd_exact(p4, p, mu, rho)
+    Fp = -((p4 + 1j * mu) - 1j * p) * (phi4 + 1j * phir) / (2.0 * math.pi * rho)
+    Fm = -((p4 + 1j * mu) + 1j * p) * (phi4 - 1j * phir) / (2.0 * math.pi * rho)
+    return complex(Fp), complex(Fm)
+
+
+def F_cd_p0_analytic(p4, mu, rho=1.0):
+    """Exact p -> 0 limit of -(p4 + i*mu)*phi_4(p4, p, mu)/(2*pi*rho) for general complex p4."""
+    z0 = 0.5 * rho * np.sqrt(p4**2 + mu**2 + 0j)
+    i0, i1 = special.iv(0, z0), special.iv(1, z0)
+    k0, k1 = special.kv(0, z0), special.kv(1, z0)
+    f1 = (i1 * k0 - i0 * k1) / z0
+    f2 = (i1 * k1) / (z0 * z0)
+    df1 = (2.0 * i0 * k0 - 2.0 * i1 * k1) / z0 - 2.0 * f1 / z0
+    df2 = -f1 / z0 - 4.0 * f2 / z0
+    dz_dp = (rho**2 * mu) / (4.0 * z0)
+    a = mu + 1j * p4
+    term = 2.0 * (2.0 * p4 + 1j * mu) * f1 - 4.0j * a * f2 + 2.0 * dz_dp * (a * (2.0 * p4 + 1j * mu) * df1 - 1j * (a**2) * df2)
+    phi4_0 = (math.pi * rho**2 / 4.0) * term
+    return complex(-(p4 + 1j * mu) * phi4_0 / (2.0 * math.pi * rho))
 
 
 def F_caloron_exact(lam):
@@ -535,12 +603,35 @@ assert abs(ft_005 - fv_005) < 1e-4, f"Small-lam mismatch: {ft_005} vs {fv_005}"
 ft_10 = F_caloron_exact(10.0)
 assert abs(10.0 * ft_10 - c_inf) / c_inf < 2e-2
 
-# Verify F_mu(y) peak and large-y asymptote 3/y
+# Verify F_mu(y) peak, large-y asymptote 3/y, and full (p4, p, mu) kinematic structure
 res_fmu = optimize.minimize_scalar(lambda y: -F_mu_exact(y), bounds=(0.1, 4.0), method="bounded")
 y_fmu_pk = res_fmu.x
 fmu_pk = -res_fmu.fun
 y_fmu_cross1 = optimize.brentq(lambda y: F_mu_exact(y) - 1.0, 1.5, 4.0)
 assert abs(50.0 * F_mu_exact(50.0) - 3.0) < 0.02
+
+# Cross-check Carter-Diakonov / Schaefer general-(p4, p, mu) form factor at key kinematic points:
+y_308_33 = (0.33 / HBARC) * 0.308  # rho=0.33 fm, mu_q=308 MeV -> y = 0.515084
+# (1) Vacuum limit reproduces F_vac(x)
+Fp_vac_check, Fm_vac_check = F_cd_helicity(0.0, 0.5, 0.0, rho=1.0)
+assert abs(Fp_vac_check - F_vac_exact(0.5)) < 1e-12 and abs(Fm_vac_check - F_vac_exact(0.5)) < 1e-12
+# (2) Positive-energy particle light cone p4 = i*(|p| - mu), |p| > 0 (incl. Fermi surface p4=0, |p|=mu): F_+ == 1, F_- != 1
+Fp_fs, Fm_fs = F_cd_helicity(0.0, y_308_33 + 1e-7, y_308_33, rho=1.0)
+assert abs(Fp_fs - 1.0) < 1e-5
+assert abs(Fm_fs - 1.055685) < 1e-4
+for p_lc in [0.1, 0.25, y_308_33, 1.0]:
+    Fp_lc, _ = F_cd_helicity(1j * (p_lc - y_308_33) + 1e-6, p_lc, y_308_33, rho=1.0)
+    assert abs(Fp_lc - 1.0) < 1e-4
+# (3) Prescription II (p4=0, p->0) matches closed-form F_mu(y) and gives F_mu^6 = 1.6161 at rho=0.33 fm, mu=308 MeV
+F_p0_308 = F_cd_p0_analytic(0.0, y_308_33, rho=1.0)
+assert abs(F_p0_308 - F_mu_exact(y_308_33)) < 1e-12
+assert abs(F_mu_exact(y_308_33)**6 - 1.616086) < 1e-5
+# (4) Massless zero mode at iterated momentum-shifted limit lim_{p4->-i*mu} lim_{p->0} equals 1 + (rho*mu)^2/8 != 1 (since mu_c^(m=0)=0)
+for y_test in [0.1, 0.3, y_308_33, 1.0, 2.0]:
+    for eps_dir in (1e-6, -1e-6, 1e-6j, -1e-6j):
+        val_sh = F_cd_p0_analytic(-1j * y_test + eps_dir, y_test, rho=1.0)
+        assert abs(val_sh - (1.0 + y_test**2 / 8.0)) < 1e-5
+F_vac_iy_308 = F_vac_complex(1j * y_308_33)
 
 # Evaluate F_T on a dense grid and spline-integrate I_Mat^(K) cleanly
 lam_nodes = np.concatenate([np.linspace(0.02, 0.4, 8), np.linspace(0.5, 3.5, 22), [4.0, 4.5, 5.0]])
@@ -573,6 +664,12 @@ net_bn_pct = ((I_on_K * D_MSBAR) / (I_on_K_GPY * D_PV) - 1.0) * 100.0
 print(f"F_T(0.05)={ft_005:.6f} vs F_vac(0.05)={fv_005:.6f}; large-lam asymptote c_inf = {c_inf:.8f}")
 print(f"F_T sample values: lam=0.5:{ft_spline(0.5):.6f}, 1.0:{ft_spline(1.0):.6f}, 1.5:{ft_spline(1.5):.6f}, 2.0:{ft_spline(2.0):.6f}")
 print(f"F_mu(y) peak = {fmu_pk:.6f} at y = {y_fmu_pk:.4f}; crosses 1 at y = {y_fmu_cross1:.4f}; asymptote 3/y verified")
+print(f"Carter-Diakonov/Schaefer massless zero mode checks at rho=0.33 fm, mu_q=308 MeV (y={y_308_33:.6f}):")
+print(f"  Fermi surface (p4=0, |p|=mu): F_+ = {Fp_fs.real:.6f} (==1), F_- = {Fm_fs.real:.6f} (!=1)")
+print(f"  Prescr. II (p4=0, p=0)      : F_mu = {F_mu_exact(y_308_33):.6f}, F_mu^6 = {F_mu_exact(y_308_33)**6:.6f} "
+      f"(vs F_vac(iy) = {F_vac_iy_308.real:.6f}{F_vac_iy_308.imag:+.6f}j, |F_vac(iy)|^6 = {abs(F_vac_iy_308)**6:.6f})")
+print(f"  Massless shifted (lim p4->-i*mu of p->0): F_{{m=0}} = 1 + y^2/8 = {1.0 + y_308_33**2/8.0:.6f}, "
+      f"sixth power = {(1.0 + y_308_33**2/8.0)**6:.6f} (mu_c^(m=0) = 0)")
 print(f"On-shell (Prescr. I):  I_on^(K) = {I_on_K:.8f} (lam_pk={lam_pk_on:.4f}, <lam>={lam_mean_on:.4f}), "
       f"I_mu,on^(K) = 40/243 = {I_noA_K:.8f} (y_pk={math.sqrt(13/6):.4f})")
 print(f"Off-shell (Prescr. II): I_Mat^(K) = {I_Mat_K:.8f} (lam_pk={lam_pk_Mat:.4f}, <lam>={lam_mean_Mat:.4f}; "
@@ -628,6 +725,30 @@ print(f"4-loop alpha_s(2 GeV) = {ALPHA_MUR:.6f}, alpha_s(1.5 GeV) = {alpha_s4(1.
       f"Bazavov alpha_s(1.5)=0.336 -> Lambda^(3) = {LAM_BAZ*1e3:.2f} MeV")
 
 
+# Hur-Lee-Min (0909.5515) small-m*rho + Dunne-Hur-Lee-Min (hep-th/0410190 Eq. 2) large-m*rho fermion mass determinant
+ALPHA_HALF = 0.145873
+C4_HLM = -0.382727
+
+
+def S_mass_HLM_DHLM(xms):
+    """
+    Mass-dependent exponent S_mass(m*rho) in exp(-Gamma^F) = (m*rho)*(mu*rho)^(-2/3)*exp(2*alpha(1/2) - S_mass).
+    Uses Hur-Lee-Min (0909.5515) O((m*rho)^4) small-mass expansion (including the +1/2 term in the (m*rho)^2
+    bracket) smoothly matched at x_* = 0.968 onto Dunne-Hur-Lee-Min (hep-th/0410190 Eq. 2) large-mass series.
+    """
+    if xms <= 1e-12:
+        return 0.0
+    lx = math.log(xms)
+    if xms < 0.968:
+        return -(xms**2) * (lx - math.log(2.0) + GAMMA_E + 0.5) - 2.0 * (xms**4) * (
+            -0.25 * lx**2 + 0.5 * (0.5 - GAMMA_E + math.log(2.0)) * lx + C4_HLM
+        )
+    return 2.0 * ALPHA_HALF + lx / 3.0 + 2.0 / (75.0 * xms**2) + 34.0 / (735.0 * xms**4)
+
+
+assert abs(S_mass_HLM_DHLM(0.967999) - S_mass_HLM_DHLM(0.968001)) < 2e-3
+
+
 def K_DIGA_exact(T, mu_q, mu_R=MU_R, kappa=1.0, lam=LAM3, prescription="on_shell",
                  include_ms_mass=False, include_op_RG=True):
     """
@@ -671,11 +792,7 @@ def K_DIGA_exact(T, mu_q, mu_R=MU_R, kappa=1.0, lam=LAM3, prescription="on_shell
         lT = math.pi * rho * T
         S_med = c_deb * rho * rho - (neg_12A_BN(lT) if T > 0.0 else 0.0)
         if include_ms_mass and ms > 0.0:
-            xms = ms * rho
-            if xms < 0.7:
-                S_mass = -(xms**2) * (math.log(xms) + GAMMA_E - math.log(2.0))
-            else:
-                S_mass = 2.0 * (0.145873 + math.log(xms) / 6.0)
+            S_mass = S_mass_HLM_DHLM(ms * rho)
         else:
             S_mass = 0.0
         if prescription == "on_shell":
@@ -877,12 +994,187 @@ for idx_m, mname in [(0, "Sharp cutoff"), (1, "ILM rho^4"), (2, "Gaussian IR")]:
     m90 = optimize.brentq(lambda m: ir_models_mu(m)[idx_m] - 0.9, 0.4, 25.0)
     print(f"  {mname:13s}: 50%/90% DIGA at T = {T50*1e3:5.1f}/{T90*1e3:6.1f} MeV | mu_q = {m50*1e3:4.0f}/{m90*1e3:4.0f} MeV")
 
-# D.4: Silver Blaze & Strange constituent-mass threshold at T=0
-MU_ONSET = 0.308
+# D.4: Silver Blaze theorem (B=0 & momentum-shifted vs. unshifted Prescription II) & Strange threshold at T=0
+MU_ONSET = 0.308  # GeV, (M_N - B_nuc)/3 in physical QCD
+M_Q_GAP = 0.350   # GeV, constituent quark mass gap (> MU_ONSET) for explicit gapped 1PI loop verification
+M_G_IR = 0.500    # GeV, massive neutral exchange (> MU_ONSET, allowing direct unshifted real-q4 quadrature)
+
+
+def _gl_2d_grid(nt, nu, s4, sq):
+    tx, tw = np.polynomial.legendre.leggauss(nt)
+    ux, uw = np.polynomial.legendre.leggauss(nu)
+    t = 0.5 * math.pi * tx
+    wt = 0.5 * math.pi * tw
+    u = 0.25 * math.pi * (ux + 1.0)
+    wu = 0.25 * math.pi * uw
+    q4 = (s4 * np.tan(t))[:, None]
+    dq4 = (s4 / (np.cos(t)**2) * wt)[:, None]
+    q = (sq * np.tan(u))[None, :]
+    dq = (sq / (np.cos(u)**2) * wu)[None, :]
+    return q4, dq4, q, dq
+
+
+def C_B0_gapped(mu, M=M_Q_GAP):
+    """Direct real-q4 quadrature (no variable shift) of B=0 vacuum loop int d^4q/(2pi)^4 [(q4+i*mu)^2+q^2+M^2]^{-3}."""
+    q4, dq4, q, dq = _gl_2d_grid(200, 128, 0.08, 0.30)
+    integrand = (q**2 / (2.0 * math.pi**2)) / (2.0 * math.pi) / ((q4 + 1j * mu)**2 + q**2 + M**2)**3
+    return complex(np.sum(integrand * dq4 * dq))
+
+
+def C_B0_exact_fermisea(mu, M=M_Q_GAP):
+    """Exact analytic q4-residue evaluation of C_B0(mu) for ALL mu >= 0 (including mu > M)."""
+    # Residue at q4 = i*(E - mu) exists in UHP iff E > mu: int_{q_F}^inf q^2 dq/(2pi^2) * 3/(16 E^5)
+    # Using int_{q_F}^inf q^2 dq / (q^2 + M^2)^(5/2) = [ q^3 / (3 M^2 (q^2+M^2)^(3/2)) ]_{q_F}^inf = (1 - (q_F/mu)^3)/(3 M^2)
+    C0 = 1.0 / (32.0 * math.pi**2 * M**2)
+    if mu <= M:
+        return C0
+    qF = math.sqrt(mu**2 - M**2)
+    return C0 * (1.0 - (qF / mu)**3)
+
+
+def I_vertex_gapped_direct(p4, mu, M=M_Q_GAP, mg=M_G_IR):
+    """
+    Direct real-q4 quadrature (no contour shift) of gapped 1-loop vertex diagram:
+      I(p4, 0; mu) = int d^4q/(2pi)^4 [((q4+i*mu)^2+q^2+M^2)^2 * ((q4-p4)^2+q^2+mg^2)]^{-1}.
+    """
+    q4, dq4, q, dq = _gl_2d_grid(160, 96, 0.10, 0.30)
+    denom_q = ((q4 + 1j * mu)**2 + q**2 + M**2)**2
+    denom_g = (q4 - p4)**2 + q**2 + mg**2
+    integrand = (q**2 / (2.0 * math.pi**2)) / (2.0 * math.pi) / (denom_q * denom_g)
+    return complex(np.sum(integrand * dq4 * dq))
+
+
+def I_vertex_gapped_3d(p4, p_mag, mu, M=M_Q_GAP, mg=M_G_IR):
+    """
+    Direct real-q4 quadrature (no contour shift) of gapped 1-loop vertex at nonzero spatial momentum |vec_p|:
+      I(p4, vec_p; mu) = int d^4q/(2pi)^4 [((q4+i*mu)^2+q^2+M^2)^2 * ((q4-p4)^2+(vec_q-vec_p)^2+mg^2)]^{-1}.
+    """
+    tx, tw = np.polynomial.legendre.leggauss(120)
+    ux, uw = np.polynomial.legendre.leggauss(64)
+    cx, cw = np.polynomial.legendre.leggauss(32)
+    t = 0.5 * math.pi * tx
+    wt = 0.5 * math.pi * tw
+    u = 0.25 * math.pi * (ux + 1.0)
+    wu = 0.25 * math.pi * uw
+    q4 = (0.10 * np.tan(t))[:, None, None]
+    dq4 = (0.10 / (np.cos(t)**2) * wt)[:, None, None]
+    q = (0.25 * np.tan(u))[None, :, None]
+    dq = (0.25 / (np.cos(u)**2) * wu)[None, :, None]
+    c = cx[None, None, :]
+    dc = cw[None, None, :]
+    denom_q = ((q4 + 1j * mu)**2 + q**2 + M**2)**2
+    denom_g = (q4 - p4)**2 + q**2 + p_mag**2 - 2.0 * q * p_mag * c + mg**2
+    integrand = (q**2 / (8.0 * math.pi**3)) / (denom_q * denom_g)
+    return complex(np.sum(integrand * dq4 * dq * dc))
+
+
+def verify_chiral_null_tensors_vanish():
+    """Verify SO(4)=SU(2)_L x SU(2)_R vanishing of chiral (qbar_R)^3(q_L)^3 contractions with null tp=(i*mu, mu*n_hat)."""
+    sigE = [-1j * s1, -1j * s2, -1j * s3, I2]
+    sigEb = [1j * s1, 1j * s2, 1j * s3, I2]
+    gE = []
+    for mu_i in range(4):
+        g = np.zeros((4, 4), dtype=complex)
+        g[:2, 2:] = sigE[mu_i]
+        g[2:, :2] = sigEb[mu_i]
+        gE.append(g)
+    sigL = np.zeros((4, 4, 2, 2), dtype=complex)
+    for m in range(4):
+        for n in range(4):
+            sigL[m, n] = 0.5j * (gE[m] @ gE[n] - gE[n] @ gE[m])[:2, :2]
+    n_hat = np.array([0.3, -0.4, math.sqrt(1.0 - 0.25)])
+    tp = np.array([MU_ONSET * n_hat[0], MU_ONSET * n_hat[1], MU_ONSET * n_hat[2], 1j * MU_ONSET])
+    assert abs(np.sum(tp * tp)) < 1e-16
+    t2 = np.max(np.abs(np.einsum("mrab,nrcd,m,n->abcd", sigL, sigL, tp, tp)))
+    t3 = np.max(np.abs(np.einsum("maij,nbkl,abpq,m,n->ijklpq", sigL, sigL, sigL, tp, tp)))
+    eps4 = np.zeros((4, 4, 4, 4))
+    for p in permutations(range(4)):
+        inv = sum(1 for i in range(4) for j in range(i + 1, 4) if p[i] > p[j])
+        eps4[p] = 1.0 if inv % 2 == 0 else -1.0
+    t3e = np.max(np.abs(np.einsum("abcd,amij,bnkl,cdpq,m,n->ijklpq", eps4, sigL, sigL, sigL, tp, tp)))
+    assert max(t2, t3, t3e) < 1e-15
+    return max(t2, t3, t3e)
+
+
+def I_vertex_massless_gluon_analytic(tp4, M=M_Q_GAP):
+    """Exact analytic 1-loop vertex with massless gluon (m_g=0) for shifted frequency tp4 = p4 + i*mu (|Im tp4| < M)."""
+    I0 = 1.0 / (16.0 * math.pi**2 * M**2)
+    if abs(tp4) < 1e-12:
+        return I0
+    # Valid for tp4 = i*w (|w| < M): (1/(16 pi^2 w^2)) ln(M^2/(M^2 - w^2)), i.e. -(1/(16 pi^2 tp4^2)) ln(M^2/(M^2 + tp4^2))
+    return float((-(1.0 / (16.0 * math.pi**2 * tp4**2)) * np.log(M**2 / (M**2 + tp4**2))).real)
+
+
+print(f"\nT=0 Silver Blaze verification (gapped 1PI loop with M_q={M_Q_GAP*1e3:.0f} MeV, m_g={M_G_IR*1e3:.0f} MeV; "
+      f"direct real-q4 quadrature):")
+C0_num = C_B0_gapped(0.0).real
+I0_num = I_vertex_gapped_direct(0.0, 0.0).real
+I0_mg0 = I_vertex_massless_gluon_analytic(0.0)
+for mu_mev in [0, 150, 250, 308]:
+    mu = mu_mev / 1e3
+    c_val = C_B0_gapped(mu)
+    i_sb = I_vertex_gapped_direct(-1j * mu, mu)
+    i_un = I_vertex_gapped_direct(0.0, mu)
+    i_vc = I_vertex_gapped_direct(1j * mu, 0.0)
+    i_mg0_un = I_vertex_massless_gluon_analytic(1j * mu)
+    assert abs(c_val.real / C0_num - 1.0) < 1e-11 and abs(c_val.imag) < 1e-12
+    assert abs(i_sb - I0_num) / abs(I0_num) < 1e-10
+    assert abs(i_un - i_vc) / abs(I0_num) < 1e-10
+    print(f"  mu={mu_mev:3d} MeV: B=0 C(mu)/C(0)={c_val.real/C0_num:.12f} | "
+          f"I_SB(-i*mu;mu)/I0={i_sb.real/I0_num:.12f} | "
+          f"I_unsh(0;mu)/I0={i_un.real/I0_num:.6f} (== I_vac(+i*mu;0)/I0, diff={abs(i_un-i_vc)/abs(I0_num):.1e}) | "
+          f"m_g=0 unsh={i_mg0_un/I0_mg0:.6f}")
+# Verify collinear null Fermi-surface matching (p4=0, |vec_p|=mu_q=308 MeV) directly without contour shift
+# for both m_g = 500 MeV and pion-mass scale m_g = 138 MeV (< mu_q), plus SO(4) chiral null-tensor vanishing:
+null_tensor_max = verify_chiral_null_tensors_vanish()
+I0_500_3d = I_vertex_gapped_3d(0.0, 0.0, 0.0, M_Q_GAP, 0.500)
+Ic_500_3d = I_vertex_gapped_3d(0.0, MU_ONSET, MU_ONSET, M_Q_GAP, 0.500)
+I0_138_3d = I_vertex_gapped_3d(0.0, 0.0, 0.0, M_Q_GAP, 0.138)
+Ic_138_3d = I_vertex_gapped_3d(0.0, MU_ONSET, MU_ONSET, M_Q_GAP, 0.138)
+assert abs(Ic_500_3d / I0_500_3d - 1.0) < 1e-8
+assert abs(Ic_138_3d / I0_138_3d - 1.0) < 1e-8
+print(f"  Collinear null (p4=0, |p|=308 MeV): I_coll/I0 = {Ic_500_3d.real/I0_500_3d.real:.10f} (m_g=500 MeV), "
+      f"{Ic_138_3d.real/I0_138_3d.real:.10f} (m_g=138 MeV < mu_q); SO(4) chiral null-tensor max = {null_tensor_max:.1e}")
+# Verify Fermi-sea departure above M_q = 350 MeV
+C0_an = C_B0_exact_fermisea(0.0)
+print(f"  Above gap M_q=350 MeV: B=0 C(400)/C(0)={C_B0_exact_fermisea(0.400)/C0_an:.4f}, "
+      f"C(500)/C(0)={C_B0_exact_fermisea(0.500)/C0_an:.4f}")
+assert abs(C_B0_exact_fermisea(0.400) / C0_an - 0.8865) < 1e-3
+
+# Quantitative audit of Prescription II & naive Gaussian screening for mu_q <= 308 MeV
+print(f"\nT=0 sub-onset comparison (0 <= mu_q <= {MU_ONSET*1e3:.0f} MeV; fixed rho=0.33 fm):")
+print(f"  {'mu[MeV]':>7s} | {'y=rho*mu':>8s} | {'K_SB/K0':>7s} | {'exp(-3y^2)':>10s} | {'F_mu(y)^6':>9s} | {'prod':>8s} | {'(1+y^2/8)^6':>11s}")
+for mu_mev in [0, 100, 200, 308]:
+    mu = mu_mev / 1e3
+    y = RHO0 * mu
+    deb = math.exp(-3.0 * y**2)
+    f6 = F_mu_exact(y)**6
+    sh6 = (1.0 + y**2 / 8.0)**6
+    print(f"  {mu_mev:7d} | {y:8.5f} | {1.0:7.4f} | {deb:10.6f} | {f6:9.6f} | {deb*f6:8.6f} | {sh6:11.6f}")
+
 drop_30 = 1.0 - math.exp(-3.0 * (0.30 / HBARC * MU_ONSET)**2)
 drop_33 = 1.0 - math.exp(-3.0 * (0.33 / HBARC * MU_ONSET)**2)
-print(f"\nT=0 Silver Blaze (mu_q < {MU_ONSET*1e3:.0f} MeV): naive Gaussian violates plateau by "
-      f"{drop_30*100:.1f}% (rho=0.30 fm) / {drop_33*100:.1f}% (rho=0.33 fm)")
+f6_30 = F_mu_exact(0.30 / HBARC * MU_ONSET)**6
+f6_33 = F_mu_exact(0.33 / HBARC * MU_ONSET)**6
+f6_35 = F_mu_exact(0.35 / HBARC * MU_ONSET)**6
+assert abs(f6_33 - 1.616086) < 1e-5
+assert abs(drop_30 - 0.4820) < 1e-3 and abs(drop_33 - 0.5488) < 1e-3
+
+# Size-integrated averages over vacuum IR distributions calibrated to <rho>_K(0) = 0.33 fm at mu_q = 308 MeV
+I0_sh_v = rho_max_K**14 / 14.0
+I0_4_v = 0.25 * (rho_4_K**14) * math.gamma(3.5)
+I0_G_v = 0.5 * (rho_G_K**14) * math.gamma(7.0)
+avg_f6_sh = integrate.quad(lambda r: (r**13) * (F_mu_exact(r * MU_ONSET)**6), 0.0, rho_max_K, epsrel=1e-10)[0] / I0_sh_v
+avg_pr_sh = integrate.quad(lambda r: (r**13) * math.exp(-3 * (r * MU_ONSET)**2) * (F_mu_exact(r * MU_ONSET)**6), 0.0, rho_max_K, epsrel=1e-10)[0] / I0_sh_v
+avg_f6_4 = integrate.quad(lambda r: (r**13) * math.exp(-(r / rho_4_K)**4) * (F_mu_exact(r * MU_ONSET)**6), 0.0, 5.0 * rho_4_K, epsrel=1e-10)[0] / I0_4_v
+avg_pr_4 = integrate.quad(lambda r: (r**13) * math.exp(-(r / rho_4_K)**4 - 3 * (r * MU_ONSET)**2) * (F_mu_exact(r * MU_ONSET)**6), 0.0, 5.0 * rho_4_K, epsrel=1e-10)[0] / I0_4_v
+avg_f6_G = integrate.quad(lambda r: (r**13) * math.exp(-(r / rho_G_K)**2) * (F_mu_exact(r * MU_ONSET)**6), 0.0, 8.0 * rho_G_K, epsrel=1e-10)[0] / I0_G_v
+avg_pr_G = integrate.quad(lambda r: (r**13) * math.exp(-(r / rho_G_K)**2 - 3 * (r * MU_ONSET)**2) * (F_mu_exact(r * MU_ONSET)**6), 0.0, 8.0 * rho_G_K, epsrel=1e-10)[0] / I0_G_v
+print(f"Naive Gaussian exp(-3*rho^2*mu^2) at 308 MeV drops by {drop_30*100:.1f}% (rho=0.30 fm) / {drop_33*100:.1f}% (rho=0.33 fm)")
+print(f"Massless Prescr. II F_mu^6 at 308 MeV: {f6_30:.4f} (0.30 fm) / {f6_33:.4f} (0.33 fm) / {f6_35:.4f} (0.35 fm)")
+print(f"Size-integrated (<rho>_K=0.33 fm) at 308 MeV: <F_mu^6> = [{avg_f6_sh:.4f}, {avg_f6_4:.4f}, {avg_f6_G:.4f}] | "
+      f"<exp(-3y^2)*F_mu^6> = [{avg_pr_sh:.4f}, {avg_pr_4:.4f}, {avg_pr_G:.4f}] (Sharp / ILM rho^4 / Gauss)")
+
 M_S_CONST = 0.500
 print("Strange constituent-mass threshold (M_s* = 500 MeV) enhancements at T=0:")
 for mu_mev in [350, 500, 600, 750, 1000, 1500]:
