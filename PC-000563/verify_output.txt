@@ -21,6 +21,9 @@ SECTION 2: ZLL FLAVOR-PARITY IDENTITY, KOHN SOFTENING & 1-EXC TDA x(q) DIAGNOSTI
   nu=+3/2 (m=+1): N_FF=2, N_FE=0 (2*N_FF+N_FE=4==m+3) | Kumar25: Pf , Delta=3.60K
   nu=+5/2 (m=+2): N_FF=2, N_FE=1 (2*N_FF+N_FE=5==m+3) | Kumar25: aPf, Delta=1.10K
   nu=+7/2 (m=+3): N_FF=3, N_FE=0 (2*N_FF+N_FE=6==m+3) | Kumar25: Pf , Delta=3.10K
+  Kumar et al. (Nat. Commun. 16, 7255, 2025, Fig. 3D) experimental activation gaps [background only]:
+    Odd-m mean (4 states, 18T) = 2.75 K | Even-m mean (all 3, incl. -3/2 @ 11.2T) = 1.16 K (ratio 2.38x)
+    Even-m mean (2 states @ 18T only) = 1.49 K (ratio 1.86x)
 
   BLG B=18T (eps_hBN=6.6): Kohn identity err=4.44e-16, dE_bare=0.1694Ec, dE_HF(spec)=0.6294Ec, dE_HF(act)=0.4968Ec
     E_exc^irr(q=1.0)=0.1405Ec | E_exc^SC(q=1.0)=0.1333Ec
@@ -39,7 +42,7 @@ SECTION 3A: RAW-FOCK-SPACE SIGN PROOF (N_e=4, N_phi=8)
 ====================================================================================
 SECTION 3B: EXACT N_exc = 0 -> 1 -> 2 -> 3 CONVERGENCE ON N_e=4, N_phi=8 (0,2)
 ====================================================================================
-  N_e=4, N_phi=8 (0,2): |<Pf|aPf>|^2 = 0.0682 (setup 4.1s)
+  N_e=4, N_phi=8 (0,2): |<Pf|aPf>|^2 = 0.0682 (setup 4.2s)
   Isolated spectator GS (eps=6.6): nb<=2 E=-0.027616 w=[0.9549, 0.0, 0.0451] | nb<=3 E=-0.027975 w=[0.9533, 0.0, 0.0462, 0.0004]
   Isolated spectator GS (eps=4.5): nb<=2 E=-0.024375 w=[0.9468, 0.0, 0.0532] | nb<=3 E=-0.024761 w=[0.9445, 0.0, 0.0548, 0.0007]
 
@@ -60,7 +63,7 @@ SECTION 3B: EXACT N_exc = 0 -> 1 -> 2 -> 3 CONVERGENCE ON N_e=4, N_phi=8 (0,2)
     N_FE=1, N_exc<=1 (dim=  157, Herm=1.4e-16): E0=-2.518894, dE=0.00944 | w0=0.773 w1=0.227 | BARE=(0.3539,0.6091) DRESSED=(0.3539,0.6091) RDM=(0.3539,0.6092) COND=(0.4577,0.7877)
     N_FE=1, N_exc<=2 (dim= 2803, Herm=2.7e-17): E0=-2.600476, dE=0.00938 | w0=0.763 w1=0.137 w2=0.099 | BARE=(0.3400,0.6087) DRESSED=(0.3435,0.6126) RDM=(0.3470,0.6195) COND=(0.4454,0.7974)
     N_FE=1, N_exc<=3 (dim=22207, Herm=5.4e-17): E0=-2.620827, dE=0.00919 | w0=0.672 w1=0.203 w2=0.102 w3=0.023 | BARE=(0.2612,0.5647) DRESSED=(0.2658,0.5709) RDM=(0.2682,0.5768) COND=(0.3889,0.8408)
-  (Section 3B complete in 19.9s)
+  (Section 3B complete in 20.0s)
 
 ====================================================================================
 SECTION 4: BLG PLANAR 3-BODY HALDANE PSEUDOPOTENTIALS (m=3,5,6,7,8,9; B=18T)
@@ -92,7 +95,7 @@ SECTION 4: BLG PLANAR 3-BODY HALDANE PSEUDOPOTENTIALS (m=3,5,6,7,8,9; B=18T)
 ====================================================================================
 SECTION 5: UNTRUNCATED 3-BODY FINITE-SIZE SCALING (N_e = 6, 8, 10) & TRUNCATION AUDIT
 ====================================================================================
-  Exact Pf/aPf overlaps (21.6s): Ne=6(3,3)=0.1307, Ne=8(0,4)=0.2684, Ne=8(4,4)=0.5251, Ne=10(0,5)=0.1164, Ne=10(5,5)=0.0080
+  Exact Pf/aPf overlaps (21.2s): Ne=6(3,3)=0.1307, Ne=8(0,4)=0.2684, Ne=8(4,4)=0.5251, Ne=10(0,5)=0.1164, Ne=10(5,5)=0.0080
 
   Truncation convergence sum_{m<=M_max} V_m^(3)*Delta P_m vs UNTRUNCATED (B=18T, Full-BSE-0, eps=4.5, Ne=8 (0,4)):
        M_max |     Odd Ch1 |    Even Ch1 |    Even Ch3 |    Even NET
@@ -123,31 +126,55 @@ SECTION 5: UNTRUNCATED 3-BODY FINITE-SIZE SCALING (N_e = 6, 8, 10) & TRUNCATION 
     TDA-BSE (Pi/2)       | +0.00125(aP) | +0.00068(aP) | +0.00067(aP) | +0.00069(aP) |
 
 ====================================================================================
-SECTION 6: SCREENING-SCHEME, PAIRING-OVERLAP & GAP AUDIT (N_e = 8 & N_e = 10)
+SECTION 6: HALDANE V_m, PH-SPLITTING VS. NON-PAIRED GAPS & FULL-TORUS CFL AUDIT
 ====================================================================================
+  [6A] Exact 2-body Haldane pseudopotentials (GaAs benchmarks & BLG B=18T):
+    GaAs 0LL (CFL): V1=0.44311, V3=0.27695, V5=0.21809 | V1/V3=1.6000, V3/V5=1.2698
+    GaAs 1LL (MR) : V1=0.41542, V3=0.31503, V5=0.23216 | V1/V3=1.3187, V3/V5=1.3569
+    BLG B=18T, eps_hBN=6.6:
+      N_FE=0 (V_RPA^0)     | V1=0.30727, V3=0.21775, V5=0.16437 | V1/V3=1.4111, V3/V5=1.3248
+      HF-RPA (no excitons) | V1=0.24302, V3=0.17998, V5=0.14372 | V1/V3=1.3503, V3/V5=1.2523
+      Full-BSE-0 (w=0)     | V1=0.15671, V3=0.12463, V5=0.10880 | V1/V3=1.2574, V3/V5=1.1455
+      SC-BSE-0 (self-cons) | V1=0.15795, V3=0.12455, V5=0.10935 | V1/V3=1.2682, V3/V5=1.1390
+      Dyn-BSE (w=0.10 Ec)  | V1=0.17980, V3=0.13956, V5=0.11862 | V1/V3=1.2883, V3/V5=1.1765
+      Dyn-BSE (w=0.15 Ec)  | V1=0.20020, V3=0.15253, V5=0.12688 | V1/V3=1.3126, V3/V5=1.2022
+      Dyn-BSE (w=0.20 Ec)  | V1=0.21974, V3=0.16476, V5=0.13443 | V1/V3=1.3337, V3/V5=1.2257
+      TDA-BSE (Pi/2)       | V1=0.20403, V3=0.15720, V5=0.13028 | V1/V3=1.2979, V3/V5=1.2066
+    BLG B=18T, eps_hBN=4.5:
+      N_FE=0 (V_RPA^0)     | V1=0.28226, V3=0.20438, V5=0.15767 | V1/V3=1.3811, V3/V5=1.2962
+      HF-RPA (no excitons) | V1=0.22118, V3=0.16658, V5=0.13524 | V1/V3=1.3278, V3/V5=1.2317
+      Full-BSE-0 (w=0)     | V1=0.12674, V3=0.10318, V5=0.09272 | V1/V3=1.2284, V3/V5=1.1128
+      SC-BSE-0 (self-cons) | V1=0.12828, V3=0.10314, V5=0.09330 | V1/V3=1.2437, V3/V5=1.1055
+      Dyn-BSE (w=0.10 Ec)  | V1=0.16673, V3=0.12997, V5=0.11119 | V1/V3=1.2829, V3/V5=1.1689
+      Dyn-BSE (w=0.15 Ec)  | V1=0.19464, V3=0.14828, V5=0.12328 | V1/V3=1.3127, V3/V5=1.2028
+      Dyn-BSE (w=0.20 Ec)  | V1=0.21672, V3=0.16259, V5=0.13243 | V1/V3=1.3330, V3/V5=1.2277
+      TDA-BSE (Pi/2)       | V1=0.17129, V3=0.13551, V5=0.11545 | V1/V3=1.2641, V3/V5=1.1737
+
+  [6B] Full-Brillouin-zone pairing stability, PH-tunneling dE_PH = E_- - E_+ in (5,5),
+       true intra-sector non-paired gap dE_np(h,h), and global gap dE_glob to lowest CFL sector:
 
   B=18.0T, eps_hBN=6.6 (Ec=36.08meV = 418.7K):
-    N_FE=0 (V_RPA^0)     | N8:ov=(0.972,0.992) g= 8.89K | N10:ov=(0.948,0.961) g=1.57K | Ch1=-0.00079 Ch3=+0.00000 NET=-0.00079 (Pf )
-    HF-RPA (no excitons) | N8:ov=(0.906,0.993) g= 5.07K | N10:ov=(0.923,0.948) g=0.67K | Ch1=-0.00026 Ch3=+0.00010 NET=-0.00015 (Pf )
-    Full-BSE-0 (w=0)     | N8:ov=(0.421,0.067) g= 2.38K | N10:ov=(0.782,0.000) g=0.29K | Ch1=+0.00014 Ch3=+0.00019 NET=+0.00033 (aPf)
-    SC-BSE-0 (self-cons) | N8:ov=(0.391,0.033) g= 3.08K | N10:ov=(0.750,0.000) g=0.59K | Ch1=+0.00015 Ch3=+0.00020 NET=+0.00035 (aPf)
-    Dyn-BSE (w=0.10 Ec)  | N8:ov=(0.578,0.816) g= 1.52K | N10:ov=(0.848,0.666) g=0.42K | Ch1=+0.00007 Ch3=+0.00029 NET=+0.00036 (aPf)
-    Dyn-BSE (w=0.15 Ec)  | N8:ov=(0.711,0.974) g= 2.95K | N10:ov=(0.882,0.707) g=0.04K | Ch1=-0.00001 Ch3=+0.00037 NET=+0.00035 (aPf)
-    Dyn-BSE (w=0.20 Ec)  | N8:ov=(0.812,0.989) g= 3.91K | N10:ov=(0.903,0.936) g=0.30K | Ch1=-0.00012 Ch3=+0.00042 NET=+0.00030 (aPf)
-    TDA-BSE (Pi/2)       | N8:ov=(0.779,0.977) g= 2.96K | N10:ov=(0.895,0.938) g=0.04K | Ch1=-0.00001 Ch3=+0.00069 NET=+0.00068 (aPf)
-    -> N_e=8 odd/even gap ratio: TDA-BSE=3.00x, Dyn-BSE(0.15Ec)=3.02x (Kumar25 exp mean: 2.30x)
+    N_FE=0 (V_RPA^0)     | N8:ov=(0.972,0.992) dEnp=+8.89K dEgl=+0.64K(1, 1)(CFL=0.967) | N10:ov=(0.948,0.961) dE_PH=+1.57K dEnp=+9.42K(CFL=0.949) dEgl=+2.10K(0, 2)(CFL=0.922) | N6:dEnp=+12.04K | N8:NET=-0.00079(Pf )
+    HF-RPA (no excitons) | N8:ov=(0.906,0.993) dEnp=+5.07K dEgl=-1.36K(1, 1)(CFL=0.986) | N10:ov=(0.923,0.948) dE_PH=+0.67K dEnp=+4.59K(CFL=0.980) dEgl=+0.70K(0, 2)(CFL=0.962) | N6:dEnp=+4.98K | N8:NET=-0.00015(Pf )
+    Full-BSE-0 (w=0)     | N8:ov=(0.421,0.067) dEnp=-2.38K dEgl=-1.38K(1, 1)(CFL=0.988) | N10:ov=(0.782,0.000) dE_PH=-0.86K dEnp=-0.29K(CFL=0.974) dEgl=-1.08K(0, 2)(CFL=0.990) | N6:dEnp=-2.94K | N8:NET=+0.00033(aPf)
+    SC-BSE-0 (self-cons) | N8:ov=(0.391,0.033) dEnp=-3.08K dEgl=-1.33K(1, 1)(CFL=0.987) | N10:ov=(0.750,0.000) dE_PH=-1.15K dEnp=-0.59K(CFL=0.969) dEgl=-1.47K(0, 2)(CFL=0.984) | N6:dEnp=-3.88K | N8:NET=+0.00035(aPf)
+    Dyn-BSE (w=0.10 Ec)  | N8:ov=(0.578,0.816) dEnp=+1.52K dEgl=-1.80K(1, 1)(CFL=0.996) | N10:ov=(0.848,0.666) dE_PH=-0.42K dEnp=+0.63K(CFL=0.985) dEgl=-0.70K(0, 2)(CFL=0.993) | N6:dEnp=-1.21K | N8:NET=+0.00036(aPf)
+    Dyn-BSE (w=0.15 Ec)  | N8:ov=(0.711,0.974) dEnp=+2.95K dEgl=-1.93K(1, 1)(CFL=0.996) | N10:ov=(0.882,0.707) dE_PH=-0.04K dEnp=+1.56K(CFL=0.988) dEgl=-0.32K(0, 2)(CFL=0.988) | N6:dEnp=+0.52K | N8:NET=+0.00035(aPf)
+    Dyn-BSE (w=0.20 Ec)  | N8:ov=(0.812,0.989) dEnp=+3.91K dEgl=-1.83K(1, 1)(CFL=0.992) | N10:ov=(0.903,0.936) dE_PH=+0.30K dEnp=+2.82K(CFL=0.987) dEgl=+0.06K(0, 2)(CFL=0.978) | N6:dEnp=+2.30K | N8:NET=+0.00030(aPf)
+    TDA-BSE (Pi/2)       | N8:ov=(0.779,0.977) dEnp=+2.96K dEgl=-1.84K(1, 1)(CFL=0.994) | N10:ov=(0.895,0.938) dE_PH=+0.04K dEnp=+2.13K(CFL=0.984) dEgl=+0.17K(0, 2)(CFL=0.981) | N6:dEnp=+1.97K | N8:NET=+0.00068(aPf)
+    -> Non-convergence check [odd/even intra-sector dE_np(h,h) ratio, Dyn-BSE(0.15)]: N6=23.2x, N8=3.0x, N10=6.1x (NOT size-converged; gap-ratio claim withdrawn)
 
   B=18.0T, eps_hBN=4.5 (Ec=52.92meV = 614.1K):
-    N_FE=0 (V_RPA^0)     | N8:ov=(0.968,0.991) g=10.55K | N10:ov=(0.944,0.961) g=1.77K | Ch1=-0.00065 Ch3=+0.00000 NET=-0.00065 (Pf )
-    HF-RPA (no excitons) | N8:ov=(0.881,0.991) g= 5.96K | N10:ov=(0.916,0.946) g=0.67K | Ch1=-0.00020 Ch3=+0.00008 NET=-0.00012 (Pf )
-    Full-BSE-0 (w=0)     | N8:ov=(0.315,0.014) g= 5.56K | N10:ov=(0.681,0.000) g=0.67K | Ch1=+0.00017 Ch3=+0.00015 NET=+0.00031 (aPf)
-    SC-BSE-0 (self-cons) | N8:ov=(0.305,0.008) g= 6.09K | N10:ov=(0.636,0.000) g=0.46K | Ch1=+0.00018 Ch3=+0.00016 NET=+0.00034 (aPf)
-    Dyn-BSE (w=0.10 Ec)  | N8:ov=(0.569,0.814) g= 1.83K | N10:ov=(0.843,0.652) g=0.61K | Ch1=+0.00007 Ch3=+0.00034 NET=+0.00040 (aPf)
-    Dyn-BSE (w=0.15 Ec)  | N8:ov=(0.744,0.982) g= 4.34K | N10:ov=(0.888,0.927) g=0.09K | Ch1=-0.00006 Ch3=+0.00044 NET=+0.00038 (aPf)
-    Dyn-BSE (w=0.20 Ec)  | N8:ov=(0.847,0.991) g= 5.81K | N10:ov=(0.909,0.940) g=0.59K | Ch1=-0.00019 Ch3=+0.00046 NET=+0.00028 (aPf)
-    TDA-BSE (Pi/2)       | N8:ov=(0.631,0.879) g= 2.75K | N10:ov=(0.863,0.710) g=0.39K | Ch1=+0.00006 Ch3=+0.00062 NET=+0.00068 (aPf)
-    -> N_e=8 odd/even gap ratio: TDA-BSE=3.83x, Dyn-BSE(0.15Ec)=2.43x (Kumar25 exp mean: 2.30x)
-  (Section 6 complete in 25.7s)
+    N_FE=0 (V_RPA^0)     | N8:ov=(0.968,0.991) dEnp=+10.55K dEgl=+0.10K(1, 1)(CFL=0.971) | N10:ov=(0.944,0.961) dE_PH=+1.77K dEnp=+11.47K(CFL=0.955) dEgl=+2.55K(0, 2)(CFL=0.928) | N6:dEnp=+13.72K | N8:NET=-0.00065(Pf )
+    HF-RPA (no excitons) | N8:ov=(0.881,0.991) dEnp=+5.96K dEgl=-2.12K(1, 1)(CFL=0.988) | N10:ov=(0.916,0.946) dE_PH=+0.67K dEnp=+5.29K(CFL=0.982) dEgl=+0.70K(0, 2)(CFL=0.967) | N6:dEnp=+5.10K | N8:NET=-0.00012(Pf )
+    Full-BSE-0 (w=0)     | N8:ov=(0.315,0.014) dEnp=-5.56K dEgl=-1.11K(1, 1)(CFL=0.973) | N10:ov=(0.681,0.000) dE_PH=-1.69K dEnp=-1.29K(CFL=0.958) dEgl=-1.94K(0, 2)(CFL=0.971) | N6:dEnp=-4.84K | N8:NET=+0.00031(aPf)
+    SC-BSE-0 (self-cons) | N8:ov=(0.305,0.008) dEnp=-6.09K dEgl=-1.00K(1, 1)(CFL=0.973) | N10:ov=(0.636,0.000) dE_PH=-2.16K dEnp=-1.65K(CFL=0.950) dEgl=-2.46K(0, 2)(CFL=0.961) | N6:dEnp=-6.09K | N8:NET=+0.00034(aPf)
+    Dyn-BSE (w=0.10 Ec)  | N8:ov=(0.569,0.814) dEnp=+1.83K dEgl=-2.34K(1, 1)(CFL=0.996) | N10:ov=(0.843,0.652) dE_PH=-0.61K dEnp=+0.72K(CFL=0.985) dEgl=-1.10K(0, 2)(CFL=0.993) | N6:dEnp=-2.23K | N8:NET=+0.00040(aPf)
+    Dyn-BSE (w=0.15 Ec)  | N8:ov=(0.744,0.982) dEnp=+4.34K dEgl=-2.58K(1, 1)(CFL=0.995) | N10:ov=(0.888,0.927) dE_PH=+0.09K dEnp=+2.56K(CFL=0.988) dEgl=-0.36K(0, 2)(CFL=0.985) | N6:dEnp=+1.01K | N8:NET=+0.00038(aPf)
+    Dyn-BSE (w=0.20 Ec)  | N8:ov=(0.847,0.991) dEnp=+5.81K dEgl=-2.35K(1, 1)(CFL=0.990) | N10:ov=(0.909,0.940) dE_PH=+0.59K dEnp=+4.64K(CFL=0.986) dEgl=+0.30K(0, 2)(CFL=0.973) | N6:dEnp=+3.83K | N8:NET=+0.00028(aPf)
+    TDA-BSE (Pi/2)       | N8:ov=(0.631,0.879) dEnp=+2.75K dEgl=-2.43K(1, 1)(CFL=0.995) | N10:ov=(0.863,0.710) dE_PH=-0.39K dEnp=+1.39K(CFL=0.982) dEgl=-0.34K(0, 2)(CFL=0.991) | N6:dEnp=-0.10K | N8:NET=+0.00068(aPf)
+    -> Non-convergence check [odd/even intra-sector dE_np(h,h) ratio, Dyn-BSE(0.15)]: N6=13.6x, N8=2.4x, N10=4.5x (NOT size-converged; gap-ratio claim withdrawn)
+  (Section 6 complete in 9.7s)
 
 ====================================================================================
 SECTION 7: PHASE SWEEPS ACROSS B, d_gate, u, AND eps_eff (TDA-BSE & Dyn-BSE)
@@ -187,8 +214,8 @@ SECTION 7: PHASE SWEEPS ACROSS B, d_gate, u, AND eps_eff (TDA-BSE & Dyn-BSE)
 ====================================================================================
 SECTION 8: TWO-FLAVOR, FOUR-ORBITAL ED ON N_e = 6, N_phi = 12 (8A: AUDIT; 8B: FULL N_exc<=2)
 ====================================================================================
-  Setup N_e=6 Ra(52782)+Rb(62497) in 20.7s | Exact C4 on (3,3): Pf=+0.7071+0.7071i, aPf=+0.7071+0.7071i
-  Prepared Ha+Hb+M_ab for eps=6.6 & 4.5 in 19.8s
+  Setup N_e=6 Ra(52782)+Rb(62497) in 19.9s | Exact C4 on (3,3): Pf=+0.7071+0.7071i, aPf=+0.7071+0.7071i
+  Prepared Ha+Hb+M_ab for eps=6.6 & 4.5 in 18.6s
     eps=6.6: E_mad=+0.1622, Isolated spectator GS (nb<=2): E=-0.046461, w=[0.9297, 0.0, 0.0703]
     eps=4.5: E_mad=+0.1504, Isolated spectator GS (nb<=2): E=-0.041671, w=[0.9175, 0.0, 0.0825]
 
@@ -231,7 +258,7 @@ SECTION 8: TWO-FLAVOR, FOUR-ORBITAL ED ON N_e = 6, N_phi = 12 (8A: AUDIT; 8B: FU
       st[6]: Kx=0 E=-0.509655 | w0=0.7118 w1a=0.005 w1b=0.283 | C4=    n/a    | FULL=(0.0612,0.0524) COND=(0.0859,0.0736)
 
   --- SECTION 8B: FULL EXACT N_exc <= 2 ON N_e=6, N_phi=12 (dim = 77,369 per sector) ---
-  All 10 dim=77,369 exact N_exc<=2 diagonalizations completed in 43.8s!
+  All 10 dim=77,369 exact N_exc<=2 diagonalizations completed in 45.3s!
 
   [MADELUNG-CORRECTED | B=18T, eps_hBN=6.6]:
     N_FE=0 (3,3) N_exc<=2 (dim=601): st[0] E=-5.045798 w0=0.970 w2=0.005 | BARE=(0.8824,0.3744) COND=(0.9101,0.3862) -> PFAFFIAN
@@ -300,5 +327,5 @@ SECTION 8: TWO-FLAVOR, FOUR-ORBITAL ED ON N_e = 6, N_phi = 12 (8A: AUDIT; 8B: FU
       st[1]: E=-4.390495 | w0=0.687 w1=0.152 w2=0.161 | BARE(0.0600,0.0531) DRESSED(0.0602,0.0526) RDM(0.0614,0.0541) COND(0.0873,0.0773)
 
 ====================================================================================
-ALL VERIFICATION ASSERTIONS PASSED! Total wall-clock runtime: 194.5s
+ALL VERIFICATION ASSERTIONS PASSED! Total wall-clock runtime: 178.3s
 ====================================================================================

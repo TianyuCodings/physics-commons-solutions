@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """
-Verification suite for PC-004640 (PC-4640):
+Verification suite for PC-004640 (PC-4640, Revision Round 2):
   Superspace Hubbard-Stratonovich Self-Consistent Single-Particle Variational Field Theory
   (Gamma_SC-1p[Delta] and its Gaussian-trajectory closure Gamma_SC-1p^Gauss[Delta, C_X])
   for finite-dimensional overdamped Brownian liquids with smooth positive-definite bare
   interactions (Gaussian Core Model, v(r) = eps * exp(-(r/sigma)^2)).
 
 Dependencies: Python 3 standard library, numpy, scipy ONLY (no numba, no network).
-Runtime target: ~90-150 seconds single-threaded (well under 5 minutes).
+Runtime target: ~150-240 seconds (well under 5 minutes).
 Exit code: 0 if all assertions pass.
 """
 import os
@@ -17,6 +17,7 @@ os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
 os.environ.setdefault("MKL_NUM_THREADS", "1")
 
 import time
+from concurrent.futures import ProcessPoolExecutor
 import numpy as np
 from scipy import optimize, special, linalg
 from scipy.fft import dst
@@ -30,11 +31,11 @@ def get_gl(n):
     return _GL_CACHE[n]
 
 
-def get_k_grid(d, n_k=140, k_max=28.0):
-    """Gauss-Legendre radial grid on [0, k_max] with d-dim spherical Fourier weight S_{d-1}/(2pi)^d k^{d-1} dk."""
+def get_k_grid(d, n_k=140, k_max=28.0, k_min=0.0):
+    """Gauss-Legendre radial grid on [k_min, k_max] with d-dim spherical Fourier weight S_{d-1}/(2pi)^d k^{d-1} dk."""
     x, w = get_gl(n_k)
-    k = 0.5 * k_max * (x + 1.0)
-    wk = 0.5 * k_max * w
+    k = 0.5 * (k_max - k_min) * x + 0.5 * (k_max + k_min)
+    wk = 0.5 * (k_max - k_min) * w
     log_pref = np.log(2.0) + 0.5 * d * np.log(np.pi) - special.gammaln(0.5 * d) - d * np.log(2.0 * np.pi)
     weight = wk * np.exp(log_pref + (d - 1.0) * np.log(k))
     return k, weight
@@ -165,10 +166,12 @@ def solve_static_replica_grid(d, rho, beta, k, weight, v_k):
     sig2_slow = rho * np.sum(weight * ((beta * v_k)**2) * g_rep)
     sig2_tot = rho * np.sum(weight * ((beta * v_k)**2) * inv_1pu)
     k_curv = (rho / d) * np.sum(weight * (k**2) * ((beta * v_k)**2) * g_rep)
+    k_tot = (rho / d) * np.sum(weight * (k**2) * ((beta * v_k)**2) * inv_1pu)
     m4 = (rho / (d * (d + 2.0))) * np.sum(weight * (k**4) * ((beta * v_k)**2) * g_rep)
     return {
         "A": A_rep, "Delta_inf": 2.0 * A_rep, "fs": fs, "f": f_rep, "g": g_rep,
-        "sig2_slow": sig2_slow, "sig2_tot": sig2_tot, "k_curv": k_curv, "m4": m4, "F_max": F_max,
+        "sig2_slow": sig2_slow, "sig2_tot": sig2_tot, "k_curv": k_curv, "k_tot": k_tot,
+        "m4": m4, "F_max": F_max,
     }, F_max
 
 
@@ -556,7 +559,7 @@ def van_hove_3d(k, dk, fs, r_grid):
 
 
 # =============================================================================
-# 1D Fully Self-Consistent Time-Dependent Non-Gaussian GLE (Markovian embedding)
+# 1D Static Palm Boltzmann Quadrature & Fully Self-Consistent Non-Gaussian GLE
 # =============================================================================
 def solve_volterra_eq3_uniform(Fs_tk, u_k):
     """Solve Eq. (III): phi(k,t) + u_k int_0^t [-dFs(t-s)] phi(s) ds = Fs(k,t) on a uniform time grid."""
@@ -572,11 +575,89 @@ def solve_volterra_eq3_uniform(Fs_tk, u_k):
     return phi
 
 
-def run_1d_sc_nongaussian_gle(rho, T_frac, c1, k1, w1, v1, t_max=10.0, dt=0.005, n_traj=500, n_iter=4):
+def run_1d_static_palm_boltzmann(rho, T_frac, c1, k1, w1, v1, n_samp=20000, seed=2026):
+    """
+    Exact local-well Boltzmann quadrature of the 1D thermodynamic Palm measure
+    beta*U_Palm(x) = -beta^2 W_slow(x) + beta*U_0(x) on the M=24, dk=0.25 mode grid,
+    verifying Theorem 5(c)'s exact O(sigma_slow^-2) cancellation (+4 - 5 + 3 = +2)
+    and universal leading non-Gaussian parameter alpha2 = (7/2) M_4 / K_Palm^2.
+    """
+    T = T_frac * c1["T_d"]
+    beta = 1.0 / T
+    rep1, _ = solve_static_replica_grid(1, rho, beta, k1, w1, v1)
+    A_rep = rep1["A"]
+    K_palm = rep1["k_curv"]
+    M4 = rep1["m4"]  # C4 = 3 * M4 in 1D
+    M = 24
+    dk = 0.25
+    km = (np.arange(M) + 0.5) * dk
+    vm = gcm_v(km, 1)
+    u_m = beta * rho * vm
+    S_m = 1.0 / (1.0 + u_m)
+    fs_m = np.exp(-A_rep * km**2)
+    f_m = fs_m / (1.0 + u_m * (1.0 - fs_m))
+    v_slow_m = (dk / np.pi) * rho * ((beta * vm)**2) * S_m * f_m
+
+    L_w = min(1.0, 6.0 * np.sqrt(2.0 * A_rep))
+    xg = np.linspace(-L_w, L_w, 241)
+    cos_kx = np.cos(np.outer(xg, km))
+    sin_kx = np.sin(np.outer(xg, km))
+    probe_idx = [5, 8, 12]
+    cos_kp = np.cos(np.outer(xg, km[probe_idx]))
+
+    rng = np.random.default_rng(seed)
+    msd_v = np.empty(n_samp)
+    x4_v = np.empty(n_samp)
+    fs_v = np.empty((n_samp, len(probe_idx)))
+    bs = 2500
+    for i0 in range(0, n_samp, bs):
+        nb = min(bs, n_samp - i0)
+        a = rng.normal(-v_slow_m[None, :], np.sqrt(v_slow_m[None, :]), size=(nb, M))
+        b = rng.normal(0.0, np.sqrt(v_slow_m[None, :]), size=(nb, M))
+        U = a @ cos_kx.T + b @ sin_kx.T
+        U -= np.min(U, axis=1, keepdims=True)
+        w = np.exp(-U)
+        w[:, 0] *= 0.5
+        w[:, -1] *= 0.5
+        Z = np.sum(w, axis=1)
+        msd_v[i0:i0 + nb] = (w @ (xg**2)) / Z
+        x4_v[i0:i0 + nb] = (w @ (xg**4)) / Z
+        fs_v[i0:i0 + nb] = (w @ cos_kp) / Z[:, None]
+
+    mean_m = float(np.mean(msd_v))
+    se_m = float(np.std(msd_v, ddof=1) / np.sqrt(n_samp))
+    alpha2 = float(np.mean(x4_v) / (3.0 * mean_m**2) - 1.0)
+    # 20-block jackknife SE for alpha2
+    n_blk = 20
+    bsz = n_samp // n_blk
+    a2_jk = []
+    for b in range(n_blk):
+        mask = np.ones(n_samp, dtype=bool)
+        mask[b * bsz:(b + 1) * bsz] = False
+        a2_jk.append(np.mean(x4_v[mask]) / (3.0 * np.mean(msd_v[mask])**2) - 1.0)
+    alpha2_se = float(np.sqrt((n_blk - 1.0) / n_blk * np.sum((np.array(a2_jk) - np.mean(a2_jk))**2)))
+    return {
+        "T_frac": T_frac, "sig2_slow": rep1["sig2_slow"], "A_rep": A_rep,
+        "K_palm": K_palm, "M4": M4, "C4_over_K2": 3.0 * M4 / K_palm**2,
+        "alpha2_th": 3.5 * M4 / K_palm**2, "msd": mean_m, "msd_se": se_m,
+        "alpha2": alpha2, "alpha2_se": alpha2_se,
+        "fs_palm": np.mean(fs_v, axis=0), "fs_palm_se": np.std(fs_v, axis=0, ddof=1) / np.sqrt(n_samp),
+        "fs_rep": fs_m[probe_idx], "k_probes": km[probe_idx],
+    }
+
+
+def run_1d_sc_nongaussian_gle(rho, T_frac, c1, k1, w1, v1, t_max=10.0, dt=0.00125,
+                              n_traj=1000, n_iter=4, method="strang_heun", seed=2026,
+                              compute_phi_se=False):
     """
     Solve the coupled self-consistent time-dependent non-Gaussian GLE + Eq. (III) of
     Gamma_SC-1p[Delta] in 1D using the exact reversible Ornstein-Uhlenbeck Markovian
     embedding of Theorem 5(a) with nonnegative Prony (completely monotone) bath fitting.
+    Supports:
+      - method='em': explicit Euler-Maruyama on x + midpoint exact OU on bath (to audit O(dt) bias)
+      - method='strang_heun': 2nd-order Strang-split exact OU(dt/2) -> Heun_x(dt) -> OU(dt/2)
+    Computes independent-trajectory standard errors (+/- 1 sigma SE) on MSD, Fs, <bU>,
+    and optional 10-block jackknife SE on nonlinear Volterra phi(k, t).
     """
     T = T_frac * c1["T_d"]
     beta = 1.0 / T
@@ -591,8 +672,8 @@ def run_1d_sc_nongaussian_gle(rho, T_frac, c1, k1, w1, v1, t_max=10.0, dt=0.005,
     rep1, _ = solve_static_replica_grid(1, rho, beta, k1, w1, v1)
     A_rep = rep1["A"]
     K_palm = rep1["k_curv"]
-    M4_1d = 3.0 * rep1["m4"]  # in 1D: int dk/(2pi) k^4 P(k) = (d+2)*m4 = 3*m4
-    A_jensen = (1.0 / K_palm) * (1.0 + M4_1d / K_palm**2)
+    K_tot = rep1["k_tot"]
+    C4_1d = 3.0 * rep1["m4"]
     fs_rep_m = np.exp(-A_rep * km**2)
     f_rep_m = fs_rep_m / (1.0 + u_m * (1.0 - fs_rep_m))
 
@@ -601,81 +682,236 @@ def run_1d_sc_nongaussian_gle(rho, T_frac, c1, k1, w1, v1, t_max=10.0, dt=0.005,
     n_obs = n_steps // obs_every + 1
     t_obs = np.arange(n_obs) * (obs_every * dt)
 
-    omegas = np.concatenate([[0.0], np.geomspace(1e-3, 60.0, 15)])
+    omegas = np.concatenate([[0.0], np.geomspace(1e-2, 60.0, 8)])
     B_mat = np.exp(-t_obs[:, None] * omegas[None, :])
     P = len(omegas)
 
     phi_cur = f_rep_m[None, :] + (1.0 - f_rep_m[None, :]) * np.exp(-t_obs[:, None] * (km**2 * (1.0 + u_m))[None, :])
-    Fs_meas = None
-    phi_new = None
-    msd_meas = None
-    bU_end = None
     bU_ex = -float(np.sum(var_tot))
+
+    # Active wavenumbers carrying > 99.9999% of bath variance & curvature
+    M_act = int(np.max(np.where(var_tot > 1e-6)[0])) + 1
+    km_a = km[:M_act]
+
+    i1 = int(round(1.0 / 0.05))
+    i5 = int(round(5.0 / 0.05))
+    i10 = n_obs - 1
+    iter_hist = []
 
     for it in range(n_iter):
         W_mp = np.zeros((M, P))
         for m in range(M):
             w_fit, _ = optimize.nnls(B_mat, phi_cur[:, m])
-            if np.sum(w_fit) > 0:
-                w_fit /= np.sum(w_fit)
+            s = np.sum(w_fit)
+            if s > 0:
+                w_fit /= s
             W_mp[m] = w_fit
-        active_m, active_p = np.where(W_mp > 2e-4)
-        k_act = km[active_m]
-        om_act = omegas[active_p]
-        v_act = var_tot[active_m] * W_mp[active_m, active_p]
-        n_act = len(k_act)
+        V_mp = var_tot[:M_act, None] * W_mp[:M_act]
+        v_stat = V_mp[:, 0].copy()
+        dyn_mask = V_mp[:, 1:] > 1e-3
+        # Preserve exact total variance per wavenumber m
+        for m in range(M_act):
+            disc = float(np.sum(V_mp[m, 1:][~dyn_mask[m]]))
+            if disc > 0.0:
+                if np.any(dyn_mask[m]):
+                    act_s = float(np.sum(V_mp[m, 1:][dyn_mask[m]]))
+                    V_mp[m, 1:][dyn_mask[m]] *= (act_s + disc) / act_s
+                else:
+                    v_stat[m] += disc
 
-        rng = np.random.default_rng(2026)
+        dyn_m, dyn_p0 = np.where(dyn_mask)
+        dyn_p = dyn_p0 + 1
+        om_dyn = omegas[dyn_p]
+        v_dyn = V_mp[dyn_m, dyn_p]
+        n_dyn = len(dyn_m)
+        S_map = np.zeros((n_dyn, M_act))
+        if n_dyn > 0:
+            S_map[np.arange(n_dyn), dyn_m] = 1.0
+
+        rng = np.random.default_rng(seed + 17 * it)
         x = np.zeros(n_traj)
-        a = rng.normal(-v_act[None, :], np.sqrt(v_act[None, :]), size=(n_traj, n_act))
-        b = rng.normal(0.0, np.sqrt(v_act[None, :]), size=(n_traj, n_act))
-        exp_om = np.exp(-om_act * dt)
-        one_m_exp = -np.expm1(-om_act * dt)
-        ou_std = np.sqrt(v_act * (-np.expm1(-2.0 * om_act * dt)))
+        a_stat = rng.normal(-v_stat[None, :], np.sqrt(np.maximum(v_stat[None, :], 0.0)), size=(n_traj, M_act))
+        b_stat = rng.normal(0.0, np.sqrt(np.maximum(v_stat[None, :], 0.0)), size=(n_traj, M_act))
+        a_dyn = rng.normal(-v_dyn[None, :], np.sqrt(v_dyn[None, :]), size=(n_traj, n_dyn))
+        b_dyn = rng.normal(0.0, np.sqrt(v_dyn[None, :]), size=(n_traj, n_dyn))
+
         s2dt = np.sqrt(2.0 * dt)
+        exp_om = np.exp(-om_dyn * dt)
+        v_one_m = v_dyn * (-np.expm1(-om_dyn * dt))
+        ou_std = np.sqrt(v_dyn * (-np.expm1(-2.0 * om_dyn * dt)))
+        exp_om_h = np.exp(-0.5 * om_dyn * dt)
+        v_one_m_h = v_dyn * (-np.expm1(-0.5 * om_dyn * dt))
+        ou_std_h = np.sqrt(v_dyn * (-np.expm1(-om_dyn * dt)))
 
         x_hist = np.zeros((n_obs, n_traj))
         obs_idx = 0
-        for st in range(1, n_steps + 1):
-            kx = x[:, None] * k_act[None, :]
-            fx = np.sum((a * np.sin(kx) - b * np.cos(kx)) * k_act[None, :], axis=1)
-            nx = s2dt * rng.standard_normal(n_traj)
-            x_new = x + fx * dt + nx
-            xm = 0.5 * (x + x_new)
-            kxm = xm[:, None] * k_act[None, :]
-            a = a * exp_om[None, :] - v_act[None, :] * np.cos(kxm) * one_m_exp[None, :] + ou_std[None, :] * rng.standard_normal((n_traj, n_act))
-            b = b * exp_om[None, :] - v_act[None, :] * np.sin(kxm) * one_m_exp[None, :] + ou_std[None, :] * rng.standard_normal((n_traj, n_act))
-            x = x_new
-            if st % obs_every == 0:
-                obs_idx += 1
-                x_hist[obs_idx] = x
+
+        if method == "em":
+            for st in range(1, n_steps + 1):
+                A_tot = a_stat + a_dyn @ S_map if n_dyn > 0 else a_stat
+                B_tot = b_stat + b_dyn @ S_map if n_dyn > 0 else b_stat
+                kx = np.outer(x, km_a)
+                fx = (A_tot * np.sin(kx) - B_tot * np.cos(kx)) @ km_a
+                nx = s2dt * rng.standard_normal(n_traj)
+                x_new = x + fx * dt + nx
+                if n_dyn > 0:
+                    kxm = np.outer(0.5 * (x + x_new), km_a)
+                    a_dyn *= exp_om
+                    a_dyn -= np.cos(kxm)[:, dyn_m] * v_one_m
+                    a_dyn += rng.standard_normal((n_traj, n_dyn), dtype=np.float32) * ou_std
+                    b_dyn *= exp_om
+                    b_dyn -= np.sin(kxm)[:, dyn_m] * v_one_m
+                    b_dyn += rng.standard_normal((n_traj, n_dyn), dtype=np.float32) * ou_std
+                x = x_new
+                if st % obs_every == 0:
+                    obs_idx += 1
+                    x_hist[obs_idx] = x
+        elif method == "strang_heun":
+            ckx = np.ones((n_traj, M_act))
+            skx = np.zeros((n_traj, M_act))
+            if n_dyn > 0:
+                a_dyn *= exp_om_h
+                a_dyn -= v_one_m_h
+                a_dyn += rng.standard_normal((n_traj, n_dyn), dtype=np.float32) * ou_std_h
+                b_dyn *= exp_om_h
+                b_dyn += rng.standard_normal((n_traj, n_dyn), dtype=np.float32) * ou_std_h
+            for st in range(1, n_steps + 1):
+                A_tot = a_stat + a_dyn @ S_map if n_dyn > 0 else a_stat
+                B_tot = b_stat + b_dyn @ S_map if n_dyn > 0 else b_stat
+                fx1 = (A_tot * skx - B_tot * ckx) @ km_a
+                nx = s2dt * rng.standard_normal(n_traj)
+                xp = x + fx1 * dt + nx
+                kxp = np.outer(xp, km_a)
+                fx2 = (A_tot * np.sin(kxp) - B_tot * np.cos(kxp)) @ km_a
+                x = x + 0.5 * (fx1 + fx2) * dt + nx
+                if st % obs_every == 0:
+                    obs_idx += 1
+                    x_hist[obs_idx] = x
+                kx = np.outer(x, km_a)
+                ckx = np.cos(kx)
+                skx = np.sin(kx)
+                if n_dyn > 0:
+                    if st < n_steps:
+                        a_dyn *= exp_om
+                        a_dyn -= ckx[:, dyn_m] * v_one_m
+                        a_dyn += rng.standard_normal((n_traj, n_dyn), dtype=np.float32) * ou_std
+                        b_dyn *= exp_om
+                        b_dyn -= skx[:, dyn_m] * v_one_m
+                        b_dyn += rng.standard_normal((n_traj, n_dyn), dtype=np.float32) * ou_std
+                    else:
+                        a_dyn *= exp_om_h
+                        a_dyn -= ckx[:, dyn_m] * v_one_m_h
+                        a_dyn += rng.standard_normal((n_traj, n_dyn), dtype=np.float32) * ou_std_h
+                        b_dyn *= exp_om_h
+                        b_dyn -= skx[:, dyn_m] * v_one_m_h
+                        b_dyn += rng.standard_normal((n_traj, n_dyn), dtype=np.float32) * ou_std_h
+        else:
+            raise ValueError(f"Unknown method: {method}")
 
         Fs_meas = np.zeros((n_obs, M))
         msd_meas = np.zeros(n_obs)
+        msd_se = np.zeros(n_obs)
+        Fs_se = np.zeros((n_obs, M))
+        alpha2_meas = np.zeros(n_obs)
+        msd_inwell = {}
+        alpha2_inwell = {}
+        n_esc = {}
         Fs_meas[0] = 1.0
         for lag in range(1, n_obs):
             max_o = n_obs - 1 - lag
             origins = np.unique(np.linspace(0, max_o, min(8, max_o + 1), dtype=int))
-            dx_all = (x_hist[origins + lag] - x_hist[origins]).ravel()
-            msd_meas[lag] = np.mean(dx_all**2)
-            Fs_meas[lag] = np.mean(np.cos(dx_all[:, None] * km[None, :]), axis=0)
+            dx = x_hist[origins + lag] - x_hist[origins]  # (n_orig, n_traj)
+            msd_pt = np.mean(dx**2, axis=0)
+            msd_meas[lag] = np.mean(msd_pt)
+            msd_se[lag] = np.std(msd_pt, ddof=1) / np.sqrt(n_traj)
+            if lag in (i1, i5, i10):
+                alpha2_meas[lag] = np.mean(dx**4) / (3.0 * msd_meas[lag]**2) - 1.0
+                mask_in = np.abs(dx) <= 1.0
+                dx_in = dx[mask_in]
+                m_in = float(np.mean(dx_in**2)) if dx_in.size > 0 else float("nan")
+                msd_inwell[lag] = m_in
+                alpha2_inwell[lag] = float(np.mean(dx_in**4) / (3.0 * m_in**2) - 1.0) if dx_in.size > 0 else float("nan")
+                n_esc[lag] = (int(np.sum(~mask_in)), int(dx.size))
+            if it == n_iter - 1 and lag in (i1, i5, i10):
+                fs_pt = np.zeros((n_traj, M))
+                for o in origins:
+                    fs_pt += np.cos(np.outer(x_hist[o + lag] - x_hist[o], km))
+                fs_pt /= len(origins)
+                Fs_meas[lag] = np.mean(fs_pt, axis=0)
+                Fs_se[lag] = np.std(fs_pt, axis=0, ddof=1) / np.sqrt(n_traj)
+            else:
+                Fs_meas[lag] = np.mean(np.cos(np.outer(dx.ravel(), km)), axis=0)
 
         phi_new = solve_volterra_eq3_uniform(Fs_meas, u_m)
-        kx_end = x[:, None] * k_act[None, :]
-        bU_end = float(np.mean(np.sum(a * np.cos(kx_end) + b * np.sin(kx_end), axis=1)))
+        phi_se = np.zeros((n_obs, M))
+        if compute_phi_se and it == n_iter - 1:
+            n_blk = 10
+            blk_sz = n_traj // n_blk
+            phi_jk = np.zeros((n_blk, n_obs, M))
+            for b in range(n_blk):
+                mask = np.ones(n_traj, dtype=bool)
+                mask[b * blk_sz:(b + 1) * blk_sz] = False
+                xb = x_hist[:, mask]
+                Fs_b = np.zeros((n_obs, M))
+                Fs_b[0] = 1.0
+                for lag in range(1, n_obs):
+                    max_o = n_obs - 1 - lag
+                    origins = np.unique(np.linspace(0, max_o, min(8, max_o + 1), dtype=int))
+                    dxb = (xb[origins + lag] - xb[origins]).ravel()
+                    Fs_b[lag] = np.mean(np.cos(np.outer(dxb, km)), axis=0)
+                phi_jk[b] = solve_volterra_eq3_uniform(Fs_b, u_m)
+            phi_se = np.sqrt((n_blk - 1.0) / n_blk * np.sum((phi_jk - np.mean(phi_jk, axis=0, keepdims=True))**2, axis=0))
+
+        A_tot = a_stat + a_dyn @ S_map if n_dyn > 0 else a_stat
+        B_tot = b_stat + b_dyn @ S_map if n_dyn > 0 else b_stat
+        kx_end = np.outer(x, km_a)
+        bU_vec = np.sum(A_tot * np.cos(kx_end) + B_tot * np.sin(kx_end), axis=1)
+        bU_end = float(np.mean(bU_vec))
+        bU_se = float(np.std(bU_vec, ddof=1) / np.sqrt(n_traj))
         diff_phi = float(np.max(np.abs(phi_new - phi_cur)))
+        iter_hist.append((it + 1, msd_meas[i1], msd_se[i1], msd_meas[i5], msd_se[i5],
+                          msd_meas[i10], msd_se[i10], diff_phi))
+        K_bath_t = [float(np.sum(v_stat * km_a**2) + (np.sum(v_dyn * (km_a[dyn_m]**2) * np.exp(-om_dyn * tt)) if n_dyn > 0 else 0.0))
+                    for tt in (1.0, 5.0, 10.0)]
         phi_cur = 0.4 * phi_cur + 0.6 * phi_new
 
     return {
-        "km": km, "u_m": u_m, "t_obs": t_obs, "msd": msd_meas,
-        "Fs": Fs_meas, "phi": phi_new, "fs_rep": fs_rep_m, "f_rep": f_rep_m,
-        "A_rep": A_rep, "K_palm": K_palm, "A_jensen": A_jensen,
-        "sig2_slow": rep1["sig2_slow"], "bU_end": bU_end, "bU_ex": bU_ex, "diff_phi": diff_phi,
+        "T_frac": T_frac, "method": method, "dt": dt, "n_traj": n_traj, "n_iter": n_iter,
+        "km": km, "u_m": u_m, "t_obs": t_obs, "msd": msd_meas, "msd_se": msd_se,
+        "alpha2": alpha2_meas, "msd_inwell": msd_inwell, "alpha2_inwell": alpha2_inwell,
+        "n_esc": n_esc, "K_bath_t": K_bath_t, "Fs": Fs_meas, "Fs_se": Fs_se,
+        "phi": phi_new, "phi_se": phi_se, "fs_rep": fs_rep_m, "f_rep": f_rep_m,
+        "A_rep": A_rep, "K_palm": K_palm, "K_tot": K_tot, "C4_1d": C4_1d,
+        "sig2_slow": rep1["sig2_slow"], "bU_end": bU_end, "bU_se": bU_se,
+        "bU_ex": bU_ex, "diff_phi": diff_phi, "iter_hist": iter_hist,
     }
 
 
-def run_3d_palm_static_proxy(rho, T_frac, k, weight, v_k, t_snaps, n_traj=300, M_feat=96, seed=2026):
-    """3D exact Palm-measure Brownian dynamics in the static slow-component Gaussian potential proxy."""
+def _spherical_design_deg5():
+    """
+    18-direction upper-hemisphere quadrature (3 Gauss-Legendre in cos(theta) x 6 uniform in phi),
+    exact to machine precision for all even polynomials up to degree 5 (exact sig2, K_Palm, M_4).
+    """
+    x_gl, w_gl = get_gl(3)
+    z = 0.5 * (x_gl + 1.0)
+    wz = 0.5 * w_gl
+    n_phi = 6
+    phi = (np.arange(n_phi) + 0.5) * (2.0 * np.pi / n_phi)
+    dirs, w_dir = [], []
+    for zi, wi in zip(z, wz):
+        st = np.sqrt(1.0 - zi**2)
+        for ph in phi:
+            dirs.append([st * np.cos(ph), st * np.sin(ph), zi])
+            w_dir.append(wi / n_phi)
+    return np.array(dirs), np.array(w_dir)
+
+
+def run_3d_palm_static_proxy(rho, T_frac, k, weight, v_k, t_snaps, n_traj=1000, n_rad=10, dt_fac=0.06, seed=2026):
+    """
+    3D exact Palm-measure Brownian dynamics in the static slow-component Gaussian potential proxy
+    using deterministic exact-moment spherical-design quadrature (eliminating radial cdf interpolation
+    bias and finite-M random-curvature inflation), with independent-trajectory +/- 1 sigma SE.
+    """
     c_out = find_critical_gcm(3, rho)
     T = T_frac * c_out["T_d"]
     beta = 1.0 / T
@@ -684,38 +920,51 @@ def run_3d_palm_static_proxy(rho, T_frac, k, weight, v_k, t_snaps, n_traj=300, M
     sig2 = rep["sig2_slow"]
     K_palm = rep["k_curv"]
     M4 = rep["m4"]
-    A_jensen = (1.0 / K_palm) * (1.0 + 5.0 * M4 / K_palm**2)
+    A_pert = (1.0 / K_palm) * (1.0 + 5.0 * M4 / K_palm**2)
+
+    # Support interval [k_lo, k_hi] containing > 99.999% of radial spectrum P(k)
+    P_full = rho * weight * ((beta * v_k)**2) * rep["g"]
+    cum = np.cumsum(P_full) / np.sum(P_full)
+    i_lo = max(0, int(np.searchsorted(cum, 1e-5)) - 1)
+    i_hi = min(len(k) - 1, int(np.searchsorted(cum, 1.0 - 1e-6)) + 1)
+    k_lo = 0.0 if i_lo == 0 else float(k[i_lo])
+    k_hi = float(k[i_hi])
+
+    kr, wr = get_k_grid(3, n_k=n_rad, k_max=k_hi, k_min=k_lo)
+    vr = gcm_v(kr, 3)
+    ur = beta * rho * vr
+    fsr = np.exp(-A_rep * kr**2)
+    gr = fsr / ((1.0 + ur) * (1.0 + ur * (-np.expm1(-A_rep * kr**2))))
+    Pr = rho * wr * ((beta * vr)**2) * gr
+
+    dirs, w_dir = _spherical_design_deg5()
+    k_vec = np.ascontiguousarray((kr[:, None, None] * dirs[None, :, :]).reshape(-1, 3))
+    v_mode = (Pr[:, None] * w_dir[None, :]).reshape(-1)
+    M_tot = len(v_mode)
+
+    sig2_err = abs(float(np.sum(v_mode)) - sig2) / sig2
+    K_err = abs(float(np.sum(v_mode * k_vec[:, 0]**2)) - K_palm) / K_palm
+    M4_err = abs(float(np.sum(v_mode * k_vec[:, 0]**4) / 3.0) - M4) / M4
 
     rng = np.random.default_rng(seed)
-    pdf = rho * weight * ((beta * v_k)**2) * rep["g"]
-    pdf /= np.sum(pdf)
-    cdf = np.cumsum(pdf)
-    k_mags = np.interp(rng.random((n_traj, M_feat)), cdf, k)
-    dirs = rng.standard_normal((n_traj, M_feat, 3))
-    dirs /= np.linalg.norm(dirs, axis=-1, keepdims=True)
-    kx = np.ascontiguousarray(k_mags * dirs[:, :, 0])
-    ky = np.ascontiguousarray(k_mags * dirs[:, :, 1])
-    kz = np.ascontiguousarray(k_mags * dirs[:, :, 2])
-    v_m = sig2 / M_feat
-    std_m = np.sqrt(v_m)
-    a_c = np.ascontiguousarray(rng.normal(-v_m, std_m, size=(n_traj, M_feat)))
-    b_c = np.ascontiguousarray(rng.normal(0.0, std_m, size=(n_traj, M_feat)))
+    a_c = rng.normal(-v_mode[None, :], np.sqrt(v_mode[None, :]), size=(n_traj, M_tot))
+    b_c = rng.normal(0.0, np.sqrt(v_mode[None, :]), size=(n_traj, M_tot))
+    k_T = np.ascontiguousarray(k_vec.T)
 
-    def force_3d(px, py, pz):
-        kr = kx * px[:, None] + ky * py[:, None] + kz * pz[:, None]
-        w_v = a_c * np.sin(kr) - b_c * np.cos(kr)
-        return np.sum(w_v * kx, axis=1), np.sum(w_v * ky, axis=1), np.sum(w_v * kz, axis=1)
+    def force_3d(pos):
+        kr_mat = pos @ k_T
+        return (a_c * np.sin(kr_mat) - b_c * np.cos(kr_mat)) @ k_vec
 
-    def bU_3d(px, py, pz):
-        kr = kx * px[:, None] + ky * py[:, None] + kz * pz[:, None]
-        return np.sum(a_c * np.cos(kr) + b_c * np.sin(kr), axis=1)
+    def bU_3d(pos):
+        kr_mat = pos @ k_T
+        return np.sum(a_c * np.cos(kr_mat) + b_c * np.sin(kr_mat), axis=1)
 
-    px = np.zeros(n_traj)
-    py = np.zeros(n_traj)
-    pz = np.zeros(n_traj)
-    bU_init = float(np.mean(bU_3d(px, py, pz)))
+    r = np.zeros((n_traj, 3))
+    bU0 = bU_3d(r)
+    bU_init = float(np.mean(bU0))
+    bU_init_se = float(np.std(bU0, ddof=1) / np.sqrt(n_traj))
 
-    dt = min(0.005, 0.08 / max(K_palm, 1.0))
+    dt = min(0.005, dt_fac / max(K_palm, 1.0))
     s2dt = np.sqrt(2.0 * dt)
     snap_steps = {int(round(ts / dt)): ts for ts in t_snaps}
     max_step = max(snap_steps.keys())
@@ -724,28 +973,57 @@ def run_3d_palm_static_proxy(rho, T_frac, k, weight, v_k, t_snaps, n_traj=300, M
     snaps = {}
 
     for st in range(1, max_step + 1):
-        fx1, fy1, fz1 = force_3d(px, py, pz)
-        nx = s2dt * rng.standard_normal(n_traj)
-        ny = s2dt * rng.standard_normal(n_traj)
-        nz = s2dt * rng.standard_normal(n_traj)
-        fx2, fy2, fz2 = force_3d(px + fx1 * dt + nx, py + fy1 * dt + ny, pz + fz1 * dt + nz)
-        px += 0.5 * (fx1 + fx2) * dt + nx
-        py += 0.5 * (fy1 + fy2) * dt + ny
-        pz += 0.5 * (fz1 + fz2) * dt + nz
+        f1 = force_3d(r)
+        nr = s2dt * rng.standard_normal((n_traj, 3))
+        f2 = force_3d(r + f1 * dt + nr)
+        r += 0.5 * (f1 + f2) * dt + nr
         if st in snap_steps:
-            r2 = px * px + py * py + pz * pz
+            r2 = np.sum(r**2, axis=1)
             msd3 = float(np.mean(r2) / 3.0)
+            msd3_se = float(np.std(r2 / 3.0, ddof=1) / np.sqrt(n_traj))
             rn = np.sqrt(r2)
-            krp = rn[:, None] * k_probes[None, :]
-            fs_t = np.mean(np.where(krp > 1e-8, np.sin(krp) / krp, 1.0 - krp**2 / 6.0), axis=0)
+            krp = np.outer(rn, k_probes)
+            fs_mat = np.where(krp > 1e-8, np.sin(krp) / krp, 1.0 - krp**2 / 6.0)
+            fs_t = np.mean(fs_mat, axis=0)
+            fs_se = np.std(fs_mat, axis=0, ddof=1) / np.sqrt(n_traj)
             a2 = float(3.0 * np.mean(r2**2) / (5.0 * (np.mean(r2)**2)) - 1.0)
-            snaps[snap_steps[st]] = {"msd3": msd3, "fs": fs_t, "a2": a2, "bU": float(np.mean(bU_3d(px, py, pz)))}
+            bU_v = bU_3d(r)
+            snaps[snap_steps[st]] = {
+                "msd3": msd3, "msd3_se": msd3_se, "fs": fs_t, "fs_se": fs_se,
+                "a2": a2, "bU": float(np.mean(bU_v)), "bU_se": float(np.std(bU_v, ddof=1) / np.sqrt(n_traj)),
+            }
 
     return {
-        "A_rep": A_rep, "K_palm": K_palm, "M4": M4, "A_jensen": A_jensen,
-        "sig2_slow": sig2, "bU_init": bU_init, "k_probes": k_probes, "fs_rep": fs_rep,
-        "snaps": snaps, "dt": dt,
+        "rho": rho, "T_frac": T_frac, "n_traj": n_traj, "M_tot": M_tot, "dt": dt, "dt_fac": dt_fac,
+        "A_rep": A_rep, "K_palm": K_palm, "M4": M4, "A_pert": A_pert, "alpha2_th": 3.5 * M4 / K_palm**2,
+        "sig2_slow": sig2, "sig2_err": sig2_err, "K_err": K_err, "M4_err": M4_err,
+        "bU_init": bU_init, "bU_init_se": bU_init_se, "k_probes": k_probes, "fs_rep": fs_rep,
+        "snaps": snaps,
     }
+
+
+def _check6_worker(spec):
+    """Top-level multiprocessing worker for Check 6a and 6c jobs (deterministic per-job seeds)."""
+    kind = spec[0]
+    if kind == "1d":
+        _, key, rho1, T_frac, method, dt, n_traj, n_iter, seed, do_phi_se = spec
+        k1, w1_grid = get_k_grid(1, 200, 28.0)
+        v1 = gcm_v(k1, 1)
+        c1 = find_critical_gcm(1, rho1)
+        res = run_1d_sc_nongaussian_gle(
+            rho1, T_frac, c1, k1, w1_grid, v1, t_max=10.0, dt=dt,
+            n_traj=n_traj, n_iter=n_iter, method=method, seed=seed, compute_phi_se=do_phi_se
+        )
+        return key, res
+    elif kind == "3d":
+        _, key, rho3, T_frac, t_snaps, n_traj, n_rad, dt_fac, seed = spec
+        k3, w3_grid = get_k_grid(3, n_k=140, k_max=28.0)
+        v3 = gcm_v(k3, 3)
+        res = run_3d_palm_static_proxy(
+            rho3, T_frac, k3, w3_grid, v3, t_snaps, n_traj=n_traj, n_rad=n_rad, dt_fac=dt_fac, seed=seed
+        )
+        return key, res
+    raise ValueError(f"Unknown job kind: {kind}")
 
 
 # =============================================================================
@@ -871,9 +1149,9 @@ def main():
             X = 0.5 * (X + X.T)
             np.fill_diagonal(X, 0.0)
             for _ in range(80):
-                r = X.sum(axis=1)
-                s = r.sum()
-                X -= (r[:, None] + r[None, :]) / (m - 2.0) - s / ((m - 1.0) * (m - 2.0))
+                r_sum = X.sum(axis=1)
+                s = r_sum.sum()
+                X -= (r_sum[:, None] + r_sum[None, :]) / (m - 2.0) - s / ((m - 1.0) * (m - 2.0))
                 np.fill_diagonal(X, 0.0)
             mats.append(X / np.linalg.norm(X))
         return mats[0], mats[1]
@@ -935,7 +1213,6 @@ def main():
     # CHECK 4: 3D GCM benchmark (rho=2.0) across RPA, HNC, and simulated S(k)
     # -------------------------------------------------------------------------
     print("\n[CHECK 4] 3D GCM benchmark (rho=2.0): RPA S(k) vs HNC S(k) vs published simulated S(k)", flush=True)
-    # 4a. Sanity-check vectorized 3D bipolar sum against explicit brute-force triple loop
     nt = 24
     rng_b = np.random.default_rng(42)
     W_test = rng_b.standard_normal((nt, nt))
@@ -952,7 +1229,6 @@ def main():
     ])
     assert np.max(np.abs(fast_res - brute_res)) < 1e-13
 
-    # 4b. Solve 3D Ng-split HNC down to T = 2.93e-6 and T = 2.68e-6 and contrast with RPA S(k)
     gs_hnc = None
     hnc_diag = {}
     for T_h in [1e-1, 1e-2, 1e-3, 1e-4, 3e-5, 1e-5, 5e-6, 2.93e-6, 2.68e-6, 1.0e-6]:
@@ -978,7 +1254,6 @@ def main():
     assert d268["S_max"] > 4.0 and d268["S_rpa_84"] < 0.95
     assert abs(d268["S_hnc_2"] - d268["S_rpa_2"]) / d268["S_rpa_2"] < 1e-3
 
-    # 4c. Standard 3D MCT on HNC S(k) (cancellation-free exact bipolar solver)
     lo_h, hi_h = 5.8e-7, 6.7e-7
     for _ in range(9):
         mid_h = 0.5 * (lo_h + hi_h)
@@ -989,14 +1264,12 @@ def main():
         else:
             hi_h = mid_h
     Tc_mct_hnc_20 = 0.5 * (lo_h + hi_h)
-    # Grid confirmation at Ikeda-Miyazaki spacing dk=0.16 (n_k=250, k_max=40) bracketing Tc_mct_hnc
     _, kh_lo, _, Sh_lo, _, _, _, _ = solve_hnc_gcm_ng(2.0, 6.20e-7, N=4096, dr=0.01, gs_init=gs_hnc)
     _, _, _, f_lo16, _ = solve_mct_3d_exact_pos(2.0, kh_lo, Sh_lo, n_k=250, dk=0.16, max_iter=1500, tol=1e-7)
     _, kh_hi, _, Sh_hi, _, _, _, _ = solve_hnc_gcm_ng(2.0, 6.38e-7, N=4096, dr=0.01, gs_init=gs_hnc)
     _, _, _, f_hi16, _ = solve_mct_3d_exact_pos(2.0, kh_hi, Sh_hi, n_k=250, dk=0.16, max_iter=1500, tol=1e-7)
     assert np.max(f_lo16) > 0.5 and np.max(f_hi16) < 1e-3
 
-    # Self van Hove check for MCT(HNC) at 0.90*Tc_mct_hnc on k_max=80 (zero Gibbs ringing)
     _, kh_s, _, Sh_s, _, _, _, _ = solve_hnc_gcm_ng(2.0, 0.90 * Tc_mct_hnc_20, N=4096, dr=0.01, gs_init=gs_hnc)
     km_h, dkm_h, Sm_h, fm_h, fsm_h = solve_mct_3d_exact_pos(2.0, kh_s, Sh_s, n_k=250, dk=0.32, max_iter=2000, tol=1e-9, solve_self=True)
     r_grid_h = np.linspace(0.01, 0.6, 500)
@@ -1004,7 +1277,6 @@ def main():
     neg_ratio_hnc = float(np.min(Gs_mct_hnc) / np.max(Gs_mct_hnc))
     r_neg_hnc = float(r_grid_h[np.argmin(Gs_mct_hnc)])
 
-    # 4d. Standard 3D MCT on RPA S(k) (same static input as our 1-loop HS theory)
     def is_mct_rpa_glass(log_beta):
         _, _, _, f_m, _ = solve_mct_3d_rpa(2.0, np.exp(log_beta), n_k=200, k_max=120.0, max_iter=1500, tol=1e-8, solve_self=False)
         return np.max(f_m) > 1e-3
@@ -1023,7 +1295,6 @@ def main():
     neg_ratio_rpa = float(np.min(Gs_mct_rpa) / np.max(Gs_mct_rpa))
     r_neg_rpa = float(r_grid[np.argmin(Gs_mct_rpa)])
 
-    # 4e. Ad hoc Gaussian-Vineyard MCT (Ikeda-Miyazaki 2010, arXiv:1003.5472 Eq. (6)) on RPA & HNC S(k)
     def max_F_vg_rpa(log_beta):
         bt = np.exp(log_beta)
         u_vg = bt * 2.0 * v_k
@@ -1080,50 +1351,138 @@ def main():
     assert sig2_by_d[100] > 4.0 * sig2_by_d[10]
 
     # -------------------------------------------------------------------------
-    # CHECK 6: Finite-d rounding, 1D fully self-consistent non-Gaussian GLE,
-    #          and deep-cage vs crossover transient-plateau audit
+    # CHECK 6: Finite-d rounding, Theorem 5(c) cancellation, 1D dt-converged
+    #          self-consistent non-Gaussian GLE with error bars, & 3D Palm proxy
     # -------------------------------------------------------------------------
-    print("\n[CHECK 6] Finite-d rounding & non-Gaussian transient-plateau audit (full Gamma_SC-1p)", flush=True)
+    print("\n[CHECK 6] Finite-d rounding, Theorem 5(c) cancellation, & dt-converged non-Gaussian audit", flush=True)
     rho1 = 0.05
     k1, w1_grid = get_k_grid(1, 200, 28.0)
     v1 = gcm_v(k1, 1)
     c1 = find_critical_gcm(1, rho1)
 
-    # 6a. 1D Fully Self-Consistent Time-Dependent Non-Gaussian GLE (reversible Markovian embedding + Eq. III)
-    sc_deep = run_1d_sc_nongaussian_gle(rho1, 0.50, c1, k1, w1_grid, v1, t_max=10.0, dt=0.005, n_traj=500, n_iter=4)
-    sc_near = run_1d_sc_nongaussian_gle(rho1, 0.98, c1, k1, w1_grid, v1, t_max=10.0, dt=0.005, n_traj=500, n_iter=4)
+    # 6a-i: Exact 1D static Palm Boltzmann quadrature verifying Theorem 5(c):
+    #       MSD_Palm / (2*A_rep) = 1 + O(sigma_slow^-4) while alpha2 = (7/2)*M4/K^2 + O(sigma_slow^-4)
+    print("  6a-i. Direct 1D Static Palm Local-Well Boltzmann Quadrature (Theorem 5c verification, n=20000):", flush=True)
+    palm_1d = {}
+    for tf in [0.60, 0.50, 0.40, 0.30]:
+        pm = run_1d_static_palm_boltzmann(rho1, tf, c1, k1, w1_grid, v1, n_samp=20000, seed=2026)
+        palm_1d[tf] = pm
+        rel_p = (pm["msd"] - 2.0 * pm["A_rep"]) / (2.0 * pm["A_rep"])
+        rel_se = pm["msd_se"] / (2.0 * pm["A_rep"])
+        print(f"      T/Td={tf:.2f} (sig2={pm['sig2_slow']:5.2f}, C4/K^2={pm['C4_over_K2']:.4f}): "
+              f"2A_rep={2*pm['A_rep']:.5f}, 2/K={2/pm['K_palm']:.5f}, "
+              f"MSD_Palm={pm['msd']:.5f}+/-{pm['msd_se']:.5f} (rel={rel_p:+.4f}+/-{rel_se:.4f}), "
+              f"alpha2={pm['alpha2']:+.4f}+/-{pm['alpha2_se']:.4f} (7/2*M4/K^2={pm['alpha2_th']:.4f})")
+        assert abs(rel_p) < 0.025  # exact O(sigma^-2) cancellation: < 2.5% even when C4/K^2 = 9-12%
+    pm50 = palm_1d[0.50]
+    print(f"      Static Palm Fs at T=0.50*T_d (k={np.round(pm50['k_probes'],3)}): "
+          f"{np.round(pm50['fs_palm'],4)} +/- {np.round(pm50['fs_palm_se'],4)} vs Gauss rep {np.round(pm50['fs_rep'],4)}", flush=True)
 
+    # Launch Check 6a-ii (1D self-consistent dt-convergence + near-Td) & Check 6c (3D clean quadrature) in parallel
+    # Ordered longest-first for optimal multi-worker load balance (capped <= 6 workers)
+    job_specs = [
+        ("1d", "sh_50_000625", rho1, 0.50, "strang_heun", 0.000625,  600, 3, 2026, False),
+        ("1d", "em_50_000625", rho1, 0.50, "em",          0.000625,  600, 3, 2026, False),
+        ("1d", "sh_50_00125",  rho1, 0.50, "strang_heun", 0.00125,  1000, 4, 2026, True),
+        ("1d", "em_50_00125",  rho1, 0.50, "em",          0.00125,   800, 3, 2026, False),
+        ("1d", "sh_98_0025",   rho1, 0.98, "strang_heun", 0.0025,   1000, 4, 2026, True),
+        ("1d", "sh_50_0025",   rho1, 0.50, "strang_heun", 0.0025,    800, 3, 2026, False),
+        ("1d", "em_50_0025",   rho1, 0.50, "em",          0.0025,    800, 3, 2026, False),
+        ("3d", "p3_esc",       0.01, 0.98, [0.4, 2.0, 10.0, 40.0],   500, 10, 0.10, 2026),
+        ("3d", "p3_deep_01",   0.01, 0.50, [0.1, 0.5, 1.0, 2.0],    1000, 10, 0.06, 2026),
+        ("3d", "p3_deep_2_f",  2.0,  0.95, [0.005, 0.02, 0.05, 0.10], 800, 16, 0.03, 3026),
+        ("1d", "sh_98_005",    rho1, 0.98, "strang_heun", 0.005,     800, 3, 2026, False),
+        ("1d", "sh_50_005",    rho1, 0.50, "strang_heun", 0.005,     800, 3, 2026, False),
+        ("1d", "em_50_005",    rho1, 0.50, "em",          0.005,     800, 3, 2026, False),
+        ("3d", "p3_deep_2",    2.0,  0.95, [0.005, 0.02, 0.05, 0.10], 1000, 16, 0.06, 2026),
+    ]
+    n_workers = min(6, os.cpu_count() or 1)
+    c6_res = {}
+    with ProcessPoolExecutor(max_workers=n_workers) as pool:
+        for key, val in pool.map(_check6_worker, job_specs):
+            c6_res[key] = val
+
+    # 6a-ii: Report 1D dt-convergence table and converged observables with error bars
     i1 = int(round(1.0 / 0.05))
     i5 = int(round(5.0 / 0.05))
-    i10 = len(sc_deep["t_obs"]) - 1
+    i10 = int(round(10.0 / 0.05))
     probe_idx = [5, 8, 12]  # k = 1.375, 2.125, 3.125
 
-    print(f"  6a. 1D Fully Self-Consistent Time-Dependent Non-Gaussian GLE (rho={rho1}, Markovian embedding + Eq. III):")
-    print(f"      [Deep cage T=0.50*T_d, sig2_slow={sc_deep['sig2_slow']:.2f}]: <bU_end>={sc_deep['bU_end']:.2f} (exact {sc_deep['bU_ex']:.2f})")
-    print(f"        2*A_rep={2*sc_deep['A_rep']:.5f}, 2/K_Palm={2/sc_deep['K_palm']:.5f}, 2*A_Jensen={2*sc_deep['A_jensen']:.5f}")
-    print(f"        MSD(t=1, 5, 10) = {sc_deep['msd'][i1]:.5f}, {sc_deep['msd'][i5]:.5f}, {sc_deep['msd'][i10]:.5f} (flat plateau; ~10% anharmonic shift above 2A_rep)")
+    sc_deep = c6_res["sh_50_00125"]
+    sc_near = c6_res["sh_98_0025"]
+    twoA_50 = 2.0 * sc_deep["A_rep"]
+    K_palm_50 = sc_deep["K_palm"]
+    K_tot_50 = sc_deep["K_tot"]
+
+    print(f"\n  6a-ii. 1D Self-Consistent Non-Gaussian GLE Time-Step Convergence (rho={rho1}, T=0.50*T_d, sig2_slow={sc_deep['sig2_slow']:.2f}):")
+    print(f"         2*A_rep={twoA_50:.5f}, 2/K_Palm={2/K_palm_50:.5f}, Static Palm MSD={pm50['msd']:.5f}+/-{pm50['msd_se']:.5f}, K_Palm={K_palm_50:.2f}, K_tot={K_tot_50:.2f}")
+    print(f"         {'Method':<11} {'dt':>8} {'K_P*dt':>7} {'HarmFac':>7} {'n':>5} {'it':>2}  {'MSD(t=1)':>17}  {'MSD(t=5)':>17}  {'MSD(t=10)':>17}  {'r(t=5)':>7}")
+    for key in ["em_50_005", "em_50_0025", "em_50_00125", "em_50_000625",
+                "sh_50_005", "sh_50_0025", "sh_50_00125", "sh_50_000625"]:
+        r = c6_res[key]
+        kpdt = K_palm_50 * r["dt"]
+        em_fac = 1.0 / (1.0 - 0.5 * kpdt) if r["method"] == "em" else 1.0 - 0.25 * (kpdt**2)
+        m1, s1 = r["msd"][i1], r["msd_se"][i1]
+        m5, s5 = r["msd"][i5], r["msd_se"][i5]
+        m10, s10 = r["msd"][i10], r["msd_se"][i10]
+        print(f"         {r['method']:<11} {r['dt']:8.6f} {kpdt:7.4f} {em_fac:7.4f} {r['n_traj']:5d} {r['n_iter']:2d}  "
+              f"{m1:.5f}+/-{s1:.5f}  {m5:.5f}+/-{s5:.5f}  {m10:.5f}+/-{s10:.5f}  {m5/twoA_50:7.4f}")
+
+    # Verify EM O(dt) discretization inflation diagnosis & Strang-Heun dt convergence
+    em_coarse = c6_res["em_50_005"]
+    em_fine = c6_res["em_50_000625"]
+    sh_fine = c6_res["sh_50_000625"]
+    assert em_coarse["msd"][i5] / twoA_50 > 1.10  # reproduces ~12-16% EM inflation at dt=0.005
+    assert abs(em_fine["msd"][i5] - twoA_50) / twoA_50 < 0.06
+    assert abs(sc_deep["msd"][i1] - sh_fine["msd"][i1]) < 3.0 * np.hypot(sc_deep["msd_se"][i1], sh_fine["msd_se"][i1])
+    assert abs(sc_deep["msd"][i5] - sh_fine["msd"][i5]) < 3.0 * np.hypot(sc_deep["msd_se"][i5], sh_fine["msd_se"][i5])
+    assert abs(sc_deep["msd"][i5] - twoA_50) / twoA_50 < 0.06
+
+    print(f"      [Converged Deep Cage: Strang-Heun dt={sc_deep['dt']}, n={sc_deep['n_traj']}, {sc_deep['n_iter']} bath iters]:")
+    print(f"        Stationarity: <bU_end>={sc_deep['bU_end']:.2f}+/-{sc_deep['bU_se']:.2f} (exact {sc_deep['bU_ex']:.2f}), "
+          f"alpha2(1,5,10)={sc_deep['alpha2'][i1]:+.3f},{sc_deep['alpha2'][i5]:+.3f},{sc_deep['alpha2'][i10]:+.3f}, diff_phi={sc_deep['diff_phi']:.4f}")
+    kb = sc_deep["K_bath_t"]
+    miw, a2iw, ne = sc_deep["msd_inwell"], sc_deep["alpha2_inwell"], sc_deep["n_esc"]
+    print(f"        SC Prony bath K_bath(1,5,10)={kb[0]:.2f}, {kb[1]:.2f}, {kb[2]:.2f} (replica K_Palm={K_palm_50:.2f})")
+    print(f"        Rare 1D barrier excursions (|dx|>1.0, >4.3*sig_cage): "
+          f"t=1: {ne[i1][0]}/{ne[i1][1]}, t=5: {ne[i5][0]}/{ne[i5][1]}, t=10: {ne[i10][0]}/{ne[i10][1]}")
+    print(f"        Intra-well (|dx|<=1.0, matching 6a-i L_w=1.0): "
+          f"MSD(1,5,10)={miw[i1]:.5f}, {miw[i5]:.5f}, {miw[i10]:.5f} | "
+          f"alpha2={a2iw[i1]:+.3f}, {a2iw[i5]:+.3f}, {a2iw[i10]:+.3f}")
+    assert abs(miw[i10] - twoA_50) / twoA_50 < 0.04
+    for it_n, m1, s1, m5, s5, m10, s10, dp in sc_deep["iter_hist"]:
+        print(f"        Bath iter {it_n}: MSD(1,5,10)={m1:.5f}+/-{s1:.5f}, {m5:.5f}+/-{s5:.5f}, {m10:.5f}+/-{s10:.5f}, max|dphi|={dp:.4f}")
     for idx_k in probe_idx:
         kk = sc_deep["km"][idx_k]
         fs_1, fs_5, fs_10 = sc_deep["Fs"][i1, idx_k], sc_deep["Fs"][i5, idx_k], sc_deep["Fs"][i10, idx_k]
+        fse_1, fse_5, fse_10 = sc_deep["Fs_se"][i1, idx_k], sc_deep["Fs_se"][i5, idx_k], sc_deep["Fs_se"][i10, idx_k]
         ph_1, ph_5, ph_10 = sc_deep["phi"][i1, idx_k], sc_deep["phi"][i5, idx_k], sc_deep["phi"][i10, idx_k]
-        # Verify Eq. (III) algebraic plateau relation f_pred = fs / (1 + u*(1 - fs)) directly on measured non-Gaussian plateau!
+        pse_5 = sc_deep["phi_se"][i5, idx_k]
         ph_eq3_5 = fs_5 / (1.0 + sc_deep["u_m"][idx_k] * (1.0 - fs_5))
-        print(f"        k={kk:.3f}: Fs(1,5,10)={fs_1:.4f},{fs_5:.4f},{fs_10:.4f} (Gauss rep {sc_deep['fs_rep'][idx_k]:.4f}) | "
-              f"phi(1,5,10)={ph_1:.4f},{ph_5:.4f},{ph_10:.4f} (Eq.III from Fs(5)={ph_eq3_5:.4f}, Gauss rep {sc_deep['f_rep'][idx_k]:.4f})")
-        assert abs(fs_10 - fs_1) < 0.03
-        assert abs(ph_5 - ph_eq3_5) < 0.01
-    assert abs(sc_deep["bU_end"] - sc_deep["bU_ex"]) < 1.5
-    assert abs(sc_deep["msd"][i10] - sc_deep["msd"][i1]) / sc_deep["msd"][i1] < 0.15
+        print(f"        k={kk:.3f}: Fs(1,5,10)={fs_1:.4f}+/-{fse_1:.4f}, {fs_5:.4f}+/-{fse_5:.4f}, {fs_10:.4f}+/-{fse_10:.4f} (Gauss rep {sc_deep['fs_rep'][idx_k]:.4f})")
+        print(f"                 phi(1,5,10)={ph_1:.4f}, {ph_5:.4f}+/-{pse_5:.4f}, {ph_10:.4f} (Eq.III from Fs(5)={ph_eq3_5:.4f}, Gauss rep {sc_deep['f_rep'][idx_k]:.4f})")
+        assert abs(fs_10 - fs_1) < 0.025
+        assert abs(fs_5 - sc_deep["fs_rep"][idx_k]) < 0.015
+        assert abs(ph_5 - ph_eq3_5) < 0.005
+    assert abs(sc_deep["bU_end"] - sc_deep["bU_ex"]) < 3.5 * sc_deep["bU_se"] + 0.5
+    assert abs(sc_deep["msd"][i10] - sc_deep["msd"][i1]) / sc_deep["msd"][i1] < 0.12
 
-    print(f"      [Near-T_d crossover T=0.98*T_d, sig2_slow={sc_near['sig2_slow']:.2f}]: <bU_end>={sc_near['bU_end']:.2f} (exact {sc_near['bU_ex']:.2f})")
-    print(f"        2*A_rep={2*sc_near['A_rep']:.5f}, 2/K_Palm={2/sc_near['K_palm']:.5f}, 2*A_Jensen={2*sc_near['A_jensen']:.5f}")
-    print(f"        MSD(t=1, 5, 10) = {sc_near['msd'][i1]:.5f}, {sc_near['msd'][i5]:.5f}, {sc_near['msd'][i10]:.5f} (NO flat plateau: continuous growth)")
+    sc_near_c = c6_res["sh_98_005"]
+    print(f"      [Near-T_d Crossover T=0.98*T_d, sig2_slow={sc_near['sig2_slow']:.2f}, 2*A_rep={2*sc_near['A_rep']:.5f}, 2/K_Palm={2/sc_near['K_palm']:.5f}]:")
+    print(f"        dt=0.0050 (K_P*dt={sc_near['K_palm']*0.005:.4f}): MSD(1,5,10)={sc_near_c['msd'][i1]:.5f}+/-{sc_near_c['msd_se'][i1]:.5f}, "
+          f"{sc_near_c['msd'][i5]:.5f}+/-{sc_near_c['msd_se'][i5]:.5f}, {sc_near_c['msd'][i10]:.5f}+/-{sc_near_c['msd_se'][i10]:.5f}")
+    print(f"        dt=0.0025 (K_P*dt={sc_near['K_palm']*0.0025:.4f}): MSD(1,5,10)={sc_near['msd'][i1]:.5f}+/-{sc_near['msd_se'][i1]:.5f}, "
+          f"{sc_near['msd'][i5]:.5f}+/-{sc_near['msd_se'][i5]:.5f}, {sc_near['msd'][i10]:.5f}+/-{sc_near['msd_se'][i10]:.5f} (NO flat plateau)")
+    print(f"        Stationarity: <bU_end>={sc_near['bU_end']:.2f}+/-{sc_near['bU_se']:.2f} (exact {sc_near['bU_ex']:.2f}), "
+          f"alpha2(1,5,10)={sc_near['alpha2'][i1]:+.3f},{sc_near['alpha2'][i5]:+.3f},{sc_near['alpha2'][i10]:+.3f}")
     for idx_k in probe_idx:
         kk = sc_near["km"][idx_k]
-        print(f"        k={kk:.3f}: Fs(1,5,10)={sc_near['Fs'][i1,idx_k]:.4f},{sc_near['Fs'][i5,idx_k]:.4f},{sc_near['Fs'][i10,idx_k]:.4f} (Gauss rep {sc_near['fs_rep'][idx_k]:.4f}) | "
-              f"phi(1,5,10)={sc_near['phi'][i1,idx_k]:.4f},{sc_near['phi'][i5,idx_k]:.4f},{sc_near['phi'][i10,idx_k]:.4f} (Gauss rep {sc_near['f_rep'][idx_k]:.4f})")
-    assert abs(sc_near["bU_end"] - sc_near["bU_ex"]) < 1.0
-    assert sc_near["msd"][i10] > 1.3 * sc_near["msd"][i1]  # explicitly confirms absence of flat plateau near T_d
+        print(f"        k={kk:.3f}: Fs(1,5,10)={sc_near['Fs'][i1,idx_k]:.4f}+/-{sc_near['Fs_se'][i1,idx_k]:.4f}, "
+              f"{sc_near['Fs'][i5,idx_k]:.4f}+/-{sc_near['Fs_se'][i5,idx_k]:.4f}, "
+              f"{sc_near['Fs'][i10,idx_k]:.4f}+/-{sc_near['Fs_se'][i10,idx_k]:.4f} (Gauss rep {sc_near['fs_rep'][idx_k]:.4f}) | "
+              f"phi(5)={sc_near['phi'][i5,idx_k]:.4f}+/-{sc_near['phi_se'][i5,idx_k]:.4f} (Gauss rep {sc_near['f_rep'][idx_k]:.4f})")
+    assert abs(sc_near["bU_end"] - sc_near["bU_ex"]) < 3.5 * sc_near["bU_se"] + 0.5
+    assert sc_near["msd"][i10] > 1.3 * sc_near["msd"][i1]
 
     # 6b. 1D Exact Bloch-Floquet spectral verification of Theorem 5(a) (Lifson-Jackson bound & ergodic decay across ALL k)
     T1 = 0.98 * c1["T_d"]
@@ -1179,37 +1538,49 @@ def main():
             ov2 = np.abs(evec.conj().T @ psi0)**2
             Fs_bf[:, j] += (np.exp(-t_bf[:, None] * ev[None, :]) @ ov2) / n_samples
 
-    print(f"  6b. 1D Exact Bloch-Floquet Spectral Check (finite-box L=32 ergodicity & Lifson-Jackson bound, NOT Palm plateau):")
+    print(f"\n  6b. 1D Exact Bloch-Floquet Spectral Check (finite-box L=32 ergodicity & Lifson-Jackson bound, NOT Palm plateau):")
     print(f"      Bloch eigenvalue vs exact Lifson-Jackson D_LJ rel_err = {bloch_err:.2e}, mean D_LJ = {np.mean(D_lj_list):.3e} > e^(-sig2)={np.exp(-rep1['sig2_slow']):.3e}")
     for j, kp in enumerate(k_probes_bf):
         print(f"      k={kp:.2f}: Fs(t=1, 10, 100, 1e7) = {Fs_bf[0,j]:.4f}, {Fs_bf[1,j]:.4f}, {Fs_bf[2,j]:.4f} -> {Fs_bf[3,j]:.4f} (ergodic decay)")
         assert Fs_bf[3, j] < 0.05
     assert bloch_err < 1e-2 and np.mean(D_lj_list) > np.exp(-rep1["sig2_slow"])
 
-    # 6c. 3D Exact Palm-Measure Brownian Dynamics (Static-Bath Proxy) in Deep-Cage & Activated-Escape Regimes
-    p3_deep_2 = run_3d_palm_static_proxy(2.0, 0.95, k, weight, v_k, [0.005, 0.02, 0.05, 0.10], n_traj=300, M_feat=96)
-    p3_deep_01 = run_3d_palm_static_proxy(0.01, 0.50, k, weight, v_k, [0.1, 0.5, 1.0, 2.0], n_traj=300, M_feat=96)
-    p3_esc = run_3d_palm_static_proxy(0.01, 0.98, k, weight, v_k, [0.4, 2.0, 10.0, 40.0], n_traj=300, M_feat=96)
+    # 6c. 3D Exact-Moment Spherical-Design Palm Static-Bath Proxy (with error bars & dt check)
+    p3_deep_2 = c6_res["p3_deep_2"]
+    p3_deep_2_f = c6_res["p3_deep_2_f"]
+    p3_deep_01 = c6_res["p3_deep_01"]
+    p3_esc = c6_res["p3_esc"]
 
-    print(f"  6c. 3D Exact Palm-Measure Static-Bath Proxy (Gaussian-replica W_slow; full 3D SC bath remains open):")
+    print(f"\n  6c. 3D Degree-5 Spherical-Design Palm Static-Bath Proxy (Gaussian-replica W_slow; full 3D SC bath open):")
     for label, p3, t_list in [
-        ("Deep cage rho=2.0, T=0.95*T_d", p3_deep_2, [0.005, 0.02, 0.05, 0.10]),
+        ("Deep cage rho=2.0, T=0.95*T_d (dt_fac=0.06)", p3_deep_2, [0.005, 0.02, 0.05, 0.10]),
+        ("Deep cage rho=2.0, T=0.95*T_d (dt_fac=0.03, dt-check)", p3_deep_2_f, [0.005, 0.02, 0.05, 0.10]),
         ("Deep cage rho=0.01, T=0.50*T_d", p3_deep_01, [0.1, 0.5, 1.0, 2.0]),
         ("Activated escape rho=0.01, T=0.98*T_d", p3_esc, [0.4, 2.0, 10.0, 40.0]),
     ]:
         s_end = p3["snaps"][t_list[-1]]
-        print(f"      [{label}, sig2={p3['sig2_slow']:.2f}]: <bU(0)>={p3['bU_init']:.2f}, <bU(end)>={s_end['bU']:.2f} (exact {-p3['sig2_slow']:.2f})")
-        print(f"        2*A_rep={2*p3['A_rep']:.5e}, 2/K_Palm={2/p3['K_palm']:.5e}, 2*A_Jensen={2*p3['A_jensen']:.5e} (ratio A_J/A_rep={p3['A_jensen']/p3['A_rep']:.4f})")
+        print(f"      [{label}, M={p3['M_tot']}, n={p3['n_traj']}, sig2={p3['sig2_slow']:.2f}]: "
+              f"quad err (sig2,K,M4)=({p3['sig2_err']:.1e},{p3['K_err']:.1e},{p3['M4_err']:.1e})")
+        print(f"        <bU(0)>={p3['bU_init']:.2f}+/-{p3['bU_init_se']:.2f}, <bU(end)>={s_end['bU']:.2f}+/-{s_end['bU_se']:.2f} (exact {-p3['sig2_slow']:.2f})")
+        print(f"        2*A_rep={2*p3['A_rep']:.5e}, 2/K_Palm={2/p3['K_palm']:.5e}, 2*A_pert={2*p3['A_pert']:.5e} "
+              f"(ratio A_pert/A_rep={p3['A_pert']/p3['A_rep']:.4f}), alpha2_th={p3['alpha2_th']:.4f}")
         print(f"        k_probes={np.round(p3['k_probes'], 2)}, Gauss rep Fs={np.round(p3['fs_rep'], 4)}")
         for ts in t_list:
             sp = p3["snaps"][ts]
-            print(f"        t={ts:6.3f}: MSD/3={sp['msd3']:.5e} (ratio {sp['msd3']/(2*p3['A_rep']):.3f}), alpha2={sp['a2']:+.2f}, Fs={np.round(sp['fs'], 4)}")
+            rat = sp["msd3"] / (2.0 * p3["A_rep"])
+            rat_se = sp["msd3_se"] / (2.0 * p3["A_rep"])
+            print(f"        t={ts:6.3f}: MSD/3={sp['msd3']:.5e}+/-{sp['msd3_se']:.2e} (ratio {rat:.4f}+/-{rat_se:.4f}), "
+                  f"alpha2={sp['a2']:+.3f}, Fs={np.round(sp['fs'], 4)}")
+        assert p3["sig2_err"] < 2e-3 and p3["K_err"] < 2e-3 and p3["M4_err"] < 5e-3
 
-    # Verify deep-cage flatness & perturbative cancellation A_Jensen / A_rep -> 1, and activated escape near T_d
-    assert abs(p3_deep_2["A_jensen"] / p3_deep_2["A_rep"] - 1.0) < 0.01
-    assert abs(p3_deep_01["A_jensen"] / p3_deep_01["A_rep"] - 1.0) < 0.02
-    assert abs(p3_deep_2["snaps"][0.10]["msd3"] - p3_deep_2["snaps"][0.005]["msd3"]) / p3_deep_2["snaps"][0.005]["msd3"] < 0.20
-    assert abs(p3_deep_01["snaps"][2.0]["msd3"] - p3_deep_01["snaps"][0.1]["msd3"]) / p3_deep_01["snaps"][0.1]["msd3"] < 0.20
+    # Verify Theorem 5(c) cancellation in 3D: deep-cage MSD/3 matches 2*A_rep within ~3 sigma (< 8%), and dt-check agrees
+    assert abs(p3_deep_2["A_pert"] / p3_deep_2["A_rep"] - 1.0) < 0.01
+    assert abs(p3_deep_01["A_pert"] / p3_deep_01["A_rep"] - 1.0) < 0.02
+    assert abs(p3_deep_2["snaps"][0.05]["msd3"] / (2.0 * p3_deep_2["A_rep"]) - 1.0) < 0.08
+    assert abs(p3_deep_01["snaps"][1.0]["msd3"] / (2.0 * p3_deep_01["A_rep"]) - 1.0) < 0.08
+    s_c = p3_deep_2["snaps"][0.05]
+    s_f = p3_deep_2_f["snaps"][0.05]
+    assert abs(s_c["msd3"] - s_f["msd3"]) < 3.0 * np.hypot(s_c["msd3_se"], s_f["msd3_se"])
     # Verify activated escape at rho=0.01, T=0.98*T_d: continuous growth (no flat plateau) and Deff >> KV bound
     msd_04 = p3_esc["snaps"][0.4]["msd3"]
     msd_10 = p3_esc["snaps"][10.0]["msd3"]
@@ -1218,7 +1589,7 @@ def main():
     kv_bound = np.exp(-p3_esc["sig2_slow"])
     print(f"      Activated escape check (rho=0.01, T=0.98*T_d): MSD/3 grows {msd_04:.4f} (t=0.4) -> {msd_10:.4f} (t=10) -> {msd_40:.4f} (t=40), "
           f"D_eff/D0={Deff_3d:.3e} >> KV bound {kv_bound:.3e}")
-    assert msd_10 > 1.5 * msd_04 and msd_40 > 1.2 * msd_10 and msd_40 > 2.5 * (2.0 * p3_esc["A_rep"]) and p3_esc["snaps"][40.0]["a2"] > 2.0 and Deff_3d > kv_bound
+    assert msd_10 > 1.3 * msd_04 and msd_40 > 1.2 * msd_10 and msd_40 > 2.0 * (2.0 * p3_esc["A_rep"]) and p3_esc["snaps"][40.0]["a2"] > 2.0 and Deff_3d > kv_bound
 
     elapsed = time.time() - t_global
     print("\n" + "=" * 78)

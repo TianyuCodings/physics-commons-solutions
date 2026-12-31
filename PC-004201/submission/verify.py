@@ -39,7 +39,7 @@ BETA_MAGIC = math.sqrt(1.0 - 1.0 / GAMMA_MAGIC**2)  # 0.9994175
 E0_MAGIC = GAMMA_MAGIC * M_MU_GEV  # 3.09615 GeV
 P0_MAGIC = BETA_MAGIC * E0_MAGIC   # 3.09435 GeV
 
-# Shielded-proton diamagnetic correction at T_r = 25 C (2606.17323 Suppl. Table I: 25.6896 +/- 0.011 ppm)
+# Shielded-proton diamagnetic correction at T_r = 25 C (from 2606.17323 Sec. IX & Suppl. Table I: 1 - R_mu(BNL)/R'_mu(BNL,25C) = 25.6896 ppm; CODATA 2022/Phillips uncertainty 0.011 ppm)
 SIGMA_P_25C = 25.6896e-6
 ERR_SIGMA_P_25C = 11.0e-9  # 11 ppb (0.011 ppm)
 
@@ -77,10 +77,10 @@ print(f"Benchmark rho_DM = {RHO_DM_GEV_CM3} GeV/cm^3 -> sqrt(2*rho_DM) = {SQRT_2
 
 
 # =============================================================================
-# PART 1: FIRST-PRINCIPLES AUDIT OF JANISH & RAMANI (2006.10069)
+# PART 1: RELATIVISTIC SPIN-PRECESSION AUDIT OF JANISH & RAMANI (2006.10069)
 # =============================================================================
 print("\n" + "=" * 80)
-print("PART 1: FIRST-PRINCIPLES DIRAC & T-BMT SPIN-PRECESSION AUDIT (2006.10069)")
+print("PART 1: RELATIVISTIC DIRAC & T-BMT SPIN-PRECESSION AUDIT (2006.10069)")
 print("=" * 80)
 
 # 1A. Explicit 4x4 Dirac algebra verifying H_rest = -(2/Lambda) (grad' a) . S
@@ -105,16 +105,22 @@ v_up = 1j * g_vec[1] @ u_up.conj()
 M_axial_3 = g0 @ g_vec[2] @ g5
 Sig3 = 0.5j * (g_vec[0] @ g_vec[1] - g_vec[1] @ g_vec[0])
 M_mag_3 = g0 @ Sig3
+sig03 = 0.5j * (g0 @ g_vec[2] - g_vec[2] @ g0)
+M_edm_3 = g0 @ (-1j * sig03 @ g5)  # couples to E^3 via L = -(i/2) d(a) bar(mu) sigma^{ab} gamma_5 mu F_{ab}
 
 ax_u = float((u_up.conj() @ M_axial_3 @ u_up).real)
 ax_v = float(-(v_up.conj() @ M_axial_3 @ v_up).real)  # Fermi minus from :bar(psi) Gamma psi:
 mag_u = float((u_up.conj() @ M_mag_3 @ u_up).real)
 mag_v = float(-(v_up.conj() @ M_mag_3 @ v_up).real)
+edm_u = float((u_up.conj() @ M_edm_3 @ u_up).real)
+edm_v = float(-(v_up.conj() @ M_edm_3 @ v_up).real)
 assert abs(ax_u - 1.0) < 1e-15 and abs(ax_v - 1.0) < 1e-15
 assert abs(mag_u - 1.0) < 1e-15 and abs(mag_v - (-1.0)) < 1e-15
+assert abs(edm_u - 1.0) < 1e-15 and abs(edm_v - (-1.0)) < 1e-15
 print("[PASS] 4x4 Dirac check: bar(mu) gamma^i gamma_5 mu -> diag(sigma^i, sigma^i) = 2 S^i")
 print("       => H_rest = -(1/Lambda)(grad' a).sigma = -(2/Lambda)(grad' a).S")
 print("       => omega_{dm,||}^lab = +(2*beta*sqrt(2*rho)/Lambda) sin(m_a t + theta) beta_hat")
+print("       => EDM bilinear -i bar(mu) sigma^{03} gamma_5 mu flips sign (mu^-: +1, mu^+: -1) => d_{mu^-}(t) = -d_{mu^+}(t) for real C-even a(t)")
 print("       (Confirms missing factor of 2 in 2006.10069 Eqs. (74)-(77), matching 2005.11867 Eq. (2) & SME 1407.7748)")
 
 # 1B. Exact DOP853 ODE integration of dS/dt = (omega_sm z_hat + omega_dm(t) n_hat) x S
@@ -269,7 +275,7 @@ print(f"FNAL Final free-proton R_free = {R_fnal_free:.11f} +/- {s_fnal_free*1e11
 # Sources:
 #   CERN III (Bailey et al. 1979, compiled in 1407.7748 Sec. III.B.2 / hep-ex/0602035):
 #     R(CERN mu+) = 3.707173(36)e-3, R(CERN mu-) = 3.707256(37)e-3
-#   BNL E821 (hep-ex/0602035 Table XV / 0709.4670):
+#   BNL E821 (hep-ex/0602035 Table XIV / 0709.4670):
 #     R(BNL mu+)  = 3.7072047(26)e-3, R(BNL mu-)  = 3.7072083(26)e-3
 #   Fermilab E989 Final (2606.17323):
 #     R(FNAL mu+) = 3.70720564(47)e-3
@@ -442,7 +448,7 @@ for d, name, j_idx, gkv_err in h_specs:
     assert abs(gain_bnl08 - expected_bnl08_gains[j_idx]) < 0.01, f"{name}: {gain_bnl08}"
     print(f"  {name:18s} = ({val:+.2e} +/- {err:.2e}) GeV^{4-d:+d} | BNL08 resc: ({val_bnl08:+.2e} +/- {err_bnl08:.2e}) -> {gain_bnl08:.2f}x (4m: {gain_4m:.2f}x; listed GKV {gkv_err:.1e}: {gain_gkv:.2f}x)")
 
-# Robustness check for Result A: include BNL inter-period common systematic (< 0.15 ppm = 0.556e-9, hep-ex/0602035 Sec. IV.B):
+# Robustness check for Result A: include BNL inter-period common systematic (< 0.15 ppm = 0.556e-9, hep-ex/0602035 Sec. IV.C):
 C5_bnlcorr = np.diag(sig_vec5**2)
 C5_bnlcorr[2, 3] = C5_bnlcorr[3, 2] = (0.15e-6 * 3.7072063e-3)**2
 W5_bnlcorr = linalg.inv(C5_bnlcorr)
@@ -585,10 +591,10 @@ print(f"       BLUE mean = {mean_11:.12f} +/- {err_11*1e12:.1f}e-12 (2606.17323:
 print(f"       Null chi2/dof = {chi2_11:.2f}/10 (p = {stats.chi2.sf(chi2_11, 10):.3f})")
 print(f"       3-block correlations = ({corr_3blk[0,1]:.4f}, {corr_3blk[0,2]:.4f}, {corr_3blk[1,2]:.4f}) vs 2606.17323 (0.1246, 0.1906, 0.2012)")
 
-# Exact calendar windows extracted from published Fermilab figures/tables:
-#   Run-1a..1d: 2402.15410 Temperatures.pdf & 2104.03201/2104.03247 (Spring 2018)
-#   Run-2, 3a, 3b: exact from 2402.15410 ctags.pdf
-#   Run-4/5/6 (noRF, xRF, xyRF5, xyRF6): exact from 2606.17323 field_vs_time.pdf
+# Calendar windows extracted from published Fermilab figures/tables:
+#   Run-1a..1d: 2402.15410 Temperatures.pdf & 2104.03281 (Spring 2018)
+#   Run-2, 3a, 3b: 2402.15410 ctags.pdf
+#   Run-4/5/6 (noRF, xRF, xyRF5, xyRF6): 2606.17323 field_vs_time.pdf
 e989_windows = [
     ("Run-1a", ts(2018, 4, 22), ts(2018, 4, 26)),
     ("Run-1b", ts(2018, 4, 29), ts(2018, 5,  5)),
@@ -726,20 +732,20 @@ print("\n" + "=" * 80)
 print("PART 4: RESULT C — MULTI-YEAR TIME-RESOLVED ULDM SEARCH & STOCHASTIC MC")
 print("=" * 80)
 
-# Exact QED+HVP muon-mass logarithmic response K_m = -d ln(omega_a) / d ln(m_mu)
+# Radiative QED+HVP muon-mass logarithmic response K_m = -d ln(omega_a) / d ln(m_mu)
 d_amu_qed2 = (1.0 / 3.0) * (ALPHA_EM / math.pi)**2
 d_amu_qed3 = (ALPHA_EM / math.pi)**3 * (4.0 / 9.0) * math.log(M_MU_GEV / M_E_GEV)
 d_amu_hvp = 2.0 * 7.0e-8
 K_M = 1.0 - (d_amu_qed2 + d_amu_qed3 + d_amu_hvp) / A_MU_EXP
-print(f"Exact muon-mass response K_m = 1 - d ln(a_mu)/d ln(m_mu) = {K_M:.6f}")
+print(f"Radiative muon-mass response K_m = 1 - d ln(a_mu)/d ln(m_mu) = {K_M:.6f}")
 
-# Construct BNL 3-run R'_mu(25 C) using exact 2606.17323 conversion R'_mu = R_free / (1 - sigma_p'(25C)):
-# Sources: hep-ex/0602035 Table XV (1999 mu+, 2000 mu+, 2001 mu-) & 2606.17323 line 2645:
+# Construct BNL 3-run R'_mu(25 C) using 2606.17323 conversion R'_mu = R_free / (1 - sigma_p'(25C)):
+# Sources: hep-ex/0602035 Table XIV (1999 mu+, 2000 mu+, 2001 mu-) & 2606.17323 Eq. (61):
 #   R'_mu(25C)_BNL = 0.0037073015(17)_stat(10)_syst (total 20e-10)
 bnl_R_free = np.array([0.0037072041, 0.0037072050, 0.0037072083])
 bnl_R_prime = bnl_R_free / (1.0 - SIGMA_P_25C)
-# Exact total uncertainties from hep-ex/0602035 Table XV: 5.1, 2.5, 2.6 e-9
-# Common systematic scale 10e-10 (0.27 ppm) directly from 2606.17323 Eq. (62): R'_mu(BNL) = 0.0037073015(17)_stat(10)_syst
+# Total uncertainties from hep-ex/0602035 Table XIV: 5.1, 2.5, 2.6 e-9
+# Common systematic scale 10e-10 (0.27 ppm) directly from 2606.17323 Eq. (61): R'_mu(BNL) = 0.0037073015(17)_stat(10)_syst
 bnl_tot = np.array([5.1e-9, 2.5e-9, 2.6e-9]) / (1.0 - SIGMA_P_25C)
 bnl_syst_c = math.hypot(10.0e-10, ERR_SIGMA_P_25C * 0.0037073)
 cov_bnl = np.diag(bnl_tot**2 - bnl_syst_c**2) + np.full((3, 3), bnl_syst_c**2)
@@ -1045,45 +1051,364 @@ print(f"    Det (CL_s):         Delta_DC < {D_dc_cls*1e6:.3f} ppm -> 1/Lambda < 
 print(f"    Stoch Exp (freq):   Delta_DC < {D_dc_exp_freq*1e6:.2f} ppm -> 1/Lambda < {CONV_INV_LAMBDA*math.sqrt(D_dc_exp_freq):.3f} GeV^-1 (Lambda > {1/(CONV_INV_LAMBDA*math.sqrt(D_dc_exp_freq)):.2f} GeV)")
 print(f"    Stoch Exp (CL_s):   Delta_DC < {D_dc_exp_cls*1e6:.2f} ppm -> 1/Lambda < {CONV_INV_LAMBDA*math.sqrt(D_dc_exp_cls):.3f} GeV^-1 (Lambda > {1/(CONV_INV_LAMBDA*math.sqrt(D_dc_exp_cls)):.2f} GeV) [MC CL_s={cls_dc_mc:.5f}]")
 
-# D3. Updated Radial Oscillating-EDM bound (FNAL Run-2/3 2608.11124 + BNL 0811.1207):
-#   2608.11124 exact published values:
-#     FNAL Run-2/3: d_{mu+} = (-0.35 +/- 0.19_stat +/- 0.34_sys) x 10^-19 e*cm  (Table I: 1.87 stat, 3.43 syst x 10^-20)
-#                   |d_mu| < 1.10 x 10^-19 e*cm (95% CL, Feldman-Cousins)
-#     BNL E821:     d_mu = (0.0 +/- 0.9) x 10^-19 e*cm (|d_mu| < 1.8 x 10^-19 e*cm, 95% CL)
-#     World avg:    inverse-variance combination -> d_mu = (-0.29 +/- 0.36) x 10^-19 e*cm; pub 95% CL |d_mu| < 0.98 x 10^-19 e*cm
-d_fnal, s_fnal_edm = -3.5e-20, math.hypot(1.87e-20, 3.43e-20)  # 3.907e-20 e*cm
-d_bnl, s_bnl_edm = 0.0, 9.0e-20
-w_f, w_b = 1.0 / s_fnal_edm**2, 1.0 / s_bnl_edm**2
-d_wavg = (w_f * d_fnal + w_b * d_bnl) / (w_f + w_b)
-s_wavg = 1.0 / math.sqrt(w_f + w_b)
-D_MU_WAVG_95_ECM = 0.98e-19  # published 2608.11124 95% CL
-# Exact 1-quadrature static stochastic CL_s (X = sqrt(u) cos(theta) ~ N(0, 1/2), d_rms = d_0 / sqrt(2)):
-a_edm = abs(d_wavg) / (math.sqrt(2.0) * s_wavg)
-r_edm_cls = math.sqrt((a_edm / float(special.erfinv(0.05 * float(special.erf(a_edm)))))**2 - 1.0)
-d_0_stoch_ecm = math.sqrt(2.0) * r_edm_cls * s_wavg
-# MC verify 1-quadrature static stochastic CL_s:
-p0_edm = float(special.erf(a_edm))
-d_sig_mc = rng.normal(0.0, r_edm_cls * s_wavg, N_MC)
-d_obs_mc = rng.normal(d_sig_mc, s_wavg)
-cls_edm_mc = float(np.mean(np.abs(d_obs_mc) <= abs(d_wavg)) / p0_edm)
-assert abs(cls_edm_mc - 0.05) < 0.0025
+# D3. Updated Radial Oscillating-EDM Bound (-i a/(2 Lambda_EDM^2) bar(mu) sigma^{ab} gamma_5 mu F_{ab})
+#     Properly accounting for the ~19.1-yr BNL (1999-2001) to Fermilab Run-2/3 (2019-2020) epoch gap,
+#     intra-epoch boxcar window transfer functions W_BNL(m_a), W_FNAL(m_a), and three complementary regimes:
+#       (D3a) Combined BNL+FNAL static world average, strictly restricted to m_a << hbar/Delta_T = 1.09e-24 eV;
+#       (D3b) Single-experiment Fermilab Run-2/3 alone (2608.11124), valid for m_a << hbar/T_FNAL = 2.20e-23 eV;
+#       (D3c) Two-epoch coherent phase-modeled combination across m_a in [1e-25, 2e-23] eV (tau_c >> Delta_T).
+#
+#   Published experimental inputs (CPT-invariant negative-muon convention d_mu = d_{mu-} = -d_{mu+}):
+#     BNL E821 (Phys. Rev. D 80, 052008 [2009] / arXiv:0811.1207):
+#       d_BNL = (0.0 +/- 0.9) x 10^-19 e*cm; published 95% CL |d_mu| < 1.80 x 10^-19 e*cm
+#       Sub-run analyses (0811.1207 Table VII): Traceback (1999: 4.8M, 2000: 4.6M; sigma=1.6),
+#       FSD (2000; sigma=1.4), combined mu+ (sigma=1.0), PSD (2001 mu-; sigma=0.73).
+#     Fermilab Run-2/3 (arXiv:2608.11124):
+#       d_{mu+} = (-0.35 +/- 0.19_stat +/- 0.34_sys) x 10^-19 e*cm (Table I: 1.87 stat, 3.43 syst x 10^-20)
+#       -> d_{mu-} = (+3.50 +/- 3.91) x 10^-20 e*cm; published 95% CL |d_mu| < 1.10 x 10^-19 e*cm (FC)
+#       Positron fractions (2608.11124): 35% Run-2, 47% Run-3a, 18% Run-3b; dates from 2402.15410 ctags.pdf.
+#     Static world average (2608.11124, valid ONLY for m_a << hbar/Delta_T):
+#       d_wavg = (+2.95 +/- 3.58) x 10^-20 e*cm (in d_{mu-}, or -2.95 in d_{mu+}); pub 95% CL |d_mu| < 0.98 x 10^-19 e*cm.
 
-# Convert using 2006.10069 Eq. (82)-(84) Heaviside-Lorentz convention (e = sqrt(4 pi alpha) included in d_mu):
-#   d_mu [GeV^-1] = d_mu [e*cm] * (e / hbar c) = (1 / Lambda_EDM^2) * sqrt(2 rho_DM) / m_a
-#   => Lambda_EDM(m_a) = sqrt(sqrt(2 rho_DM) / (m_a * d_mu[GeV^-1]))
-d_wavg_gev_inv_det = D_MU_WAVG_95_ECM * (E_HL / HBAR_C_GEV_CM)
-d_wavg_gev_inv_st = d_0_stoch_ecm * (E_HL / HBAR_C_GEV_CM)
-ma_ref_gev = 1.0e-23 * 1e-9  # 10^-23 eV in GeV
-Lam_EDM_det_1e23 = math.sqrt(SQRT_2RHO_GEV2 / (ma_ref_gev * d_wavg_gev_inv_det))
-Lam_EDM_st_1e23 = math.sqrt(SQRT_2RHO_GEV2 / (ma_ref_gev * d_wavg_gev_inv_st))
-# Improvement over BNL alone (1.8e-19 e cm): sqrt(1.8 / 0.98) = 1.355x on Lambda_EDM (1.84x on Lambda_EDM^-2)
+YEAR_S = 365.25 * 86400.0
+d_bnl_edm, s_bnl_edm = 0.0, 9.0e-20
+d_fnal_edm, s_fnal_edm = 3.50e-20, math.hypot(1.87e-20, 3.43e-20)  # 3.907e-20 e*cm (CPT d_{mu-} convention)
+D_MU_BNL_95_ECM = 1.80e-19   # PRD 80, 052008 published 95% CL
+D_MU_FNAL_95_ECM = 1.10e-19  # arXiv:2608.11124 published 95% CL (FNAL Run-2/3 alone)
+D_MU_WAVG_95_ECM = 0.98e-19  # arXiv:2608.11124 published 95% CL (BNL+FNAL static world avg)
+
+w_f_edm, w_b_edm = 1.0 / s_fnal_edm**2, 1.0 / s_bnl_edm**2
+d_wavg_edm = (w_f_edm * d_fnal_edm + w_b_edm * d_bnl_edm) / (w_f_edm + w_b_edm)
+s_wavg_edm = 1.0 / math.sqrt(w_f_edm + w_b_edm)
+
+# Sub-run weights & windows for BNL E821 EDM (0811.1207 Table VII) and Fermilab Run-2/3 EDM (2608.11124):
+_w_twc_in_p = (1.0 / 1.6**2) / (1.0 / 1.6**2 + 1.0 / 1.4**2)
+_w_bnl_p = (1.0 / 1.0**2) / (1.0 / 1.0**2 + 1.0 / 0.73**2)
+_w_b99 = _w_bnl_p * _w_twc_in_p * (4.8 / (4.8 + 4.6))
+_w_b00 = _w_bnl_p * (1.0 - _w_twc_in_p * (4.8 / (4.8 + 4.6)))
+_w_b01 = 1.0 - _w_bnl_p
+assert abs((_w_b99 + _w_b00 + _w_b01) - 1.0) < 1e-15
+
+bnl_edm_runs = [
+    ("BNL99", _w_b99, bnl_windows[0][1], bnl_windows[0][2]),
+    ("BNL00", _w_b00, bnl_windows[1][1], bnl_windows[1][2]),
+    ("BNL01", _w_b01, bnl_windows[2][1], bnl_windows[2][2]),
+]
+fnal_edm_runs = [
+    ("Run-2",  0.35, e989_windows[4][1], e989_windows[4][2]),
+    ("Run-3a", 0.47, e989_windows[5][1], e989_windows[5][2]),
+    ("Run-3b", 0.18, e989_windows[6][1], e989_windows[6][2]),
+]
+
+
+def edm_epoch_stats(runs):
+    t_mean = sum(w * 0.5 * (t1 + t2) for _, w, t1, t2 in runs)
+    t_var = sum(w * ((0.5 * (t1 + t2) - t_mean)**2 + (t2 - t1)**2 / 12.0) for _, w, t1, t2 in runs)
+    t_span = max(t2 for _, _, _, t2 in runs) - min(t1 for _, _, t1, _ in runs)
+    return t_mean, math.sqrt(t_var), t_span
+
+
+def edm_window_transfer(runs, ma_ev):
+    om = ma_ev / HBAR_EV_S
+    val = 0.0j
+    for _, w, t1, t2 in runs:
+        dt = t2 - t1
+        tm = 0.5 * (t1 + t2)
+        val += w * float(np.sinc(om * dt / (2.0 * math.pi))) * np.exp(1j * om * tm)
+    return val
+
+
+def d_ecm_to_Lam_edm(d_ecm, ma_ev):
+    # 2006.10069 Eqs. (82)-(84) Heaviside-Lorentz convention:
+    #   d_mu [GeV^-1] = d_mu [e*cm] * (e / hbar c) = (1 / Lambda_EDM^2) * sqrt(2 rho_DM) / m_a
+    d_gev_inv = d_ecm * (E_HL / HBAR_C_GEV_CM)
+    return math.sqrt(SQRT_2RHO_GEV2 / ((ma_ev * 1e-9) * d_gev_inv))
+
+
+t_bnl_c, sig_t_bnl, span_bnl = edm_epoch_stats(bnl_edm_runs)
+t_fnal_c, sig_t_fnal, span_fnal = edm_epoch_stats(fnal_edm_runs)
+DT_BNL_FNAL = t_fnal_c - t_bnl_c
+MA_SCALE_GAP = HBAR_EV_S / DT_BNL_FNAL   # hbar / Delta_T = 1.092e-24 eV
+MA_SCALE_FNAL = HBAR_EV_S / span_fnal    # hbar / T_FNAL = 2.20e-23 eV
+MA_SCALE_BNL = HBAR_EV_S / span_bnl      # hbar / T_BNL  = 9.64e-24 eV
+DPHI_1E23 = (1.0e-23 / HBAR_EV_S) * DT_BNL_FNAL
+DPHI_1E25 = (1.0e-25 / HBAR_EV_S) * DT_BNL_FNAL
+W_BNL_1E23 = abs(edm_window_transfer(bnl_edm_runs, 1.0e-23))
+W_FNAL_1E23 = abs(edm_window_transfer(fnal_edm_runs, 1.0e-23))
+
+assert abs(DT_BNL_FNAL / YEAR_S - 19.11) < 0.05
+assert abs(MA_SCALE_GAP / 1e-24 - 1.092) < 0.01
+assert abs(DPHI_1E23 - 9.160) < 0.05
+assert abs(W_FNAL_1E23 - 0.9863) < 0.001
+assert abs(W_BNL_1E23 - 0.9531) < 0.001
+
+# Single-experiment |W| = 0.95 and 0.90 validity thresholds (solved in dimensionless units m_a / 1e-23 eV):
+ma_fnal_w95 = 1e-23 * float(optimize.brentq(lambda x: abs(edm_window_transfer(fnal_edm_runs, x * 1e-23)) - 0.95, 0.01, 4.0, xtol=1e-9))
+ma_fnal_w90 = 1e-23 * float(optimize.brentq(lambda x: abs(edm_window_transfer(fnal_edm_runs, x * 1e-23)) - 0.90, 0.01, 4.0, xtol=1e-9))
+ma_bnl_w95 = 1e-23 * float(optimize.brentq(lambda x: abs(edm_window_transfer(bnl_edm_runs, x * 1e-23)) - 0.95, 0.01, 4.0, xtol=1e-9))
+ma_bnl_w90 = 1e-23 * float(optimize.brentq(lambda x: abs(edm_window_transfer(bnl_edm_runs, x * 1e-23)) - 0.90, 0.01, 4.0, xtol=1e-9))
+assert abs(ma_fnal_w90 / 1e-23 - 2.732) < 0.02
+assert abs(ma_bnl_w90 / 1e-23 - 1.483) < 0.02
+
+
+# Exact 1-quadrature static limits (for single-epoch or m_a << hbar/Delta_T combined static limit):
+def edm_1q_stoch_cls(d_obs, sigma, alpha=0.05):
+    if abs(d_obs) < 1e-30 * sigma:
+        r = math.sqrt(1.0 / alpha**2 - 1.0)
+    else:
+        a = abs(d_obs) / (math.sqrt(2.0) * sigma)
+        r = math.sqrt((a / float(special.erfinv(alpha * float(special.erf(a)))))**2 - 1.0)
+    return math.sqrt(2.0) * r * sigma
+
+
+def edm_1q_det_randphase_cls(d_obs, sigma, alpha=0.05):
+    x0 = abs(d_obs) / sigma
+    if x0 < 1e-12:
+        cls_fn = lambda a: float(np.sum(W_QUARTER * np.exp(-0.5 * (a * np.cos(PHI_QUARTER))**2)))
+    else:
+        p0 = float(special.erf(x0 / math.sqrt(2.0)))
+        def cls_fn(a):
+            mu = a * np.cos(PHI_QUARTER)
+            p_sb = 0.5 * (special.erf((x0 - mu) / math.sqrt(2.0)) + special.erf((x0 + mu) / math.sqrt(2.0)))
+            return float(np.sum(W_QUARTER * p_sb)) / p0
+    a_hi = 10.0
+    while cls_fn(a_hi) > alpha:
+        a_hi *= 2.0
+    return float(optimize.brentq(lambda a: cls_fn(a) - alpha, 0.0, a_hi, xtol=1e-10, rtol=1e-9)) * sigma
+
+
+def cdf_weighted_chi2_2_edm(t, a, b):
+    """CDF of a*Z1^2 + b*Z2^2 (Z1,Z2 ~ N(0,1) iid, a >= b >= 0), accurate to <1e-13 even as b/a -> 0."""
+    if t <= 0.0:
+        return 0.0
+    if b <= 1e-15 * max(a, 1e-30):
+        return float(special.erf(math.sqrt(t / (2.0 * a))))
+    if b < 5.0e-2 * a:
+        # Boundary-layer-free erf representation avoiding sharp polar spike near phi = pi/2:
+        sa = math.sqrt(t / (2.0 * a))
+        sb = math.sqrt(t / (2.0 * b))
+        th0 = min(0.5 * math.pi, 8.0 / sb)
+        th_nodes = 0.5 * th0 * (_gx32 + 1.0)
+        th_w = 0.5 * th0 * _gw32
+        part1 = (2.0 * sa / math.sqrt(math.pi)) * float(np.sum(
+            th_w * np.exp(-(sa * np.cos(th_nodes))**2) * special.erf(sb * np.sin(th_nodes)) * np.sin(th_nodes)
+        ))
+        part2 = float(special.erf(sa * math.cos(th0))) if th0 < 0.5 * math.pi else 0.0
+        return part1 + part2
+    denom = a * np.cos(PHI_QUARTER)**2 + b * np.sin(PHI_QUARTER)**2
+    return float(1.0 - np.sum(W_QUARTER * np.exp(-t / (2.0 * denom))))
+
+
+def edm_two_epoch_setup(ma_ev, bnl_r=bnl_edm_runs, fnal_r=fnal_edm_runs):
+    wb = edm_window_transfer(bnl_r, ma_ev)
+    wf = edm_window_transfer(fnal_r, ma_ev)
+    # Dimensionless design matrix scaled by s_fnal_edm so eigenvalues are O(1):
+    tC = np.array([
+        [wb.real * (s_fnal_edm / s_bnl_edm), -wb.imag * (s_fnal_edm / s_bnl_edm)],
+        [wf.real,                            -wf.imag],
+    ])
+    td = np.array([d_bnl_edm / s_bnl_edm, d_fnal_edm / s_fnal_edm])
+    M = tC @ tC.T
+    evals, evecs = linalg.eigh(M)
+    l1, l2 = max(float(evals[1]), 0.0), max(float(evals[0]), 0.0)
+    y1 = float(evecs[:, 1] @ td)
+    y2 = float(evecs[:, 0] @ td)
+    return wb, wf, tC, evecs, l1, l2, y1, y2
+
+
+def edm_two_epoch_stoch_cls_np(ma_ev, alpha=0.05, bnl_r=bnl_edm_runs, fnal_r=fnal_edm_runs):
+    """Exact 2-epoch coherent Rayleigh stochastic CL_s via Neyman-Pearson LR T = c1*y1^2 + c2*y2^2."""
+    _, _, _, _, l1, l2, y1, y2 = edm_two_epoch_setup(ma_ev, bnl_r, fnal_r)
+    def cls_fn(x_dm):
+        sa2 = 0.5 * (x_dm**2)
+        v1, v2 = 1.0 + l1 * sa2, 1.0 + l2 * sa2
+        c1, c2 = (l1 * sa2) / v1, (l2 * sa2) / v2
+        t_obs = c1 * y1**2 + c2 * y2**2
+        if t_obs <= 1e-18:
+            return 1.0 / math.sqrt(v1 * v2)
+        return cdf_weighted_chi2_2_edm(t_obs, c1 * v1, c2 * v2) / cdf_weighted_chi2_2_edm(t_obs, c1, c2)
+    x_hi = 1.0
+    while cls_fn(x_hi) > alpha:
+        x_hi *= 2.0
+    return float(optimize.brentq(lambda x: cls_fn(x) - alpha, 1e-8, x_hi, xtol=1e-10, rtol=1e-9)) * s_fnal_edm
+
+
+def edm_two_epoch_det_randphase_cls(ma_ev, alpha=0.05, bnl_r=bnl_edm_runs, fnal_r=fnal_edm_runs):
+    """Exact 2-epoch coherent deterministic random-phase CL_s (phi_0 ~ Unif[0, 2pi]) using Q_tot = y1^2 + y2^2."""
+    _, _, _, _, l1, l2, y1, y2 = edm_two_epoch_setup(ma_ev, bnl_r, fnal_r)
+    q_obs = y1**2 + y2**2
+    pb = float(-math.expm1(-0.5 * q_obs))
+    def cls_fn(x0):
+        nc = (x0**2) * (l1 * np.cos(PHI_QUARTER)**2 + l2 * np.sin(PHI_QUARTER)**2)
+        return float(np.sum(W_QUARTER * stats.ncx2.cdf(q_obs, df=2, nc=nc))) / pb
+    x_hi = 1.0
+    while cls_fn(x_hi) > alpha:
+        x_hi *= 2.0
+    return float(optimize.brentq(lambda x: cls_fn(x) - alpha, 0.0, x_hi, xtol=1e-10, rtol=1e-9)) * s_fnal_edm
+
+
+def edm_two_epoch_stoch_bayes_jeffreys(ma_ev, cl=0.95, bnl_r=bnl_edm_runs, fnal_r=fnal_edm_runs):
+    """Exact 2-epoch coherent Rayleigh Jeffreys-prior Bayesian 95% credible upper limit."""
+    _, _, _, _, l1, l2, y1, y2 = edm_two_epoch_setup(ma_ev, bnl_r, fnal_r)
+    scale = 1.0 / math.sqrt(l1)
+    r2 = l2 / l1
+    def integrand_s(s):
+        if s >= 1.0 - 1e-12 or s <= 1e-15:
+            return 0.0
+        u = s / (1.0 - s)
+        v1, v2 = 1.0 + u * u, 1.0 + r2 * u * u
+        pi = u * math.sqrt((1.0 / v1)**2 + (r2 / v2)**2)
+        ll = -0.5 * (y1 * y1 / v1 + y2 * y2 / v2) - 0.5 * math.log(v1 * v2)
+        return pi * math.exp(ll) / ((1.0 - s)**2)
+    total, _ = integrate.quad(integrand_s, 0.0, 1.0, epsabs=1e-12, epsrel=1e-9, limit=200)
+    s95 = float(optimize.brentq(
+        lambda sh: integrate.quad(integrand_s, 0.0, sh, epsabs=1e-12, epsrel=1e-9, limit=200)[0] / total - cl,
+        1e-8, 1.0 - 1e-9, xtol=1e-10
+    ))
+    return math.sqrt(2.0) * (s95 / (1.0 - s95)) * scale * s_fnal_edm
+
+
+# Regime D3a: Combined static world average (strictly valid ONLY for m_a << hbar/Delta_T = 1.09e-24 eV; benchmark 1e-25 eV):
+d_st_bnl_0 = edm_1q_stoch_cls(d_bnl_edm, s_bnl_edm)
+d_st_fnal_0 = edm_1q_stoch_cls(d_fnal_edm, s_fnal_edm)
+d_st_wavg_0 = edm_1q_stoch_cls(d_wavg_edm, s_wavg_edm)
+d_rp_bnl_0 = edm_1q_det_randphase_cls(d_bnl_edm, s_bnl_edm)
+d_rp_fnal_0 = edm_1q_det_randphase_cls(d_fnal_edm, s_fnal_edm)
+d_rp_wavg_0 = edm_1q_det_randphase_cls(d_wavg_edm, s_wavg_edm)
+
+Lam_wavg_pk_1e25 = d_ecm_to_Lam_edm(D_MU_WAVG_95_ECM, 1.0e-25)
+Lam_wavg_rp_1e25 = d_ecm_to_Lam_edm(d_rp_wavg_0, 1.0e-25)
+Lam_wavg_st_1e25 = d_ecm_to_Lam_edm(d_st_wavg_0, 1.0e-25)
+Lam_bnl_pk_1e25 = d_ecm_to_Lam_edm(D_MU_BNL_95_ECM, 1.0e-25)
+Lam_bnl_st_1e25 = d_ecm_to_Lam_edm(d_st_bnl_0, 1.0e-25)
+gain_wavg_pk_vs_bnl = Lam_wavg_pk_1e25 / Lam_bnl_pk_1e25  # 1.355x (ONLY for m_a << 1e-24 eV!)
+gain_wavg_st_vs_bnl = Lam_wavg_st_1e25 / Lam_bnl_st_1e25  # 1.502x
+assert abs(gain_wavg_pk_vs_bnl - 1.355) < 0.002
+assert abs(gain_wavg_st_vs_bnl - 1.502) < 0.002
+
+# Regime D3b: Single-experiment Fermilab Run-2/3 alone (valid for m_a << hbar/T_FNAL = 2.20e-23 eV; benchmark 1e-23 eV):
+Lam_fnal_pk_qs_1e23 = d_ecm_to_Lam_edm(D_MU_FNAL_95_ECM, 1.0e-23)                 # quasi-static scaling coeff: 3.83e8 GeV
+Lam_fnal_pk_1e23 = d_ecm_to_Lam_edm(D_MU_FNAL_95_ECM / W_FNAL_1E23, 1.0e-23)      # exact |W_FNAL|-corrected: 3.81e8 GeV
+Lam_fnal_rp_1e23 = d_ecm_to_Lam_edm(d_rp_fnal_0 / W_FNAL_1E23, 1.0e-23)           # 1.50e8 GeV
+Lam_fnal_st_1e23 = d_ecm_to_Lam_edm(d_st_fnal_0 / W_FNAL_1E23, 1.0e-23)           # 1.13e8 GeV
+Lam_bnl_pk_qs_1e23 = d_ecm_to_Lam_edm(D_MU_BNL_95_ECM, 1.0e-23)                   # 3.00e8 GeV (static BNL)
+Lam_bnl_pk_1e23 = d_ecm_to_Lam_edm(D_MU_BNL_95_ECM / W_BNL_1E23, 1.0e-23)         # 2.92e8 GeV (|W_BNL|-corrected)
+Lam_bnl_st_qs_1e23 = d_ecm_to_Lam_edm(d_st_bnl_0, 1.0e-23)                        # 7.97e7 GeV (static BNL)
+Lam_bnl_st_1e23 = d_ecm_to_Lam_edm(d_st_bnl_0 / W_BNL_1E23, 1.0e-23)              # 7.78e7 GeV (|W_BNL|-corrected)
+gain_fnal_qs_vs_bnl = Lam_fnal_pk_qs_1e23 / Lam_bnl_pk_qs_1e23                    # 1.279x (replaces 1.36x!)
+gain_fnal_1e23_vs_bnl_st = Lam_fnal_pk_1e23 / Lam_bnl_pk_qs_1e23                  # 1.270x
+gain_fnal_1e23_vs_bnl_w = Lam_fnal_pk_1e23 / Lam_bnl_pk_1e23                      # 1.301x
+assert abs(gain_fnal_qs_vs_bnl - 1.279) < 0.002
+assert abs(gain_fnal_1e23_vs_bnl_w - 1.301) < 0.002
+
+# Regime D3c: Exact two-epoch coherent phase-modeled combination across m_a in [1e-26, 3e-23] eV:
+# Verify smooth rank-1 static limit at m_a = 1e-26 eV:
+d_2ep_st_1e26 = edm_two_epoch_stoch_cls_np(1.0e-26)
+assert abs(d_2ep_st_1e26 / d_st_wavg_0 - 1.0) < 0.002, f"Static limit mismatch: {d_2ep_st_1e26} vs {d_st_wavg_0}"
+
+# First quadrature beat (Delta phi = pi/2 at m_a = 1.714e-24 eV):
+ma_quad1 = (0.5 * math.pi) * HBAR_EV_S / DT_BNL_FNAL
+d_2ep_rp_q1 = edm_two_epoch_det_randphase_cls(ma_quad1)
+d_2ep_st_q1 = edm_two_epoch_stoch_cls_np(ma_quad1)
+d_2ep_by_q1 = edm_two_epoch_stoch_bayes_jeffreys(ma_quad1)
+Lam_2ep_st_q1 = d_ecm_to_Lam_edm(d_2ep_st_q1, ma_quad1)
+Lam_bnl_st_q1 = d_ecm_to_Lam_edm(d_st_bnl_0 / abs(edm_window_transfer(bnl_edm_runs, ma_quad1)), ma_quad1)
+assert abs(d_2ep_st_q1 / 4.01e-19 - 1.0) < 0.01
+assert abs(d_2ep_by_q1 / d_2ep_st_q1 - 1.0) < 0.08
+assert abs(Lam_2ep_st_q1 / Lam_bnl_st_q1 - 2.52) < 0.03
+
+# Benchmark at m_a = 1e-23 eV (Delta phi = 9.16 rad = 2.92 pi) + conservative worst-case beat envelope (Delta phi = 3 pi):
+d_2ep_rp_1e23 = edm_two_epoch_det_randphase_cls(1.0e-23)
+d_2ep_st_1e23 = edm_two_epoch_stoch_cls_np(1.0e-23)
+d_2ep_by_1e23 = edm_two_epoch_stoch_bayes_jeffreys(1.0e-23)
+# Worst-case beat (sin Delta_phi = 0, Delta_phi = 3 pi, crossing BNL centroid range 2000.1-2001.1):
+w_eff_1e23 = (W_BNL_1E23 / s_bnl_edm)**2 + (W_FNAL_1E23 / s_fnal_edm)**2
+s_eff_1e23 = 1.0 / math.sqrt(w_eff_1e23)
+d_eff_1e23 = ((W_FNAL_1E23 / s_fnal_edm**2) * d_fnal_edm - (W_BNL_1E23 / s_bnl_edm**2) * d_bnl_edm) / w_eff_1e23
+d_beat_rp_1e23 = edm_1q_det_randphase_cls(d_eff_1e23, s_eff_1e23)
+d_beat_st_1e23 = edm_1q_stoch_cls(d_eff_1e23, s_eff_1e23)
+Lam_beat_rp_1e23 = d_ecm_to_Lam_edm(d_beat_rp_1e23, 1.0e-23)
+Lam_beat_st_1e23 = d_ecm_to_Lam_edm(d_beat_st_1e23, 1.0e-23)
+
+# 200k-trial Monte Carlo validations directly in physical (d_BNL, d_FNAL) space:
+# 1) Static 1-quadrature stochastic CL_s (world avg):
+a_edm_0 = abs(d_wavg_edm) / (math.sqrt(2.0) * s_wavg_edm)
+p0_edm_0 = float(special.erf(a_edm_0))
+cls_edm_1q_mc = float(np.mean(np.abs(rng.normal(rng.normal(0.0, d_st_wavg_0 / math.sqrt(2.0), N_MC), s_wavg_edm)) <= abs(d_wavg_edm)) / p0_edm_0)
+assert abs(cls_edm_1q_mc - 0.05) < 0.0025
+
+# 2) Exact 2-epoch stochastic NP-LR CL_s AND det random-phase CL_s at 3 representative masses (static, quadrature, 1e-23 eV):
+mc_2ep_results = []
+for ma_mc_label, ma_mc in [("1e-26 (static)", 1.0e-26), ("1.71e-24 (pi/2)", ma_quad1), ("1e-23 (9.16 rad)", 1.0e-23)]:
+    wb_m, wf_m, _, evecs_m, l1_m, l2_m, y1_m, y2_m = edm_two_epoch_setup(ma_mc)
+    # Stochastic NP-LR check:
+    d95_st = edm_two_epoch_stoch_cls_np(ma_mc)
+    sa2_m = 0.5 * (d95_st / s_fnal_edm)**2
+    v1_m, v2_m = 1.0 + l1_m * sa2_m, 1.0 + l2_m * sa2_m
+    c1_m, c2_m = (l1_m * sa2_m) / v1_m, (l2_m * sa2_m) / v2_m
+    t_obs_m = c1_m * y1_m**2 + c2_m * y2_m**2
+    ac_m = rng.normal(0.0, d95_st / math.sqrt(2.0), N_MC)
+    as_m = rng.normal(0.0, d95_st / math.sqrt(2.0), N_MC)
+    td_sim = np.vstack([
+        rng.normal(wb_m.real * ac_m - wb_m.imag * as_m, s_bnl_edm) / s_bnl_edm,
+        rng.normal(wf_m.real * ac_m - wf_m.imag * as_m, s_fnal_edm) / s_fnal_edm,
+    ])
+    t_sim = c1_m * (evecs_m[:, 1] @ td_sim)**2 + c2_m * (evecs_m[:, 0] @ td_sim)**2
+    td_nul = rng.standard_normal((2, N_MC))
+    t_nul = c1_m * (evecs_m[:, 1] @ td_nul)**2 + c2_m * (evecs_m[:, 0] @ td_nul)**2
+    cls_st_mc = float(np.mean(t_sim <= t_obs_m) / np.mean(t_nul <= t_obs_m))
+    assert abs(cls_st_mc - 0.05) < 0.0025, f"2-epoch stoch MC failed at {ma_mc_label}: {cls_st_mc}"
+    # Deterministic random-phase check:
+    d95_rp = edm_two_epoch_det_randphase_cls(ma_mc)
+    q_obs_m = y1_m**2 + y2_m**2
+    pb_m = float(-math.expm1(-0.5 * q_obs_m))
+    ph_m = rng.uniform(0.0, 2.0 * math.pi, N_MC)
+    q_sim_rp = (rng.normal(d95_rp * abs(wb_m) * np.cos(ph_m + np.angle(wb_m)), s_bnl_edm) / s_bnl_edm)**2 + \
+               (rng.normal(d95_rp * abs(wf_m) * np.cos(ph_m + np.angle(wf_m)), s_fnal_edm) / s_fnal_edm)**2
+    cls_rp_mc = float(np.mean(q_sim_rp <= q_obs_m) / pb_m)
+    assert abs(cls_rp_mc - 0.05) < 0.0025, f"2-epoch det-rp MC failed at {ma_mc_label}: {cls_rp_mc}"
+    mc_2ep_results.append((ma_mc_label, cls_st_mc, cls_rp_mc))
+
+# BNL centroid robustness check (pure 2000 vs weighted 2000.68 vs pure 2001):
+bnl_2000_only = [("BNL00", 1.0, bnl_windows[1][1], bnl_windows[1][2])]
+bnl_2001_only = [("BNL01", 1.0, bnl_windows[2][1], bnl_windows[2][2])]
+d_rob_1e25 = (edm_two_epoch_stoch_cls_np(1e-25, bnl_r=bnl_2000_only), edm_two_epoch_stoch_cls_np(1e-25, bnl_r=bnl_2001_only))
+d_rob_1e23 = (edm_two_epoch_stoch_cls_np(1e-23, bnl_r=bnl_2000_only), edm_two_epoch_stoch_cls_np(1e-23, bnl_r=bnl_2001_only))
+assert abs(d_rob_1e25[0] / d_rob_1e25[1] - 1.0) < 0.02
+
 print(f"\nD3. Updated Radial Oscillating-EDM Bound (-i a/(2 Lambda_EDM^2) bar(mu) sigma^{{ab}} gamma_5 mu F_{{ab}}):")
-print(f"    FNAL Run-2/3 (2608.11124): ({d_fnal*1e20:+.1f} +/- {s_fnal_edm*1e20:.2f})e-20 e*cm; World avg: ({d_wavg*1e20:+.2f} +/- {s_wavg*1e20:.2f})e-20 e*cm")
-print(f"    World avg 95% CL: |d_mu| < {D_MU_WAVG_95_ECM:.2e} e*cm (det, 1.84x tighter on d_mu / {math.sqrt(1.8/0.98):.2f}x on Lambda_EDM vs BNL)")
-print(f"    Static 1-quadrature stochastic CL_s: d_0 < {d_0_stoch_ecm:.2e} e*cm (MC CL_s={cls_edm_mc:.5f}; penalty {d_0_stoch_ecm/D_MU_WAVG_95_ECM:.2f}x on d_0, {math.sqrt(d_0_stoch_ecm/D_MU_WAVG_95_ECM):.2f}x on Lambda_EDM)")
-print(f"    For m_a << 1/T_run (~8.7e-24 eV) at rho_DM = 0.4 GeV/cm^3 (evaluated at m_a = 1e-23 eV, scaling as (1e-23 eV / m_a)^1/2):")
-print(f"      Lambda_EDM > {Lam_EDM_det_1e23:.3e} GeV (det 95% CL)  [1/Lambda_EDM^2 < {1/Lam_EDM_det_1e23**2:.3e} GeV^-2]")
-print(f"      Lambda_EDM > {Lam_EDM_st_1e23:.3e} GeV (stoch 95% CL) [1/Lambda_EDM^2 < {1/Lam_EDM_st_1e23**2:.3e} GeV^-2]")
+print(f"    Epochs: BNL E821 (1999-2001, span {span_bnl/YEAR_S:.2f} yr, RMS {sig_t_bnl/YEAR_S:.3f} yr, hbar/T_BNL = {MA_SCALE_BNL:.2e} eV, |W_BNL|>=0.90 for m_a<={ma_bnl_w90:.2e} eV)")
+print(f"            FNAL Run-2/3 (2019-2020, span {span_fnal/YEAR_S:.2f} yr, RMS {sig_t_fnal/YEAR_S:.3f} yr, hbar/T_FNAL = {MA_SCALE_FNAL:.2e} eV, |W_FNAL|>=0.90 for m_a<={ma_fnal_w90:.2e} eV)")
+print(f"            Inter-epoch gap Delta_T = {DT_BNL_FNAL/YEAR_S:.2f} yr ({DT_BNL_FNAL:.3e} s) -> hbar/Delta_T = {MA_SCALE_GAP:.3e} eV")
+print(f"            Phase advance at m_a = 1e-23 eV: Delta_phi = {DPHI_1E23:.2f} rad ({DPHI_1E23/math.pi:.2f} pi, cos = {math.cos(DPHI_1E23):+.3f}) -> static world avg INVALID at 1e-23 eV!")
+print(f"            Phase advance at m_a = 1e-25 eV: Delta_phi = {DPHI_1E25:.3f} rad (cos = {math.cos(DPHI_1E25):+.4f}) -> static world avg VALID for m_a << 1.09e-24 eV!")
+print(f"    Inputs (CPT d_{{mu-}}): BNL (0.0 +/- 9.0)e-20 [95% < 1.80e-19]; FNAL (+3.50 +/- 3.91)e-20 [95% < 1.10e-19]; Static wavg (+2.95 +/- 3.58)e-20 [95% < 0.98e-19] e*cm")
+print(f"\n    (D3a) Combined BNL+FNAL static world avg (restricted to m_a << 1.09e-24 eV, benchmarked at m_a = 1e-25 eV, scaling as (1e-25 eV/m_a)^1/2):")
+print(f"          Peak-phase det (|d|<0.98e-19):  Lambda_EDM > {Lam_wavg_pk_1e25:.3e} GeV  ({gain_wavg_pk_vs_bnl:.2f}x tighter on Lambda_EDM than BNL alone)")
+print(f"          Rand-phase det (d0<{d_rp_wavg_0:.2e}): Lambda_EDM > {Lam_wavg_rp_1e25:.3e} GeV  ({math.sqrt(d_rp_bnl_0/d_rp_wavg_0):.2f}x tighter than BNL alone)")
+print(f"          1-quad stoch   (dDM<{d_st_wavg_0:.2e}): Lambda_EDM > {Lam_wavg_st_1e25:.3e} GeV  ({gain_wavg_st_vs_bnl:.2f}x tighter than BNL alone; MC CL_s={cls_edm_1q_mc:.5f})")
+print(f"\n    (D3b) Single-experiment Fermilab Run-2/3 alone (2608.11124, valid for m_a << 2.20e-23 eV; |W_FNAL(1e-23)|={W_FNAL_1E23:.4f} vs |W_BNL(1e-23)|={W_BNL_1E23:.4f}):")
+print(f"          Quasi-static peak-phase (m_a<<2.2e-23): Lambda_EDM > {Lam_fnal_pk_qs_1e23:.3e} GeV*(1e-23 eV/m_a)^1/2*|W_FNAL|^1/2 ({gain_fnal_qs_vs_bnl:.2f}x vs static BNL, replacing 1.36x)")
+print(f"          At m_a = 1e-23 eV (boxcar |W_FNAL|): peak-phase Lambda_EDM > {Lam_fnal_pk_1e23:.3e} GeV ({gain_fnal_1e23_vs_bnl_st:.2f}x vs static BNL, {gain_fnal_1e23_vs_bnl_w:.2f}x vs |W_BNL|-corr BNL)")
+print(f"                                              rand-phase Lambda_EDM > {Lam_fnal_rp_1e23:.3e} GeV ({Lam_fnal_rp_1e23/d_ecm_to_Lam_edm(d_rp_bnl_0/W_BNL_1E23,1e-23):.2f}x vs |W_BNL|-corr BNL)")
+print(f"                                              1-q stoch  Lambda_EDM > {Lam_fnal_st_1e23:.3e} GeV ({Lam_fnal_st_1e23/Lam_bnl_st_qs_1e23:.2f}x vs static BNL, {Lam_fnal_st_1e23/Lam_bnl_st_1e23:.2f}x vs |W_BNL|-corr BNL)")
+print(f"\n    (D3c) Two-epoch coherent phase-modeled combination (BNL 1999-2001 + FNAL Run-2/3 2019-2020, tau_c >> Delta_T):")
+print(f"          {'m_a[eV]':>10s} {'dphi':>6s} {'|WB|':>6s} {'|WF|':>6s} {'L_FNALpk':>10s} {'d_rp[e cm]':>11s} {'d_stNP':>11s} {'L_rp[GeV]':>10s} {'L_stNP':>10s} {'L_Bay':>10s} {'gain_st':>8s}")
+for ma_row in [1.0e-25, 2.0e-25, 5.0e-25, 1.0e-24, ma_quad1, 2.0 * ma_quad1, 3.0 * ma_quad1, 1.0e-23, 2.0e-23]:
+    wb_r, wf_r, _, _, _, _, _, _ = edm_two_epoch_setup(ma_row)
+    dphi_r = (ma_row / HBAR_EV_S) * DT_BNL_FNAL
+    drp_r = edm_two_epoch_det_randphase_cls(ma_row)
+    dst_r = edm_two_epoch_stoch_cls_np(ma_row)
+    dby_r = edm_two_epoch_stoch_bayes_jeffreys(ma_row)
+    Lfp_r = d_ecm_to_Lam_edm(D_MU_FNAL_95_ECM / abs(wf_r), ma_row)
+    Lrp_r, Lst_r, Lby_r = d_ecm_to_Lam_edm(drp_r, ma_row), d_ecm_to_Lam_edm(dst_r, ma_row), d_ecm_to_Lam_edm(dby_r, ma_row)
+    Lbnl_r = d_ecm_to_Lam_edm(d_st_bnl_0 / abs(wb_r), ma_row)
+    print(f"          {ma_row:10.3e} {dphi_r:6.2f} {abs(wb_r):6.4f} {abs(wf_r):6.4f} {Lfp_r:10.3e} {drp_r:11.3e} {dst_r:11.3e} {Lrp_r:10.3e} {Lst_r:10.3e} {Lby_r:10.3e} {Lst_r/Lbnl_r:7.2f}x")
+print(f"          Conservative worst-case beat at m_a=1e-23 eV (Delta_phi=3pi across BNL centroid 2000.1-2001.1):")
+print(f"            det-rp d0 < {d_beat_rp_1e23:.3e} e*cm (Lambda_EDM > {Lam_beat_rp_1e23:.3e} GeV); stoch dDM < {d_beat_st_1e23:.3e} e*cm (Lambda_EDM > {Lam_beat_st_1e23:.3e} GeV, {Lam_beat_st_1e23/Lam_bnl_st_1e23:.2f}x vs |W_BNL|-corr BNL)")
+print(f"          BNL centroid sensitivity (pure-2000 vs pure-2001): at 1e-25 eV: {d_rob_1e25[0]:.2e} vs {d_rob_1e25[1]:.2e}; at 1e-23 eV: {d_rob_1e23[0]:.2e} vs {d_rob_1e23[1]:.2e} e*cm")
+for lbl, c_st, c_rp in mc_2ep_results:
+    print(f"          [PASS] 200k-trial MC at m_a={lbl}: 2-epoch stoch NP-LR CL_s={c_st:.5f}, det rand-phase CL_s={c_rp:.5f}")
 
 print("\n" + "=" * 80)
 print(f"ALL VERIFICATION ASSERTIONS PASSED in {time.time() - t_start_wall:.2f} s")

@@ -14,7 +14,7 @@ PART 1: Exact Nonlinear Identity & Kinetic Vlasov FLR-Oblique Theorem (Thm 1)
      1.50  1.125 |  2.00e-15  4.58e-16 |  0.48824  0.48893 |  1.9540     1.9567 |    1.0021
      2.00  2.000 |  2.55e-15  5.27e-16 |  0.69747  0.69777 |  3.3055     3.3088 |    1.0011
 
-[1C] Parameter-free FLR predictions for both gyroradius conventions:
+[1C] Closed-form FLR predictions (Eq. 12) for both gyroradius conventions:
   Cozzani 2021 EM kinking (k*rho_e=0.3, thermal b_e=0.045): (D+T_ES)/D = 0.0225, |D/T_ES| = 1.0230, FLR diff factor (1-I1/I0) = 0.9775
   Cozzani 2021 EM kinking (k*rho_e=0.3, single  b_e=0.090): (D+T_ES)/D = 0.0450, |D/T_ES| = 1.0471, FLR diff factor (1-I1/I0) = 0.9550
   Graham 2022 magnetopause (k*rho_e=0.4, thermal b_e=0.080): (D+T_ES)/D = 0.0400, |D/T_ES| = 1.0416, FLR diff factor (1-I1/I0) = 0.9600
@@ -152,5 +152,5 @@ PART 4: Current-Sheet Broadening, 3D Kinking Bifurcation & Illustrations (Thm 4)
      [single  b_e=0.16] L_n^eq = 29.81 km = 3.32*sqrt(rho_e rho_i) (rel err=4.88e-16), D_perp = 1.599e+09 m^2/s, tau_n = 0.56 s (Oci^-1=0.19 s)
 
 ==============================================================================
-ALL VERIFICATION CHECKS PASSED (exit 0) in 33.55 s.
+ALL VERIFICATION CHECKS PASSED (exit 0) in 33.43 s.
 ==============================================================================

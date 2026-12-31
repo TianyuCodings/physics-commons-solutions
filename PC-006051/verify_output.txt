@@ -57,9 +57,9 @@ Interferometer-filtered W_ell (RESTRICTED TO UNSUBTRACTED EMISSION, theta_s in [
     Subrahm.+00  (8.70 GHz, 120", proj>=20m)    : C23= 182.2.. 225.4 uK ( 4.8.. 5.9x) | O22= 54.5.. 67.4 uK (1.4..1.8x)
 
 Upper bounds on unsubtracted ARCADE 2 power fraction f_new (conservative full 2-sigma V15 limit <5.4 mK):
-  V15 band-lim (<5.4 mK):  C23 <= 6.3% (-2.60) / 8.6% (-2.66) | O22 <= 70.7% (-2.60) / 95.8% (-2.66)
-  V15 th=60" (<5.4 mK):   C23 <= 3.7% (-2.60) | O22 <= 42.5% (-2.60) / 57.5% (-2.66)
-  F88 th=60" (<163.5 uK): C23 <= 0.50% (-2.60) | O22 <= 5.7% (-2.60) / 8.7% (-2.66)
+  V15 band-lim [1122.3,4000] (<5.4 mK):          C23 <= 6.3% (-2.60) / 8.6% (-2.66) | O22 <= 70.7% (-2.60) / 95.8% (-2.66)
+  V15 extrapolated ell>4000, th<=60" (<5.4 mK):  C23 <= 3.7% (-2.60) | O22 <= 42.5% (-2.60) / 57.5% (-2.66)
+  F88 extrapolated ell>4000, th<=60" (<163.5uK): C23 <= 0.50% (-2.60) | O22 <= 5.7% (-2.60) / 8.7% (-2.66)
   Quadrature check subtracting Sec. 1A known resolved sources (1.12-3.18 mK for q in [0.80,1.00]) from 5.4 mK -> headroom 4.37-5.28 mK:
     V15 band-lim f_new: C23 <= 4.1-8.3% | O22 <= 46.2-91.7% (th=60": 27.8-55.1%)
 
@@ -188,4 +188,4 @@ McKay+2025 (60-350 MHz GINAN): 150 MHz excess revised +17% -> 201+-24 K (3.65x T
 HERA z=8 21-cm limit (A_r < 31 at 78 MHz, 68% CL): T_exc(78 MHz) < 84.5 K (13.3% of Fixsen+11 / 11.3% of Dowell+18)
 Dhandha+2025 multi-wavelength 95% CI: T_rad(z=15) <= 47 K vs T_CMB(15)=43.6 K => excess <= 3.4 K (7.8% of CMB at z=15; subject to Dhandha+2026 SPH caveat)
 
-ALL VERIFICATION ASSERTIONS PASSED in 6.92 s.
+ALL VERIFICATION ASSERTIONS PASSED in 8.78 s.

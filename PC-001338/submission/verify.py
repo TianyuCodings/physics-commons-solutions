@@ -14,7 +14,7 @@ Verifies:
        - two quadrature families (tanh-sinh at h=0.07, 0.05 and Newton-Raphson
          quintic-mapped Gauss-Legendre at N=96), agreeing to < 2e-27;
        - two independent analytic integral representations for N_1 (direct
-         pp+hh vs Kaiser 2011 quarter-disc R^2 - pi^2 I^2/3, agreeing to ~2e-28)
+         pp+hh vs Kaiser 2011 quarter-disc R^2 - pi^2 I^2/3, agreeing to ~5.3e-28)
          and for N_2 (direct F_tilde vs Kaiser 2017 Euclidean polarization Q_0^3,
          agreeing to ~4.5e-20);
        - exact benchmark C_2 = 4(11 - 2 ln 2)/(35 pi^2) (err ~ 2e-34);
@@ -32,18 +32,23 @@ Verifies:
      disjoint smooth relative-momentum cutoff (w_IR, w_UV = 1 - w_IR, w_in)
      achieves exact orthogonality <w_in | w_UV> = 0 and O(k_F^{2.2}) two-body
      variational convergence on all three L^2(R^3) potentials.
-  4. Exact 161-dimensional momentum-conserving spin-1/2 Fock-space matrix-exponential
-     verification at strong nonperturbative coupling (g = 50, g/g_eff = 71.32),
-     showing single-step e^{A_BG}|Omega> fails at O(k^5) (~ rho^{8/3}) while
-     two-step Psi = e^{A_UV} e^{A_IR}|Omega> matches the exact ground state
-     through O(k^5) with O(k^6) residual.
+  4. Finite-dimensional toy-model illustration (161-dim spin-1/2 Fock space
+     with 12 one-dimensional modes, hand-chosen energies, and momentum-dependent
+     separable couplings at g = 50, g/g_eff = 71.32) illustrating the exact
+     3p3h parity mechanism: single-step e^{A_BG}|Omega> has zero 3p3h weight
+     and incurs an O(k^5) deficit in this model, while two-step
+     Psi = e^{A_UV} e^{A_IR}|Omega> populates the 3p3h sector and matches exact
+     diagonalization through O(k^5) with O(k^6) residual. (Illustration in a
+     toy model only; NOT a proof of single-step failure for continuum -Delta + V.)
   5. Direct numerical verification of:
-       (5A) Lemma 1's shell L^1 norm ||check(delta w_j)||_{L^1} ~ Lambda/Delta_j
+       (5A)-(5B) Lemma 1's shell L^1 norm ||check(delta w_j)||_{L^1} ~ Lambda/Delta_j
             and the corrected dyadic sum scaling Theta(k_F^{7/2}/Delta) =
             Theta(k_F^{2.40}) when Delta < k_F (squaring to k_F^{4.80}, not 4.90);
-       (5B) Theorem 3's sharp-Fermi-surface L^1 obstruction ||K_{ball,eps}||_{L^1}
+       (5C) Proposition 3's sharp-Fermi-surface L^1 scaling ||K_{ball,eps}||_{L^1}
             ~ c/eps with exact stationary-phase limit c = (4/pi^2) int |hat(theta')|
-            = 3.05677, and its consequence for the 4th-order IR Duhamel bound.
+            = 3.05677, and the resulting limitation of our particular single-kernel
+            L^1/CAR Duhamel upper-bound estimate at order rho^{8/3} (not an
+            impossibility proof for all Duhamel-CAR or box-localization methods).
 """
 
 import time
@@ -699,7 +704,7 @@ def run_part1():
     v07 = [C2_07, pp_07, hh_07, N1_07, ph_07, c3s_07]
     vgl = [C2_gl, pp_gl, hh_gl, N1_gl, ph_gl, c3s_gl]
 
-    print("\nHigh-precision numerical values (22 decimal places; NOT interval-certified):")
+    print("\nHigh-precision numerical values (22 decimal places; NOT interval-arithmetic bounds):")
     for nm, a, b, c in zip(names, v05, v07, vgl):
         d_ts = abs(a - b)
         d_gl = abs(a - c)
@@ -716,6 +721,7 @@ def run_part1():
     delta_c3 = c3_k11 - (pi68 * pi68 / Decimal(12) + Decimal(9) / Decimal(160))
     calN1_exact = Decimal(3) * (pi68 ** 4) / Decimal(4) * ph_05
     two_thirds_calN1 = Decimal(2) * calN1_exact / Decimal(3)
+    lad3_k17 = (pi68 ** 3) / Decimal(2) * N1_05
     hs_c3 = c3s_05 + Decimal(1) / (Decimal(9) * pi68) + Decimal(1) / pi68
 
     # Order rho^{8/3} energy-density coefficients (kinetic operator -Delta)
@@ -735,12 +741,14 @@ def run_part1():
     print(f"  Kaiser 2011 delta c_3 : {delta_c3:.16e}  (Kaiser 2011: 2.1365e-8)")
     print(f"  Kaiser 2017 cal_N1    : {fmt_dec(calN1_exact, 22)}  (Kaiser 2017: 4.1925784, diff +1.05e-7)")
     print(f"  Kaiser 2017 (2/3)N1   : {fmt_dec(two_thirds_calN1, 22)}  (Kaiser 2017: 2.7950523, diff +1.04e-7)")
+    print(f"  Kaiser 2017 3-lad     : {fmt_dec(lad3_k17, 22)}  (Kaiser 2017 Eq.(1): 1.1716223, diff -4.40e-7)")
 
     assert fmt_dec(N1_05, 7) == "0.0755733"
     assert fmt_dec(ph_05, 7) == "0.0573879"
     assert fmt_dec(c3s_05, 7) == "0.0303089"
     assert fmt_dec(hs_c3, 6) == "0.383987"
     assert fmt_dec(calN1_exact, 7) == "4.1925783"
+    assert fmt_dec(lad3_k17, 7) == "1.1716227"
 
     # Raw unreduced 12D Monte Carlo cross-check
     k2_est, (ph_m, ph_se, z_ph), (hh_m, hh_se, z_hh) = raw_mc_sanity_check(float(hh_05), float(ph_05))
@@ -1114,13 +1122,15 @@ def run_part2_and_part3():
 
 
 # ==============================================================================
-# PART 4: Exact 161-Dim Spin-1/2 Fock-Space Matrix-Exponential Verification
+# PART 4: Finite-Dimensional Toy-Model Illustration (161-Dim, 12 1D Modes)
 # ==============================================================================
 
 def run_part4():
     print("=" * 78)
-    print("PART 4: Exact 161-Dim Spin-1/2 Fock-Space Verification (g = 50, g/g_eff = 71.32)")
+    print("PART 4: Finite-Dimensional Toy-Model Illustration (161-Dim, 12 1D Modes, g=50)")
     print("=" * 78)
+    print("  [Note: 12-mode 1D separable-coupling toy model illustrating the 3p3h parity")
+    print("   mechanism; NOT a proof of single-step failure for continuum -Delta + V.]")
     modes = [0, 1, -1, 2, -12, -11, -10, -9, 9, 10, 11, 12]
     n_m = len(modes)
     idx_BF = {0, 1}
@@ -1139,6 +1149,10 @@ def run_part4():
                 basis.append((u, d))
     dim = len(basis)
     idx_omega = basis_map[((0, 1), (0, 1))]
+    idx_3p3h = [
+        idx_b for idx_b, (u, d) in enumerate(basis)
+        if (sum(1 for x in u if x not in idx_BF) + sum(1 for x in d if x not in idx_BF)) == 3
+    ]
 
     def apply_pair_op(transitions, coeff_fn):
         M = np.zeros((dim, dim), dtype=np.float64)
@@ -1205,8 +1219,9 @@ def run_part4():
         )
         H = np.diag(H0_diag - E0_free) + V_mat
 
-        evals, _ = eigh(H)
+        evals, evecs = eigh(H)
         E_exact = float(evals[0])
+        psi_ex = evecs[:, 0]
 
         idx_2p2h = [
             idx_b for idx_b, (u, d) in enumerate(basis)
@@ -1218,6 +1233,8 @@ def run_part4():
         A_BG[idx_omega, idx_2p2h] = -eta_BG
         psi_BG = expm(A_BG)[:, idx_omega]
         E_BG = float(psi_BG @ H @ psi_BG)
+        w3_BG = float(np.sum(psi_BG[idx_3p3h] ** 2))
+        assert w3_BG == 0.0, f"Single-step 2p2h state must have zero 3p3h weight, got {w3_BG}"
 
         eta_UV_map = {}
         g_eff_map = {}
@@ -1255,30 +1272,34 @@ def run_part4():
         phi_IR = expm(A_IR)[:, idx_omega]
         psi_2step = expm(A_UV) @ phi_IR
         E_2step = float(psi_2step @ H @ psi_2step)
+        w3_2step = float(np.sum(psi_2step[idx_3p3h] ** 2))
+        w3_ex = float(np.sum(psi_ex[idx_3p3h] ** 2))
+        assert w3_2step > 0.0 and w3_ex > 0.0
 
         err_BG = E_BG - E_exact
         err_2step = E_2step - E_exact
         ratios_bg.append(err_BG / (k ** 5))
         ratios_2step.append(err_2step / (k ** 6))
         print(
-            f"  k={k:5.3f} | (E_BG - E_ex)/k^5 = {err_BG/k**5:+.5f} [O(k^5) FAIL] | "
-            f"(E_2step - E_ex)/k^5 = {err_2step/k**5:+.5e} | /k^6 = {err_2step/k**6:+.4f} [O(k^6) PASS]"
+            f"  k={k:5.3f} | (E_BG-E_ex)/k^5 = {err_BG/k**5:+.5f} [model O(k^5) deficit] | "
+            f"(E_2step-E_ex)/k^6 = {err_2step/k**6:+.4f} [model O(k^6)] | "
+            f"3p3h wt: BG={w3_BG:.0e}, 2step={w3_2step:.2e}, ex={w3_ex:.2e}"
         )
 
     assert abs(ratios_bg[-1]) > 10.0
     assert abs(ratios_2step[-1] - ratios_2step[-2]) / abs(ratios_2step[-1]) < 0.02
     assert abs(E_2step - E_exact) / (0.001 ** 5) < 0.05 * abs(ratios_bg[-1])
-    print("[PASS] Part 4 verified.\n")
+    print("[PASS] Part 4 toy-model illustration verified.\n")
 
 
 # ==============================================================================
 # PART 5: Direct Numerical Verification of Lemma 1 Dyadic Sum (k_F^{4.80})
-#         and Theorem 3 Sharp-Fermi-Surface L^1 Obstruction
+#         and Proposition 3 Sharp-Fermi-Surface L^1 Upper-Bound Scaling
 # ==============================================================================
 
 def run_part5():
     print("=" * 78)
-    print("PART 5: Lemma 1 Dyadic-Sum Audit (Delta < k_F -> k_F^4.80) & Theorem 3 L^1 Audit")
+    print("PART 5: Lemma 1 Dyadic-Sum Audit (Delta < k_F -> k_F^4.80) & Prop. 3 L^1 Audit")
     print("=" * 78)
 
     # 5A: Verify Lemma 1 shell L^1 scaling ||check(delta w_j)||_{L^1} ~ Lambda / Delta_j
@@ -1327,7 +1348,7 @@ def run_part5():
     assert ratios_245[-1] > 1.8 * ratios_245[0]
     print("    => Squaring yields N_>(s) <= C s^2 L^3 a^{9/5} k_F^{4.80} (correcting 4.90).\n")
 
-    # 5C: Direct numerical verification of Theorem 3's ||K_{ball,eps}||_{L^1(R^3)} ~ c / eps
+    # 5C: Direct numerical verification of Proposition 3's ||K_{ball,eps}||_{L^1(R^3)} ~ c / eps
     #     with full tail R_max = 60 / eps matching the exact stationary-phase limit.
     x_s, w_s = np.polynomial.legendre.leggauss(128)
     u_s = 0.5 * (x_s + 1.0)
@@ -1337,7 +1358,7 @@ def run_part5():
     ft_tp = np.sum((wu_s * tp_s)[None, :] * np.exp(1j * y_grid[:, None] * u_s[None, :]), axis=1)
     c_asymp = (4.0 / (math.pi ** 2)) * float(np.trapezoid(np.abs(ft_tp), y_grid))
 
-    print(f"  [5C] Theorem 3 ||K_{{ball,eps}}||_{{L^1(R^3)}} ~ c / eps (exact stationary-phase limit c = {c_asymp:.5f}):")
+    print(f"  [5C] Proposition 3 ||K_{{ball,eps}}||_{{L^1(R^3)}} ~ c / eps (exact stationary-phase limit c = {c_asymp:.5f}):")
     x_tr, w_tr = np.polynomial.legendre.leggauss(64)
     u_tr = 0.5 * (x_tr + 1.0)
     wu_tr = 0.5 * w_tr
@@ -1359,21 +1380,23 @@ def run_part5():
         print(f"    eps = {eps:6.4f} | ||K_{{ball,eps}}||_{{L^1(R^3)}} = {L1_norm:9.4f} | eps * ||K||_{{L^1}} = {eps * L1_norm:.5f}")
 
     assert abs(prod_vals[-1] - c_asymp) / c_asymp < 0.02
-    # Check Theorem 3 obstruction exponents:
+    # Check Proposition 3 scaling exponents for the particular single-kernel L^1/CAR
+    # Duhamel upper-bound estimate evaluated here (NOT an impossibility statement):
     # With corrected Lemma 1 (sqrt(N/L^3) ~ k_F^2.40): bound exponent = 5.00 + 2.40 + 1.5*alpha - eps_exp
     # Even with ideal sharp N ~ k_F^5 (sqrt(N/L^3) ~ k_F^2.50): bound exponent = 7.50 + 1.5*alpha - eps_exp
     # At order rho^{8/3}, alpha < 6/7 (2-body k^2 truncation) and eps << k_F (eps_exp >= 1):
-    #   max possible ideal exponent = 7.50 + 1.5*(6/7) - 1.00 = 7.7857 < 8.00!
+    #   max possible ideal exponent for this estimate = 7.50 + 1.5*(6/7) - 1.00 = 7.7857 < 8.00.
     exp_HY = 7.50 + 1.5 * 0.50 - 0.10        # Delta = Lambda/2 >> k_F at HY order -> ideal k_F^5 applies
     exp_83_lem1 = 7.40 + 1.5 * 0.80 - 1.15   # Corrected Lemma 1 (k_F^4.80 -> 2.40)
     exp_83_ideal = 7.50 + 1.5 * 0.80 - 1.15  # Even under ideal k_F^5 -> 2.50
     exp_83_sup = 7.50 + 1.5 * (6.0 / 7.0) - 1.00
     assert exp_HY > 7.00 and exp_83_lem1 < 8.00 and exp_83_ideal < 8.00 and exp_83_sup < 8.00
-    print("\n  Theorem 3 Duhamel-CAR obstruction exponents (using corrected Lemma 1):")
-    print(f"    Huang-Yang rho^{{7/3}} (Delta~Lambda, alpha=0.50, eps=k_F^0.10): k_F^{exp_HY:.2f} << k_F^7 [CLOSES]")
-    print(f"    4th order  rho^{{8/3}} (Lemma 1 k_F^4.80, alpha=0.80, eps=k_F^1.15): k_F^{exp_83_lem1:.2f} >> k_F^8 [OBSTRUCTED]")
-    print(f"    4th order  rho^{{8/3}} (even ideal k_F^5, alpha=0.80, eps=k_F^1.15): k_F^{exp_83_ideal:.2f} >> k_F^8 [OBSTRUCTED]")
-    print(f"    4th order  rho^{{8/3}} (supremum over all alpha<6/7, eps<=k_F)   : k_F^{exp_83_sup:.4f} >> k_F^8 [OBSTRUCTED]")
+    print("\n  Proposition 3: Scaling of our particular single-kernel L^1/CAR Duhamel upper bound")
+    print("  (Units a=1, eta=k_F a; shows these specific upper bounds exceed k_F^8; NOT an impossibility proof):")
+    print(f"    Huang-Yang rho^{{7/3}} (Delta~Lambda, alpha=0.50, eps=k_F^0.10): k_F^{exp_HY:.2f} << k_F^7 [BELOW k_F^7]")
+    print(f"    4th order  rho^{{8/3}} (Lemma 1 k_F^4.80, alpha=0.80, eps=k_F^1.15): k_F^{exp_83_lem1:.2f} >> k_F^8 [EXCEEDS k_F^8]")
+    print(f"    4th order  rho^{{8/3}} (even ideal k_F^5, alpha=0.80, eps=k_F^1.15): k_F^{exp_83_ideal:.2f} >> k_F^8 [EXCEEDS k_F^8]")
+    print(f"    4th order  rho^{{8/3}} (supremum over all alpha<6/7, eps<=k_F)   : k_F^{exp_83_sup:.4f} >> k_F^8 [EXCEEDS k_F^8]")
     print("[PASS] Part 5 verified.\n")
 
 

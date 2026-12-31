@@ -43,11 +43,15 @@ At mu=2 GeV: c_Theta/4 = -0.056448 (terms: -0.055556, -0.002845, +0.001349, +0.0
   --> Tension shift RS_iso vs FLAG24(2+1) = +0.00484; isoQCD shift (59.0->55.9 MeV) = -0.00110
   --> Direct N_f=4 cross-check (ETMC26 + FLAG 2+1+1 + sig_c=80(20)): C_bar_q^(4)(0,2 GeV) = -0.16836 +/- 0.01548
 
---- TABLE 3: SCHEME CONVERSION AT t=0, mu=2 GeV (CT18 4L + RS_isoQCD) ---
+--- TABLE 3: SCHEME CONVERSION & SIGN-FLIP THRESHOLDS AT t=0, mu=2 GeV ---
   MS-bar (4-loop N3LO, mu=2 GeV)  : cT=-0.22579, cS=+1.32799 -> C_bar_q(0) = -0.16403 (shift = +0.00000)
   RGItr (2208.01441, k=11/9)      : cT=-0.22222, cS=+1.22222 -> C_bar_q(0) = -0.16597 (shift = -0.00195)
+  D1 (2109.11785, cT=0, 4L gm)    : cT=+0.00000, cS=+1.28141 -> C_bar_q(0) = -0.10883 (shift = +0.05520)
   D2 / Ji (2109.11785, k=1)       : cT=+0.00000, cS=+1.00000 -> C_bar_q(0) = -0.11638 (shift = +0.04764)
   D3 (2109.11785, cT=1, cS=0)     : cT=+1.00000, cS=+0.00000 -> C_bar_q(0) = +0.10678 (shift = +0.27081)
+  Threshold [CT18(4L) + RS(isoQCD)    ]: D2(cT=0)=-0.11638 | cT*(RGI)=+0.5215 (k*=0.4785) | cT*(cS=1)=+0.4655
+  Threshold [ETMC26 + FLAG24(2+1)     ]: D2(cT=0)=-0.12581 | cT*(RGI)=+0.5547 (k*=0.4453) | cT*(cS=1)=+0.5032
+  Threshold [CT18(4L) chiral (G_sig=0)]: D2(cT=0)=-0.14322 | cT*(RGI)=+0.5729 (k*=0.4271) | cT*(cS=1)=+0.5729
 
 --- TABLE 4: FORWARD SLOPE C_bar'_q(0) AND RMS RADIUS sqrt(<r^2_{C_bar}>) ---
   Asymptotic mu->inf (pure phys-mpi disp)     | Cbar0=-0.1128(0.0024) | Cbar'(0)=-0.4007(0.0746) | r=0.911(0.085) fm
@@ -114,4 +118,17 @@ r[fm] |  p_q(no) p_q(full) |  p_g(no) p_g(full) | pr_q(full) pr_g(full) | 4pi r^
  1.00 |  -0.0035   +0.0029 |  -0.0019   -0.0083 |    +0.0115    +0.0012 |     -0.3555
  1.50 |  -0.0006   +0.0001 |  -0.0009   -0.0016 |    +0.0011    +0.0006 |     -0.0886
 
-ALL ASSERTIONS PASSED in 0.25 s.
+--- AUDIT: FINITE-Q^2 D2 & c_Theta*(t) + PRIMARY-SOURCE NON-LATTICE DIAGNOSIS ---
+Finite-Q^2 scheme check (CT18 4L-anchored dipole, mu=2 GeV):
+  Q^2= 0.0 GeV^2: MSbar=-0.1640 | D2(cT=0)=-0.1164 | D2(chiral)=-0.1432 | cT*(RGI)=+0.522 | cT*(ch)=+0.573
+  Q^2= 0.5 GeV^2: MSbar=-0.0605 | D2(cT=0)=-0.0454 | D2(chiral)=-0.0500 | cT*(RGI)=+0.658 | cT*(ch)=+0.679
+  Q^2= 1.0 GeV^2: MSbar=-0.0276 | D2(cT=0)=-0.0209 | D2(chiral)=-0.0227 | cT*(RGI)=+0.675 | cT*(ch)=+0.694
+  Q^2= 1.5 GeV^2: MSbar=-0.0114 | D2(cT=0)=-0.0088 | D2(chiral)=-0.0097 | cT*(RGI)=+0.721 | cT*(ch)=+0.741
+  Q^2= 2.0 GeV^2: MSbar=-0.0020 | D2(cT=0)=-0.0018 | D2(chiral)=-0.0024 | cT*(RGI)=+1.270 | cT*(ch)=+1.188
+[PASS] Ozdem (2611.30124 App. A, beta=1) LO+cond OPE traces vanish: rel(g4_sym)=5.50e-06, rel(g4_asym)=6.97e-06, rel(d4_u)=1.92e-05, rel(d4_d)=4.96e-06, rel(pert_d)=4.15e-08
+       Ozdem conservation: rel V1(pert_d)=2.62e-08, rel V1(d4+g4)=1.04e-04; LO g4 (Q^2=1.5, M^2=0.8): Cbar_g=-0.02060 (Cbar_q=+0.02060, cf Table VIII +0.0208+/-0.0135), -T_g^LO/4=-0.01716
+[PASS] Non-lattice trace budgets vs 4L MS-bar (G_Th,g=1.0832 [RS], 1.1026 [FLAG24], D3=0):
+       Asmaee-Azizi (2612.31128/2502.16689): G_S^(u+d)(0)/m = 1.1130 (>1 -> G_S^g(0)/m = -0.1130 < 0)
+       Tan-Lu (2610.38505): A_g+4*Cbar_g = +0.193 | Sain et al. (2503.12574): A_g+4*Cbar_g = +0.284
+
+ALL ASSERTIONS PASSED in 0.34 s.

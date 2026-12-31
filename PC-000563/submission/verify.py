@@ -1,17 +1,19 @@
 #!/usr/bin/env python3
 """
 Self-contained verification script for PC-000563 (PC-563):
-  Spectator-Flavor Magneto-Exciton Mechanism for the Alternating Pfaffian /
-  Anti-Pfaffian Sequence in Half-Filled Bernal Bilayer Graphene.
+  Proposed Spectator-Flavor Magneto-Exciton Mechanism for the Alternating
+  Pfaffian / Anti-Pfaffian Sequence in Half-Filled Bernal Bilayer Graphene.
 
 Dependencies: Python 3 stdlib + numpy + scipy ONLY (no numba, no network, no external data).
 Reproduces every analytical identity, published benchmark, screening-approximation audit,
 untruncated 3-body finite-size scaling up to N_e = 10 (N_phi = 20), m <= 3..9 truncation
-audit, raw-Fock-space sign proof, N_e = 4 (N_phi = 8) exact N_exc = 0..3 two-flavor ED
-convergence study, audit of the previous N_exc <= 1 submission (full-state vs conditional
-overlaps, exact C_4 / K_x symmetry classification, restored Q_{1,alpha}<->Q_{1,beta} term),
-and full exact N_exc <= 2 two-flavor four-orbital ED (dim = 77,369 per sector) on
-N_e = 6 (N_phi = 12) reported in SOLUTION.md and CHANGES.md.
+audit, exact 2-body Haldane pseudopotential (V_1, V_3, V_5) and full-Brillouin-zone
+neutral-gap / PH-tunneling / CFL-competition audit across N_e = 6, 8, 10, raw-Fock-space
+sign proof, N_e = 4 (N_phi = 8) exact N_exc = 0..3 two-flavor ED convergence study, audit
+of the original N_exc <= 1 submission (full-state vs conditional overlaps, exact C_4 / K_x
+symmetry classification, restored Q_{1,alpha}<->Q_{1,beta} term), and full exact N_exc <= 2
+two-flavor four-orbital ED (dim = 77,369 per sector) on N_e = 6 (N_phi = 12) reported in
+SOLUTION.md, README.md, and CHANGES.md.
 """
 import os
 # Single-threaded BLAS ensures fork-safety and optimal speed for batched small-block ops
@@ -1357,8 +1359,137 @@ def _fork_map(fn, items, max_workers):
 
 # Shared state containers populated before fork calls (read-only inside children)
 _S5_STATE = {}
+_S6_STATE = {}
 _S3B_STATE = {}
 _S8B_STATE = {}
+
+
+def build_all_2d_bases_fast(Nphi, Ne):
+    """Build all irreducible (Kx, Ky) with 0 <= Kx <= Ky <= Ne//2 in one pass over combinations."""
+    h = Ne // 2
+    by_ky = [[] for _ in range(h + 1)]
+    for comb_t in combinations(range(Nphi), Ne):
+        ky = sum(comb_t) % Nphi
+        if ky <= h:
+            m0 = 0
+            for j in comb_t:
+                m0 |= (1 << j)
+            by_ky[ky].append(m0)
+    bases = {}
+    for ky in range(h + 1):
+        visited = set()
+        chains = []
+        for m0 in by_ky[ky]:
+            if m0 in visited:
+                continue
+            chain = []
+            m = m0
+            sgn_acc = 1
+            while True:
+                visited.add(m)
+                chain.append((m, sgn_acc))
+                mn, ss = shift_mask_by_2(m, Nphi)
+                sgn_acc *= ss
+                if mn == m0:
+                    break
+                m = mn
+            chains.append((chain, sgn_acc))
+        for kx in range(ky + 1):
+            orbits = []
+            mask_to_orb = {}
+            for chain, sgn_cyc in chains:
+                L_orb = len(chain)
+                if abs(sgn_cyc * np.exp(1j * 2.0 * np.pi * kx * L_orb / Ne) - 1.0) > 1e-10:
+                    continue
+                oidx = len(orbits)
+                norm = 1.0 / np.sqrt(L_orb)
+                mems = []
+                for r, (mk, sg) in enumerate(chain):
+                    c = norm * sg * np.exp(1j * 2.0 * np.pi * kx * r / Ne)
+                    mems.append((mk, c))
+                    mask_to_orb[mk] = (oidx, c)
+                orbits.append(mems)
+            bases[(kx, ky)] = (orbits, mask_to_orb)
+    return bases
+
+
+def make_Vt_2b(Nphi, V_eff_q_fn):
+    """Build 2-body torus interaction tensor V_tens[j3, j4, dt] for effective potential V_eff(q) = V(q)|F(q)|^2."""
+    L = np.sqrt(2.0 * np.pi * Nphi)
+    A = 2.0 * np.pi * Nphi
+    j3 = np.arange(Nphi)[:, None]
+    j4 = np.arange(Nphi)[None, :]
+    Vt = np.zeros((Nphi, Nphi, Nphi), dtype=complex)
+    for s in range(-9, 10):
+        for t in range(-9, 10):
+            if s == 0 and t == 0:
+                continue
+            qx, qy = 2 * np.pi * s / L, 2 * np.pi * t / L
+            q = np.hypot(qx, qy)
+            if q > 6.5:
+                continue
+            fac = float(V_eff_q_fn(qx, qy, q)) / A
+            if abs(fac) > 1e-16:
+                Vt[:, :, t % Nphi] += fac * np.exp(1j * 2.0 * np.pi * s * (j4 - j3 - t) / Nphi)
+    return Vt
+
+
+def build_H2b_2d_multi(Nphi, Ne, Vt_stack, orbits, mask_to_orb):
+    """Build multiple 2-body Hamiltonians simultaneously in one combinatorics pass over orbits."""
+    n_m = Vt_stack.shape[0]
+    dim = len(orbits)
+    H_all = np.zeros((n_m, dim, dim), dtype=np.complex128)
+    for col, members in enumerate(orbits):
+        m0, c0 = members[0]
+        L_orb = len(members)
+        bits = [j for j in range(Nphi) if m0 & (1 << j)]
+        for ia in range(Ne):
+            j3 = bits[ia]
+            for ib in range(ia + 1, Ne):
+                j4 = bits[ib]
+                sr = (-1) ** (ia + ib - 1)
+                mr = m0 ^ (1 << j3) ^ (1 << j4)
+                for dt in range(Nphi):
+                    j1, j2 = (j3 + dt) % Nphi, (j4 - dt) % Nphi
+                    if j1 == j2 or (mr & (1 << j1)) or (mr & (1 << j2)):
+                        continue
+                    s2 = (mr & ((1 << j2) - 1)).bit_count()
+                    m1 = mr | (1 << j2)
+                    s1 = (m1 & ((1 << j1) - 1)).bit_count()
+                    m2 = m1 | (1 << j1)
+                    hit = mask_to_orb.get(m2, None)
+                    if hit is None:
+                        continue
+                    row, cr = hit
+                    pref = 0.5 * L_orb * np.conj(cr) * c0 * sr * ((-1) ** (s1 + s2))
+                    H_all[:, row, col] += pref * (Vt_stack[:, j3, j4, dt] - Vt_stack[:, j4, j3, (j1 - j4) % Nphi])
+    return H_all
+
+
+def _worker_s6_sector(args):
+    """Build and diagonalize all 16 (eps, scheme) + 0LL-CFL Hamiltonians for ONE (Ne, Kx, Ky) sector."""
+    Ne, kx, ky = args
+    Nphi = 2 * Ne
+    h = Ne // 2
+    orbs, mp_o = _S6_STATE['bases'][Ne][(kx, ky)]
+    Vt_stack = _S6_STATE['Vt_stack'][Ne]  # shape (n_tot, Nphi, Nphi, Nphi), last index is 0LL CFL!
+    H_all = build_H2b_2d_multi(Nphi, Ne, Vt_stack, orbs, mp_o)
+    k_need = 4 if (kx, ky) in [(0, h), (h, h)] else 2
+    n_tot = Vt_stack.shape[0]
+    dim = len(orbs)
+    out = []
+    rng = np.random.default_rng(7)
+    v0 = rng.standard_normal(dim) + 1j * rng.standard_normal(dim)
+    for m in range(n_tot):
+        Hm = H_all[m]
+        if dim <= 150:
+            ev, ec = np.linalg.eigh(Hm)
+            out.append((ev[:k_need], ec[:, :k_need]))
+        else:
+            ev, ec = eigsh(Hm, k=k_need, which='SA', v0=v0)
+            idx = np.argsort(ev)
+            out.append((ev[idx], ec[:, idx]))
+    return (Ne, kx, ky, out)
 
 
 def _worker_s5_pf_ds3(args):
@@ -1478,6 +1609,13 @@ def main():
         assert 2 * nff + nfe == m + 3 and nfe == ((m + 3) % 2)
         assert (nfe == 0 and order == "Pf") or (nfe == 1 and order == "aPf")
         print(f"  nu={nu_s:>4s} (m={m:+d}): N_FF={nff}, N_FE={nfe} (2*N_FF+N_FE={2*nff+nfe}==m+3) | Kumar25: {order:3s}, Delta={gapK:.2f}K")
+
+    odd_gaps = [g for (m, _, _, g, _, _) in exp_table if m % 2 != 0]
+    even_gaps_all = [g for (m, _, _, g, _, _) in exp_table if m % 2 == 0]
+    even_gaps_18T = [g for (m, _, _, g, _, _) in exp_table if m % 2 == 0 and m != -2]
+    print(f"  Kumar et al. (Nat. Commun. 16, 7255, 2025, Fig. 3D) experimental activation gaps [background only]:")
+    print(f"    Odd-m mean (4 states, 18T) = {np.mean(odd_gaps):.2f} K | Even-m mean (all 3, incl. -3/2 @ 11.2T) = {np.mean(even_gaps_all):.2f} K (ratio {np.mean(odd_gaps)/np.mean(even_gaps_all):.2f}x)")
+    print(f"    Even-m mean (2 states @ 18T only) = {np.mean(even_gaps_18T):.2f} K (ratio {np.mean(odd_gaps)/np.mean(even_gaps_18T):.2f}x)")
 
     info18_45 = compute_hf_and_exciton(18.0, 0.0, +1, 50.0, 0.38, eps_hbn=4.5)
     info18_66 = compute_hf_and_exciton(18.0, 0.0, +1, 50.0, 0.38, eps_hbn=6.6)
@@ -1932,48 +2070,31 @@ def main():
                 assert all(v > 0 for v in vals)
 
     # =========================================================================
-    # SECTION 6: COMPREHENSIVE SCREENING & PAIRING STABILITY AUDIT AT N_e = 8, 10
+    # SECTION 6: HALDANE V_m, PH-TUNNELING VS. TRUE NON-PAIRED GAPS & FULL-TORUS
+    #            CFL COMPETITION AUDIT ACROSS N_e = 6, 8, 10 (ALL (Kx, Ky))
     # =========================================================================
     print("\n" + "=" * 84)
-    print("SECTION 6: SCREENING-SCHEME, PAIRING-OVERLAP & GAP AUDIT (N_e = 8 & N_e = 10)")
+    print("SECTION 6: HALDANE V_m, PH-SPLITTING VS. NON-PAIRED GAPS & FULL-TORUS CFL AUDIT")
     print("=" * 84)
     t6 = time.time()
 
-    def calc_2b_sector(Nphi, Ne, V_fn, s1, orbs_a, mp_a, pf_a, apf_a, orbs_b, mp_b, pf_b, apf_b, Ec_K):
-        L = np.sqrt(2.0 * np.pi * Nphi)
-        A = 2.0 * np.pi * Nphi
-        j3 = np.arange(Nphi)[:, None]
-        j4 = np.arange(Nphi)[None, :]
-        Vt = np.zeros((Nphi, Nphi, Nphi), dtype=complex)
-        for s in range(-9, 10):
-            for t in range(-9, 10):
-                if s == 0 and t == 0:
-                    continue
-                qx, qy = 2 * np.pi * s / L, 2 * np.pi * t / L
-                q = np.hypot(qx, qy)
-                if q > 6.5:
-                    continue
-                Vq = float(V_fn(np.array([q]))[0])
-                F11 = F_blg(s1, s1, np.array([qx]), np.array([qy]))[0]
-                fac = (Vq / A) * abs(F11)**2
-                if abs(fac) > 1e-16:
-                    Vt[:, :, t % Nphi] += fac * np.exp(1j * 2 * np.pi * s * (j4 - j3 - t) / Nphi)
-        Ha = build_H2b_2d(Nphi, Ne, Vt, orbs_a, mp_a)
-        Hb = build_H2b_2d(Nphi, Ne, Vt, orbs_b, mp_b)
-        if len(orbs_a) <= 200:
-            ea, va = np.linalg.eigh(Ha)
-            eb, vb = np.linalg.eigh(Hb)
-        else:
-            ea, va = eigsh(Ha, k=3, which='SA')
-            idx = np.argsort(ea)
-            ea, va = ea[idx], va[:, idx]
-            eb, vb = eigsh(Hb, k=3, which='SA')
-            idx = np.argsort(eb)
-            eb, vb = eb[idx], vb[:, idx]
-        ova = subspace_ov(va[:, 0], pf_a, apf_a)
-        ovb = subspace_ov(vb[:, 0], pf_b, apf_b)
-        gapK = min(ea[1] - ea[0], eb[1] - eb[0]) * Ec_K
-        return ova, ovb, gapK
+    # 6A: Exact 2-body Haldane pseudopotentials V_m = int (q dq / 2pi) V(q)|F(q)|^2 L_m(q^2) e^{-q^2/2}
+    u_h, w_h = roots_laguerre(120)
+    qh = u_h * 0.25
+    wqh = w_h * 0.25 * np.exp(u_h)
+
+    def haldane_Vm_from_qVe(qVe):
+        return {m: float(np.sum((qVe / (2.0 * np.pi)) * eval_genlaguerre(m, 0, qh**2) * np.exp(-0.5 * qh**2) * wqh))
+                for m in (0, 1, 3, 5)}
+
+    v_gaas0 = haldane_Vm_from_qVe(2.0 * np.pi * np.exp(-0.5 * qh**2))
+    v_gaas1 = haldane_Vm_from_qVe(2.0 * np.pi * ((1.0 - 0.5 * qh**2)**2) * np.exp(-0.5 * qh**2))
+    assert abs(v_gaas0[0] - np.sqrt(np.pi) / 2.0) < 1e-5
+    assert abs(v_gaas0[1] - np.sqrt(np.pi) / 4.0) < 1e-5
+    assert abs(v_gaas0[1] / v_gaas0[3] - 1.6) < 1e-4
+    print("  [6A] Exact 2-body Haldane pseudopotentials (GaAs benchmarks & BLG B=18T):")
+    print(f"    GaAs 0LL (CFL): V1={v_gaas0[1]:.5f}, V3={v_gaas0[3]:.5f}, V5={v_gaas0[5]:.5f} | V1/V3={v_gaas0[1]/v_gaas0[3]:.4f}, V3/V5={v_gaas0[3]/v_gaas0[5]:.4f}")
+    print(f"    GaAs 1LL (MR) : V1={v_gaas1[1]:.5f}, V3={v_gaas1[3]:.5f}, V5={v_gaas1[5]:.5f} | V1/V3={v_gaas1[1]/v_gaas1[3]:.4f}, V3/V5={v_gaas1[3]/v_gaas1[5]:.4f}")
 
     schemes_s6 = [
         ("N_FE=0 (V_RPA^0)    ", 0, 'none',    0.0),
@@ -1986,14 +2107,122 @@ def main():
         ("TDA-BSE (Pi/2)      ", 1, 'tda_bse', 0.0),
     ]
     for eps, inf in [(6.6, info18_66), (4.5, info18_45)]:
+        print(f"    BLG B=18T, eps_hBN={eps}:")
+        F11sq_h = np.abs(F_blg(inf['s1'], inf['s1'], qh, np.zeros_like(qh)))**2
+        for tag, nfe, mode, om in schemes_s6:
+            qVe = V_tq_scheme(qh, 18.0, nfe, inf, mode, 50.0, eps, om) * F11sq_h
+            vm = haldane_Vm_from_qVe(qVe)
+            print(f"      {tag} | V1={vm[1]:.5f}, V3={vm[3]:.5f}, V5={vm[5]:.5f} | V1/V3={vm[1]/vm[3]:.4f}, V3/V5={vm[3]/vm[5]:.4f}")
+
+    # 6B: Build all irreducible 2D bases for N_e=6, 8, 10 + 0LL CFL reference ground states
+    bases_s6 = {Ne: build_all_2d_bases_fast(2 * Ne, Ne) for Ne in (6, 8, 10)}
+    orbs6_03_s6, mp6_03_s6, _, pf6_03_s6, apf6_03_s6, _ = build_pf_apf_2d(12, 6, 3, 0, n_grid=12)
+    orbs6_33_s6, mp6_33_s6, _, pf6_33_s6, apf6_33_s6, _ = build_pf_apf_2d(12, 6, 3, 3, n_grid=12)
+    bases_s6[6][(0, 3)] = (orbs6_03_s6, mp6_03_s6)
+    bases_s6[6][(3, 3)] = (orbs6_33_s6, mp6_33_s6)
+    bases_s6[8][(0, 4)] = (orbs8_04, mp8_04)
+    bases_s6[8][(4, 4)] = (orbs8_44, mp8_44)
+    bases_s6[10][(0, 5)] = (orbs10_05, mp10_05)
+    bases_s6[10][(5, 5)] = (orbs10_55, mp10_55)
+
+    def make_ph_pair(pf, apf):
+        ov_c = np.vdot(pf, apf)
+        apf_al = apf * np.exp(-1j * np.angle(ov_c)) if abs(ov_c) > 1e-12 else apf
+        pp = (pf + apf_al) / np.linalg.norm(pf + apf_al)
+        pm = (pf - apf_al) / np.linalg.norm(pf - apf_al)
+        return (pf, apf, pp, pm)
+
+    pf_apf_s6 = {
+        6:  {(0, 3): make_ph_pair(pf6_03_s6, apf6_03_s6), (3, 3): make_ph_pair(pf6_33_s6, apf6_33_s6)},
+        8:  {(0, 4): make_ph_pair(pf8_04, apf8_04),       (4, 4): make_ph_pair(pf8_44, apf8_44)},
+        10: {(0, 5): make_ph_pair(pf10_05, apf10_05),     (5, 5): make_ph_pair(pf10_55, apf10_55)},
+    }
+
+    # Build stacked interaction tensors (16 BLG schemes + 1 exact 0LL-CFL reference) for N_e=6, 8, 10
+    s6_models = [(eps, tag, nfe, mode, om) for eps in (6.6, 4.5) for (tag, nfe, mode, om) in schemes_s6]
+    inf_by_eps = {6.6: info18_66, 4.5: info18_45}
+    Vt_stack_s6 = {}
+    for Ne in (6, 8, 10):
+        Nphi = 2 * Ne
+        vts = []
+        for (eps, _, nfe, mode, om) in s6_models:
+            inf_m = inf_by_eps[eps]
+            s1_m = inf_m['s1']
+            def _vfn(qx, qy, q, nf=nfe, md=mode, o=om, ep=eps, im=inf_m, s1c=s1_m):
+                qa = np.array([q])
+                V0 = V_tq_scheme(qa, 18.0, nf, im, md, 50.0, ep, o)[0] / q
+                F11 = F_blg(s1c, s1c, np.array([qx]), np.array([qy]))[0]
+                return V0 * (abs(F11)**2)
+            vts.append(make_Vt_2b(Nphi, _vfn))
+        vts.append(make_Vt_2b(Nphi, lambda qx, qy, q: (2.0 * np.pi / q) * np.exp(-0.5 * q**2)))  # index -1: 0LL CFL
+        Vt_stack_s6[Ne] = np.array(vts, dtype=np.complex128)
+
+    _S6_STATE.clear()
+    _S6_STATE.update({'bases': bases_s6, 'Vt_stack': Vt_stack_s6})
+    sec_jobs = [(Ne, kx, ky) for Ne in (6, 8, 10) for (kx, ky) in sorted(bases_s6[Ne].keys())]
+    sec_out = _fork_map(_worker_s6_sector, sec_jobs, max_workers=24)
+    spec_by = {(Ne, kx, ky): out_m for (Ne, kx, ky, out_m) in sec_out}
+
+    s6_map = {}
+    for m_idx, (eps, tag, nfe, mode, om) in enumerate(s6_models):
+        Ec_K = inf_by_eps[eps]['Ec'] * E_CHG / KB
+        out_ne = {}
+        for Ne in (6, 8, 10):
+            h = Ne // 2
+            pf0h, apf0h, _, _ = pf_apf_s6[Ne][(0, h)]
+            pfhh, apfhh, p_plus, p_minus = pf_apf_s6[Ne][(h, h)]
+            ev0h, ec0h = spec_by[(Ne, 0, h)][m_idx]
+            evhh, echh = spec_by[(Ne, h, h)][m_idx]
+            ov0h = subspace_ov(ec0h[:, 0], pf0h, apf0h)
+            ovhh = subspace_ov(echh[:, 0], pfhh, apfhh)
+            old_g = min(ev0h[1] - ev0h[0], evhh[1] - evhh[0]) * Ec_K
+
+            ov_sub_hh = [subspace_ov(echh[:, k], pfhh, apfhh) for k in range(4)]
+            ov_p_hh = [float(abs(np.vdot(p_plus, echh[:, k]))**2) for k in range(4)]
+            ov_m_hh = [float(abs(np.vdot(p_minus, echh[:, k]))**2) for k in range(4)]
+            ip = int(np.argmax(ov_p_hh)) if max(ov_p_hh) > 0.35 else -1
+            im = int(np.argmax(ov_m_hh)) if max(ov_m_hh) > 0.35 else -1
+            dE_ph = (evhh[im] - evhh[ip]) * Ec_K if (ip >= 0 and im >= 0) else float('nan')
+
+            p_idxs = [k for k in range(4) if ov_sub_hh[k] > 0.35]
+            np_idxs = [k for k in range(4) if ov_sub_hh[k] <= 0.35]
+            if p_idxs and np_idxs:
+                gap_np_hh = (evhh[np_idxs[0]] - evhh[p_idxs[0]]) * Ec_K
+                idx_np_hh = np_idxs[0]
+            else:
+                gap_np_hh = float('nan')
+                idx_np_hh = -1
+
+            other = sorted(
+                [(spec_by[(Ne, kx, ky)][m_idx][0][0], (kx, ky), spec_by[(Ne, kx, ky)][m_idx][1][:, 0])
+                 for (kx, ky) in bases_s6[Ne].keys() if (kx, ky) not in [(0, h), (h, h)]],
+                key=lambda x: x[0]
+            )
+            E_oth, sec_oth, v_oth = other[0]
+            gap_glob = (E_oth - ev0h[0]) * Ec_K
+            gs_spread = abs(evhh[0] - ev0h[0]) * Ec_K
+
+            v_cfl_oth = spec_by[(Ne, sec_oth[0], sec_oth[1])][-1][1][:, 0]
+            v_cfl_hh = spec_by[(Ne, h, h)][-1][1][:, 0]
+            ov_cfl_oth = float(abs(np.vdot(v_cfl_oth, v_oth))**2)
+            ov_cfl_hh_np = float(abs(np.vdot(v_cfl_hh, echh[:, idx_np_hh]))**2) if idx_np_hh >= 0 else float('nan')
+
+            out_ne[Ne] = {
+                'ov0h': ov0h, 'ovhh': ovhh, 'old_g': old_g, 'dE_ph': dE_ph,
+                'gap_np_hh': gap_np_hh, 'gap_glob': gap_glob, 'sec_oth': sec_oth,
+                'gs_spread': gs_spread, 'ov_cfl_oth': ov_cfl_oth, 'ov_cfl_hh_np': ov_cfl_hh_np,
+            }
+        s6_map[(eps, mode, om)] = out_ne
+
+    print("\n  [6B] Full-Brillouin-zone pairing stability, PH-tunneling dE_PH = E_- - E_+ in (5,5),")
+    print("       true intra-sector non-paired gap dE_np(h,h), and global gap dE_glob to lowest CFL sector:")
+    for eps, inf in [(6.6, info18_66), (4.5, info18_45)]:
         Ec_K = inf['Ec'] * E_CHG / KB
         print(f"\n  B=18.0T, eps_hBN={eps} (Ec={inf['Ec']*1e3:.2f}meV = {Ec_K:.1f}K):")
-        gaps_n8 = {}
         for tag, nfe, mode, om in schemes_s6:
-            V_fn = lambda qa, nf=nfe, md=mode, o=om: V_tq_scheme(qa, 18.0, nf, inf, md, 50.0, eps, o) / np.maximum(qa, 1e-12)
-            o8a, o8b, g8 = calc_2b_sector(16, 8, V_fn, inf['s1'], orbs8_04, mp8_04, pf8_04, apf8_04, orbs8_44, mp8_44, pf8_44, apf8_44, Ec_K)
-            o10a, o10b, g10 = calc_2b_sector(20, 10, V_fn, inf['s1'], orbs10_05, mp10_05, pf10_05, apf10_05, orbs10_55, mp10_55, pf10_55, apf10_55, Ec_K)
-            gaps_n8[(mode, om)] = g8
+            d6 = s6_map[(eps, mode, om)][6]
+            d8 = s6_map[(eps, mode, om)][8]
+            d10 = s6_map[(eps, mode, om)][10]
             if nfe == 0:
                 c10, _, _ = eval_untrunc(16, 8, trip8_04, 18.0, 0.0, 50.0, eps, 'tda_bse')
                 c1, c3, net = c10, 0.0, c10
@@ -2001,19 +2230,41 @@ def main():
                 _, c1, c3 = eval_untrunc(16, 8, trip8_04, 18.0, 0.0, 50.0, eps, mode, +1, -1, om)
                 net = c1 + c3
             win = 'Pf ' if net < 0 else 'aPf'
-            print(f"    {tag} | N8:ov=({o8a:.3f},{o8b:.3f}) g={g8:5.2f}K | N10:ov=({o10a:.3f},{o10b:.3f}) g={g10:4.2f}K | Ch1={c1:+.5f} Ch3={c3:+.5f} NET={net:+.5f} ({win})")
+            print(f"    {tag} | N8:ov=({d8['ov0h']:.3f},{d8['ovhh']:.3f}) dEnp={d8['gap_np_hh']:+5.2f}K dEgl={d8['gap_glob']:+5.2f}K{d8['sec_oth']}(CFL={d8['ov_cfl_oth']:.3f})"
+                  f" | N10:ov=({d10['ov0h']:.3f},{d10['ovhh']:.3f}) dE_PH={d10['dE_ph']:+5.2f}K dEnp={d10['gap_np_hh']:+5.2f}K(CFL={d10['ov_cfl_hh_np']:.3f}) dEgl={d10['gap_glob']:+5.2f}K{d10['sec_oth']}(CFL={d10['ov_cfl_oth']:.3f})"
+                  f" | N6:dEnp={d6['gap_np_hh']:+5.2f}K | N8:NET={net:+.5f}({win})")
             if mode == 'none':
-                assert o8a > 0.96 and o10a > 0.94 and net < 0
+                assert d8['ov0h'] > 0.96 and d10['ov0h'] > 0.94 and net < 0
+                assert d10['gap_glob'] > 2.0 and d10['gap_np_hh'] > 9.0
             elif mode == 'hf_rpa':
                 assert net < 0
             elif mode in ('bse_rpa', 'sc_bse0'):
-                assert net > 0 and o8b < 0.10 and o10b < 0.01  # Confirms static w=0 BSE overscreening!
+                assert net > 0 and d8['ovhh'] < 0.10 and d10['ovhh'] < 0.01  # Static w=0 BSE overscreening
+                assert d10['gap_np_hh'] < 0.0 and d10['gap_glob'] < -1.0     # CFL invades below paired states
+                assert d10['ov_cfl_hh_np'] > 0.93 and d10['ov_cfl_oth'] > 0.95
             elif mode == 'dyn_bse' and om == 0.20:
-                assert net > 0 and o8a > 0.80 and o10a > 0.90 and o10b > 0.93  # Retarded BSE restores strong overlaps!
+                assert net > 0 and d8['ov0h'] > 0.80 and d10['ov0h'] > 0.90 and d10['ovhh'] > 0.93
+                assert d10['gap_glob'] > 0.0
             elif mode == 'tda_bse':
-                assert net > 0 and o8b > 0.85
-        print(f"    -> N_e=8 odd/even gap ratio: TDA-BSE={gaps_n8[('none',0.0)]/gaps_n8[('tda_bse',0.0)]:.2f}x, "
-              f"Dyn-BSE(0.15Ec)={gaps_n8[('none',0.0)]/gaps_n8[('dyn_bse',0.15)]:.2f}x (Kumar25 exp mean: 2.30x)")
+                assert net > 0 and d8['ovhh'] > 0.85
+        # Verify exact Round-2 diagnosis of the Round-1 "1.57 K vs 0.04 K" entry at N_e=10, eps=6.6:
+        if eps == 6.6:
+            d10_0 = s6_map[(6.6, 'none', 0.0)][10]
+            d10_tda = s6_map[(6.6, 'tda_bse', 0.0)][10]
+            d10_d15 = s6_map[(6.6, 'dyn_bse', 0.15)][10]
+            assert abs(d10_0['old_g'] - 1.57) < 0.02 and abs(d10_0['dE_ph'] - 1.57) < 0.02
+            assert abs(d10_tda['old_g'] - 0.04) < 0.02 and abs(d10_tda['dE_ph'] - (+0.04)) < 0.02
+            assert abs(d10_d15['old_g'] - 0.04) < 0.02 and abs(d10_d15['dE_ph'] - (-0.04)) < 0.02  # Exact zero crossing!
+            assert d10_tda['gap_np_hh'] > 2.0 and d10_tda['ov_cfl_hh_np'] > 0.98 and d10_tda['ov_cfl_oth'] > 0.98
+            assert d10_d15['gap_glob'] < 0.0  # CFL (0,2) overtakes paired (0,5) at Dyn-BSE w=0.15Ec!
+        if eps == 4.5:
+            assert s6_map[(4.5, 'tda_bse', 0.0)][10]['gap_glob'] < 0.0  # CFL (0,2) overtakes paired (0,5) in TDA-BSE at eps=4.5!
+        # Print explicit non-convergence diagnostic (withdrawing any odd/even gap-ratio claim)
+        r_np_6 = s6_map[(eps, 'none', 0.0)][6]['gap_np_hh'] / s6_map[(eps, 'dyn_bse', 0.15)][6]['gap_np_hh']
+        r_np_8 = s6_map[(eps, 'none', 0.0)][8]['gap_np_hh'] / s6_map[(eps, 'dyn_bse', 0.15)][8]['gap_np_hh']
+        r_np_10 = s6_map[(eps, 'none', 0.0)][10]['gap_np_hh'] / s6_map[(eps, 'dyn_bse', 0.15)][10]['gap_np_hh']
+        print(f"    -> Non-convergence check [odd/even intra-sector dE_np(h,h) ratio, Dyn-BSE(0.15)]: "
+              f"N6={r_np_6:.1f}x, N8={r_np_8:.1f}x, N10={r_np_10:.1f}x (NOT size-converged; gap-ratio claim withdrawn)")
     print(f"  (Section 6 complete in {time.time()-t6:.1f}s)")
 
     # =========================================================================

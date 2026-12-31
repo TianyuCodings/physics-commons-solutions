@@ -8,8 +8,10 @@ Runtime: < 15 seconds.
 
 Reproduces and asserts every quantitative result in SOLUTION.md across three pillars:
   Pillar 1: Exact GR Killing energy conservation (Kerr & 1PN ODE integration), line-by-line
-            mathematical/numerical audit of Biswas (2024, arXiv:2411.12053) and Mirza (2019,
-            MNRAS 489, 3232 / arXiv:1909.08083), and 15-flyby (1990-2024) multi-model benchmark
+            mathematical/numerical audit of Biswas (2024, arXiv:2411.12053), exact dimensional
+            audit of Mirza (2019, MNRAS 489, 3232 / arXiv:1909.08083) Eq. (15) (K = 4*pi*B_0^2*R,
+            dimension L^-1 inverse length) plus verbatim Table I reproduction and published
+            altitude-reduction evaluation, and 15-flyby (1990-2024) multi-model benchmark
             including out-of-sample falsification by Solar Orbiter (2021).
   Pillar 2: Analytical and numerical resolution of the Jouannic et al. (2015, ISSFD) direct-SRP
             fixed-SOI-boundary perigee-speed artifact on Galileo I, Galileo II, and NEAR.
@@ -29,6 +31,8 @@ Data provenance (all directly opened and verified):
     (https://ssd.jpl.nasa.gov/api/horizons.api).
   - NEAR pre-perigee state vector at 1998-Jan-23 07:00:00 CT verbatim from Iorio (2009,
     arXiv:0811.3924, Table 1).
+  - Mirza (2019, arXiv:1909.08083) Eq. (15) & Table I verbatim from the arXiv LaTeX e-print
+    and PDF.
   - Observed flyby residuals (dV_inf, sigma, dV_p) and spacecraft masses/areas from Anderson,
     Campbell & Nieto (2007, arXiv:astro-ph/0608087), Anderson et al. (2008, PRL 100, 091102),
     Jouannic, Noomen & van den IJssel (2015, ISSFD, TU Delft), Acedo (2017, arXiv:1701.05735),
@@ -131,6 +135,26 @@ EARTH_CATALOG = [
     ('JUICE I',      +0.60, 0.20, +0.10,   6000.00, 9.00, 217, False, False),  # Hoffmann & Budnik 2026 Table 1
 ]
 
+# Verbatim Table I of Mirza (2019, MNRAS 489, 3232 / arXiv:1909.08083) for its 12 flybys (1990-2013):
+# Fields: name -> (V_inf_tab [km/s], h_tab [km], phi_i_tab [deg], phi_o_tab [deg], Delta_tab, dVo_tab, dVp_tab [mm/s])
+# Note: Mirza's Table I uses K = 3.1e-6 (actual V_inf) for rows 1-6, and a uniform K/10 = 3.1e-7 with
+#       V_inf = 10.0 km/s for rows 7-12 (including low-altitude Juno at h = 561 km). On EPOXI III,
+#       Mirza dropped the minus sign on cos(-63.88) - cos(-8.04) = -0.5499, printing +0.549 and +1.7 mm/s.
+MIRZA_TABLE_I = {
+    'Galileo I'  : (8.949,    960, -12.52, -34.15, +0.149,  +3.92,  +4.133),
+    'Galileo II' : (8.877,    303, -34.26,  -4.87, -0.170,  -4.60,  -4.678),
+    'NEAR'       : (6.851,    539, -20.76, -71.96, +0.626, +13.46, +13.295),
+    'Cassini'    : (16.010,  1175, -12.92,  -4.99, -0.022,  -2.00,  -1.090),
+    'Rosetta I'  : (3.863,   1955,  -2.81, -34.29, +0.172,  +1.80,  +2.058),
+    'MESSENGER'  : (4.056,   2347, +31.44, -31.92, +0.005,  +0.02,  +0.062),
+    'Rosetta II' : (10.000,  5301, -10.80, +18.60, +0.034,   0.00,  +0.100),
+    'EPOXI I'    : (10.000, 15614,  -5.18, +16.90, +0.039,   0.00,  +0.120),
+    'EPOXI II'   : (10.000, 43415, +17.03, +64.12, +0.519,   0.00,  +1.600),
+    'Rosetta III': (10.000,  2480, +18.49, +24.37, +0.040,   0.00,  +0.120),
+    'EPOXI III'  : (10.000, 30404, -63.88,  -8.04, +0.549,   0.00,  +1.700),
+    'Juno'       : (10.000,   561, +14.17, +39.50, +0.197,   0.00,  +0.600),
+}
+
 # Unanalyzed Earth flybys (name, is_repeat) for out-of-sample screening predictions
 UNANALYZED_FLYBYS = [
     ('Hayabusa2',     False),  # 2015-12-03, 1st Earth pass
@@ -169,7 +193,7 @@ def osculating_elements(r, v, mu=MU_E, R_body=RE_E):
     d_out = math.degrees(math.asin(np.clip(v_out[2], -1.0, 1.0)))
     return {
         'rp': rp, 'hp': hp, 'e': e, 'a': a, 'v_inf': v_inf, 'v_p': v_p,
-        'inc': inc, 'phi_p': phi_p, 'd_in': d_in, 'd_out': d_out,
+        'inc': inc, 'phi_p': phi_p, 'd_in': d_in, 'd_out': d_out, 'p_hat': p_hat,
     }
 
 
@@ -243,9 +267,9 @@ def cap_rad_quad(r_sc, r_sun, n_face, R_body, albedo, F_ir_surf):
 # PILLAR 1: GR CONSERVATION, BISWAS (2024) & MIRZA (2019) AUDITS, 15-FLYBY BENCHMARK
 # ==============================================================================
 def run_pillar_1():
-    print("=" * 98)
+    print("=" * 108)
     print("PILLAR 1: GR CONSERVATION THEOREM, BISWAS (2024) & MIRZA (2019) AUDITS, 15-FLYBY BENCHMARK")
-    print("=" * 98)
+    print("=" * 108)
 
     # 1A. Biswas (2024, arXiv:2411.12053) eigenvalue truncation & determinant audit
     GM_SI = MU_E * 1e9
@@ -422,27 +446,81 @@ def run_pillar_1():
     print(f"  Peak transient |dv(t)| near C/A: GM = {dv_trans_gm:.3e} mm/s, GE+GM = {dv_trans_gegm:.3e} mm/s")
     assert dv_1pn_asymp < 1e-6 and 1e-5 < dv_trans_gm < 5e-5 and 1e-2 < dv_trans_gegm < 3e-2
 
-    # 1E. Mirza (2019, MNRAS 489, 3232 / arXiv:1909.08083) dimensional / geometrized-units audit
+    # 1E. Mirza (2019, MNRAS 489, 3232 / arXiv:1909.08083) Eq. (15) dimensional audit & Table I reproduction
     G_CGS = 6.67430e-8       # cm^3/(g s^2)
     C_CGS = 2.99792458e10    # cm/s
-    B0_G = 0.5               # Gauss (cgs)
-    RE_CM = RE_E * 1e5       # cm
-    B_geom = math.sqrt(G_CGS) * B0_G / (C_CGS ** 2)
-    K_mirza_geom = 4.0 * math.pi * (B_geom * RE_CM) ** 2
-    print(f"\n[1E] Mirza (2019, MNRAS 489, 3232) Geometrized Magnetic Coupling Audit:")
-    print(f"  B_geom (0.5 G) = {B_geom:.3e} cm^-1 -> 4*pi*(B_geom*R_E)^2 = {K_mirza_geom:.3e} "
-          f"(claimed K = 3.1e-6 -> {3.1e-6 / K_mirza_geom:.2e}x discrepancy!)")
-    assert K_mirza_geom < 1e-30
+    B0_G = 0.5               # Earth surface magnetic field used by Mirza [Gauss, cgs]
+    RE_CM = RE_E * 1e5       # Earth equatorial radius [cm]
+    MU_E_CGS = MU_E * 1e15   # Earth GM [cm^3/s^2]
+
+    # Geometrized units (G = c = 1): [B_geom] = L^-1, [4*pi*B_geom^2] = L^-2, so Eq. (15) K = 4*pi*B_0^2*R has dimension L^-1 (inverse length)!
+    B_geom_cm = math.sqrt(G_CGS) * B0_G / (C_CGS ** 2)   # cm^-1
+    B_geom_m = B_geom_cm * 100.0                         # m^-1
+    K_eq15_cm = 4.0 * math.pi * (B_geom_cm ** 2) * RE_CM # cm^-1
+    K_eq15_m = K_eq15_cm * 100.0                         # m^-1
+    K_eq15_km = K_eq15_m * 1000.0                        # km^-1
+    # In Gaussian cgs: [4*pi*B_0^2*R] = erg cm^-2 = g s^-2 (energy per unit area)
+    K_eq15_cgs = 4.0 * math.pi * (B0_G ** 2) * RE_CM
+    # Genuine dimensionless Einstein-Maxwell GR magnetic backreaction scale G*u_B*R^2/c^4 = (B_geom*R)^2 / (8*pi)
+    h_mag_gr = ((B_geom_cm * RE_CM) ** 2) / (8.0 * math.pi)
+    phi_newt = MU_E_CGS / (C_CGS ** 2 * RE_CM)
+    E_B_over_Mc2 = ((1.0 / 3.0) * (B0_G ** 2) * (RE_CM ** 3)) / ((MU_E_CGS / G_CGS) * (C_CGS ** 2))
+
+    print(f"\n[1E] Mirza (2019, MNRAS 489, 3232 / arXiv:1909.08083) Eq. (15) Dimensional Audit & Table I Check:")
+    print(f"  Mirza Eq. (15): K = 4*pi*B_0^2*R -> in geometrized units (G=c=1), [B_0] = L^-1 => [4*pi*B_0^2] = L^-2 (!= [2*omega/c] = L^-1),")
+    print(f"    so [K] = L^-2 * L = L^-1 (INVERSE LENGTH, NOT dimensionless; cannot enter dV = K*V_inf*Delta).")
+    print(f"  B_geom (0.5 G)        = {B_geom_cm:.4e} cm^-1 = {B_geom_m:.4e} m^-1")
+    print(f"  4*pi*B_geom^2*R_E     = {K_eq15_cm:.4e} cm^-1 = {K_eq15_m:.4e} m^-1 = {K_eq15_km:.4e} km^-1 (unit-dependent!)")
+    print(f"  Gaussian cgs 4*pi*B^2*R = {K_eq15_cgs:.4e} erg cm^-2 (= g s^-2, energy/area, NOT dimensionless)")
+    print(f"  True dimensionless GR magnetic curvature scale: G*u_B*R_E^2/c^4 = (B_geom*R_E)^2/(8*pi) = {h_mag_gr:.4e}")
+    print(f"    (vs Newtonian GM_E/(c^2 R_E) = {phi_newt:.4e}; exterior dipole E_B/(M_E c^2) = {E_B_over_Mc2:.4e})")
+    assert abs(K_eq15_m / K_eq15_cm - 100.0) < 1e-12
+    assert abs(K_eq15_km / K_eq15_m - 1000.0) < 1e-12
+    assert K_eq15_cm < 1e-39 and h_mag_gr < 1e-33 and E_B_over_Mc2 < 1e-23
+
+    # Verify exact reproduction of Mirza's published Table I (12 flybys: K=3.1e-6 pre-2006; K/10 & V=10 km/s post-2005)
+    max_tab1_diff = 0.0
+    mirza_tab1_post6 = []
+    for idx, (name, dv_obs, sig_obs, *_rest) in enumerate(EARTH_CATALOG[:12]):
+        vm, hm, pim, pom, dm, dvom, dvpm = MIRZA_TABLE_I[name]
+        K_row = 3.1e-6 if idx < 6 else 0.31e-6
+        pred_tab = K_row * vm * 1e6 * dm
+        max_tab1_diff = max(max_tab1_diff, abs(pred_tab - dvpm))
+        if idx >= 6:
+            mirza_tab1_post6.append(dvpm)
+    # Check EPOXI III sign drop in Mirza's Table I
+    ep3_true_delta = math.cos(math.radians(-63.88)) - math.cos(math.radians(-8.04))
+    p_m6 = np.array(mirza_tab1_post6)
+    rmse_m6 = math.sqrt(float(np.mean(p_m6 ** 2)))
+    max_m6 = float(np.max(np.abs(p_m6)))
+    chi2_m6 = float(np.sum((p_m6 / 0.10) ** 2))
+    print(f"  Mirza Table I verbatim reproduction (12 rows; K=3.1e-6 rows 1-6, blanket K/10 & V=10 km/s rows 7-12):")
+    print(f"    Max |recipe - Table I| = {max_tab1_diff:.4f} mm/s (Juno h=561 km -> {MIRZA_TABLE_I['Juno'][6]:+.1f} mm/s; EPOXI II h=43415 km -> {MIRZA_TABLE_I['EPOXI II'][6]:+.1f} mm/s)")
+    print(f"    EPOXI III sign error in Table I: cos(-63.88°)-cos(-8.04°) = {ep3_true_delta:+.4f}, printed as +0.549 -> +1.7 mm/s")
+    print(f"    Mirza Table I verbatim Post-2005 (6 null flybys, nominal sig=0.10 mm/s): RMSE(6)={rmse_m6:.2f} mm/s, max|err|={max_m6:.2f} mm/s, chi2(6)={chi2_m6:.1f}")
+    assert max_tab1_diff < 0.015
+    assert ep3_true_delta < -0.54
+    assert abs(rmse_m6 - 0.987) < 0.01 and abs(chi2_m6 - 584.9) < 0.2
 
     # 1F. Full 15-flyby (1990-2024) multi-model benchmark
     print("\n[1F] Full 15-Flyby (1990-2024) Multi-Model Out-of-Sample Benchmark [mm/s]:")
-    print(f"  {'Spacecraft':12s} | {'h_p':7s} | {'I':6s} | {'phi_p':6s} | {'Obs':6s} | {'And08':6s} | {'Jou15':6s} | {'Ace17':6s} | {'Mir19':6s} | {'Bis24':6s}")
-    print("  " + "-" * 93)
+    print(f"  {'Spacecraft':12s} | {'h_p':7s} | {'I':6s} | {'phi_p':6s} | {'Obs':6s} | {'And08':6s} | {'Jou15':6s} | {'Ace17':6s} | {'MirTabI':7s} | {'Mir1/hc':7s} | {'Bis24':6s}")
+    print("  " + "-" * 107)
     obs_arr = []
     sig_arr = []
-    preds = {k: [] for k in ["Anderson08", "Jouannic15", "Acedo17", "Mirza19", "Biswas24"]}
+    model_keys = [
+        "Anderson08",
+        "Jouannic15",
+        "Acedo17",
+        "Mirza19-TabI (K/10,V=10)",
+        "Mirza19-TabI (K/10,V_act)",
+        "Mirza19-1/h (cap 1000km)",
+        "Mirza19-1/h (uncapped)",
+        "Biswas24",
+    ]
+    preds = {k: [] for k in model_keys}
     orb_map = {}
-    for name, dv_obs, sig_obs, dv_p, mass, A_cold, sn2, is_rep, is_con in EARTH_CATALOG:
+    for idx, (name, dv_obs, sig_obs, dv_p, mass, A_cold, sn2, is_rep, is_con) in enumerate(EARTH_CATALOG):
         st = HORIZONS_STATES[name]
         oe = osculating_elements(np.array(st['r']), np.array(st['v']))
         orb_map[name] = oe
@@ -453,21 +531,35 @@ def run_pillar_1():
                  * (6371.0 / (6371.0 + oe['hp'])) ** 21.8739
                  * (abs(math.cos(2.0 * math.radians(oe['inc']))) ** 1.1537)
                  * math.sin(2.0 * math.radians(oe['phi_p'])))
-        p_mir = 3.1e-6 * oe['v_inf'] * 1e6 * cd
+        # Mirza (2019) variants:
+        # 1. Published Table I recipe (pre-2006: K=3.1e-6, actual V_inf; post-2005: blanket K/10=3.1e-7, fixed V_inf=10 km/s)
+        p_mir_tab = (3.1e-6 * oe['v_inf'] * 1e6 * cd) if idx < 6 else (0.31e-6 * 10.0 * 1e6 * cd)
+        # 2. Published Table I blanket K/10 reduction with actual V_inf
+        p_mir_tab_vact = (3.1e-6 if idx < 6 else 0.31e-6) * oe['v_inf'] * 1e6 * cd
+        # 3. Mirza text 1/h altitude law (B_0 ~ 1/sqrt(h) => K ~ 1/h anchored at h0 = 1000 km), capped at 1000 km
+        p_mir_1hc = 3.1e-6 * min(1.0, 1000.0 / oe['hp']) * oe['v_inf'] * 1e6 * cd
+        # 4. Mirza text 1/h altitude law uncapped
+        p_mir_1hu = 3.1e-6 * (1000.0 / oe['hp']) * oe['v_inf'] * 1e6 * cd
+
         p_bis = 2.4 * (RE_E / (RE_E + oe['hp'])) * (OMEGA_E * RE_E / C_KM) * oe['v_inf'] * 1e6 * cd
+
         obs_arr.append(dv_obs)
         sig_arr.append(sig_obs)
         preds["Anderson08"].append(p_and)
         preds["Jouannic15"].append(p_jou)
         preds["Acedo17"].append(p_ace)
-        preds["Mirza19"].append(p_mir)
+        preds["Mirza19-TabI (K/10,V=10)"].append(p_mir_tab)
+        preds["Mirza19-TabI (K/10,V_act)"].append(p_mir_tab_vact)
+        preds["Mirza19-1/h (cap 1000km)"].append(p_mir_1hc)
+        preds["Mirza19-1/h (uncapped)"].append(p_mir_1hu)
         preds["Biswas24"].append(p_bis)
         print(f"  {name:12s} | {oe['hp']:7.1f} | {oe['inc']:6.2f} | {oe['phi_p']:+6.2f} | {dv_obs:+6.2f} | "
-              f"{p_and:+6.2f} | {p_jou:+6.2f} | {p_ace:+6.2f} | {p_mir:+6.2f} | {p_bis:+6.2f}")
+              f"{p_and:+6.2f} | {p_jou:+6.2f} | {p_ace:+6.2f} | {p_mir_tab:+7.2f} | {p_mir_1hc:+7.2f} | {p_bis:+6.2f}")
 
     obs_arr = np.array(obs_arr)
     sig_arr = np.array(sig_arr)
     print("\n  Summary Metrics (All 15 / Post-2005 [9 flybys] / Post-2015 [3 flybys: Bepi, SolO, JUICE I]):")
+    metrics = {}
     for m, vals in preds.items():
         p = np.array(vals)
         rmse15 = math.sqrt(float(np.mean((p - obs_arr) ** 2)))
@@ -477,16 +569,30 @@ def run_pillar_1():
         chi2_9 = float(np.sum(((p[6:] - obs_arr[6:]) / sig_arr[6:]) ** 2))
         rmse3 = math.sqrt(float(np.mean((p[12:] - obs_arr[12:]) ** 2)))
         solo_err = p[13] - obs_arr[13]
-        print(f"    {m:11s}: RMSE(15)={rmse15:4.2f}, R2(15)={r2_15:+6.3f} | "
-              f"Post-2005(9): RMSE={rmse9:4.2f}, max|err|={max9:4.2f}, chi2={chi2_9:7.1f} | "
+        metrics[m] = (rmse15, r2_15, rmse9, max9, chi2_9, rmse3, solo_err)
+        print(f"    {m:25s}: RMSE(15)={rmse15:4.2f}, R2(15)={r2_15:+6.3f} | "
+              f"Post-2005(9): RMSE={rmse9:4.2f}, max|err|={max9:5.2f}, chi2={chi2_9:7.1f} | "
               f"Post-2015(3) RMSE={rmse3:4.2f}, SolarOrbiter={solo_err:+5.2f} mm/s")
 
+    # Assert Solar Orbiter & post-2005 falsification metrics for all models
     assert abs(preds["Acedo17"][13] - 6.95) < 0.1
     assert abs(preds["Anderson08"][13] - (-3.83)) < 0.1
     assert abs(preds["Biswas24"][13] - (-4.29)) < 0.1
     assert abs(preds["Biswas24"][11] - 7.04) < 0.1
     assert abs(preds["Jouannic15"][13] - (-1.15)) < 0.1
     assert abs(preds["Jouannic15"][4] - 0.03) < 0.05
+    # Mirza published Table I assertions (EPOXI II ~1.61, EPOXI III ~-1.70, Juno ~0.61, Solar Orbiter ~-0.36)
+    assert abs(preds["Mirza19-TabI (K/10,V=10)"][8] - 1.61) < 0.02
+    assert abs(preds["Mirza19-TabI (K/10,V=10)"][10] - (-1.70)) < 0.02
+    assert abs(preds["Mirza19-TabI (K/10,V=10)"][11] - 0.61) < 0.02
+    assert abs(preds["Mirza19-TabI (K/10,V=10)"][13] - (-0.36)) < 0.02
+    assert abs(metrics["Mirza19-TabI (K/10,V=10)"][2] - 0.84) < 0.02
+    assert abs(metrics["Mirza19-TabI (K/10,V=10)"][4] - 613.9) < 2.0
+    # Mirza stated 1/h altitude law assertions
+    assert abs(preds["Mirza19-1/h (cap 1000km)"][11] - 6.37) < 0.05
+    assert abs(preds["Mirza19-1/h (cap 1000km)"][13] - (-3.82)) < 0.05
+    assert abs(preds["Mirza19-1/h (uncapped)"][11] - 11.48) < 0.05
+    assert abs(preds["Mirza19-1/h (uncapped)"][13] - (-8.42)) < 0.05
     return orb_map
 
 
@@ -494,9 +600,9 @@ def run_pillar_1():
 # PILLAR 2: RESOLUTION OF JOUANNIC ET AL. (2015) DIRECT-SRP PERIGEE-SPEED ARTIFACT
 # ==============================================================================
 def run_pillar_2():
-    print("\n" + "=" * 98)
+    print("\n" + "=" * 108)
     print("PILLAR 2: RESOLUTION OF JOUANNIC ET AL. (2015) DIRECT-SRP BOUNDARY-VALUE ARTIFACT")
-    print("=" * 98)
+    print("=" * 108)
     gl1_infls = []
     for name, cfg, m_sc, A_eff, dCR in [
         ("Galileo I",  "broadside 23.54 m^2", 2497.10, 9.752 * (1.0 + math.sqrt(2.0)), 0.019),
@@ -588,11 +694,11 @@ def analyze_flyby_rad(name, mu=MU_E, Rb=RE_E, J2=J2_E, alb=0.30, fir=240.0):
     rsun = np.array(st['r_sun'])
     d_sun = float(np.linalg.norm(rsun))
     s_hat = rsun / d_sun
-    rm0 = float(np.linalg.norm(r0))
-    hp = rm0 - Rb
-    v_inf = math.sqrt(max(0.01, float(np.dot(v0, v0)) - 2.0 * mu / rm0))
-    v_p = math.sqrt(v_inf * v_inf + 2.0 * mu / rm0)
-    psi_p = math.degrees(math.acos(np.clip(float(np.dot(r0 / rm0, s_hat)), -1.0, 1.0)))
+    oe = osculating_elements(r0, v0, mu=mu, R_body=Rb)
+    hp = oe['hp']
+    v_inf = oe['v_inf']
+    v_p = oe['v_p']
+    psi_p = math.degrees(math.acos(np.clip(float(np.dot(oe['p_hat'], s_hat)), -1.0, 1.0)))
     t_half = 10800.0 if hp > 8000.0 else 7200.0
     dt = 120.0
     ts, rs, vs = prop_j2(r0, v0, t_half, dt, mu=mu, R=Rb, J2=J2)
@@ -638,9 +744,9 @@ def analyze_flyby_rad(name, mu=MU_E, Rb=RE_E, J2=J2_E, alb=0.30, fir=240.0):
 
 
 def run_pillar_3():
-    print("\n" + "=" * 98)
+    print("\n" + "=" * 108)
     print("PILLAR 3: UNTESTED ALBEDO-OUTGASSING SCREENING HYPOTHESIS & THERMODYNAMIC FEASIBILITY (1990-2026)")
-    print("=" * 98)
+    print("=" * 108)
 
     # 3A. Validate Gauss-Legendre spherical-cap integrator against analytical subsolar view factor (R/r)^2
     r_val = np.array([RE_E + 532.5, 0.0, 0.0])
@@ -823,11 +929,6 @@ def run_pillar_3():
             assert min(eals) > 40.0 and min(pks) > 100.0
 
     # 3G. Explicit screening-rule predictions for 5 unanalyzed Earth flybys (2015-2026)
-    # Joint screening rule actually used for predictions:
-    #   Predict prograde outgassing boost ONLY IF:
-    #     (C1) First Earth pass (not is_repeat), AND
-    #     (C2) Energy-weighted fluence E_alb > 50 kJ/m^2, AND
-    #     (C3) Peak anti-Sun irradiance PeakAlb > 50 W/m^2 (T_MLI >= 200 K sublimation activation).
     print("\n[3G] Screening-Hypothesis Predictions for 5 Unanalyzed Earth Flybys (2015-2026):")
     print("     Joint rule: (C1: 1st Earth pass) AND (C2: E_alb > 50 kJ/m^2) AND (C3: PeakAlb > 50 W/m^2, T_MLI >= 200 K)")
     un_map = {}
@@ -869,6 +970,6 @@ if __name__ == "__main__":
     run_pillar_2()
     run_pillar_3()
     elapsed = time.time() - t0
-    print("\n" + "=" * 98)
+    print("\n" + "=" * 108)
     print(f"ALL ASSERTIONS PASSED SUCCESSFULLY in {elapsed:.2f} s (offline, zero network calls).")
-    print("=" * 98)
+    print("=" * 108)

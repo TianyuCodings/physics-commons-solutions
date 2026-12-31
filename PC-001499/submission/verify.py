@@ -37,7 +37,7 @@ import numpy as np
 from numpy.polynomial.legendre import leggauss
 from scipy.integrate import quad
 from scipy.interpolate import CubicSpline
-from scipy.optimize import minimize
+from scipy.optimize import brentq, minimize
 from scipy.special import beta as beta_fn, digamma, loggamma, polygamma, spence
 from scipy.stats import chi2 as chi2_dist, norm
 
@@ -9491,7 +9491,7 @@ def A_gh_1_complex(N, L=0.0):
 
 
 def gardi_G2_complex(N, include_heavy_loop=True):
-    """Exact 2-loop NNLL Sudakov exponent G_2(N) in ln A_HH(N, L=0) (Gardi hep-ph/0501257 Eq. 3.18 + heavy-loop eikonal)."""
+    """Exact 2-loop NNLL Sudakov exponent G_2(N) in ln A_HH(N, L=0) (Gardi hep-ph/0501257 Eq. (3.23) + heavy-loop eikonal)."""
     S1m = complex_S1(N - 1.0)
     c23 = 16.0 * CF * (-11.0 * CA / 18.0 + NL / 9.0)
     c22 = 16.0 * CF * ((-17.0 / 18.0 + np.pi**2 / 12.0) * CA + NL / 9.0)
@@ -10114,10 +10114,12 @@ def main():
     Ns_c = np.array(Ns_all, dtype=np.complex128)
     A0_Ns = compute_ome_matrices(omes, Ns_c, lm=0.0, nf=3.0)
     print("\nEKO BACKWARD_EXACT spurious pole check (1 + a_s A_HH^(1)(N) crosses 0):")
-    for label, M4_c, a_s_c in [
-        ("NNPDF40_an3lo_mhou (Q=1.51)", np.array(pdf_data["mellin_100"]["sets"]["NNPDF40_an3lo_as_01180_mhou"]["M4"][0]), pdf_data["mellin_100"]["sets"]["NNPDF40_an3lo_as_01180_mhou"]["alphas4"]/(4*np.pi)),
-        ("CT18FC mem0 (operator pole test at m_c=1.27, alpha_s=0.3832)", np.array(pdf_data["mellin_100"]["ct18fc_mem0"]["M4"]), pdf_data["mellin_100"]["ct18fc_mem0"]["alphas4"]/(4*np.pi)),
+    for label, M4_c, a_s_c, n_ref in [
+        ("NNPDF40_an3lo_mhou (Q=1.51)", np.array(pdf_data["mellin_100"]["sets"]["NNPDF40_an3lo_as_01180_mhou"]["M4"][0]), pdf_data["mellin_100"]["sets"]["NNPDF40_an3lo_as_01180_mhou"]["alphas4"]/(4*np.pi), 11.364),
+        ("CT18FC mem0 (operator pole test at m_c=1.27, alpha_s=0.3832)", np.array(pdf_data["mellin_100"]["ct18fc_mem0"]["M4"]), pdf_data["mellin_100"]["ct18fc_mem0"]["alphas4"]/(4*np.pi), 9.922),
     ]:
+        pole_N = float(brentq(lambda x: 1.0 + a_s_c * float(np.real(A_hh_1_complex(complex(x), 0.0))), 2.0, 20.0))
+        assert abs(pole_N - n_ref) < 0.01
         B_ex = np.real(build_backward_op(A0_Ns, Ns_c, 3, a_s_c, "eko_exact"))
         B_nn = np.real(build_backward_op(A0_Ns, Ns_c, 3, a_s_c, "exp_nnll"))
         m3_ex = 100.0 * np.einsum("nij,nj->ni", B_ex, M4_c)[:, 2]
@@ -10125,7 +10127,7 @@ def main():
         idx_p = [Ns_all.index(n) for n in (8, 9, 10, 12)]
         s_ex = ", ".join(f"M_{Ns_all[i]}={m3_ex[i]:+.4f}%" for i in idx_p)
         s_nn = ", ".join(f"M_{Ns_all[i]}={m3_nn[i]:+.4f}%" for i in idx_p)
-        print(f"  {label}:")
+        print(f"  {label} [exact pole root N = {pole_N:.3f}]:")
         print(f"    EKO_EXACT: {s_ex}  (violates Hausdorff monotonicity / turns negative!)")
         print(f"    Exp_NNLL : {s_nn}  (strictly positive & monotone)")
         assert m3_ex[Ns_all.index(12)] < 0.0 and all(m3_nn[i] > 0.0 for i in idx_p)
@@ -10373,7 +10375,7 @@ def main():
         a0_val  = float(eval(defs_2512["aqqPSsUNPN"], {"__builtins__": {}}, ns))
         gam_tab[N], a0_tab[N] = gam_hat, a0_val
         print(f"  N={N}: gamma_hat^(2) = {gam_hat:+.6f},  a_Qq^(3)(L=0) = {a0_val:+.6f}")
-    assert abs(gam_tab[3] - 6.327160) < 1e-5
+    assert abs(gam_tab[3] - 1025.0 / 162.0) < 1e-12  # exact 2 * MVV gamma_ns^(2)s(3)/nf = 2 * (1025/324)
 
     print("\nPerturbative 3-loop odd moments M_N(c - cbar) for NNPDF40_an3lo_as_01180_mhou:")
     for row in pdf_data["asymmetry"]["nnpdf_sig_m"]:

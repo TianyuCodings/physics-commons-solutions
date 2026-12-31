@@ -180,30 +180,40 @@ MODULE 7: THEOREM 3 (CL > 50%), <= 50% BREAKDOWN & 2024-2026 DECONVOLUTION
       t=3: u_B=0.20515, u_FC=1.9082e-06 | pi*sf^2/t=1.9082e-06 | e^(-t^2)/(2t^3)=2.2854e-06 (u_FC/asym2=0.8350) | B/FC=1.075e+05
       t=4: u_B=0.16110, u_FC=7.8781e-10 | pi*sf^2/t=7.8781e-10 | e^(-t^2)/(2t^3)=8.7918e-10 (u_FC/asym2=0.8961) | B/FC=2.045e+08
       t=5: u_B=0.13202, u_FC=5.1628e-14 | pi*sf^2/t=5.1628e-14 | e^(-t^2)/(2t^3)=5.5552e-14 (u_FC/asym2=0.9294) | B/FC=2.557e+12
-  Validation against DESI DR2 (2503.14744) Table III (10 profile-likelihood rows):
-    DESI DR2+CMB (CamSpec)      : FC=0.0524 vs pub 0.053 (diff -0.0006), Bayes=0.0639 (B-FC=+0.0115)
-    DESI DR1+CMB (CamSpec)      : FC=0.0638 vs pub 0.063 (diff +0.0008), Bayes=0.0790 (B-FC=+0.0152)
-    DESI DR1+CMB-nl (CamSpec)   : FC=0.0732 vs pub 0.074 (diff -0.0008), Bayes=0.0942 (B-FC=+0.0210)
-    DESI DR1+CMB (plik)         : FC=0.0645 vs pub 0.064 (diff +0.0005), Bayes=0.0809 (B-FC=+0.0163)
-    DESI DR1 FS+BAO+CMB (plik)  : FC=0.0519 vs pub 0.053 (diff -0.0011), Bayes=0.0706 (B-FC=+0.0187)
-    DESI DR1 FS+BBN+ns10        : FC=0.3732 vs pub 0.373 (diff +0.0002), Bayes=0.3797 (B-FC=+0.0065)
-    DESI DR1 FS+BBN+ns1         : FC=0.3004 vs pub 0.300 (diff +0.0004), Bayes=0.3216 (B-FC=+0.0212)
-    DESI DR1 FS+BBN+ns1+As      : FC=0.2219 vs pub 0.221 (diff +0.0009), Bayes=0.2569 (B-FC=+0.0350)
-    w0wa DESI DR2+CMB           : FC=0.1769 vs pub 0.177 (diff -0.0001), Bayes=0.1695 (B-FC=-0.0074)
-    w0wa DESI DR2+CMB+DESY5     : FC=0.1264 vs pub 0.126 (diff +0.0004), Bayes=0.1287 (B-FC=+0.0024)
-  [PASS] Max deviation across all 10 DESI DR2 Table III rows = 0.0011 eV (<0.0015 eV).
-  2024-2026 published bound deconvolution (comp = Bayes95 / (1.96*sigma)):
-    DESI DR2+CMB CamSpec (2503.14744)             : x=-1.96, z_NO=3.10σ | B95=0.0547, FC95=0.0324 (pub 0.0642) | comp=0.54
-    DESI DR2+CMB plik (2503.14744)                : x=-1.78, z_NO=2.84σ | B95=0.0620, FC95=0.0383 (pub 0.0691) | comp=0.57
-    DESI DR2+CMB L-H (2503.14744)                 : x=-1.14, z_NO=2.13σ | B95=0.0799, FC95=0.0597 (pub 0.0774) | comp=0.69
-    Ge+26 locked CamSpec+P+A+S+DESI (2610.20977)  : x=-1.59, z_NO=2.54σ | B95=0.0727, FC95=0.0473 (pub 0.0597) | comp=0.60
-    Giare+26 CMB-SPA+DESI+P+ (2612.25025)         : x=-1.21, z_NO=2.82σ | B95=0.0484, FC95=0.0354 (pub 0.0546) | comp=0.68
-    Giare+26 +SH0ES (2612.25025)                  : x=-2.42, z_NO=4.32σ | B95=0.0292, FC95=0.0160 (pub 0.0372) | comp=0.48
-    DESI DR2+CMB w0waCDM (2503.14744)             : x=+0.00, z_NO=0.65σ | B95=0.1774, FC95=0.1774 (pub 0.1630) | comp=1.00
-    DESI DR2+CMB+DESY5 w0wa (2503.14744)          : x=-0.52, z_NO=1.22σ | B95=0.1383, FC95=0.1237 (pub 0.1290) | comp=0.84
-    Sailer+25 tau=0.09 (2504.16932)               : x=+0.17, z_NO=0.81σ | B95=0.1244, FC95=0.1276 (pub    ---) | comp=1.06
-    Cozzumbo+25 HiL+SR2+A_2pt+App (2511.01967)    : x=-0.21, z_NO=0.88σ | B95=0.1591, FC95=0.1530 (pub    ---) | comp=0.93
+  Bound-reproducing physical-profile deconvolution (18 published profile-likelihood rows):
+    [2503.14744 T3] DESI DR2 BAO+CMB (CamSpec)        : x=-0.84 | FC=0.0524 vs 0.053 (-0.0006) | B=0.0639 vs 0.0642 (-0.4%) | B_c=+24.1%, FC_c=+37.8%
+    [2503.14744 T3] DESI DR1 BAO+CMB (CamSpec)        : x=-0.89 | FC=0.0638 vs 0.063 (+0.0008) | B=0.0790 (pub ---       ) | B_c=+25.4%, FC_c=+39.7%
+    [2503.14744 T3] DESI DR1 BAO+CMB-nl (CamSpec)     : x=-1.01 | FC=0.0732 vs 0.074 (-0.0008) | B=0.0942 (pub ---       ) | B_c=+28.3%, FC_c=+44.3%
+    [2503.14744 T3] DESI DR1 BAO+CMB (plik)           : x=-0.93 | FC=0.0645 vs 0.064 (+0.0005) | B=0.0809 (pub ---       ) | B_c=+26.3%, FC_c=+41.2%
+    [2503.14744 T3] DESI DR1 (FS+BAO)+CMB (plik)      : x=-1.19 | FC=0.0519 vs 0.053 (-0.0011) | B=0.0706 vs 0.0710 (-0.6%) | B_c=+32.1%, FC_c=+50.0%
+    [2503.14744 T3] DESI DR1 (FS+BAO)+BBN+ns10        : x=-0.09 | FC=0.3732 vs 0.373 (+0.0002) | B=0.3797 (pub ---       ) | B_c= +3.1%, FC_c= +4.8%
+    [2503.14744 T3] DESI DR1 (FS+BAO)+BBN+ns1         : x=-0.34 | FC=0.3004 vs 0.300 (+0.0004) | B=0.3216 (pub ---       ) | B_c=+10.8%, FC_c=+16.7%
+    [2503.14744 T3] DESI DR1 (FS+BAO)+BBN+ns1+As      : x=-0.66 | FC=0.2219 vs 0.221 (+0.0009) | B=0.2569 (pub ---       ) | B_c=+19.6%, FC_c=+30.5%
+    [2503.14744 T3] w0wa DESI DR2 BAO+CMB             : x=+0.31 | FC=0.1769 vs 0.177 (-0.0001) | B=0.1695 vs 0.1630 (+4.0%) | B_c=-10.9%, FC_c=-15.7%
+    [2503.14744 T3] w0wa DESI DR2 BAO+CMB+DESY5       : x=-0.10 | FC=0.1264 vs 0.126 (+0.0004) | B=0.1287 vs 0.1290 (-0.2%) | B_c= +3.4%, FC_c= +5.2%
+    [2507.12401 T2] DESI DR2 BAO+ACT-lite (LCDM)      : x=-0.79 | FC=0.0602 vs 0.060 (+0.0002) | B=0.0724 (pub ---       ) | B_c=+23.0%, FC_c=+36.0%
+    [2507.12401 T2] w0wa DESI DR2 BAO+ACT-lite        : x=+0.62 | FC=0.1704 vs 0.171 (-0.0006) | B=0.1592 (pub ---       ) | B_c=-23.1%, FC_c=-31.7%
+    [2507.12401 T2] OkLCDM DESI DR2 BAO+Planck PR4    : x=-0.69 | FC=0.0855 vs 0.085 (+0.0005) | B=0.0999 (pub ---       ) | B_c=+20.4%, FC_c=+31.8%
+    [2407.13831 T2] DESI-Y1+Planck18-PR3 (LCDM)       : x=-0.82 | FC=0.0701 vs 0.071 (-0.0009) | B=0.0851 vs 0.0840 (+1.3%) | B_c=+23.8%, FC_c=+37.3%
+    [2407.13831 T3] DESI-Y1+P++CamSpec22-PR4 (LCDM)   : x=-0.60 | FC=0.0774 vs 0.078 (-0.0006) | B=0.0883 vs 0.0890 (-0.8%) | B_c=+18.1%, FC_c=+28.2%
+    [2407.13831 T3] DESI-Y1+P++HiLLiPoP23-PR4 (LCDM)  : x=-0.52 | FC=0.0977 vs 0.098 (-0.0003) | B=0.1089 vs 0.1120 (-2.7%) | B_c=+15.8%, FC_c=+24.5%
+    [2407.13831 T2] SDSS-full+CamSpec22-PR4 (LCDM)    : x=-0.39 | FC=0.1066 vs 0.106 (+0.0006) | B=0.1153 vs 0.1150 (+0.3%) | B_c=+12.2%, FC_c=+18.8%
+    [2407.13831 T3] DESI-Y1+P++PR3 (LCDM+A_lens)      : x=+0.59 | FC=0.2599 vs 0.260 (-0.0001) | B=0.2434 vs 0.2420 (+0.6%) | B_c=-21.7%, FC_c=-30.0%
+  [PASS] All 18 rows match pub FC95 to <=0.0011 eV & all 9 pub B95 rows to <=4.0%.
+    Summary LCDM DESI+CMB compression:
+      2503.14744 Table III (5 rows)     : Bayesian 24.1%-32.1% | FC 37.8%-50.0%
+      All no-SN DESI+CMB (7 rows)       : Bayesian 23.0%-32.1% | FC 36.0%-50.0%
+      All DESI+CMB incl. P+ (9 rows)    : Bayesian 15.8%-32.1% | FC 24.5%-50.0%
+  Negative-control audit (excluded signed effective-mass / rounded-locked posteriors):
+    [EXCLUDED] DESI DR2 CamSpec eff (2503.14744 T5)    : B=0.0547 vs pub 0.0642 (-14.7%), FC=0.0324 vs 0.053 (-38.8%)
+    [EXCLUDED] DESI DR2 plik eff (2503.14744 T5)       : B=0.0620 vs pub 0.0691 (-10.3%)
+    [EXCLUDED] DESI DR2 w0wa eff (2503.14744 T5)       : B=0.1774 vs pub 0.1630 ( +8.8%), FC=0.1774 vs 0.177 (+0.2%)
+    [EXCLUDED] DESI DR2+DESY5 w0wa eff (2503.14744 T5) : B=0.1383 vs pub 0.1290 ( +7.2%), FC=0.1237 vs 0.126 (-1.8%)
+    [EXCLUDED] Ge+26 nominal locked (2610.20977)       : B=0.0727 vs pub 0.0597 (+21.7%)
+    [EXCLUDED] Giare+26 D LCDM eff (2612.25025 T2)     : B=0.0484 vs pub 0.0546 (-11.4%)
+    [EXCLUDED] Giare+26 D+SH0ES eff (2612.25025 T2)    : B=0.0292 vs pub 0.0372 (-21.6%)
+  [PASS] Negative-control audit confirms all excluded effective-mass rows miss pub bounds by 7%-39%.
 
 ==============================================================================
-ALL 7 VERIFICATION MODULES PASSED SUCCESSFULLY in 43.61 s.
+ALL 7 VERIFICATION MODULES PASSED SUCCESSFULLY in 48.86 s.
 ==============================================================================

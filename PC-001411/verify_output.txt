@@ -1,4 +1,4 @@
-PC-001411 Verification Suite Rev 2 (pure stdlib + numpy + scipy, workers=12)
+PC-001411 Verification Suite Rev 3 (pure stdlib + numpy + scipy, workers=10)
 
 ==============================================================================
 SECTION 1: PUBLISHED BASELINE REPRODUCTIONS (2606.09995 & ALBASH 2019)
@@ -11,7 +11,7 @@ SECTION 1: PUBLISHED BASELINE REPRODUCTIONS (2606.09995 & ALBASH 2019)
   [Sec 1 elapsed: 2.1s]
 
 ==============================================================================
-SECTION 2: RESTATED THEOREM 1 (EXACT ORDERED-PHASE BOUNDARY) & THEOREM 2
+SECTION 2: ANALYTICAL THEOREMS 1 & 2 (ORDERED-PHASE BOUNDARY & BARRIER)
 ==============================================================================
   [Theorem 1(b)] Exact classical p-spin Curie & spinodal temperatures (s=1, c_c=1):
     p=3: T_c^cl(p) = 1.487908 (m_F = 0.94806), T_sp^cl(p) = 1.747733
@@ -54,123 +54,184 @@ SECTION 2: RESTATED THEOREM 1 (EXACT ORDERED-PHASE BOUNDARY) & THEOREM 2
     N= 80: s=0.510 -> mz=0.0071, S=0.518 (sym mz=0.888) | s=0.540 -> mz=0.8293, S=0.949
     N=120: s=0.510 -> mz=0.0020, S=0.512 (sym mz=0.891) | s=0.540 -> mz=0.9088, S=0.995
     N=160: s=0.510 -> mz=0.0008, S=0.510 (sym mz=0.892) | s=0.540 -> mz=0.9169, S=0.999
-  [PASS] Section 2 Restated Theorem 1 & Theorem 2 verified!
-  [Sec 2 elapsed: 11.1s]
+  [PASS] Section 2 Analytical Theorems 1 & 2 verified!
+  [Sec 2 elapsed: 10.7s]
 
 ==============================================================================
-SECTION 3: EXACT SCHUR-WEYL O(N^3) AME & CHEBYSHEV EXPM VALIDATION
+SECTION 3: EXACT SCHUR-WEYL O(N^3) AME, INDEPENDENT REDFIELD & CF-12 VALIDATION
 ==============================================================================
-  [p-spin N=4, dim=16, steps=20] full=0.050855170979, SW=0.050855166848, diff=4.13e-09 | |Tr-1|=6.7e-16, min_ev=6.1e-04, ||W p_Gibbs||=2.2e-18
-  [p-spin N=6, dim=64, steps= 4] full=0.011417910826, SW=0.011417911179, diff=3.53e-10 | |Tr-1|=2.9e-15, min_ev=1.7e-04, ||W p_Gibbs||=8.9e-18
+  [SecAME p-spin N=4, dim=16, steps=20] full=0.050855170979, SW=0.050855166848, diff=4.13e-09 | |Tr-1|=6.7e-16, min_ev=6.1e-04, ||W p_Gibbs||=2.2e-18
+  [SecAME p-spin N=6, dim=64, steps= 4] full=0.011417910826, SW=0.011417911179, diff=3.53e-10 | |Tr-1|=2.9e-15, min_ev=1.7e-04, ||W p_Gibbs||=8.9e-18
+  [Indep Redfield N=4, dim=16] AdRed diff=7.42e-16 (|Tr-1|=3.2e-15) | ExactRed diff=1.17e-15 (|Tr-1|=3.0e-15)
+  [Indep Redfield N=6, dim=64] AdRed diff=1.02e-15 (|Tr-1|=2.0e-15) | ExactRed diff=6.23e-16 (|Tr-1|=2.2e-15)
   [Weak-Strong N=4, dim=16, steps=20] full=0.131002751620, SW=0.131002753310, diff=1.69e-09 | ||W p_Gibbs||=4.6e-18
-  [Chebyshev vs Taylor Markov expm, N=24, dt=0.5..40.96] max_err=4.19e-15
-  [PASS] Section 3 exact Schur-Weyl AME & Chebyshev expm verified!
-  [Sec 3 elapsed: 12.6s]
+  [Markov expm N=24] Cheb(a_max=100) vs Taylor dt<=40.96 max_err=4.66e-15 | Block-CF12 vs dense expm: dt=500 err=5.13e-12, worst-case dt=10k err=1.43e-12 (|sum-1|=1.6e-12)
+  [PASS] Section 3 exact Schur-Weyl AME, Independent Redfield & CF-12 expm verified!
+  [Sec 3 elapsed: 13.6s]
 
 ==============================================================================
-SECTION 4: FULL-2^N OPEN-SYSTEM AME ON p=5 p-SPIN UP TO N=48 (POINTS 1 & 3)
+SECTION 4: FULL-2^N OPEN-SYSTEM AME ON p=5 p-SPIN UP TO N=48 (POINT 1)
 ==============================================================================
-  [4a. Time-Step Convergence Checks across small & large tf (incl. N=32, tf=16384 & N=48)]:
-    N=48 stoquastic avoided crossing: s*=0.464360, min_gap=1.0532e-03
-    conv_N32_stoq_1e3 : ns=400(dt=40.960): pgs=0.717020, TTS=59768.9 | ns=800(dt=20.480): pgs=0.719480, TTS=59358.4 | ns=1600(dt=10.240): pgs=0.724140, TTS=58586.3
-    conv_N32_alb_1e3  : ns=400(dt=1.280): pgs=0.031104, TTS=74620.9 | ns=800(dt=0.640): pgs=0.031281, TTS=74191.6 | ns=1600(dt=0.320): pgs=0.031281, TTS=74191.3
-    conv_N48_alb_1e2  : ns=400(dt=81.920): pgs=0.940307, TTS=53539.3 | ns=800(dt=40.960): pgs=0.940438, TTS=53497.5
-    conv_N48_stoq_ref : ns=497(dt=16.483): pgs=0.916889, TTS=15165.6 | ns=647(dt=12.662): pgs=0.916765, TTS=15174.7
-    conv_N48_alb_T05  : ns=400: tf1=130053,tf2=133008,tf4=136932 | ns=800: tf1=107046,tf2=111995,tf4=120659 | ns=1600: tf1=111738,tf2=112607,tf4=120050
+  [4a. ABLZ (2012, arXiv:1206.4197) Fast-Bath Thresholds tf_min = 2^ceil(log2(10*max h*tau_B^2)) vs Adiabatic Scale h/gap^2]:
+    T=0.20 (tau_B=0.796): N=8: h*tauB^2=22.3->tf>=256 | N=16: h*tauB^2=41.5->tf>=512 | N=24: h*tauB^2=61.0->tf>=1024 | N=32: h*tauB^2=80.5->tf>=1024 | N=40: h*tauB^2=100.1->tf>=1024 | N=48: h*tauB^2=119.6->tf>=2048
+    T=0.50 (tau_B=0.318): N=8: h*tauB^2=3.6->tf>=64 | N=16: h*tauB^2=6.6->tf>=128 | N=24: h*tauB^2=9.8->tf>=128 | N=32: h*tauB^2=12.9->tf>=256 | N=40: h*tauB^2=16.0->tf>=256 | N=48: h*tauB^2=19.1->tf>=256
+    Stoq avoided crossings: N=32: s*=0.461950, gap=1.575e-02 | N=40: s*=0.463425, gap=4.037e-03 | N=48: s*=0.464356, gap=1.007e-03
+    N=48 S=N/2 adiabatic scales (tf>=tf_min enforces fast-bath h*tau_B^2/tf<=0.10, NOT h/(gap^2*tf)<<1): Stoq: h=53.4, gap=1.007e-03, h/gap^2=5.27e+07 | Albash: h=180.0, gap=2.708e-02, h/gap^2=2.45e+05 | Capecci: h=188.9, gap=1.076e-02, h/gap^2=1.63e+06
 
-  [4b. Strictly Matched Regime: eta=1e-03, T=0.20, common tf in 1..131072]
+  [4a-1. Reproduction of Short-tf Secular-AME Breakdown at N=48, eta=1e-2, T=0.50 (Independent Baths)]:
+    Albash lam=2.75, tf=1 (h*tau_B^2/tf=18.2 >> 1): closed pgs=3.890e-13 | AME(ns=400): pgs=3.541e-05, TTS=1.30e+05 | AME(ns=1600): pgs=4.121e-05, TTS=1.12e+05
+    Capecci A=0.9,   tf=8 (h*tau_B^2/tf=2.39 > 1):  closed pgs=2.972e-11 | AME(ns=400): pgs=6.321e-06, TTS=5.828e+06 | AME(ns=800): pgs=3.182e-06, TTS=1.158e+07 | AME(ns=1600): pgs=5.171e-06, TTS=7.125e+06 | AME(ns=3200): pgs=5.003e-06, TTS=7.364e+06
+
+  [4a-2(i). FULL-2^N INDEPENDENT-BATH Exact Time-Dependent Redfield vs Secular AME (eta=1e-2, T=0.50)]:
+    INDEP N= 6 albash (2.75) tf=  1: Cl=6.297e-03 | IndepExactRed=1.047e-02(ev=+1.0e-06,S=0.870) | IndepSecAME(400)=1.136e-02 (1.08e+00x) [ns=200: 1.08e+00x]
+    INDEP N= 8 albash (2.75) tf=  1: Cl=2.589e-03 | IndepExactRed=3.376e-03(ev=+7.2e-08,S=0.859) | IndepSecAME(400)=5.581e-03 (1.65e+00x) [ns=200: 1.65e+00x]
+    INDEP N=16 albash (2.75) tf=  1: Cl=3.702e-05 | IndepExactRed=4.389e-05(ev=-8.3e-11,S=0.841) | IndepSecAME(400)=5.518e-04 (1.26e+01x) [ns=200: 1.24e+01x]
+    INDEP N=48 albash (2.75) tf=  1: Cl=3.891e-13 | IndepExactRed=4.012e-13(ev=-9.1e-16,S=0.829) | IndepSecAME(400)=3.541e-05 (8.83e+07x) [ns=200: 6.14e+07x]
+    INDEP N= 6 capecci(0.90) tf=  8: Cl=7.680e-03 | IndepExactRed=2.626e-02(ev=+9.6e-05,S=0.671) | IndepSecAME(400)=3.141e-02 (1.20e+00x) [ns=200: 1.20e+00x]
+    INDEP N= 8 capecci(0.90) tf=  8: Cl=3.676e-03 | IndepExactRed=8.864e-03(ev=+8.8e-06,S=0.638) | IndepSecAME(400)=1.422e-02 (1.60e+00x) [ns=200: 1.60e+00x]
+    INDEP N=16 capecci(0.90) tf=  8: Cl=1.218e-04 | IndepExactRed=1.619e-04(ev=+2.0e-11,S=0.581) | IndepSecAME(400)=1.302e-03 (8.04e+00x) [ns=200: 7.93e+00x]
+    INDEP N=48 capecci(0.90) tf=  8: Cl=2.972e-11 | IndepExactRed=2.795e-11(ev=-3.6e-12,S=0.538) | IndepSecAME(400)=6.321e-06 (2.26e+05x) [ns=200: 5.42e+04x]
+
+  [4a-2(ii). FULL-2^N INDEPENDENT-BATH Non-Secular AdRed vs Secular AME (Short->Slow-Driving & Stoq Crossing)]:
+    INDEP N=16 albash (0.00) eta=1e-02 T=0.50 tf=1024.0: Cl=9.410e-01 | IndepAdRed=4.037e-01(ev=+1.7e-14,S=0.753) | IndepSecAME=4.327e-01(S=0.771) | SecAME/AdRed=1.07e+00x
+    INDEP N=16 albash (2.75) eta=1e-02 T=0.50 tf=   1.0: Cl=3.702e-05 | IndepAdRed=3.779e-05(ev=-3.0e-05,S=0.892) | IndepSecAME=5.449e-04(S=0.905) | SecAME/AdRed=1.44e+01x
+    INDEP N=16 albash (2.75) eta=1e-02 T=0.50 tf=   8.0: Cl=1.711e-03 | IndepAdRed=1.578e-03(ev=-4.0e-09,S=0.524) | IndepSecAME=5.940e-03(S=0.600) | SecAME/AdRed=3.77e+00x
+    INDEP N=16 albash (2.75) eta=1e-02 T=0.50 tf= 128.0: Cl=7.488e-02 | IndepAdRed=1.797e-02(ev=+7.0e-13,S=0.384) | IndepSecAME=2.486e-02(S=0.403) | SecAME/AdRed=1.38e+00x
+    INDEP N=16 albash (2.75) eta=1e-02 T=0.50 tf=1024.0: Cl=5.911e-01 | IndepAdRed=6.551e-02(ev=+8.2e-13,S=0.465) | IndepSecAME=6.894e-02(S=0.470) | SecAME/AdRed=1.05e+00x
+    INDEP N=16 capecci(0.90) eta=1e-02 T=0.50 tf=   1.0: Cl=1.721e-06 | IndepAdRed=3.227e-06(ev=-2.6e-06,S=0.924) | IndepSecAME=1.807e-04(S=0.929) | SecAME/AdRed=5.60e+01x
+    INDEP N=16 capecci(0.90) eta=1e-02 T=0.50 tf=   8.0: Cl=1.217e-04 | IndepAdRed=1.335e-04(ev=-1.2e-07,S=0.597) | IndepSecAME=1.283e-03(S=0.620) | SecAME/AdRed=9.61e+00x
+    INDEP N=16 capecci(0.90) eta=1e-02 T=0.50 tf= 128.0: Cl=7.499e-03 | IndepAdRed=4.953e-04(ev=+1.8e-11,S=0.337) | IndepSecAME=7.502e-04(S=0.344) | SecAME/AdRed=1.51e+00x
+    INDEP N=16 capecci(0.90) eta=1e-02 T=0.50 tf=1024.0: Cl=1.103e-01 | IndepAdRed=1.887e-03(ev=+6.6e-12,S=0.364) | IndepSecAME=1.992e-03(S=0.366) | SecAME/AdRed=1.06e+00x
+    INDEP N=24 albash (0.00) eta=1e-02 T=0.20 tf=1024.0: Cl=1.760e-01 | IndepAdRed=4.815e-01(ev=-2.4e-18,S=0.933) | IndepSecAME=6.429e-01(S=0.960) | SecAME/AdRed=1.34e+00x
+    INDEP N=24 albash (2.75) eta=1e-02 T=0.20 tf=1024.0: Cl=1.860e-01 | IndepAdRed=1.174e-01(ev=-1.2e-17,S=0.527) | IndepSecAME=1.451e-01(S=0.566) | SecAME/AdRed=1.24e+00x
+    INDEP N=24 albash (0.00) eta=1e-02 T=0.50 tf=1024.0: Cl=1.760e-01 | IndepAdRed=1.360e-01(ev=+3.2e-19,S=0.565) | IndepSecAME=2.136e-01(S=0.642) | SecAME/AdRed=1.57e+00x
+    INDEP N=24 albash (2.75) eta=1e-02 T=0.50 tf=   1.0: Cl=4.222e-07 | IndepAdRed=3.995e-07(ev=-5.9e-06,S=0.887) | IndepSecAME=1.837e-04(S=0.893) | SecAME/AdRed=4.60e+02x
+    INDEP N=24 albash (2.75) eta=1e-02 T=0.50 tf= 256.0: Cl=3.778e-02 | IndepAdRed=2.343e-03(ev=+1.6e-17,S=0.311) | IndepSecAME=3.181e-03(S=0.318) | SecAME/AdRed=1.36e+00x
+    INDEP N=24 albash (2.75) eta=1e-02 T=0.50 tf=1024.0: Cl=1.860e-01 | IndepAdRed=1.401e-02(ev=+6.1e-18,S=0.349) | IndepSecAME=1.516e-02(S=0.354) | SecAME/AdRed=1.08e+00x
+    INDEP N=24 capecci(0.90) eta=1e-02 T=0.50 tf=   8.0: Cl=2.704e-06 | IndepAdRed=2.723e-06(ev=-1.0e-08,S=0.577) | IndepSecAME=2.167e-04(S=0.591) | SecAME/AdRed=7.96e+01x
+    INDEP N=24 capecci(0.90) eta=1e-02 T=0.50 tf= 256.0: Cl=8.071e-03 | IndepAdRed=1.002e-05(ev=+2.8e-16,S=0.286) | IndepSecAME=1.376e-05(S=0.289) | SecAME/AdRed=1.37e+00x
+    INDEP N=24 capecci(0.90) eta=1e-02 T=0.50 tf=1024.0: Cl=1.589e-02 | IndepAdRed=6.706e-05(ev=+8.3e-17,S=0.296) | IndepSecAME=7.283e-05(S=0.298) | SecAME/AdRed=1.09e+00x
+    INDEP N=48 albash (2.75) eta=1e-02 T=0.50 tf=   1.0: Cl=3.890e-13 | IndepAdRed=3.275e-13(ev=-8.3e-08,S=0.881) | IndepSecAME=3.541e-05(S=0.883) | SecAME/AdRed=1.08e+08x
+    INDEP N=48 capecci(0.90) eta=1e-02 T=0.50 tf=   8.0: Cl=2.972e-11 | IndepAdRed=2.227e-11(ev=-4.8e-10,S=0.555) | IndepSecAME=6.321e-06(S=0.561) | SecAME/AdRed=2.84e+05x
+
+  [4a-2(iii). COLLECTIVE Dicke (S=N/2, eta=1e-5, T=0.50) Exact Redfield & AdRed (Diagnostic Benchmark)]:
+    COLLECTIVE(S=N/2) N=48 albash (2.75) eta=1e-05 T=0.50: tf=1: Cl=3.89e-13, CollExactRed=4.38e-13, CollSecAME=1.28e-06 (2.91e+06x) | tf=8: Cl=1.55e-08, CollExactRed=3.38e-08, CollSecAME=1.32e-05 (3.89e+02x)
+    COLLECTIVE(S=N/2) N=48 capecci(0.90) eta=1e-05 T=0.50: tf=1: Cl=5.77e-16, CollExactRed=8.17e-16, CollSecAME=3.31e-10 (4.05e+05x) | tf=8: Cl=2.97e-11, CollExactRed=1.12e-10, CollSecAME=6.14e-08 (5.49e+02x)
+    COLLECTIVE(S=N/2) N=48 albash (2.75) eta=1e-05 T=0.50: tf=1: Cl=3.89e-13, CollAdRed=3.91e-13, CollSecAME=2.36e-06 (6.03e+06x) | tf=8: Cl=1.55e-08, CollAdRed=1.59e-08, CollSecAME=2.56e-05 (1.62e+03x) | tf=128: Cl=1.89e-04, CollAdRed=2.54e-04, CollSecAME=1.07e-03 (4.19e+00x) | tf=2048: Cl=3.97e-02, CollAdRed=1.11e-01, CollSecAME=1.27e-01 (1.15e+00x)
+    COLLECTIVE(S=N/2) N=48 capecci(0.90) eta=1e-05 T=0.50: tf=1: Cl=5.77e-16, CollAdRed=5.80e-16, CollSecAME=7.13e-10 (1.23e+06x) | tf=8: Cl=2.97e-11, CollAdRed=3.11e-11, CollSecAME=1.51e-07 (4.84e+03x) | tf=128: Cl=3.07e-05, CollAdRed=4.49e-05, CollSecAME=2.64e-04 (5.88e+00x) | tf=2048: Cl=9.23e-03, CollAdRed=4.50e-02, CollSecAME=5.08e-02 (1.13e+00x)
+
+  [4b. Slow-Driving Step-Size, Avoided-Crossing & Trace Convergence Checks]:
+    N=32 Stoq  (1e-3,0.20,tf=16384): ns=400 TTS=59768.9 vs ns=1600 TTS=58586.3 (diff=2.02%)
+    N=48 Stoq (1e-3,0.20,tf=65k/131k) : tf=65536: r100=165976.0, r250=165986.8 (0.006%, |Tr-1|=4.3e-14) | tf=131072: r100=131072.0, r250=131072.0 (0.000%, |Tr-1|=3.0e-14)
+    N=48 Stoq (1e-2,0.20,tf=8192)     : tf=8192: r100=15162.3, r250=15163.2 (0.006%, |Tr-1|=9.1e-15)
+    N=48 Stoq (1e-2,0.50,tf=65536)    : tf=65536: r100=80316.9, r250=80315.6 (0.002%, |Tr-1|=6.1e-10)
+    N=48 albash (2.75) (1e-03,0.20,tf=524288): ns=400 TTS=524288.0 vs ns=800 TTS=524288.0 (diff=0.000%, |Tr-1|=5.9e-10)
+    N=48 capecci(0.90) (1e-03,0.20,tf=4194304): ns=400 TTS=5502884.0 vs ns=800 TTS=5499213.4 (diff=0.067%, |Tr-1|=6.1e-10)
+    N=48 albash (2.75) (1e-02,0.20,tf=32768): ns=400 TTS=53539.3 vs ns=800 TTS=53497.5 (diff=0.078%, |Tr-1|=5.7e-10)
+    N=48 capecci(0.90) (1e-02,0.20,tf=524288): ns=400 TTS=524288.0 vs ns=800 TTS=524288.0 (diff=0.000%, |Tr-1|=6.2e-10)
+    N=48 albash (2.75) (1e-02,0.50,tf=524288): ns=400 TTS=598063.6 vs ns=800 TTS=597674.3 (diff=0.065%, |Tr-1|=6.6e-10)
+    N=48 capecci(0.90) (1e-02,0.50,tf=8388608): ns=400 TTS=8596141.4 vs ns=800 TTS=8592745.7 (diff=0.040%, |Tr-1|=8.2e-10)
+    N=48 Albash boundary note (1e-3,0.20,tf=1024~9.0*h*tauB^2): ns=400 TTS=344596.1, ns=1600 TTS=352712.1 (still 2.69x slower than Stoq 131,072)
+
+  [4c. Strictly Matched Slow-Driving Regime: eta=1e-03, T=0.20, common tf >= tf_min(N,T)]
     --- Stoq lam=0 ---
-      N= 8: Coll=    93.73(tf*=   16,p=0.5444) | Indep=      96.19(tf*=    16,p=0.53514,S=0.997) | Ind/Coll=     1.0x
-      N=16: Coll=   942.09(tf*=   64,p=0.2686) | Indep=    1598.50(tf*=    64,p=0.16838,S=0.986) | Ind/Coll=     1.7x
-      N=24: Coll=  2015.40(tf*= 1024,p=0.9037) | Indep=   18764.59(tf*=  1024,p=0.22222,S=0.929) | Ind/Coll=     9.3x
-      N=32: Coll=  2238.35(tf*= 2048,p=0.9852) | Indep=   59768.90(tf*= 16384,p=0.71702,S=0.976) | Ind/Coll=    26.7x
-      N=40: Coll=  2418.38(tf*= 2048,p=0.9798) | Indep=  101701.64(tf*= 65536,p=0.94857,S=0.997) | Ind/Coll=    42.1x
-      N=48: Coll=  2251.84(tf*= 2048,p=0.9848) | Indep=  131072.00(tf*=131072,p=0.99265,S=1.000) | Ind/Coll=    58.2x
+      N= 8 (tf>= 256): Indep=      256.0(tf*=    256,p=0.9901,S=0.999) | Coll(win)=  323.2(tf*= 256) [    0.8x] | Coll(unr)=  93.73(tf*=  16) [     2.7x]
+      N=16 (tf>= 512): Indep=     1672.9(tf*=    512,p=0.7557,S=0.983) | Coll(win)= 1216.5(tf*= 512) [    1.4x] | Coll(unr)= 942.09(tf*=  64) [     1.8x]
+      N=24 (tf>=1024): Indep=    18764.6(tf*=   1024,p=0.2222,S=0.929) | Coll(win)= 2015.4(tf*=1024) [    9.3x] | Coll(unr)=2015.40(tf*=1024) [     9.3x]
+      N=32 (tf>=1024): Indep=    58643.5(tf*=  16384,p=0.7238,S=0.977) | Coll(win)= 2240.2(tf*=2048) [   26.2x] | Coll(unr)=2240.23(tf*=2048) [    26.2x]
+      N=40 (tf>=1024): Indep=    88345.6(tf*=  65536,p=0.9672,S=0.998) | Coll(win)= 2292.7(tf*=2048) [   38.5x] | Coll(unr)=2292.72(tf*=2048) [    38.5x]
+      N=48 (tf>=2048): Indep=   131072.0(tf*= 131072,p=0.9902,S=1.000) | Coll(win)= 2968.7(tf*=2048) [   44.2x] | Coll(unr)=2968.68(tf*=2048) [    44.2x]
     --- Albash lam=2.75 ---
-      N= 8: Coll=   650.32(tf*=  128,p=0.5960) | Indep=     873.77(tf*=   128,p=0.49065,S=0.851) | Ind/Coll=     1.3x
-      N=16: Coll=  1310.39(tf*=  512,p=0.8346) | Indep=    6548.20(tf*=   256,p=0.16476,S=0.679) | Ind/Coll=     5.0x
-      N=24: Coll=   976.97(tf*=  512,p=0.9105) | Indep=   25554.52(tf*=   512,p=0.08814,S=0.630) | Ind/Coll=    26.2x
-      N=32: Coll=   715.09(tf*=  512,p=0.9630) | Indep=   74620.93(tf*=   512,p=0.03110,S=0.574) | Ind/Coll=   104.4x
-      N=40: Coll=   542.83(tf*=  512,p=0.9870) | Indep=  176450.02(tf*=  1024,p=0.02637,S=0.561) | Ind/Coll=   325.1x
-      N=48: Coll=   474.15(tf*=  384,p=0.9760) | Indep=  344596.12(tf*=  1024,p=0.01359,S=0.543) | Ind/Coll=   726.8x
+      N= 8 (tf>= 256): Indep=      921.9(tf*=    256,p=0.7216,S=0.898) | Coll(win)=  687.0(tf*= 256) [    1.3x] | Coll(unr)= 650.32(tf*= 128) [     1.4x]
+      N=16 (tf>= 512): Indep=     6676.6(tf*=    512,p=0.2975,S=0.742) | Coll(win)= 1310.4(tf*= 512) [    5.1x] | Coll(unr)=1310.39(tf*= 512) [     5.1x]
+      N=24 (tf>=1024): Indep=    29235.0(tf*=   1024,p=0.1490,S=0.663) | Coll(win)= 1024.0(tf*=1024) [   28.5x] | Coll(unr)= 976.97(tf*= 512) [    29.9x]
+      N=32 (tf>=1024): Indep=    76544.8(tf*=   1024,p=0.0597,S=0.597) | Coll(win)= 1024.0(tf*=1024) [   74.8x] | Coll(unr)= 715.09(tf*= 512) [   107.0x]
+      N=40 (tf>=1024): Indep=   176450.0(tf*=   1024,p=0.0264,S=0.561) | Coll(win)= 1024.0(tf*=1024) [  172.3x] | Coll(unr)= 542.83(tf*= 512) [   325.1x]
+      N=48 (tf>=2048): Indep=   524288.0(tf*= 524288,p=0.9926,S=0.998) | Coll(win)= 2048.0(tf*=2048) [  256.0x] | Coll(unr)= 474.15(tf*= 384) [  1105.7x]
     --- Capecci A=0.9 ---
-      N= 8: Coll=  1241.02(tf*=  256,p=0.6132) | Indep=    1720.50(tf*=     1,p=0.00267,S=0.995) | Ind/Coll=     1.4x
-      N=16: Coll=  2179.86(tf*=  512,p=0.6610) | Indep=   58642.43(tf*=    64,p=0.00501,S=0.737) | Ind/Coll=    26.9x
-      N=24: Coll=  1985.65(tf*=  512,p=0.6950) | Indep=  196708.30(tf*=   256,p=0.00598,S=0.458) | Ind/Coll=    99.1x
-      N=32: Coll=  1619.12(tf*=  512,p=0.7669) | Indep=  661494.50(tf*=   256,p=0.00178,S=0.424) | Ind/Coll=   408.6x
-      N=40: Coll=  1300.79(tf*=  512,p=0.8368) | Indep= 1379474.98(tf*=   256,p=0.00085,S=0.406) | Ind/Coll=  1060.5x
-      N=48: Coll=  1062.31(tf*=  768,p=0.9642) | Indep= 3079340.31(tf*=   128,p=0.00019,S=0.531) | Ind/Coll=  2898.7x
+      N= 8 (tf>= 256): Indep=     5663.2(tf*=    256,p=0.1879,S=0.651) | Coll(win)= 1241.0(tf*= 256) [    4.6x] | Coll(unr)=1241.02(tf*= 256) [     4.6x]
+      N=16 (tf>= 512): Indep=    67950.3(tf*=    512,p=0.0341,S=0.464) | Coll(win)= 2179.9(tf*= 512) [   31.2x] | Coll(unr)=2179.86(tf*= 512) [    31.2x]
+      N=24 (tf>=1024): Indep=   640752.1(tf*=   1024,p=0.0073,S=0.376) | Coll(win)= 2183.8(tf*=1024) [  293.4x] | Coll(unr)=1985.65(tf*= 512) [   322.7x]
+      N=32 (tf>=1024): Indep=  2440703.8(tf*=   1024,p=0.0019,S=0.338) | Coll(win)= 1687.4(tf*=1024) [ 1446.4x] | Coll(unr)=1619.12(tf*= 512) [  1507.4x]
+      N=40 (tf>=1024): Indep=  4034355.2(tf*=2097152,p=0.9087,S=0.983) | Coll(win)= 1323.8(tf*=1024) [ 3047.7x] | Coll(unr)=1300.79(tf*= 512) [  3101.5x]
+      N=48 (tf>=2048): Indep=  5502884.0(tf*=4194304,p=0.9701,S=0.995) | Coll(win)= 2048.0(tf*=2048) [ 2687.0x] | Coll(unr)=1062.31(tf*= 768) [  5180.1x]
 
-  [4b. Strictly Matched Regime: eta=1e-02, T=0.20, common tf in 1..65536]
+  [4c. Strictly Matched Slow-Driving Regime: eta=1e-02, T=0.20, common tf >= tf_min(N,T)]
     --- Stoq lam=0 ---
-      N= 8: Coll=    69.10(tf*=    8,p=0.4132) | Indep=      93.45(tf*=    16,p=0.54548,S=0.976) | Ind/Coll=     1.4x
-      N=16: Coll=   181.42(tf*=   32,p=0.5562) | Indep=    1145.39(tf*=    64,p=0.22688,S=0.912) | Ind/Coll=     6.3x
-      N=24: Coll=   212.05(tf*=  128,p=0.9379) | Indep=    4557.75(tf*=  1024,p=0.64465,S=0.961) | Ind/Coll=    21.5x
-      N=32: Coll=   230.78(tf*=  128,p=0.9222) | Indep=    7026.37(tf*=  4096,p=0.93175,S=0.995) | Ind/Coll=    30.4x
-      N=40: Coll=   256.00(tf*=  256,p=0.9931) | Indep=    9716.73(tf*=  8192,p=0.97940,S=0.999) | Ind/Coll=    38.0x
-      N=48: Coll=   240.03(tf*=  128,p=0.9142) | Indep=   13778.58(tf*=  8192,p=0.93530,S=0.997) | Ind/Coll=    57.4x
+      N= 8 (tf>= 256): Indep=      342.2(tf*=    256,p=0.9681,S=0.993) | Coll(win)=  256.0(tf*= 256) [    1.3x] | Coll(unr)=  69.10(tf*=   8) [     5.0x]
+      N=16 (tf>= 512): Indep=     1483.7(tf*=    512,p=0.7959,S=0.972) | Coll(win)=  512.0(tf*= 512) [    2.9x] | Coll(unr)= 181.42(tf*=  32) [     8.2x]
+      N=24 (tf>=1024): Indep=     4557.7(tf*=   1024,p=0.6447,S=0.961) | Coll(win)= 1024.0(tf*=1024) [    4.5x] | Coll(unr)= 212.05(tf*= 128) [    21.5x]
+      N=32 (tf>=1024): Indep=     6992.1(tf*=   4096,p=0.9326,S=0.995) | Coll(win)= 1024.0(tf*=1024) [    6.8x] | Coll(unr)= 227.35(tf*= 128) [    30.8x]
+      N=40 (tf>=1024): Indep=     8936.1(tf*=   8192,p=0.9853,S=0.999) | Coll(win)= 1024.0(tf*=1024) [    8.7x] | Coll(unr)= 241.98(tf*= 128) [    36.9x]
+      N=48 (tf>=2048): Indep=    15162.3(tf*=   8192,p=0.9169,S=0.996) | Coll(win)= 2048.0(tf*=2048) [    7.4x] | Coll(unr)= 281.81(tf*= 256) [    53.8x]
     --- Albash lam=2.75 ---
-      N= 8: Coll=   198.31(tf*=    8,p=0.1695) | Indep=     862.25(tf*=     2,p=0.01062,S=0.886) | Ind/Coll=     4.3x
-      N=16: Coll=   158.42(tf*=  128,p=0.9758) | Indep=    4917.54(tf*=   128,p=0.11296,S=0.573) | Ind/Coll=    31.0x
-      N=24: Coll=   100.71(tf*=   64,p=0.9464) | Indep=   13197.04(tf*=   128,p=0.04368,S=0.516) | Ind/Coll=   131.0x
-      N=32: Coll=    70.31(tf*=   64,p=0.9849) | Indep=   23609.69(tf*= 16384,p=0.95906,S=0.991) | Ind/Coll=   335.8x
-      N=40: Coll=    64.00(tf*=   64,p=0.9964) | Indep=   33392.04(tf*= 32768,p=0.98910,S=0.998) | Ind/Coll=   521.8x
-      N=48: Coll=    47.75(tf*=   40,p=0.9789) | Indep=   53539.28(tf*= 32768,p=0.94031,S=0.983) | Ind/Coll=  1121.4x | tf<=512: 90716.7(tf=64, 1900.0x)
+      N= 8 (tf>= 256): Indep=     1414.1(tf*=    256,p=0.5656,S=0.802) | Coll(win)=  448.4(tf*= 256) [    3.2x] | Coll(unr)= 198.31(tf*=   8) [     7.1x]
+      N=16 (tf>= 512): Indep=     9196.2(tf*=    512,p=0.2262,S=0.626) | Coll(win)=  512.0(tf*= 512) [   18.0x] | Coll(unr)= 158.42(tf*= 128) [    58.0x]
+      N=24 (tf>=1024): Indep=    16384.0(tf*=  16384,p=0.9942,S=0.999) | Coll(win)= 1024.0(tf*=1024) [   16.0x] | Coll(unr)= 100.71(tf*=  64) [   162.7x]
+      N=32 (tf>=1024): Indep=    23609.7(tf*=  16384,p=0.9591,S=0.991) | Coll(win)= 1024.0(tf*=1024) [   23.1x] | Coll(unr)=  70.31(tf*=  64) [   335.8x]
+      N=40 (tf>=1024): Indep=    33392.0(tf*=  32768,p=0.9891,S=0.998) | Coll(win)= 1024.0(tf*=1024) [   32.6x] | Coll(unr)=  64.00(tf*=  64) [   521.8x]
+      N=48 (tf>=2048): Indep=    53539.3(tf*=  32768,p=0.9403,S=0.983) | Coll(win)= 2048.0(tf*=2048) [   26.1x] | Coll(unr)=  47.75(tf*=  40) [  1121.4x]
     --- Capecci A=0.9 ---
-      N= 8: Coll=   191.80(tf*=   32,p=0.5362) | Indep=    1311.35(tf*=     1,p=0.00351,S=0.956) | Ind/Coll=     6.8x
-      N=16: Coll=   241.82(tf*=   64,p=0.7044) | Indep=   34426.86(tf*=    32,p=0.00427,S=0.457) | Ind/Coll=   142.4x
-      N=24: Coll=   212.88(tf*=   64,p=0.7496) | Indep=  132748.61(tf*=    32,p=0.00111,S=0.423) | Ind/Coll=   623.6x
-      N=32: Coll=   168.25(tf*=   64,p=0.8265) | Indep=  370296.50(tf*=    32,p=0.00040,S=0.392) | Ind/Coll=  2200.8x
-      N=40: Coll=   134.73(tf*=   64,p=0.8878) | Indep=  719803.59(tf*= 65536,p=0.34248,S=0.749) | Ind/Coll=  5342.6x
-      N=48: Coll=   111.20(tf*=   80,p=0.9636) | Indep= 1396184.97(tf*= 65536,p=0.19440,S=0.616) | Ind/Coll= 12555.1x
+      N= 8 (tf>= 256): Indep=    12109.9(tf*=    256,p=0.0928,S=0.503) | Coll(win)=  577.8(tf*= 256) [   21.0x] | Coll(unr)= 191.80(tf*=  32) [    63.1x]
+      N=16 (tf>= 512): Indep=   103396.2(tf*=  65536,p=0.9460,S=0.989) | Coll(win)=  568.2(tf*= 512) [  182.0x] | Coll(unr)= 241.82(tf*=  64) [   427.6x]
+      N=24 (tf>=1024): Indep=   152696.2(tf*= 131072,p=0.9808,S=0.997) | Coll(win)= 1024.0(tf*=1024) [  149.1x] | Coll(unr)= 212.88(tf*=  64) [   717.3x]
+      N=32 (tf>=1024): Indep=   262144.0(tf*= 262144,p=0.9956,S=1.000) | Coll(win)= 1024.0(tf*=1024) [  256.0x] | Coll(unr)= 168.25(tf*=  64) [  1558.0x]
+      N=40 (tf>=1024): Indep=   375703.7(tf*= 262144,p=0.9598,S=0.994) | Coll(win)= 1024.0(tf*=1024) [  366.9x] | Coll(unr)= 134.73(tf*=  64) [  2788.6x]
+      N=48 (tf>=2048): Indep=   524288.0(tf*= 524288,p=0.9903,S=0.999) | Coll(win)= 2048.0(tf*=2048) [  256.0x] | Coll(unr)= 111.20(tf*=  80) [  4714.6x]
 
-  [4b. Strictly Matched Regime: eta=1e-02, T=0.50, common tf in 1..65536]
+  [4c. Strictly Matched Slow-Driving Regime: eta=1e-02, T=0.50, common tf >= tf_min(N,T)]
     --- Stoq lam=0 ---
-      N= 8: Coll=    58.52(tf*=    2,p=0.1456) | Indep=     101.19(tf*=     8,p=0.30516,S=0.908) | Ind/Coll=     1.7x
-      N=16: Coll=    94.48(tf*=    4,p=0.1771) | Indep=    1018.30(tf*=     8,p=0.03553,S=0.873) | Ind/Coll=    10.8x
-      N=24: Coll=   138.58(tf*=    8,p=0.2334) | Indep=    4403.34(tf*=     2,p=0.00209,S=0.959) | Ind/Coll=    31.8x
-      N=32: Coll=   177.76(tf*=   64,p=0.8095) | Indep=   14344.37(tf*=     1,p=0.00032,S=0.978) | Ind/Coll=    80.7x
-      N=40: Coll=   173.63(tf*=  128,p=0.9665) | Indep=   45447.60(tf*= 32768,p=0.96386,S=0.985) | Ind/Coll=   261.7x
-      N=48: Coll=   147.67(tf*=  128,p=0.9815) | Indep=   78867.39(tf*= 65536,p=0.97822,S=0.989) | Ind/Coll=   534.1x
+      N= 8 (tf>=  64): Indep=      328.6(tf*=     64,p=0.5922,S=0.857) | Coll(win)=  158.9(tf*=  64) [    2.1x] | Coll(unr)=  61.82(tf*=   8) [     5.3x]
+      N=16 (tf>= 128): Indep=     2904.2(tf*=    128,p=0.1837,S=0.692) | Coll(win)=  233.2(tf*= 128) [   12.5x] | Coll(unr)=  99.77(tf*=   8) [    29.1x]
+      N=24 (tf>= 128): Indep=    12201.5(tf*=    128,p=0.0472,S=0.589) | Coll(win)=  201.1(tf*= 128) [   60.7x] | Coll(unr)= 138.58(tf*=   8) [    88.0x]
+      N=32 (tf>= 256): Indep=    27175.7(tf*=  16384,p=0.9377,S=0.978) | Coll(win)=  256.0(tf*= 256) [  106.2x] | Coll(unr)= 175.42(tf*=  64) [   154.9x]
+      N=40 (tf>= 256): Indep=    44504.5(tf*=  32768,p=0.9663,S=0.986) | Coll(win)=  256.0(tf*= 256) [  173.8x] | Coll(unr)= 164.82(tf*= 128) [   270.0x]
+      N=48 (tf>= 256): Indep=    80316.9(tf*=  65536,p=0.9767,S=0.988) | Coll(win)=  256.0(tf*= 256) [  313.7x] | Coll(unr)= 194.45(tf*= 128) [   413.0x]
     --- Albash lam=2.75 ---
-      N= 8: Coll=   148.16(tf*=    8,p=0.2202) | Indep=     765.24(tf*=     2,p=0.01196,S=0.860) | Ind/Coll=     5.2x
-      N=16: Coll=   146.72(tf*=   32,p=0.6337) | Indep=    5781.11(tf*=    16,p=0.01266,S=0.507) | Ind/Coll=    39.4x
-      N=24: Coll=    99.99(tf*=   64,p=0.9475) | Indep=   20672.62(tf*=    16,p=0.00356,S=0.477) | Ind/Coll=   206.7x
-      N=32: Coll=    70.95(tf*=   64,p=0.9843) | Indep=   47400.15(tf*=     1,p=0.00010,S=0.888) | Ind/Coll=   668.1x
-      N=40: Coll=    61.31(tf*=   32,p=0.9096) | Indep=   85468.19(tf*=     2,p=0.00011,S=0.792) | Ind/Coll=  1393.9x
-      N=48: Coll=    46.11(tf*=   40,p=0.9816) | Indep=  130052.54(tf*=     1,p=0.00004,S=0.883) | Ind/Coll=  2820.5x
+      N= 8 (tf>=  64): Indep=     1527.2(tf*=     64,p=0.1755,S=0.570) | Coll(win)=  227.4(tf*=  64) [    6.7x] | Coll(unr)= 148.16(tf*=   8) [    10.3x]
+      N=16 (tf>= 128): Indep=    23335.6(tf*=    128,p=0.0249,S=0.403) | Coll(win)=  165.6(tf*= 128) [  140.9x] | Coll(unr)= 146.72(tf*=  32) [   159.0x]
+      N=24 (tf>= 128): Indep=    73034.7(tf*=  65536,p=0.9840,S=0.993) | Coll(win)=  128.0(tf*= 128) [  570.6x] | Coll(unr)=  99.99(tf*=  64) [   730.4x]
+      N=32 (tf>= 256): Indep=   146408.4(tf*= 131072,p=0.9838,S=0.992) | Coll(win)=  256.0(tf*= 256) [  571.9x] | Coll(unr)=  70.95(tf*=  64) [  2063.6x]
+      N=40 (tf>= 256): Indep=   296276.2(tf*= 262144,p=0.9830,S=0.991) | Coll(win)=  256.0(tf*= 256) [ 1157.3x] | Coll(unr)=  61.31(tf*=  32) [  4832.1x]
+      N=48 (tf>= 256): Indep=   598063.6(tf*= 524288,p=0.9824,S=0.989) | Coll(win)=  256.0(tf*= 256) [ 2336.2x] | Coll(unr)=  46.11(tf*=  40) [ 12970.3x]
     --- Capecci A=0.9 ---
-      N= 8: Coll=   169.71(tf*=   16,p=0.3522) | Indep=    1167.01(tf*=     1,p=0.00394,S=0.939) | Ind/Coll=     6.9x
-      N=16: Coll=   213.03(tf*=   16,p=0.2924) | Indep=   25270.32(tf*=     1,p=0.00018,S=0.929) | Ind/Coll=   118.6x
-      N=24: Coll=   206.69(tf*=   16,p=0.2999) | Indep=  131678.60(tf*=     8,p=0.00028,S=0.593) | Ind/Coll=   637.1x
-      N=32: Coll=   191.32(tf*=   16,p=0.3196) | Indep=  544463.25(tf*=     8,p=0.00007,S=0.578) | Ind/Coll=  2845.8x
-      N=40: Coll=   166.80(tf*=   32,p=0.5867) | Indep= 2663772.97(tf*=     8,p=0.00001,S=0.569) | Ind/Coll= 15969.7x
-      N=48: Coll=   144.56(tf*=   48,p=0.7833) | Indep= 5828485.58(tf*=     8,p=0.00001,S=0.561) | Ind/Coll= 40319.6x
+      N= 8 (tf>=  64): Indep=     8621.9(tf*=     64,p=0.0336,S=0.457) | Coll(win)=  295.4(tf*=  64) [   29.2x] | Coll(unr)= 169.71(tf*=  16) [    50.8x]
+      N=16 (tf>= 128): Indep=   524970.3(tf*= 524288,p=0.9899,S=0.997) | Coll(win)=  422.0(tf*= 128) [ 1243.9x] | Coll(unr)= 213.03(tf*=  16) [  2464.3x]
+      N=24 (tf>= 128): Indep=  1048576.0(tf*=1048576,p=0.9922,S=0.997) | Coll(win)=  316.3(tf*= 128) [ 3315.6x] | Coll(unr)= 206.69(tf*=  16) [  5073.2x]
+      N=32 (tf>= 256): Indep=  2186836.6(tf*=1048576,p=0.8901,S=0.947) | Coll(win)=  288.2(tf*= 256) [ 7588.8x] | Coll(unr)= 191.32(tf*=  16) [ 11430.1x]
+      N=40 (tf>= 256): Indep=  4459145.9(tf*=2097152,p=0.8853,S=0.937) | Coll(win)=  256.0(tf*= 256) [17418.5x] | Coll(unr)= 166.80(tf*=  32) [ 26733.2x]
+      N=48 (tf>= 256): Indep=  8596141.4(tf*=8388608,p=0.9888,S=0.993) | Coll(win)=  256.0(tf*= 256) [33578.7x] | Coll(unr)= 144.56(tf*=  48) [ 59465.3x]
 
-  [Matched N=48 Indep/Coll Ratios]
-    Capecci A=0.9   (eta=1e-3, T=0.20):   2898.7x (3079340.3 vs 1062.31)
-    Albash lam=2.75 (eta=1e-3, T=0.20):    726.8x (344596.1 vs 474.15)
-    Albash lam=2.75 (eta=1e-2, T=0.20):   1121.4x global (53539.3 vs 47.75); 1900.0x in tf<=512 (90716.7 vs 47.75)
-    Albash lam=2.75 (eta=1e-2, T=0.50):   2423.3x converged ns=1600 (111738.1 vs 46.11)
-    Capecci A=0.9   (eta=1e-2, T=0.20):  12555.1x in tf<=65536 (1396185.0 vs 111.20)
-    Capecci A=0.9   (eta=1e-2, T=0.50):  40319.6x (5828485.6 vs 144.56)
+  [Matched N=48 Slow-Driving Summary & Indep/Coll Penalties]:
+    (eta=1e-03, T=0.20): Stoq=131072.0 < Albash=524288.0 (4.00x) < Capecci=5502884.0 (42.0x) | Ind/Coll(win): St=44.2x, Al=256.0x, Ca=2687.0x | Ind/Coll(unr): Al=1105.7x, Ca=5180.1x
+    (eta=1e-02, T=0.20): Stoq=15162.3 < Albash=53539.3 (3.53x) < Capecci=524288.0 (34.6x) | Ind/Coll(win): St=7.4x, Al=26.1x, Ca=256.0x | Ind/Coll(unr): Al=1121.4x, Ca=4714.6x
+    (eta=1e-02, T=0.50): Stoq=80316.9 < Albash=598063.6 (7.45x) < Capecci=8596141.4 (107.0x) | Ind/Coll(win): St=313.7x, Al=2336.2x, Ca=33578.7x | Ind/Coll(unr): Al=12970.3x, Ca=59465.3x
   [Stoquastic p=5 closed N=12..32] exp slope b = 0.3621
-  [PASS] Section 4 matched full-2^N p-spin open-system AME & wide-tf optimization verified!
-  [Sec 4 elapsed: 67.1s]
+  [PASS] Section 4 slow-driving full-2^N p-spin open-system AME & Redfield diagnostics verified!
+  [Sec 4 elapsed: 102.8s]
 
 ==============================================================================
-SECTION 5: THEOREM 3 — UNFRUSTRATED BIPARTITE WEAK-STRONG CLUSTER
+SECTION 5: NUMERICAL MEAN-FIELD OBSERVATION (WEAK-STRONG BIPARTITE CATALYST)
 ==============================================================================
-  [Theorem 3] Positive thermal survival threshold T_crit(lam) for bipartite XX catalyst:
-    lam=0.000: T_crit = 0.00000
-    lam=1.500: T_crit = 0.32733
-    lam=2.275: T_crit = 0.50246
-    lam=2.500: T_crit = 0.52106
-    lam=3.000: T_crit = 0.00000
-  [Closed Gap] Weak-Strong Cluster (S1=n/2, S2=n/2) min_gap(N):
+  [5a. Global Multi-Branch Free-Energy Verification (all local minima, Phi==f_HS, Sylvester stability)]:
+    lam=0.000, T=0.20: FIRST-ORDER JUMP | step@1e-7=1.84180@s=0.71890 | max_ev(chi K)=0.76701 | |Phi-f_HS|=6.7e-16 | df=1.69e-11, m2z=(+0.919,-0.920)
+    lam=2.275, T=0.20: SMOOTH (no jump) | step@1e-7=0.00000@s=0.52161 | max_ev(chi K)=0.94881 | |Phi-f_HS|=5.6e-16
+    lam=2.275, T=0.50: SMOOTH (no jump) | step@1e-7=0.00000@s=0.58822 | max_ev(chi K)=0.99601 | |Phi-f_HS|=3.3e-16
+    lam=2.275, T=0.51: FIRST-ORDER JUMP | step@1e-7=0.63749@s=0.60730 | max_ev(chi K)=0.98918 | |Phi-f_HS|=4.4e-16 | df=1.19e-10, m2z=(-0.339,+0.298)
+    Global-free-energy phase thresholds (multi-branch comparison across s in [0,1]):
+      lam=0.000: T_crit = 0.00000 (1st-order jump across s in [0,1] for all 0 <= T < T_cl*(s=1) = 0.84186)
+      lam=1.500: T_crit = 0.32756 (smooth global minimizer for 0 <= T < T_crit; 1st-order jump for T > T_crit)
+      lam=2.000: T_crit = 0.46858 (smooth global minimizer for 0 <= T < T_crit; 1st-order jump for T > T_crit)
+      lam=2.275: T_crit = 0.50250 (smooth global minimizer for 0 <= T < T_crit; 1st-order jump for T > T_crit)
+      lam=2.500: T_crit = 0.52107 (smooth global minimizer for 0 <= T < T_crit; 1st-order jump for T > T_crit)
+      lam=3.000: T_crit(T=0) = 0 (1st-order jump for T < 0.44826), thermally re-entrant smooth window (0.44826, 0.52059), jump for T > 0.52059
+  [5b. Exact Full-2^N (S1, S2) Quantum Gibbs Spin-Length Check (lam=2.275, s=0.60)]:
+    T=0.20: N=8:S=0.9966 | N=16:S=0.9962 | N=24:S=0.9962 | N=32:S=0.9963
+    T=0.55: N=8:S=0.8992 | N=16:S=0.8647 | N=24:S=0.8483 | N=32:S=0.8383
+  [5c. Closed Gap] Weak-Strong Cluster (S1=n/2, S2=n/2) min_gap(N):
     lam=0.000: N=8:0.03835, N=16:0.00706, N=24:0.00061, N=32:0.00054
     lam=2.275: N=8:0.05840, N=16:0.06575, N=24:0.08894, N=32:0.11518
-  [Open-System AME] Exact full-2^N (S1, S2) independent AME over common wide tf in [4..64]:
+  [5d. Open-System AME] Exact full-2^N (S1, S2) independent AME over common wide tf in [4..64]:
     lam=0.000 closed      eta=0e+00 T=0.00 [b=+0.0918]: N=8:119.3(tf=8,S=1.0000) | N=12:180.9(tf=8,S=1.0000) | N=16:262.2(tf=16,S=1.0000) | N=20:358.5(tf=16,S=1.0000)
     lam=2.275 closed      eta=0e+00 T=0.00 [b=+0.0370]: N=8:46.6(tf=16,S=1.0000) | N=12:53.7(tf=16,S=1.0000) | N=16:63.2(tf=16,S=1.0000) | N=20:72.4(tf=16,S=1.0000)
     lam=0.000 independent eta=1e-03 T=0.20 [b=+0.0923]: N=8:118.7(tf=8,S=0.9996) | N=12:179.0(tf=8,S=0.9994) | N=16:260.9(tf=16,S=0.9995) | N=20:358.5(tf=16,S=0.9994)
@@ -179,13 +240,14 @@ SECTION 5: THEOREM 3 — UNFRUSTRATED BIPARTITE WEAK-STRONG CLUSTER
     lam=2.275 independent eta=1e-02 T=0.20 [b=+0.0459]: N=8:62.7(tf=16,S=0.9906) | N=12:74.7(tf=16,S=0.9877) | N=16:90.6(tf=16,S=0.9855) | N=20:108.4(tf=16,S=0.9838)
     lam=0.000 independent eta=1e-02 T=0.50 [b=+0.1068]: N=8:114.9(tf=8,S=0.9695) | N=12:166.8(tf=8,S=0.9621) | N=16:258.2(tf=8,S=0.9575) | N=20:412.4(tf=8,S=0.9544)
     lam=2.275 independent eta=1e-02 T=0.50 [b=+0.0855]: N=8:122.3(tf=16,S=0.9389) | N=12:173.6(tf=16,S=0.9227) | N=16:244.8(tf=16,S=0.9122) | N=20:340.8(tf=16,S=0.9049)
-  [Classical Equilibrium] beta*=1.18785, beta*df=0.012245, N_cross=81.7
+    [N=20 tf=16 sanity & convergence] lam=2.275: closed_p=0.63859 > open(160)=0.49329 vs open(320)=0.49331 (diff=0.005%)
+  [Classical Equilibrium] beta*=1.18785 (T_cl*=1/beta*=0.84186), beta*df=0.012245, N_cross=81.7
   [Classical SA & SVMC on Weak-Strong Cluster] Pure-NumPy vectorized runs:
     Non-eq SA (cost-only): N=16:112.0sw(p=0.152), N=32:208.9sw(p=0.162), N=64:464.6sw(p=0.147), N=128:648.3sw(p=0.203)
     Cold SVMC (beta=50, 256sw): lam=0 N=64 -> p=0.000 | lam=2.275 N=32,64,128 -> p=0.420, 0.440, 0.433
     Matched-T SVMC (beta=5, 128sw): lam=2.275 N=128 -> p=0.035
-  [PASS] Section 5 Weak-Strong bipartite dichotomy & classical dequantization verified!
-  [Sec 5 elapsed: 23.9s]
+  [PASS] Section 5 Weak-Strong global mean-field observation & classical dequantization verified!
+  [Sec 5 elapsed: 32.3s]
 
 ==============================================================================
 SECTION 6: TWO-RING ISING — SYMMETRY BREAKING, OPEN AME, ICE & CLASSICAL
@@ -211,11 +273,11 @@ SECTION 6: TWO-RING ISING — SYMMETRY BREAKING, OPEN AME, ICE & CLASSICAL
   [Paired Bootstrap sigma=0.05, N=8..14] Delta_b(lam=1.5 vs -2.0) = +0.3031 [95% CI: +0.2465, +0.3577]
   [ICE Degradation at N=14 (sigma=0.05/0)] lam=1.5: 2.11x vs lam=-2.0: 1.05x
   [Classical Exact O(N) Treewidth-3 Transfer Matrix on Two-Ring]:
-    N=   8: E0=   -6.1667 (exact), time=0.087 ms
-    N=  16: E0=  -14.1667 (exact), time=0.050 ms
-    N=  64: E0=  -62.1667 (exact), time=0.155 ms
-    N= 256: E0= -254.1667 (exact), time=0.542 ms
-    N=1024: E0=-1022.1667 (exact), time=2.123 ms
+    N=   8: E0=   -6.1667 (exact), time=0.054 ms
+    N=  16: E0=  -14.1667 (exact), time=0.047 ms
+    N=  64: E0=  -62.1667 (exact), time=0.140 ms
+    N= 256: E0= -254.1667 (exact), time=0.524 ms
+    N=1024: E0=-1022.1667 (exact), time=2.074 ms
   [Classical Black-Box PT-ICM & SA on Two-Ring (N=8..32) — Polynomial O(N^2)]:
     N= 8: SA TTS99*=   70.8 sw (p=0.122) | PT-ICM TTS99*=   72.1 sw (p=0.640)
     N=12: SA TTS99*=  301.4 sw (p=0.980) | PT-ICM TTS99*=  282.4 sw (p=0.876)
@@ -226,8 +288,8 @@ SECTION 6: TWO-RING ISING — SYMMETRY BREAKING, OPEN AME, ICE & CLASSICAL
   [Classical Tuned SA on p=5 Ferromagnetic p-Spin (N=8..32) — Polynomial O(N^1.2)]:
     N=8:26.7sw(p=0.937), N=16:46.4sw(p=0.958), N=24:75.3sw(p=0.980), N=32:140.4sw(p=0.985) | pow ~ N^1.15
   [PASS] Section 6 two-ring symmetry breaking, open AME, ICE & classical baselines verified!
-  [Sec 6 elapsed: 23.9s]
+  [Sec 6 elapsed: 30.6s]
 
 ==============================================================================
-ALL ASSERTIONS PASSED in 140.8s!
+ALL ASSERTIONS PASSED in 192.2s!
 ==============================================================================

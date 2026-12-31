@@ -1,19 +1,20 @@
-==============================================================================================
+================================================================================================
 SECTION 1: RANK-3 HEAT-FLUX ALGEBRA, VISCOUS STRESS, RESOLVENT & THERMODYNAMIC THEOREMS
-==============================================================================================
+================================================================================================
   [PASS] Rank-3 Q^unmag (unnorm cyc sum): sym_err=4.44e-16, div_err=3.29e-15, 1/3_norm_check=2.75e-15
   [PASS] Rank-3 div map 6x10: rank=6, dim(ker)=4, min_Frob_norm_err=1.38e-14, P_perp^3_Q=1.08e-15, Vlasov_dQ_trans=1.83e-15
-  [PASS] Rank-2 viscosity inversion: max_err=3.79e-13, max|W:G_b(W)|=5.33e-15, min(-Pi:grad_u)=3.4402e-02
+  [PASS] Rank-2 viscosity inversion: max_err=7.42e-14, max|W:G_b(W)|=4.00e-15, min(-Pi:grad_u)=8.0677e-03
+  [PASS] AP-IMEX gyration resolvent (|Om*dt|=285): max_res=5.84e-13, max|dTr|=3.55e-15
   [PASS] Rank-3 gyration resolvent: eigs=[-3. -1.  1.  3.]j, max_partial_frac_err=1.11e-16
   [PASS] 6x6 linearized UM10 heat-flux divergence PSD (all theta, k*rho): min_eig(H)=+5.986e-08
   [PASS] Counterexample (naive off-diagonal rank-3 Q^mag at k_perp/k_par=100): min_eig=-30.33 < 0
-  [PASS] Nonlinear Gaussian-entropy H-theorem for C[P]: min(dS/dt / (n*nu))=+1.4428e-01 >= 0
+  [PASS] Nonlinear Gaussian-entropy H-theorem for C[P]: min(dS/dt / (n*nu))=+8.9144e-02 >= 0
 
-==============================================================================================
+================================================================================================
 SECTION 2: LINEAR VLASOV-MAXWELL DISPERSION ACROSS ALL 5 REGIMES (FIXED COEFFICIENTS)
-==============================================================================================
+================================================================================================
 
---- 2A: Unmagnetized Magnetic Landau Damping (B0=0, Delta=0) ---
+--- 2A: Unmagnetized Magnetic Landau Damping (Pusztai et al. 2020) ---
    k*d_e    Exact Kin         UM10  UM10 err%  Wang k0=1.3  Wang err%    q=0
     0.05  7.04117e-06  7.04599e-06     0.068%  6.91885e-06       1.7%    0.0
     0.10  5.60626e-05  5.62170e-05     0.275%  1.12517e-04     100.7%    0.0
@@ -62,7 +63,7 @@ SECTION 2: LINEAR VLASOV-MAXWELL DISPERSION ACROSS ALL 5 REGIMES (FIXED COEFFICI
       0.45      0.01484      0.01177  -20.73%      0.05511
       0.70      0.00000      0.00000   cutoff      0.08573
 
---- 2F: Subgrid Max Growth Rates vs Full-Stix Kinetic Vlasov (RSC15 Eq. 20 & KSS14 p. 2) ---
+--- 2F: Subgrid Max Growth Rates vs Full-Stix Kinetic Vlasov (RSC15 Eq. 21 & KSS14 p. 2) ---
   Mirror (RSC15: C_mir=sqrt(2)/(12*sqrt(pi)), cap=1/(2*sqrt(6*pi)) vs Stix & old ad-hoc br/3.5):
     bp= 40.0 D=0.0292 Lam=0.00486: Stix=0.000059 | UM10_RSC15=0.000063 (1.06x) | old_3.5=0.000270 (4.56x)
     bp= 40.0 D=0.0477 Lam=0.02386: Stix=0.001194 | UM10_RSC15=0.001514 (1.27x) | old_3.5=0.006507 (5.45x)
@@ -74,9 +75,9 @@ SECTION 2: LINEAR VLASOV-MAXWELL DISPERSION ACROSS ALL 5 REGIMES (FIXED COEFFICI
     bp=100.0 D=-0.0300 Lam=0.01000: Stix_obl=0.031599 | UM10_KSS14=0.028284 (0.90x)
     bp=100.0 D=-0.0400 Lam=0.02000: Stix_obl=0.041600 | UM10_KSS14=0.040000 (0.96x)
 
-==============================================================================================
-SECTION 3: NONLINEAR 1D-2V VLASOV-MAXWELL vs 1D UM10 (MAGNETIZATION & SHEAR PHASE MIXING)
-==============================================================================================
+================================================================================================
+SECTION 3: NONLINEAR 1D-2V VLASOV-MAXWELL vs 1D UM10 (MAGNETIZATION, SHEAR & WKB SCALING)
+================================================================================================
 
 --- 3A: Magnetization Suppression of Magnetic Landau Damping (Pusztai 2020 Fig. 4b, L/d_e=20, k*d_e=0.3142) ---
   L/rho_e0  Vlasov g/g0    UM10 g/g0  Wang1.3 g/g0   q=0 g/g0
@@ -87,7 +88,7 @@ SECTION 3: NONLINEAR 1D-2V VLASOV-MAXWELL vs 1D UM10 (MAGNETIZATION & SHEAR PHAS
       3.00        0.104        0.322         0.580      0.050
       4.50        0.055        0.118         0.387      0.108
 
---- 3B: Unmagnetized Driven Shear Flow (Zhou et al. 2022 Eq. 2.2, S0=0.2) ---
+--- 3B: Unmagnetized Driven Shear Flow (Zhou et al. 2022 Eq. 4, S0=0.2) ---
     tau       Exact(M, <Pyy>, D)        UM10(M, <Pyy>, D)   UM10 Pyy/D err  Wang k0=1.3 D
    0.20 (0.220, 1.021, 0.184)   (0.231, 1.017, 0.147)    0.33% / 20.15%        0.143
    0.42 (0.276, 1.152, 0.397)   (0.314, 1.148, 0.387)    0.38% /  2.42%        0.333
@@ -95,24 +96,74 @@ SECTION 3: NONLINEAR 1D-2V VLASOV-MAXWELL vs 1D UM10 (MAGNETIZATION & SHEAR PHAS
    1.50 (0.278, 1.990, 1.133)   (0.278, 2.032, 1.126)    2.13% /  0.64%        0.258
   [PASS] Exact steady-state Mach plateau M_inf = 0.2784 vs UM10(1.50) = 0.2782 (Wang k0=1.3 freezes D=0.258)
 
-==============================================================================================
-SECTION 4: 2D ZHOU (2022) / HANEBRING (2026) FIG. 8 WEIBEL BENCHMARK (ZERO PER-RUN RETUNING)
-==============================================================================================
+--- 3C: Finite-tau Anisotropy Exponent kappa(tau) & WKB-UM10 Asymptotic Continuation (L/de=64..65536) ---
+    tau  D_Vlasov    D_UM10  kappa_Vlasov  kappa_UM10
+   0.02    0.0024    0.0022           ---         ---
+   0.04    0.0094    0.0085         1.990       1.928
+   0.10    0.0556    0.0462         1.945       1.844
+   0.20    0.1841    0.1470         1.728       1.669
+   0.35    0.3501    0.3171         1.149       1.374
+   0.50    0.4397    0.4564         0.639       1.020
+   0.70    0.5474    0.5935         0.651       0.781
+  Pair-plasma WKB-UM10 continuation (C_thr=2.806 calibrated at L/de=128, S0=0.2):
+    L/de=    64: tau_lin=0.5171 (local L/de slope=    ---; asymptotic -1/4=-0.2500)
+    L/de=   128: tau_lin=0.3970 (local L/de slope=-0.3812; asymptotic -1/4=-0.2500)
+    L/de=   256: tau_lin=0.3122 (local L/de slope=-0.3468; asymptotic -1/4=-0.2500)
+    L/de=   384: tau_lin=0.2734 (local L/de slope=-0.3268; asymptotic -1/4=-0.2500)
+    L/de=   512: tau_lin=0.2496 (local L/de slope=-0.3170; asymptotic -1/4=-0.2500)
+    L/de=  1024: tau_lin=0.2019 (local L/de slope=-0.3059; asymptotic -1/4=-0.2500)
+    L/de=  4096: tau_lin=0.1352 (local L/de slope=-0.2895; asymptotic -1/4=-0.2500)
+    L/de= 16384: tau_lin=0.0922 (local L/de slope=-0.2760; asymptotic -1/4=-0.2500)
+    L/de= 65536: tau_lin=0.0636 (local L/de slope=-0.2682; asymptotic -1/4=-0.2500)
+    WKB S0 scan (L/de=   64): slope = -0.6967 (asymptotic -3/8=-0.3750)
+    WKB S0 scan (L/de=  384): slope = -0.5053 (asymptotic -3/8=-0.3750)
+    WKB S0 scan (L/de=16384): slope = -0.4099 (asymptotic -3/8=-0.3750)
+    WKB S0 scan (L/de=65536): slope = -0.3996 (asymptotic -3/8=-0.3750)
+
+================================================================================================
+SECTION 4: 2D ZHOU (2022) / HANEBRING (2026) WEIBEL BENCHMARK & MULTI-POINT SCALING FITS
+================================================================================================
 
 --- 4A: Noiseless Setup (Hanebring 2026 App. A: L/de=128, S0=0.2, beta_e0^-1=1.41e-6) ---
   UM10 (fixed)    : D(0.42)=0.384 | tau_lin=0.645 | g_max/w_pe=0.0343 | b_sat=1.062e-02
   Wang k0=1.3     : D(0.42)=0.314 | tau_lin=0.387 | g_max/w_pe=0.0592 | b_sat=9.678e-03
 
---- 4B: PIC-Noise-Matched Scale & Stirring Scan (Zhou 2022 combined_scan.pdf) ---
-  L/de=128 S0=0.2 UM10      : tau_lin=0.397 | D(tau)=0.470 (max=0.476) | k_pk*de=0.540 | g_max/w_pe=0.0338 | b_tot_sat=1.303e-02
-  L/de=128 S0=0.2 Wang k0=1.3: tau_lin=0.322 | D(tau)=0.250 (max=0.250) | k_pk*de=0.442 | g_max/w_pe=0.0408 | b_tot_sat=8.851e-03
-  L/de= 64 S0=0.2 UM10      : tau_lin=0.559 | D(tau)=0.579 (max=0.611) | k_pk*de=0.589 | g_max/w_pe=0.0399 | b_tot_sat=1.457e-02
-  L/de= 64 S0=0.2 Wang k0=1.3: tau_lin=0.449 | D(tau)=0.341 (max=0.342) | k_pk*de=0.589 | g_max/w_pe=0.0551 | b_tot_sat=8.419e-03
-  L/de= 64 S0=0.3 UM10      : tau_lin=0.453 | D(tau)=0.868 (max=0.932) | k_pk*de=0.589 | g_max/w_pe=0.0562 | b_tot_sat=2.457e-02
+--- 4B: 8-Point L/de Scan at S0=0.20 (Post-Plateau 32..192 -> Pre-Plateau 192..384) ---
+   L/de    N  tau_lin   D_lin   D_max  k_pk*de  g_max/wpe  b_tot_sat
+     32   32   0.9703  0.7511  0.7521    0.393    0.04625  1.056e-02
+     48   40   0.6208  0.5589  0.6104    0.524    0.06151  8.008e-03
+     64   48   0.5586  0.5794  0.6107    0.589    0.03993  1.457e-02
+     96   56   0.4781  0.5391  0.5391    0.589    0.03774  1.441e-02
+    128   56   0.3969  0.4699  0.4761    0.540    0.03377  1.303e-02
+    192   80   0.3349  0.3856  0.3864    0.524    0.02579  9.357e-03
+    256   96   0.2834  0.3253  0.3278    0.393    0.02148  7.121e-03
+    384  128   0.2465  0.2497  0.2504    0.393    0.01560  5.166e-03
+  Wang k0=1.3 L/de=128: tau_lin=0.3219 | D_max=0.2499 | k_pk*de=0.442 | g_max=0.04080 | b_sat=8.851e-03
+  Wang k0=1.3 L/de= 64: tau_lin=0.4492 | D_max=0.3423 | k_pk*de=0.589 | g_max=0.05505 | b_sat=8.419e-03
+  Fit tau_lin vs L/de post-plateau (32..192, n=6): slope = -0.5553 +/- 0.0586 (R^2=0.9574; Zhou22 post-plateau=-0.50)
+  Fit tau_lin vs L/de post-plateau (48..192, n=5): slope = -0.4543 +/- 0.0239 (R^2=0.9917)
+  Fit tau_lin vs L/de pre-plateau (192..384, n=3): slope = -0.4354 +/- 0.0653 (R^2=0.9780; 256->384 local=-0.3441)
+  Fit tau_lin vs L/de full range   (32..384, n=8): slope = -0.5194 +/- 0.0344 (R^2=0.9743)
 
-==============================================================================================
+--- 4C: 5-Point S0 Scans (S0 in {0.10, 0.15, 0.20, 0.30, 0.40}) at L/de=64 (Post) vs L/de=384 (Pre) ---
+  Post-plateau L/de= 64 (N=48) :
+    S0=0.10: tau_lin=0.8813 | D_max=0.2515 | k_pk*de=0.393 | g_max=0.01338 | b_sat=2.312e-03
+    S0=0.15: tau_lin=0.6703 | D_max=0.4345 | k_pk*de=0.589 | g_max=0.02877 | b_sat=7.959e-03
+    S0=0.20: tau_lin=0.5586 | D_max=0.6107 | k_pk*de=0.589 | g_max=0.03993 | b_sat=1.457e-02
+    S0=0.30: tau_lin=0.4531 | D_max=0.9320 | k_pk*de=0.589 | g_max=0.05623 | b_sat=2.457e-02
+    S0=0.40: tau_lin=0.4195 | D_max=1.2428 | k_pk*de=0.589 | g_max=0.06631 | b_sat=3.098e-02
+    -> tau_lin ~ S0^(-0.5435 +/- 0.0431) [R^2=0.9815] | D_max ~ S0^(+1.1441) | g_max ~ S0^(+1.1248)
+  Pre-plateau  L/de=384 (N=128):
+    S0=0.10: tau_lin=0.3201 | D_max=0.1731 | k_pk*de=0.393 | g_max=0.01023 | b_sat=2.806e-03
+    S0=0.15: tau_lin=0.2739 | D_max=0.2157 | k_pk*de=0.393 | g_max=0.01357 | b_sat=4.102e-03
+    S0=0.20: tau_lin=0.2465 | D_max=0.2504 | k_pk*de=0.393 | g_max=0.01560 | b_sat=5.166e-03
+    S0=0.30: tau_lin=0.2105 | D_max=0.3076 | k_pk*de=0.491 | g_max=0.01937 | b_sat=6.769e-03
+    S0=0.40: tau_lin=0.1867 | D_max=0.3556 | k_pk*de=0.491 | g_max=0.02205 | b_sat=8.071e-03
+    -> tau_lin ~ S0^(-0.3868 +/- 0.0043) [R^2=0.9996] | D_max ~ S0^(+0.5183) | g_max ~ S0^(+0.5479)
+
+================================================================================================
 SECTION 5: MATCHED 1D-3V HYBRID-PIC vs UM10 SUBGRID vs HARD-WALL vs CGL (ZERO PER-RUN RETUNING)
-==============================================================================================
+================================================================================================
 
   Firehose Phase IV (b=40,  S=-0.002)  [3|S|beta/Om = 0.24]
     1D-3V Hybrid-PIC: <Delta>=-0.0431 | nu_eff/Om=0.1391 | W or <dB^2>/B0^2=0.898
@@ -138,36 +189,71 @@ SECTION 5: MATCHED 1D-3V HYBRID-PIC vs UM10 SUBGRID vs HARD-WALL vs CGL (ZERO PE
     Hard-Wall Lim   : <Delta>=+0.0099 | nu_eff/Om=4.5643 | W or <dB^2>/B0^2=0.000
     CGL (q=0,nu=0)  : <Delta>=+83.4806 | nu_eff/Om=0.0005 | W or <dB^2>/B0^2=0.000
 
-==============================================================================================
-SECTION 6: 3D QN-UM10 MAGNETIZATION-BRIDGING FLUCTUATION DYNAMO (N=12^3, TRACE-PRESERVING)
-==============================================================================================
+================================================================================================
+SECTION 6: 3D QN-UM10 DYNAMO (AP-IMEX, MULTI-SEED ENSEMBLES & N=12,16,20 CONVERGENCE)
+================================================================================================
 
---- 6A: Primary Pure Trace-Preserving QN-UM10 (cool_rate=0, k_par,eff=2*k0, RSC15+KSS14+MSK16) ---
-  Pair  L/de=126 weak (f=0.12): U=0.176 M_sat=0.139 | Pt:1.00->1.76 (pi=0.88,pe=0.88) | g*L/U=+1.43
-    b:1.0e-05->1.44e-02 | sat/M0^2=0.40 sat/Msat^2=0.64 EB/EK=1.29 | rho(e/i):1.77/1.8->0.047/0.047 | t_mag=0.47/0.47
-    Mir/FH/St=0.33/0.13/0.55 | Re_pk/end=0.81/0.73 | wh_e=0.96 | minP=0.47 | dE_mic=8.9e-16 dE_hf=1.3e-15
-  Pair  L/de=126 med  (f=0.22): U=0.332 M_sat=0.195 | Pt:1.00->2.92 (pi=1.46,pe=1.46) | g*L/U=+1.76
-    b:1.0e-05->2.95e-02 | sat/M0^2=0.25 sat/Msat^2=0.72 EB/EK=1.45 | rho(e/i):1.77/1.8->0.036/0.036 | t_mag=0.49/0.49
-    Mir/FH/St=0.21/0.10/0.69 | Re_pk/end=1.07/0.35 | wh_e=0.96 | minP=0.46 | dE_mic=1.3e-15 dE_hf=1.8e-15
-  Pair  L/de=378 unmag(f=0.22): U=0.385 M_sat=0.218 | Pt:1.00->3.11 (pi=1.55,pe=1.56) | g*L/U=+1.22
-    b:5.0e-07->3.87e-02 | sat/M0^2=0.22 sat/Msat^2=0.68 EB/EK=1.37 | rho(e/i):2.65/2.6->0.011/0.011 | t_mag=0.57/0.57
-    Mir/FH/St=0.13/0.04/0.83 | Re_pk/end=9.93/0.55 | wh_e=0.96 | minP=0.46 | dE_mic=1.8e-15 dE_hf=1.8e-15
-  Ion-e mi/me=100 L/de=378    : U=0.111 M_sat=0.096 | Pt:1.00->1.82 (pi=1.22,pe=0.59) | g*L/U=+1.01
-    b:5.0e-07->4.81e-03 | sat/M0^2=0.30 sat/Msat^2=0.41 EB/EK=0.81 | rho(e/i):2.65/26.5->0.024/0.350 | t_mag=0.06/0.47
-    Mir/FH/St=0.64/0.33/0.04 | Re_pk/end=0.07/0.04 | wh_e=0.79 | minP=0.41 | dE_mic=8.9e-16 dE_hf=1.8e-15
+--- 6A: 6-Seed Ensembles at N=12 (Pure Trace-Preserving AP-IMEX, Resolution-Independent IC/Forcing) ---
+  Pair  L/de=126 weak (f=0.12) (n=6 seeds: [1, 2, 3, 7, 11, 42]):
+    U_rms=0.193+/-0.036 [0.152, 0.258] | Pt=1.82+/-0.27 [1.52, 2.35] (pi=0.91, pe=0.91)
+    g_raw*L/U=1.04+/-0.41 [0.59, 1.85] | g_ind*L/U=0.90+/-0.38 [0.48, 1.65]
+    EB/EK=1.08+/-0.14 [0.94, 1.34] (<B2>/<M2>=1.08) | sat/M0^2=0.38+/-0.09 [0.23, 0.52] | sat/Msat^2=0.53+/-0.07 [0.46, 0.66]
+    B2_sat=4.45e-02+/-1.21e-02 [2.70e-02, 6.48e-02] | b_max=1.85e-02+/-3.11e-03 [1.20e-02, 2.13e-02] (min amp=1195x)
+    rho(e/i) end=0.055/0.055 | t_mag(e/i)=0.41/0.41 | Mir/FH/St=0.30/0.12/0.59 | wh_e=0.96
+    Conservation & realizability: minP=0.47 | max_dE_mic=1.3e-15 max_dE_hf=1.3e-15 max_dE_gyro=2.3e-17
+  Pair  L/de=126 med  (f=0.22) (n=6 seeds: [1, 2, 3, 7, 11, 42]):
+    U_rms=0.341+/-0.061 [0.285, 0.445] | Pt=2.94+/-0.59 [2.31, 4.08] (pi=1.47, pe=1.47)
+    g_raw*L/U=1.39+/-0.75 [0.18, 2.32] | g_ind*L/U=0.91+/-0.27 [0.51, 1.40]
+    EB/EK=0.93+/-0.20 [0.65, 1.31] (<B2>/<M2>=0.87) | sat/M0^2=0.18+/-0.04 [0.12, 0.24] | sat/Msat^2=0.46+/-0.10 [0.32, 0.66]
+    B2_sat=1.02e-01+/-3.12e-02 [6.86e-02, 1.57e-01] | b_max=2.89e-02+/-5.87e-03 [2.41e-02, 4.14e-02] (min amp=2407x)
+    rho(e/i) end=0.043/0.043 | t_mag(e/i)=0.40/0.40 | Mir/FH/St=0.27/0.11/0.62 | wh_e=0.96
+    Conservation & realizability: minP=0.46 | max_dE_mic=1.8e-15 max_dE_hf=2.7e-15 max_dE_gyro=3.2e-17
+  Pair  L/de=378 unmg (f=0.22) (n=6 seeds: [1, 2, 3, 7, 11, 42]):
+    U_rms=0.531+/-0.073 [0.441, 0.617] | Pt=3.40+/-0.65 [2.55, 4.51] (pi=1.70, pe=1.70)
+    g_raw*L/U=0.73+/-0.39 [0.24, 1.31] | g_ind*L/U=0.82+/-0.15 [0.57, 1.04]
+    EB/EK=0.73+/-0.12 [0.57, 0.91] (<B2>/<M2>=0.70) | sat/M0^2=0.12+/-0.04 [0.08, 0.18] | sat/Msat^2=0.37+/-0.06 [0.29, 0.46]
+    B2_sat=1.77e-01+/-3.92e-02 [1.37e-01, 2.43e-01] | b_max=5.82e-02+/-1.30e-02 [4.52e-02, 7.71e-02] (min amp=90324x)
+    rho(e/i) end=0.011/0.011 | t_mag(e/i)=0.75/0.75 | Mir/FH/St=0.12/0.05/0.82 | wh_e=0.96
+    Conservation & realizability: minP=0.46 | max_dE_mic=1.8e-15 max_dE_hf=2.7e-15 max_dE_gyro=5.0e-17
+  Ion-e mi/me=100 L/de=378     (n=6 seeds: [1, 2, 3, 7, 11, 42]):
+    U_rms=0.100+/-0.026 [0.079, 0.153] | Pt=1.86+/-0.23 [1.61, 2.33] (pi=1.34, pe=0.52)
+    g_raw*L/U=3.36+/-2.92 [0.70, 8.72] | g_ind*L/U=0.96+/-0.56 [0.38, 2.01]
+    EB/EK=0.53+/-0.20 [0.25, 0.83] (<B2>/<M2>=0.44) | sat/M0^2=0.15+/-0.06 [0.05, 0.23] | sat/Msat^2=0.26+/-0.10 [0.12, 0.41]
+    B2_sat=4.52e-03+/-1.03e-03 [3.70e-03, 6.63e-03] | b_max=1.59e-03+/-4.42e-04 [1.28e-03, 2.55e-03] (min amp=2560x)
+    rho(e/i) end=0.037/0.584 | t_mag(e/i)=0.06/0.36 | Mir/FH/St=0.55/0.43/0.02 | wh_e=0.74
+    Conservation & realizability: minP=0.42 | max_dE_mic=1.8e-15 max_dE_hf=2.7e-15 max_dE_gyro=3.6e-17
 
---- 6B: Explicit Thermal-Sink Diagnostic (gamma_cool=2) & Line-959-Only Reviewer Ablation ---
-  Ion-e mi/me=100 [cool=2.0]  : U=0.184 Pt=1.03 (pi=0.52,pe=0.51) | b_max=2.07e-02 | sat/M0^2=0.56 sat/Msat^2=0.27 EB/EK=0.53 | Mir/FH/St=0.63/0.20/0.17 | dE_hf=8.9e-16
-  Abl: Pair 126 weak (no L959): U=0.182 Pt=1.81 (pi=0.90,pe=0.91) | b_max=1.50e-02 | sat/M0^2=0.31 sat/Msat^2=0.50 EB/EK=0.99 | Mir/FH/St=0.36/0.14/0.50 | dE_hf=1.3e-15
-  Abl: Pair 126 med  (no L959): U=0.340 Pt=2.92 (pi=1.46,pe=1.46) | b_max=3.45e-02 | sat/M0^2=0.23 sat/Msat^2=0.68 EB/EK=1.38 | Mir/FH/St=0.26/0.09/0.65 | dE_hf=1.8e-15
-  Abl: Pair 378 unmg (no L959): U=0.386 Pt=3.14 (pi=1.57,pe=1.57) | b_max=4.22e-02 | sat/M0^2=0.21 sat/Msat^2=0.72 EB/EK=1.46 | Mir/FH/St=0.08/0.03/0.89 | dE_hf=2.7e-15
-  Abl: Ion-e 100/378 (no L959): U=0.101 Pt=1.53 (pi=1.22,pe=0.31) | b_max=4.95e-03 | sat/M0^2=0.33 sat/Msat^2=0.56 EB/EK=1.13 | Mir/FH/St=0.58/0.39/0.03 | dE_hf=7.1e-03
+--- 6B: Grid-Resolution Convergence N in {12, 16, 20} (Identical Physical B0 & f(t)) ---
+  Ion-e mi/me=100 L/de=378:
+    N=12 (seeds [1, 7, 42]): U=0.096+/-0.012 [0.082, 0.112] | B2_sat=4.94e-03 | Pt=1.83 | EB/EK=0.59+/-0.22 [0.30, 0.83] (<B2>/<M2>=0.51) | g_ind=0.73+/-0.28 [0.48, 1.12] | Mir/FH/St=0.54/0.44/0.02
+          s=1 : U=0.093 B2=6.63e-03 M2=8.00e-03 EB/EK=0.83 g_raw=+1.47 g_ind=+0.57 Pt=1.82 ri=0.44
+          s=7 : U=0.112 B2=4.46e-03 M2=1.51e-02 EB/EK=0.30 g_raw=+1.52 g_ind=+0.48 Pt=1.97 ri=0.61
+          s=42: U=0.082 B2=3.73e-03 M2=5.72e-03 EB/EK=0.65 g_raw=+5.87 g_ind=+1.12 Pt=1.70 ri=0.65
+    N=16 (seeds [1, 7, 42]): U=0.094+/-0.009 [0.083, 0.106] | B2_sat=4.41e-03 | Pt=1.81 | EB/EK=0.51+/-0.10 [0.38, 0.60] (<B2>/<M2>=0.49) | g_ind=1.00+/-0.87 [0.34, 2.23] | Mir/FH/St=0.56/0.42/0.02
+          s=1 : U=0.092 B2=4.96e-03 M2=8.70e-03 EB/EK=0.57 g_raw=+0.71 g_ind=+0.34 Pt=1.82 ri=0.48
+          s=7 : U=0.106 B2=4.84e-03 M2=1.28e-02 EB/EK=0.38 g_raw=+1.50 g_ind=+0.43 Pt=1.92 ri=0.60
+          s=42: U=0.083 B2=3.44e-03 M2=5.75e-03 EB/EK=0.60 g_raw=+8.96 g_ind=+2.23 Pt=1.70 ri=0.73
+    N=20 (s=42): U=0.082 B2=4.07e-03 M2=5.69e-03 EB/EK=0.72 g_raw=+10.80 g_ind=+1.14 Pt=1.69 ri=0.66 Mir/FH/St=0.61/0.36/0.03
+  Pair  mi/me=1   L/de=378:
+    N=12 (seeds [1, 42]): U=0.535+/-0.026 [0.509, 0.561] | B2_sat=1.53e-01 | Pt=3.25 | EB/EK=0.65+/-0.06 [0.59, 0.72] (<B2>/<M2>=0.65) | g_ind=0.80+/-0.11 [0.68, 0.91] | Mir/FH/St=0.14/0.06/0.80
+          s=1 : U=0.509 B2=1.55e-01 M2=2.62e-01 EB/EK=0.59 g_raw=+1.02 g_ind=+0.91 Pt=3.19 ri=0.01
+          s=42: U=0.561 B2=1.51e-01 M2=2.11e-01 EB/EK=0.72 g_raw=+0.26 g_ind=+0.68 Pt=3.31 ri=0.01
+    N=16 (seeds [1, 42]): U=0.565+/-0.026 [0.539, 0.590] | B2_sat=1.42e-01 | Pt=3.44 | EB/EK=0.51+/-0.03 [0.47, 0.54] (<B2>/<M2>=0.50) | g_ind=0.77+/-0.13 [0.64, 0.91] | Mir/FH/St=0.16/0.07/0.78
+          s=1 : U=0.539 B2=1.39e-01 M2=2.94e-01 EB/EK=0.47 g_raw=+1.26 g_ind=+0.91 Pt=3.38 ri=0.01
+          s=42: U=0.590 B2=1.45e-01 M2=2.69e-01 EB/EK=0.54 g_raw=+0.91 g_ind=+0.64 Pt=3.49 ri=0.01
+    N=20 (s=42): U=0.600 B2=1.32e-01 M2=2.81e-01 EB/EK=0.47 g_raw=+1.09 g_ind=+0.70 Pt=3.56 ri=0.01 Mir/FH/St=0.17/0.07/0.76
 
---- 6C: Sensitivity to Magnetized Heat-Flux Wavenumber k_par,eff in {1*k0, 2*k0, 4*k0} (Ion-e, trace-pres) ---
-  k_par,eff = 1*k0: U=0.107 Pt=1.81 | b_max=4.53e-03 | sat/M0^2=0.31 sat/Msat^2=0.44 EB/EK=0.87 | g*L/U=+1.02 | Mir/FH/St=0.63/0.34/0.03 | wh_e=0.53
-  k_par,eff = 2*k0: U=0.111 Pt=1.82 | b_max=4.81e-03 | sat/M0^2=0.30 sat/Msat^2=0.41 EB/EK=0.81 | g*L/U=+1.01 | Mir/FH/St=0.64/0.33/0.04 | wh_e=0.79
-  k_par,eff = 4*k0: U=0.126 Pt=1.86 | b_max=5.09e-03 | sat/M0^2=0.30 sat/Msat^2=0.31 EB/EK=0.61 | g*L/U=+0.94 | Mir/FH/St=0.69/0.27/0.04 | wh_e=0.97
+--- 6C: Diagnostics: Explicit Cooling (cool=2), k_par,eff Sensitivity, & Legacy Strang-Split Bug Reproduction ---
+  Ion-e explicit cooling (gamma_cool=2, n=2 seeds [1, 42]): Pt=1.02+/-0.01 [1.01, 1.03] | b_max=5.62e-03+/-2.67e-03 [2.95e-03, 8.28e-03] | EB/EK=0.50+/-0.03 [0.46, 0.53] | Mir/FH/St=0.62/0.33/0.05
+  Ion-e k_par,eff=1*k0 (n=2 seeds [1, 42]): U=0.088 Pt=1.76 B2=5.01e-03 EB/EK=0.71 wh_e=0.52 Mir/FH/St=0.60/0.37/0.03
+  Ion-e k_par,eff=2*k0 (n=2 seeds [1, 42]): U=0.088 Pt=1.76 B2=5.18e-03 EB/EK=0.74 wh_e=0.74 Mir/FH/St=0.60/0.36/0.03
+  Ion-e k_par,eff=4*k0 (n=2 seeds [1, 42]): U=0.088 Pt=1.76 B2=5.54e-03 EB/EK=0.80 wh_e=1.00 Mir/FH/St=0.62/0.35/0.03
+  Legacy Strang-split + N-coupled RNG diagnostic (reproducing Round-2 reviewer observation):
+    Legacy N12_s1 : U=0.124 g_raw*L/U=+5.96 EB/EK(6pt)=5.06 b_max=8.63e-03 B2=2.50e-02
+    Legacy N12_s7 : U=0.078 g_raw*L/U=+0.68 EB/EK(6pt)=0.76 b_max=3.63e-03 B2=3.16e-03
+    Legacy N12_s42: U=0.111 g_raw*L/U=+1.01 EB/EK(6pt)=0.81 b_max=4.81e-03 B2=1.08e-02
+    Legacy N16_s42: U=0.104 g_raw*L/U=+2.73 EB/EK(6pt)=2.87 b_max=3.85e-03 B2=1.22e-02
 
-==============================================================================================
-ALL VERIFICATION ASSERTIONS PASSED! Total runtime: 22.6s (workers=16)
-==============================================================================================
+================================================================================================
+ALL VERIFICATION ASSERTIONS PASSED! Total runtime: 107.2s (workers=10)
+================================================================================================

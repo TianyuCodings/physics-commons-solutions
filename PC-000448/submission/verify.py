@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Verification script for Physics Commons PC-000448 (PC-448):
-Origin of spontaneous nematic order in bulk FeSe (Revision 1).
+Origin of spontaneous nematic order in bulk FeSe (Revision 2).
 
 Self-contained (Python 3 stdlib + numpy + scipy only; zero network; zero external files).
 Reproduces and asserts every theorem, inequality, sensitivity table, and numerical value
@@ -14,12 +14,16 @@ in SOLUTION.md and CHANGES.md:
   Module 2: Exact SU(3) Variational No-Go, K2-Cancellation Theorem, Classical + LSW ZPE,
             and N=8 & N=12 Quantum Lanczos ED Audit of Liu et al. (Nat. Commun. 2025)'s
             S=1 J1-K-J2 model for FeSe (and Hu et al. PRR 2020 benchmarks).
-  Module 3: Microscopic 5-Orbital / 10-Orbital ARPES-Fitted Bulk FeSe Audit
-            (Rhodes et al. npj Quantum Mater. 6, 45 (2021) tight-binding + exact
-            Kramers-invariant SOC + full-BZ RPA Stoner no-go + 4-channel Aslamazov-Larkin
-            kernel + converged Nk=96 3D full-SOC & 100x100 spin-orbital RPA uniform
-            magnetic susceptibility anisotropy audit of He et al. PRB 2018 & Li et al.
-            PRX 2020, including exact Phi_4 sign-reversal threshold).
+  Module 3: Microscopic 10-Orbital (2-Fe) 3D ARPES-Fitted Bulk FeSe Audit
+            (Rhodes et al. npj Quantum Mater. 6, 45 (2021) / Eschrig-Koepernik (2009)
+            tight-binding transformed to the physical real-orbital basis D_10 with
+            exact time-reversal symmetry + explicit x||a, y||b axis verification +
+            exact 1-site Fock-space Kanamori vertex verification + full-BZ real-orbital
+            RPA Stoner no-go & 4-channel AL kernel + converged 3D 2-Fe BZ (Nk2=64,
+            Nkz=4, equiv. 91x91x4 1-Fe grid) full-SOC & exact 2-Fe spin+orbital+total
+            RPA uniform susceptibility audit reconciling He et al. PRB 2018 (~6% bulk),
+            Li et al. PRX 2020 (~14% NMR spin estimate), Zhou et al. npj QM 2020,
+            and Botzel & Eremin arXiv:2205.07718 / Front. Phys. 2022).
 """
 
 import time
@@ -683,14 +687,16 @@ def run_module_2():
 
 
 # =============================================================================
-# MODULE 3: MICROSCOPIC BULK FeSe AUDIT (RHODES 2021 5/10-ORB TB + SOC + RPA/AL)
+# MODULE 3: MICROSCOPIC 2-Fe 10-ORBITAL 3D BULK FeSe AUDIT (TRS + 2-Fe RPA + AL)
 # =============================================================================
 def run_module_3():
     t0 = time.time()
     print("=" * 78)
-    print("MODULE 3: MICROSCOPIC BULK FeSe AUDIT (RHODES 2021 TB + SOC + RPA + AL)")
+    print("MODULE 3: 2-Fe 10-ORBITAL 3D BULK FeSe AUDIT (REAL-ORBITAL TRS, 2-Fe RPA, AL)")
     print("=" * 78)
 
+    # Atomic orbital angular momentum operators in the REAL Fe 3d basis:
+    # [0: d_xy, 1: d_{x^2-y^2}, 2: d_xz, 3: d_yz, 4: d_{z^2}] (Rhodes et al. 2021 SI Eqs. 45-47).
     lx = np.array([[0, 0, -1j, 0, 0], [0, 0, 0, 1j, 0], [1j, 0, 0, 0, 0],
                    [0, -1j, 0, 0, -np.sqrt(3)*1j], [0, 0, 0, np.sqrt(3)*1j, 0]], dtype=complex)
     ly = np.array([[0, 0, 0, 1j, 0], [0, 0, 1j, 0, 0], [0, -1j, 0, 0, np.sqrt(3)*1j],
@@ -704,6 +710,7 @@ def run_module_3():
     Sx10 = 0.5 * np.kron(sx, I5); Sy10 = 0.5 * np.kron(sy, I5); Sz10 = 0.5 * np.kron(sz, I5)
     Lx10 = np.kron(I2, lx); Ly10 = np.kron(I2, ly); Lz10 = np.kron(I2, lz)
 
+    # Verify exact SU(2) orbital angular momentum algebra and [J_i, L.S] = 0:
     assert np.max(np.abs((lx @ ly - ly @ lx) - 1j * lz)) < 1e-14
     assert np.max(np.abs((ly @ lz - lz @ ly) - 1j * lx)) < 1e-14
     assert np.max(np.abs((lz @ lx - lx @ lz) - 1j * ly)) < 1e-14
@@ -712,6 +719,15 @@ def run_module_3():
     for Li, Si in [(Lx10, Sx10), (Ly10, Sy10), (Lz10, Sz10)]:
         Ji = Li + Si
         assert np.max(np.abs(Ji @ LdotS - LdotS @ Ji)) < 1e-14
+
+    # Eschrig & Koepernik (PRB 80, 104503, 2009, Eq. 6) phase-rotated site-orbital basis:
+    #   Fe1 (+): [xy, x^2-y^2, +i*xz, +i*yz, z^2] = D_+ * [real 3d orbitals]
+    #   Fe2 (-): [xy, x^2-y^2, -i*xz, -i*yz, z^2] = D_- * [real 3d orbitals]
+    # Transforming H_10^real = D_10 H_10^EK D_10^dag restores exact real-orbital TRS
+    # H_10^real(-k) = (H_10^real(k))^* and exact 2-Fe glide-folded L_x, L_y couplings!
+    d_p = np.array([1.0, 1.0, 1j, 1j, 1.0], dtype=complex)
+    d_m = np.array([1.0, 1.0, -1j, -1j, 1.0], dtype=complex)
+    d10 = np.concatenate([d_p, d_m])
 
     def build_H_blocks(kx, ky, kz=0.0):
         k1 = kx + ky; k2 = -kx + ky
@@ -763,31 +779,78 @@ def run_module_3():
                 Hpm[..., j, i] = Hpm[..., i, j]
         return Hpp, Hpm
 
-    def build_H5(kx, ky, kz=0.0):
+    def build_H5_real(kx, ky, kz=0.0):
+        """1-Fe 5-orbital block in physical real-orbital basis (D_+ restored; valid for SOC=0)."""
         Hpp, Hpm = build_H_blocks(kx, ky, kz)
-        return Hpp - Hpm
+        return (Hpp - Hpm) * (d_p[:, None] * d_p.conj()[None, :])
 
-    kx_t, ky_t = np.array([0.37]), np.array([1.12])
-    for kz_t in [0.0, np.pi]:
-        Hpp, Hpm = build_H_blocks(kx_t, ky_t, kz_t)
-        H10_2fe = np.block([[Hpp[0], Hpm[0]], [Hpm[0].conj(), Hpp[0].conj()]])
-        e10 = np.sort(np.linalg.eigvalsh(H10_2fe))
-        e5 = np.sort(np.concatenate([np.linalg.eigvalsh(build_H5(kx_t, ky_t, kz_t)[0]),
-                                     np.linalg.eigvalsh(build_H5(kx_t + np.pi, ky_t + np.pi, kz_t)[0])]))
+    def build_H10_real(kx, ky, kz=0.0, Phi_h=0.0, Phi_e=0.0, Phi_4=0.0, dExy=0.0, Phi_1=0.0):
+        """Exact 2-Fe 10-orbital Hamiltonian in the physical real-orbital Fe1(+) (+) Fe2(-) basis.
+        In Eschrig-Koepernik blocks, on-site terms enter Hpp and NN bond terms (proportional to
+        cos(kx) +/- cos(ky), odd under k -> k+(pi,pi)) enter -Hpm so that Hpp - Hpm = H_5(k)
+        and Hpp + Hpm = H_5(k+(pi,pi)) receive identical momentum-space nematic form factors
+        (Rhodes et al. 2021 Table 1) before D_10 transforms to real orbitals.
+        """
+        Hpp, Hpm = build_H_blocks(kx, ky, kz)
+        sf = 0.5 * (np.cos(kx) + np.cos(ky))
+        df = 0.5 * (np.cos(kx) - np.cos(ky))
+        if Phi_1 != 0.0:
+            Hpp[..., 2, 2] += Phi_1; Hpp[..., 3, 3] -= Phi_1
+        if dExy != 0.0:
+            Hpp[..., 0, 0] += dExy
+        if Phi_h != 0.0:
+            Hpm[..., 2, 2] -= Phi_h * sf; Hpm[..., 3, 3] += Phi_h * sf
+        if Phi_e != 0.0:
+            Hpm[..., 2, 2] -= Phi_e * df; Hpm[..., 3, 3] -= Phi_e * df
+        if Phi_4 != 0.0:
+            Hpm[..., 0, 0] -= Phi_4 * df
+        H10 = np.zeros(kx.shape + (10, 10), dtype=complex)
+        H10[..., :5, :5] = Hpp; H10[..., :5, 5:] = Hpm
+        H10[..., 5:, :5] = Hpm.conj(); H10[..., 5:, 5:] = Hpp.conj()
+        return H10 * (d10[:, None] * d10.conj()[None, :])
+
+    Lx10_2 = np.kron(I2, lx); Ly10_2 = np.kron(I2, ly); Lz10_2 = np.kron(I2, lz)
+
+    def build_H20_real(kx, ky, kz=0.0, Phi_h=0.0, Phi_e=0.0, Phi_4=0.0, dExy=0.0, Phi_1=0.0,
+                       lam_z=0.019, lam_xy=0.005):
+        H10 = build_H10_real(kx, ky, kz, Phi_h, Phi_e, Phi_4, dExy, Phi_1)
+        H20 = np.zeros(kx.shape + (20, 20), dtype=complex)
+        H20[..., :10, :10] = H10 + 0.5 * lam_z * Lz10_2
+        H20[..., 10:, 10:] = H10 - 0.5 * lam_z * Lz10_2
+        H20[..., :10, 10:] = 0.5 * lam_xy * (Lx10_2 - 1j * Ly10_2)
+        H20[..., 10:, :10] = 0.5 * lam_xy * (Lx10_2 + 1j * Ly10_2)
+        return H20
+
+    # -------------------------------------------------------------------------
+    # 3A. Exact Symmetry, Eschrig-Koepernik TRS Restoration, Fock-Space Kanamori
+    #     Vertex Check, and Explicit Crystal-Axis (x || a, y || b) Justification
+    # -------------------------------------------------------------------------
+    kx_t, ky_t, kz_t = np.array([0.37]), np.array([1.12]), 0.43
+    Hpp_p, Hpm_p = build_H_blocks(kx_t, ky_t, kz_t)
+    Hpp_m, Hpm_m = build_H_blocks(-kx_t, -ky_t, -kz_t)
+    H10_ek_p = np.block([[Hpp_p[0], Hpm_p[0]], [Hpm_p[0].conj(), Hpp_p[0].conj()]])
+    H10_ek_m = np.block([[Hpp_m[0], Hpm_m[0]], [Hpm_m[0].conj(), Hpp_m[0].conj()]])
+    trs_err_raw_ek = float(np.max(np.abs(H10_ek_m - H10_ek_p.conj())))
+    H10_rp = build_H10_real(kx_t, ky_t, kz_t, 0.015, -0.026, 0.045, 0.040)[0]
+    H10_rm = build_H10_real(-kx_t, -ky_t, -kz_t, 0.015, -0.026, 0.045, 0.040)[0]
+    trs_err_real = float(np.max(np.abs(H10_rm - H10_rp.conj())))
+    H20_rp = build_H20_real(kx_t, ky_t, kz_t, 0.015, -0.026, 0.045, 0.040, lam_z=0.020, lam_xy=0.020)[0]
+    H20_rm = build_H20_real(-kx_t, -ky_t, -kz_t, 0.015, -0.026, 0.045, 0.040, lam_z=0.020, lam_xy=0.020)[0]
+    Tmat20 = np.kron(1j * sy, np.eye(10))
+    trs_err_soc20 = float(np.max(np.abs(Tmat20 @ H20_rm.conj() @ Tmat20.conj().T - H20_rp)))
+    ev20_t = np.linalg.eigvalsh(H20_rp)
+    kramers_err = float(np.max(np.abs(ev20_t[0::2] - ev20_t[1::2])))
+    assert trs_err_raw_ek > 0.40  # Raw EK phase basis violates real-orbital TRS by 0.440 eV!
+    assert trs_err_real < 1e-15 and trs_err_soc20 < 1e-15 and kramers_err < 1e-14
+
+    # Verify 10-orb / 5-orb folding at kz = 0, pi (SOC=0):
+    for kz_f in [0.0, np.pi]:
+        e10 = np.sort(np.linalg.eigvalsh(build_H10_real(kx_t, ky_t, kz_f)[0]))
+        e5 = np.sort(np.concatenate([np.linalg.eigvalsh(build_H5_real(kx_t, ky_t, kz_f)[0]),
+                                     np.linalg.eigvalsh(build_H5_real(kx_t + np.pi, ky_t + np.pi, kz_f)[0])]))
         assert np.max(np.abs(e10 - e5)) < 1e-14
-    Hpp_h, Hpm_h = build_H_blocks(kx_t, ky_t, 0.5 * np.pi)
-    H10_h = np.block([[Hpp_h[0], Hpm_h[0]], [Hpm_h[0].conj(), Hpp_h[0].conj()]])
-    Lx2 = np.kron(I2, lx); Ly2 = np.kron(I2, ly); Lz2 = np.kron(I2, lz)
-    H20_h = np.block([[H10_h + 0.01*Lz2, 0.01*(Lx2 - 1j*Ly2)],
-                      [0.01*(Lx2 + 1j*Ly2), H10_h - 0.01*Lz2]])
-    e20_h = np.linalg.eigvalsh(H20_h)
-    assert np.max(np.abs(e20_h[0::2] - e20_h[1::2])) < 1e-14
-    print("\n(3A) Band Structure & Exact Symmetry Checks:")
-    print("  SU(2) [l_i,l_j]=i*eps*l_k, [J_i,L.S]=0, 10-orb/5-orb folding & 20x20 Kramers(kz=pi/2): PASS (<1e-14)")
 
-    def fermi(e, T):
-        return 1.0 / (np.exp(np.clip(e / T, -200.0, 200.0)) + 1.0)
-
+    # Verify Kanamori spin-orbital RPA interaction vertex V_mat against exact 1-site 2-orbital Fock space!
     def kanamori_matrices(U_hub, J_over_U):
         J = J_over_U * U_hub; Up = U_hub - 2.0 * J; Jp = J
         Gs = np.zeros((25, 25)); Gc = np.zeros((25, 25))
@@ -797,16 +860,100 @@ def run_module_3():
                 for l3 in range(5):
                     for l4 in range(5):
                         c = 5 * l3 + l4
-                        if l1 == l2 == l3 == l4:
-                            Gs[r, c] = U_hub; Gc[r, c] = -U_hub
-                        elif l1 == l3 and l2 == l4 and l1 != l2:
-                            Gs[r, c] = Up; Gc[r, c] = Up - 2.0 * J
-                        elif l1 == l2 and l3 == l4 and l1 != l3:
-                            Gs[r, c] = J; Gc[r, c] = -2.0 * Up + J
-                        elif l1 == l4 and l2 == l3 and l1 != l2:
-                            Gs[r, c] = Jp; Gc[r, c] = -Jp
+                        if l1 == l2 == l3 == l4: Gs[r, c] = U_hub; Gc[r, c] = -U_hub
+                        elif l1 == l3 and l2 == l4 and l1 != l2: Gs[r, c] = Up; Gc[r, c] = Up - 2.0 * J
+                        elif l1 == l2 and l3 == l4 and l1 != l3: Gs[r, c] = J; Gc[r, c] = -2.0 * Up + J
+                        elif l1 == l4 and l2 == l3 and l1 != l2: Gs[r, c] = Jp; Gc[r, c] = -Jp
         return Gs, Gc
 
+    Gs_sig = sum(np.einsum("ab,dc->abcd", s, s) for s in [sx, sy, sz])
+    del_del = np.einsum("ab,dc->abcd", I2, I2)
+
+    # Exact 1-site 2-orbital Fock-space check of V_mat (confirming spin = U+J, orbital L = U'-J):
+    def _c_fock(mode):
+        mat = np.zeros((16, 16), dtype=complex)
+        for st in range(16):
+            if (st >> mode) & 1:
+                mat[st ^ (1 << mode), st] = (-1.0) ** bin(st & ((1 << mode) - 1)).count("1")
+        return mat
+    cf = [_c_fock(m) for m in range(4)]; cdf = [op.conj().T for op in cf]
+    Ut, Jt = 1.0, 0.2; Upt = Ut - 2.0 * Jt
+    H_k2 = np.zeros((16, 16), dtype=complex)
+    for m in range(2):
+        for s in range(2):
+            H_k2 += 0.5 * Ut * cdf[2*s+m] @ cdf[2*(1-s)+m] @ cf[2*(1-s)+m] @ cf[2*s+m]
+        for n in range(2):
+            if m == n: continue
+            for s in range(2):
+                for sp in range(2):
+                    H_k2 += 0.5 * Upt * cdf[2*s+m] @ cdf[2*sp+n] @ cf[2*sp+n] @ cf[2*s+m]
+                    H_k2 += 0.5 * Jt  * cdf[2*s+n] @ cdf[2*sp+m] @ cf[2*sp+n] @ cf[2*s+m]
+                H_k2 += 0.5 * Jt * cdf[2*s+m] @ cdf[2*(1-s)+m] @ cf[2*(1-s)+n] @ cf[2*s+n]
+    vac = np.zeros(16, dtype=complex); vac[0] = 1.0
+    V_fock = np.zeros((16, 16), dtype=complex)
+    for a in range(4):
+        for b in range(4):
+            for c_ in range(4):
+                for d in range(4):
+                    V_fock[4*b+a, 4*d+c_] = -np.vdot(cdf[a] @ cdf[c_] @ vac, H_k2 @ (cdf[b] @ cdf[d] @ vac))
+    V_fock_rpa = V_fock.reshape(4, 4, 4, 4).transpose(1, 0, 2, 3).reshape(16, 16)
+    Gs2, Gc2 = kanamori_matrices(Ut, Jt / Ut)
+    Us2 = Gs2.reshape(5, 5, 5, 5)[:2, :2, :2, :2]; Uc2 = (-Gc2).reshape(5, 5, 5, 5)[:2, :2, :2, :2]
+    V_code2 = (0.5 * np.einsum("abcd,pqrs->apbqcrds", Gs_sig, Us2)
+               - 0.5 * np.einsum("abcd,pqrs->apbqcrds", del_del, Uc2)).reshape(16, 16)
+    v_fock_err = float(np.max(np.abs(V_code2 - V_fock_rpa)))
+    assert v_fock_err < 1e-14
+
+    print("\n(3A) Exact Symmetry, Eschrig-Koepernik Real-Orbital TRS, Kanamori Vertex & Axis Verification:")
+    print(f"  Raw EK basis TRS error = {trs_err_raw_ek:.3f} eV -> Real-orbital D_10 basis TRS error = {trs_err_real:.2e} eV")
+    print(f"  20x20 SOC TRS err = {trs_err_soc20:.2e}, Kramers err = {kramers_err:.2e}, 1-site Fock Kanamori V err = {v_fock_err:.2e}: PASS")
+
+    # Programmatic proof of crystal-axis assignment (x || a longer, y || b shorter) for
+    # Phi_h = +15 meV, Phi_e = -26 meV, Phi_4 = +45 meV, dExy = +40 meV (Rhodes 2021, Botzel 2022):
+    def fermi(e, T):
+        return 1.0 / (np.exp(np.clip(e / T, -200.0, 200.0)) + 1.0)
+
+    k1_chk = np.linspace(-np.pi, np.pi, 32, endpoint=False)
+    K1c, K2c = np.meshgrid(k1_chk, k1_chk, indexing="ij")
+    KXc, KYc = 0.5 * (K1c - K2c), 0.5 * (K1c + K2c)
+    ev_c = np.concatenate([np.linalg.eigvalsh(build_H20_real(KXc, KYc, kz, 0.015, -0.026, 0.045, 0.040)).ravel()
+                           for kz in [0.0, 0.5*np.pi, np.pi, 1.5*np.pi]])
+    ev_c.sort()
+    mu_chk = 0.5 * (ev_c[int(0.6 * ev_c.size) - 1] + ev_c[int(0.6 * ev_c.size)])
+    ks_cut = np.linspace(0.0, 0.8, 161)
+    def find_kF(kxs, kys):
+        H20_c = build_H20_real(kxs, kys, np.pi, 0.015, -0.026, 0.045, 0.040)
+        ev, U = np.linalg.eigh(H20_c)
+        ev -= mu_chk
+        out = []
+        for m in range(0, 20, 2):
+            s = np.sign(ev[:, m])
+            for ii in np.where(s[:-1] * s[1:] <= 0)[0]:
+                w = np.abs(U[ii, :, m]) ** 2
+                w5 = w[:5] + w[5:10] + w[10:15] + w[15:20]
+                out.append((float(ks_cut[ii]), ["xy", "x2-y2", "xz", "yz", "z2"][int(np.argmax(w5))]))
+        return out
+    kF_Zx = find_kF(ks_cut, np.zeros_like(ks_cut))
+    kF_Zy = find_kF(np.zeros_like(ks_cut), ks_cut)
+    kF_Ax = find_kF(np.pi + ks_cut, np.zeros_like(ks_cut))
+    kF_Ay = find_kF(np.full_like(ks_cut, np.pi), ks_cut)
+    # Check lifted Y-pocket d_xy energy at A=(pi,0,pi):
+    evA, UA = np.linalg.eigh(build_H20_real(np.array([np.pi]), np.array([0.0]), np.pi, 0.015, -0.026, 0.045, 0.040)[0])
+    evA_rel = (evA[0::2] - mu_chk) * 1000.0
+    lifted_xy_mev = float([e for e in evA_rel if 5.0 < e < 80.0][0])
+    print("  Crystal-axis assignment check (Phi_h=+15, Phi_e=-26, Phi_4=+45, dExy=+40 meV, lam=(19,5)):")
+    print(f"    Z=(0,0,pi) hole pocket: kF_x={kF_Zx[0][0]:.3f} ({kF_Zx[0][1]}) < kF_y={kF_Zy[0][0]:.3f} ({kF_Zy[0][1]}) [elongated along ky || b]")
+    print(f"    A=(pi,0,pi) electron pocket: kF_x={kF_Ax[0][0]:.3f} ({kF_Ax[0][1]} tip) > kF_y={kF_Ay[0][0]:.3f} ({kF_Ay[0][1]} side) [X peanut along kx || a]")
+    print(f"    Lifted Y=(0,pi) d_xy band bottom at A: {lifted_xy_mev:+.1f} meV above EF (single-electron-pocket Lifshitz state)")
+    print("    => UNIFIED CONVENTION: x || a (longer Fe-Fe axis), y || b (shorter Fe-Fe axis), z || c;")
+    print("       experimental chi_a > chi_b (He 2018, Zhou 2020) corresponds strictly to Delta chi = (chi_xx - chi_yy)/avg > 0.")
+    assert kF_Zx[0][1] == "xz" and kF_Zy[0][1] == "xz" and kF_Zy[0][0] > kF_Zx[0][0] + 0.08
+    assert kF_Ax[0][1] == "xy" and kF_Ay[0][1] == "yz" and kF_Ax[0][0] > kF_Ay[0][0] + 0.12
+    assert lifted_xy_mev > 15.0
+
+    # -------------------------------------------------------------------------
+    # 3B. Full-BZ Real-Orbital Bare RPA Stoner No-Go & 4-Channel AL Kernel
+    # -------------------------------------------------------------------------
     def compute_chi0_all_q(H5_grid, T=0.008, Z_orb=None):
         Nk = H5_grid.shape[0]
         evals, evecs = np.linalg.eigh(H5_grid)
@@ -838,12 +985,11 @@ def run_module_3():
     NkA = 20
     k1dA = np.linspace(0.0, 2.0 * np.pi, NkA, endpoint=False)
     KXA, KYA = np.meshgrid(k1dA, k1dA, indexing="ij")
-    H5A = build_H5(KXA, KYA, 0.0)
+    H5A = build_H5_real(KXA, KYA, 0.0)
     T_AL = 0.008
     chi0_q, muA = compute_chi0_all_q(H5A, T=T_AL)
     idx_pi = NkA // 2
-    print(f"\n(3B) Full-BZ Bare RPA Stoner No-Go & 4-Channel AL Kernel (Nk={NkA}x{NkA}, T={T_AL*11604.5:.1f} K, mu={muA*1000:+.2f} meV):")
-    U_phys = None
+    print(f"\n(3B) Full-BZ Real-Orbital Bare RPA Stoner No-Go & 4-Channel AL Kernel (Nk={NkA}x{NkA}, T={T_AL*11604.5:.1f} K, mu={muA*1000:+.2f} meV):")
     for J_U in [0.0, 0.0945, 1.0 / 6.0, 0.25]:
         Gs1, Gc1 = kanamori_matrices(1.0, J_U)
         aS_all = np.array([[np.max(np.linalg.eigvals(Gs1 @ chi0_q[ix, iy]).real)
@@ -860,9 +1006,8 @@ def run_module_3():
         else:
             assert ratio < 1.0
         if abs(J_U - 0.0945) < 1e-6:
-            assert abs(ratio - 0.6047) < 0.01
+            assert abs(ratio - 0.5177) < 0.01
             assert aS_pipi / aS_pi0 > 1.30
-            U_phys = 0.90 / aS_max
 
     O1A = np.zeros((NkA, NkA, 5, 5), dtype=complex); O1A[..., 2, 2] = 1.0; O1A[..., 3, 3] = -1.0
     O2A = np.zeros((NkA, NkA, 5, 5), dtype=complex)
@@ -898,8 +1043,7 @@ def run_module_3():
         ev, evec = np.linalg.eigh(X_AL)
         vt = evec[:, np.argmax(ev)]
         if vt[0] + vt[2] < 0: vt = -vt
-        phi_M = vt[0] + vt[1]; phi_xy = vt[3]
-        rat_xy = abs(phi_xy) / (abs(phi_M) + 1e-12)
+        rat_xy = abs(vt[3]) / (abs(vt[0] + vt[1]) + 1e-12)
         print(f"  AL [{label:28s}]: aS(pi,0)/aS(pi,pi)={aS_all[idx_pi,0]/aS_all[idx_pi,idx_pi]:.3f} | "
               f"max_eig={np.max(ev):.2f} | evec={np.round(vt, 3)} | |Phi4/Phi_M|={rat_xy:.3f}")
         return aS_all[idx_pi, 0] / aS_all[idx_pi, idx_pi], rat_xy
@@ -909,33 +1053,43 @@ def run_module_3():
     assert st_z1 < 0.76 and st_z1 + 0.10 < st_os < 1.0
     assert rxy_os < 0.06 and rxy_os < 0.5 * rxy_z1
 
-    print(f"\n(3C) Converged Full-SOC + 100x100 Spin-Orbital RPA Uniform Susceptibility (Nk=96, kz={{0,pi}}, U={U_phys:.4f} eV):")
-    MxOp = 0.5 * Lx10 + Sx10
-    MyOp = 0.5 * Ly10 + Sy10
-    Gs_sig = sum(np.einsum("ab,dc->abcd", s, s) for s in [sx, sy, sz])
-    del_del = np.einsum("ab,dc->abcd", I2, I2)
+    # -------------------------------------------------------------------------
+    # 3C. Converged 3D Exact 2-Fe 20x20 Full-SOC + Spin/Orbital/Total RPA Audit
+    # -------------------------------------------------------------------------
+    # Experimental benchmarks explicitly distinguished (Reviewer Request 1):
+    #   (i) He et al. (PRB 97, 104107, 2018; Fig. 2a & Supplement Sec. IV):
+    #       total bulk VSM chi_a - chi_b ~ 7.5e-6 over avg ~ 12.25e-5 at 10 K => ~ +6%
+    #       (corroborated by Zhou et al. npj QM 5, 93, 2020 detwinned 77Se NMR K_b/K_a ~ 0.93 => ~ +7%).
+    #   (ii) Li et al. (PRX 10, 011034, 2020; Sec. III.C):
+    #       NMR-based spin-only estimate Delta chi_s / chi_s ~ +14% at ~10 K (assuming T-indep K_orb).
+    U_rpa, JU_rpa = 0.30, 0.0945
+    Nk2_conv = 64
+    kz_4 = [0.0, 0.5 * np.pi, np.pi, 1.5 * np.pi]
+    print(f"\n(3C) Exact 2-Fe 3D Full-SOC + Spin/Orbital/Total RPA (Nk2={Nk2_conv}x{Nk2_conv} [equiv 91x91 1-Fe], Nkz=4, U={U_rpa:.2f} eV, J/U={JU_rpa:.4f}):")
+    print("  Experimental benchmarks: He et al. (2018) bulk total Delta chi_tot/chi_tot ~ +6% at 10 K (chi_a > chi_b);")
+    print("                           Zhou et al. (2020) detwinned 77Se NMR ~ +7%; Li et al. (2020) NMR spin-only estimate ~ +14%.")
 
-    def eval_soc_rpa(Nk, kz_list, Phi_h, Phi_e, Phi_4=0.0, dExy=0.0, Phi_1=0.0, T_K=20.0,
-                     lam_z=0.020, lam_xy=0.020, U_hub=U_phys, J_U=0.0945, Z_orb=None, do_rpa=True):
+    vSx, vSy, vSz = (2.0 * Sx10).ravel(), (2.0 * Sy10).ravel(), (2.0 * Sz10).ravel()
+    vLx, vLy, vLz = Lx10.ravel(), Ly10.ravel(), Lz10.ravel()
+    vMx, vMy, vMz = vLx + vSx, vLy + vSy, vLz + vSz
+    perm20 = [10 * s + 5 * a + l for a in range(2) for s in range(2) for l in range(5)]
+    Gs_r, Gc_r = kanamori_matrices(U_rpa, JU_rpa)
+    Us_r = Gs_r.reshape(5, 5, 5, 5); Uc_r = (-Gc_r).reshape(5, 5, 5, 5)
+    V100_r = (0.5 * np.einsum("abcd,pqrs->apbqcrds", Gs_sig, Us_r)
+              - 0.5 * np.einsum("abcd,pqrs->apbqcrds", del_del, Uc_r)).reshape(100, 100)
+
+    def eval_2fe_rpa(Nk2, kz_list, Phi_h, Phi_e, Phi_4=0.0, dExy=0.0, Phi_1=0.0, T_K=20.0,
+                     lam_z=0.019, lam_xy=0.005, Z_orb=None):
         T = T_K / 11604.5
-        k1d = np.linspace(-np.pi, np.pi, Nk, endpoint=False)
-        KX, KY = np.meshgrid(k1d, k1d, indexing="ij")
-        sf = 0.5 * (np.cos(KX) + np.cos(KY))
-        df = 0.5 * (np.cos(KX) - np.cos(KY))
+        k1d = np.linspace(-np.pi, np.pi, Nk2, endpoint=False)
+        K1, K2 = np.meshgrid(k1d, k1d, indexing="ij")
+        KX = 0.5 * (K1 - K2); KY = 0.5 * (K1 + K2)
         evs_l, Uvs_l = [], []
         for kz in kz_list:
-            H5 = build_H5(KX, KY, kz)
-            if Phi_1 != 0.0: H5[..., 2, 2] += Phi_1; H5[..., 3, 3] -= Phi_1
-            if Phi_h != 0.0: H5[..., 2, 2] += Phi_h * sf; H5[..., 3, 3] -= Phi_h * sf
-            if Phi_e != 0.0: H5[..., 2, 2] += Phi_e * df; H5[..., 3, 3] += Phi_e * df
-            if Phi_4 != 0.0: H5[..., 0, 0] += Phi_4 * df
-            if dExy != 0.0: H5[..., 0, 0] += dExy
-            H10 = np.zeros((Nk, Nk, 10, 10), dtype=complex)
-            H10[..., :5, :5] = H5 + 0.5*lam_z*lz; H10[..., 5:, 5:] = H5 - 0.5*lam_z*lz
-            H10[..., :5, 5:] = 0.5*lam_xy*(lx - 1j*ly); H10[..., 5:, :5] = 0.5*lam_xy*(lx + 1j*ly)
-            ev, Uv = np.linalg.eigh(H10)
-            evs_l.append(ev.reshape(-1, 10))
-            Uvs_l.append(Uv.reshape(-1, 10, 10))
+            H20 = build_H20_real(KX, KY, kz, Phi_h, Phi_e, Phi_4, dExy, Phi_1, lam_z, lam_xy)
+            ev, Uv = np.linalg.eigh(H20)
+            evs_l.append(ev.reshape(-1, 20))
+            Uvs_l.append(Uv.reshape(-1, 20, 20))
         evals = np.concatenate(evs_l, axis=0)
         evecs = np.concatenate(Uvs_l, axis=0)
         ntot = evals.shape[0]
@@ -944,99 +1098,218 @@ def run_module_3():
         lo, hi = mu - 0.05, mu + 0.05
         for _ in range(36):
             mid = 0.5 * (lo + hi)
-            if np.mean(fermi(fe - mid, T)) * 10.0 < 6.0: lo = mid
+            if np.mean(fermi(fe - mid, T)) * 20.0 < 12.0: lo = mid
             else: hi = mid
         mu = 0.5 * (lo + hi)
 
-        sqZ = np.sqrt(np.concatenate([Z_orb, Z_orb])) if Z_orb is not None else np.ones(10)
-        SxZ = (sqZ[:, None] * Sx10) * sqZ[None, :]
-        SyZ = (sqZ[:, None] * Sy10) * sqZ[None, :]
-        cx = cy = mx = my = 0.0
-        c_ac_bd = np.zeros((100, 100), dtype=complex)
+        evecs_p = evecs[:, perm20, :]
+        if Z_orb is not None:
+            sqZ10 = np.sqrt(np.concatenate([Z_orb, Z_orb]))
+            evecs_p = evecs_p * np.concatenate([sqZ10, sqZ10])[None, :, None]
 
-        for b0 in range(0, ntot, 1024):
-            b1 = min(ntot, b0 + 1024)
+        # By Fe1 <-> Fe2 inversion symmetry (verified < 1e-15), chi0_BB = chi0_AA & chi0_BA = chi0_AB,
+        # so the 200x200 2-Fe RPA decouples exactly into symmetric uniform (A+B) and staggered (pi,pi) (A-B) 100x100 blocks!
+        cAA = np.zeros((100, 100), dtype=complex)
+        cAB = np.zeros((100, 100), dtype=complex)
+        for b0 in range(0, ntot, 512):
+            b1 = min(ntot, b0 + 512)
+            B = b1 - b0
             ek = evals[b0:b1] - mu
             fk = fermi(ek, T)
             de = ek[:, :, None] - ek[:, None, :]
             df_m = fk[:, :, None] - fk[:, None, :]
             sm = np.abs(de) < 1e-8
             W = np.where(sm, fk[:, :, None] * (1.0 - fk[:, :, None]) / T, -df_m / np.where(sm, 1.0, de))
-            Uv = evecs[b0:b1]
-            UH = np.swapaxes(Uv.conj(), -1, -2)
-            for idx_op, op in [(0, SxZ), (1, SyZ), (2, MxOp), (3, MyOp)]:
-                M = np.matmul(np.matmul(UH, op), Uv)
-                v = np.sum(W * (M.real**2 + M.imag**2))
-                if idx_op == 0: cx += v
-                elif idx_op == 1: cy += v
-                elif idx_op == 2: mx += v
-                else: my += v
-            if do_rpa:
-                Uc = Uv * sqZ[None, :, None]
-                B = b1 - b0
-                P = (Uc[:, :, None, :] * Uc[:, None, :, :].conj()).transpose(0, 3, 1, 2).reshape(B, 10, 100)
-                Q = np.matmul(W, P).reshape(B * 10, 100)
-                P2 = P.reshape(B * 10, 100)
-                c_ac_bd += Q.T @ P2.conj()
-        cx /= ntot; cy /= ntot; mx /= ntot; my /= ntot
-        dS = (cx - cy) / (0.5 * (cx + cy))
-        dM = (mx - my) / (0.5 * (mx + my))
-        if not do_rpa:
-            return dS, dM, None, None
-        c_ac_bd /= ntot
-        chi0_mat = c_ac_bd.reshape(10, 10, 10, 10).transpose(0, 2, 1, 3).reshape(100, 100)
-        Gs, Gc = kanamori_matrices(U_hub, J_U)
-        Us = Gs.reshape(5, 5, 5, 5); Uc_m = (-Gc).reshape(5, 5, 5, 5)
-        V_mat = (0.5 * np.einsum("abcd,pqrs->apbqcrds", Gs_sig, Us)
-                 - 0.5 * np.einsum("abcd,pqrs->apbqcrds", del_del, Uc_m)).reshape(100, 100)
-        M_p = V_mat @ chi0_mat
-        st0 = float(np.max(np.linalg.eigvals(M_p).real))
-        chi_rpa = chi0_mat @ np.linalg.inv(np.eye(100) - M_p)
-        vSx, vSy = Sx10.T.ravel(), Sy10.T.ravel()
-        cRx = float(np.real(vSx.conj() @ chi_rpa @ vSx))
-        cRy = float(np.real(vSy.conj() @ chi_rpa @ vSy))
-        return dS, dM, (cRx - cRy) / (0.5 * (cRx + cRy)), st0
+            Uv = evecs_p[b0:b1]
+            UA, UB = Uv[:, :10, :], Uv[:, 10:, :]
+            PAA = (UA[:, :, None, :] * UA[:, None, :, :].conj()).transpose(0, 3, 1, 2).reshape(B, 20, 100)
+            cAA += np.matmul(W, PAA).reshape(B * 20, 100).T @ PAA.reshape(B * 20, 100).conj()
+            PAB = (UA[:, :, None, :] * UB[:, None, :, :].conj()).transpose(0, 3, 1, 2).reshape(B, 20, 100)
+            cAB += np.matmul(W, PAB).reshape(B * 20, 100).T @ PAB.reshape(B * 20, 100).conj()
 
-    Z_s1 = np.array([0.2715, 0.9717, 0.4048, 0.9236, 0.5916]) ** 2
-    soc_cases = [
-        ("0. Tetragonal (C4 check)",          dict(Phi_h=0.0,   Phi_e=0.0)),
-        ("1. Pure ferro-orb +15 meV",         dict(Phi_h=0.0,   Phi_e=0.0,   Phi_1=0.015)),
-        ("2. Sign-rev (+15,-26) lam=20",      dict(Phi_h=0.015, Phi_e=-0.026)),
-        ("3. Sign-rev Rhodes SOC (19,5)",     dict(Phi_h=0.015, Phi_e=-0.026, lam_z=0.019, lam_xy=0.005)),
-        ("4a. Sign-rev + Phi4=6 meV",         dict(Phi_h=0.015, Phi_e=-0.026, Phi_4=0.006, dExy=0.006*40/45)),
-        ("4b. Sign-rev + Phi4=7 meV",         dict(Phi_h=0.015, Phi_e=-0.026, Phi_4=0.007, dExy=0.007*40/45)),
-        ("4c. Sign-rev + Phi4=10 meV (dExy=0)",dict(Phi_h=0.015, Phi_e=-0.026, Phi_4=0.010, dExy=0.0)),
-        ("4d. Sign-rev + Phi4=20 meV",        dict(Phi_h=0.015, Phi_e=-0.026, Phi_4=0.020, dExy=0.020*40/45)),
-        ("5. Sign-rev + Phi4=45 meV (Rhodes)",dict(Phi_h=0.015, Phi_e=-0.026, Phi_4=0.045, dExy=0.040)),
-        ("6. Sign-rev + OS Z_set1 (U=0.45)",  dict(Phi_h=0.015, Phi_e=-0.026, U_hub=0.45, Z_orb=Z_s1)),
+        chi0_AA = (cAA / ntot).reshape(10, 10, 10, 10).transpose(0, 2, 1, 3).reshape(100, 100)
+        chi0_AB = (cAB / ntot).reshape(10, 10, 10, 10).transpose(0, 2, 1, 3).reshape(100, 100)
+        chi0_plus = chi0_AA + chi0_AB
+        chi0_minus = chi0_AA - chi0_AB
+
+        def ext(mat):
+            sx_ = float(np.real(vSx.conj() @ mat @ vSx)); sy_ = float(np.real(vSy.conj() @ mat @ vSy))
+            lx_ = float(np.real(vLx.conj() @ mat @ vLx)); ly_ = float(np.real(vLy.conj() @ mat @ vLy))
+            mx_ = float(np.real(vMx.conj() @ mat @ vMx)); my_ = float(np.real(vMy.conj() @ mat @ vMy))
+            mz_ = float(np.real(vMz.conj() @ mat @ vMz))
+            return dict(Sx=sx_, Sy=sy_, Lx=lx_, Ly=ly_, Mix_x=mx_-sx_-lx_, Mix_y=my_-sy_-ly_,
+                        Tot_x=mx_, Tot_y=my_, Tot_z=mz_,
+                        dS=(sx_-sy_)/(0.5*(sx_+sy_)), dL=(lx_-ly_)/(0.5*(lx_+ly_)), dT=(mx_-my_)/(0.5*(mx_+my_)))
+
+        bare = ext(chi0_plus)
+        st_q0 = float(np.max(np.linalg.eigvals(V100_r @ chi0_plus).real))
+        st_pipi = float(np.max(np.linalg.eigvals(V100_r @ chi0_minus).real))
+        chi_rpa = chi0_plus @ np.linalg.inv(np.eye(100) - V100_r @ chi0_plus)
+        return bare, ext(chi_rpa), st_q0, st_pipi
+
+    Z_zhou1 = np.array([1.0, 1.0, 0.95, 1.05, 1.0])
+    Z_zhou2 = np.array([0.20, 1.0, 0.95, 1.05, 1.0])
+    Z_kreisel = np.array([0.2715, 0.9717, 0.4048, 0.9236, 0.5916]) ** 2
+
+    cases_3c = [
+        ("0. Tetragonal (C4 & easy-plane check)",     dict(Phi_h=0.0,   Phi_e=0.0,   lam_z=0.020, lam_xy=0.020)),
+        ("1. Pure ferro-orb +15 meV, lam=20",         dict(Phi_h=0.0,   Phi_e=0.0,   Phi_1=0.015, lam_z=0.020, lam_xy=0.020)),
+        ("2. Scen A: Sign-rev (+15,-26), lam=(19,5)", dict(Phi_h=0.015, Phi_e=-0.026, lam_z=0.019, lam_xy=0.005)),
+        ("3. Scen A: Sign-rev (+15,-26), lam=(20,20)",dict(Phi_h=0.015, Phi_e=-0.026, lam_z=0.020, lam_xy=0.020)),
+        ("4. Scen B: +Phi4=45,dExy=40, lam=(19,5)",   dict(Phi_h=0.015, Phi_e=-0.026, Phi_4=0.045, dExy=0.040, lam_z=0.019, lam_xy=0.005)),
+        ("5. Scen B: +Phi4=45,dExy=40, lam=(20,20)",  dict(Phi_h=0.015, Phi_e=-0.026, Phi_4=0.045, dExy=0.040, lam_z=0.020, lam_xy=0.020)),
+        ("6. Scen A + Zhou dZ=-0.05 (Zxz=0.95,1.05)", dict(Phi_h=0.015, Phi_e=-0.026, lam_z=0.019, lam_xy=0.005, Z_orb=Z_zhou1)),
+        ("7. Scen A + Zhou dZ=-0.05, Zxy=0.20",       dict(Phi_h=0.015, Phi_e=-0.026, lam_z=0.019, lam_xy=0.005, Z_orb=Z_zhou2)),
+        ("8. Scen A + Kreisel Z_set1 (Zyz/Zxz=5.2)",  dict(Phi_h=0.015, Phi_e=-0.026, lam_z=0.019, lam_xy=0.005, Z_orb=Z_kreisel)),
     ]
-    soc_out = {}
-    for lbl, kw in soc_cases:
-        dS, dM, dSr, st0 = eval_soc_rpa(96, [0.0, np.pi], **kw)
-        soc_out[lbl] = (dS, dM, dSr, st0)
-        m_str = f"{dM*100:+6.2f}%" if kw.get("Z_orb") is None else "   N/A "
-        print(f"  {lbl:36s}: bare dS={dS*100:+6.2f}%, bare dM={m_str}, RPA dS={dSr*100:+6.2f}% (st0={st0:.3f})")
+    out_3c = {}
+    for lbl, kw in cases_3c:
+        bare, rpa, st0, stp = eval_2fe_rpa(Nk2_conv, kz_4, T_K=20.0, **kw)
+        out_3c[lbl] = (bare, rpa, st0, stp)
+        print(f"  {lbl:44s}: bare(dS={bare['dS']*100:+5.2f}%, dL={bare['dL']*100:+6.2f}%, dT={bare['dT']*100:+6.2f}%) | "
+              f"RPA(dS={rpa['dS']*100:+5.2f}%, dL={rpa['dL']*100:+6.2f}%, dT={rpa['dT']*100:+6.2f}%) [st0={st0:.3f},pipi={stp:.3f}]")
 
-    assert abs(soc_out["0. Tetragonal (C4 check)"][0]) < 1e-12
-    assert abs(soc_out["0. Tetragonal (C4 check)"][2]) < 1e-12
-    assert abs(soc_out["1. Pure ferro-orb +15 meV"][2]) < 0.02
-    assert abs(soc_out["2. Sign-rev (+15,-26) lam=20"][2]) < 0.025
-    assert soc_out["2. Sign-rev (+15,-26) lam=20"][1] < -0.04
-    assert abs(soc_out["3. Sign-rev Rhodes SOC (19,5)"][2]) < 0.002
-    assert soc_out["4a. Sign-rev + Phi4=6 meV"][2] < 0.0 and soc_out["4b. Sign-rev + Phi4=7 meV"][0] < 0.0
-    assert soc_out["4c. Sign-rev + Phi4=10 meV (dExy=0)"][2] < -0.004
-    assert soc_out["4d. Sign-rev + Phi4=20 meV"][2] < -0.02
-    assert soc_out["5. Sign-rev + Phi4=45 meV (Rhodes)"][2] < -0.04
-    assert abs(soc_out["6. Sign-rev + OS Z_set1 (U=0.45)"][2]) < 0.005
+    # Assert exact symmetries & core reconciled physics:
+    b0, r0, _, _ = out_3c["0. Tetragonal (C4 & easy-plane check)"]
+    assert abs(b0["dS"]) < 1e-12 and abs(b0["dL"]) < 1e-12 and abs(r0["dT"]) < 1e-12
+    assert r0["Tot_x"] > 2.0 * r0["Tot_z"]  # Easy-plane chi_xx = chi_yy > chi_zz
+    # Ferro-orbital and coherent Scenario A (Phi4=0) BOTH give wrong sign (chi_a < chi_b) on total & orbital:
+    assert out_3c["1. Pure ferro-orb +15 meV, lam=20"][1]["dT"] < 0.0
+    assert out_3c["2. Scen A: Sign-rev (+15,-26), lam=(19,5)"][1]["dT"] < -0.02
+    assert out_3c["3. Scen A: Sign-rev (+15,-26), lam=(20,20)"][1]["dT"] < -0.03
+    # Scenario B (Phi4=45, dExy=40, Rhodes SOC) reproduces RIGHT SIGN, orbital dominance & He2018 ~6% bulk magnitude,
+    # while pure spin remains < 1% (29x below Li2020's +14% spin estimate at 20 K; 67x at 10 K)!
+    b4, r4, _, _ = out_3c["4. Scen B: +Phi4=45,dExy=40, lam=(19,5)"]
+    assert 0.045 < b4["dT"] < 0.060 and 0.060 < r4["dT"] < 0.080
+    assert r4["dL"] > 0.055 and abs(r4["dS"]) < 0.01
+    # Zhou small dZ=-0.05 flips Scenario A positive; Kreisel Z_set1 wildly overshoots (>80%):
+    assert out_3c["6. Scen A + Zhou dZ=-0.05 (Zxz=0.95,1.05)"][1]["dT"] > 0.01
+    assert out_3c["7. Scen A + Zhou dZ=-0.05, Zxy=0.20"][1]["dT"] > 0.06
+    assert out_3c["8. Scen A + Kreisel Z_set1 (Zyz/Zxz=5.2)"][1]["dT"] > 0.80 and abs(out_3c["8. Scen A + Kreisel Z_set1 (Zyz/Zxz=5.2)"][1]["dS"]) < 0.005
 
-    print("\n  Temperature dependence of bare dS/S & dM/M (Nk=96, kz={0,pi}, mean-field Phi(T)=Phi0*sqrt(1-T/Ts)):")
-    t_vals = {}
+    # Phi_4 lower-threshold sweep (replacing the withdrawn Rev-1 upper bound!):
+    print("\n  Lower-threshold crossover in Phi_4 (Nk2=64, Nkz=4, T=20 K, Rhodes SOC lam=(19,5)):")
+    p4_prop = {0.0: out_3c["2. Scen A: Sign-rev (+15,-26), lam=(19,5)"],
+               0.045: out_3c["4. Scen B: +Phi4=45,dExy=40, lam=(19,5)"]}
+    for p4 in [0.010, 0.020, 0.025, 0.030, 0.035]:
+        p4_prop[p4] = eval_2fe_rpa(Nk2_conv, kz_4, 0.015, -0.026, p4, p4 * 40.0 / 45.0, T_K=20.0, lam_z=0.019, lam_xy=0.005)
+    for p4 in sorted(p4_prop):
+        b, r, _, _ = p4_prop[p4]
+        print(f"    prop dExy | Phi4={p4*1000:4.1f}, dExy={p4*40/45*1000:4.1f} meV: "
+              f"bare dT={b['dT']*100:+5.2f}% | RPA dS={r['dS']*100:+5.2f}%, dL={r['dL']*100:+5.2f}%, dT={r['dT']*100:+5.2f}%")
+    assert p4_prop[0.020][1]["dT"] < -0.005 and abs(p4_prop[0.025][1]["dT"]) < 0.003 and p4_prop[0.030][1]["dT"] > 0.005
+
+    p4_noH = {0.0: out_3c["2. Scen A: Sign-rev (+15,-26), lam=(19,5)"]}
+    for p4 in [0.030, 0.045, 0.055]:
+        p4_noH[p4] = eval_2fe_rpa(Nk2_conv, kz_4, 0.015, -0.026, p4, 0.0, T_K=20.0, lam_z=0.019, lam_xy=0.005)
+    for p4 in sorted(p4_noH):
+        b, r, _, _ = p4_noH[p4]
+        print(f"    dExy=0    | Phi4={p4*1000:4.1f}, dExy= 0.0 meV: "
+              f"bare dT={b['dT']*100:+5.2f}% | RPA dS={r['dS']*100:+5.2f}%, dL={r['dL']*100:+5.2f}%, dT={r['dT']*100:+5.2f}%")
+    assert p4_noH[0.030][1]["dT"] < -0.01 and p4_noH[0.045][1]["dT"] < 0.002 and p4_noH[0.055][1]["dT"] > 0.02
+
+    # Mean-field T-dependence Phi(T) = Phi(0)*sqrt(1 - T/Ts) with RPA for Scenario B & Scenario A:
+    print("\n  Mean-field T-dependence with RPA (Nk2=64, Nkz=4, lam=(19,5), U=0.30 eV, J/U=0.0945):")
+    t_B = {}
     for T_K in [10.0, 20.0, 40.0, 60.0, 80.0, 95.0]:
         fac = np.sqrt(max(0.0, 1.0 - T_K / 90.0))
-        dS, dM, _, _ = eval_soc_rpa(96, [0.0, np.pi], 0.015 * fac, -0.026 * fac, T_K=T_K, do_rpa=False)
-        t_vals[T_K] = (dS, dM)
-        print(f"    T={T_K:4.0f} K (Phi/Phi0={fac:.3f}): bare dS/S={dS*100:+6.2f}%, bare dM/M={dM*100:+6.2f}%")
-    assert t_vals[10.0][0] < 0.0 < t_vals[60.0][0] and t_vals[10.0][1] < -0.05
+        b, r, _, _ = eval_2fe_rpa(Nk2_conv, kz_4, 0.015*fac, -0.026*fac, 0.045*fac, 0.040*fac, T_K=T_K, lam_z=0.019, lam_xy=0.005)
+        t_B[T_K] = (b, r)
+        print(f"    Scen B T={T_K:4.0f} K: RPA Sx={r['Sx']:4.2f}({r['dS']*100:+5.2f}%), "
+              f"Lx={r['Lx']:5.2f}({r['dL']*100:+5.2f}%), Tot={r['Tot_x']:5.2f}({r['dT']*100:+5.2f}%) [bare dT={b['dT']*100:+5.2f}%]")
+    t_A = {95.0: t_B[95.0]}
+    for T_K in [10.0, 60.0]:
+        fac = np.sqrt(max(0.0, 1.0 - T_K / 90.0))
+        b, r, _, _ = eval_2fe_rpa(Nk2_conv, kz_4, 0.015*fac, -0.026*fac, 0.0, 0.0, T_K=T_K, lam_z=0.019, lam_xy=0.005)
+        t_A[T_K] = (b, r)
+        print(f"    Scen A T={T_K:4.0f} K: RPA Sx={r['Sx']:4.2f}({r['dS']*100:+5.2f}%), "
+              f"Lx={r['Lx']:5.2f}({r['dL']*100:+5.2f}%), Tot={r['Tot_x']:5.2f}({r['dT']*100:+5.2f}%) [bare dT={b['dT']*100:+5.2f}%]")
+    # Assert monotonic positive growth of Scenario B to ~+6.3% at 10 K + Lifshitz drop in chi_spin,
+    # contrasted with monotonic negative Scenario A (-2.7% at 10 K):
+    assert t_B[10.0][1]["dT"] > t_B[20.0][1]["dT"] > t_B[40.0][1]["dT"] > t_B[60.0][1]["dT"] > t_B[80.0][1]["dT"] > 0.0
+    assert 0.055 < t_B[10.0][1]["dT"] < 0.070 and abs(t_B[10.0][1]["dS"]) < 0.005
+    assert t_B[95.0][1]["Sx"] > 1.7 * t_B[10.0][1]["Sx"]  # Lifshitz-transition drop in chi_spin
+    assert t_A[10.0][1]["dT"] < -0.02
+
+    # -------------------------------------------------------------------------
+    # 3D. Direct Pocket-Resolved Cross-Check on Botzel & Eremin (arXiv:2205.07718)
+    #     3-Orbital Low-Energy Model (Gamma vs M Van Vleck Mechanism)
+    # -------------------------------------------------------------------------
+    print("\n(3D) Direct Pocket-Resolved Cross-Check on Botzel & Eremin (arXiv:2205.07718) 3-Orbital Model (T=10 K, bare):")
+    lx3 = np.array([[0, 0, 1j], [0, 0, 0], [-1j, 0, 0]], dtype=complex)
+    ly3 = np.array([[0, 0, 0], [0, 0, -1j], [0, 1j, 0]], dtype=complex)
+    lz3 = np.array([[0, -1j, 0], [1j, 0, 0], [0, 0, 0]], dtype=complex)
+    I3 = np.eye(3, dtype=complex)
+    # Real-orbital M-point L_x, L_y in basis [0: yz^X, 1: xy^X, 2: xz^Y, 3: xy^Y] (Rhodes SI Eqs. 45-46:
+    # <xy|lx|xz> = -i, <xy|ly|yz> = +i), preserving exact real-orbital TRS T H8(-k) T^-1 = H8(k):
+    Lx4 = np.zeros((4, 4), dtype=complex); Lx4[1, 2] = -1j; Lx4[2, 1] = 1j
+    Ly4 = np.zeros((4, 4), dtype=complex); Ly4[0, 3] = -1j; Ly4[3, 0] = 1j
+
+    def eval_botzel_3orb(Phi_h, Phi_e, Phi_xy, dExy, T_K=10.0, lam1=0.023, lam2=0.004, k_cut=0.45, Nk=80):
+        T = T_K / 11604.5
+        ks = np.linspace(-k_cut, k_cut, Nk)
+        KX, KY = np.meshgrid(ks, ks, indexing="ij")
+        m = (KX**2 + KY**2) <= k_cut**2
+        kx, ky = KX[m], KY[m]; k2 = kx**2 + ky**2
+        wt = (2.0 * k_cut / Nk) ** 2 / ((2.0 * np.pi / 3.77) ** 2)
+        H3 = np.zeros((len(kx), 3, 3), dtype=complex)
+        H3[:, 0, 0] = 0.025 - 2.841*k2 - 0.5*2.8013*(kx**2 - ky**2) + Phi_h
+        H3[:, 1, 1] = 0.025 - 2.841*k2 - 0.5*2.8013*(ky**2 - kx**2) - Phi_h
+        H3[:, 0, 1] = 2.8013*kx*ky; H3[:, 1, 0] = 2.8013*kx*ky
+        H3[:, 2, 2] = -0.045 - 0.20*k2
+        H6 = np.zeros((len(kx), 6, 6), dtype=complex)
+        H6[:, :3, :3] = H3 + 0.5*lam1*lz3; H6[:, 3:, 3:] = H3 - 0.5*lam1*lz3
+        H6[:, :3, 3:] = 0.5*lam2*(lx3 - 1j*ly3); H6[:, 3:, :3] = 0.5*lam2*(lx3 + 1j*ly3)
+        evG, UG = np.linalg.eigh(H6)
+
+        vX = np.sqrt(2)*(-0.2196)*ky + (-0.80027/np.sqrt(2))*(ky**3 + 3*ky*kx**2) - (-0.06806/np.sqrt(2))*ky*(kx**2 - ky**2)
+        vY = np.sqrt(2)*(-0.2196)*kx + (-0.80027/np.sqrt(2))*(kx**3 + 3*kx*ky**2) + (-0.06806/np.sqrt(2))*kx*(kx**2 - ky**2)
+        H4 = np.zeros((len(kx), 4, 4), dtype=complex)
+        H4[:, 0, 0] = -0.0306 + 0.00454*k2 - 0.5*0.44064*(kx**2 - ky**2) - Phi_e
+        H4[:, 1, 1] = -0.0486 + 0.60264*k2 - 0.5*(-1.3057)*(kx**2 - ky**2) - Phi_xy + dExy
+        H4[:, 0, 1] = -1j*vX; H4[:, 1, 0] = 1j*vX
+        H4[:, 2, 2] = -0.0306 + 0.00454*k2 + 0.5*0.44064*(kx**2 - ky**2) + Phi_e
+        H4[:, 3, 3] = -0.0486 + 0.60264*k2 + 0.5*(-1.3057)*(kx**2 - ky**2) + Phi_xy + dExy
+        H4[:, 2, 3] = -1j*vY; H4[:, 3, 2] = 1j*vY
+        H8 = np.zeros((len(kx), 8, 8), dtype=complex)
+        H8[:, :4, :4] = H4; H8[:, 4:, 4:] = H4
+        H8[:, :4, 4:] = 0.5*lam2*(Lx4 - 1j*Ly4); H8[:, 4:, :4] = 0.5*lam2*(Lx4 + 1j*Ly4)
+        # Verify exact real-orbital TRS and Kramers degeneracy of H8:
+        T8 = np.kron(1j * sy, np.eye(4))
+        idx_k0 = len(kx) // 3
+        k0x, k0y = kx[idx_k0], ky[idx_k0]
+        k0m = int(np.argmin((kx + k0x)**2 + (ky + k0y)**2))
+        assert np.max(np.abs(T8 @ H8[k0m].conj() @ T8.conj().T - H8[idx_k0])) < 1e-14
+        evM, UM = np.linalg.eigh(H8)
+        assert np.max(np.abs(evM[:, 0::2] - evM[:, 1::2])) < 1e-14
+
+        def cb(ev, U, Sx, Sy, Lx, Ly):
+            fk = fermi(ev, T)
+            de = ev[:, :, None] - ev[:, None, :]; df = fk[:, :, None] - fk[:, None, :]
+            sm = np.abs(de) < 1e-8
+            W = np.where(sm, fk[:, :, None]*(1-fk[:, :, None])/T, -df/np.where(sm, 1.0, de))
+            UH = np.swapaxes(U.conj(), -1, -2)
+            return {nm: float(np.sum(W * np.abs(np.matmul(np.matmul(UH, op), U))**2) * wt)
+                    for nm, op in [("Sx", 2*Sx), ("Sy", 2*Sy), ("Lx", Lx), ("Ly", Ly), ("Mx", Lx+2*Sx), ("My", Ly+2*Sy)]}
+
+        cG = cb(evG, UG, 0.5*np.kron(sx, I3), 0.5*np.kron(sy, I3), np.kron(I2, lx3), np.kron(I2, ly3))
+        cM = cb(evM, UM, 0.5*np.kron(sx, np.eye(4)), 0.5*np.kron(sy, np.eye(4)), np.kron(I2, Lx4), np.kron(I2, Ly4))
+        return cG, cM
+
+    be_A = eval_botzel_3orb(0.015, -0.026, 0.0, 0.0)
+    be_B = eval_botzel_3orb(0.015, -0.026, 0.045, 0.040)
+    for tag, (cG, cM) in [("Scen A (Phi_xy=0)", be_A), ("Scen B (Phi_xy=45, dExy=40)", be_B)]:
+        tot = {k: cG[k] + cM[k] for k in cG}
+        dS = (tot["Sx"] - tot["Sy"]) / (0.5 * (tot["Sx"] + tot["Sy"])) * 100
+        dL = (tot["Lx"] - tot["Ly"]) / (0.5 * (tot["Lx"] + tot["Ly"])) * 100
+        dM = (tot["Mx"] - tot["My"]) / (0.5 * (tot["Mx"] + tot["My"])) * 100
+        print(f"  {tag:28s}: dL_Gamma={cG['Lx']-cG['Ly']:+.3f}, dL_M={cM['Lx']-cM['Ly']:+.3f} => "
+              f"dS={dS:+5.2f}%, dL={dL:+6.2f}%, dTot={dM:+6.2f}%")
+    # Verify exact Gamma (+0.78) vs M (-1.97 -> -0.65) cancellation mechanism:
+    assert (be_A[0]["Lx"] - be_A[0]["Ly"]) > 0.5 and (be_A[1]["Lx"] - be_A[1]["Ly"]) < -1.5
+    assert (be_A[0]["Mx"] + be_A[1]["Mx"]) < (be_A[0]["My"] + be_A[1]["My"])  # Scen A negative!
+    assert (be_B[0]["Lx"] + be_B[1]["Lx"]) > (be_B[0]["Ly"] + be_B[1]["Ly"])  # Scen B positive orbital!
+    assert (be_B[0]["Mx"] + be_B[1]["Mx"]) > (be_B[0]["My"] + be_B[1]["My"])  # Scen B positive total!
     print(f"  [PASS] Module 3 verified in {time.time()-t0:.2f} s.\n")
 
 

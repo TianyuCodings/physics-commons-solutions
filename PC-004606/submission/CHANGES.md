@@ -1,88 +1,69 @@
-# Revision Summary for PC-004606 (Issue #11784)
+# Revision Summary for PC-004606 (Issue #11784 — Revision Round 2)
 
-This document details how each of the three reviewer requests on issue #11784 has been addressed in the revised [`SOLUTION.md`](file:///workspace/submission/PC-004606/SOLUTION.md) and [`verify.py`](file:///workspace/submission/PC-004606/verify.py). Every updated number below is reproduced directly by running `python3 /workspace/submission/PC-004606/verify.py` (exit code `0`, runtime `148.1s`).
+This document details how each of the two reviewer requests in **Revision Round 2** on issue #11784 has been investigated and addressed in the revised [`SOLUTION.md`](SOLUTION.md), [`verify.py`](verify.py), and companion script [`run_extended_scans.py`](run_extended_scans.py). All primary results are reproduced directly by running `python3 verify.py` (exit code `0`, runtime `93.8s`, `workers=10`, zero network).
+
+*(For historical context, Revision Round 1 previously addressed: (1) removing the undocumented rate-2 isotropic pressure relaxation at line 959 and fixing per-cell clipping in `hf_step` for machine-precision energy conservation; (2) defining $k_{\parallel,\mathrm{eff}} = 2k_0$, replacing ad-hoc subgrid constants `3.5, 0.25, 0.30, 0.50` with derived RSC15/KSS14/MSK16 expressions verified against full-Stix Vlasov, and qualifying "zero free parameters" to "zero per-run retuned parameters"; and (3) correcting the rank-3 unmagnetized heat-flux uniqueness claim for the 4D purely transverse kernel and fixing the unnormalized cyclic sum.)*
 
 ---
 
-## Request 1: Undocumented Isotropic Pressure Relaxation (Previous `verify.py` Line 959) & Trace-Preserving Scattering
+## Round-2 Request 1: 3D Dynamo Seed-to-Seed Scatter, Grid-Resolution Dependence ($N=12, 16, 20$), & Withdrawal of Overclaimed Quantitative Agreement
 
 ### Reviewer concern
-Previous `verify.py` line 959 (`pnew = p0_s + np.exp(-2.0*dts)*(p - p0_s)`) relaxed each species' isotropic pressure back to $p_{0,s}$ at rate $2$, contradicting the trace-preserving description of $\mathsf{C}_s[\mathsf{P}_s]$ in `SOLUTION.md`. Removing only this line in the reviewer's rerun lowered $\beta_{\mathrm{sat}}^{-1}/M_0^2$ from `0.36–0.64` to `~0.21–0.33` and shifted the ion–electron mirror/firehose/stable fractions from `61/20/19%` to `~58/39/3%`.
+> "Please test the 3D dynamo results (Result 4, `verify.py` Section 6) over several random seeds and grid resolutions and report means and scatter, or withdraw the quantitative ranges and kinetic-agreement claims. In reruns changing only the seed, the ion-electron `gamma_B L/U` ranged from 0.68 to 5.96 and `E_B/E_K` from 0.76 to 5.06, and `N=16` and `N=20` runs also differ strongly from `N=12` (the forcing history changes with N too)."
 
-### Resolution
-1. **Removed line 959 completely from `micro_step`:** The scattering operator $\mathsf{C}_s[\mathsf{P}_s] = -\nu_{\mathrm{eff},s}(\mathsf{P}_s - p_s\mathsf{I})$ is now strictly trace-preserving (`pnew = p`), verified to machine precision (`max|dE_mic| <= 1.8e-15` per step across all Section 6A runs).
-2. **Additional conservation bug caught and fixed (`hf_step`):** In the previous code, independent per-cell clipping (`np.clip(raw_dpp, -0.25*pp, 0.25*pp)` and `np.clip(raw_dpr, -0.25*pr, 0.25*pr)`) broke periodic-box thermal-energy conservation of the magnetized 3+1 SHD heat flux in the ion–electron run (`max|dE_hf| = 7.1e-3` per step in the line-959-only ablation, causing $p_e$ to drop spuriously from $0.50$ to $0.31$). Replacing per-cell clipping with a single global scalar CFL scaling factor $s_{\mathrm{lim}} = \min(1, 0.25/\max_{\mathbf{x}}(|\Delta p_\parallel^{\mathrm{raw}}|/p_\parallel, |\Delta p_\perp^{\mathrm{raw}}|/p_\perp))$ restores exact thermal-energy conservation (`max|dE_hf| <= 1.8e-15`), yielding physical viscous heating of both species ($p_i = 1.22$, $p_e = 0.59$ at $m_i/m_e=100$).
-3. **Diagnostic temperature normalization fixed & both saturation metrics reported:** In previous `verify.py` lines 1004–1006, $\rho_s(t)$, $\mathrm{Re}_{\parallel,i}(t)$, and $M_0^2 = U_{\mathrm{rms}}^2 / c_{s0}^2$ used the initial pressure $p_{0,s}=0.5$ rather than the heated pressure $p_s(t)$. We updated $\rho_s(t)$ and $\mathrm{Re}_{\parallel,i}(t)$ to use instantaneous $v_{\mathrm{th},s}(t) = \sqrt{2 p_s(t)/m_s}$, and report **both** $\beta_{\mathrm{sat}}^{-1}/M_0^2$ (initial-temperature normalization, directly comparable to the previous submission and reviewer rerun) and $\beta_{\mathrm{sat}}^{-1}/M_{\mathrm{sat}}^2 \approx \frac{1}{2}E_B/E_K$ (instantaneous-temperature normalization).
-4. **Physical explanation & separation of pure trace-preserving vs. explicit cooling-sink runs:**
-   - Without an artificial thermostat, driven turbulent dynamo flows undergo genuine irreversible viscous heating ($-\sum_s \mathbf{\Pi}_s:\nabla\mathbf{u}_s > 0$, Squire et al. 2023 Eq. 2.13), raising total thermal pressure $P_t = \langle p_i + p_e \rangle$ from $1.00$ to $1.76\text{--}3.11$.
-   - This heating raises saturated $\beta$ ($\beta_{\mathrm{sat}} \approx 210$ in the $m_i/m_e=100$ run vs. $\approx 48$ with external cooling), which (a) lowers $\beta_{\mathrm{sat}}^{-1}/M_0^2$ while genuine kinetic–magnetic equipartition $E_B/E_K \in [0.81, 1.45]$ ($\beta_{\mathrm{sat}}^{-1}/M_{\mathrm{sat}}^2 \in [0.41, 0.72]$) is maintained, and (b) narrows the stable anisotropy gap $[-2/\beta_\parallel, +1/\beta_\perp]$, shifting the $m_i/m_e=100$ mirror/firehose/stable fractions to `64/33/4%` (revised trace-preserving model) and `58/39/3%` (exact line-959-only ablation).
-   - Section 6A reports the **pure trace-preserving, uncooled** dynamo as the primary result; Section 6B separately reports (i) an explicitly separated isotropic cooling-sink diagnostic ($\gamma_{\mathrm{cool}}=2$, clearly outside $\mathsf{C}_s[\mathsf{P}_s]$) showing that holding $\beta_{\mathrm{sat}} \approx 48$ recovers `63/20/17%` (near St-Onge & Kunz 2018's `54/27/19%` at $\beta_{\mathrm{sat}} \approx 50$), and (ii) the exact line-959-only ablation quantitatively reproducing the reviewer's rerun.
+### Root-Cause Diagnosis & Numerical Fixes
+1. **Reproduced the reviewer's legacy scatter (`verify.py` Section 6C):** Rerunning the legacy Strang-split + $N$-coupled-RNG solver across seeds reproduces the scatter observed by the reviewer: for ion–electron ($m_i/m_e=100, N=12$), `seed=1` yields `g_raw*L/U = +5.96`, `E_B/E_K(6pt) = 5.06`; `seed=7` yields `+0.68`, `0.76`; `seed=42` yields `+1.01`, `0.81`; and `N=16, seed=42` jumps to `+2.73`, `2.87` with `b_max` dropping from `4.81e-3` to `3.85e-3`.
+2. **Identified and fixed two genuine numerical bugs in the legacy 3D solver:**
+   - **Bug A ($N$-coupled RNG & adaptive-$\Delta t$ forcing drift):** Previously, `B = rng.normal(0, 1, (3, N, N, N))` consumed $3N^3$ random numbers before drawing `fp`, and `fp` was updated at every adaptive timestep $\Delta t \propto N^{-2}$, so changing $N$ scrambled both $\mathbf{B}_0(\mathbf{x})$ and the entire forcing trajectory $\mathbf{f}(\mathbf{x}, t)$. **Fix:** Generate $\mathbf{B}_0$ in canonical low-$k$ Fourier mode order ($0.5 \le |\mathbf{n}| \le 3.5$) with a dedicated `rng_B`, and precompute the continuous-time OU forcing $\mathbf{f}(\mathbf{x}, t)$ on a fixed $\Delta t_f = 0.04$ grid with a dedicated `rng_f`, ensuring the identical physical initial condition and driving across all $N$.
+   - **Bug B ($\Omega_e\Delta t \gg 1$ operator-splitting error in Strang-split `rotP`):** In the ion–electron ($m_i/m_e=100$) run, $|\Omega_e|\Delta t \approx 6\text{--}15 \gg 1$ at $N=12$. Splitting Lorentz gyration (`rotP`) outside explicit RK2 let unrotated non-gyrotropic electron pressure perturbations grow $\sim |\Omega_e|\Delta t$ times too large inside `rhs` and feed spurious $\mathcal{O}(\Delta t)$ error into $\nabla\times(m_i\nabla\cdot\mathsf{P}_e/e)$. Because $\Delta t \propto N^{-2}$, this caused a spurious $3\text{--}5\times$ monotonic drop in $B_{\mathrm{sat}}^2$ from $N=12$ to $N=20$ (confirmed by a $4\times$ timestep cut at fixed $N=12$ dropping $B^2(16)$ from $8.56\times 10^{-3}$ to $3.21\times 10^{-3}$). **Fix:** Replace external `rotP` with an **Asymptotic-Preserving (AP) IMEX** implicit Lorentz gyration $(\mathcal{I} - \Delta t\,\Omega_s\mathcal{G}_{\hat{\mathbf{b}}}^{(2)})^{-1}$ inside both RK2 stages using the closed-form 3-eigenspace resolvent already derived in Derivation Sec. 5 (strictly trace-preserving to $\le 5.0\times 10^{-17}$ across both stages, stiff inversion residual $\le 5.84\times 10^{-13}$ at $|\Omega\Delta t|=285$).
+3. **Identified why seed-to-seed scatter remains large in 3D ion–electron runs (and narrowed claims accordingly):**
+   - Averaging saturated diagnostics over the final third of the run ($t \ge 2T/3$) rather than just 6 snapshots ($3.2$ time units $< \tau_f = 4.0$) eliminates artificial spikes in $E_B/E_K$ when a forcing gust drops near $t=T$.
+   - However, in the ion–electron ($m_i/m_e=100$) run, the early pressure-tensor-battery/Weibel term ($\nabla\times[(m_i\nabla\cdot\mathsf{P}_e - m_e\nabla\cdot\mathsf{P}_i)/e]$) boosts $B^2$ by $\sim 500\times$ in $t < 2$, while subsequent inductive growth spans only $\sim 2.4$ eddy turnovers at low $\mathrm{Re}_{\parallel,i} < 0.1$. Consequently, `g_raw*L/U` mixes the fast battery jump with slow inductive stretching and scatters across **`[0.70, 8.72]`** at $N=12$ (and `10.80` at $N=20, s=42$), and even the stage-separated post-electron-magnetization growth rate `g_ind*L/U` retains substantial scatter (`0.96 +/- 0.56 [0.38, 2.01]` at $N=12$; `1.00 +/- 0.87 [0.34, 2.23]` at $N=16$).
+   - Furthermore, under bug-free AP-IMEX, even with an explicit cooling sink ($\gamma_{\mathrm{cool}}=2$), the ion–electron runs saturate at $\beta_{\mathrm{sat}} \sim 200\text{--}400$ with `Mir/FH/St = 62/33/5%` (not `63/20/17%` as in the previous Strang-split run, where the $\Omega_e\Delta t$ error artificially inflated $B^2$ to $\beta_{\mathrm{sat}} \approx 48$).
+4. **Claims withdrawn & narrowed:** Withdrew all single-seed quantitative 3D dynamo ranges (`gamma_B L/U in [1.01, 1.76]`, `E_B/E_K in [0.81, 1.45]`, `beta_sat^{-1}/M_0^2 in [0.22, 0.40]`), withdrew the claim that ion–electron `gamma_B L/U = 1.01` matches St-Onge & Kunz (2018)'s $\sim 1.0$, and withdrew the claim that `cool=2` recovers St-Onge & Kunz (2018)'s `54/27/19%` stable fraction. Section 6 is now presented transparently with full multi-seed means $\pm$ standard deviations, min–max ranges, and $N \in \{12, 16, 20\}$ convergence tables as a **qualitative / order-unity multi-regime demonstration**.
 
 ### Old vs. New Section 6 Numbers
 
-| Run | Metric | Previous (hidden L959 thermostat) | Line-959-only ablation (Sec. 6B, reproduces reviewer) | Revised pure trace-preserving (Sec. 6A, primary) | Explicit cooling-sink diagnostic $\gamma_{\mathrm{cool}}=2$ (Sec. 6B) |
-| :--- | :--- | :---: | :---: | :---: | :---: |
-| Pair $L/d_e=126$, $f=0.12$ | $\beta_{\mathrm{sat}}^{-1}/M_0^2$ | `0.47` | `0.31` | `0.40` | — |
-| | $\beta_{\mathrm{sat}}^{-1}/M_{\mathrm{sat}}^2$ / $E_B/E_K$ | — | `0.50` / `0.99` | `0.64` / `1.29` | — |
-| | $P_t(T)$ ($p_i, p_e$) | $\approx 1.00$ | `1.81` (`0.90, 0.91`) | `1.76` (`0.88, 0.88`) | — |
-| | Mir/FH/St (%) | `23/10/67` | `36/14/50` | `33/13/55` | — |
-| Pair $L/d_e=126$, $f=0.22$ | $\beta_{\mathrm{sat}}^{-1}/M_0^2$ | `0.37` | `0.23` | `0.25` | — |
-| | $\beta_{\mathrm{sat}}^{-1}/M_{\mathrm{sat}}^2$ / $E_B/E_K$ | — | `0.68` / `1.38` | `0.72` / `1.45` | — |
-| | $P_t(T)$ ($p_i, p_e$) | $\approx 1.00$ | `2.92` (`1.46, 1.46`) | `2.92` (`1.46, 1.46`) | — |
-| | Mir/FH/St (%) | `11/4/85` | `26/9/65` | `21/10/69` | — |
-| Pair $L/d_e=378$, $f=0.22$ | $\beta_{\mathrm{sat}}^{-1}/M_0^2$ | `0.36` | `0.21` | `0.22` | — |
-| | $\beta_{\mathrm{sat}}^{-1}/M_{\mathrm{sat}}^2$ / $E_B/E_K$ | — | `0.72` / `1.46` | `0.68` / `1.37` | — |
-| | $P_t(T)$ ($p_i, p_e$) | $\approx 1.00$ | `3.14` (`1.57, 1.57`) | `3.11` (`1.55, 1.56`) | — |
-| | Mir/FH/St (%) | `8/2/90` | `8/3/89` | `13/4/83` | — |
-| Ion–e $m_i/m_e=100, L/d_e=378$ | $\beta_{\mathrm{sat}}^{-1}/M_0^2$ | `0.64` | `0.33` | `0.30` | `0.56` |
-| | $\beta_{\mathrm{sat}}^{-1}/M_{\mathrm{sat}}^2$ / $E_B/E_K$ | — | `0.56` / `1.13` | `0.41` / `0.81` | `0.27` / `0.53` |
-| | $P_t(T)$ ($p_i, p_e$) | $\approx 1.00$ | `1.53` (`1.22, 0.31`) | `1.82` (`1.22, 0.59`) | `1.03` (`0.52, 0.51`) |
-| | Mir/FH/St (%) | `61/20/19` | `58/39/3` | `64/33/4` | `63/20/17` |
-| | $\max|\Delta E_{\mathrm{hf}}|$ / step | — | `7.1e-03` | `1.8e-15` | `8.9e-16` |
-| | $\rho_e/L, \rho_i/L$ (end) | `0.013 / 0.132` | `0.021 / 0.407` | `0.024 / 0.350` | `0.013 / 0.131` |
+| Regime / Resolution | Metric | Previous (single seed `42`, Strang-split) | Revised AP-IMEX (`verify.py` Sec. 6A–6B, mean $\pm$ std `[min, max]`) | Extended (`run_extended_scans.py`, $n=8$ at $N=12$, $n=3$ at $N=16, 20$) |
+| :--- | :--- | :---: | :---: | :---: |
+| **Pair $L/d_e=126$ weak** ($N=12$) | `g_raw*L/U` / `g_ind*L/U` | `+1.43` / — | `1.04+/-0.41 [0.59, 1.85]` / `0.90+/-0.38 [0.48, 1.65]` ($n=6$) | `1.31+/-0.58` / `1.04+/-0.44` ($n=8$) |
+| | `E_B/E_K` ($\langle B^2\rangle/\langle M^2\rangle$) | `1.29` | `1.08+/-0.14 [0.94, 1.34]` (`1.08`) | `1.08+/-0.13 [0.94, 1.34]` (`1.08`) |
+| | $P_t$ / Mir-FH-St (%) | `1.76` / `33/13/55` | `1.82+/-0.27` / `30/12/59` | `1.83+/-0.24` / `29/12/59` |
+| **Pair $L/d_e=126$ med** ($N=12$) | `g_raw*L/U` / `g_ind*L/U` | `+1.76` / — | `1.39+/-0.75 [0.18, 2.32]` / `0.91+/-0.27 [0.51, 1.40]` ($n=6$) | `1.66+/-0.80` / `1.06+/-0.37` ($n=8$) |
+| | `E_B/E_K` ($\langle B^2\rangle/\langle M^2\rangle$) | `1.45` | `0.93+/-0.20 [0.65, 1.31]` (`0.87`) | `0.99+/-0.20 [0.65, 1.31]` (`0.92`) |
+| | $P_t$ / Mir-FH-St (%) | `2.92` / `21/10/69` | `2.94+/-0.59` / `27/11/62` | `2.98+/-0.52` / `27/10/62` |
+| **Pair $L/d_e=378$** ($N=12$) | `g_raw*L/U` / `g_ind*L/U` | `+1.22` / — | `0.73+/-0.39 [0.24, 1.31]` / `0.82+/-0.15 [0.57, 1.04]` ($n=6$) | `0.88+/-0.43` / `0.90+/-0.20` ($n=8$) |
+| | `E_B/E_K` ($\langle B^2\rangle/\langle M^2\rangle$) | `1.37` | `0.73+/-0.12 [0.57, 0.91]` (`0.70`) | `0.73+/-0.10 [0.57, 0.91]` (`0.71`) |
+| | $P_t$ / Mir-FH-St (%) | `3.11` / `13/4/83` | `3.40+/-0.65` / `12/5/82` | `3.47+/-0.58` / `13/6/82` |
+| **Ion–e $m_i/m_e=100$** ($N=12$) | `g_raw*L/U` / `g_ind*L/U` | `+1.01` / — | `3.36+/-2.92 [0.70, 8.72]` / `0.96+/-0.56 [0.38, 2.01]` ($n=6$) | `3.51+/-2.55` / `1.14+/-0.58` ($n=8$) |
+| | `E_B/E_K` ($\langle B^2\rangle/\langle M^2\rangle$) | `0.81` | `0.53+/-0.20 [0.25, 0.83]` (`0.44`) | `0.54+/-0.20 [0.25, 0.83]` (`0.47`) |
+| | $P_t$ ($p_i, p_e$) / Mir-FH-St (%) | `1.82` (`1.22,0.59`) / `64/33/4` | `1.86+/-0.23` (`1.34,0.52`) / `55/43/2` | `1.88+/-0.21` (`1.36,0.52`) / `55/43/2` |
+| **Ion–e grid conv.** ($N=12/16/20$) | $B_{\mathrm{sat}}^2$ ($\times 10^{-3}$) | legacy `s=42`: `10.8 / 12.2 / —` (res-indep `7.93 / 3.64 / 2.78`) | `s=42`: `3.73 / 3.44 / 4.07`; 3-seed $N=12,16$: `4.94 / 4.41` | 3-seed `[1,7,42]`: `4.94 / 4.41 / 5.22` |
+| | `E_B/E_K` / $P_t$ | legacy `s=42`: `0.81 / 2.87 / 0.68` | `s=42`: `0.65 / 0.60 / 0.72` / `1.70 / 1.70 / 1.69` | 3-seed: `0.59 / 0.51 / 0.63` / `1.83 / 1.81 / 1.81` |
+| **Pair-378 grid conv.** ($N=12/16/20$) | $B_{\mathrm{sat}}^2$ / `E_B/E_K` / $P_t$ | single `N=12` only | `s=42`: `0.151/0.145/0.132` / `0.72/0.54/0.47` / `3.31/3.49/3.56` | 3-seed: `0.175/0.156/0.160` / `0.63/0.50/0.50` / `3.48/3.62/3.69` |
+| **Ion–e cooling** ($\gamma_{\mathrm{cool}}=2$) | $P_t$ / `b_max` / Mir-FH-St (%) | `1.03` / `2.07e-2` / `63/20/17` | `1.02` / `5.62e-3` / `62/33/5` ($n=2$ seeds) | — |
 
 ---
 
-## Request 2: Complete Specification of Every Closure Quantity & Qualifying "Zero Free Parameters"
+## Round-2 Request 2: Correction of the 2D Weibel Benchmark $\tau_{\mathrm{lin}}$ Scaling Claim
 
 ### Reviewer concern
-`SOLUTION.md` left $k_{\parallel,\mathrm{eff}}$ undefined while `verify.py` line 919 hardcoded `2.0*k0`, the four subgrid instability constants `3.5`, `0.25`, `0.30`, `0.50` lacked derivation or source, and the "zero free parameters" claim needed qualification.
+> "Please correct the statement in Result 4 that the 2D benchmark reproduces the `(L/d_e)^(-1/4) S_0^(-3/8)` scaling cleanly: your `tau_lin` values (0.559 to 0.397, and 0.559 to 0.453) correspond to exponents of about -0.49 and -0.52. Either remove the claim or show a fit over enough points that supports it."
 
-### Resolution
-1. **Explicit definition and sensitivity test of $k_{\parallel,\mathrm{eff}}$:**
-   - Explicitly defined $k_{\parallel,\mathrm{eff}} \equiv 2 k_0 = 4\pi/L$ in `SOLUTION.md` Derivation Sec. 3 & Sec. 6, citing its exact origin as the standard computational SHD outer-scale stand-in in Squire et al. (2023, `arXiv:2303.00468`, Sec. 3.1.2, $k_L = 2\times 2\pi/L_\parallel$) and Majeski, Kunz & Squire (2024, `arXiv:2405.02418`, Sec. 2.1, $|k_\parallel|=4\pi/L_\parallel$), and noting consistency with the saturated parallel fold wavenumber $k_\parallel L/(2\pi) \approx 2\text{--}3$ in Zhou et al. (2024, `arXiv:2308.01924`, Sec. 3.2).
-   - Added a 4× sensitivity scan $k_{\parallel,\mathrm{eff}} \in \{k_0, 2k_0, 4k_0\}$ on the pure trace-preserving $m_i/m_e=100$ 3D dynamo (`verify.py` Section 6C):
-     - $k_{\parallel,\mathrm{eff}} = 1 k_0$: $\gamma_B L/U = +1.02$, $\beta_{\max}^{-1} = 4.53\times 10^{-3}$, $\beta_{\mathrm{sat}}^{-1}/M_0^2 = 0.31$, $E_B/E_K = 0.87$, $P_t = 1.81$, Mir/FH/St = `63/34/3%`, $\mathrm{wh}_e = 0.53$.
-     - $k_{\parallel,\mathrm{eff}} = 2 k_0$: $\gamma_B L/U = +1.01$, $\beta_{\max}^{-1} = 4.81\times 10^{-3}$, $\beta_{\mathrm{sat}}^{-1}/M_0^2 = 0.30$, $E_B/E_K = 0.81$, $P_t = 1.82$, Mir/FH/St = `64/33/4%`, $\mathrm{wh}_e = 0.79$.
-     - $k_{\parallel,\mathrm{eff}} = 4 k_0$: $\gamma_B L/U = +0.94$, $\beta_{\max}^{-1} = 5.09\times 10^{-3}$, $\beta_{\mathrm{sat}}^{-1}/M_0^2 = 0.30$, $E_B/E_K = 0.61$, $P_t = 1.86$, Mir/FH/St = `69/27/4%`, $\mathrm{wh}_e = 0.97$.
-     Macroscale dynamo growth, viscous heating, and anisotropy fractions vary by $<8\%$ because the whistler saturation bound self-limits larger raw SHD fluxes at smaller $k_{\parallel,\mathrm{eff}}$.
-2. **Replaced all four undocumented constants (`3.5`, `0.25`, `0.30`, `0.50`) with derived / primary-literature expressions verified against exact full-Stix kinetic Vlasov theory:**
-   - **Mirror growth rate (replaces `3.5` and `0.25`):** Analytically maximized Eq. (20) of Rincon, Schekochihin & Cowley (2015, `arXiv:1407.4707`) over $(k_\parallel, k_\perp)$ to derive both the near-threshold prefactor $C_{\mathrm{mir}} = \frac{\sqrt{2}}{12\sqrt{\pi}} = \frac{1}{6\sqrt{2\pi}} \approx \frac{1}{15.04}$ and the large-$\Delta$ ceiling $C_{\mathrm{mir,cap}} = \frac{1}{2\sqrt{6\pi}} \approx 0.1152$, joined smoothly as $\gamma_{\mathrm{mir},s} = \gamma_{\mathrm{mir},0,s}/\sqrt{1+(\gamma_{\mathrm{mir},0,s}/\gamma_{\mathrm{mir,cap},s})^2}$. In new `verify.py` Section 2F, this matches the exact full-Stix hot-plasma kinetic Vlasov maximum mirror growth rate within **`1.06–1.27x`** across $\beta_\parallel \in \{40, 100\}$ (vs. **`4.54–5.45x`** overprediction by the old ad-hoc `br/3.5`).
-   - **Oblique firehose growth rate (replaces `0.30` and `0.50`):** Sourced directly from Kunz, Schekochihin & Stone (2014, `arXiv:1402.0010`, p. 2), $\gamma_{\mathrm{fh},s} = \frac{(k_\parallel\rho_s)_*}{\sqrt{2}}|\Omega_s|\sqrt{\Lambda_{\mathrm{fh},s}}$ with $(k_\parallel\rho_s)_* = 0.4$ ($C_{\mathrm{fh}} = 0.4/\sqrt{2} \approx 0.2828$). Verified in Section 2F against exact full-Stix oblique firehose within **`0.87–0.96x`**; automatically bounded by $0.283|\Omega_s|$ for all physical $\Delta_s > -1$, removing the redundant `0.50` cap.
-   - **Free-decay rate:** Sourced directly from Melville, Schekochihin & Kunz (2016, `arXiv:1512.08131`, Figs. 4 & 12): $\gamma_{\mathrm{damp},s} = c_{\mathrm{damp}}(\Delta_s)|\Omega_s|/\max(\beta_{\parallel,s}, 1)$ with $c_{\mathrm{damp,mir}} = 0.19$ ($\Delta_s \ge 0$) and $c_{\mathrm{damp,fh}} = 0.90$ ($\Delta_s < 0$).
-   - **Section 5 matched 1D-3V Hybrid-PIC benchmark (old ad-hoc vs. derived RSC15+KSS14+MSK16):**
-     - Firehose Phase IV ($\beta=40, S=-0.002$; PIC `<Delta>=-0.0431`, `nu/Om=0.1391`): `-0.0480` / `0.1251` $\to$ **`-0.0470` / `0.1277`** (error improved from `-11.3%` to `-9.0%`).
-     - Firehose Phase III ($\beta=100, S=-0.015$; PIC `<Delta>=-0.0654`, `nu/Om=0.6878`): `-0.0434` / `1.0366` $\to$ **`-0.0435` / `1.0349`**.
-     - Mirror Phase IV ($\beta=40, S=+0.005$; PIC `<Delta>=+0.0718`, `nu/Om=0.2090`): `+0.0549` / `0.2733` $\to$ **`+0.0460` / `0.3259`**.
-     - Mirror Phase III ($\beta=100, S=+0.015$; PIC `<Delta>=+0.0802`, `nu/Om=0.5608`): `+0.0446` / `1.0099` $\to$ **`+0.0505` / `0.8908`** (error improved from `-44.4%` to `-37.0%`).
-3. **Qualified "zero free parameters" everywhere:** Replaced unqualified "0 params" / "zero free parameters" claims throughout `SOLUTION.md` and `verify.py` with **"zero per-run retuned parameters (fixed analytically derived and literature-sourced constants)"**, accompanied by a complete Closure Specification Table in Derivation Sec. 6 classifying every analytical constant, literature-sourced kinetic fit, modeling stand-in ($k_{\parallel,\mathrm{eff}}$, $W_{\min}, W_{\max}$), and numerical hyperdissipation coefficient ($\nu_H$, $k_{\mathrm{filt}}$). Also verified the Komarov et al. (2018, `arXiv:1711.11462`, Eq. 4.1) thermal-speed convention $v_{\mathrm{th},e} = \sqrt{2T_e/m_e}$ confirming $1.5\,n_e m_e v_{\mathrm{th},e}^3/\beta_e = 3\,p_e v_{\mathrm{th},e}/\beta_e$.
+### Scientific Diagnosis & Resolution
+1. **Withdrew and corrected the erroneous claim in Result 4, Claim, Verification, and Comparison:** The previous 2-point comparisons ($L/d_e \in \{64, 128\} \Rightarrow$ slope $-0.494$; $S_0 \in \{0.2, 0.3\}$ at $L/d_e=64 \Rightarrow$ slope $-0.518$) did **not** support the asymptotic $(L/d_e)^{-1/4} S_0^{-3/8}$ scaling.
+2. **Regime diagnosis from Zhou et al. (2022, `arXiv:2110.01134`, Eqs. 15 & 18) & 1D $\kappa(\tau)$ / WKB analysis (`verify.py` Sec. 3C):**
+   - In Zhou et al. (2022), $\tau_{\mathrm{lin}} \sim (L/d_e)^{-1/(\kappa\alpha+1)} S_0^{-\alpha/(\kappa\alpha+1)}$. Both $L/d_e = 64$ and $128$ at $S_0=0.2$ lie in the **post-plateau regime** ($L/d_e \lesssim 200$, $\tau_{\mathrm{lin}} > \tau_0 \approx 0.25$, where $\kappa = \mathrm{d}\ln\Delta/\mathrm{d}\ln\tau$ drops from $2$ down to $0.6\text{--}1.0$). In this post-plateau regime, Zhou et al. (2022) themselves predict and measure $\tau_{\mathrm{lin}} \sim (L/d_e)^{-1/2}$ (NOT $-1/4$) and steeper-than-$-3/8$ $S_0$ scaling.
+   - Only for $L/d_e \gtrsim 200$ (**pre-plateau regime**) do the exponents begin flattening toward the deep asymptotic $(-1/4, -3/8)$ prediction (which Zhou et al. 2022 note requires $\tau_{\mathrm{lin}} \lesssim 0.1$, i.e. $L/d_e \gtrsim 10^4$).
+3. **Replaced the 2-point check with multi-point OLS log-log fits (with standard errors and $R^2$) across both regimes (`verify.py` Sec. 4B–4C & 3C, extended in `run_extended_scans.py`):**
 
----
-
-## Request 3: Unmagnetized Rank-3 Heat-Flux Tensor Non-Uniqueness (4D Kernel) & Cyclic-Sum Normalization
-
-### Reviewer concern
-`SOLUTION.md` erroneously claimed that $\widehat{Q}_{s,jkl}^{\mathrm{unmag}}$ is the unique totally symmetric rank-3 tensor with divergence $\mathcal{D}_s^{\mathrm{unmag}}$ (ignoring the 4-dimensional kernel from $10 - 6 = 4$ degrees of freedom), and used a "normalized sum over cyclic permutations" $\mathcal{S}_{jkl}$ that yields $1/3$ of the stated shear and perpendicular divergences.
-
-### Resolution
-1. **Corrected the uniqueness statement and explicitly identified the 4D kernel + selection principle (`SOLUTION.md` Result 1 & Derivation Sec. 2):**
-   - Explicitly stated that $\dim\mathrm{Sym}^3(\mathbb{R}^3) = \binom{5}{3} = 10$ while $\dim\mathrm{Sym}^2(\mathbb{R}^3) = 6$, leaving a **$4$-dimensional kernel** $\ker(i\mathbf{k}\cdot) = \mathrm{Sym}^3(\mathbf{k}_\perp)$ of purely transverse totally symmetric rank-3 tensors ($\widehat{Q}_{abc}$ with $a,b,c \perp \hat{\mathbf{k}}$).
-   - Proved that imposing zero purely transverse heat flux $\mathsf{P}_\perp^{\otimes 3}\widehat{\mathsf{Q}}_s^{\mathrm{unmag}} = 0$ uniquely selects the **minimum-Frobenius-norm (Moore–Penrose pseudoinverse)** solution and matches linearized Vlasov theory around any Maxwellian or $\hat{\mathbf{k}}$-aligned diagonal bi-Maxwellian equilibrium (where $\delta Q_{abc}^{\mathrm{Vlasov}} \equiv 0$ identically by Gaussian fourth-moment cancellation).
-2. **Fixed the cyclic-sum normalization (`SOLUTION.md` Derivation Sec. 2):**
-   - Replaced the erroneous normalized cyclic sum $\mathcal{S}_{jkl}$ with the explicit **unnormalized cyclic sum** $\sum_{\mathrm{cyc}(j,k,l)} A_{jkl} \equiv A_{jkl} + A_{klj} + A_{ljk}$, explicitly demonstrating the contractions $i k_l \sum_{\mathrm{cyc}}\hat{k}_j\hat{k}_k v_{s,l} = i|k|\widehat{T}_{s,\mathrm{sh},jk}$ and $i k_l \sum_{\mathrm{cyc}}\hat{k}_j\widehat{T}_{s,\perp,kl} = i|k|\widehat{T}_{s,\perp,jk}$.
-3. **Added exact machine-precision verification in `verify.py` Section 1A:**
-   - Total symmetry of $\widehat{Q}_{s,jkl}^{\mathrm{unmag}}$ under all 6 permutations: `sym_err = 4.44e-16`.
-   - Exact divergence match with unnormalized cyclic sum: `div_err = 3.29e-15`.
-   - Explicit confirmation that the old normalized cyclic sum ($\frac{1}{3}$) produces $\frac{1}{3}$ of the shear and perpendicular divergence channels: `1/3_norm_check = 2.75e-15`.
-   - Rank-nullity and Moore–Penrose check on the $6\times 10$ divergence operator $M(\mathbf{k})$: `rank = 6`, `dim(ker) = 4`, `min_Frob_norm_err = 1.38e-14`, `P_perp^3_Q = 1.08e-15`.
-   - 3D Gauss–Hermite quadrature of linearized bi-Maxwellian Vlasov purely transverse heat flux $\delta Q_{abc}^{\mathrm{Vlasov}}$: `Vlasov_dQ_trans = 1.83e-15`.
+| Scan & Regime | Points | Fitted Power-Law Exponent ($\pm$ SE) | $R^2$ | Theoretical / Zhou (2022) Reference |
+| :--- | :--- | :---: | :---: | :--- |
+| **Previous claim (withdrawn)** | 2 pts ($L/d_e=64,128$; $S_0=0.2,0.3$) | $-0.494$ ($L/d_e$), $-0.518$ ($S_0$) | — | Erroneously claimed to match $(-1/4, -3/8)$ |
+| **2D UM10 $L/d_e$ post-plateau** (`verify.py` 4B) | $n=6$: $\{32, 48, 64, 96, 128, 192\}$ ($n=5$: $48\text{--}192$) | **$-0.5553 \pm 0.0586$** (**$-0.4543 \pm 0.0239$**) | `0.9574` (`0.9917`) | Zhou (2022) post-plateau: $-1/2 = -0.500$ |
+| **2D UM10 $L/d_e$ pre-plateau** (`verify.py` 4B) | $n=3$: $\{192, 256, 384\}$ (local $256\to 384$) | **$-0.4354 \pm 0.0653$** (**$-0.3441$**) | `0.9780` | Flattening toward $-1/4$ (steeper than PIC due to $\alpha_{\mathrm{UM10}} \approx 1.35$ vs. $\alpha_{\mathrm{PIC}} \approx 2$) |
+| **2D UM10 $L/d_e$ extended** (`run_extended_scans.py`) | $n=5$: $\{256, 384, 512, 768, 1024\}$ (local $768\to 1024$) | **$-0.3561 \pm 0.0077$** (**$-0.296$**) | `0.9986` | Monotonic approach toward $-1/4 = -0.250$ |
+| **2D UM10 $S_0$ post-plateau** (`verify.py` 4C) | $n=5$: $S_0 \in \{0.10, 0.15, 0.20, 0.30, 0.40\}$ at $L/d_e=64$ | **$-0.5435 \pm 0.0431$** | `0.9815` | Post-plateau (steeper than $-3/8$) |
+| **2D UM10 $S_0$ pre-plateau** (`verify.py` 4C) | $n=5$: $S_0 \in \{0.10, 0.15, 0.20, 0.30, 0.40\}$ at $L/d_e=384$ | **$-0.3868 \pm 0.0043$** | `0.9996` | Asymptotic $-3/8 = -0.375$ (within $3.1\%$) |
+| **2D UM10 $S_0$ extended fine** (`run_extended_scans.py`) | $n=5$: $S_0 \in \{0.10..0.40\}$ at $L/d_e=512$ ($N=224, \Delta t=0.40$) | **$-0.3845 \pm 0.0026$** | `0.9999` | Asymptotic $-3/8 = -0.375$ (within $2.5\%$) |
+| **1D WKB-UM10 asymptotic** (`verify.py` 3C) | $L/d_e = 64 \to 65536$ | local $L/d_e$: **$-0.381 \to -0.268$**; $S_0$: **$-0.697 \to -0.400$** | — | Confirms asymptotic $(-1/4, -3/8)$ requires $L/d_e \gtrsim 10^4$ |

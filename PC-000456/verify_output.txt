@@ -8,48 +8,89 @@ Published linear J(P), J_D(P) couplings at P = 1.8 and 2.65 GPa:
   Shi 2022 : P=1.8 -> J=48.771 K, J_D=72.266 K, alpha=0.6749 | P=2.65 -> J=47.556 K, J_D=67.906 K, alpha=0.7003 | J_D(1.8)/J_D(2.65)=1.0642 | P(alpha=0.775)=4.64 GPa
   Guo 2020 : P=1.8 -> J=40.040 K, J_D=60.060 K, alpha=0.6667 | P=2.65 -> J=36.895 K, J_D=53.005 K, alpha=0.6961 | J_D(1.8)/J_D(2.65)=1.1331 | P(alpha=0.775)=4.18 GPa
 
-DFT+U dimensionless B2 magnetoelastic couplings & phonon stiffening (Badrtdinov 2020):
-  Ambient P=0: Bulk Dimer-FM=0.2058 | FPP(a,Cm)=0.2105 | FPP(b,P2)=0.1451
-  Pantograph stiffening 1.8->2.65 GPa (Fig. 9): DFT+U K(2.65)/K(1.8) = 1.0084--1.0086 (+0.84%--+0.86%); Exp Raman upper bound = 1.0260 (+2.60%)
-  [Shi 2022 J_D(P)] FPP(b): 0.1610->0.1699 (+5.54%) | FPP(a): 0.2337->0.2466 (+5.52%) | lam(2.65)/lam(1.8) = 1.0552 (DFT K), 1.0372 (Raman ub)
-  [Guo 2020 J_D(P)] FPP(b): 0.1782->0.2003 (+12.37%) | FPP(a): 0.2587->0.2907 (+12.35%) | lam(2.65)/lam(1.8) = 1.1235 (DFT K), 1.1044 (Raman ub)
+Direct DFT+U B2 compliance & effective stiffness (Badrtdinov 2020 Tables III-IV, V-VI & Fig. 11):
+  Cm FPP(a) ambient shear strain (Appendix Table V): |eps_xy| = 0.000263 (2.63e-4), Delta d_110 = 0.0033 A (Badrtdinov Sec. IV.D: ~3e-3 A)
+  [FPP(a) [Cm, in-phase B2]]
+    Delta J_D^DFT(P) = g_eff^2/K_B2: 1.8->7.269, 2.0->7.261, 2.4->7.213, 2.65->7.177 K
+    Effective [K_B2/g_D^2](2.65)/(1.8) = 1.0128 (+1.28% pw; 1.0099, +0.99% global)
+    Angular g_gamma(2 GPa)=32.3 K/deg | K_B2,gamma(1.8->2.0->2.65) = 144.6->143.4->146.8 K/deg^2 (ratio 1.0152)
+    Pure DFT+U lam_B2(1.8->2.4->2.65): 0.2124->0.2168->0.2181 (+2.71%)
+    Hybrid Shi lam_B2(1.8->2.65):      0.2012->0.2114 (+5.07%)
+    Hybrid Guo lam_B2(1.8->2.65):      0.2421->0.2708 (+11.88%)
+  [FPP(b) [P2, alt-layer B2]]
+    Delta J_D^DFT(P) = g_eff^2/K_B2: 1.8->5.025, 2.0->5.023, 2.4->5.021, 2.65->5.020 K
+    Effective [K_B2/g_D^2](2.65)/(1.8) = 1.0010 (+0.10% pw; 1.0010, +0.10% global)
+    Angular g_gamma(2 GPa)=35.6 K/deg | K_B2,gamma(1.8->2.0->2.65) = 252.0->252.7->257.2 K/deg^2 (ratio 1.0206)
+    Pure DFT+U lam_B2(1.8->2.4->2.65): 0.1401->0.1440->0.1457 (+3.95%)
+    Hybrid Shi lam_B2(1.8->2.65):      0.1391->0.1479 (+6.32%)
+    Hybrid Guo lam_B2(1.8->2.65):      0.1673->0.1894 (+13.20%)
 
-Thermodynamic-limit free-energy parameters extracted from Boos (2019) Fig. 2(a) & Fig. S1:
-  iPEPS DS-EPP fit: alpha_DS-EP(delta) = 0.67699 - 0.45947*delta^2 (max res 1.9e-04)
-    |de_EP/dalpha| = 0.5746 (Fig 1b 2*|c_NN|=0.5870), chi_B2^EP = 0.5280 => EP undistorted for lam < 0.947
-  DS-FPP fit (3 iPEPS + 4 SE): alpha_DS-FP(delta) = 0.68011 - 0.05119*delta - 0.27428*delta^2 (max res 6.5e-04)
-    |de_FP/dalpha| = 0.6068 (Fig 1c 2*|c_NN|=0.6170), Delta_c_FP(0) = 0.1242 (Fig 1c 0.149-0.035=0.114), chi_B2^FP(0) = 0.3329
-  Boos Fig. S1 (alpha=0.700, w->0): E_FP=-0.387068(246), E_EP=-0.388220(152) => Delta_e0(0.700) = 1.152+-0.289 x 10^-3 J_D
-  Model-independent DS-FP lower bound at alpha=0.6667 (Boos Fig 2a iPEPS delta_c=0.1495):
-    Absolute operator ceiling (Delta_c<=1): lam_crit >= 0.598 | Boos Fig. S2 bound (Delta_c<=0.366): lam_crit >= 1.633
+Boos et al. (2019) Fig. 2(a) & Fig. S1/S2 parameters (D=10 vs 1/D & w->0 extrapolations):
+  DS-EPP D=10 (6 pts): alpha_DS-EP(d) = 0.67699 - 0.46126*d^2 (res 1.8e-04)
+  DS-EPP 1/D  (5 pts): alpha_DS-EP(d) = 0.67392 - 0.45353*d^2 (r=1 exact 0.67279, res 1.1e-03)
+  DS-FPP comb (7 pts): alpha_DS-FP(d) = 0.68021 - 0.05343*d - 0.26405*d^2 (res 7.3e-04)
+    1/D shift at x=0.5800 (r=0.73987->0.74427): Delta_alpha_1/D = -0.00206 (iPEPS) / -0.00168 (comb) => ac1_FP(1/D)=0.67815
+  Fig. S1 (alpha=0.700, delta=0): D=10 Delta_e0 = 1.033e-3 -> w->0 Delta_e0 = 1.152+-0.289 x 10^-3 J_D
+  Repaired 1/D-extrapolated iPEPS + Hellmann-Feynman lower bounds:
+    Direct at 1/D error-bar point (ab=0.66502, d=0.14661, Guo P=1.75 GPa; zero fit): lam_crit >= 0.586 (Dc<=1), >= 1.602 (Dc<=0.3660)
+    At alpha_Guo(1.8 GPa)=0.66667 via 1/D-shifted DS-FPP (dc^(1/D)=0.1337 < SE 0.1417 < D=10 0.1495): lam_crit >= 0.535 (Dc<=1), >= 1.461 (Dc<=0.3660)
+    Stress test w/ larger DS-EPP r=1 shift (-0.00402, dc=0.1174): lam_crit >= 0.470 (Dc<=1), >= 1.284 (Dc<=0.3660)
 
-Self-consistent B2 thresholds lambda_B2^crit(alpha) at 1.8 and 2.65 GPa couplings:
-  [Guo 2020 (1.8->2.65 GPa): alpha = 0.6667 -> 0.6961, J_D ratio = 1.1331]
-    Delta_e0 / J_D : 8.158 -> 1.279 x 10^-3 (6.38x)
-    Sat DS-FP+S1/S2: lam_crit = 1.807 -> 0.714 (ratio 2.53x, K_req > 2.87x)
-    Dc=.205,chi=.13: lam_crit = 1.707 -> 0.431 (ratio 3.96x, K_req > 4.48x)
-    iPEPS Fig 2a dc: delta_c  = 0.1498 -> 0.0915 (ratio 1.64x, K_req > 1.85x)
-    SE    Fig 2a dc: delta_c  = 0.1413 -> 0.0353 (ratio 4.01x, K_req > 4.54x)
-  [Shi 2022 (1.8->2.65 GPa): alpha = 0.6749 -> 0.7003, J_D ratio = 1.0642]
-    Delta_e0 / J_D : 3.173 -> 1.142 x 10^-3 (2.78x)
-    Sat DS-FP+S1/S2: lam_crit = 1.129 -> 0.669 (ratio 1.69x, K_req > 1.80x)
-    Dc=.205,chi=.13: lam_crit = 0.916 -> 0.390 (ratio 2.35x, K_req > 2.50x)
-    iPEPS Fig 2a dc: delta_c  = 0.1197 -> 0.0856 (ratio 1.40x, K_req > 1.49x)
-    SE    Fig 2a dc: delta_c  = 0.0694 -> 0.0328 (ratio 2.11x, K_req > 2.25x)
-  [EP onset -> Shi 2.65 GPa: alpha = 0.6770 -> 0.7003, J_D ratio = 1.0642]
-    Delta_e0 / J_D : 1.893 -> 1.142 x 10^-3 (1.66x)
-    Sat DS-FP+S1/S2: lam_crit = 0.879 -> 0.669 (ratio 1.31x, K_req > 1.40x)
-    Dc=.205,chi=.13: lam_crit = 0.605 -> 0.390 (ratio 1.55x, K_req > 1.65x)
-    iPEPS Fig 2a dc: delta_c  = 0.1170 -> 0.0856 (ratio 1.37x, K_req > 1.45x)
-    SE    Fig 2a dc: delta_c  = 0.0514 -> 0.0328 (ratio 1.56x, K_req > 1.67x)
+Self-consistent B2 thresholds lambda_B2^crit(alpha) across 1.8 -> 2.65 GPa (consistent extrapolations):
 
-Robustness / uncertainty checks (Boos Fig. S1 +-1sigma quadrature & Dc_max ceiling):
-  Fig. S1 -1sigma (de0(0.700)=0.863e-3): lam_crit(2.65) = 0.557 (sat), 0.298 (Dc=.205) > max DFT+U 0.291!
-    EP-only ratio (-1sigma) = 1.59x, K_req > 1.69x
-  Fig. S1 +1sigma (de0(0.700)=1.441e-3): lam_crit(2.65) = 0.761 (sat), EP-only ratio = 1.15x, K_req > 1.22x (vs obs 1.0086x--1.0260x)
-  Absolute ceiling Dc_max=1.00: EP-only lam_crit = 0.853->0.663 (ratio 1.29x, K_req > 1.37x)
-  Secondary note (if nonlinear J_D softening pushed 2.65 GPa to 3D alpha_c2~0.745):
-    Boos iPEPS delta_c(0.745)=0.0401 => delta_c ratio = 2.92x (from EP onset) to 2.99x (from 0.6749)
+  [D=10 iPEPS + Fig. S1 central] ac1_EP=0.6770, ac1_FP=0.6802 | s_EP=0.5745, s_FP=0.6098 | chi_EP=0.5300 (EP undistorted <0.943) | Dc0=0.1303, chi0=0.3220
+    Guo      (0.6667->0.6961): de0=8.258->1.291e-3 | lam_crit=1.803->0.690 (2.61x, K_req>2.96x)
+    Shi      (0.6749->0.7003): de0=3.249->1.141e-3 | lam_crit=1.121->0.640 (1.75x, K_req>1.86x)
+    EP->Shi  (0.6770->0.7003): de0=1.964->1.141e-3 | lam_crit=0.871->0.640 (1.36x, K_req>1.45x)
+
+  [Midpoint extrap (C&M13 0.6750, FP 0.6792) + Fig. S1 central] ac1_EP=0.6750, ac1_FP=0.6792 | s_EP=0.5288, s_FP=0.5796 | chi_EP=0.4837 (EP undistorted <1.034) | Dc0=0.1239, chi0=0.3061
+    Guo      (0.6667->0.6961): de0=7.253->1.352e-3 | lam_crit=1.768->0.766 (2.31x, K_req>2.61x)
+    Shi      (0.6749->0.7003): de0=2.492->1.136e-3 | lam_crit=1.054->0.692 (1.52x, K_req>1.62x)
+    EP->Shi  (0.6750->0.7003): de0=2.423->1.136e-3 | lam_crit=1.039->0.692 (1.50x, K_req>1.60x)
+
+  [Consistent 1/D pair (EP 0.6728, FP 0.6782) + Fig. S1 central] ac1_EP=0.6728, ac1_FP=0.6782 | s_EP=0.4859, s_FP=0.5523 | chi_EP=0.4407 (EP undistorted <1.135) | Dc0=0.1181, chi0=0.2917
+    Guo      (0.6667->0.6961): de0=6.343->1.413e-3 | lam_crit=1.738->0.845 (2.06x, K_req>2.33x)
+    Shi      (0.6749->0.7003): de0=2.822->1.131e-3 | lam_crit=1.192->0.745 (1.60x, K_req>1.70x)
+    EP->Shi  (0.6728->0.7003): de0=2.961->1.131e-3 | lam_crit=1.219->0.745 (1.64x, K_req>1.74x)
+
+Uncertainty & robustness sweeps (Fig. S1 +-1sigma, Dc_max=1.00, and extreme FP-favored checks):
+
+  [Midpoint extrap + Fig. S1 -1sigma] ac1_EP=0.6750, ac1_FP=0.6792 | s_EP=0.5230, s_FP=0.5866 | chi_EP=0.4784 (EP undistorted <1.045) | Dc0=0.1254, chi0=0.3098
+    Guo      (0.6667->0.6961): de0=7.340->1.113e-3 | lam_crit=1.758->0.671 (2.62x, K_req>2.97x)
+    Shi      (0.6749->0.7003): de0=2.521->0.843e-3 | lam_crit=1.043->0.562 (1.85x, K_req>1.97x)
+    EP->Shi  (0.6750->0.7003): de0=2.452->0.843e-3 | lam_crit=1.028->0.562 (1.83x, K_req>1.95x)
+
+  [Midpoint extrap + Fig. S1 +1sigma] ac1_EP=0.6750, ac1_FP=0.6792 | s_EP=0.5346, s_FP=0.5727 | chi_EP=0.4890 (EP undistorted <1.022) | Dc0=0.1224, chi0=0.3024
+    Guo      (0.6667->0.6961): de0=7.166->1.591e-3 | lam_crit=1.779->0.854 (2.08x, K_req>2.36x)
+    Shi      (0.6749->0.7003): de0=2.462->1.429e-3 | lam_crit=1.065->0.805 (1.32x, K_req>1.41x)
+    EP->Shi  (0.6750->0.7003): de0=2.394->1.429e-3 | lam_crit=1.050->0.805 (1.30x, K_req>1.39x)
+
+  [Consistent 1/D pair + Fig. S1 +1sigma] ac1_EP=0.6728, ac1_FP=0.6782 | s_EP=0.4912, s_FP=0.5457 | chi_EP=0.4455 (EP undistorted <1.122) | Dc0=0.1166, chi0=0.2882
+    Guo      (0.6667->0.6961): de0=6.267->1.656e-3 | lam_crit=1.750->0.936 (1.87x, K_req>2.12x)
+    Shi      (0.6749->0.7003): de0=2.811->1.424e-3 | lam_crit=1.209->0.864 (1.40x, K_req>1.49x)
+    EP->Shi  (0.6728->0.7003): de0=2.925->1.424e-3 | lam_crit=1.232->0.864 (1.43x, K_req>1.52x)
+
+  [D=10 + Fig. S1 +1sigma] ac1_EP=0.6770, ac1_FP=0.6802 | s_EP=0.5808, s_FP=0.6025 | chi_EP=0.5358 (EP undistorted <0.933) | Dc0=0.1288, chi0=0.3182
+    Guo      (0.6667->0.6961): de0=8.160->1.527e-3 | lam_crit=1.812->0.773 (2.34x, K_req>2.65x)
+    Shi      (0.6749->0.7003): de0=3.210->1.434e-3 | lam_crit=1.131->0.747 (1.52x, K_req>1.61x)
+    EP->Shi  (0.6770->0.7003): de0=1.941->1.434e-3 | lam_crit=0.880->0.747 (1.18x, K_req>1.25x)
+
+  [Midpoint extrap + absolute ceiling Dc_max=1.00] ac1_EP=0.6750, ac1_FP=0.6792 | s_EP=0.5288, s_FP=0.5796 | chi_EP=0.4837 (EP undistorted <1.034) | Dc0=0.1239, chi0=0.3061
+    Guo      (0.6667->0.6961): de0=7.253->1.352e-3 | lam_crit=1.406->0.757 (1.86x, K_req>2.10x)
+    Shi      (0.6749->0.7003): de0=2.492->1.136e-3 | lam_crit=1.008->0.687 (1.47x, K_req>1.56x)
+    EP->Shi  (0.6750->0.7003): de0=2.423->1.136e-3 | lam_crit=0.997->0.687 (1.45x, K_req>1.54x)
+  Extreme FP-favored checks at 2.65 GPa: large-contrast quad (Fig S2 t=0 Dc=0.2124, chi=0.1317) = 0.369 (central), 0.283 (-1sigma) > max DFT+U 0.2708;
+    mixed-extrap adversarial (1/D FP + D=10 EP + -1sigma) sat lam_crit(2.65) = 0.620 > max DFT+U 0.2708.
+
+Direct Boos Fig. 2(a) iPEPS static delta_c(alpha) with full 1/D & +-0.020 error bars:
+  Consistent triple points: D=10 center (0.66962, 0.1264) | hi-r 1/D++0.020 (0.67010, 0.1047) | lo-r D=10+-0.020 (0.66498, 0.1624)
+  [Guo (0.6667->0.6961)]
+    Center (D=10): 0.1498->0.0915 (1.64x, K_req>1.85x) | Consistent hi-r: 0.1337->0.0695 (1.92x, K_req>2.18x) | Consistent lo-r: 0.1598->0.1144 (1.40x, K_req>1.58x)
+  [Shi (0.6749->0.7003)]
+    Center (D=10): 0.1197->0.0856 (1.40x, K_req>1.49x) | Consistent hi-r: 0.0983->0.0637 (1.54x, K_req>1.64x) | Consistent lo-r: 0.1470->0.1084 (1.36x, K_req>1.44x)
+  [Mid EP->Shi (0.6750->0.7003)]
+    Center (D=10): 0.1195->0.0856 (1.40x, K_req>1.49x) | Consistent hi-r: 0.0981->0.0637 (1.54x, K_req>1.64x) | Consistent lo-r: 0.1468->0.1084 (1.35x, K_req>1.44x)
+  Secondary note (nonlinear J_D softening to 3D alpha_c2~0.745): iPEPS delta_c(0.745)=0.0401, ratio from Shi 1.8 GPa = 2.98x.
 
 N=16 ED verification of exact DS B2-insensitivity (Theorem 1):
   N=16 DS (alpha=0.60, delta=0.00): e0=-0.375000000000, c1=-0.75000000, c2=-0.75000000
@@ -128,7 +169,7 @@ Exact parameter-free 2D magnetized Dirac spinon bounds:
   Velocity check (c_NN=0.84 J_D=44.3 K, N_f=4, B=3 T): gamma_Dirac=0.0407 J/K^2/mol (27x below exp 1.1);
   Lattice pi-flux cross-check at T=1.0 K, B=3 T: C/T=0.06290 vs continuum=0.06234 J/K^2/mol.
 
-N=16 exact full-spectrum thermodynamics (all 65536 states, solved in 40.1 s) at g=0.70:
+N=16 exact full-spectrum thermodynamics (all 65536 states, solved in 46.5 s) at g=0.70:
    h/J_D | B_Guo(T) | M/Msat(.02) | C/T(.015) | C/T(.020) | C/T(.030)
    0.000 |     0.00 |     0.00000 |    0.0013 |    0.0186 |    0.1912
    0.044 |     1.52 |     0.00000 |    0.0013 |    0.0186 |    0.1914
@@ -141,5 +182,5 @@ N=16 exact full-spectrum thermodynamics (all 65536 states, solved in 40.1 s) at 
      vs XTRG h=1.60 (55 T) M/M_sat=0.4996 & C/T(.02)=0.8108 (43.6x larger).
 
 ==============================================================================
-ALL VERIFICATION CHECKS PASSED (exit 0) in 114.69 s.
+ALL VERIFICATION CHECKS PASSED (exit 0) in 141.08 s.
 ==============================================================================

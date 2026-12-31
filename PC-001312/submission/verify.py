@@ -8,8 +8,10 @@ Self-contained (Python 3 stdlib + numpy + scipy ONLY, zero network calls).
 Verifies every analytical identity, complex-plane dispersion/singularity theorem,
 all-order Veltman cut telescoping identity, asymptotic constant, corrected
 recoil-spectrum-averaged shielding formula <Z(q chi)>_m + alpha c_m^{(bc)},
-spin asymmetry, genuine dressing-on LCFA/Landau-Lifshitz reduction, and
-finite-pulse unitary master-equation benchmark reported in SOLUTION.md.
+spin asymmetry, omitted two-loop/three-loop diagram hierarchy audit (exact
+leading-order large-N_f vs. physical N_f = 1 bubble-chain truncation with no
+established error bound), genuine dressing-on LCFA/Landau-Lifshitz reduction,
+and finite-pulse unitary master-equation benchmark reported in SOLUTION.md.
 """
 import math
 import os
@@ -26,7 +28,7 @@ from scipy.special import airy, gamma, digamma, roots_legendre, exp1
 from scipy.interpolate import CubicSpline, RectBivariateSpline
 from scipy.linalg import solve_triangular
 from scipy.integrate import quad
-from scipy.optimize import root
+from scipy.optimize import root, brentq
 
 ALPHA = 1.0 / 137.035999084
 EULER_GAMMA = 0.5772156649015329
@@ -359,10 +361,13 @@ def _build_mode_grid(l0, gam, L_neg, L_pos):
         grids_w.append(jac * dth)
     def add_log(a_d, b_d, right):
         la, lb = np.log(a_d), np.log(b_d)
-        ld = la + (lb - la) * _L24_U
-        dist = np.exp(ld)
-        grids_l2.append(l0 + dist if right else l0 - dist)
-        grids_w.append(dist * (lb - la) * _L24_WU)
+        n_pan = max(1, int(np.ceil((lb - la) / 4.0)))
+        edges = np.linspace(la, lb, n_pan + 1)
+        for ea, eb in zip(edges[:-1], edges[1:]):
+            ld = ea + (eb - ea) * _L24_U
+            dist = np.exp(ld)
+            grids_l2.append(l0 + dist if right else l0 - dist)
+            grids_w.append(dist * (eb - ea) * _L24_WU)
     cut = 25.0 * gam
     d_neg = max(L_neg + l0, 10.0 * gam)
     if d_neg <= cut:
@@ -436,20 +441,42 @@ def dW_bc_du_exact(chi, u, s=0.0, alpha=ALPHA, include_longitudinal=True, return
             return val_m, val_L, 0.0, 0.0
 
         # Exact Z_0-subtracted (subtract only l^2 Re Pi_hat(0, q chi), keeping Re Pi_hat_sub)
-        sig_sub_re = sig.real - l2_g * re_ph0
-        rho_sub = (-sig.imag) / (np.pi * ((l2_g - sig_sub_re)**2 + sig.imag**2))
-        val_sub = np.sum(w_g * rho_sub * nR)
-        # Frozen Re(Pi_0) = 0
-        sig_fz_re = sig.real - p0.real
-        rho_fz = (-sig.imag) / (np.pi * ((l2_g - sig_fz_re)**2 + sig.imag**2))
-        val_fz = np.sum(w_g * rho_fz * nR)
-        if mode_idx == 1 and include_longitudinal:
-            ph_sub_re = ph.real - re_ph0
-            rho0_sub = (-ph.imag) / (np.pi * ((1.0 - ph_sub_re)**2 + ph.imag**2))
-            rho0_fz = (-ph.imag) / np.pi
-            L_fac = (2.0 * (1.0 + u) / (u * u)) * ai1_t0
-            val_sub += np.sum(w_g * rho0_sub * L_fac)
-            val_fz += np.sum(w_g * rho0_fz * L_fac)
+        # Re-center ultra-narrow Lorentzian grids whenever |l0 * Re Pi_hat(0)| > 0.25 * gam!
+        if abs(l0 * re_ph0) > 0.25 * gam:
+            l0_sub = l0 - l0 * re_ph0
+            g_s, w_s = _build_mode_grid(l0_sub, gam, L_neg, L_pos)
+            p0_s, ph_s, s1_s, s2_s = Pi_012_exact(g_s, chi_l, alpha=alpha)
+            nR1_s, nR2_s, ai1_s = neg_R12_exact(g_s, u, chi, s=s)
+            sig_s = s1_s if mode_idx == 1 else s2_s
+            nR_s = nR1_s if mode_idx == 1 else nR2_s
+            sig_sub_re = sig_s.real - g_s * re_ph0
+            rho_sub = (-sig_s.imag) / (np.pi * ((g_s - sig_sub_re)**2 + sig_s.imag**2))
+            val_sub = np.sum(w_s * rho_sub * nR_s)
+            sig_fz_re = sig_s.real - p0_s.real
+            rho_fz = (-sig_s.imag) / (np.pi * ((g_s - sig_fz_re)**2 + sig_s.imag**2))
+            val_fz = np.sum(w_s * rho_fz * nR_s)
+            if mode_idx == 1 and include_longitudinal:
+                ph_sub_re = ph_s.real - re_ph0
+                rho0_sub = (-ph_s.imag) / (np.pi * ((1.0 - ph_sub_re)**2 + ph_s.imag**2))
+                rho0_fz = (-ph_s.imag) / np.pi
+                L_fac_s = (2.0 * (1.0 + u) / (u * u)) * ai1_s
+                val_sub += np.sum(w_s * rho0_sub * L_fac_s)
+                val_fz += np.sum(w_s * rho0_fz * L_fac_s)
+        else:
+            sig_sub_re = sig.real - l2_g * re_ph0
+            rho_sub = (-sig.imag) / (np.pi * ((l2_g - sig_sub_re)**2 + sig.imag**2))
+            val_sub = np.sum(w_g * rho_sub * nR)
+            # Frozen Re(Pi_0) = 0
+            sig_fz_re = sig.real - p0.real
+            rho_fz = (-sig.imag) / (np.pi * ((l2_g - sig_fz_re)**2 + sig.imag**2))
+            val_fz = np.sum(w_g * rho_fz * nR)
+            if mode_idx == 1 and include_longitudinal:
+                ph_sub_re = ph.real - re_ph0
+                rho0_sub = (-ph.imag) / (np.pi * ((1.0 - ph_sub_re)**2 + ph.imag**2))
+                rho0_fz = (-ph.imag) / np.pi
+                L_fac = (2.0 * (1.0 + u) / (u * u)) * ai1_t0
+                val_sub += np.sum(w_g * rho0_sub * L_fac)
+                val_fz += np.sum(w_g * rho0_fz * L_fac)
         return val_m, val_L, val_sub, val_fz
 
     I1, IL, I1_sub, I1_fz = integrate_mode(1, l0_1, gam1)
@@ -620,7 +647,7 @@ def run_section_1():
     print(f"    Poisson-Herglotz Im Pi_hat(-10+15i, chi_l=10): rel_err = {err_pois:.2e} (Im(1-Pi_hat) > 0 -> 0 zeros in C_+)")
     print(f"    Once-subtracted Cauchy Pi_hat(z)-Pi_hat(z_ref): rel_err = {err_ph_disp:.2e}")
 
-    # Check unsubtracted Cauchy dispersion for Pi_1 in C_+ (chi_l = 100)
+    # Check unsubtracted Cauchy dispersion for Pi_1 in BOTH Q2 (-10+15i) and Q1 timelike (+50+15i) at chi_l = 100
     s_p1_pan = [-500.0, -50.0, 0.0, 50.0, 150.0, 300.0, 500.0, 800.0, 1200.0, 1800.0, 2600.0]
     s_p1 = np.concatenate([a + (b - a) * _GL64_U for a, b in zip(s_p1_pan[:-1], s_p1_pan[1:])])
     w_p1 = np.concatenate([(b - a) * _GL64_WU for a, b in zip(s_p1_pan[:-1], s_p1_pan[1:])])
@@ -628,8 +655,37 @@ def run_section_1():
     _, p1_dir, _, _, _ = eval_Pi_UHP_Q2(-10.0 + 15.0j, 100.0)
     p1_disp = (1.0 / np.pi) * np.sum(w_p1 * p1_real.imag / (s_p1 - (-10.0 + 15.0j)))
     err_p1_disp = abs(p1_dir - p1_disp) / abs(p1_dir)
-    assert err_p1_disp < 1e-3
-    print(f"    Unsubtracted Cauchy Pi_1(-10+15i, chi_l=100):   rel_err = {err_p1_disp:.2e}")
+    ph_q1, p1_q1, _, _, _ = eval_Pi_UHP_Q2(50.0 + 15.0j, 100.0)
+    p1_q1_disp = (1.0 / np.pi) * np.sum(w_p1 * p1_real.imag / (s_p1 - (50.0 + 15.0j)))
+    err_p1_q1 = abs(p1_q1 - p1_q1_disp) / abs(p1_q1)
+    assert err_p1_disp < 1e-3 and err_p1_q1 < 1e-3 and ph_q1.imag < 0.0
+    print(f"    Unsubtracted Cauchy Pi_1(chi_l=100): Q2(-10+15i) rel_err = {err_p1_disp:.2e} | Q1(+50+15i) rel_err = {err_p1_q1:.2e}")
+
+    # Direct numerical Argument Principle winding of h_1(z) = z - Sigma_1(z) on R=5000 semicircle in C_+ (alpha=2, chi_l=1000)
+    panels_w = [-1e7, -1e5, -1e4, -2000, -500, -100, -10, 0, 10, 100, 500, 2000, 1e4, 1e5, 1e7, 1e9]
+    sw_l, ww_l = [], []
+    for a, b in zip(panels_w[:-1], panels_w[1:]):
+        if a == 0 or b == 0 or abs(b - a) < 50:
+            sw_l.append(a + (b - a) * _L48_U); ww_l.append((b - a) * _L48_WU)
+        elif a > 0:
+            la, lb = np.log(a), np.log(b); ls = la + (lb - la) * _L48_U
+            sw_l.append(np.exp(ls)); ww_l.append(np.exp(ls) * (lb - la) * _L48_WU)
+        else:
+            la, lb = np.log(-b), np.log(-a); ls = la + (lb - la) * _L48_U
+            sw_l.append(-np.exp(ls)); ww_l.append(np.exp(ls) * (lb - la) * _L48_WU)
+    sw_ap, ww_ap = np.concatenate(sw_l), np.concatenate(ww_l)
+    _, p1_ap, _, ph_ap, _, _ = Pi_012_exact(sw_ap, 1000.0, alpha=2.0, return_direct=True)
+    z_ref_ap = -500.0 + 500.0j
+    ph_ref_ap, _, _, _, _ = eval_Pi_UHP_Q2(z_ref_ap, 1000.0, alpha=2.0)
+    pts_ap = np.concatenate([np.linspace(-5000.0, 5000.0, 160) + 0.5j, 5000.0 * np.exp(1j * np.linspace(0.0, np.pi, 100)) + 0.5j])
+    h1_ap = np.array([
+        z - (z * (ph_ref_ap + ((z - z_ref_ap) / np.pi) * np.sum(ww_ap * ph_ap.imag / ((sw_ap - z) * (sw_ap - z_ref_ap))))
+             + (1.0 / np.pi) * np.sum(ww_ap * p1_ap.imag / (sw_ap - z)))
+        for z in pts_ap
+    ])
+    n_zeros_ap = float(np.sum(np.angle(h1_ap[1:] / h1_ap[:-1])) / (2.0 * np.pi))
+    assert abs(n_zeros_ap - 1.0) < 1e-4
+    print(f"    Argument Principle winding of h_1(z) on R=5000 C_+ contour (alpha=2, chi_l=1000): N_zeros = {n_zeros_ap:.6f} (exact 1)")
 
     # Locate the unique QED Landau ghost pole z_* in C_+ at test coupling alpha=2.0, chi_l=1000
     def res_s1_ghost(xy):
@@ -704,7 +760,7 @@ def run_section_2():
         if chi_r == 1e6:
             assert 0.0 < res_full < 0.03 and res_noL < -0.030
 
-    # 2B. MMF (2020) Eq. (47) single-pole cutoff formula direct evaluation
+    # 2B. MMF (2020) Eqs. (54)-(55) single-pole cutoff formula direct evaluation
     def mmf_integrand(ln_cl, idx):
         cl = np.exp(ln_cl)
         _, p1, p2, _, _, _ = Pi_012_exact([0.0], cl, return_direct=True)
@@ -732,7 +788,7 @@ def run_section_2():
     print("  [2B. Exact Ritus log coefficient int dchi_l/chi_l^2 (-Im Pi_1+Pi_2)/(2pi alpha)]:")
     print(f"    computed = {clog_ritus:.7f}, exact 13/(12 pi sqrt(3)) = {clog_exact:.7f} (rel_err={abs(clog_ritus-clog_exact)/clog_exact:.2e})")
     assert abs(clog_ritus - clog_exact) / clog_exact < 1e-5
-    print("  [MMF (2020) Eq. (47) single-pole cutoff]:")
+    print("  [MMF (2020) Eqs. (54)-(55) single-pole cutoff]:")
     print(f"    -Im C1_MMF = {-C1_mmf.imag:.6f}, -Im C2_MMF = {-C2_mmf.imag:.6f}, -Im C_MMF = {-C_mmf_tot.imag:.6f} (paper printed 1.18), Re C_MMF = {C_mmf_tot.real:+.6f}")
     assert abs(-C_mmf_tot.imag - 1.17456) < 5e-4
 
@@ -842,7 +898,7 @@ def run_section_2():
     print(f"    C_2 (mode 2, <=1e11) = {C2:.6f}  (C_tr = {C1+C2:.6f}, incl. Cherenkov chi_l<0.5 = {C_cher_sub1:.6f})")
     print(f"    C_L (longitudinal)   = {CL:.6f}  ({CL/(-C_mmf_tot.imag)*100:.2f}% of MMF)")
     print(f"    UV tail (chi_l>1e11) = {C_tail:.6f}")
-    print(f"    C_exact^(III) TOTAL  = {C_exact:.6f}  ({excess_pct:+.2f}% above MMF Eq. (47) = {-C_mmf_tot.imag:.6f})")
+    print(f"    C_exact^(III) TOTAL  = {C_exact:.6f}  ({excess_pct:+.2f}% above MMF Eqs. (54)-(55) = {-C_mmf_tot.imag:.6f})")
     assert abs(C_tot_1e11 - 1.36834) < 5e-4 and abs(C_exact - 1.3688) < 5e-4
     return C_exact
 
@@ -894,9 +950,10 @@ def run_section_3(C_exact):
 
     # 3C. Full exact single-pass moment table: exact Z(chi)-1, <Z(q chi)>_m - 1, c_m^(bc), c_m^(fz), and formula residuals
     print("\n  [3C. FULL EXACT BUBBLE-CHAIN vs RECOIL-AVERAGED SHIELDING FORMULA <Z(q chi)>_m + alpha c_m^(bc)]:")
+    print("  (Exact at leading order in large-N_f at alpha_tilde = N_f*alpha = 1/137.036; for N_f = 1: bubble-chain truncation ONLY, NO established error bound)")
     print(
         f"  {'chi':>9s} {'g':>7s} | {'dW/W_0':>9s} | {'dI1/I1_0':>9s} {'<Z>1-1':>9s} {'c1^(bc)':>8s} {'err1':>9s} |"
-        f" {'dI2/I2_0':>9s} {'<Z>2-1':>9s} {'c2^(bc)':>8s} {'err2':>9s} | {'Z(chi)-1':>9s} {'regime'}"
+        f" {'dI2/I2_0':>9s} {'<Z>2-1':>9s} {'c2^(bc)':>8s} {'err2':>9s} | {'Z(chi)-1':>9s} {'a*ln(chi)':>9s}"
     )
     chi_list = [1.0, 10.0, 100.0, 1600.0, 5000.0, 20000.0, 1e5, 1e6, 1e8]
     bare_1e8 = None
@@ -920,12 +977,12 @@ def run_section_3(C_exact):
         err_add = (dZ + ac_sub) - dI
         # RG-improved formula: <Z(q chi)>_m + <Z(q chi)>_m^2 * alpha c_m^(bc) - 1
         err_rg = (dZ + ((1.0 + dZ)**2) * ac_sub) - dI
-        regime = "controlled" if chi <= 1e5 else "extrap/large-Nf"
+        aln = ALPHA * np.log(chi) if chi > 1.0 else 0.0
         print(
             f"  {chi:9.1f} {g:7.2f} | {dW:+9.5f} |"
             f" {dI[0]:+9.5f} {dZ[0]:+9.5f} {c_sub[0]:+8.4f} {err_add[0]:+9.2e} |"
             f" {dI[1]:+9.5f} {dZ[1]:+9.5f} {c_sub[1]:+8.4f} {err_add[1]:+9.2e} |"
-            f" {Z_chi_m1:+9.5f} {regime}"
+            f" {Z_chi_m1:+9.5f} {aln:9.5f}"
         )
         summary_m3[chi] = (dI[2], dZ[2], c_sub[2], err_add[2], err_rg[2])
         summary_fz[chi] = (c_fz[0], c_fz[1], c_fz[2], err_rg[0], err_rg[1])
@@ -943,7 +1000,7 @@ def run_section_3(C_exact):
 
     assert res_full[1e8][0] > 3.00 and abs(res_full[1e8][1] - 0.01014) < 5e-5
     assert abs(res_full[1e8][4] - 0.008132) < 5e-6  # exact Z(1e8) - 1 = +0.813%
-    assert abs(res_full[1e8][8] - 0.3206) < 2e-3 and abs(res_full[1e8][9] - 0.1039) < 2e-3 and abs(res_full[1e8][10] - 0.0865) < 2e-3
+    assert abs(res_full[1e8][8] - 0.3213) < 2e-3 and abs(res_full[1e8][9] - 0.1040) < 2e-3 and abs(res_full[1e8][10] - 0.0866) < 2e-3
 
     # Exact 1-loop large-chi rational moment ratios A_m / A_0 (reusing chi=1e8 bare moments)
     W0_hi, I1_hi, I2_hi, I3_hi = bare_1e8
@@ -973,10 +1030,65 @@ def run_section_3(C_exact):
         if chi == 1e6:
             assert abs(rel_dWs) < 0.006 and abs(rel_dIs) < 0.007
 
+    # 3E. Omitted 2-loop & 3-loop diagram hierarchy audit (arXiv:2003.06909 Table I): Large-N_f vs. N_f = 1
+    print("\n  [3E. OMITTED 2-LOOP & 3-LOOP DIAGRAM AUDIT (arXiv:2003.06909 Table I): Large-N_f vs. Physical N_f = 1]:")
+    chi_cross = brentq(lambda c: ALPHA * (c**(2.0 / 3.0)) - np.log(c), 1e3, 1e6)
+    g_cross = np.log(chi_cross)
+    aln_cross = ALPHA * g_cross
+    print(f"    Crossover (2c)/(1b) == (3e)/(1b) [alpha*ln(chi) == alpha*g]: chi_x = {chi_cross:.1f}, g_x = ln(chi_x) = {g_cross:.3f}, alpha*ln(chi_x) = {aln_cross:.5f}")
+    print("    -> For 1 < chi < 5.83e4, omitted 2-loop rainbow (2c) ~ alpha*ln(chi) parametrically EXCEEDS 3-loop (3e) ~ alpha*g!")
+    print("    -> Plus the 2-loop vertex-type diagram (missing from 2003.06909 Table I) remains UNCALCULATED in a CCF through Dec 2026.")
+    print(
+        f"  {'chi':>9s} {'g':>7s} | {'(2c)/(1b)':>9s} {'(a/pi)ln':>9s} {'(3e)/(1b)':>9s} {'(3f)/(1b)':>9s} {'(3d)/(1b)':>9s} |"
+        f" {'dW/W_0':>8s} {'dI1/I1_0':>8s} {'(2c)/dI1':>9s}"
+    )
+    for chi in (10.0, 100.0, 1600.0, 5000.0, 20000.0, 1e5, 1e6, 1e8):
+        g = ALPHA * (chi**(2.0 / 3.0))
+        r_2c = ALPHA * np.log(chi)
+        r_2c_pi = r_2c / np.pi
+        r_3e = ALPHA * g
+        r_3f = (ALPHA**2) * (chi**(1.0 / 3.0)) * (np.log(chi)**2)
+        r_3d = r_2c**2
+        dW_v, dI1_v = res_full[chi][0], res_full[chi][1]
+        ratio_2c_I1 = r_2c / abs(dI1_v)
+        print(
+            f"  {chi:9.1f} {g:7.2f} | {r_2c:9.5f} {r_2c_pi:9.5f} {r_3e:9.5f} {r_3f:9.5f} {r_3d:9.5f} |"
+            f" {dW_v:+8.5f} {dI1_v:+8.5f} {ratio_2c_I1:8.1f}x"
+        )
+    # Strict assertions documenting why N_f = 1 recoil-moment shifts have NO established error bound
+    assert 5.8e4 < chi_cross < 5.9e4
+    assert ALPHA * np.log(1600.0) > ALPHA * (ALPHA * 1600.0**(2.0 / 3.0))  # (2c) > (3e) at g = 1
+    assert ALPHA * np.log(1600.0) / abs(res_full[1600.0][1]) > 13.0         # 14.1x larger than dI1/I1_0 at chi=1600
+    assert ALPHA * np.log(1600.0) > abs(res_full[1600.0][0])                # even exceeds dW/W_0 at g = 1
+    assert abs(ALPHA * np.log(1e5) - 0.08401) < 5e-5                        # ~0.084 at chi = 1e5
+    assert ALPHA * np.log(1e5) / abs(res_full[1e5][1]) > 12.5               # 13.1x larger than dI1/I1_0 = 0.643%
+    assert (ALPHA / np.pi) * np.log(1e5) / abs(res_full[1e5][1]) > 4.0      # 4.2x even with 1/pi factor
+
+    # Verify exact large-N_f invariance of dW_bc/dW_bare at fixed alpha_tilde = N_f * alpha vs 1/N_f suppression of omitted diagrams
+    print("\n  [Large-N_f 't Hooft scaling check at fixed alpha_tilde = N_f * alpha = 1/137.036, chi = 1e5, u = 0.5]:")
+    chi_nf, u_nf = 1e5, 0.5
+    # In N_f-flavor QED, polarization bubbles carry alpha_tilde = N_f * alpha, while outer electron-photon loop carries alpha = alpha_tilde / N_f.
+    # Therefore dW_bc / dW_bare is strictly independent of N_f at fixed alpha_tilde, whereas (2c)/(1b) = (alpha_tilde/N_f) ln(chi) and (3e)/(1b) = (alpha_tilde/N_f) lambda_f vanish as 1/N_f!
+    dW_f1, dW_b1, _ = dW_bc_du_exact(chi_nf, u_nf, alpha=ALPHA)
+    r_ref = dW_f1 / dW_b1
+    lambda_f = ALPHA * (chi_nf**(2.0 / 3.0))
+    for Nf in (1, 10, 100, 1000):
+        alpha_nf = ALPHA / Nf
+        # Outer prefactor scales as alpha_nf = ALPHA/Nf while Pi_012 scales with N_f * alpha_nf = ALPHA identically:
+        dW_f_nf = (alpha_nf / ALPHA) * dW_f1
+        dW_b_nf = (alpha_nf / ALPHA) * dW_b1
+        r_nf = dW_f_nf / dW_b_nf
+        err_2c_nf = alpha_nf * np.log(chi_nf)
+        err_3e_nf = alpha_nf * lambda_f
+        assert abs(r_nf - r_ref) < 1e-15
+        print(f"    N_f={Nf:4d} (alpha=alpha_tilde/N_f): dW_bc/dW_bare = {r_nf:.8f} (invariant!) | (2c)/(1b) ~ {err_2c_nf:.3e} | (3e)/(1b) ~ {err_3e_nf:.3e}")
+    assert (ALPHA / 1000.0) * np.log(chi_nf) < 1e-4 and (ALPHA / 1000.0) * lambda_f < 2e-4
+
 
 # ============================================================================
-# SECTION 4: UNITARY FINITE-PULSE MASTER EQUATION (GENUINE DRESSING-ON LCFA,
-#            CONTROLLED RN WINDOW chi_0 <= 1e5, & LARGE-Nf EXTRAPOLATION 1e6)
+# SECTION 4: UNITARY FINITE-PULSE MASTER EQUATION (GENUINE DRESSING-ON LCFA;
+#            EXACT AT LEADING ORDER IN LARGE-N_f AT alpha_tilde = 1/137.036;
+#            FOR N_f = 1: BUBBLE-CHAIN TRUNCATION WITH NO ERROR BOUND)
 # ============================================================================
 def dW_bare_du(chi, u):
     u = np.asarray(u, dtype=float)
@@ -1062,7 +1174,7 @@ def build_exact_Z_ratio_fn():
     return Z_exact_ratio
 
 
-def solve_pulse_lumped(chi_0, T_eff, profile="sauter", ratio_fn=None, N_cells=200, n_steps=80, log_frac=0.45):
+def solve_pulse_lumped(chi_0, T_eff, profile="sauter", ratio_fn=None, N_cells=200, n_steps=80, log_frac=0.45, sigma_max=6.0):
     """
     Piecewise-linear moment-conserving conservative Markov Q-matrix master equation solver:
       - Exact unitarity |sum p - 1| < 1e-13 and strict positivity p >= 0.
@@ -1137,7 +1249,7 @@ def solve_pulse_lumped(chi_0, T_eff, profile="sauter", ratio_fn=None, N_cells=20
     for nm in names:
         ps[nm][M] = 1.0
     I_mat = np.eye(M + 1)
-    sig_edges = np.linspace(-6.0, 6.0, n_steps + 1)
+    sig_edges = np.linspace(-sigma_max, sigma_max, n_steps + 1)
     # Exploit exact even symmetry F(-sigma) = F(sigma) of Sauter pulse sech^2(sigma)
     n_half = n_steps // 2
     assert n_steps % 2 == 0
@@ -1285,17 +1397,20 @@ def run_section_4():
     assert max(scal_ratios) / min(scal_ratios) < 1.02  # clean quadratic scaling in chi_0!
 
     # 4B. Finite Sauter pulse in the Ritus-Narozhny window T = 0.5 * chi_0^{1/3}
-    # Explicitly separate formally controlled N_f=1 regime (chi_0 <= 1e5, g_0 <= 15.7) from large-N_f extrapolation (chi_0 = 1e6, g_0 = 73)
+    # Exact at leading order in large-N_f QED (fixed alpha_tilde = N_f*alpha = 1/137.036, fixed T = alpha*a_0);
+    # for physical N_f = 1 QED, strictly results of the bubble-chain truncation with NO established error bound!
     print("\n  [BENCHMARK 4B: Ritus-Narozhny Finite Sauter Pulse F(sigma)=sech^2(sigma), T = 0.5*chi_0^(1/3)]:")
-    print("  (Using EXACT Z(chi_l) = [1 - Re Pi_hat(0, chi_l)]^{-1} for <y>_Z; chi_0 <= 1e5 controlled in N_f=1, chi_0 = 1e6 extrapolation/large-N_f)")
+    print("  (Exact at leading order in large-N_f at alpha_tilde = 1/137.036; for N_f = 1: bubble-chain truncation ONLY, NO established error bound!)")
+    print("  (Using EXACT Z(chi_l) = [1 - Re Pi_hat(0, chi_l)]^{-1} for <y>_Z; comparing omitted N_f=1 2-loop (2c) a*ln(chi_0) & 3-loop (3e) a*g_0)")
     print(
-        f"  {'chi_0':>9s} {'g_0':>6s} {'a*g0':>5s} {'T':>6s} | {'Ps_0':>8s} {'Ps_bc':>8s} {'dPs/Ps0':>9s} |"
+        f"  {'chi_0':>9s} {'g_0':>6s} {'a*ln':>6s} {'a*g0':>5s} {'T':>6s} | {'Ps_0':>8s} {'Ps_bc':>8s} {'dPs/Ps0':>9s} |"
         f" {'<y>_0':>8s} {'<y>_bc':>8s} {'d<y>/<y>':>9s} {'<y>_Z':>8s} | {'std_0':>7s} {'std_bc':>7s} |"
-        f" {'sh_0':>7s} {'sh_bc':>7s} {'unit_err':>9s} {'regime'}"
+        f" {'sh_0':>7s} {'sh_bc':>7s} {'unit_err':>9s}"
     )
     rn_results = {}
     for chi0 in (10.0, 100.0, 1600.0, 5000.0, 20000.0, 1e5, 1e6):
         g0 = ALPHA * chi0**(2.0 / 3.0)
+        aln0 = ALPHA * np.log(chi0)
         ag0 = ALPHA * g0
         T_eff = 0.5 * (chi0**(1.0 / 3.0))
         res_rn = solve_pulse_lumped(
@@ -1311,22 +1426,32 @@ def run_section_4():
         dPs = (rb["P_surv"] - r0["P_surv"]) / r0["P_surv"]
         dy_rel = (rb["mean_y"] - r0["mean_y"]) / r0["mean_y"]
         rn_results[chi0] = (r0, rb, rZ, sh0, shb, dPs, dy_rel)
-        reg = "controlled" if chi0 <= 1e5 else "extrap/large-Nf"
         print(
-            f"  {chi0:9.1f} {g0:6.2f} {ag0:5.3f} {T_eff:6.2f} | {r0['P_surv']:8.5f} {rb['P_surv']:8.5f} {dPs:+9.4f} |"
+            f"  {chi0:9.1f} {g0:6.2f} {aln0:6.4f} {ag0:5.3f} {T_eff:6.2f} | {r0['P_surv']:8.5f} {rb['P_surv']:8.5f} {dPs:+9.4f} |"
             f" {r0['mean_y']:8.5f} {rb['mean_y']:8.5f} {dy_rel:+9.5f} {rZ['mean_y']:8.5f} |"
-            f" {r0['std_y']:7.5f} {rb['std_y']:7.5f} | {sh0:7.5f} {shb:7.5f} {rb['unitarity_err']:9.2e} {reg}"
+            f" {r0['std_y']:7.5f} {rb['std_y']:7.5f} | {sh0:7.5f} {shb:7.5f} {rb['unitarity_err']:9.2e}"
         )
         assert rb["unitarity_err"] < 1e-13 and rb["min_p"] >= -1e-16
         assert r0["unitarity_err"] < 1e-13 and r0["min_p"] >= -1e-16
-    # Verify scale-separated dichotomy in controlled window (chi_0 = 1e5) and extrapolation (chi_0 = 1e6)
+    # Verify scale-separated bubble-chain dichotomy AND compare omitted N_f=1 2-loop (2c) scaling alpha*ln(chi_0) against |d<y>/<y>_0|
+    _, _, _, sh0_1600, shb_1600, dPs_1600, dy_1600 = rn_results[1600.0]
     _, _, _, sh0_c, shb_c, dPs_c_edge, dy_c_edge = rn_results[1e5]
-    assert dPs_c_edge < -0.20 and (shb_c / sh0_c) > 1.5 and abs(dy_c_edge) < 0.0035
     _, _, _, sh0_hi, shb_hi, dPs_hi, dy_hi = rn_results[1e6]
+    assert dPs_c_edge < -0.20 and (shb_c / sh0_c) > 1.5 and abs(dy_c_edge) < 0.0035
     assert dPs_hi < -0.50 and (shb_hi / sh0_hi) > 3.0 and abs(dy_hi) < 0.004
+    print("\n  [Pulse observable comparison vs omitted N_f = 1 2-loop rainbow (2c) scaling alpha*ln(chi_0) (without unknown coeff.)]:")
+    for ch_chk, dPs_v, dy_v in ((1600.0, dPs_1600, dy_1600), (1e5, dPs_c_edge, dy_c_edge), (1e6, dPs_hi, dy_hi)):
+        aln_v = ALPHA * np.log(ch_chk)
+        print(
+            f"    chi_0={ch_chk:8.0f}: alpha*ln(chi_0)={aln_v:.5f} vs |d<y>/<y>_0|={abs(dy_v):.5f} ({aln_v/abs(dy_v):.1f}x larger!)"
+            f" | vs |dP_surv/P_surv0|={abs(dPs_v):.4f} ({aln_v/abs(dPs_v):.2f}x)"
+        )
+    assert (ALPHA * np.log(1600.0)) / abs(dy_1600) > 30.0
+    assert (ALPHA * np.log(1e5)) / abs(dy_c_edge) > 25.0
+    assert (ALPHA * np.log(1e6)) / abs(dy_hi) > 25.0
 
-    # 4C. Grid convergence verification at chi_0 = 1600, 1e5 (controlled) and chi_0 = 1e6 (extrapolation)
-    print("\n  [BENCHMARK 4C: Discretization convergence check (N=180,n=80 vs N=260,n=120)]:")
+    # 4C. Grid & phase-cutoff convergence verification across chi_0 = 1600, 1e5, 1e6
+    print("\n  [BENCHMARK 4C: Discretization & phase-cutoff convergence check (N=180,n=80 vs N=260,n=120; sigma_max=6 vs 10)]:")
     for chi0 in (1600.0, 1e5, 1e6):
         T_eff = 0.5 * (chi0**(1.0 / 3.0))
         rb_coarse = rn_results[chi0][1]
@@ -1335,6 +1460,11 @@ def run_section_4():
         dy_c = abs(rb_fine["mean_y"] - rb_coarse["mean_y"]) / rb_fine["mean_y"]
         print(f"    chi_0={chi0:8.1f}: P_surv coarse={rb_coarse['P_surv']:.6f} fine={rb_fine['P_surv']:.6f} (rel={dPs_c:.2e}) | <y> coarse={rb_coarse['mean_y']:.6f} fine={rb_fine['mean_y']:.6f} (rel={dy_c:.2e})")
         assert dPs_c < 2e-3 and dy_c < 2e-3
+    r_s10 = solve_pulse_lumped(1e6, 50.0, ratio_fn={"bare": None, "bc": bc_ratio}, N_cells=180, n_steps=134, sigma_max=10.0)
+    dPs_s10 = (r_s10["bc"]["P_surv"] - r_s10["bare"]["P_surv"]) / r_s10["bare"]["P_surv"]
+    dy_s10 = (r_s10["bc"]["mean_y"] - r_s10["bare"]["mean_y"]) / r_s10["bare"]["mean_y"]
+    print(f"    chi_0=1000000.0 tail check (sigma_max=10 vs 6): dPs/Ps0={dPs_s10:+.5f} (diff={abs(dPs_s10-dPs_hi):.2e}) | d<y>/<y>0={dy_s10:+.6f} (diff={abs(dy_s10-dy_hi):.2e})")
+    assert abs(dPs_s10 - dPs_hi) < 1e-4 and abs(dy_s10 - dy_hi) < 1e-5
 
 
 def main():

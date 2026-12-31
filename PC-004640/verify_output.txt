@@ -22,15 +22,15 @@ PC-004640 VERIFICATION SUITE: Superspace HS Self-Consistent Single-Particle FT
    2.00  1.399779e-06 1.84970e-03  0.10535  0.574572  0.37277  0.85783  1.92418    97.693  1.11e-16
    3.00  3.456897e-08 1.14531e-03  0.08290  0.590076  0.36771  0.82977  1.96233   120.482  2.22e-16
    5.00  5.523637e-11 6.17800e-04  0.06088  0.606638  0.36215  0.80026  2.00545   158.697  1.11e-16
-  Arrest match T/T_d=0.95: Delta_dyn=2.6567369035e-03 vs 2A_rep=2.6567369035e-03 (rel=6.58e-13), max|df_s|=2.42e-13, max|dg|=2.42e-13, f(k=2)=6.11e-05 << f_s(k=2)=0.9951
+  Arrest match T/T_d=0.95: Delta_dyn=2.6567369035e-03 vs 2A_rep=2.6567369035e-03 (rel=6.77e-13), max|df_s|=2.49e-13, max|dg|=2.49e-13, f(k=2)=6.11e-05 << f_s(k=2)=0.9951
   Arrest match T/T_d=0.80: Delta_dyn=1.7610427111e-03 vs 2A_rep=1.7610427111e-03 (rel=6.96e-13), max|df_s|=2.41e-13, max|dg|=2.41e-13, f(k=2)=7.77e-05 << f_s(k=2)=0.9967
-  Arrest match T/T_d=0.50: Delta_dyn=8.6128874019e-04 vs 2A_rep=8.6128874019e-04 (rel=4.47e-13), max|df_s|=1.08e-13, max|dg|=1.08e-13, f(k=2)=9.93e-05 << f_s(k=2)=0.9984
+  Arrest match T/T_d=0.50: Delta_dyn=8.6128874019e-04 vs 2A_rep=8.6128874019e-04 (rel=5.00e-13), max|df_s|=1.20e-13, max|dg|=1.20e-13, f(k=2)=9.93e-05 << f_s(k=2)=0.9984
 
 [CHECK 3] Dynamic == static critical exponent parameter lambda (a, b, gamma)
-  3a. Replica matrix m=6: w1 rel_err=1.86e-05, w2(m) rel_err=9.39e-06
-  3a. Replica matrix m=7: w1 rel_err=1.08e-05, w2(m) rel_err=3.81e-06
-  3a. Replica matrix m=8: w1 rel_err=2.70e-06, w2(m) rel_err=2.85e-05
-  3b. Real-time T=T_d decay (1e8->1e10): a_meas=0.372698 (exact 0.372768), lam_meas=0.574790 (exact 0.574572)
+  3a. Replica matrix m=6: w1 rel_err=1.89e-05, w2(m) rel_err=9.85e-06
+  3a. Replica matrix m=7: w1 rel_err=1.08e-05, w2(m) rel_err=3.35e-06
+  3a. Replica matrix m=8: w1 rel_err=2.60e-06, w2(m) rel_err=2.85e-05
+  3b. Real-time T=T_d decay (1e8->1e10): a_meas=0.372699 (exact 0.372768), lam_meas=0.574788 (exact 0.574572)
   3c. Critical divergence (eps=3e-5->1e-5): gamma(tau)=1.92459, gamma(D_eff)=1.92459 (exact 1.92418)
 
 [CHECK 4] 3D GCM benchmark (rho=2.0): RPA S(k) vs HNC S(k) vs published simulated S(k)
@@ -56,49 +56,89 @@ PC-004640 VERIFICATION SUITE: Superspace HS Self-Consistent Single-Particle FT
   d= 60: T_d=1.47348e-05, A_c=1.42197e-03, d*A_c=0.08532, lam=0.551350, sig2_slow=307.58
   d=100: T_d=7.65021e-06, A_c=9.84723e-04, d*A_c=0.09847, lam=0.550595, sig2_slow=488.39
 
-[CHECK 6] Finite-d rounding & non-Gaussian transient-plateau audit (full Gamma_SC-1p)
-  6a. 1D Fully Self-Consistent Time-Dependent Non-Gaussian GLE (rho=0.05, Markovian embedding + Eq. III):
-      [Deep cage T=0.50*T_d, sig2_slow=32.49]: <bU_end>=-36.37 (exact -36.05)
-        2*A_rep=0.05273, 2/K_Palm=0.04789, 2*A_Jensen=0.05220
-        MSD(t=1, 5, 10) = 0.05974, 0.06827, 0.05920 (flat plateau; ~10% anharmonic shift above 2A_rep)
-        k=1.375: Fs(1,5,10)=0.9453,0.9423,0.9481 (Gauss rep 0.9514) | phi(1,5,10)=0.8209,0.8125,0.8288 (Eq.III from Fs(5)=0.8126, Gauss rep 0.8385)
-        k=2.125: Fs(1,5,10)=0.8749,0.8723,0.8857 (Gauss rep 0.8878) | phi(1,5,10)=0.7416,0.7369,0.7608 (Eq.III from Fs(5)=0.7372, Gauss rep 0.7646)
-        k=3.125: Fs(1,5,10)=0.7513,0.7496,0.7785 (Gauss rep 0.7730) | phi(1,5,10)=0.6853,0.6836,0.7174 (Eq.III from Fs(5)=0.6835, Gauss rep 0.7107)
-      [Near-T_d crossover T=0.98*T_d, sig2_slow=10.71]: <bU_end>=-15.01 (exact -14.89)
-        2*A_rep=0.33124, 2/K_Palm=0.22539, 2*A_Jensen=0.29295
-        MSD(t=1, 5, 10) = 0.24367, 0.31564, 0.38993 (NO flat plateau: continuous growth)
-        k=1.375: Fs(1,5,10)=0.8042,0.7706,0.7424 (Gauss rep 0.7312) | phi(1,5,10)=0.6249,0.5797,0.5391 (Gauss rep 0.5300)
-        k=2.125: Fs(1,5,10)=0.6120,0.5752,0.5451 (Gauss rep 0.4734) | phi(1,5,10)=0.4712,0.4365,0.4071 (Gauss rep 0.3416)
-        k=3.125: Fs(1,5,10)=0.3767,0.3395,0.3123 (Gauss rep 0.1984) | phi(1,5,10)=0.3339,0.2990,0.2740 (Gauss rep 0.1713)
+[CHECK 6] Finite-d rounding, Theorem 5(c) cancellation, & dt-converged non-Gaussian audit
+  6a-i. Direct 1D Static Palm Local-Well Boltzmann Quadrature (Theorem 5c verification, n=20000):
+      T/Td=0.60 (sig2=25.24, C4/K^2=0.1170): 2A_rep=0.07408, 2/K=0.06519, MSD_Palm=0.07379+/-0.00044 (rel=-0.0040+/-0.0059), alpha2=+0.1205+/-0.0041 (7/2*M4/K^2=0.1365)
+      T/Td=0.50 (sig2=32.49, C4/K^2=0.0899): 2A_rep=0.05273, 2/K=0.04789, MSD_Palm=0.05312+/-0.00031 (rel=+0.0075+/-0.0060), alpha2=+0.1381+/-0.0055 (7/2*M4/K^2=0.1049)
+      T/Td=0.40 (sig2=43.55, C4/K^2=0.0664): 2A_rep=0.03626, 2/K=0.03382, MSD_Palm=0.03642+/-0.00021 (rel=+0.0042+/-0.0057), alpha2=+0.1089+/-0.0054 (7/2*M4/K^2=0.0775)
+      T/Td=0.30 (sig2=62.37, C4/K^2=0.0460): 2A_rep=0.02338, 2/K=0.02229, MSD_Palm=0.02335+/-0.00013 (rel=-0.0012+/-0.0054), alpha2=+0.0659+/-0.0047 (7/2*M4/K^2=0.0537)
+      Static Palm Fs at T=0.50*T_d (k=[1.375 2.125 3.125]): [0.9512 0.8879 0.7751] +/- [0.0003 0.0006 0.0011] vs Gauss rep [0.9514 0.8878 0.773 ]
+
+  6a-ii. 1D Self-Consistent Non-Gaussian GLE Time-Step Convergence (rho=0.05, T=0.50*T_d, sig2_slow=32.49):
+         2*A_rep=0.05273, 2/K_Palm=0.04789, Static Palm MSD=0.05312+/-0.00031, K_Palm=41.76, K_tot=52.06
+         Method            dt  K_P*dt HarmFac     n it           MSD(t=1)           MSD(t=5)          MSD(t=10)   r(t=5)
+         em          0.005000  0.2088  1.1166   800  3  0.06168+/-0.00161  0.06076+/-0.00168  0.05907+/-0.00302   1.1524
+         em          0.002500  0.1044  1.0551   800  3  0.05732+/-0.00137  0.05699+/-0.00161  0.05682+/-0.00339   1.0809
+         em          0.001250  0.0522  1.0268   800  3  0.05662+/-0.00138  0.05554+/-0.00139  0.05592+/-0.00308   1.0534
+         em          0.000625  0.0261  1.0132   600  3  0.05521+/-0.00185  0.05312+/-0.00185  0.06014+/-0.00512   1.0074
+         strang_heun 0.005000  0.2088  0.9891   800  3  0.05214+/-0.00136  0.05262+/-0.00140  0.05347+/-0.00345   0.9980
+         strang_heun 0.002500  0.1044  0.9973   800  3  0.05414+/-0.00140  0.05573+/-0.00147  0.05731+/-0.00323   1.0569
+         strang_heun 0.001250  0.0522  0.9993  1000  4  0.05380+/-0.00126  0.05509+/-0.00127  0.05753+/-0.00379   1.0447
+         strang_heun 0.000625  0.0261  0.9998   600  3  0.05512+/-0.00173  0.05600+/-0.00191  0.06285+/-0.00612   1.0621
+      [Converged Deep Cage: Strang-Heun dt=0.00125, n=1000, 4 bath iters]:
+        Stationarity: <bU_end>=-35.68+/-0.19 (exact -36.05), alpha2(1,5,10)=+0.356,+0.215,+0.781, diff_phi=0.0310
+        SC Prony bath K_bath(1,5,10)=41.71, 41.69, 41.69 (replica K_Palm=41.76)
+        Rare 1D barrier excursions (|dx|>1.0, >4.3*sig_cage): t=1: 7/8000, t=5: 4/8000, t=10: 3/1000
+        Intra-well (|dx|<=1.0, matching 6a-i L_w=1.0): MSD(1,5,10)=0.05256, 0.05456, 0.05311 | alpha2=+0.164, +0.170, +0.224
+        Bath iter 1: MSD(1,5,10)=0.05423+/-0.00116, 0.05408+/-0.00125, 0.05565+/-0.00287, max|dphi|=0.0932
+        Bath iter 2: MSD(1,5,10)=0.05443+/-0.00129, 0.05397+/-0.00135, 0.05323+/-0.00246, max|dphi|=0.0395
+        Bath iter 3: MSD(1,5,10)=0.05439+/-0.00119, 0.05431+/-0.00114, 0.05248+/-0.00247, max|dphi|=0.0246
+        Bath iter 4: MSD(1,5,10)=0.05380+/-0.00126, 0.05509+/-0.00127, 0.05753+/-0.00379, max|dphi|=0.0310
+        k=1.375: Fs(1,5,10)=0.9508+/-0.0011, 0.9495+/-0.0011, 0.9481+/-0.0031 (Gauss rep 0.9514)
+                 phi(1,5,10)=0.8369, 0.8327+/-0.0033, 0.8286 (Eq.III from Fs(5)=0.8332, Gauss rep 0.8385)
+        k=2.125: Fs(1,5,10)=0.8877+/-0.0023, 0.8845+/-0.0024, 0.8833+/-0.0060 (Gauss rep 0.8878)
+                 phi(1,5,10)=0.7645, 0.7580+/-0.0044, 0.7563 (Eq.III from Fs(5)=0.7587, Gauss rep 0.7646)
+        k=3.125: Fs(1,5,10)=0.7766+/-0.0040, 0.7698+/-0.0043, 0.7728+/-0.0099 (Gauss rep 0.7730)
+                 phi(1,5,10)=0.7149, 0.7066+/-0.0048, 0.7108 (Eq.III from Fs(5)=0.7070, Gauss rep 0.7107)
+      [Near-T_d Crossover T=0.98*T_d, sig2_slow=10.71, 2*A_rep=0.33124, 2/K_Palm=0.22539]:
+        dt=0.0050 (K_P*dt=0.0444): MSD(1,5,10)=0.24021+/-0.00750, 0.35971+/-0.02170, 0.43137+/-0.04153
+        dt=0.0025 (K_P*dt=0.0222): MSD(1,5,10)=0.23975+/-0.00688, 0.39514+/-0.02727, 0.46769+/-0.05462 (NO flat plateau)
+        Stationarity: <bU_end>=-15.11+/-0.12 (exact -14.89), alpha2(1,5,10)=+0.627,+2.312,+3.875
+        k=1.375: Fs(1,5,10)=0.8086+/-0.0043, 0.7515+/-0.0076, 0.7569+/-0.0117 (Gauss rep 0.7312) | phi(5)=0.5529+/-0.0095 (Gauss rep 0.5300)
+        k=2.125: Fs(1,5,10)=0.6235+/-0.0067, 0.5616+/-0.0083, 0.5736+/-0.0159 (Gauss rep 0.4734) | phi(5)=0.4234+/-0.0075 (Gauss rep 0.3416)
+        k=3.125: Fs(1,5,10)=0.3957+/-0.0080, 0.3360+/-0.0090, 0.3418+/-0.0203 (Gauss rep 0.1984) | phi(5)=0.2965+/-0.0068 (Gauss rep 0.1713)
+
   6b. 1D Exact Bloch-Floquet Spectral Check (finite-box L=32 ergodicity & Lifson-Jackson bound, NOT Palm plateau):
-      Bloch eigenvalue vs exact Lifson-Jackson D_LJ rel_err = 1.61e-05, mean D_LJ = 4.493e-03 > e^(-sig2)=2.233e-05
+      Bloch eigenvalue vs exact Lifson-Jackson D_LJ rel_err = 2.70e-04, mean D_LJ = 4.493e-03 > e^(-sig2)=2.233e-05
       k=1.28: Fs(t=1, 10, 100, 1e7) = 0.6784, 0.5802, 0.5176 -> 0.0377 (ergodic decay)
       k=2.06: Fs(t=1, 10, 100, 1e7) = 0.4331, 0.3957, 0.3602 -> 0.0264 (ergodic decay)
       k=3.04: Fs(t=1, 10, 100, 1e7) = 0.2184, 0.2039, 0.1823 -> 0.0128 (ergodic decay)
-  6c. 3D Exact Palm-Measure Static-Bath Proxy (Gaussian-replica W_slow; full 3D SC bath remains open):
-      [Deep cage rho=2.0, T=0.95*T_d, sig2=135.42]: <bU(0)>=-134.58, <bU(end)>=-134.68 (exact -135.42)
-        2*A_rep=2.65674e-03, 2/K_Palm=2.54680e-03, 2*A_Jensen=2.65044e-03 (ratio A_J/A_rep=0.9976)
+
+  6c. 3D Degree-5 Spherical-Design Palm Static-Bath Proxy (Gaussian-replica W_slow; full 3D SC bath open):
+      [Deep cage rho=2.0, T=0.95*T_d (dt_fac=0.06), M=288, n=1000, sig2=135.42]: quad err (sig2,K,M4)=(1.2e-03,5.3e-04,9.1e-04)
+        <bU(0)>=-135.14+/-0.37, <bU(end)>=-135.13+/-0.37 (exact -135.42)
+        2*A_rep=2.65674e-03, 2/K_Palm=2.54680e-03, 2*A_pert=2.65044e-03 (ratio A_pert/A_rep=0.9976), alpha2_th=0.0285
         k_probes=[ 8.23 16.46 24.69 32.92], Gauss rep Fs=[0.9139 0.6977 0.4449 0.2369]
-        t= 0.005: MSD/3=2.65206e-03 (ratio 0.998), alpha2=-0.00, Fs=[0.9141 0.698  0.4455 0.2391]
-        t= 0.020: MSD/3=3.10661e-03 (ratio 1.169), alpha2=-0.00, Fs=[0.9001 0.6562 0.387  0.1839]
-        t= 0.050: MSD/3=2.88545e-03 (ratio 1.086), alpha2=+0.05, Fs=[0.9071 0.6792 0.4254 0.2303]
-        t= 0.100: MSD/3=2.75610e-03 (ratio 1.037), alpha2=+0.07, Fs=[0.9112 0.6923 0.4455 0.2513]
-      [Deep cage rho=0.01, T=0.50*T_d, sig2=64.35]: <bU(0)>=-63.77, <bU(end)>=-63.83 (exact -64.35)
-        2*A_rep=2.47079e-02, 2/K_Palm=2.28491e-02, 2*A_Jensen=2.45229e-02 (ratio A_J/A_rep=0.9925)
+        t= 0.005: MSD/3=2.59523e-03+/-7.15e-05 (ratio 0.9768+/-0.0269), alpha2=+0.055, Fs=[0.916  0.7059 0.4609 0.2573]
+        t= 0.020: MSD/3=2.65103e-03+/-7.10e-05 (ratio 0.9979+/-0.0267), alpha2=+0.030, Fs=[0.9142 0.6995 0.4496 0.2437]
+        t= 0.050: MSD/3=2.59218e-03+/-6.81e-05 (ratio 0.9757+/-0.0257), alpha2=+0.014, Fs=[0.916  0.7042 0.4542 0.2438]
+        t= 0.100: MSD/3=2.76947e-03+/-7.79e-05 (ratio 1.0424+/-0.0293), alpha2=+0.074, Fs=[0.9107 0.6904 0.4391 0.2359]
+      [Deep cage rho=2.0, T=0.95*T_d (dt_fac=0.03, dt-check), M=288, n=800, sig2=135.42]: quad err (sig2,K,M4)=(1.2e-03,5.3e-04,9.1e-04)
+        <bU(0)>=-134.91+/-0.42, <bU(end)>=-134.97+/-0.42 (exact -135.42)
+        2*A_rep=2.65674e-03, 2/K_Palm=2.54680e-03, 2*A_pert=2.65044e-03 (ratio A_pert/A_rep=0.9976), alpha2_th=0.0285
+        k_probes=[ 8.23 16.46 24.69 32.92], Gauss rep Fs=[0.9139 0.6977 0.4449 0.2369]
+        t= 0.005: MSD/3=2.58005e-03+/-7.67e-05 (ratio 0.9711+/-0.0289), alpha2=+0.024, Fs=[0.9164 0.7058 0.4573 0.2488]
+        t= 0.020: MSD/3=2.70923e-03+/-8.61e-05 (ratio 1.0198+/-0.0324), alpha2=+0.084, Fs=[0.9126 0.6964 0.4491 0.2491]
+        t= 0.050: MSD/3=2.69157e-03+/-7.81e-05 (ratio 1.0131+/-0.0294), alpha2=+0.004, Fs=[0.9129 0.6946 0.441  0.2341]
+        t= 0.100: MSD/3=2.70421e-03+/-7.94e-05 (ratio 1.0179+/-0.0299), alpha2=+0.013, Fs=[0.9125 0.6939 0.4408 0.2356]
+      [Deep cage rho=0.01, T=0.50*T_d, M=180, n=1000, sig2=64.35]: quad err (sig2,K,M4)=(5.5e-06,5.6e-05,2.2e-04)
+        <bU(0)>=-64.25+/-0.26, <bU(end)>=-64.22+/-0.26 (exact -64.35)
+        2*A_rep=2.47079e-02, 2/K_Palm=2.28491e-02, 2*A_pert=2.45229e-02 (ratio A_pert/A_rep=0.9925), alpha2_th=0.0513
         k_probes=[ 2.7  5.4  8.1 10.8], Gauss rep Fs=[0.9139 0.6977 0.4449 0.2369]
-        t= 0.100: MSD/3=2.88082e-02 (ratio 1.166), alpha2=+0.18, Fs=[0.9013 0.6674 0.4182 0.2296]
-        t= 0.500: MSD/3=2.83708e-02 (ratio 1.148), alpha2=+0.15, Fs=[0.9025 0.6677 0.4067 0.1983]
-        t= 1.000: MSD/3=2.95266e-02 (ratio 1.195), alpha2=+0.07, Fs=[0.8984 0.6546 0.3921 0.1958]
-        t= 2.000: MSD/3=3.03171e-02 (ratio 1.227), alpha2=+0.06, Fs=[0.8958 0.6476 0.3862 0.1996]
-      [Activated escape rho=0.01, T=0.98*T_d, sig2=18.72]: <bU(0)>=-18.40, <bU(end)>=-18.56 (exact -18.72)
-        2*A_rep=1.35704e-01, 2/K_Palm=9.59113e-02, 2*A_Jensen=1.20952e-01 (ratio A_J/A_rep=0.8913)
+        t= 0.100: MSD/3=2.39913e-02+/-6.65e-04 (ratio 0.9710+/-0.0269), alpha2=+0.060, Fs=[0.9165 0.7075 0.4636 0.2609]
+        t= 0.500: MSD/3=2.52576e-02+/-7.62e-04 (ratio 1.0222+/-0.0308), alpha2=+0.146, Fs=[0.9126 0.6975 0.4503 0.2462]
+        t= 1.000: MSD/3=2.40092e-02+/-6.72e-04 (ratio 0.9717+/-0.0272), alpha2=+0.069, Fs=[0.9165 0.7079 0.4658 0.2663]
+        t= 2.000: MSD/3=2.41792e-02+/-6.63e-04 (ratio 0.9786+/-0.0269), alpha2=+0.051, Fs=[0.9159 0.7052 0.4593 0.2549]
+      [Activated escape rho=0.01, T=0.98*T_d, M=180, n=500, sig2=18.72]: quad err (sig2,K,M4)=(1.6e-05,5.9e-06,1.2e-04)
+        <bU(0)>=-18.60+/-0.20, <bU(end)>=-18.58+/-0.21 (exact -18.72)
+        2*A_rep=1.35704e-01, 2/K_Palm=9.59113e-02, 2*A_pert=1.20952e-01 (ratio A_pert/A_rep=0.8913), alpha2_th=0.1828
         k_probes=[1.15 2.3  3.46 4.61], Gauss rep Fs=[0.9139 0.6977 0.4449 0.2369]
-        t= 0.400: MSD/3=1.55992e-01 (ratio 1.149), alpha2=+0.44, Fs=[0.9038 0.6836 0.454  0.2695]
-        t= 2.000: MSD/3=1.90302e-01 (ratio 1.402), alpha2=+1.32, Fs=[0.8896 0.6677 0.4437 0.2683]
-        t=10.000: MSD/3=3.51190e-01 (ratio 2.588), alpha2=+3.84, Fs=[0.8492 0.6272 0.4    0.2253]
-        t=40.000: MSD/3=4.92519e-01 (ratio 3.629), alpha2=+5.99, Fs=[0.8402 0.6333 0.4192 0.2434]
-      Activated escape check (rho=0.01, T=0.98*T_d): MSD/3 grows 0.1560 (t=0.4) -> 0.3512 (t=10) -> 0.4925 (t=40), D_eff/D0=2.355e-03 >> KV bound 7.419e-09
+        t= 0.400: MSD/3=1.27904e-01+/-6.32e-03 (ratio 0.9425+/-0.0466), alpha2=+0.332, Fs=[0.9197 0.7249 0.505  0.3213]
+        t= 2.000: MSD/3=1.56011e-01+/-1.12e-02 (ratio 1.1496+/-0.0827), alpha2=+1.149, Fs=[0.9066 0.704  0.4873 0.3048]
+        t=10.000: MSD/3=2.92764e-01+/-4.39e-02 (ratio 2.1574+/-0.3232), alpha2=+6.319, Fs=[0.8804 0.6847 0.4756 0.2937]
+        t=40.000: MSD/3=5.73623e-01+/-1.03e-01 (ratio 4.2270+/-0.7623), alpha2=+9.337, Fs=[0.8559 0.6636 0.4586 0.2855]
+      Activated escape check (rho=0.01, T=0.98*T_d): MSD/3 grows 0.1279 (t=0.4) -> 0.2928 (t=10) -> 0.5736 (t=40), D_eff/D0=4.681e-03 >> KV bound 7.419e-09
 
 ==============================================================================
-ALL CHECKS PASSED SUCCESSFULLY in 141.94s!
+ALL CHECKS PASSED SUCCESSFULLY in 197.39s!
 ==============================================================================

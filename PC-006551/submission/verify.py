@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """
-Offline verification script for Physics Commons PC-6551 (PC-006551):
+Offline verification script for Physics Commons PC-6551 (PC-006551, Revision 1):
 "Recovery of metastable solid atomic metallic hydrogen at near-zero sample pressure"
 
 Dependencies: Python 3 stdlib, numpy, scipy only. Zero network calls.
-Reproduces every quantitative table, bound, ODE solution, and assertion in SOLUTION.md.
+Reproduces every quantitative table, conditional bound, harmonic/anharmonic TDSE
+calculation, ODE/PDE solution, and diagnostic observable in SOLUTION.md.
 """
 
 import sys
@@ -27,7 +28,7 @@ A_BOHR = 0.529177210903      # Angstrom
 EV_A2_TO_NM = 16.02176634    # 1 eV/A^2 = 16.02176634 N/m = 16.02176634 GPa*nm
 
 print("=" * 80)
-print("PC-6551 VERIFICATION SUITE")
+print("PC-6551 VERIFICATION SUITE (REVISION 1)")
 print("=" * 80)
 
 # ============================================================================
@@ -88,7 +89,6 @@ for label, eps_eq, sig_eq, h0, xu_val in im_cases:
     print(f"  {label:<34}: lam={lam:.4f}, T_C={T_c:6.3f} N/m, "
           f"P*r_def={Pr_def:5.2f} ({xu_val/Pr_def:.2f}x), P*r_0={Pr_0:5.2f} ({xu_val/Pr_0:.2f}x)")
 
-# Check consistency between Xu et al. corrected PBE graphene (65.17) and Isaacs & Marianetti (63.96)
 C_PBE_EL = 2.0 * (135.0 / np.sqrt(2.0)) * 0.335   # 63.9578 GPa*nm
 C_PBE_K1 = 2.0 * (125.9 / np.sqrt(2.0)) * 0.335   # 59.6466 GPa*nm
 C_BN_EL = 2.0 * (118.2 / np.sqrt(2.0)) * 0.333    # 55.6643 GPa*nm
@@ -99,11 +99,10 @@ C_HSE_EL = C_PBE_EL * (151.0 / 145.0)             # 66.6043 GPa*nm (+4.1% from X
 C_EXP_LEE = 2.0 * 42.0                            # 84.0000 GPa*nm (Lee et al. Science 2008)
 
 assert abs(65.17 - C_PBE_EL) / C_PBE_EL < 0.02
-assert abs(57.27 - C_BN_EL) / C_BN_EL < 0.03
+assert abs(57.28 - C_BN_EL) / C_BN_EL < 0.03
 
 # Exact 4-parameter PBE graphene constitutive curve matching Isaacs & Marianetti (1311.1497)
-# T(e) = K2D*e + c2*e^2 + c3*e^3 + c4*e^4, where e = lam - 1
-K2D_GR = 413.0  # N/m = (C11+C12)*h0 ~ 1240*0.335 = 415.4 N/m (or E/(1-nu)=345/0.835=413.2 N/m)
+K2D_GR = 413.0
 E_K1 = 0.206 / np.sqrt(2.0)
 E_EL = 0.297 / np.sqrt(2.0)
 T_K1 = C_PBE_K1 / 2.0
@@ -128,7 +127,6 @@ assert 1.0 + E_K1 < lam_infl < 1.0 + E_EL
 print(f"\nSpherical balloon inflation Considere peak (dP/dr=0): lam_infl={lam_infl:.4f}, "
       f"max(P*r0)={Pr0_infl:.2f} GPa*nm (preceded by K1 at lam={1+E_K1:.4f}, P*r0={C_PBE_K1/(1+E_K1):.2f} GPa*nm)")
 
-# Corrected monolayer max radii & multilayer Eq. (19) counts at r1 = 4.0 nm, dr = 0.342 nm
 print("\nCorrected monolayer graphene nanosphere radii (nm) and Eq. (19) multilayer counts at r1=4.0 nm:")
 r1_ref, dr_gr = 4.0, 0.342
 for P_t in [170, 200, 250, 315, 500, 577]:
@@ -145,7 +143,6 @@ for P_t in [170, 200, 250, 315, 500, 577]:
     print(f"  P={P_t:3d} GPa | mono r_max(K1/el)={C_PBE_K1/P_t:.3f}/{C_PBE_EL/P_t:.3f} nm (Xu: {315.44/P_t:.3f} nm)")
     print("    " + " | ".join(f"{t}: j={j} (V={v:.1f}x)" for t, j, _, v in row))
 
-# Verify specific headline claims for r1=4 nm:
 def eq19_layers(P_t, Cval, r1=4.0, dr=0.342):
     P_acc, j = 0.0, 0
     while P_acc < P_t:
@@ -167,22 +164,20 @@ print("\n" + "=" * 80)
 print("[2] Un-Prestressed Multilayer Graphene Onion Ceilings")
 print("=" * 80)
 
-# 2A. Exact Saint-Venant / Lekhnitskii spherically-anisotropic elasticity
 graphite_sets = [
     ("Blakslee 1970 (2005.05778 Table I)",  1060.0, 180.0,  15.0, 36.5),
     ("Bosak 2007 (PRB 75, 153408)",         1109.0, 139.0,   0.0, 38.7),
     ("Mittal 2020 optB88-vdW (2005.05778)", 1058.6, 191.8,  -3.5, 41.1),
 ]
-sig_gr_K1 = T_K1 / 0.335    # 89.025 GPa
-sig_gr_el = T_EL / 0.335    # 95.460 GPa
-sig_gr_exp = 42.0 / 0.335   # 125.373 GPa
+sig_gr_K1 = T_K1 / 0.335
+sig_gr_el = T_EL / 0.335
+sig_gr_exp = 42.0 / 0.335
 
 print("2A. Linear spherically-anisotropic elasticity (r_out -> infinity):")
 for name, C11, C12, C13, C33 in graphite_sets:
     beta = np.sqrt(0.25 + 2.0 * (C11 + C12 - C13) / C33)
     m1, m2 = -0.5 + beta, -0.5 - beta
     SCF_inf = (C13 * m2 + C11 + C12) / (-(C33 * m2 + 2.0 * C13))
-    # Finite rho = 1.5 check
     k1r, k2r = C33 * m1 + 2.0 * C13, C33 * m2 + 2.0 * C13
     k1t, k2t = C13 * m1 + C11 + C12, C13 * m2 + C11 + C12
     fac = 1.5**(-2.0 * beta)
@@ -215,43 +210,43 @@ N_II = np.array([
     6, 6, 12, 12, 6, 12, 6, 12, 12, 12, 12, 18, 12, 12, 6, 12, 12, 12, 12, 24, 12, 6,
     12, 12, 12
 ], dtype=float)
+d_all = np.concatenate([d_I, d_II])
+d_all_sq = d_all**2
+N_all = 0.5 * np.concatenate([N_I, N_II])
 
 KC_MODELS = {
-    "KC-orig (2005)":    dict(A=10.238, C=3.030, C0=15.71, C2=12.29, C4=4.933, z0=3.34,  lam=3.629, delta=0.578),
-    "KC-setA (1803.05162)": dict(A=9.89, C=0.7,  C0=5.255, C2=2.336, C4=1.168, z0=3.449, lam=3.2,   delta=2.1),
+    "KC-orig (2005)":       dict(A=10.238, C=3.030, C0=15.71, C2=12.29, C4=4.933, z0=3.34,  lam=3.629, delta=0.578),
+    "KC-setA (1803.05162)": dict(A=9.89,   C=0.7,   C0=5.255, C2=2.336, C4=1.168, z0=3.449, lam=3.2,   delta=2.1),
 }
 ETA_C = 61.171  # GPa * A / eV (Koziol et al. arXiv:1803.05162 Eq. 12)
 
 print("\n2B. Discrete nonlinear multilayer graphene onion (Kolmogorov-Crespi AB + PBE graphene):")
 for kc_name, kp in KC_MODELS.items():
-    def phi_ab_pair(z):
-        def u_arr(d):
-            r = np.sqrt(z**2 + d**2)
-            x = d / kp["delta"]
-            return (-kp["A"] * (kp["z0"] / r)**6
-                    + np.exp(-kp["lam"] * (r - kp["z0"]))
-                    * (kp["C"] + 2.0 * np.exp(-x**2) * (kp["C0"] + kp["C2"]*x**2 + kp["C4"]*x**4))) * 1e-3
-        return 0.5 * (np.sum(N_I * u_arr(d_I)) + np.sum(N_II * u_arr(d_II)))
+    x_sq = d_all_sq / (kp["delta"]**2)
+    f_rho = (kp["C"] + 2.0 * np.exp(-x_sq) * (kp["C0"] + kp["C2"]*x_sq + kp["C4"]*x_sq**2)) * 1e-3
+    A_z6 = kp["A"] * (kp["z0"]**6) * 1e-3
+    lam_k = kp["lam"]
+    z0_k = kp["z0"]
 
-    def P_gap_kc(c):
-        dc = 1e-4
-        return -ETA_C * (phi_ab_pair(c + dc) - phi_ab_pair(c - dc)) / (2.0 * dc)
+    def P_gap_kc_analytic(z):
+        # Exact analytical derivative -ETA_C * d(phi_ab_pair)/dz
+        r = np.sqrt(z*z + d_all_sq)
+        du_dr = 6.0 * A_z6 / (r**7) - lam_k * np.exp(-lam_k * (r - z0_k)) * f_rho
+        return -ETA_C * float(np.dot(N_all, du_dr * (z / r)))
 
-    c0_g = brentq(P_gap_kc, 3.0, 3.8)
-    # Build fast monotone lookup table for P_gap(c) inversion on [1.5, c0_g]
+    c0_g = brentq(P_gap_kc_analytic, 3.0, 3.8, xtol=1e-13)
     c_tab = np.linspace(1.5, c0_g, 2000)
-    P_tab = np.array([P_gap_kc(cv) for cv in c_tab])
+    P_tab = np.array([P_gap_kc_analytic(cv) for cv in c_tab])
 
     def inv_P_gap(P_val):
         if P_val <= 0.0:
             return c0_g
-        # P_tab is strictly decreasing with c_tab; interpolate then polish with 1 Newton/brentq
-        idx = np.searchsorted(-P_tab, -P_val)
+        idx = int(np.searchsorted(-P_tab, -P_val))
         c_lo = c_tab[max(idx - 1, 0)]
         c_hi = c_tab[min(idx, len(c_tab) - 1)]
         if abs(c_hi - c_lo) < 1e-12:
             return c_lo
-        return brentq(lambda c: P_gap_kc(c) - P_val, c_lo, c_hi, xtol=1e-12)
+        return brentq(lambda c: P_gap_kc_analytic(c) - P_val, c_lo, c_hi, xtol=1e-12)
 
     def shoot_onion(lam_N, N, r0_1_nm):
         r0 = r0_1_nm * 10.0 + np.arange(N) * c0_g
@@ -273,7 +268,8 @@ for kc_name, kp in KC_MODELS.items():
                 Pc = Pin
         return lam, Pg, r
 
-    print(f"  Potential: {kc_name} (pair c0={c0_g:.4f} A)")
+    c33_pair = -c0_g * (P_gap_kc_analytic(c0_g + 1e-5) - P_gap_kc_analytic(c0_g - 1e-5)) / 2e-5
+    print(f"  Potential: {kc_name} (pair c0={c0_g:.4f} A, pair C33={c33_pair:.1f} GPa)")
     for r0_1_nm in [2.0, 4.0, 10.0]:
         for N in [2, 5, 10, 20, 40]:
             vals = []
@@ -290,7 +286,6 @@ for kc_name, kp in KC_MODELS.items():
                 lN_sol = brentq(res, lo, hi, xtol=1e-13)
                 la, Pg, ra = shoot_onion(lN_sol, N, r0_1_nm)
                 vals.append((Pg[0], Pg[1], ra[1] - ra[0]))
-            # Verify all ceilings remain strictly below 100 GPa (far below P_spinodal = 200-250 GPa)
             assert vals[0][0] < 80.0 and vals[1][0] < 100.0
             if N in [2, 5, 20, 40]:
                 print(f"    r0_1={r0_1_nm:4.1f} nm, N={N:2d}: K1 P_int={vals[0][0]:5.2f} GPa "
@@ -298,16 +293,17 @@ for kc_name, kp in KC_MODELS.items():
                       f"el P_int={vals[1][0]:5.2f} GPa (P_gap1={vals[1][1]:5.2f}, c1={vals[1][2]:.3f} A)")
 
 # ============================================================================
-# SECTION 3: 3D DIAMOND CAPSULE BOUNDS (LAME, CUBIC ANISOTROPY, FINITE-STRAIN,
-#            DECOMPRESSION REBOUND, AND CAUCHY-EQUILIBRIUM AUTOFRETTAGE)
+# SECTION 3: 3D DIAMOND CAPSULE BOUNDS (ELASTIC, FINITE-STRAIN, REBOUND, AND
+#            STRENGTH-CRITERION-CONDITIONAL CAUCHY-EQUILIBRIUM AUTOFRETTAGE)
 # ============================================================================
 print("\n" + "=" * 80)
-print("[3] 3D Diamond Capsule Bounds")
+print("[3] 3D Diamond Capsule Bounds (Conditional on Assumed Strength Criteria)")
 print("=" * 80)
 
 # 3A. Un-prestressed isotropic Lame bounds
 SIG_T_PBE, TAU_0_PBE = 92.4, 93.6   # Zhang, Fu, Zhang (arXiv:1810.11775 Table 2)
 SIG_T_LDA, TAU_0_LDA = 95.0, 95.0   # Roundy & Cohen (PRB 64, 212103, 2001)
+SIG_T_111_MAX = 126.0               # Zhang et al. (arXiv:1810.11775 Fig. 5c max (111)-plane ideal tensile)
 
 P_VM_PBE = (2.0 / np.sqrt(3.0)) * TAU_0_PBE
 P_TR_PBE = (4.0 / 3.0) * TAU_0_PBE
@@ -316,7 +312,7 @@ P_VM_LDA = (2.0 / np.sqrt(3.0)) * TAU_0_LDA
 P_TR_LDA = (4.0 / 3.0) * TAU_0_LDA
 P_CL_LDA = 2.0 * SIG_T_LDA
 
-print(f"3A. Isotropic Lame r_out->inf ceilings:")
+print("3A. Un-prestressed isotropic Lame r_out->inf ceilings (conditional on strength criterion):")
 print(f"  PBE (1810.11775): von Mises < {P_VM_PBE:.2f} GPa | Tresca/Schmid < {P_TR_PBE:.2f} GPa | [111] cleavage < {P_CL_PBE:.2f} GPa")
 print(f"  LDA (Roundy 01) : von Mises < {P_VM_LDA:.2f} GPa | Tresca/Schmid < {P_TR_LDA:.2f} GPa | [111] cleavage < {P_CL_LDA:.2f} GPa")
 assert abs(P_VM_PBE - 108.08) < 0.05 and abs(P_TR_PBE - 124.80) < 0.01
@@ -444,8 +440,6 @@ C111, C112, C123, C144, C155, C456 = -5912.0, -1646.0, 642.0, -241.0, -2757.0, -
 B0_prime_toec = -(C111 + 6.0 * C112 + 2.0 * C123) / (9.0 * B_D)
 assert abs(B0_prime_toec - 3.65) < 0.02
 
-# Analytic Voigt rotational average of cubic TOECs to isotropic Landau (A_L, B_L, C_L)
-# Exact Haar quadrature over SO(3) (exact for degree <= 6 polynomials)
 def W3_cubic(E):
     e11, e22, e33 = E[0, 0], E[1, 1], E[2, 2]
     e12, e13, e23 = E[0, 1], E[0, 2], E[1, 2]
@@ -488,7 +482,21 @@ def cauchy_stresses_toec(lr, lt):
     return (lr / lt**2) * Sr, (1.0 / lr) * St, lr * Sr, lt * St
 
 def solve_lr_toec(lt, Pr_t):
-    return brentq(lambda lr: cauchy_stresses_toec(lr, lt)[2] - Pr_t, 0.72, 1.10, xtol=1e-13)
+    # Fast exact Newton solver with analytic derivative (fallback brentq if needed)
+    Et = 0.5 * (lt * lt - 1.0)
+    lr = 1.0
+    for _ in range(12):
+        Er = 0.5 * (lr * lr - 1.0)
+        I1 = Er + 2.0 * Et
+        I2 = Er * Er + 2.0 * Et * Et
+        Sr = lam_L*I1 + 2.0*mu_L*Er + A_L*Er*Er + B_L*(I2 + 2.0*I1*Er) + C_L*I1*I1
+        f = lr * Sr - Pr_t
+        if abs(f) < 1e-13:
+            return lr
+        dSr_dEr = lam_L + 2.0*mu_L + 2.0*A_L*Er + B_L*(4.0*Er + 2.0*I1) + 2.0*C_L*I1
+        df_dlr = Sr + lr * lr * dSr_dEr
+        lr -= f / df_dlr
+    return brentq(lambda x: cauchy_stresses_toec(x, lt)[2] - Pr_t, 0.72, 1.10, xtol=1e-13)
 
 def finite_strain_diamond(P_t, R_out):
     def shoot(u_out):
@@ -517,7 +525,6 @@ for R_out in [3.0, 15.0]:
     print(f"  R_out/R_in={R_out:4.1f}: P_Tresca={P_nl:.2f} GPa (linear={P_lin:.2f} GPa, {(P_nl/P_lin-1)*100:+.2f}%), sig_m={sm:+.2f} GPa")
 
 # 3D. Elastic-rebound decompression drop (P_syn -> P_rec)
-# Geng et al. (arXiv:1010.3392 Eq. 5) 0 K atomic H EOS
 A_GENG = [1.0683, 19.1824, -36.3776, 28.5165, -10.6068, 1.5224]
 def P_H_geng(rs):
     return 10.0**sum(A_GENG[n] * rs**n for n in range(6))
@@ -529,7 +536,6 @@ def V_H_from_P(P_gpa):
     rs = rs_H_from_P(P_gpa)
     return (4.0 * np.pi / 3.0) * (rs * A_BOHR)**3
 
-# Kunc, Loa, Syassen (arXiv:cond-mat/0304692 Eq. 2 & Table I) diamond EOS
 B0_KUNC, BP_KUNC = 444.8, 3.65
 ETA_KUNC = 1.5 * BP_KUNC - 3.0
 def P_diam_kunc(X):
@@ -554,7 +560,9 @@ for P_syn in [250, 350, 500, 577, 1000, 1500]:
     print(f"  P_syn={P_syn:4d} GPa (diam V/V0={Vd:.4f}): P_rec = {recs[2.0]:5.1f} (r2/r1=2) | "
           f"{recs[3.0]:5.1f} (r2/r1=3) | {recs[1e9]:5.1f} GPa (r2/r1->inf)")
 
-# 3E. Exact Cauchy-equilibrium autofrettage bounds (constant tau & pressure-dependent tau(p) from 1810.11775 Fig. 10b)
+# 3E. Strength-criterion-conditional Cauchy-equilibrium autofrettage bounds
+# (Independent of elastic/plastic deformation history; explicitly CONDITIONAL on
+#  spherical static equilibrium + assumed shear/tensile failure criterion!)
 p_f10 = np.array([0.0, 20.0, 40.0, 60.0, 80.0, 100.0, 120.0, 140.0, 160.0])
 tau_f10 = np.array([93.6, 103.5, 111.5, 119.5, 126.5, 131.5, 135.5, 139.0, 142.6])
 res_pad = minimize(lambda ab: np.sum((93.6 + ab[0]*p_f10/(1.0 + ab[1]*p_f10) - tau_f10)**2),
@@ -579,117 +587,298 @@ def make_tau_fn(mode):
         return lambda p: 93.6 + mu_sec * max(p, 0.0)
     raise ValueError(mode)
 
-def max_hoop(pr, sig_T, tau_fn):
-    if 0.5 * (sig_T + pr) <= tau_fn((pr - 2.0 * sig_T) / 3.0):
+# Yield factor c_y: Tresca -> (st + pr) <= 2*tau (c_y=2.0); von Mises -> |st + pr| <= sqrt(3)*tau (c_y=sqrt(3))
+def max_hoop(pr, sig_T, tau_fn, c_y=2.0):
+    if (sig_T + pr) <= c_y * tau_fn((pr - 2.0 * sig_T) / 3.0):
         return sig_T
-    return brentq(lambda st: 0.5*(st + pr) - tau_fn((pr - 2.0*st)/3.0), -2.0*pr - 500.0, sig_T, xtol=1e-12)
+    return brentq(lambda st: (st + pr) - c_y * tau_fn((pr - 2.0*st)/3.0), -2.0*pr - 800.0, sig_T, xtol=1e-12)
 
-def solve_autofrettage(P_t, sig_T, mode):
+def solve_autofrettage(P_t, sig_T, mode, c_y=2.0, check_integrals=False):
     tf = make_tau_fn(mode)
     def rhs(u, y):
         pr = y[0]
-        return [2.0 * (max_hoop(pr, sig_T, tf) + pr)]
+        return [2.0 * (max_hoop(pr, sig_T, tf, c_y) + pr)]
     def ev(u, y): return y[0] - P_t
     ev.terminal, ev.direction = True, 1
-    sol = solve_ivp(rhs, (0.0, 5.0), [0.0], events=ev, rtol=1e-11, atol=1e-12, max_step=0.01)
-    ratio = float(np.exp(sol.t_events[0][0]))
-    st_in = max_hoop(P_t, sig_T, tf)
+    sol = solve_ivp(rhs, (0.0, 6.0), [0.0], events=ev, rtol=1e-11, atol=1e-12, max_step=0.01)
+    u_end = float(sol.t_events[0][0])
+    ratio = float(np.exp(u_end))
+    st_in = max_hoop(P_t, sig_T, tf, c_y)
     p_in = (P_t - 2.0 * st_in) / 3.0
+    if check_integrals:
+        us = np.linspace(0.0, u_end, 2001)
+        sol_d = solve_ivp(rhs, (0.0, u_end), [0.0], t_eval=us, rtol=1e-11, atol=1e-12)
+        prs = sol_d.y[0]
+        sts = np.array([max_hoop(pr, sig_T, tf, c_y) for pr in prs])
+        rs = ratio * np.exp(-us)
+        mean_st_num = np.trapezoid(2.0 * sts * rs**2, us) / (ratio**2 - 1.0)
+        mean_st_exact = P_t / (ratio**2 - 1.0)
+        sms = (2.0 * sts - prs) / 3.0
+        mean_sm_num = np.trapezoid(3.0 * sms * rs**3, us) / (ratio**3 - 1.0)
+        mean_sm_exact = P_t / (ratio**3 - 1.0)
+        assert abs(mean_st_num - mean_st_exact) < 1e-4, f"Equatorial mean hoop mismatch: {mean_st_num} vs {mean_st_exact}"
+        assert abs(mean_sm_num - mean_sm_exact) < 1e-4, f"Volume mean stress mismatch: {mean_sm_num} vs {mean_sm_exact}"
     return ratio, ratio**3 - 1.0, st_in, p_in
 
-print(f"\n3E. Exact Cauchy-equilibrium autofrettage bounds (Pade fit RMS={rms_pad:.2f} GPa to 1810.11775 Fig. 10b):")
-# Verify closed-form Theorem 4A against ODE solver to < 1e-8
-for P_t in [250.0, 500.0, 577.0]:
-    r_ode, _, _, _ = solve_autofrettage(P_t, SIG_T_PBE, "const_PBE")
-    r_cf = np.sqrt(2.0 * TAU_0_PBE / SIG_T_PBE) * np.exp((P_t - (2.0 * TAU_0_PBE - SIG_T_PBE)) / (4.0 * TAU_0_PBE))
-    assert abs(r_ode - r_cf) < 1e-8
+print(f"\n3E. Strength-criterion-conditional Cauchy-equilibrium autofrettage bounds (Pade fit RMS={rms_pad:.2f} GPa to 1810.11775 Fig. 10b):")
+# Verify closed-form Theorem 4A (both Tresca c_y=2 and von Mises c_y=sqrt(3)) against ODE solver to < 1e-8
+# and verify exact global integral equilibrium identities Eq. (10a)
+for cy_chk in [2.0, np.sqrt(3.0)]:
+    for P_t in [250.0, 500.0, 577.0]:
+        r_ode, _, _, _ = solve_autofrettage(P_t, SIG_T_PBE, "const_PBE", c_y=cy_chk, check_integrals=True)
+        r_cf = np.sqrt(cy_chk * TAU_0_PBE / SIG_T_PBE) * np.exp((P_t - (cy_chk * TAU_0_PBE - SIG_T_PBE)) / (2.0 * cy_chk * TAU_0_PBE))
+        assert abs(r_ode - r_cf) < 1e-8
 
-for mlabel, sT, mode in [("Const PBE (93.6/92.4)", SIG_T_PBE, "const_PBE"),
-                          ("Const LDA (95.0/95.0)", SIG_T_LDA, "const_LDA"),
-                          ("Concave+tan (1810.11775)", SIG_T_PBE, "concave_tan"),
-                          ("Linear secant (mu=0.306)", SIG_T_PBE, "linear_sec")]:
+for mlabel, sT, mode, cy in [
+    ("Tresca Const PBE (93.6/92.4)",  SIG_T_PBE,     "const_PBE",   2.0),
+    ("Tresca Const LDA (95.0/95.0)",  SIG_T_LDA,     "const_LDA",   2.0),
+    ("Tresca Concave+tan (92.4)",     SIG_T_PBE,     "concave_tan", 2.0),
+    ("Tresca Linear secant (92.4)",   SIG_T_PBE,     "linear_sec",  2.0),
+    ("vMises Const PBE (93.6/92.4)",  SIG_T_PBE,     "const_PBE",   np.sqrt(3.0)),
+    ("vMises Concave+tan (92.4)",     SIG_T_PBE,     "concave_tan", np.sqrt(3.0)),
+    ("Tresca Concave+tan (126.0)",    SIG_T_111_MAX, "concave_tan", 2.0),
+    ("Tresca Concave+tan (30.0 def)", 30.0,          "concave_tan", 2.0),
+]:
     tf = make_tau_fn(mode)
-    P_comp = brentq(lambda P: max_hoop(P, sT, tf), 100.0, 400.0)
-    print(f"  Model {mlabel:<26} (compressive prestress mandatory above P_comp={P_comp:.1f} GPa):")
+    P_comp = brentq(lambda P: max_hoop(P, sT, tf, cy), 50.0, 450.0)
+    print(f"  Model {mlabel:<30} (net compressive sig_tt(r1)<0 above P_comp={P_comp:.1f} GPa):")
     for P_t in [200, 250, 315, 500, 577]:
-        rr, vv, sti, pi = solve_autofrettage(P_t, sT, mode)
-        print(f"    P={P_t:3d} GPa: r2/r1>={rr:5.3f}, V_s/V_c>={vv:6.2f}x, sig_tt(r1)<={sti:+6.1f} GPa, p_m(r1)>={pi:5.1f} GPa")
+        chk = (P_t == 500)
+        rr, vv, sti, pi = solve_autofrettage(P_t, sT, mode, cy, check_integrals=chk)
+        mean_st = P_t / (rr**2 - 1.0)
+        print(f"    P={P_t:3d} GPa: r2/r1>={rr:5.3f}, V_s/V_c>={vv:6.2f}x, sig_tt(r1)<={sti:+6.1f}, "
+              f"p_m(r1)>={pi:5.1f}, <sig_tt>_A={mean_st:5.1f} GPa")
         if P_t >= 315:
-            assert sti < -35.0, "Mandatory compressive hoop prestress required for P >= 315 GPa!"
+            assert sti < -35.0, "Mandatory compressive hoop prestress required for P >= 315 GPa under all tested criteria!"
+
+# Verify von Mises is strictly tighter than Tresca for identical pure-shear calibration
+r_tr500, _, _, _ = solve_autofrettage(500.0, SIG_T_PBE, "concave_tan", 2.0)
+r_vm500, _, _, _ = solve_autofrettage(500.0, SIG_T_PBE, "concave_tan", np.sqrt(3.0))
+assert r_vm500 > r_tr500, "von Mises calibrated to pure shear must require thicker shell than Tresca!"
 
 # ============================================================================
-# SECTION 4: QUANTUM T -> 0 SPINODAL COLLAPSE LIFETIME & BARRIER BOUNDS
+# SECTION 4: SINGLE-MODE HARMONIC INVERTED-PARABOLA MODEL ESTIMATES &
+#            ANHARMONIC QUANTUM TDSE DEMONSTRATION OF MODEL BREAKDOWN
 # ============================================================================
 print("\n" + "=" * 80)
-print("[4] Quantum T -> 0 Spinodal Collapse Lifetime & Barrier Bounds")
+print("[4] Single-Mode Harmonic Model Estimates (T -> 0) & Anharmonic Breakdown")
 print("=" * 80)
 
 DELTA_Q = 0.50e-10  # 0.50 A pairing displacement
-print("4A. Inverted-oscillator quantum collapse times (Delta_q = 0.50 A):")
+MU_H = 0.5 * M_P
+S0_ZPM = 0.20e-10   # 0.20 A representative ZP width (cf. Borinaga 1602.06877 3D single-proton RMS at 500 GPa)
+K_REF_CL = MU_H * (2.0 * np.pi * C_CM * 1500.0)**2  # isotope-independent Born-Oppenheimer reference stiffness (66.74 N/m)
+S_CL10 = np.sqrt(K_B * 10.0 / K_REF_CL)             # 0.01438 A classical 10 K RMS amplitude (same for H and D)
+assert abs(S_CL10 * 1e10 - 0.01438) < 1e-4
+
+# Exact analytical gamma -> 0+ free-particle spreading limits of Eqs. (12)-(13)
+t_free_opt_fs = (MU_H * DELTA_Q**2 / HBAR) * 1e15
+t_free_zpm_fs = (2.0 * MU_H * S0_ZPM / HBAR) * np.sqrt(DELTA_Q**2 - S0_ZPM**2) * 1e15
+assert abs(t_free_opt_fs - 19.8258) < 0.01
+assert abs(t_free_zpm_fs - 14.5365) < 0.01
+print(f"4A. Single-mode harmonic inverted-parabola estimates (Delta_q = 0.50 A, sigma_cl(10 K) = {S_CL10*1e10:.4f} A; NOT real-crystal universal bounds):")
+print(f"    Exact gamma->0+ free-spreading limits: t_opt(0+) = mu*Delta_q^2/hbar = {t_free_opt_fs:.3f} fs (sigma_0* = {DELTA_Q/np.sqrt(2)*1e10:.3f} A), "
+      f"t_ZPM(0+) = {t_free_zpm_fs:.3f} fs (sigma_0 = 0.20 A)")
+
+t_opt_by_nu = {}
+t_cl10_H1500 = None
+t_cl10_D1500 = None
 for label, nu_cm, mass, sig0_A in [
+    ("AIRSS 0-GPa H (5000 cm^-1, 1705.04900)",              5000.0, M_P, 0.20),
     ("I4_1/amd H, 0 GPa (1900 cm^-1, 1705.04900/1709.05300)", 1900.0, M_P, 0.20),
     ("I4_1/amd H, 0 GPa (1500 cm^-1, 1705.04900/1709.05300)", 1500.0, M_P, 0.20),
-    ("I4_1/amd D, 0 GPa (1500/sqrt(2) cm^-1)",                1500.0/np.sqrt(2.0), M_D, 0.20/2**0.25),
-    ("AIRSS 0-GPa H (5000 cm^-1, 1705.04900)",                5000.0, M_P, 0.20),
-    ("Near-spinodal H (500 cm^-1, P < P_spinodal)",           500.0,  M_P, 0.20),
+    ("I4_1/amd D, 0 GPa (1500/sqrt(2) cm^-1)",              1500.0/np.sqrt(2.0), M_D, 0.20/2**0.25),
+    ("Mid-spinodal H (1000 cm^-1)",                         1000.0, M_P, 0.20),
+    ("Weak-instability H (500 cm^-1)",                       500.0, M_P, 0.20),
+    ("Near-spinodal H (200 cm^-1; quad. model unreliable)",  200.0, M_P, 0.20),
+    ("Near-spinodal H (100 cm^-1; quad. model unreliable)",  100.0, M_P, 0.20),
+    ("Spinodal limit H (10 cm^-1; quad. model invalid)",      10.0, M_P, 0.20),
+    ("Spinodal limit H (1 cm^-1 -> free-spreading limit)",     1.0, M_P, 0.20),
 ]:
     mu = 0.5 * mass
     gamma = 2.0 * np.pi * C_CM * nu_cm
     ell_q = np.sqrt(HBAR / (2.0 * mu * gamma))
-    t_heis = (1.0 / (2.0 * gamma)) * np.arcsinh((DELTA_Q / ell_q)**2) * 1e15
+    t_opt = (1.0 / (2.0 * gamma)) * np.arcsinh((DELTA_Q / ell_q)**2) * 1e15
     s0 = sig0_A * 1e-10
     lp = HBAR / (2.0 * mu * gamma * s0)
     t_zpm = (1.0 / gamma) * np.arcsinh(np.sqrt((DELTA_Q**2 - s0**2) / (s0**2 + lp**2))) * 1e15
-    s_cl10 = np.sqrt(K_B * 10.0 / (mu * (2.0 * np.pi * C_CM * 1500.0)**2))
-    t_cl10 = (1.0 / gamma) * np.arccosh(DELTA_Q / s_cl10) * 1e15
-    assert t_zpm <= t_heis + 1e-12, "ZPM time must not exceed stationary-state Heisenberg upper bound!"
-    assert t_heis < t_cl10, "Quantum T=0 collapse must be strictly faster than classical 10 K collapse!"
-    print(f"  {label:<54}: 1/g={1e15/gamma:5.2f} fs | t_Heis={t_heis:5.2f} fs | t_ZPM={t_zpm:5.2f} fs | t_cl(10K)={t_cl10:5.2f} fs")
+    t_cl10 = (1.0 / gamma) * np.arccosh(DELTA_Q / S_CL10) * 1e15
+    assert t_zpm <= t_opt + 1e-12, "Within 1D inverted parabola, fixed-sigma0 time <= optimal-width time"
+    assert t_opt < t_cl10, "Within 1D inverted parabola, T=0 quantum spreading < classical 10 K"
+    if mass == M_P:
+        t_opt_by_nu[nu_cm] = t_opt
+        if nu_cm == 1500.0:
+            t_cl10_H1500 = t_cl10
+    else:
+        t_cl10_D1500 = t_cl10
+    print(f"  {label:<55}: 1/g={1e15/gamma:7.2f} fs | t_opt={t_opt:6.2f} fs | t_ZPM={t_zpm:5.2f} fs | t_cl(10K)={t_cl10:8.2f} fs")
 
-print("\n4B. Above-spinodal barrier at P=315 GPa (V_b = 0.03 eV/H = 348.1 K, pair barrier V_pair = 2*V_b = 0.06 eV, Geng 1010.3392 / 1803.11418):")
+# Verify exact classical isotope mass scaling (t_cl(D) = sqrt(2) * t_cl(H) under Born-Oppenheimer equipartition)
+assert abs(t_cl10_D1500 - np.sqrt(2.0) * t_cl10_H1500) < 1e-9
+
+# Explicit verification of reviewer point 2 numbers (200 cm^-1 -> ~15.81 fs, gamma->0+ -> ~19.83 fs)
+assert abs(t_opt_by_nu[200.0] - 15.811) < 0.01, f"Expected ~15.81 fs at 200 cm^-1, got {t_opt_by_nu[200.0]}"
+assert abs(t_opt_by_nu[1.0] - t_free_opt_fs) < 1e-3, "Must converge to exact mu*Delta_q^2/hbar free-spreading limit!"
+
+print("\n  Displacement-threshold sensitivity (Delta_q = 0.40, 0.50, 0.60 A):")
+for dq_A in [0.40, 0.50, 0.60]:
+    dq = dq_A * 1e-10
+    vals = [(1.0/(2.0*2*np.pi*C_CM*nu))*np.arcsinh((2*MU_H*2*np.pi*C_CM*nu/HBAR)*dq**2)*1e15 for nu in [1900.0, 1500.0, 200.0]]
+    t0 = (MU_H * dq**2 / HBAR) * 1e15
+    print(f"    Delta_q={dq_A:.2f} A: 1900 cm^-1->{vals[0]:.2f} fs | 1500 cm^-1->{vals[1]:.2f} fs | 200 cm^-1->{vals[2]:.2f} fs | 0+->{t0:.2f} fs")
+
+# 4B. Illustrative 1D Landau-quartic toy TDSE check (NOT a DFT potential of metallic H)
+def tdse_1d_propagate(nu_cm, alpha=0.0, s0_A=0.20, t_max_fs=60.0, dt_fs=0.05, dq_target_A=0.50, L_A=8.0, N=1024):
+    g = 2.0 * np.pi * C_CM * nu_cm
+    L = L_A * 1e-10
+    q = np.linspace(-L/2, L/2, N, endpoint=False)
+    dq = q[1] - q[0]
+    k = 2.0 * np.pi * np.fft.fftfreq(N, d=dq)
+    T_k = (HBAR * k)**2 / (2.0 * MU_H)
+    V = -0.5 * MU_H * g**2 * q**2 + 0.25 * alpha * q**4
+    edge_mask = np.abs(q) > 0.4 * L
+    s0 = s0_A * 1e-10
+    psi = (2.0 * np.pi * s0**2)**(-0.25) * np.exp(-q**2 / (4.0 * s0**2)) + 0j
+    psi /= np.sqrt(np.sum(np.abs(psi)**2) * dq)
+    dt = dt_fs * 1e-15
+    expV_half = np.exp(-0.5j * V * dt / HBAR)
+    expT = np.exp(-1.0j * T_k * dt / HBAR)
+    nsteps = int(round(t_max_fs / dt_fs))
+    t_cross, max_rms, max_edge_prob = None, s0_A, 0.0
+    prev_rms_A = s0_A
+    for step in range(1, nsteps + 1):
+        psi *= expV_half
+        psi = np.fft.ifft(np.fft.fft(psi) * expT)
+        psi *= expV_half
+        prob = np.abs(psi)**2
+        edge_p = float(np.sum(prob[edge_mask]) * dq)
+        if edge_p > max_edge_prob:
+            max_edge_prob = edge_p
+        rms_A = float(np.sqrt(np.sum(prob * q**2) * dq) * 1e10)
+        if rms_A > max_rms:
+            max_rms = rms_A
+        if t_cross is None and rms_A >= dq_target_A:
+            frac = (dq_target_A - prev_rms_A) / max(rms_A - prev_rms_A, 1e-30)
+            t_cross = (step - 1 + frac) * dt_fs
+            if alpha == 0.0:
+                break
+        prev_rms_A = rms_A
+    norm_err = abs(float(np.sum(np.abs(psi)**2) * dq) - 1.0)
+    assert norm_err < 1e-11, f"TDSE norm drift {norm_err}"
+    assert max_edge_prob < 1e-8, f"TDSE periodic boundary contamination {max_edge_prob}"
+    return t_cross, max_rms, max_edge_prob
+
+g_ref_1900 = 2.0 * np.pi * C_CM * 1900.0
+ALPHA_QUARTIC = MU_H * g_ref_1900**2 / (0.60e-10)**2  # 18.57 eV/A^4 (q_min = 0.60 A, V_min = -0.60 eV/pair at 1900 cm^-1)
+V_MIN_1900_EV = -0.25 * (MU_H * g_ref_1900**2)**2 / ALPHA_QUARTIC / EV_J
+print(f"\n4B. Illustrative 1D Landau-quartic toy TDSE check (NOT a DFT potential of metallic H; demonstrates anharmonic breakdown of Eq. 13):")
+print(f"    Fixed alpha={ALPHA_QUARTIC/EV_J*1e-40:.2f} eV/A^4 (calibrated to q_min=0.60 A, V_min={V_MIN_1900_EV:.2f} eV/pair = {0.5*V_MIN_1900_EV:.2f} eV/H at 1900 cm^-1):")
+for nu_cm in [1900.0, 1500.0, 1000.0, 500.0, 200.0, 0.0]:
+    g = 2.0 * np.pi * C_CM * nu_cm
+    if nu_cm > 0.0:
+        lp = HBAR / (2.0 * MU_H * g * S0_ZPM)
+        t_an = (1.0 / g) * np.arcsinh(np.sqrt((DELTA_Q**2 - S0_ZPM**2) / (S0_ZPM**2 + lp**2))) * 1e15
+        t_opt_v = t_opt_by_nu[nu_cm]
+    else:
+        t_an = t_free_zpm_fs
+        t_opt_v = t_free_opt_fs
+    t_pure, _, _ = tdse_1d_propagate(nu_cm, alpha=0.0, t_max_fs=30.0)
+    assert t_pure is not None and abs(t_pure - t_an) < 0.005, f"TDSE pure mismatch at {nu_cm}: {t_pure} vs {t_an}"
+    t_anh, max_anh, _ = tdse_1d_propagate(nu_cm, alpha=ALPHA_QUARTIC, t_max_fs=60.0)
+    qmin_A = np.sqrt(MU_H * g**2 / ALPHA_QUARTIC) * 1e10
+    if nu_cm in (1900.0, 1500.0):
+        assert t_anh is not None and t_anh > t_opt_v, "Quartic restoring force must exceed Eq. (13) t_opt!"
+    else:
+        assert t_anh is None and max_anh < 0.50, "Quartic anharmonicity arrests collapse near spinodal!"
+    t_anh_str = f"{t_anh:5.2f} fs" if t_anh is not None else "BOUNDED"
+    print(f"  nu={nu_cm:6.1f} cm^-1 | Eq.(12)={t_an:5.2f} fs (TDSE={t_pure:5.2f} fs) | Eq.(13) t_opt={t_opt_v:5.2f} fs | "
+          f"Quartic (q_min={qmin_A:.3f} A): {t_anh_str:>8} (max_rms={max_anh:.3f} A)")
+
+# Fixed-q_min = 0.60 A (> Delta_q = 0.50 A) test at 1500 cm^-1 + fine-grid convergence check
+g_1500 = 2.0 * np.pi * C_CM * 1500.0
+ALPHA_QMIN060_1500 = MU_H * g_1500**2 / (0.60e-10)**2
+V_MIN_1500_EV = -0.25 * (MU_H * g_1500**2)**2 / ALPHA_QMIN060_1500 / EV_J
+t_anh_1500_q060, max_1500_q060, _ = tdse_1d_propagate(1500.0, alpha=ALPHA_QMIN060_1500, t_max_fs=60.0)
+assert t_anh_1500_q060 is not None and t_anh_1500_q060 > t_opt_by_nu[1500.0]
+t_anh_1900_coarse, _, _ = tdse_1d_propagate(1900.0, alpha=ALPHA_QUARTIC, t_max_fs=12.0, dt_fs=0.05, L_A=8.0, N=1024)
+t_anh_1900_fine, _, _ = tdse_1d_propagate(1900.0, alpha=ALPHA_QUARTIC, t_max_fs=12.0, dt_fs=0.01, L_A=12.0, N=1536)
+assert abs(t_anh_1900_fine - t_anh_1900_coarse) < 0.002, f"TDSE grid convergence mismatch: {t_anh_1900_fine} vs {t_anh_1900_coarse}"
+print(f"    Fixed-q_min=0.60 A (> Delta_q) at 1500 cm^-1 (alpha={ALPHA_QMIN060_1500/EV_J*1e-40:.2f} eV/A^4, V_min={V_MIN_1500_EV:.2f} eV/pair): "
+      f"TDSE={t_anh_1500_q060:.2f} fs > t_opt={t_opt_by_nu[1500.0]:.2f} fs")
+print(f"    TDSE grid-convergence check (1900 cm^-1 quartic): L=8 A/N=1024/dt=0.05 fs -> {t_anh_1900_coarse:.4f} fs vs "
+      f"L=12 A/N=1536/dt=0.01 fs -> {t_anh_1900_fine:.4f} fs (diff={abs(t_anh_1900_fine-t_anh_1900_coarse):.5f} fs; edge_prob < 1e-8)")
+
+print("\n4C. Above-spinodal barrier at P=315 GPa (V_b = 0.03 eV/H = 348.1 K, pair barrier V_pair = 2*V_b = 0.06 eV, Geng 1010.3392 / 1803.11418):")
 V_b = 0.03 * EV_J
-V_pair = 2.0 * V_b  # 2-proton pair moving symmetrically in relative coordinate q (mu = m_p/2)
+V_pair = 2.0 * V_b
 for d_A in [0.15, 0.20, 0.25]:
-    # V_pair(q) = 0.5*V_pair*(1 - cos(pi*q/d)), |V_pair''(d)| = (pi^2/(2*d^2))*V_pair = (pi^2/d^2)*V_b
     omega_b = np.sqrt((V_pair * np.pi**2 / (2.0 * (d_A * 1e-10)**2)) / (0.5 * M_P))
     T_c = HBAR * omega_b / (2.0 * np.pi * K_B)
-    # Exact sinusoidal WKB bounce action: S_E = 2 * int_0^{2d} sqrt(2*mu*V_pair)*sin(pi*q/(2d)) dq = 8*V_pair/omega_b
     S_E = 8.0 * V_pair / (HBAR * omega_b)
-    assert T_c > 300.0, "Tunneling crossover T_c exceeds room temperature across d=0.15-0.25 A!"
+    assert T_c > 300.0
     print(f"  d={d_A:.2f} A: omega_b={omega_b/(2*np.pi*C_CM):6.1f} cm^-1, T_c={T_c:5.1f} K, exact pair S_E/hbar={S_E:.2f}")
 
 # ============================================================================
-# SECTION 5: EXPERIMENTAL DIAGNOSTIC TABLE (H EOS + DIAMOND F2g RAMAN)
+# SECTION 5: CONDITIONAL EXPERIMENTAL DIAGNOSTICS (H EOS + DIAMOND F2g RAMAN)
 # ============================================================================
 print("\n" + "=" * 80)
-print("[5] Experimental Diagnostic Observables (H EOS 1010.3392 + Diamond F2g 0304692)")
+print("[5] Conditional Experimental Diagnostics (H EOS 1010.3392 + Diamond F2g 0304692)")
 print("=" * 80)
 
-def omega_F2g_kunc(P_hydro):
-    X = brentq(lambda x: P_diam_kunc(x) - P_hydro, 0.65, 1.15)
+def kunc_Vrel_omega(P_hydro):
+    X = brentq(lambda x: P_diam_kunc(x) - P_hydro, 0.65, 1.16)
     Vrel = X**3
     dw_rel = (1.00 / 0.80) * (Vrel**(-0.80) - 1.0)
-    return 1332.5 * (1.0 + dw_rel)
+    return Vrel, 1332.5 * (1.0 + dw_rel)
 
-print("Atomic H EOS benchmarks (Geng 1010.3392 Eq. 5):")
+print("5A. Atomic H EOS benchmarks (Geng 1010.3392 Eq. 5):")
 for P_v in [200, 250, 315, 500, 577]:
     rs = rs_H_from_P(P_v)
     v = V_H_from_P(P_v)
     rho = 1.00794 / (N_A * v * 1e-24)
     print(f"  P={P_v:3d} GPa: r_s={rs:.4f} a_B, V={v:.4f} A^3/H, rho={rho:.3f} g/cm^3")
 
-print("\nDiamond F2g Raman shifts (Kunc et al. cond-mat/0304692 Eqs. 2 & 7, omega_0=1332.5 cm^-1):")
-for tag, P_h in [
-    ("Outer tensile shell (sigma_tt=+92.4 GPa, p=-61.6 GPa)", -61.6),
-    ("Outer tensile shell (sigma_tt=+45.0 GPa, p=-30.0 GPa)", -30.0),
-    ("Inner autofrettage wall at P=250 GPa (p=+81.8 GPa)",    +81.8),
-    ("Inner autofrettage wall at P=250 GPa (p=+125.2 GPa)",  +125.2),
-    ("Inner autofrettage wall at P=500 GPa (p=+282.3 GPa)",  +282.3),
-    ("Inner autofrettage wall at P=500 GPa (p=+375.2 GPa)",  +375.2),
-    ("Inner autofrettage wall at P=577 GPa (p=+345.4 GPa)",  +345.4),
+print("\n5B. Outer-wall diamond F2g Raman shift: assigned-tension benchmarks (hydrostatic-equivalent triplet-centroid estimate; neglects deviatoric singlet-doublet splitting):")
+for tag, sig_tt in [
+    ("Assigned strength-limit outer wall (sigma_tt=+92.4 GPa, p=-61.6 GPa; V/V0>1.10 extrap!)", 92.4),
+    ("Assigned tensile outer wall        (sigma_tt=+45.0 GPa, p=-30.0 GPa)", 45.0),
 ]:
-    w = omega_F2g_kunc(P_h)
-    print(f"  {tag:<56}: omega={w:7.1f} cm^-1 (Delta={w - 1332.5:+6.1f} cm^-1)")
+    vrel, w = kunc_Vrel_omega(-2.0 * sig_tt / 3.0)
+    print(f"  {tag}: V/V0={vrel:.4f}, omega={w:7.1f} cm^-1 (Delta={w - 1332.5:+6.1f} cm^-1)")
+
+print("\n5C. Exact constitutive-independent thick-shell equilibrium averages vs r2/r1 (<sig_tt>_A -> 0, <sig_m>_V -> 0; hydrostatic-equivalent centroid shifts):")
+for P_v, rlist in [
+    (250, [2.15, 3.0, 4.0, 5.0, 10.0, 20.0]),
+    (500, [3.15, 4.20, 5.0, 10.0, 20.0]),
+    (577, [3.53, 5.16, 10.0, 20.0]),
+]:
+    print(f"  P_local = {P_v} GPa:")
+    for rr in rlist:
+        mean_st_A = P_v / (rr**2 - 1.0)
+        mean_sm_V = P_v / (rr**3 - 1.0)
+        _, w_mean_A = kunc_Vrel_omega(-2.0 * mean_st_A / 3.0)
+        _, w_vol = kunc_Vrel_omega(-mean_sm_V)
+        dw_A = w_mean_A - 1332.5
+        dw_V = w_vol - 1332.5
+        print(f"    r2/r1={rr:5.2f} (Vs/Vc={rr**3-1:7.1f}x): <sig_tt>_A={mean_st_A:5.2f} GPa (ref dw={dw_A:+6.1f} cm^-1) | "
+              f"<sig_m>_V={mean_sm_V:5.2f} GPa (vol-avg dw={dw_V:+6.1f} cm^-1)")
+    assert P_v / (20.0**2 - 1.0) < 1.5 and abs(kunc_Vrel_omega(-P_v / (20.0**3 - 1.0))[1] - 1332.5) < 0.3
+
+print("\n5D. Thick-shell-robust inner-wall interface F2g blue shifts (sig_rr(r1)=-P_local exact; hydrostatic-equivalent triplet-centroid estimate, conditional on shear criterion):")
+for tag, P_h in [
+    ("Inner wall P=250 GPa, Tresca Concave+tan (p>= 81.8 GPa)",  +81.8),
+    ("Inner wall P=250 GPa, Tresca Const PBE   (p>=125.2 GPa)", +125.2),
+    ("Inner wall P=250 GPa, vMises Concave+tan (p>= 99.1 GPa)",  +99.1),
+    ("Inner wall P=250 GPa, vMises Const PBE   (p>=141.9 GPa)", +141.9),
+    ("Inner wall P=500 GPa, Tresca Concave+tan (p>=282.3 GPa)", +282.3),
+    ("Inner wall P=500 GPa, Tresca Const PBE   (p>=375.2 GPa)", +375.2),
+    ("Inner wall P=500 GPa, vMises Concave+tan (p>=306.8 GPa)", +306.8),
+    ("Inner wall P=500 GPa, vMises Const PBE   (p>=391.9 GPa)", +391.9),
+    ("Inner wall P=577 GPa, Tresca Concave+tan (p>=345.4 GPa)", +345.4),
+    ("Inner wall P=577 GPa, vMises Concave+tan (p>=371.4 GPa)", +371.4),
+]:
+    _, w = kunc_Vrel_omega(P_h)
+    print(f"  {tag:<58}: omega={w:7.1f} cm^-1 (Delta={w - 1332.5:+6.1f} cm^-1)")
 
 print(f"\nALL ASSERTIONS PASSED in {time.time() - t_start:.2f} s.")
 sys.exit(0)

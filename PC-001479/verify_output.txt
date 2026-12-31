@@ -1,6 +1,6 @@
 
 ==============================================================================
-PILLAR 1: Coupled (psi, m) Landau CEP Bound & 40-Irrep Selection Rules
+PILLAR 1: Coupled (psi, m) Landau CEP Bound & Space-Group Selection Rules
 ==============================================================================
 [1A] Phase-diagram inversion (rho^2 and u = tilde_beta_i/beta_1 in Mineev-Zhitomirsky Eq. 4):
   Hassinger/Niklowitz (Px=0.50, sx=25): rho=1.1498, rho^2=1.3219, da_0/a1=1.872 K, u=0.1041 [0.0757, 0.1471]
@@ -16,9 +16,9 @@ PILLAR 1: Coupled (psi, m) Landau CEP Bound & 40-Irrep Selection Rules
   Typical SMAF (Ross 2014)        : m0=0.0220 -> r_CEP/a1(ana)=4.071 K, (exact)=4.078 K, dT_gap=4.246 K (T_CEP=14.66 K), |g|/a1=0.2664 K, m(Px-)=0.0446 muB [cons min=1.334 K]
   Older SMAF (Broholm 1991)       : m0=0.0300 -> r_CEP/a1(ana)=5.551 K, (exact)=5.569 K, dT_gap=5.799 K (T_CEP=13.14 K), |g|/a1=0.3639 K, m(Px-)=0.0612 muB [cons min=1.819 K]
 
-[1D] Exact 40-irrep character proof (commensurate Q in {0, Q0}) for psi^(2k+1)*m_z(Q0) and (H^p)*psi*m_z(Q0):
-  VERIFIED across all 40 commensurate irreps: psi^(2k+1)*m_z(Q0) (2k+1=1,3,5,7) allowed ONLY for A2_g-(Q0)!
-  => Mineev & Zhitomirsky (PRB 2005 Sec. III) claim of inter-irrep psi^3*m is REFUTED for all Q in {0, Q0}.
+[1D] Exact 40-irrep character proof strictly for wavevectors q in {0, Q0} (Gamma & Z):
+  VERIFIED across all 40 irreps at q in {0, Q0}: psi^(2k+1)*m_z(Q0) (2k+1=1,3,5,7) allowed ONLY for A2_g-(Q0).
+  => Limited strictly to q in {0, Q0}: gamma = 0 excludes only 1 of 20 TRSB irreps at {0, Q0} (not all commensurate wavevectors).
   H^0 (zero field)                   * psi * m_z(Q0)  ==>  unique psi = A2_g-(Q0)
   H_z (linear)                       * psi * m_z(Q0)  ==>  unique psi = A1_g+(Q0)
   H_perp (linear)                    * psi * m_z(Q0)  ==>  unique psi = E_g+(Q0)
@@ -28,23 +28,29 @@ PILLAR 1: Coupled (psi, m) Landau CEP Bound & 40-Irrep Selection Rules
   H_x H_y (H_x^2 - H_y^2) (quartic)  * psi * m_z(Q0)  ==>  unique psi = A1_g-(Q0)
   Bourdarot (2003) 17 T bound on T-even A1g+(Q0) linear mixing: |dm_z^hom(Q0)/dH_z| < 5.36e-04 muB/T
 
+[1E] Positive verification for commensurate q = (0, 0, 1/3) (3q = Q0 in bct I4/mmm, 192-element quotient group G6):
+  All 10 induced irreps at q=(0,0,1/3) (5 C4v small irreps x p_T=+-1): strictly irreducible (<chi|chi>=1), gamma=0 (mult(psi*m)=0).
+  UNIQUE allowed psi^3*m coupling: 2D T-odd Lambda_2^-(q) [A2 of C4v, p_T=-1], mult(Sym^3(psi) x A2g-(Q0)) = 1 (p_T=+1 gives 0).
+  192-element invariance verified (pI=+1 <-> pI=-1 via pi/2 phase psi->i*psi, real orthogonal & antiunitary T exact): err=(5.15e-16, 5.55e-17)
+  => Confirms commensurate q=(0,0,1/3) allows psi^3*m between distinct irreps (withdrawing any general 'commensurate' refutation of MZ Sec. III).
+
 ==============================================================================
-PILLAR 2: Anisotropic Stroh-Groma Dislocation Strain Model & Honest Audit
+PILLAR 2: Anisotropic Stroh-Krivoglaz-Groma Dislocation Strain Model & Audit
 ==============================================================================
 [2A] Stroh solver benchmarked vs Hirth-Lothe isotropic limit: max|d_exx|=3.98e-06, max|d_eyy|=2.32e-06
 
 [2B] Exact Stroh dislocation single-axis FWHM_a audit (core-variance vs exact Larmor phi0=8650 rad):
   Ghosh (2020) low-T RUS: B=181.4 GPa, ka=1.791e-3/GPa, eps_x(0.55)=0.985e-3, (d/dsig_a)/(d/dP): a_v=2.71, inpl_avg=0.79 [Gaussian f_AF=1.27e-07]
     Prismatic [100]/[001]: D_p(inpl/av)=208/616 A | m0=0.012: core_a(1/tet)=9.90/8.03e-4, Larm_a(inpl/av)=3.68/1.62e-4 || m0=0.020: core_a(1/tet)=15.92/12.90e-4, Larm_a(inpl/av)=5.08/2.42e-4
-    Basal     [100]/[010]: D_p(inpl/av)=267/534 A | m0=0.012: core_a(1/tet)=7.65/5.41e-4, Larm_a(inpl/av)=2.57/1.52e-4 || m0=0.020: core_a(1/tet)=12.31/8.71e-4, Larm_a(inpl/av)=3.62/2.26e-4
-    Diag      [110]/[001]: D_p(inpl/av)=294/875 A | m0=0.012: core_a(1/tet)=8.03/8.03e-4, Larm_a(inpl/av)=3.60/1.59e-4 || m0=0.020: core_a(1/tet)=12.90/12.90e-4, Larm_a(inpl/av)=4.92/2.37e-4
+    Basal     [100]/[010]: D_p(inpl/av)=267/534 A | m0=0.012: core_a(1/tet)=7.65/5.41e-4, Larm_a(inpl/av)=2.57/1.52e-4 || m0=0.020: core_a(1/tet)=12.31/8.71e-4, Larm_a(inpl/av)=3.62/2.25e-4
+    Diag      [110]/[001]: D_p(inpl/av)=294/875 A | m0=0.012: core_a(1/tet)=8.03/8.03e-4, Larm_a(inpl/av)=3.59/1.59e-4 || m0=0.020: core_a(1/tet)=12.90/12.90e-4, Larm_a(inpl/av)=4.91/2.37e-4
   Wolf (1994) ultrasound: B=136.8 GPa, ka=2.836e-3/GPa, eps_x(0.55)=1.560e-3, (d/dsig_a)/(d/dP): a_v=1.54, inpl_avg=0.69 [Gaussian f_AF=1.65e-16]
-    Prismatic [100]/[001]: D_p(inpl/av)=201/369 A | m0=0.012: core_a(1/tet)=10.54/8.20e-4, Larm_a(inpl/av)=3.74/2.40e-4 || m0=0.020: core_a(1/tet)=16.93/13.18e-4, Larm_a(inpl/av)=5.13/3.50e-4
+    Prismatic [100]/[001]: D_p(inpl/av)=201/369 A | m0=0.012: core_a(1/tet)=10.54/8.20e-4, Larm_a(inpl/av)=3.73/2.40e-4 || m0=0.020: core_a(1/tet)=16.93/13.18e-4, Larm_a(inpl/av)=5.13/3.49e-4
     Basal     [100]/[010]: D_p(inpl/av)=171/343 A | m0=0.012: core_a(1/tet)=11.75/8.31e-4, Larm_a(inpl/av)=3.52/2.18e-4 || m0=0.020: core_a(1/tet)=18.87/13.35e-4, Larm_a(inpl/av)=4.66/3.13e-4
-    Diag      [110]/[001]: D_p(inpl/av)=284/517 A | m0=0.012: core_a(1/tet)=8.20/8.20e-4, Larm_a(inpl/av)=3.85/2.48e-4 || m0=0.020: core_a(1/tet)=13.18/13.18e-4, Larm_a(inpl/av)=5.36/3.62e-4
+    Diag      [110]/[001]: D_p(inpl/av)=284/517 A | m0=0.012: core_a(1/tet)=8.20/8.20e-4, Larm_a(inpl/av)=3.85/2.48e-4 || m0=0.020: core_a(1/tet)=13.18/13.18e-4, Larm_a(inpl/av)=5.35/3.62e-4
   Wilkens M = R_out*sqrt(rho) & Larmor phase phi0 sensitivity (Ghosh prismatic, inpl-avg, tet-avg FWHM_a):
     m0=0.012 (phi0=8650 rad): M=0.5:2.80e-4, M=1.0:3.68e-4, M=2.0:4.42e-4, M=3.0:4.81e-4
-    m0=0.020 (phi0=8650 rad): M=0.5:3.42e-4, M=1.0:5.08e-4, M=2.0:6.48e-4, M=3.0:7.20e-4
+    m0=0.020 (phi0=8650 rad): M=0.5:3.42e-4, M=1.0:5.08e-4, M=2.0:6.48e-4, M=3.0:7.19e-4
 
 [2C] Aoki (2009) Fig. 5(b) P_x(H) -> Bourdarot (2003) Fig. 2 I(H) full range sensitivity audit (gamma = 0):
   H <= 15 T (5 pts, P <= 1.26 GPa):
@@ -78,18 +84,19 @@ PILLAR 2: Anisotropic Stroh-Groma Dislocation Strain Model & Honest Audit
   Butch (2010) TEM audit: m0=0.011, m_LMAF=0.52 -> f_AF(0)=4.47e-04; TEM rho_d=10^3 cm^-2 gives bulk f_dis~10^-8 -> requires saw-cut surface/subgrain strain
 
 ==============================================================================
-PILLAR 3: Polar Kerr No-Go, Schemm (2015) Audit & 29Si NMR Audit
+PILLAR 3: Polar Kerr No-Go (q in {0, Q0}), Schemm Audit & 29Si NMR Audit
 ==============================================================================
-[3A] Exact 40-irrep Bulk & (001)-Surface Kerr + 29Si (4e) Local-Field Selection Rules verified:
+[3A] Exact 40-irrep (q in {0, Q0}) Bulk & (001)-Surface Kerr + 29Si (4e) Local-Field Selection Rules verified:
   1D irreps allowing BULK Kerr (of 32):            ['A2_g-(0)']
   1D irreps allowing (001)-SURFACE Kerr (of 32):   ['A2_g-(0)', 'A1_u-(0)', 'A2_g-(Q0)', 'A1_u-(Q0)']
   1D irreps allowing Si (4e) B_z (of 32):          ['A2_g-(0)', 'A1_u-(0)', 'A2_g-(Q0)', 'A1_u-(Q0)']
   1D irreps allowing Si (4e) B_perp (of 32):       []  (ZERO!)
   2D E real domains ([100], [110], generic):       Kerr=FORBIDDEN, Si B_z=FORBIDDEN; Si B_perp allowed ONLY for E_g/u-(0, Q0)
-  => NO commensurate Q in {0, Q0} irrep allows isotropic static local fields at 29Si (4e)!
+  => NO q in {0, Q0} irrep allows isotropic static local fields at 29Si (4e).
   => A1g-(Q0) (P_I 4/mmm D4) strictly forbids bulk Kerr, (001)-surface Kerr, AND all static 29Si internal fields.
 
-[3B] Schemm (2015) Fig. 4 (RRR=318) field-odd Kerr signal above T_HO = 17.5 K (falsifies Boyer-Yakovenko 2018):
+[3B] Added quantitative analysis of Schemm (2015) Fig. 4 (RRR=318) field-odd Kerr signal above T_HO = 17.5 K
+     (Boyer & Yakovenko, arXiv:1704.06231 Sec. IV, already note their model cannot produce the PKE above T_HO):
   +-2 T odd: [3-6.5 K]=1.944+/-0.007, [17-18.6 K]=0.554+/-0.015 (37.1 sigma, 28.5% of low-T)
   +-2 T odd: [18.6-22 K]=0.323+/-0.010 (31.4 sigma), [22-26 K]=0.060+/-0.007 (8.1 sigma)
   +-1 T odd: [18.6-22 K]=0.276+/-0.008 (33.8 sigma)
@@ -141,8 +148,8 @@ PILLAR 4: Exact 5f^2 (^3H_4) & 5f^1 (j=5/2) Lovesey-Balcar Polarized Neutron Bij
   Saturated 5f^2 B1g- T_xyz:       |M_y(102)| = 0.02144 muB -> bounded to < 0.30 (cons) / 0.19 (strict) of saturation
   Saturated 5f^2 A1g- D4:          |M_y(102)| = 0.00182 muB -> 3.5x BELOW conservative bound (hidden at low Q!)
   Intensity ratios I(405)/I(102):  A1g- D4 = 1780,  B1g- T_xyz = 7.2,  SMAF = 0.0679
-  Unpolarized contrast I_D4/I_SMAF: (405)=429x, (504)=1076x, (335)=618x (U zero-pt DW e^-2W(335)=0.921)
+  Unpolarized contrast I_D4/I_SMAF: (405)=429x, (504)=1076x, (335)=618x (U zero-pt DW e^-2W(335)=0.973)
 
 ==============================================================================
-ALL PC-001479 VERIFICATIONS PASSED (exit 0) in 1.43 s
+ALL PC-001479 VERIFICATIONS PASSED (exit 0) in 1.93 s
 ==============================================================================

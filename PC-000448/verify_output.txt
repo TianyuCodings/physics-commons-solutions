@@ -91,7 +91,7 @@ MODULE 1: MULTI-PROBE LANDAU, PARTIAL-CLAMPING & TWO-FIELD AUDIT
     T+=76.63 K (orb wt R+=0.917) | Raman CW[90-250]=27.9 K (inv150=32.9 K)
     XLD lin r90/150=5.44 (T0=76.5 K), finite-eps T*=62.7 K | R70=0.253, R50=0.145
     INS fixed (105,120,150)/90=(0.657,0.454,0.266) | relaxed=(0.628,0.408,0.209) | CS(150)/CS0=0.817
-  [PASS] Module 1 verified in 4.80 s.
+  [PASS] Module 1 verified in 4.67 s.
 
 ==============================================================================
 MODULE 2: S=1 J1-K-J2 AUDIT (SU(3) NO-GO, K2-CANCELLATION, LSW+ZPE, N=8,12 ED)
@@ -130,44 +130,71 @@ MODULE 2: S=1 J1-K-J2 AUDIT (SU(3) NO-GO, K2-CANCELLATION, LSW+ZPE, N=8,12 ED)
   FeSe Liu25 + K2=11.9, K3=-28        : E0/N=-173.12 | mS^2(pi,pi)=0.167, mS^2(pi,0)=0.041 | mQ^2(0,0)=1.025, mQ^2(pi,0)=0.768
   Hu20 CAFM benchmark (J2=1.5,K=0.4)  : E0/N= -83.65 | mS^2(pi,pi)=0.068, mS^2(pi,0)=0.578 | mQ^2(0,0)=0.727, mQ^2(pi,0)=0.471
   Hu20 AFQ benchmark (J2=1.5,K=0.8)   : E0/N=-117.76 | mS^2(pi,pi)=0.079, mS^2(pi,0)=0.153 | mQ^2(0,0)=0.700, mQ^2(pi,0)=0.916
-  [PASS] Module 2 verified in 19.75 s.
+  [PASS] Module 2 verified in 22.60 s.
 
 ==============================================================================
-MODULE 3: MICROSCOPIC BULK FeSe AUDIT (RHODES 2021 TB + SOC + RPA + AL)
+MODULE 3: 2-Fe 10-ORBITAL 3D BULK FeSe AUDIT (REAL-ORBITAL TRS, 2-Fe RPA, AL)
 ==============================================================================
 
-(3A) Band Structure & Exact Symmetry Checks:
-  SU(2) [l_i,l_j]=i*eps*l_k, [J_i,L.S]=0, 10-orb/5-orb folding & 20x20 Kramers(kz=pi/2): PASS (<1e-14)
+(3A) Exact Symmetry, Eschrig-Koepernik Real-Orbital TRS, Kanamori Vertex & Axis Verification:
+  Raw EK basis TRS error = 0.440 eV -> Real-orbital D_10 basis TRS error = 0.00e+00 eV
+  20x20 SOC TRS err = 0.00e+00, Kramers err = 3.19e-16, 1-site Fock Kanamori V err = 5.55e-17: PASS
+  Crystal-axis assignment check (Phi_h=+15, Phi_e=-26, Phi_4=+45, dExy=+40 meV, lam=(19,5)):
+    Z=(0,0,pi) hole pocket: kF_x=0.260 (xz) < kF_y=0.380 (xz) [elongated along ky || b]
+    A=(pi,0,pi) electron pocket: kF_x=0.380 (xy tip) > kF_y=0.185 (yz side) [X peanut along kx || a]
+    Lifted Y=(0,pi) d_xy band bottom at A: +22.7 meV above EF (single-electron-pocket Lifshitz state)
+    => UNIFIED CONVENTION: x || a (longer Fe-Fe axis), y || b (shorter Fe-Fe axis), z || c;
+       experimental chi_a > chi_b (He 2018, Zhou 2020) corresponds strictly to Delta chi = (chi_xx - chi_yy)/avg > 0.
 
-(3B) Full-BZ Bare RPA Stoner No-Go & 4-Channel AL Kernel (Nk=20x20, T=92.8 K, mu=+6.87 meV):
+(3B) Full-BZ Real-Orbital Bare RPA Stoner No-Go & 4-Channel AL Kernel (Nk=20x20, T=92.8 K, mu=+6.87 meV):
   J/U=0.0000: aS_max/U=2.3349 [(pi,0)=2.2487, (pi,pi)=2.2934] | aC(0)/U=+2.3349 | aC/aS=+1.0000
-  J/U=0.0945: aS_max/U=2.7668 [(pi,0)=2.0445, (pi,pi)=2.7668] | aC(0)/U=+1.6730 | aC/aS=+0.6047
-  J/U=0.1667: aS_max/U=3.2374 [(pi,0)=2.0526, (pi,pi)=3.2374] | aC(0)/U=+1.1675 | aC/aS=+0.3606
-  J/U=0.2500: aS_max/U=3.7854 [(pi,0)=2.3806, (pi,pi)=3.7854] | aC(0)/U=+0.5837 | aC/aS=+0.1542
-  AL [Coherent Z=1 (cRPA)         ]: aS(pi,0)/aS(pi,pi)=0.739 | max_eig=0.11 | evec=[ 0.815  0.32   0.465 -0.128] | |Phi4/Phi_M|=0.113
-  AL [Tetragonal OS Z_xy=0.15     ]: aS(pi,0)/aS(pi,pi)=0.859 | max_eig=0.04 | evec=[ 0.737  0.5    0.452 -0.049] | |Phi4/Phi_M|=0.040
+  J/U=0.0945: aS_max/U=2.7671 [(pi,0)=2.0445, (pi,pi)=2.7668] | aC(0)/U=+1.4325 | aC/aS=+0.5177
+  J/U=0.1667: aS_max/U=3.2374 [(pi,0)=2.0526, (pi,pi)=3.2374] | aC(0)/U=+0.9996 | aC/aS=+0.3088
+  J/U=0.2500: aS_max/U=3.7854 [(pi,0)=2.3806, (pi,pi)=3.7854] | aC(0)/U=+0.4998 | aC/aS=+0.1320
+  AL [Coherent Z=1 (cRPA)         ]: aS(pi,0)/aS(pi,pi)=0.739 | max_eig=0.11 | evec=[ 0.814  0.342  0.442 -0.157] | |Phi4/Phi_M|=0.136
+  AL [Tetragonal OS Z_xy=0.15     ]: aS(pi,0)/aS(pi,pi)=0.859 | max_eig=0.05 | evec=[ 0.729  0.523  0.437 -0.053] | |Phi4/Phi_M|=0.043
 
-(3C) Converged Full-SOC + 100x100 Spin-Orbital RPA Uniform Susceptibility (Nk=96, kz={0,pi}, U=0.3253 eV):
-  0. Tetragonal (C4 check)            : bare dS= +0.00%, bare dM= -0.00%, RPA dS= +0.00% (st0=0.614)
-  1. Pure ferro-orb +15 meV           : bare dS= +0.83%, bare dM= +0.33%, RPA dS= +1.03% (st0=0.619)
-  2. Sign-rev (+15,-26) lam=20        : bare dS= +1.58%, bare dM= -5.00%, RPA dS= +1.44% (st0=0.614)
-  3. Sign-rev Rhodes SOC (19,5)       : bare dS= +0.05%, bare dM= -4.40%, RPA dS= +0.02% (st0=0.617)
-  4a. Sign-rev + Phi4=6 meV           : bare dS= +0.32%, bare dM= -5.16%, RPA dS= -0.02% (st0=0.615)
-  4b. Sign-rev + Phi4=7 meV           : bare dS= -0.01%, bare dM= -5.27%, RPA dS= -0.39% (st0=0.614)
-  4c. Sign-rev + Phi4=10 meV (dExy=0) : bare dS= -0.15%, bare dM= -5.43%, RPA dS= -0.59% (st0=0.616)
-  4d. Sign-rev + Phi4=20 meV          : bare dS= -2.66%, bare dM= -5.62%, RPA dS= -3.60% (st0=0.612)
-  5. Sign-rev + Phi4=45 meV (Rhodes)  : bare dS= -4.69%, bare dM= -6.42%, RPA dS= -5.37% (st0=0.582)
-  6. Sign-rev + OS Z_set1 (U=0.45)    : bare dS= +0.11%, bare dM=   N/A , RPA dS= +0.16% (st0=0.504)
+(3C) Exact 2-Fe 3D Full-SOC + Spin/Orbital/Total RPA (Nk2=64x64 [equiv 91x91 1-Fe], Nkz=4, U=0.30 eV, J/U=0.0945):
+  Experimental benchmarks: He et al. (2018) bulk total Delta chi_tot/chi_tot ~ +6% at 10 K (chi_a > chi_b);
+                           Zhou et al. (2020) detwinned 77Se NMR ~ +7%; Li et al. (2020) NMR spin-only estimate ~ +14%.
+  0. Tetragonal (C4 & easy-plane check)       : bare(dS=+0.00%, dL= +0.00%, dT= +0.00%) | RPA(dS=+0.00%, dL= -0.00%, dT= +0.00%) [st0=0.572,pipi=0.839]
+  1. Pure ferro-orb +15 meV, lam=20           : bare(dS=-1.99%, dL= -1.57%, dT= -1.41%) | RPA(dS=-1.63%, dL= -0.85%, dT= -0.43%) [st0=0.572,pipi=0.839]
+  2. Scen A: Sign-rev (+15,-26), lam=(19,5)   : bare(dS=-0.03%, dL= -1.71%, dT= -2.02%) | RPA(dS=-0.03%, dL= -2.25%, dT= -2.67%) [st0=0.565,pipi=0.839]
+  3. Scen A: Sign-rev (+15,-26), lam=(20,20)  : bare(dS=+0.02%, dL= -1.71%, dT= -2.94%) | RPA(dS=+0.01%, dL= -2.45%, dT= -4.00%) [st0=0.568,pipi=0.840]
+  4. Scen B: +Phi4=45,dExy=40, lam=(19,5)     : bare(dS=+0.36%, dL= +4.41%, dT= +5.18%) | RPA(dS=+0.49%, dL= +6.20%, dT= +7.11%) [st0=0.538,pipi=0.829]
+  5. Scen B: +Phi4=45,dExy=40, lam=(20,20)    : bare(dS=+3.96%, dL= +3.95%, dT= +6.56%) | RPA(dS=+5.36%, dL= +5.60%, dT= +8.73%) [st0=0.541,pipi=0.828]
+  6. Scen A + Zhou dZ=-0.05 (Zxz=0.95,1.05)   : bare(dS=-0.04%, dL= +3.35%, dT= +2.56%) | RPA(dS=-0.05%, dL= +2.93%, dT= +1.98%) [st0=0.574,pipi=0.845]
+  7. Scen A + Zhou dZ=-0.05, Zxy=0.20         : bare(dS=+0.03%, dL= +7.67%, dT= +6.26%) | RPA(dS=+0.05%, dL=+10.60%, dT= +8.63%) [st0=0.489,pipi=0.675]
+  8. Scen A + Kreisel Z_set1 (Zyz/Zxz=5.2)    : bare(dS=+0.02%, dL=+130.02%, dT=+94.02%) | RPA(dS=+0.03%, dL=+139.09%, dT=+99.65%) [st0=0.334,pipi=0.448]
 
-  Temperature dependence of bare dS/S & dM/M (Nk=96, kz={0,pi}, mean-field Phi(T)=Phi0*sqrt(1-T/Ts)):
-    T=  10 K (Phi/Phi0=0.943): bare dS/S= -1.62%, bare dM/M= -5.89%
-    T=  20 K (Phi/Phi0=0.882): bare dS/S= +0.02%, bare dM/M= -4.72%
-    T=  40 K (Phi/Phi0=0.745): bare dS/S= +0.60%, bare dM/M= -3.64%
-    T=  60 K (Phi/Phi0=0.577): bare dS/S= +0.71%, bare dM/M= -2.62%
-    T=  80 K (Phi/Phi0=0.333): bare dS/S= +0.54%, bare dM/M= -1.40%
-    T=  95 K (Phi/Phi0=0.000): bare dS/S= -0.00%, bare dM/M= +0.00%
-  [PASS] Module 3 verified in 45.48 s.
+  Lower-threshold crossover in Phi_4 (Nk2=64, Nkz=4, T=20 K, Rhodes SOC lam=(19,5)):
+    prop dExy | Phi4= 0.0, dExy= 0.0 meV: bare dT=-2.02% | RPA dS=-0.03%, dL=-2.25%, dT=-2.67%
+    prop dExy | Phi4=10.0, dExy= 8.9 meV: bare dT=-1.48% | RPA dS=-0.44%, dL=-1.47%, dT=-1.97%
+    prop dExy | Phi4=20.0, dExy=17.8 meV: bare dT=-0.67% | RPA dS=+0.87%, dL=-0.60%, dT=-0.93%
+    prop dExy | Phi4=25.0, dExy=22.2 meV: bare dT=-0.00% | RPA dS=-0.10%, dL=-0.11%, dT=-0.08%
+    prop dExy | Phi4=30.0, dExy=26.7 meV: bare dT=+0.87% | RPA dS=+1.50%, dL=+0.64%, dT=+1.02%
+    prop dExy | Phi4=35.0, dExy=31.1 meV: bare dT=+2.81% | RPA dS=+1.74%, dL=+2.55%, dT=+3.61%
+    prop dExy | Phi4=45.0, dExy=40.0 meV: bare dT=+5.18% | RPA dS=+0.49%, dL=+6.20%, dT=+7.11%
+    dExy=0    | Phi4= 0.0, dExy= 0.0 meV: bare dT=-2.02% | RPA dS=-0.03%, dL=-2.25%, dT=-2.67%
+    dExy=0    | Phi4=30.0, dExy= 0.0 meV: bare dT=-0.87% | RPA dS=-0.07%, dL=-0.83%, dT=-1.38%
+    dExy=0    | Phi4=45.0, dExy= 0.0 meV: bare dT=+0.20% | RPA dS=+0.55%, dL=-0.06%, dT=-0.07%
+    dExy=0    | Phi4=55.0, dExy= 0.0 meV: bare dT=+2.67% | RPA dS=+3.01%, dL=+1.68%, dT=+3.07%
+
+  Mean-field T-dependence with RPA (Nk2=64, Nkz=4, lam=(19,5), U=0.30 eV, J/U=0.0945):
+    Scen B T=  10 K: RPA Sx=1.21(+0.21%), Lx=25.92(+5.45%), Tot=27.54(+6.26%) [bare dT=+4.58%]
+    Scen B T=  20 K: RPA Sx=1.21(+0.63%), Lx=25.94(+4.72%), Tot=27.57(+5.54%) [bare dT=+4.06%]
+    Scen B T=  40 K: RPA Sx=1.34(+0.77%), Lx=25.99(+2.91%), Tot=27.72(+3.52%) [bare dT=+2.64%]
+    Scen B T=  60 K: RPA Sx=1.65(+0.30%), Lx=26.15(+1.47%), Tot=28.20(+1.61%) [bare dT=+1.22%]
+    Scen B T=  80 K: RPA Sx=1.93(+0.04%), Lx=26.41(+0.52%), Tot=28.76(+0.47%) [bare dT=+0.38%]
+    Scen B T=  95 K: RPA Sx=2.20(+0.00%), Lx=26.76(-0.00%), Tot=29.38(-0.00%) [bare dT=+0.00%]
+    Scen A T=  10 K: RPA Sx=2.20(-0.04%), Lx=26.38(-2.14%), Tot=28.89(-2.72%) [bare dT=-2.03%]
+    Scen A T=  60 K: RPA Sx=2.18(+0.01%), Lx=26.54(-1.20%), Tot=29.09(-1.40%) [bare dT=-1.09%]
+
+(3D) Direct Pocket-Resolved Cross-Check on Botzel & Eremin (arXiv:2205.07718) 3-Orbital Model (T=10 K, bare):
+  Scen A (Phi_xy=0)           : dL_Gamma=+0.782, dL_M=-1.966 => dS=-0.13%, dL=-27.61%, dTot=-13.96%
+  Scen B (Phi_xy=45, dExy=40) : dL_Gamma=+0.782, dL_M=-0.649 => dS=-0.23%, dL= +4.02%, dTot= +6.00%
+  [PASS] Module 3 verified in 144.54 s.
 
 ==============================================================================
-ALL ASSERTIONS PASSED! Total runtime: 70.02 s
+ALL ASSERTIONS PASSED! Total runtime: 171.81 s
 ==============================================================================

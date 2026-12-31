@@ -13,24 +13,55 @@ SECTION 1: KUKKONEN-OVERHAUSER IDENTITIES, SUM RULES & JELLIUM COUPLINGS
   4.0000 |  0.3363  1.1934  0.5823  0.2384  0.8207  +0.3727   0.2557
   5.0000 |  0.3667  3.0484  0.6973  0.3131  1.0104  +2.0380   0.0517
   [PASS] Sadovskii (arXiv:2606.29306) KMK Eqs. (24)-(30) TF-RPA at rs=9.0: Tc = 44.9 mK (paper Sec. VIII: ~51 mK).
-  [PASS] Sadovskii (arXiv:2606.29306) KMK Eqs. (48)-(52) Hubbard: rs=5.0 -> 215.4 mK, rs=9.0 -> 311.8 mK (< 1 K, matching Fig. 4).
+  [PASS] Sadovskii (arXiv:2606.29306) KMK Eqs. (45), (48)-(52) Hubbard: rs=5.0 -> 215.4 mK, rs=9.0 -> 311.8 mK (< 1 K, matching Fig. 4).
 
 ==============================================================================
-SECTION 2: DYNAMICAL LINDHARD, UEG Z_el(0), & FULL 2D (k, i*wn) JELLIUM
+SECTION 2: DYNAMICAL LINDHARD, UEG (Z_el, chi, m*/m) & FULL 2D JELLIUM
 ==============================================================================
   [PASS] F_lindhard_dyn matches arXiv:2607.15996 Eq. (36) to < 1e-12 & plasma limit to < 1e-8.
-  UEG Z_el(kF, w0) at rs=1.0000: RPA=1.1533 (Z_QP=0.8670), KO_full=1.1551 (Z_QP=0.8657)
-  UEG Z_el(kF, w0) at rs=1.2264: RPA=1.1931 (Z_QP=0.8381), KO_full=1.1968 (Z_QP=0.8355)
-  UEG Z_el(kF, w0) at rs=2.0000: RPA=1.2885 (Z_QP=0.7761), KO_full=1.3009 (Z_QP=0.7687)
-  UEG Z_el(kF, w0) at rs=4.0000: RPA=1.4992 (Z_QP=0.6670), KO_full=1.5525 (Z_QP=0.6441)
-  [PASS] arXiv:2607.15996 Fig. 5(b)/Fig. 7 (circles) 2D TF-RPA benchmark: rs=6 -> 1.043K (noZ) / 0.111K (Z); rs=8 -> 1.106K / 0.139K.
-      rs |  RPA_s(Z)  RPA_d(Z) |   KOch_s   KOch_d |    KOf_s  KOf_d(Z)
-  1.2264 |   0.0003K   0.1284K |   0.135K   1.322K |   0.047K    0.263K
-  2.0000 |   0.0163K   2.5934K |   4.386K  13.994K |   2.339K    3.855K
-  3.0000 |   0.0952K  12.4350K |  20.765K  38.407K |  15.449K   13.661K
-  4.0000 |   0.2031K  27.5006K |  38.233K  56.283K |  33.197K   26.117K
-  5.0000 |   0.3226K  48.4189K |  48.248K  61.875K |  44.703K   36.547K
-  [PASS] Full 2D jellium model audit verified (9.5s elapsed).
+
+  --- Exact T=0 One-Shot UEG Normal Self-Energy (Z_el, dSigma_even/dxi, m*/m) ---
+      rs    mode |    Z_el    Z_QP |   dS_sex   dS_dyn   dS_tot |    m*/m
+  1.0000     RPA |  1.1627  0.8601 |  +0.0497  +0.1462  +0.1959 |  0.9723
+  1.0000 KO_full |  1.1644  0.8588 |  +0.0617  +0.1429  +0.2046 |  0.9666
+  1.2264     RPA |  1.1969  0.8355 |  +0.0509  +0.1748  +0.2257 |  0.9765
+  1.2264 KO_full |  1.2007  0.8328 |  +0.0656  +0.1715  +0.2371 |  0.9706
+  2.0000     RPA |  1.3086  0.7642 |  +0.0504  +0.2658  +0.3162 |  0.9942
+  2.0000 KO_full |  1.3234  0.7557 |  +0.0713  +0.2644  +0.3357 |  0.9908
+  4.0000     RPA |  1.5706  0.6367 |  +0.0397  +0.4701  +0.5098 |  1.0403
+  4.0000 KO_full |  1.6271  0.6146 |  +0.0597  +0.4825  +0.5422 |  1.0551
+
+  --- 2D (k, i*wn) Solver Normal-State Diagnostics (T = 10 K, Luttinger density ne/n0) ---
+      rs        mode       kind |    Z_el  dchi/dxi    m*/m  (1+a)*Z    ne/n0
+  1.0000     RPA_dyn   one-shot |  1.1637   +0.1899  0.9780   1.3846  0.99706
+  1.0000     RPA_dyn  self-cons |  1.1455   +0.2072  0.9489   1.3830  0.99777
+  1.0000 KO_full_dyn   one-shot |  1.1653   +0.1983  0.9725   1.3965  0.99703
+  1.0000 KO_full_dyn  self-cons |  1.1465   +0.2159  0.9429   1.3940  0.99780
+  1.2264     RPA_dyn   one-shot |  1.1979   +0.2192  0.9826   1.4605  0.99585
+  1.2264     RPA_dyn  self-cons |  1.1728   +0.2419  0.9444   1.4565  0.99691
+  1.2264 KO_full_dyn   one-shot |  1.2018   +0.2301  0.9769   1.4783  0.99586
+  1.2264 KO_full_dyn  self-cons |  1.1752   +0.2529  0.9380   1.4724  0.99700
+  2.0000     RPA_dyn   one-shot |  1.3100   +0.3078  1.0017   1.7132  0.99079
+  2.0000     RPA_dyn  self-cons |  1.2560   +0.3517  0.9292   1.6978  0.99340
+  2.0000 KO_full_dyn   one-shot |  1.3246   +0.3265  0.9985   1.7571  0.99116
+  2.0000 KO_full_dyn  self-cons |  1.2653   +0.3705  0.9232   1.7341  0.99398
+  4.0000     RPA_dyn   one-shot |  1.5729   +0.4991  1.0492   2.3579  0.97346
+  4.0000     RPA_dyn  self-cons |  1.4239   +0.6134  0.8826   2.2973  0.98199
+  4.0000 KO_full_dyn   one-shot |  1.6282   +0.5304  1.0639   2.4918  0.97649
+  4.0000 KO_full_dyn  self-cons |  1.4545   +0.6491  0.8820   2.3987  0.98525
+  [PASS] 2D (Z_el, chi) normal-state self-energy reproduces G0W0 benchmarks, m*/m cancellation, and Luttinger density.
+  [PASS] arXiv:2607.15996 Fig. 5(b)/Fig. 7 (circles) 2D TF-RPA benchmark:
+         rs=6 -> 0.921K (no Sigma11) / 0.137K (Z only) / 0.101K (full Z+chi)
+         rs=8 -> 0.995K (no Sigma11) / 0.159K (Z only) / 0.126K (full Z+chi, ne/n0=1.00022)
+
+  --- Full 2D (k, i*wn) Structureless Jellium Table (chi=0 vs full Phi, Z, chi) ---
+      rs |  RPAs(0)  RPAs(c) |  RPAd(0)  RPAd(c) |  KOfs(0)  KOfs(c) |  KOfd(0)  KOfd(c)
+  1.2264 |  0.0005K  0.0002K |  0.1861K  0.0234K |   0.056K   0.025K |   0.326K   0.041K
+  2.0000 |  0.0187K  0.0101K |  3.2684K  0.5366K |   2.670K   1.732K |   4.316K   0.815K
+  3.0000 |  0.1074K  0.0702K | 15.0059K  2.9506K |  16.346K  13.176K |  15.391K   4.187K
+  4.0000 |  0.2347K  0.1717K | 34.4924K  7.3730K |  34.258K  30.948K |  28.486K  11.177K
+  5.0000 |  0.3571K  0.2821K | 59.3954K 13.3815K |  45.852K  43.861K |  38.662K  22.400K
+  [PASS] Full 2D (Phi, Z, chi) jellium audit verified (36.4s elapsed).
 
 ==============================================================================
 SECTION 3: CRYSTAL LATTICE DYNAMICS, FOLDING INVARIANCE & STABILITY AUDIT
@@ -59,16 +90,16 @@ SECTION 3: CRYSTAL LATTICE DYNAMICS, FOLDING INVARIANCE & STABILITY AUDIT
   I4_1/amd 700 GPa (MC11)  (rs=1.1703): RPA: path=-639.8, BZ_imag= 6.38% | ALDA: path= -67.5, BZ_imag= 0.26% | AKCK: path= -27.1, BZ_imag= 0.00%
   I4_1/amd 1000 GPa (MC11) (rs=1.1134): RPA: path=-789.1, BZ_imag= 7.03% | ALDA: path=-222.0, BZ_imag= 0.26% | AKCK: path= -57.5, BZ_imag= 0.13%
   I4_1/amd 1500 GPa (MC11) (rs=1.0490): RPA: path=-916.4, BZ_imag= 7.03% | ALDA: path=-409.7, BZ_imag= 0.78% | AKCK: path=-170.9, BZ_imag= 0.26%
-  [PASS] Crystal stability & Umklapp audit verified (19.2s elapsed).
+  [PASS] Crystal stability & Umklapp audit verified (46.2s elapsed).
 
 ==============================================================================
-SECTION 4: 2D DYNAMICAL KO ELIASHBERG — PELLEGRINI BENCHMARK & I4_1/amd (500 GPa)
+SECTION 4: FULL 2D (Phi, Z, chi) KO ELIASHBERG — BENCHMARK & I4_1/amd (500 GPa)
 ==============================================================================
   --- Pellegrini, Kukkonen & Sanna (arXiv:2304.14682) Fig. 1 HEG Einstein Benchmark (lam=1, w=60 meV) ---
-  rs=1.2264: static RPA=54.67K, KO=50.16K (KO/RPA=0.917) | dyn RPA=53.79K, KO=45.05K (KO/RPA=0.837)
-  rs=2.0000: static RPA=49.82K, KO=42.71K (KO/RPA=0.857) | dyn RPA=55.15K, KO=36.01K (KO/RPA=0.653)
-  rs=3.0000: static RPA=45.72K, KO=35.07K (KO/RPA=0.767) | dyn RPA=64.43K, KO=28.18K (KO/RPA=0.437)
-  [PASS] Matches arXiv:2304.14682 Fig. 1 static KO/RPA suppression (~0.92 at rs=1.23, ~0.86 at rs=2, ~0.77-0.80 at rs=3).
+  rs=1.2264: stat(0) 50.71/54.93K (0.923) | dyn(chi=0) 45.69/54.39K (0.840) | dyn(full chi) 32.16/39.81K (0.808)
+  rs=2.0000: stat(0) 43.35/50.24K (0.863) | dyn(chi=0) 37.22/56.94K (0.654) | dyn(full chi) 21.33/36.08K (0.591)
+  rs=3.0000: stat(0) 35.94/46.17K (0.779) | dyn(chi=0) 29.45/69.29K (0.425) | dyn(full chi) 12.86/37.66K (0.341)
+  [PASS] Matches arXiv:2304.14682 Fig. 1 static KO/RPA ratios (~0.92, ~0.86, ~0.78) & shows chi suppresses RPA plasmonic runaway.
 
   --- Validation of Extracted Published alpha^2 F(omega) Spectra ---
   Borinaga16_Harm  : lam=1.6871, wlog=1996.0K, w2=2459.7K, <w>=2243.8K | const-DOS Tc(mu*=0.10)=314.5K
@@ -77,38 +108,56 @@ SECTION 4: 2D DYNAMICAL KO ELIASHBERG — PELLEGRINI BENCHMARK & I4_1/amd (500 G
   Dangic24_Hess    : lam=2.7963, wlog=1457.0K, w2=1966.9K, <w>=1726.2K | const-DOS Tc(mu*=0.16)=349.6K
   Dangic24_Full    : lam=2.6463, wlog=1478.9K, w2=2023.1K, <w>=1758.8K | const-DOS Tc(mu*=0.16)=336.5K
 
-  --- Full 2D (k, i*wn) Electron-Gas KO Decomposition (f_phys form factor, rs=1.2264) ---
-  Spectrum          |  RPA_s  RPAd0  RPAdZ |  KOchs  KOf_s  KOfd0  KOfdZ |  dTc_s%  dTc_d% | mu*_RPAd mu*_KOfd mu*(wlog)
-  Borinaga16_Harm   | 295.0K 342.1K 294.5K | 282.5K 273.4K 302.2K 258.3K |   -7.6%  -13.1% |   0.1317   0.2073    0.1266
-  Borinaga16_SSCHA  | 276.3K 324.5K 276.8K | 263.9K 254.8K 283.7K 240.1K |   -8.1%  -14.2% |   0.1303   0.2058    0.1255
-  Dangic24_Harm     | 361.2K 397.4K 357.3K | 349.2K 340.4K 362.0K 325.7K |   -5.9%   -9.2% |   0.1427   0.2145    0.1194
-  Dangic24_Hess     | 362.8K 401.8K 359.4K | 350.9K 342.3K 365.5K 327.5K |   -5.8%   -9.3% |   0.1400   0.2118    0.1233
-  Dangic24_Full     | 350.4K 389.2K 347.4K | 338.6K 330.0K 353.6K 315.5K |   -6.0%   -9.6% |   0.1386   0.2106    0.1231
-  HEG rs=1.2264 symmetric Delta_mu^KO = +38.4% (cf. arXiv:2304.14682 Table 1 SH3 at rs=1.34: +35.8%, Delta_Tc=-9.2%).
-  [PASS] Convergence (Borinaga16_SSCHA): std(28x38)=240.10K, fine(38x48)=241.60K (diff=+1.50K); taper=238.01K, flat=230.13K.
+  --- Full 2D (k, i*wn) Electron-Gas KO Breakdown (f_phys, rs=1.2264; bare-vertex f_QP^KO = 1.4724) ---
+  Spectrum         |  RPAs0  RPAsC  RPAdN  RPAd0  RPAdC |   KOs0   KOsC   KOdN   KOd0   KOdC | dTc_s% dTc_0% dTc_C%
+  Borinaga16_Harm  | 296.1K 283.3K 354.4K 299.0K 241.6K | 275.5K 259.8K 311.8K 262.0K 208.9K |  -7.2% -13.2% -14.5%
+  Borinaga16_SSCHA | 277.5K 264.8K 336.7K 281.2K 224.4K | 256.8K 241.3K 293.5K 244.0K 191.9K |  -7.7% -14.2% -15.6%
+  Dangic24_Harm    | 363.1K 350.9K 416.8K 363.8K 308.6K | 343.8K 328.8K 377.0K 329.3K 278.0K |  -5.5% -10.0% -10.4%
+  Dangic24_Hess    | 364.2K 351.9K 418.2K 364.9K 309.2K | 344.9K 329.7K 378.4K 330.4K 278.5K |  -5.5%  -9.9% -10.5%
+  Dangic24_Full    | 351.6K 339.3K 405.5K 352.6K 297.4K | 332.3K 317.3K 365.7K 318.1K 266.9K |  -5.6% -10.3% -10.8%
 
-  --- Full 2D Dynamical KO Tc on Stable Linear-Response Crystals (fcc & R-3m) ---
-  fcc rs=0.70 (RPA )  (rs=0.700, lam=0.610): RPA_dyn=182.6K, KO_full_dyn=148.4K
-  fcc rs=0.70 (AKCK)  (rs=0.700, lam=0.838): RPA_dyn=332.2K, KO_full_dyn=296.5K
-  fcc rs=1.00 (RPA )  (rs=1.000, lam=1.199): RPA_dyn=265.0K, KO_full_dyn=232.2K
-  R-3m 3.0TPa (AKCK)  (rs=0.942, lam=2.395): RPA_dyn=394.0K, KO_full_dyn=361.3K
-  R-3m 3.5TPa (RPA )  (rs=0.919, lam=1.151): RPA_dyn=256.8K, KO_full_dyn=224.9K
-  [PASS] Full 2D dynamical KO Eliashberg audit verified (34.9s elapsed).
+  --- Equivalent Constant-DOS Pseudopotential mu*_eq (wc = 30,000 cm^-1) & Rescaled-lambda Collapse ---
+  Spectrum         | mu*(KOs0) mu*(RPAd0) mu*(KOd0) | mu*(RPAdC) mu*(KOdC) mu*(wlog) | mu*(lam/f_QP)
+  Borinaga16_Harm  |    0.1680     0.1243    0.1975 |     0.2510    0.3731    0.1738 |        0.0792
+  Borinaga16_SSCHA |    0.1680     0.1227    0.1959 |     0.2480    0.3669    0.1715 |        0.0791
+  Dangic24_Harm    |    0.1706     0.1307    0.2054 |     0.2650    0.3937    0.1599 |        0.0799
+  Dangic24_Hess    |    0.1698     0.1298    0.2045 |     0.2651    0.3942    0.1688 |        0.0797
+  Dangic24_Full    |    0.1697     0.1285    0.2039 |     0.2636    0.3916    0.1687 |        0.0796
+  HEG rs=1.2264 symmetric Delta_mu^KO = +38.4% (cf. arXiv:2304.14682 Table I SH3 at rs=1.34: +35.8%, Delta_Tc=-9.2%).
+  [PASS] Grid convergence std(40x45) vs fine(56x62): Borinaga16_SSCHA full chi 191.92->191.35K (-0.57K),
+         chi=0 243.96->243.59K (-0.37K); Dangic24_Full full chi 266.90->266.33K (-0.57K).
+  [PASS] Exact particle-number conservation (ne/n0=1.000000) vs fixed-kF: Borinaga16_SSCHA 191.39K (-0.53K), Dangic24_Full 266.49K (-0.41K).
+  [PASS] Phonon chi_ph & form-factor checks: chi_ph shift Borinaga16_SSCHA +0.07K, Dangic24_Full +0.17K; taper=191.99K, flat=191.93K.
+
+  --- Full 2D Dynamical KO Tc on Stable Linear-Response Crystals (chi=0 vs full Phi, Z, chi) ---
+  fcc rs=0.70 (RPA )  (rs=0.700, lam=0.610): RPA_d 183.3->130.5K | KO_d 153.4->105.8K
+  fcc rs=0.70 (AKCK)  (rs=0.700, lam=0.838): RPA_d 336.0->263.3K | KO_d 299.8->230.8K
+  fcc rs=1.00 (RPA )  (rs=1.000, lam=1.199): RPA_d 267.6->211.2K | KO_d 234.2->181.5K
+  R-3m 3.0TPa (AKCK)  (rs=0.942, lam=2.395): RPA_d 399.2->336.8K | KO_d 365.2->306.6K
+  R-3m 3.5TPa (RPA )  (rs=0.919, lam=1.151): RPA_d 259.0->204.4K | KO_d 227.7->176.9K
+  [PASS] Full 2D (Phi, Z, chi) dynamical KO Eliashberg audit verified (146.5s elapsed).
 
 ==============================================================================
 SECTION 5: DUAL-CERTIFIED CONVEX-DUALITY SPECTRAL-MOMENT Tc BOUNDS
 ==============================================================================
-  Case                             | Tc_min(dual) |  Actual | Tc_max(3at) | Tc_max(Jen)
-  Borinaga16 Harm  (mu*=0.100)     |       301.1K |  314.5K |      353.6K |      360.4K
-  Borinaga16 Harm  (KO  0.207)     |       249.8K |  258.3K |      293.7K |      302.3K
-  Borinaga16 SSCHA (mu*=0.100)     |       280.1K |  296.0K |      341.6K |      350.4K
-  Borinaga16 SSCHA (KO  0.206)     |       230.5K |  240.1K |      280.8K |      292.0K
-  Dangic24 Full    (mu*=0.160)     |       306.0K |  336.5K |      388.7K |      398.8K
-  Dangic24 Full    (KO  0.211)     |       287.8K |  315.5K |      366.7K |      377.4K
-  McMahon11 500GPa (MC11 0.089)    |       343.5K |    ---  |      374.1K |      380.4K
-  McMahon11 500GPa (RPA  0.135)    |       314.2K |    ---  |      345.4K |      351.3K
-  McMahon11 500GPa (KO   0.207)    |       280.0K |    ---  |      311.1K |      316.5K
+  Case                                   | Tc_min(dual) |  Actual | Tc_max(3at) | Tc_max(Jen)
+  Borinaga16 Harm  (pub  mu*=0.100)      |       301.1K |  314.5K |      353.6K |      360.4K
+  Borinaga16 Harm  (KO_s mu*=0.168)      |       265.8K |  275.5K |      312.7K |      320.1K
+  Borinaga16 Harm  (KO_dC mu*=0.373)     |       205.1K |  208.9K |      239.5K |      249.2K
+  Borinaga16 SSCHA (pub  mu*=0.100)      |       280.1K |  296.0K |      341.6K |      350.4K
+  Borinaga16 SSCHA (KO_s mu*=0.168)      |       245.3K |  256.8K |      299.6K |      309.6K
+  Borinaga16 SSCHA (KO_d0 mu*=0.196)     |       234.0K |  244.0K |      285.6K |      296.0K
+  Borinaga16 SSCHA (KO_dC mu*=0.367)     |       188.0K |  191.9K |      225.3K |      238.5K
+  Borinaga16 SSCHA (lam/f_QP, 0.079)     |       186.7K |  191.9K |      224.3K |      233.4K
+  Dangic24 Full    (pub  mu*=0.160)      |       306.0K |  336.5K |      388.7K |      398.8K
+  Dangic24 Full    (KO_s mu*=0.170)      |       302.3K |  332.3K |      384.0K |      394.2K
+  Dangic24 Full    (KO_dC mu*=0.392)     |       246.5K |  266.9K |      315.1K |      327.3K
+  Dangic24 Full    (lam/f_QP, 0.080)     |       246.1K |  266.9K |      313.4K |      322.3K
+  McMahon11 500GPa (MC11 mu*=0.089)      |       343.5K |    ---  |      374.1K |      380.4K
+  McMahon11 500GPa (KO_s mu*=0.168)      |       296.9K |    ---  |      328.4K |      334.0K
+  McMahon11 500GPa (KO_dC mu*=0.375)     |       230.4K |    ---  |      259.2K |      264.6K
+  McMahon11 500GPa (lam/f_QP, 0.080)     |       230.6K |    ---  |      255.7K |      259.7K
 
 ==============================================================================
-ALL VERIFICATION ASSERTIONS PASSED! Total runtime: 40.9 s (< 300 s limit).
+ALL VERIFICATION ASSERTIONS PASSED! Total runtime: 157.6 s (< 300 s limit).
 ==============================================================================

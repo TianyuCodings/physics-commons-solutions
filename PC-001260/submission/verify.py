@@ -3,15 +3,17 @@
 Verification & Reproducibility Script for Physics Commons PC-001260 (PC-1260):
 Thermal Conductivity of Liquid Iron Alloys in Earth's Outer Core (CMB to ICB).
 
-Revision addressing issue #11655:
+Revision rounds 1 & 2 addressing GitHub issue #11655:
   1. Incorporates Zhang et al. (2021, EPSL 553, 116614) liquid Fe-5Ni-8Si (~50 W/m/K)
      into the primary inclusive dataset (N=15), reports fixed-effects GLS tension
      (p < 0.001) alongside random-effects GLS (tau_RE) and log-space GLS diagnostics,
      and compares with the physically pruned dataset (N=14, excluding the 2021 linear
-     extrapolation superseded by Zhang et al. 2022 PNAS) and Zhang 2021's directly
-     measured alloys (Fe-1.8Si, Fe-10Ni).
+     extrapolation superseded by Zhang et al. 2022 PNAS 119(1), e2119001119) and
+     Zhang 2021's directly measured alloys (Fe-1.8Si, Fe-10Ni).
   2. Removes the circular Wagle19-DFT+DMFT row from independent fitted datasets and
-     compares raw vs. homogenized spreads strictly on identical study sets.
+     strictly asserts matched-set spread reductions on identical study sets:
+     3.68x -> 2.40x (CMB, all N=15 studies), 2.52x -> 1.49x (CMB, N=14 without
+     Zhang 2021), and 1.46x -> 1.24x (ICB-native, N=7).
   3. Explicitly tabulates all 22 chosen/literature-calibrated transfer-operator
      parameters (plus discrete composition = 23 physical inputs, 26 QMC dims
      including the 3x3 GLS fit covariance) and propagates BOTH their prior
@@ -54,7 +56,7 @@ LI21_DRHO_PER_AT_NI = float(np.mean([
 LIU25_DRHO_PER_AT_H = 0.10 / 0.20      # Liu & Cohen (2025) PRB: +10% per 20 at.% H
 OHTA19_C_TO_SI      = 11.75 / 7.00     # Ohta et al. (2019) CRG p. 151: mean rho_C/rho_Si at 34-39 GPa
 
-# Nominal chosen/literature-calibrated parameters (explicitly NOT "zero free parameters")
+# Nominal chosen/literature-calibrated transfer-operator parameters (22 explicitly varied inputs)
 NOMINAL_PARAMS = {
     # Adiabat & liquidus
     "T_fe_icb":      6230.0,  # ±200 K (Anzellini et al. 2013)
@@ -503,7 +505,7 @@ print(f"       (iii) High-T-only fit [2244-2950 K] (beta_hi={p_al_hi[1]:.3f}): k
 # GLS COMBINATION ENGINE (FIXED-EFFECTS, RANDOM-EFFECTS, BIRGE, AND LOG-SPACE)
 # =============================================================================
 def _solve_tau2_re(y, s_ind, Sigma_sys, df):
-    """Solve chi2_GLS(tau^2) = df when chi2_FE > df using fast warm-started brentq."""
+    """Solve Paule-Mandel RE-GLS chi2_GLS(tau^2) = df when chi2_FE > df using warm-started brentq."""
     n = len(y)
     ones = np.ones(n)
     def f_tau(t2):
@@ -621,7 +623,7 @@ print("=" * 88)
 K_ION_NOM = NOMINAL_PARAMS["k_ion"]
 MF_FE_NOM = 1.0 + NOMINAL_PARAMS["dmelt_fe"]
 MK_FE_NOM = NOMINAL_PARAMS["rL_melt"] / MF_FE_NOM
-L_FE_CMB = 2.16  # avg Blesio25 (2.22) & LiuCohen25 (2.09)
+L_FE_CMB = 2.11  # avg liquid Fe DMFT at CMB: Blesio25 (2.22) & LiuCohen25 (2.00 = 100*80/4000; solid Fe is 2.09)
 
 rFe_136_4000, _ = wagle_rho_PT("Fe", 136.0, 4000.0)
 k_h25fe_sol_136 = K_HSIEH_FE_155_4000 * np.exp(-DLNK_DP_FE_NOM * (155.0 - 136.0))
@@ -640,7 +642,8 @@ add_fe("AbInitio",   "Blesio25-Fe (DMFT)",   119.0, 2.22*4000.0/(82.0*rFe_136_40
 add_fe("AbInitio",   "LiuCohen25-Fe (DMFT)", 100.0, 100.0 + K_ION_NOM,                                    0.05, [0,0,0.5,0,0,0,0])
 r_p1, _ = wagle_rho_PT("Fe", 135.0, 4700.0)
 add_fe("AbInitio",   "Pozzo13-Fe+DMFT",      159.0, 159.0*(4000.0/4700.0)*(r_p1/rFe_136_4000)*0.82 + K_ION_NOM, 0.04, [0,0,0.5,0,1,0,0])
-add_fe("AbInitio",   "Li21-Fe+DMFT",         125.1, 125.07*(4000.0/3836.0)*0.82 + K_ION_NOM,              0.05, [0,0,0.5,0,1,0,0])
+r_l1, _ = wagle_rho_PT("Fe", 136.0, 3836.0)
+add_fe("AbInitio",   "Li21-Fe+DMFT",         125.1, 125.07*(4000.0/3836.0)*(r_l1/rFe_136_4000)*0.82 + K_ION_NOM, 0.05, [0,0,0.5,0,1,0,0])
 
 g_fe = gls_combine(pure_fe_items)
 for it in pure_fe_items:
@@ -857,9 +860,13 @@ assert g_inc_cmb["n"] == 15 and g_inc_cmb["pval_fe"] < 1e-7 and g_inc_cmb["birge
 assert 69.0 < g_inc_cmb["mu_fe"] < 70.5 and 80.5 < g_inc_cmb["mu_re"] < 82.0 and 9.5 < g_inc_cmb["tau_re"] < 11.5
 
 n_r15, mn_r15, mx_r15, Q_r15, df_r15, pv_r15, rb_r15, tau_r15 = raw_stats_from_items(items_inc_cmb)
+ratio_raw_15 = mx_r15 / mn_r15
+ratio_red_15 = g_inc_cmb["max"] / g_inc_cmb["min"]
+assert abs(ratio_raw_15 - 3.68) < 0.01, f"Unexpected N=15 raw spread ratio: {ratio_raw_15:.4f}"
+assert abs(ratio_red_15 - 2.40) < 0.02, f"Unexpected N=15 reduced spread ratio: {ratio_red_15:.4f}"
 print(f"\n[4A] PRIMARY INCLUSIVE DATASET (N={n_r15}: 3 Direct, 6 Electrical incl. Zhang21-Fe5Ni8Si, 6 Ab Initio; Wagle19 REMOVED)")
-print(f"  MATCHED-SUBSET BEFORE (exact same N={n_r15}): raw=[{mn_r15:.1f}, {mx_r15:.1f}] W/m/K ({mx_r15/mn_r15:.2f}x) | chi2={Q_r15:.1f} (df={df_r15}, p={pv_r15:.2e}, R_B={rb_r15:.2f}, DL tau={tau_r15:.1f})")
-print(f"  MATCHED-SUBSET AFTER  (exact same N={n_r15}): red=[{g_inc_cmb['min']:.1f}, {g_inc_cmb['max']:.1f}] W/m/K ({g_inc_cmb['max']/g_inc_cmb['min']:.2f}x; 14/15 excl. Zhang21 in [{sorted(i['k'] for i in items_inc_cmb)[1]:.1f}, {sorted(i['k'] for i in items_inc_cmb)[-1]:.1f}])")
+print(f"  MATCHED-SUBSET BEFORE (exact same N={n_r15}): raw=[{mn_r15:.1f}, {mx_r15:.1f}] W/m/K ({ratio_raw_15:.2f}x) | chi2={Q_r15:.1f} (df={df_r15}, p={pv_r15:.2e}, R_B={rb_r15:.2f}, DL tau={tau_r15:.1f})")
+print(f"  MATCHED-SUBSET AFTER  (exact same N={n_r15}): red=[{g_inc_cmb['min']:.1f}, {g_inc_cmb['max']:.1f}] W/m/K ({ratio_red_15:.2f}x; 14/15 excl. Zhang21 in [{sorted(i['k'] for i in items_inc_cmb)[1]:.1f}, {sorted(i['k'] for i in items_inc_cmb)[-1]:.1f}])")
 for it in items_inc_cmb:
     s_tot = np.sqrt(it["sigma_ind"]**2 + np.sum((it["J"] * SIGMA_SYS)**2))
     print(f"    {it['fam']:10s} | {it['name']:24s} | raw={it['raw_k']:5.1f} -> {it['k']:5.1f} ± {it['sigma_ind']:4.1f} (tot {s_tot:4.1f}) | rho={it['rho']:5.1f}")
@@ -902,9 +909,13 @@ g_prn_cmb = gls_combine(items_prn_cmb)
 assert g_prn_cmb["n"] == 14 and 85.5 < g_prn_cmb["mu_fe"] < 87.0 and g_prn_cmb["pval_fe"] > 0.80 and g_prn_cmb["tau_re"] == 0.0
 
 n_r14, mn_r14, mx_r14, Q_r14, df_r14, pv_r14, rb_r14, tau_r14 = raw_stats_from_items(items_prn_cmb)
+ratio_raw_14 = mx_r14 / mn_r14
+ratio_red_14 = g_prn_cmb["max"] / g_prn_cmb["min"]
+assert abs(ratio_raw_14 - 2.52) < 0.01, f"Unexpected N=14 raw spread ratio: {ratio_raw_14:.4f}"
+assert abs(ratio_red_14 - 1.49) < 0.02, f"Unexpected N=14 reduced spread ratio: {ratio_red_14:.4f}"
 print(f"\n[4B] PHYSICALLY PRUNED DATASET (N={n_r14}: excl. Zhang21 linear Fe-5Ni-8Si model superseded by Zhang22 PNAS; Wagle19 REMOVED)")
-print(f"  MATCHED-SUBSET BEFORE (exact same N={n_r14}): raw=[{mn_r14:.1f}, {mx_r14:.1f}] W/m/K ({mx_r14/mn_r14:.2f}x) | chi2={Q_r14:.1f} (df={df_r14}, p={pv_r14:.2e}, R_B={rb_r14:.2f}, DL tau={tau_r14:.1f})")
-print(f"  MATCHED-SUBSET AFTER  (exact same N={n_r14}): red=[{g_prn_cmb['min']:.1f}, {g_prn_cmb['max']:.1f}] W/m/K ({g_prn_cmb['max']/g_prn_cmb['min']:.2f}x)")
+print(f"  MATCHED-SUBSET BEFORE (exact same N={n_r14}): raw=[{mn_r14:.1f}, {mx_r14:.1f}] W/m/K ({ratio_raw_14:.2f}x) | chi2={Q_r14:.1f} (df={df_r14}, p={pv_r14:.2e}, R_B={rb_r14:.2f}, DL tau={tau_r14:.1f})")
+print(f"  MATCHED-SUBSET AFTER  (exact same N={n_r14}): red=[{g_prn_cmb['min']:.1f}, {g_prn_cmb['max']:.1f}] W/m/K ({ratio_red_14:.2f}x)")
 print(f"  -> FE/RE-GLS (linear): {g_prn_cmb['mu_fe']:.1f} ± {g_prn_cmb['se_fe']:.1f} (stat ±{g_prn_cmb['se_stat_fe']:.1f}, sys ±{g_prn_cmb['se_sys_fe']:.1f}) | chi2={g_prn_cmb['chi2_fe']:.2f} (df={g_prn_cmb['df']}, p={g_prn_cmb['pval_fe']:.3f}, R_B={g_prn_cmb['birge_fe']:.2f}, tau_RE={g_prn_cmb['tau_re']:.1f})")
 print(f"  -> Ind-only chi2: {g_prn_cmb['Q_ind']:.2f} (df={g_prn_cmb['df']}, p={g_prn_cmb['pval_ind']:.3f}, R_B={g_prn_cmb['birge_ind']:.2f}, tau_ind={g_prn_cmb['tau_ind']:.1f}) | LOG-GLS: {g_prn_cmb['log_mu_fe']:.1f} ± {g_prn_cmb['log_se_fe']:.1f} (p={g_prn_cmb['log_pval_fe']:.3f})")
 
@@ -969,10 +980,14 @@ g_icb_prn = gls_combine(items_prn_icb)
 g_icb_x14 = gls_combine([it for it in items_prn_icb if not it["native_icb"]])
 g_icb_x15 = gls_combine([it for it in items_inc_icb if not it["native_icb"]])
 ni_m, mni_m, mxi_m, Qi_m, dfi_m, pvi_m, rbi_m, taui_m = raw_stats_from_items(nat_icb)
+ratio_raw_icb7 = mxi_m / mni_m
+ratio_red_icb7 = g_icb_nat["max"] / g_icb_nat["min"]
+assert abs(ratio_raw_icb7 - 1.46) < 0.01, f"Unexpected N=7 ICB raw spread ratio: {ratio_raw_icb7:.4f}"
+assert abs(ratio_red_icb7 - 1.24) < 0.02, f"Unexpected N=7 ICB reduced spread ratio: {ratio_red_icb7:.4f}"
 print(f"\n[4D] MATCHED-SUBSET ICB (329 GPa, C2_SiOH, T={c2['T_icb']:.0f} K) AUDIT:")
 print(f"  ICB-NATIVE EXACT SAME N={ni_m} (6 AbInitio + Inoue20; Wagle19 REMOVED):")
-print(f"    BEFORE (raw): [{mni_m:.1f}, {mxi_m:.1f}] W/m/K ({mxi_m/mni_m:.2f}x) | chi2={Qi_m:.1f} (df={dfi_m}, p={pvi_m:.2e}, R_B={rbi_m:.2f}, DL tau={taui_m:.1f})")
-print(f"    AFTER  (red): [{g_icb_nat['min']:.1f}, {g_icb_nat['max']:.1f}] W/m/K ({g_icb_nat['max']/g_icb_nat['min']:.2f}x) | GLS={g_icb_nat['mu_fe']:.1f}±{g_icb_nat['se_fe']:.1f} (chi2={g_icb_nat['chi2_fe']:.2f}, df={g_icb_nat['df']}, p={g_icb_nat['pval_fe']:.3f}, R_B={g_icb_nat['birge_fe']:.2f})")
+print(f"    BEFORE (raw): [{mni_m:.1f}, {mxi_m:.1f}] W/m/K ({ratio_raw_icb7:.2f}x) | chi2={Qi_m:.1f} (df={dfi_m}, p={pvi_m:.2e}, R_B={rbi_m:.2f}, DL tau={taui_m:.1f})")
+print(f"    AFTER  (red): [{g_icb_nat['min']:.1f}, {g_icb_nat['max']:.1f}] W/m/K ({ratio_red_icb7:.2f}x) | GLS={g_icb_nat['mu_fe']:.1f}±{g_icb_nat['se_fe']:.1f} (chi2={g_icb_nat['chi2_fe']:.2f}, df={g_icb_nat['df']}, p={g_icb_nat['pval_fe']:.3f}, R_B={g_icb_nat['birge_fe']:.2f})")
 for it in nat_icb:
     print(f"      ICB-native {it['name']:24s}: raw={it['raw_k']:5.1f} -> {it['k']:5.1f} ± {it['sigma_ind']:4.1f} W/m/K")
 print(f"  ALL N=15 INCLUSIVE (ICB): FE={g_icb_inc['mu_fe']:.1f}±{g_icb_inc['se_fe']:.1f} (chi2={g_icb_inc['chi2_fe']:.2f}, p={g_icb_inc['pval_fe']:.2e}, R_B={g_icb_inc['birge_fe']:.2f}) | RE={g_icb_inc['mu_re']:.1f}±{g_icb_inc['se_re']:.1f} (tau={g_icb_inc['tau_re']:.1f})")
@@ -1004,9 +1019,9 @@ BROADER_ICB_LIT = [
 ]
 nb_c, mnb_c, mxb_c, Qb_c, dfb_c, pvb_c, rbb_c, taub_c = raw_stats_tuples(BROADER_CMB_LIT)
 nb_i, mnb_i, mxb_i, Qb_i, dfb_i, pvb_i, rbb_i, taub_i = raw_stats_tuples(BROADER_ICB_LIT)
-print(f"\n[4E] SEPARATE BROADER PUBLISHED LITERATURE CONTEXT (includes excluded 20/33/226 outliers; NOT matched to fitted set):")
-print(f"  Broader CMB (N={nb_c}): [{mnb_c:.1f}, {mxb_c:.1f}] W/m/K ({mxb_c/mnb_c:.1f}x) | chi2={Qb_c:.1f} (df={dfb_c}, p={pvb_c:.2e}, R_B={rbb_c:.2f}, tau={taub_c:.1f})")
-print(f"  Broader ICB (N={nb_i}): [{mnb_i:.1f}, {mxb_i:.1f}] W/m/K ({mxb_i/mnb_i:.1f}x) | chi2={Qb_i:.1f} (df={dfb_i}, p={pvb_i:.2e}, R_B={rbb_i:.2f}, tau={taub_i:.1f})")
+print(f"\n[4E] EXCLUDED-OUTLIER LITERATURE CONTEXT (includes 4 excluded outliers; NOT a matched-set spread):")
+print(f"  Non-fitted CMB compilation (N={nb_c}): [{mnb_c:.1f}, {mxb_c:.1f}] W/m/K | chi2={Qb_c:.1f} (df={dfb_c}, p={pvb_c:.2e}, R_B={rbb_c:.2f}, tau={taub_c:.1f})")
+print(f"  Non-fitted ICB compilation (N={nb_i}): [{mnb_i:.1f}, {mxb_i:.1f}] W/m/K | chi2={Qb_i:.1f} (df={dfb_i}, p={pvb_i:.2e}, R_B={rbb_i:.2f}, tau={taub_i:.1f})")
 
 # =============================================================================
 # SECTION 5: PHYSICAL AUDIT OF THE FOUR EXCLUDED OUTLIER STUDIES
@@ -1167,8 +1182,9 @@ def eval_end_to_end_batch(P_mat, z21_mode="fe5ni8si"):
     """
     Evaluate N end-to-end draws: rebuilds all N_studies via the full transfer operator
     at CMB, mid-core, and ICB, solves RE-GLS at each pressure, constructs the exact
-    3x3 conditional GLS fit covariance C_fit = (W*sD)(W*sD)^T (stat + RE heterogeneity),
-    and draws correlated (k_CMB, k_mid, k_ICB, Q_ad, sigma_CMB, sigma_ICB, L_CMB, L_ICB).
+    3x3 conditional GLS fit covariance C_fit = (W o S_D)(W o S_D)^T (elementwise
+    Hadamard product; stat + RE heterogeneity), and draws correlated
+    (k_CMB, k_mid, k_ICB, Q_ad, sigma_CMB, sigma_ICB, L_CMB, L_ICB).
     """
     N = len(P_mat["ic"])
     kc = np.empty(N); km = np.empty(N); ki = np.empty(N)
@@ -1322,6 +1338,11 @@ print(f"\n[Self-Consistency Check at Fixed C2_SiOH & Fixed Adiabat (N=512 QMC)]:
 print(f"  N=15 Inclusive: End-to-end MC std = {np.std(kc_f15):.2f} W/m/K vs analytical RE-GLS SE_tot = {g_inc_cmb['se_re']:.2f} W/m/K")
 print(f"  N=14 Pruned   : End-to-end MC std = {np.std(kc_f14):.2f} W/m/K vs analytical FE-GLS SE_tot = {g_prn_cmb['se_fe']:.2f} W/m/K")
 assert abs(np.std(kc_f15) - g_inc_cmb["se_re"]) < 0.7 and abs(np.std(kc_f14) - g_prn_cmb["se_fe"]) < 0.7
+
+print(f"\n[Verified Matched-Set Spread Reductions (C2_SiOH, strictly identical study sets)]:")
+print(f"  CMB Inclusive (N=15, incl. Zhang21): [{mn_r15:.1f}, {mx_r15:.1f}] -> [{g_inc_cmb['min']:.1f}, {g_inc_cmb['max']:.1f}] W/m/K ({ratio_raw_15:.2f}x -> {ratio_red_15:.2f}x)")
+print(f"  CMB Pruned    (N=14, excl. Zhang21): [{mn_r14:.1f}, {mx_r14:.1f}] -> [{g_prn_cmb['min']:.1f}, {g_prn_cmb['max']:.1f}] W/m/K ({ratio_raw_14:.2f}x -> {ratio_red_14:.2f}x)")
+print(f"  ICB Native    (N=7,  Wagle19 rem.) : [{mni_m:.1f}, {mxi_m:.1f}] -> [{g_icb_nat['min']:.1f}, {g_icb_nat['max']:.1f}] W/m/K ({ratio_raw_icb7:.2f}x -> {ratio_red_icb7:.2f}x)")
 
 elapsed = time.time() - t_start
 print("\n" + "=" * 88)

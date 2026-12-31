@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Self-contained verification script for Physics Commons PC-000438 (Revision 1):
+Self-contained verification script for Physics Commons PC-000438 (Revision 2):
 "Microscopic origin of low-temperature T-linear resistivity in cuprate strange metals"
 
 Reproduces and asserts every analytical theorem, quantitative bound, and numerical
@@ -18,12 +18,15 @@ Contents:
   Part 3: Complete large-M time-reparameterization analysis across BOTH:
           (A) the Delta_f = Delta_b = 1/4 deconfined critical point (Guo-Gu-Sachdev 2020,
               arXiv:2004.05182), AND
-          (B) the entire overdoped critical phase 1/4 < Delta_f < 1/2 (Christos et al. 2022,
+          (B) the overdoped critical phase 1/4 < Delta_f < 1/2 (Christos et al. 2022,
               arXiv:2203.16548): exact resonance spectrum & UV stability, exact exchange-operator
               sublinear crossover at p_{3/8} = 0.303326 (h_J = 8*Delta_f - 1 = 2), exact
-              elementary closed-form universal ratio g_III(p) = zeta/(rho(0)*gamma),
-              independent numerical verification via full finite-T Matsubara Schwinger-Dyson
-              solutions (at J = 0, 0.5, 1.0), and confrontation with verified cuprate data.
+              closed-form Kubo conductivity kernel I_cond(h) for general h, exact J^2-dominated
+              sublinear resistivity, diverging C_v/T, and distinct ratio g_J(p) != g_III(p)
+              below p_{3/8}, exact elementary closed-form universal ratio g_III(p), independent
+              Matsubara Schwinger-Dyson verification of BOTH J-universality above p_{3/8} AND
+              finite-J breakdown & spin-glass instability below p_{3/8} (p=0.23-0.24), and
+              domain-consistent cuprate confrontation restricted to overdoped Bi-2201 (p ~ 0.40).
   Part 4: Exact tightening of Chowdhury's optical spectral-moment Planckian bound
           (arXiv:2512.09979) to attainable supremum C_exact = 4.257777 (+ all even moments 2k),
           saturation by a coherent two-level oscillator, UV-vanishing of beta^2*B in strange
@@ -612,7 +615,8 @@ def run_part3():
             assert np.min(np.abs(evs_c - 1.0)) > 0.25
     print("  [PASS] Exact v_2^R, v_2^L, UV-source cancellation (<1e-12), closed-form k_G'(2) (<1e-7), and global UV/complex stability verified across p in (0,1).")
 
-    # (iii) Exact exchange-operator crossover p_{3/8} where h_J = 8*Delta_f - 1 = 2
+    # (iii) Exact exchange-operator crossover p_{3/8} where h_J = 8*Delta_f - 1 = 2,
+    #       exact closed-form Kubo conductivity kernel I_cond(h), and exact J^2 asymptotics below p_{3/8}
     p_38 = optimize.brentq(lambda p: solve_phase_iii_params(p)['Df'] - 0.375, 0.25, 0.35, xtol=1e-12)
     r_38 = solve_phase_iii_params(p_38)
     r_25 = solve_phase_iii_params(0.25)
@@ -620,50 +624,112 @@ def run_part3():
     det_25 = float(np.linalg.det(np.eye(4) - KG_phase_iii(r_25['Df'], r_25['Db'], r_25['tf'], r_25['tb'], 8 * r_25['Df'] - 1.0)))
     det_35 = float(np.linalg.det(np.eye(4) - KG_phase_iii(r_35['Df'], r_35['Db'], r_35['tf'], r_35['tb'], 8 * r_35['Df'] - 1.0)))
     assert abs(p_38 - 0.30332588) < 1e-7 and det_25 < 0.0 and det_35 > 0.0
-    # Verify nonzero symmetric electron response dGc_S^(J) at p=0.25
-    hJ_25 = 8.0 * r_25['Df'] - 1.0
-    sJ_25 = (special.gamma(2 * r_25['Df'])**3 / (np.pi**2 * special.gamma(2 - 2 * r_25['Df']))) * np.sin(np.pi * r_25['Df'] + r_25['tf']) * np.sin(np.pi * r_25['Df'] - r_25['tf'])
-    Ws_25 = np.zeros((4, 4))
-    Ws_25[:2, :2] = w_block_general(r_25['Db'], r_25['tb'], hJ_25)
-    Ws_25[2:, 2:] = w_block_general(r_25['Df'], r_25['tf'], hJ_25)
-    dG_25 = np.linalg.solve(np.eye(4) - Ws_25 @ WG_PHASE_III, Ws_25 @ np.array([0.0, 0.0, sJ_25, sJ_25]))
-    dGc_S_25 = 0.5 * ((dG_25[2] + dG_25[1]) + (dG_25[3] + dG_25[0]))
-    assert abs(dGc_S_25) > 0.3
-    print(f"  Exact J^2 sublinear crossover (h_J = 8*Delta_f - 1 = 2): p_(3/8) = {p_38:.8f} (g_III = {r_38['g_III']:.6f})")
-    print(f"    det(1 - K_G(h_J)) changes sign across p_(3/8): {det_25:+.5f} (p=0.25) -> {det_35:+.5f} (p=0.35); dGc_S^(J)/(J^2 Cf^4) = {dGc_S_25:+.5f} at p=0.25 (T^{hJ_25-1:.5f} sublinear!).")
 
-    # (iv) Exact g_III(p) profile, global minimum, and p->1 asymptote
+    def I_cond_closed(h):
+        return (4.0 * ((2.0 * np.pi)**(h - 1.0)) / (np.pi * h * (h - 1.0))) \
+               * (special.gamma(h)**2 / special.gamma(2.0 * h - 1.0)) * np.sin(0.5 * np.pi * (h - 1.0))
+
+    def im_f_Sh_realtime(t, h):
+        a = 0.5 * (1.0 - h)
+        cn = (2.0**(1.0 - h)) * (special.gamma(0.5 * h)**2) / (np.sqrt(np.pi) * special.gamma(h - 0.5))
+        th = np.tanh(0.5 * t)
+        th2 = th * th
+        t1_im = (2.0**(1.0 - h)) * np.sin(0.5 * np.pi * (1.0 - h)) * (th**(1.0 - h)) * special.hyp2f1(a, a + 0.5, 2.0 * a + 0.5, th2)
+        if abs(h - 2.0) < 1e-13:
+            return -0.5 / th
+        c2 = np.sqrt(np.pi) * special.gamma(0.5 - h) / (special.gamma(a)**2)
+        t2_im = cn * c2 * np.sin(0.5 * np.pi * h) * (th**h) * special.hyp2f1(0.5 * h, 0.5 * h + 0.5, h + 0.5, th2)
+        return t1_im + t2_im
+
+    def I_cond_realtime_num(h):
+        A = np.sin(0.5 * np.pi * (h - 1.0))
+        a = 0.5 * (1.0 - h)
+        c_t2 = A * (-1.0 / 12.0 - (1.0 - h) / 12.0 + 0.25 * a * (a + 0.5) / (2.0 * a + 0.5))
+        def g_int(t):
+            sh = np.sinh(0.5 * t)
+            return (t / (2.0 * sh)) * (-im_f_Sh_realtime(t, h) / (2.0 * sh))
+        t0 = 1e-3
+        i0 = c_t2 * (t0**(3.0 - h)) / (3.0 - h)
+        i1, _ = integrate.quad(lambda t: g_int(t) - A * (t**(-h)), t0, 1.0, limit=300, epsabs=1e-11, epsrel=1e-11)
+        i2, _ = integrate.quad(g_int, 1.0, 30.0, limit=300, epsabs=1e-11, epsrel=1e-11)
+        return (4.0 / np.pi) * ((2.0 * np.pi)**(h - 1.0)) * (-(i0 + i1 + A / (1.0 - h) + i2))
+
+    # Verify closed-form f_Sh, late-time limit L_inf(h), and closed-form Kubo kernel I_cond(h)
+    th_test = np.linspace(0.3, np.pi - 0.1, 10)
+    f2_ex = (1.0 / np.pi) * (1.0 + 0.5 * (np.pi - th_test) / np.tan(0.5 * th_test))
+    f2_hyp = (1.0 / np.pi) * (np.sin(0.5 * th_test)**(-1.0)) * special.hyp2f1(-0.5, -0.5, 0.5, np.cos(0.5 * th_test)**2)
+    assert np.max(np.abs(f2_ex - f2_hyp)) < 1e-12
+    for h_chk in [1.75, 1.884089, 1.899475, 2.0, 2.155585]:
+        L_ex = (special.gamma(h_chk)**2 / special.gamma(2.0 * h_chk - 1.0)) * np.sin(0.5 * np.pi * (h_chk - 1.0))
+        assert abs(-im_f_Sh_realtime(24.0, h_chk) - L_ex) < 1e-10
+        assert abs(I_cond_closed(h_chk) - I_cond_realtime_num(h_chk)) < 1e-6 * I_cond_closed(h_chk)
+    assert abs(I_cond_closed(2.0) - 2.0) < 1e-14
+
+    def eval_J2_asymptotics(p_val):
+        rp = solve_phase_iii_params(p_val)
+        Df, Db, tf, tb = rp['Df'], rp['Db'], rp['tf'], rp['tb']
+        hJ = 8.0 * Df - 1.0
+        pref_F = -0.25 * (special.gamma(2.0 * Df) / np.pi)**4 * (np.sin(np.pi * Df + tf) * np.sin(np.pi * Df - tf))**2 \
+                 * ((2.0 * np.pi)**(8.0 * Df)) * special.gamma(1.0 - 8.0 * Df) / (special.gamma(1.0 - 4.0 * Df)**2)
+        c_gam = -pref_F * hJ * (hJ - 1.0)
+        sJ = (special.gamma(2.0 * Df)**3 / (np.pi**2 * special.gamma(2.0 - 2.0 * Df))) * np.sin(np.pi * Df + tf) * np.sin(np.pi * Df - tf)
+        Ws = np.zeros((4, 4))
+        Ws[:2, :2] = w_block_general(Db, tb, hJ)
+        Ws[2:, 2:] = w_block_general(Df, tf, hJ)
+        dG = np.linalg.solve(np.eye(4) - Ws @ WG_PHASE_III, Ws @ np.array([0.0, 0.0, sJ, sJ]))
+        dGc_S = 0.5 * ((dG[2] + dG[1]) + (dG[3] + dG[0]))
+        c_rho = (-dGc_S) * I_cond_closed(hJ)
+        g_J = (hJ - 1.0) * c_rho / c_gam
+        return dict(hJ=hJ, dGc_S=dGc_S, c_rho=c_rho, c_gam=c_gam, g_J=g_J, g_III=rp['g_III'])
+
+    j2_15 = eval_J2_asymptotics(0.15)
+    j2_23 = eval_J2_asymptotics(0.23)
+    j2_24 = eval_J2_asymptotics(0.24)
+    j2_25 = eval_J2_asymptotics(0.25)
+    j2_38m = eval_J2_asymptotics(0.3033258)
+    j2_40 = eval_J2_asymptotics(0.40)
+    assert j2_23['c_rho'] > 0.6 and j2_23['c_gam'] > 0.5 and abs(j2_23['g_J'] - 1.144135) < 1e-4
+    assert j2_24['c_rho'] > 0.7 and j2_24['c_gam'] > 0.6 and abs(j2_24['g_J'] - 1.061874) < 1e-4
+    assert abs(j2_25['dGc_S'] - (-0.38314)) < 1e-4 and abs(j2_25['c_rho'] - 0.806354) < 1e-4
+    assert abs(j2_38m['g_J'] / j2_38m['g_III'] - 1.0) < 1e-5
+    assert j2_40['c_gam'] < 0.0 and j2_40['hJ'] > 2.15
+    print(f"  Exact J^2 sublinear crossover (h_J = 8*Delta_f - 1 = 2): p_(3/8) = {p_38:.8f} (g_III = {r_38['g_III']:.6f})")
+    print(f"    det(1 - K_G(h_J)) changes sign across p_(3/8): {det_25:+.5f} (p=0.25) -> {det_35:+.5f} (p=0.35)")
+    print("    [PASS] Closed-form Kubo kernel I_cond(h) verified vs real-time integral (<1e-6); I_cond(2)=2.")
+    print(f"    Exact J^2 asymptotics below p_(3/8) (both drho/dT and C_v/T diverge as +T^(8*Df-3) => g_III undefined at J>0):")
+    print(f"      p=0.15 (h_J={j2_15['hJ']:.5f}): c_rho={j2_15['c_rho']:+.5f}, c_gam={j2_15['c_gam']:+.5f} => g_J={j2_15['g_J']:.6f} vs g_III={j2_15['g_III']:.6f} ({j2_15['g_J']/j2_15['g_III']:.3f}x)")
+    print(f"      p=0.23 (h_J={j2_23['hJ']:.5f}): c_rho={j2_23['c_rho']:+.5f}, c_gam={j2_23['c_gam']:+.5f} => g_J={j2_23['g_J']:.6f} vs g_III={j2_23['g_III']:.6f} ({j2_23['g_J']/j2_23['g_III']:.3f}x)")
+    print(f"      p=0.24 (h_J={j2_24['hJ']:.5f}): c_rho={j2_24['c_rho']:+.5f}, c_gam={j2_24['c_gam']:+.5f} => g_J={j2_24['g_J']:.6f} vs g_III={j2_24['g_III']:.6f} ({j2_24['g_J']/j2_24['g_III']:.3f}x)")
+    print(f"      p=0.25 (h_J={j2_25['hJ']:.5f}): dGc_S={j2_25['dGc_S']:+.5f}, c_rho={j2_25['c_rho']:+.5f}, c_gam={j2_25['c_gam']:+.5f} => g_J={j2_25['g_J']:.6f}")
+    print(f"      Pole coalescence p->p_(3/8)- (0.3033258): g_J={j2_38m['g_J']:.6f} vs g_III={j2_38m['g_III']:.6f} (ratio={j2_38m['g_J']/j2_38m['g_III']:.6f})")
+    print(f"      Above p_(3/8) (p=0.40, h_J={j2_40['hJ']:.5f}>2): c_gam={j2_40['c_gam']:+.5f} (<0, subleading to h=2 Schwarzian).")
+
+    # (iv) Exact g_III(p) profile, global minimum, valid finite-J range, and p->1 asymptote
     gIII_0 = 108.0 / (9.0 * np.sqrt(3.0) * np.pi + 4.0 * np.pi**2)
-    r_23 = solve_phase_iii_params(0.23)
     r_24 = solve_phase_iii_params(0.24)
     r_13 = solve_phase_iii_params(1.0 / 3.0)
     r_40 = solve_phase_iii_params(0.40)
     r_50 = solve_phase_iii_params(0.50)
     r_70 = solve_phase_iii_params(0.70)
     res_min = optimize.minimize_scalar(lambda p: solve_phase_iii_params(p)['g_III'], bounds=(0.55, 0.80), method='bounded')
+    p_cross_38 = optimize.brentq(lambda p: solve_phase_iii_params(p)['g_III'] - r_38['g_III'], 0.80, 0.99)
     p_cross_g0 = optimize.brentq(lambda p: solve_phase_iii_params(p)['g_III'] - gIII_0, 0.90, 0.995)
     p_cross_gI = optimize.brentq(lambda p: solve_phase_iii_params(p)['g_III'] - gI_p0, 0.95, 0.999)
-    p_cross_lsco = optimize.brentq(lambda p: solve_phase_iii_params(p)['g_III'] - 59.66, 0.99, 0.99999)
+    p_cross_bi2201 = optimize.brentq(lambda p: solve_phase_iii_params(p)['g_III'] - 18.7075, 0.98, 0.99999)
     r_9999 = solve_phase_iii_params(0.9999)
     asymp_coeff = 3.0 / (4.0 * np.pi**4)
     assert abs(r_9999['Db'] * r_9999['g_III'] - asymp_coeff) < 2e-5
     print(f"  Exact g_III(p) profile (k=1/2):")
-    print(f"    g_III(0+) = 108/(9*sqrt(3)*pi+4*pi^2) = {gIII_0:.6f} | p=0.24: {r_24['g_III']:.6f} | p=1/3: {r_13['g_III']:.6f} | p=0.40: {r_40['g_III']:.6f}")
-    print(f"    Global min: {res_min.fun:.6f} at p={res_min.x:.4f}; g_III <= 1.2210 for p <= {p_cross_g0:.4f}; <= 1.9811 for p <= {p_cross_gI:.4f}")
-    print(f"    p->1- asymptote: Delta_b * g_III -> 3/(4*pi^4) = {asymp_coeff:.7f} (at p=0.9999: {r_9999['Db']*r_9999['g_III']:.7f}); reaches 59.7 only at p={p_cross_lsco:.6f}.")
+    print(f"    J=0 boundary g_III(0+) = 108/(9*sqrt(3)*pi+4*pi^2) = {gIII_0:.6f} | p_(3/8): {r_38['g_III']:.6f} | p=1/3: {r_13['g_III']:.6f} | p=0.40: {r_40['g_III']:.6f}")
+    print(f"    Global min: {res_min.fun:.6f} at p={res_min.x:.4f}; finite-J valid range p in (p_(3/8), {p_cross_38:.4f}] has g_III <= {r_38['g_III']:.6f}")
+    print(f"    Full J=0 range: g_III <= 1.2210 for p <= {p_cross_g0:.4f}; <= 1.9811 for p <= {p_cross_gI:.4f}")
+    print(f"    p->1- asymptote: Delta_b * g_III -> 3/(4*pi^4) = {asymp_coeff:.7f} (at p=0.9999: {r_9999['Db']*r_9999['g_III']:.7f}); reaches Bi-2201 R_GGS=18.7 only at p={p_cross_bi2201:.6f}.")
 
     # 3C. Independent numerical verification via full finite-T Matsubara Schwinger-Dyson solver (arXiv:2203.16548 Eqs. 5-8)
-    print("\n3C. Independent Matsubara Schwinger-Dyson verification of g_III(p) & J-universality:")
+    print("\n3C. Independent Matsubara Schwinger-Dyson verification of g_III(p), J-universality above p_(3/8), and finite-J breakdown below p_(3/8):")
     dtau_fix = 1.0 / 128.0
     betas = [32, 48, 64, 96, 128]
-    checks_sd = [
-        (0.24, 0.0, r_24['g_III']),
-        (0.50, 0.0, r_50['g_III']),
-        (0.70, 0.0, r_70['g_III']),
-        (0.70, 0.5, r_70['g_III']),
-        (0.70, 1.0, r_70['g_III']),
-    ]
-    for p_sd, J_sd, g_ex in checks_sd:
+    def run_sd_series(p_sd, J_sd):
         sols = []
         prev = None
         for beta in betas:
@@ -689,10 +755,52 @@ def run_part3():
         aGs = np.array(aGs)
         gam0 = np.polyfit(T_mids[-3:], gams[-3:], 1)[1]
         aG0 = np.polyfit(Ts[-3:], aGs[-3:], 1)[1]
-        g_num = 8.0 * aG0 / gam0
-        rel_err = (g_num / g_ex - 1.0) * 100.0
+        # Also compute M=2 spin-glass stability coefficient 1 - (J^2/2)*chi(iw=0)^2 at lowest T (beta=128)
+        s_low = sols[-1]
+        N_l = len(s_low['tau'])
+        Gf_p = s_low['Gf_tau'].copy(); Gf_p[0] = (0.5 - 0.5 * p_sd) - 1.0
+        Gf_m = np.empty(N_l); Gf_m[0] = (0.5 - 0.5 * p_sd); Gf_m[1:] = -s_low['Gf_tau'][N_l - 1:0:-1]
+        chi0 = (s_low['tau'][1] - s_low['tau'][0]) * float(np.sum(-Gf_p * Gf_m))
+        sg_coeff_M2 = 1.0 - 0.5 * (J_sd**2) * (chi0**2)
+        return dict(gam0=gam0, aG0=aG0, g_num=8.0 * aG0 / gam0, gams=gams, aGs=aGs, chi0=chi0, sg_coeff_M2=sg_coeff_M2)
+
+    checks_sd = [
+        (0.24, 0.0, r_24['g_III'], "strictly J=0 random-t check"),
+        (0.40, 0.0, r_40['g_III'], "above p_(3/8) & p_c"),
+        (0.50, 0.0, r_50['g_III'], "above p_(3/8) & p_c"),
+        (0.70, 0.0, r_70['g_III'], "above p_(3/8) & p_c"),
+        (0.70, 0.5, r_70['g_III'], "finite-J universality above p_(3/8)"),
+        (0.70, 1.0, r_70['g_III'], "finite-J universality above p_(3/8)"),
+    ]
+    for p_sd, J_sd, g_ex, note in checks_sd:
+        res_sd = run_sd_series(p_sd, J_sd)
+        rel_err = (res_sd['g_num'] / g_ex - 1.0) * 100.0
         assert abs(rel_err) < 4.0, f"SD check failed at p={p_sd}, J={J_sd}: rel_err={rel_err:.2f}%"
-        print(f"  p={p_sd:.2f}, J={J_sd:.1f}: gamma(0)={gam0:.4f}, alpha_G(0)={aG0:.5f} => g_num={g_num:.5f} vs exact g_III={g_ex:.5f} ({rel_err:+.2f}%)")
+        print(f"  p={p_sd:.2f}, J={J_sd:.1f} ({note}): gamma(0)={res_sd['gam0']:.4f}, alpha_G(0)={res_sd['aG0']:.5f} => g_num={res_sd['g_num']:.5f} vs exact g_III={g_ex:.5f} ({rel_err:+.2f}%)")
+
+    # Demonstrate directly that turning on finite J at p=0.24 (< p_(3/8)) breaks g_III AND triggers spin-glass instability at M=2, J=1
+    sd_24_J05 = run_sd_series(0.24, 0.5)
+    sd_24_J10 = run_sd_series(0.24, 1.0)
+    err_24_J05 = (sd_24_J05['g_num'] / r_24['g_III'] - 1.0) * 100.0
+    err_24_J10 = (sd_24_J10['g_num'] / r_24['g_III'] - 1.0) * 100.0
+    assert sd_24_J05['aGs'][-1] > sd_24_J05['aGs'][0] and err_24_J05 > 50.0
+    assert sd_24_J10['aGs'][-1] > 2.0 * sd_24_J10['aGs'][0] and err_24_J10 > 100.0
+    assert sd_24_J10['sg_coeff_M2'] < -0.30
+    # Verify M=2 spin-glass stability at p=0.40 for J=0.5 and J=1.0 (T=1/128)
+    s40_J05 = solve_2203_matsubara_sd(0.40, 1.0 / 128.0, t=1.0, J=0.5, N_tau=int(round(128.0 / dtau_fix)), tol=1e-10)
+    s40_J10 = solve_2203_matsubara_sd(0.40, 1.0 / 128.0, t=1.0, J=1.0, N_tau=int(round(128.0 / dtau_fix)), tol=1e-10)
+    def sg_coeff(s, p_val, J_val):
+        Nl = len(s['tau'])
+        Gp = s['Gf_tau'].copy(); Gp[0] = (0.5 - 0.5 * p_val) - 1.0
+        Gm = np.empty(Nl); Gm[0] = (0.5 - 0.5 * p_val); Gm[1:] = -s['Gf_tau'][Nl - 1:0:-1]
+        chi0 = (s['tau'][1] - s['tau'][0]) * float(np.sum(-Gp * Gm))
+        return 1.0 - 0.5 * (J_val**2) * (chi0**2)
+    sg40_05, sg40_10 = sg_coeff(s40_J05, 0.40, 0.5), sg_coeff(s40_J10, 0.40, 1.0)
+    assert sg40_05 > 0.80 and sg40_10 > 0.45
+    print(f"  [PASS] Direct finite-J breakdown of g_III at p=0.24 (< p_(3/8)):")
+    print(f"         J=0.5: aG_eff rises {sd_24_J05['aGs'][0]:.3f}->{sd_24_J05['aGs'][-1]:.3f}, gamma rises {sd_24_J05['gams'][0]:.3f}->{sd_24_J05['gams'][-1]:.3f} => g_extrap={sd_24_J05['g_num']:.4f} ({err_24_J05:+.1f}% off g_III)")
+    print(f"         J=1.0: aG_eff rises {sd_24_J10['aGs'][0]:.3f}->{sd_24_J10['aGs'][-1]:.3f}, gamma rises {sd_24_J10['gams'][0]:.3f}->{sd_24_J10['gams'][-1]:.3f} => g_extrap={sd_24_J10['g_num']:.4f} ({err_24_J10:+.1f}% off g_III); M=2 spin-glass coeff={sd_24_J10['sg_coeff_M2']:+.4f} < 0")
+    print(f"  [PASS] At p=0.40 (> p_(3/8), p_c): M=2 spin-glass coeff is strictly positive at T=1/128: {sg40_05:+.4f} (J=0.5), {sg40_10:+.4f} (J=1.0).")
 
     # Also verify J^2-driven low-T divergence of C_v/T at p=0.15 (< p_{3/8}), J=1 vs saturation at J=0
     gams_15 = {}
@@ -712,19 +820,19 @@ def run_part3():
     print(f"  [PASS] Below p_(3/8) (p=0.15, h_J=1.771<2): cooling beta 32->192 boosts gamma(T) by {ratio_J1:.2f}x at J=1 "
           f"({gams_15[1.0][0]:.3f}->{gams_15[1.0][1]:.3f}) vs {ratio_J0:.2f}x at J=0 ({gams_15[0.0][0]:.3f}->{gams_15[0.0][1]:.3f}).")
 
-    # 3D. Confront quantitatively with directly verified cuprate data from opened sources
-    print("\n3D. Quantitative comparison of large-M g_I & g_III against directly verified cuprates:")
-    gam_lsco24 = (np.pi * KB**2 / (3.0 * HBAR**2)) * (2.76 * M_E * (1.0 + 2 * 0.23 * np.log(0.770542 * 0.4 / (KB_EV * 10.0)))) * (3.78e-10)**2 * NA * 1e3
-    R_lsco = 2.0 * R_GAS * 0.63 / (12.2 * gam_lsco24 * 1e-3)           # Michon 2023 (2205.04030)
-    R_bi2212 = 2.0 * R_GAS * 0.62 / (22.0 * 12.0e-3)                    # Legros 2019 (1805.02512 Fig. 2b, S3b, Tables 2-3)
-    R_ndlsco = 2.0 * R_GAS * 0.49 / (22.0 * 17.0e-3)                    # Legros 2019 (1805.02512 Fig. 1a, Tables 2-3)
-    R_bi2201 = 2.0 * R_GAS * 0.90 / (80.0 * 10.0e-3)                    # Legros 2019 SI Sec. 10 + Hartnoll-Mackenzie 2107.07802 Fig. 2 (Martin 1990)
-    assert abs(R_lsco - 59.66) < 0.2 and R_bi2212 > 38.0 and R_ndlsco > 21.0 and R_bi2201 > 18.0
-    print(f"  LSCO    p=0.24 (2205.04030, gamma@10K={gam_lsco24:.2f}): R_GGS = {R_lsco:5.1f} | {R_lsco/gI_p0:4.1f}x > g_I_max | {R_lsco/r_24['g_III']:5.1f}x > g_III(0.24)")
-    print(f"  Bi-2212 p=0.23 (1805.02512, rho0=22, gam=12) : R_GGS = {R_bi2212:5.1f} | {R_bi2212/gI_p0:4.1f}x > g_I_max | {R_bi2212/r_23['g_III']:5.1f}x > g_III(0.23)")
-    print(f"  Nd-LSCO p=0.24 (1805.02512, rho0=22, gam=17) : R_GGS = {R_ndlsco:5.1f} | {R_ndlsco/gI_p0:4.1f}x > g_I_max | {R_ndlsco/r_24['g_III']:5.1f}x > g_III(0.24)")
-    print(f"  Bi-2201 p~0.40 (1805.02512 + 2107.07802 F.2) : R_GGS = {R_bi2201:5.1f} | {R_bi2201/gI_p0:4.1f}x > g_I_max | {R_bi2201/r_40['g_III']:5.1f}x > g_III(0.40)")
-    print("[PASS] Large-M time-reparameterization analysis verified across both Delta_f=1/4 and 1/4<Delta_f<1/2.")
+    # 3D. Domain-consistent confrontation with cuprate data (restricted strictly to p > max(p_(3/8), p_c))
+    print("\n3D. Domain-consistent comparison of finite-J large-M g_III (strictly for p > p_(3/8)=0.3033 and p > p_c~0.25-0.33):")
+    print("  Note: LSCO (p=0.24), Bi-2212 (p=0.23), and Nd-LSCO (p=0.24) are WITHDRAWN from g_III comparison")
+    print("        because p=0.23-0.24 < p_(3/8)=0.3033 (J^2 dominates; g_III undefined at finite J) and < p_c~0.25-0.33 (spin-glass phase at M=2).")
+    R_bi2201_mean = 2.0 * R_GAS * 0.90 / (80.0 * 10.0e-3)   # Legros 2019 SI Sec. 10 (mean A1=0.90, gam=10) + Hartnoll-Mackenzie Fig. 2 (rho0~80)
+    R_bi2201_fig2 = 2.0 * R_GAS * 0.74 / (80.0 * 10.0e-3)   # Single Martin 1990 crystal plotted in 2107.07802 Fig. 2 (A1=0.74, rho0~80)
+    R_bi2201_low  = 2.0 * R_GAS * 0.70 / (85.0 * 12.0e-3)   # Conservative lower bound across quoted error bars (A1=0.70, rho0=85, gam=12)
+    assert abs(R_bi2201_mean - 18.7075) < 0.05 and abs(R_bi2201_fig2 - 15.3818) < 0.05 and R_bi2201_low > 11.4
+    print(f"  Bi-2201 p~0.40 (1805.02512 SI Sec. 10 + 2107.07802 Fig. 2; h_J=2.156>2, spin-glass stable):")
+    print(f"    Legros two-crystal mean (A1=0.90, rho0=80, gam=10): R_GGS = {R_bi2201_mean:5.2f} ({R_bi2201_mean/r_40['g_III']:4.1f}x > g_III(0.40)={r_40['g_III']:.6f})")
+    print(f"    Martin Fig. 2 crystal   (A1=0.74, rho0=80, gam=10): R_GGS = {R_bi2201_fig2:5.2f} ({R_bi2201_fig2/r_40['g_III']:4.1f}x > g_III(0.40))")
+    print(f"    Conservative lower bound(A1=0.70, rho0=85, gam=12): R_GGS = {R_bi2201_low:5.2f} ({R_bi2201_low/r_40['g_III']:4.1f}x > g_III(0.40))")
+    print("[PASS] Large-M time-reparameterization analysis verified cleanly across both Delta_f=1/4 and 1/4<Delta_f<1/2.")
 
 
 # ==============================================================================

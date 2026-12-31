@@ -1,22 +1,24 @@
 #!/usr/bin/env python3
 """
-Verification script for Physics Commons PC-000478 (Revision 1):
+Verification script for Physics Commons PC-000478 (Revision 2):
 "Bulk superconducting order parameter of UTe2 at ambient pressure"
 
 Dependencies: Python 3 stdlib, numpy, scipy ONLY. No network access.
-Runtime target: < 180 seconds.
+Runtime target: < 240 seconds.
 
 Structure:
   Part 0: Published Baselines (Gross 1986 / Ishihara 2023 spherical FS; 4-band BCO FS & lambda_0)
   Part 1: Symmetry Audit of Published 4-Band UTe2 Models (delta*rho_0 vs delta*(rho_0+rho_1))
   Part 2: Exact Asymptotic Immm Nodal-Velocity Theorem, Two-Sided Nodal Lifshitz Thresholds,
           Reviewer Counterexample 1 (alpha_z = 0 Finite-T Crossover), & Experimental Discriminators
-          (T_max Fitting-Range Test & Totsuka 2026 Clean-MSF Specific-Heat Bound)
+          (T_max Fitting-Range Test & Same-Crystal MSF #A1 / Totsuka 2026 Specific-Heat Bound)
   Part 3: Exact Multiband BdG Kubo Dissection of Akuzawa et al. (arXiv:2509.18441)
           (Orbital vs. Bloch-Band Decomposition, k_z-Region Attribution, rho_2 Interband Pairing,
           & Realistic 4-Band Interband Bounds at Delta_0 = 0.35 meV)
-  Part 4: Full 7D Joint Ishihara + Hayes + Specific-Heat Feasibility Map for Single-Component B2u
-          (Reviewer Counterexample 2, Model C Analog, Regimes A & B, Pareto Bounds, & SCTMA Closure)
+  Part 4: Full 7D Joint Ishihara (#A1 MSF) + Hayes (S3 Te-flux) + Specific-Heat Feasibility Map
+          for Single-Component B2u (CE2, Regimes A & B, Pareto Bounds) & Exact Clean-to-Dirty
+          Abrikosov-Gor'kov + Self-Consistent T-Matrix (SCTMA) MSF-to-CVT Disorder Bridge
+          (Equal-Band B2u, Regime A B2u, Off-Plane Nodal B2u, & Pseudo-Nodal Au)
   Part 5: Zero-Free-Parameter Anisotropic London-Doppler Scaling Identity (Hosoi vs. Hayes 2026)
   Part 6: 3-Axis NMR f-Wave W-Term & Leggett Bounds, Ultrasound GL Shear Bounds, & Josephson Audit
 """
@@ -26,6 +28,7 @@ import numpy as np
 from scipy.integrate import quad
 from scipy.interpolate import CubicSpline
 from scipy.optimize import brentq
+from scipy.special import digamma
 
 # =============================================================================
 # 0. PUBLISHED PHYSICAL CONSTANTS & HAMILTONIANS
@@ -390,48 +393,204 @@ def solve_sctma_matsubara(dmag, wn, w_n, Gamma_n, c_cot, max_iter=120, tol=1e-10
     return twn
 
 
-def eval_lambda_sctma(mesh, irrep, cx, cy, cz, alpha, alpha_z, dTc_frac, delta_s,
-                      t_fit=(0.05, 0.30), n_pts=7):
-    dx, dy, dz = eval_d_fast(mesh, irrep, cx, cy, cz, alpha, alpha_z)
+def ag_gammaN_from_Tc_ratio(tc_ratio):
+    """Exact Abrikosov-Gor'kov normal-state scattering rate Gamma_N / T_c0 for odd-parity Tc / Tc0."""
+    if tc_ratio >= 1.0 - 1e-12:
+        return 0.0
+    target = -np.log(tc_ratio)
+    rho = brentq(lambda r: digamma(0.5 + r) - digamma(0.5) - target, 0.0, 50.0)
+    return float(2.0 * np.pi * tc_ratio * rho)
+
+
+def compress_omega(Omega, wn, wx, wy, wz, n_bins=320):
+    """Exact 1D histogram binning of (wn, wx, wy, wz) over Omega (power-spaced near nodes)."""
+    om_max = float(np.max(Omega)) * (1.0 + 1e-12)
+    u = np.linspace(0.0, 1.0, n_bins + 1)
+    edges = om_max * (u ** 2.5)
+    idx = np.clip(np.searchsorted(edges, Omega, side="right") - 1, 0, n_bins - 1)
+    wn_b = np.bincount(idx, weights=wn, minlength=n_bins)
+    wx_b = np.bincount(idx, weights=wx, minlength=n_bins)
+    wy_b = np.bincount(idx, weights=wy, minlength=n_bins)
+    wz_b = np.bincount(idx, weights=wz, minlength=n_bins)
+    om_num = np.bincount(idx, weights=wn * Omega, minlength=n_bins)
+    m = wn_b > 0
+    return om_num[m] / wn_b[m], wn_b[m], wx_b[m], wy_b[m], wz_b[m]
+
+
+def solve_gap_sctma_binned(om_b, wn_b, T_over_Tc0, Gamma_N_over_Tc0, delta_s):
+    """Exact self-consistent disordered odd-parity (<d>_FS = 0) weak-coupling BCS gap Psi(T, Gamma_N) / T_c0."""
+    c_cot = 1.0 / np.tan(delta_s) if abs(delta_s - np.pi / 2.0) > 1e-8 else 0.0
+    Gamma_n = Gamma_N_over_Tc0 * (1.0 + c_cot**2)
+    T = T_over_Tc0
+    n_max = max(int(40.0 / (2.0 * np.pi * T)) + 20, 60)
+    w_n = (2.0 * np.arange(n_max) + 1.0) * np.pi * T
+    w_cut = (2.0 * n_max) * np.pi * T
+    om2 = om_b * om_b
+    om2w = wn_b * om2
+    om2_norm = float(np.sum(om2w))
+    om4_sum = float(np.sum(om2w * om2))
+
+    def gap_res(psi):
+        if Gamma_N_over_Tc0 > 0:
+            twn = solve_sctma_matsubara(psi * om_b, wn_b, w_n, Gamma_n, c_cot, max_iter=150, tol=1e-10)
+        else:
+            twn = w_n
+        avg_inv = (1.0 / np.sqrt(twn[:, None] ** 2 + (psi**2) * om2[None, :])) @ om2w
+        s_val = 2.0 * np.pi * T * np.sum(om2_norm / w_n - avg_inv)
+        tail = (
+            om2_norm * (Gamma_N_over_Tc0 / w_cut - Gamma_N_over_Tc0**2 / (2.0 * w_cut**2))
+            + om4_sum * psi**2 / (4.0 * w_cut**2)
+        )
+        return (s_val + tail) - om2_norm * (-np.log(T))
+
+    if gap_res(1e-6) >= 0.0:
+        return 0.0
+    hi = 5.0
+    while gap_res(hi) < 0.0:
+        hi *= 1.5
+    return float(brentq(gap_res, 1e-6, hi, xtol=1e-7, rtol=1e-7))
+
+
+def rho_s_T0_exact(om_b, wn_b, wx_b, wy_b, wz_b, psi0, Gamma_n, c_cot):
+    """Exact T=0 Matsubara integral rho_s(0, Gamma_N) = int_0^inf dw <w_i d^2 / (tw(w)^2 + d^2)^(3/2)>."""
+    if Gamma_n == 0.0:
+        return np.array([1.0, 1.0, 1.0])
+    scale = max(psi0, 0.5)
+    th, wth = np.polynomial.legendre.leggauss(64)
+    th = 0.25 * np.pi * (th + 1.0)
+    wth = 0.25 * np.pi * wth
+    w_grid = scale * np.tan(th)
+    dw_grid = scale / (np.cos(th) ** 2) * wth
+    dmag = psi0 * om_b
+    d2 = dmag * dmag
+    twn = solve_sctma_matsubara(dmag, wn_b, w_grid, Gamma_n, c_cot, max_iter=200, tol=1e-11)
+    kern = d2[None, :] / ((twn[:, None] ** 2 + d2[None, :]) ** 1.5)
+    int_k = dw_grid @ kern
+    return np.array([float(np.dot(wx_b, int_k)), float(np.dot(wy_b, int_k)), float(np.dot(wz_b, int_k))])
+
+
+def eval_sctma_bridge(mesh, irrep, cx, cy, cz, alpha, alpha_z, r_band, tc_ratio, delta_s,
+                      eta_sc=1.0, t_fit=(0.05, 0.30), n_pts=10, cv_temps=(0.10, 0.12, 0.33)):
+    """
+    Full self-consistent odd-parity SCTMA clean-to-dirty calculation:
+      - Exact Abrikosov-Gor'kov Gamma_N(Tc/Tc0)
+      - Exact self-consistent disordered BCS gap Psi(T, Gamma_N) (optionally rescaled by eta_sc)
+      - Exact T=0 superfluid stiffness rho_s(0, Gamma_N) and finite-T Matsubara rho_s(T)
+      - Real-frequency SCTMA DOS N(omega) -> finite-T C_el(T)/(gamma_N T) and residual N(0)/N_0
+    """
+    dx, dy, dz = eval_d_fast(mesh, irrep, cx, cy, cz, alpha, alpha_z, r_band)
     d2 = dx * dx + dy * dy + dz * dz
     wn = mesh["wn"]
     Omega = np.sqrt(d2 / np.dot(wn, d2))
     avg_om2_ln = float(np.dot(wn, Omega * Omega * np.log(np.maximum(Omega, 1e-30))))
     avg_om4 = float(np.dot(wn, Omega**4))
 
+    om_b, wn_b, wx_b, wy_b, wz_b = compress_omega(Omega, wn, mesh["wx"], mesh["wy"], mesh["wz"], n_bins=320)
+    GN = ag_gammaN_from_Tc_ratio(tc_ratio)
     c_cot = 1.0 / np.tan(delta_s) if abs(delta_s - np.pi / 2.0) > 1e-8 else 0.0
-    Gamma_N = (4.0 / np.pi) * dTc_frac
-    Gamma_n = Gamma_N * (1.0 + c_cot**2)
+    Gn = GN * (1.0 + c_cot**2)
 
-    psi0 = kogan_gap_T(1e-4, avg_om2_ln, avg_om4)
-    gam0 = float(solve_sctma_matsubara(psi0 * Omega, wn, np.array([1e-10]), Gamma_n, c_cot)[0])
-    N0_frac = float(np.dot(wn, gam0 / np.sqrt(gam0**2 + (psi0 * Omega) ** 2)))
+    if GN > 0:
+        psi_002 = eta_sc * solve_gap_sctma_binned(om_b, wn_b, 0.02 * tc_ratio, GN, delta_s)
+        psi_015 = eta_sc * solve_gap_sctma_binned(om_b, wn_b, 0.15 * tc_ratio, GN, delta_s)
+        psi_030 = eta_sc * solve_gap_sctma_binned(om_b, wn_b, 0.30 * tc_ratio, GN, delta_s)
+        psi_033 = eta_sc * solve_gap_sctma_binned(om_b, wn_b, 0.33 * tc_ratio, GN, delta_s)
+        def get_psi(t):
+            if t <= 0.15:
+                f = (t**2 - 0.02**2) / (0.15**2 - 0.02**2)
+                return psi_002 + max(f, 0.0) * (psi_015 - psi_002)
+            elif t <= 0.30:
+                f = (t**2 - 0.15**2) / (0.30**2 - 0.15**2)
+                return psi_015 + f * (psi_030 - psi_015)
+            return psi_033
+        psi0 = psi_002
+        gam0 = float(solve_sctma_matsubara(psi0 * om_b, wn_b, np.array([1e-11]), Gn, c_cot, max_iter=500, tol=1e-12)[0])
+        N0_frac = float(np.dot(wn_b, gam0 / np.sqrt(gam0**2 + (psi0 * om_b) ** 2)))
+    else:
+        def get_psi(t):
+            return eta_sc * tc_ratio * kogan_gap_T(t, avg_om2_ln, avg_om4)
+        psi0 = get_psi(1e-4)
+        gam0, N0_frac = 0.0, 0.0
 
+    rho0 = rho_s_T0_exact(om_b, wn_b, wx_b, wy_b, wz_b, psi0, Gn, c_cot)
     ts = np.geomspace(t_fit[0], t_fit[1], n_pts)
-    all_ts = np.concatenate([[0.015], ts])
-    rhos = np.zeros((3, len(all_ts)))
-    for k, t in enumerate(all_ts):
-        psi = kogan_gap_T(t, avg_om2_ln, avg_om4)
-        dmag = psi * Omega
+    rhos = np.zeros((3, len(ts)))
+    for k, t in enumerate(ts):
+        T_abs = t * tc_ratio
+        psi = get_psi(t)
+        dmag = psi * om_b
         d2_k = dmag * dmag
-        n_max = min(int(25.0 / t) + 15, 500)
-        w_n = (2.0 * np.arange(n_max) + 1.0) * np.pi * t
-        twn = solve_sctma_matsubara(dmag, wn, w_n, Gamma_n, c_cot)
-        kern = d2_k[None, :] / ((twn[:, None] ** 2 + d2_k[None, :]) ** 1.5)
-        w_cut = (2.0 * n_max) * np.pi * t
-        sum_k = 2.0 * np.pi * t * np.sum(kern, axis=0) + d2_k / (2.0 * w_cut**2)
-        rhos[0, k] = np.dot(mesh["wx"], sum_k)
-        rhos[1, k] = np.dot(mesh["wy"], sum_k)
-        rhos[2, k] = np.dot(mesh["wz"], sum_k)
+        if GN > 0:
+            n_max = max(int(30.0 / T_abs) + 20, 120)
+            w_n = (2.0 * np.arange(n_max) + 1.0) * np.pi * T_abs
+            twn = solve_sctma_matsubara(dmag, wn_b, w_n, Gn, c_cot, max_iter=150, tol=1e-10)
+            kern = d2_k[None, :] / ((twn[:, None] ** 2 + d2_k[None, :]) ** 1.5)
+            w_cut = (2.0 * n_max) * np.pi * T_abs
+            sum_k = 2.0 * np.pi * T_abs * np.sum(kern, axis=0) + d2_k / (2.0 * w_cut**2)
+            rhos[0, k] = np.dot(wx_b, sum_k)
+            rhos[1, k] = np.dot(wy_b, sum_k)
+            rhos[2, k] = np.dot(wz_b, sum_k)
+        else:
+            Y = yosida(dmag / T_abs)
+            rhos[0, k] = 1.0 - np.dot(wx_b, Y)
+            rhos[1, k] = 1.0 - np.dot(wy_b, Y)
+            rhos[2, k] = 1.0 - np.dot(wz_b, Y)
 
-    logt = np.log(ts)
-    lt_c = logt - np.mean(logt)
-    denom = float(np.dot(lt_c, lt_c))
-    ns = []
-    for ax in range(3):
-        dl = 1.0 / np.sqrt(np.maximum(rhos[ax, 1:] / rhos[ax, 0], 1e-12)) - 1.0
-        ns.append(float(np.dot(lt_c, np.log(dl)) / denom))
-    return tuple(ns), gam0, N0_frac
+    def fit_range(tmax):
+        m = ts <= tmax + 1e-9
+        lt = np.log(ts[m])
+        lt_c = lt - np.mean(lt)
+        den = float(np.dot(lt_c, lt_c))
+        exps = []
+        for ax in range(3):
+            dl = 1.0 / np.sqrt(np.maximum(rhos[ax, m] / rho0[ax], 1e-12)) - 1.0
+            exps.append(float(np.dot(lt_c, np.log(np.maximum(dl, 1e-30))) / den))
+        return tuple(exps)
+
+    n30 = fit_range(0.30)
+    n20 = fit_range(0.20)
+    dl30 = tuple(float(1.0 / np.sqrt(np.maximum(rhos[ax, -1] / rho0[ax], 1e-12)) - 1.0) for ax in range(3))
+
+    cv_dict = {}
+    if GN == 0.0:
+        for tv in cv_temps:
+            psi_t = get_psi(tv)
+            cv_dict[tv] = float(np.dot(wn_b, cv_kernel((psi_t / (tv * tc_ratio)) * om_b)))
+    else:
+        g1, w1 = np.polynomial.legendre.leggauss(24)
+        g2, w2 = np.polynomial.legendre.leggauss(28)
+        x = np.concatenate([0.5 * (g1 + 1.0), 1.0 + 4.5 * (g2 + 1.0)])
+        wx = np.concatenate([0.5 * w1, 4.5 * w2])
+        k_w = (12.0 / np.pi**2) * (x**2 / np.cosh(x) ** 2) * wx
+        assert abs(np.sum(k_w) - 1.0) < 1e-6
+        for tv in cv_temps:
+            T_abs = tv * tc_ratio
+            psi_t = get_psi(tv)
+            d2_t = (psi_t * om_b) ** 2
+            w_arr = 2.0 * T_abs * x
+            tw = w_arr + 1j * max(gam0, 0.5 * GN, 1e-5)
+            for _ in range(180):
+                z = tw[:, None] ** 2 - d2_t[None, :]
+                sq = np.sqrt(z)
+                sq = np.where(np.imag(sq) < 0, -sq, sq)
+                g0 = (tw[:, None] / sq) @ wn_b
+                tw_new = w_arr + 1j * Gn * g0 / (c_cot**2 + g0**2)
+                tw_new = np.real(tw_new) + 1j * np.maximum(np.imag(tw_new), 1e-12)
+                if np.max(np.abs(tw_new - tw)) / (np.max(np.abs(tw)) + 1e-12) < 1e-8:
+                    tw = tw_new
+                    break
+                tw = 0.5 * tw + 0.5 * tw_new
+            z = tw[:, None] ** 2 - d2_t[None, :]
+            sq = np.sqrt(z)
+            sq = np.where(np.imag(sq) < 0, -sq, sq)
+            dos_w = np.real((tw[:, None] / sq) @ wn_b)
+            cv_dict[tv] = float(np.dot(k_w, dos_w))
+
+    return {
+        "tc_ratio": tc_ratio, "GN_Tc0": GN, "psi0_Tc": psi0 / tc_ratio,
+        "gam0_Tc": gam0 / tc_ratio, "N0_frac": N0_frac,
+        "n30": n30, "n20": n20, "dl30": dl30, "cv": cv_dict,
+    }
 
 
 def kappa_doppler(dmag, wn, v_curr2, vF_vec, H_tesla, h_hat, T_over_Tc,
@@ -903,7 +1062,7 @@ def eval_4band_interband_fs(mesh, model, alpha=1.0, alpha_z=0.0, pair_mat="I4", 
 def main():
     t_start = time.time()
     print("=" * 80)
-    print("PC-000478 VERIFICATION SUITE (REV. 1): Bulk Order Parameter of UTe2")
+    print("PC-000478 VERIFICATION SUITE (REV. 2): Bulk Order Parameter of UTe2")
     print("=" * 80)
 
     # =========================================================================
@@ -1099,8 +1258,8 @@ def main():
     ns_ce1_lo, _, _, _, _ = eval_lambda_thermo(mWHs_hi, "B2u", -0.09, 1.04, -0.59, 0.03, 0.0, 2.42, t_fit=(0.015, 0.05))
     print(f"  [2e] REVIEWER CE1 (WH_sym, az=0, a=0.03, r=2.42, c=(-0.09,1.04,-0.59)):")
     print(f"       [0.05,0.30]Tc: n=({ns_ce1[0]:.2f},{ns_ce1[1]:.2f},{ns_ce1[2]:.2f}), dl@0.3=({dl_ce1[0]:.3f},{dl_ce1[1]:.3f},{dl_ce1[2]:.3f})")
-    print(f"       T_max drift (Ishihara S7): n_c = {ns_ce1[2]:.2f} (0.30) -> {ns_ce1_20[2]:.2f} (0.20) -> {ns_ce1_10[2]:.2f} (0.10) -> {ns_ce1_lo[2]:.2f} ([0.015,0.05])")
-    print(f"       Thermodynamics: C_el(0.1Tc)/(gamma*T)={cv_ce1:.3f} (5.3x Totsuka 0.06!), dC_wc/(gamma*Tc)={dC_ce1:.2f}, chi=({chi_ce1[0]:.3f},{chi_ce1[1]:.3f},{chi_ce1[2]:.3f})")
+    print(f"       T_max drift (Ishihara NC23 Fig. S9): n_c = {ns_ce1[2]:.2f} (0.30) -> {ns_ce1_20[2]:.2f} (0.20) -> {ns_ce1_10[2]:.2f} (0.10) -> {ns_ce1_lo[2]:.2f} ([0.015,0.05])")
+    print(f"       Thermodynamics: C_el(0.1Tc)/(gamma*T)={cv_ce1:.3f} (4.8x #A1 0.066 / 5.3x Totsuka 0.06), dC_wc/(gamma*Tc)={dC_ce1:.2f}, chi=({chi_ce1[0]:.3f},{chi_ce1[1]:.3f},{chi_ce1[2]:.3f})")
     assert abs(ns_ce1[0] - 2.19) < 0.02 and abs(ns_ce1[1] - 2.11) < 0.02 and abs(ns_ce1[2] - 2.15) < 0.02
     assert ns_ce1_lo[2] > 5.0 and cv_ce1 > 0.30
 
@@ -1250,7 +1409,7 @@ def main():
           f"Osc(4,4,6)={osc_ce2_4:+.3f}, Osc(6,6,8)={osc_ce2_6:+.3f} [CONFIRMS Osc > 0!]")
     print(f"         T_max drift: n_a={ns_ce2[0]:.2f}->{ns_ce2_20[0]:.2f}->{ns_ce2_10[0]:.2f}->{ns_ce2_lo[0]:.2f}, "
           f"n_c={ns_ce2[2]:.2f}->{ns_ce2_20[2]:.2f}->{ns_ce2_10[2]:.2f}->{ns_ce2_lo[2]:.2f}")
-    print(f"         Cost: C_el(0.1Tc)/(gamma*T)={cv_ce2:.3f} (5.9x Totsuka 0.06!), dC_wc={dC_ce2:.2f}, dl03=({dl_ce2[0]:.3f},{dl_ce2[1]:.3f},{dl_ce2[2]:.3f})")
+    print(f"         Cost: C_el(0.1Tc)/(gamma*T)={cv_ce2:.3f} (5.4x #A1 0.066 / 5.9x Totsuka 0.06), dC_wc={dC_ce2:.2f}, dl03=({dl_ce2[0]:.3f},{dl_ce2[1]:.3f},{dl_ce2[2]:.3f})")
     assert abs(ns_ce2[0] - 2.06) < 0.02 and abs(ns_ce2[1] - 2.11) < 0.02 and abs(ns_ce2[2] - 2.18) < 0.02
     assert osc_ce2_4 > 0.15 and osc_ce2_6 > 0.25 and cv_ce2 > 0.34 and ns_ce2_lo[0] > 4.5 and ns_ce2_lo[2] > 5.0
 
@@ -1293,20 +1452,103 @@ def main():
         else:
             assert cv01 > 0.15
 
-    # 4d. SCTMA impurity closure on equal-band B2u (a=1.0, az=0.0, Model C)
-    print("  [4d] SCTMA impurity effect on equal-band B2u (a=1.0, az=0.0, Model C):")
-    for dTc, ds, tag in [(0.005, 2.0, "MSF 0.5% dTc, ds=2.0"),
-                         (0.005, np.pi / 2.0, "MSF 0.5% dTc, unitary"),
-                         (0.05, np.pi / 2.0, "5% dTc, unitary"),
-                         (0.20, np.pi / 2.0, "CVT 20% dTc, unitary")]:
-        ns_i, gam0, N0f = eval_lambda_sctma(mC_48, "B2u", 1, 1, 1, 1.0, 0.0, dTc, ds)
-        print(f"       {tag:22s}: n=({ns_i[0]:.2f},{ns_i[1]:.2f},{ns_i[2]:.2f}), gamma0/Tc={gam0:.4f}, N(0)/N_0={N0f:.4f}")
-        if dTc == 0.005 and ds == 2.0:
-            assert ns_i[0] > 4.5 and ns_i[2] > 4.5 and N0f < 1e-4
-        if dTc == 0.005 and abs(ds - np.pi / 2.0) < 1e-6:
-            assert ns_i[0] > 2.7 and N0f > 0.06
-        if dTc == 0.05:
-            assert N0f > 0.19
+    # 4d. Exact clean-to-dirty AG + self-consistent SCTMA bridge (MSF #A1 Tc=2.10 K -> CVT #B1 1.75 K, #C1 1.65 K)
+    print("  [4d] Exact AG + self-consistent SCTMA disorder bridge (MSF #A1 Tc=2.10 K -> CVT #B1 1.75 K, #C1 1.65 K):")
+    gn_b1 = ag_gammaN_from_Tc_ratio(1.75 / 2.10)
+    gn_c1 = ag_gammaN_from_Tc_ratio(1.65 / 2.10)
+    print(f"       Exact AG Gamma_N/Tc0: MSF 0.5%={ag_gammaN_from_Tc_ratio(0.995):.5f}, "
+          f"CVT #B1(1.75/2.10)={gn_b1:.5f}, CVT #C1(1.65/2.10)={gn_c1:.5f}")
+    assert abs(gn_b1 - 0.20634) < 1e-3 and abs(gn_c1 - 0.26291) < 1e-3
+
+    # Continuity check: C_el(T -> 0)/(gamma_N T) == N(0)/N_0 and unitary impurity-band minimum at 0.1 Tc
+    r_chk = eval_sctma_bridge(mC_hi, "B2u", 1, 1, 1, 1.0, 0.0, 1.0, 0.995, np.pi / 2.0,
+                              cv_temps=(0.005, 0.05, 0.10, 0.12, 0.33))
+    print(f"       Unitary 0.5% continuity check (Model C B2u a=1): N(0)/N0={r_chk['N0_frac']:.4f}, "
+          f"C(0.005Tc)={r_chk['cv'][0.005]:.4f}, C(0.10Tc)={r_chk['cv'][0.10]:.4f}, C(0.33Tc)={r_chk['cv'][0.33]:.3f}")
+    assert abs(r_chk["cv"][0.005] - r_chk["N0_frac"]) < 1e-3 and r_chk["N0_frac"] > 0.06
+
+    # (i) Equal-band B2u (a=1, az=0): MSF #A1-allowed disorder (<=1% dTc, all phase shifts) vs CVT (#B1, #C1)
+    print("       (i) Equal-band B2u (a=1, az=0) [WH_sym] across MSF #A1 & CVT #B1/#C1 disorder:")
+    eq_cases = [
+        ("MSF 0.2% ds=1.45",     0.998,      1.45),
+        ("MSF 0.2% Unitary",     0.998,      np.pi / 2.0),
+        ("MSF 0.5% Born",        0.995,      0.3),
+        ("MSF 0.5% Hayes ds=2",  0.995,      2.0),
+        ("MSF 0.5% ds=1.50",     0.995,      1.50),
+        ("MSF 0.5% Unitary",     0.995,      np.pi / 2.0),
+        ("MSF 1.0% ds=1.45",     0.990,      1.45),
+        ("MSF 2.0% ds=1.45",     0.980,      1.45),
+        ("MSF 2.0% Unitary",     0.980,      np.pi / 2.0),
+        ("CVT #B1 1.75K Born",   1.75 / 2.1, 0.3),
+        ("CVT #B1 1.75K ds=2.0", 1.75 / 2.1, 2.0),
+        ("CVT #B1 1.75K Unit",   1.75 / 2.1, np.pi / 2.0),
+        ("CVT #C1 1.65K ds=2.0", 1.65 / 2.1, 2.0),
+        ("CVT #C1 1.65K Unit",   1.65 / 2.1, np.pi / 2.0),
+    ]
+    for tag, tcr, ds in eq_cases:
+        r = eval_sctma_bridge(mWHs_hi, "B2u", 1, 1, 1, 1.0, 0.0, 1.0, tcr, ds)
+        print(f"           {tag:21s}: n30=({r['n30'][0]:.2f},{r['n30'][1]:.2f},{r['n30'][2]:.2f}) "
+              f"n20=({r['n20'][0]:.2f},{r['n20'][1]:.2f},{r['n20'][2]:.2f}) "
+              f"dl30=({r['dl30'][0]:.3f},{r['dl30'][1]:.3f},{r['dl30'][2]:.3f}) | "
+              f"N0={r['N0_frac']:.4f} C0.1={r['cv'][0.10]:.4f} C0.33={r['cv'][0.33]:.3f}")
+        if tag == "MSF 0.5% Hayes ds=2":
+            assert r["n30"][0] > 4.2 and r["n30"][2] > 5.0 and r["N0_frac"] < 1e-4
+        if tag == "MSF 0.5% Unitary":
+            assert r["n30"][0] > 2.8 and r["N0_frac"] > 0.06 and r["dl30"][2] < 0.015
+        if tag == "MSF 1.0% ds=1.45":
+            assert r["n30"][0] > 2.35 and r["n20"][0] < 1.85 and r["dl30"][2] < 0.015
+        if tag == "MSF 2.0% ds=1.45":
+            assert r["N0_frac"] > 0.045 and r["cv"][0.10] > 0.075 and r["dl30"][2] < 0.015
+        if tag == "CVT #B1 1.75K ds=2.0":
+            assert r["n30"][0] < 2.05 and r["n30"][1] < 1.65 and r["cv"][0.33] > 0.50
+        if tag == "CVT #C1 1.65K Unit":
+            assert 2.10 < r["n30"][2] < 2.20 and r["N0_frac"] > 0.42
+
+    # (ii) Model C equal-band B2u check at MSF 0.5% & CVT #B1/#C1
+    print("       (ii) Equal-band B2u (a=1, az=0) [Model C] check:")
+    for tag, tcr, ds in [("MSF 0.5% Hayes ds=2", 0.995, 2.0), ("MSF 0.5% Unitary", 0.995, np.pi / 2.0),
+                         ("MSF 1.0% ds=1.45", 0.990, 1.45), ("CVT #B1 1.75K Unit", 1.75 / 2.1, np.pi / 2.0)]:
+        r = eval_sctma_bridge(mC_hi, "B2u", 1, 1, 1, 1.0, 0.0, 1.0, tcr, ds)
+        print(f"           {tag:21s}: n30=({r['n30'][0]:.2f},{r['n30'][1]:.2f},{r['n30'][2]:.2f}) "
+              f"n20=({r['n20'][0]:.2f},{r['n20'][1]:.2f},{r['n20'][2]:.2f}) "
+              f"dl30=({r['dl30'][0]:.3f},{r['dl30'][1]:.3f},{r['dl30'][2]:.3f}) | "
+              f"N0={r['N0_frac']:.4f} C0.1={r['cv'][0.10]:.4f} C0.33={r['cv'][0.33]:.3f}")
+        if tag == "MSF 0.5% Unitary":
+            assert r["n30"][0] > 2.8 and r["N0_frac"] > 0.06
+
+    # (iii) Regime A CE2 & low-C B2u [WH_sym]: disorder monotonically INCREASES C_el(0.1Tc)/(gamma T)
+    print("       (iii) Regime A B2u [WH_sym] under MSF & CVT disorder (C0.1 never decreases):")
+    for cname, cx, cy, cz, a, az, rb, eta, c_clean in [
+        ("CE2",   -0.808,  0.620, -0.268, 1.00, 0.376, 3.83, 1.00, 0.355),
+        ("Low-C", -0.68,  -0.38,  -0.62,  0.47, 0.31,  1.98, 0.94, 0.228),
+    ]:
+        for tag, tcr, ds in [("MSF 0.5% ds=2.0", 0.995, 2.0), ("MSF 0.5% Unit", 0.995, np.pi / 2.0),
+                             ("CVT #B1 ds=2.0", 1.75 / 2.1, 2.0), ("CVT #C1 Unit", 1.65 / 2.1, np.pi / 2.0)]:
+            r = eval_sctma_bridge(mWHs_hi, "B2u", cx, cy, cz, a, az, rb, tcr, ds, eta_sc=eta)
+            print(f"           {cname:5s} {tag:15s}: n30=({r['n30'][0]:.2f},{r['n30'][1]:.2f},{r['n30'][2]:.2f}) "
+                  f"dl30=({r['dl30'][0]:.3f},{r['dl30'][1]:.3f},{r['dl30'][2]:.3f}) | "
+                  f"N0={r['N0_frac']:.4f} C0.1={r['cv'][0.10]:.4f} C0.33={r['cv'][0.33]:.3f}")
+            assert r["cv"][0.10] > c_clean
+
+    # (iv) True off-plane nodal B2u [Model C] & Hosoi pseudo-nodal Au (b-axis 0.1) [Model C]: MSF #A1 vs CVT #B1/#C1
+    print("       (iv) True off-plane B2u & Hosoi pseudo-nodal Au [Model C] across MSF #A1 -> CVT #B1/#C1:")
+    for cname, ir, cx, cy, cz, a, az in [
+        ("Off-plane B2u",  "B2u", 0.54, -0.41, -0.74, 0.15, 0.63),
+        ("Pseudo-nodal Au", "Au", 1.00,  0.10,  1.00, 0.50, 0.00),
+    ]:
+        for tag, tcr, ds in [("Clean", 1.000, np.pi / 2.0), ("MSF 0.5% ds=2.0", 0.995, 2.0),
+                             ("MSF 0.5% Unit", 0.995, np.pi / 2.0), ("CVT #B1 ds=2.0", 1.75 / 2.1, 2.0),
+                             ("CVT #B1 Unit", 1.75 / 2.1, np.pi / 2.0), ("CVT #C1 Unit", 1.65 / 2.1, np.pi / 2.0)]:
+            r = eval_sctma_bridge(mC_hi, ir, cx, cy, cz, a, az, 1.0, tcr, ds)
+            print(f"           {cname:15s} {tag:15s}: n30=({r['n30'][0]:.2f},{r['n30'][1]:.2f},{r['n30'][2]:.2f}) "
+                  f"dl30=({r['dl30'][0]:.3f},{r['dl30'][1]:.3f},{r['dl30'][2]:.3f}) | "
+                  f"N0={r['N0_frac']:.4f} C0.1={r['cv'][0.10]:.4f} C0.33={r['cv'][0.33]:.3f}")
+            if cname == "Pseudo-nodal Au" and tag == "MSF 0.5% Unit":
+                assert r["n30"][2] > 3.0 and r["dl30"][2] < 0.012 and r["N0_frac"] > 0.07
+            if cname == "Pseudo-nodal Au" and tag == "CVT #B1 Unit":
+                assert r["n30"][2] < 2.20 and r["N0_frac"] > 0.40
+            if cname == "Off-plane B2u" and tag == "MSF 0.5% ds=2.0":
+                assert r["n30"][2] < 2.10 and r["cv"][0.10] < 0.055
 
     # =========================================================================
     # PART 5: ANISOTROPIC LONDON-DOPPLER SCALING IDENTITY (HOSOI vs HAYES 2026)

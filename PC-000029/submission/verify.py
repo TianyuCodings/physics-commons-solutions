@@ -4,38 +4,63 @@ Verification script for PC-000029:
 Localized scalar collapse and a boundary-reaching singularity in AdS_4.
 
 Uses Python standard library, numpy, and scipy ONLY (no network).
+Tested with Python 3.12.16, NumPy 2.2.6, SciPy 1.15.3 (and designed to be
+solver- and platform-independent across Python/NumPy/SciPy versions).
+
 Verifies:
   1. Exact PET criticality alpha_c of the Hertog-Horowitz-Maeda (HHM) double-well
-     potential V(phi) = -3 + 50*phi^2 - 81*phi^3 + alpha*phi^6, exact first-integral
-     identity between the maximal fake-superpotential BPS flow and HHM/Garfinkle's
-     3rd-order variational ODE, and HHM variational shooting comparison.
-  2. Theorem 1 constructive PET failure (explicit regular compactly supported
-     negative-mass initial data) for alpha > alpha_c (including HHM's published
-     alpha = 45.928 and alpha = 46.0) and for the 1D saxion slice of the
-     Engelhardt-Nally (arXiv:2611.21722) 2-instanton KKLT toy model at Z = 2e-7
-     (nontachyonic false vacuum).
+     potential V(phi) = -3 + 50*phi^2 - 81*phi^3 + alpha*phi^6 via:
+       - Cancellation-free bidirectional fake-superpotential matching at phi_m = 0.45
+         cross-checked across DOP853, RK45, and LSODA and multiple Taylor radii eps;
+       - Verified single-sided bracket [alpha_c - 1e-8, alpha_c + 1e-8];
+       - Exact algebraic BPS first-integral identity against HHM/Garfinkle's
+         3rd-order variational ODE (gr-qc/0307102 Eq. 8, gr-qc/0403078 Eq. 13);
+       - Independent singularity-free 3-variable HHM variational ODE shooting
+         (eliminating the removable 0/0 pole of the 3rd-order form), cross-checked
+         across DOP853, RK45, Radau, and LSODA at alpha = 45.9270 (undershoot,
+         PET holds) and alpha = 45.9280 (overshoot, PET fails), plus direct
+         variational root-finding of alpha_c.
+  2. Theorem 1 constructive PET failure (explicit smooth compactly supported
+     regular negative-mass initial data whenever P_+ folds) for alpha > alpha_c
+     (including HHM's published alpha = 45.928 and alpha = 46.0) and for the 1D
+     saxion slice of the Engelhardt-Nally (arXiv:2611.21722) 2-instanton KKLT
+     toy model at Z = 2e-7 (nontachyonic false vacuum).
   3. Corollary 1.1 flat-core mass obstruction M / R_c^3 -> (2/3) e^{-H_inf} (P_+'(phi_c))^2
-     at exact criticality alpha = alpha_c (refuting gr-qc/0405050 p. 4).
+     and universal bounded-core constant c(delta) at criticality alpha_c and at
+     the strictly subcritical safety point alpha_c - 1e-6 (refuting gr-qc/0405050 p. 4).
   4. Convergence-tested 1+1D spherical Einstein-scalar-AdS_4 nonlinear PDE evolutions
      (2nd-order IMEX iterated Crank-Nicolson in compactified polar-radial coords):
        4A. 4-level convergence study (N = 128, 256, 512, 1024) for a non-time-symmetric
            outward-boosted bubble at alpha = alpha_c (mass, momentum constraint, field,
-           and calibration monotonicity dC/dx >= 0).
+           and calibration monotonicity dC/dx >= 0 using the exact Theorem 1 C^1 weak
+           fake superpotential P(phi)).
        4B. Phase transition scan across alpha_c, huge flat-core collapse (r_AH < r_SAdS),
            and outward-boosted bubble contrast (alpha_c vs alpha = 47.5).
        4C. 3-level convergence study (N = 256, 512, 1024) of the PET-violating
            expanding AdS crunch at alpha = 48.0.
 """
 
+import platform
+import sys
 import time
 import numpy as np
+import scipy
 from scipy.integrate import solve_ivp, cumulative_trapezoid, trapezoid
-from scipy.optimize import brentq, minimize_scalar
+from scipy.optimize import brentq
 
 
 # ==============================================================================
 # HHM Double-Well Potential: V(phi) = -3 + 50*phi^2 - 81*phi^3 + alpha*phi^6
 # ==============================================================================
+BETA_EXACT = (np.sqrt(409.0) - 3.0) / 2.0
+# Exact critical-branch Taylor coefficients at phi = 0:
+# P_+(phi) = 1 + D2*phi^2 + D3*phi^3 + D4*phi^4 + D5*phi^5 + O(phi^6)
+_D2 = -BETA_EXACT / 4.0
+_D3 = -81.0 / (24.0 * _D2 - 6.0)
+_D4 = (3.0 * _D2**2 - 18.0 * _D3**2) / (32.0 * _D2 - 6.0)
+_D5 = (6.0 * _D2 * _D3 - 48.0 * _D3 * _D4) / (40.0 * _D2 - 6.0)
+
+
 def V_hhm(phi, alpha):
     return -3.0 + 50.0 * phi**2 - 81.0 * phi**3 + alpha * phi**6
 
@@ -52,6 +77,51 @@ def find_phi1(alpha):
     return brentq(lambda p: dV_hhm(p, alpha), 0.55, 0.95, xtol=1e-15)
 
 
+def U_phi1_minus_z(z, phi1, alpha):
+    """Exact cancellation-free polynomial for V(phi1 - z) - V(phi1)."""
+    V2 = 100.0 - 486.0 * phi1 + 30.0 * alpha * phi1**4
+    V3 = -486.0 + 120.0 * alpha * phi1**3
+    V4 = 360.0 * alpha * phi1**2
+    V5 = 720.0 * alpha * phi1
+    V6 = 720.0 * alpha
+    return z**2 * (
+        0.5 * V2
+        - (V3 / 6.0) * z
+        + (V4 / 24.0) * z**2
+        - (V5 / 120.0) * z**3
+        + (V6 / 720.0) * z**4
+    )
+
+
+def U_phi1_plus_z(z, phi1, alpha):
+    """Exact cancellation-free polynomial for V(phi1 + z) - V(phi1)."""
+    return U_phi1_minus_z(-z, phi1, alpha)
+
+
+def dV_nl_phi1_plus_u(u, phi1, alpha):
+    """Exact cancellation-free polynomial for V'(phi1 + u) - V''(phi1) * u."""
+    V3 = -486.0 + 120.0 * alpha * phi1**3
+    V4 = 360.0 * alpha * phi1**2
+    V5 = 720.0 * alpha * phi1
+    V6 = 720.0 * alpha
+    return u**2 * (0.5 * V3 + (V4 / 6.0) * u + (V5 / 24.0) * u**2 + (V6 / 120.0) * u**3)
+
+
+def _phi1_taylor_coeffs(alpha, phi1=None):
+    if phi1 is None:
+        phi1 = find_phi1(alpha)
+    V1 = -V_hhm(phi1, alpha) / 3.0
+    invL = np.sqrt(V1)
+    m2 = d2V_hhm(phi1, alpha)
+    Dp = 1.5 + np.sqrt(2.25 + m2 / V1)
+    V3 = -486.0 + 120.0 * alpha * phi1**3
+    V4 = 360.0 * alpha * phi1**2
+    c2 = Dp * invL / 4.0
+    c3 = (-V3 / 6.0) / (24.0 * c2 - 6.0 * invL)
+    c4 = (V4 / 24.0 + 3.0 * c2**2 - 18.0 * c3**2) / (32.0 * c2 - 6.0 * invL)
+    return phi1, V1, invL, Dp, c2, c3, c4
+
+
 def r_SAdS(M, L):
     if M <= 0.0:
         return 0.0
@@ -59,94 +129,240 @@ def r_SAdS(M, L):
     return brentq(lambda r: r + r**3 / L**2 - M, 0.0, hi, xtol=1e-14)
 
 
-def integrate_Pplus_hhm(alpha, eps=1e-7):
-    """Integrate the maximal branch P_+(phi) leftward from phi1 toward phi = 0."""
-    phi1 = find_phi1(alpha)
-    V1 = -V_hhm(phi1, alpha) / 3.0
-    invL = np.sqrt(V1)
-    m2 = d2V_hhm(phi1, alpha)
-    Dp = 1.5 + np.sqrt(2.25 + m2 / V1)
-    V3 = -486.0 + 120.0 * alpha * phi1**3
-    c2 = Dp * invL / 4.0
-    c3 = (-V3 / 6.0) / (24.0 * c2 - 6.0 * invL)
-    P0 = invL + c2 * eps**2 + c3 * eps**3
+def integrate_Pplus_hhm(alpha, phi_stop=0.0, eps=1e-5, method="DOP853", rtol=1e-13, atol=1e-15):
+    """
+    Cancellation-free leftward integration of w(z) = P_+(phi1 - z) - 1/L
+    from phi = phi1 - eps down to phi = phi_stop (default 0.0).
+    Returns (ok, phi_end, P_end, phi1, V1, Dp, sol_w, invL, c2, c3, c4).
+    """
+    phi1, V1, invL, Dp, c2, c3, c4 = _phi1_taylor_coeffs(alpha)
+    w0 = c2 * eps**2 + c3 * eps**3 + c4 * eps**4
+    z_end = phi1 - phi_stop
 
     def rhs(z, y):
-        P = y[0]
-        phi = phi1 - z
-        arg = 0.5 * (V_hhm(phi, alpha) + 3.0 * P**2)
+        w = y[0]
+        arg = 0.5 * (U_phi1_minus_z(z, phi1, alpha) + 6.0 * invL * w + 3.0 * w**2)
         return [np.sqrt(max(arg, 0.0))]
 
     def fold_event(z, y):
-        P = y[0]
-        return V_hhm(phi1 - z, alpha) + 3.0 * P**2
+        w = y[0]
+        return U_phi1_minus_z(z, phi1, alpha) + 6.0 * invL * w + 3.0 * w**2
 
     fold_event.terminal = True
     fold_event.direction = -1
 
     sol = solve_ivp(
-        rhs, [eps, phi1], [P0], method="DOP853",
-        rtol=1e-13, atol=1e-14, events=fold_event, dense_output=True
+        rhs, [eps, z_end], [w0], method=method,
+        rtol=rtol, atol=atol, events=fold_event, dense_output=True
     )
     if len(sol.t_events[0]) > 0:
         z_fold = sol.t_events[0][0]
-        P_fold = sol.y_events[0][0][0]
-        return False, phi1 - z_fold, P_fold, phi1, V1, Dp, sol
-    return True, 0.0, sol.y[0, -1], phi1, V1, Dp, sol
+        P_fold = invL + sol.y_events[0][0][0]
+        return False, phi1 - z_fold, P_fold, phi1, V1, Dp, sol, invL, c2, c3, c4
+    P_end = invL + sol.y[0, -1]
+    return True, phi_stop, P_end, phi1, V1, Dp, sol, invL, c2, c3, c4
 
 
-def build_global_weak_P_hhm(alpha):
-    """Build global C^1 weak fake superpotential P_+(phi) for alpha <= alpha_c."""
-    phi1 = find_phi1(alpha)
-    V1 = -V_hhm(phi1, alpha) / 3.0
-    invL = np.sqrt(V1)
-    m2 = d2V_hhm(phi1, alpha)
-    Dp = 1.5 + np.sqrt(2.25 + m2 / V1)
-    V3 = -486.0 + 120.0 * alpha * phi1**3
-    c2 = Dp * invL / 4.0
-    c3 = (-V3 / 6.0) / (24.0 * c2 - 6.0 * invL)
-    eps = 1e-7
+def match_critical_alpha_hhm(alpha, phi_m=0.45, eps=1e-5, method="DOP853", rtol=1e-13, atol=1e-15):
+    """
+    Smooth, cancellation-free bidirectional matching residual P_R(phi_m) - P_L(phi_m):
+      - P_R integrates w(z) = P_+(phi1 - z) - 1/L leftward from phi1 to phi_m;
+      - P_L integrates u(phi) = P_+(phi) - 1 rightward from phi = 0 to phi_m.
+    Both integrations stay strictly in the smooth region V + 3P^2 > 0 with zero
+    catastrophic cancellation and zero sqrt(0) endpoint singularity.
+    """
+    phi1, V1, invL, Dp, c2, c3, c4 = _phi1_taylor_coeffs(alpha)
+    w0 = c2 * eps**2 + c3 * eps**3 + c4 * eps**4
 
-    def rhs_left(z, y):
-        P = y[0]
-        return [np.sqrt(max(0.5 * (V_hhm(phi1 - z, alpha) + 3.0 * P**2), 0.0))]
+    def rhs_w(z, y):
+        w = y[0]
+        arg = 0.5 * (U_phi1_minus_z(z, phi1, alpha) + 6.0 * invL * w + 3.0 * w**2)
+        return [np.sqrt(max(arg, 0.0))]
 
-    def rhs_right(z, y):
-        P = y[0]
-        return [np.sqrt(max(0.5 * (V_hhm(phi1 + z, alpha) + 3.0 * P**2), 0.0))]
+    solR = solve_ivp(rhs_w, [eps, phi1 - phi_m], [w0], method=method, rtol=rtol, atol=atol)
+    assert solR.success, f"solR failed: {solR.message}"
+    P_R = invL + solR.y[0, -1]
 
-    solL = solve_ivp(
-        rhs_left, [eps, phi1], [invL + c2 * eps**2 + c3 * eps**3],
-        method="DOP853", rtol=1e-13, atol=1e-14, dense_output=True
+    u0 = _D2 * eps**2 + _D3 * eps**3 + _D4 * eps**4 + _D5 * eps**5
+
+    def rhs_u(phi, y):
+        u = y[0]
+        arg = 0.5 * (50.0 * phi**2 - 81.0 * phi**3 + alpha * phi**6 + 6.0 * u + 3.0 * u**2)
+        return [-np.sqrt(max(arg, 0.0))]
+
+    solL = solve_ivp(rhs_u, [eps, phi_m], [u0], method=method, rtol=rtol, atol=atol)
+    assert solL.success, f"solL failed: {solL.message}"
+    P_L = 1.0 + solL.y[0, -1]
+    return P_R - P_L
+
+
+def find_alpha_c_hhm(eps=1e-5, method="DOP853", rtol=1e-13, atol=1e-15):
+    return brentq(
+        lambda a: match_critical_alpha_hhm(a, eps=eps, method=method, rtol=rtol, atol=atol),
+        45.92, 45.935, xtol=1e-15
     )
-    P_at_0 = solL.y[0, -1]
-    solL_neg = solve_ivp(
-        rhs_left, [phi1, phi1 + 1.0], [P_at_0],
-        method="DOP853", rtol=1e-13, atol=1e-14, dense_output=True
-    )
-    solR = solve_ivp(
-        rhs_right, [eps, 1.0], [invL + c2 * eps**2 - c3 * eps**3],
-        method="DOP853", rtol=1e-13, atol=1e-14, dense_output=True
-    )
+
+
+def build_global_weak_P_hhm(alpha_c, phi_m=0.45, eps=1e-5, strict_critical=False):
+    """
+    Build the exact Theorem 1 global C^1 weak fake superpotential P(phi) at
+    criticality alpha = alpha_c:
+      - phi <= 0:            P(phi) = 1  (constant weak extension, E = V + 3 >= 0)
+      - 0 <= phi <= phi_m:   rightward cancellation-free u(phi) = P(phi) - 1
+      - phi_m <= phi <= phi1: leftward cancellation-free w(z) = P(phi1 - z) - 1/L
+      - phi >= phi1:         rightward cancellation-free w_R(z) = P(phi1 + z) - 1/L
+    """
+    phi1, V1, invL, Dp, c2, c3, c4 = _phi1_taylor_coeffs(alpha_c)
+
+    def rhs_u(phi, y):
+        u = y[0]
+        arg = 0.5 * (50.0 * phi**2 - 81.0 * phi**3 + alpha_c * phi**6 + 6.0 * u + 3.0 * u**2)
+        return [-np.sqrt(max(arg, 0.0))]
+
+    def rhs_wL(z, y):
+        w = y[0]
+        arg = 0.5 * (U_phi1_minus_z(z, phi1, alpha_c) + 6.0 * invL * w + 3.0 * w**2)
+        return [np.sqrt(max(arg, 0.0))]
+
+    def rhs_wR(z, y):
+        w = y[0]
+        arg = 0.5 * (U_phi1_plus_z(z, phi1, alpha_c) + 6.0 * invL * w + 3.0 * w**2)
+        return [np.sqrt(max(arg, 0.0))]
+
+    u0 = _D2 * eps**2 + _D3 * eps**3 + _D4 * eps**4 + _D5 * eps**5
+    solL = solve_ivp(rhs_u, [eps, phi_m], [u0], method="DOP853", rtol=1e-13, atol=1e-15, dense_output=True)
+    w0L = c2 * eps**2 + c3 * eps**3 + c4 * eps**4
+    solR_in = solve_ivp(rhs_wL, [eps, phi1 - phi_m], [w0L], method="DOP853", rtol=1e-13, atol=1e-15, dense_output=True)
+    w0R = c2 * eps**2 - c3 * eps**3 + c4 * eps**4
+    solR_out = solve_ivp(rhs_wR, [eps, 1.0], [w0R], method="DOP853", rtol=1e-13, atol=1e-15, dense_output=True)
+
+    match_err = abs((invL + solR_in.y[0, -1]) - (1.0 + solL.y[0, -1]))
+    if strict_critical:
+        assert match_err < 1e-11, f"Bidirectional matching error too large: {match_err:.3e}"
+    elif match_err >= 1e-11:
+        # Strictly subcritical alpha < alpha_c: P_+(0) > 1 strictly, so single-sided
+        # leftward integration yields a globally C^2 superpotential with no phi = 0 branch point.
+        ok_sub, _, P0_sub, _, _, _, sol_sub, _, _, _, _ = integrate_Pplus_hhm(alpha_c, phi_stop=0.0, eps=eps)
+        assert ok_sub and P0_sub > 1.0, (
+            f"alpha={alpha_c} neither matches criticality (match_err={match_err:.3e}) "
+            f"nor admits a global subcritical P_+ (PET fails)"
+        )
+
+        def rhs_neg(s, y):
+            P = y[0]
+            return [np.sqrt(max(0.5 * (V_hhm(-s, alpha_c) + 3.0 * P**2), 0.0))]
+
+        sol_neg = solve_ivp(rhs_neg, [0.0, 1.0], [P0_sub], method="DOP853", rtol=1e-13, atol=1e-15, dense_output=True)
+
+        def P_eval_sub(phi_arr):
+            scalar_in = np.ndim(phi_arr) == 0
+            phi_arr = np.atleast_1d(np.asarray(phi_arr, dtype=float))
+            out = np.empty_like(phi_arr)
+            z = phi1 - phi_arr
+            m_neg = phi_arr < 0.0
+            m_in = (phi_arr >= 0.0) & (z > eps)
+            m_1 = np.abs(z) <= eps
+            m_R_out = z < -eps
+            if np.any(m_neg):
+                out[m_neg] = sol_neg.sol(-phi_arr[m_neg])[0]
+            if np.any(m_in):
+                out[m_in] = invL + sol_sub.sol(z[m_in])[0]
+            if np.any(m_1):
+                zm = z[m_1]
+                out[m_1] = invL + c2 * zm**2 + c3 * zm**3 + c4 * zm**4
+            if np.any(m_R_out):
+                out[m_R_out] = invL + solR_out.sol(-z[m_R_out])[0]
+            return float(out[0]) if scalar_in else out
+
+        return P_eval_sub, match_err
 
     def P_eval(phi_arr):
-        phi_arr = np.asarray(phi_arr, dtype=float)
+        scalar_in = np.ndim(phi_arr) == 0
+        phi_arr = np.atleast_1d(np.asarray(phi_arr, dtype=float))
         out = np.empty_like(phi_arr)
         z = phi1 - phi_arr
-        m_near = np.abs(z) <= eps
-        m_left_pos = (z > eps) & (z <= phi1)
-        m_left_neg = z > phi1
-        m_right = z < -eps
-        out[m_near] = invL + c2 * z[m_near] ** 2 + c3 * z[m_near] ** 3
-        if np.any(m_left_pos):
-            out[m_left_pos] = solL.sol(z[m_left_pos])[0]
-        if np.any(m_left_neg):
-            out[m_left_neg] = solL_neg.sol(z[m_left_neg])[0]
-        if np.any(m_right):
-            out[m_right] = solR.sol(-z[m_right])[0]
-        return out
 
-    return P_eval
+        m_neg = phi_arr <= 0.0
+        m_0 = (phi_arr > 0.0) & (phi_arr <= eps)
+        m_L = (phi_arr > eps) & (phi_arr <= phi_m)
+        m_R_in = (phi_arr > phi_m) & (z > eps)
+        m_1 = np.abs(z) <= eps
+        m_R_out = z < -eps
+
+        out[m_neg] = 1.0
+        if np.any(m_0):
+            p = phi_arr[m_0]
+            out[m_0] = 1.0 + _D2 * p**2 + _D3 * p**3 + _D4 * p**4 + _D5 * p**5
+        if np.any(m_L):
+            out[m_L] = 1.0 + solL.sol(phi_arr[m_L])[0]
+        if np.any(m_R_in):
+            out[m_R_in] = invL + solR_in.sol(z[m_R_in])[0]
+        if np.any(m_1):
+            zm = z[m_1]
+            out[m_1] = invL + c2 * zm**2 + c3 * zm**3 + c4 * zm**4
+        if np.any(m_R_out):
+            out[m_R_out] = invL + solR_out.sol(-z[m_R_out])[0]
+
+        return float(out[0]) if scalar_in else out
+
+    return P_eval, match_err
+
+
+# ==============================================================================
+# Singularity-Free 3-Variable HHM Variational ODE
+# ==============================================================================
+def shoot_hhm_variational(alpha, method="DOP853", rtol=1e-12, atol=1e-13, p0=1e-5):
+    """
+    Integrate the exact singularity-free 3-variable HHM variational ODE
+    (algebraically identical to gr-qc/0307102 Eq. 8 and gr-qc/0403078 Eq. 13,
+    without the removable 0/0 pole at V*dp + V' = 0):
+        dphi/dx = p,
+        dp/dx   = -(V'(phi) + V(phi)*p) / rho_V,
+        drho_V/dx = V(phi) - (3 + 0.5*p^2) * rho_V,
+    where rho_V(x) = exp(-H - 3x) * S(x) stays strictly negative (in [-1, -0.3]).
+
+    Terminates cleanly on whichever event occurs first:
+      - OVERSHOOT  (alpha > alpha_c, PET fails): phi crosses phi_1 with dp > 0, rho_V + V_1 < 0;
+      - UNDERSHOOT (alpha < alpha_c, PET holds): dp crosses 0 at phi_max < phi_1, rho_V + V_1 > 0.
+    """
+    phi1 = find_phi1(alpha)
+    V1 = -V_hhm(phi1, alpha) / 3.0
+    c2_v = -81.0 / (BETA_EXACT + 1.0)
+    r2 = (50.0 + 0.5 * BETA_EXACT**2) / (2.0 * BETA_EXACT + 3.0)
+    r3 = (-81.0 + BETA_EXACT * c2_v) / (3.0 * BETA_EXACT + 3.0)
+
+    dp0 = BETA_EXACT * p0 + c2_v * p0**2
+    rhoV0 = -1.0 + r2 * p0**2 + r3 * p0**3
+
+    def rhs(x, Y):
+        phi, dp, rhoV = Y
+        V = V_hhm(phi, alpha)
+        Vp = dV_hhm(phi, alpha)
+        return [dp, -(Vp + V * dp) / rhoV, V - (3.0 + 0.5 * dp**2) * rhoV]
+
+    def hit_phi1(x, Y):
+        return Y[0] - phi1
+
+    hit_phi1.terminal = True
+    hit_phi1.direction = 1
+
+    def turn_back(x, Y):
+        return Y[1]
+
+    turn_back.terminal = True
+    turn_back.direction = -1
+
+    sol = solve_ivp(
+        rhs, [0.0, 20.0], [p0, dp0, rhoV0],
+        method=method, rtol=rtol, atol=atol, events=[hit_phi1, turn_back]
+    )
+    assert sol.status == 1, f"HHM variational ODE failed at alpha={alpha} ({method}): {sol.message}"
+    if len(sol.t_events[0]) > 0:
+        phi_e, dp_e, rhoV_e = sol.y_events[0][0]
+        return "OVERSHOOT", phi_e, dp_e, rhoV_e + V1, phi1
+    assert len(sol.t_events[1]) > 0
+    phi_e, dp_e, rhoV_e = sol.y_events[1][0]
+    return "UNDERSHOOT", phi_e, dp_e, rhoV_e + V1, phi1
 
 
 # ==============================================================================
@@ -157,34 +373,43 @@ def check_1_hhm_criticality():
     print("CHECK 1: Exact HHM Criticality & BPS First Integral of Variational ODE")
     print("=" * 78)
 
-    alpha_cs = []
-    for eps in [1e-5, 1e-6, 1e-7]:
-        def res(a):
-            ok, phi_f, P_end, *_ = integrate_Pplus_hhm(a, eps=eps)
-            return (P_end - 1.0) if ok else (-phi_f - 1e-15)
-        ac = brentq(res, 45.92, 45.935, xtol=1e-14)
-        alpha_cs.append(ac)
-        print(f"  eps={eps:.0e}: alpha_c = {ac:.14f}")
+    # 1A: Bidirectional cancellation-free matching across eps and ODE solvers
+    alpha_eps = []
+    for eps in [1e-4, 1e-5, 1e-6]:
+        ac = find_alpha_c_hhm(eps=eps, method="DOP853", rtol=1e-13, atol=1e-15)
+        alpha_eps.append(ac)
+        print(f"  Bidirectional DOP853 (eps={eps:.0e}): alpha_c = {ac:.14f}")
+    assert max(alpha_eps) - min(alpha_eps) < 1e-11, "alpha_c failed eps-convergence!"
 
-    assert abs(alpha_cs[-1] - alpha_cs[-2]) < 1e-11, "alpha_c did not converge!"
-    alpha_c = alpha_cs[-1]
+    ac_rk45 = find_alpha_c_hhm(eps=1e-5, method="RK45", rtol=1e-12, atol=1e-14)
+    ac_lsoda = find_alpha_c_hhm(eps=1e-5, method="LSODA", rtol=1e-12, atol=1e-14)
+    print(f"  Cross-solver check: RK45 = {ac_rk45:.14f}, LSODA = {ac_lsoda:.14f}")
+    alpha_c = alpha_eps[1]  # eps = 1e-5, DOP853
+    assert abs(ac_rk45 - alpha_c) < 1e-11 and abs(ac_lsoda - alpha_c) < 1e-10
 
-    ok, phi_f, P_end, phi1_c, V1_c, Dp_c, solP_c = integrate_Pplus_hhm(alpha_c)
-    L_c = 1.0 / np.sqrt(V1_c)
+    # 1B: Verify single-sided leftward bracket [alpha_c - 1e-8, alpha_c + 1e-8]
+    ok_lo, pf_lo, P0_lo, *_ = integrate_Pplus_hhm(alpha_c - 1e-8)
+    ok_hi, pf_hi, P0_hi, *_ = integrate_Pplus_hhm(alpha_c + 1e-8)
+    print(f"  Single-sided bracket alpha_c - 1e-8: ok={ok_lo}, P_+(0)={P0_lo:.12f} (> 1, PET holds)")
+    print(f"  Single-sided bracket alpha_c + 1e-8: ok={ok_hi}, folds at phi*={pf_hi:.3e}, P*={P0_hi:.12f} (PET fails)")
+    assert ok_lo and P0_lo > 1.0 and (not ok_hi) and pf_hi > 0.0
+
+    # Build global C^1 weak fake superpotential at alpha_c and check E >= 0 everywhere
+    P_c, match_err = build_global_weak_P_hhm(alpha_c, strict_critical=True)
+    phi1_c, V1_c, invL_c, Dp_c, *_ = _phi1_taylor_coeffs(alpha_c)
+    L_c = 1.0 / invL_c
     phi_b = brentq(lambda p: dV_hhm(p, alpha_c), 0.1, 0.6, xtol=1e-15)
-    beta_exact = (np.sqrt(409.0) - 3.0) / 2.0
-    print(f"  Exact critical parameters:")
+    print(f"  Exact critical parameters (matching err = {match_err:.2e}):")
     print(f"    alpha_c  = {alpha_c:.14f}  (HHM gr-qc/0307102 quoted 45.928)")
     print(f"    phi_1    = {phi1_c:.14f}, V_1 = {V1_c:.14f}, L = {L_c:.14f}")
     print(f"    phi_b    = {phi_b:.14f}, V(phi_b) = {V_hhm(phi_b, alpha_c):.14f}")
-    print(f"    Delta_+  = {Dp_c:.12f}, -Delta_-(0) = (sqrt(409)-3)/2 = {beta_exact:.12f}")
-    print(f"    P_+(0)   = {P_end:.14f}, V(0)+3P_+(0)^2 = {V_hhm(0.0, alpha_c)+3*P_end**2:.3e}")
+    print(f"    Delta_+  = {Dp_c:.12f}, -Delta_-(0) = (sqrt(409)-3)/2 = {BETA_EXACT:.12f}")
+    print(f"    P_+(0)   = {P_c(0.0):.14f}, V(0)+3P_+(0)^2 = {V_hhm(0.0, alpha_c)+3*P_c(0.0)**2:.3e}")
 
-    # Verify BPS flow identically solves HHM/Garfinkle 3rd-order ODE (gr-qc/0403078 Eq. 14)
+    # 1C: Verify BPS flow identically solves HHM/Garfinkle 3rd-order ODE (gr-qc/0403078 Eq. 13)
     max_rel_err = 0.0
     for phi in [0.05, 0.15, 0.30, 0.45, 0.60, 0.70]:
-        z = phi1_c - phi
-        P = solP_c.sol(z)[0]
+        P = P_c(phi)
         V = V_hhm(phi, alpha_c)
         Vp = dV_hhm(phi, alpha_c)
         Vpp = d2V_hhm(phi, alpha_c)
@@ -206,45 +431,30 @@ def check_1_hhm_criticality():
     print(f"  BPS flow vs HHM/Garfinkle 3rd-order ODE max rel residual = {max_rel_err:.3e}")
     assert max_rel_err < 1e-13, "BPS flow residual too large!"
 
-    # Independent verification via HHM's variational shooting ODE across alpha_c
-    k3 = 81.0 / (6.0 * (beta_exact + 1.0))
+    # 1D: Independent singularity-free 3-variable HHM variational ODE check across solvers
+    for a_test, exp_kind in [(45.9270, "UNDERSHOOT"), (45.9280, "OVERSHOOT")]:
+        vals = {}
+        for m in ["DOP853", "RK45", "Radau", "LSODA"]:
+            kind, pe, dpe, rv_plus_V1, p1 = shoot_hhm_variational(a_test, method=m)
+            assert kind == exp_kind, f"Expected {exp_kind} at alpha={a_test} ({m}), got {kind}"
+            vals[m] = rv_plus_V1
+        spread = max(vals.values()) - min(vals.values())
+        tag = "> 0, PET holds (undershoots phi_1)" if exp_kind == "UNDERSHOOT" else "< 0, PET FAILS (overshoots phi_1)"
+        print(f"  HHM smooth 3-var ODE alpha={a_test:.4f}: rho_V+V_1 = {vals['DOP853']:+.6e} ({tag}; 4-solver spread={spread:.2e})")
+        assert spread < 1e-10
+        if exp_kind == "UNDERSHOOT":
+            assert vals["DOP853"] > 0.0
+        else:
+            assert vals["DOP853"] < 0.0
 
-    def shoot_hhm_ode(alpha):
-        phi1 = find_phi1(alpha)
-        V1 = -V_hhm(phi1, alpha) / 3.0
-        p0 = 1e-5
-        dp0 = beta_exact * p0 - 6.0 * k3 * p0**2
-        d2p0 = (beta_exact - 12.0 * k3 * p0) * dp0
+    # Independent root-find of alpha_c from the smooth HHM variational ODE itself
+    def hhm_signed(a):
+        kind, pe, dpe, _, p1 = shoot_hhm_variational(a, method="DOP853", rtol=1e-13, atol=1e-14)
+        return (p1 - pe) if kind == "UNDERSHOOT" else (-dpe)
 
-        def rhs(x, Y):
-            phi, dp, d2p, H, S = Y
-            V = V_hhm(phi, alpha)
-            Vp = dV_hhm(phi, alpha)
-            Vpp = d2V_hhm(phi, alpha)
-            denom = V * dp + Vp
-            d3p = d2p * (3.0 + 0.5 * dp**2 + (2.0 * V * d2p + Vp * dp**2 + Vpp * dp) / denom)
-            return [dp, d2p, d3p, 0.5 * dp**2, np.exp(H + 3.0 * x) * V]
-
-        def hit_phi1(x, Y):
-            return Y[0] - phi1
-
-        hit_phi1.terminal = True
-        hit_phi1.direction = 1
-        sol = solve_ivp(
-            rhs, [0.0, 20.0], [p0, dp0, d2p0, 0.0, -1.0],
-            method="DOP853", rtol=1e-12, atol=1e-13, events=hit_phi1
-        )
-        assert len(sol.t_events[0]) > 0
-        xe = sol.t_events[0][0]
-        _, _, _, He, Se = sol.y_events[0][0]
-        rho_V = Se * np.exp(-He - 3.0 * xe)
-        return rho_V + V1
-
-    rv_below = shoot_hhm_ode(45.9270)
-    rv_45928 = shoot_hhm_ode(45.9280)
-    print(f"  HHM variational ODE check: alpha=45.9270 -> rho_V+V_1 = {rv_below:+.6e} (> 0, PET holds)")
-    print(f"  HHM variational ODE check: alpha=45.9280 -> rho_V+V_1 = {rv_45928:+.6e} (< 0, PET FAILS!)")
-    assert rv_below > 0.0 and rv_45928 < 0.0
+    ac_hhm = brentq(hhm_signed, 45.9270, 45.9280, xtol=1e-13)
+    print(f"  Independent HHM variational ODE root: alpha_c = {ac_hhm:.14f} (diff = {abs(ac_hhm - alpha_c):.2e})")
+    assert abs(ac_hhm - alpha_c) < 1e-11
     print("  [PASS] Check 1 complete.\n")
     return alpha_c
 
@@ -253,11 +463,12 @@ def check_1_hhm_criticality():
 # CHECK 2: Theorem 1 Constructive PET Failure (HHM & 2-Instanton KKLT Toy Model)
 # ==============================================================================
 def construct_hhm_negative_mass(alpha, eps_dip, Y1, R):
-    ok, phi_star, P_star, phi1, V1, Dp, solP = integrate_Pplus_hhm(alpha)
+    ok, phi_star, P_star, phi1, V1, Dp, sol_w, invL, c2, c3, c4 = integrate_Pplus_hhm(alpha)
     assert not ok, f"alpha={alpha} did not fold!"
     L2 = 1.0 / V1
     Vp_star = dV_hhm(phi_star, alpha)
     t0 = 1e-5
+    eps_t = 1e-5
     phi_t0 = phi_star + (Vp_star / (2.0 * P_star**2)) * t0**2
 
     def rhs_bps(t, y):
@@ -265,13 +476,14 @@ def construct_hhm_negative_mass(alpha, eps_dip, Y1, R):
         z = phi1 - phi
         if z <= 1e-12:
             return [0.0]
-        if z < 1e-7:
-            invL = np.sqrt(V1)
-            P = invL + (Dp * invL / 4.0) * z**2
-            Pp_abs = (Dp * invL / 2.0) * z
+        if z < eps_t:
+            w = c2 * z**2 + c3 * z**3 + c4 * z**4
+            P = invL + w
+            Pp_abs = 2.0 * c2 * z + 3.0 * c3 * z**2 + 4.0 * c4 * z**3
         else:
-            P = solP.sol(z)[0]
-            Pp_abs = np.sqrt(max(0.5 * (V_hhm(phi, alpha) + 3.0 * P**2), 0.0))
+            w = sol_w.sol(z)[0]
+            P = invL + w
+            Pp_abs = np.sqrt(max(0.5 * (U_phi1_minus_z(z, phi1, alpha) + 6.0 * invL * w + 3.0 * w**2), 0.0))
         return [2.0 * Pp_abs / P]
 
     sol_bps = solve_ivp(
@@ -449,17 +661,37 @@ def check_2_constructive_pet_failure():
 # ==============================================================================
 # CHECK 3: Corollary 1.1 Flat-Core & Bounded-Core Obstruction at alpha_c
 # ==============================================================================
-def check_3_flat_core_obstruction(alpha_c):
+def check_3_flat_core_obstruction(alpha_c=None):
+    """
+    Standalone-safe verification of Corollary 1.1 at alpha = alpha_c (and
+    cross-checked at strictly subcritical alpha_safe = alpha_c - 1e-6).
+    Integrates the cancellation-free w(z) = P_+(phi1 - z) - 1/L strictly on
+    [0.04, phi_1] away from the critical phi = 0 branch point, so this check
+    never suffers boundary-separatrix sign flips regardless of rounding in alpha_c.
+    """
+    if alpha_c is None:
+        alpha_c = find_alpha_c_hhm()
     print("=" * 78)
     print("CHECK 3: Corollary 1.1 Flat-Core Obstruction at alpha = alpha_c")
     print("=" * 78)
-    ok, _, _, phi1_c, V1_c, Dp_c, solP_c = integrate_Pplus_hhm(alpha_c)
-    assert ok
+
+    eps_t = 1e-5
+    # Integrate leftward ONLY down to phi_stop = 0.04 (strictly inside V + 3P^2 > 0.06)
+    ok_cut, _, _, phi1_c, V1_c, Dp_c, sol_w, invL_c, c2_c, c3_c, c4_c = integrate_Pplus_hhm(
+        alpha_c, phi_stop=0.04, eps=eps_t
+    )
+    assert ok_cut, "P_+ unexpectedly folded above phi = 0.04!"
+
+    # Also verify global single-sided existence all the way to phi = 0 at alpha_c - 1e-6
+    ok_safe, _, P0_safe, *_ = integrate_Pplus_hhm(alpha_c - 1e-6, phi_stop=0.0, eps=eps_t)
+    assert ok_safe and P0_safe > 1.0, "Subcritical safety point alpha_c - 1e-6 failed!"
+    print(f"  Verified single-sided global P_+ at alpha_c - 1e-6: P_+(0) = {P0_safe:.12f} (> 1)")
 
     for phi_c in [0.05, 0.10, 0.20, 0.30]:
         z_c = phi1_c - phi_c
-        P_c = solP_c.sol(z_c)[0]
-        Pp_c = np.sqrt(0.5 * (V_hhm(phi_c, alpha_c) + 3.0 * P_c**2))
+        w_c = sol_w.sol(z_c)[0]
+        P_c = invL_c + w_c
+        Pp_c = np.sqrt(0.5 * (U_phi1_minus_z(z_c, phi1_c, alpha_c) + 6.0 * invL_c * w_c + 3.0 * w_c**2))
         Y1 = 50.0
 
         def rhs_bps(t, y):
@@ -467,13 +699,14 @@ def check_3_flat_core_obstruction(alpha_c):
             z = phi1_c - phi
             if z <= 1e-12:
                 return [0.0]
-            if z < 1e-7:
-                invL = np.sqrt(V1_c)
-                P = invL + (Dp_c * invL / 4.0) * z**2
-                Pp_abs = (Dp_c * invL / 2.0) * z
+            if z < eps_t:
+                w = c2_c * z**2 + c3_c * z**3 + c4_c * z**4
+                P = invL_c + w
+                Pp_abs = 2.0 * c2_c * z + 3.0 * c3_c * z**2 + 4.0 * c4_c * z**3
             else:
-                P = solP_c.sol(z)[0]
-                Pp_abs = np.sqrt(max(0.5 * (V_hhm(phi, alpha_c) + 3.0 * P**2), 0.0))
+                w = sol_w.sol(z)[0]
+                P = invL_c + w
+                Pp_abs = np.sqrt(max(0.5 * (U_phi1_minus_z(z, phi1_c, alpha_c) + 6.0 * invL_c * w + 3.0 * w**2), 0.0))
             return [2.0 * Pp_abs / P]
 
         sol_b = solve_ivp(rhs_bps, [0.0, np.log(Y1)], [phi_c], method="DOP853", rtol=1e-12, atol=1e-13, dense_output=True)
@@ -498,14 +731,19 @@ def check_3_flat_core_obstruction(alpha_c):
         print(f"  phi_c={phi_c:.2f}: exact (2/3)e^-H (P')^2 = {pred_coeff:.8f}, M/R_c^3 (R_c=1000) = {num_coeff:.8f}, rel_diff={rel_diff:.2e}")
         assert rel_diff < 5e-4
 
-    # Also compute universal Corollary 1.1 constant c(delta) for delta = 0.05 on [0.05, phi1_c - 0.05]
+    # Universal Corollary 1.1 constant c(delta) for delta = 0.05 on [0.05, phi1_c - 0.05]
     delta = 0.05
     phis = np.linspace(delta, phi1_c - delta, 4001)
-    Ps = np.array([solP_c.sol(phi1_c - ph)[0] for ph in phis])
-    Pps = np.sqrt(0.5 * (V_hhm(phis, alpha_c) + 3.0 * Ps**2))
+    zs = phi1_c - phis
+    ws = sol_w.sol(zs)[0]
+    Ps = invL_c + ws
+    Pps = np.sqrt(0.5 * (U_phi1_minus_z(zs, phi1_c, alpha_c) + 6.0 * invL_c * ws + 3.0 * ws**2))
     p_delta = float(np.min(Pps))
     G_delta = float(trapezoid(Ps / (2.0 * Pps), phis))
-    c_univ = min(V1_c / (64.0 * np.exp(3.0 * G_delta)), 3.0 * (np.log(2.0) ** 2) * V1_c * p_delta**2 / (8.0 * 1.0 * np.exp(3.0 * G_delta)))
+    c_univ = min(
+        V1_c / (64.0 * np.exp(3.0 * G_delta)),
+        3.0 * (np.log(2.0) ** 2) * V1_c * p_delta**2 / (8.0 * 1.0 * np.exp(3.0 * G_delta)),
+    )
     print(f"  Universal bounded-core lower bound (delta={delta}): p_delta={p_delta:.5f}, G_delta={G_delta:.5f}, c(delta)={c_univ:.6e}")
     assert c_univ > 0.0
     print("  [PASS] Check 3 complete.\n")
@@ -514,10 +752,10 @@ def check_3_flat_core_obstruction(alpha_c):
 # ==============================================================================
 # CHECK 4: Convergence-Tested 1+1D Spherical Einstein-Scalar-AdS_4 PDE Evolution
 # ==============================================================================
-def solve_constraints_2nd(phi, Phi, Pi, x, alpha, phi1, L):
+def solve_constraints_2nd(u, Phi, Pi, x, alpha, phi1, L):
     N = len(x) - 1
     dx = x[1] - x[0]
-    U = V_hhm(phi, alpha) - V_hhm(phi1, alpha)
+    U = U_phi1_plus_z(u, phi1, alpha)
     S = Phi**2 + Pi**2
     sinx, cosx = np.sin(x), np.cos(x)
 
@@ -600,7 +838,7 @@ def evolve_polar_imex(
         return d
 
     Phi = compute_Phi(u)
-    A, delta, mu = solve_constraints_2nd(u + phi1, Phi, Pi, x, alpha, phi1, L)
+    A, delta, mu = solve_constraints_2nd(u, Phi, Pi, x, alpha, phi1, L)
     M0 = mu[-1]
     r_sads = r_SAdS(M0, L)
     w_lin = np.zeros(N + 1)
@@ -610,7 +848,7 @@ def evolve_polar_imex(
 
     def eval_rhs(u_v, Pi_v):
         Phi_v = compute_Phi(u_v)
-        A_v, d_v, m_v = solve_constraints_2nd(u_v + phi1, Phi_v, Pi_v, x, alpha, phi1, L)
+        A_v, d_v, m_v = solve_constraints_2nd(u_v, Phi_v, Pi_v, x, alpha, phi1, L)
         ed = np.exp(-d_v)
         Ae = A_v * ed
         Ae_half = 0.5 * (Ae[:-1] + Ae[1:])
@@ -619,7 +857,7 @@ def evolve_polar_imex(
         lap[0] = flux[0] / vol[0]
         lap[1:N] = (flux[1:] - flux[:-1]) / vol[1:N]
         Vnl = np.zeros_like(u_v)
-        Vnl[:-1] = (L**2) * ed[:-1] / cos2[:-1] * (dV_hhm(phi1 + u_v[:-1], alpha) - m2 * u_v[:-1])
+        Vnl[:-1] = (L**2) * ed[:-1] / cos2[:-1] * dV_nl_phi1_plus_u(u_v[:-1], phi1, alpha)
         ru = ko4_even(u_v, 0.002 * ko_scale)
         rP = lap - Vnl + ko4_even(Pi_v, 0.006 * ko_scale)
         ru[-1] = 0.0
@@ -680,7 +918,7 @@ def evolve_polar_imex(
         step += 1
 
         Phi = compute_Phi(u)
-        A, delta, mu = solve_constraints_2nd(u + phi1, Phi, Pi, x, alpha, phi1, L)
+        A, delta, mu = solve_constraints_2nd(u, Phi, Pi, x, alpha, phi1, L)
 
         # Momentum constraint check
         A_m = 0.5 * (A_prev + A)
@@ -744,11 +982,13 @@ def evolve_polar_imex(
     )
 
 
-def check_4_pde_evolutions(alpha_c):
+def check_4_pde_evolutions(alpha_c=None):
+    if alpha_c is None:
+        alpha_c = find_alpha_c_hhm()
     print("=" * 78)
     print("CHECK 4: Convergence-Tested 1+1D Spherical Einstein-Scalar-AdS_4 Evolutions")
     print("=" * 78)
-    P_c = build_global_weak_P_hhm(alpha_c)
+    P_c, _ = build_global_weak_P_hhm(alpha_c)
     bub = make_bubble_compact(0.05, 0.65)
     Pi_out = make_boosted_Pi(bub, 0.5)
     zero_Pi = lambda x, p, L: np.zeros_like(x)
@@ -829,6 +1069,10 @@ def check_4_pde_evolutions(alpha_c):
 
 
 if __name__ == "__main__":
+    print(
+        f"Environment: Python {platform.python_version()}, "
+        f"NumPy {np.__version__}, SciPy {scipy.__version__}\n"
+    )
     t0 = time.time()
     alpha_c = check_1_hhm_criticality()
     check_2_constructive_pet_failure()

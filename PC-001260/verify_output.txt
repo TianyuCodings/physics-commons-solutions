@@ -59,13 +59,13 @@ SECTION 3: PURE LIQUID Fe COMMON-BASIS BENCHMARK (136 GPa, 4000 K, N=7)
 ========================================================================================
   Direct     | Hsieh25-Fe (TDTR)      | raw=145.0 -> reduced=114.9 ± 17.2 W/m/K
   Direct     | Hasegawa24-Fe (TR)     | raw=184.0 -> reduced=154.9 ± 24.4 W/m/K
-  Electrical | Zhang20-Fe (LHDAC)     | raw=100.0 -> reduced=101.2 ±  6.3 W/m/K
+  Electrical | Zhang20-Fe (LHDAC)     | raw=100.0 -> reduced= 98.9 ±  6.2 W/m/K
   AbInitio   | Blesio25-Fe (DMFT)     | raw=119.0 -> reduced=114.2 ±  5.7 W/m/K
   AbInitio   | LiuCohen25-Fe (DMFT)   | raw=100.0 -> reduced=103.0 ±  5.2 W/m/K
   AbInitio   | Pozzo13-Fe+DMFT        | raw=159.0 -> reduced=118.2 ±  4.7 W/m/K
-  AbInitio   | Li21-Fe+DMFT           | raw=125.1 -> reduced=109.9 ±  5.5 W/m/K
-  -> Pure liquid Fe CMB FE-GLS = 110.5 ± 4.1 (stat ±2.9, sys ±2.9) | RE-GLS = 111.1 ± 4.9 (tau=6.0)
-     chi2_FE=9.07 (df=6, p=0.170, R_B=1.23)
+  AbInitio   | Li21-Fe+DMFT           | raw=125.1 -> reduced=109.0 ±  5.4 W/m/K
+  -> Pure liquid Fe CMB FE-GLS = 110.2 ± 4.1 (stat ±2.8, sys ±2.9) | RE-GLS = 110.8 ± 5.2 (tau=7.1)
+     chi2_FE=10.16 (df=6, p=0.118, R_B=1.30)
 
 ========================================================================================
 SECTION 4: COMMON-BASIS REDUCTION & MATCHED-SUBSET BEFORE-VS-AFTER AUDIT (C2_SiOH)
@@ -146,9 +146,9 @@ SECTION 4: COMMON-BASIS REDUCTION & MATCHED-SUBSET BEFORE-VS-AFTER AUDIT (C2_SiO
   ALL N=15 INCLUSIVE (ICB): FE=104.1±6.2 (chi2=68.03, p=4.38e-09, R_B=2.20) | RE=121.1±8.4 (tau=16.0)
   ALL N=14 PRUNED    (ICB): GLS=128.0±6.9 (chi2=7.56, p=0.871, R_B=0.76) | CMB-xfer N=7: 124.4±10.6 (diff=-4.0)
 
-[4E] SEPARATE BROADER PUBLISHED LITERATURE CONTEXT (includes excluded 20/33/226 outliers; NOT matched to fitted set):
-  Broader CMB (N=22): [20.0, 226.0] W/m/K (11.3x) | chi2=407.4 (df=21, p=2.70e-73, R_B=4.40, tau=33.8)
-  Broader ICB (N=13): [46.0, 246.0] W/m/K (5.3x) | chi2=486.9 (df=12, p=1.33e-96, R_B=6.37, tau=52.2)
+[4E] EXCLUDED-OUTLIER LITERATURE CONTEXT (includes 4 excluded outliers; NOT a matched-set spread):
+  Non-fitted CMB compilation (N=22): [20.0, 226.0] W/m/K | chi2=407.4 (df=21, p=2.70e-73, R_B=4.40, tau=33.8)
+  Non-fitted ICB compilation (N=13): [46.0, 246.0] W/m/K | chi2=486.9 (df=12, p=1.33e-96, R_B=6.37, tau=52.2)
 
 ========================================================================================
 SECTION 5: PHYSICAL AUDIT OF THE FOUR EXCLUDED OUTLIER STUDIES -> C2_SiOH CMB
@@ -239,7 +239,7 @@ SECTION 7: GENUINE END-TO-END QMC PROPAGATION & SOBOL VARIANCE DECOMPOSITION
     GLS fit cov (stat + RE tau)   : k_CMB=20.5% (21.0%) | k_ICB=20.0% (20.4%) | Q_ad=11.0% (11.3%)
     Sum of S_i (S_Ti)             : k_CMB= 97.1% (104.7%) | k_ICB= 97.2% (104.3%) | Q_ad= 99.0% (104.2%)
   Subadiabatic / Thermal-Stratification Probability at CMB (Q_ad > Q_CMB):
-    Q_CMB=10TW: 94.2% | Q_CMB=12TW: 64.9% | Q_CMB=13TW: 42.2% | Q_CMB=14TW: 22.2% | Q_CMB=15TW:  8.8% | Q_CMB=17TW:  0.6%  [ensemble time: 29.2s]
+    Q_CMB=10TW: 94.2% | Q_CMB=12TW: 64.9% | Q_CMB=13TW: 42.2% | Q_CMB=14TW: 22.2% | Q_CMB=15TW:  8.8% | Q_CMB=17TW:  0.6%  [ensemble time: 29.1s]
 
 --- PHYSICALLY PRUNED ENSEMBLE (N=14, excl. Zhang 2021 linear model, GLS) (N_draws=2048 QMC) ---
   Mean conditional GLS fit SE_stat+RE at CMB = 2.37 W/m/K | Mean RE tau_CMB = 0.03 W/m/K
@@ -260,12 +260,17 @@ SECTION 7: GENUINE END-TO-END QMC PROPAGATION & SOBOL VARIANCE DECOMPOSITION
     GLS fit cov (stat + RE tau)   : k_CMB= 8.7% ( 9.0%) | k_ICB= 8.7% ( 9.0%) | Q_ad= 4.4% ( 4.5%)
     Sum of S_i (S_Ti)             : k_CMB= 97.2% (104.9%) | k_ICB= 96.8% (105.0%) | Q_ad= 99.3% (104.4%)
   Subadiabatic / Thermal-Stratification Probability at CMB (Q_ad > Q_CMB):
-    Q_CMB=10TW: 97.7% | Q_CMB=12TW: 76.6% | Q_CMB=13TW: 57.1% | Q_CMB=14TW: 35.7% | Q_CMB=15TW: 17.0% | Q_CMB=17TW:  1.4%  [ensemble time: 21.6s]
+    Q_CMB=10TW: 97.7% | Q_CMB=12TW: 76.6% | Q_CMB=13TW: 57.1% | Q_CMB=14TW: 35.7% | Q_CMB=15TW: 17.0% | Q_CMB=17TW:  1.4%  [ensemble time: 21.3s]
 
 [Self-Consistency Check at Fixed C2_SiOH & Fixed Adiabat (N=512 QMC)]:
   N=15 Inclusive: End-to-end MC std = 5.47 W/m/K vs analytical RE-GLS SE_tot = 5.12 W/m/K
   N=14 Pruned   : End-to-end MC std = 4.94 W/m/K vs analytical FE-GLS SE_tot = 4.44 W/m/K
 
+[Verified Matched-Set Spread Reductions (C2_SiOH, strictly identical study sets)]:
+  CMB Inclusive (N=15, incl. Zhang21): [50.0, 184.0] -> [48.5, 116.4] W/m/K (3.68x -> 2.40x)
+  CMB Pruned    (N=14, excl. Zhang21): [73.0, 184.0] -> [78.3, 116.4] W/m/K (2.52x -> 1.49x)
+  ICB Native    (N=7,  Wagle19 rem.) : [148.0, 216.2] -> [124.7, 154.5] W/m/K (1.46x -> 1.24x)
+
 ========================================================================================
-ALL ASSERTIONS AND VERIFICATION CHECKS PASSED (runtime: 52.94 s).
+ALL ASSERTIONS AND VERIFICATION CHECKS PASSED (runtime: 52.53 s).
 ========================================================================================

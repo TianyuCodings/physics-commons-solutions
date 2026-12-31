@@ -5,7 +5,7 @@ Two Independent Large-Population iso-kSwap Population Annealing Runs (2 x R=1000
 on Canonical 3D SSV3D (N=72, T = 0.0950 -> 0.0380).
 
 Produces auditable raw output:
-  /workspace/submission/PC-004478/data/pa_n72.json
+  data/pa_n72.json
 
 Tracks at every temperature step for independent Runs A and B (R=1000 each):
   - Mean potential energy <e>_A, <e>_B, family-clustered SEM, and inter-run z-score
@@ -327,7 +327,8 @@ def main():
     ap.add_argument("--R", type=int, default=1000)
     ap.add_argument("--n_steps", type=int, default=30)
     ap.add_argument("--sweeps_per_step", type=int, default=800)
-    ap.add_argument("--out", type=str, default="/workspace/submission/PC-004478/data/pa_n72.json")
+    ap.add_argument("--out", type=str,
+                    default=os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "pa_n72.json"))
     args = ap.parse_args()
     n_workers = min(32, max(2, args.workers), os.cpu_count() or 1)
     t_all = time.time()

@@ -1,10 +1,11 @@
-====================================================================================
+========================================================================================
 SECTION 1: EXACT ENERGY-CONSERVATION & DUAL-REGIME SHEET-LENGTH BOUNDS (THM 1)
-====================================================================================
-1.1 Hard p_< = 1 shelf break bound x_0 <= R_max * kap1 * sigma_i:
-  eta_p=0.35, phi_<=0.50, kap1=0.10 -> RHS= 7.00, R_max= 22.93, x0_max/sigma_i= 2.29 (sigma_i-independent)
-  eta_p=0.40, phi_<=0.50, kap1=0.05 -> RHS=16.00, R_max= 68.67, x0_max/sigma_i= 3.43 (sigma_i-independent)
-  eta_p=0.50, phi_<=0.30, kap1=0.10 -> RHS=16.67, R_max= 72.36, x0_max/sigma_i= 7.24 (sigma_i-independent)
+========================================================================================
+1.1 Hard p_< = 1 shelf UPPER BOUND ONLY: x_0 <= C * sigma_i (C = R_max * kap1):
+    (No lower bound => does NOT force x_0 propto sigma_i; at sigma_i=3, x0_max >> 1 allows x_0 ~ 1)
+  eta_p=0.35, phi_<=0.50, kap1=0.10 -> RHS= 7.00, R_max=22.93, C=2.29 | x0<1 forced for sig_i<0.436 | at sig_i=3: x0<= 6.88 (allows x~1)
+  eta_p=0.40, phi_<=0.50, kap1=0.05 -> RHS=16.00, R_max=68.67, C=3.43 | x0<1 forced for sig_i<0.291 | at sig_i=3: x0<=10.30 (allows x~1)
+  eta_p=0.50, phi_<=0.30, kap1=0.10 -> RHS=16.67, R_max=72.36, C=7.24 | x0<1 forced for sig_i<0.138 | at sig_i=3: x0<=21.71 (allows x~1)
 
 1.2 Prop. 1.2 nonrelativistic tail bound (p_NR > 2 requires extended tail x_top >> x_inj):
   Asymptotic (R_NR = x_top/x_inj -> inf) limit p_NR,min(inf) = 2 + 1/(eta_p/(phi_nt*kap_inj) - 1):
@@ -26,9 +27,9 @@ SECTION 1: EXACT ENERGY-CONSERVATION & DUAL-REGIME SHEET-LENGTH BOUNDS (THM 1)
   sigma_i=1.00: NR span=+0.30 dec | L_crit(f_c=0.045)=   243 d_i | L_crit(f_c1=0.010)=   1095 d_i
   [PASS] All Section 1 energy-conservation and L_crit assertions passed.
 
-====================================================================================
+========================================================================================
 SECTION 2: EXACT CENSUS SLOPE IDENTITY, MONOTONICITY, #4549 & SYMMETRY BREAKING (THM 2)
-====================================================================================
+========================================================================================
 2.1 Exact census slope p(x) = del_u*(x+1)/(x+2) + 1/[(x+1)(x+2)] (constant del_u):
     Prop. 1.1 alone gives only del_u > 2 (dp > 1/2); monotonicity & dp >= 1 require del_u >= 3.
   del_u  p_NR  p_UR     dp | p(0.3) p(1.0) Phi(1)   x_50   x_90 |          Monotonic / dip |  max_err
@@ -55,28 +56,37 @@ SECTION 2: EXACT CENSUS SLOPE IDENTITY, MONOTONICITY, #4549 & SYMMETRY BREAKING 
     p vs e (m_p/1836): E_e=21.40815 (dE=+1.40815), |E_p-E_e|/E_p=5.710e-02, |dE_p-dE_e|/max=0.821
   [PASS] All Section 2 kinematic, monotonicity, and symmetry-breaking assertions passed.
 
-====================================================================================
-SECTION 3: CONSERVATIVE FV FOKKER-PLANCK PDE, F1+F2 HARDENING & ADMISSIBILITY (THM 3)
-====================================================================================
+========================================================================================
+SECTION 3: CONSERVATIVE FV FOKKER-PLANCK PDE, F1+F2 NO-HARDENING & ADMISSIBILITY (THM 3-4)
+========================================================================================
   Class I    (Guiding-center F1, del_u=4.0):            max rel err = 1.260e-04
   Class II-a (Direct E_rec + B_1 magn, sig=0.3):        max rel err = 5.353e-05
   Class II-b (2nd-order Fermi alpha=2, sig=0.3):        max rel err = 2.469e-05
   Master F1  (Advective + Ballistic escape, sig=0.1):   max rel err = 8.248e-05
 
 3.5 Coupled 1st-order + 2nd-order Fermi (F1+F2, c_F1=c_F2=0.25, eta_adv=1.0):
-    Steepen->Harden crossover: sigma_i = 0.04314; Thm 1 admissibility (p_UR>2): sigma_i < 0.33333 (= 1/3 exact)
-    sig_i   d0/a 1/(pNR+2)   p_NR   p_UR pUR_PDE      dp |  Regime | Thm 1 Status (large-L)
-     0.01 0.0995    0.2008  2.980  3.551   3.537  +0.571 | STEEPEN | ADMISSIBLE
-     0.03 0.1707    0.2024  2.942  3.080   3.068  +0.138 | STEEPEN | ADMISSIBLE
-     0.10 0.3015    0.2075  2.818  2.536   2.526  -0.282 |  HARDEN | ADMISSIBLE
-     0.30 0.4804    0.2203  2.538  2.045   2.037  -0.493 |  HARDEN | ADMISSIBLE
-     1.00 0.7071    0.2500  2.000  1.568   1.562  -0.432 |  HARDEN | INADMISSIBLE (p_UR < 2)
-     3.00 0.8660    0.2857  1.500  1.261   1.256  -0.239 |  HARDEN | INADMISSIBLE (p_UR < 2)
-  [PASS] All Section 3 Fokker-Planck PDE, hardening, and admissibility assertions passed.
+    Thm 1 admissibility (p_UR > 2): sigma_i < 0.33333 (= 1/3 exact). NO hardening occurs at ANY sigma_i!
+    FV PDE vs exact Riccati O(h^2) convergence (x in [0.05, 2000], all 6 sig_i): N=1200:2.82e-03, N=2400:7.05e-04 (4.00x), N=4800:1.76e-04 (4.00x)
+    sig_i 3d0/a u_adv pNRnv | p(0.1)   p(1)  p(10) p(1e3)   p_UR  dp0.1 |      Behavior | Thm 1 Status (large-L)
+     0.01 0.299 0.693 2.980 |  1.775  2.416  3.258  3.548  3.551 +1.777 | STEEPEN(mono) | ADMISSIBLE
+     0.03 0.512 1.175 2.942 |  1.515  2.092  2.826  3.077  3.080 +1.565 | STEEPEN(mono) | ADMISSIBLE
+     0.10 0.905 2.001 2.818 |  1.253  1.728  2.327  2.533  2.536 +1.283 | STEEPEN(mono) | ADMISSIBLE
+     0.30 1.441 2.919 2.538 |  1.043  1.408  1.877  2.043  2.045 +1.002 | STEEPEN(mono) | ADMISSIBLE
+     1.00 2.121 3.536 2.000 |  0.857  1.102  1.440  1.566  1.568 +0.711 | STEEPEN(mono) | INADMISSIBLE (p_UR < 2)
+     3.00 2.598 3.464 1.500 |  0.744  0.908  1.160  1.260  1.261 +0.517 | STEEPEN(mono) | INADMISSIBLE (p_UR < 2)
 
-====================================================================================
+    Small-d0/a advection-window check at sigma_i = 0.10 (p_NR_nv = 2.818 requires u_adv << u << 1):
+    cF2/cF1  3d0/a  u_adv | p(0.01) p(0.1)   p(1)  p(10) p(1e3)   p_UR | NR plateau?
+      0.001 0.0009 0.0020 |   2.790  2.850  3.252  4.251  4.624  4.629 | YES (still steepens)
+      0.010 0.0090 0.0200 |   2.557  2.758  3.200  4.192  4.561  4.566 | YES (still steepens)
+      0.100 0.0905 0.2001 |   1.734  2.222  2.815  3.739  4.069  4.074 | NO (diffusion-curved; steepens)
+      1.000 0.9045 2.0009 |   0.908  1.253  1.728  2.327  2.533  2.536 | NO (diffusion-curved; steepens)
+    Global No-Hardening Theorem verified across 8 extreme (d0/a, eps/a) stress pairs (incl. pNR_nv=501 vs pUR=269.89; weak-diffusion corner d0/a=1e-4, eps/a=1.10 confirms del_u'>0 & p<p_UR=2.100 globally with Thm 2 local dip -0.024 on x=[0.008,0.313]).
+  [PASS] All Section 3 Fokker-Planck PDE, Riccati monotonicity, grid-convergence & admissibility assertions passed.
+
+========================================================================================
 SECTION 4: SEMIRELATIVISTIC PLASMOID EOS & SYMPLECTIC BORIS VERIFICATION (CLASS I-c)
-====================================================================================
+========================================================================================
 4.1 Exact Synge two-species EOS gamma_hat_eff(sigma_i) & Faraday betatron slopes:
     (All rows have p_UR > 2; at chi_eq=1.0, sig_i>=1 gives 2 < del_u < 3 so non-monotonic at x<<1)
    sig_i    q_e  g_hat_i    g_eff | b_sh(1.0) pNR(1.0) pUR(1.0) dp(1.0) | b_sh(1.5) pNR(1.5) pUR(1.5) dp(1.5)
@@ -98,9 +108,9 @@ SECTION 4: SEMIRELATIVISTIC PLASMOID EOS & SYMPLECTIC BORIS VERIFICATION (CLASS 
     Sample x -> p_E(Boris) vs p_E(Exact): x=0.15:2.813/2.813, x=0.27:2.864/2.863, x=0.46:2.949/2.947, x=0.75:3.072/3.071
   [PASS] All Section 4 Synge EOS and symplectic Boris assertions passed.
 
-====================================================================================
+========================================================================================
 SECTION 5: DISCRETE RELATIVISTIC 1ST-ORDER FERMI CTMC & ADMISSIBILITY (CLASS I-b)
-====================================================================================
+========================================================================================
   Isotropic relativistic head-on reflections (N=180,000; Thm 1 requires p_UR = del_UR > 2 => eta_esc > eta_min):
   sig_i beta_A eta_esc eta_min | MC del_UR ExactJump     err   n_UR | Thm 1 Status (large-L)
    0.03 0.1707    2.00   1.098 |     2.589     2.658  -0.069   1048 | ADMISSIBLE
@@ -109,9 +119,9 @@ SECTION 5: DISCRETE RELATIVISTIC 1ST-ORDER FERMI CTMC & ADMISSIBILITY (CLASS I-b
    0.30 0.4804    4.00   2.716 |     2.232     2.278  -0.046   4330 | ADMISSIBLE
   [PASS] All Section 5 relativistic Gillespie CTMC and admissibility assertions passed.
 
-====================================================================================
+========================================================================================
 SECTION 6: SHEET-LENGTH (L/d_i -> inf) CONVERGENCE AT sigma_i = 0.1 (THM 4)
-====================================================================================
+========================================================================================
   Case A: Class I pure advective (del_0=4.5, p_NR=2.75, p_UR=4.50 > 2)
       L/d_i  u_c(L)  x_c(L) | p(0.15) p(0.30) p(1.00) p(3.00) p(10.00) p(30.00)
          38    0.54    0.14 |    3.99    5.56   16.91     ---     ---     ---
@@ -132,9 +142,9 @@ SECTION 6: SHEET-LENGTH (L/d_i -> inf) CONVERGENCE AT sigma_i = 0.1 (THM 4)
         inf     inf     inf |    2.03    2.23    2.72    3.29    3.77    3.98
   [PASS] All Section 6 L/d_i convergence assertions passed.
 
-====================================================================================
+========================================================================================
 SECTION 7: QUANTITATIVE BENCHMARK AGAINST 9 PUBLISHED 2D mu=1836 PIC SPECTRA
-====================================================================================
+========================================================================================
   Models (3p with exp(-(u/u_c)^2) confinement cutoff + 2p thermal MJ; plus nu=1 f_c1 check):
     M0=Unbroken PL in E | M1=Class I (PL in u) | M2=Class II-a (Direct eta) | M3=Class II-b (F2 eta, NO NR PL)
   Run          sig L/di        u_rng  n |     M0     M1     M2     M3     MJ Best  MJ/B | del1    uc1  fc(n2) fc1(n1)   nu3
@@ -152,6 +162,6 @@ SECTION 7: QUANTITATIVE BENCHMARK AGAINST 9 PUBLISHED 2D mu=1836 PIC SPECTRA
            universal confinement scaling (M1): f_c(nu=2) in [0.0291, 0.0722] (median 0.0462), f_c1(nu=1) in [0.0081, 0.0177] (median 0.0114).
   [PASS] All Section 7 published PIC benchmark assertions passed.
 
-====================================================================================
-ALL VERIFICATION CHECKS PASSED (exit 0) in 6.63 s.
-====================================================================================
+========================================================================================
+ALL VERIFICATION CHECKS PASSED (exit 0) in 14.35 s.
+========================================================================================

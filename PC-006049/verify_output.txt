@@ -111,8 +111,8 @@ DESY5        |      ---      ---   -15.60   -15.66   -15.66   -19.44   -25.71 | 
       Sensitivity (DES-Dovekie AP19, sig_tau=0.006): base=+3.00 | Halofit-w(z) diff=+0.0019 | NL-dt diff=-0.0150 | lin-ratio=+2.87 | CamSpec-As/ns=+3.51
     +Union3      | fix(sig0.006) W-C: ACT10:+4.25(+3.54)  PR4_9:+2.47(+1.97)  AP19:+4.61(+3.48)  AP22:+5.49(+4.26) | DESI dfs8=[-3.85%,-2.29%]
     +DESY5       | fix(sig0.006) W-C: ACT10:+3.77(+3.13)  PR4_9:+2.21(+1.77)  AP19:+4.11(+3.10)  AP22:+4.87(+3.78) | DESI dfs8=[-3.37%,-1.70%]
-    PPF vs smooth [BAO+CMB CPL     w0=-0.45, wa=-1.63]: k=0.005(fs8:0.0115%,Phi:0.0172%), k=0.02(L~100 fs8:0.0007%,Phi:0.0010%), k=0.10(RSD fs8:0.0000%)
-    PPF vs smooth [DES-Dovekie CPL w0=-0.82, wa=-0.64]: k=0.005(fs8:0.0075%,Phi:0.0102%), k=0.02(L~100 fs8:0.0005%,Phi:0.0006%), k=0.10(RSD fs8:0.0000%)
+    PPF vs smooth [BAO+CMB CPL     w0=-0.45, wa=-1.63]: k=0.005(fs8:0.0115%,Phi:0.0172%), k=0.02(fs8:0.0007%,Phi:0.0010%), k=0.10(RSD fs8:0.0000%)
+    PPF vs smooth [DES-Dovekie CPL w0=-0.82, wa=-0.64]: k=0.005(fs8:0.0075%,Phi:0.0102%), k=0.02(fs8:0.0005%,Phi:0.0006%), k=0.10(RSD fs8:0.0000%)
     Self-consistent CMB tau->omega_m closure (19-bin AP19): tau=0.051 -> wm=0.14296 (SPA pub 0.14332), tau=0.110 -> wm=0.14013 (High-tau pub 0.13960)
     Self-consistent CMB tau->omega_m closure (true LL wbc): tau=0.051 -> wm=0.14250, tau=0.110 -> wm=0.13969
   --- 7b. Coherent-tau Joint Optimization Directly Against Official Lensing Bandpowers ---
@@ -160,12 +160,12 @@ DESY5        |      ---      ---   -15.60   -15.66   -15.66   -19.44   -25.71 | 
       +Union3     : WEC= -8.17, CPL=-15.58 | JOINT GAP=+7.41
       +DESY5      : WEC=-13.62, CPL=-19.71 | JOINT GAP=+6.09
     [+free dmB + ACT+Planck PR4 baseline (19 bins, sig_tau=0.006)]
-      DES-Dovekie (+free dmB + AP19): WEC= -0.14, CPL= -4.98 | JOINT GAP=+4.84
+      DES-Dovekie (+free dmB + AP19): WEC= -0.15, CPL= -4.98 | JOINT GAP=+4.83
       DESY5       (+free dmB + AP19): WEC= -1.58, CPL= -6.63 | JOINT GAP=+5.05
     [Grid refinement check: M=22 vs nested M=65 on AP19, sig_tau=0.006]
-      +None       : M=22 Gap=+10.0639, M=65 Gap=+10.0626 (diff=-0.00128)
+      +None       : M=22 Gap=+10.0626, M=65 Gap=+10.0626 (diff=+0.00000)
       +Pantheon+  : M=22 Gap=+3.1599, M=65 Gap=+3.1599 (diff=+0.00000)
-      +DES-Dovekie: M=22 Gap=+4.7209, M=65 Gap=+4.7181 (diff=-0.00279)
+      +DES-Dovekie: M=22 Gap=+4.7209, M=65 Gap=+4.6836 (diff=-0.03725)
     [+ACT+Planck PR4 baseline (19 bins, sig_tau=0.006, true Lemos-Lewis wbc=0.141436)]
       +None       : WEC= -0.16, CPL= -9.01 | JOINT GAP=+8.84
       +Pantheon+  : WEC= -6.42, CPL= -8.63 | JOINT GAP=+2.21
@@ -180,5 +180,5 @@ DESY5        |      ---      ---   -15.60   -15.66   -15.66   -19.44   -25.71 | 
       +DESY5      : WEC=-15.21, CPL=-18.34 | JOINT GAP=+3.14
 
 ==============================================================================================
-ALL VERIFICATION ASSERTIONS PASSED CLEANLY in 179.1s!
+ALL VERIFICATION ASSERTIONS PASSED CLEANLY in 105.5s!
 ==============================================================================================

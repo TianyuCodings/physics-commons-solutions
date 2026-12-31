@@ -3,7 +3,7 @@
 Production M=48 (N=144..192) & Finite-Size / Equilibration-Invariance Benchmark Generator
 for PC-004476 (PC-4476).
 
-Generates `/workspace/submission/PC-004476/m48_benchmark_data.json`, containing raw per-replica
+Generates `m48_benchmark_data.json` (in the same directory by default, or at `--out`), containing raw per-replica
 trajectories' summary observables and full correlator curves for:
   Part A: M=48 supercooled dynamics & #7575 bond-rescaling ablations across all 4 models (R=8 replicas).
   Part B: Explicit 1x vs 4x equilibration-length stationarity verification at the deepest claimed
@@ -12,8 +12,9 @@ trajectories' summary observables and full correlator curves for:
   Part C: M=48 independent hot-start (T=3.5) vs cold-start (T=0.85..0.90) replica convergence
           (8+8 independent replicas, t_run=360 MD units) across all 4 models.
 
-Uses Numba JIT neighbor-list acceleration when available (verified to <1e-11 against the pure-NumPy
-BatchedMolecularSim engine in verify.py at startup); pass --pure-numpy to force pure-NumPy execution.
+Uses Numba JIT neighbor-list acceleration when available (falling back automatically to pure Python
+if Numba is absent); forces, potential energies, and pressures agree with the pure-NumPy
+`BatchedMolecularSim` engine in `verify.py` to <1e-11 across all four models.
 """
 import os
 for _v in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS", "NUMBA_NUM_THREADS"):
@@ -483,13 +484,15 @@ def run_eq_prod_nl(pos, vel, sig, mol_atoms, atom_mol, atom_slot, sig_tpl, bonds
                 elif model_id == 2:
                     ok = try_perm_nl(pos, sig, mol_atoms, atom_mol, atom_slot, m, A4[np.random.randint(0, 11)], sig_tpl, bonds, angles, k_th, th0, L, beta, nb_idx, nb_cnt)
                     ac += 1 if ok else 0; at += 1
-                elif model_id == 3:
+                elif model_id == 3:  # ring_c4: 1=D4 (all 7 non-id), 2=RevGenD4 (rev. {tau0,tau1}), 4=LiftD4 (lifted {tau0,tau1})
                     if aid == 4:
                         if np.random.random() < 0.05: lift_dr[m] = 1 if np.random.random() < 0.5 else -1
                         ut0 = (lift_ph[m] == 0 and lift_dr[m] == 1) or (lift_ph[m] == 1 and lift_dr[m] == -1)
                         ok = try_perm_nl(pos, sig, mol_atoms, atom_mol, atom_slot, m, D4_T0 if ut0 else D4_T1, sig_tpl, bonds, angles, k_th, th0, L, beta, nb_idx, nb_cnt)
                         if ok: lift_ph[m] = 1 - lift_ph[m]
                         else: lift_dr[m] = -lift_dr[m]
+                    elif aid == 2:
+                        ok = try_perm_nl(pos, sig, mol_atoms, atom_mol, atom_slot, m, D4_T0 if np.random.random() < 0.5 else D4_T1, sig_tpl, bonds, angles, k_th, th0, L, beta, nb_idx, nb_cnt)
                     else:
                         ok = try_perm_nl(pos, sig, mol_atoms, atom_mol, atom_slot, m, D4[np.random.randint(0, 7)], sig_tpl, bonds, angles, k_th, th0, L, beta, nb_idx, nb_cnt)
                     ac += 1 if ok else 0; at += 1
@@ -821,12 +824,16 @@ def warmup_jit():
     _ = worker_eq_prod(('warm', 'otp_open', 24, 'LiftS3', 4, 4, 2.2, 4, 8, 4, 1))
     _ = worker_eq_prod(('warm', 'otp_open', 24, 'AutAC_7575', 1, 4, 2.2, 4, 8, 4, 2))
     _ = worker_eq_prod(('warm', 'hetero_4mer', 20, 'Kink+DB', 3, 3, 2.6, 4, 8, 4, 3))
+    _ = worker_eq_prod(('warm', 'ring_c4', 20, 'RevGenD4', 2, 4, 2.2, 4, 8, 4, 5))
     _ = worker_hvc(('otp_open', 24, 1.4, 0.9, True, True, 8, 4, 4))
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--out", default="/workspace/submission/PC-004476/m48_benchmark_data.json")
-    ap.add_argument("--workers", type=int, default=min(32, os.cpu_count() or 1))
+    default_out = os.path.join(os.path.dirname(os.path.abspath(__file__)), "m48_benchmark_data.json")
+    ap.add_argument("--out", default=default_out)
+    ap.add_argument("--workers", type=int, default=min(10, os.cpu_count() or 1))
+    ap.add_argument("--merge-base", default=None,
+                    help="Optional base JSON to merge missing jobs into without recomputing identical deterministic seeds.")
     args = ap.parse_args()
 
     t_all = time.time()
@@ -916,6 +923,18 @@ def main():
             for _ in range(8):
                 eq_jobs.append(('partB_4xeq_amorph', mname, 48, f"{tag}_{lbl}", aid, aid, T, eqb, prb, se, s_extra)); s_extra += 1
 
+    # Reversible 2-generator D4 control on ring_c4 (RevGenD4: uniform over exact same {tau0, tau1} as LiftD4)
+    # Uses dedicated seed block so all existing deterministic seeds stay bit-for-bit identical.
+    s_revgen = 95000
+    for T, eqb, prb, se in [
+        (1.58, 2500,  8000, 25),
+        (1.35, 4500, 14000, 35),
+        (1.20, 6000, 18000, 45),
+        (1.12, 7000, 20000, 50),
+    ]:
+        for _ in range(8):
+            eq_jobs.append(('partA_m48', 'ring_c4', 48, 'RevGenD4', 2, 4, T, eqb, prb, se, s_revgen)); s_revgen += 1
+
     # -------------------------------------------------------------------------
     # PART B2: Negative-control audit of old M=20 under-equilibrated runs (450 vs 1800)
     #          and M=20 vs M=48 finite-size ordering check on hetero_4mer (T=1.40)
@@ -939,23 +958,60 @@ def main():
                 for _ in range(8):
                     hvc_jobs.append((mname, 48, Tt, Tc, is_cold, use_nl, 10000, 50, s)); s += 1
 
+    base_eq_res = []
+    base_hvc_res = []
+    base_meta = {}
+    if args.merge_base:
+        with open(args.merge_base) as fp:
+            bdata = json.load(fp)
+        base_eq_res = bdata['eq_records']
+        base_hvc_res = bdata['hvc_records']
+        base_meta = bdata.get('meta', {})
+        have_eq = {}
+        for r in base_eq_res:
+            key = (r['group'], r['model'], r['M'], r['tag'], round(float(r['T']), 6), r['eq_blks'], r['prod_blks'])
+            have_eq[key] = have_eq.get(key, 0) + 1
+        needed_eq = []
+        used = {}
+        for j in eq_jobs:
+            key = (j[0], j[1], j[2], j[3], round(float(j[6]), 6), j[7], j[8])
+            cnt = used.get(key, 0)
+            if cnt < have_eq.get(key, 0):
+                used[key] = cnt + 1
+            else:
+                needed_eq.append(j)
+        eq_jobs = needed_eq
+        if len(base_hvc_res) == len(hvc_jobs):
+            hvc_jobs = []
+        print(f"Merge mode from {args.merge_base}: keeping {len(base_eq_res)} eq + {len(base_hvc_res)} hvc records; running {len(eq_jobs)} new eq + {len(hvc_jobs)} new hvc jobs.")
+
     # Sort eq_jobs longest-first (LPT) for optimal load balance
     eq_jobs.sort(key=lambda j: -(j[2] * (j[7] + j[8])))
 
     ctx = multiprocessing.get_context("fork")
-    print(f"Launching {len(eq_jobs)} Part A+B jobs on {args.workers} workers...")
-    t0 = time.time()
-    with ProcessPoolExecutor(max_workers=args.workers, mp_context=ctx) as ex:
-        eq_res = list(ex.map(worker_eq_prod, eq_jobs))
-    t_eq = time.time() - t0
-    print(f"Part A+B finished in {t_eq:.1f}s.")
+    t_eq = float(base_meta.get('wall_seconds_partAB', 0.0))
+    eq_res = list(base_eq_res)
+    if eq_jobs:
+        print(f"Launching {len(eq_jobs)} Part A+B jobs on {args.workers} workers...")
+        t0 = time.time()
+        with ProcessPoolExecutor(max_workers=args.workers, mp_context=ctx) as ex:
+            new_eq = list(ex.map(worker_eq_prod, eq_jobs))
+        dt_eq = time.time() - t0
+        t_eq = dt_eq if not args.merge_base else round(t_eq + dt_eq, 2)
+        eq_res.extend(new_eq)
+        print(f"Part A+B finished in {dt_eq:.1f}s.")
 
-    print(f"Launching {len(hvc_jobs)} Part C (8+8 hot-vs-cold) jobs on {args.workers} workers...")
-    t1 = time.time()
-    with ProcessPoolExecutor(max_workers=args.workers, mp_context=ctx) as ex:
-        hvc_res = list(ex.map(worker_hvc, hvc_jobs))
-    t_hvc = time.time() - t1
-    print(f"Part C finished in {t_hvc:.1f}s.")
+    t_hvc = float(base_meta.get('wall_seconds_partC', 0.0))
+    hvc_res = list(base_hvc_res)
+    if hvc_jobs:
+        print(f"Launching {len(hvc_jobs)} Part C (8+8 hot-vs-cold) jobs on {args.workers} workers...")
+        t1 = time.time()
+        with ProcessPoolExecutor(max_workers=args.workers, mp_context=ctx) as ex:
+            new_hvc = list(ex.map(worker_hvc, hvc_jobs))
+        dt_hvc = time.time() - t1
+        t_hvc = dt_hvc if not args.merge_base else round(t_hvc + dt_hvc, 2)
+        hvc_res.extend(new_hvc)
+        print(f"Part C finished in {dt_hvc:.1f}s.")
 
     payload = dict(
         meta=dict(

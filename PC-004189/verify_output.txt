@@ -1,133 +1,161 @@
-==========================================================================================
-SECTION 1: PERTURBATIVE K_{I,Re} vs K_{I,Im} AUDIT & ATLAS 2-CAT FISHER DECOMPOSITION
-==========================================================================================
+==============================================================================================
+SECTION 1: PERTURBATIVE K_{I,Re} vs K_{I,Im} AUDIT & CMS/ATLAS/BARGIELA AMPLITUDE AUDIT
+==============================================================================================
   K_I,Im (13 TeV, 2606.05309 Tab 1)     = 1.6389 (ATLAS K_I=1.64; (1.64-1)/1.64 = 39.02%)
-  K_I,Im (13.6 TeV, 2606.05309 Tab 1)   = 1.6494; Bargiela Eq.(17)-(18) = 1.6806
+  K_I,Im (13.6 TeV, 2606.05309 Tab 1)   = 1.6494; Bargiela Eqs.(20)-(22) = 1.6806
   K_I,Re (central mu=m/2, 1st-mom Tab2) = 0.8835; Gaussian-fit Tab1 = 0.8829
   K_I,Re (Fig 5 SB_smeared_Re midpoint) = 0.8584 (NNLOsv scale unc = +-11.7%)
-  K_I,Re^(gg) (pure gg, r_qg=0.25)      = 0.9126
-  Bargiela r_c: NNLOsv'/NNLO = 0.02054, NLO/NNLO = 0.02316, NLO/NLO = 0.02878
-  ATLAS I_Re inflation ratio R_ATLAS    = 1.8562 (r_qg=0.10: 1.8951; r_qg=0.25: 2.0977)
-  CMS   I_Re rescaling ratio R_CMS      = 1.1318 (r_qg=0.10: 1.1075; template r_eff/r_B=1.4007)
+  Bargiela Fig. 3 (unsmeared fb/MeV) gg/(gg+LO qg): NLOsv=1.2981 (r_qg=23.0%, K_I,Re^(gg)=0.9103); exact NLO=1.3255 (r_qg=24.6%)
+  Bargiela r_c: NNLOsv'=0.02054, NLO/NNLO=0.02316, pure-gg NLO/NNLO=0.03007, pure-gg NNLOsv=0.02737
+  CMS Fig. 1 NLO r_eff = 0.02877 (range 0.02801..0.03038, Int S=70.37 fb, Int I=-0.723 fb)
+  Reconciled Amplitude Scheme A (CMS-matched NNLOsv): r_c^A = 0.02542 (range 0.02475..0.02684), R_CMS^A = 1.1318
+  Reconciled Amplitude Scheme B (Bargiela NNLOsv'):   r_c^B = 0.02054, R_CMS^B = 1.4007 (range 1.3637..1.4791)
+  ATLAS I_Re inflation ratio R_ATLAS = 1.8562 (r_qg=0.10: 1.9006; r_qg=0.23: 2.0721)
   ATLAS fig_01 pT < 30 GeV : N_S=2952.5, N_I=-32.26 (-1.09%), max|I_Re|/S_pk=2.61%, dm_mom=-116.9 MeV, dm_lsq=-91.3 MeV
   ATLAS fig_01 pT >= 30 GeV: N_S=2462.0, N_I=-25.70 (-1.04%), max|I_Re|/S_pk=2.06%, dm_mom=-92.7 MeV, dm_lsq=-64.8 MeV
   ATLAS fig_01 Inclusive   : N_S=5414.4, N_I=-57.96 (-1.07%), max|I_Re|/S_pk=2.33%, dm_mom=-105.9 MeV, dm_lsq=-78.5 MeV
   ATLAS fig_01 rescaled by 1/R_ATLAS (0.5387): dm_mom=-57.0 MeV (Bargiela NNLOsv': -58.0), dm_lsq=-42.3 MeV (Bargiela NNLOsv': -39.4)
 
   ATLAS 2-cat Hilbert & Poisson Fisher verification (Z_S = 14.01, lo=10.04, hi=9.77):
-    ATLAS Hilbert r_c: pub=0.03981 (pT<30: 0.04472, pT>=30: 0.03417) => NNLOsv=0.02145 (Bargiela: 0.02054)
-    Stat only (mH fixed):       sig(lam) = 2.035 (ATLAS fig_03 Exp Stat only: 1.891; NNLOsv: 3.777 vs 3.510)
-    + ext mH (0.18 GeV):        sig(lam) = 2.603
-    + ext mH + PES (0.10 GeV):  sig(lam) = 2.701 (ATLAS fig_03 Exp Fix theory: 2.494; NNLOsv: 5.014 vs 4.629)
-    Floating mH (no ext mH):    sig(lam) = 3.602 (NNLOsv: 6.686; ratio to ext mH+PES = 1.3334)
-    I_Re-only vs I_Im-only (Fix theory): sig_Re=2.724, sig_Im=155.4 => I_Re Fisher share = 98.37% (Stat: 98.91%)
-    Exact NNLOsv split scaling (w_Re=1/R_ATLAS, w_Im=1): sig ratio = 1.8544 vs 1/w_Re = 1.8562
+    ATLAS Hilbert r_c: pub=0.03981 (pT<30: 0.04472, pT>=30: 0.03417, ratio=1.3089) => NNLOsv=0.02145 (Bargiela: 0.02054)
+    Stat only (mH fixed):       sig(lam) = 2.035 (fig_03: 1.891; NNLOsv: 3.777 vs 3.510)
+    + ext mH + PES (0.10 GeV):  sig(lam) = 2.701 (fig_03: 2.494; NNLOsv: 5.014 vs 4.629)
+    Floating mH (no ext mH):    sig(lam) = 3.602 (ratio to ext mH+PES = 1.3334)
+    I_Re-only vs I_Im-only:     sig_Re=2.724, sig_Im=155.4 => I_Re Fisher share = 98.37% (Stat: 98.91%)
+    Exact NNLOsv split scaling (w_Re=1/R_ATLAS, w_Im=1): sig ratio = 1.8544 vs R_ATLAS = 1.8562
 
-==========================================================================================
-SECTION 2: ATLAS fig_03 & CMS Fig. 4 FULL AUDIT (RESOLVING REVIEWER REQUEST #1)
-==========================================================================================
+==============================================================================================
+SECTION 2: ATLAS fig_03 & CMS Fig. 4 AUDIT + RECONCILED NNLOsv COMBINATION (REQ #2)
+==============================================================================================
   [PASS] Published ATLAS fig_03 benchmark (asymp): Obs=319.0 (fig_03: 319.4), Exp=249.4 (fig_03: 249.8) MeV
   [PASS] ATLAS published NNLOsv stat/syst split: sig_stat=3.510, sig_exp_syst=3.018, sig_fix=4.629
 
   [PASS] CMS Fig. 4 ALL 5 expected bands (Bounded FC lam>=0, dI=7%, GH_SM=4.10 MeV):
-    sig_fix=2.429 (exact 138 MeV match -> 137.7 MeV): chi2_med=12.71/9 (p=0.18), RMS(med/m1/p1/m2)=0.0175/0.0163/0.0268/0.0067
+    sig_fix=2.429 (138 MeV match -> 137.7 MeV): chi2_med=12.71/9 (p=0.18), RMS(med/m1/p1/m2)=0.0175/0.0163/0.0268/0.0067
     sig_fix=2.340 (10-pt chi2 min): chi2_med=6.28/9 (p=0.71), RMS_med=0.0148
 
   CMS Fig. 4 OBSERVED inversion & tension with text lambda = -3.6 +2.5/-2.4:
-    Note: CMS Fig. 4 observed MC error bars eo = 0.0526..0.0071 (~2x expected ee = 0.0222..0.0056; N_eff~300 vs 1000)
-    Inverted q_obs(lam) at lam=0.5..6.0: 0.09, 0.10, 0.34, 0.55, 0.88, 1.35, 2.36, 3.51, 4.40, 5.39
     Direct fit q_obs = 0.1588*lam^2 + (-0.0001)*lam (sig_obs=2.509, lam_hat=+0.000): chi2=9.30/8 (p=0.32)
-    Zero-param Fig. 4 boundary (lam=0, sig=2.429): chi2=11.22/10 (p=0.34), RMS=0.0434, NLO 95% CL=94.6 MeV (paper: 92)
-    Unconstrained Gaussian (lam=-3.6, sig=2.429):  chi2=689.9/10, RMS=0.3377, NLO 95% CL=16.5 MeV (5.6x below 92 MeV!)
-    [MATH CHECK] Bimodal discrete-profiling envelope (c=1.60): global min=-3.60+-2.45, switch at lam=-0.47<0, q_obs(lam>=0)=lam^2/2.51^2
-    => Because CMS's full NLL scan / Combine workspace is unpublished (HEPData 172454 returns 404), CMS & combined OBS limits are UNRESOLVED.
+    Fixed-sigma Fig. 4 boundary (lam=0, sig=2.429): chi2=11.22/10 (p=0.34), RMS=0.0434, NLO 95% CL=94.6 MeV
+    Unconstrained Gaussian (lam=-3.6, sig=2.429):   chi2=689.9/10, RMS=0.3377, NLO 95% CL=16.5 MeV (5.6x below 92 MeV)
+    [MATH CHECK] Bimodal discrete-profiling envelope (c=1.60): switch at lam=-0.47<0 => CMS & comb OBS limits remain UNRESOLVED.
 
-  Consistent NNLOsv fixed-theory sufficient statistics (K_I,Re = 0.8835, GH_SM = 4.1 MeV):
-    ATLAS (ext mH):    sig_exp = 4.629, obs = +3.224 +- 4.455 (GH_hat = 42.6 MeV)
-    CMS (float mH):    sig_exp = 2.749 (weights: ATLAS 26.1%, CMS 73.9%)
-    ATLAS+CMS Exp:     sig_comb_exp = 2.364
+  Reconciled NNLOsv fixed-theory sufficient statistics (GH_SM = 4.1 MeV):
+    ATLAS (ext mH, r_c=0.02145):   sig_exp = 4.629, obs = +3.224 +- 4.455
+    Scheme A (CMS r_c=0.02542):    sig_CMS = 2.749, sig_comb_exp = 2.364 (weights: ATLAS 26.1%, CMS 73.9%)
+    Scheme B (Bargiela r_c=0.02054): sig_CMS = 3.402, sig_comb_exp = 2.742 (weights: ATLAS 35.1%, CMS 64.9%)
 
-  Dataset / Reconstruction         |   dI |   FC 95% Obs (Exp) [MeV] |   Asymp 95% Obs (Exp)
-  --------------------------------------------------------------------------------------------
-  ATLAS NNLOsv (resolved)          |   0% |   587.8 (  414.9)        |   586.0 (  416.0)
-  CMS   NNLOsv (Exp / Fig4-obs)    |   0% |   119.5 (  166.9)        |   119.0 (  167.3)
-  CMS   NNLOsv (Text lam=-3.6)     |   0% |    20.8 (  166.9)        |    29.5 (  167.3)
-  ATLAS+CMS (Exp / Fig4-obs)       |   0% |   123.3 (  129.7)        |   122.9 (  130.1)
-  ATLAS+CMS (Text lam=-3.6)        |   0% |    31.7 (  129.7)        |    36.1 (  130.1)
-  ATLAS NNLOsv (resolved)          |  12% |   629.3 (  433.3)        |   630.2 (  441.6)
-  CMS   NNLOsv (Exp / Fig4-obs)    |  12% |   125.0 (  175.1)        |   125.6 (  178.3)
-  CMS   NNLOsv (Text lam=-3.6)     |  12% |    21.8 (  175.1)        |    30.5 (  178.3)
-  ATLAS+CMS (Exp / Fig4-obs)       |  12% |   130.9 (  136.4)        |   131.0 (  138.8)
-  ATLAS+CMS (Text lam=-3.6)        |  12% |    33.2 (  136.4)        |    37.5 (  138.8)
-  ATLAS NNLOsv (resolved)          |  20% |   703.5 (  470.2)        |   708.8 (  487.3)
-  CMS   NNLOsv (Exp / Fig4-obs)    |  20% |   136.5 (  190.5)        |   137.4 (  197.9)
-  CMS   NNLOsv (Text lam=-3.6)     |  20% |    23.6 (  190.5)        |    32.3 (  197.9)
-  ATLAS+CMS (Exp / Fig4-obs)       |  20% |   144.5 (  148.6)        |   145.5 (  154.4)
-  ATLAS+CMS (Text lam=-3.6)        |  20% |    35.9 (  148.6)        |    40.1 (  154.4)
-  ATLAS NNLOsv (resolved)          |  30% |   855.9 (  545.6)        |   866.6 (  579.2)
-  CMS   NNLOsv (Exp / Fig4-obs)    |  30% |   158.8 (  222.5)        |   161.2 (  237.2)
-  CMS   NNLOsv (Text lam=-3.6)     |  30% |    27.5 (  222.5)        |    36.1 (  237.2)
-  ATLAS+CMS (Exp / Fig4-obs)       |  30% |   172.2 (  173.9)        |   174.6 (  185.8)
-  ATLAS+CMS (Text lam=-3.6)        |  30% |    41.2 (  173.9)        |    45.2 (  185.8)
-  [Check Fig.4 free sig_obs=2.509 at dI=20%]: CMS obs FC=145.5 MeV, ATLAS+CMS obs FC=152.6 MeV
+  Dataset / Scheme                       |   dI |   FC 95% Obs (Exp) [MeV] |   Asymp 95% Obs (Exp)
+  ------------------------------------------------------------------------------------------------
+  ATLAS NNLOsv (resolved)                |   0% |   587.8 (  414.9)        |   586.0 (  416.0)
+  CMS   Sch A (r=0.0254, Fig4-obs)       |   0% |   119.5 (  166.9)        |   119.0 (  167.3)
+  CMS   Sch A (r=0.0254, Text -3.6)      |   0% |    20.8 (  166.9)        |    29.5 (  167.3)
+  CMS   Sch B (r=0.0205, Fig4-obs)       |   0% |   183.0 (  240.5)        |   182.3 (  241.1)
+  CMS   Sch B (r=0.0205, Text -3.6)      |   0% |    31.8 (  240.5)        |    45.1 (  241.1)
+  ATLAS+CMS Sch A (Exp / Fig4-obs)       |   0% |   123.3 (  129.7)        |   122.9 (  130.1)
+  ATLAS+CMS Sch A (Text -3.6)            |   0% |    31.7 (  129.7)        |    36.1 (  130.1)
+  ATLAS+CMS Sch B (Exp / Fig4-obs)       |   0% |   173.1 (  166.1)        |   172.6 (  166.5)
+  ATLAS+CMS Sch B (Text -3.6)            |   0% |    50.5 (  166.1)        |    55.1 (  166.5)
+  ATLAS NNLOsv (resolved)                |  12% |   629.3 (  433.3)        |   630.2 (  441.6)
+  CMS   Sch A (r=0.0254, Fig4-obs)       |  12% |   125.0 (  175.1)        |   125.6 (  178.3)
+  CMS   Sch A (r=0.0254, Text -3.6)      |  12% |    21.8 (  175.1)        |    30.5 (  178.3)
+  CMS   Sch B (r=0.0205, Fig4-obs)       |  12% |   191.4 (  251.5)        |   192.4 (  256.4)
+  CMS   Sch B (r=0.0205, Text -3.6)      |  12% |    33.4 (  251.5)        |    46.7 (  256.4)
+  ATLAS+CMS Sch A (Exp / Fig4-obs)       |  12% |   130.9 (  136.4)        |   131.0 (  138.8)
+  ATLAS+CMS Sch A (Text -3.6)            |  12% |    33.2 (  136.4)        |    37.5 (  138.8)
+  ATLAS+CMS Sch B (Exp / Fig4-obs)       |  12% |   183.9 (  174.2)        |   184.2 (  177.4)
+  ATLAS+CMS Sch B (Text -3.6)            |  12% |    52.8 (  174.2)        |    57.4 (  177.4)
+  ATLAS NNLOsv (resolved)                |  20% |   703.5 (  470.2)        |   708.8 (  487.3)
+  CMS   Sch A (r=0.0254, Fig4-obs)       |  20% |   136.5 (  190.5)        |   137.4 (  197.9)
+  CMS   Sch A (r=0.0254, Text -3.6)      |  20% |    23.6 (  190.5)        |    32.3 (  197.9)
+  CMS   Sch B (r=0.0205, Fig4-obs)       |  20% |   208.9 (  273.5)        |   210.5 (  283.8)
+  CMS   Sch B (r=0.0205, Text -3.6)      |  20% |    36.1 (  273.5)        |    49.5 (  283.8)
+  ATLAS+CMS Sch A (Exp / Fig4-obs)       |  20% |   144.5 (  148.6)        |   145.5 (  154.4)
+  ATLAS+CMS Sch A (Text -3.6)            |  20% |    35.9 (  148.6)        |    40.1 (  154.4)
+  ATLAS+CMS Sch B (Exp / Fig4-obs)       |  20% |   203.9 (  189.6)        |   205.0 (  196.9)
+  ATLAS+CMS Sch B (Text -3.6)            |  20% |    56.9 (  189.6)        |    61.5 (  196.9)
+  ATLAS NNLOsv (resolved)                |  30% |   855.9 (  545.6)        |   866.6 (  579.2)
+  CMS   Sch A (r=0.0254, Fig4-obs)       |  30% |   158.8 (  222.5)        |   161.2 (  237.2)
+  CMS   Sch A (r=0.0254, Text -3.6)      |  30% |    27.5 (  222.5)        |    36.1 (  237.2)
+  CMS   Sch B (r=0.0205, Fig4-obs)       |  30% |   243.1 (  318.3)        |   246.9 (  338.9)
+  CMS   Sch B (r=0.0205, Text -3.6)      |  30% |    42.3 (  318.3)        |    55.2 (  338.9)
+  ATLAS+CMS Sch A (Exp / Fig4-obs)       |  30% |   172.2 (  173.9)        |   174.6 (  185.8)
+  ATLAS+CMS Sch A (Text -3.6)            |  30% |    41.2 (  173.9)        |    45.2 (  185.8)
+  ATLAS+CMS Sch B (Exp / Fig4-obs)       |  30% |   243.5 (  221.5)        |   246.9 (  236.1)
+  ATLAS+CMS Sch B (Text -3.6)            |  30% |    64.8 (  221.5)        |    69.7 (  236.1)
+  [Check Fig.4 free sig_obs=2.509 at dI=20%]:
+    Scheme A: CMS obs FC=145.5 MeV, Comb obs FC=152.6 MeV
+    Scheme B: CMS obs FC=222.9 MeV, Comb obs FC=214.3 MeV
 
-  Sensitivity of RESOLVED Expected ATLAS+CMS NNLOsv Limit to K_I,Re / template scheme (dI=20%):
-    Tables 1-2 central (K_I,Re=0.8835)    : sig_comb_exp=2.364 => FC Exp=148.6 MeV, Asymp Exp=154.4 MeV
-    Fig 5 midpoint (K_I,Re=0.8584)        : sig_comb_exp=2.433 => FC Exp=155.7 MeV, Asymp Exp=161.8 MeV
-    Pure gg K_I,Re=0.9126 + r_qg=0.10     : sig_comb_exp=2.338 => FC Exp=146.1 MeV, Asymp Exp=151.7 MeV
-    CMS 10-pt chi2-min sig_fix=2.340      : sig_comb_exp=2.299 => FC Exp=142.2 MeV, Asymp Exp=147.6 MeV
-    CMS template r_eff/r_B = 1.401        : sig_comb_exp=2.742 => FC Exp=189.6 MeV, Asymp Exp=196.9 MeV
+  Additional expected ATLAS+CMS sensitivity cross-checks (dI=20%):
+    Sch A: CMS K_I,Re=0.8835 (r_CMS=0.0254, r_AT=0.0215)  : s_comb=2.364 => FC=148.6 MeV, Asymp=154.4 MeV
+    Sch A+: Both aligned to r_c=0.02542                   : s_comb=2.248 => FC=137.2 MeV, Asymp=142.4 MeV
+    Sch A: Pure-gg K_I,Re=0.9103 + r_qg=0.10              : s_comb=2.345 => FC=146.6 MeV, Asymp=152.4 MeV
+    Sch A: Fig 5 midpoint K_I,Re=0.8584                   : s_comb=2.433 => FC=155.7 MeV, Asymp=161.8 MeV
+    Sch A: CMS 10-pt chi2-min sig=2.340                   : s_comb=2.299 => FC=142.2 MeV, Asymp=147.6 MeV
+    Sch B: CMS r_eff=0.0280 -> 0.02054 (R_CMS=1.364)      : s_comb=2.694 => FC=184.2 MeV, Asymp=191.3 MeV
+    Sch B: CMS r_eff=0.0288 -> 0.02054 (R_CMS=1.401)      : s_comb=2.742 => FC=189.6 MeV, Asymp=196.9 MeV
+    Sch B+: Both aligned to r_c=0.02054                   : s_comb=2.782 => FC=194.3 MeV, Asymp=201.8 MeV
+    Sch B: CMS r_eff=0.0304 -> 0.02054 (R_CMS=1.479)      : s_comb=2.838 => FC=201.0 MeV, Asymp=208.7 MeV
 
-==========================================================================================
-SECTION 3: HILBERT-DAWSON THEOREMS & DERIVED RUN 2 STAT ERROR (RESOLVING REQUEST #2)
-==========================================================================================
-  [PASS] Gaussian-Hilbert-Dawson identity verified to < 1e-12; rho^2 = 0.6366197724 = 2/pi; flt penalty = 1.658897
+==============================================================================================
+SECTION 3: HILBERT-DAWSON THEOREMS & EXACT 44-CATEGORY FISHER MATRIX (REQ #1 & REQ #2)
+==============================================================================================
+  [PASS] Gaussian-Hilbert-Dawson identity (< 1e-12); rho^2 = 0.6366197724 = 2/pi; flt penalty = 1.658897
   [PASS] Bargiela NNLOsv' r_c = 0.02054; Fig. 5 peak pred = 0.2125 fb/GeV (extracted: 0.2097, +1.33%)
 
-  Finite-window & bkg-polynomial efficiency eta = F_eff / (r_c^2 Z_S^2) [sig=1.5 GeV, slope=0.025/GeV]:
-    +- 5.0 GeV: Fix(d=2)=0.2447, Fix(d=3)=0.0458 | Flt(d=2)=0.0082, Flt(d=3)=0.0004, Flt(d=4)=0.0004
-    +-10.0 GeV: Fix(d=2)=0.5791, Fix(d=3)=0.3303 | Flt(d=2)=0.0836, Flt(d=3)=0.0240, Flt(d=4)=0.0234
-    +-15.0 GeV: Fix(d=2)=0.7123, Fix(d=3)=0.5220 | Flt(d=2)=0.1453, Flt(d=3)=0.0689, Flt(d=4)=0.0669
-    +-25.0 GeV: Fix(d=2)=0.8217, Fix(d=3)=0.7061 | Flt(d=2)=0.2131, Flt(d=3)=0.1448, Flt(d=4)=0.1387
-    +-35.0 GeV: Fix(d=2)=0.8680, Fix(d=3)=0.7920 | Flt(d=2)=0.2471, Flt(d=3)=0.1945, Flt(d=4)=0.1840
-    +-60.0 GeV: Fix(d=2)=0.9135, Fix(d=3)=0.8858 | Flt(d=2)=0.2837, Flt(d=3)=0.2613, Flt(d=4)=0.2416
+  Derived single-category window & bkg-polynomial efficiencies [eta_flt (eta_wing = eta_flt/(1-2/pi))]:
+    Sym +-5 GeV  [120, 130], sig=1.5   | d=2: eta_flt=0.0082 (eta_wing=0.0227) | d=3: eta_flt=0.0004 (eta_wing=0.0011)
+    Sym +-15 GeV [110, 140], sig=1.5   | d=2: eta_flt=0.1453 (eta_wing=0.3999) | d=3: eta_flt=0.0689 (eta_wing=0.1897)
+    Sym +-25 GeV [100, 150], sig=1.5   | d=2: eta_flt=0.2131 (eta_wing=0.5866) | d=3: eta_flt=0.1448 (eta_wing=0.3985)
+    Sym +-35 GeV [ 90, 160], sig=1.5   | d=2: eta_flt=0.2471 (eta_wing=0.6800) | d=3: eta_flt=0.1945 (eta_wing=0.5352)
+    ATLAS actual [105, 160], sig=1.7   | d=2: eta_flt=0.1933 (eta_wing=0.5319) | d=3: eta_flt=0.1458 (eta_wing=0.4014)
+    CMS actual   [100, 180], sig=1.5   | d=2: eta_flt=0.2379 (eta_wing=0.6548) | d=3: eta_flt=0.2150 (eta_wing=0.5915)
+    CMS actual   [100, 180], sig=1.9   | d=2: eta_flt=0.2104 (eta_wing=0.5789) | d=3: eta_flt=0.1849 (eta_wing=0.5089)
+    CMS actual   [100, 180], sig=2.1   | d=2: eta_flt=0.1974 (eta_wing=0.5433) | d=3: eta_flt=0.1713 (eta_wing=0.4713)
 
-  First-principles Run 2 derivation from CMS HIG-19-015 Tables 4 & 6 (138 fb^-1):
-    Z_S(ggH, 30 cats) = 15.00, Z_S(all ggH+VBF+VH-had) = 18.28 (1/Z=0.055 vs HIG-19-015 mu_inc stat 0.058)
-    Stat mass precision sigma(m_H) = 136.6 MeV (compare CMS Run 2 H->yy m_H stat = 100 MeV in 2606.05897)
-    [Derived Anchor A1] Exact fixed-mH Hilbert floor (Bargiela r_c=0.02054):   sig_CR(lam)   = 3.246
-    [Derived Anchor A2] Floating-mH 6-grp + VBF Fisher (eta_wing=0.88):        sig_stat(lam) = 4.174 (at W=+-35 GeV d=2: 4.450)
-    [Published ATLAS]   Exact fig_03 fixed-mH stat-only (NNLOsv, 140.1 fb^-1): sig_stat(lam) = 3.510 (exp syst = 3.018)
-    [CMS Ceiling B]     CMS Fig. 4 total fix-theory NNLOsv (stat+exp syst):    sig_fix(lam)  = 2.749 (stat/syst split unpublished)
-    Lineshape vs peak-shift-only Gamma_95 gain: 0J+1J 5-pT-bin = 4.14x (wing 75.8%, CMS: 650/138 = 4.71x); with VBF anchor = 2.12x
+  44-cat CMS HIG-19-015 (Tables 3 & 5) Poisson Fisher on [100, 180] GeV (Z_S^ggH=15.00, Z_S^all=18.28, sig_mH=136.6 MeV):
+    [Reconciliation check] Scheme A (r_c=0.02542): fixed-mH Hilbert floor = 2.623 < CMS total 2.749
+    [Reconciliation check] Scheme B (r_c=0.02054): fixed-mH Hilbert floor = 3.246 < CMS total 3.402
 
-==========================================================================================
-SECTION 4: SELF-CONSISTENT CRAMER-RAO / FISHER PROJECTIONS & LUMINOSITY THRESHOLDS
-==========================================================================================
-  Scenario                                                   | sig_add |   dI |   68% CL [MeV] |    95% CL [MeV] | Z(GH>0)
+  Sourced r_rel Profile (yield-mean norm)      | A: no-bkg |  A: d=2 |  A: d=3 | B: no-bkg |  B: d=2 |  B: d=3 | 0J+1J (all44)
   -----------------------------------------------------------------------------------------------------------------------
-  Run 2 ATLAS+CMS actual (140+138 fb^-1, NNLOsv)             |   2.364 |  20% | [ 0.00, 49.02] | [ 0.00, 154.4] |   0.42s
-  Run 2+3 Comb (2x450 fb^-1, 13.6 TeV) [Stat, flt-mH]        |   1.595 |   0% | [ 0.00, 27.61] | [ 0.00,  69.8] |   0.63s
-  Run 2+3 Comb (2x450 fb^-1, 13.6 TeV) [Opt: 12%th+0.50exp]  |   1.672 |  12% | [ 0.00, 29.94] | [ 0.00,  80.4] |   0.60s
-  HL-LHC 1-exp (3 ab^-1, 14 TeV) [Stat, flt-mH Fisher]       |   0.844 |   0% | [ 0.10, 13.94] | [ 0.00,  28.9] |   1.18s
-  HL-LHC Comb (6 ab^-1, 14 TeV) [Stat, flt-mH Fisher]        |   0.597 |   0% | [ 0.67, 10.45] | [ 0.00,  19.3] |   1.68s
-  HL-LHC Comb (6 ab^-1, 14 TeV) [Stat, ATLAS-cal fixed-mH]   |   0.506 |   0% | [ 1.00,  9.30] | [ 0.00,  16.3] |   1.98s
-  HL-LHC Comb (6 ab^-1, 14 TeV) [Stat, fixed-mH Hilbert]     |   0.464 |   0% | [ 1.18,  8.79] | [ 0.03,  15.0] |   2.15s
-  HL-LHC Comb (6 ab^-1, 14 TeV) [Stat, CMS-tot envelope]     |   0.393 |   0% | [ 1.51,  7.96] | [ 0.22,  12.9] |   2.54s
-  HL-LHC Comb (6 ab^-1, 14 TeV) [Opt: 7%th + 0.25exp, flt]   |   0.647 |   7% | [ 0.51, 11.26] | [ 0.00,  21.8] |   1.55s
-  HL-LHC Comb (6 ab^-1, 14 TeV) [Real: 15%th + 0.50exp, flt] |   0.779 |  15% | [ 0.20, 13.63] | [ 0.00,  29.9] |   1.28s
-  HL-LHC Comb (6 ab^-1, 14 TeV) [ATLAS Run2-exp-syst floor]  |   2.193 |  20% | [ 0.00, 44.23] | [ 0.00, 136.9] |   0.46s
-  FCC-hh (30 ab^-1, 100 TeV) [Stat, flt-mH Fisher]           |   0.070 |   0% | [ 3.55,  4.69] | [ 3.06,   5.3] |  14.35s
-  FCC-hh (30 ab^-1, 100 TeV) [Stat, fixed-mH Hilbert]        |   0.054 |   0% | [ 3.67,  4.56] | [ 3.28,   5.0] |  18.45s
-  FCC-hh (30 ab^-1, 100 TeV) [Opt: 5%th + 0.10exp, flt]      |   0.122 |   5% | [ 3.11,  5.27] | [ 2.30,   6.6] |   8.20s
-  FCC-hh (30 ab^-1, 100 TeV) [Real: 10%th + 0.20exp, flt]    |   0.212 |  10% | [ 2.46,  6.35] | [ 1.33,   9.2] |   4.72s
+  P1: Uniform (flat r_c)                       |     3.618 |   4.384 |   4.595 |     4.477 |   5.426 |   5.686 |  9.76x (2.67x)
+  P2: Cieri NLO+NLL (1706.07331 Figs 5 & 7)    |     3.231 |   3.776 |   3.926 |     3.998 |   4.673 |   4.858 |  3.92x (1.77x)
+  P3: ATLAS fig_01 Sherpa+CSS (1.309:1:0)      |     3.251 |   3.812 |   3.966 |     4.023 |   4.718 |   4.908 |  5.05x (1.81x)
+  P4: Dixon-Li FO NLO+1L qg (1305.3854 Fig 4)  |     2.664 |   3.038 |   3.144 |     3.296 |   3.760 |   3.892 |  1.65x (1.46x)
+  [Cross-check ATLAS-pT without 2J-zero, d=2]: Sch A = 4.324, Sch B = 5.351
+  [Cross-check ATLAS-pT Z_S^2-RMS norm,  d=2]: Sch A = 3.842, Sch B = 4.755
 
-  Exact 14 TeV Stat-Only Combined Luminosity Thresholds (vs HL-LHC 6 ab^-1):
-    Target                                 | Flt-mH Fisher (4.174) | Fix-mH Hilbert (3.246) | ATLAS-cal (3.510) | CMS-tot env (2.749)
-    Exclude Gamma_H = 0 at 2-sigma         |               8.6 ab^-1 |                5.2 ab^-1 |           6.1 ab^-1 |             3.7 ab^-1
-    Exclude Gamma_H = 0 at 3-sigma         |              19.2 ab^-1 |               11.6 ab^-1 |          13.8 ab^-1 |             8.3 ab^-1
-    +-50% precision on 4.1 MeV (1-sigma)   |              34.2 ab^-1 |               20.7 ab^-1 |          24.5 ab^-1 |            14.8 ab^-1
-    +-20% precision on 4.1 MeV (1-sigma)   |             213.8 ab^-1 |              129.2 ab^-1 |         153.4 ab^-1 |            92.7 ab^-1
+==============================================================================================
+SECTION 4: RECONCILED PROJECTIONS & LUMINOSITY THRESHOLDS (SCHEMES A & B + SOURCED RANGE)
+==============================================================================================
+  Scenario                                               | sig_add (A..B) |          68% CL [MeV] (A | B) |        95% CL [MeV] (A | B) |     Z0 (A..B)
+  -----------------------------------------------------------------------------------------------------------------------------------------------------
+  Run 2 ATLAS+CMS actual [Sch A | Sch B] (dI=20%)        |  2.364.. 2.742 | [0.00,49.02] | [0.00,60.52] | [0.00,154.4] | [0.00,196.9] |  0.42..0.36s
+  Run 2+3 Comb (900 fb^-1) [Stat, ctr Sch A | Sch B]     |  1.457.. 1.803 | [0.00,24.75] | [0.00,32.21] | [0.00, 60.9] | [0.00, 84.3] |  0.69..0.55s
+  Run 2+3 Comb (900 fb^-1) [Opt 12%+0.50, ctr Sch A|B]   |  1.540.. 1.871 | [0.00,27.08] | [0.00,34.54] | [0.00, 71.1] | [0.00, 95.6] |  0.65..0.53s
+  HL-LHC 1-exp (3 ab^-1)   [Stat, ctr Sch A | Sch B]     |  0.771.. 0.954 | [0.22,12.86] | [0.01,15.65] | [0.00, 25.8] | [0.00, 33.8] |  1.30..1.05s
+  HL-LHC Comb  (6 ab^-1)   [Stat, ctr ATLAS-pT Sch A|B]  |  0.545.. 0.675 | [0.85, 9.79] | [0.43,11.50] | [0.00, 17.5] | [0.00, 22.1] |  1.83..1.48s
+  HL-LHC Comb  (6 ab^-1)   [Stat, full d=2 Sch A..B env] |  0.434.. 0.776 | [1.31, 8.44] | [0.21,12.93] | [0.09, 14.1] | [0.00, 26.0] |  2.30..1.29s
+  HL-LHC Comb  (6 ab^-1)   [Stat, fix-mH Hilbert Sch A|B] |  0.375.. 0.464 | [1.60, 7.75] | [1.18, 8.79] | [0.29, 12.3] | [0.03, 15.0] |  2.67..2.15s
+  HL-LHC Comb  (6 ab^-1)   [Stat, CMS-tot ceil Sch A|B]  |  0.393.. 0.486 | [1.51, 7.96] | [1.08, 9.06] | [0.22, 12.9] | [0.01, 15.6] |  2.54..2.06s
+  HL-LHC Comb  (6 ab^-1)   [Stat, ATLAS pub fix-mH]      |          0.506 | [1.00, 9.30]                 | [0.00, 16.3]               |   1.98s
+  HL-LHC Comb  (6 ab^-1)   [Opt 7%+0.25, ctr Sch A|B]    |  0.600.. 0.719 | [0.65,10.63] | [0.32,12.26] | [0.00, 20.1] | [0.00, 24.6] |  1.67..1.39s
+  HL-LHC Comb  (6 ab^-1)   [Opt 7%+0.25, full d=2 env]   |  0.501.. 0.815 | [1.01, 9.37] | [0.14,13.65] | [0.00, 16.7] | [0.00, 28.5] |  2.00..1.23s
+  HL-LHC Comb  (6 ab^-1)   [Real 15%+0.50, ctr Sch A|B]  |  0.740.. 0.840 | [0.28,13.05] | [0.10,14.55] | [0.00, 28.1] | [0.00, 32.6] |  1.35..1.19s
+  HL-LHC Comb  (6 ab^-1)   [Real 15%+0.50, full d=2 env] |  0.662.. 0.923 | [0.46,11.96] | [0.02,15.86] | [0.00, 24.9] | [0.00, 36.6] |  1.51..1.08s
+  HL-LHC Comb  (6 ab^-1)   [ATLAS Run2 exp-syst floor]   |          2.193 | [0.00,44.23]                 | [0.00,136.9]               |   0.46s
+  FCC-hh (30 ab^-1, 100 TeV) [Stat, ctr Sch A | Sch B]   |  0.064.. 0.079 | [3.59, 4.64] | [3.48, 4.77] | [3.14,  5.2] | [2.93,  5.5] | 15.71..12.70s
+  FCC-hh (30 ab^-1, 100 TeV) [Opt 5%+0.10, ctr Sch A|B]  |  0.119.. 0.127 | [3.13, 5.25] | [3.07, 5.32] | [2.34,  6.5] | [2.24,  6.7] |  8.44..7.86s
+  FCC-hh (30 ab^-1, 100 TeV) [Real 10%+0.20, ctr Sch A|B] |  0.210.. 0.215 | [2.47, 6.33] | [2.44, 6.38] | [1.35,  9.2] | [1.30,  9.3] |  4.76..4.65s
+
+  Derived 14 TeV Stat-Only Combined Luminosity Thresholds [ab^-1] (vs HL-LHC 6 ab^-1):
+    Target                               |   Flt ctr (A..B) |   Full d=2 (A..B) |   Fix-mH (A..B) |   CMS-tot (A..B) | ATLAS pub
+    Exclude Gamma_H = 0 at 2-sigma       |    7.1 ..  10.9 |    4.5 ..   14.4 |   3.4 ..   5.2 |    3.7 ..   5.7 |       6.1
+    Exclude Gamma_H = 0 at 3-sigma       |   16.0 ..  24.6 |   10.2 ..   32.5 |   7.6 ..  11.6 |    8.3 ..  12.8 |      13.8
+    +-50% precision on 4.1 MeV (1-sig)   |   28.5 ..  43.7 |   18.1 ..   57.8 |  13.5 ..  20.7 |   14.8 ..  22.7 |      24.5
+    +-20% precision on 4.1 MeV (1-sig)   |  178.3 .. 273.0 |  113.2 ..  361.1 |  84.4 .. 129.2 |   92.7 .. 142.0 |     153.4
 
   Complementary on-shell probes:
     I_Im rate ratio Run 2 (ATLAS 2608.07332, sig_R=11.2%)  : sig(lam)= 6.63 => Exp 95% CL <  835.5 MeV
@@ -135,9 +163,9 @@ SECTION 4: SELF-CONSISTENT CRAMER-RAO / FISHER PROJECTIONS & LUMINOSITY THRESHOL
     I_Im rate ratio HL-LHC (sig_R=1.0%, assumes k_g=k_Z)   : sig(lam)= 0.59 => Exp 95% CL <   20.5 MeV
     H->Zgamma HL-LHC 6 ab^-1 (Z_S=11, r_Zg~0.041)          : sig(lam)= 3.68 => Exp 95% CL <  324.8 MeV
 
-==========================================================================================
+==============================================================================================
 SECTION 5: EXACT 4-PHASE HELICITY AMPLITUDE & DEGENERACY THEOREM
-==========================================================================================
+==============================================================================================
   ATLAS pT>0.35 mH (zmax=0.714)   : W_MHV= -5.414, W_rat=1.428, eps_rat=-0.2638, pure CP-odd Phi_Re=+1.7166
   CMS pT>mH/3 (zmax=0.745)        : W_MHV= -5.708, W_rat=1.490, eps_rat=-0.2610, pure CP-odd Phi_Re=+1.7065
   Bargiela prod cut (zmax=0.828)  : W_MHV= -6.566, W_rat=1.656, eps_rat=-0.2522, pure CP-odd Phi_Re=+1.6746
@@ -158,6 +186,6 @@ SECTION 5: EXACT 4-PHASE HELICITY AMPLITUDE & DEGENERACY THEOREM
   Max absorptive BSM phase (delta_S=+pi/2)         |  -0.2806 |  +3.2428 |                    12.70x
   Zero-I_Re CP manifold (45d, -30.8d)              |  -0.0000 |  +0.2219 |         INFINITE (blind!)
 
-==========================================================================================
-ALL VERIFICATION CHECKS PASSED SUCCESSFULLY in 9.99s.
-==========================================================================================
+==============================================================================================
+ALL VERIFICATION CHECKS PASSED SUCCESSFULLY in 15.70s.
+==============================================================================================

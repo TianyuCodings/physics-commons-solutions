@@ -8,18 +8,28 @@ Dependencies: Python 3 stdlib + numpy + scipy ONLY. Zero network calls, zero ext
 Modules verified:
   Module 1: Spin-1/2 coupled (2+3) RFT quantization condition across ALL three isospins
             (I = 5/2, 3/2, 1/2) and ALL four momentum frames (d^2 = 0, 1, 2, 3):
-            (a) exact 10x10 charged-to-isospin block diagonalization matching arXiv:2509.24778 Table 1
-                & verbatim convention resolution of arXiv:2509.24778 Eq. (2.5);
+            (a) exact 10x10 charged-to-isospin block diagonalization matching arXiv:2509.24778 Table 1,
+                non-circular first-principles SU(2) CG 2x10 charged 2->3 projection (zero I=5/2 leakage,
+                exact unit-prefactor match to 2509.24778 Eqs. A.46-A.47, X.Y = 3 delta_{xy}, and exact
+                1/2! Bose 3-body unitarity weight), & verbatim convention audit of 2509.24778 Eq. (2.6) [v1 (2.5)];
             (b) exact analytic arXiv:2509.24778 App. C Wigner-rotation matrices D(p), Dbar(p),
-                F_pair_block pole residue check (including l=0 <-> l=1 parity mixing),
-                and SNC + N pi pi pi Landau-avoiding smooth cutoff H_pi(sigma, E*);
-            (c) Hermiticity & LG(P)^D covariance of F, G, K2L^{-1}, F3, F2, K22, K23
-                (both Dirac J^P=1/2^+ and Rarita-Schwinger J^P=3/2^+), and K33 across all 12 channels;
+                overall-CMF Dirac boost completeness, moving-frame hybrid vs W @ lab check (1/2^+ & 3/2^+ RS),
+                cubic-rotation invariance of K22^{-1} + F2, 2PI+ fermion pole cancellation,
+                F_pair_block pole residue check on z-axis & non-z-axis frames (Eq. A.17, l=0 <-> l=1 mixing),
+                nondegenerate non-overlap cutoffs H_2 H_3 = 0, SNC + N pi pi pi Landau-avoiding H_pi,
+                exact standalone Briceno (1401.3312) moving-frame QC2 match across all 4 frames,
+                and exact Sec. 1.5 Schur elimination & coupled (2+3) unitarity on physical (1/3) rho_3^free;
+            (c) Hermiticity, LG(P)^D covariance, & zero active-mode H_2 H_3 overlap of F, G, K2L^{-1}, F3,
+                F2, K22 (at true total 4-momentum P), K23 (hybrid CMF-2b/lab-3b Dirac 1/2^+ & RS 3/2^+),
+                and K33 across all 12 channels, plus all-frame RS P_33 purity;
             (d) quantitative reproduction of arXiv:2509.24778 Sec. 5 Figs. 3 & 4 (I=5/2, G_1g(0)).
   Module 2: Physical coupled (2+3) RFT <-> FVU spectrum equivalence & N pi <-> N pi pi hybridization
-            across ALL 12 channels (I in {5/2, 3/2, 1/2} x d^2 in {0, 1, 2, 3}):
+            across ALL 12 channels (I in {5/2, 3/2, 1/2} x d^2 in {0, 1, 2, 3}) with K22 evaluated at
+            total four-momentum P = (E, P) (sqrt(s) = E*) in the exact same convention as F2:
             independent root solving of det[F_L^{-1} + K_df] = 0 and Hermitian dimer-spectator
-            det[M_FVU] = 0 matching to < 1e-10 M_pi, plus exact g_23=0 decoupling and g_23!=0 shifts.
+            det[M_FVU] = 0 matching to < 1e-10 M_pi, exact g_23=0 decoupling against BOTH standalone
+            Briceno QC2 (box_matrix_full) and pure QC3, negative check rejecting old buggy 5.720382 /
+            5.674485 M_pi levels, and physical g_23!=0 hybridization & level-repulsion shifts.
   Module 3: Application A — Real ETMC (arXiv:2307.12846, Table X) physical-point Delta(1232) analysis:
             (a) corrected 3D pi-Delta self-energy (exact 4*pi*p^2 dp/(2*pi)^3 vs 1/L^3 measure,
                 Lam_end=1550 MeV cutoff, FV sum replacement Sigma_UV + Sigma_H^FV, exact (1/3) prefactor),
@@ -29,8 +39,8 @@ Modules verified:
   Module 4: Rest-frame J^P = 1/2^+ Dirac/Rarita-Schwinger Roper IVU/FVU engine calibrated purely to
             the 26 official GWU/INS SAID WI08 P_11 SES data points (Workman et al., PRC 86, 035202,
             arXiv:1204.2277) with m_R = 2000 MeV (arXiv:2611.17139 Table 2 Fits 5-7) and ZERO
-            chosen-pole constraint; unitarity, optical theorem, nucleon renorm, 2611.17139 Eqs. (46) &
-            (124) errata checks, and exact Luescher QC2 & pure 3-body QC3 decoupling.
+            chosen-pole constraint; unitarity, optical theorem, nucleon renorm, 2611.17139 Eq. (46) &
+            App. C/D errata checks, and exact Luescher QC2 & pure 3-body QC3 decoupling.
   Module 5: Application B1 — Zero-free-parameter confrontation with real Lang et al. (arXiv:1610.01422)
             Table III Roper spectrum; Application B2 — Physical-point Fisher bottleneck diagnostic +
             explicitly synthetic CLS-D200 (M_pi=200, M_N=980 MeV) multi-volume Roper pole & 3-channel
@@ -112,6 +122,18 @@ def smooth_H_N(sigma, Mpi, sig_min_override=None):
     if sigma <= sig_min:
         return 0.0
     return hansen_sharpe_J((sigma - sig_min) / (sig_th - sig_min))
+
+
+def smooth_H2_nonoverlap(a_vec, E_lab, P_vec, MN, Mpi):
+    """Nondegenerate 2-body N pi cutoff H_2(a) = H_{2,N}(a) H_{2,pi}(P-a) satisfying H_2*H_3 == 0 on shared legs."""
+    wa = sqrt(MN ** 2 + float(np.dot(a_vec, a_vec)))
+    b_vec = P_vec - a_vec
+    wb = sqrt(Mpi ** 2 + float(np.dot(b_vec, b_vec)))
+    sig_N = (E_lab - wa) ** 2 - float(np.dot(b_vec, b_vec))
+    sig_pi = (E_lab - wb) ** 2 - float(np.dot(a_vec, a_vec))
+    h_N = hansen_sharpe_J((2.0 * Mpi ** 2 - sig_N) / (Mpi ** 2))
+    h_pi = hansen_sharpe_J((MN ** 2 + 2.0 * Mpi ** 2 - sig_pi) / (2.0 * Mpi ** 2))
+    return h_N * h_pi
 
 
 def cg(j1, m1, j2, m2, J, M):
@@ -303,8 +325,21 @@ def _lorentz_boost_4vec(beta, p4):
     if b2 < 1e-30:
         return p4.copy()
     g = 1.0 / sqrt(1.0 - b2)
-    bp = float(np.dot(beta, p4[1:]))
+    bp = np.dot(beta, p4[1:])
     return np.concatenate([[g * (p4[0] + bp)], p4[1:] + ((g - 1.0) / b2 * bp + g * p4[0]) * beta])
+
+
+def _dirac_S_boost(beta):
+    """Exact 4x4 Dirac Lorentz-boost matrix S(Lambda(beta)) mapping u_lab(p) -> u_cmf(p*) D^{(1/2)}(R_W)."""
+    b2 = float(np.dot(beta, beta))
+    if b2 < 1e-30:
+        return np.eye(4, dtype=complex)
+    b = sqrt(b2)
+    g = 1.0 / sqrt(1.0 - b2)
+    ch, sh = sqrt(0.5 * (g + 1.0)), sqrt(0.5 * (g - 1.0))
+    n = beta / b
+    n_sig = n[0] * SX + n[1] * SY + n[2] * SZ
+    return np.block([[ch * I2, sh * n_sig], [sh * n_sig, ch * I2]])
 
 
 def wigner_rotation_spin_half(beta, p_vec, m):
@@ -446,7 +481,7 @@ def F_pair_block(E_pair, P_pair, L_val, m_a, m_b, lms):
 
 
 def build_K2_Npi_bar_inv(E_lab, P_vec, p_vec, L_val, MN, Mpi, H_val, qcot_S, q3cot_P1, q3cot_P3, use_wigner=True):
-    """Build exact 8x8 bar_K_{2,L}(N pi)^{-1} with Wigner rotations D(p), Dbar(p) (arXiv:2509.24778 Eq. 2.21, 2.26)."""
+    """Build exact 8x8 bar_K_{2,L}(N pi)^{-1} with Wigner rotations D(p), Dbar(p) (arXiv:2509.24778 Eqs. 2.26, 2.32)."""
     wp = sqrt(Mpi ** 2 + float(np.dot(p_vec, p_vec)))
     P_pair, E_pair = P_vec - p_vec, E_lab - wp
     sig = E_pair ** 2 - float(np.dot(P_pair, P_pair))
@@ -491,7 +526,7 @@ def active_momenta_rft(E_cm, d_vec, L_val, MN, Mpi, m_spec, use_landau=True):
                         sig_th, sig_min = (MN + Mpi) ** 2, MN ** 2 + 2.0 * Mpi ** 2
                         H = 1.0 if sig >= sig_th else (0.0 if sig <= sig_min else hansen_sharpe_J((sig - sig_min) / (sig_th - sig_min)))
                 else:
-                    H = smooth_H_N(sig, Mpi, sig_min_override=0.0)
+                    H = smooth_H_N(sig, Mpi, sig_min_override=(None if use_landau else 0.0))
                 if H > 1e-10:
                     out.append((n, k, wk, E_pair, P_pair, sig, H))
     return out
@@ -700,8 +735,25 @@ def _pair_quad_kin(E_pair, P_pair, MN, Mpi):
     return pN4, pPi4, (_WW[:, None] * Y) / ql[None, :], (_WW[:, None] * np.conj(Y)) / ql[None, :]
 
 
+def build_K22_Npi_bar(E_lab, P_vec, MN, Mpi, K22_params):
+    """Build exact 8x8 bar_K_22^{N pi}(E*) and its inverse at total 4-momentum P = (E_lab, P_vec),
+    sqrt(s) = E* = sqrt(E_lab^2 - P_vec^2), in the overall-CMF canonical spin basis matching F_2 and Briceno (1401.3312)."""
+    sig = E_lab ** 2 - float(np.dot(P_vec, P_vec))
+    E_cm = sqrt(sig)
+    q2 = 0.25 * sig - 0.5 * (MN ** 2 + Mpi ** 2) + (MN ** 2 - Mpi ** 2) ** 2 / (4.0 * sig)
+    qcotS, q3cotP1, q3cotP3 = K22_params
+    kS = (1.0 / (8.0 * pi * E_cm)) * qcotS(sig, q2)
+    kP1 = (1.0 / (8.0 * pi * E_cm)) * q3cotP1(sig, q2)
+    kP3 = (1.0 / (8.0 * pi * E_cm)) * q3cotP3(sig, q2)
+    K22_inv = kS * P_JL[(0.5, 0)] + kP1 * P_JL[(0.5, 1)] + kP3 * P_JL[(1.5, 1)]
+    return np.linalg.inv(K22_inv), K22_inv
+
+
 def build_coupled_Kdf(sd, MN, Mpi, K0_val, g23_half, g23_3half, K22_params):
-    """Build exact Hermitian, LG(P)^D-covariant coupled (2+3) bar_K_df = [[K22, K23], [K23^dag, K33]]."""
+    """Build exact Hermitian, LG(P)^D-covariant coupled (2+3) bar_K_df = [[K22, K23], [K23^dag, K33]].
+    2-body N pi block uses overall-CMF canonical spin m_s* at total 4-momentum P = (E_lab, P_vec) (matching F_2);
+    3-body N pi pi block uses lab-frame canonical spin m_s (matching arXiv:2509.24778);
+    K23 connects them covariantly via S(Lambda(-P/E))."""
     I_tot, E_lab, P_vec = sd["I"], sd["E_lab"], sd["P_vec"]
     mN, mpi = sd["moms_N"], sd["moms_pi"]
     need_u = (K0_val != 0.0) or (g23_half != 0.0)
@@ -745,16 +797,18 @@ def build_coupled_Kdf(sd, MN, Mpi, K0_val, g23_half, g23_3half, K22_params):
     if I_tot == 2.5:
         return None, None, K33
 
-    qcotS, q3cotP1, q3cotP3 = K22_params
-    K22_inv = (2.0 * Mpi) * build_K2_Npi_bar_inv(E_lab, P_vec, np.zeros(3), 1.0, MN, Mpi, 1.0, qcotS, q3cotP1, q3cotP3, use_wigner=True)
-    K22 = np.linalg.inv(K22_inv)
+    K22, _ = build_K22_Npi_bar(E_lab, P_vec, MN, Mpi, K22_params)
     K23 = np.zeros((8, N3), dtype=complex)
+    beta2 = -P_vec / E_lab
+    S_b = _dirac_S_boost(beta2)
 
     if g23_half != 0.0:
         pN4, _, _, wYL = _pair_quad_kin(E_lab, P_vec, MN, Mpi)
-        _, uL = _dirac_u_rft(pN4[:, 1:], MN)
-        ML2_u = np.einsum("ql,qsa->lsa", wYL, np.einsum("qsa,ab->qsb", uL, GAMMA5)).reshape(8, 4)
-        K23 += g23_half * (ML2_u @ GAMMA0 @ MR3_u)
+        pN_st = np.array([_lorentz_boost_4vec(beta2, p4)[1:] for p4 in pN4])
+        _, uL_st = _dirac_u_rft(pN_st, MN)
+        ubar_st_g5 = np.einsum("qsa,ab->qsb", uL_st, -GAMMA0 @ S_b @ GAMMA5)
+        ML2_u = np.einsum("ql,qsa->lsa", wYL, ubar_st_g5).reshape(8, 4)
+        K23 += g23_half * (ML2_u @ MR3_u)
 
     if need_rs:
         if len(mN):
@@ -777,8 +831,10 @@ def build_coupled_Kdf(sd, MN, Mpi, K0_val, g23_half, g23_3half, K22_params):
                               MR_pi_rs, np.zeros((8 * len(mpi), 16), dtype=complex), 16)
         pN4, pPi4, _, wYL = _pair_quad_kin(E_lab, P_vec, MN, Mpi)
         pPic = pPi4 @ G_MET
-        _, uL = _dirac_u_rft(pN4[:, 1:], MN)
-        psi2L = np.einsum("qsa,mnab,qn->qsmb", uL, T_rs_adj, pPic).reshape(len(pN4), 2, 16)
+        pN_st = np.array([_lorentz_boost_4vec(beta2, p4)[1:] for p4 in pN4])
+        _, uL_st = _dirac_u_rft(pN_st, MN)
+        uL_eff = np.einsum("qsa,ab->qsb", uL_st, GAMMA0 @ S_b @ GAMMA0)
+        psi2L = np.einsum("qsa,mnab,qn->qsmb", uL_eff, T_rs_adj, pPic).reshape(len(pN4), 2, 16)
         ML2_rs = np.einsum("ql,qsa->lsa", wYL, psi2L).reshape(8, 16)
         K23 += g23_3half * (ML2_rs @ MET_RS @ MR3_rs)
 
@@ -837,7 +893,7 @@ def _get_rft_proj(sd, d_vec, irrep):
 
 def _eq_eigs(M, d_ir):
     M = 0.5 * (M + M.conj().T)
-    inv_s = 1.0 / np.sqrt(np.maximum(np.abs(np.diag(M)), 1e-18))
+    inv_s = 1.0 / np.sqrt(np.maximum(np.abs(np.diag(M)), 1.0))
     Me = (inv_s[:, None] * M) * inv_s[None, :]
     Me = 0.5 * (Me + Me.conj().T)
     return np.linalg.eigvalsh(Me)[::d_ir]
@@ -883,10 +939,84 @@ def run_module_1():
     off_err = max(np.max(np.abs(CFG_iso[0:4, 4:])), np.max(np.abs(CFG_iso[4:12, 12:])))
     assert off_err < 1e-14
 
-    # Verbatim audit of arXiv:2509.24778 Eq. (2.5) sign convention vs Eqs. (2.11), (2.26), (3.4)-(3.5), (5.3)
-    # In real-valued 2105.12094/2401.06609 convention (used in 2509.24778 Eqs. 2.11, 2.26, 3.4-3.5, 5.3, A.12, A.15):
+    # 1a (cont.). Non-circular first-principles SU(2) CG 2x10 charged 2->3 projection (zero I=5/2 leakage,
+    # exact unit-prefactor match to 2509.24778 Eqs. A.46-A.47, X^{I;x}.Y^{I;y} = 3 delta_{xy}, & 1/2! Bose weight)
+    C5_S = np.array([
+        [sqrt(1 / 10), sqrt(2 / 5), sqrt(1 / 5)],
+        [-sqrt(1 / 15), -sqrt(4 / 15), sqrt(3 / 10)],
+        [sqrt(1 / 3), -sqrt(1 / 3), 0.0],
+    ])
+    C5_A = np.array([
+        [sqrt(1 / 3), 0.0, sqrt(1 / 6)],
+        [-sqrt(1 / 6), 0.0, sqrt(1 / 3)],
+    ])
+    Ych_S = block_diag(np.array([[1.0, 0.0, 1.0, 1.0]]), np.array([[sqrt(0.5), 1.0]]), np.array([[1.0, 0.0, 1.0, 1.0]]))
+    Ych_A = block_diag(np.array([[0.0, 1.0, -1.0, 1.0]]), np.array([[0.0, 0.0]]), np.array([[0.0, 1.0, -1.0, 1.0]]))
+    Y_iso_S = C5_S @ Ych_S @ C3.T
+    Y_iso_A = C5_A @ Ych_A @ C3.T
+    Y_exp_S = np.array([
+        [sqrt(0.5), 1.0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [0, 0, sqrt(0.5), 0, -sqrt(1 / 6), -sqrt(5 / 6), 0, 0, 0, 0],
+        [0, 0, 0, 0, 0, 0, 0, sqrt(0.5), sqrt(2 / 3), -sqrt(1 / 3)],
+    ], dtype=float)
+    Y_exp_A = np.array([
+        [0, 0, 0, sqrt(0.5), -sqrt(5 / 6), sqrt(1 / 6), 0, 0, 0, 0],
+        [0, 0, 0, 0, 0, 0, sqrt(0.5), 0, sqrt(1 / 3), sqrt(2 / 3)],
+    ], dtype=float)
+    y23_err = max(np.max(np.abs(Y_iso_S - Y_exp_S)), np.max(np.abs(Y_iso_A - Y_exp_A)))
+    # Non-circular first-principles SU(2) CG construction of K23_ch (2x10) in Condon-Shortley spherical basis
+    # (NO C2/C3 used in constructing K23_ch!): |p pi0>, |n pi+> -> |pi+ pi- p>, |pi0 pi0 p>, |pi+ pi0 n>
+    A_32_S, A_32_A, A_12_S, A_12_A = 1.7, -0.9, -1.3, 0.6
+    init_ch = [(+0.5, 0), (-0.5, +1)]
+    fin_ch = [(+1, -1, +0.5), (0, 0, +0.5), (+1, 0, -0.5)]
+    M_S_cg, M_A_cg = np.zeros((2, 3)), np.zeros((2, 3))
+    for i_c, (mN0, mpi0) in enumerate(init_ch):
+        for j_c, (m1, m2, mN) in enumerate(fin_ch):
+            M_S_cg[i_c, j_c] = (
+                A_32_S * cg(1.0, m1, 1.0, m2, 2.0, m1 + m2) * cg(2.0, m1 + m2, 0.5, mN, 1.5, 0.5) * cg(0.5, mN0, 1.0, mpi0, 1.5, 0.5)
+                + A_12_S * cg(1.0, m1, 1.0, m2, 0.0, m1 + m2) * cg(0.0, m1 + m2, 0.5, mN, 0.5, 0.5) * cg(0.5, mN0, 1.0, mpi0, 0.5, 0.5)
+            )
+            M_A_cg[i_c, j_c] = (
+                A_32_A * cg(1.0, m1, 1.0, m2, 1.0, m1 + m2) * cg(1.0, m1 + m2, 0.5, mN, 1.5, 0.5) * cg(0.5, mN0, 1.0, mpi0, 1.5, 0.5)
+                + A_12_A * cg(1.0, m1, 1.0, m2, 1.0, m1 + m2) * cg(1.0, m1 + m2, 0.5, mN, 0.5, 0.5) * cg(0.5, mN0, 1.0, mpi0, 0.5, 0.5)
+            )
+    K23_ch_2x10 = M_S_cg @ Ych_S + M_A_cg @ Ych_A
+    K23_rot = C2 @ K23_ch_2x10 @ C3.T
+    K23_iso_exp = np.vstack([
+        A_32_S * Y_exp_S[1] + A_32_A * Y_exp_A[0],
+        A_12_S * Y_exp_S[2] + A_12_A * Y_exp_A[1],
+    ])
+    leak_52 = float(np.max(np.abs(K23_rot[:, 0:2])))
+    leak_iso = float(max(np.max(np.abs(K23_rot[0, 6:10])), np.max(np.abs(K23_rot[1, 2:6]))))
+    y23_cg_err = float(np.max(np.abs(K23_rot - K23_iso_exp)))
+    # Verify Born-level X^{I;x} . Y^{I;y} = 3 delta_{xy} & exact 1/2! Bose 3-body phase-space weight (1/3)||Y||^2 = 1/2
+    X_rows = {
+        ("5/2", "S"): np.array([sqrt(2), 2.0]),
+        ("3/2", "S"): np.array([sqrt(2), 0.0, -2 * sqrt(1 / 6), -2 * sqrt(5 / 6)]),
+        ("3/2", "A"): np.array([0.0, sqrt(2), -2 * sqrt(5 / 6), +2 * sqrt(1 / 6)]),
+        ("1/2", "S"): np.array([0.0, sqrt(2), +2 * sqrt(2 / 3), -2 * sqrt(1 / 3)]),
+        ("1/2", "A"): np.array([sqrt(2), 0.0, +2 * sqrt(1 / 3), +2 * sqrt(2 / 3)]),
+    }
+    Y_rows = {
+        ("5/2", "S"): Y_exp_S[0, 0:2],
+        ("3/2", "S"): Y_exp_S[1, 2:6],
+        ("3/2", "A"): Y_exp_A[0, 2:6],
+        ("1/2", "S"): Y_exp_S[2, 6:10],
+        ("1/2", "A"): Y_exp_A[1, 6:10],
+    }
+    xy_err, bose_err = 0.0, 0.0
+    for key_y, yv in Y_rows.items():
+        bose_err = max(bose_err, abs((1.0 / 3.0) * float(np.dot(yv, yv)) - 0.5))
+        for key_x, xv in X_rows.items():
+            if key_x[0] == key_y[0]:
+                target = 3.0 if key_x[1] == key_y[1] else 0.0
+                xy_err = max(xy_err, abs(float(np.dot(xv, yv)) - target))
+    assert max(y23_err, leak_52, leak_iso, y23_cg_err, xy_err, bose_err) < 1e-14
+
+    # Verbatim audit of arXiv:2509.24778 Eq. (2.6) [Eq. (2.5) in v1] vs Eqs. (2.12), (2.32), (3.3)-(3.4), (5.3)
+    # In real-valued 2105.12094/2401.06609 convention (used in 2509.24778 Eqs. 2.12, 2.32, 3.3-3.4, 5.3, A.17, A.19-A.21):
     #   F3 = F/3 - F (1 + M2L G)^{-1} M2L F,  M2L = (K2L^{-1} + F)^{-1}  <=>  F/3 - F (K2L^{-1} + F + G)^{-1} F.
-    # Replacing K2L -> -K2L turns Eq. (2.5) verbatim [F/3 + F(1 - M2L G)^{-1} M2L F, M2L=(K2L^{-1}-F)^{-1}] into this form!
+    # Replacing K2L -> -K2L turns Eq. (2.6) [v1 (2.5)] verbatim [F/3 + F(1 - M2L G)^{-1} M2L F, M2L=(K2L^{-1}-F)^{-1}] into this form!
     Mpi_b, MN_b, MD_b = 300.0, 1100.0, 1335.0
     sD = MD_b ** 2
     q2D = (sD - (MN_b + Mpi_b) ** 2) * (sD - (MN_b - Mpi_b) ** 2) / (4.0 * sD)
@@ -898,7 +1028,8 @@ def run_module_1():
     pole_minus = abs(K2_inv_D - F_inf_D.real)
     assert pole_plus < 5e-5 and pole_minus > 5e-3
     print(f"  [PASS] 10x10 charged->isospin block-diag (2509.24778 Table 1): off-block = {off_err:.2e}")
-    print(f"  [PASS] 2509.24778 Eq. (2.5) convention audit at M_Delta=1335 MeV: |K2^-1 + F_inf|={pole_plus:.2e} (pole!) vs |K2^-1 - F_inf|={pole_minus:.2e}")
+    print(f"  [PASS] Non-circular SU(2) CG 2x10 2->3 projection: unit-pref err={y23_cg_err:.2e}, I=5/2 leak={leak_52:.2e}, off-I={leak_iso:.2e}, X.Y=3d err={xy_err:.2e}, Bose 1/2! err={bose_err:.2e}")
+    print(f"  [PASS] 2509.24778 Eq. (2.6) [v1 (2.5)] convention audit at M_Delta=1335 MeV: |K2^-1 + F_inf|={pole_plus:.2e} (pole!) vs |K2^-1 - F_inf|={pole_minus:.2e}")
 
     # 1b. Exact analytic 2509.24778 App. C Wigner D(p), Dbar(p) vs 2D quadrature + F_pair_block residue + Landau/SNC
     E_w, P_w, p_w = 1850.0, np.array([150.0, -80.0, 220.0]), np.array([90.0, 130.0, -60.0])
@@ -927,18 +1058,33 @@ def run_module_1():
     err_adj = np.max(np.abs(D_ana - Db_ana.conj().T))
     assert err_D < 1e-10 and err_adj < 1e-14
 
-    # Check F_pair_block pole residue (including parity-mixed l=0 <-> l=1 element) against 2509.24778 Eq. (A.15)
+    # Check F_pair_block pole residue (including parity-mixed l=0 <-> l=1) on z-axis & non-z-axis frames (2509.24778 Eq. A.17)
     L_r = 5.0 / Mpi_b; pu_r = 2.0 * pi / L_r
-    Pp_r = pu_r * np.array([0.0, 0.0, 1.0])
-    E_pole = MN_b + sqrt(Mpi_b ** 2 + float(np.dot(Pp_r, Pp_r)))
-    eps_r = 1e-4
-    Fp, _ = F_pair_block(E_pole + eps_r, Pp_r, L_r, MN_b, Mpi_b, LM1)
-    Fm, _ = F_pair_block(E_pole - eps_r, Pp_r, L_r, MN_b, Mpi_b, LM1)
-    F_res_num = 0.5 * (Fp[::2, ::2] - Fm[::2, ::2])
-    a_st_r = _lorentz_boost_4vec(-Pp_r / (E_pole + eps_r), np.array([MN_b, 0.0, 0.0, 0.0]))[1:]
-    Yv_r = np.array([Y_cal_vec(l, m, a_st_r) for l, m in LM1])
-    F_res_dir = (1.0 / L_r ** 3) * np.outer(np.conj(Yv_r), Yv_r) / (4.0 * MN_b * sqrt(Mpi_b ** 2 + float(np.dot(Pp_r, Pp_r))) * eps_r)
-    res_err = np.max(np.abs(F_res_num - F_res_dir)) / np.max(np.abs(F_res_dir))
+    res_err = 0.0
+    for d_res, n_pick in [([0, 0, 1], [0, 0, 0]), ([0, 1, 1], [1, 0, -1]), ([1, 1, 1], [1, 0, -1])]:
+        Pp_r = pu_r * np.array(d_res, dtype=float)
+        a_pk = pu_r * np.array(n_pick, dtype=float)
+        E_pole = sqrt(MN_b ** 2 + float(np.dot(a_pk, a_pk))) + sqrt(Mpi_b ** 2 + float(np.dot(Pp_r - a_pk, Pp_r - a_pk)))
+        deg_modes = []
+        for nx in range(-3, 4):
+            for ny in range(-3, 4):
+                for nz in range(-3, 4):
+                    av_d = pu_r * np.array([nx, ny, nz], dtype=float)
+                    bv_d = Pp_r - av_d
+                    wN_d = sqrt(MN_b ** 2 + float(np.dot(av_d, av_d)))
+                    wpi_d = sqrt(Mpi_b ** 2 + float(np.dot(bv_d, bv_d)))
+                    if abs((wN_d + wpi_d) - E_pole) < 1e-4:
+                        deg_modes.append((av_d, wN_d, wpi_d))
+        eps_r = 1e-4
+        Fp, _ = F_pair_block(E_pole + eps_r, Pp_r, L_r, MN_b, Mpi_b, LM1)
+        Fm, _ = F_pair_block(E_pole - eps_r, Pp_r, L_r, MN_b, Mpi_b, LM1)
+        F_res_num = 0.5 * (Fp[::2, ::2] - Fm[::2, ::2])
+        F_res_dir = np.zeros((4, 4), dtype=complex)
+        for av_d, wN_d, wpi_d in deg_modes:
+            a_st_r = _lorentz_boost_4vec(-Pp_r / E_pole, np.array([wN_d, *av_d]))[1:]
+            Yv_r = np.array([Y_cal_vec(l, m, a_st_r) for l, m in LM1])
+            F_res_dir += (1.0 / L_r ** 3) * np.outer(np.conj(Yv_r), Yv_r) / (4.0 * wN_d * wpi_d * eps_r)
+        res_err = max(res_err, float(np.max(np.abs(F_res_num - F_res_dir)) / np.max(np.abs(F_res_dir))))
     assert res_err < 1e-6
 
     # Check SNC + N pi pi pi Landau boundary across 4 ensembles & RGL zeta Lambda-invariance
@@ -951,10 +1097,68 @@ def run_module_1():
     max_lam_err = max(max(abs(rgl_zeta_all(3, sv, g, u2, Lam=0.8)[k] - rgl_zeta_all(3, sv, g, u2, Lam=1.5)[k]) for k in rgl_zeta_all(3, sv, g, u2, Lam=0.8))
                       for sv, g, u2 in [([0, 0, 0], 1.0, 0.73), ([0, 0, 1.45], 1.12, 0.42), ([1.3, 1.3, 1.3], 1.24, -0.31)])
     assert max_lam_err < 1e-13
-    print(f"  [PASS] 2509.24778 App. C Wigner D(p), Dbar(p) vs 2D quad: err={err_D:.2e}, D=Db^dag err={err_adj:.2e}")
-    print(f"  [PASS] F_pair_block Eq. (A.15) residue (l=0,1): rel err={res_err:.2e}; RGL Z_lm Lam-inv={max_lam_err:.2e}; Landau/SNC cutoffs OK")
 
-    # 1c. Exact Hermiticity & LG(P)^D covariance across ALL 12 channels (3 isospins x 4 frames)
+    # Check nondegenerate non-overlap cutoffs H_2(a) * H_3(p1,p2,p3) == 0, overall-CMF Dirac boost completeness,
+    # and 2PI+ Dirac self-energy double-pole cancellation
+    E_ov, P_ov = 1755.0, np.array([120.0, -90.0, 210.0])
+    El_ov = sqrt(E_ov ** 2 + float(np.dot(P_ov, P_ov)))
+    pN4_ov, _, _, _ = _pair_quad_kin(El_ov, P_ov, MN_b, Mpi_b)
+    h2_on_err = max(abs(smooth_H2_nonoverlap(p4[1:].real, El_ov, P_ov, MN_b, Mpi_b) - 1.0) for p4 in pN4_ov)
+    max_ov = 0.0
+    for _ in range(500):
+        av = rng.normal(0.0, 750.0, size=3)
+        h2v = smooth_H2_nonoverlap(av, El_ov, P_ov, MN_b, Mpi_b)
+        wa_v = sqrt(MN_b ** 2 + float(np.dot(av, av)))
+        bv = P_ov - av
+        wb_v = sqrt(Mpi_b ** 2 + float(np.dot(bv, bv)))
+        sigN_v = (El_ov - wa_v) ** 2 - float(np.dot(bv, bv))
+        sigP_v = (El_ov - wb_v) ** 2 - float(np.dot(av, av))
+        max_ov = max(max_ov, h2v * smooth_H_N(sigN_v, Mpi_b), h2v * smooth_H_pi(sigP_v, E_ov, MN_b, Mpi_b))
+    beta_ov = -P_ov / El_ov
+    Sb_ov = _dirac_S_boost(beta_ov)
+    Sb_inv = np.linalg.inv(Sb_ov)
+    p3_t = np.array([180.0, -140.0, 260.0])
+    p4_t = np.array([sqrt(MN_b ** 2 + float(np.dot(p3_t, p3_t))), *p3_t])
+    p4_st = _lorentz_boost_4vec(beta_ov, p4_t)
+    u_lab_t = _dirac_u_rft(p3_t[None, :], MN_b)[0][0]
+    u_st_t = _dirac_u_rft(p4_st[1:].real[None, :], MN_b)[0][0]
+    W_t = wigner_rotation_spin_half(beta_ov, p3_t, MN_b)
+    boost_u_err = float(np.max(np.abs(Sb_ov @ u_lab_t - u_st_t @ W_t))) / float(np.max(np.abs(u_lab_t)))
+    comp_err = float(np.max(np.abs(Sb_inv @ (u_st_t @ (u_st_t.conj().T @ GAMMA0)) @ Sb_ov - (u_lab_t @ (u_lab_t.conj().T @ GAMMA0))))) / float(np.max(np.abs(u_lab_t @ (u_lab_t.conj().T @ GAMMA0))))
+    # Moving-frame hybrid CMF-2b/lab-3b vertex vs W(Lambda_P, p_N) @ lab_vertex (1/2^+ & 3/2^+ RS)
+    T_ov = _rs_T_tensor(np.array([El_ov, *P_ov], dtype=float))
+    T_ov_adj = np.conj(np.swapaxes(T_ov, 2, 3))
+    kN_ov = np.array([140.0, -210.0, 165.0])
+    uk_ov = _dirac_u_rft(kN_ov[None, :].astype(complex), MN_b)[0][0]
+    kNc_ov = np.array([sqrt(MN_b ** 2 + float(np.dot(kN_ov, kN_ov))), *kN_ov]) @ G_MET
+    psi3_ov = np.einsum("mnab,n,bc,cs->mas", T_ov, kNc_ov, GAMMA5, uk_ov).reshape(16, 2)
+    hyb_12_err, hyb_32_err = 0.0, 0.0
+    for p4_l in pN4_ov[:6]:
+        pN_l = p4_l[1:].real
+        pN_s = _lorentz_boost_4vec(beta_ov, p4_l.real)[1:]
+        pPi_c = (np.array([El_ov, *P_ov]) - p4_l.real) @ G_MET
+        _, uLs = _dirac_u_rft(pN_s[None, :].astype(complex), MN_b)
+        _, uLl = _dirac_u_rft(pN_l[None, :].astype(complex), MN_b)
+        W_l = wigner_rotation_spin_half(beta_ov, pN_l, MN_b)
+        a_h = (uLs[0] @ (-GAMMA0 @ Sb_ov @ GAMMA5)) @ uk_ov
+        a_w = W_l @ ((uLl[0] @ (-GAMMA0 @ GAMMA5)) @ uk_ov)
+        hyb_12_err = max(hyb_12_err, float(np.max(np.abs(a_h - a_w)) / np.max(np.abs(a_h))))
+        r_h = np.einsum("sa,mnab,n->smb", uLs[0] @ (GAMMA0 @ Sb_ov @ GAMMA0), T_ov_adj, pPi_c).reshape(2, 16) @ MET_RS @ psi3_ov
+        r_w = W_l @ (np.einsum("sa,mnab,n->smb", uLl[0], T_ov_adj, pPi_c).reshape(2, 16) @ MET_RS @ psi3_ov)
+        hyb_32_err = max(hyb_32_err, float(np.max(np.abs(r_h - r_w)) / np.max(np.abs(r_h))))
+    # 2PI+ fermion self-energy double-pole cancellation: (a_slash - M_N)^{-1} (a_slash - M_N)^2 (a_slash - M_N)^{-1} = I_4
+    p4_off = np.array([p4_t[0] + 35.0, *p3_t])
+    asl = p4_off[0] * GAMMA_ARR[0] - p4_off[1] * GAMMA_ARR[1] - p4_off[2] * GAMMA_ARR[2] - p4_off[3] * GAMMA_ARR[3]
+    S_off = (asl + MN_b * np.eye(4)) / (p4_off[0] ** 2 - float(np.dot(p3_t, p3_t)) - MN_b ** 2)
+    dirac_2pi_err = float(np.max(np.abs(S_off @ ((asl - MN_b * np.eye(4)) @ (asl - MN_b * np.eye(4))) @ S_off - np.eye(4))))
+    assert h2_on_err < 1e-14 and max_ov == 0.0 and boost_u_err < 1e-14 and comp_err < 1e-14 and hyb_12_err < 1e-14 and hyb_32_err < 1e-14 and dirac_2pi_err < 1e-13
+
+    print(f"  [PASS] 2509.24778 App. C Wigner D(p), Dbar(p) vs 2D quad: err={err_D:.2e}, D=Db^dag err={err_adj:.2e}")
+    print(f"  [PASS] F_pair_block Eq. (A.17) residue (d^2=1,2,3; l=0,1): max rel err={res_err:.2e}; RGL Z_lm Lam-inv={max_lam_err:.2e}; Landau/SNC OK")
+    print(f"  [PASS] Nondegenerate H_2*H_3=0 (500 shared legs): max={max_ov:.1e}, H_2(on-shell)=1 err={h2_on_err:.1e}; 2PI+ pole-cancel={dirac_2pi_err:.2e}")
+    print(f"  [PASS] CMF Dirac boost & hybrid K23 vs W @ lab: u-boost={boost_u_err:.2e}, 1/2^+={hyb_12_err:.2e}, 3/2^+ RS={hyb_32_err:.2e}")
+
+    # 1c. Exact Hermiticity, LG(P)^D covariance, standalone Briceno (1401.3312) QC2 match, & coupled (2+3) unitarity across ALL 12 channels
     Mpi, MN = 1.0, 1100.0 / 300.0
     phase_all = {
         "pipi_2": lambda s, q2: (Mpi ** 2 * sqrt(s) / (s - 2.0 * Mpi ** 2)) * (-4.73),
@@ -970,10 +1174,45 @@ def run_module_1():
     K22_p = {1.5: (phase_all["Npi_32_S"], phase_all["Npi_32_P1"], phase_all["Npi_32_P3"]),
              0.5: (phase_all["Npi_12_S"], phase_all["Npi_12_P1"], phase_all["Npi_12_P3"])}
 
-    max_hF3, max_cF3, max_hK, max_cK = 0.0, 0.0, 0.0, 0.0
+    def _build_rho3_free(sd_i, L_v):
+        def _blk(mlist, lms, ma, mb):
+            d_el = []
+            for _, _, wk, _, _, sig, H in mlist:
+                E_sub = sqrt(sig)
+                q2_s = 0.25 * sig - 0.5 * (ma ** 2 + mb ** 2) + (ma ** 2 - mb ** 2) ** 2 / (4.0 * sig)
+                pref = (-1j * sqrt(q2_s) if q2_s > 0.0 else sqrt(-q2_s)) / (8.0 * pi * E_sub)
+                fac = (H / (3.0 * 2.0 * wk * L_v ** 3)) * pref
+                for l, _ in lms:
+                    v = fac * (q2_s ** l)
+                    d_el.extend([v, v])
+            return np.diag(np.array(d_el, dtype=complex))
+        mN_i, mpi_i = sd_i["moms_N"], sd_i["moms_pi"]
+        if sd_i["I"] == 1.5:
+            return block_diag(_blk(mN_i, LM0, Mpi, Mpi), _blk(mN_i, LM_ODD, Mpi, Mpi),
+                              _blk(mpi_i, LM1, MN, Mpi), _blk(mpi_i, LM1, MN, Mpi))
+        return block_diag(_blk(mN_i, LM_ODD, Mpi, Mpi), _blk(mN_i, LM0, Mpi, Mpi),
+                          _blk(mpi_i, LM1, MN, Mpi), _blk(mpi_i, LM1, MN, Mpi))
+
+    # Cubic-rotation invariance of K22^{-1} + F2 across moving-frame orbits
+    max_rot_err = 0.0
+    for d_a, d_b in [([0, 0, 1], [1, 0, 0]), ([0, 1, 1], [1, 0, -1]), ([1, 1, 1], [-1, 1, -1])]:
+        evs_ab = []
+        for dv_r in (d_a, d_b):
+            Pv_r = (2.0 * pi / 5.0) * np.array(dv_r, dtype=float)
+            El_r = sqrt(5.85 ** 2 + float(np.dot(Pv_r, Pv_r)))
+            F2_r, _ = F_pair_block(El_r, Pv_r, 5.0, MN, Mpi, LM1)
+            _, K22i_r = build_K22_Npi_bar(El_r, Pv_r, MN, Mpi, K22_p[1.5])
+            evs_ab.append(np.sort(np.linalg.eigvalsh(0.5 * ((K22i_r + F2_r) + (K22i_r + F2_r).conj().T))))
+        max_rot_err = max(max_rot_err, float(np.max(np.abs(evs_ab[0] - evs_ab[1]))))
+
+    max_hF3, max_cF3, max_hK, max_cK, max_bric_err, max_rs_leak, max_unit_err, max_schur_err, max_act_ov = 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0
     for I_tot in [2.5, 1.5, 0.5]:
         for dv in [[0, 0, 0], [0, 0, 1], [0, 1, 1], [1, 1, 1]]:
             sd = build_rft_system(I_tot, 5.85, dv, 5.0, MN, Mpi, phase_all, use_landau=True, use_wigner=True)
+            for _, kv, _, _, _, _, Hv in sd["moms_N"]:
+                max_act_ov = max(max_act_ov, Hv * smooth_H2_nonoverlap(kv, sd["E_lab"], sd["P_vec"], MN, Mpi))
+            for _, kv, _, _, _, _, Hv in sd["moms_pi"]:
+                max_act_ov = max(max_act_ov, Hv * smooth_H2_nonoverlap(sd["P_vec"] - kv, sd["E_lab"], sd["P_vec"], MN, Mpi))
             F, G, Ki = sd["F"], sd["G"], sd["Ki"]
             F3 = F / 3.0 - F @ np.linalg.solve(Ki + F + G, F)
             K22, K23, K33 = build_coupled_Kdf(sd, MN, Mpi, 150.0, 400.0, 1200.0, K22_p.get(I_tot, None))
@@ -981,8 +1220,36 @@ def run_module_1():
             if I_tot == 2.5:
                 max_hK = max(max_hK, np.max(np.abs(K33 - K33.conj().T)) / np.max(np.abs(K33)))
             else:
-                Kf = np.block([[K22, K23], [K23.conj().T, K33]])
+                K32 = K23.conj().T
+                Kf = np.block([[K22, K23], [K32, K33]])
                 max_hK = max(max_hK, np.max(np.abs(Kf - Kf.conj().T)) / np.max(np.abs(Kf)))
+                # Cross-check K22^{-1} + F2 against standalone Briceno (1401.3312) moving-frame box_matrix_full!
+                _, K22_inv = build_K22_Npi_bar(sd["E_lab"], sd["P_vec"], MN, Mpi, K22_p[I_tot])
+                B_br, q2_br = box_matrix_full(5.85, dv, 5.0, MN, Mpi, channels=[(0.5, 0), (0.5, 1), (1.5, 1)])
+                qS, qP1, qP3 = K22_p[I_tot]
+                K_br = np.diag([qS(5.85 ** 2, q2_br)] * 2 + [qP1(5.85 ** 2, q2_br)] * 2 + [qP3(5.85 ** 2, q2_br)] * 4)
+                ev_rft2 = np.sort(np.linalg.eigvalsh(0.5 * ((K22_inv + sd["F2"]) + (K22_inv + sd["F2"]).conj().T)))
+                ev_bric = np.sort(np.linalg.eigvalsh(0.5 * ((K_br - B_br) + (K_br - B_br).conj().T) / (8.0 * pi * 5.85)))
+                max_bric_err = max(max_bric_err, float(np.max(np.abs(ev_rft2 - ev_bric))))
+                # Check Sec. 1.5 Schur elimination & coupled (2+3) resolvent unitarity on physical (rho_2, (1/3) rho_3^free)
+                q2_st = sqrt(q2_br)
+                rho2 = (-1j * q2_st / (8.0 * pi * 5.85)) * np.diag([1.0, 1.0, q2_br, q2_br, q2_br, q2_br, q2_br, q2_br])
+                rho3 = _build_rho3_free(sd, 5.0)
+                assert np.any(np.abs(np.diag(rho3).imag) > 0.0) and np.any(np.abs(np.diag(rho3).imag) == 0.0)
+                rho_blk = block_diag(rho2, rho3)
+                T_blk = Kf @ np.linalg.inv(np.eye(Kf.shape[0], dtype=complex) + rho_blk @ Kf)
+                inv2_L = np.linalg.inv(np.eye(8, dtype=complex) + K22 @ rho2)
+                inv2_R = np.linalg.inv(np.eye(8, dtype=complex) + rho2 @ K22)
+                V33 = K33 - K32 @ rho2 @ inv2_L @ K23
+                T33_s = V33 @ np.linalg.inv(np.eye(K33.shape[0], dtype=complex) + rho3 @ V33)
+                T23_s = inv2_L @ K23 @ (np.eye(K33.shape[0], dtype=complex) - rho3 @ T33_s)
+                T32_s = (np.eye(K33.shape[0], dtype=complex) - T33_s @ rho3) @ K32 @ inv2_R
+                T22_s = inv2_L @ (K22 - K23 @ rho3 @ T32_s)
+                T_schur = np.block([[T22_s, T23_s], [T32_s, T33_s]])
+                max_schur_err = max(max_schur_err, float(np.max(np.abs(T_schur - T_blk)) / np.max(np.abs(T_blk))))
+                imT = (T_blk - T_blk.conj().T) / (2.0j)
+                imRho = (rho_blk - rho_blk.conj().T) / (2.0j)
+                max_unit_err = max(max_unit_err, float(np.max(np.abs(imT + T_blk.conj().T @ imRho @ T_blk))) / float(np.max(np.abs(imT))))
             for U, R, ps in little_group(dv):
                 U3 = sd["rep_3b"](U, R, ps)
                 max_cF3 = max(max_cF3, np.max(np.abs(U3 @ F3 @ U3.conj().T - F3)) / np.max(np.abs(F3)))
@@ -992,14 +1259,14 @@ def run_module_1():
                     max_cF3 = max(max_cF3, np.max(np.abs(U2 @ sd["F2"] @ U2.conj().T - sd["F2"])) / np.max(np.abs(sd["F2"])))
                     max_cK = max(max_cK, np.max(np.abs(U2 @ K22 @ U2.conj().T - K22)) / np.max(np.abs(K22)),
                                  np.max(np.abs(U2 @ K23 @ U3.conj().T - K23)) / np.max(np.abs(K23)))
-    assert max(max_hF3, max_cF3, max_hK, max_cK) < 1e-12
-    # Check rest-frame J^P=3/2^+ purity of Rarita-Schwinger K23_3half
-    sd0 = build_rft_system(1.5, 5.85, [0, 0, 0], 5.0, MN, Mpi, phase_all, use_landau=True, use_wigner=True)
-    _, K23_rs, _ = build_coupled_Kdf(sd0, MN, Mpi, 0.0, 0.0, 1200.0, K22_p[1.5])
-    rs_leak = max(np.linalg.norm(P_JL[(0.5, 0)] @ K23_rs), np.linalg.norm(P_JL[(0.5, 1)] @ K23_rs)) / np.linalg.norm(P_JL[(1.5, 1)] @ K23_rs)
-    assert rs_leak < 1e-14
-    print(f"  [PASS] All 12 channels (I=5/2,3/2,1/2 x d^2=0,1,2,3): Herm(F3)={max_hF3:.2e}, cov(F3,F2)={max_cF3:.2e}, Herm(K_df)={max_hK:.2e}, cov(K_df)={max_cK:.2e}")
-    print(f"  [PASS] Rest-frame RS K23^(3/2+) pure P_33 selectivity (S_31/P_31 leakage): {rs_leak:.2e}")
+            if I_tot == 1.5:
+                _, K23_rs, _ = build_coupled_Kdf(sd, MN, Mpi, 0.0, 0.0, 1200.0, K22_p[1.5])
+                leak = max(np.linalg.norm(P_JL[(0.5, 0)] @ K23_rs), np.linalg.norm(P_JL[(0.5, 1)] @ K23_rs)) / np.linalg.norm(P_JL[(1.5, 1)] @ K23_rs)
+                max_rs_leak = max(max_rs_leak, leak)
+    assert max_act_ov == 0.0 and max(max_hF3, max_cF3, max_hK, max_cK, max_bric_err, max_rot_err, max_rs_leak, max_unit_err, max_schur_err) < 1e-12
+    print(f"  [PASS] All 12 channels (I=5/2,3/2,1/2 x d^2=0..3): Herm(F3)={max_hF3:.2e}, cov(F3,F2)={max_cF3:.2e}, Herm(K_df)={max_hK:.2e}, cov(K_df)={max_cK:.2e}, active H2*H3={max_act_ov:.1e}")
+    print(f"  [PASS] Total-P K22+F2 vs Briceno (1401.3312) QC2 (all 4 frames, I=3/2,1/2): max err={max_bric_err:.2e}; cubic-rot inv={max_rot_err:.2e}")
+    print(f"  [PASS] All-frame RS K23^(3/2+) P_33 purity: leak={max_rs_leak:.2e}; physical (rho2,(1/3)rho3^free) Schur={max_schur_err:.2e}, unitarity={max_unit_err:.2e}")
 
     # 1d. Quantitative Reproduction of arXiv:2509.24778 Sec. 5 Figs. 3 & 4 (I=5/2, G_1g(0))
     phase_2509 = dict(phase_all)
@@ -1084,6 +1351,7 @@ def run_module_2(phase_all, K22_p):
     def solve_pair(I_tot, dv, ir, L, lo, hi, K0v, gh, g3h):
         er_lo, ef_lo, d_lo = eval_rft_fvu(I_tot, dv, ir, lo, L, K0v, gh, g3h)
         er_hi, ef_hi, d_hi = eval_rft_fvu(I_tot, dv, ir, hi, L, K0v, gh, g3h)
+        assert len(er_lo) == len(er_hi) and len(ef_lo) == len(ef_hi), f"Shell jump inside [{lo}, {hi}]"
         kr = min([k for k in range(len(er_lo)) if er_lo[k] * er_hi[k] < 0], key=lambda k: abs(er_lo[k]) + abs(er_hi[k]))
         kf = min([k for k in range(len(ef_lo)) if ef_lo[k] * ef_hi[k] < 0], key=lambda k: abs(ef_lo[k]) + abs(ef_hi[k]))
         r_rft = brentq(lambda E: float(eval_rft_fvu(I_tot, dv, ir, E, L, K0v, gh, g3h)[0][kr]), lo, hi, xtol=1e-11)
@@ -1092,23 +1360,24 @@ def run_module_2(phase_all, K22_p):
         assert np.min(np.abs(er_r)) < 1e-8 and np.min(np.abs(ef_r)) < 1e-8
         return r_rft, r_fvu, max(d_lo, d_hi)
 
-    # 2a. ALL 12 channels (3 isospins x 4 frames): independent RFT vs Hermitian FVU physical spectra!
+    # 2a. ALL 12 channels (3 isospins x 4 frames): independent RFT vs Hermitian FVU physical spectra
+    # with K22 evaluated at the true total four-momentum P = (E, P), sqrt(s) = E*, and non-overlapping H_N (sig_min=2*Mpi^2)!
     channels_12 = [
-        (2.5, [0, 0, 0], "G1g", 4.5, 5.760, 5.772, 250.0,   0.0,    0.0),
-        (2.5, [0, 0, 1], "G1",  4.5, 5.882, 5.892, 250.0,   0.0,    0.0),
-        (2.5, [0, 1, 1], "G",   4.5, 6.068, 6.078, 250.0,   0.0,    0.0),
-        (2.5, [1, 1, 1], "G",   4.5, 6.046, 6.054, 250.0,   0.0,    0.0),
-        (1.5, [0, 0, 0], "Hg",  5.5, 6.066, 6.075, 150.0,   0.0, 1200.0),
-        (1.5, [0, 0, 1], "G2",  4.5, 6.008, 6.018, 150.0,   0.0, 1200.0),
-        (1.5, [0, 1, 1], "G",   4.5, 5.716, 5.728, 150.0, 400.0, 1200.0),
-        (1.5, [1, 1, 1], "G",   4.5, 5.738, 5.752, 150.0, 400.0, 1200.0),
-        (0.5, [0, 0, 0], "G1g", 4.5, 5.616, 5.632, 150.0, 400.0,    0.0),
-        (0.5, [0, 0, 1], "G1",  4.5, 5.670, 5.685, 150.0, 400.0,    0.0),
-        (0.5, [0, 1, 1], "G",   4.5, 5.698, 5.712, 150.0, 400.0,    0.0),
-        (0.5, [1, 1, 1], "G",   4.5, 5.576, 5.586, 150.0, 400.0,    0.0),
+        (2.5, [0, 0, 0], "G1g", 4.5, 5.760,  5.772,  250.0,   0.0,    0.0),
+        (2.5, [0, 0, 1], "G1",  4.5, 5.882,  5.892,  250.0,   0.0,    0.0),
+        (2.5, [0, 1, 1], "G",   4.5, 6.068,  6.074,  250.0,   0.0,    0.0),
+        (2.5, [1, 1, 1], "G",   4.5, 6.046,  6.054,  250.0,   0.0,    0.0),
+        (1.5, [0, 0, 0], "Hg",  5.5, 6.076,  6.082,  150.0,   0.0, 1200.0),
+        (1.5, [0, 0, 1], "G2",  4.5, 5.7905, 5.7918, 150.0,   0.0, 1200.0),
+        (1.5, [0, 1, 1], "G",   4.5, 5.5993, 5.602,  150.0, 400.0, 1200.0),
+        (1.5, [1, 1, 1], "G",   4.5, 5.709,  5.713,  150.0, 400.0, 1200.0),
+        (0.5, [0, 0, 0], "G1g", 4.5, 5.611,  5.618,  150.0, 400.0,    0.0),
+        (0.5, [0, 0, 1], "G1",  4.5, 5.659,  5.663,  150.0, 400.0,    0.0),
+        (0.5, [0, 1, 1], "G",   4.5, 5.762,  5.767,  150.0, 400.0,    0.0),
+        (0.5, [1, 1, 1], "G",   4.5, 5.625,  5.628,  150.0, 400.0,    0.0),
     ]
     max_dE_all, max_ld_all = 0.0, 0.0
-    print("  --- 2a. Physical Spectrum Equivalence (RFT vs Hermitian FVU) across ALL 12 Channels ---")
+    print("  --- 2a. Physical Spectrum Equivalence (RFT vs Hermitian FVU) across ALL 12 Channels (Total-P K22) ---")
     for I_tot, dv, ir, L, lo, hi, K0v, gh, g3h in channels_12:
         rr, rf, ld = solve_pair(I_tot, dv, ir, L, lo, hi, K0v, gh, g3h)
         dE = abs(rr - rf)
@@ -1117,37 +1386,85 @@ def run_module_2(phase_all, K22_p):
         print(f"    I={I_tot:3.1f} {ir:3s}({sum(x*x for x in dv)}): E_RFT={rr:.8f}, E_FVU={rf:.8f}, |dE|={dE:.2e}, logdet={ld:.1e}")
     print(f"  [PASS] All 12 channels RFT<->FVU physical spectrum match: max|dE|={max_dE_all:.2e} M_pi, max|logdet|={max_ld_all:.2e}")
 
-    # 2b. Exact Npi <-> Npipi Decoupling (g23=0 matches pure QC2 or pure QC3!) & Physical Hybridization (g23!=0)
+    # 2b. Exact Npi <-> Npipi Decoupling (g23=0 matches standalone Briceno QC2 or pure QC3!) & Hybridization (g23!=0)
     print("  --- 2b. Exact Npi <-> Npipi Decoupling (g_23=0) & Coupled Hybridization (g_23!=0) ---")
+
+    def solve_briceno_qc2(I_tot, dv, ir, L, lo, hi):
+        """Independent standalone two-body Luescher QC2 via Briceno (1401.3312) box_matrix_full."""
+        ch3 = [(0.5, 0), (0.5, 1), (1.5, 1)]
+        lg = little_group(dv)
+        P_pr = np.zeros((8, 8), dtype=complex)
+        for U, _, ps in lg:
+            ch_v, d_ir = _irrep_char_dim(dv, ir, U, ps)
+            P_pr += np.conj(ch_v) * group_rep_on_basis(U, ps, channels=ch3)
+        P_pr *= d_ir / len(lg)
+        evp, vcp = np.linalg.eigh(0.5 * (P_pr + P_pr.conj().T))
+        Vb = vcp[:, evp > 0.5]
+        qS, qP1, qP3 = K22_p[I_tot]
+        def ev_br(E):
+            B, q2 = box_matrix_full(E, dv, L, MN, Mpi, channels=ch3)
+            Km = np.diag([qS(E ** 2, q2)] * 2 + [qP1(E ** 2, q2)] * 2 + [qP3(E ** 2, q2)] * 4)
+            M = Vb.conj().T @ ((Km - B) / (8.0 * pi * E)) @ Vb
+            return np.linalg.eigvalsh(0.5 * (M + M.conj().T))[::d_ir]
+        ea, eb = ev_br(lo), ev_br(hi)
+        kb = min([k for k in range(len(ea)) if ea[k] * eb[k] < 0], key=lambda k: abs(ea[k]) + abs(eb[k]))
+        rb = brentq(lambda E: float(ev_br(E)[kb]), lo, hi, xtol=1e-12)
+        assert abs(ev_br(rb)[kb]) < 1e-9
+        return rb, ev_br
+
+    # Negative regression check: confirm old buggy spectator-subtracted 2-body levels are NO LONGER solutions!
+    for lbl_old, I_old, dv_old, ir_old, L_old, E_old in [
+        ("I=1/2 G1(1)", 0.5, [0, 0, 1], "G1", 4.5, 5.674485),
+        ("I=3/2 G(2)",  1.5, [0, 1, 1], "G",  4.5, 5.720382),
+    ]:
+        sd_o = build_rft_system(I_old, E_old, dv_old, L_old, MN, Mpi, phase_all, use_landau=True, use_wigner=True)
+        K22_o, _ = build_K22_Npi_bar(sd_o["E_lab"], sd_o["P_vec"], MN, Mpi, K22_p[I_old])
+        V2_o, _, _ = _get_rft_proj(sd_o, dv_old, ir_old)
+        I_FK_o = np.eye(V2_o.shape[1], dtype=complex) + (V2_o.conj().T @ sd_o["F2"] @ V2_o) @ (V2_o.conj().T @ K22_o @ V2_o)
+        min_sv_old = float(np.min(np.linalg.svd(I_FK_o, compute_uv=False)))
+        assert min_sv_old > 0.2
+        print(f"    [CHECK] Old buggy level {E_old:.6f} M_pi ({lbl_old}) rejected at total P: min_sv(I+F2*K22)={min_sv_old:.3f} != 0")
+
+    # (I, d_vec, irrep, L, lo_dec, hi_dec, lo_cpl, hi_cpl, g_half, g_3half, kind)
     hyb_cases = [
-        (0.5, [0, 0, 0], "G1g", 4.5, 5.614, 5.632, 400.0,    0.0),
-        (0.5, [0, 0, 1], "G1",  4.5, 5.668, 5.685, 400.0,    0.0),
-        (1.5, [0, 0, 0], "Hg",  5.5, 6.066, 6.075,   0.0, 1200.0),
-        (1.5, [0, 1, 1], "G",   4.5, 5.716, 5.728, 400.0, 1200.0),
+        (0.5, [0, 0, 0], "G1g", 4.5, 5.617,  5.624,  5.611,  5.618,  400.0,    0.0, "QC3"),
+        (0.5, [0, 0, 0], "G1g", 4.5, 5.754,  5.760,  5.766,  5.772,  400.0,    0.0, "QC2"),
+        (0.5, [0, 0, 1], "G1",  4.5, 5.656,  5.663,  5.659,  5.663,  400.0,    0.0, "QC2"),
+        (1.5, [0, 0, 0], "Hg",  5.5, 6.074,  6.077,  6.076,  6.082,    0.0, 1200.0, "QC3"),
+        (1.5, [0, 0, 1], "G2",  4.5, 5.788,  5.796,  5.7905, 5.7918,   0.0, 1200.0, "QC2"),
+        (1.5, [0, 1, 1], "G",   4.5, 5.5985, 5.6000, 5.5993, 5.602,  400.0, 1200.0, "QC2"),
     ]
-    for I_tot, dv, ir, L, lo, hi, gh, g3h in hyb_cases:
-        r_dec, _, _ = solve_pair(I_tot, dv, ir, L, lo, hi, 150.0, 0.0, 0.0)
-        r_cpl, _, _ = solve_pair(I_tot, dv, ir, L, lo, hi, 150.0, gh, g3h)
-        # Check exact decoupling against BOTH pure 2-body QC2 det(F2^{-1}+K22)=0 AND pure 3-body QC3 det(F3^{-1}+K33)=0!
-        def eval_qc2_qc3(E):
-            sd = build_rft_system(I_tot, E, dv, L, MN, Mpi, phase_all, use_landau=True, use_wigner=True)
-            K22, _, K33 = build_coupled_Kdf(sd, MN, Mpi, 150.0, 0.0, 0.0, K22_p[I_tot])
-            V2, V3, d_ir = _get_rft_proj(sd, dv, ir)
-            H2 = np.linalg.inv(V2.conj().T @ sd["F2"] @ V2) + V2.conj().T @ K22 @ V2
-            Fs = V3.conj().T @ sd["F"] @ V3
-            As = V3.conj().T @ (sd["Ki"] + sd["F"] + sd["G"]) @ V3
-            F3s = 0.5 * ((Fs / 3.0 - Fs @ np.linalg.solve(As, Fs)) + (Fs / 3.0 - Fs @ np.linalg.solve(As, Fs)).conj().T)
-            H3 = np.linalg.inv(F3s) + V3.conj().T @ K33 @ V3
-            return _eq_eigs(H2, d_ir), _eq_eigs(H3, d_ir)
-        e2_r, e3_r = eval_qc2_qc3(r_dec)
-        res2, res3 = float(np.min(np.abs(e2_r))), float(np.min(np.abs(e3_r)))
-        if res2 < res3:
-            sec_lbl, idx_s = "QC2 (2b Npi)", 0
+    for I_tot, dv, ir, L, lo_d, hi_d, lo_c, hi_c, gh, g3h, kind in hyb_cases:
+        r_dec, _, _ = solve_pair(I_tot, dv, ir, L, lo_d, hi_d, 150.0, 0.0, 0.0)
+        r_cpl, _, _ = solve_pair(I_tot, dv, ir, L, lo_c, hi_c, 150.0, gh, g3h)
+        if kind == "QC2":
+            # Verify against BOTH K22_inv + F2 = 0 AND independent standalone Briceno (1401.3312) box_matrix_full!
+            def ev_qc2_f2(E):
+                sd = build_rft_system(I_tot, E, dv, L, MN, Mpi, phase_all, use_landau=True, use_wigner=True)
+                _, K22_inv = build_K22_Npi_bar(sd["E_lab"], sd["P_vec"], MN, Mpi, K22_p[I_tot])
+                V2, _, d_ir = _get_rft_proj(sd, dv, ir)
+                M2 = V2.conj().T @ (K22_inv + sd["F2"]) @ V2
+                return np.linalg.eigvalsh(0.5 * (M2 + M2.conj().T))[::d_ir]
+            ea, eb = ev_qc2_f2(lo_d), ev_qc2_f2(hi_d)
+            ks = min([k for k in range(len(ea)) if ea[k] * eb[k] < 0], key=lambda k: abs(ea[k]) + abs(eb[k]))
+            r_ind = brentq(lambda E: float(ev_qc2_f2(E)[ks]), lo_d, hi_d, xtol=1e-12)
+            r_bric, _ = solve_briceno_qc2(I_tot, dv, ir, L, lo_d, hi_d)
+            bric_err = abs(r_dec - r_bric)
+            assert bric_err < 1e-10
+            sec_lbl = f"QC2 (2b Npi, Bric err={bric_err:.1e})"
         else:
-            sec_lbl, idx_s = "QC3 (3b Npipi)", 1
-        ea_s, eb_s = eval_qc2_qc3(lo)[idx_s], eval_qc2_qc3(hi)[idx_s]
-        ks = min([k for k in range(len(ea_s)) if ea_s[k] * eb_s[k] < 0], key=lambda k: abs(ea_s[k]) + abs(eb_s[k]))
-        r_ind = brentq(lambda E: float(eval_qc2_qc3(E)[idx_s][ks]), lo, hi, xtol=1e-11)
+            def ev_qc3(E):
+                sd = build_rft_system(I_tot, E, dv, L, MN, Mpi, phase_all, use_landau=True, use_wigner=True)
+                _, _, K33 = build_coupled_Kdf(sd, MN, Mpi, 150.0, 0.0, 0.0, K22_p[I_tot])
+                _, V3, d_ir = _get_rft_proj(sd, dv, ir)
+                Fs = V3.conj().T @ sd["F"] @ V3
+                As = V3.conj().T @ (sd["Ki"] + sd["F"] + sd["G"]) @ V3
+                F3s = 0.5 * ((Fs / 3.0 - Fs @ np.linalg.solve(As, Fs)) + (Fs / 3.0 - Fs @ np.linalg.solve(As, Fs)).conj().T)
+                return _eq_eigs(np.linalg.inv(F3s) + V3.conj().T @ K33 @ V3, d_ir)
+            ea, eb = ev_qc3(lo_d), ev_qc3(hi_d)
+            ks = min([k for k in range(len(ea)) if ea[k] * eb[k] < 0], key=lambda k: abs(ea[k]) + abs(eb[k]))
+            r_ind = brentq(lambda E: float(ev_qc3(E)[ks]), lo_d, hi_d, xtol=1e-12)
+            sec_lbl = "QC3 (3b Npipi)"
         dec_err = abs(r_dec - r_ind)
         hyb_shift = r_cpl - r_dec
         assert dec_err < 1e-10 and abs(hyb_shift) > 5e-4
@@ -1464,6 +1781,45 @@ def run_module_3():
     FAC_PHYS_CACHE = {nm: [np.array([(1.0 / 3.0) / (C_pref_E(E * ainv) * (ainv ** 3)) for E in Es]) for Es, _ in segs]
                       for nm, segs in SEG.items()}
 
+    # Exact Schur-reduced irrep eigenvalue evaluator (mathematically identical to np.linalg.eigvalsh to <1e-14):
+    # mult=1 -> exact scalar trace; mult=2 (d_ir=2, PS+PP=I_4, PS*PP=0) -> exact closed-form Frobenius formula;
+    # mult=3 (G(2), d_ir=2) -> exact 6x6 -> 3x3 Schur split onto +i eigenspace of a Dic_2 generator D with D^2=-I.
+    SEG_FAST = {}
+    SIG_FAC_2D = {}
+    for nm, segs in SEG.items():
+        dv_nm, Vb, d_ir, PS, PP = PROJ[nm]
+        mult = Vb.shape[1] // d_ir
+        nseg = len(segs)
+        Es_2d = np.array([Es for Es, _ in segs])
+        B_all = np.concatenate([B for _, B in segs], axis=0)
+        SIG_FAC_2D[nm] = np.array([FAC_PHYS_CACHE[nm][s_i] * SIG_CACHE[nm][s_i] for s_i in range(nseg)])
+        if mult == 1:
+            ps_sc = float(np.trace(PS).real / d_ir)
+            pp_sc = float(np.trace(PP).real / d_ir)
+            b_sc = (np.einsum("nii->n", B_all).real / d_ir).reshape(nseg, 16)
+            SEG_FAST[nm] = (1, d_ir, nseg, Es_2d, ps_sc, pp_sc, b_sc)
+        elif mult == 2 and d_ir == 2 and np.allclose(PS + PP, np.eye(4), atol=1e-13) and np.allclose(PS @ PP, 0.0, atol=1e-13):
+            tr_PS = float(np.trace(PS).real)
+            tr_PP = float(np.trace(PP).real)
+            tr_B = np.einsum("nii->n", B_all).real.reshape(nseg, 16)
+            tr_B2 = np.sum(B_all.real ** 2 + B_all.imag ** 2, axis=(1, 2)).reshape(nseg, 16)
+            tr_PSB = np.einsum("ij,nji->n", PS, B_all).real.reshape(nseg, 16)
+            tr_PPB = np.einsum("ij,nji->n", PP, B_all).real.reshape(nseg, 16)
+            SEG_FAST[nm] = (2, d_ir, nseg, Es_2d, tr_PS, tr_PP, tr_B, tr_B2, tr_PSB, tr_PPB)
+        else:
+            W_red = None
+            for U_g, _, ps_g in little_group(dv_nm):
+                D_g = Vb.conj().T @ group_rep_on_basis(U_g, ps_g) @ Vb
+                if np.allclose(D_g @ D_g, -np.eye(Vb.shape[1]), atol=1e-12):
+                    ev_g, vc_g = np.linalg.eigh(0.5 * ((-1j * D_g) + (-1j * D_g).conj().T))
+                    W_red = vc_g[:, ev_g > 0.0]
+                    break
+            assert W_red is not None and W_red.shape == (Vb.shape[1], mult)
+            PS_r = W_red.conj().T @ PS @ W_red
+            PP_r = W_red.conj().T @ PP @ W_red
+            B_r = np.einsum("ia,nij,jb->nab", W_red.conj(), B_all, W_red)
+            SEG_FAST[nm] = (mult, d_ir, nseg, Es_2d, PS_r, PP_r, B_r)
+
     def get_obs(ir, n, ti):
         for r_ir, r_n, vals in ETMC_TABLE_X:
             if r_ir == ir and r_n == n:
@@ -1483,25 +1839,66 @@ def run_module_3():
         return ds14 + [("G1u(0)", *get_obs("G1u(0)", 2, ti), 1), ("G1(1)", *get_obs("G1(1)", 3, ti), 2),
                        ("G(2)", *get_obs("G(2)", 4, ti), 3), ("G(3)", *get_obs("G(3)", 4, ti), 3)]
 
-    def find_roots(ir, kfn):
-        _, Vb, d_ir, PS, PP = PROJ[ir]
-        mult = Vb.shape[1] // d_ir
-        rts = []
-        for s_i, (Es, Barr) in enumerate(SEG[ir]):
-            KS, KP = kfn(ir, s_i, Es)
-            evals = np.linalg.eigvalsh(KS[:, None, None] * PS[None] + KP[:, None, None] * PP[None] - Barr)[:, ::d_ir]
-            for c in range(mult):
-                y = evals[:, c]
-                idx = np.where((y[:-1] * y[1:] <= 0.0) & (np.abs(y[:-1] - y[1:]) < 25.0 * np.maximum(np.maximum(np.abs(y[:-1]), np.abs(y[1:])), 1e-4)))[0]
-                for i in idx:
-                    f = 0.5 if y[i] == y[i + 1] else y[i] / (y[i] - y[i + 1])
-                    rts.append(Es[i] + f * (Es[i + 1] - Es[i]))
-        rts.sort()
-        out = []
-        for r in rts:
-            if not out or abs(r - out[-1]) > 5e-5:
-                out.append(r)
+    def find_roots(ir, kfn2d):
+        info = SEG_FAST[ir]
+        mult, _, nseg, Es2 = info[0], info[1], info[2], info[3]
+        KS, KP = kfn2d(ir, Es2)
+        if mult == 1:
+            ev = (KS * info[4] + KP * info[5] - info[6])[:, :, None]
+        elif mult == 2:
+            tr_PS, tr_PP, tr_B, tr_B2, tr_PSB, tr_PPB = info[4:]
+            s_tr = 0.25 * (KS * tr_PS + KP * tr_PP - tr_B)
+            trM2 = KS * KS * tr_PS + KP * KP * tr_PP + tr_B2 - 2.0 * KS * tr_PSB - 2.0 * KP * tr_PPB
+            rad = 0.5 * np.sqrt(np.maximum(0.0, trM2 - 4.0 * s_tr * s_tr))
+            ev = np.stack([s_tr - rad, s_tr + rad], axis=-1)
+        else:
+            PS_r, PP_r, B_r = info[4:]
+            KS1, KP1 = KS.ravel(), KP.ravel()
+            M_r = KS1[:, None, None] * PS_r[None] + KP1[:, None, None] * PP_r[None] - B_r
+            ev = np.linalg.eigvalsh(M_r).reshape(nseg, 16, mult)
+        y0, y1 = ev[:, :-1, :], ev[:, 1:, :]
+        mask = (y0 * y1 <= 0.0) & (np.abs(y0 - y1) < 25.0 * np.maximum(np.maximum(np.abs(y0), np.abs(y1)), 1e-4))
+        si, ii, ci = np.where(mask)
+        if len(si) == 0:
+            return []
+        ya, yb = y0[si, ii, ci], y1[si, ii, ci]
+        den = ya - yb
+        f = np.where(den == 0.0, 0.5, ya / np.where(den == 0.0, 1.0, den))
+        rts = np.sort(Es2[si, ii] + f * (Es2[si, ii + 1] - Es2[si, ii]))
+        out = [float(rts[0])]
+        for r in rts[1:]:
+            if r - out[-1] > 5e-5:
+                out.append(float(r))
         return out
+
+    # Verify exact Schur-reduced find_roots matches full unreduced np.linalg.eigvalsh across all 8 irreps to <1e-13
+    _aMR_chk, _aGR_chk, _aa0_chk = 1300.0 / ainv, 140.0 / ainv, -0.18 / aMpi
+    _qR_chk = sqrt(0.25 * _aMR_chk ** 2 - 0.5 * (aMN ** 2 + aMpi ** 2) + (aMN ** 2 - aMpi ** 2) ** 2 / (4.0 * _aMR_chk ** 2))
+    _kchk2d = lambda ir, Es: (np.full_like(Es, 1.0 / _aa0_chk), (_qR_chk ** 3) * Es * (_aMR_chk ** 2 - Es ** 2) / (_aGR_chk * _aMR_chk ** 2) + 4.0 * SIG_FAC_2D[ir])
+    _max_schur_rt_diff = 0.0
+    for nm in PROJ:
+        r_fast = find_roots(nm, _kchk2d)
+        _, Vb_c, d_c, PS_c, PP_c = PROJ[nm]
+        m_c = Vb_c.shape[1] // d_c
+        r_ref = []
+        for s_i, (Es_c, Barr_c) in enumerate(SEG[nm]):
+            KS_c = np.full_like(Es_c, 1.0 / _aa0_chk)
+            KP_c = (_qR_chk ** 3) * Es_c * (_aMR_chk ** 2 - Es_c ** 2) / (_aGR_chk * _aMR_chk ** 2) + 4.0 * SIG_FAC_2D[nm][s_i]
+            ev_c = np.linalg.eigvalsh(KS_c[:, None, None] * PS_c[None] + KP_c[:, None, None] * PP_c[None] - Barr_c)[:, ::d_c]
+            for c_i in range(m_c):
+                yc = ev_c[:, c_i]
+                for ii in np.where((yc[:-1] * yc[1:] <= 0.0) & (np.abs(yc[:-1] - yc[1:]) < 25.0 * np.maximum(np.maximum(np.abs(yc[:-1]), np.abs(yc[1:])), 1e-4)))[0]:
+                    fc = 0.5 if yc[ii] == yc[ii + 1] else yc[ii] / (yc[ii] - yc[ii + 1])
+                    r_ref.append(float(Es_c[ii] + fc * (Es_c[ii + 1] - Es_c[ii])))
+        r_ref.sort()
+        r_ref_u = []
+        for r in r_ref:
+            if not r_ref_u or abs(r - r_ref_u[-1]) > 5e-5:
+                r_ref_u.append(r)
+        assert len(r_fast) == len(r_ref_u)
+        _max_schur_rt_diff = max(_max_schur_rt_diff, max(abs(a - b) for a, b in zip(r_fast, r_ref_u)))
+    assert _max_schur_rt_diff < 1e-13
+    print(f"  [PASS] Exact Schur-reduced irrep root finder vs full eigvalsh (all 8 irreps): max |dE|={_max_schur_rt_diff:.2e}")
 
     def extract_pole(mname, params, f_DD_fixed=None):
         def den_s2(E_M):
@@ -1541,10 +1938,10 @@ def run_module_3():
             if mname == "M1_BW":
                 MR, GR, a0 = p; aMR, aGR, aa0 = MR / ainv, GR / ainv, a0 / aMpi; sR = aMR ** 2
                 qR = sqrt(0.25 * sR - 0.5 * (aMN ** 2 + aMpi ** 2) + (aMN ** 2 - aMpi ** 2) ** 2 / (4.0 * sR))
-                return lambda ir, si, Es: (np.full_like(Es, 1.0 / aa0), (qR ** 3) * Es * (sR - Es ** 2) / (aGR * sR))
+                return lambda ir, Es: (np.full_like(Es, 1.0 / aa0), (qR ** 3) * Es * (sR - Es ** 2) / (aGR * sR))
             if mname == "M2_ERE2":
                 c0, c1, a0 = p; aa0 = a0 / aMpi
-                def fn(ir, si, Es):
+                def fn(ir, Es):
                     s = Es ** 2; q2 = 0.25 * s - 0.5 * (aMN ** 2 + aMpi ** 2) + (aMN ** 2 - aMpi ** 2) ** 2 / (4.0 * s)
                     return np.full_like(Es, 1.0 / aa0), c0 * (aMpi ** 3) + c1 * aMpi * q2
                 return fn
@@ -1553,14 +1950,14 @@ def run_module_3():
                 else: MR, GR, f_DD, a0 = p
                 aMR, aGR, aa0 = MR / ainv, GR / ainv, a0 / aMpi; sR = aMR ** 2
                 qR = sqrt(0.25 * sR - 0.5 * (aMN ** 2 + aMpi ** 2) + (aMN ** 2 - aMpi ** 2) ** 2 / (4.0 * sR))
-                return lambda ir, si, Es: (np.full_like(Es, 1.0 / aa0),
-                                           (qR ** 3) * Es * (sR - Es ** 2) / (aGR * sR) + (f_DD ** 2) * FAC_PHYS_CACHE[ir][si] * SIG_CACHE[ir][si])
+                return lambda ir, Es: (np.full_like(Es, 1.0 / aa0),
+                                       (qR ** 3) * Es * (sR - Es ** 2) / (aGR * sR) + (f_DD ** 2) * SIG_FAC_2D[ir])
             MR, GR, f_DD, a0, r0 = p
             aMR, aGR, aa0, ar0 = MR / ainv, GR / ainv, a0 / aMpi, r0 / aMpi; sR = aMR ** 2
             qR = sqrt(0.25 * sR - 0.5 * (aMN ** 2 + aMpi ** 2) + (aMN ** 2 - aMpi ** 2) ** 2 / (4.0 * sR))
-            def fn4(ir, si, Es):
+            def fn4(ir, Es):
                 s = Es ** 2; q2 = 0.25 * s - 0.5 * (aMN ** 2 + aMpi ** 2) + (aMN ** 2 - aMpi ** 2) ** 2 / (4.0 * s)
-                return 1.0 / aa0 + 0.5 * ar0 * q2, (qR ** 3) * Es * (sR - Es ** 2) / (aGR * sR) + (f_DD ** 2) * FAC_PHYS_CACHE[ir][si] * SIG_CACHE[ir][si]
+                return 1.0 / aa0 + 0.5 * ar0 * q2, (qR ** 3) * Es * (sR - Es ** 2) / (aGR * sR) + (f_DD ** 2) * SIG_FAC_2D[ir]
             return fn4
 
         def c2_fn(p):
@@ -1658,7 +2055,7 @@ def run_module_3():
 
 # =============================================================================
 # SHARED REST-FRAME J^P=1/2^+ DIRAC / RARITA-SCHWINGER ROPER IVU + FVU ENGINE
-# (Implements Wu-Doring-Mai arXiv:2611.17139 with verified fixes to Eqs. (46) & (124))
+# (Implements Wu-Doring-Mai arXiv:2611.17139 with verified fixes to Eq. (46) & App. C/D)
 # =============================================================================
 _XA24, _WA24 = roots_legendre(24)
 _CT24, _ST24 = _XA24, np.sqrt(1.0 - _XA24 ** 2)
@@ -2185,7 +2582,7 @@ def run_module_4():
     print(f"  [PASS] UCHPT sigma poles (2611.17139 Table 1): Lam=900->{sp900.real:.2f}{sp900.imag:+.2f}i, Lam=1300->{sp1300.real:.2f}{sp1300.imag:+.2f}i MeV")
     print(f"  [PASS] Relativistic Delta(1232): f_ND={f_ND_P:.4f}, m_b={mb_D_P:.2f} -> exact pole 1209.0-50.0i MeV")
 
-    # 4b. Dirac completeness & OPE symmetry check (verifying exact fixes to 2611.17139 Eqs. (46) & (124))
+    # 4b. Dirac completeness & OPE symmetry check (verifying exact fixes to 2611.17139 Eq. (46) & App. C/D)
     p_t = np.array([250.0], dtype=complex); ct_t, st_t = np.array([0.6]), np.array([0.8])
     ut = _dirac_u(p_t, ct_t, st_t, MN_PHYS)[0, 0]; ubt = _dirac_ubar(ut)
     Ep_t = sqrt(MN_PHYS ** 2 + 250.0 ** 2)

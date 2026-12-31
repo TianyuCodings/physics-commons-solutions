@@ -1,5 +1,5 @@
 ================================================================================
-PC-6551 VERIFICATION SUITE
+PC-6551 VERIFICATION SUITE (REVISION 1)
 ================================================================================
 
 [1] Audit of Xu et al. (ACS Appl. Mater. Interfaces 17, 60985, 2025; arXiv:2511.17868)
@@ -40,7 +40,7 @@ Corrected monolayer graphene nanosphere radii (nm) and Eq. (19) multilayer count
   Mittal 2020 optB88-vdW (2005.05778) : beta=7.827, SCF(inf)=3.6637 (rho=1.5: 3.6774), P_max: K1=24.30, el=26.06, Lee=34.22 GPa
 
 2B. Discrete nonlinear multilayer graphene onion (Kolmogorov-Crespi AB + PBE graphene):
-  Potential: KC-orig (2005) (pair c0=3.3741 A)
+  Potential: KC-orig (2005) (pair c0=3.3741 A, pair C33=32.8 GPa)
     r0_1= 2.0 nm, N= 2: K1 P_int=45.87 GPa (P_gap1=19.83, c1=2.840 A) | el P_int=48.97 GPa (P_gap1=22.54, c1=2.811 A)
     r0_1= 2.0 nm, N= 5: K1 P_int=71.60 GPa (P_gap1=45.57, c1=2.645 A) | el P_int=88.24 GPa (P_gap1=61.81, c1=2.569 A)
     r0_1= 2.0 nm, N=20: K1 P_int=74.59 GPa (P_gap1=48.56, c1=2.629 A) | el P_int=98.12 GPa (P_gap1=71.69, c1=2.532 A)
@@ -53,7 +53,7 @@ Corrected monolayer graphene nanosphere radii (nm) and Eq. (19) multilayer count
     r0_1=10.0 nm, N= 5: K1 P_int=23.64 GPa (P_gap1=18.43, c1=2.856 A) | el P_int=24.98 GPa (P_gap1=19.70, c1=2.842 A)
     r0_1=10.0 nm, N=20: K1 P_int=58.46 GPa (P_gap1=53.25, c1=2.606 A) | el P_int=72.77 GPa (P_gap1=67.49, c1=2.547 A)
     r0_1=10.0 nm, N=40: K1 P_int=63.43 GPa (P_gap1=58.22, c1=2.584 A) | el P_int=86.59 GPa (P_gap1=81.31, c1=2.499 A)
-  Potential: KC-setA (1803.05162) (pair c0=3.3742 A)
+  Potential: KC-setA (1803.05162) (pair c0=3.3742 A, pair C33=27.5 GPa)
     r0_1= 2.0 nm, N= 2: K1 P_int=45.49 GPa (P_gap1=19.46, c1=2.740 A) | el P_int=48.86 GPa (P_gap1=22.43, c1=2.701 A)
     r0_1= 2.0 nm, N= 5: K1 P_int=67.29 GPa (P_gap1=41.26, c1=2.525 A) | el P_int=84.43 GPa (P_gap1=58.00, c1=2.420 A)
     r0_1= 2.0 nm, N=20: K1 P_int=68.70 GPa (P_gap1=42.67, c1=2.515 A) | el P_int=89.99 GPa (P_gap1=63.56, c1=2.392 A)
@@ -68,9 +68,9 @@ Corrected monolayer graphene nanosphere radii (nm) and Eq. (19) multilayer count
     r0_1=10.0 nm, N=40: K1 P_int=57.55 GPa (P_gap1=52.34, c1=2.452 A) | el P_int=78.93 GPa (P_gap1=73.65, c1=2.345 A)
 
 ================================================================================
-[3] 3D Diamond Capsule Bounds
+[3] 3D Diamond Capsule Bounds (Conditional on Assumed Strength Criteria)
 ================================================================================
-3A. Isotropic Lame r_out->inf ceilings:
+3A. Un-prestressed isotropic Lame r_out->inf ceilings (conditional on strength criterion):
   PBE (1810.11775): von Mises < 108.08 GPa | Tresca/Schmid < 124.80 GPa | [111] cleavage < 184.80 GPa
   LDA (Roundy 01) : von Mises < 109.70 GPa | Tresca/Schmid < 126.67 GPa | [111] cleavage < 190.00 GPa
 
@@ -91,64 +91,137 @@ Corrected monolayer graphene nanosphere radii (nm) and Eq. (19) multilayer count
   P_syn=1000 GPa (diam V/V0=0.5047): P_rec = 122.5 (r2/r1=2) | 131.8 (r2/r1=3) | 135.8 GPa (r2/r1->inf)
   P_syn=1500 GPa (diam V/V0=0.4406): P_rec = 131.6 (r2/r1=2) | 142.0 (r2/r1=3) | 146.4 GPa (r2/r1->inf)
 
-3E. Exact Cauchy-equilibrium autofrettage bounds (Pade fit RMS=0.53 GPa to 1810.11775 Fig. 10b):
-  Model Const PBE (93.6/92.4)      (compressive prestress mandatory above P_comp=187.2 GPa):
-    P=200 GPa: r2/r1>=1.885, V_s/V_c>=  5.70x, sig_tt(r1)<= -12.8 GPa, p_m(r1)>= 75.2 GPa
-    P=250 GPa: r2/r1>=2.154, V_s/V_c>=  9.00x, sig_tt(r1)<= -62.8 GPa, p_m(r1)>=125.2 GPa
-    P=315 GPa: r2/r1>=2.563, V_s/V_c>= 15.84x, sig_tt(r1)<=-127.8 GPa, p_m(r1)>=190.2 GPa
-    P=500 GPa: r2/r1>=4.201, V_s/V_c>= 73.13x, sig_tt(r1)<=-312.8 GPa, p_m(r1)>=375.2 GPa
-    P=577 GPa: r2/r1>=5.160, V_s/V_c>=136.39x, sig_tt(r1)<=-389.8 GPa, p_m(r1)>=452.2 GPa
-  Model Const LDA (95.0/95.0)      (compressive prestress mandatory above P_comp=190.0 GPa):
-    P=200 GPa: r2/r1>=1.864, V_s/V_c>=  5.48x, sig_tt(r1)<= -10.0 GPa, p_m(r1)>= 73.3 GPa
-    P=250 GPa: r2/r1>=2.126, V_s/V_c>=  8.62x, sig_tt(r1)<= -60.0 GPa, p_m(r1)>=123.3 GPa
-    P=315 GPa: r2/r1>=2.523, V_s/V_c>= 15.06x, sig_tt(r1)<=-125.0 GPa, p_m(r1)>=188.3 GPa
-    P=500 GPa: r2/r1>=4.106, V_s/V_c>= 68.21x, sig_tt(r1)<=-310.0 GPa, p_m(r1)>=373.3 GPa
-    P=577 GPa: r2/r1>=5.028, V_s/V_c>=126.10x, sig_tt(r1)<=-387.0 GPa, p_m(r1)>=450.3 GPa
-  Model Concave+tan (1810.11775)   (compressive prestress mandatory above P_comp=253.8 GPa):
-    P=200 GPa: r2/r1>=1.846, V_s/V_c>=  5.29x, sig_tt(r1)<= +29.9 GPa, p_m(r1)>= 46.7 GPa
-    P=250 GPa: r2/r1>=2.048, V_s/V_c>=  7.59x, sig_tt(r1)<=  +2.3 GPa, p_m(r1)>= 81.8 GPa
-    P=315 GPa: r2/r1>=2.316, V_s/V_c>= 11.42x, sig_tt(r1)<= -39.6 GPa, p_m(r1)>=131.4 GPa
-    P=500 GPa: r2/r1>=3.151, V_s/V_c>= 30.27x, sig_tt(r1)<=-173.5 GPa, p_m(r1)>=282.3 GPa
-    P=577 GPa: r2/r1>=3.532, V_s/V_c>= 43.06x, sig_tt(r1)<=-229.5 GPa, p_m(r1)>=345.4 GPa
-  Model Linear secant (mu=0.306)   (compressive prestress mandatory above P_comp=235.2 GPa):
-    P=200 GPa: r2/r1>=1.856, V_s/V_c>=  5.39x, sig_tt(r1)<= +19.9 GPa, p_m(r1)>= 53.4 GPa
-    P=250 GPa: r2/r1>=2.068, V_s/V_c>=  7.85x, sig_tt(r1)<=  -8.3 GPa, p_m(r1)>= 88.9 GPa
-    P=315 GPa: r2/r1>=2.349, V_s/V_c>= 11.96x, sig_tt(r1)<= -45.1 GPa, p_m(r1)>=135.1 GPa
-    P=500 GPa: r2/r1>=3.170, V_s/V_c>= 30.86x, sig_tt(r1)<=-149.6 GPa, p_m(r1)>=266.4 GPa
-    P=577 GPa: r2/r1>=3.521, V_s/V_c>= 42.65x, sig_tt(r1)<=-193.1 GPa, p_m(r1)>=321.1 GPa
+3E. Strength-criterion-conditional Cauchy-equilibrium autofrettage bounds (Pade fit RMS=0.53 GPa to 1810.11775 Fig. 10b):
+  Model Tresca Const PBE (93.6/92.4)   (net compressive sig_tt(r1)<0 above P_comp=187.2 GPa):
+    P=200 GPa: r2/r1>=1.885, V_s/V_c>=  5.70x, sig_tt(r1)<= -12.8, p_m(r1)>= 75.2, <sig_tt>_A= 78.3 GPa
+    P=250 GPa: r2/r1>=2.154, V_s/V_c>=  9.00x, sig_tt(r1)<= -62.8, p_m(r1)>=125.2, <sig_tt>_A= 68.6 GPa
+    P=315 GPa: r2/r1>=2.563, V_s/V_c>= 15.84x, sig_tt(r1)<=-127.8, p_m(r1)>=190.2, <sig_tt>_A= 56.6 GPa
+    P=500 GPa: r2/r1>=4.201, V_s/V_c>= 73.13x, sig_tt(r1)<=-312.8, p_m(r1)>=375.2, <sig_tt>_A= 30.0 GPa
+    P=577 GPa: r2/r1>=5.160, V_s/V_c>=136.39x, sig_tt(r1)<=-389.8, p_m(r1)>=452.2, <sig_tt>_A= 22.5 GPa
+  Model Tresca Const LDA (95.0/95.0)   (net compressive sig_tt(r1)<0 above P_comp=190.0 GPa):
+    P=200 GPa: r2/r1>=1.864, V_s/V_c>=  5.48x, sig_tt(r1)<= -10.0, p_m(r1)>= 73.3, <sig_tt>_A= 80.8 GPa
+    P=250 GPa: r2/r1>=2.126, V_s/V_c>=  8.62x, sig_tt(r1)<= -60.0, p_m(r1)>=123.3, <sig_tt>_A= 71.0 GPa
+    P=315 GPa: r2/r1>=2.523, V_s/V_c>= 15.06x, sig_tt(r1)<=-125.0, p_m(r1)>=188.3, <sig_tt>_A= 58.7 GPa
+    P=500 GPa: r2/r1>=4.106, V_s/V_c>= 68.21x, sig_tt(r1)<=-310.0, p_m(r1)>=373.3, <sig_tt>_A= 31.5 GPa
+    P=577 GPa: r2/r1>=5.028, V_s/V_c>=126.10x, sig_tt(r1)<=-387.0, p_m(r1)>=450.3, <sig_tt>_A= 23.8 GPa
+  Model Tresca Concave+tan (92.4)      (net compressive sig_tt(r1)<0 above P_comp=253.8 GPa):
+    P=200 GPa: r2/r1>=1.846, V_s/V_c>=  5.29x, sig_tt(r1)<= +29.9, p_m(r1)>= 46.7, <sig_tt>_A= 83.0 GPa
+    P=250 GPa: r2/r1>=2.048, V_s/V_c>=  7.59x, sig_tt(r1)<=  +2.3, p_m(r1)>= 81.8, <sig_tt>_A= 78.3 GPa
+    P=315 GPa: r2/r1>=2.316, V_s/V_c>= 11.42x, sig_tt(r1)<= -39.6, p_m(r1)>=131.4, <sig_tt>_A= 72.2 GPa
+    P=500 GPa: r2/r1>=3.151, V_s/V_c>= 30.27x, sig_tt(r1)<=-173.5, p_m(r1)>=282.3, <sig_tt>_A= 56.0 GPa
+    P=577 GPa: r2/r1>=3.532, V_s/V_c>= 43.06x, sig_tt(r1)<=-229.5, p_m(r1)>=345.4, <sig_tt>_A= 50.3 GPa
+  Model Tresca Linear secant (92.4)    (net compressive sig_tt(r1)<0 above P_comp=235.2 GPa):
+    P=200 GPa: r2/r1>=1.856, V_s/V_c>=  5.39x, sig_tt(r1)<= +19.9, p_m(r1)>= 53.4, <sig_tt>_A= 81.8 GPa
+    P=250 GPa: r2/r1>=2.068, V_s/V_c>=  7.85x, sig_tt(r1)<=  -8.3, p_m(r1)>= 88.9, <sig_tt>_A= 76.3 GPa
+    P=315 GPa: r2/r1>=2.349, V_s/V_c>= 11.96x, sig_tt(r1)<= -45.1, p_m(r1)>=135.1, <sig_tt>_A= 69.7 GPa
+    P=500 GPa: r2/r1>=3.170, V_s/V_c>= 30.86x, sig_tt(r1)<=-149.6, p_m(r1)>=266.4, <sig_tt>_A= 55.2 GPa
+    P=577 GPa: r2/r1>=3.521, V_s/V_c>= 42.65x, sig_tt(r1)<=-193.1, p_m(r1)>=321.1, <sig_tt>_A= 50.6 GPa
+  Model vMises Const PBE (93.6/92.4)   (net compressive sig_tt(r1)<0 above P_comp=162.1 GPa):
+    P=200 GPa: r2/r1>=1.980, V_s/V_c>=  6.76x, sig_tt(r1)<= -37.9, p_m(r1)>= 91.9, <sig_tt>_A= 68.5 GPa
+    P=250 GPa: r2/r1>=2.310, V_s/V_c>= 11.32x, sig_tt(r1)<= -87.9, p_m(r1)>=141.9, <sig_tt>_A= 57.7 GPa
+    P=315 GPa: r2/r1>=2.822, V_s/V_c>= 21.48x, sig_tt(r1)<=-152.9, p_m(r1)>=206.9, <sig_tt>_A= 45.2 GPa
+    P=500 GPa: r2/r1>=4.994, V_s/V_c>=123.52x, sig_tt(r1)<=-337.9, p_m(r1)>=391.9, <sig_tt>_A= 20.9 GPa
+    P=577 GPa: r2/r1>=6.332, V_s/V_c>=252.88x, sig_tt(r1)<=-414.9, p_m(r1)>=468.9, <sig_tt>_A= 14.8 GPa
+  Model vMises Concave+tan (92.4)      (net compressive sig_tt(r1)<0 above P_comp=213.1 GPa):
+    P=200 GPa: r2/r1>=1.910, V_s/V_c>=  5.97x, sig_tt(r1)<=  +7.9, p_m(r1)>= 61.4, <sig_tt>_A= 75.5 GPa
+    P=250 GPa: r2/r1>=2.143, V_s/V_c>=  8.84x, sig_tt(r1)<= -23.7, p_m(r1)>= 99.1, <sig_tt>_A= 69.6 GPa
+    P=315 GPa: r2/r1>=2.460, V_s/V_c>= 13.88x, sig_tt(r1)<= -69.9, p_m(r1)>=151.6, <sig_tt>_A= 62.4 GPa
+    P=500 GPa: r2/r1>=3.479, V_s/V_c>= 41.09x, sig_tt(r1)<=-210.2, p_m(r1)>=306.8, <sig_tt>_A= 45.0 GPa
+    P=577 GPa: r2/r1>=3.957, V_s/V_c>= 60.94x, sig_tt(r1)<=-268.6, p_m(r1)>=371.4, <sig_tt>_A= 39.4 GPa
+  Model Tresca Concave+tan (126.0)     (net compressive sig_tt(r1)<0 above P_comp=253.8 GPa):
+    P=200 GPa: r2/r1>=1.730, V_s/V_c>=  4.17x, sig_tt(r1)<= +29.9, p_m(r1)>= 46.7, <sig_tt>_A=100.4 GPa
+    P=250 GPa: r2/r1>=1.918, V_s/V_c>=  6.06x, sig_tt(r1)<=  +2.3, p_m(r1)>= 81.8, <sig_tt>_A= 93.3 GPa
+    P=315 GPa: r2/r1>=2.170, V_s/V_c>=  9.21x, sig_tt(r1)<= -39.6, p_m(r1)>=131.4, <sig_tt>_A= 85.0 GPa
+    P=500 GPa: r2/r1>=2.951, V_s/V_c>= 24.71x, sig_tt(r1)<=-173.5, p_m(r1)>=282.3, <sig_tt>_A= 64.8 GPa
+    P=577 GPa: r2/r1>=3.309, V_s/V_c>= 35.22x, sig_tt(r1)<=-229.5, p_m(r1)>=345.4, <sig_tt>_A= 58.0 GPa
+  Model Tresca Concave+tan (30.0 def)  (net compressive sig_tt(r1)<0 above P_comp=253.8 GPa):
+    P=200 GPa: r2/r1>=2.769, V_s/V_c>= 20.23x, sig_tt(r1)<= +29.9, p_m(r1)>= 46.7, <sig_tt>_A= 30.0 GPa
+    P=250 GPa: r2/r1>=3.071, V_s/V_c>= 27.97x, sig_tt(r1)<=  +2.3, p_m(r1)>= 81.8, <sig_tt>_A= 29.6 GPa
+    P=315 GPa: r2/r1>=3.473, V_s/V_c>= 40.90x, sig_tt(r1)<= -39.6, p_m(r1)>=131.4, <sig_tt>_A= 28.5 GPa
+    P=500 GPa: r2/r1>=4.725, V_s/V_c>=104.47x, sig_tt(r1)<=-173.5, p_m(r1)>=282.3, <sig_tt>_A= 23.4 GPa
+    P=577 GPa: r2/r1>=5.297, V_s/V_c>=147.61x, sig_tt(r1)<=-229.5, p_m(r1)>=345.4, <sig_tt>_A= 21.3 GPa
 
 ================================================================================
-[4] Quantum T -> 0 Spinodal Collapse Lifetime & Barrier Bounds
+[4] Single-Mode Harmonic Model Estimates (T -> 0) & Anharmonic Breakdown
 ================================================================================
-4A. Inverted-oscillator quantum collapse times (Delta_q = 0.50 A):
-  I4_1/amd H, 0 GPa (1900 cm^-1, 1705.04900/1709.05300) : 1/g= 2.79 fs | t_Heis= 4.68 fs | t_ZPM= 4.15 fs | t_cl(10K)=11.85 fs
-  I4_1/amd H, 0 GPa (1500 cm^-1, 1705.04900/1709.05300) : 1/g= 3.54 fs | t_Heis= 5.51 fs | t_ZPM= 5.11 fs | t_cl(10K)=15.01 fs
-  I4_1/amd D, 0 GPa (1500/sqrt(2) cm^-1)                : 1/g= 5.01 fs | t_Heis= 8.65 fs | t_ZPM= 8.14 fs | t_cl(10K)=22.96 fs
-  AIRSS 0-GPa H (5000 cm^-1, 1705.04900)                : 1/g= 1.06 fs | t_Heis= 2.29 fs | t_ZPM= 1.65 fs | t_cl(10K)= 4.50 fs
-  Near-spinodal H (500 cm^-1, P < P_spinodal)           : 1/g=10.62 fs | t_Heis=10.77 fs | t_ZPM=10.62 fs | t_cl(10K)=45.04 fs
+4A. Single-mode harmonic inverted-parabola estimates (Delta_q = 0.50 A, sigma_cl(10 K) = 0.0144 A; NOT real-crystal universal bounds):
+    Exact gamma->0+ free-spreading limits: t_opt(0+) = mu*Delta_q^2/hbar = 19.826 fs (sigma_0* = 0.354 A), t_ZPM(0+) = 14.537 fs (sigma_0 = 0.20 A)
+  AIRSS 0-GPa H (5000 cm^-1, 1705.04900)                 : 1/g=   1.06 fs | t_opt=  2.29 fs | t_ZPM= 1.65 fs | t_cl(10K)=    4.50 fs
+  I4_1/amd H, 0 GPa (1900 cm^-1, 1705.04900/1709.05300)  : 1/g=   2.79 fs | t_opt=  4.68 fs | t_ZPM= 4.15 fs | t_cl(10K)=   11.85 fs
+  I4_1/amd H, 0 GPa (1500 cm^-1, 1705.04900/1709.05300)  : 1/g=   3.54 fs | t_opt=  5.51 fs | t_ZPM= 5.11 fs | t_cl(10K)=   15.01 fs
+  I4_1/amd D, 0 GPa (1500/sqrt(2) cm^-1)                 : 1/g=   5.01 fs | t_opt=  8.65 fs | t_ZPM= 8.14 fs | t_cl(10K)=   21.23 fs
+  Mid-spinodal H (1000 cm^-1)                            : 1/g=   5.31 fs | t_opt=  7.19 fs | t_ZPM= 7.06 fs | t_cl(10K)=   22.52 fs
+  Weak-instability H (500 cm^-1)                         : 1/g=  10.62 fs | t_opt= 10.77 fs | t_ZPM=10.62 fs | t_cl(10K)=   45.04 fs
+  Near-spinodal H (200 cm^-1; quad. model unreliable)    : 1/g=  26.54 fs | t_opt= 15.81 fs | t_ZPM=13.54 fs | t_cl(10K)=  112.59 fs
+  Near-spinodal H (100 cm^-1; quad. model unreliable)    : 1/g=  53.09 fs | t_opt= 18.33 fs | t_ZPM=14.26 fs | t_cl(10K)=  225.18 fs
+  Spinodal limit H (10 cm^-1; quad. model invalid)       : 1/g= 530.88 fs | t_opt= 19.81 fs | t_ZPM=14.53 fs | t_cl(10K)= 2251.85 fs
+  Spinodal limit H (1 cm^-1 -> free-spreading limit)     : 1/g=5308.84 fs | t_opt= 19.83 fs | t_ZPM=14.54 fs | t_cl(10K)=22518.46 fs
 
-4B. Above-spinodal barrier at P=315 GPa (V_b = 0.03 eV/H = 348.1 K, pair barrier V_pair = 2*V_b = 0.06 eV, Geng 1010.3392 / 1803.11418):
+  Displacement-threshold sensitivity (Delta_q = 0.40, 0.50, 0.60 A):
+    Delta_q=0.40 A: 1900 cm^-1->4.05 fs | 1500 cm^-1->4.72 fs | 200 cm^-1->11.28 fs | 0+->12.69 fs
+    Delta_q=0.50 A: 1900 cm^-1->4.68 fs | 1500 cm^-1->5.51 fs | 200 cm^-1->15.81 fs | 0+->19.83 fs
+    Delta_q=0.60 A: 1900 cm^-1->5.18 fs | 1500 cm^-1->6.15 fs | 200 cm^-1->20.03 fs | 0+->28.55 fs
+
+4B. Illustrative 1D Landau-quartic toy TDSE check (NOT a DFT potential of metallic H; demonstrates anharmonic breakdown of Eq. 13):
+    Fixed alpha=18.57 eV/A^4 (calibrated to q_min=0.60 A, V_min=-0.60 eV/pair = -0.30 eV/H at 1900 cm^-1):
+  nu=1900.0 cm^-1 | Eq.(12)= 4.15 fs (TDSE= 4.15 fs) | Eq.(13) t_opt= 4.68 fs | Quartic (q_min=0.600 A):  5.49 fs (max_rms=0.679 A)
+  nu=1500.0 cm^-1 | Eq.(12)= 5.11 fs (TDSE= 5.11 fs) | Eq.(13) t_opt= 5.51 fs | Quartic (q_min=0.474 A):  8.97 fs (max_rms=0.521 A)
+  nu=1000.0 cm^-1 | Eq.(12)= 7.06 fs (TDSE= 7.06 fs) | Eq.(13) t_opt= 7.19 fs | Quartic (q_min=0.316 A):  BOUNDED (max_rms=0.296 A)
+  nu= 500.0 cm^-1 | Eq.(12)=10.62 fs (TDSE=10.62 fs) | Eq.(13) t_opt=10.77 fs | Quartic (q_min=0.158 A):  BOUNDED (max_rms=0.200 A)
+  nu= 200.0 cm^-1 | Eq.(12)=13.54 fs (TDSE=13.54 fs) | Eq.(13) t_opt=15.81 fs | Quartic (q_min=0.063 A):  BOUNDED (max_rms=0.200 A)
+  nu=   0.0 cm^-1 | Eq.(12)=14.54 fs (TDSE=14.54 fs) | Eq.(13) t_opt=19.83 fs | Quartic (q_min=0.000 A):  BOUNDED (max_rms=0.200 A)
+    Fixed-q_min=0.60 A (> Delta_q) at 1500 cm^-1 (alpha=11.58 eV/A^4, V_min=-0.38 eV/pair): TDSE=6.74 fs > t_opt=5.51 fs
+    TDSE grid-convergence check (1900 cm^-1 quartic): L=8 A/N=1024/dt=0.05 fs -> 5.4934 fs vs L=12 A/N=1536/dt=0.01 fs -> 5.4934 fs (diff=0.00000 fs; edge_prob < 1e-8)
+
+4C. Above-spinodal barrier at P=315 GPa (V_b = 0.03 eV/H = 348.1 K, pair barrier V_pair = 2*V_b = 0.06 eV, Geng 1010.3392 / 1803.11418):
   d=0.15 A: omega_b=2665.6 cm^-1, T_c=610.4 K, exact pair S_E/hbar=1.45
   d=0.20 A: omega_b=1999.2 cm^-1, T_c=457.8 K, exact pair S_E/hbar=1.94
   d=0.25 A: omega_b=1599.3 cm^-1, T_c=366.2 K, exact pair S_E/hbar=2.42
 
 ================================================================================
-[5] Experimental Diagnostic Observables (H EOS 1010.3392 + Diamond F2g 0304692)
+[5] Conditional Experimental Diagnostics (H EOS 1010.3392 + Diamond F2g 0304692)
 ================================================================================
-Atomic H EOS benchmarks (Geng 1010.3392 Eq. 5):
+5A. Atomic H EOS benchmarks (Geng 1010.3392 Eq. 5):
   P=200 GPa: r_s=1.4058 a_B, V=1.7244 A^3/H, rho=0.971 g/cm^3
   P=250 GPa: r_s=1.3616 a_B, V=1.5667 A^3/H, rho=1.068 g/cm^3
   P=315 GPa: r_s=1.3167 a_B, V=1.4171 A^3/H, rho=1.181 g/cm^3
   P=500 GPa: r_s=1.2308 a_B, V=1.1573 A^3/H, rho=1.446 g/cm^3
   P=577 GPa: r_s=1.2052 a_B, V=1.0865 A^3/H, rho=1.540 g/cm^3
 
-Diamond F2g Raman shifts (Kunc et al. cond-mat/0304692 Eqs. 2 & 7, omega_0=1332.5 cm^-1):
-  Outer tensile shell (sigma_tt=+92.4 GPa, p=-61.6 GPa)   : omega= 1085.2 cm^-1 (Delta=-247.3 cm^-1)
-  Outer tensile shell (sigma_tt=+45.0 GPa, p=-30.0 GPa)   : omega= 1232.0 cm^-1 (Delta=-100.5 cm^-1)
-  Inner autofrettage wall at P=250 GPa (p=+81.8 GPa)      : omega= 1533.2 cm^-1 (Delta=+200.7 cm^-1)
-  Inner autofrettage wall at P=250 GPa (p=+125.2 GPa)     : omega= 1617.4 cm^-1 (Delta=+284.9 cm^-1)
-  Inner autofrettage wall at P=500 GPa (p=+282.3 GPa)     : omega= 1860.1 cm^-1 (Delta=+527.6 cm^-1)
-  Inner autofrettage wall at P=500 GPa (p=+375.2 GPa)     : omega= 1976.6 cm^-1 (Delta=+644.1 cm^-1)
-  Inner autofrettage wall at P=577 GPa (p=+345.4 GPa)     : omega= 1940.8 cm^-1 (Delta=+608.3 cm^-1)
+5B. Outer-wall diamond F2g Raman shift: assigned-tension benchmarks (hydrostatic-equivalent triplet-centroid estimate; neglects deviatoric singlet-doublet splitting):
+  Assigned strength-limit outer wall (sigma_tt=+92.4 GPa, p=-61.6 GPa; V/V0>1.10 extrap!): V/V0=1.2225, omega= 1085.2 cm^-1 (Delta=-247.3 cm^-1)
+  Assigned tensile outer wall        (sigma_tt=+45.0 GPa, p=-30.0 GPa): V/V0=1.0809, omega= 1232.0 cm^-1 (Delta=-100.5 cm^-1)
 
-ALL ASSERTIONS PASSED in 18.16 s.
+5C. Exact constitutive-independent thick-shell equilibrium averages vs r2/r1 (<sig_tt>_A -> 0, <sig_m>_V -> 0; hydrostatic-equivalent centroid shifts):
+  P_local = 250 GPa:
+    r2/r1= 2.15 (Vs/Vc=    8.9x): <sig_tt>_A=69.01 GPa (ref dw=-166.8 cm^-1) | <sig_m>_V=27.97 GPa (vol-avg dw= -92.9 cm^-1)
+    r2/r1= 3.00 (Vs/Vc=   26.0x): <sig_tt>_A=31.25 GPa (ref dw= -67.2 cm^-1) | <sig_m>_V= 9.62 GPa (vol-avg dw= -29.7 cm^-1)
+    r2/r1= 4.00 (Vs/Vc=   63.0x): <sig_tt>_A=16.67 GPa (ref dw= -34.6 cm^-1) | <sig_m>_V= 3.97 GPa (vol-avg dw= -12.0 cm^-1)
+    r2/r1= 5.00 (Vs/Vc=  124.0x): <sig_tt>_A=10.42 GPa (ref dw= -21.3 cm^-1) | <sig_m>_V= 2.02 GPa (vol-avg dw=  -6.1 cm^-1)
+    r2/r1=10.00 (Vs/Vc=  999.0x): <sig_tt>_A= 2.53 GPa (ref dw=  -5.1 cm^-1) | <sig_m>_V= 0.25 GPa (vol-avg dw=  -0.8 cm^-1)
+    r2/r1=20.00 (Vs/Vc= 7999.0x): <sig_tt>_A= 0.63 GPa (ref dw=  -1.3 cm^-1) | <sig_m>_V= 0.03 GPa (vol-avg dw=  -0.1 cm^-1)
+  P_local = 500 GPa:
+    r2/r1= 3.15 (Vs/Vc=   30.3x): <sig_tt>_A=56.04 GPa (ref dw=-129.5 cm^-1) | <sig_m>_V=16.53 GPa (vol-avg dw= -52.4 cm^-1)
+    r2/r1= 4.20 (Vs/Vc=   73.1x): <sig_tt>_A=30.05 GPa (ref dw= -64.4 cm^-1) | <sig_m>_V= 6.84 GPa (vol-avg dw= -21.0 cm^-1)
+    r2/r1= 5.00 (Vs/Vc=  124.0x): <sig_tt>_A=20.83 GPa (ref dw= -43.6 cm^-1) | <sig_m>_V= 4.03 GPa (vol-avg dw= -12.2 cm^-1)
+    r2/r1=10.00 (Vs/Vc=  999.0x): <sig_tt>_A= 5.05 GPa (ref dw= -10.2 cm^-1) | <sig_m>_V= 0.50 GPa (vol-avg dw=  -1.5 cm^-1)
+    r2/r1=20.00 (Vs/Vc= 7999.0x): <sig_tt>_A= 1.25 GPa (ref dw=  -2.5 cm^-1) | <sig_m>_V= 0.06 GPa (vol-avg dw=  -0.2 cm^-1)
+  P_local = 577 GPa:
+    r2/r1= 3.53 (Vs/Vc=   43.0x): <sig_tt>_A=50.35 GPa (ref dw=-114.3 cm^-1) | <sig_m>_V=13.42 GPa (vol-avg dw= -42.1 cm^-1)
+    r2/r1= 5.16 (Vs/Vc=  136.4x): <sig_tt>_A=22.52 GPa (ref dw= -47.3 cm^-1) | <sig_m>_V= 4.23 GPa (vol-avg dw= -12.8 cm^-1)
+    r2/r1=10.00 (Vs/Vc=  999.0x): <sig_tt>_A= 5.83 GPa (ref dw= -11.8 cm^-1) | <sig_m>_V= 0.58 GPa (vol-avg dw=  -1.7 cm^-1)
+    r2/r1=20.00 (Vs/Vc= 7999.0x): <sig_tt>_A= 1.45 GPa (ref dw=  -2.9 cm^-1) | <sig_m>_V= 0.07 GPa (vol-avg dw=  -0.2 cm^-1)
+
+5D. Thick-shell-robust inner-wall interface F2g blue shifts (sig_rr(r1)=-P_local exact; hydrostatic-equivalent triplet-centroid estimate, conditional on shear criterion):
+  Inner wall P=250 GPa, Tresca Concave+tan (p>= 81.8 GPa)   : omega= 1533.2 cm^-1 (Delta=+200.7 cm^-1)
+  Inner wall P=250 GPa, Tresca Const PBE   (p>=125.2 GPa)   : omega= 1617.4 cm^-1 (Delta=+284.9 cm^-1)
+  Inner wall P=250 GPa, vMises Concave+tan (p>= 99.1 GPa)   : omega= 1568.1 cm^-1 (Delta=+235.6 cm^-1)
+  Inner wall P=250 GPa, vMises Const PBE   (p>=141.9 GPa)   : omega= 1647.1 cm^-1 (Delta=+314.6 cm^-1)
+  Inner wall P=500 GPa, Tresca Concave+tan (p>=282.3 GPa)   : omega= 1860.1 cm^-1 (Delta=+527.6 cm^-1)
+  Inner wall P=500 GPa, Tresca Const PBE   (p>=375.2 GPa)   : omega= 1976.6 cm^-1 (Delta=+644.1 cm^-1)
+  Inner wall P=500 GPa, vMises Concave+tan (p>=306.8 GPa)   : omega= 1892.3 cm^-1 (Delta=+559.8 cm^-1)
+  Inner wall P=500 GPa, vMises Const PBE   (p>=391.9 GPa)   : omega= 1996.2 cm^-1 (Delta=+663.7 cm^-1)
+  Inner wall P=577 GPa, Tresca Concave+tan (p>=345.4 GPa)   : omega= 1940.8 cm^-1 (Delta=+608.3 cm^-1)
+  Inner wall P=577 GPa, vMises Concave+tan (p>=371.4 GPa)   : omega= 1972.1 cm^-1 (Delta=+639.6 cm^-1)
+
+ALL ASSERTIONS PASSED in 5.94 s.

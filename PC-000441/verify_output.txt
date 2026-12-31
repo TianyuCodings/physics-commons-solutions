@@ -87,12 +87,19 @@ PART I: TWO-LOOP TRUNCATION ANALYSIS OF THERMAL AF PRECURSORS
   Bi-2212 (xi= 2a): J(w_m=1.0)=0.1885, J(w_m=0.5)=0.3851 (3.16x NCCO)
 
 ================================================================================
-PART II: EXACT NAMBU-KELDYSH SHOT-NOISE DIAGNOSTICS FOR NIU ET AL. (SCIENCE 2026)
+PART II: EXACT NAMBU-KELDYSH SHOT-NOISE ANALYSIS FOR NIU ET AL. (SCIENCE 2026)
 ================================================================================
 
-[2.1] Exact identity checks (GF vs BTK, Johnson-Nyquist, & Theorem 1 4x4 BdG):
+[2.1] Exact identity checks (GF vs BTK, FDT, kernel/1-ch Pauli, gap-edge bound, Theorem 1):
   GF vs Niu BTK (Delta=60, Gamma=0.6, tau=2.5e-3): max|dA|=3.66e-19, max|dB|=2.22e-15
-  Johnson-Nyquist FDT (tau=0.3, PH-asymmetric SC): |S(0)/(4 k_B T G(0)) - 1| = 0.00e+00
+  Exact shot-noise kernel identity [B(1-B)+A(1-A)+2AB == T_N+4A-(T_N+2A)^2]: max_err=5.64e-17
+  Johnson-Nyquist FDT (tau=0.3, PH-asymmetric SC): |S(0)/(4 k_B T G(0)) - 1| = 4.44e-16
+  Exact 1-channel T=0 Pauli reconstruction (tau=0.0025, V=+-45): max_rel_err=1.21e-13
+  Exact 1-channel T=0 Pauli reconstruction (tau=0.3   , V=+-45): max_rel_err=6.71e-16
+  Exact 1-channel T=0 Pauli reconstruction (tau=0.7   , V=+-45): max_rel_err=3.13e-16
+  Gap-edge bound [at E=E_k (1-gap)  ]: 2*R_A/T_N^2 = 0.9974 vs asymptotic 1.0000
+  Gap-edge bound [at E=E_k (Class I)]: 2*R_A/T_N^2 = 0.1096 vs asymptotic 0.1111
+  Gap-edge bound [above gap E=80    ]: 2*R_A/T_N^2 = 0.2819 vs asymptotic 0.2812
   Theorem 1 exact 4x4 BdG [Axial CDW + d-SC     ]: max|g_num - g_analytic| = 3.13e-14
   Theorem 1 exact 4x4 BdG [(pi,pi) SDW + d-SC   ]: max|g_num - g_analytic| = 3.13e-14
   Theorem 1 exact 4x4 BdG [d-Density Wave + d-SC]: max|g_num - g_analytic| = 3.13e-14
@@ -102,37 +109,64 @@ PART II: EXACT NAMBU-KELDYSH SHOT-NOISE DIAGNOSTICS FOR NIU ET AL. (SCIENCE 2026
   Norman FS: g_AN=0.9222 (vF_AN=0.1306 eV*a), g_N=0.0000 (vF_N=0.4245 eV*a)
 
   Model comparison at Delta_PG0=60 meV, Gamma=0.6 meV (exact Niu et al. Fig 1F/S5 params):
-  Model                              |  PG pk | dq_ex dips             | dq_2e dips             |  +dIA/I   dilut   Pauli
-  One-gap pure d-SC (60)             |  55.50 | [(55.75, -0.4427)]     | [(56.75, -0.2582)]     |  +0.428  -0.617  -0.253
-  Niu pure-local benchmark (cut 40)  |  55.50 | [(40.0, -0.1429), (54.25, -0.0629)] | [(42.75, -0.1577), (54.5, -0.1344)] |  +0.005  -0.129  +0.067
-  Pure non-pairing (M=60, SC=0)      |  55.50 | [(55.25, -0.2574)]     | []                     |  +0.000  -0.000  -0.252
-  Class I hybrid (M=56.6 + SC=20)    |  55.50 | [(55.25, -0.2756)]     | [(56.75, -0.029)]      |  +0.048  -0.069  -0.252
-  Class I AN-only CDW + SC=20        |  55.50 | [(55.25, -0.3147)]     | [(56.5, -0.034)]       |  +0.046  -0.074  -0.283
-  Class III commuting (M=40+SC=20)   |  55.50 | [(55.75, -0.0884)]     | [(22.0, -0.0145), (59.5, -0.0238)] |  +0.066  -0.055  -0.098
+  Model                              |  PG pk | dq_ex dips             | dq_2e dips (model)     |  +dIA/I   dilut   Pauli |    P_meas
+  One-gap pure d-SC (60)             |  55.50 | [(55.75, -0.4427)]     | [(56.75, -0.2582)]     |  +0.428  -0.617  -0.253 | -2.14e-05
+  Niu pure-local benchmark (cut 40)  |  55.50 | [(40.0, -0.1429), (54.25, -0.0629)] | [(42.75, -0.1577), (54.5, -0.1344)] |  +0.005  -0.129  +0.067 | -1.57e-05
+  Pure non-pairing (M=60, SC=0)      |  55.50 | [(55.25, -0.2574)]     | []                     |  +0.000  -0.000  -0.252 | -5.23e-05
+  Class I hybrid (M=56.6 + SC=20)    |  55.50 | [(55.25, -0.2756)]     | [(56.75, -0.029)]      |  +0.048  -0.069  -0.252 | -4.89e-05
+  Class I AN-only CDW + SC=20        |  55.50 | [(55.25, -0.3147)]     | [(56.5, -0.034)]       |  +0.046  -0.074  -0.283 | -4.85e-05
+  Class III commuting (M=40+SC=20)   |  55.50 | [(55.75, -0.0884)]     | [(22.0, -0.0145), (59.5, -0.0238)] |  +0.066  -0.055  -0.098 | -1.63e-05
   Pauli-blocking fraction of one-gap dq_ex/dV dip at V_PG (Gamma=0.6): 57.2%
+  Pauli vs Andreev derivative at V_PG (Gamma=0.6): dIP/dIA = 1.69x (1-gap), 15.14x (Class I); <TN^2>/<TN>^2 = 1.36
 
   One-gap Pauli-blocking fraction across Dynes broadening Gamma (Delta_PG0=60 meV):
-    Gamma= 0.6 meV ( 1.0% D0) | V_PG=55.50 | dq_ex=-0.4414 | +dIA/I=+0.4284 dilut=-0.6171 Pauli=-0.2527 ( 57.2%)
-    Gamma= 1.5 meV ( 2.5% D0) | V_PG=55.75 | dq_ex=-0.3037 | +dIA/I=+0.2403 dilut=-0.3916 Pauli=-0.1524 ( 50.2%)
-    Gamma= 3.0 meV ( 5.0% D0) | V_PG=56.00 | dq_ex=-0.2025 | +dIA/I=+0.1463 dilut=-0.2506 Pauli=-0.0982 ( 48.5%)
-    Gamma= 6.0 meV (10.0% D0) | V_PG=57.25 | dq_ex=-0.1188 | +dIA/I=+0.0749 dilut=-0.1364 Pauli=-0.0572 ( 48.2%)
+    Gamma= 0.6 meV ( 1.0% D0) | V_PG=55.50 | dq_ex=-0.4414 | +dIA/I=+0.4284 dilut=-0.6171 Pauli=-0.2527 ( 57.2%) | dIP/dIA=1.69x
+    Gamma= 1.5 meV ( 2.5% D0) | V_PG=55.75 | dq_ex=-0.3037 | +dIA/I=+0.2403 dilut=-0.3916 Pauli=-0.1524 ( 50.2%) | dIP/dIA=1.86x
+    Gamma= 3.0 meV ( 5.0% D0) | V_PG=56.00 | dq_ex=-0.2025 | +dIA/I=+0.1463 dilut=-0.2506 Pauli=-0.0982 ( 48.5%) | dIP/dIA=1.98x
+    Gamma= 6.0 meV (10.0% D0) | V_PG=57.25 | dq_ex=-0.1188 | +dIA/I=+0.0749 dilut=-0.1364 Pauli=-0.0572 ( 48.2%) | dIP/dIA=2.33x
 
 [2.3] Spatial heterogeneity scan (Gamma = 0.05*Delta_PG): One-gap vs Class I hybrid (uniform Delta_SC = 25 meV):
-  Delta_PG0 | dI/dV pk | 1-gap E_p(2e) | Cls I E_p(2e) | R_AN/R_1gap | (D_SC/D_PG)^2
-       30.0 |    28.25 |         28.75 |         28.75 |      0.6946 |        0.6944
-       40.0 |    37.50 |         38.25 |         38.25 |      0.3908 |        0.3906
-       50.0 |    46.75 |         47.75 |         47.75 |      0.2501 |        0.2500
-       60.0 |    56.00 |         57.25 |         57.25 |      0.1737 |        0.1736
-       70.0 |    65.50 |         67.00 |         66.75 |      0.1276 |        0.1276
-  Linear regression slope d(E_pair)/d(Delta_PG^obs) for Class I hybrid (uniform Delta_SC=25): 1.0215
+   DPG0 |  V_PG |  Ep(ex) 1g/C1 |  Ep(2e) 1g/C1 | R_AN/R_1g (DS/DP)^2 | dIP/dIA(C1) | P_meas(C1)  P_1ch(C1)
+   30.0 | 28.25 | 28.00 / 27.75 | 28.75 / 28.75 |    0.6946    0.6944 |       2.97x |  -1.48e-05  +5.51e-06
+   40.0 | 37.50 | 37.25 / 37.00 | 38.25 / 38.25 |    0.3908    0.3906 |       5.19x |  -1.83e-05  +2.34e-06
+   50.0 | 46.75 | 46.50 / 46.25 | 47.75 / 47.75 |    0.2501    0.2500 |       8.00x |  -2.00e-05  +8.05e-07
+   60.0 | 56.00 | 55.75 / 55.50 | 57.25 / 57.25 |    0.1737    0.1736 |      11.41x |  -2.10e-05  -4.84e-08
+   70.0 | 65.50 | 65.00 / 64.50 | 67.00 / 66.75 |    0.1276    0.1276 |      15.86x |  -2.16e-05  -6.40e-07
+  Slopes vs Delta_PG^obs: full dq_ex/dV 1-gap=0.9946, Class I=0.9892; model dq_2e/dV Class I=1.0215
+  Multi-channel obstruction at Gamma=0.05*DPG: <TN^2>/<TN>^2 = 1.10, causing naive 1-ch proxy P_1ch to turn negative for DPG0 >= 60 meV
 
-[2.4] Theorem 3 (Particle-hole charge-noise identity) & 2D-BZ Class II FL*/YRZ evaluation:
-  Norman Bi-2212 One-gap d-SC (60)       | asym(RA)=3.0e-15 | asym(Te)=0.420 | q-asym(40,60)=(1.026,1.051) | dq_2e dips +V:[57.0] -V:[58.5]
-  YRZ (2006) + d-SC (DR=60, DS=20)       | asym(RA)=4.3e-15 | asym(Te)=0.539 | q-asym(40,60)=(0.947,0.954) | dq_2e dips +V:[33.5] -V:[]
-  Mascot ALM FL* (Phi=60, Dc=20, Df=0)   | asym(RA)=4.5e-15 | asym(Te)=0.792 | q-asym(40,60)=(1.386,1.695) | dq_2e dips +V:[] -V:[]
-  Mascot ALM FL* (Phi=90, Dc=20, Df=0)   | asym(RA)=4.8e-15 | asym(Te)=0.983 | q-asym(40,60)=(1.703,2.293) | dq_2e dips +V:[] -V:[]
-  Mascot ALM FL* (Phi=60, Dc=Df=20)      | asym(RA)=4.9e-15 | asym(Te)=0.802 | q-asym(40,60)=(1.267,1.566) | dq_2e dips +V:[18.5] -V:[19.0]
+[2.4] Theorem 3 (Particle-hole identity) & 2D-BZ FL*/YRZ: Model q_2e vs Full Measurable q = S/|I|:
+  Norman Bi-2212 One-gap d-SC (60)       | asym(RA)=3.0e-15 asym(Te)=0.420
+    Model q_2e ratio (40,60) = (1.026, 1.051) | dq_2e dips +V:[57.0] -V:[58.5]
+    Full  q=S/|I| rat(40,60) = (1.088, 0.496) | (q-1)@60=(-0.00032,-0.00065) | dq_full dips +V:[55.5] -V:[56.5, 67.5]
+    High-bias cal rat(40,60) = (0.608, 0.270) | P_true/P_1ch@60=(1.38,1.34) | 1ch-rec IA@60=(+4.73e-04,+4.76e-04) vs true=6.63e-04 | cor_err=2.7e-14
+    tau-scaling check of O(tau^2) Pauli/Andreev invariance [Norman Bi-2212 One-gap d-SC (60)]:
+      tau=2.5e-05: (q-1)/tau @60 = (-0.1278, -0.2588) | full rat(40,60)=(1.0884, 0.4938)
+      tau=2.5e-04: (q-1)/tau @60 = (-0.1278, -0.2588) | full rat(40,60)=(1.0884, 0.4940)
+      tau=2.5e-03: (q-1)/tau @60 = (-0.1281, -0.2583) | full rat(40,60)=(1.0881, 0.4957)
+      tau=2.5e-02: (q-1)/tau @60 = (-0.1303, -0.2539) | full rat(40,60)=(1.0855, 0.5132)
+  YRZ (2006) + d-SC (DR=60, DS=20)       | asym(RA)=4.3e-15 asym(Te)=0.539
+    Model q_2e ratio (40,60) = (0.947, 0.954) | dq_2e dips +V:[33.5] -V:[]
+    Full  q=S/|I| rat(40,60) = (1.246, 1.162) | (q-1)@60=(-0.00315,-0.00271) | dq_full dips +V:[35.0] -V:[67.5, 78.5, 81.5]
+    High-bias cal rat(40,60) = (-0.128, -0.279) | P_true/P_1ch@60=(1.64,1.64) | 1ch-rec IA@60=(-2.17e-04,-1.67e-04) vs true=7.00e-05 | cor_err=3.4e-14
+  Mascot ALM FL* (Phi=60, Dc=20, Df=0)   | asym(RA)=4.5e-15 asym(Te)=0.792
+    Model q_2e ratio (40,60) = (1.386, 1.695) | dq_2e dips +V:[] -V:[]
+    Full  q=S/|I| rat(40,60) = (1.006, 0.946) | (q-1)@60=(-0.00249,-0.00263) | dq_full dips +V:[] -V:[66.5]
+    High-bias cal rat(40,60) = (0.241, 0.054) | P_true/P_1ch@60=(1.70,1.03) | 1ch-rec IA@60=(-1.42e-04,+8.16e-05) vs true=9.51e-05 | cor_err=3.0e-14
+    tau-scaling check of O(tau^2) Pauli/Andreev invariance [Mascot ALM FL* (Phi=60, Dc=20, Df=0)]:
+      tau=2.5e-05: (q-1)/tau @60 = (-0.9963, -1.0528) | full rat(40,60)=(1.0064, 0.9462)
+      tau=2.5e-04: (q-1)/tau @60 = (-0.9962, -1.0528) | full rat(40,60)=(1.0064, 0.9462)
+      tau=2.5e-03: (q-1)/tau @60 = (-0.9955, -1.0524) | full rat(40,60)=(1.0059, 0.9459)
+      tau=2.5e-02: (q-1)/tau @60 = (-0.9886, -1.0488) | full rat(40,60)=(1.0014, 0.9426)
+  Mascot ALM FL* (Phi=90, Dc=20, Df=0)   | asym(RA)=4.8e-15 asym(Te)=0.983
+    Model q_2e ratio (40,60) = (1.703, 2.293) | dq_2e dips +V:[] -V:[]
+    Full  q=S/|I| rat(40,60) = (1.240, 1.255) | (q-1)@60=(-0.00340,-0.00271) | dq_full dips +V:[] -V:[27.0, 89.0]
+    High-bias cal rat(40,60) = (-0.108, -0.265) | P_true/P_1ch@60=(2.76,1.10) | 1ch-rec IA@60=(-2.71e-04,-3.11e-05) vs true=3.97e-05 | cor_err=7.0e-14
+  Mascot ALM FL* (Phi=60, Dc=Df=20)      | asym(RA)=4.9e-15 asym(Te)=0.802
+    Model q_2e ratio (40,60) = (1.267, 1.566) | dq_2e dips +V:[18.5] -V:[19.0]
+    Full  q=S/|I| rat(40,60) = (0.847, 0.817) | (q-1)@60=(-0.00202,-0.00247) | dq_full dips +V:[18.0] -V:[18.5, 69.0]
+    High-bias cal rat(40,60) = (0.290, 0.075) | P_true/P_1ch@60=(1.50,1.05) | 1ch-rec IA@60=(-5.90e-06,+1.61e-04) vs true=1.95e-04 | cor_err=4.3e-15
 
 ================================================================================
-ALL ANALYTICAL THEOREMS AND NUMERICAL ASSERTIONS PASSED in 12.67 s.
+ALL ANALYTICAL THEOREMS AND NUMERICAL ASSERTIONS PASSED in 11.22 s.
 ================================================================================

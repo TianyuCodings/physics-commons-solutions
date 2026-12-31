@@ -1,6 +1,6 @@
-====================================================================================
-PC-000562 VERIFICATION SUITE (REVISED) — CeCu2Si2 FULLY GAPPED PAIRING SYMMETRY
-====================================================================================
+========================================================================================
+PC-000562 VERIFICATION SUITE (ROUND 2) — CeCu2Si2 FULLY GAPPED PAIRING SYMMETRY
+========================================================================================
 
 [SECTION 1] Conditional 4x4 BdG Finite-Band-Splitting Bound for B_1g Matrix d+d
   [Baseline 1A] 4x4 BdG closed-form E_pm(k) max error (200 trials): 7.99e-15
@@ -31,7 +31,6 @@ PC-000562 VERIFICATION SUITE (REVISED) — CeCu2Si2 FULLY GAPPED PAIRING SYMMETR
 
 [SECTION 2] Exact All-Orders 4x4 T-Matrix Pair-Breaking for s*tau_3 and s*Gamma_3
   [Baseline 2A & Theorem 2A] s*tau_3 / orbital-symmetric f-f s*Gamma_3 all-orders 4x4 T-matrix:
-    Gamma_pb/Gamma_0 = F_C * B^2 / ((|wn| + Gamma_0)^2 + B^2)
     V0=0.05, F_C=0.50, B/T=  0.0 (Degenerate Anderson limit): num=-0.000056, ana=0.000000
     V0=0.05, F_C=0.50, B/T=  2.0 (Finite-B crossover): num=0.144161, ana=0.144195
     V0=0.05, F_C=0.50, B/T=500.0 (Cavanagh-Brydon Born/Unitary limit): num=0.499980, ana=0.499980
@@ -39,7 +38,6 @@ PC-000562 VERIFICATION SUITE (REVISED) — CeCu2Si2 FULLY GAPPED PAIRING SYMMETR
     V0=5.00, F_C=0.50, B/T=  2.0 (Finite-B crossover): num=0.143959, ana=0.143993
     V0=5.00, F_C=0.50, B/T=500.0 (Cavanagh-Brydon Born/Unitary limit): num=0.499980, ana=0.499980
   [Theorem 2B] s*Gamma_3 (Gamma_7 + Gamma_6, Nica-Si 1911.13274) at B = 0 — Scoped by Realization:
-    Exact identity: Gamma_pb / Gamma_avg = sin^2(delta_7 - delta_6) / [sin^2(delta_7) + sin^2(delta_6)]
     Pure f-c Ce vacancy (unitary, V7=10, V6=0)        : d7=1.539, d6=0.000, G_pb/G_avg=1.0000, g_c=  1.76
     Pure f-c Ce vacancy (Born, V7=0.1, V6=0)          : d7=0.304, d6=0.000, G_pb/G_avg=1.0000, g_c=  1.76
     Pure f-c Cu defect  (V7=0, V6=1.0)                : d7=0.000, d6=1.263, G_pb/G_avg=1.0000, g_c=  1.76
@@ -49,10 +47,10 @@ PC-000562 VERIFICATION SUITE (REVISED) — CeCu2Si2 FULLY GAPPED PAIRING SYMMETR
     Hybridized f-c p_f=6% (Unitary, V7=50, V6=3.0)    : d7=1.564, d6=1.465, G_pb/G_avg=0.0049, g_c=356.64
     Pure f-f Ce vacancy at B=0 (V7=V6=10, protected)  : d7=1.539, d6=1.539, G_pb/G_avg=0.0000, g_c=   inf
 
-[SECTION 3] Cutoff-Independent Two-Band SCTMA: Specific Heat, Zhao Audit & Equal-Freedom s_pm vs s_++
+[SECTION 3] Cutoff-Independent Two-Band SCTMA: Zhao Audit & Symmetric s_pm vs s_++
   [Baseline 3A] Single-gap BCS & AG Benchmarks:
     rho_s(0.5 Tc): clean=0.8340 (0.834), dirty=0.8929 (0.894), tanh err=1.30e-09
-    Specific heat: BCS dC/(gTc)=1.4238 (1.4261); Ce(0.15Tc) err: BCS Mat-vs-exact=1.99e-07, AG(Gm=0.30,Tc=0.754) Mat-vs-DOS=6.24e-06
+    Specific heat: BCS dC/(gTc)=1.4238 (1.4261); Ce(0.15Tc) err: BCS Mat-vs-exact=1.98e-07, AG(Gm=0.30,Tc=0.754) Mat-vs-DOS=6.24e-06
   [Baseline 3B & Theorem 3A] Zhao 2024 (Na=10.5, Nb=1.75): Uc(r=0.8)=0.1238 eV, gamma=0.84993
     Exact AM-GM upper bound eta_T_max(r=0.8)=0.1859, eta_T_max(r=1.0)=0.3243
   [Theorem 3B] Zhao 2024 Audit at Fig. 3(a) (n_imp=0.02, r=0.8) & Takenaka Tc/Tc0=0.45 (Gsum/Tc0=0.7603):
@@ -76,76 +74,116 @@ PC-000562 VERIFICATION SUITE (REVISED) — CeCu2Si2 FULLY GAPPED PAIRING SYMMETR
     G=1.00, Tc=0.528: G_low=1.723, G_high=1.044 | N1(0)=0.000, N2(0)=0.000 [gapped]
     G=1.20, Tc=0.443: G_low=2.321, G_high=1.363 | N1(0)=0.000, N2(0)=0.000 [gapped]
 
-  [Theorem 4B] Equal-Freedom Scan of Isotropic Two-Band s_pm (36 Kittaka-box models x 6 uniform f_m = 216 configs, G_intra=3*S):
-    Isotropic two-band s_pm passing n(0.25) >= 3.1 at all doses: 0/216
-    Max min-n across ALL 216 configs:    2.725 at (w1, |rD|, <lam>/lm, f_m) = (0.85, 0.3, 0.5, 0.0)
-    Max min-n in core w1<=0.75 (162):    2.018 at (w1, |rD|, <lam>/lm, f_m) = (0.55, 0.45, 0.5, 1.0)
-    Sensitivity at best s_pm (0.85, 0.3, 0.5, 0.0) over w_rho1 in {0.2,0.5,0.8} x G_intra/S in {1,3,10}: max min-n = 2.886 (< 3.1)
-    Monotonicity in eta_T (0.0, 0.2, 0.4, 0.6): gapless doses out of 5 = [2, 3, 3, 4] (eta_T=0 strictly optimal)
-    [Scope Boundary / Loophole] Band-selective s_pm (Gm1>0, Gm2=0, G_inter=0) at Tc=0.45:
-      Gm1=0.681, D1=1.275 (Gm1/D1=0.53 < 1, gapped), |D2|/Tc=0.926 (gapped)
+  [Reviewer Test Point Verification] s_pm at w1=0.65, rD=-0.375, <lam>/lam_max=0.80, f_m=0:
+    Tc=0.900, S=0.217, sgn=-, D=(+1.734,-0.844): n25= 5.08, Df20/Tc=0.741, r50=0.597, Ce08=0.0147
+    Tc=0.785, S=0.506, sgn=+, D=(+1.408,-0.122): n25= 0.65, Df20/Tc=0.168, r50=0.705, Ce08=0.4519
+    Tc=0.730, S=0.672, sgn=+, D=(+1.326,+0.031): n25= 3.35, Df20/Tc=0.510, r50=0.617, Ce08=0.1317
+    Tc=0.550, S=1.643, sgn=+, D=(+1.124,+0.251): n25= 8.10, Df20/Tc=1.146, r50=0.761, Ce08=0.0004
+    Tc=0.450, S=3.879, sgn=+, D=(+0.966,+0.360): n25=11.46, Df20/Tc=1.602, r50=0.859, Ce08=0.0000
+    Pristine (Tc=0.90) exact Ce/(gT) at (0.08, 0.10, 0.20) Tc = (0.015, 0.048, 0.356) [matches reviewer's (0.015, 0.048, 0.36)]
 
-  [Result 4C] Purely Nonmagnetic s_++ Bound, Equal-Freedom s_++ vs s_pm & Exact Specific Heat:
-    Exact all-attractive s_++ bound (w1=0.65, rD=+0.375, V22>=0, Gm=0):
-      <lam>/lam_max >= 1 - w2*(1-rD)^2 = 0.8633
-      Cutoff wc/Tc0= 20.0 (lam_max=0.3204): Tc(inf)/Tc0 >= 0.6100 (V22=0), 0.7069 (<lam>=0.90*lm) [all > 0.45]
-      Cutoff wc/Tc0= 30.0 (lam_max=0.2835): Tc(inf)/Tc0 >= 0.5720 (V22=0), 0.6758 (<lam>=0.90*lm) [all > 0.45]
-      Cutoff wc/Tc0= 50.0 (lam_max=0.2477): Tc(inf)/Tc0 >= 0.5276 (V22=0), 0.6385 (<lam>=0.90*lm) [all > 0.45]
-      Cutoff wc/Tc0=100.0 (lam_max=0.2114): Tc(inf)/Tc0 >= 0.4727 (V22=0), 0.5912 (<lam>=0.90*lm) [all > 0.45]
-      At wc/Tc0=50: <lam>=0.90*lm has V22*N2=+0.0665; prev <lam>=0.70*lm has repulsive V22*N2=-0.2958 (Tc(inf)=0.1772)
+  [Theorem 4B] Symmetric 576 vs 576 Kittaka-Box Scan (w1 in [0.55..0.85], |rD| in [0.30..0.45]):
+    IDENTICAL <lam>/lam_max in {-0.50, 0.00, 0.50, 0.70, 0.75, 0.80, 0.85, 0.90} and f_m in {0, 0.123, 0.18, 0.30, 0.60, 1.0}
+    --- s_pm ---
+      ratio=-0.50: reach=72/72 | pass_disc= 0 (stay_s+-=0, flip_to_s++= 0) | pass_cont= 0 | max_stay=1.898 | max_disc=1.90 (0.75, 0.375, 1.0, '----')
+      ratio=+0.00: reach=72/72 | pass_disc= 0 (stay_s+-=0, flip_to_s++= 0) | pass_cont= 0 | max_stay=1.919 | max_disc=1.92 (0.55, 0.45, 1.0, '----')
+      ratio=+0.50: reach=72/72 | pass_disc= 0 (stay_s+-=0, flip_to_s++= 0) | pass_cont= 0 | max_stay=2.018 | max_disc=2.35 (0.65, 0.3, 0.0, '-+++')
+      ratio=+0.70: reach=72/72 | pass_disc= 0 (stay_s+-=0, flip_to_s++= 0) | pass_cont= 0 | max_stay=2.044 | max_disc=2.67 (0.55, 0.375, 0.0, '--++')
+      ratio=+0.75: reach=72/72 | pass_disc= 1 (stay_s+-=0, flip_to_s++= 1) | pass_cont= 0 | max_stay=2.073 | max_disc=4.19 (0.55, 0.45, 0.0, '--++')
+      ratio=+0.80: reach=72/72 | pass_disc= 9 (stay_s+-=0, flip_to_s++= 9) | pass_cont= 1 | max_stay=2.077 | max_disc=4.25 (0.55, 0.45, 0.0, '--++')
+      ratio=+0.85: reach=60/72 | pass_disc=10 (stay_s+-=0, flip_to_s++=10) | pass_cont= 6 | max_stay=2.242 | max_disc=4.93 (0.55, 0.45, 0.18, '--++')
+      ratio=+0.90: reach=60/72 | pass_disc=25 (stay_s+-=0, flip_to_s++=25) | pass_cont=19 | max_stay=2.698 | max_disc=7.77 (0.55, 0.45, 0.123, '-+++')
+    --- s_++ ---
+      ratio=-0.50: reach=72/72 | pass_disc=33 | max_disc=9.00 (0.85, 0.45, 0.0, '++++')
+      ratio=+0.00: reach=72/72 | pass_disc=34 | max_disc=9.08 (0.85, 0.45, 0.0, '++++')
+      ratio=+0.50: reach=72/72 | pass_disc=35 | max_disc=9.30 (0.85, 0.45, 0.0, '++++')
+      ratio=+0.70: reach=72/72 | pass_disc=38 | max_disc=9.59 (0.85, 0.45, 0.0, '++++')
+      ratio=+0.75: reach=72/72 | pass_disc=38 | max_disc=9.73 (0.85, 0.45, 0.0, '++++')
+      ratio=+0.80: reach=72/72 | pass_disc=41 | max_disc=9.93 (0.85, 0.45, 0.0, '++++')
+      ratio=+0.85: reach=60/72 | pass_disc=30 | max_disc=5.10 (0.55, 0.3, 0.123, '++++')
+      ratio=+0.90: reach=60/72 | pass_disc=36 | max_disc=5.56 (0.55, 0.3, 0.123, '++++')
+    SUMMARY s_pm: 45/552 pass discrete doses (0/288 for ratio<=0.70; 0/552 stay s_pm; ALL 45/45 flip s_pm->s_++; 26/552 stay n>=3.1 continuously via 1st-order jump)
+    SUMMARY s_++: 285/552 pass discrete doses (all stay physically s_++)
+    Best stay_s_pm config: min_n=2.698 at (ratio, w1, |rD|, f_m)=(0.9, 0.55, 0.45, 1.0)
+    Sensitivity at best stay_s_pm over w_rho1 in {0.2,0.5,0.8} x G_intra/S in {1,3,10}: max min_n = 2.971 (< 3.1)
 
-    Equal-freedom f_m scan at reference (w1=0.65, |rD|=0.375, G_intra=3*S) — s_++ vs s_pm:
-      All-attractive s_++ (<lam>=0.90, V22>0):
-        f_m=0.000: CANNOT reach Tc=0.45 (exact saturation Tc(inf)/Tc0=0.6385 > 0.45)
-        f_m=0.123: min n(0.25)=5.24 | Df20/Tc=0.91->0.75 | r50=0.731->0.770 | Ce(0.08Tc)=0.0028->0.0168
-        f_m=0.180: min n(0.25)=4.55 | Df20/Tc=0.85->0.66 | r50=0.715->0.749 | Ce(0.08Tc)=0.0048->0.0363
-        f_m=0.300: min n(0.25)=3.45 | Df20/Tc=0.76->0.51 | r50=0.690->0.721 | Ce(0.08Tc)=0.0095->0.1057
-        f_m=0.600: min n(0.25)=2.08 | Df20/Tc=0.67->0.32 | r50=0.654->0.702 | Ce(0.08Tc)=0.0202->0.2641
-        f_m=1.000: min n(0.25)=1.84 | Df20/Tc=0.61->0.34 | r50=0.628->0.732 | Ce(0.08Tc)=0.0301->0.2728
-      Repulsive-V22 s_++  (<lam>=0.70, V22<0):
-        f_m=0.000: min n(0.25)=6.83 | Df20/Tc=0.98->1.41 | r50=0.755->0.865 | Ce(0.08Tc)=0.0018->0.0000
-        f_m=0.123: min n(0.25)=4.37 | Df20/Tc=0.73->0.63 | r50=0.711->0.739 | Ce(0.08Tc)=0.0146->0.0460
-        f_m=0.180: min n(0.25)=3.64 | Df20/Tc=0.68->0.53 | r50=0.699->0.723 | Ce(0.08Tc)=0.0216->0.0960
-        f_m=0.300: min n(0.25)=2.69 | Df20/Tc=0.61->0.40 | r50=0.679->0.707 | Ce(0.08Tc)=0.0350->0.2090
-        f_m=0.600: min n(0.25)=2.00 | Df20/Tc=0.54->0.31 | r50=0.647->0.713 | Ce(0.08Tc)=0.0588->0.3063
-        f_m=1.000: min n(0.25)=1.88 | Df20/Tc=0.49->0.35 | r50=0.622->0.742 | Ce(0.08Tc)=0.0763->0.2832
-      Reference s_pm      (<lam>=0.00):
-        f_m=0.000: min n(0.25)=1.32 | Df20/Tc=0.52->0.26 | r50=0.623->0.717 | Ce(0.08Tc)=0.0820->0.5340
-        f_m=0.123: min n(0.25)=1.59 | Df20/Tc=0.52->0.30 | r50=0.623->0.791 | Ce(0.08Tc)=0.0770->0.5558
-        f_m=0.180: min n(0.25)=1.67 | Df20/Tc=0.52->0.34 | r50=0.623->0.798 | Ce(0.08Tc)=0.0751->0.5571
-        f_m=0.300: min n(0.25)=1.80 | Df20/Tc=0.52->0.36 | r50=0.623->0.789 | Ce(0.08Tc)=0.0721->0.5364
-        f_m=0.600: min n(0.25)=1.79 | Df20/Tc=0.52->0.33 | r50=0.623->0.752 | Ce(0.08Tc)=0.0668->0.4269
-        f_m=1.000: min n(0.25)=1.87 | Df20/Tc=0.52->0.34 | r50=0.623->0.740 | Ce(0.08Tc)=0.0626->0.2810
+    [Real-Gap First-Order Jump & Complex s+is TRSB Bridge] s_pm at w1=0.65, rD=-0.375, ratio=0.90, f_m=0.18:
+      [Real] Tc=0.8300, S=0.3475, sgn=-: D=(+1.616,-0.896) | n25=4.67 | Ce08=0.0293
+      [Real] Tc=0.8217, S=0.3668, sgn=-: D=(+1.602,-0.869) | n25=4.41 | Ce08=0.0415
+      [Real] Tc=0.8133, S=0.3866, sgn=+: D=(+1.467,+0.492) | n25=4.87 | Ce08=0.0235
+      [Real] Tc=0.8050, S=0.4065, sgn=+: D=(+1.460,+0.499) | n25=4.95 | Ce08=0.0209
+      [Off-shell dOm gradient check] max|grad_FD - 2*V^-1*(Delta - lam*S)| = 8.38e-10
+      [Complex s+is] Tc=0.8200: D1=1.599, D2=(-0.863,+0.000) phi=180.0 deg | dOm_c-dOm_r=+6.81e-13 | n25=4.36
+      [Complex s+is] Tc=0.8180: D1=1.575, D2=(-0.640,+0.488) phi=142.6 deg | dOm_c-dOm_r=-1.02e-04 | n25=4.70
+      [Complex s+is] Tc=0.8170: D1=1.523, D2=(-0.096,+0.658) phi= 98.3 deg | dOm_c-dOm_r=-5.07e-04 | n25=4.68
+      [Complex s+is] Tc=0.8140: D1=1.467, D2=(+0.491,+0.000) phi=  0.0 deg | dOm_c-dOm_r=+3.44e-15 | n25=4.87
+      [Complex s+is at Reviewer point ratio=0.80, f_m=0, Tc=0.785]: D2=(-0.160,+0.107) phi=146.2 deg | n25=0.61 (dip persists!)
 
-    Detailed Irradiation Trajectories (G_intra = 3*S, g_tr = 2*(G_intra + 0.5*G_inter + Gm)):
-      Illustrative Fit A: all-attractive s_++ (<lam>=0.90, f_m=0.18):
-        Tc=1.00, g= 0.0, Gm=0.000: n25=5.20, Df20/Tc=0.765, Eg/Tc=0.754, r50=0.585, l/l_p=1.00, Ce08=0.0056, dC/gTc=1.060
-        Tc=0.90, g= 3.3, Gm=0.082: n25=5.88, Df20/Tc=0.847, Eg/Tc=0.681, r50=0.715, l/l_p=1.00, Ce08=0.0048, dC/gTc=1.028
-        Tc=0.73, g= 9.1, Gm=0.229: n25=6.02, Df20/Tc=0.858, Eg/Tc=0.641, r50=0.764, l/l_p=1.41, Ce08=0.0050, dC/gTc=0.971
-        Tc=0.55, g=15.4, Gm=0.387: n25=5.34, Df20/Tc=0.764, Eg/Tc=0.527, r50=0.765, l/l_p=1.88, Ce08=0.0135, dC/gTc=0.880
-        Tc=0.45, g=18.9, Gm=0.473: n25=4.55, Df20/Tc=0.655, Eg/Tc=0.421, r50=0.749, l/l_p=2.20, Ce08=0.0363, dC/gTc=0.801
-      Illustrative Fit B: previous s_++ (<lam>=0.70, f_m=0.123):
-        Tc=1.00, g= 0.0, Gm=0.000: n25=4.10, Df20/Tc=0.619, Eg/Tc=0.614, r50=0.557, l/l_p=1.00, Ce08=0.0221, dC/gTc=1.060
-        Tc=0.90, g= 3.9, Gm=0.068: n25=4.99, Df20/Tc=0.730, Eg/Tc=0.574, r50=0.711, l/l_p=1.00, Ce08=0.0146, dC/gTc=1.007
-        Tc=0.73, g=10.9, Gm=0.188: n25=5.40, Df20/Tc=0.776, Eg/Tc=0.567, r50=0.752, l/l_p=1.45, Ce08=0.0113, dC/gTc=0.925
-        Tc=0.55, g=18.5, Gm=0.319: n25=5.00, Df20/Tc=0.719, Eg/Tc=0.487, r50=0.752, l/l_p=1.96, Ce08=0.0213, dC/gTc=0.829
-        Tc=0.45, g=22.6, Gm=0.391: n25=4.37, Df20/Tc=0.632, Eg/Tc=0.401, r50=0.739, l/l_p=2.31, Ce08=0.0460, dC/gTc=0.757
-      Purely nonmagnetic s_++ (<lam>=0.70, f_m=0.00):
-        Tc=1.00, g= 0.0, Gm=0.000: n25=4.10, Df20/Tc=0.619, Eg/Tc=0.614, r50=0.557, l/l_p=1.00, Ce08=0.0221, dC/gTc=1.060
-        Tc=0.90, g= 8.0, Gm=0.000: n25=6.83, Df20/Tc=0.978, Eg/Tc=0.847, r50=0.755, l/l_p=1.00, Ce08=0.0018, dC/gTc=1.017
-        Tc=0.73, g=29.2, Gm=0.000: n25=9.36, Df20/Tc=1.316, Eg/Tc=1.141, r50=0.818, l/l_p=1.72, Ce08=0.0001, dC/gTc=1.041
-        Tc=0.55, g=71.7, Gm=0.000: n25=10.99, Df20/Tc=1.537, Eg/Tc=1.361, r50=0.853, l/l_p=2.85, Ce08=0.0000, dC/gTc=1.139
-        Tc=0.45, g=111.1, Gm=0.000: n25=10.44, Df20/Tc=1.413, Eg/Tc=1.455, r50=0.865, l/l_p=3.81, Ce08=0.0000, dC/gTc=1.205
+    [Clean T->0 Gap-Ratio Control Test] s_pm at w1=0.65 fixing clean |D2(0)/D1(0)| = 0.375:
+      ratio=0.00 (rD_Tc=-0.4083, f_m=0.000) [--++]: n=[3.94,1.73,1.84,1.39] (min=1.39), Ce08(90)=0.0471
+      ratio=0.70 (rD_Tc=-0.2965, f_m=0.000) [-+++]: n=[3.06,1.40,4.92,7.11] (min=1.40), Ce08(90)=0.1332
+      ratio=0.80 (rD_Tc=-0.2330, f_m=0.000) [-+++]: n=[2.28,4.48,9.06,11.93] (min=2.28), Ce08(90)=0.2729
+      ratio=0.85 (rD_Tc=-0.1792, f_m=0.123) [-+++]: n=[2.05,3.99,5.43,5.56] (min=2.05), Ce08(90)=0.3064
+      ratio=0.90 (rD_Tc=-0.0917, f_m=0.123) [++++]: n=[4.33,6.31,6.89,6.27] (min=4.33), Ce08(90)=0.0392
+    Monotonicity in eta_T at <lam>=0 (0.0, 0.2, 0.4, 0.6): gapless doses out of 5 = [2, 3, 3, 4]
+    [Scope Boundary / Loophole] Band-selective s_pm (Gm1>0, Gm2=0, G_inter=0) at Tc=0.45: Gm1/D1=0.53 < 1, |D2|/Tc=0.926
 
-    Full Specific Heat Profiles Ce(T)/(gamma_N T) (Exact Matsubara Luttinger-Ward, cross-checked vs DOS at 0.08 Tc):
+  [Result 4C] Analytical Nonmagnetic Bounds, Symmetric Trajectories & Exact Specific Heat:
+    Exact V22 >= 0 analytical bounds at (w1=0.65, |rD|=0.375):
+      All-attractive s_++ (V11,V12,V22>=0):  <lam>/lam_max >= 0.8633 -> Tc(inf)/Tc0 >= 0.4727..0.6100 (wc/Tc0=100..20) > 0.45
+      Intraband-attr s_pm (V11,V22>=0,V12<0): <lam>/lam_max >= 0.3383 -> reaches Tc/Tc0=0.45 at f_m=0 up to ratio <= 0.8349 (wc/Tc0=50)
+
+    Detailed Symmetric Irradiation Trajectories (w1=0.65, |rD|=0.375, G_intra=3*S):
+      Illustrative s_++ Fit A (all-attr, ratio=0.90, f_m=0.180):
+        Tc=1.00 [+], g=  0.0, Gm=0.000: n25= 5.20, Df20/Tc=0.765, Eg/Tc=0.754, r50=0.585, l/l_p=1.00, Ce08=0.0056
+        Tc=0.90 [+], g=  3.3, Gm=0.082: n25= 5.88, Df20/Tc=0.847, Eg/Tc=0.681, r50=0.715, l/l_p=1.00, Ce08=0.0048
+        Tc=0.73 [+], g=  9.1, Gm=0.229: n25= 6.02, Df20/Tc=0.858, Eg/Tc=0.641, r50=0.764, l/l_p=1.41, Ce08=0.0050
+        Tc=0.55 [+], g= 15.4, Gm=0.387: n25= 5.34, Df20/Tc=0.764, Eg/Tc=0.527, r50=0.765, l/l_p=1.88, Ce08=0.0135
+        Tc=0.45 [+], g= 18.9, Gm=0.473: n25= 4.55, Df20/Tc=0.655, Eg/Tc=0.421, r50=0.749, l/l_p=2.20, Ce08=0.0363
+      Illustrative s_++ Fit B (V22<0,    ratio=0.70, f_m=0.123):
+        Tc=1.00 [+], g=  0.0, Gm=0.000: n25= 4.10, Df20/Tc=0.619, Eg/Tc=0.614, r50=0.557, l/l_p=1.00, Ce08=0.0221
+        Tc=0.90 [+], g=  3.9, Gm=0.068: n25= 4.99, Df20/Tc=0.730, Eg/Tc=0.574, r50=0.711, l/l_p=1.00, Ce08=0.0146
+        Tc=0.73 [+], g= 10.9, Gm=0.188: n25= 5.40, Df20/Tc=0.776, Eg/Tc=0.567, r50=0.752, l/l_p=1.45, Ce08=0.0113
+        Tc=0.55 [+], g= 18.5, Gm=0.319: n25= 5.00, Df20/Tc=0.719, Eg/Tc=0.487, r50=0.752, l/l_p=1.96, Ce08=0.0213
+        Tc=0.45 [+], g= 22.6, Gm=0.391: n25= 4.37, Df20/Tc=0.632, Eg/Tc=0.401, r50=0.739, l/l_p=2.31, Ce08=0.0460
+      Purely nonmagnetic s_++ (V22<0,    ratio=0.70, f_m=0.000):
+        Tc=1.00 [+], g=  0.0, Gm=0.000: n25= 4.10, Df20/Tc=0.619, Eg/Tc=0.614, r50=0.557, l/l_p=1.00, Ce08=0.0221
+        Tc=0.90 [+], g=  8.0, Gm=0.000: n25= 6.83, Df20/Tc=0.978, Eg/Tc=0.847, r50=0.755, l/l_p=1.00, Ce08=0.0018
+        Tc=0.73 [+], g= 29.2, Gm=0.000: n25= 9.36, Df20/Tc=1.316, Eg/Tc=1.141, r50=0.818, l/l_p=1.72, Ce08=0.0001
+        Tc=0.55 [+], g= 71.7, Gm=0.000: n25=10.99, Df20/Tc=1.537, Eg/Tc=1.361, r50=0.853, l/l_p=2.85, Ce08=0.0000
+        Tc=0.45 [+], g=111.1, Gm=0.000: n25=11.60, Df20/Tc=1.621, Eg/Tc=1.455, r50=0.865, l/l_p=3.81, Ce08=0.0000
+      Nonmagnetic s_pm->s_++  (Reviewer, ratio=0.80, f_m=0.000):
+        Tc=1.00 [-], g=  0.0, Gm=0.000: n25= 7.12, Df20/Tc=1.023, Eg/Tc=1.014, r50=0.649, l/l_p=1.00, Ce08=0.0006
+        Tc=0.90 [-], g=  1.5, Gm=0.000: n25= 5.08, Df20/Tc=0.741, Eg/Tc=0.621, r50=0.597, l/l_p=1.00, Ce08=0.0147
+        Tc=0.73 [+], g=  4.7, Gm=0.000: n25= 3.35, Df20/Tc=0.510, Eg/Tc=0.367, r50=0.617, l/l_p=1.53, Ce08=0.1317
+        Tc=0.55 [+], g= 11.5, Gm=0.000: n25= 8.10, Df20/Tc=1.146, Eg/Tc=0.981, r50=0.761, l/l_p=2.04, Ce08=0.0004
+        Tc=0.45 [+], g= 27.2, Gm=0.000: n25=11.46, Df20/Tc=1.602, Eg/Tc=1.441, r50=0.859, l/l_p=2.99, Ce08=0.0000
+      Moderate-fm s_pm->s_++  (          ratio=0.85, f_m=0.123):
+        Tc=1.00 [-], g=  0.0, Gm=0.000: n25= 7.91, Df20/Tc=1.130, Eg/Tc=1.121, r50=0.681, l/l_p=1.00, Ce08=0.0002
+        Tc=0.90 [-], g=  1.4, Gm=0.025: n25= 5.80, Df20/Tc=0.837, Eg/Tc=0.701, r50=0.615, l/l_p=1.00, Ce08=0.0056
+        Tc=0.73 [+], g=  4.2, Gm=0.073: n25= 3.45, Df20/Tc=0.515, Eg/Tc=0.320, r50=0.588, l/l_p=1.47, Ce08=0.1166
+        Tc=0.55 [+], g=  8.5, Gm=0.147: n25= 5.47, Df20/Tc=0.783, Eg/Tc=0.567, r50=0.702, l/l_p=1.88, Ce08=0.0114
+        Tc=0.45 [+], g= 12.0, Gm=0.207: n25= 5.91, Df20/Tc=0.842, Eg/Tc=0.614, r50=0.750, l/l_p=2.24, Ce08=0.0070
+      First-order s_pm->s_++  (gapless-skip, 0.90,   f_m=0.180):
+        Tc=1.00 [-], g=  0.0, Gm=0.000: n25= 9.04, Df20/Tc=1.281, Eg/Tc=1.268, r50=0.726, l/l_p=1.00, Ce08=0.0001
+        Tc=0.90 [-], g=  1.4, Gm=0.035: n25= 6.68, Df20/Tc=0.955, Eg/Tc=0.807, r50=0.644, l/l_p=1.00, Ce08=0.0018
+        Tc=0.73 [+], g=  4.3, Gm=0.109: n25= 5.60, Df20/Tc=0.801, Eg/Tc=0.601, r50=0.617, l/l_p=1.38, Ce08=0.0087
+        Tc=0.55 [+], g=  9.0, Gm=0.225: n25= 6.41, Df20/Tc=0.908, Eg/Tc=0.681, r50=0.755, l/l_p=1.84, Ce08=0.0034
+        Tc=0.45 [+], g= 12.3, Gm=0.308: n25= 6.04, Df20/Tc=0.858, Eg/Tc=0.621, r50=0.772, l/l_p=2.19, Ce08=0.0059
+
+    Full Pristine Specific Heat Profiles Ce(T)/(gamma_N T) at Matched Coupling Ratios (Tc/Tc0=0.90 vs Clean):
       Model                          |  0.06  0.08  0.10  0.15  0.20  0.30  0.50  dC/gTc | Mat-DOS@0.08
-      Clean two-gap (s++ or s+-)     | 0.004 0.025 0.070 0.217 0.334 0.522 1.003   1.060 | 6.31e-06
-      Pristine s++ Fit A (0.90,.18)  | 0.000 0.005 0.019 0.108 0.238 0.522 1.057   1.028 | 1.43e-05
+      Clean two-gap ref (s++, 0.70)  | 0.004 0.025 0.070 0.217 0.334 0.522 1.003   1.060 | 6.31e-06
+      Pristine s++ Fit A (0.90,.18)  | 0.000 0.005 0.019 0.108 0.238 0.522 1.057   1.028 | 1.44e-05
       Pristine s++ Fit B (0.70,.123) | 0.002 0.015 0.045 0.173 0.313 0.561 1.039   1.007 | 1.70e-05
-      Pristine s++ nonmag (0.70,0)   | 0.000 0.002 0.010 0.088 0.228 0.540 1.068   1.017 | 1.36e-05
+      Pristine s++ nonmag (0.70,0)   | 0.000 0.002 0.010 0.088 0.228 0.540 1.068   1.017 | 1.37e-05
       Pristine s+- (0.00, f_m=0)     | 0.022 0.082 0.163 0.338 0.435 0.580 0.998   0.971 | 1.50e-04
-      Pristine s+- (0.00, f_m=.123)  | 0.021 0.077 0.152 0.319 0.417 0.573 1.002   0.978 | 1.25e-04
-      Pristine s+- (0.00, f_m=.18)   | 0.021 0.075 0.148 0.311 0.410 0.570 1.004   0.981 | 7.61e-05
+      Pristine s+- (0.70, f_m=0)     | 0.005 0.029 0.079 0.250 0.399 0.615 1.032   0.946 | 2.21e-05
+      Pristine s+- (0.70, f_m=.123)  | 0.004 0.024 0.066 0.221 0.368 0.600 1.039   0.958 | 7.95e-05
+      Pristine s+- (0.75, f_m=0)     | 0.003 0.022 0.064 0.225 0.382 0.623 1.043   0.939 | 4.19e-05
+      Pristine s+- (0.80, f_m=0,Rev) | 0.002 0.015 0.048 0.194 0.356 0.629 1.061   0.929 | 1.71e-05
+      Pristine s+- (0.85, f_m=.123)  | 0.000 0.006 0.023 0.126 0.274 0.589 1.104   0.930 | 1.90e-05
+      Pristine s+- (0.90, f_m=.18)   | 0.000 0.002 0.009 0.076 0.202 0.533 1.158   0.915 | 4.77e-06
 
 [SECTION 4] 3D Eremin (0804.2363) INS at Q_AF & 63Cu NQR 1/T_1(T) Audit
   [Baseline 4A & Result 5A] 3D Eremin heavy-band RPA spin susceptibility at Q_AF (100% d-wave nesting):
@@ -160,6 +198,6 @@ PC-000562 VERIFICATION SUITE (REVISED) — CeCu2Si2 FULLY GAPPED PAIRING SYMMETR
     eta/Tc=0.40: s_++ R_HS=1.034 | s_pm R_HS=0.993 | d+d R_HS=0.981
     eta/Tc=0.65: s_++ R_HS=1.001 | s_pm R_HS=0.988 | d+d R_HS=0.983
 
-====================================================================================
-ALL BASELINES, THEOREMS, BOUNDS, AND ASSERTIONS PASSED IN 78.4s (EXIT 0)
-====================================================================================
+========================================================================================
+ALL BASELINES, THEOREMS, BOUNDS, AND ASSERTIONS PASSED IN 125.8s (EXIT 0)
+========================================================================================

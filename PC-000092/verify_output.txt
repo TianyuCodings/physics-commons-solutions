@@ -1,8 +1,8 @@
 ========================================================================
-PC-92 (PC-000092) SELF-CONTAINED VERIFICATION SUITE (REVISED)
+PC-92 (PC-000092) SELF-CONTAINED VERIFICATION SUITE (REVISION 2)
 ========================================================================
 
---- PILLAR 1: EJECTION-CEILING AUDIT, OSSOS++/COL-OSSOS & NON-CIRCULAR ZERO-PLANET MODEL ---
+--- PILLAR 1: EJECTION-CEILING AUDIT, OSSOS++/COL-OSSOS & FULL (a, e_free) AUDIT ---
 Algebraic ceiling at a=46.5 AU (Q<=50 AU => e<=0.07527):
   Max sigma_e (Dirac delta) = 0.05322 | (trunc Rayleigh) <= 0.03763 | (uniform) = 0.03073 << obs 0.083
   OSSOS++ a=[42,43): N(i_f<4)= 49, sig_e=0.0335+-0.0032 (Q<=50:0.034), sig_i=1.53 deg, med_q=40.91, Q>50:  0.0%, Q>47.8:  0.0% | i<2:0.025 vs 2<=i<4:0.042
@@ -14,16 +14,33 @@ Algebraic ceiling at a=46.5 AU (Q<=50 AU => e<=0.07527):
   Kavelaars+2021 local alpha_eff(H=5.5..7.0) = 1.539..0.877 | Malmquist W(e=0.15)/W(0) at 46.5 AU: 1.568x (m=23.0), 1.379x (m=23.5)
   Disjoint hot tail (i_free>=6 deg, N=131): bin counts=[29, 32, 15, 26, 29] (flat chi2=6.67, 4 dof)
     unbinned MLE sigma_e_hot(a) = 0.0907 + 0.0107*(a-44.5) => [0.0692, 0.0799, 0.0907, 0.1014, 0.1121] (pooled=0.0919)
-  Zero-planet sigma_e(a) on MPC_Siraj26 (5 e-bins ONLY):
+  Empirical 5-bin sigma_e(a) description on MPC_Siraj26 (5 e-bins ONLY; moment summary, NOT full-distribution excitation model):
     Model A (1 param q_min=39.82 AU, 0 hot, dof=4): chi2_e=14.16 (chi2_e/5=2.83, chi2_e/4=3.54) pred=[0.0316, 0.0426, 0.0532, 0.0635, 0.0736]
     Model B (2 params q_min=40.17 AU, f_hot_tot=7.7% [bins=[9.2, 4.2, 5.2, 14.0, 30.2]%], disjoint se_hot, dof=3):
       chi2_e=1.46 (chi2_e/5=0.29, chi2_e/3=0.49) pred=[0.0335, 0.0411, 0.0521, 0.067, 0.0847] | const-hot sens: chi2_e=10.61 (chi2_e/3=3.54)
-  Zero-planet sigma_e(a) on OSSOSpp_318 (5 e-bins ONLY):
+  Empirical 5-bin sigma_e(a) description on OSSOSpp_318 (5 e-bins ONLY; moment summary, NOT full-distribution excitation model):
     Model A (1 param q_min=39.89 AU, 0 hot, dof=4): chi2_e=4.63 (chi2_e/5=0.93, chi2_e/4=1.16) pred=[0.0308, 0.0417, 0.0523, 0.0627, 0.0727]
     Model B (2 params q_min=40.23 AU, f_hot_tot=7.9% [bins=[10.3, 4.4, 5.3, 12.3, 29.7]%], disjoint se_hot, dof=3):
       chi2_e=0.20 (chi2_e/5=0.04, chi2_e/3=0.07) pred=[0.0337, 0.0406, 0.0516, 0.0656, 0.0841] | const-hot sens: chi2_e=3.04 (chi2_e/3=1.01)
   Cross-transfer OSSOS++ -> MPC (0 params fitted to MPC, dof=5; note partial catalog overlap):
-    chi2_e=1.92 (chi2_e/5=0.38 vs Siraj+26 Table 2 best planet chi2_e/5=1.09) pred=[0.0332, 0.0405, 0.0516, 0.0666, 0.0847]
+    chi2_e=1.92 (chi2_e/5=0.38 vs Siraj+26 Table 3 best planet chi2_e/5=1.09) pred=[0.0332, 0.0405, 0.0516, 0.0666, 0.0847]
+  Full-distribution audit of Model B on all 318 OSSOS++ objects (i_free < 4 deg):
+    Exceedance e_free > 1 - 40.23/a: obs=48/318 vs exp_hot=14.88 (Poisson p=7.58e-12, exact Pois-Binom p=5.83e-13; bins obs=[8, 11, 12, 12, 5] vs exp=[3.6, 3.2, 2.9, 2.6, 2.4])
+    With +0.01 margin: obs=26/318 vs exp_hot=13.19 (Poisson p=1.17e-03, exact Pois-Binom p=8.02e-04)
+    Checks: osculating q<40.23 AU = 54/318 | ultra-cold i_free<2 deg above cutoff = 19/187 (incl. Col-OSSOS ultra-red o3e21: q_free=39.69 AU)
+    Model B exact unbinned NLL = -655.20 | PIT KS: all 318 D=0.0804 (p=0.0310, conservative w/ fitted params) | per-bin p=[0.0138, 0.0024, 0.0169, 0.0247, 0.5798]
+    Outside 44 AU kernel (ex 43.8-44.4 AU, N=213): Model B PIT KS D=0.1568 (p=4.88e-05) vs rising Rayleigh (0.0520+0.0103*(a-44.5)) D=0.0508 (asymp p=0.622, Lilliefors boot p=0.392)
+    Per-bin Rayleigh KS p-values: asymp=[0.181, 0.9469, 0.0001, 0.5618, 0.7523] | Lilliefors boot=[0.05, 0.888, 0.0, 0.334, 0.59]
+    Generalized unbinned MLE tests (318 OSSOS++ objects, exact per-object normalization):
+      Pure hot-dilution (no q wall, sig0=0.0440, Nh=9.03): NLL=-665.47, chi2_e(OSSOS)=41.27 (fails)
+      Sharp finite-sig0 Rayleigh+hot (sig0=0.0675, q_min=39.99, Nh=12.25): NLL=-700.27, chi2_e(OSSOS)=21.59 (degrades sigma_e)
+      Soft-logistic P_surv(q) profile NLL vs sig0 (monotonically drives sig0 -> inf):
+        sig0=0.05: NLL=-699.64, q0=39.87, dq=0.20, Nh=9.03 | chi2_e(OSSOS)=9.00, chi2_e(MPC_xfer)=23.25
+        sig0=0.07: NLL=-712.70, q0=40.11, dq=0.27, Nh=6.75 | chi2_e(OSSOS)=3.59, chi2_e(MPC_xfer)=9.80
+        sig0=0.10: NLL=-717.13, q0=40.27, dq=0.31, Nh=5.98 | chi2_e(OSSOS)=2.04, chi2_e(MPC_xfer)=5.74
+        sig0=0.15: NLL=-718.83, q0=40.37, dq=0.32, Nh=5.63 | chi2_e(OSSOS)=1.53, chi2_e(MPC_xfer)=4.24
+        sig0= inf: NLL=-719.89, q0=40.44, dq=0.34, Nh=5.36 | chi2_e(OSSOS)=1.25, chi2_e(MPC_xfer)=3.33
+      Soft-logistic sig0->inf per-bin PIT KS p=[0.0276, 0.0197, 0.002, 0.105, 0.5499] (still fails 3/5 bins & lacks excitation process)
 
 --- PILLAR 2: SHORT-ARC-BIAS-FREE OSSOS + UNCUT SUBARU HSC OUTER-BELT BOUNDS (50-100 AU) ---
   Reference [42,47) AU counts: OSSOS cold(cla,i<5)=189, OSSOS all=289 | HSC all=90, HSC i<5=69
@@ -59,23 +76,23 @@ Algebraic ceiling at a=46.5 AU (Q<=50 AU => e<=0.07527):
     44.5 AU: med_e=0.172 (sig_e=0.136), med_i_relNep=2.96 deg (sig_i=2.22 deg) | 46.5 AU cold(e<0.1,i<4)=1.4%
   Axisymmetric disk symmetry checks (DOP853, n_phi=72): |d(Om=37.3)| se=1.59e-08, si=1.01e-06 | |d(om+180)| se=2.76e-14, si=2.84e-13
   Analytical quadrupole Delta_i_free(a)/Delta_i_free(44.5): 48 AU=1.271, 50 AU=1.430, 52 AU=1.592, 55 AU=1.841, 60 AU=2.272
-  2,394-flyby full-orientation sweep (12.0s on 8 workers; 2394/2394 evaluated, 57 unbind >=2/3 of 44.5 AU; cliff radii 47.5,49.0,50.5 + 52,56,60 AU):
+  2,394-flyby full-orientation sweep (13.1s on 16 workers; 2394/2394 evaluated, 57 unbind >=2/3 of 44.5 AU; cliff radii 47.5,49.0,50.5 + 52,56,60 AU):
     [52-60 AU (i<10,q>35)         ]: strict=0/2394, loose=0/2394 | cold_ok(1117) min_surv= 75.9% | clearing(<=20%) coldest44=(sig_e=0.113, sig_i=0.88 deg, i*=15, om*=90)
     [47.5-60 AU (i<10,q>35)       ]: strict=0/2394, loose=0/2394 | cold_ok(1117) min_surv= 88.0% | clearing(<=20%) coldest44=(sig_e=0.149, sig_i=1.02 deg, i*=15, om*=90)
     [47.5-50.5 AU (i<10,q>35)     ]: strict=0/2394, loose=0/2394 | cold_ok(1117) min_surv=100.0% | clearing(<=20%) coldest44=(sig_e=0.149, sig_i=1.02 deg, i*=15, om*=90)
     [47.5-50.5 AU cold(i<5,e<0.15)]: strict=0/2394, loose=0/2394 | cold_ok(1117) min_surv= 59.3% | clearing(<=20%) coldest44=(sig_e=0.062, sig_i=2.83 deg, i*=135, om*=90)
-  DOP853 boundary checks (35.9s total; WH vs DOP853 dsig_e=3.6e-05, dsig_i=2.7e-03 deg):
+  DOP853 boundary checks (14.7s total Pillar 3; WH vs DOP853 dsig_e=3.6e-05, dsig_i=2.7e-03 deg):
     retro(i*=135) 52-60 surv(i<10,e<0.15)=96.3% | copl(i*=0) 52-60 surv(i<4,q>35)=73.1% | incl(i*=70,om*=30) 47.5-50.5 cold=60.6%
 
 --- PILLAR 4: FULL 60-MYR SYMPLECTIC N-BODY AUDIT OF SIRAJ+2026 (a_p=55-65 AU & POCKET 2) ---
-  All 8 symplectic N-body runs (N=400 particles each) finished in 175.6s:
-    dt/2 convergence (a_p=60 AU, 20 Myr, dt=45 vs 22.5 yr): |dE/E|=1.4e-08 vs 2.6e-09 | [42,46)=92.0% vs 88.3% | [48,70)=7.5% vs 5.7% | [78,100)=58.1% vs 60.5%
-    P1 a_p=55.0 (Q_p=60.0, 60 Myr, |dE/E|=2.6e-08): [48,70)=  6% [70,78)= 29% [78,86)=100% [86,94)=100% [94,110)=100% | [78,100)=100.0% | [46,47)@20/60Myr sig_e=0.061/0.066 (n=17/3, Q>50:59%/67%) | kern=26%
-    P1 a_p=57.5 (Q_p=65.0, 60 Myr, |dE/E|=1.1e-08): [48,70)=  2% [70,78)=  7% [78,86)= 58% [86,94)=100% [94,110)=100% | [78,100)=88.4% | [46,47)@20/60Myr sig_e=0.066/0.068 (n=12/3, Q>50:58%/100%) | kern=2%
-    P1 a_p=60.0 (Q_p=70.0, 60 Myr, |dE/E|=2.7e-08): [48,70)=  6% [70,78)=  0% [78,86)= 17% [86,94)= 61% [94,110)=100% | [78,100)=60.5% | [46,47)@20/60Myr sig_e=0.098/0.038 (n=12/3, Q>50:75%/0%) | kern=18%
-    P1 a_p=65.0 (Q_p=80.0, 60 Myr, |dE/E|=1.1e-07): [48,70)=  8% [70,78)=  0% [78,86)=  0% [86,94)=  0% [94,110)= 47% | [78,100)= 7.0% | [46,47)@20/60Myr sig_e=0.055/0.013 (n=14/7, Q>50:43%/0%) | kern=20%
-    P2_R4_30Myr (1.5 M_E, q=42, i=20, 30 Myr, |dE/E|=5.4e-07): i<4 sig_e=[0.044, 0.036, 0.038, 0.035, 0.033] (no rise!) | 44 AU kern=2.0% | [78,100)=65.1%
-    P2_R5_9Myr (2.5 M_E, q=42, i=20, 9 Myr, |dE/E|=2.3e-06): i<4 sig_e=[0.053, 0.035, 0.063, 0.044, 0.027] (no rise!) | 44 AU kern=2.0% | [78,100)=9.3%
-    P2_R6_13Myr (2.0 M_E, q=42, i=20, 13 Myr, |dE/E|=8.0e-07): i<4 sig_e=[0.046, 0.039, 0.033, 0.046, 0.043] (no rise!) | 44 AU kern=10.0% | [78,100)=27.9%
+  All 8 symplectic N-body runs (N=400 particles each) finished in 130.8s:
+    dt/2 convergence (a_p=60 AU, 20 Myr, dt=80 vs 40 yr): |dE/E|=3.4e-07 vs 8.2e-09 | [42,46)=87.7% vs 88.3% | [48,70)=7.5% vs 9.4% | [78,100)=58.1% vs 60.5%
+    P1 a_p=55.0 (Q_p=60.0, 60 Myr, |dE/E|=1.6e-07): [48,70)=  4% [70,78)= 18% [78,86)=100% [86,94)=100% [94,110)=100% | [78,100)=100.0% | [46,47)@20/60Myr sig_e=0.092/0.076 (n=15/4, Q>50:80%/75%) | kern=14%
+    P1 a_p=57.5 (Q_p=65.0, 60 Myr, |dE/E|=1.2e-07): [48,70)=  2% [70,78)=  4% [78,86)= 33% [86,94)=100% [94,110)=100% | [78,100)=81.4% | [46,47)@20/60Myr sig_e=0.097/0.072 (n=12/2, Q>50:100%/100%) | kern=6%
+    P1 a_p=60.0 (Q_p=70.0, 60 Myr, |dE/E|=3.5e-07): [48,70)=  2% [70,78)=  0% [78,86)=  8% [86,94)= 61% [94,110)=100% | [78,100)=58.1% | [46,47)@20/60Myr sig_e=0.080/0.078 (n=11/5, Q>50:82%/40%) | kern=22%
+    P1 a_p=65.0 (Q_p=80.0, 60 Myr, |dE/E|=4.7e-07): [48,70)=  9% [70,78)=  0% [78,86)=  8% [86,94)=  0% [94,110)= 47% | [78,100)= 9.3% | [46,47)@20/60Myr sig_e=0.068/0.033 (n=19/7, Q>50:58%/14%) | kern=20%
+    P2_R4_30Myr (1.5 M_E, q=42, i=20, 30 Myr, |dE/E|=2.7e-06): i<4 sig_e=[0.042, 0.038, 0.032, 0.039, 0.03] (no rise!) | 44 AU kern=18.0% | [78,100)=69.8%
+    P2_R5_9Myr (2.5 M_E, q=42, i=20, 9 Myr, |dE/E|=1.9e-07): i<4 sig_e=[0.077, 0.022, 0.051, 0.041, 0.041] (no rise!) | 44 AU kern=2.0% | [78,100)=9.3%
+    P2_R6_13Myr (2.0 M_E, q=42, i=20, 13 Myr, |dE/E|=2.5e-06): i<4 sig_e=[0.049, 0.037, 0.036, 0.048, 0.043] (no rise!) | 44 AU kern=8.0% | [78,100)=25.6%
 
-ALL ASSERTIONS PASSED SUCCESSFULLY in 214.3s!
+ALL ASSERTIONS PASSED SUCCESSFULLY in 152.9s!

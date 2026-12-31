@@ -5,21 +5,36 @@ MODULE 1: Higgs-Blackmond (2025) Microreversible Electroweak Normal Form
   Sensitivities (max |anal-num| = 1.01e-10):
     c_gM=-1.373491e-03, c_gD=-2.528975e-03, c_g1t=+6.367994e-03, c_g2t=-3.839019e-03, c_ght=+7.622703e-04, c_gin=+0.000000e+00
   Unshifted-TS volume ratios vs g1t: V(gM)/V(g1t) = 21.50x (D-selecting), V(gD)/V(g1t) = 6.34x (D-selecting)
-  Hammond/Bronsted gM coeff: (th=th_h=0.5)=+4.492286e-03, (th=th_h=0.6)=+5.360533e-03
+  Additive chiral-unit reference (gD=2gM, g1t=(2+th)gM, g2t=(2-th)gM, ght=2gM; min c=+1.5105e-04 > 0, max FD err=1.12e-10):
+    theta=0.00: c_add=+1.510499e-04 (L), chi_add=0.00465, V_add/V(g1t) = 1777.3143x
+    theta=0.25: c_add=+2.702803e-03 (L), chi_add=0.08317, V_add/V(g1t) =   5.5511x
+    theta=0.50: c_add=+5.254556e-03 (L), chi_add=0.16169, V_add/V(g1t) =   1.4687x
+    theta=0.75: c_add=+7.806309e-03 (L), chi_add=0.24021, V_add/V(g1t) =   0.6654x
+    theta=1.00: c_add=+1.035806e-02 (L), chi_add=0.31873, V_add/V(g1t) =   0.3780x
+  Hammond/Bronsted gM coeff (with gD=0 held fixed): (th=th_h=0.5)=+4.492286e-03, (th=th_h=0.6)=+5.360533e-03; max rho_D=gD/gM for D-flip over [0,1]^2: +1.8018 (< 2)
 [DESTRUCTIVE] r_c = 6.917183, lam_min = -1.425033, dmu/dr = 0.004330, a3 = 47.3235, D0 = 1.090773e-03
   Sensitivities (max |anal-num| = 3.26e-11):
     c_gM=-2.588763e-04, c_gD=-1.715099e-03, c_g1t=-2.898506e-04, c_g2t=+2.004949e-03, c_ght=+1.524096e-03, c_gin=+3.508690e-03
   Unshifted-TS volume ratios vs g2t: V(gM)/V(g2t) = 59.98x (D-selecting), V(gD)/V(g2t) = 1.37x (D-selecting)
-  Hammond/Bronsted gM coeff: (th=th_h=0.5)=+1.178197e-04, (th=th_h=0.6)=-4.164794e-04
+  Additive chiral-unit reference (gD=2gM, g1t=(2+th)gM, g2t=(2-th)gM, ght=2gM; min c=+4.9452e-04 > 0, max FD err=7.00e-11):
+    theta=0.00: c_add=+2.789316e-03 (L), chi_add=0.08446, V_add/V(g2t) =   0.5167x
+    theta=0.25: c_add=+2.215616e-03 (L), chi_add=0.06709, V_add/V(g2t) =   0.8189x
+    theta=0.50: c_add=+1.641916e-03 (L), chi_add=0.04971, V_add/V(g2t) =   1.4911x
+    theta=0.75: c_add=+1.068216e-03 (L), chi_add=0.03234, V_add/V(g2t) =   3.5228x
+    theta=1.00: c_add=+4.945158e-04 (L), chi_add=0.01497, V_add/V(g2t) =  16.4379x
+  Hammond/Bronsted gM coeff (with gD=0 held fixed): (th=th_h=0.5)=+1.178197e-04, (th=th_h=0.6)=-4.164794e-04; max rho_D=gD/gM for D-flip over [0,1]^2: +1.6755 (< 2)
 
 ==============================================================================
 MODULE 2: 7-Species Discrete CME Sweeps, Kondepudi-Nelson Mapping & Crossover
 ==============================================================================
-  CME [constructive, {'gM': 0.001}     ]: Lambda=11766.1, S_pred=-1.1586, P_pred=0.1233, P_emp=0.1283+/-0.0137 (z=+0.37)
-  CME [constructive, {'g1t': 0.00025}  ]: Lambda=11766.1, S_pred=+1.3430, P_pred=0.9104, P_emp=0.8983+/-0.0123 (z=-0.97)
-  CME [destructive , {'g2t': 0.00065}  ]: Lambda= 1006.6, S_pred=+1.7501, P_pred=0.9599, P_emp=0.9633+/-0.0077 (z=+0.44)
-  CME [destructive , {'gM': 0.004}     ]: Lambda= 1006.6, S_pred=-1.3906, P_pred=0.0822, P_emp=0.0917+/-0.0118 (z=+0.81)
-  CME [destructive , {'gD': 0.00075}   ]: Lambda= 1006.6, S_pred=-1.7274, P_pred=0.0420, P_emp=0.0467+/-0.0086 (z=+0.54)
+  CME [constructive, unshifted gM=1.0e-3 ]: Lambda=11766.1, S_pred=-1.1586, P_pred=0.1233, P_emp=0.1283+/-0.0137 (z=+0.37)
+  CME [constructive, TS g1t=2.5e-4       ]: Lambda=11766.1, S_pred=+1.3430, P_pred=0.9104, P_emp=0.8983+/-0.0123 (z=-0.97)
+  CME [destructive , TS g2t=6.5e-4       ]: Lambda= 1006.6, S_pred=+1.7501, P_pred=0.9599, P_emp=0.9633+/-0.0077 (z=+0.44)
+  CME [destructive , unshifted gM=4.0e-3 ]: Lambda= 1006.6, S_pred=-1.3906, P_pred=0.0822, P_emp=0.0917+/-0.0118 (z=+0.81)
+  CME [destructive , unshifted gD=7.5e-4 ]: Lambda= 1006.6, S_pred=-1.7274, P_pred=0.0420, P_emp=0.0467+/-0.0086 (z=+0.54)
+  CME [constructive, add th=1.0,gM=1.5e-4]: Lambda=11766.1, S_pred=+1.3107, P_pred=0.9050, P_emp=0.8900+/-0.0128 (z=-1.18)
+  CME [destructive , add th=1.0,gM=2.5e-3]: Lambda= 1006.6, S_pred=+1.6602, P_pred=0.9516, P_emp=0.9583+/-0.0082 (z=+0.83)
+  CME [destructive , add th=0.0,gM=5.0e-4]: Lambda= 1006.6, S_pred=+1.8729, P_pred=0.9695, P_emp=0.9767+/-0.0062 (z=+1.17)
   KN Full-line (t0=-3.5*t_KZ): S_th=1.2000, P_th=0.8849, P_emp=0.8850+/-0.0050 (z=+0.01)
   KN Half-line (t0=0, u0=0)  : S_th=0.8485, P_th=0.8019, P_emp=0.8053+/-0.0063 (z=+0.53)
   1D SDE Dynamical (Lambda=100.0): P_emp=0.8440+/-0.0066, P_lin=0.8413
@@ -42,16 +57,16 @@ MODULE 3: Exact Biased JBG (2015) SDE, 2D CME Validation & Triple No-Go
   JBG MFPT (alpha=0.05): sym=10.296853 (lb=10.0000), biased(k95)=5.571689 (lb=5.2342)
   JBG 95% stationary (g_PV=1.20e-16, alpha=0.05, k_d=1/s):
     N_ch >= 1.23e+16 (first-hit from w0=0 requires 2x: N_ch >= 2.46e+16)
-    tau_switch(-1->0): biased = 2.17e+09 yr, sym = 4.01e+09 yr (lb = 3.89e+09 yr)
+    tau_switch(-1->0): biased = 2.17e+09 yr (lb = 2.04e+09 yr), sym = 4.01e+09 yr (lb = 3.89e+09 yr)
 
 ==============================================================================
-MODULE 4: Conditional Phase Boundaries (TS vs Ground-State), KZ & Competing Biases
+MODULE 4: Phase Boundaries (TS, Additive Ref & Unshifted-TS), KZ & Biases
 ==============================================================================
   Exact chi_eff (destructive):  assumed TS g2t=0.0607 (L), unshifted-TS gM=0.00784 (D, 59.98x V), gD=0.0519 (D, 1.37x V)
   Exact chi_eff (constructive): assumed TS g1t=0.1960 (L), unshifted-TS gM=0.04226 (D, 21.50x V), gD=0.0778 (D, 6.34x V)
 
   Sweep benchmark: C0=1e-03 M, k_unit=1e-04 s^-1, tau_sweep=1e4 yr (N_turn=3.16e+07, gamma_dimless=6.34e-09)
-  [A] Conditional on ASSUMED transition-state bias (g2t=g_PV des, g1t=g_PV con -> L-selecting):
+  [A] Single-channel ASSUMED transition-state bias (g2t=g_PV des, g1t=g_PV con -> L-selecting):
   Species / Scale                              |      g_PV | N_min(des,L) | V_min(des,L) L | V_min(con,L) L
   Ala (Quack 2022 T2, 6.2 aeV)                 |  1.20e-16 |     2.29e+30 |       3.81e+09 |       3.65e+08
   Ala (Aucar 2026 4c-B3LYP, 1.2e-19 Eh)        |  6.32e-17 |     8.27e+30 |       1.37e+10 |       1.32e+09
@@ -62,25 +77,46 @@ MODULE 4: Conditional Phase Boundaries (TS vs Ground-State), KZ & Competing Bias
   Soai thresh. (Hawbaker 2019, 1.5e-5 J/mol)   |  3.03e-09 |     3.60e+15 |       5.98e-06 |       5.74e-07
 
   [B] Unshifted transition states (g_TS=0): pure L-stabilizing monomer (gM) or LL-dimer (gD) -> D-selecting:
-  Species (CHNO biomolecules)                  | V_min(des,gM,D) | V_min(des,gD,D) | V_min(con,gM,D)
-  Ala (Quack 2022 T2, 6.2 aeV)                 |        2.28e+11 |        5.20e+09 |        7.86e+09
-  Ala (Aucar 2026 4c-B3LYP, 1.2e-19 Eh)        |        8.23e+11 |        1.88e+10 |        2.83e+10
-  Glycerald. (Aucar 2026, 1.5e-19 Eh)          |        5.27e+11 |        1.20e+10 |        1.81e+10
+  Species (CHNO biomolecules)                  | V_min(des,gM,D) | V_min(des,gD,D) | V_min(con,gM,D) | V_min(con,gD,D)
+  Ala (Quack 2022 T2, 6.2 aeV)                 |        2.28e+11 |        5.20e+09 |        7.86e+09 |        2.32e+09
+  Ala (Aucar 2026 4c-B3LYP, 1.2e-19 Eh)        |        8.23e+11 |        1.88e+10 |        2.83e+10 |        8.35e+09
+  Glycerald. (Aucar 2026, 1.5e-19 Eh)          |        5.27e+11 |        1.20e+10 |        1.81e+10 |        5.35e+09
+
+  [C] Additive chiral-unit reference (gD=2gM, g1t=(2+th)gM, g2t=(2-th)gM, ght=2gM -> L-selecting for all th in [0,1]):
+    DESTRUCTIVE regime (V_add / V_base(g2t); V_95% in L for Quack Ala / Aucar Ala / Aucar Gly; V_99% for Quack Ala):
+    theta |  chi_add |   V/V_base | V95(Q Ala) L | V95(A Ala) L | V95(A Gly) L | V99(Q Ala) L
+     0.00 |  0.08446 |    0.5167x |     1.97e+09 |     7.09e+09 |     4.54e+09 |     3.94e+09
+     0.25 |  0.06709 |    0.8189x |     3.12e+09 |     1.12e+10 |     7.19e+09 |     6.24e+09
+     0.50 |  0.04971 |    1.4911x |     5.68e+09 |     2.05e+10 |     1.31e+10 |     1.14e+10
+     0.75 |  0.03234 |    3.5228x |     1.34e+10 |     4.84e+10 |     3.10e+10 |     2.68e+10
+     1.00 |  0.01497 |   16.4379x |     6.26e+10 |     2.26e+11 |     1.44e+11 |     1.25e+11
+    CONSTRUCTIVE regime (V_add / V_base(g1t); V_95% in L for Quack Ala / Aucar Ala / Aucar Gly; V_99% for Quack Ala):
+    theta |  chi_add |   V/V_base | V95(Q Ala) L | V95(A Ala) L | V95(A Gly) L | V99(Q Ala) L
+     0.00 |  0.00465 | 1777.3143x |     6.50e+11 |     2.34e+12 |     1.50e+12 |     1.30e+12
+     0.25 |  0.08317 |    5.5511x |     2.03e+09 |     7.31e+09 |     4.68e+09 |     4.06e+09
+     0.50 |  0.16169 |    1.4687x |     5.37e+08 |     1.94e+09 |     1.24e+09 |     1.07e+09
+     0.75 |  0.24021 |    0.6654x |     2.43e+08 |     8.77e+08 |     5.61e+08 |     4.86e+08
+     1.00 |  0.31873 |    0.3780x |     1.38e+08 |     4.98e+08 |     3.19e+08 |     2.76e+08
 
   Kibble-Zurek freeze-out: tau_KZ = 1.26e+08 s (3.98 yr)
     Quiescent molecular diffusion (D=1e-9 m^2/s): l_KZ = 0.354 m, V_KZ = 186.5 L
     Wind-mixed lake (D_eddy=1e-2 m^2/s):          l_KZ = 1121 m (coherent km-scale mixing)
     Domain-wall drift at g_PV=1.20e-16: v_wall = 3.79e-23 m/s -> 1.20e-07 m in 100 Myr
-  Adiabatic Kramers floor (g_PV=1.20e-16, destructive):
-    Assumed TS g2t:     N_floor = 8.96e+21 (requires tau_sweep > 1.10e+19 yr)
-    Unshifted-TS gM:    N_floor = 1.37e+23 (requires tau_sweep > 1.69e+20 yr, D-selecting)
+  Adiabatic Kramers floor at ln(1/Lambda)=30 (g_PV=1.20e-16, destructive; tau_sweep is Lambda<1 onset at N_floor):
+    Assumed TS g2t:        N_floor = 8.96e+21 (Lambda<1 requires tau_sweep > 1.10e+19 yr, L-selecting)
+    Additive ref th=0.0:   N_floor = 5.77e+21 (Lambda<1 requires tau_sweep > 7.08e+18 yr, L-selecting)
+    Additive ref th=0.5:   N_floor = 1.17e+22 (Lambda<1 requires tau_sweep > 1.44e+19 yr, L-selecting)
+    Additive ref th=1.0:   N_floor = 5.79e+22 (Lambda<1 requires tau_sweep > 7.11e+19 yr, L-selecting)
+    Unshifted-TS gM:       N_floor = 1.37e+23 (Lambda<1 requires tau_sweep > 1.69e+20 yr, D-selecting)
 
   Competing-field dominance ceilings in 4e9 L lake (g_PV=1.20e-16):
-    CISS magnetite (H_SO=50 meV, g_CISS=0.967): f_mag* = 1.24e-16
-    Steady meteoritic inflow (ee=1%): f_met* = 6.85e-15 (assumed TS g2t) / 8.85e-16 (unshifted-TS gM)
-    Impulse during tau_KZ=4.0 yr:
-      Assumed TS g2t:  76.9 ug pure L (7.69 mg of 1% ee meteoritic aa)
-      Unshifted-TS gM: 9.93 ug pure L (0.99 mg of 1% ee meteoritic aa)
+    CISS magnetite (H_SO=50 meV, g_CISS=H_SO/kBT=1.934, kL/kD=47.9x): f_mag* = 6.20e-17 (bounded tanh: 1.25e-16)
+    Meteoritic steady inflow (ee=1%) & impulse during tau_KZ=4.0 yr:
+      Assumed TS g2t:      f_met*=6.85e-15 |  76.9 ug pure L ( 7.69 mg of 1% ee aa)
+      Additive ref th=0.0: f_met*=9.53e-15 | 107.0 ug pure L (10.70 mg of 1% ee aa)
+      Additive ref th=0.5: f_met*=5.61e-15 |  63.0 ug pure L ( 6.30 mg of 1% ee aa)
+      Additive ref th=1.0: f_met*=1.69e-15 |  19.0 ug pure L ( 1.90 mg of 1% ee aa)
+      Unshifted-TS gM:     f_met*=8.85e-16 |  9.93 ug pure L ( 0.99 mg of 1% ee aa)
 
 ==============================================================================
 MODULE 5: Boltzmann Conformational-Ensemble Sign-Reversal Sensitivity
@@ -103,14 +139,18 @@ MODULE 6: Exact Identifiability Bounds & 5-Sigma Heavy-Atom (Z^5) Lab Protocol
       2.326 |  0.99000 | 6.3714e-01 |          5 |         14 |         27
      10.000 |  1.00000 | 6.9315e-01 |          5 |         10 |         22
 
-  2) Laboratory heavy-atom (Z^5) autocatalytic bifurcation design (V=1 L, C0=0.1 M, tau=1 day, assumed TS g1t=g_PV):
+  2) Laboratory heavy-atom (Z^5) autocatalytic bifurcation design (V=1 L, C0=0.1 M, tau=1 day):
+     [Assumed constructive TS g1t=g_PV (chi=0.1960)]:
      Candidate                          |      g_PV |     S_lab | N_1arm(5sig,90%) | N_2arm/arm(5sig) | ee* ceiling
      O  (Z=8,  Ala, Aucar 2026)         |  6.32e-17 | 3.278e-05 |      57685086681 |      28842543341 |    6.32e-17
      S  (Z=16, S-Ala, Aucar 2026)       |  1.84e-15 | 9.561e-04 |         67809421 |         33904711 |    1.84e-15
      Se (Z=34, Se-Ala, Aucar 2026)      |  1.32e-13 | 6.829e-02 |            13310 |             6652 |    1.32e-13
      Te (Z=52, Te-Ala, Aucar 2026)      |  1.84e-12 | 9.561e-01 |               81 |               41 |    1.84e-12
      Os (Z=76, Z^5-scaled M-complex)    |  1.23e-11 | 6.376e+00 |               22 |               13 |    1.23e-11
+     [Additive constructive reference comparison for Te (Z=52) & Os (Z=76)]:
+       theta=0.5 (chi=0.1617): Te S=0.789 -> 111 (1-arm) / 57/arm (2-arm); Os S=5.26 -> 22 (1-arm) / 13/arm (2-arm)
+       theta=1.0 (chi=0.3187): Te S=1.555 -> 39 (1-arm) / 21/arm (2-arm); Os S=10.37 -> 22 (1-arm) / 13/arm (2-arm)
 
 ==============================================================================
-ALL VERIFICATION ASSERTIONS PASSED in 42.65 s.
+ALL VERIFICATION ASSERTIONS PASSED in 66.09 s.
 ==============================================================================

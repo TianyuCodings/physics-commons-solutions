@@ -5,20 +5,23 @@ Long-Time Multi-Run Hot-Start vs Cold-Start Parallel Tempering (iso-kSwap-PT)
 and Single-Temperature SMC Arrest Controls on Canonical 3D SSV3D (N=72 and N=96).
 
 Produces auditable raw outputs:
-  /workspace/submission/PC-004478/data/pt_n72.json
-  /workspace/submission/PC-004478/data/pt_n72_snaps.npz
-  /workspace/submission/PC-004478/data/pt_n96.json
-  /workspace/submission/PC-004478/data/pt_n96_snaps.npz
+  data/pt_n72.json
+  data/pt_n72_snaps.npz
+  data/pt_n96.json
+  data/pt_n96_snaps.npz
 
-Convergence & ergodicity diagnostics recorded for every temperature T_m:
+Convergence, stationarity & ergodicity diagnostics recorded for every temperature T_m:
   - Independent Hot-Start (T=0.50 melt) vs Deep-Cold-Start (pre-annealed to T_min) ensembles
-  - Macro-block & Sokal autocorrelation-adjusted SEM and Hot-vs-Cold z-score |z_HC|
-  - First-half vs second-half production stationarity check (zero systematic drift)
+  - Inter-run & macro-block conservative SEM and Hot-vs-Cold z-score |z_HC|
+  - Explicit first-half vs second-half production stationarity check:
+      drift = <e>_2nd - <e>_1st, run-to-run SEM_ir, macro-block SE_mb,
+      conservative SE_eff = max(SEM_ir, SE_mb), and z_drift = drift / SE_eff
+      (plus separate Hot-only and Cold-only production half-drifts)
   - Time-dependent specific heat plateau c_V(t) and c_V^fluct vs numerical d<e>/dT
   - Strict full round-trip counts (hot->cold->hot or cold->hot->cold) per walker
   - Return self-overlap Q_return across completed round trips
   - Time-lagged slot overlap Q_slot(dt) and walker-tracked overlap Q_walker(dt)
-  - Local bond-orientational order Q_6 (crystallization check)
+  - Local bond-orientational order Q_6 and compositional structure factor max S_cc(k)
   - SciPy L-BFGS inherent-structure energies <e_IS(T)>
   - Single-temperature standard 2-particle SMC arrest controls from equilibrated PT states
 
@@ -75,9 +78,7 @@ def make_inv_sij2(sig_sorted):
 
 def make_cv_balanced_ladder(T_max, T_min, M):
     """Construct a c_V-weighted temperature ladder with slightly denser spacing at low T."""
-    # Because c_V(T) rises from ~1.75 at T=0.18 to ~2.25 at T=0.04, integrate sqrt(c_V(T)) d(ln T)
     ts = np.geomspace(T_max, T_min, 2000)
-    # Smooth approximate sqrt(c_V(T)) profile for SSV3D
     w = np.sqrt(1.75 + 0.55 / (1.0 + (ts / 0.11)**2))
     dlnT = np.abs(np.diff(np.log(ts)))
     cdf = np.concatenate([[0.0], np.cumsum(0.5 * (w[:-1] + w[1:]) * dlnT)])
@@ -162,6 +163,18 @@ def compute_Q6(pos, sig, L):
     return float(np.mean(q6))
 
 
+def compute_Scc_max(pos, sig, L):
+    N = len(sig)
+    k1 = 2.0 * math.pi / L
+    ks = np.array([(nx * k1, ny * k1, nz * k1)
+                   for nx in range(-4, 5) for ny in range(-4, 5) for nz in range(-4, 5)
+                   if 0 < nx * nx + ny * ny + nz * nz <= 20])
+    ds = (sig - sig.mean()) / sig.std()
+    kr = pos @ ks.T
+    scc = ((ds[:, None] * np.cos(kr)).sum(axis=0)**2 + (ds[:, None] * np.sin(kr)).sum(axis=0)**2) / N
+    return float(scc.max())
+
+
 def self_overlap_com(pos0, pos1, L, a=0.22):
     invL = 1.0 / L
     d = pos1 - pos0
@@ -192,7 +205,7 @@ def tau_int_sokal(x):
 
 
 # =============================================================================
-# Core JIT-Compiled Kernels
+# Core JIT-Compiled Kernels (IEEE-754 exact, fast splitmix64/xorshift64* PRNG)
 # =============================================================================
 @njit(cache=False)
 def total_energy_nb(pos, rk, inv_sij2, L):
@@ -279,13 +292,24 @@ def dE_swap_nb(pos, rk, inv_sij2, L, invL, u, w, ru, rw):
 @njit(cache=False)
 def run_pt_nb(pos, rk, s_arr, inv_sij2, ch_arr, ch_len, betas, deltas, L,
               n_eq_ex, n_prod_ex, sw_per_ex, n_ex_passes, n_blocks_req, n_snaps_req, seed):
-    np.random.seed(seed)
     M, N, _ = pos.shape
     K_blk = ch_arr.shape[1]
     invL = 1.0 / L
     E_cur = np.empty(M)
     for m in range(M):
         E_cur[m] = total_energy_nb(pos[m], rk[m], inv_sij2, L)
+
+    # SplitMix64 seeding -> xorshift64* state (fast, exact, deterministic)
+    z = np.uint64(seed) + np.uint64(0x9e3779b97f4a7c15)
+    z = (z ^ (z >> np.uint64(30))) * np.uint64(0xbf58476d1ce4e5b9)
+    z = (z ^ (z >> np.uint64(27))) * np.uint64(0x94d049bb133111eb)
+    st = z ^ (z >> np.uint64(31))
+    if st == np.uint64(0):
+        st = np.uint64(1)
+    uN = np.uint64(N)
+    uK = np.uint64(K_blk)
+    MULT = np.uint64(2685821657736338717)
+    INV2_53 = 1.0 / 9007199254740992.0
 
     walker_id = np.arange(M, dtype=np.int64)
     rt_state = np.zeros(M, dtype=np.int64)
@@ -307,26 +331,30 @@ def run_pt_nb(pos, rk, s_arr, inv_sij2, ch_arr, ch_len, betas, deltas, L,
 
     last_cold_pos = np.zeros((M, N, 3))
     has_cold = np.zeros(M, dtype=np.int64)
-    q_ret_buf = np.empty(4000)
+    q_ret_buf = np.empty(8000)
     n_q_ret = 0
 
     total_ex = n_eq_ex + n_prod_ex
-    sw_global = 0
     for ex in range(total_ex):
-        for sw in range(sw_per_ex):
-            is_swap = (sw_global % 4 == 0)
-            sw_global += 1
-            for m in range(M):
-                beta = betas[m]
-                if is_swap:
+        sw_base = ex * sw_per_ex
+        for m in range(M):
+            beta = betas[m]
+            delta = deltas[m]
+            ec = E_cur[m]
+            for sw in range(sw_per_ex):
+                if (sw_base + sw) % 4 == 0:
                     n_blks = max(1, N // 8)
                     for _ in range(n_blks):
-                        k = np.random.randint(0, K_blk)
+                        st ^= st >> np.uint64(12); st ^= st << np.uint64(25); st ^= st >> np.uint64(27)
+                        r = st * MULT
+                        k = np.int64(((r >> np.uint64(32)) * uK) >> np.uint64(32))
                         mc = ch_len[m, k]
                         if mc < 2:
                             continue
-                        d = 1 if np.random.random() < 0.5 else -1
-                        a = np.random.randint(0, mc)
+                        st ^= st >> np.uint64(12); st ^= st << np.uint64(25); st ^= st >> np.uint64(27)
+                        r = st * MULT
+                        d = np.int64(1) if (r >> np.uint64(63)) == np.uint64(0) else np.int64(-1)
+                        a = np.int64(((r & np.uint64(0xffffffff)) * np.uint64(mc)) >> np.uint64(32))
                         for _st in range(8):
                             an = a + d
                             if an < 0:
@@ -335,35 +363,103 @@ def run_pt_nb(pos, rk, s_arr, inv_sij2, ch_arr, ch_len, betas, deltas, L,
                                 a = 0; continue
                             r1 = ch_arr[m, k, a]; r2 = ch_arr[m, k, an]
                             u = s_arr[m, r1]; w = s_arr[m, r2]
-                            dE = dE_swap_nb(pos[m], rk[m], inv_sij2, L, invL, u, w, r1, r2)
-                            if dE <= 0.0:
+                            xu = pos[m, u, 0]; yu = pos[m, u, 1]; zu = pos[m, u, 2]
+                            xw = pos[m, w, 0]; yw = pos[m, w, 1]; zw = pos[m, w, 2]
+                            dE = 0.0
+                            for j in range(N):
+                                if j == u or j == w:
+                                    continue
+                                rj = rk[m, j]
+                                xj = pos[m, j, 0]; yj = pos[m, j, 1]; zj = pos[m, j, 2]
+                                dxu = xj - xu; dxu -= L * np.rint(dxu * invL)
+                                dyu = yj - yu; dyu -= L * np.rint(dyu * invL)
+                                dzu = zj - zu; dzu -= L * np.rint(dzu * invL)
+                                r2u = dxu * dxu + dyu * dyu + dzu * dzu
+                                x2 = r2u * inv_sij2[r2, rj]
+                                if x2 < XC2:
+                                    inv2 = 1.0 / x2; inv6 = inv2 * inv2 * inv2
+                                    dE += inv6 * inv6 + C0 + C2 * x2 + C4 * x2 * x2
+                                x2 = r2u * inv_sij2[r1, rj]
+                                if x2 < XC2:
+                                    inv2 = 1.0 / x2; inv6 = inv2 * inv2 * inv2
+                                    dE -= inv6 * inv6 + C0 + C2 * x2 + C4 * x2 * x2
+                                dxw = xj - xw; dxw -= L * np.rint(dxw * invL)
+                                dyw = yj - yw; dyw -= L * np.rint(dyw * invL)
+                                dzw = zj - zw; dzw -= L * np.rint(dzw * invL)
+                                r2w = dxw * dxw + dyw * dyw + dzw * dzw
+                                x2 = r2w * inv_sij2[r1, rj]
+                                if x2 < XC2:
+                                    inv2 = 1.0 / x2; inv6 = inv2 * inv2 * inv2
+                                    dE += inv6 * inv6 + C0 + C2 * x2 + C4 * x2 * x2
+                                x2 = r2w * inv_sij2[r2, rj]
+                                if x2 < XC2:
+                                    inv2 = 1.0 / x2; inv6 = inv2 * inv2 * inv2
+                                    dE -= inv6 * inv6 + C0 + C2 * x2 + C4 * x2 * x2
+                            acc = (dE <= 0.0)
+                            if not acc:
+                                bd = beta * dE
+                                if bd < 50.0:
+                                    st ^= st >> np.uint64(12); st ^= st << np.uint64(25); st ^= st >> np.uint64(27)
+                                    u_r = np.float64((st * MULT) >> np.uint64(11)) * INV2_53
+                                    acc = (u_r < math.exp(-bd))
+                            if acc:
                                 rk[m, u] = r2; rk[m, w] = r1
                                 s_arr[m, r1] = w; s_arr[m, r2] = u
-                                E_cur[m] += dE
-                            else:
-                                bd = beta * dE
-                                if bd < 50.0 and np.random.random() < np.exp(-bd):
-                                    rk[m, u] = r2; rk[m, w] = r1
-                                    s_arr[m, r1] = w; s_arr[m, r2] = u
-                                    E_cur[m] += dE
+                                ec += dE
                             a = an
                 else:
-                    delta = deltas[m]
                     for _ in range(N):
-                        i = np.random.randint(0, N)
+                        st ^= st >> np.uint64(12); st ^= st << np.uint64(25); st ^= st >> np.uint64(27)
+                        r = st * MULT
+                        i = np.int64(((r >> np.uint64(32)) * uN) >> np.uint64(32))
                         ri = rk[m, i]
-                        nx = (pos[m, i, 0] + (2.0 * np.random.random() - 1.0) * delta) % L
-                        ny = (pos[m, i, 1] + (2.0 * np.random.random() - 1.0) * delta) % L
-                        nz = (pos[m, i, 2] + (2.0 * np.random.random() - 1.0) * delta) % L
-                        dE = dE_trans_nb(pos[m], rk[m], inv_sij2, L, invL, i, ri, nx, ny, nz)
-                        if dE <= 0.0:
-                            pos[m, i, 0] = nx; pos[m, i, 1] = ny; pos[m, i, 2] = nz
-                            E_cur[m] += dE
-                        else:
+                        ox = pos[m, i, 0]; oy = pos[m, i, 1]; oz = pos[m, i, 2]
+                        st ^= st >> np.uint64(12); st ^= st << np.uint64(25); st ^= st >> np.uint64(27)
+                        rx = np.float64((st * MULT) >> np.uint64(11)) * INV2_53
+                        st ^= st >> np.uint64(12); st ^= st << np.uint64(25); st ^= st >> np.uint64(27)
+                        ry = np.float64((st * MULT) >> np.uint64(11)) * INV2_53
+                        st ^= st >> np.uint64(12); st ^= st << np.uint64(25); st ^= st >> np.uint64(27)
+                        rz = np.float64((st * MULT) >> np.uint64(11)) * INV2_53
+                        nx = ox + (2.0 * rx - 1.0) * delta
+                        if nx >= L: nx -= L
+                        elif nx < 0.0: nx += L
+                        ny = oy + (2.0 * ry - 1.0) * delta
+                        if ny >= L: ny -= L
+                        elif ny < 0.0: ny += L
+                        nz = oz + (2.0 * rz - 1.0) * delta
+                        if nz >= L: nz -= L
+                        elif nz < 0.0: nz += L
+                        dE = 0.0
+                        for j in range(N):
+                            if j == i:
+                                continue
+                            inv_s2 = inv_sij2[ri, rk[m, j]]
+                            xj = pos[m, j, 0]; yj = pos[m, j, 1]; zj = pos[m, j, 2]
+                            dx0 = xj - ox; dx0 -= L * np.rint(dx0 * invL)
+                            dy0 = yj - oy; dy0 -= L * np.rint(dy0 * invL)
+                            dz0 = zj - oz; dz0 -= L * np.rint(dz0 * invL)
+                            x2_0 = (dx0 * dx0 + dy0 * dy0 + dz0 * dz0) * inv_s2
+                            if x2_0 < XC2:
+                                inv2 = 1.0 / x2_0; inv6 = inv2 * inv2 * inv2
+                                dE -= (inv6 * inv6 + C0 + C2 * x2_0 + C4 * x2_0 * x2_0)
+                            dx1 = xj - nx; dx1 -= L * np.rint(dx1 * invL)
+                            dy1 = yj - ny; dy1 -= L * np.rint(dy1 * invL)
+                            dz1 = zj - nz; dz1 -= L * np.rint(dz1 * invL)
+                            x2_1 = (dx1 * dx1 + dy1 * dy1 + dz1 * dz1) * inv_s2
+                            if x2_1 < XC2:
+                                inv2 = 1.0 / x2_1; inv6 = inv2 * inv2 * inv2
+                                dE += (inv6 * inv6 + C0 + C2 * x2_1 + C4 * x2_1 * x2_1)
+                        acc = (dE <= 0.0)
+                        if not acc:
                             bd = beta * dE
-                            if bd < 50.0 and np.random.random() < np.exp(-bd):
-                                pos[m, i, 0] = nx; pos[m, i, 1] = ny; pos[m, i, 2] = nz
-                                E_cur[m] += dE
+                            if bd < 50.0:
+                                st ^= st >> np.uint64(12); st ^= st << np.uint64(25); st ^= st >> np.uint64(27)
+                                u_r = np.float64((st * MULT) >> np.uint64(11)) * INV2_53
+                                acc = (u_r < math.exp(-bd))
+                        if acc:
+                            pos[m, i, 0] = nx; pos[m, i, 1] = ny; pos[m, i, 2] = nz
+                            ec += dE
+            E_cur[m] = ec
 
         if ex % 500 == 0:
             for m in range(M):
@@ -373,9 +469,15 @@ def run_pt_nb(pos, rk, s_arr, inv_sij2, ch_arr, ch_len, betas, deltas, L,
         for p in range(n_ex_passes):
             par = (ex + p) % 2
             for m in range(par, M - 1, 2):
-                if rec: pair_att[m] += 1
+                if rec:
+                    pair_att[m] += 1
                 arg = (betas[m] - betas[m + 1]) * (E_cur[m] - E_cur[m + 1])
-                if arg >= 0.0 or (arg > -50.0 and np.random.random() < np.exp(arg)):
+                acc_ex = (arg >= 0.0)
+                if not acc_ex and arg > -50.0:
+                    st ^= st >> np.uint64(12); st ^= st << np.uint64(25); st ^= st >> np.uint64(27)
+                    u_r = np.float64((st * MULT) >> np.uint64(11)) * INV2_53
+                    acc_ex = (u_r < math.exp(arg))
+                if acc_ex:
                     for i in range(N):
                         for d in range(3):
                             tmp = pos[m, i, d]; pos[m, i, d] = pos[m + 1, i, d]; pos[m + 1, i, d] = tmp
@@ -383,7 +485,8 @@ def run_pt_nb(pos, rk, s_arr, inv_sij2, ch_arr, ch_len, betas, deltas, L,
                         ts = s_arr[m, i]; s_arr[m, i] = s_arr[m + 1, i]; s_arr[m + 1, i] = ts
                     te = E_cur[m]; E_cur[m] = E_cur[m + 1]; E_cur[m + 1] = te
                     tw = walker_id[m]; walker_id[m] = walker_id[m + 1]; walker_id[m + 1] = tw
-                    if rec: pair_acc[m] += 1
+                    if rec:
+                        pair_acc[m] += 1
 
         if rec:
             pex = ex - n_eq_ex
@@ -413,7 +516,7 @@ def run_pt_nb(pos, rk, s_arr, inv_sij2, ch_arr, ch_len, betas, deltas, L,
             elif rt_state[wc] == -2:
                 rt_count[wc] += 1
                 rt_state[wc] = -1
-                if has_cold[wc] == 1 and n_q_ret < 4000:
+                if has_cold[wc] == 1 and n_q_ret < 8000:
                     mx = 0.0; my = 0.0; mz = 0.0
                     for i in range(N):
                         dx = pos[M - 1, i, 0] - last_cold_pos[wc, i, 0]; dx -= L * np.rint(dx * invL)
@@ -519,10 +622,11 @@ def _pt_worker(args):
               L, 300, 1, 4, 0, 1, 2, seed + 10)
     if cold_init:
         # Deep independent cold initialization: anneal all replicas down to T_min before PT starts
-        for ci, Tc in enumerate(np.geomspace(0.30, T_lad[-1], 16)):
+        anneal_ex = 2000 if n_eq_sw >= 50000 else 50
+        for ci, Tc in enumerate(np.geomspace(0.30, T_lad[-1], 20)):
             run_pt_nb(pos, rk, s_arr, inv_sij2, ch_arr, ch_len, np.full(M, 1.0 / Tc),
                       np.full(M, float(np.clip(0.11 * (Tc / 0.10)**0.45, 0.04, 0.22))),
-                      L, 1200, 1, 4, 0, 1, 2, seed + 100 + ci)
+                      L, anneal_ex, 1, 4, 0, 1, 2, seed + 100 + ci)
 
     n_blocks_req = 250
     n_snaps_req = 41  # every 2.5% of production!
@@ -560,15 +664,17 @@ def _pt_worker(args):
         m_e = int(np.where(sn_wid[-1] == sn_wid[0, m])[0][0])
         q_walk_full.append(self_overlap_com(sn_pos[0, m], sn_pos[-1, m_e], L))
 
-    # Q_6 and L-BFGS inherent-structure energy across 5 well-spaced production snapshots
+    # Q_6, compositional S_cc^max(k), and L-BFGS inherent-structure energy across 5 well-spaced production snapshots
     eval_snaps = np.linspace(n_sn // 5, n_sn - 1, 5).astype(int)
     q6_mean = []
+    scc_max_end = []
     eIS_mean = []
     for m in range(M):
         q6_vals = [compute_Q6(sn_pos[k, m], sig_sorted[sn_rk[k, m]], L) for k in eval_snaps]
         eis_vals = [quench_is_lbfgs(sn_pos[k, m], sig_sorted[sn_rk[k, m]], L) for k in eval_snaps]
         q6_mean.append(float(np.mean(q6_vals)))
         eIS_mean.append(float(np.mean(eis_vals)))
+        scc_max_end.append(compute_Scc_max(sn_pos[-1, m], sig_sorted[sn_rk[-1, m]], L))
 
     # Time-dependent cumulative c_V(t) at 20%, 40%, 60%, 80%, 100% of production
     nb = len(E_blk)
@@ -586,7 +692,7 @@ def _pt_worker(args):
     print(f"  [{name:10s}] N={N}, M={M}, {n_eq_sw+n_prod_sw:,} sw done in {dt:.1f}s | "
           f"RT={int(rt_cnt.sum())} (min/w={int(rt_cnt.min())}) | "
           f"Q_walk_half(Tmin)={q_walk_half[-1]:.3f}, Q_walk_full(Tmin)={q_walk_full[-1]:.3f}, "
-          f"<e(Tmin)>={E_blk[:, -1].mean()/N:.5f}")
+          f"<e(Tmin)>={E_blk[:, -1].mean()/N:.5f}", flush=True)
     return {
         "name": name, "cold_init": cold_init, "seed": seed, "wall_s": dt,
         "end_energy_check_err": float(end_err),
@@ -608,6 +714,7 @@ def _pt_worker(args):
         "q_slot_full": q_slot_full,
         "q_walk_full": q_walk_full,
         "Q6": q6_mean,
+        "Scc_max_end": scc_max_end,
         "e_IS": eIS_mean,
     }, save_pos, save_rk
 
@@ -635,19 +742,22 @@ def aggregate_pt_runs(N, T_lad, n_eq_sw, n_prod_sw, sw_per_ex, run_dicts, smc_re
     hot_cV = np.array([r["cV"] for r in hot_runs])
     cold_cV = np.array([r["cV"] for r in cold_runs])
 
-    # Inter-run SEM (truly independent runs — immune to intra-run autocorrelation underestimation!)
+    # Inter-run SEM + intra-run macro-block SEM floor
     e_hot_m = hot_e.mean(axis=0)
     e_cold_m = cold_e.mean(axis=0)
     sem_hot = hot_e.std(axis=0, ddof=1) / math.sqrt(len(hot_runs))
     sem_cold = cold_e.std(axis=0, ddof=1) / math.sqrt(len(cold_runs))
-    # Also compute intra-run macro-block SEM floor so small n_runs never underestimates variance
+
     def pooled_block_sem(rlist):
-        # 10 macro-blocks per run -> 10*K macro-blocks total
         mbs = []
         for r in rlist:
             eb = np.array(r["E_blk_per_N"])
-            n_mb = 10
+            n_mb = min(10, len(eb))
+            if n_mb < 2:
+                continue
             mbs.append(eb[:(len(eb) // n_mb) * n_mb].reshape(n_mb, -1, M).mean(axis=1))
+        if not mbs:
+            return np.zeros(M)
         mbs = np.concatenate(mbs, axis=0)
         return mbs.std(axis=0, ddof=1) / math.sqrt(len(mbs))
 
@@ -659,13 +769,42 @@ def aggregate_pt_runs(N, T_lad, n_eq_sw, n_prod_sw, sw_per_ex, run_dicts, smc_re
     e_all_sem = np.maximum(all_e.std(axis=0, ddof=1) / math.sqrt(len(run_dicts)), pooled_block_sem(run_dicts))
     cV_all_m = all_cV.mean(axis=0)
     cV_dEdT = np.gradient(e_all_m, T_lad)
-    drift_12 = np.mean([np.array(r["e_second_half"]) - np.array(r["e_first_half"]) for r in run_dicts], axis=0)
+
+    # First-half vs second-half production stationarity diagnostics
+    drifts_all = np.array([np.array(r["e_second_half"]) - np.array(r["e_first_half"]) for r in run_dicts])
+    drifts_hot = np.array([np.array(r["e_second_half"]) - np.array(r["e_first_half"]) for r in hot_runs])
+    drifts_cold = np.array([np.array(r["e_second_half"]) - np.array(r["e_first_half"]) for r in cold_runs])
+    drift_12 = drifts_all.mean(axis=0)
+    drift_hot = drifts_hot.mean(axis=0)
+    drift_cold = drifts_cold.mean(axis=0)
+    drift_sem_ir = drifts_all.std(axis=0, ddof=1) / math.sqrt(len(run_dicts))
+
+    # Macro-block SE for 2nd - 1st half (5 macro-blocks per half per run)
+    mb1_list, mb2_list = [], []
+    for r in run_dicts:
+        eb = np.array(r["E_blk_per_N"])
+        nh = len(eb) // 2
+        k_mb = min(5, nh)
+        if k_mb >= 2:
+            mb1_list.append(eb[:(nh // k_mb) * k_mb].reshape(k_mb, -1, M).mean(axis=1))
+            mb2_list.append(eb[nh:nh + (nh // k_mb) * k_mb].reshape(k_mb, -1, M).mean(axis=1))
+    if mb1_list:
+        mb1 = np.concatenate(mb1_list, axis=0)
+        mb2 = np.concatenate(mb2_list, axis=0)
+        drift_sem_mb = np.sqrt(mb1.var(axis=0, ddof=1) / len(mb1) + mb2.var(axis=0, ddof=1) / len(mb2))
+    else:
+        drift_sem_mb = np.zeros(M)
+
+    drift_sem_eff = np.maximum(drift_sem_ir, drift_sem_mb)
+    z_drift_ir = drift_12 / np.maximum(1e-12, drift_sem_ir)
+    z_drift_eff = drift_12 / np.maximum(1e-12, drift_sem_eff)
 
     q_slot_half = np.mean([r["q_slot_half"] for r in run_dicts], axis=0)
     q_walk_half = np.mean([r["q_walk_half"] for r in run_dicts], axis=0)
     q_slot_full = np.mean([r["q_slot_full"] for r in run_dicts], axis=0)
     q_walk_full = np.mean([r["q_walk_full"] for r in run_dicts], axis=0)
     q6_m = np.mean([r["Q6"] for r in run_dicts], axis=0)
+    scc_max = np.max([r["Scc_max_end"] for r in run_dicts], axis=0)
     eIS_m = np.mean([r["e_IS"] for r in run_dicts], axis=0)
     eIS_sem = np.std([r["e_IS"] for r in run_dicts], axis=0, ddof=1) / math.sqrt(len(run_dicts))
     pt_acc_m = np.mean([r["pt_acc"] for r in run_dicts], axis=0)
@@ -686,22 +825,33 @@ def aggregate_pt_runs(N, T_lad, n_eq_sw, n_prod_sw, sw_per_ex, run_dicts, smc_re
         for k, v in smc_by_T.items()
     }
 
-    # Determine strictest converged temperature where:
-    # (1) |z_HC| <= 2.5, (2) Q_slot_half < 0.20, (3) Q_walk_full < 0.25, (4) Q6 < 0.40
-    strict_mask = [bool(abs(z_HC[m]) <= 2.5 and q_slot_half[m] < 0.20 and q_walk_full[m] < 0.25 and q6_m[m] < 0.40)
+    # Strict convergence criteria INCLUDING explicit 1st-vs-2nd-half stationarity (|z_drift_eff| <= 2.5):
+    # (1) |z_HC| <= 2.5, (2) |z_drift_eff| <= 2.5, (3) Q_slot_half < 0.20,
+    # (4) Q_walk_full < 0.25, (5) Q6 < 0.40
+    strict_mask = [bool(abs(z_HC[m]) <= 2.5 and abs(z_drift_eff[m]) <= 2.5
+                        and q_slot_half[m] < 0.20 and q_walk_full[m] < 0.25 and q6_m[m] < 0.40)
                    for m in range(M)]
     T_strict_eq = None
     for m in range(M):
         if all(strict_mask[:m + 1]):
             T_strict_eq = float(T_lad[m])
 
-    # Also compute stricter criterion requiring Q_walk_half < 0.20 (half-window walker decorrelation!)
-    strict_half_mask = [bool(abs(z_HC[m]) <= 2.5 and q_slot_half[m] < 0.20 and q_walk_half[m] < 0.20 and q6_m[m] < 0.40)
+    # Primary strict criterion additionally requiring half-lag walker decorrelation Q_walk_half < 0.20:
+    strict_half_mask = [bool(abs(z_HC[m]) <= 2.5 and abs(z_drift_eff[m]) <= 2.5
+                             and q_slot_half[m] < 0.20 and q_walk_half[m] < 0.20
+                             and q_walk_full[m] < 0.25 and q6_m[m] < 0.40)
                         for m in range(M)]
     T_strict_half_eq = None
     for m in range(M):
         if all(strict_half_mask[:m + 1]):
             T_strict_half_eq = float(T_lad[m])
+
+    # Also evaluate stricter 2.0-sigma stationarity bound |z_drift_eff| <= 2.0
+    strict_half_20_mask = [bool(strict_half_mask[m] and abs(z_drift_eff[m]) <= 2.0) for m in range(M)]
+    T_strict_half_20 = None
+    for m in range(M):
+        if all(strict_half_20_mask[:m + 1]):
+            T_strict_half_20 = float(T_lad[m])
 
     return {
         "N": int(N), "L": float(N**(1.0 / 3.0)), "M": int(M),
@@ -710,14 +860,23 @@ def aggregate_pt_runs(N, T_lad, n_eq_sw, n_prod_sw, sw_per_ex, run_dicts, smc_re
         "n_hot_runs": int(len(hot_runs)), "n_cold_runs": int(len(cold_runs)),
         "T_strict_converged": T_strict_eq,
         "T_strict_half_converged": T_strict_half_eq,
+        "T_strict_half_stat20": T_strict_half_20,
         "strict_converged_mask": strict_mask,
         "strict_half_converged_mask": strict_half_mask,
+        "strict_half_stat20_mask": strict_half_20_mask,
         "summary": {
             "e_mean": e_all_m.tolist(), "e_sem": e_all_sem.tolist(),
             "e_hot": e_hot_m.tolist(), "sem_hot": sem_hot_eff.tolist(),
             "e_cold": e_cold_m.tolist(), "sem_cold": sem_cold_eff.tolist(),
             "z_HC": z_HC.tolist(),
             "drift_2nd_minus_1st": drift_12.tolist(),
+            "drift_hot": drift_hot.tolist(),
+            "drift_cold": drift_cold.tolist(),
+            "drift_sem_ir": drift_sem_ir.tolist(),
+            "drift_sem_mb": drift_sem_mb.tolist(),
+            "drift_sem_eff": drift_sem_eff.tolist(),
+            "z_drift_ir": z_drift_ir.tolist(),
+            "z_drift_eff": z_drift_eff.tolist(),
             "cV_mean": cV_all_m.tolist(),
             "cV_hot": hot_cV.mean(axis=0).tolist(),
             "cV_cold": cold_cV.mean(axis=0).tolist(),
@@ -734,6 +893,7 @@ def aggregate_pt_runs(N, T_lad, n_eq_sw, n_prod_sw, sw_per_ex, run_dicts, smc_re
             "q_slot_full": q_slot_full.tolist(),
             "q_walk_full": q_walk_full.tolist(),
             "Q6": q6_m.tolist(),
+            "Scc_max_end": scc_max.tolist(),
             "e_IS": eIS_m.tolist(), "e_IS_sem": eIS_sem.tolist(),
         },
         "smc_arrest_controls": smc_summary,
@@ -749,11 +909,13 @@ def print_table(agg):
     print(f"  Total strict full RT across runs: {s['rt_totals']} (sum={s['rt_total_sum']}), "
           f"Q_return={s['q_return_mean']} (n={s['q_return_count']}), "
           f"PT acc in [{min(s['pt_acc_mean']):.3f}, {max(s['pt_acc_mean']):.3f}]")
-    print(f"  Strict converged T_eq = {agg['T_strict_converged']}")
-    print(f"  {'T':>7} {'<e>_Hot':>9} {'<e>_Cold':>9} {'z_HC':>6} {'cV_H':>5} {'cV_C':>5} {'dE/dT':>5} "
-          f"{'Qsl_h':>5} {'Qwk_h':>5} {'Qwk_f':>5} {'Q6':>5} {'<e_IS>':>8}")
+    print(f"  Strict T_eq (half-lag + stationarity <=2.5) = {agg['T_strict_half_converged']} | "
+          f"(<=2.0) = {agg['T_strict_half_stat20']} | (full-lag) = {agg['T_strict_converged']}")
+    print(f"  {'T':>7} {'<e>_Hot':>8} {'<e>_Cold':>8} {'z_HC':>6} {'drift':>8} {'SE_ir':>7} {'z_dr':>6} "
+          f"{'cV_H':>5} {'cV_C':>5} {'dE/dT':>5} {'Qsl_h':>5} {'Qwk_h':>5} {'Qwk_f':>5} {'Q6':>5} {'<e_IS>':>8}")
     for m, T in enumerate(T_lad):
-        print(f"  {T:7.4f} {s['e_hot'][m]:9.5f} {s['e_cold'][m]:9.5f} {s['z_HC'][m]:+6.2f} "
+        print(f"  {T:7.4f} {s['e_hot'][m]:8.5f} {s['e_cold'][m]:8.5f} {s['z_HC'][m]:+6.2f} "
+              f"{s['drift_2nd_minus_1st'][m]:+8.5f} {s['drift_sem_ir'][m]:7.5f} {s['z_drift_eff'][m]:+6.2f} "
               f"{s['cV_hot'][m]:5.2f} {s['cV_cold'][m]:5.2f} {s['cV_dEdT'][m]:5.2f} "
               f"{s['q_slot_half'][m]:5.3f} {s['q_walk_half'][m]:5.3f} {s['q_walk_full'][m]:5.3f} "
               f"{s['Q6'][m]:5.3f} {s['e_IS'][m]:8.5f}")
@@ -777,7 +939,8 @@ def _json_default(obj):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--workers", type=int, default=16)
-    ap.add_argument("--outdir", type=str, default="/workspace/submission/PC-004478/data")
+    ap.add_argument("--outdir", type=str,
+                    default=os.path.join(os.path.dirname(os.path.abspath(__file__)), "data"))
     ap.add_argument("--only", choices=["all", "n72", "n96"], default="all")
     ap.add_argument("--smoke", action="store_true", help="Fast smoke test of full pipeline & JSON/NPZ output")
     args = ap.parse_args()
@@ -786,14 +949,13 @@ def main():
     t_all = time.time()
     print(f"PC-004478 Long-Time PT Equilibration (backend={'numba ' + numba.__version__ if HAS_NUMBA else 'pure-numpy'}, workers={n_workers})")
 
-    # Slightly denser c_V-balanced ladders (M=17 for N=72, M=19 for N=96) for high low-T PT acceptance!
     T72 = make_cv_balanced_ladder(0.1800, 0.0380, 17)
     T96 = make_cv_balanced_ladder(0.1800, 0.0380, 19)
 
     if args.smoke:
         eq72, pr72, eq96, pr96, smc_sw = 200, 400, 200, 400, 200
     else:
-        eq72, pr72, eq96, pr96, smc_sw = 300000, 1200000, 200000, 800000, 150000
+        eq72, pr72, eq96, pr96, smc_sw = 1500000, 1500000, 400000, 800000, 150000
 
     tasks_72 = [
         ("N72-Hot-1",  72, T72, eq72, pr72, 4, False, 1101),
@@ -816,7 +978,7 @@ def main():
     if args.only in ("all", "n96"):
         all_tasks.extend(tasks_96)
 
-    with mp.Pool(processes=min(n_workers, max(10, len(all_tasks)))) as pool:
+    with mp.Pool(processes=min(n_workers, max(1, len(all_tasks)))) as pool:
         raw_pt = pool.map(_pt_worker, all_tasks)
 
         idx = 0

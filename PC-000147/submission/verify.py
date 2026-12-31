@@ -2,17 +2,20 @@
 r"""
 Independent verification script for Physics Commons PC-000147 (PC-147):
 "Origin of the three fermion families and their flavor patterns"
-(Revised submission addressing issue #11855 reviewer requests 1-3.)
+(Revision Round 2 addressing issue #11855 round-2 reviewer requests 1-3.)
 
 Reproduces every algebraic identity, tropical proof, SVD cross-check,
 Kahler-invariance check, minimax level-threshold bound, explicit elliptic/bulk-zero
 counterexamples and conditional near-cusp valence-formula bounds (holomorphic and
-canonically normalized minimal Kahler), general-N_g 4D N=1 SUGRA modular anomaly
-identities and mod-2 obstruction, physical & holomorphic det(Y_e)/det(Y_d) bounds,
-string-threshold tension, NuFIT 7.0 residual-symmetry audit (updating the 17
-Fonseca-Grimus sporadic exclusions and excluding the surviving infinite series C_2),
-exact backward-RGE rescue bounds (with matrix ODE cross-check), and charged-lepton
-sum-rule predictions reported in SOLUTION.md and CHANGES.md.
+canonically normalized minimal Kahler), Reyimuaji-Romanino (arXiv:1801.10530)
+exact Z_{2N}^T charge-shift reduction and Weinberg-operator near-cusp no-go,
+general-N_g 4D N=1 SUGRA modular anomaly identities and mod-2 obstruction,
+physical & holomorphic det(Y_e)/det(Y_d) bounds, string-threshold tension,
+NuFIT 7.0 vs NuFIT 6.1 (arXiv:2511.15654) residual-symmetry updates (17 sporadic
+cases, TM2 column-placement audit and sharper numerical update of C_2, 10
+single-column semi-direct patterns), exact SM/MSSM backward-RGE rescue bounds
+(with matrix ODE cross-check), and charged-lepton sum-rule predictions reported
+in SOLUTION.md and CHANGES.md.
 
 Dependencies: Python 3 stdlib + numpy + scipy ONLY. Zero network or file I/O.
 """
@@ -579,8 +582,8 @@ for sname, detv, y3v in [("Up quarks", det_u, yt_g), ("Down quarks", det_d, yb_g
     print(f"    {sname:15s}: (6/pi)ln(y_3^2/(y_1 y_2)) = {k_imt_norm:5.2f}, (6/pi)ln(1/(y_1 y_2 y_3)) = {k_imt_abs:5.2f}")
 
 
-# --- I.5: All 54 Finite-Image 2D Irreps, 648 (2+1) Reps, & Weinberg No-Go ---
-print("\n[I.5] All 54 Finite-Image 2D Irreps of SL(2,Z) & Universal Weinberg No-Go Corollary:")
+# --- I.5: All 54 Finite-Image 2D Irreps, 648 (2+1) Reps, & Weinberg No-Go (Reyimuaji-Romanino 1801.10530 Correspondence) ---
+print("\n[I.5] All 54 Finite-Image 2D Irreps of SL(2,Z) & Near-Cusp Weinberg No-Go (Case of Reyimuaji-Romanino 1801.10530):")
 REPS_2D = [
     (Fraction(0), Fraction(1, 2)), (Fraction(0), Fraction(2, 3)), (Fraction(1, 3), Fraction(0)),
     (Fraction(2, 3), Fraction(1, 3)), (Fraction(3, 4), Fraction(1, 4)), (Fraction(3, 5), Fraction(2, 5)),
@@ -625,6 +628,13 @@ for r1, r2 in REPS_2D:
         e3 = [min(A[i][j] + A[i][j3] for j3 in C3 for i in range(3)) - 2 * nu1 for j in range(3)]
         if d2 > 0:
             no_cnt += 1
+            # Verify Reyimuaji-Romanino (1801.10530) shifted Z_240^T real-singlet structure (N=120=lcm of all 2D/1D denoms):
+            assert all((x * 120).denominator == 1 for x in rL) and (nu1 * 120).denominator == 1
+            rL120 = [int(x * 120) % 120 for x in rL]
+            nu1_120 = int(nu1 * 120)
+            rL_tilde = [(2 * r + nu1_120) % 240 for r in rL120]
+            real_pos = [j for j in range(3) if rL_tilde[j] in (0, 120)]
+            assert len(real_pos) == 1, f"Expected unique real singlet in shifted Z_240^T, got {rL_tilde}"
             if e3.count(0) >= 2:
                 no_o1_cnt += 1
         elif d1 > 0:
@@ -632,7 +642,45 @@ for r1, r2 in REPS_2D:
         else:
             deg_cnt += 1
 assert no_o1_cnt == 0
-print(f"  648 (2+1) L-reps: {len(nu_pairs)} distinct (d2,d1) pairs | NO={no_cnt} (0 with O(1) nu_3 mixing), IO={io_cnt}, Deg={deg_cnt}.")
+print(f"  648 (2+1) L-reps: {len(nu_pairs)} distinct (d2,d1) pairs | NO={no_cnt} (all 304 have unique shifted Z_240^T real singlet; 0 with O(1) nu_3 mixing), IO={io_cnt}, Deg={deg_cnt}.")
+
+# Exact charge-shift reduction to Reyimuaji-Romanino (arXiv:1801.10530) under Z_{2N}^T,
+# explicitly quantifying how many near-cusp configs have vanishing symmetric limits (m_E^(0)=0 or m_nu^(0)=0):
+rr_total, rr_vanish, rr_no_tot, rr_no_vanish = 0, 0, 0, 0
+for N in range(2, 7):
+    triples_all = list(itertools.combinations_with_replacement(range(N), 3))
+    triples_l = [(0, l1, l2) for l1 in range(N) for l2 in range(l1, N)]
+    for rL in triples_l:
+        for rWn in range(N):
+            Anu = [[(rWn - rL[i] - rL[j]) % N for j in range(3)] for i in range(3)]
+            nu1_nu = min(Anu[i][j] for i in range(3) for j in range(3))
+            (dn2, _), _ = tropical_N(rL, rL, N, rW=rWn)
+            rL_tilde = [(2 * rL[j] - (rWn - nu1_nu)) % (2 * N) for j in range(3)]
+            for i in range(3):
+                for j in range(3):
+                    assert (Anu[i][j] == nu1_nu) == ((rL_tilde[i] + rL_tilde[j]) % (2 * N) == 0)
+            if dn2 > 0:
+                real_pos = [j for j in range(3) if rL_tilde[j] in (0, N)]
+                assert len(real_pos) == 1
+                others = [j for j in range(3) if j != real_pos[0]]
+                assert (rL_tilde[others[0]] + rL_tilde[others[1]]) % (2 * N) != 0
+            for rE in triples_all:
+                Ae = [[(-rE[i] - rL[j]) % N for j in range(3)] for i in range(3)]
+                nu1_e = min(Ae[i][j] for i in range(3) for j in range(3))
+                (de2, de1), _ = tropical_N(rE, rL, N, rW=0)
+                rE_tilde = [(2 * rE[i] + 2 * nu1_e + (rWn - nu1_nu)) % (2 * N) for i in range(3)]
+                for i in range(3):
+                    for j in range(3):
+                        assert (Ae[i][j] == nu1_e) == ((rE_tilde[i] + rL_tilde[j]) % (2 * N) == 0)
+                rr_total += 1
+                if nu1_e > 0 or nu1_nu > 0:
+                    rr_vanish += 1
+                if dn2 > 0 and de2 > 0 and de1 > de2:
+                    rr_no_tot += 1
+                    if nu1_e > 0 or nu1_nu > 0:
+                        rr_no_vanish += 1
+print(f"  PASS: Exact Z_{{2N}}^T charge-shift reduction to Reyimuaji-Romanino (1801.10530) verified for all {rr_total} configs (N=2..6):")
+print(f"        Vanishing symmetric limit (m_E^(0)=0 or m_nu^(0)=0): {rr_vanish}/{rr_total} ({100.0*rr_vanish/rr_total:.1f}% overall), {rr_no_vanish}/{rr_no_tot} ({100.0*rr_no_vanish/rr_no_tot:.1f}% of hierarchical NO+e configs).")
 
 for N in range(2, 9):
     triples_all = list(itertools.combinations_with_replacement(range(N), 3))
@@ -659,7 +707,7 @@ for N in range(2, 9):
                 if p_m3 == 0 and p_t3 == 0 and p_e3 > 0:
                     hits += 1
     assert hits == 0
-print("  PASS: Universal Weinberg-Operator Near-Cusp No-Go Corollary verified: 0 hits for all N=2..8.")
+print("  PASS: Near-Cusp Weinberg-Operator No-Go (modular Z_N^T case of 1801.10530) verified: 0 hits for all N=2..8.")
 
 
 # =============================================================================
@@ -715,11 +763,11 @@ rel_err_det = math.sqrt((0.01 / 0.50) ** 2 + (0.01 / 1.00) ** 2 + (0.006 / 0.556
 det_Ye_sm = 2.6935e-6 * 5.6745e-4 * 0.9639e-2
 det_Yd_sm = 0.65e-5 * 1.29e-4 * 0.606e-2
 ratio_det_sm = det_Ye_sm / det_Yd_sm
-# Unrounded product from 2510.01312 Eqs. (thr1)/(thr4) at 10 TeV, tb=10, PDG 2024:
+# Unrounded product from 2510.01312 Eqs. (4.1), (4.2), and (4.4) at 10 TeV, tb=10, PDG 2024:
 prod_unr = 0.408 * 4.31 * 1.330
 err_unr = prod_unr * math.sqrt((0.007 / 0.408) ** 2 + (0.06 / 4.31) ** 2 + (0.013 / 1.330) ** 2)
 print(f"\n[II.3] Determinant Ratio Comparison (2510.01312, PDG 2024) — Holomorphic & Minimal-Kahler Physical:")
-print(f"  Observed det(Y_e)/det(Y_d) [MSSM GUT 10 TeV, tb=10, Table 8] = {ratio_det_mssm:.2f} +/- {ratio_det_mssm * rel_err_det:.2f} (Eqs. ratio product: {prod_unr:.2f} +/- {err_unr:.2f})")
+print(f"  Observed det(Y_e)/det(Y_d) [MSSM GUT 10 TeV, tb=10, Table 8] = {ratio_det_mssm:.2f} +/- {ratio_det_mssm * rel_err_det:.2f} (Eqs. (4.1),(4.2),(4.4) ratio product: {prod_unr:.2f} +/- {err_unr:.2f})")
 print(f"  Observed det(Y_e)/det(Y_d) [SM 10^16 GeV]                    = {ratio_det_sm:.2f}")
 for h_val in [1, 3]:
     y_max = 3.0 / math.pi
@@ -855,10 +903,11 @@ def bistochastic(rows):
     return M
 
 
-# --- III.1: Fonseca-Grimus (1405.3678) 17 Sporadic Cases (Data Update) + Surviving Series C_2 (New Exclusion) ---
-print("\n[III.1] Fonseca-Grimus (1405.3678) Audit vs NuFIT 7.0:")
+# --- III.1: Fonseca-Grimus (1405.3678) 17 Sporadic Cases & Series C_2 (Sharper Numerical Update vs JUNO 59.1d / 2511.15654) ---
+print("\n[III.1] Fonseca-Grimus (1405.3678) Audit: NuFIT 7.0 Sharper Numerical Update vs NuFIT 6.1 (arXiv:2511.15654):")
 print("  Note: Fonseca & Grimus (2014) already excluded all 17 sporadic cases at 3 sigma;")
-print("  below updates their exclusion levels and tests the previously viable infinite series C_2.")
+print("  and C_2's only viable trimaximal-column placement is TM2, whose exclusion already")
+print("  follows from published JUNO-era TM2 exclusions (arXiv:2511.15654, 2511.19408, 2512.03809).")
 s3, s5, s7, s15, s21 = math.sqrt(3.0), math.sqrt(5.0), math.sqrt(7.0), math.sqrt(15.0), math.sqrt(21.0)
 r_c4 = sorted(np.roots([56.0, -56.0, 14.0, -1.0]).real, reverse=True)
 a6p = (3.0 + 1.0 / s5 + math.sqrt(6.0 + 6.0 / s5)) / 8.0
@@ -909,7 +958,70 @@ def C2_matrix(phi):
     ])
 
 
-print("\n  Previously 3sigma-viable Infinite Series C_2 (continuous phase phi in [0, 2pi), all 36 perms):")
+print("\n  Infinite Series C_2 — Trimaximal-Column Placement Proof & Side-by-Side NuFIT 6.1 (2511.15654) vs NuFIT 7.0 Update:")
+# Verify analytic CP-conserving TM2 subset formula for C_2:
+s13sq_bf = NUFIT7["NO_ATM_tbl"]["s13sq"][0]
+s13_bf = math.sqrt(s13sq_bf)
+ds23_an = s13_bf * math.sqrt(2.0 - 3.0 * s13sq_bf) / (2.0 * (1.0 - s13sq_bf))
+s23_lo_an, s23_hi_an = 0.5 - ds23_an, 0.5 + ds23_an
+phi_bf = math.acos(1.0 - 3.0 * s13sq_bf)
+P_bf = C2_matrix(phi_bf)[:, [1, 0, 2]]
+assert abs(P_bf[0, 2] - s13sq_bf) < 1e-14
+assert abs(P_bf[0, 1] / (1.0 - P_bf[0, 2]) - (1.0 / 3.0) / (1.0 - s13sq_bf)) < 1e-14
+assert abs(P_bf[1, 2] / (1.0 - P_bf[0, 2]) - s23_hi_an) < 1e-14
+assert abs(P_bf[2, 2] / (1.0 - P_bf[0, 2]) - s23_lo_an) < 1e-14
+print(f"    PASS: C_2 with trimaximal col in nu_2 is the CP-conserving (cos^2 dCP=1) subset of TM2:")
+print(f"          At s13^2={s13sq_bf:.5f}: s12^2={(1/3)/(1-s13sq_bf):.5f} (TM2), s23^2 in {{{s23_lo_an:.5f}, {s23_hi_an:.5f}}}.")
+
+# NuFIT 6.1 Table 1 from Zhang (arXiv:2511.15654, PRD 113, 055035 (2026), JUNO 59.1d):
+NUFIT61 = {
+    "NO_NuFIT6.1": {
+        "s12sq": (0.3088, 0.0067, 0.0066, 0.0, 1.0),
+        "s23sq": (0.470,  0.017,  0.014,  0.0, 1.0),
+        "s13sq": (0.02248, 0.00055, 0.00059, 0.0, 1.0),
+    },
+    "IO_NuFIT6.1": {
+        "s12sq": (0.3088, 0.0067, 0.0066, 0.0, 1.0),
+        "s23sq": (0.550,  0.013,  0.016,  0.0, 1.0),
+        "s13sq": (0.02262, 0.00057, 0.00056, 0.0, 1.0),
+    },
+}
+
+
+def c2_by_col_placement(ds, phis_grid):
+    out = {}
+    for col_target in [0, 1, 2]:
+        best_c = 1e18
+        for cp in PERMS3:
+            if cp[col_target] != 0:
+                continue
+            for rp in PERMS3:
+                for p in phis_grid:
+                    P = C2_matrix(p)[np.ix_(rp, cp)]
+                    s13sq = P[0, 2]
+                    if s13sq >= 1.0 - 1e-12:
+                        continue
+                    c13sq = 1.0 - s13sq
+                    c2 = asym_chi2(P[0, 1] / c13sq, ds["s12sq"]) + asym_chi2(P[1, 2] / c13sq, ds["s23sq"]) + asym_chi2(s13sq, ds["s13sq"])
+                    if c2 < best_c:
+                        best_c = c2
+        out[col_target] = math.sqrt(best_c)
+    return out
+
+
+phis_col = np.linspace(0.0, 2.0 * math.pi, 1800, endpoint=False)
+print("    Side-by-side NuFIT 6.1 (JUNO 59.1d, 2511.15654) vs NuFIT 7.0 (JUNO 207.2d, 2612.27390):")
+for ds_lbl, ds_obj in [("NO_NuFIT6.1", NUFIT61["NO_NuFIT6.1"]), ("IO_NuFIT6.1", NUFIT61["IO_NuFIT6.1"]),
+                       ("NO_ATM_tbl", NUFIT7["NO_ATM_tbl"]), ("IO_ATM_tbl", NUFIT7["IO_ATM_tbl"]),
+                       ("NO_ATM_IC23", NUFIT7["NO_ATM_IC23"]), ("IO_ATM_IC23", NUFIT7["IO_ATM_IC23"])]:
+    r_tm1 = minimize(lambda x: asym_chi2(1.0 - (2.0 / 3.0) / (1.0 - x[0]), ds_obj["s12sq"]) + asym_chi2(x[0], ds_obj["s13sq"]), [ds_obj["s13sq"][0]], bounds=[(0.005, 0.1)])
+    r_tm2 = minimize(lambda x: asym_chi2((1.0 / 3.0) / (1.0 - x[0]), ds_obj["s12sq"]) + asym_chi2(x[0], ds_obj["s13sq"]), [ds_obj["s13sq"][0]], bounds=[(0.005, 0.1)])
+    cols = c2_by_col_placement(ds_obj, phis_col)
+    assert cols[1] < cols[0] and cols[1] < cols[2]
+    assert cols[1] >= math.sqrt(r_tm2.fun) - 1e-4
+    print(f"      {ds_lbl:12s}: TM1={math.sqrt(r_tm1.fun):4.2f}s | TM2={math.sqrt(r_tm2.fun):4.2f}s | C2[nu1]={cols[0]:5.1f}s, C2[nu2/TM2]={cols[1]:4.2f}s, C2[nu3]={cols[2]:5.1f}s")
+
+print("\n  Full NuFIT 7.0 C_2 Minimization (continuous phase phi in [0, 2pi), all 36 perms, asymmetric & conservative errors):")
 phis = np.linspace(0.0, 2.0 * math.pi, 3600, endpoint=False)
 for ds_name in ["NO_ATM_tbl", "IO_ATM_tbl", "NO_ATM_IC23", "IO_ATM_IC23"]:
     ds = NUFIT7[ds_name]

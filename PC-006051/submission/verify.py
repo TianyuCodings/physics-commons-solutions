@@ -6,9 +6,11 @@ Self-contained offline verification script for PC-006051:
 
 Dependencies: Python 3 standard library + numpy + scipy ONLY.
 No network calls. No external file I/O. Runs in <30 seconds from any directory.
-Revised for issue #11825: models Vernstrom+2015 150 uJy/beam ATLAS subtraction,
-restricts Claim 1 to unsubtracted emission, and adds empirical LOFAR NCP
-calibration residual measurements & budget bounds.
+Revised for issue #11825 (rounds 1 & 2): models Vernstrom+2015 150 uJy/beam
+ATLAS subtraction, restricts Claim 1 strictly to unsubtracted emission
+(distinguishing band-limited [1122.3,4000] vs extrapolated ell>4000, theta_s<=60"
+Offringa bounds), and adds empirical LOFAR NCP calibration residual measurements
+and plausibility-budget bounds.
 """
 
 import math
@@ -202,7 +204,7 @@ C23_F4_FIELDS = {
     ]),
 }
 
-# 2. Mandal et al. (2021, A&A 648, A5; arXiv:2011.08829) Table 1 (7th-order polyfit,
+# 2. Mandal et al. (2021, A&A 648, A5; arXiv:2011.08829) Table 3 (7th-order polyfit,
 #    0.2 mJy - 10 Jy at 150 MHz, Euclidean Jy^1.5 sr^-1)
 A_MANDAL = [1.655, -0.1150, 0.2272, 0.51788, -0.449661, 0.160265, -0.028541, 0.002041]
 
@@ -858,12 +860,20 @@ s_c23_f88_60_260 = parseval_filtered_full_K(C0_c23, 120.6, 4860.0, -2.60,  60.0,
 s_o22_f88_60_260 = parseval_filtered_full_K(C0_o22, 140.0, 4860.0, -2.60,  60.0, 60.0, 60.0, 3564.0) * 1e6
 s_o22_f88_60_266 = parseval_filtered_full_K(C0_o22, 140.0, 4860.0, -2.66,  60.0, 60.0, 60.0, 3564.0) * 1e6
 print("\nUpper bounds on unsubtracted ARCADE 2 power fraction f_new (conservative full 2-sigma V15 limit <5.4 mK):")
-print(f"  V15 band-lim (<5.4 mK):  C23 <= {fnew_c23_v15_bl_260:.1f}% (-2.60) / {fnew_c23_v15_bl_266:.1f}% (-2.66) | "
+print(f"  V15 band-lim [1122.3,4000] (<5.4 mK):          C23 <= {fnew_c23_v15_bl_260:.1f}% (-2.60) / {fnew_c23_v15_bl_266:.1f}% (-2.66) | "
       f"O22 <= {fnew_o22_v15_bl_260:.1f}% (-2.60) / {fnew_o22_v15_bl_266:.1f}% (-2.66)")
-print(f"  V15 th=60\" (<5.4 mK):   C23 <= {(5.4/s_c23_v15_60_260)**2*100:.1f}% (-2.60) | "
-      f"O22 <= {(5.4/s_o22_v15_60_260)**2*100:.1f}% (-2.60) / {(5.4/s_o22_v15_60_266)**2*100:.1f}% (-2.66)")
-print(f"  F88 th=60\" (<163.5 uK): C23 <= {(163.5/s_c23_f88_60_260)**2*100:.2f}% (-2.60) | "
-      f"O22 <= {(163.5/s_o22_f88_60_260)**2*100:.1f}% (-2.60) / {(163.5/s_o22_f88_60_266)**2*100:.1f}% (-2.66)")
+fnew_o22_v15_60_260 = (5.4 / s_o22_v15_60_260) ** 2 * 100.0
+fnew_o22_v15_60_266 = (5.4 / s_o22_v15_60_266) ** 2 * 100.0
+fnew_o22_f88_60_260 = (163.5 / s_o22_f88_60_260) ** 2 * 100.0
+fnew_o22_f88_60_266 = (163.5 / s_o22_f88_60_266) ** 2 * 100.0
+print(f"  V15 extrapolated ell>4000, th<=60\" (<5.4 mK):  C23 <= {(5.4/s_c23_v15_60_260)**2*100:.1f}% (-2.60) | "
+      f"O22 <= {fnew_o22_v15_60_260:.1f}% (-2.60) / {fnew_o22_v15_60_266:.1f}% (-2.66)")
+print(f"  F88 extrapolated ell>4000, th<=60\" (<163.5uK): C23 <= {(163.5/s_c23_f88_60_260)**2*100:.2f}% (-2.60) | "
+      f"O22 <= {fnew_o22_f88_60_260:.1f}% (-2.60) / {fnew_o22_f88_60_266:.1f}% (-2.66)")
+assert 6.0 < fnew_c23_v15_bl_260 < 6.6 and 8.3 < fnew_c23_v15_bl_266 < 8.9
+assert 70.0 < fnew_o22_v15_bl_260 < 71.5 and 95.0 < fnew_o22_v15_bl_266 < 96.5
+assert 42.0 < fnew_o22_v15_60_260 < 43.0 and 57.0 < fnew_o22_v15_60_266 < 58.0
+assert 5.5 < fnew_o22_f88_60_260 < 6.0 and 8.5 < fnew_o22_f88_60_266 < 9.0
 # Quadrature-subtraction consistency check (Sec. 1A resolved sources q in [0.80, 1.00]: sigma_res = 1.12-3.18 mK)
 s_res_lo = v15_direct_res[(1.00, -0.70)][1]
 s_res_hi = v15_direct_res[(0.80, -0.60)][1]

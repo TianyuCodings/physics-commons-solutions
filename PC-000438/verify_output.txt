@@ -64,26 +64,42 @@ PART 3: LARGE-M TIME-REPARAMETERIZATION (2004.05182 & 2203.16548)
   [PASS] Closed-form g_III matches 2004.05182 g(k,theta_f,theta_b) identically (<1e-12) on J->0 boundary (p=0 & p=0.04).
   [PASS] Exact v_2^R, v_2^L, UV-source cancellation (<1e-12), closed-form k_G'(2) (<1e-7), and global UV/complex stability verified across p in (0,1).
   Exact J^2 sublinear crossover (h_J = 8*Delta_f - 1 = 2): p_(3/8) = 0.30332588 (g_III = 0.628313)
-    det(1 - K_G(h_J)) changes sign across p_(3/8): -0.98357 (p=0.25) -> +0.56327 (p=0.35); dGc_S^(J)/(J^2 Cf^4) = -0.38314 at p=0.25 (T^0.91504 sublinear!).
+    det(1 - K_G(h_J)) changes sign across p_(3/8): -0.98357 (p=0.25) -> +0.56327 (p=0.35)
+    [PASS] Closed-form Kubo kernel I_cond(h) verified vs real-time integral (<1e-6); I_cond(2)=2.
+    Exact J^2 asymptotics below p_(3/8) (both drho/dT and C_v/T diverge as +T^(8*Df-3) => g_III undefined at J>0):
+      p=0.15 (h_J=1.77126): c_rho=+0.51232, c_gam=+0.20493 => g_J=1.928143 vs g_III=0.948659 (2.032x)
+      p=0.23 (h_J=1.88409): c_rho=+0.67108, c_gam=+0.51855 => g_J=1.144135 vs g_III=0.759630 (1.506x)
+      p=0.24 (h_J=1.89947): c_rho=+0.72715, c_gam=+0.61594 => g_J=1.061874 vs g_III=0.739251 (1.436x)
+      p=0.25 (h_J=1.91504): dGc_S=-0.38314, c_rho=+0.80635, c_gam=+0.75024 => g_J=0.983473
+      Pole coalescence p->p_(3/8)- (0.3033258): g_J=0.628314 vs g_III=0.628313 (ratio=1.000001)
+      Above p_(3/8) (p=0.40, h_J=2.15559>2): c_gam=-0.56540 (<0, subleading to h=2 Schwarzian).
   Exact g_III(p) profile (k=1/2):
-    g_III(0+) = 108/(9*sqrt(3)*pi+4*pi^2) = 1.221015 | p=0.24: 0.739251 | p=1/3: 0.585802 | p=0.40: 0.510405
-    Global min: 0.377642 at p=0.7000; g_III <= 1.2210 for p <= 0.9794; <= 1.9811 for p <= 0.9905
-    p->1- asymptote: Delta_b * g_III -> 3/(4*pi^4) = 0.0076995 (at p=0.9999: 0.0077071); reaches 59.7 only at p=0.999945.
+    J=0 boundary g_III(0+) = 108/(9*sqrt(3)*pi+4*pi^2) = 1.221015 | p_(3/8): 0.628313 | p=1/3: 0.585802 | p=0.40: 0.510405
+    Global min: 0.377642 at p=0.7000; finite-J valid range p in (p_(3/8), 0.9345] has g_III <= 0.628313
+    Full J=0 range: g_III <= 1.2210 for p <= 0.9794; <= 1.9811 for p <= 0.9905
+    p->1- asymptote: Delta_b * g_III -> 3/(4*pi^4) = 0.0076995 (at p=0.9999: 0.0077071); reaches Bi-2201 R_GGS=18.7 only at p=0.999688.
 
-3C. Independent Matsubara Schwinger-Dyson verification of g_III(p) & J-universality:
-  p=0.24, J=0.0: gamma(0)=3.3188, alpha_G(0)=0.30601 => g_num=0.73764 vs exact g_III=0.73925 (-0.22%)
-  p=0.50, J=0.0: gamma(0)=1.6478, alpha_G(0)=0.08875 => g_num=0.43090 vs exact g_III=0.43502 (-0.95%)
-  p=0.70, J=0.0: gamma(0)=1.1353, alpha_G(0)=0.05184 => g_num=0.36532 vs exact g_III=0.37764 (-3.26%)
-  p=0.70, J=0.5: gamma(0)=1.1658, alpha_G(0)=0.05414 => g_num=0.37151 vs exact g_III=0.37764 (-1.62%)
-  p=0.70, J=1.0: gamma(0)=1.2532, alpha_G(0)=0.06089 => g_num=0.38873 vs exact g_III=0.37764 (+2.94%)
+3C. Independent Matsubara Schwinger-Dyson verification of g_III(p), J-universality above p_(3/8), and finite-J breakdown below p_(3/8):
+  p=0.24, J=0.0 (strictly J=0 random-t check): gamma(0)=3.3188, alpha_G(0)=0.30601 => g_num=0.73764 vs exact g_III=0.73925 (-0.22%)
+  p=0.40, J=0.0 (above p_(3/8) & p_c): gamma(0)=2.0440, alpha_G(0)=0.12917 => g_num=0.50555 vs exact g_III=0.51041 (-0.95%)
+  p=0.50, J=0.0 (above p_(3/8) & p_c): gamma(0)=1.6478, alpha_G(0)=0.08875 => g_num=0.43090 vs exact g_III=0.43502 (-0.95%)
+  p=0.70, J=0.0 (above p_(3/8) & p_c): gamma(0)=1.1353, alpha_G(0)=0.05184 => g_num=0.36532 vs exact g_III=0.37764 (-3.26%)
+  p=0.70, J=0.5 (finite-J universality above p_(3/8)): gamma(0)=1.1658, alpha_G(0)=0.05414 => g_num=0.37151 vs exact g_III=0.37764 (-1.62%)
+  p=0.70, J=1.0 (finite-J universality above p_(3/8)): gamma(0)=1.2532, alpha_G(0)=0.06089 => g_num=0.38873 vs exact g_III=0.37764 (+2.94%)
+  [PASS] Direct finite-J breakdown of g_III at p=0.24 (< p_(3/8)):
+         J=0.5: aG_eff rises 0.345->0.557, gamma rises 2.250->3.511 => g_extrap=1.2227 (+65.4% off g_III)
+         J=1.0: aG_eff rises 0.338->0.754, gamma rises 1.887->3.617 => g_extrap=1.6376 (+121.5% off g_III); M=2 spin-glass coeff=-0.3687 < 0
+  [PASS] At p=0.40 (> p_(3/8), p_c): M=2 spin-glass coeff is strictly positive at T=1/128: +0.8390 (J=0.5), +0.4857 (J=1.0).
   [PASS] Below p_(3/8) (p=0.15, h_J=1.771<2): cooling beta 32->192 boosts gamma(T) by 2.16x at J=1 (1.336->2.892) vs 1.45x at J=0 (3.289->4.768).
 
-3D. Quantitative comparison of large-M g_I & g_III against directly verified cuprates:
-  LSCO    p=0.24 (2205.04030, gamma@10K=14.39): R_GGS =  59.7 | 30.1x > g_I_max |  80.7x > g_III(0.24)
-  Bi-2212 p=0.23 (1805.02512, rho0=22, gam=12) : R_GGS =  39.1 | 19.7x > g_I_max |  51.4x > g_III(0.23)
-  Nd-LSCO p=0.24 (1805.02512, rho0=22, gam=17) : R_GGS =  21.8 | 11.0x > g_I_max |  29.5x > g_III(0.24)
-  Bi-2201 p~0.40 (1805.02512 + 2107.07802 F.2) : R_GGS =  18.7 |  9.4x > g_I_max |  36.7x > g_III(0.40)
-[PASS] Large-M time-reparameterization analysis verified across both Delta_f=1/4 and 1/4<Delta_f<1/2.
+3D. Domain-consistent comparison of finite-J large-M g_III (strictly for p > p_(3/8)=0.3033 and p > p_c~0.25-0.33):
+  Note: LSCO (p=0.24), Bi-2212 (p=0.23), and Nd-LSCO (p=0.24) are WITHDRAWN from g_III comparison
+        because p=0.23-0.24 < p_(3/8)=0.3033 (J^2 dominates; g_III undefined at finite J) and < p_c~0.25-0.33 (spin-glass phase at M=2).
+  Bi-2201 p~0.40 (1805.02512 SI Sec. 10 + 2107.07802 Fig. 2; h_J=2.156>2, spin-glass stable):
+    Legros two-crystal mean (A1=0.90, rho0=80, gam=10): R_GGS = 18.71 (36.7x > g_III(0.40)=0.510405)
+    Martin Fig. 2 crystal   (A1=0.74, rho0=80, gam=10): R_GGS = 15.38 (30.1x > g_III(0.40))
+    Conservative lower bound(A1=0.70, rho0=85, gam=12): R_GGS = 11.41 (22.4x > g_III(0.40))
+[PASS] Large-M time-reparameterization analysis verified cleanly across both Delta_f=1/4 and 1/4<Delta_f<1/2.
 
 ==============================================================================
 PART 4: EXACT TIGHTENING OF CHOWDHURY (2512.09979) & UV-INDEPENDENT B_IR
@@ -141,5 +157,5 @@ Finite-range disorder anisotropy on Grissonnanche 2021 Nd-LSCO p=0.24 FS:
 [PASS] Finite-range disorder scale-separation theorem verified.
 
 ==============================================================================
-ALL VERIFICATION CHECKS PASSED SUCCESSFULLY in 57.84 s.
+ALL VERIFICATION CHECKS PASSED SUCCESSFULLY in 65.53 s.
 ==============================================================================

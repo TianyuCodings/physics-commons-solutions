@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """
-Standalone verification suite for PC-004205 (Revision 1):
-Transrelativistic Kinetic Theory, Energy-Budget Bounds, Lorentz Symmetry-Breaking
-Test, Symplectic Boris Orbit Verification, Fokker-Planck Admissibility & Convergence,
-and Published 2D PIC Benchmarks for Downstream Proton Spectra in Semirelativistic
-Electron-Proton Reconnection.
+Standalone verification suite for PC-004205 (Revision 2):
+Transrelativistic Kinetic Theory, Energy-Budget Bounds (with explicit upper-bound
+scope at sigma_i = 3), Lorentz Symmetry-Breaking Test, Symplectic Boris Orbit
+Verification, Fokker-Planck Exact Riccati & Conservative FV PDE Verification
+(F1+F2 No-Hardening Theorem & Grid Convergence), Discrete Fermi CTMC,
+Sheet-Length Convergence, and Published 2D PIC Benchmarks for Downstream Proton
+Spectra in Semirelativistic Electron-Proton Reconnection.
 
 Dependencies: Python 3 stdlib + numpy + scipy only (no network, no external files).
 """
@@ -13,21 +15,22 @@ import json
 import math
 import time
 import numpy as np
-from scipy.integrate import quad
+from scipy.integrate import quad, solve_ivp
 from scipy.optimize import brentq, least_squares
 from scipy.sparse import diags
 from scipy.sparse.linalg import spsolve
 from scipy.special import kn
 
 # ==============================================================================
-# Embedded exact vector-extracted published 2D mu=1836, B_g=0 PIC proton spectra:
+# Embedded vector-extracted published 2D mu=1836, B_g=0 PIC proton spectra:
 # Sources:
-#   - W18_s0.03..W18_s30: Werner et al. (2018, arXiv:1612.04493), Fig. 21c-21i
-#     (L_x = 120 rho_c = 120 sqrt(sigma_i) d_i, beta_up = 0.02, m_p/m_e = 1836;
-#      calibration verified to 0.000 against printed electron slopes 5.2..2.0)
+#   - W18_s0.03..W18_s30: Werner et al. (2018, arXiv:1612.04493), Fig. 22
+#     (arXiv PDF files fig21c..fig21i; L_x = 120 rho_c = 120 sqrt(sigma_i) d_i,
+#      beta_up = 0.02, m_p/m_e = 1836; calibration verified to 0.000 against printed
+#      electron slopes 5.2..2.0)
 #   - B18_s0.3: Ball, Sironi & Ozel (2018, arXiv:1803.05556), Fig. 3 bottom
 #     (sigma = 0.3, beta = 3e-4, L_x = 134 d_i, t = 1.89 t_A, m_p/m_e = 1836)
-#   - P19_s1.0: Petropoulou et al. (2019, arXiv:1906.03297), Fig. 9 Run A8
+#   - P19_s1.0: Petropoulou et al. (2019, arXiv:1906.03297), Fig. 10 (Run A8; also Fig. 11)
 #     (kappa = 1 pure e-p, sigma = 1, Theta_e = 1 [beta_e ~ 1.1e-3], L/rho_Li = 245.2, ct/L = 5.5)
 # Format per key: [sigma_i, L_over_di, p_e_ref, x_pk, y_pk_raw, x_list, y_norm_list]
 # where x = E / (m_p c^2) and y_norm = [x * f_E(x)] / [x_pk * f_E(x_pk)].
@@ -106,24 +109,83 @@ def solve_fp_conservative(u_grid, A_func, D_func, inv_tau_func, S_vec, d_dim=3):
     return spsolve(M, S_vec)
 
 
-def verify_section_1_energy_and_Lcrit():
-    print("=" * 84)
-    print("SECTION 1: EXACT ENERGY-CONSERVATION & DUAL-REGIME SHEET-LENGTH BOUNDS (THM 1)")
-    print("=" * 84)
+def solve_riccati_f12(a, d0, eps, u_eval, u_max=1e7):
+    """
+    High-accuracy backward Radau solver for the unique decaying eigen-solution of the
+    homogeneous F1+F2 Fokker-Planck equation above injection:
+        d/du [ a u^3 F - d0 u^3 sqrt(1+u^2) F' ] + eps u^2 F = 0,
+    transformed via psi(u) = -u F'(u)/F(u) = delta_u(u) + 2 into the exact Riccati ODE:
+        d(psi)/d(ln u) = G(psi, beta_p)
+                       = psi^2 + (a/d0 * beta_p - 2 - beta_p^2)*psi - (3a + eps)/d0 * beta_p,
+    where beta_p = u / sqrt(1 + u^2).
+    """
+    p_ur = 1.0 + 2.0 * eps / ((a + 3.0 * d0) + math.sqrt((a + 3.0 * d0) ** 2 + 4.0 * d0 * eps))
+    psi_inf = p_ur + 2.0
+    dG_dpsi = 2.0 * psi_inf + a / d0 - 3.0
+    dG_dbeta = psi_inf * (1.0 - psi_inf)
+    c2 = -0.5 * dG_dbeta / (2.0 + dG_dpsi)
+    psi0 = psi_inf - c2 / (u_max ** 2)
 
-    # 1.1 Hard p_< = 1 injection shelf upper bound: (R - 1)/ln(R) <= eta_p / (phi_< * kap1)
-    print("1.1 Hard p_< = 1 shelf break bound x_0 <= R_max * kap1 * sigma_i:")
+    def rhs(s, y):
+        u = math.exp(s)
+        beta = u / math.hypot(1.0, u)
+        psi = y[0]
+        return [psi * psi + ((a / d0) * beta - 2.0 - beta * beta) * psi - ((3.0 * a + eps) / d0) * beta]
+
+    def jac(s, y):
+        u = math.exp(s)
+        beta = u / math.hypot(1.0, u)
+        return [[2.0 * y[0] + (a / d0) * beta - 2.0 - beta * beta]]
+
+    u_arr = np.asarray(u_eval, dtype=np.float64)
+    sol = solve_ivp(
+        rhs,
+        [math.log(u_max), math.log(float(np.min(u_arr)) * 0.5)],
+        [psi0],
+        method="Radau",
+        jac=jac,
+        rtol=1e-13,
+        atol=1e-13,
+        dense_output=True,
+    )
+    assert sol.success, f"Riccati integration failed: {sol.message}"
+    psi_vals = sol.sol(np.log(u_arr))[0]
+    del_vals = psi_vals - 2.0
+
+    # Exact quasi-steady barrier curve psi_eq(beta_p) > 2
+    beta_arr = u_arr / np.hypot(1.0, u_arr)
+    B = (a / d0) * beta_arr - 2.0 - beta_arr ** 2
+    C = -((3.0 * a + eps) / d0) * beta_arr
+    disc = np.sqrt(B ** 2 - 4.0 * C)
+    psi_eq = np.where(B < 0.0, 0.5 * (-B + disc), (-2.0 * C) / (B + disc))
+    return p_ur, del_vals, psi_vals, psi_eq
+
+
+def verify_section_1_energy_and_Lcrit():
+    print("=" * 88)
+    print("SECTION 1: EXACT ENERGY-CONSERVATION & DUAL-REGIME SHEET-LENGTH BOUNDS (THM 1)")
+    print("=" * 88)
+
+    # 1.1 Hard p_< = 1 injection shelf UPPER BOUND ONLY: x_0 <= C * sigma_i (NO lower bound!)
+    #     At sigma_i = 3, x0_max = 6.88..21.71 >> 1, so Prop. 1.2 ALLOWS a break near x = 1
+    #     and does NOT prove x_0 propto sigma_i or rule out a rest-mass break at sigma_i = 3.
+    print("1.1 Hard p_< = 1 shelf UPPER BOUND ONLY: x_0 <= C * sigma_i (C = R_max * kap1):")
+    print("    (No lower bound => does NOT force x_0 propto sigma_i; at sigma_i=3, x0_max >> 1 allows x_0 ~ 1)")
     shelf_cases = [(0.35, 0.50, 0.10), (0.40, 0.50, 0.05), (0.50, 0.30, 0.10)]
     for eta_p, phi_lt, kap1 in shelf_cases:
         rhs = eta_p / (phi_lt * kap1)
         R_max = brentq(lambda R: (R - 1.0) / np.log(R) - rhs, 1.0001, 1e6)
-        x0_over_sig = R_max * kap1
-        x_lo, x_hi = kap1, x0_over_sig
+        C_val = R_max * kap1
+        x_lo, x_hi = kap1, C_val
         num_avg = quad(lambda t: 1.0, x_lo, x_hi)[0] / quad(lambda t: 1.0 / t, x_lo, x_hi)[0]
         assert abs(phi_lt * num_avg - eta_p) < 1e-10
+        sig_below1 = 1.0 / C_val
+        x0_at_sig3 = 3.0 * C_val
+        assert x0_at_sig3 > 6.8  # explicitly well above x = 1 at sigma_i = 3!
         print(
             f"  eta_p={eta_p:.2f}, phi_<={phi_lt:.2f}, kap1={kap1:.2f} -> "
-            f"RHS={rhs:5.2f}, R_max={R_max:6.2f}, x0_max/sigma_i={x0_over_sig:5.2f} (sigma_i-independent)"
+            f"RHS={rhs:5.2f}, R_max={R_max:5.2f}, C={C_val:4.2f} | "
+            f"x0<1 forced for sig_i<{sig_below1:.3f} | at sig_i=3: x0<={x0_at_sig3:5.2f} (allows x~1)"
         )
 
     # 1.2 Proposition 1.2: Exact finite-span bound p_NR,min(R_NR) vs extended-tail limit (x_top >> x_inj)
@@ -150,7 +212,6 @@ def verify_section_1_energy_and_Lcrit():
     print("  Finite-span p_NR,min(R_NR) at eta_p=0.40, phi_nt=0.20, kap_inj=0.50 (ratio=4.00, R_crit=50.44):")
     for R_nr in [10.0, 20.0, 50.0, 100.0, 1000.0]:
         p_min_R = brentq(lambda p: mean_x_over_xinj(p, R_nr) - 4.0, 0.01, 20.0)
-        # Verify by direct quadrature of x * x^(-p) / x^(-p) on [1, R_nr]
         num = quad(lambda t: t ** (1.0 - p_min_R), 1.0, R_nr)[0]
         den = quad(lambda t: t ** (-p_min_R), 1.0, R_nr)[0]
         assert abs(num / den - 4.0) < 1e-9
@@ -168,27 +229,25 @@ def verify_section_1_energy_and_Lcrit():
     u_1dec = math.sqrt(10.0 * 12.0)
     print(f"\n1.3 Dual-decade criterion (x_inj=0.5*sigma_i <= 0.1 => sigma_i <= 0.20; u_cut >= {u_1dec:.3f}):")
     for sig_i in [0.03, 0.10, 0.20, 0.30, 1.00]:
-        L_opt = u_1dec / (0.045 * math.sqrt(sig_i))   # nu=2 super-exp cutoff scale f_c ~ 0.045
-        L_str = u_1dec / (0.010 * math.sqrt(sig_i))   # nu=1 exp break scale f_{c,1} ~ 0.010
+        L_opt = u_1dec / (0.045 * math.sqrt(sig_i))
+        L_str = u_1dec / (0.010 * math.sqrt(sig_i))
         dec_nr = math.log10(1.0 / (0.5 * sig_i))
         print(
             f"  sigma_i={sig_i:4.2f}: NR span={dec_nr:+.2f} dec | "
             f"L_crit(f_c=0.045)={L_opt:6.0f} d_i | L_crit(f_c1=0.010)={L_str:7.0f} d_i"
         )
-    assert 38.0 < u_1dec / (0.045 * math.sqrt(0.10))    # Werner+2018 (37.9 d_i)
-    assert 17.4 < u_1dec / (0.045 * math.sqrt(0.10))    # Bacchini+2025 (17.4 d_i)
-    assert 233.0 < u_1dec / (0.045 * math.sqrt(0.10))   # Ball+2018 max low-beta (233 d_i)
-    assert 51.2 < u_1dec / (0.045 * math.sqrt(0.10))    # Issue #7390 (51.2 d_i)
+    assert 38.0 < u_1dec / (0.045 * math.sqrt(0.10))
+    assert 17.4 < u_1dec / (0.045 * math.sqrt(0.10))
+    assert 233.0 < u_1dec / (0.045 * math.sqrt(0.10))
+    assert 51.2 < u_1dec / (0.045 * math.sqrt(0.10))
     print("  [PASS] All Section 1 energy-conservation and L_crit assertions passed.\n")
 
 
 def verify_section_2_kinematics_and_symmetry():
-    print("=" * 84)
+    print("=" * 88)
     print("SECTION 2: EXACT CENSUS SLOPE IDENTITY, MONOTONICITY, #4549 & SYMMETRY BREAKING (THM 2)")
-    print("=" * 84)
+    print("=" * 88)
 
-    # 2.1 Verify exact census identity for BOTH 2 < del_u < 3 (non-monotonic, 0.5 < dp < 1)
-    #     and del_u >= 3 (strictly monotonic, dp >= 1), plus #4549 crossing-flux shift
     x_grid = np.geomspace(1e-3, 1e3, 4000)
     print("2.1 Exact census slope p(x) = del_u*(x+1)/(x+2) + 1/[(x+1)(x+2)] (constant del_u):")
     print("    Prop. 1.1 alone gives only del_u > 2 (dp > 1/2); monotonicity & dp >= 1 require del_u >= 3.")
@@ -201,7 +260,6 @@ def verify_section_2_kinematics_and_symmetry():
         assert max_err < 1e-5
         dp_dx = (del_u * (x_grid + 1.0) ** 2 - (2.0 * x_grid + 3.0)) / ((x_grid + 1.0) ** 2 * (x_grid + 2.0) ** 2)
 
-        # Verify #4549 crossing-flux conversion j(E) = (1/4) v(E) f_E(E) -> p_flux = del_u*(x+1)/(x+2)
         beta = np.sqrt(x_grid * (x_grid + 2.0)) / (x_grid + 1.0)
         jE = 0.25 * beta * fE
         p_flux_num = -np.gradient(np.log(jE), np.log(x_grid))
@@ -234,9 +292,6 @@ def verify_section_2_kinematics_and_symmetry():
             f"{p_fn(0.3):6.3f} {p_fn(1.0):6.3f} {phi1_ex:6.3f} {x50:6.3f} {x90:6.2f} | {mono_str:>24} | {max_err:8.2e}"
         )
 
-    # 2.2 Explicit Lorentz symmetry domain & symmetry-breaking test under nonzero E_x, E_y
-    # Transformation (q, z, p_z) -> (-q, -z, -p_z) is exact ONLY when E_x = E_y = B_z = 0.
-    # At nonzero E_x or E_y, the q*E_x and q*E_y forces flip sign -> O(1) mismatch!
     def boris_2d_layer(q, mass, E0, Ex_const=0.0, Ey_const=0.0, dt=0.05, n_steps=400):
         p0 = math.sqrt(E0 * (E0 + 2.0 * mass))
         x, y, z = 2.0, 1.5, 0.0
@@ -288,10 +343,9 @@ def verify_section_2_kinematics_and_symmetry():
             assert sym_err < 1e-13
             assert rel_E_pe < 1e-5
         else:
-            # Order-one breakdown in state vector and in energy gain Delta E!
-            assert sym_err > 1.0, f"Expected O(1) breakdown, got {sym_err}"
-            assert dE_mismatch_same > 0.5, f"Expected O(1) dE mismatch, got {dE_mismatch_same}"
-            assert dE_mismatch_pe > 0.5, f"Expected O(1) p-e dE mismatch, got {dE_mismatch_pe}"
+            assert sym_err > 1.0
+            assert dE_mismatch_same > 0.5
+            assert dE_mismatch_pe > 0.5
         print(f"  {label}:")
         print(
             f"    same-mass max|diff|={sym_err:.3e} | E_+={res_p[6]:.5f} (dE={dEp:+.5f}), "
@@ -305,9 +359,9 @@ def verify_section_2_kinematics_and_symmetry():
 
 
 def verify_section_3_fokker_planck_classes():
-    print("=" * 84)
-    print("SECTION 3: CONSERVATIVE FV FOKKER-PLANCK PDE, F1+F2 HARDENING & ADMISSIBILITY (THM 3)")
-    print("=" * 84)
+    print("=" * 88)
+    print("SECTION 3: CONSERVATIVE FV FOKKER-PLANCK PDE, F1+F2 NO-HARDENING & ADMISSIBILITY (THM 3-4)")
+    print("=" * 88)
 
     u = np.geomspace(1e-2, 1e3, 2000)
     x = np.sqrt(1.0 + u ** 2) - 1.0
@@ -371,70 +425,166 @@ def verify_section_3_fokker_planck_classes():
     print(f"  Class II-b (2nd-order Fermi alpha=2, sig=0.3):        max rel err = {err3:.3e}")
     print(f"  Master F1  (Advective + Ballistic escape, sig=0.1):   max rel err = {err4:.3e}")
 
-    # 3.5 Coupled F1 + F2 (c_F1 = c_F2 = 0.25, eta_adv = 1.0):
-    #     Explicitly mark steepening vs hardening AND Theorem 1 energetic admissibility (p_UR > 2)!
-    u_big = np.geomspace(1e-3, 1e4, 2400)
-    x_big = np.sqrt(1.0 + u_big ** 2) - 1.0
-    b_big = u_big / (x_big + 1.0)
+    # 3.5 Coupled F1 + F2 (exact Riccati ODE + conservative FV PDE + grid convergence + No-Hardening Theorem):
+    #     For c_F1 = c_F2 = 0.25, eta_adv = 1.0, the window 3 d0/a << u << 1 is EMPTY for sig_i >= 0.1
+    #     (3 d0/a = 0.905..2.598; flux-balance u_adv = (2 pNR_nv + 1) d0/a = 2.001..3.536),
+    #     and the exact Fokker-Planck solution STEEPENS MONOTONICALLY across ALL sig_i in [0.01, 3.0]!
     c_F1, c_F2, eta_adv = 0.25, 0.25, 1.0
 
-    def f12_roots(sig_i):
+    def f12_params(sig_i, f2_over_f1=1.0):
         bA_i = math.sqrt(sig_i / (1.0 + sig_i))
         G2 = 1.0 + sig_i
         a = c_F1 * G2 * bA_i
-        d0 = c_F2 * G2 * bA_i ** 2
+        d0 = (c_F1 * f2_over_f1) * G2 * bA_i ** 2
         eps = eta_adv * bA_i
-        p_nr = 1.0 + eps / (2.0 * a)
-        p_ur = (-(a + d0) + math.sqrt((a + 3.0 * d0) ** 2 + 4.0 * d0 * eps)) / (2.0 * d0)
-        return a, d0, eps, p_nr, p_ur
+        p_nr_nv = 1.0 + eps / (2.0 * a)
+        p_ur = 1.0 + 2.0 * eps / ((a + 3.0 * d0) + math.sqrt((a + 3.0 * d0) ** 2 + 4.0 * d0 * eps))
+        return a, d0, eps, p_nr_nv, p_ur
 
-    sig_cross = brentq(lambda s: f12_roots(s)[4] - f12_roots(s)[3], 1e-4, 1.0)
-    sig_adm = brentq(lambda s: f12_roots(s)[4] - 2.0, 1e-4, 5.0)
+    sig_adm = brentq(lambda s: f12_params(s)[4] - 2.0, 1e-4, 5.0)
     assert abs(sig_adm - 1.0 / 3.0) < 1e-12
 
+    x_probes = np.array([0.1, 1.0, 10.0, 1000.0])
+    u_probes = np.sqrt(x_probes * (x_probes + 2.0))
+    u_dense = np.geomspace(1e-4, 1e4, 2000)
+    x_dense = np.sqrt(1.0 + u_dense ** 2) - 1.0
+
+    # Grid convergence of FV PDE vs exact Riccati ODE on x in [0.05, 2000] across all 6 sigma_i
+    sig_list = [0.01, 0.03, 0.10, 0.30, 1.00, 3.00]
+    conv_errs = {}
+    fv_fine_p = {}
+    for N_g in [1200, 2400, 4800]:
+        u_g = np.geomspace(1e-4, 1e5, N_g)
+        x_g = np.sqrt(1.0 + u_g ** 2) - 1.0
+        b_g = u_g / (x_g + 1.0)
+        S_g = np.exp(-0.5 * ((np.log(u_g / 1e-3)) / 0.1) ** 2)
+        S_g /= np.trapezoid(S_g, u_g)
+        m_cmp = (x_g >= 0.05) & (x_g <= 2000.0)
+        max_e = 0.0
+        for sig_i in sig_list:
+            a, d0, eps, _, _ = f12_params(sig_i)
+            fu_g = solve_fp_conservative(
+                u_g,
+                lambda uu, a=a: a * uu,
+                lambda uu, d0=d0: d0 * uu * np.sqrt(1.0 + uu ** 2),
+                lambda uu, eps=eps: eps * np.ones_like(uu),
+                S_g,
+                d_dim=3,
+            )
+            p_fv = -np.gradient(np.log(np.maximum(fu_g / b_g, 1e-300)), np.log(x_g))
+            _, del_ex, _, _ = solve_riccati_f12(a, d0, eps, u_g[m_cmp])
+            p_ex = del_ex * (x_g[m_cmp] + 1.0) / (x_g[m_cmp] + 2.0) + 1.0 / ((x_g[m_cmp] + 1.0) * (x_g[m_cmp] + 2.0))
+            max_e = max(max_e, float(np.max(np.abs(p_fv[m_cmp] - p_ex))))
+            if N_g == 4800:
+                fv_fine_p[sig_i] = [float(v) for v in np.interp(np.log(x_probes), np.log(x_g), p_fv)]
+        conv_errs[N_g] = max_e
+
+    ratio1 = conv_errs[1200] / conv_errs[2400]
+    ratio2 = conv_errs[2400] / conv_errs[4800]
+    assert 3.8 < ratio1 < 4.2 and 3.8 < ratio2 < 4.2, f"Expected O(h^2) ratio ~4, got {ratio1}, {ratio2}"
+    assert conv_errs[4800] < 2.5e-4
+
     print("\n3.5 Coupled 1st-order + 2nd-order Fermi (F1+F2, c_F1=c_F2=0.25, eta_adv=1.0):")
-    print(f"    Steepen->Harden crossover: sigma_i = {sig_cross:.5f}; Thm 1 admissibility (p_UR>2): sigma_i < {sig_adm:.5f} (= 1/3 exact)")
-    print(f"    {'sig_i':>5} {'d0/a':>6} {'1/(pNR+2)':>9} {'p_NR':>6} {'p_UR':>6} {'pUR_PDE':>7} {'dp':>7} | {'Regime':>7} | {'Thm 1 Status (large-L)'}")
-    for sig_i in [0.01, 0.03, 0.10, 0.30, 1.00, 3.00]:
-        a, d0, eps, p_nr_th, p_ur_th = f12_roots(sig_i)
-        dp_th = p_ur_th - p_nr_th
-        assert abs((p_ur_th - 1.0) * (a + d0 * (p_ur_th + 2.0)) - eps) < 1e-13
-        assert (p_ur_th > p_nr_th) == (d0 / a < 1.0 / (p_nr_th + 2.0))
-        # Exact admissibility condition: p_UR > 2 iff eps > a + 4*d0
-        assert (p_ur_th > 2.0) == (eps > a + 4.0 * d0)
-        u_inj = min(0.01, 0.2 * math.sqrt(sig_i))
-        S_b = np.exp(-0.5 * ((np.log(u_big / u_inj)) / 0.1) ** 2)
-        S_b /= np.trapezoid(S_b, u_big)
-        fu = solve_fp_conservative(
-            u_big,
-            lambda uu, a=a: a * uu,
-            lambda uu, d0=d0: d0 * uu * np.sqrt(1.0 + uu ** 2),
-            lambda uu, eps=eps: eps * np.ones_like(uu),
-            S_b,
-            d_dim=3,
-        )
-        p_loc = -np.gradient(np.log(fu / b_big), np.log(x_big))
-        p_ur_pde = p_loc[np.argmin(np.abs(x_big - 250.0))]
-        assert abs(p_ur_pde - p_ur_th) < 0.025
-        if sig_i >= 0.10:
-            assert dp_th < 0.0  # explicitly hardens across sigma_i = 0.10..3.00
-        else:
-            assert dp_th > 0.0
+    print(f"    Thm 1 admissibility (p_UR > 2): sigma_i < {sig_adm:.5f} (= 1/3 exact). NO hardening occurs at ANY sigma_i!")
+    print(
+        f"    FV PDE vs exact Riccati O(h^2) convergence (x in [0.05, 2000], all 6 sig_i): "
+        f"N=1200:{conv_errs[1200]:.2e}, N=2400:{conv_errs[2400]:.2e} ({ratio1:.2f}x), N=4800:{conv_errs[4800]:.2e} ({ratio2:.2f}x)"
+    )
+    print(
+        f"    {'sig_i':>5} {'3d0/a':>5} {'u_adv':>5} {'pNRnv':>5} | "
+        f"{'p(0.1)':>6} {'p(1)':>6} {'p(10)':>6} {'p(1e3)':>6} {'p_UR':>6} {'dp0.1':>6} | "
+        f"{'Behavior':>13} | {'Thm 1 Status (large-L)'}"
+    )
+    for sig_i in sig_list:
+        a, d0, eps, p_nr_nv, p_ur = f12_params(sig_i)
+        u_adv = (2.0 * p_nr_nv + 1.0) * d0 / a
+        assert abs((p_ur - 1.0) * (a + d0 * (p_ur + 2.0)) - eps) < 1e-13
+        assert (p_ur > 2.0) == (eps > a + 4.0 * d0)
+
+        # Verify exact Riccati monotonicity & barrier theorem on dense grid u in [1e-4, 1e4]
+        _, del_d, psi_d, psi_eq_d = solve_riccati_f12(a, d0, eps, u_dense)
+        assert np.all(psi_d > psi_eq_d) and np.all(psi_d < p_ur + 2.0)
+        assert np.all(np.diff(del_d) > 0.0)
+        p_dense = del_d * (x_dense + 1.0) / (x_dense + 2.0) + 1.0 / ((x_dense + 1.0) * (x_dense + 2.0))
+        assert np.all(p_ur - p_dense > x_dense / ((x_dense + 1.0) * (x_dense + 2.0)))
+        assert np.all(np.diff(p_dense) > 0.0)  # strictly monotonically steepening across all x > 0!
+
+        _, del_p, _, _ = solve_riccati_f12(a, d0, eps, u_probes)
+        p_p = del_p * (x_probes + 1.0) / (x_probes + 2.0) + 1.0 / ((x_probes + 1.0) * (x_probes + 2.0))
+        # Cross-check FV PDE against exact Riccati at all 4 probe energies
+        assert max(abs(a_v - b_v) for a_v, b_v in zip(fv_fine_p[sig_i], p_p)) < 3e-4
+
+        if sig_i == 0.10:
+            # Explicitly check exact local census slopes at sigma_i = 0.10
+            assert abs(p_p[0] - 1.253) < 0.002
+            assert abs(p_p[1] - 1.728) < 0.002
+            assert abs(p_p[2] - 2.327) < 0.002
+            assert abs(p_p[3] - 2.533) < 0.002
         if sig_i >= 1.00:
-            assert p_ur_th < 2.0  # energetically inadmissible under Theorem 1
-        regime = "STEEPEN" if dp_th > 0.0 else "HARDEN"
-        status = "ADMISSIBLE" if p_ur_th > 2.0 else "INADMISSIBLE (p_UR < 2)"
+            assert p_ur < 2.0
+        else:
+            assert p_ur > 2.0
+
+        status = "ADMISSIBLE" if p_ur > 2.0 else "INADMISSIBLE (p_UR < 2)"
         print(
-            f"    {sig_i:5.2f} {d0/a:6.4f} {1/(p_nr_th+2):9.4f} {p_nr_th:6.3f} "
-            f"{p_ur_th:6.3f} {p_ur_pde:7.3f} {dp_th:+7.3f} | {regime:>7} | {status}"
+            f"    {sig_i:5.2f} {3*d0/a:5.3f} {u_adv:5.3f} {p_nr_nv:5.3f} | "
+            f"{p_p[0]:6.3f} {p_p[1]:6.3f} {p_p[2]:6.3f} {p_p[3]:6.3f} {p_ur:6.3f} {p_ur - p_p[0]:+6.3f} | "
+            f"{'STEEPEN(mono)':>13} | {status}"
         )
-    print("  [PASS] All Section 3 Fokker-Planck PDE, hardening, and admissibility assertions passed.\n")
+
+    # 3.5b Small-d0/a advection-window test at sigma_i = 0.10
+    print("\n    Small-d0/a advection-window check at sigma_i = 0.10 (p_NR_nv = 2.818 requires u_adv << u << 1):")
+    x_win = np.array([0.01, 0.1, 1.0, 10.0, 1000.0])
+    u_win = np.sqrt(x_win * (x_win + 2.0))
+    print(f"    {'cF2/cF1':>7} {'3d0/a':>6} {'u_adv':>6} | {'p(0.01)':>7} {'p(0.1)':>6} {'p(1)':>6} {'p(10)':>6} {'p(1e3)':>6} {'p_UR':>6} | {'NR plateau?'}")
+    for f2_r in [0.001, 0.01, 0.1, 1.0]:
+        a, d0, eps, p_nr_nv, p_ur = f12_params(0.10, f2_over_f1=f2_r)
+        u_adv = (2.0 * p_nr_nv + 1.0) * d0 / a
+        _, del_w, _, _ = solve_riccati_f12(a, d0, eps, u_win)
+        p_w = del_w * (x_win + 1.0) / (x_win + 2.0) + 1.0 / ((x_win + 1.0) * (x_win + 2.0))
+        assert np.all(np.diff(p_w) > 0.0) and p_w[-1] < p_ur
+        plat = "YES (still steepens)" if u_adv < 0.05 else "NO (diffusion-curved; steepens)"
+        print(
+            f"    {f2_r:7.3f} {3*d0/a:6.4f} {u_adv:6.4f} | "
+            f"{p_w[0]:7.3f} {p_w[1]:6.3f} {p_w[2]:6.3f} {p_w[3]:6.3f} {p_w[4]:6.3f} {p_ur:6.3f} | {plat}"
+        )
+
+    # 3.5c Global No-Hardening Theorem stress check (including extreme p_NR_nv >> p_UR pairs
+    #      and weak-diffusion low-eps/a corner where Theorem 2's kinematic dip of p(x) occurs while
+    #      del_u'(u) > 0 and p_UR - p(x) > x/[(x+1)(x+2)] > 0 STILL hold globally!)
+    stress_pairs = [(0.001, 100.0), (0.01, 100.0), (0.01, 1000.0), (0.03, 100.0), (0.1, 10.0), (0.3, 4.0), (1.0, 0.2), (1e-4, 1.10)]
+    for d0_a, eps_a in stress_pairs:
+        a_s, d0_s, eps_s = 1.0, d0_a, eps_a
+        p_nr_s = 1.0 + 0.5 * eps_a
+        u_adv_s = (2.0 * p_nr_s + 1.0) * d0_a
+        p_ur_s, del_s, psi_s, psi_eq_s = solve_riccati_f12(a_s, d0_s, eps_s, u_dense)
+        if p_ur_s < p_nr_s:
+            assert u_adv_s > (2.0 * p_nr_s + 1.0) / (p_nr_s + 2.0) > 1.0
+        assert np.all(psi_s > psi_eq_s - 1e-9 * (p_ur_s + 2.0)) and np.all(psi_s < p_ur_s + 2.0)
+        assert np.all(psi_s[u_dense <= 10.0] > psi_eq_s[u_dense <= 10.0])
+        assert np.all(np.diff(del_s[u_dense <= 10.0]) > 0.0) and np.all(np.diff(del_s) > -1e-11)
+        p_s = del_s * (x_dense + 1.0) / (x_dense + 2.0) + 1.0 / ((x_dense + 1.0) * (x_dense + 2.0))
+        assert np.all(p_ur_s - p_s > x_dense / ((x_dense + 1.0) * (x_dense + 2.0)))
+        if d0_a == 1e-4 and eps_a == 1.10:
+            # Verify Theorem 2 local kinematic Jacobian dip on the 2 < del_u < 3 advection plateau
+            i_neg = np.where(np.diff(p_s) < 0.0)[0]
+            assert len(i_neg) > 0
+            x_dip_lo, x_dip_hi = float(x_dense[i_neg[0]]), float(x_dense[i_neg[-1] + 1])
+            dip_mag = float(p_s[i_neg[-1] + 1] - p_s[i_neg[0]])
+            p_ur_dip = p_ur_s
+            assert -0.030 < dip_mag < -0.020 and p_ur_s > 2.0
+    print(
+        f"    Global No-Hardening Theorem verified across 8 extreme (d0/a, eps/a) stress pairs "
+        f"(incl. pNR_nv=501 vs pUR=269.89; weak-diffusion corner d0/a=1e-4, eps/a=1.10 confirms "
+        f"del_u'>0 & p<p_UR={p_ur_dip:.3f} globally with Thm 2 local dip {dip_mag:.3f} on x=[{x_dip_lo:.3f},{x_dip_hi:.3f}])."
+    )
+    print("  [PASS] All Section 3 Fokker-Planck PDE, Riccati monotonicity, grid-convergence & admissibility assertions passed.\n")
 
 
 def verify_section_4_synge_eos_and_boris_plasmoid():
-    print("=" * 84)
+    print("=" * 88)
     print("SECTION 4: SEMIRELATIVISTIC PLASMOID EOS & SYMPLECTIC BORIS VERIFICATION (CLASS I-c)")
-    print("=" * 84)
+    print("=" * 88)
 
     def synge_e(theta):
         z = 1.0 / theta
@@ -555,9 +705,9 @@ def verify_section_4_synge_eos_and_boris_plasmoid():
 
 
 def verify_section_5_discrete_fermi_ctmc():
-    print("=" * 84)
+    print("=" * 88)
     print("SECTION 5: DISCRETE RELATIVISTIC 1ST-ORDER FERMI CTMC & ADMISSIBILITY (CLASS I-b)")
-    print("=" * 84)
+    print("=" * 88)
 
     def run_ctmc(beta_out, eta_esc, n_part=180000, seed=4205):
         rng = np.random.default_rng(seed)
@@ -637,7 +787,7 @@ def verify_section_5_discrete_fermi_ctmc():
         del_mc = -np.polyfit(np.log(uc[ok]), np.log(hist[ok] / du[ok]), 1)[0]
         assert abs(del_mc - del_th) < 0.08
         if sig_i == 0.30 and eta_esc == 2.0:
-            assert del_th < 2.0  # explicitly inadmissible under Theorem 1
+            assert del_th < 2.0
             status = "INADMISSIBLE (p_UR < 2)"
         else:
             assert del_th > 2.0
@@ -650,9 +800,9 @@ def verify_section_5_discrete_fermi_ctmc():
 
 
 def verify_section_6_sheet_length_convergence():
-    print("=" * 84)
+    print("=" * 88)
     print("SECTION 6: SHEET-LENGTH (L/d_i -> inf) CONVERGENCE AT sigma_i = 0.1 (THM 4)")
-    print("=" * 84)
+    print("=" * 88)
 
     u = np.geomspace(1e-2, 5e3, 2500)
     x = np.sqrt(1.0 + u ** 2) - 1.0
@@ -701,9 +851,9 @@ def verify_section_6_sheet_length_convergence():
 
 
 def verify_section_7_published_pic_benchmarks():
-    print("=" * 84)
+    print("=" * 88)
     print("SECTION 7: QUANTITATIVE BENCHMARK AGAINST 9 PUBLISHED 2D mu=1836 PIC SPECTRA")
-    print("=" * 84)
+    print("=" * 88)
 
     data = json.loads(PUBLISHED_PIC_JSON)
     expected_refs = {
@@ -727,7 +877,6 @@ def verify_section_7_published_pic_benchmarks():
     m1_beats_m0_transrel = 0
     m3_wins = 0
     m1_wins = 0
-    m3_win_runs = []
     for name in ["W18_s0.03", "W18_s0.1", "W18_s0.3", "W18_s1.0", "W18_s3.0", "W18_s10", "W18_s30", "B18_s0.3", "P19_s1.0"]:
         sig, Ldi, pref, x_pk, y_pk_raw, x_lst, y_norm_lst = data[name]
         x = np.array(x_lst)
@@ -760,7 +909,6 @@ def verify_section_7_published_pic_benchmarks():
 
         if best_name == "M3":
             m3_wins += 1
-            m3_win_runs.append(name)
         elif best_name == "M1":
             m1_wins += 1
 
@@ -807,9 +955,9 @@ def main():
     verify_section_5_discrete_fermi_ctmc()
     verify_section_6_sheet_length_convergence()
     verify_section_7_published_pic_benchmarks()
-    print("=" * 84)
+    print("=" * 88)
     print(f"ALL VERIFICATION CHECKS PASSED (exit 0) in {time.time() - t0:.2f} s.")
-    print("=" * 84)
+    print("=" * 88)
 
 
 if __name__ == "__main__":

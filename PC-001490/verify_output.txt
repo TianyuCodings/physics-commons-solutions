@@ -2,39 +2,47 @@
 MODULE 1: Spin-1/2 Coupled (2+3) RFT Formalism (I=5/2,3/2,1/2; d^2=0,1,2,3)
 ==============================================================================
   [PASS] 10x10 charged->isospin block-diag (2509.24778 Table 1): off-block = 7.67e-16
-  [PASS] 2509.24778 Eq. (2.5) convention audit at M_Delta=1335 MeV: |K2^-1 + F_inf|=1.37e-05 (pole!) vs |K2^-1 - F_inf|=1.01e-02
+  [PASS] Non-circular SU(2) CG 2x10 2->3 projection: unit-pref err=4.26e-16, I=5/2 leak=4.26e-16, off-I=1.47e-16, X.Y=3d err=4.44e-16, Bose 1/2! err=0.00e+00
+  [PASS] 2509.24778 Eq. (2.6) [v1 (2.5)] convention audit at M_Delta=1335 MeV: |K2^-1 + F_inf|=1.37e-05 (pole!) vs |K2^-1 - F_inf|=1.01e-02
   [PASS] 2509.24778 App. C Wigner D(p), Dbar(p) vs 2D quad: err=1.46e-11, D=Db^dag err=1.12e-16
-  [PASS] F_pair_block Eq. (A.15) residue (l=0,1): rel err=1.35e-07; RGL Z_lm Lam-inv=5.68e-14; Landau/SNC cutoffs OK
-  [PASS] All 12 channels (I=5/2,3/2,1/2 x d^2=0,1,2,3): Herm(F3)=3.94e-15, cov(F3,F2)=4.04e-15, Herm(K_df)=2.15e-16, cov(K_df)=2.28e-15
-  [PASS] Rest-frame RS K23^(3/2+) pure P_33 selectivity (S_31/P_31 leakage): 6.77e-16
+  [PASS] F_pair_block Eq. (A.17) residue (d^2=1,2,3; l=0,1): max rel err=2.59e-09; RGL Z_lm Lam-inv=5.68e-14; Landau/SNC OK
+  [PASS] Nondegenerate H_2*H_3=0 (500 shared legs): max=0.0e+00, H_2(on-shell)=1 err=0.0e+00; 2PI+ pole-cancel=1.36e-14
+  [PASS] CMF Dirac boost & hybrid K23 vs W @ lab: u-boost=5.99e-16, 1/2^+=8.28e-16, 3/2^+ RS=7.41e-16
+  [PASS] All 12 channels (I=5/2,3/2,1/2 x d^2=0..3): Herm(F3)=3.20e-15, cov(F3,F2)=7.22e-15, Herm(K_df)=2.15e-16, cov(K_df)=2.13e-15, active H2*H3=0.0e+00
+  [PASS] Total-P K22+F2 vs Briceno (1401.3312) QC2 (all 4 frames, I=3/2,1/2): max err=1.78e-14; cubic-rot inv=1.07e-14
+  [PASS] All-frame RS K23^(3/2+) P_33 purity: leak=8.35e-16; physical (rho2,(1/3)rho3^free) Schur=1.76e-15, unitarity=1.24e-15
   [PASS] arXiv:2509.24778 Sec. 5 Benchmark (I=5/2, G_1g(0), M_N=1100, M_pi=300, M_Delta=1335 MeV):
          Fig. 3 (K_0=0)     : L=4->5.82598, L=5->5.74332, L=6->5.70949 (Npipi), L=7->5.86981 (Delta*pi)
          Fig. 4 (K_0=+-500) : L=4 [-500/0/+500]=[5.86854, 5.82598, 5.79108] | L=5=[5.75288, 5.74332, 5.73513]
-  Module 1 elapsed: 6.77 s
+  Module 1 elapsed: 7.15 s
 
 ==============================================================================
 MODULE 2: Physical Coupled (2+3) RFT <-> FVU Spectrum Equivalence & Hybridization
 ==============================================================================
-  --- 2a. Physical Spectrum Equivalence (RFT vs Hermitian FVU) across ALL 12 Channels ---
-    I=2.5 G1g(0): E_RFT=5.76610885, E_FVU=5.76610885, |dE|=8.88e-16, logdet=7.1e-15
-    I=2.5 G1 (1): E_RFT=5.88689712, E_FVU=5.88689712, |dE|=3.04e-13, logdet=3.0e-12
-    I=2.5 G  (2): E_RFT=6.07281852, E_FVU=6.07281852, |dE|=1.02e-12, logdet=2.3e-13
-    I=2.5 G  (3): E_RFT=6.05000929, E_FVU=6.05000929, |dE|=1.11e-13, logdet=3.4e-13
-    I=1.5 Hg (0): E_RFT=6.06988613, E_FVU=6.06988613, |dE|=2.31e-14, logdet=8.0e-13
-    I=1.5 G2 (1): E_RFT=6.01302753, E_FVU=6.01302753, |dE|=7.96e-13, logdet=3.4e-13
-    I=1.5 G  (2): E_RFT=5.72237704, E_FVU=5.72237704, |dE|=1.65e-13, logdet=1.0e-12
-    I=1.5 G  (3): E_RFT=5.74600128, E_FVU=5.74600128, |dE|=9.68e-14, logdet=1.1e-13
-    I=0.5 G1g(0): E_RFT=5.62543340, E_FVU=5.62543340, |dE|=1.68e-13, logdet=7.1e-14
-    I=0.5 G1 (1): E_RFT=5.67806809, E_FVU=5.67806809, |dE|=1.50e-12, logdet=4.5e-13
-    I=0.5 G  (2): E_RFT=5.70600715, E_FVU=5.70600715, |dE|=1.22e-12, logdet=1.0e-12
-    I=0.5 G  (3): E_RFT=5.58354070, E_FVU=5.58354070, |dE|=1.42e-12, logdet=2.3e-13
-  [PASS] All 12 channels RFT<->FVU physical spectrum match: max|dE|=1.50e-12 M_pi, max|logdet|=3.04e-12
+  --- 2a. Physical Spectrum Equivalence (RFT vs Hermitian FVU) across ALL 12 Channels (Total-P K22) ---
+    I=2.5 G1g(0): E_RFT=5.76596755, E_FVU=5.76596755, |dE|=9.59e-14, logdet=1.4e-14
+    I=2.5 G1 (1): E_RFT=5.88682874, E_FVU=5.88682874, |dE|=4.49e-13, logdet=1.4e-13
+    I=2.5 G  (2): E_RFT=6.07310982, E_FVU=6.07310982, |dE|=3.55e-15, logdet=2.8e-13
+    I=2.5 G  (3): E_RFT=6.04981787, E_FVU=6.04981787, |dE|=1.13e-12, logdet=1.1e-13
+    I=1.5 Hg (0): E_RFT=6.07806146, E_FVU=6.07806146, |dE|=1.07e-12, logdet=5.7e-13
+    I=1.5 G2 (1): E_RFT=5.79107132, E_FVU=5.79107132, |dE|=3.11e-14, logdet=1.4e-14
+    I=1.5 G  (2): E_RFT=5.60003035, E_FVU=5.60003035, |dE|=3.01e-13, logdet=5.7e-13
+    I=1.5 G  (3): E_RFT=5.71094791, E_FVU=5.71094791, |dE|=1.98e-12, logdet=1.1e-13
+    I=0.5 G1g(0): E_RFT=5.61401212, E_FVU=5.61401212, |dE|=6.48e-14, logdet=2.8e-14
+    I=0.5 G1 (1): E_RFT=5.66017602, E_FVU=5.66017602, |dE|=2.31e-12, logdet=1.7e-13
+    I=0.5 G  (2): E_RFT=5.76451938, E_FVU=5.76451938, |dE|=1.15e-13, logdet=4.5e-13
+    I=0.5 G  (3): E_RFT=5.62669175, E_FVU=5.62669175, |dE|=8.88e-16, logdet=8.5e-14
+  [PASS] All 12 channels RFT<->FVU physical spectrum match: max|dE|=2.31e-12 M_pi, max|logdet|=5.68e-13
   --- 2b. Exact Npi <-> Npipi Decoupling (g_23=0) & Coupled Hybridization (g_23!=0) ---
-    I=0.5 G1g(0): QC3 (3b Npipi)=5.620342, decoupled=5.620342 (err=0.0e+00) -> coupled=5.625433 (shift=+0.00509 M_pi)
-    I=0.5 G1 (1): QC2 (2b Npi)=5.674485, decoupled=5.674485 (err=0.0e+00) -> coupled=5.678068 (shift=+0.00358 M_pi)
-    I=1.5 Hg (0): QC3 (3b Npipi)=6.070540, decoupled=6.070540 (err=3.1e-14) -> coupled=6.069886 (shift=-0.00065 M_pi)
-    I=1.5 G  (2): QC2 (2b Npi)=5.720382, decoupled=5.720382 (err=0.0e+00) -> coupled=5.722377 (shift=+0.00199 M_pi)
-  Module 2 elapsed: 25.97 s
+    [CHECK] Old buggy level 5.674485 M_pi (I=1/2 G1(1)) rejected at total P: min_sv(I+F2*K22)=0.240 != 0
+    [CHECK] Old buggy level 5.720382 M_pi (I=3/2 G(2)) rejected at total P: min_sv(I+F2*K22)=0.681 != 0
+    I=0.5 G1g(0): QC3 (3b Npipi)=5.620487, decoupled=5.620487 (err=0.0e+00) -> coupled=5.614012 (shift=-0.00647 M_pi)
+    I=0.5 G1g(0): QC2 (2b Npi, Bric err=0.0e+00)=5.757271, decoupled=5.757271 (err=0.0e+00) -> coupled=5.768469 (shift=+0.01120 M_pi)
+    I=0.5 G1 (1): QC2 (2b Npi, Bric err=1.1e-12)=5.659370, decoupled=5.659370 (err=1.1e-12) -> coupled=5.660176 (shift=+0.00081 M_pi)
+    I=1.5 Hg (0): QC3 (3b Npipi)=6.075764, decoupled=6.075764 (err=8.7e-13) -> coupled=6.078061 (shift=+0.00230 M_pi)
+    I=1.5 G2 (1): QC2 (2b Npi, Bric err=0.0e+00)=5.791963, decoupled=5.791963 (err=8.9e-16) -> coupled=5.791071 (shift=-0.00089 M_pi)
+    I=1.5 G  (2): QC2 (2b Npi, Bric err=2.1e-13)=5.599279, decoupled=5.599279 (err=2.1e-13) -> coupled=5.600030 (shift=+0.00075 M_pi)
+  Module 2 elapsed: 9.50 s
 
 ==============================================================================
 MODULE 3: Application A — Real ETMC (2307.12846 Table X) Delta(1232) Analysis
@@ -43,6 +51,7 @@ MODULE 3: Application A — Real ETMC (2307.12846 Table X) Delta(1232) Analysis
          L=14 fm: d=(0,0,0)->-0.16422, d=(0,0,1)->-0.16262 | L=18 fm: d=(0,0,0)->-0.13832, d=(0,0,1)->-0.13997
   [PASS] ETMC L=64 kinematic check: rest-frame max|Sigma_H^FV(1090..1360)|=2.34e-15 (exact kinematic zero);
          moving frames at 1350 MeV: d=(0,0,1)->-1.224 (n=2), d=(1,1,1)->-2.149 (n=4)
+  [PASS] Exact Schur-reduced irrep root finder vs full eigvalsh (all 8 irreps): max |dE|=2.22e-16
   [PASS] PDG Delta(1232) BW sanity check: 1208.1-40.8i MeV, |r|=36.9 MeV, th=-57.9 deg
   --- Real ETMC (2307.12846 Table X) Fits: 12 (<Npipi), 14 (ETMC main), 18 (<Npipipi=1362 MeV) ---
     12_below3th  | tmin=1 | M1_BW           | chi2/dof=14.75/ 9 (1.64) | pole=1245.0  -7.5i | |r|= 7.5 ( -9.0 deg)
@@ -79,7 +88,7 @@ MODULE 3: Application A — Real ETMC (2307.12846 Table X) Delta(1232) Analysis
     f_DDpi=12.0: MR=1343.8, GR= 331.6 | chi2=11.14 (dchi2=+0.41) | pole=1273.0-25.8i MeV | 1-eta(1350)=3.913%
     f_DDpi=16.0: MR=1489.9, GR=1751.6 | chi2=11.47 (dchi2=+0.75) | pole=1269.7 -8.1i MeV | 1-eta(1350)=5.227%
   [PASS] Flat corrected profile (dchi2(12)=+0.41 << 3.84): single-volume Delta+Npi yields NO 95% CL bound on f_DDpi.
-  Module 3 elapsed: 57.82 s
+  Module 3 elapsed: 15.11 s
 
 ==============================================================================
 MODULE 4: Rest-Frame J^P=1/2^+ Roper IVU/FVU (Pure SAID WI08 SES Calibration)
@@ -93,7 +102,7 @@ MODULE 4: Rest-Frame J^P=1/2^+ Roper IVU/FVU (Pure SAID WI08 SES Calibration)
   [PASS] Nucleon renorm: T11/T_phys=0.99987; 2b-unitarity |1-|S||=1.29e-06, rel=2.03e-04
   [PASS] Coupled 2+3 optical theorem at E=1300 MeV: rel err=8.11e-15 (2b=0.798, piD=0.021, sigN=0.127, OPE=0.053)
   [PASS] Decoupling to 2-body RGL Luescher QC2 (L=4.4 fm): FVU=1278.970 vs Luescher=1278.882 MeV (diff=0.088 MeV)
-  [PASS] Decoupling to pure 3-body QC3 (Npi off, L=4.4 fm): [1204.49, 1291.79] MeV | Module 4: 5.35 s
+  [PASS] Decoupling to pure 3-body QC3 (Npi off, L=4.4 fm): [1204.49, 1291.79] MeV | Module 4: 5.14 s
 
 ==============================================================================
 MODULE 5: App B1 (Real Lang 1610.01422) & App B2 (Synthetic CLS-D200 Closure)
@@ -142,8 +151,8 @@ MODULE 5: App B1 (Real Lang 1610.01422) & App B2 (Synthetic CLS-D200 Closure)
          |r_Npi|  =   37.4 +-  4.0_stat +- 3.7_mod MeV  (TRUTH = 39.6 MeV)
          th_Npi   = -141.2 +- 10.9_stat +- 3.3_mod deg  (TRUTH = -143.1 deg)
          3b coupl = |g_piD(100)|=5.5 (TRUTH 5.5), |g_sigN(100)|=4.04e-3 (TRUTH 3.91e-3)
-  Module 5 elapsed: 32.94 s
+  Module 5 elapsed: 31.61 s
 
 ==============================================================================
-ALL 5 MODULES PASSED! Total verification runtime: 128.89 s
+ALL 5 MODULES PASSED! Total verification runtime: 68.56 s
 ==============================================================================

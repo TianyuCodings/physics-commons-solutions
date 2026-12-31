@@ -6,11 +6,12 @@ FNAL omega_a = 1.439337e+06 rad/s = 9.473886e-19 GeV
 Benchmark rho_DM = 0.4 GeV/cm^3 -> sqrt(2*rho_DM) = 2.47927e-21 GeV^2
 
 ================================================================================
-PART 1: FIRST-PRINCIPLES DIRAC & T-BMT SPIN-PRECESSION AUDIT (2006.10069)
+PART 1: RELATIVISTIC DIRAC & T-BMT SPIN-PRECESSION AUDIT (2006.10069)
 ================================================================================
 [PASS] 4x4 Dirac check: bar(mu) gamma^i gamma_5 mu -> diag(sigma^i, sigma^i) = 2 S^i
        => H_rest = -(1/Lambda)(grad' a).sigma = -(2/Lambda)(grad' a).S
        => omega_{dm,||}^lab = +(2*beta*sqrt(2*rho)/Lambda) sin(m_a t + theta) beta_hat
+       => EDM bilinear -i bar(mu) sigma^{03} gamma_5 mu flips sign (mu^-: +1, mu^+: -1) => d_{mu^-}(t) = -d_{mu^+}(t) for real C-even a(t)
        (Confirms missing factor of 2 in 2006.10069 Eqs. (74)-(77), matching 2005.11867 Eq. (2) & SME 1407.7748)
 [PASS] Static RADIAL ODE (eps=0.01):
        C=-1.87e-17, C_a=-1.03e-14, S_a=+0.0099995000 (exact +0.0099995000), d_om/om=4.99987501e-05
@@ -126,7 +127,7 @@ World-first individual minimal-SME Cartesian bounds from E989 annual fit (1 sigm
 ================================================================================
 PART 4: RESULT C — MULTI-YEAR TIME-RESOLVED ULDM SEARCH & STOCHASTIC MC
 ================================================================================
-Exact muon-mass response K_m = 1 - d ln(a_mu)/d ln(m_mu) = 0.998312
+Radiative muon-mass response K_m = 1 - d ln(a_mu)/d ln(m_mu) = 0.998312
 [PASS] BNL 3-run R'_mu(25C) check: 0.0037073016 +/- 18.6e-10 (2606.17323: 0.0037073015 +/- 20e-10)
 [PASS] 200k-trial MC validation of exact CL_s formulas (target 0.0500):
        Det MC CL_s=0.04939, Rayleigh MC CL_s=0.05051 (Bay/CLs=0.981), Exp2 MC CL_s=0.05032
@@ -210,13 +211,42 @@ D2. Updated DC Shift Bound on Derivative Pseudoscalar (1e-22 eV << m_a << 9.5e-1
     Stoch Exp (CL_s):   Delta_DC < 11.17 ppm -> 1/Lambda < 1.278 GeV^-1 (Lambda > 0.78 GeV) [MC CL_s=0.05010]
 
 D3. Updated Radial Oscillating-EDM Bound (-i a/(2 Lambda_EDM^2) bar(mu) sigma^{ab} gamma_5 mu F_{ab}):
-    FNAL Run-2/3 (2608.11124): (-3.5 +/- 3.91)e-20 e*cm; World avg: (-2.95 +/- 3.58)e-20 e*cm
-    World avg 95% CL: |d_mu| < 9.80e-20 e*cm (det, 1.84x tighter on d_mu / 1.36x on Lambda_EDM vs BNL)
-    Static 1-quadrature stochastic CL_s: d_0 < 1.13e-18 e*cm (MC CL_s=0.04964; penalty 11.50x on d_0, 3.39x on Lambda_EDM)
-    For m_a << 1/T_run (~8.7e-24 eV) at rho_DM = 0.4 GeV/cm^3 (evaluated at m_a = 1e-23 eV, scaling as (1e-23 eV / m_a)^1/2):
-      Lambda_EDM > 4.060e+08 GeV (det 95% CL)  [1/Lambda_EDM^2 < 6.066e-18 GeV^-2]
-      Lambda_EDM > 1.197e+08 GeV (stoch 95% CL) [1/Lambda_EDM^2 < 6.978e-17 GeV^-2]
+    Epochs: BNL E821 (1999-2001, span 2.16 yr, RMS 0.646 yr, hbar/T_BNL = 9.64e-24 eV, |W_BNL|>=0.90 for m_a<=1.48e-23 eV)
+            FNAL Run-2/3 (2019-2020, span 0.95 yr, RMS 0.346 yr, hbar/T_FNAL = 2.20e-23 eV, |W_FNAL|>=0.90 for m_a<=2.73e-23 eV)
+            Inter-epoch gap Delta_T = 19.11 yr (6.029e+08 s) -> hbar/Delta_T = 1.092e-24 eV
+            Phase advance at m_a = 1e-23 eV: Delta_phi = 9.16 rad (2.92 pi, cos = -0.965) -> static world avg INVALID at 1e-23 eV!
+            Phase advance at m_a = 1e-25 eV: Delta_phi = 0.092 rad (cos = +0.9958) -> static world avg VALID for m_a << 1.09e-24 eV!
+    Inputs (CPT d_{mu-}): BNL (0.0 +/- 9.0)e-20 [95% < 1.80e-19]; FNAL (+3.50 +/- 3.91)e-20 [95% < 1.10e-19]; Static wavg (+2.95 +/- 3.58)e-20 [95% < 0.98e-19] e*cm
+
+    (D3a) Combined BNL+FNAL static world avg (restricted to m_a << 1.09e-24 eV, benchmarked at m_a = 1e-25 eV, scaling as (1e-25 eV/m_a)^1/2):
+          Peak-phase det (|d|<0.98e-19):  Lambda_EDM > 4.060e+09 GeV  (1.36x tighter on Lambda_EDM than BNL alone)
+          Rand-phase det (d0<6.38e-19): Lambda_EDM > 1.591e+09 GeV  (1.50x tighter than BNL alone)
+          1-quad stoch   (dDM<1.13e-18): Lambda_EDM > 1.197e+09 GeV  (1.50x tighter than BNL alone; MC CL_s=0.04964)
+
+    (D3b) Single-experiment Fermilab Run-2/3 alone (2608.11124, valid for m_a << 2.20e-23 eV; |W_FNAL(1e-23)|=0.9863 vs |W_BNL(1e-23)|=0.9531):
+          Quasi-static peak-phase (m_a<<2.2e-23): Lambda_EDM > 3.832e+08 GeV*(1e-23 eV/m_a)^1/2*|W_FNAL|^1/2 (1.28x vs static BNL, replacing 1.36x)
+          At m_a = 1e-23 eV (boxcar |W_FNAL|): peak-phase Lambda_EDM > 3.806e+08 GeV (1.27x vs static BNL, 1.30x vs |W_BNL|-corr BNL)
+                                              rand-phase Lambda_EDM > 1.499e+08 GeV (1.45x vs |W_BNL|-corr BNL)
+                                              1-q stoch  Lambda_EDM > 1.128e+08 GeV (1.41x vs static BNL, 1.45x vs |W_BNL|-corr BNL)
+
+    (D3c) Two-epoch coherent phase-modeled combination (BNL 1999-2001 + FNAL Run-2/3 2019-2020, tau_c >> Delta_T):
+             m_a[eV]   dphi   |WB|   |WF|   L_FNALpk  d_rp[e cm]      d_stNP  L_rp[GeV]     L_stNP      L_Bay  gain_st
+           1.000e-25   0.09 1.0000 1.0000  3.832e+09   5.652e-19   9.954e-19  1.691e+09  1.274e+09  1.417e+09    1.60x
+           2.000e-25   0.18 1.0000 1.0000  2.710e+09   4.668e-19   8.207e-19  1.315e+09  9.921e+08  1.095e+09    1.76x
+           5.000e-25   0.46 0.9999 1.0000  1.714e+09   3.009e-19   5.800e-19  1.036e+09  7.464e+08  8.006e+08    2.09x
+           1.000e-24   0.92 0.9995 0.9999  1.212e+09   2.052e-19   4.465e-19  8.873e+08  6.016e+08  6.292e+08    2.39x
+           1.715e-24   1.57 0.9986 0.9996  9.253e+08   1.733e-19   4.010e-19  7.372e+08  4.847e+08  5.007e+08    2.52x
+           3.430e-24   3.14 0.9944 0.9984  6.539e+08   6.337e-19   1.130e-18  2.726e+08  2.042e+08  2.043e+08    1.50x
+           5.145e-24   4.71 0.9874 0.9964  5.333e+08   1.748e-19   4.039e-19  4.238e+08  2.788e+08  2.882e+08    2.53x
+           1.000e-23   9.16 0.9531 0.9863  3.806e+08   4.082e-19   7.346e-19  1.989e+08  1.483e+08  1.621e+08    1.91x
+           2.000e-23  18.32 0.8263 0.9457  2.635e+08   3.033e-19   5.964e-19  1.632e+08  1.164e+08  1.245e+08    2.27x
+          Conservative worst-case beat at m_a=1e-23 eV (Delta_phi=3pi across BNL centroid 2000.1-2001.1):
+            det-rp d0 < 6.511e-19 e*cm (Lambda_EDM > 1.575e+08 GeV); stoch dDM < 1.150e-18 e*cm (Lambda_EDM > 1.185e+08 GeV, 1.52x vs |W_BNL|-corr BNL)
+          BNL centroid sensitivity (pure-2000 vs pure-2001): at 1e-25 eV: 9.89e-19 vs 1.00e-18; at 1e-23 eV: 1.13e-18 vs 5.76e-19 e*cm
+          [PASS] 200k-trial MC at m_a=1e-26 (static): 2-epoch stoch NP-LR CL_s=0.05000, det rand-phase CL_s=0.05105
+          [PASS] 200k-trial MC at m_a=1.71e-24 (pi/2): 2-epoch stoch NP-LR CL_s=0.05161, det rand-phase CL_s=0.04934
+          [PASS] 200k-trial MC at m_a=1e-23 (9.16 rad): 2-epoch stoch NP-LR CL_s=0.05094, det rand-phase CL_s=0.05106
 
 ================================================================================
-ALL VERIFICATION ASSERTIONS PASSED in 4.93 s
+ALL VERIFICATION ASSERTIONS PASSED in 6.56 s
 ================================================================================

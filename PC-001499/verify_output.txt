@@ -99,10 +99,10 @@ Time-like reciprocity check G2_TL(N) vs exact NNLL Sudakov G2_Gardi(N):
   N=40: G2_TL=-2733.9191, G2_Gardi=-2801.7502, diff=+67.8311 (rel=2.48%)
 
 EKO BACKWARD_EXACT spurious pole check (1 + a_s A_HH^(1)(N) crosses 0):
-  NNPDF40_an3lo_mhou (Q=1.51):
+  NNPDF40_an3lo_mhou (Q=1.51) [exact pole root N = 11.364]:
     EKO_EXACT: M_8=+0.0402%, M_9=+0.0379%, M_10=+0.0455%, M_12=-0.0511%  (violates Hausdorff monotonicity / turns negative!)
     Exp_NNLL : M_8=+0.0367%, M_9=+0.0273%, M_10=+0.0211%, M_12=+0.0136%  (strictly positive & monotone)
-  CT18FC mem0 (operator pole test at m_c=1.27, alpha_s=0.3832):
+  CT18FC mem0 (operator pole test at m_c=1.27, alpha_s=0.3832) [exact pole root N = 9.922]:
     EKO_EXACT: M_8=+0.0164%, M_9=+0.0200%, M_10=-0.1435%, M_12=-0.0022%  (violates Hausdorff monotonicity / turns negative!)
     Exp_NNLL : M_8=+0.0122%, M_9=+0.0082%, M_10=+0.0057%, M_12=+0.0030%  (strictly positive & monotone)
 
@@ -276,5 +276,5 @@ MODULE 7: LHCb 13 TeV Z+c (arXiv:2109.08084) + GAULD ET AL. (arXiv:2302.12844) R
     rho=0.0: chi2=15.44/3 (3.18s) | rho=0.5: chi2=13.74/3 (2.94s) | rho=1.0: chi2=13.40/3 (2.89s)
 
 ======================================================================================================
-ALL ASSERTIONS PASSED SUCCESSFULLY in 29.82s (exit 0).
+ALL ASSERTIONS PASSED SUCCESSFULLY in 29.93s (exit 0).
 ======================================================================================================

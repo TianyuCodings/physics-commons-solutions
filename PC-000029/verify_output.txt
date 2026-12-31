@@ -1,18 +1,24 @@
+Environment: Python 3.12.16, NumPy 2.2.6, SciPy 1.15.3
+
 ==============================================================================
 CHECK 1: Exact HHM Criticality & BPS First Integral of Variational ODE
 ==============================================================================
-  eps=1e-05: alpha_c = 45.92718950445257
-  eps=1e-06: alpha_c = 45.92718950444981
-  eps=1e-07: alpha_c = 45.92718950444761
-  Exact critical parameters:
-    alpha_c  = 45.92718950444761  (HHM gr-qc/0307102 quoted 45.928)
-    phi_1    = 0.72523675247157, V_1 = 0.30550352977176, L = 1.80922209871067
-    phi_b    = 0.46415812373789, V(phi_b) = 0.13144534522168
-    Delta_+  = 22.079452083906, -Delta_-(0) = (sqrt(409)-3)/2 = 8.611874208078
-    P_+(0)   = 1.00000000000868, V(0)+3P_+(0)^2 = 5.207e-11
-  BPS flow vs HHM/Garfinkle 3rd-order ODE max rel residual = 3.045e-15
-  HHM variational ODE check: alpha=45.9270 -> rho_V+V_1 = +3.893308e-06 (> 0, PET holds)
-  HHM variational ODE check: alpha=45.9280 -> rho_V+V_1 = -1.861263e-05 (< 0, PET FAILS!)
+  Bidirectional DOP853 (eps=1e-04): alpha_c = 45.92718950445547
+  Bidirectional DOP853 (eps=1e-05): alpha_c = 45.92718950445575
+  Bidirectional DOP853 (eps=1e-06): alpha_c = 45.92718950445566
+  Cross-solver check: RK45 = 45.92718950445600, LSODA = 45.92718950446106
+  Single-sided bracket alpha_c - 1e-8: ok=True, P_+(0)=1.000000024169 (> 1, PET holds)
+  Single-sided bracket alpha_c + 1e-8: ok=False, folds at phi*=5.268e-05, P*=0.999999976879 (PET fails)
+  Exact critical parameters (matching err = 3.33e-16):
+    alpha_c  = 45.92718950445575  (HHM gr-qc/0307102 quoted 45.928)
+    phi_1    = 0.72523675247150, V_1 = 0.30550352977136, L = 1.80922209871184
+    phi_b    = 0.46415812373791, V(phi_b) = 0.13144534522176
+    Delta_+  = 22.079452083915, -Delta_-(0) = (sqrt(409)-3)/2 = 8.611874208078
+    P_+(0)   = 1.00000000000000, V(0)+3P_+(0)^2 = 0.000e+00
+  BPS flow vs HHM/Garfinkle 3rd-order ODE max rel residual = 1.986e-15
+  HHM smooth 3-var ODE alpha=45.9270: rho_V+V_1 = +3.871573e-06 (> 0, PET holds (undershoots phi_1); 4-solver spread=2.26e-13)
+  HHM smooth 3-var ODE alpha=45.9280: rho_V+V_1 = -1.861263e-05 (< 0, PET FAILS (overshoots phi_1); 4-solver spread=2.12e-13)
+  Independent HHM variational ODE root: alpha_c = 45.92718950445546 (diff = 2.98e-13)
   [PASS] Check 1 complete.
 
 ==============================================================================
@@ -28,6 +34,7 @@ CHECK 2: Theorem 1 Constructive Negative-Mass Data (HHM & KKLT 2-Instanton)
 ==============================================================================
 CHECK 3: Corollary 1.1 Flat-Core Obstruction at alpha = alpha_c
 ==============================================================================
+  Verified single-sided global P_+ at alpha_c - 1e-6: P_+(0) = 1.000001220465 (> 1)
   phi_c=0.05: exact (2/3)e^-H (P')^2 = 0.01550689, M/R_c^3 (R_c=1000) = 0.01550653, rel_diff=2.28e-05
   phi_c=0.10: exact (2/3)e^-H (P')^2 = 0.05635034, M/R_c^3 (R_c=1000) = 0.05637129, rel_diff=3.72e-04
   phi_c=0.20: exact (2/3)e^-H (P')^2 = 0.18424606, M/R_c^3 (R_c=1000) = 0.18430537, rel_diff=3.22e-04
@@ -41,11 +48,11 @@ CHECK 4: Convergence-Tested 1+1D Spherical Einstein-Scalar-AdS_4 Evolutions
   [4A] 4-level convergence study (non-time-symmetric outward-boosted v_out=0.5 at alpha_c, t=1.0):
     N= 128: M0=0.7464131, minA=0.56342, mass_err=7.274e-03, mom_L2=1.790e-02, max(mu-M0)=-4.046e-06, min(dC/dx)=-2.666e-04
     N= 256: M0=0.7469826, minA=0.55888, mass_err=1.816e-03, mom_L2=4.421e-03, max(mu-M0)=-4.794e-07, min(dC/dx)=-6.686e-05
-    N= 512: M0=0.7471253, minA=0.55778, mass_err=4.550e-04, mom_L2=1.102e-03, max(mu-M0)=-5.821e-08, min(dC/dx)=-1.673e-05
-    N=1024: M0=0.7471611, minA=0.55743, mass_err=1.283e-04, mom_L2=2.752e-04, max(mu-M0)=+2.174e-06, min(dC/dx)=-9.100e-06
+    N= 512: M0=0.7471253, minA=0.55778, mass_err=4.538e-04, mom_L2=1.102e-03, max(mu-M0)=-5.821e-08, min(dC/dx)=-1.673e-05
+    N=1024: M0=0.7471611, minA=0.55743, mass_err=1.134e-04, mom_L2=2.752e-04, max(mu-M0)=-7.169e-09, min(dC/dx)=-4.183e-06
     Ratio  128-> 256: mass_err=4.01x, mom_L2=4.05x, L2(u_N-u_2N)=2.811e-03
-    Ratio  256-> 512: mass_err=3.99x, mom_L2=4.01x, L2(u_N-u_2N)=7.031e-04
-    Ratio  512->1024: mass_err=3.55x, mom_L2=4.00x, L2(u_N-u_2N)=1.757e-04
+    Ratio  256-> 512: mass_err=4.00x, mom_L2=4.01x, L2(u_N-u_2N)=7.031e-04
+    Ratio  512->1024: mass_err=4.00x, mom_L2=4.00x, L2(u_N-u_2N)=1.757e-04
     Field L2 self-convergence ratios: 3.998x, 4.001x (exact 2nd order = 4.000x)
 
   [4B] Phase transition across alpha_c (time-symmetric bubble phi_c=0.05, x_b=0.65, N=512):
@@ -69,4 +76,4 @@ CHECK 4: Convergence-Tested 1+1D Spherical Einstein-Scalar-AdS_4 Evolutions
     Crunch convergence ratios: m_err(r=5)=4.06x, 4.01x; t(r=10)=4.36x
   [PASS] Check 4 complete.
 
-ALL CHECKS PASSED in 38.18s.
+ALL CHECKS PASSED in 48.80s.

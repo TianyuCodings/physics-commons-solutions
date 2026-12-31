@@ -8,7 +8,7 @@ Dependencies: Python 3 standard library, numpy, and scipy ONLY (zero numba, zero
 Target runtime: < 4 minutes on multi-core Linux (stdlib multiprocessing, <= 20 workers).
 
 Verifies all theorems, live pure-NumPy benchmarks, and raw production outputs in
-/workspace/submission/PC-004478/data/:
+data/:
   Suite 1 (Theorem 1): Exact Non-Reversible Conductance / Diameter-Oracle Ceiling Theorem
            on a 480-state 3D SSV3D double-well Markov chain (Swap, Lifted kSwap,
            Infinite-Speed S_4 Diameter Oracle vs 2-Temp Tempered + Swap breaking the ceiling).
@@ -23,12 +23,13 @@ Verifies all theorems, live pure-NumPy benchmarks, and raw production outputs in
   Suite 4 (Dynamics):  Live pure-NumPy 3D SSV3D (N=256, T=0.072) collective-swap comparison
            + full programmatic audit of saved production data/scaling_benchmark.json
            (N=512 at T=0.072, 0.062 and N=1024 at T=0.072, verifying tau_Q and thinning floor).
-  Suite 5 (3D PT/PA):  (5A) Live pure-NumPy converged from-scratch iso-kSwap-PA cross-check
-           at N=72 (T=0.130 -> 0.065) with healthy family diversity (R_eff >= 15) matching
-           production PT/PA curves; (5B) live pure-NumPy energy/Q6/L-BFGS/stationarity/SMC-arrest
-           verification directly on saved raw production snapshots (pt_n72_snaps.npz, pt_n96_snaps.npz);
-           and (5C) complete independent recomputation & audit of all convergence diagnostics from
-           raw block time series in data/pt_n72.json, data/pt_n96.json, and data/pa_n72.json.
+  Suite 5 (3D PT/PA):  (5C) Complete independent recomputation & audit of all convergence,
+           stationarity (1st-vs-2nd-half production drift & z_drift), and overlap diagnostics
+           from raw block time series in data/pt_n72.json, data/pt_n96.json, and data/pa_n72.json,
+           plus direct energy/Q6/S_cc(k)/L-BFGS evaluation on raw snapshots (pt_n72_snaps.npz,
+           pt_n96_snaps.npz); (5A) live pure-NumPy converged from-scratch iso-kSwap-PT (T=0.180->0.095)
+           and gentle iso-kSwap-PA (T=0.180->0.147, R_eff >= 15) cross-checks matching production PT;
+           and (5B) live pure-NumPy PT stationarity & single-T SMC arrest control on saved raw snapshots.
 """
 import os
 os.environ["OMP_NUM_THREADS"] = "1"
@@ -1104,9 +1105,16 @@ def suite_4_collective_dynamics(pool, Phi_opt):
                   f"| wall={m['tau_Q_wall_mean']:6.2f}s | {cl_s}")
 
     # Verify thinning-bound cost floor & speedup assertions on N=1024 and N=512
+    # Explicitly verify that gcSwap-0.75 reduces the penalty relative to ungauged cSwap-Gallop
+    # while STILL requiring more evaluations than plain reversible Swap (thinning cost floor).
+    m512_72 = sb["bulk_n512_T0072"]["methods"]
+    assert m512_72["gcSwap-0.75"]["tau_Q_ev_mean"] < m512_72["cSwap-Gallop"]["tau_Q_ev_mean"]
+    assert m512_72["gcSwap-0.75"]["tau_Q_ev_mean"] > m512_72["Swap"]["tau_Q_ev_mean"]
+    assert m512_72["iso-kSwap"]["tau_Q_ev_mean"] < m512_72["Swap"]["tau_Q_ev_mean"]
     m1024 = sb["bulk_n1024_T0072"]["methods"]
     assert m1024["gcSwap-0.95"]["mean_cl"] > 3.0 * m1024["cSwap-Gallop"]["mean_cl"]
     assert m1024["gcSwap-0.75"]["tau_Q_ev_mean"] < m1024["cSwap-Gallop"]["tau_Q_ev_mean"]
+    assert m1024["gcSwap-0.75"]["tau_Q_ev_mean"] > m1024["Swap"]["tau_Q_ev_mean"]
     assert (m1024["cSwap-Gallop"]["ev_per_cl"] < m1024["gcSwap-0.50"]["ev_per_cl"]
             < m1024["gcSwap-0.75"]["ev_per_cl"] < m1024["gcSwap-0.95"]["ev_per_cl"]
             < m1024["gcSwap-1.05"]["ev_per_cl"]), "Thinning cost floor must grow monotonically with alpha"
@@ -1114,6 +1122,10 @@ def suite_4_collective_dynamics(pool, Phi_opt):
     m512_62 = sb["bulk_n512_T0062"]["methods"]
     assert m512_62["iso-kSwap"]["tau_Q_ev_mean"] < m512_62["Swap"]["tau_Q_ev_mean"]
     assert m512_62["kSwap"]["tau_Q_ev_mean"] < m512_62["Swap"]["tau_Q_ev_mean"]
+    print(f"    Thinning-floor check: gcSwap-0.75 beats cSwap-Gallop "
+          f"(N=512: {m512_72['gcSwap-0.75']['tau_Q_ev_mean']/1e6:.2f} vs {m512_72['cSwap-Gallop']['tau_Q_ev_mean']/1e6:.2f}M; "
+          f"N=1024: {m1024['gcSwap-0.75']['tau_Q_ev_mean']/1e6:.2f} vs {m1024['cSwap-Gallop']['tau_Q_ev_mean']/1e6:.2f}M) "
+          f"but still exceeds plain Swap ({m512_72['Swap']['tau_Q_ev_mean']/1e6:.2f}M and {m1024['Swap']['tau_Q_ev_mean']/1e6:.2f}M)")
     print(f"  [PASS Suite 4 in {time.time() - t0:.2f}s]\n")
 
 
@@ -1352,7 +1364,77 @@ def audit_pt_json(path, snaps_path):
     s = d["summary"]
     assert np.max(np.abs(eH - np.array(s["e_hot"]))) < 1e-10
     assert np.max(np.abs(eC - np.array(s["e_cold"]))) < 1e-10
+    assert np.max(np.abs(cVH - np.array(s["cV_hot"]))) < 1e-9
+    assert np.max(np.abs(cVC - np.array(s["cV_cold"]))) < 1e-9
     assert np.max(np.abs(z_HC - np.array(s["z_HC"]))) < 1e-9
+
+    # Independently recompute 1st-vs-2nd-half production stationarity diagnostics from raw E_blk_per_N!
+    drifts_runs = []
+    drifts_hot, drifts_cold = [], []
+    mb1_list, mb2_list = [], []
+    for r in runs:
+        eb = np.array(r["E_blk_per_N"])
+        nh = len(eb) // 2
+        e1 = eb[:nh].mean(axis=0)
+        e2 = eb[nh:].mean(axis=0)
+        assert np.max(np.abs(e1 - np.array(r["e_first_half"]))) < 1e-10
+        assert np.max(np.abs(e2 - np.array(r["e_second_half"]))) < 1e-10
+        dr = e2 - e1
+        drifts_runs.append(dr)
+        if not r["cold_init"]:
+            drifts_hot.append(dr)
+        else:
+            drifts_cold.append(dr)
+        mb1_list.append(eb[:(nh // 5) * 5].reshape(5, -1, M).mean(axis=1))
+        mb2_list.append(eb[nh:nh + (nh // 5) * 5].reshape(5, -1, M).mean(axis=1))
+    drifts_runs = np.array(drifts_runs)
+    drift_m = drifts_runs.mean(axis=0)
+    drift_hot_m = np.mean(drifts_hot, axis=0)
+    drift_cold_m = np.mean(drifts_cold, axis=0)
+    drift_sem_ir = drifts_runs.std(axis=0, ddof=1) / math.sqrt(len(runs))
+    mb1 = np.concatenate(mb1_list, axis=0)
+    mb2 = np.concatenate(mb2_list, axis=0)
+    drift_sem_mb = np.sqrt(mb1.var(axis=0, ddof=1) / len(mb1) + mb2.var(axis=0, ddof=1) / len(mb2))
+    drift_sem_eff = np.maximum(drift_sem_ir, drift_sem_mb)
+    z_dr_ir = drift_m / np.maximum(1e-12, drift_sem_ir)
+    z_dr_eff = drift_m / np.maximum(1e-12, drift_sem_eff)
+
+    assert np.max(np.abs(drift_m - np.array(s["drift_2nd_minus_1st"]))) < 1e-10
+    assert np.max(np.abs(drift_hot_m - np.array(s["drift_hot"]))) < 1e-10
+    assert np.max(np.abs(drift_cold_m - np.array(s["drift_cold"]))) < 1e-10
+    assert np.max(np.abs(drift_sem_ir - np.array(s["drift_sem_ir"]))) < 1e-10
+    assert np.max(np.abs(drift_sem_mb - np.array(s["drift_sem_mb"]))) < 1e-10
+    assert np.max(np.abs(drift_sem_eff - np.array(s["drift_sem_eff"]))) < 1e-10
+    assert np.max(np.abs(z_dr_ir - np.array(s["z_drift_ir"]))) < 1e-9
+    assert np.max(np.abs(z_dr_eff - np.array(s["z_drift_eff"]))) < 1e-9
+
+    # Independently recompute strict convergence masks WITH explicit stationarity criterion!
+    q_sl_h = np.array(s["q_slot_half"])
+    q_wk_h = np.array(s["q_walk_half"])
+    q_wk_f = np.array(s["q_walk_full"])
+    q6_arr = np.array(s["Q6"])
+    recomp_full_mask = [bool(abs(z_HC[m]) <= 2.5 and abs(z_dr_eff[m]) <= 2.5
+                             and q_sl_h[m] < 0.20 and q_wk_f[m] < 0.25 and q6_arr[m] < 0.40)
+                        for m in range(M)]
+    recomp_half_mask = [bool(recomp_full_mask[m] and q_wk_h[m] < 0.20) for m in range(M)]
+    recomp_half20_mask = [bool(recomp_half_mask[m] and abs(z_dr_eff[m]) <= 2.0) for m in range(M)]
+    assert recomp_full_mask == d["strict_converged_mask"]
+    assert recomp_half_mask == d["strict_half_converged_mask"]
+    assert recomp_half20_mask == d["strict_half_stat20_mask"]
+
+    def lowest_passing(mask):
+        val = None
+        for m in range(M):
+            if all(mask[:m + 1]):
+                val = float(T_lad[m])
+        return val
+
+    T_eq_full = lowest_passing(recomp_full_mask)
+    T_eq_half = lowest_passing(recomp_half_mask)
+    T_eq_half20 = lowest_passing(recomp_half20_mask)
+    assert T_eq_full == d["T_strict_converged"]
+    assert T_eq_half == d["T_strict_half_converged"]
+    assert T_eq_half20 == d["T_strict_half_stat20"]
 
     # Independently evaluate raw saved particle coordinates in .npz (E, Q_6, S_cc(k), L-BFGS e_IS)!
     sn = np.load(snaps_path)
@@ -1374,17 +1456,36 @@ def audit_pt_json(path, snaps_path):
         if ri < 3:
             eis_raw_low.append(quench_is_lbfgs(p_lo, sig_lo, L))
     assert max(q6_raw_low) < 0.39, f"Crystallization in raw snapshot! max Q6={max(q6_raw_low)}"
+    if "Scc_max_end" in s:
+        assert abs(max(scc_raw_low) - s["Scc_max_end"][-1]) < 1e-8
 
     print(f"  Audited {os.path.basename(path)} & {os.path.basename(snaps_path)} "
-          f"(N={N}, M={M}, {len(hot)} Hot + {len(cold)} Cold, {d['n_eq_sweeps']+d['n_prod_sweeps']:,} sw/rep):")
+          f"(N={N}, M={M}, {len(hot)} Hot + {len(cold)} Cold, {d['n_eq_sweeps']:,} eq + {d['n_prod_sweeps']:,} prod sw/rep):")
     print(f"    Strict full RT sum={s['rt_total_sum']} ({s['rt_totals']}), "
           f"Q_return={s['q_return_mean']:.4f} (n={s['q_return_count']}), "
           f"PT acc=[{min(s['pt_acc_mean']):.3f}, {max(s['pt_acc_mean']):.3f}]")
-    print(f"    Strict converged T_eq (|z_HC|<=2.5, Qsl_h<0.20, Qwk_f<0.25) = {d['T_strict_converged']:.4f} | "
-          f"Strict half-lag (Qwk_h<0.20) = {d['T_strict_half_converged']:.4f}")
+    s_h20 = f"{T_eq_half20:.4f}" if T_eq_half20 is not None else "None"
+    s_h25 = f"{T_eq_half:.4f}" if T_eq_half is not None else "None"
+    s_f25 = f"{T_eq_full:.4f}" if T_eq_full is not None else "None"
+    print(f"    Strict stationary half-lag T_eq (|z_dr|<=2.5 / <=2.0) = {s_h25} / {s_h20} | full-lag-only mask = {s_f25}")
+    if T_eq_half is not None:
+        mi = int(np.argmin(np.abs(T_lad - T_eq_half)))
+        print(f"    At strict T_eq={T_lad[mi]:.4f}: z_HC={z_HC[mi]:+.2f}, drift={drift_m[mi]:+.5f} +/- {drift_sem_ir[mi]:.5f} "
+              f"(z_ir={z_dr_ir[mi]:+.2f}, z_eff={z_dr_eff[mi]:+.2f}), Qsl_h={q_sl_h[mi]:.3f}, Qwk_h={q_wk_h[mi]:.3f}, Qwk_f={q_wk_f[mi]:.3f}")
+    if N == 72:
+        m50 = int(np.argmin(np.abs(T_lad - 0.0504)))
+        print(f"    At T={T_lad[m50]:.4f} (< T_min^SMC): z_HC={z_HC[m50]:+.2f}, drift={drift_m[m50]:+.5f} +/- {drift_sem_ir[m50]:.5f} "
+              f"(z_ir={z_dr_ir[m50]:+.2f}, z_eff={z_dr_eff[m50]:+.2f}), Qsl_h={q_sl_h[m50]:.3f}, Qwk_h={q_wk_h[m50]:.3f}, Qwk_f={q_wk_f[m50]:.3f}")
+        print(f"    Note (N=72 unconverged T=0.0459, 0.0417): Qwk_h={q_wk_h[14]:.3f}, {q_wk_h[15]:.3f}; "
+              f"z_ir={z_dr_ir[14]:+.2f}, {z_dr_ir[15]:+.2f}; S_cc^max={s['Scc_max_end'][14]:.1f}, {s['Scc_max_end'][15]:.1f} (excluded despite Qwk_f<0.25)")
+    if N == 96:
+        m_hi = int(np.argmin(np.abs(T_lad - 0.1152)))
+        max_z_low = float(np.max(np.abs(z_dr_eff[6:13])))
+        print(f"    Note (N=96): |z_eff|<={max_z_low:.2f} for all T in [0.0629, 0.1055]; "
+              f"only T={T_lad[m_hi]:.4f} (>T_MCT, Q={q_wk_h[m_hi]:.3f}) fluctuates to z_eff={z_dr_eff[m_hi]:+.2f}")
     print(f"    At T_min={T_lad[-1]:.4f}: <e>_Hot={eH[-1]:.5f}, <e>_Cold={eC[-1]:.5f}, z_HC={z_HC[-1]:+.2f}, "
-          f"drift={s['drift_2nd_minus_1st'][-1]:+.5f}, Qsl_h={s['q_slot_half'][-1]:.3f}, "
-          f"Qwk_h={s['q_walk_half'][-1]:.3f}, Qwk_f={s['q_walk_full'][-1]:.3f}")
+          f"drift={drift_m[-1]:+.5f} +/- {drift_sem_ir[-1]:.5f} (z_eff={z_dr_eff[-1]:+.2f}), "
+          f"Qsl_h={q_sl_h[-1]:.3f}, Qwk_h={q_wk_h[-1]:.3f}, Qwk_f={q_wk_f[-1]:.3f}")
     print(f"    Raw .npz check at T_min: mean <e>={np.mean(e_raw_low):.5f}, max Q6={max(q6_raw_low):.3f}, "
           f"max S_cc(k)={max(scc_raw_low):.2f}, L-BFGS <e_IS>={np.mean(eis_raw_low):.5f} (saved={s['e_IS'][-1]:.5f})")
     return d, sn
@@ -1441,6 +1542,16 @@ def suite_5_equilibration_and_audit(pool, n_workers):
     pt96, sn96 = audit_pt_json(os.path.join(DATA_DIR, "pt_n96.json"),
                                os.path.join(DATA_DIR, "pt_n96_snaps.npz"))
 
+    # Cross-size agreement over overlapping converged range T in [0.0629, 0.1800]
+    T_pt72_asc = np.array(pt72["T_ladder"])[::-1]
+    e_pt72_asc = np.array(pt72["summary"]["e_mean"])[::-1]
+    T_pt96_asc = np.array(pt96["T_ladder"])[::-1]
+    e_pt96_asc = np.array(pt96["summary"]["e_mean"])[::-1]
+    ov_mask = T_pt96_asc >= pt96["T_strict_half_converged"] - 1e-6
+    max_n72_n96_diff = float(np.max(np.abs(e_pt96_asc[ov_mask] - np.interp(T_pt96_asc[ov_mask], T_pt72_asc, e_pt72_asc))))
+    print(f"  N=72 vs N=96 converged overlap [0.0629, 0.1800]: max |<e>_96 - <e>_72| = {max_n72_n96_diff:.5f}")
+    assert max_n72_n96_diff < 0.001, f"N=72 vs N=96 mismatch: {max_n72_n96_diff}"
+
     pa_path = os.path.join(DATA_DIR, "pa_n72.json")
     assert os.path.isfile(pa_path), f"Missing PA JSON: {pa_path}"
     pa72 = json.load(open(pa_path))
@@ -1487,7 +1598,7 @@ def suite_5_equilibration_and_audit(pool, n_workers):
     assert max_live_err < 0.005, f"Live PT cross-check vs production PT mismatch: {max_live_err}"
 
     # 5A-PA: Gentle 4-step pure-NumPy iso-kSwap-PA check (2 x R=80, T=0.180 -> 0.147, dT/T=4.9%)
-    # confirming healthy PA family diversity (R_eff >= 25) and agreement with production PT!
+    # confirming healthy PA family diversity (R_eff >= 15) and agreement with production PT!
     print("\n  Stage 5A-PA: Live pure-NumPy gentle iso-kSwap-PA diversity check (N=72, 2 x R=80, T=0.180 -> 0.147):")
     T0 = 0.180; R_tot = 160; R_half = 80
     chunks = np.array_split(np.arange(R_tot), min(n_workers, 20))

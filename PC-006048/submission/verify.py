@@ -1,18 +1,20 @@
 #!/usr/bin/env python3
 """
-Verification script for PC-006048 (Revision of Issue #11822):
+Verification script for PC-006048 (Revision Round 2 of Issue #11822):
 Tension between cosmological upper bounds on summed neutrino masses
 and terrestrial oscillation lower limits.
 
 Uses ONLY Python 3 stdlib + numpy + scipy, zero network calls.
 Reproduces every analytical identity, statistical theorem (including
 Theorem 3 restricted to confidence levels > 50% with C^1 gluing plus
-explicit breakdown checks at <= 50%), rounding-uncertainty boxes on rho_gg
-(with 15^3 interior verification), compressed-prior 13-observable DESI DR2
+explicit breakdown checks at <= 50%), bound-reproducing physical-profile
+boundary-compression deconvolution (and negative-control audit of excluded
+effective-mass posteriors), rounding-uncertainty boxes on rho_gg (with
+15^3 interior verification), compressed-prior 13-observable DESI DR2
 re-analysis (with full Lynch & Knox Eqs. 11-14 comparison), 8-parameter
 Fisher diagnostic, growth ODE, and momentum-resolved decaying-neutrino
-small-Gamma perturbative theorem & 12-rate scan reported in SOLUTION.md
-and CHANGES.md.
+small-Gamma perturbative theorem & 12-rate scan reported in SOLUTION.md,
+README.md, and CHANGES.md.
 """
 
 import os
@@ -672,9 +674,9 @@ def run_module_3():
         print(f"    Locked NO in [{zn_lo:.2f}σ, {zn_hi:.2f}σ] | chi-bar^2 a=0: [{s0_lo:.2f}σ, {s0_hi:.2f}σ] (p in [{p0_lo:.4f}, {p0_hi:.4f}]), NO: [{sno_lo:.2f}σ, {sno_hi:.2f}σ], IO: [{sio_lo:.2f}σ, {sio_hi:.2f}σ]")
         assert rho_hi < 0.0  # remains negative across the box, though approaching 0 at extreme corner
 
-    # 3. Stage-4 Fisher check from Ge+26 Table IV & Sec. VI (Figs. 6-7):
+    # 3. Stage-4 Fisher check from Ge+26 Table V & Sec. VI (Figs. 10-11):
     # Ge+26 Sec. VI quotes Delta = -0.067 +/- 0.095 eV (w0wa) and +0.25 +/- 0.095 eV (tau) without naming the survey.
-    # Checking all 3 Table IV surveys shows CMB-S4+DR3 matches both bias differences AND visual negative tilt!
+    # Checking Table V surveys shows CMB-S4+DR3 matches both bias differences AND visual negative tilt!
     print("  Stage-4 Fisher comparison against Ge+26 Sec. VI (Delta_w0wa=-0.067, Delta_tau=+0.25, sigma_Delta=0.095 eV):")
     for sname, sg4, sr4, zw_g, zw_r, zt_g, zt_r in [
         ("CMB-S4 + DESI DR3",       0.038, 0.072, 4.2, 1.3, 0.23, 3.6),
@@ -1347,51 +1349,119 @@ def run_module_7(ge_lock_mean: float = -0.097754, ge_lock_sig: float = 0.061534)
             print(f"      t={t_val:.0f}: u_B={u_b_50:.5f}, u_FC={u_fc_50:.4e} | pi*sf^2/t={u_fc_asym1:.4e} | e^(-t^2)/(2t^3)={u_fc_asym2:.4e} (u_FC/asym2={u_fc_50/u_fc_asym2:.4f}) | B/FC={u_b_50/u_fc_50:.3e}")
     assert u_b_50 / u_fc_50 > 1e12
 
-    # 4. Validate against ALL 10 rows of DESI DR2 Table III (2503.14744)
-    print("  Validation against DESI DR2 (2503.14744) Table III (10 profile-likelihood rows):")
-    desi_tab3 = [
-        ("DESI DR2+CMB (CamSpec)",     -0.036, 0.043, 0.053),
-        ("DESI DR1+CMB (CamSpec)",     -0.048, 0.054, 0.063),
-        ("DESI DR1+CMB-nl (CamSpec)",  -0.068, 0.067, 0.074),
-        ("DESI DR1+CMB (plik)",        -0.052, 0.056, 0.064),
-        ("DESI DR1 FS+BAO+CMB (plik)", -0.063, 0.053, 0.053),
-        ("DESI DR1 FS+BBN+ns10",       -0.019, 0.200, 0.373),
-        ("DESI DR1 FS+BBN+ns1",        -0.063, 0.184, 0.300),
-        ("DESI DR1 FS+BBN+ns1+As",     -0.107, 0.163, 0.221),
-        ("w0wa DESI DR2+CMB",          +0.024, 0.078, 0.177),
-        ("w0wa DESI DR2+CMB+DESY5",    -0.007, 0.068, 0.126),
+    # 4. Bound-reproducing physical-profile validation & boundary-compression deconvolution
+    # Every row uses published physical-region (sum m_nu >= 0) parabolic profile-likelihood
+    # parameters (mu0, sigma) that quantitatively reproduce the published bound(s).
+    # Sources:
+    #   - DESI DR2/DR1 Table III & Table II / Eq. (2): Elbers et al. (2025, arXiv:2503.14744)
+    #   - DESI DR2 ACT-lite & OkLCDM Table 2: Chebat et al. (2025/2026, arXiv:2507.12401)
+    #   - Cross-likelihood paired Bayes + FC Tables II-III: Naredo-Tuero et al. (2024, arXiv:2407.13831)
+    print("  Bound-reproducing physical-profile deconvolution (18 published profile-likelihood rows):")
+    z975 = float(norm.ppf(0.975))
+    profile_rows = [
+        # (group, label, mu0, sig, fc_pub, b_pub, is_desi_cmb_lcdm, has_sn)
+        ("2503.14744 T3", "DESI DR2 BAO+CMB (CamSpec)",             -0.036, 0.043, 0.053, 0.0642, True,  False),
+        ("2503.14744 T3", "DESI DR1 BAO+CMB (CamSpec)",             -0.048, 0.054, 0.063, np.nan, True,  False),
+        ("2503.14744 T3", "DESI DR1 BAO+CMB-nl (CamSpec)",          -0.068, 0.067, 0.074, np.nan, True,  False),
+        ("2503.14744 T3", "DESI DR1 BAO+CMB (plik)",                -0.052, 0.056, 0.064, np.nan, True,  False),
+        ("2503.14744 T3", "DESI DR1 (FS+BAO)+CMB (plik)",           -0.063, 0.053, 0.053, 0.0710, True,  False),
+        ("2503.14744 T3", "DESI DR1 (FS+BAO)+BBN+ns10",             -0.019, 0.200, 0.373, np.nan, False, False),
+        ("2503.14744 T3", "DESI DR1 (FS+BAO)+BBN+ns1",              -0.063, 0.184, 0.300, np.nan, False, False),
+        ("2503.14744 T3", "DESI DR1 (FS+BAO)+BBN+ns1+As",           -0.107, 0.163, 0.221, np.nan, False, False),
+        ("2503.14744 T3", "w0wa DESI DR2 BAO+CMB",                  +0.024, 0.078, 0.177, 0.1630, False, False),
+        ("2503.14744 T3", "w0wa DESI DR2 BAO+CMB+DESY5",            -0.007, 0.068, 0.126, 0.1290, False, True),
+        ("2507.12401 T2", "DESI DR2 BAO+ACT-lite (LCDM)",           -0.038, 0.048, 0.060, np.nan, True,  False),
+        ("2507.12401 T2", "w0wa DESI DR2 BAO+ACT-lite",             +0.041, 0.066, 0.171, np.nan, False, False),
+        ("2507.12401 T2", "OkLCDM DESI DR2 BAO+Planck PR4",         -0.044, 0.064, 0.085, np.nan, False, False),
+        ("2407.13831 T2", "DESI-Y1+Planck18-PR3 (LCDM)",            -0.047, 0.057, 0.071, 0.0840, True,  False),
+        ("2407.13831 T3", "DESI-Y1+P++CamSpec22-PR4 (LCDM)",        -0.033, 0.055, 0.078, 0.0890, True,  True),
+        ("2407.13831 T3", "DESI-Y1+P++HiLLiPoP23-PR4 (LCDM)",       -0.034, 0.066, 0.098, 0.1120, True,  True),
+        ("2407.13831 T2", "SDSS-full+CamSpec22-PR4 (LCDM)",         -0.026, 0.067, 0.106, 0.1150, False, False),
+        ("2407.13831 T3", "DESI-Y1+P++PR3 (LCDM+A_lens)",           +0.060, 0.102, 0.260, 0.2420, False, True),
     ]
     max_fc_diff = 0.0
-    for lab, mu0, sig, pub in desi_tab3:
-        fc = m_fc(mu0, sig, 0.95)
-        by = m_bayes(mu0, sig, 0.95)
-        diff = abs(fc - pub)
-        max_fc_diff = max(max_fc_diff, diff)
-        print(f"    {lab:28s}: FC={fc:.4f} vs pub {pub:.3f} (diff {fc-pub:+.4f}), Bayes={by:.4f} (B-FC={by-fc:+.4f})")
-    assert max_fc_diff < 0.0015
-    print(f"  [PASS] Max deviation across all 10 DESI DR2 Table III rows = {max_fc_diff:.4f} eV (<0.0015 eV).")
+    max_b_rel = 0.0
+    b_comp_t3, fc_comp_t3 = [], []
+    b_comp_nosn, fc_comp_nosn = [], []
+    b_comp_all, fc_comp_all = [], []
+    comp_by_lab = {}
 
-    # 5. 2024-2026 published bound deconvolution
-    print("  2024-2026 published bound deconvolution (comp = Bayes95 / (1.96*sigma)):")
-    published = [
-        ("DESI DR2+CMB CamSpec (2503.14744)",            -0.101, 0.0515, 0.0642),
-        ("DESI DR2+CMB plik (2503.14744)",               -0.099, 0.0555, 0.0691),
-        ("DESI DR2+CMB L-H (2503.14744)",                -0.067, 0.0590, 0.0774),
-        ("Ge+26 locked CamSpec+P+A+S+DESI (2610.20977)", ge_lock_mean, ge_lock_sig, 0.0597),
-        ("Giare+26 CMB-SPA+DESI+P+ (2612.25025)",        -0.044, 0.0365, 0.0546),
-        ("Giare+26 +SH0ES (2612.25025)",                 -0.075, 0.0310, 0.0372),
-        ("DESI DR2+CMB w0waCDM (2503.14744)",             0.000, 0.0905, 0.1630),
-        ("DESI DR2+CMB+DESY5 w0wa (2503.14744)",         -0.044, 0.0840, 0.1290),
-        ("Sailer+25 tau=0.09 (2504.16932)",              +0.010, 0.0600, np.nan),
-        ("Cozzumbo+25 HiL+SR2+A_2pt+App (2511.01967)",   -0.018, 0.0870, np.nan),
+    for grp, lab, mu0, sig, fc_pub, b_pub, is_lcdm_cmb, has_sn in profile_rows:
+        fc = m_fc(mu0, sig, 0.95)
+        mb = m_bayes(mu0, sig, 0.95)
+        fc_diff = abs(fc - fc_pub)
+        max_fc_diff = max(max_fc_diff, fc_diff)
+        assert fc_diff <= 0.0012, f"FC95 mismatch on {lab}: {fc:.4f} vs {fc_pub:.3f}"
+
+        b_ratio = mb / (z975 * sig)
+        fc_ratio = fc / (z975 * sig)
+        b_comp_pct = (1.0 - b_ratio) * 100.0
+        fc_comp_pct = (1.0 - fc_ratio) * 100.0
+        comp_by_lab[lab] = (b_comp_pct, fc_comp_pct, mb, fc)
+
+        if not np.isnan(b_pub):
+            b_rel = abs(mb - b_pub) / b_pub
+            max_b_rel = max(max_b_rel, b_rel)
+            assert b_rel <= 0.041, f"B95 mismatch on {lab}: {mb:.4f} vs {b_pub:.4f} ({b_rel*100:.1f}%)"
+            b_str = f"B={mb:.4f} vs {b_pub:.4f} ({(mb-b_pub)/b_pub*100:+4.1f}%)"
+        else:
+            b_str = f"B={mb:.4f} (pub ---       )"
+
+        if mu0 > 0.0:
+            assert mb < fc and b_ratio > 1.0 and fc_ratio > 1.0
+        elif mu0 < 0.0:
+            assert fc < mb and b_ratio < 1.0 and fc_ratio < 1.0
+
+        if is_lcdm_cmb:
+            b_comp_all.append(b_comp_pct)
+            fc_comp_all.append(fc_comp_pct)
+            if not has_sn:
+                b_comp_nosn.append(b_comp_pct)
+                fc_comp_nosn.append(fc_comp_pct)
+            if grp == "2503.14744 T3":
+                b_comp_t3.append(b_comp_pct)
+                fc_comp_t3.append(fc_comp_pct)
+
+        print(f"    [{grp}] {lab:34s}: x={mu0/sig:+5.2f} | FC={fc:.4f} vs {fc_pub:.3f} ({fc-fc_pub:+.4f}) | "
+              f"{b_str} | B_c={b_comp_pct:+5.1f}%, FC_c={fc_comp_pct:+5.1f}%")
+
+    # Assert exact compression summary numbers reported in SOLUTION.md / README.md / CHANGES.md:
+    assert abs(comp_by_lab["DESI DR2 BAO+CMB (CamSpec)"][0] - 24.1) < 0.1
+    assert abs(comp_by_lab["DESI DR2 BAO+CMB (CamSpec)"][1] - 37.8) < 0.1
+    assert abs(comp_by_lab["w0wa DESI DR2 BAO+CMB+DESY5"][0] - 3.4) < 0.1
+    assert abs(comp_by_lab["w0wa DESI DR2 BAO+CMB+DESY5"][1] - 5.2) < 0.1
+    assert comp_by_lab["w0wa DESI DR2 BAO+CMB"][0] < -10.0  # positive mu0 => no compression
+    assert abs(min(b_comp_t3) - 24.1) < 0.1 and abs(max(b_comp_t3) - 32.1) < 0.1
+    assert abs(min(fc_comp_t3) - 37.8) < 0.1 and abs(max(fc_comp_t3) - 50.0) < 0.1
+    assert abs(min(b_comp_nosn) - 23.0) < 0.1 and abs(max(b_comp_nosn) - 32.1) < 0.1
+    assert abs(min(fc_comp_nosn) - 36.0) < 0.1 and abs(max(fc_comp_nosn) - 50.0) < 0.1
+    assert abs(min(b_comp_all) - 15.8) < 0.1 and abs(max(b_comp_all) - 32.1) < 0.1
+    assert abs(min(fc_comp_all) - 24.5) < 0.1 and abs(max(fc_comp_all) - 50.0) < 0.1
+    print(f"  [PASS] All 18 rows match pub FC95 to <={max_fc_diff:.4f} eV & all 9 pub B95 rows to <={max_b_rel*100:.1f}%.")
+    print(f"    Summary LCDM DESI+CMB compression:")
+    print(f"      2503.14744 Table III (5 rows)     : Bayesian {min(b_comp_t3):.1f}%-{max(b_comp_t3):.1f}% | FC {min(fc_comp_t3):.1f}%-{max(fc_comp_t3):.1f}%")
+    print(f"      All no-SN DESI+CMB (7 rows)       : Bayesian {min(b_comp_nosn):.1f}%-{max(b_comp_nosn):.1f}% | FC {min(fc_comp_nosn):.1f}%-{max(fc_comp_nosn):.1f}%")
+    print(f"      All DESI+CMB incl. P+ (9 rows)    : Bayesian {min(b_comp_all):.1f}%-{max(b_comp_all):.1f}% | FC {min(fc_comp_all):.1f}%-{max(fc_comp_all):.1f}%")
+
+    # 5. Negative-control audit: demonstrate why signed effective-mass posteriors are EXCLUDED
+    print("  Negative-control audit (excluded signed effective-mass / rounded-locked posteriors):")
+    excluded_eff = [
+        ("DESI DR2 CamSpec eff (2503.14744 T5)",    -0.101, 0.0515, 0.0642, 0.053),
+        ("DESI DR2 plik eff (2503.14744 T5)",       -0.099, 0.0555, 0.0691, np.nan),
+        ("DESI DR2 w0wa eff (2503.14744 T5)",        0.000, 0.0905, 0.1630, 0.177),
+        ("DESI DR2+DESY5 w0wa eff (2503.14744 T5)", -0.044, 0.0840, 0.1290, 0.126),
+        ("Ge+26 nominal locked (2610.20977)",       ge_lock_mean, ge_lock_sig, 0.0597, np.nan),
+        ("Giare+26 D LCDM eff (2612.25025 T2)",     -0.044, 0.0365, 0.0546, np.nan),
+        ("Giare+26 D+SH0ES eff (2612.25025 T2)",    -0.075, 0.0310, 0.0372, np.nan),
     ]
-    for lab, mu0, sig, pub in published:
+    for lab, mu0, sig, b_pub, fc_pub in excluded_eff:
         mb = m_bayes(mu0, sig, 0.95)
         mf = m_fc(mu0, sig, 0.95)
-        comp = mb / (float(norm.ppf(0.975)) * sig)
-        z_no = (M_NO_FLOOR - mu0) / sig
-        pub_s = f"{pub:.4f}" if not np.isnan(pub) else "   ---"
-        print(f"    {lab:46s}: x={mu0/sig:+5.2f}, z_NO={z_no:4.2f}σ | B95={mb:.4f}, FC95={mf:.4f} (pub {pub_s}) | comp={comp:.2f}")
+        b_rel = (mb - b_pub) / b_pub * 100.0
+        assert abs(b_rel) > 7.0, f"Expected large mismatch for excluded effective-mass row {lab}"
+        fc_s = f", FC={mf:.4f} vs {fc_pub:.3f} ({(mf-fc_pub)/fc_pub*100:+.1f}%)" if not np.isnan(fc_pub) else ""
+        print(f"    [EXCLUDED] {lab:40s}: B={mb:.4f} vs pub {b_pub:.4f} ({b_rel:+5.1f}%){fc_s}")
+    print("  [PASS] Negative-control audit confirms all excluded effective-mass rows miss pub bounds by 7%-39%.")
 
 
 def main():

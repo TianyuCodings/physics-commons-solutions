@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Verification script for PC-004847 (Revision of issue #11789):
+Verification script for PC-004847 (Revision Round 2 of issue #11789):
 "Origin of magnetic dissipation and current-sheet broadening in non-laminar
  electron diffusion regions"
 
@@ -118,7 +118,7 @@ def verify_part1_flr_theorem():
     # 1C. Guiding-center FLR predictions for BOTH gyroradius conventions:
     #   thermal: rho_{e,th} = sqrt(2 T_e/m_e)/Oce  => b_e = 0.5*(k*rho_e)^2
     #   single:  rho_{e,1}  = sqrt(T_e/m_e)/Oce    => b_e = (k*rho_e)^2
-    print("\n[1C] Parameter-free FLR predictions for both gyroradius conventions:")
+    print("\n[1C] Closed-form FLR predictions (Eq. 12) for both gyroradius conventions:")
     bench_1c = [
         ("Cozzani 2021 EM kinking (k*rho_e=0.3, thermal b_e=0.045)", 0.5 * 0.3**2),
         ("Cozzani 2021 EM kinking (k*rho_e=0.3, single  b_e=0.090)", 0.3**2),

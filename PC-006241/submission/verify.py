@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Verification script for PC-006241 (revised submission for issue #11833):
+Verification script for PC-006241 (revision round 2 of issue #11833):
 Explicit all-orders cyclic shallow BV_infty^Box algebra of 4D pure Yang-Mills theory
 (flat Minkowski/Euclidean and curved 4-manifolds with a parallel non-null self-dual 2-form)
 and constructive S_{r+1}-equivariant universal cobar generation of manifestly local
@@ -62,18 +62,23 @@ def w16(a, b):
     return (a @ W16_2D).reshape(16, 16) @ b
 
 
+W16_2D_R = np.ascontiguousarray(W16.real.reshape(16, 256))
+W16_P_2D_R = np.ascontiguousarray((W16.real * FORM_PARITY.real[None, None, :]).reshape(16, 256))
+
+
 def mul2(x, y):
     out = np.zeros(32, dtype=complex)
     x0, x1 = x[:16], x[16:]
     y0, y1 = y[:16], y[16:]
-    nx0, nx1 = np.any(x0), np.any(x1)
-    ny0, ny1 = np.any(y0), np.any(y1)
-    if nx0 and ny0:
-        out[:16] = w16(x0, y0)
-    if nx0 and ny1:
-        out[16:] += w16(x0, y1)
+    nx0 = x0.any(); nx1 = x1.any(); ny0 = y0.any(); ny1 = y1.any()
+    if nx0:
+        M0 = (x0 @ W16_2D_R).reshape(16, 16)
+        if ny0:
+            out[:16] = M0 @ y0
+        if ny1:
+            out[16:] = M0 @ y1
     if nx1 and ny0:
-        out[16:] += w16(x1, y0 * FORM_PARITY)
+        out[16:] += (x1 @ W16_P_2D_R).reshape(16, 16) @ y0
     return out
 
 
@@ -128,37 +133,43 @@ def koszul_sign(perm, degs):
     return s
 
 
-def koszul_bracket_fast(op_mat, r, vecs, degs):
+def koszul_bracket_fast(op_mat, r, vecs, degs, op_deg=None):
     if r == 1:
         return op_mat @ vecs[0]
     full = (1 << r) - 1
     P = [None] * (full + 1)
+    D_mask = [0] * (full + 1)
     for i in range(r):
-        P[1 << i] = vecs[i]
+        bit = 1 << i
+        P[bit] = vecs[i]
+        D_mask[bit] = degs[i]
     for mask in range(1, full + 1):
         lsb = mask & -mask
         rest = mask ^ lsb
         if rest != 0:
-            if P[lsb] is not None and P[rest] is not None:
+            dm = D_mask[lsb] + D_mask[rest]
+            D_mask[mask] = dm
+            if -1 <= dm <= 4 and P[lsb] is not None and P[rest] is not None:
                 v = mul2(P[lsb], P[rest])
-                P[mask] = v if np.max(np.abs(v)) > 1e-15 else None
+                if np.abs(v).max() > 1e-15:
+                    P[mask] = v
     out = np.zeros(32, dtype=complex)
+    lo_d, hi_d = (2, 3) if op_deg == -2 else ((3, 4) if op_deg == -4 else (-1, 4))
     for k_s in range(1, r + 1):
         sgn_k = (-1) ** (r - k_s)
         for I, J, mI, mJ in UNSHUFFLES[(r, k_s)]:
+            dI = D_mask[mI]
+            if dI < lo_d or dI > hi_d:
+                continue
             pI = P[mI]
             if pI is None:
                 continue
-            Dp = op_mat @ pI
-            if np.max(np.abs(Dp)) < 1e-15:
+            if mJ != 0 and P[mJ] is None:
                 continue
-            if mJ == 0:
-                term = Dp
-            else:
-                pJ = P[mJ]
-                if pJ is None:
-                    continue
-                term = mul2(Dp, pJ)
+            Dp = op_mat @ pI
+            if np.abs(Dp).max() < 1e-15:
+                continue
+            term = Dp if mJ == 0 else mul2(Dp, P[mJ])
             out += (sgn_k * koszul_sign(I + J, degs)) * term
     return out
 
@@ -192,23 +203,23 @@ def build_signature(sig="lorentzian"):
             P_plus[:, i] = 0.5 * (np.eye(16)[:, i] + (1.0 / sigma) * star[:, i])
             P_minus[:, i] = 0.5 * (np.eye(16)[:, i] - (1.0 / sigma) * star[:, i])
 
+    D0_MAT = np.zeros((32, 32), dtype=complex)
+    for i, f in enumerate(FORMS):
+        D0_MAT[i, 16 + i] = (-1) ** len(f)
+    DK_MATS = np.zeros((4, 32, 32), dtype=complex)
+    HK_MATS = np.zeros((4, 32, 32), dtype=complex)
+    for mu in range(4):
+        s_mu = eta[mu, mu]
+        DK_MATS[mu, :16, :16] = s_mu * E_OPS[mu]
+        DK_MATS[mu, 16:, 16:] = s_mu * E_OPS[mu]
+        HK_MATS[mu, :16, :16] = I_OPS[mu]
+        HK_MATS[mu, 16:, 16:] = I_OPS[mu]
+
     def make_d(kv):
-        kc = eta @ kv
-        ddk = sum(kc[mu] * E_OPS[mu] for mu in range(4))
-        D = np.zeros((32, 32), dtype=complex)
-        D[:16, :16] = ddk
-        D[16:, 16:] = ddk
-        for i, f in enumerate(FORMS):
-            D[i, 16 + i] = (-1) ** len(f)
-        return D
+        return D0_MAT + np.tensordot(kv, DK_MATS, axes=1)
 
     def make_h_hash(kv):
-        kc = eta @ kv
-        hh = sum(eta[mu, mu] * kc[mu] * I_OPS[mu] for mu in range(4))
-        H = np.zeros((32, 32), dtype=complex)
-        H[:16, :16] = hh
-        H[16:, 16:] = hh
-        return H
+        return np.tensordot(kv, HK_MATS, axes=1)
 
     f1 = np.zeros((32, 32), dtype=complex)
     g1 = np.zeros((32, 32), dtype=complex)
@@ -298,10 +309,20 @@ class CyclicShallowBVAlgebra:
         self.make_d = ctx["make_d"]
         self.make_h_hash = ctx["make_h_hash"]
         self._cache = {}
+        self._cache_th = {}
         self._cache_psi = {}
         self._cache_th_pde = {}
-        self.F = {k: (lambda v, d, kk=k: self._eval_K("F", self.f1, kk, v, d)) for k in range(1, 6)}
-        self.Gop = {k: (lambda v, d, kk=k: self._eval_K("G", self.g1, kk, v, d)) for k in range(1, 6)}
+        self.F = {k: (lambda v, d, kk=k: self._eval_K("F", self.f1, -2, kk, v, d)) for k in range(1, 6)}
+        self.Gop = {k: (lambda v, d, kk=k: self._eval_K("G", self.g1, -4, kk, v, d)) for k in range(1, 6)}
+        # Precompute affine representation of h(k) = H0 + sum_mu k[mu] * HK[mu]
+        z4 = np.zeros(4)
+        D0 = self.make_d(z4)
+        self._H0 = -(D0 @ self.f1 - self.f1 @ D0)
+        self._HK = np.zeros((4, 32, 32), dtype=complex)
+        for mu in range(4):
+            em = np.zeros(4); em[mu] = 1.0
+            Dm = self.make_d(em) - D0
+            self._HK[mu] = self.make_h_hash(em) - (Dm @ self.f1 - self.f1 @ Dm)
         # Linear flow psi_1(u) = exp(-(u f1 + u^2 g1)) = I - u f1 - u^2 g1 (exact by f1^2=g1^2=[f1,g1]=0)
         self.psi1 = [np.zeros((32, 32), dtype=complex) for _ in range(umax + 1)]
         self.psi1[0] = np.eye(32, dtype=complex)
@@ -310,31 +331,58 @@ class CyclicShallowBVAlgebra:
 
     def clear_cache(self):
         self._cache.clear()
+        self._cache_th.clear()
         self._cache_psi.clear()
         self._cache_th_pde.clear()
 
-    def _eval_K(self, tag, op_mat, r, vecs, degs):
-        key = (tag, r, tuple(x.tobytes() for x in vecs))
+    @staticmethod
+    def _canon_sym(vecs, degs):
+        n = len(vecs)
+        vbytes = [v.tobytes() for v in vecs]
+        order = sorted(range(n), key=lambda i: (degs[i], vbytes[i]))
+        ks = koszul_sign(order, degs)
+        return (
+            [vecs[i] for i in order],
+            [degs[i] for i in order],
+            tuple(degs[i] for i in order),
+            tuple(vbytes[i] for i in order),
+            ks,
+        )
+
+    def _eval_K(self, tag, op_mat, op_deg, r, vecs, degs):
+        out_deg = sum(degs) + op_deg
+        if out_deg < -1 or out_deg > 4:
+            return np.zeros(32, dtype=complex)
+        if r == 1:
+            return op_mat @ vecs[0]
+        if sum(1 for v in vecs if not v[:16].any()) >= 2:
+            return np.zeros(32, dtype=complex)
+        c_vecs, c_degs, c_dt, c_bt, ks = self._canon_sym(vecs, degs)
+        key = (tag, r, c_dt, c_bt)
         res = self._cache.get(key)
         if res is None:
-            res = koszul_bracket_fast(op_mat, r, vecs, degs)
-            if len(self._cache) < 25000:
+            res = koszul_bracket_fast(op_mat, r, c_vecs, c_degs, op_deg=op_deg)
+            if len(self._cache) < 100000:
                 self._cache[key] = res
-        return res
+        return ks * res
 
     def make_h(self, kv):
-        D = self.make_d(kv)
-        return self.make_h_hash(kv) - (D @ self.f1 - self.f1 @ D)
+        return self._H0 + np.tensordot(kv, self._HK, axes=1)
 
     def comp_sym(self, fnA, degA, arA, fnB, degB, arB, vecs, degs):
+        tot_deg = sum(degs) + degA + degB
+        if tot_deg < -1 or tot_deg > 4:
+            return np.zeros(32, dtype=complex)
         N = arA + arB - 1
         out = np.zeros(32, dtype=complex)
         for I, J, _, _ in UNSHUFFLES[(N, arB)]:
+            b_deg = sum(degs[i] for i in I) + degB
+            if b_deg < -1 or b_deg > 4:
+                continue
             b_val = fnB([vecs[i] for i in I], [degs[i] for i in I])
-            if np.max(np.abs(b_val)) < 1e-15:
+            if np.abs(b_val).max() < 1e-15:
                 continue
             ks = koszul_sign(I + J, degs)
-            b_deg = sum(degs[i] for i in I) + degB
             out += ks * fnA([b_val] + [vecs[j] for j in J], [b_deg] + [degs[j] for j in J])
         return out
 
@@ -349,25 +397,58 @@ class CyclicShallowBVAlgebra:
         return self.F[3](vecs, degs)
 
     def theta4(self, vecs, degs):
-        F = self.F
-        return (self.Gop[4](vecs, degs)
-                + 0.5 * self.nr_even(F[1], -2, 1, F[4], -2, 4, vecs, degs)
-                + 0.5 * self.nr_even(F[2], -2, 2, F[3], -2, 3, vecs, degs))
+        out_deg = sum(degs) - 4
+        if out_deg < -1 or out_deg > 4 or sum(1 for v in vecs if not v[:16].any()) >= 2:
+            return np.zeros(32, dtype=complex)
+        c_vecs, c_degs, c_dt, c_bt, ks = self._canon_sym(vecs, degs)
+        key = (4, c_dt, c_bt)
+        res = self._cache_th.get(key)
+        if res is None:
+            F = self.F
+            res = (self.Gop[4](c_vecs, c_degs)
+                   + 0.5 * self.nr_even(F[1], -2, 1, F[4], -2, 4, c_vecs, c_degs)
+                   + 0.5 * self.nr_even(F[2], -2, 2, F[3], -2, 3, c_vecs, c_degs))
+            if len(self._cache_th) < 100000:
+                self._cache_th[key] = res
+        return ks * res
 
     def theta5(self, vecs, degs):
-        F, Gop = self.F, self.Gop
-        t_FG = (self.nr_even(F[1], -2, 1, Gop[5], -4, 5, vecs, degs)
-                + self.nr_even(F[2], -2, 2, Gop[4], -4, 4, vecs, degs)
-                + self.nr_even(Gop[1], -4, 1, F[5], -2, 5, vecs, degs)
-                + self.nr_even(Gop[2], -4, 2, F[4], -2, 4, vecs, degs)
-                + self.nr_even(Gop[3], -4, 3, F[3], -2, 3, vecs, degs))
+        out_deg = sum(degs) - 6
+        if out_deg < -1 or out_deg > 4 or sum(1 for v in vecs if not v[:16].any()) >= 2:
+            return np.zeros(32, dtype=complex)
+        c_vecs, c_degs, c_dt, c_bt, ks = self._canon_sym(vecs, degs)
+        key = (5, c_dt, c_bt)
+        res = self._cache_th.get(key)
+        if res is None:
+            F, Gop = self.F, self.Gop
+            t_FG = (self.nr_even(F[1], -2, 1, Gop[5], -4, 5, c_vecs, c_degs)
+                    + self.nr_even(F[2], -2, 2, Gop[4], -4, 4, c_vecs, c_degs)
+                    + self.nr_even(Gop[1], -4, 1, F[5], -2, 5, c_vecs, c_degs)
+                    + self.nr_even(Gop[2], -4, 2, F[4], -2, 4, c_vecs, c_degs)
+                    + self.nr_even(Gop[3], -4, 3, F[3], -2, 3, c_vecs, c_degs))
 
-        def nest(a, b, c):
-            inner = lambda v, d: self.nr_even(F[b], -2, b, F[c], -2, c, v, d)
-            return self.nr_even(F[a], -2, a, inner, -4, b + c - 1, vecs, degs)
+            def _inner_FF(b, c, v, d):
+                od = sum(d) - 4
+                if od < -1 or od > 4 or sum(1 for x in v if not x[:16].any()) >= 2:
+                    return np.zeros(32, dtype=complex)
+                cv, cd, cdt, cbt, iks = self._canon_sym(v, d)
+                ikey = ("FF", b, c, cdt, cbt)
+                ires = self._cache.get(ikey)
+                if ires is None:
+                    ires = self.nr_even(F[b], -2, b, F[c], -2, c, cv, cd)
+                    if len(self._cache) < 200000:
+                        self._cache[ikey] = ires
+                return iks * ires
 
-        t_FFF = nest(1, 1, 5) + nest(1, 2, 4) + nest(2, 1, 4) + nest(2, 2, 3) + nest(3, 3, 1)
-        return 0.5 * t_FG + (1.0 / 6.0) * t_FFF
+            def nest(a, b, c):
+                inner = lambda v, d, _b=b, _c=c: _inner_FF(_b, _c, v, d)
+                return self.nr_even(F[a], -2, a, inner, -4, b + c - 1, c_vecs, c_degs)
+
+            t_FFF = nest(1, 1, 5) + nest(1, 2, 4) + nest(2, 1, 4) + nest(2, 2, 3) + nest(3, 3, 1)
+            res = 0.5 * t_FG + (1.0 / 6.0) * t_FFF
+            if len(self._cache_th) < 100000:
+                self._cache_th[key] = res
+        return ks * res
 
     # All-arity recursion directly from u (D^2 psi_u)(v,w) + dpsi_u(v) . dpsi_u(w) = dpsi_u(T(v,w))
     def _pde_W(self, N, vecs, degs, max_u):
@@ -404,28 +485,42 @@ class CyclicShallowBVAlgebra:
     def eval_psi(self, n, vecs, degs, max_u):
         if n == 1:
             return [self.psi1[k] @ vecs[0] for k in range(max_u + 1)]
-        key = (n, max_u, tuple(degs), tuple(v.tobytes() for v in vecs))
-        res = self._cache_psi.get(key)
-        if res is not None:
-            return res
-        W = self._pde_W(n, vecs, degs, max_u + 1)
-        thN = self.theta_pde(n, vecs, degs)
-        res = [W[k + 1] + self.psi1[k + 1] @ thN for k in range(max_u + 1)]
-        if len(self._cache_psi) < 50000:
+        eff_u = min(max_u, (sum(degs) + 3 - 2 * n) // 2)
+        if eff_u < 0 or any(not v.any() for v in vecs) or sum(1 for v in vecs if not v[:16].any()) >= 2:
+            return [np.zeros(32, dtype=complex) for _ in range(max_u + 1)]
+        c_vecs, c_degs, c_dt, c_bt, ks = self._canon_sym(vecs, degs)
+        key = (n, c_dt, c_bt)
+        cached = self._cache_psi.get(key)
+        if cached is not None and len(cached) > eff_u:
+            out = [ks * cached[k] for k in range(eff_u + 1)]
+            if eff_u < max_u:
+                out.extend(np.zeros(32, dtype=complex) for _ in range(max_u - eff_u))
+            return out
+        W = self._pde_W(n, c_vecs, c_degs, eff_u + 1)
+        thN = self.theta_pde(n, c_vecs, c_degs)
+        res = [W[k + 1] + self.psi1[k + 1] @ thN for k in range(eff_u + 1)]
+        if len(self._cache_psi) < 200000:
             self._cache_psi[key] = res
-        return res
+        out = [ks * res[k] for k in range(eff_u + 1)]
+        if eff_u < max_u:
+            out.extend(np.zeros(32, dtype=complex) for _ in range(max_u - eff_u))
+        return out
 
     def theta_pde(self, n, vecs, degs):
         if n == 2:
             return mul2(vecs[0], vecs[1])
-        key = (n, tuple(degs), tuple(v.tobytes() for v in vecs))
+        out_deg = sum(degs) + 4 - 2 * n
+        if out_deg < -1 or out_deg > 4 or any(not v.any() for v in vecs) or sum(1 for v in vecs if not v[:16].any()) >= 2:
+            return np.zeros(32, dtype=complex)
+        c_vecs, c_degs, c_dt, c_bt, ks = self._canon_sym(vecs, degs)
+        key = (n, c_dt, c_bt)
         res = self._cache_th_pde.get(key)
         if res is not None:
-            return res
-        res = -self._pde_W(n, vecs, degs, 0)[0]
-        if len(self._cache_th_pde) < 50000:
+            return ks * res
+        res = -self._pde_W(n, c_vecs, c_degs, 0)[0]
+        if len(self._cache_th_pde) < 200000:
             self._cache_th_pde[key] = res
-        return res
+        return ks * res
 
     def theta_n(self, n, vecs, degs):
         if n == 2: return self.theta2(vecs, degs)
@@ -912,9 +1007,10 @@ def verify_section_1_and_2():
 
                 # Depth 0: [d, b_n] + 1/2 sum [b_k, b_l] = [Box, theta_n]
                 lhs0 = alg.comm_linear_with_map(ctx["make_d"], 1, lambda v, d, kk=ks: alg.b_n(n, v, d, kk), 3 - 2 * n, vs, ds, ks)
-                for k_ar in range(2, n):
+                for k_ar in range(2, (n + 1) // 2 + 1):
                     l_ar = n + 1 - k_ar
-                    lhs0 = lhs0 + 0.5 * alg.nr_bracket_general(
+                    wt = 0.5 if k_ar == l_ar else 1.0
+                    lhs0 = lhs0 + wt * alg.nr_bracket_general(
                         lambda v, d, kk, ka=k_ar: alg.b_n(ka, v, d, kk), 3 - 2 * k_ar, k_ar,
                         lambda v, d, kk, la=l_ar: alg.b_n(la, v, d, kk), 3 - 2 * l_ar, l_ar,
                         vs, ds, ks,
@@ -1140,14 +1236,14 @@ def verify_section_3_curved_cp2():
                     cf *= comb(g[k], a[k])
                 prod_rules[gi].append((ai, bi, cf))
 
+    J_MUL_T = np.zeros((NJET, NJET, NJET), dtype=float)
+    for gi, rules in enumerate(prod_rules):
+        for ai, bi, cf in rules:
+            J_MUL_T[ai, gi, bi] = cf
+    J_MUL_2D = np.ascontiguousarray(J_MUL_T.reshape(NJET, NJET * NJET))
+
     def j_mul(f, g):
-        out = np.zeros(NJET, dtype=complex)
-        for gi, rules in enumerate(prod_rules):
-            s = 0.0j
-            for ai, bi, cf in rules:
-                s += cf * f[ai] * g[bi]
-            out[gi] = s
-        return out
+        return (f @ J_MUL_2D).reshape(NJET, NJET) @ g
 
     def j_const(val):
         v = np.zeros(NJET, dtype=complex); v[0] = val; return v
@@ -1928,7 +2024,8 @@ def build_cobar_base_zero(m):
 
     if m == 1:
         return dict(dim=1, basis_K=basis_K, idx_K=idx_K, pq_of=pq_of,
-                    U=U, V=V, G_raw=np.zeros((1, 1)), G_hom=np.zeros((1, 1)), gens=[])
+                    U=U, V=V, U_sp=sparse.csr_matrix(U), V_sp=sparse.csr_matrix(V),
+                    d_vec=np.ones(1, dtype=float), G_raw=np.zeros((1, 1)), G_hom=np.zeros((1, 1)), gens=[])
 
     # Step 1: Inductive left-to-right v-anticommuting base homotopy g_raw (non-equivariant for r >= 3)
     r = m - 1
@@ -1984,7 +2081,8 @@ def build_cobar_base_zero(m):
         G_eq[np.ix_(ia, ia)] = X @ Uq @ X
 
     return dict(dim=dim, basis_K=basis_K, idx_K=idx_K, pq_of=pq_of,
-                U=U, V=V, G_raw=G_raw, G_hom=G_eq, gens=gens)
+                U=U, V=V, U_sp=sparse.csr_matrix(U), V_sp=sparse.csr_matrix(V),
+                d_vec=np.ones(dim, dtype=float), G_raw=G_raw, G_hom=G_eq, gens=gens)
 
 
 def direct_sign_diag_from_zero(m, parities, basis_K):
@@ -2044,12 +2142,14 @@ def get_cobar(s, parities):
         return cob0
     d_vec = direct_sign_diag_from_zero(s, parities, cob0["basis_K"])
     sgn = (-1.0) ** sum(parities)
-    Up = sgn * (d_vec[:, None] * cob0["U"] * d_vec[None, :])
-    Vp = sgn * (d_vec[:, None] * cob0["V"] * d_vec[None, :])
+    D_L = sparse.diags(sgn * d_vec, format="csr")
+    D_R = sparse.diags(d_vec, format="csr")
+    Up_sp = (D_L @ cob0["U_sp"] @ D_R).tocsr()
+    Vp_sp = (D_L @ cob0["V_sp"] @ D_R).tocsr()
     Gp = sgn * (d_vec[:, None] * cob0["G_hom"] * d_vec[None, :])
     Gp_raw = sgn * (d_vec[:, None] * cob0["G_raw"] * d_vec[None, :])
     out = dict(dim=cob0["dim"], basis_K=cob0["basis_K"], idx_K=cob0["idx_K"], pq_of=cob0["pq_of"],
-               U=Up, V=Vp, G_hom=Gp, G_raw=Gp_raw)
+               U_sp=Up_sp, V_sp=Vp_sp, d_vec=d_vec, G_hom=Gp, G_raw=Gp_raw)
     COBAR_CACHE[key] = out
     return out
 
@@ -2180,44 +2280,87 @@ def get_sparse_transitions(s, parities, include_d=False, include_higher=True, is
             if abs(v) > 1e-14:
                 rows.append(ri); cols.append(ci_e); vals.append(v)
         if vals:
-            out[k_mt] = (new_s, new_par, new_dim, new_slots,
-                         np.array(rows, dtype=np.int32), np.array(cols, dtype=np.int32), np.array(vals, dtype=np.float64))
+            ra = np.array(rows, dtype=np.int32)
+            ca = np.array(cols, dtype=np.int32)
+            va = np.array(vals, dtype=np.float64)
+            csr_mat = sparse.csr_matrix((va, (ra, ca)), shape=(new_dim, cob["dim"]))
+            out[k_mt] = (new_s, new_par, new_dim, new_slots, ra, ca, va, csr_mat)
     SPARSE_TRANS_CACHE[key] = out
     return out
 
 
-QQ_CACHE = {}
-def build_qq_matrix(s, parities, slot_ks):
-    qkey = (s, tuple(parities), tuple(np.round(np.real(k), 12).tobytes() + np.round(np.imag(k), 12).tobytes() for k in slot_ks))
-    if qkey in QQ_CACHE:
-        return QQ_CACHE[qkey]
-    cob = get_cobar(s, parities)
+QQ_ZERO_BASIS_CACHE = {}
+QQ_SP_CACHE = {}
+
+
+def qq_gerst_basis_pairs(w, degs, elem_sets):
+    """Exact linear decomposition of qq_gerst(w) into coefficients of s_{ab} = 2 k_a . k_b (a < b)."""
+    out = defaultdict(lambda: defaultdict(float))
+    if len(w) == 1:
+        cyc = w[0]
+        if len(cyc) == 1:
+            return {}
+        L, x = cyc[:-1], (cyc[-1],)
+        dL = lie_deg(L, degs)
+        wp, sp = prod_words((L,), (x,), degs)
+        pref = ((-1) ** dL) * sp
+        setL = [i for u in L for i in elem_sets[u]]
+        setX = elem_sets[cyc[-1]]
+        for a in setL:
+            for b in setX:
+                pair = (a, b) if a < b else (b, a)
+                out[pair][wp] += pref
+        for pair, wdict in qq_gerst_basis_pairs((L,), degs, elem_sets).items():
+            for wq, cq in wdict.items():
+                for wb, cb in bracket_words(wq, (x,), degs).items():
+                    out[pair][wb] += cq * cb
+        return {p: {k: v for k, v in d.items() if abs(v) > 1e-15} for p, d in out.items()}
+    A, B = (w[0],), w[1:]
+    dA = lie_deg(w[0], degs)
+    for pair, wdict in qq_gerst_basis_pairs(A, degs, elem_sets).items():
+        for wa, ca in wdict.items():
+            wp, sp = prod_words(wa, B, degs)
+            out[pair][wp] += ca * sp
+    sA = (-1) ** dA
+    for pair, wdict in qq_gerst_basis_pairs(B, degs, elem_sets).items():
+        for wb, cb in wdict.items():
+            wp, sp = prod_words(A, wb, degs)
+            out[pair][wp] += sA * cb * sp
+    return {p: {k: v for k, v in d.items() if abs(v) > 1e-15} for p, d in out.items()}
+
+
+def get_qq_zero_basis(s):
+    if s in QQ_ZERO_BASIS_CACHE:
+        return QQ_ZERO_BASIS_CACHE[s]
+    cob = get_cobar(s, (0,) * s)
     dim, basis_K, idx_K = cob["dim"], cob["basis_K"], cob["idx_K"]
-    degs_G = {i: 2 - parities[i] for i in range(s)}
-    ks = {i: slot_ks[i] for i in range(s)}
+    degs_G = {i: 2 for i in range(s)}
+    unit_sets = {i: (i,) for i in range(s)}
     def c_deg(cw): return -word_deg(cw, degs_G)
     def cw_deg_A(cw): return c_deg(cw) + 2
-    def cw_mom(cw): return sum(ks[i] for c in cw for i in c)
+    def cw_set(cw): return tuple(i for c in cw for i in c)
 
-    qq_C = defaultdict(list)
+    qq_C_by_pair = defaultdict(lambda: defaultdict(list))
     for mask in range(1, 1 << s):
         S = tuple(i for i in range(s) if (mask >> i) & 1)
-        if len(S) < 2: continue
+        if len(S) < 2:
+            continue
         for wG in gerst_basis(S):
-            for w_out, coeff in qq_gerst(wG, degs_G, ks).items():
-                qq_C[w_out].append((-coeff * ((-1) ** c_deg(w_out)), wG))
+            for pair, wdict in qq_gerst_basis_pairs(wG, degs_G, unit_sets).items():
+                for w_out, coeff in wdict.items():
+                    qq_C_by_pair[pair][w_out].append((-coeff * ((-1) ** c_deg(w_out)), wG))
 
     def wrap_e(elem):
-        km, dm, mm = {}, {}, {}; ow = []
+        km, dm, sm = {}, {}, {}; ow = []
         for cyc in elem:
             ck = []
             for cw in cyc:
-                k = cw[0][0]; km[k] = cw; dm[k] = cw_deg_A(cw); mm[k] = cw_mom(cw); ck.append(k)
+                k = cw[0][0]; km[k] = cw; dm[k] = cw_deg_A(cw); sm[k] = cw_set(cw); ck.append(k)
             ow.append(tuple(ck))
-        return tuple(ow), km, dm, mm
+        return tuple(ow), km, dm, sm
 
     def unwrap(res, km):
-        out = defaultdict(complex)
+        out = defaultdict(float)
         for w, c in res.items():
             out[tuple(tuple(km[k] for k in cyc) for cyc in w)] += c
         return {k: v for k, v in out.items() if abs(v) > 1e-15}
@@ -2236,39 +2379,103 @@ def build_qq_matrix(s, parities, slot_ks):
     def apply_der(elem, fn_cw):
         if len(elem) == 1:
             cyc = elem[0]
-            if len(cyc) == 1: return fn_cw(cyc[0])
+            if len(cyc) == 1:
+                return fn_cw(cyc[0])
             Le, xe = (cyc[:-1],), ((cyc[-1],),)
             dL = sum(cw_deg_A(cw) for cw in cyc[:-1]) - (len(cyc) - 2)
-            out = defaultdict(complex)
+            out = defaultdict(float)
             for eL, cL in apply_der(Le, fn_cw).items():
-                for er, cr in outer_br(eL, xe).items(): out[er] += cL * cr
+                for er, cr in outer_br(eL, xe).items():
+                    out[er] += cL * cr
             sgn = (-1) ** (dL - 1)
             for ex, cx in fn_cw(cyc[-1]).items():
-                for er, cr in outer_br(Le, ex).items(): out[er] += sgn * cx * cr
+                for er, cr in outer_br(Le, ex).items():
+                    out[er] += sgn * cx * cr
             return {k: v for k, v in out.items() if abs(v) > 1e-15}
         A, B = (elem[0],), elem[1:]
         dA = sum(cw_deg_A(cw) for cw in elem[0]) - (len(elem[0]) - 1)
-        out = defaultdict(complex)
+        out = defaultdict(float)
         for eA, cA in apply_der(A, fn_cw).items():
-            for er, cr in outer_prod(eA, B).items(): out[er] += cA * cr
+            for er, cr in outer_prod(eA, B).items():
+                out[er] += cA * cr
         sgn = (-1) ** dA
         for eB, cB in apply_der(B, fn_cw).items():
-            for er, cr in outer_prod(A, eB).items(): out[er] += sgn * cB * cr
+            for er, cr in outer_prod(A, eB).items():
+                out[er] += sgn * cB * cr
         return {k: v for k, v in out.items() if abs(v) > 1e-15}
 
-    def fn_qqC(cw):
-        out = defaultdict(complex)
-        for coeff, cout in qq_C.get(cw, []): out[((cout,),)] += coeff
-        return {k: v for k, v in out.items() if abs(v) > 1e-15}
-
-    Qmat = np.zeros((dim, dim), dtype=complex)
+    entries = defaultdict(lambda: defaultdict(float))
     for j, elem in enumerate(basis_K):
-        for er, cr in apply_der(elem, fn_qqC).items(): Qmat[idx_K[er], j] += cr
-        ow, km, dm, mm = wrap_e(elem)
-        for er, cr in unwrap(qq_gerst(ow, dm, mm), km).items(): Qmat[idx_K[er], j] += cr
-    if len(QQ_CACHE) < 400:
-        QQ_CACHE[qkey] = Qmat
-    return Qmat
+        ow, km, dm, sm = wrap_e(elem)
+        for pair, wdict in qq_gerst_basis_pairs(ow, dm, sm).items():
+            for er, cr in unwrap(wdict, km).items():
+                entries[pair][(idx_K[er], j)] += cr
+        for pair, qC in qq_C_by_pair.items():
+            def fn_qqC(cw, _qC=qC):
+                out = defaultdict(float)
+                for coeff, cout in _qC.get(cw, []):
+                    out[((cout,),)] += coeff
+                return {k: v for k, v in out.items() if abs(v) > 1e-15}
+            for er, cr in apply_der(elem, fn_qqC).items():
+                entries[pair][(idx_K[er], j)] += cr
+
+    basis_mats = {}
+    for pair, ed in entries.items():
+        rows, cols, vals = [], [], []
+        for (ri, ci), v in ed.items():
+            if abs(v) > 1e-15:
+                rows.append(ri); cols.append(ci); vals.append(v)
+        if vals:
+            basis_mats[pair] = sparse.csr_matrix((vals, (rows, cols)), shape=(dim, dim), dtype=float)
+    QQ_ZERO_BASIS_CACHE[s] = basis_mats
+    return basis_mats
+
+
+def build_qq_matrix_sparse(s, parities, slot_ks):
+    parities = tuple(parities)
+    qkey = (s, parities, tuple(np.round(np.real(k), 12).tobytes() + np.round(np.imag(k), 12).tobytes() for k in slot_ks))
+    cached = QQ_SP_CACHE.get(qkey)
+    if cached is not None:
+        return cached
+    cob = get_cobar(s, parities)
+    basis_mats = get_qq_zero_basis(s)
+    dim = cob["dim"]
+    Q0 = sparse.csr_matrix((dim, dim), dtype=complex)
+    for (a, b), mat in basis_mats.items():
+        sab = 2.0 * dot4(slot_ks[a], slot_ks[b])
+        if abs(sab) > 1e-15:
+            Q0 = Q0 + sab * mat
+    if all(p == 0 for p in parities):
+        res = Q0
+    else:
+        d_vec = cob["d_vec"]
+        sgn = (-1.0) ** sum(parities)
+        res = (sparse.diags(sgn * d_vec, format="csr") @ Q0 @ sparse.diags(d_vec, format="csr")).tocsr()
+    if len(QQ_SP_CACHE) < 4000:
+        QQ_SP_CACHE[qkey] = res
+    return res
+
+
+_VNORM_CACHE = {}
+
+
+def _norm_vec_key(v):
+    vb = v.tobytes()
+    cached = _VNORM_CACHE.get(vb)
+    if cached is not None:
+        return cached
+    av = np.abs(v)
+    im = int(av.argmax())
+    vm = v[im]
+    if av[im] < 1e-15:
+        res = (None, 0.0j, None)
+    else:
+        nv = v / vm
+        nk = np.round(nv.real, 10).tobytes() + np.round(nv.imag, 10).tobytes()
+        res = (nv, vm, nk)
+    if len(_VNORM_CACHE) < 50000:
+        _VNORM_CACHE[vb] = res
+    return res
 
 
 class CobarBatchState:
@@ -2278,22 +2485,21 @@ class CobarBatchState:
         self.groups = defaultdict(dict)
 
     def add_matrix(self, subsets, degs, vecs, mat):
-        if np.max(np.abs(mat)) < 1e-15:
+        if np.abs(mat).max() < 1e-15:
             return
-        scale = 1.0 + 0.0j; normed = []
+        scale = 1.0 + 0.0j; normed = []; vkeys = []
         for v in vecs:
-            if np.max(np.abs(v)) < 1e-15:
+            nv, vm, nk = _norm_vec_key(v)
+            if nv is None:
                 return
-            im = int(np.argmax(np.abs(v))); vm = v[im]
-            scale *= vm; normed.append(v / vm)
+            scale *= vm; normed.append(nv); vkeys.append(nk)
         smat = mat * scale
-        if np.max(np.abs(smat)) < 1e-15:
+        if np.abs(smat).max() < 1e-15:
             return
-        nt = tuple(normed)
-        vk = tuple(np.round(v.real, 10).tobytes() + np.round(v.imag, 10).tobytes() for v in nt)
+        vk = tuple(vkeys)
         gd = self.groups[(subsets, degs)]
         if vk not in gd:
-            gd[vk] = [nt, smat.copy()]
+            gd[vk] = [tuple(normed), smat.copy()]
         else:
             gd[vk][1] += smat
 
@@ -2314,7 +2520,7 @@ class CobarBatchState:
         for (subsets, degs), gd in self.groups.items():
             if len(subsets) >= 2:
                 for _, mat in gd.values():
-                    if np.max(np.abs(mat)) > 1e-14:
+                    if np.abs(mat).max() > 1e-14:
                         return False
         return True
 
@@ -2342,20 +2548,23 @@ def apply_cobar_batch(state, alg, ctx, include_u=True, include_qq=True, include_
         parities = tuple(d % 2 for d in degs)
         cob = get_cobar(s, parities)
         slot_ks = [sum(ks_ext[i] for i in S) for S in subsets]
-        M_op = np.zeros((cob["dim"], cob["dim"]), dtype=complex)
+        M_op = None
         if is_h:
-            M_op += cob["V"]
+            M_op = cob["V_sp"]
         else:
-            if include_u: M_op += cob["U"]
-            if include_qq and s >= 2: M_op += build_qq_matrix(s, parities, slot_ks)
+            if include_u:
+                M_op = cob["U_sp"]
+            if include_qq and s >= 2:
+                Q_sp = build_qq_matrix_sparse(s, parities, slot_ks)
+                M_op = Q_sp if M_op is None else (M_op + Q_sp)
         trans = get_sparse_transitions(s, parities, include_d=include_d, include_higher=include_higher, is_h=is_h)
 
         for vecs, mat in gd.values():
-            if np.max(np.abs(mat)) < 1e-15:
+            if np.abs(mat).max() < 1e-15:
                 continue
-            if np.any(M_op):
+            if M_op is not None and M_op.nnz > 0:
                 out.add_matrix(subsets, degs, vecs, M_op @ mat)
-            for (mode, T_orig), (new_s, new_par, new_dim, new_slots, rows, cols, vals) in trans.items():
+            for (mode, T_orig), (new_s, new_par, new_dim, new_slots, rows, cols, vals, csr_mat) in trans.items():
                 r_sz = len(T_orig)
                 d_T_in = [degs[i] for i in T_orig]
                 if mode == "d": d_new = d_T_in[0] + 1
@@ -2364,8 +2573,8 @@ def apply_cobar_batch(state, alg, ctx, include_u=True, include_qq=True, include_
                 else: d_new = sum(d_T_in) + (3 - 2 * r_sz)
                 if d_new < 0 or d_new > 3:
                     continue
-                sub_in = mat[cols]
-                if np.max(np.abs(sub_in)) < 1e-15:
+                new_mat = csr_mat @ mat
+                if np.abs(new_mat).max() < 1e-15:
                     continue
                 v_T_in = [vecs[i] for i in T_orig]
                 T_subs = tuple(subsets[i] for i in T_orig)
@@ -2376,11 +2585,9 @@ def apply_cobar_batch(state, alg, ctx, include_u=True, include_qq=True, include_
                     elif mode == "theta": eval_cache[ekey] = P_a @ alg.theta_n(r_sz, v_T_in, d_T_in)
                     else: eval_cache[ekey] = P_a @ alg.b_n(r_sz, v_T_in, d_T_in, [slot_ks[i] for i in T_orig])
                 v_new = eval_cache[ekey]
-                if np.max(np.abs(v_new)) < 1e-15:
+                if np.abs(v_new).max() < 1e-15:
                     continue
-                new_mat = np.zeros((new_dim, state.n_batch), dtype=complex)
-                np.add.at(new_mat, rows, vals[:, None] * sub_in)
-                if np.max(np.abs(new_mat)) < 1e-15:
+                if np.abs(new_mat).max() < 1e-15:
                     continue
                 merged_ext = tuple(sorted(x for i in T_orig for x in subsets[i]))
                 new_subsets = tuple(merged_ext if oi == T_orig[0] else subsets[oi] for oi in new_slots)
@@ -2438,7 +2645,7 @@ def verify_section_4_cobar(ctx, alg):
             for is_h, mode in [(False, "d"), (True, "h")]:
                 tr = get_sparse_transitions(m, test_par, include_d=(not is_h), include_higher=False, is_h=is_h)
                 for slot in range(m):
-                    ns, npar, ndim, nslots, rows, cols, vals = tr[(mode, (slot,))]
+                    ns, npar, ndim, nslots, rows, cols, vals, _ = tr[(mode, (slot,))]
                     cob_new = get_cobar(ns, npar)
                     s_vec = np.zeros(ndim); s_vec[rows] = vals
                     err_op = np.max(np.abs(s_vec[:, None] * cob_p["G_hom"] + cob_new["G_hom"] * s_vec[None, :]))
@@ -2697,18 +2904,21 @@ def compute_cobar_bcj_numerators(ks, xs, alg, ctx, use_raw=False):
     return trees, nums, n_batch
 
 
-def check_perm_equivariance(ks, xs, nums, perms_to_check, alg, ctx, use_raw=False):
+def check_perm_equivariance(ks, xs, nums, perms_to_check, alg, ctx, use_raw=False, return_dict=False):
     m = len(ks) - 1
     max_num = max(abs(v) for v in nums.values())
-    max_rel = 0.0
+    per_perm = {}
     for perm in perms_to_check:
         ks_p = [ks[i] for i in perm] + [ks[m]]
         xs_p = [xs[i] for i in perm] + [xs[m]]
         _, nums_p, _ = compute_cobar_bcj_numerators(ks_p, xs_p, alg, ctx, use_raw=use_raw)
+        p_rel = 0.0
         for T_p, val_p in nums_p.items():
             T_orig, sgn = canonicalize_tree(relabel_tree(T_p, perm))
-            max_rel = max(max_rel, abs(val_p * sgn - nums[T_orig]) / max_num)
-    return max_rel
+            p_rel = max(p_rel, abs(val_p * sgn - nums[T_orig]) / max_num)
+        per_perm[perm] = p_rel
+    max_rel = max(per_perm.values()) if per_perm else 0.0
+    return (max_rel, per_perm) if return_dict else max_rel
 
 
 def verify_section_5_bcj(ctx, alg):
@@ -2821,7 +3031,7 @@ def verify_section_5_bcj(ctx, alg):
                 max_err_fo = max(max_err_fo, abs(A_bcj - A_fo) / abs(A_fo))
                 max_err_std = max(max_err_std, abs(A_bcj - expected_ratio * A_std) / abs(expected_ratio * A_std))
 
-            rel_perm = check_perm_equivariance(ks, xs, nums, perm_tests[n], alg, ctx)
+            rel_perm, last_perm_errs = check_perm_equivariance(ks, xs, nums, perm_tests[n], alg, ctx, return_dict=True)
             assert rel_jac < 1e-13 and max_err_fo < 1e-10 and max_err_std < 1e-10 and rel_perm < 1e-13
             print(f"    hels={hels} ({n_basis:2d} basis, {time.time()-t_h:4.2f}s): "
                   f"rel_Jac={rel_jac:.2e}, S_{m}_relabel={rel_perm:.2e}, "
@@ -2853,11 +3063,10 @@ def verify_section_5_bcj(ctx, alg):
         # Direct before-vs-after diagnostic at n=6: old non-equivariant g_raw vs new g_eq under swap(0,1) & swap(1,2)
         if n == 6:
             _, nums_raw, _ = compute_cobar_bcj_numerators(ks, xs1, alg, ctx, use_raw=True)
-            _, nums_eq, _ = compute_cobar_bcj_numerators(ks, xs1, alg, ctx, use_raw=False)
             raw_01 = check_perm_equivariance(ks, xs1, nums_raw, [(1, 0, 2, 3, 4)], alg, ctx, use_raw=True)
             raw_12 = check_perm_equivariance(ks, xs1, nums_raw, [(0, 2, 1, 3, 4)], alg, ctx, use_raw=True)
-            eq_01 = check_perm_equivariance(ks, xs1, nums_eq, [(1, 0, 2, 3, 4)], alg, ctx, use_raw=False)
-            eq_12 = check_perm_equivariance(ks, xs1, nums_eq, [(0, 2, 1, 3, 4)], alg, ctx, use_raw=False)
+            eq_01 = last_perm_errs[(1, 0, 2, 3, 4)]
+            eq_12 = last_perm_errs[(0, 2, 1, 3, 4)]
             assert raw_01 > 1e-2 and raw_12 > 1e-2 and eq_01 < 1e-13 and eq_12 < 1e-13
             print(f"    Before/after g_raw -> g_eq relabelling on {h_g}: "
                   f"swap(0,1) {raw_01:.2e} -> {eq_01:.2e}, swap(1,2) {raw_12:.2e} -> {eq_12:.2e}")

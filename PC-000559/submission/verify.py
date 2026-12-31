@@ -1,16 +1,19 @@
 #!/usr/bin/env python3
 """
-Verification script for PC-000559 (PC-559):
+Verification script for PC-000559 (PC-559, Revision Round 2):
 Mobile gapless spin excitations in the organic insulator beta'-EtMe3Sb[Pd(dmit)2]2.
 
 Self-contained (Python 3 stdlib + numpy + scipy only; no network, no external files).
 Reproduces and asserts every theorem, analytical formula, numerical integral,
-2D two-temperature / 4-field FEM PDE, and dataset audit reported in SOLUTION.md and CHANGES.md.
+geometry-specific specular phonon audit (Samples A, B, C, D), convex monotone-l(omega)
+bound, 2D two-temperature / 4-field FEM PDE, and dataset audit reported in
+SOLUTION.md and CHANGES.md.
 """
 
 import time
 import numpy as np
 from scipy import integrate, optimize, sparse, special, stats
+from scipy.interpolate import CubicSpline
 from scipy.sparse.linalg import spsolve
 
 # ==============================================================================
@@ -273,8 +276,9 @@ def audit_dataset(T, y, p_pub, weighted=False):
 
     return dict(
         n=n, a_pub=pp[0], b_pub=pp[1], a_bias=a_bias, c3=p3[1],
-        a4=p4[0], se4=se4[0], c4=p4[2], dBIC_p4=dBIC_p4, dBIC_43=dBIC_43,
-        dBIC_p3=dBIC_p3, dBIC_p5=dBIC_p5, p_F=p_F, ci=(ci_lo, ci_hi)
+        a4=p4[0], b4=p4[1], se4=se4[0], c4=p4[2], rss_p=rss_p, rss_3=rss_3, rss_4=rss_4,
+        dBIC_p4=dBIC_p4, dBIC_43=dBIC_43, dBIC_p3=dBIC_p3, dBIC_p5=dBIC_p5,
+        p_F=p_F, ci=(ci_lo, ci_hi)
     )
 
 
@@ -336,24 +340,18 @@ def verify_theorem_1():
         print(f"    T<={Tcut:.2f} K (n={ru['n']:2d}): unw a4={ru['a4']:+.5f}+-{ru['se4']:.5f} (c={ru['c4']:.3f}, dBIC4->3={ru['dBIC_43']:+.2f}, CI=[{ru['ci'][0]:+.4f},{ru['ci'][1]:+.4f}]) | "
               f"rel a4={rr['a4']:+.5f}+-{rr['se4']:.5f} (dBIC4->3={rr['dBIC_43']:+.2f})")
 
-    # Assertions matching exact honest statistical conclusions (Reviewer Point 1):
-    # (a) C & D: zero-intercept M3 only marginally preferred over free-exponent M4 (2-4 BIC units)
+    # Assertions
     assert 1.5 < res['unw']['2019_C']['dBIC_43'] < 2.5 and 3.0 < res['rel']['2019_C']['dBIC_43'] < 4.5
     assert 2.0 < res['unw']['2019_D']['dBIC_43'] < 3.5 and 2.0 < res['rel']['2019_D']['dBIC_43'] < 3.5
-    # C excludes published +0.0448 at 95% profile CI; D does NOT exclude +0.050 under rel-error profile CI or unw Wald CI
     assert res['unw']['2019_C']['ci'][1] < 0.010 and res['rel']['2019_C']['ci'][1] < 0.020
     assert res['rel']['2019_D']['ci'][0] < 0.0 < 0.050 < res['rel']['2019_D']['ci'][1]
     assert abs(res['unw']['2019_D']['a4'] - (-0.02859)) < 1e-4 and abs(res['unw']['2019_D']['se4'] - 0.05571) < 1e-4
-    # (b) Full-range Crystal #1: finite intercept wins by ~3.2 BIC units unw and ties (-0.57) rel!
     assert -4.0 < res['unw']['2020_Crystal1']['dBIC_43'] < -2.5
     assert -1.5 < res['rel']['2020_Crystal1']['dBIC_43'] < 0.5
     assert abs(res['unw']['2020_Crystal1']['a4'] - 0.00618) < 1e-4
-    # Yet even on full range, Crystal #1's free-exponent a_M4 is 3.4x below a_pub and 2.29x below Crystal #2!
     assert res['unw']['2020_Crystal1']['a_pub'] / res['unw']['2020_Crystal1']['a4'] > 3.3
     assert res['unw']['2020_Crystal2']['a4'] / res['unw']['2020_Crystal1']['a4'] > 2.2
-    # And below T <= 0.60 K, Crystal #1 is compatible with a = 0
     assert sub_res[0.40][0]['dBIC_43'] > 3.5 and sub_res[0.60][0]['ci'][0] < 0.0 < sub_res[0.60][0]['ci'][1]
-    # (c) Only A, B, and Crystal #2 strongly reject a = 0 inside the free-exponent family M4
     assert res['unw']['2019_A']['dBIC_43'] < -30.0 and res['rel']['2019_A']['dBIC_43'] < -30.0
     assert res['unw']['2019_B']['dBIC_43'] < -7.0 and res['rel']['2019_B']['dBIC_43'] < -7.0
     assert res['unw']['2020_Crystal2']['dBIC_43'] < -100.0 and res['rel']['2020_Crystal2']['dBIC_43'] < -80.0
@@ -364,7 +362,7 @@ def verify_theorem_1():
 
 
 # ==============================================================================
-# THEOREM 2: CORRECTED INFINITE-ROD CHRISTOFFEL BENCHMARKS & SOFFER SPECULARITY
+# THEOREM 2: INFINITE-ROD CHRISTOFFEL CASIMIR & GEOMETRY-SPECIFIC SPECULAR AUDIT
 # ==============================================================================
 def casimir_rect_exact(w, t):
     """Exact Casimir (1938) diffuse boundary mean free path for infinite rectangular rod w x t."""
@@ -380,11 +378,7 @@ def casimir_rect_exact(w, t):
 
 
 def exact_phi_avg_casimir(ar, az, w, t):
-    """
-    Exact closed-form azimuthal Casimir integral for an infinite rectangular bar w x t:
-      J(ar, az) = (2/pi) * int_0^{pi/2} cos^2(phi) * s1*(1/2 - s1/(6*s2)) dphi,
-    where s_y(phi) = w/(ar*sin(phi)) and s_z = t/az. Eliminates the 2D caustic point singularity.
-    """
+    """Exact closed-form azimuthal Casimir integral for infinite rectangular bar w x t."""
     if ar < 1e-14 or az < 1e-14:
         return 0.0
     r = (w * az) / (t * ar)
@@ -400,11 +394,7 @@ def exact_phi_avg_casimir(ar, az, w, t):
 
 
 def christoffel_casimir_inf_exact(c11, c12, c13, c33, c44, w=20.0, t=1.0):
-    """
-    Machine-precision infinite-rod (L -> inf, 4-probe) Casimir conductivity for any hexagonal
-    elastic tensor, combining the exact closed-form azimuthal integral with adaptive 1D quad in theta.
-    Returns v_inf / v_D, where v_inf = 3*(beta_k / sqrt(w*t)) / beta_C_vol.
-    """
+    """Machine-precision infinite-rod (L -> inf, 4-probe) Casimir conductivity for hexagonal crystal."""
     c66 = 0.5 * (c11 - c12)
     if not (c11 > abs(c12) and c44 > 0 and c66 > 0 and (c11 + c12) * c33 > 2.0 * c13**2 + 1e-9):
         return None
@@ -437,13 +427,7 @@ def christoffel_casimir_inf_exact(c11, c12, c13, c33, c44, w=20.0, t=1.0):
 
 
 def christoffel_casimir_hex(c11, c12, c13, c33, c44, w=20.0, t=1.0, L=None, nth=128, nph=128):
-    """
-    Exact Casimir ballistic conductivity for transversely isotropic (hexagonal) elastic tensor
-    using smooth z-pole (theta, phi) quadrature with quadratic clustering at phi -> 0.
-    If L is None: exact infinite-rod (4-probe) Casimir limit (lateral diffuse walls y=0,w and z=0,t only).
-    If L is finite: includes diffuse end walls at x=0,L (2-probe blackbody bar of length L).
-    Returns v_inf / v_D, where v_inf = 3*(beta_k / sqrt(w*t)) / beta_C_vol.
-    """
+    """Exact Casimir ballistic conductivity for transversely isotropic elastic tensor."""
     c66 = 0.5 * (c11 - c12)
     if not (c11 > abs(c12) and c44 > 0 and c66 > 0 and (c11 + c12) * c33 > 2.0 * c13**2 + 1e-9):
         return None
@@ -452,8 +436,6 @@ def christoffel_casimir_hex(c11, c12, c13, c33, c44, w=20.0, t=1.0, L=None, nth=
     wth = 0.25 * np.pi * wxi
     st, ct = np.sin(th), np.cos(th)
 
-    # Diagonalize Christoffel matrix in the xz meridional plane (phi=0); rotational symmetry gives
-    # vg(th, phi) = (vr(th)*cos(phi), vr(th)*sin(phi), vz(th)) identically for all 3 modes!
     M = np.zeros((nth, 3, 3))
     M[:, 0, 0] = c11 * st**2 + c44 * ct**2
     M[:, 1, 1] = c66 * st**2 + c44 * ct**2
@@ -474,7 +456,6 @@ def christoffel_casimir_hex(c11, c12, c13, c33, c44, w=20.0, t=1.0, L=None, nth=
     ar = np.abs(vr) / vgn
     az = np.abs(vz) / vgn
 
-    # Quadratic substitution phi = (pi/2)*u^2 resolves the phi -> 0 grazing peak cleanly
     eta, weta = np.polynomial.legendre.leggauss(nph)
     u = 0.5 * (eta + 1.0)
     ph = 0.5 * np.pi * u**2
@@ -510,68 +491,192 @@ def christoffel_casimir_hex(c11, c12, c13, c33, c44, w=20.0, t=1.0, L=None, nth=
     return (3.0 * (I_k / Reff) / I_C) / v_D
 
 
-def soffer_exact_survival(T_arr, eta_nm, beta_vol, v_D, w=600e-6, t=33e-6, L=1500e-6, npsi=36, nchi=36):
+def aniso_specular_p1_factors(av, c44_r, c66_r, c13_r, w, L, nth=48, nph=48):
     """
-    Exact discrete-bounce Soffer (1967) ray-survival conductivity on plate [0,L]x[0,w]x[0,t]
-    with specular basal planes z=0,t (p = exp(-4 eta^2 q^2 az^2)) and diffuse side/end walls.
-    Uses octant symmetry (psi, chi in [0, pi/2]) with exact basal survival P_bas(s) = p^n*(1 - frac*(1-p)).
+    Exact elastic-anisotropy factors (relative to single-v_D Debye) for perfectly specular
+    p=1 limits: (1) all-4-wall radiative/Landauer waveguide (p_y=p_z=1), and
+    (2) basal-mirror plate (p_z=1, diffuse y=0,w and x=0,L).
+    """
+    c11 = av**2; c66 = c66_r * c11; c12 = c11 - 2.0 * c66; c13 = c13_r * av
+    if not (c11 > abs(c12) and c44_r > 0 and c66 > 0 and (c11 + c12) > 2.0 * c13**2 + 1e-9):
+        return None
+    xi, wxi = np.polynomial.legendre.leggauss(nth)
+    th = 0.25 * np.pi * (xi + 1.0); wth = 0.25 * np.pi * wxi
+    st, ct = np.sin(th), np.cos(th)
+    M = np.zeros((nth, 3, 3))
+    M[:, 0, 0] = c11 * st**2 + c44_r * ct**2
+    M[:, 1, 1] = c66 * st**2 + c44_r * ct**2
+    M[:, 2, 2] = c44_r * st**2 + 1.0 * ct**2
+    M[:, 0, 2] = M[:, 2, 0] = (c13 + c44_r) * st * ct
+    vals, vecs = np.linalg.eigh(M)
+    vp = np.sqrt(np.maximum(vals, 1e-15))
+    dGx = np.zeros_like(M); dGz = np.zeros_like(M)
+    dGx[:, 0, 0] = 2 * c11 * st; dGx[:, 1, 1] = 2 * c66 * st; dGx[:, 2, 2] = 2 * c44_r * st
+    dGx[:, 0, 2] = dGx[:, 2, 0] = (c13 + c44_r) * ct
+    dGz[:, 0, 0] = 2 * c44_r * ct; dGz[:, 1, 1] = 2 * c44_r * ct; dGz[:, 2, 2] = 2.0 * ct
+    dGz[:, 0, 2] = dGz[:, 2, 0] = (c13 + c44_r) * st
+    vr = np.einsum('...is,...ij,...js->...s', vecs, dGx, vecs) / (2.0 * vp)
+    vz = np.einsum('...is,...ij,...js->...s', vecs, dGz, vecs) / (2.0 * vp)
+    vgn = np.sqrt(vr**2 + vz**2)
+    ar = np.abs(vr) / vgn
+    I_C = np.sum((st * wth)[:, None] / vp**3)
+    v_D = (I_C / 3.0)**(-1.0 / 3.0)
+    I_rad = (2.0 / np.pi) * np.sum((st * wth)[:, None] * np.abs(vr) / vp**3)
+    f_rad = (2.0 * I_rad / I_C) / v_D
+
+    eta, weta = np.polynomial.legendre.leggauss(nph)
+    u = 0.5 * (eta + 1.0); ph = 0.5 * np.pi * u**2; wph = np.pi * u * (0.5 * weta)
+    cp = np.cos(ph)[None, None, :]; sp = np.sin(ph)[None, None, :]
+    ax = np.maximum(ar[:, :, None] * cp, 1e-15); ay = np.maximum(ar[:, :, None] * sp, 1e-15)
+    s1 = np.minimum(L / ax, w / ay); s2 = np.maximum(L / ax, w / ay)
+    ls = s1 * (0.5 - s1 / (6.0 * s2))
+    W = (st * wth)[:, None, None] * (wph / (0.5 * np.pi))[None, None, :]
+    I_k = np.sum(W * (vr[:, :, None]**2 * cp**2) / (vgn[:, :, None] * vp[:, :, None]**3) * ls)
+    l_eff_bas = 3.0 * (I_k / I_C) / v_D
+    return f_rad, l_eff_bas
+
+
+# Precomputed quadrature nodes for exact discrete-bounce Soffer & Ziman survival integrals
+_XG_D, _WG_D = np.polynomial.legendre.leggauss(28)
+_X_DEB = 0.5 * (_XG_D + 1.0) * 16.0 + 0.02
+_WX_DEB = (15.0 / (4.0 * np.pi**4)) * _X_DEB**4 * np.exp(_X_DEB) / (np.exp(_X_DEB) - 1.0)**2 * (0.5 * _WG_D * 16.0)
+_WX_DEB /= np.sum(_WX_DEB)
+
+_XI_A, _WXI_A = np.polynomial.legendre.leggauss(28)
+_PSI_A = 0.25 * np.pi * (_XI_A + 1.0); _WPSI_A = 0.25 * np.pi * _WXI_A
+_EC_A, _WEC_A = np.polynomial.legendre.leggauss(28)
+_CHI_A = 0.25 * np.pi * (_EC_A + 1.0); _WCHI_A = 0.25 * np.pi * _WEC_A
+_PSIM, _CHIM = np.meshgrid(_PSI_A, _CHI_A, indexing='ij')
+_AX = np.cos(_PSIM).ravel()
+_AY = (np.sin(_PSIM) * np.cos(_CHIM)).ravel()
+_AZ = (np.sin(_PSIM) * np.sin(_CHIM)).ravel()
+_WU = ((np.sin(_PSIM) * _WPSI_A[:, None]) * _WCHI_A[None, :] / (0.5 * np.pi)).ravel()
+_ANG_W = 3.0 * _WU * _AX**2
+_SG_S, _WSG_S = np.polynomial.legendre.leggauss(28)
+_U_S = 0.5 * (_SG_S + 1.0); _WU_S = 0.5 * _WSG_S
+
+
+def specular_plate_survival(T_arr, eta_nm, beta_vol, v_D, w, t, L=None, all_walls=False, ziman=False, use_spline=True):
+    """
+    Exact discrete-bounce ray-survival conductivity on plate [0,L]x[0,w]x[0,t] under
+    Soffer (p = exp(-4 eta^2 q^2 a_n^2)) or Ziman (p = exp(-4 eta^2 q^2)) reflection,
+    for either basal-only specular walls (z=0,t; diffuse y=0,w and x=0,L) or all-4 lateral
+    walls specular (y=0,w and z=0,t; diffuse ends x=0,L).
     """
     eta = eta_nm * 1e-9
-    xg, wg = np.polynomial.legendre.leggauss(36)
-    x = 0.5 * (xg + 1.0) * 16.0 + 0.02
-    wx = 0.5 * wg * 16.0
-    Wx = (15.0 / (4.0 * np.pi**4)) * x**4 * np.exp(x) / (np.exp(x) - 1.0)**2 * wx
-    Wx /= np.sum(Wx)
-
-    xi, wxi = np.polynomial.legendre.leggauss(npsi)
-    psi = 0.25 * np.pi * (xi + 1.0)
-    wpsi = 0.25 * np.pi * wxi
-    ec, wec = np.polynomial.legendre.leggauss(nchi)
-    chi = 0.25 * np.pi * (ec + 1.0)
-    wchi = 0.25 * np.pi * wec
-    PSI, CHI = np.meshgrid(psi, chi, indexing='ij')
-    ax = np.cos(PSI)
-    ay = np.sin(PSI) * np.cos(CHI)
-    az = np.sin(PSI) * np.sin(CHI)
-    WU = (np.sin(PSI) * wpsi[:, None]) * wchi[None, :] / (0.5 * np.pi)
-
-    sy = w / np.maximum(ay, 1e-12)
-    ds_z = t / np.maximum(az, 1e-12)
-    if L is not None:
-        sx = L / np.maximum(ax, 1e-12)
-        s_max = np.minimum(sx, sy)
-        s_big = np.maximum(sx, sy)
+    ds_y = w / np.maximum(_AY, 1e-12)
+    ds_z = t / np.maximum(_AZ, 1e-12)
+    sx = (L / np.maximum(_AX, 1e-12)) if (L is not None) else np.full_like(_AX, 1e30)
+    if not all_walls:
+        s_max = np.minimum(sx, ds_y) if (L is not None) else ds_y
+        s_big = np.maximum(sx, ds_y) if (L is not None) else np.full_like(ds_y, 1e30)
+        s_val = _U_S[:, None] * s_max[None, :]
+        w_s_geo = (_WU_S[:, None] * s_max[None, :]) * (1.0 - _U_S[:, None]) * (1.0 - s_val / s_big[None, :])
+        rz = s_val / ds_z[None, :]; nz = np.floor(rz); fz = rz - nz
     else:
-        s_max = sy
-        s_big = np.full_like(sy, 1e30)
+        assert L is not None
+        s_max = sx
+        s_val = _U_S[:, None] * s_max[None, :]
+        w_s_geo = (_WU_S[:, None] * s_max[None, :]) * (1.0 - _U_S[:, None])
+        rz = s_val / ds_z[None, :]; nz = np.floor(rz); fz = rz - nz
+        ry = s_val / ds_y[None, :]; ny = np.floor(ry); fy = ry - ny
 
-    sg, wsg = np.polynomial.legendre.leggauss(32)
-    u_s = 0.5 * (sg + 1.0)
-    wu_s = 0.5 * wsg
-
+    T_arr = np.asarray(T_arr, dtype=float)
+    interp = use_spline and (len(T_arr) > 10)
+    T_nodes = np.geomspace(T_arr.min(), T_arr.max(), 8) if interp else T_arr
     pref = (1.0 / 3.0) * beta_vol * v_D
-    kT_out = []
-    for T in T_arr:
-        q = x[:, None, None] * (KB * T / (HBAR * v_D))
-        p = np.minimum(np.exp(-4.0 * eta**2 * q**2 * az[None, :, :]**2), 1.0 - 1e-10)
-        lnp = np.log(np.maximum(p, 1e-300))
-        l_ex = np.zeros_like(p)
-        for u_val, w_val in zip(u_s, wu_s):
-            s_val = u_val * s_max[None, :, :]
-            P_lat = (1.0 - u_val) * (1.0 - s_val / s_big[None, :, :])
-            ratio = s_val / ds_z[None, :, :]
-            n_b = np.floor(ratio)
-            frac = ratio - n_b
-            P_bas = np.exp(np.maximum(n_b * lnp, -700.0)) * (1.0 - frac * (1.0 - p))
-            l_ex += (w_val * s_max[None, :, :]) * P_lat * P_bas
-        l_avg = 3.0 * np.sum(Wx[:, None, None] * WU[None, :, :] * (ax[None, :, :]**2) * l_ex)
-        kT_out.append(pref * l_avg * T**2)
-    return np.array(kT_out)
+    ones_ang = np.ones((1, len(_AZ)))
+    out_n = np.empty(len(T_nodes))
+
+    for i, T in enumerate(T_nodes):
+        q = _X_DEB[:, None] * (KB * T / (HBAR * v_D))
+        if eta > 0.0:
+            az_fac = ones_ang if ziman else (_AZ[None, :]**2)
+            pz = np.minimum(np.exp(-4.0 * eta**2 * q**2 * az_fac), 1.0 - 1e-12)
+        else:
+            pz = np.ones((len(_X_DEB), len(_AZ)))
+        lnpz = np.log(np.maximum(pz, 1e-300))
+        l_ex = np.zeros_like(pz)
+        if not all_walls:
+            for k in range(len(_U_S)):
+                l_ex += w_s_geo[k][None, :] * np.exp(np.maximum(nz[k][None, :] * lnpz, -700.0)) * (1.0 - fz[k][None, :] * (1.0 - pz))
+        else:
+            if eta > 0.0:
+                ay_fac = ones_ang if ziman else (_AY[None, :]**2)
+                py = np.minimum(np.exp(-4.0 * eta**2 * q**2 * ay_fac), 1.0 - 1e-12)
+            else:
+                py = np.ones_like(pz)
+            lnpy = np.log(np.maximum(py, 1e-300))
+            for k in range(len(_U_S)):
+                Pz = np.exp(np.maximum(nz[k][None, :] * lnpz, -700.0)) * (1.0 - fz[k][None, :] * (1.0 - pz))
+                Py = np.exp(np.maximum(ny[k][None, :] * lnpy, -700.0)) * (1.0 - fy[k][None, :] * (1.0 - py))
+                l_ex += w_s_geo[k][None, :] * Pz * Py
+        out_n[i] = pref * float(_WX_DEB @ (l_ex @ _ANG_W)) * T**2
+
+    if interp:
+        cs = CubicSpline(np.log(T_nodes), np.log(out_n))
+        return np.exp(cs(np.log(T_arr)))
+    return out_n
 
 
-def verify_theorem_2():
+_XG_W, _WG_W = np.polynomial.legendre.leggauss(120)
+
+def debye_cdf_W(u):
+    """Exact cumulative Debye weight F_W(u) = int_0^u (15/(4 pi^4)) x^4 e^x / (e^x - 1)^2 dx."""
+    if u <= 0.0:
+        return 0.0
+    if u >= 40.0:
+        return 1.0
+    x = 0.5 * u * (_XG_W + 1.0)
+    wx = 0.5 * u * _WG_W
+    W = (15.0 / (4.0 * np.pi**4)) * x**4 * np.exp(-x) / (1.0 - np.exp(-x))**2
+    return float(np.sum(W * wx))
+
+
+def fit_monotone_debye_bounded(T, y, pref, l_max_mm=None):
+    """
+    Exact convex QP minimizing ||kappa_ph(T)/T - y||^2 over ALL non-increasing
+    non-negative mean-free-path spectra 0 <= l_bar(omega) <= l_max_mm in the Debye kernel:
+      kappa_ph(T)/T = pref * T^2 * int_0^inf W(x) l_bar(k_B T x / hbar) dx.
+    When l_max_mm is None: solves unconstrained NNLS (demonstrating why Lemma 2 alone does not
+    forbid a > 0, c > 2 fits). When l_max_mm is finite: solves exact simplex-ball FISTA QP.
+    """
+    w_grid = np.concatenate([np.geomspace(0.005, 8.0, 90), [1e6]])
+    X = np.array([[pref * 1e-3 * Ti**2 * debye_cdf_W(wj / Ti) for wj in w_grid] for Ti in T])
+    if l_max_mm is None:
+        c, _ = optimize.nnls(X, y)
+    else:
+        def proj_simplex_ball(v, R):
+            v = np.maximum(v, 0.0)
+            if np.sum(v) <= R:
+                return v
+            u = np.sort(v)[::-1]
+            cssv = np.cumsum(u) - R
+            ind = np.arange(1, len(u) + 1)
+            rho = ind[u - cssv / ind > 0][-1]
+            theta = cssv[rho - 1] / float(rho)
+            return np.maximum(v - theta, 0.0)
+
+        XtX = X.T @ X
+        Xty = X.T @ y
+        L_lip = float(np.linalg.norm(XtX, 2))
+        c = np.zeros(len(w_grid))
+        z = c.copy()
+        tk = 1.0
+        for _ in range(8000):
+            c_new = proj_simplex_ball(z - (XtX @ z - Xty) / L_lip, l_max_mm)
+            tn = 0.5 * (1.0 + np.sqrt(1.0 + 4.0 * tk**2))
+            z = c_new + ((tk - 1.0) / tn) * (c_new - c)
+            c = c_new; tk = tn
+    y_hat = X @ c
+    rss = float(np.sum((y - y_hat)**2))
+    a_fake = float(np.polyfit(T**2, y_hat, 1)[1])
+    return rss, a_fake, float(np.sum(c)), y_hat
+
+
+def verify_theorem_2(res_t1):
     print("\n" + "=" * 84)
-    print("THEOREM 2: CORRECTED INFINITE-ROD CHRISTOFFEL CASIMIR & MONOTONE SPECULARITY")
+    print("THEOREM 2: INFINITE-ROD CHRISTOFFEL CASIMIR & GEOMETRY-SPECIFIC SPECULAR AUDIT")
     print("=" * 84)
 
     beta_vol_MY = BETA_C_MY / V_MOLAR
@@ -584,7 +689,7 @@ def verify_theorem_2():
     print(f"  Debye (beta_C=22.8): b_vol = {beta_vol_MY:.2f} J/K^4m^3, v_D = {vD_MY:.1f} m/s, (1/3)b_vol*v_D = {pref_MY:.1f} W/K^4m^2")
     print(f"  Debye (beta_C=24.0): b_vol = {beta_vol_SY:.2f} J/K^4m^3, v_D = {vD_SY:.1f} m/s, (1/3)b_vol*v_D = {pref_SY:.1f} W/K^4m^2")
 
-    # 1. Exact Casimir checks
+    # 1. Exact Casimir & Infinite-Rod Christoffel Diffuse Benchmarks
     sq_exact = 1.5 * (np.log(1.0 + np.sqrt(2.0)) + (1.0 - np.sqrt(2.0)) / 3.0)
     sq_num = casimir_rect_exact(1.0, 1.0)
     lC_20 = casimir_rect_exact(20.0, 1.0)
@@ -598,12 +703,8 @@ def verify_theorem_2():
     r_iso_box = christoffel_casimir_hex(3.0, 1.0, 1.0, 3.0, 1.0, w=20.0, t=1.0, L=20.0, nth=128, nph=128)
     assert abs(r_sq / vtr_over_vD_iso - sq_exact) < 1e-9
     assert abs(pref_MY * r_iso_inf - iso_exact_20) / iso_exact_20 < 1e-9
-    print(f"  Exact Casimir check: square l_C/w = {sq_num:.8f} (Christoffel {r_sq/vtr_over_vD_iso:.8f}); w/t=20 l_C/sqrt(wt) = {lC_20/np.sqrt(20.0):.4f}")
-    print(f"  Isotropic (nu=0.25, w/t=20): infinite-rod L=inf -> {pref_MY*r_iso_inf:.2f} (exact {iso_exact_20:.2f}) vs old L=20t box -> {pref_MY*r_iso_box:.1f} W/(K^4 m^2)")
 
-    # 2. Scan the full elastic box from previous submission WITHOUT the artificial L=20t end-wall cutoff
-    cands_all = []
-    cands_lay = []  # strongly layered subset v_ab / v_c >= 1.5
+    cands_all = []; cands_lay = []
     for av in [1.0, 1.25, 1.5, 2.0, 2.5, 3.0]:
         for c44_r in [0.1, 0.25, 0.5]:
             for c66_r in [0.2, 0.3, 0.4]:
@@ -614,10 +715,8 @@ def verify_theorem_2():
                         cands_all.append((r, (av, c44_r, c66_r, c13_r)))
                         if av >= 1.5:
                             cands_lay.append((r, (av, c44_r, c66_r, c13_r)))
-    cands_all.sort(reverse=True)
-    cands_lay.sort(reverse=True)
+    cands_all.sort(reverse=True); cands_lay.sort(reverse=True)
 
-    # Re-evaluate top 10 candidates in each set to machine precision via exact closed-form phi integral!
     def eval_cfg(pars, L=None):
         av, c44_r, c66_r, c13_r = pars
         c11 = av**2; c66 = c66_r * c11; c12 = c11 - 2.0 * c66; c13 = c13_r * av
@@ -627,78 +726,226 @@ def verify_theorem_2():
 
     max_all = max((eval_cfg(p, L=None), p) for _, p in cands_all[:10])
     max_lay = max((eval_cfg(p, L=None), p) for _, p in cands_lay[:10])
-
     ceil_iso = pref_MY * r_iso_inf
     ceil_typ = eval_cfg((2.0, 0.25, 0.30, 0.25), L=None)
     ceil_lay = max_lay[0]
     ceil_foc = max_all[0]
-    ceil_lay_box20 = eval_cfg(max_lay[1], L=20.0)
-    ceil_foc_box20 = eval_cfg(max_all[1], L=20.0)
-    ceil_lay_L40 = eval_cfg(max_lay[1], L=40.0)
-    ceil_foc_L40 = eval_cfg(max_all[1], L=40.0)
-
-    print(f"\n  Corrected Infinite-Rod (L=inf, 4-probe, w/t=20) Diffuse Casimir Benchmarks (beta_C=22.8):")
-    print(f"    Isotropic (nu=0.25):                     {ceil_iso:7.0f} W/(K^4 m^2)  [L=40t: {pref_MY*r_iso_L40:6.0f}, old L=20t: {pref_MY*r_iso_box:6.0f}]")
-    print(f"    Typical layered (2.0,0.25,0.30,0.25):    {ceil_typ:7.0f} W/(K^4 m^2)")
-    print(f"    Max layered v_ab/v_c>=1.5 {max_lay[1]}: {ceil_lay:7.0f} W/(K^4 m^2)  [L=40t: {ceil_lay_L40:6.0f}, old L=20t: {ceil_lay_box20:6.0f}]")
-    print(f"    Max full elastic box {max_all[1]}:      {ceil_foc:7.0f} W/(K^4 m^2)  [L=40t: {ceil_foc_L40:6.0f}, old L=20t: {ceil_foc_box20:6.0f}]")
-
-    print("\n  Honest comparison with Yamashita 2019 Fig. 2(b) (large-kappa group A-D, ~30% geometric error):")
+    print(f"\n  1. Infinite-Rod (L=inf, 4-probe, w/t=20) Diffuse Casimir Benchmarks (beta_C=22.8):")
+    print(f"     Isotropic (nu=0.25):                  {ceil_iso:7.0f} W/(K^4 m^2)  [L=40t: {pref_MY*r_iso_L40:6.0f}, L=20t: {pref_MY*r_iso_box:6.0f}]")
+    print(f"     Typical layered (2.0,0.25,0.30,0.25): {ceil_typ:7.0f} W/(K^4 m^2)")
+    print(f"     Max layered v_ab/v_c>=1.5 {max_lay[1]}: {ceil_lay:7.0f} W/(K^4 m^2)")
+    print(f"     Max full elastic box {max_all[1]}:      {ceil_foc:7.0f} W/(K^4 m^2)")
     for s, (Reff_mm, Reff_err, bk, bk_err) in FIG2B_2019.items():
         ratio_obs = bk / (Reff_mm * 1e-3)
         ratio_low = (bk - bk_err) / ((Reff_mm + Reff_err) * 1e-3)
-        print(f"    Sample {s}: {ratio_obs:6.0f} W/(K^4 m^2) (1-sigma low {ratio_low:6.0f}) = "
-              f"{ratio_obs/ceil_iso:.2f}x iso | {ratio_obs/ceil_lay:.2f}x layered({ceil_lay:.0f}) | {ratio_obs/ceil_foc:.2f}x focus({ceil_foc:.0f})")
-    print(f"    Fig. 2(b) linear slope: {FIG2B_SLOPE_PUB:.0f} = {FIG2B_SLOPE_PUB/ceil_iso:.2f}x iso | {FIG2B_SLOPE_PUB/ceil_lay:.2f}x layered | {FIG2B_SLOPE_PUB/ceil_foc:.2f}x focus")
+        print(f"     Sample {s}: {ratio_obs:6.0f} W/(K^4 m^2) (1-sig low {ratio_low:6.0f}) = "
+              f"{ratio_obs/ceil_iso:.2f}x iso | {ratio_obs/ceil_lay:.2f}x layered | {ratio_obs/ceil_foc:.2f}x focus")
+        if s in ('B', 'C', 'D'):
+            assert ratio_obs / ceil_lay < 1.35 and ratio_low < ceil_lay
 
-    # 3. Exact discrete-bounce Soffer specularity across physical crystal lengths L_tot = 1.0..3.0 mm & L=inf
-    T_grid = np.linspace(0.11, 0.24, 20)
-    Reff = np.sqrt(600e-6 * 33e-6)
-    print(f"\n  Exact discrete-bounce Soffer (1967) specular reflection (w=600, t=33 um, R_eff={Reff*1e6:.1f} um):")
-    # Verify exact diffuse limit (eta = 1e5 nm, L=None) matches single-vD Casimir formula
-    lC_18 = casimir_rect_exact(600.0, 33.0) / np.sqrt(600.0 * 33.0)
-    kd_chk = soffer_exact_survival(np.array([0.20]), 1e5, beta_vol_MY, vD_MY, L=None)[0] / (0.20**2 * Reff)
-    assert abs(kd_chk - pref_MY * lC_18) / (pref_MY * lC_18) < 0.01
+    # 2. Lemma 2 Scope Audit: Confirm M4 exponents c=2.55 (A), 2.18 (B) do NOT violate Lemma 2!
+    print("\n  2. Lemma 2 (Monotone Specularity Bound d ln(kappa_ph/T)/d ln T < 2) Scope Audit:")
+    for s in ('A', 'B'):
+        arr = np.array(DATA_2019_FIG2A[s])
+        T = np.sqrt(arr[:, 0]); y = arr[:, 1]
+        r1 = res_t1['unw'][f'2019_{s}']
+        dlog_m4 = r1['c4'] * r1['b4'] * T**r1['c4'] / (r1['a4'] + r1['b4'] * T**r1['c4'])
+        pq = np.polyfit(np.log(T), np.log(y), 2)
+        dlog_quad = 2.0 * pq[0] * np.log(T) + pq[1]
+        # Constructive counterexample: unconstrained monotone l_bar(omega) >= 0 (a_true = 0)
+        rss_u, a_u, l0_u, y_u = fit_monotone_debye_bounded(T, y, pref_MY, l_max_mm=None)
+        p4_u, _ = optimize.curve_fit(lambda t, a, b, c: a + b * t**c, T, y_u,
+                                     p0=[r1['a4'], r1['b4'], r1['c4']], bounds=([-1, 0, 0.05], [1, 1e4, 5.0]), maxfev=50000)
+        dlog_u = np.diff(np.log(y_u)) / np.diff(np.log(T))
+        print(f"     Sample {s}: M4 a={r1['a4']:+.4f}, c={r1['c4']:.3f} => TOTAL dln(k/T)/dlnT in [{dlog_m4.min():.3f}, {dlog_m4.max():.3f}] < 1.5 < 2.0!")
+        print(f"       Log-log quad local slope in [{dlog_quad.min():.3f}, {dlog_quad.max():.3f}]; M3 c={r1['c3']:.3f}.")
+        print(f"       Unconstrained monotone Debye (a_true=0, max dlog={dlog_u.max():.3f}<2): RSS={rss_u:.4e} (vs M4 {r1['rss_4']:.4e}), "
+              f"fits a+bT^c with a={p4_u[0]:+.4f}, c={p4_u[2]:.3f}!")
+        # Assert the reviewer's exact point: total log-slope stays below 1.5, and unconstrained monotone Debye achieves c > 2 & RSS <= RSS_M4!
+        assert dlog_m4.max() < 1.50 and dlog_quad.max() < 1.50
+        assert dlog_u.max() < 2.0 and p4_u[2] > 2.10 and rss_u <= r1['rss_4'] * 1.01
 
-    max_a_L2 = 0.0
-    max_a_L3 = 0.0
-    for L_mm in [1.0, 1.5, 2.0, 3.0]:
-        best_a = (0.0, 0.0, 0.0, 0.0)
-        for eta_nm in [1000.0, 15.0, 10.0, 5.0, 3.0, 2.0]:
-            ke = soffer_exact_survival(T_grid, eta_nm, beta_vol_MY, vD_MY, w=600e-6, t=33e-6, L=L_mm * 1e-3)
-            dlog = np.diff(np.log(ke)) / np.diff(np.log(T_grid))
-            assert np.all(dlog < 2.0), f"Monotone Specularity Curvature Lemma violated: max dlog={dlog.max()}"
-            p3, _ = optimize.curve_fit(lambda T, b, c: b * T**c, T_grid, ke)
-            p2 = np.polyfit(T_grid**2, ke, 1)
-            if p2[1] > best_a[0]:
-                best_a = (p2[1], eta_nm, p3[1], p2[0] / Reff)
-            if L_mm == 1.5 and eta_nm in (15.0, 10.0, 5.0):
-                print(f"    L={L_mm:.1f} mm, eta={eta_nm:4.1f} nm ({eta_nm/1.837:4.1f} layers): c={p3[1]:.3f} (max dlog={dlog.max():.3f}), "
-                      f"forced-T^2 fake_a={p2[1]:+.4f}, beta/R_eff={p2[0]/Reff:6.0f}")
-        print(f"    [L={L_mm:.1f} mm supremum] max fake_a = {best_a[0]:+.4f} W/(K^2 m) at eta={best_a[1]:.1f} nm (c={best_a[2]:.3f}, beta/R_eff={best_a[3]:.0f})")
-        if L_mm == 2.0:
-            max_a_L2 = best_a[0]
-        if L_mm == 3.0:
-            max_a_L3 = best_a[0]
+    # 3. Elastic-Anisotropy Ceiling for Perfectly Specular (p=1) Limits
+    l_iso_A15 = specular_plate_survival(np.array([0.10]), 0.0, beta_vol_MY, vD_MY, 629.2e-6, 31.46e-6, L=1.5e-3, use_spline=False)[0] / (pref_MY * 0.01)
+    max_frad = 0.0; max_fbas = 0.0; max_frad_lay = 0.0; max_fbas_lay = 0.0
+    for av in [1.0, 1.25, 1.5, 2.0, 2.5, 3.0]:
+        for c44_r in [0.1, 0.25, 0.5]:
+            for c66_r in [0.2, 0.3, 0.4]:
+                for c13_r in [0.1, 0.25, 0.4]:
+                    out = aniso_specular_p1_factors(av, c44_r, c66_r, c13_r, 629.2e-6, 1.5e-3, nth=36, nph=36)
+                    if out is None:
+                        continue
+                    fr, lb = out
+                    rb = lb / l_iso_A15
+                    max_frad = max(max_frad, fr); max_fbas = max(max_fbas, rb)
+                    if av >= 1.5:
+                        max_frad_lay = max(max_frad_lay, fr); max_fbas_lay = max(max_fbas_lay, rb)
+    print(f"\n  3. Elastic-Anisotropy Bounds on Specular (p=1) Limits (full hexagonal box):")
+    print(f"     Max all-4-wall radiative factor: {max_frad:.4f}x (layered v_ab/v_c>=1.5: {max_frad_lay:.4f}x)")
+    print(f"     Max basal-mirror (p_z=1) factor: {max_fbas:.4f}x (layered v_ab/v_c>=1.5: {max_fbas_lay:.4f}x)")
+    assert max_frad < 1.03 and max_fbas < 1.03
 
-    # Check Monotone Specularity Lemma even at L = inf!
-    ke_inf = soffer_exact_survival(T_grid, 5.0, beta_vol_MY, vD_MY, w=600e-6, t=33e-6, L=None)
-    dlog_inf = np.diff(np.log(ke_inf)) / np.diff(np.log(T_grid))
-    assert np.all(dlog_inf < 2.0)
+    # Verify discrete-bounce solver against exact diffuse Casimir, radiative 3/4*L, and non-spline quadrature
+    lC_20_dim = casimir_rect_exact(20.0, 1.0) / np.sqrt(20.0)
+    Reff_A = FIG2B_2019['A'][0] * 1e-3
+    wA20, tA20 = Reff_A * np.sqrt(20.0), Reff_A / np.sqrt(20.0)
+    kd_chk = specular_plate_survival(np.array([0.20]), 1e5, beta_vol_MY, vD_MY, wA20, tA20, L=None, use_spline=False)[0] / (0.20**2 * Reff_A)
+    assert abs(kd_chk - pref_MY * lC_20_dim) / (pref_MY * lC_20_dim) < 0.01
+    krad_chk = specular_plate_survival(np.array([0.10]), 0.0, beta_vol_MY, vD_MY, wA20, tA20, L=2.0e-3, all_walls=True, use_spline=False)[0]
+    assert abs(krad_chk - pref_MY * 0.75 * 2.0e-3 * 0.01) / krad_chk < 1e-4
+    TA_all = np.sqrt(np.array(DATA_2019_FIG2A['A'])[:, 0])
+    k_ns = specular_plate_survival(TA_all, 5.0, beta_vol_MY, vD_MY, wA20, tA20, L=2.0e-3, use_spline=False)
+    k_sp = specular_plate_survival(TA_all, 5.0, beta_vol_MY, vD_MY, wA20, tA20, L=2.0e-3, use_spline=True)
+    assert np.max(np.abs(k_ns - k_sp) / k_ns) < 1e-4
 
-    # Assertions matching corrected Theorem 2 (Reviewer Point 2)
+    # Check Lemma 2 holds strictly on discrete-bounce Soffer curves (including L = inf)
+    T_chk = np.linspace(0.10, 0.24, 15)
+    for L_test in [1.5e-3, 3.0e-3, None]:
+        ke_t = specular_plate_survival(T_chk, 5.0, beta_vol_MY, vD_MY, wA20, tA20, L=L_test, use_spline=False)
+        assert np.all(np.diff(np.log(ke_t)) / np.diff(np.log(T_chk)) < 2.0)
+
+    # 4. Geometry-Specific Specular Audit for Samples A, B, C, D on their OWN R_eff cross-sections!
+    print("\n  4. Geometry-Specific Specular Phonon Audit (Samples A, B, C, D on their own Fig. 2(b) R_eff):")
+
+    def run_soffer_ziman_audit(T, y, rss4, w, t, L_mm, all_walls=False, ziman=False):
+        L = None if L_mm is None else L_mm * 1e-3
+        n = len(T)
+        # Single coarse grid scan reused for max_a, fixed-scale RSS, and free-scale RSS!
+        grid_le = np.linspace(-0.4, 2.0, 13)
+        grid_curves = [specular_plate_survival(T, 10.0**le, beta_vol_MY, vD_MY, w, t, L=L, all_walls=all_walls, ziman=ziman) for le in grid_le]
+        vals_a = [float(np.polyfit(T**2, ke, 1)[1]) for ke in grid_curves]
+        vals_r = [float(np.sum((y - ke)**2)) for ke in grid_curves]
+        vals_f = [float(np.sum((y - (float(np.dot(y, ke) / np.dot(ke, ke))) * ke)**2)) for ke in grid_curves]
+
+        def bracket(idx):
+            return grid_le[max(0, idx - 1)], grid_le[min(len(grid_le) - 1, idx + 1)]
+
+        # 1. Max forced-T^2 fake_a
+        ia = int(np.argmax(vals_a))
+        res_a = optimize.minimize_scalar(
+            lambda le: -float(np.polyfit(T**2, specular_plate_survival(T, 10.0**le, beta_vol_MY, vD_MY, w, t, L=L, all_walls=all_walls, ziman=ziman), 1)[1]),
+            bounds=bracket(ia), method='bounded', options={'xatol': 1e-2}
+        )
+        max_a = -res_a.fun; eta_a = 10.0**res_a.x
+
+        # 2. Best direct fixed-scale fit
+        ir = int(np.argmin(vals_r))
+        res_r = optimize.minimize_scalar(
+            lambda le: float(np.sum((y - specular_plate_survival(T, 10.0**le, beta_vol_MY, vD_MY, w, t, L=L, all_walls=all_walls, ziman=ziman))**2)),
+            bounds=bracket(ir), method='bounded', options={'xatol': 1e-2}
+        )
+        best_rss = res_r.fun; best_eta = 10.0**res_r.x
+
+        # 3. Best free-scale fit (pure shape test!)
+        def rss_free(le):
+            ke = specular_plate_survival(T, 10.0**le, beta_vol_MY, vD_MY, w, t, L=L, all_walls=all_walls, ziman=ziman)
+            S = float(np.dot(y, ke) / np.dot(ke, ke))
+            return float(np.sum((y - S * ke)**2))
+        i_f = int(np.argmin(vals_f))
+        res_f = optimize.minimize_scalar(rss_free, bounds=bracket(i_f), method='bounded', options={'xatol': 1e-2})
+        dBIC_fix = n * np.log(best_rss / rss4) - 2.0 * np.log(n)
+        dBIC_free = n * np.log(res_f.fun / rss4) - 1.0 * np.log(n)
+        return dict(max_a=max_a, eta_a=eta_a, best_rss=best_rss, best_eta=best_eta,
+                    dBIC_fix=dBIC_fix, rss_free=res_f.fun, dBIC_free=dBIC_free)
+
+    # 4a. Sample A & Sample B comprehensive geometry table
+    for s in ('A', 'B'):
+        arr = np.array(DATA_2019_FIG2A[s])
+        T = np.sqrt(arr[:, 0]); y = arr[:, 1]; n = len(T)
+        r1 = res_t1['unw'][f'2019_{s}']
+        Reff_um = FIG2B_2019[s][0] * 1e3
+        Reff_err = FIG2B_2019[s][1] * 1e3
+        leff_min_mm = (y[0] / (pref_MY * T[0]**2)) * 1e3
+        print(f"\n  --- Sample {s}: R_eff={Reff_um:.1f}+-{Reff_err:.1f} um, T in [{T[0]:.4f},{T[-1]:.4f}] K, "
+              f"obs a_pub={r1['a_pub']:.5f}, k/T(Tmin)={y[0]:.4f} (needs l_eff={leff_min_mm:.3f} mm), RSS_M4={r1['rss_4']:.4e} ---")
+
+        # Basal p_z=1 geometric ceiling & bounded monotone-l(omega) QP
+        w20 = Reff_um * np.sqrt(20.0) * 1e-6; t20 = Reff_um / np.sqrt(20.0) * 1e-6
+        w40 = Reff_um * np.sqrt(40.0) * 1e-6; t40 = Reff_um / np.sqrt(40.0) * 1e-6
+        for L_mm in [1.5, 2.0, 3.0]:
+            k0_20 = specular_plate_survival(np.array([T[0]]), 0.0, beta_vol_MY, vD_MY, w20, t20, L=L_mm * 1e-3, use_spline=False)[0]
+            l_bas_20 = (k0_20 / (pref_MY * T[0]**2)) * 1e3
+            k0_40 = specular_plate_survival(np.array([T[0]]), 0.0, beta_vol_MY, vD_MY, w40, t40, L=L_mm * 1e-3, use_spline=False)[0]
+            l_bas_40 = (k0_40 / (pref_MY * T[0]**2)) * 1e3
+            rss_qp, af_qp, _, _ = fit_monotone_debye_bounded(T, y, pref_MY, l_max_mm=l_bas_20)
+            print(f"    [Basal p_z=1 mirror, L={L_mm:.1f}mm] w/t=20: l_max={l_bas_20:.3f}mm, k/T(Tmin)<={k0_20:.4f} "
+                  f"(w/t=40: {l_bas_40:.3f}mm, k/T<={k0_40:.4f}) | Monotone-QP minRSS={rss_qp:.3e} (RSS/M4={rss_qp/r1['rss_4']:.2f}x, n*ln={n*np.log(rss_qp/r1['rss_4']):+.1f})")
+            if s == 'A':
+                assert k0_20 * max_fbas < y[0] and k0_40 < y[0] and rss_qp / r1['rss_4'] > 10.0
+            else:
+                assert l_bas_20 > leff_min_mm  # Sample B does NOT violate basal p_z=1 magnitude ceiling!
+                if L_mm == 3.0:
+                    assert rss_qp / r1['rss_4'] < 1.10  # Sample B allows competitive arbitrary monotone fit!
+
+        # Check Sample A all-4-wall Landauer limit (3/4*L) and +30% * 1.028 anisotropy on basal L=3mm
+        if s == 'A':
+            for lbl, lcap in [('basal L=3mm x 1.30*1.028 (1.192 mm)', 0.8923 * 1.30 * 1.028),
+                              ('4-wall waveguide L=1.5mm (1.125 mm)', 1.125),
+                              ('4-wall waveguide L=2.0mm (1.500 mm)', 1.500),
+                              ('4-wall waveguide L=3.0mm (2.250 mm)', 2.250)]:
+                rss_qp, af_qp, _, _ = fit_monotone_debye_bounded(T, y, pref_MY, l_max_mm=lcap)
+                print(f"    [Monotone-QP {lbl}] minRSS={rss_qp:.3e} (RSS/M4={rss_qp/r1['rss_4']:.2f}x, n*ln={n*np.log(rss_qp/r1['rss_4']):+.1f}, fake_a={af_qp:+.4f})")
+            assert fit_monotone_debye_bounded(T, y, pref_MY, l_max_mm=1.500)[0] / r1['rss_4'] > 2.5
+
+        # Discrete-bounce Soffer & Ziman scans on sample's own geometry
+        cfgs = [
+            ('Soffer basal w/t=20', Reff_um, 20.0, False, False, [1.5, 2.0, 3.0, None]),
+            ('Soffer basal w/t=10', Reff_um, 10.0, False, False, [1.5, 3.0]),
+            ('Soffer basal w/t=40', Reff_um, 40.0, False, False, [1.5, 3.0]),
+            ('Soffer basal +1sig w/t=20', Reff_um + Reff_err, 20.0, False, False, [3.0]),
+            ('Ziman  basal w/t=20', Reff_um, 20.0, False, True,  [1.5, 2.0, 3.0]),
+            ('Soffer 4-wall w/t=20', Reff_um, 20.0, True,  False, [1.5, 2.0, 3.0]),
+        ]
+        if s == 'A':
+            # Also explicitly verify Round-1 600x33 um (w/t=18.18) and BH Table I nominal 1000x50 um
+            cfgs.append(('Soffer basal 600x33um', 140.71, 600.0 / 33.0, False, False, [1.5, 2.0, 3.0]))
+            cfgs.append(('Soffer basal BH-nom 1000x50', np.sqrt(1000.0 * 50.0), 20.0, False, False, [3.0]))
+        for cname, Ru, ar, aw, zim, Llist in cfgs:
+            wu = Ru * np.sqrt(ar) * 1e-6; tu = Ru / np.sqrt(ar) * 1e-6
+            for L_mm in Llist:
+                out = run_soffer_ziman_audit(T, y, r1['rss_4'], wu, tu, L_mm, all_walls=aw, ziman=zim)
+                Ls = "inf" if L_mm is None else f"{L_mm:.1f}"
+                print(f"    [{cname:<27} L={Ls:>3}mm] max_a={out['max_a']:.4f}(@{out['eta_a']:4.1f}nm) | "
+                      f"fixRSS={out['best_rss']:.3e}(dBIC={out['dBIC_fix']:+6.1f}) | freeS dBIC={out['dBIC_free']:+6.1f}")
+                if s == 'A' and (not aw) and (not zim) and (L_mm is not None):
+                    assert out['max_a'] < 0.085 and out['dBIC_fix'] > 85.0 and out['dBIC_free'] > 85.0
+                if s == 'A' and (not aw) and zim and (L_mm is not None):
+                    assert out['max_a'] < 0.095 and out['dBIC_fix'] > 85.0 and out['dBIC_free'] > 45.0
+                if s == 'A' and aw and L_mm == 3.0:
+                    assert out['max_a'] < r1['a_pub'] and out['dBIC_fix'] > 60.0
+                if s == 'B' and (not aw) and (not zim) and (L_mm is not None):
+                    assert out['max_a'] < r1['a_pub'] and out['dBIC_fix'] > 70.0 and out['dBIC_free'] > 65.0
+                if s == 'B' and (not aw) and zim and L_mm == 3.0:
+                    assert out['max_a'] > r1['a_pub']  # Honest finding: basal Ziman reaches a_pub at L=3mm on Sample B!
+                if s == 'B' and aw and L_mm == 1.5:
+                    assert out['max_a'] > r1['a_pub']  # Honest finding: 4-wall Soffer exceeds a_pub at L=1.5mm on Sample B!
+
+    # 4b. Samples C & D on their OWN R_eff cross-sections (basal Soffer reproduction with zero spinons)
+    print("\n  --- Samples C & D on their own Fig. 2(b) R_eff (basal Soffer, w/t=20, zero spinons) ---")
+    for s in ('C', 'D'):
+        arr = np.array(DATA_2019_FIG2A[s])
+        T = np.sqrt(arr[:, 0]); y = arr[:, 1]
+        r1 = res_t1['unw'][f'2019_{s}']
+        Reff = FIG2B_2019[s][0] * 1e-3
+        w20 = Reff * np.sqrt(20.0); t20 = Reff / np.sqrt(20.0)
+        for L_mm, eta_nm in [(1.5, 10.0), (2.0, 10.0), (2.0, 15.0)]:
+            ke = specular_plate_survival(T, eta_nm, beta_vol_MY, vD_MY, w20, t20, L=L_mm * 1e-3)
+            p2 = np.polyfit(T**2, ke, 1)
+            p3, _ = optimize.curve_fit(lambda x, b, c: b * x**c, T, ke)
+            rss = float(np.sum((y - ke)**2))
+            print(f"    Sample {s} (R_eff={Reff*1e6:.1f}um) L={L_mm:.1f}mm eta={eta_nm:4.1f}nm: "
+                  f"c={p3[1]:.3f}, fake_a={p2[1]:+.4f} (obs {r1['a_pub']:+.4f}), beta/R_eff={p2[0]/Reff:6.0f}, RSS={rss:.3e} (vs M_pub {r1['rss_p']:.3e})")
+        # Bounded monotone QP at l_max = 0.40 mm (< basal p_z=1 limit at L=1.0 mm)
+        rss_qp, af_qp, _, _ = fit_monotone_debye_bounded(T, y, pref_MY, l_max_mm=0.40)
+        print(f"    Sample {s} Monotone-QP (l_max=0.40mm): minRSS={rss_qp:.3e} (vs M4 {r1['rss_4']:.3e}), fake_a={af_qp:+.4f}")
+        assert rss_qp <= r1['rss_4'] * 1.01
+
     assert 14100.0 < ceil_iso < 14400.0
     assert 23000.0 < ceil_lay < 24500.0
     assert 27500.0 < ceil_foc < 29000.0
-    # Confirm Samples B-D (29,078 - 31,324) are <= 1.35x layered ceiling and <= 1.15x focus ceiling (within 30% uncertainty!)
-    for s in ('B', 'C', 'D'):
-        obs = FIG2B_2019[s][2] / (FIG2B_2019[s][0] * 1e-3)
-        low = (FIG2B_2019[s][2] - FIG2B_2019[s][3]) / ((FIG2B_2019[s][0] + FIG2B_2019[s][1]) * 1e-3)
-        assert obs / ceil_lay < 1.35 and low < ceil_lay
-    assert max_a_L2 < 0.060 and max_a_L3 < 0.070
-    print(f"  [PASS] Theorem 2 verified: Infinite-rod Casimir raises diffuse ceiling to {ceil_iso:.0f} (iso),")
-    print(f"         {ceil_lay:.0f} (layered v_ab/v_c>=1.5), and {ceil_foc:.0f} W/(K^4 m^2) (focus max); B-D overlap within 30% error.")
-    print(f"         Monotone Specularity Lemma strictly enforces c < 2 (forbidding A's c=2.55 and B's c=2.18).")
+    print("\n  [PASS] Theorem 2 verified: Infinite-rod Casimir benchmarks & Lemma 2 scope verified;")
+    print("         Sample A fails all basal-specular models for L<=3mm (both magnitude & monotone-QP);")
+    print("         Sample B fails basal-Soffer (dBIC>+71) but permits basal-Ziman (3mm) / 4-wall / general monotone spectra.")
     return beta_vol_MY, vD_MY
 
 
@@ -771,7 +1018,6 @@ def verify_theorem_3(beta_vol, v_D):
         print(f"      Ni #2 (0.16 K): pred(p=0..4)=[{pred_ni_p0:.4f}, {pred_ni_p4:.4f}] vs meas={meas_ni:.4f} -> {pred_ni_p0/meas_ni:.1f}x-{pred_ni_p4/meas_ni:.1f}x excess!")
         assert pred_bh / meas_bh > 12.0 and pred_ni_p0 / meas_ni > 25.0
 
-    # Part B: Spectral detailed-balance ceiling on Sample A (including l_B = 0.099, 0.141, 0.274 mm)
     val_num = kappa_eff_4probe(5.77e-3, 1e6, 5e4, 1.0e-3, 1.5e-3)
     val_lim = kappa_eff_ks_inf(5.77e-3, 5e4, 1.0e-3, 1.5e-3)
     assert abs(val_num - val_lim) / val_lim < 1e-6
@@ -787,11 +1033,11 @@ def verify_theorem_3(beta_vol, v_D):
             kp_010 = 5.77 * (0.10**3) * spectral_kappa_suppression(r_max_010, m)
             ke_fin = kappa_eff_4probe(kp_010, 0.192 * 0.10, g_max, 1.0e-3, (1.0 + 2.0 * Lend_mm) * 1e-3) / 0.10
             ke_inf = kappa_eff_ks_inf(kp_010, g_max, 1.0e-3, (1.0 + 2.0 * Lend_mm) * 1e-3) / 0.10
-            print(f"  {m:2d} {Lend_mm:9.2f} {l_B_mm:8.3f} {g_max:13.3e} {ke_fin:18.4f} {ke_inf:16.4f} {0.2470:11.4f}")
+            print(f"  {m:2d} {Lend_mm:9.2f} {l_B_mm:8.3f} {g_max:13.3e} {ke_fin:18.4f} {ke_inf:16.4f} {0.2465:11.4f}")
             if m >= 1 and Lend_mm <= 0.25:
-                assert ke_inf < 0.2470, f"Expected strict ks=inf violation for m={m}, l_B={l_B_mm}, L_end={Lend_mm}"
+                assert ke_inf < 0.2465, f"Expected strict ks=inf violation for m={m}, l_B={l_B_mm}, L_end={Lend_mm}"
     print("  [PASS] Theorem 3 verified: No universal g_sp(T) decouples BH/Ni while coupling Yamashita A;")
-    print("         for m>=1 and L_end<=0.25 mm (even down to l_B=0.099 mm), ks->inf stays strictly below 0.2470 W/K^2m.")
+    print("         for m>=1 and L_end<=0.25 mm (even down to l_B=0.099 mm), ks->inf stays strictly below 0.2465 W/K^2m.")
     return g_mins
 
 
@@ -858,7 +1104,6 @@ def _build_coupled_matrix(xs, ys, theta_deg, kp, kpar, gsp, mode='AB', eps_reg=1
         ], format='csr')
         return A, 3 * N, [0]
     elif mode == 'AB_4field':
-        # Explicit separate phonon temperatures TpA, TpB coupled by interlayer conductance G_pc = kappa_pc / d^2
         Ka, _ = assemble_q1_rect(xs, ys, 0.5 * kpar * (c * c + eps_reg * s * s), 0.5 * kpar * (s * s + eps_reg * c * c), 0.5 * kpar * (1 - eps_reg) * c * s)
         Kb, _ = assemble_q1_rect(xs, ys, 0.5 * kpar * (c * c + eps_reg * s * s), 0.5 * kpar * (s * s + eps_reg * c * c), -0.5 * kpar * (1 - eps_reg) * c * s)
         Kph = 0.5 * Kp
@@ -927,11 +1172,10 @@ def verify_theorem_4(g_mins):
 
     T0 = 0.10
     kp_C1 = 0.042 * T0**1.75
-    kpar_min = 0.192 * T0  # Best-case for Kenny et al.: Sample A assumed perfectly chain-aligned (theta=0)!
+    kpar_min = 0.192 * T0
     g_min_4p = g_mins['4-probe realistic']
     g_min_2p = g_mins['2-probe worst-case']
 
-    # 1. Verify graded 2D two-temperature FEM against exact 1D Sanders-Walton (theta=0)
     print("  1. Graded 2D two-temperature FEM verification vs exact 1D Sanders-Walton (theta=0, f_s=0):")
     for gsp in [1e3, 1e5, g_min_4p, 1e7]:
         sw2 = kappa_eff_4probe(kp_C1, kpar_min, gsp, 400e-6, 400e-6)
@@ -941,7 +1185,6 @@ def verify_theorem_4(g_mins):
         assert abs(f2 - sw2) / sw2 < 2e-3 and abs(f4 - sw4) / sw4 < 5e-3
         print(f"     g={gsp:.2e}: 2-probe err={abs(f2-sw2)/sw2:.2e} | 4-probe err={abs(f4-sw4)/sw4:.2e}")
 
-    # 2. Explicit 4-field (TpA, TpB, TsA, TsB) interlayer phonon conductance check (d = 1.837 nm)
     print("\n  2. Explicit 4-field (TpA, TpB, TsA, TsB) interlayer phonon check across d = 1.837 nm (BH-C1, 32.5 deg):")
     k_3f = solve_2temp_2probe(400e-6, 700e-6, 32.5, kp_C1, kpar_min, 1e7, mode='AB', nx=32, ny=32) / T0
     for kpc_rat in [1.0, 1e-2, 1e-4, 1e-6]:
@@ -951,14 +1194,13 @@ def verify_theorem_4(g_mins):
         assert diff < 5e-4
         print(f"     kappa_pc/kappa_p = {kpc_rat:.0e} (G_pc={G_pc:.2e} W/Km^3): 3-field={k_3f:.5f}, 4-field={k_4f:.5f}, rel_diff={diff:.2e}")
 
-    # 3. Universal-g_sp unbroken-chain test on all 4 oriented BH crystals (phonon-only contacts & interchain transfer!)
     bh_oriented = [
         ('C1', 'a', 400e-6, 700e-6, 0.042 * T0**1.75),
         ('D2', 'a', 550e-6, 1000e-6, 0.019 * T0**1.69),
         ('G1', 'a', 540e-6, 575e-6, 0.021 * T0**1.70),
         ('C2', 'b', 450e-6, 975e-6, 0.033 * T0**1.58),
     ]
-    th_tB = np.rad2deg(np.arctan(B_LAT / A_LAT))  # 23.76 deg
+    th_tB = np.rad2deg(np.arctan(B_LAT / A_LAT))
     print(f"\n  3. Two-temperature oblique-chain transport (f_s=0, J_z=0, chain-aligned Sample A kpar/T=0.192):")
     print(f"     [4-probe, L_end=0.20 mm, g_min={g_min_4p:.3e} W/(K m^3)]")
     print(f"     {'Chain Model':<22} {'Sample':<7} {'meas':>7} | {'AB avg':>8} {'AB edge':>8} {'1L avg':>8} | {'AB/meas':>8} {'1L/meas':>8}")
@@ -984,9 +1226,7 @@ def verify_theorem_4(g_mins):
             if ax == 'a':
                 assert k_ab / km > 10.0 and k_1l / km > 8.0
 
-    # 4. Quantify the THREE exact regimes where Kenny et al.'s series suppression DOES operate!
     print("\n  4. Exact parameter regimes where Kenny et al. series-resistance suppression operates:")
-    # (a) Non-monotonic dip & weak-g_sp threshold on unbroken AB-layer BH-C1 (32.5 deg, 4-probe)
     print("     (a) 4-probe BH-C1 ratio k_eff(a-axis)/k_eff(chain) vs g_sp (exhibiting intermediate-g dip):")
     for gsp in [1e3, 1e4, 1e5, g_min_4p, 1e6, 1e7, 1e9]:
         k0, _ = solve_2temp_4probe(400e-6, 800e-6, 700e-6, 0.0, kp_C1, kpar_min, gsp, mode='AB', nx_seg=12, ny=24)
@@ -1002,7 +1242,6 @@ def verify_theorem_4(g_mins):
           f"<= 1.2x kp requires g_sp <= {g_sup_12:.2e} ({g_min_4p/g_sup_12:.1f}x below g_min)")
     assert g_min_4p / g_sup_2x > 14.0 and g_min_4p / g_sup_12 > 70.0
 
-    # (b) Broken-chain periodic Sanders-Walton suppression (segment length l_seg)
     lam_bh = np.sqrt(kp_C1 * kpar_min / (g_min_4p * (kp_C1 + kpar_min)))
     print(f"     (b) Periodic broken chains (segment length l_seg) on BH-C1 at g_min={g_min_4p:.2e} (lambda_eq={lam_bh*1e6:.2f} um):")
     for lseg_um in [10.0, 50.0, 100.0, 200.0, 500.0]:
@@ -1010,7 +1249,6 @@ def verify_theorem_4(g_mins):
         ke = (kp_C1 + kpar_min) / (1.0 + (kpar_min / kp_C1) * (np.tanh(z) / z)) / T0
         print(f"         l_seg={lseg_um:5.1f} um: k_eff/T = {ke:.5f} W/(K^2 m) ({ke/(kp_C1/T0):.2f}x kp/T)")
 
-    # (c) Single-orientation long bar (L/w = 4.0, no AB partner) converges to Kenny's exact series limit!
     k_1l_long = solve_2temp_2probe(2000e-6, 500e-6, 32.5, kp_C1, kpar_min, 1e9, mode='single', nx=50, ny=24) / T0
     k_ab_long = solve_2temp_2probe(2000e-6, 500e-6, 32.5, kp_C1, kpar_min, 1e9, mode='AB', nx=50, ny=24) / T0
     k_ser_exact = (kp_C1 * (kp_C1 + kpar_min) / (kp_C1 + kpar_min * np.sin(np.deg2rad(32.5))**2)) / T0
@@ -1019,22 +1257,21 @@ def verify_theorem_4(g_mins):
           f"vs AB-layer={k_ab_long:.4f} (bulk cos^2 limit {k_ab_bulk:.4f}) W/(K^2 m)")
     assert k_1l_long < 1.5 * k_ser_exact and abs(k_ab_long - k_ab_bulk) / k_ab_bulk < 0.05
 
-    # 5. Part B: Universal 1D c=1 CFT Transport vs Oshima PRL 2024 LF-muSR Diffusivity
     J_gamma = (2.0 / 3.0) * R_GAS / GAMMA_SY
     J_chi = NA * (G_CSTAR**2) * (MUB_CGS**2) / (np.pi**2 * KB_CGS * CHI_PERP_CGS)
     RW_exp = (4.0 * np.pi**2 * KB_CGS**2 / (3.0 * G_CSTAR**2 * MUB_CGS**2)) * (CHI_PERP_CGS / (GAMMA_SY * 1e7))
     RW_ni = RW_exp * (GAMMA_SY / GAMMA_NI)
 
-    k1D_per_um = (np.pi * KB**2 / (3.0 * HBAR)) * (1e-6 / A_PERP)  # W/(K^2 m um)
+    k1D_per_um = (np.pi * KB**2 / (3.0 * HBAR)) * (1e-6 / A_PERP)
     kF_2D = np.sqrt(2.0 * np.pi / A_DIM)
     k2D_per_um = (np.pi / 6.0) * (KB**2 / HBAR) * (kF_2D / D_LAYER) * 1e-6
 
-    lE_A_ch = 0.192 / k1D_per_um                                     # um (if A is chain-aligned!)
-    lE_A_tr = (0.192 / np.cos(np.deg2rad(32.5))**2) / k1D_per_um     # um (if A is a-axis along t_r)
-    lE_A_tB = (0.192 / np.cos(np.deg2rad(th_tB))**2) / k1D_per_um    # um (if A is a-axis along t_B)
+    lE_A_ch = 0.192 / k1D_per_um
+    lE_A_tr = (0.192 / np.cos(np.deg2rad(32.5))**2) / k1D_per_um
+    lE_A_tB = (0.192 / np.cos(np.deg2rad(th_tB))**2) / k1D_per_um
     lE_BH_tr_bulk = (0.002 / np.cos(np.deg2rad(32.5))**2) / k1D_per_um
 
-    D_par = 0.95e12  # s^-1 (Oshima PRL 2024, 28 mK - 0.85 K)
+    D_par = 0.95e12
     D_spin = D_par * A_CHAIN**2
     v_s_250 = (np.pi / 2.0) * (250.0 * KB) * A_CHAIN / HBAR
     l_s_musr = D_spin / v_s_250
@@ -1060,8 +1297,8 @@ def verify_theorem_4(g_mins):
 
 def main():
     t0 = time.perf_counter()
-    verify_theorem_1()
-    beta_vol, v_D = verify_theorem_2()
+    res_t1 = verify_theorem_1()
+    beta_vol, v_D = verify_theorem_2(res_t1)
     g_mins = verify_theorem_3(beta_vol, v_D)
     verify_theorem_4(g_mins)
     dt = time.perf_counter() - t0

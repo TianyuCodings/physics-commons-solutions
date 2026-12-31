@@ -72,10 +72,12 @@ THEOREM I: NEAR-CUSP TROPICAL CLASSIFICATION, KAHLER INVARIANCE & BOUNDS
     Down quarks    : (6/pi)ln(y_3^2/(y_1 y_2)) = 21.07, (6/pi)ln(1/(y_1 y_2 y_3)) = 50.82
     Charged leptons: (6/pi)ln(y_3^2/(y_1 y_2)) = 21.05, (6/pi)ln(1/(y_1 y_2 y_3)) = 49.17
 
-[I.5] All 54 Finite-Image 2D Irreps of SL(2,Z) & Universal Weinberg No-Go Corollary:
+[I.5] All 54 Finite-Image 2D Irreps of SL(2,Z) & Near-Cusp Weinberg No-Go (Case of Reyimuaji-Romanino 1801.10530):
   PASS: All 54 finite-image 2D irreps of SL(2,Z) satisfy 12*(r1+r2) in 2Z.
-  648 (2+1) L-reps: 104 distinct (d2,d1) pairs | NO=304 (0 with O(1) nu_3 mixing), IO=300, Deg=44.
-  PASS: Universal Weinberg-Operator Near-Cusp No-Go Corollary verified: 0 hits for all N=2..8.
+  648 (2+1) L-reps: 104 distinct (d2,d1) pairs | NO=304 (all 304 have unique shifted Z_240^T real singlet; 0 with O(1) nu_3 mixing), IO=300, Deg=44.
+  PASS: Exact Z_{2N}^T charge-shift reduction to Reyimuaji-Romanino (1801.10530) verified for all 10685 configs (N=2..6):
+        Vanishing symmetric limit (m_E^(0)=0 or m_nu^(0)=0): 5246/10685 (49.1% overall), 736/1550 (47.5% of hierarchical NO+e configs).
+  PASS: Near-Cusp Weinberg-Operator No-Go (modular Z_N^T case of 1801.10530) verified: 0 hits for all N=2..8.
 
 ==============================================================================
 THEOREM II: 4D N=1 SUGRA MODULAR-ANOMALY-DETERMINANT OBSTRUCTION (GENERAL N_g)
@@ -97,7 +99,7 @@ THEOREM II: 4D N=1 SUGRA MODULAR-ANOMALY-DETERMINANT OBSTRUCTION (GENERAL N_g)
   N=12: #1D(Gamma'_N)=12, p-step= 1 | B'=0 (odd h): ALLOWED (4|N)                       | coprime 12*dv_q: YES (12|N)
 
 [II.3] Determinant Ratio Comparison (2510.01312, PDG 2024) — Holomorphic & Minimal-Kahler Physical:
-  Observed det(Y_e)/det(Y_d) [MSSM GUT 10 TeV, tb=10, Table 8] = 2.37 +/- 0.06 (Eqs. ratio product: 2.34 +/- 0.06)
+  Observed det(Y_e)/det(Y_d) [MSSM GUT 10 TeV, tb=10, Table 8] = 2.37 +/- 0.06 (Eqs. (4.1),(4.2),(4.4) ratio product: 2.34 +/- 0.06)
   Observed det(Y_e)/det(Y_d) [SM 10^16 GeV]                    = 2.90
   Pure-cusp h=1 (w_mu=0): PHYS global max=0.5889 (at y=3/pi=0.955); PHYS(y=2.0,2.2,2.7)=(0.3457, 0.2913, 0.1806); HOL(y=2.2)=3.1564e-02
   Pure-cusp h=3 (w_mu=0): PHYS global max=0.2043 (at y=3/pi=0.955); PHYS(y=2.0,2.2,2.7)=(0.0413, 0.0247, 0.0059); HOL(y=2.2)=3.1445e-05
@@ -120,9 +122,10 @@ THEOREM II: 4D N=1 SUGRA MODULAR-ANOMALY-DETERMINANT OBSTRUCTION (GENERAL N_g)
 THEOREM III: POST-NUFIT-7.0 AUDIT, BACKWARD-RGE BOUNDS & SUM RULES
 ==============================================================================
 
-[III.1] Fonseca-Grimus (1405.3678) Audit vs NuFIT 7.0:
+[III.1] Fonseca-Grimus (1405.3678) Audit: NuFIT 7.0 Sharper Numerical Update vs NuFIT 6.1 (arXiv:2511.15654):
   Note: Fonseca & Grimus (2014) already excluded all 17 sporadic cases at 3 sigma;
-  below updates their exclusion levels and tests the previously viable infinite series C_2.
+  and C_2's only viable trimaximal-column placement is TM2, whose exclusion already
+  follows from published JUNO-era TM2 exclusions (arXiv:2511.15654, 2511.19408, 2512.03809).
   Sporadic C1 (=CD2) : NO_ATM_tbl chi2=   2710.8 ( 52.1 sig) | NO_ATM_IC23 chi2=   2863.2 ( 53.5 sig)
   Sporadic C3        : NO_ATM_tbl chi2=   1939.2 ( 44.0 sig) | NO_ATM_IC23 chi2=   1841.4 ( 42.9 sig)
   Sporadic C4        : NO_ATM_tbl chi2=  44331.5 (210.6 sig) | NO_ATM_IC23 chi2=  44197.7 (210.2 sig)
@@ -142,7 +145,18 @@ THEOREM III: POST-NUFIT-7.0 AUDIT, BACKWARD-RGE BOUNDS & SUM RULES
   Sporadic CD4       : NO_ATM_tbl chi2=  19892.4 (141.0 sig) | NO_ATM_IC23 chi2=  19792.6 (140.7 sig)
   => Updated NuFIT 7.0 sporadic exclusions: >= 36.2 sigma (minimum: C5).
 
-  Previously 3sigma-viable Infinite Series C_2 (continuous phase phi in [0, 2pi), all 36 perms):
+  Infinite Series C_2 — Trimaximal-Column Placement Proof & Side-by-Side NuFIT 6.1 (2511.15654) vs NuFIT 7.0 Update:
+    PASS: C_2 with trimaximal col in nu_2 is the CP-conserving (cos^2 dCP=1) subset of TM2:
+          At s13^2=0.02237: s12^2=0.34096 (TM2), s23^2 in {0.39365, 0.60635}.
+    Side-by-side NuFIT 6.1 (JUNO 59.1d, 2511.15654) vs NuFIT 7.0 (JUNO 207.2d, 2612.27390):
+      NO_NuFIT6.1 : TM1=1.37s | TM2=4.80s | C2[nu1]= 52.5s, C2[nu2/TM2]=7.25s, C2[nu3]=565.2s
+      IO_NuFIT6.1 : TM1=1.36s | TM2=4.81s | C2[nu1]= 52.4s, C2[nu2/TM2]=6.49s, C2[nu3]=545.1s
+      NO_ATM_tbl  : TM1=2.64s | TM2=6.88s | C2[nu1]= 65.9s, C2[nu2/TM2]=8.52s, C2[nu3]=598.0s
+      IO_ATM_tbl  : TM1=2.56s | TM2=6.59s | C2[nu1]= 62.6s, C2[nu2/TM2]=8.17s, C2[nu3]=586.6s
+      NO_ATM_IC23 : TM1=2.62s | TM2=6.86s | C2[nu1]= 65.7s, C2[nu2/TM2]=7.06s, C2[nu3]=597.9s
+      IO_ATM_IC23 : TM1=2.56s | TM2=6.59s | C2[nu1]= 62.5s, C2[nu2/TM2]=7.75s, C2[nu3]=586.6s
+
+  Full NuFIT 7.0 C_2 Minimization (continuous phase phi in [0, 2pi), all 36 perms, asymmetric & conservative errors):
     NO_ATM_tbl  : chi2_min =  72.59 (8.52 sigma) | conservative chi2_min =  56.51 (7.52 sigma) [IO dchi2=+0.0]
     IO_ATM_tbl  : chi2_min =  66.75 (8.17 sigma) | conservative chi2_min =  62.51 (7.91 sigma) [IO dchi2=+14.2]
     NO_ATM_IC23 : chi2_min =  49.82 (7.06 sigma) | conservative chi2_min =  44.03 (6.64 sigma) [IO dchi2=+0.0]
@@ -207,5 +221,5 @@ THEOREM III: POST-NUFIT-7.0 AUDIT, BACKWARD-RGE BOUNDS & SUM RULES
     HG  (s^2=1/4)           : cos(phi)_bf=-0.3831 | dCP(bf)=299.5 deg | 3sig(>180)=[289.0, 312.4] (<180=[47.6, 71.0] ) | chi2(ang)= 0.00, chi2(tot)= 1.13
 
 ==============================================================================
-ALL ASSERTIONS PASSED SUCCESSFULLY in 59.71 s.
+ALL ASSERTIONS PASSED SUCCESSFULLY in 71.59 s.
 ==============================================================================

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Verification script for Physics Commons PC-004629 (revision of issue #11787):
+Verification script for Physics Commons PC-004629 (revision round 2 of issue #11787):
 Four-loop (N^3LO) determination of the proton non-conserved gravitational form factor
 C_bar_q(t) = -C_bar_g(t) in three-flavor (N_f = 3) MS-bar QCD at mu = 2 GeV at t = 0
 and low spacelike t < 0, and its Breit-frame mechanical-density impact, derived as a
@@ -10,6 +10,7 @@ trace-anomaly operator identities of Hatta-Rajan-Tanaka (1810.05116), Tanaka
 
 Dependencies: Python 3 standard library, numpy, scipy (no network access).
 Reproduces every analytical identity, perturbative coefficient, forward/off-forward value,
+scheme-conversion shift and sign-flip threshold, primary-source sum-rule/spectator audit,
 uncertainty budget, correlation envelope, multipole fit, and Breit-frame profile reported
 in SOLUTION.md, with explicit assertions throughout.
 """
@@ -202,7 +203,7 @@ def singlet_N2_anom_dims(nf):
     return [gqq0, gqq1, gqq2, gns3 + gps3], [gqg0, gqg1, gqg2, gqg3], gns3
 
 def xy_exact_published(nf):
-    """Exact analytic 1- to 4-loop MS-bar {x1, x3, y1, y3} coefficients in a_s^k:
+    """Analytic 1- to 4-loop MS-bar {x1, x3, y1, y3} coefficients in a_s^k:
     - 1- and 2-loop: Hatta, Rajan, Tanaka (1810.05116 Eqs. 61-63, 90-93)
     - 3-loop: Tanaka (1811.07879 Eqs. 87-88)
     - 4-loop: Ahmed, Chen, Czakon (2208.01441/anc/xyMSbarResult.m)
@@ -755,20 +756,45 @@ epert_nf4 = abs(0.25 * (cT4[3] + cS4[3]*Gsig_nf4) * als_2_nf4**3)
 e_nf4 = math.sqrt((0.25*e_Aq_nf4)**2 + (0.25*cS4_2*math.sqrt(0.0065**2+0.0088**2+0.020**2)/MN_ISO)**2 + eals_nf4**2 + epert_nf4**2)
 print(f"  --> Direct N_f=4 cross-check (ETMC26 + FLAG 2+1+1 + sig_c=80(20)): C_bar_q^(4)(0,2 GeV) = {cb_nf4:+.5f} +/- {e_nf4:.5f}")
 
-# Scheme conversion table
-print("\n--- TABLE 3: SCHEME CONVERSION AT t=0, mu=2 GeV (CT18 4L + RS_isoQCD) ---")
+# Scheme conversion table & algebraic sign-flip thresholds at t = 0
+print("\n--- TABLE 3: SCHEME CONVERSION & SIGN-FLIP THRESHOLDS AT t=0, mu=2 GeV ---")
 Gsig_RS = (0.0559 + 0.0449) / MN_ISO
 dGsig_RS = math.hypot(0.0035, 0.0064) / MN_ISO
 Gsig_FL = (0.0422 + 0.0449) / MN_ISO
 dGsig_FL = math.hypot(0.0024, 0.0064) / MN_ISO
+gm_acc_nf3 = gamma_m_ACC_coeffs(3)
+a_2 = als_2 / (4.0 * PI)
+gm_2 = sum(gm_acc_nf3[k] * a_2**(k + 1) for k in range(4))
+cS_D1_2 = 1.0 - 2.0 * gm_2  # 2109.11785 Sec. V, Eq. (116) [Eq. (5.38)]: (1 + gamma_m^{LMP}) = (1 - 2*gamma_m^{ACC})
 for sname, cTs, cSs in [
     ("MS-bar (4-loop N3LO, mu=2 GeV)", cT_2, cS_2),
     ("RGItr (2208.01441, k=11/9)", -2.0/9.0, 11.0/9.0),
+    ("D1 (2109.11785, cT=0, 4L gm)", 0.0, cS_D1_2),
     ("D2 / Ji (2109.11785, k=1)", 0.0, 1.0),
     ("D3 (2109.11785, cT=1, cS=0)", 1.0, 0.0),
 ]:
     cbs = 0.25 * (cTs + cSs * Gsig_RS - Aq_ct18_4L)
+    if cTs <= 0.0:
+        assert cbs < -0.10, f"Expected negative C_bar_q for cT={cTs}, got {cbs}"
+    else:
+        assert cbs > 0.0
     print(f"  {sname:32s}: cT={cTs:+.5f}, cS={cSs:+.5f} -> C_bar_q(0) = {cbs:+.5f} (shift = {cbs - cb_ct18_4L_rs:+.5f})")
+
+# Check D2/Ji across inputs and algebraic sign-flip threshold c_Theta^* at t=0
+for lbl, Aq_v, Gs_v in [
+    ("CT18(4L) + RS(isoQCD)", Aq_ct18_4L, Gsig_RS),
+    ("ETMC26 + FLAG24(2+1)", 0.596, Gsig_FL),
+    ("CT18(4L) chiral (G_sig=0)", Aq_ct18_4L, 0.0),
+]:
+    cb_d2 = 0.25 * (Gs_v - Aq_v)
+    cT_rgi_star = (Aq_v - Gs_v) / (1.0 - Gs_v)
+    k_rgi_star = 1.0 - cT_rgi_star
+    cT_cS1_star = Aq_v - Gs_v
+    assert cb_d2 < -0.11
+    # Verify sign change at cT_rgi_star +/- 1e-6 in 1-parameter RGI family (cT=1-k, cS=k)
+    assert 0.25 * ((cT_rgi_star - 1e-6) + (1.0 - (cT_rgi_star - 1e-6))*Gs_v - Aq_v) < 0.0
+    assert 0.25 * ((cT_rgi_star + 1e-6) + (1.0 - (cT_rgi_star + 1e-6))*Gs_v - Aq_v) > 0.0
+    print(f"  Threshold [{lbl:25s}]: D2(cT=0)={cb_d2:+.5f} | cT*(RGI)={cT_rgi_star:+.4f} (k*={k_rgi_star:.4f}) | cT*(cS=1)={cT_cS1_star:+.4f}")
 
 # ==============================================================================
 # SECTION 4: OFF-FORWARD C_bar_q(t, 2 GeV), FORWARD SLOPE & RADIUS
@@ -1208,5 +1234,220 @@ for r in [0.10, 0.20, 0.30, 0.45, 0.50, 0.75, 1.00, 1.50]:
     prq, prg = p_r_no(r, Dq0, LDq_fm) + dP, p_r_no(r, Dg0, LDg_fm) - dP
     fr4pi = 4*PI*r**2 * f_g_to_q_r(r)
     print(f"{r:5.2f} | {pq0:+8.4f} {pq0+dP:+9.4f} | {pg0:+8.4f} {pg0-dP:+9.4f} | {prq:+10.4f} {prg:+10.4f} | {fr4pi:+11.4f}")
+
+# ==============================================================================
+# SECTION 6: FINITE-Q^2 D2 / c_Theta* AUDIT & PRIMARY-SOURCE DIAGNOSIS OF
+#            POSITIVE C_bar_q IN SUM-RULE (2611.30124, 2612.31128) AND
+#            SPECTATOR-MODEL (2610.38505, 2503.12574) PAPERS
+# ==============================================================================
+print("\n--- AUDIT: FINITE-Q^2 D2 & c_Theta*(t) + PRIMARY-SOURCE NON-LATTICE DIAGNOSIS ---")
+print("Finite-Q^2 scheme check (CT18 4L-anchored dipole, mu=2 GeV):")
+for Q2_chk in [0.0, 0.5, 1.0, 1.5, 2.0]:
+    t_c = -Q2_chk
+    Aq_c = eval_dip_val(Aq_ct18_4L, HACKETT_DIP['Aq'][2], t_c)
+    Ag_c = eval_dip_val(1.0 - Aq_ct18_4L, HACKETT_DIP['Ag'][2], t_c)
+    Jq_c = eval_dip_val(0.5*(Aq_ct18_4L + BQ_ETMC), HACKETT_DIP['Jq'][2], t_c)
+    Jg_c = eval_dip_val(0.5*(1.0 - Aq_ct18_4L - BQ_ETMC), HACKETT_DIP['Jg'][2], t_c)
+    Dq_c = eval_dip_val(HACKETT_DIP['Dq'][0], HACKETT_DIP['Dq'][2], t_c)
+    Dg_c = eval_dip_val(HACKETT_DIP['Dg'][0], HACKETT_DIP['Dg'][2], t_c)
+    Tq_c = Aq_c - (t_c/(4*MP**2))*(Aq_c - 2*Jq_c + 3*Dq_c)
+    Tg_c = Ag_c - (t_c/(4*MP**2))*(Ag_c - 2*Jg_c + 3*Dg_c)
+    GTh_c = Tq_c + Tg_c
+    Gs_c = eval_Gsig_npole(t_c, Gsig_RS, Gsig_p0, 2)
+    cb_ms_c = 0.25 * (cT_2*GTh_c + cS_2*Gs_c - Tq_c)
+    cb_d2_c = 0.25 * (Gs_c - Tq_c)
+    cb_d2_ch = -0.25 * Tq_c
+    cT_rgi_t = (Tq_c - Gs_c) / (GTh_c - Gs_c)
+    cT_ch_t = Tq_c / GTh_c
+    assert cb_d2_c < 0.0 and cb_d2_ch < 0.0
+    if Q2_chk <= 1.5:
+        assert cT_rgi_t > 0.52 and cT_ch_t > 0.57
+    print(f"  Q^2={Q2_chk:4.1f} GeV^2: MSbar={cb_ms_c:+.4f} | D2(cT=0)={cb_d2_c:+.4f} | D2(chiral)={cb_d2_ch:+.4f} | cT*(RGI)={cT_rgi_t:+.3f} | cT*(ch)={cT_ch_t:+.3f}")
+
+# Primary-source audit 1: Ozdem (2611.30124) Appendix A LO+condensate OPE double-Borel traces & conservation (beta=1)
+def _oz_g4_c(u, w):
+    v = 1.0 - u - w
+    P1 = 16*u**3*w + 4*u**3 + 32*u**2*w**2 - 3*u**2*w - u**2 + 14*u*w**3 - 11*u*w**2 - 2*w**4 - 2*w**3 + w**2
+    P2 = 16*u**3*w + 4*u**3 + 32*u**2*w**2 - 21*u**2*w - 7*u**2 + 14*u*w**3 - 38*u*w**2 + 6*u*w + 3*u - 2*w**4 - 11*w**3 + 7*w**2
+    P2v = 16*v**3*w + 4*v**3 + 32*v**2*w**2 - 21*v**2*w - 7*v**2 + 14*v*w**3 - 38*v*w**2 + 6*v*w + 3*v - 2*w**4 - 11*w**3 + 7*w**2
+    P5 = 32*u**3*w + 8*u**3 + 64*u**2*w**2 - 30*u**2*w - 10*u**2 + 28*u*w**3 - 58*u*w**2 + 4*u*w + 2*u - 4*w**4 - 16*w**3 + 17*w**2
+    P7 = 16*u**2 + 16*u*w - 7*u - 2*w**2 + 7*w - 2
+    P9 = 32*u**3 + 64*u**2*w - 52*u**2 + 28*u*w**2 - 92*u*w + 34*u - 4*w**3 - 36*w**2 + 48*w - 11
+    return (-v/(96*u*w**2)*P1, -P2/(96*w**2), -P2v/(96*w**2), -P5/(192*w**2), P7/(192*u*w), -P9/(384*u*v*w), (3*u+3*w-2)/64.0)
+
+def _oz_d4u_c(u, w):
+    v = 1.0 - u - w
+    c1 = (2*(-v/(1152*w**2)*(32*u**4 + 96*u**3*w - 46*u**3 + 131*u**2*w**2 - 113*u**2*w + 14*u**2 + 102*u*w**3 - 95*u*w**2 + 26*u*w + 35*w**4 - 28*w**3 + 8*w**2))
+          - v/(384*w**2)*(8*u**4 + 24*u**3*w - 12*u**3 + 48*u**2*w**2 - 30*u**2*w + 4*u**2 + 56*u*w**3 - 39*u*w**2 + 7*u*w + 24*w**4 - 21*w**3 + 4*w**2))
+    c3 = (2*(-1/(2304*w**2)*(64*v**5 + 192*v**4*w - 164*v**4 + 262*v**3*w**2 - 406*v**3*w + 136*v**3 + 204*v**2*w**3 - 442*v**2*w**2 + 241*v**2*w - 36*v**2 + 70*v*w**4 - 254*v*w**3 + 169*v*w**2 - 27*v*w - 54*w**4 + 45*w**3 - 9*w**2))
+          - 1/(768*w**2)*(16*v**5 + 48*v**4*w - 40*v**4 + 96*v**3*w**2 - 100*v**3*w + 32*v**3 + 112*v**2*w**3 - 146*v**2*w**2 + 59*v**2*w - 8*v**2 + 48*v*w**4 - 104*v*w**3 + 53*v*w**2 - 7*v*w - 18*w**4 + 15*w**3 - 3*w**2))
+    c5 = (2*(-1/(4608*w**2)*(128*u**5 + 384*u**4*w - 312*u**4 + 524*u**3*w**2 - 772*u**3*w + 240*u**3 + 408*u**2*w**3 - 780*u**2*w**2 + 491*u**2*w - 56*u**2 + 140*u*w**4 - 392*u*w**3 + 307*u*w**2 - 103*u*w - 72*w**4 + 69*w**3 - 15*w**2))
+          - 1/(1536*w**2)*(32*u**5 + 96*u**4*w - 80*u**4 + 192*u**3*w**2 - 200*u**3*w + 64*u**3 + 224*u**2*w**3 - 316*u**2*w**2 + 131*u**2*w - 16*u**2 + 96*u*w**4 - 244*u*w**3 + 143*u*w**2 - 27*u*w - 48*w**4 + 55*w**3 - 13*w**2))
+    c7 = (2*(1/(2304*u*w**2)*(32*u**4 + 64*u**3*w - 46*u**3 + 67*u**2*w**2 - 42*u**2*w + 14*u**2 + 35*u*w**3 - 4*u*w**2 - 4*u*w + 6*w**3 - 3*w**2))
+          + 1/(768*u*w**2)*(8*u**4 + 16*u**3*w - 12*u**3 + 32*u**2*w**2 - 12*u**2*w + 4*u**2 + 24*u*w**3 - 15*u*w**2 - 2*w**3 + w**2))
+    c9 = (2*(-1/(9216*u*v*w**2)*(128*u**5 + 384*u**4*w - 320*u**4 + 524*u**3*w**2 - 900*u**3*w + 256*u**3 + 408*u**2*w**3 - 1048*u**2*w**2 + 686*u**2*w - 64*u**2 + 140*u*w**4 - 576*u*w**3 + 570*u*w**2 - 170*u*w - 108*w**4 + 153*w**3 - 45*w**2))
+          - 1/(3072*u*v*w**2)*(32*u**5 + 96*u**4*w - 80*u**4 + 192*u**3*w**2 - 228*u**3*w + 64*u**3 + 224*u**2*w**3 - 360*u**2*w**2 + 174*u**2*w - 16*u**2 + 96*u*w**4 - 248*u*w**3 + 182*u*w**2 - 42*u*w - 36*w**4 + 51*w**3 - 15*w**2))
+    return c1, c3, c5, c7, c9
+
+def _oz_d4d_c(u, w):
+    v = 1.0 - u - w
+    c1 = (2*(v/(1536*w**2)*(16*u**4 + 48*u**3*w - 28*u**3 + 86*u**2*w**2 - 52*u**2*w + 12*u**2 + 92*u*w**3 - 57*u*w**2 + 7*u*w + 38*w**4 - 33*w**3 + 2*w**2))
+          + v/(2304*w**2)*(32*u**4 + 96*u**3*w - 52*u**3 + 62*u**2*w**2 - 92*u**2*w + 20*u**2 - 36*u*w**3 - 5*u*w**2 + 11*u*w - 34*w**4 + 35*w**3 - 10*w**2))
+    c3 = (2*(1/(3072*w**2)*(32*v**5 + 96*v**4*w - 72*v**4 + 172*v**3*w**2 - 144*v**3*w + 48*v**3 + 184*v**2*w**3 - 158*v**2*w**2 + 53*v**2*w - 8*v**2 + 76*v*w**4 - 92*v*w**3 + 27*v*w**2 - 5*v*w - 6*w**4 + 5*w**3 - w**2))
+          + 1/(4608*w**2)*(64*v**5 + 192*v**4*w - 152*v**4 + 124*v**3*w**2 - 304*v**3*w + 112*v**3 - 72*v**2*w**3 - 70*v**2*w**2 + 121*v**2*w - 24*v**2 - 68*v*w**4 + 100*v*w**3 - 17*v*w**2 - 9*v*w + 18*w**4 - 15*w**3 + 3*w**2))
+    c5 = (2*(1/(6144*w**2)*(64*u**5 + 192*u**4*w - 176*u**4 + 344*u**3*w**2 - 368*u**3*w + 160*u**3 + 368*u**2*w**3 - 500*u**2*w**2 + 185*u**2*w - 48*u**2 + 152*u*w**4 - 380*u*w**3 + 189*u*w**2 - 9*u*w - 72*w**4 + 93*w**3 - 23*w**2))
+          + 1/(9216*w**2)*(128*u**5 + 384*u**4*w - 336*u**4 + 248*u**3*w**2 - 688*u**3*w + 288*u**3 - 144*u**2*w**3 - 132*u**2*w**2 + 317*u**2*w - 80*u**2 - 136*u*w**4 + 292*u*w**3 - 95*u*w**2 - 13*u*w + 72*w**4 - 87*w**3 + 21*w**2))
+    c7 = (2*(-1/(3072*u*w**2)*(16*u**4 + 32*u**3*w - 28*u**3 + 54*u**2*w**2 - 36*u**2*w + 12*u**2 + 38*u*w**3 - 43*u*w**2 + 8*u*w - 10*w**3 + 5*w**2))
+          - 1/(4608*u*w**2)*(32*u**4 + 64*u**3*w - 52*u**3 - 2*u**2*w**2 - 60*u**2*w + 20*u**2 - 34*u*w**3 + 17*u*w**2 + 8*u*w + 6*w**3 - 3*w**2))
+    c9 = (2*(1/(12288*u*v*w**2)*(64*u**5 + 192*u**4*w - 160*u**4 + 344*u**3*w**2 - 348*u**3*w + 128*u**3 + 368*u**2*w**3 - 448*u**2*w**2 + 170*u**2*w - 32*u**2 + 152*u*w**4 - 272*u*w**3 + 130*u*w**2 - 14*u*w - 12*w**4 + 17*w**3 - 5*w**2))
+          + 1/(18432*u*v*w**2)*(128*u**5 + 384*u**4*w - 320*u**4 + 248*u**3*w**2 - 684*u**3*w + 256*u**3 - 144*u**2*w**3 - 208*u**2*w**2 + 338*u**2*w - 64*u**2 - 136*u*w**4 + 192*u*w**3 - 6*u*w**2 - 38*u*w + 36*w**4 - 51*w**3 + 15*w**2))
+    return c1, c3, c5, c7, c9
+
+def _oz_bg4(idx, t1, t2, Q2):
+    T = t1 + t2
+    k = 1 if idx in (4, 5) else 0
+    pref = ((-1)**(k + 1)) * T**(-k - 2)
+    val, _ = quad(lambda w: w**k * (1 - w)**(k + 1) * _oz_g4_c(t2*(1 - w)/T, w)[idx] * math.exp(-Q2*t1*t2*(1 - w)/(T*w)), 1e-6, 1 - 1e-6, limit=150)
+    return (-1.0 / Q2) * pref * val
+
+def _oz_bd4(fn, idx, t1, t2, Q2, fac_s9=0.0):
+    T = t1 + t2
+    if idx in (0, 1, 2):
+        val, _ = quad(lambda w: (1.0/(T*w)) * fn(t2*(1 - w)/T, w)[idx] * math.exp(-Q2*t1*t2*(1 - w)/(T*w)), 1e-6, 1 - 1e-6, limit=150)
+        return val
+    val, _ = quad(lambda w: (-1.0/T**2) * (1 - w) * fn(t2*(1 - w)/T, w)[idx] * math.exp(-Q2*t1*t2*(1 - w)/(T*w)), 1e-6, 1 - 1e-6, limit=150)
+    return val + (fac_s9 / (t1*t2) if idx == 4 else 0.0)
+
+tau_oz, Q2_oz, eps_oz = 1.25, 1.5, 1e-5
+Bg4 = [_oz_bg4(i, tau_oz, tau_oz, Q2_oz) for i in range(7)]
+d1_g4 = [(_oz_bg4(i, tau_oz+eps_oz, tau_oz, Q2_oz) - _oz_bg4(i, tau_oz-eps_oz, tau_oz, Q2_oz))/(2*eps_oz) for i in range(7)]
+d2_g4 = [(_oz_bg4(i, tau_oz, tau_oz+eps_oz, Q2_oz) - _oz_bg4(i, tau_oz, tau_oz-eps_oz, Q2_oz))/(2*eps_oz) for i in range(7)]
+tr_g4_sym = -d1_g4[0] - d2_g4[2] + (-d1_g4[3] - d2_g4[3] + Q2_oz*Bg4[3]) + 4*Bg4[4] + 2*Bg4[5]
+# Asymmetric Borel check (tau1=1.1, tau2=1.4, Q^2=2.0) confirming pointwise spectral tracelessness for any S_0
+t1a, t2a, Q2a = 1.1, 1.4, 2.0
+Bg4a = [_oz_bg4(i, t1a, t2a, Q2a) for i in (0, 2, 3, 4, 5)]
+tr_g4_asym = (-((_oz_bg4(0, t1a+eps_oz, t2a, Q2a) - _oz_bg4(0, t1a-eps_oz, t2a, Q2a))/(2*eps_oz))
+              - ((_oz_bg4(2, t1a, t2a+eps_oz, Q2a) - _oz_bg4(2, t1a, t2a-eps_oz, Q2a))/(2*eps_oz))
+              + (-((_oz_bg4(3, t1a+eps_oz, t2a, Q2a) - _oz_bg4(3, t1a-eps_oz, t2a, Q2a))/(2*eps_oz))
+                 - ((_oz_bg4(3, t1a, t2a+eps_oz, Q2a) - _oz_bg4(3, t1a, t2a-eps_oz, Q2a))/(2*eps_oz)) + Q2a*Bg4a[2])
+              + 4*Bg4a[3] + 2*Bg4a[4])
+Bd4u = [_oz_bd4(_oz_d4u_c, i, tau_oz, tau_oz, Q2_oz, -3.0/512.0) for i in range(5)]
+d1_d4u = [(_oz_bd4(_oz_d4u_c, i, tau_oz+eps_oz, tau_oz, Q2_oz, -3.0/512.0) - _oz_bd4(_oz_d4u_c, i, tau_oz-eps_oz, tau_oz, Q2_oz, -3.0/512.0))/(2*eps_oz) for i in range(3)]
+d2_d4u = [(_oz_bd4(_oz_d4u_c, i, tau_oz, tau_oz+eps_oz, Q2_oz, -3.0/512.0) - _oz_bd4(_oz_d4u_c, i, tau_oz, tau_oz-eps_oz, Q2_oz, -3.0/512.0))/(2*eps_oz) for i in range(3)]
+tr_d4u = -d1_d4u[0] - d2_d4u[1] + (-d1_d4u[2] - d2_d4u[2] + Q2_oz*Bd4u[2]) + 4*Bd4u[3] + 2*Bd4u[4]
+Bd4d = [_oz_bd4(_oz_d4d_c, i, tau_oz, tau_oz, Q2_oz, 0.0) for i in range(5)]
+d1_d4d = [(_oz_bd4(_oz_d4d_c, i, tau_oz+eps_oz, tau_oz, Q2_oz, 0.0) - _oz_bd4(_oz_d4d_c, i, tau_oz-eps_oz, tau_oz, Q2_oz, 0.0))/(2*eps_oz) for i in range(3)]
+d2_d4d = [(_oz_bd4(_oz_d4d_c, i, tau_oz, tau_oz+eps_oz, Q2_oz, 0.0) - _oz_bd4(_oz_d4d_c, i, tau_oz, tau_oz-eps_oz, Q2_oz, 0.0))/(2*eps_oz) for i in range(3)]
+tr_d4d = -d1_d4d[0] - d2_d4d[1] + (-d1_d4d[2] - d2_d4d[2] + Q2_oz*Bd4d[2]) + 4*Bd4d[3] + 2*Bd4d[4]
+V1_g4 = 0.5*((d1_g4[0]-d2_g4[0]) + (d1_g4[3]-d2_g4[3])) + 0.5*Q2_oz*(Bg4[0]-Bg4[3]) - Bg4[4] - Bg4[5]
+V3_g4 = 0.5*((d1_g4[2]-d2_g4[2]) + (d1_g4[3]-d2_g4[3])) + 0.5*Q2_oz*(Bg4[3]-Bg4[2]) + Bg4[4] - Bg4[5]
+V1_d4u = 0.5*((d1_d4u[0]-d2_d4u[0]) + (d1_d4u[2]-d2_d4u[2])) + 0.5*Q2_oz*(Bd4u[0]-Bd4u[2]) - Bd4u[3] - Bd4u[4]
+V1_d4d = 0.5*((d1_d4d[0]-d2_d4d[0]) + (d1_d4d[2]-d2_d4d[2])) + 0.5*Q2_oz*(Bd4d[0]-Bd4d[2]) - Bd4d[3] - Bd4d[4]
+V1_cond_sum = V1_d4u + V1_d4d + V1_g4
+assert abs(tr_g4_sym)/abs(4*Bg4[4]) < 1e-4 and abs(tr_g4_asym)/abs(4*Bg4a[3]) < 1e-4
+assert abs(tr_d4u)/abs(4*Bd4u[3]) < 1e-4 and abs(tr_d4d)/abs(4*Bd4d[3]) < 1e-4
+assert abs(V1_cond_sum)/abs(V1_g4) < 1e-3
+
+# Also verify LO perturbative d-quark correlator (2611.30124 App. A.3, beta=1) has zero trace and V1=0
+def _oz_pert_d(idx, t1, t2, Q2):
+    ep = 1e-4
+    def Bl(k, fn, a, b):
+        TT = a + b
+        pref = ((-1)**(k + 1)) * (1 if k <= 1 else 2) * TT**(-k - 2)
+        val, _ = quad(lambda w: w**k * (1 - w)**(k + 1) * fn(b*(1 - w)/TT, w) * math.exp(-Q2*a*b*(1 - w)/(TT*w)), 1e-6, 1 - 1e-6, limit=150)
+        return pref * val
+    def apply_p(k, fn_pp, fn_p2, fn_pp2, a, b):
+        res = 0.0
+        if fn_pp is not None:
+            v0 = Bl(k, fn_pp, a, b)
+            da = (Bl(k, fn_pp, a+ep, b) - Bl(k, fn_pp, a-ep, b)) / (2*ep)
+            db = (Bl(k, fn_pp, a, b+ep) - Bl(k, fn_pp, a, b-ep)) / (2*ep)
+            res += 0.5*(-da - db + Q2*v0)
+        if fn_p2 is not None:
+            res += -(Bl(k, fn_p2, a+ep, b) - Bl(k, fn_p2, a-ep, b)) / (2*ep)
+        if fn_pp2 is not None:
+            res += -(Bl(k, fn_pp2, a, b+ep) - Bl(k, fn_pp2, a, b-ep)) / (2*ep)
+        return res
+    if idx == 0:
+        return (apply_p(0, None, None, lambda u, w: 4*u*(1-u-w)*(2*(1-u-w)-1)/(64*w), t1, t2)
+                + Bl(1, lambda u, w: 2*(1-u-w)/(64*w**2)*(14*u**2+28*u*w-13*u+14*w**2-13*w+2) + (1-u-w)*((1-u-w)-1)*(2*(1-u-w)-1)/(32*w**2), t1, t2))
+    if idx == 1:
+        a, b = t2, t1
+        return (apply_p(0, lambda u, w: -4*u*(1-u-w)*(2*u+w)*(2*(1-u-w)-1)/(64*w),
+                        lambda u, w: -4*(1-u-w)**2*(2*u+w)*(2*(1-u-w)-1)/(128*w),
+                        lambda u, w: -4*u**2*(2*(1-u-w)-1)*(2*u+w-2)/(128*w), a, b)
+                + Bl(1, lambda u, w: 2/(128*w**2)*(28*u**3+72*u**2*w-30*u**2+52*u*w**2-46*u*w+6*u+8*w**3-11*w**2+3*w)
+                     + 1/(64*w**2)*(4*u**3+24*u**2*w-6*u**2+28*u*w**2-22*u*w+2*u+8*w**3-11*w**2+3*w), a, b))
+    if idx == 2:
+        return (apply_p(0, lambda u, w: -4*u*(1-u-w)*(1-2*(1-u-w))*(2*u+w-2)/(128*w),
+                        lambda u, w: -4*(1-u-w)**2*(1-2*(1-u-w))*(2*u+w)/(256*w),
+                        lambda u, w: -4*u/(256*w)*(4*u**3+6*u**2*w-2*u**2+2*u*w**2-u*w-4*u-2*w+2), t1, t2)
+                + Bl(1, lambda u, w: 2/(256*w**2)*(56*u**3+96*u**2*w-108*u**2+32*u*w**2-118*u*w+60*u-8*w**3-15*w**2+31*w-8)
+                     + 1/(128*w**2)*(8*u**3-12*u**2-16*u*w**2+2*u*w+4*u-8*w**3+9*w**2-w), t1, t2))
+    if idx == 3:
+        return (apply_p(1, lambda u, w: 4*(1-u-w)*(u-1)/(64*w),
+                        lambda u, w: 4*(1-u-w)**2/(128*w),
+                        lambda u, w: 4*u**2/(128*w), t1, t2)
+                + Bl(2, lambda u, w: -2*(14*u**2+11*u*w-13*u-8*w+2)/(256*u*w**2) - (2*u-w-1)/(128*w**2), t1, t2))
+    def d1o(g): return (g(t1+ep, t2) - g(t1-ep, t2)) / (2*ep)
+    def d2o(g): return (g(t1, t2+ep) - g(t1, t2-ep)) / (2*ep)
+    def d11(g): return (g(t1+ep, t2) - 2*g(t1, t2) + g(t1-ep, t2)) / ep**2
+    def d22(g): return (g(t1, t2+ep) - 2*g(t1, t2) + g(t1, t2-ep)) / ep**2
+    def d12(g): return (g(t1+ep, t2+ep) - g(t1+ep, t2-ep) - g(t1-ep, t2+ep) + g(t1-ep, t2-ep)) / (4*ep**2)
+    def app_pp2(fn):
+        g = lambda a, b: Bl(0, fn, a, b)
+        return 0.25*(d11(g) + 2*d12(g) + d22(g) - 2*Q2*(d1o(g) + d2o(g)) + Q2**2*g(t1, t2))
+    def app_pp_p2(fn):
+        g = lambda a, b: Bl(0, fn, a, b)
+        return 0.5*(d11(g) + d12(g) - Q2*d1o(g))
+    def app_pp_pp2(fn):
+        g = lambda a, b: Bl(0, fn, a, b)
+        return 0.5*(d12(g) + d22(g) - Q2*d2o(g))
+    t_ln = (app_pp2(lambda u, w: -4*u*(1-u-w)*(2*(1-u-w)-1)*(2*u**2+2*u*w-2*u-w)/(128*w))
+            + app_pp_p2(lambda u, w: -4*(1-u-w)**2*(2*(1-u-w)-1)*(4*u**2+4*u*w-2*u-w)/(256*w))
+            + app_pp_pp2(lambda u, w: -4*u**2*(2*(1-u-w)-1)*(4*u**2+4*u*w-6*u-3*w+2)/(256*w))
+            + d11(lambda a, b: Bl(0, lambda u, w: -4*(1-u-w)**3*(u+w)*(2*(1-u-w)-1)/(256*w), a, b))
+            + d12(lambda a, b: Bl(0, lambda u, w: -4*u*(1-u-w)*(2*(1-u-w)-1)*(2*u**2+2*u*w-2*u-w+1)/(256*w), a, b))
+            + d22(lambda a, b: Bl(0, lambda u, w: 4*u**3*(u-1)*(2*(1-u-w)-1)/(256*w), a, b)))
+    t_xln = apply_p(1, lambda u, w: 4/(256*w**2)*(32*u**3*w-4*u**3+64*u**2*w**2-56*u**2*w+6*u**2+32*u*w**3-60*u*w**2+28*u*w-2*u-8*w**3+11*w**2-3*w),
+                    lambda u, w: 4*(1-u-w)/(256*w**2)*(16*u**2*w-2*u**2+32*u*w**2-20*u*w+u+16*w**3-18*w**2+4*w),
+                    lambda u, w: -4*u*(2*u-1)*(8*u*w-u+8*w**2-5*w+1)/(256*w**2), t1, t2)
+    return t_ln + t_xln + Bl(2, lambda u, w: 2*(2*(1-u-w)-1)*(12*w+11)/(512*w**2) + (2*(1-u-w)-1)*(12*w-1)/(256*w**2), t1, t2)
+
+ep_p = 2e-4
+Bpd = [_oz_pert_d(i, tau_oz, tau_oz, Q2_oz) for i in range(5)]
+d1_pd = [(_oz_pert_d(i, tau_oz+ep_p, tau_oz, Q2_oz) - _oz_pert_d(i, tau_oz-ep_p, tau_oz, Q2_oz))/(2*ep_p) for i in range(3)]
+d2_pd = [(_oz_pert_d(i, tau_oz, tau_oz+ep_p, Q2_oz) - _oz_pert_d(i, tau_oz, tau_oz-ep_p, Q2_oz))/(2*ep_p) for i in range(3)]
+tr_pd = -d1_pd[0] - d2_pd[1] + (-d1_pd[2] - d2_pd[2] + Q2_oz*Bpd[2]) + 4*Bpd[3] + 2*Bpd[4]
+V1_pd = 0.5*((d1_pd[0]-d2_pd[0]) + (d1_pd[2]-d2_pd[2])) + 0.5*Q2_oz*(Bpd[0]-Bpd[2]) - Bpd[3] - Bpd[4]
+assert abs(tr_pd)/abs(4*Bpd[3]) < 1e-6 and abs(V1_pd)/abs(Bpd[3]) < 1e-6
+
+m_oz = 0.938
+norm_oz = (4*PI**2 * 0.012 / PI**4) * math.exp(2*m_oz**2*tau_oz) / 5.3e-4
+Hg4 = [b * norm_oz for b in Bg4]
+Ag_oz = Hg4[0] + Hg4[1] + 2*Hg4[3]
+Bg_oz = 4*Hg4[6] - Ag_oz
+cbg1_oz = -V1_g4 * norm_oz / m_oz**2
+cbg3_oz = +V3_g4 * norm_oz / m_oz**2
+cbg_oz = 0.5*(cbg1_oz + cbg3_oz)
+Dg_oz = 0.5*((4.0/Q2_oz)*(Hg4[4] - m_oz**2*cbg1_oz) + (4.0/Q2_oz)*(Hg4[4] - m_oz**2*cbg3_oz))
+Tg_oz = Ag_oz - (Q2_oz/(4*m_oz**2))*(Bg_oz - 3*Dg_oz)
+assert abs(-cbg_oz - 0.0208) < 0.001  # matches Ozdem Table VIII (+0.0208 +/- 0.0135) at Q^2=1.5 GeV^2
+print(f"[PASS] Ozdem (2611.30124 App. A, beta=1) LO+cond OPE traces vanish: rel(g4_sym)={abs(tr_g4_sym)/abs(4*Bg4[4]):.2e}, "
+      f"rel(g4_asym)={abs(tr_g4_asym)/abs(4*Bg4a[3]):.2e}, rel(d4_u)={abs(tr_d4u)/abs(4*Bd4u[3]):.2e}, "
+      f"rel(d4_d)={abs(tr_d4d)/abs(4*Bd4d[3]):.2e}, rel(pert_d)={abs(tr_pd)/abs(4*Bpd[3]):.2e}")
+print(f"       Ozdem conservation: rel V1(pert_d)={abs(V1_pd)/abs(Bpd[3]):.2e}, rel V1(d4+g4)={abs(V1_cond_sum)/abs(V1_g4):.2e}; "
+      f"LO g4 (Q^2=1.5, M^2=0.8): Cbar_g={cbg_oz:+.5f} (Cbar_q={-cbg_oz:+.5f}, cf Table VIII +0.0208+/-0.0135), -T_g^LO/4={-Tg_oz/4:+.5f}")
+
+# Primary-source audit 2 & 3: Asmaee-Azizi (2612.31128 / 2502.16689) & Tan-Lu (2610.38505) / Sain (2503.12574) trace budgets
+GTh_g_MS_rs = 1.0 - (cT_2 + cS_2 * Gsig_RS)
+GTh_g_MS_fl = 1.0 - (cT_2 + cS_2 * Gsig_FL)
+G_Sq_aa = 0.773 + 4.0 * 0.0850  # 2612.31128 Table II & Eq. (24): A^{u+d}(0) + 4 cbar^{u+d}(0) = 1.113 > 1
+G_Tg_tl = 0.393 + 4.0 * (-0.050)  # 2610.38505 Sec IV.B Table II (Ag(0)=0.393) & Eqs. (15),(25): Ag(0) + 4 Cbar_g(0) = +0.193
+G_Tg_sain = 0.404 + 4.0 * (-0.030)  # 2503.12574: Ag(0) + 4 Cbar_g(0) = +0.284
+assert G_Sq_aa > 1.0 and 0.0 < G_Tg_tl < 0.3 and abs(GTh_g_MS_fl - 1.103) < 0.002
+print(f"[PASS] Non-lattice trace budgets vs 4L MS-bar (G_Th,g={GTh_g_MS_rs:.4f} [RS], {GTh_g_MS_fl:.4f} [FLAG24], D3=0):")
+print(f"       Asmaee-Azizi (2612.31128/2502.16689): G_S^(u+d)(0)/m = {G_Sq_aa:.4f} (>1 -> G_S^g(0)/m = {1-G_Sq_aa:+.4f} < 0)")
+print(f"       Tan-Lu (2610.38505): A_g+4*Cbar_g = {G_Tg_tl:+.3f} | Sain et al. (2503.12574): A_g+4*Cbar_g = {G_Tg_sain:+.3f}")
 
 print(f"\nALL ASSERTIONS PASSED in {time.time() - t_start:.2f} s.")

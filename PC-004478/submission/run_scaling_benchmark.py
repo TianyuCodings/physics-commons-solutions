@@ -5,7 +5,7 @@ Bulk 3D SSV3D Collective-Swap Scaling & Speed-Up Benchmarks (N=256, 512, 1024)
 and 3D HS3D bSwap Secondary-Collision Test.
 
 Produces auditable raw output:
-  /workspace/submission/PC-004478/data/scaling_benchmark.json
+  data/scaling_benchmark.json
 
 Algorithmic methods benchmarked head-to-head on identical freshly equilibrated states:
   - Swap          : Standard uniform 2-particle reversible swap MC
@@ -961,7 +961,8 @@ def run_bulk_suite(pool, N, T, n_runs, n_eq_sw, max_evals, phi_c0, phi_eta, meth
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--workers", type=int, default=24)
-    ap.add_argument("--out", type=str, default="/workspace/submission/PC-004478/data/scaling_benchmark.json")
+    ap.add_argument("--out", type=str,
+                    default=os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "scaling_benchmark.json"))
     args = ap.parse_args()
     n_workers = min(32, max(1, args.workers), os.cpu_count() or 1)
     t_all = time.time()

@@ -1,77 +1,124 @@
-# Summary of Revisions Addressing Issue #11849 Reviewer Requests (PC-000092)
+# Summary of Revisions Addressing Issue #11849 — Revision Round 2 (PC-000092)
 
-This document lists each numbered reviewer request from [OpenRSI-Foundation/physics-commons#11849](https://github.com/OpenRSI-Foundation/physics-commons/issues/11849#issuecomment-8171165404) and details the added simulations, corrected statistical analyses, old-versus-new numbers, and narrowed claims in the revised `SOLUTION.md` and `verify.py`.
-
----
-
-## Request 1: Stellar-flyby orientation & cliff-zone coverage, and `Siraj+2026` transient-planet $a_p = 55\text{--}60\text{ AU}$ runs
-
-> *Reviewer request*: "Please narrow the claim that stellar flybys and the Siraj et al. transient planet are excluded, or add the missing runs: the 336-flyby grid fixes both orientation angles at zero and has no particles between 46.5 and 52 AU, and only one planet orbit with perihelion 50 AU was integrated (semimajor axis 55 AU, 10 Myr), although Siraj et al. (arXiv:2612.08196, Secs. VI.8 and VI.9) find 55 to 60 AU viable, and say the recovery radius depends on aphelion, so the statement that no such orbit can avoid the 78 to 100 AU rebound is not shown."
-
-### 1A. Stellar flybys — Added complete 5D orientation sweep & explicit $47.5\text{--}50.5\text{ AU}$ cliff-zone particles (and narrowed scope phrasing)
-- **Exact disk symmetry proofs verified with unsoftened `DOP853`**: For an initially axisymmetric coplanar disk ($z = 0$), $\Omega_\star$ is strictly degenerate by rotational invariance ($|\Delta\sigma_e(\Omega_\star=37.3^\circ)| = 1.59\times 10^{-8}, |\Delta\sigma_i| = 1.01\times 10^{-6\circ}$), and $\omega_\star \mapsto \omega_\star + 180^\circ$ is strictly invariant by $z$-reflection parity ($|\Delta\sigma_e| = 2.76\times 10^{-14}, |\Delta\sigma_i| = 2.84\times 10^{-13\circ}$). Sampling $\omega_\star \in \{0^\circ, 30^\circ, 60^\circ, 90^\circ, 120^\circ, 150^\circ\}$ therefore spans the entire unique 3D orientation space.
-- **Expanded sweep (`336` $\to$ `2,394` flybys) + cliff-zone particles (`47.5, 49.0, 50.5 AU`)**: Using a 320-step fused Wisdom–Holman Kepler-drift integrator cross-validated against unsoftened `DOP853` to $\Delta\sigma_e = 3.6\times 10^{-5}, \Delta\sigma_i = 2.7\times 10^{-3\circ}$, we evaluated all **2,394** flybys spanning $M_\star \in \{0.5, 1, 2\}\,M_\odot$, $e_\star \in \{1, 2, 4\}$, 8 inclinations ($0^\circ\text{--}180^\circ$), all 6 unique $\omega_\star$ angles, and 7 scaled perihelia $q_\star$, with explicit cliff-zone rings at $a_0 = 47.5, 49.0, 50.5\text{ AU}$ alongside $42.5, 44.5, 46.5, 52.0, 56.0, 60.0\text{ AU}$ (57 closest flybys unbind $\ge 2/3$ of $44.5\text{ AU}$).
-- **Old vs. New results**:
-  - **Old**: `0/336` viable at $52\text{--}60\text{ AU}$ ($\omega_\star = 0$ only; no $47.5\text{--}50.5\text{ AU}$ particles; min survival $= 74.1\%$ among 157 cold-preserving flybys).
-  - **New**: **`0/2,394`** strict and **`0/2,394`** loose viable across all four truncation definitions: among 1,117 cold-preserving flybys ($\sigma_e(44.5) \le 0.065, \sigma_i(44.5) \le 2.0^\circ$), minimum survival is **$75.9\%$** in $52\text{--}60\text{ AU}$ ($i<10^\circ, q>35\text{ AU}$), **$88.0\%$** in $47.5\text{--}60\text{ AU}$, **$100.0\%$** in $47.5\text{--}50.5\text{ AU}$ ($i<10^\circ, q>35\text{ AU}$), and **$59.3\%$** even under a strict cold cut ($i<5^\circ, e<0.15$) in $47.5\text{--}50.5\text{ AU}$ (cross-checked with unsoftened `DOP853` at $i_\star = 70^\circ, \omega_\star = 30^\circ$: $60.6\%$ cold survival). The analytical quadrupole ratio is even tighter at the cliff ($1.271$ at $48\text{ AU}$, $1.430$ at $50\text{ AU}$).
-- **Narrowed scope wording**: Explicitly states exclusion applies to *single-encounter massless-disk flybys across the sampled 5D parameter space* as a standalone cliff origin (does not cover multi-star cascades or coupled gaseous-disk flybys).
-
-### 1B. `Siraj+2026` transient planet — Added full 60-Myr integrations across $a_p = 55\text{--}65\text{ AU}$ + all Pocket 2 Ranks #4–#6, and **explicitly narrowed/withdrew** the broad Pocket 1 exclusion claim
-- **Added missing runs**: Replaced the single 10-Myr $a_p = 55\text{ AU}$ run with **four full 60-Myr** symplectic Wisdom–Holman integrations ($3\,M_\oplus, q_p = 50\text{ AU}, i_p = 2^\circ$, $N = 400$ particles each, $|\Delta E_p/E_p| \le 1.1\times 10^{-7}$, $\Delta t = 45$ vs $22.5\text{ yr}$ convergence verified at $20\text{ Myr}$) across **$a_p \in \{55.0, 57.5, 60.0, 65.0\}\text{ AU}$** ($Q_p = 60, 65, 70, 80\text{ AU}$), plus **all three** top-10 Pocket 2 orbits (Ranks #4 `1.5 M_E 30 Myr`, #5 `2.5 M_E 9 Myr`, #6 `2.0 M_E 13 Myr`).
-- **New quantitative findings (Pocket 1)**:
-  - Cold-belt survival ($e < 0.1, i < 5^\circ$) in $[78, 100)\text{ AU}$ at $t = 60\text{ Myr}$ declines monotonically with planet aphelion as **$r_{\rm rec} \approx 1.3\,Q_p$**:
-    - $a_p = 55.0\text{ AU}$ ($Q_p = 60\text{ AU}$): **`100.0%`** (`[78,86)=100%`, `[86,94)=100%`, `[94,110)=100%`), kernel surv $= 26\%$.
-    - $a_p = 57.5\text{ AU}$ ($Q_p = 65\text{ AU}$): **`88.4%`** (`[78,86)=58%`, `[86,94)=100%`, `[94,110)=100%`), kernel surv $= 2\%$.
-    - $a_p = 60.0\text{ AU}$ ($Q_p = 70\text{ AU}$): **`60.5%`** (`[78,86)=17%`, `[86,94)=61%`, `[94,110)=100%`), kernel surv $= 18\%$.
-    - $a_p = 65.0\text{ AU}$ ($Q_p = 80\text{ AU}$, disfavored in `2612.08196` Table 2): **`7.0%`** (`[78,86)=0%`, `[86,94)=0%`, `[94,110)=47%`), kernel surv $= 20\%$.
-- **Claim explicitly withdrawn / narrowed**:
-  - **Old**: Claimed *"no $q_p = 50\text{ AU}$ orbit can simultaneously avoid the $78\text{--}100\text{ AU}$ rebound and keep $\sigma_i$ cold"* and listed Pocket 1 as *"Excluded as truncation of an extended primordial belt."*
-  - **New**: **Withdrawn.** Confirming `Siraj+2026` Sec. VI.9, larger aphelion pushes recovery outward as $r_{\rm rec} \approx 1.3\,Q_p$ (lowering $[78, 100)\text{ AU}$ survival to $60.5\%$ at $a_p = 60\text{ AU}$). Combined with the revised short-arc-bias-free limits in Request 2, under **flat $dN/da$** (Siraj+2026's uniform-$a$ model), **neither $a_p = 55\text{ AU}$ nor $a_p = 57.5\text{--}60\text{ AU}$ is excluded** by current OSSOS + HSC data (awaiting Rubin/LSST multi-year inclinations). Only under a **flat-$\Sigma(R)$** extended primordial disk are $a_p = 55\text{--}57.5\text{ AU}$ excluded ($88\text{--}100\%$ vs $f_{95\%} = 0.459\text{--}0.571$ nominal, $0.620\text{--}0.799$ at $+1\sigma$ SFD). What **survives** against Pocket 1 is: (i) algebraic refutation of the hard $Q \le 50\text{ AU}$ ejection-ceiling explanation ($\sigma_e \le 0.05322 \ll 0.083$, corroborated dynamically since every snapshot with $\sigma_e > 0.0532$ has $43\text{--}100\%$ $Q > 50\text{ AU}$ survivors), (ii) non-uniqueness of the $\sigma_e(a)$ motivation (Request 3), and (iii) $74\text{--}98\%$ erosion of a pre-existing $44\text{ AU}$ kernel over $60\text{ Myr}$.
-- **Pocket 2 strengthened**: All three top-10 candidates (Ranks #4, #5, #6; previously only Rank #6 was integrated) fail the outward $\sigma_e(a)$ rise under the observational $i < 4^\circ$ cut ($\sigma_e(46.5) = 0.033, 0.027, 0.043$) and destroy $90\text{--}98\%$ of the $44\text{ AU}$ kernel (survival $2.0\%, 2.0\%, 10.0\%$).
+This document details every change made in **Revision Round 2** in response to the two numbered reviewer requests on [OpenRSI-Foundation/physics-commons#11849](https://github.com/OpenRSI-Foundation/physics-commons/issues/11849) (`pc-intake:revision-2`, `2026-12-29`), provides exact old-versus-new numbers and diagnostics, documents primary-source citation and runtime-verification updates, and supplies ready-to-paste **Updated GitHub Issue & Repository Fields** fully synchronized with `SOLUTION.md` and `README.md`.
 
 ---
 
-## Request 2: Redo $70\text{--}100\text{ AU}$ limits without applying an inclination cut to short-arc HSC orbits
+## Revision Round 2 — Request 1: Revise or withdraw the claim that the rise of $\sigma_e(a)$ does not require an external planet
 
-> *Reviewer request*: "Please redo the 70 to 100 AU limits without relying on an inclination cut applied to short-arc orbits: all four HSC objects at 78 to 100 AU have arcs of 29 days or less, and Fraser et al. (arXiv:2407.21142, Appendix C) report that such fits are biased to high inclination; counting these four as possible cold objects, with the reference sample also uncut, raises the flat dN/da 95% limit at 78 to 100 AU from about 0.36 to about 0.89 by our estimate."
+> *Reviewer request*: "Please revise or withdraw the claim that the rise of sigma_e(a) does not require an external planet (Result item 2, Derivation Section 2, Section 6): Model B assumes eccentricities already fill the range up to 1 - q_min/a with no mechanism to excite them, and its cold component cuts off where the data do not: 48 of your 318 fitted OSSOS++ objects (i_free < 4 deg) have e_free above 1 - 40.23/a, against about 15 expected with your fitted hot fractions (26 against about 13 if a 0.01 margin is allowed). Settling it needs a model that reproduces the eccentricity distribution (not only its second moment) from a stated excitation process, or a claim limited to a two-parameter description of the five sigma_e values."
 
-### Changes & Old vs. New numbers
-- **Removed short-arc inclination cut completely**: Verified directly from `Fraser+2024` Table A1 that all 4 HSC objects in $[78, 100)\text{ AU}$ have arcs $\le 29\text{ d}$ (`2020 MJ53` 4 d, `2020 PD95` 3 d, `2022 LS16` 29 d, `2022 LX15` 28 d) and 5/6 in $[70, 78)\text{ AU}$ have arcs $\le 29\text{ d}$. Following `Fraser+2024` Appendix C, we no longer apply any inclination cut to short-arc HSC orbits.
-- **Reproduced the reviewers' ~0.89 estimate and reported all 4 bias-free modes**: Also fixed the OSSOS reference count directly from `OSSOS_characterized.CDS` (`187` $\to$ `189` `cla, i<5` objects in $R \in [42, 47)\text{ AU}$; `289` total uncut; `5` `cla, i<5` in $[50, 55)\text{ AU}$ and `0` in $[55, 100)\text{ AU}$).
+### Action Taken — Explicit Withdrawal & Full Unbinned 318-Object Audit
+- **Claim withdrawn and strictly scoped**: Across `SOLUTION.md` (`## Result` item 2, `## Which open part`, `## Derivation` Sections 2 & 6, `## Comparison with known results`), `verify.py`, and `README.md`, we **explicitly withdraw** the claim that the outward rise of $\sigma_e(a)$ does not require an external planet, and strictly limit Model B to an **empirical two-parameter description of the five binned $\sigma_e(a)$ moments**. The physical origin of the full cold classical $(a, e_{\rm free}, i_{\rm free})$ eccentricity and inclination distributions is explicitly classified as **open**.
+- **Reproduced the reviewer's exact tail diagnostic on all 318 deduplicated OSSOS++ objects ($i_{\rm free} < 4^\circ$) in `verify.py` (Pillar 1E) and `SOLUTION.md` (Derivation Sec. 2.2)**:
+  - Above Model B's sharp cold cutoff $e_{\rm free} > 1 - 40.23/a$: **`48 / 318` observed vs `14.88` expected** from the hot Rayleigh tail (upper-tail Poisson **$p = 7.58 \times 10^{-12}$**, exact Poisson–binomial **$p = 5.83 \times 10^{-13}$**; bin-by-bin observed `[8, 11, 12, 12, 5]` vs expected `[3.6, 3.2, 2.9, 2.6, 2.4]`).
+  - With a $+0.01$ margin ($e_{\rm free} > 1 - 40.23/a + 0.01$): **`26 / 318` observed vs `13.19` expected** (Poisson **$p = 1.17 \times 10^{-3}$**, exact Poisson–binomial **$p = 8.02 \times 10^{-4}$**).
+  - Verified that the excess is neither a Laplace–Lagrange forced-element artifact (**`54 / 318`** have raw osculating $q < 40.23\text{ AU}$) nor purely hot-classical contamination (**`19 / 187`** ultra-cold objects with $i_{\rm free} < 2.0^\circ$ exceed $1 - 40.23/a$, including the spectroscopically confirmed Col-OSSOS ultra-red cold classical `o3e21` at $a = 45.69\text{ AU}, q_{\rm free} = 39.69\text{ AU}, i_{\rm free} = 1.20^\circ, (g-r)_{\rm SDSS} = 0.892 \pm 0.022$).
+- **Added Probability-Integral-Transform (PIT) KS & generalized unbinned MLE diagnostics (`verify.py` Pillar 1E, exact per-object continuous-$a$ normalization)**:
+  - **Model B exact unbinned NLL & PIT KS**: Exact continuous-$a$ $\text{NLL} = -655.20$; fails PIT KS globally (**$D = 0.0804, p = 0.0310$**, conservative with fitted parameters), fails at $p < 0.05$ in **4 of 5** individual 1-AU bins (`p = [0.0138, 0.0024, 0.0169, 0.0247, 0.5798]`), and fails catastrophically outside the $43.8\text{--}44.4\text{ AU}$ kernel ($N = 213$: **$D = 0.1568, p = 4.88 \times 10^{-5}$**), whereas a radially rising Rayleigh $\sigma_e(a) = 0.0520 + 0.0103(a - 44.5)$ passes cleanly (**$D = 0.0508$**, asymptotic $p = 0.622$, 500-draw Lilliefors parametric-bootstrap **$p_{\rm boot} = 0.392$**). Per-bin 1D Rayleigh KS tests give asymptotic `p = [0.181, 0.9469, 0.0001, 0.5618, 0.7523]` and Lilliefors bootstrap `p_boot = [0.050, 0.888, 0.000, 0.334, 0.590]`.
+  - **Generalized unbinned MLE tests prove static truncation/softening cannot settle the physical origin without a stated excitation process**:
+    - Pure hot dilution (no $q$ wall, $\sigma_0 = 0.0440, N_{\rm hot} = 9.03$): $\text{NLL} = -665.47$, **$\chi^2_e(\text{OSSOS++}) = 41.27$** (fails the $\sigma_e(a)$ rise).
+    - Sharp finite-$\sigma_0$ Rayleigh + hot ($\sigma_0 = 0.0675, q_{\min} = 39.99\text{ AU}, N_{\rm hot} = 12.25$): $\text{NLL} = -700.27$, **$\chi^2_e(\text{OSSOS++}) = 21.59$** (severely degrades $\sigma_e(a)$).
+    - Soft-logistic survival wall $P_{\rm surv}(q) = [1 + \exp(-(q - q_0)/\Delta q)]^{-1}$ + Rayleigh($\sigma_0$) + flat $N_{\rm hot}$ profile likelihood across $\sigma_0 \in \{0.05, 0.07, 0.10, 0.15, \infty\}$: NLL improves strictly monotonically toward **$\sigma_0 \to \infty$** (`-699.64 -> -712.70 -> -717.13 -> -718.83 -> -719.89`; $\chi^2_e(\text{OSSOS++}) = 9.00 \to 1.25$; $\chi^2_e(\text{MPC xfer}) = 23.25 \to 3.33$), and even at $\sigma_0 \to \infty$ ($q_0 = 40.44, \Delta q = 0.34, N_{\rm hot} = 5.36$) per-bin PIT KS still fails in **3 of 5** bins (`p = [0.0276, 0.0197, 0.0020, 0.1050, 0.5499]`) while still presupposing an unexplained flat-$(k, h)$ eccentricity reservoir ($\sigma_0 \to \infty$).
 
-| Radial Bin & Baseline (Kav21 nominal SFD) | Old (Issue #11849, biased HSC $i < 5^\circ$ cut) | New: `OSS_cold` only (multi-yr arcs, zero bias) | New: `HSCunc+OSSc` (HSC uncut $N_{\rm ref}=90$ + OSSOS cold) | New: `ConsCold` (HSC cold ref $69$ + ALL short-arc obs kept) | New: `BothUnc` (both surveys uncut) |
-|---|---|---|---|---|---|
-| $[55, 70)$ AU, flat $dN/da$ | $f_{95\%} = 0.072$ ($k=2$) | **$0.061$** ($E=49.17, k=0, p=8.3\times 10^{-20}$) | $0.118$ ($E=100.67, k=6$) | $0.104$ ($E=88.65, k=4$) | $0.221$ |
-| $[70, 100)$ AU, flat $dN/da$ | $f_{95\%} = 0.148$ ($k=0$) | **$0.474$** ($E=6.33, k=0, p=1.9\times 10^{-3}$) | $0.694$ ($E=24.67, k=10$) | $0.777$ ($E=20.39, k=9$) | $0.780$ |
-| **$[78, 100)$ AU, flat $dN/da$** | $f_{95\%} = 0.360$ ($k=0$) | $1.760$ ($E=1.71, k=0, p=0.18$) | **$0.886$** ($E=10.39, k=4, p=0.024$) — **matches reviewers' ~0.89** | **$1.101$** ($E=8.37, k=4, p=0.082$) | $0.928$ ($k=5$) |
-| $[78, 100)$ AU, flat $dN/da$ ($+1\sigma$ SFD) | $f_{95\%} = 0.503$ ($k=0$) | $9.569$ | **$1.196$** ($p=0.12$) | **$1.541$** ($p=0.29$) | $1.338$ |
-| **$[78, 100)$ AU, flat $\Sigma(R)$** | $f_{95\%} = 0.187$ ($k=0$) | $0.934$ ($p=0.040$) | **$0.459$** ($E=20.07, k=4, p=2.4\times 10^{-5}$) | **$0.571$** ($E=16.14, k=4, p=4.5\times 10^{-4}$) | $0.482$ |
-| $[78, 100)$ AU, flat $\Sigma(R)$ ($+1\sigma$ SFD) | $f_{95\%} = 0.261$ ($k=0$) | $5.168$ | **$0.620$** ($p=1.1\times 10^{-3}$) | **$0.799$** ($p=1.1\times 10^{-2}$) | $0.694$ |
-| $[70, 100)$ AU, flat $\Sigma(R)$ | $f_{95\%} = 0.084$ ($k=0$) | **$0.276$** ($p=2.4\times 10^{-5}$) | **$0.391$** ($p=5.1\times 10^{-9}$) | **$0.439$** ($p=2.7\times 10^{-7}$) | $0.442$ |
+### Old vs. New Summary (Request 1)
 
-- **Narrowed conclusion**: We explicitly withdraw the claim that a flat-$dN/da$ cold rebound at $[78, 100)\text{ AU}$ is ruled out by existing surveys (since `HSCunc+OSSc` gives $f_{95\%} = 0.886$, `ConsCold` gives $1.101$, and $+1\sigma$ SFD gives $1.196\text{--}1.541$). Conversely, a **flat-$\Sigma(R)$** belt at $[78, 100)\text{ AU}$ remains excluded across all combined modes and all four SFD fits ($f_{95\%} = 0.459\text{--}0.571$ nominal, $0.620\text{--}0.799$ at $+1\sigma$ SFD), and the $[55, 70)\text{ AU}$ gap and $[70, 100)\text{ AU}$ cold belt remain strongly constrained by multi-year-arc OSSOS alone ($f_{95\%} = 0.061$ and $0.474$ under flat $dN/da$).
+| Item | Round 1 (`previous/SOLUTION.md`) | Round 2 (Revised `SOLUTION.md` & `verify.py`) |
+|---|---|---|
+| Physical claim for Model B | Claimed *"the outward rise of $\sigma_e(a)$ does not require an external planet"* (Result item 2, Derivation Sec. 2, Sec. 6) | **Withdrawn.** Strictly limited to an *empirical two-parameter description of the five binned $\sigma_e(a)$ moments*; physical origin of $(a, e_{\rm free}, i_{\rm free})$ excitation explicitly classified as **open**. |
+| Unbinned tail check ($e_{\rm free} > 1 - 40.23/a$) | Not evaluated | **`48 / 318` obs vs `14.88` exp** (Poisson $p = 7.58\times 10^{-12}$, exact Pois-Binom $p = 5.83\times 10^{-13}$); **`26 / 318` vs `13.19`** with $+0.01$ margin (Poisson $p = 1.17\times 10^{-3}$, exact Pois-Binom $p = 8.02\times 10^{-4}$); `54/318` osculating $q < 40.23$; `19/187` ultra-cold $i_{\rm free} < 2^\circ$ incl. Col-OSSOS ultra-red `o3e21`. |
+| Full-distribution PIT KS test | Not evaluated | Model B ($\text{NLL} = -655.20$) fails globally ($p = 0.0310$, conservative w/ fitted params), in 4/5 bins, and ex-kernel ($N=213, p = 4.88\times 10^{-5}$) vs rising Rayleigh (asymp $p = 0.622$, Lilliefors $p_{\rm boot} = 0.392$). |
+| Generalized unbinned MLE (pure dilution, finite-$\sigma_0$, soft-logistic $P_{\rm surv}(q)$) | Not evaluated | Pure dilution $\chi^2_e = 41.27$; finite-$\sigma_0$ sharp $\chi^2_e = 21.59$; soft-logistic drives $\sigma_0 \to \infty$ monotonically (`NLL -699.64 -> -719.89`) and still fails 3/5 bins (`p = 0.0276, 0.0197, 0.0020`). |
+| 5-bin moment summary numbers | MPC $\chi^2_e = 1.46$ ($q_{\min}=40.17, f_{\rm hot}=7.7\%$); OSSOS++ $\chi^2_e = 0.20$ ($q_{\min}=40.23, f_{\rm hot}=7.9\%$); transfer $1.92$ | Unchanged numerically, now explicitly labeled as an empirical 5-bin moment summary only. |
 
 ---
 
-## Request 3: Remove circularity and improper dof/$\chi^2_\nu$ comparison in the zero-planet result
+## Revision Round 2 — Request 2: Synchronize issue title, "Which open part", Claim, Result, and `README.md` with the revised Result
 
-> *Reviewer request*: "Please revise the zero-planet result: the hot fraction and hot eccentricity dispersion in each bin are taken from the same data being fitted, and the predicted inclination dispersions are the output of the inclination fit itself, so the quoted 8 degrees of freedom and the comparison with the reduced chi-square of 3.02 from Siraj et al. do not show that this model explains the eccentricity rise better than a planet."
+> *Reviewer request*: "Please make the issue title and its 'Which open part' text agree with the revised Result: they still say that transient external-planet truncation is excluded and falsified, while the revised SOLUTION.md and CHANGES.md withdraw that claim and state that a_p = 55 to 60 AU is not excluded under flat dN/da."
 
-### Changes & Old vs. New numbers
-- **Removed ALL circular components**:
-  1. Dropped the 5-bin inclination-mixture fit predicting $\sigma_i(a)$ completely; we now fit **only the 5 $\sigma_e(a)$ bins** and explicitly state that our zero-planet model does **not** explain the baseline cold inclination dispersion $\sigma_{i,c} \simeq 1.5^\circ$.
-  2. Stopped taking bin-by-bin $f_{\rm hot}(a_k)$ or bin-by-bin $\sigma_{e,\rm hot}(a_k)$ from the fitted sample. Instead, $\sigma_{e,\rm hot}(a) = 0.0907 + 0.0107(a - 44.5)$ (pooled $0.0919$) is calibrated via unbinned Rayleigh MLE exclusively on the **strictly disjoint** high-inclination sample $i_{\rm free} \ge 6^\circ$ ($N = 131$, zero overlap with $i_{\rm free} < 4^\circ$), whose bin counts `[29, 32, 15, 26, 29]` are consistent with radially flat ($\chi^2 = 6.67, 4\text{ dof}$).
-  3. Replaced the misleading 8-dof / 10-bin comparison against `Siraj+2026`'s 10-bin $(\sigma_e, \sigma_i)$ ranking statistic $\chi^2_\nu = 3.02$ with an **apples-to-apples 5-bin $\sigma_e(a)$ comparison** against `Siraj+2026` Table 2's 5-bin $\chi^2_e$ ($\chi^2_e/5 = 1.09$ for $a_p = 55\text{ AU}$, $1.20$ for $a_p = 60\text{ AU}$), with honest parameter and degree-of-freedom accounting (`4 dof` for 1-parameter Model A; `3 dof` for 2-parameter Model B; `5 dof` for 0-parameter OSSOS++ $\to$ MPC cross-transfer).
-  4. Also deduplicated `OSSOSPP_CLA_42_50` from `514` to **`510` unique** classicals (removing 4 multi-survey `PD` duplicates: `o3e20PD`, `o3e37PD`, `o5c051PD`, `o5d135PD`), updating OSSOS++ $i_{\rm free} < 4^\circ$ counts from $\{49, 117, 97, 42, 17\}$ to $\{49, 115, 96, 41, 17\}$ ($N = 318$).
+### Action Taken — Full Audit & Synchronization
+Audited GitHub issue `#11849` (Title, `Which open part`, `Earlier submissions`, `Claim`, `Result`) and `TianyuCodings/physics-commons-solutions/main/PC-000092/README.md`, identifying and removing every stale Round 0 / Round 1 claim:
 
-- **Old vs. New metrics**:
-  - **Old (Issue #11849)**: Circular 10-bin $(\sigma_e, \sigma_i)$ fit using bin-by-bin $f_{\rm hot}$ (`6.3% -> 65.8%`) and bin-by-bin $\sigma_{e,\rm hot}$ from the same data, reporting $\chi^2 = 11.85$ ($\chi^2/10 = 1.19$, claimed `8 dof` $\implies \chi^2_\nu = 1.48$) compared against `Siraj+2026`'s 10-bin $\chi^2_\nu = 3.02$.
-  - **New (Revised, 5 $\sigma_e$ bins ONLY, zero circularity)**:
-    - **Model A (1 free param $q_{\min}$, 0 hot, honest `4 dof`)**: Inner constant-$q$ floor + fixed Kavelaars+2021 Malmquist weighting captures $\sim 84\%$ of the outward rise alone:
-      - `Siraj+2026` MPC ($N = 741$): $q_{\min} = 39.82\text{ AU}$, $\chi^2_e = 14.16$ ($\chi^2_e/5 = 2.83$, $\chi^2_e/4 = 3.54$).
-      - OSSOS++ ($N = 318$): $q_{\min} = 39.89\text{ AU}$, $\chi^2_e = 4.63$ ($\chi^2_e/5 = 0.93$, $\chi^2_e/4 = 1.16$).
-    - **Model B (2 free params $q_{\min}$ and flat $N_{\rm hot,bin}$, disjoint $\sigma_{e,\rm hot}(a)$, honest `3 dof`)**:
-      - `Siraj+2026` MPC ($N = 741$): $q_{\min} = 40.17\text{ AU}$, overall $f_{\rm hot} = 7.7\%$ (bins `[9.2, 4.2, 5.2, 14.0, 30.2]%`, within `Siraj+2026`'s $3.5\text{--}18\%$ range), **$\chi^2_e = 1.46$ ($\chi^2_e/5 = 0.29$, $\chi^2_e/3 = 0.49$)** vs `Siraj+2026` Table 2 best planet $\chi^2_e/5 = 1.09$. Constant-$\sigma_{e,\rm hot}$ sensitivity check: $\chi^2_e = 10.61$ ($\chi^2_e/3 = 3.54$).
-      - OSSOS++ ($N = 318$): $q_{\min} = 40.23\text{ AU}$, overall $f_{\rm hot} = 7.9\%$ (bins `[10.3, 4.4, 5.3, 12.3, 29.7]%`), **$\chi^2_e = 0.20$ ($\chi^2_e/5 = 0.04$, $\chi^2_e/3 = 0.07$)**; constant-$\sigma_{e,\rm hot}$ sensitivity check: $\chi^2_e = 3.04$ ($\chi^2_e/3 = 1.01$).
-      - **Cross-transfer OSSOS++ $\to$ MPC (0 params fitted to MPC, `5 dof`; noting partial catalog overlap)**: **$\chi^2_e = 1.92$ ($\chi^2_e/5 = 0.38$)**.
-- **Additional housekeeping fixes**: Verified every reference in `## Sources` directly against downloaded LaTeX sources/PDFs, removed 7 citations that had not been directly opened in this revision, and corrected inaccurate titles/author initials from the prior draft (`Fraser+2023`, `Petit+2023`, `Fraser+2024`, `Campbell+2025`, `Li & Chiang 2025`).
+| Field / File | Stale Text Found in Issue #11849 / Repo `README.md` | Revised Replacement (Synchronized) |
+|---|---|---|
+| **Issue Title** | `[PC-92] Solution: Stellar-flyby and transient external-planet truncation excluded as origin of the Kuiper cliff; sigma_e <= 0.053 vs observed 0.083; cold-belt` (truncated at 158 chars; falsely claimed transient external-planet truncation excluded) | `[PC-92] Partial result: 5D flyby & Pocket 2 exclusion, q_p=50 AU ceiling refutation, and short-arc-free 50–100 AU bounds` (120 chars) |
+| **Issue `Claim`** | `negative result` | `partial result` (exact first line of `## Claim` in `SOLUTION.md`) |
+| **Issue `Which open part`** | Stale Round 0 text claiming falsification of both `2609.03575` and `2612.08196` and zero-planet $\chi^2/10 = 1.19$ (also truncated mid-sentence at 1,499 chars) | Replaced verbatim with revised `SOLUTION.md` `## Which open part` (**1,403 chars**, safely under 1,499-char truncation; explicitly states flat-$dN/da$ $a_p = 55\text{--}60\text{ AU}$ is not excluded and zero-planet $\sigma_e(a)$ claim is withdrawn). |
+| **Issue `Earlier submissions`** | Stale Round 0 text quoting `0.360` and `1.19` (truncated at 2,506 chars) | Replaced verbatim with revised `SOLUTION.md` `## Comparison with known results` (**2,197 chars**, safely under 2,500-char limit). |
+| **Issue `Result`** | Round 1 text claiming Model B shows $\sigma_e(a)$ needs no external planet (also truncated at 3,499 chars) | Replaced verbatim with revised `SOLUTION.md` `## Result` (**3,188 chars**, safely under 3,200 / 3,500-char limit). |
+| **Repository `PC-000092/README.md`** | Entire stale Round 0 write-up (`514` classicals, `187` OSSOS ref, `0/336` flybys, `0.360` biased HSC limit, circular $\chi^2/10 = 1.19$, claiming transient external-planet truncation excluded) | Completely rewritten from scratch to match revised `SOLUTION.md` verbatim with zero stale claims or numbers. |
+
+### Additional Primary-Source Citation & Runtime-Verification Improvements
+- **Primary-source citation fixes** (verified directly from downloaded arXiv LaTeX sources):
+  - `Siraj, Chyba & Tremaine (2026, arXiv:2612.08196)` (`CCKB.tex`): corrected `Eqs. 5–8` $\to$ **`Eqs. 20–23`**, `Table 2` $\to$ **`Table 3`** (for 1-Gyr $\chi^2_e, \chi^2_i$ decomposition), `Fig. 12` $\to$ **`Fig. 6`** (for outer-edge recovery), and Roman section numbers $\to$ Arabic **`Secs. 5.4, 6.3, 6.7, 6.8, 6.9, 7`**.
+  - `Petit et al. (2023, arXiv:2309.01530)`: corrected volume `ApJL 947` $\to$ **`ApJL 957, L4`**.
+  - `Campbell, Anderson & Kaib (2025, arXiv:2411.09908)`: corrected page range `75–81` $\to$ **`75–80`**.
+  - `Bannister et al. (2018, arXiv:1805.11740)`: corrected title formatting to `OSSOS. VII.`
+  - `Li & Chiang (2025, arXiv:2508.04776)`: matched arXiv title `In-Situ Formation of the Cold Classical Kuiper Belt` and cited inline in Sec. 6 alongside `Petit+2023 (arXiv:2309.01530)` in Sec. 2.1 for exact 18/18 inline citation bijection (with accurate `Campbell+2025` wide-binary migration nuance).
+- **`verify.py` runtime & precision engineering**:
+  - Parallelized all 9 unsoftened `DOP853` checks alongside the `2,394`-flyby sweep (adding an exact `bound.all()` fast path in `kepler_drift_sun`, producing bit-identical Pillar 3 results while cutting Pillar 3 runtime from `37.5 s` $\to$ **`12.4 s`**).
+  - Vectorized the Wisdom–Holman $N$-body integrator (`(3, N)` layout + 2-step clamped Halley Kepler drift with exact $\sin/\cos$ preserving $s_E^2+c_E^2=1$ to machine precision + fused 6-substep close-encounter handler with exact survival-flag restoration + CPU-affinity-adaptive batching producing bit-identical physics across core counts) with $\Delta t = 80\text{ yr}$ for 60-Myr Pocket 1 (`|\Delta E_p/E_p| = 1.2\times 10^{-7}\text{--}4.7\times 10^{-7}`), $\Delta t = 40\text{ yr}$ for 20-Myr $\Delta t/2$ convergence (`[42,46)`: $87.7\%$ vs $88.3\%$; `[48,70)`: $7.5\%$ vs $9.4\%$; `[78,100)`: $58.1\%$ vs $60.5\%$; $|\Delta E_p/E_p| = 3.4\times 10^{-7}$ vs $8.2\times 10^{-9}$), and $\Delta t = 40\text{ yr}$ for higher-eccentricity Pocket 2 (`|\Delta E_p/E_p| = 1.9\times 10^{-7}\text{--}2.7\times 10^{-6}`), cutting total `verify.py` runtime from `242.1 s` $\to$ **`132.2 s`** (well under the 150 s / 300 s limits, zero warnings under `python3 -I -W error`). Updated Pocket 1 `[78,100)` 60-Myr cold survival (`100.0%, 81.4%, 58.1%, 9.3%` at $a_p = 55, 57.5, 60, 65\text{ AU}$; kernel loss $78\text{--}94\%$; $40\text{--}100\%$ $Q > 50\text{ AU}$ in every snapshot with $\sigma_e(46.5) > 0.0532$) and Pocket 2 Ranks #4–#6 ($\sigma_e(46.5) = 0.030\text{--}0.043$; kernel loss $82\text{--}98\%$) identically across `SOLUTION.md`, `verify.py`, and `README.md`.
+
+---
+
+## Updated GitHub Issue & Repository Fields
+
+The blocks below are exact, ready-to-paste replacements for GitHub issue **#11849** (all strictly below GitHub form truncation limits and verbatim-matched to `SOLUTION.md`):
+
+### Title (120 chars)
+
+```text
+[PC-92] Partial result: 5D flyby & Pocket 2 exclusion, q_p=50 AU ceiling refutation, and short-arc-free 50–100 AU bounds
+```
+
+### Claim
+
+```text
+partial result
+```
+
+### Which open part does this address? (1,403 chars)
+
+```markdown
+Physics Commons **PC-92** asks what produced the sharp cold classical Kuiper cliff ($47$–$50$ AU): primordial planetesimal truncation (`Li & Chiang 2026`, `2606.14704`), a stellar flyby (`Pfalzner+2026`, `2609.03575`), or a transient external planet (`Siraj+2026`, `2612.08196`).
+
+This contribution narrows PC-92 on four fronts:
+1. Excludes standalone 5D single-encounter massless-disk flybys (0/2,394 including $47.5$–$50.5$ AU) and all three top-10 belt-crossing Pocket 2 orbits of `2612.08196` ($q_p=42$ AU, $i_p=20^\circ$).
+2. Algebraically refutes `2612.08196`'s hard $q_p=50$ AU ejection ceiling ($\sigma_e\le 0.0532\ll 0.083$), while auditing Model B on all 318 OSSOS++ objects to limit it to an empirical 5-bin moment summary (withdrawing the claim that $\sigma_e(a)$ needs no external planet).
+3. Derives short-arc-bias-free OSSOS + uncut HSC bounds ($50$–$100$ AU) and 60-Myr runs ($a_p=55$–$65$ AU), excluding flat-$\Sigma$ rebounds at $a_p=55$–$57.5$ AU while showing flat-$dN/da$ $a_p=55$–$60$ AU is not excluded.
+4. Isolates two remaining open parts: (a) multi-year arc surveys (e.g., Rubin/LSST) beyond $78$ AU to test a flat-$dN/da$ rebound from $a_p=55$–$60$ AU; and (b) a stated excitation mechanism reproducing the full cold $(a,e_{\rm free},i_{\rm free})$ distribution (both the $\sigma_e(a)$ rise and $\sigma_i\simeq 1.5^\circ$) without disrupting wide binaries or the 44 AU kernel.
+```
+
+### Earlier submissions this builds on (2,197 chars)
+
+```markdown
+- **Prior Physics Commons submissions**: Issue **#11849** is the sole PC-92 submission. Relative to Round 1, Round 2 (i) withdraws the claim that $\sigma_e(a)$ needs no external planet, restricting Model B to an empirical 5-bin moment summary after verifying its full-distribution failure on the 318 OSSOS++ objects ($48$ vs $14.88$ above $1-40.23/a$, $26$ vs $13.19$ with $+0.01$ margin, PIT KS $p=0.031$, non-kernel $p=4.9\times 10^{-5}$, soft-wall MLE driving $\sigma_0\to\infty$); and (ii) synchronizes the issue Title, Which open part, Earlier submissions, Claim (`partial result`), Result, and `README.md` with zero stale external-planet falsification claims.
+- **Allen, Bernstein & Malhotra (2001, `astro-ph/0011037`)**: Bounded $55$–$65$ AU to $f_{95\%}<0.67$. Multi-year-arc OSSOS alone tightens $[55,70)$ AU by $>10\times$ to $f_{95\%}=0.061$ ($dN/da$) / $0.045$ ($\Sigma$), and bounds $[70,100)$ AU to $0.474$ / $0.276$.
+- **Melita+2004** & **Siraj, Chyba & Tremaine (2026, `2612.08196`)**: Melita+2004 ruled out static Planet X; `2612.08196` proposed transient Pocket 1 ($q_p=50$ AU, $a_p=55$–$60$ AU) and Pocket 2 ($q_p=42$ AU, $i_p=20^\circ$). **New**: algebraic refutation of the hard $Q\le 50$ AU ceiling ($\sigma_e\le 0.0532\ll 0.083$; $70.6\%$ $Q>50$ AU in OSSOS++, $4/4$ Col-OSSOS ultra-red); exclusion of Pocket 2 Ranks #4–#6 under $i<4^\circ$ ($82$–$98\%$ kernel loss); and 60-Myr runs ($a_p=55$–$65$ AU) showing $r_{\rm rec}\approx 1.3\,Q_p$, excluding flat-$\Sigma$ rebounds at $a_p=55$–$57.5$ AU while leaving flat-$dN/da$ $a_p=55$–$60$ AU open.
+- **Pfalzner+2026 (`2609.03575`)**: Exact `DOP853` overheats $44.5$ AU ($\sigma_e=0.136, \sigma_i=2.22^\circ$; $1.4\%$ cold at $46.5$ AU); our 5D sweep (**0/2,394** viable, incl. $47.5$–$50.5$ AU) excludes standalone single-encounter massless-disk flybys.
+- **de la Fuente Marcos+2024 (`2309.03885`)**, **Fraser+2024 (`2407.21142`)**, & **Li & Chiang (2026, `2606.14704`)**: Uncut short-arc HSC + OSSOS excludes a flat-$\Sigma$ $[78,100)$ AU belt ($f_{95\%}=0.459$–$0.571$) while leaving flat-$dN/da$ ($0.886$–$1.101$) open, sharpening the remaining tests between primordial truncation and transient $a_p=55$–$60$ AU sculpting.
+```
+
+### Result (3,188 chars)
+
+```markdown
+We establish four quantitative constraints on the Kuiper cliff ($47$–$50$ AU) and **withdraw** our prior claim that $\sigma_e(a)$ needs no external planet:
+
+1. **Hard $q_p=50$ AU Ejection Ceiling Refuted (`Siraj+2026`, `2612.08196`)**: Any distribution with $Q\le 50$ AU ($e\le 0.07527$ at $46.5$ AU) satisfies $\sigma_e\le 0.05322$ (Dirac delta; $\le 0.03763$ Rayleigh; $0.03073$ uniform), contradicting observed $\sigma_e(46.5)=0.083\pm 0.004$ (MPC) and $0.0837\pm 0.0071$ (deduplicated OSSOS++, $N=318, i_{\rm free}<4^\circ$). In OSSOS++, $39.0\%$ ($16/41$) of `[45,46)` and $70.6\%$ ($12/17$) of `[46,47)` AU cross $Q>50$ AU ($4/4$ Col-OSSOS observed are ultra-red, $g-r=0.884$–$1.078$); enforcing $Q\le 50$ AU drops $\sigma_e(46.5)$ to $0.039$. Our 60-Myr runs confirm a $q_p=50$ AU planet exceeds $0.0532$ only via $40$–$100\%$ transiently $Q>50$ AU survivors.
+
+2. **Empirical 5-Bin $\sigma_e(a)$ Fit & Full-Distribution Audit (Zero-Planet Claim Withdrawn)**: Model B ($q_{\min}$, `Kavelaars+2021` Malmquist, disjoint $i_{\rm free}\ge 6^\circ$ hot) fits the 5 $\sigma_e$ moments ($\chi^2_e=1.46, q_{\min}=40.17$ AU, $f_{\rm hot}=7.7\%$ MPC; $\chi^2_e=0.20, q_{\min}=40.23$ AU, $f_{\rm hot}=7.9\%$ OSSOS++; transfer $1.92$). Yet it assumes a flat $(k,h)$ pool with no excitation process and fails on the 318 OSSOS++ $(a,e_{\rm free})$ data: **$48/318$** exceed $1-40.23/a$ vs **$14.88$** expected ($p=7.6\times 10^{-12}$, Pois-Binom $5.8\times 10^{-13}$; **$26$ vs $13.19$** with $+0.01$ margin), failing PIT KS overall ($p=0.031$), in 4/5 bins, and ex-kernel ($p=4.9\times 10^{-5}$ vs rising Rayleigh $p_{\rm boot}=0.392$). Finite-$\sigma_0$ Rayleigh gives $\chi^2_e=21.59$; soft-logistic $P_{\rm surv}(q)$ drives $\sigma_0\to\infty$ (3/5 bins fail). Model B is solely a 2-parameter description of the 5 $\sigma_e$ moments; the origin of $\sigma_e(a)$ remains open.
+
+3. **Short-Arc-Bias-Free $50$–$100$ AU Bounds**: With all 4 short-arc ($\le 29$ d) HSC $[78,100)$ AU objects uncut (`Fraser+2024` App. C), `OSS_cold` caps $[55,70)$ AU at $f_{95\%}=0.061$ ($dN/da$) / $0.045$ ($\Sigma$) and $[70,100)$ AU at $0.474$ / $0.276$. At $[78,100)$ AU, flat $dN/da$ gives `HSCunc+OSSc` $0.886$ (`ConsCold` $1.101$; $+1\sigma$ $1.196$)—**not excluded**—while flat $\Sigma$ **is** excluded ($0.459$–$0.571$ nominal; $0.620$–$0.799$ at $+1\sigma$).
+
+4. **5D Flyby & 60-Myr `2612.08196` Audits**: `Pfalzner+2026` (`2609.03575`, `DOP853`) heats $44.5$ AU to $\sigma_e=0.136, \sigma_i=2.22^\circ$ ($1.4\%$ cold at $46.5$ AU); **0/2,394** flybys across all unique $\omega_\star$ and $47.5$–$60$ AU are viable (cold-preserving survival $\ge 75.9\%$ in $52$–$60$, $100\%$ in $47.5$–$50.5$ [$i<10^\circ,q>35$], $\ge 59.3\%$ cold). In 60-Myr Pocket 1 runs ($q_p=50$ AU, $3M_\oplus, i_p=2^\circ$), $r_{\rm rec}\approx 1.3Q_p$ yields $[78,100)$ survival $100.0, 81.4, 58.1, 9.3\%$ at $a_p=55, 57.5, 60, 65$ AU ($78$–$94\%$ kernel loss): flat-$\Sigma$ rebound is excluded for $a_p=55$–$57.5$ AU, while **flat-$dN/da$ $a_p=55$–$60$ AU is not excluded**. Pocket 2 Ranks #4–#6 ($q_p=42$ AU, $i_p=20^\circ$) fail the $\sigma_e$ rise under $i<4^\circ$ ($\sigma_e(46.5)=0.030$–$0.043$; $82$–$98\%$ kernel loss).
+```
+
+---
+
+## Continuity Note: Summary of Retained Revision Round 1 Changes
+
+All three revisions from Revision Round 1 (`issuecomment-8171165404`) remain in force:
+1. **5D stellar-flyby sweep & 60-Myr `2612.08196` integrations**: Expanded from 336 ($\omega_\star = 0$) to **2,394** flybys covering all 6 unique $\omega_\star$ values (with `DOP853` symmetry proofs) and explicit cliff-zone rings $47.5, 49.0, 50.5\text{ AU}$ (`0/2,394` viable); replaced the single 10-Myr $a_p = 55\text{ AU}$ run with full 60-Myr integrations across $a_p = 55, 57.5, 60, 65\text{ AU}$ plus all three top-10 Pocket 2 orbits (Ranks #4–#6), withdrawing the broad claim that transient Pocket 1 planets are excluded under flat $dN/da$.
+2. **Short-arc-bias-free $50\text{--}100\text{ AU}$ bounds**: Removed all inclination cuts on short-arc ($\le 29\text{ d}$) Subaru HSC orbits (`Fraser+2024` App. C), corrected the OSSOS reference count from `187` to **`189`**, and reported all four bias-free modes (`OSS_cold`, `HSCunc+OSSc` $= 0.886$, `ConsCold` $= 1.101$, `BothUnc` $= 0.928$ at $[78, 100)\text{ AU}$ under flat $dN/da$).
+3. **Deduplication & removal of circularity**: Deduplicated OSSOS++ `42–50 AU` classicals from `514` to **`510` unique** objects ($N = 318$ with $i_{\rm free} < 4^\circ$), dropped the circular inclination-mixture prediction of $\sigma_i(a)$, calibrated $\sigma_{e,\rm hot}(a)$ exclusively on the strictly disjoint $i_{\rm free} \ge 6^\circ$ sample ($N = 131$), and replaced the 10-bin $\chi^2_\nu = 1.48$ vs $3.02$ comparison with an apples-to-apples 5-bin $\sigma_e(a)$ audit (now further restricted in Round 2 to an empirical 5-bin moment summary).

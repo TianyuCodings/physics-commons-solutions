@@ -1,6 +1,6 @@
-==================================================================================================
+============================================================================================================
 PILLAR 1: GR CONSERVATION THEOREM, BISWAS (2024) & MIRZA (2019) AUDITS, 15-FLYBY BENCHMARK
-==================================================================================================
+============================================================================================================
 
 [1A] Biswas (2024, arXiv:2411.12053) Eqs. (19)-(25) Eigenvalue Truncation & Eq. (30) Audit:
   NEAR      : b=1.2835e-09, A(solid)=6.1514e-16, exact A^2/(2b)=1.4740e-22 | Spurious O(A)/exact = 4.173e+06x (solid) / 5.034e+06x (real Earth MoI) | det error = +1.579e-24
@@ -19,47 +19,60 @@ PILLAR 1: GR CONSERVATION THEOREM, BISWAS (2024) & MIRZA (2019) AUDITS, 15-FLYBY
   Asymptotic |dV_inf| (+/-10 d) = 0.000e+00 mm/s
   Peak transient |dv(t)| near C/A: GM = 2.376e-05 mm/s, GE+GM = 1.505e-02 mm/s
 
-[1E] Mirza (2019, MNRAS 489, 3232) Geometrized Magnetic Coupling Audit:
-  B_geom (0.5 G) = 1.437e-25 cm^-1 -> 4*pi*(B_geom*R_E)^2 = 1.056e-31 (claimed K = 3.1e-6 -> 2.94e+25x discrepancy!)
+[1E] Mirza (2019, MNRAS 489, 3232 / arXiv:1909.08083) Eq. (15) Dimensional Audit & Table I Check:
+  Mirza Eq. (15): K = 4*pi*B_0^2*R -> in geometrized units (G=c=1), [B_0] = L^-1 => [4*pi*B_0^2] = L^-2 (!= [2*omega/c] = L^-1),
+    so [K] = L^-2 * L = L^-1 (INVERSE LENGTH, NOT dimensionless; cannot enter dV = K*V_inf*Delta).
+  B_geom (0.5 G)        = 1.4372e-25 cm^-1 = 1.4372e-23 m^-1
+  4*pi*B_geom^2*R_E     = 1.6556e-40 cm^-1 = 1.6556e-38 m^-1 = 1.6556e-35 km^-1 (unit-dependent!)
+  Gaussian cgs 4*pi*B^2*R = 2.0038e+09 erg cm^-2 (= g s^-2, energy/area, NOT dimensionless)
+  True dimensionless GR magnetic curvature scale: G*u_B*R_E^2/c^4 = (B_geom*R_E)^2/(8*pi) = 3.3436e-34
+    (vs Newtonian GM_E/(c^2 R_E) = 6.9535e-10; exterior dipole E_B/(M_E c^2) = 4.0283e-24)
+  Mirza Table I verbatim reproduction (12 rows; K=3.1e-6 rows 1-6, blanket K/10 & V=10 km/s rows 7-12):
+    Max |recipe - Table I| = 0.0107 mm/s (Juno h=561 km -> +0.6 mm/s; EPOXI II h=43415 km -> +1.6 mm/s)
+    EPOXI III sign error in Table I: cos(-63.88°)-cos(-8.04°) = -0.5499, printed as +0.549 -> +1.7 mm/s
+    Mirza Table I verbatim Post-2005 (6 null flybys, nominal sig=0.10 mm/s): RMSE(6)=0.99 mm/s, max|err|=1.70 mm/s, chi2(6)=584.9
 
 [1F] Full 15-Flyby (1990-2024) Multi-Model Out-of-Sample Benchmark [mm/s]:
-  Spacecraft   | h_p     | I      | phi_p  | Obs    | And08  | Jou15  | Ace17  | Mir19  | Bis24 
-  ---------------------------------------------------------------------------------------------
-  Galileo I    |   956.1 | 142.94 | +25.27 |  +3.92 |  +4.13 |  +2.79 |  +1.18 |  +4.13 |  +4.31
-  Galileo II   |   296.5 | 138.60 | -33.74 |  -4.60 |  -4.69 |  -3.52 |  -4.48 |  -4.68 |  -5.37
-  NEAR         |   532.5 | 107.97 | +32.96 | +13.46 | +13.33 | +11.47 | +13.74 | +13.31 | +14.76
-  Cassini      |  1171.5 |  25.42 | -23.53 |  -0.50 |  -1.07 |  -0.07 |  -2.79 |  -1.07 |  -1.08
-  Rosetta I    |  1954.3 | 144.93 | +20.18 |  +1.80 |  +2.05 |  +0.03 |  +0.03 |  +2.05 |  +1.88
-  MESSENGER    |  2336.1 | 133.08 | +46.92 |  +0.02 |  +0.06 |  +0.02 |  +0.00 |  +0.06 |  +0.05
-  Rosetta II   |  5299.5 | 115.07 | -64.58 |  +0.00 |  +1.00 |  +0.00 |  -0.00 |  +1.00 |  +0.66
-  EPOXI I      | 15566.3 |  19.83 | -18.37 |  +0.00 |  +0.42 |  +0.00 |  -0.00 |  +0.42 |  +0.15
-  EPOXI II     | 43449.7 |  92.81 | -49.27 |  +0.00 |  +5.58 |  +0.00 |  -0.00 |  +5.57 |  +0.86
-  Rosetta III  |  2480.5 | 155.63 |  -8.12 |  +0.00 |  +1.09 |  +0.01 |  -0.02 |  +1.09 |  +0.94
-  EPOXI III    | 30480.6 | 103.07 | -50.40 |  +0.00 |  -5.70 |  -0.02 |  -0.00 |  -5.70 |  -1.18
-  Juno         |   554.4 |  47.11 | -34.22 |  +0.00 |  +6.37 |  +2.01 |  -1.24 |  +6.37 |  +7.04
-  BepiColombo  | 12686.0 | 159.51 | -19.56 |  +0.00 |  -0.41 |  -0.00 |  -0.00 |  -0.41 |  -0.16
-  SolarOrbiter |   453.9 | 142.37 | +30.99 |  +0.00 |  -3.83 |  -1.15 |  +6.95 |  -3.82 |  -4.29
-  JUICE I      |  6832.2 |  24.21 | +24.19 |  +0.60 |  +0.08 |  +0.00 |  +0.00 |  +0.08 |  +0.05
+  Spacecraft   | h_p     | I      | phi_p  | Obs    | And08  | Jou15  | Ace17  | MirTabI | Mir1/hc | Bis24 
+  -----------------------------------------------------------------------------------------------------------
+  Galileo I    |   956.1 | 142.94 | +25.27 |  +3.92 |  +4.13 |  +2.79 |  +1.18 |   +4.13 |   +4.13 |  +4.31
+  Galileo II   |   296.5 | 138.60 | -33.74 |  -4.60 |  -4.69 |  -3.52 |  -4.48 |   -4.68 |   -4.68 |  -5.37
+  NEAR         |   532.5 | 107.97 | +32.96 | +13.46 | +13.33 | +11.47 | +13.74 |  +13.31 |  +13.31 | +14.76
+  Cassini      |  1171.5 |  25.42 | -23.53 |  -0.50 |  -1.07 |  -0.07 |  -2.79 |   -1.07 |   -0.91 |  -1.08
+  Rosetta I    |  1954.3 | 144.93 | +20.18 |  +1.80 |  +2.05 |  +0.03 |  +0.03 |   +2.05 |   +1.05 |  +1.88
+  MESSENGER    |  2336.1 | 133.08 | +46.92 |  +0.02 |  +0.06 |  +0.02 |  +0.00 |   +0.06 |   +0.02 |  +0.05
+  Rosetta II   |  5299.5 | 115.07 | -64.58 |  +0.00 |  +1.00 |  +0.00 |  -0.00 |   +0.11 |   +0.19 |  +0.66
+  EPOXI I      | 15566.3 |  19.83 | -18.37 |  +0.00 |  +0.42 |  +0.00 |  -0.00 |   +0.12 |   +0.03 |  +0.15
+  EPOXI II     | 43449.7 |  92.81 | -49.27 |  +0.00 |  +5.58 |  +0.00 |  -0.00 |   +1.61 |   +0.13 |  +0.86
+  Rosetta III  |  2480.5 | 155.63 |  -8.12 |  +0.00 |  +1.09 |  +0.01 |  -0.02 |   +0.12 |   +0.44 |  +0.94
+  EPOXI III    | 30480.6 | 103.07 | -50.40 |  +0.00 |  -5.70 |  -0.02 |  -0.00 |   -1.70 |   -0.19 |  -1.18
+  Juno         |   554.4 |  47.11 | -34.22 |  +0.00 |  +6.37 |  +2.01 |  -1.24 |   +0.61 |   +6.37 |  +7.04
+  BepiColombo  | 12686.0 | 159.51 | -19.56 |  +0.00 |  -0.41 |  -0.00 |  -0.00 |   -0.10 |   -0.03 |  -0.16
+  SolarOrbiter |   453.9 | 142.37 | +30.99 |  +0.00 |  -3.83 |  -1.15 |  +6.95 |   -0.36 |   -3.82 |  -4.29
+  JUICE I      |  6832.2 |  24.21 | +24.19 |  +0.60 |  +0.08 |  +0.00 |  +0.00 |   +0.02 |   +0.01 |  +0.05
 
   Summary Metrics (All 15 / Post-2005 [9 flybys] / Post-2015 [3 flybys: Bepi, SolO, JUICE I]):
-    Anderson08 : RMSE(15)=2.85, R2(15)=+0.410 | Post-2005(9): RMSE=3.68, max|err|=6.37, chi2=12151.1 | Post-2015(3) RMSE=2.24, SolarOrbiter=-3.83 mm/s
-    Jouannic15 : RMSE(15)=1.01, R2(15)=+0.925 | Post-2005(9): RMSE=0.80, max|err|=2.01, chi2=  544.8 | Post-2015(3) RMSE=0.75, SolarOrbiter=-1.15 mm/s
-    Acedo17    : RMSE(15)=2.10, R2(15)=+0.681 | Post-2005(9): RMSE=2.36, max|err|=6.95, chi2= 4990.8 | Post-2015(3) RMSE=4.03, SolarOrbiter=+6.95 mm/s
-    Mirza19    : RMSE(15)=2.85, R2(15)=+0.411 | Post-2005(9): RMSE=3.67, max|err|=6.37, chi2=12129.0 | Post-2015(3) RMSE=2.24, SolarOrbiter=-3.82 mm/s
-    Biswas24   : RMSE(15)=2.23, R2(15)=+0.640 | Post-2005(9): RMSE=2.82, max|err|=7.04, chi2= 7145.3 | Post-2015(3) RMSE=2.50, SolarOrbiter=-4.29 mm/s
+    Anderson08               : RMSE(15)=2.85, R2(15)=+0.410 | Post-2005(9): RMSE=3.68, max|err|= 6.37, chi2=12151.1 | Post-2015(3) RMSE=2.24, SolarOrbiter=-3.83 mm/s
+    Jouannic15               : RMSE(15)=1.01, R2(15)=+0.925 | Post-2005(9): RMSE=0.80, max|err|= 2.01, chi2=  544.8 | Post-2015(3) RMSE=0.75, SolarOrbiter=-1.15 mm/s
+    Acedo17                  : RMSE(15)=2.10, R2(15)=+0.681 | Post-2005(9): RMSE=2.36, max|err|= 6.95, chi2= 4990.8 | Post-2015(3) RMSE=4.03, SolarOrbiter=+6.95 mm/s
+    Mirza19-TabI (K/10,V=10) : RMSE(15)=0.68, R2(15)=+0.967 | Post-2005(9): RMSE=0.84, max|err|= 1.70, chi2=  613.9 | Post-2015(3) RMSE=0.40, SolarOrbiter=-0.36 mm/s
+    Mirza19-TabI (K/10,V_act): RMSE(15)=0.37, R2(15)=+0.990 | Post-2005(9): RMSE=0.42, max|err|= 0.64, chi2=  130.0 | Post-2015(3) RMSE=0.41, SolarOrbiter=-0.38 mm/s
+    Mirza19-1/h (cap 1000km) : RMSE(15)=1.94, R2(15)=+0.727 | Post-2005(9): RMSE=2.49, max|err|= 6.37, chi2= 5551.6 | Post-2015(3) RMSE=2.23, SolarOrbiter=-3.82 mm/s
+    Mirza19-1/h (uncapped)   : RMSE(15)=5.56, R2(15)=-1.235 | Post-2005(9): RMSE=4.75, max|err|=11.48, chi2=20320.6 | Post-2015(3) RMSE=4.87, SolarOrbiter=-8.42 mm/s
+    Biswas24                 : RMSE(15)=2.23, R2(15)=+0.640 | Post-2005(9): RMSE=2.82, max|err|= 7.04, chi2= 7145.3 | Post-2015(3) RMSE=2.50, SolarOrbiter=-4.29 mm/s
 
-==================================================================================================
+============================================================================================================
 PILLAR 2: RESOLUTION OF JOUANNIC ET AL. (2015) DIRECT-SRP BOUNDARY-VALUE ARTIFACT
-==================================================================================================
+============================================================================================================
   Galileo I  [broadside 23.54 m^2] (T_SOI=28.7 h, dCR=0.019): dr_p= -3.172 m | dVp_speed=+1.8120 (pot=+1.7107) vs true dVp_energy=+0.1014 (dV_inf=+0.1556) | Infl=17.9x | work_err=4.20e-06
   Galileo I  [axial +X   4.52 m^2] (T_SOI=28.7 h, dCR=0.017): dr_p= -0.545 m | dVp_speed=+0.3113 (pot=+0.2939) vs true dVp_energy=+0.0174 (dV_inf=+0.0267) | Infl=17.9x | work_err=2.44e-05
   Galileo II [broadside 23.54 m^2] (T_SOI=28.9 h, dCR=0.030): dr_p= -3.016 m | dVp_speed=+2.0032 (pot=+1.9165) vs true dVp_energy=+0.0867 (dV_inf=+0.1375) | Infl=23.1x | work_err=6.09e-06
   NEAR       [Sun +X    10.41 m^2] (T_SOI=37.5 h, dCR=0.250): dr_p=-75.731 m | dVp_speed=+50.7335 (pot=+49.6174) vs true dVp_energy=+1.1156 (dV_inf=+2.0746) | Infl=45.5x | work_err=6.72e-07
   Trajectory-invariance check (Galileo I 23.54 vs 4.52 m^2): Infl = 17.8790x vs 17.8793x (rel diff = 1.84e-05)
 
-==================================================================================================
+============================================================================================================
 PILLAR 3: UNTESTED ALBEDO-OUTGASSING SCREENING HYPOTHESIS & THERMODYNAMIC FEASIBILITY (1990-2026)
-==================================================================================================
+============================================================================================================
 
 [3A] 32x64 Gauss-Legendre Cap Quadrature vs Analytical View Factor (R/r)^2:
   Numeric = 0.851827227052, Analytical = 0.851827227311, Rel err = 3.038e-10
@@ -71,22 +84,22 @@ PILLAR 3: UNTESTED ALBEDO-OUTGASSING SCREENING HYPOTHESIS & THERMODYNAMIC FEASIB
 [3C] Idealized Anti-Sun-Face (-s_hat) Radiative & Thermal Screening Table (15 Earth + Bepi Venus-2):
   Spacecraft   | dV_inf | h_p    | psi_p | minPsi | Umbra    | PkAlb  | F_alb  | E_alb   | v.s@pk | T_MLI | mdot(g/m2s) | Class
   ----------------------------------------------------------------------------------------------------------------------------------
-  Galileo I    |  +3.92 |    963 |  77.8 |    2.6 | Pre:82m  |  117.0 |  168.1 |  +198.4 | +0.927 | 248.1 |    7.47e+01 | POS-1st-DAY
-  Galileo II   |  -4.60 |    302 |  42.3 |   18.6 | No       |  284.9 |  236.9 |  +150.0 | +0.450 | 303.3 |    6.10e+03 | REPEAT (drag)
-  NEAR         | +13.46 |    532 |  57.5 |   40.1 | No       |  151.0 |  154.2 |  +105.5 | +0.459 | 267.8 |    4.41e+02 | POS-1st-DAY
-  Cassini      |  -0.50 |   1190 | 102.2 |   11.2 | Post:28m |   34.5 |   49.9 |   -53.0 | -0.988 | 193.0 |    7.16e-02 | NIGHT-1st (RCS)
-  Rosetta I    |  +1.80 |   1956 |  45.6 |    2.5 | No       |  182.7 |  262.1 |  +287.2 | +0.509 | 272.3 |    6.41e+02 | POS-1st-DAY
-  MESSENGER    |  +0.02 |   2337 | 108.0 |   51.3 | No       |    8.9 |   32.1 |   -35.4 | -0.627 | 148.7 |    6.26e-06 | NIGHT-1st
-  Rosetta II   |  +0.00 |   5304 |  67.9 |    1.3 | No       |   56.6 |  113.3 |  +114.0 | +0.850 | 207.2 |    6.15e-01 | REPEAT
-  EPOXI I      |  +0.00 |  15567 | 111.7 |   46.6 | No       |    2.5 |   16.8 |   +21.1 | +0.775 | 103.1 |    8.62e-14 | DISTANT-1st
+  Galileo I    |  +3.92 |    956 |  80.9 |    2.6 | Pre:82m  |  117.0 |  168.1 |  +198.4 | +0.927 | 248.1 |    7.47e+01 | POS-1st-DAY
+  Galileo II   |  -4.60 |    296 |  39.7 |   18.6 | No       |  284.9 |  236.9 |  +150.0 | +0.450 | 303.3 |    6.10e+03 | REPEAT (drag)
+  NEAR         | +13.46 |    532 |  57.6 |   40.1 | No       |  151.0 |  154.2 |  +105.5 | +0.459 | 267.8 |    4.41e+02 | POS-1st-DAY
+  Cassini      |  -0.50 |   1171 | 106.5 |   11.2 | Post:28m |   34.5 |   49.9 |   -53.0 | -0.988 | 193.0 |    7.16e-02 | NIGHT-1st (RCS)
+  Rosetta I    |  +1.80 |   1954 |  44.2 |    2.5 | No       |  182.7 |  262.1 |  +287.2 | +0.509 | 272.3 |    6.41e+02 | POS-1st-DAY
+  MESSENGER    |  +0.02 |   2336 | 108.5 |   51.3 | No       |    8.9 |   32.1 |   -35.4 | -0.627 | 148.7 |    6.26e-06 | NIGHT-1st
+  Rosetta II   |  +0.00 |   5299 |  66.2 |    1.3 | No       |   56.6 |  113.3 |  +114.0 | +0.850 | 207.2 |    6.15e-01 | REPEAT
+  EPOXI I      |  +0.00 |  15566 | 111.4 |   46.6 | No       |    2.5 |   16.8 |   +21.1 | +0.775 | 103.1 |    8.62e-14 | DISTANT-1st
   EPOXI II     |  +0.00 |  43450 |  26.5 |    3.3 | No       |    4.6 |   57.0 |   +32.6 | +0.374 | 110.7 |    5.13e-12 | REPEAT (dist)
-  Rosetta III  |  +0.00 |   2482 |  48.0 |   29.1 | No       |  117.6 |  138.1 |   +86.3 | +0.515 | 248.6 |    7.84e+01 | REPEAT
+  Rosetta III  |  +0.00 |   2480 |  48.9 |   29.1 | No       |  117.6 |  138.1 |   +86.3 | +0.515 | 248.6 |    7.84e+01 | REPEAT
   EPOXI III    |  +0.00 |  30481 | 138.5 |   82.1 | No       |    0.1 |    0.1 |    +0.1 | +0.712 |  53.0 |    4.64e-38 | REPEAT (dist)
-  Juno         |  +0.00 |    564 | 132.4 |   27.6 | C/A:20m  |   16.4 |   39.8 |   -41.8 | -0.913 | 165.3 |    3.78e-04 | NIGHT-1st
-  BepiColombo  |  +0.00 |  12686 | 121.9 |   28.1 | Post:32m |    4.2 |   28.0 |   -41.4 | -0.983 | 114.9 |    3.77e-11 | DISTANT-1st
-  SolarOrbiter |  +0.00 |    459 | 129.6 |   28.9 | C/A:20m  |   17.3 |   40.5 |   -41.8 | -0.898 | 167.0 |    5.51e-04 | NIGHT-1st
-  JUICE I      |  +0.60 |   6833 |  48.5 |    3.4 | No       |   61.1 |  173.9 |  +197.3 | +0.581 | 210.0 |    9.14e-01 | POS-1st-DAY
-  Bepi Venus-2 | +0.50  |    553 |  49.9 |    5.2 | No       | 1154.3 | 1173.9 | +1025.5 | +0.666 | 391.1 |    5.05e+05 | ISA-BENCH
+  Juno         |  +0.00 |    554 | 129.0 |   27.6 | C/A:20m  |   16.4 |   39.8 |   -41.8 | -0.913 | 165.3 |    3.78e-04 | NIGHT-1st
+  BepiColombo  |  +0.00 |  12686 | 122.1 |   28.1 | Post:32m |    4.2 |   28.0 |   -41.4 | -0.983 | 114.9 |    3.77e-11 | DISTANT-1st
+  SolarOrbiter |  +0.00 |    454 | 127.2 |   28.9 | C/A:20m  |   17.3 |   40.5 |   -41.8 | -0.898 | 167.0 |    5.51e-04 | NIGHT-1st
+  JUICE I      |  +0.60 |   6832 |  47.7 |    3.4 | No       |   61.1 |  173.9 |  +197.3 | +0.581 | 210.0 |    9.14e-01 | POS-1st-DAY
+  Bepi Venus-2 | +0.50  |    553 |  49.5 |    5.2 | No       | 1154.3 | 1173.9 | +1025.5 | +0.666 | 391.1 |    5.05e+05 | ISA-BENCH
 
   Hertz-Knudsen flux ratio NEAR / Juno = 1.17e+06x, NEAR / Solar Orbiter = 8.02e+05x
   [Proxy Limit Check - Rosetta III] Idealized -s_hat proxy gives Rosetta III PeakAlb = 117.6 W/m^2 (only 1.55x below Rosetta I's 182.7 W/m^2) and E_alb = +86.3 kJ/m^2 (>50),
@@ -120,13 +133,13 @@ PILLAR 3: UNTESTED ALBEDO-OUTGASSING SCREENING HYPOTHESIS & THERMODYNAMIC FEASIB
 [3G] Screening-Hypothesis Predictions for 5 Unanalyzed Earth Flybys (2015-2026):
      Joint rule: (C1: 1st Earth pass) AND (C2: E_alb > 50 kJ/m^2) AND (C3: PeakAlb > 50 W/m^2, T_MLI >= 200 K)
   Hayabusa2     : 1st=Y, h_p= 3142.5 km, psi_p=165.0°, PkAlb=  1.2 W/m^2, E_alb=  -1.3 kJ/m^2, T_MLI= 89.5 K, mdot=1.08e-17 | And08=+3.59, Bis24=+2.88 | C1&C2=NULL, Joint=NULL (fails: C2:E_alb<=50, C3:PkAlb<=50)
-  OSIRIS-REx    : 1st=Y, h_p=17213.6 km, psi_p= 75.1°, PkAlb= 10.0 W/m^2, E_alb= +63.8 kJ/m^2, T_MLI=137.3 K, mdot=2.12e-07 | And08=+2.91, Bis24=+0.95 | C1&C2=POS , Joint=NULL (fails: C3:PkAlb<=50)
-  Lucy I        : 1st=Y, h_p=  359.7 km, psi_p=130.6°, PkAlb= 32.0 W/m^2, E_alb=-140.7 kJ/m^2, T_MLI=188.4 K, mdot=3.36e-02 | And08=+1.24, Bis24=+1.40 | C1&C2=NULL, Joint=NULL (fails: C2:E_alb<=50, C3:PkAlb<=50)
-  Lucy II       : 1st=N, h_p=  356.4 km, psi_p=127.2°, PkAlb= 20.8 W/m^2, E_alb= -50.2 kJ/m^2, T_MLI=173.5 K, mdot=2.13e-03 | And08=-2.60, Bis24=-2.96 | C1&C2=NULL, Joint=NULL (fails: C1:repeat, C2:E_alb<=50, C3:PkAlb<=50)
-  JUICE Earth-2 : 1st=N, h_p= 8639.2 km, psi_p= 82.2°, PkAlb= 21.1 W/m^2, E_alb= +64.5 kJ/m^2, T_MLI=165.9 K, mdot=4.26e-04 | And08=+0.14, Bis24=+0.07 | C1&C2=NULL, Joint=NULL (fails: C1:repeat, C3:PkAlb<=50)
+  OSIRIS-REx    : 1st=Y, h_p=17213.6 km, psi_p= 75.2°, PkAlb= 10.0 W/m^2, E_alb= +63.8 kJ/m^2, T_MLI=137.3 K, mdot=2.12e-07 | And08=+2.91, Bis24=+0.95 | C1&C2=POS , Joint=NULL (fails: C3:PkAlb<=50)
+  Lucy I        : 1st=Y, h_p=  359.7 km, psi_p=128.5°, PkAlb= 32.0 W/m^2, E_alb=-140.7 kJ/m^2, T_MLI=188.4 K, mdot=3.36e-02 | And08=+1.24, Bis24=+1.40 | C1&C2=NULL, Joint=NULL (fails: C2:E_alb<=50, C3:PkAlb<=50)
+  Lucy II       : 1st=N, h_p=  356.4 km, psi_p=126.5°, PkAlb= 20.8 W/m^2, E_alb= -50.2 kJ/m^2, T_MLI=173.5 K, mdot=2.13e-03 | And08=-2.60, Bis24=-2.96 | C1&C2=NULL, Joint=NULL (fails: C1:repeat, C2:E_alb<=50, C3:PkAlb<=50)
+  JUICE Earth-2 : 1st=N, h_p= 8639.2 km, psi_p= 81.1°, PkAlb= 21.1 W/m^2, E_alb= +64.5 kJ/m^2, T_MLI=165.9 K, mdot=4.26e-04 | And08=+0.14, Bis24=+0.07 | C1&C2=NULL, Joint=NULL (fails: C1:repeat, C3:PkAlb<=50)
   [Threshold Divergence Check] OSIRIS-REx (E_alb=+63.8 kJ/m^2) and JUICE Earth-2 (E_alb=+64.5 kJ/m^2) BOTH exceed 50 kJ/m^2,
     yet Hertz-Knudsen sublimation flux is suppressed by 2.08e+09x (OSIRIS-REx, T_MLI=137.3 K) and 1.04e+06x (JUICE Earth-2, T_MLI=165.9 K, also repeat pass) vs NEAR.
 
-==================================================================================================
-ALL ASSERTIONS PASSED SUCCESSFULLY in 3.16 s (offline, zero network calls).
-==================================================================================================
+============================================================================================================
+ALL ASSERTIONS PASSED SUCCESSFULLY in 3.62 s (offline, zero network calls).
+============================================================================================================

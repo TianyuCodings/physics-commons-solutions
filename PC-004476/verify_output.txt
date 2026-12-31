@@ -6,120 +6,135 @@ SUITE 1: EXACT TRANSITION-MATRIX, JACOBIAN (#7575 + THM 1-3) & 3D ENGINE dE
   [Thm 2A] 36-state Double-Bridging (with shell check):    |T-T^T|=0.00e+00, DB=3.47e-18, stat=2.78e-17
            Negative control (omitting old-bond check):     |T-T^T|=8.33e-02, DB_viol=1.06e-02
   [Thm 2B] 720-state Cross-Species End-Swap-Rebridging:    |T-T^T|=0.00e+00, DB=4.34e-19, stat=3.47e-18
-  [Thm 3]  12-state Lifted S3 6-Cycle (p_r=0.05):          GB=1.39e-17, DB_viol=0.061, tau_int: 3.182 -> 1.085 (2.93x faster)
-  [Thm 3]  16-state Lifted D4 8-Cycle (p_r=0.05):          GB=1.39e-17, DB_viol=0.048, tau_int: 5.597 -> 1.852 (3.02x faster)
+  [Thm 3]  12-state Lifted S3 6-Cycle vs PivS3 (p_r=0.05): DB_rev=6.94e-18, skewDB=6.94e-18, GB=1.39e-17, DB_viol=0.061, tau_int: 3.182 -> 1.085 (2.93x)
+  [Thm 3]  16-state Lifted D4 8-Cycle vs RevGenD4 (0.05):  DB_rev=6.94e-18, skewDB=6.94e-18, GB=1.39e-17, DB_viol=0.048, tau_int: 5.597 -> 1.852 (3.02x)
   [#7575]  otp_open 9D     (scale): inv=3.33e-16, jac_rel=2.87e-10, dU_FENE=2.13e-14
   [#7575]  otp_open 9D     (shift): inv=2.22e-16, jac_rel=2.55e-10 (non-unit J=(r0'r2'/(r0 r2))^2)
   [#7575]  hetero_4mer 12D (scale): inv=2.30e-16, jac_rel=5.15e-10, dU_FENE=1.42e-14
   [#7575]  hetero_4mer 12D (shift): inv=2.74e-16, jac_rel=3.59e-10 (non-unit J=(r0'r2'/(r0 r2))^2)
-  [Engine] 3D colored dE max_err=8.81e-13; 3D DB dE max_err=4.55e-13; 3D #7575 rescale dE max_err=4.83e-13
+  [Engine] 3D colored dE max_err=1.02e-12; 3D DB dE max_err=2.42e-13; 3D #7575 rescale dE max_err=1.12e-12
+
+[Verified 6 core Suites 3 & 4 shards LIVE across all 4 models in 69.3s (max live vs suites_34_data.json diff = 0.00e+00 < 1e-12; --full runs all 26 live)]
 
 ==============================================================================
-SUITE 2: ZERO-dt PURE METROPOLIS MC BOLTZMANN INVARIANCE & #7575 DIAG (T=3.0)
+SUITE 2: ZERO-dt PURE METROPOLIS MC BOLTZMANN INVARIANCE & BARRIER DIAG (T=3.0)
 ==============================================================================
-Completed in 22.0s
+Completed in 69.3s
 
 Model        Algo               <u> +/- se    t_u        P +/- se    t_P   <rb>   <th>  RMS_g     fR    acc
 ---------------------------------------------------------------------------------------------------------
-otp_open     local        20.1890+/-0.0954  +0.00  52.337+/-0.669  +0.00 0.9563  80.90 0.0000 1.0000  0.000
-otp_open     AutAC_7575   20.3063+/-0.0753  +0.96  53.262+/-0.348  +1.23 0.9546  82.11 0.0156 1.0000  0.021
-otp_open     PivS3        20.2552+/-0.0683  +0.56  52.755+/-0.434  +0.52 0.9553  85.06 0.0259 1.0000  0.083
-otp_open     Piv+DB       20.1753+/-0.1060  -0.10  51.931+/-0.398  -0.52 0.9567  81.81 0.0189 1.0000  0.077
-otp_open     LiftS3       20.3333+/-0.0927  +1.09  53.238+/-0.261  +1.25 0.9550  82.54 0.0219 1.0000  0.097
-hetero_4mer  local        21.7797+/-0.0825  +0.00  51.712+/-0.530  +0.00 0.9544  94.37 0.0000 1.0000  0.000
-hetero_4mer  Rev4_7575    21.9111+/-0.0970  +1.03  52.523+/-0.587  +1.03 0.9540  94.27 0.0218 1.0000  0.008
-hetero_4mer  KinkPiv      21.8744+/-0.0814  +0.82  51.718+/-0.607  +0.01 0.9560  93.34 0.0175 1.0000  0.060
-hetero_4mer  Kink+DB      21.7090+/-0.0600  -0.69  51.342+/-0.593  -0.47 0.9539  94.67 0.0220 1.0000  0.047
-ring_c4      local        27.0763+/-0.0792  +0.00  50.857+/-0.375  +0.00 0.9545  82.05 0.0000 1.0000  0.000
-ring_c4      D4           26.8986+/-0.0916  -1.47  50.318+/-0.553  -0.81 0.9535  82.35 0.0226 1.0000  0.067
-ring_c4      LiftD4       27.0088+/-0.1009  -0.53  50.297+/-0.507  -0.89 0.9546  83.15 0.0229 1.0000  0.208
+otp_open     local        20.2268+/-0.1056  +0.00  52.851+/-0.716  +0.00 0.9539  83.23 0.0000 1.0000  0.000
+otp_open     AutAC_7575   20.1576+/-0.0678  -0.55  52.128+/-0.393  -0.89 0.9555  82.56 0.0200 1.0000  0.018
+otp_open     PivS3        20.2462+/-0.0541  +0.16  52.505+/-0.404  -0.42 0.9547  85.60 0.0130 1.0000  0.084
+otp_open     Piv+DB       20.1936+/-0.0850  -0.25  51.980+/-0.474  -1.01 0.9567  83.20 0.0183 1.0000  0.069
+otp_open     LiftS3       20.3236+/-0.0856  +0.71  53.562+/-0.504  +0.81 0.9546  81.56 0.0161 1.0000  0.095
+hetero_4mer  local        21.7363+/-0.0831  +0.00  51.726+/-0.471  +0.00 0.9537  94.65 0.0000 1.0000  0.000
+hetero_4mer  Rev4_7575    21.8406+/-0.0756  +0.93  52.064+/-0.520  +0.48 0.9538  95.71 0.0193 1.0000  0.009
+hetero_4mer  KinkPiv      21.8624+/-0.0435  +1.34  51.479+/-0.272  -0.45 0.9564  94.19 0.0290 1.0000  0.062
+hetero_4mer  Kink+DB      21.6977+/-0.0888  -0.32  51.558+/-0.653  -0.21 0.9530  94.68 0.0234 1.0000  0.046
+ring_c4      local        26.9225+/-0.0633  +0.00  50.917+/-0.691  +0.00 0.9527  84.02 0.0000 1.0000  0.000
+ring_c4      D4           26.9202+/-0.0553  -0.03  50.294+/-0.379  -0.79 0.9536  82.45 0.0199 1.0000  0.063
+ring_c4      RevGenD4     27.0062+/-0.0735  +0.86  50.958+/-0.470  +0.05 0.9533  83.65 0.0215 1.0000  0.211
+ring_c4      LiftD4       26.9095+/-0.0794  -0.13  50.843+/-0.654  -0.08 0.9524  82.68 0.0183 1.0000  0.216
 chiral_k4    local        36.7396+/-0.0644  +0.00  45.849+/-0.412  +0.00 0.9610   0.00 0.0000 1.0000  0.000
 chiral_k4    A4           36.5733+/-0.0666  -1.79  45.152+/-0.636  -0.92 0.9610   0.00 0.0203 1.0000  0.084
 chiral_k4    S4_imp       36.5374+/-0.0945  -1.77  45.301+/-0.569  -0.78 0.9600   0.00 0.0259 0.5469  0.138
 
   #7575 Anti-Envelope-Matching Barrier Decomposition (WCA+FENE at T=3.0):
-    otp_open     mode=naive: acc=0.0250, med_dE_intra=+10.749, med_dE_ext=+26.075
-    otp_open     mode=scale: acc=0.0225, med_dE_intra= +0.000, med_dE_ext=+42.367
-    otp_open     mode=shift: acc=0.0250, med_dE_intra= +0.016, med_dE_ext=+42.656
-    hetero_4mer  mode=naive: acc=0.0047, med_dE_intra=+23.224, med_dE_ext=+28.188
-    hetero_4mer  mode=scale: acc=0.0063, med_dE_intra= +0.000, med_dE_ext=+59.438
-    hetero_4mer  mode=shift: acc=0.0078, med_dE_intra= +0.061, med_dE_ext=+59.432
+    otp_open     mode=naive: acc=0.0288, med_dE_intra=+11.049, med_dE_ext=+25.373
+    otp_open     mode=scale: acc=0.0187, med_dE_intra= +0.000, med_dE_ext=+44.935
+    otp_open     mode=shift: acc=0.0225, med_dE_intra= +0.017, med_dE_ext=+45.913
+    hetero_4mer  mode=naive: acc=0.0047, med_dE_intra=+22.456, med_dE_ext=+27.277
+    hetero_4mer  mode=scale: acc=0.0109, med_dE_intra= -0.000, med_dE_ext=+60.484
+    hetero_4mer  mode=shift: acc=0.0078, med_dE_intra= +0.067, med_dE_ext=+60.975
+
+  ring_c4 D4 Group-Element Barrier Decomposition at T=3.0 (why RevGenD4 beats uniform 7-element D4):
+    perm=[1, 2, 3, 0] (non-gen D4 , max|d_sig|=0.16): acc=0.0159, med_dE=+37.237
+    perm=[2, 3, 0, 1] (non-gen D4 , max|d_sig|=0.24): acc=0.0007, med_dE=+82.176
+    perm=[3, 0, 1, 2] (non-gen D4 , max|d_sig|=0.16): acc=0.0257, med_dE=+39.375
+    perm=[0, 3, 2, 1] (Coxeter gen, max|d_sig|=0.08): acc=0.2924, med_dE= +6.936
+    perm=[2, 1, 0, 3] (non-gen D4 , max|d_sig|=0.24): acc=0.0021, med_dE=+71.345
+    perm=[1, 0, 3, 2] (Coxeter gen, max|d_sig|=0.08): acc=0.1242, med_dE=+14.057
+    perm=[3, 2, 1, 0] (non-gen D4 , max|d_sig|=0.16): acc=0.0032, med_dE=+66.352
+    -> Mean acc: 2 Coxeter gens=0.2083 vs 5 non-gens=0.0095 vs all-7 D4=0.0663 (generator-restriction ratio=3.14x)
 
 ==============================================================================
 SUITE 3: LIVE PURE-NUMPY DIRECT-OVERLAP, #7575 BASELINES & 1x vs 4x EQ CHECK
 ==============================================================================
-Completed all 4 models live in pure NumPy (10 shards) in 85.1s!
+Completed all 4 models live in pure NumPy (13 shards) in 69.3s!
 
 --- otp_open (M=24, T=1.55, t_prod=64.8) ---
 Algo             t_eq      <u> +/- se    acc   tau_a  tau_cm   tau_2   Fs_e  Fcm_e   C2_e    Q6    fR
-AutAC_7575       16.2  17.953+/-0.043  0.003   12.61   >  65   >  65  0.107  0.458  0.500 0.115  1.00
-LiftS3_eq1800    64.8  17.943+/-0.069  0.046    5.90   42.60   44.25  0.061  0.288  0.298 0.139  1.00
-LiftS3_eq450     16.2  17.955+/-0.016  0.049    4.67   30.56   29.51 -0.008  0.154  0.112 0.081  1.00
-MD               16.2  18.011+/-0.028  0.000   19.42   >  65   >  65  0.162  0.511  0.453 0.101  1.00
-PivS3            16.2  17.963+/-0.032  0.046    5.10   30.29   30.40  0.004  0.144  0.107 0.094  1.00
-  -> 450 vs 1800 stationarity: du=-0.0120 (t=-0.17); direct tau_a ratio MD/NL=3.29x (all 3 correlators < 1/e at both eq=450 & eq=1800)
+AutAC_7575       16.2  18.018+/-0.030  0.003    7.26   42.15   36.53  0.038  0.216  0.153 0.105  1.00
+LiftS3_eq1800    64.8  17.953+/-0.036  0.046    5.20   35.50   38.90  0.024  0.193  0.220 0.119  1.00
+LiftS3_eq450     16.2  17.999+/-0.052  0.045    4.15   26.08   25.27  0.006  0.124  0.233 0.105  1.00
+MD               16.2  18.074+/-0.064  0.000   11.49   >  65   >  65  0.053  0.418  0.399 0.080  1.00
+PivS3            16.2  17.992+/-0.039  0.043    4.91   32.01   30.33  0.010  0.140  0.124 0.119  1.00
+  -> 450 vs 1800 stationarity: du=-0.0462 (t=-0.73); direct tau_a ratio MD/NL=2.21x (all 3 correlators < 1/e at both eq=450 & eq=1800)
 
 --- hetero_4mer (M=28, T=1.68, t_prod=64.8) ---
 Algo             t_eq      <u> +/- se    acc   tau_a  tau_cm   tau_2   Fs_e  Fcm_e   C2_e    Q6    fR
-Kink+DB_eq1800   64.8  19.741+/-0.016  0.030    2.92   26.02   39.48 -0.012  0.143  0.230 0.098  1.00
-Kink+DB_eq450    16.2  19.797+/-0.013  0.028    2.83   25.21   34.79 -0.004  0.124  0.152 0.084  1.00
-KinkPiv          16.2  19.761+/-0.034  0.032    3.04   27.06   33.59  0.013  0.099  0.148 0.125  1.00
-MD               16.2  19.756+/-0.033  0.000    5.41   49.31   >  65  0.006  0.316  0.441 0.080  1.00
-Rev4_7575        16.2  19.678+/-0.049  0.001    6.89   59.75   >  65  0.019  0.346  0.533 0.097  1.00
-  -> 450 vs 1800 stationarity: du=-0.0564 (t=-2.71); direct tau_a ratio MD/NL=1.85x (all 3 correlators < 1/e at both eq=450 & eq=1800)
+Kink+DB_eq1800   64.8  19.729+/-0.054  0.032    3.27   25.73   32.99 -0.001  0.148  0.139 0.095  1.00
+Kink+DB_eq450    16.2  19.767+/-0.021  0.029    2.84   25.15   35.87  0.007  0.102  0.147 0.076  1.00
+KinkPiv          16.2  19.769+/-0.041  0.034    3.28   39.41   40.48  0.003  0.118  0.106 0.089  1.00
+MD               16.2  19.776+/-0.022  0.000    6.35   51.53   >  65 -0.005  0.260  0.453 0.075  1.00
+Rev4_7575        16.2  19.690+/-0.023  0.002    6.75   50.90   >  65 -0.007  0.303  0.516 0.085  1.00
+  -> 450 vs 1800 stationarity: du=-0.0373 (t=-0.64); direct tau_a ratio MD/NL=1.94x (all 3 correlators < 1/e at both eq=450 & eq=1800)
 
 --- chiral_k4 (M=20, T=2.10, t_prod=64.8) ---
 Algo             t_eq      <u> +/- se    acc   tau_a  tau_cm   tau_2   Fs_e  Fcm_e   C2_e    Q6    fR
-A4_eq1800        64.8  34.903+/-0.025  0.052    2.70   37.38   15.55 -0.012  0.171  0.070 0.079  0.99
-A4_eq450         16.2  34.970+/-0.020  0.053    2.16   30.16   13.29 -0.008  0.184 -0.012 0.074  0.96
-MD               16.2  34.882+/-0.030  0.000   45.33   >  65   >  65  0.353  0.825  0.518 0.075  1.00
-  -> 450 vs 1800 stationarity: du=-0.0675 (t=-2.09); direct tau_a ratio MD/NL=16.77x (all 3 correlators < 1/e at both eq=450 & eq=1800)
+A4_eq1800        64.8  34.944+/-0.015  0.053    2.83   42.87   16.59  0.020  0.210  0.079 0.107  0.99
+A4_eq450         16.2  34.938+/-0.038  0.053    2.85   39.36   15.12  0.007  0.186  0.088 0.089  0.96
+MD               16.2  34.946+/-0.109  0.000   28.62   >  65   >  65  0.294  0.668  0.457 0.070  1.00
+  -> 450 vs 1800 stationarity: du=+0.0059 (t=+0.15); direct tau_a ratio MD/NL=10.11x (all 3 correlators < 1/e at both eq=450 & eq=1800)
 
 --- ring_c4 (M=20, T=1.64, t_prod=72.0) ---
 Algo             t_eq      <u> +/- se    acc   tau_a  tau_cm   tau_2   Fs_e  Fcm_e   C2_e    Q6    fR
-D4               16.2  24.727+/-0.044  0.032    6.88   >  72   35.75  0.038  0.376  0.158 0.087  1.00
-LiftD4_eq1800    64.8  24.707+/-0.024  0.112    4.67   50.61   28.11 -0.003  0.236  0.092 0.108  1.00
-LiftD4_eq450     16.2  24.762+/-0.032  0.112    3.83   40.85   23.64 -0.007  0.250  0.033 0.100  1.00
-MD               16.2  24.791+/-0.070  0.000   55.11   >  72   >  72  0.328  0.653  0.520 0.136  1.00
-  -> 450 vs 1800 stationarity: du=-0.0550 (t=-1.39); direct tau_a ratio MD/NL=11.80x (all 3 correlators < 1/e at both eq=450 & eq=1800)
+D4               16.2  24.760+/-0.053  0.033    5.85   63.46   32.27 -0.017  0.281  0.185 0.100  1.00
+LiftD4_eq1800    64.8  24.770+/-0.030  0.113    3.79   29.66   20.62 -0.011  0.098  0.024 0.104  1.00
+LiftD4_eq450     16.2  24.741+/-0.019  0.111    4.39   42.99   22.39  0.002  0.187  0.081 0.101  1.00
+MD               16.2  24.761+/-0.041  0.000   25.20   >  72   >  72  0.246  0.712  0.457 0.073  1.00
+RevGenD4         16.2  24.786+/-0.015  0.109    4.10   36.78   23.69  0.010  0.101  0.150 0.092  1.00
+  -> 450 vs 1800 stationarity: du=+0.0290 (t=+0.81); direct tau_a ratio MD/NL=6.65x (all 3 correlators < 1/e at both eq=450 & eq=1800)
+  -> ring_c4 decomposition (eq=450): gen-restriction RevGenD4 vs D4: acc 3.31x, tau_a 1.43x; pure lifting LiftD4_eq450 vs RevGenD4: acc 1.02x, tau_a 0.93x
 
 ==============================================================================
 SUITE 4: LIVE PURE-NUMPY HOT-START vs COLD-START CONVERGENCE (6+6 REPLICAS)
 ==============================================================================
-Completed all 4 live hot-vs-cold studies (10 shards) in 77.3s!
+Completed all 4 live hot-vs-cold studies (13 shards) in 69.3s!
 
 --- otp_open (M=24, T=1.50, t_run=64.8; MD vs LiftS3) ---
-  hot_MD   | u_early=19.7570 | u_late=17.9674+/-0.0289 | P= 39.80 | acc=0.000 | Fs=0.015 Fcm=0.230 C2=0.230 | Q6=0.114 fR=1.00
-  cold_MD  | u_early=17.2493 | u_late=17.7794+/-0.0444 | P= 38.48 | acc=0.000 | Fs=0.673 Fcm=0.895 C2=0.911 | Q6=0.102 fR=1.00
-  hot_NL   | u_early=19.3550 | u_late=17.9514+/-0.0618 | P= 39.65 | acc=0.045 | Fs=0.003 Fcm=0.055 C2=0.041 | Q6=0.108 fR=1.00
-  cold_NL  | u_early=17.3674 | u_late=17.8653+/-0.0254 | P= 39.38 | acc=0.044 | Fs=0.008 Fcm=0.208 C2=0.200 | Q6=0.110 fR=1.00
-  --> MD gap=+0.1880 (t=+3.55) vs LiftS3 gap=+0.0861 (t=+1.29)
+  hot_MD   | u_early=19.6832 | u_late=17.9297+/-0.0213 | P= 39.71 | acc=0.000 | Fs=0.012 Fcm=0.193 C2=0.356 | Q6=0.115 fR=1.00
+  cold_MD  | u_early=17.4508 | u_late=17.8064+/-0.0982 | P= 38.84 | acc=0.000 | Fs=0.508 Fcm=0.709 C2=0.746 | Q6=0.095 fR=1.00
+  hot_NL   | u_early=19.3151 | u_late=17.8895+/-0.0420 | P= 39.48 | acc=0.043 | Fs=0.004 Fcm=0.176 C2=0.097 | Q6=0.095 fR=1.00
+  cold_NL  | u_early=17.4557 | u_late=17.8687+/-0.0425 | P= 39.31 | acc=0.044 | Fs=-0.005 Fcm=0.109 C2=0.151 | Q6=0.100 fR=1.00
+  --> MD gap=+0.1233 (t=+1.23) vs LiftS3 gap=+0.0209 (t=+0.35)
 
 --- hetero_4mer (M=28, T=1.60, t_run=64.8; MD vs Kink+DB) ---
-  hot_MD   | u_early=21.2468 | u_late=19.5297+/-0.0321 | P= 38.29 | acc=0.000 | Fs=0.018 Fcm=0.329 C2=0.462 | Q6=0.072 fR=1.00
-  cold_MD  | u_early=19.0412 | u_late=19.6459+/-0.0528 | P= 38.77 | acc=0.000 | Fs=0.094 Fcm=0.532 C2=0.692 | Q6=0.093 fR=1.00
-  hot_NL   | u_early=21.1484 | u_late=19.5604+/-0.0240 | P= 38.34 | acc=0.027 | Fs=0.007 Fcm=0.149 C2=0.295 | Q6=0.094 fR=1.00
-  cold_NL  | u_early=19.0893 | u_late=19.5936+/-0.0305 | P= 38.36 | acc=0.027 | Fs=-0.006 Fcm=0.170 C2=0.318 | Q6=0.086 fR=1.00
-  --> MD gap=-0.1161 (t=-1.88) vs Kink+DB gap=-0.0332 (t=-0.86)
+  hot_MD   | u_early=21.2549 | u_late=19.6217+/-0.0522 | P= 38.51 | acc=0.000 | Fs=0.006 Fcm=0.220 C2=0.359 | Q6=0.094 fR=1.00
+  cold_MD  | u_early=19.0364 | u_late=19.5511+/-0.0523 | P= 38.22 | acc=0.000 | Fs=0.063 Fcm=0.556 C2=0.678 | Q6=0.077 fR=1.00
+  hot_NL   | u_early=21.1636 | u_late=19.6058+/-0.0524 | P= 38.65 | acc=0.028 | Fs=-0.013 Fcm=0.091 C2=0.212 | Q6=0.093 fR=1.00
+  cold_NL  | u_early=19.1044 | u_late=19.5959+/-0.0124 | P= 38.54 | acc=0.027 | Fs=-0.003 Fcm=0.175 C2=0.301 | Q6=0.082 fR=1.00
+  --> MD gap=+0.0705 (t=+0.95) vs Kink+DB gap=+0.0099 (t=+0.18)
 
 --- chiral_k4 (M=20, T=2.00, t_run=64.8; MD vs A4) ---
-  hot_MD   | u_early=36.1309 | u_late=34.8551+/-0.0655 | P= 36.56 | acc=0.000 | Fs=0.062 Fcm=0.501 C2=0.217 | Q6=0.081 fR=1.00
-  cold_MD  | u_early=33.9138 | u_late=34.6718+/-0.0548 | P= 35.23 | acc=0.000 | Fs=0.621 Fcm=0.881 C2=0.823 | Q6=0.087 fR=1.00
-  hot_NL   | u_early=35.7861 | u_late=34.7812+/-0.0739 | P= 36.13 | acc=0.049 | Fs=0.003 Fcm=0.171 C2=0.099 | Q6=0.108 fR=0.99
-  cold_NL  | u_early=34.1938 | u_late=34.7054+/-0.0333 | P= 36.13 | acc=0.048 | Fs=0.009 Fcm=0.229 C2=0.123 | Q6=0.090 fR=0.99
-  --> MD gap=+0.1833 (t=+2.15) vs A4 gap=+0.0758 (t=+0.94)
+  hot_MD   | u_early=36.1722 | u_late=34.8283+/-0.0313 | P= 36.74 | acc=0.000 | Fs=0.046 Fcm=0.477 C2=0.226 | Q6=0.089 fR=1.00
+  cold_MD  | u_early=33.7987 | u_late=34.7000+/-0.1107 | P= 35.56 | acc=0.000 | Fs=0.507 Fcm=0.768 C2=0.710 | Q6=0.085 fR=1.00
+  hot_NL   | u_early=35.7694 | u_late=34.7532+/-0.0739 | P= 36.31 | acc=0.049 | Fs=0.019 Fcm=0.228 C2=0.007 | Q6=0.096 fR=0.97
+  cold_NL  | u_early=34.0774 | u_late=34.8461+/-0.0290 | P= 36.59 | acc=0.048 | Fs=0.018 Fcm=0.204 C2=-0.018 | Q6=0.090 fR=0.99
+  --> MD gap=+0.1283 (t=+1.12) vs A4 gap=-0.0929 (t=-1.17)
 
 --- ring_c4 (M=20, T=1.64, t_run=72.0; MD vs LiftD4) ---
-  hot_MD   | u_early=26.4849 | u_late=24.7510+/-0.0489 | P= 38.76 | acc=0.000 | Fs=-0.005 Fcm=0.308 C2=0.245 | Q6=0.096 fR=1.00
-  cold_MD  | u_early=24.0168 | u_late=24.6269+/-0.0317 | P= 37.35 | acc=0.000 | Fs=0.716 Fcm=0.930 C2=0.888 | Q6=0.085 fR=1.00
-  hot_NL   | u_early=25.8414 | u_late=24.7558+/-0.0539 | P= 38.37 | acc=0.110 | Fs=0.006 Fcm=0.165 C2=0.129 | Q6=0.079 fR=1.00
-  cold_NL  | u_early=24.3641 | u_late=24.7543+/-0.0276 | P= 38.56 | acc=0.112 | Fs=0.008 Fcm=0.190 C2=0.049 | Q6=0.118 fR=1.00
-  --> MD gap=+0.1241 (t=+2.13) vs LiftD4 gap=+0.0016 (t=+0.03)
+  hot_MD   | u_early=26.5340 | u_late=24.8899+/-0.0487 | P= 39.37 | acc=0.000 | Fs=0.087 Fcm=0.336 C2=0.196 | Q6=0.082 fR=1.00
+  cold_MD  | u_early=24.0411 | u_late=24.7723+/-0.0755 | P= 38.59 | acc=0.000 | Fs=0.279 Fcm=0.656 C2=0.488 | Q6=0.092 fR=1.00
+  hot_NL   | u_early=25.8301 | u_late=24.7379+/-0.0459 | P= 38.52 | acc=0.111 | Fs=0.014 Fcm=0.191 C2=0.163 | Q6=0.088 fR=1.00
+  cold_NL  | u_early=24.2617 | u_late=24.6964+/-0.0280 | P= 38.25 | acc=0.111 | Fs=0.025 Fcm=0.278 C2=0.148 | Q6=0.084 fR=1.00
+  --> MD gap=+0.1176 (t=+1.31) vs LiftD4 gap=+0.0416 (t=+0.77)
 
 ==============================================================================
-SUITE 5: AUDIT OF INCLUDED M=48 PRODUCTION DATASET & LOO INSTABILITY PROOF
+SUITE 5: AUDIT OF INCLUDED M=48 PRODUCTION DATASET & LOO INSTABILITY AUDIT
 ==============================================================================
-Loaded m48_benchmark_data.json: 640 eq/prod replica records, 128 hot-vs-cold records.
+Loaded m48_benchmark_data.json: 672 eq/prod replica records, 128 hot-vs-cold records.
 
 Part A: M=48 (N=144..192, R=8 replicas) Direct Zero-Extrapolation Dynamics
 
@@ -148,6 +163,10 @@ LiftS3       1.15   234   720  17.040+/-0.011  0.037   99.13  421.43  404.38  0.
     T=1.55: tau_a   2.49x, tau_cm   2.08x, tau_2   2.26x
     T=1.40: tau_a   3.92x, tau_cm   2.55x, tau_2   2.79x
     T=1.25: tau_a > 11.0x, tau_cm >  2.3x, tau_2 >  2.3x
+  Pure-lifting comparison on identical 2-generator set {tau0, tau1} (PivS3 vs LiftS3):
+    T=1.40: acc LiftS3/PivS3=1.026x | PivS3/LiftS3 tau_a=0.89x, tau_cm=0.87x, tau_2=0.82x  [NOTE: reversible PivS3 is faster at T=1.40]
+    T=1.25: acc LiftS3/PivS3=0.992x | PivS3/LiftS3 tau_a=1.73x, tau_cm=1.68x, tau_2=1.61x
+    T=1.15: acc LiftS3/PivS3=0.988x | PivS3/LiftS3 tau_a=0.94x, tau_cm=1.14x, tau_2=1.18x
 
 --- hetero_4mer (M=48, N=192, flagship=Kink+DB) ---
 Algo            T  t_eq  t_pr      <u> +/- se    acc   tau_a  tau_cm   tau_2   Fs_e  Fcm_e   C2_e    Q6    fR
@@ -207,6 +226,10 @@ D4           1.58    90   288  24.584+/-0.010  0.031    5.75   51.50   33.94 -0.
 D4           1.35   162   504  24.144+/-0.008  0.025   17.60  150.81   94.17  0.001  0.060  0.039 0.066  1.00
 D4           1.20   216   648  23.851+/-0.012  0.021   48.54  428.92  230.19  0.007  0.261  0.086 0.068  1.00
 D4           1.12   252   720  23.697+/-0.011  0.019  102.65  >  720  485.51  0.052  0.372  0.271 0.053  1.00
+RevGenD4     1.58    90   288  24.597+/-0.007  0.108    4.15   38.42   25.46 -0.002 -0.009 -0.001 0.060  1.00
+RevGenD4     1.35   162   504  24.132+/-0.008  0.087   12.93  120.15   72.83  0.004  0.045  0.032 0.058  1.00
+RevGenD4     1.20   216   648  23.840+/-0.004  0.073   34.89  272.34  177.13  0.009  0.147  0.069 0.067  1.00
+RevGenD4     1.12   252   720  23.679+/-0.012  0.065   69.52  588.12  378.01  0.019  0.304  0.189 0.072  1.00
 LiftD4       2.60    36   108  26.321+/-0.012  0.187    0.67    6.35    4.55  0.000  0.001  0.019 0.060  1.00
 LiftD4       2.10    54   162  25.499+/-0.008  0.151    1.25   12.06    8.57  0.002 -0.002 -0.028 0.063  1.00
 LiftD4       1.80    72   216  24.973+/-0.008  0.127    2.19   20.65   14.45 -0.002  0.000 -0.002 0.059  1.00
@@ -220,6 +243,19 @@ LiftD4       1.12   252   720  23.694+/-0.006  0.065   53.26  384.52  232.28  0.
     T=1.80: tau_a   3.53x, tau_cm   3.65x, tau_2   3.15x
     T=1.58: tau_a   7.61x, tau_cm >  7.6x, tau_2   5.91x
     T=1.35: tau_a  20.06x, tau_cm >  5.9x, tau_2 >  8.9x
+  ring_c4 Gain Decomposition: Generator Restriction (RevGenD4 vs D4) + Pure Lifting (LiftD4 vs RevGenD4):
+    T=1.58 | Gen-restriction (RevGenD4 vs D4):  acc=3.43x, tau_a=1.38x, tau_cm=1.34x, tau_2=1.33x
+           | Pure lifting (LiftD4 vs RevGenD4): acc=1.00x, tau_a=1.06x, tau_cm=1.02x, tau_2=1.03x (du t=+1.60, log-Welch p(tau_a)=0.0785)
+           | Total (LiftD4 vs uniform 7-el D4): acc=3.44x, tau_a=1.47x, tau_cm=1.36x, tau_2=1.37x
+    T=1.35 | Gen-restriction (RevGenD4 vs D4):  acc=3.49x, tau_a=1.36x, tau_cm=1.26x, tau_2=1.29x
+           | Pure lifting (LiftD4 vs RevGenD4): acc=0.99x, tau_a=1.36x, tau_cm=1.40x, tau_2=1.29x (du t=-1.81, log-Welch p(tau_a)=0.0007)
+           | Total (LiftD4 vs uniform 7-el D4): acc=3.47x, tau_a=1.86x, tau_cm=1.76x, tau_2=1.66x
+    T=1.20 | Gen-restriction (RevGenD4 vs D4):  acc=3.47x, tau_a=1.39x, tau_cm=1.57x, tau_2=1.30x
+           | Pure lifting (LiftD4 vs RevGenD4): acc=1.00x, tau_a=1.31x, tau_cm=1.33x, tau_2=1.31x (du t=-1.84, log-Welch p(tau_a)=0.0209)
+           | Total (LiftD4 vs uniform 7-el D4): acc=3.47x, tau_a=1.82x, tau_cm=2.09x, tau_2=1.70x
+    T=1.12 | Gen-restriction (RevGenD4 vs D4):  acc=3.49x, tau_a=1.48x, tau_cm=>1.22x, tau_2=1.28x
+           | Pure lifting (LiftD4 vs RevGenD4): acc=1.00x, tau_a=1.31x, tau_cm=1.53x, tau_2=1.63x (du t=-1.08, log-Welch p(tau_a)=0.1604)
+           | Total (LiftD4 vs uniform 7-el D4): acc=3.50x, tau_a=1.93x, tau_cm=>1.87x, tau_2=2.09x
 
 Part B1: M=48 Explicit 1x vs 4x Equilibration-Length Stationarity Verification (R=8)
   [STATIONARY]  otp_open    T=1.40 | 1x( 72): u=17.563+/-0.022, ta= 12.5, tcm= 77.6, t2= 79.3, Q6=0.097(1/8) | 4x(288): u=17.534+/-0.040, ta= 16.4, tcm=110.4, t2=112.5, Q6=0.128(2/8) | t=-0.63
@@ -280,5 +316,5 @@ Parabolic Extrapolation Leave-One-Out (LOO) Instability Audit:
   M=48 ring_c4 (T=1.12)      | full=2.44e+02x (Tg=0.752) | LOO range=[1.91e+02x, 1.45e+03x] | LOO span=7.60e+00x
 
 ==============================================================================
-ALL 5 VERIFICATION SUITES PASSED CLEANLY IN 186.1s (3.10 min)!
+ALL 5 VERIFICATION SUITES PASSED CLEANLY IN 70.9s (1.18 min)!
 ==============================================================================
