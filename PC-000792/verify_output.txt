@@ -1,5 +1,5 @@
 ====================================================================================
-BLOCK 1: THEOREM 1 (EXACT SLOPE alpha(rho,f)) & THEOREM 2 (LNA vs EXACT ME)
+BLOCK 1: THEOREM 1 (EXACT SLOPE alpha(rho,f)) & THEOREM 2 (LNA vs DIRECT ME)
 ====================================================================================
 Max |alpha_num - alpha_ana| across 20 (rho, f) pairs: 3.62e-11
 Small-rho slope suppression ratio (f=1/2 vs f=0):     3.58870x
@@ -7,12 +7,44 @@ At rho=1.0: alpha(1, 0.5) = -0.5000 vs alpha(1, 0.0) = -0.2000 (2.50x)
 Mannik 2018 pulsed-only (rho=0, phi=0.22 => f=0.39):  alpha = +0.000000
 Mannik 2018 basal ClpXP (rho=0.12..0.26, f=0.39):     alpha = -0.0597 .. -0.1251
 
-Theorem 2 — Closed-form LNA CV2(Sb) vs Exact Numerical Master Equation:
-  Nieto reset (f=0)            | LNA=[0.0314, 0.0327, 0.0315] (slp=+0.0001) | ME=[0.0297, 0.0308, 0.0299] (slp=+0.0003) | maxRelErr=6.06%
-  Si half (f=0.5)              | LNA=[0.0248, 0.0292, 0.0303] (slp=+0.0091) | ME=[0.0248, 0.0288, 0.0298] (slp=+0.0083) | maxRelErr=1.77%
-  Si binom (f=0.5)             | LNA=[0.0257, 0.0312, 0.0336] (slp=+0.0131) | ME=[0.0259, 0.0312, 0.0333] (slp=+0.0122) | maxRelErr=0.87%
-  Mannik basal+pulse (f=0.39)  | LNA=[0.0203, 0.0207, 0.0207] (slp=+0.0007) | ME=[0.0203, 0.0207, 0.0207] (slp=+0.0006) | maxRelErr=0.07%
-  Noise-signature slope amplification (ME): f=0.5 det = 26.8x, f=0.5 binom = 39.8x
+Theorem 2 — Closed-form LNA CV2(Sb) vs Direct Numerical (RK4) Master Equation (Matched Conditions):
+  (In every row, kappa = (1+rho)*M*(1 - f*2^(-rho))/(2 - 2^(-rho)) fixes deterministic S_d*(1) = 2.)
+
+  [Matched M=60, rho=2.0 — varying ONLY f]
+  Reset   (M=60,  rho=2.0, f=0,    det)  | kap=102.86 | a=-0.400 | LNA=[0.0314, 0.0327, 0.0315] (slp=+0.0001) | ME=[0.0297, 0.0308, 0.0299] (slp=+0.0003) | maxRelErr=6.07%
+  Half    (M=60,  rho=2.0, f=0.5,  det)  | kap= 90.00 | a=-0.750 | LNA=[0.0450, 0.0646, 0.0763] (slp=+0.0522) | ME=[0.0455, 0.0631, 0.0716] (slp=+0.0434) | maxRelErr=6.55%
+  Binom   (M=60,  rho=2.0, f=0.5,  bin)  | kap= 90.00 | a=-0.750 | LNA=[0.0452, 0.0656, 0.0792] (slp=+0.0568) | ME=[0.0461, 0.0653, 0.0761] (slp=+0.0499) | maxRelErr=4.13%
+    Direct ME slopes: reset=+0.000302 (near zero-crossing), half_det=+0.043406 (+143.6x), half_binom=+0.049913 (+165.1x)
+
+  [Matched M=120, rho=1.0 — varying ONLY f]
+  Reset   (M=120, rho=1.0, f=0,    det)  | kap=160.00 | a=-0.200 | LNA=[0.0121, 0.0120, 0.0117] (slp=-0.0008) | ME=[0.0120, 0.0119, 0.0116] (slp=-0.0007) | maxRelErr=1.07%
+  Half    (M=120, rho=1.0, f=0.5,  det)  | kap=120.00 | a=-0.500 | LNA=[0.0248, 0.0292, 0.0303] (slp=+0.0091) | ME=[0.0248, 0.0288, 0.0298] (slp=+0.0082) | maxRelErr=1.78%
+  Binom   (M=120, rho=1.0, f=0.5,  bin)  | kap=120.00 | a=-0.500 | LNA=[0.0257, 0.0312, 0.0336] (slp=+0.0131) | ME=[0.0259, 0.0312, 0.0333] (slp=+0.0122) | maxRelErr=0.88%
+    Direct ME slopes: reset=-0.000732 (NEGATIVE), half_det=+0.008250 (-11.3x), half_binom=+0.012231 (-16.7x)
+    Exact rho=1 LNA local slopes M*d(CV2)/dsb|_1 verified: -72/625 (-0.1152), +1.0000, +3/2 (+1.5000)
+
+  [Matched M=120, rho=0.25 — Mannik 2018 basal+pulse regime]
+  Reset   (M=120, rho=0.25, f=0,   det)  | kap=129.41 | a=-0.049 | LNA=[0.0092, 0.0092, 0.0091] (slp=-0.0002) | ME=[0.0092, 0.0092, 0.0091] (slp=-0.0002) | maxRelErr=0.15%
+  Mannik  (M=120, rho=0.25, f=0.39,bin)  | kap= 86.97 | a=-0.121 | LNA=[0.0203, 0.0207, 0.0207] (slp=+0.0007) | ME=[0.0203, 0.0207, 0.0207] (slp=+0.0006) | maxRelErr=0.13%
+
+  [LNA zero-crossings rho* of d(CV2)/d(sb) — M-independent within LNA]
+    Reset (f=0, det):       rho*_sec[0.7,1.3] = 1.9843 (alpha=-0.3970), rho*_loc@1 = 2.2796 (alpha=-0.4530)
+    Half  (f=0.5, det):     rho*_sec[0.7,1.3] = 0.3978 (alpha=-0.2410), rho*_loc@1 = 0.4565 (alpha=-0.2712)
+    Binom (f=0.5, binom):   strictly positive for all rho > 0 (no zero-crossing)
+
+  [Observable-matched slow-growth regimes: S_d*(1)=2, matched alpha, CV2_LNA(1) ~ 0.030]
+  -- Target alpha = -0.35 (rho_reset=1.744, rho_half=0.621):
+  Reset (M= 60, rho=1.744, f=0,   det)   | kap= 96.76 | a=-0.350 | LNA=[0.0298, 0.0304, 0.0292] (slp=-0.0009) | ME=[0.0284, 0.0290, 0.0281] (slp=-0.0005) | maxRelErr=4.82%
+  Half  (M=106, rho=0.621, f=0.5, det)   | kap= 85.94 | a=-0.350 | LNA=[0.0279, 0.0298, 0.0297] (slp=+0.0031) | ME=[0.0278, 0.0294, 0.0294] (slp=+0.0027) | maxRelErr=1.22%
+  Binom (M=120, rho=0.621, f=0.5, bin)   | kap= 97.29 | a=-0.350 | LNA=[0.0268, 0.0298, 0.0308] (slp=+0.0067) | ME=[0.0269, 0.0297, 0.0307] (slp=+0.0062) | maxRelErr=0.47%
+  -- Target alpha = -0.40 (rho_reset=2.000, rho_half=0.737):
+  Reset (M= 66, rho=2.000, f=0,   det)   | kap=113.14 | a=-0.400 | LNA=[0.0286, 0.0297, 0.0286] (slp=+0.0001) | ME=[0.0271, 0.0281, 0.0273] (slp=+0.0003) | maxRelErr=5.59%
+  Half  (M=110, rho=0.737, f=0.5, det)   | kap= 95.53 | a=-0.400 | LNA=[0.0271, 0.0298, 0.0301] (slp=+0.0049) | ME=[0.0270, 0.0295, 0.0297] (slp=+0.0044) | maxRelErr=1.41%
+  Binom (M=122, rho=0.737, f=0.5, bin)   | kap=105.95 | a=-0.400 | LNA=[0.0261, 0.0298, 0.0312] (slp=+0.0084) | ME=[0.0263, 0.0298, 0.0310] (slp=+0.0079) | maxRelErr=0.58%
+  -- Target alpha = -0.50 (rho_reset=2.538, rho_half=1.000):
+  Reset (M= 76, rho=2.538, f=0,   det)   | kap=147.10 | a=-0.500 | LNA=[0.0270, 0.0296, 0.0287] (slp=+0.0028) | ME=[0.0255, 0.0276, 0.0270] (slp=+0.0025) | maxRelErr=7.31%
+  Half  (M=116, rho=1.000, f=0.5, det)   | kap=116.00 | a=-0.500 | LNA=[0.0257, 0.0302, 0.0313] (slp=+0.0095) | ME=[0.0257, 0.0298, 0.0308] (slp=+0.0085) | maxRelErr=1.84%
+  Binom (M=126, rho=1.000, f=0.5, bin)   | kap=126.00 | a=-0.500 | LNA=[0.0245, 0.0298, 0.0320] (slp=+0.0125) | ME=[0.0247, 0.0297, 0.0317] (slp=+0.0117) | maxRelErr=0.84%
 
 ====================================================================================
 BLOCK 2: MARGINAL (Sb, Sd) MULTI-START MLE/AIC/BIC ON NIETO (2024) Str1..Str7
@@ -76,7 +108,7 @@ Audit of Nieto Fig. 4d (<Sb> < 2.3 um) boundary on Si19_Str4: <Sb>=1.891 um (< 2
   Doubling-time span (9 sig. conds): 42.1-184.1 min (4.37-fold; 29.4 min Si19_Str1 excluded, dLL_deg=+0.7)
   gamma = rho*mu range (9 sig.):     [0.0019, 0.0058] min^-1 | median = 0.0035 min^-1 (t_1/2 = 195.4 min)
   All 12 conditions sensitivity:     Td = 29.4-184.1 min (6.27-fold) | gamma = [0.0015, 0.0058], median = 0.0030 (t_1/2 = 232.6 min)
-  Exact Master-Equation audit on Str6 (M=90): LL_Uni_ME=879.56 vs LL_AND5=859.10 => dLL_deg_ME=+20.46 (p=1.58e-10)
+  Direct Master-Equation (RK4) audit on Str6 (M=90): LL_Uni_ME=879.51 vs LL_AND5=859.10 => dLL_deg_ME=+20.42 (p=1.66e-10)
 
 ====================================================================================
 BLOCK 4: THEOREM 4 — MANNIK (2024) SURROGATE, NOISE-WIDTH SWEEP & MM NO-GO
@@ -120,5 +152,5 @@ Theorem 3 pure-replication regression-dilution formula (pH=0): sig_i=0.115, sig_
   Pure FtsZ Deg (no rep gate)        | <Sd>=1.798 | alpha=-0.428 | pH=1.000 | r(b,d|i,mu)=+0.326 | r(i,d|b,mu)=+0.003 | r_md=0.287 | slp(CV2)=+0.0060
 
 ====================================================================================
-ALL ASSERTIONS PASSED SUCCESSFULLY in 59.00 s.
+ALL ASSERTIONS PASSED SUCCESSFULLY in 62.24 s.
 ====================================================================================

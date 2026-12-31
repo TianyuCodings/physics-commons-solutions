@@ -172,18 +172,20 @@ PART 2: MAGNESIUM K-SHELL CONTINUUM CEILING (E >= 1800 eV) & LYMAN-WING AUDIT
   E=1850 eV: Zhou=3184 (low-ne=2873) | Hot-K=2298.0 (+38.6%) | +Wing(hot,10eV)=2456.9 (+29.6%) | ColdMg0=2334.6 (+36.4%) | LTE=2090.1
   E=1870 eV: Zhou=3061 (low-ne=2721) | Hot-K=2234.6 (+37.0%) | +Wing(hot,10eV)=2313.0 (+32.3%) | ColdMg0=2269.7 (+34.9%) | LTE=2032.4
   E=1895 eV: Zhou=3019 (low-ne=2740) | Hot-K=2158.6 (+39.9%) | +Wing(hot,10eV)=2233.5 (+35.2%) | ColdMg0=2192.2 (+37.7%) | LTE=1963.3
-[Continuum Mg-Subtraction Bound at E=1800 eV (eta=0.6578, Above Ly-beta Line)]:
-  Pain+17 SCO-RCG@1800=2350 | LTE_box=[2094.7, 2326.3] | Hot-K=2467.6 (+hot-wing=2510.4) | ColdMg0=2507.5 cm^2/g
-  Max positive Fe shift vs SCO-RCG@1800: Hot-K <= +77.3 (+Ly-wing <= +105.5; ColdMg0 <= +103.6; LTE-box |dk_Fe| <= 168.0) vs Zhou ramp +1032.1 cm^2/g
-  Zhou+26 Fig. S2 Eq.(S3) ramp @1680 eV = +937 cm^2/g EVEN THOUGH Zhou+26 (1126) < PrismSPECT (1711)!
+  Higher Lyman (n=6..15, E>=1908.2 eV, un-dissolved hot-corner wing): 1.5, 2.1, 4.3, 8.6, 38.4 cm^2/g | He*(1s2l exc): nom=2.3%, hot=3.2%
+[PrismSPECT Baseline Scope & Withdrawal of SCO-RCG-Referenced Z2624 Bound at 1800 eV]:
+  LTE_box@1800=[2094.7, 2326.3] | Hot-K=2467.6 (+hot-wing=2510.4) | ColdMg0=2507.5 cm^2/g
+  Fig. S2 PrismSPECT curve ends at ~1767 eV (2410 cm^2/g; Bailey+15 ED Fig. 2d ends at 7.0 A ~ 1771 eV).
+  --> Earlier SCO-RCG-referenced Z2624 Fe-shift bounds (+77.3, +105.5, +103.6, 168.0 cm^2/g) and +1032.1 cm^2/g ramp comparison at 1800 eV WITHDRAWN.
+  Direct PrismSPECT comparison @1680 eV: Zhou+26 Fig. S2 ramp = +937 cm^2/g (x eta=0.658 -> +617; Fig. 5b plots +577 cm^2/g) EVEN THOUGH Zhou+26 (1126) < PrismSPECT (1711)!
 
 ==============================================================================
 PART 3: DIRECT VECTOR-DATA AUDIT OF Z-MACHINE Cr, Fe, Ni (FIGS. 4c & 5a-c)
 ==============================================================================
-[Audit 3A: Zhou+26 Fig. 4c Above-Threshold Screening Ratio & Sequential Decomposition]:
-  E=1500 eV: (SC+Scr)/SC=1.1391 (CI/Scr=1.0751) | Expt=4249 | Zhou(+Mg)=3374 | noMg=3337 | noMg/Scr=2930 (69.0%) | cond_noCI=2725 (64.1%) | Full-L(8e)=3222
-  E=1600 eV: (SC+Scr)/SC=1.1542 (CI/Scr=1.0642) | Expt=4012 | Zhou(+Mg)=3172 | noMg=2834 | noMg/Scr=2456 (61.2%) | cond_noCI=2308 (57.5%) | Full-L(8e)=2726
-  E=1750 eV: (SC+Scr)/SC=1.1596 (CI/Scr=1.0678) | Expt=3993 | Zhou(+Mg)=3058 | noMg=2272 | noMg/Scr=1959 (49.1%) | cond_noCI=1835 (46.0%) | Full-L(8e)=2157
+[Audit 3A: Zhou+26 Fig. 4c Total-Fe-Plasma Screening Ratio (matches Fig. 5b noMg to 0.06%) & Decomposition (Mg Ramp Retained)]:
+  E=1500 eV: (SC+Scr)/SC=1.1391 (CI/Scr=1.0751) | Expt=4249 | Zhou(+Mg)=3374 [Fe=3337 +Mg= 37] | Fe/Scr=2930 | Fe/Scr+Mg=2967 (69.8%) | cond_noCI+Mg=2762 (65.0%) | Full-L(8e)=3222
+  E=1600 eV: (SC+Scr)/SC=1.1542 (CI/Scr=1.0642) | Expt=4012 | Zhou(+Mg)=3172 [Fe=2834 +Mg=338] | Fe/Scr=2456 | Fe/Scr+Mg=2793 (69.6%) | cond_noCI+Mg=2645 (65.9%) | Full-L(8e)=2726
+  E=1750 eV: (SC+Scr)/SC=1.1596 (CI/Scr=1.0678) | Expt=3993 | Zhou(+Mg)=3058 [Fe=2272 +Mg=786] | Fe/Scr=1959 | Fe/Scr+Mg=2745 (68.8%) | cond_noCI+Mg=2621 (65.6%) | Full-L(8e)=2157
   E=1780 eV: (SC+Scr)/SC=1.1585 (CI/Scr=1.0557) [200-520 eV above all Fe16+..Fe19+ edges!]
 
 [Audit 3B: Cross-Elemental Integrated Oscillator Strengths f_win (Endpoint-Exact)]:
@@ -271,5 +273,5 @@ PART 4: PAULI-CORRECTED TRK BUDGETS & MULTI-BENCHMARK SOLAR-BCZ BOUNDS
   N_u=4800: d_kR_max = +30.3140%
 
 ==============================================================================
-ALL BENCHMARKS, CONVERGENCE CHECKS, AND QUANTITATIVE ASSERTIONS PASSED (117.2s)
+ALL BENCHMARKS, CONVERGENCE CHECKS, AND QUANTITATIVE ASSERTIONS PASSED (114.6s)
 ==============================================================================

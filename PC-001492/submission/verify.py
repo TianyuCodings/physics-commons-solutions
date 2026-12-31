@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Independent self-contained verification script for PC-001492 (Revision 1, issue #11895):
+Independent self-contained verification script for PC-001492 (Revision Round 2, issue #11895):
 "Experimental tests of thermal higgsino and wino dark matter"
 
 Dependencies: Python 3 stdlib + numpy + scipy ONLY. Zero network or external file I/O.
@@ -11,26 +11,34 @@ Modules:
          cumulative-J panel (jcum, Fig. 3R), Montanari et al. (2023) arXiv:2210.03140 Table II
          (cNFW), McKeown et al. (2022) arXiv:2111.03076 (12 FIRE-2 halos), and Hussein et al.
          (2025) arXiv:2501.14868 primary GitHub .npy data (6 Auriga halos + MW_Bracketed_Range).
-       - Model-independent NFW inconsistency proof and exact scale-rescalings of published limits.
-       - Revised thermal higgsino verdict (Point 1): 5/6 models unexcluded; raw Auriga STILL
-         excludes 1.08 TeV thermal higgsino by 1.27x (conditional on face-value H.E.S.S. baseline),
-         while Hussein+ MW_Bracketed_Range does not.
-       - Diagnostic check of unvalidated H.E.S.S. ON-OFF proxy vs published Fig. 1 (Point 3).
-  2. Exact Choquet ball-representation theorem for reflected-background ON-OFF geometries
+       - Zero-proxy NFW Table II vs Fig. 1 inconsistency proof and uniform scale-rescalings
+         of published cNFW and FIRE-2 limits (including 2210.03140 Fig. 2R integration).
+       - Revised thermal higgsino verdict: 5/6 models do not exclude; raw Auriga still excludes
+         the 1.08 TeV thermal higgsino by 1.27x (conditional on face-value H.E.S.S. baseline),
+         while Hussein+ MW_Bracketed_Range does not (1.51x flat / 1.13x gamma=1.3 above thermal).
+       - Explicit non-validation diagnostic of the H.E.S.S. ON-OFF proxy vs published Fig. 1.
+  2. Choquet ball-representation theorem for reflected-background ON-OFF geometries
      (analytical positivity & 1/R core-collapse scaling) + explicitly labeled unvalidated
      proxy estimates for critical core radii r_c^crit.
-  3. Actual-data Fermi-LAT stacked 1-10 deg Poisson profile likelihood (arXiv:2507.15934 Fig. 5,
-     Eq. 16: 4,396 exact integer photon counts & p8r3 background template, reproducing Fig. 10
-     within 3.3% on the conservative side) — Point 2:
+  3. Actual-data Fermi-LAT stacked 1-10 deg Poisson profile likelihood (arXiv:2507.15934v2
+     Fig. 4, Eq. 17: 4,396 exact integer photon counts & p8r3 background template, reproducing
+     Fig. 9 within 3.3% on the conservative side):
        - Gaia DR3 (Ou et al. 2024) Hankel-transform B2 baryonic subtraction (with Freeman check).
-       - Zero-surrogate, KKT-certified (duality gap < 1e-10) global exclusion bounds directly on
-         the actual Fermi-LAT Poisson profile likelihood (monotonic & non-monotonic), exact 4FGL
-         mask insensitivity check, Portail (2017) exact bulge box, nuclear cap sensitivity
-         M_DM(<144 pc), Ou+ 2024 stacked limit, and oblateness check (q in [0.5, 1.0]).
-       - Exact Multi-Annulus Poisson Profile Likelihood Convexity Theorem verification.
-       - Clearly labeled 19-annulus expected-sensitivity surrogate ONLY (observed PC factor
-         removed per Point 2).
-  4. First-principles coupled-channel LO & NLO Riccati Sommerfeld solver (2-ch wino & 3-ch
+       - Mass-budget-conditional, zero-surrogate, KKT-certified (duality gap < 1e-9) global
+         variational bounds directly on the actual Fermi-LAT Poisson profile likelihood over
+         arbitrary spherical (monotonic & non-monotonic) and oblate (q >= 0.5) halos satisfying
+         the Portail (2017) inner-box dark-matter mass budget, plus 4FGL mask insensitivity,
+         nuclear cap sensitivity M_DM(<144 pc), and Ou+ 2024 stacked limit.
+       - Explicit Portail-box mass check for cored Einasto profiles (rs=20 kpc, alpha=0.17,
+         rho_sun=0.38 GeV/cm^3): confirms M_box < 2.7e9 (2.2e9) M_sun once r_c > 1.84 (2.23) kpc,
+         demonstrating that the large cores excluded in arXiv:2507.15934v2 (up to r_c ~ 6.7 kpc)
+         lie outside the Portail-box-constrained feasible set, alongside direct verification of
+         arXiv:2507.15934v2 Fig. 8 crossings and Fig. 6 Fermi-LAT Milky Way dwarf spheroidal
+         exclusion (Ackermann et al. 2015, arXiv:1503.02641).
+       - Multi-Annulus Poisson Profile Likelihood Convexity Theorem verification (with 2-annulus
+         upward-fluctuation lower-envelope test & matched-background 9-annulus Asimov test).
+       - Clearly labeled 19-annulus expected-sensitivity surrogate ONLY (using Fig. 8 r_c grid).
+  4. Coupled-channel LO & NLO Riccati Sommerfeld solver (2-ch wino & 3-ch
      higgsino with Beneke-Szafron-Urban 2019 & Urban 2021 NLO EW potentials), factor-of-2
      convention proof on 2608.07234 Fig. 1, chargino decay lengths, and 2026 inelastic
      Xe / solar-Fe capture kinematics.
@@ -176,8 +184,11 @@ DP_RHO = {
 }
 
 # Montanari, Moulin, Rodd (2023) arXiv:2210.03140 Table II masked ROIs (0.5..1.0 deg)
+# and Fig. 2R (dJdOm_profiles.pdf) unmasked cNFW dJ/dOmega [GeV^2 cm^-5 sr^-1] over 0.5..3.0 deg
 M23_OM   = np.array([0.69, 0.88, 1.07, 1.26, 1.45]) * 1e-4
 M23_CNFW = np.array([0.63, 0.84, 1.05, 1.26, 1.47]) * 1e20
+M23_FIG2_TH = np.array([0.5, 1.0, 1.5, 2.0, 2.5, 3.0])
+M23_FIG2_DJ = np.array([1.1312, 1.1266, 1.1189, 1.1081, 1.0941, 1.0767]) * 1e24
 
 # Hussein et al. (2025) arXiv:2501.14868 primary GitHub simulation data (6 Auriga halos & MW_Bracketed_Range)
 AUR_R = np.array([
@@ -288,8 +299,8 @@ GAIA_DR3_TAB1 = np.array([
     (27.31, 172.98, 15.82, 17.07)
 ])
 
-# Safdi & Xu (2025) arXiv:2507.15934 Fig. 5 EXACT 16-bin stacked 1-10 deg Fermi-LAT counts & templates
-# (31.6..1259 GeV; integer photon counts verified to 2.4e-7 against gamma.ppf(0.16/0.84) error bars)
+# Safdi & Xu (2025) arXiv:2507.15934v2 Fig. 4 (bkg_sub_analysis.pdf), Eq. (17):
+# 16-bin stacked 1-10 deg Fermi-LAT exact integer photon counts & vector-extracted templates (31.7..1262 GeV)
 FERMI25_N16 = np.array([1295, 875, 635, 460, 317, 247, 190, 90, 88, 65, 39, 38, 24, 9, 15, 9], dtype=float)
 FERMI25_B16 = np.array([
     1252.8009, 900.2921, 643.4866, 459.5455, 328.9349, 234.0571, 165.5521, 117.4156,
@@ -299,18 +310,36 @@ FERMI25_S16 = np.array([
     104.3100, 93.1219, 81.2056, 68.9395, 57.2279, 46.3629, 36.6383, 28.2416,
     21.2890, 15.5710, 10.9631, 7.3811, 4.7179, 2.8322, 1.5593, 0.8041
 ])
-# Safdi & Xu (2025) Fig. 6 exact tick-calibrated Thelma dJ/dOmega [1-2..9-10 deg, GeV^2 cm^-5 sr^-1]
+# Safdi & Xu (2025) arXiv:2507.15934v2 Fig. 5 (J_factor_figure.pdf):
+# tick-calibrated Thelma dJ/dOmega [1-2..9-10 deg, GeV^2 cm^-5 sr^-1]
 FERMI25_THELMA_DJ9 = np.array([
     4.1726, 3.8442, 3.4950, 3.1684, 2.8452, 2.5567, 2.2998, 2.0628, 1.8511
 ]) * 1e23
-# Dessert et al. (2023) arXiv:2207.10090 Fig. 1 SMask (435x435) exact |b|>=1 + 4FGL unmasked fractions
+# Dessert et al. (2023) arXiv:2207.10090 Fig. 1 SMask (435x435) |b|>=1 + 4FGL unmasked fractions
 FERMI_FPS_9 = np.array([0.80815, 0.86075, 0.89996, 0.93109, 0.95515, 0.96560, 0.96135, 0.97249, 0.92382])
-# Safdi & Xu (2025) Fig. 7 expected 19-annulus cored-Einasto limits (for labeled surrogate ONLY)
-FERMI25_RC     = np.linspace(0.0, 8.0, 17)
-FERMI25_MU_EXP = np.array([
-    0.16380, 0.17727, 0.21582, 0.26678, 0.33549, 0.42948, 0.56589, 0.74587, 0.96993,
-    1.24306, 1.56352, 1.96904, 2.40417, 2.93610, 3.54979, 4.30713, 4.84073
+
+# Safdi & Xu (2025) arXiv:2507.15934v2 Fig. 8 (core_einasto.pdf) vector-extracted curves:
+# 19-annulus cored Einasto (rs=20 kpc, alpha=0.17, rho_sun=0.38 GeV/cm^3, r_sun=8.23 kpc) 95% CL limits
+FERMI25_RC = np.array([
+    0.00000, 0.51724, 1.03448, 1.55172, 2.06897, 2.58621, 3.10345, 3.62069, 4.13793,
+    4.65517, 5.17241, 5.68966, 6.20690, 6.72414, 7.24138, 7.75862, 8.17028
 ])
+FERMI25_MU_OBS_PC = np.array([
+    0.08961, 0.10617, 0.10714, 0.12153, 0.14574, 0.17173, 0.22214, 0.29278, 0.38074,
+    0.48796, 0.61375, 0.77294, 0.94374, 1.15255, 1.39345, 1.69074, 1.90020
+])
+FERMI25_MU_OBS_RAW = np.array([
+    0.08961, 0.10617, 0.10714, 0.12153, 0.14574, 0.17173, 0.20586, 0.26385, 0.33817,
+    0.43058, 0.54364, 0.64237, 0.82617, 1.01186, 1.21164, 1.49684, 1.66498
+])
+FERMI25_MU_EXP = np.array([
+    0.16380, 0.17727, 0.21582, 0.26679, 0.33549, 0.42948, 0.56589, 0.74587, 0.96994,
+    1.24307, 1.56352, 1.96905, 2.40417, 2.93610, 3.54980, 4.30714, 4.84074
+])
+# Safdi & Xu (2025) arXiv:2507.15934v2 Fig. 6 (wino_money_thelma.pdf) at m_chi = 2.86 TeV [cm^3 s^-1]:
+# Total thermal wino cross section & Fermi-LAT 15-dSph W+W- limit (Ackermann et al. 2015, arXiv:1503.02641)
+FERMI25_WINO_TOT_286 = 1.80235e-24
+FERMI15_DWARF_WW_286 = 1.05495e-24
 
 # ==============================================================================
 # HELPER FUNCTIONS: LOS INTEGRATION & H.E.S.S. ON-OFF GEOMETRY
@@ -390,12 +419,11 @@ def build_hess_geometry(pts, dgrid=0.05):
     return out
 
 def hess_score(geom, dJdO_fn, beta_sys=0.0):
-    """UNVALIDATED reflected-background Fisher ON-OFF proxy score (see Reviewer Point 3)."""
+    """UNVALIDATED reflected-background Fisher ON-OFF proxy score."""
     ts = 0.0
     for j in range(25):
         ton, toff, w, wsum = geom[j]
         avg_diff = np.sum(w * (dJdO_fn(ton) - dJdO_fn(toff))) / wsum
-        # Statistical + optional 1% systematic background variance weighting
         eff_n = HESS_N_TOT[j] / (1.0 + (beta_sys * HESS_N_OFF[j])**2 / HESS_N_TOT[j])
         ts += eff_n * avg_diff**2
     return float(np.sqrt(ts))
@@ -437,18 +465,23 @@ def run_module_1():
         jl = J_los[name]
         dj = float(HESS26_JCUM[name][25] - HESS26_JCUM[name][0])
         print(f"  {name:9s} | {jt:10.3e} | {jl:10.3e} | {jt/jl:9.3f} | {dj:10.3e} | {jt/dj:10.3f}")
+    print(f"  Note: Table II solid-angle sum = {TAB2_OMEGA.sum():.3e} sr (analytic 0.5-3.0 deg = {2*np.pi*(np.cos(np.deg2rad(0.5))-np.cos(np.deg2rad(3.0))):.3e} sr)")
     print(f"  Note: NFW Table I analytical (rho_sun=0.32, rs=15.5, r_sun=8.0) LOS = {J_los['NFW_T1']:.3e} (TabII/LOS={HESS26_TAB2[:,2].sum()/J_los['NFW_T1']:.3f})")
-    print(f"  Note: Auriga Fig. 3L integrated at r_sun=8.178 kpc gives {J_los['Aur_8178']:.3e} (matching reviewer's ~1.75e23, ABOVE Table II!).")
+    print(f"  Note: Auriga Fig. 3L integrated at r_sun=8.178 kpc gives {J_los['Aur_8178']:.3e} (above Table II's 7.874e22).")
 
-    # Direct table-to-table cNFW check vs Montanari et al. (2023) arXiv:2210.03140 Table II
+    # Direct table-to-table & Fig. 2R cNFW check vs Montanari et al. (2023) arXiv:2210.03140
     dJdO_m23_cnfw = M23_CNFW / M23_OM
     dJdO_t2_cnfw  = HESS26_TAB2[:5, 3] / TAB2_OMEGA[:5]
     ratios_m23 = dJdO_t2_cnfw / dJdO_m23_cnfw
+    f_m23_dj = interp1d(M23_FIG2_TH, np.log(M23_FIG2_DJ), kind="linear")
+    J_m23_cnfw = integrate_J_annulus(lambda th: np.exp(f_m23_dj(th)), 0.5, 3.0)
+    cnfw_inf_m23 = float(HESS26_TAB2[:, 3].sum() / J_m23_cnfw)
     print(f"  Direct Table-to-Table cNFW dJ/dOmega (0.5-1.0 deg) 2608.07234 / 2210.03140: {np.round(ratios_m23, 3).tolist()} (mean {ratios_m23.mean():.3f}x)")
+    print(f"  2210.03140 Fig. 2R cNFW J(0.5-3.0 deg) = {J_m23_cnfw:.3e} GeV^2 cm^-5 (TabII / 2210.03140 = {cnfw_inf_m23:.3f}x)")
 
     cnfw_inf = float(HESS26_TAB2[:, 3].sum() / J_los["cNFW"])
     f2_inf_dp = float(HESS26_TAB2[:, 4].sum() / J_los["FIRE-2"])
-    assert abs(cnfw_inf - 2.68) < 0.05
+    assert abs(cnfw_inf - 2.68) < 0.05 and abs(cnfw_inf_m23 - 2.51) < 0.02
     assert abs(f2_inf_dp - 2.64) < 0.05
     assert 3.00 < HESS26_TAB2[:, 1].sum() / (HESS26_JCUM['Ein8.178'][25] - HESS26_JCUM['Ein8.178'][0]) < 3.15
     assert 3.00 < HESS26_TAB2[:, 5].sum() / (HESS26_JCUM['Auriga'][25] - HESS26_JCUM['Auriga'][0]) < 3.15
@@ -457,19 +490,33 @@ def run_module_1():
     # 1B. Primary Simulation Benchmarks: Hussein+ 2025 (6 Auriga halos + MW_Bracketed_Range) & McKeown+ 2022 (12 FIRE-2)
     print("\n1B. Primary Simulation Audits:")
     print("  [Hussein et al. (2025) arXiv:2501.14868 — 6 Auriga Halos (rho(8)=0.30, r_sun=8.0)]:")
+    aur_Js = []
     for hn in [6, 16, 21, 23, 24, 27]:
         jh = integrate_J_annulus(make_dJdO_from_rho(make_loglog_rho(AUR_R, AUR_HALOS[hn]), 8.0), 0.5, 3.0)
+        aur_Js.append(jh)
         print(f"    Auriga Halo {hn:2d}: J(0.5-3 deg) = {jh:.4e} GeV^2 cm^-5")
+    J_aur_ind_gm = float(np.exp(np.mean(np.log(aur_Js))))
     rho_aur_gm = np.exp(np.mean(np.log([AUR_HALOS[h] for h in [6, 16, 21, 23, 24, 27]]), axis=0))
     J_aur_gm80 = integrate_J_annulus(make_dJdO_from_rho(make_loglog_rho(AUR_R, rho_aur_gm), 8.0),   0.5, 3.0)
     J_aur_gm82 = integrate_J_annulus(make_dJdO_from_rho(make_loglog_rho(AUR_R, rho_aur_gm), 8.178), 0.5, 3.0)
-    J_mw_hi    = integrate_J_annulus(make_dJdO_from_rho(make_loglog_rho(MW_R, MW_HI), 8.178), 0.5, 3.0)
+    dJ_mw_hi_flat = make_dJdO_from_rho(make_loglog_rho(MW_R, MW_HI), 8.178)
+    J_mw_hi    = integrate_J_annulus(dJ_mw_hi_flat, 0.5, 3.0)
     J_mw_lo    = integrate_J_annulus(make_dJdO_from_rho(make_loglog_rho(MW_R, MW_LO), 8.178), 0.5, 3.0)
-    print(f"    6-halo Auriga gmean: J(r_sun=8.0) = {J_aur_gm80:.4e}, J(r_sun=8.178) = {J_aur_gm82:.4e}")
+    # Resolution-cut check below MW_R[0] = 0.227 kpc: steepest Hussein+ inner slope gamma = 1.3 & strictly defined 1.6-3.0 deg
+    lr_mw, lrho_mw = np.log(MW_R), np.log(MW_HI)
+    def rho_mw_hi_g13(r):
+        ra = np.asarray(r, dtype=float)
+        val = np.exp(np.interp(np.log(np.maximum(ra, MW_R[0])), lr_mw, lrho_mw))
+        val = np.where(ra < MW_R[0], MW_HI[0] * (np.maximum(ra, 1e-4) / MW_R[0])**(-1.3), val)
+        return np.where(ra <= MW_R[-1], val, 0.0)
+    J_mw_hi_g13 = integrate_J_annulus(make_dJdO_from_rho(rho_mw_hi_g13, 8.178), 0.5, 3.0)
+    J_mw_16_30  = integrate_J_annulus(dJ_mw_hi_flat, 1.6, 3.0)
+    print(f"    6-halo Auriga gmean profile: J(r_sun=8.0) = {J_aur_gm80:.4e}, J(r_sun=8.178) = {J_aur_gm82:.4e} (gmean of J_h = {J_aur_ind_gm:.4e})")
     print(f"    vs Table II Auriga ({HESS26_TAB2[:,5].sum():.4e}): TabII / 6-halo gmean = {HESS26_TAB2[:,5].sum()/J_aur_gm80:.3f} (CONSISTENT!)")
-    print(f"    MW_Bracketed_Range (MW-calibrated AC): upper = {J_mw_hi:.4e} ({HESS26_TAB2[:,5].sum()/J_mw_hi:.2f}x below Table II), lower = {J_mw_lo:.4e}")
+    print(f"    MW_Bracketed_Range (MW-calibrated AC, r>=0.227 kpc): flat-clamped upper = {J_mw_hi:.4e} ({HESS26_TAB2[:,5].sum()/J_mw_hi:.2f}x below TabII),")
+    print(f"      gamma=1.3 inner continuation = {J_mw_hi_g13:.4e} ({HESS26_TAB2[:,5].sum()/J_mw_hi_g13:.2f}x below TabII), strictly-defined 1.6-3.0 deg = {J_mw_16_30:.4e} ({HESS26_TAB2[11:,5].sum()/J_mw_16_30:.2f}x below TabII), lower = {J_mw_lo:.4e}")
     assert 0.95 < HESS26_TAB2[:, 5].sum() / J_aur_gm80 < 1.05
-    assert 1.85 < HESS26_TAB2[:, 5].sum() / J_mw_hi < 2.00
+    assert 1.85 < HESS26_TAB2[:, 5].sum() / J_mw_hi < 2.00 and 1.40 < HESS26_TAB2[:, 5].sum() / J_mw_hi_g13 < 1.50
 
     # McKeown et al. (2022) 12 FIRE-2 halos
     f2_Js = {}
@@ -484,8 +531,8 @@ def run_module_1():
     print(f"    Range: Thelma = {f2_Js['Thelma']:.3e} .. Romulus = {f2_Js['Romulus']:.3e} GeV^2 cm^-5")
     assert n_f2_below == 11 and 3.70 < f2_inf_gm < 4.00
 
-    # 1C. Model-Independent Proofs & Exact Scale-Rescalings (NO ON-OFF proxy required!)
-    print("\n1C. Model-Independent Proofs & Exact Scale-Rescaled Limits (Zero ON-OFF Proxy):")
+    # 1C. Zero-Proxy Proofs & Uniform Scale-Rescalings
+    print("\n1C. Zero-Proxy Proofs & Uniform Scale-Rescaled Limits:")
     nfw_rat = HESS26_TAB2[:, 2] / HESS26_TAB2[:, 1]
     print(f"  [NFW internal inconsistency]: J_j(NFW)/J_j(Ein8.178) in [{nfw_rat.min():.3f}, {nfw_rat.max():.3f}] across all 25 ROIs")
     print(f"    (total ratio = {HESS26_TAB2[:,1].sum()/HESS26_TAB2[:,2].sum():.3f}x), incompatible with Fig. 1's 1.144x (vs H.E.S.S. 2022's 2.22x).")
@@ -494,26 +541,29 @@ def run_module_1():
     pub_cnfw_rat = HESS26_FIG1["cNFW"][2.90] / HESS26_FIG1["Ein8.178"][2.90]
     pub_wino_margin_cnfw = HESS26_FIG1["Wino_th"][2.90] / HESS26_FIG1["cNFW"][2.90]
     cnfw_rescaled_rat = pub_cnfw_rat * cnfw_inf
+    cnfw_rescaled_m23 = pub_cnfw_rat * cnfw_inf_m23
     wino_margin_rescaled = pub_wino_margin_cnfw / cnfw_inf
-    print(f"  [cNFW exact scale-rescaling]: {cnfw_inf:.3f}x uniform Table II inflation weakens published {pub_cnfw_rat:.2f}x to {cnfw_rescaled_rat:.2f}x Ein8.178")
-    print(f"    => 2.90 TeV thermal wino margin shrinks from {pub_wino_margin_cnfw:.2f}x to <= {wino_margin_rescaled:.2f}x (3.37x using 2210.03140's 2.51x).")
+    wino_margin_m23 = pub_wino_margin_cnfw / cnfw_inf_m23
+    print(f"  [cNFW uniform scale-rescaling]: {cnfw_inf:.3f}x Table II inflation weakens published {pub_cnfw_rat:.2f}x to {cnfw_rescaled_rat:.2f}x Ein8.178 ({cnfw_rescaled_m23:.2f}x via 2210.03140's {cnfw_inf_m23:.2f}x)")
+    print(f"    => 2.90 TeV thermal wino margin shrinks from {pub_wino_margin_cnfw:.2f}x to <= {wino_margin_rescaled:.2f}x ({wino_margin_m23:.2f}x via 2210.03140).")
 
     sv_higg_true = 0.5 * HESS26_FIG1["Higgsino_th"][1.08]  # = 9.5045e-29 cm^3/s (proven in Module 4)
     lim_f2_dp = HESS26_FIG1["FIRE-2"][1.08] * f2_inf_dp
     lim_f2_gm = HESS26_FIG1["FIRE-2"][1.08] * f2_inf_gm
     lim_mwhi  = HESS26_FIG1["Auriga"][1.08] * (HESS26_TAB2[:, 5].sum() / J_mw_hi)
-    print(f"\n  [REVISED Thermal Higgsino Verdict (1.08 TeV, true <sv>_line = {sv_higg_true:.4e} cm^3/s) — Reviewer Point 1]:")
+    lim_mwhi_g13 = HESS26_FIG1["Auriga"][1.08] * (HESS26_TAB2[:, 5].sum() / J_mw_hi_g13)
+    print(f"\n  [REVISED Thermal Higgsino Verdict (1.08 TeV, true <sv>_line = {sv_higg_true:.4e} cm^3/s)]:")
     print(f"    Einasto 8.178 (pub):  {HESS26_FIG1['Ein8.178'][1.08]:.3e} ({HESS26_FIG1['Ein8.178'][1.08]/sv_higg_true:.2f}x above -> NOT excluded)")
     print(f"    Einasto 8.5   (pub):  {HESS26_FIG1['Ein8.5'][1.08]:.3e} ({HESS26_FIG1['Ein8.5'][1.08]/sv_higg_true:.2f}x above -> NOT excluded)")
     print(f"    NFW           (pub):  {HESS26_FIG1['NFW'][1.08]:.3e} ({HESS26_FIG1['NFW'][1.08]/sv_higg_true:.2f}x above -> NOT excluded)")
     print(f"    cNFW     (rescaled):  {HESS26_FIG1['cNFW'][1.08]*cnfw_inf:.3e} ({HESS26_FIG1['cNFW'][1.08]*cnfw_inf/sv_higg_true:.1f}x above -> NOT excluded)")
     print(f"    FIRE-2   (rescaled):  {lim_f2_dp:.3e}..{lim_f2_gm:.3e} ({lim_f2_dp/sv_higg_true:.2f}..{lim_f2_gm/sv_higg_true:.2f}x above -> NOT excluded)")
     print(f"    Auriga   (published): {HESS26_FIG1['Auriga'][1.08]:.3e} (STILL EXCLUDED by {sv_higg_true/HESS26_FIG1['Auriga'][1.08]:.2f}x; down from 2.54x, face-value H.E.S.S. baseline)")
-    print(f"    Hussein+ MW_Bracketed_Range upper (scaled): {lim_mwhi:.3e} ({lim_mwhi/sv_higg_true:.2f}x above -> NOT excluded)")
+    print(f"    Hussein+ MW_Bracketed_Range upper (scaled): {lim_mwhi:.3e} flat ({lim_mwhi/sv_higg_true:.2f}x above), {lim_mwhi_g13:.3e} gamma=1.3 ({lim_mwhi_g13/sv_higg_true:.2f}x above -> NOT excluded)")
     assert abs(sv_higg_true / HESS26_FIG1["Auriga"][1.08] - 1.269) < 0.01
-    assert lim_f2_dp / sv_higg_true > 4.30 and lim_mwhi / sv_higg_true > 1.50
+    assert lim_f2_dp / sv_higg_true > 4.30 and lim_mwhi / sv_higg_true > 1.50 and lim_mwhi_g13 / sv_higg_true > 1.10
 
-    # 1D. UNVALIDATED H.E.S.S. ON-OFF Proxy Diagnostic (Reviewer Point 3)
+    # 1D. UNVALIDATED H.E.S.S. ON-OFF Proxy Diagnostic
     print("\n1D. UNVALIDATED H.E.S.S. ON-OFF Proxy Diagnostic (explicitly NOT reproducing Fig. 1):")
     geom = build_hess_geometry(PTS_MODEL_A, dgrid=0.05)
     dJ_cnfw_t2_jcum = make_dJdO_from_jcum(HESS26_JCUM['cNFW'],
@@ -543,7 +593,7 @@ def run_module_1():
 # ==============================================================================
 def run_module_2(geom, dJ_ein8178):
     print("\n" + "=" * 78)
-    print("MODULE 2: EXACT CHOQUET BALL THEOREM & UNVALIDATED CORE-RADIUS ESTIMATES")
+    print("MODULE 2: CHOQUET BALL THEOREM & UNVALIDATED CORE-RADIUS ESTIMATES")
     print("=" * 78)
 
     r_sun = 8.178
@@ -566,11 +616,11 @@ def run_module_2(geom, dJ_ein8178):
     b_diff_sq = float(np.sum(w12 * ((r_sun * np.sin(np.deg2rad(toff12)))**2 - (r_sun * np.sin(np.deg2rad(ton12)))**2)) / wsum12) * KPC_CM
     cos_floor = float(np.sum(w12 * r_sun * (np.cos(np.deg2rad(ton12)) - np.cos(np.deg2rad(toff12)))) / wsum12) * KPC_CM
     r3, r6 = 3.0 * phi_r12[3.0], 6.0 * phi_r12[6.0]
-    print(f"2A. Exact Choquet Ball Kernel Verification (all 25 ROIs, R in [0.08, 100] kpc):")
-    print(f"    min_{{j,R}} Phi_j(R) = {phi_min:.4e} >= 0 (strictly non-negative for ALL R > 0!)")
-    print(f"    Inner-core 1/R regime (r_sun*sin(th) << R <= r_sun, ROI 13): 3*Phi(3)={r3:.4e}, 6*Phi(6)={r6:.4e}, exact <b_OFF^2-b_ON^2>={b_diff_sq:.4e}")
+    print(f"2A. Choquet Ball Kernel Verification (all 25 ROIs, R in [0.08, 100] kpc):")
+    print(f"    min_{{j,R}} Phi_j(R) = {phi_min:.4e} cm >= 0 (non-negative for ALL R > 0!)")
+    print(f"    Inner-core 1/R regime (r_sun*sin(th) << R <= r_sun, ROI 13): 3*Phi(3)={r3:.4e}, 6*Phi(6)={r6:.4e}, exact <b_OFF^2-b_ON^2>={b_diff_sq:.4e} cm*kpc")
     outer_asymp = cos_floor + b_diff_sq / 200.0
-    print(f"    Outer R > r_sun asymptote (ROI 13, R=100 kpc): Phi(100)={phi_r12[100.0]:.4e} vs exact r_sun<dcos>+<db^2>/(2R)={outer_asymp:.4e}")
+    print(f"    Outer R > r_sun asymptote (ROI 13, R=100 kpc): Phi(100)={phi_r12[100.0]:.4e} vs exact r_sun<dcos>+<db^2>/(2R)={outer_asymp:.4e} cm")
     assert phi_min >= -1e-12
     assert abs(r6 / b_diff_sq - 1.0) < 0.01 and abs(phi_r12[100.0] / outer_asymp - 1.0) < 1e-4
 
@@ -585,7 +635,7 @@ def run_module_2(geom, dJ_ein8178):
     print(f"    NFW (rho_sun=0.32, Tab I): r_c^crit ~ {rc_nfw32:.2f} kpc; NFW (rho_sun=0.39): r_c^crit ~ {rc_nfw39:.2f} kpc")
 
 # ==============================================================================
-# MODULE 3: ACTUAL-DATA FERMI-LAT POISSON PROFILE LIKELIHOOD & CONVEXITY THEOREM
+# MODULE 3: MASS-BUDGET-CONDITIONAL FERMI-LAT POISSON LIKELIHOOD & COMPARISONS
 # ==============================================================================
 def pll_stacked(mu, N_use=FERMI25_N16, B_use=FERMI25_B16, S_use=FERMI25_S16):
     def dL(th): return np.sum(N_use * B_use / (mu * S_use + th * B_use) - B_use)
@@ -598,10 +648,10 @@ def pll_stacked(mu, N_use=FERMI25_N16, B_use=FERMI25_B16, S_use=FERMI25_S16):
 
 def run_module_3():
     print("\n" + "=" * 78)
-    print("MODULE 3: ACTUAL-DATA FERMI-LAT POISSON LIKELIHOOD & ZERO-SURROGATE BOUNDS")
+    print("MODULE 3: MASS-BUDGET-CONDITIONAL FERMI-LAT BOUNDS & 2507.15934v2 COMPARISON")
     print("=" * 78)
 
-    # 3A. Exact Gaia DR3 (Ou et al. 2024) Hankel-transform B2 baryonic subtraction
+    # 3A. Gaia DR3 (Ou et al. 2024) Hankel-transform B2 baryonic subtraction
     DISKS = [(3.65e10, 2.35, 0.14), (2.20e5, 3.30, 0.09), (7.00e7, 5.00, 0.10),
              (8.20e9, 18.24, 0.52), (1.30e9, 2.57, 0.08)]
     M_B, R_B = 1.55e10, 0.70
@@ -633,7 +683,7 @@ def run_module_3():
               f"M_DM={M_DM_nom[idx]/1e10:.3f}e10 Msun (cons -5%vc,+15%b: {M_DM_c15[idx]/1e10:.3f}e10)")
     assert abs(M_DM_nom[4] / 1e10 - 4.703) < 0.02
 
-    # 3B. Actual-data stacked 1-10 deg Fermi-LAT Poisson profile likelihood (2507.15934 Fig. 5, Eq. 16)
+    # 3B. Actual-data stacked 1-10 deg Fermi-LAT Poisson profile likelihood (2507.15934v2 Fig. 4, Eq. 17)
     rm = minimize_scalar(lambda m: -pll_stacked(m)[0], bounds=(-0.5, 1.0), method='bounded', options={'xatol': 1e-12})
     mu_hat_the = float(rm.x)
     ll_max, _ = pll_stacked(mu_hat_the)
@@ -643,14 +693,14 @@ def run_module_3():
     mu95_obs_the = float(brentq(lambda m: 2.0 * (ll_base - pll_stacked(m)[0]) - 2.705543454, 0.0, 2.0, xtol=1e-12))
     la0, _ = pll_stacked(0.0, th_0 * FERMI25_B16)
     mu95_exp_the = float(brentq(lambda m: 2.0 * (la0 - pll_stacked(m, th_0 * FERMI25_B16)[0]) - 2.705543454, 0.0, 2.0, xtol=1e-12))
-    print(f"\n3B. Actual-Data Stacked 1-10 deg Fermi-LAT Poisson Profile Likelihood (2507.15934 Fig. 5, Eq. 16):")
+    print(f"\n3B. Actual-Data Stacked 1-10 deg Fermi-LAT Poisson Profile Likelihood (2507.15934v2 Fig. 4, Eq. 17):")
     print(f"    N_tot = {int(FERMI25_N16.sum())} photons, p8r3 sum = {FERMI25_B16.sum():.2f}, Thelma 2.86 TeV wino sum = {FERMI25_S16.sum():.2f}")
     print(f"    mu_hat = {mu_hat_the:.5f}, sign*TS = {ts_disc:.5f}, theta_hat(0) = {th_0:.5f}")
-    print(f"    Exact mu95_obs = {mu95_obs_the:.5f} (Fig. 10: 0.4506, +3.3% conservative)")
-    print(f"    Exact mu95_exp = {mu95_exp_the:.5f} (Fig. 10: 0.4689, +3.8% conservative)")
+    print(f"    mu95_obs = {mu95_obs_the:.5f} (Fig. 9: 0.4506, +3.3% conservative)")
+    print(f"    mu95_exp = {mu95_exp_the:.5f} (Fig. 9: 0.4689, +3.8% conservative)")
     assert abs(mu95_obs_the / 0.4506 - 1.0) < 0.04 and abs(mu95_exp_the / 0.4689 - 1.0) < 0.04
 
-    # Exact solid angles & radial shell kernels (r_sun = 8.23 kpc)
+    # Solid angles & radial shell kernels (r_sun = 8.23 kpc)
     r_sun = 8.23
     r_edges = np.array([
         0.0, 0.035, 0.07136, 0.105, 0.14364, 0.20, 0.30, 0.40, 0.50, 0.65, 0.80, 1.00,
@@ -680,15 +730,16 @@ def run_module_3():
     J_THE_NOPSK = float(np.sum(FERMI25_THELMA_DJ9 * Om_geo_9))
     K_stack_sm = np.sum(K_ann * FERMI_FPS_9[:, None], axis=0)
     K_stack_np = np.sum(K_ann, axis=0)
-    print(f"    J_Thelma(1-10 deg, |b|>=1): exact 4FGL SMask = {J_THE_SMASK:.4e}, no PS = {J_THE_NOPSK:.4e} GeV^2 cm^-5")
+    print(f"    J_Thelma(1-10 deg, |b|>=1): 4FGL SMask = {J_THE_SMASK:.4e}, no PS = {J_THE_NOPSK:.4e} GeV^2 cm^-5")
 
-    # Exact Portail et al. (2017) bulge box [-2.2, 2.2] x [-1.4, 1.4] x [-1.2, 1.2] kpc
+    # Portail et al. (2017) bulge box [-2.2, 2.2] x [-1.4, 1.4] x [-1.2, 1.2] kpc
     nx, ny, nz = 110, 70, 60
     dx, dy, dz = 2.2 / nx, 1.4 / ny, 1.2 / nz
     xg = (np.arange(nx) + 0.5) * dx; yg = (np.arange(ny) + 0.5) * dy; zg = (np.arange(nz) + 0.5) * dz
     XX, YY, ZZ = np.meshgrid(xg, yg, zg, indexing='ij')
     RR = np.sqrt(XX**2 + YY**2 + ZZ**2)
-    V_box = np.histogram(RR, bins=r_edges)[0].astype(float) * (8.0 * dx * dy * dz)
+    dV_box = 8.0 * dx * dy * dz
+    V_box = np.histogram(RR, bins=r_edges)[0].astype(float) * dV_box
     assert abs(V_box.sum() - 29.568) < 1e-6
 
     def row_M(r_cut): return (V_shell * (r_edges[1:] <= r_cut + 1e-9)) * GEV_CM3_TO_MSUN_KPC3
@@ -732,11 +783,11 @@ def run_module_3():
         assert rel_gap < 1e-9
         return J_lb, mu_obs_c, mu_exp_c, U @ x
 
-    print("\n  [Zero-Surrogate KKT-Certified Bounds Directly on Actual Stacked 1-10 deg Fermi-LAT Data]:")
+    print("\n  [Mass-Budget-Conditional Zero-Surrogate KKT-Certified Bounds on Stacked 1-10 deg Fermi-LAT Data]:")
     A_std = np.vstack([-row_M(8.23), -row_box, -row_sun, +row_M(0.14364)])
     _, m_sm, _, rho_p1s = solve_stacked_kkt(K_stack_sm, J_THE_SMASK, A_std, np.array([-4.00e10, -2.7e9, -0.30, 1e8]), True,  "Gaia con (4.0e10)+Portail 1s (2.7e9), rho>=0.30 [SMask]")
     _, m_np, _, _       = solve_stacked_kkt(K_stack_np, J_THE_NOPSK, A_std, np.array([-4.00e10, -2.7e9, -0.30, 1e8]), True,  "Gaia con (4.0e10)+Portail 1s (2.7e9), rho>=0.30 [NoPS]")
-    assert abs(m_sm / m_np - 1.0) < 0.005  # < 0.5% mask sensitivity!
+    assert abs(m_sm / m_np - 1.0) < 0.005  # < 0.5% mask sensitivity
 
     _, m_nom_c, _, _    = solve_stacked_kkt(K_stack_sm, J_THE_SMASK, A_std, np.array([-4.70e10, -3.2e9, -0.38, 1e8]), True,  "Gaia nom (4.7e10)+Portail cen (3.2e9), rho>=0.38")
     _, m_ext_g, _, _    = solve_stacked_kkt(K_stack_sm, J_THE_SMASK, A_std, np.array([-2.85e10, -2.7e9, -0.30, 1e8]), True,  "Gaia -5%vc/+15%b (2.85e10)+Portail 1s (2.7e9)")
@@ -748,16 +799,66 @@ def run_module_3():
     _, m_hoop, _, _     = solve_stacked_kkt(K_stack_sm, J_THE_SMASK, A_std, np.array([-4.00e10, -1.7e9, -0.30, 1e8]), True,  "Gaia con (4.0e10)+Hooper min (1.7e9), rho>=0.30")
     assert m_nom_c < 0.50 and m_sm < 0.71 and m_ext_g < 0.74 and m_no_g < 0.75 and m_p1s_nm < 0.73 and m_nom_p2 < 1.00
 
+    # Reference nuclear DM masses inside r < 143.64 pc (1 deg) for cuspy benchmark halos
+    r_nuc = np.linspace(1e-6, 0.14364, 2001)
+    M_nuc_ein  = float(np.trapezoid(4*np.pi*r_nuc**2 * rho_ein(r_nuc, 8.178, 0.39), r_nuc) * GEV_CM3_TO_MSUN_KPC3)
+    M_nuc_nfw  = float(np.trapezoid(4*np.pi*r_nuc**2 * rho_nfw(r_nuc, 8.0, 0.32), r_nuc) * GEV_CM3_TO_MSUN_KPC3)
+    M_nuc_aur6 = float(np.trapezoid(4*np.pi*r_nuc**2 * make_loglog_rho(AUR_R, AUR_HALOS[6])(r_nuc), r_nuc) * GEV_CM3_TO_MSUN_KPC3)
     print("\n  [Nuclear Mass Cap Sensitivity M_DM(<144 pc) (Gaia 4.0e10 + Portail 1s 2.7e9 + rho>=0.30)]:")
+    print(f"    Benchmark M_DM(<144 pc): NFW(0.32)={M_nuc_nfw:.2e}, Einasto(8.178)={M_nuc_ein:.2e}, Auriga H6={M_nuc_aur6:.2e} M_sun (vs M_tot<150 pc ~ 5.0e8)")
     for cap in [5e7, 1e8, 2e8, 3e8, 5e8]:
         solve_stacked_kkt(K_stack_sm, J_THE_SMASK, A_std, np.array([-4.00e10, -2.7e9, -0.30, cap]), True, f"Nuclear cap M_DM(<144 pc) <= {cap:.1e} M_sun")
 
-    # Ou+ 2024 exact stacked limit
-    M_box_ou = float(np.sum(rho_ou24(RR)) * (8.0 * dx * dy * dz) * GEV_CM3_TO_MSUN_KPC3)
+    # Ou+ 2024 stacked limit
+    M_box_ou = float(np.sum(rho_ou24(RR)) * dV_box * GEV_CM3_TO_MSUN_KPC3)
     rho_ou_sh = rho_ou24(r_mid)
     J_ou_sm = float(np.sum(K_stack_sm * rho_ou_sh**2))
     print(f"\n  [Ou et al. (2024) Gaia DR3 Best-Fit Halo on Stacked 1-10 deg Data]:")
     print(f"    M_box = {M_box_ou:.3e} M_sun, J_stack(SMask) = {J_ou_sm:.4e} => mu95_obs = {mu95_obs_the*J_THE_SMASK/J_ou_sm:.4f}, mu95_exp = {mu95_exp_the*J_THE_SMASK/J_ou_sm:.4f}")
+
+    # 3B-bis. Explicit Comparison with Safdi & Xu (arXiv:2507.15934v2) Cored Einasto & Milky Way Dwarfs
+    print("\n3B-bis. Cored Einasto Portail-Box Mass Check & Complementary Comparison with arXiv:2507.15934v2:")
+    def M_box_cored_ein(rc, r_s_sun=8.23, rho_sun=0.38):
+        return float(np.sum(rho_ein(RR, r_sun=r_s_sun, rho0=rho_sun, rs=20.0, alpha=0.17, rc=rc)) * dV_box * GEV_CM3_TO_MSUN_KPC3)
+
+    rc_32 = brentq(lambda rc: M_box_cored_ein(rc) - 3.2e9, 0.0, 10.0)
+    rc_27 = brentq(lambda rc: M_box_cored_ein(rc) - 2.7e9, 0.0, 10.0)
+    rc_22 = brentq(lambda rc: M_box_cored_ein(rc) - 2.2e9, 0.0, 10.0)
+    rc_17 = brentq(lambda rc: M_box_cored_ein(rc) - 1.7e9, 0.0, 10.0)
+    rc_27_8178 = brentq(lambda rc: M_box_cored_ein(rc, 8.178) - 2.7e9, 0.0, 10.0)
+    rc_22_8178 = brentq(lambda rc: M_box_cored_ein(rc, 8.178) - 2.2e9, 0.0, 10.0)
+    M_box_0   = M_box_cored_ein(0.0)
+    r_sph823  = np.linspace(0.0, 8.23, 4001)
+    M_823_0   = float(np.trapezoid(4*np.pi*r_sph823**2 * rho_ein(r_sph823, 8.23, 0.38, 20.0, 0.17, 0.0), r_sph823) * GEV_CM3_TO_MSUN_KPC3)
+    M_box_67  = M_box_cored_ein(6.7)
+    M_box_37_02 = M_box_cored_ein(3.7, 8.23, 0.20)
+
+    def mu_stacked_ein(rc):
+        j_val = float(np.sum(K_stack_sm * rho_ein(r_mid, 8.23, 0.38, 20.0, 0.17, rc)**2))
+        return mu95_obs_the * J_THE_SMASK / j_val
+
+    rc_stack_crit = brentq(lambda rc: mu_stacked_ein(rc) - 1.0, 0.0, 8.0)
+    rc_fig8_raw = float(np.interp(0.0, np.log10(FERMI25_MU_OBS_RAW), FERMI25_RC))
+    rc_fig8_pc  = float(np.interp(0.0, np.log10(FERMI25_MU_OBS_PC),  FERMI25_RC))
+    rc_fig8_exp = float(np.interp(0.0, np.log10(FERMI25_MU_EXP),     FERMI25_RC))
+    mu_dwarf_286 = FERMI15_DWARF_WW_286 / FERMI25_WINO_TOT_286
+
+    print(f"    Cored Einasto (rs=20 kpc, alpha=0.17, rho_sun=0.38 GeV/cm^3, r_sun=8.23 kpc):")
+    print(f"      M_box(r_c=0) = {M_box_0:.4e} M_sun (M_DM(<8.23 kpc) = {M_823_0:.4e} M_sun)")
+    print(f"      M_box = 3.2e9 M_sun (Portail cen) crossed at r_c = {rc_32:.3f} kpc")
+    print(f"      M_box = 2.7e9 M_sun (Portail -1s) crossed at r_c = {rc_27:.3f} kpc (r_sun=8.178: {rc_27_8178:.3f} kpc)")
+    print(f"      M_box = 2.2e9 M_sun (Portail -2s) crossed at r_c = {rc_22:.3f} kpc (r_sun=8.178: {rc_22_8178:.3f} kpc)")
+    print(f"      M_box = 1.7e9 M_sun (Hooper min)  crossed at r_c = {rc_17:.3f} kpc")
+    print(f"      At r_c = 6.7 kpc (rho_sun=0.38): M_box = {M_box_67:.3e} M_sun (OUTSIDE Portail set!), stacked mu95_obs = {mu_stacked_ein(6.7):.2f}")
+    print(f"      At r_c = 3.7 kpc (rho_sun=0.20): M_box = {M_box_37_02:.3e} M_sun (OUTSIDE Portail set!)")
+    print(f"      Stacked 1-10 deg cored-Einasto exclusion crosses mu95_obs=1 at r_c = {rc_stack_crit:.3f} kpc")
+    print(f"    Safdi & Xu (arXiv:2507.15934v2) Fig. 8 19-annulus cored-Einasto crossings (mu95=1):")
+    print(f"      Unconstrained obs: r_c = {rc_fig8_raw:.2f} kpc (~6.7 kpc reported), P.C. obs: {rc_fig8_pc:.2f} kpc, expected: {rc_fig8_exp:.2f} kpc")
+    print(f"    Milky Way dwarf spheroidal search (Ackermann et al. 2015, arXiv:1503.02641; 2507.15934v2 Fig. 6):")
+    print(f"      15-dSph W+W- 95% UL = {FERMI15_DWARF_WW_286:.3e} vs 2.86 TeV wino {FERMI25_WINO_TOT_286:.3e} cm^3/s => mu95_dwarf = {mu_dwarf_286:.3f} < 1 ({1/mu_dwarf_286:.2f}x exclusion, independent of MW profile)")
+    assert 1.80 < rc_27 < 1.88 and 2.18 < rc_22 < 2.26
+    assert 6.60 < rc_fig8_raw < 6.80 and 6.30 < rc_fig8_pc < 6.45 and 4.15 < rc_fig8_exp < 4.25
+    assert M_box_67 < 0.5e9 and mu_dwarf_286 < 0.65
 
     # Oblateness check directly on actual stacked 1-10 deg Fermi-LAT likelihood
     print("\n  [Oblateness Check (q = c/a aligned with disk, fixed Portail box mass) on Actual Stacked Data]:")
@@ -790,16 +891,38 @@ def run_module_3():
         print(f"    q = {q:.2f}: A_box = {A_box:.4f}, J_stack(q) = {J_q[q]:.4e}, J(q)/J(1.0) = {J_q[q]/J_q[1.0]:.4f}")
     assert J_q[0.70] > J_q[1.0] and J_q[0.50] > J_q[1.0]
 
-    # 3C. Exact Multi-Annulus Poisson Profile Likelihood Convexity Theorem
-    print("\n3C. Exact Multi-Annulus Poisson Profile Likelihood Convexity Theorem:")
+    # 3C. Multi-Annulus Poisson Profile Likelihood Convexity Theorem
+    print("\n3C. Multi-Annulus Poisson Profile Likelihood Convexity Theorem:")
     J_scan = np.linspace(0.0, 2.0, 81)
     psi_vals = np.array([2.0 * (ll_0 - pll_stacked(float(jv))[0]) for jv in J_scan])
     d2_psi = np.diff(psi_vals, 2) / (J_scan[1] - J_scan[0])**2
+    # Verify C^1 convex non-decreasing LOWER envelope psi_lower_i(J) <= psi_i(J) <= TS(mu=1)
+    # on a 2-annulus upward-fluctuation Poisson test (where naive max(0, psi_i) violates <= TS)
+    B_t1, S_t1 = 0.5 * FERMI25_B16, 0.5 * FERMI25_S16
+    N_t1 = B_t1 + 2.0 * S_t1  # annulus 1 has strong upward fluctuation (J_hat_1 = 2 > 0)
+    N_t2 = B_t1               # annulus 2 matches background (J_hat_2 = 0)
+    l0_t1, _ = pll_stacked(0.0, N_t1, B_t1, S_t1)
+    l0_t2, _ = pll_stacked(0.0, N_t2, B_t1, S_t1)
+    jhat_t1 = float(minimize_scalar(lambda j: -pll_stacked(j, N_t1, B_t1, S_t1)[0], bounds=(0.0, 5.0), method='bounded').x)
+    psi_min_t1 = 2.0 * (l0_t1 - pll_stacked(jhat_t1, N_t1, B_t1, S_t1)[0])
+    psi1_at1 = 2.0 * (l0_t1 - pll_stacked(1.0, N_t1, B_t1, S_t1)[0])
+    psi2_at1 = 2.0 * (l0_t2 - pll_stacked(1.0, N_t2, B_t1, S_t1)[0])
+    psi_low_sum = (psi_min_t1 if 1.0 <= jhat_t1 else psi1_at1) + psi2_at1
+    # Joint one-sided profile TS(mu=1) for the 2-annulus system
+    def joint_ll_2ann(mu):
+        return pll_stacked(mu, N_t1, B_t1, S_t1)[0] + pll_stacked(mu, N_t2, B_t1, S_t1)[0]
+    mu_hat_2 = float(minimize_scalar(lambda m: -joint_ll_2ann(m), bounds=(0.0, 5.0), method='bounded').x)
+    assert 0.0 < mu_hat_2 < 1.0
+    ts_joint_2 = 2.0 * (joint_ll_2ann(mu_hat_2) - joint_ll_2ann(1.0))
+    naive_clamp_sum = max(0.0, psi1_at1) + max(0.0, psi2_at1)
+    assert psi_low_sum <= psi1_at1 + psi2_at1 + 1e-12 <= ts_joint_2 + 1e-12
+    assert naive_clamp_sum > ts_joint_2  # confirms naive max(0, psi_i) is NOT a valid lower bound
+
     w_ann = (Om_geo_9 * FERMI_FPS_9) / np.sum(Om_geo_9 * FERMI_FPS_9)
     s_unit = FERMI25_S16 / J_THE_SMASK
     psi_9_asimov = []
     for i in range(9):
-        Bi = w_ann[i] * FERMI25_B16
+        Bi = w_ann[i] * (th_0 * FERMI25_B16)
         Si = (FERMI25_THELMA_DJ9[i] * Om_geo_9[i] * FERMI_FPS_9[i]) * s_unit
         l0i, _ = pll_stacked(0.0, Bi, Bi, Si)
         l1i, _ = pll_stacked(1.0, Bi, Bi, Si)
@@ -807,12 +930,13 @@ def run_module_3():
     ts_stack_asimov = 2.0 * (la0 - pll_stacked(1.0, th_0 * FERMI25_B16)[0])
     print(f"    Verified concavity of l(J) / convexity of psi(J) = 2[l(0)-l(J)] on actual 16-bin data:")
     print(f"    min(d^2 psi / dJ^2) = {d2_psi.min():.4f} > 0 (strictly convex everywhere on J/J_Thelma in [0, 2])")
-    print(f"    9-annulus Asimov profile TS(mu=1, Thelma) = {sum(psi_9_asimov):.3f} vs stacked Asimov {ts_stack_asimov:.3f}")
+    print(f"    2-annulus upward-fluctuation check: sum(psi_lower)={psi_low_sum:.3f} <= sum(psi)={psi1_at1+psi2_at1:.3f} <= TS(1)={ts_joint_2:.3f} (while naive max(0,psi)={naive_clamp_sum:.3f} > TS(1))")
+    print(f"    9-annulus Asimov profile TS(mu=1, Thelma) = {sum(psi_9_asimov):.3f} vs stacked Asimov {ts_stack_asimov:.3f} (identical total bg th_0*B)")
     assert d2_psi.min() > 0.0 and sum(psi_9_asimov) > ts_stack_asimov
 
-    # 3D. Clearly Labeled 19-Annulus Expected-Sensitivity Surrogate ONLY (NO carried-over PC factor!)
-    print("\n3D. LABELED SURROGATE ONLY — 19-Annulus Expected-Sensitivity Model (2507.15934 Fig. 7):")
-    print("    (Fitted to expected cored-Einasto limits ONLY; observed PC factor REMOVED per Reviewer Point 2.)")
+    # 3D. Clearly Labeled 19-Annulus Expected-Sensitivity Surrogate ONLY (Fig. 8 r_c grid)
+    print("\n3D. LABELED SURROGATE ONLY — 19-Annulus Expected-Sensitivity Model (2507.15934v2 Fig. 8):")
+    print("    (Fitted to expected cored-Einasto limits ONLY; no observed-data claim.)")
     K_19 = np.zeros((19, M))
     for i in range(19):
         th1, th2 = 1.0 + i, 2.0 + i
@@ -837,6 +961,7 @@ def run_module_3():
     max_err = float(np.max(np.abs(mu_fit / FERMI25_MU_EXP - 1.0)))
     mu_ou_sur = float(1.0 / np.sqrt(np.sum(W_F * (K_19 @ (rho_ou_sh**2))**2)))
     print(f"    2-parameter expected-limit surrogate max rel err = {max_err*100:.2f}%; Ou+2024 surrogate mu_exp = {mu_ou_sur:.4f}")
+    assert max_err < 0.03
 
 # ==============================================================================
 # MODULE 4: COUPLED-CHANNEL LO & NLO RICCATI SOMMERFELD SOLVER + 2026 SYNTHESIS

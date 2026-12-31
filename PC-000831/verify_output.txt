@@ -56,21 +56,21 @@ MODULE 1: Structural & Avalanche Audit of Sun et al. (2025) / 2604.21071 (MILRO)
   Deterministic FP: a:1.00->1.30 shifts rho* 0.3342->0.1951 (-41.6%)
   Deterministic FP: h:0.08->0.04 shifts rho* 0.6277->0.4761 (-24.2%), Tr J(0) +0.0138->+0.1675
   [Transient R-shock (R->0.15*R, 2604.21071 Sec. III.3)]
-    PRE  [0,400]  : <rho>=0.369+/-0.435 <R>=0.622 <Rrho>=0.2151 | n_av= 562 smax= 6049 xi=17.83 alpha=1.97
-    MID  [480,600]: <rho>=0.060+/-0.009 <R>=0.582 <Rrho>=0.0357 | n_av=   0 smax=    0 xi= 0.00 alpha=nan
-    LATE [600,1000]: <rho>=0.367+/-0.433 <R>=0.606 <Rrho>=0.2125 | n_av= 449 smax= 5529 xi=18.08 alpha=1.82
+    PRE  [0,400]  : <rho>=0.369+/-0.435 <R>=0.622 <Rrho>=0.2151 (minR=0.361, l_rho=8.27e-03, l_R=0.0e+00) | n_av= 562 smax= 6049 xi=17.83 alpha=1.97
+    MID  [480,600]: <rho>=0.060+/-0.009 <R>=0.582 <Rrho>=0.0357 (minR=0.322, l_rho=1.73e-02, l_R=0.0e+00) | n_av=   0 smax=    0 xi= 0.00 alpha=nan
+    LATE [600,1000]: <rho>=0.367+/-0.433 <R>=0.606 <Rrho>=0.2125 (minR=0.359, l_rho=8.93e-03, l_R=0.0e+00) | n_av= 449 smax= 5529 xi=18.08 alpha=1.82
   [Sustained a-step (a: 1.00->1.30, fixed delta,tau_D)]
-    PRE  [0,400]  : <rho>=0.369+/-0.435 <R>=0.622 <Rrho>=0.2151 | n_av= 562 smax= 6049 xi=17.83 alpha=1.97
-    MID  [480,600]: <rho>=0.063+/-0.010 <R>=0.928 <Rrho>=0.0595 | n_av=   0 smax=    0 xi= 0.00 alpha=nan
-    LATE [600,1000]: <rho>=0.243+/-0.355 <R>=0.901 <Rrho>=0.2143 | n_av= 368 smax= 3740 xi=17.42 alpha=1.80
+    PRE  [0,400]  : <rho>=0.369+/-0.435 <R>=0.622 <Rrho>=0.2151 (minR=0.361, l_rho=8.27e-03, l_R=0.0e+00) | n_av= 562 smax= 6049 xi=17.83 alpha=1.97
+    MID  [480,600]: <rho>=0.063+/-0.010 <R>=0.928 <Rrho>=0.0595 (minR=0.681, l_rho=1.52e-02, l_R=0.0e+00) | n_av=   0 smax=    0 xi= 0.00 alpha=nan
+    LATE [600,1000]: <rho>=0.243+/-0.355 <R>=0.901 <Rrho>=0.2143 (minR=0.618, l_rho=1.15e-02, l_R=0.0e+00) | n_av= 368 smax= 3740 xi=17.42 alpha=1.80
   [Sustained high-h step (h: 0.08->0.04)]
-    PRE  [0,400]  : <rho>=0.593+/-0.183 <R>=0.346 <Rrho>=0.2043 | n_av=5029 smax=44797 xi=17.67 alpha=2.21
-    MID  [480,600]: <rho>=0.530+/-0.359 <R>=0.446 <Rrho>=0.2348 | n_av= 396 smax= 9042 xi=18.08 alpha=2.00
-    LATE [600,1000]: <rho>=0.481+/-0.365 <R>=0.465 <Rrho>=0.2173 | n_av= 830 smax= 9256 xi=18.14 alpha=2.11
+    PRE  [0,400]  : <rho>=0.593+/-0.183 <R>=0.346 <Rrho>=0.2043 (minR=0.270, l_rho=0.00e+00, l_R=0.0e+00) | n_av=5029 smax=44797 xi=17.67 alpha=2.21
+    MID  [480,600]: <rho>=0.530+/-0.359 <R>=0.446 <Rrho>=0.2348 (minR=0.326, l_rho=3.59e-04, l_R=0.0e+00) | n_av= 396 smax= 9042 xi=18.08 alpha=2.00
+    LATE [600,1000]: <rho>=0.481+/-0.365 <R>=0.465 <Rrho>=0.2173 (minR=0.320, l_rho=3.05e-04, l_R=0.0e+00) | n_av= 830 smax= 9256 xi=18.14 alpha=2.11
   [Sustained low-h step (h: 1e-7->5e-8)]
-    PRE  [0,400]  : <rho>=0.369+/-0.435 <R>=0.622 <Rrho>=0.2151 | n_av= 562 smax= 6049 xi=17.83 alpha=1.97
-    MID  [480,600]: <rho>=0.572+/-0.452 <R>=0.626 <Rrho>=0.3302 | n_av= 239 smax= 5693 xi=17.95 alpha=2.09
-    LATE [600,1000]: <rho>=0.343+/-0.433 <R>=0.628 <Rrho>=0.2050 | n_av= 403 smax= 5378 xi=17.72 alpha=1.88
+    PRE  [0,400]  : <rho>=0.369+/-0.435 <R>=0.622 <Rrho>=0.2151 (minR=0.361, l_rho=8.27e-03, l_R=0.0e+00) | n_av= 562 smax= 6049 xi=17.83 alpha=1.97
+    MID  [480,600]: <rho>=0.572+/-0.452 <R>=0.626 <Rrho>=0.3302 (minR=0.366, l_rho=2.71e-03, l_R=0.0e+00) | n_av= 239 smax= 5693 xi=17.95 alpha=2.09
+    LATE [600,1000]: <rho>=0.343+/-0.433 <R>=0.628 <Rrho>=0.2050 (minR=0.362, l_rho=9.13e-03, l_R=0.0e+00) | n_av= 403 smax= 5378 xi=17.72 alpha=1.88
 
 ==============================================================================
 MODULE 2: Exact E-I Spectral-Homeostatic Theory (Zierenberg 2018 / Ma 2019 / WP 2018)
@@ -89,6 +89,21 @@ MODULE 2: Exact E-I Spectral-Homeostatic Theory (Zierenberg 2018 / Ma 2019 / WP 
   Diagonal-only          (fE=0.0, fI=0.0): lp(kappa) = [0.2:1.3912, 0.5:1.2554, 0.95:1.0178, 1.0:0.9900, 1.5:0.7033, 2.0:0.4057]
   Off-diagonal-only      (fE=1.0, fI=1.0): lp(kappa) = [0.2:0.9023, 0.5:0.8363, 0.95:0.9633, 1.0:0.9900, 1.5:1.3205, 2.0:1.7040]
 
+[2.2d] Push-Pull Trace/lambda_- Stability Conditions & Counterexample Audit (fE + fI = 1):
+  Random E-I ensemble on fE+fI=1: 299 real-stable, 65 complex-stable, 16 unstable (T(kappa)<0)
+  max |T(kappa) - (T0-(1-kappa)*S_T)|  = 1.776e-15
+  max |(1-lp(k)) - k*D0/(1-lm(k))|     = 6.516e-15
+  max |T(k) - ((1+W_II)-(W_EE-1))|     = 0.000e+00
+  Counterexample W=(2.5, 4, 0.751225, 1), r*=(1,1), fE=fI=0.5: ev0=(0.9900, 0.5100), h0=(2.5000, 1.248775)
+    D0=0.004900, T0=0.500000 < S_T=1.874388 -> kappa_osc+=0.800054, kappa_Hopf=0.733246, kappa_osc-=0.672017
+    At kappa_Hopf=0.733246: evals = 1.000000 +/- 0.059941i
+    At kappa=0.5: weights=[3.125, 3.375, 1.0634, 0.6878] (all > 0), D(0.5)=0.002450 (=0.5*D0), T(0.5)=-0.437194 (Tr W=2.437194 > 2)
+    At kappa=0.5: evals = (1.431516, 1.005678) -- BOTH REAL AND > 1 (UNSTABLE!)
+    Exact criticality (D0=0, W_IE=0.75) at kappa=0.5: D(0.5)=0.00e+00, evals=(1.437500, 1.000000) -- second eval 1-T(0.5)>1 overtakes 1!
+    Off-diagonal fE=fI=1 check on W_c at kappa=0.5: T=0.5000 < 2*sqrt(D)=1.7697 -> complex damped pair 0.7500+/-0.8488i (|lam|=1.1327 > 1)
+  Baseline ISN (fE=fI=0.5): T0=1.3000 > S_T=0.8776 (kappa_Hopf=-0.4814 < 0, T(0.2)=0.5980 >> 2*sqrt(0.2*D0)=0.1016); Schur kappa_PD=1.811; Dale-pos [0.005, 1.805]
+  Baseline ISN (fE=1.0, fI=0.0): T0=1.3000 > S_T=1.1051 (kappa_Hopf=-0.1764 < 0, T(0.2)=0.4159 >> 2*sqrt(0.2*D0)=0.1016); Schur kappa_PD=1.643; Dale-pos [0.502, inf]
+
 [2.3] Acute Disinhibitory Masking Sensitivity (illustrative weights, delta_tol=0.25, eps_E=0.5):
   Exact masking eps_I = 0.50649 (excess 0.65% over eps_E)
   Input-mismatch strip width Delta(eps_I - eps_E) = 0.649% (scales as 2*delta_tol*D*rE*/(W_EI*h_I) ~ O(1-lp))
@@ -97,7 +112,7 @@ MODULE 2: Exact E-I Spectral-Homeostatic Theory (Zierenberg 2018 / Ma 2019 / WP 
 [2.4] Automatic ISN, Hurwitz Ceiling Shrinkage & Knockout Spectrum:
   Pre-MD Hurwitz ceiling (gI/gE)_max(1.0)      = 6.200
   Post-MD ceiling (kappa=0.5, fE=fI=0.5)       = 3.088
-  Post-MD ceiling (kappa=0.5, fE=1.0, fI=0.0)  = 3.990
+  Post-MD ceiling (fE=1.0, fI=0.0): Dale floor kappa=0.5023 -> 4.000 (formal kappa=0.50 -> 3.990)
   Intact (gE=0.008, gI=0.016): tau_fast=1.57h, tau_slow=64.1h (ratio 40.7x ~ O((1-lp)^-1))
   no_ESS (gE=0): evals = [+0.000000, +0.310078] (exact unstable +0.310078 > 0)
   no_ISS (gI=0): evals = [-0.961240, +0.000000] (exact stable -0.961240, zero mode 0)
@@ -110,7 +125,7 @@ MODULE 2: Exact E-I Spectral-Homeostatic Theory (Zierenberg 2018 / Ma 2019 / WP 
     no_ESS    | min rE=-0.000@11.8h (rec>=0.75@  nanh) | min lp=0.4386@45.8h (rec>=0.96@  nanh) | end: rE=0.000, rI=0.540, lp=0.6329
     no_ISS    | min rE=0.561@ 6.0h (rec>=0.75@ 13.2h) | min lp=0.9764@ 6.4h (rec>=0.96@  6.6h) | end: rE=1.000, rI=0.639, lp=0.9798
     diag_only | min rE=-0.000@10.2h (rec>=0.75@  nanh) | min lp=0.9784@ 4.0h (rec>=0.96@  4.2h) | end: rE=0.000, rI=0.540, lp=2.0270
-  Deprivation-induced Hopf test (t in [150,300]h): gI/gE=3.0 -> std(rE)=2.4067 (Hopf); gI/gE=2.0 -> std(rE)=4.62e-03 (stable)
+  Deprivation-induced Hopf test (t in [150,300]h; post-MD ceil 3.088 < 4.0 < pre-MD ceil 6.200): gI/gE=4.0 -> pre-MD std=6.20e-08 (stable), post-MD std=2.2344 (Hopf); gI/gE=2.0 -> pre-MD std=9.60e-07, post-MD std=4.62e-03 (both stable)
 
 [2.5] Microscopic Stochastic E-I Network (N=2500: 2000 E, 500 I; balanced awake drive):
   clip_frac = 7.00e-04, mean rE = 0.25415 (target 0.25000)
@@ -139,19 +154,35 @@ Parameters: A=1.1, u=0.2, tau=500.0 ms (dt=1 ms)
     in vivo  (h=0.100 Hz > h_quench): <r>=1.664 Hz, CV=0.307, min_ACF=-0.076 @ lag=84 ms (om_th=0.0000)
 
 ==============================================================================
-MODULE 4: Exact Hermite/Mehler Factor-of-2 MR Breakdown in Morrell et al. (2024)
+MODULE 4: Exact Hermite/Mehler Factor-of-2 MR Breakdown (J-Averaged vs Fixed-J) in Morrell et al. (2024)
 ==============================================================================
-[4A] Exact Hermite mode weights & crossover with mean coupling mu_J (eps=12, eta=4, N_F=5):
-  mu_J=0.0 | diag(m1,m2)=(0.503,0.334) | off(m1,m2)=(0.0000,0.9582) | th tau_diag/tau_off [50..200]=83.9/49.8=1.685
-  mu_J=0.2 | diag(m1,m2)=(0.509,0.330) | off(m1,m2)=(0.2313,0.7312) | th tau_diag/tau_off [50..200]=84.2/67.4=1.248
-  mu_J=0.5 | diag(m1,m2)=(0.536,0.310) | off(m1,m2)=(0.5985,0.3704) | th tau_diag/tau_off [50..200]=85.4/86.1=0.991
-  mu_J=1.0 | diag(m1,m2)=(0.601,0.251) | off(m1,m2)=(0.7407,0.2214) | th tau_diag/tau_off [50..200]=88.3/91.9=0.961
-  Asymptotic lags [300..600] at mu_J=0.0: tau_diag=99.07, tau_off=50.00, ratio=1.9815 (exact limit 2.0000)
+[4A] J-averaged Hermite mode weights & crossover with mean coupling mu_J (eps=12, eta=4, N_F=5):
+  mu_J=0.0 | diag(m1,m2)=(0.503,0.334) | off(m1,m2)=(0.0000,0.9582) | J-avg tau_diag/tau_off [50..200]=83.9/49.8=1.685
+  mu_J=0.2 | diag(m1,m2)=(0.509,0.330) | off(m1,m2)=(0.2313,0.7312) | J-avg tau_diag/tau_off [50..200]=84.2/67.4=1.248
+  mu_J=0.5 | diag(m1,m2)=(0.536,0.310) | off(m1,m2)=(0.5985,0.3704) | J-avg tau_diag/tau_off [50..200]=85.4/86.1=0.991
+  mu_J=1.0 | diag(m1,m2)=(0.601,0.251) | off(m1,m2)=(0.7407,0.2214) | J-avg tau_diag/tau_off [50..200]=88.3/91.9=0.961
+  J-averaged asymptotic lags [300..600] at mu_J=0.0: tau_diag=99.07, tau_off=50.00, ratio=1.9815 (exact limit 2.0000)
 
-[4B] Direct Stochastic Morrell (2024) Simulation (N=256x4, T=100000, eps=6, eta=2, N_F=5, tau_F=100, lags 30..150):
-  mu_J=0.0 | sim tau_diag=81.7, tau_off=52.0, ratio=1.572 | exact theory 81.4/49.5 = 1.643
-  mu_J=0.5 | sim tau_diag=80.7, tau_off=78.5, ratio=1.028 | exact theory 82.7/84.1 = 0.983
+[4B] Direct Stochastic Morrell (2024) Simulation (4-network J-avg, N=256x4, T=100000, eps=6, eta=2, N_F=5, tau_F=100, finite lags 30..150):
+  mu_J=0.0 | sim tau_diag=81.7, tau_off=52.0, ratio=1.572 | Hermite J-avg theory 81.4/49.5 = 1.643
+  mu_J=0.5 | sim tau_diag=80.7, tau_off=78.5, ratio=1.028 | Hermite J-avg theory 82.7/84.1 = 0.983
+
+[4C] Single Fixed-J Network Audit (mu_J=0): Exact A_off^(1)(J) Residual, Crossover Lag k*, and Long-Lag Behavior:
+  Exact fixed-J identity check (N=64, m=1,2 vs pairwise sum): max error = 0.000e+00
+  N=256 (eps=6, eta=2), NF=5 (400 fixed-J draws):
+    A_off^(1): emp mean=+2.210e-01 (th 0), emp std=4.7063e+00 (analytical th 4.4972e+00)
+    A_off^(2): emp mean=1.8062e+02 (th 1.8259e+02), emp std=7.860e+00 (rel 0.0435 ~ O(N^-1/2)); P(A1>0)=0.448 (chi2_5 th 0.416); k_typ=370.4, med k*=413.7
+    POS (A1>0) trial 0: A1=+6.5914e-01, A2=+1.8609e+02, k*=564.3 | finite [30..150] ratio=1.6406; long [1200..1600] ratio=1.0004 (->1, NOT 2)
+    NEG (A1<0) trial 1: A1=-2.2346e+00, A2=+1.8700e+02, k*=442.7 | finite [30..150] ratio=1.6768 (C_off>0); long [1200..1600] C_off<0 everywhere (sign changed! range [-1.372e-05, -2.515e-07])
+  N=1024 (eps=12, eta=4), NF=5 (400 fixed-J draws):
+    A_off^(1): emp mean=-6.522e-01 (th 0), emp std=1.6919e+01 (analytical th 1.7113e+01)
+    A_off^(2): emp mean=3.1944e+03 (th 3.2280e+03), emp std=7.612e+01 (rel 0.0238 ~ O(N^-1/2)); P(A1>0)=0.393 (chi2_5 th 0.416); k_typ=524.0, med k*=557.6
+    POS (A1>0) trial 4: A1=+1.5588e+01, A2=+3.2534e+03, k*=534.1 | finite [30..150] ratio=1.5706; long [1200..1600] ratio=1.0003 (->1, NOT 2)
+    NEG (A1<0) trial 0: A1=-1.2252e+01, A2=+3.2783e+03, k*=558.9 | finite [30..150] ratio=1.5962 (C_off>0); long [1200..1600] C_off<0 everywhere (sign changed! range [-7.516e-05, -1.379e-06])
+  Direct single fixed-J stochastic simulation (N=24, NF=5, tau_F=20, T=200000x4 OU trajectories per fixed J):
+    Fixed-J POS (A1>0): A1=+0.6523, A2=+1.7268, k*=19.5 | lags [35..80]: sim ratio=18.34/16.26=1.128 (6-mode th 19.40/17.50=1.108)
+    Fixed-J NEG (A1<0): A1=-0.4420, A2=+1.3346, k*=22.1 | sim C_off(5)=+0.5033 -> C_off(50)=-0.0298 (sign change! min on [35..80] sim=-0.0298, 6-mode th=-0.0365)
 
 ==============================================================================
-ALL ASSERTIONS PASSED SUCCESSFULLY in 90.9 s
+ALL ASSERTIONS PASSED SUCCESSFULLY in 114.3 s
 ==============================================================================

@@ -1,25 +1,33 @@
 ================================================================================
-BLOCK 1: MICROSCOPIC-TO-EFFECTIVE REDUCTION & LINEAR STABILITY SPECTRUM
+BLOCK 1: CORRECTED STOICHIOMETRIC EFFECTIVE REDUCTION & LINEAR STABILITY
 ================================================================================
 Table A exact 2X1<->X2 steady state: n1*=2.6849, n2*=6.5755, N_tot*=15.8360 copies/nuc
   X2*=0.10047 um^-3, gamma_eff=0.01263 s^-1, lambda=8.898 um (Pabra-GGG lambda=7.953 um)
-  Corrected kappa_theor (Table A)   = 33.66 (error vs 31.6: +6.5%)
-  Corrected kappa_theor (Pabra-GGG) = 33.90 (error vs 31.6: +7.3%)
-  1:1-stoichiometry Eqs.(20)-(26)   = 45.30 (X2=0.13523 um^-3); total-protein N_tot/Ks = 81.06 (Majka text: H/g~0.23, kap~76, +139% error)
+  Corrected kappa_theor (Table A)   = 33.66 (vs pinned/bulk 31.6: +6.5%; vs open unpinned 100: -66.3%)
+  Corrected kappa_theor (Pabra-GGG) = 33.90 (vs pinned/bulk 31.6: +7.3%; vs open unpinned 100: -66.1%)
+  1:1-stoichiometry Eqs.(20)-(26)   = 45.30 (X2=0.13523 um^-3); total-protein N_tot/Ks = 81.06
+  Majka et al. (2024) text estimate = ~76 (vs pinned 31.6: +139% [exact +140.5%]; vs unpinned 100: -24%)
+  Discrete CTMC n1(n1-1) check: Table A E[n2]/Ks=33.47 (mass-action 33.66, -0.6%); Pabra-GGG E[n2]/Ks=33.69 (mass-action 33.90, -0.6%)
 Exact single-nucleus 2-gene OR-logic pitchfork kappa_B = 5.385
 Full 160-var PDE pinned lower saddle-node kappa_SN^(p) = 4.674
 Pinned linear relaxation times tau_rel = -1/lam1 (h): k=10:3.63h, k=20:5.44h, k=31.6:8.56h, k=50:13.50h, k=100:25.08h, k=1000:145.91h
 
 ================================================================================
-BLOCK 2: OPEN-BOUNDARY PINNING, HIGH-STATISTICS 1D CLE & OFFSET DIAGNOSIS
+BLOCK 2: PINNING BIFURCATION, PERIODIC RING OPTIMUM, 1D CLE & OFFSET TESTS
 ================================================================================
 Critical pinning saddle-node p_crit(kappa) (NO static 5-stripe attractor at p=0):
   k=25: p_crit=0.156, k=31.6: p_crit=0.146, k=50: p_crit=0.134, k=100: p_crit=0.126, k=200: p_crit=0.150
 Periodic-ring zero-pinning check (k=31.6): ok=True, ||b||=2.75e-16, fracs=[0.25, 0.25, 0.25, 0.25]
 
-High-statistics 1D white-noise CLE benchmark (Table A, unsequestered, uniform T=12h, dt=5s, exact 95% CIs):
-  (Note: qualitatively matches Majka Fig. 4 peak locations & pathways, while systematically
-   underestimating microscopic 2D Gillespie peak lifetimes ~1600h pinned / ~170h unpinned by 3.5-6x.)
+Zero-pinning Periodic-Ring CLE (bulk geometry with NO pinning & NO Neumann end-walls, T=12h, n=240):
+  Periodic k=  10.0: CLE= 11.3h [95%CI   9.7,  13.3] (d=160/240)
+  Periodic k=  31.6: CLE=175.0h [95%CI 107.8, 306.2] (d= 16/240)
+  Periodic k= 100.0: CLE= 66.9h [95%CI  49.1,  93.7] (d= 40/240)
+  Periodic k= 316.0: CLE= 23.9h [95%CI  19.7,  29.4] (d= 99/240)
+  Periodic k=1000.0: CLE= 16.0h [95%CI  13.5,  19.1] (d=137/240)
+  Periodic k=31.6 / k=100.0 ratio: 2.62x [95% CI 1.51, 4.89]x (two-sided F-test p=0.0006)
+
+High-statistics 1D white-noise CLE benchmark (Table A, unsequestered, uniform T=12h, dt=5s, chi-square/Garwood 95% CIs):
   [BOTH-PINNED]
     k=  10.0: det=   inf | CLE=  7.0h [95%CI   5.9,   8.4] (d=129/159, exp=   907h) pw=[0, 8, 115, 6]
     k=  31.6: det=   inf | CLE=542.1h [95%CI 263.1,1348.3] (d=  7/320, exp=  3794h) pw=[0, 1, 6, 0]
@@ -39,13 +47,27 @@ High-statistics 1D white-noise CLE benchmark (Table A, unsequestered, uniform T=
     k= 316.0: det=   inf | CLE= 44.1h [95%CI  32.2,  62.0] (d= 39/160, exp=  1718h) pw=[7, 6, 18, 8]
     k=1000.0: det=   inf | CLE= 21.6h [95%CI  17.1,  27.6] (d= 71/160, exp=  1530h) pw=[9, 5, 45, 12]
 
-Microscopic offset diagnosis (why Table A unsequestered white-noise 1D CLE sits 3.5-6x below Majka Fig. 4):
-  Unpinned det (TableA unsequestered     ): k=10:  3.1h, k=31.6: 16.9h, k=100: 61.3h
-  Unpinned det (TableA + sequestration   ): k=10:  5.5h, k=31.6: 26.1h, k=100: 84.8h
-  Unpinned det (Pabra-GGG unsequestered  ): k=10:  3.1h, k=31.6: 27.0h, k=100:119.7h
-  Unpinned det (Pabra-GGG + sequestration): k=10:  5.5h, k=31.6: 41.9h, k=100:165.7h
-  Unpinned k=100 CLE (Pabra-GGG + sequestration): tau=171.5h [95%CI  95.9, 343.6] (d=11/160) vs Majka ~170h
-  Pinned   k=31.6 CLE (TableA, white S_prom=0)  : tau=2874.1h [95%CI 515.8,113520.9] (d=1/240) vs white-S_prom 542.1h & Majka ~1600h
+Microscopic offset tests vs. Majka Fig. 4 (~1600h pinned k=31.6, ~50h pinned k=10, ~250h pinned k=100; ~170h unpinned k=100):
+  [2A] Unpinned deterministic & CLE (drift-dominated): Pabra-GGG rate scaling + adiabatic sequestration
+    Unpinned det (TableA unsequestered     ): k=10:  3.1h, k=31.6: 16.9h, k=100: 61.3h
+    Unpinned det (TableA + sequestration   ): k=10:  5.5h, k=31.6: 26.1h, k=100: 84.8h
+    Unpinned det (Pabra-GGG unsequestered  ): k=10:  3.1h, k=31.6: 27.0h, k=100:119.7h
+    Unpinned det (Pabra-GGG + sequestration): k=10:  5.5h, k=31.6: 41.9h, k=100:165.7h
+    Unpinned k=100 CLE (Pabra-GGG + sequestration): tau=171.5h [95%CI  95.9, 343.6] (d=11/160) vs Majka ~170h
+  [2B] Pinned CLE (barrier-crossing): SAME Pabra-GGG rate scaling & adiabatic sequestration tests
+    Pinned k= 10.0 (T=8h, n=120): TableA=  7.0h | GGG_unseq=  5.0h [ 4.1,  6.2] (d=90/113) | TableA+seq=   infh [260.2,    inf] (d=0/120) | GGG+seq= 475.4h [131.6, 3925.1] (d=2/120)
+    Pinned k= 31.6 (T=12h,n=160): TableA=542.1h | GGG_unseq=168.1h [ 93.9, 336.7] (d=11/160)
+    Pinned k=100.0 (T=12h,n=160): TableA=153.8h | GGG+seq=   infh [520.5,    inf] (d=0/160)
+  [2C] Pinned CLE direct matched-dt test: White-noise S_prom vs. Substepped Bounded 8-State CTMC vs. S_prom=0 (all dt=2.0s, n=160)
+    Pinned k=10.0, Nphi=8 (n=160, T=6h, matched dt=2.0s):
+      White S_prom=1       :    7.2h [  5.9,   9.0] (d= 86/155)
+      Bounded CTMC(0.50s)  :    8.9h [  7.1,  11.3] (d= 75/153) | Bounded/White = 1.23x [95%CI 0.90,1.68]x (p=0.20)
+      No prom (S=0)        :   18.0h [ 13.4,  24.8] (d= 44/157) | NoProm/White  = 2.49x [95%CI 1.75,3.62]x (removes promoter noise!)
+    Pinned k=31.6, Nphi=5 (n=160, T=8h, matched dt=2.0s):
+      White S_prom=1       :   18.1h [ 14.0,  24.0] (d= 56/159)
+      Bounded CTMC(0.50s)  :   22.7h [ 17.1,  30.9] (d= 47/160) | Bounded/White = 1.25x [95%CI 0.85,1.86]x (p=0.25)
+      No prom (S=0)        :   82.5h [ 50.0, 147.4] (d= 15/160) | NoProm/White  = 4.55x [95%CI 2.68,8.51]x (removes promoter noise!)
+      Substep check (0.25s, n=80):   19.2h [ 13.3,  28.9] (d= 28/80) | Bounded/White = 1.06x [95%CI 0.68,1.70]x (p=0.79)
 
 ================================================================================
 BLOCK 3: EXACT 8-STATE PROMOTER NOISE, SADDLE POINT & FW BARRIER SCALING
@@ -93,9 +115,9 @@ BLOCK 5: AUTOACTIVATION & FADING MATERNAL/CONSTITUTIVE DRIVE
 Deterministic self-locking threshold alpha_crit(c_basal) at k=100: c=0.5:0.000, c=0.2:1.422, c=0.0:3.741
 Autoactivation rescue & upward kappa_opt shift (CLE dt=5s, n=50, T=6h):
   Faded(c=0.5,a=0)   | k=31.6:  1.1h(d=46) k=100:  1.6h(d=46) k=316:  2.4h(d=43) k=1e+06:  2.0h(d=47)
-  Rescue(c=0.5,a=5)  | k=31.6:  infh(d= 0) k=100:  infh(d= 0) k=316:146.1h(d= 2) k=1e+06: 35.2h(d= 8)
+  Rescue(c=0.5,a=5)  | k=31.6:inf(d=0,95%LB=81.3h) k=100:inf(d=0,95%LB=81.3h) k=316:146.1h(d= 2) k=1e+06: 35.2h(d= 8)
   Subcrit(c=0.2,a=2) | k=31.6:  0.2h(d=17) k=100:  1.0h(d=44) k=316:  2.1h(d=43) k=1e+06:  2.3h(d=45)
-  ZeroDrv(c=0.0,a=5) | k=31.6:  1.0h(d=27) k=100:  infh(d= 0) k=316:299.3h(d= 1) k=1e+06: 41.6h(d= 7)
+  ZeroDrv(c=0.0,a=5) | k=31.6:  1.0h(d=27) k=100:inf(d=0,95%LB=81.3h) k=316:299.3h(d= 1) k=1e+06: 41.6h(d= 7)
 
 ================================================================================
 BLOCK 6: SHADOW ENHANCERS, BURSTY NOISE BUDGET & DRIFT CONTRAST
@@ -107,25 +129,32 @@ BLOCK 6: SHADOW ENHANCERS, BURSTY NOISE BUDGET & DRIFT CONTRAST
 
 Shadow enhancer amplification in bursty regime (b=12, Nphi_eff=40, dt=5s, n=50, T=6h):
   1-Enhancer (rho=1.00) | k=7:  1.5h(d=36) k=10: 10.6h(d=20) k=316: 56.5h(d= 5) k=1000: 30.9h(d= 9) k=1e+06: 27.0h(d=10)
-  Shadow Ind (rho=0.50) | k=7:  4.2h(d=31) k=10: 96.5h(d= 3) k=316:  infh(d= 0) k=1000: 57.8h(d= 5) k=1e+06: 35.2h(d= 8)
-  Shadow Str (rho=0.29) | k=7:  9.8h(d=21) k=10:  infh(d= 0) k=316:  infh(d= 0) k=1000:  infh(d= 0) k=1e+06:299.6h(d= 1)
+  Shadow Ind (rho=0.50) | k=7:  4.2h(d=31) k=10: 96.5h(d= 3) k=316:inf(d=0,95%LB=81.3h) k=1000: 57.8h(d= 5) k=1e+06: 35.2h(d= 8)
+  Shadow Str (rho=0.29) | k=7:  9.8h(d=21) k=10:inf(d=0,95%LB=81.3h) k=316:inf(d=0,95%LB=81.3h) k=1000:inf(d=0,95%LB=81.3h) k=1e+06:299.6h(d= 1)
 
 Drift vs Noise Contrast (b=12, Nphi_eff=40, dt=5s, n=50, T=6h):
   Asym eta=1.5, k=31.6: 1E= 0.81h -> SE(0.29)=  0.78h | ratio= 0.96x
   Unpinned sym, k=10.0: 1E= 2.60h -> SE(0.29)=  2.67h | ratio= 1.02x
-  Pinned sym,   k=10.0: 1E=10.55h -> SE(0.29)=>300.00h | ratio=>28.43x
+  Pinned sym,   k=10.0: 1E=10.55h [ 6.8,17.3] (d=20/50) -> SE(0.29)=inf (d=0/50 over 300h exp, 95% LB 81.3h) | ratio 95% LB >= 7.7x (conservative CI-edge >= 4.7x)
 
 ================================================================================
-BLOCK 7: REAL FITTED DROSOPHILA CIRCUIT (Verd 2017/2018 S1 Data, Full Sweeps)
+BLOCK 7: REAL FITTED DROSOPHILA CIRCUIT (UNIFIED CRITERION & NN SIGN AUDIT)
 ================================================================================
 Dimensionless autoactivation W_aa * gmax_a [hb, Kr, gt, kni]: [2.28, 2.67, 1.05, 2.07] vs fitted threshold h=-2.5
+Dimensionless NN entries W_ab * gmax_b (explicitly separating repressive vs positive activating entries):
+  kni<-gt:-14.29(-), Kr<-kni:-3.98(-), gt<-hb:-1.34(-), Kr<-hb:-0.89(-), gt<-kni:+6.08(+), hb<-gt:+5.47(+), hb<-Kr:+0.00(0), kni<-Kr:+0.00(0)
+Initial peak fractions max(g)/g_max [hb, Kr, gt, kni]:
+  S1 Data T1 : [0.7002, 0.4039, 0.2793, 0.1979]  (NOTE: kni starts at 0.1979 < 0.20!)
+  Synth Tanh : [1.0, 0.9977, 0.9976, 0.994]
+UNIFIED PRIMARY SURVIVAL CRITERION (used consistently across S1 Data T1 & Synth Tanh):
+  max_z(g_a / g_max,a) > 0.15 for all 4 genes AND min_a(sum_z g_a/g_max,a)/sum_{b,z}(g_b/g_max,b) > 0.03 (checked every 1 min, strictly intact AT t=44.0 min)
 Verd 2018 S1 Data experimental T1->T8 shifts (43.75m): d(Kr, kni, gt)=(-5.56, -6.79, -6.09)% EL
   (Crombach 2012 Table S1 protein shifts: Kr=-5.2%, kni=-6.3%, gt_post_A=-6.4% EL)
   Empirical domain-mean u_ext = E_v*g_mat - 2.5 at T1 (ant hb; trunk gt): hb:+0.62, Kr:+0.79, gt:+1.12, kni:+0.66
   Empirical domain-mean u_ext = E_v*g_mat - 2.5 at T4 (ant hb; trunk gt): hb:+0.01, Kr:-0.02, gt:+0.10, kni:-0.42
   Empirical domain-mean u_ext = E_v*g_mat - 2.5 at T8 (ant hb; trunk gt): hb:-0.97, Kr:-1.23, gt:-1.20, kni:-1.46
 
-[7A] Full Dynamic Verd 2017 (S1 Data T1 init, h=-2.5 + real Bcd/Cad/Tll/Hkb, n=40):
+[7A] Full Dynamic Verd 2017 (S1 Data T1 init, h=-2.5 + real Bcd/Cad/Tll/Hkb, unified 0.15 g_max, n=40):
   FullDyn_D0.00     : tau= 106.0m S44=1.00 | d(Kr,kni,gt)=(-4.67,-7.48,-5.78)%EL | sig=(0.09,0.22,0.33)
   FullDyn_D0.05     : tau=  91.8m S44=1.00 | d(Kr,kni,gt)=(-4.97,-6.87,-2.44)%EL | sig=(0.12,0.14,0.30)
   FullDyn_D0.10     : tau=  78.7m S44=1.00 | d(Kr,kni,gt)=(-4.99,-5.85,-1.17)%EL | sig=(0.12,0.14,0.24)
@@ -136,41 +165,82 @@ Verd 2018 S1 Data experimental T1->T8 shifts (43.75m): d(Kr, kni, gt)=(-5.56, -6
   NoExt_h-2.5_D0.50 : tau=   6.0m S44=0.00 | d(Kr,kni,gt)=( +nan,+6.59, +nan)%EL | sig=(nan,0.60,nan)
   NoExt_h-2.5_D0.00 : tau=  10.9m S44=0.00 | d(Kr,kni,gt)=(+1.58,+0.10,-2.87)%EL | sig=(1.18,0.55,1.13)
 
-[7A-abl] Full Dynamic Verd 2017 Ablations (S1 Data T1, h=-2.5, D=0.00 & D=0.10, n=40):
+[7A-abl] Full Dynamic Verd 2017 Ablations (S1 Data T1, h=-2.5, D=0.00 & D=0.10, unified 0.15 g_max, n=40):
   --- D = 0.00 um^2/s ---
-    WT_1E     : tau= 106.1m S44=1.00 | d=(-4.69,-7.50,-5.74) | sig=(0.14,0.36,0.48)
-    WT_SE0.50 : tau= 106.0m S44=1.00 | d=(-4.67,-7.48,-5.78) | sig=(0.09,0.22,0.33)
-    WT_SE0.29 : tau= 105.7m S44=1.00 | d=(-4.66,-7.47,-5.81) | sig=(0.07,0.16,0.24)
-    LowN_1E   : tau= 122.4m S44=1.00 | d=(-4.84,-7.51,-5.70) | sig=(0.72,0.74,1.10)
-    LowN_SE   : tau= 115.9m S44=1.00 | d=(-4.80,-7.54,-5.70) | sig=(0.37,0.45,0.78)
-    NoAuto    : tau=  58.2m S44=1.00 | d=(-4.24,-6.00,-4.20) | sig=(0.41,0.27,0.66)
-    SymNN     : tau=   infm S44=1.00 | d=(+1.07,+0.71,+4.44) | sig=(0.28,0.24,0.24)
-    sNN=0.0   : tau=   infm S44=1.00 | d=(+4.10,+7.63,+0.99) | sig=(0.18,0.05,0.28)
-    sNN=0.5   : tau=   infm S44=1.00 | d=(-2.13,-5.37,-3.26) | sig=(0.27,0.19,0.45)
-    sNN=1.5   : tau=  84.3m S44=1.00 | d=(-5.71,-9.10,-8.96) | sig=(0.15,0.21,0.42)
-    sNN=2.0   : tau=  72.5m S44=1.00 | d=(-6.27,-9.59,-11.09) | sig=(0.08,0.27,0.23)
-    sNN=3.0   : tau=  56.1m S44=1.00 | d=(-6.92,-9.70,-12.71) | sig=(0.24,0.28,0.16)
+    WT_1E       : tau= 106.1m S44=1.00 | d=(-4.69,-7.50,-5.74) | sig=(0.14,0.36,0.48)
+    WT_SE0.50   : tau= 106.0m S44=1.00 | d=(-4.67,-7.48,-5.78) | sig=(0.09,0.22,0.33)
+    WT_SE0.29   : tau= 105.7m S44=1.00 | d=(-4.66,-7.47,-5.81) | sig=(0.07,0.16,0.24)
+    LowN_1E     : tau= 122.4m S44=1.00 | d=(-4.84,-7.51,-5.70) | sig=(0.72,0.74,1.10)
+    LowN_SE     : tau= 115.9m S44=1.00 | d=(-4.80,-7.54,-5.70) | sig=(0.37,0.45,0.78)
+    NoAuto      : tau=  58.2m S44=1.00 | d=(-4.24,-6.00,-4.20) | sig=(0.41,0.27,0.66)
+    SymNN       : tau=   infm S44=1.00 | d=(+1.07,+0.71,+4.44) | sig=(0.28,0.24,0.24)
+    sNN_all=0.0 : tau=   infm S44=1.00 | d=(+4.10,+7.63,+0.99) | sig=(0.18,0.05,0.28)
+    sNN_all=0.5 : tau=   infm S44=1.00 | d=(-2.13,-5.37,-3.26) | sig=(0.27,0.19,0.45)
+    sNN_all=2.0 : tau=  72.5m S44=1.00 | d=(-6.27,-9.59,-11.09) | sig=(0.08,0.27,0.23)
+    sNN_all=3.0 : tau=  56.1m S44=1.00 | d=(-6.92,-9.70,-12.71) | sig=(0.24,0.28,0.16)
+    sNN_rep=2.0 : tau=  80.4m S44=1.00 | d=(-6.27,-8.69,-2.52) | sig=(0.08,0.30,1.43)
+    sNN_rep=3.0 : tau=  68.9m S44=1.00 | d=(-6.92,-8.58,-1.71) | sig=(0.24,0.32,0.37)
   --- D = 0.10 um^2/s ---
-    WT_1E     : tau=  78.8m S44=1.00 | d=(-5.01,-5.86,-1.16) | sig=(0.16,0.19,0.34)
-    WT_SE0.50 : tau=  78.7m S44=1.00 | d=(-4.99,-5.85,-1.17) | sig=(0.12,0.14,0.24)
-    WT_SE0.29 : tau=  78.7m S44=1.00 | d=(-4.98,-5.85,-1.17) | sig=(0.10,0.11,0.20)
-    LowN_1E   : tau=  78.2m S44=1.00 | d=(-5.20,-6.11,-1.15) | sig=(0.48,0.55,0.81)
-    LowN_SE   : tau=  79.1m S44=1.00 | d=(-5.11,-6.06,-1.20) | sig=(0.33,0.43,0.62)
-    NoAuto    : tau=  50.4m S44=1.00 | d=(-2.70,-4.13,-1.76) | sig=(0.31,0.17,0.30)
-    SymNN     : tau= 100.6m S44=1.00 | d=(-0.16,+1.90,+4.61) | sig=(0.16,0.16,0.19)
-    sNN=0.0   : tau=   infm S44=1.00 | d=(+2.34,+7.71,+2.29) | sig=(0.14,0.07,0.15)
-    sNN=0.5   : tau=  97.3m S44=1.00 | d=(-2.43,-3.92,+0.32) | sig=(0.12,0.13,0.17)
-    sNN=1.5   : tau=  65.6m S44=1.00 | d=(-6.18,-6.84,-3.18) | sig=(0.11,0.12,0.27)
-    sNN=2.0   : tau=  56.1m S44=1.00 | d=(-6.80,-7.20,-5.97) | sig=(0.12,0.13,0.28)
-    sNN=3.0   : tau=  42.6m S44=0.07 | d=(-7.14,-6.74,-9.41) | sig=(0.12,0.18,0.20)
+    WT_1E       : tau=  78.8m S44=1.00 | d=(-5.01,-5.86,-1.16) | sig=(0.16,0.19,0.34)
+    WT_SE0.50   : tau=  78.7m S44=1.00 | d=(-4.99,-5.85,-1.17) | sig=(0.12,0.14,0.24)
+    WT_SE0.29   : tau=  78.7m S44=1.00 | d=(-4.98,-5.85,-1.17) | sig=(0.10,0.11,0.20)
+    LowN_1E     : tau=  78.2m S44=1.00 | d=(-5.20,-6.11,-1.15) | sig=(0.48,0.55,0.81)
+    LowN_SE     : tau=  79.1m S44=1.00 | d=(-5.11,-6.06,-1.20) | sig=(0.33,0.43,0.62)
+    NoAuto      : tau=  50.4m S44=1.00 | d=(-2.70,-4.13,-1.76) | sig=(0.31,0.17,0.30)
+    SymNN       : tau= 100.6m S44=1.00 | d=(-0.16,+1.90,+4.61) | sig=(0.16,0.16,0.19)
+    sNN_all=0.0 : tau=   infm S44=1.00 | d=(+2.34,+7.71,+2.29) | sig=(0.14,0.07,0.15)
+    sNN_all=0.5 : tau=  97.3m S44=1.00 | d=(-2.43,-3.92,+0.32) | sig=(0.12,0.13,0.17)
+    sNN_all=2.0 : tau=  56.1m S44=1.00 | d=(-6.80,-7.20,-5.97) | sig=(0.12,0.13,0.28)
+    sNN_all=3.0 : tau=  42.6m S44=0.07 | d=(-7.14,-6.74,-9.41) | sig=(0.12,0.18,0.20)
+    sNN_rep=2.0 : tau=  64.2m S44=1.00 | d=(-6.83,-6.70,-1.31) | sig=(0.13,0.14,0.31)
+    sNN_rep=3.0 : tau=  56.0m S44=1.00 | d=(-7.22,-6.90,-1.24) | sig=(0.11,0.14,0.32)
 
-[7B] Exact 44-min Survival Boundary s_NN^max(h_eff, D) across Uniform Drive h_eff:
-  S1Data_T1_D0.5  | h=-2.50:0.00  h=-1.50:0.00  h=-1.00:0.00  h=-0.50:0.43  h=-0.25:0.65  h=+0.00:0.84  h=+0.25:1.03  h=+0.50:1.19  h=+0.75:1.35  h=+1.00:1.50
-  S1Data_T1_D0.1  | h=-2.50:0.00  h=-1.50:0.00  h=-1.00:1.15  h=-0.50:2.75  h=-0.25:3.20  h=+0.00:3.37  h=+0.25:3.51  h=+0.50:3.65  h=+0.75:3.78  h=+1.00:3.93
-  S1Data_T1_D0.0  | h=-2.50:0.00  h=-1.50:0.00  h=-1.00:2.44  h=-0.50:4.18  h=-0.25:4.78  h=+0.00:inf  h=+0.25:inf  h=+0.50:inf  h=+0.75:inf  h=+1.00:inf
-  Tanh_init_D0.5  | h=-2.50:0.00  h=-1.50:0.00  h=-1.00:0.00  h=-0.50:0.89  h=-0.25:1.03  h=+0.00:1.17  h=+0.25:1.31  h=+0.50:1.44  h=+0.75:1.57  h=+1.00:1.70
+[7B-1] Bisected Deterministic 44-min Uniform-Drive Survival Ceiling under UNIFIED 0.15 g_max (strictly intact AT t=44.0m, hi_max=15.0):
+  Comparing All-NN scaling (s_NN) vs Repressive-Only NN scaling (s_NN^-, holding positive hb<-gt, gt<-kni fixed at 1x):
+  S1Data_D0.5 all-NN   | -2.50: 0.00 -1.50: 0.00 -1.00: 0.00 -0.50: 0.42 -0.25: 0.63 +0.00: 0.82 +0.25: 1.00 +0.50: 1.16 +0.75: 1.32 +1.00: 1.46
+  S1Data_D0.5 rep-only | -2.50: 0.00 -1.50: 0.00 -1.00: 0.00 -0.50: 0.21 -0.25: 0.45 +0.00: 0.72 +0.25: 1.01 +0.50: 1.27 +0.75: 1.55 +1.00: 1.80
+  S1Data_D0.1 all-NN   | -2.50: 0.00 -1.50: 0.00 -1.00: 1.13 -0.50: 2.70 -0.25: 3.14 +0.00: 3.29 +0.25: 3.42 +0.50: 3.55 +0.75: 3.68 +1.00: 3.82
+  S1Data_D0.1 rep-only | -2.50: 0.00 -1.50: 0.00 -1.00: 1.16 -0.50: 4.05 -0.25: 4.85 +0.00: 5.22 +0.25: 5.46 +0.50: 5.65 +0.75: 5.83 +1.00: 6.02
+  S1Data_D0.0 all-NN   | -2.50: 0.00 -1.50: 0.00 -1.00: 2.40 -0.50: 4.14 -0.25: 4.78 +0.00: 5.92 +0.25: 6.15 +0.50: 6.34 +0.75: 6.35 +1.00: 6.09
+  S1Data_D0.0 rep-only | -2.50: 0.00 -1.50: 0.00 -1.00: 3.20 -0.50: 7.15 -0.25: 7.87 +0.00: 7.77 +0.25: 8.24 +0.50: 8.67 +0.75: 9.20 +1.00:10.92
+  Tanh_D0.5   all-NN   | -2.50: 0.00 -1.50: 0.00 -1.00: 1.22 -0.50: 1.55 -0.25: 1.72 +0.00: 1.90 +0.25: 2.09 +0.50: 2.29 +0.75: 2.48 +1.00: 2.66
+  Tanh_D0.5   rep-only | -2.50: 0.00 -1.50: 0.19 -1.00: 1.40 -0.50: 2.19 -0.25: 2.60 +0.00: 3.04 +0.25: 3.42 +0.50: 3.76 +0.75: 4.10 +1.00: 4.42
 
-[7C-1] Uniform-Drive Post-Fade Stochastic Sweeps: Actual S1 Data T1 Init (D=0.5 & D=0.1, n=50):
+[7B-2] Threshold Sensitivity (0.10 vs 0.15 vs 0.20 g_max) & Positive-NN Ablation at h_eff = +0.50:
+  Deterministic WT (s_NN=1, h=+0.5) failure times (1-min checkpoints, T_max=180m):
+    S1Data_T1 (D=0.5): 68.0m (0.10) | 51.0m (0.15) | 41.0m (0.20 -> fails before 44m!)
+    S1Data_T1 (D=0.1): >180m (inf) at all three thresholds 0.10/0.15/0.20 (check 0.20: inf)
+    SynthTanh (D=0.5): 99.0m (0.10) | 66.0m (0.15) | 54.0m (0.20)
+  1-min checkpoint boundary note (h=+0.5, D=0.5, all-NN): prior >=44.0 (intact through 43m) gives S1(0.15)=1.19, S1(0.20)=0.93, Tanh(0.15)=2.62, Tanh(0.20)=1.44
+  S1Data D=0.5 mf=0.10 all-NN     | -1.00: 0.31 -0.50: 0.89 +0.00: 1.31 +0.25: 1.49 +0.50: 1.66 +1.00: 1.96
+  S1Data D=0.5 mf=0.10 rep-only   | -1.00: 0.18 -0.50: 0.83 +0.00: 1.53 +0.25: 1.87 +0.50: 2.21 +1.00: 2.77
+  S1Data D=0.5 mf=0.10 rep(pos=0) | -1.00: 0.35 -0.50: 1.29 +0.00: 2.15 +0.25: 2.52 +0.50: 2.90 +1.00: 3.57
+  S1Data D=0.5 mf=0.15 all-NN     | -1.00: 0.00 -0.50: 0.42 +0.00: 0.82 +0.25: 1.00 +0.50: 1.16 +1.00: 1.46
+  S1Data D=0.5 mf=0.15 rep-only   | -1.00: 0.00 -0.50: 0.21 +0.00: 0.72 +0.25: 1.01 +0.50: 1.27 +1.00: 1.80
+  S1Data D=0.5 mf=0.15 rep(pos=0) | -1.00: 0.00 -0.50: 0.53 +0.00: 1.27 +0.25: 1.63 +0.50: 1.93 +1.00: 2.51
+  S1Data D=0.5 mf=0.20 all-NN     | -1.00: 0.00 -0.50: 0.20 +0.00: 0.58 +0.25: 0.75 +0.50: 0.90 +1.00: 1.19
+  S1Data D=0.5 mf=0.20 rep-only   | -1.00: 0.00 -0.50: 0.04 +0.00: 0.38 +0.25: 0.61 +0.50: 0.84 +1.00: 1.32
+  S1Data D=0.5 mf=0.20 rep(pos=0) | -1.00: 0.00 -0.50: 0.23 +0.00: 0.86 +0.25: 1.17 +0.50: 1.47 +1.00: 1.99
+  S1Data D=0.1 mf=0.10 all-NN     | -1.00: 2.67 -0.50: 3.78 +0.00: 4.29 +0.25: 4.49 +0.50: 4.71 +1.00: 5.14
+  S1Data D=0.1 mf=0.10 rep-only   | -1.00: 3.67 -0.50: 5.44 +0.00: 6.09 +0.25: 6.28 +0.50: 6.45 +1.00: 6.47
+  S1Data D=0.1 mf=0.10 rep(pos=0) | -1.00: 4.07 -0.50: 5.49 +0.00: 6.10 +0.25: 6.29 +0.50: 6.44 +1.00: 6.57
+  S1Data D=0.1 mf=0.15 all-NN     | -1.00: 1.13 -0.50: 2.70 +0.00: 3.29 +0.25: 3.42 +0.50: 3.55 +1.00: 3.82
+  S1Data D=0.1 mf=0.15 rep-only   | -1.00: 1.16 -0.50: 4.05 +0.00: 5.22 +0.25: 5.46 +0.50: 5.65 +1.00: 6.02
+  S1Data D=0.1 mf=0.15 rep(pos=0) | -1.00: 0.02 -0.50: 4.33 +0.00: 5.24 +0.25: 5.47 +0.50: 5.65 +1.00: 6.01
+  S1Data D=0.1 mf=0.20 all-NN     | -1.00: 0.00 -0.50: 1.44 +0.00: 2.79 +0.25: 2.89 +0.50: 3.00 +1.00: 3.21
+  S1Data D=0.1 mf=0.20 rep-only   | -1.00: 0.00 -0.50: 1.44 +0.00: 3.67 +0.25: 5.01 +0.50: 5.21 +1.00: 5.61
+  S1Data D=0.1 mf=0.20 rep(pos=0) | -1.00: 0.00 -0.50: 1.44 +0.00: 3.67 +0.25: 5.02 +0.50: 5.21 +1.00: 5.60
+  Tanh   D=0.5 mf=0.10 all-NN     | -1.00: 2.08 -0.50: 2.89 +0.00: 3.60 +0.25: 3.92 +0.50: 4.20 +1.00: 4.78
+  Tanh   D=0.5 mf=0.10 rep-only   | -1.00: 2.16 -0.50: 3.02 +0.00: 3.76 +0.25: 4.11 +0.50: 4.45 +1.00: 5.08
+  Tanh   D=0.5 mf=0.10 rep(pos=0) | -1.00: 1.89 -0.50: 3.03 +0.00: 3.73 +0.25: 4.05 +0.50: 4.37 +1.00: 4.98
+  Tanh   D=0.5 mf=0.15 all-NN     | -1.00: 1.22 -0.50: 1.55 +0.00: 1.90 +0.25: 2.09 +0.50: 2.29 +1.00: 2.66
+  Tanh   D=0.5 mf=0.15 rep-only   | -1.00: 1.40 -0.50: 2.19 +0.00: 3.04 +0.25: 3.42 +0.50: 3.76 +1.00: 4.42
+  Tanh   D=0.5 mf=0.15 rep(pos=0) | -1.00: 0.32 -0.50: 2.25 +0.00: 3.04 +0.25: 3.38 +0.50: 3.71 +1.00: 4.34
+  Tanh   D=0.5 mf=0.20 all-NN     | -1.00: 0.00 -0.50: 0.83 +0.00: 1.11 +0.25: 1.24 +0.50: 1.37 +1.00: 1.62
+  Tanh   D=0.5 mf=0.20 rep-only   | -1.00: 0.32 -0.50: 0.73 +0.00: 1.19 +0.25: 1.43 +0.50: 1.66 +1.00: 2.17
+  Tanh   D=0.5 mf=0.20 rep(pos=0) | -1.00: 0.00 -0.50: 1.20 +0.00: 2.71 +0.25: 3.06 +0.50: 3.39 +1.00: 4.03
+
+[7C-1] Uniform-Drive Stochastic Sweeps under UNIFIED 0.15 g_max: Actual S1 Data T1 (D=0.5 & D=0.1, n=50):
   Exp_D0.5_h-2.5      : tau=   6.0m S44=0.00 | d=( +nan,+6.64, +nan)%EL | sig=(nan,0.45,nan)
   Exp_D0.5_h-0.5      : tau=  19.8m S44=0.00 | d=(-1.07,+0.82,+0.61)%EL | sig=(0.26,0.35,0.39)
   Exp_D0.5_h+0.0      : tau=  37.6m S44=0.00 | d=(-0.96,-0.62,+1.00)%EL | sig=(0.14,0.30,0.26)
@@ -180,33 +250,50 @@ Verd 2018 S1 Data experimental T1->T8 shifts (43.75m): d(Kr, kni, gt)=(-5.56, -6
   Exp_D0.5_NoAuto     : tau=  39.9m S44=0.00 | d=(-2.22,-1.60,-0.67)%EL | sig=(0.22,0.29,0.23)
   Exp_D0.5_sNN0.0     : tau=   infm S44=1.00 | d=(+3.29,+7.41,+5.74)%EL | sig=(0.14,0.12,0.10)
   Exp_D0.5_sNN0.5     : tau=   infm S44=1.00 | d=(+0.25,-1.18,+3.61)%EL | sig=(0.11,0.15,0.15)
-  Exp_D0.5_sNN1.1     : tau=  46.8m S44=0.98 | d=(-1.31,-1.63,+1.06)%EL | sig=(0.11,0.25,0.20)
-  Exp_D0.5_sNN1.2     : tau=  43.5m S44=0.14 | d=(-1.49,-1.58,+0.49)%EL | sig=(0.12,0.27,0.20)
-  Exp_D0.5_sNN1.3     : tau=  40.6m S44=0.00 | d=(-1.66,-1.51,-0.08)%EL | sig=(0.13,0.29,0.23)
-  Exp_D0.5_sNN1.5     : tau=  35.9m S44=0.00 | d=(-1.98,-1.34,-1.19)%EL | sig=(0.14,0.32,0.20)
+  Exp_D0.5_all1.1     : tau=  46.8m S44=0.98 | d=(-1.31,-1.63,+1.06)%EL | sig=(0.11,0.25,0.20)
+  Exp_D0.5_all1.2     : tau=  43.5m S44=0.14 | d=(-1.49,-1.58,+0.49)%EL | sig=(0.12,0.27,0.20)
+  Exp_D0.5_all1.3     : tau=  40.6m S44=0.00 | d=(-1.66,-1.51,-0.08)%EL | sig=(0.13,0.29,0.23)
+  Exp_D0.5_rep1.2     : tau=  46.1m S44=0.96 | d=(-1.42,-1.67,+0.70)%EL | sig=(0.12,0.25,0.20)
+  Exp_D0.5_rep1.3     : tau=  44.4m S44=0.46 | d=(-1.57,-1.66,+0.25)%EL | sig=(0.13,0.26,0.20)
+  Exp_D0.5_rep1.4     : tau=  42.5m S44=0.00 | d=(-1.71,-1.65,-0.17)%EL | sig=(0.13,0.27,0.20)
   Exp_D0.1_h-2.5      : tau=   9.5m S44=0.00 | d=(+2.76,+2.39,-2.51)%EL | sig=(1.26,0.60,0.96)
   Exp_D0.1_h+0.5_SE50 : tau=   infm S44=1.00 | d=(-3.43,-7.09,-4.83)%EL | sig=(0.15,0.08,0.17)
   Exp_D0.1_h+0.5_NoAu : tau=   infm S44=1.00 | d=(-4.95,-7.20,-4.92)%EL | sig=(0.14,0.11,0.23)
 
-[7C-2] Uniform-Drive Comparison: Synthetic Tanh Profile (formerly init_verd, D=0.5, n=50):
-  Tanh_h-2.5        : tau=  22.2m S44=0.00 | d=( +nan, +nan, +nan)%EL | sig=(nan,nan,nan)
-  Tanh_h-0.5        : tau=  42.0m S44=0.00 | d=(-6.93,+2.68,-2.82)%EL | sig=(0.16,0.17,0.18)
-  Tanh_NoAuto_h-0.5 : tau=  29.4m S44=0.00 | d=(-5.00,+3.76,-4.39)%EL | sig=(0.42,0.17,0.28)
-  Tanh_h+0.5_1E     : tau=  54.0m S44=1.00 | d=(-5.61,-0.20,-3.19)%EL | sig=(0.13,0.26,0.15)
-  Tanh_h+0.5_SE50   : tau=  53.9m S44=1.00 | d=(-5.61,-0.20,-3.18)%EL | sig=(0.10,0.21,0.11)
-  Tanh_h+0.5_SE29   : tau=  53.9m S44=1.00 | d=(-5.61,-0.19,-3.17)%EL | sig=(0.08,0.19,0.10)
-  Tanh_LowN_1E      : tau=  55.4m S44=1.00 | d=(-5.85,-0.51,-3.16)%EL | sig=(0.42,1.03,0.52)
-  Tanh_LowN_SE29    : tau=  55.2m S44=1.00 | d=(-5.81,-0.45,-3.15)%EL | sig=(0.31,0.85,0.43)
-  Tanh_NoAuto_h+0.5 : tau=  42.3m S44=0.00 | d=(-7.26,+2.03,-4.26)%EL | sig=(0.22,0.21,0.17)
-  Tanh_SymNN        : tau=  91.9m S44=1.00 | d=(+0.19,+0.67,+4.50)%EL | sig=(0.11,0.11,0.10)
-  Tanh_sNN0.0       : tau=   infm S44=1.00 | d=(+1.18,+1.71,+3.91)%EL | sig=(0.10,0.08,0.12)
-  Tanh_sNN0.5       : tau=   infm S44=1.00 | d=(-3.44,-1.98,-0.14)%EL | sig=(0.09,0.11,0.11)
-  Tanh_sNN1.2       : tau=  47.8m S44=1.00 | d=(-6.22,+0.94,-4.08)%EL | sig=(0.12,0.22,0.13)
-  Tanh_sNN1.3       : tau=  45.8m S44=1.00 | d=(-6.50,+1.45,-4.51)%EL | sig=(0.12,0.20,0.12)
-  Tanh_sNN1.4       : tau=  44.2m S44=0.18 | d=(-6.74,+1.89,-4.90)%EL | sig=(0.12,0.19,0.12)
-  Tanh_sNN1.5       : tau=  42.9m S44=0.00 | d=(-6.96,+2.27,-5.26)%EL | sig=(0.11,0.18,0.11)
-  Tanh_sNN2.0       : tau=  39.0m S44=0.00 | d=(-7.97,+3.53,-6.90)%EL | sig=(0.14,0.16,0.10)
+[7C-2] Uniform-Drive Stochastic Sweeps under SAME UNIFIED 0.15 g_max: Synthetic Tanh (D=0.5, n=50):
+  Tanh15_h-2.5        : tau=  26.4m S44=0.00 | d=(+2.21,+5.21,-6.78)%EL | sig=(0.66,0.19,0.53)
+  Tanh15_h-0.5        : tau=  50.7m S44=1.00 | d=(-6.93,+2.68,-2.82)%EL | sig=(0.16,0.17,0.18)
+  Tanh15_h+0.5_1E     : tau=  66.5m S44=1.00 | d=(-5.61,-0.20,-3.19)%EL | sig=(0.13,0.26,0.15)
+  Tanh15_h+0.5_SE50   : tau=  66.3m S44=1.00 | d=(-5.61,-0.20,-3.18)%EL | sig=(0.10,0.21,0.11)
+  Tanh15_h+0.5_SE29   : tau=  66.1m S44=1.00 | d=(-5.61,-0.19,-3.17)%EL | sig=(0.08,0.19,0.10)
+  Tanh15_LowN_1E      : tau=  69.0m S44=1.00 | d=(-5.85,-0.51,-3.16)%EL | sig=(0.42,1.03,0.52)
+  Tanh15_LowN_SE29    : tau=  68.8m S44=1.00 | d=(-5.81,-0.45,-3.15)%EL | sig=(0.31,0.85,0.43)
+  Tanh15_NoAuto       : tau=  52.4m S44=1.00 | d=(-7.26,+2.03,-4.26)%EL | sig=(0.22,0.21,0.17)
+  Tanh15_SymNN        : tau= 110.9m S44=1.00 | d=(+0.19,+0.67,+4.50)%EL | sig=(0.11,0.11,0.10)
+  Tanh15_sNN0.0       : tau=   infm S44=1.00 | d=(+1.18,+1.71,+3.91)%EL | sig=(0.10,0.08,0.12)
+  Tanh15_sNN0.5       : tau=   infm S44=1.00 | d=(-3.44,-1.98,-0.14)%EL | sig=(0.09,0.11,0.11)
+  Tanh15_all2.2       : tau=  45.1m S44=0.98 | d=(-8.29,+3.81,-7.50)%EL | sig=(0.13,0.16,0.12)
+  Tanh15_all2.3       : tau=  44.7m S44=0.72 | d=(-8.42,+3.93,-7.81)%EL | sig=(0.13,0.16,0.12)
+  Tanh15_all2.4       : tau=  44.2m S44=0.18 | d=(-8.54,+4.04,-8.10)%EL | sig=(0.13,0.15,0.11)
+  Tanh15_all2.6       : tau=  43.8m S44=0.00 | d=(-8.71,+4.24,-8.66)%EL | sig=(0.15,0.15,0.12)
+  Tanh15_rep3.5       : tau=  45.5m S44=1.00 | d=(-6.17,+3.65,-5.91)%EL | sig=(0.33,0.17,0.14)
+  Tanh15_rep4.0       : tau=  38.1m S44=0.00 | d=(-4.97,+3.86,-6.26)%EL | sig=(0.42,0.17,0.14)
+
+[7C-3] Explicit 0.20 g_max Threshold-Sensitivity Stochastic Check (BOTH S1 Data T1 & Tanh, D=0.5, n=50):
+  Exp20_WT_h+0.5      : tau=  40.6m S44=0.00 | d=(-1.11,-1.68,+1.63)%EL | sig=(0.11,0.23,0.18)
+  Exp20_all0.9        : tau=  44.9m S44=0.70 | d=(-0.91,-1.71,+2.12)%EL | sig=(0.10,0.22,0.16)
+  Exp20_rep0.9        : tau=  43.0m S44=0.00 | d=(-0.95,-1.67,+2.00)%EL | sig=(0.10,0.22,0.16)
+  Tanh20_h-2.5        : tau=  22.2m S44=0.00 | d=(+2.21,+5.21,-6.78)%EL | sig=(0.66,0.19,0.53)
+  Tanh20_h-0.5        : tau=  42.0m S44=0.00 | d=(-6.93,+2.68,-2.82)%EL | sig=(0.16,0.17,0.18)
+  Tanh20_WT_h+0.5     : tau=  53.9m S44=1.00 | d=(-5.61,-0.20,-3.18)%EL | sig=(0.10,0.21,0.11)
+  Tanh20_all1.2       : tau=  47.8m S44=1.00 | d=(-6.22,+0.94,-4.08)%EL | sig=(0.12,0.22,0.13)
+  Tanh20_all1.3       : tau=  45.8m S44=1.00 | d=(-6.50,+1.45,-4.51)%EL | sig=(0.12,0.20,0.12)
+  Tanh20_all1.4       : tau=  44.2m S44=0.18 | d=(-6.74,+1.89,-4.90)%EL | sig=(0.12,0.19,0.12)
+  Tanh20_all1.5       : tau=  42.9m S44=0.00 | d=(-6.96,+2.27,-5.26)%EL | sig=(0.11,0.18,0.11)
+  Tanh20_rep1.6       : tau=  45.2m S44=0.94 | d=(-6.76,+1.59,-4.12)%EL | sig=(0.12,0.20,0.13)
+  Tanh20_rep1.7       : tau=  44.4m S44=0.38 | d=(-6.91,+1.81,-4.25)%EL | sig=(0.12,0.20,0.14)
+  Tanh20_rep1.8       : tau=  43.7m S44=0.04 | d=(-7.05,+1.99,-4.38)%EL | sig=(0.12,0.19,0.13)
 
 ================================================================================
-ALL ASSERTIONS PASSED! Total elapsed: 159.40 s
+ALL ASSERTIONS PASSED! Total elapsed: 224.05 s
 ================================================================================

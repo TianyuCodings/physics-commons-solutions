@@ -10,9 +10,11 @@ MODULE 1: FORENSIC AUDIT OF H.E.S.S. 2026 (arXiv:2608.07234, PRL 137, 091002)
   cNFW      |  2.322e+22 |  8.674e+21 |     2.677 |  9.317e+21 |      2.492
   FIRE-2    |  5.062e+22 |  1.917e+22 |     2.640 |  1.644e+22 |      3.079
   Auriga    |  7.874e+22 |  1.800e+23 |     0.437 |  2.565e+22 |      3.070
+  Note: Table II solid-angle sum = 8.372e-03 sr (analytic 0.5-3.0 deg = 8.372e-03 sr)
   Note: NFW Table I analytical (rho_sun=0.32, rs=15.5, r_sun=8.0) LOS = 9.799e+21 (TabII/LOS=1.025)
-  Note: Auriga Fig. 3L integrated at r_sun=8.178 kpc gives 1.749e+23 (matching reviewer's ~1.75e23, ABOVE Table II!).
+  Note: Auriga Fig. 3L integrated at r_sun=8.178 kpc gives 1.749e+23 (above Table II's 7.874e22).
   Direct Table-to-Table cNFW dJ/dOmega (0.5-1.0 deg) 2608.07234 / 2210.03140: [3.025, 2.957, 2.901, 2.883, 2.764] (mean 2.906x)
+  2210.03140 Fig. 2R cNFW J(0.5-3.0 deg) = 9.241e+21 GeV^2 cm^-5 (TabII / 2210.03140 = 2.513x)
 
 1B. Primary Simulation Audits:
   [Hussein et al. (2025) arXiv:2501.14868 — 6 Auriga Halos (rho(8)=0.30, r_sun=8.0)]:
@@ -22,28 +24,29 @@ MODULE 1: FORENSIC AUDIT OF H.E.S.S. 2026 (arXiv:2608.07234, PRL 137, 091002)
     Auriga Halo 23: J(0.5-3 deg) = 5.3765e+22 GeV^2 cm^-5
     Auriga Halo 24: J(0.5-3 deg) = 7.6676e+22 GeV^2 cm^-5
     Auriga Halo 27: J(0.5-3 deg) = 5.2662e+22 GeV^2 cm^-5
-    6-halo Auriga gmean: J(r_sun=8.0) = 8.0083e+22, J(r_sun=8.178) = 7.8244e+22
+    6-halo Auriga gmean profile: J(r_sun=8.0) = 8.0083e+22, J(r_sun=8.178) = 7.8244e+22 (gmean of J_h = 8.1242e+22)
     vs Table II Auriga (7.8740e+22): TabII / 6-halo gmean = 0.983 (CONSISTENT!)
-    MW_Bracketed_Range (MW-calibrated AC): upper = 4.0991e+22 (1.92x below Table II), lower = 7.8193e+20
+    MW_Bracketed_Range (MW-calibrated AC, r>=0.227 kpc): flat-clamped upper = 4.0991e+22 (1.92x below TabII),
+      gamma=1.3 inner continuation = 5.4848e+22 (1.44x below TabII), strictly-defined 1.6-3.0 deg = 2.2261e+22 (2.21x below TabII), lower = 7.8193e+20
 
   [McKeown et al. (2022) arXiv:2111.03076 — 12 FIRE-2 Halos]:
     12-halo gmean J(0.5-3 deg) = 1.3089e+22 (Table II / gmean = 3.87x; 11/12 halos below Table II)
     Range: Thelma = 3.303e+21 .. Romulus = 7.111e+22 GeV^2 cm^-5
 
-1C. Model-Independent Proofs & Exact Scale-Rescaled Limits (Zero ON-OFF Proxy):
+1C. Zero-Proxy Proofs & Uniform Scale-Rescaled Limits:
   [NFW internal inconsistency]: J_j(NFW)/J_j(Ein8.178) in [0.419, 0.494] across all 25 ROIs
     (total ratio = 2.256x), incompatible with Fig. 1's 1.144x (vs H.E.S.S. 2022's 2.22x).
-  [cNFW exact scale-rescaling]: 2.677x uniform Table II inflation weakens published 5.77x to 15.44x Ein8.178
-    => 2.90 TeV thermal wino margin shrinks from 8.47x to <= 3.16x (3.37x using 2210.03140's 2.51x).
+  [cNFW uniform scale-rescaling]: 2.677x Table II inflation weakens published 5.77x to 15.44x Ein8.178 (14.50x via 2210.03140's 2.51x)
+    => 2.90 TeV thermal wino margin shrinks from 8.47x to <= 3.16x (3.37x via 2210.03140).
 
-  [REVISED Thermal Higgsino Verdict (1.08 TeV, true <sv>_line = 9.5045e-29 cm^3/s) — Reviewer Point 1]:
+  [REVISED Thermal Higgsino Verdict (1.08 TeV, true <sv>_line = 9.5045e-29 cm^3/s)]:
     Einasto 8.178 (pub):  2.287e-28 (2.41x above -> NOT excluded)
     Einasto 8.5   (pub):  2.069e-28 (2.18x above -> NOT excluded)
     NFW           (pub):  2.615e-28 (2.75x above -> NOT excluded)
     cNFW     (rescaled):  3.277e-27 (34.5x above -> NOT excluded)
     FIRE-2   (rescaled):  4.138e-28..6.061e-28 (4.35..6.38x above -> NOT excluded)
     Auriga   (published): 7.488e-29 (STILL EXCLUDED by 1.27x; down from 2.54x, face-value H.E.S.S. baseline)
-    Hussein+ MW_Bracketed_Range upper (scaled): 1.438e-28 (1.51x above -> NOT excluded)
+    Hussein+ MW_Bracketed_Range upper (scaled): 1.438e-28 flat (1.51x above), 1.075e-28 gamma=1.3 (1.13x above -> NOT excluded)
 
 1D. UNVALIDATED H.E.S.S. ON-OFF Proxy Diagnostic (explicitly NOT reproducing Fig. 1):
   [stat-only (beta=0)]:
@@ -56,18 +59,18 @@ MODULE 1: FORENSIC AUDIT OF H.E.S.S. 2026 (arXiv:2608.07234, PRL 137, 091002)
     UNVALIDATED proxy estimates: cNFW(corrected)=26.9x (wino margin ~1.81x), FIRE-2 gmean=4.06x, Ou+2024=287x.
 
 ==============================================================================
-MODULE 2: EXACT CHOQUET BALL THEOREM & UNVALIDATED CORE-RADIUS ESTIMATES
+MODULE 2: CHOQUET BALL THEOREM & UNVALIDATED CORE-RADIUS ESTIMATES
 ==============================================================================
-2A. Exact Choquet Ball Kernel Verification (all 25 ROIs, R in [0.08, 100] kpc):
-    min_{j,R} Phi_j(R) = 0.0000e+00 >= 0 (strictly non-negative for ALL R > 0!)
-    Inner-core 1/R regime (r_sun*sin(th) << R <= r_sun, ROI 13): 3*Phi(3)=8.9129e+20, 6*Phi(6)=8.8257e+20, exact <b_OFF^2-b_ON^2>=8.7973e+20
-    Outer R > r_sun asymptote (ROI 13, R=100 kpc): Phi(100)=5.8278e+19 vs exact r_sun<dcos>+<db^2>/(2R)=5.8278e+19
+2A. Choquet Ball Kernel Verification (all 25 ROIs, R in [0.08, 100] kpc):
+    min_{j,R} Phi_j(R) = 0.0000e+00 cm >= 0 (non-negative for ALL R > 0!)
+    Inner-core 1/R regime (r_sun*sin(th) << R <= r_sun, ROI 13): 3*Phi(3)=8.9129e+20, 6*Phi(6)=8.8257e+20, exact <b_OFF^2-b_ON^2>=8.7973e+20 cm*kpc
+    Outer R > r_sun asymptote (ROI 13, R=100 kpc): Phi(100)=5.8278e+19 vs exact r_sun<dcos>+<db^2>/(2R)=5.8278e+19 cm
 2B. UNVALIDATED ON-OFF Proxy Estimates of Critical Wino Core Radii (margin 48.85x Ein8.178):
     Einasto (rho_sun=0.39): r_c^crit ~ 1.03 kpc
     NFW (rho_sun=0.32, Tab I): r_c^crit ~ 0.78 kpc; NFW (rho_sun=0.39): r_c^crit ~ 0.91 kpc
 
 ==============================================================================
-MODULE 3: ACTUAL-DATA FERMI-LAT POISSON LIKELIHOOD & ZERO-SURROGATE BOUNDS
+MODULE 3: MASS-BUDGET-CONDITIONAL FERMI-LAT BOUNDS & 2507.15934v2 COMPARISON
 ==============================================================================
 
 3A. Gaia DR3 (Ou et al. 2024) Hankel B2 subtraction (Freeman check rel err = 4.21e-05):
@@ -76,14 +79,14 @@ MODULE 3: ACTUAL-DATA FERMI-LAT POISSON LIKELIHOOD & ZERO-SURROGATE BOUNDS
     R=10.24 kpc: vc=229.4, vbary=157.5 -> M_DM=6.617e10 Msun (cons -5%vc,+15%b: 4.508e10)
     R=15.24 kpc: vc=218.2, vbary=129.1 -> M_DM=10.969e10 Msun (cons -5%vc,+15%b: 8.428e10)
 
-3B. Actual-Data Stacked 1-10 deg Fermi-LAT Poisson Profile Likelihood (2507.15934 Fig. 5, Eq. 16):
+3B. Actual-Data Stacked 1-10 deg Fermi-LAT Poisson Profile Likelihood (2507.15934v2 Fig. 4, Eq. 17):
     N_tot = 4396 photons, p8r3 sum = 4372.46, Thelma 2.86 TeV wino sum = 581.17
     mu_hat = -0.01865, sign*TS = -0.00409, theta_hat(0) = 1.00538
-    Exact mu95_obs = 0.46542 (Fig. 10: 0.4506, +3.3% conservative)
-    Exact mu95_exp = 0.48653 (Fig. 10: 0.4689, +3.8% conservative)
-    J_Thelma(1-10 deg, |b|>=1): exact 4FGL SMask = 1.9638e+22, no PS = 2.0955e+22 GeV^2 cm^-5
+    mu95_obs = 0.46542 (Fig. 9: 0.4506, +3.3% conservative)
+    mu95_exp = 0.48653 (Fig. 9: 0.4689, +3.8% conservative)
+    J_Thelma(1-10 deg, |b|>=1): 4FGL SMask = 1.9638e+22, no PS = 2.0955e+22 GeV^2 cm^-5
 
-  [Zero-Surrogate KKT-Certified Bounds Directly on Actual Stacked 1-10 deg Fermi-LAT Data]:
+  [Mass-Budget-Conditional Zero-Surrogate KKT-Certified Bounds on Stacked 1-10 deg Fermi-LAT Data]:
     Gaia con (4.0e10)+Portail 1s (2.7e9), rho>=0.30 [SMask] | J_lb=1.3040e+22 (gap=0.0e+00) | mu_obs<=0.7009, mu_exp<=0.7327, TS(1)>=5.35
     Gaia con (4.0e10)+Portail 1s (2.7e9), rho>=0.30 [NoPS] | J_lb=1.3886e+22 (gap=0.0e+00) | mu_obs<=0.7023, mu_exp<=0.7342, TS(1)>=5.33
     Gaia nom (4.7e10)+Portail cen (3.2e9), rho>=0.38       | J_lb=1.8588e+22 (gap=4.2e-16) | mu_obs<=0.4917, mu_exp<=0.5140, TS(1)>=10.60
@@ -96,6 +99,7 @@ MODULE 3: ACTUAL-DATA FERMI-LAT POISSON LIKELIHOOD & ZERO-SURROGATE BOUNDS
     Gaia con (4.0e10)+Hooper min (1.7e9), rho>=0.30        | J_lb=5.5301e+21 (gap=2.2e-17) | mu_obs<=1.6528, mu_exp<=1.7277, TS(1)>=1.04
 
   [Nuclear Mass Cap Sensitivity M_DM(<144 pc) (Gaia 4.0e10 + Portail 1s 2.7e9 + rho>=0.30)]:
+    Benchmark M_DM(<144 pc): NFW(0.32)=1.98e+07, Einasto(8.178)=2.64e+07, Auriga H6=6.29e+07 M_sun (vs M_tot<150 pc ~ 5.0e8)
     Nuclear cap M_DM(<144 pc) <= 5.0e+07 M_sun             | J_lb=1.3721e+22 (gap=0.0e+00) | mu_obs<=0.6661, mu_exp<=0.6963, TS(1)>=5.90
     Nuclear cap M_DM(<144 pc) <= 1.0e+08 M_sun             | J_lb=1.3040e+22 (gap=0.0e+00) | mu_obs<=0.7009, mu_exp<=0.7327, TS(1)>=5.35
     Nuclear cap M_DM(<144 pc) <= 2.0e+08 M_sun             | J_lb=1.1736e+22 (gap=0.0e+00) | mu_obs<=0.7788, mu_exp<=0.8141, TS(1)>=4.37
@@ -105,19 +109,35 @@ MODULE 3: ACTUAL-DATA FERMI-LAT POISSON LIKELIHOOD & ZERO-SURROGATE BOUNDS
   [Ou et al. (2024) Gaia DR3 Best-Fit Halo on Stacked 1-10 deg Data]:
     M_box = 1.638e+09 M_sun, J_stack(SMask) = 7.7243e+21 => mu95_obs = 1.1833, mu95_exp = 1.2369
 
+3B-bis. Cored Einasto Portail-Box Mass Check & Complementary Comparison with arXiv:2507.15934v2:
+    Cored Einasto (rs=20 kpc, alpha=0.17, rho_sun=0.38 GeV/cm^3, r_sun=8.23 kpc):
+      M_box(r_c=0) = 4.3547e+09 M_sun (M_DM(<8.23 kpc) = 4.8418e+10 M_sun)
+      M_box = 3.2e9 M_sun (Portail cen) crossed at r_c = 1.497 kpc
+      M_box = 2.7e9 M_sun (Portail -1s) crossed at r_c = 1.844 kpc (r_sun=8.178: 1.823 kpc)
+      M_box = 2.2e9 M_sun (Portail -2s) crossed at r_c = 2.226 kpc (r_sun=8.178: 2.206 kpc)
+      M_box = 1.7e9 M_sun (Hooper min)  crossed at r_c = 2.696 kpc
+      At r_c = 6.7 kpc (rho_sun=0.38): M_box = 4.190e+08 M_sun (OUTSIDE Portail set!), stacked mu95_obs = 7.69
+      At r_c = 3.7 kpc (rho_sun=0.20): M_box = 5.633e+08 M_sun (OUTSIDE Portail set!)
+      Stacked 1-10 deg cored-Einasto exclusion crosses mu95_obs=1 at r_c = 2.633 kpc
+    Safdi & Xu (arXiv:2507.15934v2) Fig. 8 19-annulus cored-Einasto crossings (mu95=1):
+      Unconstrained obs: r_c = 6.69 kpc (~6.7 kpc reported), P.C. obs: 6.36 kpc, expected: 4.20 kpc
+    Milky Way dwarf spheroidal search (Ackermann et al. 2015, arXiv:1503.02641; 2507.15934v2 Fig. 6):
+      15-dSph W+W- 95% UL = 1.055e-24 vs 2.86 TeV wino 1.802e-24 cm^3/s => mu95_dwarf = 0.585 < 1 (1.71x exclusion, independent of MW profile)
+
   [Oblateness Check (q = c/a aligned with disk, fixed Portail box mass) on Actual Stacked Data]:
     q = 1.00: A_box = 1.0000, J_stack(q) = 1.3022e+22, J(q)/J(1.0) = 1.0000
     q = 0.70: A_box = 1.0632, J_stack(q) = 1.3459e+22, J(q)/J(1.0) = 1.0336
     q = 0.50: A_box = 1.2558, J_stack(q) = 1.5315e+22, J(q)/J(1.0) = 1.1761
 
-3C. Exact Multi-Annulus Poisson Profile Likelihood Convexity Theorem:
+3C. Multi-Annulus Poisson Profile Likelihood Convexity Theorem:
     Verified concavity of l(J) / convexity of psi(J) = 2[l(0)-l(J)] on actual 16-bin data:
     min(d^2 psi / dJ^2) = 19.4161 > 0 (strictly convex everywhere on J/J_Thelma in [0, 2])
-    9-annulus Asimov profile TS(mu=1, Thelma) = 11.893 vs stacked Asimov 11.241
+    2-annulus upward-fluctuation check: sum(psi_lower)=-12.366 <= sum(psi)=-7.968 <= TS(1)=0.124 (while naive max(0,psi)=5.650 > TS(1))
+    9-annulus Asimov profile TS(mu=1, Thelma) = 11.832 vs stacked Asimov 11.241 (identical total bg th_0*B)
 
-3D. LABELED SURROGATE ONLY — 19-Annulus Expected-Sensitivity Model (2507.15934 Fig. 7):
-    (Fitted to expected cored-Einasto limits ONLY; observed PC factor REMOVED per Reviewer Point 2.)
-    2-parameter expected-limit surrogate max rel err = 3.52%; Ou+2024 surrogate mu_exp = 0.6276
+3D. LABELED SURROGATE ONLY — 19-Annulus Expected-Sensitivity Model (2507.15934v2 Fig. 8):
+    (Fitted to expected cored-Einasto limits ONLY; no observed-data claim.)
+    2-parameter expected-limit surrogate max rel err = 2.46%; Ou+2024 surrogate mu_exp = 0.5921
 
 ==============================================================================
 MODULE 4: COUPLED-CHANNEL LO & NLO RICCATI SOMMERFELD + 2026 SYNTHESIS
@@ -138,5 +158,5 @@ MODULE 4: COUPLED-CHANNEL LO & NLO RICCATI SOMMERFELD + 2026 SYNTHESIS
     1.08 TeV Higgsino inelastic ceilings: lab Xe = 385 keV; solar-core Fe = 625 keV (Pospelov & Ramani 2026: delta > 566 keV)
 
 ==============================================================================
-ALL VERIFICATION ASSERTIONS PASSED in 10.45 s.
+ALL VERIFICATION ASSERTIONS PASSED in 10.95 s.
 ==============================================================================

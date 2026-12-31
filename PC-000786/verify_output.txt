@@ -66,11 +66,11 @@ SECTION 2: HUMAN JURKAT DETERGENT-LYSATE PROXY BUDGET (Sridharan 2019 x PAXdb 5.
 Sridharan NP40/SDS lysate ATP SPP (N=6526): SDS/NP40<1.5=5766 (88.4%), SDS/NP40>=1.5=760 (11.6%), ATP-solubilized=188
 
 Jurkat abundance-weighted NP40-lysate proxy partition (N=2863, matched PAXdb ppm=68.3% of 10^6 ppm):
-  NP40-soluble w/o ATP (SDS/NP40<1.5)   : Count=86.55% | Mol=78.57% | Mass=79.22%
+  NP40-soluble w/o ATP & unaffected     : Count=86.31% | Mol=78.23% | Mass=78.57%
   ATP-solubilized in lysate (1% FDR)    : Count= 4.23% | Mol= 3.80% | Mass= 6.35%
   NP40-insoluble & ATP-resistant        : Count= 9.22% | Mol=17.68% | Mass=14.71%
   ATP-desolubilized (polymer-forming)   : Count= 0.24% | Mol= 0.29% | Mass= 0.37%
-  95% CIs (Mass): SDS/NP40<1.5 = [74.9%, 84.1%]; ATP-solubilized = [4.23%, 8.81%]
+  95% CIs (Mass): NP40-sol unaffected = [73.6%, 83.3%]; ATP-solubilized = [4.23%, 8.81%]
   SDS/NP40 sensitivity (Mass): <1.25=71.2%, <1.50=79.6%, <2.00=86.4%
   Continuous lysate-soluble mass proxy: w/o ATP=82.55% -> 10 mM ATP=86.59% (gain +4.04%)
   AMP-PNP non-hydrolytic decomposition in lysate (N=2759 overlap, 119 ATP-called):
@@ -135,17 +135,25 @@ Theorem 1 exact pre-aggregation ODE verification:
   T=30.0C: CU_th= 8.08uM (ODE= 8.08), C_free=36.92uM, M*=0.2003uM, B=  7446.0x, rel_err=3.60e-14
 
 Theorem 2 Langmuir damaged-client titration (20C): K_ox=0.40uM, occ_ox=98.9% vs healthy=0.56% (176-fold amplification)
-  Undamaged thermal chaperone-saturation temperature (rho_healthy=1): T_c0 = 39.01 C
-  Sequestration bistability (day-6 post-reproductive, c_sat=0.05uM, K_A=5uM, C_pin=21.43uM):
-    Analytical slope-reversal onset nu_crit=0.0200, exact saddle-node threshold nu_bistab=0.0622
-    nu=0.06, alpha_ATP=0.95 ([ATP]=19*K_M)  : 1 fixed pt  -> [(42.04, 0.0, 'STABLE')]
-    nu=0.10, alpha_ATP=1.00 (saturating ATP): 3 fixed pts -> [(2.32, 89.1, 'STABLE'), (16.49, 22.9, 'UNSTABLE'), (42.19, 0.0, 'STABLE')]
-    nu=0.06, alpha_ATP=0.40 ([ATP]=0.67*K_M): 3 fixed pts -> [(7.67, 64.1, 'STABLE'), (10.14, 52.5, 'UNSTABLE'), (38.09, 0.0, 'STABLE')]
+  Undamaged thermal demand-ceiling indicator (rho_healthy^ceil=1): T_c0^ceil = 39.01 C
+    --> Non-exhaustion at rho_ceil=1: exact ODE still leaves C_free = 9.62 uM (21.37% of 45 uM free!), N=1455.94 uM, M*=1.929 uM
+  Exact conservation-law thermal depletion temperatures T_c(eps) at saturating ATP (f_ox=0), ODE-verified:
+    eps=10.0% (C_free=4.50 uM): T_c=39.75 C | rho_ceil=1.426 | ODE C_free=4.5000 uM (rel_err=1.71e-12, max|dy/dt|=7.1e-15), M*=4.535 uM
+    eps= 5.0% (C_free=2.25 uM): T_c=40.49 C | rho_ceil=2.093 | ODE C_free=2.2500 uM (rel_err=2.08e-12, max|dy/dt|=1.8e-14), M*=9.879 uM
+    eps= 1.0% (C_free=0.45 uM): T_c=43.12 C | rho_ceil=9.761 | ODE C_free=0.4500 uM (rel_err=4.67e-13, max|dy/dt|=1.8e-13), M*=55.808 uM
 
-Theorem 3 Exact Three-Regime ODE Verification (fixing A=0 vs. buffered A_buf>0 when k_a>0):
+  Sequestration bistability (day-6 post-reproductive, c_sat=0.05uM, K_A=5uM, C_pin=21.43uM):
+    Analytical slope-reversal onset nu_crit=0.0200, saddle-node threshold nu_bistab=0.0627 (c_A->0 approx: 0.0622)
+    nu=0.06, alpha_ATP=0.95 ([ATP]=19*K_M)  : 1 fixed pt  -> [(42.04, 0.0, 'STABLE')]
+    nu=0.10, alpha_ATP=1.00 (saturating ATP): 3 fixed pts -> [(2.35, 88.36, 'STABLE'), (16.44, 22.98, 'UNSTABLE'), (42.19, 0.0, 'STABLE')]
+    nu=0.06, alpha_ATP=0.40 ([ATP]=0.67*K_M): 3 fixed pts -> [(8.25, 60.86, 'STABLE'), (9.52, 54.96, 'UNSTABLE'), (38.09, 0.0, 'STABLE')]
+    Mass-conserving 5-state ODE hysteresis (nu=0.06, alpha=0.40; separatrix A=824.5uM):
+      A0=50uM -> C=38.09uM, A=0.00% (max|dy/dt|=5.6e-17) | A0=900uM -> C=8.25uM, A=60.86% (max|dy/dt|=4.2e-16)
+
+Theorem 3 Exact Three-Regime ODE Verification (A=0 vs. buffered A_buf>0 when k_a>0):
   [Active clearance: c_sat=0.05 uM, kcl=2.0e-03 s^-1, M_pin=0.1500 uM, c_A=3.7320]
-    Regime I  (M*<=c_sat, ka>0)    | R=0.167 | dA/dt|_0=0.00e+00 | A_ODE=2.04e-36 uM (exact A=0)
-    Regime I' (ka=0, R=0.80<1)     | R=0.800 | dA/dt|_0=0.00e+00 | A_ODE=4.56e-37 uM (exact A=0)
+    Regime I  (M*<=c_sat, ka>0)    | R=0.167 | dA/dt|_0=0.00e+00 | A_ODE=1.85e-26 uM (exact A=0)
+    Regime I' (ka=0, R=0.80<1)     | R=0.800 | dA/dt|_0=0.00e+00 | A_ODE=6.70e-23 uM (exact A=0)
     Regime IIa (buffered R=0.533)  | R=0.533 | dA/dt|_0=7.20e-08>0 | A_ODE=5.14285e-05 vs A_buf=5.14286e-05 uM (0.00000% mass, rel_err=1.15e-06)
     Regime IIb (buffered R=0.800)  | R=0.800 | dA/dt|_0=3.92e-07>0 | A_ODE=6.53326e-04 vs A_buf=6.53333e-04 uM (0.00003% mass, rel_err=1.12e-05)
     Boundary  (imperfect R=1.000)  | R=1.000 | dA/dt|_0=8.00e-07>0 | A_ODE=3.79683e-01 vs A_bdy=3.80083e-01 uM (0.0148% mass, rel_err=1.05e-03)
@@ -178,12 +186,9 @@ Side-by-side comparison: Growth-rate-only (mu) baseline vs. client-flux (J_clien
                | J_clnt : R2=0.928 (p=5.55e-10), slope=  9.7s, 42C pred= 1.44 (ratio=2.78x) | Stat1d= 1.97uM
   ClpB6        | mu-only: R2=0.197 (p=7.42e-02), 42C pred= 0.02 vs obs= 0.05uM (ratio=3.25x)
                | J_clnt : R2=0.183 (p=8.70e-02), slope=  0.0s, 42C pred= 0.01 (ratio=3.27x) | Stat1d= 0.11uM
-  --> Diagnostic conclusion: Because r(mu, J_client) > 0.994, growth rate alone gives virtually identical 42C ratios
-      (DnaK 2.05x vs 2.07x; GroEL14 2.12x vs 2.16x; TF 0.91x),
-      and sigma32 heat-shock regulon induction spans 1.99x (GrpE) to 3.25x (ClpB6); empirical validation claim withdrawn.
 
 ==============================================================================
-SECTION 7: ILLUSTRATIVE 10-DECILE CASCADE (MISMATCH AUDIT) & THEOREM 4 RE-DERIVATION
+SECTION 7: ILLUSTRATIVE 10-DECILE CASCADE AUDIT & EXACT CONSERVATION-LAW THEOREM 4
 ==============================================================================
 Vecchi 2020 empirical deciles (scaled to Santra P_tot=1500 uM): Decile 1 P1=0.0236uM (0.18% mass) -> Decile 10 P10=7.4363uM (57.51% mass)
 
@@ -195,40 +200,91 @@ Illustrative 10-decile Santra-rate ODE cascade vs. Vecchi et al. empirical C. el
     adding 3.74% basal pellet to the model's +0.54% increment gives 1.14x (proving fold-ratio is dominated by unmodeled basal pellet).
   Mechanistic sequestration illustration (Day 24): nu=0.00 Dec9=0.444% vs nu=0.05 Dec9=0.685% (1.54x inter-species domino boost)
 
-Theorem 4 Exact Re-Derivation from Eq. (16): [ATP]_c^active(T, t; K_M) = K_M * rho_dep^inf / (1 - rho_C^inf - f_ox)
-  Exact Eq. (16) split: 20C rho_dep=0.1854, rho_ind=0.0059, rho_C^inf=0.1913 (kce/kum=0.0328)
-                        38C rho_dep=0.1755, rho_ind=0.4726, rho_C^inf=0.6480 (kce/kum=2.78 -> rho_ind is 72.9% of rho_C^inf!)
-  Exact dimensionless load-amplification factor Gamma = rho_dep^inf / (1 - rho_C^inf - f_ox):
-    Young healthy (20C, f_ox=0)                               : Gamma = 0.2292
-    Young + basal damage (20C, f_ox=0.088)                    : Gamma = 0.2572
-    Heat-stressed (38C, f_ox=0.100)                           : Gamma = 0.6963
-    Aging damage (20C, f_ox=0.700)                            : Gamma = 1.7048
-    Depleted spare capacity (kce<<kum, rho_dep=0.65, f=0.15)  : Gamma = 3.2500
+------------------------------------------------------------------------------
+THEOREM 4: EXACT CONSERVATION-LAW FREE-CHAPERONE DEPLETION vs. C->INF DEMAND CEILING
+           (Verified against exact algebraic fixed-point residuals AND Radau 7-state ODE)
+------------------------------------------------------------------------------
+  [Check 1] Eq. (16b) & (28a) identities verified across 200 arbitrary parameter sets (max rel err 7.35e-16, 0 monotonicity violations); N=1 f_ox=0 quadratic matches root to < 1e-13.
+  [Check 2] Unmodified Santra 20C basal k_dam=0.012 s^-1 steady state: f_ox*=0.0896, C_free=32.63 uM.
 
-  Evaluated across 20 measured chaperone ATPase K_M / K_0.5 values (from ./data/chaperone_atpase_km.csv):
-  (Note: Hsp70/GroEL/Hsp90/ClpX enter foldase/unfoldase cycles; ClpB is a disaggregase controlling k_dis([ATP]) in Theorem 3.)
-  Chaperone                            |  K_M (mM) | Hydro/K_M | Healthy (mM) | Heat38C (mM) | Aging20C (mM) | Depl80% (mM)
-  Hsp70 (Ssa1)                         |   0.00011 | 150154.1x |      0.00003 |      0.00008 |       0.00019 |      0.00036
-  Hsp70 (HSPA1A) + Hdj1                |   0.00084 |  19733.5x |      0.00019 |      0.00058 |       0.00143 |      0.00272
-  Hsp70 (HSPA1A) basal                 |   0.00990 |   1668.4x |      0.00227 |      0.00689 |       0.01688 |      0.03218
-  HscA (specialized Hsp70)             |   0.01260 |   1310.9x |      0.00289 |      0.00877 |       0.02148 |      0.04095
-  GroEL (cis ring)                     |   0.01600 |   1032.3x |      0.00367 |      0.01114 |       0.02728 |      0.05200
-  Hsp90 (Hsp82p) + Aha1p               |   0.11840 |    139.5x |      0.02714 |      0.08245 |       0.20185 |      0.38480
-  Hsp90 (Hsp82p) basal                 |   0.13330 |    123.9x |      0.03055 |      0.09282 |       0.22725 |      0.43323
-  Hsp70 (Ssb)                          |   0.14700 |    112.4x |      0.03370 |      0.10236 |       0.25061 |      0.47775
-  GroEL (trans ring)                   |   0.16000 |    103.2x |      0.03668 |      0.11141 |       0.27277 |      0.52000
-  Hsp90 (Hsp82) WT                     |   0.16100 |    102.6x |      0.03690 |      0.11211 |       0.27448 |      0.52325
-  Hsp90 (Hsp82) WT                     |   0.17200 |     96.0x |      0.03943 |      0.11977 |       0.29323 |      0.55900
-  DnaK basal (uncoupled colorimetric)  |   0.17910 |     92.2x |      0.04105 |      0.12471 |       0.30533 |      0.58208
-  ClpX (ClpXP) range-low               |   0.08000 |    206.5x |      0.01834 |      0.05571 |       0.13639 |      0.26000
-  ClpX (ClpXP) range-high              |   0.40000 |     41.3x |      0.09169 |      0.27853 |       0.68193 |      1.30000
-  Hsp90 (Hsp82p) + Hch1p               |   0.46620 |     35.4x |      0.10686 |      0.32463 |       0.79479 |      1.51515
-  Hsp90 canonical (yeast/human)        |   0.50000 |     33.0x |      0.11461 |      0.34816 |       0.85241 |      1.62500
-  Hsp90alpha + hAha1                   |   0.62870 |     26.3x |      0.14411 |      0.43778 |       1.07182 |      2.04328
-  Hsp90beta + hAha1                    |   0.63690 |     25.9x |      0.14599 |      0.44349 |       1.08580 |      2.06993
-  ClpB-K476C (derepressed) + casein    |   1.40000 |     11.8x |      0.32091 |      0.97486 |       2.38674 |      4.55000
-  ClpB WT + casein                     |   4.30000 |      3.8x |      0.98564 |      2.99422 |       7.33071 |     13.97500
+  Exact Eq. (16) ceiling split: 20C rho_dep=0.1854, rho_ind=0.0059, rho_C^inf=0.1913 (kce/kum=0.0328)
+                                38C rho_dep=0.1755, rho_ind=0.4726, rho_C^inf=0.6480 (kce/kum=2.78; rho_ind=72.9% of rho_C^inf)
+
+  Full 7-state ODE audit of demand-ceiling indicator (Gamma_ceil) vs. conservation-law thresholds Gamma_cons(eps):
+
+  [Young healthy (20C, f_ox=0)] (sat ATP: C_sat=36.58 uM [81.3%], M*_sat=0.0878 uM)
+    Demand ceiling Gamma_ceil=0.2292 (rho_ceil=1): ODE leaves C_free=2.7055 uM (6.01% free!), CU=42.29, CUox=0.00, M*=1.1586 uM
+    Depletion eps=10.0% (C=4.50 uM): Gamma_cons=0.2434 ( +6.2% vs ceil) | ODE C_free=4.5000 uM (rel_err=6.31e-14, max|dy/dt|=2.2e-16), M*=0.6978 uM ( 7.9x sat)
+    Depletion eps= 5.0% (C=2.25 uM): Gamma_cons=0.2258 ( -1.5% vs ceil) | ODE C_free=2.2500 uM (rel_err=2.84e-14, max|dy/dt|=1.7e-15), M*=1.3925 uM (15.9x sat)
+    Depletion eps= 1.0% (C=0.45 uM): Gamma_cons=0.2118 ( -7.6% vs ceil) | ODE C_free=0.4500 uM (rel_err=8.52e-14, max|dy/dt|=5.6e-15), M*=6.9176 uM (78.8x sat)
+
+  [Young + basal damage (20C, f_ox=0.088)] (sat ATP: C_sat=32.68 uM [72.6%], M*_sat=0.0982 uM)
+    Demand ceiling Gamma_ceil=0.2572 (rho_ceil=1): ODE leaves C_free=2.5288 uM (5.62% free!), CU=38.64, CUox=3.84, M*=1.2426 uM
+    Depletion eps=10.0% (C=4.50 uM): Gamma_cons=0.2774 ( +7.8% vs ceil) | ODE C_free=4.5000 uM (rel_err=8.56e-14, max|dy/dt|=1.1e-16), M*=0.6996 uM ( 7.1x sat)
+    Depletion eps= 5.0% (C=2.25 uM): Gamma_cons=0.2545 ( -1.1% vs ceil) | ODE C_free=2.2500 uM (rel_err=6.81e-13, max|dy/dt|=4.4e-16), M*=1.3961 uM (14.2x sat)
+    Depletion eps= 1.0% (C=0.45 uM): Gamma_cons=0.2340 ( -9.0% vs ceil) | ODE C_free=0.4500 uM (rel_err=2.61e-13, max|dy/dt|=6.0e-15), M*=6.9337 uM (70.6x sat)
+    Sensitivity (fixed P_all=1500 -> P_h=1496.0): C(same Gamma_ceil)=2.62 uM, own Gamma_ceil=0.2563 -> C=2.53 uM, G(10%)=0.2764, G(5%)=0.2536
+
+  [Heat-stressed (38C, f_ox=0.100)] (sat ATP: C_sat=15.77 uM [35.1%], M*_sat=1.0242 uM)
+    Demand ceiling Gamma_ceil=0.6963 (rho_ceil=1): ODE leaves C_free=6.2009 uM (13.78% free!), CU=34.86, CUox=3.94, M*=2.5827 uM
+    Depletion eps=10.0% (C=4.50 uM): Gamma_cons=0.5532 (-20.6% vs ceil) | ODE C_free=4.5000 uM (rel_err=5.74e-13, max|dy/dt|=3.6e-15), M*=3.5488 uM ( 3.5x sat)
+    Depletion eps= 5.0% (C=2.25 uM): Gamma_cons=0.3948 (-43.3% vs ceil) | ODE C_free=2.2500 uM (rel_err=1.89e-12, max|dy/dt|=6.2e-15), M*=7.0455 uM ( 6.9x sat)
+    Depletion eps= 1.0% (C=0.45 uM): Gamma_cons=0.2413 (-65.3% vs ceil) | ODE C_free=0.4500 uM (rel_err=4.83e-13, max|dy/dt|=5.4e-14), M*=33.7549 uM (33.0x sat)
+    Sensitivity (fixed P_all=1500 -> P_h=1495.5): C(same Gamma_ceil)=6.26 uM, own Gamma_ceil=0.6889 -> C=6.19 uM, G(10%)=0.5492, G(5%)=0.3926
+
+  [Aging damage (20C, f_ox=0.700)] (sat ATP: C_sat=6.99 uM [15.5%], M*_sat=0.4590 uM)
+    Demand ceiling Gamma_ceil=1.7048 (rho_ceil=1): ODE leaves C_free=3.0722 uM (6.83% free!), CU=12.82, CUox=29.11, M*=1.0411 uM
+    Depletion eps=10.0% (C=4.50 uM): Gamma_cons=2.8795 (+68.9% vs ceil) | ODE C_free=4.5000 uM (rel_err=9.99e-13, max|dy/dt|=1.3e-15), M*=0.7119 uM ( 1.6x sat)
+    Depletion eps= 5.0% (C=2.25 uM): Gamma_cons=1.3199 (-22.6% vs ceil) | ODE C_free=2.2500 uM (rel_err=1.81e-12, max|dy/dt|=8.9e-16), M*=1.4198 uM ( 3.1x sat)
+    Depletion eps= 1.0% (C=0.45 uM): Gamma_cons=0.6068 (-64.4% vs ceil) | ODE C_free=0.4500 uM (rel_err=2.62e-13, max|dy/dt|=1.4e-15), M*=7.0296 uM (15.3x sat)
+    Sensitivity (fixed P_all=1500 -> P_h=1468.5): C(same Gamma_ceil)=3.23 uM, own Gamma_ceil=1.6096 -> C=3.04 uM, G(10%)=2.6859, G(5%)=1.2662
+
+  [Synthetic high-client load (20C, P=5096, f=0.150)] (sat ATP: C_sat=10.43 uM [23.2%], M*_sat=1.0457 uM)
+    Demand ceiling Gamma_ceil=3.1455 (rho_ceil=1): ODE leaves C_free=2.7185 uM (6.04% free!), CU=36.21, CUox=6.07, M*=4.0025 uM
+    Depletion eps=10.0% (C=4.50 uM): Gamma_cons=4.2142 (+34.0% vs ceil) | ODE C_free=4.5000 uM (rel_err=2.27e-13, max|dy/dt|=4.9e-15), M*=2.4199 uM ( 2.3x sat)
+    Depletion eps= 5.0% (C=2.25 uM): Gamma_cons=2.9278 ( -6.9% vs ceil) | ODE C_free=2.2500 uM (rel_err=4.62e-13, max|dy/dt|=4.4e-16), M*=4.8342 uM ( 4.6x sat)
+    Depletion eps= 1.0% (C=0.45 uM): Gamma_cons=2.0447 (-35.0% vs ceil) | ODE C_free=0.4500 uM (rel_err=4.03e-13, max|dy/dt|=1.0e-14), M*=24.0289 uM (23.0x sat)
+
+  [ODE Summary] Verified 20 Theorem 4 states directly against the unmodified 7-state Santra ODE:
+    max relative C_free error = 1.89e-12, max algebraic |dy/dt| = 1.60e-14, max ODE |dy/dt| = 5.42e-14
+    Confirmed reviewer check at 38C, f_ox=0.10, Gamma_ceil=0.6963: exact ODE leaves C_free = 6.2009 / 45.0 uM (13.78% free).
+
+  Theorem 3 <-> Theorem 4 exact precipitation-onset link (C_* = C_pin where M* = M_pin, R = 1):
+    20C healthy, M_pin=0.50 uM  : C_pin=6.289 uM (13.97% free), Gamma_pin=0.2589, ODE M*=0.5000 uM (rel_err=2.14e-14)
+    20C healthy, M_pin=1.00 uM  : C_pin=3.136 uM ( 6.97% free), Gamma_pin=0.2325, ODE M*=1.0000 uM (rel_err=5.55e-13)
+    38C heat,    M_pin=5.00 uM  : C_pin=3.183 uM ( 7.07% free), Gamma_pin=0.4592, ODE M*=5.0000 uM (rel_err=1.48e-12)
+
+  Recomputed Three-Tier [ATP]_c^cons (mM) across 20 primary chaperone ATPase K_M / K_0.5 values (./data/chaperone_atpase_km.csv):
+  Tiers 1-2 (Foldases / AAA+ unfoldases evaluated at conservation-law depletion eps = 10% / 5% free chaperone):
+  Chaperone                            | K_M(mM) |   Hyd/KM |    H20 (10%/5%) |   HS38 (10%/5%) |   AG20 (10%/5%) | HiLoad (10%/5%)
+  Hsp70 (Ssa1)                         | 0.00011 | 150154.1x |  0.0000/ 0.0000 |  0.0001/ 0.0000 |  0.0003/ 0.0001 |  0.0005/ 0.0003
+  Hsp70 (HSPA1A) + Hdj1                | 0.00084 | 19733.5x |  0.0002/ 0.0002 |  0.0005/ 0.0003 |  0.0024/ 0.0011 |  0.0035/ 0.0025
+  Hsp70 (HSPA1A) basal                 | 0.00990 |  1668.4x |  0.0024/ 0.0022 |  0.0055/ 0.0039 |  0.0285/ 0.0131 |  0.0417/ 0.0290
+  HscA (specialized Hsp70)             | 0.01260 |  1310.9x |  0.0031/ 0.0028 |  0.0070/ 0.0050 |  0.0363/ 0.0166 |  0.0531/ 0.0369
+  GroEL (cis ring)                     | 0.01600 |  1032.3x |  0.0039/ 0.0036 |  0.0089/ 0.0063 |  0.0461/ 0.0211 |  0.0674/ 0.0468
+  Hsp90 (Hsp82p) + Aha1p               | 0.11840 |   139.5x |  0.0288/ 0.0267 |  0.0655/ 0.0467 |  0.3409/ 0.1563 |  0.4990/ 0.3466
+  Hsp90 (Hsp82p) basal                 | 0.13330 |   123.9x |  0.0324/ 0.0301 |  0.0737/ 0.0526 |  0.3838/ 0.1759 |  0.5617/ 0.3903
+  Hsp70 (Ssb)                          | 0.14700 |   112.4x |  0.0358/ 0.0332 |  0.0813/ 0.0580 |  0.4233/ 0.1940 |  0.6195/ 0.4304
+  GroEL (trans ring)                   | 0.16000 |   103.2x |  0.0389/ 0.0361 |  0.0885/ 0.0632 |  0.4607/ 0.2112 |  0.6743/ 0.4684
+  Hsp90 (Hsp82) WT                     | 0.16100 |   102.6x |  0.0392/ 0.0364 |  0.0891/ 0.0636 |  0.4636/ 0.2125 |  0.6785/ 0.4714
+  Hsp90 (Hsp82) WT                     | 0.17200 |    96.0x |  0.0419/ 0.0388 |  0.0951/ 0.0679 |  0.4953/ 0.2270 |  0.7248/ 0.5036
+  DnaK basal (uncoupled colorimetric)  | 0.17910 |    92.2x |  0.0436/ 0.0404 |  0.0991/ 0.0707 |  0.5157/ 0.2364 |  0.7548/ 0.5244
+  ClpX (ClpXP) range-low               | 0.08000 |   206.5x |  0.0195/ 0.0181 |  0.0443/ 0.0316 |  0.2304/ 0.1056 |  0.3371/ 0.2342
+  ClpX (ClpXP) range-high              | 0.40000 |    41.3x |  0.0974/ 0.0903 |  0.2213/ 0.1579 |  1.1518/ 0.5279 |  1.6857/ 1.1711
+  Hsp90 (Hsp82p) + Hch1p               | 0.46620 |    35.4x |  0.1135/ 0.1053 |  0.2579/ 0.1841 |  1.3424/ 0.6153 |  1.9646/ 1.3649
+  Hsp90 canonical (yeast/human)        | 0.50000 |    33.0x |  0.1217/ 0.1129 |  0.2766/ 0.1974 |  1.4398/ 0.6599 |  2.1071/ 1.4639
+  Hsp90alpha + hAha1                   | 0.62870 |    26.3x |  0.1530/ 0.1420 |  0.3478/ 0.2482 |  1.8104/ 0.8298 |  2.6495/ 1.8407
+  Hsp90beta + hAha1                    | 0.63690 |    25.9x |  0.1550/ 0.1438 |  0.3523/ 0.2515 |  1.8340/ 0.8406 |  2.6840/ 1.8647
+
+  Severe-depletion sensitivity (eps = 1% free chaperone, C_free = 0.45 uM):
+    Tier 1 (0.11-16 uM)      : H20=0.00002-0.0034, HS38=0.00003-0.0039, AG20=0.00007-0.0097, HiLoad=0.00022-0.0327 mM
+    Human Hsp90 (0.50-0.64mM): H20=0.106-0.135, HS38=0.121-0.154, AG20=0.303-0.386, HiLoad=1.022-1.302 mM
+
+  Tier 3 (Millimolar-threshold disaggregases governing k_dis([ATP]) in Theorem 3, plus passive hydrotropy):
+  ClpB-K476C (derepressed) + casein    | K_0.5 = 1.400 mM (Hydro/K_0.5 = 11.8x; unsaturated at physiological 2-5 mM ATP)
+  ClpB WT + casein                     | K_0.5 = 4.300 mM (Hydro/K_0.5 =  3.8x; unsaturated at physiological 2-5 mM ATP)
+  Passive ATP hydrotropy (Sridharan)   | EC50,s = 16.52 mM (IQR [2.53, 34.08] mM)
 
 ==============================================================================
-ALL ASSERTIONS PASSED. Total deterministic runtime: 13.64 s
+ALL ASSERTIONS PASSED. Total deterministic runtime: 24.15 s
 ==============================================================================

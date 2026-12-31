@@ -1,14 +1,14 @@
 ==============================================================================
-PC-000804 VERIFICATION SUITE (REVISED FOR ISSUE #11887)
+PC-000804 VERIFICATION SUITE (REVISION ROUND 2 / HARDENED FOR ISSUE #11887)
 ==============================================================================
 
-[SECTION 1] Theorem 1: Stochastic DPI, Exact Violation Criterion & 0.5 H(S) Bound
+[SECTION 1] Theorem 1: Stochastic DPI, Violation Criterion & 0.5 H(S) Bound
   1A. Lemma 1.1 (Stochastic DPI over 20 random kernels): max(I_II(R2)-I_II(R1)) = -2.769e-15
-  1B. Markov bottleneck S->(N,Th)->C with I(S;Th|N)=0: max|I_II - I(S;C)| = 3.799e-16
+  1B. Markov bottleneck S->R->C: I(S;Th|N)=0 max|I_II-I(S;C)| = 3.799e-16; general (20 models) max(dI_II - dI_enc) = -5.554e-03
   1C. Sufficiency invariance max|SI(S:{R;C}) - SI(S:{N;C})| = 6.003e-05
       Exact gap identity max|gap - [min(SI_C(R),SI_S(N))-SI_C(N)]_+| = 6.003e-05
       Universal bypass bound max(gap - [SI_S-SI_C]_+) = 3.398e-12, max(gap - 0.5 H(S)) = -1.361e-01
-  1D. M-ary Erasure-Gating Counterexample (I(S;Th)=I(S;Th|N)=0, I(N;C)=0 -> I_II(N)=0):
+  1D. M-ary Erasure-Gating Counterexample (N in {1..M+1} >= 1, I(S;Th|N)=0, I(N;C)=0 -> I_II(N)=0):
       M=2: H(S)=1.0000, I(S;N)=I(S;R)=0.5000, I(N;C)=0.00e+00, I_II(N)=2.78e-17, I_II(R)=0.188715 (exact 0.188722, err=6.70e-06)
       M=3: H(S)=1.5850, I(S;N)=I(S;R)=0.7925, I(N;C)=0.00e+00, I_II(N)=-1.11e-16, I_II(R)=0.333333 (exact 0.333333, err=4.60e-14)
       M=4: H(S)=2.0000, I(S;N)=I(S;R)=1.0000, I(N;C)=0.00e+00, I_II(N)=-1.11e-16, I_II(R)=0.451205 (exact 0.451205, err=3.89e-14)
@@ -17,75 +17,86 @@ PC-000804 VERIFICATION SUITE (REVISED FOR ISSUE #11887)
       M=     64: H(S)= 6.0000, I_II(R)= 2.05823, I_II(R)/H(S)=0.343039
       M=   1024: H(S)=10.0000, I_II(R)= 4.00559, I_II(R)/H(S)=0.400559
       M=1048576: H(S)=20.0000, I_II(R)= 9.00001, I_II(R)/H(S)=0.450001
-  1E. Pure binary (2x2x2x2, e=1/4, p0=2/3): I(S;N)=I(S;R)=I(S;C)=0.188722, I_II(N)=1.39e-16, I_II(R)=0.188722
-  1F. Point-1 bypass counterexample (S~Bern(1/2), N=Th=const, C=S): I(S;C|R)=1.000000 > 0, yet I_II(N)=0.00e+00, I_II(R)=0.00e+00
+  1E. Pure binary (2x2x2x2, N in {1,2}, e=1/4, p0=2/3): I(S;N)=I(S;R)=I(S;C)=0.188722, I_II(N)=1.39e-16, I_II(R)=0.188722
+  1F. Point-1 bypass counterexample (S~Bern(1/2), N=0, Th=empty, C=S): I(S;C|R)=1.000000 > 0, yet I_II(N)=0.00e+00, I_II(R)=0.00e+00
   1G. Non-trivial bypass with I(S;Th|N)=I(C;Th|N)=0 (20 random models, mean I(S;C|R)=0.1408, max=0.4053): max|I_II(R)-I_II(N)| = 8.721e-06
 
-[SECTION 2] Theorem 2: Causal Non-Monotonicity, 4-Mechanism Table & Sqrt Leverage
-  2A. Failure of Causal DPI (OR-distractor circuit): I_jit(0) = 0.000000 -> I_jit(inf) = 1.000000 bits (Delta I = -1.000000)
-  2B. Complete 4-Mechanism Signature Table (bits):
+[SECTION 2] Theorem 2: Repaired N >= 1 Counterexamples, 4-Mechanism Table & Sqrt Leverage
+  2A. Repaired Prop. 2.1 (K=2, N=(1,1) on S=0, N=(2,1) on S=1 => N_tot in {2,3}, r=2ms):
+      sigma=  0.0 ms: p(sig)=1.00000 | exact I_jit=0.000000 bit | MC=0.000000 bit
+      sigma=  1.0 ms: p(sig)=0.84270 | exact I_jit=0.083498 bit | MC=0.082255 bit
+      sigma=  2.0 ms: p(sig)=0.52050 | exact I_jit=0.295231 bit | MC=0.294435 bit
+      sigma=  5.0 ms: p(sig)=0.22270 | exact I_jit=0.581386 bit | MC=0.579675 bit
+      sigma= 20.0 ms: p(sig)=0.05637 | exact I_jit=0.841271 bit | MC=0.842167 bit
+      sigma=100.0 ms: p(sig)=0.01128 | exact I_jit=0.955315 bit | MC=0.954952 bit
+      Limit sigma->inf on R: I_jit(0)=0.000000 -> I_jit(inf)=1.000000 bit (Delta I_jit = -1.000000)
+      Periodic T=100ms, r=2ms: I_jit(0)=0 -> I_jit(10ms)=0.737207 -> I_jit(inf)=0.877699 bit
+  2B. Complete 4-Mechanism Signature Table (bits; all mechanisms have N >= 1 on every trial):
       Mech | I(S;N)  I(S;Th) I(S;Th|N) | I_II(N) I_II(R) | dI_jit  dI_swap  I_vs   | Signature
       M0   | 0.1187  0.7136     0.6180 |  0.0956  0.7136 | 0.0000   0.0000  0.0000 | (0, 0, 0)
       M1   | 0.0000  1.0000     1.0000 |  0.0000  1.0000 | 1.0000   1.0000  1.0000 | (+, +, +)
       M2   | 1.0000  1.0000     0.0000 |  1.0000  1.0000 | 1.0000   0.0000  1.0000 | (+, 0, +)
       M3   | 1.0000  0.0000     0.0000 |  1.0000  1.0000 | 1.0000   0.0000  0.0000 | (+, 0, 0)
-  2C. Exact Square-Root Leverage (Z-channel + OR gate; exact asymptotic coeff = 0.380926):
+  2C. Repaired Thm. 2.2(3) Square-Root Leverage (N in {1,2} >= 1, Theta=1[t_1>=T/2]; lim = 0.380926):
       delta=0.1000: dI_enc=1.9381e-02, dI_swap=7.0277e-02, ratio=    3.6x, dI_swap/sqrt(dI_enc)=0.504808, Pinsker-bound=4.0904e-01
       delta=0.0100: dI_enc=1.9237e-04, dI_swap=5.4544e-03, ratio=   28.4x, dI_swap/sqrt(dI_enc)=0.393257, Pinsker-bound=6.8368e-02
       delta=0.0010: dI_enc=1.9236e-06, dI_swap=5.3003e-04, ratio=  275.5x, dI_swap/sqrt(dI_enc)=0.382159, Pinsker-bound=9.5533e-03
       delta=0.0001: dI_enc=1.9236e-08, dI_swap=5.2849e-05, ratio= 2747.4x, dI_swap/sqrt(dI_enc)=0.381050, Pinsker-bound=1.2266e-03
-  2D. Tight conditional-entropy continuity bound over 6000 pairs: max viol = -1.153e-03
+  2D. Tight conditional-entropy continuity bound over 6000 pairs: max viol = -1.708e-03
 
-[SECTION 3] Theorem 3: Repaired Non-Identifiability (Exact tau_II^causal=tau*) & Survival Bound
+[SECTION 3] Theorem 3: Exact Continuous-Time Non-Identifiability & Survival Bound
   3A. Uncalibrated Gaussian diagnostics: P(|eps|<=tau* at sig=tau*)=0.682689, early loss P(|eps|>tau* at sig=0.5*tau*)=0.045500, finite-window asymptote (T=100ms, r=10ms)=0.200000 (exact 2r/T=0.200000)
   3B. Mixture MI f(q) (I_obs=0.478195 bits): f''(q)>0 exact vs FD max rel err = 4.19e-08
   3C. Exact calibrated M_timing on R (unordered multi-spike N_tot in {1..4} dependent on S):
-      tau*= 2.0ms, eps=0.25*I_obs: q_eps=0.87055, r*= 3.033ms | tau_causal= 2.000ms (err=4.93e-14) | MC I_jit(tau*)=0.35928 vs target 0.35865
-      tau*=10.0ms, eps=0.50*I_obs: q_eps=0.71227, r*=10.631ms | tau_causal=10.000ms (err=9.16e-16) | MC I_jit(tau*)=0.23992 vs target 0.23910
-      tau*=50.0ms, eps=0.75*I_obs: q_eps=0.50218, r*=33.896ms | tau_causal=50.000ms (err=4.11e-13) | MC I_jit(tau*)=0.12088 vs target 0.11955
+      tau*= 2.0ms, eps=0.25*I_obs: q_eps=0.87055, r*= 3.033ms | tau_causal= 2.000ms (err=4.93e-14) | MC I_jit(tau*)=0.35843 vs target 0.35865
+      tau*=10.0ms, eps=0.50*I_obs: q_eps=0.71227, r*=10.631ms | tau_causal=10.000ms (err=9.16e-16) | MC I_jit(tau*)=0.23785 vs target 0.23910
+      tau*=50.0ms, eps=0.75*I_obs: q_eps=0.50218, r*=33.896ms | tau_causal=50.000ms (err=4.11e-13) | MC I_jit(tau*)=0.11895 vs target 0.11955
   3D. Periodic T_T heat-equation identity d(q_r)/d(sig^2) = dp/dx(r) < 0: max rel err = 2.27e-07
   3E. Exact calibrated M_timing on finite periodic circle T_T (T=100 ms):
       tau*= 5.0ms, eps=0.25*I_obs: r*= 7.581ms | tau_causal= 5.000ms (err=3.47e-18) | finite-win I_jit(inf)=0.011292 (q_inf=2r*/T=0.151626 < q_eps=0.870547)
       tau*=20.0ms, eps=0.50*I_obs: r*=21.258ms | tau_causal=20.000ms (err=7.25e-16) | finite-win I_jit(inf)=0.086125 (q_inf=2r*/T=0.425169 < q_eps=0.712265)
       tau*=45.0ms, eps=0.75*I_obs: r*=24.525ms | tau_causal=45.000ms (err=5.32e-15) | finite-win I_jit(inf)=0.114125 (q_inf=2r*/T=0.490494 < q_eps=0.502181)
       tau*=80.0ms, eps=0.75*I_obs: r*=25.109ms | tau_causal=80.000ms (err=2.62e-11) | finite-win I_jit(inf)=0.119548 (q_inf=2r*/T=0.502179 < q_eps=0.502181)
-  3F. Zero-spike obstruction d_TV(P_jit,P_obs) <= P(N_tot>=1) over 200 SCMs: max viol = -1.028e-03
-  3G. Discrete survival-overlap TV bound over 500 random SCMs: max viol = -4.770e-02
+  3F. Zero-spike obstruction d_TV(P_jit,P_obs) <= P(N_tot>=1) over 200 SCMs: max viol = -5.456e-03
+  3G. Discrete survival-overlap TV bound over 500 random SCMs: max viol = -5.586e-02
 
-[SECTION 4] Theorem 4: Biophysical Jitter Laws, Exact Monotonicity Proofs & Spiking MC
+[SECTION 4] Theorem 4: Biophysical Jitter Laws, Exact Proofs, Siegert Numerical Sweeps & MC
   4A. Exact closed-form vs quadrature max rel errors: R_1p=1.28e-10, R_2p=3.58e-14, Var_corr=1.77e-11
   4B. Biophysical FFI Bandwidth Compression:
       Pure excitatory (V1-like: gamma=0, tm=15ms, tE=3ms): sigma_1/2 = 15.33 ms, dt_1/2 = 13.67 ms
       Moderate FFI (gamma=0.7, tm=15ms, tE=2ms, tI=6ms, d=3ms): sigma_1/2 = 5.37 ms, dt_1/2 = 5.01 ms
       Balanced fast FFI (A1-like: gamma=1.0, tm=15ms, tE=2ms, tI=6ms, d=2ms): sigma_1/2 = 4.16 ms, dt_1/2 = 4.09 ms
       Tight balanced FFI (S1-like: gamma=1.0, tm=10ms, tE=1.5ms, tI=5ms, d=1ms): sigma_1/2 = 3.23 ms, dt_1/2 = 3.21 ms
-  4C-i. Exact Bakry-Emery identity for d(U/v)/dv vs FD: max rel err = 3.86e-09
-  4C-ii. Fig. 9 NERM (tm=5ms, w=0.45, tc=20ms, v_c0=650.52, sig_c^2=26.0208, mu_hat=77.96 s^-1):
-      (32.65, 41.5) [<mu_hat, Lambda=+9.359e-04]: SNR(0->1s->inf) = 0.9599 -> 0.7012 -> 0.6965 (strictly < SNR_w=0.7124; SNR^2 drop 0->1s: 46.63%, 0->inf: 47.36%)
-      (45.00, 55.0) [<mu_hat, Lambda=+1.432e-05]: NON-MONOTONIC! SNR(0)=1.49398 -> peak 1.52951 at sig*=139.6ms -> SNR(inf)=1.52896
-      (50.00, 55.0) [<mu_hat, Lambda=-1.212e-04, Reviewer #3 counterexample]: SNR(0->1s->inf) = 0.7875 -> 0.8480 -> 0.8488 (MONOTONIC INCREASE!)
-      (190.0, 210.0) [sigma_I^2*tm=0.4275>1/6, convex r_w''>0, r_w'''<0]: SNR(0->1s->inf)=1.6450->1.6531->1.6532, d(dR)/dv<0 (max=-1.25e-04), d(V++V-)/dv>0 (min=+8.55e-04)
-      (250.0, 300.0) [w=0.001, TRUE concave: r2=(-0.0047,-0.0013)<0, Lambda=+3.331e-05]: SNR(0->1s->inf)=4.5884->4.5724->4.5722 (DECREASES with jitter!)
-  4C-iii. Exact Siegert curvature transition (sigma_I^2*tm = 1/6) at mu=50000: max norm err = 2.01e-03
-  4C-iv. Exact Global Exponential-Activation Trichotomy (f(mu)=A*exp(alpha*mu)):
+  4C-i. Exact analytical Siegert derivs vs FD max rel err = 6.64e-10; Bakry-Emery d(U/v)/dv max rel err = 3.87e-09
+  4C-ii. Siegert curvature diagnostic at (190, 210) [mu*tm = (0.95, 1.05) ~ 1, NOT >> 1]:
+         r_w'''(0) = +1.498e-05 (>0, zero at mu=30.17 s^-1) for sig_I(190); +9.970e-06 (>0, zero at mu=24.09 s^-1) for sig_I(210)
+         Integrand f_+''(210+x) - f_-''(190+x) changes sign: -2.502e-04 at x=0 vs +1.232e-04 at x=-200
+  4C-iii. NUMERICAL OBSERVATIONS across full jitter range v in [0, v_c0] (Fig. 9: tm=5ms, w=0.45, tc=20ms, v_c0=650.52, sig_c^2=26.0208, mu_hat=77.96 s^-1):
+      (32.65, 41.5) [<mu_hat, Lambda=+9.359e-04]: SNR(0->1s->inf)=0.9599->0.7012->0.6965 (<SNR_w=0.7124; SNR^2 drop 0->1s 46.63%, 0->inf 47.36%) | d(ln S)/dv in [+2.299e-04, +9.359e-04] (0 sign changes)
+      (45.00, 55.0) [<mu_hat, Lambda=+1.432e-05]: NON-MONOTONIC (numerically unimodal, 1 sign change): SNR(0)=1.49398 -> peak 1.52951 at sig*=139.6ms (v*=52.06) -> SNR(inf)=1.52896 | d(ln S)/dv in [-5.767e-05, +1.432e-05]
+      (50.00, 55.0) [<mu_hat, Lambda=-1.212e-04]: SNR(0->1s->inf)=0.7875->0.8480->0.8488 | d(ln S)/dv in [-1.226e-04, -1.027e-04] (0 sign changes)
+      (190.0, 210.0) [mu*tm~1, Lambda=-7.489e-06]: SNR(0->1s->inf)=1.6450->1.6531->1.6532 | d(dR)/dv in [-1.286e-04,-1.251e-04], d(V++V-)/dv in [+8.545e-04,+8.886e-04], d(ln S)/dv in [-7.739e-06,-7.489e-06] (0 sign changes)
+      (250.0, 300.0) [w=0.001, r2=(-0.0047,-0.0013)<0, Lambda=+3.331e-05]: SNR(0->1s->inf)=4.5884->4.5724->4.5722 | d(dR)/dv in [+1.736e-03,+1.971e-03], d(V++V-)/dv in [-2.071e-03,-2.029e-03], d(ln S)/dv in [+3.331e-05,+3.736e-05] (0 sign changes)
+  4C-iv. Asymptotic large-mu Siegert transition (sigma_I^2*tm = 1/6) at mu=50000 (mu*tm=250>>1): r_w norm err = 2.01e-03, r_w'' rel err = 6.04e-03, boundary s^2=1/6 r_w''>0 rel err = 6.79e-03
+  4C-v. Exact Global Exponential-Activation Trichotomy (f(mu)=A*exp(alpha*mu), analytically proved):
       Phase I   (rho=1.657 >= 1): strictly INC in sigma (0.0265 -> 0.9837)
       Phase II  (rho=0.068 < 1, x0=1.00 <= x*=2.201): strictly DEC in sigma (1.5774 -> 1.2982)
       Phase III (rho=0.267 < 1, x0=4.00 > x*=1.105): UNIMODAL! SNR(0)=0.4240 -> peak 0.7920 at sig*=36.357ms (num 36.357ms) -> SNR(inf)=0.7255
   4D. Direct Spiking MC Validation (K=20, tm=10ms, tc=20ms, 25 trials x 20s, strict N invariance):
-      sigma=  0.0 ms: empirical Var(V)=0.02495 +- 0.00020 | exact theory=0.02500 (rel=-0.19%)
-      sigma=  5.0 ms: empirical Var(V)=0.02391 +- 0.00018 | exact theory=0.02388 (rel=+0.14%)
-      sigma= 15.0 ms: empirical Var(V)=0.02040 +- 0.00018 | exact theory=0.02038 (rel=+0.08%)
-      sigma= 40.0 ms: empirical Var(V)=0.01546 +- 0.00011 | exact theory=0.01561 (rel=-0.96%)
-      sigma=120.0 ms: empirical Var(V)=0.01198 +- 0.00010 | exact theory=0.01208 (rel=-0.87%)
+      sigma=  0.0 ms: empirical Var(V)=0.02434 +- 0.00023 | analytical theory=0.02500 (rel=-2.65%)
+      sigma=  5.0 ms: empirical Var(V)=0.02318 +- 0.00021 | analytical theory=0.02388 (rel=-2.93%)
+      sigma= 15.0 ms: empirical Var(V)=0.01978 +- 0.00019 | analytical theory=0.02038 (rel=-2.94%)
+      sigma= 40.0 ms: empirical Var(V)=0.01529 +- 0.00018 | analytical theory=0.01561 (rel=-2.03%)
+      sigma=120.0 ms: empirical Var(V)=0.01193 +- 0.00011 | analytical theory=0.01208 (rel=-1.24%)
 
 [SECTION 5] Empirical Re-Analysis of S1/A1/V1/OB Datasets & Statistical Power
-  5A. Exact Binomial MLE Population Timing Thresholds (Yang et al. 2008; Yang & Zador 2012):
-      S1_ctrl : tau_50 =  1.00 ms [95% profile CI:  0.75 -   1.67 ms], beta = 12.18
-      S1_depr : tau_50 =  3.00 ms [95% profile CI:  2.25 -   7.45 ms], beta = 12.18
+  5A. Binomial MLE Population Timing Thresholds (Yang et al. 2008; Yang & Zador 2012):
+      S1_ctrl : tau_50 =  1.00 ms [95% profile CI:  0.66 -   1.67 ms], beta = ->inf (complete sep.)
+      S1_depr : tau_50 =  3.00 ms [95% profile CI:  2.23 -   7.45 ms], beta = ->inf (complete sep.)
       A1      : tau_50 =  4.30 ms [95% profile CI:  0.89 -   8.65 ms], beta = 0.56
       V1      : tau_50 = 51.78 ms [95% profile CI: 20.02 - 165.14 ms], beta = 0.92
       Shared-shape canonical-knob fit: beta=0.768, tau_50=(S1=0.87, A1=5.54, V1=50.54) ms; LRT chi2(2)=7.30, p=0.0260
-  5B. Gill et al. (2020) OB count-preserving spread: I(10ms, >=75%)=0.18872 bit (85%: 0.39016) -> I(30ms, 53%)=0.00260 bit (98.62%-99.33% loss), I(50ms, 52%)=0.00115 bit
+  5B. Gill et al. (2020) OB count-preserving spread: I(10ms, >75% criterion)>0.18872 bit (illustrative 85%: 0.39016) -> I(30ms, 53%)=0.00260 bit (>98.62% loss; 99.33% at 85%), I(50ms, 52%)=0.00115 bit
   5C. Finite-trial power (Zuo 2015 / Pica 2017 S1 benchmark: p0=0.769, I(S;C)=0.22025 bit, alpha=0.05, power=0.80):
       Loss 50.0% (dI=0.1101 bit, dp=0.0762): N_per_arm =    529 trials
       Loss 25.0% (dI=0.0551 bit, dp=0.0344): N_per_arm =   2469 trials
@@ -96,4 +107,4 @@ PC-000804 VERIFICATION SUITE (REVISED FOR ISSUE #11887)
       30-cell holography / K_eff= 300 (f_ctrl= 10.0%): dI=0.0154 bit -> N_per_arm =  34304 trials
       30-cell holography / K_eff=1000 (f_ctrl=  3.0%): dI=0.0046 bit -> N_per_arm = 389089 trials
 
-ALL ASSERTIONS PASSED SUCCESSFULLY in 38.07 s.
+ALL ASSERTIONS PASSED SUCCESSFULLY in 41.47 s.

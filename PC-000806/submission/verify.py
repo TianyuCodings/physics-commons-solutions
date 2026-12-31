@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Self-contained deterministic verification script for Physics Commons PC-000806 (PC-806):
-"Prevalence of ordered 30-nm chromatin fibers in living cells" (Revised for Issue #11888)
+"Prevalence of ordered 30-nm chromatin fibers in living cells" (Revision Round 2 for Issue #11888)
 
 Dependencies: Python 3 stdlib + numpy + scipy ONLY (no network, no external packages).
 Data: Uses lossless offline bundles in ./data/ (see ./data/PROVENANCE.md).
@@ -9,9 +9,9 @@ Data: Uses lossless offline bundles in ./data/ (see ./data/PROVENANCE.md).
 Reproduces every quantitative number, table, and assertion in ./SOLUTION.md and ./CHANGES.md.
 """
 
-import os
 import time
 from collections import defaultdict
+from pathlib import Path
 import numpy as np
 from scipy.spatial import cKDTree
 from scipy.spatial.distance import pdist
@@ -20,7 +20,7 @@ from scipy.optimize import curve_fit, brentq
 from scipy.special import j1
 from scipy.stats import t as t_dist
 
-DATA_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data")
+DATA_DIR = Path(__file__).resolve().parent / "data"
 
 
 def dbscan_simple(pts, eps, min_pts):
@@ -196,11 +196,11 @@ def main():
     print("=" * 80)
 
     # Load offline lossless bundles
-    d_f1e = np.load(os.path.join(DATA_DIR, "minflux_Fig1E.npz"))
-    d_f2a = np.load(os.path.join(DATA_DIR, "minflux_Fig2A.npz"))
-    d_all = np.load(os.path.join(DATA_DIR, "minflux_all_datasets.npz"))
-    d_pdb = np.load(os.path.join(DATA_DIR, "pdb_8XJV_and_EMD2601.npz"))
-    d_kr = np.load(os.path.join(DATA_DIR, "kreysing_2026_source_data.npz"))
+    d_f1e = np.load(DATA_DIR / "minflux_Fig1E.npz")
+    d_f2a = np.load(DATA_DIR / "minflux_Fig2A.npz")
+    d_all = np.load(DATA_DIR / "minflux_all_datasets.npz")
+    d_pdb = np.load(DATA_DIR / "pdb_8XJV_and_EMD2601.npz")
+    d_kr = np.load(DATA_DIR / "kreysing_2026_source_data.npz")
 
     # =========================================================================
     # PART 1: FORENSIC RE-ANALYSIS OF XIE ET AL. (2026) MINFLUX PIPELINE & DATA
@@ -275,9 +275,12 @@ def main():
     npts_saved = np.array(npts_saved)
     rho_d95_saved = np.array(rho_d95_saved)
     rho_grad_saved = np.array(rho_grad_saved)
-    # Xie et al. DNA conversion: 12 bp / probe at 80% max coverage => 15 bp / loc -> 1 loc / 10^3 nm^3 = 15 Mbp / um^3
-    dna_d95_med = float(np.median(rho_d95_saved) * 15.0)
-    dna_grad_med = float(np.median(rho_grad_saved) * 15.0)
+    # Xie et al. conversion: 12 bp / probe at upper-bound f_lab <= 0.80 and assumed p_det = 1 (eta = 0.80 => 15 bp/loc).
+    # Because eta = f_lab * p_det <= 0.80 (absent multi-blinking), 15 bp/loc gives only a NOMINAL LOWER BOUND on true DNA density.
+    rho_d95_loc_med = float(np.median(rho_d95_saved))
+    rho_grad_loc_med = float(np.median(rho_grad_saved))
+    dna_d95_med = rho_d95_loc_med * 15.0
+    dna_grad_med = rho_grad_loc_med * 15.0
     frac_ld_lt2 = float(np.mean(aspect_grad < 2.0))
     frac_ld_lt3 = float(np.mean(aspect_grad < 3.0))
     frac_s12_lt15 = float(np.mean(s12_saved < 1.5))
@@ -287,10 +290,12 @@ def main():
     print(f"    D_grad=2R: med={np.median(cyl_D):.2f} nm (mean={cyl_D.mean():.2f}) | D_raw95: med={np.median(d95_saved):.2f} nm")
     print(f"    L/D_grad: med={np.median(aspect_grad):.2f} | <2: {int(np.sum(aspect_grad<2))}/35 ({100*frac_ld_lt2:.1f}%) | <3: {int(np.sum(aspect_grad<3))}/35 ({100*frac_ld_lt3:.1f}%)")
     print(f"    PCA s1/s2: med={np.median(s12_saved):.2f} | <1.5: {int(np.sum(s12_saved<1.5))}/35 ({100*frac_s12_lt15:.1f}%) | <2.0: {int(np.sum(s12_saved<2.0))}/35 ({100*frac_s12_lt20:.1f}%)")
-    print(f"    Implied Fig 2A DNA density (15 bp/loc): med={dna_d95_med:.1f} Mbp/um^3 (D_raw95 vol, range {rho_d95_saved.min()*15:.1f}-{rho_d95_saved.max()*15:.1f}) | med={dna_grad_med:.1f} Mbp/um^3 (R_grad vol)")
+    print(f"    Raw localization density: D_raw95 med={rho_d95_loc_med:.3f} (range {rho_d95_saved.min():.3f}-{rho_d95_saved.max():.3f}) | R_grad med={rho_grad_loc_med:.3f} (range {rho_grad_saved.min():.3f}-{rho_grad_saved.max():.3f}) locs/10^3 nm^3")
+    print(f"    Nominal lower-bound DNA density at eta=0.80 (15 bp/loc): med={dna_d95_med:.1f} Mbp/um^3 (D_raw95 vol, range {rho_d95_saved.min()*15:.1f}-{rho_d95_saved.max()*15:.1f}) | med={dna_grad_med:.1f} Mbp/um^3 (R_grad vol)")
     print(f"    Largest cluster (cyl 2): N={npts_saved[2]} ({100*npts_saved[2]/npts_saved.sum():.1f}% of fiber locs), L={cyl_L[2]:.1f} nm, D95={d95_saved[2]:.1f} nm, s1/s2={s12_saved[2]:.2f}")
     assert abs(np.median(aspect_grad) - 1.29) < 0.02
     assert int(np.sum(aspect_grad < 2.0)) == 29 and int(np.sum(s12_saved < 1.5)) == 22
+    assert 1.65 <= rho_d95_loc_med <= 1.75 and 1.42 <= rho_grad_loc_med <= 1.52
     assert 24.0 <= dna_d95_med <= 27.0 and 21.0 <= dna_grad_med <= 23.0
 
     # Local 10-nm density & full cluster census across all 7 datasets
@@ -442,9 +447,42 @@ def main():
             print(f"    sigma_mot={sm:3.1f} nm -> power(S>9): " + ", ".join(res_str))
 
     # =========================================================================
-    # PART 1E: DENSITY DISCREPANCY ANALYSIS (ISOLATED ZIGZAG vs BULK CRYO-ET vs MINFLUX)
+    # PART 1E: EFFICIENCY-CALIBRATION & DENSITY AUDIT (MINFLUX vs 30-nm / ZIGZAG / BULK CRYO-ET)
     # =========================================================================
-    print("\n--- PART 1E: Isolated Relaxed-Zigzag Packing vs Bulk Cryo-ET vs Xie et al. MINFLUX ---")
+    print("\n--- PART 1E: Labelling-Plus-Detection Efficiency Audit & Isolated-Zigzag vs Bulk Cryo-ET ---")
+    # True DNA density obeys rho_DNA_true = (b_site / eta) * rho_loc, with b_site = 12 bp/probe and
+    # combined efficiency eta = f_lab * p_det. Because Xie et al. take f_lab <= 0.80 (an upper bound from
+    # Loontiens 1990) and implicitly assume p_det = 1 despite acknowledging subsampling (PMC12875114),
+    # 15 bp/loc yields only a nominal LOWER bound on rho_DNA_true (absent multi-blinking), NOT an upper bound.
+    b_site = 12.0  # bp per bound probe (Xie et al. 2026)
+    rho_loc_xie = 34.0 / 15.0  # 2.267 locs / 10^3 nm^3 implied by 34 Mbp/um^3 at eta=0.80
+    print("  Break-even combined efficiency eta_req = 12 * rho_loc / rho_target to match canonical 30-nm fibers:")
+    eta_30nm = {}
+    for src_label, r_loc in [
+        ("Xie reported median (34 @ eta=0.80)", rho_loc_xie),
+        ("Fig 2A saved D_raw95 median", rho_d95_loc_med),
+        ("Fig 2A saved R_grad median", rho_grad_loc_med),
+    ]:
+        e_8xjv = b_site * r_loc / rho_8xjv_Mbp
+        e_sch = b_site * r_loc / rho_scheffer_Mbp
+        eta_30nm[src_label] = (e_8xjv, e_sch)
+        print(
+            f"    {src_label:36s} (rho_loc={r_loc:.3f}/10^3nm3): "
+            f"eta_req(PDB 8XJV {rho_8xjv_Mbp:.1f})={100*e_8xjv:4.1f}%, "
+            f"eta_req(Scheffer {rho_scheffer_Mbp:.1f})={100*e_sch:4.1f}%"
+        )
+    # All break-even efficiencies sit well inside the physically plausible subsampled regime (11-30% << 80%):
+    assert 0.28 <= eta_30nm["Xie reported median (34 @ eta=0.80)"][0] <= 0.31
+    assert 0.16 <= eta_30nm["Xie reported median (34 @ eta=0.80)"][1] <= 0.19
+    assert 0.21 <= eta_30nm["Fig 2A saved D_raw95 median"][0] <= 0.24
+    assert 0.12 <= eta_30nm["Fig 2A saved D_raw95 median"][1] <= 0.15
+    assert 0.18 <= eta_30nm["Fig 2A saved R_grad median"][0] <= 0.20
+    assert 0.10 <= eta_30nm["Fig 2A saved R_grad median"][1] <= 0.13
+    s16c_at_eta1 = s16c_top_info[4] * b_site
+    print(f"  In vitro S16C cl 3 non-transferability check: rho_loc={s16c_top_info[4]:.2f}/10^3nm3 -> {s16c_at_eta1:.1f} Mbp/um^3 even at eta=1.0 ({s16c_at_eta1/rho_8xjv_Mbp:.2f}x PDB 8XJV), confirming coverslip control cannot calibrate cellular eta.")
+    assert s16c_at_eta1 > 2.0 * rho_8xjv_Mbp
+    print("  VERIFIED: Without independent cellular calibration of eta = f_lab*p_det, MINFLUX localization density CANNOT rule out canonical 30-nm fibers (eta_req = 11.3%-29.5%).")
+
     rho_det_kr = d_kr["fig2b_rho_det_um3"]  # nuc / um^3 (n=14 tomograms)
     nrl_kr_mean = float(np.mean(d_kr["fig4c_nrl_bp"]))
     ll_kr_mean = float(np.mean(d_kr["fig4c_linker_bp"]))
@@ -498,11 +536,19 @@ def main():
         rm, rs = float(np.mean(rho_l)), float(np.std(rho_l))
         zz_results[p_st] = (dm, ds, rm, rs)
         ratio_xie = 34.0 / rm
-        print(f"  Isolated zigzag p_stack={p_st:.2f}: D95={dm:.1f}+/-{ds:.1f} nm | rho_DNA={rm:.1f}+/-{rs:.1f} Mbp/um^3 (Xie 34 / model = {ratio_xie:.2f}x)")
-    # Verify explicitly that physical stacking fractions (<0.50) fall 1.6-1.9x below Xie et al.'s 34 Mbp/um^3!
+        eta_req_xie_zz = b_site * rho_loc_xie / rm
+        eta_req_f2a_zz = b_site * rho_d95_loc_med / rm
+        print(
+            f"  Isolated zigzag p_stack={p_st:.2f}: D95={dm:.1f}+/-{ds:.1f} nm | rho_DNA={rm:.1f}+/-{rs:.1f} Mbp/um^3 "
+            f"(Xie 34/model={ratio_xie:.2f}x; eta_req: Xie={100*eta_req_xie_zz:.1f}%, Fig2A_D95={100*eta_req_f2a_zz:.1f}%)"
+        )
+    # Verify explicitly that physical stacking fractions (<0.50) fall 1.6-1.9x below Xie et al.'s nominal 34 Mbp/um^3,
+    # requiring unphysical eta_req > 125% (so incomplete detection eta < 0.80 widens, not closes, the shortfall):
     assert zz_results[0.20][2] < 19.5 and zz_results[0.45][2] < 22.5
     assert 33.0 <= zz_results[1.00][2] <= 38.0
-    print("  VERIFIED: Isolated single-chain zigzag at physical p_stack<=0.45 gives 18-21 Mbp/um^3 (1.6-1.9x below Xie's 34 Mbp/um^3; NOT a density match).")
+    assert (b_site * rho_loc_xie / zz_results[0.45][2]) > 1.25
+    assert (b_site * rho_loc_xie / zz_results[0.20][2]) > 1.45
+    print("  VERIFIED: Isolated single-chain zigzag at physical p_stack<=0.45 gives 18.3-21.1 Mbp/um^3 (1.6-1.9x below Xie's nominal 34 Mbp/um^3, requiring eta_req=129%-148%; NOT a density match).")
 
     # =========================================================================
     # PART 2: EXACT STATISTICAL MECHANICS & CONDITIONAL MARKOV/ZIMM-BRAGG MODEL
@@ -575,7 +621,13 @@ def main():
         elif "unphased" in name or "Drosophila" in name or "euchromatin" in name or "mitotic" in name:
             assert frac_in_runs_geom(ptw, 12) < 1e-4
         elif "10n phased" in name:
-            assert frac_in_runs_geom(ptw, 12) < 0.08 and frac_in_runs_geom(pfull, 12) < 0.01
+            f_tw_12 = frac_in_runs_geom(ptw, 12)
+            f_full_12 = frac_in_runs_geom(pfull, 12)
+            if "eps=1.5" in name:
+                assert 0.055 <= f_tw_12 <= 0.062 and 0.0020 <= f_full_12 <= 0.0030
+            else:
+                assert 0.009 <= f_tw_12 <= 0.011 and 0.0003 <= f_full_12 <= 0.0005
+    print("  NOTE: Best-case 10n-bp phased heterochromatin fractions (0.99%-5.84% twist-only; 0.038%-0.25% twist+radial) are strictly WITHIN phased loci alone (no genome-wide share computed).")
 
     print("\n--- PART 2C: Conditional 2-State Markov Sensitivity & Empirical Kreysing Fig 4g (p_s, q11) ---")
     def f_markov(ps, q11, K):
@@ -587,6 +639,7 @@ def main():
     st = np.zeros(1_000_000, dtype=bool)
     u_m = rng_el.random(1_000_000)
     cur = True if u_m[0] < ps_c else False
+    st[0] = cur
     for i in range(1, len(st)):
         cur = (u_m[i] < q11_c) if cur else (u_m[i] < q01_c)
         st[i] = cur
@@ -734,13 +787,10 @@ def main():
     _, c_sch24, a_sch24 = build_scheffer_dna_and_centers(d_pdb["single_nuc_dna_P_nm"], n_nuc=24, reset_every=None)
     _, c_sch36, a_sch36 = build_scheffer_dna_and_centers(d_pdb["single_nuc_dna_P_nm"], n_nuc=36, reset_every=None)
 
+    # Exact Haar-uniform beam directions z_hat ~ Unif(S^2) (avoids Mezzadri QR sign bias; 20,000 draws)
     rng_rot = np.random.default_rng(2026)
-    rots = []
-    for _ in range(2000):
-        Q, _ = np.linalg.qr(rng_rot.normal(size=(3, 3)))
-        if np.linalg.det(Q) < 0:
-            Q[:, 0] *= -1.0
-        rots.append(Q)
+    g_rot = rng_rot.normal(size=(20000, 3))
+    z_unif = g_rot / np.linalg.norm(g_rot, axis=1, keepdims=True)
 
     def template_on_exp(centers, axes, rho_um3, smear_nm=0.0, bias_mode="iso"):
         rho_nm3 = rho_um3 * 1e-9
@@ -751,20 +801,15 @@ def main():
             pbar = 1.0
         else:
             iu, ju = np.triu_indices(N, k=1)
-            w = np.zeros(len(dists))
-            p_tot = 0.0
-            for Q in rots:
-                cz = np.abs((axes @ Q.T)[:, 2])
-                if bias_mode == "pow":
-                    p = (1.0 - cz) ** gamma_214
-                elif bias_mode == "gau":
-                    p = np.exp(-0.5 * (cz / sig_214) ** 2)
-                elif bias_mode == "stp":
-                    p = (cz < cut_214).astype(float)
-                w += p[iu] * p[ju]
-                p_tot += p.mean()
-            w /= len(rots)
-            pbar = p_tot / len(rots)
+            cz = np.abs(z_unif @ axes.T)
+            if bias_mode == "pow":
+                p = (1.0 - cz) ** gamma_214
+            elif bias_mode == "gau":
+                p = np.exp(-0.5 * (cz / sig_214) ** 2)
+            elif bias_mode == "stp":
+                p = (cz < cut_214).astype(float)
+            w = (p[:, iu] * p[:, ju]).mean(axis=0)
+            pbar = float(p.mean())
         h = np.histogram(dists, bins=r_edges_exp, weights=w)[0]
         if smear_nm > 0.0:
             h = gaussian_filter1d(h, sigma=smear_nm / dr, mode="nearest")
@@ -816,7 +861,8 @@ def main():
         T_ksyn = (syn_on_exp - 1.0) * (rho_syn_um3 / rho_true)
         fm_s, se_s, ub_s_e = fit_14tomos(T_ksyn, B_exp)
         _, _, ub_s_p2 = fit_14tomos(T_ksyn, B_p2)
-        print(f"      Kreysing syn EMD-2601 (clash-rej): Exp f={100*fm_s:+5.2f}+/-{100*se_s:4.2f}% -> UB95={100*ub_s_e:4.2f}% (Poly2={100*ub_s_p2:4.2f}%)")
+        _, _, ub_s_p3 = fit_14tomos(T_ksyn, B_p3)
+        print(f"      Kreysing syn EMD-2601 (clash-rej): Exp f={100*fm_s:+5.2f}+/-{100*se_s:4.2f}% -> UB95={100*ub_s_e:4.2f}% (Poly2={100*ub_s_p2:4.2f}%, Poly3={100*ub_s_p3:4.2f}%)")
         ub_summary[("ksyn", int(round(rho_true)))] = ub_s_e
         for smear in (0.0, 1.5):
             for tlabel, ctr, ax, bmode in [
@@ -844,7 +890,7 @@ def main():
     assert ub_summary[("Scheffer 24-mer (2.14x)", 300000, 1.5)] < 0.055
 
     # =========================================================================
-    # PART 3B: CONDITIONAL SAXS SENSITIVITY & FIRST-PRINCIPLES DEBYE DIAGNOSTIC
+    # PART 3B: CONDITIONAL SAXS SENSITIVITY & CONTRAST-WEIGHTED DEBYE DIAGNOSTIC
     # =========================================================================
     print("\n--- PART 3B: Conditional Powder-Averaged SAXS Sensitivity & Debye 11-nm/6-nm Diagnostic ---")
     rng_saxs = np.random.default_rng(2026)
@@ -912,7 +958,7 @@ def main():
         if Lc == 300.0:
             assert abs(A_rel - 1.291) < 0.01
 
-    # Contrast-weighted Debye intra-fiber SAXS (first-principles 11-nm vs 6-nm diagnostic)
+    # Contrast-weighted Debye intra-fiber SAXS (coarse-grained 11-nm vs 6-nm diagnostic)
     def debye_weighted(coords, wts, S_vals, sig=0.55):
         r_d = pdist(coords)
         wo = np.outer(wts, wts)[np.triu_indices(len(wts), k=1)]

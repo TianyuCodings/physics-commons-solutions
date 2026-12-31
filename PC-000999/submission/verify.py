@@ -24,11 +24,13 @@ Reproduces and asserts every quantitative result in SOLUTION.md across four part
   Part 2: Hartree-Fock, Stobbe, 3D HNC_ASD plasma-screened, Saha-Boltzmann LTE, and
           H-like Mg11+ Lyman-wing audit of Mg K-shell opacity, restricting the rigorous
           K-shell continuum ceiling strictly to E >= 1800 eV (above the 1744.6 eV
-          Mg11+ Ly-beta line wing; the earlier bound-free-only 1760 eV bound is withdrawn).
+          Mg11+ Ly-beta line wing; the earlier bound-free-only 1760 eV bound and the
+          SCO-RCG-referenced 1800 eV Z2624 Fe-shift bias limits are both withdrawn).
   Part 3: Direct vector-data, full-L-shell ceiling, high-energy slope, and optical-depth
           audit of published Z-machine Cr, Fe, and Ni spectra (Bailey+15, Nagayama+19,
-          OP, Zhou+26 Figs. 4c & 5a-c), quantifying above-threshold screening propagation
-          in Fig. 4c and +37.2% Ni integrated-absorption overprediction in Fig. 5c.
+          OP, Zhou+26 Figs. 4c & 5a-c), quantifying above-threshold Fe screening
+          propagation in Fig. 4c (retaining Zhou+26's Mg ramp at E <= 1750 eV) and
+          +37.2% Ni integrated-absorption overprediction in Fig. 5c.
   Part 4: Relativistic Dirac Pauli-blocking 1s->2p oscillator strength across Fe16+..Fe20+
           (correcting prior submission #10083), calibrated to Buldgen+25 (arXiv:2504.06891)
           & Krief+16 (arXiv:1601.01930 Table 1), two-multiplier convex KKT Pareto frontier
@@ -288,19 +290,18 @@ ZHOU_FIG3B_2P53P = {
     'CI': {1350: 3.6643, 1460: 3.7608, 1600: 2.8154, 1800: 2.0060, 2000: 1.4927},
 }
 
-# 3. Exact tick-calibrated pixel trace (linear tick-fit max residual <= 0.4 px ~ 4 cm^2/g)
+# 3. Tick-calibrated pixel trace (linear tick-fit max residual <= 0.46 px ~ 4 cm^2/g)
 #    from Zhou et al. (2026) Supplemental Fig. S2 (mg_opacity_comparison.png,
-#    T_e=182 eV, n_e=3.1e22 cm^-3):
+#    T_e=182 eV, n_e=3.1e22 cm^-3). Note PrismSPECT curve ends at ~1767 eV (7.02 A),
+#    matching the short-wavelength edge of Bailey et al. (2015) Extended Data Fig. 2d:
 ZHOU_FIGS2_MG = {
     'This_work':   {1620: 635.0, 1680: 1126.0, 1745: 5106.0, 1760: 3765.0,
                     1800: 3392.0, 1820: 3298.0, 1850: 3184.0, 1870: 3061.0, 1895: 3019.0},
     'Te3_ne_m25':  {1620: 474.0, 1680:  993.0, 1745: 5639.0, 1760: 3349.0,
                     1800: 2986.0, 1820: 2920.0, 1850: 2873.0, 1870: 2721.0, 1895: 2740.0},
-    'Linear_ramp': {1680: 937.0, 1760: 1381.0, 1800: 1569.0, 1850: 1824.0, 1895: 2013.0},
-    'PrismSPECT':  {1620: 521.0, 1680: 1711.0, 1745: 4043.0, 1760: 2419.0},
+    'Linear_ramp': {1680: 937.0},
+    'PrismSPECT':  {1620: 521.0, 1680: 1711.0, 1745: 4043.0, 1760: 2419.0, 1767: 2410.0},
 }
-# Independent CEA SCO-RCG Mg continuum (Pain, Gilleron & Comet 2017, arXiv:1706.01761 Fig. 14):
-PAIN17_SCORCG_MG = {1800: 2350.0, 1900: 2100.0}
 
 # 4. Buldgen et al. (2025, Nat. Commun. 16, 693, arXiv:2504.06891) vector EPS solar-BCZ opacities [cm^2/g]:
 BULDGEN25_BCZ = {
@@ -1380,6 +1381,7 @@ def run_part2():
         s_errs.append(abs(sig / stobbe_1s(hw, Z) - 1.0)); g_errs.append(abs(ML / MV - 1.0))
     f_bb = 0.0
     lyman_lines = []
+    lyman_hi = []
     I_H_nist = 1962.665
     for n in range(2, 16):
         Enp, Pnp = solve_bound_schr(V_H, 1, n - 2, -72.0 / n**2 * 1.15, -72.0 / n**2 * 0.85, x, dx, r, sr, Z)
@@ -1387,6 +1389,8 @@ def run_part2():
         f_bb += fn
         if n in (3, 4, 5):  # Ly-beta (1744.6 eV), Ly-gamma (1840.0 eV), Ly-delta (1884.2 eV)
             lyman_lines.append((n, I_H_nist * (1.0 - 1.0 / n**2), fn))
+        elif n >= 6:
+            lyman_hi.append((n, I_H_nist * (1.0 - 1.0 / n**2), fn))
     eps_bf = np.geomspace(1e-3, 1500.0, 110)
     df_bf = []
     for ep in eps_bf:
@@ -1465,7 +1469,6 @@ def run_part2():
     fr_cd, fHe_cd, _ = saha_mg(T_z * 0.96, ne_z * 1.25, 'SP')
     fr_hs, fHe_hs, _ = saha_mg(T_z * 1.04, ne_z * 0.75, 'SP')
     Eb_h, Pb_h, Vp_h = scr_k['HNC_ASD'][:3]
-    eta_Z2624 = (24.30 * 1.40) / (55.85 * 0.926)
 
     def lyman_wing(hw, fH, gam_eV):
         return sum(fH * fn * K_PER_F['Mg'] * (gam_eV / np.pi) / ((hw - E0)**2 + gam_eV**2)
@@ -1511,18 +1514,23 @@ def run_part2():
         min_wing_rat = 1.29 if hw == 1850.0 else 1.32  # 1850 eV sits 10 eV above Ly-gamma (1840 eV); valleys exceed >32%
         assert kz / k_ceil_hot > 1.36 and kz / k_ceil_wing > min_wing_rat and kz / k_ceil_cold > 1.34 and kb / k_ceil_hot > 1.20
 
-    # Continuum Mg-subtraction bound at 1800 eV (above the 1744.6 eV Ly-beta line)
-    k_sco_1800 = PAIN17_SCORCG_MG[1800]
-    max_fe_bf_1800 = eta_Z2624 * (ceil_1800 - k_sco_1800)
-    max_fe_wing_1800 = eta_Z2624 * (ceil_1800 + wing_1800_hot - k_sco_1800)
-    max_fe_cold_1800 = eta_Z2624 * (cold_1800 - k_sco_1800)
-    max_fe_lte_1800 = eta_Z2624 * max(abs(lte_cd_1800 - k_sco_1800), abs(lte_hs_1800 - k_sco_1800))
-    zhou_fe_1800 = eta_Z2624 * ZHOU_FIGS2_MG['Linear_ramp'][1800]
-    print(f"[Continuum Mg-Subtraction Bound at E=1800 eV (eta={eta_Z2624:.4f}, Above Ly-beta Line)]:")
-    print(f"  Pain+17 SCO-RCG@1800={k_sco_1800:.0f} | LTE_box=[{lte_hs_1800:.1f}, {lte_cd_1800:.1f}] | Hot-K={ceil_1800:.1f} (+hot-wing={ceil_1800+wing_1800_hot:.1f}) | ColdMg0={cold_1800:.1f} cm^2/g")
-    print(f"  Max positive Fe shift vs SCO-RCG@1800: Hot-K <= +{max_fe_bf_1800:.1f} (+Ly-wing <= +{max_fe_wing_1800:.1f}; ColdMg0 <= +{max_fe_cold_1800:.1f}; LTE-box |dk_Fe| <= {max_fe_lte_1800:.1f}) vs Zhou ramp +{zhou_fe_1800:.1f} cm^2/g")
-    print(f"  Zhou+26 Fig. S2 Eq.(S3) ramp @1680 eV = +{ZHOU_FIGS2_MG['Linear_ramp'][1680]:.0f} cm^2/g EVEN THOUGH Zhou+26 ({ZHOU_FIGS2_MG['This_work'][1680]:.0f}) < PrismSPECT ({ZHOU_FIGS2_MG['PrismSPECT'][1680]:.0f})!")
-    assert max_fe_wing_1800 < 120.0 and ZHOU_FIGS2_MG['This_work'][1680] < ZHOU_FIGS2_MG['PrismSPECT'][1680]
+    # Higher Lyman series (n=6..15, starting at 1908.2 eV near the IPD-merged edge) & He-like 1s2l excited population check
+    hi_wings = [sum(fr_hs['H'] * fn * K_PER_F['Mg'] * (10.0 / np.pi) / ((hw - E0)**2 + 100.0) for _, E0, fn in lyman_hi)
+                for hw in [1800.0, 1820.0, 1850.0, 1870.0, 1895.0]]
+    assert max(hi_wings[:4]) < 10.0 and hi_wings[4] < 45.0
+    assert fr_nom['He'] * fHe_exc < 0.03 and fr_hs['He'] * fHe_hs < 0.04
+    print(f"  Higher Lyman (n=6..15, E>=1908.2 eV, un-dissolved hot-corner wing): "
+          f"{hi_wings[0]:.1f}, {hi_wings[1]:.1f}, {hi_wings[2]:.1f}, {hi_wings[3]:.1f}, {hi_wings[4]:.1f} cm^2/g | "
+          f"He*(1s2l exc): nom={fr_nom['He']*fHe_exc*100:.1f}%, hot={fr_hs['He']*fHe_hs*100:.1f}%")
+
+    # PrismSPECT baseline scope & withdrawal of SCO-RCG-referenced Z2624 Fe-shift limits at 1800 eV
+    print("[PrismSPECT Baseline Scope & Withdrawal of SCO-RCG-Referenced Z2624 Bound at 1800 eV]:")
+    print(f"  LTE_box@1800=[{lte_hs_1800:.1f}, {lte_cd_1800:.1f}] | Hot-K={ceil_1800:.1f} (+hot-wing={ceil_1800+wing_1800_hot:.1f}) | ColdMg0={cold_1800:.1f} cm^2/g")
+    print(f"  Fig. S2 PrismSPECT curve ends at ~1767 eV ({ZHOU_FIGS2_MG['PrismSPECT'][1767]:.0f} cm^2/g; Bailey+15 ED Fig. 2d ends at 7.0 A ~ 1771 eV).")
+    print("  --> Earlier SCO-RCG-referenced Z2624 Fe-shift bounds (+77.3, +105.5, +103.6, 168.0 cm^2/g) and +1032.1 cm^2/g ramp comparison at 1800 eV WITHDRAWN.")
+    print(f"  Direct PrismSPECT comparison @1680 eV: Zhou+26 Fig. S2 ramp = +{ZHOU_FIGS2_MG['Linear_ramp'][1680]:.0f} cm^2/g (x eta=0.658 -> +{ZHOU_FIGS2_MG['Linear_ramp'][1680]*0.658:.0f}; Fig. 5b plots +577 cm^2/g) EVEN THOUGH Zhou+26 ({ZHOU_FIGS2_MG['This_work'][1680]:.0f}) < PrismSPECT ({ZHOU_FIGS2_MG['PrismSPECT'][1680]:.0f})!")
+    assert ZHOU_FIGS2_MG['This_work'][1680] < ZHOU_FIGS2_MG['PrismSPECT'][1680]
+    assert ZHOU_FIGS2_MG['Linear_ramp'][1680] > 900.0
 
 
 # ==============================================================================
@@ -1580,7 +1588,12 @@ def run_part3(spec):
     full_L = {el: ion_L_opacity_fast(Z, MASSES[el], 2, 6, e_pts, x, dx, r, sr)
               for el, Z in [('Cr', 24.0), ('Fe', 26.0), ('Ni', 28.0)]}
 
-    print("[Audit 3A: Zhou+26 Fig. 4c Above-Threshold Screening Ratio & Sequential Decomposition]:")
+    # Verify Fig. 4c (total Fe plasma opacity, CI+Scr) matches Fig. 5b Fe_Zhou_noMg to <0.2% across 1400-1780 eV
+    max_4c_5b_rel = max(abs(float(np.interp(ev, E_fe_zNo, k_fe_zNo)) / float(np.interp(ev, E_cis, k_cis)) - 1.0)
+                        for ev in [1400, 1500, 1600, 1750, 1780])
+    dMg_1680_5b = float(np.interp(1680, E_fe_zMg, k_fe_zMg) - np.interp(1680, E_fe_zNo, k_fe_zNo))
+    assert max_4c_5b_rel < 0.002 and abs(dMg_1680_5b - 576.9) < 1.0
+    print(f"[Audit 3A: Zhou+26 Fig. 4c Total-Fe-Plasma Screening Ratio (matches Fig. 5b noMg to {max_4c_5b_rel*100:.2f}%) & Decomposition (Mg Ramp Retained)]:")
     for ev in [1500, 1600, 1750, 1780]:
         v_sc = float(np.interp(ev, E_sc, k_sc)); v_scr = float(np.interp(ev, E_scr, k_scr)); v_cis = float(np.interp(ev, E_cis, k_cis))
         r_scr = v_scr / v_sc; r_ci = v_cis / v_scr
@@ -1588,10 +1601,14 @@ def run_part3(spec):
             kex = float(np.interp(ev, E_fe_ex, k_fe_ex))
             kzM = float(np.interp(ev, E_fe_zMg, k_fe_zMg))
             kzN = float(np.interp(ev, E_fe_zNo, k_fe_zNo))
-            k_noMgScr = kzN / r_scr; k_cond_noCI = k_noMgScr / r_ci
-            print(f"  E={ev} eV: (SC+Scr)/SC={r_scr:.4f} (CI/Scr={r_ci:.4f}) | Expt={kex:4.0f} | Zhou(+Mg)={kzM:4.0f} | noMg={kzN:4.0f} | noMg/Scr={k_noMgScr:4.0f} ({k_noMgScr/kex*100:.1f}%) | cond_noCI={k_cond_noCI:4.0f} ({k_cond_noCI/kex*100:.1f}%) | Full-L(8e)={full_L['Fe'][ev]:.0f}")
+            dMg = kzM - kzN
+            k_fe_noScr = kzN / r_scr
+            k_tot_noScr = k_fe_noScr + dMg
+            k_fe_cond_noCI = k_fe_noScr / r_ci
+            k_tot_cond_noCI = k_fe_cond_noCI + dMg
+            print(f"  E={ev} eV: (SC+Scr)/SC={r_scr:.4f} (CI/Scr={r_ci:.4f}) | Expt={kex:4.0f} | Zhou(+Mg)={kzM:4.0f} [Fe={kzN:4.0f} +Mg={dMg:3.0f}] | Fe/Scr={k_fe_noScr:4.0f} | Fe/Scr+Mg={k_tot_noScr:4.0f} ({k_tot_noScr/kex*100:.1f}%) | cond_noCI+Mg={k_tot_cond_noCI:4.0f} ({k_tot_cond_noCI/kex*100:.1f}%) | Full-L(8e)={full_L['Fe'][ev]:.0f}")
             if ev == 1750:
-                assert r_scr > 1.15 and kzM - kzN > 750.0 and k_noMgScr / kex < 0.51 and kex / full_L['Fe'][1750] > 1.80
+                assert r_scr > 1.15 and dMg > 750.0 and 0.68 < k_tot_noScr / kex < 0.70 and k_fe_noScr < full_L['Fe'][1750] and kex / full_L['Fe'][1750] > 1.80
         else:
             print(f"  E={ev} eV: (SC+Scr)/SC={r_scr:.4f} (CI/Scr={r_ci:.4f}) [200-520 eV above all Fe16+..Fe19+ edges!]")
             assert r_scr > 1.15
@@ -1731,6 +1748,15 @@ def solve_joint_bcz_nif_kkt(u, k0, k_fe_bg, X_Fe, S_budget, k_max, kR_fe_min):
     primal = simpson(w / (k0 + X_Fe * s * kf), x=u)
     dual = primal + lam_star * (simpson(kf, x=u) - S_budget) + mu_star * (simpson(w / (k_fe_bg + s * kf), x=u) - w_norm / kR_fe_min)
     pd_gap = abs(primal - dual) / primal
+    # Independently assert pointwise KKT interior stationarity & complementary slackness
+    F_chk = w * s * (X_Fe / (k0 + X_Fe * s * kf)**2 + mu_star / (k_fe_bg + s * kf)**2)
+    interior = (kf > 1e-6) & ((kf < k_max * (1.0 - 1e-6)) if k_max is not None else True)
+    assert np.any(interior) and float(np.max(np.abs(F_chk[interior] - lam_star) / lam_star)) < 1e-9
+    at_zero = kf <= 1e-12
+    if np.any(at_zero): assert float(np.max((F_chk[at_zero] - lam_star) / lam_star)) < 1e-9
+    if k_max is not None:
+        at_max = kf >= k_max * (1.0 - 1e-9)
+        if np.any(at_max): assert float(np.max((lam_star - F_chk[at_max]) / lam_star)) < 1e-9
     return kR_bcz, kR_fe, kf, mu_star, pd_gap
 
 

@@ -10,12 +10,14 @@ Reads compact derived CSV tables from ./data/ extracted from opened primary sour
   - data/witz2019_lineages.csv       (Witz et al. 2019 eLife, Fig1_2_3.csv)
   - data/letreut2021_uracil.csv      (Le Treut et al. 2021, 2020GLTFSDL.xlsx)
 
-Reproduces and asserts every analytical theorem, numerical master-equation check,
-filtered AND unfiltered multi-start marginal MLE/AIC/BIC comparison, gentle-trim
-sensitivity check, joint conditional MLE and permutation test (including the exact
-9-condition doubling-time span and Str4 replication-overlap audit), Männik et al.
-(2024) two-lognormal surrogate noise-width sweep and Michaelis-Menten no-go bound,
-and calibrated lineage counterfactual reported in SOLUTION.md and CHANGES.md.
+Reproduces and asserts every analytical theorem, matched-condition numerical
+master-equation noise-signature check (including exact LNA zero-crossings and
+observable-matched comparisons), filtered AND unfiltered multi-start marginal
+MLE/AIC/BIC comparison, gentle-trim sensitivity check, joint conditional MLE
+and permutation test (including the exact 9-condition doubling-time span and
+Str4 replication-overlap audit), Männik et al. (2024) two-lognormal surrogate
+noise-width sweep and Michaelis-Menten no-go bound, and calibrated lineage
+counterfactual reported in SOLUTION.md and CHANGES.md.
 """
 
 import csv
@@ -81,12 +83,12 @@ def lna_deg_moments(sb: float, M: float, rho: float, kappa: float, f: float = 0.
 
 
 def exact_me_moments(sb: float, M: int, rho: float, kappa: float, f: float = 0.5, binom_init: bool = False):
-    """Direct numerical integration (RK2) of exact size-transformed birth-death master equation."""
+    """Direct numerical integration (RK4) of the size-transformed birth-death master equation."""
     m_idx = np.arange(M, dtype=float)
     P = binom.pmf(np.arange(M), M, f) if binom_init else np.eye(1, M, int(round(f * M)))[0]
     u_max = 6.0
     max_rate = kappa + rho * M / sb
-    n_steps = max(700, int(math.ceil(u_max * max_rate * 2.5)))
+    n_steps = max(700, int(math.ceil(u_max * max_rate * 2.0)))
     du = u_max / n_steps
     s_grid = sb + np.linspace(0.0, u_max, n_steps + 1)
     pdf = np.empty(n_steps + 1)
@@ -105,7 +107,9 @@ def exact_me_moments(sb: float, M: int, rho: float, kappa: float, f: float = 0.5
         u = n * du
         k1 = rhs(u, P)
         k2 = rhs(u + 0.5 * du, P + 0.5 * du * k1)
-        P = P + du * k2
+        k3 = rhs(u + 0.5 * du, P + 0.5 * du * k2)
+        k4 = rhs(u + du, P + du * k3)
+        P = P + (du / 6.0) * (k1 + 2.0 * k2 + 2.0 * k3 + k4)
         pdf[n + 1] = kappa * P[-1]
 
     pdf = np.maximum(pdf, 0.0)
@@ -116,15 +120,15 @@ def exact_me_moments(sb: float, M: int, rho: float, kappa: float, f: float = 0.5
 
 
 def eval_exact_me_fz_FZ(sb_norm: np.ndarray, sd_norm: np.ndarray, M: int, rho: float, kappa: float, f: float = 0.5):
-    """Evaluate exact numerical master-equation conditional PDF & CDF at observed (sb, sd) pairs."""
-    sb_grid = np.linspace(float(sb_norm.min()), float(sb_norm.max()), 25)
+    """Evaluate direct numerical (RK4) master-equation conditional PDF & CDF at observed (sb, sd) pairs."""
+    sb_grid = np.linspace(float(sb_norm.min()), float(sb_norm.max()), 60)
     m_idx = np.arange(M, dtype=float)
     P0 = np.zeros(M)
     P0[int(round(f * M))] = 1.0
     u_data = sd_norm - sb_norm
     u_max = float(np.max(u_data)) + 0.05
     max_rate = kappa + rho * M / sb_grid[0]
-    n_steps = max(450, int(math.ceil(u_max * max_rate * 2.4)))
+    n_steps = max(450, int(math.ceil(u_max * max_rate * 2.0)))
     du = u_max / n_steps
     P = np.broadcast_to(P0[:, None], (M, len(sb_grid))).copy()
     step_idx = np.clip((u_data / du).astype(int), 0, n_steps - 1)
@@ -149,7 +153,9 @@ def eval_exact_me_fz_FZ(sb_norm: np.ndarray, sd_norm: np.ndarray, M: int, rho: f
         u = n * du
         k1 = rhs(u, P)
         k2 = rhs(u + 0.5 * du, P + 0.5 * du * k1)
-        P = P + du * k2
+        k3 = rhs(u + 0.5 * du, P + 0.5 * du * k2)
+        k4 = rhs(u + du, P + du * k3)
+        P = P + (du / 6.0) * (k1 + 2.0 * k2 + 2.0 * k3 + k4)
         pdfs[n + 1] = kappa * P[-1]
         cdfs[n + 1] = np.clip(1.0 - np.sum(P, axis=0), 0.0, 1.0)
 
@@ -234,7 +240,7 @@ def filter_joint(sb, sd, si, mu, extra=None):
 # =============================================================================
 def run_block1():
     print("=" * 84)
-    print("BLOCK 1: THEOREM 1 (EXACT SLOPE alpha(rho,f)) & THEOREM 2 (LNA vs EXACT ME)")
+    print("BLOCK 1: THEOREM 1 (EXACT SLOPE alpha(rho,f)) & THEOREM 2 (LNA vs DIRECT ME)")
     print("=" * 84)
     max_diff = 0.0
     for f in [0.0, 0.25, 0.39, 0.5]:
@@ -270,32 +276,113 @@ def run_block1():
     assert abs(a_half_1 + 0.5) < 1e-15 and abs(a_zero_1 + 0.2) < 1e-15
     assert -0.13 < a_m18_hi < a_m18_lo < -0.05
 
-    print("\nTheorem 2 — Closed-form LNA CV2(Sb) vs Exact Numerical Master Equation:")
-    me_slopes = {}
-    for label, M, rho, f, bi in [
-        ("Nieto reset (f=0)", 60, 2.0, 0.0, False),
-        ("Si half (f=0.5)", 120, 1.0, 0.5, False),
-        ("Si binom (f=0.5)", 120, 1.0, 0.5, True),
-        ("Mannik basal+pulse (f=0.39)", 120, 0.25, 0.39, True),
-    ]:
-        kap = (1.0 + rho) * M * (1.0 - f * 2.0 ** (-rho)) / (2.0 - 2.0 ** (-rho))
+    print("\nTheorem 2 — Closed-form LNA CV2(Sb) vs Direct Numerical (RK4) Master Equation (Matched Conditions):")
+    print("  (In every row, kappa = (1+rho)*M*(1 - f*2^(-rho))/(2 - 2^(-rho)) fixes deterministic S_d*(1) = 2.)")
+
+    def kap_norm(M_val: float, rho_val: float, f_val: float) -> float:
+        return (1.0 + rho_val) * M_val * (1.0 - f_val * 2.0 ** (-rho_val)) / (2.0 - 2.0 ** (-rho_val))
+
+    def eval_noise_row(label: str, M_val: int, rho_val: float, f_val: float, bi: bool):
+        kap = kap_norm(M_val, rho_val, f_val)
         sbs = [0.7, 1.0, 1.3]
-        lna_cv = [lna_deg_moments(sb, M, rho, kap, f, bi)[2] for sb in sbs]
-        me_cv = [exact_me_moments(sb, M, rho, kap, f, bi)[2] for sb in sbs]
+        lna_cv = [lna_deg_moments(sb, M_val, rho_val, kap, f_val, bi)[2] for sb in sbs]
+        me_cv = [exact_me_moments(sb, M_val, rho_val, kap, f_val, bi)[2] for sb in sbs]
         max_rel = max(abs(a - b) / b for a, b in zip(lna_cv, me_cv))
         slp_lna = (lna_cv[2] - lna_cv[0]) / 0.6
         slp_me = (me_cv[2] - me_cv[0]) / 0.6
-        me_slopes[label] = slp_me
+        al = alpha_deg_exact(rho_val, f_val)
+        lna_str = "[" + ", ".join(f"{x:.4f}" for x in lna_cv) + "]"
+        me_str = "[" + ", ".join(f"{x:.4f}" for x in me_cv) + "]"
         print(
-            f"  {label:28s} | LNA={[round(x,4) for x in lna_cv]} (slp={slp_lna:+.4f}) "
-            f"| ME={[round(x,4) for x in me_cv]} (slp={slp_me:+.4f}) | maxRelErr={max_rel:.2%}"
+            f"  {label:38s} | kap={kap:6.2f} | a={al:+.3f} "
+            f"| LNA={lna_str} (slp={slp_lna:+.4f}) "
+            f"| ME={me_str} (slp={slp_me:+.4f}) | maxRelErr={max_rel:.2%}"
         )
-        if f >= 0.39:
-            assert max_rel < 0.02, f"LNA accuracy check failed for {label}: {max_rel}"
-    amp_half = me_slopes["Si half (f=0.5)"] / me_slopes["Nieto reset (f=0)"]
-    amp_bin = me_slopes["Si binom (f=0.5)"] / me_slopes["Nieto reset (f=0)"]
-    print(f"  Noise-signature slope amplification (ME): f=0.5 det = {amp_half:.1f}x, f=0.5 binom = {amp_bin:.1f}x")
-    assert amp_half > 25.0 and amp_bin > 35.0
+        return slp_lna, slp_me, max_rel, lna_cv, me_cv
+
+    # 1. Matched (M=60, rho=2.0): changing ONLY f (and birth-noise law)
+    print("\n  [Matched M=60, rho=2.0 — varying ONLY f]")
+    _, slp_60_0, err_60_0, _, _ = eval_noise_row("Reset   (M=60,  rho=2.0, f=0,    det)", 60, 2.0, 0.0, False)
+    _, slp_60_h, err_60_h, _, _ = eval_noise_row("Half    (M=60,  rho=2.0, f=0.5,  det)", 60, 2.0, 0.5, False)
+    _, slp_60_b, err_60_b, _, _ = eval_noise_row("Binom   (M=60,  rho=2.0, f=0.5,  bin)", 60, 2.0, 0.5, True)
+    ratio_60_h = slp_60_h / slp_60_0
+    ratio_60_b = slp_60_b / slp_60_0
+    print(
+        f"    Direct ME slopes: reset={slp_60_0:+.6f} (near zero-crossing), "
+        f"half_det={slp_60_h:+.6f} ({ratio_60_h:+.1f}x), half_binom={slp_60_b:+.6f} ({ratio_60_b:+.1f}x)"
+    )
+    assert err_60_0 < 0.07 and err_60_h < 0.07 and err_60_b < 0.05
+    assert 0.0 < slp_60_0 < 0.0005 and slp_60_h > 0.04 and slp_60_b > 0.048
+    assert abs(ratio_60_h - 143.6) < 1.0 and abs(ratio_60_b - 165.1) < 1.0
+
+    # 2. Matched (M=120, rho=1.0): changing ONLY f (and birth-noise law)
+    print("\n  [Matched M=120, rho=1.0 — varying ONLY f]")
+    _, slp_120_0, err_120_0, _, _ = eval_noise_row("Reset   (M=120, rho=1.0, f=0,    det)", 120, 1.0, 0.0, False)
+    _, slp_120_h, err_120_h, _, _ = eval_noise_row("Half    (M=120, rho=1.0, f=0.5,  det)", 120, 1.0, 0.5, False)
+    _, slp_120_b, err_120_b, _, _ = eval_noise_row("Binom   (M=120, rho=1.0, f=0.5,  bin)", 120, 1.0, 0.5, True)
+    ratio_120_h = slp_120_h / slp_120_0
+    ratio_120_b = slp_120_b / slp_120_0
+    print(
+        f"    Direct ME slopes: reset={slp_120_0:+.6f} (NEGATIVE), "
+        f"half_det={slp_120_h:+.6f} ({ratio_120_h:+.1f}x), half_binom={slp_120_b:+.6f} ({ratio_120_b:+.1f}x)"
+    )
+    assert err_120_0 < 0.02 and err_120_h < 0.02 and err_120_b < 0.02
+    assert slp_120_0 < -0.0005 and slp_120_h > 0.008 and slp_120_b > 0.012
+    assert abs(ratio_120_h + 11.3) < 0.3 and abs(ratio_120_b + 16.7) < 0.3
+
+    # Verify exact closed-form rational LNA local derivatives M * d(CV2)/d(sb)|_{sb=1} at rho=1
+    eps = 1e-6
+    for f_chk, bi_chk, exact_val in [(0.0, False, -72.0 / 625.0), (0.5, False, 1.0), (0.5, True, 1.5)]:
+        kap_c = kap_norm(120.0, 1.0, f_chk)
+        d1_lna = 120.0 * (
+            lna_deg_moments(1.0 + eps, 120.0, 1.0, kap_c, f_chk, bi_chk)[2]
+            - lna_deg_moments(1.0 - eps, 120.0, 1.0, kap_c, f_chk, bi_chk)[2]
+        ) / (2.0 * eps)
+        assert abs(d1_lna - exact_val) < 1e-7, f"Exact rho=1 LNA derivative mismatch: {d1_lna} vs {exact_val}"
+    print("    Exact rho=1 LNA local slopes M*d(CV2)/dsb|_1 verified: -72/625 (-0.1152), +1.0000, +3/2 (+1.5000)")
+
+    # 3. Matched (M=120, rho=0.25): reset vs Mannik basal+pulse (f=0.39, binom)
+    print("\n  [Matched M=120, rho=0.25 — Mannik 2018 basal+pulse regime]")
+    _, slp_m_0, err_m_0, _, _ = eval_noise_row("Reset   (M=120, rho=0.25, f=0,   det)", 120, 0.25, 0.0, False)
+    _, slp_m_b, err_m_b, _, _ = eval_noise_row("Mannik  (M=120, rho=0.25, f=0.39,bin)", 120, 0.25, 0.39, True)
+    assert err_m_0 < 0.002 and err_m_b < 0.002
+    assert slp_m_0 < 0.0 and slp_m_b > 0.0
+
+    # 4. Exact M-independent LNA zero-crossings rho* (explaining sign flip & pole in slope ratio)
+    def lna_sec_slope(rho_val: float, f_val: float, bi: bool) -> float:
+        kap = kap_norm(100.0, rho_val, f_val)
+        return (lna_deg_moments(1.3, 100.0, rho_val, kap, f_val, bi)[2] - lna_deg_moments(0.7, 100.0, rho_val, kap, f_val, bi)[2]) / 0.6
+
+    def lna_loc_slope(rho_val: float, f_val: float, bi: bool) -> float:
+        kap = kap_norm(100.0, rho_val, f_val)
+        return (lna_deg_moments(1.0 + 1e-5, 100.0, rho_val, kap, f_val, bi)[2] - lna_deg_moments(1.0 - 1e-5, 100.0, rho_val, kap, f_val, bi)[2]) / 2e-5
+
+    rho_z0_sec = brentq(lambda r: lna_sec_slope(r, 0.0, False), 0.1, 4.0)
+    rho_z0_loc = brentq(lambda r: lna_loc_slope(r, 0.0, False), 0.1, 4.0)
+    rho_zh_sec = brentq(lambda r: lna_sec_slope(r, 0.5, False), 0.05, 2.0)
+    rho_zh_loc = brentq(lambda r: lna_loc_slope(r, 0.5, False), 0.05, 2.0)
+    for r_test in [1e-3, 0.05, 0.25, 0.5, 1.0, 2.0, 3.0]:
+        assert lna_sec_slope(r_test, 0.5, True) > 0.0 and lna_loc_slope(r_test, 0.5, True) > 0.0
+    print("\n  [LNA zero-crossings rho* of d(CV2)/d(sb) — M-independent within LNA]")
+    print(f"    Reset (f=0, det):       rho*_sec[0.7,1.3] = {rho_z0_sec:.4f} (alpha={alpha_deg_exact(rho_z0_sec,0.0):+.4f}), rho*_loc@1 = {rho_z0_loc:.4f} (alpha={alpha_deg_exact(rho_z0_loc,0.0):+.4f})")
+    print(f"    Half  (f=0.5, det):     rho*_sec[0.7,1.3] = {rho_zh_sec:.4f} (alpha={alpha_deg_exact(rho_zh_sec,0.5):+.4f}), rho*_loc@1 = {rho_zh_loc:.4f} (alpha={alpha_deg_exact(rho_zh_loc,0.5):+.4f})")
+    print("    Binom (f=0.5, binom):   strictly positive for all rho > 0 (no zero-crossing)")
+    assert abs(rho_z0_sec - 1.9843) < 1e-3 and abs(rho_z0_loc - 2.2796) < 1e-3
+    assert abs(rho_zh_sec - 0.3978) < 1e-3 and abs(rho_zh_loc - 0.4565) < 1e-3
+
+    # 5. Matched slow-growth observables: S_d*(1)=2, matched alpha in {-0.35, -0.40, -0.50}, matched CV2(1) ~ 0.030
+    print("\n  [Observable-matched slow-growth regimes: S_d*(1)=2, matched alpha, CV2_LNA(1) ~ 0.030]")
+    for target_alpha, M0, Mh, Mb in [(-0.35, 60, 106, 120), (-0.40, 66, 110, 122), (-0.50, 76, 116, 126)]:
+        r0 = brentq(lambda r: alpha_deg_exact(r, 0.0) - target_alpha, 0.05, 8.0)
+        rh = brentq(lambda r: alpha_deg_exact(r, 0.5) - target_alpha, 0.05, 8.0)
+        print(f"  -- Target alpha = {target_alpha:+.2f} (rho_reset={r0:.3f}, rho_half={rh:.3f}):")
+        _, s0_obs, _, _, _ = eval_noise_row(f"Reset (M={M0:3d}, rho={r0:.3f}, f=0,   det)", M0, r0, 0.0, False)
+        _, sh_obs, err_h_obs, _, _ = eval_noise_row(f"Half  (M={Mh:3d}, rho={rh:.3f}, f=0.5, det)", Mh, rh, 0.5, False)
+        _, sb_obs, err_b_obs, _, _ = eval_noise_row(f"Binom (M={Mb:3d}, rho={rh:.3f}, f=0.5, bin)", Mb, rh, 0.5, True)
+        assert err_h_obs < 0.02 and err_b_obs < 0.02
+        assert sb_obs > sh_obs > s0_obs
+        if target_alpha == -0.35:
+            assert s0_obs < 0.0 and sh_obs > 0.002 and sb_obs > 0.006
 
 
 # =============================================================================
@@ -530,7 +617,7 @@ def run_block2():
 
 
 # =============================================================================
-# BLOCK 3: Exact Joint Conditional Likelihood P(Sd | Sb, si_causal, mu) across
+# BLOCK 3: Joint Conditional Likelihood P(Sd | Sb, si_causal, mu) across
 #          12 Independent Datasets (Si 2019 + Witz 2019 + Le Treut 2021)
 # =============================================================================
 def fit_joint_dataset(sb, sd, si, mu, rng, width=None):
@@ -800,7 +887,7 @@ def run_block3():
     ll_uni_me = float(np.sum(np.log(np.maximum(fZ_me * FR + FZ_me * fR, 1e-300))))
     dLL_me_deg = ll_uni_me - str6_fit["ll_and"]
     p_me_deg = float(chi2.sf(2.0 * dLL_me_deg, df=1))
-    print(f"  Exact Master-Equation audit on Str6 (M={M_int}): LL_Uni_ME={ll_uni_me:.2f} vs LL_AND5={str6_fit['ll_and']:.2f} => dLL_deg_ME={dLL_me_deg:+.2f} (p={p_me_deg:.2e})")
+    print(f"  Direct Master-Equation (RK4) audit on Str6 (M={M_int}): LL_Uni_ME={ll_uni_me:.2f} vs LL_AND5={str6_fit['ll_and']:.2f} => dLL_deg_ME={dLL_me_deg:+.2f} (p={p_me_deg:.2e})")
     assert dLL_me_deg > 18.0 and p_me_deg < 1e-8
     return str6_fit, str6_data
 

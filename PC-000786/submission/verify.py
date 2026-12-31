@@ -1,22 +1,23 @@
 #!/usr/bin/env python3
-"""Self-contained offline verification script for Physics Commons problem PC-000786 (PC-786, Revision 1):
+"""Self-contained offline verification script for Physics Commons problem PC-000786 (PC-786, Revision 2):
 'Solubility and aggregation of proteins in crowded cells'.
 
-Uses Python 3 stdlib + numpy + scipy ONLY, reads exclusively from ./data/, runs deterministically,
-reproduces every quantitative result in SOLUTION.md and CHANGES.md, asserts all core mathematical
-and empirical statements, and exits 0.
+Uses Python 3 stdlib + numpy + scipy ONLY, reads exclusively from ./data/ relative to this file,
+runs deterministically, reproduces every quantitative result in SOLUTION.md and CHANGES.md,
+verifies Theorems 1-4 against exact steady-state ODE integration (Radau) and algebraic residuals,
+asserts all core mathematical and empirical statements, and exits 0.
 """
 import csv
-import os
 import time
+from pathlib import Path
 import numpy as np
 from scipy import stats
 from scipy.integrate import solve_ivp
-from scipy.optimize import brentq
+from scipy.optimize import brentq, minimize_scalar
 
 T0 = time.perf_counter()
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-DATA_DIR = os.path.join(BASE_DIR, "data")
+BASE_DIR = Path(__file__).resolve().parent
+DATA_DIR = BASE_DIR / "data"
 RNG = np.random.default_rng(42)
 
 R_KJ = 8.314462618e-3  # kJ / (mol K)
@@ -44,7 +45,7 @@ def boot_ci(vals, weights, n_boot=1000):
 
 
 def load_csv(rel_path):
-    with open(os.path.join(DATA_DIR, rel_path), newline="", encoding="utf-8") as f:
+    with open(DATA_DIR / rel_path, newline="", encoding="utf-8") as f:
         return list(csv.DictReader(f))
 
 
@@ -157,7 +158,8 @@ for r in cyto_both:
         regimes.append("R3")
     else:
         m0 = ffloat(r["esol_minus_sol"])
-        if np.isnan(m0): m0 = s
+        if np.isnan(m0):
+            m0 = s
         gr = ffloat(r["esol_groe_sol"]); kj = ffloat(r["esol_kje_sol"])
         best = np.nanmax([gr, kj]) if (not np.isnan(gr) or not np.isnan(kj)) else np.nan
         if not np.isnan(best) and (best >= 50.0 or (best - m0) >= 20.0):
@@ -191,7 +193,8 @@ for cname, tag in [("Glucose", "Glucose"), ("LB", "LB")]:
         tot_m = 0.0; m_sup = 0.0; m_sup30 = 0.0; n_sup = 0; sigs = []
         for r in cyto:
             fg = ffloat(r[f"fg_{tag}"]); cp = ffloat(r[f"copies_{tag}"])
-            if np.isnan(fg) or np.isnan(cp) or fg <= 0: continue
+            if np.isnan(fg) or np.isnan(cp) or fg <= 0:
+                continue
             tot_m += fg
             s = ffloat(r["esol_sol"]); y = ffloat(r["esol_yield_uM"])
             if not np.isnan(y) and y > 0 and s < 80.0:
@@ -201,7 +204,8 @@ for cname, tag in [("Glucose", "Glucose"), ("LB", "LB")]:
                 sigs.append(sig)
                 if sig > 1.0:
                     n_sup += 1; m_sup += fg
-                    if s < 30.0: m_sup30 += fg
+                    if s < 30.0:
+                        m_sup30 += fg
         print(f"  {cname:7s} ({vlbl:14s}): c_vivo > c_sat^eSOL Count={n_sup}/{len(cyto)} ({n_sup/len(cyto)*100:.1f}%), "
               f"Mass={m_sup/tot_m*100:.1f}% (Sol<30%: {m_sup30/tot_m*100:.1f}%), median sigma={np.median(sigs):.2f}x")
 
@@ -248,22 +252,23 @@ atp10_j = np.array([max(1.0, ffloat(r["atp10"])) if not np.isnan(ffloat(r["atp10
 f0_j = np.minimum(1.0, 1.0 / np.maximum(sds_j, 1e-6))
 fatp_j = np.minimum(1.0, atp10_j / np.maximum(sds_j, 1e-6))
 
-c_sol_j = (sds_j < 1.5) & (eff_j != "desolubilized")
+c_sol_j = (sds_j < 1.5) & (eff_j != "solubilized") & (eff_j != "desolubilized")
 c_atp_j = (eff_j == "solubilized")
-c_ins_j = (sds_j >= 1.5) & (eff_j != "solubilized")
+c_ins_j = (sds_j >= 1.5) & (eff_j != "solubilized") & (eff_j != "desolubilized")
 c_des_j = (eff_j == "desolubilized")
+assert np.all((c_sol_j.astype(int) + c_atp_j.astype(int) + c_ins_j.astype(int) + c_des_j.astype(int)) == 1)
 
-ci_sol_j = boot_ci((sds_j < 1.5).astype(float), wm_j)
+ci_sol_j = boot_ci(c_sol_j.astype(float), wm_j)
 ci_atp_j = boot_ci(c_atp_j.astype(float), wm_j)
 print(f"\nJurkat abundance-weighted NP40-lysate proxy partition (N={len(jur)}, matched PAXdb ppm={np.sum(wn_j)/1e4:.1f}% of 10^6 ppm):")
 for lbl, msk in [
-    ("NP40-soluble w/o ATP (SDS/NP40<1.5)", c_sol_j),
+    ("NP40-soluble w/o ATP & unaffected", c_sol_j),
     ("ATP-solubilized in lysate (1% FDR)", c_atp_j),
     ("NP40-insoluble & ATP-resistant", c_ins_j),
     ("ATP-desolubilized (polymer-forming)", c_des_j),
 ]:
     print(f"  {lbl:38s}: Count={np.mean(msk)*100:5.2f}% | Mol={np.sum(wn_j[msk])/np.sum(wn_j)*100:5.2f}% | Mass={np.sum(wm_j[msk])/np.sum(wm_j)*100:5.2f}%")
-print(f"  95% CIs (Mass): SDS/NP40<1.5 = [{ci_sol_j[0]*100:.1f}%, {ci_sol_j[1]*100:.1f}%]; "
+print(f"  95% CIs (Mass): NP40-sol unaffected = [{ci_sol_j[0]*100:.1f}%, {ci_sol_j[1]*100:.1f}%]; "
       f"ATP-solubilized = [{ci_atp_j[0]*100:.2f}%, {ci_atp_j[1]*100:.2f}%]")
 print(f"  SDS/NP40 sensitivity (Mass): <1.25={np.sum(wm_j[sds_j<1.25])/np.sum(wm_j)*100:.1f}%, "
       f"<1.50={np.sum(wm_j[sds_j<1.50])/np.sum(wm_j)*100:.1f}%, "
@@ -325,7 +330,6 @@ for grp in ["stabilized ATP binder", "stabilized complex interaction", "solubili
     print(f"  {grp:32s} (N={len(vals):3d}): median pEC50={med:.2f} (EC50={ec_mM:6.3f} mM, IQR=[{10**(-q75)*1e3:.3f}, {10**(-q25)*1e3:.3f}] mM)")
 scale_sep = ec50_meds["solubilized condensate"][0] / ec50_meds["stabilized ATP binder"][0]
 print(f"  --> 2D-TPP thermal-stabilization vs. SPP condensate-solubilization EC50 ratio = {scale_sep:.1f}-fold")
-# Audit chaperone-family proteins inside the 297 stabilized ATP binders:
 chap_prefixes = ("HSP", "HSC", "CCT", "TCP", "DNAJ", "BAG", "STIP", "CLPX", "TRAP", "HYOU", "GRP", "CDC37", "AHSA", "PTGES3", "CHORD")
 fig6_chaps = [r for r in fig6 if r["group"] == "stabilized ATP binder" and r["gene_name"].startswith(chap_prefixes)]
 chap_ecs = sorted((10.0**(-ffloat(r["pEC50"]))*1e3, r["gene_name"]) for r in fig6_chaps)
@@ -530,8 +534,9 @@ def santra_params(T_C):
                 kcb=0.25, ka=4e-5, kg=2e-2, kdam0=0.012, C_tot=45.0,
                 lam_gr=(0.4/DAY)*arr, lam_deg=(0.14/DAY)*arr)
 
-def theorem1_ss(p, C, kgr, kdeg, P_tot=1500.0):
-    ku, kf, kum, kmu, kce, kcb = p["ku"], p["kf"], p["kum"], p["kmu"], p["kce"], p["kcb"]
+def theorem1_ss(p, C, kgr, kdeg, P_tot=1500.0, kce_override=None):
+    ku, kf, kum, kmu, kcb = p["ku"], p["kf"], p["kum"], p["kmu"], p["kcb"]
+    kce = p["kce"] if kce_override is None else kce_override
     D = kce + kum + kf; eta = kce / (kgr + kce); x = kcb * C; g0 = kgr + kmu + kdeg
     M_N = (kum / kf) * (kgr + ku) / (g0 + x)
     U_N = ((kgr + ku) / kf - (eta * x / D) * M_N) / (1.0 + eta * x / D)
@@ -539,6 +544,72 @@ def theorem1_ss(p, C, kgr, kdeg, P_tot=1500.0):
     N = P_tot / (1.0 + U_N + M_N + CU_N)
     B = (ku / (kgr + ku)) * (1.0 + (kgr + kdeg + x) / kmu)
     return N, U_N*N, M_N*N, CU_N*N, B
+
+def occ_phi(p, C, kce, f_ox, P_h=1500.0, C_tot=45.0):
+    """Exact fractional chaperone occupancy Phi(k_ce; C) = (CU + CU_ox) / C_tot from Eqs. (15), (17), (28a-b)."""
+    kgr, kdeg = p["kgr0"], p["kdeg0"]
+    ku, kf, kum, kmu, kcb = p["ku"], p["kf"], p["kum"], p["kmu"], p["kcb"]
+    P_ox = f_ox * C_tot
+    x = kcb * C; g0 = kgr + kmu + kdeg; S = kum + kf
+    kappa = ((kgr + ku) / kf) * (1.0 + kum / (g0 + x))
+    c_inv = (kgr + kce + (kce * x) / (kce + S)) / (kappa * x)
+    CU = P_h / (1.0 + (kgr + kce) / x + c_inv)
+    CU_ox = (x / (kgr + kce + x)) * P_ox
+    return (CU + CU_ox) / C_tot, CU, CU_ox
+
+def verify_unmodified_santra_ode(p, kce_eff, f_ox, P_h=1500.0, C_tot=45.0, t_days=35.0):
+    """Verify exact conservation-law steady state directly against the unmodified 7-state Santra
+    pre-aggregation ODE (Eqs. [S9]-[S18], A = A_ox = 0, k_{f,ox} = 0):
+      (1) algebraic steady-state residual max|dy/dt| at exact conservation-law state y*, AND
+      (2) direct Radau time-integration starting from pure native protein [P_all, 0, ..., 0].
+    """
+    C_alg = brentq(lambda c: c / C_tot + occ_phi(p, c, kce_eff, f_ox, P_h, C_tot)[0] - 1.0,
+                   1e-14, C_tot, xtol=1e-15, rtol=1e-15)
+    P_ox = f_ox * C_tot
+    P_all = P_h + P_ox
+    kgr, kdeg = p["kgr0"], p["kdeg0"]
+    ku, kf, kum, kmu, kcb = p["ku"], p["kf"], p["kum"], p["kmu"], p["kcb"]
+    D = kce_eff + kum + kf; Dox = kce_eff + kum
+    eta = kce_eff / (kgr + kce_eff); x = kcb * C_alg; g0 = kgr + kmu + kdeg
+    M_N = (kum / kf) * (kgr + ku) / (g0 + x)
+    U_N = ((kgr + ku) / kf - (eta * x / D) * M_N) / (1.0 + eta * x / D)
+    CU_N = (x / (kgr + kce_eff)) * (U_N + M_N)
+    N_s = P_h / (1.0 + U_N + M_N + CU_N)
+    U_s, M_s, CU_s = U_N * N_s, M_N * N_s, CU_N * N_s
+    CUox_s = (x / (kgr + kce_eff + x)) * P_ox
+    Mox_s = ((kce_eff * kum / Dox) * CUox_s + kum * (P_ox - CUox_s)) / (kgr + kmu + kdeg + x + kum)
+    Uox_s = P_ox - CUox_s - Mox_s
+    kdam_s = (kgr * P_ox + kdeg * (Uox_s + Mox_s)) / U_s if P_ox > 0.0 else 0.0
+
+    def rhs(t, y):
+        N, U, M, CU, Uox, Mox, CUox = y
+        C = C_tot - CU - CUox
+        return np.array([
+            kf * U + kce_eff * (kf / D) * CU - (kgr + ku) * N,
+            kgr * P_all + kce_eff * (kce_eff / D) * CU + kmu * M + ku * N + kdeg * (M + Mox + Uox)
+            - kdam_s * U - (kf + kum + kgr + kcb * C) * U,
+            kce_eff * (kum / D) * CU + kum * U - (kgr + kmu + kdeg + kcb * C) * M,
+            kcb * C * (U + M) - (kgr + kce_eff) * CU,
+            kdam_s * U + kce_eff * (kce_eff / Dox) * CUox + kmu * Mox - (kum + kgr + kdeg + kcb * C) * Uox,
+            kce_eff * (kum / Dox) * CUox + kum * Uox - (kmu + kgr + kdeg + kcb * C) * Mox,
+            kcb * C * (Uox + Mox) - (kgr + kce_eff) * CUox,
+        ])
+
+    y_exact = np.array([N_s, U_s, M_s, CU_s, Uox_s, Mox_s, CUox_s])
+    alg_res = float(np.max(np.abs(rhs(0.0, y_exact))))
+    y0 = [P_all, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+    sol = solve_ivp(rhs, [0.0, t_days * DAY], y0, method="Radau", rtol=1e-9, atol=1e-11)
+    assert sol.success
+    ye = sol.y[:, -1]
+    C_ode = float(C_tot - ye[3] - ye[6])
+    Pox_ode = float(ye[4] + ye[5] + ye[6])
+    ode_res = float(np.max(np.abs(rhs(0.0, ye))))
+    return dict(
+        C_alg=float(C_alg), C_ode=C_ode, rel_err_C=abs(C_ode - C_alg) / C_alg,
+        N=float(ye[0]), U=float(ye[1]), M=float(ye[2]), CU=float(ye[3]),
+        CUox=float(ye[6]), f_ox_ode=Pox_ode / C_tot,
+        alg_res=alg_res, ode_res=ode_res, kdam_s=float(kdam_s),
+    )
 
 print("Theorem 1 exact pre-aggregation ODE verification:")
 max_err_all = 0.0
@@ -561,7 +632,7 @@ for T_C in [20.0, 25.0, 28.0, 30.0]:
     print(f"  T={T_C:4.1f}C: CU_th={CU_th:5.2f}uM (ODE={CU_o:5.2f}), C_free={C_th:5.2f}uM, M*={M_th:.4f}uM, B={B_th:8.1f}x, rel_err={err:.2e}")
 assert max_err_all < 1e-12
 
-# Theorem 2 Langmuir damaged-client titration & undamaged thermal saturation
+# Theorem 2 Langmuir damaged-client titration & EXACT finite-C thermal depletion vs C->inf demand ceiling
 p20_ox = santra_params(20.0)
 C20_free = brentq(lambda C: C + theorem1_ss(p20_ox, C, p20_ox["kgr0"], p20_ox["kdeg0"])[3] - p20_ox["C_tot"], 1e-12, p20_ox["C_tot"])
 CU20_th = theorem1_ss(p20_ox, C20_free, p20_ox["kgr0"], p20_ox["kdeg0"])[3]
@@ -570,15 +641,32 @@ occ_ox20 = C20_free / (K_ox20 + C20_free)
 occ_h20 = CU20_th / 1500.0
 print(f"\nTheorem 2 Langmuir damaged-client titration (20C): K_ox={K_ox20:.2f}uM, occ_ox={occ_ox20*100:.1f}% vs healthy={occ_h20*100:.2f}% ({occ_ox20/occ_h20:.0f}-fold amplification)")
 
-def rho_healthy(T_C):
+def rho_healthy_ceil(T_C):
     p = santra_params(T_C)
     return ((p["kgr0"] + p["ku"]) / p["kce"]) * (1.0 + (p["kum"] + p["kce"]) / p["kf"]) * 1500.0 / p["C_tot"]
-T_c0 = brentq(lambda T: rho_healthy(T) - 1.0, 20.0, 44.5)
-print(f"  Undamaged thermal chaperone-saturation temperature (rho_healthy=1): T_c0 = {T_c0:.2f} C")
-assert 38.8 < T_c0 < 39.2
 
-# Theorem 2 Saddle-node bistability parameterized cleanly by dimensionless ATP saturation alpha_ATP = [ATP]/(K_M + [ATP])
-def eval_bistab_F(Cs, nu, alpha_atp=1.0, c_sat=0.05, K_A=5.0):
+T_c0_ceil = brentq(lambda T: rho_healthy_ceil(T) - 1.0, 20.0, 44.5)
+res_Tc0_ceil = verify_unmodified_santra_ode(santra_params(T_c0_ceil), santra_params(T_c0_ceil)["kce"], 0.0, 1500.0, 45.0, t_days=15.0)
+print(f"  Undamaged thermal demand-ceiling indicator (rho_healthy^ceil=1): T_c0^ceil = {T_c0_ceil:.2f} C")
+print(f"    --> Non-exhaustion at rho_ceil=1: exact ODE still leaves C_free = {res_Tc0_ceil['C_ode']:.2f} uM ({res_Tc0_ceil['C_ode']/45*100:.2f}% of 45 uM free!), N={res_Tc0_ceil['N']:.2f} uM, M*={res_Tc0_ceil['M']:.3f} uM")
+assert 38.95 < T_c0_ceil < 39.06 and 9.55 < res_Tc0_ceil["C_ode"] < 9.68 and res_Tc0_ceil["rel_err_C"] < 1e-11
+
+print("  Exact conservation-law thermal depletion temperatures T_c(eps) at saturating ATP (f_ox=0), ODE-verified:")
+T_c_exact = {}
+for eps in [0.10, 0.05, 0.01]:
+    T_e = brentq(lambda T: occ_phi(santra_params(T), eps * 45.0, santra_params(T)["kce"], 0.0, 1500.0, 45.0)[0] - (1.0 - eps), 20.0, 44.8)
+    pT = santra_params(T_e)
+    ode_T = verify_unmodified_santra_ode(pT, pT["kce"], 0.0, 1500.0, 45.0, t_days=10.0)
+    rho_T = rho_healthy_ceil(T_e)
+    err_e = abs(ode_T["C_ode"] / 45.0 - eps) / eps
+    T_c_exact[eps] = (T_e, rho_T, ode_T["M"])
+    print(f"    eps={eps*100:4.1f}% (C_free={eps*45:4.2f} uM): T_c={T_e:.2f} C | rho_ceil={rho_T:5.3f} | "
+          f"ODE C_free={ode_T['C_ode']:.4f} uM (rel_err={err_e:.2e}, max|dy/dt|={ode_T['ode_res']:.1e}), M*={ode_T['M']:.3f} uM")
+    assert err_e < 1e-10 and ode_T["alg_res"] < 1e-11 and ode_T["ode_res"] < 1e-11
+assert 39.70 < T_c_exact[0.10][0] < 39.80 and 40.44 < T_c_exact[0.05][0] < 40.54 and 43.07 < T_c_exact[0.01][0] < 43.17
+
+# Theorem 2 Saddle-node bistability (exact c_A mass-balance + c_A->0 approximation + 5-state ODE check)
+def eval_bistab_F(Cs, nu, alpha_atp=1.0, c_sat=0.05, K_A=5.0, include_cA=True):
     p = santra_params(20.0)
     kgr = p["kgr0"] * 0.1; kcl = kgr; kdeg = p["kdeg0"] * np.exp(-0.14 * 6.0)
     ku, kf, kum, kmu, kcb = p["ku"], p["kf"], p["kum"], p["kmu"], p["kcb"]
@@ -591,8 +679,16 @@ def eval_bistab_F(Cs, nu, alpha_atp=1.0, c_sat=0.05, K_A=5.0):
         U_N = ((kgr + ku) / kf - (eta * x / D) * M_N) / (1.0 + eta * x / D)
         CU_N = (x / (kgr + kce)) * (U_N + M_N)
         N_s = 1500.0 / (1.0 + U_N + M_N + CU_N)
-        if M_N * N_s <= M_pin:
+        M_s = M_N * N_s
+        if M_s <= M_pin:
             CU, A = CU_N * N_s, 0.0
+        elif include_cA:
+            dN_dA = kcl / ((kum / kf) * (kgr + ku))
+            dU_dA = ((kgr + ku) / kf / (1.0 + eta * x / D)) * dN_dA
+            dCU_dA = (x / (kgr + kce)) * dU_dA
+            c_A = dN_dA + dU_dA + dCU_dA
+            A = 1500.0 * (1.0 - M_pin / M_s) / (1.0 + c_A)
+            CU = CU_N * (M_pin / M_N) + dCU_dA * A
         else:
             N = M_pin / M_N
             CU = CU_N * N
@@ -601,37 +697,109 @@ def eval_bistab_F(Cs, nu, alpha_atp=1.0, c_sat=0.05, K_A=5.0):
         As[idx_c] = A
     return Fs, As
 
-def bistability_roots(nu, alpha_atp=1.0, c_sat=0.05, K_A=5.0):
+def eval_bistab_F_scalar(C, nu, alpha_atp=1.0, c_sat=0.05, K_A=5.0, include_cA=True):
+    p = santra_params(20.0)
+    kgr = p["kgr0"] * 0.1; kcl = kgr; kdeg = p["kdeg0"] * np.exp(-0.14 * 6.0)
+    ku, kf, kum, kmu, kcb = p["ku"], p["kf"], p["kum"], p["kmu"], p["kcb"]
+    kce = p["kce"] * alpha_atp; D = kce + kum + kf; eta = kce / (kgr + kce)
+    M_pin = c_sat + kcl / p["kg"]
+    x = kcb * C; g0 = kgr + kmu + kdeg
+    M_N = (kum / kf) * (kgr + ku) / (g0 + x)
+    U_N = ((kgr + ku) / kf - (eta * x / D) * M_N) / (1.0 + eta * x / D)
+    CU_N = (x / (kgr + kce)) * (U_N + M_N)
+    N_s = 1500.0 / (1.0 + U_N + M_N + CU_N)
+    M_s = M_N * N_s
+    if M_s <= M_pin:
+        CU, A = CU_N * N_s, 0.0
+    elif include_cA:
+        dN_dA = kcl / ((kum / kf) * (kgr + ku))
+        dU_dA = ((kgr + ku) / kf / (1.0 + eta * x / D)) * dN_dA
+        dCU_dA = (x / (kgr + kce)) * dU_dA
+        c_A = dN_dA + dU_dA + dCU_dA
+        A = 1500.0 * (1.0 - M_pin / M_s) / (1.0 + c_A)
+        CU = CU_N * (M_pin / M_N) + dCU_dA * A
+    else:
+        N = M_pin / M_N
+        CU = CU_N * N
+        A = max(0.0, 1500.0 - (N + U_N*N + M_pin + CU))
+    return float(C + CU + nu * A * (C / (K_A + C)) - p["C_tot"]), float(A)
+
+def bistability_roots(nu, alpha_atp=1.0, c_sat=0.05, K_A=5.0, include_cA=True):
     Cs = np.geomspace(1e-3, 45.0, 4000)
-    Fs, As = eval_bistab_F(Cs, nu, alpha_atp, c_sat, K_A)
+    Fs, _ = eval_bistab_F(Cs, nu, alpha_atp, c_sat, K_A, include_cA=include_cA)
     roots = []
     for k in range(len(Cs) - 1):
         if Fs[k] * Fs[k+1] <= 0:
-            Cr = float(Cs[k] - Fs[k]*(Cs[k+1]-Cs[k])/(Fs[k+1]-Fs[k]))
-            Ar = float(As[k] + (As[k+1]-As[k])*(Cr-Cs[k])/(Cs[k+1]-Cs[k]))
+            Cr = float(brentq(lambda c: eval_bistab_F_scalar(c, nu, alpha_atp, c_sat, K_A, include_cA)[0],
+                              Cs[k], Cs[k+1], xtol=1e-14, rtol=1e-14))
+            _, Ar = eval_bistab_F_scalar(Cr, nu, alpha_atp, c_sat, K_A, include_cA)
             roots.append((Cr, Ar/1500.0*100.0, "STABLE" if Fs[k+1] > Fs[k] else "UNSTABLE"))
     return roots
 
-r_nu0 = bistability_roots(nu=0.06, alpha_atp=0.95)
-r_nu_hi = bistability_roots(nu=0.10, alpha_atp=1.00)
-r_atp_lo = bistability_roots(nu=0.06, alpha_atp=0.40)
+r_nu0 = bistability_roots(nu=0.06, alpha_atp=0.95, include_cA=True)
+r_nu_hi = bistability_roots(nu=0.10, alpha_atp=1.00, include_cA=True)
+r_atp_lo = bistability_roots(nu=0.06, alpha_atp=0.40, include_cA=True)
 p20_b = santra_params(20.0)
 kgr_b = p20_b["kgr0"]*0.1; kdeg_b = p20_b["kdeg0"]*np.exp(-0.14*6.0)
 M_pin_b = 0.05 + kgr_b / p20_b["kg"]
 C_pin_b = ((p20_b["kum"]/p20_b["kf"])*(kgr_b + p20_b["ku"])/M_pin_b * 1500.0 - (kgr_b + p20_b["kmu"] + kdeg_b)) / p20_b["kcb"]
 Lam_b = ((kgr_b + p20_b["ku"])/p20_b["kce"])*(1.0 + (p20_b["kum"]+p20_b["kce"])/p20_b["kf"])*1500.0
 nu_crit_onset = (5.0 + C_pin_b)/1500.0 * (1.0 + Lam_b/C_pin_b)
-Cs_chk = np.linspace(0.1, C_pin_b, 800)
-nu_bistab_exact = brentq(lambda nv: float(np.max(eval_bistab_F(Cs_chk, nv, alpha_atp=1.0)[0])), 0.02, 0.20)
-print(f"  Sequestration bistability (day-6 post-reproductive, c_sat=0.05uM, K_A=5uM, C_pin={C_pin_b:.2f}uM):")
-print(f"    Analytical slope-reversal onset nu_crit={nu_crit_onset:.4f}, exact saddle-node threshold nu_bistab={nu_bistab_exact:.4f}")
-print(f"    nu=0.06, alpha_ATP=0.95 ([ATP]=19*K_M)  : {len(r_nu0)} fixed pt  -> {[(round(x[0],2), round(x[1],1), x[2]) for x in r_nu0]}")
-print(f"    nu=0.10, alpha_ATP=1.00 (saturating ATP): {len(r_nu_hi)} fixed pts -> {[(round(x[0],2), round(x[1],1), x[2]) for x in r_nu_hi]}")
-print(f"    nu=0.06, alpha_ATP=0.40 ([ATP]=0.67*K_M): {len(r_atp_lo)} fixed pts -> {[(round(x[0],2), round(x[1],1), x[2]) for x in r_atp_lo]}")
-assert len(r_nu0) == 1 and len(r_nu_hi) == 3 and len(r_atp_lo) == 3 and 0.06 < nu_bistab_exact < 0.08
 
-# Theorem 3 EXACT 3-REGIME VERIFICATION (Point 3 fix: A=0 vs buffered A_buf > 0 vs macroscopic A_macro)
-print("\nTheorem 3 Exact Three-Regime ODE Verification (fixing A=0 vs. buffered A_buf>0 when k_a>0):")
+def _max_F_inner(nv, include_cA):
+    res = minimize_scalar(lambda c: -eval_bistab_F_scalar(c, nv, alpha_atp=1.0, include_cA=include_cA)[0],
+                          bounds=(0.05, C_pin_b), method="bounded", options={"xatol": 1e-12})
+    return -float(res.fun)
+
+nu_bistab_exact = brentq(lambda nv: _max_F_inner(nv, True), 0.02, 0.20, xtol=1e-12)
+nu_bistab_cA0 = brentq(lambda nv: _max_F_inner(nv, False), 0.02, 0.20, xtol=1e-12)
+
+# Direct mass-conserving 5-state ODE confirmation of bistability at nu=0.06, alpha_ATP=0.40
+def run_bistab_ode(A0, nu=0.06, alpha_atp=0.40, c_sat=0.05, K_A=5.0):
+    p = santra_params(20.0)
+    kgr = p["kgr0"]*0.1; kcl = kgr; kdeg = p["kdeg0"]*np.exp(-0.14*6.0)
+    ku, kf, kum, kmu, kcb, kg = p["ku"], p["kf"], p["kum"], p["kmu"], p["kcb"], p["kg"]
+    kce = p["kce"]*alpha_atp; D = kce + kum + kf; C_tot = 45.0; P_tot = 1500.0
+    def rhs_b(t, y):
+        N, U, M, CU, A = y
+        Rav = max(0.0, C_tot - CU); b = K_A + nu * A - Rav
+        C = 0.5 * (-b + np.sqrt(b*b + 4.0 * K_A * Rav))
+        Jagg = kg * (M - c_sat) * A
+        if A <= 0.0 and Jagg < 0.0:
+            Jagg = 0.0
+        return [
+            kf*U + kce*(kf/D)*CU - (kgr + ku)*N,
+            kgr*P_tot + kce*(kce/D)*CU + kmu*M + ku*N + kdeg*M - (kf + kum + kgr + kcb*C)*U,
+            kce*(kum/D)*CU + kum*U - (kgr + kmu + kdeg + kcb*C)*M - Jagg,
+            kcb*C*(U + M) - (kgr + kce)*CU,
+            Jagg - kcl*A,
+        ]
+    y0 = [P_tot - A0, 0.0, 0.0, 0.0, A0]  # Exact mass conservation sum(y0) == P_tot
+    sol = solve_ivp(rhs_b, [0, 500*DAY], y0, method="Radau", rtol=1e-11, atol=1e-13)
+    assert sol.success
+    ye = sol.y[:, -1]
+    assert abs(float(np.sum(ye)) - P_tot) < 1e-9
+    res_b = max(abs(v) for v in rhs_b(0.0, ye))
+    assert res_b < 1e-12
+    N, U, M, CU, A = ye
+    Rav = max(0.0, C_tot - CU); b = K_A + nu * A - Rav
+    C = 0.5 * (-b + np.sqrt(b*b + 4.0 * K_A * Rav))
+    return float(C), float(A / P_tot * 100.0), float(res_b)
+
+C_lo_seed, A_lo_seed, res_lo_seed = run_bistab_ode(50.0)   # below separatrix (824.5 uM)
+C_hi_seed, A_hi_seed, res_hi_seed = run_bistab_ode(900.0)  # above separatrix (824.5 uM)
+print(f"\n  Sequestration bistability (day-6 post-reproductive, c_sat=0.05uM, K_A=5uM, C_pin={C_pin_b:.2f}uM):")
+print(f"    Analytical slope-reversal onset nu_crit={nu_crit_onset:.4f}, saddle-node threshold nu_bistab={nu_bistab_exact:.4f} (c_A->0 approx: {nu_bistab_cA0:.4f})")
+print(f"    nu=0.06, alpha_ATP=0.95 ([ATP]=19*K_M)  : {len(r_nu0)} fixed pt  -> {[(round(x[0],2), round(x[1],2), x[2]) for x in r_nu0]}")
+print(f"    nu=0.10, alpha_ATP=1.00 (saturating ATP): {len(r_nu_hi)} fixed pts -> {[(round(x[0],2), round(x[1],2), x[2]) for x in r_nu_hi]}")
+print(f"    nu=0.06, alpha_ATP=0.40 ([ATP]=0.67*K_M): {len(r_atp_lo)} fixed pts -> {[(round(x[0],2), round(x[1],2), x[2]) for x in r_atp_lo]}")
+print(f"    Mass-conserving 5-state ODE hysteresis (nu=0.06, alpha=0.40; separatrix A=824.5uM):")
+print(f"      A0=50uM -> C={C_lo_seed:.2f}uM, A={max(0.0,A_lo_seed):.2f}% (max|dy/dt|={res_lo_seed:.1e}) | A0=900uM -> C={C_hi_seed:.2f}uM, A={A_hi_seed:.2f}% (max|dy/dt|={res_hi_seed:.1e})")
+assert len(r_nu0) == 1 and len(r_nu_hi) == 3 and len(r_atp_lo) == 3 and 0.06 < nu_bistab_exact < 0.07
+assert abs(C_lo_seed - r_atp_lo[2][0]) < 1e-6 and abs(C_hi_seed - r_atp_lo[0][0]) < 1e-6 and abs(A_hi_seed - r_atp_lo[0][1]) < 1e-5
+
+# Theorem 3 EXACT 3-REGIME VERIFICATION (A=0 vs buffered A_buf > 0 vs macroscopic A_macro)
+print("\nTheorem 3 Exact Three-Regime ODE Verification (A=0 vs. buffered A_buf>0 when k_a>0):")
 p3 = santra_params(20.0)
 kgr3, kdeg3 = p3["kgr0"], p3["kdeg0"]
 ku3, kf3, kum3, kmu3, kce3, kcb3, ka3, kg3 = p3["ku"], p3["kf"], p3["kum"], p3["kmu"], p3["kce"], p3["kcb"], p3["ka"], p3["kg"]
@@ -661,11 +829,11 @@ def solve_thm3_ode(P_tot, c_sat, kcl_val, ka_val, A0=1e-4, t_days=300.0):
         dA = Jagg - kcl_val * A
         return [dN, dU, dM, dCU, dA]
     M_init = P_tot / c_M3
-    sol = solve_ivp(rhs3, [0, t_days*DAY], [P_tot*0.99, 0.0, M_init, 0.0, A0], method="Radau", rtol=1e-11, atol=1e-14)
+    sol = solve_ivp(rhs3, [0, t_days*DAY], [P_tot - M_init - A0, 0.0, M_init, 0.0, A0], method="Radau", rtol=1e-11, atol=1e-14)
+    assert sol.success and abs(float(np.sum(sol.y[:, -1])) - P_tot) < 1e-8
     return sol.y[:, -1]
 
 c_sat_3 = 0.05  # uM
-# Case A: Active disaggregation clearance kcl = 2e-3 s^-1 (kcl/kg = 0.10 uM -> wide Regime II: 0.05 < M* < 0.15 uM)
 kcl_act = 2.0e-3
 M_pin_act = c_sat_3 + kcl_act / kg3
 cA_act = exact_c_A(kcl_act)
@@ -703,7 +871,6 @@ for lbl, M_star, ka_v, reg in thm3_checks:
         assert rel < 1e-5
         print(f"    {lbl:30s} | R={R_val:5.3f} | A_ODE={A_s:9.3f} vs A_macro={A_mac:9.3f} uM ({A_s/P_val*100:5.2f}% mass, rel_err={rel:.2e})")
 
-# Case B: Growth-only clearance kcl = kgr (kcl/kg = 0.000666 uM -> narrow Regime II: 0.0500 < M* < 0.050666 uM)
 M_pin_gr = c_sat_3 + kgr3 / kg3
 cA_gr = exact_c_A(kgr3)
 M_mid_gr = c_sat_3 + 0.5 * (kgr3 / kg3)
@@ -730,17 +897,14 @@ assert len(exp37) == 17
 mu_exp = np.array([ffloat(r["mu_h"]) for r in exp37])
 P_lt30 = np.array([ffloat(r["P_lt30_uM"]) for r in exp37])
 P_lt70 = np.array([ffloat(r["P_lt30_uM"]) + ffloat(r["P_30_70_uM"]) for r in exp37])
-P_tot_c = np.array([ffloat(r["P_lt30_uM"]) + ffloat(r["P_30_70_uM"]) + ffloat(r["P_ge70_uM"]) for r in exp37])
 J_non = (mu_exp / 3600.0) * P_lt70
 J_agg = (mu_exp / 3600.0) * P_lt30
-J_tot = (mu_exp / 3600.0) * P_tot_c
 
 r42 = c22_map["42°C glucose"]
 rst = c22_map["Stationary phase 1 day"]
 mu42 = ffloat(r42["mu_h"])
 J42_non = (mu42 / 3600.0) * (ffloat(r42["P_lt30_uM"]) + ffloat(r42["P_30_70_uM"]))
 J42_agg = (mu42 / 3600.0) * ffloat(r42["P_lt30_uM"])
-J42_tot = (mu42 / 3600.0) * (ffloat(r42["P_lt30_uM"]) + ffloat(r42["P_30_70_uM"]) + ffloat(r42["P_ge70_uM"]))
 
 r_mu_Jnon = float(np.corrcoef(mu_exp, J_non)[0, 1])
 r_mu_Jagg = float(np.corrcoef(mu_exp, J_agg)[0, 1])
@@ -772,21 +936,17 @@ for name, col, Jc, Jc42 in [
     print(f"  {name:12s} | mu-only: R2={reg_mu.rvalue**2:.3f} (p={reg_mu.pvalue:.2e}), 42C pred={pred42_mu:5.2f} vs obs={obs42:5.2f}uM (ratio={rat_mu:.2f}x)")
     print(f"  {'':12s} | J_clnt : R2={reg_J.rvalue**2:.3f} (p={reg_J.pvalue:.2e}), slope={reg_J.slope:5.1f}s, 42C pred={pred42_J:5.2f} (ratio={rat_J:.2f}x) | Stat1d={obs_st:5.2f}uM")
 
-# Assert Reviewer Point 2 baseline audit: mu-only gives ~2.05x for DnaK and ~2.12x for GroEL14, nearly identical to J_client!
 assert abs(mu_ratios_42["DnaK"][2] - 2.05) < 0.02
 assert abs(mu_ratios_42["GroEL14"][2] - 2.12) < 0.02
 assert abs(mu_ratios_42["DnaK"][2] - J_ratios_42["DnaK"][2]) / mu_ratios_42["DnaK"][2] < 0.02
 assert abs(mu_ratios_42["GroEL14"][2] - J_ratios_42["GroEL14"][2]) / mu_ratios_42["GroEL14"][2] < 0.025
 assert mu_ratios_42["TF"][2] < 0.95
-print("  --> Diagnostic conclusion: Because r(mu, J_client) > 0.994, growth rate alone gives virtually identical 42C ratios")
-print(f"      (DnaK {mu_ratios_42['DnaK'][2]:.2f}x vs {J_ratios_42['DnaK'][2]:.2f}x; GroEL14 {mu_ratios_42['GroEL14'][2]:.2f}x vs {J_ratios_42['GroEL14'][2]:.2f}x; TF {mu_ratios_42['TF'][2]:.2f}x),")
-print("      and sigma32 heat-shock regulon induction spans 1.99x (GrpE) to 3.25x (ClpB6); empirical validation claim withdrawn.")
 
 # =============================================================================
-# SECTION 7: ILLUSTRATIVE 10-DECILE CASCADE AUDIT & RE-DERIVED THEOREM 4
+# SECTION 7: ILLUSTRATIVE 10-DECILE CASCADE AUDIT & EXACT THEOREM 4 ODE VERIFICATION
 # =============================================================================
 print("\n" + "=" * 78)
-print("SECTION 7: ILLUSTRATIVE 10-DECILE CASCADE (MISMATCH AUDIT) & THEOREM 4 RE-DERIVATION")
+print("SECTION 7: ILLUSTRATIVE 10-DECILE CASCADE AUDIT & EXACT CONSERVATION-LAW THEOREM 4")
 print("=" * 78)
 
 P_indiv = 1500.0 * (T_vec / np.sum(T_vec))
@@ -856,7 +1016,6 @@ tot_jump_6_12 = tot12 / tot6
 d10_jump_6_12 = d10_12 / d10_6
 tot_jump_12_17 = tot17 / tot12
 domino_amp = d9_24_5 / d9_24_0
-# Estimate empirical day-6 basal pellet fraction from sd01 day-12 pellet (5.98%) / emp_d12_d06 (1.60x):
 basal_pellet_d6 = float(np.sum(P_vec)) / emp_d12_d06
 compressed_ratio = (basal_pellet_d6 + (tot12 - tot6)) / basal_pellet_d6
 print("\nIllustrative 10-decile Santra-rate ODE cascade vs. Vecchi et al. empirical C. elegans data:")
@@ -868,72 +1027,272 @@ print(f"    adding {basal_pellet_d6:.2f}% basal pellet to the model's +{tot12-to
 print(f"  Mechanistic sequestration illustration (Day 24): nu=0.00 Dec9={d9_24_0:.3f}% vs nu=0.05 Dec9={d9_24_5:.3f}% ({domino_amp:.2f}x inter-species domino boost)")
 assert 85.0 < tot_jump_6_12 < 95.0 and 1.55 < emp_d12_d06 < 1.65 and domino_amp > 1.45
 
-# Theorem 4 EXACT RE-DERIVATION from Eq. (16):
-# rho_C(T, [ATP], t) = rho_dep^inf * (1 + K_M / [ATP]) + rho_ind + f_ox = 1
-# => [ATP]_c^active = K_M * rho_dep^inf / (1 - rho_C^inf - f_ox), where rho_C^inf = rho_dep^inf + rho_ind.
-print("\nTheorem 4 Exact Re-Derivation from Eq. (16): [ATP]_c^active(T, t; K_M) = K_M * rho_dep^inf / (1 - rho_C^inf - f_ox)")
+# =============================================================================
+# THEOREM 4: EXACT CONSERVATION-LAW FREE-CHAPERONE DEPLETION & FULL 7-STATE ODE VERIFICATION
+# =============================================================================
+print("\n" + "-" * 78)
+print("THEOREM 4: EXACT CONSERVATION-LAW FREE-CHAPERONE DEPLETION vs. C->INF DEMAND CEILING")
+print("           (Verified against exact algebraic fixed-point residuals AND Radau 7-state ODE)")
+print("-" * 78)
 
-def santra_rho_split(T_C, N_star=1500.0):
+def santra_rho_split(T_C, P_h=1500.0, C_tot=45.0):
     p = santra_params(T_C)
-    rho_dep = ((p["kgr0"] + p["ku"]) / p["kce"]) * (1.0 + p["kum"] / p["kf"]) * N_star / p["C_tot"]
-    rho_ind = ((p["kgr0"] + p["ku"]) / p["kf"]) * N_star / p["C_tot"]
+    rho_dep = ((p["kgr0"] + p["ku"]) / p["kce"]) * (1.0 + p["kum"] / p["kf"]) * P_h / C_tot
+    rho_ind = ((p["kgr0"] + p["ku"]) / p["kf"]) * P_h / C_tot
     return rho_dep, rho_ind, rho_dep + rho_ind, p["kce"] / p["kum"]
 
+def exact_gamma_at_eps(p, f_ox, eps, P_h=1500.0, C_tot=45.0):
+    """Solve Phi(k_ce*; eps*C_tot) = 1 - eps exactly from finite-C conservation law Eqs. (28a-30)."""
+    C_star = eps * C_tot
+    target = 1.0 - eps
+    phi_max = occ_phi(p, C_star, p["kce"], f_ox, P_h, C_tot)[0]
+    phi_0 = occ_phi(p, C_star, 0.0, f_ox, P_h, C_tot)[0]
+    if phi_max >= target:
+        return np.inf, np.nan
+    if phi_0 <= target:
+        return 0.0, 0.0
+    kce_star = brentq(lambda k: occ_phi(p, C_star, k, f_ox, P_h, C_tot)[0] - target,
+                      0.0, p["kce"], xtol=1e-15, rtol=1e-14)
+    return float(kce_star / (p["kce"] - kce_star)), float(kce_star)
+
+def kce_closed_form_quadratic_fox0(p, eps, P_h=1500.0, C_tot=45.0):
+    """Exact closed-form quadratic solution of Eq. (29) for single species N=1, f_ox=0."""
+    C_star = eps * C_tot; C_b = (1.0 - eps) * C_tot
+    kgr, kdeg = p["kgr0"], p["kdeg0"]
+    ku, kf, kum, kmu, kcb = p["ku"], p["kf"], p["kum"], p["kmu"], p["kcb"]
+    x = kcb * C_star; g0 = kgr + kmu + kdeg; S = kum + kf
+    kappa = ((kgr + ku) / kf) * (1.0 + kum / (g0 + x))
+    A = (1.0 + 1.0 / kappa) / x
+    E = 1.0 / kappa
+    B = P_h / C_b - 1.0 - A * kgr
+    b_coef = A * S + E - B
+    return float((-b_coef + np.sqrt(b_coef**2 + 4.0 * A * B * S)) / (2.0 * A))
+
+# 1. Verify exact Eq. (16b) & Eq. (28a) identities and unconditional monotonicity
+#    (d[CU]/dC > 0, d[CU]/dk_ce < 0) across 200 arbitrary parameter sets spanning 6 orders of magnitude,
+#    plus exact single-species f_ox=0 quadratic formula matching numerical root to < 1e-13.
+max_16b_err, max_28a_err = 0.0, 0.0
+for _ in range(200):
+    ku_r, kf_r, kum_r, kmu_r, kgr_r, kdeg_r, kcb_r, kce_r, C_r, P_r = 10.0**RNG.uniform(-4, 2, size=10)
+    pr = dict(ku=ku_r, kf=kf_r, kum=kum_r, kmu=kmu_r, kgr0=kgr_r, kdeg0=kdeg_r, kcb=kcb_r, kce=kce_r)
+    N_r, _, _, CU_r, _ = theorem1_ss(pr, C_r, kgr_r, kdeg_r, P_r, kce_override=kce_r)
+    D_r = kce_r + kum_r + kf_r; eta_r = kce_r / (kgr_r + kce_r); x_r = kcb_r * C_r; g0_r = kgr_r + kmu_r + kdeg_r
+    Lam_N_r = ((kgr_r + ku_r) / kce_r) * (1.0 + (kum_r + kce_r) / kf_r) * N_r
+    ratio_16b = eta_r * x_r * (g0_r + kum_r + x_r) / ((g0_r + x_r) * (D_r + eta_r * x_r))
+    max_16b_err = max(max_16b_err, abs(CU_r / Lam_N_r - ratio_16b) / ratio_16b)
+    _, CU_28a, _ = occ_phi(pr, C_r, kce_r, 0.0, P_r, 45.0)
+    max_28a_err = max(max_28a_err, abs(CU_28a - CU_r) / CU_r)
+    # Check unconditional monotonicity in k_ce (<0) and C (>0)
+    _, CU_kp, _ = occ_phi(pr, C_r, kce_r * (1.0 + 1e-6), 0.0, P_r, 45.0)
+    _, CU_km, _ = occ_phi(pr, C_r, kce_r * (1.0 - 1e-6), 0.0, P_r, 45.0)
+    _, CU_Cp, _ = occ_phi(pr, C_r * (1.0 + 1e-6), kce_r, 0.0, P_r, 45.0)
+    _, CU_Cm, _ = occ_phi(pr, C_r * (1.0 - 1e-6), kce_r, 0.0, P_r, 45.0)
+    assert CU_kp < CU_km and CU_Cp > CU_Cm
+assert max_16b_err < 1e-13 and max_28a_err < 1e-13
+for T_chk in [20.0, 38.0]:
+    p_chk = santra_params(T_chk)
+    for eps_chk in [0.10, 0.05, 0.01]:
+        k_q = kce_closed_form_quadratic_fox0(p_chk, eps_chk)
+        _, k_b = exact_gamma_at_eps(p_chk, 0.0, eps_chk)
+        assert abs(k_q - k_b) / k_b < 1e-13
+print(f"  [Check 1] Eq. (16b) & (28a) identities verified across 200 arbitrary parameter sets (max rel err {max(max_16b_err, max_28a_err):.2e}, 0 monotonicity violations); N=1 f_ox=0 quadratic matches root to < 1e-13.")
+
+# 2. Check unmodified Santra basal k_dam = 0.012 s^-1 steady state at 20C
+p20_basal_chk = santra_params(20.0)
+def basal_santra_f_ox(T_C):
+    p = santra_params(T_C)
+    kgr, kdeg, ku, kf, kum, kmu, kcb, kce, kdam = (
+        p["kgr0"], p["kdeg0"], p["ku"], p["kf"], p["kum"], p["kmu"], p["kcb"], p["kce"], p["kdam0"]
+    )
+    D = kce + kum + kf; eta = kce / (kgr + kce); g0 = kgr + kmu + kdeg
+    def st(C):
+        x = kcb * C
+        M_N = (kum / kf) * (kgr + ku) / (g0 + x)
+        U_N = ((kgr + ku) / kf - (eta * x / D) * M_N) / (1.0 + eta * x / D)
+        CU_N = (x / (kgr + kce)) * (U_N + M_N)
+        Pox_N = (kdam / (kgr + kdeg * (kgr + kce) / (kgr + kce + x))) * U_N
+        CUox_N = (x / (kgr + kce + x)) * Pox_N
+        N = 1500.0 / (1.0 + U_N + M_N + CU_N + Pox_N)
+        return N, CU_N * N, Pox_N * N, CUox_N * N
+    C_s = brentq(lambda C: C + st(C)[1] + st(C)[3] - 45.0, 1e-12, 45.0)
+    _, _, Pox_s, _ = st(C_s)
+    return C_s, Pox_s / 45.0
+
+C20_kdam, fox20_kdam = basal_santra_f_ox(20.0)
+print(f"  [Check 2] Unmodified Santra 20C basal k_dam=0.012 s^-1 steady state: f_ox*={fox20_kdam:.4f}, C_free={C20_kdam:.2f} uM.")
+
+# 3. Evaluate ALL 5 explicit ODE-backed regimes:
+#    (a) Exact non-exhaustion at C->inf demand ceiling Gamma_ceil (Eq. 31)
+#    (b) Conservation-law depletion thresholds Gamma_cons(eps) for eps in {10%, 5%, 1%} (Eqs. 28-30)
+#    (c) Direct algebraic residual AND Radau 7-state ODE verification at EVERY point!
 rd20, ri20, rt20, rat20 = santra_rho_split(20.0)
 rd38, ri38, rt38, rat38 = santra_rho_split(38.0)
-print(f"  Exact Eq. (16) split: 20C rho_dep={rd20:.4f}, rho_ind={ri20:.4f}, rho_C^inf={rt20:.4f} (kce/kum={rat20:.4f})")
-print(f"                        38C rho_dep={rd38:.4f}, rho_ind={ri38:.4f}, rho_C^inf={rt38:.4f} (kce/kum={rat38:.2f} -> rho_ind is {ri38/rt38*100:.1f}% of rho_C^inf!)")
+print(f"\n  Exact Eq. (16) ceiling split: 20C rho_dep={rd20:.4f}, rho_ind={ri20:.4f}, rho_C^inf={rt20:.4f} (kce/kum={rat20:.4f})")
+print(f"                                38C rho_dep={rd38:.4f}, rho_ind={ri38:.4f}, rho_C^inf={rt38:.4f} (kce/kum={rat38:.2f}; rho_ind={ri38/rt38*100:.1f}% of rho_C^inf)")
 
+# 5 explicit ODE-backed Santra regimes (P_h = healthy client pool, C_tot = 45 uM;
+# regime 5 is a synthetic extreme client-load regime matching 80% asymptotic demand occupancy)
 regimes_t4 = [
-    ("Young healthy (20C, f_ox=0)",                              rd20,  rt20,  0.000, 20.0),
-    ("Young + basal damage (20C, f_ox=0.088)",                   rd20,  rt20,  0.088, 20.0),
-    ("Heat-stressed (38C, f_ox=0.100)",                          rd38,  rt38,  0.100, 38.0),
-    ("Aging damage (20C, f_ox=0.700)",                           rd20,  rt20,  0.700, 20.0),
-    ("Depleted spare capacity (kce<<kum, rho_dep=0.65, f=0.15)", 0.650, 0.650, 0.150, None),
+    ("Young healthy (20C, f_ox=0)",                       20.0, 0.000, 1500.0),
+    ("Young + basal damage (20C, f_ox=0.088)",            20.0, 0.088, 1500.0),
+    ("Heat-stressed (38C, f_ox=0.100)",                   38.0, 0.100, 1500.0),
+    ("Aging damage (20C, f_ox=0.700)",                    20.0, 0.700, 1500.0),
+    ("Synthetic high-client load (20C, P=5096, f=0.150)", 20.0, 0.150, 5096.0),
 ]
-gammas = {}
-print("  Exact dimensionless load-amplification factor Gamma = rho_dep^inf / (1 - rho_C^inf - f_ox):")
-for lbl, r_dep, r_tot, fox, T_chk in regimes_t4:
-    g = r_dep / (1.0 - r_tot - fox)
-    gammas[lbl] = g
-    if T_chk is not None:
-        # Cross-check exact Eq. (16) load ratio evaluates to 1.000000000000 at [ATP]/K_M = g
-        p_c = santra_params(T_chk)
-        kce_eff = p_c["kce"] * (g / (1.0 + g))
-        rho_at_crit = ((p_c["kgr0"] + p_c["ku"]) / kce_eff) * (1.0 + (p_c["kum"] + kce_eff) / p_c["kf"]) * 1500.0 / p_c["C_tot"] + fox
-        assert abs(rho_at_crit - 1.0) < 1e-12, f"Exact Eq.(16) mismatch at {lbl}: {rho_at_crit}"
-    print(f"    {lbl:58s}: Gamma = {g:.4f}")
 
-g_healthy = gammas["Young healthy (20C, f_ox=0)"]
-g_hs = gammas["Heat-stressed (38C, f_ox=0.100)"]
-g_ag = gammas["Aging damage (20C, f_ox=0.700)"]
-g_dep = gammas["Depleted spare capacity (kce<<kum, rho_dep=0.65, f=0.15)"]
-assert abs(g_healthy - 0.2292) < 1e-3 and abs(g_hs - 0.6963) < 1e-3 and abs(g_ag - 1.7048) < 1e-3 and abs(g_dep - 3.2500) < 1e-3
+gamma_ceil = {}
+gamma_cons = {}  # (label, eps) -> Gamma_cons
+max_t4_ode_err = 0.0
+max_t4_alg_res = 0.0
+max_t4_ode_res = 0.0
+n_t4_ode_checks = 0
 
+print("\n  Full 7-state ODE audit of demand-ceiling indicator (Gamma_ceil) vs. conservation-law thresholds Gamma_cons(eps):")
+for lbl, T_C, fox, P_h in regimes_t4:
+    p = santra_params(T_C)
+    r_dep, r_ind, r_tot, _ = santra_rho_split(T_C, P_h, 45.0)
+    gc = r_dep / (1.0 - r_tot - fox)
+    gamma_ceil[lbl] = gc
+    t_d = 50.0 if T_C < 30.0 else 15.0
+
+    # Saturating ATP baseline (7-state ODE)
+    st_sat = verify_unmodified_santra_ode(p, p["kce"], fox, P_h, 45.0, t_days=t_d)
+    # Demand-ceiling indicator point (7-state ODE -> confirms free chaperone NOT exhausted!)
+    kce_ceil = p["kce"] * (gc / (1.0 + gc))
+    st_ceil = verify_unmodified_santra_ode(p, kce_ceil, fox, P_h, 45.0, t_days=t_d)
+    assert st_ceil["rel_err_C"] < 1e-10 and st_ceil["alg_res"] < 1e-11 and st_ceil["ode_res"] < 1e-11
+    n_t4_ode_checks += 1
+    max_t4_ode_err = max(max_t4_ode_err, st_ceil["rel_err_C"])
+    max_t4_alg_res = max(max_t4_alg_res, st_ceil["alg_res"])
+    max_t4_ode_res = max(max_t4_ode_res, st_ceil["ode_res"])
+
+    print(f"\n  [{lbl}] (sat ATP: C_sat={st_sat['C_ode']:.2f} uM [{st_sat['C_ode']/45*100:.1f}%], M*_sat={st_sat['M']:.4f} uM)")
+    print(f"    Demand ceiling Gamma_ceil={gc:.4f} (rho_ceil=1): ODE leaves C_free={st_ceil['C_ode']:.4f} uM ({st_ceil['C_ode']/45*100:.2f}% free!), "
+          f"CU={st_ceil['CU']:.2f}, CUox={st_ceil['CUox']:.2f}, M*={st_ceil['M']:.4f} uM")
+
+    # Conservation-law depletion criteria eps in {10%, 5%, 1%}
+    for eps in [0.10, 0.05, 0.01]:
+        g_ex, kce_ex = exact_gamma_at_eps(p, fox, eps, P_h, 45.0)
+        gamma_cons[(lbl, eps)] = g_ex
+        st_ex = verify_unmodified_santra_ode(p, kce_ex, fox, P_h, 45.0, t_days=t_d)
+        rel_eps = abs(st_ex["C_ode"] / 45.0 - eps) / eps
+        rel_fox = abs(st_ex["f_ox_ode"] - fox) / max(fox, 1.0)
+        assert rel_eps < 1e-10 and rel_fox < 1e-10 and st_ex["alg_res"] < 1e-11 and st_ex["ode_res"] < 1e-11
+        n_t4_ode_checks += 1
+        max_t4_ode_err = max(max_t4_ode_err, rel_eps)
+        max_t4_alg_res = max(max_t4_alg_res, st_ex["alg_res"])
+        max_t4_ode_res = max(max_t4_ode_res, st_ex["ode_res"])
+        print(f"    Depletion eps={eps*100:4.1f}% (C={eps*45:4.2f} uM): Gamma_cons={g_ex:.4f} ({(g_ex/gc-1)*100:+5.1f}% vs ceil) | "
+              f"ODE C_free={st_ex['C_ode']:.4f} uM (rel_err={rel_eps:.2e}, max|dy/dt|={st_ex['ode_res']:.1e}), M*={st_ex['M']:.4f} uM ({st_ex['M']/st_sat['M']:4.1f}x sat)")
+
+    # Sensitivity note for fixed total proteome P_all = 1500 uM (P_healthy = 1500 - P_ox)
+    if fox > 0.0 and P_h == 1500.0:
+        P_h_alt = 1500.0 - fox * 45.0
+        g10_alt, _ = exact_gamma_at_eps(p, fox, 0.10, P_h_alt, 45.0)
+        g05_alt, _ = exact_gamma_at_eps(p, fox, 0.05, P_h_alt, 45.0)
+        C_ceil_same = brentq(lambda c: c/45.0 + occ_phi(p, c, kce_ceil, fox, P_h_alt, 45.0)[0] - 1.0, 1e-12, 45.0)
+        rd_a, _, rt_a, _ = santra_rho_split(T_C, P_h_alt, 45.0)
+        gc_alt = rd_a / (1.0 - rt_a - fox)
+        kce_ceil_alt = p["kce"] * (gc_alt / (1.0 + gc_alt))
+        C_ceil_own = brentq(lambda c: c/45.0 + occ_phi(p, c, kce_ceil_alt, fox, P_h_alt, 45.0)[0] - 1.0, 1e-12, 45.0)
+        print(f"    Sensitivity (fixed P_all=1500 -> P_h={P_h_alt:.1f}): C(same Gamma_ceil)={C_ceil_same:.2f} uM, own Gamma_ceil={gc_alt:.4f} -> C={C_ceil_own:.2f} uM, G(10%)={g10_alt:.4f}, G(5%)={g05_alt:.4f}")
+
+# Explicitly assert the reviewer's 38C, f_ox=0.1 non-exhaustion check (~6.2 of 45 uM free!)
+p38_chk = santra_params(38.0)
+g38_ceil = gamma_ceil["Heat-stressed (38C, f_ox=0.100)"]
+st38_ceil = verify_unmodified_santra_ode(p38_chk, p38_chk["kce"] * g38_ceil / (1.0 + g38_ceil), 0.100, 1500.0, 45.0, t_days=10.0)
+assert abs(st38_ceil["C_ode"] - 6.2009) < 0.005
+print(f"\n  [ODE Summary] Verified {n_t4_ode_checks} Theorem 4 states directly against the unmodified 7-state Santra ODE:")
+print(f"    max relative C_free error = {max_t4_ode_err:.2e}, max algebraic |dy/dt| = {max_t4_alg_res:.2e}, max ODE |dy/dt| = {max_t4_ode_res:.2e}")
+print(f"    Confirmed reviewer check at 38C, f_ox=0.10, Gamma_ceil={g38_ceil:.4f}: exact ODE leaves C_free = {st38_ceil['C_ode']:.4f} / 45.0 uM ({st38_ceil['C_ode']/45*100:.2f}% free).")
+
+# 4. Theorem 3 <-> Theorem 4 precipitation-onset link (C_* = C_pin where M*(C_*, k_ce*) = M_pin)
+print("\n  Theorem 3 <-> Theorem 4 exact precipitation-onset link (C_* = C_pin where M* = M_pin, R = 1):")
+for lbl_p, T_p, fox_p, M_pin_t in [
+    ("20C healthy, M_pin=0.50 uM", 20.0, 0.00, 0.50),
+    ("20C healthy, M_pin=1.00 uM", 20.0, 0.00, 1.00),
+    ("38C heat,    M_pin=5.00 uM", 38.0, 0.10, 5.00),
+]:
+    pp = santra_params(T_p)
+    def M_at_kce(kce_v):
+        C_s = brentq(lambda c: c/45.0 + occ_phi(pp, c, kce_v, fox_p, 1500.0, 45.0)[0] - 1.0, 1e-12, 45.0)
+        _, _, M_s, _, _ = theorem1_ss(pp, C_s, pp["kgr0"], pp["kdeg0"], 1500.0, kce_override=kce_v)
+        return M_s, C_s
+    kce_p = brentq(lambda k: M_at_kce(k)[0] - M_pin_t, 1e-6, pp["kce"], xtol=1e-14, rtol=1e-14)
+    M_chk, C_pin_s = M_at_kce(kce_p)
+    g_pin = kce_p / (pp["kce"] - kce_p)
+    st_pin = verify_unmodified_santra_ode(pp, kce_p, fox_p, 1500.0, 45.0, t_days=30.0 if T_p < 30 else 10.0)
+    assert abs(st_pin["M"] - M_pin_t) / M_pin_t < 1e-10
+    print(f"    {lbl_p:28s}: C_pin={C_pin_s:.3f} uM ({C_pin_s/45*100:5.2f}% free), Gamma_pin={g_pin:.4f}, ODE M*={st_pin['M']:.4f} uM (rel_err={abs(st_pin['M']-M_pin_t)/M_pin_t:.2e})")
+
+# 5. Recomputed Three-Tier Chaperone ATPase Sensitivity Table across 20 measured primary K_M / K_0.5 values
 km_rows = load_csv("chaperone_atpase_km.csv")
 assert len(km_rows) == 20
 hydro_med_mM = ec50_meds["solubilized condensate"][0]
-print(f"\n  Evaluated across {len(km_rows)} measured chaperone ATPase K_M / K_0.5 values (from ./data/chaperone_atpase_km.csv):")
-print("  (Note: Hsp70/GroEL/Hsp90/ClpX enter foldase/unfoldase cycles; ClpB is a disaggregase controlling k_dis([ATP]) in Theorem 3.)")
-print(f"  {'Chaperone':36s} | {'K_M (mM)':>9s} | {'Hydro/K_M':>9s} | {'Healthy (mM)':>12s} | {'Heat38C (mM)':>12s} | {'Aging20C (mM)':>13s} | {'Depl80% (mM)':>12s}")
+
+lbl_H = "Young healthy (20C, f_ox=0)"
+lbl_S = "Heat-stressed (38C, f_ox=0.100)"
+lbl_A = "Aging damage (20C, f_ox=0.700)"
+lbl_L = "Synthetic high-client load (20C, P=5096, f=0.150)"
+
+gH10, gH05, gH01 = gamma_cons[(lbl_H, 0.10)], gamma_cons[(lbl_H, 0.05)], gamma_cons[(lbl_H, 0.01)]
+gS10, gS05, gS01 = gamma_cons[(lbl_S, 0.10)], gamma_cons[(lbl_S, 0.05)], gamma_cons[(lbl_S, 0.01)]
+gA10, gA05, gA01 = gamma_cons[(lbl_A, 0.10)], gamma_cons[(lbl_A, 0.05)], gamma_cons[(lbl_A, 0.01)]
+gL10, gL05, gL01 = gamma_cons[(lbl_L, 0.10)], gamma_cons[(lbl_L, 0.05)], gamma_cons[(lbl_L, 0.01)]
+
+assert abs(gH10 - 0.2434) < 1e-3 and abs(gH05 - 0.2258) < 1e-3 and abs(gH01 - 0.2118) < 1e-3
+assert abs(gS10 - 0.5532) < 1e-3 and abs(gS05 - 0.3948) < 1e-3 and abs(gS01 - 0.2413) < 1e-3
+assert abs(gA10 - 2.8795) < 1e-3 and abs(gA05 - 1.3199) < 1e-3 and abs(gA01 - 0.6068) < 1e-3
+assert abs(gL10 - 4.2142) < 1e-3 and abs(gL05 - 2.9278) < 1e-3 and abs(gL01 - 2.0447) < 1e-3
+
+print(f"\n  Recomputed Three-Tier [ATP]_c^cons (mM) across {len(km_rows)} primary chaperone ATPase K_M / K_0.5 values (./data/chaperone_atpase_km.csv):")
+print("  Tiers 1-2 (Foldases / AAA+ unfoldases evaluated at conservation-law depletion eps = 10% / 5% free chaperone):")
+print(f"  {'Chaperone':36s} | {'K_M(mM)':>7s} | {'Hyd/KM':>8s} | {'H20 (10%/5%)':>15s} | {'HS38 (10%/5%)':>15s} | {'AG20 (10%/5%)':>15s} | {'HiLoad (10%/5%)':>15s}")
 km_lookup = {}
 for r in km_rows:
     km = float(r["km_mM"])
     km_lookup[r["chaperone"]] = km
-    ac_h = km * g_healthy
-    ac_hs = km * g_hs
-    ac_ag = km * g_ag
-    ac_dp = km * g_dep
-    print(f"  {r['chaperone']:36s} | {km:9.5f} | {hydro_med_mM/km:8.1f}x | {ac_h:12.5f} | {ac_hs:12.5f} | {ac_ag:13.5f} | {ac_dp:12.5f}")
+    if "Tier 3" in r["tier"]:
+        continue
+    print(f"  {r['chaperone']:36s} | {km:7.5f} | {hydro_med_mM/km:7.1f}x | "
+          f"{km*gH10:7.4f}/{km*gH05:7.4f} | {km*gS10:7.4f}/{km*gS05:7.4f} | "
+          f"{km*gA10:7.4f}/{km*gA05:7.4f} | {km*gL10:7.4f}/{km*gL05:7.4f}")
 
-# Verify the three-tier ATP sensitivity hierarchy quantitatively (exact Eq. 16):
-assert km_lookup["Hsp70 (HSPA1A) + Hdj1"] * g_dep < 0.005       # Tier 1: stays < 5 uM even under depleted spare capacity
-assert km_lookup["GroEL (cis ring)"] * g_dep < 0.06             # Tier 1: ~52 uM under depleted spare capacity
-assert 0.10 < km_lookup["Hsp90alpha + hAha1"] * g_healthy < 0.16  # Tier 2: ~0.144 mM healthy
-assert 0.40 < km_lookup["Hsp90alpha + hAha1"] * g_hs < 0.46       # Tier 2: ~0.438 mM at exact 38C heat stress
-assert 1.00 < km_lookup["Hsp90alpha + hAha1"] * g_ag < 1.15       # Tier 2: ~1.07 mM at 20C aging damage (enters mM band!)
-assert 2.00 < km_lookup["Hsp90alpha + hAha1"] * g_dep < 2.10      # Tier 2: ~2.04 mM at 80%-depleted spare capacity
-assert km_lookup["ClpB WT + casein"] > 4.0                      # Tier 3: 4.3 mM, directly unsaturated at physiological ATP
+print("\n  Severe-depletion sensitivity (eps = 1% free chaperone, C_free = 0.45 uM):")
+km_t1_lo, km_t1_hi = km_lookup["Hsp70 (Ssa1)"], km_lookup["GroEL (cis ring)"]
+km_h90_lo, km_h90_hi = km_lookup["Hsp90 canonical (yeast/human)"], km_lookup["Hsp90beta + hAha1"]
+print(f"    Tier 1 (0.11-16 uM)      : H20={km_t1_lo*gH01:.5f}-{km_t1_hi*gH01:.4f}, HS38={km_t1_lo*gS01:.5f}-{km_t1_hi*gS01:.4f}, "
+      f"AG20={km_t1_lo*gA01:.5f}-{km_t1_hi*gA01:.4f}, HiLoad={km_t1_lo*gL01:.5f}-{km_t1_hi*gL01:.4f} mM")
+print(f"    Human Hsp90 (0.50-0.64mM): H20={km_h90_lo*gH01:.3f}-{km_h90_hi*gH01:.3f}, HS38={km_h90_lo*gS01:.3f}-{km_h90_hi*gS01:.3f}, "
+      f"AG20={km_h90_lo*gA01:.3f}-{km_h90_hi*gA01:.3f}, HiLoad={km_h90_lo*gL01:.3f}-{km_h90_hi*gL01:.3f} mM")
+
+print("\n  Tier 3 (Millimolar-threshold disaggregases governing k_dis([ATP]) in Theorem 3, plus passive hydrotropy):")
+for r in km_rows:
+    if "Tier 3" in r["tier"]:
+        km = float(r["km_mM"])
+        print(f"  {r['chaperone']:36s} | K_0.5 = {km:5.3f} mM (Hydro/K_0.5 = {hydro_med_mM/km:4.1f}x; unsaturated at physiological 2-5 mM ATP)")
+print(f"  {'Passive ATP hydrotropy (Sridharan)':36s} | EC50,s = {hydro_med_mM:5.2f} mM (IQR [{ec50_meds['solubilized condensate'][1]:.2f}, {ec50_meds['solubilized condensate'][2]:.2f}] mM)")
+
+# Quantitative assertions on recomputed three-tier conclusions (exact conservation-law thresholds):
+# Tier 1: core Hsp70/GroEL-cis stay strictly sub-0.07 mM across ALL regimes and eps=10%, 5%, 1%
+assert km_lookup["Hsp70 (HSPA1A) + Hdj1"] * gL10 < 0.005
+assert km_lookup["GroEL (cis ring)"] * gL10 < 0.07
+assert km_lookup["GroEL (cis ring)"] * gS10 < 0.01
+# Tier 2: human Hsp90alpha/beta + hAha1 (0.629-0.637 mM)
+#   - 38C heat stress stays strictly sub-mM under exact conservation law (0.25-0.35 mM for eps=5-10%, ~0.15 mM for eps=1%)
+assert 0.34 < km_lookup["Hsp90alpha + hAha1"] * gS10 < 0.36
+assert 0.24 < km_lookup["Hsp90alpha + hAha1"] * gS05 < 0.26
+assert 0.14 < km_lookup["Hsp90alpha + hAha1"] * gS01 < 0.16
+#   - 20C aging (f_ox=0.70): crosses into mM band at eps=10% (1.81-1.83 mM) but drops to sub-mM at eps=5% (0.83-0.84 mM) and eps=1% (0.38-0.39 mM)
+assert 1.80 < km_lookup["Hsp90alpha + hAha1"] * gA10 < 1.86
+assert 0.82 < km_lookup["Hsp90alpha + hAha1"] * gA05 < 0.85
+assert 0.37 < km_lookup["Hsp90alpha + hAha1"] * gA01 < 0.40
+#   - High client load (P=5096 uM, f_ox=0.15): stays in mM band across ALL eps=10%, 5%, 1% (1.29-2.68 mM for Hsp90a/b + hAha1)
+assert 2.60 < km_lookup["Hsp90alpha + hAha1"] * gL10 < 2.70
+assert 1.80 < km_lookup["Hsp90alpha + hAha1"] * gL05 < 1.90
+assert 1.25 < km_lookup["Hsp90alpha + hAha1"] * gL01 < 1.32
+# Tier 3: ClpB WT K_0.5 = 4.3 mM directly unsaturated at physiological 2-5 mM ATP
+assert km_lookup["ClpB WT + casein"] > 4.0
 
 elapsed = time.perf_counter() - T0
 print("\n" + "=" * 78)

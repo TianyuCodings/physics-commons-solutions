@@ -35,10 +35,17 @@ SECTION 2: EMPIRICAL ANALYSES ON PRIMARY DROSOPHILA DATASETS
 
 [2C] Downstream Cascade: Live Cephalic Furrow & 21 Pair-Rule Stripes (Eve, Prd, Run):
   Live CF (N=262): xi=0.3420±0.0132 | S_CF=-0.0842±0.0210 (t=-4.02, p=7.77e-05)
-  Eve (N=108): s2=-0.0701±0.0237, s3=-0.0695±0.0227, s6=+0.0090, s7=-0.0051 | Age-warped CopWBC=+0.0513 (M=+0.0532,V=-0.0019)
-  Prd (N= 64): s2=-0.0485±0.0293, s3=-0.0629±0.0239, s6=-0.0173, s7=-0.0047 | Age-warped CopWBC=-0.0107 (M=-0.0012,V=-0.0095)
-  Run (N= 68): s2=-0.0493±0.0282, s3=-0.0716±0.0323, s6=-0.0223, s7=+0.0481 | Age-warped CopWBC=+0.0349 (M=+0.0461,V=-0.0111)
-  Pooled stripes 2-3 (Eve, Prd, Run): S=-0.0629±0.0106 (z=-5.92)
+  Eve (N=108): s2=-0.0701±0.0237, s3=-0.0695±0.0227 (within-embryo r=+0.848), s6=+0.0090, s7=-0.0051 | Age-warped CopWBC=+0.0513 (M=+0.0532,V=-0.0019)
+  Prd (N= 64): s2=-0.0485±0.0293, s3=-0.0629±0.0239 (within-embryo r=+0.645), s6=-0.0173, s7=-0.0047 | Age-warped CopWBC=-0.0107 (M=-0.0012,V=-0.0095)
+  Run (N= 68): s2=-0.0493±0.0282, s3=-0.0716±0.0323 (within-embryo r=+0.230), s6=-0.0223, s7=+0.0481 | Age-warped CopWBC=+0.0349 (M=+0.0461,V=-0.0111)
+  Co-staining structure: 108 unique fixed embryos (all 64 Prd & 68 Run are co-stained subsets of 108 Eve; 52 triple-stained)
+  Within-embryo residual correlations: within-gene (Eve/Prd/Run)=+0.848/+0.645/+0.230 | cross-gene (Eve3-Prd3=+0.893, Prd3-Run2=+0.797, Eve3-Run2=+0.782, Eve2-Prd2=+0.739, Eve2-Run2=+0.755)
+  Pooled stripes 2-3 (PRIMARY full joint 108-embryo clustered inference):
+    IVW (primary): S=-0.0629 ± 0.0189 (Joint HC1, z=-3.33, p=8.82e-04) | Joint OLS SE=0.0188 (z=-3.35, p=8.07e-04)
+    Joint 108-embryo block bootstrap (B=10000): reweighted SE=0.0193 (z=-3.25, p_norm=1.14e-03, p_emp=0.0024 [12/10000 >=0], 95%CI=[-0.1006,-0.0251]) | fixed-w SE=0.0192 (95%CI=[-0.0993,-0.0248])
+    Cross-check Stacked common-S (480 obs, 108 clusters): S=-0.0635 ± 0.0187 (CR1, z=-3.39, p=6.90e-04) / 0.0190 (boot, 95%CI=[-0.1001,-0.0260])
+    Cross-check 3-gene Embryo-avg (s2+s3)/2 (joint 108-embryo): S=-0.0624 ± 0.0185 (HC1, z=-3.38, p=7.23e-04) / 0.0189 (boot, 95%CI=[-0.0983,-0.0248])
+    [Audit ladder: naive indep-stripe SE=0.0106 (z=-5.92) -> within-gene-only clustered SE=0.0141 (OLS 0.0135, z=-4.46, p=8.04e-06) -> full joint 108-embryo SE=0.0189/0.0193 (z=-3.33/-3.25)]
 
 [2D] Complete 2^3 Pure Maternal-Knockout Cube (Petkova 2019, gt==2 vs Same-Slide gt==1):
   etsl         (B+N+T-) WT(n=37)=1.07%EL vs MUT(n=40)=0.79%EL | ratio=0.74x (p=6.09e-02) | var(g')=52.0% | |g'|/WT=1.04x | num/WT=0.77x
@@ -76,6 +83,14 @@ SECTION 3: FIXED-BACKGROUND DYSON SPLIT, BACKGROUND kappa SWEEP & 2^3 SHAPLEY
     Symmetric 3-factor Shapley (median): Mat=x1.209 (38.5%), Diff=x0.965 (-7.3%), Cross=x1.366 (68.5%)
     Baseline-referenced factorial: Main(Mat=x1.048, Diff=x0.986, Cross=x1.269) | Int(MD=x1.010, MC=x1.275, DC=x0.924, MDC=x1.037, total_int=x1.234, 43.5% of log change)
     Fixed Diff=ON 2x2 (Mat x Cross): Mat|NC=x1.060 vs Mat|FC=x1.395 | Cross|Bcd=x1.164 vs Cross|Mat=x1.527 | Int=x1.325
+    Maternal-input length-dependence sensitivity (fixed WT background kappa=1.0):
+      Baseline (Cad:ant, Tll:post, mHb:post)    : MC0=42.5% (MCf=39.2%) | s0_tot=288.0 -> sf_tot=424.9 (Tot=x1.587, cos_md=-0.486) | Shap(M,D,C)=(1.209,0.965,1.366) | Diff=ON: Mat|NC=x1.060, Mat|FC=x1.395, Cross|Mat=x1.527
+      All x/L-scaled (Cad:sc, Tll:sc, mHb:sc)   : MC0= 0.0% (MCf= 0.0%) | s0_tot=275.2 -> sf_tot=309.2 (Tot=x1.147, cos_md=-0.715) | Shap(M,D,C)=(1.000,0.948,1.220) | Diff=ON: Mat|NC=x1.000, Mat|FC=x1.000, Cross|Mat=x1.164
+      Half-pole (gamma=0.5 of baseline)         : MC0=32.8% (MCf=29.2%) | s0_tot=263.7 -> sf_tot=347.2 (Tot=x1.313, cos_md=-0.607) | Shap(M,D,C)=(1.047,0.958,1.319) | Diff=ON: Mat|NC=x0.957, Mat|FC=x1.155, Cross|Mat=x1.386
+      Cad-only (Cad:ant, Tll:sc, mHb:sc)        : MC0=39.2% (MCf=28.8%) | s0_tot=290.3 -> sf_tot=370.0 (Tot=x1.320, cos_md=-0.561) | Shap(M,D,C)=(1.093,0.958,1.251) | Diff=ON: Mat|NC=x1.059, Mat|FC=x1.153, Cross|Mat=x1.248
+      Post-only (Cad:sc, Tll:post, mHb:post)    : MC0= 9.6% (MCf=19.6%) | s0_tot=270.9 -> sf_tot=403.4 (Tot=x1.514, cos_md=-0.580) | Shap(M,D,C)=(1.136,0.960,1.389) | Diff=ON: Mat|NC=x0.984, Mat|FC=x1.316, Cross|Mat=x1.557
+      mHb-ant (Cad:ant, Tll:post, mHb:ant)      : MC0=42.4% (MCf=45.5%) | s0_tot=288.0 -> sf_tot=393.1 (Tot=x1.436, cos_md=-0.605) | Shap(M,D,C)=(1.139,0.960,1.317) | Diff=ON: Mat|NC=x1.060, Mat|FC=x1.229, Cross|Mat=x1.376
+      Tll-Wu (Cad:ant, Tll:S=-0.27, mHb:post)   : MC0=41.8% (MCf=43.8%) | s0_tot=287.1 -> sf_tot=382.7 (Tot=x1.419, cos_md=-0.403) | Shap(M,D,C)=(1.146,0.967,1.289) | Diff=ON: Mat|NC=x1.068, Mat|FC=x1.233, Cross|Mat=x1.351
 
   [Scaled_R1b (5 #9890)] Fixed fitted-WT background (kappa=1.0), max_closure=6.54e-13
     Strictly T-independent unweighted du_mat(B+C+T) cancel = 51.0% (range 50.2%..51.5%)
@@ -95,10 +110,19 @@ SECTION 3: FIXED-BACKGROUND DYSON SPLIT, BACKGROUND kappa SWEEP & 2^3 SHAPLEY
     Symmetric 3-factor Shapley (median): Mat=x0.367 (44.6%), Diff=x0.696 (16.8%), Cross=x0.433 (38.1%)
     Baseline-referenced factorial: Main(Mat=x0.623, Diff=x0.892, Cross=x0.740) | Int(MD=x0.922, MC=x0.518, DC=x0.851, MDC=x0.679, total_int=x0.272, 60.2% of log change)
     Fixed Diff=ON 2x2 (Mat x Cross): Mat|NC=x0.573 vs Mat|FC=x0.208 | Cross|Bcd=x0.655 vs Cross|Mat=x0.214 | Int=x0.346
+    Maternal-input length-dependence sensitivity (fixed WT background kappa=1.0):
+      Baseline (Cad:ant, Tll:post, mHb:post)    : MC0=57.7% (MCf=83.3%) | s0_tot=150.7 -> sf_tot= 32.3 (Tot=x0.115, cos_md=-0.882) | Shap(M,D,C)=(0.367,0.696,0.433) | Diff=ON: Mat|NC=x0.573, Mat|FC=x0.208, Cross|Mat=x0.214
+      All x/L-scaled (Cad:sc, Tll:sc, mHb:sc)   : MC0= 0.0% (MCf= 0.0%) | s0_tot=250.1 -> sf_tot=155.6 (Tot=x0.579, cos_md=-0.845) | Shap(M,D,C)=(1.000,0.820,0.693) | Diff=ON: Mat|NC=x1.000, Mat|FC=x1.000, Cross|Mat=x0.655
+      Half-pole (gamma=0.5 of baseline)         : MC0=34.7% (MCf=56.0%) | s0_tot=198.8 -> sf_tot= 83.8 (Tot=x0.303, cos_md=-0.876) | Shap(M,D,C)=(0.670,0.765,0.592) | Diff=ON: Mat|NC=x0.782, Mat|FC=x0.533, Cross|Mat=x0.439
+      Cad-only (Cad:ant, Tll:sc, mHb:sc)        : MC0=53.8% (MCf=62.5%) | s0_tot=156.4 -> sf_tot= 81.8 (Tot=x0.298, cos_md=-0.764) | Shap(M,D,C)=(0.564,0.787,0.645) | Diff=ON: Mat|NC=x0.590, Mat|FC=x0.538, Cross|Mat=x0.534
+      Post-only (Cad:sc, Tll:post, mHb:post)    : MC0=12.5% (MCf=49.9%) | s0_tot=243.1 -> sf_tot=101.5 (Tot=x0.373, cos_md=-0.901) | Shap(M,D,C)=(0.815,0.778,0.578) | Diff=ON: Mat|NC=x0.972, Mat|FC=x0.653, Cross|Mat=x0.432
+      mHb-ant (Cad:ant, Tll:post, mHb:ant)      : MC0=57.4% (MCf=67.3%) | s0_tot=151.6 -> sf_tot=105.5 (Tot=x0.376, cos_md=-0.627) | Shap(M,D,C)=(0.651,0.824,0.701) | Diff=ON: Mat|NC=x0.579, Mat|FC=x0.680, Cross|Mat=x0.696
+      Tll-Wu (Cad:ant, Tll:S=-0.27, mHb:post)   : MC0=55.6% (MCf=55.9%) | s0_tot=162.5 -> sf_tot=151.0 (Tot=x0.544, cos_md=-0.730) | Shap(M,D,C)=(0.787,0.826,0.851) | Diff=ON: Mat|NC=x0.618, Mat|FC=x0.973, Cross|Mat=x1.010
+    Scaled_R1b elemental RMS: Phi0(B=280.3, Cad_a=100.7 [cos=-0.968], Tll_p=25.3 [-0.250], mHb_p=3.6 [-0.160]) | Phi_full(B=205.9, Cad_a=97.5 [-0.941], Tll_p=54.3 [-0.724], mHb_p=44.4 [-0.431], mHb_a=53.9 [+0.489], Diff=64.7 [-0.845])
 
   Independent WT-only published circuits (kappa=1.0, 0.5, 0.0):
-  [Verd 2017 (dynamic Bcd, D=0)] Phi0_MatCancel(kappa=1.0/0.5/0.0)=61.3%/63.2%/52.6% | kappa=1: s0_tot=303.89 -> sf_tot=336.04 (CrossAtten=-10.6%)
-  [Crombach dm_hkgn53_sss (D>0)] Phi0_MatCancel(kappa=1.0/0.5/0.0)=61.0%/61.1%/47.5% | kappa=1: s0_tot=222.03 -> sf_tot=384.57 (CrossAtten=-73.2%)
+  [Verd 2017 (dynamic Bcd, D=0)] Phi0_MatCancel(kappa=1.0/0.5/0.0)=61.3%/63.2%/52.6% | kappa=1 baseline: s0_tot=303.89 -> sf_tot=336.04 (CrossAtten=-10.6%) | all x/L-scaled (Bcd-only): 198.33 -> 204.53 (CrossAtten=-3.1%)
+  [Crombach dm_hkgn53_sss (D>0)] Phi0_MatCancel(kappa=1.0/0.5/0.0)=61.0%/61.1%/47.5% | kappa=1 baseline: s0_tot=222.03 -> sf_tot=384.57 (CrossAtten=-73.2%) | all x/L-scaled (Bcd-only): 197.28 -> 272.04 (CrossAtten=-37.9%)
 
 ============================================================================
 SECTION 4: LYAPUNOV PDE (THEOREM 3), SYMMETRIC 2x2 ATTRIBUTION & GP-BCD MC
@@ -123,6 +147,23 @@ SECTION 4: LYAPUNOV PDE (THEOREM 3), SYMMETRIC 2x2 ATTRIBUTION & GP-BCD MC
       Symmetric Shapley: s=2.51x (x0.398, 62.2%), Sig=1.75x (x0.572, 37.8%) | Alignment synergy 1/I_(s x Sig)=2.17x (I=x0.460, 52.5% of log drop)
     5-circuit Scaled_R1b Cor 1A median: Order A Sig=2.68x (range 2.48x..3.04x), Order B Sig=1.26x (range 1.16x..1.57x) | Shapley s=2.44x (61.0%), Sig=1.88x (39.0%) | Synergy=2.17x (range 1.70x..2.61x)
     5-circuit Scaled_R1b dI_mean 2x2 median (Diff ON): Mat|NC=x0.957 vs Mat|FC=x0.579 | Cross|Bcd=x0.368 vs Cross|Mat=x0.224 | Int=x0.589 | Shapley Mat=x0.747, Cross=x0.289
+
+  Theorem 3 & Cor 1A Sensitivity to (Cad, Tll, mHb) Length-Dependence (ScR1b_007 full Q + 5-circuit dI_mean):
+    Baseline (ant,post,post)   | ScR1b_007: rms|s| 152.6-> 31.7 (x0.208), dIm 0.20558->0.04685 (x0.228), dIv 1.00654->0.17528 (x0.174)
+      Cor1A ScR1b_007: OrdA(s=x0.587, Sig=x0.388 [2.58x]), OrdB(Sig=x0.843 [1.19x], s=x0.270) | Shap(s=x0.398 [62.2%], Sig=x0.572 [37.8%]), syn=2.17x
+      Cor1A 5-circ med: dIm 0.21273->0.04685 (x0.224) | OrdA Sig=2.68x, OrdB Sig=1.26x | Shap(s=x0.409 [61.0%], Sig=x0.533 [39.0%]), syn=2.17x
+    All x/L-scaled (sc,sc,sc)  | ScR1b_007: rms|s| 264.9->173.3 (x0.654), dIm 0.22116->0.08133 (x0.368), dIv 1.16584->0.55868 (x0.479)
+      Cor1A ScR1b_007: OrdA(s=x6.234, Sig=x0.059 [16.95x]), OrdB(Sig=x2.640 [0.38x], s=x0.139) | Shap(s=x0.932 [7.0%], Sig=x0.395 [93.0%]), syn=44.75x
+      Cor1A 5-circ med: dIm 0.22116->0.08133 (x0.368) | OrdA Sig=15.89x, OrdB Sig=0.39x | Shap(s=x0.896 [10.8%], Sig=x0.404 [89.2%]), syn=41.24x
+    Cad-only (ant,sc,sc)       | ScR1b_007: rms|s| 157.5-> 81.4 (x0.517), dIm 0.22224->0.06553 (x0.295), dIv 0.68629->0.28284 (x0.412)
+      Cor1A ScR1b_007: OrdA(s=x1.780, Sig=x0.166 [6.04x]), OrdB(Sig=x1.227 [0.81x], s=x0.240) | Shap(s=x0.654 [34.8%], Sig=x0.451 [65.2%]), syn=7.41x
+      Cor1A 5-circ med: dIm 0.21769->0.06553 (x0.303) | OrdA Sig=8.16x, OrdB Sig=0.83x | Shap(s=x0.783 [19.2%], Sig=x0.358 [80.8%]), syn=8.39x
+    Post-only (sc,post,post)   | ScR1b_007: rms|s| 259.5->117.0 (x0.451), dIm 0.23282->0.06217 (x0.267), dIv 1.53810->0.28236 (x0.184)
+      Cor1A ScR1b_007: OrdA(s=x3.067, Sig=x0.087 [11.49x]), OrdB(Sig=x1.830 [0.55x], s=x0.146) | Shap(s=x0.669 [30.4%], Sig=x0.399 [69.6%]), syn=21.02x
+      Cor1A 5-circ med: dIm 0.23379->0.06357 (x0.267) | OrdA Sig=7.53x, OrdB Sig=0.55x | Shap(s=x0.563 [47.0%], Sig=x0.493 [53.0%]), syn=13.76x
+    mHb-ant (ant,post,ant)     | ScR1b_007: rms|s| 154.0-> 90.9 (x0.590), dIm 0.21649->0.07755 (x0.358), dIv 1.02619->0.27844 (x0.271)
+      Cor1A ScR1b_007: OrdA(s=x4.815, Sig=x0.074 [13.44x]), OrdB(Sig=x0.806 [1.24x], s=x0.445) | Shap(s=x1.463 [-37.1%], Sig=x0.245 [137.1%]), syn=10.83x
+      Cor1A 5-circ med: dIm 0.21928->0.08396 (x0.383) | OrdA Sig=15.95x, OrdB Sig=1.32x | Shap(s=x1.835 [-60.7%], Sig=x0.201 [160.7%]), syn=10.83x
 
   Lyapunov Analytic vs Central-FD check (ScR1b_007 FullCross): dI_m=0.04685 vs FD=0.04684 (rel=1.15e-04) | dI_v=0.17528 vs FD=0.17443 (rel=4.84e-03)
 
@@ -181,5 +222,9 @@ SECTION 5: PURE PETKOVA AUDIT, ALL-7 MUTANT LYAPUNOV & NIKOLIC vs WU/XU LAW
       Nikolic(a=+0.82,b=0)  : rms|S|=0.0426 | Hb_ap=-0.035, Kr_p=+0.029, Kni_p=+0.037
       Wu_PA(a=+2.50,b=0)    : rms|S|=0.0607 | Hb_ap=+0.079, Kr_p=+0.078, Kni_p=+0.032
       Xu_Plam(a=-0.20,b=1)  : rms|S|=0.0520 | Hb_ap=+0.067, Kr_p=+0.079, Kni_p=+0.007
+      [Cross-check: Wu 2015 simulation convention (x/L-scaled Cad, Tll, mHb; only Bcd perturbed)]:
+        Nikolic(a=+0.82,b=0)  : rms|S|=0.0806 | Hb_ap=-0.158, Kr_p=-0.132, Kni_p=-0.009
+        Wu_PA(a=+2.50,b=0)    : rms|S|=0.0322 | Hb_ap=-0.026, Kr_p=-0.047, Kni_p=-0.016
+        Xu_Plam(a=-0.20,b=1)  : rms|S|=0.0286 | Hb_ap=-0.002, Kr_p=+0.004, Kni_p=-0.015
 
-ALL ASSERTIONS PASSED. Total elapsed: 141.63s
+ALL ASSERTIONS PASSED. Total elapsed: 131.74s

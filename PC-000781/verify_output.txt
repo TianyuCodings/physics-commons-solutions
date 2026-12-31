@@ -1,16 +1,88 @@
 ==============================================================================
-BLOCK 1: THEOREM 1 (EXACT FINITE-ALPHA & FINITE-RTOT ELASTICITY-ANTAGONISM)
+BLOCK 7: PENALTY-FREE FITS TO MEASURED OT-I MIXTURE DATA (ZERO IMPOSED TARGETS)
 ==============================================================================
-  Kondo2025-explicit(N6,m4,f1)   L1=     10: eps_L=+0.38548, theta_R=0.00000, Gamma_0=0.61451, |err|=9.36e-10
-  Kondo2025-explicit(N6,m4,f1)   L1=    500: eps_L=+0.02648, theta_R=0.00003, Gamma_0=0.97352, |err|=1.53e-09
-  Kondo2025-explicit(N6,m4,f1)   L1=  50000: eps_L=+0.58194, theta_R=0.00918, Gamma_0=0.41267, |err|=2.07e-09
-  Kondo2025-implicit(N6,m5,f2)   L1=     10: eps_L=+0.30722, theta_R=0.00000, Gamma_0=0.69278, |err|=1.20e-09
-  Kondo2025-implicit(N6,m5,f2)   L1=    500: eps_L=+0.02707, theta_R=0.00003, Gamma_0=0.97293, |err|=7.31e-09
-  Kondo2025-implicit(N6,m5,f2)   L1=  50000: eps_L=+0.01098, theta_R=0.00918, Gamma_0=0.98892, |err|=4.23e-09
-  Francois2013-SHP1(N5,m1)       L1=     10: eps_L=+0.94526, theta_R=0.00001, Gamma_0=0.05473, |err|=1.26e-08
-  Francois2013-SHP1(N5,m1)       L1=    500: eps_L=-0.20547, theta_R=0.00054, Gamma_0=1.20558, |err|=4.01e-08
-  Francois2013-SHP1(N5,m1)       L1=  20000: eps_L=+0.29207, theta_R=0.11206, Gamma_0=0.67107, |err|=2.10e-08
-  Francois 2013 unsaturated feedback-dominated slope (N=5): eps_L = -1.4967 (asymptote 1 - N/2 = -1.5000)
+  7A: Unpenalized single-ligand-only fit (Achar 2021 N4..G4, N=4, m=2, ZERO penalties):
+    Single-ligand-only RMSE=0.0886 dec | phi=44.46, Cm_th=1.20e+04, I_th=4.29e-03
+    Predicted FC(L1=184, L2=5e4): T4=0.798, V4=0.726, G4=0.769, E1=0.983 (weak ~0.73-0.80!)
+    Evaluated on measured mixtures: wt_N4 RMSE_log2=2.3742 (chi2=2196.9), gaud_6Y_N4 RMSE_log2=2.6852 (fails!)
+  7B: Penalty-free fits to measured Kondo 2025 wt_N4 (n=30, ZERO artificial penalties):
+    Pure KPR (k=2, N=100.0, phi=240.3): train wt_N4=1.4272 (chi2=624.9) | OOS gaud_6Y_N4=2.0683, wt_Q4=2.0474, gaud_6Y_Q4=0.6732
+    Pure KPR controls on wt_N4: N->inf=1.4272 (chi2=624.9) | free-kappa(k=3, kap=1.82e-04)=1.4266 (chi2=624.4) | SE-weighted chi2=622.0 (RMSE=1.4302) | Hill-readout(k=4, h<=10)=1.3246
+    AKPR N=2,m=0 (k=3, psi0=0): train wt_N4=0.9260 (chi2=1305.1) | dAICc(k=3)=-23.48, dAICc(p=k+1)=-23.28, dAICc(k+2)=-17.90, dBIC=-22.56
+      OOS gaud_6Y_N4=1.3333, wt_Q4=1.3741, gaud_6Y_Q4=1.4379 | phi=0.00, Cm=1293.3, Ith=4.925e-02, Rinh=21.3
+      NOTE: m=0 hits lower box bound phi=1.0e-03 (phi->0+ cancels from FC => T10_sat->inf as phi^-2) | Self(1e5 dist): FC=0.148, SNR=0.00, S/B=69.0
+    AKPR N=3,m=1 (k=3, psi0=0): train wt_N4=0.6769 (chi2=192.1) | dAICc(k=3)=-42.28, dAICc(p=k+1)=-42.08, dAICc(k+2)=-36.70, dBIC=-41.36
+      OOS gaud_6Y_N4=1.0802, wt_Q4=1.0250, gaud_6Y_Q4=1.1273 | phi=7.87, Cm=298.3, Ith=1.314e-02, Rinh=77.1
+      Natural T10=0.231s -> 3.759s (strictly interior) | Self(1e5 dist): FC=0.579, SNR=0.86, S/B=523.6
+    AKPR N=4,m=2 (k=3, psi0=0): train wt_N4=0.6920 (chi2=174.6) | dAICc(k=3)=-40.95, dAICc(p=k+1)=-40.75, dAICc(k+2)=-35.38, dBIC=-40.03
+      OOS gaud_6Y_N4=1.0483, wt_Q4=1.0117, gaud_6Y_Q4=1.3408 | phi=26.62, Cm=167.1, Ith=4.072e-03, Rinh=246.6
+      Natural T10=0.114s -> 2.316s (strictly interior) | Self(1e5 dist): FC=0.755, SNR=1.46, S/B=689.1
+    AKPR N=5,m=3 (k=3, psi0=0): train wt_N4=0.7138 (chi2=185.2) | dAICc(k=3)=-39.09, dAICc(p=k+1)=-38.89, dAICc(k+2)=-33.51, dBIC=-38.17
+      OOS gaud_6Y_N4=1.0728, wt_Q4=1.0458, gaud_6Y_Q4=1.4300 | phi=46.34, Cm=125.5, Ith=2.225e-03, Rinh=450.3
+      Natural T10=0.093s -> 2.192s (strictly interior) | Self(1e5 dist): FC=0.866, SNR=1.75, S/B=898.7
+    AKPR N=6,m=4 (k=3, psi0=0): train wt_N4=0.7268 (chi2=192.9) | dAICc(k=3)=-38.01, dAICc(p=k+1)=-37.82, dAICc(k+2)=-32.44, dBIC=-37.09
+      OOS gaud_6Y_N4=1.0951, wt_Q4=1.0750, gaud_6Y_Q4=1.4890 | phi=66.39, Cm=101.9, Ith=1.490e-03, Rinh=672.0
+      Natural T10=0.084s -> 2.179s (strictly interior) | Self(1e5 dist): FC=0.921, SNR=1.90, S/B=1158.6
+    Penalty-free self-background m-selection law verified: FC=[0.148, 0.579, 0.755, 0.866, 0.921], SNR=[0.0, 0.86, 1.46, 1.75, 1.9], S/B=[69.0, 523.6, 689.1, 898.7, 1158.6]
+    SE-weighted chi2 check (N=4,m=2): wt_N4=0.7130 (chi2=158.7 vs KPR 622.0, quasi-dAICc=-38.51) | OOS g6Y=1.1703, wt_Q4=1.0228 | phi=22.54, Cm=246.6, Ith=4.938e-03, T10_sat=2.447s, Self_FC=0.846
+    gaud_6Y_Q4 diagnostic (E1/G4/V4 only): sub-threshold 10-100pM Q4 (ELISA floor) AKPR RMSE=1.7840 vs suprathreshold 1nM-1uM Q4 AKPR=0.6424, KPR=0.6219 (KPR predicts ~0.97-0.99 everywhere)
+    4-param (psi0>=0) check (N=4,m=2): wt_N4=0.6920 (identical to 3-param psi0=0!), dAICc(k=4)=-38.28, psi0/phi=1.00e-06
+    Theorem 2B tension check (single-threshold Achar21 EC50 + wt_N4 raw IL-2 joint fit, N=4,m=2): SL_RMSE=0.3582 dec, wt_N4 RMSE_log2=1.9088 (degraded from 0.6920 by Q4 antagonism vs normalized EC50=14.1x!)
+  7C: Reverse cross-validation (Train on independent Gaud 2023 gaud_6Y_N4 [n=21], Test OOS on Kondo wt_N4 [n=30]):
+    Pure KPR (N=14.4, phi=0.8): train gaud_6Y_N4=2.0683 -> OOS wt_N4=1.4425, OOS wt_Q4=2.0605
+    AKPR N=3,m=1: train gaud_6Y_N4=0.9860 (dAICc=-28.37) -> OOS wt_N4=0.8501, OOS wt_Q4=1.0661 | phi=10.95, T10_sat=1.91s
+    AKPR N=4,m=2: train gaud_6Y_N4=0.8352 (dAICc=-35.34) -> OOS wt_N4=0.9624, OOS wt_Q4=1.0695 | phi=37.81, T10_sat=1.22s
+  7D: Profiles over phi (N=4, m=2 on wt_N4, ZERO speed penalty — proves fast phi is data-identified):
+    phi=  0.50 (phi*tauN4= 0.11): min RMSE_log2=1.3100 | true min chi2= 500.4 | T10_sat~2861727424.28s
+    phi=  5.00 (phi*tauN4= 1.12): min RMSE_log2=1.0858 | true min chi2= 368.4 | T10_sat~     7.86s
+    phi= 10.00 (phi*tauN4= 2.23): min RMSE_log2=0.8881 | true min chi2= 250.0 | T10_sat~     3.73s
+    phi= 20.00 (phi*tauN4= 4.46): min RMSE_log2=0.7123 | true min chi2= 161.4 | T10_sat~     2.44s
+    phi= 22.54 (phi*tauN4= 5.03): min RMSE_log2=0.6989 | true min chi2= 158.7 | T10_sat~     2.32s
+    phi= 26.62 (phi*tauN4= 5.94): min RMSE_log2=0.6920 | true min chi2= 164.5 | T10_sat~     2.17s
+    phi= 40.00 (phi*tauN4= 8.93): min RMSE_log2=0.7307 | true min chi2= 243.9 | T10_sat~     1.92s
+    phi= 80.00 (phi*tauN4=17.86): min RMSE_log2=0.9704 | true min chi2= 722.2 | T10_sat~     1.75s
+    phi=150.00 (phi*tauN4=33.48): min RMSE_log2=1.3063 | true min chi2=1348.1 | T10_sat~     1.67s
+  7E: Out-of-sample single-ligand raw IL-2 ratios (same assay) & 6F-CD3zeta comparison (N=4, m=2 wt_N4 fit):
+    Q4  (1 uM / 100 pM N4): obs IL-2 ratio=0.3070 | OOS WT pred=0.7496 | ideal I=0 6F output gain= 109.1x
+    T4  (1 uM / 100 pM N4): obs IL-2 ratio=0.0721 | OOS WT pred=0.0800 | ideal I=0 6F output gain= 125.6x
+    V4  (1 uM / 100 pM N4): obs IL-2 ratio=0.0307 | OOS WT pred=0.0078 | ideal I=0 6F output gain=  88.2x
+    G4  (1 uM / 100 pM N4): obs IL-2 ratio=0.0078 | OOS WT pred=0.0047 | ideal I=0 6F output gain=  72.1x
+    E1  (1 uM / 100 pM N4): obs IL-2 ratio=0.0088 | OOS WT pred=0.0002 | ideal I=0 6F output gain=   4.6x
+    (Same-assay no-peptide ELISA baseline ratio None / 100 pM N4 = 0.0078)
+    N4 ideal I=0 6F output gain: 1.07x (10 pM), 1.73x (100 pM)
+    At fixed 10 pM N4 WT threshold (L0=4.87): V4 L_WT=inf -> L_6F=10863.0 (2233x L0); G4 L_WT=inf -> L_6F=22205.5 (4564x L0)
+    Measured Gaud 2023 6Y -> 6F antagonism relief (1 uM antagonist):
+      N4 10pM  + V4 1uM: 6Y(WT)=0.187 -> 6F=2.546 (13.62x)
+      N4 100pM + V4 1uM: 6Y(WT)=0.108 -> 6F=0.629 (5.83x)
+      N4 10pM  + G4 1uM: 6Y(WT)=0.095 -> 6F=0.242 (2.54x)
+      N4 100pM + G4 1uM: 6Y(WT)=0.260 -> 6F=0.434 (1.67x)
+      N4 10pM  + E1 1uM: 6Y(WT)=0.747 -> 6F=0.697 (0.93x)
+  [PASS] Block 7 verified
+
+==============================================================================
+BLOCK 1: THEOREM 1 (EXACT ELASTICITY-ANTAGONISM & PURE COMPETITION BOUNDS)
+==============================================================================
+  1A: Exact Eq. (8) infinitesimal mixture identity across 3 feedback architectures:
+    Kondo2025-explicit(N6,m4,f1)   L1=     10: eps_L=+0.38548, theta_R=0.00000, Gamma_0=0.61451, |err|=9.36e-10
+    Kondo2025-explicit(N6,m4,f1)   L1=    500: eps_L=+0.02648, theta_R=0.00003, Gamma_0=0.97352, |err|=1.53e-09
+    Kondo2025-explicit(N6,m4,f1)   L1=  50000: eps_L=+0.58194, theta_R=0.00918, Gamma_0=0.41267, |err|=2.07e-09
+    Kondo2025-implicit(N6,m5,f2)   L1=     10: eps_L=+0.30722, theta_R=0.00000, Gamma_0=0.69278, |err|=1.20e-09
+    Kondo2025-implicit(N6,m5,f2)   L1=    500: eps_L=+0.02707, theta_R=0.00003, Gamma_0=0.97293, |err|=7.31e-09
+    Kondo2025-implicit(N6,m5,f2)   L1=  50000: eps_L=+0.01098, theta_R=0.00918, Gamma_0=0.98892, |err|=4.23e-09
+    Francois2013-SHP1(N5,m1)       L1=     10: eps_L=+0.94526, theta_R=0.00001, Gamma_0=0.05473, |err|=1.26e-08
+    Francois2013-SHP1(N5,m1)       L1=    500: eps_L=-0.20547, theta_R=0.00054, Gamma_0=1.20558, |err|=4.01e-08
+    Francois2013-SHP1(N5,m1)       L1=  20000: eps_L=+0.29207, theta_R=0.11206, Gamma_0=0.67107, |err|=2.10e-08
+    Francois 2013 unsaturated feedback-dominated slope (N=5): eps_L = -1.4967 (asymptote 1 - N/2 = -1.5000)
+  1B: Pure receptor competition (Gamma_0=0, N=4, phi=26.62 s^-1, Rtot=99910.6, L1=48.61, theta_R=1.040e-04):
+    N4 + G4: f2/f1=1.894e-03 (> theta_R) => (1/O1)dO/dL2|_0+ = +4.023e-06 >= exact LB -2.338e-07 | lim_{L2->inf} FC = 5.6393
+      G4 L2=5.0e+04: FC_comp=1.194074 >= exact finite-L2 LB=0.987513 (max binding depletion <= 1.25%)
+    N4 + E1: f2/f1=1.503e-05 (< theta_R) => (1/O1)dO/dL2|_0+ = -5.487e-08 >= exact LB -6.413e-08 | lim_{L2->inf} FC = 0.0447
+      E1 L2=5.0e+04: FC_comp=0.997262 >= exact finite-L2 LB=0.996736
+      E1 L2=1.0e+06: FC_comp=0.947231 >= exact finite-L2 LB=0.938535
+      E1 L2=1.0e+07: FC_comp=0.636236 >= exact finite-L2 LB=0.604264
+      E1 L2=1.0e+08: FC_comp=0.175325 >= exact finite-L2 LB=0.132467
+      E1 L2=1.0e+09: FC_comp=0.059572 >= exact finite-L2 LB=0.015040
+    1,000 random competition trials: 514/1000 negative initial slopes (f2/f1 < theta_R), 0/1000 slope-LB or finite-L2-LB violations
   [PASS] Block 1 max identity error = 4.01e-08
 
 ==============================================================================
@@ -21,43 +93,7 @@ BLOCK 2: THEOREM 2 (RANK-1 IMPOSSIBILITY & GLOBAL MONOTONICITY FLOOR)
   [PASS] Block 2 verified
 
 ==============================================================================
-BLOCK 7: 4-PARAM RECALIBRATION, PURE-KPR MIXTURE FAILURE & SELF m-LAW
-==============================================================================
-  7A: Exact finite-Rtot Pure KPR baseline across N = 4..100 (decisive failure on mixture antagonism):
-    Pure KPR N=  4: phi=  16.41 s^-1, single-lig RMSE=0.6095 dec | exact finite-Rtot FC(L2=5e4): T4=1.6213, V4=1.0235, G4=1.0067
-    Pure KPR N=  6: phi=  37.54 s^-1, single-lig RMSE=0.4877 dec | exact finite-Rtot FC(L2=5e4): T4=1.7774, V4=1.0151, G4=1.0007
-    Pure KPR N= 10: phi=  85.76 s^-1, single-lig RMSE=0.3746 dec | exact finite-Rtot FC(L2=5e4): T4=2.0754, V4=1.0117, G4=0.9977
-    Pure KPR N= 20: phi= 216.65 s^-1, single-lig RMSE=0.2840 dec | exact finite-Rtot FC(L2=5e4): T4=2.5190, V4=1.0119, G4=0.9964
-    Pure KPR N=100: phi=1301.01 s^-1, single-lig RMSE=0.2148 dec | exact finite-Rtot FC(L2=5e4): T4=3.0932, V4=1.0141, G4=0.9958
-  7B: Joint 4-param Revised AKPR recalibration (fixed Kondo kappa=1e-4, Rtot) & self-background m-law:
-    N=2,m=0: RMSE=0.3499 dec | phi=25.80, Cm_th=1.82e+04, I_th=3.30e-03, R_inh=301.0
-             FC(5e4): T4=0.305, V4=0.161, G4=0.157, Catnb=0.199, E1=0.280
-             FC(5e2): Q4=1.087, T4=0.932, V4=0.923, G4=0.928, Catnb=0.956
-             Self(1e5 dist): FC=0.275, S/B(10 N4)=7.5, SNR=1.11 | T10_exact=0.052s -> 1.968s
-    N=3,m=1: RMSE=0.3778 dec | phi=76.99, Cm_th=3.99e+03, I_th=1.57e-03, R_inh=625.3
-             FC(5e4): T4=0.287, V4=0.155, G4=0.156, Catnb=0.263, E1=0.457
-             FC(5e2): Q4=1.066, T4=0.909, V4=0.918, G4=0.928, Catnb=0.970
-             Self(1e5 dist): FC=0.495, S/B(10 N4)=11.7, SNR=1.64 | T10_exact=0.037s -> 1.330s
-    N=4,m=2: RMSE=0.3874 dec | phi=135.40, Cm_th=2.11e+03, I_th=9.45e-04, R_inh=1025.0
-             FC(5e4): T4=0.285, V4=0.152, G4=0.156, Catnb=0.307, E1=0.587
-             FC(5e2): Q4=1.058, T4=0.899, V4=0.915, G4=0.928, Catnb=0.976
-             Self(1e5 dist): FC=0.621, S/B(10 N4)=13.1, SNR=1.89 | T10_exact=0.033s -> 1.225s
-             N=4,m=2 WT vs 6F-CD3zeta (Gaud 2023 prediction):
-               N4  : obs=      1.0  WT=      1.0  6F=    1.0  (6F boost=   1.0x)
-               A2  : obs=      3.1  WT=      2.0  6F=    1.9  (6F boost=   1.0x)
-               Q4  : obs=     14.1  WT=      4.9  6F=    3.9  (6F boost=   1.2x)
-               T4  : obs=     53.5  WT=     60.5  6F=   11.8  (6F boost=   5.1x)
-               V4  : obs=   6496.7  WT=  25145.1  6F=   58.7  (6F boost= 428.2x)
-               G4  : obs= 164593.8  WT=  67031.4  6F=   93.4  (6F boost= 717.8x)
-    N=5,m=3: RMSE=0.3918 dec | phi=195.67, Cm_th=1.43e+03, I_th=6.62e-04, R_inh=1441.8
-             FC(5e4): T4=0.285, V4=0.151, G4=0.156, Catnb=0.338, E1=0.676
-             FC(5e2): Q4=1.054, T4=0.894, V4=0.914, G4=0.928, Catnb=0.980
-             Self(1e5 dist): FC=0.692, S/B(10 N4)=13.6, SNR=2.02 | T10_exact=0.030s -> 1.185s
-  Self-background m-selection law verified: FC(1e5 dist-self) = [0.275, 0.495, 0.621, 0.692], SNR = [1.11, 1.64, 1.89, 2.02]
-  [PASS] Block 7 verified
-
-==============================================================================
-BLOCK 3: REVISED THEOREM 3 (SCALE-FREE BOUNDS, FINITE-TAU p_g(tau), CHORD ID)
+BLOCK 3: THEOREM 3 (SCALE-FREE BOUNDS, FINITE-TAU p_g(tau), CHORD IDENTITY)
 ==============================================================================
   Part A1: Scale-free power-law bounds (0 < p_g < p_f < alpha, Gamma in (0,1)):
            Exact non-asymptotic: 1/(1 + C_ant^-1 rho^eta) <= FC_min(rho) < C_ant rho^-eta
@@ -68,14 +104,15 @@ BLOCK 3: REVISED THEOREM 3 (SCALE-FREE BOUNDS, FINITE-TAU p_g(tau), CHORD ID)
     alpha=6.0, pg=2.0 (a/pg=3.0): pf*=3.4641, G*=0.6340, eta_max=0.26795 (num=0.26795) | rho=1e4: LB=0.1405 <= FC_min=0.1606 < UB=0.1635
     Antagonism with p_g=2 (p_g < alpha): pg=2, pf=3, Gamma=0.5 => alpha=4.0, eta=0.16667, FC_min(1e4)=0.3924 at x*=0.03548
     Exact no-go iff p_g >= alpha (checked at alpha=2.0, pg=2.0, rho=1e6): min FC = 1.000000 >= 1.0
-  Part A2: Exact local p_g(tau) = 1/(1+kR*tau) + (m - phi*tau)/(1+phi*tau) at recalibrated N=4, m=2 (phi=135.40 s^-1):
-    N4        (tau=0.22322s, phi*tau= 30.22): p_g = -0.6350 (num=-0.6350)
-    T4        (tau=0.01979s, phi*tau=  2.68): p_g = +0.6211 (num=+0.6211)
-    G4        (tau=0.0081677s, phi*tau=  1.11): p_g = +1.3341 (num=+1.3341)
-    E1        (tau=0.002115s, phi*tau=  0.29): p_g = +2.3070 (num=+2.3070)
-    tau=1e-6s (tau=1e-06s, phi*tau=  0.00): p_g = +2.9996 (num=+2.9996)
-    Unsaturable non-monotonic escape (N=4,m=2,phi=135.4,Gamma=0.5): alpha(N4->G4)=2.56, FC_min(L2=5e4)=0.1889 (escapes small-tau bound!),
-      BUT 100x L2 drop shifts FC_min to 0.5765 (no constant floor -> breaks Thm 4 collapse), and alpha(tau->0)=7.0 (never flattens to alpha_KPR).
+    Small-rho UB check (rho=3.00 <= rho_crit=6.00): FC_min=0.995222 < 1 < (1-th)^-(1-G)th^-G=1.3956 <= UB=1.4377
+  Part A2: Exact local p_g(tau) = 1/(1+kR*tau) + (m - phi*tau)/(1+phi*tau) at penalty-free N=4, m=2 (phi=26.62 s^-1):
+    N4        (tau=0.22322s, phi*tau=  5.94): p_g = -0.2582 (num=-0.2582)
+    T4        (tau=0.01979s, phi*tau=  0.53): p_g = +1.7999 (num=+1.7999)
+    G4        (tau=0.0081677s, phi*tau=  0.22): p_g = +2.3889 (num=+2.3889)
+    E1        (tau=0.002115s, phi*tau=  0.06): p_g = +2.8194 (num=+2.8194)
+    tau=1e-6s (tau=1e-06s, phi*tau=  0.00): p_g = +2.9999 (num=+2.9999)
+    Unsaturable non-monotonic (fitted phi=26.62, Gamma=0.5): alpha(N4->G4)=4.04, FC_min(1uM)=0.2214 -> FC_min(1nM)=0.5883 (ratio 2.66x -> no constant floor!), alpha(tau->0)=7.0
+    Unsaturable non-monotonic (illustrative fast phi=135.00, Gamma=0.5): alpha(N4->G4)=2.60, FC_min(1uM)=0.1459 -> FC_min(1nM)=0.4316 (ratio 2.96x -> no constant floor!), alpha(tau->0)=7.0
   Part B: Exact quadratic EC50 inversion rel_err = 1.32e-16
           Exact general chord identity (I1=1.26e-04, I2=0.992222): alpha_tot=3.878133, exact=3.878133 (|err|=0.00e+00)
           Regime I->III limit: alpha_KPR=3.55334 + delta_fb=0.32560 = 3.87894 (|err|=8.09e-04)
@@ -93,7 +130,7 @@ BLOCK 4: THEOREM 4 (UNIVERSAL COLLAPSE, BREAKDOWN & KONDO 2025 AUDIT)
     L2=1e+06: tau_part=0.08624s, max|FC_CAR - master| = 1.46e-09
     L2=1e+07: tau_part=0.05215s, max|FC_CAR - master| = 5.45e-10
   4B-Falling-branch violation: w_onset(1e6..1e8)=['7.10e+06', '3.27e+07', '1.51e+08'] => exp=0.66421 vs exact (N+1)/(m+1)-1 = 0.66667 (rel err=3.69e-03)
-  4C-Kondo 2025 Audit: Theta_T=4.4425e-02, L_EC50(N4)=2.42, alpha(N4->T4 @Th_T)=12.57, alpha(N4->Q4 @L0=10)=15.86
+  4C-Kondo 2025 Audit: Theta_T=4.4425e-02, L_EC50(N4)=2.42, alpha(N4->T4 @Th_T)=12.69, alpha(N4->Q4 @L0=10)=16.91
      L_EC50(V4@Th_T)=inf, L_EC50(G4@Th_T)=inf (non-activatable!)
      TCR/CAR L_T=  1e+05: tau_part=2.796s, tau_cross=3.081s, tau_peak=1.112s, FC_min=0.4087, peak/part=0.398
      TCR/CAR L_T=  1e+04: tau_part=3.018s, tau_cross=3.596s, tau_peak=1.634s, FC_min=0.4190, peak/part=0.542
@@ -102,15 +139,15 @@ BLOCK 4: THEOREM 4 (UNIVERSAL COLLAPSE, BREAKDOWN & KONDO 2025 AUDIT)
   [PASS] Block 4 verified
 
 ==============================================================================
-BLOCK 5: THEOREM 5 (EXACT HETEROGENEOUS-RATE MFPT & SPEED-PARADOX RESOLUTION)
+BLOCK 5: THEOREM 5 (EXACT HETEROGENEOUS-RATE MFPT & PENALTY-FREE SPEEDUP)
 ==============================================================================
-  Kondo 2025 (alone, tau=10s)         : P_pass=2.564e-02 | T1=3.8328e+02s (CTMC err=1.5e-15) | T10_exact=5.4556e+01s (T1/10=3.8328e+01s)
-  Kondo 2025 (saturated, tau=10s)     : P_pass=4.595e-06 | T1=2.1941e+06s (CTMC err=1.8e-11) | T10_exact=2.1943e+05s (T1/10=2.1941e+05s)
-  Recal N=4,m=2 (alone, tau=0.223s)   : P_pass=8.779e-01 | T1=1.2456e-01s (CTMC err=6.7e-16) | T10_exact=3.2579e-02s (T1/10=1.2456e-02s)
-  Recal N=4,m=2 (saturated, 0.223s)   : P_pass=2.598e-02 | T1=1.1530e+01s (CTMC err=8.2e-15) | T10_exact=1.2248e+00s (T1/10=1.1530e+00s)
+  Kondo 2025 (alone, tau=10s)           : P_pass=2.564e-02 | T1=3.8328e+02s (CTMC err=1.5e-15) | T10_exact=5.4556e+01s (T1/10=3.8328e+01s)
+  Kondo 2025 (saturated, tau=10s)       : P_pass=4.595e-06 | T1=2.1941e+06s (CTMC err=1.8e-11) | T10_exact=2.1943e+05s (T1/10=2.1941e+05s)
+  Penalty-free N=4,m=2 (alone, 0.223s)  : P_pass=5.367e-01 | T1=3.7915e-01s (CTMC err=2.9e-16) | T10_exact=1.1427e-01s (T1/10=3.7915e-02s)
+  Penalty-free N=4,m=2 (sat, 0.223s)    : P_pass=1.475e-02 | T1=2.1690e+01s (CTMC err=3.3e-15) | T10_exact=2.3159e+00s (T1/10=2.1690e+00s)
   Exact slowdown factor: Kondo=5578.96 (theory=5578.96, R_inh=12206.9)
-                         Recal=33.80 (theory=33.80, R_inh=1025.0, fast-step suppression=31.2x!)
-  Saturated T10 speedup (Kondo 2025 / Recal N=4,m=2): 1.79e+05x
+                         Penalty-free wt_N4 fit=36.38 (theory=36.38, R_inh=246.6, fast-step suppression=6.94x)
+  Saturated T10 speedup (Kondo 2025 / Penalty-free N=4,m=2): 9.47e+04x (emerges with ZERO speed penalty!)
   [PASS] Block 5 verified
 
 ==============================================================================
@@ -149,5 +186,5 @@ BLOCK 6: SINGLE-LIGAND MODEL COMPARISON (AICc, UNCONSTRAINED N, LOO-CV)
   [PASS] Block 6 verified (single-ligand parametric comparison honestly inconclusive/favors pure KPR under AICc)
 
 ==============================================================================
-ALL 7 VERIFICATION BLOCKS PASSED SUCCESSFULLY in 20.77 s
+ALL 7 VERIFICATION BLOCKS PASSED SUCCESSFULLY in 36.15 s
 ==============================================================================

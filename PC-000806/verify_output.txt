@@ -31,7 +31,8 @@ PC-000806 VERIFICATION SUITE (Offline, Deterministic, stdlib+numpy+scipy)
     D_grad=2R: med=35.98 nm (mean=37.75) | D_raw95: med=34.13 nm
     L/D_grad: med=1.29 | <2: 29/35 (82.9%) | <3: 33/35 (94.3%)
     PCA s1/s2: med=1.43 | <1.5: 22/35 (62.9%) | <2.0: 26/35 (74.3%)
-    Implied Fig 2A DNA density (15 bp/loc): med=25.6 Mbp/um^3 (D_raw95 vol, range 16.3-119.0) | med=22.0 Mbp/um^3 (R_grad vol)
+    Raw localization density: D_raw95 med=1.706 (range 1.084-7.935) | R_grad med=1.469 (range 1.182-5.266) locs/10^3 nm^3
+    Nominal lower-bound DNA density at eta=0.80 (15 bp/loc): med=25.6 Mbp/um^3 (D_raw95 vol, range 16.3-119.0) | med=22.0 Mbp/um^3 (R_grad vol)
     Largest cluster (cyl 2): N=1864 (26.7% of fiber locs), L=96.0 nm, D95=55.8 nm, s1/s2=1.37
 
   Multi-dataset local density & helical layer-line permutation census (Bonferroni p < 0.0025):
@@ -66,17 +67,23 @@ PC-000806 VERIFICATION SUITE (Offline, Deterministic, stdlib+numpy+scipy)
     sigma_mot=3.0 nm -> power(S>9): N=40:0.00, N=200:0.15, N=600:0.79
     sigma_mot=6.0 nm -> power(S>9): N=40:0.00, N=200:0.00, N=600:0.02
 
---- PART 1E: Isolated Relaxed-Zigzag Packing vs Bulk Cryo-ET vs Xie et al. MINFLUX ---
+--- PART 1E: Labelling-Plus-Detection Efficiency Audit & Isolated-Zigzag vs Bulk Cryo-ET ---
+  Break-even combined efficiency eta_req = 12 * rho_loc / rho_target to match canonical 30-nm fibers:
+    Xie reported median (34 @ eta=0.80)  (rho_loc=2.267/10^3nm3): eta_req(PDB 8XJV 92.4)=29.5%, eta_req(Scheffer 155.8)=17.5%
+    Fig 2A saved D_raw95 median          (rho_loc=1.706/10^3nm3): eta_req(PDB 8XJV 92.4)=22.2%, eta_req(Scheffer 155.8)=13.1%
+    Fig 2A saved R_grad median           (rho_loc=1.469/10^3nm3): eta_req(PDB 8XJV 92.4)=19.1%, eta_req(Scheffer 155.8)=11.3%
+  In vitro S16C cl 3 non-transferability check: rho_loc=19.97/10^3nm3 -> 239.6 Mbp/um^3 even at eta=1.0 (2.59x PDB 8XJV), confirming coverslip control cannot calibrate cellular eta.
+  VERIFIED: Without independent cellular calibration of eta = f_lab*p_det, MINFLUX localization density CANNOT rule out canonical 30-nm fibers (eta_req = 11.3%-29.5%).
   Kreysing (2026) Source Data Fig 4c-d: linker=52.73+/-14.52 bp (NRL=199.73 bp), r_(i,i+1)=26.16+/-4.80 nm
   Kreysing (2026) Fig 2b bulk DNA density (200 bp/nuc):
     Uncorrected detected : med=13.6, mean=15.7 Mbp/um^3 (range 7.9-27.2)
     2.14x angular-bal.   : med=29.1, mean=33.7 Mbp/um^3 (range 17.0-58.2)
-  Isolated zigzag p_stack=0.20: D95=33.9+/-1.3 nm | rho_DNA=18.3+/-1.4 Mbp/um^3 (Xie 34 / model = 1.85x)
-  Isolated zigzag p_stack=0.25: D95=34.1+/-1.3 nm | rho_DNA=18.8+/-1.7 Mbp/um^3 (Xie 34 / model = 1.80x)
-  Isolated zigzag p_stack=0.35: D95=34.4+/-1.3 nm | rho_DNA=19.9+/-1.8 Mbp/um^3 (Xie 34 / model = 1.71x)
-  Isolated zigzag p_stack=0.45: D95=34.7+/-1.3 nm | rho_DNA=21.1+/-1.9 Mbp/um^3 (Xie 34 / model = 1.61x)
-  Isolated zigzag p_stack=1.00: D95=36.1+/-1.1 nm | rho_DNA=35.2+/-2.6 Mbp/um^3 (Xie 34 / model = 0.97x)
-  VERIFIED: Isolated single-chain zigzag at physical p_stack<=0.45 gives 18-21 Mbp/um^3 (1.6-1.9x below Xie's 34 Mbp/um^3; NOT a density match).
+  Isolated zigzag p_stack=0.20: D95=33.9+/-1.3 nm | rho_DNA=18.3+/-1.4 Mbp/um^3 (Xie 34/model=1.85x; eta_req: Xie=148.3%, Fig2A_D95=111.6%)
+  Isolated zigzag p_stack=0.25: D95=34.1+/-1.3 nm | rho_DNA=18.8+/-1.7 Mbp/um^3 (Xie 34/model=1.80x; eta_req: Xie=144.4%, Fig2A_D95=108.7%)
+  Isolated zigzag p_stack=0.35: D95=34.4+/-1.3 nm | rho_DNA=19.9+/-1.8 Mbp/um^3 (Xie 34/model=1.71x; eta_req: Xie=136.7%, Fig2A_D95=102.9%)
+  Isolated zigzag p_stack=0.45: D95=34.7+/-1.3 nm | rho_DNA=21.1+/-1.9 Mbp/um^3 (Xie 34/model=1.61x; eta_req: Xie=128.9%, Fig2A_D95=97.0%)
+  Isolated zigzag p_stack=1.00: D95=36.1+/-1.1 nm | rho_DNA=35.2+/-2.6 Mbp/um^3 (Xie 34/model=0.97x; eta_req: Xie=77.3%, Fig2A_D95=58.2%)
+  VERIFIED: Isolated single-chain zigzag at physical p_stack<=0.45 gives 18.3-21.1 Mbp/um^3 (1.6-1.9x below Xie's nominal 34 Mbp/um^3, requiring eta_req=129%-148%; NOT a density match).
 
 --- PART 2A: Exact Elastic Twist-Registry Penalty E_twist (k_B T) ---
   L=30 bp (10.2 nm): E_twist(1..5 bp) =  1.95,  7.78, 17.51, 31.13, 48.64 k_B T
@@ -96,6 +103,7 @@ PC-000806 VERIFICATION SUITE (Offline, Deterministic, stdlib+numpy+scipy)
   Drosophila cHC (Fatmaoui 2026: 29+/-14bp, dG=3)    |  0.175 |  0.125 |  1.21 |    0.0185 |   4.62e-08 |     1.26e-09
   Human euchromatin (Valouev: 43bp, fH1=0.6, dG=1)   |  0.088 |  0.065 |  1.10 |    0.0026 |   2.73e-11 |     9.43e-13
   Human mitotic (HeLa/RPE-1: 37bp, fH1=0.7, dG=1)    |  0.095 |  0.069 |  1.11 |    0.0032 |   6.26e-11 |     1.87e-12
+  NOTE: Best-case 10n-bp phased heterochromatin fractions (0.99%-5.84% twist-only; 0.038%-0.25% twist+radial) are strictly WITHIN phased loci alone (no genome-wide share computed).
 
 --- PART 2C: Conditional 2-State Markov Sensitivity & Empirical Kreysing Fig 4g (p_s, q11) ---
   Verified exact Markov identity f_K = p_s * q11^{K-1}[K - (K-1)q11] against 10^6-step MC (<0.005).
@@ -126,41 +134,41 @@ PC-000806 VERIFICATION SUITE (Offline, Deterministic, stdlib+numpy+scipy)
     Poly3: rms[14-50]=0.0145, max|res|[15-26]=0.0342
   2.14x HEALPix angular-bin balancing calibration: power (1-|u|)^2.437, Gauss s=0.279, step |u|<0.454
   2.14x angular-bin-balancing orientation-bias peak retention on r in [15, 26] nm (sigma=0 nm):
-    PDB 8XJV (12-mer) : iso=2.59 | pow=0.90x, gau=0.90x, stp=0.88x
+    PDB 8XJV (12-mer) : iso=2.59 | pow=0.88x, gau=0.88x, stp=0.87x
     Scheffer (24-mer) : iso=2.40 | pow=1.14x, gau=1.16x, stp=1.19x
-    Scheffer (36-mer) : iso=2.56 | pow=1.32x, gau=1.34x, stp=1.37x
+    Scheffer (36-mer) : iso=2.56 | pow=1.32x, gau=1.34x, stp=1.36x
 
   14-tomogram replicate template regression on Kreysing Fig 2d (r in [14, 50] nm, conservative f>=0 95% UB):
     rho_true = 168,510 nuc/um^3 (280 uM):
-      Kreysing syn EMD-2601 (clash-rej): Exp f=-1.15+/-0.60% -> UB95=1.07% (Poly2=0.88%)
+      Kreysing syn EMD-2601 (clash-rej): Exp f=-1.15+/-0.60% -> UB95=1.07% (Poly2=0.88%, Poly3=0.84%)
       EMD-2601 12-mer (iso)    (sig=0.0nm): Exp f=-0.90+/-0.61% -> UB95=1.09% (Poly2=1.01%, Poly3=1.00%)
-      PDB 8XJV 12-mer (2.14x)  (sig=0.0nm): Exp f=-1.57+/-0.76% -> UB95=1.35% (Poly2=1.10%, Poly3=0.95%)
-      Scheffer 24-mer (2.14x)  (sig=0.0nm): Exp f=+0.10+/-0.32% -> UB95=0.67% (Poly2=0.62%, Poly3=0.77%)
-      Scheffer 36-mer (2.14x)  (sig=0.0nm): Exp f=+0.09+/-0.24% -> UB95=0.51% (Poly2=0.46%, Poly3=0.62%)
+      PDB 8XJV 12-mer (2.14x)  (sig=0.0nm): Exp f=-1.57+/-0.79% -> UB95=1.40% (Poly2=1.14%, Poly3=0.96%)
+      Scheffer 24-mer (2.14x)  (sig=0.0nm): Exp f=+0.09+/-0.32% -> UB95=0.66% (Poly2=0.61%, Poly3=0.76%)
+      Scheffer 36-mer (2.14x)  (sig=0.0nm): Exp f=+0.08+/-0.23% -> UB95=0.50% (Poly2=0.45%, Poly3=0.61%)
       EMD-2601 12-mer (iso)    (sig=1.5nm): Exp f=-1.53+/-0.81% -> UB95=1.44% (Poly2=1.19%, Poly3=1.20%)
-      PDB 8XJV 12-mer (2.14x)  (sig=1.5nm): Exp f=-2.52+/-1.32% -> UB95=2.33% (Poly2=2.43%, Poly3=3.32%)
-      Scheffer 24-mer (2.14x)  (sig=1.5nm): Exp f=+1.62+/-0.73% -> UB95=2.91% (Poly2=2.87%, Poly3=3.12%)
-      Scheffer 36-mer (2.14x)  (sig=1.5nm): Exp f=+1.63+/-0.68% -> UB95=2.83% (Poly2=2.64%, Poly3=2.84%)
+      PDB 8XJV 12-mer (2.14x)  (sig=1.5nm): Exp f=-2.51+/-1.33% -> UB95=2.35% (Poly2=2.45%, Poly3=3.33%)
+      Scheffer 24-mer (2.14x)  (sig=1.5nm): Exp f=+1.58+/-0.73% -> UB95=2.87% (Poly2=2.81%, Poly3=3.09%)
+      Scheffer 36-mer (2.14x)  (sig=1.5nm): Exp f=+1.58+/-0.67% -> UB95=2.77% (Poly2=2.57%, Poly3=2.80%)
     rho_true = 220,000 nuc/um^3 (365 uM):
-      Kreysing syn EMD-2601 (clash-rej): Exp f=-1.51+/-0.79% -> UB95=1.39% (Poly2=1.15%)
+      Kreysing syn EMD-2601 (clash-rej): Exp f=-1.51+/-0.79% -> UB95=1.39% (Poly2=1.15%, Poly3=1.10%)
       EMD-2601 12-mer (iso)    (sig=0.0nm): Exp f=-1.18+/-0.80% -> UB95=1.42% (Poly2=1.31%, Poly3=1.30%)
-      PDB 8XJV 12-mer (2.14x)  (sig=0.0nm): Exp f=-2.05+/-0.99% -> UB95=1.76% (Poly2=1.43%, Poly3=1.25%)
-      Scheffer 24-mer (2.14x)  (sig=0.0nm): Exp f=+0.13+/-0.42% -> UB95=0.87% (Poly2=0.81%, Poly3=1.01%)
-      Scheffer 36-mer (2.14x)  (sig=0.0nm): Exp f=+0.11+/-0.31% -> UB95=0.67% (Poly2=0.60%, Poly3=0.81%)
+      PDB 8XJV 12-mer (2.14x)  (sig=0.0nm): Exp f=-2.05+/-1.03% -> UB95=1.82% (Poly2=1.49%, Poly3=1.25%)
+      Scheffer 24-mer (2.14x)  (sig=0.0nm): Exp f=+0.12+/-0.42% -> UB95=0.86% (Poly2=0.80%, Poly3=1.00%)
+      Scheffer 36-mer (2.14x)  (sig=0.0nm): Exp f=+0.11+/-0.31% -> UB95=0.65% (Poly2=0.59%, Poly3=0.80%)
       EMD-2601 12-mer (iso)    (sig=1.5nm): Exp f=-2.00+/-1.06% -> UB95=1.88% (Poly2=1.55%, Poly3=1.57%)
-      PDB 8XJV 12-mer (2.14x)  (sig=1.5nm): Exp f=-3.29+/-1.72% -> UB95=3.05% (Poly2=3.18%, Poly3=4.33%)
-      Scheffer 24-mer (2.14x)  (sig=1.5nm): Exp f=+2.12+/-0.95% -> UB95=3.80% (Poly2=3.75%, Poly3=4.07%)
-      Scheffer 36-mer (2.14x)  (sig=1.5nm): Exp f=+2.12+/-0.88% -> UB95=3.69% (Poly2=3.44%, Poly3=3.70%)
+      PDB 8XJV 12-mer (2.14x)  (sig=1.5nm): Exp f=-3.28+/-1.73% -> UB95=3.07% (Poly2=3.20%, Poly3=4.34%)
+      Scheffer 24-mer (2.14x)  (sig=1.5nm): Exp f=+2.06+/-0.95% -> UB95=3.74% (Poly2=3.67%, Poly3=4.04%)
+      Scheffer 36-mer (2.14x)  (sig=1.5nm): Exp f=+2.06+/-0.88% -> UB95=3.62% (Poly2=3.36%, Poly3=3.66%)
     rho_true = 300,000 nuc/um^3 (498 uM):
-      Kreysing syn EMD-2601 (clash-rej): Exp f=-2.05+/-1.07% -> UB95=1.90% (Poly2=1.56%)
+      Kreysing syn EMD-2601 (clash-rej): Exp f=-2.05+/-1.07% -> UB95=1.90% (Poly2=1.56%, Poly3=1.49%)
       EMD-2601 12-mer (iso)    (sig=0.0nm): Exp f=-1.60+/-1.09% -> UB95=1.94% (Poly2=1.79%, Poly3=1.78%)
-      PDB 8XJV 12-mer (2.14x)  (sig=0.0nm): Exp f=-2.79+/-1.35% -> UB95=2.40% (Poly2=1.95%, Poly3=1.70%)
-      Scheffer 24-mer (2.14x)  (sig=0.0nm): Exp f=+0.17+/-0.58% -> UB95=1.19% (Poly2=1.11%, Poly3=1.37%)
-      Scheffer 36-mer (2.14x)  (sig=0.0nm): Exp f=+0.15+/-0.43% -> UB95=0.91% (Poly2=0.82%, Poly3=1.11%)
+      PDB 8XJV 12-mer (2.14x)  (sig=0.0nm): Exp f=-2.79+/-1.40% -> UB95=2.49% (Poly2=2.03%, Poly3=1.70%)
+      Scheffer 24-mer (2.14x)  (sig=0.0nm): Exp f=+0.16+/-0.57% -> UB95=1.17% (Poly2=1.08%, Poly3=1.36%)
+      Scheffer 36-mer (2.14x)  (sig=0.0nm): Exp f=+0.15+/-0.42% -> UB95=0.89% (Poly2=0.80%, Poly3=1.09%)
       EMD-2601 12-mer (iso)    (sig=1.5nm): Exp f=-2.73+/-1.45% -> UB95=2.56% (Poly2=2.12%, Poly3=2.14%)
-      PDB 8XJV 12-mer (2.14x)  (sig=1.5nm): Exp f=-4.49+/-2.34% -> UB95=4.15% (Poly2=4.33%, Poly3=5.91%)
-      Scheffer 24-mer (2.14x)  (sig=1.5nm): Exp f=+2.89+/-1.29% -> UB95=5.18% (Poly2=5.11%, Poly3=5.55%)
-      Scheffer 36-mer (2.14x)  (sig=1.5nm): Exp f=+2.90+/-1.21% -> UB95=5.03% (Poly2=4.69%, Poly3=5.05%)
+      PDB 8XJV 12-mer (2.14x)  (sig=1.5nm): Exp f=-4.47+/-2.36% -> UB95=4.18% (Poly2=4.37%, Poly3=5.92%)
+      Scheffer 24-mer (2.14x)  (sig=1.5nm): Exp f=+2.81+/-1.29% -> UB95=5.10% (Poly2=5.01%, Poly3=5.51%)
+      Scheffer 36-mer (2.14x)  (sig=1.5nm): Exp f=+2.81+/-1.20% -> UB95=4.93% (Poly2=4.58%, Poly3=4.99%)
 
 --- PART 3B: Conditional Powder-Averaged SAXS Sensitivity & Debye 11-nm/6-nm Diagnostic ---
   2D disordered 30-nm fiber liquid (N=180, eta=0.58, +/-12%): S2D_max=3.06 @ d=34.6 nm
@@ -180,5 +188,5 @@ PC-000806 VERIFICATION SUITE (Offline, Deterministic, stdlib+numpy+scipy)
     Atomic PDB 8XJV 12-mer (177-bp NRL) : local peaks d=[16.67, 6.17] nm | cross-strand/stack ratio=7.44
 
 ================================================================================
-ALL ASSERTIONS PASSED in 10.48 s.
+ALL ASSERTIONS PASSED in 10.80 s.
 ================================================================================
