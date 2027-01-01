@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """
-Standalone verification script for Physics Commons Problem PC-002884:
+Standalone verification script for Physics Commons Problem PC-002884 (Revised):
 "Validity of the conformal sound-velocity bound in cold dense three-colour QCD"
 
 Dependencies: Python 3 stdlib, numpy, scipy ONLY. No network, no external files required.
 (If the ancillary HDF5 dataset from arXiv:2406.09273 is present locally, an optional
-cross-check against the raw 2000-bootstrap HDF5 arrays is also executed.)
+cross-check against the raw 300x2000 bootstrap and 150x150 GP HDF5 arrays is also executed.)
 
 Verifies:
   1. Exact analytical theorems (Theorem 1: Phi_gamma monotonicity, Rayleigh-Ritz bound,
@@ -13,24 +13,38 @@ Verifies:
      threshold vs local cs^2 in color-superconducting quark matter) via randomized
      multi-phase-transition EOS stress tests and exact sharpness constructions.
   2. Reproduction of coordinated Dec 16, 2026 complete 4-loop N3LO cold QCD pressure
-     (arXiv:2612.26762 Tables I-II & Eq. 12; arXiv:2612.27161 Eq. 1-3 & Table I) and
-     scale-marginalized Bayesian `abc` MHO posteriors (arXiv:2303.02175, 2612.27161 Fig. 2).
-  3. Zero-strangeness N_c = 3 QCD (n_s = 0, mu_u = mu_d = mu_B/3, mu_s = 0; zero astrophysics):
-       (a) Exact asymptotic-freedom (mu_H -> inf) crossing densities in SNM.
-       (b) Exact Cohen inequality + continuum physical-mass N_f = 2+1 lattice QCD
-           (arXiv:2406.09273) bounds for arbitrary EOSs (quantiles + GP mixed model).
-       (c) Complete Dec 2026 N3LO N_f = 2 pQCD + published tabulated Drischler N3LO chiEFT
-           (arXiv:2004.07805 Tables I-II, n <= 0.21 fm^-3) + correlated BUQEYE GP
-           truncation errors + scale-marginalized `abc` MHO posterior + NLO 2SC pairing
-           minimax (arXiv:2403.18010) + Vuorinen N2LO virtual s-quark sea shift
-           (hep-ph/0305183 Eq. 5.14).
+     (arXiv:2612.26762 Tables I-II & Eq. 12; arXiv:2612.27161 Eq. 1, End Matter Table I
+     & Eqs. 3-4) and scale-marginalized Bayesian `abc` MHO posteriors (arXiv:2303.02175,
+     2612.27161 Fig. 2).
+  3. Zero-strangeness N_c = 3 QCD (n_s = 0, mu_u = mu_d = mu_B/3, mu_s = 0; zero astrophysics),
+     with all quantitative bounds explicitly framed as CONDITIONAL on their inputs:
+       (a) Exact asymptotic-freedom (mu_H -> inf) crossing densities conditional on
+           phenomenological SNM parametrizations (Hebeler 1303.4662 Eq. 2 fit and
+           (K0, Q0) nuclear-matter Taylor expansions).
+       (b) Pure continuum physical-mass N_f = 2+1 lattice QCD (arXiv:2406.09273, NO pQCD)
+           + exact Cohen inequality: multi-point a-priori vs post-selected mu_I = 3.13 GeV
+           bootstrap bounds, exact bootstrap probabilities P(>1/3), and full look-elsewhere
+           (LEE) analysis across the lattice mu_I grid (distribution-free simultaneous
+           marginal-rank upper band & optional raw 300x2000 HDF5 cross-check).
+       (c) Combined chiPT + LQCD + pQCD Gaussian-Process `mixed_model` (arXiv:2406.09273;
+           INCLUDES pQCD, reclassified outside zero-pQCD): 5-decimal verification showing
+           +2 sigma at 1.75 n0 is 0.33319 < 1/3 and +2 sigma at 2.00 n0 is 0.33556 > 1/3.
+       (d) Complete Dec 2026 N3LO N_f = 2 pQCD + published tabulated Drischler N3LO chiEFT
+           (arXiv:2004.07805 Tables I-II, n = 0.21 fm^-3 = 1.31 n0) + correlated BUQEYE GP
+           truncation errors + scale-marginalized `abc` MHO posterior + Vuorinen N2LO
+           virtual s-quark sea check + EXHAUSTIVE 24-case NLO 2SC pairing minimax
+           enumeration (arXiv:2403.18010) across mu_H in {3.0, 4.0} GeV,
+           alpha_s(2 GeV) in {0.2710, 0.2994}, X in {1, 2}, sigma in {-0.23, 0, +0.45},
+           reporting every holding (17/24) and failing (7/24) case and surviving windows.
   4. Full three-flavor mu_S = 0 QCD (mu_u = mu_d = mu_s = mu_B/3; zero astrophysics):
-       (a) Updated Komoltsev-Kurkela bounds at 1.1 n_0 (Hebeler 1303.4662), 1.31 n_0
-           (Drischler 2004.07805), and 2.0 n_0 (SNM) comparing N2LO vs Dec 2026 N3LO.
-       (b) High-density CFL trace-anomaly threshold Delta_crit^(A) (zero nuclear physics)
-           vs local crossing Delta_crit^(loc) (arXiv:2206.06328) + integrated violation.
-       (c) Two-sided CFL gap window [Delta_crit^(B), Delta_crit^(A)] and window collapse
-           using NLO CFL pressure (arXiv:2504.03834) + complete Dec 2026 N3LO.
+       (a) EXHAUSTIVE 18-case CFL trace-anomaly threshold table Delta_crit^(A,0),
+           Delta_crit^(A,on), and local crossing Delta_crit^(loc) across mu_H in
+           {2.6, 3.0, 4.0} GeV, X in {1, 2}, sigma in {-0.23, 0, +0.45} (explicitly
+           verifying thresholds up to 78.1 MeV for sigma=0 and 105.3 MeV for sigma=+0.45
+           at mu_H=2.6 GeV, compared against arXiv:2504.03834's ~140 MeV upper limit
+           with no 60 MeV lower bound) + sub-conformal-local / super-conformal-global check.
+       (b) Updated Komoltsev-Kurkela bounds at 1.1 n_0 (Hebeler), 1.31 n_0 (Drischler),
+           and 2.0 n_0 (phenomenological SNM Taylor fit) + two-sided CFL gap windows.
   5. Astrophysical neutron-star matter (beta-equilibrated 1.1 n_0 & 2.0 n_0 Hebeler CET):
        TOV M_max and Hinderer tidal deformability Lambda_1.4 for conformal EOSs
        with and without complete Dec 2026 N3LO + NLO CFL upper-envelope constraints.
@@ -38,12 +52,12 @@ Verifies:
 
 import math
 import os
-import sys
 import time
 import numpy as np
 from scipy.integrate import solve_ivp
 from scipy.interpolate import CubicSpline, interp1d
 from scipy.optimize import brentq
+from scipy.stats import norm
 
 # =============================================================================
 # Physical Constants (CODATA 2018 / PDG / IAU)
@@ -52,14 +66,13 @@ HBARC = 0.1973269804               # GeV * fm
 FM3_TO_GEV3 = HBARC ** 3           # 1 fm^-3 in GeV^3
 MEV_FM3_TO_GEV4 = 1e-3 * HBARC**3  # 1 MeV/fm^3 in GeV^4
 MN_SNM = 0.93891875                # (m_p + m_n)/2 in GeV
-MN_NEUT = 0.9395654205             # neutron mass in GeV
 ZETA2 = math.pi ** 2 / 6.0
 LN2 = math.log(2.0)
 G_C4_KM2 = 6.67430e-11 / (2.99792458e8)**4 * 1.602176634e32 * 1e6  # km^-2 / (MeV/fm^3)
 MSUN_KM = 1.476625038              # G M_sun / c^2 in km
 
 # =============================================================================
-# Published Input Tables (embedded verbatim from cited papers)
+# Published Input Tables (embedded verbatim from cited papers / ancillary HDF5)
 # =============================================================================
 # 1. Drischler, Melendez, Furnstahl, Phillips, PRC 102, 054315 (2020) [arXiv:2004.07805]
 #    Tables I & II: N3LO chiEFT E/A(n) [MeV] for SNM, n = 0.05..0.21 fm^-3
@@ -74,22 +87,99 @@ EA_SNM_500_N3LO = np.array([
 ])
 
 # 2. Abbott et al. (NPLQCD), arXiv:2406.09273 ancillary dataset publish_data.h5
-#    Continuum-extrapolated physical-mass N_f = 2+1 isospin lattice QCD at fixed
-#    mu_I = 3.129967 GeV (idx=298, mu_B = 3/2 * mu_I = 4.694950 GeV, lowest median p_I/p_SB):
-#    Exact 2000-bootstrap empirical quantiles of p_I / p_SB (p_SB = mu_I^4 / (32 pi^2)):
-LAT_MU_I_REF = 3.1299665551839465
-LAT_MU_B_REF = 1.5 * LAT_MU_I_REF
-LAT_QUANTILE_PROBS = np.array([
-    0.00, 0.01, 0.025, 0.05, 0.10, 0.16, 0.20, 0.25, 0.30, 0.40, 0.50,
-    0.60, 0.70, 0.75, 0.80, 0.84, 0.90, 0.95, 0.975, 0.99, 1.00
+#    Continuum-extrapolated physical-mass N_f = 2+1 isospin lattice QCD (300 mu_I grid
+#    points in [0.14, 3.14] GeV x 2000 correlated bootstraps).
+#    Exact 27-point empirical quantiles of p_I / p_SB (p_SB = mu_I^4 / (32 pi^2))
+#    at representative pre-specified and extremal mu_I grid points:
+LAT_Q95_R15 = 0.975775   # 95% simultaneous marginal-rank quantile on mu_I in [1.50, 3.14] GeV (164 pts)
+LAT_Q95_RALL = 0.984750  # 95% simultaneous marginal-rank quantile on mu_I in [0.70, 3.14] GeV (244 pts)
+LAT_Q_PROBS = np.array([
+    0.00, 0.01, 0.025, 0.05, 0.10, 0.16, 0.20, 0.25, 0.30, 0.35, 0.40, 0.45,
+    0.50, 0.55, 0.60, 0.65, 0.70, 0.75, 0.80, 0.84, 0.90, 0.95, 0.975,
+    LAT_Q95_R15, LAT_Q95_RALL, 0.99, 1.00
 ])
-LAT_QUANTILE_P_OVER_PSB = np.array([
-    0.353363, 0.541485, 0.605088, 0.647402, 0.703622, 0.745517, 0.768179,
-    0.796021, 0.816984, 0.863172, 0.904293, 0.951563, 0.997244, 1.024236,
-    1.057236, 1.080421, 1.130666, 1.194374, 1.273976, 1.390692, 1.631927
+# Dictionary: grid_index -> (mu_I [GeV], exact 27-point p_I/p_SB empirical quantile array)
+LAT_GRID_QUANTILES = {
+    186: (2.0062207358, np.array([
+        0.742181, 0.815909, 0.844073, 0.871964, 0.907113, 0.940550, 0.956319,
+        0.980719, 1.002696, 1.020458, 1.039117, 1.058843, 1.079220, 1.098597,
+        1.117722, 1.135698, 1.157647, 1.182660, 1.209074, 1.230406, 1.272336,
+        1.334722, 1.406365, 1.417274, 1.458475, 1.493871, 1.666273
+    ])),
+    235: (2.4978595318, np.array([
+        0.584500, 0.672091, 0.718464, 0.747400, 0.783259, 0.817694, 0.839041,
+        0.858779, 0.878337, 0.898555, 0.915401, 0.935199, 0.956109, 0.974971,
+        0.993690, 1.012761, 1.035128, 1.059863, 1.086128, 1.106446, 1.150069,
+        1.213488, 1.279848, 1.286767, 1.322412, 1.380539, 1.620342
+    ])),
+    285: (2.9995317726, np.array([
+        0.403106, 0.577528, 0.637104, 0.674721, 0.722013, 0.759323, 0.780007,
+        0.802387, 0.822586, 0.847484, 0.867833, 0.888983, 0.909147, 0.931526,
+        0.954037, 0.974577, 0.996905, 1.021955, 1.052816, 1.077209, 1.122541,
+        1.182672, 1.252983, 1.255987, 1.313072, 1.370468, 1.607173
+    ])),
+    286: (3.0095652174, np.array([
+        0.399358, 0.573829, 0.633188, 0.673596, 0.720469, 0.758568, 0.779114,
+        0.801504, 0.821547, 0.846976, 0.866703, 0.889099, 0.908103, 0.929833,
+        0.952333, 0.974606, 0.995290, 1.022016, 1.052592, 1.077094, 1.123105,
+        1.182972, 1.253494, 1.255715, 1.314174, 1.369143, 1.606790
+    ])),
+    290: (3.0496989967, np.array([
+        0.384112, 0.564908, 0.624975, 0.666353, 0.716522, 0.754449, 0.776095,
+        0.798012, 0.820054, 0.844072, 0.863951, 0.885963, 0.906894, 0.927037,
+        0.950708, 0.973612, 0.994584, 1.022693, 1.052160, 1.077550, 1.124659,
+        1.187875, 1.259300, 1.261536, 1.314633, 1.367134, 1.606803
+    ])),
+    292: (3.0697658863, np.array([
+        0.376419, 0.562559, 0.619834, 0.662972, 0.711548, 0.753031, 0.774852,
+        0.797341, 0.818987, 0.841544, 0.863997, 0.885684, 0.906598, 0.926834,
+        0.950221, 0.972324, 0.995170, 1.022307, 1.054301, 1.078942, 1.126143,
+        1.188277, 1.260916, 1.264016, 1.318874, 1.372895, 1.612975
+    ])),
+    296: (3.1098996656, np.array([
+        0.361003, 0.548389, 0.612121, 0.651833, 0.705242, 0.748321, 0.770581,
+        0.795408, 0.818892, 0.839616, 0.863381, 0.884150, 0.905325, 0.925356,
+        0.950249, 0.972616, 0.995886, 1.023581, 1.056132, 1.079494, 1.128712,
+        1.191411, 1.271697, 1.275620, 1.328204, 1.384630, 1.625504
+    ])),
+    298: (3.1299665552, np.array([
+        0.353363, 0.541485, 0.605088, 0.647402, 0.703622, 0.745517, 0.768179,
+        0.796021, 0.816984, 0.837829, 0.863172, 0.882785, 0.904293, 0.924972,
+        0.951563, 0.973261, 0.997244, 1.024236, 1.057236, 1.080421, 1.130666,
+        1.194374, 1.273976, 1.278650, 1.328820, 1.390692, 1.631927
+    ])),
+    299: (3.1400000000, np.array([
+        0.349560, 0.537019, 0.602474, 0.646274, 0.701794, 0.743786, 0.767779,
+        0.796131, 0.816609, 0.837594, 0.862909, 0.882477, 0.904659, 0.925444,
+        0.950641, 0.973371, 0.997148, 1.025112, 1.057969, 1.080863, 1.131525,
+        1.196823, 1.272882, 1.279983, 1.327907, 1.393790, 1.635188
+    ])),
+}
+
+# Exact empirical CDF of the distribution-free simultaneous max-rank statistic
+# R_b = max_{i in G} u_{i,b} (from all 2000 continuum bootstraps in publish_data.h5),
+# evaluated on u = np.linspace(0.0, 1.0, 41):
+LAT_R_UGRID = np.linspace(0.0, 1.0, 41)
+LAT_R15_CDF = np.array([
+    0.00000, 0.00400, 0.00750, 0.01350, 0.02200, 0.03450, 0.04800, 0.06500,
+    0.08450, 0.10200, 0.12200, 0.13950, 0.16450, 0.18550, 0.21100, 0.23000,
+    0.25100, 0.27000, 0.29350, 0.31900, 0.34300, 0.36900, 0.39600, 0.42200,
+    0.44750, 0.47100, 0.49750, 0.52950, 0.56100, 0.59150, 0.62100, 0.65050,
+    0.67950, 0.71150, 0.74800, 0.78250, 0.82050, 0.85850, 0.89950, 0.94850,
+    1.00000
 ])
-#    GP mixed model (chiPT + LQCD + pQCD) high-mu_I points from publish_data.h5 (j = 30..49):
-#    Columns: (mu_I [GeV], P/P_SB mean, P/P_SB 1-sigma std)
+LAT_RALL_CDF = np.array([
+    0.00000, 0.00100, 0.00200, 0.00350, 0.00750, 0.01400, 0.02000, 0.03150,
+    0.04000, 0.05100, 0.06550, 0.07900, 0.09550, 0.11450, 0.13150, 0.14850,
+    0.16050, 0.17750, 0.19550, 0.21800, 0.24200, 0.26800, 0.29100, 0.31650,
+    0.33750, 0.36000, 0.38650, 0.41850, 0.44800, 0.47900, 0.51550, 0.55350,
+    0.59250, 0.62850, 0.66950, 0.71350, 0.76300, 0.81000, 0.86150, 0.92400,
+    1.00000
+])
+
+# Combined chiPT + LQCD + NNLO pQCD GP `mixed_model` from publish_data.h5 (j = 30..49):
+# IMPORTANT: THIS MODEL INCLUDES pQCD (NOT ZERO-pQCD).
+# Columns: (mu_I [GeV], P/P_SB mean, P/P_SB 1-sigma std)
 GP_MIXED_HIGH_MU = np.array([
     [1.61054, 1.312692, 0.132191], [1.80440, 1.185089, 0.130285],
     [2.02158, 1.092982, 0.128181], [2.26490, 1.023874, 0.125211],
@@ -149,10 +239,6 @@ HEBELER_INTERM_2P0 = HEBELER_SOFT_1P1 + [
     (3.064, 183.3), (4.220, 198.9), (5.677, 214.6), (7.481, 230.3), (9.684, 246.3),
     (12.34, 262.3), (15.51, 278.6), (19.25, 295.0), (23.64, 311.7),
 ]
-HEBELER_STIFF_2P0 = HEBELER_STIFF_1P1 + [
-    (5.240, 184.2), (7.512, 200.1), (10.48, 216.2), (14.30, 232.5), (20.39, 249.2),
-    (28.47, 266.3), (38.98, 283.9), (52.49, 302.2), (69.59, 321.3),
-]
 
 
 # =============================================================================
@@ -164,7 +250,6 @@ def branch_A_bound(muL, pL, muH, nH, pH):
     if dp <= 0.0:
         return np.nan
     if muL <= 0.0 and pL <= 0.0:
-        # Exact closed form: pH <= nH*muH/(g+1) <=> cs^2 = 1/g >= pH / (muH*nH - pH) = pH / epsH
         epsH = muH * nH - pH
         return pH / epsH if epsH > 0.0 else np.inf
 
@@ -245,6 +330,22 @@ def phi_gamma_bound(nL, eL, mu_min, muH, pH_upper):
     if res(0.01) <= 0.0:
         return 0.0
     return brentq(res, 0.01, 100.0, xtol=1e-13)
+
+
+def vec_branch_B(muL, nL, pL, muH_arr, pH_mat):
+    """Vectorized exact bisection for branch_B_bound over shape (M, B) for HDF5 cross-checks."""
+    dp = pH_mat - pL
+    lo = np.full_like(pH_mat, 0.05)
+    hi = np.full_like(pH_mat, 2.0)
+    log_r = np.log(muH_arr / muL)[:, None]
+    muH_col = muH_arr[:, None]
+    for _ in range(40):
+        mid = 0.5 * (lo + hi)
+        g = 1.0 / mid
+        val = (nL / (g + 1.0)) * (muH_col * np.exp(np.minimum(g * log_r, 500.0)) - muL) - dp
+        lo = np.where(val > 0.0, mid, lo)
+        hi = np.where(val <= 0.0, mid, hi)
+    return 0.5 * (lo + hi)
 
 
 # =============================================================================
@@ -599,9 +700,9 @@ def compute_star_summary(eos, compute_lambda=True):
 # =============================================================================
 def main():
     t0 = time.time()
-    print("=" * 78)
-    print("VERIFICATION SUITE FOR PC-002884")
-    print("=" * 78)
+    print("=" * 84)
+    print("VERIFICATION SUITE FOR PC-002884 (REVISED SUBMISSION)")
+    print("=" * 84)
 
     # -------------------------------------------------------------------------
     # SECTION 1: Randomized & Sharpness Verification of Theorems 1 & 2
@@ -610,13 +711,10 @@ def main():
     rng = np.random.default_rng(2884)
     mu_on = 0.923
     mu_grid = np.linspace(mu_on, 4.0, 4000)
-    # 1a. Verify Phi_gamma monotonicity & Rayleigh-Ritz bound when cs^2 <= 1/gamma
     for gamma in [1.0, 2.0, 3.0, 4.0]:
-        for trial in range(50):
-            # Random piecewise cs^2(mu) in [0.05, 1/gamma] plus 3 random upward first-order PT jumps
+        for _ in range(50):
             n_jump0 = rng.uniform(0.5e-3, 2.0e-3)
             cs2_inv = rng.uniform(gamma, gamma + 5.0, size=len(mu_grid))
-            # Build n(mu) via exact log-step integration + random PT jumps
             n_arr = np.zeros_like(mu_grid)
             n_arr[0] = n_jump0
             pt_indices = rng.choice(np.arange(100, len(mu_grid) - 100), size=3, replace=False)
@@ -631,21 +729,17 @@ def main():
             Phi_gamma = P_arr[1:] / (mu_grid[1:]**(gamma + 1.0) - mu_on**(gamma + 1.0))
             assert np.all(np.diff(N_gamma) >= -1e-12 * N_gamma[:-1]), "N_gamma monotonicity failed!"
             assert np.all(np.diff(Phi_gamma) >= -1e-11 * Phi_gamma[:-1]), "Phi_gamma monotonicity failed!"
-            # Verify Rayleigh-Ritz inequality with a metastable trial state (higher energy by +delta_e >= 0)
             i_L = 400
             nL_t = n_arr[i_L]
             eL_true = (mu_grid[i_L] * nL_t - P_arr[i_L]) / nL_t
-            eL_trial = eL_true + rng.uniform(0.0, 0.05)  # trial energy >= true energy
+            eL_trial = eL_true + rng.uniform(0.0, 0.05)
             c_rr = phi_gamma_bound(nL_t, eL_trial, mu_on, mu_grid[-1], P_arr[-1])
             assert c_rr <= 1.0 / gamma + 1e-6, f"Rayleigh-Ritz bound violated: {c_rr} > {1/gamma}"
-            # Verify Theorem 2 trace anomaly non-negativity at gamma = 3
             if gamma == 3.0:
                 muH_t, nH_t, pH_t = mu_grid[-1], n_arr[-1], P_arr[-1]
                 assert muH_t * nH_t - 4.0 * pH_t >= (mu_on / muH_t)**4 * muH_t * nH_t - 1e-10
 
-    # 1b. Verify integrated violation bounds (Branch A & Branch B) on violating EOSs (cs^2 peaks > 1/3)
-    for trial in range(50):
-        # Allow cs^2 in [0.1, 0.9] with a bump > 1/3 + 2 PTs
+    for _ in range(50):
         cs2_arr = 0.25 + 0.55 * np.exp(-0.5 * ((mu_grid - rng.uniform(1.2, 2.5)) / rng.uniform(0.15, 0.5))**2)
         cs2_arr = np.clip(cs2_arr, 0.05, 0.95)
         n_arr = np.zeros_like(mu_grid)
@@ -655,19 +749,15 @@ def main():
             if i in (600, 2000):
                 n_arr[i] *= rng.uniform(1.0, 1.4)
         P_arr = np.concatenate([[0.0], np.cumsum(0.5 * (n_arr[:-1] + n_arr[1:]) * np.diff(mu_grid))])
-        # Exact integrated violation I_exact = int (3 - 1/cs^2)_+ d ln(mu)
         integrand = np.maximum(0.0, 3.0 - 1.0 / cs2_arr)
         I_exact = float(np.trapezoid(integrand / mu_grid, mu_grid))
         muH_t, nH_t, pH_t = mu_grid[-1], n_arr[-1], P_arr[-1]
-        # Branch A integrated bound:
         I_A = max(0.0, math.log(4.0 * pH_t / (muH_t * nH_t * (1.0 - (mu_on / muH_t)**4))))
-        # Branch B integrated bound from i_L = 300:
         muL_t, nL_t, pL_t = mu_grid[300], n_arr[300], P_arr[300]
         I_B1 = max(0.0, math.log((nL_t / muL_t**3) / (nH_t / muH_t**3)))
         I_B2 = max(0.0, math.log(((nL_t / (4.0 * muL_t**3)) * (muH_t**4 - muL_t**4)) / (pH_t - pL_t)))
         assert I_exact + 2e-3 >= max(I_A, I_B1, I_B2), f"Integrated violation failed: {I_exact} < {max(I_A, I_B1, I_B2)}"
 
-    # 1c. Verify sharpness: single cs^2 = 1/3 branch saturates Phi_3 monotonicity identically
     n_sharp = 1.5e-3 * (mu_grid / mu_on)**3
     P_sharp = (1.5e-3 / (4.0 * mu_on**3)) * (mu_grid**4 - mu_on**4)
     Phi_sharp = P_sharp[1:] / (mu_grid[1:]**4 - mu_on**4)
@@ -690,7 +780,7 @@ def main():
     assert abs(c0_exact - (-40.85432907480570)) < 1e-12
     c0_nf2 = 0.011*2 - 5.58*CF**2/2 + 15.25*CA*CF/2 - 18.272*CA**2/2 - 3.17*CF + 0.384*CA
     print(f"  2612.26762 exact 4-loop hard coeff (Nc=Nf=3): p00h = {p00h_3:.10f}, c0 = {c0_exact:.10f}")
-    print(f"  2612.27161 Eq. (3) (Nc=3, Nf=2):              c0 = {c0_nf2:.4f} +/- 0.1640")
+    print(f"  2612.27161 Eq. (4) (Nc=3, Nf=2):              c0 = {c0_nf2:.4f} +/- 0.1640")
     for muB in [2.6, 3.0, 4.0]:
         pfree = 3.0 * (muB / 3.0)**4 / (4.0 * math.pi**2)
         p_26762 = pqcd_pressure(muB, 1.0, Nf=3, order="N3LO", include_ms=False, source="2612.26762") / pfree
@@ -699,7 +789,6 @@ def main():
         assert abs(p_26762 - p_27161) < 2e-4
         print(f"  Nf=3 massless X=1 muB={muB:.1f} GeV: N2LO={p_n2:.5f} -> N3LO(26762)={p_26762:.5f}, N3LO(27161)={p_27161:.5f}")
 
-    # Scale-marginalized abc MHO reproduction for Nf=3 (benchmarking 2612.27161 Fig. 2)
     X_grid = np.geomspace(0.5, 2.0, 25)
     logX_grid = np.log(X_grid)
     p_grid = np.linspace(0.25, 1.05, 161)
@@ -717,17 +806,18 @@ def main():
         q025, q16, q50, q84, q975 = np.interp([0.025, 0.16, 0.50, 0.84, 0.975], cdf, p_grid)
         print(f"  abc MHO Nf=3 N3LO muB={muB:.1f} GeV: med={q50:.4f}, 68%=[{q16:.4f},{q84:.4f}], 95%=[{q025:.4f},{q975:.4f}]")
         if muB == 5.0:
-            assert 0.71 < q16 < 0.73 and 0.78 < q84 < 0.80  # exact match to 2612.27161 Fig. 2
+            assert 0.71 < q16 < 0.73 and 0.78 < q84 < 0.80
 
     # -------------------------------------------------------------------------
     # SECTION 3: Zero-Strangeness N_c = 3 QCD (n_s = 0; ZERO Astrophysics)
     # -------------------------------------------------------------------------
     print("\n[3] Zero-Strangeness N_c = 3 QCD (n_s = 0, mu_u = mu_d = mu_B/3, mu_s = 0)")
 
-    # 3a. Exact Asymptotic Freedom (mu_H -> inf, N_f^active = 2)
+    # 3a. Exact Asymptotic Freedom (mu_H -> inf), CONDITIONAL on phenomenological SNM fits
     lim_N3 = 2.0 / (81.0 * math.pi**2)
     lim_Phi3 = 2.0 / (324.0 * math.pi**2)
-    print(f"  [3a] Exact asymptotic-freedom ceiling: n_B/mu_B^3 <= {lim_N3:.6e}, P_B/mu_B^4 <= {lim_Phi3:.6e}")
+    print(f"  [3a] Exact asymptotic-freedom ceiling (conditional on phenomenological SNM fits):")
+    print(f"       n_B/mu_B^3 <= {lim_N3:.6e}, P_B/mu_B^4 <= {lim_Phi3:.6e}")
 
     def hebeler_snm(n_fm):
         nb = n_fm / 0.16
@@ -738,7 +828,7 @@ def main():
         muL = eL + (p_MeV / n_fm) * 1e-3
         return n_fm * FM3_TO_GEV3, eL, muL, p_MeV * MEV_FM3_TO_GEV4
 
-    af_cases = [("Hebeler 1303.4662 SNM (K=236)", hebeler_snm, MN_SNM - 0.016)]
+    af_cases = [("Hebeler 1303.4662 fit (K=236)", hebeler_snm, MN_SNM - 0.016)]
     for K0, Q0 in [(220, -400), (240, -400), (240, -300), (240, -200), (240, 0), (260, -300)]:
         def _t(n_fm, K0=K0, Q0=Q0):
             x = (n_fm - 0.16) / 0.16
@@ -746,7 +836,7 @@ def main():
             p_MeV = n_fm**2 * ((K0 / 9.0) * x + (Q0 / 54.0) * x**2) / 0.16
             eL = MN_SNM + e_MeV * 1e-3
             return n_fm * FM3_TO_GEV3, eL, eL + (p_MeV / n_fm) * 1e-3, p_MeV * MEV_FM3_TO_GEV4
-        af_cases.append((f"Empirical K0={K0} Q0={Q0:+d}", _t, MN_SNM - 0.01586))
+        af_cases.append((f"SNM Taylor K0={K0} Q0={Q0:+d}", _t, MN_SNM - 0.01586))
 
     ns_scan = np.linspace(0.17, 0.50, 331)
     for label, fn, mu_on_s in af_cases:
@@ -772,11 +862,10 @@ def main():
         print(f"    {label:30s}: n_crit(anchor)={n_anc/0.16:.2f} n0, n_crit(RR)={n_rr/0.16:.2f} n0, "
               f"@2n0 ratio={rat2:.4f}, I_int>={math.log(rat2):.4f}")
 
-    # 3b. Exact Cohen Inequality + Continuum Physical-Mass N_f = 2+1 Lattice QCD (2406.09273)
-    print(f"  [3b] Continuum N_f = 2+1 Lattice QCD (2406.09273) + Exact Cohen Inequality")
+    # 3b. Pure Continuum Physical-Mass N_f = 2+1 Lattice QCD (2406.09273, NO pQCD) + Exact Cohen
+    #     Includes full multi-point and Look-Elsewhere Effect (LEE) analysis!
+    print("\n  [3b] Pure Continuum N_f = 2+1 Lattice QCD (2406.09273, NO pQCD) + Cohen + LEE Analysis")
     cs500 = CubicSpline(N_DRISCHLER, EA_SNM_500_N3LO)
-    cs450 = CubicSpline(N_DRISCHLER, EA_SNM_450_N3LO)
-    p_SB_lat = LAT_MU_I_REF**4 / (32.0 * math.pi**2)
 
     lat_anchors = [
         ("Emp Sat n0=0.164 (1.00 n0)", 0.164 * FM3_TO_GEV3, MN_SNM - 0.01586, MN_SNM - 0.01586, 0.0, MN_SNM - 0.01586),
@@ -786,52 +875,149 @@ def main():
         ("Drischler L=500 n=0.21 (1.31 n0)", 0.21 * FM3_TO_GEV3, MN_SNM + EA_SNM_500_N3LO[16] * 1e-3,
          MN_SNM + (EA_SNM_500_N3LO[16] + 0.21 * float(cs500.derivative(1)(0.21))) * 1e-3,
          (0.21**2 * float(cs500.derivative(1)(0.21))) * MEV_FM3_TO_GEV4, MN_SNM - 0.01414),
-        ("Emp SNM K0=240 n=0.28 (1.75 n0)", 0.28 * FM3_TO_GEV3, MN_SNM + (-15.86 + (240.0/18.0)*0.75**2)*1e-3,
+        ("SNM Taylor K0=240 Q0=0 (1.75 n0)", 0.28 * FM3_TO_GEV3, MN_SNM + (-15.86 + (240.0/18.0)*0.75**2)*1e-3,
          MN_SNM + (-15.86 + (240.0/18.0)*0.75**2 + (240.0/9.0)*0.75*1.75)*1e-3,
          (0.28**2 * (240.0/9.0) * 0.75 / 0.16) * MEV_FM3_TO_GEV4, MN_SNM - 0.01586),
-        ("Emp SNM K0=240 n=0.32 (2.00 n0)", 0.32 * FM3_TO_GEV3, MN_SNM + (-15.86 + (240.0/18.0)*1.0**2)*1e-3,
+        ("SNM Taylor K0=240 Q0=0 (2.00 n0)", 0.32 * FM3_TO_GEV3, MN_SNM + (-15.86 + (240.0/18.0)*1.0**2)*1e-3,
          MN_SNM + (-15.86 + (240.0/18.0)*1.0**2 + (240.0/9.0)*1.0*2.0)*1e-3,
          (0.32**2 * (240.0/9.0) * 1.0 / 0.16) * MEV_FM3_TO_GEV4, MN_SNM - 0.01586),
     ]
-    # Exact monotone mapping of quantiles: p_med = q50, p_95u = q95 -> cs2_5L = bound(p_95u)
-    p_med_lat = LAT_QUANTILE_P_OVER_PSB[10] * p_SB_lat
-    p_95u_lat = LAT_QUANTILE_P_OVER_PSB[17] * p_SB_lat
-    p_84u_lat = LAT_QUANTILE_P_OVER_PSB[15] * p_SB_lat
+
+    i_q50 = int(np.argmin(np.abs(LAT_Q_PROBS - 0.50)))
+    i_q84 = int(np.argmin(np.abs(LAT_Q_PROBS - 0.84)))
+    i_q95 = int(np.argmin(np.abs(LAT_Q_PROBS - 0.95)))
+    i_r15 = int(np.argmin(np.abs(LAT_Q_PROBS - LAT_Q95_R15)))
+    i_rall = int(np.argmin(np.abs(LAT_Q_PROBS - LAT_Q95_RALL)))
+
+    def eval_lat_at_idx(idx, nL, eL, muL, pL, mu_on_a):
+        muI_val, q_arr = LAT_GRID_QUANTILES[idx]
+        muB_val = 1.5 * muI_val
+        pSB = muI_val**4 / (32.0 * math.pi**2)
+        cB_med = branch_B_bound(muL, nL, pL, muB_val, q_arr[i_q50] * pSB)
+        cB_05 = branch_B_bound(muL, nL, pL, muB_val, q_arr[i_q95] * pSB)
+        cB_16 = branch_B_bound(muL, nL, pL, muB_val, q_arr[i_q84] * pSB)
+        cP_med = phi_gamma_bound(nL, eL, mu_on_a, muB_val, q_arr[i_q50] * pSB)
+        cP_05 = phi_gamma_bound(nL, eL, mu_on_a, muB_val, q_arr[i_q95] * pSB)
+        p_crit_B = pL + (nL / 4.0) * (muB_val * (muB_val / muL)**3 - muL)
+        prob_B = float(np.interp(p_crit_B / pSB, q_arr, LAT_Q_PROBS))
+        r_on = mu_on_a / eL
+        if r_on >= 1.0 - 1e-12:
+            p_crit_P = (nL / (4.0 * mu_on_a**3)) * (muB_val**4 - mu_on_a**4)
+        else:
+            xs = brentq(lambda x: x**3 * (3.0 * x - 4.0) + r_on**4, 1.0, 4.0 / 3.0 + 1e-12)
+            m1 = xs * eL
+            p_crit_P = nL * (m1 - eL) * (muB_val**4 - mu_on_a**4) / (m1**4 - mu_on_a**4)
+        prob_P = float(np.interp(p_crit_P / pSB, q_arr, LAT_Q_PROBS))
+        cB_sim15 = branch_B_bound(muL, nL, pL, muB_val, q_arr[i_r15] * pSB)
+        cB_simall = branch_B_bound(muL, nL, pL, muB_val, q_arr[i_rall] * pSB)
+        return cB_med, cB_05, cB_16, prob_B, cP_med, cP_05, prob_P, cB_sim15, cB_simall
+
+    print(f"    Simultaneous rank-band 95% marginal quantiles: q95(R_[1.5,3.14])={LAT_Q95_R15:.6f} "
+          f"(N_eff={0.05/(1-LAT_Q95_R15):.2f}), q95(R_[0.7,3.14])={LAT_Q95_RALL:.6f} "
+          f"(N_eff={0.05/(1-LAT_Q95_RALL):.2f})")
+
     for label, nL, eL, muL, pL, mu_on_a in lat_anchors:
-        cB_med = branch_B_bound(muL, nL, pL, LAT_MU_B_REF, p_med_lat)
-        cB_05 = branch_B_bound(muL, nL, pL, LAT_MU_B_REF, p_95u_lat)
-        cB_16 = branch_B_bound(muL, nL, pL, LAT_MU_B_REF, p_84u_lat)
-        cP_med = phi_gamma_bound(nL, eL, mu_on_a, LAT_MU_B_REF, p_med_lat)
-        cP_05 = phi_gamma_bound(nL, eL, mu_on_a, LAT_MU_B_REF, p_95u_lat)
-        # Exact P(cs^2_min > 1/3) = P(p_I / p_SB < p_crit / p_SB):
-        p_crit_B = pL + (nL / 4.0) * (LAT_MU_B_REF * (LAT_MU_B_REF / muL)**3 - muL)
-        prob_B = float(np.interp(p_crit_B / p_SB_lat, LAT_QUANTILE_P_OVER_PSB, LAT_QUANTILE_PROBS))
-        # GP mixed model best bound across mu_I in [1.61, 13.96] GeV:
+        res_298 = eval_lat_at_idx(298, nL, eL, muL, pL, mu_on_a)  # post-selected 3.13 GeV
+        res_299 = eval_lat_at_idx(299, nL, eL, muL, pL, mu_on_a)  # a-priori endpoint 3.14 GeV
+        res_285 = eval_lat_at_idx(285, nL, eL, muL, pL, mu_on_a)  # a-priori round 3.00 GeV
+        res_235 = eval_lat_at_idx(235, nL, eL, muL, pL, mu_on_a)  # a-priori round 2.50 GeV
+        # Best pointwise prob and best 95% simultaneous rank lower bound across embedded grid:
+        all_evals = {idx: eval_lat_at_idx(idx, nL, eL, muL, pL, mu_on_a) for idx in LAT_GRID_QUANTILES}
+        max_u = max(v[3] for v in all_evals.values())
+        p_sim15 = float(np.interp(max_u, LAT_R_UGRID, LAT_R15_CDF))
+        p_simall = float(np.interp(max_u, LAT_R_UGRID, LAT_RALL_CDF))
+        c_sim15_95 = max(v[7] for v in all_evals.values())
+        c_simall_95 = max(v[8] for v in all_evals.values())
+
+        print(f"    {label:33s}")
+        print(f"      Pointwise @3.14 (a-priori end): KK med={res_299[0]:.5f} [5%={res_299[1]:.5f},16%={res_299[2]:.5f}] "
+              f"P(>1/3)={res_299[3]:.4f} | Phi={res_299[4]:.5f} (5%={res_299[5]:.5f}, P={res_299[6]:.4f})")
+        print(f"      Pointwise @3.13 (post-select) : KK med={res_298[0]:.5f} [5%={res_298[1]:.5f},16%={res_298[2]:.5f}] "
+              f"P(>1/3)={res_298[3]:.4f} | @3.00 P={res_285[3]:.4f}, @2.50 P={res_235[3]:.4f}")
+        print(f"      LEE Simultaneous Rank Band    : [1.50,3.14] P_sim={p_sim15:.4f} (95%L={c_sim15_95:.5f}) "
+              f"| [0.70,3.14] P_sim={p_simall:.4f} (95%L={c_simall_95:.5f})")
+
+        if "1.00 n0" in label:
+            assert res_299[0] > 0.305 and res_299[1] > 0.288 and c_sim15_95 > 0.285
+        if "1.75 n0" in label:
+            assert res_298[0] > 1.0 / 3.0 and res_298[1] < 1.0 / 3.0
+            assert 0.59 < res_298[3] < 0.62 and 0.44 < p_sim15 < 0.47 and c_sim15_95 < 1.0 / 3.0
+        if "2.00 n0" in label:
+            assert res_298[0] > 1.0 / 3.0 and res_298[1] < 1.0 / 3.0
+            assert 0.71 < res_298[3] < 0.74 and 0.58 < p_sim15 < 0.61 and c_sim15_95 < 1.0 / 3.0
+
+    # Optional exact cross-check against raw 300x2000 publish_data.h5 if provided locally
+    _h5_cands = [
+        os.environ.get("PC2884_PUBLISH_H5", ""),
+        os.path.join(os.path.dirname(os.path.abspath(__file__)), "publish_data.h5"),
+    ]
+    raw_h5 = next((p for p in _h5_cands if p and os.path.exists(p)), "")
+    if raw_h5:
+        with open(raw_h5, "rb") as f:
+            raw = f.read()
+        mu_I_h5 = np.frombuffer(raw, dtype="<f8", count=300, offset=14404096)
+        p_h5 = np.frombuffer(raw, dtype="<f8", count=300 * 2000, offset=9604096).reshape(300, 2000)
+        p_SB_h5 = mu_I_h5**4 / (32.0 * math.pi**2)
+        for idx, (muI_e, q_e) in LAT_GRID_QUANTILES.items():
+            assert abs(mu_I_h5[idx] - muI_e) < 1e-9
+            qs_h5 = np.percentile(p_h5[idx] / p_SB_h5[idx], 100.0 * LAT_Q_PROBS)
+            assert np.max(np.abs(qs_h5 - q_e)) < 2e-6
+        # Cross-check exact 300x2000 simultaneous rank band and union P_any on 1.75 & 2.00 n0:
+        idx_15 = np.where(mu_I_h5 >= 1.5)[0]
+        N_b = p_h5.shape[1]
+        u_15 = np.zeros((len(idx_15), N_b))
+        for k, i in enumerate(idx_15):
+            o = np.argsort(p_h5[i])
+            r = np.empty(N_b)
+            r[o] = (np.arange(N_b) + 0.5) / N_b
+            u_15[k] = r
+        R_15_h5 = np.max(u_15, axis=0)
+        assert abs(float(np.percentile(R_15_h5, 95)) - LAT_Q95_R15) < 1e-5
+        for label, nL, eL, muL, pL, mu_on_a in lat_anchors[3:]:
+            mH15 = 1.5 * mu_I_h5[idx_15]
+            pc15 = pL + (nL / 4.0) * (mH15 * (mH15 / muL)**3 - muL)
+            p_any = float(np.mean(np.any(p_h5[idx_15] < pc15[:, None], axis=0)))
+            u_crit = np.mean(p_h5[idx_15] < pc15[:, None], axis=1)
+            p_sim_exact = float(np.mean(R_15_h5 < np.max(u_crit)))
+            cs_mat = vec_branch_B(muL, nL, pL, mH15, p_h5[idx_15])
+            cs_max = np.max(cs_mat, axis=0)
+            cs_min_hi = np.min(cs_mat[mu_I_h5[idx_15] >= 2.5], axis=0)
+            print(f"      [HDF5 300x2000 exact] {label}: P_any={p_any:.4f} (med max={np.median(cs_max):.5f}), "
+                  f"P_all[>=2.5]={np.mean(cs_min_hi>1/3):.4f} (med min={np.median(cs_min_hi):.5f}), "
+                  f"P_sim_rank={p_sim_exact:.4f}")
+        print("    (Raw 300x2000 publish_data.h5 cross-check: EXACT match to embedded tables.)")
+
+    # 3c. Combined chiPT + LQCD + NNLO pQCD GP `mixed_model` (INCLUDES pQCD, NOT zero-pQCD!)
+    print("\n  [3c] Combined chiPT + LQCD + pQCD GP `mixed_model` (2406.09273; INCLUDES pQCD!)")
+    for label, nL, eL, muL, pL, _ in lat_anchors:
         best_gp_med, best_gp_2s = 0.0, 0.0
+        mu_med, mu_2s = 0.0, 0.0
         for mu_I_g, r_m, r_s in GP_MIXED_HIGH_MU:
             mH_g = 1.5 * mu_I_g
             psb_g = mu_I_g**4 / (32.0 * math.pi**2)
-            best_gp_med = max(best_gp_med, branch_B_bound(muL, nL, pL, mH_g, r_m * psb_g))
-            best_gp_2s = max(best_gp_2s, branch_B_bound(muL, nL, pL, mH_g, (r_m + 2.0 * r_s) * psb_g))
-        print(f"    {label:33s} | Lat KK: med={cB_med:.4f} [5%={cB_05:.4f},16%={cB_16:.4f}] P(>1/3)={prob_B:.3f} "
-              f"| Phi={cP_med:.4f} (5%={cP_05:.4f}) | GP={best_gp_med:.4f} (+2s={best_gp_2s:.4f})")
-        if "1.00 n0" in label:
-            assert cB_med > 0.305 and cB_05 > 0.288  # strictly improves Fujimoto-Reddy (0.20)
+            cm = branch_B_bound(muL, nL, pL, mH_g, r_m * psb_g)
+            c2 = branch_B_bound(muL, nL, pL, mH_g, (r_m + 2.0 * r_s) * psb_g)
+            if cm > best_gp_med:
+                best_gp_med, mu_med = cm, mu_I_g
+            if c2 > best_gp_2s:
+                best_gp_2s, mu_2s = c2, mu_I_g
+        # Exact pointwise z-score at mu_I = 13.95704 GeV (highest GP point, dominated by pQCD)
+        mu_top, r_m_top, r_s_top = GP_MIXED_HIGH_MU[-1]
+        mH_top = 1.5 * mu_top
+        p_crit_top = pL + (nL / 4.0) * (mH_top * (mH_top / muL)**3 - muL)
+        z_top = (p_crit_top / (mu_top**4 / (32.0 * math.pi**2)) - r_m_top) / r_s_top
+        status_2s = "EXCEEDS 1/3" if best_gp_2s > 1.0 / 3.0 else "BELOW 1/3"
+        print(f"    {label:33s}: med={best_gp_med:.5f} (@muI={mu_med:5.2f}), "
+              f"+2sigma={best_gp_2s:.5f} (@muI={mu_2s:5.2f}, {status_2s}), "
+              f"z(@13.96)={z_top:+.3f} (P_pw={norm.cdf(z_top):.4f})")
+        if "1.75 n0" in label:
+            # Reviewer Request 1(a): explicitly verify 0.33319 < 1/3!
+            assert best_gp_2s < 1.0 / 3.0 and abs(best_gp_2s - 0.33319) < 1e-5
         if "2.00 n0" in label:
-            assert cB_med > 1.0 / 3.0 and cP_med > 1.0 / 3.0 and best_gp_2s > 1.0 / 3.0
+            assert best_gp_2s > 1.0 / 3.0 and abs(best_gp_2s - 0.33556) < 1e-5
 
-    # Optional cross-check if raw HDF5 file exists locally
-    raw_h5 = "/workspace/work/PC-002884/papers/2406.09273/anc/publish_data.h5"
-    if os.path.exists(raw_h5):
-        with open(raw_h5, "rb") as f:
-            raw = f.read()
-        p_raw = np.frombuffer(raw, dtype="<f8", count=300 * 2000, offset=9604096).reshape(300, 2000)[298]
-        assert abs(np.median(p_raw) / p_SB_lat - LAT_QUANTILE_P_OVER_PSB[10]) < 1e-5
-        assert abs(np.percentile(p_raw, 95) / p_SB_lat - LAT_QUANTILE_P_OVER_PSB[17]) < 1e-5
-        print("    (Raw publish_data.h5 cross-check: EXACT match to embedded quantiles.)")
-
-    # 3c. Complete Dec 2026 N3LO N_f = 2 pQCD + Drischler 2004.07805 (n = 0.21 fm^-3 = 1.31 n0)
-    print("  [3c] Complete Dec 2026 N3LO N_f = 2 pQCD + Published Tabulated Drischler N3LO chiEFT (1.31 n0)")
+    # 3d. Complete Dec 2026 N3LO N_f = 2 pQCD + Published Tabulated Drischler N3LO chiEFT (1.31 n0)
+    print("\n  [3d] Complete Dec 2026 N3LO N_f = 2 pQCD + Published Tabulated Drischler N3LO chiEFT (1.31 n0)")
     n_fm = 0.21
     nL_dr = n_fm * FM3_TO_GEV3
     p_MeV_500 = n_fm**2 * float(cs500.derivative(1)(n_fm))
@@ -844,17 +1030,16 @@ def main():
         for X in [1.0, 2.0]:
             pH3, nH3, _, _, _ = pqcd_thermo(muH, X, Nf=2, order="N3LO", as_ref=0.2710, include_ms=False)
             pH2, nH2, _, _, _ = pqcd_thermo(muH, X, Nf=2, order="N2LO", as_ref=0.2710, include_ms=False)
-            c3, cA3, cB3 = kk_bounds(muL_500, nL_dr, pL_500, muH, nH3, pH3)
+            c3, _, _ = kk_bounds(muL_500, nL_dr, pL_500, muH, nH3, pH3)
             c2, _, _ = kk_bounds(muL_500, nL_dr, pL_500, muH, nH2, pH2)
             cPhi3 = phi_gamma_bound(nL_dr, eL_500, mu_on_500, muH, pH3)
             I_B = max(0.0, math.log(((nL_dr / (4.0 * muL_500**3)) * (muH**4 - muL_500**4)) / (pH3 - pL_500)))
-            assert c3 > 1.0 / 3.0, f"Expected N3LO > 1/3 at muH={muH}, X={X}"
+            assert c3 > 1.0 / 3.0
             if muH == 3.0:
                 assert cPhi3 > 1.0 / 3.0
-            print(f"    Nf=2 (FLAG) muH={muH:.1f} X={X:.0f}: N3LO KK={c3:.4f} (N2LO={c2:.4f}), "
+            print(f"    Unpaired Nf=2 (FLAG) muH={muH:.1f} X={X:.0f}: N3LO KK={c3:.4f} (N2LO={c2:.4f}), "
                   f"Phi={cPhi3:.4f}, I_int>={I_B:.4f}")
 
-        # Scale-marginalized abc MHO posterior at muH = 3.0, 4.0 GeV
         evs, posts = [], []
         for X in X_grid:
             ds = pqcd_order_diffs_2612(muH, X, Nf=2, as_ref=0.2710)
@@ -907,23 +1092,6 @@ def main():
     print(f"    BUQEYE GP chiEFT UQ (2000 draws, muH=3.0 X=2): cs2_B={np.median(cBs_gp):.4f} "
           f"[5%={np.percentile(cBs_gp, 5):.4f}], P(>1/3)={p_gp_gt:.4f}")
 
-    # Minimax over ALL NLO 2SC pairing gaps Delta_2SC >= 0 (arXiv:2403.18010) at muH=3.0 GeV
-    Ds_2sc = np.linspace(0.0, 0.30, 61)
-    for as_tag, as_val in [("FLAG Nf=2 as=0.2710", 0.2710), ("Phys Nf=2+1 as=0.2994", 0.2994)]:
-        for X in [1.0, 2.0]:
-            for sig in [-0.23, 0.0, 0.45]:
-                best_c, best_D = 1e9, 0.0
-                for D in Ds_2sc:
-                    pH, nH, _, _, _ = pqcd_thermo(3.0, X, Nf=2, order="N3LO", as_ref=as_val,
-                                                  include_ms=False, Delta_gap=D, sigma_gap=sig, muB_ref=3.0)
-                    c, _, _ = kk_bounds(muL_500, nL_dr, pL_500, 3.0, nH, pH)
-                    if c < best_c:
-                        best_c, best_D = c, D
-                if as_val == 0.2994 or sig <= 0.0:
-                    assert best_c > 1.0 / 3.0
-                if sig in (-0.23, 0.0, 0.45) and (X == 1.0 or as_val == 0.2994):
-                    print(f"    2SC minimax ({as_tag}, X={X:.0f}, sig={sig:+.2f}): min_D cs2={best_c:.4f} @D={best_D*1e3:.0f} MeV")
-
     # Vuorinen (2003) hep-ph/0305183 Eq. (5.14) N2LO virtual s-quark sea shift check
     for muB in [3.0, 4.0]:
         for X in [1.0, 2.0]:
@@ -936,17 +1104,83 @@ def main():
             b0_nf2 = 11.0 * 3.0 / 12.0 - 1.0 / 3.0
             p_2p1 = (1.0 - 2.0*a3 + 2.0*a3**2 * (-math.log(2.0*a3) - 2.0*b0_nf2*math.log(X) + a23_nf2)
                      + (2.0 / 3.0) * a3**2 * (math.log(X) + 11.0 / 6.0))
-            assert p_2p1 < p_flag  # confirms p(Nf=2, FLAG) > p(Nf=2+1, mu_s=0) at N2LO
+            assert p_2p1 < p_flag
             if muB == 3.0:
                 print(f"    Vuorinen N2LO sea check (muB=3.0, X={X:.0f}): FLAG Nf=2={p_flag:.5f} > Nf=2+1(mu_s=0)={p_2p1:.5f}")
+
+    # EXHAUSTIVE 24-CASE NLO 2SC PAIRING MINIMAX ENUMERATION (Reviewer Request 1b)
+    print("\n  [3e] EXHAUSTIVE 24-Case NLO 2SC Minimax Enumeration (arXiv:2403.18010, Drischler 1.31 n0)")
+    print(f"    {'muH':>4s} {'as':>6s} {'X':>3s} {'sig':>6s} | {'D=0':>7s} | {'grid5MeV':>8s} {'@D':>4s} | "
+          f"{'exact_min':>9s} {'@D*[MeV]':>8s} | {'Window [D_B, D_A] MeV':>21s} | Status")
+    Ds_2sc = np.linspace(0.0, 0.35, 71)
+    n_2sc_hold, n_2sc_fail = 0, 0
+    for muH in [3.0, 4.0]:
+        for as_val in [0.2710, 0.2994]:
+            for X in [1.0, 2.0]:
+                for sig in [-0.23, 0.0, 0.45]:
+                    p0, n0, _, _, _ = pqcd_thermo(muH, X, Nf=2, order="N3LO", as_ref=as_val, include_ms=False)
+                    c0, _, _ = kk_bounds(muL_500, nL_dr, pL_500, muH, n0, p0)
+
+                    best_g, best_Dg = 1e9, 0.0
+                    for D in Ds_2sc:
+                        pH, nH, _, _, _ = pqcd_thermo(muH, X, Nf=2, order="N3LO", as_ref=as_val,
+                                                      include_ms=False, Delta_gap=D, sigma_gap=sig, muB_ref=muH)
+                        c, _, _ = kk_bounds(muL_500, nL_dr, pL_500, muH, nH, pH)
+                        if c < best_g:
+                            best_g, best_Dg = c, D
+
+                    def diff_AB(D):
+                        pH, nH, _, _, _ = pqcd_thermo(muH, X, Nf=2, order="N3LO", as_ref=as_val,
+                                                      include_ms=False, Delta_gap=D, sigma_gap=sig, muB_ref=muH)
+                        _, cA, cB = kk_bounds(muL_500, nL_dr, pL_500, muH, nH, pH)
+                        return cA - cB
+
+                    if diff_AB(0.0) >= 0.0:
+                        D_star, c_exact = 0.0, c0
+                    else:
+                        D_star = brentq(diff_AB, 0.0, 0.50, xtol=1e-10)
+                        pH, nH, _, _, _ = pqcd_thermo(muH, X, Nf=2, order="N3LO", as_ref=as_val,
+                                                      include_ms=False, Delta_gap=D_star, sigma_gap=sig, muB_ref=muH)
+                        c_exact, _, _ = kk_bounds(muL_500, nL_dr, pL_500, muH, nH, pH)
+
+                    def gB_2sc(D):
+                        pH = pqcd_pressure(muH, X, Nf=2, order="N3LO", as_ref=as_val, include_ms=False,
+                                           Delta_gap=D, sigma_gap=0.0, muB_ref=muH)
+                        return (pH - pL_500) - (nL_dr / 4.0) * (muH * (muH / muL_500)**3 - muL_500)
+
+                    def gA_2sc(D):
+                        pH, nH, _, _, _ = pqcd_thermo(muH, X, Nf=2, order="N3LO", as_ref=as_val,
+                                                      include_ms=False, Delta_gap=D, sigma_gap=sig, muB_ref=muH)
+                        return (nH / 4.0) * (muH - muL_500 * (muL_500 / muH)**3) - (pH - pL_500)
+
+                    DB = 0.0 if gB_2sc(0.0) >= 0.0 else brentq(gB_2sc, 0.0, 0.50, xtol=1e-10)
+                    DA = brentq(gA_2sc, 0.0, 0.50, xtol=1e-10) if (gA_2sc(0.0) >= 0.0 and gA_2sc(0.50) < 0.0) else 0.0
+                    holds = c_exact > 1.0 / 3.0
+                    assert holds == (DB > DA), "Window closure inconsistency!"
+                    if holds:
+                        n_2sc_hold += 1
+                    else:
+                        n_2sc_fail += 1
+                    win_str = "CLOSED" if holds else f"[{DB*1e3:6.2f}, {DA*1e3:6.2f}]"
+                    st_str = "HOLD (>1/3)" if holds else "FAIL (<=1/3)"
+                    print(f"    {muH:4.1f} {as_val:6.4f} {X:3.1f} {sig:+6.2f} | {c0:7.5f} | {best_g:8.5f} {best_Dg*1e3:4.0f} | "
+                          f"{c_exact:9.5f} {D_star*1e3:8.2f} | {win_str:>21s} | {st_str}")
+                    # Explicit assertions on Reviewer Request 1(b) examples:
+                    if muH == 3.0 and as_val == 0.2710 and X == 2.0 and sig == 0.45:
+                        assert not holds and abs(best_g - 0.33287) < 2e-5 and abs(c_exact - 0.33269) < 2e-5
+                    if muH == 4.0 and as_val == 0.2710 and X == 1.0 and sig == 0.45:
+                        assert not holds and abs(c_exact - 0.33085) < 2e-5
+    assert n_2sc_hold == 17 and n_2sc_fail == 7
+    print(f"    SUMMARY: {n_2sc_hold}/24 cases HOLD (>1/3, window CLOSED); {n_2sc_fail}/24 cases FAIL (<=1/3, window open).")
 
     # -------------------------------------------------------------------------
     # SECTION 4: Full Three-Flavor mu_S = 0 QCD (ZERO Astrophysics)
     # -------------------------------------------------------------------------
     print("\n[4] Full Three-Flavor mu_S = 0 QCD (Dec 2026 N3LO + m_s + NLO CFL Pairing)")
 
-    # 4a. High-Density CFL Trace-Anomaly Threshold (ZERO nuclear physics!) vs Local cs^2
-    print("  [4a] High-Density CFL Trace-Anomaly Threshold Delta_crit^(A) vs Local Delta_crit^(loc):")
+    # 4a. EXHAUSTIVE 18-case CFL Trace-Anomaly Threshold Table (Reviewer Request 2)
+    print("  [4a] Exhaustive 18-Case CFL Trace-Anomaly Threshold Delta_crit^(A) vs Local Delta_crit^(loc):")
+    print("       (Compare against arXiv:2504.03834 95% upper bound ~140 MeV at mu_H=2.6 GeV; NO 60 MeV lower bound)")
     for muH in [2.6, 3.0, 4.0]:
         for X in [1.0, 2.0]:
             for sig in [-0.23, 0.0, 0.45]:
@@ -965,12 +1199,14 @@ def main():
                 Dc0 = brentq(tr0, 0.0, 0.50)
                 Dcon = brentq(tron, 0.0, 0.50)
                 Dloc = brentq(loc, 0.0, 0.50)
-                assert Dcon < Dc0 < Dloc, "Global trace-anomaly threshold must beat local cs^2 threshold!"
-                if muH in (2.6, 3.0) or sig == 0.0:
-                    print(f"    muH={muH:.1f} X={X:.0f} sig={sig:+.2f}: D_crit(0)={Dc0*1e3:5.1f} MeV, "
-                          f"D_crit(on)={Dcon*1e3:5.1f} MeV, D_loc={Dloc*1e3:5.1f} MeV (ratio={Dc0/Dloc:.3f})")
+                assert Dcon < Dc0 < Dloc
+                if muH == 2.6 and X == 1.0 and sig == 0.0:
+                    assert abs(Dc0 * 1e3 - 78.10) < 0.05  # confirms > 60 MeV (Reviewer Request 2)
+                if muH == 2.6 and X == 1.0 and sig == 0.45:
+                    assert abs(Dc0 * 1e3 - 105.35) < 0.05  # confirms > 100 MeV (Reviewer Request 2)
+                print(f"    muH={muH:.1f} X={X:.0f} sig={sig:+.2f}: D_crit(0)={Dc0*1e3:6.2f} MeV, "
+                      f"D_crit(on)={Dcon*1e3:6.2f} MeV, D_loc={Dloc*1e3:6.2f} MeV (ratio={Dc0/Dloc:.3f})")
 
-    # Verify the striking sub-conformal local / super-conformal global example at muH=2.6, X=1, sig=-0.23, D=100 MeV
     p100, n100, e100, Del100, cs2_100 = pqcd_thermo(2.6, 1.0, Nf=3, order="N3LO", include_ms=True,
                                                     Delta_gap=0.10, sigma_gap=-0.23, muB_ref=2.6)
     I_A0 = math.log(4.0 * p100 / (2.6 * n100))
@@ -991,7 +1227,7 @@ def main():
     for alabel, muL, nL, pL in [
         ("Hebeler 1.1n0 soft", muL_heb_s, nL_heb, pL_heb_s),
         ("Drischler L=500 1.31n0", muL_500, nL_dr, pL_500),
-        ("Emp SNM 2.0n0 (K=240)", muL_snm2, nL_snm2, pL_snm2),
+        ("SNM Taylor 2.0n0 (K=240)", muL_snm2, nL_snm2, pL_snm2),
     ]:
         for muH in [2.6, 3.0]:
             for X in [1.0, 2.0]:
@@ -1011,12 +1247,11 @@ def main():
                         return (nH / 4.0) * (muH - muL * (muL / muH)**3) - (pH - pL)
                     DA = brentq(gA, 0.0, 0.50) if (gA(0.0) >= 0.0 and gA(0.50) < 0.0) else 0.0
                     wins.append("CLOSED" if DB > DA else f"[{DB*1e3:.1f},{DA*1e3:.1f}]")
-                print(f"    {alabel:23s} muH={muH:.1f} X={X:.0f} | D=0 N3LO={c3:.4f} (N2LO={c2:.4f}) | "
+                print(f"    {alabel:25s} muH={muH:.1f} X={X:.0f} | D=0 N3LO={c3:.4f} (N2LO={c2:.4f}) | "
                       f"sig=-0.23:{wins[0]:11s} sig=0:{wins[1]:11s} sig=+0.45:{wins[2]}")
-                if alabel.startswith("Emp SNM 2.0") and muH == 2.6 and X == 1.0:
+                if alabel.startswith("SNM Taylor 2.0") and muH == 2.6 and X == 1.0:
                     assert wins[0] == "CLOSED" and wins[1] == "CLOSED"
 
-    # Verify exact minimax over Delta_CFL for closed case (Emp SNM 2.0n0, muH=2.6, X=1.0)
     Ds_cfl = np.linspace(0.0, 0.25, 101)
     for sig, expected_min in [(-0.23, 0.3408), (0.0, 0.3374)]:
         cmin_D = min(kk_bounds(muL_snm2, nL_snm2, pL_snm2, 2.6,
@@ -1041,11 +1276,10 @@ def main():
         Mmax, Rmax, R14, L14 = compute_star_summary(eos, compute_lambda=True)
         print(f"  {name:32s}: M_max={Mmax:.4f} M_sun (R={Rmax:.2f} km), R_1.4={R14:.2f} km, Lambda_1.4={L14:6.1f}")
         if "1.1n0" in name:
-            assert L14 > 1100.0  # severely violates GW170817 (Lambda_1.4 <= 720)
+            assert L14 > 1100.0
         if "2.0n0 INTER" in name:
             assert Mmax < 2.00
 
-    # Check exact KK upper envelope M_max at 1.1 n0 STIFF with N3LO + CFL (muH=2.6, X=2.0, D=0 vs 50 vs 80 MeV)
     muL_heb_st = (168.5 + 3.542) / 0.176 * 1e-3
     pL_heb_st = 3.542 * MEV_FM3_TO_GEV4
     for D_MeV in [0, 50, 80]:
@@ -1064,9 +1298,9 @@ def main():
                   f"(Pc_tr={Pc_tr:.1f} MeV/fm^3, mu_c={muc:.3f} GeV)")
 
     elapsed = time.time() - t0
-    print("\n" + "=" * 78)
+    print("\n" + "=" * 84)
     print(f"ALL VERIFICATION ASSERTIONS PASSED in {elapsed:.1f}s (exit code 0).")
-    print("=" * 78)
+    print("=" * 84)
 
 
 if __name__ == "__main__":

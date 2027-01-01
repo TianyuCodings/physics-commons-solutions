@@ -1,101 +1,164 @@
 ==============================================================================
-PART 1: QUANTUM BALLISTIC & BCS THERMAL CONDUCTANCE ALONG 2307.13132 NECK
+PART 1: CONDITIONAL LATE-NECK BALLISTIC & BCS CONDUCTANCE (2307.13132)
 ==============================================================================
 Sommerfeld vs Landauer heat flux check (per fm^2): num=0.0002309, anal=0.0002309, rel_err=9.53e-14
 BCS-BTK suppression factors: Delta/T=1.0 -> 0.9019 (upper 0.9561), Delta/T=1.5 -> 0.7835 (upper 0.8744)
+2D polar FV solver vs exact Bessel zeros (m=0,1,2, Nr=300): max_rel_err=7.92e-05
+2307.13132 entry at t-t_sci=-220 fm/c: R_eff_n=1.97-2.15 fm (mean 2.03 fm), R_eff_p mean=1.91 fm
+Late-neck waveguide ordering (all 6x65 points): max(Nch_HW - Nch_Weyl) = -0.0128 (< 0 strictly), max(Nch_WS - Nch_Weyl) = -0.0089 (< 0 strictly)
+Waveguide mode ratio vs sharp-surface Weyl across radii (HW = sharp-wall Dirichlet, WS = diffuse a_s=0.65 fm):
+  R=1.50 fm: Nch_Weyl= 3.98, Nch_HW= 0.00 (HW/Weyl=0.000), Nch_WS= 2.08 (WS/Weyl=0.523)
+  R=1.80 fm: Nch_Weyl= 5.73, Nch_HW= 1.95 (HW/Weyl=0.341), Nch_WS= 3.22 (WS/Weyl=0.563)
+  R=2.00 fm: Nch_Weyl= 7.07, Nch_HW= 3.12 (HW/Weyl=0.441), Nch_WS= 4.09 (WS/Weyl=0.578)
+  R=2.15 fm: Nch_Weyl= 8.17, Nch_HW= 3.92 (HW/Weyl=0.480), Nch_WS= 4.92 (WS/Weyl=0.602)
+  R=2.50 fm: Nch_Weyl=11.05, Nch_HW= 4.05 (HW/Weyl=0.367), Nch_WS= 7.23 (WS/Weyl=0.654)
+  R=3.00 fm: Nch_Weyl=15.91, Nch_HW= 9.08 (HW/Weyl=0.571), Nch_WS=10.96 (WS/Weyl=0.689)
+  R=4.00 fm: Nch_Weyl=28.28, Nch_HW=18.34 (HW/Weyl=0.648), Nch_WS=22.13 (WS/Weyl=0.782)
 Embedded 6 TDSLDA trajectories decay constants: tau_n=33.94+-2.61, tau_p=12.52+-0.35 fm/c
-Integrated open channels [-220,+100] fm/c: Weyl=784.3+-151.8, Density-matched WS=536.1+-135.3 fm/c
-  a=A/ 8 (a_red=7.37): Lambda_neck Weyl=0.141+-0.027, WS=0.097+-0.024, WS+BCS(1.0)=0.087, WS+BCS(1.5)=0.076 | Rupt[-100,+100]: Weyl=0.029, WS=0.007
-  a=A/10 (a_red=5.89): Lambda_neck Weyl=0.177+-0.034, WS=0.121+-0.030, WS+BCS(1.0)=0.109, WS+BCS(1.5)=0.095 | Rupt[-100,+100]: Weyl=0.037, WS=0.009
-  a=A/12 (a_red=4.91): Lambda_neck Weyl=0.212+-0.041, WS=0.145+-0.037, WS+BCS(1.0)=0.131, WS+BCS(1.5)=0.113 | Rupt[-100,+100]: Weyl=0.044, WS=0.011
+Integrated open channels [-220,+100] fm/c: Weyl=784.3+-151.8, Density-matched WS=375.4+-88.8, Hard-wall Dirichlet=170.4+-62.7 fm/c
+  a=A/ 8 (a_red=7.37): Lambda_neck[-220,+100] Weyl=0.141+-0.027 ([-220,0]=0.139+-0.026, [0,+100]=0.0018), WS=0.068+-0.016, WS+BCS(1.0)=0.061, WS+BCS(1.5)=0.053, HW=0.031 | Rupt[-100,+100]: Weyl=0.029, WS=0.008, WS+BCS(1.0)=0.007, WS+BCS(1.5)=0.006, HW=0.0002
+  a=A/10 (a_red=5.89): Lambda_neck[-220,+100] Weyl=0.177+-0.034 ([-220,0]=0.174+-0.032, [0,+100]=0.0023), WS=0.085+-0.020, WS+BCS(1.0)=0.076, WS+BCS(1.5)=0.066, HW=0.038 | Rupt[-100,+100]: Weyl=0.037, WS=0.010, WS+BCS(1.0)=0.009, WS+BCS(1.5)=0.008, HW=0.0003
+  a=A/11 (a_red=5.36): Lambda_neck[-220,+100] Weyl=0.194+-0.038 ([-220,0]=0.192+-0.036, [0,+100]=0.0025), WS=0.093+-0.022, WS+BCS(1.0)=0.084, WS+BCS(1.5)=0.073, HW=0.042 | Rupt[-100,+100]: Weyl=0.041, WS=0.011, WS+BCS(1.0)=0.010, WS+BCS(1.5)=0.009, HW=0.0003
+  a=A/12 (a_red=4.91): Lambda_neck[-220,+100] Weyl=0.212+-0.041 ([-220,0]=0.209+-0.039, [0,+100]=0.0027), WS=0.101+-0.024, WS+BCS(1.0)=0.091, WS+BCS(1.5)=0.079, HW=0.046 | Rupt[-100,+100]: Weyl=0.044, WS=0.012, WS+BCS(1.0)=0.011, WS+BCS(1.5)=0.009, HW=0.0003
 
 Freeze-out ratio tau_eq(Weyl, a=A/10) / tau_neck along 2307.13132 mean trajectory:
-  t-t_sci=-210 fm/c: R_eff_n=2.00 fm, Nch_Weyl=6.68, Nch_WS=6.02, tau_neck=245.5, tau_eq=  665.3, ratio=  2.71
-  t-t_sci=-180 fm/c: R_eff_n=1.87 fm, Nch_Weyl=5.83, Nch_WS=5.07, tau_neck=195.1, tau_eq=  762.2, ratio=  3.91
-  t-t_sci=-150 fm/c: R_eff_n=1.73 fm, Nch_Weyl=4.90, Nch_WS=3.80, tau_neck=149.8, tau_eq=  906.1, ratio=  6.05
-  t-t_sci=-120 fm/c: R_eff_n=1.55 fm, Nch_Weyl=3.91, Nch_WS=2.56, tau_neck=111.2, tau_eq= 1136.1, ratio= 10.22
-  t-t_sci=-100 fm/c: R_eff_n=1.41 fm, Nch_Weyl=3.21, Nch_WS=1.51, tau_neck= 86.7, tau_eq= 1382.1, ratio= 15.94
-  t-t_sci= -80 fm/c: R_eff_n=1.26 fm, Nch_Weyl=2.49, Nch_WS=0.77, tau_neck= 62.2, tau_eq= 1784.2, ratio= 28.69
-  t-t_sci= -60 fm/c: R_eff_n=1.08 fm, Nch_Weyl=1.74, Nch_WS=0.39, tau_neck= 40.4, tau_eq= 2547.9, ratio= 63.03
-  t-t_sci= -40 fm/c: R_eff_n=0.88 fm, Nch_Weyl=1.08, Nch_WS=0.11, tau_neck= 32.6, tau_eq= 4106.1, ratio=126.01
-  t-t_sci= -20 fm/c: R_eff_n=0.70 fm, Nch_Weyl=0.63, Nch_WS=0.02, tau_neck= 29.0, tau_eq= 7011.0, ratio=241.95
+  t-t_sci=-210 fm/c: R_eff_n=2.00 fm, Nch_Weyl=6.68, Nch_WS=3.74, tau_neck=245.5, tau_eq=  665.3, ratio=  2.71
+  t-t_sci=-180 fm/c: R_eff_n=1.87 fm, Nch_Weyl=5.83, Nch_WS=3.21, tau_neck=195.1, tau_eq=  762.2, ratio=  3.91
+  t-t_sci=-150 fm/c: R_eff_n=1.73 fm, Nch_Weyl=4.90, Nch_WS=2.60, tau_neck=149.8, tau_eq=  906.1, ratio=  6.05
+  t-t_sci=-120 fm/c: R_eff_n=1.55 fm, Nch_Weyl=3.91, Nch_WS=1.93, tau_neck=111.2, tau_eq= 1136.1, ratio= 10.22
+  t-t_sci=-100 fm/c: R_eff_n=1.41 fm, Nch_Weyl=3.21, Nch_WS=1.40, tau_neck= 86.7, tau_eq= 1382.1, ratio= 15.94
+  t-t_sci= -80 fm/c: R_eff_n=1.26 fm, Nch_Weyl=2.49, Nch_WS=0.84, tau_neck= 62.2, tau_eq= 1784.2, ratio= 28.69
+  t-t_sci= -60 fm/c: R_eff_n=1.08 fm, Nch_Weyl=1.74, Nch_WS=0.40, tau_neck= 40.4, tau_eq= 2547.9, ratio= 63.03
+  t-t_sci= -40 fm/c: R_eff_n=0.88 fm, Nch_Weyl=1.08, Nch_WS=0.20, tau_neck= 32.6, tau_eq= 4106.1, ratio=126.01
+  t-t_sci= -20 fm/c: R_eff_n=0.70 fm, Nch_Weyl=0.63, Nch_WS=0.05, tau_neck= 29.0, tau_eq= 7011.0, ratio=241.95
   t-t_sci=  +0 fm/c: R_eff_n=0.53 fm, Nch_Weyl=0.33, Nch_WS=0.01, tau_neck= 32.8, tau_eq=13662.0, ratio=416.16
 
-Schmidt-Jurado heat-transfer cap (T_avg=0.80, |dT|=0.10 MeV): Weyl=0.166 MeV, WS+BCS=0.103 MeV (vs 10-20 MeV required)
+Conditional late-neck [-220,+100] fm/c Schmidt-Jurado heat-transfer cap (T_avg=0.80, |dT|=0.10 MeV): Weyl=0.166 MeV, WS+BCS=0.072 MeV (vs 10-20 MeV required for full sorting)
 
 ==============================================================================
-PART 2: DETAILED-BALANCE MASTER EQUATION & COUPLED SADDLE-TO-SCISSION FREEZE-OUT
+PART 2: LATE-NECK MASTER EQUATION & TWO-REGIME FULL-DESCENT SENSITIVITY
 ==============================================================================
 Master-Eq vs Analytical FG relaxation check (136:104, Weyl): ME=16.06%, Anal=16.18% (DB_err=3.8e-16)
 
-Neck-phase Master Equation results (2307.13132 mean neck: Weyl=784.3, WS+BCS=483.5 fm/c):
-  136:104       FG: Weyl rel=16.1%, VarRat=0.344, dTV=0.464 | WS+BCS rel=10.2%, VarRat=0.243, dTV=0.536
-  136:104 Ignatyuk: Weyl rel=14.8%, VarRat=0.319, dTV=0.382 | WS+BCS rel= 9.4%, VarRat=0.223, dTV=0.463
-  136:104       GC: Weyl rel=14.6%, VarRat=0.300, dTV=0.385 | WS+BCS rel= 9.3%, VarRat=0.209, dTV=0.467
-  130:110       FG: Weyl rel=15.7%, VarRat=0.331, dTV=0.332 | WS+BCS rel=10.0%, VarRat=0.240, dTV=0.410
-  130:110 Ignatyuk: Weyl rel=18.6%, VarRat=0.320, dTV=0.324 | WS+BCS rel=11.9%, VarRat=0.229, dTV=0.405
-  130:110       GC: Weyl rel=14.5%, VarRat=0.283, dTV=0.341 | WS+BCS rel= 9.2%, VarRat=0.200, dTV=0.423
-  152:88       FG: Weyl rel=17.1%, VarRat=0.419, dTV=0.650 | WS+BCS rel=10.9%, VarRat=0.293, dTV=0.714
-  152:88 Ignatyuk: Weyl rel=17.0%, VarRat=0.422, dTV=0.662 | WS+BCS rel=10.8%, VarRat=0.294, dTV=0.725
-  152:88       GC: Weyl rel=16.7%, VarRat=0.399, dTV=0.665 | WS+BCS rel=10.6%, VarRat=0.278, dTV=0.728
+Conditional late-neck [-220,+100] Master Equation (2307.13132: Weyl=784.3, WS+BCS=338.5 fm/c):
+  136:104       FG: Weyl rel=16.1%, VarRat=0.344, dTV=0.464 | WS+BCS rel= 7.3%, VarRat=0.189, dTV=0.583
+  136:104 Ignatyuk: Weyl rel=14.8%, VarRat=0.319, dTV=0.382 | WS+BCS rel= 6.7%, VarRat=0.173, dTV=0.518
+  136:104       GC: Weyl rel=14.6%, VarRat=0.300, dTV=0.385 | WS+BCS rel= 6.6%, VarRat=0.161, dTV=0.521
+  130:110       FG: Weyl rel=15.7%, VarRat=0.331, dTV=0.332 | WS+BCS rel= 7.1%, VarRat=0.191, dTV=0.457
+  130:110 Ignatyuk: Weyl rel=18.6%, VarRat=0.320, dTV=0.324 | WS+BCS rel= 8.5%, VarRat=0.181, dTV=0.456
+  130:110       GC: Weyl rel=14.5%, VarRat=0.283, dTV=0.341 | WS+BCS rel= 6.5%, VarRat=0.157, dTV=0.472
+  152:88       FG: Weyl rel=17.1%, VarRat=0.419, dTV=0.650 | WS+BCS rel= 7.8%, VarRat=0.224, dTV=0.752
+  152:88 Ignatyuk: Weyl rel=17.0%, VarRat=0.422, dTV=0.662 | WS+BCS rel= 7.7%, VarRat=0.224, dTV=0.762
+  152:88       GC: Weyl rel=16.7%, VarRat=0.399, dTV=0.665 | WS+BCS rel= 7.6%, VarRat=0.212, dTV=0.764
+  136:104 Ign(A/11): Weyl rel=16.1%, VarRat=0.340, dTV=0.365 | WS+BCS rel= 7.3%, VarRat=0.182, dTV=0.507
 
-Schmidt-Jurado constant-T sorting Master Equation (E_int=12 MeV, BCS D/T=1.0):
-  SJ 140:98 (T_L=0.82, T_H=0.68)     : WS+BCS sort= 4.9% (dTV=0.679), Weyl+BCS sort= 7.2% (dTV=0.633)
-  SJ 130:108 (T_L=0.77, T_H=0.83)    : WS+BCS sort= 5.3% (dTV=0.601), Weyl+BCS sort= 7.7% (dTV=0.543)
-  240Pu 136:104 (T_L=0.75, T_H=0.96) : WS+BCS sort= 7.3% (dTV=0.660), Weyl+BCS sort=10.5% (dTV=0.609)
-  240Pu 152:88 (T_L=0.93, T_H=0.61)  : WS+BCS sort= 7.2% (dTV=0.810), Weyl+BCS sort=10.4% (dTV=0.775)
+Conditional late-neck Schmidt-Jurado constant-T sorting Master Equation (E_int=12 MeV, BCS D/T=1.0):
+  SJ 140:98 (T_L=0.82, T_H=0.68)     : WS+BCS sort= 3.5% (dTV=0.717), Weyl+BCS sort= 7.2% (dTV=0.633)
+  SJ 130:108 (T_L=0.77, T_H=0.83)    : WS+BCS sort= 3.7% (dTV=0.648), Weyl+BCS sort= 7.7% (dTV=0.543)
+  240Pu 136:104 (T_L=0.75, T_H=0.96) : WS+BCS sort= 5.2% (dTV=0.703), Weyl+BCS sort=10.5% (dTV=0.609)
+  240Pu 152:88 (T_L=0.93, T_H=0.61)  : WS+BCS sort= 5.1% (dTV=0.837), Weyl+BCS sort=10.4% (dTV=0.775)
 
-Coupled saddle-to-scission heating + neck contraction freeze-out (Weyl upper bound, A_H=136):
-  2209.02419 240Pu Traj 2  R0=2.5 (Lam=1.46): unif: lag=61.3%, varRat=0.611, R_fr=2.10fm (t=-360) | neck: lag=84.3%, varRat=0.354, R_fr=1.98fm (t=-220)
-  2209.02419 240Pu Traj 2  R0=3.0 (Lam=1.78): unif: lag=58.9%, varRat=0.623, R_fr=2.18fm (t=-345) | neck: lag=76.3%, varRat=0.428, R_fr=2.09fm (t=-285)
-  2209.02419 240Pu Traj 3  R0=2.5 (Lam=1.38): unif: lag=62.9%, varRat=0.546, R_fr=2.09fm (t=-350) | neck: lag=84.6%, varRat=0.277, R_fr=1.98fm (t=-220)
-  2209.02419 240Pu Traj 3  R0=3.0 (Lam=1.68): unif: lag=60.6%, varRat=0.559, R_fr=2.19fm (t=-340) | neck: lag=76.9%, varRat=0.355, R_fr=2.09fm (t=-285)
-  1806.00694 SeaLL1-2asy   R0=2.5 (Lam=2.67): unif: lag=43.0%, varRat=0.674, R_fr=2.05fm (t=-380) | neck: lag=80.4%, varRat=0.223, R_fr=1.90fm (t=-200)
-  1806.00694 SeaLL1-2asy   R0=3.0 (Lam=3.28): unif: lag=40.7%, varRat=0.683, R_fr=2.11fm (t=-370) | neck: lag=70.3%, varRat=0.318, R_fr=1.98fm (t=-220)
-  1806.00694 SeaLL1-1asy   R0=2.5 (Lam=4.39): unif: lag=29.3%, varRat=0.825, R_fr=2.03fm (t=-397) | neck: lag=77.5%, varRat=0.361, R_fr=1.88fm (t=-195)
-  1806.00694 SeaLL1-1asy   R0=3.0 (Lam=5.43): unif: lag=27.7%, varRat=0.829, R_fr=2.06fm (t=-387) | neck: lag=66.2%, varRat=0.453, R_fr=1.94fm (t=-210)
+Full saddle-to-scission parametric sensitivity scan (sharp-surface Weyl, a=A/10, A_H=136):
+  (Tests sensitivity to unmeasured early neck radius R0 in [2.5, 6.0] fm;
+   realistic outer-saddle waist radii are ~4.0-4.5 fm in 2510.06701 Fig. 2 and 3.0-4.6 fm in 2512.11212 Fig. 4)
+  Matched Weyl effective radius at t-t_sci=-220 fm/c: R_m220 = 1.982 fm
+  2209.02419 240Pu Traj 2  R0=2.5: Lam= 1.46 (erase 76.80%, Qmax= 1.38MeV) | unif: lag=61.3%, varRat=0.611, R_fr=2.10fm (t=-360) | neck: lag=84.3%, varRat=0.354, R_fr=1.98fm (t=-220)
+  2209.02419 240Pu Traj 2  R0=3.0: Lam= 1.78 (erase 83.11%, Qmax= 1.68MeV) | unif: lag=58.9%, varRat=0.623, R_fr=2.18fm (t=-345) | neck: lag=76.3%, varRat=0.428, R_fr=2.09fm (t=-285)
+  2209.02419 240Pu Traj 2  R0=4.0: Lam= 2.54 (erase 92.12%, Qmax= 2.40MeV) | unif: lag=54.7%, varRat=0.642, R_fr=2.33fm (t=-330) | neck: lag=64.8%, varRat=0.530, R_fr=2.27fm (t=-310)
+  2209.02419 240Pu Traj 2  R0=5.0: Lam= 3.47 (erase 96.90%, Qmax= 3.28MeV) | unif: lag=51.3%, varRat=0.655, R_fr=2.43fm (t=-315) | neck: lag=56.5%, varRat=0.597, R_fr=2.41fm (t=-310)
+  2209.02419 240Pu Traj 2  R0=6.0: Lam= 4.58 (erase 98.97%, Qmax= 4.31MeV) | unif: lag=48.6%, varRat=0.666, R_fr=2.52fm (t=-305) | neck: lag=50.3%, varRat=0.645, R_fr=2.55fm (t=-310)
+  2209.02419 240Pu Traj 3  R0=2.5: Lam= 1.38 (erase 74.86%, Qmax= 1.30MeV) | unif: lag=62.9%, varRat=0.546, R_fr=2.09fm (t=-350) | neck: lag=84.6%, varRat=0.277, R_fr=1.98fm (t=-220)
+  2209.02419 240Pu Traj 3  R0=3.0: Lam= 1.68 (erase 81.34%, Qmax= 1.58MeV) | unif: lag=60.6%, varRat=0.559, R_fr=2.19fm (t=-340) | neck: lag=76.9%, varRat=0.355, R_fr=2.09fm (t=-285)
+  2209.02419 240Pu Traj 3  R0=4.0: Lam= 2.39 (erase 90.87%, Qmax= 2.26MeV) | unif: lag=56.4%, varRat=0.580, R_fr=2.34fm (t=-325) | neck: lag=65.6%, varRat=0.465, R_fr=2.27fm (t=-305)
+  2209.02419 240Pu Traj 3  R0=5.0: Lam= 3.27 (erase 96.19%, Qmax= 3.08MeV) | unif: lag=53.0%, varRat=0.595, R_fr=2.43fm (t=-310) | neck: lag=57.4%, varRat=0.539, R_fr=2.43fm (t=-310)
+  2209.02419 240Pu Traj 3  R0=6.0: Lam= 4.30 (erase 98.64%, Qmax= 4.06MeV) | unif: lag=50.3%, varRat=0.606, R_fr=2.52fm (t=-300) | neck: lag=51.2%, varRat=0.592, R_fr=2.55fm (t=-305)
+  1806.00694 SeaLL1-2asy   R0=2.5: Lam= 2.67 (erase 93.04%, Qmax= 2.51MeV) | unif: lag=43.0%, varRat=0.674, R_fr=2.05fm (t=-380) | neck: lag=80.4%, varRat=0.223, R_fr=1.90fm (t=-200)
+  1806.00694 SeaLL1-2asy   R0=3.0: Lam= 3.28 (erase 96.24%, Qmax= 3.09MeV) | unif: lag=40.7%, varRat=0.683, R_fr=2.11fm (t=-370) | neck: lag=70.3%, varRat=0.318, R_fr=1.98fm (t=-220)
+  1806.00694 SeaLL1-2asy   R0=4.0: Lam= 4.76 (erase 99.14%, Qmax= 4.49MeV) | unif: lag=37.1%, varRat=0.697, R_fr=2.19fm (t=-350) | neck: lag=56.9%, varRat=0.448, R_fr=2.10fm (t=-290)
+  1806.00694 SeaLL1-2asy   R0=5.0: Lam= 6.56 (erase 99.86%, Qmax= 6.19MeV) | unif: lag=34.6%, varRat=0.707, R_fr=2.27fm (t=-340) | neck: lag=48.4%, varRat=0.533, R_fr=2.20fm (t=-310)
+  1806.00694 SeaLL1-2asy   R0=6.0: Lam= 8.70 (erase 99.98%, Qmax= 8.20MeV) | unif: lag=32.7%, varRat=0.715, R_fr=2.34fm (t=-330) | neck: lag=42.4%, varRat=0.592, R_fr=2.29fm (t=-315)
+  1806.00694 SeaLL1-1asy   R0=2.5: Lam= 4.39 (erase 98.75%, Qmax= 4.14MeV) | unif: lag=29.3%, varRat=0.825, R_fr=2.03fm (t=-397) | neck: lag=77.5%, varRat=0.361, R_fr=1.88fm (t=-195)
+  1806.00694 SeaLL1-1asy   R0=3.0: Lam= 5.43 (erase 99.56%, Qmax= 5.12MeV) | unif: lag=27.7%, varRat=0.829, R_fr=2.06fm (t=-387) | neck: lag=66.2%, varRat=0.453, R_fr=1.94fm (t=-210)
+  1806.00694 SeaLL1-1asy   R0=4.0: Lam= 7.92 (erase 99.96%, Qmax= 7.47MeV) | unif: lag=25.5%, varRat=0.836, R_fr=2.13fm (t=-372) | neck: lag=52.0%, varRat=0.572, R_fr=2.02fm (t=-257)
+  1806.00694 SeaLL1-1asy   R0=5.0: Lam=10.98 (erase 100.00%, Qmax=10.35MeV) | unif: lag=23.9%, varRat=0.841, R_fr=2.19fm (t=-362) | neck: lag=43.5%, varRat=0.644, R_fr=2.09fm (t=-292)
+  1806.00694 SeaLL1-1asy   R0=6.0: Lam=14.59 (erase 100.00%, Qmax=13.76MeV) | unif: lag=22.8%, varRat=0.845, R_fr=2.23fm (t=-352) | neck: lag=37.8%, varRat=0.694, R_fr=2.15fm (t=-307)
+  Summary R0 in [2.5,3.0]: Lam_tot=1.38-5.43 (erasure 74.9%-99.6%), R_fr=1.88-2.19 fm
+  Summary R0 in [4.0,6.0]: Lam_tot=2.39-14.59 (erasure 90.9%-100.00%), R_fr=2.02-2.55 fm
+  Summary all R0 in [2.5,6.0]: Phi_lag(unif)=22.8%-62.9%, Phi_lag(neck)=37.8%-84.6%, varRat=0.223-0.845, all unif t_fr in [-397, -300] fm/c (< -220 fm/c)
+
+Published full saddle-to-scission Langevin benchmark (arXiv:2512.11212 Fig. 4, 236U, (136:100), a=A/10):
+  G0.S18/G1.S2 t_ss= 682.3 c0=3.12fm: Lam_tot= 1.52 (erase 78.02%), Lam[-220,0]=0.163, Lam(c<=2)=0.185 (dt=234), lag=83.9%, varRat=0.613, c_fr=2.18fm (t=-277)
+  G0.S16/G1.S0 t_ss= 792.1 c0=3.53fm: Lam_tot= 2.12 (erase 88.01%), Lam[-220,0]=0.185, Lam(c<=2)=0.212 (dt=237), lag=74.9%, varRat=0.722, c_fr=2.17fm (t=-281)
+  G0.S17/G1.S1 t_ss= 842.3 c0=3.44fm: Lam_tot= 2.62 (erase 92.72%), Lam[-220,0]=0.232, Lam(c<=2)=0.145 (dt=173), lag=72.7%, varRat=0.716, c_fr=2.39fm (t=-252)
+  G0.S19/G1.S4 t_ss= 864.4 c0=2.96fm: Lam_tot= 1.77 (erase 82.89%), Lam[-220,0]=0.143, Lam(c<=2)=0.278 (dt=317), lag=69.2%, varRat=0.858, c_fr=2.10fm (t=-351)
+  G0.S28/G1.S7 t_ss=1886.2 c0=4.31fm: Lam_tot= 8.77 (erase 99.98%), Lam[-220,0]=0.161, Lam(c<=2)=0.235 (dt=270), lag=47.9%, varRat=0.805, c_fr=2.20fm (t=-327)
+  G0.S26/G1.S5 t_ss=2019.0 c0=4.56fm: Lam_tot=11.72 (erase 100.00%), Lam[-220,0]=0.198, Lam(c<=2)=0.160 (dt=198), lag=71.0%, varRat=0.674, c_fr=2.31fm (t=-259)
+  G0.S29/G1.S8 t_ss=2065.4 c0=3.88fm: Lam_tot= 9.35 (erase 99.99%), Lam[-220,0]=0.184, Lam(c<=2)=0.173 (dt=213), lag=55.3%, varRat=0.804, c_fr=2.33fm (t=-290)
+  G0.S27/G1.S6 t_ss=2085.6 c0=3.69fm: Lam_tot= 7.72 (erase 99.96%), Lam[-220,0]=0.179, Lam(c<=2)=0.285 (dt=292), lag=47.7%, varRat=0.829, c_fr=2.09fm (t=-327)
+  G0.S24/G1.S13 t_ss=3028.2 c0=3.45fm: Lam_tot=11.54 (erase 100.00%), Lam[-220,0]=0.137, Lam(c<=2)=0.253 (dt=302), lag=64.1%, varRat=0.779, c_fr=2.09fm (t=-331)
+  G0.S23/G1.S12 t_ss=3047.8 c0=3.93fm: Lam_tot=14.62 (erase 100.00%), Lam[-220,0]=0.147, Lam(c<=2)=0.216 (dt=267), lag=64.3%, varRat=0.709, c_fr=2.16fm (t=-311)
+  G0.S22/G1.S11 t_ss=3075.5 c0=3.99fm: Lam_tot=14.51 (erase 100.00%), Lam[-220,0]=0.098, Lam(c<=2)=0.250 (dt=337), lag=64.6%, varRat=0.645, c_fr=2.08fm (t=-362)
+  G0.S25/G1.S14 t_ss=3171.5 c0=4.27fm: Lam_tot=16.37 (erase 100.00%), Lam[-220,0]=0.206, Lam(c<=2)=0.274 (dt=265), lag=49.7%, varRat=0.851, c_fr=2.08fm (t=-295)
+  G0.S21/G1.S10 t_ss=3245.3 c0=4.06fm: Lam_tot=16.75 (erase 100.00%), Lam[-220,0]=0.165, Lam(c<=2)=0.222 (dt=258), lag=60.7%, varRat=0.726, c_fr=2.16fm (t=-302)
+  Langevin summary tss     : min=682.3, max=3245.3, mean=2062.0
+  Langevin summary c0      : min=2.96, max=4.56, mean=3.78
+  Langevin summary Lam_tot : min=1.52, max=16.75, mean=9.18
+  Langevin summary Lam_220 : min=0.098, max=0.232, mean=0.169
+  Langevin summary Lam_c2  : min=0.145, max=0.285, mean=0.222
+  Langevin summary dt_c2   : min=173, max=337, mean=259
+  Langevin summary Phi_lag : min=0.477, max=0.839, mean=0.635
+  Langevin summary vrat    : min=0.613, max=0.858, mean=0.748
+  Langevin summary c_fr    : min=2.08, max=2.39, mean=2.18
+  Langevin summary t_fr    : min=-362, max=-252, mean=-305
 
 ==============================================================================
-PART 3: EQUILIBRIUM AUDIT OF PUBLISHED MICROSCOPIC DATASETS
+PART 3: METHODOLOGICAL SCOPE AUDIT OF PUBLISHED MICROSCOPIC ENSEMBLES
 ==============================================================================
 
---- 2510.06701 SkM* (N=345 trajectories) ---
-      Bin    N  <TXE>  <EL-EH>  dEdef_Ign  s_res s_eq(Eint)  VarSup(Eint)
-[120,123)   54  72.50    -2.57      -1.96  0.749      6.890         84.6x
-[123,127)   28  71.31   -13.10     -10.81  0.893      6.782         57.6x
-[127,131)   11  59.38    -0.71      +2.95  1.555      5.693         13.4x
-[131,134)   31  51.32    +3.26      +6.23  0.552      4.917         79.4x
-[134,137)   78  45.82    +5.79      +8.42  0.786      4.361         30.8x
-[137,140)   57  47.86   +10.06     +14.18  0.583      4.553         61.1x
-[140,144)   16  50.71   +12.43     +18.38  0.736      4.810         42.7x
-[150,154)   66  56.20   +12.18     +24.82  0.772      5.212         45.6x
-  Median conditional variance suppression: 51.6x (at E_int=TXE-14), 74.6x (at full TXE)
+--- 2510.06701 SkM* (N=345 trajectories): Mean Sharing & Initial-Condition Path Dispersion ---
+      Bin    N  <TXE>  <EL-EH>  dEdef_Ign  CGMF_dEdef  s_path s_eq(Eint)  (seq/spath)^2
+[120,123)   54  72.50    -2.57      -1.96      +14.11   0.749      6.890          84.6x
+[123,127)   28  71.31   -13.10     -10.81      +24.65   0.893      6.782          57.6x
+[127,131)   11  59.38    -0.71      +2.95      +43.15   1.555      5.693          13.4x
+[131,134)   31  51.32    +3.26      +6.23      +26.72   0.552      4.917          79.4x
+[134,137)   78  45.82    +5.79      +8.42      +15.60   0.786      4.361          30.8x
+[137,140)   57  47.86   +10.06     +14.18      +17.60   0.583      4.553          61.1x
+[140,144)   16  50.71   +12.43     +18.38      +10.02   0.736      4.810          42.7x
+[150,154)   66  56.20   +12.18     +24.82      -12.36   0.772      5.212          45.6x
+  Median (s_eq / s_path)^2 [collective-path sensitivity vs thermal width]: 51.6x (at E_int=TXE-14), 74.6x (at full TXE)
 
---- 2510.06701 SLy5 (N=245 trajectories) ---
-      Bin    N  <TXE>  <EL-EH>  dEdef_Ign  s_res s_eq(Eint)  VarSup(Eint)
-[127,131)   20  45.97    +2.65      +3.65  0.257      4.401        292.5x
-[131,134)   25  45.30    +3.95      +5.46  0.820      4.327         27.9x
-[134,137)  139  43.19    +6.08      +8.07  0.823      4.095         24.8x
-[137,140)   20  41.25    +7.24      +9.86  0.949      3.885         16.7x
-[140,144)    5  41.91    +6.45     +10.42  2.332      3.937          2.9x
-[144,150)   24  42.10    +6.10     +12.96  0.478      3.913         67.1x
-[150,154)   12  46.53    +4.61     +14.69  0.260      4.306        275.0x
-  Median conditional variance suppression: 27.9x (at E_int=TXE-14), 47.9x (at full TXE)
+--- 2510.06701 SLy5 (N=245 trajectories): Mean Sharing & Initial-Condition Path Dispersion ---
+      Bin    N  <TXE>  <EL-EH>  dEdef_Ign  CGMF_dEdef  s_path s_eq(Eint)  (seq/spath)^2
+[127,131)   20  45.97    +2.65      +3.65      +31.57   0.257      4.401         292.5x
+[131,134)   25  45.30    +3.95      +5.46      +25.20   0.820      4.327          27.9x
+[134,137)  139  43.19    +6.08      +8.07      +14.22   0.823      4.095          24.8x
+[137,140)   20  41.25    +7.24      +9.86      +14.25   0.949      3.885          16.7x
+[140,144)    5  41.91    +6.45     +10.42       +7.35   2.332      3.937           2.9x
+[144,150)   24  42.10    +6.10     +12.96       -4.85   0.478      3.913          67.1x
+[150,154)   12  46.53    +4.61     +14.69      -10.61   0.260      4.306         275.0x
+  Median (s_eq / s_path)^2 [collective-path sensitivity vs thermal width]: 27.9x (at E_int=TXE-14), 47.9x (at full TXE)
 
-Wahl charge-polarization sensitivity check (Ignatyuk microcanonical <EL*> at E_int=30 MeV):
-  (130:110): Z_H=50: 15.07(4.67), Z_H=51: 14.67(4.47), Z_H=52: 14.32(4.37)
-  (136:104): Z_H=52: 14.00(4.46), Z_H=53: 13.91(4.46), Z_H=54: 13.72(4.44)
-  (152:88): Z_H=59: 10.44(4.10), Z_H=60: 10.30(4.10), Z_H=61: 10.10(4.11)
+Wahl charge-polarization & a=A/11 sensitivity check (Ignatyuk microcanonical <EL*> at E_int=30 MeV):
+  (130:110): Z_H=50: 15.07(4.67), Z_H=51: 14.67(4.47), Z_H=52: 14.32(4.37) | a=A/11(Z_H=51): 14.68(4.59)
+  (136:104): Z_H=52: 14.00(4.46), Z_H=53: 13.91(4.46), Z_H=54: 13.72(4.44) | a=A/11(Z_H=53): 13.91(4.58)
+  (152:88): Z_H=59: 10.44(4.10), Z_H=60: 10.30(4.10), Z_H=61: 10.10(4.11) | a=A/11(Z_H=60): 10.27(4.21)
 
---- Bulgac et al. (arXiv:1806.00694 Table I) Heron conditional variance ---
-  SeaLL1-1asy : r(EL,EH)=-0.282, s(EL|TXE)=1.86, s_eq(Eint)=3.76 -> VarSup=4.10x (at TXE: 6.97x)
-  SeaLL1-2asy : r(EL,EH)=+0.551, s(EL|TXE)=1.18, s_eq(Eint)=3.34 -> VarSup=8.01x (at TXE: 14.69x)
-  SkM*-1asy   : r(EL,EH)=-0.032, s(EL|TXE)=1.88, s_eq(Eint)=3.12 -> VarSup=2.77x (at TXE: 5.32x)
-  SkM*-2asy   : r(EL,EH)=-0.541, s(EL|TXE)=2.89, s_eq(Eint)=2.64 -> VarSup=0.83x (at TXE: 1.82x)
+--- Bulgac et al. (arXiv:1806.00694 Table I): ALL 4 ensembles initial-condition spread vs s_eq ---
+  SeaLL1-1asy : r(EL,EH)=-0.282, s_ens(EL|TXE)=1.86, s_eq(Eint)=3.76 -> (s_eq/s_ens)^2=4.10x (at TXE: 6.97x)
+  SeaLL1-2asy : r(EL,EH)=+0.551, s_ens(EL|TXE)=1.18, s_eq(Eint)=3.34 -> (s_eq/s_ens)^2=8.01x (at TXE: 14.69x)
+  SkM*-1asy   : r(EL,EH)=-0.032, s_ens(EL|TXE)=1.88, s_eq(Eint)=3.12 -> (s_eq/s_ens)^2=2.77x (at TXE: 5.32x)
+  SkM*-2asy   : r(EL,EH)=-0.541, s_ens(EL|TXE)=2.89, s_eq(Eint)=2.64 -> (s_eq/s_ens)^2=0.83x (at TXE: 1.82x)
+  Full range across ALL 4 ensembles: 0.83x-8.01x at E_int* (1.82x-14.69x at TXE)
 
---- Chen et al. (arXiv:2610.28044 Fig. 2b) thermal DPNP at (136:104) ---
-  E*  0.0->11.0 MeV: dEL= -9.34, dEH= +6.49, dTXE= -2.85, dEL/dTXE=+327.7% (mass frac AL/A=43.3%)
-  E* 11.0->21.0 MeV: dEL= +4.98, dEH= +6.57, dTXE=+11.55, dEL/dTXE=+43.1% (mass frac AL/A=43.3%)
-  E* 21.0->30.0 MeV: dEL= +7.76, dEH= +7.78, dTXE=+15.54, dEL/dTXE=+49.9% (mass frac AL/A=43.3%)
+--- Chen et al. (arXiv:2610.28044) post-scission thermal DPNP at (136:104) [ALL intervals] ---
+  Panel (b) self-consistent finite-T backgrounds (E* = 0, 11, 21, 30 MeV):
+    E*  0.0->11.0 MeV: dEL= -9.34, dEH= +6.49, dTXE= -2.85, dEL/dTXE=+327.7% (mass frac AL/A=43.3%)
+    E* 11.0->21.0 MeV: dEL= +4.98, dEH= +6.57, dTXE=+11.55, dEL/dTXE= +43.1% (mass frac AL/A=43.3%)
+    E* 21.0->30.0 MeV: dEL= +7.76, dEH= +7.78, dTXE=+15.54, dEL/dTXE= +49.9% (mass frac AL/A=43.3%)
+  Panel (c) fixed post-scission background (T = 0.00 -> 1.00 MeV):
+    T  0.00->0.25 MeV: dEL= +1.21, dEH= -0.85, dTXE= +0.36, dEL/dTXE=+336.1% (mass frac AL/A=43.3%)
+    T  0.25->0.50 MeV: dEL= +2.69, dEH= -0.11, dTXE= +2.58, dEL/dTXE=+104.3% (mass frac AL/A=43.3%)
+    T  0.50->0.75 MeV: dEL= +3.85, dEH= +3.09, dTXE= +6.94, dEL/dTXE= +55.5% (mass frac AL/A=43.3%)
+    T  0.75->1.00 MeV: dEL= +5.85, dEH= +6.00, dTXE=+11.85, dEL/dTXE= +49.4% (mass frac AL/A=43.3%)
 
-ALL ASSERTIONS PASSED in 0.58 s.
+ALL ASSERTIONS PASSED in 1.00 s.

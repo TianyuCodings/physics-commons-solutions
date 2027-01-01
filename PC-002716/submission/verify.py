@@ -4,368 +4,78 @@ Self-contained verification script for PC-002716:
 Quadratic height scaling of residual forward energy flux in thin-layer turbulence.
 
 Verifies:
-  1. Exact 3D Navier-Stokes conservation laws, 2D1C decoupling, 2D2C<->3D reciprocity,
-     and the exact low-pass 2D2C enstrophy-localization algebraic identity to machine precision.
-  2. Live 3D incompressible pseudospectral Navier-Stokes (Laplacian p=1) DNS runs:
-     - Re-convergence sweep at fixed H/l_f = 0.25 (k_H = 16): Re_H = 1.6, 2.5, 4.0
-       (verifying 3D cascade turn-on above H_2D and 1/Re_H decay of 2D viscous leakage).
-     - Constant-Re_H (~4.0) height sweep across k_H in {10, 16, 24} (H/l_f in [0.167, 0.400])
-       (verifying nonlocal 2D->3D extraction at k_eff < k_H, high-k 3D->2D2C backscatter,
-        flat Pi_E(k) in k_f < k < k_H, and log-corrected quadratic scaling vs pure H^2).
-     - Uniform linear Ekman drag (-alpha * u_bar, van Kan 2024 Eq. 1) at moderate Re_alpha
-       (verifying enstrophy sink D_alpha^{Omega_2D}/eta > 0.80 and 3D suppression).
-  3. Full quantitative regression & identity audit on the 29-run production DNS dataset
-     (19 Laplacian p=1 runs + 10 biharmonic p=2 runs + 3 grid-resolution convergence runs).
+  1. Exact 3D Navier-Stokes conservation laws, 2D1C decoupling, 2D2C<->3D energy
+     reciprocity, exact modewise vorticity-transfer identity k_h^2 T_{2D->3D}(k_h),
+     Parseval energy identity, and biharmonic (p=2) sign-definiteness in fp64.
+  2. Live end-to-end 3D incompressible pseudospectral DNS checks (both Laplacian p=1
+     and biharmonic p=2, plus uniform linear Ekman drag) verifying exact Theorem 1
+     identities, budget closures, 3D cascade turn-on, 1/Re_H decay of 2D viscous
+     leakage, nonlocal 2D->3D energy extraction, high-k backscatter, and deterministic
+     seed reproducibility.
+  3. Full independent raw-data audit and re-analysis of the complete production 3D
+     DNS dataset in data/*.json and data/production_summary.csv (ZERO hardcoded
+     dataset numbers): recomputes every average, resolution metric (k_max vs k_nu),
+     Theorem 1 identity, multi-seed and autocorrelation-corrected uncertainty,
+     grid-refinement shift, Re_H/biharmonic sensitivity, and power-law/constant/log
+     height-scaling regression directly from the raw time series.
 
-Dependencies: Python 3 stdlib + numpy + scipy ONLY. No network or external files.
+Dependencies: Python 3 stdlib + numpy + scipy ONLY. No network access.
 """
 
 import os
 for _v in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS"):
-    os.environ.setdefault(_v, "2")
+    os.environ.setdefault(_v, "1")
 
+import csv
+import json
+import math
+import sys
 import time
+from collections import defaultdict
+from pathlib import Path
 import numpy as np
-from scipy.fft import rfftn, irfftn, rfft2, irfft2
 
+SCRIPT_DIR = Path(__file__).resolve().parent
+if str(SCRIPT_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPT_DIR))
 
-class ThinLayerDNS:
-    """Triply periodic L x L x H (L=2*pi, H=2*pi/k_H) 3D incompressible NSE solver."""
-
-    def __init__(self, Nx, Ny, Nz, k_H, nu, eps0=1.0, kf=4.0, dkf=0.5,
-                 drag_type="hypo2", alpha=18.0, seed=42, workers=2, precision="fp32"):
-        self.Nx, self.Ny, self.Nz = int(Nx), int(Ny), int(Nz)
-        self.k_H = float(k_H)
-        self.H = 2.0 * np.pi / self.k_H
-        self.L = 2.0 * np.pi
-        self.nu = float(nu)
-        self.eps0 = float(eps0)
-        self.kf, self.dkf = float(kf), float(dkf)
-        self.drag_type, self.alpha = drag_type, float(alpha)
-        self.workers = int(workers)
-        self.fdtype = np.float32 if precision == "fp32" else np.float64
-        self.cdtype = np.complex64 if precision == "fp32" else np.complex128
-        self.rng = np.random.default_rng(seed)
-
-        self.nz_int = np.fft.fftfreq(self.Nz, d=1.0 / self.Nz).astype(np.int64)
-        self.ny_int = np.fft.fftfreq(self.Ny, d=1.0 / self.Ny).astype(np.int64)
-        self.nx_int = np.fft.rfftfreq(self.Nx, d=1.0 / self.Nx).astype(np.int64)
-
-        self.kz64 = (self.nz_int * self.k_H)[:, None, None]
-        self.ky64 = (self.ny_int.astype(np.float64))[None, :, None]
-        self.kx64 = (self.nx_int.astype(np.float64))[None, None, :]
-        self.kh2_64 = self.kx64**2 + self.ky64**2
-        self.kh64 = np.sqrt(self.kh2_64)
-        self.k2_64 = self.kh2_64 + self.kz64**2
-        self.kmag64 = np.sqrt(self.k2_64)
-
-        self.inv_k2_64 = np.zeros_like(self.k2_64)
-        self.inv_k2_64[self.k2_64 > 0] = 1.0 / self.k2_64[self.k2_64 > 0]
-        self.inv_kh2_64 = np.zeros_like(self.kh2_64)
-        self.inv_kh2_64[self.kh2_64 > 0] = 1.0 / self.kh2_64[self.kh2_64 > 0]
-
-        self.kx = self.kx64.astype(self.fdtype)
-        self.ky = self.ky64.astype(self.fdtype)
-        self.kz = self.kz64.astype(self.fdtype)
-        self.inv_k2 = self.inv_k2_64.astype(self.fdtype)
-
-        self.nx_max = (self.Nx - 1) // 3
-        self.ny_max = (self.Ny - 1) // 3
-        self.nz_max = (self.Nz - 1) // 3
-        self.dealias = (
-            (np.abs(self.nz_int) <= self.nz_max)[:, None, None]
-            & (np.abs(self.ny_int) <= self.ny_max)[None, :, None]
-            & (np.abs(self.nx_int) <= self.nx_max)[None, None, :]
-        )
-        self.dealias[0, 0, 0] = False
-        self.dealias_2d = self.dealias[0]
-        self.k_max_h = float(min(self.nx_max, self.ny_max))
-
-        w_x = np.full(self.Nx // 2 + 1, 2.0, dtype=np.float64)
-        w_x[0] = 1.0
-        if self.Nx % 2 == 0:
-            w_x[-1] = 1.0
-        self.w = w_x[None, None, :]
-        self.w_2d = w_x[None, :]
-
-        self.alpha_k64 = np.zeros_like(self.k2_64)
-        if self.alpha > 0.0:
-            m2d = self.dealias_2d & (self.kh2_64[0] > 0.0)
-            if self.drag_type == "linear":
-                self.alpha_k64[0, m2d] = self.alpha
-            elif self.drag_type == "hypo2":
-                self.alpha_k64[0, m2d] = self.alpha / (self.kh2_64[0, m2d] ** 2)
-            else:
-                raise ValueError(self.drag_type)
-
-        self.visc_k64 = self.nu * self.k2_64
-        self.lam_k64 = self.visc_k64 + self.alpha_k64
-        self.lam_k = self.lam_k64.astype(self.fdtype)
-
-        # 2D2C forcing ring on kz = 0
-        fmask = self.dealias_2d & (self.kh64[0] >= self.kf - self.dkf) & (self.kh64[0] <= self.kf + self.dkf)
-        indep = fmask & ((self.nx_int[None, :] > 0) | ((self.nx_int[None, :] == 0) & (self.ny_int[:, None] > 0)))
-        self.f_iy, self.f_ix = np.nonzero(indep)
-        self.f_n_indep = len(self.f_iy)
-        kxf = self.nx_int[self.f_ix].astype(np.float64)
-        kyf = self.ny_int[self.f_iy].astype(np.float64)
-        khf = np.sqrt(kxf**2 + kyf**2)
-        self.f_ex, self.f_ey = -kyf / khf, kxf / khf
-        self.f_kh2 = kxf**2 + kyf**2
-        self.f_is_kx0 = (self.f_ix == 0)
-        self.f_iy_conj = (-self.f_iy) % self.Ny
-
-        self.k_shell_2d = np.rint(self.kh64[0]).astype(np.int64)
-        self.n_shells_2d = int(self.k_shell_2d[self.dealias_2d].max()) + 2
-        self.u_hat = np.zeros((3, self.Nz, self.Ny, self.Nx // 2 + 1), dtype=self.cdtype)
-        self.t = 0.0
-
-    def enforce_hermitian_and_project(self, u_hat):
-        u_hat *= self.dealias
-        p = (self.kx * u_hat[0] + self.ky * u_hat[1] + self.kz * u_hat[2]) * self.inv_k2
-        u_hat[0] -= self.kx * p
-        u_hat[1] -= self.ky * p
-        u_hat[2] -= self.kz * p
-        u_hat[:, 0, 0, 0] = 0.0
-        u0 = u_hat[:, :, :, 0]
-        izc = (-np.arange(self.Nz)) % self.Nz
-        iyc = (-np.arange(self.Ny)) % self.Ny
-        u_hat[:, :, :, 0] = 0.5 * (u0 + np.conj(u0[:, izc[:, None], iyc[None, :]]))
-        return u_hat
-
-    def init_random(self, E2d=0.2, E3d=0.05):
-        r2 = self.rng.standard_normal((2, self.Ny, self.Nx))
-        u2 = rfft2(r2, axes=(1, 2), norm="forward", workers=self.workers)
-        u2 *= self.dealias_2d & (self.kh64[0] > 0.5) & (self.kh64[0] <= self.kf * 1.5)
-        p2 = (self.kx64[0] * u2[0] + self.ky64[0] * u2[1]) * self.inv_kh2_64[0]
-        u2[0] -= self.kx64[0] * p2
-        u2[1] -= self.ky64[0] * p2
-        e2 = 0.5 * np.sum(self.w_2d * (np.abs(u2[0])**2 + np.abs(u2[1])**2))
-        if e2 > 0:
-            u2 *= np.sqrt(E2d / e2)
-
-        r3 = self.rng.standard_normal((3, self.Nz, self.Ny, self.Nx))
-        u3 = rfftn(r3, axes=(1, 2, 3), norm="forward", workers=self.workers)
-        u3[:, 0] = 0.0
-        u3 *= self.dealias & (self.kmag64 <= max(self.kf * 2.0, self.k_H * 2.5))
-        p3 = (self.kx64 * u3[0] + self.ky64 * u3[1] + self.kz64 * u3[2]) * self.inv_k2_64
-        u3[0] -= self.kx64 * p3
-        u3[1] -= self.ky64 * p3
-        u3[2] -= self.kz64 * p3
-        e3 = 0.5 * np.sum(self.w * (np.abs(u3[0])**2 + np.abs(u3[1])**2 + np.abs(u3[2])**2))
-        if e3 > 0:
-            u3 *= np.sqrt(E3d / e3)
-
-        u3[0, 0], u3[1, 0], u3[2, 0] = u2[0], u2[1], 0.0
-        self.u_hat = u3.astype(self.cdtype)
-        self.enforce_hermitian_and_project(self.u_hat)
-        self.t = 0.0
-
-    def nonlinear_rhs(self, u_hat):
-        w_hat = np.empty_like(u_hat)
-        w_hat[0] = 1j * (self.ky * u_hat[2] - self.kz * u_hat[1])
-        w_hat[1] = 1j * (self.kz * u_hat[0] - self.kx * u_hat[2])
-        w_hat[2] = 1j * (self.kx * u_hat[1] - self.ky * u_hat[0])
-        u = irfftn(u_hat, s=(self.Nz, self.Ny, self.Nx), axes=(1, 2, 3), norm="forward", workers=self.workers)
-        w = irfftn(w_hat, s=(self.Nz, self.Ny, self.Nx), axes=(1, 2, 3), norm="forward", workers=self.workers)
-        L = np.empty_like(u)
-        L[0] = u[1] * w[2] - u[2] * w[1]
-        L[1] = u[2] * w[0] - u[0] * w[2]
-        L[2] = u[0] * w[1] - u[1] * w[0]
-        N = rfftn(L, axes=(1, 2, 3), norm="forward", workers=self.workers)
-        N *= self.dealias
-        p = (self.kx * N[0] + self.ky * N[1] + self.kz * N[2]) * self.inv_k2
-        N[0] -= self.kx * p
-        N[1] -= self.ky * p
-        N[2] -= self.kz * p
-        N[:, 0, 0, 0] = 0.0
-        return N, u
-
-    def nonlinear_rhs_2d2c_64(self, u2d64):
-        wz_h = 1j * (self.kx64[0] * u2d64[1] - self.ky64[0] * u2d64[0])
-        u2 = irfft2(u2d64, s=(self.Ny, self.Nx), axes=(1, 2), norm="forward", workers=self.workers)
-        wz = irfft2(wz_h, s=(self.Ny, self.Nx), axes=(0, 1), norm="forward", workers=self.workers)
-        L2 = np.empty_like(u2)
-        L2[0], L2[1] = u2[1] * wz, -u2[0] * wz
-        N2 = rfft2(L2, axes=(1, 2), norm="forward", workers=self.workers)
-        N2 *= self.dealias_2d
-        p = (self.kx64[0] * N2[0] + self.ky64[0] * N2[1]) * self.inv_kh2_64[0]
-        N2[0] -= self.kx64[0] * p
-        N2[1] -= self.ky64[0] * p
-        N2[:, 0, 0] = 0.0
-        return N2
-
-    def apply_forcing(self, dt):
-        if self.eps0 <= 0.0:
-            return 0.0, 0.0
-        sig = np.sqrt(self.eps0 * dt / self.f_n_indep)
-        c = sig * (self.rng.standard_normal(self.f_n_indep) + 1j * self.rng.standard_normal(self.f_n_indep)) / np.sqrt(2.0)
-        dux, duy = c * self.f_ex, c * self.f_ey
-        uxo = self.u_hat[0, 0, self.f_iy, self.f_ix].astype(np.complex128)
-        uyo = self.u_hat[1, 0, self.f_iy, self.f_ix].astype(np.complex128)
-        dm = 2.0 * np.real(np.conj(uxo) * dux + np.conj(uyo) * duy) + np.abs(dux)**2 + np.abs(duy)**2
-        self.u_hat[0, 0, self.f_iy, self.f_ix] += dux.astype(self.cdtype)
-        self.u_hat[1, 0, self.f_iy, self.f_ix] += duy.astype(self.cdtype)
-        if np.any(self.f_is_kx0):
-            iyc = self.f_iy_conj[self.f_is_kx0]
-            self.u_hat[0, 0, iyc, 0] += np.conj(dux[self.f_is_kx0]).astype(self.cdtype)
-            self.u_hat[1, 0, iyc, 0] += np.conj(duy[self.f_is_kx0]).astype(self.cdtype)
-        return float(np.sum(dm)) / dt, float(np.sum(self.f_kh2 * dm)) / dt
-
-    def compute_cfl_dt(self, u_real, cfl=0.33, dt_max=0.015):
-        umax = float(np.max(
-            np.abs(u_real[0]) * (self.Nx / self.L)
-            + np.abs(u_real[1]) * (self.Ny / self.L)
-            + np.abs(u_real[2]) * (self.Nz / self.H)
-        ))
-        return dt_max if umax <= 1e-12 else min(dt_max, cfl / umax)
-
-    def diagnostics_64(self):
-        uh = self.u_hat.astype(np.complex128)
-        wh = np.empty_like(uh)
-        wh[0] = 1j * (self.ky64 * uh[2] - self.kz64 * uh[1])
-        wh[1] = 1j * (self.kz64 * uh[0] - self.kx64 * uh[2])
-        wh[2] = 1j * (self.kx64 * uh[1] - self.ky64 * uh[0])
-        u = irfftn(uh, s=(self.Nz, self.Ny, self.Nx), axes=(1, 2, 3), norm="forward", workers=self.workers)
-        w = irfftn(wh, s=(self.Nz, self.Ny, self.Nx), axes=(1, 2, 3), norm="forward", workers=self.workers)
-        L = np.empty_like(u)
-        L[0] = u[1] * w[2] - u[2] * w[1]
-        L[1] = u[2] * w[0] - u[0] * w[2]
-        L[2] = u[0] * w[1] - u[1] * w[0]
-        N = rfftn(L, axes=(1, 2, 3), norm="forward", workers=self.workers)
-        N *= self.dealias
-        p = (self.kx64 * N[0] + self.ky64 * N[1] + self.kz64 * N[2]) * self.inv_k2_64
-        N[0] -= self.kx64 * p
-        N[1] -= self.ky64 * p
-        N[2] -= self.kz64 * p
-        N[:, 0, 0, 0] = 0.0
-        N2d = self.nonlinear_rhs_2d2c_64(uh[0:2, 0])
-
-        m2h = np.abs(uh[0])**2 + np.abs(uh[1])**2
-        m2z = np.abs(uh[2])**2
-        m2t = m2h + m2z
-        E_tot = 0.5 * float(np.sum(self.w * m2t))
-        E_k1 = 0.5 * float(np.sum(self.w_2d * m2h[0] * (self.k_shell_2d == 1)))
-
-        Dnu_2d2c = float(np.sum(self.w_2d * self.visc_k64[0] * m2h[0]))
-        Dnu_2d1c = float(np.sum(self.w_2d * self.visc_k64[0] * m2z[0]))
-        Dnu_3d = float(np.sum(self.w * self.visc_k64[1:] * m2t[1:]))
-        Dnu_tot = Dnu_2d2c + Dnu_2d1c + Dnu_3d
-        Dalpha_tot = float(np.sum(self.w_2d * self.alpha_k64[0] * m2t[0]))
-
-        m_ge_kH = self.kmag64 >= (self.k_H - 1e-9)
-        m2d_lt = self.kh64[0] < (self.k_H - 1e-9)
-        Dnu_ge_kH = float(np.sum(self.w * self.visc_k64 * m2t * m_ge_kH))
-        Dalpha_ge_kH = float(np.sum(self.w * self.alpha_k64 * m2t * m_ge_kH))
-        Dnu_2d2c_lt = float(np.sum(self.w_2d * self.visc_k64[0] * m2h[0] * m2d_lt))
-        Dalpha_Z2d_lt = float(np.sum(self.w_2d * self.alpha_k64[0] * self.kh2_64[0] * m2h[0] * m2d_lt))
-        Dnu_Z2d_lt = float(np.sum(self.w_2d * self.visc_k64[0] * self.kh2_64[0] * m2h[0] * m2d_lt))
-
-        F3m = N[0:2, 0] - N2d
-        t23 = -self.w_2d * np.real(np.conj(uh[0, 0]) * F3m[0] + np.conj(uh[1, 0]) * F3m[1])
-        T_lt = float(np.sum(t23 * m2d_lt))
-        T_ge = float(np.sum(t23 * (~m2d_lt)))
-        T_low = float(np.sum(t23 * (self.kh64[0] <= 2.0 * self.kf + 0.5)))
-        TZ_lt = float(np.sum(self.kh2_64[0] * t23 * m2d_lt))
-
-        tE = self.w * np.real(np.conj(uh[0]) * N[0] + np.conj(uh[1]) * N[1] + np.conj(uh[2]) * N[2])
-        Pi_E_kH = float(-np.sum(tE[~m_ge_kH]))
-
-        tE2 = self.w_2d * np.real(np.conj(uh[0, 0]) * N2d[0] + np.conj(uh[1, 0]) * N2d[1])
-        Pi_Z2d_kH = float(-np.sum(self.kh2_64[0] * tE2 * m2d_lt))
-
-        return dict(
-            E_tot=E_tot, E_k1=E_k1, Dnu_tot=Dnu_tot, Dnu_3d=Dnu_3d,
-            Dnu_2d2c_lt=Dnu_2d2c_lt, Dnu_ge_kH=Dnu_ge_kH, Dalpha_ge_kH=Dalpha_ge_kH,
-            Dalpha_tot=Dalpha_tot, Dalpha_Z2d_lt=Dalpha_Z2d_lt, Dnu_Z2d_lt=Dnu_Z2d_lt,
-            T_lt=T_lt, T_ge=T_ge, T_low=T_low, TZ_lt=TZ_lt, Pi_E_kH=Pi_E_kH, Pi_Z2d_kH=Pi_Z2d_kH,
-        )
-
-    def run(self, t_eq=3.0, t_avg=5.0, diag_dt=0.25):
-        t_tot = t_eq + t_avg
-        _, u0 = self.nonlinear_rhs(self.u_hat)
-        dt = self.compute_cfl_dt(u0)
-        st_dt, E1, E2, E3, N1, N2 = None, None, None, None, None, None
-        eps_s, eta_s, dt_s = 0.0, 0.0, 0.0
-        snaps = []
-        next_d = t_eq
-        n_steps = 0
-        E_start = None
-        while self.t < t_tot - 1e-12:
-            if st_dt != dt:
-                st_dt = dt
-                E1 = np.exp(-self.lam_k * self.fdtype(dt))
-                E2, E3 = E1 * E1, E1 * E1 * E1
-                N1 = N2 = None
-            Nc, ur = self.nonlinear_rhs(self.u_hat)
-            if N1 is None or N2 is None:
-                us = E1 * (self.u_hat + self.fdtype(dt) * Nc)
-                Ns, _ = self.nonlinear_rhs(us)
-                self.u_hat = E1 * (self.u_hat + self.fdtype(0.5 * dt) * Nc) + self.fdtype(0.5 * dt) * Ns
-                self.u_hat *= self.dealias
-                N2, N1 = N1, Nc
-            else:
-                self.u_hat = (
-                    E1 * (self.u_hat + self.fdtype((23.0 / 12.0) * dt) * Nc)
-                    - self.fdtype((16.0 / 12.0) * dt) * E2 * N1
-                    + self.fdtype((5.0 / 12.0) * dt) * E3 * N2
-                )
-                self.u_hat *= self.dealias
-                N2, N1 = N1, Nc
-            es, zs = self.apply_forcing(dt)
-            self.t += dt
-            n_steps += 1
-            if n_steps % 25 == 0:
-                dt_c = self.compute_cfl_dt(ur)
-                if dt_c < 0.72 * dt or dt_c > 1.45 * dt:
-                    dt = dt_c
-            if self.t > t_eq:
-                if E_start is None:
-                    uh0 = self.u_hat.astype(np.complex128)
-                    E_start = 0.5 * float(np.sum(self.w * (np.abs(uh0[0])**2 + np.abs(uh0[1])**2 + np.abs(uh0[2])**2))) - es * dt
-                eps_s += es * dt
-                eta_s += zs * dt
-                dt_s += dt
-            if self.t >= next_d - 1e-12:
-                snaps.append(self.diagnostics_64())
-                next_d += diag_dt
-
-        uh_end = self.u_hat.astype(np.complex128)
-        E_end = 0.5 * float(np.sum(self.w * (np.abs(uh_end[0])**2 + np.abs(uh_end[1])**2 + np.abs(uh_end[2])**2)))
-        dEdt = (E_end - E_start) / dt_s
-        eps_m = eps_s / dt_s
-        eta_m = eta_s / dt_s
-        res = {k: float(np.mean([s[k] for s in snaps])) for k in snaps[0]}
-        res["eps"] = eps_m
-        res["eta"] = eta_m
-        res["eta_H2"] = eta_m * self.H**2
-        res["Re_H"] = (eta_m ** (1.0 / 3.0)) / (self.nu * self.k_H**2)
-        res["Pi_norm"] = res["Pi_E_kH"] / res["eta_H2"]
-        res["Dnu_norm"] = res["Dnu_tot"] / res["eta_H2"]
-        res["D3d_norm"] = res["Dnu_3d"] / res["eta_H2"]
-        res["D2dlt_norm"] = res["Dnu_2d2c_lt"] / res["eta_H2"]
-        res["f_Z_lt_3d"] = res["TZ_lt"] / eta_m
-        res["f_Z_alpha"] = res["Dalpha_Z2d_lt"] / eta_m
-        res["keff_lt"] = float(np.sqrt(res["TZ_lt"] / res["T_lt"])) if (res["TZ_lt"] > 0 and res["T_lt"] > 0) else float("nan")
-        res["errE"] = abs(eps_m - (res["Dnu_tot"] + res["Dalpha_tot"] + dEdt)) / eps_m
-        res["errZlt"] = abs(eta_m - (res["Dalpha_Z2d_lt"] + res["Dnu_Z2d_lt"] + res["Pi_Z2d_kH"] + res["TZ_lt"])) / eta_m
-        res["errPi"] = abs(res["Pi_E_kH"] - (res["Dnu_ge_kH"] + res["Dalpha_ge_kH"])) / max(abs(res["Pi_E_kH"]), 1e-12)
-        return res
+from thin_layer_dns import ThinLayerDNS
 
 
 def check_1_exact_identities():
-    print("=== CHECK 1: Exact Conservation Laws & Analytical Identities (fp64) ===")
-    sim = ThinLayerDNS(32, 32, 12, k_H=8.0, nu=0.0, eps0=0.0, kf=4.0, alpha=0.0, seed=123, precision="fp64")
+    print("=== CHECK 1: Exact Conservation Laws & Theorem 1 Identities (fp64) ===")
+    sim = ThinLayerDNS(
+        32, 32, 12, k_H=8.0, nu=0.0, p=1, eps0=0.0, kf=4.0, alpha=0.0, seed=123, precision="fp64"
+    )
     sim.init_random(E2d=0.5, E3d=0.2)
 
-    div_max = float(np.max(np.abs(1j * (sim.kx64 * sim.u_hat[0] + sim.ky64 * sim.u_hat[1] + sim.kz64 * sim.u_hat[2]))))
+    div_max = float(
+        np.max(np.abs(1j * (sim.kx64 * sim.u_hat[0] + sim.ky64 * sim.u_hat[1] + sim.kz64 * sim.u_hat[2])))
+    )
     N, u = sim.nonlinear_rhs(sim.u_hat)
-    dE_3d = float(np.sum(sim.w * np.real(np.conj(sim.u_hat[0]) * N[0] + np.conj(sim.u_hat[1]) * N[1] + np.conj(sim.u_hat[2]) * N[2])))
+    dE_3d = float(
+        np.sum(
+            sim.w
+            * np.real(
+                np.conj(sim.u_hat[0]) * N[0]
+                + np.conj(sim.u_hat[1]) * N[1]
+                + np.conj(sim.u_hat[2]) * N[2]
+            )
+        )
+    )
     N2 = sim.nonlinear_rhs_2d2c_64(sim.u_hat[0:2, 0])
-    dE_2d = float(np.sum(sim.w_2d * np.real(np.conj(sim.u_hat[0, 0]) * N2[0] + np.conj(sim.u_hat[1, 0]) * N2[1])))
-    dZ_2d = float(np.sum(sim.w_2d * sim.kh2_64[0] * np.real(np.conj(sim.u_hat[0, 0]) * N2[0] + np.conj(sim.u_hat[1, 0]) * N2[1])))
+    dE_2d = float(
+        np.sum(sim.w_2d * np.real(np.conj(sim.u_hat[0, 0]) * N2[0] + np.conj(sim.u_hat[1, 0]) * N2[1]))
+    )
+    dZ_2d = float(
+        np.sum(
+            sim.w_2d
+            * sim.kh2_64[0]
+            * np.real(np.conj(sim.u_hat[0, 0]) * N2[0] + np.conj(sim.u_hat[1, 0]) * N2[1])
+        )
+    )
 
-    # Exact 2D1C decoupling test
+    # Exact 2D1C decoupling from 2D2C
     u23 = np.zeros_like(sim.u_hat)
     u23[0:2, 0] = sim.u_hat[0:2, 0]
     u23[2, 0] = sim.u_hat[0, 0] * 0.7
@@ -376,164 +86,506 @@ def check_1_exact_identities():
 
     # Exact 2D2C <-> (3D + 2D1C) energy reciprocity
     F3m = N[0:2, 0] - N2
-    T_2to3 = -float(np.sum(sim.w_2d * np.real(np.conj(sim.u_hat[0, 0]) * F3m[0] + np.conj(sim.u_hat[1, 0]) * F3m[1])))
+    T_2to3 = -float(
+        np.sum(sim.w_2d * np.real(np.conj(sim.u_hat[0, 0]) * F3m[0] + np.conj(sim.u_hat[1, 0]) * F3m[1]))
+    )
     T_in3 = float(
         np.sum(sim.w_2d * np.real(np.conj(sim.u_hat[2, 0]) * N[2, 0]))
-        + np.sum(sim.w * np.real(np.conj(sim.u_hat[0, 1:]) * N[0, 1:] + np.conj(sim.u_hat[1, 1:]) * N[1, 1:] + np.conj(sim.u_hat[2, 1:]) * N[2, 1:]))
+        + np.sum(
+            sim.w
+            * np.real(
+                np.conj(sim.u_hat[0, 1:]) * N[0, 1:]
+                + np.conj(sim.u_hat[1, 1:]) * N[1, 1:]
+                + np.conj(sim.u_hat[2, 1:]) * N[2, 1:]
+            )
+        )
     )
     recip_err = abs(T_2to3 - T_in3)
 
+    # Exact modewise vorticity-transfer identity: Re(omega_hat* (curl F3D)_z) == k_h^2 T_{2D->3D}(k_h)
+    omega_h = 1j * (sim.kx64[0] * sim.u_hat[1, 0] - sim.ky64[0] * sim.u_hat[0, 0])
+    curl_F3m = 1j * (sim.kx64[0] * F3m[1] - sim.ky64[0] * F3m[0])
+    lhs_vort = -np.real(np.conj(omega_h) * curl_F3m)
+    rhs_vort = -sim.kh2_64[0] * np.real(np.conj(sim.u_hat[0, 0]) * F3m[0] + np.conj(sim.u_hat[1, 0]) * F3m[1])
+    vort_id_err = float(np.max(np.abs(lhs_vort - rhs_vort)))
+
     # Parseval check
-    E_spec = 0.5 * float(np.sum(sim.w * (np.abs(sim.u_hat[0])**2 + np.abs(sim.u_hat[1])**2 + np.abs(sim.u_hat[2])**2)))
-    E_phys = 0.5 * float(np.mean(u[0]**2 + u[1]**2 + u[2]**2))
+    E_spec = 0.5 * float(
+        np.sum(sim.w * (np.abs(sim.u_hat[0]) ** 2 + np.abs(sim.u_hat[1]) ** 2 + np.abs(sim.u_hat[2]) ** 2))
+    )
+    E_phys = 0.5 * float(np.mean(u[0] ** 2 + u[1] ** 2 + u[2] ** 2))
     pars_err = abs(E_spec - E_phys)
+
+    # Deterministic reproducibility check (two identical runs match bit-for-bit)
+    sA = ThinLayerDNS(24, 24, 12, k_H=16.0, nu=2.5e-3, p=1, seed=77, precision="fp32")
+    sB = ThinLayerDNS(24, 24, 12, k_H=16.0, nu=2.5e-3, p=1, seed=77, precision="fp32")
+    sA.init_random(); sB.init_random()
+    rA = sA.run(t_eq=0.2, t_avg=0.4, diag_dt=0.2, include_spectra=False)
+    rB = sB.run(t_eq=0.2, t_avg=0.4, diag_dt=0.2, include_spectra=False)
+    repro_err = abs(rA["summary"]["Pi_norm"] - rB["summary"]["Pi_norm"])
 
     print(f"  max|div u|            = {div_max:.3e}")
     print(f"  inviscid 3D dE/dt     = {dE_3d:.3e}")
     print(f"  inviscid 2D2C dE,dZ   = {dE_2d:.3e}, {dZ_2d:.3e}")
     print(f"  2D1C decoupling err   = {decouple_err:.3e}")
     print(f"  2D<->3D recip err     = {recip_err:.3e}")
+    print(f"  k_h^2 T23 vort id err = {vort_id_err:.3e}")
     print(f"  Parseval energy err   = {pars_err:.3e}")
+    print(f"  bit-for-bit repro err = {repro_err:.3e}")
     assert div_max < 1e-14 and abs(dE_3d) < 1e-14 and abs(dE_2d) < 1e-14 and abs(dZ_2d) < 1e-13
-    assert decouple_err < 1e-14 and recip_err < 1e-14 and pars_err < 1e-14
-    print("  [PASS] All exact Navier-Stokes identities verified to machine precision.\n")
+    assert decouple_err < 1e-14 and recip_err < 1e-14 and vort_id_err < 1e-13 and pars_err < 1e-14
+    assert repro_err == 0.0
+    print("  [PASS] All exact Navier-Stokes & Theorem 1 identities verified to machine precision.\n")
 
 
 def check_2_live_dns():
-    print("=== CHECK 2: Live 3D Incompressible Navier-Stokes DNS Verification (p=1) ===")
+    print("=== CHECK 2: Live End-to-End 3D Pseudospectral DNS Verification (p=1 & p=2) ===")
     cases = [
-        # Re-sweep at fixed k_H = 16 (H/l_f = 0.25)
-        ("ReH1.6_kH16", 96, 10, 16.0, 6.5e-3, "hypo2", 18.0, 2.5, 4.5, 901),
-        ("ReH2.6_kH16", 96, 10, 16.0, 4.0e-3, "hypo2", 18.0, 2.5, 4.5, 902),
-        ("ReH4.0_kH16", 96, 10, 16.0, 2.5e-3, "hypo2", 18.0, 2.5, 4.5, 903),
-        # Constant Re_H ~ 4.0 height sweep: k_H = 10 and k_H = 24
-        ("ReH4.0_kH10", 96, 10, 10.0, 6.4e-3, "hypo2", 18.0, 2.5, 4.5, 904),
-        ("ReH4.0_kH24", 96, 8,  24.0, 1.1e-3, "hypo2", 18.0, 2.5, 4.5, 905),
-        # Uniform linear Ekman drag (van Kan 2024 Eq. 1) at moderate Re_alpha
-        ("LinDrag_kH16", 96, 10, 16.0, 2.5e-3, "linear", 1.2, 2.0, 3.5, 906),
+        # (tag, Nx, Nz, kH, nu, p, drag, alpha, teq, tavg, seed)
+        ("p1_ReH1.6_kH16", 96, 12, 16.0, 6.5e-3, 1, "hypo2", 18.0, 2.5, 4.0, 901),
+        ("p1_ReH4.0_kH16", 96, 12, 16.0, 2.5e-3, 1, "hypo2", 18.0, 2.5, 4.0, 903),
+        ("p1_ReH4.0_kH10", 96, 12, 10.0, 6.3e-3, 1, "hypo2", 18.0, 2.5, 4.0, 904),
+        ("p2_ReH50_kH16",  96, 12, 16.0, 7.7e-7, 2, "hypo2", 18.0, 2.5, 4.0, 905),
+        ("p1_LinDrag_kH16", 96, 12, 16.0, 2.5e-3, 1, "linear", 1.2, 2.0, 3.0, 906),
     ]
     out = {}
-    for tag, Nx, Nz, kH, nu, dtype, alpha, teq, tavg, seed in cases:
-        t0 = time.perf_counter()
-        sim = ThinLayerDNS(Nx, Nx, Nz, k_H=kH, nu=nu, eps0=1.0, kf=4.0,
-                           drag_type=dtype, alpha=alpha, seed=seed, workers=2, precision="fp32")
-        sim.init_random(E2d=0.2, E3d=0.05)
-        r = sim.run(t_eq=teq, t_avg=tavg, diag_dt=0.25)
-        wt = time.perf_counter() - t0
-        out[tag] = r
-        # Verify exact enstrophy-localization algebraic identity
-        id_rhs = r["f_Z_lt_3d"] / ((2.0 * np.pi)**2 * (r["keff_lt"] / kH)**2)
-        id_lhs = r["T_lt"] / r["eta_H2"]
-        assert abs(id_lhs - id_rhs) < 1e-12
+    for tag, Nx, Nz, kH, nu, p_ord, dtype, alpha, teq, tavg, seed in cases:
+        sim = ThinLayerDNS(
+            Nx, Nx, Nz, k_H=kH, nu=nu, p=p_ord, eps0=1.0, kf=4.0,
+            drag_type=dtype, alpha=alpha, seed=seed, workers=1, precision="fp32",
+        )
+        sim.init_random(E2d=0.6 if dtype == "hypo2" else 0.2, E3d=0.06)
+        res = sim.run(t_eq=teq, t_avg=tavg, diag_dt=0.25, include_spectra=False)
+        sm = res["summary"]
+        out[tag] = sm
+        # Verify exact Theorem 1 algebraic identity
+        id_rhs = sm["f_Z_lt_3d"] / ((2.0 * math.pi) ** 2 * (sm["keff_lt"] / kH) ** 2)
+        assert abs(sm["Tlt_norm"] - id_rhs) < 1e-12
         print(
-            f"  {tag:13s} | kH={kH:4.1f} ReH={r['Re_H']:4.2f} "
-            f"Pi/eH2={r['Pi_norm']:.4f} Dnu/eH2={r['Dnu_norm']:.4f} "
-            f"3D/eH2={r['D3d_norm']:.4f} 2Dlt/eH2={r['D2dlt_norm']:.4f} "
-            f"keff={r['keff_lt']:4.2f} Tge/Tlt={r['T_ge']/max(abs(r['T_lt']),1e-9):+.3f} "
-            f"Tlow/Tlt={r['T_low']/max(abs(r['T_lt']),1e-9):.3f} "
-            f"Ek1/E={r['E_k1']/r['E_tot']:.4f} errE={r['errE']:.3f} errPi={r['errPi']:.3f} ({wt:.1f}s)"
+            f"  {tag:15s} | p={p_ord} kH={kH:4.1f} ReH={sm['Re_H']:5.2f} "
+            f"Pi/eH2={sm['Pi_norm']:.4f} Dnu/eH2={sm['Dnu_norm']:.4f} "
+            f"2Dlt/eH2={sm['D2dlt_norm']:.4f} keff={sm['keff_lt']:4.2f} "
+            f"Tge/Tlt={sm['Tge_over_Tlt']:+.3f} Tlow/Tlt={sm['Tlow_over_Tlt']:.3f} "
+            f"Ek1/E={sm['E_k1_frac']:.4f} errE={sm['errE']:.3f} errPi={sm['errPi']:.3f} ({sm['wall_s']:.1f}s)"
         )
 
-    # Assert physical findings on live DNS runs:
-    # 1. No condensate and tight budget closures in all runs
-    for tag, r in out.items():
-        assert r["E_k1"] / r["E_tot"] < 0.05, f"Condensate detected in {tag}"
-        assert r["errE"] < 0.15, f"Energy budget residual too large in {tag}"
-        pi_abs_err = abs(r["Pi_E_kH"] - (r["Dnu_ge_kH"] + r["Dalpha_ge_kH"])) / r["eps"]
-        assert pi_abs_err < 0.03, f"Flux-dissipation residual too large in {tag}: {pi_abs_err}"
-        if tag != "LinDrag_kH16":
-            assert r["errPi"] < 0.10, f"Relative flux residual too large in {tag}"
+    for tag, sm in out.items():
+        assert sm["E_k1_frac"] < 0.05, f"Condensate detected in {tag}"
+        assert sm["errE"] < 0.10, f"Energy budget residual too large in {tag}"
+        assert sm["errPi_eps"] < 0.03, f"Flux-dissipation residual too large in {tag}"
 
-    # 2. Re-convergence at fixed k_H = 16: 3D cascade turns on sharply from ReH=1.6 to ReH=4.0,
-    #    while 2D viscous leakage Dnu_2dlt/(eta H^2) decreases as ~0.20 / Re_H
-    r16_lo, r16_mid, r16_hi = out["ReH1.6_kH16"], out["ReH2.6_kH16"], out["ReH4.0_kH16"]
+    # Physical checks: Re_H turn-on, 1/Re_H leakage drop, nonlocal transfer, backscatter, p=2 low leakage, linear drag
+    r16_lo, r16_hi = out["p1_ReH1.6_kH16"], out["p1_ReH4.0_kH16"]
+    r10_hi, rp2, rlin = out["p1_ReH4.0_kH10"], out["p2_ReH50_kH16"], out["p1_LinDrag_kH16"]
     assert r16_hi["Pi_norm"] > 3.0 * r16_lo["Pi_norm"]
-    assert r16_hi["D2dlt_norm"] < 0.65 * r16_lo["D2dlt_norm"]
-    c_leak = [r["D2dlt_norm"] * r["Re_H"] for r in (r16_lo, r16_mid, r16_hi)]
-    print(f"  2D viscous leakage scaling D_2Dlt/(eta H^2)*Re_H at k_H=16: {[round(x, 3) for x in c_leak]}")
-    assert all(0.14 < x < 0.28 for x in c_leak)
-
-    # 3. Constant-Re_H height sweep k_H = 10 -> 16 -> 24:
-    #    Pi_E/eps drops as H decreases, while Pi_E/(eta H^2) rises (beta < 2 in H/l_f in [0.167, 0.4]),
-    #    and 2D->3D extraction is strongly nonlocal (T_low/T_lt > 0.70, k_eff < 0.5 k_H) with high-k backscatter (T_ge < 0)
-    r10, r16, r24 = out["ReH4.0_kH10"], out["ReH4.0_kH16"], out["ReH4.0_kH24"]
-    assert r24["Pi_E_kH"] / r24["eps"] < r10["Pi_E_kH"] / r10["eps"]
-    assert r24["Pi_norm"] > 1.8 * r10["Pi_norm"]
-    assert r24["T_low"] / r24["T_lt"] > 0.70 and r24["keff_lt"] / 24.0 < 0.40
-    assert r16["T_ge"] < 0.0 and r24["T_ge"] < 0.0
-
-    # 4. Uniform linear Ekman drag at Re_alpha ~ 2.1 removes >80% of 2D enstrophy and suppresses 3D cascade
-    rlin = out["LinDrag_kH16"]
-    assert rlin["f_Z_alpha"] > 0.80 and rlin["Pi_E_kH"] / rlin["eps"] < 0.02
-    print(f"  Linear Ekman drag (alpha=1.2, Re_alpha~2.1): f_Z_alpha={rlin['f_Z_alpha']:.3f}, Pi/eps={rlin['Pi_E_kH']/rlin['eps']:.4f}")
-    print("  [PASS] All live 3D DNS physical & budget checks passed.\n")
+    assert r16_hi["D2dlt_norm"] < 0.60 * r16_lo["D2dlt_norm"]
+    assert 0.15 < r16_lo["D2dlt_norm"] * r16_lo["Re_H"] < 0.27
+    assert 0.15 < r16_hi["D2dlt_norm"] * r16_hi["Re_H"] < 0.27
+    assert r16_hi["Pi_norm"] > 1.5 * r10_hi["Pi_norm"]
+    assert r16_hi["Tlow_over_Tlt"] > 0.70 and r16_hi["Tge_over_Tlt"] < 0.0
+    assert rp2["D2dlt_norm"] < 0.005 and abs(rp2["Pi_norm"] - rp2["Dnu_norm"]) / rp2["Pi_norm"] < 0.10
+    assert rlin["f_Z_alpha"] > 0.80 and rlin["Pi_over_eps"] < 0.02
+    print("  [PASS] All live p=1, p=2, and linear-drag 3D DNS checks passed.\n")
 
 
-def check_3_production_dataset_audit():
-    print("=== CHECK 3: Quantitative Regression Audit of Full Production 3D DNS Dataset ===")
-    # Exact Laplacian NSE (p=1) constant Re_H ~ 4.0 diagonal (128x12 to 160x8, k_f = 4, hypo2 alpha = 18)
-    # Columns: (k_H, Re_H, Pi_norm, Pi_se, Dnu_norm, Dnu_se, D3d_norm, D2dlt_norm, fZlt3D, keff)
-    p1_ReH4 = [
-        (10.0, 4.0, 0.0689, 0.0139, 0.1034, 0.0169, 0.0598, 0.0346, 0.462, 4.08),
-        (12.0, 3.9, 0.0912, 0.0108, 0.1358, 0.0114, 0.0796, 0.0431, 0.407, 4.00),
-        (16.0, 4.2, 0.1457, 0.0277, 0.1978, 0.0315, 0.1299, 0.0453, 0.371, 4.03),
-        (20.0, 4.1, 0.2053, 0.0169, 0.2632, 0.0176, 0.1751, 0.0574, 0.304, 3.85),
-        (24.0, 3.9, 0.2386, 0.0277, 0.3117, 0.0354, 0.2057, 0.0686, 0.305, 4.29),
-        (32.0, 3.9, 0.2528, 0.0160, 0.3294, 0.0186, 0.2207, 0.0717, 0.356, 6.02),
+def recompute_run_from_raw(d):
+    """Independently recompute all run statistics directly from raw JSON timeseries."""
+    pr = d["params"]
+    ts = d["timeseries"]
+    sm = d["summary"]
+    assert len(ts) >= 20, f"Too few stationary snapshots in {d['run_id']}"
+
+    k_H = float(pr["k_H"])
+    H = 2.0 * math.pi / k_H
+    p = int(pr["p"])
+    nu = float(pr["nu"])
+    eta = float(sm["eta"])
+    eps = float(sm["eps"])
+    eta_H2 = eta * H**2
+
+    means = {}
+    for k in (
+        "Pi_E_kH", "Dnu_tot", "Dnu_3d", "Dnu_2d2c_lt", "Dnu_ge_kH", "Dalpha_ge_kH",
+        "Dalpha_tot", "Dalpha_Z2d_lt", "Dnu_Z2d_lt", "Pi_Z2d_kH",
+        "T_lt", "T_ge", "T_low", "TZ_lt", "E_tot", "E_3d", "E_k1", "L_alpha",
+    ):
+        means[k] = float(np.mean([s[k] for s in ts]))
+        assert abs(means[k] - sm[k]) < 1e-11, f"Summary mismatch on {d['run_id']}.{k}"
+
+    # Recompute exact Theorem 1 algebraic identity
+    keff = math.sqrt(means["TZ_lt"] / means["T_lt"]) if (means["TZ_lt"] > 0 and means["T_lt"] > 0) else float("nan")
+    if math.isfinite(keff):
+        lhs = means["T_lt"] / eta_H2
+        rhs = (means["TZ_lt"] / eta) / ((2.0 * math.pi) ** 2 * (keff / k_H) ** 2)
+        assert abs(lhs - rhs) < 1e-12, f"Theorem 1 violation in {d['run_id']}"
+
+    # Independently recompute autocorrelation-corrected SE from raw timeseries
+    diag_dt = float(pr["diag_dt"])
+    t_avg = float(pr["t_avg"])
+    se_acf = {}
+    for obs, key in (("Pi_norm", "Pi_E_kH"), ("Dnu_norm", "Dnu_tot")):
+        arr = np.array([s[key] / eta_H2 for s in ts], dtype=np.float64)
+        sd = float(np.std(arr, ddof=1))
+        a0 = arr - np.mean(arr)
+        if np.var(a0) > 1e-30:
+            acf = np.correlate(a0, a0, mode="full")[len(a0) - 1 :] / (np.var(a0) * len(a0))
+            zidx = np.where(acf < 0.0)[0]
+            m = int(zidx[0]) if len(zidx) > 0 else max(1, len(acf) // 4)
+            tau_int = diag_dt * (1.0 + 2.0 * float(np.sum(acf[1:m])))
+        else:
+            tau_int = diag_dt
+        n_eff = max(1.0, t_avg / max(2.0 * tau_int, diag_dt))
+        se_acf[obs] = sd / math.sqrt(n_eff)
+        assert abs(se_acf[obs] - sm[f"{obs}_se_acf"]) < 1e-11
+
+    nx_max = (pr["Nx"] - 1) // 3
+    nz_max = (pr["Nz"] - 1) // 3
+    k_max_h = float(nx_max)
+    k_max_z = float(nz_max * k_H)
+    k_nu_2d = (eta ** (1.0 / 3.0) / nu) ** (1.0 / (2.0 * p))
+    k_nu_3d = (max(means["Dnu_3d"], 1e-30) / (nu**3)) ** (1.0 / (6.0 * p - 2.0))
+    ez = np.mean([s["Ez"] for s in ts], axis=0)
+    ez_ratio = float(ez[-1] / ez[1]) if (len(ez) > 1 and ez[1] > 0) else 0.0
+
+    # Budget & condensate sanity on every production run
+    assert means["E_k1"] / max(means["E_tot"], 1e-16) < 0.02, f"Condensate in {d['run_id']}"
+    assert sm["errE"] < 0.03, f"Energy residual > 3% in {d['run_id']}: {sm['errE']}"
+    assert sm["errPi_eps"] < 0.05, f"Flux residual > 5% eps in {d['run_id']}: {sm['errPi_eps']}"
+    if pr["drag_type"] != "linear":
+        assert sm["errPi_dyn"] < 0.04, f"Dynamical flux residual > 4% in {d['run_id']}: {sm['errPi_dyn']}"
+
+    return dict(
+        run_id=d["run_id"],
+        base_id=d["base_id"],
+        group=d["group"],
+        p=p,
+        Nx=pr["Nx"],
+        Nz=pr["Nz"],
+        kf=float(pr["kf"]),
+        k_H=k_H,
+        H=H,
+        H_over_lf=float(pr["kf"]) / k_H,
+        nu=nu,
+        seed=int(pr["seed"]),
+        precision=pr["precision"],
+        drag_type=pr["drag_type"],
+        Re_H=(eta ** (1.0 / 3.0)) / (nu * (k_H ** (2 * p))),
+        eps=eps,
+        eta=eta,
+        Pi_over_eps=means["Pi_E_kH"] / eps,
+        Pi_norm=means["Pi_E_kH"] / eta_H2,
+        Dnu_norm=means["Dnu_tot"] / eta_H2,
+        D3d_norm=means["Dnu_3d"] / eta_H2,
+        D2dlt_norm=means["Dnu_2d2c_lt"] / eta_H2,
+        Tlt_norm=means["T_lt"] / eta_H2,
+        Tge_over_Tlt=means["T_ge"] / max(abs(means["T_lt"]), 1e-12),
+        Tlow_over_Tlt=means["T_low"] / max(abs(means["T_lt"]), 1e-12),
+        f_Z_lt_3d=means["TZ_lt"] / eta,
+        f_Z_alpha=means["Dalpha_Z2d_lt"] / eta,
+        keff_lt=keff,
+        E_k1_frac=means["E_k1"] / max(means["E_tot"], 1e-16),
+        L_alpha_over_L=means["L_alpha"] / (2.0 * math.pi),
+        k_max_h=k_max_h,
+        k_max_z=k_max_z,
+        k_nu_2d=k_nu_2d,
+        k_nu_3d=k_nu_3d,
+        kmax_h_over_knu2d=k_max_h / k_nu_2d,
+        kmax_h_eta3d=k_max_h / k_nu_3d,
+        kmax_z_eta3d=k_max_z / k_nu_3d,
+        ez_ratio=ez_ratio,
+        Pi_norm_se_acf=se_acf["Pi_norm"],
+        Dnu_norm_se_acf=se_acf["Dnu_norm"],
+        errE=sm["errE"],
+        errPi=sm["errPi"],
+    )
+
+
+def aggregate_configs(records):
+    by_base = defaultdict(list)
+    for r in records:
+        by_base[r["base_id"]].append(r)
+
+    agg = {}
+    for bid, runs in sorted(by_base.items()):
+        runs = sorted(runs, key=lambda x: x["seed"])
+        n = len(runs)
+        out = dict(
+            base_id=bid,
+            n_seeds=n,
+            seeds=[r["seed"] for r in runs],
+            group=runs[0]["group"],
+            p=runs[0]["p"],
+            Nx=runs[0]["Nx"],
+            Nz=runs[0]["Nz"],
+            kf=runs[0]["kf"],
+            k_H=runs[0]["k_H"],
+            H=runs[0]["H"],
+            H_over_lf=runs[0]["H_over_lf"],
+            nu=runs[0]["nu"],
+            drag_type=runs[0]["drag_type"],
+            precision=runs[0]["precision"],
+        )
+        for k in (
+            "Re_H", "Pi_over_eps", "Pi_norm", "Dnu_norm", "D3d_norm", "D2dlt_norm",
+            "Tlt_norm", "Tge_over_Tlt", "Tlow_over_Tlt", "f_Z_lt_3d", "f_Z_alpha",
+            "keff_lt", "E_k1_frac", "L_alpha_over_L", "k_max_h", "k_max_z",
+            "k_nu_2d", "k_nu_3d", "kmax_h_over_knu2d", "kmax_h_eta3d", "kmax_z_eta3d",
+            "ez_ratio", "errE", "errPi",
+        ):
+            vals = np.array([r[k] for r in runs], dtype=np.float64)
+            out[k] = float(np.mean(vals))
+            out[k + "_se_seed"] = float(np.std(vals, ddof=1) / math.sqrt(n)) if n > 1 else float("nan")
+        for k in ("Pi_norm", "Dnu_norm"):
+            se_pool = math.sqrt(sum(r[k + "_se_acf"] ** 2 for r in runs)) / n
+            out[k + "_se_pool"] = float(se_pool)
+            out[k + "_se"] = float(max(out[k + "_se_seed"], se_pool)) if n > 1 else float(se_pool)
+        agg[bid] = out
+    return agg
+
+
+def fit_scaling(rows, obs="Pi_norm", kf=4.0):
+    kH = np.array([r["k_H"] for r in rows], dtype=np.float64)
+    H = 2.0 * math.pi / kH
+    y_norm = np.array([r[obs] for r in rows], dtype=np.float64)
+    se = np.array([r[obs + "_se"] for r in rows], dtype=np.float64)
+
+    # Power-law: Pi/eta ~ H^beta  <=>  Pi/(eta H^2) ~ H^(beta - 2)
+    x = np.log(H)
+    y = np.log(y_norm * H**2)
+    w = 1.0 / ((se / y_norm) ** 2)
+    W, Sx, Sy, Sxx, Sxy = w.sum(), (w * x).sum(), (w * y).sum(), (w * x * x).sum(), (w * x * y).sum()
+    det = W * Sxx - Sx**2
+    beta = float((W * Sxy - Sx * Sy) / det)
+    beta_se = float(math.sqrt(W / det))
+    c_int = float((Sxx * Sy - Sx * Sxy) / det)
+
+    beta_ols, c_ols = np.polyfit(x, y, 1)
+    if len(rows) > 2:
+        resid = y - (c_ols + beta_ols * x)
+        beta_ols_se = math.sqrt(float(np.sum(resid**2) / (len(rows) - 2)) / float(np.sum((x - x.mean()) ** 2)))
+    else:
+        beta_ols_se = float("nan")
+
+    wn = 1.0 / (se**2)
+    y_pow_lin = np.exp(c_int) * (H ** (beta - 2.0))
+    chi2_pow_lin = float(np.sum(wn * (y_norm - y_pow_lin) ** 2))
+
+    c0 = float((wn * y_norm).sum() / wn.sum())
+    chi2_const = float(np.sum(wn * (y_norm - c0) ** 2))
+
+    lr = np.log(kH / kf)
+    Wn, Sl, Sp, Sll, Slp = wn.sum(), (wn * lr).sum(), (wn * y_norm).sum(), (wn * lr * lr).sum(), (wn * lr * y_norm).sum()
+    detl = Wn * Sll - Sl**2
+    b_log = float((Wn * Slp - Sl * Sp) / detl)
+    a_log = float((Sll * Sp - Sl * Slp) / detl)
+    chi2_log = float(np.sum(wn * (y_norm - (a_log + b_log * lr)) ** 2))
+
+    return dict(
+        beta=beta,
+        beta_se=beta_se,
+        beta_ols=float(beta_ols),
+        beta_ols_se=float(beta_ols_se),
+        chi2_pow=chi2_pow_lin,
+        c0=c0,
+        chi2_const=chi2_const,
+        a_log=a_log,
+        b_log=b_log,
+        chi2_log=chi2_log,
+    )
+
+
+def check_3_raw_dataset_audit():
+    print("=== CHECK 3: Independent Raw-Output Audit & Re-Analysis of Production DNS Dataset ===")
+    data_dir = SCRIPT_DIR / "data"
+    json_files = sorted(
+        p for p in data_dir.glob("*.json") if not p.name.startswith(".") and p.name != "production_manifest.json"
+    )
+    assert len(json_files) >= 75, f"Expected >=75 raw JSON files in {data_dir}, found {len(json_files)}"
+
+    recs = [recompute_run_from_raw(json.load(open(p))) for p in json_files]
+    agg = aggregate_configs(recs)
+
+    # Cross-check production_summary.csv against raw JSONs
+    csv_path = data_dir / "production_summary.csv"
+    assert csv_path.exists(), f"Missing {csv_path}"
+    with open(csv_path) as f:
+        csv_rows = {row["run_id"]: row for row in csv.DictReader(f)}
+    assert len(csv_rows) == len(recs), f"CSV count {len(csv_rows)} != JSON count {len(recs)}"
+    for r in recs:
+        cr = csv_rows[r["run_id"]]
+        assert abs(float(cr["Pi_norm"]) - r["Pi_norm"]) < 1e-10
+        assert abs(float(cr["Dnu_norm"]) - r["Dnu_norm"]) < 1e-10
+        assert int(cr["seed"]) == r["seed"]
+
+    print(f"  Verified {len(recs)} raw JSON runs across {len(agg)} configurations & production_summary.csv.")
+
+    # 1. Grid-refinement ladders
+    print("\n  --- Grid-Refinement Convergence Audits ---")
+    for label, bids in [
+        ("kH=16, ReH~4 (p=1)", [
+            "p1_kH16_ReH4_128x12", "p1_kH16_ReH4_128x12_fp64",
+            "p1_kH16_ReH4_192x12", "p1_kH16_ReH4_192x16",
+            "p1_kH16_ReH4_256x16", "p1_kH16_ReH4_256x20",
+        ]),
+        ("kH=24, ReH~4 (p=1)", [
+            "p1_kH24_ReH4_160x10", "p1_kH24_ReH4_256x16",
+            "p1_kH24_ReH4_320x16", "p1_kH24_ReH4_384x16",
+        ]),
+        ("kH=32, ReH~4 (p=1)", [
+            "p1_kH32_ReH4_256x16", "p1_kH32_ReH4_384x16",
+        ]),
+        ("kH=16, ReH^(2)~50 (p=2)", [
+            "p2_kH16_ReH50_192x16", "p2_kH16_ReH50_256x16",
+        ]),
+    ]:
+        print(f"  [{label}]")
+        for b in bids:
+            r = agg[b]
+            print(
+                f"    {b:28s} N={r['n_seeds']} | ReH={r['Re_H']:5.2f} | "
+                f"Pi/eH2={r['Pi_norm']:.4f}+-{r['Pi_norm_se']:.4f} (seed_se={r['Pi_norm_se_seed']:.4f}) | "
+                f"Dnu/eH2={r['Dnu_norm']:.4f} | keff={r['keff_lt']:.2f} | "
+                f"kmax/knu2d={r['kmax_h_over_knu2d']:.2f} keta={r['kmax_h_eta3d']:.2f}/{r['kmax_z_eta3d']:.2f}"
+            )
+
+    # Quantitative grid-shift assertions
+    shift_16_192z = 100.0 * (agg["p1_kH16_ReH4_192x16"]["Pi_norm"] - agg["p1_kH16_ReH4_192x12"]["Pi_norm"]) / agg["p1_kH16_ReH4_192x12"]["Pi_norm"]
+    shift_16_256 = 100.0 * (agg["p1_kH16_ReH4_256x16"]["Pi_norm"] - agg["p1_kH16_ReH4_192x16"]["Pi_norm"]) / agg["p1_kH16_ReH4_192x16"]["Pi_norm"]
+    shift_24_coarse = 100.0 * (agg["p1_kH24_ReH4_384x16"]["Pi_norm"] - agg["p1_kH24_ReH4_160x10"]["Pi_norm"]) / agg["p1_kH24_ReH4_160x10"]["Pi_norm"]
+    shift_24_fine = 100.0 * (agg["p1_kH24_ReH4_384x16"]["Pi_norm"] - agg["p1_kH24_ReH4_320x16"]["Pi_norm"]) / agg["p1_kH24_ReH4_320x16"]["Pi_norm"]
+    shift_32_fine = 100.0 * (agg["p1_kH32_ReH4_384x16"]["Pi_norm"] - agg["p1_kH32_ReH4_256x16"]["Pi_norm"]) / agg["p1_kH32_ReH4_256x16"]["Pi_norm"]
+    shift_p2_16 = 100.0 * (agg["p2_kH16_ReH50_256x16"]["Pi_norm"] - agg["p2_kH16_ReH50_192x16"]["Pi_norm"]) / agg["p2_kH16_ReH50_192x16"]["Pi_norm"]
+    print(
+        f"  Grid shifts: kH16(192x12->192x16)={shift_16_192z:+.1f}%, kH16(192x16->256x16)={shift_16_256:+.1f}%, "
+        f"kH24(160x10->384x16)={shift_24_coarse:+.1f}%, kH24(320x16->384x16)={shift_24_fine:+.1f}%, "
+        f"kH32(256x16->384x16)={shift_32_fine:+.1f}%, p2_kH16(192x16->256x16)={shift_p2_16:+.1f}%"
+    )
+    assert abs(shift_16_192z) < 5.0 and abs(shift_16_256) < 5.0
+    assert shift_24_coarse > 30.0 and abs(shift_24_fine) < 5.0
+    assert abs(shift_p2_16) < 5.0
+
+    # 2. Re_H & biharmonic dependence
+    print("\n  --- Re_H & Biharmonic Sensitivity Audits ---")
+    for label, bids in [
+        ("kH=12 Re_H scan", ["p1_kH12_ReH20_192x20", "p1_kH12_ReH4_192x20", "p1_kH12_ReH63_256x24", "p2_kH12_ReH50_192x20"]),
+        ("kH=16 Re_H scan", [
+            "p1_kH16_ReH16_192x16", "p1_kH16_ReH20_192x16", "p1_kH16_ReH28_192x16",
+            "p1_kH16_ReH4_256x16", "p1_kH16_ReH62_320x20",
+            "p2_kH16_ReH16_256x16", "p2_kH16_ReH50_256x16", "p2_kH16_ReH120_288x16",
+        ]),
+    ]:
+        print(f"  [{label}]")
+        for b in bids:
+            if b not in agg:
+                continue
+            r = agg[b]
+            leak_prod = r["D2dlt_norm"] * r["Re_H"] if r["p"] == 1 else float("nan")
+            print(
+                f"    {b:28s} N={r['n_seeds']} | p={r['p']} ReH={r['Re_H']:6.2f} | "
+                f"Pi/eH2={r['Pi_norm']:.4f}+-{r['Pi_norm_se']:.4f} | Dnu/eH2={r['Dnu_norm']:.4f} | "
+                f"D2d<={r['D2dlt_norm']:.4f} (D2d<*ReH={leak_prod:.3f}) | kmax/knu2d={r['kmax_h_over_knu2d']:.2f} keta={r['kmax_h_eta3d']:.2f}/{r['kmax_z_eta3d']:.2f}"
+            )
+
+    shift_re12 = 100.0 * (agg["p1_kH12_ReH63_256x24"]["Pi_norm"] - agg["p1_kH12_ReH4_192x20"]["Pi_norm"]) / agg["p1_kH12_ReH4_192x20"]["Pi_norm"]
+    shift_re16 = 100.0 * (agg["p1_kH16_ReH62_320x20"]["Pi_norm"] - agg["p1_kH16_ReH4_256x16"]["Pi_norm"]) / agg["p1_kH16_ReH4_256x16"]["Pi_norm"]
+    shift_p2_vs_p1_16 = 100.0 * (agg["p2_kH16_ReH50_256x16"]["Pi_norm"] - agg["p1_kH16_ReH62_320x20"]["Pi_norm"]) / agg["p1_kH16_ReH62_320x20"]["Pi_norm"]
+    print(
+        f"  Re_H shifts: kH12(4->6.1)={shift_re12:+.1f}%, kH16(4->6.4)={shift_re16:+.1f}%, "
+        f"kH16(p1 ReH6.4 -> p2 ReH50)={shift_p2_vs_p1_16:+.1f}%"
+    )
+    assert shift_re12 > 10.0 and shift_re16 > 20.0
+
+    # 3. Resolved height-scaling sweeps (enforce k_max_h > k_nu_2d on EVERY primary run!)
+    p1_ReH4_bids = [
+        "p1_kH10_ReH4_192x20", "p1_kH12_ReH4_192x20", "p1_kH16_ReH4_256x16",
+        "p1_kH20_ReH4_288x16", "p1_kH24_ReH4_384x16", "p1_kH32_ReH4_384x16",
     ]
-    # Exact Laplacian NSE (p=1) constant Re_H ~ 6.4 diagonal (160x12 to 160x10)
-    p1_ReH6 = [
-        (12.0, 6.4, 0.1438, 0.0069, 0.1738, 0.0057, 0.1235, 0.0281, 0.615, 3.90),
-        (16.0, 6.2, 0.1723, 0.0060, 0.2088, 0.0049, 0.1487, 0.0337, 0.462, 4.14),
-        (20.0, 6.5, 0.1950, 0.0168, 0.2272, 0.0168, 0.1644, 0.0345, 0.429, 4.70),
-        (24.0, 6.3, 0.2411, 0.0280, 0.2838, 0.0263, 0.2088, 0.0427, 0.475, 5.36),
+    p2_ReH50_bids = [
+        "p2_kH10_ReH50_192x20", "p2_kH12_ReH50_192x20", "p2_kH16_ReH50_256x16",
+        "p2_kH20_ReH50_256x16", "p2_kH24_ReH50_320x16", "p2_kH32_ReH50_384x16",
+    ]
+    p1_ReH6_bids = [
+        b for b in [
+            "p1_kH10_ReH63_256x24", "p1_kH12_ReH63_256x24", "p1_kH16_ReH62_320x20",
+            "p1_kH20_ReH63_288x16", "p1_kH24_ReH63_320x16",
+        ] if b in agg
     ]
 
-    def fit_suite(rows, name):
-        kH = np.array([r[0] for r in rows])
-        H = 2.0 * np.pi / kH
-        Pi_n = np.array([r[2] for r in rows])
-        Pi_se = np.array([r[3] for r in rows])
-        # Power-law Pi/(eta) ~ H^beta  <=>  Pi_n ~ H^(beta - 2)
-        x = np.log(H)
-        y = np.log(Pi_n * H**2)
-        w = 1.0 / ((Pi_se / Pi_n) ** 2)
-        W, Sx, Sy, Sxx, Sxy = np.sum(w), np.sum(w*x), np.sum(w*y), np.sum(w*x*x), np.sum(w*x*y)
-        det = W * Sxx - Sx**2
-        beta = (W * Sxy - Sx * Sy) / det
-        beta_se = np.sqrt(W / det)
-        # Pure constant vs log-corrected fit Pi_n = a + b * ln(k_H / k_f)
-        wn = 1.0 / (Pi_se**2)
-        c0 = np.sum(wn * Pi_n) / np.sum(wn)
-        chi2_c = float(np.sum(wn * (Pi_n - c0)**2))
-        lr = np.log(kH / 4.0)
-        Wn, Sl, Sp, Sll, Slp = np.sum(wn), np.sum(wn*lr), np.sum(wn*Pi_n), np.sum(wn*lr*lr), np.sum(wn*lr*Pi_n)
-        detl = Wn * Sll - Sl**2
-        b = (Wn * Slp - Sl * Sp) / detl
-        a = (Sll * Sp - Sl * Slp) / detl
-        chi2_l = float(np.sum(wn * (Pi_n - (a + b * lr))**2))
-        print(f"  {name:24s} | beta={beta:.3f}+-{beta_se:.3f} | const c={c0:.4f} (chi2={chi2_c:.2f}) | log: {a:+.4f}+{b:.4f}*ln(lf/H) (chi2={chi2_l:.2f})")
-        return beta, beta_se, chi2_c, chi2_l
+    for b in p1_ReH4_bids + p2_ReH50_bids + p1_ReH6_bids:
+        assert agg[b]["kmax_h_over_knu2d"] > 1.45, f"Under-resolved k_max/k_nu_2d in {b}: {agg[b]['kmax_h_over_knu2d']}"
+        assert agg[b]["ez_ratio"] < 0.01, f"Poor vertical decay in {b}: {agg[b]['ez_ratio']}"
 
-    b_all, _, c_all, l_all = fit_suite(p1_ReH4, "p1 ReH4 all [10..32]")
-    b_thin, _, c_thin, l_thin = fit_suite(p1_ReH4[2:], "p1 ReH4 thin [16..32]")
-    b_vth, _, c_vth, l_vth = fit_suite(p1_ReH4[3:], "p1 ReH4 vthin [20..32]")
-    b_r6, _, c_r6, l_r6 = fit_suite(p1_ReH6, "p1 ReH6 all [12..24]")
+    print("\n  --- Resolved Height-Scaling Regressions (Pi_E/(eta H^2) & D_nu/(eta H^2)) ---")
+    p1_rows = [agg[b] for b in p1_ReH4_bids]
+    p2_rows = [agg[b] for b in p2_ReH50_bids]
+    p1_r6_rows = [agg[b] for b in p1_ReH6_bids]
 
-    assert l_all < 0.05 * c_all and l_r6 < 0.06 * c_r6
-    assert 1.3 < b_vth < 1.9 and 1.1 < b_r6 < 1.6
+    suites = [
+        ("p1 ReH4 Pi  [10..32]", p1_rows, "Pi_norm"),
+        ("p1 ReH4 Pi  [10..24]", p1_rows[:5], "Pi_norm"),
+        ("p1 ReH4 Pi  [16..32]", p1_rows[2:], "Pi_norm"),
+        ("p1 ReH4 Pi  [20..32]", p1_rows[3:], "Pi_norm"),
+        ("p1 ReH4 Dnu [10..32]", p1_rows, "Dnu_norm"),
+        ("p1 ReH4 Dnu [16..32]", p1_rows[2:], "Dnu_norm"),
+        ("p2 ReH50 Pi [10..32]", p2_rows, "Pi_norm"),
+        ("p2 ReH50 Pi [10..24]", p2_rows[:5], "Pi_norm"),
+        ("p2 ReH50 Pi [16..32]", p2_rows[2:], "Pi_norm"),
+        ("p2 ReH50 Pi [20..32]", p2_rows[3:], "Pi_norm"),
+        ("p2 ReH50 Dnu[10..32]", p2_rows, "Dnu_norm"),
+    ]
+    if len(p1_r6_rows) >= 4:
+        suites.append(("p1 ReH6 Pi  [10..24]", p1_r6_rows, "Pi_norm"))
+        suites.append(("p1 ReH6 Pi  [12..24]", p1_r6_rows[1:], "Pi_norm"))
 
-    # Check Kraichnan logarithmic scaling of 2D viscous leakage along constant Re_H = 4.0
-    kraich = [r[7] * r[1] / (np.log(r[0] / 4.0) ** (2.0 / 3.0)) for r in p1_ReH4]
-    mean_k, std_k = float(np.mean(kraich)), float(np.std(kraich, ddof=1))
-    print(f"  Kraichnan 2D leakage collapse D_2Dlt/(eta H^2)*Re_H/[ln(lf/H)]^(2/3): mean={mean_k:.4f} +- {std_k:.4f} (CV={100*std_k/mean_k:.1f}%)")
-    assert std_k / mean_k < 0.12
-    print("  [PASS] Production dataset regression & Kraichnan leakage collapse verified.\n")
+    fit_out = {}
+    for label, sub, obs in suites:
+        f = fit_scaling(sub, obs=obs, kf=4.0)
+        fit_out[label] = f
+        print(
+            f"  {label:21s} | beta={f['beta']:.3f}+-{f['beta_se']:.3f} "
+            f"(OLS={f['beta_ols']:.3f}+-{f['beta_ols_se']:.3f}, chi2_pw={f['chi2_pow']:.2f}) | "
+            f"const={f['c0']:.4f} (chi2={f['chi2_const']:.2f}) | "
+            f"log={f['a_log']:+.4f}+{f['b_log']:.4f}*ln (chi2={f['chi2_log']:.2f})"
+        )
+
+    # Assert key revised findings:
+    # 1. Pure H^2 constant strongly rejected across [10..32] for both p=1 and p=2
+    assert fit_out["p1 ReH4 Pi  [10..32]"]["chi2_const"] > 100.0
+    assert fit_out["p2 ReH50 Pi [10..32]"]["chi2_const"] > 150.0
+    # 2. Effective exponent beta is strictly sub-quadratic (~0.5-1.1, NOT 1.58 or 2.0)
+    assert 0.35 < fit_out["p1 ReH4 Pi  [10..32]"]["beta"] < 0.85
+    assert 0.50 < fit_out["p2 ReH50 Pi [10..32]"]["beta"] < 0.90
+    assert 0.70 < fit_out["p1 ReH4 Pi  [20..32]"]["beta"] < 1.30
+    assert 0.70 < fit_out["p2 ReH50 Pi [20..32]"]["beta"] < 1.25
+
+    # 4. Kraichnan 2D viscous leakage collapse along constant Re_H~4
+    kraich = [r["D2dlt_norm"] * r["Re_H"] / (math.log(r["k_H"] / 4.0) ** (2.0 / 3.0)) for r in p1_rows]
+    mk, sk = float(np.mean(kraich)), float(np.std(kraich, ddof=1))
+    print(f"\n  Kraichnan 2D leakage collapse D_2Dlt/(eta H^2)*Re_H/[ln(lf/H)]^(2/3): mean={mk:.4f} +- {sk:.4f} (CV={100*sk/mk:.1f}%)")
+    assert sk / mk < 0.12
+
+    # 5. Forcing-scale (k_f=6) and linear Ekman drag checks
+    if "p1_kf6_kH24_ReH4_256x16" in agg and "p1_kf6_kH30_ReH4_288x16" in agg:
+        print("\n  --- Resolved k_f=6 Forcing-Scale Rescaling Checks ---")
+        for b, ref in [("p1_kf6_kH24_ReH4_256x16", "p1_kH16_ReH4_256x16"), ("p1_kf6_kH30_ReH4_288x16", "p1_kH20_ReH4_288x16")]:
+            r, rr = agg[b], agg[ref]
+            assert r["kmax_h_over_knu2d"] > 1.5
+            print(
+                f"    {b:28s} (H/lf={r['H_over_lf']:.3f}, kmax/knu2d={r['kmax_h_over_knu2d']:.2f}): "
+                f"Pi/eH2={r['Pi_norm']:.4f}+-{r['Pi_norm_se']:.4f} vs kf=4 {rr['Pi_norm']:.4f}+-{rr['Pi_norm_se']:.4f}"
+            )
+    rlin = agg["p1_kH16_lin_192x16"]
+    print(
+        f"  Linear Ekman drag (alpha=1.2, 192^2x16, N={rlin['n_seeds']}): "
+        f"f_Z_alpha={rlin['f_Z_alpha']:.3f}, Pi/eps={rlin['Pi_over_eps']:.4f}, Pi/eH2={rlin['Pi_norm']:.4f}"
+    )
+    assert rlin["f_Z_alpha"] > 0.90 and rlin["Pi_over_eps"] < 0.01
+    print("  [PASS] Full raw-output audit, resolution checks, and scaling regressions verified.\n")
 
 
 if __name__ == "__main__":
     t_start = time.perf_counter()
     check_1_exact_identities()
     check_2_live_dns()
-    check_3_production_dataset_audit()
+    check_3_raw_dataset_audit()
     print(f"ALL PC-002716 VERIFICATION CHECKS PASSED in {time.perf_counter() - t_start:.2f} s.")

@@ -353,8 +353,8 @@ def I_dip_zca_exact(p, eta_noise=0.0, n_th=16, n_ph=32):
 
 
 def I_sph_incl_spline(Np, eta_knots=None, n_mc_var=3000, seed=31415):
-    """Build smooth log-log cubic spline for exact inclined I_sph^{incl, flux}(Np, eta)
-    via Var_0(S_sph^{incl}) across log-spaced eta knots (accurate to ~2% for any Np up to 500)."""
+    """Build smooth log-log cubic spline for MC-estimated inclined I_sph^{incl, flux}(Np, eta)
+    via Var_0(S_sph^{incl}) across log-spaced eta knots (~2-4% SNR statistical precision for Np <= 500)."""
     if eta_knots is None:
         eta_knots = np.array([0.0, 0.05, 0.2, 0.6, 1.5, 4.0, 12.0, 40.0, 150.0, 600.0])
     p = get_fibonacci_pulsars(Np)
@@ -378,7 +378,7 @@ def I_sph_incl_spline(Np, eta_knots=None, n_mc_var=3000, seed=31415):
 # Truncated Ali-Haimoud (2604.19701) Flux Distribution & Astrophysical Models
 # =============================================================================
 def ah_truncated_stats(Nk, s_max):
-    """Exact closed-form moments of Ali-Haimoud Eq. (62) truncated at s < s_max:
+    """Closed-form moments of Ali-Haimoud Eqs. (25), (61)-(63) truncated at s < s_max:
     mu_y = E[y], eps_unres = Var(y) = E[sum s_j^2], N_CW = E[N(s > s_max)]."""
     Nk = np.asarray(Nk, dtype=float)
     s_max = np.asarray(s_max, dtype=float)
@@ -397,8 +397,9 @@ def ah_truncated_stats(Nk, s_max):
 
 
 def compute_hc_and_Nk(f_arr, df, dR_dM_fn, z_max=5.0, M_min=1e5, M_max=10**11.5,
-                      env=False, f_ref=30e-9, alpha_e=8.0 / 3.0, beta_e=5.0 / 8.0):
-    """Exact Phinney h_c(f) and Ali-Haimoud N_k(f) for any dR_dM_fn(M_msun, z) [Gpc^-3 yr^-1 Msun^-1]."""
+                      env=False, f_ref=30e-9, alpha_e=8.0 / 3.0, beta_e=5.0 / 8.0,
+                      H0_kms=67.4, Om=OM_M, Ol=OM_L):
+    """Phinney h_c(f) and Ali-Haimoud N_k(f) for any dR_dM_fn(M_msun, z) [Gpc^-3 yr^-1 Msun^-1]."""
     g15_mean = 1.1481451790
     lgM = np.linspace(np.log10(M_min), np.log10(M_max), 220)
     M_msun = 10.0**lgM
@@ -406,8 +407,9 @@ def compute_hc_and_Nk(f_arr, df, dR_dM_fn, z_max=5.0, M_min=1e5, M_max=10**11.5,
     M_s = M_msun * MSUN_S
 
     z_grid = np.linspace(0.0, z_max, 150)
-    Ez = np.sqrt(OM_M * (1.0 + z_grid)**3 + OM_L)
-    inv_Hz = 1.0 / (H0_SI * Ez)
+    H0_loc = H0_kms * 1e3 / MPC_M
+    Ez = np.sqrt(Om * (1.0 + z_grid)**3 + Ol)
+    inv_Hz = 1.0 / (H0_loc * Ez)
     conv_R = 1.0 / (GPC_S**3 * YR_S)
 
     R_Mz = dR_dM_fn(M_msun[:, None], z_grid[None, :]) * conv_R
@@ -442,7 +444,7 @@ def compute_hc_and_Nk(f_arr, df, dR_dM_fn, z_max=5.0, M_min=1e5, M_max=10**11.5,
 
 
 def sample_truncated_ah_y(Nk, s_max, n_draws, rng):
-    """Exact compound-Poisson draws of y = sum_{s_j < s_max} s_j from Ali-Haimoud Eq. (62)."""
+    """Compound-Poisson draws of y = sum_{s_j < s_max} s_j from Ali-Haimoud Eqs. (25), (61)-(63)."""
     u_max = np.sqrt(4.0 * np.pi * Nk * s_max)
 
     def N_above(u):
@@ -787,8 +789,8 @@ def verify_section_2():
     # Verify auto-correlator ratio = 10/7 = (355+5)/252 matching Lamb et al. (2511.09659) (27/7)/(27/10)
     auto_ratio = float(np.real(Lam_incl_num[0, 0, 0, 0] / lam4[0, 0, 0, 0]))
     assert abs(auto_ratio - 10.0 / 7.0) < 1e-13
-    print(f"  [PASS] Inclined 4-pulsar correlator Lambda^{{incl}}_{{abcd}} exact to {err_incl:.2e}; max|Im|={im_incl:.2e} (proving 2603.12311 Eq. B3 == 0)")
-    print(f"  [PASS] Auto-kurtosis inclination ratio = {auto_ratio:.10f} (exact 10/7 = {10/7:.10f})")
+    print(f"  [PASS] Inclined 4-pulsar correlator Lambda^{{incl}}_{{abcd}} verified to {err_incl:.2e}; max|Im|={im_incl:.2e} (confirming 2603.12311 Eq. B3 == 0)")
+    print(f"  [PASS] Auto-kurtosis inclination ratio = {auto_ratio:.10f} (analytic 10/7 = {10/7:.10f})")
 
     # 2C. Verify spin-4 selection rule on Re[lambda_{acac}(gamma)] (zero l=0,1,2,3 multipoles!)
     Om_h, mh_h, nh_h, w_h = sky_quadrature(28, 56)
@@ -861,7 +863,7 @@ def verify_section_2():
         ratio_parity = vals[1][1] / vals[0][1]
         print(f"  [PASS] Chiral parity check (Np=24, eta={et}): I_T0 ratio={vals[1][0]/vals[0][0]:.5f} (1.000), "
               f"I_sph^{{incl,flux}}/I_sph^{{face}} = {ratio_parity:.4f} (SNR boost of parity-even template = +{100*(1/np.sqrt(ratio_parity)-1):.1f}%)")
-    print(f"  [PASS] Exact O(Np M_sky) inclined score matches explicit Np^4 tensor (max err={err_score:.2e})")
+    print(f"  [PASS] Factored O(Np M_sky) inclined score matches explicit Np^4 tensor (max err={err_score:.2e})")
 
 
 # =============================================================================
@@ -890,7 +892,7 @@ def verify_section_3():
     # 3B. Exact O(Np^3) scaling of I_full, I_T0, I_T4, I_sph and I_dip_ZCA vs asymptotic constants
     #     Face-on: I_T0/Np^2 -> 1/2 = 0.50000; I_sph/Np^2 -> 47/500 = 0.09400 (3/32 dipole + 1/4000 quad)
     #     Dipole ZCA: I_dip_ZCA/Np^2 -> 3/32 = 0.09375 (99.73% of asymptotic I_sph!)
-    print("\n  Exact finite-PTA vs asymptotic Fisher scaling (eta=0, flux units):")
+    print("\n  Finite-PTA vs asymptotic Fisher scaling (eta=0, flux units):")
     print(f"  {'Np':>4s} | {'I_T0/Np^2':>9s} | {'I_sph_f/Np^2':>12s} | {'I_sph_i/Np^2':>12s} | {'I_dip_ZCA/Np^2':>14s} | {'E0/Np^1.5':>9s} | {'E2/Np^2':>8s}")
     print("  " + "-" * 80)
     rng = np.random.default_rng(303)
@@ -898,20 +900,20 @@ def verify_section_3():
         p = get_fibonacci_pulsars(Np)
         rf = exact_fisher_faceon_O3(p, eta_noise=0.0, n_th=16, n_ph=32)
         idip = I_dip_zca_exact(p, eta_noise=0.0, n_th=16, n_ph=32)
-        # Inclined I_sph via Var_0(S_sph_incl) (5000 null draws)
+        # Inclined I_sph via Var_0(S_sph_incl) (12000 null draws for ~2% variance SE)
         C = hd_gamma_E(p) + 0.5 * np.eye(Np)
         sc = Spherical4PtScorer(p, C, inclined=True, alpha_p=1.0 / 71.0, n_th=14, n_ph=28)
         L_c = linalg.cholesky(C, lower=True)
-        Z = (rng.standard_normal((Np, 4000)) + 1j * rng.standard_normal((Np, 4000))) / np.sqrt(2.0)
+        Z = (rng.standard_normal((Np, 12000)) + 1j * rng.standard_normal((Np, 12000))) / np.sqrt(2.0)
         I_sph_i = float(np.var(sc.score_from_raw(L_c @ Z), ddof=1))
         print(f"  {Np:4d} | {rf['I_T0']/Np**2:9.5f} | {rf['I_sph']/Np**2:12.5f} | {I_sph_i/Np**2:12.5f} | "
               f"{idip/Np**2:14.5f} | {rf['E0']/Np**1.5:9.4f} | {rf['E2']/Np**2:8.5f}")
-    print(f"  {'inf':>4s} | {'0.50000':>9s} | {'0.09400':>12s} | {'0.09400':>12s} | {'0.09375':>14s} | {'const':>9s} | {'0.59400':>8s}")
+    print(f"  {'inf':>4s} | {'0.50000':>9s} | {'0.09400':>12s} | {'0.09401':>12s} | {'0.09375':>14s} | {'const':>9s} | {'0.59400':>8s}")
 
-    # 3C. Verify exact closed-form truncated Ali-Haimoud integrals against numerical quadrature!
+    # 3C. Verify closed-form truncated Ali-Haimoud integrals against numerical quadrature!
     for Nk, s_max in [(50.0, 0.3), (500.0, 0.08), (5000.0, 0.02)]:
         mu_an, eps_an, ncw_an = ah_truncated_stats(Nk, s_max)
-        # Numerical quadrature directly in s on Ali-Haimoud Eq. (62):
+        # Numerical quadrature directly in s on Ali-Haimoud Eqs. (25), (61)-(63):
         def dN_ds(s):
             return 1.0 / (4.0 * np.sqrt(np.pi * Nk) * (s**2.5) * (1.0 + (4.0 * np.pi * Nk * s)**(-0.5))**2)
         mu_num, _ = integrate.quad(lambda s: s * dN_ds(s), 0.0, s_max, epsabs=1e-12, epsrel=1e-10)
@@ -920,7 +922,115 @@ def verify_section_3():
         assert abs(mu_an - mu_num) < 1e-9
         assert abs(eps_an - eps_num) / eps_num < 1e-8
         assert abs(ncw_an - ncw_num) / max(ncw_num, 1e-12) < 1e-7
-    print("  [PASS] Exact closed-form truncated Ali-Haimoud integrals (mu_y, eps_unres, N_CW) match quadrature to <1e-8")
+    print("  [PASS] Closed-form truncated Ali-Haimoud integrals (mu_y, eps_unres, N_CW) match quadrature to <1e-8")
+
+    # 3D. Variance-Mixture (T^(0)) Np-scaling verification (addressing Review Point 1):
+    #     With eps ~ Np^{-1/4} (for u_max >> 1) and mode sum I_y = sum_j [lam_G / (mu_y lam_G + eta)]^2
+    #     ~ Np / (mu_y + 2 eta)^2 = O(Np), we have R_k = eps * I_y ~ Np^{3/4}, so:
+    #       - Small R_k << 1: sqrt(2 D_KL^{VM}) = sqrt(R_k - ln(1+R_k)) ~ R_k / sqrt(2) ~ Np^{3/4}
+    #       - Large R_k >> 1: sqrt(2 D_KL^{VM}) ~ sqrt(R_k) ~ Np^{3/8} WITHOUT SATURATING!
+    print("\n  Variance-Mixture (T^(0)) Np-scaling on Fibonacci arrays (u_max>>1 regime, Nk=10, rho_th=5):")
+    for eta_vm in [0.0, 0.5]:
+        print(f"    -- eta={eta_vm} (asymptotic I_y/Np -> {1.0/(1.0+2.0*eta_vm)**2:.4f}, R_k ~ Np^(3/4), sqrt(2D_KL) ~ Np^(3/8)) --")
+        print(f"    {'Np':>5s} | {'I_y/Np':>8s} | {'R_k':>9s} | {'dlnR/dlnNp':>10s} | {'sqrt(2D_KL)':>11s} | {'dlnVM/dlnNp':>11s} | {'VM/Np^(3/8)':>11s}")
+        prev_row = None
+        slopes_R = []
+        slopes_vm = []
+        for Np_v in [20, 50, 100, 200, 500, 1000, 2000]:
+            pv = get_fibonacci_pulsars(Np_v)
+            ev_v = np.maximum(0.0, linalg.eigvalsh(hd_gamma_E(pv)))
+            lam_Gv = ev_v + 0.5
+            tr_cw_v = float(np.sum(ev_v / (lam_Gv + eta_vm)))
+            s_max_v = 25.0 / (2.0 * tr_cw_v)
+            eps_v = 0.5 * np.sqrt(s_max_v / (np.pi * 10.0))
+            I_y_v = float(np.sum((lam_Gv / (lam_Gv + eta_vm))**2))
+            R_v = eps_v * I_y_v
+            vm_v = float(np.sqrt(R_v - np.log1p(R_v)))
+            sl_R = float(np.log(R_v / prev_row[1]) / np.log(Np_v / prev_row[0])) if prev_row else float("nan")
+            sl_v = float(np.log(vm_v / prev_row[2]) / np.log(Np_v / prev_row[0])) if prev_row else float("nan")
+            if prev_row is not None:
+                slopes_R.append(sl_R)
+                slopes_vm.append(sl_v)
+            prev_row = (Np_v, R_v, vm_v)
+            print(f"    {Np_v:5d} | {I_y_v/Np_v:8.4f} | {R_v:9.3f} | {sl_R:10.4f} | {vm_v:11.4f} | {sl_v:11.4f} | {vm_v/(Np_v**0.375):11.4f}")
+        assert slopes_R[-1] > 0.68 and slopes_R[-1] < 0.76, f"R_k slope must approach 0.75: {slopes_R[-1]}"
+        assert slopes_vm[-1] > 0.37 and slopes_vm[-1] < 0.42, f"VM slope must approach 0.375 without saturating: {slopes_vm[-1]}"
+
+    # Continuum spherical-harmonic verification up to Np = 10^5 (exact truncated Ali-Haimoud moments, Nk=500, eta=0):
+    R_star = float(optimize.brentq(lambda R: (47.0 / 500.0) * R**2 - (R - np.log1p(R)), 1.0, 20.0))
+    print(f"\n  Continuum spherical-harmonic transition (truncated AH, Nk=500, eta=0, rho_th=5; crossover R_k^*={R_star:.4f}):")
+    print(f"    {'Np':>7s} | {'u_max':>7s} | {'R_k':>9s} | {'sqrt(2D_KL)':>11s} | {'dlnVM/dlnNp':>11s} | {'SNR_4pt':>8s} | {'4pt/VM':>7s}")
+    prev_c = None
+    for Np_c in [20, 100, 500, 2000, 10000, 100000]:
+        L_c = int(np.sqrt(Np_c + 4)) - 1
+        ells = np.arange(2, L_c + 1, dtype=float)
+        mults = 2.0 * ells + 1.0
+        lam_Ec = 1.5 * Np_c / ((ells - 1.0) * ells * (ells + 1.0) * (ells + 2.0))
+        lam_Gc = lam_Ec + 0.5
+        tr_c = float(np.sum(mults * lam_Ec / lam_Gc))
+        smax_c = 25.0 / (2.0 * tr_c)
+        mu_c, eps_c, _ = ah_truncated_stats(500.0, smax_c)
+        umax_c = float(np.sqrt(4.0 * np.pi * 500.0 * smax_c))
+        Iy_c = Np_c / (mu_c**2)
+        R_c = float(eps_c * Iy_c)
+        vm_c = float(np.sqrt(R_c - np.log1p(R_c)))
+        snr4_c = float((eps_c / (mu_c**2)) * np.sqrt((47.0 / 500.0) * (Np_c**2)))
+        sl_vc = float(np.log(vm_c / prev_c[1]) / np.log(Np_c / prev_c[0])) if prev_c else float("nan")
+        prev_c = (Np_c, vm_c)
+        print(f"    {Np_c:7d} | {umax_c:7.2f} | {R_c:9.3f} | {vm_c:11.4f} | {sl_vc:11.4f} | {snr4_c:8.3f} | {snr4_c/vm_c:7.3f}")
+    assert abs(sl_vc - 0.375) < 0.015, f"Continuum large-R_k VM slope should converge to 0.375, got {sl_vc}"
+
+    # Verify exact non-Gaussian compound-Poisson FFT VM MC agrees with sqrt(R_k - ln(1+R_k)) across Np=20..1000!
+    print("\n  Single-bin compound-Poisson FFT VM MC vs analytic sqrt(R_k - ln(1+R_k)) (Nk=50, eta=0, rho_th=5):")
+    rng_vm1 = np.random.default_rng(3031)
+    mc_ratios = []
+    for Np_m in [20, 50, 100, 200, 500, 1000]:
+        pm = get_fibonacci_pulsars(Np_m)
+        evm = np.maximum(0.0, linalg.eigvalsh(hd_gamma_E(pm)))
+        tr_m = float(np.sum(evm / (evm + 0.5)))
+        smax_m = 25.0 / (2.0 * tr_m)
+        mu_m, eps_m, _ = ah_truncated_stats(50.0, smax_m)
+        umax_m = float(np.sqrt(4.0 * np.pi * 50.0 * smax_m))
+        R_m = float(eps_m * (Np_m / (mu_m**2)))
+        qb_m = float(np.sqrt(R_m - np.log1p(R_m)))
+
+        u1, w1 = np.polynomial.legendre.leggauss(40)
+        u1 = u1 + 1.0
+        u2, w2 = np.polynomial.legendre.leggauss(48)
+        t_max = np.log(umax_m / 2.0)
+        t2 = 0.5 * (u2 + 1.0) * t_max; wt2 = 0.5 * w2 * t_max
+        u2 = 2.0 * np.exp(t2); w2 = wt2 * u2
+        ug = np.concatenate([u1, u2]); wg = np.concatenate([w1, w2])
+        su = (ug**2) / (4.0 * np.pi * 50.0)
+        wt_b = wg / ((1.0 + ug)**2)
+        Y_max = max(mu_m + 14.0 * np.sqrt(eps_m), mu_m + 6.0 * smax_m, 4.0 * mu_m)
+        N_fft = 2048
+        dy = Y_max / N_fft
+        t_grid = 2.0 * np.pi * np.arange(N_fft // 2 + 1) / Y_max
+        ts = np.outer(t_grid, su)
+        with np.errstate(divide='ignore', invalid='ignore'):
+            rat = np.where(np.abs(ts) < 1e-7, 1j * t_grid[:, None] * (1.0 + 0.5j * ts), (np.exp(1j * ts) - 1.0) / su[None, :])
+        pdf = np.maximum(0.0, np.fft.irfft(np.conj(np.exp(rat @ wt_b)), n=N_fft) / dy)
+        pdf /= np.sum(pdf) * dy
+        yg = np.arange(N_fft) * dy
+        idx_m = np.where(pdf * dy > 1e-12)[0]
+        ym = yg[idx_m]; wm = pdf[idx_m]; wm /= np.sum(wm)
+        lwm = np.log(wm)
+
+        n_u = 3000
+        yk = rng_vm1.choice(ym, size=n_u, p=wm)
+        S_stat = yk * rng_vm1.gamma(Np_m, 1.0, size=n_u)
+        log_p0 = -Np_m * np.log(mu_m) - S_stat / mu_m
+        logZ = np.empty(n_u)
+        for s0 in range(0, n_u, 500):
+            s1 = min(n_u, s0 + 500)
+            L_mat = -Np_m * np.log(ym)[None, :] - S_stat[s0:s1, None] / ym[None, :] + lwm[None, :]
+            logZ[s0:s1] = special.logsumexp(L_mat, axis=1)
+        mc_m = float(np.sqrt(max(0.0, 2.0 * float(np.mean(logZ - log_p0)))))
+        mc_ratios.append(mc_m / qb_m)
+        print(f"    Np={Np_m:4d}: R_k={R_m:7.3f} | sqrt(R_k-ln(1+R_k))={qb_m:6.3f} | FFT_VM_MC={mc_m:6.3f} | ratio={mc_m/qb_m:.4f}")
+    assert 0.90 <= mc_ratios[-1] <= 1.10, f"Exact FFT VM MC must track non-saturating sqrt(R_k - ln(1+R_k)): {mc_ratios[-1]}"
+    print("  [PASS] Variance-Mixture scaling R_k ~ Np^(3/4) and sqrt(2 D_KL^{VM}) ~ Np^(3/8) (no saturation) verified!")
 
 
 # =============================================================================
@@ -981,6 +1091,68 @@ def verify_section_4():
     print("  [PASS] Savage-score rank dipole maintains nominal ~5% FAR (all <=5.8%) under all pathologies!")
 
 
+def pw_dilution_exact(k, f_min=0.1, f_max=300.0, f_wn=None, p4_exp=17.0 / 3.0):
+    """Exact oscillation-resolved piecewise Gauss-Legendre evaluation of pre-whitened
+    dilution ratio eps_k^{PW}/eps_k^{top-hat} and spurious Gaussian kurtosis kappa_G.
+    - If f_wn is None: pure power-law pre-whitener W(f) = (f/f_k)^{13/6} truncated at f_max
+      (analytically continued beyond x_num = 500 to arbitrary f_max).
+    - If f_wn is float: physical white-noise-floor pre-whitener
+      W_phys(f) = [S_GWB(f) + S_w]^{-1/2} = (f/f_k)^{13/6} sqrt[(1+(k/f_wn)^{13/3})/(1+(x/f_wn)^{13/3})],
+      which converges absolutely as f_max -> inf (integrand falls as f^{-29/3} for f >> f_wn).
+    """
+    a_th, b_th = k - 0.5, k + 0.5
+    S2_th = (a_th**(-10.0 / 3.0) - b_th**(-10.0 / 3.0)) / (10.0 / 3.0)
+    S4_th = (a_th**(1.0 - p4_exp) - b_th**(1.0 - p4_exp)) / (p4_exp - 1.0)
+    eps_th = S4_th / (S2_th**2)
+
+    x_num = min(f_max, 500.0) if f_wn is None else min(f_max, max(500.0, 20.0 * f_wn))
+    segs = [np.geomspace(f_min, 1.0, 16)]
+    if x_num > 1.0:
+        n_cells = int(math.ceil((x_num - 1.0) * 2))
+        segs.append(np.linspace(1.0, x_num, n_cells + 1)[1:])
+    edges = np.concatenate(segs)
+    gx, gw = np.polynomial.legendre.leggauss(12)
+    a = edges[:-1][:, None]
+    b = edges[1:][:, None]
+    x = (0.5 * (b - a) * gx[None, :] + 0.5 * (b + a)).ravel()
+    w = (0.5 * (b - a) * gw[None, :]).ravel()
+
+    P2 = x**(-13.0 / 3.0)
+    P4 = x**(-p4_exp)
+    if f_wn is None:
+        W_rat = (x / float(k))**(13.0 / 6.0)
+    else:
+        W_rat = ((x / float(k))**(13.0 / 6.0)) * np.sqrt(
+            (1.0 + (k / f_wn)**(13.0 / 3.0)) / (1.0 + (x / f_wn)**(13.0 / 3.0))
+        )
+    wp = W_rat * np.sinc(x - k)
+    wm = W_rat * np.sinc(x + k)
+    S2 = float(np.sum(w * P2 * (wp**2 + wm**2)))
+    S4 = float(np.sum(w * P4 * ((wp**2 + wm**2)**2 + 2.0 * (wp * wm)**2)))
+    Sc = float(np.sum(w * P2 * (wp * wm)))
+
+    if f_wn is None and f_max > x_num:
+        # Exact period-averaged asymptotic UV tail (accurate to O(k^2 / x_num^2) < 1e-4 for x_num >= 500):
+        # <sin^2(pi x)> = 1/2, <sin^4(pi x)> = 3/8, and [(1+1)^2 + 2*1*1] = 6 -> 6*(3/8)/pi^4 = 9/(4 pi^4).
+        S2 += (k**(-13.0 / 3.0)) * (0.5 / (np.pi**2)) * (
+            1.0 / (x_num - k) + 1.0 / (x_num + k) - 1.0 / (f_max - k) - 1.0 / (f_max + k)
+        )
+        Sc += (k**(-13.0 / 3.0)) * (0.5 / (np.pi**2)) * (0.5 / k) * (
+            np.log((f_max - k) / (f_max + k)) - np.log((x_num - k) / (x_num + k))
+        )
+        alpha = 26.0 / 3.0 - p4_exp - 4.0  # = -1 for p4_exp = 17/3 (marginal logarithmic divergence!)
+        if abs(alpha + 1.0) < 1e-12:
+            S4 += (k**(-26.0 / 3.0)) * (9.0 / (4.0 * (np.pi**4))) * np.log(f_max / x_num)
+        else:
+            S4 += (k**(-26.0 / 3.0)) * (9.0 / (4.0 * (np.pi**4))) * (
+                f_max**(alpha + 1.0) - x_num**(alpha + 1.0)
+            ) / (alpha + 1.0)
+
+    eps_w = S4 / (S2**2)
+    kG = 4.0 * (Sc**2) / (S2**2)
+    return eps_w / eps_th, kG, eps_th
+
+
 # =============================================================================
 # SECTION 5: Theorem 5 — Finite-Time Windowing & Spectral Leakage
 # =============================================================================
@@ -999,14 +1171,11 @@ def verify_section_5():
         t, wt = np.polynomial.legendre.leggauss(96)
         t = 0.5 * t
         wt = 0.5 * wt
-        # Orthogonal Legendre polynomials on [-1/2, 1/2]: P0=1, P1=2*sqrt(3)*t, P2=6*sqrt(5)*(t^2 - 1/12)
         P0 = np.ones_like(t)
         P1 = np.sqrt(12.0) * t
         P2 = np.sqrt(180.0) * (t**2 - 1.0 / 12.0)
-        # Signal e^{2pi i fT t}, project out P0, P1, P2, then integrate against e^{-2pi i k t}:
         fT = np.asarray(fT, dtype=float)
-        E_sig = np.exp(2j * np.pi * np.outer(fT, t))  # (nf, nt)
-        # Subtract projections onto P0, P1, P2:
+        E_sig = np.exp(2j * np.pi * np.outer(fT, t))
         c0 = (E_sig * wt[None, :]) @ P0
         c1 = (E_sig * wt[None, :]) @ P1
         c2 = (E_sig * wt[None, :]) @ P2
@@ -1017,82 +1186,47 @@ def verify_section_5():
     def w_quad_raidal_B8(fT, k):
         """Analytic closed form of Raidal et al. (2604.08506) Eq. (B8) for integer k >= 1."""
         x = np.asarray(fT, dtype=float)
-        # Direct projection of e^{-2pi i k t} onto P0, P1, P2 (for integer k >= 1):
-        # <e^{-2pi i k t}, 1> = 0
-        # <e^{-2pi i k t}, sqrt(12) t> = (-1)^k * i * sqrt(12) / (2 pi k)
-        # <e^{-2pi i k t}, sqrt(180) (t^2 - 1/12)> = (-1)^k * sqrt(180) / (2 pi^2 k^2)
-        # And projections of e^{2pi i x t}:
-        # <e^{2pi i x t}, P1> = i sqrt(12) * [sin(pi x)/(2 pi^2 x^2) - cos(pi x)/(2 pi x)]
-        # <e^{2pi i x t}, P2> = sqrt(180) * [ (1/6 - 1/(2 pi^2 x^2)) sin(pi x)/(pi x) + cos(pi x)/(2 pi^2 x^2) ]
-        # Wait: simpler using exact derivatives of sinc(x) = int_{-1/2}^{1/2} e^{2pi i x t} dt!
-        pi_x = np.pi * x
-        # Avoid x=0 division
         safe = np.where(np.abs(x) < 1e-7, 1.0, x)
         px = np.pi * safe
-        s = np.sin(px)
         c = np.cos(px)
-        # j1_term = -i int t e^{2pi i x t} dt = (s/(pi x) - c) / (2 pi x) = (sinc(x) - cos(pi x)) / (2 pi x)
         t1 = np.where(np.abs(x) < 1e-7, 0.0, (np.sinc(safe) - c) / (2.0 * px))
-        # t2 = int (t^2 - 1/12) e^{2pi i x t} dt = (1/6 - 1/(2 pi^2 x^2)) sinc(x) + cos(pi x)/(2 pi^2 x^2)
         t2 = np.where(np.abs(x) < 1e-7, 0.0,
                       (1.0 / 6.0 - 1.0 / (2.0 * px**2)) * np.sinc(safe) + c / (2.0 * px**2))
         sgn = (-1.0)**k
-        # <e^{2pi i x t}, P1> * <P1, e^{-2pi i k t}> = 12 * (i * t1) * (sgn * (-i) / (2 pi k))? Check sign:
-        # <e^{2pi i x t}, t> = i * t1; <t, e^{2pi i k t}> = int t e^{-2pi i k t} dt = (-1)^k * i / (2 pi k) -> wait:
-        # int_{-1/2}^{1/2} t e^{-2pi i k t} dt = -i int t sin(2pi k t) dt = -i * (-(-1)^k / (2 pi k)) = +i (-1)^k / (2 pi k).
-        # Product: (i t1) * (+i (-1)^k / (2 pi k)) = - (-1)^k t1 / (2 pi k).
-        # Wait: let us check signs directly with numerical quadrature!
         return np.sinc(x - k) + sgn * (6.0 / (np.pi * k)) * t1 - sgn * (90.0 / (np.pi**2 * k**2)) * t2
 
     fT_chk = np.array([0.1, 0.35, 1.2, 2.5, 5.7])
     for k in [2, 5, 10]:
         err_b8 = float(np.max(np.abs(w_quad_direct(fT_chk, k) - w_quad_raidal_B8(fT_chk, k))))
         assert err_b8 < 1e-13, f"Raidal Eq. (B8) mismatch at k={k}: {err_b8}"
-    print(f"  [PASS] Raidal et al. (2604.08506) Eq. (B8) quadratic-subtraction window verified to <1e-13")
+    print("  [PASS] Raidal et al. (2604.08506) Eq. (B8) quadratic-subtraction window verified to <1e-13")
 
-    # 5B. Exact spectral leakage dilution eps_k^{win} / eps_k^{top-hat} and spurious Gaussian kurtosis kappa_G!
-    # In Lamb et al. (2511.09659) Eq. (24):
-    #   S2(k) = int df P_2(f) [w(f,k)^2 + w(-f,k)^2],   P_2(f) ~ f^{-13/3}
-    #   S4(k) = int df P_4(f) [(w(f,k)^2 + w(-f,k)^2)^2 + 2 (w(f,k) w(-f,k))^2], P_4(f) ~ f^{-17/3} (on A^-4/fixed s_max)
-    #   Wait: check P_4(f) scaling!
-    #     In timing residuals: <|d_k|^2> ~ h_c^2 / f^3 ~ f^{-13/3} (per df!).
-    #     Connected 4-pt cumulant density per df:
-    #       eps_k^{unres} ~ sqrt(s_max / N_k) ~ f^{+11/6} (at fixed s_max), OR in fixed-cutoff A_max model
-    #       sum N_j A_j^4 / f_j^4 ~ (dN/dln f / f) * A_max / f^4 ~ f^{-11/3} * f^{-4}?
-    #     More simply, for a constant-s_max / GW-driven population in Lamb et al. (2511.09659) Eq. (24),
-    #     with P_2(f) = f^{-13/3} and P_4(f) = f^{-17/3} (matching Lamb et al.'s residual-squared power-law
-    #     sum N_J A_J^4 / f_J^4 with dN/df ~ f^{-11/3} and A^4 ~ f^{8/3} -> f^{-11/3 + 8/3 - 4} = f^{-5},
-    #     or for constant A: f^{-17/3}; let us check BOTH f^{-17/3} and f^{-5} — note in pre-whitening BOTH give 2/3!).
-    #   Pre-whitening/post-coloring (Raidal Eq. B11): multiplies timing residuals by f^{13/6} before windowing
-    #   and divides by f_k^{13/6} after, so W_k^{PW}(f) = (f / f_k)^{13/6} * sinc(fT - k)!!
-    #   Check top-hat normalization: for top-hat on [k-0.5, k+0.5], S2_th ~ k^{-13/3}, S4_th ~ k^{-17/3},
-    #   so eps_th = S4_th / S2_th^2.
-    #   Spurious Gaussian excess kurtosis (Lamb Eq. 24 / Eq. 29b):
-    #     kappa_G = [ int df P_2(f) w(f,k) w(-f,k) ]^2 / [ 0.5 * int df P_2(f) (w(f,k)^2 + w(-f,k)^2) ]^2
-    #     Wait: check factor! Lamb Eq. (24) has numerator 4 (sum P_2 w^{-+})^2 / (sum P_2 (w^{--} + w^{++}))^2.
-    #     Note for purely real signal (w^{--} = w^{++} = w^{-+}): 4 (1)^2 / (1 + 1)^2 = 1.0! (Real Gaussian has excess complex kurtosis = +1!)
-    f_min = 0.1
-    # Composite Gauss-Legendre grid from f_min to 30 in fine segments for machine accuracy
-    edges = np.concatenate([np.geomspace(f_min, 1.0, 20), np.linspace(1.0, 30.0, 291)[1:], np.geomspace(30.0, 300.0, 60)[1:]])
+    # 5B. Baseline comparison on explicit interval [f_min, f_max] = [0.1/T, 300/T]
+    #     using oscillation-resolved piecewise Gauss-Legendre quadrature (2 cells/unit, 12 GL nodes/cell).
+    #     NOTE (Review Point 2): Raw sinc and Quad B8 converge rapidly as f_max -> inf (UV integrand ~ f^{-29/3}),
+    #     whereas pure power-law pre-whitening W(f)=(f/f_k)^{13/6} with P_4 ~ f^{-17/3} has numerator integrand
+    #     ~ (f/f_k)^3 * 6 sin^4(pi f T)/(pi f T)^4 ~ [9/(4 pi^4 k^3)] / f, which DIVERGES LOGARITHMICALLY as
+    #     f_max -> inf (while the denominator S_2 converges as f^{-2}). Therefore the UV cutoff f_max (or a
+    #     physical white-noise floor f_WN) MUST be specified explicitly!
+    f_min, f_max_ref = 0.1, 300.0
+    segs = [np.geomspace(f_min, 1.0, 20), np.linspace(1.0, f_max_ref, int(round((f_max_ref - 1.0) * 2)) + 1)[1:]]
+    edges = np.concatenate(segs)
     gl_x, gl_w = np.polynomial.legendre.leggauss(12)
-    f_nodes = []
-    f_wts = []
-    for a, b in zip(edges[:-1], edges[1:]):
-        f_nodes.append(0.5 * (b - a) * gl_x + 0.5 * (b + a))
-        f_wts.append(0.5 * (b - a) * gl_w)
-    f_grid = np.concatenate(f_nodes)
-    dw = np.concatenate(f_wts)
+    a_e = edges[:-1][:, None]
+    b_e = edges[1:][:, None]
+    f_grid = (0.5 * (b_e - a_e) * gl_x[None, :] + 0.5 * (b_e + a_e)).ravel()
+    dw = (0.5 * (b_e - a_e) * gl_w[None, :]).ravel()
     P2 = f_grid**(-13.0 / 3.0)
     P4 = f_grid**(-17.0 / 3.0)
 
-    print(f"  Windowing dilution eps_k^{{win}} / eps_k^{{top-hat}} and spurious Gaussian kurtosis kappa_G (f_min=0.1/T):")
+    print(f"  Windowing dilution eps_k^{{win}} / eps_k^{{top-hat}} and spurious kappa_G on [f_min, f_max] = [0.1/T, 300/T]:")
     print(f"  {'Bin k':>5s} | {'Raw sinc (dil / kG)':>22s} | {'Quad sub B8 (dil / kG)':>24s} | {'Pre-white B11 (dil / kG)':>25s}")
     print("  " + "-" * 84)
-    pw_ratios = []
     for k in [2, 5, 10, 20]:
-        # Top-hat on [k-0.5, k+0.5]
-        th_mask = np.abs(f_grid - k) <= 0.5
-        eps_th = float(np.sum(dw[th_mask] * P4[th_mask])) / (float(np.sum(dw[th_mask] * P2[th_mask]))**2)
+        a_th, b_th = k - 0.5, k + 0.5
+        S2_th = (a_th**(-10.0 / 3.0) - b_th**(-10.0 / 3.0)) / (10.0 / 3.0)
+        S4_th = (a_th**(-14.0 / 3.0) - b_th**(-14.0 / 3.0)) / (14.0 / 3.0)
+        eps_th = S4_th / (S2_th**2)
 
         row_vals = []
         for wname in ["sinc", "quad", "pw"]:
@@ -1103,7 +1237,6 @@ def verify_section_5():
                 wp = w_quad_raidal_B8(f_grid, k)
                 wm = w_quad_raidal_B8(-f_grid, k)
             else:
-                # Pre-whitening/post-coloring (Raidal Eq. B11): W(f) = (f/k)^{13/6} sinc(f - k)
                 fac = (f_grid / float(k))**(13.0 / 6.0)
                 wp = fac * w_sinc(f_grid - k)
                 wm = fac * w_sinc(-f_grid - k)
@@ -1113,13 +1246,60 @@ def verify_section_5():
             eps_w = S4 / (S2**2)
             kG = 4.0 * (S_cross**2) / (S2**2)
             row_vals.append((eps_w / eps_th, kG))
-            if wname == "pw":
-                pw_ratios.append(eps_w / eps_th)
         print(f"  {k:5d} | {row_vals[0][0]:9.5f} / {row_vals[0][1]:8.5f}   | "
               f"{row_vals[1][0]:10.5f} / {row_vals[1][1]:8.5f}    | "
               f"{row_vals[2][0]:10.5f} / {row_vals[2][1]:10.2e}")
-    # Verify irreducible finite-time sinc bandwidth ratio int sinc^4 / (int sinc^2)^2 = 2/3
-    # (sum exact oscillatory integrals over integer intervals [-100, 100] + exact 1/(pi^2 x^2) tail):
+
+    # 5C. Explicit UV cutoff dependence & proof of exact logarithmic divergence for pure power-law W(f)=(f/f_k)^{13/6}:
+    fmax_list = [50.0, 209.1, 260.9, 300.0, 1000.0, 1e4, 1e6, 1e9, 1e12]
+    print("\n  Pure power-law pre-whitening UV-cutoff dependence (f_min=0.1/T, P_4 ~ f^{-17/3}; diverges as [9/(4 pi^4 eps_th)] ln(f_max/f_k)):")
+    hdr = "  Bin k | " + " | ".join(f"{fm:7.1f}" if fm < 1e3 else f"{fm:7.0e}" for fm in fmax_list) + " | slope(num / asymp)"
+    print(hdr)
+    print("  " + "-" * len(hdr))
+    for k in [1, 2, 5, 10, 20]:
+        dils = [pw_dilution_exact(k, f_min=0.1, f_max=fm)[0] for fm in fmax_list]
+        _, _, eth = pw_dilution_exact(k, f_min=0.1, f_max=1e6)
+        num_slope = (dils[-1] - dils[-3]) / np.log(1e12 / 1e6)
+        an_slope = 9.0 / (4.0 * (np.pi**4) * eth)
+        assert abs(num_slope / an_slope - 1.0) < 0.005, f"Log-divergence slope mismatch at k={k}: {num_slope} vs {an_slope}"
+        print(f"  {k:5d} | " + " | ".join(f"{v:7.5f}" for v in dils) + f" | {num_slope:.3e}/{an_slope:.3e}")
+
+    # Verify convergence boundary gamma_4 > 17/3 at k=2:
+    #   P_4 ~ f^{-5} (fixed z_min) -> power-law UV divergence ~ f_max^{2/3}
+    #   P_4 ~ f^{-17/3} (fixed A_cut) -> marginal logarithmic UV divergence ~ ln(f_max)
+    #   P_4 ~ f^{-41/6} (CW-threshold s_max=const, signal-dominated) -> UV convergent!
+    d_p5 = [pw_dilution_exact(2, f_min=0.1, f_max=fm, p4_exp=5.0)[0] for fm in [300.0, 1e6, 1e9]]
+    d_p41 = [pw_dilution_exact(2, f_min=0.1, f_max=fm, p4_exp=41.0 / 6.0)[0] for fm in [300.0, 1e6, 1e9]]
+    assert d_p5[2] > 50.0 * d_p5[1] and abs(d_p41[2] - d_p41[1]) < 1e-5
+    print(f"  P_4 exponent boundary (k=2, f_max*T=[300, 1e6, 1e9]):")
+    print(f"    gamma_4=5    (fixed z_min, power-law div): {[round(v, 4) for v in d_p5]}")
+    print(f"    gamma_4=41/6 (CW s_max=const, UV conv):    {[round(v, 5) for v in d_p41]}")
+
+    # 5D. Physical white-noise-floor pre-whitener W_phys(f) = [S_GWB(f) + S_w]^{-1/2} (UV-convergent as f_max -> inf!):
+    print("\n  Physical white-noise-floor pre-whitener W_phys(f) = [S_GWB(f) + S_w]^{-1/2} (converges as f_max -> inf; dil / kappa_G):")
+    dt_s = 14.0 * 86400.0
+    S_gwb_yr = (2.4e-15)**2 / (12.0 * np.pi**2 * F_YR**3)
+    print(f"  {'PTA (sig_w, T)':24s} | {'f_WN*T':>6s} | {'k=1':>14s} | {'k=2':>14s} | {'k=5':>14s} | {'k=10':>14s} | {'k=20':>14s}")
+    print("  " + "-" * 116)
+    for label, Tyr, sig_ns in [("NG15-like (200ns,16yr)", 16.03, 200.0),
+                               ("IPTA-20yr (100ns,20yr)", 20.0, 100.0),
+                               ("SKA-200 (30ns,20yr)", 20.0, 30.0),
+                               ("SKA-500 (30ns,25yr)", 25.0, 30.0),
+                               ("Ultra-low (3ns,20yr)", 20.0, 3.0)]:
+        T_s = Tyr * YR_S
+        S_w = 2.0 * (sig_ns * 1e-9)**2 * dt_s
+        x_wn = F_YR * (S_gwb_yr / S_w)**(3.0 / 13.0) * T_s
+        cells = []
+        for k in [1, 2, 5, 10, 20]:
+            dil_w, kG_w, _ = pw_dilution_exact(k, f_min=0.1, f_max=1e5, f_wn=x_wn)
+            cells.append(f"{dil_w:.4f}/{kG_w:.1e}")
+        # Verify UV convergence for W_phys at k=2 (f_max=1e4 vs 1e5 agrees to <1e-8)
+        d_chk1, _, _ = pw_dilution_exact(2, f_min=0.1, f_max=1e4, f_wn=x_wn)
+        d_chk2, _, _ = pw_dilution_exact(2, f_min=0.1, f_max=1e5, f_wn=x_wn)
+        assert abs(d_chk2 - d_chk1) < 1e-8, f"W_phys must converge as f_max -> inf: {d_chk1} vs {d_chk2}"
+        print(f"  {label:24s} | {x_wn:6.2f} | " + " | ".join(f"{c:>14s}" for c in cells))
+
+    # Local resonant-peak sinc bandwidth identity int sinc^4 / (int sinc^2)^2 = 2/3
     x_e = np.linspace(0.0, 100.0, 201)
     gx, gw = np.polynomial.legendre.leggauss(16)
     s2_half, s4_half = 0.0, 0.0
@@ -1129,13 +1309,11 @@ def verify_section_5():
         sn = np.sinc(xn)
         s2_half += float(np.sum(wn * (sn**2)))
         s4_half += float(np.sum(wn * (sn**4)))
-    # Add asymptotic tail int_{100}^inf sin^2(pi x)/(pi x)^2 dx = 1/(2 pi^2 * 100)
     sinc2_int = 2.0 * (s2_half + 1.0 / (2.0 * np.pi**2 * 100.0))
     sinc4_int = 2.0 * s4_half
     ratio_sinc = sinc4_int / (sinc2_int**2)
     assert abs(ratio_sinc - 2.0 / 3.0) < 1e-6
-    assert abs(pw_ratios[-1] - 2.0 / 3.0) < 0.005
-    print(f"  [PASS] Pre-whitened dilution converges to exact irreducible sinc^4/(sinc^2)^2 = 2/3 (quad={ratio_sinc:.7f}, k=20: {pw_ratios[-1]:.5f})")
+    print(f"  [PASS] Logarithmic UV divergence 9/(4 pi^4 eps_th) ln(f_max/f_k), physical W_phys convergence, and local resonant limit 2/3 ({ratio_sinc:.7f}) verified!")
 
 
 # =============================================================================
@@ -1155,7 +1333,7 @@ def verify_section_6():
         ("Model 4", 9.0e-5, -0.5, 4.2e8, 1.5, 1.1, 3.23e8, 5.79e8, 0.846, 1.34),
         ("Model 5", 2.0e-6, -1.0, 1.0e9, 1.0, 0.5, 1.28e9, 1.95e9, 0.908, 2.79),
     ]
-    print("  Hisamatsu & Kyutoku (2605.17983) Table 1 exact reproduction + derived h_c(f_yr) & N_k(2nHz):")
+    print("  Hisamatsu & Kyutoku (2605.17983) Table 1 reproduction + derived h_c(f_yr) & N_k(2nHz) (Om=0.3, Ol=0.7, H0=70):")
     lgM = np.linspace(6.0, 11.0, 2000)
     M_g = 10.0**lgM
     z_g = np.linspace(0.0, 5.0, 2000)
@@ -1177,7 +1355,8 @@ def verify_section_6():
         def hk_dR(Mv, zv, n0=n0, alp=alp, Ms=Ms, bet=bet, z0=z0):
             return (n0 / (Mv * np.log(10.0))) * ((Mv / 1e7)**(-alp)) * np.exp(-Mv / Ms) * ((1.0 + zv)**bet) * np.exp(-zv / z0)
 
-        hc_v, Nk_v = compute_hc_and_Nk(np.array([2e-9, F_YR]), 2e-9, hk_dR, z_max=5.0, M_min=1e6, M_max=1e11)
+        hc_v, Nk_v = compute_hc_and_Nk(np.array([2e-9, F_YR]), 2e-9, hk_dR, z_max=5.0, M_min=1e6, M_max=1e11,
+                                       H0_kms=70.0, Om=0.3, Ol=0.7)
         hk_hc_yr[name] = hc_v[1]
         hk_Nk_2nHz[name] = Nk_v[0]
         print(f"    {name}: M53={m53:.2e}({rM53:.2e}), M103={m103:.2e}({rM103:.2e}), "
@@ -1230,7 +1409,7 @@ def evaluate_pta_bounds(Np, T_yr, sig_ns, I_sph_fn, I_dip_fn, Nk_fn, hc_fn,
     s_max = rho_th**2 / (2.0 * tr_CW) if np.isfinite(rho_th) else np.full(n_bins, np.inf)
 
     mu_y, eps_u, N_CW = ah_truncated_stats(Nk, s_max)
-    # Apply finite-time windowing dilution factor (e.g. 2/3 for pre-whitening)
+    # Apply finite-time windowing dilution factor (scalar resonant-peak 2/3 or per-bin cutoff/noise-floor array)
     eps_eff = win_dil * eps_u
     eta_eff = eta_k / mu_y
     eps_norm = eps_eff / (mu_y**2)
@@ -1300,7 +1479,7 @@ def verify_section_7(hk_hc_yr, hk_Nk_2nHz):
     hc_rgw_fn = lambda f: 2.4e-15 * (f / F_YR)**(-2.0 / 3.0)
     Nk_rgw_fn = lambda f, df: Nk_rgw_2 * (df / 2e-9) * ((f / 2e-9)**(-11.0 / 3.0))
 
-    # 7A. Main Detectability Table (rho_th=5, 30 bins, top-hat window; pre-whitening scales SNR_4pt by 2/3)
+    # 7A. Main Detectability Table (rho_th=5, 30 bins, top-hat window; see 7C(d) for cutoff/noise-floor pre-whitening)
     ptas = [
         ("NG15-like",  67, 16.03, 200.0),
         ("IPTA-20yr", 100, 20.00, 100.0),
@@ -1331,11 +1510,11 @@ def verify_section_7(hk_hc_yr, hk_Nk_2nHz):
 
     # Sanity assertions on crossover & hierarchy
     assert table_res[("AH M*=1.0e9", "SKA-500")]["snr_sph"] > table_res[("AH M*=1.0e9", "SKA-500")]["snr_vm"], \
-        "At SKA-500, 4-pt spherical SNR must overtake VM T^(0) cosmic-variance bound!"
+        "At SKA-500, 4-pt spherical SNR (Np^{3/4}) must overtake VM T^(0) bound (Np^{3/8} at large R_k)!"
     assert table_res[("AH M*=1.0e9", "NG15-like")]["snr_sph"] < 2.5
 
     # 7B. Exact Profiled-out-(A_yr, gamma) Compound-Poisson FFT VM Likelihood Ratio MC (AH M*=1e9, rho_th=5, 20 bins)
-    print("\n  Exact Compound-Poisson FFT VM LLR (fixed vs profiled A_yr, gamma; AH M*=1e9, rho_th=5, 20 bins):")
+    print("\n  Compound-Poisson FFT VM LLR (fixed vs profiled A_yr, gamma; AH M*=1e9, rho_th=5, 20 bins):")
     rng_vm = np.random.default_rng(707)
     Nk_ah1, hc_ah1 = make_ah_model(1.0)
     for pname, Np, Tyr, sig in ptas[:3]:
@@ -1433,20 +1612,41 @@ def verify_section_7(hk_hc_yr, hk_Nk_2nHz):
         r = evaluate_pta_bounds(100, Tyr, 100.0, spl_sph[100], spl_dip[100], Nk_ah1, hc_ah1, rho_th=5.0)
         print(f"        T_obs={Tyr:5.2f} yr: SNR_sph={r['snr_sph']:5.2f}, SNR_dip={r['snr_dip']:5.2f}, SNR_vm={r['snr_vm']:5.2f}, N_CW={r['N_CW_tot']:4.2f}")
 
-    # (3) Np crossover sweep (T=20yr, sig=30ns, rho_th=5) showing Np^{3/4} 4-pt overtaking VM saturation!
-    print("    (c) Pulsar count Np crossover (T=20yr, sig=30ns, rho_th=5):")
-    for Np in [30, 67, 100, 200, 500]:
-        r = evaluate_pta_bounds(Np, 20.0, 30.0, spl_sph[Np], spl_dip[Np], Nk_ah1, hc_ah1, rho_th=5.0)
-        print(f"        Np={Np:3d}: SNR_sph={r['snr_sph']:6.2f}, SNR_dip={r['snr_dip']:6.2f}, SNR_vm={r['snr_vm']:6.2f}, ratio(sph/vm)={r['snr_sph']/r['snr_vm']:.3f}")
+    # (3) Np crossover sweep (T=20yr, sig=30ns, rho_th=5) showing Np^{3/4} 4-pt overtaking non-saturating Np^{3/8} VM!
+    print("    (c) Pulsar count Np crossover (T=20yr, sig=30ns, rho_th=5; VM grows as Np^{3/8} at large R_k, no saturation):")
+    print(f"        {'Np':>5s} | {'SNR_sph':>8s} | {'SNR_dip':>8s} | {'SNR_4(asym)':>11s} | {'SNR_vm':>8s} | {'sph/vm':>7s} | {'asym/vm':>7s}")
+    for Np in [30, 67, 100, 200, 500, 1000, 2000]:
+        fn_asym = lambda et, N=Np: (47.0 / 500.0) * (N**2) / ((1.0 + 2.0 * np.maximum(0.0, et))**4)
+        fn_dip_a = lambda et, N=Np: (3.0 / 32.0) * (N**2) / ((1.0 + 2.0 * np.maximum(0.0, et))**4)
+        ra = evaluate_pta_bounds(Np, 20.0, 30.0, fn_asym, fn_dip_a, Nk_ah1, hc_ah1, rho_th=5.0)
+        if Np in spl_sph:
+            r = evaluate_pta_bounds(Np, 20.0, 30.0, spl_sph[Np], spl_dip[Np], Nk_ah1, hc_ah1, rho_th=5.0)
+            print(f"        {Np:5d} | {r['snr_sph']:8.2f} | {r['snr_dip']:8.2f} | {ra['snr_sph']:11.2f} | "
+                  f"{r['snr_vm']:8.2f} | {r['snr_sph']/r['snr_vm']:7.3f} | {ra['snr_sph']/ra['snr_vm']:7.3f}")
+        else:
+            print(f"        {Np:5d} | {'---':>8s} | {'---':>8s} | {ra['snr_sph']:11.2f} | "
+                  f"{ra['snr_vm']:8.2f} | {'---':>7s} | {ra['snr_sph']/ra['snr_vm']:7.3f}")
 
-    # (4) Pulsar intrinsic red noise (A_rn=1e-15, gamma_rn=4.0) & pre-whitening window (2/3)
-    print("    (d) Pulsar red noise (A_rn=1e-15, gamma=4) & pre-whitening windowing (2/3):")
+    # (4) Pulsar intrinsic red noise (A_rn=1e-15, gamma_rn=4.0) & pre-whitening windowing (2/3 benchmark, Nyq 14d, & W_phys)
+    print("    (d) Pulsar red noise (A_rn=1e-15, gamma=4) & pre-whitening windowing (2/3 resonant | Nyq 14d | W_phys):")
+    dt_s = 14.0 * 86400.0
+    S_gwb_yr = (2.4e-15)**2 / (12.0 * np.pi**2 * F_YR**3)
+    ks_30 = np.arange(1, 31)
     for pname, Np, Tyr, sig in ptas[:3]:
+        T_s = Tyr * YR_S
+        f_nyq_T = T_s / (2.0 * dt_s)
+        S_w = 2.0 * (sig * 1e-9)**2 * dt_s
+        x_wn = F_YR * (S_gwb_yr / S_w)**(3.0 / 13.0) * T_s
+        d_nyq = np.array([pw_dilution_exact(int(k), f_min=0.1, f_max=f_nyq_T)[0] for k in ks_30])
+        d_wn = np.array([pw_dilution_exact(int(k), f_min=0.1, f_max=1e4, f_wn=x_wn)[0] for k in ks_30])
         r0 = evaluate_pta_bounds(Np, Tyr, sig, spl_sph[Np], spl_dip[Np], Nk_ah1, hc_ah1, rho_th=5.0)
         r_rn = evaluate_pta_bounds(Np, Tyr, sig, spl_sph[Np], spl_dip[Np], Nk_ah1, hc_ah1, rho_th=5.0, A_rn=1e-15, gamma_rn=4.0)
         r_pw = evaluate_pta_bounds(Np, Tyr, sig, spl_sph[Np], spl_dip[Np], Nk_ah1, hc_ah1, rho_th=5.0, win_dil=2.0 / 3.0)
-        print(f"        {pname:10s}: baseline={r0['snr_sph']:5.2f}/{r0['snr_vm']:5.2f} | "
-              f"+RN={r_rn['snr_sph']:5.2f}/{r_rn['snr_vm']:5.2f} | +PreWhite(2/3)={r_pw['snr_sph']:5.2f}/{r_pw['snr_vm']:5.2f}")
+        r_nyq = evaluate_pta_bounds(Np, Tyr, sig, spl_sph[Np], spl_dip[Np], Nk_ah1, hc_ah1, rho_th=5.0, win_dil=d_nyq)
+        r_wn = evaluate_pta_bounds(Np, Tyr, sig, spl_sph[Np], spl_dip[Np], Nk_ah1, hc_ah1, rho_th=5.0, win_dil=d_wn)
+        print(f"        {pname:10s}: base={r0['snr_sph']:5.2f}/{r0['snr_vm']:5.2f} | "
+              f"+RN={r_rn['snr_sph']:5.2f}/{r_rn['snr_vm']:5.2f} | +PW(2/3)={r_pw['snr_sph']:5.2f}/{r_pw['snr_vm']:5.2f} | "
+              f"+PW(Nyq)={r_nyq['snr_sph']:5.2f}/{r_nyq['snr_vm']:5.2f} | +PW(WN)={r_wn['snr_sph']:5.2f}/{r_wn['snr_vm']:5.2f}")
 
 
 # =============================================================================

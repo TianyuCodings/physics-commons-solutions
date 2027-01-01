@@ -1,29 +1,47 @@
 #!/usr/bin/env python3
 """
-Self-contained verification script for Physics Commons PC-008690 (PC-8690):
+Self-contained verification script for Physics Commons PC-008690 (revision for issue #15185):
 Gap magnitude, nodelessness, and momentum anisotropy on the gamma Fermi-surface
 sheet of pressurized bulk La3Ni2O7 near 19.5 GPa.
 
-Dependencies: Python 3 standard library, numpy, scipy (no numba, no network).
+Dependencies: Python 3 standard library, numpy, scipy (no network, no external files).
 Verifies all four pillars reported in SOLUTION.md:
-  1. Electronic structure, orbital weights, and symmetry-constrained orbital-to-band
-     pairing inversion across 5 published DFT-Wannier models (Jiang 16.1/19.7/21.3 GPa,
-     Luo 29.5 GPa, Gu 2D, and Gu 3D kz-dispersive model).
-  2. Self-consistent nonlinear 8x8 BdG (two 4x4 bilayer-mirror blocks) with Kanamori
-     onsite repulsion U and pair-hopping J' calibrated to all five 19.5 GPa Raman
-     observables (Delta_alpha=9.0 meV, Delta_beta=12.2 meV, r_a~r_b~0.05, Tc~56 K),
-     plus contrast with no-onsite t-J-V and k-mesh convergence (Nk=48, 64, 96).
-  3. Full 4-orbital (16x16) matrix-RPA and hybrid RPA+J_perp pairing on Jiang 19.7 GPa,
-     reconciling bare weak-coupling RPA (arXiv:2608.29091) with Raman (arXiv:2611.39741)
-     and mapping exact nodal transition boundaries (hole doping n and interlayer V_perp).
-  4. Exact 3-band Coulomb-screened + Leggett/BCS phase vertex-corrected electronic Raman
-     response (A1g, B1g, B2g; both multiorbital and band-additive vertices) across
-     Jiang 19.7 GPa, Luo 29.5 GPa, and Gu 2D, plus Ward-identity/limiting checks and
-     3-band Dynes-BTK Andreev conductance consistency.
+  1. Electronic structure, exact C4v diagonal selection rule (crediting arXiv:2606.29470),
+     quadratic diagonal vanishing of w_z and interorbital projections, exact local-pairing
+     nodelessness theorem, 2D & 3D kz-dispersive orbital-to-band inversions across five
+     published DFT-Wannier models, and comparison with the 4-parameter ansatz of arXiv:2606.29470.
+  2. Self-consistent nonlinear 8x8 BdG on Jiang 19.7 GPa:
+     (a) exact inverse-self-consistency diagnosis at the Raman target state proving why static
+         local BdG under physical Kanamori (J'/U <= 0.25, U' = U - 2J' >= 0.5U > 0) and
+         Hund-bounded J_perp^x <= J_perp^z cannot simultaneously eliminate all five residuals;
+     (b) primary strictly physically constrained Kanamori + Hund-J_perp benchmarks (bare Z=1
+         and ARPES-renormalized Z=0.33, plus cRPA V_perp^{zz} > V_perp^{xx} net-coupling row),
+         reporting all residuals transparently, plus k-mesh convergence (Nk=64, 96, 128) on a
+         strictly physical benchmark;
+     (c) explicit contrasts: pure-dz2 (J_perp^x=0), no-U t-J-V, and one explicitly flagged
+         unphysical phenomenological sensitivity check (J'_eff/U = 0.743) confirming robustness.
+  3. Full 4-orbital (16x16) matrix-RPA + strictly physical Hund J_perp (J_perp^x <= J_perp^z
+     <= 0.60 eV, Kanamori J_H/U = 0.15) and cRPA interlayer repulsion (V_perp^{zz} <= 0.40 U)
+     on bare (Z=1) and ARPES-renormalized (Z=0.33) bands, explicitly verifying the exact
+     Z-scaling identity and mapping nodal transition boundaries.
+  4. Electronic Raman scattering & BTK consistency:
+     (a) direct computation of B1g and B2g Raman spectra (and spline-converged low-frequency
+         power laws) for anisotropic s-wave, d_{x2-y2}, pure-dz2, and pure-dz2 + Delta_xz;
+     (b) closed-form Tsuneto-Maki, single-band Nambu Ward identity, and gauge-invariant 3-band
+         Leggett limit checks (verified at both equal and unequal band damping);
+     (c) cross-model A1g screening + conserving 3-band Leggett vertex corrections vs
+         (Zz/Zx, Gamma_g, Dg), direct B1g/B2g gamma-visibility ceiling, nodal-gamma A1g check,
+         and 3-band Dynes-BTK.
 """
+
+import os
+os.environ.setdefault("OMP_NUM_THREADS", "1")
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
+os.environ.setdefault("MKL_NUM_THREADS", "1")
 
 import time
 import numpy as np
+from scipy.interpolate import CubicSpline
 from scipy.optimize import brentq, root
 
 t_start = time.time()
@@ -31,7 +49,7 @@ t_start = time.time()
 # ============================================================================
 # Published Tight-Binding Parameters (all energies in eV)
 # ============================================================================
-# Jiang et al., PRL 134, 076001 (2025) [arXiv:2409.17861], Table I (I4/mmm)
+# Jiang et al., PRL 134, 076001 (2025) [arXiv:2409.17861], Table 2 (I4/mmm)
 JIANG_PARAMS = {
     16.1: dict(ex=0.737, ez=0.407, t1x=-0.476, t1z=-0.119, t3=0.238,
                tpx=0.009, tpz=-0.629, t2x=0.071, t2z=-0.018, t4=-0.037),
@@ -58,7 +76,7 @@ def get_2d_blocks(model, kx, ky):
         Hm = np.array([[Tx - p["tpx"], Vm], [Vm, Tz - p["tpz"]]])
         return Hp, Hm
     elif model == "gu2d":
-        # Gu et al., PRB 111, 174506 (2025) [arXiv:2306.07275] Eqs. (255-280)
+        # Gu et al., PRB 111, 174506 (2025) [arXiv:2306.07275] Appendix C, Eqs. (10)-(11)
         c2x, c2y = np.cos(2 * kx), np.cos(2 * ky)
         h11 = 10.929 + 2 * (-0.505) * (cx + cy) + 4 * 0.060 * cx * cy + 2 * (-0.047) * (c2x + c2y)
         h22 = 10.474 + 2 * (-0.126) * (cx + cy) + 4 * (-0.003) * cx * cy + 2 * (-0.021) * (c2x + c2y)
@@ -103,7 +121,7 @@ def get_2d_mu(model, Nk=240):
 
 def trace_fs_2d(model, Nth=90):
     """Trace alpha, beta, gamma FS segments in [0, pi/4], computing DOS weights,
-    orbital weights, and both multiorbital (MO) and band-additive (BA) Raman vertices."""
+    orbital eigenvectors (ux, uz) and weights, and both MO and BA Raman vertices."""
     mu = get_2d_mu(model, Nk=240)
 
     def eval_b(kx, ky, b):
@@ -111,7 +129,10 @@ def trace_fs_2d(model, Nth=90):
         H = Hp if b < 2 else Hm
         idx = b if b < 2 else b - 2
         ev, vec = np.linalg.eigh(H)
-        return ev[idx] - mu, vec[:, idx], H
+        u = vec[:, idx].copy()
+        if u[0] < 0:
+            u = -u
+        return ev[idx] - mu, u, H
 
     def eval_H_sec_derivs(kx, ky, b):
         h = 1e-4
@@ -144,7 +165,7 @@ def trace_fs_2d(model, Nth=90):
         ends = np.array(ends)
         ds_seg = np.hypot(np.diff(ends[:, 0]), np.diff(ends[:, 1]))
 
-        rows_th, rows_k, rows_w, rows_wZ, rows_gMO, rows_gBA = [], [], [], [], [], []
+        rows_th, rows_k, rows_w, rows_ux, rows_uz, rows_wZ, rows_gMO, rows_gBA = [], [], [], [], [], [], [], []
         for iseg, th in enumerate(th_mids):
             rm = min(rmax, np.pi / max(np.cos(th), 1e-6))
             rs = np.linspace(rmin, rm, 100)
@@ -165,18 +186,16 @@ def trace_fs_2d(model, Nth=90):
             bxx = (ex1 + exm - 2 * e0) / h**2
             byy = (ey1 + eym - 2 * e0) / h**2
             bxy = (exy1 - exym - emxy + emxym) / (4 * h**2)
-            rows_th.append(th)
-            rows_k.append([kx, ky])
-            rows_w.append(w_seg)
-            rows_wZ.append(u[1] ** 2)
+            rows_th.append(th); rows_k.append([kx, ky]); rows_w.append(w_seg)
+            rows_ux.append(u[0]); rows_uz.append(u[1]); rows_wZ.append(u[1] ** 2)
             rows_gMO.append([0.5 * (mxx + myy), 0.5 * (mxx - myy), mxy])
             rows_gBA.append([0.5 * (bxx + byy), 0.5 * (bxx - byy), bxy])
-        # Also evaluate exact endpoints theta=0 and theta=pi/4 for algebraic checks
         _, u0, _ = eval_b(ends[0, 0], ends[0, 1], b)
         _, u45, _ = eval_b(ends[-1, 0], ends[-1, 1], b)
         fs[name] = dict(
             th=np.array(rows_th), k=np.array(rows_k), w=np.array(rows_w),
-            wZ=np.array(rows_wZ), gMO=np.array(rows_gMO), gBA=np.array(rows_gBA),
+            ux=np.array(rows_ux), uz=np.array(rows_uz), wZ=np.array(rows_wZ),
+            gMO=np.array(rows_gMO), gBA=np.array(rows_gBA),
             wZ_0=float(u0[1] ** 2), wZ_pi4=float(u45[1] ** 2),
         )
     return mu, fs
@@ -218,7 +237,6 @@ for model in ("jiang_16.1", "jiang_19.7", "jiang_21.3", "luo", "gu2d"):
     fs_cache[model] = (mu, fs)
     Na, Nb, Ng = [np.sum(fs[nm]["w"]) for nm in ("alpha", "beta", "gamma")]
     Ntot = Na + Nb + Ng
-    # Verify exact C4v mirror symmetry: w_z(pi/4) == 0 on alpha & beta!
     assert fs["alpha"]["wZ_pi4"] < 1e-12, "C4v diagonal selection rule failed on alpha"
     assert fs["beta"]["wZ_pi4"] < 1e-12, "C4v diagonal selection rule failed on beta"
     assert fs["gamma"]["wZ"].min() > 0.97, "gamma must be >97% d_{z2}"
@@ -227,7 +245,6 @@ for model in ("jiang_16.1", "jiang_19.7", "jiang_21.3", "luo", "gu2d"):
     print(f"\nModel {model:10s}: mu={mu:+.5f} eV | DOS/spin=(a:{Na:.4f}, b:{Nb:.4f}, g:{Ng:.4f}; g={100*Ng/Ntot:.1f}%)")
     print(f"  w_z^a(0)={wza0:.4f}, w_z^b(0)={fs['beta']['wZ_0']:.4f}, w_z^g=[{fs['gamma']['wZ'].min():.4f}, {fs['gamma']['wZ'].max():.4f}], r_crit={r_crit:.4f}")
 
-    # Inversion across angular phases (r = 0.05, Da = 9.0, Db = 12.2 meV)
     Da_max, Db_max, r_exp = 9.0, 12.2, 0.05
     Aa, Ab, Ag = fs["alpha"], fs["beta"], fs["gamma"]
     cpa = np.cos(Aa["k"][:, 0]) + np.cos(Aa["k"][:, 1])
@@ -240,24 +257,19 @@ for model in ("jiang_16.1", "jiang_19.7", "jiang_21.3", "luo", "gu2d"):
             continue
         Da_t = Da_max * (1.0 + r_exp * np.cos(4 * (Aa["th"] + th0a))) / (1.0 + r_exp)
         Db_t = -Db_max * (1.0 + r_exp * np.cos(4 * (Ab["th"] + th0b))) / (1.0 + r_exp)
-        # Local s_pm: [Dx+, Dz+] on bonding, [Dx-, Dz-] on antibonding
         Xa = np.column_stack([1 - Aa["wZ"], Aa["wZ"]])
-        Xb = np.column_stack([1 - Ab["wZ"], Ab["wZ"]])
         Xg = np.column_stack([1 - Ag["wZ"], Ag["wZ"]])
         pp, _, _, _ = np.linalg.lstsq(Xa, Da_t, rcond=None)
-        pm, _, _, _ = np.linalg.lstsq(Xb, Db_t, rcond=None)
         Dg_loc = Xg @ pp
         rg_loc = (Dg_loc.max() - Dg_loc.min()) / (Dg_loc.max() + Dg_loc.min())
         assert Dg_loc.min() > 0.0, "Local s_pm must be strictly nodeless on gamma"
-        # Verify exact algebraic 2-point identity at endpoints theta=0, pi/4 (machine precision)
-        # and compare to full-pocket least-squares fit (differs by <0.15 meV due to weak cos(8*th) in w_z^a):
         Da_0 = Da_max * (1.0 + r_exp * np.cos(4 * th0a)) / (1.0 + r_exp)
         Da_45 = Da_max * (1.0 + r_exp * np.cos(4 * (np.pi / 4 + th0a))) / (1.0 + r_exp)
         Dz_exact = Da_45 + (Da_0 - Da_45) / wza0
         assert abs((1.0 - wza0) * Da_45 + wza0 * Dz_exact - Da_0) < 1e-13
-        assert abs(pp[1] - Dz_exact) < 0.25, f"Closed-form vs LSQ check: {pp[1]} vs {Dz_exact}"
+        assert abs(pp[1] - Dz_exact) < 0.25
 
-        # No-onsite t-J-Jperp: [Dx_p, Dz_p, Dx1, Dz1]
+        # No-onsite extended-s t-J-Jperp: [Dx_p, Dz_p, Dx1, Dz1]
         Ma = np.column_stack([+(1 - Aa["wZ"]), +Aa["wZ"], (1 - Aa["wZ"]) * cpa, Aa["wZ"] * cpa])
         Mb = np.column_stack([-(1 - Ab["wZ"]), -Ab["wZ"], (1 - Ab["wZ"]) * cpb, Ab["wZ"] * cpb])
         Mg = np.column_stack([+(1 - Ag["wZ"]), +Ag["wZ"], (1 - Ag["wZ"]) * cpg, Ag["wZ"] * cpg])
@@ -268,6 +280,30 @@ for model in ("jiang_16.1", "jiang_19.7", "jiang_21.3", "luo", "gu2d"):
         assert Dg_tj.min() > 0.0, "t-J-Jperp inversion must be strictly nodeless on gamma"
         print(f"  ({plab}): Local Dg=[{Dg_loc.min():5.2f},{Dg_loc.max():5.2f}] meV (r_g={rg_loc:.4f}) | "
               f"t-J Dg=[{Dg_tj.min():5.2f},{Dg_tj.max():5.2f}] meV (r_g={rg_tj:.4f}, err={err_tj:.2f})")
+
+# Comparison with arXiv:2606.29470's 4-parameter ansatz (Dx_perp, Dz_perp, Dx_par, D_xz) on Jiang 19.7 GPa
+_, fs19 = fs_cache["jiang_19.7"]
+print("\nComparison with arXiv:2606.29470 4-parameter ansatz (Dx_perp, Dz_perp, Dx_par, D_xz) on Jiang 19.7 GPa:")
+def build_cols_2606(d, sgn):
+    wx, wz = d["ux"] ** 2, d["uz"] ** 2
+    cp = np.cos(d["k"][:, 0]) + np.cos(d["k"][:, 1])
+    cm = np.cos(d["k"][:, 0]) - np.cos(d["k"][:, 1])
+    io = 2.0 * d["ux"] * d["uz"] * cm
+    return np.column_stack([sgn * wx, sgn * wz, 2.0 * wx * cp, 2.0 * io])
+
+Aa19, Ab19, Ag19 = fs19["alpha"], fs19["beta"], fs19["gamma"]
+M26a, M26b, M26g = build_cols_2606(Aa19, +1), build_cols_2606(Ab19, -1), build_cols_2606(Ag19, +1)
+for plab, th0a, th0b in [("a:DG,b:DG (2606.29470)", np.pi / 4, np.pi / 4),
+                         ("a:AN,b:DG", 0.0, np.pi / 4),
+                         ("a:AN,b:AN", 0.0, 0.0)]:
+    Da_t = 9.0 * (1.0 + 0.05 * np.cos(4 * (Aa19["th"] + th0a))) / 1.05
+    Db_t = -12.2 * (1.0 + 0.05 * np.cos(4 * (Ab19["th"] + th0b))) / 1.05
+    s26, _, _, _ = np.linalg.lstsq(np.vstack([M26a, M26b]), np.concatenate([Da_t, Db_t]), rcond=None)
+    Dg26 = M26g @ s26
+    err26 = max(np.max(np.abs(M26a @ s26 - Da_t)), np.max(np.abs(M26b @ s26 - Db_t)))
+    assert Dg26.min() > 0.0
+    print(f"  {plab:22s}: (Dx_p,Dz_p,Dx_par,D_xz)=({s26[0]:+.2f},{s26[1]:+.2f},{s26[2]:+.2f},{s26[3]:+.2f}) meV | "
+          f"Dg=[{Dg26.min():5.2f},{Dg26.max():5.2f}] meV (err={err26:.3f})")
 
 # Gu 3D kz-dispersive check
 print("\nGu 3D kz-dispersive model (Gu et al. PRB 111, 174506 Sec. D):")
@@ -332,7 +368,7 @@ for plab, th0a, th0b in [("a:AN,b:AN", 0.0, 0.0), ("a:AN,b:DG", 0.0, np.pi / 4),
           f"t-J Dg=[{Dg_tj.min():.2f},{Dg_tj.max():.2f}] (r_3D={rt:.4f})")
 
 # ============================================================================
-# PILLAR 2: Self-Consistent Nonlinear 8x8 BdG (Kanamori U + J' vs t-J-V)
+# PILLAR 2: Self-Consistent Nonlinear 8x8 BdG (Physical Kanamori + Hund J_perp)
 # ============================================================================
 print("\n" + "=" * 78)
 print("PILLAR 2: Self-Consistent Nonlinear 8x8 BdG on Jiang 19.7 GPa")
@@ -355,7 +391,7 @@ def build_bdg_engine(Nk=64, Zx=1.0, Zz=1.0, T=0.00026):
     dp0 = np.hypot(0.5 * (Tx0 + p19["tpx"] - Tz0 - p19["tpz"]), Vp0)
     am0 = 0.5 * (Tx0 - p19["tpx"] + Tz0 - p19["tpz"])
     dm0 = np.hypot(0.5 * (Tx0 - p19["tpx"] - Tz0 + p19["tpz"]), Vm0)
-    mu0 = brentq(lambda m: 2.0 * np.mean(np.sum(np.stack([ap0 - dp0, ap0 + dp0, am0 - dm0, am0 + dm0], 0) < m, 0)) - 3.0, -2.0, 2.0)
+    mu0 = get_2d_mu("jiang_19.7", Nk=240)
     Tx, Tz = Zx * (Tx0 - mu0), Zz * (Tz0 - mu0)
     tpx, tpz = Zx * p19["tpx"], Zz * p19["tpz"]
     Vp, Vm = sx * sz * Vp0, sx * sz * Vm0
@@ -387,7 +423,7 @@ def build_bdg_engine(Nk=64, Zx=1.0, Zz=1.0, T=0.00026):
             pts.append((th, kx, ky, Hb, vec[:, idx], sgn))
         fs_pts[nm] = pts
 
-    def eval_F(params, Jpz, Jpx, Jsz, Jsx, Ux, Uz, Jpr, Tval=T):
+    def eval_anomalous(params, Tval=T):
         Dz_p, Dx_p, Dz_s, Dx_s, Dz_0, Dx_0 = params
         F = {}
         for sgn, lab, Vh in [(+1, "p", Vp), (-1, "m", Vm)]:
@@ -403,17 +439,24 @@ def build_bdg_engine(Nk=64, Zx=1.0, Zz=1.0, T=0.00026):
             F[lab] = (np.sum(vec[:, :, 2, :] * vec[:, :, 0, :] * fo, -1),
                       np.sum(vec[:, :, 3, :] * vec[:, :, 1, :] * fo, -1))
         Fxp, Fzp = F["p"]; Fxm, Fzm = F["m"]
-        Fz_loc, Fx_loc = np.mean(Fzp + Fzm), np.mean(Fxp + Fxm)
         return np.array([
-            -(Jpz / 2.0) * np.mean(Fzp - Fzm),
-            -(Jpx / 2.0) * np.mean(Fxp - Fxm),
-            -(Jsz / 2.0) * np.mean(fs_k * (Fzp + Fzm)),
-            -(Jsx / 2.0) * np.mean(fs_k * (Fxp + Fxm)),
-            +(Uz / 2.0) * Fz_loc + (Jpr / 2.0) * Fx_loc,
-            +(Ux / 2.0) * Fx_loc + (Jpr / 2.0) * Fz_loc,
+            np.mean(Fzp - Fzm), np.mean(Fxp - Fxm),
+            np.mean(fs_k * (Fzp + Fzm)), np.mean(fs_k * (Fxp + Fxm)),
+            np.mean(Fzp + Fzm), np.mean(Fxp + Fxm),
         ])
 
-    def solve_and_analyze(Jpz, Jpx, Jsz, Jsx, Ux, Uz, Jpr, init=(0.011, 0.010, -0.001, 0.0, -0.003, -0.001)):
+    def eval_F(params, Jpz, Jpx, Jsz, Jsx, Ux, Uz, Jpr, Tval=T):
+        av = eval_anomalous(params, Tval=Tval)
+        return np.array([
+            -(Jpz / 2.0) * av[0],
+            -(Jpx / 2.0) * av[1],
+            -(Jsz / 2.0) * av[2],
+            -(Jsx / 2.0) * av[3],
+            +(Uz / 2.0) * av[4] + (Jpr / 2.0) * av[5],
+            +(Ux / 2.0) * av[5] + (Jpr / 2.0) * av[4],
+        ])
+
+    def solve_and_analyze(Jpz, Jpx, Jsz, Jsx, Ux, Uz, Jpr, init=(0.011, 0.010, -0.001, 0.0, -0.004, +0.001)):
         sol = root(lambda x: eval_F(x, Jpz, Jpx, Jsz, Jsx, Ux, Uz, Jpr) - x, np.array(init), method="hybr", tol=1e-10)
         x = sol.x
         res_err = np.linalg.norm(eval_F(x, Jpz, Jpx, Jsz, Jsx, Ux, Uz, Jpr) - x)
@@ -436,7 +479,6 @@ def build_bdg_engine(Nk=64, Zx=1.0, Zz=1.0, T=0.00026):
             out[nm] = dict(qmin=qps.min(), qmax=qps.max(), r=(qps.max() - qps.min()) / (qps.max() + qps.min()),
                            d0=ds[0], dpi4=ds[-1], D0=ch[0], r4=ch[1] / ch[0], r8=ch[2] / ch[0],
                            nodeless=(ds.min() * ds.max() > 0))
-        # Exact linearized Tc
         eps = 1e-5
         def max_eig(Tval):
             Jmat = np.zeros((6, 6))
@@ -447,56 +489,103 @@ def build_bdg_engine(Nk=64, Zx=1.0, Zz=1.0, T=0.00026):
         Tc = brentq(max_eig, 0.0003, 0.05, xtol=1e-5) / 8.617333e-5
         return x * 1e3, res_err, Tc, out
 
-    return solve_and_analyze
+    return eval_anomalous, solve_and_analyze
 
 
-bdg_benchmarks = [
-    ("Bare local + U=0.6 + J'",       1.0,  1.0,  0.508, 0.604, 0.00, 0.00, 0.60, 0.60, 0.414),
-    ("Bare local + U=1.0 + J'",       1.0,  1.0,  0.521, 0.609, 0.00, 0.00, 1.00, 1.00, 0.750),
-    ("Bare tJ+U (Js=0.06) + J'",      1.0,  1.0,  0.498, 0.608, 0.06, 0.06, 0.80, 0.80, 0.572),
-    ("OS Z=(0.4,0.2) local+U+J'",     0.4,  0.2,  0.143, 0.291, 0.00, 0.00, 0.30, 0.30, 0.200),
-    ("OS Z=(0.4,0.2) tJ+U+J'",        0.4,  0.2,  0.138, 0.292, 0.03, 0.03, 0.30, 0.30, 0.196),
-    ("Unif Z=0.33 local+U+J'",        0.33, 0.33, 0.210, 0.250, 0.00, 0.00, 0.35, 0.35, 0.260),
-    ("Unif Z=0.33 tJ+U+J'",           0.33, 0.33, 0.204, 0.250, 0.03, 0.03, 0.35, 0.35, 0.257),
-    ("Contrast: No-J' (U=0.8)",       1.0,  1.0,  0.634, 0.505, 0.00, 0.00, 0.80, 0.80, 0.000),
-    ("Contrast: No-U t-J-V (V=4.0)",  1.0,  1.0,  0.414, 0.613, 0.12,-4.00, 0.00, 0.00, 0.000),
+# 2a. Exact inverse-self-consistency diagnosis at the Raman local-s_pm target state
+print("2a. Exact inverse self-consistency diagnosis at Raman local-s_pm target")
+print("    (Dz_p=+8.9, Dx_p=+10.6, Dz_0=-2.2, Dx_0=-1.6 meV => Da(pi/4)=+9.0, Db(pi/4)=-12.2, Dg=+6.7):")
+x_tgt = np.array([8.9e-3, 10.6e-3, 0.0, 0.0, -2.2e-3, -1.6e-3])
+for lab_z, Zx, Zz in [("Bare Z=(1,1)", 1.0, 1.0),
+                      ("Unif Z=(0.33,0.33)", 0.33, 0.33),
+                      ("OS Z=(0.4,0.2)", 0.4, 0.2),
+                      ("OS Z=(0.5,0.10)", 0.5, 0.10)]:
+    ev_av, _ = build_bdg_engine(Nk=64, Zx=Zx, Zz=Zz)
+    av = ev_av(x_tgt)
+    Jpz_req = -2.0 * x_tgt[0] / av[0]
+    Jpx_req = -2.0 * x_tgt[1] / av[1]
+    j_thresh = -av[5] / av[4]
+    M2 = 0.5 * np.array([[av[4], av[5]], [av[5], av[4]]])
+    U_req, Jpr_req = np.linalg.solve(M2, np.array([x_tgt[4], x_tgt[5]]))
+    print(f"  {lab_z:18s}: Fz_diff={av[0]:+.5f}, Fx_diff={av[1]:+.5f} => g_x/g_z={Jpx_req/Jpz_req:.2f} | "
+          f"Fx_loc/|Fz_loc|={j_thresh:.3f} (exact J'/U={Jpr_req/U_req:.3f})")
+    if Zx == Zz:
+        assert j_thresh > 0.50, "At equal Z, Dx0 < 0 requires J'/U > 0.5 (violating U'=U-2J'>0)"
+        assert Jpx_req / Jpz_req > 1.35
+
+# 2b. Primary STRICTLY PHYSICALLY CONSTRAINED Kanamori + Hund-J_perp BdG benchmarks
+# All physical rows satisfy: J'/U <= 0.25 (so U' = U - 2J' >= 0.5 U > 0) and Jpx <= Jpz <= 0.65 eV
+# (except the single cRPA-Vperp row where net g_z = Jpz - Vp_zz < g_x = Jpx - Vp_xx, still with J'/U=0.25).
+print("\n2b. Primary strictly physically constrained BdG benchmarks (J'/U <= 0.25, U'=U-2J' >= 0.5 U > 0):")
+bdg_physical = [
+    # (label, Nk, Zx, Zz, Jpz, Jpx, Jsz, Jsx, Ux, Uz, Jpr, strict_hierarchy)
+    ("Bare Hund Jp=(0.60,0.60) U=1.0 J'/U=.25",  96, 1.0,  1.0,  0.60, 0.60, 0.00, 0.00, 1.00, 1.00, 0.250, True),
+    ("Bare Hund Jp=(0.60,0.60) U=1.0 J'/U=.15",  96, 1.0,  1.0,  0.60, 0.60, 0.00, 0.00, 1.00, 1.00, 0.150, True),
+    ("Bare Hund Jp=(0.63,0.52) U=1.0 J'/U=.25",  96, 1.0,  1.0,  0.63, 0.52, 0.00, 0.00, 1.00, 1.00, 0.250, True),
+    ("Bare Hund Jp=(0.62,0.62) U=1.5 J'/U=.25",  96, 1.0,  1.0,  0.62, 0.62, 0.00, 0.00, 1.50, 1.50, 0.375, True),
+    ("Bare Hund Jp=(0.64,0.64) U=2.0 J'/U=.25",  96, 1.0,  1.0,  0.64, 0.64, 0.00, 0.00, 2.00, 2.00, 0.500, True),
+    ("Bare Hund+Js=(.05,.05) U=1.5 J'/U=.25",    96, 1.0,  1.0,  0.61, 0.61, 0.05, 0.05, 1.50, 1.50, 0.375, True),
+    ("Unif Z=.33 Jp=(0.24,0.24) U=.6 J'/U=.25",  64, 0.33, 0.33, 0.24, 0.24, 0.00, 0.00, 0.60, 0.60, 0.150, True),
+    ("Unif Z=.33 Jp=(0.25,0.22) U=.6 J'/U=.25",  64, 0.33, 0.33, 0.25, 0.22, 0.00, 0.00, 0.60, 0.60, 0.150, True),
+    ("Unif Z=.33 Jp=(0.25,0.25) U=1.0 J'/U=.25", 64, 0.33, 0.33, 0.25, 0.25, 0.00, 0.00, 1.00, 1.00, 0.250, True),
+    ("Unif Z=.33 cRPA-Vp g=(.20,.26) U=.6 J'=.15", 64, 0.33, 0.33, 0.20, 0.26, 0.00, 0.00, 0.60, 0.60, 0.150, False),
 ]
-
-for lab, Zx, Zz, Jpz, Jpx, Jsz, Jsx, Ux, Uz, Jpr in bdg_benchmarks:
-    eng = build_bdg_engine(Nk=64, Zx=Zx, Zz=Zz)
-    init_v = (0.012, 0.010, -0.002, -0.001, 0.0, 0.0) if Ux == 0 else (0.011, 0.010, -0.001, 0.0, -0.003, -0.001)
-    x_meV, err, Tc, g = eng(Jpz, Jpx, Jsz, Jsx, Ux, Uz, Jpr, init=init_v)
+phys_dg_vals = []
+for lab, Nk_b, Zx, Zz, Jpz, Jpx, Jsz, Jsx, Ux, Uz, Jpr, strict_h in bdg_physical:
+    assert Jpr / Ux <= 0.25 + 1e-12 and (Ux - 2 * Jpr) >= 0.5 * Ux - 1e-12, "Kanamori positivity violated!"
+    if strict_h:
+        assert Jpx <= Jpz + 1e-12, "Hund hierarchy Jpx <= Jpz violated!"
+    _, eng = build_bdg_engine(Nk=Nk_b, Zx=Zx, Zz=Zz)
+    x_meV, err, Tc, g = eng(Jpz, Jpx, Jsz, Jsx, Ux, Uz, Jpr)
     ga, gb, gg = g["alpha"], g["beta"], g["gamma"]
     assert gg["nodeless"], f"gamma must be nodeless in {lab}"
-    if "Contrast" not in lab:
-        assert abs(ga["qmax"] - 9.0) < 0.25 and abs(gb["qmax"] - 12.2) < 0.25
-        assert gb["r"] < 0.06
-        assert 5.5 <= gg["qmin"] <= gg["qmax"] <= 8.0
-    print(f"  {lab:29s} | Tc={Tc:5.1f}K | a={ga['qmax']:4.1f}(r={ga['r']:.3f}) b={gb['qmax']:4.1f}(r={gb['r']:.3f}) | "
-          f"GAMMA=[{gg['qmin']:5.2f},{gg['qmax']:5.2f}] (r4={gg['r4']:+.4f}, r8={gg['r8']:+.4f})")
+    assert x_meV[5] > 0.0, "Strict Kanamori J'/U<=0.25 at equal Z must yield Dx0 > 0"
+    if strict_h:
+        phys_dg_vals.extend([gg["qmin"], gg["qmax"]])
+    print(f"  {lab:43s} | Tc={Tc:5.1f}K | a={ga['qmax']:4.1f}(r={ga['r']:.3f}) b={gb['qmax']:4.1f}(r={gb['r']:.3f}) | "
+          f"g=[{gg['qmin']:4.2f},{gg['qmax']:4.2f}](r4={gg['r4']:+.4f},r8={gg['r8']:+.4f}) | Dx0={x_meV[5]:+.2f}")
 
-# k-mesh convergence check (Nk = 48, 64, 96) on OS Z=(0.4, 0.2) Kanamori benchmark
-print("\nk-mesh convergence check (OS Z=(0.4, 0.2) local + U=0.3 + J'=0.200):")
+print(f"  Strictly physical (J'/U<=0.25, Jpx<=Jpz) nodeless gamma span: [{min(phys_dg_vals):.2f}, {max(phys_dg_vals):.2f}] meV")
+
+# 2c. Explicit Contrasts & Unphysical Phenomenological Sensitivity Check
+print("\n2c. Contrasts and explicitly flagged unphysical phenomenological sensitivity check:")
+bdg_contrasts = [
+    ("Contrast: Pure-dz2 Jp=(0.66,0.0) U=1 J'=.25",    96, 1.0, 1.0, 0.660, 0.000, 0.00,  0.00, 1.00, 1.00, 0.250, (0.011, 0.001, 0, 0, -0.004, 0.001)),
+    ("Contrast: No-U t-J-V (V_par=4.0)",               64, 1.0, 1.0, 0.414, 0.613, 0.12, -4.00, 0.00, 0.00, 0.000, (0.012, 0.010, -0.002, -0.001, 0, 0)),
+    ("Phenom (UNPHYS J'/U=.743,U'<0): Z=.33 U=.35",    64, 0.33, 0.33, 0.210, 0.250, 0.00, 0.00, 0.35, 0.35, 0.260, (0.011, 0.010, -0.001, 0, -0.003, -0.001)),
+]
+for lab, Nk_b, Zx, Zz, Jpz, Jpx, Jsz, Jsx, Ux, Uz, Jpr, init_v in bdg_contrasts:
+    _, eng = build_bdg_engine(Nk=Nk_b, Zx=Zx, Zz=Zz)
+    x_meV, err, Tc, g = eng(Jpz, Jpx, Jsz, Jsx, Ux, Uz, Jpr, init=init_v)
+    ga, gb, gg = g["alpha"], g["beta"], g["gamma"]
+    assert gg["nodeless"]
+    print(f"  {lab:44s} | Tc={Tc:5.1f}K | a={ga['qmax']:4.1f}(r={ga['r']:.3f}) b={gb['qmax']:4.1f}(r={gb['r']:.3f}) | "
+          f"g=[{gg['qmin']:5.2f},{gg['qmax']:5.2f}](r4={gg['r4']:+.4f}) | Dx0={x_meV[5]:+.2f}")
+
+# 2d. k-mesh convergence check (Nk = 64, 96, 128) on a STRICTLY PHYSICAL Kanamori benchmark
+print("\n2d. k-mesh convergence on strictly physical benchmark (Unif Z=(0.33,0.33), Jp=(0.245,0.245), U=0.60, J'=0.15):")
 conv_ratios = []
-for Nk_c in (48, 64, 96):
-    eng_c = build_bdg_engine(Nk=Nk_c, Zx=0.4, Zz=0.2)
-    x_c, _, Tc_c, g_c = eng_c(0.143, 0.291, 0.0, 0.0, 0.30, 0.30, 0.200)
-    rat = g_c["gamma"]["qmax"] / g_c["alpha"]["qmax"]
+for Nk_c in (64, 96, 128):
+    _, eng_c = build_bdg_engine(Nk=Nk_c, Zx=0.33, Zz=0.33)
+    x_c, _, Tc_c, g_c = eng_c(0.245, 0.245, 0.0, 0.0, 0.60, 0.60, 0.15)
+    rat = g_c["gamma"]["qmax"] / g_c["beta"]["qmax"]
     conv_ratios.append(rat)
-    print(f"  Nk={Nk_c:2d}: Da={g_c['alpha']['qmax']:.3f}, Db={g_c['beta']['qmax']:.3f}, "
-          f"Dg=[{g_c['gamma']['qmin']:.3f},{g_c['gamma']['qmax']:.3f}] meV, Dg/Da={rat:.4f}, Tc={Tc_c:.2f}K")
-assert abs(conv_ratios[2] - conv_ratios[1]) / conv_ratios[2] < 0.01, "k-mesh ratio must converge within 1%"
+    print(f"  Nk={Nk_c:3d}: Da={g_c['alpha']['qmax']:.3f}(r={g_c['alpha']['r']:.3f}), "
+          f"Db={g_c['beta']['qmax']:.3f}(r={g_c['beta']['r']:.3f}), "
+          f"Dg=[{g_c['gamma']['qmin']:.3f},{g_c['gamma']['qmax']:.3f}] meV, Dg/Db={rat:.4f}, Tc={Tc_c:.2f}K")
+assert abs(conv_ratios[2] - conv_ratios[1]) / conv_ratios[2] < 0.005, "k-mesh ratio must converge within 0.5%"
 
 # ============================================================================
-# PILLAR 3: 4-Orbital (16x16) Matrix-RPA & Hybrid RPA + J_perp Reconciliation
+# PILLAR 3: 4-Orbital (16x16) Matrix-RPA + Physical Hund J_perp <= 0.6 eV
 # ============================================================================
 print("\n" + "=" * 78)
-print("PILLAR 3: 4-Orbital Matrix-RPA, Hybrid RPA+J_perp & Exact Nodal Boundaries")
+print("PILLAR 3: 4-Orbital Matrix-RPA, Physical J_perp <= 0.6 eV & Nodal Boundaries")
 print("=" * 78)
 
 
 def build_U_rpa(U, J, Vp_zz=0.0, Vp_xx=0.0, Vp_xz=0.0):
     Up = U - 2 * J
+    assert Up > 0.0, "Kanamori positivity U' = U - 2J > 0 violated in RPA!"
     Us = np.zeros((16, 16)); Uc = np.zeros((16, 16))
     for loff in (0, 2):
         for o1 in (0, 1):
@@ -515,7 +604,7 @@ def build_U_rpa(U, J, Vp_zz=0.0, Vp_xx=0.0, Vp_xz=0.0):
     return Us, Uc
 
 
-def compute_rpa_chi0(p, Nk=40, target_n=3.0, T=0.02):
+def compute_rpa_chi0(p, Nk=40, target_n=3.0, T=0.02, Z=1.0):
     ks = np.linspace(-np.pi, np.pi, Nk, endpoint=False)
     KX, KY = np.meshgrid(ks, ks, indexing="ij")
     cx, cy = np.cos(KX), np.cos(KY)
@@ -527,9 +616,9 @@ def compute_rpa_chi0(p, Nk=40, target_n=3.0, T=0.02):
     H[:, :, 0, 1] = V;  H[:, :, 1, 0] = V;  H[:, :, 2, 3] = V;  H[:, :, 3, 2] = V
     H[:, :, 0, 2] = p["tpx"]; H[:, :, 2, 0] = p["tpx"]; H[:, :, 1, 3] = p["tpz"]; H[:, :, 3, 1] = p["tpz"]
     H[:, :, 0, 3] = Vp; H[:, :, 3, 0] = Vp; H[:, :, 1, 2] = Vp; H[:, :, 2, 1] = Vp
-    E, Uvec = np.linalg.eigh(H)
-    mu = brentq(lambda m: 2.0 * np.mean(np.sum(1.0 / (np.exp(np.clip((E - m) / T, -50, 50)) + 1.0), -1)) - target_n, -2.0, 2.0)
-    xi = E - mu
+    E0, Uvec = np.linalg.eigh(H)
+    mu0 = brentq(lambda m: 2.0 * np.mean(np.sum(1.0 / (np.exp(np.clip(Z * (E0 - m) / T, -50, 50)) + 1.0), -1)) - target_n, -2.0, 2.0)
+    xi = Z * (E0 - mu0)
     f = 1.0 / (np.exp(np.clip(xi / T, -50, 50)) + 1.0)
     df = -f * (1.0 - f) / T
     P = (Uvec[:, :, :, None, :] * Uvec[:, :, None, :, :]).reshape(Nk, Nk, 16, 4)
@@ -545,7 +634,6 @@ def compute_rpa_chi0(p, Nk=40, target_n=3.0, T=0.02):
             P_q = np.roll(np.roll(P, -iqx, axis=0), -iqy, axis=1)
             dxi = xi[:, :, :, None] - xi_q[:, :, None, :]
             L = np.where(np.abs(dxi) > 1e-7, -(f[:, :, :, None] - f_q[:, :, None, :]) / np.where(np.abs(dxi) > 1e-7, dxi, 1.0), -df[:, :, :, None])
-            # Vectorized contraction: M_{ad, bc} = (1/N) sum_{k,n,m} P(k,ad,n) L(k,n,m) P_q(k,bc,m)
             A = np.einsum("xyan,xynm->xyam", P, L)
             M = np.einsum("xyam,xybm->ab", A, P_q) / N
             c_q = M.reshape(4, 4, 4, 4).transpose(0, 2, 3, 1).reshape(16, 16)
@@ -557,12 +645,12 @@ def compute_rpa_chi0(p, Nk=40, target_n=3.0, T=0.02):
                 for sx in (iqy, (Nk - iqy) % Nk):
                     for sy in (iqx, (Nk - iqx) % Nk):
                         chi0[sx, sy] = c_sw
-    return mu, chi0
+    return mu0, chi0
 
 
-def rpa_fs_kernel(p, mu, chi0, U, J_over_U=0.15, Vp_zz=0.0, Vp_xz=0.0, Nfs_wedge=12):
+def rpa_fs_kernel(p, mu0, chi0, U, J_over_U=0.15, Z=1.0, Vp_zz=0.0, Vp_xx=0.0, Vp_xz=0.0, Nfs_wedge=12):
     Nk = chi0.shape[0]
-    Us, Uc = build_U_rpa(U, J_over_U * U, Vp_zz=Vp_zz, Vp_xz=Vp_xz)
+    Us, Uc = build_U_rpa(U, J_over_U * U, Vp_zz=Vp_zz, Vp_xx=Vp_xx, Vp_xz=Vp_xz)
     I16 = np.eye(16)
     Vp_grid = np.zeros((Nk, Nk, 16, 16))
     for i in range(Nk):
@@ -573,11 +661,11 @@ def rpa_fs_kernel(p, mu, chi0, U, J_over_U=0.15, Vp_zz=0.0, Vp_xz=0.0, Nfs_wedge
 
     def eb(kx, ky, b):
         cx, cy = np.cos(kx), np.cos(ky)
-        Tx = p["ex"] - mu + 2 * p["t1x"] * (cx + cy) + 4 * p["t2x"] * cx * cy
-        Tz = p["ez"] - mu + 2 * p["t1z"] * (cx + cy) + 4 * p["t2z"] * cx * cy
+        Tx = p["ex"] - mu0 + 2 * p["t1x"] * (cx + cy) + 4 * p["t2x"] * cx * cy
+        Tz = p["ez"] - mu0 + 2 * p["t1z"] * (cx + cy) + 4 * p["t2z"] * cx * cy
         V = 2 * p["t3"] * (cx - cy); Vp = 2 * p["t4"] * (cx - cy)
-        H = np.array([[Tx + p["tpx"], V + Vp], [V + Vp, Tz + p["tpz"]]]) if b < 2 \
-            else np.array([[Tx - p["tpx"], V - Vp], [V - Vp, Tz - p["tpz"]]])
+        H = Z * (np.array([[Tx + p["tpx"], V + Vp], [V + Vp, Tz + p["tpz"]]]) if b < 2
+                 else np.array([[Tx - p["tpx"], V - Vp], [V - Vp, Tz - p["tpz"]]]))
         ev, vec = np.linalg.eigh(H)
         v2 = vec[:, b if b < 2 else b - 2]
         v4 = np.array([v2[0], v2[1], v2[0], v2[1]]) / np.sqrt(2) if b < 2 \
@@ -620,11 +708,8 @@ def rpa_fs_kernel(p, mu, chi0, U, J_over_U=0.15, Vp_zz=0.0, Vp_xz=0.0, Nfs_wedge
                 pts.append((bn, kx, ky, w, v4, par))
 
     Mfs = len(pts)
-    ka = np.array([[x[1], x[2]] for x in pts])
-    wa = np.array([x[3] for x in pts])
-    va = np.array([x[4] for x in pts])
-    par = np.array([x[5] for x in pts])
-    na = np.array([x[0] for x in pts])
+    ka = np.array([[x[1], x[2]] for x in pts]); wa = np.array([x[3] for x in pts])
+    va = np.array([x[4] for x in pts]); par = np.array([x[5] for x in pts]); na = np.array([x[0] for x in pts])
     G = np.zeros((Mfs, Mfs))
     for i in range(Mfs):
         for sq in (-1.0, +1.0):
@@ -663,65 +748,122 @@ def solve_gap_eig(G, wa, na, ka, scale_beta=12.2):
     return res
 
 
-mu_rpa, chi0_rpa = compute_rpa_chi0(p19, Nk=40, target_n=3.0, T=0.02)
 Us1, _ = build_U_rpa(1.0, 0.15)
+# 3a. Bare DFT bands (Z=1.0, T=0.02): bare RPA vs physical Hund J_perp <= 0.6 eV & cRPA V_perp <= 0.40 U
+mu_rpa, chi0_rpa = compute_rpa_chi0(p19, Nk=40, target_n=3.0, T=0.02, Z=1.0)
 Uc_19 = 1.0 / max(np.max(np.linalg.eigvals(Us1 @ chi0_rpa[i, j]).real) for i in range(21) for j in range(i, 21))
-print(f"Jiang 19.7 GPa (Nk=40, T=0.02): mu={mu_rpa:.5f}, U_c={Uc_19:.4f} eV")
-
-# Hybrid RPA + J_perp crossover at U/Uc = 0.90 (bare RPA) and U/Uc = 0.50-0.70 (Raman-matched)
-for Uf, Jpairs in [(0.90, [(0.0, 0.0), (0.6, 0.6), (1.0, 1.2)]),
-                   (0.70, [(1.4, 1.8), (1.8, 2.4)]),
-                   (0.50, [(1.4, 1.8), (1.8, 2.4)])]:
-    G_rpa, ka, wa, va, par, na = rpa_fs_kernel(p19, mu_rpa, chi0_rpa, Uf * Uc_19, Nfs_wedge=12)
-    px = par * (va[:, 0] ** 2 + va[:, 2] ** 2)
-    pz = par * (va[:, 1] ** 2 + va[:, 3] ** 2)
+print(f"3a. Bare DFT bands (Z=1.0, Nk=40, T=0.02): mu={mu_rpa:.5f}, U_c={Uc_19:.4f} eV")
+for Uf, vfrac, Jpairs in [
+    (0.90, 0.00, [(0.0, 0.0), (0.5, 0.5), (0.6, 0.6)]),
+    (0.70, 0.00, [(0.5, 0.5), (0.6, 0.6)]),
+    (0.50, 0.00, [(0.6, 0.4), (0.6, 0.6)]),
+    (0.50, 0.30, [(0.6, 0.5), (0.6, 0.6)]),
+    (0.50, 0.40, [(0.5, 0.5), (0.6, 0.6)]),
+]:
+    Uval = Uf * Uc_19
+    Vzz, Vxx, Vxz = vfrac * Uval, 0.5 * vfrac * Uval, 0.75 * vfrac * Uval
+    assert Vzz <= 0.40 * Uval + 1e-12
+    _, Uc_chk = build_U_rpa(Uval, 0.15 * Uval, Vp_zz=Vzz, Vp_xx=Vxx, Vp_xz=Vxz)
+    assert max(np.max(np.linalg.eigvals(-Uc_chk @ chi0_rpa[i, j]).real) for i in range(21) for j in range(i, 21)) < 0.9
+    G_rpa, ka, wa, va, par, na = rpa_fs_kernel(p19, mu_rpa, chi0_rpa, Uval, Z=1.0,
+                                               Vp_zz=Vzz, Vp_xx=Vxx, Vp_xz=Vxz, Nfs_wedge=12)
+    px = par * (va[:, 0] ** 2 + va[:, 2] ** 2); pz = par * (va[:, 1] ** 2 + va[:, 3] ** 2)
     for Jpz, Jpx in Jpairs:
+        assert Jpx <= Jpz <= 0.60 + 1e-12
         G_tot = G_rpa - 0.5 * Jpz * np.outer(pz, pz) - 0.5 * Jpx * np.outer(px, px)
         r = solve_gap_eig(G_tot, wa, na, ka)
-        print(f"  U/Uc={Uf:.2f} Jp=({Jpz:.1f},{Jpx:.1f}) | {r['sym']:7s} lam={r['lam1']:.2f} | "
+        vtag = f"Vzz={vfrac:.2f}U" if vfrac > 0 else "Vp=0     "
+        print(f"  Bare U/Uc={Uf:.2f} {vtag} Jp=({Jpz:.1f},{Jpx:.1f}) | {r['sym']:5s} lam={r['lam1']:.2f} | "
               f"a=[{r['alpha'][0]:+5.2f},{r['alpha'][1]:+5.2f}](r={r['alpha'][2]:.2f}) | "
               f"b=[{r['beta'][0]:+6.2f},{r['beta'][1]:+5.2f}](r={r['beta'][2]:.2f},nod={r['beta'][3]}) | "
-              f"GAMMA=[{r['gamma'][0]:+5.2f},{r['gamma'][1]:+5.2f}](r={r['gamma'][2]:.3f},nod={r['gamma'][3]})")
-        if Jpz >= 0.6:
+              f"g=[{r['gamma'][0]:+5.2f},{r['gamma'][1]:+5.2f}](r={r['gamma'][2]:.3f},nod={r['gamma'][3]})")
+        if Jpz >= 0.5:
             assert r["sym"] == "s_pm" and not r["beta"][3] and not r["gamma"][3]
 
-# Sharp low-T (T=0.005) check: bare RPA shallow gamma sign change lifted simultaneously with beta nodes!
-mu_lo, chi0_lo = compute_rpa_chi0(p19, Nk=40, target_n=3.0, T=0.005)
+# 3b. ARPES-renormalized bands (Z=0.33, T=0.0066 = Z*0.02, ~3x mass enhancement):
+#     RPA vertices U*, V_perp* <= 0.40 U* scale with Z; bare Mott superexchange J_perp <= 0.6 eV unrenormalized
+#     (mathematically equivalent to bare Z=1 RPA with J_perp/Z = 1.52-1.82 eV, verified explicitly below).
+mu_z, chi0_z = compute_rpa_chi0(p19, Nk=40, target_n=3.0, T=0.02 * 0.33, Z=0.33)
+Uc_z = 1.0 / max(np.max(np.linalg.eigvals(Us1 @ chi0_z[i, j]).real) for i in range(21) for j in range(i, 21))
+assert abs(Uc_z / Uc_19 - 0.33) < 1e-4, "Z-scaling of U_c* must equal Z=0.33"
+print(f"\n3b. ARPES-renormalized bands (Z=0.33, Nk=40, T=0.0066): U_c*={Uc_z:.4f} eV (=0.3300*U_c),")
+print("    cRPA V_perp^{zz*} <= 0.40 U*, unrenormalized Mott J_perp <= 0.6 eV (equiv. J_perp/Z <= 1.82 eV on bare bands):")
+dg_z33_sym, dg_z33_all = [], []
+for vlab, vfrac, rows_r in [
+    ("V_perp*=0", 0.00, [(0.70, 0.5, 0.5), (0.70, 0.6, 0.6), (0.50, 0.5, 0.5), (0.50, 0.6, 0.6), (0.50, 0.6, 0.5)]),
+    ("cRPA Vzz*=0.30 U*", 0.30, [(0.70, 0.6, 0.6), (0.50, 0.5, 0.5), (0.50, 0.6, 0.6), (0.50, 0.6, 0.5)]),
+    ("cRPA Vzz*=0.40 U*", 0.40, [(0.70, 0.5, 0.5), (0.70, 0.6, 0.6), (0.50, 0.5, 0.5), (0.50, 0.6, 0.6), (0.50, 0.6, 0.5)]),
+]:
+    print(f"  [{vlab}]")
+    by_uf = {}
+    for Uf, Jpz, Jpx in rows_r:
+        by_uf.setdefault(Uf, []).append((Jpz, Jpx))
+    for Uf, jlist in by_uf.items():
+        Uval = Uf * Uc_z
+        Vzz, Vxx, Vxz = vfrac * Uval, 0.5 * vfrac * Uval, 0.75 * vfrac * Uval
+        assert Vzz <= 0.40 * Uval + 1e-12, "Interlayer V_perp^{zz*} must not exceed 0.40 U*!"
+        _, Uc_chk = build_U_rpa(Uval, 0.15 * Uval, Vp_zz=Vzz, Vp_xx=Vxx, Vp_xz=Vxz)
+        assert max(np.max(np.linalg.eigvals(-Uc_chk @ chi0_z[i, j]).real) for i in range(21) for j in range(i, 21)) < 0.9
+        Gz, kaz, waz, vaz, parz, naz = rpa_fs_kernel(p19, mu_z, chi0_z, Uval, Z=0.33,
+                                                     Vp_zz=Vzz, Vp_xx=Vxx, Vp_xz=Vxz, Nfs_wedge=12)
+        pxz = parz * (vaz[:, 0] ** 2 + vaz[:, 2] ** 2); pzz = parz * (vaz[:, 1] ** 2 + vaz[:, 3] ** 2)
+        for Jpz, Jpx in jlist:
+            assert Jpx <= Jpz <= 0.60 + 1e-12
+            r = solve_gap_eig(Gz - 0.5 * Jpz * np.outer(pzz, pzz) - 0.5 * Jpx * np.outer(pxz, pxz), waz, naz, kaz)
+            assert r["sym"] == "s_pm" and not r["beta"][3] and not r["gamma"][3]
+            dg_z33_all.extend([r["gamma"][0], r["gamma"][1]])
+            if abs(Jpx - Jpz) < 1e-12:
+                dg_z33_sym.extend([r["gamma"][0], r["gamma"][1]])
+            print(f"    U*/Uc*={Uf:.2f}(U*={Uval:.3f},Vzz*={Vzz:.3f}) Jp=({Jpz:.1f},{Jpx:.1f}) | {r['sym']:5s} lam={r['lam1']:.2f} | "
+                  f"a=[{r['alpha'][0]:+5.2f},{r['alpha'][1]:+5.2f}](r={r['alpha'][2]:.2f}) | "
+                  f"b=[{r['beta'][0]:+6.2f},{r['beta'][1]:+5.2f}](r={r['beta'][2]:.2f},nod={r['beta'][3]}) | "
+                  f"g=[{r['gamma'][0]:+5.2f},{r['gamma'][1]:+5.2f}](r={r['gamma'][2]:.3f},nod={r['gamma'][3]})")
+            if Uf == 0.50 and vfrac == 0.40 and Jpz == 0.6 and Jpx == 0.6:
+                # Verify exact Z-scaling equivalence against bare Z=1 with (U/Z, V*/Z, Jp/Z)
+                G_eq, kae, wae, vae, pare, nae = rpa_fs_kernel(
+                    p19, mu_rpa, chi0_rpa, Uval / 0.33, Z=1.0,
+                    Vp_zz=Vzz / 0.33, Vp_xx=Vxx / 0.33, Vp_xz=Vxz / 0.33, Nfs_wedge=12)
+                pxe = pare * (vae[:, 0] ** 2 + vae[:, 2] ** 2); pze = pare * (vae[:, 1] ** 2 + vae[:, 3] ** 2)
+                r_eq = solve_gap_eig(G_eq - 0.5 * (Jpz / 0.33) * np.outer(pze, pze) - 0.5 * (Jpx / 0.33) * np.outer(pxe, pxe), wae, nae, kae)
+                assert abs(r["lam1"] - r_eq["lam1"]) < 1e-10 and abs(r["gamma"][0] - r_eq["gamma"][0]) < 1e-10
+print(f"  Z=0.33 physical cRPA window nodeless gamma span: [{min(dg_z33_sym):.2f}, {max(dg_z33_sym):.2f}] meV (Jp^x=Jp^z); "
+      f"[{min(dg_z33_all):.2f}, {max(dg_z33_all):.2f}] meV (incl. Jp^x<Jp^z); Z-scaling identity verified to <1e-10.")
+
+# 3c. Nodal transition boundaries (bare Z=1.0: sharp low-T, interlayer V_perp, hole doping)
+print("\n3c. Nodal transition boundaries (bare Z=1.0):")
+mu_lo, chi0_lo = compute_rpa_chi0(p19, Nk=40, target_n=3.0, T=0.005, Z=1.0)
 Uc_lo = 1.0 / max(np.max(np.linalg.eigvals(Us1 @ chi0_lo[i, j]).real) for i in range(21) for j in range(i, 21))
-G_lo, ka_l, wa_l, va_l, par_l, na_l = rpa_fs_kernel(p19, mu_lo, chi0_lo, 0.90 * Uc_lo, Nfs_wedge=12)
+G_lo, ka_l, wa_l, va_l, par_l, na_l = rpa_fs_kernel(p19, mu_lo, chi0_lo, 0.90 * Uc_lo, Z=1.0, Nfs_wedge=12)
 px_l = par_l * (va_l[:, 0] ** 2 + va_l[:, 2] ** 2); pz_l = par_l * (va_l[:, 1] ** 2 + va_l[:, 3] ** 2)
 r_lo0 = solve_gap_eig(G_lo, wa_l, na_l, ka_l)
 r_lo1 = solve_gap_eig(G_lo - 0.5 * 0.6 * np.outer(pz_l, pz_l) - 0.5 * 0.6 * np.outer(px_l, px_l), wa_l, na_l, ka_l)
 print(f"  Sharp T=0.005 bare RPA (Jp=0): b_nod={r_lo0['beta'][3]}, g_nod={r_lo0['gamma'][3]} g=[{r_lo0['gamma'][0]:+.2f},{r_lo0['gamma'][1]:+.2f}]")
 print(f"  Sharp T=0.005 + Jp=(0.6,0.6) : b_nod={r_lo1['beta'][3]}, g_nod={r_lo1['gamma'][3]} g=[{r_lo1['gamma'][0]:+.2f},{r_lo1['gamma'][1]:+.2f}]")
-assert not r_lo1["beta"][3] and not r_lo1["gamma"][3]
+assert r_lo0["beta"][3] and r_lo0["gamma"][3] and not r_lo1["beta"][3] and not r_lo1["gamma"][3]
 
-# Interlayer V_perp boundary at U=0.85*Uc, T=0.02 (pure Vp_zz -> d_xy vs cRPA Vp_xz = 0.75 Vp_zz -> nodeless s_pm)
-print("  Interlayer V_perp stability (U=0.85*Uc, T=0.02):")
 for lab_v, Vzz, Vxz in [("Vp_zz=0.35, Vp_xz=0.00 (pure)", 0.35, 0.0),
                         ("Vp_zz=0.70, Vp_xz=0.525 (cRPA)", 0.70, 0.525)]:
-    Gv, kav, wav, _, _, nav = rpa_fs_kernel(p19, mu_rpa, chi0_rpa, 0.85 * Uc_19, Vp_zz=Vzz, Vp_xz=Vxz, Nfs_wedge=10)
+    Gv, kav, wav, _, _, nav = rpa_fs_kernel(p19, mu_rpa, chi0_rpa, 0.85 * Uc_19, Z=1.0, Vp_zz=Vzz, Vp_xz=Vxz, Nfs_wedge=10)
     rv = solve_gap_eig(Gv, wav, nav, kav)
-    print(f"    {lab_v:32s}: leading={rv['sym']:7s} (lam1={rv['lam1']:.3f}), b_nod={rv['beta'][3]}, g_nod={rv['gamma'][3]}, "
+    print(f"  {lab_v:32s}: leading={rv['sym']:5s} (lam1={rv['lam1']:.3f}), b_nod={rv['beta'][3]}, g_nod={rv['gamma'][3]}, "
           f"|a|/|b|={max(abs(rv['alpha'][0]),abs(rv['alpha'][1]))/12.2:.2f}")
     if Vxz == 0.0:
         assert rv["sym"] == "d_xy" and rv["gamma"][3]
     else:
         assert rv["sym"] == "s_pm" and not rv["beta"][3] and not rv["gamma"][3]
 
-# Hole doping boundary (n = 2.80 -> d_xy)
-mu_28, chi0_28 = compute_rpa_chi0(p19, Nk=40, target_n=2.80, T=0.02)
+mu_28, chi0_28 = compute_rpa_chi0(p19, Nk=40, target_n=2.80, T=0.02, Z=1.0)
 Uc_28 = 1.0 / max(np.max(np.linalg.eigvals(Us1 @ chi0_28[i, j]).real) for i in range(21) for j in range(i, 21))
-G28, ka28, wa28, _, _, na28 = rpa_fs_kernel(p19, mu_28, chi0_28, 0.90 * Uc_28, Nfs_wedge=10)
+G28, ka28, wa28, _, _, na28 = rpa_fs_kernel(p19, mu_28, chi0_28, 0.90 * Uc_28, Z=1.0, Nfs_wedge=10)
 r28 = solve_gap_eig(G28, wa28, na28, ka28)
 print(f"  Hole doping n=2.80 (bare RPA): leading={r28['sym']} (lam1={r28['lam1']:.3f}), g_nod={r28['gamma'][3]}")
 assert r28["sym"] == "d_xy" and r28["gamma"][3]
 
 # ============================================================================
-# PILLAR 4: Exact 3-Band Coulomb + Leggett Vertex-Corrected Raman & BTK Check
+# PILLAR 4: Direct Pure-dz2 B1g/B2g Spectra, Screened+Leggett A1g & BTK Check
 # ============================================================================
 print("\n" + "=" * 78)
-print("PILLAR 4: Exact 3-Band Screened + Leggett Vertex-Corrected Raman & BTK")
+print("PILLAR 4: Direct Pure-dz2 B1g/B2g Spectra, Screened+Leggett A1g & BTK")
 print("=" * 78)
 
 
@@ -736,22 +878,118 @@ def tsuneto_complex(z, D):
     a = zm / (2.0 * Dm)
     s = np.sqrt(1.0 - a * a + 0j)
     s = np.where(s.real < 0, -s, s)
-    # Use log form for exact branch cut: arctan(w) = (1/(2i)) ln((1+iw)/(1-iw))
     w = a / s
     val = (2.0 / (a * s)) * np.arctan(w)
     out[mask] = np.where(np.abs(a) < 1e-6, 2.0, val)
     return out
 
 
-# 4a. Exact quadrature + single-band Ward identity verification
+# 4a. Direct B1g/B2g Raman spectra for pure-d_z2 vs d_{x2-y2} vs anisotropic s-wave (Request 3)
+print("4a. Direct B1g & B2g Raman spectra: quadratic diagonal node of pure-dz2 pairing (Jiang 19.7 GPa)")
+_, fs19_hi = trace_fs_2d("jiang_19.7", Nth=180)
+for nm in ("alpha", "beta"):
+    d = fs19_hi[nm]
+    phi = np.pi / 4.0 - d["th"]
+    c_wz = d["wZ"][-10:] / (phi[-10:] ** 2)
+    io_term = np.abs(2.0 * d["ux"] * d["uz"] * (np.cos(d["k"][:, 0]) - np.cos(d["k"][:, 1])))
+    c_io = io_term[-10:] / (phi[-10:] ** 2)
+    print(f"  {nm:5s} quadratic diagonal coeff: w_z/(pi/4-th)^2={c_wz[-1]:.3f}, |2*ux*uz*(cx-cy)|/(pi/4-th)^2={c_io[-1]:.3f}")
+    assert c_wz.std() / c_wz[-1] < 0.02
+
+# Cubic-spline angular refinement onto Nth_fine=2000 eliminates grid aliasing in clean low-Omega power-law fits
+dth_hi = (np.pi / 4.0) / 180.0
+Nth_fine = 2000
+th_edges_f = np.linspace(0.0, np.pi / 4.0, Nth_fine + 1)
+th_fine = 0.5 * (th_edges_f[:-1] + th_edges_f[1:])
+dth_fine = (np.pi / 4.0) / Nth_fine
+fs19_fine = {}
+for nm in ("alpha", "beta"):
+    d = fs19_hi[nm]
+    ux_f = CubicSpline(d["th"], d["ux"])(th_fine)
+    uz_f = CubicSpline(d["th"], d["uz"])(th_fine)
+    kx_f = CubicSpline(d["th"], d["k"][:, 0])(th_fine)
+    ky_f = CubicSpline(d["th"], d["k"][:, 1])(th_fine)
+    w_f = CubicSpline(d["th"], d["w"] / dth_hi)(th_fine) * dth_fine
+    gMO_f = np.column_stack([CubicSpline(d["th"], d["gMO"][:, c])(th_fine) for c in range(3)])
+    gBA_f = np.column_stack([CubicSpline(d["th"], d["gBA"][:, c])(th_fine) for c in range(3)])
+    fs19_fine[nm] = dict(th=th_fine, k=np.column_stack([kx_f, ky_f]), w=w_f,
+                         ux=ux_f, uz=uz_f, wZ=uz_f ** 2, gMO=gMO_f, gBA=gBA_f)
+
+omegas_b = np.linspace(0.5, 45.0, 446)
+d_a19, d_b19 = fs19_hi["alpha"], fs19_hi["beta"]
+# Exact arXiv:2606.29470 convention: Delta^{xz}(k) = 2*D_xz*(cos kx - cos ky) => band projection 4*ux*uz*(cos kx - cos ky)*D_xz
+io4_a0 = 4.0 * d_a19["ux"][0] * d_a19["uz"][0] * (np.cos(d_a19["k"][0, 0]) - np.cos(d_a19["k"][0, 1]))
+io4_b0 = 4.0 * d_b19["ux"][0] * d_b19["uz"][0] * (np.cos(d_b19["k"][0, 0]) - np.cos(d_b19["k"][0, 1]))
+Dzp_pure = 9.0 / d_a19["wZ"][0]; Dzm_pure = -12.2 / d_b19["wZ"][0]
+Dxz_cal = 2.0
+Dzp_io = (9.0 - Dxz_cal * abs(io4_a0)) / d_a19["wZ"][0]
+Dzm_io = -(12.2 - Dxz_cal * abs(io4_b0)) / d_b19["wZ"][0]
+print(f"  Calibrated amplitudes: pure-dz2 (Dz+={Dzp_pure:.1f}, Dz-={Dzm_pure:.1f} meV); "
+      f"pure-dz2 + D_xz=2.0 meV (2606.29470 conv: Dz+={Dzp_io:.1f}, Dz-={Dzm_io:.1f} meV)")
+
+def gap_swave(nm, d):
+    if nm == "alpha": return 9.0 * (1.0 + 0.05 * np.cos(4 * (d["th"] + np.pi / 4))) / 1.05
+    if nm == "beta":  return 12.2 * (1.0 + 0.05 * np.cos(4 * (d["th"] + np.pi / 4))) / 1.05
+    return np.full_like(d["th"], 6.7)
+
+def gap_dwave(nm, d):
+    return (9.0 if nm == "alpha" else (12.2 if nm == "beta" else 6.7)) * np.cos(2 * d["th"])
+
+def gap_pure_dz2(nm, d):
+    return d["wZ"] * (Dzm_pure if nm == "beta" else Dzp_pure)
+
+def gap_pure_dz2_io(nm, d):
+    # io4_a0 > 0 and io4_b0 < 0, so +Dxz_cal * io4 adds constructively with Dz+ > 0 on alpha and Dz- < 0 on beta
+    io4 = 4.0 * d["ux"] * d["uz"] * (np.cos(d["k"][:, 0]) - np.cos(d["k"][:, 1]))
+    return d["wZ"] * (Dzm_io if nm == "beta" else Dzp_io) + Dxz_cal * io4
+
+w_pl_asym = np.geomspace(0.05, 0.5, 25)
+w_pl_mid = np.geomspace(0.3, 3.0, 25)
+m_lo_b = (omegas_b >= 1.5) & (omegas_b <= 12.4)  # 12..100 cm^-1 sub-gap window
+for mode in ("BA", "MO"):
+    print(f"  [{mode} vertices, Gam=1.5 meV (converged Nth_fine=2000 power laws: asym 0.05-0.5 @ Gam=0.005, mid 0.3-3.0 @ Gam=0.02)]:")
+    for lab, fn, is_nodal in [("Aniso s-wave (r=0.05,DG)", gap_swave, False),
+                              ("d_{x2-y2} (linear node)",  gap_dwave, True),
+                              ("Pure d_z2 (Dx=0)",         gap_pure_dz2, True),
+                              ("Pure d_z2 + D_xz=2meV",    gap_pure_dz2_io, True)]:
+        B1 = np.zeros_like(omegas_b); B2 = np.zeros_like(omegas_b)
+        for nm in ("alpha", "beta"):
+            d = fs19_hi[nm]; g = d["gMO"] if mode == "MO" else d["gBA"]
+            lam = tsuneto_complex(omegas_b[:, None] + 1.5j, fn(nm, d)[None, :]).imag
+            B1 += np.sum(d["w"][None, :] * (g[:, 1] ** 2)[None, :] * lam, axis=1)
+            B2 += np.sum(d["w"][None, :] * (g[:, 2] ** 2)[None, :] * lam, axis=1)
+        wB1, wB2 = omegas_b[np.argmax(B1)], omegas_b[np.argmax(B2)]
+        lo_rat = np.mean(B2[m_lo_b]) / np.max(B2)
+        p_str = "gapped"
+        if is_nodal:
+            ps = []
+            for warr, gam in [(w_pl_asym, 0.005), (w_pl_mid, 0.02)]:
+                B2_pl = np.zeros_like(warr)
+                for nm in ("alpha", "beta"):
+                    d = fs19_fine[nm]; g = d["gMO"] if mode == "MO" else d["gBA"]
+                    lam_pl = tsuneto_complex(warr[:, None] + 1j * gam, fn(nm, d)[None, :]).imag
+                    B2_pl += np.sum(d["w"][None, :] * (g[:, 2] ** 2)[None, :] * lam_pl, axis=1)
+                ps.append(np.polyfit(np.log(warr), np.log(B2_pl), 1)[0])
+            p_asym, p_mid = ps
+            p_str = f"p_asym={p_asym:.3f}, p_mid={p_mid:.3f}"
+            assert wB2 < wB1 - 5.0 and lo_rat > 0.65, "Nodal state must invert B2g<B1g and flood sub-gap B2g"
+            if "Pure d_z2" in lab:
+                assert 0.45 < p_asym < 0.55, f"Pure d_z2 asymptotic B2g exponent must be ~0.50, got {p_asym}"
+            else:
+                assert 0.95 < p_asym < 1.03, f"Linear-node d-wave asymptotic B2g exponent must be ~1.00, got {p_asym}"
+        else:
+            assert wB2 > wB1 and lo_rat < 0.03
+        print(f"    {lab:25s} | B1_pk={wB1:4.1f} meV ({wB1*8.0655:5.1f} cm-1) | "
+              f"B2_pk={wB2:4.1f} meV ({wB2*8.0655:5.1f} cm-1) | B2_lo/pk={lo_rat:.3f} | {p_str}")
+
+# 4b. Exact quadrature + single-band Ward identity verification
 xis_q = np.linspace(-2000, 2000, 100001)
 Eq = np.hypot(xis_q, 10.0)
 for zq in (15.0 + 1.0j, 25.0 + 1.0j):
     Inum = np.trapezoid(400.0 / (Eq * (4 * Eq**2 - zq**2)), xis_q)
     Iana = tsuneto_complex(zq, 10.0)
-    assert abs(Inum - Iana) < 5e-5, f"Tsuneto mismatch at {zq}: {abs(Inum - Iana)}"
+    assert abs(Inum - Iana) < 5e-5
 
-# Single-band Nambu Ward identity: Pi33 - Pi32 * (Pi22 - Pi22_0)^{-1} * Pi23 == 0
 t0 = np.eye(2, dtype=complex); t1 = np.array([[0, 1], [1, 0]], dtype=complex)
 t2 = np.array([[0, -1j], [1j, 0]], dtype=complex); t3 = np.array([[1, 0], [0, -1]], dtype=complex)
 xis_w = np.linspace(-500, 500, 20001); Ew = np.hypot(xis_w, 10.0)
@@ -763,12 +1001,12 @@ def Pi_ab(A, B, zv):
                         - np.einsum("ab,kbc,cd,kda->k", A, Pp, B, Pm) / (zv + 2 * Ew), xis_w)
 zw0 = 15.0 + 1.0j
 ward_res = Pi_ab(t3, t3, zw0) - Pi_ab(t3, t2, zw0) * Pi_ab(t2, t3, zw0) / (Pi_ab(t2, t2, zw0) - Pi_ab(t2, t2, 1e-7j))
-print(f"Single-band Nambu Ward identity residual: {abs(ward_res):.2e} (exact zero!)")
+print(f"\n4b. Single-band Nambu Ward identity residual: {abs(ward_res):.2e} (exact zero!)")
 assert abs(ward_res) < 1e-12
 
 
 def raman_3band_leggett(fs, Da=9.0, Db=12.2, Dg=10.5, Zx=1.0, Zz=1.0, Gamma_ab=2.5, Gamma_g=2.5,
-                        mode="MO", coupling="pure_interband", g_override=None):
+                        mode="MO", coupling="pure_interband", g_override=None, fix_idx=0):
     omegas = np.linspace(0.5, 50.0, 200)
     names = ("alpha", "beta", "gamma")
     Ds = np.array([Da, -Db, Dg], dtype=float)
@@ -818,34 +1056,41 @@ def raman_3band_leggett(fs, Da=9.0, Db=12.2, Dg=10.5, Zx=1.0, Zz=1.0, Gamma_ab=2
         Q[n, n] -= 2.0 * (Ds[n] ** 2) * NL[n]
     assert np.max(np.abs(np.sum(Q, axis=1))) < 1e-7 * (np.max(np.abs(Q)) + 1.0)
 
+    # Use common external complex frequency z_ext = omega + i*Gamma_ab in the Nambu Ward factors so
+    # global U(1) gauge invariance (independence of fix_idx) and spectral positivity hold even for Gamma_g != Gamma_ab.
+    keep = [i for i in range(3) if i != fix_idx]
     chi_leg = np.zeros(len(omegas), dtype=complex)
     for iw in range(len(omegas)):
-        z_b = np.array([omegas[iw] + 1j * Gamma_ab, omegas[iw] + 1j * Gamma_ab, omegas[iw] + 1j * Gamma_g])
-        K = Q - np.diag((z_b**2 / 4.0) * Pn[:, iw])
+        z_ext = omegas[iw] + 1j * Gamma_ab
+        K = Q - np.diag((z_ext**2 / 4.0) * Pn[:, iw])
         A = np.zeros((3, 3), dtype=complex)
-        A[:2, :2] = K[1:, 1:]
-        A[:2, 2] = -1j * (z_b[1:] / 2.0) * Pn[1:, iw]
-        A[2, :2] = +1j * (z_b[1:] / 2.0) * Pn[1:, iw]
+        A[:2, :2] = K[np.ix_(keep, keep)]
+        A[:2, 2] = -1j * (z_ext / 2.0) * Pn[keep, iw]
+        A[2, :2] = +1j * (z_ext / 2.0) * Pn[keep, iw]
         A[2, 2] = -np.sum(Pn[:, iw])
-        uL = np.array([+1j * (z_b[1] / 2.0) * Pg1[1, iw], +1j * (z_b[2] / 2.0) * Pg1[2, iw], -np.sum(Pg1[:, iw])])
-        uR = np.array([-1j * (z_b[1] / 2.0) * Pg1[1, iw], -1j * (z_b[2] / 2.0) * Pg1[2, iw], -np.sum(Pg1[:, iw])])
+        uL = np.array([+1j * (z_ext / 2.0) * Pg1[keep[0], iw], +1j * (z_ext / 2.0) * Pg1[keep[1], iw], -np.sum(Pg1[:, iw])])
+        uR = np.array([-1j * (z_ext / 2.0) * Pg1[keep[0], iw], -1j * (z_ext / 2.0) * Pg1[keep[1], iw], -np.sum(Pg1[:, iw])])
         chi_leg[iw] = np.sum(Pgg[:, iw]) + uL @ np.linalg.solve(A, uR)
     return omegas, chi_scr, chi_ind, chi_leg.imag, B1, B2
 
 
-# 4b. Exact 3-band limit checks on Jiang 19.7 GPa
-_, fs19 = fs_cache["jiang_19.7"]
 w_r, c_scr0, c_ind0, c_unc, _, _ = raman_3band_leggett(fs19, coupling="uncoupled")
 _, _, _, c_rig, _, _ = raman_3band_leggett(fs19, coupling="rigid")
 _, _, _, c_const, _, _ = raman_3band_leggett(fs19, coupling="pure_interband", g_override=1.0)
-print(f"3-band exact limits: |uncoupled - indep|={np.max(np.abs(c_unc - c_ind0)):.2e}, "
-      f"|rigid - Coulomb|={np.max(np.abs(c_rig - c_scr0)):.2e}, |const-vertex|={np.max(np.abs(c_const)):.2e}")
+_, _, _, c_g0, _, _ = raman_3band_leggett(fs19, Gamma_g=15.0, coupling="pure_interband", fix_idx=0)
+_, _, _, c_g2, _, _ = raman_3band_leggett(fs19, Gamma_g=15.0, coupling="pure_interband", fix_idx=2)
+_, _, _, c_const_neq, _, _ = raman_3band_leggett(fs19, Gamma_g=15.0, coupling="pure_interband", g_override=1.0)
+print(f"    3-band exact limits: |uncoupled - indep|={np.max(np.abs(c_unc - c_ind0)):.2e}, "
+      f"|rigid - Coulomb|={np.max(np.abs(c_rig - c_scr0)):.2e}, |const-vertex|={np.max(np.abs(c_const)):.2e}, "
+      f"|gauge(Gg=15)|={np.max(np.abs(c_g0 - c_g2)):.2e}")
 assert np.max(np.abs(c_unc - c_ind0)) < 1e-13
 assert np.max(np.abs(c_rig - c_scr0)) < 5e-5
 assert np.max(np.abs(c_const)) < 1e-13
+assert np.max(np.abs(c_g0 - c_g2)) < 1e-13, "3-band Leggett must remain U(1) gauge-invariant for Gamma_g != Gamma_ab"
+assert np.max(np.abs(c_const_neq)) < 1e-13, "Constant-vertex Ward identity must hold for Gamma_g != Gamma_ab"
 
 # 4c. Cross-model A1g vertex sign and screening anomaly (Jiang 19.7, Luo 29.5, Gu 2D)
-print("\nCross-model A1g vertex means and MO screened/Leggett A1g/B1g peak ratios (Gamma=2.5 meV):")
+print("\n4c. Cross-model A1g vertex means and MO screened/Leggett A1g/B1g peak ratios (clean Gamma=2.5 meV):")
 for mname in ("jiang_19.7", "luo", "gu2d"):
     _, fsm = fs_cache[mname]
     g_means = [np.sum(fsm[nm]["w"] * fsm[nm]["gMO"][:, 0]) / np.sum(fsm[nm]["w"]) for nm in ("alpha", "beta", "gamma")]
@@ -853,20 +1098,27 @@ for mname in ("jiang_19.7", "luo", "gu2d"):
     ratios = []
     for Dg in (0.0, 6.0, 10.5, 18.0, 23.0):
         w, cs, _, cl, B1, _ = raman_3band_leggett(fsm, Dg=Dg, mode="MO", coupling="pure_interband")
-        ratios.append(f"Dg={Dg:4.1f}:scr={np.max(cs)/np.max(B1):.2f},leg={np.max(cl)/np.max(B1):.2f}")
+        _, _, _, cli, _, _ = raman_3band_leggett(fsm, Dg=Dg, mode="MO", coupling="interlayer")
+        assert cli.min() >= -1e-12, f"Negative spectral weight in interlayer {mname} Dg={Dg}"
+        if mname != "gu2d":
+            assert cl.min() >= -1e-12, f"Negative spectral weight in pure_interband {mname} Dg={Dg}"
+        r_scr, r_leg = np.max(cs) / np.max(B1), np.max(cl) / np.max(B1)
+        if mname == "jiang_19.7" and Dg in (6.0, 10.5):
+            assert r_leg >= 0.45 and r_scr >= 0.52, "Clean Branch I must exceed 0.45 (does NOT naturally match A1g suppression!)"
+        ratios.append(f"Dg={Dg:4.1f}:scr={r_scr:.2f},leg={r_leg:.2f}")
     print(f"  {mname:10s} <gA1>_MO=({g_means[0]:+.3f},{g_means[1]:+.3f},{g_means[2]:+.3f}) | " + " | ".join(ratios))
 
-# 4d. Orbital-selective Zz/Zx & Gamma_g suppression on Jiang 19.7 GPa (MO, pure_interband & interlayer)
-print("\nJiang 19.7 GPa MO A1g_Leggett / B1g vs (Zz/Zx, Gamma_g, Dg):")
+print("\n    Jiang 19.7 GPa MO A1g_Leggett / B1g vs (Zz/Zx, Gamma_g, Dg):")
 for cpl in ("pure_interband", "interlayer"):
     for ratio, Gg in [(1.0, 2.5), (0.4, 2.5), (0.4, 10.0), (0.4, 20.0), (0.1, 2.5)]:
         vals = []
         for Dg in (6.0, 10.5, 16.0, 18.0, 23.0):
             w, _, _, cl, B1, _ = raman_3band_leggett(fs19, Dg=Dg, Zx=0.5, Zz=0.5 * ratio, Gamma_g=Gg, mode="MO", coupling=cpl)
+            assert cl.min() >= -1e-12, f"Causality violation (negative chi'') in {cpl} ratio={ratio} Gg={Gg} Dg={Dg}"
             vals.append(f"Dg={Dg:4.1f}:{np.max(cl)/np.max(B1):.2f}@{w[np.argmax(cl)]:4.1f}")
-        print(f"  {cpl:14s} Zz/Zx={ratio:3.1f} Gg={Gg:4.1f}: " + " | ".join(vals))
+        print(f"    {cpl:14s} Zz/Zx={ratio:3.1f} Gg={Gg:4.1f}: " + " | ".join(vals))
 
-# 4e. Direct B1g/B2g gamma visibility ceiling + nodal gamma A1g check
+# 4d. Direct B1g/B2g gamma visibility ceiling + BA A1g + nodal gamma A1g check
 omegas_v = np.linspace(0.5, 50.0, 200); zv = omegas_v + 1j * 2.5
 for mode in ("MO", "BA"):
     B1ab = sum(np.sum(fs19[nm]["w"] * (fs19[nm]["gMO" if mode == "MO" else "gBA"][:, 1] ** 2)) * tsuneto_complex(zv, D0).imag
@@ -878,7 +1130,6 @@ for mode in ("MO", "BA"):
     gB2_18 = np.max(np.sum(fs19["gamma"]["w"] * g_arr[:, 2] ** 2) * tsuneto_complex(zv, 18.0).imag) / np.max(B2ab)
     print(f"  Direct gamma visibility at Dg=18 meV ({mode}, Zz/Zx=1): gB1/B1={gB1_18:.4f}, gB2/B2={gB2_18:.4f}")
     assert gB1_18 < 0.08
-    # BA A1g_Leggett / B1g check at Zz/Zx=1.0, Gamma=2.5 meV
     if mode == "BA":
         ba_r = []
         for Dg in (0.0, 6.0, 10.5, 18.0, 23.0):
@@ -886,7 +1137,6 @@ for mode in ("MO", "BA"):
             ba_r.append(f"Dg={Dg:4.1f}:scr={np.max(cs_b)/np.max(B1_b):.2f},leg={np.max(cl_b)/np.max(B1_b):.2f}")
         print("  Jiang 19.7 GPa BA A1g/B1g (pure_interband): " + " | ".join(ba_r))
 
-# Check whether nodal d_xy / d_{x2-y2} on gamma restores A1g Coulomb cancellation (it does NOT!)
 B1_mo_pk = np.max(sum(np.sum(fs19[nm]["w"] * fs19[nm]["gMO"][:, 1] ** 2) * tsuneto_complex(zv, D0).imag
                       for nm, D0 in [("alpha", 9.0), ("beta", 12.2)]))
 for gtype in ("dxy", "dx2y2"):
@@ -904,7 +1154,7 @@ for gtype in ("dxy", "dx2y2"):
         vals_n.append(f"Dg={Dg:4.1f}:{r_n:.2f}")
     print(f"  Nodal gamma ({gtype:5s}) MO screened A1g/B1g: " + " | ".join(vals_n))
 
-# 4f. 3-band Dynes-BTK Andreev conductance check
+# 4e. 3-band Dynes-BTK Andreev conductance check
 def btk_3K(Vs, D, Z=0.6, Gam=1.2, T_K=3.0):
     kBT = 0.08617333 * T_K
     Es = np.linspace(-45.0, 45.0, 1801); dE = Es[1] - Es[0]
@@ -922,9 +1172,9 @@ def btk_3K(Vs, D, Z=0.6, Gam=1.2, T_K=3.0):
 
 Vs = np.linspace(0.0, 35.0, 351)
 ga_b = btk_3K(Vs, 9.0); gb_b = btk_3K(Vs, 12.2)
-print("\n3-band Dynes-BTK (Z=0.6, T=3 K) c-axis vs ab-plane peaks:")
-for lab, Dg in [("Kanamori-BdG (Dg=6.7)", 6.7), ("Local-AN (Dg=10.4)", 10.4),
-                ("t-J best-fit (Dg=16.0)", 16.0), ("t-J AN (Dg=21.5)", 21.5)]:
+print("\n4e. 3-band Dynes-BTK (Z=0.6, T=3 K) c-axis vs ab-plane peaks:")
+for lab, Dg in [("Phys-BdG (Dg=5.5)", 5.5), ("Local-DG (Dg=6.7)", 6.7),
+                ("Local-AN (Dg=10.4)", 10.4), ("t-J best-fit (Dg=16.0)", 16.0), ("t-J AN (Dg=21.5)", 21.5)]:
     gg_b = btk_3K(Vs, Dg, Gam=1.5)
     Gab = 0.30 * ga_b + 0.55 * gb_b + 0.15 * gg_b
     Gc = 0.15 * ga_b + 0.25 * gb_b + 0.60 * gg_b

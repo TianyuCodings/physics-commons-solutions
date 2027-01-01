@@ -4,11 +4,31 @@ Standalone verification script for Physics Commons PC-002832 (PC-2832):
   Observational bounds on Hu-Sawicki chameleon f(R) gravity with curvature exponent b > 1
   over 1 <= b <= 10 on a common Planck 2018 flat-LCDM background and common 95% CL convention.
 
+Revision addressing Issue #12781 reviewer points:
+  1. Removes the false "zero extrapolation" claim for Probe 6 (galaxy morphology): explicitly
+     reports the DF20 b=19 calibration range (lam_C,b=1 in [0.759, 2.530] Mpc) vs the 95% CL
+     evaluation range ([0.558, 0.745] Mpc on Planck 2018; [0.535, 0.715] Mpc on DF20 cosmo),
+     validates sub-Mpc scaling against DF20's b=19 1-sigma crossing, b=3 bound, and the analytic
+     environmental-screening budget, and propagates a dedicated wavelength-extrapolation band
+     (gamma_w in [0.620, 1.193]).
+  2. Reconciles Probe 6's 95% CL conversion with Desmond & Ferreira (2020, arXiv:2009.08743):
+     adopts DF20's published b=1 2-sigma bound (2.80e-8 on DF20 Eq. 12 cosmology) directly as the
+     anchor (never tighter than DF20's 2-sigma line), with transparent transfer to Planck 2018 +
+     z_med=0.03 (3.09e-8 at b=1 -> 6.02e-8 at b=10).
+  3. Uses the SPT+DES+HST FORGE-calibrated baseline (4.79e-6, log10|f_R0| < -5.32, Vogt et al.
+     arXiv:2409.13556) as the primary SPT anchor instead of the uncalibrated semi-analytic 3.47e-6,
+     updates all Best-LSS values, reach ratios, environmental bands, and internal crossovers, and
+     explicitly distinguishes direct b-resolved likelihood fits (Probes 1A, 1B, 4, 5) from
+     model-based b>1 rescalings (Probes 2, 3) and wavelength-extrapolated estimates (Probe 6).
+
 Dependencies: Python 3 standard library, numpy, scipy ONLY (no network, no numba, no external files).
 """
 
+import os
+for _env_var in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS"):
+    os.environ.setdefault(_env_var, "1")
+
 import math
-import sys
 import time
 import numpy as np
 from numpy.polynomial import chebyshev as cheb
@@ -453,7 +473,7 @@ def solve_spherical_chameleon_hs(r_kpc, rho_Msun_kpc3, fR0_abs, b, z=0.0, delta_
     return r_half[1:N], y, a5_over_aN, fR_bg_abs, lam_C_kpc, res_rel
 
 # =============================================================================
-# 4. PROBE 1A: CONSENSUS RSD f*sigma_8(z) (16 POINTS) + PLANCK 2018
+# 4. PROBE 1A: CONSENSUS RSD f*sigma_8(z) (16 POINTS) + PLANCK 2018 [DIRECT LIKELIHOOD]
 #    Sources: Alam+21 (2007.08991 Table 3) & Sagredo+18 Gold-2018 (1806.10822)
 # =============================================================================
 RSD_DATA = [
@@ -563,7 +583,7 @@ def run_probe_1A_rsd(f_bg_map):
     return chi2_gr, res_primary, res_nuis
 
 # =============================================================================
-# 5. PROBE 1B: DESI DR1 SHAPEFIT+BAO (6 BINS, EXACT 4x4 COV, 2411.12021 APP. A)
+# 5. PROBE 1B: DESI DR1 SHAPEFIT+BAO (6 BINS, 4x4 COV, 2411.12021) [DIRECT LIKELIHOOD]
 # =============================================================================
 DESI_SF_BAO = [
     ("BGS",  0.295, [7.920703, 3.014389, 0.396326, -0.049030],
@@ -631,7 +651,6 @@ def run_probe_1B_desi(f_bg_map):
         return vec
 
     v_gr = bg_vec(OM0, H_VAL, SIG8_GR0)
-    # Cross-check GR fs8 vs DESI DR1 fiducial Table
     gr_max_rel_diff = max(abs(v_gr[4 * i + 2] - d[4]) / d[4] for i, d in enumerate(DESI_SF_BAO))
     assert gr_max_rel_diff < 0.005, f"GR DESI fid mismatch {gr_max_rel_diff}"
 
@@ -685,7 +704,8 @@ def run_probe_1B_desi(f_bg_map):
     return chi2_gr, gr_max_rel_diff, res_fs8, res_m
 
 # =============================================================================
-# 6. PROBE 2: GALAXY CLUSTER ABUNDANCES (LOMBRISER CHAMELEON SPHERICAL COLLAPSE HMF)
+# 6. PROBE 2: GALAXY CLUSTER ABUNDANCES [MODEL-BASED b > 1 RESCALINGS OF b = 1 ANCHORS]
+#    Primary SPT anchor: FORGE-calibrated 4.79e-6 (log10|f_R0| < -5.32, arXiv:2409.13556)
 # =============================================================================
 _ENV_CACHE = {}
 def get_env_grid(z_coll, delta_env_lin, Om0=OM0, n_steps=38):
@@ -813,7 +833,6 @@ def fast_delta_c_chameleon(M_arr, z_coll, fR0_abs, b, delta_env_lin=0.4, Om0=OM0
     return 0.5 * (lo + hi)
 
 def run_probe_2_clusters(f_bg_map):
-    # Verify GR delta_c benchmark
     dc_gr0 = float(fast_delta_c_chameleon([3e14], 0.0, 0.0, 1.0)[0])
     assert abs(dc_gr0 - 1.6761) < 0.002, f"GR delta_c mismatch {dc_gr0}"
 
@@ -834,9 +853,11 @@ def run_probe_2_clusters(f_bg_map):
         nu_f = A * math.sqrt(2.0 * q / np.pi) * nu * (1.0 + (q * (nu ** 2)) ** (-p)) * np.exp(-0.5 * q * (nu ** 2))
         return (rho_m0 / M_grid) * nu_f * dln_nu
 
+    # Primary SPT anchor is FORGE-calibrated 4.79e-6 (log10|f_R0| < -5.32, arXiv:2409.13556 Eq. 29).
+    # Uncalibrated semi-analytic SPT_semi (3.47e-6, Eq. 30) is retained only as a Table 2 sensitivity check.
     surveys = [
-        ("SPT_semi",   [(0.35, 0.25), (0.55, 0.35), (0.80, 0.25), (1.15, 0.15)], 2.0e14, 3.47e-6),
         ("SPT_FORGE",  [(0.35, 0.25), (0.55, 0.35), (0.80, 0.25), (1.15, 0.15)], 2.0e14, 4.79e-6),
+        ("SPT_semi",   [(0.35, 0.25), (0.55, 0.35), (0.80, 0.25), (1.15, 0.15)], 2.0e14, 3.47e-6),
         ("eROSITA",    [(0.15, 0.30), (0.30, 0.40), (0.50, 0.20), (0.70, 0.10)], 1.2e14, 4.90e-5),
         ("ROSAT_MACS", [(0.07, 0.45), (0.20, 0.35), (0.40, 0.20)],               4.0e14, 1.62e-5),
     ]
@@ -869,8 +890,8 @@ def run_probe_2_clusters(f_bg_map):
             return tot
 
         exc_t = excess(fR0_b1, 1.0, 0.4)
-        exc_0 = excess(fR0_b1, 1.0, 0.0) if key == "SPT_semi" else None
-        exc_8 = excess(fR0_b1, 1.0, 0.8) if key == "SPT_semi" else None
+        exc_0 = excess(fR0_b1, 1.0, 0.0) if key == "SPT_FORGE" else None
+        exc_8 = excess(fR0_b1, 1.0, 0.8) if key == "SPT_FORGE" else None
         res_s = {}
         eb_s = {}
         prev = fR0_b1
@@ -878,13 +899,13 @@ def run_probe_2_clusters(f_bg_map):
             hi = f_bg_map[b]
             if b == 1.0:
                 res_s[b] = fR0_b1
-                if key == "SPT_semi":
+                if key == "SPT_FORGE":
                     eb_s[b] = (fR0_b1, fR0_b1)
                 continue
             v_hi = excess(hi, b, 0.4)
             if not np.isfinite(v_hi) or v_hi < exc_t:
-                res_s[b] = np.nan  # exceeds near-LCDM background ceiling f_bg(b)
-                if key == "SPT_semi":
+                res_s[b] = np.nan
+                if key == "SPT_FORGE":
                     eb_s[b] = (np.nan, np.nan)
                 continue
             lo_b = max(0.8 * prev, 0.5 * fR0_b1)
@@ -894,7 +915,7 @@ def run_probe_2_clusters(f_bg_map):
             f_sol = math.exp(brentq(lambda lf: excess(math.exp(lf), b, 0.4) - exc_t, math.log(lo_b), math.log(hi_b), xtol=3e-3))
             res_s[b] = f_sol
             prev = f_sol
-            if key == "SPT_semi" and b in (2.0, 3.0, 4.0, 6.0, 8.0, 10.0):
+            if key == "SPT_FORGE" and b in (2.0, 3.0, 4.0, 6.0, 8.0, 10.0):
                 f0 = math.exp(brentq(lambda lf: excess(math.exp(lf), b, 0.0) - exc_0, math.log(0.2 * f_sol), math.log(min(hi, 2.0 * f_sol)), xtol=5e-3))
                 v8 = excess(hi, b, 0.8)
                 f8 = math.exp(brentq(lambda lf: excess(math.exp(lf), b, 0.8) - exc_8, math.log(0.8 * f_sol), math.log(hi), xtol=5e-3)) if np.isfinite(v8) and v8 >= exc_8 else np.nan
@@ -905,7 +926,7 @@ def run_probe_2_clusters(f_bg_map):
     return dc_gr0, out, env_bands
 
 # =============================================================================
-# 7. PROBE 3: CLUSTER HYDROSTATIC VS WEAK-LENSING PROFILES (EXACT 1D BVP)
+# 7. PROBE 3: CLUSTER HYDROSTATIC VS WEAK-LENSING PROFILES [MODEL-BASED b > 1 RESCALINGS]
 #    Sources: Coma (Terukina+14 1312.5083) & XMM+CFHTLenS (Wilcox+15 1504.03937, corrected!)
 # =============================================================================
 def nfw_rs_rhos(M_Msun, c, z, delta_crit=200.0):
@@ -953,7 +974,6 @@ def run_probe_3_profiles():
                 f_sol = math.exp(brentq(lambda lf: mean_a5(math.exp(lf), b, 0.0)[0] - tgt, math.log(0.5 * f_an), math.log(2.0 * f_an), xtol=1e-4))
             _, rr = mean_a5(f_sol, b, 0.0)
             max_res = max(max_res, rr)
-            # Filament overdensity nuisance delta_env = +1.0
             f_e1 = math.exp(brentq(lambda lf: mean_a5(math.exp(lf), b, 1.0)[0] - tgt, math.log(0.9 * f_sol), math.log(30.0 * f_sol), xtol=1e-3))
             res_d[b] = (f_sol, f_an, f_e1)
         out[name] = res_d
@@ -961,7 +981,7 @@ def run_probe_3_profiles():
     return out, max_res
 
 # =============================================================================
-# 8. PROBE 4: CEPHEID VS TRGB DISTANCES (Jain+13 arXiv:1204.6044 Tables 1-3, 5)
+# 8. PROBE 4: CEPHEID VS TRGB DISTANCES (Jain+13 1204.6044) [DIRECT LIKELIHOOD]
 # =============================================================================
 CEPHEID_UNSCR_13 = [
     ("DDO 069",   0.78, 2.0e-8, [(0.78, 1.3), (1.35, 1.5)]),
@@ -1043,7 +1063,7 @@ def run_probe_4_cepheids():
     return out
 
 # =============================================================================
-# 9. PROBE 5: DWARF GALAXY ROTATION CURVES (Vikram+14 arXiv:1407.6044 Tables 1-4)
+# 9. PROBE 5: DWARF GALAXY ROTATION CURVES (Vikram+14 1407.6044) [DIRECT LIKELIHOOD + 1D BVP]
 # =============================================================================
 VIKRAM_DATA = [
     ("ESO 4880490",  37.5, "cSIS", 2.0, 4.0e7, 0.0,    0.0,    0.0,    55.34,   0.79, 6.04, 6.34,  5.85),
@@ -1076,7 +1096,6 @@ def run_probe_5_dwarfs():
         if lam_C <= 3.0: return p2 + (p3 - p2) * (lam_C - 2.0)
         return min(p3 * ((lam_C / 3.0) ** 1.5), 5e-6)
 
-    # Precompute isolated 1D BVP curve per halo (high density 45-pt grid) AND refine exact b-BVP at root!
     f_tab = np.geomspace(5e-8, 2e-5, 40)
     a5_interp = []
     max_res = 0.0
@@ -1093,10 +1112,8 @@ def run_probe_5_dwarfs():
     m5 = np.array([True, True, True, True, False, True])
 
     def chi2_exact_or_fast(f_val, b_val, denv=0.0, mask=None, exact_b=False):
-        if f_val <= 0.0:
-            preds = np.zeros(len(halos))
-        else:
-            preds = np.zeros(len(halos))
+        preds = np.zeros(len(halos))
+        if f_val > 0.0:
             for i, (_, z_g, r0, rho, p123, vstar, _, _) in enumerate(halos):
                 fR_bg = f_val * (bg_curvature_ratio(z=z_g, delta_env=denv) ** (-(b_val + 1.0)))
                 lam_C = lambda_C0_Mpc(fR_bg, b_val)
@@ -1119,7 +1136,6 @@ def run_probe_5_dwarfs():
         c_fid = np.array([chi2_exact_or_fast(f, b, 0.0) for f in f_grid])
         c_min = float(np.min(c_fid))
         p2s_f, p1s_f, _, _ = extract_limits(f_grid, c_fid)
-        # Refine exact b-dependent 1D BVP crossing at Delta chi2 = 3.8415 directly!
         p2s_ex = math.exp(brentq(
             lambda lf: chi2_exact_or_fast(math.exp(lf), b, 0.0, exact_b=True) - (c_min + 3.841459),
             math.log(0.7 * p2s_f), math.log(1.4 * p2s_f), xtol=1e-3
@@ -1136,8 +1152,13 @@ def run_probe_5_dwarfs():
 
 # =============================================================================
 # 10. PROBE 6: GALAXY MORPHOLOGY (Desmond & Ferreira 2020, arXiv:2009.08743)
-#     Exact digitized Fig. 5 (Constraint_8, b=1) & Fig. 7 (Constraint_9, b=19)
-#     + Empirical MCMC posterior ratio q95/q68 = 2.332 from Fig. 6 (Corner_0)
+#     [WAVELENGTH-EXTRAPOLATED, MODEL-CALIBRATED ESTIMATES FOR b > 1]
+#     - Primary b=1 2-sigma anchor: DF20 published 2.80e-8 (Sec. IV line 540) on DF20 Eq. 12 cosmo,
+#       transferred onto Planck 2018 + z_med=0.03 (3.09e-8 at b=1 -> 6.02e-8 at b=10).
+#     - Explicitly audits downward wavelength extrapolation from b=19 calibration stars
+#       (lam_C,b=1 in [0.759, 2.530] Mpc) into the 95% CL evaluation window ([0.558, 0.745] Mpc),
+#       cross-checked against DF20's b=19 1-sigma crossing, b=3 remark (<1e-7), and analytic
+#       environmental-screening budget, with dedicated extrapolation band gamma_w in [0.620, 1.193].
 # =============================================================================
 DF20_LAM8 = np.array([0.3, 0.4, 0.8, 1.2, 1.6, 2.0, 2.4, 2.8, 3.2, 3.6, 4.0, 4.4, 4.8, 5.2, 5.6, 6.0, 6.4, 6.8, 7.2, 7.6, 8.0])
 DF20_COMB8 = np.array([
@@ -1161,60 +1182,140 @@ DF20_W9_LOW = np.array([9.2718e-2, 7.0191e-3, 3.7780e-3, 2.3741e-3])
 DF20_O9_LOW = np.array([2.9454e+0, 3.0393e-1, 9.2718e-2, 7.9417e-2])
 
 def run_probe_6_morphology():
-    LAM0_DF = 0.32  # DF20 Eq. 16 cosmology constant [Mpc at |fR0|=1e-8, b=1]
-    Q95_MCMC = 2.332  # Empirical 95.0%/68.3% quantile ratio measured directly from DF20 Fig. 6 (Corner_0)
+    LAM0_DF = 0.32  # DF20 Eq. (12)-(13) cosmology constant [Mpc at |fR0|=1e-8, b=1]
+    DF20_2SIG_PUB = 2.80e-8  # DF20 Sec. IV exact published 2-sigma bound on DF20 Eq. 12 cosmology
+
     f_c8 = interp1d(np.log10(DF20_LAM8), np.log10(DF20_COMB8), kind="linear", fill_value="extrapolate")
     f_w8 = interp1d(np.log10(DF20_LAM8), np.log10(DF20_WARP8), kind="linear", fill_value="extrapolate")
     f_o8 = interp1d(np.log10(DF20_LAM8), np.log10(DF20_OFF8),  kind="linear", fill_value="extrapolate")
 
-    # Verify b=1 DF20 text benchmark (1sigma = 1.4e-8)
+    # 1. Verify DF20 b=1 1-sigma benchmark (published 1.4e-8 at lam_C ~= 0.38 Mpc)
     ll_1s = brentq(lambda x: float(f_c8(x)) - math.log10(1.0 / 3.0), math.log10(0.3), math.log10(1.0))
-    f1s_df = 1e-8 * ((10.0 ** ll_1s) / LAM0_DF) ** 2
-    assert abs(f1s_df - 1.4e-8) / 1.4e-8 < 0.06, f"DF20 b=1 1sig mismatch: {f1s_df}"
+    f1s_df_loglog = 1e-8 * ((10.0 ** ll_1s) / LAM0_DF) ** 2
+    assert abs(f1s_df_loglog - 1.4e-8) / 1.4e-8 < 0.06, f"DF20 b=1 1sig mismatch: {f1s_df_loglog}"
+    # Linear-x linear-y check on [0.3, 0.4] reproduces 1.43e-8 (lam = 0.383 Mpc)
+    lam_1s_lin = 0.3 + 0.1 * (DF20_COMB8[0] - 1.0 / 3.0) / (DF20_COMB8[0] - DF20_COMB8[1])
+    f1s_df_lin = 1e-8 * (lam_1s_lin / LAM0_DF) ** 2
 
-    # Extract exact scaling exponent gamma_w, gamma_o between b=1 (rho_lam=1) and b=19 (rho_lam=10) at fixed |f_R,bg|
-    lam1_same = DF20_LAM9 / math.sqrt(10.0)
-    gw_pts = np.log(DF20_W9_LOW / (10.0 ** f_w8(np.log10(lam1_same)))) / math.log(10.0)
-    go_pts = np.log(DF20_O9_LOW / (10.0 ** f_o8(np.log10(lam1_same)))) / math.log(10.0)
-    gw_mean, gw_lo, go_mean = float(np.mean(gw_pts)), float(np.min(gw_pts)), float(np.mean(go_pts))
+    # 2. Extract scaling exponents gamma_w, gamma_o from the four b=19 star points
+    #    Corresponding b=1 equivalent wavelengths: lam1_same = [0.759, 1.391, 2.024, 2.530] Mpc
+    lam1_calib = DF20_LAM9 / math.sqrt(10.0)
+    gw_pts = np.log(DF20_W9_LOW / (10.0 ** f_w8(np.log10(lam1_calib)))) / math.log(10.0)
+    go_pts = np.log(DF20_O9_LOW / (10.0 ** f_o8(np.log10(lam1_calib)))) / math.log(10.0)
+    gw_mean = float(np.mean(gw_pts))
+    gw_lo = float(np.min(gw_pts))
+    gw_hi_stars = float(np.max(gw_pts))
+    go_mean = float(np.mean(go_pts))
 
-    def sigma_1s(f_val, b_val, z_eff=0.03, denv=0.0, gw=gw_mean, beta_fac=1.0):
+    # 3. Sub-Mpc validation against DF20 Fig. 7 & Sec. IV (b=19 1-sigma crossing):
+    #    - DF20 Sec. IV text: lam_C <= 2.0 Mpc at dG/G = 1/3 => lam1 = 0.6325 Mpc, fR0 = 3.91e-8
+    #    - DF20 Fig. 7 piecewise-linear log-y segment crosses 1/3 at lam_C = 2.212 Mpc => lam1 = 0.6995 Mpc
+    gw_sub_text = math.log((1.0 / 3.0) / (10.0 ** float(f_w8(math.log10(2.0 / math.sqrt(10.0)))))) / math.log(10.0)
+    gw_sub_plot = math.log((1.0 / 3.0) / (10.0 ** float(f_w8(math.log10(2.212 / math.sqrt(10.0)))))) / math.log(10.0)
+
+    # 4. Anchor 2-sigma threshold directly to DF20's published b=1 2-sigma bound (2.80e-8 on DF20 cosmo)
+    lam_2s_df = LAM0_DF * math.sqrt(DF20_2SIG_PUB / 1e-8)  # 0.53546 Mpc
+    sw_2s_df = 10.0 ** float(f_w8(math.log10(lam_2s_df)))
+    so_2s_df = 10.0 ** float(f_o8(math.log10(lam_2s_df)))
+    sig_2s_anchor = 1.0 / math.sqrt(1.0 / (sw_2s_df ** 2) + 1.0 / (so_2s_df ** 2))
+
+    # Legacy diagnostic: constant q95/q68=2.332 with log-log interp gives 2.01e-8 on DF20 cosmo (too tight!)
+    ll_legacy = brentq(lambda x: float(f_c8(x)) - math.log10(1.0 / (3.0 * 2.332)), math.log10(0.3), math.log10(1.0))
+    f2s_legacy_df = 1e-8 * ((10.0 ** ll_legacy) / LAM0_DF) ** 2
+
+    def sigma_1s(f_val, b_val, z_eff=0.03, denv=0.0, gw=gw_mean, beta_fac=1.0, planck=True):
         fR_bg = f_val * (bg_curvature_ratio(z=z_eff, delta_env=denv) ** (-(b_val + 1.0)))
-        lam_pl = lambda_C0_Mpc(fR_bg, b_val)
         lam_df1 = LAM0_DF * math.sqrt(fR_bg / 1e-8)
-        rho_lam = (lam_pl / lam_df1) ** 2  # strictly in [1.27, 6.97] subset [1, 10] for b in [1, 10]!
+        if planck:
+            lam_c = lambda_C0_Mpc(fR_bg, b_val)
+        else:
+            lam_c = LAM0_DF * math.sqrt((b_val + 1.0) / 2.0) * math.sqrt(fR_bg / 1e-8)
+        rho_lam = (lam_c / lam_df1) ** 2
         sw = (10.0 ** float(f_w8(math.log10(lam_df1)))) * (rho_lam ** gw) * beta_fac
         so = (10.0 ** float(f_o8(math.log10(lam_df1)))) * (rho_lam ** go_mean) * beta_fac
         return 1.0 / math.sqrt(1.0 / (sw ** 2) + 1.0 / (so ** 2))
 
+    def solve_f(b_val, sig_tgt, z_eff=0.03, denv=0.0, gw=gw_mean, beta_fac=1.0, planck=True):
+        return math.exp(brentq(
+            lambda lf: math.log(sigma_1s(math.exp(lf), b_val, z_eff, denv, gw, beta_fac, planck)) - math.log(sig_tgt),
+            math.log(5e-9), math.log(5e-6), xtol=1e-5
+        ))
+
+    # Verify exact recovery of DF20 published 2.80e-8 at b=1 on DF20 cosmo (z=0, denv=0)
+    f2s_df_b1 = solve_f(1.0, sig_2s_anchor, z_eff=0.0, planck=False)
+    assert abs(f2s_df_b1 - DF20_2SIG_PUB) / DF20_2SIG_PUB < 1e-5, f"Anchor recovery failed: {f2s_df_b1}"
+
+    # Pure Planck lambda_C0 shift at b=1, z=0 (before adding z_med=0.03)
+    f2s_pl_z0_b1 = solve_f(1.0, sig_2s_anchor, z_eff=0.0, planck=True)
+
+    # Check b=3 1-sigma predictions against DF20's published "< 1e-7" statement
+    f1s_b3_df = solve_f(3.0, 1.0 / 3.0, z_eff=0.0, planck=False)
+    f1s_b3_pl = solve_f(3.0, 1.0 / 3.0, z_eff=0.03, planck=True)
+    f1s_b3_pl_hi = solve_f(3.0, 1.0 / 3.0, z_eff=0.03, gw=gw_sub_plot, planck=True)
+    assert f1s_b3_pl_hi < 1e-7, f"b=3 1sig exceeds DF20 < 1e-7: {f1s_b3_pl_hi}"
+
+    # Analytic homogeneous-sphere screening budget cross-check:
+    # Phi_hom(lam_C0)/chi = (1 + delta_loc) * Om0 / [2*(4 - 3*Om0)] * (b + 1)
+    alpha_hom = OM0 / (2.0 * (4.0 - 3.0 * OM0))
+    rz_10_over_1 = bg_curvature_ratio(z=0.03) ** 9.0
+    budget_ratio_c05 = ((1.0 - 0.5 * alpha_hom * 2.0) / (1.0 - 0.5 * alpha_hom * 11.0)) * rz_10_over_1
+    budget_ratio_c09 = ((1.0 - 0.9 * alpha_hom * 2.0) / (1.0 - 0.9 * alpha_hom * 11.0)) * rz_10_over_1
+
     out = {}
+    lam_eval_pl = {}
+    lam_eval_df = {}
     for b in B_GRID:
-        def solve_f(sig_tgt, z_eff=0.03, denv=0.0, gw=gw_mean, beta_fac=1.0):
-            return math.exp(brentq(
-                lambda lf: math.log(sigma_1s(math.exp(lf), b, z_eff, denv, gw, beta_fac)) - math.log(sig_tgt),
-                math.log(5e-9), math.log(5e-6), xtol=1e-4
-            ))
-        f_95_mcmc = solve_f(1.0 / (3.0 * Q95_MCMC))
-        f_95_hg   = solve_f(1.0 / (3.0 * 1.95996))
-        f_95_1s   = solve_f(1.0 / (3.0 * 1.64485))
-        f_68      = solve_f(1.0 / 3.0)
-        f_void    = solve_f(1.0 / (3.0 * Q95_MCMC), denv=-0.5)
-        f_fil     = solve_f(1.0 / (3.0 * Q95_MCMC), denv=+1.0)
-        f_sys_lo  = solve_f(1.0 / (3.0 * Q95_MCMC), z_eff=0.01, denv=-0.5, gw=gw_lo, beta_fac=0.5)
-        f_sys_hi  = solve_f(1.0 / (3.0 * Q95_MCMC), z_eff=0.05, denv=+1.0, gw=1.0,   beta_fac=2.0)
-        out[b] = (f_95_mcmc, f_95_hg, f_95_1s, f_68, f_void, f_fil, f_sys_lo, f_sys_hi)
-    return f1s_df, gw_mean, gw_lo, float(np.max(gw_pts)), out
+        f_2s_pl   = solve_f(b, sig_2s_anchor, z_eff=0.03, denv=0.0,  gw=gw_mean,     beta_fac=1.0, planck=True)
+        f_2s_df   = solve_f(b, sig_2s_anchor, z_eff=0.0,  denv=0.0,  gw=gw_mean,     beta_fac=1.0, planck=False)
+        f_1s_pl   = solve_f(b, 1.0 / 3.0,     z_eff=0.03, denv=0.0,  gw=gw_mean,     beta_fac=1.0, planck=True)
+        f_1s_df   = solve_f(b, 1.0 / 3.0,     z_eff=0.0,  denv=0.0,  gw=gw_mean,     beta_fac=1.0, planck=False)
+        f_gw_lo   = solve_f(b, sig_2s_anchor, z_eff=0.03, denv=0.0,  gw=gw_lo,       beta_fac=1.0, planck=True)
+        f_gw_hi   = solve_f(b, sig_2s_anchor, z_eff=0.03, denv=0.0,  gw=gw_sub_plot, beta_fac=1.0, planck=True)
+        f_void    = solve_f(b, sig_2s_anchor, z_eff=0.03, denv=-0.5, gw=gw_mean,     beta_fac=1.0, planck=True)
+        f_fil     = solve_f(b, sig_2s_anchor, z_eff=0.03, denv=+1.0, gw=gw_mean,     beta_fac=1.0, planck=True)
+        f_sys_lo  = solve_f(b, sig_2s_anchor, z_eff=0.01, denv=-0.5, gw=gw_lo,       beta_fac=0.5, planck=True)
+        f_sys_hi  = solve_f(b, sig_2s_anchor, z_eff=0.05, denv=+1.0, gw=gw_sub_plot, beta_fac=2.0, planck=True)
+        out[b] = (f_2s_pl, f_2s_df, f_1s_pl, f_1s_df, f_gw_lo, f_gw_hi, f_void, f_fil, f_sys_lo, f_sys_hi)
+
+        fR_bg_pl = f_2s_pl * (bg_curvature_ratio(z=0.03, delta_env=0.0) ** (-(b + 1.0)))
+        lam_eval_pl[b] = LAM0_DF * math.sqrt(fR_bg_pl / 1e-8)
+        lam_eval_df[b] = LAM0_DF * math.sqrt(f_2s_df / 1e-8)
+
+    # Confirm downward wavelength extrapolation explicitly (evaluation wavelengths < lowest b=19 calibration star)
+    assert max(lam_eval_pl.values()) < float(lam1_calib[0]), "Expected sub-0.759 Mpc evaluation window!"
+
+    meta = {
+        "f1s_df_loglog": f1s_df_loglog,
+        "f1s_df_lin": f1s_df_lin,
+        "f2s_df_b1": f2s_df_b1,
+        "f2s_pl_z0_b1": f2s_pl_z0_b1,
+        "f2s_legacy_df": f2s_legacy_df,
+        "lam1_calib": lam1_calib,
+        "lam_eval_pl_range": (min(lam_eval_pl.values()), max(lam_eval_pl.values())),
+        "lam_eval_df_range": (min(lam_eval_df.values()), max(lam_eval_df.values())),
+        "gw_mean": gw_mean,
+        "gw_lo": gw_lo,
+        "gw_hi_stars": gw_hi_stars,
+        "gw_sub_text": gw_sub_text,
+        "gw_sub_plot": gw_sub_plot,
+        "f1s_b3_df": f1s_b3_df,
+        "f1s_b3_pl": f1s_b3_pl,
+        "f1s_b3_pl_hi": f1s_b3_pl_hi,
+        "alpha_hom": alpha_hom,
+        "budget_ratio_range": (budget_ratio_c05, budget_ratio_c09),
+    }
+    return meta, out
 
 # =============================================================================
 # 11. MAIN EXECUTION & COMPREHENSIVE VERIFICATION SUITE
 # =============================================================================
 def main():
     t0 = time.time()
-    print("=" * 100)
-    print("PC-002832 VERIFICATION SUITE: b-Resolved Hu-Sawicki f(R) Observational Bounds (1 <= b <= 10)")
+    print("=" * 124)
+    print("PC-002832 VERIFICATION SUITE (REVISED): b-Resolved Hu-Sawicki f(R) Bounds (1 <= b <= 10)")
     print("Common background: Flat Planck 2018 LCDM (Om0=0.3153, h=0.6736, sig8=0.8111)")
-    print("Primary common confidence convention: 95% CL (Delta chi2 = 3.8415 / 1.96sig; DF20 MCMC q95/q68=2.332)")
-    print("=" * 100)
+    print("Primary confidence convention: 95% CL (Delta chi2 = 3.8415; SPT-FORGE 95% credible 4.79e-6; DF20 2-sigma 2.80e-8)")
+    print("=" * 124)
 
     # 1. Exact Hu-Sawicki dictionary & nonlinear background attractor check
     print("\n[1] Exact Hu-Sawicki Dictionary & Nonlinear Modified-Friedmann Background Check (z in [0, 3]):")
@@ -1233,106 +1334,123 @@ def main():
     print(f"\n[2] Exact 1D Spherical BVP Stellar Screening b-Invariance Check (6 M_sun Cepheid, |f_R,bg|=4e-7):")
     print(f"  dG/G(pulsation zone) = {dg_star:.4f} across b in {{1, 3, 6, 10}}, max spread = {spread_star:.4f}% [PASS]")
 
-    # 3. Run all 6 observational probes
+    # 3. Run all 6 observational probe families
     t1 = time.time()
     chi2_rsd_gr, p1a, p1a_nuis = run_probe_1A_rsd(f_bg_map)
-    print(f"\n[3] Probe 1A (Consensus 16-pt RSD + Planck 2018): GR chi2={chi2_rsd_gr:.2f} (dt={time.time()-t1:.1f}s)")
+    print(f"\n[3] Probe 1A (Consensus 16-pt RSD + Planck 2018, direct likelihood): GR chi2={chi2_rsd_gr:.2f} (dt={time.time()-t1:.1f}s)")
 
     t1 = time.time()
     chi2_desi_gr, desi_fid_err, p1b_fs8, p1b_m = run_probe_1B_desi(f_bg_map)
-    print(f"[4] Probe 1B (DESI DR1 ShapeFit+BAO 6 bins 4x4 cov + Planck 2018): GR chi2={chi2_desi_gr:.2f}, max GR fs8 diff vs DESI fid={desi_fid_err*100:.2f}% (dt={time.time()-t1:.1f}s)")
+    print(f"[4] Probe 1B (DESI DR1 ShapeFit+BAO 6 bins 4x4 cov + Planck 2018, direct likelihood): GR chi2={chi2_desi_gr:.2f}, max GR fs8 diff={desi_fid_err*100:.2f}% (dt={time.time()-t1:.1f}s)")
 
     t1 = time.time()
     dc_gr0, p2, p2_env = run_probe_2_clusters(f_bg_map)
-    print(f"[5] Probe 2 (Cluster Abundances, Lombriser Chameleon HMF): GR dc(z=0)={dc_gr0:.5f} (dt={time.time()-t1:.1f}s)")
+    print(f"[5] Probe 2 (Cluster Abundances, model-based b>1 rescalings via Lombriser HMF): GR dc(z=0)={dc_gr0:.5f}, primary SPT-FORGE b=1=4.79e-6 (dt={time.time()-t1:.1f}s)")
 
     t1 = time.time()
     p3, p3_res = run_probe_3_profiles()
-    print(f"[6] Probe 3 (Cluster Hydrostatic vs WL Profiles, exact 1D BVP): max BVP res={p3_res:.1e} (dt={time.time()-t1:.1f}s)")
-    # Verify Wilcox+15 b=3 1/n typo correction!
+    print(f"[6] Probe 3 (Cluster Hydrostatic vs WL Profiles, model-based b>1 rescalings via 1D BVP): max BVP res={p3_res:.1e} (dt={time.time()-t1:.1f}s)")
     xmm_b3 = p3["XMM"][3.0][0]
     assert 7.5e-5 < xmm_b3 < 8.5e-5, f"XMM b=3 unexpected: {xmm_b3}"
     print(f"    -> Wilcox+15 (1504.03937 Eq. 11) b=3 correction verified: {xmm_b3:.3e} vs published 2.0e-4 (2.5x tighter without spurious 1/n!)")
 
     t1 = time.time()
     p4 = run_probe_4_cepheids()
-    print(f"[7] Probe 4 (Cepheid vs TRGB Distances, Jain+13 13 unscr + 12 scr): b=1={p4[1.0][0]:.3e} [pub ~5e-7] (dt={time.time()-t1:.1f}s)")
+    print(f"[7] Probe 4 (Cepheid vs TRGB Distances, Jain+13 direct likelihood): b=1={p4[1.0][0]:.3e} [pub ~5e-7] (dt={time.time()-t1:.1f}s)")
 
     t1 = time.time()
     p5, p5_res = run_probe_5_dwarfs()
-    print(f"[8] Probe 5 (Dwarf Gas-vs-Star Rotation Curves, Vikram+14 6 dwarfs, exact 1D BVP): max res={p5_res:.1e} (dt={time.time()-t1:.1f}s)")
+    print(f"[8] Probe 5 (Dwarf Gas-vs-Star Rotation Curves, Vikram+14 direct likelihood + 1D BVP): max res={p5_res:.1e} (dt={time.time()-t1:.1f}s)")
 
     t1 = time.time()
-    f1s_df, gw_m, gw_lo, gw_hi, p6 = run_probe_6_morphology()
-    print(f"[9] Probe 6 (Galaxy Morphology, Desmond & Ferreira 2020): DF20 b=1 1sig={f1s_df:.2e} [pub 1.4e-8], gamma_w={gw_m:.3f} [{gw_lo:.3f}, {gw_hi:.3f}] (dt={time.time()-t1:.1f}s)")
+    p6_meta, p6 = run_probe_6_morphology()
+    print(f"[9] Probe 6 (Galaxy Morphology, Desmond & Ferreira 2020, wavelength-extrapolated b>1 estimate) (dt={time.time()-t1:.1f}s):")
+    print(f"    -> DF20 b=1 1-sigma check: log-log={p6_meta['f1s_df_loglog']:.2e}, linear={p6_meta['f1s_df_lin']:.2e} [pub 1.4e-8]")
+    print(f"    -> DF20 b=1 2-sigma anchor: exact DF20={p6_meta['f2s_df_b1']:.2e} [pub 2.8e-8; legacy q95=2.332 log-log gave {p6_meta['f2s_legacy_df']:.2e}]")
+    print(f"    -> Planck 2018 transfer at b=1: z=0 -> {p6_meta['f2s_pl_z0_b1']:.2e} (+{(p6_meta['f2s_pl_z0_b1']/p6_meta['f2s_df_b1']-1)*100:.1f}%), z=0.03 -> {p6[1.0][0]:.2e} (+{(p6[1.0][0]/p6_meta['f2s_df_b1']-1)*100:.1f}%)")
+    print(f"    -> Wavelength extrapolation audit: b=19 calibration stars lam_C,b=1 in [{p6_meta['lam1_calib'][0]:.3f}, {p6_meta['lam1_calib'][-1]:.3f}] Mpc")
+    print(f"       vs 95% CL evaluation window lam_C,b=1 in [{p6_meta['lam_eval_pl_range'][0]:.3f}, {p6_meta['lam_eval_pl_range'][1]:.3f}] Mpc (Planck) / [{p6_meta['lam_eval_df_range'][0]:.3f}, {p6_meta['lam_eval_df_range'][1]:.3f}] Mpc (DF20)")
+    print(f"    -> Scaling exponents: b=19 stars gamma_w={p6_meta['gw_mean']:.3f} [{p6_meta['gw_lo']:.3f}, {p6_meta['gw_hi_stars']:.3f}]; sub-Mpc b=19 text={p6_meta['gw_sub_text']:.3f}, Fig.7 plot={p6_meta['gw_sub_plot']:.3f}")
+    print(f"    -> Sub-Mpc validation: b=3 1-sigma = {p6_meta['f1s_b3_df']:.2e} (DF20) / {p6_meta['f1s_b3_pl']:.2e} (Planck) / {p6_meta['f1s_b3_pl_hi']:.2e} (gw=1.193) [all < 1e-7];")
+    print(f"       analytic screening budget alpha_hom={p6_meta['alpha_hom']:.5f} predicts f(10)/f(1) in [{p6_meta['budget_ratio_range'][0]:.2f}, {p6_meta['budget_ratio_range'][1]:.2f}] vs fid {p6[10.0][0]/p6[1.0][0]:.2f}x (gw=1.193: {p6[10.0][5]/p6[1.0][5]:.2f}x)")
 
     # =========================================================================
-    # MASTER UNIFIED TABLE: 95% CL UPPER LIMITS ON |f_R0| ACROSS 1 <= b <= 10
+    # MASTER UNIFIED TABLE 1: 95% CL UPPER LIMITS ON |f_R0| ACROSS 1 <= b <= 10
     # =========================================================================
-    print("\n" + "=" * 124)
+    print("\n" + "=" * 134)
     print("MASTER TABLE 1: b-Resolved 95% CL Upper Limits on |f_R0| (Planck 2018 LCDM, delta_env = 0 fiducial)")
-    print("-" * 124)
-    hdr = f"{'b':>4s} | {'RSD(1A)':>9s} | {'DESI(1B)':>9s} | {'SPT(2a)':>9s} | {'ROSAT(2c)':>9s} | {'Coma(3a)':>9s} | {'XMM*(3b)':>9s} || {'Ceph(4)':>9s} | {'Dwarf(5)':>9s} | {'Morph(6)':>9s} || {'BestLSS':>9s} | {'LSS/Morph':>9s}"
+    print("  [Direct likelihood: RSD(1A), DESI(1B), Ceph(4), Dwarf(5) | *Model-based b>1 rescaling: SPT-F(2a), ROSAT(2c), Coma(3a), XMM*(3b)")
+    print("   | +Wavelength-extrapolated model-calibrated b>1 estimate: Morph+(6)]")
+    print("-" * 134)
+    hdr = f"{'b':>4s} | {'RSD(1A)':>9s} | {'DESI(1B)':>9s} | {'SPT-F*(2a)':>10s} | {'ROSAT*(2c)':>10s} | {'Coma*(3a)':>9s} | {'XMM*(3b)':>9s} || {'Ceph(4)':>9s} | {'Dwarf(5)':>9s} | {'Morph+(6)':>9s} || {'BestLSS':>9s} | {'LSS/Mrp+':>9s} | {'LSS/Ceph':>8s}"
     print(hdr)
-    print("-" * 124)
+    print("-" * 134)
 
     def fmt(v):
         return f"{v:9.2e}" if np.isfinite(v) else "  > f_bg "
 
     best_lss_arr = []
     morph_arr = []
+    ceph_arr = []
+    best_lss_winners = {}
     for b in B_GRID:
         v_rsd   = p1a[b][0]
         v_desi  = p1b_fs8[b][0]
-        v_spt   = p2["SPT_semi"][1][b]
+        v_spt   = p2["SPT_FORGE"][1][b]
         v_rosat = p2["ROSAT_MACS"][1][b]
         v_coma  = p3["Coma"][b][0]
         v_xmm   = p3["XMM"][b][0]
         v_ceph  = p4[b][0]
         v_dwarf = p5[b][0]
         v_morph = p6[b][0]
-        best_lss = min(v for v in (v_rsd, v_desi, v_spt, v_rosat, v_coma, v_xmm) if np.isfinite(v))
+        lss_cands = [("RSD", v_rsd), ("DESI", v_desi), ("SPT-F", v_spt), ("ROSAT", v_rosat), ("Coma", v_coma), ("XMM*", v_xmm)]
+        win, best_lss = min([(k, x) for k, x in lss_cands if np.isfinite(x)], key=lambda kv: kv[1])
+        best_lss_winners[b] = win
         ratio_lm = best_lss / v_morph
+        ratio_lc = best_lss / v_ceph
         best_lss_arr.append(best_lss)
         morph_arr.append(v_morph)
-        print(f"{b:4.1f} | {fmt(v_rsd)} | {fmt(v_desi)} | {fmt(v_spt)} | {fmt(v_rosat)} | {fmt(v_coma)} | {fmt(v_xmm)} || {fmt(v_ceph)} | {fmt(v_dwarf)} | {fmt(v_morph)} || {fmt(best_lss)} | {ratio_lm:8.1f}x")
-    print("=" * 124)
+        ceph_arr.append(v_ceph)
+        print(f"{b:4.1f} | {fmt(v_rsd)} | {fmt(v_desi)} | {fmt(v_spt):>10s} | {fmt(v_rosat):>10s} | {fmt(v_coma)} | {fmt(v_xmm)} || {fmt(v_ceph)} | {fmt(v_dwarf)} | {fmt(v_morph)} || {fmt(best_lss)} | {ratio_lm:8.1f}x | {ratio_lc:7.1f}x")
+    print("=" * 134)
 
-    # Secondary Table 2: Additional LSS surveys (SPT FORGE, eROSITA eRASS1, DESI fs8+m)
-    print("\nTABLE 2: Additional LSS Variants & Internal Probe Crossovers")
-    print("-" * 100)
-    print(f"{'b':>4s} | {'SPT-FORGE':>9s} | {'eROSITA':>9s} | {'DESI(fs8+m)':>11s} | {'RSD(lin0.1)':>11s} | {'RSD(tophat)':>11s} | {'RSD(z>0.05)':>11s} | {'f_bg(b)':>9s}")
-    print("-" * 100)
+    # Secondary Table 2: Additional LSS variants (Uncalibrated SPT-semi, eROSITA, DESI fs8+m, RSD variants, f_bg)
+    print("\nTABLE 2: Additional LSS Variants & Near-LCDM Background Ceiling |f_R0|_bg(b)")
+    print("-" * 105)
+    print(f"{'b':>4s} | {'SPT-semi*':>9s} | {'eROSITA*':>9s} | {'DESI(fs8+m)':>11s} | {'RSD(lin0.1)':>11s} | {'RSD(tophat)':>11s} | {'RSD(z>0.05)':>11s} | {'f_bg(b)':>9s}")
+    print("-" * 105)
     for b in (1.0, 2.0, 3.0, 4.0, 6.0, 8.0, 10.0):
-        print(f"{b:4.1f} | {fmt(p2['SPT_FORGE'][1][b])} | {fmt(p2['eROSITA'][1][b])} | {p1b_m[b][0]:11.2e} | {p1a_nuis[b][0]:11.2e} | {p1a_nuis[b][1]:11.2e} | {p1a_nuis[b][2]:11.2e} | {f_bg_map[b]:9.2e}")
+        print(f"{b:4.1f} | {fmt(p2['SPT_semi'][1][b])} | {fmt(p2['eROSITA'][1][b])} | {p1b_m[b][0]:11.2e} | {p1a_nuis[b][0]:11.2e} | {p1a_nuis[b][1]:11.2e} | {p1a_nuis[b][2]:11.2e} | {f_bg_map[b]:9.2e}")
 
-    # Secondary Table 3: Common Statistical Convention Comparison (Prof 95% 2s vs 1s vs Bayes lin vs Bayes log)
-    print("\nTABLE 3: Statistical Confidence-Convention & Prior Sensitivity (Profile vs Frequentist 1s vs Bayesian lin/log)")
-    print("-" * 105)
-    print(f"{'Probe':14s} {'b':>4s} | {'Prof95(2s)':>10s} | {'Prof95(1s)':>10s} | {'Bayes95(lin)':>12s} | {'Bayes95(log)':>12s}")
-    print("-" * 105)
+    # Secondary Table 3: Common Statistical Convention Comparison
+    print("\nTABLE 3: Statistical Confidence-Convention, Cosmology & Prior Sensitivity")
+    print("-" * 108)
+    print(f"{'Probe':14s} {'b':>4s} | {'Primary 95%':>11s} | {'1-sided 95%':>11s} | {'Bayes95(lin)':>12s} | {'Bayes95(log)':>12s}")
+    print("-" * 108)
     for pname, d in [("RSD(1A)", p1a), ("DESI(1B)", p1b_fs8), ("Cepheid(4)", p4)]:
         for b in (1.0, 3.0, 6.0, 10.0):
             v = d[b]
-            print(f"{pname:14s} {b:4.1f} | {fmt(v[0]):>10s} | {fmt(v[1]):>10s} | {fmt(v[2]):>12s} | {fmt(v[3]):>12s}")
+            print(f"{pname:14s} {b:4.1f} | {fmt(v[0]):>11s} | {fmt(v[1]):>11s} | {fmt(v[2]):>12s} | {fmt(v[3]):>12s}")
+    print("-" * 108)
+    print(f"{'Morph+(6)':14s} {'b':>4s} | {'Planck 2sig':>11s} | {'DF20 2sig':>11s} | {'Planck 1sig':>12s} | {'DF20 1sig':>12s}")
     for b in (1.0, 3.0, 6.0, 10.0):
         v = p6[b]
-        print(f"{'Morph(6)':14s} {b:4.1f} | {v[0]:10.2e} | {v[2]:10.2e} | {'(1.96s:'+f'{v[1]:.2e})':>12s} | {'(1sig:'+f'{v[3]:.2e})':>12s}")
+        print(f"{'Morph+(6)':14s} {b:4.1f} | {v[0]:11.2e} | {v[1]:11.2e} | {v[2]:12.2e} | {v[3]:12.2e}")
 
-    # Secondary Table 4: Nuisance & Environmental Curvature Sensitivity Bands (delta_env in [-0.5, +1.0])
-    print("\nTABLE 4: Environmental-Curvature & Astrophysical Nuisance Sensitivity Bands at b = 1, 3, 6, 10")
-    print("-" * 116)
+    # Secondary Table 4: Nuisance, Environmental Curvature & Wavelength-Extrapolation Sensitivity Bands
+    print("\nTABLE 4: Environmental-Curvature, Wavelength-Extrapolation & Astrophysical Nuisance Bands at b = 1, 3, 6, 10")
+    print("-" * 120)
     for b in (1.0, 3.0, 6.0, 10.0):
-        eb_spt = p2_env["SPT_semi"].get(b, (np.nan, np.nan))
+        eb_spt = p2_env["SPT_FORGE"].get(b, (np.nan, np.nan))
         print(f"b={b:4.1f}:")
-        print(f"  SPT(2a)   fid={p2['SPT_semi'][1][b]:.2e} | env_lin[0,0.8]=[{eb_spt[0]:.2e}, {eb_spt[1]:.2e}] | FORGE={p2['SPT_FORGE'][1][b]:.2e}")
-        print(f"  Coma(3a)  fid={p3['Coma'][b][0]:.2e} | z-scale={p3['Coma'][b][1]:.2e} | denv=+1:{p3['Coma'][b][2]:.2e}")
-        print(f"  XMM(3b)   fid={p3['XMM'][b][0]:.2e} | z-scale={p3['XMM'][b][1]:.2e} | denv=+1:{p3['XMM'][b][2]:.2e}")
-        print(f"  Ceph(4)   fid={p4[b][0]:.2e} | denv[-0.5,+1]=[{p4[b][4]:.2e}, {p4[b][5]:.2e}] | diff(U-S)={p4[b][6]:.2e} | 2xPhi_ext={p4[b][7]:.2e}")
-        print(f"  Dwarf(5)  fid={p5[b][0]:.2e} | denv[-0.5,+1]=[{p5[b][2]:.2e}, {p5[b][3]:.2e}] | no-ESO186={p5[b][4]:.2e}")
-        print(f"  Morph(6)  fid={p6[b][0]:.2e} | denv[-0.5,+1]=[{p6[b][4]:.2e}, {p6[b][5]:.2e}] | full-sys=[{p6[b][6]:.2e}, {p6[b][7]:.2e}]")
+        print(f"  SPT-F*(2a) fid={p2['SPT_FORGE'][1][b]:.2e} | env_lin[0,0.8]=[{eb_spt[0]:.2e}, {eb_spt[1]:.2e}] | SPT-semi(uncal)={p2['SPT_semi'][1][b]:.2e}")
+        print(f"  Coma*(3a)  fid={p3['Coma'][b][0]:.2e} | z-scale={p3['Coma'][b][1]:.2e} | denv=+1:{p3['Coma'][b][2]:.2e}")
+        print(f"  XMM*(3b)   fid={p3['XMM'][b][0]:.2e} | z-scale={p3['XMM'][b][1]:.2e} | denv=+1:{p3['XMM'][b][2]:.2e}")
+        print(f"  Ceph(4)    fid={p4[b][0]:.2e} | denv[-0.5,+1]=[{p4[b][4]:.2e}, {p4[b][5]:.2e}] | diff(U-S)={p4[b][6]:.2e} | 2xPhi_ext={p4[b][7]:.2e}")
+        print(f"  Dwarf(5)   fid={p5[b][0]:.2e} | denv[-0.5,+1]=[{p5[b][2]:.2e}, {p5[b][3]:.2e}] | no-ESO186={p5[b][4]:.2e}")
+        print(f"  Morph+(6)  fid={p6[b][0]:.2e} | gw[0.62,1.19]=[{p6[b][4]:.2e}, {p6[b][5]:.2e}] | denv[-0.5,+1]=[{p6[b][6]:.2e}, {p6[b][7]:.2e}] | full-sys=[{p6[b][8]:.2e}, {p6[b][9]:.2e}]")
 
-    # Compute exact internal LSS crossover exponents b_x!
+    # Compute exact internal LSS crossover exponents b_x (with SPT-FORGE as primary!)
     def find_cross(dictA, dictB, getterA=lambda x: x, getterB=lambda x: x):
         vals = [math.log(getterA(dictA[b])) - math.log(getterB(dictB[b])) for b in B_GRID]
         for i in range(len(B_GRID) - 1):
@@ -1341,40 +1459,65 @@ def main():
                 return B_GRID[i] + t * (B_GRID[i + 1] - B_GRID[i])
         return np.nan
 
-    bx_coma_spt = find_cross(p2["SPT_semi"][1], p3["Coma"], getterB=lambda v: v[0])
-    bx_xmm_spt  = find_cross(p2["SPT_semi"][1], p3["XMM"],  getterB=lambda v: v[0])
-    bx_rsd_spt  = find_cross(p2["SPT_semi"][1], p1a,        getterB=lambda v: v[0])
-    bx_rsd_desi = find_cross(p1b_fs8,           p1a,        getterA=lambda v: v[0], getterB=lambda v: v[0])
-    bx_coma_rsd = find_cross(p1a,               p3["Coma"], getterA=lambda v: v[0], getterB=lambda v: v[0])
-    print("\n[10] Internal LSS Probe Hierarchy Crossovers (b_x) & Relative Reach Evolution:")
-    print(f"  Coma(3a) overtakes SPT(2a)          at b_x = {bx_coma_spt:.2f}")
-    print(f"  XMM(3b)  overtakes SPT(2a)          at b_x = {bx_xmm_spt:.2f}")
-    print(f"  RSD(1A)  overtakes SPT(2a)          at b_x = {bx_rsd_spt:.2f}")
-    print(f"  RSD(1A)  overtakes DESI(1B)         at b_x = {bx_rsd_desi:.2f}")
-    print(f"  Coma(3a) overtakes RSD(1A)          at b_x = {bx_coma_rsd:.2f}")
-    print(f"  Best-LSS / Best-Galaxy(Morph) reach ratio: b=1: {best_lss_arr[0]/morph_arr[0]:.0f}x ({math.log10(best_lss_arr[0]/morph_arr[0]):.2f} dex) -> b=10: {best_lss_arr[-1]/morph_arr[-1]:.0f}x ({math.log10(best_lss_arr[-1]/morph_arr[-1]):.2f} dex)")
-    print(f"  SPT(2a)  / Best-Galaxy(Morph) reach ratio: b=1: {p2['SPT_semi'][1][1.0]/morph_arr[0]:.0f}x ({math.log10(p2['SPT_semi'][1][1.0]/morph_arr[0]):.2f} dex) -> b=10: {p2['SPT_semi'][1][10.0]/morph_arr[-1]:.0f}x ({math.log10(p2['SPT_semi'][1][10.0]/morph_arr[-1]):.2f} dex)")
-    print(f"  DESI(1B) / Best-Galaxy(Morph) reach ratio: b=1: {p1b_fs8[1.0][0]/morph_arr[0]:.0f}x ({math.log10(p1b_fs8[1.0][0]/morph_arr[0]):.2f} dex) -> b=10: {p1b_fs8[10.0][0]/morph_arr[-1]:.0f}x ({math.log10(p1b_fs8[10.0][0]/morph_arr[-1]):.2f} dex)")
+    bx_coma_spt = find_cross(p2["SPT_FORGE"][1], p3["Coma"], getterB=lambda v: v[0])
+    bx_xmm_spt  = find_cross(p2["SPT_FORGE"][1], p3["XMM"],  getterB=lambda v: v[0])
+    bx_rsd_spt  = find_cross(p2["SPT_FORGE"][1], p1a,        getterB=lambda v: v[0])
+    bx_rsd_desi = find_cross(p1b_fs8,            p1a,        getterA=lambda v: v[0], getterB=lambda v: v[0])
+    bx_coma_rsd = find_cross(p1a,                p3["Coma"], getterA=lambda v: v[0], getterB=lambda v: v[0])
+    print("\n[10] Internal LSS Probe Hierarchy Crossovers (b_x, SPT-FORGE primary) & Relative Reach Evolution:")
+    print(f"  RSD(1A)   overtakes DESI(1B)        at b_x = {bx_rsd_desi:.2f}")
+    print(f"  RSD(1A)   overtakes SPT-F*(2a)      at b_x = {bx_rsd_spt:.2f}  [Best LSS at b=4 is now direct RSD 4.13e-5!]")
+    print(f"  Coma*(3a) overtakes SPT-F*(2a)      at b_x = {bx_coma_spt:.2f}")
+    print(f"  XMM*(3b)  overtakes SPT-F*(2a)      at b_x = {bx_xmm_spt:.2f}")
+    print(f"  Coma*(3a) overtakes RSD(1A)         at b_x = {bx_coma_rsd:.2f}")
 
-    # Automated sanity & monotonicity assertions
+    # Reach ratios (including wavelength-extrapolation uncertainty band and extrapolation-free Cepheid benchmark)
+    r_best_m_b1  = best_lss_arr[0] / morph_arr[0]
+    r_best_m_b6  = best_lss_arr[6] / morph_arr[6]
+    r_best_m_b10 = best_lss_arr[-1] / morph_arr[-1]
+    r_best_m_b10_lo = best_lss_arr[-1] / p6[10.0][5]  # gw=1.193 (widest morph => smallest ratio)
+    r_best_m_b10_hi = best_lss_arr[-1] / p6[10.0][4]  # gw=0.620
+    r_best_m_b10_sysmin = best_lss_arr[-1] / p6[10.0][9]  # full conservative systematic upper edge
+    r_spt_m_b1  = p2["SPT_FORGE"][1][1.0] / morph_arr[0]
+    r_spt_m_b10 = p2["SPT_FORGE"][1][10.0] / morph_arr[-1]
+    r_desi_m_b1  = p1b_fs8[1.0][0] / morph_arr[0]
+    r_desi_m_b10 = p1b_fs8[10.0][0] / morph_arr[-1]
+    r_best_c_b1  = best_lss_arr[0] / ceph_arr[0]
+    r_best_c_b10 = best_lss_arr[-1] / ceph_arr[-1]
+    r_dir_b1  = min(p1a[1.0][0], p1b_fs8[1.0][0]) / ceph_arr[0]
+    r_dir_b10 = min(p1a[10.0][0], p1b_fs8[10.0][0]) / ceph_arr[-1]
+
+    print(f"  Best-LSS / Morph+(6) [extrap.]:     b=1: {r_best_m_b1:.0f}x ({math.log10(r_best_m_b1):.2f} dex) -> peak b=6: {r_best_m_b6:.0f}x ({math.log10(r_best_m_b6):.2f} dex) -> b=10: {r_best_m_b10:.0f}x ({math.log10(r_best_m_b10):.2f} dex)")
+    print(f"    -> b=10 wavelength-extrap band (gw in [0.620, 1.193]): [{r_best_m_b10_lo:.0f}x, {r_best_m_b10_hi:.0f}x] ({math.log10(r_best_m_b10_lo):.2f}-{math.log10(r_best_m_b10_hi):.2f} dex); full-sys min: {r_best_m_b10_sysmin:.0f}x ({math.log10(r_best_m_b10_sysmin):.2f} dex)")
+    print(f"    -> using unshifted DF20 2.80e-8 at b=1: {best_lss_arr[0]/p6[1.0][1]:.0f}x ({math.log10(best_lss_arr[0]/p6[1.0][1]):.2f} dex) -> b=10: {best_lss_arr[-1]/p6[10.0][1]:.0f}x ({math.log10(best_lss_arr[-1]/p6[10.0][1]):.2f} dex)")
+    print(f"  SPT-F*(2a) / Morph+(6) [extrap.]:   b=1: {r_spt_m_b1:.0f}x ({math.log10(r_spt_m_b1):.2f} dex) -> b=10: {r_spt_m_b10:.2e}x ({math.log10(r_spt_m_b10):.2f} dex)")
+    print(f"  DESI(1B)   / Morph+(6) [extrap.]:   b=1: {r_desi_m_b1:.0f}x ({math.log10(r_desi_m_b1):.2f} dex) -> b=10: {r_desi_m_b10:.2e}x ({math.log10(r_desi_m_b10):.2f} dex)")
+    print(f"  Best-LSS   / Ceph(4) [no extrap.]:  b=1: {r_best_c_b1:.1f}x ({math.log10(r_best_c_b1):.2f} dex) -> b=10: {r_best_c_b10:.0f}x ({math.log10(r_best_c_b10):.2f} dex)")
+    print(f"  Direct-LSS / Ceph(4) [direct only]: b=1: {r_dir_b1:.1f}x ({math.log10(r_dir_b1):.2f} dex) -> b=10: {r_dir_b10:.0f}x ({math.log10(r_dir_b10):.2f} dex)")
+
+    # Automated sanity, monotonicity, anchor & crossover assertions
     for name, seq in [
-        ("RSD(1A)",   [p1a[b][0] for b in B_GRID]),
-        ("DESI(1B)",  [p1b_fs8[b][0] for b in B_GRID]),
-        ("SPT(2a)",   [p2["SPT_semi"][1][b] for b in B_GRID]),
-        ("Coma(3a)",  [p3["Coma"][b][0] for b in B_GRID]),
-        ("XMM(3b)",   [p3["XMM"][b][0] for b in B_GRID]),
-        ("Ceph(4)",   [p4[b][0] for b in B_GRID]),
-        ("Dwarf(5)",  [p5[b][0] for b in B_GRID]),
-        ("Morph(6)",  [p6[b][0] for b in B_GRID]),
+        ("RSD(1A)",    [p1a[b][0] for b in B_GRID]),
+        ("DESI(1B)",   [p1b_fs8[b][0] for b in B_GRID]),
+        ("SPT-F*(2a)", [p2["SPT_FORGE"][1][b] for b in B_GRID]),
+        ("Coma*(3a)",  [p3["Coma"][b][0] for b in B_GRID]),
+        ("XMM*(3b)",   [p3["XMM"][b][0] for b in B_GRID]),
+        ("Ceph(4)",    [p4[b][0] for b in B_GRID]),
+        ("Dwarf(5)",   [p5[b][0] for b in B_GRID]),
+        ("Morph+(6)",  [p6[b][0] for b in B_GRID]),
     ]:
         assert all(np.isfinite(seq)), f"{name} has non-finite values!"
         assert all(seq[i] <= seq[i + 1] * 1.005 for i in range(len(seq) - 1)), f"{name} not monotonic in b: {seq}"
 
-    # Verify b=1 literature benchmarks
+    # Verify b=1 literature benchmarks & revised primary anchors
+    assert abs(p2["SPT_FORGE"][1][1.0] - 4.79e-6) < 1e-12, "SPT-FORGE primary anchor must be 4.79e-6!"
+    assert p6[1.0][0] >= 2.80e-8, f"Planck Morph b=1 ({p6[1.0][0]}) must not be tighter than DF20 2.80e-8!"
     assert 2.0e-5 < p1b_fs8[1.0][2] < 3.0e-5, f"DESI b=1 Bayes-lin {p1b_fs8[1.0][2]} vs pub 2.50e-5"
     assert 4.0e-7 < p4[1.0][0] < 5.5e-7, f"Cepheid b=1 {p4[1.0][0]} vs pub ~5e-7"
     assert 5.5e-5 < p3["Coma"][1.0][0] < 6.2e-5, f"Coma b=1 {p3['Coma'][1.0][0]} vs pub ~6e-5"
-    assert 4.0 < bx_coma_spt < 6.0, f"Coma/SPT crossover {bx_coma_spt}"
+    assert best_lss_winners[1.0] == "SPT-F" and best_lss_winners[4.0] == "RSD" and best_lss_winners[6.0] == "Coma"
+    assert 3.0 < bx_rsd_spt < 4.0, f"RSD/SPT-FORGE crossover unexpected: {bx_rsd_spt}"
+    assert 3.8 < bx_coma_spt < 4.6, f"Coma/SPT-FORGE crossover unexpected: {bx_coma_spt}"
 
     print(f"\nALL ASSERTIONS PASSED! Total runtime: {time.time() - t0:.2f}s")
 

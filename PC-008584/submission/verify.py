@@ -4,8 +4,26 @@ Verification & Reproducibility Suite for Physics Commons Problem PC-008584 (PC-8
 Redshift evolution of the intrinsic black-hole -- host total stellar mass relation
 between z ~ 0 and the first billion years (z ~ 4-7).
 
+Second-round audited revision addressing issue #15176 review requests and primary-source
+code/math checks:
+  1. Exact Shuntov+25 (arXiv:2410.08290, Eq. 4) DPL SMF normalization (no spurious ln(10))
+     and parent Matsuoka+18 SHELLQs QLF volume (5.7 <= z <= 6.5, 650 deg^2, 4.485 cGpc^3),
+     verified against Shuntov+25 Table G.1 rho_*, Silverman+25 Fig. 3c QLF & Suite 2, and
+     Roberts+26 Table 3 Sołtan mass densities.
+  2. Matched-likelihood 3 <= z < 4 vs z >= 4 comparison (Suite 3B: M1-M4L, identical
+     JWST-only conditional likelihood ingredients on both sides, explicit prior-box edge
+     reporting, plus all four fixed-scatter slices).
+  3. Full prior/ERDF/BHMF sensitivity audit (Suite 3A: F1-F17, F20 plus F1w, F2w, F7nl,
+     F8nl, F12nl, F13s) on widened slope/scatter grids ([0.4, 2.6] x [0.10, 1.50]) avoiding
+     boundary clipping, plus Suite 5 mock recovery & prior-truncation bias diagnosis.
+  4. Ziparo+26 (arXiv:2603.04358) Eq. (8) audit (Suite 1c) checking both the 2D vertical
+     Fisher bound and 3D orthogonal Hessian under stated priors (sigma_a0=2.0 -> sigma_b=0.17)
+     versus effective sigma_a0=0.50 (reproducing Figs. 5, A.1, A.2).
+  5. Exact conditional log-normal second moment for undetected FWHM < 1000 km/s in Suite 4
+     Geris+25 stacks, plus lossless separable 2D quadrature contraction.
+
 Requirements: Python 3 + stdlib + numpy + scipy ONLY. No network, no external file I/O.
-All cited published datasets are embedded directly below with source references.
+All cited published datasets are embedded directly below with primary arXiv references.
 """
 
 import math
@@ -13,6 +31,7 @@ import os
 import time
 os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
 os.environ.setdefault("OMP_NUM_THREADS", "1")
+os.environ.setdefault("MKL_NUM_THREADS", "1")
 import numpy as np
 from scipy import integrate, optimize, special
 
@@ -30,11 +49,12 @@ def comoving_volume_shell(z1, z2, area_deg2):
     fsky = area_deg2 / (4.0 * math.pi * (180.0 / math.pi)**2)
     return fsky * (4.0 * math.pi / 3.0) * (dc_mpc(z2)**3 - dc_mpc(z1)**3)
 
-# Silverman+ (2025/2026, arXiv:2507.23066) SHELLQs blind survey volume: 650 deg^2, 6.18 <= z <= 6.40
-V_SHELLQS = comoving_volume_shell(6.18, 6.40, 650.0)
+# Parent SHELLQs QLF survey volume (Matsuoka+18 ApJ 869, 150; Wu+22 arXiv:2210.02518 Sec. 2.1;
+# Silverman+25 arXiv:2507.23066 Sec. 2.1 & Sec. 3): 650 deg^2, 5.7 <= z <= 6.5 -> 4.485 cGpc^3.
+V_SHELLQS = comoving_volume_shell(5.70, 6.50, 650.0)
 
 # Local z ~ 0 scaling relations harmonized to log10(M_BH/M_sun) = a10 + beta * log10(M_*/10^10) + N(0, sig_y^2)
-# Greene, Strader & Ho (2020, arXiv:1911.09678, Table 1) -- dynamical total M_*
+# Greene, Strader & Ho (2020, arXiv:1911.09678, Supplemental Table tab:scaling) -- dynamical total M_*
 # Reines & Volonteri (2015, arXiv:1508.06274, Eqs. 4-5) -- local BL AGN total M_*
 # Kormendy & Ho (2013, arXiv:1304.7762, Eq. 10) -- classical bulges/ellipticals M_bulge (NOT total M_*)
 LOCAL_BENCH = {
@@ -45,7 +65,7 @@ LOCAL_BENCH = {
     'KH13_blg': dict(a10=7.53, beta=1.16, sy=0.29),
 }
 
-# Shuntov+ (2025, arXiv:2410.08290, Table B.1) COSMOS-Web SMF [Mpc^-3 dex^-1]
+# Shuntov+ (2025, arXiv:2410.08290, Table G.1 & Eqs. 2-4) COSMOS-Web SMF [Mpc^-3 dex^-1]
 SMF_SCH = {
     '3.5-4.5': (10.99, -4.31, -1.63),
     '4.5-5.5': (11.47, -5.59, -1.93),
@@ -60,17 +80,19 @@ SMF_DPL = {
 }
 
 def phi_smf_sch(s, zbin):
+    # Shuntov+25 Eq. (2): Phi d(log M_*) = ln(10) Phi^* exp(-u) u^(alpha+1) d(log M_*)
     lm, lp, a = SMF_SCH[zbin]
     u = 10.0**(s - lm)
     return math.log(10.0) * (10.0**lp) * np.exp(-u) * (u**(a + 1.0))
 
 def phi_smf_dpl(s, zbin):
+    # Shuntov+25 Eq. (4) (\label{eq:dpl}): Phi d(log M_*) = Phi^* / [u^(-(a1+1)) + u^(-(a2+1))] d(log M_*) (NO ln(10)!)
     lm, lp, a1, a2 = SMF_DPL[zbin]
     u = 10.0**(s - lm)
-    return math.log(10.0) * (10.0**lp) / (u**(-(a1 + 1.0)) + u**(-(a2 + 1.0)))
+    return (10.0**lp) / (u**(-(a1 + 1.0)) + u**(-(a2 + 1.0)))
 
 def phi_smf_z325(s):
-    # Shuntov+25 3.0<z<3.5 Double Schechter: logM*=10.75, logPhi1=-4.02, a1=-1.59, logPhi2=-3.62, a2=-0.51
+    # Shuntov+25 Eq. (3) 3.0<z<3.5 Double Schechter: logM*=10.75, logPhi1=-4.02, a1=-1.59, logPhi2=-3.62, a2=-0.51
     u = 10.0**(s - 10.75)
     return math.log(10.0) * np.exp(-u) * ((10.0**(-4.02)) * u**(-0.59) + (10.0**(-3.62)) * u**(0.49))
 
@@ -186,7 +208,7 @@ JONES_DATA = [
     ('RUBIES-UDS 970351', 34.261900, -5.105205, 5.282, 7.16, 9.95, 0.40, True, 0),
 ]
 
-# Li+ (2025a, arXiv:2502.05048, Tables 1 & 2): 20 massive 3<z<4 BL AGN
+# Li+ (2025a, arXiv:2502.05048, Tables 2 & 3): 20 massive 3<z<4 BL AGN
 # Tuple: (oid, z, logMBH, eMBH, logMstar, eMstar)
 LI25A_DATA = [
     ('COSMOS-40165', 3.251, 6.62, 0.38, 10.63, 0.30),
@@ -210,10 +232,10 @@ LI25A_DATA = [
     ('UDS-2969', 3.656, 6.97, 0.38, 9.95, 0.62),
     ('UDS-20393', 3.546, 7.92, 0.38, 10.47, 0.30),
 ]
-# 4 sources in Jones+25 3<z<4 that are spatially identical (<0.03") to Li+25a massive hosts:
+# 4 sources in Jones+25 3<z<4 spatially identical (<0.03") to Li+25a massive hosts:
 JONES_LI25A_OVERLAP_IDS = {'RUBIES-EGS 58237', 'RUBIES-EGS 15825', 'RUBIES-UDS 61627', 'RUBIES-UDS 5496'}
 
-# Ding+ (2025, arXiv:2505.03876, Table 4) & Silverman+ (2025/2026, arXiv:2507.23066, Fig. 2a/2b):
+# Ding+ (2025, arXiv:2505.03876, Table 6) & Silverman+ (2025/2026, arXiv:2507.23066, Fig. 2):
 # 9 uniform SHELLQs z > 6 quasars: [logM*, err_logM*, logMBH, err_logMBH]
 SHELLQS_9 = np.array([
     [10.73, 0.385, 8.2304, 0.40],  # J2255+0251
@@ -227,9 +249,9 @@ SHELLQS_9 = np.array([
     [10.06, 0.300, 7.2648, 0.40],  # J0217-0208
 ])
 SHELLQS_BIN_EDGES = np.array([7.5, 9.5, 10.0, 10.5, 11.0, 12.2])
-SHELLQS_BIN_COUNTS = np.array([0.7, 2.7, 3.4, 3.9, 1.1]) * 1.4  # Total = 16.52 (Silverman+25 Sec. 3.3)
+SHELLQS_BIN_COUNTS = np.array([0.7, 2.7, 3.4, 3.9, 1.1]) * 1.4  # Total = 16.52 (Silverman+25 Sec. 3)
 
-# Taylor+ (2025, arXiv:2409.06772, Table 2): active BL AGN BHMF at 3.5 < z < 6 [10^-6 Mpc^-3 dex^-1]
+# Taylor+ (2025, arXiv:2409.06772, Table 3): active BL AGN BHMF at 3.5 < z < 6 [10^-6 Mpc^-3 dex^-1]
 TAYLOR25_BHMF = np.array([
     [6.25, 258.0, 125.0, 113.0],  # incomplete lowest bin (excluded from fit)
     [6.75, 276.0,  83.7,  59.8],
@@ -243,7 +265,6 @@ T_SIG_LOG = 0.5 * (np.log10((TAYLOR25_BHMF[1:, 1] + TAYLOR25_BHMF[1:, 2]) / TAYL
                    np.log10(TAYLOR25_BHMF[1:, 1] / (TAYLOR25_BHMF[1:, 1] - TAYLOR25_BHMF[1:, 3])))
 T_SIG_TOT = np.sqrt(T_SIG_LOG**2 + 0.15**2)  # adding 0.15 dex cosmic variance / systematic floor
 
-# Convert embedded tuples to dictionaries
 def build_samples():
     jades = [dict(oid=r[0], ra=r[1], dec=r[2], z=r[3], mbh=r[4], mbh_err=r[5], mstar=r[6], mstar_err=r[7],
                   m_cig=r[8], m_fpho=r[9], cat=r[10], lbol=r[11], ledd=r[12], is_ul=False,
@@ -261,8 +282,10 @@ JADES_Z34 = [r for r in JADES_ALL if r['cat'] == 'robust' and 3.0 <= r['z'] < 4.
 CR_Z4_ALL = [r for r in JONES_ALL if not r['oid'].startswith('JADES') and r['oid'] != 'CEERS 2782' and r['z'] >= 4.0]
 CR_Z4_NONLRD = [r for r in CR_Z4_ALL if r['lrd'] == 0]
 CR_Z4_NOUL = [r for r in CR_Z4_ALL if not r['is_ul']]
-CR_Z34_ALL = [r for r in JONES_ALL if not r['oid'].startswith('JADES') and 3.0 <= r['z'] < 4.0 and r['oid'] not in JONES_LI25A_OVERLAP_IDS]
-CR_Z34_NONLRD = [r for r in CR_Z34_ALL if r['lrd'] == 0]
+CR_Z34_FULL = [r for r in JONES_ALL if not r['oid'].startswith('JADES') and 3.0 <= r['z'] < 4.0]
+CR_Z34_FULL_NONLRD = [r for r in CR_Z34_FULL if r['lrd'] == 0]
+CR_Z34_DEDUP = [r for r in CR_Z34_FULL if r['oid'] not in JONES_LI25A_OVERLAP_IDS]
+CR_Z34_DEDUP_NONLRD = [r for r in CR_Z34_DEDUP if r['lrd'] == 0]
 
 # ==============================================================================
 # 1. SELECTION FUNCTIONS Omega(m, s)
@@ -274,7 +297,8 @@ def omega_shellqs(m_grid, l_min=46.0, l_max=46.2, fwhm_min=2000.0,
     lam_true = L - M - 38.1004
     mu_lam_eff = mu_lam - delta_se
     p_lam = np.exp(-0.5 * ((lam_true - mu_lam_eff) / sig_lam)**2) / (math.sqrt(2.0 * math.pi) * sig_lam)
-    w_bar = 0.5 * (M - delta_se) - 0.25 * L + 10.8  # Vestergaard & Osmer (2009) MgII scaling (Silverman+25)
+    # H_beta virial line-width scaling (Li+25b arXiv:2403.00074 Eq. 1; Silverman+25 Sec. 2.2 & 3)
+    w_bar = 0.5 * (M - delta_se) - 0.25 * L + 10.8
     p_w = 0.5 * special.erfc((math.log10(fwhm_min) - w_bar) / (math.sqrt(2.0) * sig_w))
     return np.trapezoid(p_lam * p_w, l_pts, axis=1)
 
@@ -285,7 +309,7 @@ def omega_jwst_ha(m_grid, s_grid, l_min=43.8, l_max=47.0, fwhm_min=1000.0,
     lam_true = L - M - 38.1004
     mu_lam_eff = mu_lam - delta_se
     p_lam = np.exp(-0.5 * ((lam_true - mu_lam_eff) / sig_lam)**2) / (math.sqrt(2.0 * math.pi) * sig_lam)
-    # Reines+ (2013) / Greene & Ho (2005) H_alpha virial scaling inverted for mean log10(FWHM/km s^-1)
+    # Reines+ (2013) H_alpha virial scaling inverted for mean log10(FWHM/km s^-1), L_bol = 130 L_Ha
     w_bar = 3.0 + ((M - delta_se) - 6.60 - 0.47 * (L - 44.1139)) / 2.06
     if not include_host_disp:
         p_w = 0.5 * special.erfc((math.log10(fwhm_min) - w_bar) / (math.sqrt(2.0) * sig_w))
@@ -299,15 +323,18 @@ def omega_jwst_ha(m_grid, s_grid, l_min=43.8, l_max=47.0, fwhm_min=1000.0,
     p_w = 0.5 * special.erfc((w_cut - w_bar[:, :, None]) / (math.sqrt(2.0) * sig_w))
     return np.trapezoid(p_lam[:, :, None] * p_w, l_pts, axis=1)
 
+def fmt_q(q):
+    return f"{q[2]:4.2f}+{q[3]-q[2]:.2f}/-{q[2]-q[1]:.2f} [{q[0]:4.2f},{q[4]:4.2f}]"
+
 # ==============================================================================
 # 2. SUITE 1: PUBLISHED-METHOD AUDITS & DEMOGRAPHIC FAILURE MATRIX
 # ==============================================================================
 def run_suite1_audits():
-    print("=" * 90)
-    print("SUITE 1: CATALOG INTEGRITY & PUBLISHED-METHOD AUDITS")
-    print("=" * 90)
+    print("=" * 94)
+    print("SUITE 1: CATALOG INTEGRITY, SMF NORMALIZATION & PUBLISHED-METHOD AUDITS")
+    print("=" * 94)
 
-    # 1a. Verify GN-11836 typo and CEERS 2782 / RUBIES-EGS 50052 duplicate
+    # 1a. Verify GN-11836 typo, CEERS 2782 / RUBIES-EGS 50052 duplicate, and Shuntov+25 DPL vs Table G.1 rho_*
     gn11836 = [r for r in JADES_ALL if r['oid'] == 'GN-11836'][0]
     implied_mbh = gn11836['lbol'] - 38.1004 - math.log10(gn11836['ledd'])
     assert abs(implied_mbh - 6.97) < 0.01, f"GN-11836 implied mass mismatch: {implied_mbh}"
@@ -315,10 +342,16 @@ def run_suite1_audits():
     r5 = [r for r in JONES_ALL if r['oid'] == 'RUBIES-EGS 50052'][0]
     sep_arcsec = 3600.0 * math.hypot((c2['ra'] - r5['ra']) * math.cos(math.radians(c2['dec'])), c2['dec'] - r5['dec'])
     assert sep_arcsec < 0.05, f"Duplicate separation unexpected: {sep_arcsec}"
+    s_rho = np.linspace(8.0, 12.5, 451)
+    for zb, pub_rho in [('3.5-4.5', 7.03), ('4.5-5.5', 6.62), ('5.5-6.5', 6.13), ('6.5-7.5', 5.87)]:
+        r_dpl = math.log10(np.trapezoid((10.0**s_rho) * phi_smf_dpl(s_rho, zb), s_rho))
+        r_sch = math.log10(np.trapezoid((10.0**s_rho) * phi_smf_sch(s_rho, zb), s_rho))
+        assert abs(r_dpl - pub_rho) <= 0.05 and abs(r_sch - pub_rho) <= 0.05
     print(f"[Audit 1a] GN-11836 implied log M_BH = {implied_mbh:.2f} (vs Table 2 typo 6.06); "
           f"CEERS 2782 vs RUBIES-EGS 50052 sep = {sep_arcsec:.3f}\" (dz={abs(c2['z']-r5['z']):.4f}).")
+    print(f"           Shuntov+25 DPL & Schechter SMFs match Table G.1 log10(rho_*) to <=0.05 dex; V_SHELLQS(5.7-6.5, 650 deg^2) = {V_SHELLQS/1e9:.3f} cGpc^3.")
 
-    # 1b. Pacucci+23 / Jones+25 Eq. (4): prove +ln phi(x_i, z=5) contributes zero gradient
+    # 1b. Pacucci+23 Eq. (5) / Jones+25: prove +ln phi(x_i, z=5) contributes identically zero gradient
     jn_z4 = [r for r in JONES_ALL if r['z'] >= 4.0 and not r['is_ul']]
     x_jn = np.array([r['mstar'] for r in jn_z4])
     y_jn = np.array([r['mbh'] for r in jn_z4])
@@ -345,55 +378,127 @@ def run_suite1_audits():
     res_w = optimize.minimize(lambda p: -pacucci_lnlike(p, True), [-2.5, 1.1, 0.25], method='Nelder-Mead')
     res_o = optimize.minimize(lambda p: -pacucci_lnlike(p, False), [-2.5, 1.1, 0.25], method='Nelder-Mead')
     max_diff_p23 = float(np.max(np.abs(res_w.x - res_o.x)))
-    assert max_diff_p23 < 1e-12, f"Pacucci Eq. (4) invariance failed: {max_diff_p23}"
-    print(f"[Audit 1b] Pacucci+23/Jones+25 Eq. (4) MLE diff WITH vs WITHOUT +ln phi(x_i) = {max_diff_p23:.2e} (identically zero).")
+    assert max_diff_p23 < 1e-12, f"Pacucci Eq. (5) invariance failed: {max_diff_p23}"
+    print(f"[Audit 1b] Pacucci+23 Eq. (5) / Jones+25 MLE diff WITH vs WITHOUT +ln phi(x_i) = {max_diff_p23:.2e} (identically zero).")
 
-    # LRD vs non-LRD observed stratification in Jones+25
     j4_nl = [r['mbh'] - r['mstar'] for r in jn_z4 if r['lrd'] == 0]
     j4_lr = [r['mbh'] - r['mstar'] for r in jn_z4 if r['lrd'] == 1]
     j3_nl = [r['mbh'] - r['mstar'] for r in JONES_ALL if r['z'] < 4.0 and r['lrd'] == 0 and not r['is_ul']]
     print(f"           Jones+25 med log(M_BH/M_*): 3<z<4 non-LRD={np.median(j3_nl):+.2f} (N={len(j3_nl)}), "
           f"4<z<7 non-LRD={np.median(j4_nl):+.2f} (N={len(j4_nl)}), 4<z<7 LRD={np.median(j4_lr):+.2f} (N={len(j4_lr)}).")
 
-    # 1c. Ziparo+26 (2603.04358) Eq. (6) uncentered prior-contraction & low-z mixing audit on JADES
+    # 1c. Ziparo+26 (arXiv:2603.04358) Eq. (8) audit:
+    #     (i) Both 2D vertical Fisher bound AND 3D orthogonal Hessian of untruncated Eq. (8) for N=40;
+    #     (ii) Vectorized posterior on JADES (N=27 & N=31) & Appendix A mocks (N=50) comparing flat,
+    #          stated text prior (sig_a0=2.0), and effective sig_a0=0.50 (reproducing Figs. 5, A.1, A.2);
+    #     (iii) Low-z mixing shift (JADES z>=4 vs all-z).
     s_kn = np.array([8.0, 8.5, 9.0, 9.5, 10.0, 10.5, 11.0, 11.4])
     y_1x = np.array([6.18, 6.20, 6.23, 6.29, 6.38, 6.56, 6.84, 7.12])
     y_4x = np.array([6.77, 6.79, 6.83, 6.89, 6.98, 7.11, 7.33, 7.55])
 
-    def run_ziparo_grid(sub, use_prior=True):
-        x = np.array([r['mstar'] for r in sub]); y = np.array([r['mbh'] for r in sub])
+    def run_ziparo_grid(x, y, use_prior=True, sig_a0=2.0, sig_b=0.3, sig_sp=0.7, sp_min=0.20):
         yc1 = np.interp(x, s_kn, y_1x); yc4 = np.interp(x, s_kn, y_4x)
         below = y < yc4
-        a10_g = np.linspace(5.5, 9.5, 65); b_g = np.linspace(0.0, 2.0, 65); sp_g = np.linspace(0.20, 1.50, 40)
+        a10_g = np.linspace(4.5, 9.5, 101); b_g = np.linspace(0.2, 2.2, 101); sp_g = np.linspace(sp_min, 1.50, 50)
         lp = np.full((len(a10_g), len(b_g), len(sp_g)), -np.inf)
         for ib, b in enumerate(b_g):
             th = math.atan(b); ct, st = math.cos(th), math.sin(th)
+            a0_arr = a10_g - 10.0 * b
+            in_b = (a0_arr >= -12.0) & (a0_arr <= 0.0)
+            if not np.any(in_b): continue
+            d_perp = (y[None, :] - (a0_arr[:, None] + b * x[None, :])) * ct
+            d_cut1 = (yc1[None, :] - (a0_arr[:, None] + b * x[None, :])) * ct
+            d_cut4 = (yc4[None, :] - (a0_arr[:, None] + b * x[None, :])) * ct
             for is_, sp in enumerate(sp_g):
                 sig_p = math.sqrt(0.16 * st**2 + 0.16 * ct**2 + sp**2)
-                for ia, a10 in enumerate(a10_g):
-                    a0 = a10 - 10.0 * b
-                    if a0 < -12.0 or a0 > 0.0: continue
-                    pr = (-0.5*((a0+4.0)/2.0)**2 - 0.5*((b-1.1)/0.3)**2 - 0.5*((sp-0.5)/0.7)**2) if use_prior else 0.0
-                    d_perp = (y - (a0 + b * x)) * ct
-                    surv1 = np.maximum(0.5 * special.erfc(((yc1 - (a0 + b*x))*ct) / (math.sqrt(2.0)*(sig_p + 0.3))), 1e-300)
-                    surv4 = np.maximum(0.5 * special.erfc(((yc4 - (a0 + b*x))*ct) / (math.sqrt(2.0)*(sig_p + 0.3))), 1e-300)
-                    ls = np.where(below, np.log(surv1), 0.5*(np.log(surv1) + np.log(surv4)))
-                    lp[ia, ib, is_] = pr + float(np.sum(-0.5*math.log(2*math.pi*sig_p**2) - 0.5*(d_perp/sig_p)**2 - ls))
+                surv1 = np.maximum(0.5 * special.erfc(d_cut1 / (math.sqrt(2.0) * (sig_p + 0.3))), 1e-300)
+                surv4 = np.maximum(0.5 * special.erfc(d_cut4 / (math.sqrt(2.0) * (sig_p + 0.3))), 1e-300)
+                ls = np.where(below[None, :], np.log(surv1), 0.5 * (np.log(surv1) + np.log(surv4)))
+                ll = np.sum(-0.5 * math.log(2.0 * math.pi * sig_p**2) - 0.5 * (d_perp / sig_p)**2 - ls, axis=1)
+                if use_prior:
+                    ll = ll - 0.5 * ((a0_arr + 4.0) / sig_a0)**2 - 0.5 * ((b - 1.1) / sig_b)**2 - 0.5 * ((sp - 0.5) / sig_sp)**2
+                lp[:, ib, is_] = np.where(in_b, ll, -np.inf)
         w = np.exp(lp - np.max(lp)); w /= w.sum()
-        qa = np.interp([0.16, 0.50, 0.84], np.cumsum(w.sum(axis=(1, 2))), a10_g)
-        qb = np.interp([0.16, 0.50, 0.84], np.cumsum(w.sum(axis=(0, 2))), b_g)
-        qs = np.interp([0.16, 0.50, 0.84], np.cumsum(w.sum(axis=(0, 1))), sp_g)
-        return qa, qb, qs
+        A10, B, SP = np.meshgrid(a10_g, b_g, sp_g, indexing='ij')
+        A0 = A10 - 10.0 * B
+        def st_fn(arr):
+            f = arr.ravel(); wf = w.ravel(); idx = np.argsort(f)
+            q = np.interp([0.16, 0.50, 0.84], np.cumsum(wf[idx]), f[idx])
+            m = float(np.sum(wf * f)); s = math.sqrt(float(np.sum(wf * (f - m)**2)))
+            return q, s
+        return st_fn(A0), st_fn(A10), st_fn(B), st_fn(SP)
 
-    j_all27 = [r for r in JADES_ALL if r['cat'] in ('robust', 'tent_ha')]
-    z_all_p = run_ziparo_grid(j_all27, True)
-    z_all_f = run_ziparo_grid(j_all27, False)
-    z_z4_p  = run_ziparo_grid(JADES_Z4, True)
-    assert z_all_f[1][1] - z_all_p[1][1] > 0.30, "Ziparo prior contraction check failed"
-    assert z_z4_p[0][1] - z_all_p[0][1] > 0.30, "Ziparo low-z mixing shift check failed"
-    print(f"[Audit 1c] Ziparo+26 Eq. (6) on JADES (N=27): WITH prior beta={z_all_p[1][1]:.2f}+/-{0.5*(z_all_p[1][2]-z_all_p[1][0]):.2f}, a10={z_all_p[0][1]:.2f} "
-          f"| FLAT prior beta={z_all_f[1][1]:.2f}, a10={z_all_f[0][1]:.2f} "
-          f"| JADES z>=4 (N=17) WITH prior a10={z_z4_p[0][1]:.2f} (+{z_z4_p[0][1]-z_all_p[0][1]:.2f} dex shift).")
+    # Untruncated N=40 Gaussian Fisher (2D vertical) & exact 3D orthogonal Eq. (8) Hessian lower bounds
+    N_z, b_z, sp_z, xbar_z, sx_z = 40.0, 1.17, 0.63, 9.22, 0.87
+    S2_z = 0.16 + sp_z**2
+    sig_v2_z = (1.0 + b_z**2) * S2_z
+    I_vert = (N_z / sig_v2_z) * np.array([[1.0, xbar_z], [xbar_z, xbar_z**2 + sx_z**2]])
+    cov_v_st = np.linalg.inv(I_vert + np.diag([1.0 / 2.0**2, 1.0 / 0.3**2]))
+    cov_v_05 = np.linalg.inv(I_vert + np.diag([1.0 / 0.5**2, 1.0 / 0.3**2]))
+    H_orth = np.array([
+        [N_z / sig_v2_z, N_z * xbar_z / sig_v2_z, 0.0],
+        [N_z * xbar_z / sig_v2_z, N_z * (xbar_z**2 + sx_z**2) / sig_v2_z - N_z * (1.0 - 3.0 * b_z**2) / (1.0 + b_z**2)**2,
+         2.0 * N_z * b_z * sp_z / sig_v2_z],
+        [0.0, 2.0 * N_z * b_z * sp_z / sig_v2_z, 2.0 * N_z * sp_z**2 / S2_z**2],
+    ])
+    cov_o_st = np.linalg.inv(H_orth + np.diag([1.0 / 2.0**2, 1.0 / 0.3**2, 1.0 / 0.7**2]))
+    cov_o_05 = np.linalg.inv(H_orth + np.diag([1.0 / 0.5**2, 1.0 / 0.3**2, 1.0 / 0.7**2]))
+    sig_a0_vlb, sig_b_vlb = math.sqrt(cov_v_st[0, 0]), math.sqrt(cov_v_st[1, 1])
+    sig_a0_olb, sig_b_olb = math.sqrt(cov_o_st[0, 0]), math.sqrt(cov_o_st[1, 1])
+    sig_a0_o05, sig_b_o05 = math.sqrt(cov_o_05[0, 0]), math.sqrt(cov_o_05[1, 1])
+    assert sig_b_olb > 0.13 and sig_a0_olb > 1.20 and sig_b_vlb > 0.13 and sig_a0_vlb > 1.20
+
+    j27 = [r for r in JADES_ALL if r['cat'] in ('robust', 'tent_ha')]
+    x27 = np.array([r['mstar'] for r in j27]); y27 = np.array([r['mbh'] for r in j27])
+    x31 = np.array([r['mstar'] for r in JADES_ALL]); y31 = np.array([r['mbh'] for r in JADES_ALL])
+    x17 = np.array([r['mstar'] for r in JADES_Z4]); y17 = np.array([r['mbh'] for r in JADES_Z4])
+
+    z27_flat = run_ziparo_grid(x27, y27, use_prior=False)
+    z27_stat = run_ziparo_grid(x27, y27, use_prior=True, sig_a0=2.0)
+    z27_s050 = run_ziparo_grid(x27, y27, use_prior=True, sig_a0=0.50)
+    z31_flat = run_ziparo_grid(x31, y31, use_prior=False)
+    z31_stat = run_ziparo_grid(x31, y31, use_prior=True, sig_a0=2.0)
+    z31_s050 = run_ziparo_grid(x31, y31, use_prior=True, sig_a0=0.50)
+    z17_stat = run_ziparo_grid(x17, y17, use_prior=True, sig_a0=2.0)
+
+    # Replicate Ziparo+26 Appendix A recovery tests (N=50 post-cut mocks from KH13 & RV15)
+    rng_z = np.random.default_rng(42)
+    mock_z_res = {}
+    for mname, a0_t, b_t, sy_t in [("KH13", -4.05, 1.16, 0.30), ("RV15", -4.10, 1.05, 0.24)]:
+        xs, ys = [], []
+        while len(xs) < 50:
+            xt = rng_z.uniform(8.0, 11.5, 5000)
+            yt = a0_t + b_t * xt + rng_z.normal(0.0, sy_t, 5000)
+            xo = xt + rng_z.normal(0.0, 0.4, 5000); yo = yt + rng_z.normal(0.0, 0.4, 5000)
+            yc1 = np.interp(xo, s_kn, y_1x); yc4 = np.interp(xo, s_kn, y_4x)
+            keep = (yo >= yc4) | ((yo >= yc1) & (rng_z.random(5000) < 0.5))
+            for xv, yv in zip(xo[keep], yo[keep]):
+                xs.append(xv); ys.append(yv)
+                if len(xs) >= 50: break
+        xm, ym = np.array(xs), np.array(ys)
+        mock_z_res[mname] = (
+            run_ziparo_grid(xm, ym, use_prior=True, sig_a0=2.0, sp_min=0.05),
+            run_ziparo_grid(xm, ym, use_prior=True, sig_a0=0.50, sp_min=0.05),
+        )
+
+    assert z27_flat[2][1] > 0.30 and 0.15 <= z27_stat[2][1] <= 0.19
+    assert z27_flat[2][0][1] - z27_stat[2][0][1] > 0.30
+    assert z17_stat[1][0][1] - z27_stat[1][0][1] > 0.30
+    assert 0.05 <= z31_s050[2][1] <= 0.07 and 0.47 <= z31_s050[0][1] <= 0.53
+    print(f"[Audit 1c] Ziparo+26 Eq. (8) Audit (untruncated N=40 bounds with stated sig_a0=2.0: "
+          f"3D orth Hessian sig_a0>={sig_a0_olb:.2f}, sig_b>={sig_b_olb:.3f}; 2D vert Fisher sig_a0>={sig_a0_vlb:.2f}, sig_b>={sig_b_vlb:.3f}; "
+          f"with sig_a0=0.50: sig_a0>={sig_a0_o05:.2f}, sig_b>={sig_b_o05:.3f}):")
+    print(f"           JADES N=27 FLAT:          a0={z27_flat[0][0][1]:6.2f}+/-{z27_flat[0][1]:.2f}, a10={z27_flat[1][0][1]:.2f}, beta={z27_flat[2][0][1]:.2f}+/-{z27_flat[2][1]:.2f}")
+    print(f"           JADES N=27 STATED (2.0):  a0={z27_stat[0][0][1]:6.2f}+/-{z27_stat[0][1]:.2f}, a10={z27_stat[1][0][1]:.2f}, beta={z27_stat[2][0][1]:.2f}+/-{z27_stat[2][1]:.2f}")
+    print(f"           JADES N=27 EFF (0.50):    a0={z27_s050[0][0][1]:6.2f}+/-{z27_s050[0][1]:.2f}, a10={z27_s050[1][0][1]:.2f}, beta={z27_s050[2][0][1]:.2f}+/-{z27_s050[2][1]:.3f}")
+    print(f"           JADES N=31 FLAT:          a0={z31_flat[0][0][1]:6.2f}+/-{z31_flat[0][1]:.2f}, a10={z31_flat[1][0][1]:.2f}, beta={z31_flat[2][0][1]:.2f}+/-{z31_flat[2][1]:.2f}")
+    print(f"           JADES N=31 STATED (2.0):  a0={z31_stat[0][0][1]:6.2f}+/-{z31_stat[0][1]:.2f}, a10={z31_stat[1][0][1]:.2f}, beta={z31_stat[2][0][1]:.2f}+/-{z31_stat[2][1]:.2f}")
+    print(f"           JADES N=31 EFF (0.50):    a0={z31_s050[0][0][1]:6.2f}+/-{z31_s050[0][1]:.2f}, a10={z31_s050[1][0][1]:.2f}, beta={z31_s050[2][0][1]:.2f}+/-{z31_s050[2][1]:.3f}")
+    print(f"           JADES z>=4 (N=17) STATED: a10={z17_stat[1][0][1]:.2f} (+{z17_stat[1][0][1]-z27_stat[1][0][1]:.2f} dex vs all-z N=27)")
+    for mn in ("KH13", "RV15"):
+        ms2, ms05 = mock_z_res[mn]
+        print(f"           App. A {mn} mock (N=50): STATED(2.0) a0={ms2[0][0][1]:5.2f}+/-{ms2[0][1]:.2f}, b={ms2[2][0][1]:.2f}+/-{ms2[2][1]:.3f} "
+              f"| EFF(0.50) a0={ms05[0][0][1]:5.2f}+/-{ms05[0][1]:.2f}, b={ms05[2][0][1]:.2f}+/-{ms05[2][1]:.3f}")
 
     # 1d. Demographic consistency audit of published relations vs SHELLQs z>6 counts & Taylor+25 BHMF
     S_g = np.linspace(6.5, 12.1, 113); M_g = np.linspace(2.0, 11.5, 141)
@@ -411,7 +516,7 @@ def run_suite1_audits():
         ("Silverman+25",       6.61, 1.61, 0.80),
         ("Li+25b",             6.95, 1.07, 0.91),
         ("Ziparo+26",          7.64, 1.17, 0.97),
-        ("Pacucci+23",         8.17, 1.06, 0.69),
+        ("Pacucci+23",         8.17, 1.06, 0.70),  # sqrt(0.23*(1+1.06^2)) = 0.699
         ("Jones+25 (4<z<7)",   8.50, 1.10, 0.90),
     ]
     print("\n[Audit 1d] Demographic Consistency of Published Relations (SHELLQs N_obs=16.52 & Taylor+25 BHMF at log M_BH=6.75):")
@@ -428,20 +533,19 @@ def run_suite1_audits():
         audit_res[name] = (0.02*lam1_dpl, pq_dpl, 0.02*lam1_sch, pq_sch, fbl_45_dpl, fbl_50_sch)
         print(f"  {name:20s} | {0.02*lam1_dpl:12.1f} {100*pq_dpl:9.3f}% | {0.02*lam1_sch:12.1f} {100*pq_sch:9.3f}% | {100*fbl_45_dpl:12.1f}% {100*fbl_50_sch:10.1f}%")
 
-    # Assert key published-method conflict facts:
-    assert audit_res["Pacucci+23"][1] < 0.002 and audit_res["Jones+25 (4<z<7)"][1] < 0.001
-    assert audit_res["Ziparo+26"][0] / N_sh_obs > 10.0 and audit_res["Ziparo+26"][2] / N_sh_obs > 5.0
-    assert audit_res["Silverman+25"][4] > 0.50 and audit_res["Silverman+25"][5] > 1.50
-    assert audit_res["Local RV15 (0.55)"][1] > 0.50 and audit_res["Local RV15 (0.55)"][5] > 1.50
+    assert audit_res["Pacucci+23"][1] < 0.001 and audit_res["Jones+25 (4<z<7)"][1] < 0.0005
+    assert audit_res["Ziparo+26"][0] / N_sh_obs > 15.0 and audit_res["Ziparo+26"][2] / N_sh_obs > 15.0
+    assert audit_res["Silverman+25"][4] > 1.00 and audit_res["Silverman+25"][5] > 2.00
+    assert audit_res["Local RV15 (0.55)"][1] > 0.30 and audit_res["Local RV15 (0.55)"][5] > 2.00
     return audit_res
 
 # ==============================================================================
-# 3. SUITE 2: VALIDATION AGAINST SILVERMAN+25 (2507.23066) ON 9 SHELLQS QUASARS
+# 3. SUITE 2: VALIDATION AGAINST SILVERMAN+25 (arXiv:2507.23066) ON 9 SHELLQS
 # ==============================================================================
 def run_suite2_silverman_validation():
-    print("\n" + "=" * 90)
+    print("\n" + "=" * 94)
     print("SUITE 2: FORWARD-MODEL VALIDATION AGAINST SILVERMAN+25 (arXiv:2507.23066)")
-    print("=" * 90)
+    print("=" * 94)
     S_g = np.linspace(7.5, 12.1, 93); M_g = np.linspace(4.0, 11.5, 121)
     ds, dm = S_g[1]-S_g[0], M_g[1]-M_g[0]
     phi6 = phi_smf_dpl(S_g, '5.5-6.5')
@@ -487,190 +591,26 @@ def run_suite2_silverman_validation():
           f"sig_y={qs1[1]:.2f}+{qs1[2]-qs1[1]:.2f}/-{qs1[1]-qs1[0]:.2f}, <pQSO>={pq1:.3f} (pub: 7.38+0.79/-0.58, 0.80+0.23/-0.28, 0.023)")
     print(f"  Silverman+25 KH13-forced b=1.17: a(3e10)={qa2[1]:.2f}, "
           f"sig_y={qs2[1]:.2f}+{qs2[2]-qs2[1]:.2f}/-{qs2[1]-qs2[0]:.2f}, <pQSO>={pq2:.3f} (pub: >=8.08, 0.22+0.12/-0.11, 0.006)")
-    assert abs(qa1[1] - 7.38) < 0.40 and abs(qs1[1] - 0.80) < 0.20 and qs2[1] < 0.40
+    assert abs(qa1[1] - 7.38) < 0.15 and abs(qs1[1] - 0.80) < 0.10 and abs(pq1 - 0.023) < 0.003
+    assert qs2[1] < 0.35 and abs(pq2 - 0.006) < 0.003
 
 # ==============================================================================
-# 4. SUITE 3: MSA-INVARIANT CONDITIONAL MULTI-SURVEY JOINT INFERENCE (F1-F20)
+# 4. SUITE 3: MSA-INVARIANT CONDITIONAL MULTI-SURVEY JOINT INFERENCE & MATCHED z
 # ==============================================================================
-def run_joint(
-    dataset_mode='all_z4',
-    jwst_cond_m_given_s=True,
-    use_shellqs=True,
-    shellqs_mode='cond_plus_5bin',
-    use_taylor_bhmf=True,
-    smf_type='dpl',
-    mu_lam=-1.0,
-    sig_lam=0.4,
-    include_host_disp=True,
-    delta_se=0.0,
-    f_bl_bounds=(0.01, 0.50),
-    p_qso_bounds=(0.002, 0.05),
-    scale_prior='log_uniform',
-    ns_grid=81,
-    nm_grid=96,
-):
-    S_GRID = np.linspace(6.5, 12.1, ns_grid)
-    M_GRID = np.linspace(2.0, 11.5, nm_grid)
-    DS, DM = S_GRID[1]-S_GRID[0], M_GRID[1]-M_GRID[0]
-    Ns, Nm = len(S_GRID), len(M_GRID)
-
-    phi_z5 = phi_smf_dpl(S_GRID, '4.5-5.5') if smf_type == 'dpl' else phi_smf_sch(S_GRID, '4.5-5.5')
-    phi_z6 = phi_smf_dpl(S_GRID, '5.5-6.5') if smf_type == 'dpl' else phi_smf_sch(S_GRID, '5.5-6.5')
-    phi_z45 = 0.5 * ((phi_smf_dpl(S_GRID, '3.5-4.5') + phi_smf_dpl(S_GRID, '4.5-5.5')) if smf_type == 'dpl'
-                     else (phi_smf_sch(S_GRID, '3.5-4.5') + phi_smf_sch(S_GRID, '4.5-5.5')))
-    phi_z35 = 0.5 * (phi_smf_z325(S_GRID) + phi_smf_sch(S_GRID, '3.5-4.5'))
-
-    om_sh  = omega_shellqs(M_GRID, l_min=46.0, l_max=46.2, fwhm_min=2000.0, mu_lam=mu_lam, sig_lam=sig_lam, sig_w=0.14, delta_se=delta_se)
-    om_jad = omega_jwst_ha(M_GRID, S_GRID, l_min=43.8, l_max=47.0, fwhm_min=1000.0, mu_lam=mu_lam, sig_lam=sig_lam, sig_w=0.14, include_host_disp=include_host_disp, z=5.2, delta_se=delta_se)
-    om_cr  = omega_jwst_ha(M_GRID, S_GRID, l_min=44.0, l_max=47.0, fwhm_min=1000.0, mu_lam=mu_lam, sig_lam=sig_lam, sig_w=0.14, include_host_disp=include_host_disp, z=5.2, delta_se=delta_se)
-
-    jwst_groups = []
-    if dataset_mode == 'all_z4':
-        jwst_groups = [(JADES_Z4, phi_z5, om_jad), (CR_Z4_ALL, phi_z5, om_cr)]
-    elif dataset_mode == 'all_z4_noul':
-        jwst_groups = [(JADES_Z4, phi_z5, om_jad), (CR_Z4_NOUL, phi_z5, om_cr)]
-    elif dataset_mode == 'nonlrd_z4':
-        j_nl = [r for r in JADES_Z4 if r['lrd'] == 0]
-        jwst_groups = [(j_nl, phi_z5, om_jad), (CR_Z4_NONLRD, phi_z5, om_cr)]
-    elif dataset_mode == 'strict_z5':
-        jwst_groups = [(JADES_Z5, phi_z6, om_jad), ([r for r in CR_Z4_ALL if r['z'] >= 5.0], phi_z6, om_cr)]
-    elif dataset_mode == 'strict_z5_nonlrd':
-        j_nl5 = [r for r in JADES_Z5 if r['lrd'] == 0]
-        jwst_groups = [(j_nl5, phi_z6, om_jad), ([r for r in CR_Z4_NONLRD if r['z'] >= 5.0], phi_z6, om_cr)]
-    elif dataset_mode == 'jades_cigale':
-        jc = [dict(r, mstar=r['m_cig']) for r in JADES_Z4 if r['m_cig'] is not None]
-        jwst_groups = [(jc, phi_z5, om_jad), (CR_Z4_ALL, phi_z5, om_cr)]
-    elif dataset_mode == 'z34_nonlrd':
-        om_z34 = omega_jwst_ha(M_GRID, S_GRID, l_min=43.8, l_max=47.0, fwhm_min=1000.0, mu_lam=mu_lam, sig_lam=sig_lam, sig_w=0.14, include_host_disp=include_host_disp, z=3.5, delta_se=delta_se)
-        jwst_groups = [(JADES_Z34, phi_z35, om_z34), (CR_Z34_NONLRD, phi_z35, om_z34), (LI25A_Z34, phi_z35, om_z34)]
-        use_shellqs = False; use_taylor_bhmf = False
-    elif dataset_mode == 'z34_all':
-        om_z34 = omega_jwst_ha(M_GRID, S_GRID, l_min=43.8, l_max=47.0, fwhm_min=1000.0, mu_lam=mu_lam, sig_lam=sig_lam, sig_w=0.14, include_host_disp=include_host_disp, z=3.5, delta_se=delta_se)
-        jwst_groups = [(JADES_Z34, phi_z35, om_z34), (CR_Z34_ALL, phi_z35, om_z34), (LI25A_Z34, phi_z35, om_z34)]
-        use_shellqs = False; use_taylor_bhmf = False
-
-    cols = []; jwst_slices = []; col_idx = 0
-    for objs, phis, om_ms in jwst_groups:
-        n = len(objs)
-        K_s = np.zeros((n, Ns)); K_m = np.zeros((n, Nm))
-        for i, r in enumerate(objs):
-            so = r['mstar']; ss = max(r.get('mstar_err', 0.4), 0.35)
-            mo = r['mbh'] + delta_se; sm = max(r.get('mbh_err', 0.4), 0.40)
-            if r.get('is_ul', False):
-                K_s[i] = 0.5 * special.erfc((S_GRID - so) / (math.sqrt(2.0) * ss)) * phis * DS
-            else:
-                K_s[i] = np.exp(-0.5 * ((so - S_GRID) / ss)**2) / (math.sqrt(2.0 * math.pi) * ss) * phis * DS
-            K_m[i] = np.exp(-0.5 * ((mo - M_GRID) / sm)**2) / (math.sqrt(2.0 * math.pi) * sm) * DM
-        W_num = (om_ms[:, :, None] * K_m.T[:, None, :] * K_s.T[None, :, :]).reshape(Nm * Ns, n)
-        cols.append(W_num); num_sl = slice(col_idx, col_idx + n); col_idx += n
-        if jwst_cond_m_given_s:
-            W_den = (DM * om_ms[:, :, None] * K_s.T[None, :, :]).reshape(Nm * Ns, n)
-            cols.append(W_den); den_sl = slice(col_idx, col_idx + n); col_idx += n
-            jwst_slices.append(('cond', num_sl, den_sl, n))
+def _prepare_survey_kernels(objs, phis, S_GRID, M_GRID, DS, DM, delta_se=0.0):
+    n = len(objs); Ns, Nm = len(S_GRID), len(M_GRID)
+    Ks = np.zeros((n, Ns)); Km = np.zeros((n, Nm))
+    for i, r in enumerate(objs):
+        so = r['mstar']; ss = max(r.get('mstar_err', 0.4), 0.35)
+        mo = r['mbh'] + delta_se; sm = max(r.get('mbh_err', 0.4), 0.40)
+        if r.get('is_ul', False):
+            Ks[i] = 0.5 * special.erfc((S_GRID - so) / (math.sqrt(2.0) * ss)) * phis * DS
         else:
-            mask_s = (S_GRID >= 7.8).astype(float)
-            w_z = (DM * DS * om_ms * (phis * mask_s)[None, :]).reshape(Nm * Ns, 1)
-            cols.append(w_z); den_sl = col_idx; col_idx += 1
-            jwst_slices.append(('biv', num_sl, den_sl, n))
+            Ks[i] = np.exp(-0.5 * ((so - S_GRID) / ss)**2) / (math.sqrt(2.0 * math.pi) * ss) * phis * DS
+        Km[i] = np.exp(-0.5 * ((mo - M_GRID) / sm)**2) / (math.sqrt(2.0 * math.pi) * sm) * DM
+    return np.ascontiguousarray(Ks.T), np.ascontiguousarray(Km.T)  # (Ns, n), (Nm, n)
 
-    sh_slices = None
-    if use_shellqs:
-        so, ss, mo, sm = SHELLQS_9[:, 0], SHELLQS_9[:, 1], SHELLQS_9[:, 2] + delta_se, SHELLQS_9[:, 3]
-        K_s = np.exp(-0.5 * ((so[:, None] - S_GRID[None, :]) / ss[:, None])**2) / (math.sqrt(2*math.pi) * ss[:, None]) * phi_z6[None, :] * DS
-        K_m = np.exp(-0.5 * ((mo[:, None] - M_GRID[None, :]) / sm[:, None])**2) / (math.sqrt(2*math.pi) * sm[:, None]) * om_sh[None, :] * DM
-        W_sh_num = (K_m.T[:, None, :] * K_s.T[None, :, :]).reshape(Nm * Ns, 9)
-        W_sh_den = (DM * om_sh[:, None, None] * K_s.T[None, :, :]).reshape(Nm * Ns, 9)
-        w_z_sh = (DM * DS * om_sh[:, None] * phi_z6[None, :]).reshape(Nm * Ns, 1)
-        bin_W = np.array([0.5 * (special.erf((SHELLQS_BIN_EDGES[b+1] - S_GRID) / (math.sqrt(2)*0.35)) -
-                                 special.erf((SHELLQS_BIN_EDGES[b] - S_GRID) / (math.sqrt(2)*0.35))) * phi_z6 * DS for b in range(5)])
-        W_bins = (V_SHELLQS * DM * om_sh[:, None, None] * bin_W.T[None, :, :]).reshape(Nm * Ns, 5)
-        cols.extend([W_sh_num, W_sh_den, w_z_sh, W_bins])
-        sh_slices = (slice(col_idx, col_idx + 9), slice(col_idx + 9, col_idx + 18), col_idx + 18, slice(col_idx + 19, col_idx + 24))
-        col_idx += 24
-
-    t_slice = None
-    if use_taylor_bhmf:
-        t_logm_shifted = T_LOGM + delta_se
-        t_idx = np.clip(np.searchsorted(M_GRID, t_logm_shifted) - 1, 0, Nm - 2)
-        t_frac = (t_logm_shifted - M_GRID[t_idx]) / (M_GRID[t_idx + 1] - M_GRID[t_idx])
-        W_t = np.zeros((Nm, Ns, len(T_LOGM)))
-        for k in range(len(T_LOGM)):
-            W_t[t_idx[k], :, k]     = (1.0 - t_frac[k]) * phi_z45 * DS
-            W_t[t_idx[k] + 1, :, k] = t_frac[k] * phi_z45 * DS
-        cols.append(W_t.reshape(Nm * Ns, len(T_LOGM)))
-        t_slice = slice(col_idx, col_idx + len(T_LOGM))
-
-    W_ALL = np.ascontiguousarray(np.hstack(cols))
-    a10_g = np.linspace(4.6, 8.6, 41)
-    b_g   = np.linspace(0.4, 2.0, 33)
-    sy_g  = np.linspace(0.20, 1.50, 27)
-    Na, Nb, Nsy = len(a10_g), len(b_g), len(sy_g)
-
-    if scale_prior in ('log_uniform', 'clustering'):
-        pq_g  = np.logspace(math.log10(p_qso_bounds[0]), math.log10(p_qso_bounds[1]), 45)
-        fbl_g = np.logspace(math.log10(f_bl_bounds[0]),  math.log10(f_bl_bounds[1]),  50)
-        log_prior_pq = -0.5 * ((np.log10(pq_g) - math.log10(0.019)) / 0.30)**2 if scale_prior == 'clustering' else np.zeros_like(pq_g)
-    else:
-        pq_g  = np.linspace(p_qso_bounds[0], p_qso_bounds[1], 45)
-        fbl_g = np.linspace(f_bl_bounds[0],  f_bl_bounds[1],  50)
-        log_prior_pq = np.zeros_like(pq_g)
-    log_fbl_g = np.log10(fbl_g)
-
-    s_rel = S_GRID - 10.0; inv_sqrt2pi = 1.0 / math.sqrt(2.0 * math.pi)
-    logpost = np.full((Na, Nb, Nsy), -np.inf)
-    pq_mean_grid = np.zeros((Na, Nb, Nsy))
-    fbl_mean_grid = np.zeros((Na, Nb, Nsy))
-    N_sh_tot = float(np.sum(SHELLQS_BIN_COUNTS))
-
-    for ib, beta in enumerate(b_g):
-        diff = M_GRID[None, :, None] - (a10_g[:, None] + (beta * s_rel)[None, :])[:, None, :]
-        diff2 = (-0.5 * diff * diff).reshape(Na, Nm * Ns)
-        for isy, sy in enumerate(sy_g):
-            p_ms = np.exp(diff2 / (sy * sy)) * (inv_sqrt2pi / sy)
-            R = p_ms @ W_ALL
-            ll = np.zeros(Na)
-            for kind, num_sl, den_sl, n in jwst_slices:
-                p_obj = R[:, num_sl]
-                if kind == 'cond':
-                    p_so = R[:, den_sl]
-                    valid = np.all(p_obj > 1e-300, axis=1) & np.all(p_so > 1e-300, axis=1)
-                    ll = np.where(valid, ll + np.sum(np.log(np.maximum(p_obj, 1e-300) / np.maximum(p_so, 1e-300)), axis=1), -np.inf)
-                else:
-                    Z = R[:, den_sl]
-                    valid = (Z > 1e-30) & np.all(p_obj > 1e-300, axis=1)
-                    ll = np.where(valid, ll + np.sum(np.log(np.maximum(p_obj, 1e-300)), axis=1) - n * np.log(np.maximum(Z, 1e-300)), -np.inf)
-
-            if use_shellqs:
-                sl_num, sl_den, idx_z, sl_b = sh_slices
-                p_sh = R[:, sl_num]; Z_sh = R[:, idx_z]; lam1_b = R[:, sl_b]
-                if shellqs_mode == 'cond_plus_5bin':
-                    p_so_sh = R[:, sl_den]
-                    valid = np.all(p_sh > 1e-300, axis=1) & np.all(p_so_sh > 1e-300, axis=1)
-                    ll_sh_shape = np.where(valid, np.sum(np.log(np.maximum(p_sh, 1e-300) / np.maximum(p_so_sh, 1e-300)), axis=1), -np.inf)
-                    lam_b = pq_g[None, :, None] * lam1_b[:, None, :]
-                    ll_pq = np.sum(SHELLQS_BIN_COUNTS[None, None, :] * np.log(np.maximum(lam_b, 1e-300)) - lam_b, axis=2) + log_prior_pq[None, :]
-                else:
-                    valid = (Z_sh > 1e-30) & np.all(p_sh > 1e-300, axis=1)
-                    ll_sh_shape = np.where(valid, np.sum(np.log(np.maximum(p_sh, 1e-300)), axis=1) - 9.0 * np.log(np.maximum(Z_sh, 1e-300)), -np.inf)
-                    lam_tot = pq_g[None, :] * (V_SHELLQS * Z_sh)[:, None]
-                    ll_pq = N_sh_tot * np.log(np.maximum(lam_tot, 1e-300)) - lam_tot + log_prior_pq[None, :]
-                lse_pq = special.logsumexp(ll_pq, axis=1)
-                w_pq = np.exp(ll_pq - lse_pq[:, None]); w_pq /= np.maximum(w_pq.sum(axis=1, keepdims=True), 1e-300)
-                pq_mean_grid[:, ib, isy] = w_pq @ pq_g
-                ll = ll + ll_sh_shape + lse_pq - math.log(len(pq_g))
-
-            if use_taylor_bhmf:
-                b_bins = R[:, t_slice]
-                valid_b = np.all(b_bins > 1e-30, axis=1)
-                log_pred = log_fbl_g[None, :, None] + np.log10(np.maximum(b_bins, 1e-30))[:, None, :]
-                chi2_fbl = np.sum(((np.log10(T_PHI)[None, None, :] - log_pred) / T_SIG_TOT[None, None, :])**2, axis=2)
-                lse_fbl = special.logsumexp(-0.5 * chi2_fbl, axis=1)
-                w_fbl = np.exp(-0.5 * chi2_fbl - lse_fbl[:, None]); w_fbl /= np.maximum(w_fbl.sum(axis=1, keepdims=True), 1e-300)
-                fbl_mean_grid[:, ib, isy] = w_fbl @ fbl_g
-                ll = np.where(valid_b, ll + lse_fbl - math.log(len(fbl_g)), -np.inf)
-
-            logpost[:, ib, isy] = ll
-
+def _summarize_posterior(logpost, a10_g, b_g, sy_g, pq_mean_grid, fbl_mean_grid):
     w = np.exp(logpost - np.max(logpost)); w /= w.sum()
     A10, B, SY = np.meshgrid(a10_g, b_g, sy_g, indexing='ij')
     A9 = A10 - B
@@ -679,9 +619,13 @@ def run_joint(
         f = arr.ravel(); wf = w.ravel()
         idx = np.argsort(f); f = f[idx]; wf = np.cumsum(wf[idx])
         return np.interp([0.05, 0.16, 0.50, 0.84, 0.95], wf, f)
+    wa = w.sum(axis=(1, 2)); wb = w.sum(axis=(0, 2)); ws = w.sum(axis=(0, 1))
     return dict(
         a10=arr_q(A10), a9=arr_q(A9), a30=arr_q(A30), beta=arr_q(B), sy=arr_q(SY),
-        w_a10=w.sum(axis=(1, 2)), a10_g=a10_g,
+        w_a10=wa, a10_g=a10_g,
+        edge_a10=(float(wa[0]), float(wa[-1])),
+        edge_b=(float(wb[0]), float(wb[-1])),
+        edge_sy=(float(ws[0]), float(ws[-1])),
         pq_mean=float(np.sum(w * pq_mean_grid)), fbl_mean=float(np.sum(w * fbl_mean_grid)),
         p_beta_lt_g20=float(np.sum(w[B < 1.61])),
         p_a9_gt_g20=float(np.sum(w[A9 > 5.05])),
@@ -690,79 +634,350 @@ def run_joint(
         p_a10_lt_p23=float(np.sum(w[A10 < 8.17])),
     )
 
-def fmt_q(q):
-    return f"{q[2]:4.2f}+{q[3]-q[2]:.2f}/-{q[2]-q[1]:.2f} [{q[0]:4.2f},{q[4]:4.2f}]"
+def run_joint_batch(cfg_list, a10_bounds=(4.6, 8.6), a10_n=41,
+                    b_bounds=(0.4, 2.6), b_n=45, sy_bounds=(0.10, 1.50), sy_n=29,
+                    fix_beta=None, fix_sy=None, ns_grid=81, nm_grid=96):
+    """Evaluate a list of (key, kw) joint configs sharing the same latent & parameter grids
+    via lossless 2D separable quadrature contraction (identical to full 2D quadrature to <1e-14)."""
+    S_GRID = np.linspace(6.5, 12.1, ns_grid)
+    M_GRID = np.linspace(2.0, 11.5, nm_grid)
+    DS, DM = S_GRID[1]-S_GRID[0], M_GRID[1]-M_GRID[0]
+    Ns, Nm = len(S_GRID), len(M_GRID)
+
+    a10_g = np.linspace(a10_bounds[0], a10_bounds[1], a10_n)
+    b_g   = np.array([fix_beta]) if fix_beta is not None else np.linspace(b_bounds[0], b_bounds[1], b_n)
+    sy_g  = np.array([fix_sy]) if fix_sy is not None else np.linspace(sy_bounds[0], sy_bounds[1], sy_n)
+    Na, Nb, Nsy = len(a10_g), len(b_g), len(sy_g)
+
+    # Deduplicate survey-kernel groups across all configs in this batch
+    jwst_blocks = {}  # (base_ds, smf, mu_l, sig_l, dse, host_disp) -> dict of kernels + masks
+    sh_blocks   = {}  # (smf, mu_l, sig_l, dse) -> dict of SHELLQs + Taylor kernels
+    cfg_specs   = []
+
+    for key, kw in cfg_list:
+        dm_mode   = kw.get('dataset_mode', 'all_z4')
+        smf_type  = kw.get('smf_type', 'dpl')
+        mu_lam    = kw.get('mu_lam', -1.0)
+        sig_lam   = kw.get('sig_lam', 0.4)
+        host_disp = kw.get('include_host_disp', True)
+        delta_se  = kw.get('delta_se', 0.0)
+        use_sh    = kw.get('use_shellqs', True)
+        sh_mode   = kw.get('shellqs_mode', 'cond_plus_5bin')
+        use_tb    = kw.get('use_taylor_bhmf', True)
+        fbl_b     = kw.get('f_bl_bounds', (0.01, 0.50))
+        pq_b      = kw.get('p_qso_bounds', (0.002, 0.05))
+        sc_prior  = kw.get('scale_prior', 'log_uniform')
+
+        # Map subset modes onto parent dataset blocks so non-LRD / no-UL share matmuls losslessly
+        sub = 'all'
+        if dm_mode == 'nonlrd_z4':      base_ds, sub = 'all_z4', 'nl'
+        elif dm_mode == 'all_z4_noul':  base_ds, sub = 'all_z4', 'noul'
+        elif dm_mode == 'strict_z5_nonlrd': base_ds, sub = 'strict_z5', 'nl'
+        elif dm_mode == 'z34_jcr_nonlrd':   base_ds, sub = 'z34_jcr_all', 'nl'
+        elif dm_mode == 'z34_nonlrd_li':    base_ds, sub = 'z34_all_li', 'nl'
+        else: base_ds = dm_mode
+
+        jkey = (base_ds, smf_type, mu_lam, sig_lam, delta_se, host_disp)
+        if jkey not in jwst_blocks:
+            phi_z5 = phi_smf_dpl(S_GRID, '4.5-5.5') if smf_type == 'dpl' else phi_smf_sch(S_GRID, '4.5-5.5')
+            phi_z6 = phi_smf_dpl(S_GRID, '5.5-6.5') if smf_type == 'dpl' else phi_smf_sch(S_GRID, '5.5-6.5')
+            phi_z35 = 0.5 * (phi_smf_z325(S_GRID) + (phi_smf_dpl(S_GRID, '3.5-4.5') if smf_type == 'dpl' else phi_smf_sch(S_GRID, '3.5-4.5')))
+            z_eff = 3.5 if base_ds.startswith('z34') else 5.2
+            om_jad = omega_jwst_ha(M_GRID, S_GRID, l_min=43.8, l_max=47.0, fwhm_min=1000.0,
+                                   mu_lam=mu_lam, sig_lam=sig_lam, sig_w=0.14, include_host_disp=host_disp, z=z_eff, delta_se=delta_se)
+            om_cr  = omega_jwst_ha(M_GRID, S_GRID, l_min=44.0, l_max=47.0, fwhm_min=1000.0,
+                                   mu_lam=mu_lam, sig_lam=sig_lam, sig_w=0.14, include_host_disp=host_disp, z=z_eff, delta_se=delta_se)
+            if base_ds == 'all_z4':
+                groups = [(JADES_Z4, phi_z5, om_jad), (CR_Z4_ALL, phi_z5, om_cr)]
+            elif base_ds == 'strict_z5':
+                groups = [(JADES_Z5, phi_z6, om_jad), ([r for r in CR_Z4_ALL if r['z'] >= 5.0], phi_z6, om_cr)]
+            elif base_ds == 'jades_cigale':
+                jc = [dict(r, mstar=r['m_cig']) for r in JADES_Z4 if r['m_cig'] is not None]
+                groups = [(jc, phi_z5, om_jad), (CR_Z4_ALL, phi_z5, om_cr)]
+            elif base_ds == 'z34_jcr_all':
+                groups = [(JADES_Z34, phi_z35, om_jad), (CR_Z34_FULL, phi_z35, om_cr)]
+            elif base_ds == 'z34_all_li':
+                groups = [(JADES_Z34 + LI25A_Z34, phi_z35, om_jad), (CR_Z34_DEDUP, phi_z35, om_cr)]
+            else:
+                raise ValueError(f"Unknown dataset_mode: {dm_mode}")
+            g_pre = []
+            for objs, phis, om_ms in groups:
+                Ks, Km = _prepare_survey_kernels(objs, phis, S_GRID, M_GRID, DS, DM, delta_se)
+                m_nl   = np.array([r['lrd'] == 0 for r in objs], dtype=bool)
+                m_noul = np.array([not r.get('is_ul', False) for r in objs], dtype=bool)
+                g_pre.append((om_ms, Ks, Km, m_nl, m_noul))
+            jwst_blocks[jkey] = g_pre
+
+        skey = None
+        if use_sh or use_tb:
+            skey = (smf_type, mu_lam, sig_lam, delta_se)
+            if skey not in sh_blocks:
+                phi_z6  = phi_smf_dpl(S_GRID, '5.5-6.5') if smf_type == 'dpl' else phi_smf_sch(S_GRID, '5.5-6.5')
+                phi_z45 = 0.5 * ((phi_smf_dpl(S_GRID, '3.5-4.5') + phi_smf_dpl(S_GRID, '4.5-5.5')) if smf_type == 'dpl'
+                                 else (phi_smf_sch(S_GRID, '3.5-4.5') + phi_smf_sch(S_GRID, '4.5-5.5')))
+                om_sh = omega_shellqs(M_GRID, l_min=46.0, l_max=46.2, fwhm_min=2000.0,
+                                      mu_lam=mu_lam, sig_lam=sig_lam, sig_w=0.14, delta_se=delta_se)
+                so, ss, mo, sm = SHELLQS_9[:, 0], SHELLQS_9[:, 1], SHELLQS_9[:, 2] + delta_se, SHELLQS_9[:, 3]
+                Ks_sh = (np.exp(-0.5 * ((so[:, None] - S_GRID[None, :]) / ss[:, None])**2) / (math.sqrt(2*math.pi) * ss[:, None]) * phi_z6[None, :] * DS).T
+                Km_sh = (np.exp(-0.5 * ((mo[:, None] - M_GRID[None, :]) / sm[:, None])**2) / (math.sqrt(2*math.pi) * sm[:, None]) * DM).T
+                bin_W = np.array([0.5 * (special.erf((SHELLQS_BIN_EDGES[b+1] - S_GRID) / (math.sqrt(2)*0.35)) -
+                                         special.erf((SHELLQS_BIN_EDGES[b] - S_GRID) / (math.sqrt(2)*0.35))) * phi_z6 * DS for b in range(5)])
+                # Stack [Ks_sh (9), phi_z6*DS (1), bin_W.T (5), phi_z45*DS (1)] -> (Ns, 16)
+                S_sh_mat = np.ascontiguousarray(np.hstack([Ks_sh, (phi_z6 * DS)[:, None], bin_W.T, (phi_z45 * DS)[:, None]]))
+                tl = T_LOGM + delta_se
+                ti = np.clip(np.searchsorted(M_GRID, tl) - 1, 0, Nm - 2)
+                tf = (tl - M_GRID[ti]) / (M_GRID[ti + 1] - M_GRID[ti])
+                sh_blocks[skey] = (om_sh, np.ascontiguousarray(Km_sh), S_sh_mat, ti, tf)
+
+        if sc_prior in ('log_uniform', 'clustering'):
+            pq_g  = np.logspace(math.log10(pq_b[0]), math.log10(pq_b[1]), 45)
+            fbl_g = np.logspace(math.log10(fbl_b[0]), math.log10(fbl_b[1]), 50)
+            log_prior_pq = -0.5 * ((np.log10(pq_g) - math.log10(0.019)) / 0.30)**2 if sc_prior == 'clustering' else np.zeros_like(pq_g)
+        else:
+            pq_g  = np.linspace(pq_b[0], pq_b[1], 45)
+            fbl_g = np.linspace(fbl_b[0], fbl_b[1], 50)
+            log_prior_pq = np.zeros_like(pq_g)
+
+        cfg_specs.append(dict(
+            key=key, jkey=jkey, skey=skey, sub=sub, use_sh=use_sh, sh_mode=sh_mode, use_tb=use_tb,
+            pq_g=pq_g, fbl_g=fbl_g, log_fbl_g=np.log10(fbl_g), log_prior_pq=log_prior_pq,
+            logpost=np.full((Na, Nb, Nsy), -np.inf),
+            pq_mean_grid=np.zeros((Na, Nb, Nsy)),
+            fbl_mean_grid=np.zeros((Na, Nb, Nsy)),
+        ))
+
+    s_rel = S_GRID - 10.0; inv_sqrt2pi = 1.0 / math.sqrt(2.0 * math.pi)
+    N_sh_tot = float(np.sum(SHELLQS_BIN_COUNTS))
+    jkeys = list(jwst_blocks.keys()); skeys = list(sh_blocks.keys())
+
+    for ib, beta in enumerate(b_g):
+        diff = M_GRID[None, :, None] - (a10_g[:, None] + (beta * s_rel)[None, :])[:, None, :]
+        diff2 = -0.5 * diff * diff
+        for isy, sy in enumerate(sy_g):
+            p_ms = np.exp(diff2 / (sy * sy)) * (inv_sqrt2pi / sy)  # (Na, Nm, Ns)
+            p_ms_2d = p_ms.reshape(Na * Nm, Ns)
+
+            # Evaluate each unique JWST block once per (beta, sy) via separable contraction
+            j_eval = {}
+            for jk in jkeys:
+                per_g = []
+                for om_ms, Ks, Km, m_nl, m_noul in jwst_blocks[jk]:
+                    T = ((p_ms * om_ms[None, :, :]).reshape(Na * Nm, Ns) @ Ks).reshape(Na, Nm, -1)
+                    p_obj = np.einsum('ami,mi->ai', T, Km)
+                    p_so  = DM * T.sum(axis=1)
+                    per_g.append((p_obj, p_so, m_nl, m_noul))
+                j_eval[jk] = per_g
+
+            # Evaluate each unique SHELLQs+Taylor block once per (beta, sy)
+            s_eval = {}
+            for sk in skeys:
+                om_sh, Km_sh, S_sh_mat, ti, tf = sh_blocks[sk]
+                Te = (p_ms_2d @ S_sh_mat).reshape(Na, Nm, 16)
+                Tsh = Te[:, :, :9] * om_sh[None, :, None]
+                p_sh    = np.einsum('ami,mi->ai', Tsh, Km_sh)
+                p_so_sh = DM * Tsh.sum(axis=1)
+                Z_sh    = DM * (Te[:, :, 9] @ om_sh)
+                lam1_b  = V_SHELLQS * DM * np.einsum('amb,m->ab', Te[:, :, 10:15], om_sh)
+                bhmf_m  = Te[:, :, 15]
+                b_bins  = (1.0 - tf[None, :]) * bhmf_m[:, ti] + tf[None, :] * bhmf_m[:, ti + 1]
+                s_eval[sk] = (p_sh, p_so_sh, Z_sh, lam1_b, b_bins)
+
+            # Assemble log-posteriors for each config
+            for sp in cfg_specs:
+                ll = np.zeros(Na)
+                for p_obj, p_so, m_nl, m_noul in j_eval[sp['jkey']]:
+                    if sp['sub'] == 'nl':
+                        po, ps_ = p_obj[:, m_nl], p_so[:, m_nl]
+                    elif sp['sub'] == 'noul':
+                        po, ps_ = p_obj[:, m_noul], p_so[:, m_noul]
+                    else:
+                        po, ps_ = p_obj, p_so
+                    valid = np.all(po > 1e-300, axis=1) & np.all(ps_ > 1e-300, axis=1)
+                    ll = np.where(valid, ll + np.sum(np.log(np.maximum(po, 1e-300) / np.maximum(ps_, 1e-300)), axis=1), -np.inf)
+
+                if sp['use_sh']:
+                    p_sh, p_so_sh, Z_sh, lam1_b, _ = s_eval[sp['skey']]
+                    pq_g = sp['pq_g']; log_prior_pq = sp['log_prior_pq']
+                    if sp['sh_mode'] == 'cond_plus_5bin':
+                        valid = np.all(p_sh > 1e-300, axis=1) & np.all(p_so_sh > 1e-300, axis=1)
+                        ll_sh = np.where(valid, np.sum(np.log(np.maximum(p_sh, 1e-300) / np.maximum(p_so_sh, 1e-300)), axis=1), -np.inf)
+                        lam_b = pq_g[None, :, None] * lam1_b[:, None, :]
+                        ll_pq = np.sum(SHELLQS_BIN_COUNTS[None, None, :] * np.log(np.maximum(lam_b, 1e-300)) - lam_b, axis=2) + log_prior_pq[None, :]
+                    else:
+                        valid = (Z_sh > 1e-30) & np.all(p_sh > 1e-300, axis=1)
+                        ll_sh = np.where(valid, np.sum(np.log(np.maximum(p_sh, 1e-300)), axis=1) - 9.0 * np.log(np.maximum(Z_sh, 1e-300)), -np.inf)
+                        lam_tot = pq_g[None, :] * (V_SHELLQS * Z_sh)[:, None]
+                        ll_pq = N_sh_tot * np.log(np.maximum(lam_tot, 1e-300)) - lam_tot + log_prior_pq[None, :]
+                    lse_pq = special.logsumexp(ll_pq, axis=1)
+                    w_pq = np.exp(ll_pq - lse_pq[:, None]); w_pq /= np.maximum(w_pq.sum(axis=1, keepdims=True), 1e-300)
+                    sp['pq_mean_grid'][:, ib, isy] = w_pq @ pq_g
+                    ll = ll + ll_sh + lse_pq - math.log(len(pq_g))
+
+                if sp['use_tb']:
+                    _, _, _, _, b_bins = s_eval[sp['skey']]
+                    fbl_g = sp['fbl_g']; log_fbl_g = sp['log_fbl_g']
+                    valid_b = np.all(b_bins > 1e-30, axis=1)
+                    log_pred = log_fbl_g[None, :, None] + np.log10(np.maximum(b_bins, 1e-30))[:, None, :]
+                    chi2_fbl = np.sum(((np.log10(T_PHI)[None, None, :] - log_pred) / T_SIG_TOT[None, None, :])**2, axis=2)
+                    lse_fbl = special.logsumexp(-0.5 * chi2_fbl, axis=1)
+                    w_fbl = np.exp(-0.5 * chi2_fbl - lse_fbl[:, None]); w_fbl /= np.maximum(w_fbl.sum(axis=1, keepdims=True), 1e-300)
+                    sp['fbl_mean_grid'][:, ib, isy] = w_fbl @ fbl_g
+                    ll = np.where(valid_b, ll + lse_fbl - math.log(len(fbl_g)), -np.inf)
+
+                sp['logpost'][:, ib, isy] = ll
+
+    return {sp['key']: _summarize_posterior(sp['logpost'], a10_g, b_g, sy_g, sp['pq_mean_grid'], sp['fbl_mean_grid'])
+            for sp in cfg_specs}
+
+def p_diff_gt0(r_hi, r_lo):
+    A_hi, A_lo = np.meshgrid(r_hi['a10_g'], r_lo['a10_g'], indexing='ij')
+    W = r_hi['w_a10'][:, None] * r_lo['w_a10'][None, :]
+    dA = A_hi - A_lo
+    f = dA.ravel(); wf = W.ravel(); idx = np.argsort(f)
+    q = np.interp([0.05, 0.16, 0.50, 0.84, 0.95], np.cumsum(wf[idx]), f[idx])
+    return float(np.sum(W[dA > 0])), q
 
 def run_suite3_joint():
-    print("\n" + "=" * 90)
-    print("SUITE 3: MSA-INVARIANT CONDITIONAL MULTI-SURVEY JOINT INFERENCE (F1-F20)")
-    print("=" * 90)
-    print(f"Deduplicated samples: z>=4 -> {len(JADES_Z4)} JADES + {len(CR_Z4_ALL)} CR ({len(CR_Z4_NONLRD)} non-LRD) + 9 SHELLQs = {len(JADES_Z4)+len(CR_Z4_ALL)+9} AGN")
-    print(f"                      3<=z<4 -> {len(JADES_Z34)} JADES + {len(CR_Z34_ALL)} CR ({len(CR_Z34_NONLRD)} non-LRD) + {len(LI25A_Z34)} Li25a = {len(JADES_Z34)+len(CR_Z34_ALL)+len(LI25A_Z34)} AGN")
+    print("\n" + "=" * 94)
+    print("SUITE 3A: MSA-INVARIANT CONDITIONAL MULTI-SURVEY JOINT INFERENCE (z >= 4)")
+    print("=" * 94)
+    print(f"Deduplicated samples: z>=4   -> {len(JADES_Z4)} JADES + {len(CR_Z4_ALL)} CR ({len(CR_Z4_NONLRD)} non-LRD) + 9 SHELLQs = {len(JADES_Z4)+len(CR_Z4_ALL)+9} AGN")
+    print(f"                      3<=z<4 -> {len(JADES_Z34)} JADES + {len(CR_Z34_FULL)} CR ({len(CR_Z34_FULL_NONLRD)} non-LRD) "
+          f"[or {len(CR_Z34_DEDUP)} dedup CR + {len(LI25A_Z34)} Li25a = {len(JADES_Z34)+len(CR_Z34_DEDUP)+len(LI25A_Z34)} AGN]")
 
-    cfgs = [
-        ("F1",  "Fiducial All z>=4 (DPL, Jeffreys, cond+5bin)",      dict(dataset_mode='all_z4', smf_type='dpl')),
-        ("F2",  "Fiducial Non-LRD z>=4 (DPL, Jeffreys, cond+5bin)",  dict(dataset_mode='nonlrd_z4', smf_type='dpl')),
-        ("F3",  "All z>=4 Schechter SMF",                            dict(dataset_mode='all_z4', smf_type='schechter')),
-        ("F4",  "Non-LRD z>=4 Schechter SMF",                        dict(dataset_mode='nonlrd_z4', smf_type='schechter')),
-        ("F5",  "All z>=4 Unbinned-PPP SHELLQs",                     dict(dataset_mode='all_z4', shellqs_mode='biv_plus_tot')),
-        ("F6",  "All z>=4 Eilers+24 Clustering Prior (pQ~1.9%)",     dict(dataset_mode='all_z4', scale_prior='clustering')),
-        ("F7",  "All z>=4 Linear Scale Prior (sensitivity)",         dict(dataset_mode='all_z4', scale_prior='linear_uniform')),
-        ("F8",  "All z>=4 No BHMF (JWST+SHELLQs only)",              dict(dataset_mode='all_z4', use_taylor_bhmf=False)),
-        ("F9",  "Strict 1-Gyr z>=5 All (DPL)",                       dict(dataset_mode='strict_z5', smf_type='dpl')),
-        ("F10", "Strict 1-Gyr z>=5 Non-LRD (DPL)",                   dict(dataset_mode='strict_z5_nonlrd', smf_type='dpl')),
-        ("F11", "ERDF Mid mu_lam=-0.7 All (DPL)",                    dict(dataset_mode='all_z4', mu_lam=-0.7)),
-        ("F12", "ERDF High mu_lam=-0.5 All (DPL)",                   dict(dataset_mode='all_z4', mu_lam=-0.5)),
-        ("F13", "ERDF Mid mu_lam=-0.7 Non-LRD (DPL)",                dict(dataset_mode='nonlrd_z4', mu_lam=-0.7)),
-        ("F14", "JADES CIGALE M* All (DPL)",                         dict(dataset_mode='jades_cigale')),
-        ("F15", "No-UL Check All (excl 3 ULs, DPL)",                 dict(dataset_mode='all_z4_noul')),
-        ("F16", "Virial Shift delta_SE=-0.5 All (invariance)",       dict(dataset_mode='all_z4', delta_se=-0.5)),
-        ("F17", "Virial Shift delta_SE=-0.8 All (invariance)",       dict(dataset_mode='all_z4', delta_se=-0.8)),
-        ("F18", "3<=z<4 Benchmark Non-LRD (dedup JADES+CR+Li25a)",   dict(dataset_mode='z34_nonlrd')),
-        ("F19", "3<=z<4 Benchmark All (dedup JADES+CR+Li25a)",       dict(dataset_mode='z34_all')),
-        ("F20", "High-Res Quadrature Check on F1 (161x191)",         dict(dataset_mode='all_z4', ns_grid=161, nm_grid=191)),
+    cfgs_std = [
+        ("F1",    "Fiducial All z>=4 (DPL, Jeffreys [0.05,0.50])", dict(dataset_mode='all_z4', smf_type='dpl')),
+        ("F1w",   "All z>=4 Wide Jeffreys [0.20,1.00]",            dict(dataset_mode='all_z4', smf_type='dpl', p_qso_bounds=(0.002,0.20), f_bl_bounds=(0.01,1.00))),
+        ("F2",    "Fiducial Non-LRD z>=4 (DPL, Jeffreys)",         dict(dataset_mode='nonlrd_z4', smf_type='dpl')),
+        ("F2w",   "Non-LRD z>=4 Wide Jeffreys [0.20,1.00]",        dict(dataset_mode='nonlrd_z4', smf_type='dpl', p_qso_bounds=(0.002,0.20), f_bl_bounds=(0.01,1.00))),
+        ("F3",    "All z>=4 Schechter SMF",                        dict(dataset_mode='all_z4', smf_type='schechter')),
+        ("F4",    "Non-LRD z>=4 Schechter SMF",                    dict(dataset_mode='nonlrd_z4', smf_type='schechter')),
+        ("F5",    "All z>=4 Unbinned-PPP SHELLQs",                 dict(dataset_mode='all_z4', shellqs_mode='biv_plus_tot')),
+        ("F6",    "All z>=4 Arita+23 Clustering Prior (pQ~1.9%)",  dict(dataset_mode='all_z4', scale_prior='clustering')),
+        ("F7",    "All z>=4 Linear Scale Prior [0.05,0.50]",       dict(dataset_mode='all_z4', scale_prior='linear_uniform')),
+        ("F7nl",  "Non-LRD z>=4 Linear Scale Prior [0.05,0.50]",   dict(dataset_mode='nonlrd_z4', scale_prior='linear_uniform')),
+        ("F8",    "All z>=4 No BHMF (JWST+SHELLQs only)",          dict(dataset_mode='all_z4', use_taylor_bhmf=False)),
+        ("F8nl",  "Non-LRD z>=4 No BHMF (JWST+SHELLQs only)",      dict(dataset_mode='nonlrd_z4', use_taylor_bhmf=False)),
+        ("F9",    "Strict 1-Gyr z>=5 All (DPL)",                   dict(dataset_mode='strict_z5', smf_type='dpl')),
+        ("F10",   "Strict 1-Gyr z>=5 Non-LRD (DPL)",               dict(dataset_mode='strict_z5_nonlrd', smf_type='dpl')),
+        ("F11",   "ERDF Mid mu_lam=-0.7 All (DPL)",                dict(dataset_mode='all_z4', mu_lam=-0.7)),
+        ("F12",   "ERDF High mu_lam=-0.5 All (DPL)",               dict(dataset_mode='all_z4', mu_lam=-0.5)),
+        ("F12nl", "ERDF High mu_lam=-0.5 Non-LRD (DPL)",           dict(dataset_mode='nonlrd_z4', mu_lam=-0.5)),
+        ("F13",   "ERDF Mid mu_lam=-0.7 Non-LRD (DPL)",            dict(dataset_mode='nonlrd_z4', mu_lam=-0.7)),
+        ("F13s",  "Broader ERDF sig_lam=0.6 All (DPL)",            dict(dataset_mode='all_z4', sig_lam=0.6)),
+        ("F14",   "JADES CIGALE M* All (DPL)",                     dict(dataset_mode='jades_cigale')),
+        ("F15",   "No-UL Check All (excl 3 ULs, DPL)",             dict(dataset_mode='all_z4_noul')),
+        ("F16",   "Virial Shift delta_SE=-0.5 All (invariance)",   dict(dataset_mode='all_z4', delta_se=-0.5)),
+        ("F17",   "Virial Shift delta_SE=-0.8 All (invariance)",   dict(dataset_mode='all_z4', delta_se=-0.8)),
     ]
-    res = {}
-    for key, title, kw in cfgs:
-        r = run_joint(**kw)
-        res[key] = r
-        print(f"  {key:3s} {title:46s} | a10={fmt_q(r['a10'])} | a9={fmt_q(r['a9'])} | b={fmt_q(r['beta'])} | sy={fmt_q(r['sy'])} | <pQ>={r['pq_mean']:.4f} <fBL>={r['fbl_mean']:.3f} P(b<1.61)={r['p_beta_lt_g20']:.3f}")
+    res = run_joint_batch([(k, kw) for k, _, kw in cfgs_std], a10_bounds=(4.6, 8.6), a10_n=41,
+                          b_bounds=(0.4, 2.6), b_n=45, sy_bounds=(0.10, 1.50), sy_n=29, ns_grid=81, nm_grid=96)
+    res_f20 = run_joint_batch([("F20", dict(dataset_mode='all_z4', smf_type='dpl'))], a10_bounds=(4.6, 8.6), a10_n=41,
+                              b_bounds=(0.4, 2.6), b_n=45, sy_bounds=(0.10, 1.50), sy_n=29, ns_grid=161, nm_grid=191)
+    res["F20"] = res_f20["F20"]
 
-    # Verify Quadrature Convergence (F1 vs F20)
+    all_titles = [(k, t) for k, t, _ in cfgs_std] + [("F20", "High-Res Quadrature Check on F1 (161x191)")]
+    for key, title in all_titles:
+        r = res[key]
+        print(f"  {key:5s} {title:44s} | a10={fmt_q(r['a10'])} | a9={fmt_q(r['a9'])} | a30={fmt_q(r['a30'])}")
+        print(f"        {'':44s} | b={fmt_q(r['beta'])} | sy={fmt_q(r['sy'])} | "
+              f"<pQ>={r['pq_mean']:.4f} <fBL>={r['fbl_mean']:.3f} P(b<1.61)={r['p_beta_lt_g20']:.3f} "
+              f"P(a10>G20)={r['p_a10_gt_g20']:.3f} P(a9>G20)={r['p_a9_gt_g20']:.3f} P(a10<P23)={r['p_a10_lt_p23']:.3f}")
+
+    # Verify Quadrature Convergence (F1 vs F20) & Virial Shift-Invariance Theorem (F1 vs F16/F17)
     for k in ('a10', 'a9', 'a30', 'beta', 'sy'):
         assert np.max(np.abs(res['F1'][k] - res['F20'][k])) < 0.02, f"Quadrature convergence failed on {k}"
-    # Verify Virial Shift-Invariance Theorem (F1 vs F16 & F17)
     for key, dse in [('F16', -0.5), ('F17', -0.8)]:
-        assert abs((res[key]['a10'][2] - res['F1']['a10'][2]) - dse) < 1e-3
-        assert abs(res[key]['beta'][2] - res['F1']['beta'][2]) < 1e-3
-        assert abs(res[key]['sy'][2] - res['F1']['sy'][2]) < 1e-3
+        assert np.max(np.abs((res[key]['a10'] - res['F1']['a10']) - dse)) < 1e-3
+        assert np.max(np.abs(res[key]['beta'] - res['F1']['beta'])) < 1e-3
+        assert np.max(np.abs(res[key]['sy'] - res['F1']['sy'])) < 1e-3
         assert abs(res[key]['pq_mean'] - res['F1']['pq_mean']) < 1e-4
         assert abs(res[key]['fbl_mean'] - res['F1']['fbl_mean']) < 1e-4
     print("  [PASS] High-resolution quadrature convergence (<0.02 dex) & Virial Shift-Invariance Theorem (<1e-3 dex) verified.")
 
-    # Compute exact posterior probability P(a10(z>=4) > a10(3<=z<4)) via marginal convolution
-    def p_gt(r_hi, r_lo):
-        A_hi, A_lo = np.meshgrid(r_hi['a10_g'], r_lo['a10_g'], indexing='ij')
-        W = r_hi['w_a10'][:, None] * r_lo['w_a10'][None, :]
-        dA = A_hi - A_lo
-        f = dA.ravel(); wf = W.ravel(); idx = np.argsort(f)
-        q = np.interp([0.16, 0.50, 0.84], np.cumsum(wf[idx]), f[idx])
-        return float(np.sum(W[dA > 0])), q
+    # Empirical Eddington-ratio check on F1 vs F11 vs F12 against observed JADES z>=4 (N=17) & SHELLQs (N=9)
+    j_ledd = np.array([math.log10(r['ledd']) for r in JADES_Z4])
+    sh_ledd = 46.1 - SHELLQS_9[:, 2] - 38.1004
+    S_g = np.linspace(6.5, 12.1, 81); M_g = np.linspace(2.0, 11.5, 96); ds = S_g[1]-S_g[0]
+    phi5 = phi_smf_dpl(S_g, '4.5-5.5'); phi6 = phi_smf_dpl(S_g, '5.5-6.5')
+    l_pts = np.linspace(43.8, 47.0, 65); l_sh = np.linspace(46.0, 46.2, 21)
+    print("\n  [ERDF Check] Observed JADES z>=4 (N=17): median log10(lam_Edd) = "
+          f"{np.median(j_ledd):+.2f}, mean = {np.mean(j_ledd):+.2f}+/-{np.std(j_ledd)/math.sqrt(len(j_ledd)):.2f} "
+          f"| SHELLQs (N=9): mean = {np.mean(sh_ledd):+.2f}+/-{np.std(sh_ledd)/3.0:.2f}")
+    for key, mu_l in [('F1', -1.0), ('F11', -0.7), ('F12', -0.5)]:
+        a10, beta, sy = res[key]['a10'][2], res[key]['beta'][2], res[key]['sy'][2]
+        p_ms = np.exp(-0.5*((M_g[:,None]-(a10+beta*(S_g-10.0))[None,:])/sy)**2)/(math.sqrt(2*math.pi)*sy)
+        pm_j = (p_ms @ (phi5 * np.exp(-0.5*((S_g - 9.0)/0.8)**2))) * ds
+        M2, L2 = M_g[:,None], l_pts[None,:]; lam = L2 - M2 - 38.1004
+        p_lam = np.exp(-0.5*((lam - mu_l)/0.4)**2)/(math.sqrt(2*math.pi)*0.4)
+        w_bar = 3.0 + (M2 - 6.60 - 0.47*(L2 - 44.1139))/2.06
+        Wj = pm_j[:,None] * p_lam * (0.5 * special.erfc((math.log10(1000.0) - w_bar)/(math.sqrt(2.0)*0.14)))
+        mean_j = float(np.sum(Wj * lam) / np.sum(Wj))
+        pm_s = (p_ms @ phi6) * ds
+        M2s, L2s = M_g[:,None], l_sh[None,:]; lams = L2s - M2s - 38.1004
+        Ws = pm_s[:,None] * (np.exp(-0.5*((lams - mu_l)/0.4)**2)/(math.sqrt(2*math.pi)*0.4)) * \
+             (0.5 * special.erfc((math.log10(2000.0) - (0.5*M2s - 0.25*L2s + 10.8))/(math.sqrt(2.0)*0.14)))
+        mean_s = float(np.sum(Ws * lams) / np.sum(Ws))
+        print(f"               {key:3s} (mu_lam={mu_l:+.1f}): pred JADES mean = {mean_j:+.2f} (offset {mean_j-np.mean(j_ledd):+.2f} dex), pred SHELLQs mean = {mean_s:+.2f}")
 
-    p_ev_all, q_ev_all = p_gt(res['F1'], res['F19'])
-    p_ev_nl,  q_ev_nl  = p_gt(res['F2'], res['F18'])
-    print(f"  [z~4 Jump] All:     Delta_a10(z>=4 - 3<=z<4) = {q_ev_all[1]:+.2f}+{q_ev_all[2]-q_ev_all[1]:.2f}/-{q_ev_all[1]-q_ev_all[0]:.2f} dex, P(>0)={p_ev_all:.3f}")
-    print(f"             Non-LRD: Delta_a10(z>=4 - 3<=z<4) = {q_ev_nl[1]:+.2f}+{q_ev_nl[2]-q_ev_nl[1]:.2f}/-{q_ev_nl[1]-q_ev_nl[0]:.2f} dex, P(>0)={p_ev_nl:.3f}")
-    assert p_ev_all > 0.90 and p_ev_nl > 0.95
+    # Suite 3B: Matched-Likelihood 3 <= z < 4 vs z >= 4 Comparison (JWST-only on BOTH sides, prior box a10 in [3.0,9.0], b in [0.4,2.6], sy in [0.10,1.50])
+    print("\n" + "=" * 94)
+    print("SUITE 3B: MATCHED-LIKELIHOOD 3 <= z < 4 vs z >= 4 COMPARISON (JWST-ONLY ON BOTH SIDES)")
+    print("=" * 94)
+    m_cfgs = [
+        ("M1",  "JWST-only z>=4 All (JADES+CR, N=55)",         dict(dataset_mode='all_z4',       use_shellqs=False, use_taylor_bhmf=False)),
+        ("M2",  "JWST-only 3<=z<4 All (JADES+CR, N=29)",       dict(dataset_mode='z34_jcr_all',  use_shellqs=False, use_taylor_bhmf=False)),
+        ("M2L", "JWST-only 3<=z<4 All (+Li25a dedup, N=45)",   dict(dataset_mode='z34_all_li',   use_shellqs=False, use_taylor_bhmf=False)),
+        ("M3",  "JWST-only z>=4 Non-LRD (JADES+CR, N=29)",     dict(dataset_mode='nonlrd_z4',    use_shellqs=False, use_taylor_bhmf=False)),
+        ("M4",  "JWST-only 3<=z<4 Non-LRD (JADES+CR, N=25)",   dict(dataset_mode='z34_jcr_nonlrd', use_shellqs=False, use_taylor_bhmf=False)),
+        ("M4L", "JWST-only 3<=z<4 Non-LRD (+Li25a, N=41)",     dict(dataset_mode='z34_nonlrd_li',  use_shellqs=False, use_taylor_bhmf=False)),
+    ]
+    m_res = run_joint_batch([(k, kw) for k, _, kw in m_cfgs], a10_bounds=(3.0, 9.0), a10_n=61,
+                            b_bounds=(0.4, 2.6), b_n=45, sy_bounds=(0.10, 1.50), sy_n=29, ns_grid=81, nm_grid=96)
+    for key, title, _ in m_cfgs:
+        r = m_res[key]; res[key] = r
+        print(f"  {key:4s} {title:44s} | a10={fmt_q(r['a10'])} [edge_lo={r['edge_a10'][0]:.3f}] | b={fmt_q(r['beta'])} | sy={fmt_q(r['sy'])} [edge_hi={r['edge_sy'][1]:.3f}]")
+
+    pairs = [
+        ("Matched JADES+CR All (M1 - M2)",         'M1', 'M2'),
+        ("JADES+CR vs +Li25a All (M1 - M2L)",      'M1', 'M2L'),
+        ("Matched JADES+CR Non-LRD (M3 - M4)",     'M3', 'M4'),
+        ("JADES+CR vs +Li25a Non-LRD (M3 - M4L)",  'M3', 'M4L'),
+    ]
+    for lbl, kh, kl in pairs:
+        p, q = p_diff_gt0(res[kh], res[kl])
+        res[f"d_{kh}_{kl}"] = (p, q)
+        print(f"  >> {lbl:40s}: Delta_a10 = {q[2]:+.2f}+{q[3]-q[2]:.2f}/-{q[2]-q[1]:.2f} [{q[0]:+.2f},{q[4]:+.2f}], P(>0)={p:.3f}")
+    assert res["d_M1_M2"][0] < 0.90 and res["d_M1_M2"][1][0] < 0.0
+    assert res["d_M3_M4"][0] < 0.75 and res["d_M3_M4L"][0] < 0.65
+
+    # Fixed-scatter diagnostic slice (beta=1.0, sy=0.65) for ALL FOUR pairs
+    f_res = run_joint_batch([
+        ('hi_a', dict(dataset_mode='all_z4',        use_shellqs=False, use_taylor_bhmf=False)),
+        ('lo_a', dict(dataset_mode='z34_jcr_all',   use_shellqs=False, use_taylor_bhmf=False)),
+        ('lo_al',dict(dataset_mode='z34_all_li',    use_shellqs=False, use_taylor_bhmf=False)),
+        ('hi_n', dict(dataset_mode='nonlrd_z4',     use_shellqs=False, use_taylor_bhmf=False)),
+        ('lo_n', dict(dataset_mode='z34_jcr_nonlrd',use_shellqs=False, use_taylor_bhmf=False)),
+        ('lo_nl',dict(dataset_mode='z34_nonlrd_li', use_shellqs=False, use_taylor_bhmf=False)),
+    ], a10_bounds=(3.0, 9.0), a10_n=61, fix_beta=1.0, fix_sy=0.65)
+    print("  [Fixed beta=1.0, sy=0.65 diagnostic slice across all four pairs]:")
+    for lbl, kh, kl in [
+        ("All (J+CR)",       'hi_a', 'lo_a'),
+        ("All (+Li25a)",     'hi_a', 'lo_al'),
+        ("Non-LRD (J+CR)",   'hi_n', 'lo_n'),
+        ("Non-LRD (+Li25a)", 'hi_n', 'lo_nl'),
+    ]:
+        pf, qf = p_diff_gt0(f_res[kh], f_res[kl])
+        print(f"    {lbl:18s}: hi={f_res[kh]['a10'][2]:.2f}, lo={f_res[kl]['a10'][2]:.2f}, Delta={qf[2]:+.2f} [{qf[0]:+.2f},{qf[4]:+.2f}] (P={pf:.3f})")
     return res
 
 # ==============================================================================
 # 5. SUITE 4: OUT-OF-SAMPLE SOLTAN (ROBERTS+26) & STACKING (GERIS+25) CHECKS
 # ==============================================================================
 def run_suite4_crosschecks(res):
-    print("\n" + "=" * 90)
+    print("\n" + "=" * 94)
     print("SUITE 4: OUT-OF-SAMPLE CROSS-CHECKS (ROBERTS+26 SOLTAN & GERIS+25 STACKING)")
-    print("=" * 90)
+    print("=" * 94)
     S_g = np.linspace(6.5, 12.1, 113); M_g = np.linspace(2.0, 11.5, 141)
     ds, dm = S_g[1]-S_g[0], M_g[1]-M_g[0]
     phi55_dpl = 0.5*(phi_smf_dpl(S_g, '4.5-5.5') + phi_smf_dpl(S_g, '5.5-6.5'))
@@ -771,6 +986,7 @@ def run_suite4_crosschecks(res):
     phi4_sch  = phi_smf_sch(S_g, '3.5-4.5')
     l_pts = np.linspace(38.0, 46.5, 171); dl = l_pts[1]-l_pts[0]
     M2, L2 = M_g[:, None], l_pts[None, :]; L_lin = 10.0**L2
+    sig_w = 0.14; s_ln = 2.0 * math.log(10.0) * sig_w; w0 = math.log10(1000.0)
 
     def eval_oos(name, a10, beta, sy, smf_type, f_act, dse=0.0):
         phi55 = phi55_dpl if smf_type == 'dpl' else phi55_sch
@@ -785,48 +1001,55 @@ def run_suite4_crosschecks(res):
         lam_true = L2 - M2 - 38.1004
         p_lam = np.exp(-0.5*((lam_true - (-1.0 - dse))/0.4)**2)/(math.sqrt(2*math.pi)*0.4)
         w_bar = 3.0 + ((M2 - dse) - 6.60 - 0.47*(L2 - 44.1139))/2.06
-        p_nd = 1.0 - 0.5*special.erfc((math.log10(1000.0) - w_bar)/(math.sqrt(2.0)*0.14)) * (L2 >= 43.8)
-        fwhm_sq = 10.0**(2.0*w_bar + 0.5*(2.0*math.log(10.0)*0.14)**2)
+        p_nd = 1.0 - 0.5*special.erfc((w0 - w_bar)/(math.sqrt(2.0)*sig_w)) * (L2 >= 43.8)
+        # Exact conditional second moment E[FWHM^2 * I(non-det) | M, L]: for L >= 43.8 non-detection requires w < w0
+        p_nd_f2 = np.where(L2 >= 43.8, 0.5*special.erfc(-((w0 - w_bar)/sig_w - s_ln)/math.sqrt(2.0)), 1.0)
+        fwhm_sq_nd = (10.0**(2.0*w_bar + 0.5*s_ln**2)) * p_nd_f2
 
         st = []
         for s0 in [8.90, 8.01]:
             ps = np.exp(-0.5*((S_g - s0)/0.55)**2); ps /= np.sum(ps)*ds
             pm = (p_ms @ ps) * ds
-            W = pm[:,None] * p_lam * p_nd
+            Wb = pm[:,None] * p_lam
+            W = Wb * p_nd
             nnd = np.sum(W) * dm * dl
             mL = np.sum(W * L_lin) * dm * dl / max(nnd, 1e-300)
-            fw = math.sqrt(np.sum(W * L_lin * fwhm_sq) * dm * dl / max(np.sum(W * L_lin) * dm * dl, 1e-300))
+            fw = math.sqrt(np.sum(Wb * L_lin * fwhm_sq_nd) * dm * dl / max(np.sum(W * L_lin) * dm * dl, 1e-300))
             logM_f = 6.60 + 0.47*(math.log10(max(f_act*mL, 1e-30)) - 44.1139) + 2.06*math.log10(max(fw, 10.0)/1000.0)
             logM_1 = 6.60 + 0.47*(math.log10(max(mL, 1e-30)) - 44.1139) + 2.06*math.log10(max(fw, 10.0)/1000.0)
             st.append((logM_f, logM_1, fw))
         print(f"  {name:26s} | log_rho55={log_rho55:4.2f} | log_Phi626={log_phi626:5.2f} | "
-              f"Stack8.9: M={st[0][0]:4.2f}..{st[0][1]:4.2f} (W={st[0][2]:4.0f}) | Stack8.0: M={st[1][0]:4.2f}..{st[1][1]:4.2f}")
+              f"Stack8.9: M={st[0][0]:4.2f}..{st[0][1]:4.2f} (W={st[0][2]:4.0f}) | Stack8.0: M={st[1][0]:4.2f}..{st[1][1]:4.2f} (W={st[1][2]:4.0f})")
         return log_rho55, log_phi626, st
 
-    print("  Observed benchmarks: Roberts+26 Mod-Shen log_rho55 = 4.4+/-0.3 | Geris+25 log_Phi626 = -2.24+/-0.40")
-    print("                       Geris+25 5<z<7 stacks: s=8.90 -> M=6.35+/-0.37 (W~1480), s=8.01 -> M=6.30+/-0.37")
+    print("  Observed benchmarks: Roberts+26 Mod-Shen log_rho55 = 4.4+/-0.3 (Table 3: RV15=2.84, Li25b=4.21, P23=5.04)")
+    print("                       Geris+25 log_Phi626 = -2.24+/-0.40 | 5<z<7 stacks: s=8.90 -> M=6.35+0.37/-0.36 (W=1000+162/-135), s=8.01 -> M=6.30+0.37/-0.36 (W=1012+164/-145)")
     o_f1  = eval_oos("F1: Fiducial All (DPL)",    res['F1']['a10'][2], res['F1']['beta'][2], res['F1']['sy'][2], 'dpl', res['F1']['fbl_mean'])
+    o_f1w = eval_oos("F1w: Wide Prior All",       res['F1w']['a10'][2], res['F1w']['beta'][2], res['F1w']['sy'][2], 'dpl', res['F1w']['fbl_mean'])
+    o_f7  = eval_oos("F7: Linear Prior All",      res['F7']['a10'][2], res['F7']['beta'][2], res['F7']['sy'][2], 'dpl', res['F7']['fbl_mean'])
     o_f2  = eval_oos("F2: Non-LRD (DPL)",         res['F2']['a10'][2], res['F2']['beta'][2], res['F2']['sy'][2], 'dpl', res['F2']['fbl_mean'])
     o_f3  = eval_oos("F3: All (Schechter)",       res['F3']['a10'][2], res['F3']['beta'][2], res['F3']['sy'][2], 'sch', res['F3']['fbl_mean'])
     o_f4  = eval_oos("F4: Non-LRD (Schechter)",   res['F4']['a10'][2], res['F4']['beta'][2], res['F4']['sy'][2], 'sch', res['F4']['fbl_mean'])
     o_f16 = eval_oos("F16: All delta_SE=-0.5",    res['F16']['a10'][2], res['F16']['beta'][2], res['F16']['sy'][2], 'dpl', res['F16']['fbl_mean'], -0.5)
     o_g20 = eval_oos("Local G20 All (DPL)",       6.66, 1.61, 0.81, 'dpl', 0.25)
     o_rv  = eval_oos("Local RV15 sig=0.55 (DPL)", 6.40, 1.05, 0.55, 'dpl', 0.50)
+    o_li  = eval_oos("Li+25b (DPL)",              6.95, 1.07, 0.91, 'dpl', 0.15)
     o_z26 = eval_oos("Ziparo+26 (DPL)",           7.64, 1.17, 0.97, 'dpl', 0.03)
-    o_p23 = eval_oos("Pacucci+23 (DPL)",          8.17, 1.06, 0.69, 'dpl', 0.02)
+    o_p23 = eval_oos("Pacucci+23 (DPL)",          8.17, 1.06, 0.70, 'dpl', 0.02)
 
     assert abs(o_f1[0] - 4.4) < 0.3 and abs(o_f1[1] - (-2.24)) < 0.40
     assert abs(o_f1[2][0][0] - 6.35) < 0.37 and abs(o_f1[2][1][1] - 6.30) < 0.37
-    assert o_z26[0] > 5.0 and o_p23[0] > 5.2  # Ziparo+26 & Pacucci+23 exceed Soltan Mod-Shen by >0.8 dex
-    assert o_g20[1] < -2.75                   # Local G20 starves Geris+25 log M_BH=6.26 BHMF
+    assert abs(o_p23[0] - 5.04) < 0.10 and abs(o_li[0] - 4.21) < 0.10
+    assert o_z26[0] > 4.80 and o_p23[0] > 5.00
+    assert o_g20[1] < -3.00
 
 # ==============================================================================
-# 6. SUITE 5: SYNTHETIC MOCK RECOVERY UNDER STRONG UNKNOWN MSA TARGETING T(s_o)
+# 6. SUITE 5: SYNTHETIC MOCK RECOVERY & PRIOR-TRUNCATION BIAS DIAGNOSIS
 # ==============================================================================
 def run_suite5_mock_recovery():
-    print("\n" + "=" * 90)
-    print("SUITE 5: SYNTHETIC MOCK RECOVERY UNDER STRONG UNKNOWN MSA HOST TARGETING T(s_o)")
-    print("=" * 90)
+    print("\n" + "=" * 94)
+    print("SUITE 5: SYNTHETIC MOCK RECOVERY & PRIOR-TRUNCATION BIAS DIAGNOSIS UNDER UNKNOWN T(s_o)")
+    print("=" * 94)
     S_g = np.linspace(6.5, 12.1, 81); M_g = np.linspace(2.0, 11.5, 96)
     ds, dm = S_g[1]-S_g[0], M_g[1]-M_g[0]
     Ns, Nm = len(S_g), len(M_g)
@@ -836,6 +1059,8 @@ def run_suite5_mock_recovery():
     om_jad = omega_jwst_ha(M_g, S_g, l_min=43.8, l_max=47.0, fwhm_min=1000.0, mu_lam=-1.0, sig_lam=0.4, sig_w=0.14, include_host_disp=True, z=5.2)
     om_cr  = omega_jwst_ha(M_g, S_g, l_min=44.0, l_max=47.0, fwhm_min=1000.0, mu_lam=-1.0, sig_lam=0.4, sig_w=0.14, include_host_disp=True, z=5.2)
     s_pdf = phi5 / np.sum(phi5)
+    bW = np.array([0.5*(special.erf((SHELLQS_BIN_EDGES[b+1]-S_g)/(math.sqrt(2)*0.35)) -
+                        special.erf((SHELLQS_BIN_EDGES[b]-S_g)/(math.sqrt(2)*0.35))) * phi6 * ds for b in range(5)])
 
     def sample_jwst(rng, n_t, a10, beta, sy, l_min, st_m, st_s):
         objs = []
@@ -856,105 +1081,135 @@ def run_suite5_mock_recovery():
                 if len(objs) >= n_t: break
         return objs
 
-    def fit_mock(jad, cr, sh_arr, sh_cnt, t_phi, cond=True):
-        cols = []; js = []; ci = 0
-        for objs, om in [(jad, om_jad), (cr, om_cr)]:
-            n = len(objs); so = np.array([o[0] for o in objs]); mo = np.array([o[1] for o in objs])
-            Ks = np.exp(-0.5*((so[:,None]-S_g[None,:])/0.35)**2)/(math.sqrt(2*math.pi)*0.35) * phi5[None,:] * ds
-            Km = np.exp(-0.5*((mo[:,None]-M_g[None,:])/0.40)**2)/(math.sqrt(2*math.pi)*0.40) * dm
-            cols.append((om[:,:,None]*Km.T[:,None,:]*Ks.T[None,:,:]).reshape(Nm*Ns, n))
-            nsl = slice(ci, ci+n); ci += n
-            if cond:
-                cols.append((dm*om[:,:,None]*Ks.T[None,:,:]).reshape(Nm*Ns, n))
-                js.append(('cond', nsl, slice(ci, ci+n), n)); ci += n
-            else:
-                cols.append((dm*ds*om*(phi5*(S_g>=7.8))[None,:]).reshape(Nm*Ns, 1))
-                js.append(('biv', nsl, ci, n)); ci += 1
-        so, mo = sh_arr[:,0], sh_arr[:,1]
-        Ks = np.exp(-0.5*((so[:,None]-S_g[None,:])/0.35)**2)/(math.sqrt(2*math.pi)*0.35) * phi6[None,:] * ds
-        Km = np.exp(-0.5*((mo[:,None]-M_g[None,:])/0.40)**2)/(math.sqrt(2*math.pi)*0.40) * om_sh[None,:] * dm
-        cols.append((Km.T[:,None,:]*Ks.T[None,:,:]).reshape(Nm*Ns, 9))
-        cols.append((dm*om_sh[:,None,None]*Ks.T[None,:,:]).reshape(Nm*Ns, 9))
-        bW = np.array([0.5*(special.erf((SHELLQS_BIN_EDGES[b+1]-S_g)/(math.sqrt(2)*0.35)) -
-                            special.erf((SHELLQS_BIN_EDGES[b]-S_g)/(math.sqrt(2)*0.35))) * phi6 * ds for b in range(5)])
-        cols.append((V_SHELLQS*dm*om_sh[:,None,None]*bW.T[None,:,:]).reshape(Nm*Ns, 5))
-        sh_sl = (slice(ci, ci+9), slice(ci+9, ci+18), slice(ci+18, ci+23)); ci += 23
-        t_idx = np.clip(np.searchsorted(M_g, T_LOGM)-1, 0, Nm-2)
-        t_fr = (T_LOGM - M_g[t_idx])/(M_g[t_idx+1]-M_g[t_idx])
-        Wt = np.zeros((Nm, Ns, len(T_LOGM)))
-        for k in range(len(T_LOGM)):
-            Wt[t_idx[k], :, k] = (1.0-t_fr[k])*phi45*ds; Wt[t_idx[k]+1, :, k] = t_fr[k]*phi45*ds
-        cols.append(Wt.reshape(Nm*Ns, len(T_LOGM))); t_sl = slice(ci, ci+len(T_LOGM))
-        W_ALL = np.ascontiguousarray(np.hstack(cols))
-
-        a10_g = np.linspace(5.2, 8.4, 33); b_g = np.linspace(0.4, 2.0, 33); sy_g = np.linspace(0.20, 1.30, 23)
-        pq_g = np.logspace(math.log10(0.002), math.log10(0.05), 40)
-        fbl_g = np.logspace(math.log10(0.01), math.log10(0.50), 50); lfbl = np.log10(fbl_g)
-        lp = np.full((len(a10_g), len(b_g), len(sy_g)), -np.inf)
-        s_rel = S_g - 10.0; inv2p = 1.0/math.sqrt(2*math.pi)
-        for ib, beta in enumerate(b_g):
-            d2 = (-0.5*(M_g[None,:,None] - (a10_g[:,None]+(beta*s_rel)[None,:])[:,None,:])**2).reshape(len(a10_g), Nm*Ns)
-            for isy, sy in enumerate(sy_g):
-                R = (np.exp(d2/(sy*sy))*(inv2p/sy)) @ W_ALL
-                ll = np.zeros(len(a10_g))
-                for kind, nsl, dsl, n in js:
-                    if kind == 'cond':
-                        ll += np.sum(np.log(np.maximum(R[:,nsl],1e-300)/np.maximum(R[:,dsl],1e-300)), axis=1)
-                    else:
-                        ll += np.sum(np.log(np.maximum(R[:,nsl],1e-300)), axis=1) - n*np.log(np.maximum(R[:,dsl],1e-300))
-                s1, s2, sb = sh_sl
-                ll += np.sum(np.log(np.maximum(R[:,s1],1e-300)/np.maximum(R[:,s2],1e-300)), axis=1)
-                lb = pq_g[None,:,None] * R[:,sb][:,None,:]
-                ll += special.logsumexp(np.sum(sh_cnt[None,None,:]*np.log(np.maximum(lb,1e-300))-lb, axis=2), axis=1) - math.log(len(pq_g))
-                c2 = np.sum(((np.log10(t_phi)[None,None,:]-lfbl[None,:,None]-np.log10(np.maximum(R[:,t_sl],1e-30))[:,None,:])/T_SIG_TOT[None,None,:])**2, axis=2)
-                ll += special.logsumexp(-0.5*c2, axis=1) - math.log(len(fbl_g))
-                lp[:, ib, isy] = ll
-        w = np.exp(lp - np.max(lp)); w /= w.sum()
-        A10, B, SY = np.meshgrid(a10_g, b_g, sy_g, indexing='ij')
-        def q3(arr):
-            f = arr.ravel(); wf = w.ravel(); idx = np.argsort(f)
-            return np.interp([0.16, 0.50, 0.84], np.cumsum(wf[idx]), f[idx])
-        return q3(A10), q3(B), q3(SY)
-
-    for label, a_t, b_t, sy_t, pq_t, fbl_t, n_j, n_c, n_sh, n_rep in [
-        ("Truth 1 (G20-like, real-N)",     6.66, 1.61, 0.81, 0.030, 0.25,  17,  38,  9, 8),
-        ("Truth 2 (Flatter/Mid, real-N)",  7.20, 1.05, 0.55, 0.030, 0.15,  17,  38,  9, 8),
-        ("Truth 1 (G20-like, large-N)",    6.66, 1.61, 0.81, 0.030, 0.25, 100, 200, 45, 2),
-    ]:
-        rc, rb = [], []; cov = [0, 0, 0]
+    suites = [
+        ("Truth 1 (G20-like, real-N)",          6.66, 1.61, 0.81, 0.030, 0.25,  17,  38,  9, 1.0, 8),
+        ("Truth 2 (Flatter/Mid, real-N)",       7.20, 1.05, 0.55, 0.030, 0.15,  17,  38,  9, 1.0, 8),
+        ("Truth 1 (G20-like, true 5x large-N)", 6.66, 1.61, 0.81, 0.030, 0.25, 100, 200, 45, 5.0, 4),
+    ]
+    Ks_jad_l, Km_jad_l, Ks_cr_l, Km_cr_l, Ks_sh_l, Km_sh_l = [], [], [], [], [], []
+    reals = []; ij = ic = ish = 0
+    for sid, (label, a_t, b_t, sy_t, pq_t, fbl_t, n_j, n_c, n_sh, scale_v, n_rep) in enumerate(suites):
         p_ms_t = np.exp(-0.5*((M_g[:,None]-(a_t+b_t*(S_g-10.0))[None,:])/sy_t)**2)/(math.sqrt(2*math.pi)*sy_t)
         O_s_t = (p_ms_t * om_sh[:,None]).sum(axis=0)*dm
-        scale_v = n_sh / 9.0
-        lam_b_t = np.array([scale_v*pq_t*V_SHELLQS*np.sum(O_s_t*0.5*(special.erf((SHELLQS_BIN_EDGES[b+1]-S_g)/(math.sqrt(2)*0.35))-special.erf((SHELLQS_BIN_EDGES[b]-S_g)/(math.sqrt(2)*0.35)))*phi6)*ds for b in range(5)])
+        lam_b_t = scale_v * pq_t * V_SHELLQS * (bW @ O_s_t)
         P_sh = p_ms_t * om_sh[:,None] * phi6[None,:]; P_sh_f = P_sh.ravel()/P_sh.sum()
         bhmf_t = (p_ms_t @ phi45)*ds; lphi_t = np.log10(fbl_t*np.interp(T_LOGM, M_g, bhmf_t))
         for seed in range(n_rep):
             rng = np.random.default_rng(2000 + seed + int(100*a_t) + n_j)
             jad = sample_jwst(rng, n_j, a_t, b_t, sy_t, 43.8, 8.9, 0.65)
             cr  = sample_jwst(rng, n_c, a_t, b_t, sy_t, 44.0, 9.1, 0.70)
-            sh_cnt = rng.poisson(lam_b_t).astype(float) / scale_v
-            im, is_ = np.unravel_index(rng.choice(len(P_sh_f), size=9, p=P_sh_f), P_sh.shape)
-            sh_arr = np.column_stack([S_g[is_]+rng.normal(0.0, 0.35, 9), M_g[im]+rng.normal(0.0, 0.40, 9)])
+            sh_cnt = rng.poisson(lam_b_t).astype(float)
+            im, is_ = np.unravel_index(rng.choice(len(P_sh_f), size=n_sh, p=P_sh_f), P_sh.shape)
+            sh_arr = np.column_stack([S_g[is_]+rng.normal(0.0, 0.35, n_sh), M_g[im]+rng.normal(0.0, 0.40, n_sh)])
             t_phi = 10.0**(lphi_t + rng.normal(0.0, T_SIG_TOT / math.sqrt(scale_v)))
-            ca, cb, cs = fit_mock(jad, cr, sh_arr, sh_cnt, t_phi, cond=True)
-            ba, bb, bs = fit_mock(jad, cr, sh_arr, sh_cnt, t_phi, cond=False)
-            rc.append([ca[1], cb[1], cs[1]]); rb.append([ba[1], bb[1], bs[1]])
-            if ca[0] <= a_t <= ca[2]: cov[0] += 1
-            if cb[0] <= b_t <= cb[2]: cov[1] += 1
-            if cs[0] <= sy_t <= cs[2]: cov[2] += 1
-        mc = np.mean(rc, axis=0); mb = np.mean(rb, axis=0)
-        tot_cov = sum(cov) / (3.0 * n_rep)
-        print(f"  {label:30s}: Cond-MSA bias=({mc[0]-a_t:+.2f}, {mc[1]-b_t:+.2f}, {mc[2]-sy_t:+.2f}) "
-              f"68%cov=({cov[0]}/{n_rep},{cov[1]}/{n_rep},{cov[2]}/{n_rep}={100*tot_cov:.0f}%) | "
-              f"Naive Biv bias=({mb[0]-a_t:+.2f}, {mb[1]-b_t:+.2f}, {mb[2]-sy_t:+.2f})")
-        if n_j == 17:
-            assert abs(mc[0] - a_t) < 0.40 and abs(mc[2] - sy_t) < 0.20 and tot_cov >= 0.55
-            if a_t < 7.0:
-                assert (mb[0] - a_t) > 0.60 and abs(mc[0] - a_t) < 0.5 * abs(mb[0] - a_t)
+            for objs, ksl, kml in [(jad, Ks_jad_l, Km_jad_l), (cr, Ks_cr_l, Km_cr_l)]:
+                so = np.array([o[0] for o in objs]); mo = np.array([o[1] for o in objs])
+                ksl.append(np.exp(-0.5*((so[:,None]-S_g[None,:])/0.35)**2)/(math.sqrt(2*math.pi)*0.35) * phi5[None,:] * ds)
+                kml.append(np.exp(-0.5*((mo[:,None]-M_g[None,:])/0.40)**2)/(math.sqrt(2*math.pi)*0.40) * dm)
+            so, mo = sh_arr[:,0], sh_arr[:,1]
+            Ks_sh_l.append(np.exp(-0.5*((so[:,None]-S_g[None,:])/0.35)**2)/(math.sqrt(2*math.pi)*0.35) * phi6[None,:] * ds)
+            Km_sh_l.append(np.exp(-0.5*((mo[:,None]-M_g[None,:])/0.40)**2)/(math.sqrt(2*math.pi)*0.40) * dm)
+            reals.append((sid, slice(ij, ij+n_j), slice(ic, ic+n_c), slice(ish, ish+n_sh), n_j, n_c, sh_cnt, t_phi, scale_v))
+            ij += n_j; ic += n_c; ish += n_sh
+
+    Ks_jad = np.ascontiguousarray(np.vstack(Ks_jad_l).T); Km_jad = np.ascontiguousarray(np.vstack(Km_jad_l).T)
+    Ks_cr  = np.ascontiguousarray(np.vstack(Ks_cr_l).T);  Km_cr  = np.ascontiguousarray(np.vstack(Km_cr_l).T)
+    Ks_sh  = np.ascontiguousarray(np.vstack(Ks_sh_l).T);  Km_sh  = np.ascontiguousarray(np.vstack(Km_sh_l).T)
+    n_sh_tot = Ks_sh.shape[1]
+    S_extra = np.ascontiguousarray(np.hstack([Ks_sh, bW.T, (phi45 * ds)[:, None]]))
+    w_z_jad = dm * ds * om_jad * (phi5 * (S_g >= 7.8))[None, :]
+    w_z_cr  = dm * ds * om_cr  * (phi5 * (S_g >= 7.8))[None, :]
+    t_idx = np.clip(np.searchsorted(M_g, T_LOGM) - 1, 0, Nm - 2)
+    t_fr  = (T_LOGM - M_g[t_idx]) / (M_g[t_idx + 1] - M_g[t_idx])
+
+    a10_g = np.linspace(4.8, 8.4, 37); b_g = np.linspace(0.4, 2.4, 41); sy_g = np.linspace(0.15, 1.35, 25)
+    Na, Nb, Nsy = len(a10_g), len(b_g), len(sy_g)
+    priors = {
+        'log_orig': (np.logspace(math.log10(0.002), math.log10(0.05), 40), np.logspace(math.log10(0.01), math.log10(0.50), 50)),
+        'log_wide': (np.logspace(math.log10(0.002), math.log10(0.20), 45), np.logspace(math.log10(0.01), math.log10(1.00), 50)),
+        'lin_orig': (np.linspace(0.002, 0.05, 40), np.linspace(0.01, 0.50, 50)),
+    }
+    lps = [{k: np.full((Na, Nb, Nsy), -np.inf) for k in ('log_orig', 'log_wide', 'lin_orig', 'biv_orig')} for _ in reals]
+    s_rel = S_g - 10.0; inv2p = 1.0 / math.sqrt(2.0 * math.pi)
+
+    # Single batched separable pass over (beta, sy) for all 20 synthetic realizations
+    for ib, beta in enumerate(b_g):
+        d2 = -0.5 * (M_g[None, :, None] - (a10_g[:, None] + (beta * s_rel)[None, :])[:, None, :])**2
+        for isy, sy in enumerate(sy_g):
+            p_ms = np.exp(d2 / (sy * sy)) * (inv2p / sy)
+            Tj = ((p_ms * om_jad[None, :, :]).reshape(Na * Nm, Ns) @ Ks_jad).reshape(Na, Nm, -1)
+            pj_num = np.einsum('ami,mi->ai', Tj, Km_jad); pj_den = dm * Tj.sum(axis=1)
+            Zj = np.einsum('ams,ms->a', p_ms, w_z_jad)
+            Tc = ((p_ms * om_cr[None, :, :]).reshape(Na * Nm, Ns) @ Ks_cr).reshape(Na, Nm, -1)
+            pc_num = np.einsum('ami,mi->ai', Tc, Km_cr); pc_den = dm * Tc.sum(axis=1)
+            Zc = np.einsum('ams,ms->a', p_ms, w_z_cr)
+            Te = (p_ms.reshape(Na * Nm, Ns) @ S_extra).reshape(Na, Nm, -1)
+            Tsh = Te[:, :, :n_sh_tot] * om_sh[None, :, None]
+            psh_num = np.einsum('ami,mi->ai', Tsh, Km_sh); psh_den = dm * Tsh.sum(axis=1)
+            r_sb_base = V_SHELLQS * dm * np.einsum('amb,m->ab', Te[:, :, n_sh_tot:n_sh_tot + 5], om_sh)
+            bhmf_m = Te[:, :, -1]
+            r_t = np.log10(np.maximum((1.0 - t_fr[None, :]) * bhmf_m[:, t_idx] + t_fr[None, :] * bhmf_m[:, t_idx + 1], 1e-30))
+
+            lpj_r = np.log(np.maximum(pj_num, 1e-300) / np.maximum(pj_den, 1e-300))
+            lpj_n = np.log(np.maximum(pj_num, 1e-300))
+            lpc_r = np.log(np.maximum(pc_num, 1e-300) / np.maximum(pc_den, 1e-300))
+            lpc_n = np.log(np.maximum(pc_num, 1e-300))
+            lpsh  = np.log(np.maximum(psh_num, 1e-300) / np.maximum(psh_den, 1e-300))
+            lZj   = np.log(np.maximum(Zj, 1e-300)); lZc = np.log(np.maximum(Zc, 1e-300))
+
+            for ri, (_, slj, slc, slsh, nj, nc, sh_cnt, t_phi, scale_v) in enumerate(reals):
+                ll_c = lpj_r[:, slj].sum(axis=1) + lpc_r[:, slc].sum(axis=1) + lpsh[:, slsh].sum(axis=1)
+                ll_b = lpj_n[:, slj].sum(axis=1) - nj * lZj + lpc_n[:, slc].sum(axis=1) - nc * lZc + lpsh[:, slsh].sum(axis=1)
+                r_sb = scale_v * r_sb_base
+                t_sig = T_SIG_TOT / math.sqrt(scale_v)
+                for pname, (pq_g, fbl_g) in priors.items():
+                    lb = pq_g[None, :, None] * r_sb[:, None, :]
+                    ll_pq = special.logsumexp(np.sum(sh_cnt[None, None, :] * np.log(np.maximum(lb, 1e-300)) - lb, axis=2), axis=1) - math.log(len(pq_g))
+                    c2 = np.sum(((np.log10(t_phi)[None, None, :] - np.log10(fbl_g)[None, :, None] - r_t[:, None, :]) / t_sig[None, None, :])**2, axis=2)
+                    ll_fbl = special.logsumexp(-0.5 * c2, axis=1) - math.log(len(fbl_g))
+                    lps[ri][pname][:, ib, isy] = ll_c + ll_pq + ll_fbl
+                    if pname == 'log_orig':
+                        lps[ri]['biv_orig'][:, ib, isy] = ll_b + ll_pq + ll_fbl
+
+    A10, B, SY = np.meshgrid(a10_g, b_g, sy_g, indexing='ij')
+    for sid, (label, a_t, b_t, sy_t, pq_t, fbl_t, n_j, n_c, n_sh, scale_v, n_rep) in enumerate(suites):
+        meds = {k: [] for k in ('log_orig', 'log_wide', 'lin_orig', 'biv_orig')}
+        covs = {k: [0, 0, 0] for k in ('log_orig', 'log_wide', 'lin_orig', 'biv_orig')}
+        for ri, rinfo in enumerate(reals):
+            if rinfo[0] != sid: continue
+            for k, lp in lps[ri].items():
+                w = np.exp(lp - np.max(lp)); w /= w.sum()
+                def q3(arr):
+                    f = arr.ravel(); wf = w.ravel(); idx = np.argsort(f)
+                    return np.interp([0.16, 0.50, 0.84], np.cumsum(wf[idx]), f[idx])
+                ca, cb, cs = q3(A10), q3(B), q3(SY)
+                meds[k].append([ca[1], cb[1], cs[1]])
+                if ca[0] <= a_t <= ca[2]: covs[k][0] += 1
+                if cb[0] <= b_t <= cb[2]: covs[k][1] += 1
+                if cs[0] <= sy_t <= cs[2]: covs[k][2] += 1
+
+        print(f"\n  {label} [truth: a10={a_t}, b={b_t}, sy={sy_t}, pQ={pq_t}, fBL={fbl_t}]:")
+        means = {}
+        for k, tag in [
+            ('log_orig', 'Cond-MSA (log [0.05,0.50])'),
+            ('log_wide', 'Cond-MSA (log [0.20,1.00])'),
+            ('lin_orig', 'Cond-MSA (lin [0.05,0.50])'),
+            ('biv_orig', 'Naive Biv (log [0.05,0.50])'),
+        ]:
+            m = np.mean(meds[k], axis=0); means[k] = m
+            c = covs[k]; tc = sum(c) / (3.0 * n_rep)
+            print(f"    {tag:28s}: bias=({m[0]-a_t:+.2f}, {m[1]-b_t:+.2f}, {m[2]-sy_t:+.2f}) "
+                  f"68%cov=({c[0]}/{n_rep},{c[1]}/{n_rep},{c[2]}/{n_rep}={100*tc:.0f}%)")
+
+        if n_j == 17 and a_t < 7.0:
+            assert (means['log_orig'][0] - a_t) > 0.25
+            assert abs(means['log_wide'][0] - a_t) < 0.15 and abs(means['lin_orig'][0] - a_t) < 0.15
+            assert (means['biv_orig'][0] - a_t) > 0.80
+        elif n_j == 17 and a_t > 7.0:
+            assert abs(means['log_orig'][0] - a_t) < 0.20 and (means['biv_orig'][0] - a_t) > 0.45
         else:
-            # Asymptotic consistency: Cond-MSA bias < 0.15 dex while Naive Biv remains catastrophically biased > +0.8 dex!
-            assert abs(mc[0] - a_t) < 0.25 and abs(mc[1] - b_t) < 0.15 and abs(mc[2] - sy_t) < 0.12
-            assert (mb[0] - a_t) > 0.80 and abs(mb[2] - sy_t) > 0.30
+            assert abs(means['log_wide'][0] - a_t) < 0.15 and abs(means['lin_orig'][0] - a_t) < 0.20
+            assert (means['biv_orig'][0] - a_t) > 0.80
 
 # ==============================================================================
 # 7. MAIN: RUN ALL SUITES & SUMMARY ASSERTIONS
@@ -967,37 +1222,42 @@ def main():
     run_suite4_crosschecks(res)
     run_suite5_mock_recovery()
 
-    # Final systematic envelope summary across all delta_SE = 0 astrophysical variants (F1-F6, F8-F15)
-    std_keys = ['F1', 'F2', 'F3', 'F4', 'F5', 'F6', 'F8', 'F9', 'F10', 'F11', 'F12', 'F13', 'F14', 'F15']
-    med_a10 = [res[k]['a10'][2] for k in std_keys]
-    med_a9  = [res[k]['a9'][2]  for k in std_keys]
-    med_a30 = [res[k]['a30'][2] for k in std_keys]
-    med_b   = [res[k]['beta'][2] for k in std_keys]
-    med_sy  = [res[k]['sy'][2]  for k in std_keys]
-    u90_a10 = (min(res[k]['a10'][0] for k in std_keys), max(res[k]['a10'][4] for k in std_keys))
-    u90_b   = (min(res[k]['beta'][0] for k in std_keys), max(res[k]['beta'][4] for k in std_keys))
-    u90_sy  = (min(res[k]['sy'][0] for k in std_keys), max(res[k]['sy'][4] for k in std_keys))
+    # Systematic envelope across all 21 delta_SE = 0 astrophysical & prior variants
+    env_keys = ['F1', 'F1w', 'F2', 'F2w', 'F3', 'F4', 'F5', 'F6', 'F7', 'F7nl', 'F8', 'F8nl',
+                'F9', 'F10', 'F11', 'F12', 'F12nl', 'F13', 'F13s', 'F14', 'F15']
+    med_a10 = [res[k]['a10'][2] for k in env_keys]
+    med_a9  = [res[k]['a9'][2]  for k in env_keys]
+    med_a30 = [res[k]['a30'][2] for k in env_keys]
+    med_b   = [res[k]['beta'][2] for k in env_keys]
+    med_sy  = [res[k]['sy'][2]  for k in env_keys]
+    u90_a10 = (min(res[k]['a10'][0] for k in env_keys), max(res[k]['a10'][4] for k in env_keys))
+    u90_b   = (min(res[k]['beta'][0] for k in env_keys), max(res[k]['beta'][4] for k in env_keys))
+    u90_sy  = (min(res[k]['sy'][0] for k in env_keys), max(res[k]['sy'][4] for k in env_keys))
 
-    print("\n" + "=" * 90)
+    print("\n" + "=" * 94)
     print("FINAL SUMMARY BOUNDS (PC-008584, STANDARD SE CALIBRATION delta_SE = 0)")
-    print("=" * 90)
-    f1, f2 = res['F1'], res['F2']
-    print(f"  Fiducial All (F1):     a10={fmt_q(f1['a10'])} | a9={fmt_q(f1['a9'])} | a30={fmt_q(f1['a30'])}")
-    print(f"                         beta={fmt_q(f1['beta'])} | sig_y={fmt_q(f1['sy'])} | P(beta<1.61)={f1['p_beta_lt_g20']:.3f} P(a10<P23)={f1['p_a10_lt_p23']:.3f}")
-    print(f"  Fiducial Non-LRD (F2): a10={fmt_q(f2['a10'])} | a9={fmt_q(f2['a9'])} | a30={fmt_q(f2['a30'])}")
-    print(f"                         beta={fmt_q(f2['beta'])} | sig_y={fmt_q(f2['sy'])} | P(beta<1.61)={f2['p_beta_lt_g20']:.3f} P(a10<P23)={f2['p_a10_lt_p23']:.3f}")
-    print(f"  Systematic Envelope (14 delta_SE=0 variants):")
+    print("=" * 94)
+    for tag, k in [("Fiducial All (F1)", 'F1'), ("Wide-Prior All (F1w)", 'F1w'),
+                   ("Linear-Prior All (F7)", 'F7'), ("Fiducial Non-LRD (F2)", 'F2'), ("Wide-Prior Non-LRD (F2w)", 'F2w')]:
+        r = res[k]
+        print(f"  {tag:24s}: a10={fmt_q(r['a10'])} | a9={fmt_q(r['a9'])} | a30={fmt_q(r['a30'])}")
+        print(f"  {'':24s}  beta={fmt_q(r['beta'])} | sig_y={fmt_q(r['sy'])} | "
+              f"P(b<1.61)={r['p_beta_lt_g20']:.3f} P(a10>G20)={r['p_a10_gt_g20']:.3f} P(a9>G20)={r['p_a9_gt_g20']:.3f} P(a10<P23)={r['p_a10_lt_p23']:.3f}")
+    print(f"  Systematic Envelope ({len(env_keys)} delta_SE=0 variants incl. prior/ERDF/BHMF sensitivity):")
     print(f"    Medians: a10 in [{min(med_a10):.2f}, {max(med_a10):.2f}], a9 in [{min(med_a9):.2f}, {max(med_a9):.2f}], a30 in [{min(med_a30):.2f}, {max(med_a30):.2f}]")
     print(f"             beta in [{min(med_b):.2f}, {max(med_b):.2f}], sig_y in [{min(med_sy):.2f}, {max(med_sy):.2f}]")
     print(f"    Union of 90% CIs: a10 in [{u90_a10[0]:.2f}, {u90_a10[1]:.2f}], beta in [{u90_b[0]:.2f}, {u90_b[1]:.2f}], sig_y in [{u90_sy[0]:.2f}, {u90_sy[1]:.2f}]")
-    print(f"  Virial-Systematic Scaling (Theorem): a(M_*; delta_SE) = a(M_*; 0) + delta_SE, with beta & sig_y invariant.")
+    print(f"  Virial-Systematic Scaling (Theorem 2): a(M_*; delta_SE) = a(M_*; 0) + delta_SE, with beta & sig_y invariant.")
 
-    # Key assertions on final bounds
-    assert 7.0 <= f1['a10'][2] <= 7.4 and 0.85 <= f1['beta'][2] <= 1.20 and 0.50 <= f1['sy'][2] <= 0.80
-    assert 7.3 <= f2['a10'][2] <= 7.7 and 0.75 <= f2['beta'][2] <= 1.10 and 0.35 <= f2['sy'][2] <= 0.60
-    assert f1['p_beta_lt_g20'] >= 0.94 and f2['p_beta_lt_g20'] >= 0.98
-    assert f1['p_a10_lt_p23'] >= 0.98 and f2['p_a10_lt_p23'] >= 0.99
-    assert max(res[k]['a10'][4] for k in ['F1', 'F2', 'F3', 'F4', 'F5', 'F6']) <= 8.05  # Rules out Jones+25 (8.50) & Pacucci+23 (8.17)
+    # Key assertions on final robust & conditional bounds
+    f1, f1w, f2 = res['F1'], res['F1w'], res['F2']
+    assert 7.2 <= f1['a10'][2] <= 7.6 and 0.75 <= f1['beta'][2] <= 1.05 and 0.40 <= f1['sy'][2] <= 0.70
+    assert 6.9 <= f1w['a10'][2] <= 7.3 and 0.60 <= f1w['p_a10_gt_g20'] <= 0.85
+    assert 7.2 <= f2['a10'][2] <= 7.6 and 0.70 <= f2['beta'][2] <= 1.00 and 0.30 <= f2['sy'][2] <= 0.60
+    # Upper-bound exclusion of Pacucci+23 (8.17) and Jones+25 (8.50) holds across ALL full z>=4 standard-ERDF variants:
+    for k in ('F1', 'F1w', 'F2', 'F2w', 'F3', 'F4', 'F5', 'F6', 'F7', 'F7nl', 'F8', 'F8nl'):
+        assert res[k]['a10'][4] <= 7.95, f"95% upper bound exceeded on {k}: {res[k]['a10'][4]}"
+        assert res[k]['p_a10_lt_p23'] >= 0.99, f"P(a10<P23) failed on {k}: {res[k]['p_a10_lt_p23']}"
     print(f"\nALL VERIFICATION SUITES & ASSERTIONS PASSED in {time.time()-t0:.2f}s.")
 
 if __name__ == '__main__':

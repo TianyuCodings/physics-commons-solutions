@@ -1,8 +1,8 @@
-====================================================================================================
-PC-002832 VERIFICATION SUITE: b-Resolved Hu-Sawicki f(R) Observational Bounds (1 <= b <= 10)
+============================================================================================================================
+PC-002832 VERIFICATION SUITE (REVISED): b-Resolved Hu-Sawicki f(R) Bounds (1 <= b <= 10)
 Common background: Flat Planck 2018 LCDM (Om0=0.3153, h=0.6736, sig8=0.8111)
-Primary common confidence convention: 95% CL (Delta chi2 = 3.8415 / 1.96sig; DF20 MCMC q95/q68=2.332)
-====================================================================================================
+Primary confidence convention: 95% CL (Delta chi2 = 3.8415; SPT-FORGE 95% credible 4.79e-6; DF20 2-sigma 2.80e-8)
+============================================================================================================================
 
 [1] Exact Hu-Sawicki Dictionary & Nonlinear Modified-Friedmann Background Check (z in [0, 3]):
   b= 1.0: lam_C0(1e-5)= 11.39 Mpc | |fR0|=1e-3: max|1+w|=0.00331, max|dE/E|=0.00110 (res=1.1e-14) | |fR0|=1e-2: max|1+w|=0.03246, max|dE/E|=0.01127 | f_bg=0.0176
@@ -14,105 +14,121 @@ Primary common confidence convention: 95% CL (Delta chi2 = 3.8415 / 1.96sig; DF2
 [2] Exact 1D Spherical BVP Stellar Screening b-Invariance Check (6 M_sun Cepheid, |f_R,bg|=4e-7):
   dG/G(pulsation zone) = 0.2463 across b in {1, 3, 6, 10}, max spread = 0.0002% [PASS]
 
-[3] Probe 1A (Consensus 16-pt RSD + Planck 2018): GR chi2=11.51 (dt=7.5s)
-[4] Probe 1B (DESI DR1 ShapeFit+BAO 6 bins 4x4 cov + Planck 2018): GR chi2=28.59, max GR fs8 diff vs DESI fid=0.25% (dt=3.9s)
-[5] Probe 2 (Cluster Abundances, Lombriser Chameleon HMF): GR dc(z=0)=1.67742 (dt=66.1s)
-[6] Probe 3 (Cluster Hydrostatic vs WL Profiles, exact 1D BVP): max BVP res=3.3e-14 (dt=2.7s)
+[3] Probe 1A (Consensus 16-pt RSD + Planck 2018, direct likelihood): GR chi2=11.51 (dt=7.5s)
+[4] Probe 1B (DESI DR1 ShapeFit+BAO 6 bins 4x4 cov + Planck 2018, direct likelihood): GR chi2=28.59, max GR fs8 diff=0.25% (dt=3.9s)
+[5] Probe 2 (Cluster Abundances, model-based b>1 rescalings via Lombriser HMF): GR dc(z=0)=1.67742, primary SPT-FORGE b=1=4.79e-6 (dt=66.3s)
+[6] Probe 3 (Cluster Hydrostatic vs WL Profiles, model-based b>1 rescalings via 1D BVP): max BVP res=3.3e-14 (dt=2.7s)
     -> Wilcox+15 (1504.03937 Eq. 11) b=3 correction verified: 8.096e-05 vs published 2.0e-4 (2.5x tighter without spurious 1/n!)
-[7] Probe 4 (Cepheid vs TRGB Distances, Jain+13 13 unscr + 12 scr): b=1=4.757e-07 [pub ~5e-7] (dt=0.7s)
-[8] Probe 5 (Dwarf Gas-vs-Star Rotation Curves, Vikram+14 6 dwarfs, exact 1D BVP): max res=9.7e-14 (dt=3.6s)
-[9] Probe 6 (Galaxy Morphology, Desmond & Ferreira 2020): DF20 b=1 1sig=1.34e-08 [pub 1.4e-8], gamma_w=0.747 [0.620, 0.799] (dt=0.0s)
+[7] Probe 4 (Cepheid vs TRGB Distances, Jain+13 direct likelihood): b=1=4.757e-07 [pub ~5e-7] (dt=0.7s)
+[8] Probe 5 (Dwarf Gas-vs-Star Rotation Curves, Vikram+14 direct likelihood + 1D BVP): max res=9.7e-14 (dt=3.6s)
+[9] Probe 6 (Galaxy Morphology, Desmond & Ferreira 2020, wavelength-extrapolated b>1 estimate) (dt=0.0s):
+    -> DF20 b=1 1-sigma check: log-log=1.34e-08, linear=1.43e-08 [pub 1.4e-8]
+    -> DF20 b=1 2-sigma anchor: exact DF20=2.80e-08 [pub 2.8e-8; legacy q95=2.332 log-log gave 2.01e-08]
+    -> Planck 2018 transfer at b=1: z=0 -> 3.04e-08 (+8.4%), z=0.03 -> 3.09e-08 (+10.5%)
+    -> Wavelength extrapolation audit: b=19 calibration stars lam_C,b=1 in [0.759, 2.530] Mpc
+       vs 95% CL evaluation window lam_C,b=1 in [0.558, 0.745] Mpc (Planck) / [0.535, 0.716] Mpc (DF20)
+    -> Scaling exponents: b=19 stars gamma_w=0.747 [0.620, 0.799]; sub-Mpc b=19 text=1.000, Fig.7 plot=1.193
+    -> Sub-Mpc validation: b=3 1-sigma = 1.74e-08 (DF20) / 1.95e-08 (Planck) / 2.36e-08 (gw=1.193) [all < 1e-7];
+       analytic screening budget alpha_hom=0.05162 predicts f(10)/f(1) in [1.44, 2.02] vs fid 1.94x (gw=1.193: 2.86x)
 
-============================================================================================================================
+======================================================================================================================================
 MASTER TABLE 1: b-Resolved 95% CL Upper Limits on |f_R0| (Planck 2018 LCDM, delta_env = 0 fiducial)
-----------------------------------------------------------------------------------------------------------------------------
-   b |   RSD(1A) |  DESI(1B) |   SPT(2a) | ROSAT(2c) |  Coma(3a) |  XMM*(3b) ||   Ceph(4) |  Dwarf(5) |  Morph(6) ||   BestLSS | LSS/Morph
-----------------------------------------------------------------------------------------------------------------------------
- 1.0 |  2.05e-05 |  1.88e-05 |  3.47e-06 |  1.62e-05 |  5.80e-05 |  6.15e-05 ||  4.76e-07 |  8.34e-07 |  2.22e-08 ||  3.47e-06 |    156.1x
- 1.5 |  2.29e-05 |  2.41e-05 |  5.40e-06 |  2.34e-05 |  5.91e-05 |  6.60e-05 ||  4.79e-07 |  8.60e-07 |  2.41e-08 ||  5.40e-06 |    224.0x
- 2.0 |  2.54e-05 |  3.13e-05 |  8.19e-06 |  3.47e-05 |  5.99e-05 |  7.07e-05 ||  4.82e-07 |  8.85e-07 |  2.58e-08 ||  8.19e-06 |    317.7x
- 3.0 |  3.22e-05 |  5.35e-05 |  1.77e-05 |  8.16e-05 |  6.12e-05 |  8.10e-05 ||  4.90e-07 |  9.39e-07 |  2.87e-08 ||  1.77e-05 |    617.9x
- 4.0 |  4.13e-05 |  9.37e-05 |  3.60e-05 |  2.00e-04 |  6.22e-05 |  9.26e-05 ||  4.98e-07 |  9.95e-07 |  3.13e-08 ||  3.60e-05 |   1152.1x
- 5.0 |  5.32e-05 |  1.70e-04 |  7.04e-05 |  5.03e-04 |  6.30e-05 |  1.06e-04 ||  5.06e-07 |  1.05e-06 |  3.36e-08 ||  5.32e-05 |   1583.4x
- 6.0 |  6.82e-05 |  3.14e-04 |  1.35e-04 |  1.27e-03 |  6.38e-05 |  1.21e-04 ||  5.15e-07 |  1.11e-06 |  3.57e-08 ||  6.38e-05 |   1785.2x
- 7.0 |  8.73e-05 |  5.96e-04 |  2.60e-04 |  3.25e-03 |  6.45e-05 |  1.38e-04 ||  5.24e-07 |  1.18e-06 |  3.77e-08 ||  6.45e-05 |   1708.8x
- 8.0 |  1.11e-04 |  1.16e-03 |  4.97e-04 |  8.26e-03 |  6.51e-05 |  1.57e-04 ||  5.33e-07 |  1.25e-06 |  3.96e-08 ||  6.51e-05 |   1643.3x
- 9.0 |  1.42e-04 |  2.27e-03 |  9.38e-04 |  2.10e-02 |  6.58e-05 |  1.80e-04 ||  5.43e-07 |  1.33e-06 |  4.15e-08 ||  6.58e-05 |   1586.2x
-10.0 |  1.80e-04 |  4.55e-03 |  1.76e-03 |   > f_bg  |  6.64e-05 |  2.05e-04 ||  5.51e-07 |  1.41e-06 |  4.33e-08 ||  6.64e-05 |   1535.7x
-============================================================================================================================
+  [Direct likelihood: RSD(1A), DESI(1B), Ceph(4), Dwarf(5) | *Model-based b>1 rescaling: SPT-F(2a), ROSAT(2c), Coma(3a), XMM*(3b)
+   | +Wavelength-extrapolated model-calibrated b>1 estimate: Morph+(6)]
+--------------------------------------------------------------------------------------------------------------------------------------
+   b |   RSD(1A) |  DESI(1B) | SPT-F*(2a) | ROSAT*(2c) | Coma*(3a) |  XMM*(3b) ||   Ceph(4) |  Dwarf(5) | Morph+(6) ||   BestLSS |  LSS/Mrp+ | LSS/Ceph
+--------------------------------------------------------------------------------------------------------------------------------------
+ 1.0 |  2.05e-05 |  1.88e-05 |   4.79e-06 |   1.62e-05 |  5.80e-05 |  6.15e-05 ||  4.76e-07 |  8.34e-07 |  3.09e-08 ||  4.79e-06 |    154.8x |    10.1x
+ 1.5 |  2.29e-05 |  2.41e-05 |   7.50e-06 |   2.34e-05 |  5.91e-05 |  6.60e-05 ||  4.79e-07 |  8.60e-07 |  3.35e-08 ||  7.50e-06 |    223.6x |    15.7x
+ 2.0 |  2.54e-05 |  3.13e-05 |   1.15e-05 |   3.47e-05 |  5.99e-05 |  7.07e-05 ||  4.82e-07 |  8.85e-07 |  3.59e-08 ||  1.15e-05 |    320.3x |    23.8x
+ 3.0 |  3.22e-05 |  5.35e-05 |   2.54e-05 |   8.16e-05 |  6.12e-05 |  8.10e-05 ||  4.90e-07 |  9.39e-07 |  3.99e-08 ||  2.54e-05 |    637.2x |    52.0x
+ 4.0 |  4.13e-05 |  9.37e-05 |   5.37e-05 |   2.00e-04 |  6.22e-05 |  9.26e-05 ||  4.98e-07 |  9.95e-07 |  4.35e-08 ||  4.13e-05 |    950.5x |    83.0x
+ 5.0 |  5.32e-05 |  1.70e-04 |   1.11e-04 |   5.03e-04 |  6.30e-05 |  1.06e-04 ||  5.06e-07 |  1.05e-06 |  4.67e-08 ||  5.32e-05 |   1138.5x |   105.1x
+ 6.0 |  6.82e-05 |  3.14e-04 |   2.29e-04 |   1.27e-03 |  6.38e-05 |  1.21e-04 ||  5.15e-07 |  1.11e-06 |  4.97e-08 ||  6.38e-05 |   1283.6x |   123.8x
+ 7.0 |  8.73e-05 |  5.96e-04 |   4.64e-04 |   3.25e-03 |  6.45e-05 |  1.38e-04 ||  5.24e-07 |  1.18e-06 |  5.25e-08 ||  6.45e-05 |   1228.7x |   123.1x
+ 8.0 |  1.11e-04 |  1.16e-03 |   9.40e-04 |   8.26e-03 |  6.51e-05 |  1.57e-04 ||  5.33e-07 |  1.25e-06 |  5.51e-08 ||  6.51e-05 |   1181.6x |   122.3x
+ 9.0 |  1.42e-04 |  2.27e-03 |   1.89e-03 |   2.10e-02 |  6.58e-05 |  1.80e-04 ||  5.43e-07 |  1.33e-06 |  5.77e-08 ||  6.58e-05 |   1140.5x |   121.2x
+10.0 |  1.80e-04 |  4.55e-03 |   3.86e-03 |    > f_bg  |  6.64e-05 |  2.05e-04 ||  5.51e-07 |  1.41e-06 |  6.02e-08 ||  6.64e-05 |   1104.2x |   120.5x
+======================================================================================================================================
 
-TABLE 2: Additional LSS Variants & Internal Probe Crossovers
-----------------------------------------------------------------------------------------------------
-   b | SPT-FORGE |   eROSITA | DESI(fs8+m) | RSD(lin0.1) | RSD(tophat) | RSD(z>0.05) |   f_bg(b)
-----------------------------------------------------------------------------------------------------
- 1.0 |  4.79e-06 |  4.90e-05 |    8.98e-06 |    5.67e-06 |    2.13e-05 |    2.50e-05 |  1.76e-02
- 2.0 |  1.15e-05 |  2.68e-04 |    1.50e-05 |    6.84e-06 |    2.78e-05 |    3.26e-05 |  5.89e-02
- 3.0 |  2.54e-05 |  1.59e-03 |    2.55e-05 |    8.33e-06 |    3.67e-05 |    4.37e-05 |  4.29e-02
- 4.0 |  5.37e-05 |  9.86e-03 |    4.43e-05 |    1.02e-05 |    4.79e-05 |    5.96e-05 |  3.32e-02
- 6.0 |  2.29e-04 |   > f_bg  |    1.47e-04 |    1.57e-05 |    8.20e-05 |    1.11e-04 |  2.64e-02
- 8.0 |  9.40e-04 |   > f_bg  |    5.56e-04 |    2.44e-05 |    1.37e-04 |    2.09e-04 |  2.46e-02
-10.0 |  3.86e-03 |   > f_bg  |    2.28e-03 |    3.89e-05 |    2.25e-04 |    3.87e-04 |  2.49e-02
-
-TABLE 3: Statistical Confidence-Convention & Prior Sensitivity (Profile vs Frequentist 1s vs Bayesian lin/log)
+TABLE 2: Additional LSS Variants & Near-LCDM Background Ceiling |f_R0|_bg(b)
 ---------------------------------------------------------------------------------------------------------
-Probe             b | Prof95(2s) | Prof95(1s) | Bayes95(lin) | Bayes95(log)
+   b | SPT-semi* |  eROSITA* | DESI(fs8+m) | RSD(lin0.1) | RSD(tophat) | RSD(z>0.05) |   f_bg(b)
 ---------------------------------------------------------------------------------------------------------
-RSD(1A)         1.0 |   2.05e-05 |   1.59e-05 |     2.79e-05 |     6.32e-06
-RSD(1A)         3.0 |   3.22e-05 |   2.37e-05 |     5.57e-05 |     9.09e-06
-RSD(1A)         6.0 |   6.82e-05 |   4.63e-05 |     1.81e-04 |     1.67e-05
-RSD(1A)        10.0 |   1.80e-04 |   1.10e-04 |     1.21e-03 |     3.73e-05
-DESI(1B)        1.0 |   1.88e-05 |   1.48e-05 |     2.42e-05 |     6.14e-06
-DESI(1B)        3.0 |   5.35e-05 |   3.72e-05 |     1.33e-04 |     1.37e-05
-DESI(1B)        6.0 |   3.14e-04 |   1.69e-04 |     5.56e-03 |     5.74e-05
-DESI(1B)       10.0 |   4.55e-03 |   1.73e-03 |     2.18e-02 |     5.51e-04
-Cepheid(4)      1.0 |   4.76e-07 |   4.20e-07 |     4.33e-07 |     2.32e-07
-Cepheid(4)      3.0 |   4.90e-07 |   4.33e-07 |     4.46e-07 |     2.38e-07
-Cepheid(4)      6.0 |   5.15e-07 |   4.55e-07 |     4.69e-07 |     2.50e-07
-Cepheid(4)     10.0 |   5.51e-07 |   4.88e-07 |     5.02e-07 |     2.67e-07
-Morph(6)        1.0 |   2.22e-08 |   1.90e-08 | (1.96s:2.05e-08) | (1sig:1.50e-08)
-Morph(6)        3.0 |   2.87e-08 |   2.45e-08 | (1.96s:2.65e-08) | (1sig:1.95e-08)
-Morph(6)        6.0 |   3.57e-08 |   3.05e-08 | (1.96s:3.30e-08) | (1sig:2.43e-08)
-Morph(6)       10.0 |   4.33e-08 |   3.69e-08 | (1.96s:4.00e-08) | (1sig:2.94e-08)
+ 1.0 |  3.47e-06 |  4.90e-05 |    8.98e-06 |    5.67e-06 |    2.13e-05 |    2.50e-05 |  1.76e-02
+ 2.0 |  8.19e-06 |  2.68e-04 |    1.50e-05 |    6.84e-06 |    2.78e-05 |    3.26e-05 |  5.89e-02
+ 3.0 |  1.77e-05 |  1.59e-03 |    2.55e-05 |    8.33e-06 |    3.67e-05 |    4.37e-05 |  4.29e-02
+ 4.0 |  3.60e-05 |  9.86e-03 |    4.43e-05 |    1.02e-05 |    4.79e-05 |    5.96e-05 |  3.32e-02
+ 6.0 |  1.35e-04 |   > f_bg  |    1.47e-04 |    1.57e-05 |    8.20e-05 |    1.11e-04 |  2.64e-02
+ 8.0 |  4.97e-04 |   > f_bg  |    5.56e-04 |    2.44e-05 |    1.37e-04 |    2.09e-04 |  2.46e-02
+10.0 |  1.76e-03 |   > f_bg  |    2.28e-03 |    3.89e-05 |    2.25e-04 |    3.87e-04 |  2.49e-02
 
-TABLE 4: Environmental-Curvature & Astrophysical Nuisance Sensitivity Bands at b = 1, 3, 6, 10
---------------------------------------------------------------------------------------------------------------------
+TABLE 3: Statistical Confidence-Convention, Cosmology & Prior Sensitivity
+------------------------------------------------------------------------------------------------------------
+Probe             b | Primary 95% | 1-sided 95% | Bayes95(lin) | Bayes95(log)
+------------------------------------------------------------------------------------------------------------
+RSD(1A)         1.0 |    2.05e-05 |    1.59e-05 |     2.79e-05 |     6.32e-06
+RSD(1A)         3.0 |    3.22e-05 |    2.37e-05 |     5.57e-05 |     9.09e-06
+RSD(1A)         6.0 |    6.82e-05 |    4.63e-05 |     1.81e-04 |     1.67e-05
+RSD(1A)        10.0 |    1.80e-04 |    1.10e-04 |     1.21e-03 |     3.73e-05
+DESI(1B)        1.0 |    1.88e-05 |    1.48e-05 |     2.42e-05 |     6.14e-06
+DESI(1B)        3.0 |    5.35e-05 |    3.72e-05 |     1.33e-04 |     1.37e-05
+DESI(1B)        6.0 |    3.14e-04 |    1.69e-04 |     5.56e-03 |     5.74e-05
+DESI(1B)       10.0 |    4.55e-03 |    1.73e-03 |     2.18e-02 |     5.51e-04
+Cepheid(4)      1.0 |    4.76e-07 |    4.20e-07 |     4.33e-07 |     2.32e-07
+Cepheid(4)      3.0 |    4.90e-07 |    4.33e-07 |     4.46e-07 |     2.38e-07
+Cepheid(4)      6.0 |    5.15e-07 |    4.55e-07 |     4.69e-07 |     2.50e-07
+Cepheid(4)     10.0 |    5.51e-07 |    4.88e-07 |     5.02e-07 |     2.67e-07
+------------------------------------------------------------------------------------------------------------
+Morph+(6)         b | Planck 2sig |   DF20 2sig |  Planck 1sig |    DF20 1sig
+Morph+(6)       1.0 |    3.09e-08 |    2.80e-08 |     1.50e-08 |     1.34e-08
+Morph+(6)       3.0 |    3.99e-08 |    3.55e-08 |     1.95e-08 |     1.74e-08
+Morph+(6)       6.0 |    4.97e-08 |    4.29e-08 |     2.43e-08 |     2.10e-08
+Morph+(6)      10.0 |    6.02e-08 |    5.00e-08 |     2.94e-08 |     2.45e-08
+
+TABLE 4: Environmental-Curvature, Wavelength-Extrapolation & Astrophysical Nuisance Bands at b = 1, 3, 6, 10
+------------------------------------------------------------------------------------------------------------------------
 b= 1.0:
-  SPT(2a)   fid=3.47e-06 | env_lin[0,0.8]=[3.47e-06, 3.47e-06] | FORGE=4.79e-06
-  Coma(3a)  fid=5.80e-05 | z-scale=5.80e-05 | denv=+1:7.09e-05
-  XMM(3b)   fid=6.15e-05 | z-scale=6.15e-05 | denv=+1:9.01e-05
-  Ceph(4)   fid=4.76e-07 | denv[-0.5,+1]=[4.27e-07, 5.78e-07] | diff(U-S)=6.29e-07 | 2xPhi_ext=5.09e-07
-  Dwarf(5)  fid=8.34e-07 | denv[-0.5,+1]=[7.48e-07, 1.02e-06] | no-ESO186=3.31e-06
-  Morph(6)  fid=2.22e-08 | denv[-0.5,+1]=[1.98e-08, 2.75e-08] | full-sys=[1.42e-08, 3.96e-08]
+  SPT-F*(2a) fid=4.79e-06 | env_lin[0,0.8]=[4.79e-06, 4.79e-06] | SPT-semi(uncal)=3.47e-06
+  Coma*(3a)  fid=5.80e-05 | z-scale=5.80e-05 | denv=+1:7.09e-05
+  XMM*(3b)   fid=6.15e-05 | z-scale=6.15e-05 | denv=+1:9.01e-05
+  Ceph(4)    fid=4.76e-07 | denv[-0.5,+1]=[4.27e-07, 5.78e-07] | diff(U-S)=6.29e-07 | 2xPhi_ext=5.09e-07
+  Dwarf(5)   fid=8.34e-07 | denv[-0.5,+1]=[7.48e-07, 1.02e-06] | no-ESO186=3.31e-06
+  Morph+(6)  fid=3.09e-08 | gw[0.62,1.19]=[3.05e-08, 3.25e-08] | denv[-0.5,+1]=[2.76e-08, 3.82e-08] | full-sys=[1.97e-08, 5.63e-08]
 b= 3.0:
-  SPT(2a)   fid=1.77e-05 | env_lin[0,0.8]=[1.33e-05, 2.84e-05] | FORGE=2.54e-05
-  Coma(3a)  fid=6.12e-05 | z-scale=5.88e-05 | denv=+1:9.24e-05
-  XMM(3b)   fid=8.10e-05 | z-scale=7.99e-05 | denv=+1:1.75e-04
-  Ceph(4)   fid=4.90e-07 | denv[-0.5,+1]=[3.96e-07, 7.25e-07] | diff(U-S)=6.49e-07 | 2xPhi_ext=5.42e-07
-  Dwarf(5)  fid=9.39e-07 | denv[-0.5,+1]=[7.53e-07, 1.40e-06] | no-ESO186=3.99e-06
-  Morph(6)  fid=2.87e-08 | denv[-0.5,+1]=[2.28e-08, 4.39e-08] | full-sys=[1.56e-08, 7.01e-08]
+  SPT-F*(2a) fid=2.54e-05 | env_lin[0,0.8]=[1.95e-05, 4.00e-05] | SPT-semi(uncal)=1.77e-05
+  Coma*(3a)  fid=6.12e-05 | z-scale=5.88e-05 | denv=+1:9.24e-05
+  XMM*(3b)   fid=8.10e-05 | z-scale=7.99e-05 | denv=+1:1.75e-04
+  Ceph(4)    fid=4.90e-07 | denv[-0.5,+1]=[3.96e-07, 7.25e-07] | diff(U-S)=6.49e-07 | 2xPhi_ext=5.42e-07
+  Dwarf(5)   fid=9.39e-07 | denv[-0.5,+1]=[7.53e-07, 1.40e-06] | no-ESO186=3.99e-06
+  Morph+(6)  fid=3.99e-08 | gw[0.62,1.19]=[3.78e-08, 4.82e-08] | denv[-0.5,+1]=[3.17e-08, 6.10e-08] | full-sys=[2.17e-08, 1.06e-07]
 b= 6.0:
-  SPT(2a)   fid=1.35e-04 | env_lin[0,0.8]=[7.10e-05, 4.16e-04] | FORGE=2.29e-04
-  Coma(3a)  fid=6.38e-05 | z-scale=6.01e-05 | denv=+1:1.32e-04
-  XMM(3b)   fid=1.21e-04 | z-scale=1.18e-04 | denv=+1:4.66e-04
-  Ceph(4)   fid=5.15e-07 | denv[-0.5,+1]=[3.55e-07, 1.02e-06] | diff(U-S)=6.83e-07 | 2xPhi_ext=6.05e-07
-  Dwarf(5)  fid=1.11e-06 | denv[-0.5,+1]=[7.60e-07, 2.24e-06] | no-ESO186=4.04e-06
-  Morph(6)  fid=3.57e-08 | denv[-0.5,+1]=[2.39e-08, 7.50e-08] | full-sys=[1.56e-08, 1.32e-07]
+  SPT-F*(2a) fid=2.29e-04 | env_lin[0,0.8]=[1.27e-04, 6.39e-04] | SPT-semi(uncal)=1.35e-04
+  Coma*(3a)  fid=6.38e-05 | z-scale=6.01e-05 | denv=+1:1.32e-04
+  XMM*(3b)   fid=1.21e-04 | z-scale=1.18e-04 | denv=+1:4.66e-04
+  Ceph(4)    fid=5.15e-07 | denv[-0.5,+1]=[3.55e-07, 1.02e-06] | diff(U-S)=6.83e-07 | 2xPhi_ext=6.05e-07
+  Dwarf(5)   fid=1.11e-06 | denv[-0.5,+1]=[7.60e-07, 2.24e-06] | no-ESO186=4.04e-06
+  Morph+(6)  fid=4.97e-08 | gw[0.62,1.19]=[4.56e-08, 6.72e-08] | denv[-0.5,+1]=[3.32e-08, 1.04e-07] | full-sys=[2.17e-08, 2.21e-07]
 b=10.0:
-  SPT(2a)   fid=1.76e-03 | env_lin[0,0.8]=[6.00e-04, 1.15e-02] | FORGE=3.86e-03
-  Coma(3a)  fid=6.64e-05 | z-scale=6.19e-05 | denv=+1:2.08e-04
-  XMM(3b)   fid=2.05e-04 | z-scale=1.99e-04 | denv=+1:1.71e-03
-  Ceph(4)   fid=5.51e-07 | denv[-0.5,+1]=[3.08e-07, 1.63e-06] | diff(U-S)=7.28e-07 | 2xPhi_ext=7.04e-07
-  Dwarf(5)  fid=1.41e-06 | denv[-0.5,+1]=[7.79e-07, 4.22e-06] | no-ESO186=4.07e-06
-  Morph(6)  fid=4.33e-08 | denv[-0.5,+1]=[2.30e-08, 1.39e-07] | full-sys=[1.44e-08, 2.73e-07]
+  SPT-F*(2a) fid=3.86e-03 | env_lin[0,0.8]=[1.54e-03, 2.29e-02] | SPT-semi(uncal)=1.76e-03
+  Coma*(3a)  fid=6.64e-05 | z-scale=6.19e-05 | denv=+1:2.08e-04
+  XMM*(3b)   fid=2.05e-04 | z-scale=1.99e-04 | denv=+1:1.71e-03
+  Ceph(4)    fid=5.51e-07 | denv[-0.5,+1]=[3.08e-07, 1.63e-06] | diff(U-S)=7.28e-07 | 2xPhi_ext=7.04e-07
+  Dwarf(5)   fid=1.41e-06 | denv[-0.5,+1]=[7.79e-07, 4.22e-06] | no-ESO186=4.07e-06
+  Morph+(6)  fid=6.02e-08 | gw[0.62,1.19]=[5.38e-08, 9.27e-08] | denv[-0.5,+1]=[3.20e-08, 1.93e-07] | full-sys=[2.01e-08, 4.88e-07]
 
-[10] Internal LSS Probe Hierarchy Crossovers (b_x) & Relative Reach Evolution:
-  Coma(3a) overtakes SPT(2a)          at b_x = 4.83
-  XMM(3b)  overtakes SPT(2a)          at b_x = 5.78
-  RSD(1A)  overtakes SPT(2a)          at b_x = 4.33
-  RSD(1A)  overtakes DESI(1B)         at b_x = 1.32
-  Coma(3a) overtakes RSD(1A)          at b_x = 5.71
-  Best-LSS / Best-Galaxy(Morph) reach ratio: b=1: 156x (2.19 dex) -> b=10: 1536x (3.19 dex)
-  SPT(2a)  / Best-Galaxy(Morph) reach ratio: b=1: 156x (2.19 dex) -> b=10: 40690x (4.61 dex)
-  DESI(1B) / Best-Galaxy(Morph) reach ratio: b=1: 847x (2.93 dex) -> b=10: 105095x (5.02 dex)
+[10] Internal LSS Probe Hierarchy Crossovers (b_x, SPT-FORGE primary) & Relative Reach Evolution:
+  RSD(1A)   overtakes DESI(1B)        at b_x = 1.32
+  RSD(1A)   overtakes SPT-F*(2a)      at b_x = 3.47  [Best LSS at b=4 is now direct RSD 4.13e-5!]
+  Coma*(3a) overtakes SPT-F*(2a)      at b_x = 4.20
+  XMM*(3b)  overtakes SPT-F*(2a)      at b_x = 4.92
+  Coma*(3a) overtakes RSD(1A)         at b_x = 5.71
+  Best-LSS / Morph+(6) [extrap.]:     b=1: 155x (2.19 dex) -> peak b=6: 1284x (3.11 dex) -> b=10: 1104x (3.04 dex)
+    -> b=10 wavelength-extrap band (gw in [0.620, 1.193]): [717x, 1235x] (2.86-3.09 dex); full-sys min: 136x (2.13 dex)
+    -> using unshifted DF20 2.80e-8 at b=1: 171x (2.23 dex) -> b=10: 1329x (3.12 dex)
+  SPT-F*(2a) / Morph+(6) [extrap.]:   b=1: 155x (2.19 dex) -> b=10: 6.41e+04x (4.81 dex)
+  DESI(1B)   / Morph+(6) [extrap.]:   b=1: 608x (2.78 dex) -> b=10: 7.56e+04x (4.88 dex)
+  Best-LSS   / Ceph(4) [no extrap.]:  b=1: 10.1x (1.00 dex) -> b=10: 120x (2.08 dex)
+  Direct-LSS / Ceph(4) [direct only]: b=1: 39.6x (1.60 dex) -> b=10: 327x (2.51 dex)
 
-ALL ASSERTIONS PASSED! Total runtime: 86.87s
+ALL ASSERTIONS PASSED! Total runtime: 87.03s

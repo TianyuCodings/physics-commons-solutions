@@ -1,18 +1,19 @@
-==============================================================================
-SECTION 1: COMPLETE 4-LOOP N3LO COLD QCD & CONTINUUM ISOSPIN-LQCD REANALYSIS
-==============================================================================
-c0(Nc=3, Nf=3) = -40.85432907480570  (ADK 2612.26762: -40.85432907480570)
-c0(Nc=3, Nf=2) = -59.76882333496488  (Gorda 2612.27161 Eq. 4: -59.74(9))
+====================================================================================
+SECTION 1: COMPLETE 4-LOOP N3LO COLD QCD & CONTINUUM ISOSPIN-LQCD ABLATION
+====================================================================================
+c0(Nc=3, Nf=3) = -40.85432907480570  (ADK 2612.26762 Eq. 13: -40.85432907480570)
+c0(Nc=3, Nf=2) = -59.76882333496488  (Gorda 2612.27161 End Matter: -59.74(16), 0.20 sigma)
 Nf=2: 4*a31 = 5.5000, 4*a32 = -39.72575, 4*a36 = -208.8212, 4*a36^PQ = -206.5748
-4-loop PQ shift (2612.26762): Delta_PQ(3,3) = +3.369623, Delta_PQ(3,2) = +2.246415
+4-loop PQ shift (2612.26762 Eq. 20): Delta_PQ(3,3) = +3.369623, Delta_PQ(3,2) = +2.246415
 p^h_{-1}[CA] (Gorda conv.) = -4.430404 vs -4.42878(60) (2.71 sigma shift)
-Bai-Chen fig_gap.pdf benchmark m_D/Delta(1 GeV): [1.287, 1.442, 1.681] (paper: 1.29, 1.44, 1.68)
+Bai-Chen (2410.19678) fig_gap.pdf benchmark m_D/Delta(1 GeV): [1.287, 1.442, 1.681] (paper: 1.29, 1.44, 1.68)
 
 Breakdown thresholds at mu_B = 930.4 MeV:
   Nf=2 (PDG): X(mu0_N2LO=930.4)=1.160, X(mu0_N3LO=930.4)=2.013, X(p_N3LO=0)=2.274
   Nf=2 (BC2): X(mu0_N2LO=930.4)=1.414, X(mu0_N3LO=930.4)=2.141, X(p_N3LO=0)=2.374
   Nf=3 (PDG): X(mu0_N2LO=930.4)=1.144, X(mu0_N3LO=930.4)=1.914, X(p_N3LO=0)=2.129
   Nf=3 (BC2): X(mu0_N2LO=930.4)=1.395, X(mu0_N3LO=930.4)=2.047, X(p_N3LO=0)=2.240
+  Nf=2 (PDG, pure Nf_run=2 RG-matched): X(mu0_N2LO=930.4)=1.296, X(mu0_N3LO=930.4)=2.146, X(p_N3LO=0)=2.382
 
 Nf=2 breakdown scales mu_0(n_B=0) [MeV] and raw p/p_0(930.4 MeV):
   [PDG]
@@ -28,37 +29,125 @@ Nf=2 breakdown scales mu_0(n_B=0) [MeV] and raw p/p_0(930.4 MeV):
     X=1.8: mu0_N2LO= 756.9, mu0_N3LO=1053.0 MeV | p/p0(930.4): N2LO=+0.2876, N3LO=-0.5510
     X=2.0: mu0_N2LO= 691.4, mu0_N3LO= 976.7 MeV | p/p0(930.4): N2LO=+0.3779, N3LO=-0.2801
 
-Isospin BCS gap Delta_I(mu_q) extracted from published 2406.09273 (PDG, X in [1, 2], B=0):
+Isospin BCS gap Delta_I(mu_q) extracted from published 2406.09273v3 (PDG, X in [1, 2], B=0):
   mu_q=0.501 (mu_I=1.003): p/pid=2.2676+/-0.1697 | Delta(N2LO)=[321.7,333.6] -> Delta(N3LO-PQ)=[342.5,380.8] | Fujimoto=[185.1,283.9] MeV
   mu_q=0.752 (mu_I=1.505): p/pid=1.3929+/-0.1464 | Delta(N2LO)=[312.7,329.6] -> Delta(N3LO-PQ)=[338.6,368.3] | Fujimoto=[209.5,336.4] MeV
   mu_q=0.998 (mu_I=1.996): p/pid=1.0919+/-0.1463 | Delta(N2LO)=[292.4,316.1] -> Delta(N3LO-PQ)=[325.8,356.8] | Fujimoto=[227.7,369.6] MeV
   mu_q=1.249 (mu_I=2.498): p/pid=0.9648+/-0.1466 | Delta(N2LO)=[269.6,301.4] -> Delta(N3LO-PQ)=[312.4,346.6] | Fujimoto=[243.3,396.2] MeV
   mu_q=1.500 (mu_I=3.000): p/pid=0.9183+/-0.1627 | Delta(N2LO)=[260.3,299.3] -> Delta(N3LO-PQ)=[311.9,348.5] | Fujimoto=[256.9,418.5] MeV
 
-Correlated 10-point eigenfit to published 2406.09273 (mu_q >= 1.0 GeV):
-  N2LO (BC2)     (k=16): chi2=13.49, X_best=0.880 (90% CL: [0.77, 1.03]), B_90% < 209.6 MeV
-  N2LO (BC2)     (k=20): chi2=14.84, X_best=0.880 (90% CL: [0.77, 1.02]), B_90% < 204.2 MeV
-  N3LO-PQ (BC2)  (k=16): chi2=24.41, X_best=0.820 (90% CL: [0.73, 0.94]), B_90% < 162.3 MeV
-  N3LO-PQ (BC2)  (k=20): chi2=27.29, X_best=0.820 (90% CL: [0.74, 0.95]), B_90% < 158.5 MeV
-  N2LO (PDG2)    (k=16): chi2=16.80, X_best=0.850 (90% CL: [0.72, 1.02]), B_90% < 191.0 MeV
-  N2LO (PDG2)    (k=20): chi2=18.39, X_best=0.840 (90% CL: [0.72, 1.01]), B_90% < 186.7 MeV
-  N3LO-PQ (PDG3) (k=16): chi2=27.08, X_best=0.790 (90% CL: [0.70, 0.93]), B_90% < 160.0 MeV
-  N3LO-PQ (PDG3) (k=20): chi2=29.88, X_best=0.800 (90% CL: [0.70, 0.94]), B_90% < 156.7 MeV
+------------------------------------------------------------------------------------
+SECTION 1D: ONE-INGREDIENT-AT-A-TIME ABLATION OF PREFERRED X (mu_q >= 1000 MeV)
+------------------------------------------------------------------------------------
 
-==============================================================================
+A0: v2 | 900x900 zero<1GeV | N2LO    | BC2  [BC24 repro]  (k1s=49, k90=53)
+  k=49: chi2=48.19, X_best=1.650, 90% CL=[1.470, 1.920], B_90%<161.1 MeV
+  k=53: chi2=60.97, X_best=1.765, 90% CL=[1.565, 2.060], B_90%<166.4 MeV
+
+A1: v3 | 900x900 zero<1GeV | N2LO    | BC2  [+data v2->v3]  (k1s=50, k90=50)
+  k=49: chi2=47.03, X_best=1.305, 90% CL=[1.210, 1.410], B_90%<213.8 MeV
+  k=50: chi2=48.09, X_best=1.305, 90% CL=[1.215, 1.415], B_90%<210.2 MeV
+  k=53: chi2=84.69, X_best=1.360, 90% CL=[1.280, 1.465], B_90%<176.0 MeV
+
+A2: v2 | 900x900 zero<1GeV | N3LO-PQ | BC2  [+order N3LO]  (k1s=50, k90=53)
+  k=49: chi2=46.22, X_best=1.310, 90% CL=[1.205, 1.450], B_90%<159.0 MeV
+  k=50: chi2=52.04, X_best=1.360, 90% CL=[1.250, 1.500], B_90%<162.2 MeV
+  k=53: chi2=57.33, X_best=1.360, 90% CL=[1.255, 1.505], B_90%<164.3 MeV
+
+A3: v2 | 900x900 zero<1GeV | N2LO    | PDG2 [+alpha_s PDG]  (k1s=49, k90=53)
+  k=49: chi2=50.12, X_best=1.755, 90% CL=[1.550, 2.050], B_90%<158.6 MeV
+  k=53: chi2=62.28, X_best=1.870, 90% CL=[1.650, 2.200], B_90%<163.8 MeV
+
+A4: v3 | 900x900 zero<1GeV | N3LO-PQ | BC2  [+data+N3LO]  (k1s=50, k90=50)
+  k=49: chi2=45.44, X_best=1.085, 90% CL=[1.030, 1.150], B_90%<201.0 MeV
+  k=50: chi2=46.56, X_best=1.090, 90% CL=[1.030, 1.155], B_90%<197.9 MeV
+  k=53: chi2=83.40, X_best=1.125, 90% CL=[1.070, 1.185], B_90%<168.4 MeV
+
+A5: v3 | 900x900 zero<1GeV | N3LO-PQ | PDG3 [+data+N3LO+PDG]  (k1s=50, k90=50)
+  k=49: chi2=47.68, X_best=1.105, 90% CL=[1.045, 1.175], B_90%<193.2 MeV
+  k=50: chi2=48.92, X_best=1.105, 90% CL=[1.045, 1.175], B_90%<190.3 MeV
+  k=53: chi2=86.77, X_best=1.145, 90% CL=[1.090, 1.210], B_90%<163.4 MeV
+
+B0: v2 | 342x342 marg >=1  | N2LO    | BC2  [+cov marg]
+  k=16: chi2= 6.26, X_best=1.095, 90% CL=[0.815, 2.015], B_90%<261.3 MeV
+  k=20: chi2= 6.42, X_best=1.095, 90% CL=[0.820, 1.995], B_90%<259.8 MeV
+  k=30: chi2=13.69, X_best=0.920, 90% CL=[0.785, 1.125], B_90%<211.2 MeV
+  k=49: chi2=24.70, X_best=0.920, 90% CL=[0.795, 1.100], B_90%<190.7 MeV
+  k=53: chi2=26.30, X_best=0.910, 90% CL=[0.790, 1.085], B_90%<186.0 MeV
+
+B1: v3 | 342x342 marg >=1  | N2LO    | BC2  [+cov+data]
+  k=16: chi2= 8.46, X_best=0.975, 90% CL=[0.755, 1.525], B_90%<276.4 MeV
+  k=20: chi2= 8.91, X_best=0.985, 90% CL=[0.765, 1.545], B_90%<271.2 MeV
+  k=30: chi2=18.66, X_best=0.860, 90% CL=[0.745, 1.010], B_90%<215.4 MeV
+  k=49: chi2=28.95, X_best=0.855, 90% CL=[0.755, 0.990], B_90%<193.2 MeV
+  k=53: chi2=30.50, X_best=0.850, 90% CL=[0.755, 0.985], B_90%<188.0 MeV
+
+B2: v2 | 342x342 marg >=1  | N3LO-PQ | BC2  [+cov+N3LO]
+  k=16: chi2= 7.14, X_best=0.990, 90% CL=[0.765, 1.645], B_90%<245.5 MeV
+  k=20: chi2= 7.33, X_best=0.995, 90% CL=[0.770, 1.635], B_90%<244.2 MeV
+  k=30: chi2=21.65, X_best=0.850, 90% CL=[0.745, 1.025], B_90%<171.1 MeV
+  k=49: chi2=37.11, X_best=0.875, 90% CL=[0.775, 1.035], B_90%<154.5 MeV
+  k=53: chi2=40.35, X_best=0.880, 90% CL=[0.780, 1.035], B_90%<151.2 MeV
+
+B3: v3 | 342x342 marg >=1  | N3LO-PQ | BC2  [+cov+data+N3LO]
+  k=16: chi2= 9.17, X_best=0.885, 90% CL=[0.720, 1.285], B_90%<254.3 MeV
+  k=20: chi2= 9.76, X_best=0.900, 90% CL=[0.730, 1.305], B_90%<250.3 MeV
+  k=30: chi2=29.35, X_best=0.800, 90% CL=[0.720, 0.920], B_90%<164.3 MeV
+  k=49: chi2=46.08, X_best=0.825, 90% CL=[0.745, 0.940], B_90%<148.7 MeV
+  k=53: chi2=49.90, X_best=0.830, 90% CL=[0.750, 0.940], B_90%<145.5 MeV
+
+B4: v3 | 342x342 marg >=1  | N3LO-PQ | PDG3 [+cov+all]
+  k=16: chi2= 9.93, X_best=0.900, 90% CL=[0.705, 1.345], B_90%<249.8 MeV
+  k=20: chi2=10.48, X_best=0.910, 90% CL=[0.715, 1.365], B_90%<246.3 MeV
+  k=30: chi2=31.91, X_best=0.775, 90% CL=[0.680, 0.910], B_90%<162.0 MeV
+  k=49: chi2=49.52, X_best=0.800, 90% CL=[0.710, 0.930], B_90%<146.8 MeV
+  k=53: chi2=53.28, X_best=0.805, 90% CL=[0.715, 0.930], B_90%<143.8 MeV
+
+C0: v2 | 30x30 (10-bin)    | N2LO    | BC2  [+cov+10bin]
+  k=16: chi2=11.02, X_best=0.940, 90% CL=[0.800, 1.150], B_90%<207.9 MeV
+  k=20: chi2=12.90, X_best=0.935, 90% CL=[0.800, 1.135], B_90%<201.5 MeV
+  k=30: chi2=20.82, X_best=0.905, 90% CL=[0.790, 1.070], B_90%<170.1 MeV
+
+C1: v3 | 30x30 (10-bin)    | N2LO    | BC2  [10bin v3 N2LO]
+  k=16: chi2=13.49, X_best=0.880, 90% CL=[0.765, 1.030], B_90%<209.6 MeV
+  k=20: chi2=14.84, X_best=0.875, 90% CL=[0.765, 1.025], B_90%<204.2 MeV
+  k=30: chi2=25.00, X_best=0.855, 90% CL=[0.760, 0.985], B_90%<172.7 MeV
+
+C2: v2 | 30x30 (10-bin)    | N3LO-PQ | BC2  [10bin v2 N3LO]
+  k=16: chi2=18.90, X_best=0.865, 90% CL=[0.755, 1.045], B_90%<169.5 MeV
+  k=20: chi2=22.25, X_best=0.870, 90% CL=[0.765, 1.045], B_90%<163.9 MeV
+
+C3: v3 | 30x30 (10-bin)    | N3LO-PQ | BC2  [10bin v3 N3LO]
+  k=16: chi2=24.41, X_best=0.815, 90% CL=[0.730, 0.945], B_90%<162.3 MeV
+  k=20: chi2=27.30, X_best=0.825, 90% CL=[0.740, 0.950], B_90%<158.5 MeV
+
+C4: v3 | 30x30 (10-bin)    | N2LO    | PDG2 [10bin N2LO PDG]
+  k=16: chi2=16.80, X_best=0.845, 90% CL=[0.720, 1.025], B_90%<191.0 MeV
+  k=20: chi2=18.39, X_best=0.845, 90% CL=[0.715, 1.015], B_90%<186.7 MeV
+
+C5: v3 | 30x30 (10-bin)    | N3LO-PQ | PDG3 [10bin N3LO PDG]
+  k=16: chi2=27.08, X_best=0.790, 90% CL=[0.695, 0.935], B_90%<160.0 MeV
+  k=20: chi2=29.88, X_best=0.795, 90% CL=[0.700, 0.940], B_90%<156.6 MeV
+
+Mechanism check on v2 (N2LO, BC2, B=0, k=49):
+  900x900 zero-padded: chi2(X=0.92)=317.63 >> chi2(X=1.65)=48.19  (boundary step penalized)
+  342x342 marginal:    chi2(X=0.92)= 24.70 <  chi2(X=1.65)=52.17  (shape/cs^2 favored)
+  Schur-complement identity [Sigma^-1]_HH = (S_HH - S_HL S_LL^-1 S_LH)^-1 rel err = 1.59e-11
+
+====================================================================================
 SECTION 2: REFUTATION OF 2502.20241 SEC. II.B NSVZ-LET BOUND
-==============================================================================
+====================================================================================
   Pure SU(3) YM (Nf=0)   (beta0=11.0): chi_G / chi_t = 0.363636 = 4/11 < 1 (violates chi_G>=chi_t by 2.75x)
   Nf=3 QCD               (beta0= 9.0): chi_G / chi_t = 0.444444 = 4/9 < 1 (violates chi_G>=chi_t by 2.25x)
   Pure SU(3) YM (chi_t^1/4 = 203 MeV, 2007.06422): claimed bound demands B_G >= (336.6 MeV)^4
-    => <as/pi G^2>_YM >= 0.03736 GeV^4 = 3.11x canonical SVZ (0.012 GeV^4)!
+    => <as/pi G^2>_YM >= 0.03736 GeV^4 = 3.11x canonical SVZ (0.012 GeV^4)
 
-==============================================================================
+====================================================================================
 SECTION 3: THEOREMS 1 & 2 — PURE-QCD BOUNDS (ARBITRARY PARTIAL RESTORATION)
-==============================================================================
+====================================================================================
 Theorem 1 check (free Nf=2+e at mu_B=2.6 GeV): min at mu_Q=-189.76 MeV, p_neut/p_sym = 0.92911 < 1
 
-Theorem 2A — Pure Nonperturbative Continuum LQCD_I (2406.09273, ZERO pQCD):
+Evaluation 3A — Theorem 2 + Pure Nonperturbative Continuum LQCD_I (2406.09273v3, ZERO pQCD):
   cs_max^2=1.000: mean eps_Q<=1119.2 MeV/fm^3 (n_Q<=7.52 n0, B_low^1/4<=256.1 MeV at mu_I=1.183 GeV)
                   95%  eps_Q<=1272.6 MeV/fm^3 (n_Q<=8.55 n0, B_low^1/4<=264.4 MeV at mu_I=1.143 GeV)
   cs_max^2=0.500: mean eps_Q<= 653.7 MeV/fm^3 (n_Q<=4.39 n0, B_low^1/4<=202.3 MeV at mu_I=1.745 GeV)
@@ -66,45 +155,53 @@ Theorem 2A — Pure Nonperturbative Continuum LQCD_I (2406.09273, ZERO pQCD):
   cs_max^2=0.333: mean eps_Q<= 223.2 MeV/fm^3 (n_Q<=1.50 n0, B_low^1/4<=143.9 MeV at mu_I=3.140 GeV)
                   95%  eps_Q<= 287.8 MeV/fm^3 (n_Q<=1.93 n0, B_low^1/4<=153.3 MeV at mu_I=2.909 GeV)
 
-Theorem 2B — Complete Dec 2026 N3LO Anchor (3-loop PDG alpha_s(2 GeV)=0.2994, Nf_run=3):
+Evaluation 3B — Theorem 2 + Complete Dec 2026 N3LO Anchor (3-loop PDG alpha_s(2 GeV)=0.2994, Nf_run=3):
+  Reference scales: B_F2^1/4=76.8 MeV, B_G^SVZ^1/4=241.03 MeV, full-restoration B_full^1/4=241.65 MeV;
+                    2+1-flavor GMOR_L=153+/-6 MeV (lattice), GMOR_S=136+/-5 MeV (sum rules).
 
   Anchor mu_H = 2.6 GeV (mu_q = 0.8667 GeV):
     X=1.0 (as=0.3236):
       Nf=2: p_N3LO=1908.2 (N2LO=2451.8), dp_2SC(100/140)=318.6/624.4 MeV/fm^3
-            cs^2<=1/3: eps_Q<=127.2 (0.85 n0), +2SC100<=148.5, +2SC140<=168.9; B_low^1/4<=124.5 (125.0 unres) MeV
-            cs^2<=1  : eps_Q<=560.5 (3.77 n0); B_low^1/4<=208.2 (215.4 unres) MeV
-      Nf=3: p_NQM=2939.6 (dp_ms= -92.0), dp_CFL(100/140)=1279.0/2507.0 MeV/fm^3
-            cs^2<=1/3: B_low^1/4<=138.7 (+CFL100<=151.8, +CFL140<=161.9) MeV  [lattice GMOR: 153+/-6 MeV]
+            cs^2<=1/3: eps_Q<=127.2 (0.85 n0), +2SC100<=148.5, +2SC140<=168.9; B_low^1/4<=124.5 (125.0 unr) MeV, fg<=6.1%
+            cs^2<=1  : eps_Q<=560.5 (3.77 n0); B_low^1/4<=208.2 (215.4 unr) MeV => fg<= 54.6% ( 62.8% unr)
+                       +2SC100: B_low^1/4<=216.4 (223.9 unr) MeV => fg<= 63.9% ( 73.4% unr)
+      Nf=3: p_NQM=2939.8 (dp_ms= -91.8), dp_CFL(100/140)=1279.0/2507.0 MeV/fm^3
+            cs^2<=1/3: B_low^1/4<=138.7 (139.3 unr) | +CFL100<=151.8 (152.5 unr) | +CFL140<=161.9 (162.5 unr) MeV
     X=2.0 (as=0.2342):
       Nf=2: p_N3LO=2409.0 (N2LO=2766.7), dp_2SC(100/140)=257.9/505.5 MeV/fm^3
-            cs^2<=1/3: eps_Q<=160.6 (1.08 n0), +2SC100<=177.8, +2SC140<=194.3; B_low^1/4<=132.0 (132.5 unres) MeV
-            cs^2<=1  : eps_Q<=707.6 (4.75 n0); B_low^1/4<=220.6 (228.3 unres) MeV
-      Nf=3: p_NQM=3698.6 (dp_ms= -75.0), dp_CFL(100/140)=1007.6/1974.9 MeV/fm^3
-            cs^2<=1/3: B_low^1/4<=146.9 (+CFL100<=156.0, +CFL140<=163.5) MeV  [lattice GMOR: 153+/-6 MeV]
+            cs^2<=1/3: eps_Q<=160.6 (1.08 n0), +2SC100<=177.8, +2SC140<=194.3; B_low^1/4<=132.0 (132.5 unr) MeV, fg<=8.0%
+            cs^2<=1  : eps_Q<=707.6 (4.75 n0); B_low^1/4<=220.6 (228.3 unr) MeV => fg<= 69.2% ( 79.5% unr)
+                       +2SC100: B_low^1/4<=226.3 (234.2 unr) MeV => fg<= 76.7% ( 88.1% unr)
+      Nf=3: p_NQM=3698.7 (dp_ms= -74.9), dp_CFL(100/140)=1007.6/1974.9 MeV/fm^3
+            cs^2<=1/3: B_low^1/4<=146.9 (147.5 unr) | +CFL100<=156.0 (156.7 unr) | +CFL140<=163.5 (164.2 unr) MeV
 
   Anchor mu_H = 3.0 GeV (mu_q = 1.0000 GeV):
     X=1.0 (as=0.2994):
       Nf=2: p_N3LO=3847.1 (N2LO=4576.8), dp_2SC(100/140)=402.3/788.4 MeV/fm^3
-            cs^2<=1/3: eps_Q<=143.7 (0.97 n0), +2SC100<=158.7, +2SC140<=173.1; B_low^1/4<=128.6 (128.9 unres) MeV
-            cs^2<=1  : eps_Q<=818.8 (5.50 n0); B_low^1/4<=230.9 (236.8 unres) MeV
-      Nf=3: p_NQM=5926.4 (dp_ms=-112.5), dp_CFL(100/140)=1605.4/3146.7 MeV/fm^3
-            cs^2<=1/3: B_low^1/4<=143.3 (+CFL100<=152.1, +CFL140<=159.4) MeV  [lattice GMOR: 153+/-6 MeV]
+            cs^2<=1/3: eps_Q<=143.7 (0.97 n0), +2SC100<=158.7, +2SC140<=173.1; B_low^1/4<=128.6 (128.9 unr) MeV, fg<=7.1%
+            cs^2<=1  : eps_Q<=818.8 (5.50 n0); B_low^1/4<=230.9 (236.8 unr) MeV => fg<= 83.2% ( 92.2% unr)
+                       +2SC100: B_low^1/4<=236.7 (242.8 unr) MeV => fg<= 92.0% (101.9% unr)
+      Nf=3: p_NQM=5926.5 (dp_ms=-112.3), dp_CFL(100/140)=1605.4/3146.7 MeV/fm^3
+            cs^2<=1/3: B_low^1/4<=143.3 (143.6 unr) | +CFL100<=152.1 (152.5 unr) | +CFL140<=159.4 (159.7 unr) MeV
     X=2.0 (as=0.2219):
       Nf=2: p_N3LO=4501.7 (N2LO=5029.4), dp_2SC(100/140)=332.3/651.2 MeV/fm^3
-            cs^2<=1/3: eps_Q<=168.1 (1.13 n0), +2SC100<=180.5, +2SC140<=192.5; B_low^1/4<=133.7 (134.1 unres) MeV
-            cs^2<=1  : eps_Q<=958.1 (6.44 n0); B_low^1/4<=240.2 (246.3 unres) MeV
-      Nf=3: p_NQM=6913.8 (dp_ms= -93.9), dp_CFL(100/140)=1292.2/2532.8 MeV/fm^3
-            cs^2<=1/3: B_low^1/4<=148.9 (+CFL100<=155.4, +CFL140<=161.0) MeV  [lattice GMOR: 153+/-6 MeV]
+            cs^2<=1/3: eps_Q<=168.1 (1.13 n0), +2SC100<=180.5, +2SC140<=192.5; B_low^1/4<=133.7 (134.1 unr) MeV, fg<=8.5%
+            cs^2<=1  : eps_Q<=958.1 (6.44 n0); B_low^1/4<=240.2 (246.3 unr) MeV => fg<= 97.5% (108.0% unr)
+                       +2SC100: B_low^1/4<=244.5 (250.7 unr) MeV => fg<=104.8% (116.1% unr)
+      Nf=3: p_NQM=6913.9 (dp_ms= -93.8), dp_CFL(100/140)=1292.2/2532.8 MeV/fm^3
+            cs^2<=1/3: B_low^1/4<=148.9 (149.2 unr) | +CFL100<=155.4 (155.8 unr) | +CFL140<=161.0 (161.3 unr) MeV
 
-Partial gluon-condensate restoration limit (f_ch=1, B_F2=(76.8 MeV)^4, B_G^SVZ=(241.0 MeV)^4, mu_H=2.6 GeV X=2):
-  cs_max^2=0.333: B_low^1/4 <= 132.0 MeV => f_g <= 0.080 (8.0%)
-  cs_max^2=0.400: B_low^1/4 <= 150.1 MeV => f_g <= 0.140 (14.0%)
-  cs_max^2=0.500: B_low^1/4 <= 170.7 MeV => f_g <= 0.241 (24.1%)
-  cs_max^2=1.000: B_low^1/4 <= 220.6 MeV => f_g <= 0.692 (69.2%)
+RG-matched pure Nf_run=2 cross-check (X=2.0): p(2.6)=2461.1 (+2.16%), p(3.0)=4596.5 (+2.11%) MeV/fm^3
 
-==============================================================================
+Partial gluon-condensate restoration ceiling (f_ch=1, B_F2=(76.8 MeV)^4, B_G^SVZ=(241.0 MeV)^4, mu_H=2.6 GeV X=2, Delta=0):
+  cs_max^2=0.333: B_low^1/4 <= 132.0 (132.5 unr) MeV => f_g <=  8.0% ( 8.1% unr)
+  cs_max^2=0.400: B_low^1/4 <= 150.1 (151.1 unr) MeV => f_g <= 14.0% (14.4% unr)
+  cs_max^2=0.500: B_low^1/4 <= 170.7 (172.7 unr) MeV => f_g <= 24.1% (25.3% unr)
+  cs_max^2=1.000: B_low^1/4 <= 220.6 (228.3 unr) MeV => f_g <= 69.2% (79.5% unr)
+
+====================================================================================
 SECTION 4: CONDITIONAL BARE SELF-BOUND udQM STAR BOUNDS (GW170817 + 2.08 M_sun)
-==============================================================================
+====================================================================================
 Linear conformal star (cs^2=1/3): GW170817 requires eps_Q >= 212.0 (Lam<=580, R14=11.29 km) / >= 195.1 (Lam<=720); M_max>=2.08 requires eps_Q <= 213.9 MeV/fm^3
 
 Linear self-bound udQM star: minimum Lambda_1.4 at cs^2=1/3 and critical sound speed (cs^2)_crit:
@@ -119,8 +216,8 @@ Linear self-bound udQM star: minimum Lambda_1.4 at cs^2=1/3 and critical sound s
   N3LO sym + 2SC(100) (2666.9)  : min Lambda_1.4 = 837.0  at (eq, cs1, pt, de, Mmax, R14)=(62.2, 0.333, 2.0, 128.1, 2.209, 12.73)
 
 GR redshift lower bound closing dilute-mantle (eps_Q->0+) loophole at cs^2<=1/3:
-  Core (e_t^+=212.0, Lam14=580): r_t=11.29 km, mu_t/mu_Q >= 1.0705 => R_1.4 >= 15.10 km!
+  Core (e_t^+=212.0, Lam14=580): r_t=11.29 km, mu_t/mu_Q >= 1.0705 => R_1.4 >= 15.10 km (monotone in e_t^+)
 
-==============================================================================
-ALL ASSERTIONS PASSED CLEANLY IN 16.84s (EXIT 0).
-==============================================================================
+====================================================================================
+ALL ASSERTIONS PASSED CLEANLY IN 19.35s (EXIT 0).
+====================================================================================

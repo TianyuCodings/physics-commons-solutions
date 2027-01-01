@@ -3,12 +3,13 @@ THEOREM 1: Exact Spin-Orbit Spectral Theorem on 5D Vacuum Berger S^3 & L(p,q)
 ==============================================================================
   [PASS] Spin-orbit identity U^dag L_n U = (J+S)^2 - Q_R^2/2 - Q_R S_3 - n(n+1) + i(2n+1)Q_R: max err = 2.38e-14
   [PASS] Exact kernel scan n=1..6: zero Q_R!=0 modes; dim E_1 = 15 (+1 trace = 16); dim E_n = 5(2n+1) for n>=2
-  [PASS] Lens space L(p,q) 1st-order dimensions: S^3=16, L(5,1)=16, L(4,3)=8, L(5,2)=4, L(5,4)=4 (U(1)^2 forced!)
+  [PASS] Durkee-Reall (1012.4805) match: spec(O_2^DR) = spec(Re(L_0) - Q_R^2) for kap=0..5, m=-4..4 (max err = 1.71e-13); m=0 Delta_+ = n+1 reproduces eqs. (3.40)-(3.41)
+  [PASS] Specified Z_p quotients S^3/Gamma_{p,q}: d_{p,q^-1}=d_{p,q} (p<=25); L(5,1) vs L(5,4) diffeomorphic via orientation-reversing Phi(z1,z2)=(z1,z2*), non-isometric (generic Hopf length 4pi/5 vs 4pi; dim V_1 = 16 vs 4); L(5,2) has dim V_1 = 4 on both orientations
 
 ==============================================================================
 THEOREM 2: Exact Vanishing of Full 16-dim mu_2^circ & U(1)^2 O_3 on Berger S^3
 ==============================================================================
-  [PASS] Li-Lucietti (a,b,c,d) trace for d=1 at x=0.37: tr = 1.726200 = 2(1 - x^2) (correcting 1509.03469 eq. (689) typo)
+  [PASS] Li-Lucietti (a,b,c,d) trace for d=1 at x=0.37: tr = 1.726200 = 2(1 - x^2) (correcting 1509.03469 eq. (120) typo)
   [PASS] U(1)^2 O_2^(j=0..4) for generic (a,b,c,d): max |O_2| = 8.10e-14
   [PASS] Reconstructed exact O(r^2) metric (max ||R^(2)||_g0=1.12e-09, interior=8.92e-13) & O_3^(j=1..5) with extra O(r^2) moduli: max |O_3| = 4.09e-12
   [PASS] Non-axisymmetric odd-parity channels (1x2->2), (1x3->3), (2x3->2,4): cross-source O(1), max |O_2| = 2.56e-13
@@ -37,7 +38,12 @@ THEOREM 5: Exact Nonzero Quadratic L_infty Obstruction on AdS_2 x S^3 (Lambda = 
   [PASS] S_4 + cut-shift gauge (a_4=1, g=0.35 U_2)   : O_2^(l=2) = -144.000000, O_2^(l=6) = +125.693505
   [PASS] Pure 5D RN (a_4=0, tau_1=1, g=0)            : O_2^(l=2) =   +0.000000, O_2^(l=6) =   -0.000000
   [PASS] Exact harmonic projections: Pi_{H_2}(U_4^2)=+U_2, Pi_{H_6}(U_4^2)=+U_6; Pi_{H_2,H_6}(P_2^2)=0
+  [PASS] SO(4) decomposition: Sym^2(H_4) (dim 325) cap E_2 = H_2(1,1) + H_6(3,3) + T_4^TT((3,1)+(1,3)) for BOTH xi=0,1
+  [PASS] Exact chiral l=4 TT harmonics T^(3,1),(1,3) = (T^+ +/- T^-)/2: curl = +/-5, ker L_2^GNC residual < 1e-12
+  [PASS] f_2=(1-y)(2y+1)cos(2phi2) : I_df/pi^2=  -6.4, Ric/pi^2= +665.6000 (-104*I_df/pi^2), -T^EM/pi^2= -665.6000 (+104*I_df/pi^2), sum/pi^2=-2.79e-12, max|F^F|=6.3e-28; scalar O_2^(2,6) match!
+  [PASS] f_4=(1-y)^2 cos(4phi2)    : I_df/pi^2= +25.6, Ric/pi^2=-2662.4000 (-104*I_df/pi^2), -T^EM/pi^2=+2662.4000 (+104*I_df/pi^2), sum/pi^2=-1.01e-11, max|F^F|=7.6e-28; scalar O_2^(2,6) match!
+  [PASS] TT l=4 (3,1)+(1,3) obstruction with tau_1=1 & cut-shift gauge g=0.25(1-y)cos(2phi2): <T^+, S^(2)> = -2.16e-12 (complete O_2 on H_4 = H_2 + H_6!)
 
 ==============================================================================
-ALL VERIFICATION CHECKS FOR THEOREMS 1-5 PASSED CLEANLY! (elapsed: 12.7s)
+ALL VERIFICATION CHECKS FOR THEOREMS 1-5 PASSED CLEANLY! (elapsed: 17.4s)
 ==============================================================================

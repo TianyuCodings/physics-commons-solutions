@@ -1,75 +1,84 @@
 ==============================================================================
-VERIFICATION SUITE — PC-005294 (Coupled Protocol-Dispersity Jamming Theory)
+VERIFICATION SUITE -- PC-005294 (Coupled Protocol-Dispersity Jamming Theory)
 ==============================================================================
 
-[1] EXACT GEOMETRIC, THERMODYNAMIC & CURVATURE IDENTITIES
+[1] EXACT GEOMETRIC, THERMODYNAMIC & EQ. (11) IDENTITIES
   [PASS] 3D sigma^-3 moments & (O1, O2) match quadrature to < 1e-10.
   [PASS] 2D SPT shape factor gamma_shape(alpha) matches Minkowski mixed area to < 1e-11.
   [PASS] Perram-Wertheim contact function verified on exact tangent ellipse cases (< 1e-12).
+  [PASS] Corrected Eq. (11) B(phi) = 3 phi (2 + phi - phi^2)/(1 - phi)^3 verified vs Eq. (4) FD (< 1e-5; B(p0) = 97.3203).
+  [PASS] Z_CS'(p0), Z_CS''(p0), and mu3^(d) = 12 sqrt(3)/5 verified numerically.
 
-[2] 3D SPHERES — PUBLISHED arXiv:2506.16521 (51 points, Delta in [0, 0.50])
+[2] 3D SPHERES -- PUBLISHED arXiv:2506.16521 (51 pts, Fig. 1 ORD & SWAP+TDOF ONLY)
+  BMCSL at Delta=0: Z_CS(phi_ord(0))=40.42, Z_CS(phi_st(0))=40.58
   BMCSL along ORD (D<=0.35): min=40.42, max=41.42; at D=0.50: 38.41
-  BMCSL along SWAP+TDOF (D in [0.15, 0.50]): mean=63.26 +/- 0.34 (rock-flat plateau!)
+  BMCSL along SWAP+TDOF (D in [0.15, 0.50]): mean=63.26 +/- 0.34
   Baseline Anzivino23 Eq.25 (C0=0.02118)  | ORD RMSE=0.00099 | SWAP+TDOF RMSE=0.04064 (max 6.42%)
   Baseline Vaibhav26 ePY (0-param)        | ORD RMSE=0.00326 | SWAP+TDOF RMSE=0.03923 (max 6.43%)
   Baseline BMCSL iso-Z (0-param)          | ORD RMSE=0.00183 | SWAP+TDOF RMSE=0.04136 (max 6.56%)
-  Our 2p Theory (SWAP-only, full 51 pts): c=9.2749, h_cage=0.1617, RMSE=0.00053, max=0.143%
-  Our 2p Theory (SWAP+TDOF, full 51 pts): c=9.0973, h_cage=0.1672, RMSE=0.00069, max=0.192%
-  Curvature Theorem at Delta=0+: d2phi/dD2(ORD) = +0.4474 vs d2phi/dD2(SWAP) = +0.4474 -11.5239 -12.8444 = -23.9209 (fd=-23.6713)
-  Exact reversal threshold: c_crit = 0.3136 (3.38% of full SWAP c=9.2749)
-  OOS 2506 (SWAP-only) [train D<=0.20 -> test D in (0.20,0.50]]: c=9.6103, h=0.1518 | train RMSE=0.00034 | TEST RMSE=0.00122, pred(0.50)=0.74458 vs 0.74480
-  OOS 2506 (SWAP+TDOF) [train D<=0.20 -> test D in (0.20,0.50]]: c=9.6203, h=0.1516 | train RMSE=0.00033 | TEST RMSE=0.00180, pred(0.50)=0.74457 vs 0.74703
-  Markov-Cage finite-N_eff (4.26e5, h_step=0.00846) on 2506 SWAP-only: c=9.3844, h_cage=0.1590, RMSE=0.00055 (matches N_eff->inf limit!)
+  Our 2p Theory (published SWAP+TDOF, full 51 pts): c=9.0973, h_cage=0.1672, RMSE=0.00069, max=0.192%
+  Curvature Theorem (CORRECTED Eq. 11) at Delta=0+:
+    ORD  (c=0):    exact = +0.531921 vs FD = +0.531921 (rel err = 2.53e-07) [PASS]
+    SWAP (c=9.10): exact = +0.5319 -11.0869 -12.1830 = -22.7380 vs FD = -22.5842 (rel err = 0.676%) [PASS]
+    Reversal threshold: c_crit = 0.3826 (4.21% of c_st at h_cage=0.1672; at h_cage=0.1617: c_crit=0.3709)
+  OOS 2506 (published SWAP+TDOF) [train D<=0.20 -> test (0.20,0.50]]: c=9.6203, h=0.1516 | train RMSE=0.00033 | TEST RMSE=0.00180, pred(0.50)=0.74457 vs pub=0.74703
+  Markov-Cage finite-N_eff (4.26e5, h_step=0.00846) on pub SWAP+TDOF: c=9.2934, h_cage=0.1629, RMSE=0.00063
 
-[3] 490 CONTROLLED 3D HARD-SPHERE SIMULATIONS (ZERO OVERLAPS, 14 SERIES)
-  Total 3D runs = 490, global min(r_ij / sigma_ij) = 1.00000000
-  ZERO-PARAM Virial Gap h_step = 1/(3*(Z0-1)) = 0.00904 vs measured p_acc fit = 0.00889 (1.69% diff!)
-  Unified Markov-Cage fit (s3+p025, D<=0.30, h_step fixed): c=8.0462, h_cage=0.1811, N_eff=10641.6
-    TRAIN: s3 SWAP (D<=0.30)    : RMSE=0.00087 (max=0.00167)
-    TRAIN: s3 p=0.25 (D<=0.30)  : RMSE=0.00016 (max=0.00022)
-    OOS:   Uniform SWAP         : RMSE=0.00121 (max=0.00233)
-    OOS:   sigma^-3.5 SWAP      : RMSE=0.00237 (max=0.00437)
-    OOS:   s3 p=0.05 (D<=0.30)  : RMSE=0.00193 (max=0.00332)
-    OOS:   50:50 Binary SWAP    : RMSE=0.00704 (max=0.01408)
-      binary D=0.0400: pred=0.66108 vs sim=0.64700 (err=+0.01408, pacc=0.00089)
-      binary D=0.0800: pred=0.64107 vs sim=0.64257 (err=-0.00150, pacc=0.00001)
-      binary D=0.1200: pred=0.64246 vs sim=0.64251 (err=-0.00005, pacc=0.00000)
-      binary D=0.1667: pred=0.64569 vs sim=0.64401 (err=+0.00168, pacc=0.00000)
-      binary D=0.2300: pred=0.65123 vs sim=0.64910 (err=+0.00213, pacc=0.00000)
-      binary D=0.3333: pred=0.66187 vs sim=0.65242 (err=+0.00945, pacc=0.00000)
-  TDOF Diameter Shift (s3_tdof_only, D: 0.500 -> 0.4532):
-    0-param BMCSL with TRUE O_final: RMSE=0.00181 (max=0.00262)
-    0-param BMCSL IGNORING shift:    RMSE=0.00386 (max=0.00908) [3.5x worse max err!]
-  Early TDOF (s3_early_tdof, D=0.50 -> 0.4454): O1 0.6191->0.6707, O2 0.4792->0.5391, Z(O_f)=42.50 vs Z(O_init)=38.70
-  Restricted SWAP (4/5<=si/sj<=5/4, D=0.50): pacc 0.1177->0.3136, phi1 0.70173->0.70692
+[3] 584 CONTROLLED 3D HARD-SPHERE SIMULATIONS (FROM sim_data/sim_3d_runs.json)
+  Loaded 584 raw 3D runs across 16 series (seeds verified 1-to-1) | global min(r_ij/sigma_ij) = 1.00000000
+  Baseline monodisperse ordinary: phi0 = 0.63567, Z0 = 36.87
+  ZERO-PARAM Virial Gap h_step = 1/(3*(Z0-1)) = 0.00929 vs measured p_acc fit = 0.00915 (1.61% diff)
+  Unified Markov-Cage fit (s3_swap_only + s3_pswap025, D<=0.30, h_step fixed): c=7.0908, h_cage=0.1888, N_eff=7894.8
+  Slow ordinary reference (Gamma_max=1e-4, D=0.04): phi=0.64017, Z0_slow=38.22, h_step_slow=0.00895
+  Binary ordinary reference at D=0.04: phi_bin_ord=0.63540 vs bin_swap=0.64175
+    TRAIN: s3_swap_only (D<=0.30) : RMSE=0.00099 (max=0.00175)
+    TRAIN: s3_pswap025 (D<=0.30)  : RMSE=0.00096 (max=0.00141)
+    OOS:   s3_swap_tdof Stage 1   : RMSE=0.00154 (max=0.00268)
+    OOS:   unif_swap              : RMSE=0.00136 (max=0.00205)
+    OOS:   s35_swap               : RMSE=0.00203 (max=0.00359)
+    OOS:   s3_pswap005 (D<=0.30)  : RMSE=0.00179 (max=0.00325)
+    OOS:   s3_slow_swap (4*Ne)    : RMSE=0.00235 (max=0.00311)
+    OOS:   bin_swap (50:50)       : RMSE=0.00740 (max=0.01404)
+      binary D=0.0400: pred=0.65579 vs sim=0.64175 (err=+0.01404, pacc=0.00034)
+      binary D=0.0800: pred=0.63804 vs sim=0.63898 (err=-0.00094, pacc=0.00000)
+      binary D=0.1200: pred=0.63944 vs sim=0.63870 (err=+0.00074, pacc=0.00000)
+      binary D=0.1667: pred=0.64268 vs sim=0.64130 (err=+0.00138, pacc=0.00000)
+      binary D=0.2300: pred=0.64825 vs sim=0.64510 (err=+0.00315, pacc=0.00000)
+      binary D=0.3333: pred=0.65895 vs sim=0.64807 (err=+0.01088, pacc=0.00000)
+  Independent SWAP-only vs SWAP+TDOF separation (separate RNG seeds):
+    SWAP-only curvature reversal: D=0->0.63459, D=0.04->0.65935 (+0.02476), D=0.23->0.68629, D=0.50->0.70565
+    At D=0.50: ORD=0.66199 | SWAP-only=0.70565 (SWAP lift=+0.04366) | SWAP+TDOF=0.71836 (Stage-1=0.70174, within-run=+0.01662, indep TDOF lift=+0.01271, +1.80%; Df=0.4748, rf=0.087 vs r1=0.874)
+  TDOF Diameter Shift (s3_tdof_only, Z0_TDOF=38.39, D: 0.500 -> 0.4496, O1: 0.6192->0.6627, O2: 0.4793->0.5280):
+    0-param BMCSL with TRUE O_final: RMSE=0.00280, max=0.00519 (at D=0.50: err=-0.00000)
+    0-param BMCSL IGNORING shift:    RMSE=0.00375, max=0.00780 (at D=0.50: err=+0.00780)
+  Early TDOF (D=0.50 -> 0.3694): O1 0.6192->0.7614, O2 0.4793->0.6590, Z(O_f)=34.83 vs Z(O_init)=27.32
+  Restricted SWAP (4/5<=si/sj<=5/4, D=0.50): pacc 0.1184->0.3066, phi1 0.70565->0.70606
 
-[4] 2D HARD ELLIPSES — PUBLISHED DATASETS (2409.19196, 2305.19990, 2610.20953)
+[4] 2D HARD ELLIPSES -- PUBLISHED DATASETS (2409.19196, 2305.19990, 2610.20953)
   2409.19196 S(alpha) fit (ord ): k_nem = 0.0601, S_RMSE = 0.0174
   2409.19196 S(alpha) fit (bsmc): k_nem = 0.1449, S_RMSE = 0.0262
   2409 ORD  (Z1=39.63): Zrot=98.87, eps*=0.1102 (Z1*eps*=4.37), c_trap=1.4575 | RMSE=0.00137 (0.159%), peak=1.50(data 1.45)
   2409 BSMC (Z1=71.98): Zrot=104.78, eps*=0.0485 (Z1*eps*=3.49), c_trap=0.0428 | RMSE=0.00125 (0.140%), peak=1.30(data 1.30)
-  Baseline Rocks23 Eq.13 vs 2409 BSMC: RMSE=0.02180 (17x worse than our 0.00125!)
-  Tail curvature d2(ln phi)/d(ln a)^2 [2,5]: ORD data=-0.0430 (model=-0.0491) -> BSMC data=+0.0068 (model=+0.0153) [EXACT SIGN FLIP!]
+  Baseline Rocks23 Eq.13 vs 2409 BSMC: RMSE=0.02180 (17.5x worse than 0.00125)
+  Tail curvature d2(ln phi)/d(ln a)^2 [2,5]: ORD data=-0.0430 (model=-0.0491) -> BSMC data=+0.0068 (model=+0.0153) [SIGN FLIP]
   OOS Rocks23 contin [5,10] (0-param): RMSE=0.00143 (0.179%), pred(10)=0.7770 vs 0.7733
   OOS Rocks23 bidisp [1,10] (0-param): RMSE=0.00162 (0.196%), pred(10)=0.7760 vs 0.7750
   OOS 2610.20953 Surface [train {1,1.4,4} -> test {2,3,5} (144 pts)]:
-    Global 7 params: dZ1=30.46, Zrot0=100.79, dZrot=24.34, D_s=0.1687, kn0=0.1370, dkn=0.6368, c_eps=1.07
-      [TRAIN] lam=1.0: RMSE=0.00227 | phi(1)=0.8907(0.8907), max=0.9000(0.9036), phi(5)=0.8770(0.8753)
-      [TRAIN] lam=1.4: RMSE=0.00127 | phi(1)=0.8989(0.9000), max=0.9055(0.9058), phi(5)=0.8997(0.8966)
-      [TEST ] lam=2.0: RMSE=0.00108 | phi(1)=0.9041(0.9046), max=0.9093(0.9089), phi(5)=0.9056(0.9030)
-      [TEST ] lam=3.0: RMSE=0.00113 | phi(1)=0.9087(0.9088), max=0.9131(0.9123), phi(5)=0.9101(0.9076)
-      [TRAIN] lam=4.0: RMSE=0.00062 | phi(1)=0.9118(0.9118), max=0.9159(0.9157), phi(5)=0.9131(0.9114)
-      [TEST ] lam=5.0: RMSE=0.00155 | phi(1)=0.9143(0.9149), max=0.9182(0.9192), phi(5)=0.9154(0.9152)
-    Train RMSE=0.00154 | HELD-OUT TEST RMSE=0.00127 (0.141%), max=0.302%
-    OOS inversion check at lam=5.0: pred phi(5)=0.9154 > phi(1)=0.9143 (data: 0.9152 > 0.9149)
+    Params: Delta_s=0.1687, c_eps=1.0736, dZ1_sw=30.46, Zrot0=100.79, dZrot_sw=24.34, kn0=0.1370, dkn_sw=0.6368
+    Train RMSE=0.00154 | HELD-OUT TEST RMSE=0.00127 (0.141%)
+    OOS inversion at lam=5.0: pred phi(5)=0.9154 > phi(1)=0.9143 (data: 0.9152 > 0.9149)
 
-[5] 333 CONTROLLED 2D HARD-ELLIPSE SIMULATIONS (ZERO OVERLAPS, 6 SERIES)
-  Total 2D runs = 333, global min(sqrt(F_PW)) = 1.00000000
-  Universal S_loc(alpha) coupling across all 6 series: k_nem = 0.1044 +/- 0.0063
-  Sim e14_ord       (Z1=38.0, Zrot=149.8, eps*=0.2470, c_trap=6.75): RMSE=0.00203 | OOS e25_ord       (0-param): RMSE=0.00206 (0.238%), peak=1.35 (sim 1.35)
-  Sim e14_smc_tdof  (Z1=71.0, Zrot=112.8, eps*=0.0766, c_trap=1.54): RMSE=0.00089 | OOS e25_smc_tdof  (0-param): RMSE=0.00361 (0.405%), peak=1.20 (sim 1.20)
-  Sim e14_bsmc_tdof (Z1=68.7, Zrot=126.5, eps*=0.1197, c_trap=2.53): RMSE=0.00117 | OOS e25_bsmc_tdof (0-param): RMSE=0.00801 (0.898%), peak=1.20 (sim 1.20)
+[5] 333 CONTROLLED 2D HARD-ELLIPSE SIMULATIONS (FROM sim_data/sim_2d_runs.json)
+  Loaded 333 raw 2D runs across 6 series (seeds verified 1-to-1) | global min(sqrt(F_PW)) = 1.00000000
+  Universal S_loc(alpha) coupling across all 6 series: k_nem = 0.1065 +/- 0.0029 (S_RMSE = 0.0149--0.0200)
+  Sim e14_ord       (Z1=37.3, Zrot=143.8, eps*=0.2372, c_trap=6.97): RMSE=0.00204 | OOS e25_ord       (0-param): RMSE=0.00321 (0.372%), peak=1.35(sim 1.35), max=0.88999
+  Sim e14_smc_tdof  (Z1=70.5, Zrot=114.9, eps*=0.0849, c_trap=1.68): RMSE=0.00096 | OOS e25_smc_tdof  (0-param): RMSE=0.00290 (0.327%), peak=1.35(sim 1.20), max=0.90770
+  Sim e14_bsmc_tdof (Z1=71.0, Zrot=119.2, eps*=0.0953, c_trap=1.92): RMSE=0.00103 | OOS e25_bsmc_tdof (0-param): RMSE=0.00603 (0.676%), peak=1.20(sim 1.10), max=0.90895
+
+[6] LIVE PURE-NUMPY/SCIPY SIMULATION ENGINE SMOKE CHECK (ZERO OVERLAPS)
+  3D live smoke (N=32, D=0.23): ORD phi=0.6025 (min_r=1.00000000) < SWAP phi=0.6114 (min_r=1.00000763)
+  2D live smoke (N=16, a=1.45): ORD phi=0.8120 (min_sqF=1.00000000) | elapsed=8.07s
 
 ==============================================================================
-ALL VERIFICATION ASSERTIONS PASSED in 1.39s (exit code 0).
+ALL VERIFICATION ASSERTIONS PASSED in 9.37s (exit code 0).
 ==============================================================================

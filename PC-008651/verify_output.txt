@@ -24,13 +24,13 @@ SECTION 1: Theorem 1 — O(2Np) Decomposition & Resolution of 2605.05157
 SECTION 2: Theorem 2 — eta_{abcd} Identity, 2603.12311 Audit, & Inclined Correlator
 ==============================================================================
   [PASS] All 15 set partitions of eta_{abcd} verified (max err=2.22e-16); eta_{aaab} = 3 (correcting 2603.12311 Eq. 15)
-  [PASS] Inclined 4-pulsar correlator Lambda^{incl}_{abcd} exact to 6.66e-16; max|Im|=5.51e-18 (proving 2603.12311 Eq. B3 == 0)
-  [PASS] Auto-kurtosis inclination ratio = 1.4285714286 (exact 10/7 = 1.4285714286)
+  [PASS] Inclined 4-pulsar correlator Lambda^{incl}_{abcd} verified to 6.66e-16; max|Im|=5.51e-18 (confirming 2603.12311 Eq. B3 == 0)
+  [PASS] Auto-kurtosis inclination ratio = 1.4285714286 (analytic 10/7 = 1.4285714286)
   [PASS] lam_aacc Legendre: l=0:0.111111(1/9), l=1:0.083333(1/12), l=2:0.005556(1/180)
   [PASS] Re[lam_acac] spin-4 selection rule: max|c_{0..3}|=4.25e-04, c_4=0.05702
   [PASS] Chiral parity check (Np=24, eta=0.0): I_T0 ratio=1.00240 (1.000), I_sph^{incl,flux}/I_sph^{face} = 0.6249 (SNR boost of parity-even template = +26.5%)
   [PASS] Chiral parity check (Np=24, eta=0.5): I_T0 ratio=1.00230 (1.000), I_sph^{incl,flux}/I_sph^{face} = 0.5458 (SNR boost of parity-even template = +35.4%)
-  [PASS] Exact O(Np M_sky) inclined score matches explicit Np^4 tensor (max err=5.68e-14)
+  [PASS] Factored O(Np M_sky) inclined score matches explicit Np^4 tensor (max err=5.68e-14)
 
 ==============================================================================
 SECTION 3: Theorem 3 — Continuum Np->infty Asymptotics & Unresolved Scaling Law
@@ -39,16 +39,54 @@ SECTION 3: Theorem 3 — Continuum Np->infty Asymptotics & Unresolved Scaling La
     eta=0.0: Tr/pred at Np=[32,67,150,400] = [0.7395, 0.8354, 0.8997, 0.9435] (approaching 1.000)
     eta=0.5: Tr/pred at Np=[32,67,150,400] = [0.7188, 0.8126, 0.8788, 0.9277] (approaching 1.000)
 
-  Exact finite-PTA vs asymptotic Fisher scaling (eta=0, flux units):
+  Finite-PTA vs asymptotic Fisher scaling (eta=0, flux units):
     Np | I_T0/Np^2 | I_sph_f/Np^2 | I_sph_i/Np^2 | I_dip_ZCA/Np^2 | E0/Np^1.5 |  E2/Np^2
   --------------------------------------------------------------------------------
-    16 |   0.52419 |      0.16505 |      0.09667 |        0.04625 |    0.2515 |  0.10245
-    32 |   0.51287 |      0.24134 |      0.15890 |        0.09592 |    0.4477 |  0.13809
-    67 |   0.50474 |      0.26089 |      0.17735 |        0.12638 |    0.6271 |  0.20570
-   100 |   0.50246 |      0.25319 |      0.18070 |        0.13326 |    0.7058 |  0.24836
-   150 |   0.50106 |      0.23945 |      0.16421 |        0.13525 |    0.7790 |  0.29197
-   inf |   0.50000 |      0.09400 |      0.09400 |        0.09375 |     const |  0.59400
-  [PASS] Exact closed-form truncated Ali-Haimoud integrals (mu_y, eps_unres, N_CW) match quadrature to <1e-8
+    16 |   0.52419 |      0.16505 |      0.10016 |        0.04625 |    0.2515 |  0.10245
+    32 |   0.51287 |      0.24134 |      0.16293 |        0.09592 |    0.4477 |  0.13809
+    67 |   0.50474 |      0.26089 |      0.17703 |        0.12638 |    0.6271 |  0.20570
+   100 |   0.50246 |      0.25319 |      0.18460 |        0.13326 |    0.7058 |  0.24836
+   150 |   0.50106 |      0.23945 |      0.17489 |        0.13525 |    0.7790 |  0.29197
+   inf |   0.50000 |      0.09400 |      0.09401 |        0.09375 |     const |  0.59400
+  [PASS] Closed-form truncated Ali-Haimoud integrals (mu_y, eps_unres, N_CW) match quadrature to <1e-8
+
+  Variance-Mixture (T^(0)) Np-scaling on Fibonacci arrays (u_max>>1 regime, Nk=10, rho_th=5):
+    -- eta=0.0 (asymptotic I_y/Np -> 1.0000, R_k ~ Np^(3/4), sqrt(2D_KL) ~ Np^(3/8)) --
+       Np |   I_y/Np |       R_k | dlnR/dlnNp | sqrt(2D_KL) | dlnVM/dlnNp | VM/Np^(3/8)
+       20 |   1.0000 |     2.234 |        nan |      1.0297 |         nan |      0.3348
+       50 |   1.0000 |     4.014 |     0.6394 |      1.5497 |      0.4461 |      0.3574
+      100 |   1.0000 |     6.477 |     0.6904 |      2.1130 |      0.4474 |      0.3758
+      200 |   1.0000 |    10.628 |     0.7145 |      2.8591 |      0.4362 |      0.3920
+      500 |   1.0000 |    20.740 |     0.7297 |      4.2025 |      0.4204 |      0.4087
+     1000 |   1.0000 |    34.594 |     0.7381 |      5.5697 |      0.4063 |      0.4177
+     2000 |   1.0000 |    57.864 |     0.7422 |      7.3341 |      0.3970 |      0.4241
+    -- eta=0.5 (asymptotic I_y/Np -> 0.2500, R_k ~ Np^(3/4), sqrt(2D_KL) ~ Np^(3/8)) --
+       Np |   I_y/Np |       R_k | dlnR/dlnNp | sqrt(2D_KL) | dlnVM/dlnNp | VM/Np^(3/8)
+       20 |   0.4144 |     1.117 |        nan |      0.6056 |         nan |      0.1969
+       50 |   0.3787 |     1.833 |     0.5411 |      0.8898 |      0.4199 |      0.2052
+      100 |   0.3498 |     2.729 |     0.5740 |      1.1886 |      0.4177 |      0.2114
+      200 |   0.3249 |     4.150 |     0.6048 |      1.5847 |      0.4149 |      0.2173
+      500 |   0.2997 |     7.450 |     0.6385 |      2.3056 |      0.4092 |      0.2242
+     1000 |   0.2860 |    11.834 |     0.6676 |      3.0467 |      0.4021 |      0.2285
+     2000 |   0.2759 |    19.064 |     0.6879 |      4.0082 |      0.3957 |      0.2318
+
+  Continuum spherical-harmonic transition (truncated AH, Nk=500, eta=0, rho_th=5; crossover R_k^*=7.6343):
+         Np |   u_max |       R_k | sqrt(2D_KL) | dlnVM/dlnNp |  SNR_4pt |  4pt/VM
+         20 |  115.33 |     0.346 |      0.2210 |         nan |    0.106 |   0.480
+        100 |   60.32 |     0.873 |      0.4954 |      0.5015 |    0.268 |   0.540
+        500 |   37.76 |     2.634 |      1.1592 |      0.5283 |    0.808 |   0.697
+       2000 |   26.03 |     7.002 |      2.2186 |      0.4682 |    2.147 |   0.968
+      10000 |   17.17 |    21.950 |      4.3379 |      0.4166 |    6.730 |   1.551
+     100000 |    9.59 |   112.040 |     10.3592 |      0.3781 |   34.351 |   3.316
+
+  Single-bin compound-Poisson FFT VM MC vs analytic sqrt(R_k - ln(1+R_k)) (Nk=50, eta=0, rho_th=5):
+    Np=  20: R_k=  0.861 | sqrt(R_k-ln(1+R_k))= 0.490 | FFT_VM_MC= 0.476 | ratio=0.9723
+    Np=  50: R_k=  1.492 | sqrt(R_k-ln(1+R_k))= 0.761 | FFT_VM_MC= 0.685 | ratio=0.9005
+    Np= 100: R_k=  2.345 | sqrt(R_k-ln(1+R_k))= 1.066 | FFT_VM_MC= 1.026 | ratio=0.9620
+    Np= 200: R_k=  3.744 | sqrt(R_k-ln(1+R_k))= 1.479 | FFT_VM_MC= 1.380 | ratio=0.9330
+    Np= 500: R_k=  7.037 | sqrt(R_k-ln(1+R_k))= 2.225 | FFT_VM_MC= 2.180 | ratio=0.9796
+    Np=1000: R_k= 11.389 | sqrt(R_k-ln(1+R_k))= 2.979 | FFT_VM_MC= 3.033 | ratio=1.0182
+  [PASS] Variance-Mixture scaling R_k ~ Np^(3/4) and sqrt(2 D_KL^{VM}) ~ Np^(3/8) (no saturation) verified!
 
 ==============================================================================
 SECTION 4: Theorem 4 — Pulsar-Specific Non-Gaussian Noise Immunity (S_dip_rank)
@@ -77,24 +115,45 @@ SECTION 4: Theorem 4 — Pulsar-Specific Non-Gaussian Noise Immunity (S_dip_rank
 SECTION 5: Theorem 5 — Finite-Time Windowing & Spectral Leakage (2511.09659, 2604.08506 App. B)
 ==============================================================================
   [PASS] Raidal et al. (2604.08506) Eq. (B8) quadratic-subtraction window verified to <1e-13
-  Windowing dilution eps_k^{win} / eps_k^{top-hat} and spurious Gaussian kurtosis kappa_G (f_min=0.1/T):
+  Windowing dilution eps_k^{win} / eps_k^{top-hat} and spurious kappa_G on [f_min, f_max] = [0.1/T, 300/T]:
   Bin k |    Raw sinc (dil / kG) |   Quad sub B8 (dil / kG) |  Pre-white B11 (dil / kG)
   ------------------------------------------------------------------------------------
-      2 |   0.00422 /  0.94058   |    0.21909 /  0.02240    |    0.80299 /   2.63e-08
-      5 |   0.00025 /  0.99088   |    0.01126 /  0.58907    |    0.68555 /   8.98e-08
-     10 |   0.00003 /  0.99782   |    0.00101 /  0.88415    |    0.67156 /   1.02e-07
-     20 |   0.00000 /  0.99947   |    0.00010 /  0.97192    |    0.66820 /   1.05e-07
-  [PASS] Pre-whitened dilution converges to exact irreducible sinc^4/(sinc^2)^2 = 2/3 (quad=0.6666667, k=20: 0.66820)
+      2 |   0.00422 /  0.94058   |    0.21909 /  0.02240    |    0.80294 /   3.03e-08
+      5 |   0.00025 /  0.99088   |    0.01126 /  0.58907    |    0.68556 /   9.72e-08
+     10 |   0.00003 /  0.99782   |    0.00101 /  0.88415    |    0.67158 /   1.10e-07
+     20 |   0.00000 /  0.99947   |    0.00010 /  0.97192    |    0.66822 /   1.13e-07
+
+  Pure power-law pre-whitening UV-cutoff dependence (f_min=0.1/T, P_4 ~ f^{-17/3}; diverges as [9/(4 pi^4 eps_th)] ln(f_max/f_k)):
+  Bin k |    50.0 |   209.1 |   260.9 |   300.0 |   1e+03 |   1e+04 |   1e+06 |   1e+09 |   1e+12 | slope(num / asymp)
+  ----------------------------------------------------------------------------------------------------------------------
+      1 | 1.51268 | 1.56117 | 1.56912 | 1.57414 | 1.61808 | 1.70323 | 1.87408 | 2.13041 | 2.38673 | 3.711e-02/3.706e-02
+      2 | 0.79993 | 0.80202 | 0.80257 | 0.80294 | 0.80638 | 0.81355 | 0.82817 | 0.85012 | 0.87207 | 3.178e-03/3.177e-03
+      5 | 0.68757 | 0.68569 | 0.68560 | 0.68556 | 0.68546 | 0.68577 | 0.68662 | 0.68791 | 0.68921 | 1.874e-04/1.874e-04
+     10 | 0.67392 | 0.67177 | 0.67164 | 0.67158 | 0.67129 | 0.67122 | 0.67131 | 0.67147 | 0.67163 | 2.317e-05/2.318e-05
+     20 | 0.67099 | 0.66842 | 0.66829 | 0.66822 | 0.66791 | 0.66779 | 0.66779 | 0.66781 | 0.66783 | 2.880e-06/2.890e-06
+  P_4 exponent boundary (k=2, f_max*T=[300, 1e6, 1e9]):
+    gamma_4=5    (fixed z_min, power-law div): [1.0243, 33.3969, 3252.7818]
+    gamma_4=41/6 (CW s_max=const, UV conv):    [0.64821, 0.64778, 0.64778]
+
+  Physical white-noise-floor pre-whitener W_phys(f) = [S_GWB(f) + S_w]^{-1/2} (converges as f_max -> inf; dil / kappa_G):
+  PTA (sig_w, T)           | f_WN*T |            k=1 |            k=2 |            k=5 |           k=10 |           k=20
+  --------------------------------------------------------------------------------------------------------------------
+  NG15-like (200ns,16yr)   |   6.15 | 1.4693/3.3e-04 | 0.8198/4.0e-04 | 0.6981/9.7e-04 | 0.5719/5.0e-03 | 0.3685/5.1e-02
+  IPTA-20yr (100ns,20yr)   |  10.57 | 1.4698/1.0e-04 | 0.8083/1.2e-04 | 0.7029/1.7e-04 | 0.6729/4.3e-04 | 0.5834/3.0e-03
+  SKA-200 (30ns,20yr)      |  18.43 | 1.4783/2.9e-05 | 0.8025/3.5e-05 | 0.6940/4.1e-05 | 0.6824/6.1e-05 | 0.6621/1.9e-04
+  SKA-500 (30ns,25yr)      |  23.04 | 1.4832/1.7e-05 | 0.8012/2.2e-05 | 0.6918/2.5e-05 | 0.6798/3.2e-05 | 0.6723/7.6e-05
+  Ultra-low (3ns,20yr)     |  53.35 | 1.5066/2.0e-06 | 0.7995/3.7e-06 | 0.6876/4.3e-06 | 0.6741/4.6e-06 | 0.6714/5.5e-06
+  [PASS] Logarithmic UV divergence 9/(4 pi^4 eps_th) ln(f_max/f_k), physical W_phys convergence, and local resonant limit 2/3 (0.6666667) verified!
 
 ==============================================================================
 SECTION 6: Multi-Model Astrophysical Calibration (2605.17983 & 2604.08506)
 ==============================================================================
-  Hisamatsu & Kyutoku (2605.17983) Table 1 exact reproduction + derived h_c(f_yr) & N_k(2nHz):
-    Model 1: M53=4.84e+06(4.84e+06), M103=1.24e+07(1.24e+07), <(1+z)^-1/3>=0.702(0.702), E0/int=0.215(0.215) | h_c(yr)=2.88e-15, N_k(2nHz)=5.72e+10
-    Model 2: M53=1.47e+07(1.47e+07), M103=4.00e+07(4.00e+07), <(1+z)^-1/3>=0.741(0.741), E0/int=0.403(0.403) | h_c(yr)=2.79e-15, N_k(2nHz)=2.49e+08
-    Model 3: M53=6.76e+07(6.76e+07), M103=1.55e+08(1.55e+08), <(1+z)^-1/3>=0.787(0.787), E0/int=0.721(0.721) | h_c(yr)=2.82e-15, N_k(2nHz)=1.59e+06
-    Model 4: M53=3.23e+08(3.23e+08), M103=5.79e+08(5.79e+08), <(1+z)^-1/3>=0.846(0.846), E0/int=1.340(1.340) | h_c(yr)=2.87e-15, N_k(2nHz)=1.32e+04
-    Model 5: M53=1.28e+09(1.28e+09), M103=1.95e+09(1.95e+09), <(1+z)^-1/3>=0.908(0.908), E0/int=2.794(2.790) | h_c(yr)=2.83e-15, N_k(2nHz)=8.92e+01
+  Hisamatsu & Kyutoku (2605.17983) Table 1 reproduction + derived h_c(f_yr) & N_k(2nHz) (Om=0.3, Ol=0.7, H0=70):
+    Model 1: M53=4.84e+06(4.84e+06), M103=1.24e+07(1.24e+07), <(1+z)^-1/3>=0.702(0.702), E0/int=0.215(0.215) | h_c(yr)=2.86e-15, N_k(2nHz)=5.40e+10
+    Model 2: M53=1.47e+07(1.47e+07), M103=4.00e+07(4.00e+07), <(1+z)^-1/3>=0.741(0.741), E0/int=0.403(0.403) | h_c(yr)=2.76e-15, N_k(2nHz)=2.33e+08
+    Model 3: M53=6.76e+07(6.76e+07), M103=1.55e+08(1.55e+08), <(1+z)^-1/3>=0.787(0.787), E0/int=0.721(0.721) | h_c(yr)=2.79e-15, N_k(2nHz)=1.48e+06
+    Model 4: M53=3.23e+08(3.23e+08), M103=5.79e+08(5.79e+08), <(1+z)^-1/3>=0.846(0.846), E0/int=1.340(1.340) | h_c(yr)=2.83e-15, N_k(2nHz)=1.22e+04
+    Model 5: M53=1.28e+09(1.28e+09), M103=1.95e+09(1.95e+09), <(1+z)^-1/3>=0.908(0.908), E0/int=2.794(2.790) | h_c(yr)=2.79e-15, N_k(2nHz)=8.13e+01
   [PASS] All 20 entries of Hisamatsu & Kyutoku (2605.17983) Table 1 reproduced to <0.5%!
 
   Raidal et al. (2604.08506) Model II (fiducial & NANOGrav-normalized):
@@ -112,13 +171,13 @@ SECTION 7: Quantitative Unresolved Detectability Bounds & Sensitivity Sweeps
   AH M*=0.3e9  |    0.2/ 0.2/ 0.4| 0.0 |    0.8/ 0.6/ 1.0| 0.1 |    3.8/ 2.8/ 3.8| 0.9 |    7.7/ 5.8/ 6.6| 2.1
   AH M*=1.0e9  |    1.4/ 1.0/ 1.7| 0.2 |    4.0/ 3.0/ 3.9| 0.8 |   15.5/11.7/10.0| 3.7 |   29.8/23.2/15.4| 7.8
   AH M*=2.5e9  |    4.3/ 3.2/ 3.7| 0.6 |   10.6/ 8.2/ 7.3| 1.8 |   36.5/28.4/16.1| 5.1 |   70.1/55.7/24.2| 9.7
-  HK Model 3   |    0.1/ 0.1/ 0.2| 0.0 |    0.4/ 0.3/ 0.6| 0.1 |    2.1/ 1.5/ 2.4| 0.5 |    4.3/ 3.3/ 4.4| 1.1
-  HK Model 4   |    1.1/ 0.8/ 1.4| 0.1 |    3.3/ 2.4/ 3.4| 0.6 |   13.2/ 9.9/ 9.2| 3.3 |   25.3/19.8/14.2| 6.9
-  HK Model 5   |    6.5/ 5.0/ 5.0| 0.8 |   15.7/12.3/ 9.2| 2.2 |   53.6/42.1/19.8| 5.1 |  103.3/82.7/29.6| 9.3
+  HK Model 3   |    0.1/ 0.1/ 0.2| 0.0 |    0.4/ 0.3/ 0.6| 0.1 |    2.2/ 1.6/ 2.5| 0.5 |    4.4/ 3.4/ 4.5| 1.1
+  HK Model 4   |    1.2/ 0.8/ 1.4| 0.1 |    3.4/ 2.5/ 3.4| 0.7 |   13.4/10.1/ 9.2| 3.3 |   25.7/20.1/14.3| 7.0
+  HK Model 5   |    6.7/ 5.0/ 5.0| 0.8 |   15.9/12.5/ 9.3| 2.2 |   54.5/42.7/19.9| 5.1 |  104.9/84.0/29.8| 9.2
   Raidal GW    |    4.6/ 3.4/ 3.9| 0.6 |   11.2/ 8.7/ 7.5| 1.8 |   38.6/30.1/16.5| 5.1 |   74.1/59.0/24.8| 9.6
   Raidal Env   |    0.6/ 0.4/ 0.8| 0.1 |    2.6/ 1.6/ 2.8| 0.6 |   13.8/10.1/ 9.5| 3.3 |   23.7/18.6/13.7| 5.9
 
-  Exact Compound-Poisson FFT VM LLR (fixed vs profiled A_yr, gamma; AH M*=1e9, rho_th=5, 20 bins):
+  Compound-Poisson FFT VM LLR (fixed vs profiled A_yr, gamma; AH M*=1e9, rho_th=5, 20 bins):
     NG15-like : quad_bound= 1.67 | sqrt(2E[LLR_fix])= 1.46 | sqrt(2E[LLR_prof])= 0.00 | E[LLR_prof]= -0.68 | P(LLR_prof>3)=  7.2%
     IPTA-20yr : quad_bound= 3.84 | sqrt(2E[LLR_fix])= 3.81 | sqrt(2E[LLR_prof])= 3.06 | E[LLR_prof]= +4.67 | P(LLR_prof>3)= 51.6%
     SKA-200   : quad_bound= 9.53 | sqrt(2E[LLR_fix])= 9.54 | sqrt(2E[LLR_prof])= 8.89 | E[LLR_prof]=+39.47 | P(LLR_prof>3)= 98.0%
@@ -134,16 +193,19 @@ SECTION 7: Quantitative Unresolved Detectability Bounds & Sensitivity Sweeps
         T_obs=20.00 yr: SNR_sph= 4.04, SNR_dip= 3.00, SNR_vm= 3.86, N_CW=0.77
         T_obs=25.00 yr: SNR_sph= 4.88, SNR_dip= 3.64, SNR_vm= 4.56, N_CW=1.01
         T_obs=30.00 yr: SNR_sph= 5.68, SNR_dip= 4.26, SNR_vm= 5.20, N_CW=1.23
-    (c) Pulsar count Np crossover (T=20yr, sig=30ns, rho_th=5):
-        Np= 30: SNR_sph=  4.94, SNR_dip=  3.62, SNR_vm=  5.34, ratio(sph/vm)=0.924
-        Np= 67: SNR_sph=  8.31, SNR_dip=  6.25, SNR_vm=  6.94, ratio(sph/vm)=1.197
-        Np=100: SNR_sph= 10.34, SNR_dip=  7.93, SNR_vm=  7.93, ratio(sph/vm)=1.303
-        Np=200: SNR_sph= 15.51, SNR_dip= 11.73, SNR_vm= 10.00, ratio(sph/vm)=1.551
-        Np=500: SNR_sph= 25.38, SNR_dip= 19.45, SNR_vm= 13.52, ratio(sph/vm)=1.877
-    (d) Pulsar red noise (A_rn=1e-15, gamma=4) & pre-whitening windowing (2/3):
-        NG15-like : baseline= 1.43/ 1.67 | +RN= 1.27/ 1.50 | +PreWhite(2/3)= 0.95/ 1.20
-        IPTA-20yr : baseline= 4.04/ 3.86 | +RN= 3.52/ 3.43 | +PreWhite(2/3)= 2.70/ 2.85
-        SKA-200   : baseline=15.51/10.00 | +RN=12.39/ 8.50 | +PreWhite(2/3)=10.34/ 7.71
+    (c) Pulsar count Np crossover (T=20yr, sig=30ns, rho_th=5; VM grows as Np^{3/8} at large R_k, no saturation):
+           Np |  SNR_sph |  SNR_dip | SNR_4(asym) |   SNR_vm |  sph/vm | asym/vm
+           30 |     4.94 |     3.62 |        2.84 |     5.34 |   0.924 |   0.532
+           67 |     8.31 |     6.25 |        4.44 |     6.94 |   1.197 |   0.640
+          100 |    10.34 |     7.93 |        5.64 |     7.93 |   1.303 |   0.710
+          200 |    15.51 |    11.73 |        8.61 |    10.00 |   1.551 |   0.862
+          500 |    25.38 |    19.45 |       15.31 |    13.52 |   1.877 |   1.132
+         1000 |      --- |      --- |       23.79 |    16.95 |     --- |   1.404
+         2000 |      --- |      --- |       37.03 |    21.18 |     --- |   1.748
+    (d) Pulsar red noise (A_rn=1e-15, gamma=4) & pre-whitening windowing (2/3 resonant | Nyq 14d | W_phys):
+        NG15-like : base= 1.43/ 1.67 | +RN= 1.27/ 1.50 | +PW(2/3)= 0.95/ 1.20 | +PW(Nyq)= 1.00/ 1.26 | +PW(WN)= 1.00/ 1.25
+        IPTA-20yr : base= 4.04/ 3.86 | +RN= 3.52/ 3.43 | +PW(2/3)= 2.70/ 2.85 | +PW(Nyq)= 2.74/ 2.90 | +PW(WN)= 2.76/ 2.91
+        SKA-200   : base=15.51/10.00 | +RN=12.39/ 8.50 | +PW(2/3)=10.34/ 7.71 | +PW(Nyq)=10.42/ 7.76 | +PW(WN)=10.51/ 7.80
 
 ==============================================================================
 SECTION 8: End-to-End Discrete Inclined-Binary Complex Residual Universe MC
@@ -163,5 +225,5 @@ SECTION 8: End-to-End Discrete Inclined-Binary Complex Residual Universe MC
   SKA-200 (+RN 1e-15)    |      10.25 |  7.81 /  98.8% /  96.4% |  6.31 /  98.0% /  90.4% |  4.32 /  93.2% /  76.4%
 
 ==============================================================================
-ALL ASSERTIONS PASSED! Total runtime: 65.29s
+ALL ASSERTIONS PASSED! Total runtime: 67.64s
 ==============================================================================

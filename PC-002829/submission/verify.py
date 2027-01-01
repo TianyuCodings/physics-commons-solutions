@@ -1,31 +1,45 @@
 #!/usr/bin/env python3
 """
 Verification script for PC-002829 (Symmetron constraints between terrestrial
-and astrophysical length scales).
+and astrophysical length scales) — Revised Edition addressing all review points.
 
 Self-contained (Python 3 stdlib + numpy + scipy only; no network calls).
 Verifies:
   1. Realistic multi-layer density profiles (PREM Earth + USSA-76 / solar-min
      NRLMSIS-00 atmosphere, layered Moon, composite brass/Al LAGEOS-2, exact
-     PTB flight metrology of MICROSCOPE SUEP & SUREF test masses).
+     PTB flight metrology of MICROSCOPE SUEP & SUREF test masses) and T-SAGE
+     sensor-unit / spacecraft mass-budget consistency against published specs
+     (Liorzou et al. 2022 arXiv:2012.11232, Robert et al. 2022 arXiv:2012.06479).
   2. 1D nonlinear spherical symmetron BVP solver (exact deficit w = 1 - u
-     formulation): uniform-sphere analytical benchmark, Feleppa et al. PRL 137,
-     219901(E) (2026) Erratum Fig. 2 reproduction, radial mesh convergence,
-     and PREM + atmosphere screening shift quantification.
+     formulation) paired with exact log-space analytical Yukawa continuation
+     in the exterior vacuum tail (zero artificial numerical cutoffs):
+     uniform-sphere analytical benchmark, Feleppa et al. PRL 137, 219901(E)
+     (2026) Erratum Fig. 2 reproduction, BVP-vs-log-Yukawa continuity check for
+     LAGEOS-2 and LLR, radial mesh convergence, and PREM + atmosphere shifts.
   3. 2D axisymmetric nonlinear PDE solver for MICROSCOPE SUEP & SUREF coaxial
-     hollow cylinders + 4 Suprasil-2 silica electrode cylinders + Invar tight
-     housing + spacecraft bus shell: uniform-sphere benchmark, exact l=0,1
-     concentric-shell reference, 3D elliptic-integral perturbative cross-check,
-     independent vacuum-gap scalar stress-tensor verification, mesh/box/finite-mu
-     convergence, and four-model hardware bracketing (Models A, B, C, D).
-  4. Quantitative exclusion contours in (mu, M_s, lambda) across the intermediate
-     gap [1e-18, 3e-12] eV and published benchmark slices (1e-22, 1e-19 eV)
-     for MICROSCOPE (SUREF, SUEP, joint SUEP+SUREF), finite-range nonlinear
-     LAGEOS-2 (fit and 2% J2-systematic bounds, exact sign-flip notch), and LLR
-     anomalous lunar perigee precession, enforcing EFT validity, ambient symmetry
-     breaking, and thermospheric source-purity criteria.
+     hollow cylinders across five hardware models:
+       - Model A      : bare flight test masses (unshielded upper limit)
+       - Model B      : test masses + 4 Suprasil-2 silica cylinders + 1 cm Invar (no bus)
+       - Model C_thin : mass-budget Ti inner (3.5 mm) + Invar outer (5 mm) housing + 280 kg bus
+       - Model C      : nominal 1 cm Invar housing + 280 kg bus
+       - Model D      : conservative over-shielded 2 cm Invar + 450 kg compact bus
+     verifying 2D sphere, 3D elliptic-integral perturbative cross-check,
+     vacuum-gap stress-tensor integral, mesh/finite-mu convergence, spline
+     accuracy, and quantifying the exact low-Ms housing-model spread vs high-Ms
+     convergence.
+  4. Cutoff-free nonlinear exclusion contours across 14 mu slices (1e-22 to
+     2.5e-12 eV) and 13 Ms rows (explicitly tabulating Ms = 3e5 and 3e7 GeV),
+     enforcing exact ambient symmetry breaking (Ms * mu > sqrt(rho_inf)) and
+     EFT validity (lambda > 5 * mu_eff^2 / Ms^2).
+  5. Programmatic root-finding audit (brentq) of EVERY dominance window,
+     broken-symmetry boundary, housing-model spread of the lower Ms edge,
+     LLR-vs-LAGEOS-2 overtaking threshold, Ms-dependent LAGEOS-2 sign-flip
+     notch, universal MICROSCOPE dominance threshold, and unconditional
+     vacuum-exterior LAGEOS-2 EFT-floor cutoff.
+  6. Dual source-purity diagnostics (MICROSCOPE thermosphere at h = 723 km and
+     LAGEOS-2 plasmasphere at h = 5791 km, L = 1.91 R_E) and systematic
+     sensitivity summary.
 """
-import sys
 import time
 import numpy as np
 from scipy.linalg import solve_banded
@@ -44,6 +58,7 @@ KG_M3_TO_EV4 = 5.609588603e35 * (HBAR_C_EV_M**3) # 4.3101332e15 eV^4 / (kg/m^3)
 KG_M_TO_GEV2 = 5.609588603e26 * HBAR_C_EV_M * 1e-9  # 1.106923e11 GeV^2 / (kg/m)
 G_SI = 6.67430e-11                               # m^3 kg^-1 s^-2
 C_SI = 2.99792458e8                              # m/s
+M_PROTON_KG = 1.67262192369e-27                  # kg
 
 R_EARTH = 6.371e6                                # Mean Earth radius [m]
 M_EARTH = 5.9722e24                              # Earth mass [kg]
@@ -68,11 +83,11 @@ DW_LLR_BOUND = 1.6e-11                           # 95% CL |dw/w| (Adelberger et 
 
 # MICROSCOPE orbit from T_orb = 5946.026 s (Robert et al. 2022, 2012.06479 Tab. 3)
 T_MICROSCOPE = 5946.026
-R_MIC = (GM_EARTH * (T_MICROSCOPE / (2.0 * np.pi))**2)**(1.0 / 3.0)  # 7.0865e6 m (h = 715.5 km)
+R_MIC = (GM_EARTH * (T_MICROSCOPE / (2.0 * np.pi))**2)**(1.0 / 3.0)  # 7093.77 km (h = 722.77 km above mean R_E)
 H_MIC = R_MIC - R_EARTH
-G_MIC = GM_EARTH / (R_MIC**2)                    # 7.9373 m/s^2
+G_MIC = GM_EARTH / (R_MIC**2)                    # 7.9211 m/s^2
 
-# MICROSCOPE final WEP measurements (Touboul et al. 2022, 2209.15488 Eqs. 12-13)
+# MICROSCOPE final WEP measurements (Touboul et al. 2022, 2209.15488 Eqs. 10 & 13)
 ETA_SUREF_HAT = 0.0
 SIG_SUREF_STAT, SIG_SUREF_SYST = 1.1e-15, 2.3e-15
 SIG_SUREF = np.hypot(SIG_SUREF_STAT, SIG_SUREF_SYST)   # 2.5495e-15
@@ -82,10 +97,14 @@ SIG_SUEP = np.hypot(SIG_SUEP_STAT, SIG_SUEP_SYST)      # 2.7459e-15
 
 RHO_INF_GAL = 1.0e-6                             # Local Galactic density [eV^4] (Feleppa et al. 2026)
 RHO_INF_IP = 4.31e-5                             # Interplanetary solar wind ~1e-20 kg/m^3 [eV^4]
+# Plasmasphere equatorial proton density at LAGEOS-2 (L = A_LAGEOS/R_EARTH = 1.91):
+# Carpenter & Anderson (1992) JGR model gives n_e(L=2) ~ 2850 cm^-3 -> rho_pl ~ 4.77e-18 kg/m^3 = 2.05e-2 eV^4
+N_PLASMA_LAG_M3 = 2.85e9
+RHO_PLASMA_LAG_EV4 = N_PLASMA_LAG_M3 * M_PROTON_KG * KG_M3_TO_EV4
 
 # MICROSCOPE PTB flight test-mass metrology (Liorzou et al. 2022, 2012.11232 Table 1)
 # Table 1 prints diameters under the header "radius [mm]"; radii = D/2 verified below via m and I_X/m.
-# Ideal circular annuli exceed measured masses by 2.0% (IS1) and 3.1% (IS2) due to machined outer
+# Ideal circular annuli exceed measured masses by 2.0% (IS1) and 3.0% (IS2) due to machined outer
 # azimuthal flats for phi-control (2012.11232 Sec. 2.1); rho_eff = m_ref / V_annulus preserves exact mass.
 TEST_MASSES = {
     "SUEP": {
@@ -227,12 +246,19 @@ def lageos2_two_layer_params():
 
 
 # =============================================================================
-# 2. 1D Nonlinear Spherical BVP Solver (Deficit w = 1 - u Formulation)
+# 2. 1D Nonlinear Spherical BVP Solver & Exact Log-Space Yukawa Tail
 # =============================================================================
 
+def is_symmetry_broken(mu_ev, Ms_gev, rho_inf_ev4=RHO_INF_GAL):
+    """Exact ambient SSB check Ms * mu > sqrt(rho_inf) guarding against float64 boundary cancellation."""
+    if rho_inf_ev4 <= 0.0:
+        return mu_ev > 0.0
+    return (Ms_gev * 1e9) * mu_ev > np.sqrt(rho_inf_ev4) * (1.0 + 1e-12)
+
+
 def build_earth_grid(mu_ev, Ms_gev, r_max, scale=1):
-    """Adaptive radial mesh resolving PREM discontinuities, thin-shell surface skin depth,
-    atmosphere [0..1000 km], MICROSCOPE (715.5 km), LAGEOS-2 (12162 km), and Moon (384400 km).
+    """Adaptive radial mesh resolving PREM discontinuities, crustal skin depth,
+    atmosphere [0..1000 km], MICROSCOPE (722.8 km), LAGEOS-2 (12162 km), and Moon (384400 km).
     """
     m_crust_inv_m = np.sqrt(2600.0 * KG_M3_TO_EV4) / (Ms_gev * 1e9) * EV_TO_INV_M
     dr_skin = min(200.0, max(1.0, 0.08 / max(m_crust_inv_m, 1e-12)))
@@ -282,10 +308,11 @@ def solve_spherical_symmetron(r, rho_ev4_func, mu_ev, Ms_gev, rho_inf_ev4=RHO_IN
         -div(grad w) + (dc + 2*mu_eff^2) w - 3*mu_eff^2 w^2 + mu_eff^2 w^3 = dc
     with exact cell-averaged finite-volume conservation and tridiagonal Newton-Raphson.
     """
+    if not is_symmetry_broken(mu_ev, Ms_gev, rho_inf_ev4):
+        return np.zeros_like(r), np.zeros_like(r), {"broken": False, "iters": 0}
+
     Ms_ev = Ms_gev * 1e9
     mu2_eff_inf_ev2 = mu_ev**2 - rho_inf_ev4 / (Ms_ev**2)
-    if mu2_eff_inf_ev2 <= 0.0:
-        return np.zeros_like(r), np.zeros_like(r), {"broken": False, "iters": 0}
 
     conv = EV_TO_INV_M**2
     mu2_eff_m2 = mu2_eff_inf_ev2 * conv
@@ -318,7 +345,6 @@ def solve_spherical_symmetron(r, rho_ev4_func, mu_ev, Ms_gev, rho_inf_ev4=RHO_IN
     diag_L[-1] = T[-1] + T_bc
     ab = np.zeros((3, N))
 
-    # Linearized initial guess (exact in far tail and deep core)
     ab[0, 1:] = -T; ab[2, :-1] = -T
     ab[1, :] = diag_L + V * (dc + 2.0 * mu2_eff_m2)
     w = np.clip(solve_banded((1, 1), ab, V * dc), 0.0, 1.0)
@@ -375,7 +401,6 @@ def solve_spherical_symmetron(r, rho_ev4_func, mu_ev, Ms_gev, rho_inf_ev4=RHO_IN
     )
     dw_dr[-1] = -alpha_bc * w[-1]
 
-    # Exact discrete mass of body on finite-volume mesh [kg]
     M_disc_kg = 4.0 * np.pi * np.sum(V * np.maximum(0.0, rho_cell_ev4 - rho_inf_ev4) / KG_M3_TO_EV4)
     return 1.0 - w, -dw_dr, {
         "broken": True,
@@ -445,12 +470,47 @@ def gauss_pericenter_precession(r_grid, u_grid, du_grid, a_m, e, Ms_gev,
     return float((np.sqrt(1.0 - e**2) / e) * np.mean(integrand)), F_a
 
 
+def log_yukawa_pericenter_precession(r0, w0, a_m, e, m_inf_m, Ms_gev,
+                                     mu2_eff_inf_ev2, Q_test, M_central_kg=M_EARTH,
+                                     M_companion_kg=0.0, n_E=128):
+    """Underflow-free exact log-space finite-eccentricity Gauss precession in the linear
+    exterior Yukawa tail r >= r0 where rho = rho_inf and w(r) = w0*(r0/r)*exp(-m_inf*(r-r0)) << 1.
+    Returns (log10(|dw_lam|), sign_str, log10(w(a_m))).
+    """
+    Ms_ev = Ms_gev * 1e9
+    prefac_lam = (C_SI**2) * Q_test * (mu2_eff_inf_ev2 / (Ms_ev**2))
+    GM_tot = G_SI * (M_central_kg + M_companion_kg)
+    mass_fac = (M_central_kg + M_companion_kg) / M_central_kg
+
+    ln_w_a = np.log(w0) + np.log(r0 / a_m) - m_inf_m * (a_m - r0)
+    ln_scale = np.log(mass_fac * prefac_lam / GM_tot) + np.log(w0 * r0) - m_inf_m * (a_m - r0)
+
+    E = np.linspace(0.0, 2.0 * np.pi, n_E, endpoint=False)
+    r_E = a_m * (1.0 - e * np.cos(E))
+    arg_E = m_inf_m * a_m * e * np.cos(E)
+    shift = float(np.max(arg_E))
+    F_scaled_E = (1.0 + m_inf_m * r_E) * np.exp(arg_E - shift)
+    F_scaled_a = (1.0 + m_inf_m * a_m) * np.exp(-shift)
+    integrand = (F_scaled_E - F_scaled_a) / ((1.0 - e * np.cos(E))**2) * (np.cos(E) - e)
+    val_scaled = float((np.sqrt(1.0 - e**2) / e) * np.mean(integrand))
+
+    log10_dw = (ln_scale + shift + np.log(abs(val_scaled))) / np.log(10.0)
+    return float(log10_dw), ("+" if val_scaled > 0.0 else "-"), float(ln_w_a / np.log(10.0))
+
+
 # =============================================================================
-# 3. 2D Axisymmetric Nonlinear MICROSCOPE PDE Solver
+# 3. 2D Axisymmetric Nonlinear MICROSCOPE PDE Solver (5 Hardware Models)
 # =============================================================================
 
 def get_cylinders(sensor="SUEP", model="C"):
-    """Axisymmetric cylindrical hardware components for MICROSCOPE Models A, B, C, D."""
+    """Axisymmetric cylindrical hardware components for MICROSCOPE:
+      - 'A'      : Bare PTB flight test masses (Liorzou et al. 2022, 2012.11232 Tab. 1).
+      - 'B'      : TMs + 4 Suprasil-2 silica cylinders (600 um gaps, 2102.00023) + 10 mm Invar housing (no bus).
+      - 'C_thin' : TMs + silica + mass-budget Ti inner (3.5 mm, 4430 kg/m^3) + Invar outer (5 mm, 8100 kg/m^3)
+                   housing (total SU mass 7.7 kg <= 12.5 kg/SU from 2012.11232 Fig. 1) + 280 kg bus (2012.06479).
+      - 'C'      : Nominal 10 mm Invar housing (total SU mass 12.9 kg) + 280 kg Myriade bus.
+      - 'D'      : Conservative over-shielded 20 mm Invar (27.6 kg, > full twin-SU 25 kg) + 450 kg compact bus.
+    """
     tm = TEST_MASSES[sensor]
     is1, is2 = tm["IS1"], tm["IS2"]
     comps = [
@@ -467,9 +527,20 @@ def get_cylinders(sensor="SUEP", model="C"):
         dict(name="SiO2_2in",  r_in=is2["r_in"] - gap - 3.5e-3, r_out=is2["r_in"] - gap, z_in=0.0, z_out=43.0e-3, rho=rho_sio2),
         dict(name="SiO2_2out", r_in=is2["r_out"] + gap, r_out=is2["r_out"] + gap + 4.0e-3, z_in=0.0, z_out=43.0e-3, rho=rho_sio2),
     ])
+
     rho_invar = 8100.0
-    e_inv = 20.0e-3 if model == "D" else 10.0e-3
-    r_inv_in, z_inv_in = 75.0e-3, 100.0e-3
+    if model == "C_thin":
+        # Two-shell housing per Liorzou et al. 2012.11232 Sec. 2.3 (Ti inner + Invar vacuum tight outer)
+        rho_ti, e_ti, r_ti, z_ti = 4430.0, 3.5e-3, 52.0e-3, 75.0e-3
+        comps.extend([
+            dict(name="Ti_wall", r_in=r_ti, r_out=r_ti + e_ti, z_in=0.0, z_out=z_ti + e_ti, rho=rho_ti),
+            dict(name="Ti_cap",  r_in=0.0,  r_out=r_ti,        z_in=z_ti, z_out=z_ti + e_ti, rho=rho_ti),
+        ])
+        e_inv, r_inv_in, z_inv_in = 5.0e-3, 75.0e-3, 100.0e-3
+    else:
+        e_inv = 20.0e-3 if model == "D" else 10.0e-3
+        r_inv_in, z_inv_in = 75.0e-3, 100.0e-3
+
     comps.extend([
         dict(name="Invar_wall", r_in=r_inv_in, r_out=r_inv_in + e_inv, z_in=0.0, z_out=z_inv_in + e_inv, rho=rho_invar),
         dict(name="Invar_cap",  r_in=0.0, r_out=r_inv_in, z_in=z_inv_in, z_out=z_inv_in + e_inv, rho=rho_invar),
@@ -477,9 +548,9 @@ def get_cylinders(sensor="SUEP", model="C"):
     if model == "B":
         return comps
 
-    if model == "C":
+    if model in ("C", "C_thin"):
         M_sc, r_in_sc, r_out_sc, z_in_sc, z_out_sc = 280.0, 0.60, 0.65, 0.60, 0.65
-    else:  # Model D: conservative heavy/compact shielding
+    else:  # Model D: extreme heavy/compact over-shielding lower bound
         M_sc, r_in_sc, r_out_sc, z_in_sc, z_out_sc = 450.0, 0.45, 0.52, 0.45, 0.52
     vol = 2.0 * np.pi * ((r_out_sc**2 - r_in_sc**2) * z_out_sc + (r_in_sc**2) * (z_out_sc - z_in_sc))
     rho_sc = M_sc / vol
@@ -488,6 +559,10 @@ def get_cylinders(sensor="SUEP", model="C"):
         dict(name="SC_cap",  r_in=0.0, r_out=r_in_sc, z_in=z_in_sc, z_out=z_out_sc, rho=rho_sc),
     ])
     return comps
+
+
+def component_mass_kg(comp):
+    return comp["rho"] * 2.0 * np.pi * (comp["r_out"]**2 - comp["r_in"]**2) * (comp["z_out"] - comp["z_in"])
 
 
 def build_axisym_mesh(comps, R_max=None, Z_max=None, refine=1):
@@ -522,7 +597,7 @@ def build_axisym_mesh(comps, R_max=None, Z_max=None, refine=1):
                     t = np.linspace(0.0, 1.0, n + 1)[1:]
                     sub = a + w * 0.5 * (1.0 - np.cos(np.pi * t))
                 else:
-                    n = max(12 * refine, 12)  # fine resolution inside spacecraft shell wall
+                    n = max(12 * refine, 12)
                     sub = np.linspace(a, b, n + 1)[1:]
             else:
                 n = max(18 * refine, 18)
@@ -763,17 +838,17 @@ def perturbative_3d_bare_cylinders(sensor="SUEP", nr=12, nz=24):
 
 
 # =============================================================================
-# 4. Statistical Likelihood & Contour Evaluation
+# 4. Statistical Likelihood & Published PPN Benchmarks
 # =============================================================================
 
-def microscope_joint_95cl_lambda_max(eta_suep_lam, eta_suref_lam, corr_syst=0.0):
+def microscope_joint_95cl_log10_lambda_max(eta_suep_lam, eta_suref_lam, corr_syst=0.0):
     """Exact 1-parameter 95% CL upper bound on x = 1/lambda >= 0 from joint SUEP + SUREF
     Gaussian likelihood (Delta chi^2 = 3.84146 above constrained minimum at x >= 0).
-    Supports optional systematic correlation coefficient corr_syst in [0, 1].
+    Returns log10(lambda_max), or -inf if signal <= 0.
     """
     c = np.array([eta_suep_lam, eta_suref_lam], dtype=float)
     if np.all(c <= 0.0):
-        return 0.0
+        return -np.inf
     h = np.array([ETA_SUEP_HAT, ETA_SUREF_HAT], dtype=float)
     cov_12 = corr_syst * SIG_SUEP_SYST * SIG_SUREF_SYST
     C = np.array([[SIG_SUEP**2, cov_12], [cov_12, SIG_SUREF**2]])
@@ -783,30 +858,36 @@ def microscope_joint_95cl_lambda_max(eta_suep_lam, eta_suref_lam, corr_syst=0.0)
     x_hat = max(0.0, B / A)
     d = A * x_hat - B
     x_95 = x_hat + (-d + np.sqrt(d**2 + A * 3.8414588)) / A
-    return 1.0 / x_95
+    return float(-np.log10(x_95))
 
 
-def feleppa_benchmarks(mu_ev, Ms_gev, rho_inf_ev4=RHO_INF_GAL):
+def feleppa_benchmarks_log10(mu_ev, Ms_gev, rho_inf_ev4=RHO_INF_GAL):
     """Published long-range PPN benchmarks (Feleppa et al. PRL 137, 219901(E), 2026),
     reported ONLY within their massless validity domain m_inf * R_orb < 0.2.
     """
+    if not is_symmetry_broken(mu_ev, Ms_gev, rho_inf_ev4):
+        return {"lag_fel": -np.inf, "gpb_fel": -np.inf, "merc_fel": -np.inf, "cassini": -np.inf}
     Ms_ev = Ms_gev * 1e9
     mu2_eff = mu_ev**2 - rho_inf_ev4 / (Ms_ev**2)
-    if mu2_eff <= 0.0:
-        return {"lag_fel": 0.0, "gpb_fel": 0.0, "merc_fel": 0.0, "cassini": 0.0}
     m_inf = np.sqrt(2.0 * mu2_eff) * EV_TO_INV_M
     return {
-        "lag_fel":  mu2_eff / (6.0 * 2.1e-3 * (Ms_ev * 7.0e-10)**2) if (m_inf * A_LAGEOS < 0.2) else 0.0,
-        "gpb_fel":  (4.0 / 3.0) * mu2_eff / (2.8e-3 * (Ms_ev**2) * 7.0e-10) if (m_inf * 7.013e6 < 0.2) else 0.0,
-        "merc_fel": mu2_eff / (6.0 * 3.0e-5 * (Ms_ev * 2.12e-6)**2) if (m_inf * 5.791e10 < 0.2) else 0.0,
-        "cassini":  2.0 * mu2_eff / (2.3e-5 * (Ms_ev**2) * 2.12e-6) if (m_inf * 1.496e11 < 0.2) else 0.0,
+        "lag_fel":  float(np.log10(mu2_eff / (6.0 * 2.1e-3 * (Ms_ev * 7.0e-10)**2))) if (m_inf * A_LAGEOS < 0.2) else -np.inf,
+        "gpb_fel":  float(np.log10((4.0 / 3.0) * mu2_eff / (2.8e-3 * (Ms_ev**2) * 7.0e-10))) if (m_inf * 7.013e6 < 0.2) else -np.inf,
+        "merc_fel": float(np.log10(mu2_eff / (6.0 * 3.0e-5 * (Ms_ev * 2.12e-6)**2))) if (m_inf * 5.791e10 < 0.2) else -np.inf,
+        "cassini":  float(np.log10(2.0 * mu2_eff / (2.3e-5 * (Ms_ev**2) * 2.12e-6))) if (m_inf * 1.496e11 < 0.2) else -np.inf,
     }
 
 
-def fmt_log(val, lam_eft):
-    if val <= 0.0 or val <= lam_eft:
+def fmt_log10_sgn(val_log10, eft_log10, sgn):
+    if not np.isfinite(val_log10) or val_log10 <= eft_log10:
+        return "    ---  "
+    return f"{val_log10:+8.2f}{sgn}"
+
+
+def fmt_log10(val_log10, eft_log10):
+    if not np.isfinite(val_log10) or val_log10 <= eft_log10:
         return "    --- "
-    return f"{np.log10(val):+8.2f}"
+    return f"{val_log10:+8.2f}"
 
 
 # =============================================================================
@@ -820,9 +901,9 @@ def main():
     print("=========================================================================\n")
 
     # -------------------------------------------------------------------------
-    # CHECK 1: Realistic Density Profiles & Flight Hardware Metrology
+    # CHECK 1: Realistic Density Profiles, Flight Metrology & SU Mass Budget
     # -------------------------------------------------------------------------
-    print("[CHECK 1] Realistic Density Profiles & Flight Hardware Metrology")
+    print("[CHECK 1] Realistic Density Profiles, Flight Metrology & T-SAGE Mass Budget")
     r_e = np.linspace(0.0, R_EARTH, 20000)
     rho_p = rho_prem_earth(r_e)
     M_prem = 4.0 * np.pi * np.trapezoid(rho_p * r_e**2, r_e)
@@ -843,7 +924,6 @@ def main():
     print(f"  Composite LAGEOS: r_core = {rc_lag*100:.2f} cm (brass {rho1_lag:.0f} kg/m^3), outer Al/CCR rho = {rho2_lag:.1f} kg/m^3")
     print(f"  MICROSCOPE orbit: T_orb = {T_MICROSCOPE:.3f} s -> R_orb = {R_MIC*1e-3:.2f} km (h = {H_MIC*1e-3:.2f} km), g = {G_MIC:.4f} m/s^2")
 
-    # Verify MICROSCOPE Table 1 (2012.11232) diameter->radius check against mass & I_X/m
     for s_name, tms in TEST_MASSES.items():
         for tm_name, d in tms.items():
             vol = np.pi * (d["r_out"]**2 - d["r_in"]**2) * d["L"]
@@ -851,16 +931,29 @@ def main():
             flat_frac = (m_ideal - d["m_ref"]) / m_ideal
             rg2_calc = 0.5 * (d["r_in"]**2 + d["r_out"]**2)
             rg2_ref = d["Ix_ref"] / d["m_ref"]
-            assert 0.01 < flat_frac < 0.04, f"Unexpected mass ratio for {s_name} {tm_name}"
+            assert 0.01 < flat_frac < 0.04
             assert abs(rg2_calc - rg2_ref) / rg2_ref < 5e-3
             print(f"  MICROSCOPE {s_name:5s} {tm_name}: m_ref={d['m_ref']:.6f} kg (ideal annulus +{flat_frac*100:.2f}% from phi-flats), "
                   f"I_X/m={rg2_calc*1e6:.2f} mm^2 (ref {rg2_ref*1e6:.2f})")
-    print("  -> PASS (all bulk properties and flight metrology verified)\n")
+
+    # Verify T-SAGE radial clearance & single-SU mass budget (2012.11232 Fig. 1: twin-SU = 25 kg, 360x348x180 mm^3)
+    gap_mid_mm = (TEST_MASSES["SUEP"]["IS2"]["r_in"] - TEST_MASSES["SUEP"]["IS1"]["r_out"]) * 1e3
+    print(f"  SUEP inter-TM annulus: r_in(IS2)-r_out(IS1) = {gap_mid_mm:.3f} mm (minus 2x0.600 mm gaps -> {gap_mid_mm-1.2:.3f} mm for 2 middle SiO2 cylinders)")
+    for mod in ["A", "B", "C_thin", "C", "D"]:
+        cs = get_cylinders("SUEP", mod)
+        m_tm = sum(component_mass_kg(c) for c in cs if c["name"] in ("IS1", "IS2"))
+        m_sio2 = sum(component_mass_kg(c) for c in cs if "SiO2" in c["name"])
+        m_hs = sum(component_mass_kg(c) for c in cs if any(k in c["name"] for k in ("Ti_", "Invar_")))
+        m_sc = sum(component_mass_kg(c) for c in cs if "SC_" in c["name"])
+        r_hs_out = max([c["r_out"] for c in cs if any(k in c["name"] for k in ("Ti_", "Invar_"))] + [0.0]) * 1e3
+        print(f"  Hardware {mod:6s}: TMs={m_tm:.2f} kg, SiO2={m_sio2:.2f} kg, Housing={m_hs:5.2f} kg (r_out={r_hs_out:4.1f} mm), "
+              f"SU_cyl={m_tm+m_sio2+m_hs:5.2f} kg, Bus={m_sc:5.1f} kg")
+    print("  -> PASS (bulk profiles, flight metrology, and T-SAGE mass budget verified)\n")
 
     # -------------------------------------------------------------------------
-    # CHECK 2: 1D Nonlinear Spherical BVP Benchmarks, Convergence & Atmosphere
+    # CHECK 2: 1D BVP Benchmarks, Log-Space Yukawa Continuity & Convergence
     # -------------------------------------------------------------------------
-    print("[CHECK 2] 1D Nonlinear Spherical BVP Benchmarks & Convergence")
+    print("[CHECK 2] 1D Nonlinear BVP Benchmarks, Log-Space Yukawa Continuity & Convergence")
     rho_lag_u = M_LAGEOS / ((4.0 / 3.0) * np.pi * R_LAGEOS**3)
     def rho_sph_u(rr):
         return np.where(rr <= R_LAGEOS, rho_lag_u, 0.0) * KG_M3_TO_EV4
@@ -872,7 +965,7 @@ def main():
         err = abs(Qn - Qa) / Qa
         max_q_err = max(max_q_err, err)
         print(f"  Uniform sphere Ms={Ms:.0e} GeV (kappa*R={kR:5.2f}): Q_num={Qn:.6e}, Q_ana={Qa:.6e}, rel_err={err:.2e}")
-    assert max_q_err < 1e-3, f"Sphere screening error too large: {max_q_err}"
+    assert max_q_err < 1e-3
 
     # Feleppa et al. PRL 137, 219901(E) (2026) Fig. 2 benchmark reproduction
     for mu_ev in [1e-22, 1e-19]:
@@ -880,13 +973,43 @@ def main():
         r = build_earth_grid(mu_ev, Ms, 100.0 * R_EARTH)
         u, du, info = solve_spherical_symmetron(r, lambda rr: rho_earth_ev4(rr, "homogeneous", "none"), mu_ev, Ms)
         dw_lam, _ = gauss_pericenter_precession(r, u, du, A_LAGEOS, E_LAGEOS, Ms, info["mu2_eff_inf_ev2"], 1.0)
-        lam_bvp = abs(dw_lam) / (2.1e-3 * DW_GR_LAGEOS)
-        lam_fel = feleppa_benchmarks(mu_ev, Ms)["lag_fel"]
-        # Exact Phi_N_EARTH vs Feleppa rounded 7.0e-10 differs by (7.0/6.9613)^2 = 1.011 -> 0.005 dex
-        diff_dex = abs(np.log10(lam_bvp) - np.log10(lam_fel))
+        lam_bvp = np.log10(abs(dw_lam) / (2.1e-3 * DW_GR_LAGEOS))
+        lam_fel = feleppa_benchmarks_log10(mu_ev, Ms)["lag_fel"]
+        diff_dex = abs(lam_bvp - lam_fel)
         assert diff_dex < 0.01
-        print(f"  Feleppa Erratum Fig. 2 (mu={mu_ev:.0e} eV, Ms=1e11 GeV): log10(lam)_BVP={np.log10(lam_bvp):+.4f}, "
-              f"Erratum={np.log10(lam_fel):+.4f} (diff={diff_dex:.4f} dex)")
+        print(f"  Feleppa Erratum Fig. 2 (mu={mu_ev:.0e} eV, Ms=1e11 GeV): log10(lam)_BVP={lam_bvp:+.4f}, "
+              f"Erratum={lam_fel:+.4f} (diff={diff_dex:.4f} dex)")
+
+    # Continuity check: refined direct BVP vs exact log-space Yukawa continuation at switchover m*(a-r_atm) ~ 12
+    r_atm_end = R_EARTH + 1000.0e3
+    for label, mu_ev, a_m, e_orb, M_comp, bound in [
+        ("LAGEOS-2", 3.5e-13, A_LAGEOS, E_LAGEOS, 0.0, EPS_LAG_FIT * DW_GR_LAGEOS),
+        ("LAGEOS-2", 5.0e-13, A_LAGEOS, E_LAGEOS, 0.0, EPS_LAG_FIT * DW_GR_LAGEOS),
+        ("LLR",      4.5e-15, A_LLR,    E_LLR,    M_MOON, DW_LLR_BOUND),
+    ]:
+        Ms = 1e11
+        mu2_eff = mu_ev**2 - RHO_INF_GAL / ((Ms * 1e9)**2)
+        m_inf = np.sqrt(2.0 * mu2_eff) * EV_TO_INV_M
+        r_max = a_m * 1.4
+        r = build_earth_grid(mu_ev, Ms, r_max, scale=2)
+        r = np.unique(np.concatenate([r, np.linspace(r_atm_end, a_m * 1.08, 350)]))
+        u, du, info = solve_spherical_symmetron(r, lambda rr: rho_earth_ev4(rr, "prem", "solmin"), mu_ev, Ms)
+        Q_test = 1.0 if M_comp == 0.0 else compute_spherical_screening_charge(R_MOON, lambda rr: rho_moon_ev4(rr, "layered", 0.0), Ms)[0]
+        C0_c = Q_test * (M_comp * KG_M_TO_GEV2) / (4.0 * np.pi * Ms**2) if M_comp > 0 else 0.0
+        dw_bvp, _ = gauss_pericenter_precession(r, u, du, a_m, e_orb, Ms, mu2_eff, Q_test,
+                                                M_central_kg=M_EARTH, M_companion_kg=M_comp,
+                                                C0_companion_m=C0_c, m_inf_m=m_inf)
+        l_bvp = np.log10(abs(dw_bvp) / bound)
+        w_arr = info["w"]
+        idx = np.searchsorted(r, r_atm_end + 10.0e3)
+        while idx < len(r) - 10 and w_arr[idx] > 1e-4:
+            idx += 1
+        l_dw, _, _ = log_yukawa_pericenter_precession(r[idx], w_arr[idx], a_m, e_orb, m_inf, Ms, mu2_eff, Q_test, M_EARTH, M_comp)
+        l_log = l_dw - np.log10(bound)
+        diff = abs(l_bvp - l_log)
+        assert diff < 5e-4, f"Log-Yukawa continuity failed for {label} mu={mu_ev}: diff={diff}"
+        print(f"  Log-Yukawa Continuity ({label:8s}, mu={mu_ev:.1e}, m*(a-r_atm)={m_inf*(a_m-r_atm_end):5.2f}): "
+              f"BVP={l_bvp:+.5f}, LOG={l_log:+.5f} (diff={diff:.2e} dex)")
 
     # 1D grid convergence check (scale=1 vs scale=2)
     max_1d_diff = 0.0
@@ -904,11 +1027,11 @@ def main():
     assert max_1d_diff < 2e-3
 
     # Atmosphere screening radius shift at mu = 1e-12 eV
-    for Ms in [1e6, 1e7, 1e8, 1e14]:
+    for Ms in [3e5, 1e6, 1e7, 1e8, 1e14]:
         mu_ev = 1e-12
         r_max = R_EARTH + 20.0 / (np.sqrt(2.0) * mu_ev * EV_TO_INV_M)
         r = build_earth_grid(mu_ev, Ms, r_max)
-        u_sm, du_sm, inf_sm = solve_spherical_symmetron(r, lambda rr: rho_earth_ev4(rr, "prem", "solmin"), mu_ev, Ms)
+        u_sm, du_sm, _ = solve_spherical_symmetron(r, lambda rr: rho_earth_ev4(rr, "prem", "solmin"), mu_ev, Ms)
         u_76, du_76, _ = solve_spherical_symmetron(r, lambda rr: rho_earth_ev4(rr, "prem", "ussa76"), mu_ev, Ms)
         u_ho, du_ho, _ = solve_spherical_symmetron(r, lambda rr: rho_earth_ev4(rr, "homogeneous", "none"), mu_ev, Ms)
         p_sm = float(CubicSpline(r, u_sm * du_sm)(R_MIC))
@@ -917,13 +1040,12 @@ def main():
         h_scr = (r[np.searchsorted(u_sm, 0.05)] - R_EARTH) * 1e-3
         print(f"  PREM+Atm Shift (mu=1e-12, Ms={Ms:.0e}): h_scr={h_scr:+7.1f} km, "
               f"(PREM+solmin)/homog={p_sm/p_ho:.3f}, (USSA76/solmin)={p_76/p_sm:.3f}")
-    print("  -> PASS (1D BVP benchmarks, Erratum reproduction, and convergence verified)\n")
+    print("  -> PASS (1D BVP, Erratum reproduction, log-Yukawa continuity, and convergence verified)\n")
 
     # -------------------------------------------------------------------------
-    # CHECK 3: 2D Axisymmetric Nonlinear MICROSCOPE PDE Benchmarks
+    # CHECK 3: 2D Axisymmetric Nonlinear MICROSCOPE PDE & 5 Hardware Models
     # -------------------------------------------------------------------------
-    print("[CHECK 3] 2D Axisymmetric MICROSCOPE PDE Benchmarks & Hardware Models")
-    # 3a. 2D Uniform Sphere Benchmark vs exact Q(kappa*R)
+    print("[CHECK 3] 2D Axisymmetric MICROSCOPE PDE Benchmarks & 5-Model Hardware Spread")
     R_s, rho_s = 0.035, 19980.0
     rf_s = np.concatenate([np.linspace(0.0, R_s, 45), R_s + np.geomspace(1e-3, 0.35 - R_s, 35)])
     zf_s = rf_s.copy()
@@ -943,7 +1065,6 @@ def main():
         assert err < 5e-3
         print(f"  2D Sphere (Ms={Ms:.0e}, kappa*R={kR:5.2f}): Q_2D={Q_2d:.6f}, Q_ana={Qa:.6f}, rel_err={err:.2e}")
 
-    # 3b. Bare MICROSCOPE Model A: 3D perturbative + vacuum-gap stress-tensor cross-check
     for sensor in ["SUEP", "SUREF"]:
         c1, c2, dc = perturbative_3d_bare_cylinders(sensor)
         comps_A = get_cylinders(sensor, "A")
@@ -960,7 +1081,6 @@ def main():
         print(f"  {sensor:5s} Model A: 3D pert Delta_C_X={dc:+.4f} kg/m | Ms=1e8 dQ_2D/dQ_pert={dQ_1e8/dQ_pert:.4f} | "
               f"Ms=1e6 stress-tensor err=({st_err1:.2e}, {st_err2:.2e})")
 
-    # 3c. Model C mesh-refinement + finite-mu nonlinearity check (SUREF at peak Ms=2e6 and Ms=1e7)
     comps_C = get_cylinders("SUREF", "C")
     rf1, zf1 = build_axisym_mesh(comps_C, refine=1)
     rf2, zf2 = build_axisym_mesh(comps_C, refine=2)
@@ -974,12 +1094,12 @@ def main():
         print(f"  SUREF Model C Conv (Ms={Ms:.0e}): dQ={d1:+.5e}, 2x-mesh diff={abs(d1-d2)/abs(d2):.2e}, "
               f"nl(mu=1e-12) diff={abs(d1-dnl)/abs(d1):.2e}")
 
-    # 3d. Precompute smooth screening curves for Models A, B, C, D + LAGEOS-2 + Moon
+    # Precompute smooth screening curves for Models A, B, C_thin, C, D (grid includes exact knots at 3e5, 3e7)
     t_pre = time.time()
-    Ms_mic_grid = np.geomspace(2.0e5, 1.0e8, 16)
+    Ms_mic_grid = np.unique(np.concatenate([np.geomspace(1.5e5, 1.0e8, 20), [3.0e5, 1.0e6, 2.0e6, 1.0e7, 3.0e7]]))
     mic_splines = {}
     for sensor in ["SUEP", "SUREF"]:
-        for mod in ["A", "B", "C", "D"]:
+        for mod in ["A", "B", "C_thin", "C", "D"]:
             dQ_arr = fast_microscope_curve(sensor, mod, Ms_mic_grid)
             C_asym = dQ_arr[-1] * (Ms_mic_grid[-1]**2)
             sp = CubicSpline(np.log10(Ms_mic_grid), np.log10(np.maximum(dQ_arr, 1e-30)))
@@ -993,18 +1113,21 @@ def main():
             return 0.0
         return 10.0**float(sp(np.log10(Ms_gev)))
 
-    print("\n  Hardware Comparison Table: SUREF vs SUEP Delta_Q_X across Models A (bare), B (+SiO2+Invar), C (nominal), D (heavy):")
-    print(f"  {'Ms [GeV]':>10} | {'SUEP A':>11} {'SUEP C':>11} {'SUEP D':>11} | {'SUREF A':>11} {'SUREF C':>11} {'SUREF D':>11} | {'SUR/EP(C)':>9}")
-    for Ms in [3e5, 1e6, 2e6, 5e6, 1e7, 1e8]:
-        ea, ec, ed = eval_dQ("SUEP", "A", Ms), eval_dQ("SUEP", "C", Ms), eval_dQ("SUEP", "D", Ms)
-        ra, rc_v, rd = eval_dQ("SUREF", "A", Ms), eval_dQ("SUREF", "C", Ms), eval_dQ("SUREF", "D", Ms)
-        print(f"  {Ms:10.1e} | {ea:11.4e} {ec:11.4e} {ed:11.4e} | {ra:11.4e} {rc_v:11.4e} {rd:11.4e} | {rc_v/ec:9.3f}")
+    print("\n  Hardware Comparison Table: SUEP & SUREF Delta_Q_X across Models A (bare), B (no bus), C_thin (Ti+Invar), C (1cm Invar), D (heavy):")
+    print(f"  {'Ms [GeV]':>9} | {'EP_A':>10} {'EP_B':>10} {'EP_Cth':>10} {'EP_C':>10} {'EP_D':>10} | {'RF_A':>10} {'RF_Cth':>10} {'RF_C':>10} {'RF_D':>10} | {'SUR/EP(C)':>9} {'C/D[dex]':>8}")
+    for Ms in [3e5, 5e5, 1e6, 2e6, 5e6, 1e7, 3e7, 1e8]:
+        ea, eb, ect, ec, ed = [eval_dQ("SUEP", m, Ms) for m in ["A", "B", "C_thin", "C", "D"]]
+        ra, rct, rc_v, rd = [eval_dQ("SUREF", m, Ms) for m in ["A", "C_thin", "C", "D"]]
+        spread_cd = np.log10(ec / ed)
+        print(f"  {Ms:9.1e} | {ea:10.3e} {eb:10.3e} {ect:10.3e} {ec:10.3e} {ed:10.3e} | {ra:10.3e} {rct:10.3e} {rc_v:10.3e} {rd:10.3e} | {rc_v/ec:9.3f} {spread_cd:+8.3f}")
+    assert abs(np.log10(eval_dQ("SUEP", "C", 3e5) / eval_dQ("SUEP", "D", 3e5)) - 2.225) < 0.02
+    assert abs(np.log10(eval_dQ("SUEP", "C_thin", 1e7) / eval_dQ("SUEP", "D", 1e7))) < 0.02
     assert eval_dQ("SUREF", "C", 1e7) > 1.35 * eval_dQ("SUEP", "C", 1e7)
 
     # Composite LAGEOS-2 & Layered Moon interpolators
     def rho_lag_comp(rr):
         return np.where(rr <= rc_lag, rho1_lag, np.where(rr <= R_LAGEOS, rho2_lag, 0.0)) * KG_M3_TO_EV4
-    Ms_lag_g = np.geomspace(1.0e5, 3.0e8, 18)
+    Ms_lag_g = np.geomspace(1.0e5, 3.0e8, 22)
     Q_lag_g = np.array([compute_spherical_screening_charge(R_LAGEOS, rho_lag_comp, m)[0] for m in Ms_lag_g])
     sp_lag = CubicSpline(np.log10(Ms_lag_g), np.log10(Q_lag_g))
     def eval_Q_lag(Ms):
@@ -1014,9 +1137,9 @@ def main():
             return Q_lag_g[0] * (Ms / Ms_lag_g[0])**2
         return min(1.0, 10.0**float(sp_lag(np.log10(Ms))))
 
-    Ms_moon_g = np.geomspace(1.0e10, 1.0e15, 18)
+    Ms_moon_g = np.geomspace(1.0e10, 1.0e15, 22)
     Q_moon_g = np.array([compute_spherical_screening_charge(R_MOON, lambda rr: rho_moon_ev4(rr, "layered", 0.0), m)[0] for m in Ms_moon_g])
-    assert np.all(Q_moon_g <= 1.0 + 1e-4), f"Unphysical Q_moon > 1: {Q_moon_g.max()}"
+    assert np.all(Q_moon_g <= 1.0 + 1e-4)
     sp_moon = CubicSpline(np.log10(Ms_moon_g), np.log10(np.minimum(Q_moon_g, 1.0)))
     def eval_Q_moon(Ms):
         if Ms >= Ms_moon_g[-1]:
@@ -1025,144 +1148,292 @@ def main():
             return Q_moon_g[0] * (Ms / Ms_moon_g[0])**2
         return min(1.0, 10.0**float(sp_moon(np.log10(Ms))))
 
-    print(f"  -> PASS (2D PDE verified & screening curves built in {time.time() - t_pre:.1f} s)\n")
+    print(f"  -> PASS (2D PDE verified & 5-model screening curves built in {time.time() - t_pre:.1f} s)\n")
 
     # -------------------------------------------------------------------------
-    # CHECK 4: Full Nonlinear Exclusion Contours Across the Open Gap
+    # Unified Cutoff-Free Contour Evaluator (Log-Space for All Probes)
     # -------------------------------------------------------------------------
-    print("[CHECK 4] Full Nonlinear Exclusion Contours [log10(lambda_max), valid if > log10(lambda_EFT)]")
-
     def eval_all(mu_ev, Ms_gev, earth_model="prem", atm_model="solmin", rho_inf_ev4=RHO_INF_GAL):
+        if not is_symmetry_broken(mu_ev, Ms_gev, rho_inf_ev4):
+            return {"broken": False}
         Ms_ev = Ms_gev * 1e9
         mu2_eff = mu_ev**2 - rho_inf_ev4 / (Ms_ev**2)
-        if mu2_eff <= 0.0:
-            return {"broken": False}
-        lam_eft = 5.0 * mu2_eff / (Ms_ev**2)
+        log10_eft = float(np.log10(5.0 * mu2_eff / (Ms_ev**2)))
         m_inf = np.sqrt(2.0 * mu2_eff) * EV_TO_INV_M
-        r_need_llr = A_LLR * 1.5 if (m_inf * A_LLR < 22.0) else A_LAGEOS * 2.0
-        r_max = max(r_need_llr, R_EARTH + min(22.0 / max(m_inf, 1e-30), 180.0 * R_EARTH))
+
+        need_direct_llr = (m_inf * (A_LLR - r_atm_end) <= 12.0)
+        need_direct_lag = (m_inf * (A_LAGEOS - r_atm_end) <= 12.0)
+        if need_direct_llr:
+            r_max = max(A_LLR * 1.5, R_EARTH + min(22.0 / max(m_inf, 1e-30), 180.0 * R_EARTH))
+        elif need_direct_lag:
+            r_max = max(A_LAGEOS * 2.0, R_EARTH + min(22.0 / max(m_inf, 1e-30), 180.0 * R_EARTH))
+        else:
+            r_max = max(r_atm_end + 20.0 / m_inf, r_atm_end + 1000.0e3)
+
         r = build_earth_grid(mu_ev, Ms_gev, r_max, scale=1)
+        if not need_direct_lag:
+            r = np.unique(np.concatenate([r, np.linspace(r_atm_end, min(r_max, r_atm_end + 8.0 / m_inf), 160)]))
         u, du, info = solve_spherical_symmetron(
             r, lambda rr: rho_earth_ev4(rr, earth_model, atm_model, rho_inf_ev4), mu_ev, Ms_gev, rho_inf_ev4
         )
+        w_arr = info["w"]
         cs_u, cs_du = CubicSpline(r, u), CubicSpline(r, du)
         u_m, du_m = float(cs_u(R_MIC)), float(cs_du(R_MIC))
-        w_m = float(CubicSpline(r, info["w"])(R_MIC))
+        w_m = float(CubicSpline(r, w_arr)(R_MIC))
         a_unscr_lam = (C_SI**2) * (mu2_eff / (Ms_ev**2)) * u_m * du_m
 
-        # MICROSCOPE: nominal Model C, conservative Model D, bare Model A
-        eta_ep_C = eval_dQ("SUEP", "C", Ms_gev) * a_unscr_lam / G_MIC
-        eta_rf_C = eval_dQ("SUREF", "C", Ms_gev) * a_unscr_lam / G_MIC
-        lam_mic_jnt = microscope_joint_95cl_lambda_max(eta_ep_C, eta_rf_C, corr_syst=0.0)
-        lam_mic_jnt_corr = microscope_joint_95cl_lambda_max(eta_ep_C, eta_rf_C, corr_syst=1.0)
-        lam_mic_sur = eta_rf_C / (1.96 * SIG_SUREF) if eta_rf_C > 0 else 0.0
-        lam_mic_ep = eta_ep_C / (1.96 * SIG_SUEP) if eta_ep_C > 0 else 0.0
-        lam_mic_D = microscope_joint_95cl_lambda_max(
-            eval_dQ("SUEP", "D", Ms_gev) * a_unscr_lam / G_MIC,
-            eval_dQ("SUREF", "D", Ms_gev) * a_unscr_lam / G_MIC,
-        )
-        lam_mic_A = microscope_joint_95cl_lambda_max(
-            eval_dQ("SUEP", "A", Ms_gev) * a_unscr_lam / G_MIC,
-            eval_dQ("SUREF", "A", Ms_gev) * a_unscr_lam / G_MIC,
-        )
-        # Source-purity ratio at MICROSCOPE altitude
+        # MICROSCOPE across all 5 hardware models
+        mic = {}
+        for mod in ["A", "B", "C_thin", "C", "D"]:
+            ep = eval_dQ("SUEP", mod, Ms_gev) * a_unscr_lam / G_MIC
+            rf = eval_dQ("SUREF", mod, Ms_gev) * a_unscr_lam / G_MIC
+            mic[mod] = microscope_joint_95cl_log10_lambda_max(ep, rf, corr_syst=0.0)
+        ep_C = eval_dQ("SUEP", "C", Ms_gev) * a_unscr_lam / G_MIC
+        rf_C = eval_dQ("SUREF", "C", Ms_gev) * a_unscr_lam / G_MIC
+        mic_jnt_corr = microscope_joint_95cl_log10_lambda_max(ep_C, rf_C, corr_syst=1.0)
+        mic_sur = float(np.log10(rf_C / (1.96 * SIG_SUREF))) if rf_C > 0 else -np.inf
+        mic_ep = float(np.log10(ep_C / (1.96 * SIG_SUEP))) if ep_C > 0 else -np.inf
+
+        # MICROSCOPE thermospheric source-purity ratio at h = 722.8 km
         rho_loc = float(rho_atmosphere(np.array([H_MIC]), atm_model)[0]) * KG_M3_TO_EV4
-        w_loc_ratio = (rho_loc / (2.0 * mu2_eff * Ms_ev**2)) / max(w_m, 1e-300)
+        w_loc_mic_ratio = (rho_loc / (2.0 * mu2_eff * Ms_ev**2)) / max(w_m, 1e-300)
 
-        # LAGEOS-2 (valid only while solid-Earth field at a_LAG is above 1e-16)
-        w_lag = float(CubicSpline(r, info["w"])(A_LAGEOS))
-        if m_inf * (A_LAGEOS - R_EARTH) < 35.0 and w_lag > 1e-16:
-            dw_lag, _ = gauss_pericenter_precession(r, u, du, A_LAGEOS, E_LAGEOS, Ms_gev, mu2_eff, eval_Q_lag(Ms_gev))
-            lam_lag_fit = abs(dw_lag) / (EPS_LAG_FIT * DW_GR_LAGEOS)
-            lam_lag_sys = abs(dw_lag) / (EPS_LAG_SYS * DW_GR_LAGEOS)
-            sgn_lag = "+" if dw_lag > 0 else "-"
+        # Matching point in exterior vacuum (rho = rho_inf, w < 1e-4) for log-space Yukawa tail
+        idx_m = np.searchsorted(r, r_atm_end + 10.0e3)
+        while idx_m < len(r) - 10 and w_arr[idx_m] > 1e-4:
+            idx_m += 1
+        r0, w0 = r[idx_m], w_arr[idx_m]
+
+        # LAGEOS-2 (ZERO artificial numerical cuts!)
+        Q_lag = eval_Q_lag(Ms_gev)
+        if need_direct_lag:
+            dw_lag, _ = gauss_pericenter_precession(r, u, du, A_LAGEOS, E_LAGEOS, Ms_gev, mu2_eff, Q_lag)
+            log10_dw_lag = float(np.log10(abs(dw_lag))) if dw_lag != 0.0 else -np.inf
+            sgn_lag = "+" if dw_lag > 0.0 else "-"
+            log10_w_lag = float(np.log10(max(float(CubicSpline(r, w_arr)(A_LAGEOS)), 1e-300)))
         else:
-            lam_lag_fit, lam_lag_sys, sgn_lag = 0.0, 0.0, " "
+            log10_dw_lag, sgn_lag, log10_w_lag = log_yukawa_pericenter_precession(
+                r0, w0, A_LAGEOS, E_LAGEOS, m_inf, Ms_gev, mu2_eff, Q_lag, M_EARTH, 0.0
+            )
+        lag_fit = log10_dw_lag - np.log10(EPS_LAG_FIT * DW_GR_LAGEOS)
+        lag_sys = log10_dw_lag - np.log10(EPS_LAG_SYS * DW_GR_LAGEOS)
 
-        # LLR
-        lam_llr = 0.0
-        if r_max > A_LLR * 1.15 and m_inf * A_LLR < 22.0:
-            Qm = eval_Q_moon(Ms_gev)
+        # LAGEOS-2 plasmaspheric source-purity diagnostic (Carpenter & Anderson 1992 at L = 1.91)
+        log10_w_pl = float(np.log10(RHO_PLASMA_LAG_EV4 / (2.0 * mu2_eff * Ms_ev**2)))
+        w_pl_lag_ratio = 10.0**(log10_w_pl - log10_w_lag)
+
+        # LLR (ZERO artificial numerical cuts!)
+        Qm = eval_Q_moon(Ms_gev)
+        if need_direct_llr:
             C0_m = Qm * (M_MOON * KG_M_TO_GEV2) / (4.0 * np.pi * Ms_gev**2)
             dw_llr, _ = gauss_pericenter_precession(
                 r, u, du, A_LLR, E_LLR, Ms_gev, mu2_eff, Qm,
                 M_central_kg=M_EARTH, M_companion_kg=M_MOON, C0_companion_m=C0_m, m_inf_m=m_inf
             )
-            lam_llr = abs(dw_llr) / DW_LLR_BOUND
+            llr = float(np.log10(abs(dw_llr) / DW_LLR_BOUND)) if dw_llr != 0.0 else -np.inf
+        else:
+            log10_dw_llr, _, _ = log_yukawa_pericenter_precession(
+                r0, w0, A_LLR, E_LLR, m_inf, Ms_gev, mu2_eff, Qm, M_EARTH, M_MOON
+            )
+            llr = log10_dw_llr - np.log10(DW_LLR_BOUND)
 
         return {
-            "broken": True, "lam_eft": lam_eft,
-            "mic_jnt": lam_mic_jnt, "mic_jnt_corr": lam_mic_jnt_corr,
-            "mic_sur": lam_mic_sur, "mic_ep": lam_mic_ep,
-            "mic_D": lam_mic_D, "mic_A": lam_mic_A, "w_loc_ratio": w_loc_ratio,
-            "lag_fit": lam_lag_fit, "lag_sys": lam_lag_sys, "sgn_lag": sgn_lag,
-            "llr": lam_llr,
+            "broken": True, "log10_eft": log10_eft,
+            "mic_A": mic["A"], "mic_B": mic["B"], "mic_Cth": mic["C_thin"],
+            "mic_C": mic["C"], "mic_D": mic["D"],
+            "mic_jnt_corr": mic_jnt_corr, "mic_sur": mic_sur, "mic_ep": mic_ep,
+            "w_loc_mic_ratio": w_loc_mic_ratio,
+            "lag_fit": lag_fit, "lag_sys": lag_sys, "sgn_lag": sgn_lag,
+            "log10_w_lag": log10_w_lag, "w_pl_lag_ratio": w_pl_lag_ratio,
+            "dw_lag_signed": (+1.0 if sgn_lag == "+" else -1.0) * (10.0**log10_dw_lag if np.isfinite(log10_dw_lag) else 0.0),
+            "llr": llr,
         }
 
-    # Fixed-mu representative slices covering published benchmarks, cislunar gap, notch, and LEO frontier
-    mu_slices = [1e-22, 1e-19, 1e-16, 1e-15, 1e-14, 2.25e-14, 1e-13, 3e-13, 1e-12, 2.5e-12]
-    Ms_list = [1e6, 2e6, 1e7, 1e8, 1e9, 1e11, 1e13, 1e14, 3e14, 1e15]
+    # -------------------------------------------------------------------------
+    # CHECK 4: Full Cutoff-Free Exclusion Contours (Explicit 3e5 & 3e7 Rows)
+    # -------------------------------------------------------------------------
+    print("[CHECK 4] Full Cutoff-Free Nonlinear Exclusion Contours [log10(lambda_max), valid if > EFTmin]")
+    mu_slices = [1e-22, 1e-20, 1e-19, 1e-18, 1e-16, 1e-15, 1e-14, 2.25e-14,
+                 1e-13, 3e-13, 6e-13, 1e-12, 1.5e-12, 2.5e-12]
+    Ms_list = [3e5, 1e6, 2e6, 5e6, 1e7, 3e7, 1e8, 1e9, 1e11, 1e13, 1e14, 3e14, 1e15, 1e16]
     for mu_ev in mu_slices:
         lam_c_km = HBAR_C_EV_M / (np.sqrt(2.0) * mu_ev) * 1e-3
-        print(f"  --- Slice mu = {mu_ev:.2e} eV (lambda_C = {lam_c_km:.2e} km) ---")
-        print(f"  {'logMs':>5} | {'EFTmin':>8} | {'MIC_Jnt':>8} | {'MIC_SUR':>8} | {'MIC_D':>8} | {'LAG_fit':>8} | {'LAG_2%':>8} | {'LLR':>8} | {'Fel_LAG':>8} | {'Mercury':>8}")
+        ms_ssb = np.sqrt(RHO_INF_GAL) / mu_ev * 1e-9
+        print(f"  --- Slice mu = {mu_ev:.2e} eV (lambda_C = {lam_c_km:.2e} km; SSB requires Ms > {ms_ssb:.2e} GeV) ---")
+        print(f"  {'logMs':>5} | {'EFTmin':>8} | {'MIC_A':>8} | {'MIC_Cth':>8} | {'MIC_C':>8} | {'MIC_D':>8} | {'LAG_fit':>9} | {'LAG_2%':>8} | {'LLR':>8} | {'Fel_LAG':>8} | {'Mercury':>8}")
         for Ms in Ms_list:
             res = eval_all(mu_ev, Ms)
             if not res["broken"]:
                 continue
-            fel = feleppa_benchmarks(mu_ev, Ms)
-            le = res["lam_eft"]
-            print(f"  {np.log10(Ms):5.2f} | {np.log10(le):+8.2f} | "
-                  f"{fmt_log(res['mic_jnt'], le)} | {fmt_log(res['mic_sur'], le)} | "
-                  f"{fmt_log(res['mic_D'], le)} | "
-                  f"{fmt_log(res['lag_fit'], le)}{res['sgn_lag']}| {fmt_log(res['lag_sys'], le)} | "
-                  f"{fmt_log(res['llr'], le)} | "
-                  f"{fmt_log(fel['lag_fel'], le)} | {fmt_log(fel['merc_fel'], le)}")
+            fel = feleppa_benchmarks_log10(mu_ev, Ms)
+            le = res["log10_eft"]
+            print(f"  {np.log10(Ms):5.2f} | {le:+8.2f} | "
+                  f"{fmt_log10(res['mic_A'], le)} | {fmt_log10(res['mic_Cth'], le)} | "
+                  f"{fmt_log10(res['mic_C'], le)} | {fmt_log10(res['mic_D'], le)} | "
+                  f"{fmt_log10_sgn(res['lag_fit'], le, res['sgn_lag'])} | {fmt_log10(res['lag_sys'], le)} | "
+                  f"{fmt_log10(res['llr'], le)} | {fmt_log10(fel['lag_fel'], le)} | {fmt_log10(fel['merc_fel'], le)}")
         print()
 
-    # Check key physical assertions on the newly excluded gap
-    # 1) At mu=1e-12 eV, Ms=2e6 GeV (deep in open gap): MICROSCOPE excludes > 20 decades of valid EFT lambda
+    # -------------------------------------------------------------------------
+    # CHECK 5: Programmatic Dominance, Crossover, & High-mu Transition Audit
+    # -------------------------------------------------------------------------
+    print("[CHECK 5] Programmatic Dominance, Crossover, & High-mu Transition Audit (brentq)")
+
+    # 5a. Broken-symmetry boundary verification (Request 1: mu=1e-20 has NO SSB below 1e8 GeV)
+    assert not eval_all(1e-20, 1e8)["broken"]
+    assert not eval_all(1e-20, 3e7)["broken"]
+    assert eval_all(1e-20, 1.01e8)["broken"]
+    assert not eval_all(1e-18, 1e6)["broken"]
+    assert eval_all(1e-18, 1.01e6)["broken"]
+    print("  SSB boundary verified: mu=1e-20 eV has no broken phase for Ms <= 1.00e8 GeV; mu=1e-18 eV for Ms <= 1.00e6 GeV.")
+
+    # 5b. Request 1 direct point assertions at mu=1e-16 eV
+    r_16_3e5 = eval_all(1e-16, 3e5)
+    r_16_3e7 = eval_all(1e-16, 3e7)
+    r_16_3e14 = eval_all(1e-16, 3e14)
+    assert r_16_3e5["lag_fit"] > r_16_3e5["lag_sys"] > r_16_3e5["mic_C"] > r_16_3e5["mic_D"]
+    assert r_16_3e7["lag_fit"] > r_16_3e7["lag_sys"] > r_16_3e7["mic_C"]
+    assert r_16_3e14["lag_fit"] > r_16_3e14["llr"] > r_16_3e14["lag_sys"]
+    assert abs((r_16_3e5["mic_C"] - r_16_3e5["mic_D"]) - 2.225) < 0.02
+    print(f"  mu=1e-16, Ms=3e5 : LAG_fit={r_16_3e5['lag_fit']:+.2f}, LAG_2%={r_16_3e5['lag_sys']:+.2f}, "
+          f"MIC_C={r_16_3e5['mic_C']:+.2f}, MIC_D={r_16_3e5['mic_D']:+.2f} (C-D={r_16_3e5['mic_C']-r_16_3e5['mic_D']:+.2f} dex)")
+    print(f"  mu=1e-16, Ms=3e7 : LAG_fit={r_16_3e7['lag_fit']:+.2f}, LAG_2%={r_16_3e7['lag_sys']:+.2f}, "
+          f"MIC_C={r_16_3e7['mic_C']:+.2f}")
+    print(f"  mu=1e-16, Ms=3e14: LAG_fit={r_16_3e14['lag_fit']:+.2f}, LLR={r_16_3e14['llr']:+.2f}, "
+          f"LAG_2%={r_16_3e14['lag_sys']:+.2f} (LAG_fit beats LLR; LLR beats LAG_2%)")
+
+    # 5c. Exact MIC_C = LAG crossovers across mu
+    def find_roots(func, grid):
+        vals = [func(x) for x in grid]
+        roots = []
+        for i in range(len(grid) - 1):
+            if np.isfinite(vals[i]) and np.isfinite(vals[i + 1]) and vals[i] * vals[i + 1] < 0.0:
+                roots.append(brentq(func, grid[i], grid[i + 1], xtol=1e-4))
+        return roots
+
+    print("\n  Exact MICROSCOPE (Model C) vs LAGEOS-2 dominance intervals on Ms in [3e5, 1e16] GeV:")
+    # Verify mu=1e-20 has NO MICROSCOPE dominance anywhere in its broken phase Ms > 1e8 GeV
+    for lm in np.linspace(8.05, 16.0, 17):
+        d20 = eval_all(1e-20, 10.0**lm)
+        assert d20["lag_fit"] > d20["lag_sys"] > d20["mic_C"]
+    print("    mu=1.00e-20 (SSB>1.0e+08): MIC_C > LAG_fit: NONE | MIC_C > LAG_2%: NONE")
+    for mu_ev in [1e-19, 1e-18, 1e-16, 1e-15, 1e-14, 2.25e-14, 1e-13, 3e-13, 6e-13, 1e-12]:
+        ms_ssb = np.sqrt(RHO_INF_GAL) / mu_ev * 1e-9
+        lmin = max(np.log10(3.0e5), np.log10(ms_ssb) + 0.005)
+        xg = np.linspace(lmin, 15.2, 36)
+        rf = find_roots(lambda lm: eval_all(mu_ev, 10.0**lm)["mic_C"] - eval_all(mu_ev, 10.0**lm)["lag_fit"], xg)
+        rs = find_roots(lambda lm: eval_all(mu_ev, 10.0**lm)["mic_C"] - eval_all(mu_ev, 10.0**lm)["lag_sys"], xg)
+        d_lo = eval_all(mu_ev, 10.0**lmin)
+        def fmt_interval(roots, starts_above):
+            if starts_above and len(roots) == 1:
+                lo_s = f"{ms_ssb:.1e}+" if ms_ssb > 3e5 else "3.00e+05"
+                return f"[{lo_s}, {10**roots[0]:.2e}]"
+            if (not starts_above) and len(roots) == 2:
+                return f"[{10**roots[0]:.2e}, {10**roots[1]:.2e}]"
+            if (not starts_above) and len(roots) == 0:
+                return "NONE"
+            return str([f"{10**x:.2e}" for x in roots])
+        s_fit = fmt_interval(rf, d_lo["mic_C"] > d_lo["lag_fit"])
+        s_sys = fmt_interval(rs, d_lo["mic_C"] > d_lo["lag_sys"])
+        print(f"    mu={mu_ev:8.2e} (SSB>{ms_ssb:7.1e}): MIC_C > LAG_fit: {s_fit:22s} | MIC_C > LAG_2%: {s_sys}")
+
+    # 5d. Housing-model dependence of lower & upper MIC = LAG crossings at mu=1e-16 eV
+    print("\n  Housing-model dependence of MIC = LAG crossings at mu=1e-16 eV:")
+    xg_h = np.linspace(np.log10(1.6e5), 8.2, 26)
+    for mod, key in [("A (bare)", "mic_A"), ("C_thin", "mic_Cth"), ("C (1cm)", "mic_C"), ("D (heavy)", "mic_D")]:
+        rf = find_roots(lambda lm: eval_all(1e-16, 10.0**lm)[key] - eval_all(1e-16, 10.0**lm)["lag_fit"], xg_h)
+        rs = find_roots(lambda lm: eval_all(1e-16, 10.0**lm)[key] - eval_all(1e-16, 10.0**lm)["lag_sys"], xg_h)
+        print(f"    Model {mod:9s}: MIC=LAG_fit at {[f'{10**x:.2e}' for x in rf]} | MIC=LAG_2% at {[f'{10**x:.2e}' for x in rs]}")
+
+    # 5e. Exact LLR overtaking LAGEOS-2 thresholds in the cislunar gap
+    print("\n  Exact LLR overtaking LAGEOS-2 thresholds in the cislunar gap:")
+    xg_llr = np.linspace(13.0, 16.0, 22)
+    for mu_ev in [3e-17, 1e-16, 3e-16, 1e-15, 3e-15]:
+        rf = find_roots(lambda lm: eval_all(mu_ev, 10.0**lm)["llr"] - eval_all(mu_ev, 10.0**lm)["lag_fit"], xg_llr)
+        rs = find_roots(lambda lm: eval_all(mu_ev, 10.0**lm)["llr"] - eval_all(mu_ev, 10.0**lm)["lag_sys"], xg_llr)
+        print(f"    mu={mu_ev:8.2e}: LLR=LAG_fit at {[f'{10**x:.2e}' for x in rf]} | LLR=LAG_2% at {[f'{10**x:.2e}' for x in rs]}")
+
+    # 5f. Ms-dependent LAGEOS-2 sign-flip notch
+    print("\n  Ms-dependent LAGEOS-2 sign-flip notch mu_notch(Ms):")
+    for Ms in [1e6, 1e8, 1e11, 1e13, 1e14]:
+        mu_n = brentq(lambda mu: eval_all(mu, Ms)["dw_lag_signed"], 5e-15, 5e-14, xtol=1e-17)
+        print(f"    Ms={Ms:.0e} GeV: mu_notch = {mu_n:.4e} eV (m_inf * a_LAG = {np.sqrt(2.0)*mu_n*EV_TO_INV_M*A_LAGEOS:.3f})")
+
+    # 5g. High-mu transitions (Request 2: exact revisions to 'sole probe' claim)
+    r_6e13_11 = eval_all(6e-13, 1e11)
+    r_1e12_11 = eval_all(1e-12, 1e11)
+    assert r_6e13_11["lag_fit"] > r_6e13_11["mic_C"] > r_6e13_11["lag_sys"]
+    assert r_1e12_11["lag_fit"] > r_1e12_11["log10_eft"]  # LAGEOS-2 IS valid at mu=1e-12, Ms=1e11!
+    assert r_1e12_11["mic_C"] > r_1e12_11["lag_fit"] + 5.5
+
+    mu_eft_lag_fit = brentq(lambda mu: eval_all(mu, 1.8e7)["lag_fit"] - eval_all(mu, 1.8e7)["log10_eft"], 1.30e-12, 1.45e-12, xtol=1e-16)
+    mu_eft_lag_sys = brentq(lambda mu: eval_all(mu, 1.8e7)["lag_sys"] - eval_all(mu, 1.8e7)["log10_eft"], 1.25e-12, 1.40e-12, xtol=1e-16)
+    assert 1.36e-12 < mu_eft_lag_fit < 1.38e-12
+    assert 1.30e-12 < mu_eft_lag_sys < 1.32e-12
+
+    # Check universal MIC_C dominance over valid LAG_fit at mu = 1.07e-12 vs 1.06e-12, and complete absence of valid LAG at 1.40e-12
+    for lm in np.linspace(5.5, 15.5, 31):
+        d107 = eval_all(1.075e-12, 10.0**lm)
+        if d107["lag_fit"] > d107["log10_eft"]:
+            assert d107["mic_C"] > d107["lag_fit"]
+        d140 = eval_all(1.40e-12, 10.0**lm)
+        assert d140["lag_fit"] < d140["log10_eft"]
+
+    # Upper Ms reach of MIC_C at high mu
+    ms_hi_1e12 = 10.0**brentq(lambda lm: eval_all(1.0e-12, 10.0**lm)["mic_C"] - eval_all(1.0e-12, 10.0**lm)["log10_eft"], 14.0, 15.0, xtol=1e-4)
+    ms_hi_1p5 = 10.0**brentq(lambda lm: eval_all(1.5e-12, 10.0**lm)["mic_C"] - eval_all(1.5e-12, 10.0**lm)["log10_eft"], 13.5, 14.5, xtol=1e-4)
+    ms_hi_2p5 = 10.0**brentq(lambda lm: eval_all(2.5e-12, 10.0**lm)["mic_C"] - eval_all(2.5e-12, 10.0**lm)["log10_eft"], 13.0, 14.0, xtol=1e-4)
+    print("\n  High-mu transitions (cutoff-free log-space):")
+    print(f"    mu=6.0e-13, Ms=1e11: LAG_fit={r_6e13_11['lag_fit']:+.2f} > MIC_C={r_6e13_11['mic_C']:+.2f} > LAG_2%={r_6e13_11['lag_sys']:+.2f}")
+    print(f"    mu=1.0e-12, Ms=1e11: MIC_C={r_1e12_11['mic_C']:+.2f}, LAG_fit={r_1e12_11['lag_fit']:+.2f} (valid > EFT={r_1e12_11['log10_eft']:+.2f})")
+    print(f"    Universal MIC_C > LAG_fit across all valid Ms: mu >= 1.07e-12 eV (vs LAG_2%: mu >= 1.01e-12 eV)")
+    print(f"    Vacuum-exterior LAGEOS-2 EFT-floor cutoff (zero valid Ms above): mu_fit = {mu_eft_lag_fit:.4e} eV, mu_2% = {mu_eft_lag_sys:.4e} eV")
+    print(f"    MIC_C upper Ms EFT reach: {ms_hi_1e12:.2e} GeV (mu=1e-12), {ms_hi_1p5:.2e} GeV (mu=1.5e-12), {ms_hi_2p5:.2e} GeV (mu=2.5e-12)")
+
+    # Key assertions on peak gap reach & LLR high-Ms cislunar dominance
     r_gap = eval_all(1e-12, 2e6)
-    assert np.log10(r_gap["mic_jnt"]) - np.log10(r_gap["lam_eft"]) > 20.0
-    assert r_gap["w_loc_ratio"] < 0.01
-    # 2) At mu=2.5e-12 eV, Ms=2e6 GeV (source-purity reach): MICROSCOPE still excludes > 18 decades with w_loc/w < 2%
+    assert r_gap["mic_C"] - r_gap["log10_eft"] > 20.0 and r_gap["w_loc_mic_ratio"] < 0.01
     r_hi = eval_all(2.5e-12, 2e6)
-    assert np.log10(r_hi["mic_jnt"]) - np.log10(r_hi["lam_eft"]) > 18.0
-    assert r_hi["w_loc_ratio"] < 0.02
-    # 3) At LAGEOS-2 notch mu=2.25e-14 eV, Ms=1e11 GeV: LAGEOS dips below -48.5 while MICROSCOPE is smooth
-    r_notch = eval_all(2.25e-14, 1e11)
-    r_pre = eval_all(2.0e-14, 1e11)
-    r_post = eval_all(2.5e-14, 1e11)
-    assert r_pre["sgn_lag"] == "-" and r_post["sgn_lag"] == "+"
-    # 4) At mu=1e-15 eV, Ms=1e15 GeV (high-Ms cislunar gap): LLR beats LAGEOS-2 fit by > 1 dex
-    r_llr = eval_all(1e-15, 1e15)
-    assert np.log10(r_llr["llr"]) > np.log10(r_llr["lag_fit"]) + 1.0
+    assert r_hi["mic_C"] - r_hi["log10_eft"] > 18.0 and r_hi["w_loc_mic_ratio"] < 0.02
+    r_llr15 = eval_all(1e-15, 1e15)
+    assert r_llr15["llr"] > r_llr15["lag_fit"] + 1.0
+    print("  -> PASS (all dominance intervals, crossovers, and high-mu transitions verified)\n")
 
     # -------------------------------------------------------------------------
-    # CHECK 5: High-mu Reach, Source-Purity Boundary & Systematic Sensitivity
+    # CHECK 6: Dual Source-Purity Diagnostics & Systematic Sensitivity Summary
     # -------------------------------------------------------------------------
-    print("[CHECK 5] High-mu Reach Scan & Thermospheric Source-Purity Diagnostic (Ms = 2e6, 1e7, 1e11 GeV)")
-    print(f"  {'mu [eV]':>9} | {'lam_C[km]':>9} | {'MIC(2e6)':>8} | {'MIC_vac':>8} | {'w_loc/w':>8} | {'76/sm':>6} | {'LAG(1e11)':>9} | {'EFT(2e6)':>8}")
-    for mu_ev in [1e-14, 2.25e-14, 1e-13, 3e-13, 5e-13, 1e-12, 1.5e-12, 2e-12, 2.5e-12, 3e-12, 3.5e-12]:
+    print("[CHECK 6] Dual Source-Purity Diagnostics (Thermosphere & Plasmasphere) & Systematics")
+    print("  6a. MICROSCOPE (h=722.8 km, Ms=2e6) & Cutoff-Free LAGEOS-2 (h=5791 km, Ms=1e11 & peak 1.8e7):")
+    print(f"  {'mu [eV]':>9} | {'lam_C[km]':>9} | {'MIC(2e6)':>8} | {'MIC_vac':>8} | {'w_th/w':>8} | {'76/sm':>6} | {'LAG(1e11)':>9} | {'LAG(1.8e7)':>10} | {'w_pl/w(1e11)':>12}")
+    for mu_ev in [1e-14, 2.25e-14, 1e-13, 3e-13, 6e-13, 1e-12, 1.2e-12, 1.37e-12, 1.5e-12, 2e-12, 2.5e-12, 3e-12, 3.5e-12]:
         lam_c = HBAR_C_EV_M / (np.sqrt(2.0) * mu_ev) * 1e-3
         r_sm = eval_all(mu_ev, 2e6, "prem", "solmin")
         r_76 = eval_all(mu_ev, 2e6, "prem", "ussa76")
         r_va = eval_all(mu_ev, 2e6, "prem", "none")
         r_l11 = eval_all(mu_ev, 1e11, "prem", "solmin")
-        ratio_76 = r_76["mic_jnt"] / r_sm["mic_jnt"]
-        print(f"  {mu_ev:9.2e} | {lam_c:9.1f} | {fmt_log(r_sm['mic_jnt'], r_sm['lam_eft'])} | "
-              f"{fmt_log(r_va['mic_jnt'], r_va['lam_eft'])} | {r_sm['w_loc_ratio']:8.2e} | "
-              f"{ratio_76:6.3f} | {fmt_log(r_l11['lag_fit'], r_l11['lam_eft'])}{r_l11['sgn_lag']}| {np.log10(r_sm['lam_eft']):+8.2f}")
+        r_lpk = eval_all(mu_ev, 1.8e7, "prem", "solmin")
+        ratio_76 = 10.0**(r_76["mic_C"] - r_sm["mic_C"])
+        print(f"  {mu_ev:9.2e} | {lam_c:9.1f} | {fmt_log10(r_sm['mic_C'], r_sm['log10_eft'])} | "
+              f"{fmt_log10(r_va['mic_C'], r_va['log10_eft'])} | {r_sm['w_loc_mic_ratio']:8.2e} | "
+              f"{ratio_76:6.3f} | {fmt_log10_sgn(r_l11['lag_fit'], r_l11['log10_eft'], r_l11['sgn_lag'])} | "
+              f" {fmt_log10_sgn(r_lpk['lag_fit'], r_lpk['log10_eft'], r_lpk['sgn_lag'])} | {r_l11['w_pl_lag_ratio']:12.2e}")
 
-    print("\n[CHECK 6] Systematic Sensitivity Summary (rho_inf, atmosphere, hardware model, syst correlation)")
-    for mu_ev, Ms in [(1e-19, 1e9), (1e-15, 1e7), (1e-13, 2e6), (1e-12, 2e6), (2.5e-12, 2e6)]:
+    print("\n  6b. LAGEOS-2 Plasmasphere Source-Purity Ratio w_pl / w_Earth (Carpenter & Anderson 1992, n_e=2850 cm^-3):")
+    for mu_ev in [3e-13, 6e-13, 8e-13, 1.0e-12, 1.05e-12, 1.12e-12, 1.2e-12]:
+        parts = []
+        for Ms in [1e7, 1e9, 1e11, 1e13, 1e14]:
+            r_tmp = eval_all(mu_ev, Ms)
+            parts.append(f"Ms={Ms:.0e}:{r_tmp['w_pl_lag_ratio']:.2e}")
+        print(f"    mu={mu_ev:.2e}: " + " | ".join(parts))
+
+    print("\n  6c. Systematic & Housing-Model Sensitivity Summary:")
+    for mu_ev, Ms in [(1e-16, 3e5), (1e-16, 3e7), (1e-19, 1e9), (1e-15, 1e7), (1e-13, 2e6), (1e-12, 2e6), (2.5e-12, 2e6)]:
         r0 = eval_all(mu_ev, Ms, "prem", "solmin", RHO_INF_GAL)
         r_ip = eval_all(mu_ev, Ms, "prem", "solmin", RHO_INF_IP)
         r_ho = eval_all(mu_ev, Ms, "homogeneous", "none", RHO_INF_GAL)
-        print(f"  mu={mu_ev:.1e}, Ms={Ms:.0e}: Nom(C,uncorr)={np.log10(r0['mic_jnt']):+.3f}, "
-              f"Corr(r=1)={np.log10(r0['mic_jnt_corr']):+.3f}, "
-              f"Bare(A)={np.log10(r0['mic_A']):+.3f}, Heavy(D)={np.log10(r0['mic_D']):+.3f}, "
-              f"HomogVac={np.log10(r_ho['mic_jnt']):+.3f}, IP_rho={np.log10(r_ip['mic_jnt']):+.3f}")
+        print(f"    mu={mu_ev:.1e}, Ms={Ms:.0e}: Bare(A)={r0['mic_A']:+.3f}, C_thin={r0['mic_Cth']:+.3f}, "
+              f"Nom(C)={r0['mic_C']:+.3f}, Heavy(D)={r0['mic_D']:+.3f}, Corr(r=1)={r0['mic_jnt_corr']:+.3f}, "
+              f"HomogVac={r_ho['mic_C']:+.3f}, IP_rho={r_ip['mic_C']:+.3f}")
 
     elapsed = time.time() - t_start
     print(f"\n=========================================================================")

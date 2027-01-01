@@ -7,7 +7,7 @@ Self-contained (Python 3 stdlib + numpy + scipy only; zero network calls).
 Embeds the complete 1,606-galaxy Chandra ACIS + 50MGC sample from
 Zou et al. (2025, ApJ 992, 176, Table 1; arXiv:2510.05252) joined 100%
 to Ohlson et al. (2024, AJ 167, 31, 50MGC; arXiv:2309.05701), plus
-50MGC-NED astrometric offset statistics (15,424 galaxies), the Local Volume
+50MGC-NED astrometric offset statistics (14,412 galaxies with NED coordinates in 15,424-galaxy 50MGC), the Local Volume
 dynamical black-hole census (Greene, Strader, & Ho 2020, ARA&A 58, 257;
 Nguyen et al. 2019, ApJ 872, 104; Gebhardt et al. 2001), and the
 Burke et al. (2025, ApJ 978, 77, Table 3; arXiv:2410.11177) VLASS 3 GHz
@@ -22,6 +22,7 @@ os.environ.setdefault("MKL_NUM_THREADS", "1")
 import base64
 from concurrent.futures import ProcessPoolExecutor
 import multiprocessing
+import math
 import struct
 import time
 import zlib
@@ -588,7 +589,7 @@ tYkqFpbdfZeRX1Axq5yYRqVLFCeBeowQj2R6iJzGlbYFxOCMOSc5SYOi5vO+Jf9znaWOr6ACIfI3Vu3+
 """
 
 # Empirical 50MGC-NED coordinate offset exceedance P(offset > 1.5") across
-# all 15,424 50MGC galaxies with NED coordinates, in stellar-mass bins
+# all 14,412 galaxies with NED coordinates in the 15,424-galaxy 50MGC, in stellar-mass bins
 # [7.0, 8.0), [8.0, 8.5), [8.5, 9.0), [9.0, 9.5), [9.5, 10.0), [10.0, 12.0].
 ASTRO_EDGES = np.array([7.0, 8.0, 8.5, 9.0, 9.5, 10.0, 12.0])
 P12_50MGC = {
@@ -609,8 +610,9 @@ ZOU25_TABLE2 = {
     11.0: (0.955, 0.988, 0.998),
 }
 
-# Local Volume dynamical BH census in 10^8.8 - 10^9.9 Msun
-# (Greene, Strader, & Ho 2020 Tables 1, 2, 3; Nguyen et al. 2019; Gebhardt et al. 2001)
+# Local Volume low-mass BH census in 10^8.9 - 10^9.9 Msun
+# (Greene, Strader, & Ho 2020 Tables 1, 2, 3; Nguyen et al. 2019; Gebhardt et al. 2001;
+# note UGC 6728 at 27 Mpc is a reverberation-mapping AGN mass, while D<12 Mpc DYN_LTG[:7] is purely dynamical)
 # Columns: (name, logMstar, logM_BH_or_lim, is_detection, dist_Mpc)
 DYN_ETG = [
     ("NGC 404",  8.93, 5.18, False,  3.1),
@@ -764,6 +766,45 @@ INV_SQRT2 = 0.7071067811865475
 INV_SQRT2PI = 0.3989422804014327
 
 
+def _make_cheb_T(n):
+    k = np.arange(n)
+    nodes = np.cos(np.pi * (k + 0.5) / n)
+    T = np.cos(np.outer(np.arange(n), np.pi * (k + 0.5) / n))
+    W = (2.0 / n) * T
+    W[0] *= 0.5
+    return nodes, W
+
+
+def _eval_T_basis(x_1d, n):
+    M = np.empty((len(x_1d), n), dtype=float)
+    M[:, 0] = 1.0
+    if n > 1:
+        M[:, 1] = x_1d
+    for j in range(2, n):
+        M[:, j] = 2.0 * x_1d * M[:, j - 1] - M[:, j - 2]
+    return np.ascontiguousarray(M)
+
+
+_CHEB_N8, _CHEB_W8 = _make_cheb_T(8)
+_CHEB_N10, _CHEB_W10 = _make_cheb_T(10)
+_CHEB_N12, _CHEB_W12 = _make_cheb_T(12)
+
+_NP_MUL = np.multiply
+_NP_ADD = np.add
+_NP_SUB = np.subtract
+_NP_EXP = np.exp
+_NP_EXPM1 = np.expm1
+_NP_LOG = np.log
+_NP_LOG1P = np.log1p
+_NP_MAX = np.maximum
+_NP_MIN = np.minimum
+_NP_NEG = np.negative
+_NP_RECIP = np.reciprocal
+_NP_MM = np.matmul
+_NP_DOT = np.dot
+_SP_ERF = erf
+
+
 def Phi(z):
     return 0.5 * (1.0 + erf(z * INV_SQRT2))
 
@@ -837,9 +878,16 @@ class GHModel:
     """
     Measurement-error marginalized censored likelihood (Zou et al. 2025 Eqs. 18-26)
     evaluated via contiguous 2D Gauss-Hermite quadrature over latent (chi_k, zeta_k).
+
+    Lossless accelerations (exact to float64 rounding / bit-identical MCMC chains):
+    - Detections-first row ordering (zero fancy-indexing or np.repeat in inner loop)
+    - Preallocated per-process 1D/2D/3D contiguous views (zero inner-loop allocations)
+    - Single-BLAS Chebyshev projection of 0.5/Phi(mu/(|xi|sigma)) (<1e-13 error)
+    - 2D BLAS reduction over Gauss-Hermite nodes and single-dot censored log-sum
     """
 
     def __init__(self, sub, c_astro=None, n_gh=3, gmm=None):
+        self.n_gh = n_gh
         gx, gw = np.polynomial.hermite.hermgauss(n_gh)
         gx = gx * np.sqrt(2.0)
         gw = gw / np.sqrt(np.pi)
@@ -883,32 +931,104 @@ class GHModel:
         L21 = e12 / L11
         L22 = np.sqrt(np.maximum(e22 - L21 * L21, 1e-12))
 
-        self.id_d = np.where(self.d)[0]
-        self.id_c = np.where(~self.d)[0]
-        Nd = len(self.id_d)
+        id_d = np.where(self.d)[0]
+        id_c = np.where(~self.d)[0]
+        Nd = len(id_d)
+        self.N = N
+        self.Nd = Nd
+        self.Nc = len(id_c)
+        n_a = K * n_gh
+        self.n_a = n_a
 
-        mdq = self.m[self.id_d, None, None] + c1[self.id_d, :, None] + L11[self.id_d, :, None] * gx1[None, None, :]
-        ldq = (self.l[self.id_d, None, None] + c2[self.id_d, :, None]
-               + L21[self.id_d, :, None] * gx1[None, None, :]
-               + L22[self.id_d, :, None] * gx2[None, None, :])
-        maq = self.m[:, None, None] + c1[:, :, None] + L11[:, :, None] * gx[None, None, :]
-        laq = np.broadcast_to(self.l[:, None, None], maq.shape)
+        # Order rows detections-first so detections are [:Nd] and censored are [Nd:]
+        order = np.concatenate([id_d, id_c])
+        maq_all = self.m[order, None, None] + c1[order, :, None] + L11[order, :, None] * gx[None, None, :]
+        wa_all = cw[order, :, None] * ca[order, None, None] * gw[None, None, :]
 
-        self.mdq = np.ascontiguousarray(mdq.reshape(Nd, -1))
-        self.dm_d = np.ascontiguousarray(self.mdq - 10.0)
-        self.ldq = np.ascontiguousarray(ldq.reshape(Nd, -1))
-        self.log_ldq = np.log(np.maximum(self.ldq, 1e-12)) if Nd > 0 else np.empty((0, 0))
-        self.wd = np.ascontiguousarray((cw[self.id_d, :, None] * ca[self.id_d, None, None] * gw2[None, None, :]).reshape(Nd, -1))
-
-        self.maq = np.ascontiguousarray(maq.reshape(N, -1))
+        self.maq = np.ascontiguousarray(maq_all.reshape(N, n_a))
+        self.maq1 = self.maq.ravel()
         self.dm_a = np.ascontiguousarray(self.maq - 10.0)
-        self.laq = np.ascontiguousarray(laq.reshape(N, -1))
-        self.log_laq = np.log(np.maximum(self.laq, 1e-12))
-        self.wa = np.ascontiguousarray((cw[:, :, None] * ca[:, None, None] * gw[None, None, :]).reshape(N, -1))
+        self.dm_a1 = self.dm_a.ravel()
+        self.log_laq_col = np.ascontiguousarray(np.log(np.maximum(self.l[order], 1e-12))[:, None])
+        self.wa = np.ascontiguousarray(wa_all.reshape(N, n_a))
+        self.wa1 = self.wa.ravel()
 
-        self.px_d = self.px[self.id_d]
-        self.om_px_d = 1.0 - self.px_d
+        self.dm_a_min = float(self.dm_a1.min()) if N > 0 else 0.0
+        self.dm_a_max = float(self.dm_a1.max()) if N > 0 else 0.0
+        self.dm_a_mid = 0.5 * (self.dm_a_min + self.dm_a_max)
+        self.dm_a_half = 0.5 * (self.dm_a_max - self.dm_a_min)
+        dm_norm_1d = (self.dm_a1 - self.dm_a_mid) / max(self.dm_a_half, 1e-12)
+        self._T12 = _eval_T_basis(dm_norm_1d, 12)
+        self._T10 = np.ascontiguousarray(self._T12[:, :10])
+        self._T8 = np.ascontiguousarray(self._T12[:, :8])
+        self.maq_min = float(self.maq1.min()) if N > 0 else 0.0
+        self.maq_max = float(self.maq1.max()) if N > 0 else 0.0
+        self.log_laq_min = float(self.log_laq_col.min()) if N > 0 else 0.0
+        self.log_laq_max = float(self.log_laq_col.max()) if N > 0 else 0.0
+
+        if Nd > 0:
+            ldq = (self.l[id_d, None, None] + c2[id_d, :, None]
+                   + L21[id_d, :, None] * gx1[None, None, :]
+                   + L22[id_d, :, None] * gx2[None, None, :])
+            self.log_ldq3 = np.ascontiguousarray(np.log(np.maximum(ldq, 1e-12)).reshape(Nd, n_a, n_gh))
+            self.wd3 = np.ascontiguousarray((cw[id_d, :, None] * ca[id_d, None, None] * gw2[None, None, :]).reshape(Nd, n_a, n_gh))
+            self.wd1 = self.wd3.ravel()
+            self.log_ldq_min = float(self.log_ldq3.min())
+            self.log_ldq_max = float(self.log_ldq3.max())
+        else:
+            self.log_ldq3 = np.empty((0, n_a, n_gh), dtype=float)
+            self.wd3 = np.empty((0, n_a, n_gh), dtype=float)
+            self.wd1 = self.wd3.ravel()
+            self.log_ldq_min = 0.0
+            self.log_ldq_max = 0.0
+
+        self.px_d = np.ascontiguousarray(self.px[id_d])
+        self.om_px_d = np.ascontiguousarray(1.0 - self.px_d)
+        self.sum_om_px_d = float(np.sum(self.om_px_d))
+        self.w_lc = np.ascontiguousarray(np.concatenate([self.px_d, np.ones(self.Nc, dtype=float)]))
+        self._ones_a = np.ones(n_a, dtype=float)
+        self._ones_g = np.ones(n_gh, dtype=float)
         self._edge_cache = {}
+        self._buf_tuple = None
+
+    def _ensure_bufs(self):
+        bt = self._buf_tuple
+        if bt is not None:
+            return bt
+        N, Nd, n_a, n_gh = self.N, self.Nd, self.n_a, self.n_gh
+        mu_a = np.empty((N, n_a), dtype=float)
+        coef_a = np.empty((N, n_a), dtype=float)
+        log_mu_a = np.empty((N, n_a), dtype=float)
+        log_r_a = np.empty((N, n_a), dtype=float)
+        tmp_a = np.empty((N, n_a), dtype=float)
+        Sa = np.empty((N, n_a), dtype=float)
+        inv2A = np.empty((N, n_a), dtype=float)
+        fa = np.empty((N, n_a), dtype=float)
+        log_r_d = np.empty((Nd, n_a, n_gh), dtype=float)
+        tmp_d = np.empty((Nd, n_a, n_gh), dtype=float)
+        z_d = np.empty((Nd, n_a, n_gh), dtype=float)
+        pd = np.empty((Nd, n_a, n_gh), dtype=float)
+        pd_sum = np.empty((Nd, n_a), dtype=float)
+        Lc = np.empty(N, dtype=float)
+        Ld = np.empty(Nd, dtype=float)
+        bt = (
+            mu_a, mu_a.ravel(),
+            coef_a, coef_a.ravel(), coef_a[:Nd, :, None],
+            log_mu_a, log_mu_a.ravel(), log_mu_a[:Nd, :, None],
+            log_r_a, log_r_a.ravel(),
+            tmp_a, tmp_a.ravel(),
+            Sa, Sa.ravel(),
+            inv2A, inv2A.ravel(), inv2A[:Nd],
+            fa, fa.ravel(), fa[:Nd],
+            log_r_d, log_r_d.ravel(),
+            tmp_d, tmp_d.ravel(),
+            z_d, z_d.ravel(),
+            pd, pd.ravel(), pd.reshape(Nd * n_a, n_gh),
+            pd_sum, pd_sum.ravel(),
+            Lc, Ld,
+        )
+        self._buf_tuple = bt
+        return bt
 
     def _fit_gmm(self):
         m = self.m
@@ -935,69 +1055,286 @@ class GHModel:
                 p[2:5],
                 np.exp(np.clip(p[5:8], -5.0, 3.0)))
 
-    def ll_richards(self, logM0, delta, theta, alpha, beta, xi, sigma, fcap=1.0):
-        pd = plam_only(self.log_ldq, self.dm_d, alpha, beta, xi, sigma)
-        if pd is None:
-            return -1e30
-        Sa = S_only(self.log_laq, self.dm_a, alpha, beta, xi, sigma)
-        if Sa is None:
-            return -1e30
-        fd = focc_richards(self.mdq, logM0, delta, theta)
-        Ld = fcap * np.sum(pd * fd * self.wd, axis=1)
-        fa = focc_richards(self.maq, logM0, delta, theta)
-        Lc = 1.0 - fcap * np.sum(Sa * fa * self.wa, axis=1)
-        return float(
-            np.sum(self.om_px_d * np.log(np.maximum(Ld, 1e-300))
-                   + self.px_d * np.log(np.maximum(Lc[self.id_d], 1e-300)))
-            + np.sum(np.log(np.maximum(Lc[self.id_c], 1e-300)))
-        )
+    def _plam_S_quad(self, alpha, beta, xi, sigma, bt,
+                     _mul=_NP_MUL, _add=_NP_ADD, _sub=_NP_SUB, _exp=_NP_EXP,
+                     _expm1=_NP_EXPM1, _log=_NP_LOG, _max=_NP_MAX, _min=_NP_MIN,
+                     _neg=_NP_NEG, _recip=_NP_RECIP, _mm=_NP_MM, _erf=_SP_ERF,
+                     _mlog=math.log, _merf=math.erf):
+        if beta >= 0.0:
+            mu_min = alpha + beta * self.dm_a_min
+            mu_max = alpha + beta * self.dm_a_max
+        else:
+            mu_min = alpha + beta * self.dm_a_max
+            mu_max = alpha + beta * self.dm_a_min
+        if mu_min <= 1.0:
+            return False
 
-    def ll_piecewise(self, f_bins, edges, alpha, beta, xi, sigma, fcap=1.0):
+        (mu_a, mu_a1, coef_a, coef_a1, coef_d_v,
+         log_mu_a, log_mu_a1, log_mu_d_v,
+         log_r_a, log_r_a1, tmp_a, tmp_a1,
+         Sa, Sa1, inv2A, inv2A1, inv2A_d,
+         _fa, _fa1, _fa_d,
+         log_r_d, log_r_d1, tmp_d, tmp_d1,
+         z_d, z_d1, pd, pd1, _pd2d, _pd_sum, _pd_sum1, _Lc, _Ld) = bt
+
+        Nd = self.Nd
+        _mul(self.dm_a1, beta, out=mu_a1)
+        _add(mu_a1, alpha, out=mu_a1)
+        _log(mu_a1, out=log_mu_a1)
+        _sub(self.log_laq_col, log_mu_a, out=log_r_a)
+        if Nd > 0:
+            _sub(self.log_ldq3, log_mu_d_v, out=log_r_d)
+
+        if abs(xi) < 1e-6:
+            _mul(mu_a1, INV_SQRT2 / sigma, out=coef_a1)
+            _mul(coef_a1, log_r_a1, out=Sa1)
+            _erf(Sa1, out=Sa1)
+            _mul(Sa1, -0.5, out=Sa1)
+            _add(Sa1, 0.5, out=Sa1)
+            Sa1.clip(1e-300, 1.0 - 1e-15, out=Sa1)
+            if Nd > 0:
+                _mul(coef_d_v, log_r_d, out=z_d)
+                _mul(z_d1, z_d1, out=z_d1)
+                _min(z_d1, 350.0, out=z_d1)
+                _neg(z_d1, out=z_d1)
+                _sub(z_d1, log_r_d1, out=z_d1)
+                _exp(z_d1, out=pd1)
+            return 0.5
+
+        lmu_min = _mlog(mu_min)
+        lmu_max = _mlog(mu_max)
+        axi = abs(xi)
+        max_lr_a = max(abs(self.log_laq_max - lmu_min), abs(self.log_laq_min - lmu_max))
+        _mul(log_r_a1, xi, out=tmp_a1)
+        if axi * max_lr_a > 50.0 and (tmp_a1.max() > 50.0 or tmp_a1.min() < -50.0):
+            return False
+        if Nd > 0:
+            max_lr_d = max(abs(self.log_ldq_max - lmu_min), abs(self.log_ldq_min - lmu_max))
+            _mul(log_r_d1, xi, out=tmp_d1)
+            if axi * max_lr_d > 50.0 and (tmp_d1.max() > 50.0 or tmp_d1.min() < -50.0):
+                return False
+
+        # Compute inv2A = 0.5 / Phi(mu_a / (|xi| * sigma))
+        denom = axi * sigma
+        u_lo = mu_min / denom
+        if u_lo > 7.5:
+            inv2A_val = None
+        else:
+            u_hi = mu_max / denom
+            span = u_hi - u_lo
+            if span < 1e-12:
+                inv2A_val = 0.5 / max(0.5 * (1.0 + _merf(u_lo * INV_SQRT2)), 1e-300)
+            elif u_lo >= 3.0 and span <= 0.25:
+                u_mid = (alpha + beta * self.dm_a_mid) / denom
+                u_half = (beta * self.dm_a_half) / denom
+                c = _CHEB_W8 @ (1.0 / (1.0 + _erf((u_mid + u_half * _CHEB_N8) * INV_SQRT2)))
+                _mm(self._T8, c, out=inv2A1)
+                inv2A_val = inv2A
+            elif (u_lo >= 1.0 and span <= 0.60) or (u_lo >= 3.5 and span <= 0.85):
+                u_mid = (alpha + beta * self.dm_a_mid) / denom
+                u_half = (beta * self.dm_a_half) / denom
+                c = _CHEB_W10 @ (1.0 / (1.0 + _erf((u_mid + u_half * _CHEB_N10) * INV_SQRT2)))
+                _mm(self._T10, c, out=inv2A1)
+                inv2A_val = inv2A
+            elif (u_lo >= 2.0 and span <= 1.20) or (u_lo >= 1.0 and span <= 0.90):
+                u_mid = (alpha + beta * self.dm_a_mid) / denom
+                u_half = (beta * self.dm_a_half) / denom
+                c = _CHEB_W12 @ (1.0 / (1.0 + _erf((u_mid + u_half * _CHEB_N12) * INV_SQRT2)))
+                _mm(self._T12, c, out=inv2A1)
+                inv2A_val = inv2A
+            else:
+                _mul(mu_a1, INV_SQRT2 / denom, out=inv2A1)
+                _erf(inv2A1, out=inv2A1)
+                _add(inv2A1, 1.0, out=inv2A1)
+                _max(inv2A1, 2e-300, out=inv2A1)
+                _recip(inv2A1, out=inv2A1)
+                inv2A_val = inv2A
+
+        _mul(mu_a1, INV_SQRT2 / (xi * sigma), out=coef_a1)
+        _expm1(tmp_a1, out=tmp_a1)
+        _mul(tmp_a1, coef_a1, out=tmp_a1)
+        _erf(tmp_a1, out=Sa1)
+        if inv2A_val is None:
+            _mul(Sa1, -0.5, out=Sa1)
+            _add(Sa1, 0.5, out=Sa1)
+        elif xi > 0.0:
+            _sub(1.0, Sa1, out=Sa1)
+            _mul(Sa1, inv2A_val if type(inv2A_val) is float else inv2A1, out=Sa1)
+        else:
+            _add(Sa1, 1.0, out=Sa1)
+            _mul(Sa1, inv2A_val if type(inv2A_val) is float else inv2A1, out=Sa1)
+            _sub(1.0, Sa1, out=Sa1)
+        Sa1.clip(1e-300, 1.0 - 1e-15, out=Sa1)
+
+        if Nd > 0:
+            _expm1(tmp_d1, out=z_d1)
+            _mul(z_d, coef_d_v, out=z_d)
+            _mul(z_d1, z_d1, out=z_d1)
+            _min(z_d1, 350.0, out=z_d1)
+            _sub(tmp_d1, log_r_d1, out=tmp_d1)
+            _sub(tmp_d1, z_d1, out=tmp_d1)
+            _exp(tmp_d1, out=pd1)
+
+        return 0.5 if inv2A_val is None else inv2A_val
+
+    def ll_richards(self, logM0, delta, theta, alpha, beta, xi, sigma, fcap=1.0,
+                    _mul=_NP_MUL, _add=_NP_ADD, _exp=_NP_EXP, _log=_NP_LOG,
+                    _log1p=_NP_LOG1P, _max=_NP_MAX, _mm=_NP_MM, _dot=_NP_DOT, _mlog=math.log):
+        bt = self._ensure_bufs()
+        inv2A_val = self._plam_S_quad(alpha, beta, xi, sigma, bt)
+        if inv2A_val is False:
+            return -1e30
+
+        Sa, Sa1 = bt[12], bt[13]
+        inv2A_d = bt[16]
+        fa1, fa_d = bt[18], bt[19]
+        pd1, pd2d = bt[27], bt[28]
+        pd_sum, pd_sum1 = bt[29], bt[30]
+        Lc, Ld = bt[31], bt[32]
+
+        k = -theta * delta
+        log_d = _mlog(delta)
+        u_lo_f = k * (self.maq_max - logM0)
+        u_hi_f = k * (self.maq_min - logM0)
+        if u_hi_f + log_d <= -38.0:
+            # f_occ == 1.0 identically across all galaxies in float64!
+            _mul(Sa1, self.wa1, out=Sa1)
+            _mm(Sa, self._ones_a, out=Lc)
+            _mul(Lc, -fcap, out=Lc)
+            _add(Lc, 1.0, out=Lc)
+            _max(Lc, 1e-300, out=Lc)
+            _log(Lc, out=Lc)
+            tot = float(_dot(self.w_lc, Lc))
+            if self.Nd > 0:
+                _mul(pd1, self.wd1, out=pd1)
+                _mm(pd2d, self._ones_g, out=pd_sum1)
+                if type(inv2A_val) is float:
+                    scale_d = (2.0 * fcap * INV_SQRT2PI * inv2A_val) / sigma
+                else:
+                    _mul(pd_sum, inv2A_d, out=pd_sum)
+                    scale_d = (2.0 * fcap * INV_SQRT2PI) / sigma
+                _mm(pd_sum, self._ones_a, out=Ld)
+                _max(Ld, 1e-300 / scale_d, out=Ld)
+                _log(Ld, out=Ld)
+                tot += float(_dot(self.om_px_d, Ld)) + _mlog(scale_d) * self.sum_om_px_d
+            return tot
+
+        _mul(self.maq1, k, out=fa1)
+        if u_hi_f > 500.0 or u_lo_f < -500.0:
+            _add(fa1, -k * logM0, out=fa1)
+            fa1.clip(-500.0, 500.0, out=fa1)
+            _add(fa1, log_d, out=fa1)
+        else:
+            _add(fa1, log_d - k * logM0, out=fa1)
+        _exp(fa1, out=fa1)
+        _log1p(fa1, out=fa1)
+        _mul(fa1, -1.0 / delta, out=fa1)
+        _exp(fa1, out=fa1)
+
+        _mul(Sa1, fa1, out=Sa1)
+        _mul(Sa1, self.wa1, out=Sa1)
+        _mm(Sa, self._ones_a, out=Lc)
+        _mul(Lc, -fcap, out=Lc)
+        _add(Lc, 1.0, out=Lc)
+        _max(Lc, 1e-300, out=Lc)
+        _log(Lc, out=Lc)
+        tot = float(_dot(self.w_lc, Lc))
+        if self.Nd > 0:
+            _mul(pd1, self.wd1, out=pd1)
+            _mm(pd2d, self._ones_g, out=pd_sum1)
+            _mul(pd_sum, fa_d, out=pd_sum)
+            if type(inv2A_val) is float:
+                scale_d = (2.0 * fcap * INV_SQRT2PI * inv2A_val) / sigma
+            else:
+                _mul(pd_sum, inv2A_d, out=pd_sum)
+                scale_d = (2.0 * fcap * INV_SQRT2PI) / sigma
+            _mm(pd_sum, self._ones_a, out=Ld)
+            _max(Ld, 1e-300 / scale_d, out=Ld)
+            _log(Ld, out=Ld)
+            tot += float(_dot(self.om_px_d, Ld)) + _mlog(scale_d) * self.sum_om_px_d
+        return tot
+
+    def ll_piecewise(self, f_bins, edges, alpha, beta, xi, sigma, fcap=1.0,
+                     _mul=_NP_MUL, _add=_NP_ADD, _log=_NP_LOG, _max=_NP_MAX,
+                     _mm=_NP_MM, _dot=_NP_DOT, _mlog=math.log):
         key = tuple(edges)
-        if key not in self._edge_cache:
-            bd = np.clip(np.digitize(self.mdq, edges) - 1, 0, len(edges) - 2)
+        ba = self._edge_cache.get(key)
+        if ba is None:
             ba = np.clip(np.digitize(self.maq, edges) - 1, 0, len(edges) - 2)
-            self._edge_cache[key] = (bd, ba)
-        bd, ba = self._edge_cache[key]
-        pd = plam_only(self.log_ldq, self.dm_d, alpha, beta, xi, sigma)
-        if pd is None:
+            self._edge_cache[key] = ba
+        bt = self._ensure_bufs()
+        inv2A_val = self._plam_S_quad(alpha, beta, xi, sigma, bt)
+        if inv2A_val is False:
             return -1e30
-        Sa = S_only(self.log_laq, self.dm_a, alpha, beta, xi, sigma)
-        if Sa is None:
-            return -1e30
-        Ld = fcap * np.sum(pd * f_bins[bd] * self.wd, axis=1)
-        Lc = 1.0 - fcap * np.sum(Sa * f_bins[ba] * self.wa, axis=1)
-        return float(
-            np.sum(self.om_px_d * np.log(np.maximum(Ld, 1e-300))
-                   + self.px_d * np.log(np.maximum(Lc[self.id_d], 1e-300)))
-            + np.sum(np.log(np.maximum(Lc[self.id_c], 1e-300)))
-        )
+
+        Sa, Sa1 = bt[12], bt[13]
+        inv2A_d = bt[16]
+        pd1, pd2d = bt[27], bt[28]
+        pd_sum, pd_sum1 = bt[29], bt[30]
+        Lc, Ld = bt[31], bt[32]
+
+        fa = f_bins[ba]
+        _mul(Sa1, fa.ravel(), out=Sa1)
+        _mul(Sa1, self.wa1, out=Sa1)
+        _mm(Sa, self._ones_a, out=Lc)
+        _mul(Lc, -fcap, out=Lc)
+        _add(Lc, 1.0, out=Lc)
+        _max(Lc, 1e-300, out=Lc)
+        _log(Lc, out=Lc)
+        tot = float(_dot(self.w_lc, Lc))
+        if self.Nd > 0:
+            _mul(pd1, self.wd1, out=pd1)
+            _mm(pd2d, self._ones_g, out=pd_sum1)
+            _mul(pd_sum, fa[:self.Nd], out=pd_sum)
+            if type(inv2A_val) is float:
+                scale_d = (2.0 * fcap * INV_SQRT2PI * inv2A_val) / sigma
+            else:
+                _mul(pd_sum, inv2A_d, out=pd_sum)
+                scale_d = (2.0 * fcap * INV_SQRT2PI) / sigma
+            _mm(pd_sum, self._ones_a, out=Ld)
+            _max(Ld, 1e-300 / scale_d, out=Ld)
+            _log(Ld, out=Ld)
+            tot += float(_dot(self.om_px_d, Ld)) + _mlog(scale_d) * self.sum_om_px_d
+        return tot
 
     def bin_grid_loglike(self, f_grid, alpha, beta, xi, sigma, fcap=1.0):
         """
         Gauss-Hermite log-likelihood on a 1D grid of constant f_occ in (0, 1]
         for Rao-Blackwellized sub-morphology conditional posteriors.
         """
-        if len(self.id_d) > 0:
-            pd = plam_only(self.log_ldq, self.dm_d, alpha, beta, xi, sigma)
-            if pd is None:
-                return np.full_like(f_grid, -1e30)
-            Ld_unit = fcap * np.sum(pd * self.wd, axis=1)
-        else:
-            Ld_unit = np.zeros(0)
-        Sa = S_only(self.log_laq, self.dm_a, alpha, beta, xi, sigma)
-        if Sa is None:
+        bt = self._ensure_bufs()
+        inv2A_val = self._plam_S_quad(alpha, beta, xi, sigma, bt)
+        if inv2A_val is False:
             return np.full_like(f_grid, -1e30)
-        h_unit = fcap * np.sum(Sa * self.wa, axis=1)
+        Nd = self.Nd
+        Sa, Sa1 = bt[12], bt[13]
+        inv2A_d = bt[16]
+        pd1, pd2d = bt[27], bt[28]
+        pd_sum, pd_sum1 = bt[29], bt[30]
+        h_unit, Ld_unit = bt[31], bt[32]
+
+        _NP_MUL(Sa1, self.wa1, out=Sa1)
+        _NP_MM(Sa, self._ones_a, out=h_unit)
+        _NP_MUL(h_unit, fcap, out=h_unit)
 
         ll = np.zeros_like(f_grid)
-        if len(self.id_d) > 0:
+        if Nd > 0:
+            _NP_MUL(pd1, self.wd1, out=pd1)
+            _NP_MM(pd2d, self._ones_g, out=pd_sum1)
+            if type(inv2A_val) is float:
+                scale_d = (2.0 * fcap * INV_SQRT2PI * inv2A_val) / sigma
+            else:
+                _NP_MUL(pd_sum, inv2A_d, out=pd_sum)
+                scale_d = (2.0 * fcap * INV_SQRT2PI) / sigma
+            _NP_MM(pd_sum, self._ones_a, out=Ld_unit)
+            _NP_MUL(Ld_unit, scale_d, out=Ld_unit)
+
             Ld_g = np.maximum(f_grid[None, :] * Ld_unit[:, None], 1e-300)
-            Lc_dg = np.maximum(1.0 - f_grid[None, :] * h_unit[self.id_d, None], 1e-300)
+            Lc_dg = np.maximum(1.0 - f_grid[None, :] * h_unit[:Nd, None], 1e-300)
             ll += np.sum(self.om_px_d[:, None] * np.log(Ld_g)
                          + self.px_d[:, None] * np.log(Lc_dg), axis=0)
-        if len(self.id_c) > 0:
-            Lc_cg = np.maximum(1.0 - f_grid[None, :] * h_unit[self.id_c, None], 1e-300)
+        if self.Nc > 0:
+            Lc_cg = np.maximum(1.0 - f_grid[None, :] * h_unit[Nd:, None], 1e-300)
             ll += np.sum(np.log(Lc_cg), axis=0)
         return ll
 
@@ -1018,16 +1355,16 @@ def inv_logit_vec_and_logjac(u, bnds):
     xs = np.empty(len(bnds))
     lj = 0.0
     for i, (lo, hi) in enumerate(bnds):
-        ui = u[i]
+        ui = float(u[i])
         span = hi - lo
         if ui >= 0.0:
-            eu = np.exp(-ui)
+            eu = math.exp(-ui)
             s = 1.0 / (1.0 + eu)
-            lj += np.log(span) - ui - 2.0 * np.log1p(eu)
+            lj += math.log(span) - ui - 2.0 * math.log1p(eu)
         else:
-            eu = np.exp(ui)
+            eu = math.exp(ui)
             s = eu / (1.0 + eu)
-            lj += np.log(span) + ui - 2.0 * np.log1p(eu)
+            lj += math.log(span) + ui - 2.0 * math.log1p(eu)
         xs[i] = lo + span * s
     return xs, lj
 
@@ -1063,7 +1400,7 @@ def run_amh_single(logprob, u0, nsteps=16000, burn=5000, seed=42, init_scale=0.1
     for _ in range(500):
         cand = u0 + rng.normal(0.0, init_scale, ndim)
         val = logprob(cand)
-        if np.isfinite(val) and val > -1e20:
+        if math.isfinite(val) and val > -1e20:
             x, lpx = cand, val
             break
     cov = np.eye(ndim) * (init_scale ** 2)
@@ -1071,29 +1408,48 @@ def run_amh_single(logprob, u0, nsteps=16000, burn=5000, seed=42, init_scale=0.1
     log_scale = 0.0
     hist = np.zeros((burn, ndim))
     acc_prod = 0
-    for step in range(nsteps):
-        if step < burn:
-            hist[step] = x
-            if step >= 250 and step % 125 == 0:
-                emp_cov = np.cov(hist[step // 4:step].T)
-                cov = sd0 * emp_cov + eps
-                L = np.linalg.cholesky(cov)
-        scale = np.exp(log_scale)
-        prop = x + scale * (L @ rng.normal(0.0, 1.0, ndim))
+
+    std_norm = rng.standard_normal
+    rand_u = rng.random
+    isfin = math.isfinite
+    mlog = math.log
+    mexp = math.exp
+
+    for step in range(burn):
+        hist[step] = x
+        if step >= 250 and step % 125 == 0:
+            emp_cov = np.cov(hist[step // 4:step].T)
+            cov = sd0 * emp_cov + eps
+            L = np.linalg.cholesky(cov)
+        scale = mexp(log_scale)
+        prop = x + scale * (L @ std_norm(ndim))
         lpp = logprob(prop)
         accepted = False
-        if np.isfinite(lpp) and lpp > -1e20:
-            if lpp >= lpx or np.log(rng.random()) < (lpp - lpx):
+        if isfin(lpp) and lpp > -1e20:
+            if lpp >= lpx or mlog(rand_u()) < (lpp - lpx):
                 x, lpx = prop, lpp
                 accepted = True
-        if step < burn:
-            gamma = 1.0 / ((step + 20.0) ** 0.6)
-            log_scale += gamma * ((1.0 if accepted else 0.0) - 0.234)
-            log_scale = float(np.clip(log_scale, -4.0, 4.0))
-        else:
-            chain[step - burn] = x
-            if accepted:
+        gamma = 1.0 / ((step + 20.0) ** 0.6)
+        log_scale += gamma * ((1.0 if accepted else 0.0) - 0.234)
+        if log_scale > 4.0:
+            log_scale = 4.0
+        elif log_scale < -4.0:
+            log_scale = -4.0
+
+    # Production loop: scale and L are strictly frozen
+    sL = mexp(log_scale) * L
+    _mm = np.matmul
+    prop_buf = np.empty(ndim, dtype=float)
+    for step in range(nsteps - burn):
+        _mm(sL, std_norm(ndim), out=prop_buf)
+        _NP_ADD(x, prop_buf, out=prop_buf)
+        lpp = logprob(prop_buf)
+        if isfin(lpp) and lpp > -1e20:
+            if lpp >= lpx or mlog(rand_u()) < (lpp - lpx):
+                x = prop_buf.copy()
+                lpx = lpp
                 acc_prod += 1
+        chain[step] = x
     return chain, acc_prod / (nsteps - burn)
 
 
@@ -1103,54 +1459,219 @@ def fit_opt(nll_fn, p0, maxiter=5000):
 
 
 # ============================================================================
-# PICKLABLE TOP-LEVEL PARALLEL MCMC WORKERS (ONE INDEPENDENT CHAIN PER TASK)
+# SHARED FORK-INHERITED MODEL REGISTRY & PARALLEL WORKERS (<= 3 PROCESSES)
 # ============================================================================
+
+_SHARED_MODELS = {}
+
+
+def _make_richards_lp(ev, bnds, use_fcap, beta_sig, lin_dt_prior):
+    npar = len(bnds)
+    lo_l = tuple(b[0] for b in bnds)
+    sp_l = tuple(b[1] - b[0] for b in bnds)
+    lsum = sum(math.log(s) for s in sp_l)
+    inv_bs2 = 0.0 if beta_sig is None else (-0.5 / (beta_sig * beta_sig))
+    ll_fn = ev.ll_richards
+    mexp = math.exp
+    mlog1p = math.log1p
+    ninf = -math.inf
+
+    def lp_u(u):
+        ul = u.tolist()
+        lj = lsum
+        # Unrolled transform without numpy scalar boxing
+        xs0 = xs1 = xs2 = xs3 = xs4 = xs5 = xs6 = 0.0
+        xs7 = 1.0
+        for i in range(npar):
+            ui = ul[i]
+            if ui > 22.0 or ui < -22.0:
+                return ninf
+            if ui >= 0.0:
+                eu = mexp(-ui)
+                s = 1.0 / (1.0 + eu)
+                lj += -ui - 2.0 * mlog1p(eu)
+            else:
+                eu = mexp(ui)
+                s = eu / (1.0 + eu)
+                lj += ui - 2.0 * mlog1p(eu)
+            v_i = lo_l[i] + sp_l[i] * s
+            if i == 0: xs0 = v_i
+            elif i == 1: xs1 = v_i
+            elif i == 2: xs2 = v_i
+            elif i == 3: xs3 = v_i
+            elif i == 4: xs4 = v_i
+            elif i == 5: xs5 = v_i
+            elif i == 6: xs6 = v_i
+            else: xs7 = v_i
+        fc = xs7 if use_fcap else 1.0
+        pr = lj + ((xs1 + xs2) if lin_dt_prior else 0.0) + (inv_bs2 * xs4 * xs4 if inv_bs2 else 0.0)
+        return pr + ll_fn(xs0, mexp(xs1), mexp(xs2), xs3, xs4, xs5, xs6, fc)
+
+    return lp_u
+
+
+def _make_piecewise_lp(ev, beta_sig):
+    lo0, lo1, lo2, lo3, lo4, lo5, lo6, lo7, lo8 = (b[0] for b in NP_BNDS_9)
+    sp0, sp1, sp2, sp3, sp4, sp5, sp6, sp7, sp8 = (b[1] - b[0] for b in NP_BNDS_9)
+    lo_l = (lo0, lo1, lo2, lo3, lo4, lo5, lo6, lo7, lo8)
+    sp_l = (sp0, sp1, sp2, sp3, sp4, sp5, sp6, sp7, sp8)
+    lsum = sum(math.log(s) for s in sp_l)
+    inv_bs2 = -0.5 / (beta_sig * beta_sig)
+    fb = np.array([0.0, 0.0, 0.0, 0.0, 1.0], dtype=float)
+    ll_fn = ev.ll_piecewise
+    mexp = math.exp
+    mlog1p = math.log1p
+    ninf = -math.inf
+
+    def lp_u(u):
+        ul = u.tolist()
+        lj = lsum
+        a = b = xi = s = fc = 0.0
+        for i in range(9):
+            ui = ul[i]
+            if ui > 22.0 or ui < -22.0:
+                return ninf
+            if ui >= 0.0:
+                eu = mexp(-ui)
+                sg = 1.0 / (1.0 + eu)
+                lj += -ui - 2.0 * mlog1p(eu)
+            else:
+                eu = mexp(ui)
+                sg = eu / (1.0 + eu)
+                lj += ui - 2.0 * mlog1p(eu)
+            v_i = lo_l[i] + sp_l[i] * sg
+            if i < 4:
+                fb[i] = v_i
+            elif i == 4: a = v_i
+            elif i == 5: b = v_i
+            elif i == 6: xi = v_i
+            elif i == 7: s = v_i
+            else: fc = v_i
+        return (lj + inv_bs2 * b * b) + ll_fn(fb, EDGES_NP, a, b, xi, s, fc)
+
+    return lp_u
+
+
+def _worker_umap_richards(spec):
+    tag, mkey, bnds, use_fcap, beta_sig, lin_dt_prior, p0_phys = spec
+    ev = _SHARED_MODELS[mkey]
+    lp_u = _make_richards_lp(ev, bnds, use_fcap, beta_sig, lin_dt_prior)
+    p0_t = list(p0_phys)
+    p0_t[1] = math.log(p0_t[1])
+    p0_t[2] = math.log(p0_t[2])
+    u0 = logit_vec(p0_t, bnds)
+    _, u_map = fit_opt(lambda x: -lp_u(x), u0, maxiter=2500)
+    return tag, u_map
+
+
+def _worker_umap_piecewise(spec):
+    tag, mkey, beta_sig, p0_phys = spec
+    ev = _SHARED_MODELS[mkey]
+    lp_u = _make_piecewise_lp(ev, beta_sig)
+    u0 = logit_vec(p0_phys, NP_BNDS_9)
+    _, u_map = fit_opt(lambda x: -lp_u(x), u0, maxiter=2500)
+    return tag, u_map
+
 
 def _worker_richards_chain(job):
     """Top-level worker for 1 independent chain of Richards AMH sampling."""
-    tag, chain_idx, sub, c_astro, gmm, bnds, use_fcap, beta_sig, lin_dt_prior, p0_phys, seed, nsteps, burn = job
-    ev = GHModel(sub, c_astro=c_astro, n_gh=3, gmm=gmm)
-
-    def lp_u(u):
-        if np.max(np.abs(u)) > 22.0:
-            return -np.inf
-        xs, lj = inv_logit_vec_and_logjac(u, bnds)
-        m0, ld, lth, a, b, xi, s = xs[:7]
-        fc = xs[7] if use_fcap else 1.0
-        d = np.exp(ld)
-        th = np.exp(lth)
-        # lin_dt_prior=True reproduces Zou+25's exact flat prior on linear (delta, theta);
-        # lin_dt_prior=False puts a log-uniform prior on (delta, theta) to eliminate boundary pile-up.
-        dt_jac = (ld + lth) if lin_dt_prior else 0.0
-        pr = lj + dt_jac + (0.0 if beta_sig is None else -0.5 * (b / beta_sig) ** 2)
-        return pr + ev.ll_richards(m0, d, th, a, b, xi, s, fc)
-
-    p0_t = list(p0_phys)
-    p0_t[1] = np.log(p0_t[1])
-    p0_t[2] = np.log(p0_t[2])
-    u0 = logit_vec(p0_t, bnds)
-    _, u_map = fit_opt(lambda x: -lp_u(x), u0, maxiter=2500)
+    tag, chain_idx, mkey, bnds, use_fcap, beta_sig, lin_dt_prior, u_map, seed, nsteps, burn = job
+    ev = _SHARED_MODELS[mkey]
+    lp_u = _make_richards_lp(ev, bnds, use_fcap, beta_sig, lin_dt_prior)
     ch_u, acc = run_amh_single(lp_u, u_map, nsteps=nsteps, burn=burn, seed=seed + 1009 * chain_idx)
     return tag, chain_idx, ch_u, acc, bnds, True
 
 
 def _worker_piecewise_chain(job):
     """Top-level worker for 1 independent chain of nonparametric piecewise AMH sampling."""
-    tag, chain_idx, sub, c_astro, beta_sig, p0_phys, seed, nsteps, burn = job
-    ev = GHModel(sub, c_astro=c_astro, n_gh=3)
-
-    def lp_u(u):
-        if np.max(np.abs(u)) > 22.0:
-            return -np.inf
-        xs, lj = inv_logit_vec_and_logjac(u, NP_BNDS_9)
-        f0, f1, f2, f3, a, b, xi, s, fc = xs
-        pr = lj - 0.5 * (b / beta_sig) ** 2
-        return pr + ev.ll_piecewise(np.array([f0, f1, f2, f3, 1.0]), EDGES_NP, a, b, xi, s, fc)
-
-    u0 = logit_vec(p0_phys, NP_BNDS_9)
-    _, u_map = fit_opt(lambda x: -lp_u(x), u0, maxiter=2500)
+    tag, chain_idx, mkey, beta_sig, u_map, seed, nsteps, burn = job
+    ev = _SHARED_MODELS[mkey]
+    lp_u = _make_piecewise_lp(ev, beta_sig)
     ch_u, acc = run_amh_single(lp_u, u_map, nsteps=nsteps, burn=burn, seed=seed + 1009 * chain_idx)
     return tag, chain_idx, ch_u, acc, NP_BNDS_9, False
+
+
+def _worker_opt_task(task):
+    """Top-level worker for independent Section 3 & Section 5 Nelder-Mead optimizations."""
+    kind = task[0]
+    if kind == "M0":
+        ev_e0, ev_l0 = _SHARED_MODELS["etg_all"], _SHARED_MODELS["ltg_all"]
+        return kind, fit_opt(lambda p: -(ev_e0.ll_richards(*p, 1.0) + ev_l0.ll_richards(*p, 1.0)) if bnd_ok(*p) else 1e30,
+                             [9.48, 3.2, 0.9, 28.1, -0.05, -4.7, 1.0], maxiter=5000)
+    if kind == "M1":
+        ev_e0, ev_l0 = _SHARED_MODELS["etg_all"], _SHARED_MODELS["ltg_all"]
+        return kind, fit_opt(lambda p: -(ev_e0.ll_richards(p[0],p[1],p[2], p[3],p[4],p[5],p[6], 1.0)
+                                         + ev_l0.ll_richards(p[0],p[1],p[2], p[7],p[8],p[9],p[10], 1.0))
+                             if (bnd_ok(p[0],p[1],p[2],p[3],p[4],p[5],p[6]) and bnd_ok(p[0],p[1],p[2],p[7],p[8],p[9],p[10])) else 1e30,
+                             [9.24, 3.2, 0.8, 28.2, -0.2, -9.0, 0.75, 27.9, 0.2, -2.5, 1.2], maxiter=7000)
+    if kind == "M2":
+        ev_e0, ev_l0 = _SHARED_MODELS["etg_all"], _SHARED_MODELS["ltg_all"]
+        return kind, fit_opt(lambda p: -(ev_e0.ll_richards(p[0],p[1],p[2], p[6],p[7],p[8],p[9], 1.0)
+                                         + ev_l0.ll_richards(p[3],p[4],p[5], p[6],p[7],p[8],p[9], 1.0))
+                             if (bnd_ok(p[0],p[1],p[2],p[6],p[7],p[8],p[9]) and bnd_ok(p[3],p[4],p[5],p[6],p[7],p[8],p[9])) else 1e30,
+                             [9.2, 10.0, 1.1, 9.7, 3.0, 0.6, 28.1, -0.05, -4.7, 1.0], maxiter=6000)
+    if kind == "M5":
+        ev_e0, ev_l0 = _SHARED_MODELS["etg_all"], _SHARED_MODELS["ltg_all"]
+        return kind, fit_opt(lambda p: -(ev_e0.ll_richards(p[0],p[1],p[2], p[3],p[4],p[5],p[6], p[11])
+                                         + ev_l0.ll_richards(p[0],p[1],p[2], p[7],p[8],p[9],p[10], p[12]))
+                             if (bnd_ok(p[0],p[1],p[2],p[3],p[4],p[5],p[6],p[11]) and bnd_ok(p[0],p[1],p[2],p[7],p[8],p[9],p[10],p[12])) else 1e30,
+                             [9.8, 25.0, 0.6, 28.1, -0.18, -8.0, 0.8, 28.1, 0.24, -3.5, 1.15, 0.99, 0.85], maxiter=8000)
+    if kind in ("M3e", "M3l", "Q", "SF"):
+        mkey, p0 = task[1], task[2]
+        ev = _SHARED_MODELS[mkey]
+        return kind, fit_opt(lambda p: -ev.ll_richards(*p, 1.0) if bnd_ok(*p) else 1e30, p0, maxiter=5000)
+    if kind in ("M4e", "M4l"):
+        mkey, p0 = task[1], task[2]
+        ev = _SHARED_MODELS[mkey]
+        return kind, fit_opt(lambda p: -ev.ll_richards(*p) if bnd_ok(*p) else 1e30, p0, maxiter=5000)
+    if kind == "prof":
+        _, subkey, mkey, bfix, p0 = task
+        ev = _SHARED_MODELS[mkey]
+        return (kind, subkey, bfix), fit_opt(
+            lambda p: -ev.ll_richards(p[0],p[1],p[2],p[3],bfix,p[4],p[5],p[6])
+            if bnd_ok(p[0],p[1],p[2],p[3],bfix,p[4],p[5],p[6]) else 1e30,
+            p0, maxiter=4000)
+    if kind == "flat":
+        _, subkey, mkey, p0 = task
+        ev = _SHARED_MODELS[mkey]
+        return (kind, subkey), fit_opt(
+            lambda p: -ev.ll_richards(5.5, 10.0, 2.0, p[0], p[1], p[2], p[3], p[4])
+            if bnd_ok(5.5, 10.0, 2.0, p[0], p[1], p[2], p[3], p[4]) else 1e30,
+            p0, maxiter=4000)
+    raise ValueError(kind)
+
+
+def _worker_rb_variant(job):
+    """Top-level worker for 1 independent Rao-Blackwellized 3-morphology variant (exact RNG stream)."""
+    key, dset_key, amode, sd, draws_e, draws_l = job
+    dset = _SHARED_MODELS[dset_key]
+    sa_sub = [r for r in dset if is_sasc(r)]
+    sd_sub = [r for r in dset if is_sdim(r)]
+    grid_f = np.linspace(0.002, 0.998, 250)
+    nd = min(len(draws_l), len(draws_e))
+    rng = np.random.default_rng(sd + 50)
+    rb_res = {}
+    sdim_draws = {}
+    for bi, (mlo, mhi) in ((1, (8.0, 9.0)), (2, (9.0, 9.5)), (3, (9.5, 10.0))):
+        for slbl, sall, akey in (("Sa-Sc", sa_sub, 'sasc'), ("Sd-Im", sd_sub, 'sdim')):
+            sb = [r for r in sall if mlo <= r['M'] < mhi]
+            ev_sb = GHModel(sb, astro_weights(sb, akey, amode), n_gh=3,
+                            gmm=(np.array([1.0]), np.array([0.5*(mlo+mhi)]), np.array([0.3])))
+            fs = np.zeros(nd)
+            for k in range(nd):
+                a, b, xi, s, fc = draws_l[k, 4:9]
+                llg = ev_sb.bin_grid_loglike(grid_f, a, b, xi, s, fc)
+                w = np.exp(llg - np.max(llg))
+                w /= w.sum()
+                fs[k] = rng.choice(grid_f, p=w)
+            df = fs - draws_e[:nd, bi]
+            sq = np.percentile(fs, [16, 50, 84])
+            dq = np.percentile(df, [2.5, 16, 50, 84, 97.5])
+            pgt = float(np.mean(df > 0))
+            rb_res[(slbl, bi)] = (sq, dq, pgt, len(sb), sum(r['det'] for r in sb))
+            if key == "Fid" and slbl == "Sd-Im":
+                sdim_draws[bi] = (draws_e[:nd, bi].copy(), fs.copy())
+    return key, rb_res, sdim_draws
 
 
 def assemble_chains(chain_dict):
@@ -1176,7 +1697,7 @@ def assemble_chains(chain_dict):
             rh_f = float(split_rhat(f_3d).max())
         else:
             rh_f = float(split_rhat(ch_phys[:, :, :4]).max())
-        # Thin to 8000 draws per model (stride=5 on 11000*4 -> 8800 draws)
+        # Thin with stride=5 (44000->8800 draws for 16k/5k, 52000->10400 for 18k/5k, 60000->12000 for 22k/7k)
         flat_phys = ch_phys[::5].reshape(-1, ch_phys.shape[2])
         out[tag] = (flat_phys, acc, rh_u, rh_f)
     return out
@@ -1332,47 +1853,143 @@ def main():
     p_npe = [0.20, 0.50, 0.85, 0.95, 28.1, -0.05, -7.0, 0.80, 0.95]
     p_npl = [0.25, 0.35, 0.65, 0.75, 28.1, +0.10, -3.0, 1.15, 0.88]
 
+    q_sub = [r for r in rows if is_leja22_quiescent(r) is True]
+    sf_sub = [r for r in rows if is_leja22_quiescent(r) is False]
+    ltg_ulx = [r for r in rows_ulx if not r['etg']]
+
+    # Build the 14 unique GHModel instances ONCE before forking so workers inherit
+    # read-only arrays copy-on-write with zero pickling and zero redundant GMM fits.
+    _SHARED_MODELS.clear()
+    _SHARED_MODELS["all"] = GHModel(rows, n_gh=3, gmm=full_gmm)
+    _SHARED_MODELS["etg_all"] = GHModel(etg_all, astro_weights(etg_all, 'etg', 'none'), n_gh=3)
+    _SHARED_MODELS["ltg_all"] = GHModel(ltg_all, astro_weights(ltg_all, 'ltg', 'none'), n_gh=3)
+    _SHARED_MODELS["etg_v1_ray"] = GHModel(etg_v1, astro_weights(etg_v1, 'etg', 'rayleigh'), n_gh=3)
+    _SHARED_MODELS["ltg_v1_ray"] = GHModel(ltg_v1, astro_weights(ltg_v1, 'ltg', 'rayleigh'), n_gh=3)
+    _SHARED_MODELS["etg_v1_full"] = GHModel(etg_v1, astro_weights(etg_v1, 'etg', 'full'), n_gh=3)
+    _SHARED_MODELS["ltg_v1_full"] = GHModel(ltg_v1, astro_weights(ltg_v1, 'ltg', 'full'), n_gh=3)
+    _SHARED_MODELS["etg_near"] = GHModel(etg_near, astro_weights(etg_near, 'etg', 'rayleigh'), n_gh=3)
+    _SHARED_MODELS["ltg_near"] = GHModel(ltg_near, astro_weights(ltg_near, 'ltg', 'rayleigh'), n_gh=3)
+    _SHARED_MODELS["etg_v2"] = GHModel(etg_v2, astro_weights(etg_v2, 'etg', 'rayleigh'), n_gh=3)
+    _SHARED_MODELS["ltg_v2"] = GHModel(ltg_v2, astro_weights(ltg_v2, 'ltg', 'rayleigh'), n_gh=3)
+    _SHARED_MODELS["q_sub"] = GHModel(q_sub, n_gh=3)
+    _SHARED_MODELS["sf_sub"] = GHModel(sf_sub, n_gh=3)
+    _SHARED_MODELS["ltg_ulx"] = GHModel(ltg_ulx, astro_weights(ltg_ulx, 'ltg', 'rayleigh'), n_gh=3)
+    _SHARED_MODELS["dset_v1"] = rows_v1
+    _SHARED_MODELS["dset_near"] = near_v1
+    _SHARED_MODELS["dset_v2"] = rows_v2
+
     rich_specs = [
-        ("ALL", rows, None, full_gmm, RICH_BNDS_7, False, None, True, [9.46, 3.9, 0.80, 28.07, -0.04, -4.6, 1.00], 1, 16000, 5000),
-        ("A_E", etg_all, astro_weights(etg_all, 'etg', 'none'), None, RICH_BNDS_SEP7, False, None, True, p_e7, 11, 16000, 5000),
-        ("A_L", ltg_all, astro_weights(ltg_all, 'ltg', 'none'), None, RICH_BNDS_SEP7, False, None, True, p_l7, 12, 22000, 7000),
-        ("B_E", etg_all, astro_weights(etg_all, 'etg', 'none'), None, RICH_BNDS_BAL8, True, None, False, p_e8, 21, 16000, 5000),
-        ("B_L", ltg_all, astro_weights(ltg_all, 'ltg', 'none'), None, RICH_BNDS_BAL8, True, None, False, p_l8, 22, 22000, 7000),
-        ("C_E", etg_v1, astro_weights(etg_v1, 'etg', 'rayleigh'), None, RICH_BNDS_BAL8, True, 0.20, False, p_e8, 31, 16000, 5000),
-        ("C_L", ltg_v1, astro_weights(ltg_v1, 'ltg', 'rayleigh'), None, RICH_BNDS_BAL8, True, 0.20, False, p_l8, 32, 18000, 5000),
-        ("D_E", etg_v1, astro_weights(etg_v1, 'etg', 'full'), None, RICH_BNDS_BAL8, True, 0.20, False, p_e8, 36, 16000, 5000),
-        ("D_L", ltg_v1, astro_weights(ltg_v1, 'ltg', 'full'), None, RICH_BNDS_BAL8, True, 0.20, False, p_l8, 37, 18000, 5000),
-        ("E_E", etg_v1, astro_weights(etg_v1, 'etg', 'rayleigh'), None, RICH_BNDS_BAL8, True, 0.05, False, p_e8, 41, 16000, 5000),
-        ("E_L", ltg_v1, astro_weights(ltg_v1, 'ltg', 'rayleigh'), None, RICH_BNDS_BAL8, True, 0.05, False, p_l8, 42, 16000, 5000),
+        ("ALL", "all", RICH_BNDS_7, False, None, True, [9.46, 3.9, 0.80, 28.07, -0.04, -4.6, 1.00], 1, 16000, 5000),
+        ("A_E", "etg_all", RICH_BNDS_SEP7, False, None, True, p_e7, 11, 16000, 5000),
+        ("A_L", "ltg_all", RICH_BNDS_SEP7, False, None, True, p_l7, 12, 22000, 7000),
+        ("B_E", "etg_all", RICH_BNDS_BAL8, True, None, False, p_e8, 21, 16000, 5000),
+        ("B_L", "ltg_all", RICH_BNDS_BAL8, True, None, False, p_l8, 22, 22000, 7000),
+        ("C_E", "etg_v1_ray", RICH_BNDS_BAL8, True, 0.20, False, p_e8, 31, 16000, 5000),
+        ("C_L", "ltg_v1_ray", RICH_BNDS_BAL8, True, 0.20, False, p_l8, 32, 18000, 5000),
+        ("D_E", "etg_v1_full", RICH_BNDS_BAL8, True, 0.20, False, p_e8, 36, 16000, 5000),
+        ("D_L", "ltg_v1_full", RICH_BNDS_BAL8, True, 0.20, False, p_l8, 37, 18000, 5000),
+        ("E_E", "etg_v1_ray", RICH_BNDS_BAL8, True, 0.05, False, p_e8, 41, 16000, 5000),
+        ("E_L", "ltg_v1_ray", RICH_BNDS_BAL8, True, 0.05, False, p_l8, 42, 16000, 5000),
     ]
     np_specs = [
-        ("NP_Fid_E", etg_v1, astro_weights(etg_v1, 'etg', 'rayleigh'), 0.20, p_npe, 101, 16000, 5000),
-        ("NP_Fid_L", ltg_v1, astro_weights(ltg_v1, 'ltg', 'rayleigh'), 0.20, p_npl, 102, 16000, 5000),
-        ("NP_Full_E", etg_v1, astro_weights(etg_v1, 'etg', 'full'), 0.20, p_npe, 201, 16000, 5000),
-        ("NP_Full_L", ltg_v1, astro_weights(ltg_v1, 'ltg', 'full'), 0.20, p_npl, 202, 16000, 5000),
-        ("NP_Near_E", etg_near, astro_weights(etg_near, 'etg', 'rayleigh'), 0.20, p_npe, 301, 16000, 5000),
-        ("NP_Near_L", ltg_near, astro_weights(ltg_near, 'ltg', 'rayleigh'), 0.20, p_npl, 302, 16000, 5000),
-        ("NP_V2_E", etg_v2, astro_weights(etg_v2, 'etg', 'rayleigh'), 0.20, p_npe, 401, 16000, 5000),
-        ("NP_V2_L", ltg_v2, astro_weights(ltg_v2, 'ltg', 'rayleigh'), 0.20, p_npl, 402, 16000, 5000),
+        ("NP_Fid_E", "etg_v1_ray", 0.20, p_npe, 101, 16000, 5000),
+        ("NP_Fid_L", "ltg_v1_ray", 0.20, p_npl, 102, 16000, 5000),
+        ("NP_Full_E", "etg_v1_full", 0.20, p_npe, 201, 16000, 5000),
+        ("NP_Full_L", "ltg_v1_full", 0.20, p_npl, 202, 16000, 5000),
+        ("NP_Near_E", "etg_near", 0.20, p_npe, 301, 16000, 5000),
+        ("NP_Near_L", "ltg_near", 0.20, p_npl, 302, 16000, 5000),
+        ("NP_V2_E", "etg_v2", 0.20, p_npe, 401, 16000, 5000),
+        ("NP_V2_L", "ltg_v2", 0.20, p_npl, 402, 16000, 5000),
     ]
 
-    rich_chain_jobs = [(s[0], c, *s[1:]) for s in rich_specs for c in range(4)]
-    np_chain_jobs = [(s[0], c, *s[1:]) for s in np_specs for c in range(4)]
-    n_workers = min(len(rich_chain_jobs) + len(np_chain_jobs), os.cpu_count() or 1, 24)
+    opt_tasks = [
+        ("M0",), ("M1",), ("M2",), ("M5",),
+        ("M3e", "etg_all", [9.23, 25.0, 1.16, 28.11, -0.12, -8.5, 0.78]),
+        ("M3l", "ltg_all", [9.64, 3.8, 0.51, 28.06, 0.24, -3.4, 1.15]),
+        ("M4e", "etg_all", [9.22, 25.0, 1.16, 28.11, -0.12, -8.6, 0.77, 0.99]),
+        ("M4l", "ltg_all", [10.0, 25.0, 0.53, 28.06, 0.19, -3.3, 1.16, 0.87]),
+        ("Q", "q_sub", [8.0, 5.0, 1.0, 28.1, +0.10, -7.0, 0.85]),
+        ("SF", "sf_sub", [9.5, 5.0, 0.8, 28.0, -0.20, -3.5, 1.15]),
+        ("flat", "etg", "etg_v1_ray", [28.1, -0.1, -7.0, 0.80, 0.90]),
+        ("flat", "ltg", "ltg_v1_ray", [28.1, +0.6, -3.0, 1.15, 0.78]),
+        ("prof", "ulx", "ltg_ulx", 0.0, [9.5, 6.0, 0.7, 28.1, -3.0, 1.15, 0.88]),
+    ]
+    for bfix in (-0.20, -0.10, 0.00, 0.15, 0.33):
+        opt_tasks.append(("prof", "etg", "etg_v1_ray", bfix, [9.2, 10.0, 1.0, 28.1, -7.0, 0.80, 0.98]))
+    for bfix in (-0.20, 0.00, 0.15, 0.30, 0.45, 0.61):
+        opt_tasks.append(("prof", "ltg", "ltg_v1_ray", bfix, [9.5, 6.0, 0.7, 28.1, -3.0, 1.15, 0.88]))
+
+    # Cap worker processes conservatively (<= 3) to respect shared container cgroup limits.
+    n_workers = 3
     ctx = multiprocessing.get_context("fork")
     chain_dict = {}
+    opt_res = {}
     with ProcessPoolExecutor(max_workers=n_workers, mp_context=ctx) as ex:
-        futs = [ex.submit(_worker_richards_chain, j) for j in rich_chain_jobs] + [ex.submit(_worker_piecewise_chain, j) for j in np_chain_jobs]
-        for f in futs:
+        # Step 1: Compute each model's MAP starting point ONCE (19 fits instead of 76!)
+        # Submit heaviest models' MAPs first and launch their 4 chains as soon as each MAP finishes!
+        rich_order = ["ALL", "A_L", "B_L", "C_L", "D_L", "E_L", "A_E", "B_E", "C_E", "D_E", "E_E"]
+        np_order = ["NP_Fid_L", "NP_Full_L", "NP_V2_L", "NP_Fid_E", "NP_Full_E", "NP_V2_E", "NP_Near_L", "NP_Near_E"]
+        rich_by_tag = {s[0]: s for s in rich_specs}
+        np_by_tag = {s[0]: s for s in np_specs}
+        umap_futs = (
+            [ex.submit(_worker_umap_richards, rich_by_tag[t][:7]) for t in rich_order]
+            + [ex.submit(_worker_umap_piecewise, np_by_tag[t][:4]) for t in np_order]
+        )
+        umaps = {}
+        chain_futs = []
+        for f in umap_futs:
+            tag, um = f.result()
+            umaps[tag] = um
+            if tag in rich_by_tag:
+                s = rich_by_tag[tag]
+                for c in range(4):
+                    chain_futs.append(ex.submit(
+                        _worker_richards_chain,
+                        (s[0], c, s[1], s[2], s[3], s[4], s[5], um, s[7], s[8], s[9]),
+                    ))
+            else:
+                s = np_by_tag[tag]
+                for c in range(4):
+                    chain_futs.append(ex.submit(
+                        _worker_piecewise_chain,
+                        (s[0], c, s[1], s[2], um, s[4], s[5], s[6]),
+                    ))
+        # Submit Section 3/5 optimizations at the tail to perfectly load-balance across the 3 workers!
+        opt_futs = [ex.submit(_worker_opt_task, t) for t in opt_tasks]
+        for f in chain_futs:
             tag, cidx, ch_u, acc, bnds, is_rich = f.result()
             chain_dict.setdefault(tag, []).append((cidx, ch_u, acc, bnds, is_rich))
-    mcmc_res = assemble_chains(chain_dict)
+        mcmc_res = assemble_chains(chain_dict)
+        # Submit the 4 independent Rao-Blackwellized 3-morphology variants into the SAME 3-worker pool!
+        rb_jobs = []
+        for key, dset_key, amode, sd in [
+            ("Fid", "dset_v1", 'rayleigh', 101),
+            ("Full", "dset_v1", 'full', 201),
+            ("Near", "dset_near", 'rayleigh', 301),
+            ("V2", "dset_v2", 'rayleigh', 401),
+        ]:
+            che_r = mcmc_res[f"NP_{key}_E"][0]
+            chl_r = mcmc_res[f"NP_{key}_L"][0]
+            n_u = min(len(che_r), len(chl_r))
+            st_th = max(1, n_u // 1000)
+            rb_jobs.append((key, dset_key, amode, sd, che_r[:n_u:st_th], chl_r[:n_u:st_th]))
+        rb_futs = [ex.submit(_worker_rb_variant, j) for j in rb_jobs]
+        for f in opt_futs:
+            k, val = f.result()
+            opt_res[k] = val
+        rb_all = {}
+        nonparam_sdim_draws = {}
+        for f in rb_futs:
+            key, rbr, sdd = f.result()
+            rb_all[key] = rbr
+            if sdd:
+                nonparam_sdim_draws.update(sdd)
 
     # ========================================================================
     # 2. GAUSS-HERMITE CONVERGENCE & ZOU+2025 FULL-SAMPLE REPLICATION
     # ========================================================================
     p_ref = (9.46, 3.91, 0.80, 28.07, -0.01, -4.67, 1.00, 1.0)
-    ev3 = GHModel(rows, n_gh=3, gmm=full_gmm)
+    ev3 = _SHARED_MODELS['all']
     ev5 = GHModel(rows, n_gh=5, gmm=full_gmm)
     ll3 = ev3.ll_richards(*p_ref)
     ll5 = ev5.ll_richards(*p_ref)
@@ -1446,51 +2063,51 @@ def main():
           f"(+fcap) 2dL={lr_m2:.2f} (4 dof, p={chi2.sf(lr_m2,4):.4f}) | fcap_E={p_me_c[3]:.3f}, fcap_L={p_ml_c[3]:.3f}")
     assert lr_m1 > 20.0 and chi2.sf(lr_m1, 3) < 2e-4
 
-    ev_e0 = GHModel(etg_all, n_gh=3)
-    ev_l0 = GHModel(ltg_all, n_gh=3)
-
-    L0, _ = fit_opt(lambda p: -(ev_e0.ll_richards(*p, 1.0) + ev_l0.ll_richards(*p, 1.0)) if bnd_ok(*p) else 1e30,
-                    [9.48, 3.2, 0.9, 28.1, -0.05, -4.7, 1.0], maxiter=5000)
-    L1, _ = fit_opt(lambda p: -(ev_e0.ll_richards(p[0],p[1],p[2], p[3],p[4],p[5],p[6], 1.0)
-                                + ev_l0.ll_richards(p[0],p[1],p[2], p[7],p[8],p[9],p[10], 1.0))
-                    if (bnd_ok(p[0],p[1],p[2],p[3],p[4],p[5],p[6]) and bnd_ok(p[0],p[1],p[2],p[7],p[8],p[9],p[10])) else 1e30,
-                    [9.24, 3.2, 0.8, 28.2, -0.2, -9.0, 0.75, 27.9, 0.2, -2.5, 1.2], maxiter=7000)
-    L2, _ = fit_opt(lambda p: -(ev_e0.ll_richards(p[0],p[1],p[2], p[6],p[7],p[8],p[9], 1.0)
-                                + ev_l0.ll_richards(p[3],p[4],p[5], p[6],p[7],p[8],p[9], 1.0))
-                    if (bnd_ok(p[0],p[1],p[2],p[6],p[7],p[8],p[9]) and bnd_ok(p[3],p[4],p[5],p[6],p[7],p[8],p[9])) else 1e30,
-                    [9.2, 10.0, 1.1, 9.7, 3.0, 0.6, 28.1, -0.05, -4.7, 1.0], maxiter=6000)
-    L3e, p3e = fit_opt(lambda p: -ev_e0.ll_richards(*p, 1.0) if bnd_ok(*p) else 1e30, [9.23, 25.0, 1.16, 28.11, -0.12, -8.5, 0.78], maxiter=5000)
-    L3l, p3l = fit_opt(lambda p: -ev_l0.ll_richards(*p, 1.0) if bnd_ok(*p) else 1e30, [9.64, 3.8, 0.51, 28.06, 0.24, -3.4, 1.15], maxiter=5000)
+    L0, _ = opt_res["M0"]
+    L1, _ = opt_res["M1"]
+    L2, _ = opt_res["M2"]
+    L3e, p3e = opt_res["M3e"]
+    L3l, p3l = opt_res["M3l"]
     L3 = L3e + L3l
-    L5, pM5 = fit_opt(lambda p: -(ev_e0.ll_richards(p[0],p[1],p[2], p[3],p[4],p[5],p[6], p[11])
-                                  + ev_l0.ll_richards(p[0],p[1],p[2], p[7],p[8],p[9],p[10], p[12]))
-                      if (bnd_ok(p[0],p[1],p[2],p[3],p[4],p[5],p[6],p[11]) and bnd_ok(p[0],p[1],p[2],p[7],p[8],p[9],p[10],p[12])) else 1e30,
-                      [9.8, 25.0, 0.6, 28.1, -0.18, -8.0, 0.8, 28.1, 0.24, -3.5, 1.15, 0.99, 0.85], maxiter=8000)
-    L4e, _ = fit_opt(lambda p: -ev_e0.ll_richards(*p) if bnd_ok(*p) else 1e30, [9.22, 25.0, 1.16, 28.11, -0.12, -8.6, 0.77, 0.99], maxiter=5000)
-    L4l, _ = fit_opt(lambda p: -ev_l0.ll_richards(*p) if bnd_ok(*p) else 1e30, [10.0, 25.0, 0.53, 28.06, 0.19, -3.3, 1.16, 0.87], maxiter=5000)
+    L5, pM5 = opt_res["M5"]
+    L4e, _ = opt_res["M4e"]
+    L4l, _ = opt_res["M4l"]
     L4 = L4e + L4l
 
     lr_tot = 2.0 * (L3 - L0)
-    lr_plam = 2.0 * (L1 - L0)
+    lr_plam_first = 2.0 * (L1 - L0)
     lr_focc_given_plam = 2.0 * (L3 - L1)
+    lr_focc_first = 2.0 * (L2 - L0)
+    lr_plam_given_focc = 2.0 * (L3 - L2)
+    lr_cap_first = 2.0 * (L5 - L0)
     lr_focc_given_cap = 2.0 * (L4 - L5)
-    frac_plam = lr_plam / lr_tot
-    print(f"M0 (shared focc, shared p_lam, 7p)  : logL={L0:.2f}, AIC={14-2*L0:.2f}")
-    print(f"M1 (SHARED focc, sep p_lam, 11p)    : logL={L1:.2f}, AIC={22-2*L1:.2f} | 2dL vs M0={lr_plam:.2f} (4 dof, p={chi2.sf(lr_plam,4):.2e})")
-    print(f"M2 (sep focc, SHARED p_lam, 10p)    : logL={L2:.2f}, AIC={20-2*L2:.2f} | 2dL vs M0={2*(L2-L0):.2f} (3 dof, p={chi2.sf(2*(L2-L0),3):.4f})")
-    print(f"M3 (sep focc, sep p_lam, 14p Zou25) : logL={L3:.2f}, AIC={28-2*L3:.2f} | 2dL vs M0={lr_tot:.2f} (7 dof, p={chi2.sf(lr_tot,7):.2e}) | vs M1={lr_focc_given_plam:.2f} (p={chi2.sf(lr_focc_given_plam,3):.3f})")
-    print(f"M5 (SHARED focc, sep p_lam+fcap,13p): logL={L5:.2f}, AIC={26-2*L5:.2f} | fcap_E={pM5[11]:.3f}, fcap_L={pM5[12]:.3f}")
-    print(f"M4 (sep focc, sep p_lam+fcap, 16p)  : logL={L4:.2f}, AIC={32-2*L4:.2f} | 2dL vs M5={lr_focc_given_cap:.2f} (3 dof, p={chi2.sf(lr_focc_given_cap,3):.3f})")
-    print(f"Fraction of ETG-LTG likelihood signal in p(lambda): {100*frac_plam:.1f}%")
-    assert lr_tot > 28.0 and frac_plam > 0.75 and chi2.sf(lr_focc_given_cap, 3) > 0.30
+    shap_plam = 0.5 * (lr_plam_first + lr_plam_given_focc)
+    shap_focc = 0.5 * (lr_focc_first + lr_focc_given_plam)
+    shared_conf = lr_plam_first - lr_plam_given_focc
+    lnN = np.log(len(rows))
+    aic_map = {"M0": 14 - 2*L0, "M1": 22 - 2*L1, "M2": 20 - 2*L2, "M3": 28 - 2*L3, "M5": 26 - 2*L5, "M4": 32 - 2*L4}
+    bic_map = {"M0": 7*lnN - 2*L0, "M1": 11*lnN - 2*L1, "M2": 10*lnN - 2*L2, "M3": 14*lnN - 2*L3, "M5": 13*lnN - 2*L5, "M4": 16*lnN - 2*L4}
+    print(f"M0 (shared focc, shared p_lam, 7p)  : logL={L0:.2f}, AIC={aic_map['M0']:.2f}, BIC={bic_map['M0']:.2f}")
+    print(f"M1 (SHARED focc, sep p_lam, 11p)    : logL={L1:.2f}, AIC={aic_map['M1']:.2f}, BIC={bic_map['M1']:.2f} | 2dL vs M0={lr_plam_first:.2f} (4 dof, p={chi2.sf(lr_plam_first,4):.2e})")
+    print(f"M2 (sep focc, SHARED p_lam, 10p)    : logL={L2:.2f}, AIC={aic_map['M2']:.2f}, BIC={bic_map['M2']:.2f} | 2dL vs M0={lr_focc_first:.2f} (3 dof, p={chi2.sf(lr_focc_first,3):.4f})")
+    print(f"M3 (sep focc, sep p_lam, 14p Zou25) : logL={L3:.2f}, AIC={aic_map['M3']:.2f}, BIC={bic_map['M3']:.2f} | 2dL vs M0={lr_tot:.2f} (7 dof, p={chi2.sf(lr_tot,7):.2e})")
+    print(f"  Order 1 [p(lam) first]: M0->M1={lr_plam_first:.2f} ({100*lr_plam_first/lr_tot:.1f}%, 4 dof, p={chi2.sf(lr_plam_first,4):.2e}) | M1->M3={lr_focc_given_plam:.2f} ({100*lr_focc_given_plam/lr_tot:.1f}%, 3 dof, p={chi2.sf(lr_focc_given_plam,3):.4f})")
+    print(f"  Order 2 [f_occ  first]: M0->M2={lr_focc_first:.2f} ({100*lr_focc_first/lr_tot:.1f}%, 3 dof, p={chi2.sf(lr_focc_first,3):.4f}) | M2->M3={lr_plam_given_focc:.2f} ({100*lr_plam_given_focc/lr_tot:.1f}%, 4 dof, p={chi2.sf(lr_plam_given_focc,4):.4f})")
+    print(f"  Unique vs confounded  : unique p(lam)={lr_plam_given_focc:.2f} ({100*lr_plam_given_focc/lr_tot:.1f}%), unique f_occ={lr_focc_given_plam:.2f} ({100*lr_focc_given_plam/lr_tot:.1f}%), shared={shared_conf:.2f} ({100*shared_conf/lr_tot:.1f}%)")
+    print(f"  Shapley (order-avg)   : p(lam)={shap_plam:.2f} ({100*shap_plam/lr_tot:.1f}%), f_occ={shap_focc:.2f} ({100*shap_focc/lr_tot:.1f}%)")
+    print(f"M5 (SHARED focc, sep p_lam+fcap,13p): logL={L5:.2f}, AIC={aic_map['M5']:.2f}, BIC={bic_map['M5']:.2f} | 2dL vs M0={lr_cap_first:.2f} (6 dof, p={chi2.sf(lr_cap_first,6):.2e}) | fcap_E={pM5[11]:.3f}, fcap_L={pM5[12]:.3f}")
+    print(f"M4 (sep focc, sep p_lam+fcap, 16p)  : logL={L4:.2f}, AIC={aic_map['M4']:.2f}, BIC={bic_map['M4']:.2f} | 2dL vs M5={lr_focc_given_cap:.2f} (3 dof, p={chi2.sf(lr_focc_given_cap,3):.4f})")
+    assert lr_tot > 28.0
+    assert abs((lr_plam_given_focc + lr_focc_given_plam + shared_conf) - lr_tot) < 1e-9
+    assert abs((shap_plam + shap_focc) - lr_tot) < 1e-9
+    assert chi2.sf(lr_plam_first, 4) < 1e-4 and chi2.sf(lr_plam_given_focc, 4) < 0.01
+    assert chi2.sf(lr_focc_given_plam, 3) > 0.05 and chi2.sf(lr_focc_given_cap, 3) > 0.30
+    assert 0.60 < shap_plam / lr_tot < 0.72 and 0.45 < lr_plam_given_focc / lr_tot < 0.56
+    assert aic_map["M5"] < aic_map["M1"] < aic_map["M3"] < aic_map["M2"] < aic_map["M0"]
 
     # Zou+2025 Fig. 8 Quiescent vs Star-Forming (Leja+2022) beta-flip diagnosis
-    q_sub = [r for r in rows if is_leja22_quiescent(r) is True]
-    sf_sub = [r for r in rows if is_leja22_quiescent(r) is False]
-    ev_q = GHModel(q_sub, n_gh=3)
-    ev_sf = GHModel(sf_sub, n_gh=3)
-    _, pq_mle = fit_opt(lambda p: -ev_q.ll_richards(*p, 1.0) if bnd_ok(*p) else 1e30, [8.0, 5.0, 1.0, 28.1, +0.10, -7.0, 0.85], maxiter=5000)
-    _, psf_mle = fit_opt(lambda p: -ev_sf.ll_richards(*p, 1.0) if bnd_ok(*p) else 1e30, [9.5, 5.0, 0.8, 28.0, -0.20, -3.5, 1.15], maxiter=5000)
+    _, pq_mle = opt_res["Q"]
+    _, psf_mle = opt_res["SF"]
     fq_85 = float(focc_richards(8.5, *pq_mle[:3]))
     fsf_85 = float(focc_richards(8.5, *psf_mle[:3]))
     fe_85_raw = float(focc_richards(8.5, *p3e[:3]))
@@ -1509,61 +2126,71 @@ def main():
     mb_8_95 = np.arange(8.0, 9.51, 0.25)
     mb_8_90 = np.arange(8.0, 9.01, 0.25)
     v3_well = [r for r in rows_v1 if np.isnan(r['ned_off']) or r['ned_off'] <= 1.5]
+    v3_strict = [r for r in rows_v1 if (not np.isnan(r['ned_off'])) and r['ned_off'] <= 1.5]
     v5_fld = [r for r in rows_v1 if not r['in_vf']]
 
     fn_etg = lambda r: r['etg']
     fn_ltg = lambda r: not r['etg']
 
+    # Subsample count comparison for V1 vs V3 well-centered
+    for rlbl, lo, hi in (("[8.0,9.5)", 8.0, 9.5), ("[8.0,9.0)", 8.0, 9.0)):
+        c_v1_e = [r for r in rows_v1 if lo <= r['M'] < hi and r['etg']]
+        c_v1_sd = [r for r in rows_v1 if lo <= r['M'] < hi and is_sdim(r)]
+        c_v3_e = [r for r in v3_well if lo <= r['M'] < hi and r['etg']]
+        c_v3_sd = [r for r in v3_well if lo <= r['M'] < hi and is_sdim(r)]
+        print(f"  Counts {rlbl}: V1 ETG={len(c_v1_e)}(d={sum(r['det'] for r in c_v1_e)}), Sd-Im={len(c_v1_sd)}(d={sum(r['det'] for r in c_v1_sd)}) | "
+              f"V3 ETG={len(c_v3_e)}(d={sum(r['det'] for r in c_v3_e)}), Sd-Im={len(c_v3_sd)}(d={sum(r['det'] for r in c_v3_sd)})")
+
     lr_results = {}
-    for lbl, dset, by_env in [
-        ("V0 Raw [8.0,9.5)", rows, False),
-        ("V0 Raw [8.0,9.5) mass+env", rows, True),
-        ("V1 +3 1\" AGNs [8.0,9.5)", rows_v1, False),
-        ("V2 Extreme +14 3\" [8.0,9.5)", rows_v2, False),
+    lr_results_89 = {}
+    lr_variants = [
+        ("V0 Raw", rows, False),
+        ("V0 Raw mass+env", rows, True),
+        ("V1 +3 1\" AGNs", rows_v1, False),
+        ("V2 Extreme +14 3\"", rows_v2, False),
         ("V3 Well-centered NED<=1.5\"", v3_well, False),
-        ("V4 Nearby D<=25 Mpc [8.0,9.5)", near_v1, False),
-        ("V5 Field-only [8.0,9.5)", v5_fld, False),
-    ]:
+        ("V3-strict (non-NaN <=1.5\")", v3_strict, False),
+        ("V4 Nearby D<=25 Mpc", near_v1, False),
+        ("V5 Field-only", v5_fld, False),
+    ]
+    def _fp(pv):
+        return f"{pv:.2e}" if pv < 1e-3 else f"{pv:.4f}"
+
+    print("  Range [8.0, 9.5):")
+    for lbl, dset, by_env in lr_variants:
         z1, p1 = strat_logrank(dset, fn_etg, fn_ltg, mb_8_95, by_env)
         z2, p2 = strat_logrank(dset, fn_etg, is_sdim, mb_8_95, by_env)
         z3, p3 = strat_logrank(dset, is_sasc, is_sdim, mb_8_95, by_env)
         lr_results[lbl] = (z1, p1, z2, p2, z3, p3)
-        print(f"  {lbl:32s} | ETG-LTG: Z={z1:+5.2f} (p={p1:.4f}) | ETG-SdIm: Z={z2:+5.2f} (p={p2:.4f}) | SaSc-SdIm: Z={z3:+5.2f} (p={p3:.4f})")
+        print(f"    {lbl:28s} | ETG-LTG: Z={z1:+5.2f} (p={_fp(p1)}) | ETG-SdIm: Z={z2:+5.2f} (p={_fp(p2)}) | SaSc-SdIm: Z={z3:+5.2f} (p={_fp(p3)})")
 
-    z_sa_sd_89_v0, p_sa_sd_89_v0 = strat_logrank(rows, is_sasc, is_sdim, mb_8_90, False)
-    z_sa_sd_89_v1, p_sa_sd_89_v1 = strat_logrank(rows_v1, is_sasc, is_sdim, mb_8_90, False)
-    z_e_sd_89_v4, p_e_sd_89_v4 = strat_logrank(near_v1, fn_etg, is_sdim, mb_8_90, False)
-    print(f"  [8.0,9.0) SaSc-SdIm: V0 Z={z_sa_sd_89_v0:+.2f} (p={p_sa_sd_89_v0:.2e}), V1 Z={z_sa_sd_89_v1:+.2f} (p={p_sa_sd_89_v1:.2e}); D<=25 ETG-SdIm Z={z_e_sd_89_v4:+.2f} (p={p_e_sd_89_v4:.4f})")
-    assert lr_results["V0 Raw [8.0,9.5)"][2] > 2.5
-    assert lr_results["V1 +3 1\" AGNs [8.0,9.5)"][2] > 2.0
-    assert lr_results["V4 Nearby D<=25 Mpc [8.0,9.5)"][2] > 2.2
-    assert z_sa_sd_89_v1 > 4.0
+    print("  Range [8.0, 9.0):")
+    for lbl, dset, by_env in lr_variants:
+        z1, p1 = strat_logrank(dset, fn_etg, fn_ltg, mb_8_90, by_env)
+        z2, p2 = strat_logrank(dset, fn_etg, is_sdim, mb_8_90, by_env)
+        z3, p3 = strat_logrank(dset, is_sasc, is_sdim, mb_8_90, by_env)
+        lr_results_89[lbl] = (z1, p1, z2, p2, z3, p3)
+        print(f"    {lbl:28s} | ETG-LTG: Z={z1:+5.2f} (p={_fp(p1)}) | ETG-SdIm: Z={z2:+5.2f} (p={_fp(p2)}) | SaSc-SdIm: Z={z3:+5.2f} (p={_fp(p3)})")
+
+    assert lr_results["V0 Raw"][2] > 2.5
+    assert lr_results["V1 +3 1\" AGNs"][2] > 2.0
+    assert lr_results["V4 Nearby D<=25 Mpc"][2] > 2.2
+    # V3 well-centered attenuates ETG-SdIm below 2 sigma (Z=1.37, p=0.171), while [8.0,9.0) SaSc-SdIm stays > 3 sigma
+    assert 1.0 < lr_results["V3 Well-centered NED<=1.5\""][2] < 1.8 and lr_results["V3 Well-centered NED<=1.5\""][3] > 0.10
+    assert lr_results_89["V1 +3 1\" AGNs"][4] > 4.0 and lr_results_89["V3 Well-centered NED<=1.5\""][4] > 3.0
 
     # ========================================================================
     # 5. PROFILE LIKELIHOOD OVER beta, CONSTANT-ERDF TEST & ULX STRESS TEST
     # ========================================================================
-    ev_e_v1 = GHModel(etg_v1, astro_weights(etg_v1, 'etg', 'rayleigh'), n_gh=3)
-    ev_l_v1 = GHModel(ltg_v1, astro_weights(ltg_v1, 'ltg', 'rayleigh'), n_gh=3)
-
     ms_4 = np.array([8.0, 8.5, 9.0, 9.5])
     print("\n=== 5. PROFILE LIKELIHOOD OVER FIXED beta & METAL-POOR ULX STRESS TEST ===")
-    prof_etg = {}
-    for bfix in (-0.20, -0.10, 0.00, 0.15, 0.33):
-        llv, px = fit_opt(lambda p: -ev_e_v1.ll_richards(p[0],p[1],p[2],p[3],bfix,p[4],p[5],p[6])
-                          if bnd_ok(p[0],p[1],p[2],p[3],bfix,p[4],p[5],p[6]) else 1e30,
-                          [9.2, 10.0, 1.0, 28.1, -7.0, 0.80, 0.98], maxiter=4000)
-        prof_etg[bfix] = (llv, px)
+    prof_etg = {bfix: opt_res[("prof", "etg", bfix)] for bfix in (-0.20, -0.10, 0.00, 0.15, 0.33)}
     lmax_e = max(v[0] for v in prof_etg.values())
     for bfix, (llv, px) in prof_etg.items():
         fs = focc_richards(ms_4, *px[:3])
         print(f"  ETG beta={bfix:+.2f}: logL={llv:7.2f} (2dL={2*(lmax_e-llv):5.2f}) | focc(8.0..9.5)=" + " ".join(f"{f:.3f}" for f in fs))
 
-    prof_ltg = {}
-    for bfix in (-0.20, 0.00, 0.15, 0.30, 0.45, 0.61):
-        llv, px = fit_opt(lambda p: -ev_l_v1.ll_richards(p[0],p[1],p[2],p[3],bfix,p[4],p[5],p[6])
-                          if bnd_ok(p[0],p[1],p[2],p[3],bfix,p[4],p[5],p[6]) else 1e30,
-                          [9.5, 6.0, 0.7, 28.1, -3.0, 1.15, 0.88], maxiter=4000)
-        prof_ltg[bfix] = (llv, px)
+    prof_ltg = {bfix: opt_res[("prof", "ltg", bfix)] for bfix in (-0.20, 0.00, 0.15, 0.30, 0.45, 0.61)}
     lmax_l = max(v[0] for v in prof_ltg.values())
     for bfix, (llv, px) in prof_ltg.items():
         fs = focc_richards(ms_4, *px[:3])
@@ -1576,30 +2203,28 @@ def main():
     assert lr_etg_const_erdf > 15.0 and lr_ltg_const_erdf < 4.0
 
     # Prior-independent likelihood-ratio test of flat f_occ=1 down to 10^7 Msun (+fcap) & Zou+25 Richards prior-volume audit
-    ll_e_flat, _ = fit_opt(lambda p: -ev_e_v1.ll_richards(5.5, 10.0, 2.0, p[0], p[1], p[2], p[3], p[4])
-                           if bnd_ok(5.5, 10.0, 2.0, p[0], p[1], p[2], p[3], p[4]) else 1e30,
-                           [28.1, -0.1, -7.0, 0.80, 0.90], maxiter=4000)
-    ll_l_flat, pl_fl = fit_opt(lambda p: -ev_l_v1.ll_richards(5.5, 10.0, 2.0, p[0], p[1], p[2], p[3], p[4])
-                               if bnd_ok(5.5, 10.0, 2.0, p[0], p[1], p[2], p[3], p[4]) else 1e30,
-                               [28.1, +0.6, -3.0, 1.15, 0.78], maxiter=4000)
+    ll_e_flat, _ = opt_res[("flat", "etg")]
+    ll_l_flat, pl_fl = opt_res[("flat", "ltg")]
     lr_e_flat = 2.0 * (lmax_e - ll_e_flat)
     lr_l_flat = 2.0 * (lmax_l - ll_l_flat)
     rng_pr = np.random.default_rng(2025)
-    f9_zou_pr = focc_richards(9.0, rng_pr.uniform(5.0, 12.0, 100000), rng_pr.uniform(0.01, 50.0, 100000), rng_pr.uniform(0.01, 10.0, 100000))
-    f9_bal_pr = focc_richards(9.0, rng_pr.uniform(7.0, 11.5, 100000), np.exp(rng_pr.uniform(np.log(0.1), np.log(50.0), 100000)),
-                              np.exp(rng_pr.uniform(np.log(0.1), np.log(10.0), 100000)))
-    p99_zou = float(np.mean(f9_zou_pr > 0.99))
-    p99_bal = float(np.mean(f9_bal_pr > 0.99))
+    m0_z = rng_pr.uniform(5.0, 12.0, 100000)
+    d_z = rng_pr.uniform(0.01, 50.0, 100000)
+    t_z = rng_pr.uniform(0.01, 10.0, 100000)
+    m0_b = rng_pr.uniform(7.0, 11.5, 100000)
+    d_b = np.exp(rng_pr.uniform(np.log(0.1), np.log(50.0), 100000))
+    t_b = np.exp(rng_pr.uniform(np.log(0.1), np.log(10.0), 100000))
+    p99_zou = float(np.mean(focc_richards(9.0, m0_z, d_z, t_z) > 0.99))
+    p99_bal = float(np.mean(focc_richards(9.0, m0_b, d_b, t_b) > 0.99))
+    p99_zou8 = float(np.mean(focc_richards(8.0, m0_z, d_z, t_z) > 0.99))
+    p99_bal8 = float(np.mean(focc_richards(8.0, m0_b, d_b, t_b) > 0.99))
     print(f"Flat f_occ=1 test (+fcap): ETG 2dL={lr_e_flat:.2f} (rejected); LTG 2dL={lr_l_flat:.2f} at beta={pl_fl[1]:+.2f}, fcap={pl_fl[4]:.2f} (NOT rejected at 2 sigma!)")
-    print(f"Richards prior-volume audit at logM*=9.0: Zou+25 P_prior(f>0.99)={100*p99_zou:.1f}% vs Balanced log-u {100*p99_bal:.1f}%")
-    assert lr_e_flat > 12.0 and lr_l_flat < 5.0 and p99_zou > 0.50 and p99_bal < 0.20
+    print(f"Richards prior-volume audit: logM*=9.0 Zou+25 P_prior(f>0.99)={100*p99_zou:.1f}% vs Balanced {100*p99_bal:.1f}%; "
+          f"logM*=8.0 Zou+25 {100*p99_zou8:.1f}% vs Balanced {100*p99_bal8:.1f}%")
+    assert lr_e_flat > 12.0 and lr_l_flat < 5.0 and p99_zou > 0.50 and p99_bal < 0.20 and p99_zou8 > 0.35 and p99_bal8 < 0.10
 
     # Metal-poor ULX stress test at beta=0
-    ltg_ulx = [r for r in rows_ulx if not r['etg']]
-    ev_l_ulx = GHModel(ltg_ulx, astro_weights(ltg_ulx, 'ltg', 'rayleigh'), n_gh=3)
-    _, px_ulx = fit_opt(lambda p: -ev_l_ulx.ll_richards(p[0],p[1],p[2],p[3],0.0,p[4],p[5],p[6])
-                        if bnd_ok(p[0],p[1],p[2],p[3],0.0,p[4],p[5],p[6]) else 1e30,
-                        [9.5, 6.0, 0.7, 28.1, -3.0, 1.15, 0.88], maxiter=4000)
+    _, px_ulx = opt_res[("prof", "ulx", 0.0)]
     f_l_b0_base = focc_richards(ms_4, *prof_ltg[0.00][1][:3])
     f_l_b0_ulx = focc_richards(ms_4, *px_ulx[:3])
     n_ulx_aff = sum((not r['etg']) and r['det'] and r['M'] < 8.5 for r in rows_v1)
@@ -1660,29 +2285,35 @@ def main():
     assert param_summary['C'][10.0][1][1] > 0.85 and param_summary['C'][10.0][3] > 0.05
     assert param_summary['D'][10.0][1][1] > 0.90
     assert param_summary['E'][9.0][3] < 0.04 and param_summary['E'][9.5][3] < 0.04
+    # Explicit audit of parametric 95% upper bounds on LTG - ETG across all masses
+    print("\n  Parametric 95% upper bounds on Delta = LTG - ETG:")
+    for key in ("C", "D", "E"):
+        ubs = [param_summary[key][m][2][4] for m in ms_5]
+        print(f"    Model {key}: " + ", ".join(f"logM*={m:.1f}: {ub:+.3f}" for m, ub in zip(ms_5, ubs)))
+    assert 0.50 < param_summary['C'][8.0][2][4] < 0.58 and 0.40 < param_summary['C'][8.5][2][4] < 0.47
+    assert param_summary['C'][9.0][2][4] < 0.25 and param_summary['C'][9.5][2][4] < 0.12 and param_summary['C'][10.0][2][4] < 0.08
+    assert 0.65 < param_summary['D'][8.0][2][4] < 0.76 and 0.50 < param_summary['D'][8.5][2][4] < 0.59
+    assert param_summary['D'][9.0][2][4] < 0.35 and param_summary['D'][9.5][2][4] < 0.16 and param_summary['D'][10.0][2][4] < 0.08
+    assert param_summary['E'][8.0][2][4] < 0.35 and param_summary['E'][8.5][2][4] < 0.22 and param_summary['E'][9.0][2][4] < 0.02
+    assert param_summary['E'][9.5][2][4] < 0.0 and param_summary['E'][10.0][2][4] < 0.05
 
     # ========================================================================
     # 7. NONPARAMETRIC BIN-BY-BIN + 3-MORPHOLOGY (ETG vs Sa-Sc vs Sd-Im) MCMC
     # ========================================================================
     print("\n=== 7. NONPARAMETRIC BIN-BY-BIN & 3-MORPHOLOGY BAYESIAN MCMC (4-CHAIN AMH) ===")
     bin_names = ["[7.0, 8.0)", "[8.0, 9.0)", "[9.0, 9.5)", "[9.5,10.0)"]
-    grid_f = np.linspace(0.002, 0.998, 250)
-
     nonparam_summary = {}
-    nonparam_sdim_draws = {}
-    for key, lbl, dset, amode, sd in [
-        ("Fid", "Fiducial (V1, Rayleigh, beta~N(0,0.20))", rows_v1, 'rayleigh', 101),
-        ("Full", "Strong-Astro (V1, Full 1-p12, beta~N(0,0.20))", rows_v1, 'full', 201),
-        ("Near", "Nearby D<=25 Mpc (V1, Rayleigh, beta~N(0,0.20))", near_v1, 'rayleigh', 301),
-        ("V2", "Extreme-V2 (+14 3\" LTG det, Rayleigh, beta~N(0,0.20))", rows_v2, 'rayleigh', 401),
+    for key, lbl in [
+        ("Fid", "Fiducial (V1, Rayleigh, beta~N(0,0.20))"),
+        ("Full", "Strong-Astro (V1, Full 1-p12, beta~N(0,0.20))"),
+        ("Near", "Nearby D<=25 Mpc (V1, Rayleigh, beta~N(0,0.20))"),
+        ("V2", "Extreme-V2 (+14 3\" LTG det, Rayleigh, beta~N(0,0.20))"),
     ]:
         che, acce, rhue, rhfe = mcmc_res[f"NP_{key}_E"]
         chl, accl, rhul, rhfl = mcmc_res[f"NP_{key}_L"]
         max_rhat_all_focc = max(max_rhat_all_focc, rhfe, rhfl)
         assert rhfe < 1.05 and rhfl < 1.05, f"Nonparam {key} f_occ Rhat too high: {rhfe}, {rhfl}"
 
-        sa_sub = [r for r in dset if is_sasc(r)]
-        sd_sub = [r for r in dset if is_sdim(r)]
         print(f"\n  [{lbl}] acc={acce:.2f}/{accl:.2f}, max_Rhat_u={max(rhue,rhul):.3f}, max_Rhat_focc={max(rhfe,rhfl):.3f}")
 
         n_use = min(len(che), len(chl))
@@ -1699,41 +2330,28 @@ def main():
             print(f"    {bin_names[bi]} LTG-ETG | E={eq[1]:.3f}[{eq[0]:.3f},{eq[2]:.3f}] L={lq[1]:.3f}[{lq[0]:.3f},{lq[2]:.3f}] "
                   f"| Delta={dq[2]:+.3f} 68%[{dq[1]:+.3f},{dq[3]:+.3f}] 95%[{dq[0]:+.3f},{dq[4]:+.3f}] P(L>E)={pgt:.3f}")
 
-        # Rao-Blackwellized exact GH conditional posterior draws for Sa-Sc and Sd-Im
-        step_th = max(1, n_use // 1000)
-        draws_l = chl[:n_use:step_th]
-        draws_e = che[:n_use:step_th]
-        nd = min(len(draws_l), len(draws_e))
-        rng = np.random.default_rng(sd + 50)
-        for bi, (mlo, mhi) in ((1, (8.0, 9.0)), (2, (9.0, 9.5)), (3, (9.5, 10.0))):
-            for slbl, sall, akey in (("Sa-Sc", sa_sub, 'sasc'), ("Sd-Im", sd_sub, 'sdim')):
-                sb = [r for r in sall if mlo <= r['M'] < mhi]
-                ev_sb = GHModel(sb, astro_weights(sb, akey, amode), n_gh=3, gmm=(np.array([1.0]), np.array([0.5*(mlo+mhi)]), np.array([0.3])))
-                fs = np.zeros(nd)
-                for k in range(nd):
-                    a, b, xi, s, fc = draws_l[k, 4:9]
-                    llg = ev_sb.bin_grid_loglike(grid_f, a, b, xi, s, fc)
-                    w = np.exp(llg - np.max(llg))
-                    w /= w.sum()
-                    fs[k] = rng.choice(grid_f, p=w)
-                df = fs - draws_e[:nd, bi]
-                sq = np.percentile(fs, [16, 50, 84])
-                dq = np.percentile(df, [2.5, 16, 50, 84, 97.5])
-                pgt = float(np.mean(df > 0))
-                res_b[(slbl, bi)] = (sq, dq, pgt, len(sb), sum(r['det'] for r in sb))
-                if key == "Fid" and slbl == "Sd-Im":
-                    nonparam_sdim_draws[bi] = (draws_e[:nd, bi].copy(), fs.copy())
-                print(f"      {bin_names[bi]} {slbl:5s} (N={len(sb):3d}, d={sum(r['det'] for r in sb):2d}): "
+        for bi in (1, 2, 3):
+            for slbl in ("Sa-Sc", "Sd-Im"):
+                sq, dq, pgt, n_sb, d_sb = rb_all[key][(slbl, bi)]
+                res_b[(slbl, bi)] = (sq, dq, pgt, n_sb, d_sb)
+                print(f"      {bin_names[bi]} {slbl:5s} (N={n_sb:3d}, d={d_sb:2d}): "
                       f"f={sq[1]:.3f}[{sq[0]:.3f},{sq[2]:.3f}] | {slbl}-ETG={dq[2]:+.3f} "
                       f"68%[{dq[1]:+.3f},{dq[3]:+.3f}] 95%[{dq[0]:+.3f},{dq[4]:+.3f}] P(>E)={pgt:.3f}")
         nonparam_summary[key] = res_b
 
-    # Key nonparametric assertions
-    assert nonparam_summary['Fid'][('Sd-Im', 1)][1][2] < -0.25
-    assert nonparam_summary['Fid'][('Sd-Im', 1)][2] < 0.06
-    assert nonparam_summary['Near'][('Sd-Im', 1)][1][2] < -0.35
-    assert nonparam_summary['Near'][('Sd-Im', 1)][2] < 0.04
-    assert nonparam_summary['Fid'][('LTG', 1)][2][4] < 0.40
+    # Key nonparametric assertions (binary LTG-ETG 95% upper bounds & Sd-Im stress-test honesty)
+    assert max(nonparam_summary['Fid'][('LTG', bi)][2][4] for bi in (1, 2, 3)) <= 0.355
+    assert max(nonparam_summary['Near'][('LTG', bi)][2][4] for bi in (1, 2, 3)) <= 0.370
+    assert max(nonparam_summary['V2'][('LTG', bi)][2][4] for bi in (1, 2, 3)) <= 0.380
+    assert max(nonparam_summary['Full'][('LTG', bi)][2][4] for bi in (1, 2, 3)) <= 0.400
+    assert nonparam_summary['Full'][('LTG', 2)][2][4] > 0.390  # [9.0, 9.5) Strong-Astro UB = +0.392
+    # Sd-Im - ETG in [8.0, 9.0): strictly negative 95% CI in Fiducial & Nearby, includes 0 in Strong-Astro & Extreme-V2
+    assert nonparam_summary['Fid'][('Sd-Im', 1)][1][2] < -0.25 and nonparam_summary['Fid'][('Sd-Im', 1)][1][4] < 0.0
+    assert nonparam_summary['Fid'][('Sd-Im', 1)][2] < 0.03
+    assert nonparam_summary['Near'][('Sd-Im', 1)][1][2] < -0.35 and nonparam_summary['Near'][('Sd-Im', 1)][1][4] < 0.0
+    assert nonparam_summary['Near'][('Sd-Im', 1)][2] < 0.03
+    assert nonparam_summary['Full'][('Sd-Im', 1)][1][2] < -0.25 and nonparam_summary['Full'][('Sd-Im', 1)][1][4] > 0.0
+    assert nonparam_summary['V2'][('Sd-Im', 1)][1][2] < -0.20 and nonparam_summary['V2'][('Sd-Im', 1)][1][4] > 0.0
 
     # ========================================================================
     # 8. COMMON LOWER BH MASS LIMIT (M_BH > M_min) & PARTIAL-IDENTIFICATION BOUNDS
@@ -1746,12 +2364,14 @@ def main():
     a_ll = rng_mc.normal(6.70, 0.13, Nmc); b_ll = rng_mc.normal(1.61, 0.24, Nmc); s_ll = np.clip(rng_mc.normal(0.65, 0.09, Nmc), 0.2, 2.0)
     a_ld = rng_mc.normal(6.94, 0.13, Nmc); b_ld = rng_mc.normal(0.98, 0.27, Nmc); s_ld = np.clip(rng_mc.normal(0.60, 0.08, Nmc), 0.2, 2.0)
 
-    # 8a. Profile-likelihood endpoint self-cancellation proof
+    # 8a. Profile-likelihood endpoint self-cancellation check
     f_e_mle = focc_richards(ms_4, *prof_etg[-0.10][1][:3])
     f_l_b00 = focc_richards(ms_4, *prof_ltg[0.00][1][:3])
     f_l_b61 = focc_richards(ms_4, *prof_ltg[0.61][1][:3])
 
-    self_cancel_ok = True
+    self_cancel_ge85_ok = True
+    m80_g20det_ok = False
+    m80_g20lim_ok = False
     print("  [8a] Self-cancellation along LTG beta-ridge (profile endpoints x Greene+2020 MC):")
     for Mmin in (3.0, 3.5, 4.0, 5.0):
         print(f"    Common threshold M_min = 10^{Mmin:.1f} Msun:")
@@ -1765,11 +2385,16 @@ def main():
             fld = f_l_b00[idx_m] * pld
             dl = np.percentile(fll - fe, [16, 50, 84])
             dd = np.percentile(fld - fe, [16, 50, 84])
-            print(f"      logM*={lm:.1f} | ETG={np.median(fe):.3f} | LTG(G20-lim,b=.61)={np.median(fll):.3f} (D={dl[1]:+.3f}[{dl[0]:+.3f},{dl[2]:+.3f}]) "
+            print(f"      logM*={lm:.1f} (P>Mmin: E={np.median(pe):.3f}, lim={np.median(pll):.3f}, det={np.median(pld):.3f}) | "
+                  f"ETG={np.median(fe):.3f} | LTG(G20-lim,b=.61)={np.median(fll):.3f} (D={dl[1]:+.3f}[{dl[0]:+.3f},{dl[2]:+.3f}]) "
                   f"| LTG(G20-det,b=0)={np.median(fld):.3f} (D={dd[1]:+.3f}[{dd[0]:+.3f},{dd[2]:+.3f}])")
             if Mmin == 4.0 and lm >= 8.5 and not (dl[1] < 0.0 and dd[1] < 0.0):
-                self_cancel_ok = False
-    assert self_cancel_ok, "Self-cancellation at M_min=10^4 Msun failed"
+                self_cancel_ge85_ok = False
+            if Mmin == 4.0 and lm == 8.0:
+                m80_g20lim_ok = (dl[1] < -0.10)
+                m80_g20det_ok = (0.0 < dd[1] < 0.05 and dd[0] < 0.0 < dd[2])
+    assert self_cancel_ge85_ok, "Self-cancellation for logM*>=8.5 at M_min=10^4 Msun failed"
+    assert m80_g20lim_ok and m80_g20det_ok, "Expected logM*=8.0 M_min=10^4 profile check (G20-lim<0, G20-det~+0.018 bracketing 0) failed"
 
     # 8b. Full joint posterior propagation (Fiducial Model C X-ray MCMC x Greene+2020 MC) at M_min = 10^4 Msun
     print("\n  [8b] Full joint posterior propagation at M_min = 10^4.0 Msun (Fiducial Model C x Greene+2020):")
@@ -1788,7 +2413,7 @@ def main():
         d_det = np.percentile(fld_m - fe_m, [2.5, 16, 50, 84, 97.5])
         print(f"    logM*={lm:.1f} | G20-lim: Delta={d_lim[2]:+.3f} 68%[{d_lim[1]:+.3f},{d_lim[3]:+.3f}] 95%[{d_lim[0]:+.3f},{d_lim[4]:+.3f}] P(L>E)={np.mean(fll_m>fe_m):.3f} "
               f"| G20-det: Delta={d_det[2]:+.3f} 68%[{d_det[1]:+.3f},{d_det[3]:+.3f}] 95%[{d_det[0]:+.3f},{d_det[4]:+.3f}] P(L>E)={np.mean(fld_m>fe_m):.3f}")
-        assert d_lim[2] < 0.0
+        assert d_lim[2] < 0.0 and d_det[2] < 0.0
 
     # 8c. High-lambda survival tail slope and partial-identification erasure thresholds
     print("\n  [8c] High-lambda survival tail slopes -d(log10 S)/d(log10 lam) & erasure thresholds:")

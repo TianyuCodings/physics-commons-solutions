@@ -18,32 +18,37 @@ Dark-Energy Dilaton Exact EFT Theorem verified: max |V_eff - rho_L0|/rho_L0 = 3.
   Large-x limit (s->inf): delta_A_cosmo -> Omega_L0/Omega_m0 = 2.1716 > 1 (EFT breakdown)
 
 ==============================================================================
-SECTION 2: MILKY WAY HALO + THIN-DISK BVP & UNIFIED LOCAL BOUNDS
+SECTION 2: MILKY WAY HALO + THIN-DISK BVP & UNIFIED LOCAL BOUNDS (PL95)
 ==============================================================================
 MW BVP mesh-refinement check at A2=1e7: u(200)=6.231472e-05, u(500)=6.231470e-05, rel_diff=2.98e-07
 Local MW model at r_sun=8.2 kpc: v_circ=221.2 km/s, Phi_MW=1.873e-06, rho_DM=0.0101, rho_sph=0.0141, rho_mid=0.0941 M_sun/pc^3
 
-Milky Way screening u(r_sun) & dominant local 95% CL bound on beta_cosmo:
-logA2 |     u_sph     u_mid |   Winner |     b_loc | b_cos(sph) b_cos(mid)
-  0.0 | 1.000e+00 1.000e+00 |  Cassini |  3.39e-03 |   3.39e-03   3.39e-03
-  2.0 | 9.996e-01 9.969e-01 |  Mercury |  6.33e-04 |   6.33e-04   6.35e-04
-  4.0 | 9.614e-01 9.421e-01 |  LLR-WEP |  6.55e-05 |   6.81e-05   6.95e-05
-  5.0 | 6.972e-01 6.774e-01 |  LLR-WEP |  2.48e-05 |   3.56e-05   3.66e-05
-  6.0 | 9.505e-02 8.930e-02 |  LLR-WEP |  1.55e-05 |   1.63e-04   1.74e-04
-  7.0 | 6.231e-05 4.593e-05 |  LLR-WEP |  1.39e-05 |   2.23e-01   3.03e-01
-  7.5 | 3.536e-06 1.998e-06 |  LLR-WEP |  1.39e-05 |   3.92e+00   6.94e+00
-  8.0 | 3.010e-06 1.211e-06 | LAGEOS-2 |  9.37e-06 |   3.11e+00   7.74e+00
-  9.0 | 2.840e-06 5.948e-07 | LAGEOS-2 |  6.71e-06 |   2.36e+00   1.13e+01
- 10.0 | 2.824e-06 4.635e-07 | LAGEOS-2 |  1.32e-05 |   4.68e+00   2.85e+01
- 14.0 | 2.822e-06 4.217e-07 | LAGEOS-2 |  1.12e-03 |   3.96e+02   2.65e+03
- 20.0 | 2.822e-06 4.217e-07 | LAGEOS-2 |  1.12e+00 |   3.96e+05   2.65e+06
- 25.0 | 2.822e-06 4.217e-07 | LAGEOS-2 |  1.70e+03 |   6.01e+08   4.02e+09
- 30.0 | 2.822e-06 4.217e-07 | LAGEOS-2 |  1.59e+08 |   5.64e+13   3.85e+14
+Unified PL95 thresholds (y_th >= 0, Delta chi^2 = 3.8415):
+  Cassini -(g-1)<2.873e-05 | MESSENGER eta<8.979e-05 (|D_sun|<3.161e-10) | Mercury b-1<5.407e-05 | LLR -D_EM<1.280e-13 | LAGEOS-2 -eps<3.924e-03
+
+Milky Way screening u(r_sun) & dominant unified PL95 local bound on beta_cosmo:
+logA2 |     u_sph     u_mid |    Winner |     b_loc | b_cos(sph) b_cos(mid)
+  0.0 | 1.000e+00 1.000e+00 |   Cassini |  2.68e-03 |   2.68e-03   2.68e-03
+  1.0 | 1.000e+00 9.991e-01 | MESSENGER |  1.03e-03 |   1.03e-03   1.03e-03
+  2.0 | 9.996e-01 9.969e-01 | MESSENGER |  3.34e-04 |   3.35e-04   3.35e-04
+  4.0 | 9.614e-01 9.421e-01 | MESSENGER |  3.58e-05 |   3.73e-05   3.80e-05
+  5.0 | 6.972e-01 6.774e-01 | MESSENGER |  1.65e-05 |   2.37e-05   2.44e-05
+  6.0 | 9.505e-02 8.930e-02 | MESSENGER |  1.34e-05 |   1.40e-04   1.50e-04
+  7.0 | 6.231e-05 4.593e-05 |   LLR-WEP |  1.38e-05 |   2.21e-01   3.00e-01
+  7.5 | 3.536e-06 1.998e-06 |   LLR-WEP |  1.38e-05 |   3.89e+00   6.89e+00
+  8.0 | 3.010e-06 1.211e-06 |  LAGEOS-2 |  8.95e-06 |   2.97e+00   7.39e+00
+  9.0 | 2.840e-06 5.948e-07 |  LAGEOS-2 |  6.41e-06 |   2.26e+00   1.08e+01
+ 10.0 | 2.824e-06 4.635e-07 |  LAGEOS-2 |  1.26e-05 |   4.47e+00   2.72e+01
+ 14.0 | 2.822e-06 4.217e-07 |  LAGEOS-2 |  1.07e-03 |   3.79e+02   2.53e+03
+ 20.0 | 2.822e-06 4.217e-07 |  LAGEOS-2 |  1.07e+00 |   3.78e+05   2.53e+06
+ 25.0 | 2.822e-06 4.217e-07 |  LAGEOS-2 |  1.62e+03 |   5.74e+08   3.84e+09
+ 30.0 | 2.822e-06 4.217e-07 |  LAGEOS-2 |  1.52e+08 |   5.39e+13   3.68e+14
+Unified local crossovers: Cassini->MESSENGER at A2=1.06 (beta0=2.13), MESSENGER->LLR at log10 A2=6.67, LLR->LAGEOS-2 at log10 A2=7.54
 
 Canonical lambda=1 dark-energy dilaton (beta_cosmo=2.1716) self-consistent local lower bound:
-  Sphericalized MW halo: A2 >= 1.729e+07 (log10 A2 >= 7.238)
-  MW halo + thin disk:   A2 >= 1.523e+07 (log10 A2 >= 7.183)
-  Improvement over Zhang, Liu & Zhao (2017, A2 >= 772): 19728x (mid) / 22393x (sph)
+  Sphericalized MW halo: A2 >= 1.734e+07 (log10 A2 >= 7.239)
+  MW halo + thin disk:   A2 >= 1.526e+07 (log10 A2 >= 7.184)
+  Improvement over Zhang, Liu & Zhao (2017, A2 >= 772): 19769x (mid) / 22463x (sph)
 
 ==============================================================================
 SECTION 3: WHITE DWARFS — EXACT BVP, BESSEL K_{2/7} THEOREM & NO-GO
@@ -65,128 +70,179 @@ logA2   u_s(BVP)  u_s(Bess)   ratio  |dR/R|_yc  |dM/M|_yc    dg/g(R)
 Verified exponents: u_s ~ A2^-0.2847 (-2/7=-0.2857), |dR/R| ~ A2^-0.5695 (-4/7=-0.5714), |dM/M| ~ A2^-0.9883 (-1.0000)
 WD BVP mesh-refinement check at A2=1e8: rel_diff(dR/R) = 3.25e-07
 
-White-Dwarf 95% CL Bound vs Best Local Bound (all 26 Parsons WDs + Sirius B, +2% H-env sys):
+White-Dwarf 95% CL Bound vs Unified PL95 Local Bound (26 Parsons WDs + Sirius B, +2% H-env sys):
 logA2 |  dA_95(MR) dA_95(p1%) |   beta_WD  beta_loc | Deficit(dex)
-    0 |  3.584e-03  1.178e-03 |  8.47e-02  3.39e-03 |       +1.40d
-    1 |  3.618e-04  1.183e-04 |  8.51e-02  2.00e-03 |       +1.63d
-    2 |  3.936e-05  1.260e-05 |  8.87e-02  6.33e-04 |       +2.15d
-    3 |  6.767e-06  2.147e-06 |  1.16e-01  2.01e-04 |       +2.76d
-    4 |  4.883e-06  2.018e-06 |  3.12e-01  6.55e-05 |       +3.68d
-    5 |  1.389e-05  6.382e-06 |  1.67e+00  2.48e-05 |       +4.83d
-    6 |  5.064e-05  2.363e-05 |  1.01e+01  1.55e-05 |       +5.81d
-    7 |  1.877e-04  8.788e-05 |  6.13e+01  1.39e-05 |       +6.64d
-    8 |  6.951e-04  3.257e-04 |  3.73e+02  9.37e-06 |       +7.60d
-    9 |  2.576e-03  1.208e-03 |  2.27e+03  6.71e-06 |       +8.53d
-   10 |  9.560e-03  4.486e-03 |  1.38e+04  1.32e-05 |       +9.02d
+    0 |  3.584e-03  1.178e-03 |  8.47e-02  2.68e-03 |       +1.50d
+    1 |  3.618e-04  1.183e-04 |  8.51e-02  1.03e-03 |       +1.92d
+    2 |  3.936e-05  1.260e-05 |  8.87e-02  3.34e-04 |       +2.42d
+    3 |  6.767e-06  2.147e-06 |  1.16e-01  1.07e-04 |       +3.04d
+    4 |  4.883e-06  2.018e-06 |  3.12e-01  3.58e-05 |       +3.94d
+    5 |  1.389e-05  6.382e-06 |  1.67e+00  1.65e-05 |       +5.00d
+    6 |  5.064e-05  2.363e-05 |  1.01e+01  1.34e-05 |       +5.88d
+    7 |  1.877e-04  8.788e-05 |  6.13e+01  1.38e-05 |       +6.65d
+    8 |  6.951e-04  3.257e-04 |  3.73e+02  8.95e-06 |       +7.62d
+    9 |  2.576e-03  1.208e-03 |  2.27e+03  6.41e-06 |       +8.55d
+   10 |  9.560e-03  4.486e-03 |  1.38e+04  1.26e-05 |       +9.04d
 EFT loss threshold (dA_95 > 0.1): WD M-R fails for A2 > 6.08e+11; 1% pulsations fail for A2 > 2.29e+12
 
 ==============================================================================
-SECTION 4: EXTRAGALACTIC DWARF GALAXIES (BTFR, VIKRAM, CEPHEIDS, eBOSS)
+SECTION 4: EXTRAGALACTIC DWARFS — AMBIENT DENSITY AUDIT & DESMOND SPARC FIT
 ==============================================================================
-McGaugh (2012) 47-Galaxy Gas-Rich BTFR vs Self-Consistent Local Bounds (95% CL on beta_cosmo):
-logA2 | Loc(sph) Loc(mid) Loc(IPM) | BTFR(fid) BTFR(free) BTFR(hi-c) BTFR(noLG) BTFR(v.3) | Gain(sph) Gain(mid)
- 6.75 | 1.63e-02 2.05e-02 8.75e+01 |  4.15e-01   4.86e-01   4.15e-01   4.13e-01  1.24e-01 |    -1.40d    -1.30d
- 7.00 | 2.23e-01 3.03e-01 8.64e+01 |  4.59e-01   4.98e-01   4.62e-01   4.63e-01  1.38e-01 |    -0.31d    -0.18d
- 7.25 | 2.32e+00 3.53e+00 8.59e+01 |  5.46e-01   5.65e-01   5.54e-01   5.60e-01  1.64e-01 |    +0.63d    +0.81d
- 7.50 | 3.92e+00 6.94e+00 8.62e+01 |  7.15e-01   7.23e-01   7.34e-01   7.50e-01  2.15e-01 |    +0.74d    +0.99d
- 7.75 | 3.69e+00 7.68e+00 7.28e+01 |  1.05e+00   1.05e+00   1.10e+00   1.14e+00  3.17e-01 |    +0.54d    +0.86d
- 8.00 | 3.11e+00 7.74e+00 5.82e+01 |  1.77e+00   1.76e+00   1.89e+00   2.03e+00  5.35e-01 |    +0.25d    +0.64d
- 8.25 | 2.67e+00 7.99e+00 4.85e+01 |  3.44e+00   3.41e+00   3.79e+00   4.34e+00  1.05e+00 |    -0.11d    +0.37d
- 8.50 | 2.39e+00 8.57e+00 4.28e+01 |  7.90e+00   7.82e+00   9.05e+00   1.15e+01  2.41e+00 |    -0.52d    +0.04d
- 8.75 | 2.29e+00 9.62e+00 4.06e+01 |  2.21e+01   2.18e+01   2.67e+01   3.95e+01  6.80e+00 |    -0.98d    -0.36d
- 9.00 | 2.36e+00 1.13e+01 4.17e+01 |  7.89e+01   7.81e+01   1.03e+02   1.88e+02  2.47e+01 |    -1.52d    -0.85d
+Top-Hat (R_env = lam_C) BVP vs Analytic u_TH(delta)^2 * E(1) check (A2=10^7.5, V=30 km/s):
+  delta= 0.3: BVP=1.5698e-01, analytic=1.5812e-01, ratio=0.9928 (d_eff_TH=0.82)
+  delta= 1.0: BVP=1.0685e-01, analytic=1.0685e-01, ratio=1.0000 (d_eff_TH=1.00)
+  delta= 2.0: BVP=6.5864e-02, analytic=6.5335e-02, ratio=1.0081 (d_eff_TH=1.28)
+  delta= 5.0: BVP=2.0743e-02, analytic=2.0246e-02, ratio=1.0246 (d_eff_TH=2.30)
+  delta=10.0: BVP=5.1772e-03, analytic=4.9697e-03, ratio=1.0418 (d_eff_TH=4.64)
+  delta=20.0: BVP=8.3183e-04, analytic=7.8056e-04, ratio=1.0657 (d_eff_TH=11.70)
 
-Extra nuisance audit at logA2=7.50:
-  BTFR: sig_sys=0.00 -> 0.679, Burkert -> 0.673, fid(0.10) -> 0.715, sig_sys=0.20 -> 0.792
-  Local MW variants: lowMW(0.8e12)=2.08, sphMW=3.92, hiMW(1.7e12)=4.82, midMW=6.94, Feleppa(1e-6 eV^4)=1.20
+McGaugh-47 Uniform Ambient-Overdensity Sensitivity & Critical delta_crit(A2):
+logA2 | Loc(sph) Loc(mid) |  d=0.3  d=1.0  d=2.0  d=3.0  d=5.0   d=10 | dcrit(s) dcrit(m)
+ 7.00 |     0.22     0.30 |  0.138  0.459  0.918  1.377  2.295  4.588 |     0.48     0.65
+ 7.25 |     2.30     3.50 |  0.164  0.546  1.091  1.636  2.724  5.441 |     4.23     6.43
+ 7.50 |     3.89     6.89 |  0.215  0.715  1.427  2.138  3.556  7.084 |     5.47     9.72
+ 7.75 |     3.53     7.34 |  0.317  1.053  2.098  3.139  5.208 10.332 |     3.37     7.07
+ 8.00 |     2.97     7.39 |  0.535  1.771  3.518  5.251  8.683 17.118 |     1.69     4.24
+ 8.25 |     2.55     7.63 |  1.046  3.445  6.818 10.145 16.694 32.620 |     0.74     2.24
+ 8.50 |     2.28     8.19 |  2.413  7.905 15.557 23.047 37.662 72.645 |     0.29     1.04
+ 8.75 |     2.19     9.19 |  6.803 22.080 43.081 63.402 102.494 193.701 |     0.10     0.41
 
-Canonical lambda=1 dark-energy dilaton lower bound pushed by 47-galaxy BTFR:
-  delta_void=1.0 (conservative): A2 >= 1.210e+08 (log10 A2 >= 8.083, 7.9x beyond local midplane)
-  delta_void=0.3 (cosmic void):  A2 >= 2.960e+08 (log10 A2 >= 8.471, 19.4x beyond local midplane)
+Reviewer Request 2 verification at A2=10^7.50:
+  McGaugh-47 BTFR: d=0.3 -> 0.215, d=1 -> 0.715, d=5 -> 3.556, d=10 -> 7.084
+  Local MW (PL95): lowMW=2.06, sph=3.89, hiMW=4.78, mid=6.89, Feleppa=1.19, IPM=85.5 (prev symmetric: sph=3.92, mid=6.94)
+  Critical overdensity at A2=10^7.50: delta_crit(sph)=5.47, delta_crit(mid)=9.72
 
-Secondary extragalactic & cosmological benchmarks:
-  Vikram+18 least-screened LSB (ESO 4880490, v_max~89 km/s): E(10^7.0)=1.407e-02, E(10^7.5)=2.643e-04 (already screened alongside MW)
-  Desmond & Ferreira (2020) screening ratio: chi_f(R)/chi_dil at fixed lambda_C = 6.13 (brackets low-chi 1/10 curve)
-  Jain+13 5 ultra-low-mass Cepheid dwarfs at logA2=7.5: E_Ceph(n=3)=0.0108, b_Ceph5(d=1)=8.44, b_Ceph5(d=0.3)=2.53
-  eBOSS DR16 linear RSD (k=0.15 h/Mpc) 95% CL: logA2=7.0 -> 14.92, logA2=7.5 -> 26.41, logA2=8.0 -> 46.90
+Bayesian Marginalization over Ambient Overdensity delta_env on McGaugh-47 at A2=10^7.50:
+  (Compare to local PL95 bounds: sph MW = 3.89, mid MW = 6.89)
+  Prior on log10(delta_env)                  | Sh-Inf(PL/By)  Sh-TH(PL/By) | Ind-Inf  Ind-TH
+  Void/Field N(0.00, 0.30^2) [med=1.0]       |  1.05/ 1.85    0.80/ 0.85   |    0.57    0.73
+  SPARC dwarfs N(0.48, 0.42^2) [med=3.0]     |  4.05/12.25    1.90/11.00   |    1.48    1.09
+  SPARC all-147 N(0.59, 0.67^2) [med=3.9]    |  9.05/31.50    5.15/32.85   |    1.32    1.15
+  Uniform log10(d) in [-0.52, 1.00] [.3-10]  |  2.75/ 4.50    1.30/ 1.85   |    0.71    0.88
+  Uniform log10(d) in [0.00, 1.30] [1-20]    |  6.00/ 9.05    2.95/ 4.95   |    2.09    1.33
 
-==============================================================================
-SECTION 5: RELATIVISTIC TOV NEUTRON STARS & BINARY/TRIPLE PULSAR BOUNDS
-==============================================================================
-Neutron-star relativistic structure & stress-energy trace T = -eps + 3P audit:
-  SLy  (Mmax=2.05) M=1.438 M_sun: R=11.68 km, Phi=0.182, min(1-3P/eps)=+0.516, s_NS=0.1738, Q(10)=0.130, scal@[]
-  SLy  (Mmax=2.05) M=2.010 M_sun: R=10.57 km, Phi=0.281, min(1-3P/eps)=-0.222, s_NS=0.3302, Q(10)=0.074, scal@[100.0, 500.0]
-  AP4  (Mmax=2.19) M=1.438 M_sun: R=11.32 km, Phi=0.188, min(1-3P/eps)=+0.483, s_NS=0.1793, Q(10)=0.126, scal@[]
-  AP4  (Mmax=2.19) M=2.010 M_sun: R=10.85 km, Phi=0.274, min(1-3P/eps)=-0.110, s_NS=0.3045, Q(10)=0.079, scal@[500.0]
-  MPA1 (Mmax=2.46) M=1.438 M_sun: R=12.46 km, Phi=0.170, min(1-3P/eps)=+0.562, s_NS=0.1567, Q(10)=0.141, scal@[]
-  MPA1 (Mmax=2.46) M=2.010 M_sun: R=12.39 km, Phi=0.239, min(1-3P/eps)=+0.204, s_NS=0.2441, Q(10)=0.096, scal@[]
-NS TOV+dilaton ODE convergence check (AP4 1.438 M_sun, A2=10): rel_diff = 3.22e-07
+Direct Observationally Anchored Desmond/Naik Per-Galaxy Phi_ext(lam_C) BTFR Fits:
+  (Exact top-hat mapping delta_env = 4 A2 |Phi_ext(lam_C)|/c^2; SPARC-45 = 100% measured Phi_ext;
+   Hybrid McGaugh-47 = 21 exact 3-pt Desmond posteriors + 26 marginalized over 17-dwarf SPARC CDF)
+ H# logA2  lamC | Loc(s) Loc(m) | SP45 d1 SP45 Inf(M/+1s) SP45 TH(M/+1s) | Mc21 I(+1s) | Hyb47 Inf Hyb47 TH
+H10  7.01  1.43 |   0.24   0.33 |    0.48   1.05/  1.30     0.76/  0.80 |        2.67 |      1.71     0.79
+H 7  7.34  0.98 |   3.18   5.11 |    0.79   1.56/  2.04     1.06/  1.19 |        3.59 |      1.38     0.88
+H 6  7.45  0.86 |   3.74   6.43 |    0.97   2.00/  2.39     1.33/  1.43 |        4.34 |      1.51     0.98
+H 5  7.56  0.76 |   3.95   7.27 |    1.24   2.99/  3.03     1.73/  1.80 |        5.61 |      1.74     1.13
+H 3  7.78  0.59 |   3.45   7.34 |    2.22   4.39/  5.26     2.89/  3.14 |        9.39 |      2.41     1.59
+H 0  8.12  0.40 |   2.76   7.47 |    7.09  13.67/ 15.93     9.02/  9.77 |       24.66 |      5.02     3.34
 
-Strong-Gravity Pulsars vs Best Local Bounds (95% CL on beta_loc, A2 in [0.01, 300]):
-     A2 |  Cassini  Mercury  BestLoc | J0337(PL3) J0337(Pln)   5-NSWD | Gain(PL3) Gain(Pln)
-   0.01 | 3.39e-03 6.32e-02 3.39e-03 |   1.90e-03   1.52e-03 5.96e-03 |     1.78x     2.23x
-   0.03 | 3.39e-03 3.65e-02 3.39e-03 |   1.89e-03   1.51e-03 5.88e-03 |     1.80x     2.25x
-   0.10 | 3.39e-03 2.00e-02 3.39e-03 |   1.83e-03   1.46e-03 5.62e-03 |     1.85x     2.32x
-   0.30 | 3.39e-03 1.15e-02 3.39e-03 |   1.72e-03   1.37e-03 5.04e-03 |     1.97x     2.47x
-   1.00 | 3.39e-03 6.32e-03 3.39e-03 |   1.50e-03   1.20e-03 3.97e-03 |     2.27x     2.84x
-   2.00 | 3.39e-03 4.47e-03 3.39e-03 |   1.36e-03   1.09e-03 3.34e-03 |     2.49x     3.12x
-   3.40 | 3.39e-03 3.43e-03 3.39e-03 |   1.27e-03   1.02e-03 2.96e-03 |     2.67x     3.34x
-   5.00 | 3.39e-03 2.83e-03 2.83e-03 |   1.22e-03   9.74e-04 2.74e-03 |     2.32x     2.90x
-  10.00 | 3.39e-03 2.00e-03 2.00e-03 |   1.16e-03   9.22e-04 2.48e-03 |     1.73x     2.17x
-  20.00 | 3.39e-03 1.41e-03 1.41e-03 |   1.12e-03   8.92e-04 2.33e-03 |     1.27x     1.59x
-  30.00 | 3.39e-03 1.15e-03 1.15e-03 |   1.10e-03   8.82e-04 2.28e-03 |     1.05x     1.31x
-  33.00 | 3.39e-03 1.10e-03 1.10e-03 |   1.10e-03   8.80e-04 2.27e-03 |     1.00x     1.25x
-  50.00 | 3.39e-03 8.95e-04 8.95e-04 |   1.09e-03   8.74e-04 2.23e-03 |     0.82x     1.02x
- 100.00 | 3.39e-03 6.33e-04 6.33e-04 |   1.09e-03   8.69e-04 2.20e-03 |     0.58x     0.73x
- 300.00 | 3.39e-03 3.66e-04 3.66e-04 |   1.10e-03   8.78e-04 2.20e-03 |     0.33x     0.42x
-Exact pulsar-vs-local crossover: A2 = 33.0 (PL3 red-noise), A2 = 52.5 (Planet)
+Canonical lambda=1 dark-energy dilaton lower bound (beta_cosmo=2.1716):
+  Local MW baseline:                    A2 >= 1.53e+07 (mid) / 1.73e+07 (sph)
+  SPARC-45 Desmond +1s (Infinite):      A2 >= 2.41e+07 (1.58x mid / 1.39x sph)
+  SPARC-45 Desmond +1s (Top-Hat lamC):  A2 >= 4.21e+07 (2.76x mid / 2.43x sph)
+  Hybrid McGaugh-47 (Infinite):         A2 >= 5.07e+07 (3.32x mid)
+  Hybrid McGaugh-47 (Top-Hat lamC):     A2 >= 7.84e+07 (5.14x mid)
+  [Idealized mean-density d=1 ref]:     A2 >= 1.21e+08 (RETRACTED as unconditional bound)
+
+Secondary benchmarks at log10 A2=7.5: Vikram ESO 4880490 E=2.643e-04, DF20 chi_f(R)/chi_dil=6.13, Jain+13 Cepheids b(d=1)=8.44, eBOSS DR16 RSD=26.41
 
 ==============================================================================
-SECTION 6: UNIFIED CANONICAL (V0, lambda, A2) EXCLUSION TABLES
+SECTION 5: RELATIVISTIC TOV NEUTRON STARS & PSR J0337+1715 RECAST (REQUEST 1)
 ==============================================================================
-Table A: Fixed V0 = 1 MeV^4 (to shift to V0 = 10 MeV^4, subtract 1.000 from small-x log10(lam_max))
-logA2 | Loc(sph) sm Loc(mid) sm |    Astro sm    Astro Probe |   Loc lg-x  Puls lg-x
--1.00 |     -37.406     -37.406 |     -37.673     J0337(PL3) |      3.443      3.716
- 0.00 |     -37.406     -37.406 |     -37.761     J0337(PL3) |      4.454      4.816
- 0.53 |     -37.406     -37.406 |     -37.832     J0337(PL3) |      4.989      5.424
- 1.00 |     -37.635     -37.635 |     -37.874     J0337(PL3) |      5.698      5.941
- 1.50 |     -37.885     -37.884 |     -37.894     J0337(PL3) |      6.458      6.467
- 2.00 |     -38.135     -38.134 |     -37.899     J0337(PL3) |      7.217      6.977
- 4.00 |     -39.103     -39.094 |         ---              - |     10.222        ---
- 6.00 |     -38.723     -38.696 |         ---              - |        ---        ---
- 7.00 |     -35.588     -35.455 |     -35.274    BTFR(47gal) |        ---        ---
- 7.25 |     -34.570     -34.389 |     -35.199    BTFR(47gal) |        ---        ---
- 7.50 |     -34.343     -34.095 |     -35.082    BTFR(47gal) |        ---        ---
- 7.75 |     -34.369     -34.051 |     -34.914    BTFR(47gal) |        ---        ---
- 8.00 |     -34.443     -34.048 |     -34.688    BTFR(47gal) |        ---        ---
- 8.25 |     -34.510     -34.034 |     -34.399    BTFR(47gal) |        ---        ---
- 8.50 |     -34.558     -34.003 |     -34.038    BTFR(47gal) |        ---        ---
-10.00 |     -34.266     -33.481 |         ---              - |        ---        ---
-14.00 |     -32.338     -31.513 |         ---              - |        ---        ---
-20.00 |     -29.339     -28.513 |         ---              - |        ---        ---
+Benchmark vs Voisin et al. (2020, 2005.01388) Fig. 11 (WFF1, signed 2-sigma -Delta < 1.397e-6):
+  beta_0= 0.0 (A2=0.0): ODE log10|a0|=-2.7253, Voisin20 Fig.11=-2.7256, diff=+0.0003 dex
+  beta_0= 1.0 (A2=0.5): ODE log10|a0|=-2.7786, Voisin20 Fig.11=-2.7786, diff=-0.0000 dex
+  beta_0= 2.0 (A2=1.0): ODE log10|a0|=-2.8090, Voisin20 Fig.11=-2.8089, diff=-0.0001 dex
+  beta_0= 4.0 (A2=2.0): ODE log10|a0|=-2.8428, Voisin20 Fig.11=-2.8426, diff=-0.0002 dex
+  beta_0= 6.0 (A2=3.0): ODE log10|a0|=-2.8613, Voisin20 Fig.11=-2.8610, diff=-0.0003 dex
+  beta_0= 8.0 (A2=4.0): ODE log10|a0|=-2.8730, Voisin20 Fig.11=-2.8728, diff=-0.0002 dex
+  beta_0=10.0 (A2=5.0): ODE log10|a0|=-2.8812, Voisin20 Fig.11=-2.8808, diff=-0.0004 dex
+NS TOV+dilaton ODE convergence (AP4 1.438 M_sun, A2=10): rel_diff = 5.36e-07
 
-Table B: Cosmological Dark-Energy Dilaton Slice [V_eff(phi_cosmo; rho_m0) = rho_L0]
-Note: Exact small-x relation beta_cosmo = (Omega_L0/Omega_m0) * lam = 2.1716 * lam; EFT ceiling lam_EFT = 0.2159 sqrt(A2)
-logA2 | lam_EFT(.1) |   Loc(sph)   Loc(mid) |      Astro         Probe | Gain(mid)
--1.00 |   6.827e-02 |  1.562e-03  1.562e-03 |  8.448e-04    J0337(PL3) |    +0.27d
- 0.00 |   2.159e-01 |  1.562e-03  1.562e-03 |  6.892e-04    J0337(PL3) |    +0.36d
- 0.53 |   3.974e-01 |  1.562e-03  1.562e-03 |  5.857e-04    J0337(PL3) |    +0.43d
- 1.00 |   6.827e-01 |  9.211e-04  9.219e-04 |  5.320e-04    J0337(PL3) |    +0.24d
- 1.50 |   1.214e+00 |  5.181e-04  5.188e-04 |  5.080e-04    J0337(PL3) |    +0.01d
- 2.00 |   2.159e+00 |  2.915e-04  2.923e-04 |  5.016e-04    J0337(PL3) |    -0.23d
- 4.00 |   2.159e+01 |  3.136e-05  3.200e-05 |        ---             - |       ---
- 6.00 |   2.159e+02 |  7.515e-05  8.000e-05 |        ---             - |       ---
- 7.00 |   6.827e+02 |  1.027e-01  1.393e-01 |  2.114e-01   BTFR(47gal) |    -0.18d
- 7.25 |   9.104e+02 |  1.069e+00  1.624e+00 |  2.515e-01   BTFR(47gal) |    +0.81d
- 7.50 |   1.214e+03 |  1.806e+00  3.196e+00 |  3.294e-01   BTFR(47gal) |    +0.99d
- 7.75 |   1.619e+03 |  1.700e+00  3.536e+00 |  4.850e-01   BTFR(47gal) |    +0.86d
- 8.00 |   2.159e+03 |  1.434e+00  3.563e+00 |  8.154e-01   BTFR(47gal) |    +0.64d
- 8.25 |   2.879e+03 |  1.229e+00  3.678e+00 |  1.586e+00   BTFR(47gal) |    +0.37d
- 8.50 |   3.839e+03 |  1.101e+00  3.947e+00 |  3.640e+00   BTFR(47gal) |    +0.04d
-10.00 |   2.159e+04 |  2.155e+00  1.313e+01 |        ---             - |       ---
-14.00 |   2.159e+06 |  1.825e+02  1.222e+03 |        ---             - |       ---
-20.00 |   2.159e+09 |  1.823e+05  1.220e+06 |        ---             - |       ---
+Neutron-star relativistic structure & trace T = -eps + 3P audit:
+  WFF1 (Mmax=2.13) M=1.438 M_sun: R=10.42 km, min(1-3P/eps)=+0.406, s_NS=0.1972, Q(5)=0.192, Q(30)=0.046, scal@[]
+  WFF1 (Mmax=2.13) M=2.010 M_sun: R=9.99 km, min(1-3P/eps)=-0.399, s_NS=0.3440, Q(5)=0.113, Q(30)=0.028, scal@[30.0, 100.0, 500.0]
+  SLy  (Mmax=2.05) M=1.438 M_sun: R=11.68 km, min(1-3P/eps)=+0.516, s_NS=0.1738, Q(5)=0.213, Q(30)=0.052, scal@[]
+  SLy  (Mmax=2.05) M=2.010 M_sun: R=10.57 km, min(1-3P/eps)=-0.222, s_NS=0.3302, Q(5)=0.121, Q(30)=0.030, scal@[100.0, 500.0]
+  AP4  (Mmax=2.19) M=1.438 M_sun: R=11.34 km, min(1-3P/eps)=+0.483, s_NS=0.1793, Q(5)=0.208, Q(30)=0.050, scal@[]
+  AP4  (Mmax=2.19) M=2.010 M_sun: R=10.86 km, min(1-3P/eps)=-0.110, s_NS=0.3045, Q(5)=0.130, Q(30)=0.031, scal@[500.0]
+  MPA1 (Mmax=2.46) M=1.438 M_sun: R=12.43 km, min(1-3P/eps)=+0.562, s_NS=0.1567, Q(5)=0.230, Q(30)=0.057, scal@[]
+  MPA1 (Mmax=2.46) M=2.010 M_sun: R=12.40 km, min(1-3P/eps)=+0.204, s_NS=0.2441, Q(5)=0.160, Q(30)=0.038, scal@[]
+  H4   (Mmax=2.01) M=1.438 M_sun: R=13.96 km, min(1-3P/eps)=+0.642, s_NS=0.1406, Q(5)=0.251, Q(30)=0.063, scal@[]
+  H4   (Mmax=2.01) M=2.010 M_sun: R=11.96 km, min(1-3P/eps)=+0.116, s_NS=0.2858, Q(5)=0.142, Q(30)=0.035, scal@[]
+
+Statistical-Convention Cross-Walk at beta_0 = 0 (JFBD limit; BSk22 s_p=0.149 & MPA1 s_p=0.1567):
+  Explains Voisin20 Eq.32 (w_BD>140k => b_loc<1.34e-3) vs Figs.11-12 vs previous unsigned |Delta|_95:
+  Archibald+18 (1807.02059)  : 1s95(BSk22) b<1.968e-03 (w_BD>  64579) | PL95(MPA1)=2.013e-03 | Bayes=1.929e-03 | ZeroCtr=1.521e-03 | Unsign|D|=2.037e-03
+  Voisin+20 (2005.01388)     : 1s95(BSk22) b<1.343e-03 (w_BD> 138682) | PL95(MPA1)=1.512e-03 | Bayes=1.579e-03 | ZeroCtr=1.719e-03 | Unsign|D|=1.808e-03
+  Voisin+25 PL3 (2411.10066) : 1s95(BSk22) b<7.266e-04 (w_BD> 473569) | PL95(MPA1)=1.159e-03 | Bayes=1.278e-03 | ZeroCtr=1.563e-03 | Unsign|D|=1.911e-03
+  Voisin+25 Pln (2411.10066) : 1s95(BSk22) b<9.204e-04 (w_BD> 295121) | PL95(MPA1)=1.131e-03 | Bayes=1.212e-03 | ZeroCtr=1.389e-03 | Unsign|D|=1.526e-03
+
+Unified PL95 Strong-Gravity Pulsars vs Solar System (Cassini + MESSENGER SEP; MPA1 conservative EOS):
+    A2    b0    Regime |  Cassini  MESSENG   BestSS | J0337 V20   V25 PL3   V25 Pln   5-NSWD | Gn V20 Gn PL3
+  0.01   0.0   Pub.DEF | 2.68e-03 4.69e-03 2.68e-03 |  1.51e-03  1.15e-03  1.13e-03 5.96e-03 |  1.78x  2.32x
+  0.10   0.2   Pub.DEF | 2.68e-03 4.33e-03 2.68e-03 |  1.45e-03  1.11e-03  1.09e-03 5.62e-03 |  1.85x  2.41x
+  0.50   1.0   Pub.DEF | 2.68e-03 3.35e-03 2.68e-03 |  1.29e-03  9.90e-04  9.67e-04 4.63e-03 |  2.07x  2.71x
+  1.00   2.0   Pub.DEF | 2.68e-03 2.74e-03 2.68e-03 |  1.18e-03  9.08e-04  8.86e-04 3.97e-03 |  2.26x  2.95x
+  2.00   4.0   Pub.DEF | 2.68e-03 2.12e-03 2.12e-03 |  1.08e-03  8.25e-04  8.05e-04 3.34e-03 |  1.97x  2.57x
+  3.00   6.0   Pub.DEF | 2.68e-03 1.79e-03 1.79e-03 |  1.02e-03  7.83e-04  7.64e-04 3.04e-03 |  1.75x  2.29x
+  5.00  10.0   Pub.DEF | 2.68e-03 1.43e-03 1.43e-03 |  9.65e-04  7.40e-04  7.22e-04 2.74e-03 |  1.48x  1.93x
+  7.50  15.0    NewExt | 2.68e-03 1.18e-03 1.18e-03 |  9.32e-04  7.15e-04  6.98e-04 2.57e-03 |  1.27x  1.66x
+ 10.00  20.0    NewExt | 2.68e-03 1.03e-03 1.03e-03 |  9.14e-04  7.01e-04  6.84e-04 2.48e-03 |  1.13x  1.48x
+ 15.00  30.0    NewExt | 2.68e-03 8.51e-04 8.51e-04 |  8.94e-04  6.86e-04  6.69e-04 2.38e-03 |  0.95x  1.24x
+ 20.00  40.0    NewExt | 2.68e-03 7.40e-04 7.40e-04 |  8.84e-04  6.78e-04  6.62e-04 2.33e-03 |  0.84x  1.09x
+ 25.00  50.0    NewExt | 2.68e-03 6.64e-04 6.64e-04 |  8.78e-04  6.73e-04  6.57e-04 2.30e-03 |  0.76x  0.99x
+ 30.00  60.0    NewExt | 2.68e-03 6.07e-04 6.07e-04 |  8.74e-04  6.70e-04  6.54e-04 2.28e-03 |  0.69x  0.91x
+ 50.00 100.0    NewExt | 2.68e-03 4.72e-04 4.72e-04 |  8.66e-04  6.64e-04  6.48e-04 2.23e-03 |  0.54x  0.71x
+100.00 200.0    NewExt | 2.68e-03 3.34e-04 3.34e-04 |  8.61e-04  6.60e-04  6.45e-04 2.20e-03 |  0.39x  0.51x
+Exact pulsar-vs-MESSENGER crossovers (unified PL95, MPA1):
+  Voisin 2020:        A2 = 13.4 (beta_0 = 26.8)
+  Voisin 2025 PL3:    A2 = 24.2 (beta_0 = 48.5)  [zero-centered 1.96s: A2 = 12.4]
+  Voisin 2025 Planet: A2 = 25.6 (beta_0 = 51.1)  [zero-centered 1.96s: A2 = 16.2]
 
 ==============================================================================
-ALL VERIFICATION CHECKS PASSED SUCCESSFULLY in 26.8 s.
+SECTION 6: UNIFIED CANONICAL (V0, lambda, A2) EXCLUSION TABLES (PL95)
+==============================================================================
+Table 1: Fixed V0 = 1 MeV^4 (subtract 1.000 from small-x log10(lam_max) for V0 = 10 MeV^4)
+logA2 | Loc(sph) sm Loc(mid) sm |    Astro sm     Astro Probe (Env/Regime) |  Loc lg-x  Pls lg-x
+-1.00 |     -37.508     -37.508 |     -37.890     J0337 PL3 (Pub.DEF->dil) |     3.547     3.937
+ 0.00 |     -37.508     -37.508 |     -37.978     J0337 PL3 (Pub.DEF->dil) |     4.558     5.038
+ 0.03 |     -37.508     -37.508 |     -37.982     J0337 PL3 (Pub.DEF->dil) |     4.585     5.068
+ 0.50 |     -37.693     -37.693 |     -38.045     J0337 PL3 (Pub.DEF->dil) |     5.252     5.612
+ 0.70 |     -37.781     -37.781 |     -38.067     J0337 PL3 (Pub.DEF->dil) |     5.543     5.834
+ 1.00 |     -37.922     -37.921 |     -38.091     J0337 PL3 (New A2>5 ext) |     5.990     6.163
+ 1.38 |     -38.108     -38.107 |     -38.108     J0337 PL3 (New A2>5 ext) |     6.569     6.569
+ 1.50 |     -38.164     -38.164 |     -38.111     J0337 PL3 (New A2>5 ext) |     6.743     6.688
+ 4.00 |     -39.365     -39.356 |         ---                            - |    10.489       ---
+ 6.00 |     -38.789     -38.761 |         ---                            - |       ---       ---
+ 7.01 |     -35.553     -35.419 |     -34.821       SPARC-45 Desm+1s (Inf) |       ---       ---
+ 7.34 |     -34.433     -34.228 |     -34.627       SPARC-45 Desm+1s (Inf) |       ---       ---
+ 7.45 |     -34.363     -34.128 |     -34.557       SPARC-45 Desm+1s (Inf) |       ---       ---
+ 7.56 |     -34.339     -34.075 |     -34.455       SPARC-45 Desm+1s (Inf) |       ---       ---
+ 7.78 |     -34.399     -34.071 |     -34.215       SPARC-45 Desm+1s (Inf) |       ---       ---
+ 8.12 |     -34.496     -34.063 |     -33.734       SPARC-45 Desm+1s (Inf) |       ---       ---
+10.00 |     -34.286     -33.501 |         ---                            - |       ---       ---
+14.00 |     -32.358     -31.532 |         ---                            - |       ---       ---
+20.00 |     -29.359     -28.533 |         ---                            - |       ---       ---
+
+Table 2: Cosmological Dark-Energy Slice [V_eff(phi_cosmo; rho_m0) = rho_L0]
+logA2 | lam_EFT(.1) |   Loc(sph)   Loc(mid) |      Astro                    Probe | Gn(sph) Gn(mid)
+-1.00 |   6.827e-02 |  1.234e-03  1.234e-03 |  5.123e-04      J0337 PL3 (Pub.DEF) |  +0.38d  +0.38d
+ 0.00 |   2.159e-01 |  1.234e-03  1.234e-03 |  4.180e-04      J0337 PL3 (Pub.DEF) |  +0.47d  +0.47d
+ 0.03 |   2.225e-01 |  1.234e-03  1.234e-03 |  4.145e-04      J0337 PL3 (Pub.DEF) |  +0.47d  +0.47d
+ 0.50 |   3.839e-01 |  8.062e-04  8.062e-04 |  3.581e-04      J0337 PL3 (Pub.DEF) |  +0.35d  +0.35d
+ 0.70 |   4.827e-01 |  6.578e-04  6.578e-04 |  3.408e-04      J0337 PL3 (Pub.DEF) |  +0.29d  +0.29d
+ 1.00 |   6.827e-01 |  4.762e-04  4.766e-04 |  3.226e-04      J0337 PL3 (New ext) |  +0.17d  +0.17d
+ 1.38 |   1.063e+00 |  3.102e-04  3.106e-04 |  3.102e-04      J0337 PL3 (New ext) |  +0.00d  +0.00d
+ 1.50 |   1.214e+00 |  2.723e-04  2.727e-04 |  3.080e-04      J0337 PL3 (New ext) |  -0.05d  -0.05d
+ 4.00 |   2.159e+01 |  1.716e-05  1.751e-05 |        ---                        - |     ---     ---
+ 6.00 |   2.159e+02 |  6.470e-05  6.887e-05 |        ---                        - |     ---     ---
+ 7.01 |   6.888e+02 |  1.113e-01  1.513e-01 |  5.999e-01    SPARC-45 Desm+1s(Inf) |  -0.73d  -0.60d
+ 7.34 |   1.010e+03 |  1.466e+00  2.355e+00 |  9.385e-01    SPARC-45 Desm+1s(Inf) |  +0.19d  +0.40d
+ 7.45 |   1.148e+03 |  1.723e+00  2.961e+00 |  1.102e+00    SPARC-45 Desm+1s(Inf) |  +0.19d  +0.43d
+ 7.56 |   1.304e+03 |  1.820e+00  3.347e+00 |  1.394e+00    SPARC-45 Desm+1s(Inf) |  +0.12d  +0.38d
+ 7.78 |   1.684e+03 |  1.587e+00  3.380e+00 |  2.421e+00    SPARC-45 Desm+1s(Inf) |  -0.18d  +0.14d
+ 8.12 |   2.469e+03 |  1.269e+00  3.440e+00 |  7.336e+00    SPARC-45 Desm+1s(Inf) |  -0.76d  -0.33d
+10.00 |   2.159e+04 |  2.058e+00  1.254e+01 |        ---                        - |     ---     ---
+14.00 |   2.159e+06 |  1.744e+02  1.167e+03 |        ---                        - |     ---     ---
+20.00 |   2.159e+09 |  1.741e+05  1.165e+06 |        ---                        - |     ---     ---
+
+==============================================================================
+ALL VERIFICATION CHECKS PASSED SUCCESSFULLY in 38.1 s.
 ==============================================================================

@@ -2,14 +2,14 @@
 SUITE 1: Exact Rational Entropic Hessian & Block-Inverse Verification
 ==============================================================================
   [PASS] All 7 entropic Hessian entries verified by exact rational arithmetic (s=4,5,6).
-  [PASS] All 7 A1-cleared s->0 correlators & Rainone-Urbani Eq. (1700) verified identically (Fraction).
+  [PASS] All 7 A1-cleared s->0 correlators & Rainone-Urbani (1512.00341) Eq. (252) & Eqs. (232)/(219) verified (Fraction).
   [PASS] Explicit (s + s(s-1)/2) matrix inversion matches analytic formulas in Delta & alpha bases (s=4,5,6).
 
 ==============================================================================
-SUITE 3: MCT Point, Equilibrium (eta=0) vs Folena et al. (PRE 2022) & hRLG
+SUITE 3: MCT Point, Equilibrium (eta=0) vs Folena et al. (PRE 2022) & Sign Bounds
 ==============================================================================
   Exact MCT point: phi_d = 2.403389351819 (2*phi_d = 4.806778703639), Delta_d = 2.306719883859 (Delta_d/2 = 1.153359941929)
-  Equilibrium (eta=0) exact match vs Folena et al. (PRE 2022, n=1):
+  Equilibrium (eta=0) exact match vs Folena et al. (PRE 2022, Sec. VII, n=1):
     phi_in    Delta_eq      chi_tot      intra_M     sample_M    alpha_2    rel_err
        2.5 1.374439e+00 5.387062e+01 3.256871e+01 2.130191e+01  26.516822   9.89e-17
        3.0 6.007943e-01 3.384835e+00 2.670714e+00 7.141210e-01   7.377475   1.31e-16
@@ -17,12 +17,12 @@ SUITE 3: MCT Point, Equilibrium (eta=0) vs Folena et al. (PRE 2022) & hRLG
       10.0 2.881163e-02 4.904802e-03 3.219104e-03 1.685698e-03   3.908615   7.05e-19
      100.0 2.488085e-04 3.527471e-07 2.146296e-07 1.381175e-07   3.698138   3.31e-23
     1000.0 2.455272e-06 3.426729e-11 2.070020e-11 1.356709e-11   3.684348   4.04e-28
-  Equilibrium high-density limit: K_hd = 0.638657, I_m3_hd = 5.531296
+  Equilibrium high-density limit (Folena et al. PRE 2022 Appendix G, Eq. (G4)): K_hd = 0.638657, I_m3_hd = 5.531296
     m1*D^2(phi=1000) = 0.999269 (exact: 1.000000)
-    m2*D^2(phi=1000) = -1.113593 (PRE 2022: -1.1131)
-    m3*D^2(phi=1000) = -0.163344 (exact 2 - I_m3/(4*K_hd) = -0.165206; PRE 2022 typo: +0.1777)
-    alpha_2^eq(phi=1000) = 3.684348
-  [PASS] Equilibrium PRE 2022 limit, Gaussian baseline, and convex hRLG positivity verified.
+    m2*D^2(phi=1000) = -1.113593 (exact: -1.113058; PRE 2022: -1.1131)
+    m3*D^2(phi=1000) = -0.163344 (exact 2 - I_m3/(4*K_hd) = -0.165206; PRE 2022 Eq. (G4) slip: +0.1777)
+    alpha_2^eq(phi=1000) = 3.684348 (exact phi->inf limit: 3.682878)
+  [PASS] Equilibrium PRE 2022 limit, sign bounds (-2 < phi_2 < 0 => M_2 < 0, M_1^hRLG > 0), and Gaussian baseline verified.
 
 ==============================================================================
 SUITE 2: Independent 4-Replica Gaussian & 2x2 RS Hessian Verification
@@ -39,10 +39,10 @@ SUITE 2: Independent 4-Replica Gaussian & 2x2 RS Hessian Verification
   [PASS] All 7 interaction Hessian entries independently verified (max_rel_err=3.63e-04).
 
 ==============================================================================
-SUITE 4: Complete Gardner Line, Laurent Expansions, Ratios & Compression Curves
+SUITE 4: Gardner Line, Dense Scan, Laurent Expansions & Compression Curves
 ==============================================================================
   Exact A1(phi_G)=0 locus: phi_in* = 3.1359576872, phi_G* = 3.8366716215, D_RS = 340.888919
-  Global peak of A_alpha2: phi_in  = 2.5268959685, phi_G  = 2.8829865535, A_alpha2_max = 4.7124005585
+  Peak of A_alpha2 (observed over tested range): phi_in = 2.5268959685, phi_G = 2.8829865535, A_alpha2_max = 4.7124005585
 
   Master Benchmark Table (RLG convention; HS has phi_HS=2*phi, Delta_HS=Delta/2):
     phi_in      phi_G     eta_G     Delta_G    Delta_rG      p_G/d        D_RS       A_tot       C_tot  A_alpha2    C_01_01
@@ -61,6 +61,10 @@ SUITE 4: Complete Gardner Line, Laurent Expansions, Ratios & Compression Curves
    20.0000  20.826622  0.040500  2.0674e-05  4.3372e-03  5123.1638  1.9138e+16  2.0155e-10  2.3423e-05  0.471569 1.0842e-04
    50.0000  50.812163  0.016113  4.6926e-07  6.5467e-04 86177.2850  1.1567e+22  3.9003e-14  5.3459e-07  0.177123 3.0355e-06
 
+  Dense 65-point Gardner-line scan across phi_in in [phi_d + 1e-7, 2000]:
+    Observed D_RS(phi_G) > 0 (min = 3.8529e-06) and c_R > 0 (min = 2.5821e-01) at all 65 tested densities.
+    Observed A1(phi_G) < 0 for phi_in < phi_in* and A1(phi_G) > 0 for phi_in > phi_in* (where D_RS > 0 is automatic).
+
   Laurent Expansion & Universal Ratio Verification (at phi_in = 3.0, phi_in* [A1=0], 5.0):
   --- phi_in = 3.000000 (phi_G=3.66198907, A_tot=0.13145581, C_tot=0.77988734, A_a2=4.21704904, C_a2=2.34721884) ---
     dphi=1.0e-02: |chi-(A/dp+C)|=1.69e-02, |a2-(A/dp+C)|=4.94e-02, intra_M/tot=0.6677460, intra_3/tot=0.5007154, C_01_01=3.826866
@@ -78,23 +82,31 @@ SUITE 4: Complete Gardner Line, Laurent Expansions, Ratios & Compression Curves
     dphi=1.0e-04: |chi-(A/dp+C)|=4.51e-06, |a2-(A/dp+C)|=1.88e-01, intra_M/tot=0.6641198, intra_3/tot=0.4980947, C_01_01=0.083858
     dphi=1.0e-05: |chi-(A/dp+C)|=4.43e-07, |a2-(A/dp+C)|=1.89e-02, intra_M/tot=0.6664106, intra_3/tot=0.4998084, C_01_01=0.083874
 
-  Full Compression Curve Diagnostics (phi in [phi_in, phi_G)):
-  phi_in    chi4_eq   chi4_min   phi_min  tau_min     a2_eq  a2_mono  in/tot(eq)
-    2.42   471.6809   470.4040   2.42875   0.0676  132.4928     True     0.31526
-    2.50    53.8706    50.9949   2.58283   0.2727   26.5168     True     0.60457
-    3.00     3.3848     1.8419   3.43914   0.6851    7.3775     True     0.78902
-    3.50     1.0260     0.3568   4.10689   0.8074    5.6251     True     0.77377
-    5.00     0.1287     0.0213   5.77905   0.9284    4.4347     True     0.71872
-   10.00     0.0049     0.0005  10.83609   0.9901    3.9086     True     0.65632
-  [PASS] All Gardner line benchmarks, Laurent expansions, universal ratios, and compression curves verified.
+  Full Compression Curve Diagnostics (numerical scan over 14 densities in [phi_d + 1e-4, 50]):
+      phi_in     chi4_eq    chi4_min    phi_min   tau_min      a2_eq  a2_mono  DRS>0  in/tot(eq)
+    2.403489  1.0756e+05  1.0756e+05    2.40351  0.001870 20861.8840     True   True     0.02714
+    2.404389  1.0111e+04  1.0111e+04    2.40464  0.008003  2098.9413     True   True     0.08455
+    2.410000  1.3369e+03  1.3361e+03    2.41264  0.032170   324.0646     True   True     0.20856
+    2.420000  4.7168e+02  4.7040e+02    2.42875  0.067600   132.4928     True   True     0.31526
+    2.450000  1.3713e+02  1.3492e+02    2.48375  0.157250    50.3604     True   True     0.47674
+    2.500000  5.3871e+01  5.0995e+01    2.58283  0.272733    26.5168     True   True     0.60457
+    2.750000  8.5110e+00  6.0974e+00    3.04663  0.560306    10.1190     True   True     0.77004
+    3.000000  3.3848e+00  1.8419e+00    3.43914  0.685117     7.3775     True   True     0.78902
+    3.135958  2.3124e+00  1.0992e+00    3.63262  0.729014     6.6652     True   True     0.78758
+    3.500000  1.0260e+00  3.5685e-01    4.10689  0.807384     5.6251     True   True     0.77377
+    5.000000  1.2875e-01  2.1270e-02    5.77905  0.928390     4.4347     True   True     0.71872
+   10.000000  4.9048e-03  5.0093e-04   10.83609  0.990084     3.9086     True   True     0.65632
+   20.000000  2.5278e-04  2.3899e-05   20.82575  0.998969     3.7733     True   True     0.62876
+   50.000000  5.8329e-06  5.3640e-07   50.81212  0.999947     3.7147     True   True     0.61339
+  [PASS] All Gardner benchmarks, 65-point scan, Laurent expansions, universal ratios, and 14 compression curves verified.
 
 ==============================================================================
 SUITE 5: Exact Analytical Asymptotics (Near-MCT & High-Density Limits)
 ==============================================================================
   (a) Near-MCT Limit (eps = phi_in - phi_d -> 0+):
-      Analytical: kappa_phiG=1.00636067, -kappa_D=6.71193996, -kappa_Dr=4.74665321, d_G=0.01214171
+      Analytical: t_G=0.41872561 < t_sp=0.64956405 (t_G/t_sp=0.644626), kappa_phiG=1.00636067, -kappa_D=6.71193996, d_G=0.01214171
                   c_R^(d)=0.25776808, A_tot^(d)=23.27673747, A_a2^(d)=4.37453998, B_MCT=18.951253, c_MCT=11.076209, w_G=1.220480
-           eps  (pG-pi)/se  (Dd-DG)/se    D_RS/se       A_tot       A_a2  eps*C_tot
+           eps  (pG-pi)/se  (Dd-DG)/se    D_RS/se       A_tot       A_a2   eps*C_bg
        1.0e-03   1.0147667   6.4623070  0.0172197  19.5642194  4.4263606   14.56810
        1.0e-04   1.0092041   6.6321397  0.0135538  22.0410781  4.3911906   17.44975
        1.0e-05   1.0072785   6.6866193  0.0125710  22.8795861  4.3798298   18.46411
@@ -102,18 +114,19 @@ SUITE 5: Exact Analytical Asymptotics (Near-MCT & High-Density Limits)
        1.0e-07   1.0064532   6.7094042  0.0121839  23.2367521  4.3750699   18.90201
 
   (b) Deep-Glass / High-Density Limit (phi_in -> infinity):
-      Universal constants: tilde_eta_inf = 0.4517232989, J0 = 0.5636384221, J1 = 0.3119378740, Theta = 0.7385342812, K2 = 3.2546935970
+      Universal constants: tilde_eta_inf = 0.4517232989, J0 = 0.5636384221, J1 = 0.3119378740, Theta = 0.7385342812, Theta' = 0.4600505604, K2 = 3.2546935970
       Closed-form limits:  c_eta=0.80144164, c_Dr=1.57386988, c_D=2.66988343, c_p=0.73553717, c_a2=8.30767886, c_Atot=59.219440
-        phi_in    phiG-pi   phi^2*Dr    phi^4*D  (pG/d)/p^3   phi*A_a2  phi^9*Atot
-          20.0   0.826622   1.734893   3.307799    0.640395   9.431377    103.1937
-          50.0   0.812163   1.636687   2.932875    0.689418   8.856159     76.1785
-         100.0   0.806896   1.605196   2.809151    0.709225   8.626667     68.0759
-         500.0   0.802546   1.580157   2.702701    0.728684   8.395640     61.3267
-        1000.0   0.801995   1.577018   2.687501    0.731758   8.357324     60.3621
-        2000.0   0.801718   1.575445   2.679316    0.733470   8.334632     59.8321
-      ANALYTIC   0.801442   1.573870   2.669883    0.735537   8.307679     59.2194
+      RS Hessian limits:   c_A1=0.04856058, c_M2=-0.56114538, c_B1_log=-0.09712116, c_DRS=0.02724954
+        phi_in    phiG-pi   phi^2*Dr    phi^4*D  (pG/d)/p^3   phi*A_a2  phi^9*Atot  D_RS/p^14
+          20.0   0.826622   1.734893   3.307799    0.640395   9.431377    103.1937   0.011681
+          50.0   0.812163   1.636687   2.932875    0.689418   8.856159     76.1785   0.018952
+         100.0   0.806896   1.605196   2.809151    0.709225   8.626667     68.0759   0.022460
+         500.0   0.802546   1.580157   2.702701    0.728684   8.395640     61.3267   0.026054
+        1000.0   0.801995   1.577018   2.687501    0.731758   8.357324     60.3621   0.026607
+        2000.0   0.801718   1.575445   2.679316    0.733470   8.335415     59.8377   0.026907
+      ANALYTIC   0.801442   1.573870   2.669883    0.735537   8.307679     59.2194   0.027250
   [PASS] Both near-MCT and high-density exact analytical asymptotics verified.
 
 ==============================================================================
-ALL 5 VERIFICATION SUITES PASSED SUCCESSFULLY in 4.91 s.
+ALL 5 VERIFICATION SUITES PASSED SUCCESSFULLY in 8.66 s.
 ==============================================================================

@@ -1,142 +1,117 @@
-==============================================================================
-PC-002332 VERIFICATION SUITE (stdlib + numpy + scipy ONLY, strictly offline)
-==============================================================================
+====================================================================================
+PC-002332 REVISED VERIFICATION SUITE (stdlib + numpy + scipy ONLY, strictly offline)
+====================================================================================
 
-[SUITE 1] Exact Anisotropic BKT Invariance & Upper Bounds on BMB (2017, 2019)
-  Pt    n theta  rx(0)  ry(0) sqrt(rx*ry)  T_BKT^max/n
-   A  512  0.50  1.060  0.610      0.7810       1.2268
-   B  512  0.53  0.990  0.260      0.5073       0.7969
-   C  512  0.55  0.920  0.140      0.3589       0.5637
-   D  512  0.57  0.950  0.043      0.2021       0.3175
-   E  512  0.60  0.950  0.027      0.1602       0.2516
-   F  400  0.50  1.070  1.040      1.0000       1.5708
-   G  400  0.55  1.001  0.260      0.5099       0.8010
-   H  400  0.60  1.070  0.028      0.1673       0.2628
-   I  256  0.55  1.030  1.080      1.0000       1.5708
-   J  256  0.60  1.000  0.080      0.2828       0.4443
-   K  128  0.60  0.970  0.930      0.9498       1.4919
+[SUITE 1] Anisotropic BKT Consistency Audit & Error-Propagated Bounds (Points A-K)
+  Pt    n   th |        rx(0)        ry(0) |   T_max/n (uncl) |   T_max/n (r<=1)
+   A  512 0.50 | 1.060+/-0.080 0.610+/-0.080 | 1.2631 +/- 0.0956 | 1.2268 +/- 0.0804
+   B  512 0.53 | 0.990+/-0.080 0.260+/-0.030 | 0.7969 +/- 0.0561 | 0.7969 +/- 0.0561
+   C  512 0.55 | 0.920+/-0.080 0.140+/-0.020 | 0.5637 +/- 0.0471 | 0.5637 +/- 0.0471
+   D  512 0.57 | 0.950+/-0.080 0.043+/-0.004 | 0.3175 +/- 0.0199 | 0.3175 +/- 0.0199
+   E  512 0.60 | 0.950+/-0.080 0.027+/-0.003 | 0.2516 +/- 0.0175 | 0.2516 +/- 0.0175
+   F  400 0.50 | 1.070+/-0.080 1.040+/-0.080 | 1.6570 +/- 0.0889 | 1.5708 +/- 0.0000
+   G  400 0.55 | 1.001+/-0.007 0.260+/-0.030 | 0.8014 +/- 0.0463 | 0.8010 +/- 0.0462
+   H  400 0.60 | 1.070+/-0.080 0.028+/-0.003 | 0.2719 +/- 0.0178 | 0.2628 +/- 0.0141
+   I  256 0.55 | 1.030+/-0.080 1.080+/-0.080 | 1.6567 +/- 0.0889 | 1.5708 +/- 0.0000
+   J  256 0.60 | 1.000+/-0.080 0.080+/-0.006 | 0.4443 +/- 0.0244 | 0.4443 +/- 0.0167
+   K  128 0.60 | 0.970+/-0.070 0.930+/-0.070 | 1.4919 +/- 0.0778 | 1.4919 +/- 0.0778
 
-  Point J (n=256, theta=0.60) audit of BMB (2019) claimed Tc/n = 0.49(4):
-    BMB(2017) T=0 bound (rx<=1, ry=0.080): T_BKT/n <= 0.4443 (< 0.49!)
-    BMB(2019) Tc bound (ry<0.05, rx<=0.62): T_BKT/n <  0.2766 (<< 0.49!)
-    Minimum ry(Tc^-)/n required for Tc/n=0.49 (with rx<=1): 0.0973 (> 0.080!)
+  Point J (n=256, theta=0.60) T=0 bound vs BMB (2019) Tc/n = 0.49(4):
+    Unclipped T_max/n = 0.4443 +/- 0.0244 -> diff = +0.0457 +/- 0.0468 (0.98 sigma; COMPATIBLE)
+    With rx<=1        = 0.4443 +/- 0.0167 -> diff = +0.0457 +/- 0.0433 (1.05 sigma; COMPATIBLE)
+  Leggett limit compatibility: Point F ry=1.04(8) is +0.50s above 1; Point I ry=1.08(8) is +1.00s above 1 (BOTH COMPATIBLE)
 
-[SUITE 2] Exact 1D Galilean Winding, BMB Fig. 4 pi-Error & 1D Dipolar Bose PIMC
-  Jacobi duality max |f_1D(g) + f_1D(4*pi^2/g) - 1| = 2.22e-16
+  Point J internal consistency AT T_c^BMB/n = 0.49(4) itself (arithmetic vs geometric mean):
+    Required geometric mean G_req = (2/pi)(0.49+/-0.04) = 0.3119 +/- 0.0255
+    Max geometric mean (rx=0.57(6), ry<0.05): G_cap < 0.1688 +/- 0.0089 (deficit 0.1431+/-0.0270, 5.31 sigma)
+    Max geometric mean (rx<=0.62(6), ry<0.05): G_cap < 0.1761 +/- 0.0085 (deficit 0.1359+/-0.0269, 5.06 sigma)
+    Correlated ratio G_cap/G_req < 0.5430 (deficit 0.1425+/-0.0179, 7.94 sigma)
+    Dropping Table I n_s^arith (rx<=1, ry<0.05): G_cap < 0.2236 (deficit 0.0883+/-0.0255, 3.47 sigma)
+    Table I n_s^arith=0.31(3) with ry<=0.080(6) (T=0): G_cap <= 0.2078+/-0.0133 (def 0.1041+/-0.0287, 3.62s; corr 6.06s)
+
+[SUITE 2] Universal 1D Galilean Ceiling, Fig. 4 pi-Error, 1D & Coupled-Stripe (t_perp=0) PIMC
+  Jacobi modular duality max |f_1D(g) + f_1D(4pi^2/g) - 1| = 2.22e-16
+  Universal 1D Galilean ceiling max_{a>0}[ratio(a,g) - f_1D(g)] = -2.042e-06 (strictly < 0)
   Audit of BMB (2019) Fig. 4 (scaling_1D.eps) plotted '1D-LL' curve:
-     gamma | BMB EPS plot | f_1D(pi*gamma) | True f_1D(gamma) | |plot - f(pi*g)|
-     0.996 |       0.9541 |         0.9542 |           1.0000 |       1.1848e-04
-     2.004 |       0.4980 |         0.4981 |           0.9979 |       1.0726e-04
-     3.000 |       0.1663 |         0.1663 |           0.9636 |       4.2922e-05
-     3.996 |       0.0472 |         0.0470 |           0.8606 |       1.9412e-04
+    gamma=0.996: BMB EPS=0.9541 | f_1D(pi*g)=0.9542 (|diff|=1.18e-04) | true f_1D(g)=1.0000
+    gamma=2.004: BMB EPS=0.4980 | f_1D(pi*g)=0.4981 (|diff|=1.07e-04) | true f_1D(g)=0.9979
+    gamma=3.000: BMB EPS=0.1663 | f_1D(pi*g)=0.1663 (|diff|=4.29e-05) | true f_1D(g)=0.9636
+    gamma=3.996: BMB EPS=0.0472 | f_1D(pi*g)=0.0470 (|diff|=1.94e-04) | true f_1D(g)=0.8606
 
-  Uncoupled 1D stripes (rho_s^y=0) arithmetic-mean crossing 0.5*f_1D(p*t) = (2/pi)*t:
-    N= 40 (p= 5): uncoupled t*=0.7161 vs BMB Tc(L)/n=0.7343
-    N= 77 (p= 7): uncoupled t*=0.6294 vs BMB Tc(L)/n=0.6770
-    N=135 (p= 9): uncoupled t*=0.5553 vs BMB Tc(L)/n=0.6460
-    N=198 (p=11): uncoupled t*=0.4959 vs BMB Tc(L)/n=0.5961
-    1/ln^2(sqrt(N)) extrapolation of PURE UNCOUPLED 1D stripes: fake T_c(inf)/n = 0.3124 (true = 0!)
-    1/ln^2(sqrt(N)) extrapolation of BMB(2019) Fig. 3 data    : T_c(inf)/n      = 0.4910
-  Inter-stripe phase-locking excess at N=135 (9x15 stripes) in BMB(2019) den_256_Tc.eps:
-    T/n=0.57: observed arith mean = 0.4803(297) | uncoupled 1D (sq p=9) = 0.3426 (+4.64 sigma) | uncoupled 1D (nl=20.24) = 0.3250 (+5.23 sigma)
-    T/n=0.64: observed arith mean = 0.4330(271) | uncoupled 1D (sq p=9) = 0.2909 (+5.24 sigma) | uncoupled 1D (nl=20.24) = 0.2719 (+5.95 sigma)
+  Spurious 1/ln^2(sqrt(N)) intercept for uncoupled 1D stripes (rho_perp=0): 0.3124 (vs BMB Fig. 3: 0.4910)
 
-  Running exact pure-NumPy 1D continuum dipolar Bose PIMC (4 parallel workers)...
-  1D dipolar Bose PIMC completed in 38.0s:
-    CB-1: N1=8,  nl=20.24, T=128 | g=2.500 | Exact f_1D=0.9883 | BMB f(pi*g)=0.2979 | 1D PIMC=0.9984(0.0250) [+0.4s] | CB(2020)=0.98(2) | accW=0.30
-    CB-2: N1=8,  nl=14.60, T=72  | g=2.702 | Exact f_1D=0.9804 | BMB f(pi*g)=0.2367 | 1D PIMC=0.9213(0.0349) [-1.7s] | CB(2020)=~1.00   | accW=0.25
-    CB-3: N1=12, nl=14.60, T=60  | g=3.378 | Exact f_1D=0.9327 | BMB f(pi*g)=0.1043 | 1D PIMC=0.9082(0.0335) [-0.7s] | CB(2020)=0.95(4) | accW=0.20
-    CB-4: N1=32, nl=14.60, T=30  | g=4.504 | Exact f_1D=0.7864 | BMB f(pi*g)=0.0239 | 1D PIMC=0.7591(0.0720) [-0.4s] | CB(2020)=0.74(6) | accW=0.14
+  Running continuum 1D dipolar Bose PIMC across all 4 CB (2020) points (4 workers)...
+  1D dipolar Bose PIMC completed in 20.6s:
+    CB-1: N1=8,  nl=20.24, T=128 | g=2.500 | f_1D=0.9883 | 1D PIMC=0.9637(0.0263) [-0.9s] | CB(2020)=0.98(2)
+    CB-2: N1=8,  nl=14.60, T=72  | g=2.702 | f_1D=0.9804 | 1D PIMC=0.9943(0.0271) [+0.5s] | CB(2020)=~1.00  
+    CB-3: N1=12, nl=14.60, T=60  | g=3.378 | f_1D=0.9327 | 1D PIMC=0.9390(0.0289) [+0.2s] | CB(2020)=0.95(4)
+    CB-4: N1=32, nl=14.60, T=30  | g=4.504 | f_1D=0.7864 | 1D PIMC=0.8201(0.0240) [+1.4s] | CB(2020)=0.74(6)
 
-[SUITE 3] Anisotropic Torus Winding Suppression, Conformal Ratio & BMB Reply Audit
-  Conformal aspect ratio (Lx/Ly)* = sqrt(rho_s^x / rho_s^y):
-    At T = T_BKT: gamma_x = gamma_y = pi/2 => f_1D(pi/2) = 0.999825 (> 0.9997!)
-  Square-torus (Lx/Ly=1) exponential suppression vs elongated boxes (Lx/Ly = 3, 5):
-    --- T/n = 0.500 ---
-      true ry/n=0.080: Lx/Ly=1 -> 0.040401 | Lx/Ly=3 -> 0.079767 | Lx/Ly=5 -> 0.079999
-      true ry/n=0.050: Lx/Ly=1 -> 0.006648 | Lx/Ly=3 -> 0.046842 | Lx/Ly=5 -> 0.049898
-      true ry/n=0.030: Lx/Ly=1 -> 0.000240 | Lx/Ly=3 -> 0.018451 | Lx/Ly=5 -> 0.028105
-      true ry/n=0.020: Lx/Ly=1 -> 0.000004 | Lx/Ly=3 -> 0.005013 | Lx/Ly=5 -> 0.014132
-      true ry/n=0.010: Lx/Ly=1 -> 0.000000 | Lx/Ly=3 -> 0.000080 | Lx/Ly=5 -> 0.001330
-    --- T/n = 0.250 ---
-      true ry/n=0.080: Lx/Ly=1 -> 0.076362 | Lx/Ly=3 -> 0.080000 | Lx/Ly=5 -> 0.080000
-      true ry/n=0.050: Lx/Ly=1 -> 0.035330 | Lx/Ly=3 -> 0.049983 | Lx/Ly=5 -> 0.050000
-      true ry/n=0.030: Lx/Ly=1 -> 0.007519 | Lx/Ly=3 -> 0.029302 | Lx/Ly=5 -> 0.029990
-      true ry/n=0.020: Lx/Ly=1 -> 0.000962 | Lx/Ly=3 -> 0.016737 | Lx/Ly=5 -> 0.019765
-      true ry/n=0.010: Lx/Ly=1 -> 0.000002 | Lx/Ly=3 -> 0.002506 | Lx/Ly=5 -> 0.007066
-    --- T/n = 0.125 ---
-      true ry/n=0.080: Lx/Ly=1 -> 0.079987 | Lx/Ly=3 -> 0.080000 | Lx/Ly=5 -> 0.080000
-      true ry/n=0.050: Lx/Ly=1 -> 0.049412 | Lx/Ly=3 -> 0.050000 | Lx/Ly=5 -> 0.050000
-      true ry/n=0.030: Lx/Ly=1 -> 0.025105 | Lx/Ly=3 -> 0.029999 | Lx/Ly=5 -> 0.030000
-      true ry/n=0.020: Lx/Ly=1 -> 0.010100 | Lx/Ly=3 -> 0.019942 | Lx/Ly=5 -> 0.020000
-      true ry/n=0.010: Lx/Ly=1 -> 0.000481 | Lx/Ly=3 -> 0.008368 | Lx/Ly=5 -> 0.009882
+  Coupled-stripe PIMC checks: Fourier-Bessel dV_inter rel err = 2.50e-10; kinetic winding DB rel err = 1.42e-13
+  Running Fourier-Bessel coupled-stripe (t_perp = 0) 2D dipolar PIMC (4 workers)...
+  Coupled-stripe (t_perp = 0) 2D dipolar PIMC completed in 22.9s:
+    TEST uncoupled J N=40    | g=2.500 | 0.5*f1D=0.4941 | coupled(t_p=0) half=0.5105+/-0.0119 | ai=0.35
+    J N=135 (9x15) T/n=0.57  | g=5.130 | 0.5*f1D=0.3426 | coupled(t_p=0) half=0.3577+/-0.0110 | ai=0.12
+    J N=135 (9x15) T/n=0.64  | g=5.760 | 0.5*f1D=0.2909 | coupled(t_p=0) half=0.2887+/-0.0111 | ai=0.09
+    K N=209(11x19) g=6.41    | g=6.410 | 0.5*f1D=0.2405 | coupled(t_p=0) half=0.2291+/-0.0100 | ai=0.07
 
-  Exact 2D canonical free bosons (N=16, Lx=1.2, Ly=0.8, T=30): rho_s^x/n = 0.23843, rho_s^y/n = 0.50923 (ratio y/x = 2.136)
+  Excess of reported 2D PIMC data above t_perp=0 ceiling (9x15 at N=135; 11x19 at N=209):
+    Point J N=135 T/n=0.57: obs=0.4803+/-0.0297 | sq 0.5*f1D=0.3426 (+4.64s) | r=1.60 0.3249 (+5.23s) | vs coupled-PIMC(t_p=0): +3.87s
+    Point J N=135 T/n=0.64: obs=0.4330+/-0.0271 | sq 0.5*f1D=0.2909 (+5.24s) | r=1.60 0.2718 (+5.95s) | vs coupled-PIMC(t_p=0): +4.93s
+    Point J N=135 T/n=0.71: obs=0.3191+/-0.0234 | sq 0.5*f1D=0.2420 (+3.29s) | r=1.60 0.2228 (+4.12s)
+    Point K N=209 (6 pts, Fig. 4): individual z vs 0.5*f1D = [1.87, 3.7, 2.5, 3.24, 1.63, 1.54]
+    Point K N=209 combined Stouffer z = +5.91s (+5.36s at n_l=14.9); at g=6.41 vs coupled-PIMC(t_p=0) = +3.82s
 
-  Re-analysis of BMB (2020) Reply Fig. 1 (superfluid_y.pdf, n=128, theta=0.60):
-    1/N (BMB Reply) : intercept = 0.1974 +/- 0.0535 (3.69 sigma), slope = 5.390, chi2/dof = 0.489
-    1/sqrt(N) = 1/L : intercept = 0.1230 +/- 0.0862 (1.43 sigma), slope = 1.324, chi2/dof = 0.368
+[SUITE 3] Known Torus Aspect-Ratio Winding Formula, Point J Diagnostic & Reply Fig. 1
+  Square/conformal torus factor at gamma = pi/2: f_1D(pi/2) = 0.9998247 (tabulated 0.9998247 in Melko et al. 2004 Table I)
+  Point J diagnostic (T/n = 0.25, rho_perp/n = 0.080): square-box rho_wind = 0.0764 (>> CB limit ~1e-4; NOT explained by box shape!)
+  Square-torus (Lx/Ly=1) vs elongated (Lx/Ly=3, 5) winding response:
+    T/n=0.500: ry=0.080:sq=4.04e-02/x3=7.98e-02 | ry=0.050:sq=6.65e-03/x3=4.68e-02 | ry=0.030:sq=2.40e-04/x3=1.85e-02 | ry=0.020:sq=3.73e-06/x3=5.01e-03
+    T/n=0.250: ry=0.080:sq=7.64e-02/x3=8.00e-02 | ry=0.050:sq=3.53e-02/x3=5.00e-02 | ry=0.030:sq=7.52e-03/x3=2.93e-02 | ry=0.020:sq=9.62e-04/x3=1.67e-02
+    T/n=0.125: ry=0.080:sq=8.00e-02/x3=8.00e-02 | ry=0.050:sq=4.94e-02/x3=5.00e-02 | ry=0.030:sq=2.51e-02/x3=3.00e-02 | ry=0.020:sq=1.01e-02/x3=1.99e-02
+    Masking threshold at T/n=0.25: sq < 1e-3 iff ry/n < 0.0201; sq < 1e-4 iff ry/n < 0.0147
+    Masking threshold at T/n=0.50: sq < 1e-3 iff ry/n < 0.0362; sq < 1e-4 iff ry/n < 0.0271
+  Landsberg 2D free bosons (N=16, Lx=1.2, Ly=0.8, T=30): rx/n=0.23843, ry/n=0.50923
+  Re-analysis of BMB (2020) Reply Fig. 1 (superfluid_y.pdf, Point K):
+    1/N (BMB Reply) : intercept = 0.1974 +/- 0.0535 (3.69 sigma), chi2/dof = 0.489
+    1/sqrt(N) = 1/L : intercept = 0.1230 +/- 0.0862 (1.43 sigma), chi2/dof = 0.368
 
-[SUITE 4] Exact Model-Free Elliptic-Integral Leggett-Bragg Upper Bound
-     C1 | C1^2=S_B/N | Exact Elliptic | (pi^2/8)(1-C1) | Wrapped Gauss
-  0.100 |    0.01000 |       0.980247 |       1.110330 |      0.979802
-  0.200 |    0.04000 |       0.923787 |       0.986960 |      0.916939
-  0.300 |    0.09000 |       0.837971 |       0.863590 |      0.805554
-  0.342 |    0.11696 |       0.795425 |       0.811775 |      0.742783
-  0.400 |    0.16000 |       0.732172 |       0.740220 |      0.640180
-  0.500 |    0.25000 |       0.615149 |       0.616850 |      0.426486
-  0.600 |    0.36000 |       0.493300 |       0.493480 |      0.202142
-  0.700 |    0.49000 |       0.370105 |       0.370110 |      0.046037
-  0.800 |    0.64000 |       0.246740 |       0.246740 |      0.001562
-  0.900 |    0.81000 |       0.123370 |       0.123370 |      0.000000
+[SUITE 4] Variational Elliptic-Integral Leggett-Bragg Bound (with Error Propagation)
+  Verified closed-form pi^2/(4 K(m) E(m)) against direct numerical quadrature to < 1e-6.
+  Single-bin (11 dk only)            N=209: C1=0.3419+/-0.0279 -> f_max=0.7956+/-0.0292 (Gauss 0.7430; vs 0.93(7): +1.77 sigma)
+  Single-bin (11 dk only)            N=213: C1=0.3386+/-0.0276 -> f_max=0.7989+/-0.0288 (Gauss 0.7482; vs 0.93(7): +1.73 sigma)
+  Split-Bragg (11 dk + 12 dk - 2bg)  N=209: C1=0.4258+/-0.0270 -> f_max=0.7028+/-0.0311 (Gauss 0.5890; vs 0.93(7): +2.97 sigma)
+  Split-Bragg (11 dk + 12 dk - 2bg)  N=213: C1=0.4218+/-0.0267 -> f_max=0.7074+/-0.0307 (Gauss 0.5971; vs 0.93(7): +2.91 sigma)
 
-  BMB (2019) Fig. 5 (Point K, T=0.93 T_BKT, S_peak=25.445, N=209):
-    C1 = sqrt((S_pk - S_bg)/N) = 0.3420 => universal Leggett-Bragg bound f_s^y <= 0.7955
-    (Wrapped Gaussian stripe profile at same C1: f_s^y <= 0.7428)
-    vs BMB (2017) Table I claimed T=0 value rho_s^y(0)/n = 0.93(7) -> VIOLATED (>1.9 sigma even at T=0.93 T_BKT!)
+[SUITE 5] Dipolar Fourier-Bessel Kernel, Madelung Lattice & 1L/2L SLL RG Separatrices
+  1D dipolar Fourier-Bessel kernel max relative error vs SciPy quad = 2.06e-15
+  Point J bare CDW/q=0 dipolar ratio v_hat(2pi*nl, dy)/v_hat(0, dy) = 9.7277e-04
+  Classical Madelung optimal r_cl: theta=0 -> 0.866025 (sqrt(3)/2=0.866025); theta=0.60 -> 3.7781
+  1D dipolar harmonic ZP constant C_zp = 2.259820 (K_mid(1.30) = 0.4889)
 
-  BMB (2019) Fig. 5 (Point K, T=0.93 T_BKT, S_peak=25.445, N=213):
-    C1 = sqrt((S_pk - S_bg)/N) = 0.3387 => universal Leggett-Bragg bound f_s^y <= 0.7988
-    (Wrapped Gaussian stripe profile at same C1: f_s^y <= 0.7480)
-    vs BMB (2017) Table I claimed T=0 value rho_s^y(0)/n = 0.93(7) -> VIOLATED (>1.9 sigma even at T=0.93 T_BKT!)
+  Coupled-stripe 1-loop & self-dual 2-loop (cJ=1/2, cC=2) SLL RG separatrices y_J^crit(0) (3.45s):
+  Pt    n   th     r | dJ(mid) dC(mid) |  yC(A=1) |   yJc_1L   yJc_2L |     K_hi..K_lo (2L) |    A1=0.5..1.5 (2L) |       cJ/cC=1..1/16 |        r=1.35..1.80
+   K  128 0.60 1.665 |   0.664   1.533 | 8.59e-04 | 1.69e-09 2.32e-08 | [1.00e-14,3.29e-05] | [4.40e-10,2.36e-07] | [8.71e-09,6.29e-08] | [6.81e-13,2.47e-08]
+   J  256 0.60 1.600 |   0.709   1.452 | 1.81e-03 | 3.43e-07 2.05e-06 | [0.00e+00,1.98e-04] | [7.80e-08,1.38e-05] | [9.05e-07,4.69e-06] | [8.02e-09,1.87e-06]
+   H  400 0.60 1.650 |   0.769   1.338 | 1.52e-03 | 5.74e-06 1.62e-05 | [0.00e+00,3.81e-04] | [1.23e-06,7.33e-05] | [8.40e-06,3.16e-05] | [1.18e-07,1.34e-05]
+   E  512 0.60 1.650 |   0.796   1.298 | 1.68e-03 | 1.73e-05 4.05e-05 | [0.00e+00,5.93e-04] | [3.75e-06,1.63e-04] | [2.19e-05,7.55e-05] | [2.61e-07,3.36e-05]
+   D  512 0.57 1.650 |   1.382   0.727 | 7.89e-04 | 3.11e-02 1.72e-02 | [2.63e-03,2.61e-02] | [8.75e-03,2.56e-02] | [1.21e-02,2.44e-02] | [2.93e-02,1.40e-02]
+   I  256 0.55 1.500 |   1.380   0.727 | 1.38e-03 | 4.06e-02 2.25e-02 | [4.48e-03,3.27e-02] | [1.14e-02,3.37e-02] | [1.58e-02,3.19e-02] | [2.97e-02,1.47e-02]
+   G  400 0.55 1.500 |   1.502   0.668 | 1.59e-03 | 9.01e-02 4.09e-02 | [1.06e-02,5.38e-02] | [2.40e-02,5.63e-02] | [2.88e-02,5.76e-02] | [5.00e-02,3.10e-02]
+   C  512 0.55 1.500 |   1.575   0.637 | 1.72e-03 | 1.38e-01 5.48e-02 | [1.62e-02,6.89e-02] | [3.46e-02,7.24e-02] | [3.87e-02,7.70e-02] | [6.46e-02,4.46e-02]
+   B  512 0.53 1.490 |   1.774   0.565 | 1.54e-03 | 3.61e-01 9.43e-02 | [3.68e-02,1.10e-01] | [6.99e-02,1.14e-01] | [6.67e-02,1.33e-01] | [1.03e-01,8.64e-02]
+   F  400 0.50 1.350 |   1.864   0.538 | 2.99e-03 | 5.82e-01 1.32e-01 | [6.44e-02,1.48e-01] | [1.01e-01,1.57e-01] | [9.35e-02,1.86e-01] | [1.32e-01,1.21e-01]
+   A  512 0.50 1.486 |   2.025   0.495 | 1.28e-03 |      inf 1.53e-01 | [7.72e-02,1.68e-01] | [1.28e-01,1.72e-01] | [1.08e-01,2.15e-01] | [1.58e-01,1.51e-01]
+  Worst-case separation across K-bracket: max y_J^crit(theta=0.60, K_lo) = 5.93e-04 << min y_J^crit(theta<=0.57, K_hi) = 2.63e-03
+  Worst-case separation across r in [1.35, 1.80] (K_mid): max(theta=0.60) = 4.05e-05 << min(theta<=0.57) = 1.40e-02
+  Crossover angle theta*(n=256, r=1.60) where Delta_J = Delta_CDW: [0.5640, 0.5847, 0.5927] rad
 
-[SUITE 5] Exact Dipolar Fourier Kernel, Madelung Geometry & SLL RG Phase Diagram
-  Exact 1D Fourier Bessel kernel max relative error vs SciPy quad = 2.06e-15
-  Point J bare inter-stripe CDW/q=0 kernel ratio v_hat(2pi*nl, dy)/v_hat(0, dy) = 9.728e-04
+[SUITE 6] BCH Propagator Order Check (1D Harmonic Oscillator, beta=2, omega=1)
+  M= 4: |dE_Prim|=1.599e-02, |dE_TI|=2.404e-04, |dE_Chin4A|=4.136e-05
+  M= 8: |dE_Prim|=4.138e-03, |dE_TI|=1.563e-05, |dE_Chin4A|=2.627e-06
+  M=16: |dE_Prim|=1.043e-03, |dE_TI|=9.871e-07, |dE_Chin4A|=1.650e-07
+  Measured orders (M=8 -> M=16): Primitive=1.99, TI=3.99, Chin4A=3.99
 
-  Classical deformed-triangular Madelung lattice (n=1 units, exact Poisson-Bessel):
-    theta | dy/dx (cl) |  E_cl/n^1.5 | 1 - 3 sin^2(th)
-     0.00 |   0.866025 |    4.446373 |         1.00000
-     0.40 |   1.129985 |    3.392369 |         0.54506
-     0.50 |   1.483896 |    2.751248 |         0.31045
-     0.55 |   1.913417 |    2.302204 |         0.18039
-     0.57 |   2.261071 |    2.067268 |         0.12639
-     0.60 |   3.778063 |    1.537247 |         0.04354
-
-  Exact 1D dipolar harmonic ZP constant C_zp = 2.259820 (at eta=1.30: K_cl+zp = 0.4889, matching RB 2010 K=0.50)
-
-  Coupled-stripe SLL RG scaling dimensions across exact K_0 bracket [lo, mid, hi]:
-  Pt    n   th     r  eta1D | Delta_J [lo, mid, hi] | Delta_CDW [lo, mid, hi] | K(0),K(pi) mid | c(0) mid | Regime
-   K  128 0.60 1.665  0.636 | 0.833, 0.664, 0.536 |   1.210, 1.533, 1.936 |   0.451, 0.867 |    101.7 | JOSEPHSON (SS)
-   J  256 0.60 1.600  0.881 | 0.870, 0.709, 0.520 |   1.165, 1.452, 2.095 |   0.385, 0.853 |    165.3 | JOSEPHSON (SS)
-   H  400 0.60 1.650  1.118 | 0.921, 0.769, 0.545 |   1.103, 1.338, 2.031 |   0.353, 0.788 |    228.8 | JOSEPHSON (SS)
-   E  512 0.60 1.650  1.265 | 0.943, 0.796, 0.547 |   1.080, 1.298, 2.075 |   0.334, 0.772 |    273.2 | JOSEPHSON (SS)
-   D  512 0.57 1.650  3.674 | 1.470, 1.382, 1.093 |   0.683, 0.727, 0.926 |   0.265, 0.387 |    344.7 | CDW-DOM (SOL)
-   I  256 0.55 1.500  3.535 | 1.468, 1.380, 1.100 |   0.683, 0.727, 0.916 |   0.276, 0.383 |    223.3 | CDW-DOM (SOL)
-   G  400 0.55 1.500  4.419 | 1.584, 1.502, 1.204 |   0.633, 0.668, 0.838 |   0.250, 0.353 |    307.3 | CDW-DOM (SOL)
-   C  512 0.55 1.500  4.999 | 1.653, 1.575, 1.268 |   0.607, 0.637, 0.796 |   0.237, 0.337 |    366.8 | CDW-DOM (SOL)
-   F  400 0.50 1.350  7.214 | 1.930, 1.864, 1.541 |   0.519, 0.538, 0.652 |   0.211, 0.281 |    346.1 | CDW-DOM (SOL)
-   A  512 0.50 1.486  8.563 | 2.086, 2.025, 1.697 |   0.480, 0.495, 0.591 |   0.201, 0.257 |    431.5 | CDW-DOM (SOL)
-
-  Competing-order crossover angle theta*(n=256, r=1.60) where Delta_J = Delta_CDW:
-    Across K_0 bracket [hi, mid, lo]: theta* = [0.5640, 0.5847, 0.5927] rad
-
-[SUITE 6] Exact BCH Propagator Scaling (1D Harmonic Oscillator, beta=2, omega=1)
-  M= 4 (tau=0.5000): |dE_Prim|=1.599e-02, |dE_TI|=2.404e-04, |dE_Chin4A|=4.136e-05
-  M= 8 (tau=0.2500): |dE_Prim|=4.138e-03, |dE_TI|=1.563e-05, |dE_Chin4A|=2.627e-06
-  M=16 (tau=0.1250): |dE_Prim|=1.043e-03, |dE_TI|=9.871e-07, |dE_Chin4A|=1.650e-07
-  Measured convergence orders (M=8 -> M=16): Primitive=1.99, TI=3.99, Chin4A=3.99
-
-==============================================================================
-ALL 6 VERIFICATION SUITES PASSED IN 38.04s (EXIT 0)
-==============================================================================
+====================================================================================
+ALL 6 VERIFICATION SUITES PASSED IN 47.09s (EXIT 0)
+====================================================================================

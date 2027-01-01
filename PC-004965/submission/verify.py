@@ -1,13 +1,26 @@
 #!/usr/bin/env python3
 """
-Verification script for Physics Commons Problem PC-004965 (PC-4965):
+Verification script for Physics Commons Problem PC-004965 (PC-4965, revision of #12909):
 "Fixed-coefficient test of the quadratic Debye-Waller relation for absolute glass activation energy"
 
 Tests whether Eq. (22) of Pica Ciamarra, Dyre, Lerner & Wyart (arXiv:2603.05209, 2026),
     E_a(T) / (k_B T) = 3.7 + 20.1 x + 11.5 x^2,   x = <u_g^2> / <u^2(T)>,
-describes laboratory molecular glass formers with fixed coefficients (3.7, 20.1, 11.5),
-and verifies the exact constant-pressure immediate volume-change correction for fast
-temperature-jump experiments.
+describes laboratory molecular glass formers with fixed coefficients (3.7, 20.1, 11.5).
+
+Key revisions addressing #12909 review comments:
+  1. Partial-result scope: separates direct T ~ T_g (x = 1) intercept tests (no constant-t0
+     assumption) from off-T_g joint tests (Eq. (22) + constant t0), and explicitly pairs
+     5-PPE fast T-jump and IN16 neutron <u^2> data near 242 K (showing that IN16 <u^2> at
+     242 K lies on the out-of-equilibrium glass branch rather than the equilibrium liquid).
+  2. Reports Cumene IN10 (~4 ns) prominently alongside Cumene IN16B (~5 ns) and 5-PPE IN16
+     (~4 ns), showing that the same liquid (Cumene) agrees with Eq. (22) on IN10 (slope 43.2
+     vs 43.1, lowest RMS 0.672 dec) and disagrees on IN16B (slope 36.1, shoving beats Eq. 22).
+  3. Withdraws the unfair anchored comparison on pre-shifted Ottochian Fig. 9 data in favor of
+     the fair free-shift comparison (computed identically for Eq. 22 and Larini), and withdraws
+     the overclaim that every liquid lies outside the [33.0, 37.6] band by showing both
+     uncorrected isobaric and volume-corrected isochoric sensitivity (including Roed glycerol
+     ~34.0 uncorrected inside the band, 5-PPE ~29.5-37.0 overlapping, and audited Henot 2023
+     vs direct Henot, Nguyen & Ladieu 2024 glycerol datasets).
 
 Dependencies: Python 3 stdlib + numpy + scipy ONLY. No network access. Runtime < 5 s.
 """
@@ -36,7 +49,7 @@ LEP_A2 = 12.31
 LEP_LOG_TAUG = LEP_A0 + LEP_A1 + LEP_A2           # 13.508
 
 # ==============================================================================
-# MODULE 0: EMBEDDED PRIMARY DATA (all opened directly from published sources)
+# MODULE 0: EMBEDDED PRIMARY DATA (audited directly against published sources)
 # ==============================================================================
 
 # 1. Exact 11 points extracted from ThreePanelsPredictionDWF.pdf (arXiv:2603.05209, Fig. 14)
@@ -80,7 +93,7 @@ CASALINI_ROLAND_2014 = [
     ("PCB",      7.50, 3.40, 268.9, 8.50),
 ]
 
-# 4. Primary data bundle:
+# 4. Primary data bundle (verified directly against RUC data repository & arXiv sources):
 #    - fig9: 194 deduplicated experimental (x, log10(tau_MD)) points across 14 glass formers
 #      extracted from Ottochian, De Michele & Leporini, JCP 131, 224506 (2009), arXiv:0908.4350/fig9.eps
 #    - natphys: raw equilibrium dielectric (T, log10(tau_alpha/s)) from Hecksher et al., Nat. Phys. 4, 737 (2008)
@@ -124,13 +137,17 @@ DATA_BUNDLE = json.loads(r"""
 """)
 
 
+def eq22_val(x):
+    return C0_EQ22 + C1_EQ22 * x + C2_EQ22 * (x ** 2)
+
+
 # ==============================================================================
 # MODULE 1: POLY-IPL10 CALIBRATION AUDIT (arXiv:2603.05209, Fig. 14 / Eq. 22)
 # ==============================================================================
 def run_module_1():
-    print("=" * 78)
+    print("=" * 84)
     print("MODULE 1: AUDIT OF EQ. (22) AND POLY-IPL10 CALIBRATION (arXiv:2603.05209)")
-    print("=" * 78)
+    print("=" * 84)
     Ts = np.array([r[0] for r in POLY_IPL10])
     xs = np.array([r[1] for r in POLY_IPL10])
     lt = np.array([r[2] for r in POLY_IPL10])
@@ -140,8 +157,8 @@ def run_module_1():
     offsets = ea - lt * LN10
     md_mask = np.array([s == "MD" for s in src])
     t0_md = np.exp(-offsets[md_mask])
-    ea_eq22 = C0_EQ22 + C1_EQ22 * xs + C2_EQ22 * xs**2
-    rms_eq22 = np.sqrt(np.mean((ea - ea_eq22)**2))
+    ea_eq22 = eq22_val(xs)
+    rms_eq22 = float(np.sqrt(np.mean((ea - ea_eq22) ** 2)))
 
     # Isochoric fragility m_V and lambda_{g,V} at T_g = 0.35 (index 9, x=1.000)
     m_above = (lt[9] - lt[8]) / (1.0 - Ts[9] / Ts[8])
@@ -151,13 +168,12 @@ def run_module_1():
     lam_below = -math.log(xs[10] / xs[9]) / math.log(Ts[10] / Ts[9])
     lam_avg = 0.5 * (lam_above + lam_below)
 
-    # Compare Eq. (22) vs Larini/Leporini master curve when both anchored at x=1
+    # Compare Eq. (22) vs Larini/Leporini functional shapes (curvatures and slopes)
     c1_lep = LEP_A1 * LN10
     c2_lep = LEP_A2 * LN10
     slope_lep = c1_lep + 2.0 * c2_lep
-    # Gap at x = 0.5 (anchored at x = 1):
     dlog_eq22_05 = (C1_EQ22 * (0.5 - 1.0) + C2_EQ22 * (0.25 - 1.0)) / LN10
-    dlog_lep_05  = LEP_A1 * (0.5 - 1.0) + LEP_A2 * (0.25 - 1.0)
+    dlog_lep_05 = LEP_A1 * (0.5 - 1.0) + LEP_A2 * (0.25 - 1.0)
     gap_05_dec = dlog_eq22_05 - dlog_lep_05
 
     print(f"MD points (N=9, T in [0.40, 0.70]): Ea/T - ln(tau/tau_vib) = {offsets[md_mask].mean():.4f} +/- {offsets[md_mask].std():.5f}")
@@ -167,13 +183,13 @@ def run_module_1():
     print(f"poly-IPL10 at T_g=0.35: m_V = {m_avg:.2f} (above {m_above:.2f}, below {m_below:.2f}), lambda_g,V = {lam_avg:.3f}")
     print(f"Eq. (22) at x=1: Ea/(kB Tg) = {EA_TG_EQ22:.1f}, slope c1+2c2 = {SLOPE_X1_EQ22:.1f}, c2/c1 = {C2_EQ22/C1_EQ22:.3f}, m/lambda_g = {SLOPE_X1_EQ22/LN10:.2f}")
     print(f"Larini/Leporini: c1={c1_lep:.2f}, c2={c2_lep:.2f}, slope c1+2c2 = {slope_lep:.2f}, c2/c1 = {c2_lep/c1_lep:.2f}, m/lambda_g = {slope_lep/LN10:.2f}")
-    print(f"Anchored divergence (Eq.22 - Larini) at x=0.5: {gap_05_dec:+.3f} decades (factor {10**gap_05_dec:.1f})")
+    print(f"Curve shape difference (Eq.22 - Larini) between x=1 and x=0.5: {gap_05_dec:+.3f} decades (factor {10**gap_05_dec:.1f})")
 
     assert abs(offsets[md_mask].mean() - 6.2146) < 1e-3
     assert offsets[md_mask].std() < 1e-3
     assert abs(EA_TG_EQ22 - 35.3) < 1e-12
     assert abs(SLOPE_X1_EQ22 - 43.1) < 1e-12
-    assert abs(gap_05_dec - 1.929) < 0.01
+    assert abs(gap_05_dec - 1.933) < 0.01
     assert 27.0 < m_avg < 30.0
     return {"m_V": m_avg, "lam_V": lam_avg, "gap_05_dec": gap_05_dec}
 
@@ -182,45 +198,38 @@ def run_module_1():
 # MODULE 2: THERMODYNAMIC CONSTANT-P VOLUME-JUMP CORRECTION & ISOCHORIC IDENTITY
 # ==============================================================================
 def run_module_2():
-    print("\n" + "=" * 78)
+    print("\n" + "=" * 84)
     print("MODULE 2: EXACT CONSTANT-P VOLUME-JUMP CORRECTION & ISOCHORIC u^2 IDENTITY")
-    print("=" * 78)
+    print("=" * 84)
 
-    # Verify exact analytical derivatives against numerical finite differences for
-    # ln tau^(P)(T -> T') = ln t0^(V) - eta_0 * alpha_g * (T' - T)
-    #                       + (Ea_V / (kB T')) * exp(-gamma_g * alpha_g * (T' - T))
     T0 = 250.0
     Ea_V_kB = 40.0 * T0
     ln_t0_V = -33.0
     alpha_g = 2.5e-4
     gamma_g = 4.5
-    eta_0 = 0.0   # first verify pure barrier-scaling case (exact cancellation in 2nd deriv)
 
     def ln_tau_P(u, eta0=0.0):
-        # u = 1/T' - 1/T0 => T' = 1 / (1/T0 + u)
         Tp = 1.0 / (1.0 / T0 + u)
         dT = Tp - T0
         return (ln_t0_V - eta0 * alpha_g * dT
                 + (Ea_V_kB / Tp) * math.exp(-gamma_g * alpha_g * dT))
 
     du1 = 1e-8
-    du2 = 1e-6  # optimal step for 2nd central difference in float64
+    du2 = 1e-6
     d1_num = (ln_tau_P(du1) - ln_tau_P(-du1)) / (2.0 * du1)
-    d2_num = (ln_tau_P(du2) - 2.0 * ln_tau_P(0.0) + ln_tau_P(-du2)) / (du2**2)
+    d2_num = (ln_tau_P(du2) - 2.0 * ln_tau_P(0.0) + ln_tau_P(-du2)) / (du2 ** 2)
 
     eps = gamma_g * alpha_g * T0
     d1_exact = Ea_V_kB * (1.0 + eps)
-    d2_exact = Ea_V_kB * (eps**2) * T0   # Exact: +/- eps terms cancel identically!
+    d2_exact = Ea_V_kB * (eps ** 2) * T0  # +/- eps terms cancel identically!
 
-    # Apparent linear-tangent intercept ln t0^(P) = ln tau(T0) - (1/T0) * d1_exact
     ln_t0_P_exact = ln_tau_P(0.0) - d1_exact / T0
     shift_ln_t0 = ln_t0_P_exact - ln_t0_V
     shift_ln_t0_formula = -eps * (Ea_V_kB / T0)
 
-    # Also verify with nonzero eta_0 = 1.0 (attempt-time volume dependence)
     eta_test = 1.0
     d1_eta_num = (ln_tau_P(du1, eta_test) - ln_tau_P(-du1, eta_test)) / (2.0 * du1)
-    d1_eta_exact = Ea_V_kB * (1.0 + eps) + eta_test * alpha_g * (T0**2)
+    d1_eta_exact = Ea_V_kB * (1.0 + eps) + eta_test * alpha_g * (T0 ** 2)
     rel_eta_contrib = (eta_test * alpha_g * T0) / (Ea_V_kB / T0)
 
     print(f"Test point: T={T0} K, Ea^(V)/(kB T)={Ea_V_kB/T0:.1f}, gamma_g*alpha_g*T = {eps:.5f}")
@@ -235,16 +244,13 @@ def run_module_2():
     assert abs(d1_eta_num - d1_eta_exact) / d1_eta_exact < 1e-8
     assert rel_eta_contrib < 0.005
 
-    # Check finite-jump curvature magnitude for Delta T = 5 K and 10 K
     for dT_jump in [2.0, 5.0, 10.0]:
         u_j = 1.0 / (T0 + dT_jump) - 1.0 / T0
-        quad_term = 0.5 * d2_exact * (u_j**2)
+        quad_term = 0.5 * d2_exact * (u_j ** 2)
         lin_term = d1_exact * u_j
         exact_diff = ln_tau_P(u_j) - ln_tau_P(0.0)
         print(f"  Finite jump dT=+{dT_jump:4.1f} K: exact d(ln tau)={exact_diff:+.4f}, lin={lin_term:+.4f}, quad={quad_term:+.5f}, resid={exact_diff-(lin_term+quad_term):+.2e}")
 
-    # Evaluate Casalini & Roland (2014) Table 1 constant-P enhancement factors (1 + gamma*alpha_g*T_g)
-    # and apparent t0^(P) suppression for Eq. (22)'s Ea^(V)/(kB Tg) = 35.3
     print("\nCasalini & Roland (arXiv:1403.4551, Table 1) constant-P volume-jump factors:")
     print(f"  {'Liquid':10s} {'alpha_g(1e-4)':>13s} {'T_g(K)':>7s} {'gamma':>6s} {'gam*ag*Tg':>10s} {'1+gam*ag*Tg':>11s} {'dlog10(t0)@35.3':>15s} {'(2/3)al*Tg':>11s}")
     for nm, al, dal, Tg, gam in CASALINI_ROLAND_2014:
@@ -254,9 +260,7 @@ def run_module_2():
         iso_corr = (2.0 / 3.0) * al * 1e-4 * Tg
         print(f"  {nm:10s} {ag:13.2f} {Tg:7.1f} {gam:6.2f} {gat:10.4f} {1.0+gat:11.4f} {dlog_t0:+15.2f} {iso_corr:11.4f}")
 
-    # Verify exact isomorph isobaric-vs-isochoric slope identity:
-    # Let tilde_u2 = V^(-2/3) * <u^2> = F_u(V^(-gamma)/T), tau = F_tau(V^(-gamma)/T).
-    # Numerically check d(ln tau)/dx|_V = m_P*ln(10) / (lambda_{g,P} - (2/3)*alpha_l*T_g) > d(ln tau)/dx|_P.
+    # Exact isomorph isobaric-vs-isochoric slope identity
     lam_V_test = 1.5
     m_V_test = 30.0
     al_Tg = 0.174  # OTP
@@ -272,99 +276,113 @@ def run_module_2():
 
 
 # ==============================================================================
-# MODULE 3: TEST 1 — FULL-x EQUILIBRIUM DYNAMICS TEST (14 GLASS FORMERS, N=194)
+# MODULE 3: TEST 1 — FAIR FREE-SHIFT COMPARISON ON OTTOCHIAN ET AL. (2009) FIG. 9
 # ==============================================================================
 def run_module_3():
-    print("\n" + "=" * 78)
-    print("MODULE 3: TEST 1 — FULL-x EQUILIBRIUM TEST (arXiv:0908.4350, 14 GLASS FORMERS)")
-    print("=" * 78)
+    print("\n" + "=" * 84)
+    print("MODULE 3: FAIR FREE-SHIFT TEST ON OTTOCHIAN ET AL. (arXiv:0908.4350, FIG. 9)")
+    print("=" * 84)
+    print("Note: Ottochian Fig. 9 vertical positions were pre-shifted onto the Larini master")
+    print("curve (arXiv:0908.4350 Sec. IV.B.3; arXiv:2610.36071 Fig. 1c). Anchored Eq.(22) RMS")
+    print("is therefore biased and WITHDRAWN as a primary metric; both Eq.(22) and Larini are")
+    print("evaluated identically with free vertical shifts (testing functional shape / slope")
+    print("under the constant-t0 assumption).")
+
     fig9 = DATA_BUNDLE["fig9"]
     total_pts = sum(len(v["x"]) for v in fig9.values())
-    print(f"Total deduplicated experimental points: {total_pts} across {len(fig9)} glass formers")
+    print(f"\nTotal deduplicated experimental points: {total_pts} across {len(fig9)} glass formers")
     assert total_pts == 194 and len(fig9) == 14
 
     all_x, all_y = [], []
     mol_x, mol_y = [], []
+    res_eq22_free_all, res_lep_free_all = [], []
+    res_eq22_free_mol, res_lep_free_mol = [], []
     mol_slopes = {}
-    mol_free_rms = {}
+    mol_free_rms_22 = {}
+    mol_free_rms_lep = {}
     mol_dSa_05 = {}
 
-    print(f"  {'Material':15s} {'Cat':9s} {'m':>3s} {'N':>3s} {'N<=1.15':>7s} {'RMS_Eq22':>9s} {'FreeRMS':>8s} {'MaxErr':>7s} {'RMS_Lep':>8s} {'Slope@1':>8s}")
+    print(f"\n  {'Material':15s} {'Cat':9s} {'m':>3s} {'N<=1.15':>7s} {'Eq22_FreeRMS':>12s} {'Lep_FreeRMS':>11s} {'Slope@1':>8s} {'Mean(y-Lep)':>11s}")
     for nm, v in fig9.items():
         xs = np.array(v["x"], dtype=float)
         ys = np.array(v["y"], dtype=float)
         m_in = xs <= 1.15
         x1, y1 = xs[m_in], ys[m_in]
-        pred_eq22 = LEP_LOG_TAUG + (C1_EQ22 * (x1 - 1.0) + C2_EQ22 * (x1**2 - 1.0)) / LN10
-        pred_lep  = LEP_A0 + LEP_A1 * x1 + LEP_A2 * x1**2
-        rms_anch = float(np.sqrt(np.mean((y1 - pred_eq22)**2)))
-        rms_free = float(np.std(y1 - pred_eq22))
-        max_err  = float(np.max(np.abs(y1 - pred_eq22)))
-        rms_lep  = float(np.sqrt(np.mean((y1 - pred_lep)**2)))
 
-        # Unconstrained quadratic fit in ln(tau) = a0 + c1*x + c2*x^2
-        A = np.column_stack([np.ones_like(x1), x1, x1**2])
+        # Shape functions (vertical offset removed identically for both models)
+        p22 = (C1_EQ22 * (x1 - 1.0) + C2_EQ22 * (x1 ** 2 - 1.0)) / LN10
+        plep = LEP_A0 + LEP_A1 * x1 + LEP_A2 * (x1 ** 2)
+
+        r22_f = (y1 - p22) - np.mean(y1 - p22)
+        rlep_f = (y1 - plep) - np.mean(y1 - plep)
+        rms22_f = float(np.sqrt(np.mean(r22_f ** 2)))
+        rmslep_f = float(np.sqrt(np.mean(rlep_f ** 2)))
+        mean_y_minus_lep = float(np.mean(y1 - plep))
+
+        # Unconstrained quadratic fit in ln(tau) = a0 + c1*x + c2*x^2 (shift-invariant slope)
+        A = np.column_stack([np.ones_like(x1), x1, x1 ** 2])
         coef, _, _, _ = np.linalg.lstsq(A, y1 * LN10, rcond=None)
         slope_1 = float(coef[1] + 2.0 * coef[2])
 
         all_x.extend(x1); all_y.extend(y1)
+        res_eq22_free_all.extend(r22_f); res_lep_free_all.extend(rlep_f)
         if v["category"] == "molecular":
             mol_x.extend(x1); mol_y.extend(y1)
+            res_eq22_free_mol.extend(r22_f); res_lep_free_mol.extend(rlep_f)
             mol_slopes[nm] = slope_1
-            mol_free_rms[nm] = rms_free
-            # Required Delta S_a / k_B between x = 0.5 and x = 1.0 to rescue Eq. (22):
-            # ln(tau(x)/tau(1)) = [Ea(x)/T - Ea(1)/Tg] - [S_a(x) - S_a(1)]/k_B
-            # => [S_a(1) - S_a(0.5)]/k_B = [ln(tau_data(1)/tau_data(0.5))] - [Ea_Eq22(1) - Ea_Eq22(0.5)]
-            # Wait: ln(tau(x)) = ln(tau_vib) - S_a(x)/k_B + Ea(x)/(k_B T)
-            # => ln(tau(1)/tau(0.5)) = [Ea(1)/Tg - Ea(0.5)/T05] - [S_a(1) - S_a(0.5)]/k_B
-            # => (S_a(1) - S_a(0.5))/k_B = dEa_Eq22 - dln_tau_data
-            dln_tau_data = (coef[1] * (1.0 - 0.5) + coef[2] * (1.0 - 0.25))
+            mol_free_rms_22[nm] = rms22_f
+            mol_free_rms_lep[nm] = rmslep_f
+            dln_tau_data = coef[1] * (1.0 - 0.5) + coef[2] * (1.0 - 0.25)
             dEa_eq22 = C1_EQ22 * (1.0 - 0.5) + C2_EQ22 * (1.0 - 0.25)  # 18.675
             mol_dSa_05[nm] = dEa_eq22 - dln_tau_data
 
-        print(f"  {nm:15s} {v['category']:9s} {v['m']:3d} {len(xs):3d} {m_in.sum():7d} {rms_anch:9.3f} {rms_free:8.3f} {max_err:7.3f} {rms_lep:8.3f} {slope_1:8.1f}")
+        print(f"  {nm:15s} {v['category']:9s} {v['m']:3d} {m_in.sum():7d} {rms22_f:12.3f} {rmslep_f:11.3f} {slope_1:8.1f} {mean_y_minus_lep:+11.3f}")
 
     all_x, all_y = np.array(all_x), np.array(all_y)
     mol_x, mol_y = np.array(mol_x), np.array(mol_y)
+    res_eq22_free_all = np.array(res_eq22_free_all)
+    res_lep_free_all = np.array(res_lep_free_all)
+    res_eq22_free_mol = np.array(res_eq22_free_mol)
+    res_lep_free_mol = np.array(res_lep_free_mol)
 
     results = {}
-    for key, xv, yv in [("all14", all_x, all_y), ("mol5", mol_x, mol_y)]:
-        p22 = LEP_LOG_TAUG + (C1_EQ22 * (xv - 1.0) + C2_EQ22 * (xv**2 - 1.0)) / LN10
-        plep = LEP_A0 + LEP_A1 * xv + LEP_A2 * xv**2
-        rms_a = float(np.sqrt(np.mean((yv - p22)**2)))
-        rms_f = float(np.std(yv - p22))
-        max_a = float(np.max(np.abs(yv - p22)))
-        bias  = float(np.mean(p22 - yv))
-        rms_l = float(np.sqrt(np.mean((yv - plep)**2)))
-        A = np.column_stack([np.ones_like(xv), xv, xv**2])
+    for key, xv, yv, r22f, rlf in [
+        ("all14", all_x, all_y, res_eq22_free_all, res_lep_free_all),
+        ("mol5",  mol_x, mol_y, res_eq22_free_mol, res_lep_free_mol),
+    ]:
+        p22 = (C1_EQ22 * (xv - 1.0) + C2_EQ22 * (xv ** 2 - 1.0)) / LN10
+        plep = LEP_A0 + LEP_A1 * xv + LEP_A2 * (xv ** 2)
+        rms22_glob = float(np.std(yv - p22))
+        rmslep_glob = float(np.std(yv - plep))
+        rms22_perliq = float(np.sqrt(np.mean(r22f ** 2)))
+        rmslep_perliq = float(np.sqrt(np.mean(rlf ** 2)))
+        A = np.column_stack([np.ones_like(xv), xv, xv ** 2])
         c, _, _, _ = np.linalg.lstsq(A, yv * LN10, rcond=None)
-        Aa = np.column_stack([xv - 1.0, xv**2 - 1.0])
-        ca, _, _, _ = np.linalg.lstsq(Aa, (yv - LEP_LOG_TAUG) * LN10, rcond=None)
         print(f"\nPooled {key} (N={len(xv)}, x<=1.15):")
-        print(f"  Anchored Eq.(22): RMS = {rms_a:.3f} dec, max = {max_a:.3f} dec, mean bias(pred-data) = {bias:+.3f} dec")
-        print(f"  Global-shift Eq.(22): RMS = {rms_f:.3f} dec | Larini/Leporini RMS = {rms_l:.3f} dec")
+        print(f"  Per-liquid free-shift RMS: Eq.(22) = {rms22_perliq:.3f} dec | Larini = {rmslep_perliq:.3f} dec")
+        print(f"  Global free-shift RMS:     Eq.(22) = {rms22_glob:.3f} dec | Larini = {rmslep_glob:.3f} dec")
         print(f"  Free quad (ln tau): c0={c[0]:.2f}, c1={c[1]:.2f}, c2={c[2]:.2f}, slope@1={c[1]+2*c[2]:.2f}")
-        print(f"  Anch quad (ln tau/tau_g): c1={ca[0]:.2f}, c2={ca[1]:.2f}, slope@1={ca[0]+2*ca[1]:.2f}")
-        results[key] = (len(xv), rms_a, rms_f, max_a, rms_l, float(c[1] + 2 * c[2]))
+        results[key] = (len(xv), rms22_perliq, rmslep_perliq, rms22_glob, rmslep_glob, float(c[1] + 2 * c[2]))
 
     print("\nRequired activation-entropy shift (S_a(x=1) - S_a(x=0.5))/k_B to reconcile Eq.(22) with molecular liquids:")
     for nm, dSa in mol_dSa_05.items():
-        print(f"  {nm:15s}: Delta S_a / k_B = {dSa:+.2f}  => t0(T_g)/t0(x=0.5) = {math.exp(-dSa):.1f}x ({-dSa/LN10:+.2f} decades SLOWER on cooling!)")
+        print(f"  {nm:15s}: Delta S_a / k_B = {dSa:+.2f}  => t0(T_g)/t0(x=0.5) = {math.exp(-dSa):.1f}x ({-dSa/LN10:+.2f} decades slower on cooling)")
 
-    # Strict assertions
     assert results["all14"][0] == 191
     assert results["mol5"][0] == 97
-    assert results["mol5"][1] > 1.45    # Anchored RMS > 1.45 dec
-    assert results["mol5"][2] > 0.80    # Global-shift RMS > 0.80 dec
-    assert results["mol5"][4] < 0.55    # Larini RMS < 0.55 dec
-    assert all(sl > 55.0 for sl in mol_slopes.values())  # All 5 molecular liquids > 55 vs Eq.22's 43.1!
-    assert all(r > 0.65 for r in mol_free_rms.values())  # Even with free per-liquid shift, RMS > 0.65 dec!
-    assert all(dSa < -2.5 for dSa in mol_dSa_05.values()) # Unphysical negative Delta S_a on cooling!
+    assert abs(results["mol5"][1] - 0.851) < 0.005  # Per-liquid free-shift Eq.(22)
+    assert abs(results["mol5"][2] - 0.509) < 0.005  # Per-liquid free-shift Larini
+    assert abs(results["mol5"][3] - 0.858) < 0.005  # Global free-shift Eq.(22)
+    assert abs(results["mol5"][4] - 0.518) < 0.005  # Global free-shift Larini
+    assert all(sl > 55.0 for sl in mol_slopes.values())
+    assert all(r > 0.65 for r in mol_free_rms_22.values())
+    assert all(mol_free_rms_22[nm] > mol_free_rms_lep[nm] for nm in mol_free_rms_22)
+    assert all(dSa < -2.5 for dSa in mol_dSa_05.values())
     return results
 
 
 # ==============================================================================
-# MODULE 4: TEST 2 — TIMESCALE CONFOUNDER & RAW RUC NEUTRON DATA (5-PPE, CUMENE, NISS 2010)
+# MODULE 4: TEST 2 — NEUTRON INSTRUMENT & TIMESCALE DEPENDENCE (PRB 2017 + PRE 2010)
 # ==============================================================================
 def fit_vft_natphys(code):
     T = np.array(DATA_BUNDLE["natphys"][code]["T"], dtype=float)
@@ -377,23 +395,24 @@ def fit_vft_natphys(code):
     popt, _ = curve_fit(vft, T[m], lt[m], p0=[-14.0, 600.0, T[0] * 0.75], maxfev=50000)
     A, B, T0 = popt
     Tg = T0 + B / (2.0 - A)
-    m_Tg = B * Tg / (Tg - T0)**2
-    rms = float(np.sqrt(np.mean((lt[m] - vft(T[m], *popt))**2)))
+    m_Tg = B * Tg / (Tg - T0) ** 2
+    rms = float(np.sqrt(np.mean((lt[m] - vft(T[m], *popt)) ** 2)))
     return popt, Tg, m_Tg, rms, T, lt
 
 
 def run_module_4():
-    print("\n" + "=" * 78)
-    print("MODULE 4: TEST 2 — TIMESCALE CONFOUNDER (PRB 2017 RAW RUC + NISS PRE 2010)")
-    print("=" * 78)
+    print("\n" + "=" * 84)
+    print("MODULE 4: TEST 2 — NEUTRON INSTRUMENT & TIMESCALE DEPENDENCE (PRB 2017 + PRE 2010)")
+    print("=" * 84)
 
-    # Part 4A: Raw RUC 5-PPE (IN16, ~4 ns) & Cumene (IN16B ~5 ns, IN10 ~4 ns)
     cases = [
         ("5-PPE (IN16, ~4 ns)",    "5-PPE", DATA_BUNDLE["ppe_u2"],  278.0),
         ("Cumene (IN16B, ~5 ns)",  "Cum",   DATA_BUNDLE["cum_16b"], 149.0),
         ("Cumene (IN10, ~4 ns)",   "Cum",   DATA_BUNDLE["cum_10"],  149.0),
     ]
     print("Part 4A: Direct test on raw Hansen et al. (PRB 2017) MSD + Hecksher et al. (Nat. Phys. 2008) tau(T):")
+    print("  (Includes ALL THREE raw datasets — notably Cumene on BOTH IN16B and IN10!)")
+    case_stats = {}
     for label, code, u2_pairs, T_max in cases:
         popt, Tg, m_P, vft_rms, T_tau, lt_tau = fit_vft_natphys(code)
         u2_arr = np.array(u2_pairs, dtype=float)
@@ -404,23 +423,37 @@ def run_module_4():
         Tm, ltm = T_tau[mask], lt_tau[mask]
         x = u2_g / fu2(Tm)
 
-        pred_eq22 = 2.0 + (C1_EQ22 * (x - 1.0) + C2_EQ22 * (x**2 - 1.0)) / LN10
+        pred_eq22 = 2.0 + (C1_EQ22 * (x - 1.0) + C2_EQ22 * (x ** 2 - 1.0)) / LN10
         pred_shov = 2.0 + 16.0 * (x - 1.0)
-        pred_lep  = 2.0 + LEP_A1 * (x - 1.0) + LEP_A2 * (x**2 - 1.0)
+        pred_lep = 2.0 + LEP_A1 * (x - 1.0) + LEP_A2 * (x ** 2 - 1.0)
 
         m_lam = (Tu >= Tg - 1.0) & (Tu <= Tg + 15.0)
         lam_g = float(np.polyfit(np.log(Tu[m_lam]), np.log(u2[m_lam]), 1)[0])
         slope_frag = m_P * LN10 / lam_g
 
-        rms_22 = float(np.sqrt(np.mean((ltm - pred_eq22)**2)))
-        rms_sh = float(np.sqrt(np.mean((ltm - pred_shov)**2)))
-        rms_lp = float(np.sqrt(np.mean((ltm - pred_lep)**2)))
+        rms_22 = float(np.sqrt(np.mean((ltm - pred_eq22) ** 2)))
+        rms_sh = float(np.sqrt(np.mean((ltm - pred_shov) ** 2)))
+        rms_lp = float(np.sqrt(np.mean((ltm - pred_lep) ** 2)))
+        frms_22 = float(np.std(ltm - pred_eq22))
+        frms_sh = float(np.std(ltm - pred_shov))
+        frms_lp = float(np.std(ltm - pred_lep))
+        case_stats[label] = (slope_frag, rms_22, rms_sh, rms_lp, frms_22, frms_sh, frms_lp)
+
         print(f"  {label:24s}: Tg={Tg:.2f} K, m_P={m_P:.1f}, lam_g={lam_g:.2f}, m_P*ln10/lam_g={slope_frag:.1f} (Eq.22: 43.1)")
-        print(f"    N={len(Tm)} (x in [{x.min():.3f},{x.max():.3f}]): RMS Eq.22={rms_22:.3f}, Shoving={rms_sh:.3f}, Larini={rms_lp:.3f} dec")
-        if "IN16" in label:
-            assert rms_sh < rms_22  # Linear shoving beats Eq.22 at 4-5 ns
-            assert rms_lp > 1.40    # Larini fails badly at 4-5 ns
-            assert slope_frag < 38.0  # Shallower than Eq.22's 43.1!
+        print(f"    N={len(Tm)} (x in [{x.min():.3f},{x.max():.3f}]): Anchored RMS: Eq.22={rms_22:.3f}, Shoving={rms_sh:.3f}, Larini={rms_lp:.3f} dec")
+        print(f"    Free-shift RMS:                        Eq.22={frms_22:.3f}, Shoving={frms_sh:.3f}, Larini={frms_lp:.3f} dec")
+
+    # Verify the instrument-dependent flip within Cumene itself!
+    s_in10, r22_10, rsh_10, rlp_10, _, _, _ = case_stats["Cumene (IN10, ~4 ns)"]
+    s_in16b, r22_16b, rsh_16b, rlp_16b, _, _, _ = case_stats["Cumene (IN16B, ~5 ns)"]
+    s_ppe, r22_ppe, rsh_ppe, rlp_ppe, _, _, _ = case_stats["5-PPE (IN16, ~4 ns)"]
+    assert abs(s_in10 - 43.2) < 0.2
+    assert r22_10 < rsh_10 < rlp_10  # On Cumene IN10, Eq.(22) has LOWEST RMS (0.672 < 0.789 < 1.482)!
+    assert abs(r22_10 - 0.672) < 0.005 and abs(rsh_10 - 0.789) < 0.005 and abs(rlp_10 - 1.482) < 0.005
+    assert rsh_16b < r22_16b < rlp_16b and s_in16b < 38.0  # On Cumene IN16B, shoving beats Eq.(22)!
+    assert rsh_ppe < r22_ppe < rlp_ppe and s_ppe < 38.0    # On 5-PPE IN16, shoving beats Eq.(22)!
+    print("  => SAME LIQUID (Cumene): IN10 agrees with Eq.(22) (slope 43.2 vs 43.1, lowest RMS 0.672 dec),")
+    print("     whereas IN16B disagrees (slope 36.1, shoving RMS 0.291 < Eq.22 RMS 0.403 dec)!")
 
     # Part 4B: Niss et al. (PRE 82, 021508, 2010, arXiv:0908.2046, Table 1) — 4 ns vs 0.4 ns
     print("\nPart 4B: Niss et al. (PRE 2010, Table 1) — 4 ns (IN10/16) vs 0.4 ns (IN13):")
@@ -438,32 +471,29 @@ def run_module_4():
             extra = f"{'---':>10s} {'---':>12s} {'---':>10s}"
         print(f"  {nm:13s} {m_P:6.1f} {l4:8.1f} {s4:10.1f} {s4/SLOPE_X1_EQ22:10.2f}x {extra}")
 
-    # Exact isochoric correction check for Glycerol (0.4 ns) and OTP (ps/4ns)
-    # Glycerol: alpha_l*Tg = 4.8e-4 * 188.5 = 0.0905 => (2/3)*al*Tg = 0.0603
+    # Isochoric conversion check for Glycerol (0.4 ns): alpha_l*Tg = 4.8e-4 * 188.5 = 0.0905
     s04_gly_V = 53.0 * LN10 / (1.0 - (2.0 / 3.0) * 4.8e-4 * 188.5)
-    print(f"\n  Isochoric conversion of Glycerol (0.4 ns): slope_P = 122.0 -> slope_V = {s04_gly_V:.1f} ({s04_gly_V/SLOPE_X1_EQ22:.2f}x Eq. 22!)")
-    assert min(slopes_4ns) < 35.0 and max(slopes_4ns) > 60.0
-    assert all(ratio > 2.45 for _, _, ratio in slopes_04ns)
+    print(f"\n  Isochoric conversion of Glycerol (0.4 ns): slope_P = 122.0 -> slope_V = {s04_gly_V:.1f} ({s04_gly_V/SLOPE_X1_EQ22:.2f}x Eq. 22)")
+    assert min(slopes_4ns) < SLOPE_X1_EQ22 < max(slopes_4ns)  # 4 ns slopes bracket 43.1 (34.5 to 61.6)
+    assert all(ratio > 2.45 for _, _, ratio in slopes_04ns)   # 0.4 ns slopes are 2.50x-3.90x Eq.(22)
     assert s04_gly_V > 129.0
 
 
 # ==============================================================================
-# MODULE 5: TEST 3 — DIRECT CONSTANT-P T-JUMP BARRIERS & VOLUME CORRECTION
+# MODULE 5: DIRECT T-JUMP PROTOCOL, PAIRED 5-PPE TEST, AND Tg vs OFF-Tg TESTS
 # ==============================================================================
 def run_module_5():
-    print("\n" + "=" * 78)
-    print("MODULE 5: TEST 3 — DIRECT T-JUMP PROTOCOL & VOLUME-CORRECTED E_a^(V)/(k_B T)")
-    print("=" * 78)
+    print("\n" + "=" * 84)
+    print("MODULE 5: DIRECT T-JUMP BARRIERS, PAIRED 5-PPE (242 K), AND Tg vs OFF-Tg SEPARATION")
+    print("=" * 84)
 
     # ------------------------------------------------------------------
     # Part 5A: Literal PC-004965 multi-T' Arrhenius protocol on raw RUC data
-    #          Hecksher et al. (JCP 2010) & Roed et al. (JCP 2019)
     # ------------------------------------------------------------------
     print("Part 5A: Literal PC-004965 Arrhenius regression ln(tau_d(T->T', t->0+)) vs 1/T'")
     d1 = DATA_BUNDLE["d1_data"]
     d1_results = {}
 
-    # 5 liquids from Hecksher et al. (JCP 2010)
     hec_np_map = {"DBP": "DBP", "DEP": "DEP", "2,3-Epoxy": None, "5-PPE": "5-PPE", "TPP": None}
     for nm in ["DBP", "DEP", "2,3-Epoxy", "5-PPE", "TPP"]:
         rec = d1[nm]
@@ -475,13 +505,11 @@ def run_module_5():
         targs = [rec["jumps"][k]["Tf"] for k in j_keys]
         Xeq_t = {rec["jumps"][k]["Tf"]: rec["jumps"][k]["Xeq"] for k in j_keys}
 
-        # Equilibrium apparent barrier directly from the 3 equilibrium X_eq levels & beta
         Ts_eq = np.array([targs[0], Tp, targs[1]])
         Xs_eq = np.array([Xeq_t[targs[0]], Xeq_p, Xeq_t[targs[1]]])
         dX_dT = float(np.polyfit(Ts_eq, Xs_eq, 1)[0])
         Ea_app_kBT = (LN10 / beta) * dX_dT * Tp
 
-        # Direct Arrhenius fit for 3 sqrt(t)->0 windows
         win_vals = {}
         for lbl, tlo, thi in [("w8_45", 8.0, 45.0), ("w8_80", 8.0, 80.0), ("w10_100", 10.0, 100.0)]:
             Tp_arr = np.array([targs[0], Tp, targs[1]])
@@ -497,22 +525,21 @@ def run_module_5():
                     X0_arr.append(float(np.polyfit(np.sqrt(t_e[m]), X_e[m], 1)[1]))
             dln_tau = -(LN10 / beta) * (np.array(X0_arr) - Xeq_p)
             slope, intercept = np.polyfit(1.0 / Tp_arr, dln_tau, 1)
-            rms = float(np.sqrt(np.mean((dln_tau - (slope / Tp_arr + intercept))**2)))
+            rms = float(np.sqrt(np.mean((dln_tau - (slope / Tp_arr + intercept)) ** 2)))
             win_vals[lbl] = (float(slope / Tp), rms)
 
-        # Published Hecksher et al. (2010) material-time intercept: 1 - exp(-a)
         Ea_hec = (1.0 - math.exp(-a_hec)) * Ea_app_kBT
 
-        # Equilibrium log10(tau) at T_prep from NatPhys 2008 VFT where available
         lt_prep = None
+        Tg_liq = None
         if hec_np_map[nm] is not None:
-            popt, Tg, m_P, _, _, _ = fit_vft_natphys(hec_np_map[nm])
+            popt, Tg_liq, m_P, _, _, _ = fit_vft_natphys(hec_np_map[nm])
             lt_prep = float(popt[0] + popt[1] / (Tp - popt[2]))
 
         d1_results[nm] = {
-            "T_prep": Tp, "Ea_app": Ea_app_kBT, "Ea_w8_45": win_vals["w8_45"][0],
-            "Ea_w8_80": win_vals["w8_80"][0], "Ea_hec": Ea_hec,
-            "rms_arrh": win_vals["w8_45"][1], "log10_tau": lt_prep
+            "T_prep": Tp, "Tg": Tg_liq, "Ea_app": Ea_app_kBT,
+            "Ea_w8_45": win_vals["w8_45"][0], "Ea_w8_80": win_vals["w8_80"][0],
+            "Ea_hec": Ea_hec, "rms_arrh": win_vals["w8_45"][1], "log10_tau": lt_prep
         }
         lt_str = f"log10(tau)={lt_prep:.2f}" if lt_prep is not None else "log10(tau)~2.5"
         print(f"  {nm:10s} (T={Tp:5.1f} K, {lt_str}): Ea_app/kBT={Ea_app_kBT:5.1f} | "
@@ -520,15 +547,12 @@ def run_module_5():
               f"[8-80s]={win_vals['w8_80'][0]:5.1f}, Hec10(1-e^-a)={Ea_hec:5.1f}")
 
     # Glycerol from Roed et al. (JCP 2019), T_prep = 176.09 K -> 180.09 K, 184.09 K
+    # Check BOTH (a) NatPhys 2008 VFT calibration AND (b) Roed et al. Table II own-sample calibration
     grec = d1["Glycerol_Roed19"]
     popt_gly, Tg_gly, m_gly, _, _, _ = fit_vft_natphys("Gly")
     Ag, Bg, T0g = popt_gly
     T_lv = np.array([grec["T_levels"][k] for k in ["176", "178", "180", "184"]])
     X_lv = np.array([grec["Xeq_levels"][k] for k in ["176", "178", "180", "184"]])
-    lt_lv = Ag + Bg / (T_lv - T0g)
-    p_cal = np.polyfit(lt_lv, X_lv, 1)
-    beta_gly = float(-p_cal[0])
-    C_gly = float(p_cal[1])
     Tp_g = grec["T_prep"]
     Tp_arr_g = [Tp_g]
     X0_arr_g = [grec["Xeq_levels"]["176"]]
@@ -539,147 +563,247 @@ def run_module_5():
         X0_arr_g.append(float(np.polyfit(np.sqrt(t_e[:6]), X_e[:6], 1)[1]))
         Tp_arr_g.append(jrec["Tf"])
     Tp_arr_g = np.array(Tp_arr_g)
-    ln_tau_g = ((C_gly - np.array(X0_arr_g)) / beta_gly) * LN10
-    sl_g, int_g = np.polyfit(1.0 / Tp_arr_g, ln_tau_g, 1)
-    Ea_gly_176_P = float(sl_g / Tp_g)
-    rms_gly = float(np.sqrt(np.mean((ln_tau_g - (sl_g / Tp_arr_g + int_g))**2)))
-    lt_gly_176 = float(Ag + Bg / (Tp_g - T0g))
-    Ea_app_gly_176 = float(LN10 * Bg * Tp_g / (Tp_g - T0g)**2)
-    print(f"  {'Glycerol':10s} (T={Tp_g:5.1f} K, log10(tau)={lt_gly_176:.2f}): beta_eff={beta_gly:.4f}, "
-          f"Ea_app/kBT={Ea_app_gly_176:5.1f} | Arrh(sqrt t->0)={Ea_gly_176_P:5.1f} (x={Ea_gly_176_P/Ea_app_gly_176:.3f}, rms={rms_gly:.3f})")
+    X0_arr_g = np.array(X0_arr_g)
+
+    def cal_roed(lt_levels):
+        p_cal = np.polyfit(lt_levels, X_lv, 1)
+        b_eff, C_off = float(-p_cal[0]), float(p_cal[1])
+        ln_tau = ((C_off - X0_arr_g) / b_eff) * LN10
+        sl, ic = np.polyfit(1.0 / Tp_arr_g, ln_tau, 1)
+        rms = float(np.sqrt(np.mean((ln_tau - (sl / Tp_arr_g + ic)) ** 2)))
+        return b_eff, float(sl / Tp_g), rms, float(lt_levels[0])
+
+    lt_lv_np08 = Ag + Bg / (T_lv - T0g)
+    beta_gly_np, Ea_gly_176_P_np, rms_gly_np, lt_gly_176_np = cal_roed(lt_lv_np08)
+    Ea_app_gly_176_np = float(LN10 * Bg * Tp_g / (Tp_g - T0g) ** 2)
+
+    # Roed et al. (2019) Table II own-sample SPA log10(tau_eq): 176->4.92, 178->4.29, 180->3.64, 184->2.28
+    lt_lv_roed = np.array([4.92, 4.29, 3.64, 2.28])
+    beta_gly_own, Ea_gly_176_P_own, rms_gly_own, lt_gly_176_own = cal_roed(lt_lv_roed)
+    Ea_app_gly_176_own = float(np.polyfit(1.0 / T_lv, lt_lv_roed * LN10, 1)[0] / Tp_g)
+
+    print(f"  {'Glycerol':10s} (Roed19, NP08 VFT, T={Tp_g:5.1f} K, log10(tau)={lt_gly_176_np:.2f}): "
+          f"beta_eff={beta_gly_np:.4f}, Ea_app/kBT={Ea_app_gly_176_np:5.1f} | Arrh={Ea_gly_176_P_np:5.1f} (x={Ea_gly_176_P_np/Ea_app_gly_176_np:.3f}, rms={rms_gly_np:.3f})")
+    print(f"  {'Glycerol':10s} (Roed19, own Tab.II, T={Tp_g:5.1f} K, log10(tau)={lt_gly_176_own:.2f}): "
+          f"beta_eff={beta_gly_own:.4f}, Ea_app/kBT={Ea_app_gly_176_own:5.1f} | Arrh={Ea_gly_176_P_own:5.1f} (x={Ea_gly_176_P_own/Ea_app_gly_176_own:.3f}, rms={rms_gly_own:.3f})")
 
     # ------------------------------------------------------------------
-    # Part 5B: Published SPA / TNM barriers (PDE, OTP, KDE, TEAC, VEC, Glycerol)
+    # Part 5B: PAIRED 5-PPE TEST NEAR T_prep = 242.0 K (NO constant-t0 assumption!)
+    #          Directly pairs Hecksher (2010) T-jump with Hansen (2017) IN16 <u^2>
     # ------------------------------------------------------------------
-    print("\nPart 5B: Published SPA / TNM fast T-jump datasets (calibrated with NatPhys 2008 VFT & MYEGA)")
+    print("\nPart 5B: Paired 5-PPE test at T_prep = 242.0 K (Hecksher 2010 T-jump + Hansen 2017 IN16 <u^2>)")
+    ppe_arr = np.array(DATA_BUNDLE["ppe_u2"], dtype=float)
+    Tu_ppe, u2_ppe = ppe_arr[:, 0], ppe_arr[:, 1]
+    fu2_ppe = interp1d(Tu_ppe, u2_ppe, kind="linear")
+    Tg_ppe_diel = d1_results["5-PPE"]["Tg"]  # 245.16 K (dielectric tau=100 s)
+    Tg_ppe_shear = 243.0                      # Hansen et al. PRB 2017 Fig. 5 (shear Tg)
 
+    # Prove quantitatively that IN16 <u^2> at 242.0 K is on the GLASS (non-equilibrium) branch!
+    m_gl = (Tu_ppe >= 100.0) & (Tu_ppe <= 240.0)
+    p_gl = np.polyfit(Tu_ppe[m_gl], u2_ppe[m_gl], 1)
+    m_liq = (Tu_ppe >= 247.0) & (Tu_ppe <= 265.0)  # equilibrium liquid above Tg and below Td~280 K
+    p_liq_lin = np.polyfit(Tu_ppe[m_liq], u2_ppe[m_liq], 1)
+    p_liq_pow = np.polyfit(np.log(Tu_ppe[m_liq]), np.log(u2_ppe[m_liq]), 1)
+
+    u2_242_raw = float(fu2_ppe(242.0))
+    u2_242_gl_fit = float(np.polyval(p_gl, 242.0))
+    u2_Tg_diel_raw = float(fu2_ppe(Tg_ppe_diel))
+    u2_Tg_shear_raw = float(fu2_ppe(Tg_ppe_shear))
+    u2_242_liq_lin = float(np.polyval(p_liq_lin, 242.0))
+    u2_Tg_liq_lin = float(np.polyval(p_liq_lin, Tg_ppe_diel))
+    u2_242_liq_pow = math.exp(float(np.polyval(p_liq_pow, math.log(242.0))))
+    u2_Tg_liq_pow = math.exp(float(np.polyval(p_liq_pow, math.log(Tg_ppe_diel))))
+
+    x_ppe_raw_diel = u2_Tg_diel_raw / u2_242_raw
+    x_ppe_raw_shear = u2_Tg_shear_raw / u2_242_raw
+    x_ppe_liq_lin = u2_Tg_liq_lin / u2_242_liq_lin
+    x_ppe_liq_pow = u2_Tg_liq_pow / u2_242_liq_pow
+
+    ea22_raw_diel = eq22_val(x_ppe_raw_diel)
+    ea22_raw_shear = eq22_val(x_ppe_raw_shear)
+    ea22_liq_lin = eq22_val(x_ppe_liq_lin)
+    ea22_liq_pow = eq22_val(x_ppe_liq_pow)
+
+    ppe_ep_lo, ppe_ep_hi = d1_results["5-PPE"]["Ea_w8_45"], d1_results["5-PPE"]["Ea_hec"]
+    ppe_gat_lo, ppe_gat_hi = 5.5 * 1.5e-4 * 242.0, 5.5 * 2.5e-4 * 242.0
+    ppe_ev_lo, ppe_ev_hi = ppe_ep_lo / (1.0 + ppe_gat_hi), ppe_ep_hi / (1.0 + ppe_gat_lo)
+
+    print(f"  Equilibrium status check of Hansen (2017) IN16 scan at T = 242.0 K:")
+    print(f"    Glass-branch slope (100-240 K): {p_gl[0]:.5f} A^2/K => predicts {u2_242_gl_fit:.5f} A^2 vs measured {u2_242_raw:.5f} A^2 (diff {u2_242_raw-u2_242_gl_fit:+.5f})")
+    print(f"    Liquid-branch slope (247-265 K): {p_liq_lin[0]:.5f} A^2/K ({p_liq_lin[0]/p_gl[0]:.2f}x steeper than glass branch!)")
+    print(f"    => IN16 <u^2>(242 K) is OUT-OF-EQUILIBRIUM (GLASSY), below both Tg_shear=243 K and Tg_diel={Tg_ppe_diel:.2f} K,")
+    print(f"       whereas Hecksher (2010) annealed 5-PPE for weeks to equilibrium at 242 K (tau_eq ~ 1150 s).")
+    print(f"  Direct Eq.(22) prediction at T_prep = 242.0 K (NO constant-t0 assumption):")
+    print(f"    Raw glassy scan (lower bound on x_eq): Tg_diel={Tg_ppe_diel:.2f} K => x={x_ppe_raw_diel:.4f} => Eq.(22)={ea22_raw_diel:.2f}")
+    print(f"                                           Tg_shear=243.0 K    => x={x_ppe_raw_shear:.4f} => Eq.(22)={ea22_raw_shear:.2f}")
+    print(f"    Liquid-branch extrapolation to 242 K:  linear  => u2_eq={u2_242_liq_lin:.5f} A^2, x={x_ppe_liq_lin:.4f} => Eq.(22)={ea22_liq_lin:.2f}")
+    print(f"                                           power   => u2_eq={u2_242_liq_pow:.5f} A^2, x={x_ppe_liq_pow:.4f} => Eq.(22)={ea22_liq_pow:.2f}")
+    print(f"  Measured Hecksher (2010) T-jump barrier at 242.0 K:")
+    print(f"    Uncorrected (isobaric):  Ea^(P)/(kB T) = {ppe_ep_lo:.1f}-{ppe_ep_hi:.1f}  [OVERLAPS Eq.(22) 35.6-38.4!]")
+    print(f"    Volume-corrected (isochoric, Sanz gamma=5.5, ASSUMED alpha_g=1.5-2.5e-4, gat={ppe_gat_lo:.3f}-{ppe_gat_hi:.3f}):")
+    print(f"                             Ea^(V)/(kB T) = {ppe_ev_lo:.1f}-{ppe_ev_hi:.1f}  [below 35.6-38.4, contingent on assumed alpha_g]")
+
+    assert abs(u2_242_raw - u2_242_gl_fit) < 0.002
+    assert p_liq_lin[0] / p_gl[0] > 4.0
+    assert ppe_ep_lo <= ea22_raw_diel <= ppe_ep_hi  # Uncorrected overlaps paired Eq.(22)!
+    assert ppe_ev_hi < ea22_raw_shear               # Volume-corrected (with assumed alpha_g) lies below
+
+    # ------------------------------------------------------------------
+    # Part 5C: Published SPA / TNM barriers (KDE, OTP, PDE, TEAC, VEC, Glycerol)
+    # ------------------------------------------------------------------
     def spa_barriers(code, Ta, c_val):
         popt, Tg, m_P, vft_rms, T_all, lt_all = fit_vft_natphys(code)
         A, B, T0 = popt
-        dln_vft = LN10 * B / (Ta - T0)**2
+        dln_vft = LN10 * B / (Ta - T0) ** 2
         lt_Ta = float(A + B / (Ta - T0))
         Ea_P_vft = float((dln_vft - c_val) * Ta)
-        # MYEGA sensitivity check
         m_low = lt_all > -5.0
         def myega(t, Am, Bm, Cm): return Am + (Bm / t) * np.exp(Cm / t)
         pm, _ = curve_fit(myega, T_all[m_low], lt_all[m_low], p0=[-14.0, 500.0, 500.0], maxfev=50000)
-        dln_myega = LN10 * (pm[1] / Ta**2) * math.exp(pm[2] / Ta) * (1.0 + pm[2] / Ta)
+        dln_myega = LN10 * (pm[1] / Ta ** 2) * math.exp(pm[2] / Ta) * (1.0 + pm[2] / Ta)
         Ea_P_myega = float((dln_myega - c_val) * Ta)
         return Tg, m_P, lt_Ta, Ea_P_vft, Ea_P_myega
 
     Tg_pde, m_pde, lt_pde, Ea_pde_vft, Ea_pde_myega = spa_barriers("PDE", 294.08, 0.30)
     Tg_otp, m_otp, lt_otp, Ea_otp_vft, Ea_otp_myega = spa_barriers("OTP", 244.07, 0.55)
-    _,      _,     lt_otp_mid, Ea_otp_mid_vft, Ea_otp_mid_myega = spa_barriers("OTP", 248.2, 0.55)
+    _, _, lt_otp_mid, Ea_otp_mid_vft, Ea_otp_mid_myega = spa_barriers("OTP", 248.2, 0.55)
     Tg_kde, m_kde, lt_kde, Ea_kde_vft, Ea_kde_myega = spa_barriers("KDE", 314.49, 0.30)
 
-    # TEAC (Rykner, Ladieu, Henot JCP 2026, arXiv:2607.15988):
-    # Low-T Arrhenius Ea = 235 kJ/mol, tau_A = 2e-60 s below 205.3 K; x_TNM = 0.36; Tg = 199 K
+    # TEAC (Rykner, Ladieu & Henot, JCP 2026, arXiv:2607.15988)
     T_teac = 199.0
     Ea_app_teac = 235000.0 / (R_GAS * T_teac)
     lt_teac = (math.log(2e-60) + Ea_app_teac) / LN10
     Ea_teac_P = 0.36 * Ea_app_teac
 
-    # VEC (Riechers et al. Sci. Adv. 2022, arXiv:2109.11832 SI):
-    # T_ref = 164.6 K; VFT: log10(gamma) = 18.1 - 791/(T - 130); Avramov: 10.4 - (275/T)^6.89/ln10
-    # C': Lambda=4.77, a_X=0.2516, R_gl=0.1697 => c = 0.9965 K^-1
-    # C'': Lambda=34.75, a_X=0.0390, R_gl=0.2102 => c = 1.0704 K^-1
+    # VEC (Riechers et al., Sci. Adv. 2022, arXiv:2109.11832 SI)
     T_vec = 164.6
-    c_vec_Cp  = 4.77 * 0.2516 * (1.0 - 0.1697)
+    c_vec_Cp = 4.77 * 0.2516 * (1.0 - 0.1697)
     c_vec_Cpp = 34.75 * 0.0390 * (1.0 - 0.2102)
     c_vec_mid = 0.5 * (c_vec_Cp + c_vec_Cpp)
-    dln_vec_vft = LN10 * 791.0 / (T_vec - 130.0)**2
-    lt_vec_vft  = -18.1 + 791.0 / (T_vec - 130.0)
-    dln_vec_avr = 6.89 * (275.0 / T_vec)**6.89 / T_vec
-    lt_vec_avr  = -10.4 + (275.0 / T_vec)**6.89 / LN10
+    dln_vec_vft = LN10 * 791.0 / (T_vec - 130.0) ** 2
+    lt_vec_vft = -18.1 + 791.0 / (T_vec - 130.0)
+    dln_vec_avr = 6.89 * (275.0 / T_vec) ** 6.89 / T_vec
+    lt_vec_avr = -10.4 + (275.0 / T_vec) ** 6.89 / LN10
     Ea_vec_vft_P = (dln_vec_vft - c_vec_mid) * T_vec
     Ea_vec_avr_P = (dln_vec_avr - c_vec_mid) * T_vec
 
-    # Glycerol at T_g = 188.54 K (Henot, Nguyen, Ladieu 2024, cited in 2607.15988): x_TNM = 0.18 +/- 0.09
+    # Glycerol DIRECT fast up-step measurement: Henot, Nguyen & Ladieu (JPCL 15, 3170, 2024; hal-04504227)
+    # VFT (SI p. S2): tau_0 = 0.96 fs, A = 2380 K, T_K = 127 K; moderate steps (dT < 4 K): x = 0.35
+    tau0_h24, A_h24, TK_h24 = 0.96e-15, 2380.0, 127.0
+    Tg_h24 = TK_h24 + A_h24 / math.log(100.0 / tau0_h24)  # 187.74 K
+    Ea_app_h24_Tg = A_h24 * Tg_h24 / (Tg_h24 - TK_h24) ** 2
+    Ea_gly_h24_P = 0.35 * Ea_app_h24_Tg
+    Ea_gly_moch_P = 0.29 * Ea_app_h24_Tg  # Moch, Bohmer & Gainaru (2023) x=0.29 cited in Henot 2024
+
+    # Glycerol re-analysis of Roed (2019): Henot & Ladieu (JCP 158, 224504, 2023; arXiv:2306.08409 SI)
+    # x_S = 0.18 +/- 0.09 (previously misattributed to Henot et al. 2024 in #12909)
     Ea_app_gly_Tg = m_gly * LN10
-    Ea_gly_Tg_P = 0.18 * Ea_app_gly_Tg
-    Ea_gly_Tg_P_err = 0.09 * Ea_app_gly_Tg
+    Ea_gly_h23_P = 0.18 * Ea_app_gly_Tg
+    Ea_gly_h23_P_err = 0.09 * Ea_app_gly_Tg
+
+    eq22_band_lo = EA_TG_EQ22 - LN10  # 33.00 (tau_g = 1000 s)
+    eq22_band_hi = EA_TG_EQ22 + LN10  # 37.60 (tau_g = 10 s)
 
     # ------------------------------------------------------------------
-    # Part 5C: Unified Constant-P -> Constant-V Master Comparison Table
+    # Part 5C: GROUP A — DIRECT T ~ T_g (x = 1) INTERCEPT TESTS
+    #          (NO constant-t0 assumption; NO <u^2> timescale assumption!)
     # ------------------------------------------------------------------
-    # Each row: (name, T_K, log10_tau, Ea_P_lo, Ea_P_hi, gat_lo, gat_hi, note)
-    # where gat = gamma_g * alpha_g * T (using primary Casalini-Roland/Sanz values where available,
-    # or alpha_g in [1.5, 2.5]e-4 K^-1 when alpha_g is not directly tabulated).
-    master_rows = [
-        ("Glycerol (Henot24, Tg)",    188.5, 2.00, Ea_gly_Tg_P - Ea_gly_Tg_P_err, Ea_gly_Tg_P + Ea_gly_Tg_P_err,
-                                      1.0*2.4e-4*188.5, 1.6*2.4e-4*188.5, "exact CR14 alpha_g=2.4e-4, gamma=1.0-1.6"),
-        ("Glycerol (Roed19, 176K)",   Tp_g,  lt_gly_176, Ea_gly_176_P, Ea_gly_176_P,
-                                      1.0*2.4e-4*Tp_g,  1.6*2.4e-4*Tp_g,  "direct Arrh on raw RUC data; CR14 alpha_g,gamma"),
-        ("5-PPE (Hec10, 242K)",       242.0, d1_results["5-PPE"]["log10_tau"],
-                                      d1_results["5-PPE"]["Ea_w8_45"], d1_results["5-PPE"]["Ea_hec"],
-                                      5.5*1.5e-4*242.0, 5.5*2.5e-4*242.0, "direct Arrh+Hec10; Sanz19 gamma=5.5, ag=1.5-2.5e-4"),
-        ("DBP (Hec10, 176K)",         176.0, d1_results["DBP"]["log10_tau"],
-                                      d1_results["DBP"]["Ea_w8_45"], d1_results["DBP"]["Ea_hec"],
-                                      2.94*1.5e-4*176.0, 2.94*2.5e-4*176.0, "direct Arrh+Hec10; CBR16 gamma=2.94, ag=1.5-2.5e-4"),
-        ("DEP (Hec10, 183K)",         183.0, d1_results["DEP"]["log10_tau"],
-                                      d1_results["DEP"]["Ea_hec"], d1_results["DEP"]["Ea_w8_80"],
-                                      3.0*1.5e-4*183.0, 3.5*2.5e-4*183.0, "direct Arrh+Hec10; gamma~3.0-3.5, ag=1.5-2.5e-4"),
-        ("TEAC (Rykner26, Tg)",       199.0, lt_teac, Ea_teac_P, Ea_teac_P,
-                                      0.10, 0.25, "x_TNM=0.36, Ea=235 kJ/mol; generous gat=0.10-0.25"),
-        ("KDE (HN24, Tg)",            314.5, 2.00, Ea_kde_myega, Ea_kde_vft,
-                                      4.5*1.5e-4*314.5, 4.5*2.5e-4*314.5, "c=0.30 K^-1, MYEGA-VFT; gamma~4.5, ag=1.5-2.5e-4"),
-        ("OTP (HN24, Tg)",            244.1, 2.00, Ea_otp_myega, Ea_otp_vft,
-                                      4.0*1.59e-4*244.1, 5.35*1.59e-4*244.1, "exact CR14 ag=1.59e-4, gamma=4.0-5.35"),
-        ("OTP (HN24, Ta=248.2K)",     248.2, lt_otp_mid, Ea_otp_mid_myega, Ea_otp_mid_vft,
-                                      4.0*1.59e-4*248.2, 5.35*1.59e-4*248.2, "sensitivity check at midpoint Ta=248.2 K"),
-        ("PDE (HN24, Tg)",            294.1, 2.00, Ea_pde_myega, Ea_pde_vft,
-                                      4.5*2.92e-4*294.1, 4.5*2.92e-4*294.1, "exact CR14 ag=2.92e-4, gamma=4.5"),
-        ("VEC (Riechers22, Avramov)", 164.6, lt_vec_avr, Ea_vec_avr_P, Ea_vec_avr_P,
-                                      0.10, 0.25, "C'+C'' SPA, Avramov eq slope; generous gat=0.10-0.25"),
-        ("VEC (Riechers22, VFT)",     164.6, lt_vec_vft, Ea_vec_vft_P, Ea_vec_vft_P,
-                                      0.10, 0.25, "C'+C'' SPA, VFT eq slope; generous gat=0.10-0.25"),
+    print("\nPart 5C: GROUP A — Direct T ~ T_g (x = 1) intercept tests (NO constant-t0 assumption)")
+    print(f"  Eq. (22) prediction at x=1: 35.30 (allowed band for tau_g in [10 s, 1000 s]: [{eq22_band_lo:.2f}, {eq22_band_hi:.2f}])")
+    group_a_rows = [
+        ("Glycerol (Henot24 direct, x=0.35)", Tg_h24, 2.00, Ea_gly_h24_P, Ea_gly_h24_P,
+         1.0 * 2.4e-4 * Tg_h24, 1.6 * 2.4e-4 * Tg_h24, "measured CR14 ag,gam"),
+        ("Glycerol (Moch23 in H24, x=0.29)",  Tg_h24, 2.00, Ea_gly_moch_P, Ea_gly_moch_P,
+         1.0 * 2.4e-4 * Tg_h24, 1.6 * 2.4e-4 * Tg_h24, "measured CR14 ag,gam"),
+        ("Glycerol (Henot23 SI/Roed, 0.18)",  188.5,  2.00, Ea_gly_h23_P - Ea_gly_h23_P_err, Ea_gly_h23_P + Ea_gly_h23_P_err,
+         1.0 * 2.4e-4 * 188.5,  1.6 * 2.4e-4 * 188.5,  "measured CR14; large bar"),
+        ("TEAC (Rykner26, Tg)",               199.0,  lt_teac, Ea_teac_P, Ea_teac_P,
+         0.10, 0.25, "assumed gat=0.10-0.25"),
+        ("KDE (HN24, Tg)",                    314.5,  2.00, Ea_kde_myega, Ea_kde_vft,
+         4.5 * 1.5e-4 * 314.5,  4.5 * 2.5e-4 * 314.5,  "assumed ag,gam"),
+        ("OTP (HN24, Tg)",                    244.1,  2.00, Ea_otp_myega, Ea_otp_vft,
+         4.0 * 1.59e-4 * 244.1, 5.35 * 1.59e-4 * 244.1, "measured CR14/CBR16"),
+        ("PDE (HN24, Tg)",                    294.1,  2.00, Ea_pde_myega, Ea_pde_vft,
+         4.5 * 2.92e-4 * 294.1, 4.5 * 2.92e-4 * 294.1, "measured CR14 ag,gam"),
     ]
+    print(f"  {'Liquid':34s} {'T(K)':>6s} {'lgTau':>5s} {'Uncorr EaP':>11s} {'gam*ag*T':>11s} {'VolCorr EaV':>11s} {'lg(t0^V)':>11s}  {'Status (U / V)':16s} {'VolParam'}")
+    grp_a = {}
+    for nm, Tk, lt, ep_lo, ep_hi, g_lo, g_hi, vp in group_a_rows:
+        ev_lo, ev_hi = ep_lo / (1.0 + g_hi), ep_hi / (1.0 + g_lo)
+        lgt0_lo = lt - ev_hi / LN10
+        lgt0_hi = lt - ev_lo / LN10
+        st_u = "ABOVE" if ep_lo > eq22_band_hi else ("BELOW" if ep_hi < eq22_band_lo else "IN/OVL")
+        st_v = "ABOVE" if ev_lo > eq22_band_hi else ("BELOW" if ev_hi < eq22_band_lo else "IN/OVL")
+        grp_a[nm] = (ep_lo, ep_hi, ev_lo, ev_hi)
+        print(f"  {nm:34s} {Tk:6.1f} {lt:5.2f} {ep_lo:5.1f}-{ep_hi:5.1f} {g_lo:5.3f}-{g_hi:5.3f} {ev_lo:5.1f}-{ev_hi:5.1f} {lgt0_lo:+5.1f}/{lgt0_hi:+5.1f}  {st_u:6s} / {st_v:6s}  {vp}")
 
-    print(f"\n{'Liquid':26s} {'T(K)':>6s} {'lgTau':>5s} {'Ea^(P)/kBT':>12s} {'gam*ag*T':>11s} {'Ea^(V)/kBT':>12s} {'Eq22':>6s} {'EaV@100s':>11s} {'gat_req':>9s} {'lg(t0^V)':>11s}")
-    ea_v_at_tg_equiv = {}
-    for nm, T_k, ltau, ep_lo, ep_hi, g_lo, g_hi, note in master_rows:
-        ev_lo = ep_lo / (1.0 + g_hi)
-        ev_hi = ep_hi / (1.0 + g_lo)
-        eq22_pred = EA_TG_EQ22 + LN10 * (ltau - 2.0)
-        gat_req_lo = ep_lo / eq22_pred - 1.0
-        gat_req_hi = ep_hi / eq22_pred - 1.0
-        # Implied log10(t0^(V)/s) = log10(tau) - (Ea^(V)/(kB T)) / ln(10)
-        lgt0_hi = ltau - ev_lo / LN10
-        lgt0_lo = ltau - ev_hi / LN10
-        # Equivalent Ea^(V)/(kB T) shifted to tau = 100 s (under constant t0^(V))
-        ev_tg_lo = ev_lo - LN10 * (ltau - 2.0)
-        ev_tg_hi = ev_hi - LN10 * (ltau - 2.0)
-        ea_v_at_tg_equiv[nm] = (ev_tg_lo, ev_tg_hi, ev_lo, ev_hi, eq22_pred)
-        print(f"{nm:26s} {T_k:6.1f} {ltau:5.2f} {ep_lo:5.1f}-{ep_hi:5.1f}  {g_lo:5.3f}-{g_hi:5.3f} {ev_lo:5.1f}-{ev_hi:5.1f}  {eq22_pred:6.1f} {ev_tg_lo:5.1f}-{ev_tg_hi:5.1f} {gat_req_lo:+4.2f}/{gat_req_hi:+4.2f} {lgt0_lo:+5.1f}/{lgt0_hi:+5.1f}")
+    # ------------------------------------------------------------------
+    # Part 5D: GROUP B — OFF-Tg JOINT TESTS (Eq. 22 + constant-t0 assumption)
+    #          Reports BOTH uncorrected AND volume-corrected values!
+    # ------------------------------------------------------------------
+    print("\nPart 5D: GROUP B — Off-Tg preparation states (JOINT test of Eq. (22) + constant t0)")
+    group_b_rows = [
+        ("Glycerol (Roed19, NP08 VFT)",       Tp_g,  lt_gly_176_np,  Ea_gly_176_P_np,  Ea_gly_176_P_np,
+         1.0 * 2.4e-4 * Tp_g,  1.6 * 2.4e-4 * Tp_g,  "measured CR14 ag,gam"),
+        ("Glycerol (Roed19, own Tab.II)",     Tp_g,  lt_gly_176_own, Ea_gly_176_P_own, Ea_gly_176_P_own,
+         1.0 * 2.4e-4 * Tp_g,  1.6 * 2.4e-4 * Tp_g,  "measured CR14 ag,gam"),
+        ("5-PPE (Hec10, 242K)",               242.0, d1_results["5-PPE"]["log10_tau"],
+         d1_results["5-PPE"]["Ea_w8_45"], d1_results["5-PPE"]["Ea_hec"],
+         5.5 * 1.5e-4 * 242.0, 5.5 * 2.5e-4 * 242.0, "Sanz19 gam, ASSUMED ag"),
+        ("DBP (Hec10, 176K)",                 176.0, d1_results["DBP"]["log10_tau"],
+         d1_results["DBP"]["Ea_w8_45"], d1_results["DBP"]["Ea_hec"],
+         2.94 * 1.5e-4 * 176.0, 2.94 * 2.5e-4 * 176.0, "CBR16 gam, ASSUMED ag"),
+        ("DEP (Hec10, 183K)",                 183.0, d1_results["DEP"]["log10_tau"],
+         d1_results["DEP"]["Ea_hec"], d1_results["DEP"]["Ea_w8_80"],
+         3.0 * 1.5e-4 * 183.0, 3.5 * 2.5e-4 * 183.0, "ASSUMED gam, ag"),
+        ("OTP (HN24, Ta=248.2K)",             248.2, lt_otp_mid, Ea_otp_mid_myega, Ea_otp_mid_vft,
+         4.0 * 1.59e-4 * 248.2, 5.35 * 1.59e-4 * 248.2, "measured CR14/CBR16"),
+        ("VEC (Riechers22, Avramov)",         164.6, lt_vec_avr, Ea_vec_avr_P, Ea_vec_avr_P,
+         0.10, 0.25, "ASSUMED gat=0.10-0.25"),
+        ("VEC (Riechers22, VFT)",             164.6, lt_vec_vft, Ea_vec_vft_P, Ea_vec_vft_P,
+         0.10, 0.25, "ASSUMED gat=0.10-0.25"),
+    ]
+    print(f"  {'Liquid':28s} {'T(K)':>5s} {'lgTau':>5s} {'EaP(T)':>11s} {'gat':>11s} {'EaV(T)':>11s} {'Eq22':>5s} {'Unc@100s':>11s} {'Vol@100s':>11s} {'lg(t0^V)':>11s} {'U/V'}")
+    grp_b = {}
+    for nm, Tk, lt, ep_lo, ep_hi, g_lo, g_hi, vp in group_b_rows:
+        shift = LN10 * (lt - 2.0)
+        eq22_pred = EA_TG_EQ22 + shift
+        u100_lo, u100_hi = ep_lo - shift, ep_hi - shift
+        ev_lo, ev_hi = ep_lo / (1.0 + g_hi), ep_hi / (1.0 + g_lo)
+        v100_lo, v100_hi = ev_lo - shift, ev_hi - shift
+        lgt0_lo = lt - ev_hi / LN10
+        lgt0_hi = lt - ev_lo / LN10
+        st_u = "ABOVE" if u100_lo > eq22_band_hi else ("BELOW" if u100_hi < eq22_band_lo else "IN/OVL")
+        st_v = "ABOVE" if v100_lo > eq22_band_hi else ("BELOW" if v100_hi < eq22_band_lo else "IN/OVL")
+        grp_b[nm] = (u100_lo, u100_hi, v100_lo, v100_hi, ev_lo, ev_hi)
+        print(f"  {nm:28s} {Tk:5.1f} {lt:5.2f} {ep_lo:5.1f}-{ep_hi:5.1f} {g_lo:5.3f}-{g_hi:5.3f} {ev_lo:5.1f}-{ev_hi:5.1f} {eq22_pred:5.1f} {u100_lo:5.2f}-{u100_hi:5.2f} {v100_lo:5.2f}-{v100_hi:5.2f} {lgt0_lo:+5.1f}/{lgt0_hi:+5.1f} {st_u}/{st_v} [{vp}]")
 
-    # Sensitivity to T_g criterion: tau_g in [10 s, 1000 s] shifts Eq. (22) at tau=100 s by +/- ln(10) = +/- 2.30
-    eq22_band_lo = EA_TG_EQ22 - LN10  # 33.00 (if tau_g = 1000 s)
-    eq22_band_hi = EA_TG_EQ22 + LN10  # 37.60 (if tau_g = 10 s)
-    print(f"\nEq. (22) allowed band at tau=100 s for tau_g in [10 s, 1000 s]: [{eq22_band_lo:.2f}, {eq22_band_hi:.2f}] (central 35.30)")
-    print(f"  => implied log10(t0^(V)/s) band: [{2.0 - eq22_band_hi/LN10:.2f}, {2.0 - eq22_band_lo/LN10:.2f}] (central {2.0 - EA_TG_EQ22/LN10:.2f})")
+    # Explicit sensitivity summary for low-side qualification
+    roed_u100 = grp_b["Glycerol (Roed19, NP08 VFT)"][0]
+    ppe_u100_lo, ppe_u100_hi = grp_b["5-PPE (Hec10, 242K)"][0], grp_b["5-PPE (Hec10, 242K)"][1]
+    print(f"\n  Low-side sensitivity summary (against Eq.(22) band [{eq22_band_lo:.2f}, {eq22_band_hi:.2f}]):")
+    print(f"    Roed19 glycerol (NP08 VFT, uncorrected, shifted to 100 s): {roed_u100:.2f}  -> INSIDE band")
+    print(f"    5-PPE (Hec10 242 K, uncorrected, shifted to 100 s):        {ppe_u100_lo:.2f}-{ppe_u100_hi:.2f} -> OVERLAPS band")
+    print(f"    Henot23 SI re-analysis of Roed19 (x=0.18+/-0.09):          {grp_a['Glycerol (Henot23 SI/Roed, 0.18)'][0]:.1f}-{grp_a['Glycerol (Henot23 SI/Roed, 0.18)'][1]:.1f} unc / {grp_a['Glycerol (Henot23 SI/Roed, 0.18)'][2]:.1f}-{grp_a['Glycerol (Henot23 SI/Roed, 0.18)'][3]:.1f} vol -> just below (large bar)")
+    print(f"    Henot24 direct glycerol (JPCL 2024, x=0.35 at Tg=187.7 K): {grp_a['Glycerol (Henot24 direct, x=0.35)'][0]:.1f} unc / {grp_a['Glycerol (Henot24 direct, x=0.35)'][2]:.1f}-{grp_a['Glycerol (Henot24 direct, x=0.35)'][3]:.1f} vol -> slightly ABOVE band")
+    print(f"    Moch23 glycerol (cited in Henot24, x=0.29 at Tg=187.7 K):  {grp_a['Glycerol (Moch23 in H24, x=0.29)'][0]:.1f} unc / {grp_a['Glycerol (Moch23 in H24, x=0.29)'][2]:.1f}-{grp_a['Glycerol (Moch23 in H24, x=0.29)'][3]:.1f} vol -> INSIDE/STRADDLES band")
 
-    # Key assertions: laboratory molecular glass formers STRADDLE Eq. (22) from BOTH sides,
-    # even allowing tau_g in [10 s, 1000 s] AND generous volume-correction uncertainties!
-    # Strictly BELOW Eq. (22) band [33.0, 37.6]:
-    assert ea_v_at_tg_equiv["5-PPE (Hec10, 242K)"][1] < eq22_band_lo       # 5-PPE upper bound < 33.0!
-    assert ea_v_at_tg_equiv["Glycerol (Henot24, Tg)"][1] < eq22_band_lo    # Glycerol Henot24 upper bound < 33.0!
-    assert ea_v_at_tg_equiv["Glycerol (Roed19, 176K)"][1] < eq22_band_lo   # Glycerol Roed19 upper bound < 33.0!
-    # Strictly ABOVE Eq. (22) band [33.0, 37.6]:
-    assert ea_v_at_tg_equiv["DBP (Hec10, 176K)"][0] > 44.0                 # DBP lower bound > 44!
-    assert ea_v_at_tg_equiv["DEP (Hec10, 183K)"][0] > 44.0                 # DEP lower bound > 44!
-    assert ea_v_at_tg_equiv["TEAC (Rykner26, Tg)"][0] > 40.0               # TEAC lower bound > 40!
-    assert ea_v_at_tg_equiv["KDE (HN24, Tg)"][0] > 49.0                    # KDE lower bound > 49!
-    assert ea_v_at_tg_equiv["OTP (HN24, Tg)"][0] > 57.0                    # OTP at Tg lower bound > 57!
-    assert ea_v_at_tg_equiv["OTP (HN24, Ta=248.2K)"][0] > 41.0             # OTP at midpoint Ta lower bound > 41!
-    assert ea_v_at_tg_equiv["PDE (HN24, Tg)"][0] > 71.0                    # PDE at Tg lower bound > 71 (>2x Eq.22!)
-    assert ea_v_at_tg_equiv["VEC (Riechers22, Avramov)"][0] > 47.0         # VEC Avramov lower bound > 47!
-    assert ea_v_at_tg_equiv["VEC (Riechers22, VFT)"][0] > 57.0             # VEC VFT lower bound > 57!
-
-    # Spread across liquids at tau=100 s: ratio > 2.5 (from ~21-31 up to ~72-74)
-    min_mid = 0.5 * (ea_v_at_tg_equiv["5-PPE (Hec10, 242K)"][0] + ea_v_at_tg_equiv["5-PPE (Hec10, 242K)"][1])
-    max_mid = 0.5 * (ea_v_at_tg_equiv["PDE (HN24, Tg)"][0] + ea_v_at_tg_equiv["PDE (HN24, Tg)"][1])
-    print(f"Observed laboratory spread at tau=100 s (excluding Henot24 large bar): 5-PPE={min_mid:.1f} to PDE={max_mid:.1f} (factor {max_mid/min_mid:.2f}x!)")
-    assert max_mid / min_mid > 2.5
+    # Strict assertions reflecting ONLY well-supported findings (no withdrawn overclaims!)
+    # 1. High-side exclusion at T_g (fair x=1 intercept tests, no constant-t0 assumption):
+    assert grp_a["PDE (HN24, Tg)"][2] > 71.0         # Measured CR14 vol params (>2x Eq. 22)
+    assert grp_a["OTP (HN24, Tg)"][2] > 57.0         # Measured CR14/CBR16 vol params
+    assert grp_a["KDE (HN24, Tg)"][2] > 49.0
+    assert grp_a["TEAC (Rykner26, Tg)"][2] > 40.0
+    assert grp_a["Glycerol (Henot24 direct, x=0.35)"][2] > 39.0  # Direct Henot 2024 is actually slightly ABOVE band!
+    # 2. Low-side qualification (explicitly verifying reviewer #3's exact sensitivity checks):
+    assert eq22_band_lo < roed_u100 < eq22_band_hi   # Uncorrected Roed glycerol (33.94) is INSIDE [33.0, 37.6]!
+    assert abs(roed_u100 - 33.94) < 0.05
+    assert ppe_u100_lo < eq22_band_lo < ppe_u100_hi < eq22_band_hi  # Uncorrected 5-PPE (29.55-36.95) OVERLAPS [33.0, 37.6]!
+    assert grp_a["Glycerol (Henot23 SI/Roed, 0.18)"][3] < eq22_band_lo  # Large-bar Henot23 SI stays just below 33.0
+    # 3. High-side off-Tg joint tests remain above band both uncorrected and volume-corrected:
+    for nm in ["DBP (Hec10, 176K)", "DEP (Hec10, 183K)", "OTP (HN24, Ta=248.2K)",
+               "VEC (Riechers22, Avramov)", "VEC (Riechers22, VFT)"]:
+        assert grp_b[nm][2] > eq22_band_hi
 
 
 def main():
@@ -688,9 +812,9 @@ def main():
     run_module_3()
     run_module_4()
     run_module_5()
-    print("\n" + "=" * 78)
-    print("ALL ASSERTIONS PASSED: PC-004965 NEGATIVE RESULT RIGOROUSLY VERIFIED.")
-    print("=" * 78)
+    print("\n" + "=" * 84)
+    print("ALL ASSERTIONS PASSED: PC-004965 PARTIAL RESULT VERIFIED.")
+    print("=" * 84)
 
 
 if __name__ == "__main__":

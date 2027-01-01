@@ -1,9 +1,9 @@
-====================================================================================
-PC-4207 (PC-004207) COMPLETE VERIFICATION SUITE
-====================================================================================
+========================================================================================
+PC-4207 (PC-004207) COMPLETE VERIFICATION SUITE (REVISED)
+========================================================================================
 
 [SECTION 0] PUBLISHED BENCHMARK VERIFICATIONS
-------------------------------------------------------------------------------------
+----------------------------------------------------------------------------------------
 Benchmark A: Lang et al. (2024, 2406.05765) Eq. 10 (Table 5 mean 1 AU 20/80 slab)
   E=   1.0 MeV: Eq.10=0.4653 AU  ref=0.4650 AU  rel_err=0.0609%
   E=  10.0 MeV: Eq.10=0.6654 AU  ref=0.6650 AU  rel_err=0.0577%
@@ -24,7 +24,7 @@ Benchmark C: Bell et al. (2025, 2504.06140) Eq. 21 single-mirror VFP
   M=4: D_m(VFP)=0.16345, D_m(Bell+25 Eq.21)=0.16321, rel_diff=+0.146%, j_cons=2.00e-16
   M=8: D_m(VFP)=0.08559, D_m(Bell+25 Eq.21)=0.08552, rel_diff=+0.075%, j_cons=2.12e-15
 
-Benchmark D: Hou+25 (2508.03443) TTD peak & exact Vlasov vs low-beta & YL08 Eq. 398
+Benchmark D: Hou+25 (2508.03443 Eq. 3) TTD peak & exact Vlasov vs low-beta & small-W YL08
   Hou+25 peak TTD angle: mp/me=20 -> 58.01 deg; mp/me=1836 -> 85.79 deg
   Vlasov / Hou+25 ratio: beta=0.1,25deg=0.9923 (low-beta match); beta=1.0,45deg=0.1218 (8.2x kinetic correction!)
   Undamped fast-mode D_G(mu=0.5, 10MeV): exact Bessel=1.3666e-04 s^-1 vs small-W YL08=2.8831e-04 s^-1 (ratio=0.474)
@@ -47,8 +47,8 @@ Diagnostic 0E: MHD Inertial-Range Validity Window (10 keV - 5 GeV at 1.0 AU & 0.
     E=1000.00MeV (R=1696.0MV): r_g/d_i=  1022.3, r_g/L=1.20e-02, mu_IR in [0.002, 1.000], w/Om(0.5)=0.004 [FULL-IR]
     E=5000.00MeV (R=5863.7MV): r_g/d_i=  3534.4, r_g/L=4.17e-02, mu_IR in [0.001, 1.000], w/Om(0.5)=0.004 [FULL-IR]
 
-[SECTION 1] PILLAR 1: EXACT VARIATIONAL BOUNDS, MIRROR FLOOR & SLAB INFLATION
-------------------------------------------------------------------------------------
+[SECTION 1] PILLAR 1: EXACT VARIATIONAL BOUNDS, MIRROR LIMIT, FINITE-nu0 & SLAB INFLATION
+----------------------------------------------------------------------------------------
 Theorem 1A (M=3, Slab q=5/3): D_BA=0.032678, D_harm=0.556731, D_loc=0.642857, harm/BA=17.0367x
   nu0=  0.01: nu*D_eff=0.040668 (ratio/BA= 1.244x), Dp/D=0.0616, ferr=5.1e-14, eerr=5.6e-13
   nu0=  0.05: nu*D_eff=0.053908 (ratio/BA= 1.650x), Dp/D=0.1212, ferr=2.0e-15, eerr=1.6e-14
@@ -60,7 +60,7 @@ Theorem 1A (M=3, Slab q=5/3): D_BA=0.032678, D_harm=0.556731, D_loc=0.642857, ha
   Separatrix boundary-layer exponent d(ln(nu*D - D_BA))/d(ln nu) [M=3 iso, nu=0.02..0.05]: 0.5429 (sublinear ~0.5+log corr, vs naive 1.0)
   Pillar 1 VFP grid convergence (64x128 -> 128x256, M=3, q=5/3, nu0=1): D=0.216515 -> 0.216287 (rel_diff=0.1056%)
 
-Theorem 1B (Exact Mirror-Bottleneck Floor D_ceil = vL / (2*<B^-1>*TV(B)) for p >= 1):
+Theorem 1B (Exact Infinite-Scattering Limit lim_{nu0->inf} D_VFP = D_ceil = vL / (2*<B^-1>*TV(B)) for p >= 1, D_mumu(0)=0):
   Phase transition across p at M=3 sinusoid (exact D_ceil = sqrt(3)/8 = 0.216506, nu0=200):
     p=0.667: D_VFP=0.002786  (rel vs D_ceil: -98.713%, ferr=3.4e-11)
     p=0.900: D_VFP=0.010296  (rel vs D_ceil: -95.244%, ferr=1.1e-11)
@@ -75,6 +75,27 @@ Theorem 1B (Exact Mirror-Bottleneck Floor D_ceil = vL / (2*<B^-1>*TV(B)) for p >
     Asym double-peak  : D_ceil_exact=0.158577, D_VFP=0.158825, rel_diff=+0.157%, lam_floor/L=0.4757
     Multi-mode SW     : D_ceil_exact=0.107797, D_VFP=0.108062, rel_diff=+0.247%, lam_floor/L=0.3234
 
+Theorem 1B' (Finite-nu0 Analysis: Exact Thin-Mirror Proof, Non-Local Counterexample, & Smooth-Profile Sweep):
+  (i) Periodic single-mirror (thin-mirror) array exact proof: dD/dnu0 = -(vL^2/2)<w, M_tilde E w> < 0:
+    M=2 (D_ceil=0.25000): dD/dnu(0.5)=-1.49320e-01 vs FD=-1.49318e-01 (rel=1.3e-05) | D/D_ceil[0.01..100]=[15.2607, 2.4602, 1.1229, 1.0001, 1.0, 1.0]
+    M=3 (D_ceil=0.12500): dD/dnu(0.5)=-5.22877e-02 vs FD=-5.22871e-02 (rel=1.3e-05) | D/D_ceil[0.01..100]=[11.1152, 2.0274, 1.087, 1.0001, 1.0, 1.0]
+    M=5 (D_ceil=0.06250): dD/dnu(0.5)=-1.51584e-02 vs FD=-1.51582e-02 (rel=1.2e-05) | D/D_ceil[0.01..100]=[7.3104, 1.6161, 1.0524, 1.0, 1.0, 1.0]
+    M=8 (D_ceil=0.03571): dD/dnu(0.5)=-5.45923e-03 vs FD=-5.45917e-03 (rel=1.2e-05) | D/D_ceil[0.01..100]=[5.1351, 1.3853, 1.0331, 1.0, 1.0, 1.0]
+  (ii) Non-local jump-scattering counterexample (same abstract (A, S0) & D_inf, dips below D_inf at finite nu0):
+    nu0=   0.01: D_eff=0.011435 (0.61303x D_inf=0.018653), nu0*D=0.00011
+    nu0=   0.10: D_eff=0.011489 (0.61596x D_inf=0.018653), nu0*D=0.00115
+    nu0=   1.00: D_eff=0.012009 (0.64384x D_inf=0.018653), nu0*D=0.01201
+    nu0=   5.00: D_eff=0.013826 (0.74123x D_inf=0.018653), nu0*D=0.06913
+    nu0=  20.00: D_eff=0.016967 (0.90962x D_inf=0.018653), nu0*D=0.33934
+    nu0= 100.00: D_eff=0.018635 (0.99903x D_inf=0.018653), nu0*D=1.86348
+    nu0= 500.00: D_eff=0.018653 (1.00000x D_inf=0.018653), nu0*D=9.32642
+    nu0=5000.00: D_eff=0.018653 (1.00000x D_inf=0.018653), nu0*D=93.26425
+  (iii) Finite-nu0 sweep for smooth continuous profiles (p=2.0, local 1D diffusion, exact residual R_+ + R_-):
+    Sinusoid M=3     (D_ceil=0.21651): nu=0.05:6.4139x(1+R=6.414) | nu=0.2:2.4885x(1+R=2.489) | nu=1:1.2292x(1+R=1.229) | nu=5:1.0135x(1+R=1.014) | nu=20:1.0003x(1+R=1.000) | nu=200:1.0000x(1+R=1.000)
+    Sinusoid M=8     (D_ceil=0.10102): nu=0.05:4.0817x(1+R=4.081) | nu=0.2:1.8411x(1+R=1.841) | nu=1:1.1410x(1+R=1.141) | nu=5:1.0142x(1+R=1.014) | nu=20:1.0006x(1+R=1.001) | nu=200:1.0000x(1+R=1.000)
+    Asym double-peak (D_ceil=0.15858): nu=0.05:6.6904x(1+R=6.689) | nu=0.2:2.7245x(1+R=2.724) | nu=1:1.3935x(1+R=1.394) | nu=5:1.0421x(1+R=1.042) | nu=20:1.0017x(1+R=1.002) | nu=200:1.0001x(1+R=1.000)
+    Multi-mode SW    (D_ceil=0.10780): nu=0.05:6.8319x(1+R=6.818) | nu=0.2:2.9529x(1+R=2.947) | nu=1:1.6346x(1+R=1.632) | nu=5:1.1071x(1+R=1.105) | nu=20:1.0071x(1+R=1.005) | nu=200:1.0019x(1+R=1.000)
+
 Theorem 1C (Finite-collisionality slab fraction inflation f_slab^VFP / f_slab^BA, q=5/3):
   M=2 (max=10.48x, floor/L=1.061): lam/L=0.05->10.47x  lam/L=0.20->10.32x  lam/L=0.50-> 9.39x  lam/L=1.00-> 5.48x  lam/L=5.00-> 1.62x  lam/L=20.00-> 1.23x
   M=3 (max=17.04x, floor/L=0.650): lam/L=0.05->16.99x  lam/L=0.20->16.27x  lam/L=0.50->11.33x  lam/L=1.00-> 3.22x  lam/L=5.00-> 1.46x  lam/L=20.00-> 1.17x
@@ -86,8 +107,8 @@ Theorem 1C (Finite-collisionality slab fraction inflation f_slab^VFP / f_slab^BA
     Wind 1.0 AU: 0.1MeV(lam/L=16.28)->1.21x | 1MeV(lam/L=23.26)->1.16x | 10MeV(lam/L=33.27)->1.12x | 100MeV(lam/L=47.91)->1.09x
 
 [SECTION 2] PILLAR 2: TTD-DAMPED QUASI-SLAB FAST MODES (10 keV - 5 GeV)
-------------------------------------------------------------------------------------
-2A. Lang+24 Table 5 mean 1 AU (B0=6.27nT, n=5.95, M_A=0.636, L=2.81e6km, f_fast=0.125):
+----------------------------------------------------------------------------------------
+2A. Lang+24 Table 5 mean 1 AU (B0=6.27nT, n=5.95, M_A=0.636, L=2.81e6km; assumed f_fast=0.125):
   --- Vlasov + Galtier(C=1.1) + FLW ---
     beta=0.10: 0.01M:0.0614 0.1M:0.0941 1M:0.152 10M:0.256 100M:0.459 1000M:0.979 5000M:2.46 [AU] | dln(lam)/dln(P)[1-100MeV]=+0.48
     beta=0.20: 0.01M:0.0762 0.1M:0.11 1M:0.169 10M:0.276 100M:0.484 1000M:1.01 5000M:2.52 [AU] | dln(lam)/dln(P)[1-100MeV]=+0.45
@@ -109,28 +130,32 @@ Theorem 1C (Finite-collisionality slab fraction inflation f_slab^VFP / f_slab^BA
   beta=1.00: f_fast[5%,12.5%,25%]=[24.576, 1.652, 0.341] AU | kmax*di[0.3,0.5,1.0]=[1.652, 1.652, 1.651] AU
 
 2C. Cluster 6 pristine solar-wind intervals (Zhao+25, 2510.25636 Table 1; L=1.5e6 km):
-  C1 2004-01-27 (beta=0.18, dB/B=0.13, fC=0.302): f_fast=fC -> [2.66, 4.49, 6.58] AU | f_fast=0.5fC -> [10.57, 15.82, 21.47] AU
-  C2 2003-12-31 (beta=0.34, dB/B=0.19, fC=0.233): f_fast=fC -> [5.14, 5.12, 5.46] AU | f_fast=0.5fC -> [23.18, 33.13, 29.55] AU
-  C3 2005-01-12 (beta=0.48, dB/B=0.23, fC=0.223): f_fast=fC -> [5.59, 7.25, 6.45] AU | f_fast=0.5fC -> [24.27, 51.98, 49.99] AU
-  C4 2006-03-19 (beta=0.31, dB/B=0.08, fC=0.246): f_fast=fC -> [159.72, 225.95, 238.88] AU | f_fast=0.5fC -> [815.16, 1143.75, 1523.96] AU
-  C5 2003-02-18 (beta=0.33, dB/B=0.28, fC=0.240): f_fast=fC -> [0.70, 0.80, 1.07] AU | f_fast=0.5fC -> [3.82, 3.66, 3.96] AU
-  C6 2004-02-29 (beta=0.54, dB/B=0.34, fC=0.265): f_fast=fC -> [0.83, 0.85, 1.00] AU | f_fast=0.5fC -> [4.46, 5.12, 4.67] AU
+  C1 2004-01-27 (beta=0.18, dB/B=0.13, fC=0.302): fC->[2.66,4.49,6.58] | 0.5fC->[10.57,15.82,21.47] | 12.5%->[15.56,22.78,30.28] AU
+  C2 2003-12-31 (beta=0.34, dB/B=0.19, fC=0.233): fC->[5.14,5.12,5.46] | 0.5fC->[23.18,33.13,29.55] | 12.5%->[19.98,27.19,24.42] AU
+  C3 2005-01-12 (beta=0.48, dB/B=0.23, fC=0.223): fC->[5.59,7.25,6.45] | 0.5fC->[24.27,51.98,49.99] | 12.5%->[19.15,37.78,35.00] AU
+  C4 2006-03-19 (beta=0.31, dB/B=0.08, fC=0.246): fC->[159.72,225.95,238.88] | 0.5fC->[815.16,1143.75,1523.96] | 12.5%->[783.59,1103.14,1462.00] AU
+  C5 2003-02-18 (beta=0.33, dB/B=0.28, fC=0.240): fC->[0.70,0.80,1.07] | 0.5fC->[3.82,3.66,3.96] | 12.5%->[3.47,3.32,3.63] AU
+  C6 2004-02-29 (beta=0.54, dB/B=0.34, fC=0.265): fC->[0.83,0.85,1.00] | 0.5fC->[4.46,5.12,4.67] | 12.5%->[5.10,6.07,5.43] AU
 
-2D. PSP radial profile (0.075-1.0 AU, f_fast=0.125) & Ulysses (2.14 AU, beta=1.6):
-  r=0.075 AU (B= 790.4 nT, beta=0.08): 0.1MeV=0.0063AU (Chen24=0.0030) | 10MeV=0.0125AU (Chen24=0.0080)
-  r=0.130 AU (B= 264.5 nT, beta=0.12): 0.1MeV=0.0119AU (Chen24=0.0057) | 10MeV=0.0249AU (Chen24=0.0152)
-  r=0.250 AU (B=  73.1 nT, beta=0.20): 0.1MeV=0.0274AU (Chen24=0.0123) | 10MeV=0.0576AU (Chen24=0.0326)
-  r=0.500 AU (B=  19.8 nT, beta=0.40): 0.1MeV=0.1410AU (Chen24=0.0276) | 10MeV=0.1865AU (Chen24=0.0733)
-  r=1.000 AU (B=   6.3 nT, beta=0.80): 0.1MeV=0.9441AU (Chen24=0.0622) | 10MeV=1.0105AU (Chen24=0.1649)
+2D. Full PSP radial profile (0.075-1.0 AU, M_A=0.65, assumed f_fast=0.125) vs Chen+24 & Ulysses:
+  r=0.075 AU (B= 790.4 nT, beta=0.08): 0.1M=0.0063/0.0030( 2.08x) | 1M=0.0085/0.0049(1.74x) | 10M=0.0125/0.0080(1.57x) | 100M=0.0197/0.0138(1.43x)
+  r=0.130 AU (B= 264.5 nT, beta=0.12): 0.1M=0.0119/0.0057( 2.08x) | 1M=0.0166/0.0093(1.79x) | 10M=0.0249/0.0152(1.64x) | 100M=0.0398/0.0263(1.51x)
+  r=0.250 AU (B=  73.1 nT, beta=0.20): 0.1M=0.0274/0.0123( 2.23x) | 1M=0.0383/0.0199(1.92x) | 10M=0.0576/0.0326(1.77x) | 100M=0.0931/0.0565(1.65x)
+  r=0.500 AU (B=  19.8 nT, beta=0.40): 0.1M=0.1410/0.0276( 5.10x) | 1M=0.1503/0.0449(3.35x) | 10M=0.1865/0.0733(2.55x) | 100M=0.2688/0.1271(2.12x)
+  r=1.000 AU (B=   6.3 nT, beta=0.80): 0.1M=0.9441/0.0622(15.18x) | 1M=1.0067/0.1009(9.97x) | 10M=1.0105/0.1649(6.13x) | 100M=1.1261/0.2860(3.94x)
   Ulysses 2.14 AU (Wicks+12, beta=1.6): Galtier+FLW=[4.41, 4.51, 4.84] AU | YL08+FLW=[63.6, 45.2, 24.7] AU
 
-2E. Coupling TTD-damped fast modes into Pillar 1 finite-collisionality VFP mirroring (M=3, L_mir=0.02 AU):
+2E. Coupling TTD-damped fast modes into Pillar 1 VFP mirroring & D_mumu(0) > 0 Floor-Bypass Check:
   10 MeV, beta=0.20: fast-only=0.276 AU -> fast+VFP(M=3)=0.092 AU (suppression=3.01x, ferr=5.6e-16)
   10 MeV, beta=0.50: fast-only=0.490 AU -> fast+VFP(M=3)=0.160 AU (suppression=3.06x, ferr=6.4e-16)
   10 MeV, beta=1.00: fast-only=1.652 AU -> fast+VFP(M=3)=0.605 AU (suppression=2.73x, ferr=1.5e-15)
+  Pillar 2 D_mumu(mu=0) check (10 MeV, beta=0.20, M=3, L_mir=0.02 AU, lam_floor=0.01299 AU):
+    D_G(0) = 0.000e+00 s^-1 (vanishes: 90-deg gap) | D_T(0) = 1.101e-03 s^-1 (>0: broadened n=0 TTD)
+    Full Pillar 2 (D_G+D_T, D(0)>0) : 1x->0.09172AU(7.0604x floor) | 10x->0.01413AU(1.0876x floor) | 100x->0.00235AU(0.1807x floor) | 1000x->0.00024AU(0.0185x floor)
+    Gyro-only (D_G, D(0)=0)         : 1x->0.10349AU(7.9665x floor) | 10x->0.02346AU(1.8061x floor) | 100x->0.01320AU(1.0160x floor) | 1000x->0.01299AU(1.0000x floor)
 
 [SECTION 3] PILLAR 3: CURVATURE PDF TRANSFORMATION (MHD vs PIC) & ALL KERNELS
-------------------------------------------------------------------------------------
+----------------------------------------------------------------------------------------
   s_kappa=2.000: alpha_MHD=1.6667 (delta_R=+0.556) | alpha_PIC=1.5714 (delta_R=+0.619) | shift=0.0952
   s_kappa=2.500: alpha_MHD=2.0000 (delta_R=+0.333) | alpha_PIC=1.8571 (delta_R=+0.429) | shift=0.1429
   s_kappa=3.250: alpha_MHD=2.5000 (delta_R=+0.000) | alpha_PIC=2.2857 (delta_R=+0.143) | shift=0.2143
@@ -176,7 +201,7 @@ Theorem 1C (Finite-collisionality slab fraction inflation f_slab^VFP / f_slab^BA
     E=1000.0MeV: step=    inf | b1.0=   1.45 | b0.5=  0.252 | Levy(b1.0)=  0.307 AU [b1/step=nan vs ana=2.000]
 
 [SECTION 4] PILLAR 4: 1D PARKER-SPIRAL FTE RADIAL INVERSION (0.05 -> 1.0 AU)
-------------------------------------------------------------------------------------
+----------------------------------------------------------------------------------------
 4A. Fixed 16-hr spacecraft window across E = 2, 20, 100 MeV:
   --- E = 2 MeV (t_max = 16 hr) ---
   Const 0.30 AU (control)       | I-only: 0.307AU(1.02x) ta=0.48h te=1.15h rms=0.001 | I+A: 0.307AU(1.02x) ta=0.48h te=1.15h
@@ -213,6 +238,6 @@ Theorem 1C (Finite-collisionality slab fraction inflation f_slab^VFP / f_slab^BA
   Chen+24 r^1.17 (lam1=0.30)    | I-only: 0.883AU(2.94x) ta=2.43h te=2.78h rms=0.013 | I+A: 0.482AU(1.61x) ta=2.08h te=1.55h
   FTE decay-phase RMS (120x24x280 vs 180x36x420) = 0.0382 dex; inverted lam_I = 0.883 vs 0.883 AU (diff=0.00%), lam_IA = 0.482 vs 0.482 AU (diff=0.00%)
 
-====================================================================================
-ALL BENCHMARKS, THEOREMS, CONVERGENCE CHECKS & ASSERTIONS PASSED in 59.9 s!
-====================================================================================
+========================================================================================
+ALL BENCHMARKS, THEOREMS, CONVERGENCE CHECKS & ASSERTIONS PASSED in 71.3 s!
+========================================================================================

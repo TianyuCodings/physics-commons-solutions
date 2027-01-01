@@ -1,24 +1,26 @@
-==============================================================================
-PC-002688 VERIFICATION SUITE (self-contained, stdlib+numpy+scipy only)
-==============================================================================
+====================================================================================
+PC-002688 VERIFICATION SUITE (stdlib+numpy+scipy only, workers=10)
+====================================================================================
 
-[1/5] Baseline audit of arXiv:2608.20306 & analytical Reststrahlen hierarchy
+[1/5] Baseline audit of arXiv:2608.20306 & pulse-duration-conditioned hierarchy
   Table 1 Si Gamma-X: Eg_dir(Gamma)=3.30828 eV, Eg_max(X)=4.24306 eV, Eg_ind=1.39097 eV @ |theta|=0.8927*pi
   Table 2 Si @ 2.0 um: n=3.4799, spurious UV-wing k=0.0655 (L_abs=2.43 um)
   Zero-dispersion wavelengths: Si_Fig9B_clean=4.457 um, 4H-SiC=2.075 um, c-MgO=1.484 um, GaAs=6.843 um
-  Si_Fig9B_clean  2.0um | dn_ph=-0.00281 b2=+800.1->  +778.4 | Lc3=  1.0-> 1.0 | L_ph,pi3=131.5 < L_D,ph=9558.9 < L_abs= 16308 um
-  4H-SiC          2.0um | dn_ph=-0.01623 b2=+155.8->   +23.2 | Lc3=  5.5-> 4.4 | L_ph,pi3= 23.0 < L_D,ph=1567.2 < L_abs= 14703 um
-  4H-SiC          3.5um | dn_ph=-0.05300 b2= +88.0->  -909.0 | Lc3= 30.5-> 8.7 | L_ph,pi3= 12.3 < L_D,ph= 208.4 < L_abs=  4229 um
-  4H-SiC          5.0um | dn_ph=-0.12022 b2= +61.4-> -4801.0 | Lc3= 89.6-> 7.0 | L_ph,pi3=  7.6 < L_D,ph=  90.9 < L_abs=  1677 um
-  4H-SiC          7.0um | dn_ph=-0.29843 b2= +43.8->-36752.5 | Lc3=246.9-> 4.2 | L_ph,pi3=  4.2 < L_D,ph=  19.8 < L_abs=   532 um
-  c-MgO           3.5um | dn_ph=-0.03919 b2= +15.6->  -550.8 | Lc3=173.3->15.2 | L_ph,pi3= 16.7 < L_D,ph= 366.8 < L_abs=  5615 um
-  c-MgO           5.0um | dn_ph=-0.08278 b2= +10.9-> -1990.8 | Lc3=506.8->11.0 | L_ph,pi3= 11.2 < L_D,ph= 220.7 < L_abs=  2468 um
-  GaAs           10.6um | dn_ph=-0.02591 b2=+189.6-> -1268.8 | Lc3=130.1->48.0 | L_ph,pi3= 75.9 < L_D,ph=2473.1 < L_abs= 11710 um
+  Si_Fig9B_clean  2.0um  24.0fs | dn=-0.00281 b2=+800.1->  +778.4 | Lc3=  1.0-> 1.0 | Lph3=131.5 LD= 9558.9 Labs= 16308 | L_ph<L_D<L_abs (tau_crit=31.3fs [x:31.2, far:30.3])
+  4H-SiC          2.0um  24.0fs | dn=-0.01623 b2=+155.8->   +23.2 | Lc3=  5.5-> 4.4 | Lph3= 23.0 LD= 1567.2 Labs= 14703 | L_ph<L_D<L_abs (tau_crit=73.5fs [x:73.0, far:69.5])
+  4H-SiC          2.0um 100.0fs | dn=-0.01623 b2=+155.8->   +23.2 | Lc3=  5.5-> 4.4 | Lph3= 23.0 LD=27207.8 Labs= 14703 | L_ph<L_abs<L_D (tau_crit=73.5fs [x:73.0, far:69.5])
+  4H-SiC          3.5um  24.0fs | dn=-0.05300 b2= +88.0->  -909.0 | Lc3= 30.5-> 8.7 | Lph3= 12.3 LD=  208.4 Labs=  4229 | L_ph<L_D<L_abs (tau_crit=108.1fs [x:106.3, far:91.9])
+  4H-SiC          5.0um  35.0fs | dn=-0.12022 b2= +61.4-> -4801.0 | Lc3= 89.6-> 7.0 | Lph3=  7.6 LD=   90.9 Labs=  1677 | L_ph<L_D<L_abs (tau_crit=150.4fs [x:145.5, far:109.8])
+  4H-SiC          7.0um  45.0fs | dn=-0.29843 b2= +43.8->-36752.5 | Lc3=246.9-> 4.2 | Lph3=  4.2 LD=   19.8 Labs=   532 | L_ph<L_D<L_abs (tau_crit=233.0fs [x:217.7, far:129.9])
+  c-MgO           3.5um  24.0fs | dn=-0.03919 b2= +15.6->  -550.8 | Lc3=173.3->15.2 | Lph3= 16.7 LD=  366.8 Labs=  5615 | L_ph<L_D<L_abs (tau_crit=93.9fs [x:91.8, far:89.9])
+  c-MgO           5.0um  35.0fs | dn=-0.08278 b2= +10.9-> -1990.8 | Lc3=506.8->11.0 | Lph3= 11.2 LD=  220.7 Labs=  2468 | L_ph<L_D<L_abs (tau_crit=117.0fs [x:111.9, far:107.4])
+  GaAs           10.6um 100.0fs | dn=-0.02591 b2=+189.6-> -1268.8 | Lc3=130.1->48.0 | Lph3= 75.9 LD= 2473.1 Labs= 11710 | L_ph<L_D<L_abs (tau_crit=217.6fs [x:216.2, far:185.8])
 
-[2/5] Mathematical & numerical validation of PA-SBE and Maxwell solvers
+[2/5] Mathematical validation of PA-SBE, Maxwell-ADE, and passive UPPE split
   Fock-space vs PA-SBE: n_init=0 -> err_P=0.07%, err_fc=0.35% | n_init=1 -> err_P=0.08%, err_fc=0.51%
-  Charge conservation |fe-fh|=1.73e-18 | Inversion err P=1.71e-16, J=1.74e-15 | Houston vs fixed-k RK4 rel L2=0.0041
+  Charge conservation |fe-fh|=0.00e+00 | Inversion err P=1.78e-16, J=1.94e-15 | Houston vs fixed-k RK4 rel L2=0.0041
   Yee-RK4-ADE linear Fabry-Perot (5 um 4H-SiC @ 3.5 um): |T_num|=0.87187 vs |T_exact|=0.88002 (err=0.93%)
+  Sub-gap passivity @ 3.26 eV (Si A0): naive Re(rate)=+0.6944/um (UNPHYSICAL GAIN!) -> passive Re(rate)=-1.5636/um (PASSIVE)
 
 [3/5] arXiv:2608.20306 Fig. 3 benchmark & Part A microscopic PA-SBE scans
   Fig. 3 repro log10|J_inter/J1|: H1=0.00, H3=-1.63, H5=-2.80, H7=-2.97, H9=-4.07, H11=-4.96
@@ -37,29 +39,37 @@ PC-002688 VERIFICATION SUITE (self-contained, stdlib+numpy+scipy only)
     g=0.12 T=300K | fe=7.607e-04 D/G=1.296 | H3=-4.88, H5=-5.81, H7=-5.24, H9=-4.55
     g=0.12 T=600K | fe=1.171e-03 D/G=1.224 | H3=-4.63, H5=-5.46, H7=-4.72, H9=-4.15
 
-[4/5] Part A macroscopic Si Gamma-X propagation (UPPE 0.05-20 um + TD-Maxwell)
-  UPPE Si Gamma-X lam=2.0 um, I=1.5 TW/cm^2, L=0.05..20 um:
-    A0_DirectOnly      | F@20=0.4843 | @0.05um: H3=-8.89 H5=-10.30 H7=-11.94 H9=-14.23 | @20um: H3=-7.06 H5=-9.58 H7=-11.93 H9=-14.25
-    A1_IndAbsOnly_300K | F@20=0.4843 | @0.05um: H3=-8.90 H5=-10.46 H7=-11.94 H9=-14.23 | @20um: H3=-7.37 H5=-10.60 H7=-11.94 H9=-14.25
-    A2_FullPA_10K      | F@20=0.4778 | @0.05um: H3=-7.60 H5=-8.15 H7=-10.33 H9=-11.76 | @20um: H3=-5.47 H5=-8.43 H7=-10.49 H9=-11.82
-    A2_FullPA_300K     | F@20=0.4747 | @0.05um: H3=-7.46 H5=-8.10 H7=-10.19 H9=-11.39 | @20um: H3=-5.52 H5=-8.36 H7=-10.39 H9=-11.47
-    A2_FullPA_600K     | F@20=0.4648 | @0.05um: H3=-7.13 H5=-7.95 H7=-9.75 H9=-10.60 | @20um: H3=-5.54 H5=-8.22 H7=-9.99 H9=-10.74
-  UPPE Si Gamma-X lam=3.5 um, I=1.5 TW/cm^2, L=0.05..20 um:
-    A0_DirectOnly      | F@20=0.4884 | @0.05um: H3=-9.08 H5=-11.30 H7=-12.25 H9=-12.42 | @20um: H3=-6.03 H5=-9.79 H7=-10.67 H9=-11.33
-    A1_IndAbsOnly_300K | F@20=0.4884 | @0.05um: H3=-9.08 H5=-11.30 H7=-12.25 H9=-12.72 | @20um: H3=-6.03 H5=-10.70 H7=-12.06 H9=-12.79
-    A2_FullPA_300K     | F@20=0.4787 | @0.05um: H3=-8.74 H5=-9.80 H7=-9.40 H9=-9.52 | @20um: H3=-5.52 H5=-8.43 H7=-8.88 H9=-9.71
-  TD-Maxwell Si L=0.2 um [DirectOnly ] Trans: H3=-7.90 H5=-9.59 H7=-11.18 H9=-12.27 | Refl: H3=-9.05 H5=-11.20 H7=-12.82 H9=-13.30
-  TD-Maxwell Si L=0.2 um [FullPA_300K] Trans: H3=-6.91 H5=-7.85 H7=-9.98 H9=-9.57 | Refl: H3=-8.08 H5=-9.56 H7=-12.23 H9=-11.87
+[4/5] Part A macroscopic Si Gamma-X propagation (Complete Table 1 + TD-Maxwell)
+  Table 1 — Si 2.0 um (nk=61, nt=1536, dz=1.0 um; converged to <=0.01 dex vs dz=0.25 um):
+    L= 0.05 um | A1-A0: -0.00 / -0.16 / +0.00 / +0.00 | A2-A0: +1.39 / +2.06 / +1.68 / +2.93 | 600-10K: +0.46 / +0.34 / +0.61 / +1.18 | g0.06: +0.56 / +0.97 / +0.76 / +0.07 | F: 0.4846->0.4845
+    L= 2.00 um | A1-A0: -0.10 / -0.06 / -0.00 / +0.00 | A2-A0: +1.29 / +2.11 / +1.65 / +2.90 | 600-10K: +0.47 / +0.43 / +0.58 / +1.17 | g0.06: +0.45 / +1.03 / +0.75 / +0.07 | F: 0.4843->0.4824
+    L= 5.00 um | A1-A0: -0.18 / -0.08 / -0.00 / -0.00 | A2-A0: +1.19 / +2.08 / +1.61 / +2.90 | 600-10K: +0.35 / +0.41 / +0.57 / +1.16 | g0.06: +0.40 / +1.01 / +0.75 / +0.04 | F: 0.4839->0.4791
+    L=20.00 um | A1-A0: -0.02 / -0.03 / -0.00 / +0.00 | A2-A0: +1.35 / +2.03 / +1.47 / +2.83 | 600-10K: +0.42 / +0.33 / +0.54 / +1.07 | g0.06: +0.55 / +1.03 / +0.70 / +0.01 | F: 0.4818->0.4632
+    dz-convergence check @ 20 um (A1-A0 H5): dz=1.0 um -> -0.032 dex vs dz=0.25 um -> -0.029 dex
+  Table 1 — Si 3.5 um (nk=61, nt=1536, dz=1.0 um; converged to <=0.03 dex vs dz=0.25 um):
+    L= 0.05 um | A1-A0: -0.00 / -0.00 / -0.00 / -0.26 / +0.00 | A2-A0: +0.34 / +1.54 / +2.91 / +2.99 / +3.73 | 600-10K: +0.28 / +0.51 / +0.71 / +0.37 / +0.31 | F: 0.4886->0.4886
+    L= 1.00 um | A1-A0: -0.00 / -0.04 / -0.24 / -0.82 / +0.00 | A2-A0: +0.52 / +2.80 / +3.00 / +2.34 / +3.75 | 600-10K: +0.35 / +0.42 / +0.67 / +0.50 / +0.30 | F: 0.4886->0.4879
+    L= 5.00 um | A1-A0: -0.00 / -0.29 / -1.11 / -0.04 / -0.00 | A2-A0: +0.51 / +2.36 / +2.12 / +3.12 / +3.69 | 600-10K: +0.34 / +0.26 / +0.70 / +0.49 / +0.28 | F: 0.4884->0.4850
+    L=20.00 um | A1-A0: -0.00 / -0.85 / -0.27 / -0.03 / -0.00 | A2-A0: +0.45 / +1.68 / +2.93 / +3.12 / +3.62 | 600-10K: +0.30 / +0.41 / +0.68 / +0.47 / +0.18 | F: 0.4877->0.4745
+    dz-convergence check @ 20 um (A1-A0 H5): dz=1.0 um -> -0.848 dex vs dz=0.25 um -> -0.865 dex
+  TD-Maxwell Si L=0.2um (FullPA-Direct) Trans d(H3/5/7/9): +0.99 / +1.74 / +1.19 / +2.70 | Refl d(H3/5/7/9): +0.97 / +1.63 / +0.59 / +1.43
+  TD-Maxwell Si L=1.5um (FullPA-Direct) Trans d(H3/5/7/9): +1.19 / +1.55 / +0.90 / +2.34 | Refl d(H3/5/7/9): +1.78 / +2.15 / +1.14 / +2.40
 
-[5/5] Part B macroscopic propagation with measured IR-active Reststrahlen phonons
-  Si_Fig9B_clean_2.0um  (L=5->500 um) | E_pk: 0.847->0.843 GV/m | tau_rms: 21.6->21.2 fs | dH3=+0.28, dH5=-0.02 dex
-  4H-SiC_2.0um          (L=5->500 um) | E_pk: 1.759->1.806 GV/m | tau_rms: 11.1->10.4 fs | dH3=+0.22, dH5=+0.12 dex
-  4H-SiC_3.5um          (L=5->500 um) | E_pk: 1.790->1.188 GV/m | tau_rms: 10.7->26.9 fs | dH3=-0.96, dH5=+1.05 dex
-  4H-SiC_5.0um          (L=5->350 um) | E_pk: 1.507->0.770 GV/m | tau_rms: 15.0->63.8 fs | dH3=-2.33, dH5=-1.54 dex
-  c-MgO_5.0um           (L=5->350 um) | E_pk: 2.461->1.726 GV/m | tau_rms: 14.9->30.1 fs | dH3=-3.74, dH5=-2.71 dex
-  GaAs_10.6um           (L=5->300 um) | E_pk: 0.203->0.201 GV/m | tau_rms: 45.6->45.8 fs | dH3=-0.61, dH5=+0.13 dex
-  TD-Maxwell 4H-SiC 7.0 um L=5 um [ph=off]: T=0.6501, R=0.3450, E_tr_pk=1.523 GV/m, H3=-3.10, H5=-5.89
-  TD-Maxwell 4H-SiC 7.0 um L=5 um [ph=on ]: T=0.6940, R=0.2823, E_tr_pk=1.523 GV/m, H3=-3.99, H5=-6.59
-==============================================================================
-ALL PC-002688 VERIFICATION CHECKS PASSED in 156.1s (exit 0)
-==============================================================================
+[5/5] Part B macroscopic propagation (Complete Table 2 + Convergence Checks)
+  Si_Fig9B_2.0um  (L=500.0 um, dz=1.0) | E=0.816->0.813 GV/m | tau=21.3->20.9 fs | F=0.4412->0.4282 | H3=-0.01 / H5=+0.01 / H7=+0.01
+    @5 um: dH3=-0.007 dex
+  4H-SiC_2.0um    (L=500.0 um, dz=1.0) | E=1.741->1.778 GV/m | tau=11.2->10.4 fs | F=0.6200->0.6022 | H3=-0.07 / H5=+0.09 / H7=+0.13 / H9=+0.06
+  4H-SiC_3.5um    (L=500.0 um, dz=4.0) | E=1.770->1.177 GV/m | tau=10.7->26.6 fs | F=0.6206->0.5635 | H3=-1.39 / H5=-1.11 / H7=+0.07 / H13=-1.67 / H15=-2.61
+    @50 um: dH3=-2.25 dex
+  4H-SiC_5.0um    (L=350.0 um, dz=2.5) | E=1.496->0.750 GV/m | tau=15.0->66.4 fs | F=0.6339->0.5340 | H3=-2.55 / H5=-1.53 / H7=-0.66
+  c-MgO_3.5um     (L=500.0 um, dz=4.0) | E=2.801->2.089 GV/m | tau=10.2->18.2 fs | F=0.8380->0.7747 | H3=-2.01 / H5=-1.60 / H7=-1.58 / H9=-1.08
+  c-MgO_5.0um     (L=500.0 um, dz=4.0) | E=2.414->1.450 GV/m | tau=14.9->40.1 fs | F=0.8312->0.6914 | H3=-3.92 / H5=-2.94 / H7=-2.58 / H9=-2.49
+  GaAs_10.6um     (L=600.0 um, dz=5.0) | E=0.188->0.188 GV/m | tau=48.4->49.0 fs | F=0.4452->0.4283 | H3=-0.82 / H5=-0.19 / H7=+0.35 / H9=+0.13 / H11=+0.13
+  Part B single-segment invariance (4H-SiC 2.0 um [200] vs [5,200] @ dz=1.0 um): max |diff|=0.0000 dex
+  Part B dz-convergence (c-MgO 3.5 um dz=5.0 vs 4.0 um, H3/H5/H7): max |diff|=0.0575 dex
+  Part B dz-convergence (Si_Fig9B 2.0 um dz=2.5 vs 1.0 um, H3): |diff|=0.0160 dex
+  TD-Maxwell 4H-SiC 7.0 um L= 5.0 um | T:0.6501->0.6940 R:0.3450->0.2823 E:1.523->1.523 | dH3=-0.89 dH5=-0.70 dH7=-0.86
+  TD-Maxwell 4H-SiC 7.0 um L=15.0 um | T:0.6298->0.6451 R:0.3337->0.2701 E:1.525->1.378 | dH3=-1.44 dH5=-1.21 dH7=-1.84
+====================================================================================
+ALL PC-002688 VERIFICATION CHECKS PASSED in 80.8s (exit 0)
+====================================================================================

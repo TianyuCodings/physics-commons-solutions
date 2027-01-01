@@ -1,70 +1,103 @@
-=== [1] Quantum Parity-Projection Theorem (Exact Fock-Space Check) ===
-  T=0 neck-entanglement: Fock=0.234188219022, Formula=0.234188219022, err=0.00e+00
-  T=0.25 MeV sep-frag: Fock=0.998367713381, Formula=0.998367713381, err=5.55e-16
-  T=0.50 MeV sep-frag: Fock=0.821789488737, Formula=0.821789488737, err=1.11e-15
-  T=0.75 MeV sep-frag: Fock=0.427712745849, Formula=0.427712745849, err=2.22e-16
-  T=1.00 MeV sep-frag: Fock=0.198806141668, Formula=0.198806141668, err=1.39e-16
-  T=0.25 MeV general:  Fock=0.233764176554, Formula=0.233764176554, err=2.78e-17
-  T=0.50 MeV general:  Fock=0.191147174470, Formula=0.191147174470, err=3.05e-16
-  T=1.00 MeV general:  Fock=0.045639811583, Formula=0.045639811583, err=4.86e-17
+=== [1] Exact Bipartite Thermal-HFB/BCS Parity Theorem (Full 2^(2M) Fock Check) ===
+  [1A] Reviewer counterexample (v=[1,1], O=[[0.5,0.5],[0.5,0.5]]):
+       Exact 2^4 Fock = +1.000000000000
+       Exact det      = +1.000000000000 (T=0 form = +1.000000000000, err=0.00e+00)
+       Naive diag prod= +0.000000000000 (FAILS by 1.0 because O_12=0.5 != 0)
+  [1B] Non-diag real sym O_L    : T=0..1.0 delta_p & general (1.2,0.7) max err = 1.76e-16
+  [1B] Non-diag complex Herm O_L: T=0..1.0 delta_p & general (1.2,0.7) max err = 3.97e-16
+  [1C] General 2M x 2M O_full (with Kramers mixing): |Z~^2 - det(M_4M)| = 1.41e-19 at (pi,0), 1.83e-16 at (1.2,0.7)
+  [1D] Separated-fragment limit delta_p^sep(T) = (chi_L + chi_H)/(1 + chi_L*chi_H): verified to <1e-14
+  [1E] Deflated HFB vacuum (v=[+1/sqrt2,-1/sqrt2], O_12=0.5): unproj delta_p=+0.000000, P_{Z=2} det=-1.000000, Fock=-1.000000 (c_odd^2=1.000000)
 
-=== [2] Discrete-Gaussian Aliasing Theorem & Tracy Annihilation ===
-  mu=51.898, var=0.3151: exact=+39.962%, Poisson=+39.962%, leading=+40.090%, max|T_3[ln P_G]|=4.44e-16
-  mu=52.338, var=0.7167: exact= +2.836%, Poisson= +2.836%, leading= +2.836%, max|T_3[ln P_G]|=4.44e-16
-  mu=40.002, var=5.6010: exact= +0.000%, Poisson= +0.000%, leading= +0.000%, max|T_3[ln P_G]|=2.78e-17
+=== [2] Ramos 2023 vs Ramos 2026 Cross-Check, Error Reconciliation & Li 2025 Audit ===
+  [2A] Ex=8.2 MeV (E_Bf=3.4): max |delta_Z(2605.27234) - delta_Z(Ramos 2023)| on Z_H=50..58 = 0.18% (51..58: 0.09%, points=9)
+  [2A] Ex=10.0 MeV (E_Bf=5.0): max |delta_Z(2605.27234) - delta_Z(Ramos 2023)| on Z_H=50..58 = 0.10% (51..58: 0.07%, points=9)
+  [2A] Ex=11.9 MeV (E_Bf=5.9): max |delta_Z(2605.27234) - delta_Z(Ramos 2023)| on Z_H=50..58 = 0.09% (51..58: 0.09%, points=8)
+  [2B] Exact cancellation of smooth log-systematics c0+c1*Z+c2*Z^2 in T_3: max|T_3| = 2.66e-15
 
-  Audit of Chen et al. (arXiv:2610.28044) Fig. 1(a) vs Fig. 1(d):
-  T [MeV] | SC Ye-Yo | SC Alias | SC Tracy(52.5) | FB Ye-Yo | FB Alias | FB Tracy(52.5)
-    0.00  |  +41.43% |   -0.07% |     +49.84%    |  +46.28% |  +39.94% |     +26.66%
-    0.25  |  +17.97% |   +0.11% |     +19.48%    |  +30.62% |  +21.80% |     +15.14%
-    0.50  |   +3.60% |   +2.84% |      +0.49%    |   +8.25% |   +4.04% |      +4.23%
-    0.75  |   -0.11% |   -0.42% |      +0.46%    |   +0.74% |   -0.09% |      +1.00%
-    1.00  |   -0.08% |   -0.15% |      +0.24%    |   -0.06% |   -0.15% |      +0.24%
-  At T=0.50 MeV (SC): aliasing fraction = 79.0% (+2.84% of +3.60%)
+  [2C] Ex=8.2 MeV (sum=200.02%, global delta_p=9.76%, light-peak var=5.601):
+       Plotted (0.234% floor)     | sig(37.5..43.5)%=[1.73, 1.32, 1.29, 1.21, 1.34, 1.61, 5.24] | SNR=[3.37,8.83] | Li2025 chi2/6: diag=52.31, full=407.81
+       4% uncorr floor            | sig(37.5..43.5)%=[2.29, 2.24, 2.24, 2.24, 2.24, 2.26, 5.35] | SNR=[2.76,5.46] | Li2025 chi2/6: diag=22.68, full=207.24
+       4% uncorr + plot quad      | sig(37.5..43.5)%=[2.83, 2.59, 2.58, 2.54, 2.61, 2.75, 5.69] | SNR=[2.27,4.48] | Li2025 chi2/6: diag=15.84, full=143.89
+       10% uncorr floor           | sig(37.5..43.5)%=[5.59, 5.59, 5.59, 5.59, 5.59, 5.59, 7.25] | SNR=[1.12,2.43] | Li2025 chi2/6: diag= 3.70, full= 37.88
+       4% smooth-corr (l=3)+plot  | sig(37.5..43.5)%=[1.73, 1.32, 1.29, 1.21, 1.35, 1.61, 5.24] | SNR=[3.37,8.81] | Li2025 chi2/6: diag=52.20, full=317.61
+       10% smooth-corr (l=3)+plot | sig(37.5..43.5)%=[1.74, 1.33, 1.30, 1.22, 1.35, 1.62, 5.24] | SNR=[3.36,8.76] | Li2025 chi2/6: diag=51.65, full=155.99
+       Point table (Z+3/2 | delta | err_plot | err_4%uncorr | Li2025):
+         37.5: +12.51% | +/-1.73% (7.22sig) | +/-2.29% (5.46sig) | Li= -3.12%
+         38.5: +11.61% | +/-1.32% (8.83sig) | +/-2.24% (5.19sig) | Li= +7.01%
+         39.5:  +8.30% | +/-1.29% (6.42sig) | +/-2.24% (3.71sig) | Li=+17.33%
+         40.5:  +7.10% | +/-1.21% (5.87sig) | +/-2.24% (3.17sig) | Li=+10.56%
+         41.5:  +9.19% | +/-1.34% (6.84sig) | +/-2.24% (4.11sig) | Li=+23.31%
+         42.5:  +6.25% | +/-1.61% (3.88sig) | +/-2.26% (2.76sig) | Li=+17.92%
+         43.5: +17.62% | +/-5.24% (3.37sig) | +/-5.35% (3.29sig) | Li=  +nan%
 
-=== [3] Benchmark Audit: Ramos 2026 (2605.27234) & Schmitt 1984 vs Theory ===
+  [2C] Ex=10.0 MeV (sum=200.03%, global delta_p=5.78%, light-peak var=6.356):
+       Plotted (0.234% floor)     | sig(37.5..43.5)%=[1.64, 1.22, 1.11, 1.06, 1.16, 1.47, 3.40] | SNR=[3.08,5.58] | Li2025 chi2/6: diag=85.38, full=460.21
+       4% uncorr floor            | sig(37.5..43.5)%=[2.26, 2.24, 2.24, 2.24, 2.24, 2.26, 3.59] | SNR=[1.47,3.06] | Li2025 chi2/6: diag=25.19, full=202.24
+       4% uncorr + plot quad      | sig(37.5..43.5)%=[2.77, 2.55, 2.50, 2.48, 2.52, 2.67, 4.07] | SNR=[1.32,2.70] | Li2025 chi2/6: diag=19.30, full=144.59
+       10% uncorr floor           | sig(37.5..43.5)%=[5.59, 5.59, 5.59, 5.59, 5.59, 5.59, 6.07] | SNR=[0.59,1.81] | Li2025 chi2/6: diag= 4.06, full= 36.05
+       4% smooth-corr (l=3)+plot  | sig(37.5..43.5)%=[1.64, 1.23, 1.11, 1.07, 1.16, 1.47, 3.40] | SNR=[3.07,5.57] | Li2025 chi2/6: diag=85.12, full=347.11
+       10% smooth-corr (l=3)+plot | sig(37.5..43.5)%=[1.64, 1.23, 1.12, 1.08, 1.17, 1.48, 3.40] | SNR=[3.04,5.52] | Li2025 chi2/6: diag=83.79, full=166.23
+       Point table (Z+3/2 | delta | err_plot | err_4%uncorr | Li2025):
+         37.5:  +5.90% | +/-1.64% (3.60sig) | +/-2.26% (2.61sig) | Li= -3.12%
+         38.5:  +5.00% | +/-1.22% (4.09sig) | +/-2.24% (2.24sig) | Li= +7.01%
+         39.5:  +3.65% | +/-1.11% (3.28sig) | +/-2.24% (1.63sig) | Li=+17.33%
+         40.5:  +3.28% | +/-1.06% (3.08sig) | +/-2.24% (1.47sig) | Li=+10.56%
+         41.5:  +6.47% | +/-1.16% (5.58sig) | +/-2.24% (2.89sig) | Li=+23.31%
+         42.5:  +5.59% | +/-1.47% (3.82sig) | +/-2.26% (2.47sig) | Li=+17.92%
+         43.5: +10.99% | +/-3.40% (3.24sig) | +/-3.59% (3.06sig) | Li=  +nan%
 
-  Ramos 2026 Ex=8.2 MeV: sum=200.02%, global delta_p=9.76%, light-peak var=5.601
-    Li 2025 g-TDGCM vs Ex=8.2 MeV (n=6): chi2/n (plotted err)=61.02, (5% floor)=14.75
-    Z=37.5: Exp=+12.51 +/- 1.38% | Li2025= -3.12%
-    Z=38.5: Exp=+11.61 +/- 1.27% | Li2025= +7.01%
-    Z=39.5: Exp= +8.30 +/- 1.29% | Li2025=+17.33%
-    Z=40.5: Exp= +7.10 +/- 1.21% | Li2025=+10.56%
-    Z=41.5: Exp= +9.19 +/- 1.34% | Li2025=+23.31%
-    Z=42.5: Exp= +6.25 +/- 1.54% | Li2025=+17.92%
-    Z=43.5: Exp=+17.62 +/- 3.46% | Li2025=  +nan%
+  [2C] Ex=11.9 MeV (sum=200.02%, global delta_p=4.14%, light-peak var=6.640):
+       Plotted (0.234% floor)     | sig(37.5..43.5)%=[1.71, 1.39, 1.34, 1.32, 1.25, 1.52, 2.69] | SNR=[0.34,3.48] | Li2025 chi2/6: diag=90.22, full=467.67
+       4% uncorr floor            | sig(37.5..43.5)%=[2.26, 2.24, 2.24, 2.24, 2.24, 2.25, 2.90] | SNR=[0.20,2.37] | Li2025 chi2/6: diag=32.52, full=216.47
+       4% uncorr + plot quad      | sig(37.5..43.5)%=[2.81, 2.63, 2.61, 2.60, 2.56, 2.70, 3.50] | SNR=[0.17,1.96] | Li2025 chi2/6: diag=23.83, full=150.52
+       10% uncorr floor           | sig(37.5..43.5)%=[5.59, 5.59, 5.59, 5.59, 5.59, 5.59, 5.72] | SNR=[0.08,1.20] | Li2025 chi2/6: diag= 5.22, full= 37.67
+       4% smooth-corr (l=3)+plot  | sig(37.5..43.5)%=[1.71, 1.39, 1.35, 1.32, 1.25, 1.52, 2.69] | SNR=[0.34,3.47] | Li2025 chi2/6: diag=90.00, full=358.38
+       10% smooth-corr (l=3)+plot | sig(37.5..43.5)%=[1.71, 1.40, 1.35, 1.33, 1.26, 1.53, 2.70] | SNR=[0.34,3.45] | Li2025 chi2/6: diag=88.88, full=175.26
+       Point table (Z+3/2 | delta | err_plot | err_4%uncorr | Li2025):
+         37.5:  +4.40% | +/-1.71% (2.58sig) | +/-2.26% (1.95sig) | Li= -3.12%
+         38.5:  +3.18% | +/-1.39% (2.29sig) | +/-2.24% (1.42sig) | Li= +7.01%
+         39.5:  +0.93% | +/-1.34% (0.69sig) | +/-2.24% (0.42sig) | Li=+17.33%
+         40.5:  +0.45% | +/-1.32% (0.34sig) | +/-2.24% (0.20sig) | Li=+10.56%
+         41.5:  +4.34% | +/-1.25% (3.48sig) | +/-2.24% (1.94sig) | Li=+23.31%
+         42.5:  +4.61% | +/-1.52% (3.04sig) | +/-2.25% (2.04sig) | Li=+17.92%
+         43.5:  +6.87% | +/-2.69% (2.55sig) | +/-2.90% (2.37sig) | Li=  +nan%
 
-  Ramos 2026 Ex=10.0 MeV: sum=200.03%, global delta_p=5.78%, light-peak var=6.356
-    Li 2025 g-TDGCM vs Ex=10.0 MeV (n=6): chi2/n (plotted err)=99.35, (5% floor)=16.23
-    Z=37.5: Exp= +5.90 +/- 1.23% | Li2025= -3.12%
-    Z=38.5: Exp= +5.00 +/- 1.18% | Li2025= +7.01%
-    Z=39.5: Exp= +3.65 +/- 1.11% | Li2025=+17.33%
-    Z=40.5: Exp= +3.28 +/- 1.06% | Li2025=+10.56%
-    Z=41.5: Exp= +6.47 +/- 1.13% | Li2025=+23.31%
-    Z=42.5: Exp= +5.59 +/- 1.14% | Li2025=+17.92%
-    Z=43.5: Exp=+10.99 +/- 2.18% | Li2025=  +nan%
+=== [3] SCIM 1D (2608.07137 / 2608.07131) Direct Local Tracy & Channel Bounds ===
+  [3A] Direct SCIM 1D (particleZ.png, Z_l=40..44): sum=99.41%, delta_p=+59.91%, mu=42.394, var=0.870
+       Local Tracy SCIM:      delta(41.5) = +73.92% +/- 0.89%, delta(42.5) = +67.16% +/- 0.37%
+       Local Tracy Adiabatic: delta(41.5) = +135.61%, delta(42.5) = +100.89%
+       SCIM vs Ramos 2026 (matched 41.5, 42.5): even under 10% uncorr yield err (sig=5.59%, with dig. err in quad.), residuals are 11.4sig..12.3sig at 41.5 and 10.9sig..11.2sig at 42.5
+  [3B] Empirical check of Assumption A at c_#=495:
+       Flux-weighted mixture from odd_Yz.png (assuming neutron=Adia): delta_p = +59.61%
+       Directly measured from particleZ.png (Z_l=40..44):             delta_p = +59.91% (diff = 0.30%)
+  [3C] Conditional channel-mixture bounds (Assumption A: bar_delta_p^(N) = delta_p^adia):
+       c_#=495, proton-unconditional (delta_min = -1.000): delta_p^SCIM >= +35.69% | w_p^min = [36.1, 37.2, 39.5, 40.4]% (1.61x..1.81x SCIM)
+       c_#=520, proton-unconditional (delta_min = -1.000): delta_p^SCIM >= +55.04% | w_p^min = [44.0, 45.1, 47.1, 47.9]% (1.97x..2.14x SCIM)
+       c_#=520, odd_Yz.png floor     (delta_min = -0.104): delta_p^SCIM >= +75.12% | w_p^min = [79.9, 81.7, 85.3, 86.8]% (3.56x..3.88x SCIM)
+       c_#=495, nonnegative proton   (delta_min =  0.000): delta_p^SCIM >= +58.09% | w_p^min = [84.2, 87.0, 92.3, 94.5]% (3.76x..4.22x SCIM)
+       c_#=520, nonnegative proton   (delta_min =  0.000): delta_p^SCIM >= +77.44% | w_p^min = [88.2, 90.2, 94.2, 95.9]% (3.94x..4.28x SCIM)
 
-  Ramos 2026 Ex=11.9 MeV: sum=200.02%, global delta_p=4.14%, light-peak var=6.640
-    Li 2025 g-TDGCM vs Ex=11.9 MeV (n=6): chi2/n (plotted err)=93.74, (5% floor)=20.89
-    Z=37.5: Exp= +4.40 +/- 1.33% | Li2025= -3.12%
-    Z=38.5: Exp= +3.18 +/- 1.35% | Li2025= +7.01%
-    Z=39.5: Exp= +0.93 +/- 1.34% | Li2025=+17.33%
-    Z=40.5: Exp= +0.45 +/- 1.32% | Li2025=+10.56%
-    Z=41.5: Exp= +4.34 +/- 1.25% | Li2025=+23.31%
-    Z=42.5: Exp= +4.61 +/- 1.45% | Li2025=+17.92%
-    Z=43.5: Exp= +6.87 +/- 1.94% | Li2025=  +nan%
+=== [4] Chen et al. (arXiv:2610.28044) Matched-Charge, Non-Gaussian & Ordering Audit ===
+  [4A] Discrete-Gaussian Poisson summation (<1e-13) and Tracy annihilation (<1e-14): verified.
 
-  Confirmed: Ramos 2026 at Ex=11.9 MeV retains >3 sigma Tracy staggering at Z+3/2 = 37.5, 41.5, 42.5, 43.5.
-  Li 2025 g-TDGCM: sum=199.46%, global delta_p=+17.64%, light-peak mean=40.776, var=3.893
-  Schmitt 1984 (Ex=6.5 MeV) Tracy: {36.5: '+13.12%', 37.5: '+13.93%', 38.5: '+13.97%', 39.5: '+11.77%', 40.5: '+11.56%'}
+  [4B] Full temperature audit of Chen et al. SC vs FB:
+       T    | Kind | Ye-Yo  |  var  |  skew  |  kurt  |  TV_G  | G_alias | CubEnv_eo | Cub_eps | d(51.5) | d(52.5) | d(53.5)
+       0.00 |  SC  | +41.43%| 1.619 | +0.405 | +0.019 | 0.2142 |  -0.07% |   +0.08%  | +38.24% | +47.15% | +49.84% | +38.99%
+       0.00 |  FB  | +46.28%| 0.315 | -0.299 | +1.588 | 0.0317 | +39.94% |  +23.26%  | +25.80% | +26.14% | +26.66% |   +nan%
+       0.25 |  SC  | +17.97%| 1.241 | +0.227 | +0.090 | 0.0904 |  +0.11% |   +0.72%  | +15.18% | +15.77% | +19.48% | +15.30%
+       0.25 |  FB  | +30.62%| 0.445 | +0.083 | +0.816 | 0.0444 | +21.79% |  +16.10%  | +15.32% | +15.74% | +15.14% |  -1.66%
+       0.50 |  SC  |  +3.60%| 0.717 | +0.011 | +0.071 | 0.0059 |  +2.84% |   +2.82%  |  +0.21% |  +2.67% |  +0.49% |  -2.83%
+       0.50 |  FB  |  +8.25%| 0.662 | +0.076 | +0.180 | 0.0223 |  +4.04% |   +4.48%  |  +2.86% |  +5.55% |  +4.23% |  -2.58%
+       0.75 |  SC  |  -0.11%| 0.933 | +0.033 | +0.040 | 0.0050 |  -0.42% |   +0.04%  |  +0.94% |  +0.77% |  +0.46% |  -1.08%
+       0.75 |  FB  |  +0.74%| 0.924 | +0.047 | +0.043 | 0.0079 |  -0.09% |   +0.26%  |  +0.44% |  +0.89% |  +1.00% |  -1.12%
+       1.00 |  SC  |  -0.08%| 1.245 | +0.030 | +0.007 | 0.0035 |  -0.15% |   -0.06%  |  +0.03% |  +0.06% |  +0.24% |  -0.42%
+       1.00 |  FB  |  -0.06%| 1.245 | +0.023 | +0.015 | 0.0034 |  -0.15% |   -0.06%  |  +0.03% |  +0.06% |  +0.24% |  -0.42%
+  [4C] Ordering verified: reverses ONLY at T=0.00 & 0.25 MeV; does NOT reverse at T=0.50 & 0.75 MeV.
 
-=== [4] SCIM 1D (arXiv:2608.07137) Exact Channel-Mixture Lower Bound ===
-  SCIM flux partition: adiabatic=15.8%, neutron=61.8%, proton=22.4%
-  SCIM lower bound at c_#=495 (delta_p^adia=0.750): delta_p^SCIM >= 58.20%
-  Minimum proton pair-breaking flux w_p^min = 1 - delta_p^exp / delta_p^adia:
-    239Pu(n_th,f) Boucheneb 1991 (Ex=6.5 MeV)  : delta_p^exp=11.80% -> w_p^min(495)= 84.3% (post-sciss  88.2%), 3.76x SCIM
-    240Pu Ramos 2026 (Ex=8.2 MeV)              : delta_p^exp= 9.76% -> w_p^min(495)= 87.0% (post-sciss  90.2%), 3.88x SCIM
-    240Pu Ramos 2026 (Ex=10.0 MeV)             : delta_p^exp= 5.78% -> w_p^min(495)= 92.3% (post-sciss  94.2%), 4.12x SCIM
-    240Pu Ramos 2026 (Ex=11.9 MeV)             : delta_p^exp= 4.14% -> w_p^min(495)= 94.5% (post-sciss  95.9%), 4.22x SCIM
+  [4D] Strictly matched complementary-charge comparisons for Chen et al. SC:
+       Z_H=52.5 <-> Z_L=41.5: SC(T=0)=+49.84%, SC(T=0.50)=+0.49% vs Ramos 2026 (8.2/10.0/11.9 MeV) = +9.19% / +6.47% / +4.34%
+       Z_H=53.5 <-> Z_L=40.5: SC(T=0)=+38.99%, SC(T=0.50)=-2.83% vs Schmitt 1984 (6.5 MeV) = +11.56%, Ramos 2026 = +7.10% / +3.28% / +0.45%
+       Interpolated delta_Z(53): SC(T=0)=+41.61%, SC(T=0.50)=-1.17% vs Ramos 2023 Schmitt(6.5 MeV)=+13.43+/-1.10%, Ramos 2023 (8.2/10.0/11.9)=+8.12%/+4.91%/+2.41%
 
 ALL VERIFICATIONS PASSED.

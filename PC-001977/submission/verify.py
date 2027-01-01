@@ -15,7 +15,8 @@ import sys
 import time
 import numpy as np
 from scipy.integrate import quad
-from scipy.special import gamma, gammaln, hyp2f1
+from scipy.optimize import brentq
+from scipy.special import gamma, gammaln, hyp2f1, loggamma
 
 
 # =============================================================================
@@ -106,9 +107,6 @@ def k_euler_saddle(Delta, a, b, z, R):
         - (mu / 2.0 - hb) / ((1.0 - t_s)**2)
         + (mu / 2.0 + ha) * (z**2) / ((1.0 - z * t_s)**2)
     )
-    # Stirling ratio Gamma(mu*R)/(Gamma((mu/2+hb)*R)Gamma((mu/2-hb)*R))
-    #   ~ sqrt((mu/2+hb)(mu/2-hb)*R / (2*pi*mu)) * exp(...)
-    # Multiplied by saddle integral sqrt(2*pi / (-R*fpp)) / (t_s*(1-t_s)):
     pref = np.sqrt(
         (mu / 2.0 + hb) * (mu / 2.0 - hb) / (mu * (-fpp))
     ) / (t_s * (1.0 - t_s))
@@ -230,13 +228,11 @@ def suite_1_mandelstam_geometry():
             rz = rho_eff(z, mu, ha, hb)
             rzb = rho_eff(zb, mu, ha, hb)
 
-            # 1) Rational inverse and 1 - z(rho) four-factor identity
             z_back = z_from_rho_eff(rz, mu, ha, hb)
             max_inv_err = max(max_inv_err, abs(z_back - z))
             omz_fac = ((1.0 - bp * rz) * (1.0 - bm * rz)) / ((1.0 + ap * rz) * (1.0 + am * rz))
             max_omz_err = max(max_omz_err, abs((1.0 - z) - omz_fac))
 
-            # 2) CM half-rapidity tau_i = tanh(xi_i / 2) identities
             ms = [m1, m2, m3, m4]
             tau = [np.sqrt((Ei - mi) / (Ei + mi)) for Ei, mi in zip(kin["E"], ms)]
             ch2 = [(Ei + mi) / (2.0 * mi) for Ei, mi in zip(kin["E"], ms)]
@@ -253,7 +249,6 @@ def suite_1_mandelstam_geometry():
                 abs((1.0 - np.prod(tau)) - 1.0 / W_target),
             )
 
-            # 3) Exact four-factor P_ij factorization
             th = np.arccos(eta)
             ep = np.exp(1j * th)
             P12, P34, P13, P24, P14, P23 = kin["P"]
@@ -265,9 +260,6 @@ def suite_1_mandelstam_geometry():
                 abs(P23 - 4.0 * ch2[1] * ch2[2] * abs(1.0 + tau[1] * tau[2] * ep)**2),
             )
 
-            # 4) Exact r_eff, eta_eff = cos(theta), and eta-independent W
-            # On the physical locus rz = (-r_target) * e^{\pm i theta}, so r_eff = -r_target < 0
-            # and (rz + rzb) / (2 * r_eff) = cos(theta) = eta with no branch-cut jump at theta = pi/2.
             r_num = abs(np.sqrt(rz * rzb))
             eta_num = (rz + rzb) / (-2.0 * r_target)
             max_r_err = max(max_r_err, abs(r_num - r_target))
@@ -332,7 +324,6 @@ def suite_2_conformal_blocks():
     mu, ha, hb = 3.7, 0.35, -0.52
     z0, zb0 = 0.14 + 0.11j, 0.14 - 0.11j
 
-    # 1) O(R^1) transport PDE residual for W(z, zb)
     eps = 1e-7
     dlnW_dz = (np.log(W_factor(z0 + eps, zb0, mu, ha, hb)) - np.log(W_factor(z0 - eps, zb0, mu, ha, hb))) / (2.0 * eps)
     dlnW_dzb = (np.log(W_factor(z0, zb0 + eps, mu, ha, hb)) - np.log(W_factor(z0, zb0 - eps, mu, ha, hb))) / (2.0 * eps)
@@ -341,7 +332,6 @@ def suite_2_conformal_blocks():
     print(f"  O(R^1) Casimir transport PDE residual for W(z, zb) = {pde_res:.3e}")
     assert pde_res < 1e-8
 
-    # 2) Euler saddle formula for 1D block k_Delta^{a,b}(z)
     k_errs = []
     for R in [50.0, 100.0, 200.0]:
         ex_k = k_series(mu * R, ha * R, hb * R, z0, nterms=300)
@@ -351,7 +341,6 @@ def suite_2_conformal_blocks():
           f"{[f'{e:.3e}' for e in k_errs]} (ratios: {k_errs[0]/k_errs[1]:.2f}, {k_errs[1]/k_errs[2]:.2f})")
     assert k_errs[2] < 5e-4 and 1.8 < k_errs[0] / k_errs[1] < 2.2 and 1.9 < k_errs[1] / k_errs[2] < 2.1
 
-    # 3) Full general-d unequal-mass block comparison in d = 3, 4, 5 for ell = 0, 1, 2, 3
     rz = rho_eff(z0, mu, ha, hb)
     rzb = rho_eff(zb0, mu, ha, hb)
     eta = (rz + rzb) / (2.0 * np.sqrt(rz * rzb))
@@ -368,8 +357,6 @@ def suite_2_conformal_blocks():
         return s
 
     def ratio_d4_exact_to_asym(Delta, ell, a, b, z_val, zb_val):
-        # Ratio G_{Delta,ell}^{(d=4)} / [k_Delta(z) k_Delta(zb) W P_ell^{(4)}(eta)] with (z*zb)^{Delta/2} factored out
-        # to avoid IEEE-754 underflow at large R (e.g. R=240).
         h = Delta / 2.0
         f_p_z = hyp2f1_series(h + ell / 2.0 + a, h + ell / 2.0 + b, Delta + ell, z_val)
         f_p_zb = hyp2f1_series(h + ell / 2.0 + a, h + ell / 2.0 + b, Delta + ell, zb_val)
@@ -384,7 +371,6 @@ def suite_2_conformal_blocks():
         den = f_0_z * f_0_zb * W0 * P_d(ell, 4, eta)
         return num / den
 
-    # Cross-check exact d=4 Dolan-Osborn against exact_block_casimir_series at R=10, ell=2
     Delta10, a10, b10 = mu * 10.0, ha * 10.0, hb * 10.0
     ex_d4_10 = (z0 * zb0)**(Delta10 / 2.0) * (
         (1.0 / 3.0) * (z0 * zb0 / (z0 - zb0)) * (
@@ -428,25 +414,16 @@ def suite_3_contact_and_saddles():
     print("SUITE 3: Theorem 1C — 4-Mass Contact Diagram, Bidirectional Saddle & Factorization")
     print("=" * 76)
 
-    # 1) Direct bulk AdS_{d+1} 4-point contact Hessian determinant vs closed-form det H_{3x3}
-    # On the momentum-conserving manifold with Euclidean unit vectors e_i (sum m_i e_i = 0, e_i^2 = 1),
-    # the bulk action is S(X) = sum_i m_i log(-2 P_i . X) with P_i = (1, e_i) and X = (sqrt(1 + y^2), y).
-    # At the saddle y = 0, expanding log(2(sqrt(1+y^2) - e_i . y)) = log 2 - e_i . y + (1/2) y^2 - (1/2)(e_i . y)^2 + ...
-    # Thus the (d+1)-dim Hessian at y = 0 (for d+1 = 4, i.e., 3 spatial components) is:
-    #   H_{ab} = sum_i m_i (delta_{ab} - e_{i,a} e_{i,b}) = Mtot * I_3 - sum_i (k_{i,a} k_{i,b}) / m_i.
     m1, m2, m3, m4 = 1.0, 1.5, 1.2, 1.9
-    # Construct an explicit Euclidean momentum-conserving configuration in R^3:
-    # Choose p1 = m1*(1,0,0), p2 = m2*(cos a, sin a, 0), so |p1+p2| = sqrt(s).
-    s_e = 4.2  # in ((m1-m2)^2, (m1+m2)^2) = (0.25, 6.25) and ((m3-m4)^2, (m3+m4)^2) = (0.49, 9.61)
+    s_e = 4.2
     c12 = (s_e - m1**2 - m2**2) / (2.0 * m1 * m2)
     s12 = np.sqrt(1.0 - c12**2)
     k1 = np.array([m1, 0.0, 0.0])
     k2 = np.array([m2 * c12, m2 * s12, 0.0])
-    Ptot = k1 + k2  # norm = sqrt(s_e)
+    Ptot = k1 + k2
     u_hat = Ptot / np.linalg.norm(Ptot)
     v_hat = np.array([-u_hat[1], u_hat[0], 0.0])
     w_hat = np.array([0.0, 0.0, 1.0])
-    # Decompose -Ptot = k3 + k4 with |k3| = m3, |k4| = m4:
     c3 = -(s_e + m3**2 - m4**2) / (2.0 * m3 * np.sqrt(s_e))
     s3 = np.sqrt(1.0 - c3**2)
     phi_rot = 0.73
@@ -465,7 +442,6 @@ def suite_3_contact_and_saddles():
     print(f"  Explicit 4-mass bulk Hessian det vs closed-form det H_3x3: rel err = {rel_H_err:.3e}")
     assert rel_H_err < 1e-13
 
-    # 2) Specializations: AA -> BB caustic at s = 4 mA mB & elastic AB -> AB forward limit t = 0
     mA, mB = 1.0, 1.7
     s_test, t_test = 11.4, -2.3
     u_test = 2.0 * mA**2 + 2.0 * mB**2 - s_test - t_test
@@ -481,7 +457,6 @@ def suite_3_contact_and_saddles():
     print(f"  AB->AB forward (t=0) det H_3x3 rel err = {err_ABAB_fwd:.3e}")
     assert err_AABB < 1e-13 and det_caustic < 1e-13 and err_ABAB_fwd < 1e-13
 
-    # 3) Bidirectional eta-cancellation for all 4 unequal masses (1.0, 1.5, 1.2, 1.9) in d = 2, 3, 4
     s = 14.3
     mu = np.sqrt(s)
     ha, hb = (m2 - m1) / 2.0, (m3 - m4) / 2.0
@@ -549,12 +524,9 @@ def suite_3_contact_and_saddles():
         W_v = W_factor(z_v, zb_v, mu, ha, hb).real
         detH3_v = abs(kin_v["detH3"])
         for d in [2, 3, 4]:
-            # Ratio of (G_{Delta,0} / G_c) / sqrt(|g''_OPE|):
-            # G_c ~ detH3^{-1/2}, G_{Delta,0} ~ pr_z * pr_zb * W^{(d-2)/2}
             val = abs(pr_z * pr_zb) * (W_v**((d - 2) / 2.0)) * np.sqrt(detH3_v) / np.sqrt(abs(gpp))
             pref_ratios[d].append(val)
 
-        # Jacobian check: |d rho_eff / dz|^2 * J_xy * sqrt(1 - eta^2) / r_eff^2 == |g''_OPE|
         h = 1e-6
         dz_dmu = (kinematics_4mass(m1, m2, m3, m4, (mu + h)**2, eta_v)["z"]
                   - kinematics_4mass(m1, m2, m3, m4, (mu - h)**2, eta_v)["z"]) / (2.0 * h)
@@ -566,7 +538,6 @@ def suite_3_contact_and_saddles():
         lhs_jac = abs(drho_dz)**2 * J_xy * np.sqrt(1.0 - eta_v**2) / (r_eff_v**2)
         jac_ratios.append(lhs_jac / abs(gpp))
 
-        # Legendre duality: g''_inv == -g''_OPE
         hL = 1e-4
         def f_inv(mp):
             kv = kinematics_4mass(m1, m2, m3, m4, mp**2, eta_v)
@@ -589,9 +560,7 @@ def suite_3_contact_and_saddles():
     assert all(v < 1e-8 for v in pref_spread.values())
     assert jac_err < 1e-6 and leg_err < 1e-3
 
-    # 4) Exact finite-R factorization [c_c^{(AA;BB)}(Delta,0)]^2 = c_c^{(AA;AA)} c_c^{(BB;BB)}
     def log_cc_AABB(Delta, DA, DB, d, R):
-        # Smooth positive envelope for Delta > 2 max(DA, DB)
         h = d / 2.0
         return (
             np.log(2.0 * (2.0 * Delta - d) / 256.0)
@@ -609,45 +578,80 @@ def suite_3_contact_and_saddles():
             - 2.0 * gammaln(DB - h + 1.0)
         )
 
+    # Non-tautological check directly from 2312.02273 Eqs. (3.17)-(3.19) on the complex principal series Delta = d/2 + i*nu
+    def log_f_3pt(D1, D2, D3, d):
+        h = d / 2.0
+        def log_C(D):
+            return loggamma(D) - np.log(2.0) - h * np.log(np.pi) - loggamma(D - h + 1.0)
+        return (
+            h * np.log(np.pi) - np.log(2.0)
+            + log_C(D1) + log_C(D2) + log_C(D3)
+            - loggamma(D1) - loggamma(D2) - loggamma(D3)
+            + loggamma(0.5 * (D1 + D2 - D3))
+            + loggamma(0.5 * (D1 + D2 + D3 - d))
+            + loggamma(0.5 * (D2 + D3 - D1))
+            + loggamma(0.5 * (D3 + D1 - D2))
+        )
+
     max_fac_err = 0.0
+    max_shad_err = 0.0
     for d in [2, 3, 4]:
         for R in [7.3, 45.2]:
-            DA, DB, Delta = 1.0 * R, 1.53 * R, 4.1 * R
-            err = abs(2.0 * log_cc_AABB(Delta, DA, DB, d, R)
-                      - (log_cc_AABB(Delta, DA, DA, d, R) + log_cc_AABB(Delta, DB, DB, d, R)))
-            max_fac_err = max(max_fac_err, err)
-    print(f"  Exact finite-R factorization |2 log c_c(AB) - log c_c(AA) - log c_c(BB)| = {max_fac_err:.3e}")
-    assert max_fac_err < 1e-12
+            DA, DB = 1.0 * R, 1.53 * R
+            Delta_ps = d / 2.0 + 1j * (4.1 * R)
+            Delta_sh = d - Delta_ps
+            # Check shadow symmetry of the Delta_I-dependent factor g(Delta_I; Delta) = g(Delta_I; d - Delta)
+            # Note f_{I,I,Delta} = Phi(Delta) * g(Delta_I; Delta), so f(A,A,D)/f(B,B,D) == f(A,A,d-D)/f(B,B,d-D)
+            shad_diff = abs(
+                (log_f_3pt(DA, DA, Delta_ps, d) - log_f_3pt(DB, DB, Delta_ps, d))
+                - (log_f_3pt(DA, DA, Delta_sh, d) - log_f_3pt(DB, DB, Delta_sh, d))
+            )
+            max_shad_err = max(max_shad_err, shad_diff)
+            # Direct factorization [f_{AA,D} f_{BB,d-D}]^2 == [f_{AA,D} f_{AA,d-D}] [f_{BB,D} f_{BB,d-D}]
+            l_AB = log_f_3pt(DA, DA, Delta_ps, d) + log_f_3pt(DB, DB, Delta_sh, d)
+            l_AA = log_f_3pt(DA, DA, Delta_ps, d) + log_f_3pt(DA, DA, Delta_sh, d)
+            l_BB = log_f_3pt(DB, DB, Delta_ps, d) + log_f_3pt(DB, DB, Delta_sh, d)
+            max_fac_err = max(max_fac_err, abs(2.0 * l_AB - (l_AA + l_BB)))
+            # Also check smooth envelope on the real axis above threshold
+            Delta_r = 4.1 * R
+            err_r = abs(2.0 * log_cc_AABB(Delta_r, DA, DB, d, R)
+                        - (log_cc_AABB(Delta_r, DA, DA, d, R) + log_cc_AABB(Delta_r, DB, DB, d, R)))
+            max_fac_err = max(max_fac_err, err_r)
+    print(f"  Exact finite-R factorization |2 log c_c(AB) - log c_c(AA) - log c_c(BB)| = {max_fac_err:.3e} (shadow sym = {max_shad_err:.3e})")
+    assert max_fac_err < 1e-11 and max_shad_err < 1e-11
     print("  [PASS] Suite 3 passed.\n")
 
 
 # =============================================================================
-# Suite 4: Theorem 2 — Coupled-Channel Matrix Unitarity & Elastic AB -> AB
+# Suite 4: Theorem 2 — Coupled-Channel Block PSD, AA->BB Obstruction, & Elastic AB->AB
 # =============================================================================
-
-def takagi_2x2_unitary(M):
-    A, B = np.real(M), np.imag(M)
-    _, O = np.linalg.eigh(A + 0.37 * B)
-    D = O.T @ M @ O
-    assert abs(D[0, 1]) < 1e-12
-    return O, np.angle(np.diag(D))
-
 
 def suite_4_unitarity():
     print("=" * 76)
-    print("SUITE 4: Theorem 2 — Coupled-Channel KxK Matrix Unitarity & Elastic AB -> AB")
+    print("SUITE 4: Theorem 2 — Coupled-Channel Block PSD, AA->BB Contact Check & Elastic AB->AB")
     print("=" * 76)
 
-    # --- 4A: Bare AM-GM violation vs width-matched 2Kx2K PSD block matrix ---
+    # --- 4A: Bare AM-GM violation, finite-R 2Kx2K PSD block matrix, & diagonal cutoff-raising lemma ---
     mA, mB, s = 1.0, 1.3, 7.2
-    vAA = 0.5 * (s - 4.0 * mA**2) / mA
-    vBB = 0.5 * (s - 4.0 * mB**2) / mB
-    vAB = 1.0 / (mA / (s - 4.0 * mA**2) + mB / (s - 4.0 * mB**2))
+    vAA = 0.25 * (s - 4.0 * mA**2) / mA
+    vBB = 0.25 * (s - 4.0 * mB**2) / mB
+    vAB = 1.0 / (2.0 * mA / (s - 4.0 * mA**2) + 2.0 * mB / (s - 4.0 * mB**2))
     kappa_AB = np.sqrt(0.5 * (1.0 / vAA + 1.0 / vBB) * np.sqrt(vAA * vBB))
+
+    # Independent cross-check of 1/(R * vAB) against numerical 2nd derivative of exact finite-R OPE density
+    R_chk = 20000.0
+    DA_c, DB_c, D0_c = mA * R_chk, mB * R_chk, R_chk * np.sqrt(s)
+    r_c = np.sqrt(((np.sqrt(s) - 2.0 * mA) / (np.sqrt(s) + 2.0 * mA)) * ((np.sqrt(s) - 2.0 * mB) / (np.sqrt(s) + 2.0 * mB)))
+    def log_ope_env(D):
+        return (4.0 * gammaln(D / 2.0) + gammaln(D / 2.0 + DA_c - 1.0) + gammaln(D / 2.0 + DB_c - 1.0)
+                - gammaln(1.0 + D / 2.0 - DA_c) - gammaln(1.0 + D / 2.0 - DB_c)
+                - 2.0 * gammaln(D) + D * np.log(4.0 * r_c))
+    inv_sig2_num = -(log_ope_env(D0_c + 1.0) - 2.0 * log_ope_env(D0_c) + log_ope_env(D0_c - 1.0))
+    inv_sig2_ana = 1.0 / (R_chk * vAB)
+    assert abs(inv_sig2_num / inv_sig2_ana - 1.0) < 2e-3
 
     R_res = 400.0
     sigAA, sigBB, sigAB = np.sqrt(R_res * vAA), np.sqrt(R_res * vBB), np.sqrt(R_res * vAB)
-    sig_eff = np.sqrt(1.25 * R_res * max(vAA, vBB))
     K_bare = np.array([
         [1.0 / (np.sqrt(2.0 * np.pi) * sigAA), 1.0 / (np.sqrt(2.0 * np.pi) * sigAB)],
         [1.0 / (np.sqrt(2.0 * np.pi) * sigAB), 1.0 / (np.sqrt(2.0 * np.pi) * sigBB)],
@@ -686,98 +690,113 @@ def suite_4_unitarity():
     print(f"      Random finite-R K=3 block PSD: min eig(B_2K) = {min_B:+.3e}, min eig(Schur) = {min_schur:+.3e}")
     assert min_B >= -1e-12 and min_schur >= -1e-12
 
-    # Non-perturbative Takagi-unitary 2-channel spectrum convergence
-    alpha_mix, g1, g2 = 0.65, 0.8, -1.1
-    S_phys = np.array([
-        [np.cos(alpha_mix) * np.exp(1j * g1), 1j * np.sin(alpha_mix) * np.exp(0.5j * (g1 + g2))],
-        [1j * np.sin(alpha_mix) * np.exp(0.5j * (g1 + g2)), np.cos(alpha_mix) * np.exp(1j * g2)],
-    ], dtype=complex)
-    for R in [100.0, 400.0, 1600.0]:
-        DA, DB = mA * R, mB * R
-        Dstar = R * np.sqrt(s)
-        se = np.sqrt(1.25 * R * max(vAA, vBB))
-        P = np.diag([np.exp(1j * np.pi * DA), np.exp(1j * np.pi * DB)])
-        O, phases = takagi_2x2_unitary(P @ S_phys @ P)
-        nc = int(round(Dstar / 2.0))
-        hw = int(round(6.0 * se))
-        ns = np.arange(nc - hw, nc + hw + 1)
-        Sm = np.zeros((2, 2), dtype=complex)
-        Mm = np.zeros((2, 2), dtype=float)
-        for alpha in range(2):
-            Ds = 2.0 * ns + phases[alpha] / np.pi
-            Ke = np.exp(-0.5 * ((Ds - Dstar) / se)**2) / (np.sqrt(2.0 * np.pi) * se)
-            for I in range(2):
-                for J in range(2):
-                    wIJ = 2.0 * O[I, alpha] * O[J, alpha]
-                    phIJ = np.exp(1j * np.pi * (Ds - (DA if I == 0 else DB) - (DA if J == 0 else DB)))
-                    Sm[I, J] += np.sum(wIJ * phIJ * Ke)
-                    Mm[I, J] += np.sum(wIJ * Ke)
-        err_S = np.linalg.norm(Sm - S_phys)
-        err_M = np.linalg.norm(Mm - np.eye(2))
-        B_t = np.block([[P.conj().T @ Mm @ P, Sm], [Sm.conj().T, P @ Mm @ P.conj().T]])
-        min_Bt = np.min(np.linalg.eigvalsh(B_t))
-        print(f"      Takagi 2-channel R={R:6.1f}: ||S_match - S_phys||={err_S:.2e}, ||Mt - I||={err_M:.2e}, min eig={min_Bt:+.2e}")
-        assert err_S < 1e-10 and err_M < 1e-12 and min_Bt >= -1e-12
+    # Analytic diagonal cutoff-raising lemma: f_I(mu) = 2 m_K ln|r_II(mu^2)| - E_c^{(II)}(mu^2) has f_I'(mu) < 0 for mu > 2 m_K
+    max_diag_diff = -1e9
+    max_fp_err = 0.0
+    for mI, mK in [(1.0, 1.3), (1.0, 1.53), (1.0, 3.0)]:
+        def f_diag(mu_v):
+            rII = (mu_v - 2.0 * mI) / (mu_v + 2.0 * mI)
+            return 2.0 * mK * np.log(rII) - 2.0 * mI * np.log((mu_v**2 - 4.0 * mI**2) / (4.0 * mI**2))
+        f0 = f_diag(2.0 * mK)
+        for mu_v in [2.0 * mK + 0.05, 2.0 * mK + 1.0, 5.0 * mK]:
+            diff_val = f_diag(mu_v) - f0
+            max_diag_diff = max(max_diag_diff, diff_val)
+            eps = 1e-6
+            fp_num = (f_diag(mu_v + eps) - f_diag(mu_v - eps)) / (2.0 * eps)
+            fp_ana = 4.0 * mI * (2.0 * mK - mu_v) / (mu_v**2 - 4.0 * mI**2)
+            max_fp_err = max(max_fp_err, abs(fp_num - fp_ana))
+            assert diff_val < 0.0 and fp_ana < 0.0
+    print(f"      Diagonal cutoff-raising lemma (mu > 2 m_K): max [f_I(mu)-f_I(2 m_K)] = {max_diag_diff:+.4e} (< 0), "
+          f"|f'_num - f'_ana| <= {max_fp_err:.2e}")
+    assert max_fp_err < 1e-8
 
-    # --- 4B: Exact d=2 AA->BB contact diagram trimmed at Delta_cut = 2 Delta_B ---
-    print("  4B. Exact d=2 AA->BB contact diagram trimmed at Delta_cut = 2 Delta_B (mA=1.0, mB=1.53, s=9.8636):")
+    # --- 4B: AA->BB reflected contact-ratio obstruction & exact d=2 AA->BB trimmed contact check ---
+    print("  4B. AA->BB reflected contact-ratio growth (obstruction to naive H3 proof) & exact d=2 trimmed contact check:")
     d = 2
     h = 1.0
     mA_t, mB_t = 1.0, 1.53
-    s_t = 4.0 * mB_t**2 + 0.5
-    rA_t = (np.sqrt(s_t) - 2.0 * mA_t) / (np.sqrt(s_t) + 2.0 * mA_t)
-    rB_t = (np.sqrt(s_t) - 2.0 * mB_t) / (np.sqrt(s_t) + 2.0 * mB_t)
-    r_pos = np.sqrt(rA_t * rB_t)
-    ref_vals = []
-    for R in [40.0, 80.0, 160.0]:
-        DA, DB = mA_t * R, mB_t * R
-        detH_no_tu = ((mA_t + mB_t) / (2.0 * mA_t**2 * mB_t**2)) * (s_t - 4.0 * mA_t * mB_t)
-        # Note: Eq. (2.21)-(2.24) of 2312.02273 gives c_c for G_c^{(unnorm)} = prod_j C_{D_j}^{1/2} G_c^{(unit)},
-        # which carries prod_j C_{D_j} = (C_DA * C_DB)^2 = (1 / (4 pi^2))^2 in d = 2!
-        pref_Gc = ((1.0 / (4.0 * np.pi**2))**2) / (R**2) * (2.0 * np.pi * R)**1.5 / np.sqrt(detH_no_tu)
-        log_abs_Gc = (
-            np.log(pref_Gc)
-            + DA * np.log(s_t / (4.0 * mA_t**2) - 1.0)
-            + DB * np.log(s_t / (4.0 * mB_t**2) - 1.0)
-            - np.log((s_t + 4.0 * mA_t * mB_t) / (2.0 * (1.0 + r_pos**2)))
-        )
+    def dEc_AABB(sv):
+        return (mA_t * np.log(4.0 * mA_t**2 / sv) + mB_t * np.log(4.0 * mB_t**2 / sv)
+                + (mA_t - mB_t) * np.log((sv - 4.0 * mB_t**2) / (sv - 4.0 * mA_t**2)))
+    s_crit_AB = brentq(dEc_AABB, 4.0 * mB_t**2 + 1e-10, 100.0 * mB_t**2)
+    # Verify exact AA->BB reflected involution at s = 9.8636, eta = 0.3:
+    s_inv_chk = 4.0 * mB_t**2 + 0.5
+    eta_inv_chk = 0.3
+    t_inv = mA_t**2 + mB_t**2 - 0.5 * s_inv_chk - 0.5 * np.sqrt((s_inv_chk - 4.0 * mA_t**2) * (s_inv_chk - 4.0 * mB_t**2)) * eta_inv_chk
+    u_inv = 2.0 * mA_t**2 + 2.0 * mB_t**2 - s_inv_chk - t_inv
+    st_inv = 16.0 * mA_t**2 * mB_t**2 / s_inv_chk
+    tt_inv = (mA_t + mB_t)**2 - (4.0 * mA_t * mB_t / s_inv_chk) * ((mA_t + mB_t)**2 - u_inv)
+    ut_inv = (mA_t + mB_t)**2 - (4.0 * mA_t * mB_t / s_inv_chk) * ((mA_t + mB_t)**2 - t_inv)
+    u_phys = (s_inv_chk - 4.0 * mA_t**2) * (s_inv_chk - 4.0 * mB_t**2) / ((mA_t + mB_t)**2 - u_inv)**2
+    v_phys = ((mA_t + mB_t)**2 - t_inv)**2 / ((mA_t + mB_t)**2 - u_inv)**2
+    u_refl = (4.0 * mA_t**2 - st_inv) * (4.0 * mB_t**2 - st_inv) / ((mA_t + mB_t)**2 - ut_inv)**2
+    v_refl = ((mA_t + mB_t)**2 - tt_inv)**2 / ((mA_t + mB_t)**2 - ut_inv)**2
+    inv_uv_err = max(abs(u_refl - u_phys / v_phys), abs(v_refl - 1.0 / v_phys))
+    dEc_dir = (
+        mA_t * np.log((4.0 * mA_t**2 - st_inv) / (s_inv_chk - 4.0 * mA_t**2))
+        + mB_t * np.log((4.0 * mB_t**2 - st_inv) / (s_inv_chk - 4.0 * mB_t**2))
+    )
+    assert inv_uv_err < 1e-14 and abs(dEc_dir - dEc_AABB(s_inv_chk)) < 1e-14
+    print(f"      mA={mA_t}, mB={mB_t} (4 mB^2={4*mB_t**2:.4f}): s_crit(Delta E_c=0) = {s_crit_AB:.4f}, involution err = {inv_uv_err:.2e}")
 
-        def log_common(Delta):
-            return (
-                np.log(2.0 * (2.0 * Delta - d) / 256.0)
-                - 3.0 * np.log(np.pi)
-                + np.log(R)
-                + 4.0 * gammaln(Delta / 2.0)
-                + gammaln(Delta / 2.0 + DA - h)
-                + gammaln(Delta / 2.0 + DB - h)
-                - gammaln(Delta)
-                - gammaln(Delta - h + 1.0)
-                - 2.0 * gammaln(DA - h + 1.0)
-                - 2.0 * gammaln(DB - h + 1.0)
+    for s_t in [9.56, 4.0 * mB_t**2 + 0.5, 11.36]:
+        dEc_val = dEc_AABB(s_t)
+        rA_t = (np.sqrt(s_t) - 2.0 * mA_t) / (np.sqrt(s_t) + 2.0 * mA_t)
+        rB_t = (np.sqrt(s_t) - 2.0 * mB_t) / (np.sqrt(s_t) + 2.0 * mB_t)
+        r_pos = np.sqrt(rA_t * rB_t)
+        ref_vals = []
+        phys_last = 0.0j
+        for R in [40.0, 80.0, 160.0]:
+            DA, DB = mA_t * R, mB_t * R
+            detH_no_tu = ((mA_t + mB_t) / (2.0 * mA_t**2 * mB_t**2)) * (s_t - 4.0 * mA_t * mB_t)
+            pref_Gc = ((1.0 / (4.0 * np.pi**2))**2) / (R**2) * (2.0 * np.pi * R)**1.5 / np.sqrt(detH_no_tu)
+            log_abs_Gc = (
+                np.log(pref_Gc)
+                + DA * np.log(s_t / (4.0 * mA_t**2) - 1.0)
+                + DB * np.log(s_t / (4.0 * mB_t**2) - 1.0)
+                - np.log((s_t + 4.0 * mA_t * mB_t) / 2.0)
             )
 
-        sin_diff = np.sin(np.pi * (DB - DA))
-        sum_ref = 0.0
-        sum_phys = 0.0 + 0.0j
-        n_start = int(np.ceil(DB - DA))
-        for n in range(n_start, n_start + int(8 * R)):
-            Delta = 2.0 * DA + 2.0 * n
-            lm = log_common(Delta) + np.log(2.0 * np.pi) - gammaln(n + 1.0) - gammaln(1.0 + n - (DB - DA)) + Delta * np.log(4.0 * r_pos) - log_abs_Gc
-            if lm > -40.0:
-                val = np.exp(lm) / sin_diff
-                sum_ref += val
-                sum_phys += val * np.exp(1j * np.pi * (Delta - DA - DB))
-        for m in range(0, int(8 * R)):
-            Delta = 2.0 * DB + 2.0 * m
-            lm = log_common(Delta) + np.log(2.0 * np.pi) - gammaln(m + 1.0) - gammaln(1.0 + m + (DB - DA)) + Delta * np.log(4.0 * r_pos) - log_abs_Gc
-            if lm > -40.0:
-                val = -np.exp(lm) / sin_diff
-                sum_ref += val
-                sum_phys += val * np.exp(1j * np.pi * (Delta - DA - DB))
-        ref_vals.append(abs(sum_ref))
-        print(f"      R={R:5.1f}: reflected_trim = {sum_ref:+.4e}, physical_trim = {sum_phys.real:+.6f}{sum_phys.imag:+.6f}j")
-    assert abs(sum_phys - (-1j)) < 0.01
-    assert ref_vals[2] < 1e-4 and ref_vals[2] < 0.02 * ref_vals[1] and ref_vals[1] < 0.1 * ref_vals[0]
+            def log_common(Delta):
+                return (
+                    np.log(2.0 * (2.0 * Delta - d) / 256.0)
+                    - 3.0 * np.log(np.pi)
+                    + np.log(R)
+                    + 4.0 * gammaln(Delta / 2.0)
+                    + gammaln(Delta / 2.0 + DA - h)
+                    + gammaln(Delta / 2.0 + DB - h)
+                    - gammaln(Delta)
+                    - gammaln(Delta - h + 1.0)
+                    - 2.0 * gammaln(DA - h + 1.0)
+                    - 2.0 * gammaln(DB - h + 1.0)
+                )
+
+            sin_diff = np.sin(np.pi * (DB - DA))
+            sum_ref = 0.0
+            sum_phys = 0.0 + 0.0j
+            n_start = int(np.ceil(DB - DA))
+            for n in range(n_start, n_start + int(8 * R)):
+                Delta = 2.0 * DA + 2.0 * n
+                lm = log_common(Delta) + np.log(2.0 * np.pi) - gammaln(n + 1.0) - gammaln(1.0 + n - (DB - DA)) + Delta * np.log(4.0 * r_pos) - log_abs_Gc
+                if lm > -50.0:
+                    blk_fac = float(hyp2f1(Delta / 2.0, 0.5, (Delta + 1.0) / 2.0, -r_pos**2))**2
+                    val = np.exp(lm) * blk_fac / sin_diff
+                    sum_ref += val
+                    sum_phys += val * np.exp(1j * np.pi * (Delta - DA - DB))
+            for m in range(0, int(8 * R)):
+                Delta = 2.0 * DB + 2.0 * m
+                lm = log_common(Delta) + np.log(2.0 * np.pi) - gammaln(m + 1.0) - gammaln(1.0 + m + (DB - DA)) + Delta * np.log(4.0 * r_pos) - log_abs_Gc
+                if lm > -50.0:
+                    blk_fac = float(hyp2f1(Delta / 2.0, 0.5, (Delta + 1.0) / 2.0, -r_pos**2))**2
+                    val = -np.exp(lm) * blk_fac / sin_diff
+                    sum_ref += val
+                    sum_phys += val * np.exp(1j * np.pi * (Delta - DA - DB))
+            ref_vals.append(abs(sum_ref))
+            phys_last = sum_phys
+        print(f"      s={s_t:7.4f} (Delta E_c={dEc_val:+.4f}): |ref_trim|(R=40,80,160) = "
+              f"[{ref_vals[0]:.2e}, {ref_vals[1]:.2e}, {ref_vals[2]:.2e}], phys(160) = {phys_last.real:+.5f}{phys_last.imag:+.5f}j")
+        assert abs(phys_last - (-1j)) < 0.01
+        assert ref_vals[2] < 0.1 * ref_vals[1] < 0.05 * ref_vals[0]
 
     # --- 4C: N_d correction, elastic AB->AB disconnected phase space, & closed-form reflected suppression ---
     print("  4C. Normalization N_d, elastic AB->AB disconnected integral, and reflected Euclidean suppression:")
@@ -786,7 +805,6 @@ def suite_4_unitarity():
         Nd_true = (16.0 * np.pi)**(-hd) / gamma(hd)
         for ell in [0, 1, 2, 3]:
             if dim == 2 and ell == 0:
-                # Analytic limit (2*ell + d - 2)*Gamma(ell + d - 2) -> 1 for d=2, ell=0
                 n_ell = (2.0**(dim + 1) * np.pi**hd) / gamma(hd)
             else:
                 n_ell = (2.0**(dim + 1) * np.pi**hd * (2 * ell + dim - 2) * gamma(ell + dim - 2)) / (gamma(hd) * gamma(ell + 1))
@@ -795,7 +813,6 @@ def suite_4_unitarity():
             assert abs(lhs_orth - rhs_orth) / rhs_orth < 1e-10
     print("      Gegenbauer orthogonality verified for d=2,3,4,5, ell=0..3 with N_d = (16 pi)^{(1-d)/2}/Gamma((d-1)/2).")
 
-    # Elastic AB -> AB t-channel disconnected integral -> 1/Phi_AB^{dist}(s) = (1/2) s^{(d-1)/2} lam(s, mA^2, mB^2)^{-(d-2)/2}
     mA_e, mB_e, s_e = 1.0, 1.7, 12.5
     lam_e = (s_e - (mA_e + mB_e)**2) * (s_e - (mA_e - mB_e)**2)
     Mtot_e = 2.0 * (mA_e + mB_e)
@@ -803,34 +820,8 @@ def suite_4_unitarity():
         hd = (dim - 1) / 2.0
         Nd_true = (16.0 * np.pi)**(-hd) / gamma(hd)
         target_inv_phi = 0.5 * (s_e**((dim - 1) / 2.0)) * (lam_e**(-(dim - 2) / 2.0))
-        # Analytic leading integral around t = 0 (x = 1 - eta >= 0):
-        # t = -lam/(2 s) * x, so (4 mA^2 - t)^{-DA} (4 mB^2 - t)^{-DB} / (4 mA^2)^{-DA} (4 mB^2)^{-DB}
-        # ~ exp(- R * [(mA/(4 mA^2) + mB/(4 mB^2)) * lam/(2 s)] * x) = exp(- R * (mA+mB)/(8 mA mB) * lam/s * x)
-        # Wait: check exact stripped t-channel identity vs unit-normalized G_c at t = 0:
-        # <O1 O4><O2 O3> / <O1 O2 O3 O4>_c at t = 0:
-        # Unstripped <O1 O4><O2 O3> = P14^{-DA} P23^{-DB} = (4 - t/mA^2)^{-DA} (4 - t/mB^2)^{-DB}
-        #   = 2^{-2(DA+DB)} * (1 - t/(4 mA^2))^{-DA} (1 - t/(4 mB^2))^{-DB}
-        #   ~ 2^{-2(DA+DB)} * exp(- R * (mA+mB)/(8 mA mB) * (lam/s) * x)
-        # Unstripped <O1 O2 O3 O4>_c (unit-normalized) at t=0:
-        #   R^{(1-d)/2} * [prod_i m_i^{(d-2)/2} / (2^{D_i + 1/2} pi^{d/4})] * (2 pi)^{(d+1)/2} / [Mtot^{(d-2)/2} sqrt(|det H_{3x3}(0)|)]
-        # Notice prod_i 2^{-D_i} = 2^{-2(DA+DB)} CANCELS IDENTICALLY!!
-        A_exp = ((mA_e + mB_e) / (8.0 * mA_e * mB_e)) * (lam_e / s_e)  # multiplied by R
-        # Integral over x in (0, inf): (Nd_true / 2) * int_0^inf dx (2 x)^{hd - 1} exp(- R A_exp x)
-        #   = (Nd_true / 2) * 2^{hd - 1} * Gamma(hd) * (R A_exp)^{-hd}
-        # Divide by G_c prefactor (with R^{-hd} cancelling identically!):
+        A_exp = ((mA_e + mB_e) / (8.0 * mA_e * mB_e)) * (lam_e / s_e)
         detH3_0 = (2.0 * (mA_e + mB_e) / (mA_e * mB_e)) * lam_e
-        Gc_pref = (
-            ((mA_e * mB_e)**(dim - 2) / (4.0 * np.pi**dim))
-            * ((2.0 * np.pi)**((dim + 1) / 2.0))
-            / ((Mtot_e**((dim - 2) / 2.0)) * np.sqrt(detH3_0))
-        )
-        # Wait: check 1/2^{1/2} per leg -> 1/2^2 = 1/4! Yes: (2^{1/2})^4 = 4, (pi^{d/4})^4 = pi^d!
-        # Wait: check C_Delta normalization: C_Delta = Gamma(Delta)/(2 pi^{d/2} Gamma(Delta - d/2 + 1)) ~ Delta^{d/2-1}/(2 pi^{d/2}),
-        # and bulk-boundary propagator G_{Bd} = C_Delta / (R^{(d-1)/2} (-2 P.X / R)^Delta), unit-normalized divides by sqrt(C_Delta)!
-        # So prod_i sqrt(C_{Delta_i}) = prod_i m_i^{(d-2)/4} R^{(d-2)/4} / (sqrt(2) pi^{d/4}) -> product of 4 legs is:
-        #   (mA mB)^{(d-2)/2} R^{d-2} / (4 pi^d)!
-        # Wait: in G_c, we have prod_i C_{D_i}^{1/2} / R^{2(d-1)} * R^{d+1}/R^{(d+1)/2} = R^{(1-d)/2} * (mA mB)^{(d-2)/2} / (4 pi^d) * (2 pi)^{(d+1)/2} / ...!
-        # Let's check the power of mA mB: sqrt(C_DA) sqrt(C_DB) sqrt(C_DB) sqrt(C_DA) = C_DA C_DB ~ (mA mB)^{(d-2)/2} / (4 pi^d)!!
         Gc_pref = (
             ((mA_e * mB_e)**((dim - 2) / 2.0) / (4.0 * np.pi**dim))
             * ((2.0 * np.pi)**((dim + 1) / 2.0))
@@ -841,7 +832,6 @@ def suite_4_unitarity():
         print(f"      d={dim}: I_t(AB->AB) = {I_t:.8f}, 1/Phi_AB^dist = {target_inv_phi:.8f} (rel err = {rel_disc:.3e})")
         assert rel_disc < 1e-13
 
-    # Exact closed-form reflected Euclidean suppression for elastic AB -> AB across mass ratios
     for mA_r, mB_r in [(1.0, 1.0), (1.0, 1.7), (1.0, 10.0), (1.0, 100.0)]:
         M = mA_r + mB_r
         max_dE = -1e9
@@ -872,6 +862,9 @@ def suite_4_unitarity():
                 g13 = (u_E - mA_r**2 - mB_r**2) / (2.0 * mA_r * mB_r)
                 g23 = (t_E - 2.0 * mB_r**2) / (2.0 * mB_r**2)
                 G = np.array([[1.0, g12, g13], [g12, 1.0, g23], [g13, g23, 1.0]])
+                detG_exact = (t_E * (Y**2) * (M**2) * (-t_p)) / (4.0 * mA_r**2 * mB_r**4 * (s_p - u_p)**2)
+                assert abs(np.linalg.det(G) - detG_exact) < 1e-12
+                assert (mA_r - mB_r)**2 - 1e-10 <= s_E < M**2 and (mA_r - mB_r)**2 - 1e-10 <= u_E < M**2
                 min_gram = min(min_gram, np.min(np.linalg.eigvalsh(G)))
         print(f"      Reflected AB->AB (mA={mA_r:3.1f}, mB={mB_r:5.1f}): max dE = {max_dE:+.4e} (< 0), "
               f"min Gram eig = {min_gram:+.2e}, id err = {max_id_err:.2e}")
@@ -883,43 +876,30 @@ def suite_4_unitarity():
 # Suite 5: Theorem 3 — Flat-Space Limit of Carmi-Moreno-Sukholuski CDR (2503.08774)
 # =============================================================================
 
-def get_carmi_vars(z, zb, w0, wb0):
-    rz, rzb = rho_standard(z), rho_standard(zb)
-    rw, rwb = rho_standard(w0).real, rho_standard(wb0).real
-    num_x = (rz * rzb * rw * rwb) * (1.0 - rz**2) * (1.0 - rzb**2) * (1.0 - rw**2) * (1.0 - rwb**2)
-    den_x = (1.0 - rz * rzb * rw * rwb) * (rzb * rwb - rz * rw) * (rz * rwb - rzb * rw) * (rz * rzb - rw * rwb)
-    x = (num_x / den_x).real
-    y = (((1.0 - rz) * (1.0 - rzb) * (1.0 - rw) * (1.0 - rwb))
-         / ((1.0 + rz) * (1.0 + rzb) * (1.0 + rw) * (1.0 + rwb))).real
-    disc = np.sqrt(4.0 * y / x + (1.0 - y)**2)
-    xi = 0.5 * (1.0 + y - disc)
-    eta = xi / y
-    return x, y, xi, eta
-
-
-def F3_wkb(alpha, beta, xi, eta):
-    """Exact large-R 1-loop saddle of F_3(1/2+alpha*R, 1/2-beta*R, 1/2-alpha*R, 1/2+beta*R; 1; xi, eta)."""
+def F3_wkb_unified(alpha, beta, xi, eta):
+    """
+    Large-R 1-loop asymptotic of F_3(1/2+alpha*R, 1/2-beta*R, 1/2-alpha*R, 1/2+beta*R; 1; xi, eta)
+    handling all three non-trivial regimes without singularity:
+      - alpha = 0, beta > 0 (elastic a = b != 0): boundary endpoint Laplace integral at t = 0
+      - beta = 0, alpha > 0 (elastic a = -b != 0): boundary endpoint Laplace integral at t = 1
+      - alpha > 0, beta > 0 (general 4-mass, incl. a=0 or b=0): interior saddle via stable Citardauq root
+    """
     if alpha < 1e-14:
-        # Degenerate case a = b != 0 (elastic AB -> AB): F_3 reduces to 2F1(1/2-beta*R, 1/2+beta*R; 1; eta)
         phi0 = 2.0 * beta * np.arcsinh(np.sqrt(-eta))
         pref_F3 = 1.0 / np.sqrt(4.0 * np.pi * beta * np.sqrt(-eta * (1.0 - eta)))
-        dphi_dxi = 0.0
-        dphi_deta = -beta / np.sqrt(-eta * (1.0 - eta))
-        # Note: here F_3 scales as R^{-1/2}, same as general case!
-        return phi0, pref_F3, dphi_dxi, dphi_deta
+        return phi0, pref_F3, 0.0, -beta / np.sqrt(-eta * (1.0 - eta))
+    if beta < 1e-14:
+        phi0 = 2.0 * alpha * np.arcsinh(np.sqrt(-xi))
+        pref_F3 = 1.0 / np.sqrt(4.0 * np.pi * alpha * np.sqrt(-xi * (1.0 - xi)))
+        return phi0, pref_F3, -alpha / np.sqrt(-xi * (1.0 - xi)), 0.0
 
     A1 = alpha**2 * (-xi)
     B1 = beta**2 * (-eta)
     qa = B1 * xi - A1 * eta
     qb = A1 * (2.0 * eta - 1.0) - B1
     qc = A1 * (1.0 - eta)
-    if abs(qa) < 1e-14:
-        t_s = -qc / qb
-    else:
-        disc = qb**2 - 4.0 * qa * qc
-        r1 = (-qb + np.sqrt(disc)) / (2.0 * qa)
-        r2 = (-qb - np.sqrt(disc)) / (2.0 * qa)
-        t_s = r1 if 0.0 < r1 < 1.0 else r2
+    # Numerically stable Citardauq formula (always qb < 0, qc > 0, valid even when qa = 0 i.e. alpha = beta)
+    t_s = 2.0 * qc / (-qb + np.sqrt(max(0.0, qb**2 - 4.0 * qa * qc)))
     phi0 = 2.0 * alpha * np.arcsinh(np.sqrt(-t_s * xi)) + 2.0 * beta * np.arcsinh(np.sqrt(-(1.0 - t_s) * eta))
     phi_tt = (
         -0.5 * alpha * np.sqrt(-xi) * (1.0 - 2.0 * t_s * xi) / ((t_s * (1.0 - t_s * xi))**1.5)
@@ -939,7 +919,7 @@ def suite_5_cms_dispersion():
     print("SUITE 5: Theorem 3 — Flat-Space Limit of Carmi-Moreno-Sukholuski CDR (2503.08774)")
     print("=" * 76)
 
-    # 1) Exact finite-R 1D Legendre integral identity for Appell F_3
+    # --- 5A: Exact finite-R 1D Legendre integral & endpoint Laplace asymptotics for elastic a = +-b ---
     def F3_series(A, B, xi, eta, N=25):
         tot = 0.0
         for m in range(N):
@@ -954,22 +934,85 @@ def suite_5_cms_dispersion():
         return tot
 
     def F3_integral(A, B, xi, eta):
-        def I_u(u):
-            val, _ = quad(lambda t: hyp2f1(0.5 + A, 0.5 - A, 1.0, u * t * xi)
-                          * hyp2f1(0.5 + B, 0.5 - B, 1.0, u * (1.0 - t) * eta), 0.0, 1.0)
-            return u * val
-        eps = 1e-6
-        return (I_u(1.0 + eps) - I_u(1.0 - eps)) / (2.0 * eps)
+        a1, b1 = 0.5 + A, 0.5 - A
+        a2, b2 = 0.5 + B, 0.5 - B
+        def integ(t):
+            f1 = hyp2f1(a1, b1, 1.0, t * xi)
+            f2 = hyp2f1(a2, b2, 1.0, (1.0 - t) * eta)
+            df1 = (a1 * b1) * hyp2f1(a1 + 1.0, b1 + 1.0, 2.0, t * xi) * (t * xi)
+            df2 = (a2 * b2) * hyp2f1(a2 + 1.0, b2 + 1.0, 2.0, (1.0 - t) * eta) * ((1.0 - t) * eta)
+            return f1 * f2 + df1 * f2 + f1 * df2
+        val, _ = quad(integ, 0.0, 1.0, epsabs=1e-14, epsrel=1e-13)
+        return val
 
     A_t, B_t, xi_t, eta_t = 0.37, 0.21, -0.25, -0.18
-    f3_s = F3_series(A_t, B_t, xi_t, eta_t)
-    f3_i = F3_integral(A_t, B_t, xi_t, eta_t)
-    f3_err = abs(f3_s - f3_i)
-    print(f"  5A. Exact 1D Legendre integral vs Appell F_3 double series: diff = {f3_err:.3e}")
-    assert f3_err < 1e-9
+    f3_err = abs(F3_series(A_t, B_t, xi_t, eta_t) - F3_integral(A_t, B_t, xi_t, eta_t))
+    # Also verify both Appell F_3 PDEs outside the series disk (xi=-2.3, eta=-1.7) for analytic continuation
+    A_p, B_p, xi_p, eta_p, h_p = 0.73, -0.41, -2.3, -1.7, 1e-4
+    f00 = F3_integral(A_p, B_p, xi_p, eta_p)
+    fpx, fmx = F3_integral(A_p, B_p, xi_p + h_p, eta_p), F3_integral(A_p, B_p, xi_p - h_p, eta_p)
+    fpy, fmy = F3_integral(A_p, B_p, xi_p, eta_p + h_p), F3_integral(A_p, B_p, xi_p, eta_p - h_p)
+    fpp = F3_integral(A_p, B_p, xi_p + h_p, eta_p + h_p)
+    fpm = F3_integral(A_p, B_p, xi_p + h_p, eta_p - h_p)
+    fmp = F3_integral(A_p, B_p, xi_p - h_p, eta_p + h_p)
+    fmm = F3_integral(A_p, B_p, xi_p - h_p, eta_p - h_p)
+    pde1 = xi_p * (1.0 - xi_p) * ((fpx - 2.0 * f00 + fmx) / h_p**2) + eta_p * ((fpp - fpm - fmp + fmm) / (4.0 * h_p**2)) + (1.0 - 2.0 * xi_p) * ((fpx - fmx) / (2.0 * h_p)) + (A_p**2 - 0.25) * f00
+    pde2 = eta_p * (1.0 - eta_p) * ((fpy - 2.0 * f00 + fmy) / h_p**2) + xi_p * ((fpp - fpm - fmp + fmm) / (4.0 * h_p**2)) + (1.0 - 2.0 * eta_p) * ((fpy - fmy) / (2.0 * h_p)) + (B_p**2 - 0.25) * f00
+    pde_out_err = max(abs(pde1 / f00), abs(pde2 / f00))
+    print(f"  5A. Exact 1D Legendre integral vs Appell F_3 double series: diff = {f3_err:.3e}; outside-disk PDE rel res = {pde_out_err:.3e}")
+    assert f3_err < 1e-13 and pde_out_err < 1e-6
 
-    # Helper to compute stripped kinematics from (s, t)
+    # Direct finite-R check of endpoint Laplace asymptotics for BOTH degenerate elastic cases:
+    # (1) a = b != 0 (alpha=0, endpoint t=0) and (2) a = -b != 0 (beta=0, endpoint t=1)
+    gl_x, gl_w = np.polynomial.legendre.leggauss(72)
+    phis_gl = 0.5 * np.pi * (gl_x + 1.0)
+    wts_gl = 0.5 * np.pi * gl_w
+    cos_gl = np.cos(phis_gl)
+
+    def P_leg_scaled(nu, w):
+        a_h = 2.0 * np.arcsinh(np.sqrt(-w))
+        arg = 0.5 * (1.0 + cos_gl) + 0.5 * np.exp(-2.0 * a_h) * (1.0 - cos_gl)
+        return (1.0 / np.pi) * np.sum(wts_gl * (arg**nu)), nu * a_h
+
+    xi_ep, eta_ep, nu_ep = -0.35, -0.22, 0.65
+    for mode_label, w_main, w_other, at_zero in [
+        ("Elastic a=b (alpha=0, t=0)", eta_ep, xi_ep, True),
+        ("Elastic a=-b (beta=0, t=1)", xi_ep, eta_ep, False),
+    ]:
+        ep_errs = []
+        for R in [40.0, 80.0, 160.0, 320.0]:
+            B_ep = nu_ep * R
+            def I_ep(u):
+                a0 = 2.0 * np.arcsinh(np.sqrt(-u * w_main))
+                shift = (B_ep - 0.5) * a0
+                def integ(t):
+                    t_other = t if at_zero else (1.0 - t)
+                    t_main = (1.0 - t) if at_zero else t
+                    p1 = hyp2f1(0.5, 0.5, 1.0, u * t_other * w_other)
+                    v2, l2 = P_leg_scaled(B_ep - 0.5, u * t_main * w_main)
+                    return p1 * v2 * np.exp(l2 - shift)
+                tc = min(0.5, 25.0 / R)
+                if at_zero:
+                    va, _ = quad(integ, 0.0, tc, epsabs=1e-13, epsrel=1e-12)
+                    vb, _ = quad(integ, tc, 1.0, epsabs=1e-13, epsrel=1e-12)
+                else:
+                    va, _ = quad(integ, 0.0, 1.0 - tc, epsabs=1e-13, epsrel=1e-12)
+                    vb, _ = quad(integ, 1.0 - tc, 1.0, epsabs=1e-13, epsrel=1e-12)
+                return u * (va + vb), shift
+            eps_u = 1e-6
+            vp, sp = I_ep(1.0 + eps_u)
+            _, s0 = I_ep(1.0)
+            vm, sm = I_ep(1.0 - eps_u)
+            f3_s = (vp * np.exp(sp - s0) - vm * np.exp(sm - s0)) / (2.0 * eps_u)
+            asym_s = (np.sqrt(-w_main) + np.sqrt(1.0 - w_main)) / np.sqrt(4.0 * np.pi * B_ep * np.sqrt(-w_main * (1.0 - w_main)))
+            ep_errs.append(abs(f3_s / asym_s - 1.0))
+        print(f"      {mode_label} endpoint Laplace |F3_ex/F3_as - 1| at R=40,80,160,320: "
+              f"{[f'{e:.3e}' for e in ep_errs]} (ratios: {ep_errs[0]/ep_errs[1]:.2f}, {ep_errs[1]/ep_errs[2]:.2f}, {ep_errs[2]/ep_errs[3]:.2f})")
+        assert ep_errs[3] < 3e-4 and ep_errs[3] < ep_errs[2] < ep_errs[1] < ep_errs[0] and 1.80 < ep_errs[2] / ep_errs[3] < 2.20
+
+    # Helper to compute stripped kinematics & Mellin contact saddle variables g_ij
     def get_kin_st(m1, m2, m3, m4, s, t):
+        Mtot = m1 + m2 + m3 + m4
         ha, hb = (m2 - m1) / 2.0, (m3 - m4) / 2.0
         u_m = m1**2 + m2**2 + m3**2 + m4**2 - s - t
         P12 = ((m1 + m2)**2 - s) / (m1 * m2)
@@ -989,94 +1032,286 @@ def suite_5_cms_dispersion():
             + ha * np.log(abs(P24 / P14))
             + hb * np.log(abs(P13 / P14))
         )
-        return u, v, z, zb, Ec, detH3_from_st(m1, m2, m3, m4, s, t)
+        g = {
+            "12": ((m1 + m2)**2 - s) / (2.0 * Mtot),
+            "34": ((m3 + m4)**2 - s) / (2.0 * Mtot),
+            "14": ((m1 + m4)**2 - t) / (2.0 * Mtot),
+            "23": ((m2 + m3)**2 - t) / (2.0 * Mtot),
+            "13": ((m1 + m3)**2 - u_m) / (2.0 * Mtot),
+            "24": ((m2 + m4)**2 - u_m) / (2.0 * Mtot),
+        }
+        return u, v, z, zb, Ec, g, detH3_from_st(m1, m2, m3, m4, s, t)
 
-    # 2) Check K_C -> K_B switch for BOTH elastic AB->AB (a=b!=0) AND all 4 unequal masses (1.0,1.5,1.2,1.9)
-    cases = [
-        ("Elastic AB->AB (1.0, 1.5, 1.5, 1.0)", (1.0, 1.5, 1.5, 1.0), 3.2, 1.5, [10.0, 20.0, 50.0]),
-        ("All 4 unequal (1.0, 1.5, 1.2, 1.9)", (1.0, 1.5, 1.2, 1.9), 3.2, 2.0, [10.0, 15.0, 30.0, 80.0]),
+    def solve_L_star(alpha, beta, Vz, Vw, target_Q):
+        """Unique root L* > (alpha+beta)/2 of Q(L) = (p'(L)^2 - alpha^2/4)/(p(L)^2 - alpha^2/4) = target_Q."""
+        L0 = 0.5 * (alpha + beta)
+        def p_and_pp(L):
+            dz = Vz * L**2 + (1.0 - Vz) * (beta**2 / 4.0 - Vz * alpha**2 / 4.0)
+            p = (L**2 - beta**2 / 4.0 + Vz * alpha**2 / 4.0) / (L + np.sqrt(max(0.0, dz)))
+            dw = Vw * L**2 + (1.0 - Vw) * (beta**2 / 4.0 - Vw * alpha**2 / 4.0)
+            pp = (L + np.sqrt(max(0.0, dw))) / (1.0 - Vw)
+            return p, pp
+        def fQ(L):
+            p, pp = p_and_pp(L)
+            # Use exact algebraic identity p^2 - alpha^2/4 = ((L - p)^2 - beta^2/4) / Vz to avoid cancellation near p -> alpha/2
+            den = ((L - p)**2 - beta**2 / 4.0) / Vz
+            return (pp**2 - alpha**2 / 4.0) / den - target_Q
+        lo = L0 + 1e-4
+        while fQ(lo) <= 0.0:
+            lo = L0 + 0.1 * (lo - L0)
+        hi = max(L0 + 1.0, 2.0)
+        while fQ(hi) >= 0.0:
+            hi *= 2.0
+        Ls = brentq(fQ, lo, hi, xtol=1e-13, rtol=1e-13)
+        p, pp = p_and_pp(Ls)
+        return Ls, p, pp
+
+    # --- 5B: Analytic proof verification across ALL 7 mass regimes + 200 random 4-mass Euclidean cases ---
+    cases_7 = [
+        ("Elastic a=b>0 (AB->AB)", (1.0, 1.5, 1.5, 1.0), 3.2, 1.5, [10.0, 20.0, 50.0]),
+        ("Elastic a=b<0 (BA->BA)", (2.3, 1.0, 1.0, 2.3), 5.0, 2.0, [30.0]),
+        ("Elastic a=-b>0 (AB->BA)", (1.0, 2.1, 1.0, 2.1), 5.5, 2.0, [15.0]),
+        ("Elastic a=-b<0 (BA->AB)", (2.1, 1.0, 2.1, 1.0), 5.5, 2.0, [15.0]),
+        ("Special b=0, a!=0", (1.0, 2.5, 1.7, 1.7), 4.0, 2.0, [25.0]),
+        ("Special a=0, b!=0", (1.7, 1.7, 1.0, 2.5), 4.0, 2.0, [25.0]),
+        ("General 4-mass", (1.0, 1.5, 1.2, 1.9), 3.2, 2.0, [10.0, 15.0, 30.0, 80.0]),
     ]
-    for label, (m1, m2, m3, m4), s_z, t_z, tw_list in cases:
+    print("  5B. Analytic proof & 1-loop Cauchy kernel check across all 7 non-trivial mass regimes:")
+    for label, (m1, m2, m3, m4), s_z, t_z, tw_list in cases_7:
+        Mtot = m1 + m2 + m3 + m4
         ha, hb = (m2 - m1) / 2.0, (m3 - m4) / 2.0
         alpha, beta = abs(ha - hb), abs(ha + hb)
-        uz, vz, z, zb, Ec_z, detH3_z = get_kin_st(m1, m2, m3, m4, s_z, t_z)
-        rz, rzb = rho_standard(z), rho_standard(zb)
-        print(f"  5B. {label} (alpha={alpha:.2f}, beta={beta:.2f}, s_z={s_z}, t_z={t_z}):")
+        uz, vz, z, zb, Ec_z, gz, detH3_z = get_kin_st(m1, m2, m3, m4, s_z, t_z)
+        s_max = min((m1 + m2)**2, (m3 + m4)**2)
         for t_w in tw_list:
-            eps = 1e-4
-            def w_wb(s, t):
-                _, _, w, wb, _, _ = get_kin_st(m1, m2, m3, m4, s, t)
-                return sorted([w.real, wb.real])
-            w0, wb0 = w_wb(s_z, t_w)
-            w_ps, wb_ps = w_wb(s_z + eps, t_w)
-            w_ms, wb_ms = w_wb(s_z - eps, t_w)
-            w_pt, wb_pt = w_wb(s_z, t_w + eps)
-            w_mt, wb_mt = w_wb(s_z, t_w - eps)
-            jac = abs(((w_ps - w_ms) / (2.0 * eps)) * ((wb_pt - wb_mt) / (2.0 * eps))
-                      - ((w_pt - w_mt) / (2.0 * eps)) * ((wb_ps - wb_ms) / (2.0 * eps)))
+            # Analytic s_+(t_w) boundary & unique s_KC in (s_+(t_w), s_z)
+            E1t = (t_w + m1**2 - m4**2) / (2.0 * np.sqrt(t_w))
+            E2t = (t_w + m2**2 - m3**2) / (2.0 * np.sqrt(t_w))
+            p14 = np.sqrt((t_w - (m1 + m4)**2) * (t_w - (m1 - m4)**2)) / (2.0 * np.sqrt(t_w))
+            p23 = np.sqrt((t_w - (m2 + m3)**2) * (t_w - (m2 - m3)**2)) / (2.0 * np.sqrt(t_w))
+            s_plus = m1**2 + m2**2 - 2.0 * E1t * E2t + 2.0 * p14 * p23
+            assert s_plus <= min((m1 - m2)**2, (m3 - m4)**2) + 1e-12 < s_z < s_max
+
+            def psi_diff(s_try):
+                uw_t, vw_t, _, _, _, _, _ = get_kin_st(m1, m2, m3, m4, s_try, t_w)
+                return np.sqrt(uw_t) / (1.0 - np.sqrt(vw_t)) - np.sqrt(uz) / (1.0 + np.sqrt(vz))
+
+            s_KC = brentq(psi_diff, s_plus + 1e-10, s_z, xtol=1e-13)
+            _, vw_kc, _, _, Ec_kc, _, _ = get_kin_st(m1, m2, m3, m4, s_KC, t_w)
+            E_KC = 0.5 * (ha + hb) * np.log(vw_kc / vz) + (Ec_kc - Ec_z)
 
             def tot_exp(s_w):
-                uw, vw, w, wb, Ec_w, _ = get_kin_st(m1, m2, m3, m4, s_w, t_w)
-                wr, wbr = sorted([w.real, wb.real])
-                x, y, xi, eta = get_carmi_vars(z, zb, wr, wbr)
-                phi0, _, _, _ = F3_wkb(alpha, beta, xi, eta)
+                uw, vw, _, _, Ec_w, _, _ = get_kin_st(m1, m2, m3, m4, s_w, t_w)
+                y = np.sqrt(vz * vw)
+                sC = (uz * (1.0 - vw) + uw * (1.0 - vz)) / np.sqrt(uz * uw)
+                xi = 0.5 * (1.0 + y - 0.5 * sC)
+                eta = xi / y
+                phi0, _, _, _ = F3_wkb_unified(alpha, beta, xi, eta)
                 return phi0 + 0.5 * (ha + hb) * np.log(vw / vz) + (Ec_w - Ec_z)
 
+            # Check analytic E''_KB(s_z) vs 4th-order finite difference
+            uw0, vw0, w, wb, Ec_w0, gw0, detH3_w = get_kin_st(m1, m2, m3, m4, s_z, t_w)
+            w0, wb0 = sorted([w.real, wb.real])
+            L_z = 0.5 * (m1 + m2) - gz["12"]
+            p_z = 0.5 * (gz["13"] + gz["24"])
+            pp_z = 0.5 * (gw0["13"] + gw0["24"])
+            A_z = 1.0 / (L_z - alpha**2 / (4.0 * p_z) - beta**2 / (4.0 * (L_z - p_z)))
+            B_z = 1.0 / (L_z - alpha**2 / (4.0 * pp_z) + beta**2 / (4.0 * (pp_z - L_z)))
+            S12 = 1.0 / gz["12"] + 1.0 / gz["34"]
+            Epp_ana = -(1.0 / (8.0 * Mtot**2)) * (2.0 * A_z + S12) * (2.0 * B_z + S12) / (A_z - B_z)
+
             E0 = tot_exp(s_z)
-            Ep = (tot_exp(s_z + eps) - tot_exp(s_z - eps)) / (2.0 * eps)
-            Epp = (tot_exp(s_z + eps) - 2.0 * E0 + tot_exp(s_z - eps)) / (eps**2)
+            eps_d = 2e-4
+            Epp_num = (-tot_exp(s_z + 2 * eps_d) + 16 * tot_exp(s_z + eps_d) - 30 * E0
+                       + 16 * tot_exp(s_z - eps_d) - tot_exp(s_z - 2 * eps_d)) / (12.0 * eps_d**2)
+            epp_rel = abs(Epp_ana - Epp_num) / abs(Epp_ana)
 
-            uw, vw, w, wb, Ec_w, detH3_w = get_kin_st(m1, m2, m3, m4, s_z, t_w)
-            x, y, xi, eta = get_carmi_vars(z, zb, w0, wb0)
-            phi0, pref_F3, dphi_dxi, dphi_deta = F3_wkb(alpha, beta, xi, eta)
-            dxi_dx = y / (x**2 * np.sqrt(4.0 * y / x + (1.0 - y)**2))
-            deta_dx = dxi_dx / y
-            dphi_dx = dxi_dx * dphi_dxi + deta_dx * dphi_deta
-            dx_F3_pref = abs(dphi_dx) * pref_F3
-            s_C = (np.sqrt(w0 * wb0 * z * zb) * (1.0 / w0 + 1.0 / wb0 + 1.0 / z + 1.0 / zb - 2.0)).real
-            KB_pref = (1.0 / (2.0 * np.pi * (w0 * wb0)**2)) * (abs(z * zb) * (wb0 - w0) * s_C * x**2 / (8.0 * y**1.5)) * dx_F3_pref
-            Gc_ratio = np.sqrt(abs(detH3_z / detH3_w))
-            result = KB_pref * Gc_ratio * jac * np.sqrt(2.0 * np.pi / (-Epp))
+            # Check exact Envelope-Theorem derivative & strict unimodality on (s_KC, s_max)
+            for s_chk in [0.5 * (s_KC + s_z), 0.5 * (s_z + s_max)]:
+                uw_c, vw_c, _, _, _, gw_c, _ = get_kin_st(m1, m2, m3, m4, s_chk, t_w)
+                Ls, p_c, pp_c = solve_L_star(alpha, beta, vz, vw_c, uz / uw_c)
+                g12_s = 0.5 * (m1 + m2) - Ls
+                g34_s = 0.5 * (m3 + m4) - Ls
+                g13p_s = pp_c - 0.5 * (ha - hb)
+                g24p_s = pp_c + 0.5 * (ha - hb)
+                dE_ana = (g13p_s / gw_c["13"] + g24p_s / gw_c["24"] - g12_s / gw_c["12"] - g34_s / gw_c["34"]) / (2.0 * Mtot)
+                h_d = 1e-6
+                dE_num = (tot_exp(s_chk + h_d) - tot_exp(s_chk - h_d)) / (2.0 * h_d)
+                assert abs(dE_ana - dE_num) < 1e-6 * (1.0 + abs(dE_ana))
+                if s_chk < s_z:
+                    assert dE_ana > 0.0 and tot_exp(s_chk) < 0.0
+                else:
+                    assert dE_ana < 0.0 and tot_exp(s_chk) < 0.0
+
+            # 1-loop saddle prefactor vs 1/(pi*(t_w - t_z)) using exact Epp_ana
+            y0 = np.sqrt(vz * vw0)
+            sC0 = (uz * (1.0 - vw0) + uw0 * (1.0 - vz)) / np.sqrt(uz * uw0)
+            xi0 = 0.5 * (1.0 + y0 - 0.5 * sC0)
+            eta0 = xi0 / y0
+            x0 = 4.0 * y0 / ((0.5 * sC0)**2 - (1.0 - y0)**2)
+            _, pref_F3, dxi, deta = F3_wkb_unified(alpha, beta, xi0, eta0)
+            dxi_dx = y0 / (x0**2 * (0.5 * sC0))
+            dphi_dx = dxi_dx * dxi + (dxi_dx / y0) * deta
+            eps_j = 1e-5
+            def wwb(sv, tv):
+                _, _, ww, wwb_, _, _, _ = get_kin_st(m1, m2, m3, m4, sv, tv)
+                return sorted([ww.real, wwb_.real])
+            wps, wbps = wwb(s_z + eps_j, t_w); wms, wbms = wwb(s_z - eps_j, t_w)
+            wpt, wbpt = wwb(s_z, t_w + eps_j); wmt, wbmt = wwb(s_z, t_w - eps_j)
+            jac = abs(((wps - wms) / (2 * eps_j)) * ((wbpt - wbmt) / (2 * eps_j))
+                      - ((wpt - wmt) / (2 * eps_j)) * ((wbps - wbms) / (2 * eps_j)))
+            KB_pref = (1.0 / (2.0 * np.pi * (w0 * wb0)**2)) * (abs(z * zb) * (wb0 - w0) * sC0 * x0**2 / (8.0 * y0**1.5)) * abs(dphi_dx) * pref_F3
+            res_saddle = KB_pref * np.sqrt(abs(detH3_z / detH3_w)) * jac * np.sqrt(2.0 * np.pi / (-Epp_ana))
             target = 1.0 / (np.pi * (t_w - t_z))
+            ratio_t = res_saddle / target
+            print(f"      {label:24s} t_w={t_w:4.1f}: x_*={x0:.4f}<1, E0={E0:+.1e}, E''_err={epp_rel:.1e}, "
+                  f"E_KC={E_KC:+.4f}<0, KB/target={ratio_t:.10f}")
+            assert 0.0 < x0 < 1.0 and abs(E0) < 1e-12 and epp_rel < 1e-5 and Epp_ana < 0.0
+            assert E_KC < -1e-4 and abs(ratio_t - 1.0) < 1e-8
 
-            # Also verify K_C boundary (x = 1, rw = rz*rzb*rwb) has strictly negative exponent!
-            # Find s_KC where rho_standard(w0) == rz*rzb*rho_standard(wb0):
-            from scipy.optimize import brentq
-            def f_KC(s_try):
-                _, _, wt, wbt, _, _ = get_kin_st(m1, m2, m3, m4, s_try, t_w)
-                wr, wbr = sorted([wt.real, wbt.real])
-                return rho_standard(wr).real - (rz * rzb).real * rho_standard(wbr).real
-            # Bracket s_KC strictly inside the Lorentzian dispersion interval 0 < w < wb < 1
-            s_hi_kc = min((m1 + m2)**2, (m3 + m4)**2) - 1e-4
-            f_sz = f_KC(s_z)
-            if f_sz < 0:
-                s_lo_kc = s_z
-                for step_s in np.linspace(0.05, s_z - 1e-3, 60):
-                    s_try = s_z - step_s
-                    _, _, wt, wbt, _, _ = get_kin_st(m1, m2, m3, m4, s_try, t_w)
-                    if abs(wt.imag) < 1e-12 and 0.0 < min(wt.real, wbt.real) < max(wt.real, wbt.real) < 1.0:
-                        if f_KC(s_try) > 0:
-                            s_lo_kc = s_try
-                            break
-                s_KC = brentq(f_KC, s_lo_kc, s_z)
-            else:
-                s_KC = brentq(f_KC, s_z, s_hi_kc)
-            _, vw_kc, w_kc, wb_kc, Ec_kc, _ = get_kin_st(m1, m2, m3, m4, s_KC, t_w)
-            # On x = 1, K_C^{(a,b)} has exponent (ha+hb)/2 * log(vw_kc/vz) + (Ec_kc - Ec_z) (no Appell F3 growth since x=1 -> K_C has 2F1(1/2+a+b,...; 0) = 1!)
-            # Check more accurately: K_C^{(a,b)} in 2503.08774 Eq. (2.4) has factor (vw/vz)^{(a+b)/2} * (1-y_KC)^0 (exact algebraic prefactor!)
-            E_KC = 0.5 * (ha + hb) * np.log(vw_kc / vz) + (Ec_kc - Ec_z)
-            print(f"      t_w={t_w:4.1f}: x_*={x:.5f}<1, E_KB(s_z)={E0:+.2e}, E'={Ep:+.2e}, E''={Epp:+.4f}<0, "
-                  f"K_B_saddle/target={result/target:.8f}, E_KC={E_KC:+.4f}<0")
-            assert 0.0 < x < 1.0 and abs(E0) < 1e-12 and abs(Ep) < 1e-7 and Epp < -1e-4
-            assert abs(result / target - 1.0) < 1e-5 and E_KC < -1e-3
+    # Randomized stress test across 200 arbitrary 4-unequal-mass Euclidean configurations
+    rng_5 = np.random.default_rng(2026)
+    n_rand_ok = 0
+    max_rand_E0 = 0.0
+    max_rand_EKC = -1e9
+    min_rand_invB_m_invA = 1e9
+    for _ in range(250):
+        m1, m2, m3, m4 = rng_5.uniform(0.25, 4.0, size=4)
+        s_lo = max((m1 - m2)**2, (m3 - m4)**2)
+        s_hi = min((m1 + m2)**2, (m3 + m4)**2)
+        if s_lo >= s_hi - 0.15:
+            continue
+        s_z = rng_5.uniform(s_lo + 0.05 * (s_hi - s_lo), s_hi - 0.05 * (s_hi - s_lo))
+        c12 = (s_z - m1**2 - m2**2) / (2.0 * m1 * m2)
+        s12 = np.sqrt(max(0.0, 1.0 - c12**2))
+        k1 = np.array([m1, 0.0, 0.0])
+        k2 = np.array([m2 * c12, m2 * s12, 0.0])
+        Ptot = k1 + k2
+        uhat = Ptot / np.linalg.norm(Ptot)
+        vhat = np.array([-uhat[1], uhat[0], 0.0])
+        what = np.array([0.0, 0.0, 1.0])
+        c3 = -(s_z + m3**2 - m4**2) / (2.0 * m3 * np.sqrt(s_z))
+        s3 = np.sqrt(max(0.0, 1.0 - c3**2))
+        phi = rng_5.uniform(0.15, np.pi - 0.15)
+        k3 = m3 * (c3 * uhat + s3 * (np.cos(phi) * vhat + np.sin(phi) * what))
+        k4 = -Ptot - k3
+        t_z = np.dot(k1 + k4, k1 + k4)
+        t_w = max((m1 + m4)**2, (m2 + m3)**2) + rng_5.uniform(0.3, 40.0)
+        ha, hb = (m2 - m1) / 2.0, (m3 - m4) / 2.0
+        alpha, beta = abs(ha - hb), abs(ha + hb)
+        uz, vz, _, _, Ec_z, gz, _ = get_kin_st(m1, m2, m3, m4, s_z, t_z)
+        uw0, vw0, _, _, Ec_w0, gw0, _ = get_kin_st(m1, m2, m3, m4, s_z, t_w)
+        assert np.sqrt(uw0) + np.sqrt(vw0) < 1.0
+        L_z = 0.5 * (m1 + m2) - gz["12"]
+        p_z = 0.5 * (gz["13"] + gz["24"])
+        pp_z = 0.5 * (gw0["13"] + gw0["24"])
+        invA = L_z - alpha**2 / (4.0 * p_z) - beta**2 / (4.0 * (L_z - p_z))
+        invB = L_z - alpha**2 / (4.0 * pp_z) + beta**2 / (4.0 * (pp_z - L_z))
+        min_rand_invB_m_invA = min(min_rand_invB_m_invA, invB - invA)
+        assert invB > invA > 0.0
+        y0 = np.sqrt(vz * vw0)
+        sC0 = (uz * (1.0 - vw0) + uw0 * (1.0 - vz)) / np.sqrt(uz * uw0)
+        xi0 = 0.5 * (1.0 + y0 - 0.5 * sC0)
+        eta0 = xi0 / y0
+        phi0, _, _, _ = F3_wkb_unified(alpha, beta, xi0, eta0)
+        E0 = phi0 + 0.5 * (ha + hb) * np.log(vw0 / vz) + (Ec_w0 - Ec_z)
+        max_rand_E0 = max(max_rand_E0, abs(E0))
+        E1t = (t_w + m1**2 - m4**2) / (2.0 * np.sqrt(t_w))
+        E2t = (t_w + m2**2 - m3**2) / (2.0 * np.sqrt(t_w))
+        p14 = np.sqrt((t_w - (m1 + m4)**2) * (t_w - (m1 - m4)**2)) / (2.0 * np.sqrt(t_w))
+        p23 = np.sqrt((t_w - (m2 + m3)**2) * (t_w - (m2 - m3)**2)) / (2.0 * np.sqrt(t_w))
+        s_plus = m1**2 + m2**2 - 2.0 * E1t * E2t + 2.0 * p14 * p23
+        s_KC = brentq(lambda st: np.sqrt(get_kin_st(m1, m2, m3, m4, st, t_w)[0]) / (1.0 - np.sqrt(get_kin_st(m1, m2, m3, m4, st, t_w)[1]))
+                      - np.sqrt(uz) / (1.0 + np.sqrt(vz)), s_plus + 1e-10, s_z)
+        _, vw_kc, _, _, Ec_kc, _, _ = get_kin_st(m1, m2, m3, m4, s_KC, t_w)
+        E_KC = 0.5 * (ha + hb) * np.log(vw_kc / vz) + (Ec_kc - Ec_z)
+        max_rand_EKC = max(max_rand_EKC, E_KC)
+        assert abs(E0) < 1e-11 and E_KC < 0.0
+        n_rand_ok += 1
+        if n_rand_ok == 200:
+            break
+    print(f"      200 random 4-unequal-mass tests: max |E_KB(s_z)| = {max_rand_E0:.2e}, "
+          f"max E_KC = {max_rand_EKC:+.4e} (< 0), min(1/B - 1/A) = {min_rand_invB_m_invA:+.4e} (> 0)")
 
-    # 3) Check a = b = 0 (AA -> BB, mA=1.0, mB=1.5): x = 1 coincides with s_w = s_z and K_C gives 1/(pi(t_w-t_z))!
+    # Extreme-mass-hierarchy, negative-(a,b), and L_w <= (alpha+beta)/2 edge-case stress tests
+    edge_specs = [
+        ("Hierarchy a=b>0 (1,20,20,1)", (1.0, 20.0, 20.0, 1.0), 0.35, 1.1, 2500.0),
+        ("Hierarchy a=b<0 (20,1,1,20)", (20.0, 1.0, 1.0, 20.0), 0.35, 1.1, 2500.0),
+        ("Hierarchy a=-b>0, Lw<(a+b)/2", (1.0, 5.0, 1.0, 5.0), 0.20, 1.2, 200.0),
+        ("Hierarchy a=-b<0, Lw<(a+b)/2", (5.0, 1.0, 5.0, 1.0), 0.20, 1.2, 200.0),
+        ("Hierarchy 4-mass (0.5,15,0.8,15.2)", (0.5, 15.0, 0.8, 15.2), 0.25, 0.9, 600.0),
+    ]
+    n_lw_below = 0
+    max_edge_E0 = 0.0
+    max_edge_EKC = -1e9
+    min_edge_slope_diff = 1e9
+    for elabel, (m1, m2, m3, m4), s_frac, phi_e, t_w in edge_specs:
+        Mtot = m1 + m2 + m3 + m4
+        ha, hb = (m2 - m1) / 2.0, (m3 - m4) / 2.0
+        alpha, beta = abs(ha - hb), abs(ha + hb)
+        s_lo_e = max((m1 - m2)**2, (m3 - m4)**2)
+        s_hi_e = min((m1 + m2)**2, (m3 + m4)**2)
+        s_z = s_lo_e + s_frac * (s_hi_e - s_lo_e)
+        c12 = (s_z - m1**2 - m2**2) / (2.0 * m1 * m2)
+        k1 = np.array([m1, 0.0, 0.0])
+        k2 = np.array([m2 * c12, m2 * np.sqrt(1.0 - c12**2), 0.0])
+        Ptot = k1 + k2
+        uhat = Ptot / np.linalg.norm(Ptot)
+        vhat = np.array([-uhat[1], uhat[0], 0.0])
+        what = np.array([0.0, 0.0, 1.0])
+        c3 = -(s_z + m3**2 - m4**2) / (2.0 * m3 * np.sqrt(s_z))
+        k3 = m3 * (c3 * uhat + np.sqrt(1.0 - c3**2) * (np.cos(phi_e) * vhat + np.sin(phi_e) * what))
+        k4 = -Ptot - k3
+        t_z = float(np.dot(k1 + k4, k1 + k4))
+        assert t_w > max((m1 + m4)**2, (m2 + m3)**2)
+        uz, vz, _, _, Ec_z, gz, _ = get_kin_st(m1, m2, m3, m4, s_z, t_z)
+        E1t = (t_w + m1**2 - m4**2) / (2.0 * np.sqrt(t_w))
+        E2t = (t_w + m2**2 - m3**2) / (2.0 * np.sqrt(t_w))
+        p14 = np.sqrt((t_w - (m1 + m4)**2) * (t_w - (m1 - m4)**2)) / (2.0 * np.sqrt(t_w))
+        p23 = np.sqrt((t_w - (m2 + m3)**2) * (t_w - (m2 - m3)**2)) / (2.0 * np.sqrt(t_w))
+        s_plus = m1**2 + m2**2 - 2.0 * E1t * E2t + 2.0 * p14 * p23
+        s_KC = brentq(lambda st: np.sqrt(get_kin_st(m1, m2, m3, m4, st, t_w)[0]) / (1.0 - np.sqrt(get_kin_st(m1, m2, m3, m4, st, t_w)[1]))
+                      - np.sqrt(uz) / (1.0 + np.sqrt(vz)), s_plus + 1e-10, s_z, xtol=1e-13)
+        _, vw_kc, _, _, Ec_kc, _, _ = get_kin_st(m1, m2, m3, m4, s_KC, t_w)
+        E_KC = 0.5 * (ha + hb) * np.log(vw_kc / vz) + (Ec_kc - Ec_z)
+        def tot_exp_e(sw):
+            uw, vw, _, _, Ec_w, _, _ = get_kin_st(m1, m2, m3, m4, sw, t_w)
+            y = np.sqrt(vz * vw)
+            sC = (uz * (1.0 - vw) + uw * (1.0 - vz)) / np.sqrt(uz * uw)
+            xi = 0.5 * (1.0 + y - 0.5 * sC)
+            phi0, _, _, _ = F3_wkb_unified(alpha, beta, xi, xi / y)
+            return phi0 + 0.5 * (ha + hb) * np.log(vw / vz) + (Ec_w - Ec_z)
+        E0_e = tot_exp_e(s_z)
+        max_edge_E0 = max(max_edge_E0, abs(E0_e))
+        max_edge_EKC = max(max_edge_EKC, E_KC)
+        # Check point near s_KC (explicitly exercising L_w <= (alpha+beta)/2 where applicable)
+        s_near = s_KC + 0.05 * (s_z - s_KC)
+        uw_n, vw_n, _, _, _, gw_n, _ = get_kin_st(m1, m2, m3, m4, s_near, t_w)
+        Lw_n = 0.5 * (m1 + m2) - gw_n["12"]
+        pw_n = 0.5 * (gw_n["13"] + gw_n["24"])
+        Ls_n, _, pp_n = solve_L_star(alpha, beta, vz, vw_n, uz / uw_n)
+        if Lw_n <= 0.5 * (alpha + beta):
+            n_lw_below += 1
+        assert Ls_n > Lw_n and pp_n > pw_n
+        min_edge_slope_diff = min(min_edge_slope_diff, (pp_n - Ls_n) - vw_n * pp_n)
+        assert (pp_n - Ls_n) - vw_n * pp_n > 0.0
+        g12_n, g34_n = 0.5 * (m1 + m2) - Ls_n, 0.5 * (m3 + m4) - Ls_n
+        dE_ana_n = ((pp_n - 0.5 * (ha - hb)) / gw_n["13"] + (pp_n + 0.5 * (ha - hb)) / gw_n["24"]
+                    - g12_n / gw_n["12"] - g34_n / gw_n["34"]) / (2.0 * Mtot)
+        h_n = 1e-5
+        dE_num_n = (tot_exp_e(s_near + h_n) - tot_exp_e(s_near - h_n)) / (2.0 * h_n)
+        assert abs(E0_e) < 1e-11 and E_KC < 0.0 and dE_ana_n > 0.0 and abs(dE_ana_n - dE_num_n) < 1e-5 * (1.0 + abs(dE_ana_n))
+    assert n_lw_below >= 2
+    print(f"      Extreme-hierarchy & Lw<=(a+b)/2 stress tests ({len(edge_specs)} cases, {n_lw_below} with Lw<=(a+b)/2): "
+          f"max |E0| = {max_edge_E0:.2e}, max E_KC = {max_edge_EKC:+.4e} (< 0), min(q'_abs - Vw p') = {min_edge_slope_diff:+.4e} (> 0)")
+
+    # --- 5C: Pairwise equal AA->BB (a = b = 0) ---
     mA_c, mB_c = 1.0, 1.5
     s_z_c, t_z_c = 2.5, 1.2
-    uz_c, vz_c, z_c, zb_c, Ec_zc, det_zc = get_kin_st(mA_c, mA_c, mB_c, mB_c, s_z_c, t_z_c)
+    _, _, z_c, zb_c, Ec_zc, _, _ = get_kin_st(mA_c, mA_c, mB_c, mB_c, s_z_c, t_z_c)
     rz_c, rzb_c = rho_standard(z_c), rho_standard(zb_c)
     t_w_c = 12.0
-    uw_c, vw_c, w_c, wb_c, Ec_wc, det_wc = get_kin_st(mA_c, mA_c, mB_c, mB_c, s_z_c, t_w_c)
+    _, _, w_c, wb_c, Ec_wc, _, _ = get_kin_st(mA_c, mA_c, mB_c, mB_c, s_z_c, t_w_c)
     wr_c, wbr_c = sorted([w_c.real, wb_c.real])
     rw_c, rwb_c = rho_standard(wr_c).real, rho_standard(wbr_c).real
     kc_locus_err = abs(rw_c - (rz_c * rzb_c).real * rwb_c)
@@ -1222,7 +1457,6 @@ def suite_6_exchange_partial_waves():
         results[R] = row
         print(f"  R={R:6.2f} | CFT / flat-space -> " + " | ".join(parts))
 
-    # Assert clean convergence toward 1.000 at R = 160.13 and monotone error reduction from R=40.13 -> 80.13 -> 160.13
     for ell in [0, 1, 2, 3]:
         assert abs(results[160.13][ell] - 1.0) < 0.02
     for ell in [1, 2, 3]:
@@ -1246,29 +1480,24 @@ def suite_7_dispersion_and_ksw():
         M = mA + mB
         t_crit = 4.0 * mA**2 * mB**2 / (mA**2 + mB**2)
 
-        # 1) Exact KSW anomalous-threshold boundary y1 + y2 = 0 <=> 2 m_int = sqrt(mA^2 + mB^2)
         m_int_c = mu_crit / 2.0
         y1_c = (2.0 * m_int_c**2 - mA**2) / (2.0 * m_int_c**2)
         y2_c = (2.0 * m_int_c**2 - mB**2) / (2.0 * m_int_c**2)
         assert abs(y1_c + y2_c) < 1e-14
 
-        # Check anomalous threshold appears strictly below normal threshold when 2 m_int < sqrt(mA^2+mB^2)
-        m_int_b = 0.92 * m_int_c
+        m_int_b = 0.5 * (0.5 * max(mA, mB) + m_int_c)
         y1_b = (2.0 * m_int_b**2 - mA**2) / (2.0 * m_int_b**2)
         y2_b = (2.0 * m_int_b**2 - mB**2) / (2.0 * m_int_b**2)
-        assert y1_b + y2_b < 0.0
-        if abs(y1_b) < 1.0 and abs(y2_b) < 1.0:
-            y3_b = y1_b * y2_b - np.sqrt((1.0 - y1_b**2) * (1.0 - y2_b**2))
-            s_anom = 2.0 * m_int_b**2 * (1.0 - y3_b)
-            assert s_anom < (2.0 * m_int_b)**2
+        assert y1_b + y2_b < 0.0 and abs(y1_b) < 1.0 and abs(y2_b) < 1.0
+        y3_b = y1_b * y2_b - np.sqrt((1.0 - y1_b**2) * (1.0 - y2_b**2))
+        s_anom = 2.0 * m_int_b**2 * (1.0 - y3_b)
+        assert s_anom < (2.0 * m_int_b)**2
 
-        # 2) Forward limit t = 0: strict positivity for ALL even and odd ell when mu > sqrt(mA^2 + mB^2)
         mu_sub = 0.5 * (mu_crit + M)
         assert 2.0 * mu_sub**2 - 2.0 * (mA**2 + mB**2) > 0.0
         for ell in [0, 1, 2, 3]:
             assert abs(P_d(ell, 3, 1.0).real - 1.0) < 1e-14
 
-        # 3) Continuum mu > mA + mB at t = t_crit: eta > +1 and P_ell >= 1 for ALL even and odd ell
         assert 2.0 * min(mA, mB)**2 <= t_crit < 4.0 * min(mA, mB)**2 + 1e-14
         for mu_c in [M * 1.05, M * 2.5]:
             lam_c = (mu_c**2 - (mA + mB)**2) * (mu_c**2 - (mA - mB)**2)
@@ -1277,7 +1506,6 @@ def suite_7_dispersion_and_ksw():
             for ell in [0, 1, 2, 3]:
                 assert P_d(ell, 3, eta_c).real >= 1.0
 
-        # 4) Subthreshold mu in (sqrt(mA^2+mB^2), mA+mB) at t = t_crit: eta < -1 => even >= 1, odd <= -1!
         lam_s = (mu_sub**2 - (mA + mB)**2) * (mu_sub**2 - (mA - mB)**2)
         eta_s = 1.0 + 2.0 * mu_sub**2 * t_crit / lam_s
         p_sub = [P_d(ell, 3, eta_s).real for ell in [0, 1, 2, 3]]

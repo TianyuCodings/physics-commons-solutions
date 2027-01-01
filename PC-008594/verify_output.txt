@@ -1,18 +1,19 @@
-====================================================================================
+============================================================================================
 PC-008594 VERIFICATION: MASSIVE BLACK HOLE OCCUPATION IN NEARBY dIrr & BCD GALAXIES
-====================================================================================
+============================================================================================
 
 [1] EMPIRICAL FIELD-ANNULUS CSC 2.2 COMPLETENESS & KIM+07 CXB CALIBRATION
   Kim+07 ChaMP+CDFs CXB (2-10 keV): N(>1e-14) = 357.6 deg^-2
   Fields = 162, total annulus area = 0.8062 deg^2, observed sources = 517
   Bright limit (log f >= -13.0): Obs = 9, raw Kim+07 CXB = 8.95 (ratio = 1.006)
-    log f in [-16.0, -15.0): Obs =  41, Pred =  40.02
-    log f in [-15.0, -14.5): Obs = 100, Pred = 105.53
+  Direct MLE re-fit: a=-13.602, bt=-0.762, cth=0.0841, dyr=0.153, w=0.172, eta=0.886
+    log f in [-16.0, -15.0): Obs =  41, Pred =  40.01
+    log f in [-15.0, -14.5): Obs = 100, Pred = 105.52
     log f in [-14.5, -14.0): Obs = 198, Pred = 177.49
     log f in [-14.0, -13.5): Obs = 127, Pred = 148.45
     log f in [-13.5, -13.0): Obs =  40, Pred =  37.43
     log f in [-13.0, -12.0): Obs =   9, Pred =   7.62
-  TOTAL: Obs = 517, Pred = 516.53, 6-bin chi^2 = 6.21
+  TOTAL: Obs = 517, Pred = 516.51, 6-bin chi^2 = 6.21
 
 [2] EMPIRICAL (g-i)-sSFR, LEHMER+21 TABLE 3, AND ZOU+25 BOX-COX SELF-CHECKS
   (g-i) -> log(sSFR) fit (N=12 LV dwarfs): log(sSFR) = (-8.85) + (-1.62)*(g-i), rms = 0.33 dex
@@ -20,116 +21,153 @@ PC-008594 VERIFICATION: MASSIVE BLACK HOLE OCCUPATION IN NEARBY dIrr & BCD GALAX
   Zou+25 Box-Cox sARDF check (logM=8.0): integral = 0.999997, P(log lam >= 30) = 0.0558
 
 [3] SAMPLE CENSUS & MIMIC VALIDATION (2 <= D <= 50 Mpc, 1e7 <= M_* <= 3e8, theta_min <= 15')
-  Clean dIrr+BCD (T>=9.0, late): All=164, Unbiased=151, No-AGN-Cat=139, First-Serendip=106
+  Clean dIrr+BCD (T>=9.0, late): All=164, Unbiased=151, Abstract-Vetted=142, No-AGN-Cat=139, First-Serendip=106
 
   (3a) Solar-Z (Lehmer+19) vs Low-Z (Lehmer+21) vs Dwarf (Geda+24) Galaxy-Wide (<=R25) Test [Unbiased N=151]:
     logL>=38.5: Obs=19 | Solar-Z L19= 7.46 (p=0.0003) | Low-Z L21=15.09 (p=0.187) | Dwarf G24=12.94 (p=0.068)
     logL>=39.0: Obs=11 | Solar-Z L19= 3.40 (p=0.0008) | Low-Z L21=10.13 (p=0.433) | Dwarf G24= 7.81 (p=0.166)
     logL>=39.5: Obs= 5 | Solar-Z L19= 1.21 (p=0.0079) | Low-Z L21= 3.79 (p=0.330) | Dwarf G24= 4.09 (p=0.388)
 
-  (3b) Spatial Breakdown [Unbiased N=151, Low-Z L21 + LMXB + CXB]:
-    Nuclear <=1.5"    ALL  : Obs= 2, Pred= 0.51 (HMXB= 0.4, LMXB=0.1, CXB= 0.1), p=0.094
-    Nuclear <=1.5"    >=38.5: Obs= 1, Pred= 0.40 (HMXB= 0.4, LMXB=0.0, CXB= 0.0), p=0.332
-    Nuclear <=1.5"    >=39.0: Obs= 0, Pred= 0.31 (HMXB= 0.3, LMXB=0.0, CXB= 0.0), p=1.000
-    Nuclear <=1.5"    >=39.5: Obs= 0, Pred= 0.12 (HMXB= 0.1, LMXB=0.0, CXB= 0.0), p=1.000
-    Nuclear <=3.0"    ALL  : Obs= 6, Pred= 1.69 (HMXB= 1.3, LMXB=0.2, CXB= 0.2), p=0.008
-    Nuclear <=3.0"    >=38.5: Obs= 2, Pred= 1.31 (HMXB= 1.2, LMXB=0.0, CXB= 0.1), p=0.377
-    Nuclear <=3.0"    >=39.0: Obs= 1, Pred= 0.99 (HMXB= 0.9, LMXB=0.0, CXB= 0.0), p=0.628
-    Nuclear <=3.0"    >=39.5: Obs= 1, Pred= 0.39 (HMXB= 0.4, LMXB=0.0, CXB= 0.0), p=0.321
-    Off-nuc 3"-R25    ALL  : Obs=44, Pred=37.89 (HMXB=12.5, LMXB=2.5, CXB=22.9), p=0.180
-    Off-nuc 3"-R25    >=38.5: Obs=17, Pred=13.78 (HMXB= 9.5, LMXB=0.4, CXB= 3.9), p=0.225
-    Off-nuc 3"-R25    >=39.0: Obs=10, Pred= 9.14 (HMXB= 7.6, LMXB=0.1, CXB= 1.5), p=0.431
-    Off-nuc 3"-R25    >=39.5: Obs= 4, Pred= 3.40 (HMXB= 3.0, LMXB=0.0, CXB= 0.4), p=0.442
-    Galaxy-wide <=R25 ALL  : Obs=50, Pred=39.58 (HMXB=13.9, LMXB=2.6, CXB=23.1), p=0.061
-    Galaxy-wide <=R25 >=38.5: Obs=19, Pred=15.09 (HMXB=10.7, LMXB=0.4, CXB= 4.0), p=0.187
-    Galaxy-wide <=R25 >=39.0: Obs=11, Pred=10.13 (HMXB= 8.5, LMXB=0.1, CXB= 1.5), p=0.433
-    Galaxy-wide <=R25 >=39.5: Obs= 5, Pred= 3.79 (HMXB= 3.4, LMXB=0.0, CXB= 0.4), p=0.330
+  (3b) Spatial & Luminosity Breakdown [Unbiased N=151, Baseline Rd=max(R25/3, 2"), Low-Z L21 + LMXB + CXB]:
+    Nuclear <=1.5"    ALL   : Obs= 2, Pred= 0.51 (HMXB=0.41, LMXB=0.05, CXB=0.05), p=0.0939
+    Nuclear <=1.5"    >=38.5: Obs= 1, Pred= 0.40 (HMXB=0.37, LMXB=0.01, CXB=0.03), p=0.3323
+    Nuclear <=1.5"    >=39.0: Obs= 0, Pred= 0.31 (HMXB=0.29, LMXB=0.00, CXB=0.01), p=1.0000
+    Nuclear <=1.5"    >=39.5: Obs= 0, Pred= 0.12 (HMXB=0.12, LMXB=0.00, CXB=0.00), p=1.0000
+    Nuclear <=3.0"    ALL   : Obs= 6, Pred= 1.69 (HMXB=1.30, LMXB=0.17, CXB=0.22), p=0.0077
+    Nuclear <=3.0"    <38.5 : Obs= 4, Pred= 0.38 (HMXB=0.13, LMXB=0.13, CXB=0.11), p=0.0006
+    Nuclear <=3.0"    >=38.5: Obs= 2, Pred= 1.31 (HMXB=1.17, LMXB=0.04, CXB=0.10), p=0.3775
+    Nuclear <=3.0"    >=39.0: Obs= 1, Pred= 0.99 (HMXB=0.93, LMXB=0.01, CXB=0.05), p=0.6281
+    Nuclear <=3.0"    >=39.5: Obs= 1, Pred= 0.39 (HMXB=0.37, LMXB=0.00, CXB=0.01), p=0.3207
+    Off-nuc 3"-R25    ALL   : Obs=44, Pred=37.89 (HMXB=12.55, LMXB=2.46, CXB=22.88), p=0.1796
+    Off-nuc 3"-R25    >=38.5: Obs=17, Pred=13.78 (HMXB=9.54, LMXB=0.38, CXB=3.86), p=0.2252
+    Off-nuc 3"-R25    >=39.0: Obs=10, Pred= 9.14 (HMXB=7.55, LMXB=0.11, CXB=1.48), p=0.4307
+    Off-nuc 3"-R25    >=39.5: Obs= 4, Pred= 3.40 (HMXB=3.02, LMXB=0.03, CXB=0.35), p=0.4417
+    Galaxy-wide <=R25 ALL   : Obs=50, Pred=39.58 (HMXB=13.85, LMXB=2.63, CXB=23.09), p=0.0614
+    Galaxy-wide <=R25 >=38.5: Obs=19, Pred=15.09 (HMXB=10.71, LMXB=0.42, CXB=3.96), p=0.1870
+    Galaxy-wide <=R25 >=39.0: Obs=11, Pred=10.13 (HMXB=8.48, LMXB=0.12, CXB=1.52), p=0.4328
+    Galaxy-wide <=R25 >=39.5: Obs= 5, Pred= 3.79 (HMXB=3.39, LMXB=0.03, CXB=0.37), p=0.3296
+
+  (3c) Quantitative Test of Inner r <= 3.0" Excess & Radial Concentration [Reviewer #2]:
+    Object-by-object audit of all 6 compact CSC 2.2 sources within r <= 3.0" (Unbiased N=151):
+      PGC027864                2CXO J094401.8-003832 sep=0.03" logL=38.976 r0=0.31" sig= 3.37 hilim=0 prop=18700075 sf=10 g-i=-0.238
+      PGC028251                2CXO J094930.1+553445 sep=2.46" logL=38.435 r0=0.36" sig= 2.19 hilim=0 prop=16700335 sf=10 g-i=0.467
+      PGC074033                2CXO J015235.9-133440 sep=2.38" logL=37.652 r0=1.20" sig= 2.43 hilim=1 prop=07610802 sf= 4 g-i=0.719
+      PGC742643                2CXO J033203.0-282132 sep=1.01" logL=38.265 r0=4.76" sig= 2.32 hilim=0 prop=15900016 sf= 4 g-i=0.43
+      SDSSJ121326.02+543631.6  2CXO J121326.1+543634 sep=2.34" logL=40.255 r0=0.28" sig=17.77 hilim=0 prop=07620217 sf= 4 g-i=0.457
+      UGC06988                 2CXO J115952.0+553955 sep=2.92" logL=38.274 r0=0.41" sig= 6.40 hilim=0 prop=13800855 sf= 4 g-i=0.958
+    Full-disk MLE (N=151, 50 srcs):       alpha = 0.134 (R25/7.5), 2*dLL = 12.45 (p = 0.0004)
+    Off-nuclear ONLY (3"<r<=R25, 44 srcs): alpha = 0.110 (R25/9.1), 2*dLL = 10.96 (p = 0.0009)
+    Off-nuc Full Poisson (rate+pos, 44):  alpha = 0.139 (R25/7.2), 2*dLL = 8.45 (p = 0.0036)
+    No-AGN-Cat MLE (N=139, 42 srcs):      alpha = 0.144 (R25/7.0), 2*dLL = 6.83 (p = 0.0090)
+    PIT KS [Full-disk baseline Rd=max(R25/3, 2")  ]: N=50, med(u)=0.240, D=0.310, p=0.0001
+    PIT KS [Full-disk MLE Rd=max(0.134*R25, 0.5") ]: N=50, med(u)=0.407, D=0.191, p=0.0448
+    PIT KS [Off-nuc baseline Rd=max(R25/3, 2")    ]: N=44, med(u)=0.236, D=0.320, p=0.0002
+    PIT KS [Off-nuc MLE Rd=max(0.110*R25, 0.5")   ]: N=44, med(u)=0.381, D=0.238, p=0.0112
+    Inner r <= 3.0" predictions across radial models (N=151):
+      Baseline Rd=max(R25/3, 2")        : ALL=6 vs 1.69 (p=0.0077) | <38.5=4 vs 0.38 (p=0.0006) | >=38.5=2 vs 1.31 (p=0.3775)
+      Baseline Rd renorm to 0.92        : ALL=6 vs 1.91 (p=0.0136) | <38.5=4 vs 0.41 (p=0.0009) | >=38.5=2 vs 1.50 (p=0.4417)
+      Compact Rd=max(R25/6, 0.5")       : ALL=6 vs 3.93 (p=0.2039) | <38.5=4 vs 0.81 (p=0.0094) | >=38.5=2 vs 3.12 (p=0.8182)
+      Full-disk MLE (alpha=0.134)       : ALL=6 vs 4.97 (p=0.3789) | <38.5=4 vs 1.02 (p=0.0205) | >=38.5=2 vs 3.95 (p=0.9044)
+      Out-of-sample off-nuc MLE (0.110) : ALL=6 vs 6.06 (p=0.5639) | <38.5=4 vs 1.26 (p=0.0394) | >=38.5=2 vs 4.80 (p=0.9522)
+    Inner r <= 3.0" across stricter selection tiers (Baseline Rd=max(R25/3, 2")):
+      Abstract-Vetted (N=142)  : ALL=4 vs 1.26 (p=0.0394) | <38.5=3 vs 0.34 (p=0.0049) | >=38.5=1 vs 0.93 (p=0.6037)
+      No-AGN-Category (N=139)  : ALL=4 vs 1.24 (p=0.0375) | <38.5=3 vs 0.33 (p=0.0048) | >=38.5=1 vs 0.91 (p=0.5977)
+      First-Serendip (N=106)   : ALL=4 vs 0.74 (p=0.0068) | <38.5=3 vs 0.14 (p=0.0004) | >=38.5=1 vs 0.60 (p=0.4485)
 
 [4] MODEL-INDEPENDENT ACTIVE-MBH FRACTION BOUNDS (95% CL, Unbiased N=151)
-  Nuclear <=1.5"    logL>=38.5: N_eff= 67.5, Obs= 1, Bg= 0.40 -> med= 1.4%, 95% upper <  5.5%
-  Nuclear <=1.5"    logL>=39.0: N_eff=104.8, Obs= 0, Bg= 0.31 -> med= 0.6%, 95% upper <  2.7%
-  Nuclear <=1.5"    logL>=39.5: N_eff=129.3, Obs= 0, Bg= 0.12 -> med= 0.4%, 95% upper <  2.2%
-  Nuclear <=1.5"    logL>=40.0: N_eff=144.6, Obs= 0, Bg= 0.01 -> med= 0.4%, 95% upper <  1.9%
-  Nuclear <=3.0"    logL>=38.5: N_eff= 67.5, Obs= 2, Bg= 1.31 -> med= 1.5%, 95% upper <  5.9%
-  Nuclear <=3.0"    logL>=39.0: N_eff=104.8, Obs= 1, Bg= 0.99 -> med= 1.1%, 95% upper <  3.9%
-  Nuclear <=3.0"    logL>=39.5: N_eff=129.3, Obs= 1, Bg= 0.39 -> med= 1.1%, 95% upper <  3.4%
+  Nuclear <=1.5"    logL>=38.5: N_eff= 67.5, Obs= 1, Bg= 0.40 -> med= 1.5%, 95% upper <  5.6%
+  Nuclear <=1.5"    logL>=39.0: N_eff=104.8, Obs= 0, Bg= 0.31 -> med= 0.7%, 95% upper <  2.8%
+  Nuclear <=1.5"    logL>=39.5: N_eff=129.3, Obs= 0, Bg= 0.12 -> med= 0.5%, 95% upper <  2.3%
+  Nuclear <=1.5"    logL>=40.0: N_eff=144.6, Obs= 0, Bg= 0.01 -> med= 0.5%, 95% upper <  2.0%
+  Nuclear <=3.0"    logL>=38.5: N_eff= 67.5, Obs= 2, Bg= 1.31 -> med= 1.5%, 95% upper <  6.0%
+  Nuclear <=3.0"    logL>=39.0: N_eff=104.8, Obs= 1, Bg= 0.99 -> med= 1.2%, 95% upper <  4.0%
+  Nuclear <=3.0"    logL>=39.5: N_eff=129.3, Obs= 1, Bg= 0.39 -> med= 1.2%, 95% upper <  3.5%
   Nuclear <=3.0"    logL>=40.0: N_eff=144.6, Obs= 1, Bg= 0.02 -> med= 1.1%, 95% upper <  3.2%
-  Galaxy-wide <=R25 logL>=38.5: N_eff= 67.5, Obs=19, Bg=15.09 -> med= 2.8%, 95% upper <  9.9%
-  Galaxy-wide <=R25 logL>=39.0: N_eff=104.8, Obs=11, Bg=10.13 -> med= 1.6%, 95% upper <  5.8%
-  Galaxy-wide <=R25 logL>=39.5: N_eff=129.3, Obs= 5, Bg= 3.79 -> med= 1.3%, 95% upper <  4.4%
+  Galaxy-wide <=R25 logL>=38.5: N_eff= 67.5, Obs=19, Bg=15.09 -> med= 2.9%, 95% upper < 10.0%
+  Galaxy-wide <=R25 logL>=39.0: N_eff=104.8, Obs=11, Bg=10.13 -> med= 1.7%, 95% upper <  5.8%
+  Galaxy-wide <=R25 logL>=39.5: N_eff=129.3, Obs= 5, Bg= 3.79 -> med= 1.4%, 95% upper <  4.5%
   Galaxy-wide <=R25 logL>=40.0: N_eff=144.6, Obs= 1, Bg= 0.25 -> med= 1.0%, 95% upper <  3.1%
 
   Model-independent specific-accretion-rate active fractions f_act(log lam >= thr):
-    Nuclear <=1.5"    log(lam)>=30.0: N_eff= 25.7, Obs= 2, Bg= 0.46 -> med= 2.7%, 95% upper < 11.4%
-    Nuclear <=1.5"    log(lam)>=30.5: N_eff= 56.8, Obs= 2, Bg= 0.41 -> med= 1.7%, 95% upper <  6.6%
-    Nuclear <=1.5"    log(lam)>=31.0: N_eff= 91.3, Obs= 1, Bg= 0.34 -> med= 0.9%, 95% upper <  3.8%
-    Galaxy-wide <=R25 log(lam)>=30.0: N_eff= 25.7, Obs=25, Bg=19.63 -> med= 5.3%, 95% upper < 19.5%
-    Galaxy-wide <=R25 log(lam)>=30.5: N_eff= 56.8, Obs=18, Bg=15.08 -> med= 2.4%, 95% upper <  9.3%
-    Galaxy-wide <=R25 log(lam)>=31.0: N_eff= 91.3, Obs=12, Bg=10.36 -> med= 1.7%, 95% upper <  6.2%
+    Nuclear <=1.5"    log(lam)>=30.0: N_eff= 25.7, Obs= 2, Bg= 0.46 -> med= 2.8%, 95% upper < 11.5%
+    Nuclear <=1.5"    log(lam)>=30.5: N_eff= 56.8, Obs= 2, Bg= 0.41 -> med= 1.7%, 95% upper <  6.7%
+    Nuclear <=1.5"    log(lam)>=31.0: N_eff= 91.3, Obs= 1, Bg= 0.34 -> med= 1.0%, 95% upper <  3.9%
+    Galaxy-wide <=R25 log(lam)>=30.0: N_eff= 25.7, Obs=25, Bg=19.63 -> med= 5.4%, 95% upper < 19.6%
+    Galaxy-wide <=R25 log(lam)>=30.5: N_eff= 56.8, Obs=18, Bg=15.08 -> med= 2.5%, 95% upper <  9.4%
+    Galaxy-wide <=R25 log(lam)>=31.0: N_eff= 91.3, Obs=12, Bg=10.36 -> med= 1.8%, 95% upper <  6.3%
 
-[5] EXPLICIT MASS-THRESHOLDED OCCUPATION BOUNDS (Unbiased N=151)
-  Zou+25 Box-Cox sARDF (median)                        | Nuc1.5: E= 6.10, f=0.235 [0.081,0.483] 95%<0.684 | Jnt(.5): f=0.465 95%<0.926
-  Weigel+17 ERDF, Monotone Floor M_BH=1e4, lmin=-5     | Nuc1.5: E= 7.41, f=0.216 [0.084,0.423] 95%<0.594 | Jnt(.5): f=0.410 95%<0.886
-  Weigel+17 ERDF, Monotone Floor M_BH=1e4, lmin=-6     | Nuc1.5: E= 2.46, f=0.485 [0.200,0.802] 95%<0.932 | Jnt(.5): f=0.589 95%<0.959
-  Weigel+17 ERDF, Monotone Floor M_BH=1e3, lmin=-5     | Nuc1.5: E= 1.30, f=0.488 [0.168,0.822] 95%<0.942 | Jnt(.5): f=0.518 95%<0.951
-  Weigel+17 ERDF, RV15 (M>=1e4), lmin=-6               | Nuc1.5: E= 5.96, f=0.264 [0.098,0.524] 95%<0.726 | Jnt(.5): f=0.472 95%<0.926
-  Weigel+17 ERDF, RV15 (M>=1e3), lmin=-6               | Nuc1.5: E= 4.35, f=0.319 [0.115,0.626] 95%<0.827 | Jnt(.5): f=0.505 95%<0.941
-  Weigel+17 ERDF, RV15 (M>=1e4), lmin=-7               | Nuc1.5: E= 2.01, f=0.507 [0.201,0.823] 95%<0.942 | Jnt(.5): f=0.585 95%<0.960
-  Weigel+17 ERDF, G20 Late no-lim (M>=1e4), lmin=-6    | Nuc1.5: E= 7.48, f=0.212 [0.078,0.427] 95%<0.608 | Jnt(.5): f=0.425 95%<0.902
-  Weigel+17 ERDF, G20 Late lim (M>=1e3), lmin=-6       | Nuc1.5: E= 1.07, f=0.540 [0.206,0.850] 95%<0.953 | Jnt(.5): f=0.567 95%<0.959
-  Weigel+17 ERDF, RV15 (M>=1e4), lmin=-8.7 (Burke+25)  | Nuc1.5: E= 0.32, f=0.566 [0.207,0.869] 95%<0.960 | Jnt(.5): f=0.549 95%<0.958
+[5] MASS-AGNOSTIC sARDF & EXPLICIT MASS-THRESHOLDED ERDF BOUNDS (N=151 Unbiased & N=106 First-Serendipitous)
+  Zou+25 Box-Cox sARDF (median; NO M_BH)               | N=151 Nuc: E=6.10 f=0.235[0.081,0.483] <0.684 | Jnt(.5): 0.465 <0.925 | N=106 Ser: E=2.43 <0.926
+  Weigel+17 ERDF, Floor M_BH=1e4, lmin=-5              | N=151 Nuc: E=7.41 f=0.216[0.084,0.423] <0.594 | Jnt(.5): 0.410 <0.885 | N=106 Ser: E=2.31 <0.934
+  Weigel+17 ERDF, Floor M_BH=1e4, lmin=-6              | N=151 Nuc: E=2.46 f=0.485[0.200,0.802] <0.932 | Jnt(.5): 0.589 <0.959 | N=106 Ser: E=0.77 <0.964
+  Weigel+17 ERDF, Floor M_BH=1e3, lmin=-5              | N=151 Nuc: E=1.30 f=0.488[0.168,0.822] <0.942 | Jnt(.5): 0.518 <0.951 | N=106 Ser: E=0.18 <0.966
+  Weigel+17 ERDF, Floor M_BH=1e3, lmin=-6              | N=151 Nuc: E=0.43 f=0.526[0.178,0.851] <0.954 | Jnt(.5): 0.519 <0.953 | N=106 Ser: E=0.06 <0.961
+  Weigel+17 ERDF, RV15 (M>=1e4), lmin=-6               | N=151 Nuc: E=5.96 f=0.264[0.098,0.524] <0.726 | Jnt(.5): 0.472 <0.926 | N=106 Ser: E=2.28 <0.934
+  Weigel+17 ERDF, RV15 (M>=1e3), lmin=-6               | N=151 Nuc: E=4.35 f=0.319[0.115,0.626] <0.827 | Jnt(.5): 0.505 <0.941 | N=106 Ser: E=1.65 <0.948
+  Weigel+17 ERDF, RV15 (M>=1e4), lmin=-7               | N=151 Nuc: E=2.01 f=0.507[0.201,0.823] <0.942 | Jnt(.5): 0.585 <0.960 | N=106 Ser: E=0.77 <0.963
+  Weigel+17 ERDF, G20 Late no-lim (M>=1e4), lmin=-6    | N=151 Nuc: E=7.48 f=0.212[0.078,0.427] <0.608 | Jnt(.5): 0.425 <0.902 | N=106 Ser: E=2.98 <0.909
+  Weigel+17 ERDF, G20 Late no-lim (M>=1e3), lmin=-6    | N=151 Nuc: E=5.97 f=0.249[0.089,0.503] <0.706 | Jnt(.5): 0.461 <0.924 | N=106 Ser: E=2.37 <0.929
+  Weigel+17 ERDF, G20 Late lim (M>=1e3), lmin=-6       | N=151 Nuc: E=1.07 f=0.540[0.206,0.850] <0.953 | Jnt(.5): 0.567 <0.959 | N=106 Ser: E=0.28 <0.966
+  Weigel+17 ERDF, RV15 (M>=1e4), lmin=-8.7 (Burke+25)  | N=151 Nuc: E=0.32 f=0.566[0.207,0.869] <0.960 | Jnt(.5): 0.549 <0.958 | N=106 Ser: E=0.12 <0.962
   Quadrature convergence check (n_L=376 vs 1501): |Delta u95| = 0.000004
-  Marginalized Zou+25 4D posterior + 0.15 dex flim [Nuclear <=1.5" (f_wand=0), 196 draws]:
-    f_occ = 0.230 (68% CI [0.075, 0.507], 95% CI [0.013, 0.837], 95% upper < 0.737)
-  Marginalized Zou+25 4D posterior + 0.15 dex flim [Joint 1.5"+disk (f_wand=0.5), 198 draws]:
+  Marginalized Zou+25 4D posterior + 0.15 dex flim [N=151 Nuclear <=1.5" (f_wand=0), 196 draws]:
+    f_occ = 0.230 (68% CI [0.075, 0.506], 95% CI [0.013, 0.837], 95% upper < 0.737)
+  Marginalized Zou+25 4D posterior + 0.15 dex flim [N=151 Joint 1.5"+disk (f_wand=0.5), 198 draws]:
     f_occ = 0.438 (68% CI [0.157, 0.781], 95% CI [0.030, 0.962], 95% upper < 0.926)
+  Marginalized Zou+25 4D posterior + 0.15 dex flim [N=106 First-Serendip Nuclear <=1.5" (f_wand=0), 197 draws]:
+    f_occ = 0.451 (68% CI [0.177, 0.784], 95% CI [0.041, 0.962], 95% upper < 0.926)
 
-[6] ROBUSTNESS & MORPHOLOGICAL COMPARISON MATRIX (Zou+25 Box-Cox sARDF)
-  Primary dIrr+BCD Unbiased (T>=9.0, late)           (N=151) | Nuc: E= 6.10 f=0.235[0.081,0.483] <0.684 | Jnt(.5): f=0.465 <0.926
-  Primary dIrr+BCD No-AGN-Category                   (N=139) | Nuc: E= 5.73 f=0.231[0.080,0.478] <0.680 | Jnt(.5): f=0.414 <0.905
-  Primary dIrr+BCD Strictly First-Serendipitous      (N=106) | Nuc: E= 2.43 f=0.467[0.190,0.788] <0.926 | Jnt(.5): f=0.615 <0.963
-  Primary dIrr+BCD All CSC 2.2 Covered               (N=164) | Nuc: E= 6.53 f=0.348[0.157,0.611] <0.797 | Jnt(.5): f=0.649 <0.964
-  Strict Im/Irr/BCD Unbiased (T>=9.5, late)          (N=120) | Nuc: E= 4.05 f=0.326[0.120,0.633] <0.833 | Jnt(.5): f=0.541 <0.949
-  Extended dIrr+CompactBlue Unbiased (T>=9|<=0)      (N=171) | Nuc: E= 6.69 f=0.272[0.101,0.531] <0.729 | Jnt(.5): f=0.492 <0.932
-  Mass-Complete dIrr+BCD (D<=30, logM>=8.0)          (N= 49) | Nuc: E= 3.18 f=0.195[0.049,0.488] <0.727 | Jnt(.5): f=0.339 <0.896
-  All Late-Type Dwarfs Unbiased (incl. Sdm/Sd)       (N=225) | Nuc: E= 9.47 f=0.290[0.140,0.497] <0.658 | Jnt(.5): f=0.587 <0.948
-  Early-Type Dwarfs Unbiased (dE/dS0, same mass)     (N=145) | Nuc: E= 5.12 f=0.449[0.222,0.735] <0.893 | Jnt(.5): f=0.487 <0.917
-  Primary Unbiased, flim -0.25 dex (srcflux-like)    (N=151) | Nuc: E= 8.30 f=0.164[0.053,0.349] <0.511 | Jnt(.5): f=0.282 <0.786
-  Primary Unbiased, flim +0.25 dex (shallower)       (N=151) | Nuc: E= 4.43 f=0.329[0.122,0.634] <0.832 | Jnt(.5): f=0.632 <0.965
-  Primary Unbiased, 0.5x SFR                         (N=151) | Nuc: E= 6.10 f=0.255[0.092,0.509] <0.711 | Jnt(.5): f=0.548 <0.948
-  Primary Unbiased, 2.0x SFR                         (N=151) | Nuc: E= 6.10 f=0.217[0.071,0.460] <0.660 | Jnt(.5): f=0.378 <0.888
-  Primary Unbiased, Geda+24 Dwarf HMXB XLF           (N=151) | Nuc: E= 6.10 f=0.233[0.077,0.486] <0.690 | Jnt(.5): f=0.426 <0.914
+[6] ROBUSTNESS & MORPHOLOGICAL COMPARISON MATRIX (Zou+25 Box-Cox sARDF; mass-agnostic)
+  Primary dIrr+BCD Unbiased (T>=9.0, late)             (N=151) | Nuc: E= 6.10 f=0.235[0.081,0.483] <0.684 | Jnt(.5): f=0.465 <0.925
+  Primary dIrr+BCD Abstract-Vetted Unbiased            (N=142) | Nuc: E= 5.87 f=0.226[0.077,0.468] <0.668 | Jnt(.5): f=0.410 <0.903
+  Primary dIrr+BCD No-AGN-Category                     (N=139) | Nuc: E= 5.73 f=0.231[0.080,0.478] <0.680 | Jnt(.5): f=0.414 <0.905
+  Primary dIrr+BCD Strictly First-Serendipitous        (N=106) | Nuc: E= 2.43 f=0.467[0.190,0.788] <0.926 | Jnt(.5): f=0.615 <0.963
+  Primary dIrr+BCD All CSC 2.2 Covered                 (N=164) | Nuc: E= 6.53 f=0.348[0.157,0.611] <0.797 | Jnt(.5): f=0.649 <0.964
+  Strict Im/Irr/BCD Unbiased (T>=9.5, late)            (N=120) | Nuc: E= 4.05 f=0.326[0.120,0.633] <0.833 | Jnt(.5): f=0.541 <0.949
+  Extended dIrr+CompactBlue Unbiased (T>=9|<=0)        (N=171) | Nuc: E= 6.69 f=0.272[0.101,0.531] <0.729 | Jnt(.5): f=0.491 <0.932
+  Mass-Complete dIrr+BCD (D<=30, logM>=8.0)            (N= 49) | Nuc: E= 3.18 f=0.195[0.049,0.488] <0.727 | Jnt(.5): f=0.339 <0.896
+  All Late-Type Dwarfs Unbiased (incl. Sdm/Sd)         (N=225) | Nuc: E= 9.47 f=0.290[0.140,0.497] <0.658 | Jnt(.5): f=0.587 <0.948
+  Early-Type Dwarfs Unbiased (dE/dS0, same mass)       (N=145) | Nuc: E= 5.12 f=0.449[0.222,0.735] <0.893 | Jnt(.5): f=0.486 <0.917
+  Primary Unbiased, Compact SF Profile (0.134*R25)     (N=151) | Nuc: E= 6.10 f=0.181[0.051,0.415] <0.616 | Jnt(.5): f=0.399 <0.908
+  Primary Unbiased, Wider Nuclear Aperture r<=3.0"     (N=151) | Nuc: E= 6.10 f=0.639[0.397,0.865] <0.954 | Jnt(.5): f=0.758 <0.978
+  Primary Unbiased, r<=3.0" + Compact SF Profile       (N=151) | Nuc: E= 6.10 f=0.534[0.280,0.803] <0.927 | Jnt(.5): f=0.684 <0.970
+  Primary Unbiased, flim -0.25 dex (srcflux-like)      (N=151) | Nuc: E= 8.30 f=0.164[0.053,0.349] <0.511 | Jnt(.5): f=0.282 <0.786
+  Primary Unbiased, flim +0.25 dex (shallower)         (N=151) | Nuc: E= 4.44 f=0.329[0.122,0.634] <0.832 | Jnt(.5): f=0.632 <0.965
+  Primary Unbiased, 0.5x SFR                           (N=151) | Nuc: E= 6.10 f=0.255[0.092,0.509] <0.711 | Jnt(.5): f=0.548 <0.948
+  Primary Unbiased, 2.0x SFR                           (N=151) | Nuc: E= 6.10 f=0.217[0.071,0.460] <0.660 | Jnt(.5): f=0.377 <0.888
+  Primary Unbiased, Geda+24 Dwarf HMXB XLF             (N=151) | Nuc: E= 6.10 f=0.233[0.077,0.486] <0.689 | Jnt(.5): f=0.426 <0.914
 
 [7] 2D IDENTIFIABILITY SURFACE: 95% UPPER BOUND f_occ^95(f_wand, dlog_lambda) [Unbiased N=151, Joint 1.5"+disk]
   dlog_lam \ f_wand |   0.00  |   0.30  |   0.50  |   0.70  |   1.00
-       +0.0 dex     |  0.684  |  0.862  |  0.926  |  0.955  |  0.963
+       +0.0 dex     |  0.684  |  0.862  |  0.925  |  0.955  |  0.963
        -0.3 dex     |  0.835  |  0.918  |  0.945  |  0.960  |  0.963
        -0.5 dex     |  0.889  |  0.935  |  0.952  |  0.962  |  0.962
-       -0.7 dex     |  0.919  |  0.945  |  0.955  |  0.962  |  0.961
+       -0.7 dex     |  0.919  |  0.945  |  0.955  |  0.962  |  0.960
        -1.0 dex     |  0.941  |  0.952  |  0.958  |  0.961  |  0.958
        -1.5 dex     |  0.953  |  0.956  |  0.958  |  0.958  |  0.955
        -2.0 dex     |  0.955  |  0.956  |  0.956  |  0.955  |  0.953
 
 [8] MULTIWAVELENGTH CONSISTENCY CHECK IN 1e7 <= M_* <= 3e8 M_sun
   Latimer+19 (5 deep Chandra+VLA BCDs): 0/5 confirmed MBH -> Clopper-Pearson 95% upper < 0.451
-  Reines+20 + Sturm+25 (43,707 NSA dwarfs x FIRST/VLA + Chandra/HST): 2 candidates <=3e8 M_sun (ID 28 VLBA bkg; ID 33 X-ray/HST undetected) -> 0 confirmed
-  Eberhard+24 (NSA x VLASS radio-excess dwarf AGN): 0/10 in [1e7, 3e8] M_sun; 0/428 matches with our 50MGC CSC 2.2 sample
+  Reines+20 + Sturm+26 (43,707 NSA dwarfs x FIRST/VLA + Chandra/HST): 2 candidates <=3e8 M_sun (ID 28 VLBA bkg; ID 33 X-ray/HST undetected) -> 0 confirmed
+  Eberhard+25 (NSA x VLASS radio-excess dwarf AGN): 0/10 in [1e7, 3e8] M_sun (all 10 have logM in [8.60, 9.44])
+  Igo+26 (eRASS:4 X-ray AGN incidence): cumulative f_AGN(lam_SAR >= 1e-3) ~ 1% at low mass (logM = 8.5-10)
 
 [9] MONTE CARLO FORWARD-INJECTION RECOVERY & NEXT-GENERATION SURVEY FORECAST
   (9a) Forward-injection recovery (200 trials each, current CSC 2.2 depths):
-    fw=0.0, f_true=0.00 -> med(f_hat)=0.108, med(u95)=0.458, 95%CI_cov=0.0%, f<=u95=100.0%, P(u95<0.70)=97.0%
-    fw=0.0, f_true=0.25 -> med(f_hat)=0.300, med(u95)=0.764, 95%CI_cov=97.5%, f<=u95=100.0%, P(u95<0.70)=33.5%
-    fw=0.0, f_true=0.50 -> med(f_hat)=0.542, med(u95)=0.922, 95%CI_cov=99.5%, f<=u95=98.5%, P(u95<0.70)=6.5%
-    fw=0.0, f_true=1.00 -> med(f_hat)=0.771, med(u95)=0.978, 95%CI_cov=0.0%, f<=u95=0.0%, P(u95<0.70)=1.5%
-    fw=0.5, f_true=0.00 -> med(f_hat)=0.209, med(u95)=0.756, 95%CI_cov=0.0%, f<=u95=100.0%, P(u95<0.70)=29.5%
-    fw=0.5, f_true=0.25 -> med(f_hat)=0.351, med(u95)=0.868, 95%CI_cov=98.0%, f<=u95=100.0%, P(u95<0.70)=11.5%
-    fw=0.5, f_true=0.50 -> med(f_hat)=0.495, med(u95)=0.927, 95%CI_cov=99.5%, f<=u95=100.0%, P(u95<0.70)=4.0%
-    fw=0.5, f_true=1.00 -> med(f_hat)=0.724, med(u95)=0.974, 95%CI_cov=0.0%, f<=u95=0.0%, P(u95<0.70)=0.0%
+    fw=0.0, f_true=0.00 -> med(f_hat)=0.108, med(u95)=0.458, 95%CI_cov=0.0%, f<=u95=100.0%, P(u95<0.70)=97.5%
+    fw=0.0, f_true=0.25 -> med(f_hat)=0.312, med(u95)=0.770, 95%CI_cov=97.5%, f<=u95=100.0%, P(u95<0.70)=33.5%
+    fw=0.0, f_true=0.50 -> med(f_hat)=0.543, med(u95)=0.922, 95%CI_cov=99.5%, f<=u95=98.5%, P(u95<0.70)=6.5%
+    fw=0.0, f_true=1.00 -> med(f_hat)=0.773, med(u95)=0.978, 95%CI_cov=0.0%, f<=u95=0.0%, P(u95<0.70)=1.0%
+    fw=0.5, f_true=0.00 -> med(f_hat)=0.203, med(u95)=0.743, 95%CI_cov=0.0%, f<=u95=100.0%, P(u95<0.70)=29.5%
+    fw=0.5, f_true=0.25 -> med(f_hat)=0.367, med(u95)=0.870, 95%CI_cov=98.0%, f<=u95=100.0%, P(u95<0.70)=11.0%
+    fw=0.5, f_true=0.50 -> med(f_hat)=0.489, med(u95)=0.925, 95%CI_cov=100.0%, f<=u95=100.0%, P(u95<0.70)=4.5%
+    fw=0.5, f_true=1.00 -> med(f_hat)=0.724, med(u95)=0.974, 95%CI_cov=0.0%, f<=u95=0.0%, P(u95<0.70)=0.5%
 
   (9b) Future Survey Forecast on the Same 151 dIrr+BCDs (f_true=0.20, 150 trials):
-    Chandra 3x deeper (-0.5 dex) fw=0.0: E[det|f=1]= 11.2 (bg_nuc= 0.8, bg_off= 78.0) -> med f=0.239, med u95<0.560
+    Chandra 3x deeper (-0.5 dex) fw=0.0: E[det|f=1]= 11.2 (bg_nuc= 0.8, bg_off= 78.0) -> med f=0.236, med u95<0.555
     Chandra 3x deeper (-0.5 dex) fw=0.5: E[det|f=1]= 11.2 (bg_nuc= 0.8, bg_off= 78.0) -> med f=0.276, med u95<0.740
-    AXIS 10x deeper (-1.0 dex)   fw=0.0: E[det|f=1]= 19.3 (bg_nuc= 1.4, bg_off=152.8) -> med f=0.237, med u95<0.464
-    AXIS 10x deeper (-1.0 dex)   fw=0.5: E[det|f=1]= 19.3 (bg_nuc= 1.4, bg_off=152.8) -> med f=0.216, med u95<0.559
+    AXIS 10x deeper (-1.0 dex)   fw=0.0: E[det|f=1]= 19.3 (bg_nuc= 1.4, bg_off=152.8) -> med f=0.229, med u95<0.456
+    AXIS 10x deeper (-1.0 dex)   fw=0.5: E[det|f=1]= 19.3 (bg_nuc= 1.4, bg_off=152.8) -> med f=0.230, med u95<0.582
 
-ALL ASSERTIONS PASSED SUCCESSFULLY in 12.16 s.
+ALL ASSERTIONS PASSED SUCCESSFULLY in 17.31 s.

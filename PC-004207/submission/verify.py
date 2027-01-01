@@ -5,7 +5,8 @@ Parallel scattering of energetic protons in critically balanced solar-wind turbu
 
 Self-contained Python 3 script using ONLY the standard library, numpy, and scipy.
 Zero network access. Reproduces every benchmark, theorem, numerical table, convergence
-check, and sensitivity envelope reported in SOLUTION.md, and exits 0 on success.
+check, sensitivity envelope, finite-nu0 analysis, and D_mumu(0) diagnostic reported
+in SOLUTION.md, and exits 0 on success.
 """
 
 import time
@@ -57,7 +58,7 @@ def lang24_eq10_au(E_MeV, B0_nT=6.27, dB_slab2_nT2=3.18, s=1.69, k_min_m=2.28e-1
 
 
 def chen24_empirical_mfp_au(E_MeV, r_au):
-    """Chen et al. (2024, arXiv:2403.08141) PSP Orbits 5-13 empirical scaling."""
+    """Chen et al. (2024, arXiv:2403.08141) PSP Orbits 5-13 empirical scaling (fitted 0.062-0.8 AU)."""
     v, *_ = proton_kinematics(E_MeV, 6.27)
     E_keV = E_MeV * 1.0e3
     # kappa_par = 5.16e18 * r_au^1.17 * E_keV^0.71 cm^2/s = 5.16e14 * ... m^2/s
@@ -118,7 +119,7 @@ def gs95_qlt_Dmumu(E_MeV, B0_nT, n_cm3, L_m, M_A, mu_grid, f_shear=0.80, f_pseud
 
 
 # ==============================================================================
-# PILLAR 1: Exact Dual Variational Theorem, Mirror-Bottleneck Floor, & VFP Solver
+# PILLAR 1: Exact Dual Variational Theorem, Mirror-Bottleneck Limit, & VFP Solver
 # ==============================================================================
 def harmonic_face_D(D_func_mu, mu_left, mu_right, p_sing=0.0):
     """Exact harmonic average of D(mu) across [mu_left, mu_right]."""
@@ -141,12 +142,13 @@ def precompute_harmonic_faces(D_func_mu, Nmu, p_sing=0.0):
 
 
 def solve_vfp_periodic(B_func, D_func_mu, p_sing=0.0, L=1.0, v=1.0, Ns=64, Nmu=128,
-                       scheme="mimetic", D_face_pre=None):
+                       scheme="mimetic", D_face_pre=None, return_residuals=False):
     """
     Vectorized flux-tube-conserving finite-volume solver for the periodic steady-state 1D+mu VFP cell problem:
         d/ds( (v*mu/B) * chi ) + d/dmu( -(v*(1-mu^2)*B'/(2*B^2))*chi - (D/B)*dchi/dmu ) = v*mu/B.
-    scheme="mimetic": exact discrete skew-symmetric central differencing (zero numerical viscosity).
-    scheme="sg":      Scharfetter-Gummel in mu (exact boundary-layer capture for singular p>=1 as nu->inf).
+    scheme="mimetic":   exact discrete skew-symmetric central differencing (zero numerical viscosity).
+    scheme="sg":        central-s + Scharfetter-Gummel in mu (captures p>=1 boundary layer as nu->inf).
+    scheme="upwind_sg": monotone upwind-s + Scharfetter-Gummel in mu (oscillation-free on sharp B(s)).
     """
     ds = L / Ns
     dmu = 2.0 / Nmu
@@ -170,26 +172,35 @@ def solve_vfp_periodic(B_func, D_func_mu, p_sing=0.0, L=1.0, v=1.0, Ns=64, Nmu=1
     ip_id = (((I + 1) % Ns) * Nmu + J).ravel()
     im_id = (((I - 1) % Ns) * Nmu + J).ravel()
 
-    # Streaming terms (vectorized)
-    c_p = (0.5 * v * mu_c[None, :] * invB_fp[:, None] / ds).ravel()
-    c_m = (0.5 * v * mu_c[None, :] * invB_f[:, None] / ds).ravel()
-    diag = c_p - c_m
+    if scheme == "upwind_sg":
+        mu_2d = np.broadcast_to(mu_c[None, :], (Ns, Nmu))
+        invB_fp_2d = np.broadcast_to(invB_fp[:, None], (Ns, Nmu))
+        invB_f_2d = np.broadcast_to(invB_f[:, None], (Ns, Nmu))
+        pos = (mu_2d > 0).ravel()
+        neg = ~pos
+        diag = np.zeros(N)
+        diag[pos] += (v * mu_2d.ravel()[pos] * invB_fp_2d.ravel()[pos]) / ds
+        diag[neg] += (-v * mu_2d.ravel()[neg] * invB_f_2d.ravel()[neg]) / ds
+        rows_l = [row_id[pos], row_id[neg]]
+        cols_l = [im_id[pos], ip_id[neg]]
+        vals_l = [(-v * mu_2d.ravel()[pos] * invB_f_2d.ravel()[pos]) / ds,
+                  (v * mu_2d.ravel()[neg] * invB_fp_2d.ravel()[neg]) / ds]
+    else:
+        c_p = (0.5 * v * mu_c[None, :] * invB_fp[:, None] / ds).ravel()
+        c_m = (0.5 * v * mu_c[None, :] * invB_f[:, None] / ds).ravel()
+        diag = c_p - c_m
+        rows_l = [row_id, row_id]
+        cols_l = [ip_id, im_id]
+        vals_l = [c_p, -c_m]
 
-    rows_l = [row_id, row_id]
-    cols_l = [ip_id, im_id]
-    vals_l = [c_p, -c_m]
-
-    # Internal mu-faces j+1/2 for j = 0..Nmu-2 (connecting (i,j) and (i,j+1))
     I_f, J_f = np.meshgrid(np.arange(Ns), np.arange(Nmu - 1), indexing="ij")
     id_lo = (I_f * Nmu + J_f).ravel()
     id_hi = (I_f * Nmu + (J_f + 1)).ravel()
-    one_m_mu2 = (1.0 - mu_f[1:Nmu]**2)[None, :]  # shape (1, Nmu-1)
+    one_m_mu2 = (1.0 - mu_f[1:Nmu]**2)[None, :]
 
     if scheme == "mimetic":
         m_face = (-0.25 * v * one_m_mu2 * alpha_c[:, None] / dmu).ravel()
         De_face = (D_face[None, :] * invB_c[:, None] / (dmu**2)).ravel()
-        # Contribution to row id_lo (+flux at j+1/2): diag += m_face + De_face, col id_hi += m_face - De_face
-        # Contribution to row id_hi (-flux at j+1/2): diag += -m_face + De_face, col id_lo += -m_face - De_face
         np.add.at(diag, id_lo, m_face + De_face)
         np.add.at(diag, id_hi, -m_face + De_face)
         rows_l.extend([id_lo, id_hi])
@@ -212,15 +223,14 @@ def solve_vfp_periodic(B_func, D_func_mu, p_sing=0.0, L=1.0, v=1.0, Ns=64, Nmu=1
             return out
 
         zero_D = De <= 1e-35
-        a_lo = np.empty_like(u_face)  # flux coeff on chi_lo (div by dmu)
-        a_hi = np.empty_like(u_face)  # flux coeff on chi_hi (div by dmu)
+        a_lo = np.empty_like(u_face)
+        a_hi = np.empty_like(u_face)
         a_lo[zero_D] = np.maximum(u_face[zero_D], 0.0) / dmu
         a_hi[zero_D] = np.minimum(u_face[zero_D], 0.0) / dmu
         nz = ~zero_D
         Pe = u_face[nz] * dmu / De[nz]
         a_lo[nz] = (De[nz] / (dmu**2)) * bern_vec(-Pe)
         a_hi[nz] = -(De[nz] / (dmu**2)) * bern_vec(Pe)
-        # Flux F_{j+1/2}/dmu = a_lo*chi_lo + a_hi*chi_hi
         np.add.at(diag, id_lo, a_lo)
         np.add.at(diag, id_hi, -a_hi)
         rows_l.extend([id_lo, id_hi])
@@ -238,7 +248,11 @@ def solve_vfp_periodic(B_func, D_func_mu, p_sing=0.0, L=1.0, v=1.0, Ns=64, Nmu=1
     chi = sol[:N].reshape(Ns, Nmu)
 
     chi_ip = np.roll(chi, -1, axis=0)
-    J_face = np.sum(v * mu_c[None, :] * invB_fp[:, None] * 0.5 * (chi + chi_ip), axis=1) * (dmu / 2.0)
+    if scheme == "upwind_sg":
+        chi_face = np.where(mu_c[None, :] > 0, chi, chi_ip)
+    else:
+        chi_face = 0.5 * (chi + chi_ip)
+    J_face = np.sum(v * mu_c[None, :] * invB_fp[:, None] * chi_face, axis=1) * (dmu / 2.0)
     D_eff = np.mean(J_face) / np.mean(invB_c)
     ferr = (np.max(J_face) - np.min(J_face)) / max(abs(np.mean(J_face)), 1e-30)
 
@@ -251,11 +265,25 @@ def solve_vfp_periodic(B_func, D_func_mu, p_sing=0.0, L=1.0, v=1.0, Ns=64, Nmu=1
     D_plus = np.sum(w_face * dp**2) / norm_tot
     D_minus = np.sum(w_face * dm**2) / norm_tot
     eerr = abs((D_plus + D_minus) - D_eff) / max(abs(D_eff), 1e-30)
-    return D_eff, D_plus, D_minus, ferr, eerr
+    if not return_residuals:
+        return D_eff, D_plus, D_minus, ferr, eerr
+    # Compute exact finite-nu0 hemispheric residuals R_+ and R_- from Theorem 1B'
+    j0p = Nmu // 2
+    j0m = j0p - 1
+    mu_p = mu_c[j0p:]
+    mu_m = mu_c[:j0p]
+    chibar_p = 2.0 * np.sum(mu_p[None, :] * chi[:, j0p:], axis=1) * dmu
+    chibar_m = 2.0 * np.sum(np.abs(mu_m)[None, :] * chi[:, :j0p], axis=1) * dmu
+    Bp_gt = alpha_c > 0
+    chi0 = np.where(Bp_gt, chi[:, j0p], chi[:, j0m])
+    Bp_over_B = alpha_c / invB_c
+    R_plus = np.sum(Bp_over_B[Bp_gt] * (chibar_p[Bp_gt] - chi0[Bp_gt])) * ds / L
+    R_minus = np.sum(np.abs(Bp_over_B[~Bp_gt]) * (chi0[~Bp_gt] - chibar_m[~Bp_gt])) * ds / L
+    return D_eff, D_plus, D_minus, ferr, eerr, R_plus, R_minus
 
 
 def compute_exact_vfp_bounds(B_func, D_func_mu, p_sing=0.0, L=1.0, v=1.0, Ns=1024):
-    """Compute exact lower bound D_BA, upper bound D_harm, local D_loc, and singular floor D_ceil."""
+    """Compute exact lower bound D_BA, upper bound D_harm, local D_loc, and singular limit D_ceil."""
     s_edge = np.linspace(0.0, L, Ns + 1)
     s_c = 0.5 * (s_edge[:-1] + s_edge[1:])
     B = B_func(s_c)
@@ -280,6 +308,113 @@ def compute_exact_vfp_bounds(B_func, D_func_mu, p_sing=0.0, L=1.0, v=1.0, Ns=102
     I_BA, _ = quad(integ_BA, 0.0, 1.0 / Bmax, epsabs=1e-13, epsrel=1e-11, limit=200)
     D_BA = (v**2 / (8.0 * mean_invB)) * I_BA
     return D_BA, D_harm, D_loc, D_ceil
+
+
+def solve_thin_mirror_exact(M, p_exp, nu0, Nmu=250):
+    """
+    Exact eigenfunction solution for the periodic single-mirror (thin-mirror) array (Theorem 1B'):
+      D_par(nu0) = (v*L/2)*<e0, (R - E(nu0))^{-1} e0> + v*L/4,   E(nu0) = exp(-nu0*L*M_tilde),
+      dD_par/dnu0 = -(v*L^2/2)*<w, M_tilde E(nu0) w> < 0  for all nu0 in (0, inf).
+    Returns (D_eff, D_ceil_grid, dD_dnu_exact) in units of v*L = 1.
+    """
+    mu_c = np.sqrt(1.0 - 1.0 / M)
+    dmu = 1.0 / Nmu
+    mu = (np.arange(Nmu) + 0.5) * dmu
+    mu_f = np.arange(Nmu + 1) * dmu
+    D_f = (1.0 - mu_f[1:Nmu]**2) * (mu_f[1:Nmu]**p_exp)
+    diag = np.zeros(Nmu)
+    diag[:-1] += D_f / (dmu**2)
+    diag[1:] += D_f / (dmu**2)
+    S = np.diag(diag) + np.diag(-D_f / (dmu**2), 1) + np.diag(-D_f / (dmu**2), -1)
+    inv_sm = 1.0 / np.sqrt(mu)
+    M_op = (inv_sm[:, None] * S) * inv_sm[None, :]
+    evals, evecs = np.linalg.eigh(M_op)
+    evals = np.maximum(evals, 0.0)
+    e0 = np.sqrt(2.0 * mu * dmu)
+    e0 /= np.linalg.norm(e0)
+    R = np.where(mu > mu_c, 1.0, -1.0)
+    r0 = np.sum(R * e0**2)
+    D_ceil_grid = 0.5 * (r0 / (1.0 - r0)) + 0.25
+    ex = np.exp(-nu0 * evals)
+    E = (evecs * ex[None, :]) @ evecs.T
+    w = np.linalg.solve(np.diag(R) - E, e0)
+    D_eff = 0.5 * np.dot(e0, w) + 0.25
+    w_v = evecs.T @ w
+    dD_dnu_exact = -0.5 * np.sum(evals * ex * (w_v**2))
+    return D_eff, D_ceil_grid, dD_dnu_exact
+
+
+def solve_nonlocal_counterexample(nu0):
+    """
+    Exact 4-state spatially uniform two-mirror ring with nested mirrors and non-local
+    symmetric PSD jump scattering S0 (0<->2 and 1<->3 rate 100; 0<->1 rate 0.01):
+    satisfies all abstract (A, S0) hypotheses of Theorem 1A (nu0*D strictly increasing)
+    and has the exact same Theorem 1B nu0->inf limit D_inf = 0.018653, yet dips to
+    0.6130 * D_inf at nu0 = 0.01 (0.6438 * D_inf at nu0 = 1.0) before rising back to D_inf.
+    """
+    mu = np.array([0.2, 0.4, 0.6, 0.8])
+    w_mu = np.array([0.05, 0.70, 0.20, 0.05])
+    Ls = [0.5, 0.5]
+    P_masks = [np.array([False, False, True, True]), np.array([False, False, False, True])]
+    W = np.array([
+        [0.0, 0.01, 100.0, 0.0],
+        [0.01, 0.0, 0.0, 100.0],
+        [100.0, 0.0, 0.0, 0.0],
+        [0.0, 100.0, 0.0, 0.0],
+    ])
+    S0 = nu0 * (np.diag(W.sum(1)) - W)
+    K, Ltot, Nmu = 2, 1.0, 4
+    wm = w_mu * mu
+    sm = np.sqrt(wm)
+    inv_sm = 1.0 / sm
+    wm_tot = np.sum(wm)
+    R_tot = sum((1.0 - np.sum(wm[p]) / wm_tot) / (np.sum(wm[p]) / wm_tot) for p in P_masks)
+    D_inf = wm_tot * Ltot / (2.0 * R_tot)
+
+    M_op = (inv_sm[:, None] * S0) * inv_sm[None, :]
+    evals, evecs = np.linalg.eigh(M_op)
+    evals = np.maximum(evals, 0.0)
+    sm_v = evecs.T @ sm
+    Ntot = 2 * K * Nmu
+    A = np.zeros((Ntot, Ntot))
+    rhs = np.zeros(Ntot)
+    x = 0.5 * evals
+    ex = np.exp(-x)
+    p1 = np.where(x > 1e-10, (1.0 - ex) / np.maximum(x, 1e-30), 1.0 - 0.5 * x + x**2 / 6.0)
+    p2 = np.where(x > 1e-7, (x - 1.0 + ex) / np.maximum(x**2, 1e-30), 0.5 - x / 6.0 + x**2 / 24.0)
+    Ek = (evecs * ex[None, :]) @ evecs.T
+    bk = 0.5 * (evecs @ (p1 * sm_v))
+    I_m = np.eye(Nmu)
+    for k in range(K):
+        kp = (k + 1) % K
+        Pk = P_masks[k].astype(float)[:, None]
+        Qk = 1.0 - Pk
+        rp, rm = 2 * kp * Nmu, (2 * k + 1) * Nmu
+        cp_k, cp_kp = 2 * k * Nmu, 2 * kp * Nmu
+        cm_k, cm_kp = (2 * k + 1) * Nmu, (2 * kp + 1) * Nmu
+        A[rp:rp + Nmu, cp_kp:cp_kp + Nmu] += I_m
+        A[rp:rp + Nmu, cp_k:cp_k + Nmu] -= Pk * Ek
+        A[rp:rp + Nmu, cm_kp:cm_kp + Nmu] -= Qk * Ek
+        rhs[rp:rp + Nmu] += Pk[:, 0] * bk - Qk[:, 0] * bk
+        A[rm:rm + Nmu, cm_k:cm_k + Nmu] += I_m
+        A[rm:rm + Nmu, cm_kp:cm_kp + Nmu] -= Pk * Ek
+        A[rm:rm + Nmu, cp_k:cp_k + Nmu] -= Qk * Ek
+        rhs[rm:rm + Nmu] += -Pk[:, 0] * bk + Qk[:, 0] * bk
+    A_aug = np.zeros((Ntot + 1, Ntot + 1))
+    A_aug[:Ntot, :Ntot] = A
+    g = np.zeros(Ntot)
+    g[:Nmu] = sm
+    A_aug[:Ntot, Ntot] = g
+    A_aug[Ntot, :Ntot] = g
+    sol = np.linalg.solve(A_aug, np.concatenate([rhs, [0.0]]))[:Ntot]
+    tot = 0.0
+    for k in range(K):
+        up0 = sol[2 * k * Nmu:(2 * k + 1) * Nmu]
+        umL = sol[(2 * k + 1) * Nmu:(2 * k + 2) * Nmu]
+        int_p = 0.5 * (p1 * (evecs.T @ up0)) + 0.25 * (p2 * sm_v)
+        int_m = 0.5 * (p1 * (evecs.T @ umL)) - 0.25 * (p2 * sm_v)
+        tot += np.sum(sm_v * (int_p - int_m))
+    return tot / (2.0 * Ltot), D_inf
 
 
 def verify_bell25_single_mirror(Bmax_B0=4.0, h_over_L=0.25, Ns=120, Nmu=160, nu_small=1e-4):
@@ -386,7 +521,7 @@ def fast_mode_vlasov_table(beta_p, tau=1.0, Nth=120):
 
 
 def gamma_hou25_kvph(theta, beta_p, mp_me=MP_ME):
-    """Low-beta collisionless TTD damping rate (Ginzburg 1962; Hou+25 Eq. 2; Yan+26 Eq. 1)."""
+    """Low-beta collisionless TTD damping rate (Ginzburg 1962; Hou+25 Eq. 3)."""
     st, ct = np.sin(theta), np.cos(theta)
     return (np.sqrt(np.pi * beta_p) / 4.0) * (st**2 / ct) * (
         np.sqrt(1.0 / mp_me) * np.exp(-1.0 / (mp_me * beta_p * ct**2)) + 5.0 * np.exp(-1.0 / (beta_p * ct**2))
@@ -399,7 +534,7 @@ def fast_mode_Dmumu_and_mfp(E_MeV, B0_nT, n_cm3, L_m, M_Atot, f_fast, beta_p,
     """
     Compute exact TTD-damped quasi-slab fast-mode pitch-angle diffusion D_G(mu) + D_T(mu)
     and parallel mean free path lambda_par [AU] (Hou+25 cascade-damping spectrum + YL08/Yan+26
-    NLT TTD/mirroring + exact Bessel gyroresonance n=1,2 + optional YL08 Eq. 388 field-line wandering).
+    NLT TTD/mirroring + exact Bessel gyroresonance n=1,2 + optional YL08 field-line wandering).
     """
     M_Af = M_Atot * np.sqrt(f_fast)
     v, _, _, _, r_g = proton_kinematics(E_MeV, B0_nT)
@@ -552,8 +687,6 @@ def curvature_mfp_all_kernels(r_g, L_c, M_A, s_kappa=2.5, gamma_B=0.5, a0_x=1.0,
     lam_step = cal_factor * r_g / P_step if P_step > 1e-30 else np.inf
     lam_b10 = cal_factor * r_g / P_b10 if P_b10 > 1e-30 else np.inf
     lam_b05 = cal_factor * r_g / P_b05 if P_b05 > 1e-30 else np.inf
-    # Lubke et al. (2025, 2509.15320) coupled mirror + loss-cone Levy walk (alpha_tau=1.5, v_eff=0.65v):
-    # D_Levy = v_eff^2 * tau_max / 6  =>  lambda_Levy = (3/v)*D_Levy = 0.5*(0.65)^2 * lambda_s = 0.21125 * lambda_s
     levy_fac = 0.5 * (0.65**2)
     rat_10_ana = (2.0 * 1.0)**(alpha_x - 1.0) / gamma_fn(alpha_x)
     rat_05_ana = (2.0 * 0.5)**(alpha_x - 1.0) / gamma_fn(alpha_x)
@@ -633,7 +766,6 @@ def fte_impulse_response(lam_func_r, E_MeV, r_min_au=0.05, r_max_au=2.5, r_obs_a
     M = sparse.csc_matrix((np.concatenate(vals_l), (np.concatenate(rows_l), np.concatenate(cols_l))), shape=(N, N))
     dt = (t_max_hr * 3600.0) / Nt
     lu = splu(sparse.eye(N, format="csc") + dt * M)
-    # Linear interpolation to exact s_obs (eliminates nearest-cell jitter across grids)
     i_hi = int(np.searchsorted(s_c, s_obs))
     i_hi = min(max(i_hi, 1), Ns - 1)
     i_lo = i_hi - 1
@@ -670,15 +802,15 @@ def convolve_reid_axford(t_hr, G_I, G_J, tau_a_hr, tau_e_hr, need_A=True):
 # ==============================================================================
 def main():
     t0 = time.time()
-    print("=" * 84)
-    print("PC-4207 (PC-004207) COMPLETE VERIFICATION SUITE")
-    print("=" * 84)
+    print("=" * 88)
+    print("PC-4207 (PC-004207) COMPLETE VERIFICATION SUITE (REVISED)")
+    print("=" * 88)
 
     # --------------------------------------------------------------------------
     # SECTION 0: PUBLISHED BENCHMARKS
     # --------------------------------------------------------------------------
     print("\n[SECTION 0] PUBLISHED BENCHMARK VERIFICATIONS")
-    print("-" * 84)
+    print("-" * 88)
     print("Benchmark A: Lang et al. (2024, 2406.05765) Eq. 10 (Table 5 mean 1 AU 20/80 slab)")
     lang_ref = [(1.0, 0.465), (10.0, 0.665), (100.0, 0.958), (1000.0, 1.459)]
     for E, pub in lang_ref:
@@ -706,7 +838,7 @@ def main():
               f"rel_diff={(d_num-d_ex)/d_ex:+.3%}, j_cons={jerr:.2e}")
         assert rel < 0.005 and jerr < 1e-13
 
-    print("\nBenchmark D: Hou+25 (2508.03443) TTD peak & exact Vlasov vs low-beta & YL08 Eq. 398")
+    print("\nBenchmark D: Hou+25 (2508.03443 Eq. 3) TTD peak & exact Vlasov vs low-beta & small-W YL08")
     th_scan = np.linspace(0.01, 0.5 * np.pi - 0.005, 5000)
     th_pk_20 = np.degrees(th_scan[np.argmax(gamma_hou25_kvph(th_scan, 0.2, mp_me=20.0))])
     th_pk_real = np.degrees(th_scan[np.argmax(gamma_hou25_kvph(th_scan, 0.2, mp_me=MP_ME))])
@@ -719,7 +851,6 @@ def main():
     print(f"  Vlasov / Hou+25 ratio: beta=0.1,25deg={r_01_25:.4f} (low-beta match); "
           f"beta=1.0,45deg={r_10_45:.4f} (8.2x kinetic correction!)")
     assert abs(r_01_25 - 1.0) < 0.02 and r_10_45 < 0.15
-    # Undamped fast-mode QLT vs exact YL08 Eq. 398 pi/28 at low R (E=10 MeV, v_A->0 limit -> large mu=0.5)
     mu_test = np.array([0.5])
     _, DG_u, _, _ = fast_mode_Dmumu_and_mfp(10.0, 6.27, 5.95, 2.81e9, 0.636, 0.125, 0.1,
                                             damping_mode="undamped", include_wandering=False,
@@ -727,8 +858,6 @@ def main():
     v10, _, _, _, rg10 = proton_kinematics(10.0, 6.27)
     R10 = rg10 / 2.81e9
     M_Af_test = 0.636 * np.sqrt(0.125)
-    # Note: exact Bessel J_1'(W)^2 < 1/4 for W~1 (for oblique fast modes W = tan(th)*sqrt(1-mu^2)/mu ~ tan(th)*sqrt(3));
-    # verify small-angle analytical limit separately!
     D_yl08_smallW = (np.pi / 28.0) * (M_Af_test**2) * (v10 / 2.81e9) * (R10**(-0.5)) * (0.5**0.5) * 0.75
     print(f"  Undamped fast-mode D_G(mu=0.5, 10MeV): exact Bessel={DG_u[0]:.4e} s^-1 vs small-W YL08={D_yl08_smallW:.4e} s^-1 (ratio={DG_u[0]/D_yl08_smallW:.3f})")
     assert 0.3 < DG_u[0] / D_yl08_smallW < 1.05
@@ -744,21 +873,18 @@ def main():
         print(f"  --- {loc_lbl}: d_i={d_i/1e3:.1f} km, L={L_d/1e6:.0f} Mm, v_A={v_A/1e3:.1f} km/s, L/d_i={L_d/d_i:.1e} ---")
         for E in [0.01, 0.1, 1.0, 10.0, 100.0, 1000.0, 5000.0]:
             v, gam, R_MV, Om, rg = proton_kinematics(E, B0_d)
-            # Fundamental cyclotron resonance k_par*v*|mu| = Omega => k_par = 1/(r_g*|mu|)
-            # Kinetic cutoff k_par*d_i <= 0.5 => |mu| >= mu_kin = 2*d_i/r_g
-            # Outer injection scale k_par*L >= 1 => |mu| <= mu_inj = L/r_g
             mu_kin = min(2.0 * d_i / rg, 1.0)
             mu_inj = min(L_d / rg, 1.0)
-            w_over_Om = (v_A / v) / 0.5  # at |mu|=0.5, omega/Omega = (k_par v_A)/Omega = v_A/(v*|mu|)
+            w_over_Om = (v_A / v) / 0.5
             in_ir = "FULL-IR" if (mu_kin < 0.15 and mu_inj >= 0.99) else ("PARTIAL-KIN" if mu_kin >= 0.15 else "PARTIAL-INJ")
             print(f"    E={E:7.2f}MeV (R={R_MV:6.1f}MV): r_g/d_i={rg/d_i:8.1f}, r_g/L={rg/L_d:8.2e}, "
                   f"mu_IR in [{mu_kin:.3f}, {mu_inj:.3f}], w/Om(0.5)={w_over_Om:.3f} [{in_ir}]")
 
     # --------------------------------------------------------------------------
-    # SECTION 1: PILLAR 1 — DUAL VARIATIONAL SANDWICH, FLOOR THEOREM, SLAB INFLATION
+    # SECTION 1: PILLAR 1 — DUAL VARIATIONAL SANDWICH, FLOOR LIMIT, FINITE-nu0, SLAB INFLATION
     # --------------------------------------------------------------------------
-    print("\n[SECTION 1] PILLAR 1: EXACT VARIATIONAL BOUNDS, MIRROR FLOOR & SLAB INFLATION")
-    print("-" * 84)
+    print("\n[SECTION 1] PILLAR 1: EXACT VARIATIONAL BOUNDS, MIRROR LIMIT, FINITE-nu0 & SLAB INFLATION")
+    print("-" * 88)
     Bf_m3 = lambda s: 1.0 + 0.5 * np.cos(2.0 * np.pi * s)
     D_BA_s, D_harm_s, D_loc_s, D_ceil_m3 = compute_exact_vfp_bounds(
         Bf_m3, lambda m: (1.0 - m**2) * abs(m)**(2.0 / 3.0), p_sing=2.0 / 3.0
@@ -780,21 +906,19 @@ def main():
         assert ferr < 1e-10 and eerr < 1e-10
         Dhat_prev = Dhat
 
-    # Separatrix boundary-layer sublinear Kn^{-1/2} check (M=3 isotropic, resolved regime nu=0.02->0.05)
     D_BA_iso, D_harm_iso, _, _ = compute_exact_vfp_bounds(Bf_m3, lambda m: 0.5 * (1.0 - m**2), p_sing=0.0)
     d_n1, *_ = solve_vfp_periodic(Bf_m3, lambda m: 0.5 * 0.020 * (1.0 - m**2), Ns=96, Nmu=192, scheme="mimetic")
     d_n2, *_ = solve_vfp_periodic(Bf_m3, lambda m: 0.5 * 0.050 * (1.0 - m**2), Ns=96, Nmu=192, scheme="mimetic")
     bl_exp = np.log((0.050 * d_n2 - D_BA_iso) / (0.020 * d_n1 - D_BA_iso)) / np.log(2.5)
     print(f"  Separatrix boundary-layer exponent d(ln(nu*D - D_BA))/d(ln nu) [M=3 iso, nu=0.02..0.05]: {bl_exp:.4f} (sublinear ~0.5+log corr, vs naive 1.0)")
     assert 0.48 < bl_exp < 0.62
-    # VFP grid convergence check (Ns=64,Nmu=128 -> Ns=128,Nmu=256 at M=3, Slab q=5/3, nu0=1.0)
     d_c1, *_ = solve_vfp_periodic(Bf_m3, lambda m: (1.0 - m**2) * abs(m)**(2.0 / 3.0), p_sing=2.0 / 3.0, Ns=64, Nmu=128, scheme="mimetic")
     d_c2, *_ = solve_vfp_periodic(Bf_m3, lambda m: (1.0 - m**2) * abs(m)**(2.0 / 3.0), p_sing=2.0 / 3.0, Ns=128, Nmu=256, scheme="mimetic")
     vfp_gconv = abs(d_c2 - d_c1) / d_c2
     print(f"  Pillar 1 VFP grid convergence (64x128 -> 128x256, M=3, q=5/3, nu0=1): D={d_c1:.6f} -> {d_c2:.6f} (rel_diff={vfp_gconv:.4%})")
     assert vfp_gconv < 0.002
 
-    print("\nTheorem 1B (Exact Mirror-Bottleneck Floor D_ceil = vL / (2*<B^-1>*TV(B)) for p >= 1):")
+    print("\nTheorem 1B (Exact Infinite-Scattering Limit lim_{nu0->inf} D_VFP = D_ceil = vL / (2*<B^-1>*TV(B)) for p >= 1, D_mumu(0)=0):")
     print(f"  Phase transition across p at M=3 sinusoid (exact D_ceil = sqrt(3)/8 = {np.sqrt(3)/8:.6f}, nu0=200):")
     for p in [0.667, 0.90, 1.0, 1.5, 2.0, 3.5, 5.5]:
         D_eff, _, _, ferr, _ = solve_vfp_periodic(
@@ -824,6 +948,58 @@ def main():
         print(f"    {pname:18s}: D_ceil_exact={D_c_ex:.6f}, D_VFP={D_eff:.6f}, rel_diff={rel:+.3%}, lam_floor/L={3*D_c_ex:.4f}")
         assert abs(rel) < 0.005
 
+    print("\nTheorem 1B' (Finite-nu0 Analysis: Exact Thin-Mirror Proof, Non-Local Counterexample, & Smooth-Profile Sweep):")
+    print("  (i) Periodic single-mirror (thin-mirror) array exact proof: dD/dnu0 = -(vL^2/2)<w, M_tilde E w> < 0:")
+    for M in [2.0, 3.0, 5.0, 8.0]:
+        D_ceil_ana = 1.0 / (4.0 * (M - 1.0))
+        d05, dc_g, dd_ex = solve_thin_mirror_exact(M, 2.0, 0.5, Nmu=250)
+        d05p, _, _ = solve_thin_mirror_exact(M, 2.0, 0.5 * (1.0 + 1e-5), Nmu=250)
+        dd_fd = (d05p - d05) / (0.5 * 1e-5)
+        rel_dd = abs(dd_ex - dd_fd) / abs(dd_ex)
+        nu_tm = [0.01, 0.1, 0.5, 2.0, 10.0, 100.0]
+        rats = [solve_thin_mirror_exact(M, 2.0, nv, Nmu=250)[0] / dc_g for nv in nu_tm]
+        print(f"    M={M:.0f} (D_ceil={D_ceil_ana:.5f}): dD/dnu(0.5)={dd_ex:.5e} vs FD={dd_fd:.5e} (rel={rel_dd:.1e}) | "
+              f"D/D_ceil[0.01..100]={[round(float(r), 4) for r in rats]}")
+        assert dd_ex < 0.0 and rel_dd < 1e-4
+        assert all(rats[i] >= rats[i + 1] - 1e-9 for i in range(len(rats) - 1)) and rats[-1] >= 1.0 - 1e-9
+
+    print("  (ii) Non-local jump-scattering counterexample (same abstract (A, S0) & D_inf, dips below D_inf at finite nu0):")
+    Dhat_nl_prev = 0.0
+    min_nl_rat = 1e9
+    for nu0 in [0.01, 0.1, 1.0, 5.0, 20.0, 100.0, 500.0, 5000.0]:
+        D_nl, D_nl_inf = solve_nonlocal_counterexample(nu0)
+        rat_nl = D_nl / D_nl_inf
+        Dhat_nl = nu0 * D_nl
+        print(f"    nu0={nu0:7.2f}: D_eff={D_nl:.6f} ({rat_nl:.5f}x D_inf={D_nl_inf:.6f}), nu0*D={Dhat_nl:.5f}")
+        assert Dhat_nl > Dhat_nl_prev  # Theorem 1A (nu0*D strictly increasing) holds!
+        Dhat_nl_prev = Dhat_nl
+        min_nl_rat = min(min_nl_rat, rat_nl)
+    assert min_nl_rat < 0.65, f"Expected non-local counterexample to dip below 0.65*D_inf, got {min_nl_rat}"
+
+    print("  (iii) Finite-nu0 sweep for smooth continuous profiles (p=2.0, local 1D diffusion, exact residual R_+ + R_-):")
+    D_p2_unit = lambda m: (1.0 - m**2) * (m**2)
+    D_face_p2_192 = precompute_harmonic_faces(D_p2_unit, 192, p_sing=2.0)
+    for pname, Bf in [
+        ("Sinusoid M=3", lambda s: 1.0 + 0.5 * np.cos(2 * np.pi * s)),
+        ("Sinusoid M=8", lambda s: 1.0 + (7.0 / 9.0) * np.cos(2 * np.pi * s)),
+        ("Asym double-peak", lambda s: 1.0 + 0.4 * np.cos(2 * np.pi * s) + 0.3 * np.sin(4 * np.pi * s)),
+        ("Multi-mode SW", lambda s: np.exp(0.35 * np.cos(2 * np.pi * s) + 0.25 * np.sin(6 * np.pi * s + 0.7) + 0.15 * np.cos(10 * np.pi * s - 0.4))),
+    ]:
+        _, _, _, D_c_p = compute_exact_vfp_bounds(Bf, D_p2_unit, p_sing=2.0)
+        parts = []
+        prev_r = 1e9
+        for nu0 in [0.05, 0.2, 1.0, 5.0, 20.0, 200.0]:
+            Dv, _, _, ferr, _, Rp, Rm = solve_vfp_periodic(
+                Bf, None, p_sing=2.0, Ns=96, Nmu=192, scheme="sg",
+                D_face_pre=nu0 * D_face_p2_192, return_residuals=True
+            )
+            rat = Dv / D_c_p
+            parts.append(f"nu={nu0:g}:{rat:.4f}x(1+R={1+Rp+Rm:.3f})")
+            assert rat >= 0.998 and (Rp + Rm) >= -1e-4 and rat <= prev_r + 2e-3
+            assert abs(rat - (1.0 + Rp + Rm)) / rat < 0.0025
+            prev_r = rat
+        print(f"    {pname:16s} (D_ceil={D_c_p:.5f}): " + " | ".join(parts))
+
     print("\nTheorem 1C (Finite-collisionality slab fraction inflation f_slab^VFP / f_slab^BA, q=5/3):")
     D_slab_unit = lambda m: (1.0 - m**2) * abs(m)**(2.0 / 3.0)
     for M_mir, (Ns_g, Nmu_g) in [(2.0, (64, 128)), (3.0, (64, 128)), (5.0, (80, 160)), (8.0, (96, 192))]:
@@ -847,7 +1023,6 @@ def main():
         print(f"  M={M_mir:.0f} (max={lam_harm1/lam_BA1:5.2f}x, floor/L={3*D_c1:.3f}): " +
               "  ".join([f"lam/L={lt:4.2f}->{inf:5.2f}x" for lt, inf in entries]))
 
-    # Concrete PSP 0.13 AU vs 1 AU slab-fraction comparison using Chen+24 / Lang+24 targets
     print("\n  Physical PSP (r=0.13 AU, L_mir=0.03 AU, M=4) vs 1 AU (L_mir=0.02 AU, M=3) slab inflation:")
     D_face_160 = precompute_harmonic_faces(D_slab_unit, 160, p_sing=2.0 / 3.0)
     for loc_name, r_au, L_mir, M_mir in [("PSP 0.13 AU", 0.13, 0.03, 4.0), ("Wind 1.0 AU", 1.00, 0.02, 3.0)]:
@@ -873,9 +1048,9 @@ def main():
     # SECTION 2: PILLAR 2 — TTD-DAMPED QUASI-SLAB FAST MODES
     # --------------------------------------------------------------------------
     print("\n[SECTION 2] PILLAR 2: TTD-DAMPED QUASI-SLAB FAST MODES (10 keV - 5 GeV)")
-    print("-" * 84)
+    print("-" * 88)
     E_grid = [0.01, 0.1, 1.0, 10.0, 100.0, 1000.0, 5000.0]
-    print("2A. Lang+24 Table 5 mean 1 AU (B0=6.27nT, n=5.95, M_A=0.636, L=2.81e6km, f_fast=0.125):")
+    print("2A. Lang+24 Table 5 mean 1 AU (B0=6.27nT, n=5.95, M_A=0.636, L=2.81e6km; assumed f_fast=0.125):")
     for tag, dmode, C_h, flw in [
         ("Vlasov + Galtier(C=1.1) + FLW", "vlasov", 1.1, True),
         ("Vlasov + Isotropic YL08 + FLW", "vlasov", 0.0, True),
@@ -887,7 +1062,6 @@ def main():
             ls = [fast_mode_Dmumu_and_mfp(E, 6.27, 5.95, 2.81e9, 0.636, 0.125, beta,
                                           damping_mode=dmode, C_hou=C_h, include_wandering=flw)[3]
                   for E in E_grid]
-            # Rigidity slope over 1-100 MeV (P: 43.3 -> 444.6 MV, dlog10 P = 1.011)
             slope_1_100 = np.log10(ls[4] / ls[2]) / np.log10(444.58 / 43.32)
             print(f"    beta={beta:4.2f}: " +
                   " ".join([f"{E:g}M:{l:.3g}" for E, l in zip(E_grid, ls)]) +
@@ -917,31 +1091,43 @@ def main():
     for cname, B0, n, beta, dB_B, fC in cluster_events:
         l_full = [fast_mode_Dmumu_and_mfp(E, B0, n, 1.5e9, dB_B, fC, beta)[3] for E in [0.1, 10.0, 100.0]]
         l_half = [fast_mode_Dmumu_and_mfp(E, B0, n, 1.5e9, dB_B, 0.5 * fC, beta)[3] for E in [0.1, 10.0, 100.0]]
+        l_125 = [fast_mode_Dmumu_and_mfp(E, B0, n, 1.5e9, dB_B, 0.125, beta)[3] for E in [0.1, 10.0, 100.0]]
         print(f"  {cname} (beta={beta:.2f}, dB/B={dB_B:.2f}, fC={fC:.3f}): "
-              f"f_fast=fC -> [{l_full[0]:.2f}, {l_full[1]:.2f}, {l_full[2]:.2f}] AU | "
-              f"f_fast=0.5fC -> [{l_half[0]:.2f}, {l_half[1]:.2f}, {l_half[2]:.2f}] AU")
+              f"fC->[{l_full[0]:.2f},{l_full[1]:.2f},{l_full[2]:.2f}] | "
+              f"0.5fC->[{l_half[0]:.2f},{l_half[1]:.2f},{l_half[2]:.2f}] | "
+              f"12.5%->[{l_125[0]:.2f},{l_125[1]:.2f},{l_125[2]:.2f}] AU")
+        if cname.startswith("C1"):
+            assert 2.5 < l_full[0] < 2.8 and 6.4 < l_full[2] < 6.8 and l_125[0] > 15.0
 
-    print("\n2D. PSP radial profile (0.075-1.0 AU, f_fast=0.125) & Ulysses (2.14 AU, beta=1.6):")
+    print("\n2D. Full PSP radial profile (0.075-1.0 AU, M_A=0.65, assumed f_fast=0.125) vs Chen+24 & Ulysses:")
     for r_au, beta_r in [(0.075, 0.08), (0.13, 0.12), (0.25, 0.20), (0.50, 0.40), (1.0, 0.80)]:
         B0_r = 6.27 / (r_au**2) * np.sqrt((1.0 + r_au**2) / 2.0)
         n_r = 5.95 / (r_au**2)
         L_r = 2.81e9 * (r_au**0.6)
         l01 = fast_mode_Dmumu_and_mfp(0.1, B0_r, n_r, L_r, 0.65, 0.125, beta_r)[3]
+        l1 = fast_mode_Dmumu_and_mfp(1.0, B0_r, n_r, L_r, 0.65, 0.125, beta_r)[3]
         l10 = fast_mode_Dmumu_and_mfp(10.0, B0_r, n_r, L_r, 0.65, 0.125, beta_r)[3]
-        c01, c10 = chen24_empirical_mfp_au(0.1, r_au), chen24_empirical_mfp_au(10.0, r_au)
+        l100 = fast_mode_Dmumu_and_mfp(100.0, B0_r, n_r, L_r, 0.65, 0.125, beta_r)[3]
+        c01, c1, c10, c100 = [chen24_empirical_mfp_au(E, r_au) for E in [0.1, 1.0, 10.0, 100.0]]
         print(f"  r={r_au:5.3f} AU (B={B0_r:6.1f} nT, beta={beta_r:.2f}): "
-              f"0.1MeV={l01:.4f}AU (Chen24={c01:.4f}) | 10MeV={l10:.4f}AU (Chen24={c10:.4f})")
+              f"0.1M={l01:.4f}/{c01:.4f}({l01/c01:5.2f}x) | "
+              f"1M={l1:.4f}/{c1:.4f}({l1/c1:4.2f}x) | "
+              f"10M={l10:.4f}/{c10:.4f}({l10/c10:4.2f}x) | "
+              f"100M={l100:.4f}/{c100:.4f}({l100/c100:4.2f}x)")
+        if abs(r_au - 0.50) < 1e-6:
+            assert 2.4 < l10 / c10 < 2.7 and 4.9 < l01 / c01 < 5.3
+        if abs(r_au - 1.00) < 1e-6:
+            assert 5.9 < l10 / c10 < 6.4 and 14.8 < l01 / c01 < 15.6
     u_gal = [fast_mode_Dmumu_and_mfp(E, 1.5, 0.5, 6.0e9, 0.70, 0.125, 1.6, C_hou=1.1)[3] for E in [1.0, 10.0, 100.0]]
     u_yl = [fast_mode_Dmumu_and_mfp(E, 1.5, 0.5, 6.0e9, 0.70, 0.125, 1.6, C_hou=0.0)[3] for E in [1.0, 10.0, 100.0]]
     print(f"  Ulysses 2.14 AU (Wicks+12, beta=1.6): Galtier+FLW=[{u_gal[0]:.2f}, {u_gal[1]:.2f}, {u_gal[2]:.2f}] AU | "
           f"YL08+FLW=[{u_yl[0]:.1f}, {u_yl[1]:.1f}, {u_yl[2]:.1f}] AU")
 
-    print("\n2E. Coupling TTD-damped fast modes into Pillar 1 finite-collisionality VFP mirroring (M=3, L_mir=0.02 AU):")
+    print("\n2E. Coupling TTD-damped fast modes into Pillar 1 VFP mirroring & D_mumu(0) > 0 Floor-Bypass Check:")
     for beta in [0.20, 0.50, 1.00]:
         mu_f, DG_f, DT_f, lam_raw = fast_mode_Dmumu_and_mfp(10.0, 6.27, 5.95, 2.81e9, 0.636, 0.125, beta)
         D_tot_tab = DG_f + DT_f
         v10, *_ = proton_kinematics(10.0, 6.27)
-        # Interpolate symmetric D_mumu(mu) cleanly to mu in [-1, 1]
         def D_interp(m, mg=mu_f, dt=D_tot_tab):
             ma = abs(m)
             if ma >= 1.0:
@@ -959,12 +1145,41 @@ def main():
               f"(suppression={lam_raw/lam_vfp:.2f}x, ferr={ferr:.1e})")
         assert lam_vfp < lam_raw and ferr < 1e-10
 
+    # Explicit D_mumu(0) diagnostic: broadened n=0 TTD gives D_T(0) > 0, violating Theorem 1B's D(0)=0 hypothesis!
+    L_mir_m = 0.02 * AU_M
+    lam_floor_au = 3.0 * (np.sqrt(3.0) / 8.0) * 0.02
+    mu_z = np.linspace(0.0, 0.99, 60)
+    _, DG_z, DT_z, _ = fast_mode_Dmumu_and_mfp(10.0, 6.27, 5.95, 2.81e9, 0.636, 0.125, 0.20, mu_grid=mu_z)
+    print(f"  Pillar 2 D_mumu(mu=0) check (10 MeV, beta=0.20, M=3, L_mir=0.02 AU, lam_floor={lam_floor_au:.5f} AU):")
+    print(f"    D_G(0) = {DG_z[0]:.3e} s^-1 (vanishes: 90-deg gap) | D_T(0) = {DT_z[0]:.3e} s^-1 (>0: broadened n=0 TTD)")
+    assert DG_z[0] == 0.0 and DT_z[0] > 1e-4
+    v10, *_ = proton_kinematics(10.0, 6.27)
+    Bf_mir = lambda s: 1.0 + 0.5 * np.cos(2.0 * np.pi * s / L_mir_m)
+    for tag, Dtab, p_s, sch in [
+        ("Full Pillar 2 (D_G+D_T, D(0)>0)", DG_z + DT_z, 0.0, "mimetic"),
+        ("Gyro-only (D_G, D(0)=0)", DG_z, 2.0, "sg"),
+    ]:
+        out_sc = []
+        for sc in [1.0, 10.0, 100.0, 1000.0]:
+            def D_sc(m, mg=mu_z, dt=Dtab, sc=sc):
+                ma = abs(m)
+                if ma >= 1.0:
+                    return 0.0
+                return sc * float(np.interp(ma, mg, dt))
+            Dv, _, _, _, _ = solve_vfp_periodic(Bf_mir, D_sc, p_sing=p_s, L=L_mir_m, v=v10, Ns=48, Nmu=128, scheme=sch)
+            lv = (3.0 * Dv / v10) / AU_M
+            out_sc.append((sc, lv, lv / lam_floor_au))
+        print(f"    {tag:32s}: " + " | ".join([f"{sc:g}x->{lv:.5f}AU({r:.4f}x floor)" for sc, lv, r in out_sc]))
+        if p_s == 0.0:
+            assert out_sc[-1][2] < 0.05, "Full D_G+D_T with D_T(0)>0 must bypass Theorem 1B floor!"
+        else:
+            assert abs(out_sc[-1][2] - 1.0) < 0.01, "Gyro-only D_G with D(0)=0 must lock onto Theorem 1B floor!"
+
     # --------------------------------------------------------------------------
     # SECTION 3: PILLAR 3 — CURVATURE + COLLISIONLESS PIC + MIRRORING LEVY WALK
     # --------------------------------------------------------------------------
     print("\n[SECTION 3] PILLAR 3: CURVATURE PDF TRANSFORMATION (MHD vs PIC) & ALL KERNELS")
-    print("-" * 84)
-    # Check exact analytical shift alpha_MHD - alpha_PIC = 2*(s_k - 1)/21 and flat-rigidity critical s_k*
+    print("-" * 88)
     for sk in [2.0, 2.5, 3.25, 3.625, 4.0]:
         am = (sk + 0.5) / 1.5
         ap = (sk + 0.75) / 1.75
@@ -973,7 +1188,6 @@ def main():
         print(f"  s_kappa={sk:5.3f}: alpha_MHD={am:.4f} (delta_R={1-(2/3)*(am-1):+.3f}) | "
               f"alpha_PIC={ap:.4f} (delta_R={1-(2/3)*(ap-1):+.3f}) | shift={diff_ex:.4f}")
 
-    # Evaluate calibrated solar-wind curvature envelopes (Lang+24 Table 5: B0=6.27nT, M_A=0.636, L_c=1.10e6 km)
     print("\n  Calibrated 1 AU solar-wind curvature envelopes (Lemoine Boris cal=4.17, YL20 M_A^1.67, L_c=1.10e6 km):")
     scenarios_p3 = [
         ("MHD strong (s=2.5, gB=0.50, M_A=0.64)", 0.636, 2.50, 0.50, np.inf),
@@ -998,7 +1212,7 @@ def main():
     # SECTION 4: PILLAR 4 — 1D PARKER-SPIRAL FTE RADIAL WEIGHTING INVERSION
     # --------------------------------------------------------------------------
     print("\n[SECTION 4] PILLAR 4: 1D PARKER-SPIRAL FTE RADIAL INVERSION (0.05 -> 1.0 AU)")
-    print("-" * 84)
+    print("-" * 88)
     lam_grid = np.geomspace(0.05, 4.0, 30)
 
     def run_fte_inversion_suite(E_MeV, t_max_hr, Ns=120, Nmu=24, Nt=300, cases_subset=None, lam_sub=None):
@@ -1059,7 +1273,6 @@ def main():
         assert abs(res_by_E[E_val]["Const 0.30 AU (control)"]["I"][1] - 1.0) < 0.12
         assert res_by_E[E_val]["Inner 0.03(r<0.4)+Quiet 2.0"]["IA"][1] >= 0.90
 
-    # Velocity-scaled window check (v*t_max = const = 16 hr at 20 MeV)
     print("\n4B. Velocity-scaled transit window check (v*t_max = const, Chen+24 r^1.17 lam1=0.30 AU):")
     v20, *_ = proton_kinematics(20.0, 6.27)
     for E_val in [2.0, 20.0, 100.0]:
@@ -1074,7 +1287,6 @@ def main():
         print(f"  [Scaled summary E={E_val:3.0f}MeV, t_max={t_scaled:4.1f}h]: I-only={c_row['I'][1]:.2f}x, I+A={c_row['IA'][1]:.2f}x")
         assert c_row["IA"][1] >= 1.4
 
-    # Grid convergence check on Pillar 4 FTE (Ns=120,Nmu=24,Nt=280 -> Ns=180,Nmu=36,Nt=420 at E=20 MeV)
     print("\n4C. Pillar 4 FTE grid convergence check (E=20 MeV, Chen+24 r^1.17 lam1=0.30 AU):")
     t1, gi1, gj1 = fte_impulse_response(lambda r: 0.30 * r**1.17, 20.0, Ns=120, Nmu=24, t_max_hr=16.0, Nt=280)
     t2, gi2, gj2 = fte_impulse_response(lambda r: 0.30 * r**1.17, 20.0, Ns=180, Nmu=36, t_max_hr=16.0, Nt=420)
@@ -1100,9 +1312,9 @@ def main():
     assert decay_rms_dex < 0.05 and inv_diff < 0.05 and inv_diff_I < 0.05
 
     elapsed = time.time() - t0
-    print("\n" + "=" * 84)
+    print("\n" + "=" * 88)
     print(f"ALL BENCHMARKS, THEOREMS, CONVERGENCE CHECKS & ASSERTIONS PASSED in {elapsed:.1f} s!")
-    print("=" * 84)
+    print("=" * 88)
 
 
 if __name__ == "__main__":

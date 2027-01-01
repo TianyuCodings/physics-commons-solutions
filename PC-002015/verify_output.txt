@@ -1,81 +1,108 @@
 ==============================================================================
-PILLAR I: OSHIKAWA-LUTTINGER SPECTRAL-WEIGHT CONSTRAINTS & IDYLLIQ AUDIT
+PILLAR I: CONDITIONAL OSHIKAWA-LUTTINGER CONSTRAINTS & SHELL MODEL AUDIT
 ==============================================================================
-[PASS] Exact SU(N_c) x U(1)_B / Z_{N_c} single-valued large gauge transformation verified for Nc=3,5,7.
+[PASS] Single-valued (U(1)_B x SU(N_c))/Z_{N_c} large gauge transformation verified for Nc=3,5,7.
 IdylliQ saturation onset (Nc=3, d=4, M=0.94 GeV, Lam=0.30 GeV):
   x_sat = 0.300453, k_sat = 0.2704 GeV, n_sat = 0.1738 fm^-3 (1.086 n_0)
- nB/n0 |  n_bu/nB V_out/nB  V_sh/nB | muB[GeV] E_sh[GeV] | chiB/chiId    cs^2
-  1.09 |   0.0000     1.00   1.0000 |   0.9782    0.9781 |     0.0112  2.2711
-  1.09 |   0.0000     1.00   1.0000 |   0.9786    0.9781 |     0.0516  0.4939
-  1.10 |   0.0000     1.00   1.0000 |   0.9803    0.9783 |     0.1560  0.1638
-  1.28 |   0.0012     1.03   0.9988 |   0.9962    0.9832 |     0.2803  0.0990
-  2.03 |   0.0114     1.30   0.9886 |   1.0545    1.0078 |     0.2328  0.1512
-  4.10 |   0.0453     2.18   0.9547 |   1.2151    1.0868 |     0.1861  0.2535
-  7.79 |   0.0975     3.53   0.9025 |   1.4659    1.2307 |     0.1782  0.3229
- 15.07 |   0.1701     5.42   0.8299 |   1.8352    1.4787 |     0.1906  0.3522
- 32.12 |   0.2693     8.00   0.7307 |   2.4014    1.9186 |     0.2170  0.3556
-[PASS] Exact IdylliQ non-analytic cusp verified: chi_B(n_sat^+) ~ (n_B - n_sat)^0.4978 -> 0^+ (chi(x_bu=1e-4)/chi(n_sat^-) = 0.00114).
+ nB/n0 |  n_bu/nB  V_2FS/nB   def/nB | muB[GeV] E_sh[GeV] | chiB/chiId    cs^2
+  1.09 |   0.0000    1.0000  -0.0000 |   0.9782    0.9781 |     0.0112  2.2711
+  1.10 |   0.0000    1.0000  -0.0000 |   0.9803    0.9783 |     0.1560  0.1638
+  1.28 |   0.0012    0.9988  -0.0012 |   0.9962    0.9832 |     0.2803  0.0990
+  2.03 |   0.0114    0.9886  -0.0114 |   1.0545    1.0078 |     0.2328  0.1512
+  4.10 |   0.0453    0.9547  -0.0453 |   1.2151    1.0868 |     0.1861  0.2535
+  7.79 |   0.0975    0.9025  -0.0975 |   1.4659    1.2307 |     0.1782  0.3229
+ 15.07 |   0.1701    0.8299  -0.1701 |   1.8352    1.4787 |     0.1906  0.3522
+ 32.12 |   0.2693    0.7307  -0.2693 |   2.4014    1.9186 |     0.2170  0.3556
+[PASS] Two-step signed Luttinger deficit (-n_bulk) and multi-flavor (u,d,s) hyperon deficits verified.
+[PASS] Confirmed chi_B ~ (n_B - n_sat)^0.4978 -> 0^+ following from arXiv:2306.04304 singular v_s^2 via chi_B = n_B/(mu_B v_s^2).
 
 ==============================================================================
-PILLAR II: COMPLETE N3LO pQCD ('t HOOFT vs VENEZIANO vs N_c=3), SCREENING & N_c^crit
+PILLAR II: COMPLETE N3LO pQCD ('t HOOFT, FLAVOR chi_ij, SCALE MAP & KK BOUNDS)
 ==============================================================================
-[PASS] Exact reproduction of arXiv:2612.27161 Table I and all 3 Veneziano benchmarks (0.0793, 0.0339, 0.0214).
-[PASS] Analytic N3LO baryon density n_B and susceptibility chi_B verified against finite differences.
+[PASS] Cross-checked arXiv:2612.27161 Table I/Veneziano (0.0793, 0.0339, 0.0214) & arXiv:2612.26762 (c_0 = -40.854329).
+[PASS] Analytic N3LO n_B and chi_B (both fixed-X and fixed-Lbar) verified against finite differences.
+[PASS] Closed-form planar 't Hooft 4-loop series verified (c_4L = -9.03491 [2612.26762], -9.0315 [2612.27161]).
 
 Table: Complete N3LO P/P_free & chi_B/chi_B^free (X=1) across large-N_c limits:
-3mu[GeV] |  P(3,3)   P_Ven    P_tH   dVen%    dtH% | chi(3,3)  chi_Ven   chi_tH dtH_chi%
-     2.4 |  0.4958  0.4487  0.1485  +9.50% +70.04% |   0.7489   0.7236   0.6303  +15.84%
-     2.6 |  0.5435  0.5003  0.2565  +7.93% +52.80% |   0.7619   0.7378   0.6650  +12.72%
-     3.0 |  0.6107  0.5733  0.3978  +6.12% +34.86% |   0.7816   0.7592   0.7058   +9.70%
-     4.0 |  0.7015  0.6721  0.5702  +4.20% +18.72% |   0.8122   0.7927   0.7567   +6.83%
-     5.0 |  0.7480  0.7226  0.6508  +3.39% +12.99% |   0.8307   0.8129   0.7846   +5.55%
-    10.0 |  0.8304  0.8126  0.7825  +2.14%  +5.77% |   0.8705   0.8565   0.8420   +3.27%
-[PASS] At mu_B=3.0 GeV (matched lambda), 't Hooft deviation (34.86%) is 5.70x larger than Veneziano (6.12%).
-Loop-by-loop screening cancellation at fixed lambda(2 GeV), X=1:
-  N2LO: physical=-0.1022, 't Hooft=-0.1767 (dynamical quark-loop cancellation: 42.2%)
-  N3LO: physical=-0.0965, 't Hooft=-0.2111 (dynamical quark-loop cancellation: 54.3%)
+3mu[GeV] |  P(3,3)   P_Ven    P_tH   dVen%    dtH% | chiL(3,3) chiL_Ven  chiL_tH  dtH_L% | chiX(3,3) chiX_Ven  chiX_tH
+     2.6 |  0.5435  0.5003  0.2565  +7.93% +52.80% |    0.6765   0.6452   0.4911 +27.41% |    0.7619   0.7378   0.6650
+     3.0 |  0.6107  0.5733  0.3978  +6.12% +34.86% |    0.7186   0.6909   0.5761 +19.83% |    0.7816   0.7592   0.7058
+     4.0 |  0.7015  0.6721  0.5702  +4.20% +18.72% |    0.7764   0.7539   0.6832 +12.00% |    0.8122   0.7927   0.7567
+     5.0 |  0.7480  0.7226  0.6508  +3.39% +12.99% |    0.8066   0.7868   0.7352  +8.85% |    0.8307   0.8129   0.7846
+    10.0 |  0.8304  0.8126  0.7825  +2.14%  +5.77% |    0.8622   0.8476   0.8243  +4.40% |    0.8705   0.8565   0.8420
+[PASS] At mu_B=3.0 GeV (matched lambda): P 't Hooft/Ven ratio = 5.70x; chiL 't Hooft (19.83%) vs Ven (3.85%) = 5.15x.
+Loop-by-loop quark-loop cancellation at matched lambda(2 GeV), X=1:
+  N2LO: physical=-0.1022, 't Hooft=-0.1767 (cancellation: 42.2%)
+  N3LO: physical=-0.0965, 't Hooft=-0.2111 (cancellation: 54.3%)
 
-Table: N_f = 2+1 massive-m_s Debye screening mass m_E(mu_q) at N_c = 3:
-  muB= 1.2 GeV (muq=0.400): m_s=135.2 MeV, alpha_s=0.6207, m_E=0.4312 GeV (m_E/sqrt(sig)=0.980, m_E/m_rho=0.556)
-  muB= 1.5 GeV (muq=0.500): m_s=118.9 MeV, alpha_s=0.4825, m_E=0.4777 GeV (m_E/sqrt(sig)=1.086, m_E/m_rho=0.616)
-  muB= 2.0 GeV (muq=0.667): m_s=105.6 MeV, alpha_s=0.3819, m_E=0.5682 GeV (m_E/sqrt(sig)=1.291, m_E/m_rho=0.733)
-  muB= 2.6 GeV (muq=0.867): m_s= 97.1 MeV, alpha_s=0.3236, m_E=0.6806 GeV (m_E/sqrt(sig)=1.547, m_E/m_rho=0.878)
-  muB= 3.0 GeV (muq=1.000): m_s= 93.4 MeV, alpha_s=0.2994, m_E=0.7556 GeV (m_E/sqrt(sig)=1.717, m_E/m_rho=0.975)
-  muB= 4.0 GeV (muq=1.333): m_s= 87.2 MeV, alpha_s=0.2610, m_E=0.9410 GeV (m_E/sqrt(sig)=2.139, m_E/m_rho=1.214)
+[PASS] Exact 5-fold RG verification of N3LO chi_ud (arXiv:2612.26762 Table III):
+  3*chi_ud/chi_uu^free = [-0.85772 - 2 ln(3a)] a^2 + [-40.2391 -27.1001 ln(3a) + 5.50 ln^2(3a) + (-16.71950 - 18 ln(3a)) ln X] a^3
+  RG check for ln X coeff: -16.71950 vs 1-loop beta prediction -16.71948 (diff = 2.00e-05)
 
-N_c = 3, N_f = 3 non-overlap verification:
-  mu_q^screen(sqrt(sig)) = 0.412 GeV, mu_q^screen(m_rho) = 1.034 GeV
-  mu_q^pQCD(P, 30%)      = 1.274 GeV, mu_q^pQCD(P, 20%)  = 1.476 GeV, mu_q^pQCD(chi, 30%) = 0.905 GeV
-Exact critical N_c^crit thresholds (all strictly > 3):
+Table: Complete N3LO flavor-resolved susceptibilities (strict fixed-Lbar, X=1 [X=0.5, X=2]):
+  3mu= 2.60 GeV: chiB=0.6764 [0.4245,0.7462], chiI=0.6615 [0.5111,0.7261], chi_uu=0.6664, chi_ud=+0.0050 (chi_ud/chi_uu=+0.0075)
+  3mu= 3.00 GeV: chiB=0.7185 [0.5792,0.7691], chiI=0.7015 [0.6137,0.7499], chi_uu=0.7071, chi_ud=+0.0057 (chi_ud/chi_uu=+0.0080)
+  3mu= 3.82 GeV: chiB=0.7689 [0.7085,0.7998], chiI=0.7510 [0.7094,0.7820], chi_uu=0.7569, chi_ud=+0.0060 (chi_ud/chi_uu=+0.0079)
+  3mu= 5.00 GeV: chiB=0.8066 [0.7790,0.8255], chiI=0.7893 [0.7682,0.8094], chi_uu=0.7950, chi_ud=+0.0058 (chi_ud/chi_uu=+0.0072)
+  3mu=10.00 GeV: chiB=0.8622 [0.8571,0.8686], chiI=0.8482 [0.8428,0.8561], chi_uu=0.8529, chi_ud=+0.0047 (chi_ud/chi_uu=+0.0055)
+[PASS] Confined flavor correlations: (p,n) chi_ud/chi_uu = 0.80, SU(3) octet = 0.50 (vs N3LO quark < 0.0081).
+
+Perturbative breakdown caveat check (Reviewer Point 1):
+  P_N3LO(X=1)/P_free = -0.9783 (mu_q=0.412 GeV) and -0.8335 (mu_q=0.4215 GeV); crosses zero at mu_q = 0.5302 GeV (X=1) and 0.8691 GeV (X=0.5).
+LO Debye screening crossings at N_c=3, X=1:
+  sqrt(sigma)=0.440 GeV: mu_q = 0.4215 GeV (massive m_s) / 0.4122 GeV (massless) [deeply nonperturbative!]
+  m_rho=0.77526 GeV:     mu_q = 1.0350 GeV (massive m_s) / 1.0341 GeV (massless)
+  M_N=0.9389 GeV:        mu_q = 1.3295 GeV (massive m_s)
+
+Heuristic overlap-boundary map Lambda_conf^min(tau) = m_E(mu_q^pQCD(tau)) at N_c=3, N_f=2+1:
+  tau=  15%: P -> mu_q=1.657 GeV, m_E(X=1)=1.1180 [0.9922,1.3197] GeV | chiL -> mu_q=1.179 (m_E=0.8555) | chiX -> mu_q=1.005 (m_E=0.7582)
+  tau=  20%: P -> mu_q=1.476 GeV, m_E(X=1)=1.0190 [0.8992,1.2175] GeV | chiL -> mu_q=1.080 (m_E=0.8005) | chiX -> mu_q=0.959 (m_E=0.7323)
+  tau=  30%: P -> mu_q=1.274 GeV, m_E(X=1)=0.9080 [0.7947,1.1050] GeV | chiL -> mu_q=0.967 (m_E=0.7369) | chiX -> mu_q=0.905 (m_E=0.7025)
+  tau=  40%: P -> mu_q=1.160 GeV, m_E(X=1)=0.8451 [0.7354,1.0430] GeV | chiL -> mu_q=0.901 (m_E=0.6999) | chiX -> mu_q=0.874 (m_E=0.6847)
+  tau=  50%: P -> mu_q=1.086 GeV, m_E(X=1)=0.8036 [0.6961,1.0032] GeV | chiL -> mu_q=0.857 (m_E=0.6751) | chiX -> mu_q=0.852 (m_E=0.6723)
+  tau=  60%: P -> mu_q=1.032 GeV, m_E(X=1)=0.7736 [0.6677,0.9752] GeV | chiL -> mu_q=0.825 (m_E=0.6570) | chiX -> mu_q=0.835 (m_E=0.6629)
+[PASS] Cutoff sensitivity verified: at tau=30% for P, m_E = 0.9080 GeV -> overlap opens for Lambda_conf > 0.908 GeV (e.g. M_N: 1.330 > 1.274 GeV) or tau > 59.4% at m_rho.
+Heuristic N_c^crit benchmarks (conditional on Lambda_conf <= m_rho and tau <= 30%):
   Fixed lambda(2 GeV), Nf=3: N_c^crit(sqrt(sig), 30%/20%) = 17.78 / 23.25; N_c^crit(m_rho, 30%/20%) = 4.68 / 6.24
   Fixed Lambda_MSbar=0.3463 GeV, Nf=3: N_c^crit(sqrt(sig), 30%) = 9.59, N_c^crit(m_rho, 30%) = 3.71
   Fixed lambda(2 GeV), Nf=2: N_c^crit(sqrt(sig), 30%) = 11.83
-[PASS] Zero overlap between controlled N3LO quark pressure and unscreened confinement at N_c=3 verified across all schemes.
 
-Complete-N3LO vs N2LO Komoltsev-Kurkela causal bounds (mu_L=0.978 GeV -> mu_H=2.6 GeV):
-  N2LO             X=1.0: pH= 3758.0 MeV/fm3, nH= 6.34/fm3, mu_c=1.975 GeV | p_max(1.5 GeV)=840.4, p_max(2.0 GeV)=1972.5 MeV/fm3 (1.01 p_free)
-  N2LO             X=2.0: pH= 4217.3 MeV/fm3, nH= 6.78/fm3, mu_c=1.928 GeV | p_max(1.5 GeV)=942.7, p_max(2.0 GeV)=2213.3 MeV/fm3 (1.13 p_free)
-  N3LO (complete)  X=1.0: pH= 3032.3 MeV/fm3, nH= 5.83/fm3, mu_c=2.081 GeV | p_max(1.5 GeV)=678.6, p_max(2.0 GeV)=1591.9 MeV/fm3 (0.81 p_free)
-  N3LO (complete)  X=2.0: pH= 3773.9 MeV/fm3, nH= 6.34/fm3, mu_c=1.970 GeV | p_max(1.5 GeV)=843.9, p_max(2.0 GeV)=1980.8 MeV/fm3 (1.01 p_free)
-[PASS] Complete N3LO lowers p_max(2.0 GeV, X=1) by 19.3% (from 1972.5 to 1591.9 MeV/fm^3).
+Complete-N3LO vs N2LO Komoltsev-Kurkela causal upper bounds:
+  --- Anchor mu_H = 2.600 GeV ---
+    N2LO X=1.0: pH= 3758.0 MeV/fm3, nH= 6.34/fm3, mu_c=1.975 GeV | p_max(1.5)= 840.4, p_max(2.0)=1972.5 MeV/fm3 (1.01 p_free)
+    N2LO X=2.0: pH= 4217.3 MeV/fm3, nH= 6.78/fm3, mu_c=1.928 GeV | p_max(1.5)= 942.7, p_max(2.0)=2213.3 MeV/fm3 (1.13 p_free)
+    N3LO X=1.0: pH= 3032.3 MeV/fm3, nH= 5.83/fm3, mu_c=2.081 GeV | p_max(1.5)= 678.6, p_max(2.0)=1591.9 MeV/fm3 (0.81 p_free)
+    N3LO X=2.0: pH= 3773.9 MeV/fm3, nH= 6.34/fm3, mu_c=1.970 GeV | p_max(1.5)= 843.9, p_max(2.0)=1980.8 MeV/fm3 (1.01 p_free)
+    [PASS] Complete N3LO lowers p_max(2.0 GeV, X=1) by 19.3% at mu_H=2.600 GeV.
+    [PASS] 2612.26762 Table III agrees on pH(2.6 GeV, X=1): 3031.5 vs 3032.3 MeV/fm3.
+  --- Anchor mu_H = 3.822 GeV ---
+    N2LO X=0.5: pH=17281.7 MeV/fm3, nH=20.27/fm3, mu_c=2.889 GeV | p_max(1.5)=1640.7, p_max(2.0)=3855.7 MeV/fm3 (1.97 p_free)
+    N2LO X=1.0: pH=19566.0 MeV/fm3, nH=21.53/fm3, mu_c=2.808 GeV | p_max(1.5)=1857.2, p_max(2.0)=4365.0 MeV/fm3 (2.23 p_free)
+    N2LO X=2.0: pH=20822.4 MeV/fm3, nH=22.43/fm3, mu_c=2.778 GeV | p_max(1.5)=1976.2, p_max(2.0)=4645.1 MeV/fm3 (2.38 p_free)
+    N3LO X=0.5: pH=14187.5 MeV/fm3, nH=19.49/fm3, mu_c=3.056 GeV | p_max(1.5)=1347.5, p_max(2.0)=3165.8 MeV/fm3 (1.62 p_free)
+    N3LO X=1.0: pH=17976.6 MeV/fm3, nH=20.61/fm3, mu_c=2.861 GeV | p_max(1.5)=1706.6, p_max(2.0)=4010.6 MeV/fm3 (2.05 p_free)
+    N3LO X=2.0: pH=19575.2 MeV/fm3, nH=21.52/fm3, mu_c=2.807 GeV | p_max(1.5)=1858.1, p_max(2.0)=4367.0 MeV/fm3 (2.24 p_free)
+    [PASS] Complete N3LO lowers p_max(2.0 GeV, X=1) by 8.1% at mu_H=3.822 GeV.
 
 ==============================================================================
-PILLAR III: CHIRAL MODULATION (QCS) & m_l -> 0 vs PHYSICAL m_l AT FIXED m_s
+PILLAR III: HEURISTIC QCS RATIO, NLO FEYNMAN-HELLMANN & CSL DIAGNOSTIC
 ==============================================================================
-QCS dimensional-reduction ratio R_DR = mu_q^screen(sqrt(sigma)) / sqrt(sigma) (requires R_DR >> 1):
-  N_c =   3: mu_q^screen(sqrt(sigma)) = 0.412 GeV, R_DR = 0.937
-  N_c =  10: mu_q^screen(sqrt(sigma)) = 1.091 GeV, R_DR = 2.479
-  N_c =  30: mu_q^screen(sqrt(sigma)) = 2.263 GeV, R_DR = 5.144
-  N_c = 100: mu_q^screen(sqrt(sigma)) = 4.703 GeV, R_DR = 10.689
-[PASS] At N_c = 3, R_DR = 0.937 < 1: the large-N_c QCS hierarchy Lambda_QCD << mu_q << mu_q^screen collapses completely.
-Exact GMOR |<u bar u>_0|^(1/3) = 286.28 MeV (m_l = 3.45 MeV)
+Heuristic QCS scale ratio R_DR = mu_q^screen(sqrt(sigma)) / sqrt(sigma):
+  N_c =   3 (massive m_s): mu_q^screen = 0.421 GeV, R_DR = 0.958 [nonperturbative regime!]
+  N_c =   3 (massless):    mu_q^screen = 0.412 GeV, R_DR = 0.937
+  N_c =  10 (massless):    mu_q^screen = 1.091 GeV, R_DR = 2.479
+  N_c =  30 (massless):    mu_q^screen = 2.263 GeV, R_DR = 5.144
+  N_c = 100 (massless):    mu_q^screen = 4.703 GeV, R_DR = 10.689
+[PASS] Exact complex-step NLO O(alpha_s) Feynman-Hellmann scalar density & ln(m) cancellation verified.
+GMOR |<u bar u>_0|^(1/3) = 286.28 MeV (m_l(2 GeV) = 3.45 MeV)
   Linear nuclear FH (sigma_piN=45 MeV): depletion at n0 = 34.2%, linear zero at 2.93 n0
   Linear nuclear FH (sigma_piN=59 MeV): depletion at n0 = 44.8%, linear zero at 2.23 n0
-  Perturbative explicit-mass condensate at mu_q=0.500 GeV: light=0.0056 |<qq>_0|, strange=0.1361 |<qq>_0|
-  Perturbative explicit-mass condensate at mu_q=0.867 GeV: light=0.0168 |<qq>_0|, strange=0.4367 |<qq>_0|
-  Perturbative explicit-mass condensate at mu_q=1.000 GeV: light=0.0223 |<qq>_0|, strange=0.5862 |<qq>_0|
+  mu_q=0.867 GeV (alpha_s=0.3236, m_s= 97.1 MeV): light free/NLO = 0.0182/0.0244, strange free/NLO = 0.4707/0.6110 |<uu>_0(2mu_q)|
+  mu_q=1.000 GeV (alpha_s=0.2994, m_s= 93.4 MeV): light free/NLO = 0.0223/0.0294, strange free/NLO = 0.5862/0.7534 |<uu>_0(2mu_q)|
+  mu_q=1.274 GeV (alpha_s=0.2663, m_s= 88.1 MeV): light free/NLO = 0.0323/0.0414, strange free/NLO = 0.8577/1.0839 |<uu>_0(2mu_q)|
+  RG spread X in [0.5, 2.0] of m_s*rho_s/(m_l|<uu>_0) at mu_q=1 GeV: free 2.13x -> NLO 1.56x.
 
-Exact sine-Gordon / Pokrovsky-Talapov soliton lattice (Q0^crit = (4/pi)*m_pi = 175.71 MeV):
+Brauner-Yamamoto CSL relations (arXiv:1609.05213 Eqs. 13-14) applied to 1D chiral modulation (Q0^crit = 175.71 MeV):
 Q0/m_pi  Q0[MeV] |    k_opt  Q_avg/Q0  <cos th> m_pi^2/(2Q0^2) | dE/dE_chiral
    1.28    176.6 |  0.99893   0.55061   0.55322        0.30518 |      0.00523
    1.40    193.2 |  0.97088   0.81324   0.32479        0.25510 |      0.12425
@@ -84,8 +111,8 @@ Q0/m_pi  Q0[MeV] |    k_opt  Q_avg/Q0  <cos th> m_pi^2/(2Q0^2) | dE/dE_chiral
    3.00    414.0 |  0.60150   0.99375   0.05599        0.05556 |      0.78397
    4.50    621.0 |  0.42376   0.99878   0.02473        0.02469 |      0.90245
    6.00    828.0 |  0.32438   0.99961   0.01390        0.01389 |      0.94483
-[PASS] Exact soliton-lattice stationarity, Pokrovsky-Talapov threshold, and asymptotic m_pi^2/(2 Q_0^2) verified.
+[PASS] CSL stationarity, threshold, and m_pi^2/(2 Q_0^2) asymptote verified.
 
 ==============================================================================
-ALL VERIFICATION CHECKS PASSED SUCCESSFULLY in 4.69 s.
+ALL VERIFICATION CHECKS PASSED SUCCESSFULLY in 5.89 s.
 ==============================================================================

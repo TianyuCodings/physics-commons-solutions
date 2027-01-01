@@ -43,22 +43,34 @@ PC-4371 (PC-004371) RIGOROUS VERIFICATION SUITE
   Symanzik check [2-loop non-planar crossed box]: max V_*=-0.739185 <= -0.25, min|V(w)|=0.048466 > 0.
   Symanzik check [4-loop non-planar K_{3,3}    ]: max V_*=-0.809871 <= -0.25, min|V(w)|=0.623252 > 0.
   Trigonal-prism twist graph: 15/15 matchings connected, degree=8, diameter=2.
-  Trigonal-prism all-loop bounds: 5-line bound = 0.972222 (35/36, m>0.98601M), LP dual = 0.916667 (11/12, m>0.95743M), direct non-planar graphs <= 0.583333 < 1.
+  Trigonal-prism all-loop bounds: 5-line=0.972222 (35/36), exact rational dual/3-regime=0.916667 (11/12, m>0.95743M), LP=0.916667, non-planar graphs<=0.583333 < 1.
   [PASS] Suite 4 verified.
 
-=== SUITE 5: HIGHER-n FIXED-D=4 BIPYRAMIDS, UNEQUAL MASSES & n/8 LOWER BOUND ===
-  n= 6 (2->4): rank=4, aff_err=1.8e-15, all-loop m_min>0.86603M, bubble_lb=0.86603M >= n/8=0.7500M
-  n= 7 (2->5): rank=4, aff_err=1.8e-15, all-loop m_min>1.12306M, bubble_lb=0.95106M >= n/8=0.8750M
-  n= 8 (2->6): rank=4, aff_err=4.0e-15, all-loop m_min>1.32288M, bubble_lb=1.11803M >= n/8=1.0000M
-  n= 9 (2->7): rank=4, aff_err=8.9e-15, all-loop m_min>1.48866M, bubble_lb=1.22973M >= n/8=1.1250M
-  n=10 (2->8): rank=4, aff_err=8.5e-15, all-loop m_min>1.63224M, bubble_lb=1.39897M >= n/8=1.2500M
+=== SUITE 5: HIGHER-n FIXED-D=4 BIPYRAMIDS & S^2 vs S^3 EUCLIDEAN LOWER BOUNDS ===
+  Bipyramid n= 6 (2->4): rank=4, aff_err=1.8e-15, all-loop m_min>0.86603M, bubble_lb=0.86603M > n/8=0.7500M
+  Bipyramid n= 7 (2->5): rank=4, aff_err=1.8e-15, all-loop m_min>1.12306M, bubble_lb=0.95106M > n/8=0.8750M
+  Bipyramid n= 8 (2->6): rank=4, aff_err=4.0e-15, all-loop m_min>1.32288M, bubble_lb=1.11803M > n/8=1.0000M
+  Bipyramid n= 9 (2->7): rank=4, aff_err=8.9e-15, all-loop m_min>1.48866M, bubble_lb=1.22973M > n/8=1.1250M
+  Bipyramid n=10 (2->8): rank=4, aff_err=8.5e-15, all-loop m_min>1.63224M, bubble_lb=1.39897M > n/8=1.2500M
   Unequal-mass 2->4 (M_in=1.4, M_out=1.0): aff_err=1.8e-15, all-loop bound m_min > sqrt((M_in^2+2M_out^2)/4) = 0.994987 (< 1.0!).
-  Sharp n=8 D=4 Euclidean lower bound check (30 random closed 8-gons): min 1-loop bubble = 1.658114 > 1.0000!
+  Spherical averages: c_3(S^2)=0.500000 (1/2 -> n^2/64), c_4(S^3)=0.424413 (4/(3pi) -> n^2/(9pi^2)).
+  Lower bounds at n= 8: S^2(p^0=0) CS=1.000000, Welch=1.030516; S^3(R^4) CS=0.720506, Welch=0.818310
+  Lower bounds at n= 9: S^2(p^0=0) CS=1.265625, Welch=1.278697; S^3(R^4) CS=0.911891, Welch=1.010123
+  Lower bounds at n=10: S^2(p^0=0) CS=1.562500, Welch=1.553404; S^3(R^4) CS=1.125791, Welch=1.221831
+  Half-space E_u[P_bub] identity check (d=3, n=8): exact=1.503981, MC=1.501699 (diff=0.00228).
+  Half-space E_u[P_bub] identity check (d=4, n=9): exact=1.203614, MC=1.202490 (diff=0.00112).
+  Ensemble [S^2 (p^0=0), n=8] (30 balanced configs): min E_bub=1.141348 > 1.030516 > 1, min max_bub=1.364147 > 1.
+  Ensemble [S^3 (R^4),   n=9] (30 balanced configs): min E_bub=1.144542 > 1.010123 > 1, min max_bub=1.628618 > 1.
+  Ensemble [S^3 (R^4),  n=10] (30 balanced configs): min E_bub=1.394103 > 1.221831 > 1, min max_bub=1.806037 > 1.
+  n=8 S^3 cross-polytope (+/- e_a): Jacobian rank=12/12, all-1PI upper bound=1.000000, max_bub=E_bub=1.000000 (NO strict excess > 1!), sampled C_8/K_{4,4} <= 0.991123.
+  n=8 S^3 family K_p(eps=0.1): max_bub=0.990000 (=1-eps^2 < 1), 1-loop C_8 P_G=1.025175 (R_circ^2=1.025175 > 1).
+  n=8 S^3 family K_p(eps=0.2): max_bub=0.960000 (=1-eps^2 < 1), 1-loop C_8 P_G=1.075602 (R_circ^2=1.075602 > 1).
+  n=8 S^3 family K_p(eps=0.3): max_bub=0.910000 (=1-eps^2 < 1), 1-loop C_8 P_G=1.126178 (R_circ^2=1.126178 > 1).
   [PASS] Suite 5 verified.
 
-=== SUITE 6: GAPLESS QED PART I — FINITE-MU TRIANGLE COLLAPSE & IR-FINITENESS ===
-  Equal mass (m1=m2=1, s1=5)          : max |s_*| formula err=4.55e-13, max pole-endpoint err=2.22e-16
-  Unequal mass (m1=1, m2=1.5, s1=6)   : max |s_*| formula err=1.42e-14, max pole-endpoint err=2.22e-16
+=== SUITE 6: GAPLESS QED PART I — ONE-LOOP PHOTON-MASS TRIANGLE ESCAPE & IR-FINITENESS ===
+  Equal mass (m1=m2=1, s1=5)          : max |s_*| err=4.55e-13, |p2+_*| err=4.55e-13, pole err=2.22e-16
+  Unequal mass (m1=1, m2=1.5, s1=6)   : max |s_*| err=1.42e-14, |p2+_*| err=7.11e-15, pole err=2.22e-16
   Hard pinch photon energy at mu=0: ell0_* = 0.894427 (= 2/sqrt(5) > 0).
   Cut_{s1} Tri(s=20; mu): mu=1e-4 -> -0.00000000+1.71238784j, mu=0 -> -0.00000000+1.71238791j (strictly IR-finite!).
   Full Tri(s=-10; mu): mu=1e-4 -> +0.248342+0.796627j, mu=1e-6 -> +0.248263+0.796626j, mu=0 -> +0.248262+0.796626j (strictly IR-finite!).
@@ -70,9 +82,9 @@ PC-4371 (PC-004371) RIGOROUS VERIFICATION SUITE
   Weinberg-Lippstreu 2i f(w) at |w|=2.5: +2.5+i0 -> +1.709518-3.427759j, -2.5+/-i0 -> +1.709518-0.000000j (0 jump at pseudothreshold!).
   6-pt QED OTOC [Neutral crossed (Q2=Q3=0) ]: [W_excl]_arc=-0.021121-7.138779j, W_otoc(X,Y)-arc=+0.000000+0.000000j (err=2.39e-15)
   6-pt QED OTOC [Charged crossed (Q2=Q3=-1)]: [W_excl]_arc=-0.375624-25.228445j, W_otoc(X,Y)-arc=+0.000000-1.644463j (err=1.62e-15)
-  5-pt waveform classical limit: Re(W)=-1.38e-11 (O(hbar^2)->0), Im(W)=+1.42977372e-05 vs pred=+1.42977372e-05 (rel err=6.53e-11).
+  5-pt waveform classical limit (arXiv:2502.13021 Eq. (2.73)): Re(W)=-1.38e-11 (O(hbar^2)->0), Im(W)=+1.42977372e-05 vs pred=+1.42977372e-05 (rel err=6.53e-11).
   [PASS] Suite 7 verified.
 
 =========================================================================
-ALL 7 VERIFICATION SUITES PASSED SUCCESSFULLY in 0.56s!
+ALL 7 VERIFICATION SUITES PASSED SUCCESSFULLY in 1.99s!
 =========================================================================

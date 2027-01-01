@@ -10,7 +10,8 @@ Dependencies: Python 3 stdlib, numpy, scipy ONLY (no numba, no network calls).
 import sys
 import time
 from collections import deque
-from itertools import combinations, permutations
+from fractions import Fraction
+from itertools import combinations
 import numpy as np
 from scipy.integrate import quad
 from scipy.optimize import linprog, minimize
@@ -31,6 +32,35 @@ def lc_dot(a, b):
     return -0.5 * (a[0] * b[1] + a[1] * b[0]) + a[2] * b[2] + a[3] * b[3]
 
 
+def graph_laplacian_pinv(edges, V, alphas):
+    L = np.zeros((V, V))
+    for idx, (u, v) in enumerate(edges):
+        c = 1.0 / alphas[idx]
+        L[u, u] += c
+        L[v, v] += c
+        L[u, v] -= c
+        L[v, u] -= c
+    return np.linalg.pinv(L)
+
+
+def graph_G_matrix(edges, V, alphas, n_ext):
+    """Effective resistance / graph Green's function matrix G_{ij} on first n_ext vertices."""
+    Lp = graph_laplacian_pinv(edges, V, alphas)
+    diag = np.diag(Lp)[:n_ext]
+    return diag[:, None] + diag[None, :] - 2.0 * Lp[:n_ext, :n_ext]
+
+
+def symanzik_V(edges, V, alphas, gram_p, m_min=1.0):
+    """
+    Compute Symanzik V(alpha; p) in mostly-plus signature:
+      V = sum_{i<j} (p_i . p_j) G_{ij}(alpha) - m_min^2 * sum_e alpha_e
+    """
+    n_ext = gram_p.shape[0]
+    G_res = graph_G_matrix(edges, V, alphas, n_ext=n_ext)
+    iu = np.triu_indices(n_ext, 1)
+    return float(np.sum(gram_p[iu] * G_res[iu]) - (m_min**2) * np.sum(alphas))
+
+
 # =============================================================================
 # SUITE 1: EXACT 2-CURRENT JLD CRITERION & UNIVERSAL NO-GO LEMMA
 # =============================================================================
@@ -48,21 +78,16 @@ def suite_1_jld():
 
     def jld_gmin(M_A, M_D, Q2, m2, m3, M_X, M_Y):
         Q, M_K2, K0, K3, q3, mu_perp2 = jld_params(M_A, M_D, Q2, m2, m3)
-        # Exact minimization over (u3, s_+) using exact identity s_+ + s_- = M_A^2 + M_D^2 + Q^2/2 - 2 u3^2
         u3_max = np.sqrt(0.5 * (M_A**2 + M_D**2 + 0.5 * Q2))
         u3s = np.linspace(-u3_max, u3_max, 401)
         best = np.inf
         best_pt = None
         for u3 in u3s:
             S_tot = max(0.0, M_A**2 + M_D**2 + 0.5 * Q2 - 2.0 * u3**2)
-            # Minimize kappa = max(0, M_X - sqrt(s_+), M_Y - sqrt(S_tot - s_+)) over s_+ in [0, S_tot].
-            # Minimum is attained either at kappa=0 (if M_X^2 + M_Y^2 <= S_tot) or where
-            # max(0, M_X - kappa)^2 + max(0, M_Y - kappa)^2 = S_tot.
             if M_X**2 + M_Y**2 <= S_tot:
                 kap = 0.0
                 s_plus = M_X**2
             else:
-                # Binary search for kappa in [0, max(M_X, M_Y)]
                 lo, hi = 0.0, max(M_X, M_Y)
                 for _ in range(60):
                     mid = 0.5 * (lo + hi)
@@ -106,7 +131,7 @@ def suite_1_jld():
     ]
     for label, params, expect_avoid in cases:
         MA, MD, Q2, m2, m3, MX, MY = params
-        gmin, mu2, (w, u3, kap, sp, sm) = jld_gmin(MA, MD, Q2, m2, m3, MX, MY)
+        gmin, mu2, _ = jld_gmin(MA, MD, Q2, m2, m3, MX, MY)
         avoids = (gmin > mu2)
         assert avoids == expect_avoid, f"JLD mismatch for {label}"
         print(f"  {label:40s}: g_min={gmin:9.6f}, mu_perp^2={mu2:9.6f}, g-mu^2={gmin-mu2:+9.6f} -> avoids={avoids}")
@@ -114,7 +139,6 @@ def suite_1_jld():
     # 1c. Explicit large-|z| UHP singularity certificate when g_min < mu_perp^2 (3->3 case)
     MA, MD, Q2, m2, m3, MX, MY = (2.5, 2.5, 1.0, 1.0, 1.0, 3.0, 3.0)
     Q, M_K2, K0, K3, q3, mu2 = jld_params(MA, MD, Q2, m2, m3)
-    # Perturb u = (delta + a/2, delta - a/2, 0, 0) with delta = 0.2, a = 1e-6 -> b = 0.4
     delta, a_val = 0.2, 1e-6
     u_vec = np.array([delta + 0.5 * a_val, delta - 0.5 * a_val, 0.0, 0.0])
     b_val = u_vec[0] + u_vec[1]
@@ -123,7 +147,6 @@ def suite_1_jld():
     sm_u = -mink_dot(K_vec - u_vec, K_vec - u_vec)
     assert sp_u > 0 and sm_u > 0 and (K_vec + u_vec)[0] > 0 and (K_vec - u_vec)[0] > 0
     kap_min = max(0.0, MX - np.sqrt(sp_u), MY - np.sqrt(sm_u))
-    # Choose kappa >= kap_min so that C = (u3 - q3)^2 + kappa^2 - mu2 - a*b = 0
     kap_hit = np.sqrt(mu2 + a_val * b_val - (u_vec[3] - q3)**2)
     assert kap_hit > kap_min
     z_sing = 1j * np.sqrt(mu2 * b_val / a_val)
@@ -132,9 +155,9 @@ def suite_1_jld():
     assert abs(z_sing) > 500.0 and z_sing.imag > 0 and abs(denom) < 1e-9
     print(f"  Explicit large-|z| JLD singularity certificate (3->3): z={z_sing.imag:.2f}i, |denom|={abs(denom):.2e}")
 
-    # 1d. Forward limit Q^2 = 0 with |A| >= 2 (non-collinear spectators -> M_X = sum m_a + m_2 < M_A + m_2)
+    # 1d. Forward limit Q^2 = 0 with |A| >= 2
     MA_fwd, MD_fwd, m_fwd = 2.5, 2.5, 1.0
-    MX_fwd = 2.0 + m_fwd  # 3.0 < 3.5 = MA + m
+    MX_fwd = 2.0 + m_fwd
     gmin_fwd = max(0.0, MX_fwd - MA_fwd)**2
     assert gmin_fwd < m_fwd**2
     print(f"  Forward limit Q^2=0 (3->3, M_A=2.5, M_X=3.0): g_min={gmin_fwd:.4f} < m^2={m_fwd**2:.4f} (still fails JLD!)")
@@ -147,7 +170,6 @@ def suite_1_jld():
 def suite_2_rigidity():
     print("\n=== SUITE 2: FIXED-CHANNEL OFF-SHELL RIGIDITY & 3->3 D=4 GAP ===")
 
-    # 2a. Verify exact identity sum_{i in T} (-p_i^2) = sum_{pair in T} s_pair - s_T
     rng = np.random.default_rng(202)
     for _ in range(10):
         p1, p2, p3 = rng.normal(size=(3, 4))
@@ -158,7 +180,6 @@ def suite_2_rigidity():
         s123 = -mink_dot(p1 + p2 + p3, p1 + p2 + p3)
         assert abs(lhs - (s12 + s23 + s13 - s123)) < 1e-12
 
-    # 2b. Verify rank collapse for 2 -> k (k = 2, 3, 4, 5, 6)
     expected_free = {2: 2, 3: 2, 4: 0, 5: 0, 6: 0}
     for k in [2, 3, 4, 5, 6]:
         triples = list(combinations(range(k), 3))
@@ -175,7 +196,6 @@ def suite_2_rigidity():
         print(f"  2 -> {k} (n={k+2}): |D|={k}, #3-subsets={len(triples):2d}, rank={rk}, free off-shell final-state dims={free_dims}")
     print("  3 -> 3 (n=6): |A|=3 (rank 1 -> 2 free), |D|=3 (rank 1 -> 2 free) => 4 total free off-shell mass dims")
 
-    # 2c. Explicit D=4 3->3 kinematics (c=1, q=1, U=1.6, m=1) at z = +/- 100
     c_lc, q_lc, U_lc = 1.0, 1.0, 1.6
     m_perp2 = 1.0 + (q_lc / 4.0)**2 + U_lc**2
     mu_perp2 = 1.0 + (q_lc / 2.0)**2
@@ -214,38 +234,11 @@ def suite_2_rigidity():
 def suite_3_essential_support():
     print("\n=== SUITE 3: n=6 BEG ESSENTIAL SUPPORT, LOOP POSETS & r=1 CERTIFICATES ===")
 
-    # 3a. Exhaustive enumeration of maximal causal posets (= maximal distributive sublattices of open upper sets)
     def enumerate_maximal_posets(n_pts, open_upper_sets):
-        """
-        A causal preorder on {0..n_pts-1} belongs to ES_p iff every proper non-empty upper set
-        of the preorder is in open_upper_sets. By Birkhoff's representation theorem, preorders
-        are in 1-to-1 correspondence with sublattices L of 2^{n_pts} containing empty and full set
-        (closed under union and intersection). Maximal cones (coarsest preorders with fewest
-        relations, i.e., largest cones in x-space) correspond to INCLUSION-MAXIMAL sublattices
-        L subset open_upper_sets union {empty, full}!
-        Wait: carefully check inclusion direction!
-          More inequalities x_i >= x_j in x-space <=> SMALLER cone C in x-space <=> MORE upper sets in L!
-          Wait: NO! Let's check with n=4 (2->2, single open set U={2,3}):
-            Cone x_3=x_4 >= x_1=x_2 has upper sets {empty, {2,3}, full}.
-            If we collapse everything to a point x_1=x_2=x_3=x_4, upper sets are {empty, full} (SMALLER sublattice, SMALLER cone!).
-            In fact, x_i >= x_j means: every upper set containing j MUST contain i.
-            Adding an upper set U to L corresponds to SEPARATING U from its complement (allowing x_u > x_v for u in U, v not in U),
-            which ENLARGES the cone C in x-space (removing the equality constraint x_u = x_v and keeping only x_u >= x_v)!
-            Check n=5 (2->3, open sets {3,4},{2,4},{2,3},{2,3,4}):
-              Maximal sublattices of {empty, full} u open_sets:
-                L1 = {empty, {3,4}, {2,3,4}, full} -> cone x_4=x_5 >= x_3 >= x_1=x_2!
-                L2 = {empty, {2,4}, {2,3,4}, full} -> cone x_3=x_5 >= x_4 >= x_1=x_2!
-                L3 = {empty, {2,3}, {2,3,4}, full} -> cone x_3=x_4 >= x_5 >= x_1=x_2!
-              (Note {3,4} cap {2,4} = {4} is NOT open, so L cannot contain both {3,4} and {2,4}!)
-            EXACT! Maximal cones in ES_p are in exact 1-to-1 correspondence with inclusion-maximal
-            sublattices L subset (open_upper_sets union {empty, full})!
-        """
         full = frozenset(range(n_pts))
         empty = frozenset()
         open_list = sorted([frozenset(s) for s in open_upper_sets], key=lambda s: (len(s), sorted(s)))
         open_set = set(open_list) | {empty, full}
-
-        # Backtracking to find all closed sublattices containing empty, full inside open_set
         valid_lattices = []
 
         def backtrack(idx, current):
@@ -254,7 +247,6 @@ def suite_3_essential_support():
                 cand = open_list[k]
                 if cand in current:
                     continue
-                # Close under union and intersection with current
                 new_lat = set(current)
                 queue = [cand]
                 ok = True
@@ -282,62 +274,45 @@ def suite_3_essential_support():
                         break
                     new_lat.add(x)
                 if ok:
-                    # Avoid duplicates: ensure no element < cand was freshly added unless already present
                     added = new_lat - current
                     min_added_idx = min(open_list.index(a) for a in added)
                     if min_added_idx == k:
                         backtrack(k + 1, new_lat)
 
         backtrack(0, {empty, full})
-        # Filter to inclusion-maximal lattices
-        maximal = []
-        for L in valid_lattices:
-            if not any(L < L2 for L2 in valid_lattices):
-                maximal.append(L)
-        return maximal
+        return [L for L in valid_lattices if not any(L < L2 for L2 in valid_lattices)]
 
     def is_tree_poset(L, n_pts):
-        """Given distributive lattice L of upper sets, build Hasse diagram of quotient poset and check if Hasse graph is a tree."""
-        # Two vertices i, j are equivalent iff they lie in the same members of L
         classes = {}
         for i in range(n_pts):
             sig = frozenset(U for U in L if i in U)
             classes.setdefault(sig, []).append(i)
         nodes = list(classes.keys())
-        # Partial order on classes: A <= B iff sig(A) is superset of sig(B)?
-        # Check: x_b >= x_a means every upper set containing a also contains b, i.e., sig(a) subset sig(b)!
         edges = []
         for idx_a, sa in enumerate(nodes):
             for idx_b, sb in enumerate(nodes):
                 if idx_a != idx_b and sa < sb:
-                    # Cover relation: no sc strictly between sa and sb
                     if not any(sa < sc < sb for sc in nodes):
                         edges.append((idx_a, idx_b))
-        # A connected poset Hasse diagram is a tree iff #edges == #nodes - 1
         return len(edges) == len(nodes) - 1, len(nodes), len(edges)
 
-    # Check n=5 (2->3) benchmark:
     open_5 = [{3, 4}, {2, 4}, {2, 3}, {2, 3, 4}]
     max_5 = enumerate_maximal_posets(5, open_5)
-    assert len(max_5) == 3
-    assert all(is_tree_poset(L, 5)[0] for L in max_5)
+    assert len(max_5) == 3 and all(is_tree_poset(L, 5)[0] for L in max_5)
     print(f"  Benchmark n=5 (2->3): {len(max_5)} maximal cones (all trees).")
 
-    # Check n=6 (2->4, 11 pure final-state open channels):
     open_24 = [set(c) for sz in [2, 3, 4] for c in combinations([2, 3, 4, 5], sz)]
     assert len(open_24) == 11
     max_24 = enumerate_maximal_posets(6, open_24)
     n_trees_24 = sum(1 for L in max_24 if is_tree_poset(L, 6)[0])
     n_loops_24 = sum(1 for L in max_24 if not is_tree_poset(L, 6)[0])
     assert len(max_24) == 9 and n_trees_24 == 3 and n_loops_24 == 6
-    # Verify every loop poset has 4 nodes and 4 Hasse edges (diamond!)
     for L in max_24:
         is_t, nv, ne = is_tree_poset(L, 6)
         if not is_t:
             assert nv == 4 and ne == 4
     print(f"  Exact n=6 (2->4, 11 open channels): {len(max_24)} maximal cones = {n_trees_24} trees + {n_loops_24} diamond loops.")
 
-    # Check n=6 (3->3, 7 pure in/out open channels):
     open_33 = [{2, 3}, {2, 4}, {3, 4}, {2, 3, 4}, {2, 3, 4, 5}, {1, 2, 3, 4}, {0, 2, 3, 4}]
     max_33 = enumerate_maximal_posets(6, open_33)
     n_trees_33 = sum(1 for L in max_33 if is_tree_poset(L, 6)[0])
@@ -351,17 +326,18 @@ def suite_3_essential_support():
     b2 = np.array([1.8, -1.0, -1.0, 0.0])
     u_margins = [vplus_margin(b1 - a1), vplus_margin(b2 - a1), vplus_margin(b1 - a2), vplus_margin(b2 - a2)]
     assert min(u_margins) > 0.38
-    # Optimize worst-case violation max_{4 cones} (-margin) over ell in R^{1,3}
+
     def worst_violation(ell):
         m = [vplus_margin(ell - a1), vplus_margin(ell - a2), vplus_margin(b1 - ell), vplus_margin(b2 - ell)]
         return -min(m)
+
     res_sep = minimize(worst_violation, np.array([0.9, -1.0, 0.0, 0.0]), method='Nelder-Mead',
                        options={'xatol': 1e-10, 'fatol': 1e-10, 'maxiter': 5000})
-    assert res_sep.fun > 0.09  # exact analytical gap is 0.10 per cone (0.20 between t>=1.0 and t<=0.8)
+    assert res_sep.fun > 0.09
     print(f"  D=4 diamond non-simpliciality counterexample: all 4 upper sets V^+ margin = {min(u_margins):+.6f} > 0, "
           f"min cone violation = {res_sep.fun:+.6f} > 0 (empty separator set!).")
 
-    # 3c. Explicit D=4 2->4 r=1 on-shell tangent cone certificate (beta = 0.9, regular tetrahedron)
+    # 3c. Explicit D=4 2->4 r=1 on-shell tangent cone certificate (beta = 0.9)
     beta24 = 0.9
     Eo = 1.0 / np.sqrt(1.0 - beta24**2)
     Po = beta24 * Eo
@@ -371,7 +347,6 @@ def suite_3_essential_support():
     p24 = [np.array([-Ei, 0.0, 0.0, +Pi]), np.array([-Ei, 0.0, 0.0, -Pi])] + [np.array([+Eo, *(Po * v)]) for v in tet]
     assert np.linalg.norm(sum(p24)) < 1e-12
     assert max(abs(mink_dot(pi, pi) + 1.0) for pi in p24) < 1e-12
-    # Check all mixed channels are strictly below threshold (in fact spacelike!)
     max_mix24 = max(-mink_dot(sum(p24[i] for i in S), sum(p24[i] for i in S))
                     for sz in [2, 3] for S in combinations(range(6), sz)
                     if not (sz == 3 and 0 not in S)
@@ -430,34 +405,7 @@ def suite_3_essential_support():
 def suite_4_fixed_d4_n6():
     print("\n=== SUITE 4: 3-VERTEX RESISTANCE THEOREM & FIXED-D=4 NON-PLANAR n=6 CROSSING ===")
 
-    def graph_laplacian_pinv(edges, V, alphas):
-        L = np.zeros((V, V))
-        for idx, (u, v) in enumerate(edges):
-            c = 1.0 / alphas[idx]
-            L[u, u] += c
-            L[v, v] += c
-            L[u, v] -= c
-            L[v, u] -= c
-        return np.linalg.pinv(L)
-
-    def graph_G_matrix(edges, V, alphas, n_ext=6):
-        """Effective resistance / graph Green's function matrix G_{ij} on first n_ext vertices."""
-        Lp = graph_laplacian_pinv(edges, V, alphas)
-        diag = np.diag(Lp)[:n_ext]
-        G_res = diag[:, None] + diag[None, :] - 2.0 * Lp[:n_ext, :n_ext]
-        return G_res
-
-    def symanzik_V(edges, V, alphas, gram_p, m_min=1.0):
-        """
-        Compute Symanzik V(alpha; p) in mostly-plus signature:
-          V = sum_{i<j} (p_i . p_j) G_{ij}(alpha) - m_min^2 * sum_e alpha_e
-        """
-        n_ext = gram_p.shape[0]
-        G_res = graph_G_matrix(edges, V, alphas, n_ext=n_ext)
-        iu = np.triu_indices(n_ext, 1)
-        return np.sum(gram_p[iu] * G_res[iu]) - (m_min**2) * np.sum(alphas)
-
-    # 4a. Verify Level-Set Coarea Bound (w^T L^+ w <= ||w||_1^2 / 16) and 3-Vertex Theorem (R_AB+R_BC+R_CA <= 2/3)
+    # 4a. Level-Set Coarea Bound & 3-Vertex Resistance Theorem
     test_graphs = [
         ("1-loop triangle C_3", [(0, 1), (1, 2), (2, 0)], 3),
         ("Doubled Y-star", [(0, 3), (0, 3), (1, 3), (1, 3), (2, 3), (2, 3)], 4),
@@ -491,11 +439,10 @@ def suite_4_fixed_d4_n6():
     print(f"  Coarea bound w^T L^+ w / (||w||_1^2/16): max={max_coarea_ratio:.6f} <= 1.0 (0 violations across 1750 samples).")
     print(f"  3-Vertex 1PI Resistance Theorem R_AB+R_BC+R_CA: max={max_r3_val:.6f} <= 2/3=0.666667 (0 violations).")
 
-    # 4b. Smoothness (Jacobian rank = 10) at exact octahedron p^{(*)} = (0, i M hat{n}_i) in M_{6, D=4}^C
+    # 4b. Smoothness (Jacobian rank = 10) at exact octahedron
     K_oct = np.array([[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]], dtype=float)
     p_star = np.zeros((6, 4), dtype=complex)
     p_star[:, 1:] = 1j * K_oct
-    # 10 constraints on 24 complex vars (6 x 4): 6 mass-shell p_i^2 = -1, 4 momentum conservation sum p_i = 0
     J = np.zeros((10, 24), dtype=complex)
     eta_m = np.diag([-1.0, 1.0, 1.0, 1.0])
     for i in range(6):
@@ -507,7 +454,7 @@ def suite_4_fixed_d4_n6():
     assert rk_J == 10
     print(f"  Smoothness of octahedron p^(*) in M_{{6,D=4}}^C: constraint Jacobian rank = {rk_J}/10 (smooth!).")
 
-    # 4c. Chiral perturbed octahedron K(eps=0.05) for ALL 10 3->3 channels (rank 4, non-forward, strictly affine!)
+    # 4c. Chiral perturbed octahedron K(eps=0.05) for ALL 10 3->3 channels
     eps = 0.05
     c, s = np.cos(eps), np.sin(eps)
     K_eps = np.array([[c, s, 0], [-c, 0, s], [0, c, -s], [s, -c, 0], [-s, 0, c], [0, -s, -c]], dtype=float)
@@ -516,7 +463,7 @@ def suite_4_fixed_d4_n6():
     G_Keps = K_eps @ K_eps.T
     iu6 = np.triu_indices(6, 1)
     pair_ub_eps = 0.25 * np.sum(np.maximum(0.0, -G_Keps[iu6]))
-    assert pair_ub_eps < 0.80  # sqrt(0.80) = 0.8944 < 1.0
+    assert pair_ub_eps < 0.80
     P_val = 2.0
     min_rk_33 = 10
     min_nf_33 = np.inf
@@ -526,7 +473,7 @@ def suite_4_fixed_d4_n6():
         sig[0] = -1.0
         for idx in inc:
             sig[idx] = -1.0
-        # Test exact affinity of G(zeta) across complex zeta
+
         def gram_33(zeta):
             p = np.zeros((6, 4), dtype=complex)
             p[:, 0] = sig * np.sqrt(1.0 + zeta * P_val**2 + 0j)
@@ -534,6 +481,7 @@ def suite_4_fixed_d4_n6():
             assert np.linalg.norm(p.sum(0)) < 1e-12
             assert max(abs(p[i] @ eta_m @ p[i] + 1.0) for i in range(6)) < 1e-12
             return p @ eta_m @ p.T, p
+
         G_star, _ = gram_33(-1.0 / P_val**2)
         G_1, p_1 = gram_33(1.0)
         sv = np.linalg.svd(G_1.real, compute_uv=False)
@@ -548,7 +496,7 @@ def suite_4_fixed_d4_n6():
     print(f"  All 10 3->3 channels at K(eps=0.05): pairwise_ub={pair_ub_eps:.6f} (m_min>{np.sqrt(pair_ub_eps):.5f}M), "
           f"min_rank={min_rk_33}, min||p_i+p_j||={min_nf_33:.4f}, max_affinity_err={max_aff_err_33:.2e}.")
 
-    # 4d. Exact 2->4 (and 4->2) octahedral path: rank 4, non-forward, strictly affine in eta!
+    # 4d. Exact 2->4 octahedral path
     def gram_24(eta_v):
         p = np.zeros((6, 4), dtype=complex)
         p[0] = [-2.0 * np.sqrt(eta_v + 0j), 0.0, 0.0, +np.sqrt(4.0 * eta_v - 1.0 + 0j)]
@@ -574,14 +522,8 @@ def suite_4_fixed_d4_n6():
     assert rk24 == 4 and nf24 > 2.0 and max_aff_err_24 < 1e-13
     print(f"  2->4 octahedral path (eta: 0->2): rank={rk24}, min||p_i+p_j||={nf24:.4f}, max_affinity_err={max_aff_err_24:.2e}.")
 
-    # 4e. Direct Symanzik V(alpha; w) check on concrete NON-PLANAR 6-pt graphs along complex paths!
-    # Include: 1-loop bubble saturating 3/4, 1-loop hexagon, 2-loop crossed double box, 4-loop K_{3,3}!
-    bubble_oct = [(0, 1), (0, 1)]  # vertices 0 carries {+e1,+e2,+e3}, vertex 1 carries {-e1,-e2,-e3}
-    # Map external momenta onto bubble: P_S = p_0 + p_2 + p_4 (at octahedron, ||k_S||^2 = 3 => P = 3/4!)
+    # 4e. Direct Symanzik V(alpha; w) check on concrete NON-PLANAR 6-pt graphs
     G_oct_star = p_star @ eta_m @ p_star.T
-    P_bub_oct = 0.25 * (G_oct_star[0, 0] + G_oct_star[2, 2] + G_oct_star[4, 4]
-                        + 2 * (G_oct_star[0, 2] + G_oct_star[0, 4] + G_oct_star[2, 4]))
-    # Wait: in mostly-plus, -p_S^2 = -sum_{i,j in S} p_i.p_j = -( (-1)*3 + 0 ) = +3 => (1/4)*3 = 3/4!
     s_S_oct = -np.sum(G_oct_star[np.ix_([0, 2, 4], [0, 2, 4])]).real
     assert abs(0.25 * s_S_oct - 0.75) < 1e-12
 
@@ -599,19 +541,16 @@ def suite_4_fixed_d4_n6():
             V_s = symanzik_V(edges, V, a, G_24_star.real, m_min=1.0)
             V_1 = symanzik_V(edges, V, a, G_24_1.real, m_min=1.0)
             max_Vstar = max(max_Vstar, V_s)
-            assert V_s <= -0.25 + 1e-10  # V_* <= 3/4 - 1 = -1/4!
-            # Along w = u + i v with u >= 0, v > 0: either Im(V) > 0 or Re(V) < 0!
+            assert V_s <= -0.25 + 1e-10
             for w_c in [0.0 + 0.2j, 0.5 + 0.3j, 1.0 + 0.05j]:
                 Vw = V_s + w_c * (V_1 - V_s)
-                # Distance from 0 is strictly positive; moreover if Re(Vw) >= 0 then Im(Vw) > 0
                 assert abs(Vw) > 1e-6
                 if Vw.real >= -1e-9:
                     assert Vw.imag > 0.0
                 min_causal_margin = min(min_causal_margin, abs(Vw))
         print(f"  Symanzik check [{gname:29s}]: max V_*={max_Vstar:+.6f} <= -0.25, min|V(w)|={min_causal_margin:.6f} > 0.")
 
-    # 4f. Trigonal-prism twist connecting ALL 15 octahedron pairings (all 40 n=6 channels!) inside E_6
-    # 1. Verify transitivity & diameter 2 on all 15 perfect matchings of K_6
+    # 4f. Trigonal-prism twist connecting ALL 15 octahedron pairings (all 40 n=6 channels!)
     def all_matchings(items):
         if not items:
             return [()]
@@ -652,10 +591,43 @@ def suite_4_fixed_d4_n6():
                 dq.append(v)
     assert len(dist) == 15 and max(dist.values()) == 2
 
-    # 2. Verify BOTH the 5-line analytic bound <= 35/36 AND the exact LP dual bound <= 11/12 across theta in [-pi/3, pi/3]
+    # Exact rational dual certificate for S1 + S2 - (1/2) S0 <= 11/8 (i.e. (2/3)(S1+S2)-(1/3)S0 <= 11/12)
     pairs15 = [(i, j) for i in range(6) for j in range(i + 1, 6)]
     pidx = {p: k for k, p in enumerate(pairs15)}
     def R_idx(i, j): return pidx[(min(i, j), max(i, j))]
+
+    rat_coeff = {p: Fraction(0) for p in pairs15}
+    def add_rat(i, j, w):
+        rat_coeff[(min(i, j), max(i, j))] += Fraction(w)
+
+    # Box bounds (R_ij <= 1/4): 1/3 each on (1,3), (1,5), (2,3) -> RHS 3*(1/3)*(1/4) = 1/4
+    for i, j in [(1, 3), (1, 5), (2, 3)]:
+        add_rat(i, j, Fraction(1, 3))
+    # Triangle inequalities (R_ik - R_ij - R_jk <= 0) -> RHS 0
+    for (ik, ij, jk, w) in [
+        ((0, 5), (0, 2), (2, 5), Fraction(1, 3)),
+        ((0, 4), (0, 3), (3, 4), Fraction(1, 6)),
+        ((1, 3), (0, 1), (0, 3), Fraction(1, 6)),
+        ((1, 3), (1, 4), (3, 4), Fraction(1, 6)),
+        ((1, 5), (1, 4), (4, 5), Fraction(1, 6)),
+    ]:
+        add_rat(*ik, w); add_rat(*ij, -w); add_rat(*jk, -w)
+    # 3-vertex resistance bounds (R_ab + R_bc + R_ac <= 2/3) -> RHS (1/6+1/3+1/6+1/3)*(2/3) = 2/3
+    for (a, b, c, w) in [
+        (0, 1, 5, Fraction(1, 6)),
+        (0, 2, 4, Fraction(1, 3)),
+        (0, 4, 5, Fraction(1, 6)),
+        (2, 3, 4, Fraction(1, 3)),
+    ]:
+        add_rat(a, b, w); add_rat(b, c, w); add_rat(a, c, w)
+
+    target_rat = {p: Fraction(0) for p in pairs15}
+    for p in [(0, 4), (1, 5), (2, 3), (0, 5), (1, 3), (2, 4)]:
+        target_rat[p] = Fraction(2, 3)
+    for p in [(0, 3), (1, 4), (2, 5)]:
+        target_rat[p] = Fraction(-1, 3)
+    assert rat_coeff == target_rat  # Exact zero-slack rational identity proving (2/3)(S1+S2)-(1/3)S0 <= 1/4 + 2/3 = 11/12!
+
     A_ub, b_ub = [], []
     for i in range(6):
         for j in range(6):
@@ -672,6 +644,7 @@ def suite_4_fixed_d4_n6():
     r_p = np.sqrt(2.0 / 3.0)
     max_lp_twist = 0.0
     max_5line_twist = 0.0
+    max_exact_3reg = 0.0
     max_graph_twist = 0.0
     for th in np.linspace(-np.pi / 3.0, np.pi / 3.0, 25):
         top = np.array([[r_p * np.cos(2 * np.pi * j / 3), r_p * np.sin(2 * np.pi * j / 3), +h_p] for j in range(3)])
@@ -680,37 +653,46 @@ def suite_4_fixed_d4_n6():
         assert np.linalg.norm(K_th.sum(0)) < 1e-14
         assert max(abs(np.linalg.norm(k) - 1.0) for k in K_th) < 1e-14
         G_th = K_th @ K_th.T
-        # 5-line analytic bound:
         t_abs = abs(th)
         a0 = (2.0 / 3.0) * np.cos(t_abs) - 1.0 / 3.0
         a1 = 1.0 / 3.0 + (1.0 / 3.0) * np.cos(t_abs) + np.sin(t_abs) / np.sqrt(3.0)
         a2 = 1.0 / 3.0 + (1.0 / 3.0) * np.cos(t_abs) - np.sin(t_abs) / np.sqrt(3.0)
         b_5line = (4.0 / 3.0) * a2 + 0.75 * (a1 - a2) + 0.75 * max(0.0, (2.0 / 3.0) * a2 - a0)
         max_5line_twist = max(max_5line_twist, b_5line)
-        # LP dual bound:
+        # Closed-form 3-regime bound using S1+S2-(1/2)S0<=11/8 and S1+S2-(2/3)S0<=4/3:
+        if a0 <= 0.5 * a2:
+            b_3reg = 0.75 + 0.25 * a2
+        elif a0 <= (2.0 / 3.0) * a2:
+            b_3reg = 0.75 + 0.5 * a0
+        else:
+            b_3reg = 0.75 * a1 + (7.0 / 12.0) * a2
+        max_exact_3reg = max(max_exact_3reg, b_3reg)
         c_lp = np.array([G_th[i, j] for (i, j) in pairs15])
         res_lp = linprog(c_lp, A_ub=A_ub, b_ub=b_ub, bounds=[(0, 0.25)] * 15, method='highs')
         max_lp_twist = max(max_lp_twist, -res_lp.fun)
-        # Direct Symanzik evaluation on non-planar K_{3,3} & hexagon at K_th (Gram of p = (0, i K_th) is -G_th!)
         for _, edges, V in np_graphs:
             a = np.ones(len(edges)) / len(edges)
             Vs = symanzik_V(edges, V, a, -G_th, m_min=1.0)
             max_graph_twist = max(max_graph_twist, Vs + 1.0)
             assert Vs < 0.0
     assert abs(max_5line_twist - 35.0 / 36.0) < 1e-12
+    assert abs(max_exact_3reg - 11.0 / 12.0) < 1e-12
     assert abs(max_lp_twist - 11.0 / 12.0) < 1e-12
     print(f"  Trigonal-prism twist graph: 15/15 matchings connected, degree=8, diameter={max(dist.values())}.")
-    print(f"  Trigonal-prism all-loop bounds: 5-line bound = {max_5line_twist:.6f} (35/36, m>{np.sqrt(35/36):.5f}M), "
-          f"LP dual = {max_lp_twist:.6f} (11/12, m>{np.sqrt(11/12):.5f}M), direct non-planar graphs <= {max_graph_twist:.6f} < 1.")
+    print(f"  Trigonal-prism all-loop bounds: 5-line={max_5line_twist:.6f} (35/36), exact rational dual/3-regime={max_exact_3reg:.6f} "
+          f"(11/12, m>{np.sqrt(11/12):.5f}M), LP={max_lp_twist:.6f}, non-planar graphs<={max_graph_twist:.6f} < 1.")
     print("  [PASS] Suite 4 verified.")
 
 
 # =============================================================================
-# SUITE 5: HIGHER-n FIXED-D=4 BIPYRAMIDS, UNEQUAL MASSES & n/8 LOWER BOUND
+# SUITE 5: HIGHER-n FIXED-D=4 BIPYRAMIDS, S^2 (p^0=0) vs S^3 (R^4) LOWER BOUNDS,
+#          n >= 9 PROOF IN R^4, AND SHARP n = 8 CROSS-POLYTOPE / BUBBLE-VS-CYCLE ANALYSIS
 # =============================================================================
 def suite_5_higher_n_and_bounds():
-    print("\n=== SUITE 5: HIGHER-n FIXED-D=4 BIPYRAMIDS, UNEQUAL MASSES & n/8 LOWER BOUND ===")
+    print("\n=== SUITE 5: HIGHER-n FIXED-D=4 BIPYRAMIDS & S^2 vs S^3 EUCLIDEAN LOWER BOUNDS ===")
     eta_m = np.diag([-1.0, 1.0, 1.0, 1.0])
+
+    # 5a. Fixed-D=4 affine 2 -> (n-2) bipyramids for n = 6..10
     for n in [6, 7, 8, 9, 10]:
         q = n - 2
         ang = np.array([2.0 * np.pi * j / q for j in range(q)])
@@ -733,19 +715,18 @@ def suite_5_higher_n_and_bounds():
         aff_err = np.max(np.abs(Gc - (G0 + (0.4 + 0.5j) * (G1 - G0))))
         rk = int(np.sum(np.linalg.svd(G1.real, compute_uv=False) > 1e-6))
         assert aff_err < 1e-12 and rk == 4
-        # Pairwise all-loop upper bound c_n^2 at bipyramid:
         iu = np.triu_indices(n, 1)
-        c_n2 = 0.25 * np.sum(np.maximum(0.0, G0.real[iu]))  # note G0_ij = -k_i.k_j > 0 for obtuse pairs!
-        # 1-loop bubble lower bound:
+        c_n2 = 0.25 * np.sum(np.maximum(0.0, G0.real[iu]))
         K_bip = np.vstack([[0, 0, 1], [0, 0, -1], np.column_stack([u_q, np.zeros(q)])])
         bub_lb = max(0.25 * np.dot(K_bip[list(c)].sum(0), K_bip[list(c)].sum(0))
                      for sz in range(1, n // 2 + 1) for c in combinations(range(n), sz))
-        assert bub_lb >= (n**2) / 64.0 - 1e-12
-        print(f"  n={n:2d} (2->{q}): rank={rk}, aff_err={aff_err:.1e}, all-loop m_min>{np.sqrt(c_n2):.5f}M, "
-              f"bubble_lb={np.sqrt(bub_lb):.5f}M >= n/8={n/8:.4f}M")
+        assert bub_lb > (n**2) / 64.0
+        print(f"  Bipyramid n={n:2d} (2->{q}): rank={rk}, aff_err={aff_err:.1e}, all-loop m_min>{np.sqrt(c_n2):.5f}M, "
+              f"bubble_lb={np.sqrt(bub_lb):.5f}M > n/8={n/8:.4f}M")
 
-    # Verify unequal initial/final mass 2->4 path (M_in = 1.4, M_out = 1.0):
+    # 5b. Unequal-mass 2->4 path (M_in = 1.4, M_out = 1.0)
     M_in, M_out = 1.4, 1.0
+
     def gram_24_uneq(eta_v):
         p = np.zeros((6, 4), dtype=complex)
         p[0] = [-2.0 * M_out * np.sqrt(eta_v + 0j), 0.0, 0.0, +np.sqrt(4.0 * M_out**2 * eta_v - M_in**2 + 0j)]
@@ -761,32 +742,175 @@ def suite_5_higher_n_and_bounds():
     Gu0, Gu1 = gram_24_uneq(0.0), gram_24_uneq(2.0)
     Guc = gram_24_uneq(2.0 * (0.3 + 0.6j))
     aff_u = np.max(np.abs(Guc - (Gu0 + (0.3 + 0.6j) * (Gu1 - Gu0))))
-    bound_u = np.sqrt(0.25 * (M_in**2 + 2.0 * M_out**2))  # sqrt((1.96 + 2)/4) = 0.994987 < 1.0!
+    bound_u = np.sqrt(0.25 * (M_in**2 + 2.0 * M_out**2))
     assert aff_u < 1e-13 and bound_u < 1.0
     print(f"  Unequal-mass 2->4 (M_in=1.4, M_out=1.0): aff_err={aff_u:.1e}, "
           f"all-loop bound m_min > sqrt((M_in^2+2M_out^2)/4) = {bound_u:.6f} (< 1.0!).")
 
-    # Verify strictness of n >= 8 Euclidean no-go on random closed equilateral 8-gons in R^3:
-    # Construct 30 random closed equilateral 8-gons via 4 random antipodal pairs (+/- u_k)!
+    # 5c. Exact S^{d-1} projection constants c_3 = 1/2 (S^2) and c_4 = 4/(3pi) (S^3)
+    c3_num, _ = quad(lambda th: abs(np.cos(th)) * np.sin(th), 0, np.pi)
+    c3_den, _ = quad(lambda th: np.sin(th), 0, np.pi)
+    c3 = c3_num / c3_den
+    c4_num, _ = quad(lambda th: abs(np.cos(th)) * np.sin(th)**2, 0, np.pi)
+    c4_den, _ = quad(lambda th: np.sin(th)**2, 0, np.pi)
+    c4 = c4_num / c4_den
+    assert abs(c3 - 0.5) < 1e-14
+    assert abs(c4 - 4.0 / (3.0 * np.pi)) < 1e-14
+    print(f"  Spherical averages: c_3(S^2)={c3:.6f} (1/2 -> n^2/64), c_4(S^3)={c4:.6f} (4/(3pi) -> n^2/(9pi^2)).")
+    for n_chk in [8, 9, 10]:
+        s2_cs = n_chk**2 / 64.0
+        s2_w = n_chk / 16.0 + n_chk * (n_chk - 3) / (24.0 * np.pi)
+        s3_cs = n_chk**2 / (9.0 * np.pi**2)
+        s3_w = n_chk / 16.0 + n_chk * (n_chk - 4) / (32.0 * np.pi)
+        print(f"  Lower bounds at n={n_chk:2d}: S^2(p^0=0) CS={s2_cs:.6f}, Welch={s2_w:.6f}; "
+              f"S^3(R^4) CS={s3_cs:.6f}, Welch={s3_w:.6f}")
+    assert (9 / 16.0 + 9 * 5 / (32.0 * np.pi)) > 1.0101  # Rigorously excludes n = 9 in R^4!
+    assert (100 / (9.0 * np.pi**2)) > 1.1257              # S^3 CS alone excludes n >= 10!
+
+    # 5d. Verify exact half-space expectation identity E_u[P_bub(S_u)] = n/16 + sum_{i!=j} t_ij arcsin(t_ij)/(8pi)
+    #     and Welch bound > n/16 + n(n-d)/(8pi d) across random balanced configurations on S^2 (n=8) and S^3 (n=8,9,10)
     rng = np.random.default_rng(505)
-    min_bub_8 = np.inf
-    for _ in range(30):
-        U = rng.normal(size=(4, 3))
+
+    def project_balanced(X, iters=300):
+        K = X.copy()
+        for _ in range(iters):
+            K -= K.mean(0)
+            K /= np.linalg.norm(K, axis=1, keepdims=True)
+        return K
+
+    def exact_halfspace_E(K):
+        n_k = len(K)
+        G = np.clip(K @ K.T, -1.0, 1.0)
+        np.fill_diagonal(G, 0.0)
+        return float(n_k / 16.0 + np.sum(G * np.arcsin(G)) / (8.0 * np.pi))
+
+    def max_bubble(K):
+        n_k = len(K)
+        return max(0.25 * float(np.dot(K[list(c)].sum(0), K[list(c)].sum(0)))
+                   for sz in range(1, n_k // 2 + 1) for c in combinations(range(n_k), sz))
+
+    # Monte Carlo cross-check of exact identity on one S^2 (n=8) and one S^3 (n=9) configuration
+    for d_mc, n_mc in [(3, 8), (4, 9)]:
+        K_mc = project_balanced(rng.normal(size=(n_mc, d_mc)))
+        e_ex = exact_halfspace_E(K_mc)
+        U = rng.normal(size=(150000, d_mc))
         U /= np.linalg.norm(U, axis=1, keepdims=True)
-        K8 = np.vstack([U, -U])
-        bub8 = max(0.25 * np.dot(K8[list(c)].sum(0), K8[list(c)].sum(0))
-                   for sz in range(1, 5) for c in combinations(range(8), sz))
-        min_bub_8 = min(min_bub_8, bub8)
-        assert bub8 > 1.0  # strictly > 1 = (8/8)^2 for every finite configuration!
-    print(f"  Sharp n=8 D=4 Euclidean lower bound check (30 random closed 8-gons): min 1-loop bubble = {min_bub_8:.6f} > 1.0000!")
+        KS = ((U @ K_mc.T) > 0).astype(float) @ K_mc
+        e_mc = 0.25 * float(np.mean(np.sum(KS * KS, axis=1)))
+        assert abs(e_ex - e_mc) < 6e-3
+        print(f"  Half-space E_u[P_bub] identity check (d={d_mc}, n={n_mc}): exact={e_ex:.6f}, MC={e_mc:.6f} (diff={abs(e_ex-e_mc):.5f}).")
+
+    # Random balanced ensembles: S^2 (n=8), S^3 (n=9), S^3 (n=10)
+    for label, d_e, n_e, thresh in [
+        ("S^2 (p^0=0), n=8", 3, 8, 8 / 16.0 + 40 / (24.0 * np.pi)),
+        ("S^3 (R^4),   n=9", 4, 9, 9 / 16.0 + 45 / (32.0 * np.pi)),
+        ("S^3 (R^4),  n=10", 4, 10, 10 / 16.0 + 60 / (32.0 * np.pi)),
+    ]:
+        min_E, min_bub = np.inf, np.inf
+        for _ in range(30):
+            K = project_balanced(rng.normal(size=(n_e, d_e)))
+            assert np.linalg.norm(K.sum(0)) < 1e-11
+            e_v = exact_halfspace_E(K)
+            b_v = max_bubble(K)
+            assert e_v > thresh and b_v >= e_v - 1e-12 and b_v > 1.0
+            min_E = min(min_E, e_v)
+            min_bub = min(min_bub, b_v)
+        print(f"  Ensemble [{label}] (30 balanced configs): min E_bub={min_E:.6f} > {thresh:.6f} > 1, min max_bub={min_bub:.6f} > 1.")
+
+    # 5e. Reviewer's exact n=8 cross-polytope K_cross = (+/- e_a) in S^3:
+    #     Verify P_G <= 1 = n^2/64 for every 1PI graph (equality attained, NO strict excess!), smoothness rank 12/12
+    K_cross = np.vstack([np.eye(4), -np.eye(4)])
+    p_cross = np.zeros((8, 4), dtype=complex)
+    p_cross[:, 0] = K_cross[:, 0]
+    p_cross[:, 1:] = 1j * K_cross[:, 1:]
+    assert np.linalg.norm(p_cross.sum(0)) < 1e-15
+    assert max(abs(p_cross[i] @ eta_m @ p_cross[i] + 1.0) for i in range(8)) < 1e-15
+    G_cross_p = (p_cross @ eta_m @ p_cross.T).real  # equals -(K_cross @ K_cross.T)!
+    assert np.max(np.abs(G_cross_p + K_cross @ K_cross.T)) < 1e-15
+    J8 = np.zeros((12, 32), dtype=complex)
+    for i in range(8):
+        J8[i, 4 * i:4 * i + 4] = 2.0 * (eta_m @ p_cross[i])
+    for mu in range(4):
+        for i in range(8):
+            J8[8 + mu, 4 * i + mu] = 1.0
+    rk_J8 = int(np.linalg.matrix_rank(J8))
+    assert rk_J8 == 12
+    # Check pairwise bound & exact attainment on K_cross:
+    iu8 = np.triu_indices(8, 1)
+    ub_cross = 0.25 * float(np.sum(np.maximum(0.0, G_cross_p[iu8])))  # 4 antipodal pairs * 1/4 = 1.0
+    bub_cross = max_bubble(K_cross)
+    e_cross = exact_halfspace_E(K_cross)
+    assert abs(ub_cross - 1.0) < 1e-14 and abs(bub_cross - 1.0) < 1e-14 and abs(e_cross - 1.0) < 1e-14
+    # Direct Symanzik evaluation on 8-pt 1PI graphs (octagon C_8 and non-planar K_{4,4}) at K_cross:
+    edges_c8 = [(i, (i + 1) % 8) for i in range(8)]
+    edges_k44 = [(i, j) for i in range(4) for j in range(4, 8)]
+    max_P_cross_graphs = 0.0
+    for edges_g in [edges_c8, edges_k44]:
+        for _ in range(100):
+            a = rng.dirichlet(np.ones(len(edges_g)) * 0.5)
+            P_val_g = symanzik_V(edges_g, 8, a, G_cross_p, m_min=0.0)
+            assert P_val_g <= 1.0 + 1e-11
+            max_P_cross_graphs = max(max_P_cross_graphs, P_val_g)
+    print(f"  n=8 S^3 cross-polytope (+/- e_a): Jacobian rank={rk_J8}/12, all-1PI upper bound={ub_cross:.6f}, "
+          f"max_bub=E_bub={bub_cross:.6f} (NO strict excess > 1!), sampled C_8/K_{{4,4}} <= {max_P_cross_graphs:.6f}.")
+
+    # 5f. Explicit n=8 S^3 antipodal-breaking family K_p(eps):
+    #     Proves 1-loop bubbles alone drop strictly below 1 (1 - eps^2), while 1-loop 8-gon exceeds 1!
+    P_dir = np.array([[0, 1, -1, 0], [0, 0, 1, -1], [-1, 0, 0, 1], [1, -1, 0, 0]], dtype=float) / np.sqrt(2.0)
+
+    def make_Kp(eps_val):
+        c_e = np.sqrt(1.0 - eps_val**2)
+        rows = []
+        for a in range(4):
+            ea = np.zeros(4); ea[a] = c_e
+            rows.append(ea + eps_val * P_dir[a])
+            rows.append(-ea + eps_val * P_dir[a])
+        K = np.array(rows)
+        assert np.linalg.norm(K.sum(0)) < 1e-14
+        assert max(abs(np.linalg.norm(k) - 1.0) for k in K) < 1e-14
+        return K
+
+    def circ_r2_and_alpha(Q):
+        a = np.ones(len(Q)) / len(Q)
+        for _ in range(400):
+            c = a @ Q
+            d2 = np.sum((Q - c)**2, axis=1)
+            j = int(np.argmax(d2))
+            val = float(a @ d2)
+            gap = float(d2[j] - val)
+            if gap < 1e-12:
+                break
+            step = min(1.0, gap / (2.0 * max(d2[j], 1e-15)))
+            a = (1.0 - step) * a
+            a[j] += step
+        c = a @ Q
+        return float(a @ np.sum((Q - c)**2, axis=1)), a
+
+    order_win = [0, 3, 7, 4, 1, 2, 6, 5]
+    for eps_v in [0.1, 0.2, 0.3]:
+        Kp = make_Kp(eps_v)
+        mb = max_bubble(Kp)
+        assert abs(mb - (1.0 - eps_v**2)) < 1e-12 and mb < 1.0
+        # Evaluate 1-loop 8-gon on order_win both via circumradius R_circ^2 and directly via Symanzik V on C_8!
+        K_ord = Kp[order_win]
+        Q_ord = np.cumsum(K_ord, axis=0)
+        r2_c8, a_c8 = circ_r2_and_alpha(Q_ord)
+        # Positive-alpha regularization check (add 1e-8 and renormalize) for direct Symanzik graph evaluation
+        a_pos = np.maximum(a_c8, 1e-9); a_pos /= a_pos.sum()
+        # Note: in cycle C_8 with edges e_r between vertex r and (r+1)%8 carrying partial sum Q_r,
+        # vertex r receives external momentum K_ord[r] = Q_r - Q_{r-1}, so edge r=(r, r+1) has alpha_r = a_pos[r]!
+        P_sym_c8 = symanzik_V(edges_c8, 8, a_pos, -(K_ord @ K_ord.T), m_min=0.0)
+        assert abs(P_sym_c8 - r2_c8) < 1e-6 and P_sym_c8 > 1.0
+        print(f"  n=8 S^3 family K_p(eps={eps_v:.1f}): max_bub={mb:.6f} (=1-eps^2 < 1), "
+              f"1-loop C_8 P_G={P_sym_c8:.6f} (R_circ^2={r2_c8:.6f} > 1).")
     print("  [PASS] Suite 5 verified.")
 
 
 # =============================================================================
-# SUITE 6: GAPLESS QED PART I — FINITE-MU TRIANGLE ANOMALOUS THRESHOLD COLLAPSE
+# SUITE 6: GAPLESS QED PART I — ONE-LOOP PHOTON-MASS TRIANGLE ESCAPE & IR-FINITENESS
 # =============================================================================
 def suite_6_gapless_triangle():
-    print("\n=== SUITE 6: GAPLESS QED PART I — FINITE-MU TRIANGLE COLLAPSE & IR-FINITENESS ===")
+    print("\n=== SUITE 6: GAPLESS QED PART I — ONE-LOOP PHOTON-MASS TRIANGLE ESCAPE & IR-FINITENESS ===")
 
     def s_star_exact(mu, m1, m2, s1):
         lam1 = (s1 - (m1 + mu)**2) * (s1 - (m1 - mu)**2)
@@ -803,24 +927,29 @@ def suite_6_gapless_triangle():
         s2 = m2**2
         max_mod_err = 0.0
         max_pole_err = 0.0
+        max_pplus_err = 0.0
         for mu in [0.5, 0.2, 0.1, 0.05, 0.01, 0.001]:
             ss = s_star_exact(mu, m1, m2, s1)
             mod_pred = s_star_modulus_formula(mu, m1, m2, s1)
             max_mod_err = max(max_mod_err, abs(abs(ss) - mod_pred))
-            # Check pole endpoint collision cos(theta_*) = +/- 1
             ell0 = (s1 - m1**2 + mu**2) / (2.0 * np.sqrt(s1))
             ellp = np.sqrt((s1 - (m1 + mu)**2) * (s1 - (m1 - mu)**2)) / (2.0 * np.sqrt(s1))
+            v_gam = ellp / ell0
+            p2p_star = (m2 * (ell0 + ellp) / mu) * (-mu / (2.0 * m2) + 1j * np.sqrt(1.0 - mu**2 / (4.0 * m2**2)))
+            s_from_p2p = s1 + s2 + np.sqrt(s1) * (p2p_star + s2 / p2p_star)
+            v2_star = (abs(p2p_star)**2 - s2) / (abs(p2p_star)**2 + s2)
+            max_pplus_err = max(max_pplus_err, abs(s_from_p2p - ss), abs(v2_star - v_gam))
             lam_s = ss**2 + s1**2 + s2**2 - 2 * ss * s1 - 2 * ss * s2 - 2 * s1 * s2
             A0 = -mu**2 - 2.0 * ell0 * (ss - s1 - s2) / (2.0 * np.sqrt(s1))
             B0 = 2.0 * ellp * np.sqrt(lam_s) / (2.0 * np.sqrt(s1))
             cos_p = -A0 / B0
             max_pole_err = max(max_pole_err, min(abs(cos_p - 1.0), abs(cos_p + 1.0)))
-        assert max_mod_err < 1e-11 and max_pole_err < 1e-13
-        print(f"  {label:36s}: max |s_*| formula err={max_mod_err:.2e}, max pole-endpoint err={max_pole_err:.2e}")
+        assert max_mod_err < 1e-11 and max_pole_err < 1e-13 and max_pplus_err < 1e-11
+        print(f"  {label:36s}: max |s_*| err={max_mod_err:.2e}, |p2+_*| err={max_pplus_err:.2e}, pole err={max_pole_err:.2e}")
 
     # 6b. Verify strict IR-finiteness of BOTH Cut_{s1} Tri(s; mu) AND full Schwinger Tri(s; mu) as mu -> 0^+
     m1, m2, s1, s2 = 1.0, 1.0, 5.0, 1.0
-    s_phys = 20.0  # > (sqrt(5) + 1)^2 = 10.472
+    s_phys = 20.0
     cut_vals = []
     for mu in [0.1, 0.01, 1e-4, 0.0]:
         ell0 = (s1 - m1**2 + mu**2) / (2.0 * np.sqrt(s1))
@@ -830,31 +959,23 @@ def suite_6_gapless_triangle():
         B0 = 2.0 * ellp * np.sqrt(lam_s) / (2.0 * np.sqrt(s1))
         val = (-2j * np.pi * ellp / np.sqrt(s1)) * (1.0 / B0) * np.log((A0 + B0 - 0j) / (A0 - B0 - 0j))
         cut_vals.append((mu, ell0, val))
-    assert abs(cut_vals[-1][1] - 2.0 / np.sqrt(5.0)) < 1e-14  # hard pinch energy ell0_* = (5-1)/(2 sqrt(5)) = 2/sqrt(5)
+    assert abs(cut_vals[-1][1] - 2.0 / np.sqrt(5.0)) < 1e-14
     assert abs(cut_vals[-2][2] - cut_vals[-1][2]) < 1e-6
     print(f"  Hard pinch photon energy at mu=0: ell0_* = {cut_vals[-1][1]:.6f} (= 2/sqrt(5) > 0).")
     print(f"  Cut_{{s1}} Tri(s=20; mu): mu=1e-4 -> {cut_vals[-2][2]:+.8f}, mu=0 -> {cut_vals[-1][2]:+.8f} (strictly IR-finite!).")
 
-    # Verify full un-cut Tri(s; mu) at Euclidean s = -10 is strictly IR-finite as mu -> 0^+ via exact analytic a3 integral!
-    # Tri(s; mu) = int_0^inf da1 int_0^inf da3 / ((a1+1+a3) * (mu^2 a3^2 + B a3 + A - i eps))
-    # Wait: check exact partial-fraction integral of int_0^inf dx / ((x - r0)(x - r1)(x - r2))
-    #   = sum_{k=0}^2 c_k * (-log(-r_k)),  where c_k = 1 / prod_{j!=k}(r_k - r_j),
-    #   using principal log on C \ (-inf, 0] (with Im(r_k) != 0 so -r_k never hits (-inf, 0]!).
     s_euc = -10.0
     eps_i = 1e-9
     tri_vals = []
     for mu in [1e-1, 1e-2, 1e-4, 1e-6, 0.0]:
         def inner_a3(a1):
-            A = (a1 + 1.0) * (a1 * m1**2 + m2**2) - a1 * s_euc  # > 0 everywhere since s_euc = -10
-            B = a1 * (m1**2 + mu**2 - s1) + mu**2               # s2 = m2^2
+            A = (a1 + 1.0) * (a1 * m1**2 + m2**2) - a1 * s_euc
+            B = a1 * (m1**2 + mu**2 - s1) + mu**2
             r0 = -(a1 + 1.0) + 0j
             if mu == 0.0:
-                # mu=0: 1 / (B * (x - r0)(x - r_p)), with r_p = -(A - i eps)/B = A/(-B) + i eps/(-B) (in UHP!)
                 rp = -(A - 1j * eps_i) / B
-                # int_0^inf dx / ((x - r0)(x - rp)) = (log(-rp) - log(-r0)) / (r0 - rp)
                 return (np.log(-rp) - np.log(-r0)) / (B * (r0 - rp))
             else:
-                # Stable quadratic roots of mu^2 x^2 + B x + (A - i eps) = 0 (avoiding catastrophic cancellation!)
                 disc = np.sqrt(B**2 - 4.0 * mu**2 * (A - 1j * eps_i))
                 if B.real >= 0:
                     r_big = (-B - disc) / (2.0 * mu**2)
@@ -929,6 +1050,7 @@ def suite_7_gapless_sk_otoc():
         return 2j * f_lippstreu(w)
 
     # 7a. Verify Weinberg-Lippstreu function & zero monodromy at pseudothreshold w = -1
+    #     (corrects sign slip in arXiv:2505.04702 Sec. 6.2 Eqs. (6.26)-(6.27))
     w_t = 2.5
     b_t = np.sqrt(1.0 - 1.0 / w_t**2)
     R_t = 0.5 / b_t * np.log((1 + b_t) / (1 - b_t))
@@ -1020,26 +1142,12 @@ def suite_7_gapless_sk_otoc():
         print(f"  6-pt QED OTOC [{label:26s}]: [W_excl]_arc={W_arc:+.6f}, "
               f"W_otoc(X,Y)-arc={W_otoc_XY - W_arc:+.6f} (err={abs((W_otoc_XY - W_arc) - pred_diff):.2e})")
 
-    # 7c. Verify 5-pt classical-limit waveform time-delay phase matches arXiv:2502.13021 Eq. (1360)
-    # p_1 = bar{p}_1 + q_1/2, p_1' = bar{p}_1 - q_1/2, p_2 = bar{p}_2 + q_2/2, p_2' = bar{p}_2 - q_2/2
-    # Classical limit hbar -> 0: q_i = hbar * delta_i orthogonal to bar{p}_i, k = q_1 + q_2
+    # 7c. Verify 5-pt classical-limit waveform time-delay phase matches arXiv:2502.13021 Sec. 2.3 Eq. (2.73)
     hbar = 1e-5
     u1b = u_from_v(0.0, 0.0, +0.6)
     u2b = u_from_v(0.0, 0.0, -0.6)
-    q1 = hbar * np.array([0.6, 0.3, 0.0, 1.0])  # check orthogonality: -g*0.6 + g*0.6*1.0 = 0!
-    q2 = hbar * np.array([-0.6, -0.3, 0.0, 1.0])  # check: -g*(-0.6) + g*(-0.6)*1.0 = 0!
-    assert abs(mink_dot(u1b, q1)) < 1e-15 and abs(mink_dot(u2b, q2)) < 1e-15
-    u1_p = (u1b + 0.5 * q1) / np.sqrt(-mink_dot(u1b + 0.5 * q1, u1b + 0.5 * q1))
-    u1_m = (u1b - 0.5 * q1) / np.sqrt(-mink_dot(u1b - 0.5 * q1, u1b - 0.5 * q1))
-    u2_p = (u2b + 0.5 * q2) / np.sqrt(-mink_dot(u2b + 0.5 * q2, u2b + 0.5 * q2))
-    u2_m = (u2b - 0.5 * q2) / np.sqrt(-mink_dot(u2b - 0.5 * q2, u2b - 0.5 * q2))
-    # SK 5-pt waveform exponent (coeff of (e^2 / 4pi^2) log(Lambda/mu)):
-    W_wave = sk_soft_exponent([(1, -1, 1, u1_p), (1, -1, 1, u2_p), (2, -1, 1, u1_m), (2, -1, 1, u2_m)])
-    # Compare with 2502.13021 Eq. (1360) divided by (e^2 / 4pi^2):
-    #   -i * pi * (k . (u1b + u2b)) / (y^2 - 1)^{3/2}  with k = q1 + q2, y = -u1b . u2b!
-    # Wait: check sign of k.(u1b+u2b) in mostly-plus: k^0 = q1^0+q2^0 = 0 here; let's pick q1, q2 with k^0 > 0!
-    q1 = hbar * np.array([0.6, 0.0, 0.0, 1.0])   # u1b . q1 = 0
-    q2 = hbar * np.array([0.6, 0.0, 0.0, -1.0])  # u2b . q2 = 0; k = q1+q2 = hbar*(1.2, 0, 0, 0) -> k^0 > 0!
+    q1 = hbar * np.array([0.6, 0.0, 0.0, 1.0])
+    q2 = hbar * np.array([0.6, 0.0, 0.0, -1.0])
     assert abs(mink_dot(u1b, q1)) < 1e-15 and abs(mink_dot(u2b, q2)) < 1e-15
     u1_p = (u1b + 0.5 * q1) / np.sqrt(-mink_dot(u1b + 0.5 * q1, u1b + 0.5 * q1))
     u1_m = (u1b - 0.5 * q1) / np.sqrt(-mink_dot(u1b - 0.5 * q1, u1b - 0.5 * q1))
@@ -1048,16 +1156,10 @@ def suite_7_gapless_sk_otoc():
     W_wave = sk_soft_exponent([(1, -1, 1, u1_p), (1, -1, 1, u2_p), (2, -1, 1, u1_m), (2, -1, 1, u2_m)])
     y_bar = -mink_dot(u1b, u2b)
     k_vec = q1 + q2
-    # In mostly-plus: k . (u1b + u2b) = -k^0 (u1b^0 + u2b^0) < 0, so -i * pi * (-k.(u1b+u2b)) / (y^2 - 1)^{3/2}
-    # Check Delta(y) = y(p1,p2) - y(p1',p2') = -(q1.u2b + q2.u1b) = -k.(u1b+u2b) > 0!
-    # Since Phi(y) = pi * y / sqrt(y^2 - 1), dPhi/dy = -pi / (y^2 - 1)^{3/2} < 0,
-    # so -i (Phi(y_12) - Phi(y_1'2')) = -i * (-pi / (y^2 - 1)^{3/2}) * (-k.(u1b+u2b)) = -i * pi * (k.(u1b+u2b)) / (y^2 - 1)^{3/2}!
-    # Wait: k.(u1b+u2b) < 0 so -i*pi*(neg) = +i*pos (check sign of Phi: in W_wave, Fold 1 is S = -i Phi(12), Fold 2 is S^dag = +i Phi(1'2')).
     pred_wave_im = -np.pi * mink_dot(k_vec, u1b + u2b) / (y_bar**2 - 1.0)**1.5
-    # Wait: check sign! In W_wave: im = -Phi(y_12) + Phi(y_1'2') = -(dPhi/dy) * Delta(y) = +pi/(y^2-1)^{3/2} * (-k.(u1b+u2b))!
-    assert abs(W_wave.real) < 1e-8  # real Sudakov vanishes as O(hbar^2)!
+    assert abs(W_wave.real) < 1e-8
     assert abs(W_wave.imag - pred_wave_im) / abs(pred_wave_im) < 1e-6
-    print(f"  5-pt waveform classical limit: Re(W)={W_wave.real:.2e} (O(hbar^2)->0), "
+    print(f"  5-pt waveform classical limit (arXiv:2502.13021 Eq. (2.73)): Re(W)={W_wave.real:.2e} (O(hbar^2)->0), "
           f"Im(W)={W_wave.imag:+.8e} vs pred={pred_wave_im:+.8e} (rel err={abs(W_wave.imag-pred_wave_im)/abs(pred_wave_im):.2e}).")
     print("  [PASS] Suite 7 verified.")
 

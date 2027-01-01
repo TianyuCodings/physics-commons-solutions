@@ -6,7 +6,10 @@ Pulse A: W_psi = 0.6666666667 (2/3), I_w = 0.3489136164 (9 zeta(3)/pi^3), L_eff 
   NLC constant: Ilderton Fourier = 0.401241, PdP = 0.401241
 Pulse B: W_psi = 0.3133285343, I_w = 0.2500000000 (1/4), L_eff = 1.7155277699
   NLC constant: computed = 1.5579657578, Ilderton Eq.(241) = 1.5579657578
-  Pulse B exact O(xi^2) NLC at eta=1000: 6.62460693e-04 vs asy 6.63137991e-04 (ratio 0.998979)
+  Pulse B O(xi^2) KN at eta=1000: 6.62460693e-04 vs asy 6.63137991e-04 (ratio 0.998979)
+  Pulse B exact PdP NLC (xi=0.1, eta=1000): 4.83449528e-08 vs KN 4.83420924e-08 (ratio 1.000059)
+Pulse C: N=20 -> W_psi=23.561945, I_w=11.780951, L_eff=40.048207
+         N=100 -> W_psi=117.809725, I_w=58.904758, L_eff=200.006149
 LCFA NLC at chi=1e4: direct Airy = 675.5208 vs Ritus 1.4610*chi^(2/3) = 677.9041 (ratio 0.996484)
 
 ==============================================================================
@@ -24,10 +27,11 @@ O(alpha^2 eta^0) Re[T^(2)] WW log-moment / (alpha^2 xi^2) = 0.13288920
 Peak |T_e|/(alpha xi^2)=0.041721, |T_b|/(alpha xi^2)=0.059582, P_NBW,b/(alpha xi^2)=0.117431
 
 ==============================================================================
-MODULE 3: Exact Nonlinear-in-xi C_1(xi) (Pulse A & B) & Critical xi_*
+MODULE 3: Exact Nonlinear-in-xi Trident C_1(xi) on Pulse A & Pulse B
 ==============================================================================
 Pulse A (psi_A = -sinh/cosh^2):
   xi= 0.01: C_1= 0.00001728 | /small=1.000100 | /large=0.002170
+  xi= 0.05: C_1= 0.00043191 | /small=0.999990 | /large=0.010847
   xi= 0.10: C_1= 0.00172703 | /small=0.999648 | /large=0.021686
   xi= 0.50: C_1= 0.04271353 | /small=0.988944 | /large=0.107271
   xi= 1.00: C_1= 0.16555861 | /small=0.958293 | /large=0.207893
@@ -37,31 +41,36 @@ Pulse A (psi_A = -sinh/cosh^2):
   xi=50.00: C_1=39.79870995 | /small=0.092146 | /large=0.999511
 Pulse B (psi_B = phi exp(-phi^2)):
   xi= 0.01: C_1= 0.00001238 | /small=0.999986 | /large=0.001812
+  xi= 0.10: C_1= 0.00123750 | /small=0.999699 | /large=0.018116
   xi= 1.00: C_1= 0.12040417 | /small=0.972671 | /large=0.176263
+  xi= 2.00: C_1= 0.44869430 | /small=0.906181 | /large=0.328429
   xi= 5.00: C_1= 2.10615543 | /small=0.680573 | /large=0.616653
   xi=50.00: C_1=34.45062071 | /small=0.111322 | /large=1.008667
-Critical eikonal-vs-Pomeron intensity (C_1(xi_*) = 11*pi/32 = 1.079922): xi_* (Pulse A) = 2.82740
 
 ==============================================================================
 MODULE 4: Large-xi Pol. Op., Cauchy Sum Rule & Optically-Thick Saturation
 ==============================================================================
 Euler-Heisenberg (kappa=0.01): Re(Pe)/k^2=0.02829516 (4/45pi=0.02829421), Re(Pb)/k^2=0.04951662 (7/45pi=0.04951487)
-Large-xi Cauchy sum rule: mode e=+4.650e-05, mode b=+5.301e-05
-Large-xi WW integral: 0.39817263 vs 13/(6*sqrt(3)*pi)=0.39818198 (relerr=2.35e-05)
-Peak P_NBW,b/(alpha xi L_eff) = 0.135589 at kappa=11.23 (g_opt=1 at alpha xi L_eff=7.375)
+Large-xi Cauchy sum rule: mode e=+4.661e-05, mode b=+5.309e-05
+Large-xi WW integral: 0.39817296 vs 13/(6*sqrt(3)*pi)=0.39818198 (relerr=2.27e-05)
+Peak P_NBW,b/(alpha xi L_eff) = 0.135596 at kappa=10.90 (g_opt=1 at alpha xi L_eff=7.375)
 Peak |T_b|/(alpha xi L_eff)    = 0.068119
-Large-xi flat-top C_diff/(xi L_eff)^2 = 0.00883372 (Re^2: 16.0%, Im^2: 84.0%)
+Large-xi flat-top C_diff/(xi L_eff)^2 = 0.00883364 (Re^2: 16.0%, Im^2: 84.0%)
 
 Bubble-chain optical-depth scan (flat-top large-xi pulse, Lambda = alpha * xi * L_eff):
   Lambda   |  g_opt=P_max |  c_tot/(alpha)  |  c_pair/(alpha) |  c_diff/(alpha) | diff/tot | opt_err
-     0.1   |      0.0136  |       0.039757  |       0.039669  |       0.000088  |   0.002  | 3.5e-16
-     1.0   |      0.1356  |       0.392238  |       0.383790  |       0.008449  |   0.022  | 1.1e-16
-     5.0   |      0.6779  |       1.849739  |       1.671886  |       0.177853  |   0.096  | 6.7e-16
-    10.0   |      1.3559  |       3.450192  |       2.868505  |       0.581687  |   0.169  | 4.4e-16
-    30.0   |      4.0677  |       8.095868  |       5.442825  |       2.653043  |   0.328  | 1.8e-15
-   100.0   |     13.5589  |      15.187339  |       8.416624  |       6.770716  |   0.446  | 3.6e-15
+     0.1   |      0.0136  |       0.039757  |       0.039669  |       0.000088  |   0.002  | 3.7e-16
+     1.0   |      0.1356  |       0.392239  |       0.383790  |       0.008448  |   0.022  | 2.2e-16
+     5.0   |      0.6780  |       1.849742  |       1.671890  |       0.177851  |   0.096  | 0.0e+00
+    10.0   |      1.3560  |       3.450200  |       2.868520  |       0.581679  |   0.169  | 0.0e+00
+    30.0   |      4.0679  |       8.095916  |       5.442938  |       2.652977  |   0.328  | 0.0e+00
+   100.0   |     13.5596  |      15.187783  |       8.417610  |       6.770173  |   0.446  | 0.0e+00
 
-Multi-cycle Pulse C: L_eff(N=20)=40.0481, L_eff(N=100)=200.0097
+Exact Inhomogeneous Pulse C (N=100, xi=50, L_eff=200.0061, Lambda=72.976):
+  g_opt = 9.2421 (at theta_l=0.4825) vs flat-top g_opt = 9.8952
+  Born c_born = 29.05764 (inhomog quad=29.05554)
+  Inhomog Pulse C: c_tot=13.53661 (pair=7.92951 [58.6%], diff=5.60710 [41.4%]), c_res(th>=1)=8.53501
+  Flat-top equiv : c_tot=13.30558 (pair=7.61393 [57.2%], diff=5.69165 [42.8%]), c_res(th>=1)=7.57596
 
 ==============================================================================
 MODULE 5: Exact 1D Causal Volterra Bubble Chain vs S = exp(i Phi)
@@ -76,33 +85,55 @@ Fixed optical depth Phi_tot = 1.0 + 0.8i (|Phi|=1.281, |S_exp|=exp(-0.8)=0.44932
   Phi/dphi=1000.0: |S_v|=0.44944434, |S_v-S_e|=5.2181e-04, (Phi/dphi)*|S_v-S_e|=0.5218, opt_err=0.0e+00
 
 ==============================================================================
-MODULE 6: 4x4 Dirac Derivation of FGL QED Pomeron & Matrix Eigenvalues
+MODULE 6: 4x4 Dirac Derivation of Conformal & Exact Massive FGL QED Pomeron
 ==============================================================================
-4x4 Dirac trace vs exact complex dipole identity (5 random kinematics): max relerr = 1.42e-09
+4x4 Dirac fermion-box trace vs dipole identity: m=0 max relerr=1.42e-09, m!=0 max relerr=3.23e-09
 Exact QED Pomeron intercept:  omega_P / alpha^2 = 11*pi/32 = 1.079922474671
   Numerical omega_P = 5.75073346e-05,  1/omega_P = 17389.09
 Exact diffusion curvature:    omega''(1/2)/alpha^2 = 55*pi^3/96 - pi/16 = 17.5676631406 (FD=17.5676673209)
 Exact collinear pole:         lim_{g->0} g^2 omega(g)/alpha^2 = 2/(3 pi^2) = 0.0675474558
-Kernel cross-check at Delta=1: K_1D(Fourier/res)=0.19996069 vs direct Parseval Bessel=0.19996003
-Discretized FGL integral-operator largest eigenvalue on [-L, L]:
+Kernel cross-checks: K_1D(1)=0.1999606932 vs K_massive(m=0,Delta=1)=0.1999606932
+Exact massive K_massive(q1,q2) == K_massive(q2,q1) symmetry check: max rel diff = 7.31e-12
+Discretized conformal FGL integral-operator largest eigenvalue on [-L, L]:
   L= 8.0 (N= 65): lam_max=1.02121782, 11*pi/32 - D*(pi/4L)^2=0.99526140 (diff=2.60e-02)
   L=16.0 (N=129): lam_max=1.06228054, 11*pi/32 - D*(pi/4L)^2=1.05875721 (diff=3.52e-03)
   L=32.0 (N=257): lam_max=1.07508765, 11*pi/32 - D*(pi/4L)^2=1.07463116 (diff=4.56e-04)
   L=64.0 (N=513): lam_max=1.07865762, 11*pi/32 - D*(pi/4L)^2=1.07859965 (diff=5.80e-05)
 
 ==============================================================================
-MODULE 7: Massive Impact Factors -> 2-Pair FGL & O(alpha^3) Hard Brem+Pair
+MODULE 7: Massive Impact Factors, Hard Losses & True Ladder-vs-Eikonal Crossover
 ==============================================================================
 Massive 4x4 Dirac photon & bremsstrahlung impact factors: verified to < 1e-8
-sigma(gamma gamma -> 2 e+e-)/(alpha^4/m^2) = 1.523996628623 vs (175*zeta(3)-38)/(36*pi) = 1.523996628624 (relerr=5.08e-13)
+sigma(gamma gamma -> 2 e+e-)/(alpha^4/m^2) = 1.523996628623 vs (175*zeta(3)-38)/(36*pi) = 1.523996628624
 I_brem_k = 1.487355772305 vs (35*zeta(3)+14)/(12*pi) = 1.487355772305
 I_brem_m = 0.532426113754 vs (35*zeta(3)-22)/(12*pi) = 0.532426113754
-Sum rule check: I_brem_m + (2/3)*I_brem_k == (175*zeta(3)-38)/(36*pi) EXACTLY
 Weak-field 2-pair FGL coeff K_2/xi^2: Pulse A = 0.02693842, Pulse B = 0.01930164
-Fixed-s_cut O(alpha^3 eta^0) brem+pair & O(alpha^4 eta^0) 2-pair (weak field, Pulse A):
   s_cut=0.100: sigma_brem/(alpha^4/m^2)=  5.17208, P^(3)/(alpha^3 xi^2)=0.287212, P^(4)_LL/(alpha^4 xi^2)=0.142825
   s_cut=0.010: sigma_brem/(alpha^4/m^2)= 11.76388, P^(3)/(alpha^3 xi^2)=0.653264, P^(4)_LL/(alpha^4 xi^2)=0.571299
   s_cut=0.001: sigma_brem/(alpha^4/m^2)= 18.58673, P^(3)/(alpha^3 xi^2)=1.032146, P^(4)_LL/(alpha^4 xi^2)=1.285423
+
+--- Reviewer Request 1: Exact Massive FGL Ladder Yield vs Eikonal Crossover ---
+Massive FGL moments <Phi|K_m^r|Phi>: r=0:1.52399661, r=1:0.83452379, r=2:0.56518153, r=3:0.42776743
+Diagnostic at Pulse A, xi=1, z = omega_P*ln(2 eta) = 1 (reproducing reviewer's numbers):
+  N_eik (1-cluster) = 0.153306 (~0.15)  |  P_2pair^eik = (1/2) N_eik^2 = 0.011751
+  P_2pair^FGL (wf)  = 0.023099 (~0.023) |  N_FGL(N>=2, massive wf)     = 0.027713 (conf upper bound: 0.030351)
+Exact weak-field 2-pair boundary (P_2pair^FGL = P_2pair^eik): C_1^wf = 0.311852, I_w*xi^2 = 0.629815
+Exact massive all-order boundary (N_FGL = N_trid = 1):        z_cross = 3.327701, C_1^wf = 0.324525, I_w*xi^2 = 0.655409
+Conformal (m=0) upper bound:                                  z_cross = 2.816511, C_1^wf = 0.383426, I_w*xi^2 = 0.774365
+
+Pulse- & xi-dependent Ladder-Yield vs Eikonal Table (exact massive FGL kernel):
+  Case                    | I_w*xi^2 | C_1(exact/wf) | P2_FGL/P2_eik |  z_eik  | z_Pom(wf) | N_trid(z=1) | N_FGL(z=1) | Dominant first
+  Pulse A, xi=0.05        |  0.00087 |      0.000432 |      722.0440 | 2500.36 |    11.676 |     0.00040 |    0.00007 | Pomeron
+  Pulse A, xi=0.10        |  0.00349 |      0.001727 |      180.6346 |  625.31 |    10.010 |     0.00160 |    0.00028 | Pomeron
+  Pulse A, xi=0.50        |  0.08723 |      0.042714 |        7.3826 |   25.28 |     5.874 |     0.03955 |    0.00693 | Pomeron
+  Pulse A, xi=1.00        |  0.34891 |      0.165559 |        1.9656 |    6.52 |     4.076 |     0.15331 |    0.02771 | Pomeron (wf)
+  Pulse A, xi=2.00        |  1.39565 |      0.597816 |        0.6030 |    1.81 |     2.534 |     0.55357 |    0.11085 | Eikonal
+  Pulse B, xi=0.10        |  0.00250 |      0.001237 |      252.0777 |  872.67 |    10.416 |     0.00115 |    0.00020 | Pomeron
+  Pulse B, xi=1.00        |  0.25000 |      0.120404 |        2.6628 |    8.97 |     4.495 |     0.11149 |    0.01986 | Pomeron (wf)
+  Pulse B, xi=2.00        |  1.00000 |      0.448694 |        0.7670 |    2.41 |     2.868 |     0.41549 |    0.07943 | Comparable
+  Pulse C(N=20), xi=0.10  |  0.11781 |      0.058333 |        5.3460 |   18.51 |     5.476 |     0.05402 |    0.00936 | Pomeron
+  Pulse C(N=100), xi=0.10 |  0.58905 |      0.291666 |        1.0692 |    3.70 |     3.450 |     0.27008 |    0.04679 | Comparable
+  Pulse C(N=100), xi=0.20 |  2.35619 |      1.166665 |        0.2673 |    0.93 |     2.064 |     1.08032 |    0.18714 | Eikonal
 
 ==============================================================================
 MODULE 8: Unipolar Finite Pulse (Delta a != 0) YFS Soft-Photon Factor
@@ -113,40 +144,66 @@ MODULE 8: Unipolar Finite Pulse (Delta a != 0) YFS Soft-Photon Factor
   |Delta a|=10.0: B_IR=1.68439997e-02 (quad diff=3.9e-16), S_YFS(Lambda/eps=1e3)=0.890160
 
 ==============================================================================
-MODULE 9: Complete High-Energy Benchmark Tables & Unitarity Checks
+MODULE 9: Exact Finite-Pulse O(alpha) NLC & theta_gamma Cut on Pulse C (N=100, xi=50)
+==============================================================================
+Pulse C (N=100, xi=50): Phi=200*pi=628.32, W_psi=117.8097, L_eff=200.0061
+  Asymptotic thresholds: xi^(1/2)*Phi^(3/2) = 1.114e+05, xi^2*W_psi/2 = 1.473e+05
+  Exact P_NLC(eta=1e4) grid check: refine=1 -> 0.262778, refine=2 -> 0.262507 (rel diff=1.03e-03; matches reviewer ~0.26!)
+
+  eta         | P_NLC(exact)  | P_NLC(asy)    | exact/asy | P_NLC(th<1)  | Regime
+     1.00e+04 |  2.625071e-01 |  5.589918e-01 |   0.46961 |   1.0746e-05 | PRE-ASYMPTOTIC
+     1.00e+05 |  5.041737e-02 |  6.827124e-02 |   0.73849 |   1.0746e-07 | PRE-ASYMPTOTIC
+     1.00e+06 |  7.454372e-03 |  8.064331e-03 |   0.92436 |   1.0746e-09 | ASYMPTOTIC
+     1.00e+07 |  9.175083e-04 |  9.301537e-04 |   0.98640 |   1.0746e-11 | ASYMPTOTIC
+     1.00e+08 |  1.052073e-04 |  1.053874e-04 |   0.99829 |   1.0746e-13 | ASYMPTOTIC
+     1.00e+09 |  1.177625e-05 |  1.177595e-05 |   1.00003 |   1.0746e-15 | ASYMPTOTIC
+     1.00e+12 |  1.549099e-08 |  1.548757e-08 |   1.00022 |   1.0746e-21 | ASYMPTOTIC
+
+Direct P-KOR differential check at eta=1e4 (theta_gamma = s*eta <= 1):
+  dP/ds: s=1e-5 -> 0.107531, s=5e-5 -> 0.107806, s=1e-4 -> 0.108149 (analytic s->0: 0.107462)
+  P_NLC(theta_gamma < 1) = 1.0781e-05 (analytic 1.0746e-05) => 99.9959% of NLC has theta_gamma >= 1!
+
+==============================================================================
+MODULE 10: Complete Corrected High-Energy Benchmark Tables & Unitarity Checks
 ==============================================================================
 Ritus-Narozhny threshold: chi_RN = alpha^(-3/2) = 1604.18
-QED Pomeron scale: ln(2 eta_FGL) = 1/omega_P = 17389.09
+QED Pomeron rapidity scale: ln(2 eta_FGL) = 1/omega_P = 17389.09
 
-Benchmark 1a: Pulse A (psi_A = -sinh/cosh^2), xi = 0.1 (weak-field formulas accurate to <0.05%):
-  C_1(0.1) = 0.00172703, eta_RN = 16041.8, P_brem^(3)(s>0.01) = 2.5385e-09, P_FGL^(4)(s>0.01) = 1.6200e-11
-  At eta = eta_RN = 16041.8 (alpha*chi^(2/3)=1): P_NLC=8.1710e-09, P_trident=9.5426e-07, P_diff^(3)=1.6509e-12
+Benchmark 1a: Pulse A, xi = 0.1 (weak-field controlled to <0.05%, optically thin):
+  C_1(0.1) = 0.00172703, eta_RN = 16041.8, z_Pom = 10.010 << z_eik = 625.31 (Pomeron strictly first)
+  At eta_RN: P_NLC=8.1710e-09, P_trident=9.5426e-07, P_diff^(3)=1.6509e-12, P_0=0.9999990376
+             P_brem^(3)(s>0.01)=2.5385e-09, P_FGL^(4)(s>0.01)=1.6200e-11
 
-Benchmark 1b: Pulse A (psi_A = -sinh/cosh^2), xi = 1.0 (optically thin, g_opt ~ 7.30e-04):
-  C_1(1) = 0.165559 < 11*pi/32 = 1.079922  => QED Pomeron precedes eikonalization!
-  eta_RN (alpha chi^(2/3)=1) = 1604.2
-  eta(P_trident = P_NLC)     = 138.0  (already at alpha chi^(2/3) = 0.195 < 1!)
-  eta(P_diff = P_NLC)        = 8.32e+05
-  ln(2 eta_eik) = 113427.3  vs  ln(2 eta_FGL) = 17389.1  (ratio = 6.52)
-  eta         | alpha*chi^(2/3) |   P_NLC     |  P_trident  |  P_diff^(3) | P_0=|S|^2   | P_brem(s>0.01)
-     1.00e+01 |       3.387e-02 |  4.1315e-04 |  2.6411e-05 |  4.3772e-09 |  0.99997358 |  2.5385e-07
-     1.00e+02 |       1.572e-01 |  6.9319e-05 |  4.6711e-05 |  7.7416e-09 |  0.99995328 |  2.5385e-07
-     1.60e+03 |       1.000e+00 |  6.4252e-06 |  7.1178e-05 |  1.1797e-08 |  0.99992881 |  2.5385e-07
-     1.00e+05 |       1.572e+01 |  1.5333e-07 |  1.0761e-04 |  1.7835e-08 |  0.99989238 |  2.5385e-07
-     1.00e+08 |       1.572e+03 |  2.3735e-10 |  1.6851e-04 |  2.7928e-08 |  0.99983147 |  2.5385e-07
-     1.00e+12 |       7.297e+05 |  3.4937e-14 |  2.4971e-04 |  4.1386e-08 |  0.99975028 |  2.5385e-07
+Benchmark 1b: Pulse A, xi = 1.0 (optically thin, g_opt ~ 8.54e-04):
+  C_1(1) = 0.165559, eta_RN = 1604.2, eta(trid=NLC) = 138.0, eta(diff=NLC) = 8.32e+05
+  Ladder-vs-eikonal: at z=1, N_eik=0.15331 vs P_2pair^FGL(wf)=0.02310 (N_FGL_mass=0.02771);
+                     z_eik=6.52, z_Pom(wf)=4.08 (both O(1) in same rapidity decade z~4-7)
+  eta         | alpha*chi^(2/3) | P_NLC(exact) |  P_trident  |  P_diff^(3) | P_0=|S|^2   | P_brem(s>0.01)
+     1.00e+01 |       3.387e-02 |   3.8243e-04 |  2.6411e-05 |  4.3772e-09 |  0.99959123 |  2.5385e-07
+     1.00e+02 |       1.572e-01 |   6.8300e-05 |  4.6711e-05 |  7.7416e-09 |  0.99988499 |  2.5385e-07
+     1.60e+03 |       1.000e+00 |   6.4170e-06 |  7.1178e-05 |  1.1797e-08 |  0.99992240 |  2.5385e-07
+     1.00e+05 |       1.572e+01 |   1.5333e-07 |  1.0761e-04 |  1.7835e-08 |  0.99989222 |  2.5385e-07
+     1.00e+08 |       1.572e+03 |   2.3735e-10 |  1.6851e-04 |  2.7928e-08 |  0.99983147 |  2.5385e-07
+     1.00e+12 |       7.297e+05 |   3.4937e-14 |  2.4971e-04 |  4.1386e-08 |  0.99975028 |  2.5385e-07
 
-Benchmark 2: Optically-thick pulse (xi=50, L_eff=200.01, Lambda=alpha*xi*L_eff=72.977, g_opt=P_NBW,max=9.895):
-  Unresummed Born coeff/(alpha ln 2eta) = 29.05815
-  Bubble-resummed coeff/(alpha ln 2eta): total=13.30543 (pair=7.61353 [57.2%], diff=5.69190 [42.8%])
-  Bubble-chain screening factor (c_tot_b / c_born) = 0.4579
-  eta         | alpha*chi^(2/3) | N_Born(trid) | N_pair(b-c) | N_diff(b-c) |  P_0=|S|^2  | P(theta<1)
-     1.00e+04 |       4.597e+01 |      2.10001 |     0.55022 |     0.41135 |    0.382291 |   0.580833
-     1.00e+06 |       9.904e+02 |      3.07653 |     0.80608 |     0.60263 |    0.244459 |   0.451163
-     1.00e+09 |       9.904e+04 |      4.54130 |     1.18987 |     0.88955 |    0.125003 |   0.308857
-     1.00e+12 |       9.904e+06 |      6.00607 |     1.57365 |     1.17647 |    0.063920 |   0.211437
-  Exact Poisson unitarity sum_{n>=0} P_n == 1 & virtual+unresolved-real cancellation verified to < 1e-12!
+Benchmark 2: Optically-thick inhomogeneous Pulse C (N=100, xi=50, Phi=200*pi=628.32,
+             L_eff=200.0061, W_psi=117.8097, g_opt=9.2421):
+  Asymptotic validity requires eta >> max(xi^(1/2)*Phi^(3/2)=1.11e+05, xi^2*W_psi/2=1.47e+05).
+  Bubble-chain coeff/(alpha ln 2eta): Born=29.05764, resummed=13.53661 (screen=0.4659; pair=7.92951 [58.6%], diff=5.60710 [41.4%])
+  eta         | Regime   | a*chi^(2/3) | N_Born  | P_NLC(ex)  | N_pair(bc) | N_diff(bc) | P_0=|S|^2 | P(th<1)
+     1.00e+04 | PRE-ASY* |   4.597e+01 |  2.1000 | 2.6251e-01 |    0.57306 |    0.40522 |  0.289156 |  0.415067
+     1.00e+05 | PRE-ASY* |   2.134e+02 |  2.5882 | 5.0417e-02 |    0.70630 |    0.49944 |  0.284748 |  0.444570
+     1.00e+06 | ASYMPT.  |   9.904e+02 |  3.0765 | 7.4544e-03 |    0.83954 |    0.59365 |  0.236776 |  0.402083
+     1.00e+07 | ASYMPT.  |   4.597e+03 |  3.5647 | 9.1751e-04 |    0.97277 |    0.68786 |  0.189843 |  0.350648
+     1.00e+08 | ASYMPT.  |   2.134e+04 |  4.0530 | 1.0521e-04 |    1.10601 |    0.78208 |  0.151345 |  0.304048
+     1.00e+09 | ASYMPT.  |   9.904e+04 |  4.5412 | 1.1776e-05 |    1.23925 |    0.87629 |  0.120566 |  0.263451
+     1.00e+12 | ASYMPT.  |   9.904e+06 |  6.0060 | 1.5491e-08 |    1.63896 |    1.15894 |  0.060938 |  0.171339
+
+  Pre-asymptotic eta=1e4 comparison (N_pair_flat=0.55025, N_diff_flat=0.41133, P_NLC=0.26251):
+    Flat-top WITHOUT NLC (old): P_0 = 0.382287, P(theta<1) = 0.578389
+    Flat-top WITH NLC:          P_0 = 0.294025, P(theta<1) = 0.444856
+  Exact Poisson unitarity & virtual+unresolved-real cancellation verified to < 1e-12!
 
 ==============================================================================
-ALL 9 VERIFICATION MODULES PASSED WITH ZERO ERRORS IN 3.27 s.
+ALL 10 VERIFICATION MODULES PASSED WITH ZERO ERRORS IN 16.43 s.
 ==============================================================================

@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """
-Verification suite for PC-004957:
+Verification suite for PC-004957 (revised):
 Unitary Faddeev-Popov calculation of quantum-geometrodynamical power spectra
 in general single-field slow-roll inflation (including evolving slow-roll
 parameters, clock dependence in 2D minisuperspace, secular logarithm control,
-and spatial curvature K in {-1, 0, +1}).
+exact O(kappa^2) WDW reduction & power counting, general-nu transport
+normalization, Gribov-horizon breakdown analysis, and spatial curvature
+K in {-1, 0, +1}).
 
 Dependencies: Python 3 stdlib, numpy, scipy only. No network access.
 """
@@ -382,16 +384,14 @@ def suite_3_exact_first_order_sr():
         IK = ladd(IK, term, co)
 
     assert 3 * I1[("J1", 0)][1] == F(2) and 3 * I1[("poly", 0, 0)][1] + 2 * I1[("poly", -3, 0)][0] == F(4)
-    # Combine exact symbolic IK pieces in terms of L_tilde = gamma_E + ln(2*xi) and c_E = gamma_E + ln(2):
-    #   Re(K1) = -(1/2)*L_tilde^2 + c_E*L_tilde - pi^2/24,  Re(J1) = -L_tilde,  l = ln(xi) = L_tilde - c_E
     c_K1 = 3 * IK[("K1", 0)][1]
     c_J1 = 3 * IK[("J1", 0)][1]
     c_l = 3 * IK[("poly", 0, 1)][1] + 2 * IK[("poly", -3, 1)][0]
     c_0 = 3 * IK[("poly", 0, 0)][1] + 2 * IK[("poly", -3, 0)][0]
     assert c_K1 == F(2) and c_J1 == F(25, 6) and c_l == F(4) and c_0 == F(61, 12)
-    assert -c_K1 * F(1, 2) == F(-1)            # coeff of L_tilde^2
-    assert c_K1 == F(2) and -c_J1 + c_l == F(-1, 6)  # coeff of c_E*L_tilde and L_tilde
-    assert -c_l == F(-4) and -c_K1 * F(1, 24) == F(-1, 12)  # coeff of c_E and pi^2
+    assert -c_K1 * F(1, 2) == F(-1)
+    assert c_K1 == F(2) and -c_J1 + c_l == F(-1, 6)
+    assert -c_l == F(-4) and -c_K1 * F(1, 24) == F(-1, 12)
     print("  [3A] Exact Fraction proof of delta_dS and delta_lnF: VERIFIED")
     print("       delta_dS  = -2*L_tilde + 4")
     print("       delta_lnF = -L_tilde^2 + (2*c_E - 1/6)*L_tilde + 61/12 - 4*c_E - pi^2/12")
@@ -534,7 +534,6 @@ def suite_3_exact_first_order_sr():
     d_lnF_ex = -(Lt**2) + (2.0 * C_E - 1.0 / 6.0) * Lt + 61.0 / 12.0 - 4.0 * C_E - PI2 / 12.0
     d_gam_ex = 2.0 * (Lt**2) - (34.0 / 3.0) * Lt + 49.0 / 60.0 + 11.0 * PI2 / 6.0
 
-    # 4th-order central finite diff for d_lnF = d/dp_F|_{p_F=4} and d_gamma = d/dnu|_{nu=3/2}:
     h = 2e-4
     d_lnF_num = (-delta_const_nu_split(xi, 1.5, 0.0, 4.0 + 2 * h) + 8.0 * delta_const_nu_split(xi, 1.5, 0.0, 4.0 + h)
                  - 8.0 * delta_const_nu_split(xi, 1.5, 0.0, 4.0 - h) + delta_const_nu_split(xi, 1.5, 0.0, 4.0 - 2 * h)) / (12.0 * h)
@@ -547,17 +546,17 @@ def suite_3_exact_first_order_sr():
     print(f"       delta_gamma: num = {d_gam_num:+16.11f}, exact = {d_gam_ex:+16.11f}, err = {err_gam:.2e}")
     assert err_lnF < 1e-8 and err_gam < 5e-8
 
-    # Verify double-log cancellation in P_T (delta_gamma + 2*delta_lnF has 0*L_tilde^2!) and non-cancellation in r(k):
     assert dg_exact["L2"] + 2 * F(-1) == 0, "Double log must cancel in P_T!"
-    c_r_L2 = F(-1)  # coeff of eps2 * L_tilde^2 in (r - r0)/r0 / (kap H_k^2 (k*/k)^3)
-    c_r_L1 = F(17, 3)
-    c_r_const = -49.0 / 120.0 - 11.0 * PI2 / 12.0
     print(f"  [3D] Tensor double-log coeff = 0 (EXACT CANCELLATION); r(k) ratio = -kap*H_k^2*(k*/k)^3 * eps2 * [L_tilde^2 - (17/3)*L_tilde + {49/120 + 11*PI2/12:.8f}]")
 
 
 # ==============================================================================
 # SUITE 4: ALL-ORDERS CONSTANT-nu FINITE-eps2 SUPERHORIZON POWER-LAW xi^{-eps2}
 # ==============================================================================
+def C_IR_exact(nu):
+    return (3.0 / (8.0 * PI * nu)) * ((2.0 * nu - 1.0) ** 2) * (2.0 * nu + 1.0) * (2.0 ** (2.0 * nu - 2.0)) * (special.gamma(nu) ** 2)
+
+
 def suite_4_all_orders_ir_power_law():
     print("\n" + "=" * 78)
     print("SUITE 4: ALL-ORDERS CONSTANT-nu FINITE-eps2 POWER-LAW & SECULAR CONTROL")
@@ -566,7 +565,7 @@ def suite_4_all_orders_ir_power_law():
     xi1, xi2 = 1e-5, 1e-6
     for eps2_t in [-0.10, -0.05, +0.05, +0.10]:
         nu = 1.5 + eps1_t + 0.5 * eps2_t
-        C_IR = (3.0 / (8.0 * PI * nu)) * ((2.0 * nu - 1.0) ** 2) * (2.0 * nu + 1.0) * (2.0 ** (2.0 * nu - 2.0)) * (special.gamma(nu) ** 2)
+        C_IR = C_IR_exact(nu)
         C_2 = -C_IR / ((2.0 * nu + 1.0) * (4.0 * nu - 2.0 * eps1_t - 3.0))
         dD_num = delta_const_nu_split(xi2, nu, eps1_t) - delta_const_nu_split(xi1, nu, eps1_t)
         dD_ana = (C_IR / eps2_t + C_2) * (xi2 ** (-eps2_t) - xi1 ** (-eps2_t))
@@ -671,7 +670,6 @@ def run_evolving_flat_model(name, V_fn, dV_fn, phi_init, N_pivot_before_end=55.0
     F_WKB = 1.0 / (a_g**4 * H_g**2 * (1.0 - eps1_g / 3.0))
     wS2, wT2 = k**2 - zpp_z_g, k**2 - app_a_g
 
-    # 4-point cubic Richardson extrapolation of i*eps damping -> < 0.05 constant accuracy!
     alphas = np.array([0.14, 0.19, 0.25, 0.32])
     w_r = np.linalg.solve(np.vstack([alphas**p for p in range(4)]), np.eye(4)[0])
 
@@ -721,16 +719,12 @@ def suite_5_evolving_slow_roll():
     )
     r_hy = run_evolving_flat_model("Hybrid-like (eps2 < 0)", lambda p: 1.0 + 0.02 * p**2, lambda p: 0.04 * p, 1.0, 55.0, 65.0)
 
-    # Assert early superhorizon agreement with 1st-order SR analytical formulas (< 1.5% at N=5):
     assert abs(r_st[5.0][0] - r_st[5.0][1]) / abs(r_st[5.0][1]) < 0.015
     assert abs(r_st[5.0][2] - r_st[5.0][3]) / abs(r_st[5.0][3]) < 0.02
     assert abs(r_ch[5.0][0] - r_ch[5.0][1]) / abs(r_ch[5.0][1]) < 0.02
-    # Assert huge late-time Starobinsky scalar amplification (> 150x tensor) and Hybrid saturation (< 0.25 change in last 5 e-folds):
     assert r_st[55.0][2] / r_st[55.0][0] > 150.0
     assert abs(r_hy[55.0][2] - r_hy[50.0][2]) < 0.25
 
-    # CMB pivot-scale (k = k_star, P_{S;0} = 2.1e-9) perturbative control check at end of inflation (N=55):
-    # kappa * H_k^2 = (4*pi^2/3) * eps1_k * P_{S;0}
     P_S0 = 2.1e-9
     for label, e1k, res in [("Chaotic m^2 phi^2", 0.009125, r_ch), ("Starobinsky R^2  ", 0.000228, r_st)]:
         kap_Hk2 = (4.0 * PI2 / 3.0) * e1k * P_S0
@@ -842,7 +836,6 @@ def suite_6_curved_de_sitter():
     print("SUITE 6: SPATIAL CURVATURE K IN {-1, 0, +1} — CURVED DE SITTER")
     print("=" * 78)
 
-    # 6A. Exact Fraction proof of c_T^{(K)}(q) = (4 - 2*gamma_E) + (13/6)*(K/q^2) + (119/60)*(K/q^2)^2:
     B1 = [
         {0: ONE, -2: (F(-1), F(0)), -4: (F(-1, 2), F(0))},
         {0: (F(-1, 3), F(0)), -2: (F(-1, 3), F(0)), -4: (F(-1, 2), F(0))},
@@ -919,7 +912,6 @@ def suite_6_curved_de_sitter():
     assert c_rat == [(F(4), F(-2)), (F(13, 6), F(0)), (F(119, 60), F(0))]
     print("  [6A] Exact Fraction curvature expansion: c_T^(K)(q) = (4 - 2*gamma_E) + (13/6)*(K/q^2) + (119/60)*(K/q^2)^2 + O(K^3/q^6)")
 
-    # 6B. Open de Sitter (K=-1) and Adiabatic Closed de Sitter (K=+1):
     c_flat = 4.0 - 2.0 * GAMMA_E
     print("  [6B] Open de Sitter (K=-1) exact steepest-descent values:")
     for q in [0.2, 0.5, 1.0, 2.0, 5.0, 10.0, 20.0, 50.0]:
@@ -943,8 +935,6 @@ def suite_6_curved_de_sitter():
             assert abs(n**2 * (c_ad1 - c_flat) - 13.0 / 6.0) < 0.01
             assert abs(c_bn - (-3.0 * ((-1) ** n) * n**2)) < 10.0
 
-    # 6D. Exact Curved Quasi-dS Degeneracy Theorem (wS^2 == wT^2 for arbitrary test-inflaton solution):
-    # Verify exact analytical identity for both K = +1 (Z = (1 + 2*sin^2 x)/sin x) and K = -1 (Z = (1 - 2*sinh^2 x + 2*sinh^3 x/cosh x)/sinh x):
     dx = 1e-5
     for K in [+1, -1]:
         S_fn = np.sin if K == 1 else np.sinh
@@ -1000,8 +990,8 @@ def suite_7_curved_slow_roll():
     print("SUITE 7: CURVED SLOW-ROLL FLRW SCALAR-TENSOR SPLITTING (K = -1, 0, +1)")
     print("=" * 78)
 
-    # 7A. Verify exact all-orders analytical U_S - U_T identity against direct Handley Eq. (188) finite diff:
-    print("  [7A] Exact all-orders curved-FLRW (U_S - U_T) identity vs Handley Eq. (188):")
+    # 7A. Verify exact all-orders analytical U_S - U_T identity against Thavanesan-Werth-Handley (2009.05573) Eq. (11):
+    print("  [7A] Exact all-orders curved-FLRW (U_S - U_T) identity vs Thavanesan-Werth-Handley (2009.05573) Eq. (11):")
     for K in [-1, 0, +1]:
         q = 7.0
         a, ph, dph, m = 3.0, 12.0, -0.5, 0.4
@@ -1028,11 +1018,9 @@ def suite_7_curved_slow_roll():
         Z0, Zp, Zm = gZ(st0), gZ(stp), gZ(stm)
         wS2_fd = (q**2 - K) - ((Zp - 2.0 * Z0 + Zm) / (dt**2 * Z0) + 2.0 * K + 2.0 * K * (Zp - Zm) / (2.0 * dt * Z0 * Hc0))
         diff = abs(wS2_ex - wS2_fd)
-        print(f"       K={K:+d}: wS2_exact = {wS2_ex:+14.8f}, Handley fd = {wS2_fd:+14.8f}, diff = {diff:.2e}")
+        print(f"       K={K:+d}: wS2_exact = {wS2_ex:+14.8f}, Eq.(11) fd = {wS2_fd:+14.8f}, diff = {diff:.2e}")
         assert diff < 1e-5
 
-    # 7B. Curved power-law potential V = exp(-sqrt(2*eps_V)*phi) where eps_2 = 0 and delta_r == 0 at K = 0!
-    # Verify curvature breaks degeneracy via (U_S - U_T)/Hc^2 = +4 * eps_V * K / Hc^2 = -4 * eps_V * Omega_K!
     eps_V = 0.02
     lam = np.sqrt(2.0 * eps_V)
     V_pl = lambda p: np.exp(-lam * p)
@@ -1040,7 +1028,7 @@ def suite_7_curved_slow_roll():
     ddV_pl = lambda p: (lam**2) * np.exp(-lam * p)
     q = 60.0
     print(f"  [7B] Curved power-law V=exp(-sqrt(2*{eps_V}) phi) [eps2=0 at K=0] at q={q:g}:")
-    pred_k = 4.0 * eps_V / (q**2)  # = 2.22222e-5
+    pred_k = 4.0 * eps_V / (q**2)
     for K in [0, +1, -1]:
         N_sub = 3.0
         N_set = 0.7 if K == +1 else 4.0
@@ -1070,7 +1058,6 @@ def suite_7_curved_slow_roll():
         N_k = brentq(lambda N: Hc_of_N(N) - q, N_set * 0.5, N_tot - 1.0, xtol=1e-13)
         ph_k, phN_k = sol.sol(N_k)
         _, _, Hc_k, _, _, dU_k = exact_curved_wS2_wT2(a0 * np.exp(N_k), ph_k, phN_k, V_pl, dV_pl, ddV_pl, K, q)
-        # Also evaluate 5 e-folds later to confirm curvature splitting decays as e^{-2N}:
         ph_5, phN_5 = sol.sol(N_k + 5.0)
         _, _, Hc_5, _, _, dU_5 = exact_curved_wS2_wT2(a0 * np.exp(N_k + 5.0), ph_5, phN_5, V_pl, dV_pl, ddV_pl, K, q)
         val_k = dU_k / (Hc_k**2)
@@ -1084,6 +1071,335 @@ def suite_7_curved_slow_roll():
             assert abs(val_5) < 1e-4 * abs(val_k)
 
 
+# ==============================================================================
+# SUITE 8: TRANSPORT PDE, GENERAL-nu NORMALIZATION, EXACT O(kappa^2) WDW
+#          REDUCTION & POWER COUNTING, BOREL SERIES & GRIBOV-HORIZON BREAKDOWN
+# ==============================================================================
+def build_fock_ops(n_max_even=12):
+    N_full = n_max_even + 12
+    a = np.zeros((N_full, N_full), dtype=np.complex128)
+    for n in range(1, N_full):
+        a[n - 1, n] = np.sqrt(n)
+    ad = a.T.conj()
+    w = (a + ad) / np.sqrt(2.0)
+    p = (a - ad) / (1j * np.sqrt(2.0))
+    w2 = w @ w
+    w3 = w2 @ w
+    w4 = w2 @ w2
+    w5 = w4 @ w
+    w6 = w4 @ w2
+    p2 = p @ p
+    D = 0.5 * (w @ p + p @ w)
+    K3 = w3 @ p + p @ w3
+    K5 = w5 @ p + p @ w5
+    sl0 = slice(0, n_max_even + 2)
+    assert np.allclose(K3[sl0, sl0], (w2 @ D + D @ w2)[sl0, sl0])
+    assert np.allclose((D @ w4 + w4 @ D)[sl0, sl0], K5[sl0, sl0])
+    assert np.allclose((w4 @ D + w2 @ D @ w2 + D @ w4)[sl0, sl0], 1.5 * K5[sl0, sl0])
+    even_idx = np.arange(0, n_max_even + 2, 2)
+    return dict(
+        w2=w2, w4=w4, w6=w6, p2=p2, D=D, K3=K3, K5=K5,
+        w2p2_ac=w2 @ p2 + p2 @ w2, D2=D @ D, Dp2_ac=D @ p2 + p2 @ D, p4=p2 @ p2,
+        w2K3_ac=w2 @ K3 + K3 @ w2, Dw4_ac=D @ w4 + w4 @ D, DK3_ac=D @ K3 + K3 @ D,
+        p2w4_ac=p2 @ w4 + w4 @ p2, p2K3_ac=p2 @ K3 + K3 @ p2,
+        N=ad @ a, even_idx=even_idx
+    )
+
+
+def exact_BD_R_I(x, nu):
+    J = special.jv(nu, x)
+    Y = special.yv(nu, x)
+    dJ = 0.5 * (special.jv(nu - 1.0, x) - special.jv(nu + 1.0, x))
+    dY = 0.5 * (special.yv(nu - 1.0, x) - special.yv(nu + 1.0, x))
+    sq = np.sqrt(PI * x / 4.0)
+    sqp = np.sqrt(PI / (16.0 * x))
+    uJ, duJ = sq * J, sqp * J + sq * dJ
+    uY, duY = sq * Y, sqp * Y + sq * dY
+    denom = uJ**2 + uY**2
+    R0 = 0.5 / denom
+    I0 = (uJ * duJ + uY * duY) / denom
+    w2 = 1.0 - (nu**2 - 0.25) / (x**2)
+    return R0, I0, w2
+
+
+def solve_fock_phase_removed(nu, p_F, x_start=0.05, x_list=(1e-2, 3e-3, 1e-3, 3e-4, 1e-4, 3e-5, 1e-5)):
+    """Zero-cancellation exact perturbative Fock evolution in the exact BD + phase-removed frame."""
+    ops = build_fock_ops(n_max_even=10)
+    even_idx = ops["even_idx"]
+    n_st = len(even_idx)
+    N_even = np.diag(ops["N"])[even_idx].real
+
+    def sl(M):
+        return M[np.ix_(even_idx, even_idx)]
+
+    w2_e, K3_e, K5_e = sl(ops["w2"]), sl(ops["K3"]), sl(ops["K5"])
+    w2p2_e, D2_e, Dp2_e, p4_e = sl(ops["w2p2_ac"]), sl(ops["D2"]), sl(ops["Dp2_ac"]), sl(ops["p4"])
+    w2K3_e, Dw4_e, DK3_e, p2w4_e, p2K3_e = (
+        sl(ops["w2K3_ac"]), sl(ops["Dw4_ac"]), sl(ops["DK3_ac"]), sl(ops["p2w4_ac"]), sl(ops["p2K3_ac"])
+    )
+    w2_m, w4_m, D_m, p2_m = ops["w2"], ops["w4"], ops["D"], ops["p2"]
+
+    Delta = 2.0 * nu + 1.0 - p_F
+    pow4 = 2.0 * nu + Delta
+    pow6 = 2.0 * nu + 2.0 * Delta
+
+    t_start = -np.log(x_start)
+    t_eval = np.array([-np.log(x) for x in x_list])
+    t_end = float(np.max(t_eval))
+
+    c0 = np.zeros(n_st, dtype=np.complex128)
+    c0[0] = 1.0
+
+    def get_W(x, phi_N, s4, s6_tr, s6_h3):
+        R0, I0, om2 = exact_BD_R_I(x, nu)
+        A = (I0**2 + om2) / (2.0 * R0)
+        B = -I0
+        C = 0.5 * R0
+        F_val = x**p_F
+        FA = F_val * A
+
+        dp4s = -0.5 * FA * (A * (x ** (pow4 + 1.0)))
+        dp6ts = (16.0 * (C * (x ** (1.0 - 2.0 * nu))) * (s4**2)
+                 - 4.0 * (FA * (x ** Delta)) * (x * B) * s4)
+        dp6hs = +0.5 * ((FA * (x ** Delta)) ** 2) * (A * (x ** (2.0 * nu + 1.0)))
+
+        xW1 = ((4.0 * (C * (x ** (1.0 - pow4))) * s4 - 0.5 * FA * (x * B)) * K3_e
+               - 0.5 * (x * F_val) * ((B**2) * D2_e + (A * C) * w2p2_e + (B * C) * Dp2_e + (C**2) * p4_e))
+
+        xC_phi4 = (C * (x ** (1.0 - pow4))) * s4
+        xC_phi6_tr = (C * (x ** (1.0 - pow6))) * s6_tr
+        xFB_phi4 = (F_val * (x ** (1.0 - pow4))) * B * s4
+        xW2_tr = (6.0 * xC_phi6_tr * K5_e
+                  - 2.0 * (FA * xC_phi4) * w2K3_e
+                  - 2.0 * (xFB_phi4 * B) * Dw4_e
+                  - 2.0 * (F_val * B * xC_phi4) * DK3_e
+                  - 2.0 * (xFB_phi4 * C) * p2w4_e
+                  - 2.0 * (F_val * C * xC_phi4) * p2K3_e)
+
+        M_mat = B * D_m + C * p2_m
+        M2_mat = M_mat @ M_mat
+        M3_mat = M2_mat @ M_mat
+        T_A2 = sl(w4_m @ M_mat + w2_m @ M_mat @ w2_m + M_mat @ w4_m)
+        T_A1 = sl(w2_m @ M2_mat + M_mat @ w2_m @ M_mat + M2_mat @ w2_m)
+        T_A0 = sl(M3_mat)
+        xC_phi6_h3 = (C * (x ** (1.0 - pow6))) * s6_h3
+        xW2_h3 = (6.0 * xC_phi6_h3 * K5_e
+                  + 0.5 * (x * (FA**2)) * T_A2
+                  + 0.5 * (x * F_val * FA) * T_A1
+                  + 0.5 * (x * (F_val**2)) * T_A0)
+
+        ph = np.exp(-1j * phi_N * N_even)
+        return (R0, dp4s, dp6ts, dp6hs,
+                (ph[:, None]) * xW1 * (ph[None, :].conj()),
+                (ph[:, None]) * xW2_tr * (ph[None, :].conj()),
+                (ph[:, None]) * xW2_h3 * (ph[None, :].conj()))
+
+    def rhs(t, y):
+        x = np.exp(-t)
+        phi_N, s4, s6_tr, s6_h3 = y[0].real, y[1].real, y[2].real, y[3].real
+        c1 = y[4 : 4 + n_st]
+        R0, dp4s, dp6ts, dp6hs, xW1_I, xW2_tr_I, xW2_h3_I = get_W(x, phi_N, s4, s6_tr, s6_h3)
+        return np.concatenate([
+            [-x * R0, -pow4 * s4 - dp4s, -pow6 * s6_tr - dp6ts, -pow6 * s6_h3 - dp6hs],
+            -1j * (xW1_I @ c0),
+            -1j * (xW1_I @ c1 + xW2_tr_I @ c0),
+            -1j * (xW2_h3_I @ c0),
+        ])
+
+    y0 = np.zeros(4 + 3 * n_st, dtype=np.complex128)
+    sol = integrate.solve_ivp(rhs, (t_start, t_end), y0, method="DOP853", t_eval=t_eval, rtol=1e-12, atol=1e-14)
+
+    out = []
+    for k_idx, x in enumerate(x_list):
+        phi_N = sol.y[0, k_idx].real
+        c1 = sol.y[4 : 4 + n_st, k_idx]
+        c2_tr = sol.y[4 + n_st : 4 + 2 * n_st, k_idx]
+        c2_h3 = sol.y[4 + 2 * n_st : 4 + 3 * n_st, k_idx]
+        ph = np.exp(-1j * phi_N * N_even)
+        w2_I = (ph[:, None]) * w2_e * (ph[None, :].conj())
+        norm2 = 2.0 * np.real(np.vdot(c0, c2_tr)) + np.real(np.vdot(c1, c1))
+        d1 = 4.0 * np.real(np.vdot(c0, w2_I @ c1))
+        d2_tr = 4.0 * np.real(np.vdot(c0, w2_I @ c2_tr)) + 2.0 * np.real(np.vdot(c1, w2_I @ c1))
+        d2_h3 = 4.0 * np.real(np.vdot(c0, w2_I @ c2_h3))
+        out.append((x, d1, d2_tr, d2_h3, norm2))
+    return out
+
+
+def suite_8_transport_o2_and_gribov_breakdown():
+    print("\n" + "=" * 78)
+    print("SUITE 8: TRANSPORT PDE, nu!=3/2 NORMALIZATION, O(kappa^2) WDW & GRIBOV HORIZON")
+    print("=" * 78)
+
+    # 8A. Exact O(kappa^2) Hermitian reduction of the 2nd-order WDW equation:
+    eta0 = -0.7
+    F_dS = lambda e: e**4
+    dF_dS = lambda e: 4.0 * (e**3)
+    ddF_dS = lambda e: 12.0 * (e**2)
+    Q0_dS = lambda e: (9.0 / 8.0) * (e**2)
+    ops_s = build_fock_ops(n_max_even=8)
+    w2_s, p2_s = ops_s["w2"], ops_s["p2"]
+    H_op = lambda e: 0.5 * (p2_s + (1.0 - 2.0 / (e**2)) * w2_s)
+    dH_op = lambda e: 0.5 * (4.0 / (e**3)) * w2_s
+    ddH_op = lambda e: 0.5 * (-12.0 / (e**4)) * w2_s
+
+    def M_inv_op(e, kap):
+        Fv, Qv, Hv = F_dS(e), Q0_dS(e), H_op(e)
+        M1 = 0.5 * Fv * Hv
+        M2 = -0.375 * (Fv**2) * (Hv @ Hv) + 0.5 * Fv * Qv * np.eye(Hv.shape[0])
+        return np.eye(Hv.shape[0]) - kap * M1 + (kap**2) * (M1 @ M1 - M2)
+
+    def Heff_op(e, kap):
+        Fv, dFv, ddFv, Qv = F_dS(e), dF_dS(e), ddF_dS(e), Q0_dS(e)
+        Hv, dHv, ddHv = H_op(e), dH_op(e), ddH_op(e)
+        FFH_pp = (dFv**2 + Fv * ddFv) * Hv + 3.0 * Fv * dFv * dHv + (Fv**2) * ddHv
+        H1 = -0.5 * Fv * (Hv @ Hv) + Qv * np.eye(Hv.shape[0])
+        H2 = 0.5 * (Fv**2) * (Hv @ Hv @ Hv) - Fv * Qv * Hv - 0.25 * FFH_pp - (0.125j) * (Fv**2) * (Hv @ dHv - dHv @ Hv)
+        return Hv + kap * H1 + (kap**2) * H2
+
+    herm_err = float(np.max(np.abs(Heff_op(eta0, 0.1)[:8, :8] - Heff_op(eta0, 0.1)[:8, :8].conj().T)))
+    print(f"  [8A] Exact O(kappa^2) WDW effective Hamiltonian Hermiticity error = {herm_err:.2e}")
+    assert herm_err < 1e-14
+    h = 1e-5
+    ratios = []
+    for kap in [1e-2, 1e-3, 1e-4]:
+        def Dt(X_fn, e):
+            return (X_fn(e + h) - X_fn(e - h)) / (2.0 * h) - 1j * (X_fn(e) @ Heff_op(e, kap))
+        Dt_Minv = Dt(lambda ee: M_inv_op(ee, kap), eta0)
+        Dt_FDt = Dt(lambda ee: F_dS(ee) * Dt(lambda e2: M_inv_op(e2, kap), ee), eta0)
+        Minv0 = M_inv_op(eta0, kap)
+        R_op = 1j * Dt_Minv - H_op(eta0) @ Minv0 - 0.5 * kap * Dt_FDt - kap * Q0_dS(eta0) * Minv0
+        rn = float(np.max(np.abs(R_op[:4, :4])))
+        ratios.append(rn / (kap**3))
+        print(f"       kap={kap:.0e}: max |WDW residual| = {rn:.3e}  (res / kap^3 = {rn / kap**3:.3f})")
+    assert max(ratios) / min(ratios) < 1.25  # strictly O(kappa^3) residual!
+    # Also verify superhorizon power-suppression (O(x^{2*nu-1}) -> 0) of the non-H^3 O(kappa^2) WDW terms
+    # (-F Q0 H, -(1/4)(F(FH)')', -(i/8) F^2 [H, H']) in the exact BD frame U(x) for de Sitter (nu = 3/2):
+    w2_e8, D_e8, p2_e8 = ops_s["w2"][:8, :8], ops_s["D"][:8, :8], ops_s["p2"][:8, :8]
+    norms_td = []
+    for x_t in [1e-2, 1e-3]:
+        R0, I0, om2 = exact_BD_R_I(x_t, 1.5)
+        A_, B_, C_ = (I0**2 + om2) / (2.0 * R0), -I0, 0.5 * R0
+        H_bd = A_ * w2_e8 + B_ * D_e8 + C_ * p2_e8
+        dH_bd = -(2.0 / (x_t**3 * R0)) * w2_e8          # dH/deta = +2/eta^3 v^2 = -2/(x^3 R0) w^2
+        ddH_bd = -(6.0 / (x_t**4 * R0)) * w2_e8         # d^2H/deta^2 = -6/eta^4 v^2 = -6/(x^4 R0) w^2
+        Fv, dFv, ddFv, Qv = x_t**4, -4.0 * x_t**3, 12.0 * x_t**2, 1.125 * x_t**2
+        FFH_pp = (dFv**2 + Fv * ddFv) * H_bd + 3.0 * Fv * dFv * dH_bd + (Fv**2) * ddH_bd
+        # Exact [H_bd, dH_bd] = [H, dH]_BD: since [p_v^2/2, v^2] = -2i(-I0/R0 w^2 + D),
+        # [H, dH/deta]_BD = (-2/x^3) * (-2i) * (-I0/R0 w^2 + D) = +4i/x^3 (-I0/R0 w^2 + D)
+        comm_bd = (4j / (x_t**3)) * ((-I0 / R0) * w2_e8 + D_e8)
+        H2_td = -Fv * Qv * H_bd - 0.25 * FFH_pp - (0.125j) * (Fv**2) * comm_bd
+        norms_td.append(float(np.max(np.abs(H2_td[:4, :4]))))
+    # Expect x^{2*nu - 1} = x^2 scaling => ratio norms_td[0] / norms_td[1] ~ 100!
+    ratio_td = norms_td[0] / norms_td[1]
+    print(f"       Non-H^3 O(kappa^2) WDW terms in BD frame: |H2_td(1e-2)|={norms_td[0]:.2e}, |H2_td(1e-3)|={norms_td[1]:.2e} (ratio={ratio_td:.1f}, x^2 -> 0!)")
+    assert 90.0 < ratio_td < 110.0 and norms_td[1] < 1e-4
+
+    # 8B. General-nu normalization (nu = 1.50, 1.60, 1.75) and O(kappa^2) LL vs NLL power counting at Delta_rho = 0:
+    print("  [8B] Leading-log (Delta_rho=0) transport normalization & O(kappa^2) H^3 power counting:")
+    x_grid = [1e-2, 3e-3, 1e-3, 3e-4, 1e-4, 3e-5, 1e-5]
+    for nu in [1.50, 1.60, 1.75]:
+        p_F = 2.0 * nu + 1.0
+        c_R = PI / ((2.0 ** (2.0 * nu - 1.0)) * (special.gamma(nu) ** 2))
+        cir = C_IR_exact(nu)
+        gam = cir / 3.0
+        ll2 = 15.0 * (gam**2)  # = (5/3) * C_IR(nu)^2
+        c_h3_exact = (45.0 * ((2.0 * nu - 1.0) ** 3) * (2.0 * nu + 1.0)) / (256.0 * nu * (c_R**2))
+        res = solve_fock_phase_removed(nu, p_F, x_start=0.05, x_list=x_grid)
+        dNs = np.array([np.log(0.05 / r[0]) for r in res[-4:]])
+        c1_fit = np.polyfit(dNs, [r[1] for r in res[-4:]], 1)
+        c2t_fit = np.polyfit(dNs, [r[2] for r in res[-4:]], 2)
+        c2h_fit = np.polyfit(dNs, [r[3] for r in res[-4:]], 2)
+        max_n2 = max(abs(r[4]) for r in res)
+        err1 = abs(c1_fit[0] - cir) / cir
+        err2 = abs(c2t_fit[0] - ll2) / ll2
+        err_h3_nll = abs(c2h_fit[1] - c_h3_exact) / c_h3_exact
+        print(f"       nu={nu:.2f} (1/c_R={1/c_R:.6f}): d1/dN={c1_fit[0]:.7f} (C_IR={cir:.7f}, err={err1:.1e}) | "
+              f"d2_tr/dN^2={c2t_fit[0]:.7f} (5/3*C_IR^2={ll2:.7f}, err={err2:.1e}) | "
+              f"d2_H3: {c2h_fit[0]:+.1e}*dN^2 + {c2h_fit[1]:.5f}*dN (ana NLL={c_h3_exact:.5f}) | norm2={max_n2:.1e}")
+        assert err1 < 1e-6 and err2 < 1e-6 and abs(c2h_fit[0]) < 1e-5 and err_h3_nll < 1e-4 and max_n2 < 1e-11
+
+    # 8C. Finite Delta_rho > 0 (eps2 != 0): O(kappa^2) H^3 scales as xi^{-2*Delta} with O(Delta) ratio to d2_tr:
+    print("  [8C] Finite Delta_rho > 0 (eps2 != 0): exact xi^{-2*Delta} scaling & O(Delta) ratio of O(kappa^2) H^3:")
+    for eps2 in [0.05, 0.10, 0.20]:
+        eps1 = 0.02
+        nu = 1.5 + eps1 + 0.5 * eps2
+        p_F = 4.0 + 2.0 * eps1
+        Delta = eps2
+        c_R = PI / ((2.0 ** (2.0 * nu - 1.0)) * (special.gamma(nu) ** 2))
+        cir = C_IR_exact(nu)
+        gam_full = (cir / 3.0) * (1.0 - Delta / ((2.0 * nu + 1.0) * (2.0 * nu + Delta)))
+        c_h3_ana = (45.0 / 4.0) * (((2.0 * nu - 1.0) / (4.0 * c_R)) ** 2) * ((2.0 * nu - 1.0) / 2.0) * (1.0 + 1.0 / (2.0 * (nu + Delta)))
+        res = solve_fock_phase_removed(nu, p_F, x_start=0.02, x_list=[1e-6, 1e-10, 1e-15])
+        x, d1, d2_tr, d2_h3, n2 = res[-1]
+        tau1 = (x**(-Delta) - 0.02**(-Delta)) / Delta
+        tau2 = (x**(-2.0 * Delta) - 0.02**(-2.0 * Delta)) / (2.0 * Delta)
+        pred_h3 = c_h3_ana * tau2
+        rel_h3 = abs(d2_h3 - pred_h3) / abs(pred_h3)
+        asymp_ratio = c_h3_ana * Delta / (30.0 * gam_full**2)
+        print(f"       Delta={Delta:.2f} (nu={nu:.3f}, x=1e-15): d2_H3 err={rel_h3:.2e} | "
+              f"d2_H3/d2_tr={d2_h3/d2_tr:.5f} (asymp O(Delta) pred={asymp_ratio:.5f})")
+        assert rel_h3 < 1e-3 and abs(d2_h3 / d2_tr - asymp_ratio) / asymp_ratio < 0.65
+
+    # 8D. All-orders (2m+1)!! moment hierarchy & Borel singularity / optimal truncation:
+    ops_b = build_fock_ops(n_max_even=16)
+    eidx = ops_b["even_idx"]
+    M_gen = -0.5j * ops_b["K3"][np.ix_(eidx, eidx)]
+    w2_b = ops_b["w2"][np.ix_(eidx, eidx)]
+    c0 = np.zeros(len(eidx), dtype=np.complex128)
+    c0[0] = 1.0
+    cs = [c0]
+    for m in range(1, 6):
+        cs.append((M_gen @ cs[-1]) / m)
+    print("  [8D] All-orders leading-log transport series sum (2m+1)!! (Lambda/3)^m & Borel singularity:")
+    for m in range(6):
+        val = sum(2.0 * np.real(np.vdot(cs[j], w2_b @ cs[m - j])) for j in range(m + 1))
+        df = 1
+        for k in range(1, 2 * m + 2, 2):
+            df *= k
+        assert abs(val - df) / df < 1e-12
+    print("       Fock generator verified through m=5: coeffs = [1, 3, 15, 105, 945, 10395] == (2m+1)!! (rel err < 1e-12)")
+    # Compare Cauchy PV of Borel integral vs optimal truncation at Lambda = 0.06 (tilde_Lambda = 0.02, pole at t* = 25):
+    Lam = 0.06
+    tLam = Lam / 3.0
+    t_star = 1.0 / (2.0 * tLam)  # = 25.0
+    pv_val, _ = integrate.quad(lambda t: -(2.0 / np.sqrt(PI)) * (np.sqrt(t) * np.exp(-t)) / (2.0 * tLam),
+                               0.0, 80.0, weight="cauchy", wvar=t_star, epsabs=1e-13, epsrel=1e-12, limit=400)
+    # Optimal truncation m_opt = 23:
+    opt_sum = 0.0
+    df = 1.0
+    for m in range(24):
+        if m > 0:
+            df *= (2 * m + 1)
+        opt_sum += df * (tLam**m)
+    borel_amb = np.sqrt(27.0 * PI / 2.0) * (Lam ** (-1.5)) * np.exp(-1.5 / Lam)
+    diff_pv = abs(pv_val - opt_sum)
+    print(f"       Lambda={Lam}: PV Borel = {pv_val:.12f}, opt trunc (m<=23) = {opt_sum:.12f}, "
+          f"|diff| = {diff_pv:.2e} vs Borel amb = {borel_amb:.2e}")
+    assert diff_pv < borel_amb
+
+    # 8E. Quantitative verification of Gribov-horizon breakdown (1 + 2 kap F H <= 0 => imaginary sqrt):
+    print("  [8E] Gribov-horizon breakdown (superhorizon <H>_0 < 0 and 1 + 2*kap*F*H < 0 => imaginary H_eff):")
+    x_sh = 1e-4
+    eps_chi = 1e-6
+    for nu in [1.50, 1.60, 1.75]:
+        R0, I0, om2 = exact_BD_R_I(x_sh, nu)
+        A_val = (I0**2 + om2) / (2.0 * R0)
+        C_val = 0.5 * R0
+        H_exp = 0.5 * (A_val + C_val)
+        c_R = PI / ((2.0 ** (2.0 * nu - 1.0)) * (special.gamma(nu) ** 2))
+        H_asymp = -(2.0 * nu - 1.0) / (8.0 * c_R) * (x_sh ** (-2.0 * nu - 1.0))
+        rel_H = abs(H_exp - H_asymp) / abs(H_asymp)
+        F_sh = x_sh ** (2.0 * nu + 1.0)
+        w_hor = np.sqrt(2.0 * c_R / ((2.0 * nu - 1.0) * eps_chi))
+        rad_below = 1.0 + 2.0 * eps_chi * F_sh * A_val * (0.5 * w_hor) ** 2
+        rad_above = 1.0 + 2.0 * eps_chi * F_sh * A_val * (1.5 * w_hor) ** 2
+        Heff_above = (np.sqrt(complex(rad_above)) - 1.0) / (eps_chi * F_sh)
+        Lam_hor_w1 = 1.5 * (1.0 - 1.0 / (w_hor**2))  # Lambda = 3 * tLam where w(tLam; w0=1) hits w_hor!
+        print(f"       nu={nu:.2f}: <H>_0={H_exp:.3e} (<0, asymp err={rel_H:.1e}) | w_hor={w_hor:.1f} | "
+              f"1+2kFH(1.5 w_hor)={rad_above:+.3f} => Im(H_eff)={Heff_above.imag:.2e} != 0 | Lambda_hor(w0=1)={Lam_hor_w1:.6f}")
+        assert H_exp < 0.0 and rel_H < 1e-4 and rad_below > 0.0 and rad_above < 0.0 and abs(Heff_above.imag) > 0.0
+
+
 if __name__ == "__main__":
     t0 = time.perf_counter()
     suite_1_unitarity_and_dS_recovery()
@@ -1093,7 +1409,8 @@ if __name__ == "__main__":
     suite_5_evolving_slow_roll()
     suite_6_curved_de_sitter()
     suite_7_curved_slow_roll()
+    suite_8_transport_o2_and_gribov_breakdown()
     elapsed = time.perf_counter() - t0
     print("\n" + "=" * 78)
-    print(f"ALL 7 VERIFICATION SUITES PASSED IN {elapsed:.2f} s (exit code 0)")
+    print(f"ALL 8 VERIFICATION SUITES PASSED IN {elapsed:.2f} s (exit code 0)")
     print("=" * 78)

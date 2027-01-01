@@ -1,14 +1,16 @@
 #!/usr/bin/env python3
 """
-Verification suite for PC-002275 (PC-2275):
-Solar versus in-situ origin of magnetic switchbacks in the inner heliosphere.
+Verification suite for PC-002275 (PC-2275) — Revision 1 (addressing Issue #12756):
+Quantitative spherical-polarization identities, Krein-Markov bounds, zero-parameter
+statistical closures, coronal-flux-anchored wave-action diagnostics, and conditional
+3D stereological survival ceilings for inner-heliospheric magnetic switchbacks.
 
 Dependencies: Python 3 standard library, numpy, scipy only. No network access.
 Reproduces every analytical identity, sharp bound, PDE benchmark, empirical
-cross-check, and quantitative pathway decomposition reported in SOLUTION.md.
+cross-check, sensitivity test, and corrected pathway bound reported in SOLUTION.md
+and CHANGES.md.
 """
 
-import math
 import time
 import numpy as np
 from scipy.optimize import brentq, linprog
@@ -20,7 +22,7 @@ MU0 = 4.0 * np.pi * 1e-7          # H m^-1
 RSUN = 6.957e8                    # m (IAU nominal solar radius)
 AU = 1.495978707e11               # m
 AU_RS = AU / RSUN                 # 215.03215567...
-OMEGA_SUN = 2.9e-6                # rad s^-1 (Sioulas+2026 Eq. B10)
+OMEGA_SUN = 2.9e-6                # rad s^-1 (Sioulas+2026 Sec. B.4)
 
 
 # =============================================================================
@@ -46,7 +48,7 @@ def kappa_from_A(A: float) -> float:
 
 
 def vmf_stats(A: float) -> dict:
-    """Exact statistics of the 3D maximum-entropy von Mises-Fisher distribution on S^2."""
+    """Closed-form statistics of the 3D maximum-entropy von Mises-Fisher distribution on S^2."""
     mu = 1.0 / np.sqrt(1.0 + A * A)
     k = kappa_from_A(A)
     ex2 = 1.0 - 2.0 * mu / k
@@ -63,7 +65,7 @@ def vmf_stats(A: float) -> dict:
             return float(np.exp(-k * (1.0 - c)))
         return float((np.exp(k * c) - np.exp(-k)) / (np.exp(k) - np.exp(-k)))
 
-    # Exact elasticity d ln(f_90) / d ln(A^2) using L'(k) = Var(cos theta)
+    # Closed-form elasticity d ln(f_90) / d ln(A^2) using L'(k) = Var(cos theta)
     elast = 0.5 * (A * A) * (1.0 - f90) * (mu ** 3) / var_x if var_x > 0.0 else np.inf
     return dict(
         A=A, mu=mu, kappa=k, var_x=var_x, A_par=A_par, A_perp=A_perp,
@@ -73,7 +75,7 @@ def vmf_stats(A: float) -> dict:
 
 
 def krein_markov_bound(A: float, A_par: float, theta_c_deg: float = 90.0) -> float:
-    """Exact sharp Krein-Markov upper bound on P(cos(theta) < cos(theta_c)) on [-1,1]
+    """Sharp Krein-Markov upper bound on P(cos(theta) < cos(theta_c)) on [-1,1]
     given mean mu = (1+A^2)^(-1/2) and variance sigma_X^2 = A_par^2/(1+A^2)."""
     c = np.cos(np.radians(theta_c_deg))
     mu = 1.0 / np.sqrt(1.0 + A * A)
@@ -89,7 +91,7 @@ def krein_markov_bound(A: float, A_par: float, theta_c_deg: float = 90.0) -> flo
 
 
 def f_vm_1d_oblique(A: float, vartheta_deg: float = 90.0, theta_c_deg: float = 90.0) -> float:
-    """Exact maximum-entropy circular von Mises probability P(theta > theta_c) on the
+    """Maximum-entropy circular von Mises probability P(theta > theta_c) on the
     1D oblique constant-|B| circle (p . B = B0 cos(vartheta), |B| = B0 sqrt(1+A^2))."""
     vt = np.radians(vartheta_deg)
     sv, cv = np.sin(vt), np.cos(vt)
@@ -114,7 +116,6 @@ def f_vm_1d_oblique(A: float, vartheta_deg: float = 90.0, theta_c_deg: float = 9
     if k > 500.0:
         grid = np.linspace(phi_c, np.pi, 6000)
         logw = k * (np.cos(grid) - 1.0)
-        # Asymptotic e^(-k) I0(k) = (2 pi k)^(-1/2) * (1 + 1/(8k) + 9/(128 k^2))
         e_i0 = (1.0 / np.sqrt(2.0 * np.pi * k)) * (1.0 + 1.0 / (8.0 * k) + 9.0 / (128.0 * k * k))
         return float(np.trapezoid(np.exp(logw), grid) / (np.pi * e_i0))
     val, _ = quad(lambda phi: np.exp(k * (np.cos(phi) - 1.0)), phi_c, np.pi,
@@ -124,7 +125,7 @@ def f_vm_1d_oblique(A: float, vartheta_deg: float = 90.0, theta_c_deg: float = 9
 
 
 def f_beta_intermittent(A: float, a_shape: float = 0.5, theta_c_deg: float = 90.0) -> float:
-    """Beta(a, b) on z = (1-cos(theta))/2 with exact mean z_bar = (1 - (1+A^2)^(-1/2))/2."""
+    """Beta(a, b) on z = (1-cos(theta))/2 with fixed mean z_bar = (1 - (1+A^2)^(-1/2))/2."""
     z_bar = 0.5 * (1.0 - 1.0 / np.sqrt(1.0 + A * A))
     z_c = 0.5 * (1.0 - np.cos(np.radians(theta_c_deg)))
     b_shape = a_shape * (1.0 - z_bar) / z_bar
@@ -132,15 +133,14 @@ def f_beta_intermittent(A: float, a_shape: float = 0.5, theta_c_deg: float = 90.
 
 
 # =============================================================================
-# Module 1: Exact |B|=const identities & compressible perturbation stability
+# Module 1: |B|=const identities & compressible perturbation stability bound
 # =============================================================================
 def run_module_1():
     print("=" * 78)
-    print("MODULE 1: Exact |B|=const identities & finite-compressibility error bound")
+    print("MODULE 1: |B|=const identities & finite-compressibility error bound")
     print("=" * 78)
     rng = np.random.default_rng(2026)
     N = 200_000
-    # Exact constant-|B| check via random 3D unit vectors drawn from vMF(kappa=3.0)
     k_test = 3.0
     u = rng.uniform(0.0, 1.0, N)
     cos_th = (1.0 / k_test) * np.log(np.exp(-k_test) + u * (np.exp(k_test) - np.exp(-k_test)))
@@ -155,12 +155,10 @@ def run_module_1():
     cos_emp = np.mean(B_unit @ b0_hat)
     cos_exact = 1.0 / np.sqrt(1.0 + A_emp ** 2)
     assert abs(cos_emp - cos_exact) < 1e-12, f"Identity mismatch: {cos_emp} vs {cos_exact}"
-    print(f"Exact |B|=const check (N={N}): A={A_emp:.6f}, <cos(th)>={cos_emp:.8f}, (1+A^2)^(-1/2)={cos_exact:.8f}, err={abs(cos_emp-cos_exact):.2e}")
+    print(f"Constant-|B| check (N={N}): A={A_emp:.6f}, <cos(th)>={cos_emp:.8f}, "
+          f"(1+A^2)^(-1/2)={cos_exact:.8f}, err={abs(cos_emp-cos_exact):.2e}")
 
-    # Compressible perturbation stability bound:
-    # |<cos(theta)> - sqrt((1+eps_B^2)/(1+A^2))| <= eps_B * sigma_X
     for eps_target in [0.01, 0.05, 0.10]:
-        # Correlated worst-case-ish field strength fluctuation |B| = 1 + eps * (X - <X>)/std(X)
         X = B_unit @ b0_hat
         sig_X = np.std(X)
         B_mag = 1.0 + eps_target * (X - np.mean(X)) / sig_X
@@ -175,15 +173,16 @@ def run_module_1():
         lhs = abs(np.mean(X_c) - np.sqrt((1.0 + eps_emp ** 2) / (1.0 + A_c ** 2)))
         rhs = eps_emp * sig_Xc
         assert lhs <= rhs + 1e-12, f"Compressible bound violated: {lhs} > {rhs}"
-        print(f"  Compressible check (eps_B={eps_emp:.3f}): |<cos(th)> - sqrt((1+eps_B^2)/(1+A^2))| = {lhs:.6f} <= eps_B*sigma_X = {rhs:.6f}")
+        print(f"  Compressible check (eps_B={eps_emp:.3f}): "
+              f"|<cos(th)> - sqrt((1+eps_B^2)/(1+A^2))| = {lhs:.6f} <= eps_B*sigma_X = {rhs:.6f}")
 
 
 # =============================================================================
-# Module 2: Exact Krein-Markov sharp bound verified against HiGHS LP & primal attainment
+# Module 2: Dual-certified Krein-Markov sharp bound + LP & PSP data application
 # =============================================================================
 def run_module_2():
     print("\n" + "=" * 78)
-    print("MODULE 2: Exact Krein-Markov sharp upper bound (dual-certified + LP check)")
+    print("MODULE 2: Sharp Krein-Markov upper bound (dual-certified + LP + PSP data)")
     print("=" * 78)
     xs = np.linspace(-1.0, 1.0, 4001)
     max_lp_err = 0.0
@@ -209,7 +208,7 @@ def run_module_2():
                 max_lp_err = max(max_lp_err, err)
                 n_cases += 1
 
-                # Verify explicit primal extremal distribution attains ana exactly!
+                # Verify explicit primal extremal distribution attains ana to <1e-12
                 sig2 = m2 - mu * mu
                 if sig2 <= (1.0 - mu) * (mu - c):
                     x2 = mu + sig2 / (mu - c)
@@ -219,7 +218,6 @@ def run_module_2():
                     assert abs(p1 * c + p2 * x2 - mu) < 1e-12
                     assert abs(p1 * c * c + p2 * x2 * x2 - m2) < 1e-12
                 else:
-                    # 3-point measure at {-1, c^-, +1}
                     p_plus = (m2 + (1.0 - c) * mu - c) / (2.0 * (1.0 - c))
                     p_c = (1.0 - m2) / (1.0 - c * c)
                     p_minus = 1.0 - p_plus - p_c
@@ -229,9 +227,9 @@ def run_module_2():
                     assert abs((p_minus + p_c) - ana) < 1e-12
 
     assert max_lp_err < 1e-5, f"LP mismatch too large: {max_lp_err}"
-    print(f"Verified {n_cases} (A, A_par, theta_c) cases: max |analytical - LP| = {max_lp_err:.3e}, all primal extremal measures exact (<1e-12).")
+    print(f"Verified {n_cases} (A, A_par, theta_c) cases: max |analytical - LP| = {max_lp_err:.3e}, "
+          "all primal extremal measures exact (<1e-12).")
 
-    # Also verify exact 1-moment maximization over A_par: max_{A_par} f_KM(A, A_par; 90) = 1 - (1+A^2)^(-1/2)
     for A in [0.4, 0.8, 1.2, 2.0]:
         A_par_star = np.sqrt(np.sqrt(1.0 + A * A) - 1.0)
         f_star = krein_markov_bound(A, A_par_star, 90.0)
@@ -239,29 +237,45 @@ def run_module_2():
         assert abs(f_star - f_1mom) < 1e-14
         grid_f = [krein_markov_bound(A, ap, 90.0) for ap in np.linspace(0.0, A, 500)]
         assert max(grid_f) <= f_1mom + 1e-14
-    print("Verified exact 1-moment envelope max_{A_par} f_SB^max(A, A_par) = 1 - (1+A^2)^(-1/2) achieved at A_par^2 = sqrt(1+A^2) - 1.")
+    print("Verified 1-moment envelope max_{A_par} f_SB^max(A, A_par) = 1 - (1+A^2)^(-1/2) "
+          "achieved at A_par^2 = sqrt(1+A^2) - 1.")
+
+    # Direct distribution-free application to Bandyopadhyay+2022 sub-Alfvenic observed moments
+    Z_sub, Ab_sub = 0.0096, 98.3
+    mu_sub = 1.0 - 2.0 * Z_sub
+    A_sub = np.sqrt(1.0 / (mu_sub * mu_sub) - 1.0)
+    A_par_sub = A_sub / np.sqrt(1.0 + Ab_sub)
+    km2_sub = krein_markov_bound(A_sub, A_par_sub, 90.0)
+    km1_sub = 1.0 - mu_sub
+    assert abs(km2_sub - 0.000398) < 1e-5 and abs(km1_sub - 0.0192) < 1e-5
+    print(f"Direct PSP sub-Alfvenic application (Bandyopadhyay+22 E8-E9: Z_bar={Z_sub}, Ab_bar={Ab_sub}):\n"
+          f"  A={A_sub:.4f}, A_par={A_par_sub:.4f} -> distribution-free KM 2-mom bound <= {km2_sub*100:.4f}% "
+          f"(KM 1-mom <= {km1_sub*100:.2f}%).")
 
 
 # =============================================================================
-# Module 3: Nonlinear Parker-spiral saturation, Mach renormalization & censoring theorem
+# Module 3: Nonlinear Parker-spiral saturation, Mach renormalization & censoring
 # =============================================================================
 def run_module_3():
     print("\n" + "=" * 78)
-    print("MODULE 3: Nonlinear saturation Phi(A^2), M_A renormalization & censoring theorem")
+    print("MODULE 3: Nonlinear saturation Phi(A^2), M_A renormalization & censoring")
     print("=" * 78)
     print(f"{'A':>5} {'A^2':>6} {'Phi(A^2)':>9} {'Phi/A^2':>8} {'X_PS/A^2':>9} {'Ma|B|/Ma0':>10}")
     for A in [0.3, 0.5, 0.7, 1.0, 1.5, 2.0]:
         phi = 2.0 * (1.0 - 1.0 / np.sqrt(1.0 + A * A))
-        x_ps = (1.0 + A * A) * phi  # <(B - B_PS)^2>/B_0^2 = 2(1 + A^2 - sqrt(1+A^2))
+        x_ps = (1.0 + A * A) * phi
         ratio_ma = 1.0 / np.sqrt(1.0 + A * A)
-        # Verify exact inverse estimator: (1 - 2*Z_bar)^(-2) - 1 == A^2
         z_bar = 0.5 * (1.0 - ratio_ma)
         A2_inv = (1.0 - 2.0 * z_bar) ** (-2) - 1.0
         assert abs(A2_inv - A * A) < 1e-13
         print(f"{A:5.2f} {A*A:6.2f} {phi:9.4f} {phi/(A*A):8.4f} {x_ps/(A*A):9.4f} {ratio_ma:10.4f}")
 
-    # Exact kinematic censoring threshold M_A,|B|^Bulk >= 1 - sqrt(R_A)/sqrt(1+A^2)
-    print("\nExact kinematic censoring threshold for instantaneous radial M_A,R^Inst < 1:")
+    # Log10 shift of true Alfven point M_A0 = 1 into magnitude-based M_A,|B|
+    for A_ra in [0.5, 1.0]:
+        ma_b = 1.0 / np.sqrt(1.0 + A_ra * A_ra)
+        print(f"  At M_A0=1, A={A_ra:.1f}: M_A,|B|={ma_b:.4f}, log10(M_A,|B|)={np.log10(ma_b):.4f}")
+
+    print("\nKinematic censoring threshold for instantaneous radial M_A,R^Inst < 1:")
     for A, RA, label in [
         (0.20, 1.0, "Bandyopadhyay+22 E8-E9 (A=0.20, RA=1.0)"),
         (0.40, 1.0, "Sub-Alfvenic 10 Rs (A=0.40, RA=1.0)"),
@@ -270,27 +284,25 @@ def run_module_3():
     ]:
         mu = 1.0 / np.sqrt(1.0 + A * A)
         Ma_crit_R = 1.0 - np.sqrt(RA) * mu
-        # Monte Carlo verification with 100,000 samples at M_A^Bulk = Ma_crit_R + 0.01
         rng = np.random.default_rng(7)
         k = kappa_from_A(A)
         u = rng.uniform(0.0, 1.0, 100_000)
         cos_th = (1.0 / k) * np.log(np.exp(-k) + u * (np.exp(k) - np.exp(-k)))
-        # Add synthetic reversed events to test censoring strictly
         cos_test = np.concatenate([cos_th, np.linspace(-1.0, -1e-6, 1000)])
         Ma_inst_R = (Ma_crit_R + 1e-4) + np.sqrt(RA) * (mu - cos_test)
         survivors = np.sum((cos_test < 0.0) & (Ma_inst_R < 1.0))
         assert survivors == 0, f"Censoring theorem failed: {survivors} survivors"
-        # Total-speed M_A,tot^Inst at theta=90 deg, M_A^Bulk=0:
         Ma_tot_90_zero = np.sqrt(RA * (mu ** 2 + 1.0))
-        print(f"  {label:42s}: Ma_crit(radial)={Ma_crit_R:.4f}, Ma_tot(90deg, Ma_bulk=0)={Ma_tot_90_zero:.4f}")
+        print(f"  {label:42s}: Ma_crit(radial)={Ma_crit_R:.4f}, "
+              f"Ma_tot(90deg, Ma_bulk=0)={Ma_tot_90_zero:.4f}")
 
 
 # =============================================================================
-# Module 4: 5 Spherical-Polarization Models + Direct Mallet+2021 1D Nonlinear PDE
+# Module 4: Five spherical-polarization closures + Mallet+2021 1D nonlinear PDE
 # =============================================================================
 def solve_mallet_pde(A_init=0.05, theta_target_deg=88.09, A_target=1.0, A_max=1.55, N=512, seed=42):
-    """Pseudospectral RK4 solver for Mallet, Squire & Chandran (2021) Eqs. (42) & (44)
-    in s = ln(a) with radial mean field."""
+    """Pseudospectral RK4 solver for Mallet, Squire & Chandran (2021, arXiv:2104.08321v1)
+    Eqs. (59) & (61) in s = ln(a) with radial mean field."""
     rng = np.random.default_rng(seed)
     k = np.fft.rfftfreq(N, d=1.0 / N)
     th0 = np.arctan((A_target / A_init) ** 2 * np.tan(np.radians(theta_target_deg)))
@@ -358,11 +370,11 @@ def solve_mallet_pde(A_init=0.05, theta_target_deg=88.09, A_target=1.0, A_max=1.
 
 def run_module_4():
     print("\n" + "=" * 78)
-    print("MODULE 4: Five spherical-polarization models, 1D threshold & Mallet+2021 PDE")
+    print("MODULE 4: Five spherical-polarization closures, 1D threshold & Mallet+21 PDE")
     print("=" * 78)
-    # 1. Table of f_SB across 5 models
-    print(f"{'A':>5} {'3D-vMF':>9} {'1D-90deg':>9} {'1D-60deg':>9} {'1D-45deg':>9} {'Beta(.5)':>9} {'KM-2m(vMF)':>11} {'KM-1m':>9}")
-    for A in [0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 1.0, 1.2, 1.5, 2.0]:
+    print(f"{'A':>5} {'3D-vMF':>9} {'1D-90deg':>9} {'1D-60deg':>9} {'1D-45deg':>9} "
+          f"{'Beta(.5)':>9} {'KM-2m(vMF)':>11} {'KM-1m':>9}")
+    for A in [0.30, 0.40, 0.422, 0.50, 0.60, 0.70, 0.80, 1.00, 1.20, 1.50, 2.00]:
         st = vmf_stats(A)
         v3 = st["f90"]
         v1_90 = f_vm_1d_oblique(A, 90.0)
@@ -372,18 +384,17 @@ def run_module_4():
         km2 = krein_markov_bound(A, st["A_par"], 90.0)
         km1 = 1.0 - st["mu"]
         assert v3 <= km2 <= km1 + 1e-12
-        print(f"{A:5.2f} {v3*100:8.4f}% {v1_90*100:8.4f}% {v1_60*100:8.4f}% {v1_45*100:8.4f}% {b05*100:8.4f}% {km2*100:10.4f}% {km1*100:8.4f}%")
+        print(f"{A:5.3f} {v3*100:8.4f}% {v1_90*100:8.4f}% {v1_60*100:8.4f}% {v1_45*100:8.4f}% "
+              f"{b05*100:8.4f}% {km2*100:10.4f}% {km1*100:8.4f}%")
 
-    # 2. Exact 1D-oblique geometric reversal threshold A_min(vartheta) = sqrt(cot^2(vartheta) - 1) for vartheta < 45 deg
-    print("\nExact 1D-oblique geometric reversal cutoff A_min(vartheta) = sqrt(cot^2(vartheta) - 1):")
+    print("\n1D-oblique geometric reversal cutoff A_min(vartheta) = sqrt(cot^2(vartheta) - 1):")
     for vt_deg in [20.0, 30.0, 35.0, 40.0]:
         A_min = np.sqrt((1.0 / np.tan(np.radians(vt_deg))) ** 2 - 1.0)
         assert f_vm_1d_oblique(A_min - 1e-3, vt_deg) == 0.0
         assert f_vm_1d_oblique(A_min + 0.05, vt_deg) > 0.0
         print(f"  vartheta={vt_deg:4.1f} deg: A_min = {A_min:.4f} (verified f_SB=0 below, >0 above)")
 
-    # 3. Direct Mallet+2021 PDE at tan(theta_target) = 30 (88.09 deg) and at theta_target = 30 deg
-    print("\nDirect Mallet+2021 1D nonlinear PDE (5-seed ensemble, tan(theta_target)=30 => 88.09 deg):")
+    print("\nDirect Mallet+2021 1D nonlinear PDE (Eqs. 59 & 61, 5-seed ensemble, tan(th_target)=30):")
     res_oblique = [solve_mallet_pde(0.05, 88.09, 1.0, 1.55, N=512, seed=100 + i) for i in range(5)]
     for j in range(len(res_oblique[0])):
         A_avg = float(np.mean([r[j][0] for r in res_oblique]))
@@ -395,20 +406,21 @@ def run_module_4():
         v1 = f_vm_1d_oblique(A_avg, th_avg)
         assert err_b < 0.01, f"|B| conservation degraded: {err_b}"
         assert v3 - 0.005 <= fsb_avg <= v1 + 0.005, "PDE outside analytical sandwich"
-        print(f"  A={A_avg:.3f} (th={th_avg:5.1f}deg): Mallet-PDE={fsb_avg*100:5.2f}±{fsb_std*100:4.2f}% (d|B|/|B|={err_b:.2e}) | 3D-vMF={v3*100:5.2f}% | 1D-vM={v1*100:5.2f}%")
+        print(f"  A={A_avg:.3f} (th={th_avg:5.1f}deg): Mallet-PDE={fsb_avg*100:5.2f}±{fsb_std*100:4.2f}% "
+              f"(d|B|/|B|={err_b:.2e}) | 3D-vMF={v3*100:5.2f}% | 1D-vM={v1*100:5.2f}%")
 
-    # Verify quasi-parallel PDE cutoff at theta_target = 30 deg (A_min = sqrt(2) = 1.414 at A=1.0)
     res_qpar = solve_mallet_pde(0.05, 30.0, 1.0, 1.25, N=512, seed=200)
     for A_c, th_c, fsb_c, _ in res_qpar:
         if th_c < 45.0:
             A_min_c = np.sqrt((1.0 / np.tan(np.radians(th_c))) ** 2 - 1.0)
             if A_c < A_min_c:
                 assert fsb_c == 0.0, f"Violation of 1D geometric cutoff at A={A_c}, th={th_c}"
-    print(f"Verified quasi-parallel Mallet-PDE (th_target=30 deg at A=1.0): f_SB = 0.00% identically whenever A < sqrt(cot^2(th)-1).")
+    print("Verified quasi-parallel Mallet-PDE (th_target=30 deg at A=1.0): "
+          "f_SB = 0.00% identically whenever A < sqrt(cot^2(th)-1).")
 
 
 # =============================================================================
-# Module 5: Zero-free-parameter empirical cross-checks (Bandyopadhyay+22, Bowen+25)
+# Module 5: Zero-free-parameter empirical checks (Bandyopadhyay+22, Bowen+25)
 # =============================================================================
 def run_module_5():
     print("\n" + "=" * 78)
@@ -425,8 +437,8 @@ def run_module_5():
         A_inf = np.sqrt(1.0 / (mu * mu) - 1.0)
         st = vmf_stats(A_inf)
         rel_diff = (st["Ab"] - Ab_obs) / Ab_obs * 100.0
-        print(f"  {label:35s}: Z={Z_obs:.4f} -> A={A_inf:.3f}, Ab_vMF={st['Ab']:6.1f} vs obs {Ab_obs:5.1f} ({rel_diff:+5.1f}%), Ab*Z={st['Ab_times_Z']:.3f}")
-    # Assert 4% match on sub-Alfvenic mean
+        print(f"  {label:35s}: Z={Z_obs:.4f} -> A={A_inf:.3f}, "
+              f"Ab_vMF={st['Ab']:6.1f} vs obs {Ab_obs:5.1f} ({rel_diff:+5.1f}%), Ab*Z={st['Ab_times_Z']:.3f}")
     mu_sub = 1.0 - 2.0 * 0.0096
     Ab_sub_pred = vmf_stats(np.sqrt(1.0 / (mu_sub * mu_sub) - 1.0))["Ab"]
     assert abs(Ab_sub_pred - 98.3) / 98.3 < 0.05
@@ -443,23 +455,27 @@ def run_module_5():
         p90_20 = fn(A20, 90.0)
         p90_55 = fn(A55, 90.0)
         alpha_A = np.log(A55 / A20) / np.log(55.0 / 20.0)
-        print(f"  {name:28s}: A20={A20:.4f}->P90={p90_20*100:.4f}% (obs<0.1%) | A55={A55:.4f}->P90={p90_55*100:.3f}% (obs~1%) | alpha_A={alpha_A:.3f}")
-    # Assert vMF P(>90) at 55 Rs matches observed 1% within 2% relative
+        print(f"  {name:28s}: A20={A20:.4f}->P90={p90_20*100:.4f}% (obs<0.1%) | "
+              f"A55={A55:.4f}->P90={p90_55*100:.3f}% (obs~1%) | alpha_A={alpha_A:.3f}")
     A55_vmf = float(brentq(lambda a: vmf_stats(a)["p60"] - 0.10, 0.05, 5.0))
     assert abs(vmf_stats(A55_vmf)["f90"] - 0.01) / 0.01 < 0.02
-    # Measured wave-action survival exponent in Bowen+2025: dB_sph ~ r^-1.67 vs dB' ~ r^-1.22
     delta_bowen = 2.0 * (1.67 - 1.22)
     T_55_over_15 = (55.0 / 15.0) ** (-delta_bowen)
     assert abs(delta_bowen - 0.90) < 1e-12
-    print(f"  Measured Bowen+2025 wave-action dissipation: delta = 2*(1.67-1.22) = {delta_bowen:.2f}, T_surv(55/15) = {T_55_over_15:.3f} ({(1-T_55_over_15)*100:.1f}% dissipated)")
+    print(f"  Measured Bowen+2025 wave-action dissipation: delta = 2*(1.67-1.22) = {delta_bowen:.2f}, "
+          f"T_surv(55/15) = {T_55_over_15:.3f} ({(1-T_55_over_15)*100:.1f}% dissipated)")
 
 
 # =============================================================================
-# Module 6: Coronal-flux-anchored dissipative Parker-spiral wave-action law
+# Module 6: Coronal-flux-anchored dissipative Parker-spiral wave-action identity
 # =============================================================================
 def Vr_Li(r): return 140.0 * (r ** 0.22)
 def Ma_Li(r): return 0.04 * (r ** 1.19)
 def Va_Li(r): return Vr_Li(r) / Ma_Li(r)
+
+
+def psi_parker_rad(r_Rs, Vr_kms):
+    return float(np.arctan(OMEGA_SUN * max(0.0, r_Rs - 2.5) * RSUN / (Vr_kms * 1e3)))
 
 
 def A_wave_action(r_Rs, Vr_kms, Ma_r, Fw0=150.0, f_ss=4.0, B_1AU_nT=2.5, T_surv=1.0):
@@ -469,52 +485,67 @@ def A_wave_action(r_Rs, Vr_kms, Ma_r, Fw0=150.0, f_ss=4.0, B_1AU_nT=2.5, T_surv=
     B_0r = B_1AU * (AU_RS / r_Rs) ** 2
     tan_psi = OMEGA_SUN * max(0.0, r_Rs - 2.5) * RSUN / Vr
     cos_psi = 1.0 / np.sqrt(1.0 + tan_psi * tan_psi)
-    A2 = T_surv * (MU0 * Fw0 / B_base) * (1.0 / (B_0r * Vr)) * (Ma_r / ((Ma_r + 1.0) ** 2)) * (cos_psi ** 2)
-    # Cross-check algebraic equivalence with mass-flux form: S0*Fw0 / (Mdot*U^2) * Ma^3/(Ma+1)^2 * cos^2(Psi)
+    A2 = (T_surv * (MU0 * Fw0 / B_base) * (1.0 / (B_0r * Vr))
+          * (Ma_r / ((Ma_r + 1.0) ** 2)) * (cos_psi ** 2))
+    # Cross-check algebraic equivalence with mass-flux form
     rho = (B_0r ** 2) / (MU0 * (Vr / Ma_r) ** 2)
     Mdot_over_S0 = rho * Vr * f_ss * (r_Rs ** 2)
-    A2_alt = T_surv * (Fw0 / (Mdot_over_S0 * Vr * Vr)) * ((Ma_r ** 3) / ((Ma_r + 1.0) ** 2)) * (cos_psi ** 2)
+    A2_alt = (T_surv * (Fw0 / (Mdot_over_S0 * Vr * Vr))
+              * ((Ma_r ** 3) / ((Ma_r + 1.0) ** 2)) * (cos_psi ** 2))
     assert abs(A2 - A2_alt) / max(A2, 1e-30) < 1e-12
     return float(np.sqrt(A2)), float(np.degrees(np.arctan(tan_psi)))
 
 
 def run_module_6():
     print("\n" + "=" * 78)
-    print("MODULE 6: Coronal-flux-anchored dissipative Parker-spiral wave-action law")
+    print("MODULE 6: Coronal-flux-anchored dissipative Parker-spiral wave-action identity")
     print("=" * 78)
-    # 6a. Fast vs Slow wind resolution of Mallet+2021 vs Li+2026 at r=35 Rs, Ma=2.75
+    # 6a. Algebraic boundary-condition sign sensitivity & withdrawal of fast/slow resolution
     r = 35.0
     Ma = Ma_Li(r)
     T_fast = 0.50 * (r / 15.0) ** (-0.70)
     T_slow = 0.50 * (r / 15.0) ** (-1.05)
-    # Case A: Fixed F_w0 = 150 W/m^2 (Morton+2026), f_ss=4 vs 12, B_1AU=2.5 nT
-    Af_A, psif = A_wave_action(r, 390.0, Ma, Fw0=150.0, f_ss=4.0, B_1AU_nT=2.5, T_surv=T_fast)
-    As_A, psis = A_wave_action(r, 230.0, Ma, Fw0=150.0, f_ss=12.0, B_1AU_nT=2.5, T_surv=T_slow)
-    # Case B: Fixed (v_rms0, rho0) => F_w0 ~ B_base ~ f_ss (f_ss cancels!)
+    Af_A, _ = A_wave_action(r, 390.0, Ma, Fw0=150.0, f_ss=4.0, B_1AU_nT=2.5, T_surv=T_fast)
+    As_A, _ = A_wave_action(r, 230.0, Ma, Fw0=150.0, f_ss=12.0, B_1AU_nT=2.5, T_surv=T_slow)
     Af_B, _ = A_wave_action(r, 390.0, Ma, Fw0=150.0, f_ss=4.0, B_1AU_nT=2.5, T_surv=T_fast)
     As_B, _ = A_wave_action(r, 230.0, Ma, Fw0=150.0 * 3.0, f_ss=12.0, B_1AU_nT=2.5, T_surv=T_slow)
-    # Case C: Mallet+2021 fixed A_0 => F_w0 ~ f_ss^3 (lossless)
     Af_C, _ = A_wave_action(r, 390.0, Ma, Fw0=150.0, f_ss=4.0, B_1AU_nT=2.5, T_surv=1.0)
     As_C, _ = A_wave_action(r, 230.0, Ma, Fw0=150.0 * (3.0 ** 3), f_ss=12.0, B_1AU_nT=2.5, T_surv=1.0)
 
-    print("6a. Fast (390 km/s, f_ss=4) vs Slow (230 km/s, f_ss=12) at r=35 Rs, M_A=2.75:")
+    print("6a. Boundary-condition sign test (r=35 Rs, M_A=2.75, f_ss=4 vs 12) & withdrawal check:")
     for lbl, af, as_ in [
-        ("Fixed F_w0=150 W/m^2 (Morton+26) + diff. decay", Af_A, As_A),
+        ("Fixed F_w0=150 W/m^2 + diff. decay (prev. Case A)", Af_A, As_A),
         ("Fixed (v_rms0,rho0) [f_ss cancels] + diff. decay", Af_B, As_B),
         ("Fixed A_0 (Mallet+21: F_w0 ~ f_ss^3, lossless)", Af_C, As_C),
     ]:
         ff, fs = vmf_stats(af)["f90"], vmf_stats(as_)["f90"]
-        print(f"  {lbl:50s}: A_f={af:.3f} (f={ff*100:5.2f}%), A_s={as_:.3f} (f={fs*100:5.2f}%), A_f^2/A_s^2={(af/as_)**2:.2f}")
-    assert Af_A > As_A and As_C > Af_C
+        rat_f = ff / fs if fs > 0 else np.inf
+        print(f"  {lbl:50s}: A_f={af:.3f} (f_vMF={ff*100:6.4f}%), A_s={as_:.3f} "
+              f"(f_vMF={fs*100:6.4f}%), A_f^2/A_s^2={(af/as_)**2:.2f}, f_f/f_s={rat_f:.1f}x")
+    # Confirm explicitly why previous quantitative fast/slow claim is withdrawn:
+    ff_A, fs_A = vmf_stats(Af_A)["f90"], vmf_stats(As_A)["f90"]
+    ratio_vmf_A = ff_A / fs_A
+    ratio_1d_A = f_vm_1d_oblique(Af_A, 90.0) / f_vm_1d_oblique(As_A, 90.0)
+    ratio_b05_A = f_beta_intermittent(Af_A, 0.5) / f_beta_intermittent(As_A, 0.5)
+    assert 170.0 < ratio_vmf_A < 185.0
+    print(f"  Withdrawal diagnostic (Case A, A_f^2/A_s^2={(Af_A/As_A)**2:.2f}): "
+          f"f_SB ratio = {ratio_vmf_A:.1f}x (3D-vMF), {ratio_1d_A:.1f}x (1D-vM), "
+          f"{ratio_b05_A:.1f}x (Beta 0.5) -- vastly exceeds Li+26 ~2x P_SB contrast.")
+    for Af_chk in [0.85, 1.00, 1.20]:
+        As_2x_vmf = float(brentq(lambda a: vmf_stats(a)["f90"] - 0.5 * vmf_stats(Af_chk)["f90"], 0.05, Af_chk))
+        As_2x_1d = float(brentq(lambda a: f_vm_1d_oblique(a, 90.0) - 0.5 * f_vm_1d_oblique(Af_chk, 90.0), 0.05, Af_chk))
+        print(f"    To get 2x f_SB ratio at A_f={Af_chk:.2f} requires A_f^2/A_s^2 = "
+              f"{(Af_chk/As_2x_vmf)**2:.2f} (vMF) or {(Af_chk/As_2x_1d)**2:.2f} (1D-vM).")
 
-    # 6b. High-Ma vs Low-Ma diagnostic split (fixed Mdot vs fixed B_0r)
+    # 6b. High-Ma vs Low-Ma diagnostic split
     print("\n6b. High-M_A vs Low-M_A (2x M_A) diagnostic split at fixed (r, U):")
     for Ma_lo, Ma_hi in [(0.7, 1.4), (1.8, 3.6), (3.0, 6.0)]:
         g_rat = (Ma_hi ** 3 / (Ma_hi + 1.0) ** 2) / (Ma_lo ** 3 / (Ma_lo + 1.0) ** 2)
         h_rat = (Ma_hi / (Ma_hi + 1.0) ** 2) / (Ma_lo / (Ma_lo + 1.0) ** 2)
-        print(f"  M_A {Ma_lo:.1f}->{Ma_hi:.1f}: Fixed-Mdot (lower B0) g-ratio={g_rat:.2f}x | Fixed-B0 (higher rho) h-ratio={h_rat:.2f}x")
+        print(f"  M_A {Ma_lo:.1f}->{Ma_hi:.1f}: Fixed-Mdot (lower B0) g-ratio={g_rat:.2f}x | "
+              f"Fixed-B0 (higher rho) h-ratio={h_rat:.2f}x")
 
-    # 6c. Radial envelope across published coronal/PSP parameters & turnover radius r_peak(delta)
+    # 6c. Radial envelope across Morton+2026 & Bowen+2025 parameters
     print("\n6c. Coronal-flux-anchored dissipative tracks across r = 10..215 Rs (f_ss=4):")
     tracks = [
         ("Lower (Fw0=100, B1=3.0, T0=0.5, d=0.9)", 100.0, 3.0, 0.50, 0.90),
@@ -538,12 +569,13 @@ def run_module_6():
                             T_surv=(0.5 if r_ <= 15.0 else 0.5 * (r_ / 15.0) ** (-delta)))[0] for r_ in rs]
         imax = int(np.argmax(As))
         r_pk = rs[imax]
-        psi_pk = np.degrees(np.arctan(OMEGA_SUN * (r_pk - 2.5) * RSUN / (Vr_Li(r_pk) * 1e3)))
-        print(f"  delta={delta:.1f}: r_peak = {r_pk:6.1f} Rs ({r_pk/AU_RS:.3f} au), Psi_peak = {psi_pk:4.1f} deg, A_peak = {As[imax]:.3f}")
+        psi_pk = np.degrees(psi_parker_rad(r_pk, Vr_Li(r_pk)))
+        print(f"  delta={delta:.1f}: r_peak = {r_pk:6.1f} Rs ({r_pk/AU_RS:.3f} au), "
+              f"Psi_peak = {psi_pk:4.1f} deg, A_peak = {As[imax]:.3f}")
 
 
 # =============================================================================
-# Module 7: Exact 3D stereology, advected-flux conservation & coronal ceilings
+# Module 7: Conditional 3D stereology, corrected pathway bounds & sensitivity
 # =============================================================================
 def trunc_pareto_mean_over_median(alpha=2.5, R_cut=1e4):
     a1, a2 = alpha - 1.0, alpha - 2.0
@@ -555,65 +587,101 @@ def trunc_pareto_mean_over_median(alpha=2.5, R_cut=1e4):
 
 def run_module_7():
     print("\n" + "=" * 78)
-    print("MODULE 7: Exact 3D stereology, advected-flux bounds & coronal filling ceilings")
+    print("MODULE 7: Conditional 3D stereology, corrected pathway bounds & sensitivity")
     print("=" * 78)
     pm_ratio = trunc_pareto_mean_over_median(2.5, 1e4)
     pm_untrunc = 3.0 / (2.0 ** (2.0 / 3.0))
-    print(f"Pareto(alpha=2.5) mean/median ratio: truncated [1,1e4] = {pm_ratio:.4f}, untruncated = {pm_untrunc:.4f}")
+    print(f"Pareto(alpha=2.5) mean/median ratio: truncated [1,1e4] = {pm_ratio:.4f}, "
+          f"untruncated = {pm_untrunc:.4f}")
 
-    # Coronal jetlets (Raouafi+2023) & picoflares (Chitta+2025 / Morton+2026)
+    # Exact published coronal jetlet (Raouafi+2023) & picoflare (Chitta+2025 / Morton+2026) numbers
     A_sun_km2 = 4.0 * np.pi * (RSUN / 1e3) ** 2
-    f_jet_lo_circ = 2000.0 * (np.pi * 1000.0 ** 2) / A_sun_km2
-    f_jet_lo_sq = 2000.0 * (2000.0 ** 2) / A_sun_km2
-    f_jet_hi_circ = 5000.0 * (np.pi * 1000.0 ** 2) / A_sun_km2
-    f_jet_hi_sq = 5000.0 * (2000.0 ** 2) / A_sun_km2
+    # Raouafi+2023 Sec. III.1 & App. B: N_active = 2000 (tau=5 min) to 3600 (6/s * 10 min), L_J = 2000 km
+    f_jet_2k_circ = 2000.0 * (np.pi * 1000.0 ** 2) / A_sun_km2
+    f_jet_2k_sq = 2000.0 * (2000.0 ** 2) / A_sun_km2
+    f_jet_36_circ = 3600.0 * (np.pi * 1000.0 ** 2) / A_sun_km2
+    f_jet_36_sq = 3600.0 * (2000.0 ** 2) / A_sun_km2
     e_A = 120.0 / (9000.0 * 1800.0)
     A_e = np.pi * (0.5 ** 2)
-    d_pico_1x = e_A * A_e * 100.0
-    d_pico_10x = e_A * A_e * 1000.0
-    print(f"Raouafi+23 jetlets (2000-5000 active, L=2000 km): circular={f_jet_lo_circ*100:.3f}%-{f_jet_hi_circ*100:.3f}%, square={f_jet_lo_sq*100:.3f}%-{f_jet_hi_sq*100:.3f}%")
-    print(f"Chitta+25/Morton+26 picoflares: d(100s)={d_pico_1x*100:.4f}%, d(1000s)={d_pico_10x*100:.4f}%")
+    d_pico_100 = e_A * A_e * 100.0
+    d_pico_1000 = e_A * A_e * 1000.0
+    print(f"Raouafi+23 jetlets (L_J=2000 km, N=2000 [5 min] to 3600 [10 min]): "
+          f"circular={f_jet_2k_circ*100:.3f}%-{f_jet_36_circ*100:.3f}%, "
+          f"square={f_jet_2k_sq*100:.3f}%-{f_jet_36_sq*100:.3f}%")
+    print(f"Chitta+25/Morton+26 picoflares: d(100s)={d_pico_100*100:.4f}%, d(1000s)={d_pico_1000*100:.4f}%")
 
-    # Exact radial population-balance table from Li, Shi, Ding (2026) E01-E24 (10-55 Rs)
+    # Radial population-balance table from Li, Shi & Ding (2026) E01-E24 (10-55 Rs)
     r0 = 10.0
     Vadv0 = Vr_Li(r0) + Va_Li(r0)
-    print(f"\n{'r(Rs)':>5} {'Ma':>5} {'Vadv':>6} {'Bunch':>6} {'Fvol_med%':>9} {'Fvol_mn%':>9} {'f_dir_max_SS':>13} {'f_dir(d=.45)':>13} {'f_dir(d=.90)':>13} {'f_dir_WKB':>10} {'f_jet/Fvol_mn':>15}")
+    Vadv0_ps = Vr_Li(r0) + Va_Li(r0) * np.cos(psi_parker_rad(r0, Vr_Li(r0)))
+
+    print(f"\n{'r':>4} {'Ma':>5} {'Vadv':>6} {'Bnch':>5} {'Fvol_md/mn':>13} | "
+          f"{'f_pre_SS':>8} {'f_pre_WKB':>9} {'f_ins>= ':>8} | "
+          f"{'f_cp(10%)':>9} {'f_cp(20%)':>9} | {'f_pre_er(.45-.90)':>17}")
+    Fvol_med_r0 = None
     for r in [10.0, 15.0, 20.0, 35.0, 55.0]:
         Ma = Ma_Li(r)
         Vadv = Vr_Li(r) + Va_Li(r)
         bunch = Vadv0 / Vadv
-        # Li+2026 power-law fits: P_SB ~ r^0.8 (15%->50%, stated ratio 3.7x => 5.5^0.77),
-        # nu_SB ~ r^0.3 (0.8->1.3 Mkm^-1, stated ratio 1.7x => 5.5^0.31), D_med = 0.003 * r
-        P_sb = 0.14 * (r / r0) ** 0.77
-        nu_sb = 0.78 * (r / r0) ** 0.31
-        Lam_rel = (r / r0) ** 1.10  # exact exponent sum 0.8 + 0.3 = 1.10 from Li+2026 text
+        # Li, Shi & Ding (2026) Sec. III.1 power-law scalings: P_SB ~ r^0.8, nu_SB ~ r^0.3 (sum 1.10)
+        P_sb = 0.14 * (r / r0) ** 0.80
+        nu_sb = 0.78 * (r / r0) ** 0.30
+        Lam_rel = (r / r0) ** 1.10
         D_med_km = 0.003 * r * (RSUN / 1e3)
         Fvol_med = P_sb * (nu_sb * 1e-6) * D_med_km
+        if Fvol_med_r0 is None:
+            Fvol_med_r0 = Fvol_med
         Fvol_mn = Fvol_med * pm_ratio
-        f_ss_0 = bunch / Lam_rel
-        f_ss_45 = f_ss_0 * (r / r0) ** (-0.45)
-        f_ss_90 = f_ss_0 * (r / r0) ** (-0.90)
-        f_wkb_0 = 1.0 / (Lam_rel * (r / r0))
-        fj_lo = min(1.0, f_jet_lo_sq / Fvol_mn)
-        fj_hi = min(1.0, f_jet_hi_sq / Fvol_mn)
-        print(f"{r:5.1f} {Ma:5.2f} {Vadv:6.1f} {bunch:6.3f} {Fvol_med*100:8.3f}% {Fvol_mn*100:8.3f}% {f_ss_0*100:12.2f}% {f_ss_45*100:12.2f}% {f_ss_90*100:12.2f}% {f_wkb_0*100:9.2f}% {fj_lo*100:5.1f}%-{fj_hi*100:5.1f}%")
 
-    # Stated-ratio sensitivity at 55 Rs (3.7 * 1.7 = 6.29 vs 5.5^1.10 = 6.522)
-    bunch_55 = Vadv0 / (Vr_Li(55.0) + Va_Li(55.0))
-    f_ss_stated = bunch_55 / (3.7 * 1.7)
-    f_wkb_stated = 1.0 / (3.7 * 1.7 * 5.5)
-    assert f_ss_stated < 0.24 and f_wkb_stated < 0.03
-    print(f"Sensitivity at 55 Rs (Li+2026 stated ratios 3.7x * 1.7x = 6.29x): f_dir_max_SS = {f_ss_stated*100:.2f}%, f_dir_max_WKB = {f_wkb_stated*100:.2f}%")
+        f_pre_ss = bunch / Lam_rel
+        f_pre_wkb = 1.0 / (Lam_rel * (r / r0))
+        assert abs(Fvol_med_r0 / Fvol_med - f_pre_wkb) < 1e-14
+        f_ins_min = 1.0 - f_pre_ss
+        f_cp_10 = max(0.0, f_ins_min - 0.10)
+        f_cp_20 = max(0.0, f_ins_min - 0.20)
+        f_er_45 = f_pre_ss * (r / r0) ** (-0.45)
+        f_er_90 = f_pre_ss * (r / r0) ** (-0.90)
+
+        if r == 35.0:
+            assert abs(f_pre_ss - 0.3669) < 0.0005
+            assert abs(f_ins_min - 0.6331) < 0.0005
+            assert abs(f_cp_20 - 0.4331) < 0.0005
+        if r == 55.0:
+            assert abs(f_pre_ss - 0.2272) < 0.0005
+            assert abs(f_ins_min - 0.7728) < 0.0005
+            assert abs(f_cp_20 - 0.5728) < 0.0005
+
+        print(f"{r:4.0f} {Ma:5.2f} {Vadv:6.1f} {bunch:5.3f} "
+              f"{Fvol_med*100:5.2f}%/{Fvol_mn*100:5.2f}% | "
+              f"{f_pre_ss*100:7.2f}% {f_pre_wkb*100:8.2f}% {f_ins_min*100:7.2f}% | "
+              f"{f_cp_10*100:8.2f}% {f_cp_20*100:8.2f}% | "
+              f"{f_er_90*100:6.2f}% - {f_er_45*100:6.2f}%")
+
+    # Sensitivity checks at 55 Rs (ratio definitions, Parker-spiral projection, pure flow advection)
+    print("\nSensitivity checks at r = 55 Rs:")
+    b55_rad = Vadv0 / (Vr_Li(55.0) + Va_Li(55.0))
+    b55_ps = Vadv0_ps / (Vr_Li(55.0) + Va_Li(55.0) * np.cos(psi_parker_rad(55.0, Vr_Li(55.0))))
+    b55_vr = Vr_Li(r0) / Vr_Li(55.0)
+    for desc, lam55 in [
+        ("Power-law fit 5.5^1.10 (Sec. III.1)", 5.5 ** 1.10),
+        ("Stated ratio product 3.7*1.7 (Sec. III.1)", 3.7 * 1.7),
+        ("Rounded endpoints (50/15)*(1.3/0.8) (Sec. IV)", (50.0 / 15.0) * (1.3 / 0.8)),
+    ]:
+        f_rad = b55_rad / lam55
+        f_ps = b55_ps / lam55
+        f_vr = b55_vr / lam55
+        f_wkb = 1.0 / (lam55 * 5.5)
+        print(f"  {desc:46s}: f_pre_SS={f_rad*100:5.2f}% (PS:{f_ps*100:5.2f}%, Vr-only:{f_vr*100:5.2f}%), "
+              f"f_ins>={100*(1-f_rad):5.2f}%, f_cp(sh<=20%)>={100*(1-f_rad-0.2):5.2f}%, f_WKB={f_wkb*100:4.2f}%")
 
 
 # =============================================================================
-# Module 8: Exact nonlinear exponential-leverage elasticity & patch contrast
+# Module 8: Closed-form vMF elasticity & nonlinear patch-contrast leverage
 # =============================================================================
 def run_module_8():
     print("\n" + "=" * 78)
-    print("MODULE 8: Exact elasticity E_SB(A) = d ln(f_SB) / d ln(A^2) & patch contrast")
+    print("MODULE 8: Closed-form elasticity E_SB(A) = d ln(f_SB) / d ln(A^2) & patch contrast")
     print("=" * 78)
-    # Numerical derivative verification of exact closed-form elasticity
     max_el_err = 0.0
     for A in [0.4, 0.6, 0.8, 1.0, 1.5, 2.0]:
         st = vmf_stats(A)
@@ -624,9 +692,11 @@ def run_module_8():
         err = abs(st["elast"] - el_num) / el_num
         max_el_err = max(max_el_err, err)
     assert max_el_err < 1e-7, f"Elasticity formula error: {max_el_err}"
-    print(f"Verified exact closed-form elasticity E_SB(A) = A^2*(1-f90)*mu^3/(2*Var_X): max rel err = {max_el_err:.2e}")
+    print(f"Verified closed-form elasticity E_SB(A) = A^2*(1-f90)*mu^3/(2*Var_X): "
+          f"max rel err = {max_el_err:.2e}")
 
-    print(f"\n{'r(Rs)':>5} {'A_bg':>5} {'f_bg%':>8} {'E_SB':>6} | {'+30% f_p% (ctr)':>17} | {'+50% f_p% (ctr)':>17} | {'+100% f_p% (ctr)':>18}")
+    print(f"\n{'r(Rs)':>5} {'A_bg':>5} {'f_bg%':>8} {'E_SB':>6} | "
+          f"{'+30% f_p% (ctr)':>17} | {'+50% f_p% (ctr)':>17} | {'+100% f_p% (ctr)':>18}")
     for r, A_bg in [(10, 0.422), (15, 0.622), (20, 0.713), (35, 0.854), (55, 0.914)]:
         st = vmf_stats(A_bg)
         f_bg = st["f90"]
@@ -635,7 +705,8 @@ def run_module_8():
             f_p = vmf_stats(A_bg * np.sqrt(1.0 + dE))["f90"]
             ctr = f_p / f_bg if f_bg > 0 else np.inf
             cols.append(f"{f_p*100:5.2f}% ({ctr:6.1f}x)")
-        print(f"{r:5d} {A_bg:5.3f} {f_bg*100:7.4f}% {st['elast']:6.2f} | {cols[0]:>17s} | {cols[1]:>17s} | {cols[2]:>18s}")
+        print(f"{r:5d} {A_bg:5.3f} {f_bg*100:7.4f}% {st['elast']:6.2f} | "
+              f"{cols[0]:>17s} | {cols[1]:>17s} | {cols[2]:>18s}")
 
 
 if __name__ == "__main__":

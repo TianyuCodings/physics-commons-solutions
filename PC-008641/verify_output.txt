@@ -1,6 +1,6 @@
-========================================================================================
+============================================================================================
 SECTION 1: BENCHMARKS, 2312.10455 sqrt(xi_i/xi_r) DISCREPANCY & #12054 ABLATION LADDER
-========================================================================================
+============================================================================================
 Cosmology (Planck 2018 + SM C(z)): t0 = 4.3519e+17 s (13.790 Gyr), z_eq = 3441.6, t_eq = 1.5771e+12 s
   C_dof(0) = 1.0000, C_dof(1e15) = 0.3880
 Gauge RD VOS: xi_r = 0.271108, v_r = 0.662062, gamma_r = 1.334314, alpha_L = 0.368856, C_BOS = 0.18111
@@ -14,7 +14,7 @@ Gauge RD VOS: xi_r = 0.271108, v_r = 0.662062, gamma_r = 1.334314, alpha_L = 0.3
   gs=0.04 w=0.1 | xi=(0.0141,0.4840,0.5756) | N^(0.1)=(309.3,0.098,0.0578) | N^(aL)=( 70.6,0.131,0.0843) | boost(D/F,FD/F)=(5.85x,6.38x)
   gs=0.10 w=0.1 | xi=(0.0282,0.4477,0.7322) | N^(0.1)=( 78.2,0.153,0.0341) | N^(aL)=( 25.2,0.196,0.0560) | boost(D/F,FD/F)=(3.99x,5.10x)
 
-[1c] Exact Reproduction of Accepted Issue #12054 (Gmu1=1e-11, piecewise rad/mat, no 1/gamma_v):
+[1c] Reproduction of Accepted Issue #12054 (Gmu1=1e-11, piecewise rad/mat, no 1/gamma_v):
   #12054 p=0.001 F nu=1/3       | (1/p)/E=[15.154, 15.154] | shape=1.0000
   #12054 p=0.007 F nu=1/3       | (1/p)/E=[ 7.503,  7.503] | shape=1.0000
   #12054 p=0.001 Size nu=1/3    | (1/p)/E=[44.286, 44.291] | shape=1.0001
@@ -32,9 +32,9 @@ Gauge RD VOS: xi_r = 0.271108, v_r = 0.662062, gamma_r = 1.334314, alpha_L = 0.3
   Step 5: + Phys alpha_i=0.369*xi_i (p=0.007)    | E(1,100)=( 23.6,  9.4) | (1/p)/E=[ 6.08,15.31] | shape=1.586 | sign-switch=NO
   Step 6: Phys aL at best-fit p=0.00234 (gs=.08) | E(1,100)=( 44.1, 14.9) | (1/p)/E=[ 9.69,28.63] | shape=1.719 | sign-switch=NO
 
-========================================================================================
-SECTION 2: EXACT 5-FACTOR DECOMPOSITION, FOUR VOS PRESCRIPTIONS & SMALL-LOOP CUTOFF
-========================================================================================
+============================================================================================
+SECTION 2: FIVE-FACTOR DECOMPOSITION, FOUR VOS PRESCRIPTIONS & SMALL-LOOP CUTOFF
+============================================================================================
 5-Factor Decomposition at Gmu1=1.48e-12, gs=0.08, w=0.8715, P11=0.00234 (alphaL=0.369*xi_i):
   f=1 nHz : F_chop=0.0853 * F_junc=0.9193 * F_size=0.3996 (sqrt(xi1/xir)=0.3984) * F_cosmo=0.9947 * F_heavy=3.3122 = R=0.10318 (1/R=9.69)
   f=30 nHz: F_chop=0.0853 * F_junc=0.9193 * F_size=0.3988 (sqrt(xi1/xir)=0.3984) * F_cosmo=0.9981 * F_heavy=1.2758 = R=0.03980 (1/R=25.13)
@@ -48,9 +48,36 @@ SECTION 2: EXACT 5-FACTOR DECOMPOSITION, FOUR VOS PRESCRIPTIONS & SMALL-LOOP CUT
   Gmu1=1.48e-12, gs=0.08: f_min,F=31.07 nHz, f_min,D=2.49 nHz | NG15 bins (1.98-27.7 nHz) where gauge==0: 14/14, heavy>0: 13/14
   Gmu1=1.00e-11, gs=0.10: f_min,F=4.60 nHz, f_min,D=0.46 nHz | NG15 bins (1.98-27.7 nHz) where gauge==0: 2/14, heavy>0: 14/14
 
-========================================================================================
-SECTION 3: FULL PHYSICAL TYPE IIB (p,q) ISO-P11 MANIFOLD SURVEY (p in [0.001, 0.007])
-========================================================================================
+============================================================================================
+SECTION 3A: 7-SPECIES RECONCILIATION WITH 1012.5014 FIG. 1 & 2503.10361 FIG. 1 (REQUEST 1)
+============================================================================================
+[3A.1] Reproduction of Pourtsidou et al. (1012.5014) Fig. 1 (7-sp, w=1, B=0):
+  gs=0.04 | 1012.5014 Fig.1: xi=(0.0278, 0.55, 0.7183)
+          | Eq.(2.2) 3-sp (3 ch)       : xi=(0.0286, 0.4414, 0.5758)
+          | Eq.(2.2) 7-sp coprime (18ch): xi=(0.0289, 0.4562, 0.5998)
+          | Eq.(2.2) 7-sp 21-pair gcd  : xi=(0.0285, 0.5473, 0.7161) [rel diff xi2=0.492%, xi3=0.301%]
+  gs=0.90 | 1012.5014 Fig.1: xi=(0.1921, 0.2879, 1.4877)
+          | Eq.(2.2) 3-sp (3 ch)       : xi=(0.1877, 0.2869, 1.4815)
+          | Eq.(2.2) 7-sp coprime (18ch): xi=(0.1878, 0.2870, 1.4813)
+          | Eq.(2.2) 7-sp 21-pair gcd  : xi=(0.1877, 0.2870, 1.4818) [rel diff xi2=0.325%, xi3=0.396%]
+
+[3A.2] Comparison with 2503.10361 Fig. 1 (3vs7new.pdf) & Algebraic Impossibility Theorem:
+  2503.10361 Fig. 1 B=0 check |k(v_i)/v_i - xi_i|/xi_i max over all 18 curves = 2.749% (<3%)
+  Algebraic impossibility bounds (Eqs. 2.2-2.5 at 2503.10361 Fig. 1 7-sp gs=0.04, all B >= 0, exact v-dep c_i):
+    f_3(0.294) = 3.334 (MS00) / 3.353 (MS02); max_{xi>0,B>=0} f_{4..7} (MS00) = [3.692, 2.722, 3.692, 2.349]
+    (A) Unit creation weight (printed Eq. 2.2, all d_{i>=4} >= 0): LHS <= 15.789 (MS00) / 15.895 (MS02)
+        vs. Species 1-3 RHS = 23.408 (MS00 B=0 v; Fig.1 v: 23.404; Table III: 23.056) / 23.382 (MS02; Table III: 23.035)
+        STRICT CONTRADICTION: LHS_max < RHS by 48.3% (MS00) / 47.1% (MS02)!
+    (B) Multiplicity-weighted g >= 1 (all 37 2-sign & 47 4-sign channels, w=(1,1,2,1,2), 5 neg ch with max S=1.66e-06):
+        LHS_w <= 20.860 (MS00) / 21.008 (MS02) < RHS = 23.408 / 23.382 (12.2% / 11.3% contradiction)!
+  Clamped species 4..7 steady state at 2503.10361 Fig. 1 7-sp (gs=0.04, S_23^5=2.31e-11):
+    18-ch coprime     : xi_4=0.623, xi_5=1.07e+05, xi_6=1.518, xi_7=8.18e+10 | sp4..7 junc_(2,3)=(+0.00,+4.30) [net LOSS!] | R_(2,3)=(-10.05,+24.37)
+    37-ch 21-pair gcd : xi_4=0.688, xi_5=1.55e+04, xi_6=1.952, xi_7=9.56e+08 | sp4..7 junc_(2,3)=(+2.20,+6.32) [net LOSS!] | R_(2,3)=(-7.85,+26.39)
+  gs=0.70 decoupling: Eq.(2.2) xi_4=32.4, xi_5=133.6 => d(xi_3)/xi_3 = +0.038% vs Fig.1 -8.9%, d(xi_1)/xi_1 = +0.014% vs Fig.1 -3.5%
+
+============================================================================================
+SECTION 3B: PHYSICAL TYPE IIB ISO-P11 MANIFOLD SURVEY (3-SP, 7-SP GCD & 2503.10361 BRACKET)
+============================================================================================
   Physical w<=1 boundary: P11 = 0.00100 => g_{s,min}(w=1) = 0.0487
   Physical w<=1 boundary: P11 = 0.00234 => g_{s,min}(w=1) = 0.0747
   Physical w<=1 boundary: P11 = 0.00700 => g_{s,min}(w=1) = 0.1293
@@ -58,6 +85,8 @@ SECTION 3: FULL PHYSICAL TYPE IIB (p,q) ISO-P11 MANIFOLD SURVEY (p in [0.001, 0.
 [3a] Physical Type IIB 3-species (nu=1/3) along Iso-P11 curves (1-100 nHz and 14-bin NG15):
 
   --- Gmu1=1.48e-12 (2307.02399 best fit) ---
+  p=0.0010 gs=0.05 w=0.9503 fixed_0.1   | 5f:(1/p)/E=[ 9.45,16.76] sh5=1.332 hvy1=0.45 | NG15:sh14=1.225 dgam=+0.154
+  p=0.0010 gs=0.05 w=0.9503 alphaL_0.37 | 5f:(1/p)/E=[11.88,45.27] sh5=1.952 hvy1=0.76 | NG15:sh14=1.629 dgam=+0.370
   p=0.0010 gs=0.06 w=0.6602 fixed_0.1   | 5f:(1/p)/E=[10.68,16.76] sh5=1.253 hvy1=0.38 | NG15:sh14=1.175 dgam=+0.122
   p=0.0010 gs=0.06 w=0.6602 alphaL_0.37 | 5f:(1/p)/E=[14.73,45.50] sh5=1.757 hvy1=0.70 | NG15:sh14=1.511 dgam=+0.313
   p=0.0010 gs=0.12 w=0.1657 fixed_0.1   | 5f:(1/p)/E=[14.08,16.72] sh5=1.090 hvy1=0.18 | NG15:sh14=1.065 dgam=+0.048
@@ -88,6 +117,8 @@ SECTION 3: FULL PHYSICAL TYPE IIB (p,q) ISO-P11 MANIFOLD SURVEY (p in [0.001, 0.
   p=0.0070 gs=0.90 w=0.0278 alphaL_0.37 | 5f:(1/p)/E=[12.07,12.49] sh5=1.017 hvy1=0.35 | NG15:sh14=1.008 dgam=+0.006
 
   --- Gmu1=1.00e-11 (2312.10455/#12054) ---
+  p=0.0010 gs=0.05 w=0.9503 fixed_0.1   | 5f:(1/p)/E=[13.85,16.99] sh5=1.108 hvy1=0.20 | NG15:sh14=1.052 dgam=+0.039
+  p=0.0010 gs=0.05 w=0.9503 alphaL_0.37 | 5f:(1/p)/E=[25.55,47.53] sh5=1.364 hvy1=0.48 | NG15:sh14=1.184 dgam=+0.128
   p=0.0010 gs=0.06 w=0.6602 fixed_0.1   | 5f:(1/p)/E=[14.28,16.97] sh5=1.090 hvy1=0.17 | NG15:sh14=1.045 dgam=+0.033
   p=0.0010 gs=0.06 w=0.6602 alphaL_0.37 | 5f:(1/p)/E=[27.68,47.55] sh5=1.311 hvy1=0.44 | NG15:sh14=1.161 dgam=+0.113
   p=0.0010 gs=0.12 w=0.1657 fixed_0.1   | 5f:(1/p)/E=[15.42,16.87] sh5=1.046 hvy1=0.10 | NG15:sh14=1.026 dgam=+0.020
@@ -117,7 +148,28 @@ SECTION 3: FULL PHYSICAL TYPE IIB (p,q) ISO-P11 MANIFOLD SURVEY (p in [0.001, 0.
   p=0.0070 gs=0.90 w=0.0278 fixed_0.1   | 5f:(1/p)/E=[ 6.36, 6.58] sh5=1.017 hvy1=0.28 | NG15:sh14=1.012 dgam=+0.009
   p=0.0070 gs=0.90 w=0.0278 alphaL_0.37 | 5f:(1/p)/E=[12.14,12.70] sh5=1.023 hvy1=0.34 | NG15:sh14=1.016 dgam=+0.012
 
+[3a-7sp] Re-established Iso-P11 Ranges Across 7-Species Models at Gmu1=1.48e-12 (nu=1/3):
+  p=0.0010 gs=0.05 fixed_0.1   | 3sp:[ 9.45,16.76] sh5=1.332/sh14=1.225 | 7gcd:[11.40,16.89] sh5=1.217/sh14=1.147 | 7fig1:[ 4.15,14.73] sh5=1.883/sh14=1.586
+  p=0.0010 gs=0.05 alphaL_0.37 | 3sp:[11.88,45.27] sh5=1.952/sh14=1.629 | 7gcd:[15.62,46.47] sh5=1.725/sh14=1.486 | 7fig1:[ 4.62,36.78] sh5=2.821/sh14=2.112
+  p=0.0010 gs=0.06 fixed_0.1   | 3sp:[10.68,16.76] sh5=1.253/sh14=1.175 | 7gcd:[12.18,16.88] sh5=1.177/sh14=1.123 | 7fig1:[ 5.67,14.88] sh5=1.619/sh14=1.422
+  p=0.0010 gs=0.06 alphaL_0.37 | 3sp:[14.73,45.50] sh5=1.757/sh14=1.511 | 7gcd:[18.14,46.50] sh5=1.601/sh14=1.410 | 7fig1:[ 6.70,38.11] sh5=2.385/sh14=1.878
+  p=0.0023 gs=0.08 fixed_0.1   | 3sp:[ 7.58,12.34] sh5=1.276/sh14=1.195 | 7gcd:[ 8.38,12.48] sh5=1.220/sh14=1.156 | 7fig1:[ 4.44,10.82] sh5=1.561/sh14=1.386
+  p=0.0023 gs=0.08 alphaL_0.37 | 3sp:[ 9.69,28.63] sh5=1.719/sh14=1.486 | 7gcd:[11.16,29.28] sh5=1.620/sh14=1.424 | 7fig1:[ 5.12,23.88] sh5=2.160/sh14=1.741
+  p=0.0023 gs=0.25 alphaL_0.37 | 3sp:[21.43,28.61] sh5=1.155/sh14=1.103 | 7gcd:[21.59,28.70] sh5=1.153/sh14=1.102 | 7fig1:[17.57,25.19] sh5=1.197/sh14=1.129
+  p=0.0023 gs=0.90 alphaL_0.37 | 3sp:[21.64,22.38] sh5=1.017/sh14=1.008 | 7gcd:[21.65,22.38] sh5=1.017/sh14=1.008 | 7fig1:[20.54,21.21] sh5=1.016/sh14=1.008
+  p=0.0070 gs=0.13 fixed_0.1   | 3sp:[ 4.99, 8.11] sh5=1.275/sh14=1.193 | 7gcd:[ 5.23, 8.20] sh5=1.253/sh14=1.178 | 7fig1:[ 3.34, 6.97] sh5=1.444/sh14=1.303
+  p=0.0070 gs=0.13 alphaL_0.37 | 3sp:[ 6.08,15.31] sh5=1.586/sh14=1.389 | 7gcd:[ 6.44,15.57] sh5=1.555/sh14=1.371 | 7fig1:[ 3.89,12.76] sh5=1.811/sh14=1.515
+
+  SUMMARY OF RE-ESTABLISHED ISO-P11=[0.001, 0.007] MANIFOLD RANGES (Gmu1=1.48e-12, nu=1/3):
+    alphaL_0.37 | 3-species Eq.(2.2)                 | (1/p)/E in [ 6.08, 45.96] | sh5 in [1.017, 1.952] | max sh14=1.629
+    alphaL_0.37 | 7-sp 21-pair gcd (1012.5014 Fig.1) | (1/p)/E in [ 6.44, 46.50] | sh5 in [1.017, 1.725] | max sh14=1.486
+    alphaL_0.37 | 7-sp 2503.10361 Fig.1-matched      | (1/p)/E in [ 3.89, 40.51] | sh5 in [1.016, 2.821] | max sh14=2.112
+    fixed_0.1   | 3-species Eq.(2.2)                 | (1/p)/E in [ 4.99, 16.76] | sh5 in [1.012, 1.332] | max sh14=1.225
+    fixed_0.1   | 7-sp 21-pair gcd (1012.5014 Fig.1) | (1/p)/E in [ 5.23, 16.89] | sh5 in [1.012, 1.253] | max sh14=1.178
+    fixed_0.1   | 7-sp 2503.10361 Fig.1-matched      | (1/p)/E in [ 3.34, 14.94] | sh5 in [1.011, 1.883] | max sh14=1.586
+
 [3b] Tension 68% CL Bracket [1.05e-12, 2.75e-12] (nu=1/3, alphaL=0.369*xi_i, worst-case small gs):
+  p=0.0010 gs=0.05 | Gmu=1.05e-12:sh5=2.014/sh14=1.673/hvy1=0.78/dg=+0.390 ; Gmu=1.48e-12:sh5=1.952/sh14=1.629/hvy1=0.76/dg=+0.370 ; Gmu=2.75e-12:sh5=1.784/sh14=1.489/hvy1=0.71/dg=+0.302 ; Gmu=1.00e-11:sh5=1.364/sh14=1.184/hvy1=0.48/dg=+0.128
   p=0.0010 gs=0.06 | Gmu=1.05e-12:sh5=1.800/sh14=1.540/hvy1=0.72/dg=+0.327 ; Gmu=1.48e-12:sh5=1.757/sh14=1.511/hvy1=0.70/dg=+0.313 ; Gmu=2.75e-12:sh5=1.637/sh14=1.407/hvy1=0.65/dg=+0.259 ; Gmu=1.00e-11:sh5=1.311/sh14=1.161/hvy1=0.44/dg=+0.113
   p=0.0023 gs=0.08 | Gmu=1.05e-12:sh5=1.742/sh14=1.493/hvy1=0.71/dg=+0.304 ; Gmu=1.48e-12:sh5=1.719/sh14=1.486/hvy1=0.70/dg=+0.300 ; Gmu=2.75e-12:sh5=1.634/sh14=1.417/hvy1=0.66/dg=+0.264 ; Gmu=1.00e-11:sh5=1.349/sh14=1.190/hvy1=0.48/dg=+0.132
   p=0.0070 gs=0.13 | Gmu=1.05e-12:sh5=1.585/sh14=1.371/hvy1=0.68/dg=+0.239 ; Gmu=1.48e-12:sh5=1.586/sh14=1.389/hvy1=0.67/dg=+0.249 ; Gmu=2.75e-12:sh5=1.554/sh14=1.375/hvy1=0.64/dg=+0.242 ; Gmu=1.00e-11:sh5=1.368/sh14=1.216/hvy1=0.51/dg=+0.148
@@ -148,23 +200,26 @@ SECTION 3: FULL PHYSICAL TYPE IIB (p,q) ISO-P11 MANIFOLD SURVEY (p in [0.001, 0.
   2sc-bare           p=0.0067 gs=0.50 w=0.0721 | (1/p)/E=[ 1.03, 1.04] | sh5=1.006 | hvy1=0.02
   2sc-wig10          p=0.0067 gs=0.50 w=0.0721 | (1/p)/E=[10.36,11.06] | sh5=1.033 | hvy1=0.13
 
-========================================================================================
-SECTION 4: SENSITIVITY SUITE (N=7, 2503.10361 BRACKET, B>0, KINKS, COSMO, TAIL BOUND)
-========================================================================================
-  Base 3-sp (gs=.08,w=0.87,B=0,q=4/3,C(z))   | (1/p)/E=[ 9.69,28.63] | sh5=1.719 | hvy1=0.70
-  7-sp exact 1012.5014 equations             | (1/p)/E=[ 9.73,29.17] | sh5=1.732 | hvy1=0.70
-  3-sp B = 0.5                               | (1/p)/E=[10.10,28.86] | sh5=1.691 | hvy1=0.69
-  3-sp B = 1.0                               | (1/p)/E=[10.52,29.07] | sh5=1.663 | hvy1=0.67
-  3-sp Kinks (q = 5/3 vs gauge kinks)        | (1/p)/E=[ 9.76,29.20] | sh5=1.730 | hvy1=0.70
-  3-sp LambdaCDM without SM C(z)             | (1/p)/E=[ 9.69,28.62] | sh5=1.718 | hvy1=0.70
-  gs=.04,w=1 3-sp (P11=6.7e-4)               | (1/p)/E=[12.81,55.71] | sh5=2.085 | hvy1=0.79
-  gs=.04,w=1 2503.10361 Fig.1 D/FD bracket   | (1/p)/E=[ 4.32,46.67] | sh5=3.287 | hvy1=0.93
+============================================================================================
+SECTION 4: SENSITIVITY SUITE (N=7 MODELS, B>0, KINKS, COSMO, CONVERGENCE, TAIL BOUND)
+============================================================================================
+  Base 3-sp (gs=.08,w=0.87,B=0,q=4/3,C(z))     | (1/p)/E=[ 9.69,28.63] | sh5=1.719 (+0.0%)  | hvy1=0.70
+  7-sp coprime 18-ch (Eq. 2.2)                 | (1/p)/E=[ 9.73,29.17] | sh5=1.732 (+0.8%)  | hvy1=0.70
+  7-sp 21-pair gcd (1012.5014 Fig.1)           | (1/p)/E=[11.16,29.28] | sh5=1.620 (-5.7%)  | hvy1=0.65
+  7-sp 2503.10361 Fig.1-matched bracket        | (1/p)/E=[ 5.12,23.88] | sh5=2.160 (+25.7%) | hvy1=0.83
+  3-sp B = 0.5                                 | (1/p)/E=[10.10,28.86] | sh5=1.691 (-1.6%)  | hvy1=0.69
+  3-sp B = 1.0                                 | (1/p)/E=[10.52,29.07] | sh5=1.663 (-3.3%)  | hvy1=0.67
+  3-sp Kinks (q = 5/3 vs gauge kinks)          | (1/p)/E=[ 9.76,29.20] | sh5=1.730 (+0.7%)  | hvy1=0.70
+  3-sp LambdaCDM without SM C(z)               | (1/p)/E=[ 9.69,28.62] | sh5=1.718 (-0.0%)  | hvy1=0.70
+  gs=.04,w=1 3-sp (P11=6.7e-4)                 | (1/p)/E=[12.81,55.71] | sh5=2.085          | hvy1=0.79
+  gs=.04,w=1 7-sp 21-pair gcd (1012.5014)      | (1/p)/E=[18.18,57.23] | sh5=1.774          | hvy1=0.70
+  gs=.04,w=1 7-sp 2503.10361 Fig.1-matched     | (1/p)/E=[ 4.12,44.24] | sh5=3.278          | hvy1=0.93
   Convergence: n_t (1200->2400) max rel diff = 3.92e-05; J_max (100->1000) max rel diff = 1.25e-03
   Positive analytic tail bound (J=1000): max tail/sum = 4.79e-04; strict shape enclosure = [1.7175, 1.7180]
 
-========================================================================================
+============================================================================================
 SECTION 5: SPIN(4N) DELAYED-SCALING RICCATI THEOREM (2512.16821) VS TYPE IIB STABILITY
-========================================================================================
+============================================================================================
 Spin(4N) Extended VOS RD velocity (2512.16821 Eq. 3.3): v_s = 0.661287, 1-v_s^2 = 0.562699
 High-scale e-folds to equality (t_PT = 1e-35 s -> t_eq): Delta ln t_eq = 108.68
   Ploop=0.00100 | r>=1 max tau (P3=1): lam3=0.02990, tau= 33.4 ef | r<<1 (P3=1e-7): lam3=0.01338, tau=  74.7 ef | Jump(P3=.5, P1=.05->.95): E3= 641.9->2.540e-04
@@ -176,9 +231,9 @@ High-scale e-folds to equality (t_PT = 1e-35 s -> t_eq): Delta ln t_eq = 108.68
     Total (mu1=mu2=mu3) ns/sc ratio: [1.00016 1.00016 1.00017 1.00017 1.00017] (sp1+2 dominates by ~33152x)
   Type IIB 3-species RD Jacobian stability (20 (gs,w) points): min Re(-lambda) in [0.2347, 0.2888] => tau_relax in [3.46, 4.26] e-folds
 
-========================================================================================
-SECTION 6: 14-BIN NG15 2-PARAM TEMPLATE BIAS, INVERSE DICTIONARY & LVK O3 25 Hz CHECK
-========================================================================================
+============================================================================================
+SECTION 6: 14-BIN NG15 BIAS, INVERSE MISMATCH, NG15 PDF LIKELIHOOD FITS & LVK (REQUEST 2)
+============================================================================================
 LVK 25 Hz Gauge (Gmu=1.48e-12): Omega*h^2 = 3.040e-11
   2307.02399 1/p template at 25 Hz: p=0.00234 => 1.297e-08 (1.66x LVK O3 7.8e-9); p=0.001 => 3.040e-08; p=0.007 => 4.344e-09
 
@@ -196,18 +251,46 @@ LVK 25 Hz Gauge (Gmu=1.48e-12): Omega*h^2 = 3.040e-11
   Gmu1=1.00e-11 gs=0.50 fixed_0.1   | 14bin: Gmu_inf/Gmu1=1.06, p_inf=0.0285 ( 12.1x), maxerr=1.004 | 5bin: Gmu_inf/Gmu1=1.08 | Om25h2=2.79e-09
   Gmu1=1.00e-11 gs=0.50 alphaL_0.37 | 14bin: Gmu_inf/Gmu1=1.13, p_inf=0.0698 ( 29.8x), maxerr=1.008 | 5bin: Gmu_inf/Gmu1=1.16 | Om25h2=1.20e-09
 
-[6b] Inverse Physical Dictionary: Matching 2307.02399 NG15 Spectrum (Gmu=1.48e-12, p=0.00234):
-  (i) Fixed physical P11 = 0.00234, solving for required fundamental tension Gmu1:
-    nu=0.333 gs=0.08 fixed_0.1   => Gmu1_req = 8.03e-12 (log10=-11.10, +0.73 dex vs 2307.02399) | 14bin_maxerr=2.240 | Om25h2=2.33e-09 (PASS LVK)
-    nu=0.333 gs=0.08 alphaL_0.37 => Gmu1_req = 1.80e-11 (log10=-10.75, +1.08 dex vs 2307.02399) | 14bin_maxerr=3.830 | Om25h2=1.46e-09 (PASS LVK)
-    nu=0.333 gs=0.25 alphaL_0.37 => Gmu1_req = 1.80e-11 (log10=-10.75, +1.08 dex vs 2307.02399) | 14bin_maxerr=3.502 | Om25h2=1.48e-09 (PASS LVK)
-    nu=0.500 gs=0.08 alphaL_0.37 => Gmu1_req = 5.03e-12 (log10=-11.30, +0.53 dex vs 2307.02399) | 14bin_maxerr=1.814 | Om25h2=3.43e-09 (PASS LVK)
-  (ii) Fixed tension Gmu1 = 1.48e-12 (gs = 0.25), solving for required physical P11 (via w):
-    nu=0.333 fixed_0.1   => P11_req = 5.249e-05 (w = 2.033e-03, factor   44.7x smaller than p_eff) | Om25h2=1.26e-08 (FAIL LVK)
-    nu=0.333 alphaL_0.37 => P11_req = 2.548e-06 (w = 9.868e-05, factor  920.2x smaller than p_eff) | Om25h2=1.28e-08 (FAIL LVK)
-    nu=0.500 fixed_0.1   => P11_req = 1.386e-03 (w = 5.370e-02, factor    1.7x smaller than p_eff) | Om25h2=1.27e-08 (FAIL LVK)
-    nu=0.500 alphaL_0.37 => P11_req = 1.747e-04 (w = 6.766e-03, factor   13.4x smaller than p_eff) | Om25h2=1.34e-08 (FAIL LVK)
+[6b] Inverse Dictionary & Full 14-Bin NG15 HD Free-Spectrum PDF Likelihood Fits:
+  NG15 PDF Likelihood Benchmarks (14-bin HD free spectrum from 2503.10361 Fig. 6):
+    Free 1/p gauge template MLE (unconstrained): log10(Gmu)=-12.000, log10(p)=-3.202, -2lnL=51.07
+    Free 1/p gauge template MLE (prior p>=1e-3): log10(Gmu)=-11.709, log10(p)=-2.646, -2lnL=51.16 [2307.02399: -11.83, -2.63]
+    2307.02399 point (-11.83, -2.63, F_c=0.1)  : -2lnL=53.95 (Delta=+2.88)
+    Ordinary gauge string MLE (p = 1)          : log10(Gmu)=-9.387, -2lnL=57.41 (Delta=+6.34)
 
-========================================================================================
-ALL ASSERTIONS PASSED CLEANLY. Total runtime: 49.25 s
-========================================================================================
+  (i) Fixed physical P11 = 0.00234: Mean-log-amplitude match vs. direct 14-bin NG15 PDF MLE:
+    nu=0.333 gs=0.08 fixed_0.1  :
+      Mean-amp: Gmu1=8.03e-12 (log10=-11.095, +0.73 dex) | bin1/tgt=2.24x, bin14/tgt=0.63x, maxerr=2.240x | -2lnL=52.50 (Delta=+1.43) | Om25h2=2.33e-09 (PASS LVK)
+      NG15 MLE: Gmu1=8.28e-12 (log10=-11.082, +0.75 dex) | bin1/tgt=2.35x, bin14/tgt=0.65x, maxerr=2.353x | -2lnL=52.46 (Delta=+1.39) | Om25h2=2.36e-09 (PASS LVK)
+    nu=0.333 gs=0.08 alphaL_0.37:
+      Mean-amp: Gmu1=1.80e-11 (log10=-10.745, +1.08 dex) | bin1/tgt=3.83x, bin14/tgt=0.50x, maxerr=3.830x | -2lnL=54.21 (Delta=+3.14) | Om25h2=1.46e-09 (PASS LVK)
+      NG15 MLE: Gmu1=1.46e-11 (log10=-10.834, +1.00 dex) | bin1/tgt=2.89x, bin14/tgt=0.43x, maxerr=2.893x | -2lnL=53.58 (Delta=+2.51) | Om25h2=1.32e-09 (PASS LVK)
+    nu=0.333 gs=0.25 alphaL_0.37:
+      Mean-amp: Gmu1=1.80e-11 (log10=-10.745, +1.08 dex) | bin1/tgt=3.50x, bin14/tgt=0.51x, maxerr=3.502x | -2lnL=53.89 (Delta=+2.81) | Om25h2=1.48e-09 (PASS LVK)
+      NG15 MLE: Gmu1=1.49e-11 (log10=-10.828, +1.00 dex) | bin1/tgt=2.63x, bin14/tgt=0.44x, maxerr=2.631x | -2lnL=53.33 (Delta=+2.26) | Om25h2=1.35e-09 (PASS LVK)
+    nu=0.500 gs=0.08 alphaL_0.37:
+      Mean-amp: Gmu1=5.03e-12 (log10=-11.299, +0.53 dex) | bin1/tgt=1.81x, bin14/tgt=0.71x, maxerr=1.814x | -2lnL=52.71 (Delta=+1.64) | Om25h2=3.43e-09 (PASS LVK)
+      NG15 MLE: Gmu1=5.71e-12 (log10=-11.244, +0.59 dex) | bin1/tgt=2.25x, bin14/tgt=0.81x, maxerr=2.246x | -2lnL=52.03 (Delta=+0.96) | Om25h2=3.64e-09 (PASS LVK)
+
+  (ii) Fixed tension Gmu1 = 1.48e-12 (gs = 0.25), solving for required physical P11 (via w):
+    nu=0.333 fixed_0.1   => P11=5.249e-05 (w=2.033e-03,  44.7x < p_eff) | maxerr=1.011x | -2lnL=53.91 | Om25h2=1.26e-08 (FAIL LVK)
+    nu=0.333 alphaL_0.37 => P11=2.548e-06 (w=9.868e-05, 920.2x < p_eff) | maxerr=1.045x | -2lnL=53.79 | Om25h2=1.28e-08 (FAIL LVK)
+    nu=0.500 fixed_0.1   => P11=1.386e-03 (w=5.370e-02,   1.7x < p_eff) | maxerr=1.003x | -2lnL=53.93 | Om25h2=1.27e-08 (FAIL LVK)
+    nu=0.500 alphaL_0.37 => P11=1.747e-04 (w=6.766e-03,  13.4x < p_eff) | maxerr=1.011x | -2lnL=53.92 | Om25h2=1.34e-08 (FAIL LVK)
+
+  (iii) Joint 14-Bin NG15 PDF Fit over (log10 Gmu1, gs, w) for nu=1/3, alphaL=0.369*xi_i (F_c=0.1):
+    Free-w profile (gs=0.08, P11=1.01e-07, w=3.72e-05): log10(Gmu1)=-12.062 (-0.23 dex) | -2lnL=51.09 (Delta=+0.02) | Om25h2=5.07e-08 (FAIL LVK)
+    Free-w profile (gs=0.08, P11=1.01e-06, w=3.72e-04): log10(Gmu1)=-11.800 (+0.03 dex) | -2lnL=51.16 (Delta=+0.08) | Om25h2=2.11e-08 (FAIL LVK)
+    Free-w profile (gs=0.08, P11=1.01e-05, w=3.72e-03): log10(Gmu1)=-11.533 (+0.30 dex) | -2lnL=51.38 (Delta=+0.31) | Om25h2=8.92e-09 (FAIL LVK)
+    Free-w profile (gs=0.08, P11=1.01e-04, w=3.72e-02): log10(Gmu1)=-11.254 (+0.58 dex) | -2lnL=51.94 (Delta=+0.87) | Om25h2=3.84e-09 (PASS LVK)
+    Free-w profile (gs=0.25, P11=1.01e-07, w=3.87e-06): log10(Gmu1)=-12.075 (-0.24 dex) | -2lnL=51.09 (Delta=+0.01) | Om25h2=5.01e-08 (FAIL LVK)
+    Free-w profile (gs=0.25, P11=1.01e-06, w=3.87e-05): log10(Gmu1)=-11.813 (+0.02 dex) | -2lnL=51.16 (Delta=+0.09) | Om25h2=2.08e-08 (FAIL LVK)
+    Free-w profile (gs=0.25, P11=1.01e-05, w=3.87e-04): log10(Gmu1)=-11.540 (+0.29 dex) | -2lnL=51.37 (Delta=+0.30) | Om25h2=8.89e-09 (FAIL LVK)
+    Free-w profile (gs=0.25, P11=1.01e-04, w=3.87e-03): log10(Gmu1)=-11.256 (+0.57 dex) | -2lnL=51.85 (Delta=+0.78) | Om25h2=3.88e-09 (PASS LVK)
+    2503.10361-prior (w>=0.01) grid MLE       : gs=0.05, w=0.01, log10(Gmu1)=-11.50, -2lnL=51.65 (Delta=+0.58), Om25h2=9.00e-09
+    2503.10361-prior (w>=0.01) LVK-passing MLE: gs=0.05, w=0.03, P11=3.18e-05, log10(Gmu1)=-11.40, -2lnL=51.68 (Delta=+0.61), Om25h2=5.80e-09 (PASS LVK)
+    Marginalized posterior (trapz log-prior gs, w in [0.01,1]): log10(Gmu1) = -11.01 (+0.33/-0.29) [2503.10361 Sec. 4.3: -11.0 (+0.4/-0.2)]
+
+============================================================================================
+ALL ASSERTIONS PASSED CLEANLY. Total runtime: 150.22 s
+============================================================================================

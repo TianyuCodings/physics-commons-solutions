@@ -420,6 +420,22 @@ class Poly3D:
             c[:, 0, 0, k] = vals[k % 4] / fact
         return Poly3D(c)
 
+    @staticmethod
+    def cos_kphi(k_freq, phi0, R=4, X=5, P=4):
+        phi0_arr = np.atleast_1d(np.asarray(phi0, dtype=float))
+        N = phi0_arr.shape[0]
+        c = np.zeros((N, R + 1, X + 1, P + 1), dtype=float)
+        cp, sp = np.cos(k_freq * phi0_arr), np.sin(k_freq * phi0_arr)
+        vals = [cp, -sp, -cp, sp]
+        fact = 1.0
+        kp = 1.0
+        for m in range(P + 1):
+            if m > 0:
+                fact *= m
+                kp *= k_freq
+            c[:, 0, 0, m] = (kp / fact) * vals[m % 4]
+        return Poly3D(c)
+
     def __add__(self, other):
         if isinstance(other, (int, float)):
             c = self.c.copy()
@@ -925,14 +941,99 @@ for n in range(1, 7):
     assert total_dims[n] == expected_dim, f"n={n}: got {total_dims[n]}, expected {expected_dim}"
 print("  [PASS] Exact kernel scan n=1..6: zero Q_R!=0 modes; dim E_1 = 15 (+1 trace = 16); dim E_n = 5(2n+1) for n>=2")
 
-# Verify Lens space L(p, q) formula: d_{p,q} = p / gcd(p, 1-q)
-def dim_V1_Lpq(p, q):
+# Compare directly against Durkee & Reall (arXiv:1012.4805, App. B.6 eqs. (B.54)-(B.60) & Sec. 3.6 eqs. (3.40)-(3.41))!
+# For d=5 (N=1, Lambda=0): E^2 = 2 L^2 = B^2/4 = r_+^2/2 (eq. B.9); pick L^2=1/2 => E=-1, B=2, r_+=sqrt(2).
+# Dictionary: j = kappa + |m|/2, Q_R = m/2. Exact operator match: O_2^{DR} ~ Re(U^dag L_n U + n(n+1)) - Q_R^2!
+def build_DR_O2_N1_flat(kap, m):
+    L2, E, r2, B, B2 = 0.5, -1.0, 2.0, 2.0, 4.0
+    r_p = np.sqrt(r2)
+    xip = (L2 / r_p) * (1.0 / E + 1j * B / r2)
+    xim = (L2 / r_p) * (1.0 / E - 1j * B / r2)
+    lamS = 4 * kap * (kap + 1) + 2 * abs(m) * (2 * kap + 1)
+    if lamS == 0:
+        return np.array([[4 * L2 / E ** 2 + 8 * B2 * L2 / r2 ** 2]], dtype=complex)
+    c_m = -2.0 * (m ** 2) * (L2 ** 2) / (r2 ** 2)
+    M = np.zeros((5, 5), dtype=complex)
+    M[0, 0] = c_m + 4 * L2 / E ** 2 + lamS * L2 / r2 + 8 * B2 * L2 / r2 ** 2
+    M[0, 1] = 2 * xim * (lamS - 2 * m) / np.sqrt(lamS)
+    M[0, 2] = 2 * xip * (lamS + 2 * m) / np.sqrt(lamS)
+    M[1, 0] = 3 * np.sqrt(lamS) * xip
+    M[1, 1] = c_m + (lamS - 4 - 2 * m) * L2 / r2 + 2 * L2 / E ** 2 + 8 * B2 * L2 / r2 ** 2
+    M[1, 3] = (xim / np.sqrt(lamS)) * (lamS - 8 - 6 * m)
+    M[2, 0] = 3 * np.sqrt(lamS) * xim
+    M[2, 2] = c_m + (lamS - 4 + 2 * m) * L2 / r2 + 2 * L2 / E ** 2 + 8 * B2 * L2 / r2 ** 2
+    M[2, 4] = (xip / np.sqrt(lamS)) * (lamS - 8 + 6 * m)
+    M[3, 1] = 4 * np.sqrt(lamS) * xip
+    M[3, 3] = c_m + (lamS - 8 - 4 * m) * L2 / r2
+    M[4, 2] = 4 * np.sqrt(lamS) * xim
+    M[4, 4] = c_m + (lamS - 8 + 4 * m) * L2 / r2
+    j = kap + abs(m) / 2.0
+    K = m / 2.0
+    active = [idx for idx, s in enumerate([0, 1, -1, 2, -2]) if abs(K + s) <= j + 1e-9]
+    return M[np.ix_(active, active)]
+
+
+max_dr_err = 0.0
+for kap in range(6):
+    for m_dr in range(-4, 5):
+        j_val = kap + abs(m_dr) / 2.0
+        qr_val = m_dr / 2.0
+        ev_dr = np.sort(np.linalg.eigvals(build_DR_O2_N1_flat(kap, m_dr)).real)
+        M0_b, _, sl_b = get_berger_block_parts(j_val, qr_val)
+        # Re(L_n + n(n+1)) = Hermitian part of M0_b (since L_n = M0_b + n*Mlin - n(n+1), and Mlin = i*2*Q_R on diagonal!)
+        # More cleanly: evaluate M_0 = L_0 = Re(L_0) + i*Q_R*I => Herm(M_0) = Re(L_0) = (J+S)^2 - Q_R^2/2 - Q_R S_3!
+        H_re = 0.5 * (M0_b + M0_b.conj().T)
+        ev_us = np.sort(np.linalg.eigvalsh(H_re) - qr_val ** 2)
+        max_dr_err = max(max_dr_err, float(np.max(np.abs(ev_dr - ev_us))))
+        if m_dr == 0:
+            # Verify Durkee-Reall eqs. (3.40)-(3.41) conformal weights Delta_+ = 1/2 + sqrt(lam + 1/4) = n + 1!
+            deltas = np.round(0.5 + np.sqrt(ev_dr + 0.25)).astype(int).tolist()
+            expected_L = list(range(abs(kap - 2), kap + 3))
+            assert deltas == [L + 1 for L in expected_L], f"kap={kap}: {deltas} vs {expected_L}"
+assert max_dr_err < 1e-12
+print(f"  [PASS] Durkee-Reall (1012.4805) match: spec(O_2^DR) = spec(Re(L_0) - Q_R^2) for kap=0..5, m=-4..4 (max err = {max_dr_err:.2e}); m=0 Delta_+ = n+1 reproduces eqs. (3.40)-(3.41)")
+
+# Verify Lens space quotient formula for SPECIFIED free isometric Z_p action Gamma_{p,q} subset U(2) = Isom(S^3, g0, h0, F0):
+# d_{p,q} = p / gcd(p, 1-q). Also explicitly check L(5,4) vs L(5,1) orientation-reversing diffeomorphism & non-isometry!
+def dim_V1_Gamma_pq(p, q):
     d = p // math.gcd(p, 1 - q)
     return 1 + sum(2 * (j // d) + 1 for j in [1, 2, 3])
 
-assert dim_V1_Lpq(1, 1) == 16 and dim_V1_Lpq(5, 1) == 16
-assert dim_V1_Lpq(5, 2) == 4 and dim_V1_Lpq(5, 4) == 4 and dim_V1_Lpq(4, 3) == 8
-print("  [PASS] Lens space L(p,q) 1st-order dimensions: S^3=16, L(5,1)=16, L(4,3)=8, L(5,2)=4, L(5,4)=4 (U(1)^2 forced!)")
+
+def hopf_orbit_length_Gamma_pq(p, q):
+    """Generic closed Hopf orbit length (z1*z2 != 0): smallest t > 0 with (e^{it/2}, e^{it/2}) in Gamma_{p,q}."""
+    # Need t/2 = 2pi k/p (mod 2pi) and t/2 = 2pi k q/p (mod 2pi) for some integer k, so k(1-q) = 0 (mod p)
+    # Minimal positive t occurs at smallest nonzero k with p | k(1-q), i.e., k = d_{p,q} = p/gcd(p, 1-q),
+    # giving t = 4pi * k / p = 4pi / gcd(p, 1-q) (with unit |h0^sharp|/2 = 1 along d/dpsi, |d/dpsi| = 1).
+    g = math.gcd(p, 1 - q)
+    return 4.0 * np.pi / g
+
+
+assert dim_V1_Gamma_pq(1, 1) == 16 and dim_V1_Gamma_pq(5, 1) == 16
+assert dim_V1_Gamma_pq(5, 2) == 4 and dim_V1_Gamma_pq(5, 4) == 4 and dim_V1_Gamma_pq(4, 3) == 8
+# Check invariance under oriented lens-space equivalence q <-> q^{-1} (mod p) for all 2 <= p <= 25!
+for p_i in range(2, 26):
+    for q_i in range(1, p_i):
+        if math.gcd(p_i, q_i) != 1:
+            continue
+        q_inv = pow(q_i, -1, p_i)
+        d1 = p_i // math.gcd(p_i, 1 - q_i)
+        d2 = p_i // math.gcd(p_i, 1 - q_inv)
+        assert d1 == d2
+# Explicit check of L(5,4) vs L(5,1): Phi(z1, z2) = (z1, conj(z2)) is orientation-reversing (det = -1 on R^4),
+# conjugates g_{5,1} into g_{5,4}, swaps U(1)_R (Hopf) <-> U(1)_L, and yields non-isometric quotients:
+# S^3/Gamma_{5,1} has Hopf orbit length 4pi/5 and SU(2)_L x U(1)_R (dim 4), dim V_1 = 16;
+# S^3/Gamma_{5,4} has Hopf orbit length 4pi and U(1)_L x U(1)_R (dim 2), dim V_1 = 4!
+z_rng = np.array([0.6 + 0.2j, -0.3 + 0.7j])
+z_rng = z_rng / np.linalg.norm(z_rng)
+Phi = lambda z: np.array([z[0], np.conj(z[1])])
+g_pq = lambda z, p, q: np.array([np.exp(2j * np.pi / p) * z[0], np.exp(2j * np.pi * q / p) * z[1]])
+assert np.allclose(Phi(g_pq(Phi(z_rng), 5, 1)), g_pq(z_rng, 5, 4))
+assert abs(hopf_orbit_length_Gamma_pq(5, 1) - 4.0 * np.pi / 5.0) < 1e-14
+assert abs(hopf_orbit_length_Gamma_pq(5, 4) - 4.0 * np.pi) < 1e-14
+# Meanwhile L(5,2) has d_{5,2} = d_{5,3} = 5 on BOTH orientations!
+assert dim_V1_Gamma_pq(5, 2) == 4 and dim_V1_Gamma_pq(5, 3) == 4
+print("  [PASS] Specified Z_p quotients S^3/Gamma_{p,q}: d_{p,q^-1}=d_{p,q} (p<=25); L(5,1) vs L(5,4) diffeomorphic via orientation-reversing Phi(z1,z2)=(z1,z2*), non-isometric (generic Hopf length 4pi/5 vs 4pi; dim V_1 = 16 vs 4); L(5,2) has dim V_1 = 4 on both orientations")
 
 
 # =============================================================================
@@ -1045,7 +1146,7 @@ mu0_inv_chk, _ = mat3_inv_2d(mu0_chk)
 mu1_d = build_LL_first_order(x_chk, 0.0, 0.0, 0.0, 1.0)
 tr_d = sum((mu0_inv_chk[p][q] * mu1_d[p][q]).c[0, 0] for p in range(3) for q in range(3))
 assert abs(tr_d - 2.0 * (1.0 - 0.37 ** 2)) < 1e-14
-print(f"  [PASS] Li-Lucietti (a,b,c,d) trace for d=1 at x=0.37: tr = {tr_d:.6f} = 2(1 - x^2) (correcting 1509.03469 eq. (689) typo)")
+print(f"  [PASS] Li-Lucietti (a,b,c,d) trace for d=1 at x=0.37: tr = {tr_d:.6f} = 2(1 - x^2) (correcting 1509.03469 eq. (120) typo)")
 
 
 def eval_O2_source_2d(x0, a, b, c, d, g_xpsi_poly=None):
@@ -1801,6 +1902,320 @@ P3_v = 0.5 * (5.0 * qpts_16 ** 3 - 3.0 * qpts_16)
 assert abs(np.sum(qwts_16 * (P2_v ** 2) * P1_v)) < 1e-14
 assert abs(np.sum(qwts_16 * (P2_v ** 2) * P3_v)) < 1e-14
 print("  [PASS] Exact harmonic projections: Pi_{H_2}(U_4^2)=+U_2, Pi_{H_6}(U_4^2)=+U_6; Pi_{H_2,H_6}(P_2^2)=0")
+
+# -----------------------------------------------------------------------------
+# PART 5b: Complete (3,1)+(1,3) l=4 TT Tensor Quadratic Obstruction on H_4(S^3)
+# -----------------------------------------------------------------------------
+# 1) SO(4) representation check of Sym^2((2,2)) intersect complete order-2 cokernel E_2:
+sym2_22 = set()
+# Sym^2(2) x Sym^2(2) with Sym^2(2) = {0, 2, 4}; Lambda^2(2) x Lambda^2(2) with Lambda^2(2) = {1, 3}
+dim_sym2_22 = 0
+for s_list in ([0, 2, 4], [1, 3]):
+    for jL in s_list:
+        for jR in s_list:
+            sym2_22.add((jL, jR))
+            dim_sym2_22 += (2 * jL + 1) * (2 * jR + 1)
+assert dim_sym2_22 == 25 * 26 // 2 == 325
+E2_xi0 = {(1, 1), (3, 3), (3, 1), (1, 3)}
+E2_xi1_vec = {(0, 1), (2, 1), (2, 3), (4, 3)}  # chiral vectors at n=2 (|jL - jR| = 1 odd!)
+assert (sym2_22 & E2_xi1_vec) == set()
+assert (sym2_22 & (E2_xi0 | E2_xi1_vec)) == {(1, 1), (3, 3), (3, 1), (1, 3)}
+print("  [PASS] SO(4) decomposition: Sym^2(H_4) (dim 325) cap E_2 = H_2(1,1) + H_6(3,3) + T_4^TT((3,1)+(1,3)) for BOTH xi=0,1")
+
+
+# 2) Independent 3D batched nonlinear 5D GNC EMCS engine in Hopf/torus coords (0=y, 1=phi2, 2=phi1 Killing)
+# Unit S^3 metric: g0 = diag(1/(4(1-y^2)), (1-y)/2, (1+y)/2), sqrt(det g0) = 1/4 = const.
+def compute_GNC_EM_3D_S3(mu, beta, phi, Av, Aa, need=('rr', 'ra', 'vr', 'ab', 'max'), check_FF=False):
+    N, R_o, X_o, P_o = phi.N, phi.R, phi.X, phi.P
+    Z = lambda: Poly3D.const(0.0, N, R_o, X_o, P_o)
+    mu_inv, det_mu = mat3_inv_3d(mu)
+    sqrt_mu = poly3d_sqrt(det_mu)
+
+    ric_need = tuple(k for k in ('rr', 'ra', 'vr', 'ab') if k in need)
+    R_rr, R_ra, R_vr, R_ab = compute_GNC_Ricci_3D(mu, beta, phi, need=ric_need) if ric_need else (None, None, None, None)
+
+    beta_up = [sum((mu_inv[a][b] * beta[b] for b in range(3)), Z()) for a in range(3)]
+    beta2 = sum((beta_up[a] * beta[a] for a in range(3)), Z())
+
+    g = [[Z() for _ in range(5)] for _ in range(5)]
+    g[0][0] = phi
+    g[0][1] = g[1][0] = Poly3D.const(1.0, N, R_o, X_o, P_o)
+    for a in range(3):
+        g[0][2 + a] = g[2 + a][0] = beta[a]
+        for b in range(3):
+            g[2 + a][2 + b] = mu[a][b]
+    ginv = [[Z() for _ in range(5)] for _ in range(5)]
+    ginv[0][1] = ginv[1][0] = Poly3D.const(1.0, N, R_o, X_o, P_o)
+    ginv[1][1] = beta2 - phi
+    for a in range(3):
+        ginv[1][2 + a] = ginv[2 + a][1] = -beta_up[a]
+        for b in range(3):
+            ginv[2 + a][2 + b] = mu_inv[a][b]
+
+    A_all = [Av, Z(), Aa[0], Aa[1], Aa[2]]
+    dM = lambda P, M: P.dr() if M == 1 else (P.dx() if M == 2 else (P.dphi() if M == 3 else Z()))
+    F = [[dM(A_all[N_i], M_i) - dM(A_all[M_i], N_i) for N_i in range(5)] for M_i in range(5)]
+    F_mix = [[sum((F[M_i][Q_i] * ginv[Q_i][P_i] for Q_i in range(5)
+                   if np.any(F[M_i][Q_i].c != 0) and np.any(ginv[Q_i][P_i].c != 0)), Z())
+              for P_i in range(5)] for M_i in range(5)]
+    F_up = [[sum((ginv[M_i][P_i] * F_mix[P_i][N_i] for P_i in range(5)
+                  if np.any(ginv[M_i][P_i].c != 0) and np.any(F_mix[P_i][N_i].c != 0)), Z())
+             for N_i in range(5)] for M_i in range(5)]
+    F2 = sum((F[M_i][N_i] * F_up[M_i][N_i] for M_i in range(5) for N_i in range(5)
+              if np.any(F[M_i][N_i].c != 0) and np.any(F_up[M_i][N_i].c != 0)), Z())
+
+    def Ttilde(M_i, N_i):
+        s = sum((F[M_i][P_i] * F_mix[N_i][P_i] for P_i in range(5)
+                 if np.any(F[M_i][P_i].c != 0) and np.any(F_mix[N_i][P_i].c != 0)), Z())
+        return (s - (1.0 / 6.0) * F2 * g[M_i][N_i]) * 2.0
+
+    E_rr = R_rr - Ttilde(1, 1) if 'rr' in need else None
+    E_vr = R_vr - Ttilde(0, 1) if 'vr' in need else None
+    E_ra = [R_ra[a] - Ttilde(1, 2 + a) for a in range(3)] if 'ra' in need else None
+    E_ab = [[R_ab[a][b] - Ttilde(2 + a, 2 + b) for b in range(3)] for a in range(3)] if 'ab' in need else None
+
+    M_res = None
+    if 'max' in need:
+        inv_sm = sqrt_mu.inv()
+        M_res = [((sqrt_mu * F_up[1][N_i]).dr() + (sqrt_mu * F_up[2][N_i]).dx()
+                  + (sqrt_mu * F_up[3][N_i]).dphi()) * inv_sm for N_i in range(5)]
+    if check_FF:
+        # Verify Chern-Simons wedge product F ^ F == 0 through O(r^2) in all 5 components!
+        max_FF = 0.0
+        for N_i in range(5):
+            cs_s = Z()
+            for perm, sgn in _EPS5:
+                if perm[0] == N_i and perm[1] < perm[2] and perm[3] < perm[4]:
+                    if np.any(F[perm[1]][perm[2]].c != 0) and np.any(F[perm[3]][perm[4]].c != 0):
+                        cs_s = cs_s + (4.0 * sgn) * F[perm[1]][perm[2]] * F[perm[3]][perm[4]]
+            max_FF = max(max_FF, float(np.max(np.abs(cs_s.c[:, :3, 0, 0]))))
+        return E_rr, E_ra, E_vr, E_ab, M_res, R_ab, max_FF
+    return E_rr, E_ra, E_vr, E_ab, M_res, R_ab
+
+
+def build_S3_torus_bg(y):
+    N, R, X, P = y.N, y.R, y.X, y.P
+    Z = lambda: Poly3D.const(0.0, N, R, X, P)
+    s = 1.0 - y * y
+    return [[0.25 / s, Z(), Z()], [Z(), 0.5 * (1.0 - y), Z()], [Z(), Z(), 0.5 * (1.0 + y)]]
+
+
+def hessian_tf_S3_torus(f, y):
+    N, R, X, P = y.N, y.R, y.X, y.P
+    Z = lambda: Poly3D.const(0.0, N, R, X, P)
+    s = 1.0 - y * y
+    fy = f.dx(); fyy = fy.dx(); fp = f.dphi(); fpp = fp.dphi(); fyp = fy.dphi()
+    H = [[Z() for _ in range(3)] for _ in range(3)]
+    H[0][0] = fyy - (y / s) * fy
+    H[0][1] = H[1][0] = fyp + (0.5 / (1.0 - y)) * fp
+    H[1][1] = fpp - s * fy
+    H[2][2] = s * fy
+    tr = 4.0 * s * H[0][0] + (2.0 / (1.0 - y)) * H[1][1] + (2.0 / (1.0 + y)) * H[2][2]
+    mu0 = build_S3_torus_bg(y)
+    return [[H[a][b] - (1.0 / 3.0) * tr * mu0[a][b] for b in range(3)] for a in range(3)], -tr
+
+
+def Tplus_l4_S3(y):
+    s = 1.0 - y * y
+    return np.diag([y / (4.0 * s), 0.25 * (1.0 - y) * (5.0 * y * y - y - 2.0), 0.25 * (1.0 + y) * (2.0 - y - 5.0 * y * y)])
+
+
+def Tminus_l4_S3(y):
+    T = np.zeros((3, 3))
+    T[1, 2] = T[2, 1] = 1.25 * y * (1.0 - y * y)
+    return T
+
+
+def g0_S3_torus_inv(y):
+    s = 1.0 - y * y
+    return np.diag([4.0 * s, 2.0 / (1.0 - y), 2.0 / (1.0 + y)])
+
+
+# Verify T^+ and T^- directly in nonlinear 3D EM equations at O(r^2) (ker L_2^GNC) AND chiral curl(T^+) = +5 T^-!
+y_tt_chk = np.array([-0.53, 0.19, 0.67])
+rr_t = Poly3D.var_r(3, 3, 4, 2); yy_t = Poly3D.var_x(y_tt_chk, 3, 4, 2); ZZ_t = lambda: Poly3D.const(0.0, 3, 3, 4, 2)
+mu0_tt = build_S3_torus_bg(yy_t); s_tt = 1.0 - yy_t * yy_t
+T_p_poly = [
+    [yy_t / (4.0 * s_tt), ZZ_t(), ZZ_t()],
+    [ZZ_t(), 0.25 * (1.0 - yy_t) * (5.0 * yy_t * yy_t - yy_t - 2.0), ZZ_t()],
+    [ZZ_t(), ZZ_t(), 0.25 * (1.0 + yy_t) * (2.0 - yy_t - 5.0 * yy_t * yy_t)],
+]
+T_m_poly = [
+    [ZZ_t(), ZZ_t(), ZZ_t()],
+    [ZZ_t(), ZZ_t(), 1.25 * yy_t * s_tt],
+    [ZZ_t(), 1.25 * yy_t * s_tt, ZZ_t()],
+]
+for T_poly_chk, lbl_t in [(T_p_poly, "T^+"), (T_m_poly, "T^-")]:
+    mu_tt = [[mu0_tt[a][b] + (rr_t ** 2) * T_poly_chk[a][b] for b in range(3)] for a in range(3)]
+    Err_tt, Era_tt, _, Eab_tt, M_tt, _ = compute_GNC_EM_3D_S3(
+        mu_tt, [ZZ_t(), ZZ_t(), ZZ_t()], -4.0 * (rr_t ** 2), np.sqrt(3.0) * rr_t, [ZZ_t(), ZZ_t(), ZZ_t()])
+    res_tt = max(
+        float(np.max(np.abs(Err_tt.c[:, 0, 0, 0]))),
+        max(float(np.max(np.abs(Era_tt[a].c[:, 1, 0, 0]))) for a in range(3)),
+        max(float(np.max(np.abs(Eab_tt[a][b].c[:, 2, 0, 0]))) for a in range(3) for b in range(3)),
+        max(float(np.max(np.abs(M_tt[k].c[:, 2, 0, 0]))) for k in range(5)),
+    )
+    assert res_tt < 1e-12, f"{lbl_t} failed ker L_2^GNC: {res_tt}"
+# Check curl(T^+) = +5 T^- and curl(T^-) = +5 T^+ at y = 0.37 (exact chiral (3,1)/(1,3) eigenstates):
+y_c = 0.37; s_c = 1.0 - y_c ** 2; gi_c = g0_S3_torus_inv(y_c)
+Gam_c = np.zeros((3, 3, 3))
+Gam_c[0, 0, 0] = y_c / s_c; Gam_c[0, 1, 1] = s_c; Gam_c[0, 2, 2] = -s_c
+Gam_c[1, 0, 1] = Gam_c[1, 1, 0] = -0.5 / (1.0 - y_c); Gam_c[2, 0, 2] = Gam_c[2, 2, 0] = 0.5 / (1.0 + y_c)
+eps_c = np.zeros((3, 3, 3))
+for p3 in permutations(range(3)):
+    inv3 = sum(1 for i in range(3) for j in range(i + 1, 3) if p3[i] > p3[j])
+    eps_c[p3] = 0.25 * (1.0 if inv3 % 2 == 0 else -1.0)
+eps_mix_c = np.einsum('aef,ec,fd->acd', eps_c, gi_c, gi_c)
+for T_fn_a, T_fn_b in [(Tplus_l4_S3, Tminus_l4_S3), (Tminus_l4_S3, Tplus_l4_S3)]:
+    T0_c = T_fn_a(y_c); dT_c = (T_fn_a(y_c + 1e-6) - T_fn_a(y_c - 1e-6)) / 2e-6
+    nabT_c = np.zeros((3, 3, 3))
+    for c in range(3):
+        for a in range(3):
+            for b in range(3):
+                nabT_c[c, a, b] = (dT_c[a, b] if c == 0 else 0.0) - sum(
+                    Gam_c[e, c, a] * T0_c[e, b] + Gam_c[e, c, b] * T0_c[a, e] for e in range(3))
+    curl_val = np.array([[0.5 * (np.sum(eps_mix_c[a] * nabT_c[:, b, :]) + np.sum(eps_mix_c[b] * nabT_c[:, a, :]))
+                          for b in range(3)] for a in range(3)])
+    assert np.max(np.abs(curl_val - 5.0 * T_fn_b(y_c))) < 1e-6
+print("  [PASS] Exact chiral l=4 TT harmonics T^(3,1),(1,3) = (T^+ +/- T^-)/2: curl = +/-5, ker L_2^GNC residual < 1e-12")
+
+# 3) Evaluate full 3D nonlinear O(r^2) obstruction on non-axisymmetric H_4(S^3) modes f_2 and f_4,
+#    verifying: (i) I_df != 0 and I_HH / I_df == +11, (ii) F^F == 0 identically,
+#    (iii) exact gravitational (-104 I_df) + electromagnetic (+104 I_df) = 0 cancellation,
+#    (iv) exact nonzero scalar obstructions O_2^{(l=2,6)} on f_2, f_4, and (v) tau_1 + cut-shift gauge invariance!
+qpts_12, qwts_12 = leggauss(12)
+
+
+def eval_S3_H4_TT_and_scalars(f_builder, phis, amp_tau=0.0, amp_g=0.0, check_FF=False):
+    y_b = np.repeat(qpts_12, len(phis))
+    p_b = np.tile(phis, len(qpts_12))
+    R_o, X_o, P_o = 3, 6, 6
+    N = len(y_b)
+    r = Poly3D.var_r(N, R_o, X_o, P_o)
+    y = Poly3D.var_x(y_b, R_o, X_o, P_o)
+    Z = lambda: Poly3D.const(0.0, N, R_o, X_o, P_o)
+    mu0 = build_S3_torus_bg(y); phi0 = -4.0 * (r ** 2); Av0 = np.sqrt(3.0) * r; beta0 = [Z(), Z(), Z()]
+    f = f_builder(y, p_b, R_o, X_o, P_o)
+    Htf, neg_lap_f = hessian_tf_S3_torus(f, y)
+    assert float(np.max(np.abs((neg_lap_f - 24.0 * f).c[:, 0, 0, 0]))) < 1e-11
+    cH = 2.0 / np.sqrt(3.0)
+    if amp_g != 0.0:
+        g_fn = amp_g * (1.0 - y) * Poly3D.cos_kphi(2, p_b, R_o, X_o, P_o)
+        Htf_g, neg_lap_g = hessian_tf_S3_torus(g_fn, y)
+        Hess_g = [[Htf_g[a][b] - (1.0 / 3.0) * neg_lap_g * mu0[a][b] for b in range(3)] for a in range(3)]
+        H1 = [[cH * Htf[a][b] + (amp_tau / 3.0) * mu0[a][b] - 2.0 * Hess_g[a][b] for b in range(3)] for a in range(3)]
+        Z1 = [f.dx() + np.sqrt(3.0) * g_fn.dx(), f.dphi() + np.sqrt(3.0) * g_fn.dphi(), Z()]
+    else:
+        H1 = [[cH * Htf[a][b] + (amp_tau / 3.0) * mu0[a][b] for b in range(3)] for a in range(3)]
+        Z1 = [f.dx(), f.dphi(), Z()]
+    mu1 = [[mu0[a][b] + r * H1[a][b] for b in range(3)] for a in range(3)]
+    Aa1 = [r * Z1[a] for a in range(3)]
+    _, _, _, _, M0, _ = compute_GNC_EM_3D_S3(mu1, beta0, phi0, Av0, Aa1, need=('max',))
+    Av1 = Av0 + (r ** 2) * (0.5 * r_coeff_3d(M0[0], 0))
+    _, Era0, _, _, _, _ = compute_GNC_EM_3D_S3(mu1, beta0, phi0, Av1, Aa1, need=('ra',))
+    beta1 = [(r ** 2) * (-r_coeff_3d(Era0[a], 0)) for a in range(3)]
+    _, _, Evr0, _, _, _ = compute_GNC_EM_3D_S3(mu1, beta1, phi0, Av1, Aa1, need=('vr',))
+    phi1 = phi0 + (r ** 3) * (-r_coeff_3d(Evr0, 1) * (1.0 / 3.0))
+    Err1, Era1, Evr1, Eab1, M1, _ = compute_GNC_EM_3D_S3(mu1, beta1, phi1, Av1, Aa1, need=('rr', 'ra', 'vr', 'ab', 'max'))
+    assert max(
+        max(float(np.max(np.abs(Era1[a].c[:, 0, 0, 0]))) for a in range(3)),
+        float(np.max(np.abs(Evr1.c[:, 1, 0, 0]))),
+        max(float(np.max(np.abs(Eab1[a][b].c[:, 1, 0, 0]))) for a in range(3) for b in range(3)),
+        float(np.max(np.abs(M1[0].c[:, 0, 0, 0]))),
+        max(float(np.max(np.abs(M1[2 + a].c[:, 1, 0, 0]))) for a in range(3)),
+    ) < 1e-8
+    tau2 = r_coeff_3d(Err1, 0)
+    mu2 = [[mu1[a][b] + (r ** 2) * ((tau2 * (1.0 / 3.0)) * mu0[a][b]) for b in range(3)] for a in range(3)]
+    _, _, _, _, M2a, _ = compute_GNC_EM_3D_S3(mu2, beta1, phi1, Av1, Aa1, need=('max',))
+    Av2 = Av1 + (r ** 3) * (r_coeff_3d(M2a[0], 1) * (1.0 / 6.0))
+    _, Era2a, _, _, _, _ = compute_GNC_EM_3D_S3(mu2, beta1, phi1, Av2, Aa1, need=('ra',))
+    beta2 = [beta1[a] + (r ** 3) * (-r_coeff_3d(Era2a[a], 1) * (1.0 / 3.0)) for a in range(3)]
+    res2 = compute_GNC_EM_3D_S3(mu2, beta2, phi1, Av2, Aa1, need=('rr', 'ra', 'ab', 'max'), check_FF=check_FF)
+    Err2, Era2, _, Eab2, M2, Rab2 = res2[:6]
+    max_FF = res2[6] if check_FF else 0.0
+    assert max(float(np.max(np.abs(Err2.c[:, 0, 0, 0]))),
+               max(float(np.max(np.abs(Era2[a].c[:, 1, 0, 0]))) for a in range(3)),
+               float(np.max(np.abs(M2[0].c[:, 1, 0, 0])))) < 1e-8
+    S2_H = np.array([[Eab2[a][b].c[:, 2, 0, 0] for b in range(3)] for a in range(3)]).transpose(2, 0, 1)
+    R2_H = np.array([[Rab2[a][b].c[:, 2, 0, 0] for b in range(3)] for a in range(3)]).transpose(2, 0, 1)
+    S2_M = np.array([M2[2 + a].c[:, 2, 0, 0] for a in range(3)]).T
+    n_p = len(phis)
+    S2_H_avg = S2_H.reshape(len(qpts_12), n_p, 3, 3).mean(axis=1)
+    R2_H_avg = R2_H.reshape(len(qpts_12), n_p, 3, 3).mean(axis=1)
+    S2_M_avg = S2_M.reshape(len(qpts_12), n_p, 3).mean(axis=1)
+    proj_tot = proj_ric = proj_em = 0.0
+    for i, (y0, w0) in enumerate(zip(qpts_12, qwts_12)):
+        Tp = Tplus_l4_S3(y0); gi = g0_S3_torus_inv(y0)
+        W_Tp = gi @ Tp @ gi
+        proj_tot += w0 * np.sum(W_Tp * S2_H_avg[i])
+        proj_ric += w0 * np.sum(W_Tp * R2_H_avg[i])
+        proj_em += w0 * np.sum(W_Tp * (S2_H_avg[i] - R2_H_avg[i]))
+    return proj_tot, proj_ric, proj_em, S2_H_avg, S2_M_avg, max_FF
+
+
+# Verify exact analytic cancellation -104 I_df (Ricci) + 104 I_df (-T^EM) = 0 on f_2 and f_4, plus scalar cross-checks!
+f2_builder = lambda y, p, R, X, P: (1.0 - y) * (2.0 * y + 1.0) * Poly3D.cos_kphi(2, p, R, X, P)
+f4_builder = lambda y, p, R, X, P: ((1.0 - y) ** 2) * Poly3D.cos_kphi(4, p, R, X, P)
+# Scalar P_1 (l=2) & P_3 (l=6) basis norms on qpts_12 for cross-checking O_2^{(l=2,6)} on f_2, f_4:
+y_p12 = Poly3D.var_x(qpts_12, 0, 3, 0)
+sc_basis = {}
+for k_sc, l_sc, fn_sc in [(1, 2, lambda yy: yy), (3, 6, lambda yy: 0.5 * (5.0 * (yy ** 3) - 3.0 * yy))]:
+    f_sc = fn_sc(y_p12)
+    H_sc_p, _ = hessian_tf_S3_torus(f_sc, y_p12)
+    H_sc_a = np.array([[H_sc_p[a][b].c[:, 0, 0, 0] for b in range(3)] for a in range(3)]).transpose(2, 0, 1)
+    Z_sc_a = np.zeros((len(qpts_12), 3)); Z_sc_a[:, 0] = f_sc.dx().c[:, 0, 0, 0]
+    nH_s = sum(w0 * np.sum((g0_S3_torus_inv(y0) @ H_sc_a[i] @ g0_S3_torus_inv(y0)) * H_sc_a[i])
+               for i, (y0, w0) in enumerate(zip(qpts_12, qwts_12)))
+    nZ_s = sum(w0 * (Z_sc_a[i] @ g0_S3_torus_inv(y0) @ Z_sc_a[i])
+               for i, (y0, w0) in enumerate(zip(qpts_12, qwts_12)))
+    sc_basis[l_sc] = (H_sc_a, Z_sc_a, nH_s, nZ_s)
+
+for name_f, fb, g_fn, gp_fn, k_f, phis_f, I_df_ex, c2_ex, c6_ex in [
+    ("f_2=(1-y)(2y+1)cos(2phi2)", f2_builder, lambda y: (1 - y) * (2 * y + 1), lambda y: 1 - 4 * y, 2, [0.0, np.pi / 4], -6.4, -0.2, -0.8),
+    ("f_4=(1-y)^2 cos(4phi2)", f4_builder, lambda y: (1 - y) ** 2, lambda y: -2 * (1 - y), 4, [0.0, np.pi / 8], +25.6, -3.2, -0.8),
+]:
+    # Check I_df analytically vs quadrature!
+    I_df_num = sum(w0 * (4.0 * y0 * (1 - y0 ** 2) * (gp_fn(y0) ** 2) * 0.5
+                         + ((5 * y0 ** 2 - y0 - 2) / (1 - y0)) * ((k_f * g_fn(y0)) ** 2) * 0.5)
+                   for y0, w0 in zip(qpts_12, qwts_12))
+    assert abs(I_df_num - I_df_ex) < 1e-12
+    # Also verify exact universal identity I_HH / I_df = +11 on f_2 and f_4!
+    I_HH_num = 0.0
+    for y0, w0 in zip(qpts_12, qwts_12):
+        s0 = 1.0 - y0 * y0
+        g0 = g_fn(y0); gp0 = gp_fn(y0)
+        gpp0 = -4.0 if k_f == 2 else 2.0
+        Hyy_c = gpp0 - (y0 / s0) * gp0
+        H11_c = -(k_f ** 2) * g0 - s0 * gp0
+        H22_c = s0 * gp0
+        Hy1_s = -k_f * gp0 - (0.5 / (1.0 - y0)) * (k_f * g0)
+        gyy_0, g11_0, g22_0 = 4.0 * s0, 2.0 / (1.0 - y0), 2.0 / (1.0 + y0)
+        Qyy = 0.5 * (gyy_0 * Hyy_c ** 2 + g11_0 * Hy1_s ** 2)
+        Q11 = 0.5 * (gyy_0 * Hy1_s ** 2 + g11_0 * H11_c ** 2)
+        Q22 = 0.5 * (g22_0 * H22_c ** 2)
+        I_HH_num += w0 * (4.0 * y0 * s0 * Qyy + ((5 * y0 ** 2 - y0 - 2) / (1 - y0)) * Q11
+                          + ((2 - y0 - 5 * y0 ** 2) / (1 + y0)) * Q22)
+    assert abs(I_HH_num / I_df_ex - 11.0) < 1e-12
+    ptot, pric, pem, S2H_a, S2M_a, mFF = eval_S3_H4_TT_and_scalars(fb, phis_f, check_FF=True)
+    assert mFF < 1e-13, f"F^F nonzero for {name_f}: {mFF}"
+    assert abs(pric - (-104.0 * I_df_ex)) < 1e-10
+    assert abs(pem - (+104.0 * I_df_ex)) < 1e-10
+    assert abs(ptot) < 1e-10
+    # Cross-check exact nonzero scalar obstructions O_2^{(l=2,6)}!
+    for l_sc, c_ex, coeff_ex in [(2, c2_ex, -144.0), (6, c6_ex, 192.0 * np.sqrt(3.0 / 7.0))]:
+        H_sc_a, Z_sc_a, nH_s, nZ_s = sc_basis[l_sc]
+        sH = sum(w0 * np.sum((g0_S3_torus_inv(y0) @ H_sc_a[i] @ g0_S3_torus_inv(y0)) * S2H_a[i])
+                 for i, (y0, w0) in enumerate(zip(qpts_12, qwts_12))) / nH_s
+        sZ = sum(w0 * np.dot(Z_sc_a[i], S2M_a[i]) for i, (y0, w0) in enumerate(zip(qpts_12, qwts_12))) / nZ_s
+        o_sc = float(vL_exact[l_sc] @ np.array([sH, sZ]))
+        assert abs(o_sc - coeff_ex * c_ex) < 1e-9, f"{name_f} l={l_sc}: {o_sc} vs {coeff_ex * c_ex}"
+    print(f"  [PASS] {name_f:26s}: I_df/pi^2={I_df_ex:+6.1f}, Ric/pi^2={pric:+10.4f} (-104*I_df/pi^2), -T^EM/pi^2={pem:+10.4f} (+104*I_df/pi^2), sum/pi^2={ptot:+.2e}, max|F^F|={mFF:.1e}; scalar O_2^(2,6) match!")
+
+# Verify vanishing <T^+, S^(2)> = 0 also with tau_1 = 1 AND non-axisymmetric cut-shift gauge g = 0.25(1-y)cos(2phi2) (exact 4-pt phi2 avg)!
+phis_4 = [0.0, np.pi / 4.0, np.pi / 2.0, 3.0 * np.pi / 4.0]
+ptot_tg, *_ = eval_S3_H4_TT_and_scalars(f2_builder, phis_4, amp_tau=1.0, amp_g=0.25, check_FF=False)
+assert abs(ptot_tg) < 1e-10
+print(f"  [PASS] TT l=4 (3,1)+(1,3) obstruction with tau_1=1 & cut-shift gauge g=0.25(1-y)cos(2phi2): <T^+, S^(2)> = {ptot_tg:+.2e} (complete O_2 on H_4 = H_2 + H_6!)")
 
 elapsed = time.time() - t_start
 print("\n" + "=" * 78)

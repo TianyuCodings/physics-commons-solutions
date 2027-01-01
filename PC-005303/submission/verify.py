@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
 """
-Standalone verification script for Physics Commons problem PC-5303:
+Standalone verification script for Physics Commons problem PC-5303 (revised):
 "Heavy-quark inverse-square mass scaling of intrinsic bottom relative to intrinsic charm"
 
 Dependencies: Python 3 standard library + numpy + scipy ONLY (no network, no external files).
-Verifies every analytical identity, numerical table, OPE coefficient, VFNS transfer matrix,
-and HERA beauty DIS upper bound reported in submission/PC-005303/SOLUTION.md.
+Verifies every analytical identity, numerical table, evolution-x-matching decomposition,
+EKO A_HH^(1)/A_gH^(1) consistency, OPE operator-interference sensitivity, hep-ph/0002240
+audit (actual printed Eqs. (48), (68)-(72)), and correlated chi^2 fit to the published
+HERA combined beauty DIS dataset (arXiv:1804.01019) reported in SOLUTION.md.
 """
 
 import math
@@ -16,7 +18,7 @@ from itertools import permutations, product
 import numpy as np
 from scipy import sparse
 from scipy.integrate import quad, solve_ivp
-from scipy.special import digamma, loggamma, zeta
+from scipy.special import digamma, erf, erfinv, loggamma, zeta
 
 # ==============================================================================
 # Fundamental QCD constants
@@ -37,7 +39,7 @@ A5_MZ = AS_MZ / (4.0 * math.pi)
 
 
 # ==============================================================================
-# MODULE 1: Exact N=2 anomalous dimensions, 1/2/3-loop OMEs, K_iQ, and 3-loop RGE
+# MODULE 1: Exact N=2 anomalous dimensions, 1/2/3-loop OMEs, K_iQ (EKO A_HH/A_gH)
 # ==============================================================================
 def beta_coeffs(nf):
     """3-loop QCD beta function in a_s = alpha_s/(4*pi): da_s/dln(mu^2) = -sum beta_k a_s^{k+2}."""
@@ -98,8 +100,6 @@ def ome_n2_polys(nf, is_ms=False):
     Bierenbaum, Bluemlein, Klein (arXiv:0904.3563, MOME.h), expressed in
     a_s = a_s^{(nf+1)}(mu^2) and L = ln(m^2/mu^2) (pole mass if is_ms=False;
     running MS-bar mass m_MS(mu) with nf+1 flavors if is_ms=True).
-
-    Returns dict[name][order k in {1,2,3}] = tuple (c0, c1, c2, c3) of L^0..L^3 coeffs.
     """
     if not is_ms:
         AQg_2 = (
@@ -242,7 +242,6 @@ def ome_n2_polys(nf, is_ms=False):
             TF*CF*CA*(-880/81) + TF*CF**2*(128/81) + TF**2*CF*(256/27 + 128/27*nf),
         )
 
-    # Scheme-independent lower-order and pure-singlet terms
     AqgQ_3 = (
         TF**2*CA*(64280/2187*nf - 704/81*nf*Z3) + TF**2*CF*(-7382/729*nf + 1024/81*nf*Z3),
         TF**2*CA*(5132/243*nf) + TF**2*CF*(-560/81*nf),
@@ -273,9 +272,26 @@ def eval_poly(c, L, deriv=False):
     return c[1] + 2.0*c[2]*L + 3.0*c[3]*L**2
 
 
+def eko_A_hh_n2(L_eko):
+    """Exact N=2 evaluation of EKO's A_hh(n, L_eko) (ekore/.../as1.py), L_eko = ln(mu^2/m^2)."""
+    n = 2.0
+    S1m, S2m = 1.0, 1.0  # S1(1)=1, S2(1)=1
+    ahh_l = (2 + n - 3 * n**2) / (n * (1 + n)) + 4 * S1m
+    ahh = 2 * (2 + 5 * n + n**2 - 6 * n**3 - 2 * n**4 - 2 * n * (-1 - 2 * n + n**3) * S1m) / (n * (1 + n))**2 + 4 * (S1m**2 + S2m)
+    return -CF * (ahh_l * L_eko + ahh)
+
+
+def eko_A_gh_n2(L_eko):
+    """Exact N=2 evaluation of EKO's A_gh(n, L_eko) (ekore/.../as1.py), L_eko = ln(mu^2/m^2)."""
+    n = 2.0
+    agh_l1 = (2 + n + n**2) / (n * (n**2 - 1))
+    agh_l0 = (-4 + 2 * n + n**2 * (15 + n * (3 + n - n**2))) / (n * (n**2 - 1))**2
+    return 2 * CF * (agh_l0 + agh_l1 * L_eko)
+
+
 def verify_module_1():
     print("=" * 78)
-    print("MODULE 1: EXACT N=2 ANOMALOUS DIMENSIONS, 3-LOOP OMES, K_iQ & RGE AUDIT")
+    print("MODULE 1: EXACT N=2 ANOMALOUS DIMENSIONS, 3-LOOP OMES, EKO A_HH/A_gH & RGE")
     print("=" * 78)
 
     # 1a. Exact rational+z3 momentum conservation of MVV anomalous dimensions
@@ -346,12 +362,16 @@ def verify_module_1():
         assert max_mom < 1e-12 and max(max_rge) < 1e-10
         print(f"[PASS] {scheme} OMEs: mom-sum max err={max_mom:.2e}; 3-loop RGE errs O(a^1..3)={[f'{x:.2e}' for x in max_rge]}")
 
-    # 1c. Exact N=2 moments of 1-loop heavy-quark matching K_QQ^(1), K_gQ^(1) and 2-loop RGE logs
+    # 1c. Exact N=2 moments of 1-loop heavy-quark matching (1510.00009 Eqs. (20a)-(20b))
+    #     AND exact identity with EKO's implemented A_HH^(1)(N=2), A_gH^(1)(N=2)
     for L in (0.0, 0.7, -1.2):
         kqq_num, _ = quad(lambda z: 2*CF*(z - 1)*(1 + z**2)/(1 - z)*(-L - 2*math.log(1 - z) - 1), 0, 1)
         kgq_num, _ = quad(lambda z: 2*CF*z*(1 + (1 - z)**2)/z*(-L - 2*math.log(z) - 1), 0, 1)
         kqq_ex = (32.0/9.0)*L - 136.0/27.0
         assert abs(kqq_num - kqq_ex) < 1e-13 and abs(kgq_num + kqq_ex) < 1e-13
+        # Note EKO uses L_eko = ln(mu^2/m^2) = -L
+        assert abs(eko_A_hh_n2(-L) - kqq_ex) < 1e-14
+        assert abs(eko_A_gh_n2(-L) + kqq_ex) < 1e-14
 
     # Verify exact 2-loop RGE of K_{iQ}^{(2)}(N=2, L) in BOTH On-Shell and MS-bar schemes
     for nf_high, kl_c, kQ_c, kg_c in [
@@ -373,7 +393,7 @@ def verify_module_1():
                 lhs = -dK2 + dL1*dK1 - b0*K1
                 rhs = P3(nf_high, 0) @ K1 + P3(nf_high, 1) @ np.array([0.0, 1.0, 0.0])
                 assert np.max(np.abs(lhs - rhs)) < 1e-13
-    print("[PASS] K_QQ^(1)(2,L)=(32/9)L-136/27=-K_gQ^(1) and 2-loop RGE logs K_iQ^(2) (OS & MS-bar) verified to <1e-13.")
+    print("[PASS] 1510.00009 Eqs.(20a-b) = EKO A_HH^(1)(2,L) = (32/9)L-136/27 = -A_gH^(1)(2,L) & 2-loop RGE logs verified (<1e-13).")
 
 
 # ==============================================================================
@@ -509,7 +529,6 @@ def evolve_mat_fixed_nf(a0, mu0, mu1, nf, evo_order=3):
                 M[3, 0] += -ak*ggq; M[3, 1] += -ak*ggq; M[3, 2] += -ak*ggq; M[3, 3] += -ak*ggg
         return M
 
-    # Evolve all 4 basis columns simultaneously (16+1 ODE system -> 4x faster!)
     y0 = np.concatenate([np.eye(4).ravel(), [a0]])
     def rhs(t, y):
         U = y[:16].reshape(4, 4)
@@ -548,13 +567,12 @@ def compute_U_full(mc, mb, muc, mub, mu_ref, evo_order=3, match_order=2,
 
 def verify_module_2():
     print("\n" + "=" * 78)
-    print("MODULE 2: COUPLED N=2 VFNS TRANSFER MATRIX T(mu), STABILITY & COMPENSATION")
+    print("MODULE 2: COUPLED N=2 VFNS TRANSFER MATRIX T(mu), FACTORIZATION & BENCHMARKS")
     print("=" * 78)
 
     mc_os, mb_os = 1.51, 4.92
     mc_ms, mb_ms = 1.27, 4.18
 
-    # Couplings & MS-bar running masses
     a5_mb_os = evolve_as(A5_MZ, MZ, mb_os, 5, 3)
     a4_mb_os = decouple_as_down(a5_mb_os, 0.0, 3, False)
     a4_mc_os = evolve_as(a4_mb_os, mb_os, mc_os, 4, 3)
@@ -573,6 +591,27 @@ def verify_module_2():
     print(f"MS running masses: mc(mb)={mc_at_mb:.4f} GeV, mc(MZ)={mc_at_MZ:.4f} GeV, mb(MZ)={mb_at_MZ:.4f} GeV")
     print(f"Mass ratios^2: MS self={(mc_ms/mb_ms)**2:.5f}, MS common={(mc_at_mb/mb_ms)**2:.5f} (at MZ: {(mc_at_MZ/mb_at_MZ)**2:.5f}), "
           f"NNPDF pole={(mc_os/mb_os)**2:.5f}, Ablinger OS={(1.59/4.78)**2:.5f}, Lyonnet={(1.3/4.5)**2:.5f}")
+
+    # Transparent physical factorization of T_bb(m_b)/T_cc(m_b) ~ 1.31 into
+    # (LO charm evolution m_c->m_b ~ 1.23) x (known 1-loop matching ratio K_bb/K_cc ~ 1.06) x (NNLO/return ~ 1.004)
+    print("\n--- Physical factorization of T_bb(m_b)/T_cc(m_b) ~ 1.31 ---")
+    for lbl, mc, mb, a4c, a4b, a5b, is_ms in [
+        ("Pole (1.51, 4.92)  ", mc_os, mb_os, a4_mc_os, a4_mb_os, a5_mb_os, False),
+        ("MS-bar (1.27, 4.18)", mc_ms, mb_ms, a4_mc_ms, a4_mb_ms, a5_mb_ms, True),
+    ]:
+        lo_ns_evol = (a4c / a4b) ** (32.0 / 75.0)  # gamma_ns^(0)(2) / beta_0^(4) = (32/9)/(25/3) = 32/75
+        E4_nnlo, _ = evolve_mat_fixed_nf(a4c, mc, mb, 4, 3)
+        nnlo_evol = 1.0 / E4_nnlo[1, 1]
+        k1_ratio = (1.0 - (136.0/27.0)*a5b) / (1.0 - (136.0/27.0)*a4c)
+        dMS_c = (1024.0/27.0)*a4c**2 if is_ms else 0.0
+        dMS_b = (1024.0/27.0)*a5b**2 if is_ms else 0.0
+        k_ratio_ms = (1.0 - (136.0/27.0)*a5b + dMS_b) / (1.0 - (136.0/27.0)*a4c + dMS_c)
+        U_mb = compute_U_full(mc, mb, mc, mb, mb, 3, 2, True, is_ms, is_ms)
+        exact_rat = U_mb[2, 2] / U_mb[1, 1]
+        print(f"  {lbl}: LO-NS evol={lo_ns_evol:.4f} (NNLO 1/E4_cc={nnlo_evol:.4f}) x "
+              f"1L match ratio={k1_ratio:.4f} (w/dMS={k_ratio_ms:.4f}) "
+              f"=> LO*1L={lo_ns_evol*k1_ratio:.4f}, NNLO*K={nnlo_evol*k_ratio_ms:.4f}, exact={exact_rat:.4f} "
+              f"(rem={exact_rat/(lo_ns_evol*k1_ratio):.4f})")
 
     # Transfer matrix table across perturbative orders (pole & MS-bar)
     print("\n--- Transfer matrix T(mu) in Pole (1.51, 4.92) & MS-bar (1.27, 4.18) ---")
@@ -631,16 +670,28 @@ def verify_module_2():
             R_p = (Tbc_p + Tbb_p*r0_os) / (Tcc_p + Tcb_p*r0_os)
             print(f"             {lbl}: Tbb'/Tcc'={Tbb_p/Tcc_p:.4f}, Tbc'/Tcc'={Tbc_p/Tcc_p:+.4f} -> R/r0={R_p/r0_os:.3f}")
 
-    # Benchmark vs NNPDF4.0 Nature 2022 Table S1 (Q = 1.65 GeV, mc = 1.51 GeV)
-    print("\n--- Benchmark against NNPDF4.0 Nature 2022 Table S1 (Q=1.65 GeV, mc=1.51 GeV) ---")
-    for incK in (False, True):
-        for mo in (2, 3):
-            M34 = build_M34(a4_mc_os, 0.0, mo, incK, False, False)
-            E4, _ = evolve_mat_fixed_nf(a4_mc_os, mc_os, 1.65, 4, 3)
-            U165 = E4 @ M34
-            ic_pert = U165[1, 0]*0.58 + U165[1, 3]*0.42
-            dc_g = U165[1, 1] - U165[1, 3]
-            print(f"  KQQ={str(incK):5s}, O(a^{mo}): I_c_pert(1.65)={ic_pert*100:.3f}%, dI_c4/dI_c3(g-comp)={dc_g:.4f}")
+    # Consistency check against NNPDF4.0 Nature 2022 Table S1 (2208.08372), verifying EKO's A_HH^(1) inclusion
+    print("\n--- Consistency check vs NNPDF4.0 Nature 2022 Table S1 (Q=1.65 GeV, EKO includes A_HH^(1)) ---")
+    for mc, ic3_pub, s3_pdf, ic4_def, s4_pdf, ic4_pert in [
+        (1.51, 0.62, 0.28, 0.87, 0.23, 0.346),
+        (1.38, 0.47, 0.27, 0.94, 0.22, 0.536),
+        (1.64, 0.77, 0.28, 0.84, 0.24, 0.172),
+    ]:
+        a4_mc = evolve_as(a4_mb_os, mb_os, mc, 4, 3)
+        E4, _ = evolve_mat_fixed_nf(a4_mc, mc, 1.65, 4, 3)
+        U_k1 = E4 @ build_M34(a4_mc, 0.0, 2, True,  False, False)
+        U_no = E4 @ build_M34(a4_mc, 0.0, 2, False, False, False)
+        U_n3 = E4 @ build_M34(a4_mc, 0.0, 3, True,  False, False)
+        ic_p2 = (U_k1[1, 0]*0.58 + U_k1[1, 3]*0.42) * 100
+        ic_p3 = (U_n3[1, 0]*0.58 + U_n3[1, 3]*0.42) * 100
+        slope_k1 = U_k1[1, 1] - U_k1[1, 3]
+        slope_no = U_no[1, 1] - U_no[1, 3]
+        emp_slope = (ic4_def - ic4_pert) / ic3_pub
+        pdf_jac = s4_pdf / s3_pdf
+        assert abs(pdf_jac - slope_k1) < 0.02 and abs(pdf_jac - slope_no) > 0.12
+        print(f"  mc={mc:.2f}: NNPDF (I4def-I4pert)/I3={emp_slope:.3f}, sig4/sig3={pdf_jac:.3f} | "
+              f"our dI4/dI3: WITH A_HH={slope_k1:.4f} (no A_HH={slope_no:.4f}) | "
+              f"pert NNLO/N3LO={ic_p2:.3f}%/{ic_p3:.3f}% (pub={ic4_pert:.3f}%)")
 
     # Numerical x-shape independence verification (3 completely different x-shapes evolved via Mellin space)
     b0_5 = 23.0 / 3.0
@@ -665,7 +716,6 @@ def verify_module_2():
     ex_mom = math.exp(-gns0(2.0) * teff)
     moms = []
     for nm, mfn in [("Sea", lambda N: m_beta(-0.2, 7.0, N)), ("BHPS", m_bhps), ("Hard", lambda N: m_beta(3.0, 2.0, N))]:
-        # Integrate x b(x, MZ) dx using Gauss-Legendre in log(x) + linear(x)
         xs_lo = np.geomspace(1e-5, 0.05, 80)
         xs_hi = np.linspace(0.05, 0.9999, 120)
         xs = np.concatenate([xs_lo[:-1], xs_hi])
@@ -678,11 +728,11 @@ def verify_module_2():
 
 
 # ==============================================================================
-# MODULE 3: First-Principles Audit & Completion of O(1/m_Q^2) Heavy-Quark OPE
+# MODULE 3: First-Principles Audit of O(1/m_Q^2) Heavy-Quark OPE & Interference
 # ==============================================================================
 def verify_module_3():
     print("\n" + "=" * 78)
-    print("MODULE 3: FIRST-PRINCIPLES AUDIT OF O(1/m_Q^2) HEAVY-QUARK DECOUPLING OPE")
+    print("MODULE 3: FIRST-PRINCIPLES AUDIT OF O(1/m_Q^2) OPE (hep-ph/0002240) & INTERFERENCE")
     print("=" * 78)
     t0 = time.time()
 
@@ -819,10 +869,10 @@ def verify_module_3():
             cur = nxt
             if p <= 4:
                 tr4 = sum(np.trace(Lop @ cur[4 - dL]) for dL, Lop in ((2, L2_top), (1, L1_u), (0, L0_u)) if (4 - dL) in cur)
-                d4_uv_log += (1.0 / (16*math.pi**2)) * (math.factorial(p) / math.factorial(p)) * tr4 / len(U)
+                d4_uv_log += (1.0 / (16*math.pi**2)) * tr4 / len(U)
             if p >= 2:
                 tr6 = sum(np.trace(Lop @ cur[6 - dL]) for dL, Lop in ((2, L2_top), (1, L1_u), (0, L0_u)) if (6 - dL) in cur)
-                d6_fin += (1.0 / (16*math.pi**2)) * (math.factorial(p - 1) / math.factorial(p)) * tr6 / len(U)
+                d6_fin += (1.0 / (16*math.pi**2)) * (1.0 / p) * tr6 / len(U)
 
     def covD_poly(mu, X_poly):
         if not np.any(X_poly):
@@ -859,7 +909,7 @@ def verify_module_3():
     e_JJ = np.einsum('u,v,vij,uji->', n, n, J_poly[:, 0], J_poly[:, 0])
     e_DFDF = np.einsum('u,v,vabij,uabji->', n, n, DF_all[:, :, :, 0], DF_all[:, :, :, 0])
 
-    # Sign-locked Minkowski EMT (-i * FPG Eq. 1030-1066)
+    # Sign-locked Minkowski EMT: (-i) * hep-ph/0002240 Eq. (48) (n^2 = 0 projection)
     emt_expected = (-1j / (2880*math.pi**2)) * (
         -8.0*e_F3 + 88j*e_DJF - 52j*e_DnJF + 22j*e_d2FnFn
         - 3j*e_dndnFF - 52j*e_DF_negJ + 40j*e_JJ + 4j*e_DFDF
@@ -870,7 +920,7 @@ def verify_module_3():
     assert rel_uv < 1e-13 and rel_d6 < 1e-13
     print(f"[PASS] 4D polynomial-jet + 600-cell 1-loop OPE ({time.time()-t0:.2f}s):")
     print(f"       d=4 UV-log vs exact QCD (+2/3 a_s ln(mu^2/m^2) M_2^G): rel diff = {rel_uv:.3e}")
-    print(f"       d=6 O(1/m_Q^2) vs (-i)*FPG Eq.(1030-1066)            : rel diff = {rel_d6:.3e}")
+    print(f"       d=6 O(1/m_Q^2) vs (-i)*FPG Eq.(48)                   : rel diff = {rel_d6:.3e}")
 
     # 3c. Periodic 4D SU(3) torus (N=8) exact verification of Bianchi+IBP reduction to 3 operators
     t1 = time.time()
@@ -928,7 +978,7 @@ def verify_module_3():
     print(f"       Bianchi+IBP identity rel diff : {rel_bianchi:.3e}")
     print(f"       8-term -> 3-operator rel diff : {rel_red3:.3e}")
 
-    # 3d. Verify SU(3) color-trace forms, reality, and FPG factor-of-2 correction
+    # 3d. Verify SU(3) color-trace forms, reality, and FPG Eqs. (68)-(72) factor-of-2 audit
     f_abc = np.zeros((8, 8, 8))
     for a in range(8):
         for b in range(8):
@@ -949,16 +999,20 @@ def verify_module_3():
     o2_c  = (-1/(120*math.pi**2)) * np.einsum('an,am,m,n->', j_a, j_a, nM, nM)
     o3_tr = (-1/(30*math.pi**2)) * np.einsum('bc,nbij,cmji,m,n->', eta, DJm, Fm, nM, nM)
     o3_c  = (+1/(60*math.pi**2)) * np.einsum('bc,anb,acm,m,n->', eta, Dj_a, G_a, nM, nM)
+    # Also verify gluon EMT color trace: tr_c(G^a_nu G_{a,mu}) n^mu n^nu = -0.5 * T^G_{++}
+    tr_GG = np.einsum('ac,anij,cmji,m,n->', eta, Fm, Fm, nM, nM)
+    TG_pp = -np.einsum('ac,pma,pnc,m,n->', eta, G_a, G_a, nM, nM)
+    assert abs(tr_GG + 0.5*TG_pp) < 1e-14
     assert abs(o1_tr - o1_c) < 1e-14 and abs(o2_tr - o2_c) < 1e-14 and abs(o3_tr - o3_c) < 1e-14
     assert abs(o1_tr.imag) < 1e-14 and abs(o2_tr.imag) < 1e-14 and abs(o3_tr.imag) < 1e-14
-    # Color-singlet 3-quark baryon diquark correlation: (sum_{i=1}^3 T_i^a)^2 = 0 => 3*C_F + 6*(T_1.T_2) = 0 => T_1.T_2 = -C_F/2 = -2/3
     T1_dot_T2 = -CF / 2.0
     assert abs(T1_dot_T2 + 2.0/3.0) < 1e-15
-    print(f"[PASS] All 3 Minkowski OPE operators purely real & trace-reduced to <1e-14; "
-          f"color-singlet diquark T_i.T_j = {T1_dot_T2:.4f} -> (-1/15)*(-2/3) = +{2/45:.5f} > 0.")
+    print(f"[PASS] All 3 Minkowski OPE operators purely real & trace-reduced (<1e-14); "
+          f"tr_c(G^a_+ G_a+) = -0.5*T^G_++ confirmed (fixing FPG Eqs.(69),(72) factor of 2); "
+          f"color-singlet diquark T_i.T_j = {T1_dot_T2:.4f}.")
 
-    # 3e. Combined OPE + VFNS theoretical prediction table across twist-4 dominance regimes
-    print("\n--- Combined OPE + VFNS predictions for R(mu) = I_b^int(mu)/I_c^int(mu) (Single-Proton Split) ---")
+    # 3e. Explicit multi-operator interference test (qualifying the single-operator-dominance range!)
+    print("\n--- Three-operator interference test: r0/(mc^2/mb^2) = (1 + xi_1*r_as + xi_2*r_as^2)/(1 + xi_1 + xi_2) ---")
     for scheme_lbl, mc, mb, is_ms, k2l in [
         ("MS-bar (1.27, 4.18)", 1.27, 4.18, True,  True),
         ("Pole   (1.51, 4.92)", 1.51, 4.92, False, False),
@@ -967,40 +1021,160 @@ def verify_module_3():
         a5_mb = evolve_as(A5_MZ, MZ, mb, 5, 3)
         a4_mc = evolve_as(decouple_as_down(a5_mb, 0.0, 3, is_ms), mb, mc, 4, 3)
         ras = a5_mb / a4_mc
-        print(f"  {scheme_lbl}: (mc/mb)^2 = {r_m2:.5f}, as(mb)/as(mc) = {ras:.4f}, sq = {ras**2:.4f}")
+        print(f"  {scheme_lbl}: (mc/mb)^2 = {r_m2:.5f}, r_as = as(mb)/as(mc) = {ras:.4f}, r_as^2 = {ras**2:.4f}")
+        print(f"    Same-sign / single-operator-dominance hull: r0/(mc^2/mb^2) in [{ras**2:.4f}, 1.0000]")
+        # Explicit interference counterexamples (xi_2 = 0, relative charm-threshold weight xi_1 = x_raw * as(mc)):
+        as_mc = 4.0 * math.pi * a4_mc
+        for x_int in (-0.5, -1.2):
+            fac = (1.0 + x_int * ras) / (1.0 + x_int)
+            print(f"    Interference counterexample (xi_1={x_int:+.1f}, x_raw=xi_1/as(mc)={x_int/as_mc:+.2f}, xi_2=0): "
+                  f"r0/(mc^2/mb^2) = {fac:+.4f} (r0 = {fac*r_m2:+.5f})")
+        assert (1.0 - 0.5*ras)/(1.0 - 0.5) > 1.38
+        assert (1.0 - 1.2*ras)/(1.0 - 1.2) < -1.30
+        print(f"    Sign-flip window (xi_2=0): r0 < 0 for xi_1 in ({-1.0/ras:.4f}, -1.0000)")
+        print("    Single-operator-dominance benchmarks (NO destructive interference; Single-Proton Split):")
         for op_lbl, mult in [("O_G3  (as^0)", 1.0), ("O_qGq (as^1)", ras), ("O_4q  (as^2)", ras**2)]:
             r0 = r_m2 * mult
             out = []
             for mu in (mb, 10.0, MZ, 1000.0):
-                U = compute_U_full(mc, mb, mc, mb, mu, 3, 2, True, k2l, is_ms)
-                R = (U[2, 1] + U[2, 2]*r0) / (U[1, 1] + U[1, 2]*r0)
+                U_ev = compute_U_full(mc, mb, mc, mb, mu, 3, 2, True, k2l, is_ms)
+                R = (U_ev[2, 1] + U_ev[2, 2]*r0) / (U_ev[1, 1] + U_ev[1, 2]*r0)
                 out.append(f"mu={mu:.2f}:{R:.4f}({R/r_m2:.2f}x)")
-            print(f"    {op_lbl} [r0={r0:.4f}]: " + " | ".join(out))
+            print(f"      {op_lbl} [r0={r0:.4f}]: " + " | ".join(out))
 
 
 # ==============================================================================
-# MODULE 4: Published HERA Combined Beauty DIS (1804.01019) x-Shape Blind Spot
+# MODULE 4: Correlated chi^2 Fit & x-Shape Blind Spot on HERA Beauty (1804.01019)
 # ==============================================================================
 def verify_module_4():
     print("\n" + "=" * 78)
-    print("MODULE 4: HERA COMBINED BEAUTY DIS (arXiv:1804.01019) x-SHAPE BOUND ANALYSIS")
+    print("MODULE 4: HERA COMBINED BEAUTY DIS (arXiv:1804.01019) CORRELATED CHI^2 FIT")
     print("=" * 78)
 
-    # All 6 high-Q^2 (Q^2 >= 200 GeV^2 >> 4 m_b^2) H1+ZEUS combined beauty points (sqrt(s)=318 GeV)
-    hera_highQ2 = [
-        (200.0,  0.00500, 0.0274,  8.7),
-        (200.0,  0.01300, 0.0123, 22.2),
-        (350.0,  0.02500, 0.0138, 48.2),
-        (650.0,  0.01300, 0.0164, 17.1),
-        (650.0,  0.03200, 0.0103, 18.8),
-        (2000.0, 0.05000, 0.0052, 58.6),
+    # Official H1+ZEUS combined beauty reduced cross sections (arXiv:1804.01019, Table 3 & xFitter/NNPDF
+    # 167-source correlated systematic table; columns: Q2, x, sig_red, stat_pct, uncor_pct,
+    # th_FF3A, th_FF3A_err, th_ABMP_NLO, th_ABMP_NNLO, th_RT_NLO, th_RT_NNLO from Figs. 9 & 11).
+    HERA_BEAUTY_27 = np.array([
+        [   2.5, 0.00013, 0.00184, 28.411, 22.416, 0.00119, 0.00006, 0.00112, 0.00110, 0.00160, 0.00089],
+        [   5.0, 0.00018, 0.00476, 10.473,  7.115, 0.00272, 0.00012, 0.00257, 0.00250, 0.00311, 0.00241],
+        [   7.0, 0.00013, 0.00593,  8.821, 11.206, 0.00493, 0.00020, 0.00465, 0.00450, 0.00534, 0.00475],
+        [   7.0, 0.00030, 0.00398,  8.522, 10.275, 0.00341, 0.00016, 0.00321, 0.00313, 0.00368, 0.00316],
+        [  12.0, 0.00032, 0.00715,  4.884,  5.844, 0.00676, 0.00029, 0.00637, 0.00620, 0.00688, 0.00671],
+        [  12.0, 0.00080, 0.00409,  4.640,  6.885, 0.00432, 0.00023, 0.00407, 0.00400, 0.00440, 0.00436],
+        [  12.0, 0.00150, 0.00145, 32.239, 26.919, 0.00297, 0.00020, 0.00280, 0.00276, 0.00305, 0.00313],
+        [  18.0, 0.00080, 0.00817,  4.789,  5.036, 0.00734, 0.00035, 0.00692, 0.00677, 0.00729, 0.00758],
+        [  32.0, 0.00060, 0.02074,  8.944,  7.759, 0.01629, 0.00061, 0.01544, 0.01478, 0.01519, 0.01593],
+        [  32.0, 0.00080, 0.01516,  5.770,  6.067, 0.01440, 0.00058, 0.01364, 0.01314, 0.01336, 0.01408],
+        [  32.0, 0.00140, 0.01135,  3.905,  5.291, 0.01099, 0.00052, 0.01036, 0.01014, 0.01019, 0.01080],
+        [  32.0, 0.00240, 0.00824,  8.983,  9.455, 0.00814, 0.00047, 0.00771, 0.00757, 0.00751, 0.00812],
+        [  32.0, 0.00320, 0.00464, 32.157, 41.946, 0.00681, 0.00043, 0.00645, 0.00634, 0.00624, 0.00686],
+        [  32.0, 0.00550, 0.00579, 39.802, 20.437, 0.00458, 0.00037, 0.00436, 0.00432, 0.00416, 0.00478],
+        [  60.0, 0.00140, 0.02599,  4.758,  6.931, 0.02091, 0.00083, 0.01970, 0.01918, 0.02015, 0.01991],
+        [  60.0, 0.00200, 0.01673,  7.469,  6.511, 0.01756, 0.00079, 0.01655, 0.01628, 0.01681, 0.01673],
+        [  60.0, 0.00320, 0.00975, 10.733,  7.688, 0.01360, 0.00072, 0.01281, 0.01268, 0.01288, 0.01295],
+        [  60.0, 0.00500, 0.01287,  5.356,  4.250, 0.01027, 0.00064, 0.00973, 0.00968, 0.00958, 0.00988],
+        [ 120.0, 0.00200, 0.02876,  6.259,  5.445, 0.03004, 0.00113, 0.02846, 0.02891, 0.02981, 0.02831],
+        [ 120.0, 0.00550, 0.01268, 21.191, 14.923, 0.01769, 0.00098, 0.01676, 0.01720, 0.01711, 0.01676],
+        [ 120.0, 0.01000, 0.01485, 20.521, 20.590, 0.01162, 0.00084, 0.01107, 0.01141, 0.01095, 0.01112],
+        [ 200.0, 0.00500, 0.02737,  3.797,  3.661, 0.02601, 0.00124, 0.02464, 0.02516, 0.02555, 0.02451],
+        [ 200.0, 0.01300, 0.01231,  9.454,  4.819, 0.01349, 0.00098, 0.01292, 0.01333, 0.01285, 0.01299],
+        [ 350.0, 0.02500, 0.01381, 20.407, 26.179, 0.00998, 0.00090, 0.00986, 0.01011, 0.00956, 0.01006],
+        [ 650.0, 0.01300, 0.01641,  8.059,  7.509, 0.02212, 0.00133, 0.02129, 0.02185, 0.02185, 0.02162],
+        [ 650.0, 0.03200, 0.01027,  8.094,  8.708, 0.00981, 0.00093, 0.00983, 0.01003, 0.00954, 0.01018],
+        [2000.0, 0.05000, 0.00522, 30.610, 15.178, 0.00749, 0.00081, 0.00781, 0.00777, 0.00728, 0.00811],
+    ])
+    # Upper triangle (i <= j) of 27x27 relative correlated systematic covariance S_rel = sum_{k=1}^{167} s_ik s_jk [in %^2]
+    HERA_SREL_UPPER = [
+        129.77, 80.39, 72.56, 64.85, 42.74, 51.46, 15.16, 30.03, 39.98, 39.37, 34.16, 38.77,
+        -0.97, 14.25, 29.20, 38.29, 25.50, 35.43, 19.35, 28.98, 19.38, 13.59, 22.93, -20.72,
+        16.49, 15.56, 13.62, 390.74, 52.91, 51.31, 51.58, 56.17, 10.71, 57.12, 27.67, 33.81,
+        49.47, 30.19, -0.13, 17.10, 23.21, 32.80, 24.91, 62.88, 17.57, 19.74, 19.63, 13.16,
+        47.60, -4.46, 3.64, 43.44, 9.36, 162.45, 70.88, 47.14, 49.36, 7.11, 32.52, 29.08,
+        45.55, 37.08, 36.35, -4.30, 14.23, 33.74, 40.38, 28.38, 27.87, 24.11, 13.71, 17.24,
+        21.01, 20.09, -1.91, 9.87, 15.39, 14.18, 230.55, 57.20, 58.34, 8.20, 38.59, 30.75,
+        58.35, 43.20, 49.09, -5.23, 18.85, 41.07, 46.59, 45.88, 31.38, 27.11, 12.19, 19.66,
+        25.24, 24.31, 15.19, 25.84, 21.95, 19.61, 110.39, 47.41, 6.00, 69.69, 20.67, 38.81,
+        35.92, 29.66, -2.27, 11.99, 44.74, 32.87, 31.51, 17.78, 20.74, 8.92, 14.04, 24.19,
+        14.34, 3.14, 19.37, 7.63, 10.14, 123.79, 6.46, 42.76, 22.68, 38.09, 55.16, 41.01,
+        -0.75, 20.87, 38.96, 32.21, 24.02, 53.36, 21.68, 12.69, 18.85, 23.19, 45.65, 6.74,
+        27.06, 26.46, 28.27, 12.62, 4.29, 7.15, 6.54, 6.52, 7.06, 8.38, 9.07, 4.11,
+        8.73, 6.77, 6.64, 5.12, 11.59, 7.33, 2.05, 6.65, -0.28, 2.63, 3.97, 3.98,
+        163.15, 14.67, 28.02, 32.91, 23.34, -0.94, 15.99, 55.28, 23.79, 21.96, 18.70, 14.84,
+        7.29, 11.36, 32.72, 12.48, 9.69, 22.92, 3.60, 13.57, 79.56, 20.95, 17.06, 16.92,
+        2.42, 10.75, 14.59, 19.24, 17.36, 15.33, 11.86, 11.74, 11.45, 9.39, 11.52, 11.81,
+        8.86, 9.47, 7.38, 100.32, 30.91, 29.59, -1.35, 22.79, 27.92, 35.36, 37.14, 23.85,
+        21.66, 12.95, 35.88, 18.19, 19.50, 22.28, 13.77, 17.45, 13.63, 81.66, 30.54, 0.78,
+        28.15, 30.87, 28.69, 22.53, 54.45, 19.46, 10.34, 23.26, 20.15, 44.13, 11.16, 18.34,
+        33.43, 29.03, 166.65, 1.51, 119.02, 27.16, 25.03, 16.56, 24.02, 19.66, 9.12, 44.25,
+        18.51, 20.95, 0.63, 29.29, 22.40, 17.00, 8.95, 8.32, -1.25, 1.06, 0.72, 2.71,
+        1.93, 7.73, 5.29, 0.43, 3.62, 6.27, 1.34, 2.45, 1.83, 3294.56, 15.72, 12.59,
+        8.78, 23.74, 22.12, 56.94, 674.86, 12.84, 18.65, 10.30, 16.03, 47.05, 13.61, 77.81,
+        28.38, 21.50, 23.30, 19.15, 7.48, 12.33, 26.60, 22.40, 6.26, 27.27, 13.08, 27.80,
+        109.90, 34.82, 22.97, 22.44, 11.89, 14.48, 18.70, 20.11, 30.97, 9.07, 17.89, 13.57,
+        207.54, 24.18, 18.46, 8.40, 11.91, 15.38, 14.45, 48.98, 10.54, 13.22, 10.59, 216.87,
+        15.38, 12.78, 26.98, 22.27, 116.67, 15.91, 23.21, 77.95, 61.47, 80.70, 11.51, 18.58,
+        14.08, 13.12, 15.37, 9.28, 13.74, 8.73, 119.45, 38.86, 5.14, 11.71, 2.59, 6.14,
+        14.48, 7.60, 558.66, 9.92, 30.51, 12.82, 10.19, 38.67, 11.09, 47.22, 21.63, 23.59,
+        17.81, 18.58, 26.43, 379.45, 22.76, 27.11, 101.04, 64.55, 1225.13, 7.61, 36.04, 16.37,
+        172.61, 23.85, 36.12, 213.80, 47.27, 2267.98,
     ]
+    S_rel = np.zeros((27, 27))
+    pos = 0
+    for i in range(27):
+        for j in range(i, 27):
+            S_rel[i, j] = S_rel[j, i] = HERA_SREL_UPPER[pos]
+            pos += 1
+    assert pos == 27 * 28 // 2
+
+    Q2 = HERA_BEAUTY_27[:, 0]
+    x_arr = HERA_BEAUTY_27[:, 1]
+    sig = HERA_BEAUTY_27[:, 2]
+    stat_pct = HERA_BEAUTY_27[:, 3]
+    uncor_pct = HERA_BEAUTY_27[:, 4]
+    th_ff3a = HERA_BEAUTY_27[:, 5]
+    th_ff3a_err = HERA_BEAUTY_27[:, 6]
+    th_abm_nlo = HERA_BEAUTY_27[:, 7]
+    th_abm_nnlo = HERA_BEAUTY_27[:, 8]
+    th_rt_nlo = HERA_BEAUTY_27[:, 9]
+    th_rt_nnlo = HERA_BEAUTY_27[:, 10]
+    tot_pct = np.sqrt(stat_pct**2 + uncor_pct**2 + np.diag(S_rel))
+
+    def cov_hera_t0(th_vec, sl=slice(None)):
+        """HERA / NNPDF t0 theory-scaled correlated experimental covariance (prevents D'Agostini bias)."""
+        st = (stat_pct[sl] / 100.0)**2 * sig[sl] * th_vec[sl]
+        un = (uncor_pct[sl] / 100.0)**2 * th_vec[sl]**2
+        return np.diag(st + un) + (S_rel[sl, sl] / 1e4) * np.outer(th_vec[sl], th_vec[sl])
+
+    def cov_data_scaled(sl=slice(None)):
+        """Data-scaled correlated experimental covariance."""
+        C_rel = np.diag(stat_pct[sl]**2 + uncor_pct[sl]**2) + S_rel[sl, sl]
+        return (C_rel / 1e4) * np.outer(sig[sl], sig[sl])
+
+    # 4a. Validate embedded 27-point dataset & correlated covariance against 1804.01019 Table 4
+    print("--- Validation vs arXiv:1804.01019 Table 4 (all 27 combined beauty points) ---")
+    for name, th, pub in [
+        ("HERAPDF2.0 NLO FF3A  ", th_ff3a, 33),
+        ("ABMP16 NLO (FFNS)    ", th_abm_nlo, 37),
+        ("ABMP16 NNLO (FFNS)   ", th_abm_nnlo, 41),
+        ("HERAPDF2.0 NLO RTOPT ", th_rt_nlo, 33),
+        ("HERAPDF2.0 NNLO RTOPT", th_rt_nnlo, 45),
+    ]:
+        r = sig - th
+        c_t0 = float(r @ np.linalg.solve(cov_hera_t0(th), r))
+        c_dt = float(r @ np.linalg.solve(cov_data_scaled(), r))
+        assert abs(c_t0 - pub) < 3.5
+        print(f"  {name}: chi2(t0) = {c_t0:5.2f}, chi2(data-cov) = {c_dt:5.2f}  [Paper Table 4 = {pub}]")
+    print("[PASS] Embedded 27-point beauty covariance and 5 baselines reproduce 1804.01019 Table 4.")
+
+    # 4b. Mellin-space DGLAP evolution for 5 unit-momentum IB x-shapes
     s_hera = 318.0**2
     mb = 4.92
     eb2 = 1.0 / 9.0
     b0_5 = 23.0 / 3.0
 
     def t_eff(Q):
+        if Q <= mb:
+            return 0.0
         a_mb = A5_MZ / (1.0 + b0_5*A5_MZ*2.0*math.log(mb / MZ))
         a_Q  = A5_MZ / (1.0 + b0_5*A5_MZ*2.0*math.log(Q / MZ))
         return (1.0 / b0_5) * math.log(a_mb / a_Q)
@@ -1016,12 +1190,14 @@ def verify_module_4():
         raw = lambda s: 1/(s+2) + 9/(s+3) - 9/(s+4) - 1/(s+5) - 6/(s+3)**2 - 6/(s+4)**2
         return raw(N) / raw(2.0)
 
-    def inv_mellin(mfn, x, teff, c=1.8):
+    def inv_mellin(mfn, xv, teff, c=1.8):
+        if xv >= 1.0:
+            return 0.0
         phi = 0.72 * math.pi
         def ig(u):
             N = c + u * complex(math.cos(phi), math.sin(phi))
             dN = complex(math.cos(phi), math.sin(phi))
-            return (mfn(N) * np.exp(-gns0(N)*teff) * (x**(1.0 - N)) * dN).imag / math.pi
+            return (mfn(N) * np.exp(-gns0(N)*teff) * (xv**(1.0 - N)) * dN).imag / math.pi
         val, _ = quad(ig, 0, 80.0, limit=200, epsabs=1e-10, epsrel=1e-8)
         return val
 
@@ -1031,7 +1207,11 @@ def verify_module_4():
     for xt in (0.01, 0.05, 0.2, 0.5):
         assert abs(inv_mellin(m_bhps, xt, 0.0) - xt*raw_bhps(xt)/norm_bhps) < 1e-8
 
-    # Convert I_b^(5)(m_b) -> I_b^(4) via K_bb(m_b) = 0.91427 (Pole NNLO+KQQ^1)
+    def bayes95_nonneg(mu, sg):
+        """95% CL upper bound for truncated Gaussian (flat prior on I_b >= 0)."""
+        cdf0 = 0.5 * (1.0 + erf((0.0 - mu) / (math.sqrt(2.0) * sg)))
+        return mu + math.sqrt(2.0) * sg * erfinv(2.0 * (0.95 + 0.05 * cdf0) - 1.0)
+
     K_bb_mb = 1.0 - (136.0 / 27.0) * evolve_as(A5_MZ, MZ, mb, 5, 3)
     Ic3_nnpdf = 0.0062  # NNPDF4.0 Nature 2022 central value (2208.08372 Table S1)
 
@@ -1042,27 +1222,67 @@ def verify_module_4():
         ("BHPS 5-quark valence   (<x>=0.29)", m_bhps),
         ("Hard-val x^3(1-x)^2    (<x>=0.57)", lambda N: m_beta(3.0, 2.0, N)),
     ]
-    print(f"Threshold factor K_bb(m_b=4.92) = {K_bb_mb:.5f}; NNPDF4.0 reference I_c^(3) = {Ic3_nnpdf*100:.2f}%")
-    for name, mfn in shapes:
-        print(f"  {name}:")
-        for lbl, use_chi in (("5FNS    ", False), ("ACOT-chi", True)):
-            s2, u1_e, u1_t = 0.0, float('inf'), float('inf')
-            for Q2, x, sig, dpct in hera_highQ2:
-                err = sig * dpct / 100.0
-                te = t_eff(math.sqrt(Q2))
+
+    # 4c. Fixed-baseline correlated chi^2 fit on the 6 high-Q^2 points (Q^2 >= 200 GeV^2 >> 4 m_b^2)
+    sl = slice(21, 27)
+    C_th_6 = np.outer(th_ff3a_err[sl], th_ff3a_err[sl])
+    print(f"\n--- Fixed-baseline correlated chi^2 fit on 6 high-Q^2 points (Q^2 >= 200 GeV^2) ---")
+    print(f"    K_bb(m_b=4.92) = {K_bb_mb:.5f}; NNPDF4.0 reference I_c^(3) = {Ic3_nnpdf*100:.2f}%")
+    print(f"    Primary covariance: HERA t0 correlated exp + correlated FF3A theory band (6-pt chi2_0 = "
+          f"{float((sig[sl]-th_ff3a[sl]) @ np.linalg.solve(cov_hera_t0(th_ff3a, sl)+C_th_6, sig[sl]-th_ff3a[sl])):.2f})")
+
+    for mode, use_chi in [("ACOT-chi", True), ("5FNS    ", False)]:
+        print(f"\n  [{mode}] Primary baseline = HERAPDF2.0 NLO FF3A (t0 cov + theory band):")
+        C_prim = cov_hera_t0(th_ff3a, sl) + C_th_6
+        r_prim = sig[sl] - th_ff3a[sl]
+        for sname, mfn in shapes:
+            svec = np.zeros(6)
+            for k, i in enumerate(range(21, 27)):
+                te = t_eff(math.sqrt(Q2[i]))
                 if use_chi:
-                    chi = x * (1.0 + 4.0*mb**2 / Q2)
-                    lam = mb**2 / Q2; sq = math.sqrt(1.0 + 4.0*lam)
-                    y = Q2 / (x * s_hera); Yp = 1.0 + (1.0 - y)**2
-                    pred = eb2 * (sq - (y**2/Yp)*(4.0*lam/sq)) * (x / chi) * inv_mellin(mfn, chi, te)
+                    chi = x_arr[i] * (1.0 + 4.0*mb**2 / Q2[i])
+                    lam = mb**2 / Q2[i]; sq = math.sqrt(1.0 + 4.0*lam)
+                    y = Q2[i] / (x_arr[i] * s_hera); Yp = 1.0 + (1.0 - y)**2
+                    svec[k] = eb2 * (sq - (y**2/Yp)*(4.0*lam/sq)) * (x_arr[i] / chi) * inv_mellin(mfn, chi, te)
                 else:
-                    pred = eb2 * inv_mellin(mfn, x, te)
-                s2 += (pred / err)**2
-                u1_e = min(u1_e, 1.96*err / pred)
-                u1_t = min(u1_t, (sig + 1.96*err) / pred)
-            u_chi2 = math.sqrt(3.841 / s2)
-            print(f"    [{lbl}] I_b^(5)(mb): 1pt-tot<={u1_t*100:6.2f}%, 1pt-exc<={u1_e*100:6.2f}%, chi2<={u_chi2*100:6.2f}% "
-                  f"| I_b^(4)/I_c^(3) (chi2, Ic=0.62%) <= {(u_chi2/K_bb_mb)/Ic3_nnpdf:6.2f}")
+                    svec[k] = eb2 * inv_mellin(mfn, x_arr[i], te)
+            A = float(svec @ np.linalg.solve(C_prim, svec))
+            B = float(svec @ np.linalg.solve(C_prim, r_prim))
+            I_hat = B / A; sg = 1.0 / math.sqrt(A); I0 = max(0.0, I_hat)
+            prof95 = I_hat + math.sqrt((I0 - I_hat)**2 + 2.70554 / A)
+            bay95  = bayes95_nonneg(I_hat, sg)
+            # Rough zero-residual uncorrelated sensitivity estimate (for explicit comparison)
+            err_tot = sig[sl] * tot_pct[sl] / 100.0
+            rough_sens = math.sqrt(3.84146 / float(np.sum((svec / err_tot)**2)))
+            print(f"    {sname}: I_hat={I_hat*100:+6.2f}+/-{sg*100:5.2f}% | "
+                  f"Prof95(I>=0)<={prof95*100:5.2f}%, Bayes95<={bay95*100:5.2f}% "
+                  f"[I_b4/I_c3 <= {(prof95/K_bb_mb)/Ic3_nnpdf:5.2f} / {(bay95/K_bb_mb)/Ic3_nnpdf:5.2f}] | "
+                  f"rough sens={rough_sens*100:5.2f}%")
+
+    # Cross-check baseline & covariance sensitivity (ACOT-chi, 6 high-Q^2 points)
+    print("\n--- Baseline & covariance cross-check (ACOT-chi, 6 high-Q^2 points) ---")
+    for bl_lbl, th, use_t0 in [
+        ("HERAPDF2.0 NLO FF3A  (data-cov + th)", th_ff3a, False),
+        ("ABMP16 NNLO FFNS     (t0-cov   + th)", th_abm_nnlo, True),
+        ("HERAPDF2.0 NNLO RTOPT(t0-cov   + th)", th_rt_nnlo, True),
+    ]:
+        C = (cov_hera_t0(th, sl) if use_t0 else cov_data_scaled(sl)) + C_th_6
+        r = sig[sl] - th[sl]
+        vals = []
+        for tag, mfn in [("Sea", lambda N: m_beta(-0.2, 7.0, N)), ("BHPS", m_bhps), ("Hard", lambda N: m_beta(3.0, 2.0, N))]:
+            svec = np.zeros(6)
+            for k, i in enumerate(range(21, 27)):
+                te = t_eff(math.sqrt(Q2[i]))
+                chi = x_arr[i] * (1.0 + 4.0*mb**2 / Q2[i])
+                lam = mb**2 / Q2[i]; sq = math.sqrt(1.0 + 4.0*lam)
+                y = Q2[i] / (x_arr[i] * s_hera); Yp = 1.0 + (1.0 - y)**2
+                svec[k] = eb2 * (sq - (y**2/Yp)*(4.0*lam/sq)) * (x_arr[i] / chi) * inv_mellin(mfn, chi, te)
+            A = float(svec @ np.linalg.solve(C, svec)); B = float(svec @ np.linalg.solve(C, r))
+            I_hat = B / A; sg = 1.0 / math.sqrt(A); I0 = max(0.0, I_hat)
+            prof95 = I_hat + math.sqrt((I0 - I_hat)**2 + 2.70554 / A)
+            bay95  = bayes95_nonneg(I_hat, sg)
+            vals.append(f"{tag}: {I_hat*100:+.2f}+/-{sg*100:.2f}% (P95<={prof95*100:.2f}%, B95<={bay95*100:.2f}%)")
+        print(f"  {bl_lbl}: " + " | ".join(vals))
 
     # Print BHPS DGLAP enhancement factors at x=0.032 (Q^2=650) and x=0.050 (Q^2=2000)
     b32_0, b32_Q = inv_mellin(m_bhps, 0.032, 0.0), inv_mellin(m_bhps, 0.032, t_eff(math.sqrt(650.0)))

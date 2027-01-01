@@ -1,29 +1,84 @@
-=== CHECK 1: Exact Conservation Laws & Analytical Identities (fp64) ===
+=== CHECK 1: Exact Conservation Laws & Theorem 1 Identities (fp64) ===
   max|div u|            = 2.776e-17
   inviscid 3D dE/dt     = 0.000e+00
   inviscid 2D2C dE,dZ   = -3.990e-17, -2.220e-16
   2D1C decoupling err   = 6.206e-17
   2D<->3D recip err     = 3.816e-17
+  k_h^2 T23 vort id err = 1.388e-17
   Parseval energy err   = 2.220e-16
-  [PASS] All exact Navier-Stokes identities verified to machine precision.
+  bit-for-bit repro err = 0.000e+00
+  [PASS] All exact Navier-Stokes & Theorem 1 identities verified to machine precision.
 
-=== CHECK 2: Live 3D Incompressible Navier-Stokes DNS Verification (p=1) ===
-  ReH1.6_kH16   | kH=16.0 ReH=1.48 Pi/eH2=0.0030 Dnu/eH2=0.1400 3D/eH2=0.0010 2Dlt/eH2=0.1371 keff=5.50 Tge/Tlt=+0.027 Tlow/Tlt=0.908 Ek1/E=0.0022 errE=0.008 errPi=0.018 (14.6s)
-  ReH2.6_kH16   | kH=16.0 ReH=2.55 Pi/eH2=0.0688 Dnu/eH2=0.1427 3D/eH2=0.0577 2Dlt/eH2=0.0778 keff=3.96 Tge/Tlt=-0.045 Tlow/Tlt=1.019 Ek1/E=0.0022 errE=0.002 errPi=0.064 (16.8s)
-  ReH4.0_kH16   | kH=16.0 ReH=4.20 Pi/eH2=0.1567 Dnu/eH2=0.2067 3D/eH2=0.1324 2Dlt/eH2=0.0504 keff=4.30 Tge/Tlt=-0.057 Tlow/Tlt=1.000 Ek1/E=0.0022 errE=0.006 errPi=0.013 (20.6s)
-  ReH4.0_kH10   | kH=10.0 ReH=3.95 Pi/eH2=0.0629 Dnu/eH2=0.0993 3D/eH2=0.0522 2Dlt/eH2=0.0394 keff=4.17 Tge/Tlt=-0.066 Tlow/Tlt=1.007 Ek1/E=0.0024 errE=0.013 errPi=0.053 (19.1s)
-  ReH4.0_kH24   | kH=24.0 ReH=4.25 Pi/eH2=0.2557 Dnu/eH2=0.3127 3D/eH2=0.2272 2Dlt/eH2=0.0594 keff=4.51 Tge/Tlt=-0.041 Tlow/Tlt=0.965 Ek1/E=0.0038 errE=0.005 errPi=0.024 (18.8s)
-  LinDrag_kH16  | kH=16.0 ReH=3.86 Pi/eH2=0.0009 Dnu/eH2=0.0136 3D/eH2=0.0010 2Dlt/eH2=0.0126 keff=4.01 Tge/Tlt=-0.020 Tlow/Tlt=1.012 Ek1/E=0.0032 errE=0.006 errPi=0.168 (7.0s)
-  2D viscous leakage scaling D_2Dlt/(eta H^2)*Re_H at k_H=16: [0.203, 0.198, 0.211]
-  Linear Ekman drag (alpha=1.2, Re_alpha~2.1): f_Z_alpha=0.930, Pi/eps=0.0023
-  [PASS] All live 3D DNS physical & budget checks passed.
+=== CHECK 2: Live End-to-End 3D Pseudospectral DNS Verification (p=1 & p=2) ===
+  p1_ReH1.6_kH16  | p=1 kH=16.0 ReH= 1.48 Pi/eH2=0.0096 Dnu/eH2=0.1539 2Dlt/eH2=0.1444 keff=5.05 Tge/Tlt=-0.005 Tlow/Tlt=0.944 Ek1/E=0.0021 errE=0.006 errPi=0.014 (9.2s)
+  p1_ReH4.0_kH16  | p=1 kH=16.0 ReH= 4.14 Pi/eH2=0.1358 Dnu/eH2=0.1910 2Dlt/eH2=0.0489 keff=4.17 Tge/Tlt=-0.056 Tlow/Tlt=1.010 Ek1/E=0.0015 errE=0.009 errPi=0.034 (11.5s)
+  p1_ReH4.0_kH10  | p=1 kH=10.0 ReH= 4.03 Pi/eH2=0.0561 Dnu/eH2=0.0915 2Dlt/eH2=0.0365 keff=4.09 Tge/Tlt=-0.067 Tlow/Tlt=1.009 Ek1/E=0.0012 errE=0.002 errPi=0.027 (9.6s)
+  p2_ReH50_kH16   | p=2 kH=16.0 ReH=49.13 Pi/eH2=0.2272 Dnu/eH2=0.2298 2Dlt/eH2=0.0007 keff=4.86 Tge/Tlt=-0.032 Tlow/Tlt=0.962 Ek1/E=0.0014 errE=0.015 errPi=0.008 (14.2s)
+  p1_LinDrag_kH16 | p=1 kH=16.0 ReH= 3.95 Pi/eH2=0.0016 Dnu/eH2=0.0148 2Dlt/eH2=0.0131 keff=4.01 Tge/Tlt=-0.018 Tlow/Tlt=1.011 Ek1/E=0.0029 errE=0.010 errPi=0.034 (3.0s)
+  [PASS] All live p=1, p=2, and linear-drag 3D DNS checks passed.
 
-=== CHECK 3: Quantitative Regression Audit of Full Production 3D DNS Dataset ===
-  p1 ReH4 all [10..32]     | beta=1.005+-0.111 | const c=0.1408 (chi2=123.91) | log: -0.0912+0.1720*ln(lf/H) (chi2=3.10)
-  p1 ReH4 thin [16..32]    | beta=1.455+-0.190 | const c=0.2204 (chi2=12.60) | log: -0.0134+0.1308*ln(lf/H) (chi2=1.41)
-  p1 ReH4 vthin [20..32]   | beta=1.580+-0.217 | const c=0.2316 (chi2=4.24) | log: +0.0497+0.0984*ln(lf/H) (chi2=0.24)
-  p1 ReH6 all [12..24]     | beta=1.331+-0.139 | const c=0.1643 (chi2=21.47) | log: +0.0215+0.1100*ln(lf/H) (chi2=0.81)
-  Kraichnan 2D leakage collapse D_2Dlt/(eta H^2)*Re_H/[ln(lf/H)]^(2/3): mean=0.1637 +- 0.0132 (CV=8.1%)
-  [PASS] Production dataset regression & Kraichnan leakage collapse verified.
+=== CHECK 3: Independent Raw-Output Audit & Re-Analysis of Production DNS Dataset ===
+  Verified 87 raw JSON runs across 36 configurations & production_summary.csv.
 
-ALL PC-002716 VERIFICATION CHECKS PASSED in 97.01 s.
+  --- Grid-Refinement Convergence Audits ---
+  [kH=16, ReH~4 (p=1)]
+    p1_kH16_ReH4_128x12          N=3 | ReH= 3.99 | Pi/eH2=0.1517+-0.0176 (seed_se=0.0041) | Dnu/eH2=0.2042 | keff=3.92 | kmax/knu2d=1.31 keta=0.62/0.71
+    p1_kH16_ReH4_128x12_fp64     N=1 | ReH= 4.16 | Pi/eH2=0.1573+-0.0478 (seed_se=nan) | Dnu/eH2=0.2101 | keff=3.80 | kmax/knu2d=1.29 keta=0.59/0.68
+    p1_kH16_ReH4_192x12          N=3 | ReH= 3.96 | Pi/eH2=0.1676+-0.0114 (seed_se=0.0101) | Dnu/eH2=0.2228 | keff=3.79 | kmax/knu2d=1.98 keta=0.91/0.69
+    p1_kH16_ReH4_192x16          N=3 | ReH= 3.98 | Pi/eH2=0.1711+-0.0191 (seed_se=0.0022) | Dnu/eH2=0.2253 | keff=3.70 | kmax/knu2d=1.97 keta=0.90/1.14
+    p1_kH16_ReH4_256x16          N=3 | ReH= 3.96 | Pi/eH2=0.1688+-0.0166 (seed_se=0.0096) | Dnu/eH2=0.2219 | keff=3.78 | kmax/knu2d=2.67 keta=1.22/1.15
+    p1_kH16_ReH4_256x20          N=2 | ReH= 3.93 | Pi/eH2=0.1555+-0.0179 (seed_se=0.0141) | Dnu/eH2=0.2055 | keff=3.80 | kmax/knu2d=2.68 keta=1.26/1.42
+  [kH=24, ReH~4 (p=1)]
+    p1_kH24_ReH4_160x10          N=3 | ReH= 3.86 | Pi/eH2=0.2123+-0.0209 (seed_se=0.0024) | Dnu/eH2=0.2785 | keff=4.43 | kmax/knu2d=1.13 keta=0.49/0.67
+    p1_kH24_ReH4_256x16          N=3 | ReH= 4.07 | Pi/eH2=0.2848+-0.0143 (seed_se=0.0066) | Dnu/eH2=0.3510 | keff=3.63 | kmax/knu2d=1.76 keta=0.70/0.99
+    p1_kH24_ReH4_320x16          N=3 | ReH= 4.02 | Pi/eH2=0.2931+-0.0305 (seed_se=0.0136) | Dnu/eH2=0.3649 | keff=3.68 | kmax/knu2d=2.20 keta=0.87/0.99
+    p1_kH24_ReH4_384x16          N=2 | ReH= 4.03 | Pi/eH2=0.2951+-0.0358 (seed_se=0.0036) | Dnu/eH2=0.3633 | keff=3.57 | kmax/knu2d=2.64 keta=1.04/0.99
+  [kH=32, ReH~4 (p=1)]
+    p1_kH32_ReH4_256x16          N=2 | ReH= 3.97 | Pi/eH2=0.3444+-0.0311 (seed_se=0.0048) | Dnu/eH2=0.4354 | keff=4.19 | kmax/knu2d=1.33 keta=0.51/0.96
+    p1_kH32_ReH4_384x16          N=3 | ReH= 4.07 | Pi/eH2=0.4019+-0.0426 (seed_se=0.0302) | Dnu/eH2=0.4862 | keff=3.49 | kmax/knu2d=1.97 keta=0.72/0.91
+  [kH=16, ReH^(2)~50 (p=2)]
+    p2_kH16_ReH50_192x16         N=2 | ReH=48.62 | Pi/eH2=0.2717+-0.0250 (seed_se=0.0033) | Dnu/eH2=0.2714 | keff=4.21 | kmax/knu2d=1.49 keta=0.98/1.25
+    p2_kH16_ReH50_256x16         N=3 | ReH=50.39 | Pi/eH2=0.2712+-0.0202 (seed_se=0.0082) | Dnu/eH2=0.2727 | keff=4.25 | kmax/knu2d=1.99 keta=1.31/1.24
+  Grid shifts: kH16(192x12->192x16)=+2.1%, kH16(192x16->256x16)=-1.3%, kH24(160x10->384x16)=+39.0%, kH24(320x16->384x16)=+0.7%, kH32(256x16->384x16)=+16.7%, p2_kH16(192x16->256x16)=-0.2%
+
+  --- Re_H & Biharmonic Sensitivity Audits ---
+  [kH=12 Re_H scan]
+    p1_kH12_ReH20_192x20         N=2 | p=1 ReH=  1.97 | Pi/eH2=0.0241+-0.0081 | Dnu/eH2=0.1097 | D2d<=0.0854 (D2d<*ReH=0.168) | kmax/knu2d=3.74 keta=3.31/3.78
+    p1_kH12_ReH4_192x20          N=3 | p=1 ReH=  4.05 | Pi/eH2=0.1066+-0.0118 | Dnu/eH2=0.1512 | D2d<=0.0421 (D2d<*ReH=0.171) | kmax/knu2d=2.61 keta=1.33/1.51
+    p1_kH12_ReH63_256x24         N=3 | p=1 ReH=  6.08 | Pi/eH2=0.1264+-0.0196 | Dnu/eH2=0.1592 | D2d<=0.0269 (D2d<*ReH=0.164) | kmax/knu2d=2.87 keta=1.26/1.25
+    p2_kH12_ReH50_192x20         N=3 | p=2 ReH= 50.87 | Pi/eH2=0.1691+-0.0095 | Dnu/eH2=0.1704 | D2d<=0.0007 (D2d<*ReH=nan) | kmax/knu2d=1.97 keta=1.36/1.55
+  [kH=16 Re_H scan]
+    p1_kH16_ReH16_192x16         N=2 | p=1 ReH=  1.51 | Pi/eH2=0.0181+-0.0085 | Dnu/eH2=0.1475 | D2d<=0.1294 (D2d<*ReH=0.196) | kmax/knu2d=3.20 keta=3.34/4.24
+    p1_kH16_ReH20_192x16         N=2 | p=1 ReH=  2.03 | Pi/eH2=0.0824+-0.0290 | Dnu/eH2=0.1812 | D2d<=0.0978 (D2d<*ReH=0.198) | kmax/knu2d=2.76 keta=1.77/2.24
+    p1_kH16_ReH28_192x16         N=2 | p=1 ReH=  2.82 | Pi/eH2=0.1338+-0.0194 | Dnu/eH2=0.2049 | D2d<=0.0691 (D2d<*ReH=0.195) | kmax/knu2d=2.35 keta=1.23/1.57
+    p1_kH16_ReH4_256x16          N=3 | p=1 ReH=  3.96 | Pi/eH2=0.1688+-0.0166 | Dnu/eH2=0.2219 | D2d<=0.0502 (D2d<*ReH=0.199) | kmax/knu2d=2.67 keta=1.22/1.15
+    p1_kH16_ReH62_320x20         N=3 | p=1 ReH=  6.39 | Pi/eH2=0.2170+-0.0180 | Dnu/eH2=0.2504 | D2d<=0.0319 (D2d<*ReH=0.204) | kmax/knu2d=2.62 keta=1.00/0.91
+    p2_kH16_ReH16_256x16         N=2 | p=2 ReH= 16.44 | Pi/eH2=0.2633+-0.0250 | Dnu/eH2=0.2686 | D2d<=0.0026 (D2d<*ReH=nan) | kmax/knu2d=2.64 keta=1.85/1.74
+    p2_kH16_ReH50_256x16         N=3 | p=2 ReH= 50.39 | Pi/eH2=0.2712+-0.0202 | Dnu/eH2=0.2727 | D2d<=0.0008 (D2d<*ReH=nan) | kmax/knu2d=1.99 keta=1.31/1.24
+    p2_kH16_ReH120_288x16        N=1 | p=2 ReH=109.63 | Pi/eH2=0.3064+-0.0761 | Dnu/eH2=0.3128 | D2d<=0.0004 (D2d<*ReH=nan) | kmax/knu2d=1.83 keta=1.14/0.96
+  Re_H shifts: kH12(4->6.1)=+18.6%, kH16(4->6.4)=+28.6%, kH16(p1 ReH6.4 -> p2 ReH50)=+25.0%
+
+  --- Resolved Height-Scaling Regressions (Pi_E/(eta H^2) & D_nu/(eta H^2)) ---
+  p1 ReH4 Pi  [10..32]  | beta=0.559+-0.123 (OLS=0.528+-0.100, chi2_pw=3.95) | const=0.1359 (chi2=136.83) | log=-0.1730+0.2598*ln (chi2=2.86)
+  p1 ReH4 Pi  [10..24]  | beta=0.370+-0.169 (OLS=0.383+-0.095, chi2_pw=1.27) | const=0.1294 (chi2=96.91) | log=-0.1607+0.2485*ln (chi2=1.98)
+  p1 ReH4 Pi  [16..32]  | beta=0.797+-0.201 (OLS=0.786+-0.141, chi2_pw=1.40) | const=0.2283 (chi2=34.55) | log=-0.2925+0.3346*ln (chi2=0.28)
+  p1 ReH4 Pi  [20..32]  | beta=1.020+-0.277 (OLS=1.009+-0.063, chi2_pw=0.04) | const=0.2816 (chi2=10.29) | log=-0.2428+0.3068*ln (chi2=0.15)
+  p1 ReH4 Dnu [10..32]  | beta=0.723+-0.107 (OLS=0.721+-0.075, chi2_pw=2.84) | const=0.1879 (chi2=138.61) | log=-0.1710+0.2978*ln (chi2=2.51)
+  p1 ReH4 Dnu [16..32]  | beta=0.896+-0.183 (OLS=0.902+-0.119, chi2_pw=1.27) | const=0.2892 (chi2=34.85) | log=-0.2973+0.3765*ln (chi2=0.35)
+  p2 ReH50 Pi [10..32]  | beta=0.694+-0.083 (OLS=0.669+-0.086, chi2_pw=3.80) | const=0.2083 (chi2=220.07) | log=-0.2188+0.3576*ln (chi2=2.00)
+  p2 ReH50 Pi [10..24]  | beta=0.625+-0.103 (OLS=0.564+-0.101, chi2_pw=2.52) | const=0.2015 (chi2=166.06) | log=-0.2047+0.3448*ln (chi2=0.77)
+  p2 ReH50 Pi [16..32]  | beta=0.932+-0.157 (OLS=0.929+-0.033, chi2_pw=0.13) | const=0.3508 (chi2=42.05) | log=-0.2905+0.4023*ln (chi2=0.57)
+  p2 ReH50 Pi [20..32]  | beta=0.975+-0.235 (OLS=0.967+-0.052, chi2_pw=0.07) | const=0.4047 (chi2=16.07) | log=-0.3681+0.4454*ln (chi2=0.36)
+  p2 ReH50 Dnu[10..32]  | beta=0.705+-0.082 (OLS=0.680+-0.086, chi2_pw=4.05) | const=0.2057 (chi2=212.83) | log=-0.2140+0.3545*ln (chi2=2.07)
+  p1 ReH6 Pi  [10..24]  | beta=0.643+-0.132 (OLS=0.545+-0.145, chi2_pw=4.36) | const=0.1509 (chi2=127.86) | log=-0.1486+0.2591*ln (chi2=0.43)
+  p1 ReH6 Pi  [12..24]  | beta=0.881+-0.196 (OLS=0.693+-0.195, chi2_pw=1.99) | const=0.2214 (chi2=45.76) | log=-0.1609+0.2669*ln (chi2=0.37)
+
+  Kraichnan 2D leakage collapse D_2Dlt/(eta H^2)*Re_H/[ln(lf/H)]^(2/3): mean=0.1672 +- 0.0120 (CV=7.2%)
+
+  --- Resolved k_f=6 Forcing-Scale Rescaling Checks ---
+    p1_kf6_kH24_ReH4_256x16      (H/lf=0.250, kmax/knu2d=1.79): Pi/eH2=0.1948+-0.0403 vs kf=4 0.1688+-0.0166
+    p1_kf6_kH30_ReH4_288x16      (H/lf=0.200, kmax/knu2d=1.57): Pi/eH2=0.2701+-0.0206 vs kf=4 0.2532+-0.0192
+  Linear Ekman drag (alpha=1.2, 192^2x16, N=2): f_Z_alpha=0.977, Pi/eps=0.0058, Pi/eH2=0.0023
+  [PASS] Full raw-output audit, resolution checks, and scaling regressions verified.
+
+ALL PC-002716 VERIFICATION CHECKS PASSED in 47.84 s.

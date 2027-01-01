@@ -5,8 +5,8 @@ Standalone verification script for Physics Commons problem PC-008646 (PC-8646):
 
 Reproduces every analytic identity, numerical integral, BPS vortex & bound-mode
 BVP solution, lattice calibration & finite-volume regression, massive Kalb-Ramond
-asymptotic theorem, gravitational-wave comparison, and multi-regime bound
-reported in SOLUTION.md.
+asymptotic calculation, finite-core form-factor & UV-cutoff sensitivity analysis,
+gravitational-wave comparison, and multi-regime model estimate reported in SOLUTION.md.
 
 Dependencies: Python 3 stdlib + numpy + scipy only (no network, no external files).
 """
@@ -29,7 +29,7 @@ warnings.filterwarnings("error", category=RuntimeWarning)
 
 # =============================================================================
 # VERBATIM PUBLISHED LATTICE DATA FROM Baeza-Ballesteros et al. (arXiv:2408.02364v2,
-# Phys. Rev. D, 2025, DOI: 10.1103/ym9p-scmw, Appendix A, Tables I and II)
+# Phys. Rev. D 112, 043540 (2025), DOI: 10.1103/ym9p-scmw, Appendix A, Tables I-II)
 # =============================================================================
 
 # Table I, Type I (14 artificial loops):
@@ -151,12 +151,12 @@ def ols(X, y):
 
 
 # =============================================================================
-# SECTION 1: BPS VORTEX BVP, WEIGHT BIAS mu/mu_W, AND BOOST INVARIANCE
+# SECTION 1: BPS VORTEX BVP, WEIGHT BIAS mu/mu_W, BOOST INVARIANCE & FLUX CORE
 # =============================================================================
 
 def run_section_1():
     print("=" * 78)
-    print("SECTION 1: BPS VORTEX BVP, WEIGHT BIAS mu/mu_W, & BOOST INVARIANCE")
+    print("SECTION 1: BPS VORTEX BVP, WEIGHT BIAS mu/mu_W, BOOST INVARIANCE & FLUX CORE")
     print("=" * 78)
     r_min, r_max = 1e-4, 30.0
     r_init = np.linspace(r_min, r_max, 1200)
@@ -178,7 +178,6 @@ def run_section_1():
     ap = 0.5 * r_grid * (1.0 - f**2)
 
     # Energy density in units where m = 1, v = 1 (tension mu = pi):
-    # T^{00} = (1/2)[(f')^2 + (f(1-a)/r)^2 + (a'/r)^2 + (1/4)(1-f^2)^2]
     T00_scalar_rad = 0.5 * fp**2
     T00_scalar_az = 0.5 * (f * (1.0 - a) / r_grid) ** 2
     T00_mag = 0.5 * (ap / r_grid) ** 2
@@ -186,8 +185,6 @@ def run_section_1():
     T00 = T00_scalar_rad + T00_scalar_az + T00_mag + T00_pot
 
     # Radial and azimuthal transverse stresses in rest frame:
-    # T'^{rr} = (1/2)[(f')^2 - (f(1-a)/r)^2 + (a'/r)^2 - (1/4)(1-f^2)^2]
-    # T'^{ph ph} = (1/2)[-(f')^2 + (f(1-a)/r)^2 + (a'/r)^2 - (1/4)(1-f^2)^2]
     Trr = T00_scalar_rad - T00_scalar_az + T00_mag - T00_pot
     Tpp = -T00_scalar_rad + T00_scalar_az + T00_mag - T00_pot
     max_stress = max(float(np.max(np.abs(Trr))), float(np.max(np.abs(Tpp))))
@@ -201,14 +198,23 @@ def run_section_1():
     assert abs(mu_W_num - 1.44255435) < 1e-5
     assert abs(mu_ratio - 2.17779846) < 1e-5
 
+    # Exact BPS magnetic-flux RMS radius identity:
+    # d[(1-a)^2]/dr = -r(1-a) + (1/2) r^2 (f^2-1)' => int_0^inf r(1-a) dr = 3
+    # => <r^2>_flux = int_0^inf r^2 a'(r) dr = 2 int_0^inf r(1-a) dr = 6 (in r_c^2 units)
+    flux_norm = float(integrate.simpson(ap, x=r_grid))
+    r2_flux = float(integrate.simpson(r_grid**2 * ap, x=r_grid) / flux_norm)
+    assert abs(flux_norm - 1.0) < 1e-7
+    assert abs(r2_flux - 6.0) < 1e-6, f"BPS <r^2>_flux != 6: {r2_flux}"
+
+    # Verify small-q slope of BPS magnetic-flux form factor F_BPS(q) = int a'(r) J0(qr) dr
+    f_bps_q01 = float(integrate.simpson(ap * special.j0(0.01 * r_grid), x=r_grid) / flux_norm)
+    small_q_coeff = (1.0 - f_bps_q01) / (0.01**2)
+    assert abs(small_q_coeff - 1.5) < 1e-3, f"Small-q slope != 3/2: {small_q_coeff}"
+
     # Explicit 2D Lorentz-boost check along x at v in {0.0, 0.5, 0.8, 0.95}:
-    # Because T'^{ij}_perp = 0 pointwise, T^{00}(x,y) = gamma^2 T'^{00}(gamma x, y)
-    # and W(phi(x,y)) = W(phi'(gamma x, y)), so int W T^{00} dx dy / int T^{00} dx dy = mu_W / mu.
     boost_errs = []
     for v_boost in (0.0, 0.5, 0.8, 0.95):
         gam = 1.0 / math.sqrt(1.0 - v_boost**2)
-        # Map polar coordinates (r', theta') in rest frame: dx dy = (1/gam) r' dr' dtheta'
-        # T^{00} = gam^2 (T'^{00} + v^2 (cos^2 th' Trr + sin^2 th' Tpp))
         E_unw = 2.0 * np.pi * gam * integrate.simpson(
             r_grid * (T00 + 0.5 * v_boost**2 * (Trr + Tpp)), x=r_grid
         )
@@ -227,16 +233,18 @@ def run_section_1():
     print(f"Bias factor mu / mu_W           = {mu_ratio:.10f}")
     print(f"Max pointwise BPS stress |T'ij| = {max_stress:.2e}")
     print(f"Max Lorentz-boost ratio rel err = {max(e[3] for e in boost_errs):.2e} (v in [0, 0.95])")
+    print(f"BPS flux <r^2>_flux / r_c^2     = {r2_flux:.10f} (exact = 6, r_rms = sqrt(6) = {math.sqrt(r2_flux):.6f} r_c)")
+    print(f"BPS form factor small-q coeff   = {small_q_coeff:.6f} (exact = 3/2)")
     return sol_bvp, mu_num, mu_W_num, mu_ratio
 
 
 # =============================================================================
-# SECTION 2: CALIBRATION & FINITE-VOLUME AUDIT OF 2408.02364 TABLES I & II
+# SECTION 2: CALIBRATION, LENGTH-DEFINITION COMPARISON & FINITE-VOLUME AUDIT
 # =============================================================================
 
-def run_section_2(mu_ratio):
+def run_section_2(mu_W_num, mu_ratio):
     print("\n" + "=" * 78)
-    print("SECTION 2: CALIBRATION & FINITE-VOLUME AUDIT OF 2408.02364 TABLES I & II")
+    print("SECTION 2: CALIBRATION, LENGTH DEFINITIONS & FINITE-VOLUME AUDIT (2408.02364)")
     print("=" * 78)
     assert len(TABLE_II_NETWORK) == 69
     assert len(TABLE_I_TYPE1) == 14
@@ -246,7 +254,8 @@ def run_section_2(mu_ratio):
 
     LB, N_arr, dx, lstr, L0, E0, dt = TABLE_II_NETWORK.T
     E_phys = E0 * mu_ratio
-    L_inv_prog = E_phys / np.pi
+    L_inv_prog = E_phys / np.pi  # equivalently E0 / mu_W_num
+    assert np.allclose(L_inv_prog, E0 / mu_W_num, rtol=1e-7)
     L0_rc = np.sqrt(2.0) * L0
     L_inv_rc = np.sqrt(2.0) * L_inv_prog
     fold_L = L0 / LB
@@ -267,16 +276,32 @@ def run_section_2(mu_ratio):
     P_part_phys_se = P_part_raw_se * mu_ratio
     dLinv_dt = P_part_phys / np.pi
     dLinv_dt_se = P_part_phys_se / np.pi
-    tlife_Linv = np.pi / P_part_phys
+    tlife_Linv = np.pi / P_part_phys  # equivalently mu_W * d1
     tlife_Linv_se = np.pi * P_part_phys_se / P_part_phys**2
 
-    # Reconciliation tension with Hindmarsh et al. (2103.16248): 0.14 +- 0.04
-    t_hind, t_hind_se = 0.14, 0.04
-    # Before W-correction: raw t_life / (E0/pi) = pi * d1 = 0.4055 +- 0.0151
-    tlife_raw = np.pi * bl_E[0]
-    tlife_raw_se = np.pi * sel_E[0]
-    z_before = abs(tlife_raw - t_hind) / math.hypot(tlife_raw_se, t_hind_se)
-    z_after = abs(tlife_Linv - t_hind) / math.hypot(tlife_Linv_se, t_hind_se)
+    # Length-definition comparison between 2408.02364 (lab-frame winding L_0 = L_w)
+    # and 2103.16248 (rest-frame energy-based ell_L = E/mu = L_inv):
+    gamma_eff = L_inv_prog / L0
+    gamma_mean = float(np.mean(gamma_eff))
+    gamma_sd = float(np.std(gamma_eff, ddof=1))
+    gamma_med = float(np.median(gamma_eff))
+    v2_implied = 1.0 - 1.0 / gamma_mean**2
+    slope_gamma_ratio = bl_L[0] / tlife_Linv
+
+    dt_L0_mean = float(np.mean(dt / L0))
+    dt_L0_sd = float(np.std(dt / L0, ddof=1))
+    dt_L0_se = dt_L0_sd / math.sqrt(len(dt))
+    dt_Linv_mean = float(np.mean(dt / L_inv_prog))
+    dt_Linv_sd = float(np.std(dt / L_inv_prog, ddof=1))
+    dt_Linv_se = dt_Linv_sd / math.sqrt(len(dt))
+
+    # Compare against Hindmarsh et al. (2103.16248): 0.14 +- 0.04 (1-sigma scatter of 31 loops; SEM ~ 0.0072)
+    t_hind, t_hind_sd = 0.14, 0.04
+    t_hind_sem = t_hind_sd / math.sqrt(31.0)
+    z_c1_vs_hind = abs(bl_L[0] - t_hind) / math.hypot(sel_L[0], t_hind_sd)
+    z_meanL0_vs_hind = abs(dt_L0_mean - t_hind) / math.hypot(dt_L0_se, t_hind_sd)
+    z_Linv_vs_hind = abs(tlife_Linv - t_hind) / math.hypot(tlife_Linv_se, t_hind_sd)
+    z_meanLinv_vs_hind = abs(dt_Linv_mean - t_hind) / math.hypot(dt_Linv_se, t_hind_sd)
 
     PGW_net, PGW_net_se = 54.0, 16.0
     ratio_raw_vp2 = PGW_net / P_part_raw
@@ -288,6 +313,8 @@ def run_section_2(mu_ratio):
     assert abs(bl_E[0] - 0.12907) < 1e-4
     assert abs(P_part_raw - 7.7478) < 1e-3
     assert abs(P_part_phys - 16.8732) < 1e-3
+    assert abs(z_c1_vs_hind - 2.587) < 0.01
+    assert abs(z_Linv_vs_hind - 1.138) < 0.01
     assert abs(8.0 * ratio_phys_vp2 - 25.60) < 0.05
 
     # 2b. Box-folding controlled regressions & diagnostics
@@ -298,7 +325,6 @@ def run_section_2(mu_ratio):
     p_box_L = float(2.0 * stats.t.sf(abs(t1[2]), len(y) - 3))
     p_box_E = float(2.0 * stats.t.sf(abs(t3[2]), len(y) - 3))
 
-    # Effective Lorentz factor / energy-per-length vs box folding
     b4, se4, t4, _ = ols(np.column_stack([np.ones(len(y)), lL - lB]), np.log(L_inv_prog / L0))
     p_gam_box = float(2.0 * stats.t.sf(abs(t4[1]), len(y) - 2))
 
@@ -340,18 +366,16 @@ def run_section_2(mu_ratio):
         ("[6.50, 9.61]", (fold_L >= 6.5) & (fold_L <= 10.0)),
     ]
 
-    # 2c. Table I Type I artificial loops: both log-log and nonlinear fits + physical conversion
+    # 2c. Table I Type I artificial loops: nonlinear fits + physical conversion
     v1, v2, LB1, N1, dx1, Lav1, Eav1, dt1 = TABLE_I_TYPE1.T
     E1_phys = Eav1 * mu_ratio
     L1_inv_prog = E1_phys / np.pi
     L1_inv_rc = np.sqrt(2.0) * L1_inv_prog
     L1_av_rc = np.sqrt(2.0) * Lav1
-    # Nonlinear power-law fits matching 2408.02364 Sec. III
     popt_L1, pcov_L1 = optimize.curve_fit(lambda x, A, a: A * x**a, Lav1, dt1, p0=[0.02, 2.0])
     perr_L1 = np.sqrt(np.diag(pcov_L1))
     popt_E1, pcov_E1 = optimize.curve_fit(lambda x, B, b: B * x**b, Eav1, dt1, p0=[0.005, 2.0])
     perr_E1 = np.sqrt(np.diag(pcov_E1))
-    # Fixed quadratic physical law: m*t = sqrt(2)*dt = alpha_inv * (L_inv / r_c)^2
     log_alpha = np.log(np.sqrt(2.0) * dt1) - 2.0 * np.log(L1_inv_rc)
     alpha_inv = float(np.exp(np.mean(log_alpha)))
     alpha_inv_se = float(alpha_inv * np.std(log_alpha, ddof=1) / math.sqrt(len(dt1)))
@@ -364,22 +388,25 @@ def run_section_2(mu_ratio):
     Lcrit_t1_inv_Gmu = Lcrit_t1_inv_vp2 / 8.0
 
     # Clopper-Pearson 95% CL upper bound on oscillating fraction f_NG:
-    # 0/69 in 2408.02364, 0/31 in 2103.16248 => 0/100 combined
     fNG_ub_69 = 1.0 - 0.05 ** (1.0 / 69.0)
     fNG_ub_100 = 1.0 - 0.05 ** (1.0 / 100.0)
 
     print(f"Table II (N=69 network loops):")
-    print(f"  L0 / r_c range        = [{L0_rc.min():.1f}, {L0_rc.max():.1f}]")
-    print(f"  L_inv / r_c range     = [{L_inv_rc.min():.1f}, {L_inv_rc.max():.1f}]")
+    print(f"  L0 / r_c range        = [{L0_rc.min():.1f}, {L0_rc.max():.1f}] (lab-frame winding length L_w)")
+    print(f"  L_inv / r_c range     = [{L_inv_rc.min():.1f}, {L_inv_rc.max():.1f}] (rest-frame energy length E_phys/mu)")
+    print(f"  L_inv / L0 ratio      = {gamma_mean:.4f} +- {gamma_sd:.4f} SD (median {gamma_med:.4f}, range [{gamma_eff.min():.4f}, {gamma_eff.max():.4f}], v_eff^2 proxy = {v2_implied:.3f})")
     print(f"  L0 / L_B range        = [{fold_L.min():.2f}, {fold_L.max():.2f}] (median {np.median(fold_L):.2f})")
     print(f"  L_inv / L_B range     = [{fold_inv.min():.2f}, {fold_inv.max():.2f}] (median {np.median(fold_inv):.2f})")
     print(f"  dt / T_NG range       = [{dt_over_TNG.min():.3f}, {dt_over_TNG.max():.3f}] (median {np.median(dt_over_TNG):.3f})")
-    print(f"  Linear L0 fit         : c1 = {bl_L[0]:.5f} +- {sel_L[0]:.5f}, c2 = {bl_L[1]:.2f} +- {sel_L[1]:.2f}")
+    print(f"  Linear L0 fit         : c1 = {bl_L[0]:.5f} +- {sel_L[0]:.5f}, c2 = {bl_L[1]:.2f} +- {sel_L[1]:.2f} (sample <dt/L0> = {dt_L0_mean:.4f} +- {dt_L0_sd:.4f} SD, SE {dt_L0_se:.4f})")
     print(f"  Linear E0 fit         : d1 = {bl_E[0]:.5f} +- {sel_E[0]:.5f}, d2 = {bl_E[1]:.2f} +- {sel_E[1]:.2f}")
     print(f"  Raw P_part_tilde      = {P_part_raw:.4f} +- {P_part_raw_se:.4f} (2408.02364: 7.8 +- 0.3)")
-    print(f"  Phys P_part_tilde     = {P_part_phys:.4f} +- {P_part_phys_se:.4f}")
+    print(f"  Phys P_part_tilde     = {P_part_phys:.4f} +- {P_part_phys_se:.4f} (2.1778x larger via mu/mu_W)")
     print(f"  Phys -dL_inv/dt       = {dLinv_dt:.4f} +- {dLinv_dt_se:.4f}")
-    print(f"  Phys t_life/L_inv     = {tlife_Linv:.4f} +- {tlife_Linv_se:.4f} (raw: {tlife_raw:.4f}; vs 2103.16248 0.14+-0.04: {z_before:.2f}s -> {z_after:.2f}s)")
+    print(f"  Phys t_life/L_inv     = {tlife_Linv:.4f} +- {tlife_Linv_se:.4f} (slope ratio c1/(mu_W*d1) = {slope_gamma_ratio:.4f}; sample <dt/L_inv> = {dt_Linv_mean:.4f} +- {dt_Linv_sd:.4f} SD, SE {dt_Linv_se:.4f})")
+    print(f"  Comparison vs 2103.16248 (rest-frame 0.14 +- 0.04 1-sigma scatter, SEM ~ {t_hind_sem:.4f}):")
+    print(f"    Lab-frame c1 ({bl_L[0]:.4f}+-{sel_L[0]:.4f}) vs 0.14+-0.04     : {z_c1_vs_hind:.2f} sigma (sample mean: {z_meanL0_vs_hind:.2f} sigma; mixes L_w and L_inv)")
+    print(f"    Matched L_inv ({tlife_Linv:.4f}+-{tlife_Linv_se:.4f}) vs 0.14+-0.04 : {z_Linv_vs_hind:.2f} sigma (sample mean: {z_meanLinv_vs_hind:.2f} sigma; residual protocol diff ~ {dt_Linv_mean - t_hind:.3f})")
     print(f"  Raw P_GW/P_part       = ({ratio_raw_vp2:.3f} +- {ratio_raw_vp2_se:.3f}) (v/m_p)^2 = ({8*ratio_raw_vp2:.2f} +- {8*ratio_raw_vp2_se:.2f}) G mu")
     print(f"  Phys P_GW/P_part      = ({ratio_phys_vp2:.3f} +- {ratio_phys_vp2_se:.3f}) (v/m_p)^2 = ({8*ratio_phys_vp2:.2f} +- {8*ratio_phys_vp2_se:.2f}) G mu")
     print(f"  Naive log-log         : alpha = {b0[1]:.4f} +- {se0[1]:.4f} (R2={r20:.4f}), beta = {b2[1]:.4f} +- {se2[1]:.4f} (R2={r22:.4f})")
@@ -402,7 +429,7 @@ def run_section_2(mu_ratio):
     print(f"  Phys P_part (Type I)  = {C_t1_phys_mu:.2f} mu/(L_inv/r_c) = {C_t1_phys_v2:.2f} v^2/(L_inv/r_c)")
     print(f"  Measured Gamma_GW     = {Gamma_GW_t1:.2f} +- {Gamma_GW_t1_se:.2f} (from P_GW_tilde = 24.2 +- 1.4)")
     print(f"  Phys L_inv,crit / r_c = {Lcrit_t1_inv_vp2:.2f} (v/m_p)^(-2) = {Lcrit_t1_inv_Gmu:.4f} / (G mu)")
-    return dLinv_dt, 8.0 * ratio_phys_vp2, 8.0 * ratio_phys_vp2_se, C_t1_phys_mu
+    return dLinv_dt, 8.0 * ratio_phys_vp2, 8.0 * ratio_phys_vp2_se, C_t1_phys_mu, Lcrit_t1_inv_Gmu
 
 
 # =============================================================================
@@ -484,7 +511,6 @@ def run_section_3():
     print("\n" + "=" * 78)
     print("SECTION 3: MASSIVE KALB-RAMOND STRESS TENSOR & RYBAK (2305.08155v2) AUDIT")
     print("=" * 78)
-    # 3a. Verify Hilbert T^{00}, T^{03} for both transverse (12) and massive vector (31) modes
     omega, M = 2.5, 1.3
     k = math.sqrt(omega**2 - M**2)
     R = k / omega
@@ -541,7 +567,7 @@ def run_section_3():
     assert abs(S3_vec - T03_vec) < 1e-12
     assert abs((T03_vec / T03_tr) - (M / omega) ** 2) < 1e-13
 
-    # 3b. Direct 2D (tau, sigma) vs factorized 1D (sigma_+, sigma_-) cross-check on Burden (1,1,pi/2)
+    # Direct 2D (tau, sigma) vs factorized 1D (sigma_+, sigma_-) cross-check on Burden (1,1,pi/2)
     T = 1.0
     w0 = 2.0 * np.pi / T
     r_hat = np.array([0.3, 0.5, math.sqrt(1.0 - 0.09 - 0.25)])
@@ -578,7 +604,7 @@ def run_section_3():
     j_err = float(np.max(np.abs(J_dir - J_fac)))
     assert j_err < 1e-14
 
-    # 3c. Massless Burden (1,1,pi/2) check + Rybak Fig 1 & Fig 2 factor audit at n0=4
+    # Massless Burden (1,1,pi/2) check + Rybak Fig 1 & Fig 2 factor audit at n0=4
     g_massless = sum(gamma_n_burden_bessel(n, 0.0, np.pi / 2, 1, 1, Nth=56, Nph=56)[0] for n in range(1, 31))
     g30_m0 = gamma_n_burden_bessel(30, 0.0, np.pi / 2, 1, 1, Nth=56, Nph=56)[0]
     gamma_m0_est = g_massless + 3.0 * 30.0 * g30_m0
@@ -600,7 +626,7 @@ def run_section_3():
 
 
 # =============================================================================
-# SECTION 4: CLOSED-FORM ASYMPTOTIC GV KINK THEOREM & THIN-STRING BOUNDS
+# SECTION 4: CLOSED-FORM ASYMPTOTIC POINT-SOURCE GV KINK MODEL ESTIMATES
 # =============================================================================
 
 def gamma_gw_gv_closed(alpha):
@@ -612,18 +638,12 @@ def gamma_gw_gv_closed(alpha):
 
 def run_section_4():
     print("\n" + "=" * 78)
-    print("SECTION 4: CLOSED-FORM ASYMPTOTIC GV KINK THEOREM & THIN-STRING BOUNDS")
+    print("SECTION 4: ASYMPTOTIC POINT-SOURCE GV KINK MODEL ESTIMATES (THIN-STRING KR)")
     print("=" * 78)
-    # 4a. Verify every step of the analytic proof across 6 opening angles:
-    # Step A: Poisson-kernel Parseval sum K(r; alpha)
-    # Step B: Rational substitution w = (1/s - s)/2 * sin(alpha) -> exact polynomial
-    # Step C: Closed-form integral 4*pi*(2 + sin^2 alpha)/sin alpha
-    # Step D: Direct 2D quadrature of Gamma_GW^GV vs closed-form GV87 formula
     gv_results = []
     for alpha_deg in (15, 30, 45, 60, 75, 90):
         a = math.radians(alpha_deg)
         sa = math.sin(a)
-        # Check K_closed(r=0.7) vs direct angular quadrature
         r_test = 0.7
         s_test = math.sqrt(1.0 - r_test**2)
         A_t = 0.5 * (1.0 + s_test**2)
@@ -642,7 +662,6 @@ def run_section_4():
         )
         assert abs(K_closed - K_quad) / K_quad < 1e-11
 
-        # Verify exact algebraic rational identity in w = (1/s - s)/2 * sin(alpha)
         for w_val in (0.2, 0.7, 1.5, 3.0):
             y = w_val / sa
             s = math.sqrt(1.0 + y**2) - y
@@ -656,7 +675,6 @@ def run_section_4():
             rhs_w = (16.0 / sa) * (2.0 * sa**2 + (5.0 - 2.0 * sa**2) * w_val**2 + w_val**4) / (1.0 + w_val**2) ** 3
             assert abs(lhs_w - rhs_w) / rhs_w < 1e-12
 
-        # Numerical check of 1D rational integral vs closed form 4*pi*(2 + sin^2 a)/sin a
         kr_exact = 4.0 * np.pi * (2.0 + sa**2) / sa
         kr_num, _ = integrate.quad(
             lambda w: (16.0 / sa) * (2.0 * sa**2 + (5.0 - 2.0 * sa**2) * w**2 + w**4) / (1.0 + w**2) ** 3,
@@ -667,8 +685,6 @@ def run_section_4():
         )
         assert abs(kr_num - kr_exact) / kr_exact < 1e-12
 
-        # Direct 2D angular integral of summed Storm-Scherrer (2406.06743 Eq. 11) GW power
-        # Integrate in theta in [0, pi/2] (smooth integrand at theta=pi/2) and phi in [0, pi/2]
         th_g, wth_g = np.polynomial.legendre.leggauss(64)
         th_g = 0.25 * np.pi * (th_g + 1.0)
         wth_g = 0.25 * np.pi * wth_g
@@ -684,12 +700,11 @@ def run_section_4():
         gw_closed = gamma_gw_gv_closed(a)
         assert abs(gw_num - gw_closed) / gw_closed < 1e-10
 
-        # Physical asymptotic KR power: P_KR = 2 * kr_exact * mu / (L/r_c) = 8*pi*(2+sin^2 a)/sin a * mu/(L/r_c)
         P_kr_mu = 2.0 * kr_exact
         Lcrit_Gmu = P_kr_mu / gw_closed
         gv_results.append((alpha_deg, gw_closed, kr_exact, P_kr_mu, Lcrit_Gmu))
 
-    # Global minimum of L_crit * Gmu / r_c over all alpha in (0, pi)
+    # Angular minimum of the point-source GV model crossover over alpha in (0, pi)
     opt = optimize.minimize_scalar(
         lambda a: (8.0 * np.pi * (2.0 + math.sin(a) ** 2) / math.sin(a)) / gamma_gw_gv_closed(a),
         bounds=(0.05, 0.5 * np.pi),
@@ -699,8 +714,6 @@ def run_section_4():
     Lcrit_gv_min = float(opt.fun)
     assert 1.65 < Lcrit_gv_min < 1.67
 
-    # Mode-by-mode Riemann-Lebesgue check (full oscillatory Gamma_n vs phase-averaged bar_Gamma_n)
-    # and monotonic discrete-sum convergence of n0 * sum_{n>n0} bar_Gamma_n(n0; pi/2) -> 12*pi
     def gv_mode_osc_avg(n, n0, alpha=0.5 * np.pi):
         R = math.sqrt(1.0 - (n0 / n) ** 2)
         Nq = max(64, min(256, int(2.5 * n)))
@@ -726,9 +739,8 @@ def run_section_4():
         n_val = int(1.5 * n0)
         go, ga = gv_mode_osc_avg(n_val, float(n0))
         rl_checks.append((n0, n_val, go, ga, go / ga))
-    assert abs(rl_checks[-1][4] - 1.0) < 0.01  # <1% at n0=16, n=24
+    assert abs(rl_checks[-1][4] - 1.0) < 0.01
 
-    # Discrete sum convergence for phase-averaged kernel using smooth 96x96 grid + log-corrected tail
     th_d, wth_d = np.polynomial.legendre.leggauss(96)
     th_d = 0.25 * np.pi * (th_d + 1.0)
     wth_d = 0.25 * np.pi * wth_d
@@ -759,25 +771,23 @@ def run_section_4():
             if n == nmax // 2:
                 g_half = val
             g_last = val
-        # Fit tail n^2 * g_n = c1 * ln(n/n0) + c0 from nmax//2 and nmax-1, integrate exactly from x_cut to inf
         x1, x2 = (nmax // 2) / n0, (nmax - 1) / n0
         y1, y2 = (nmax // 2) ** 2 * g_half, (nmax - 1) ** 2 * g_last
         c1 = (y2 - y1) / math.log(x2 / x1)
         c0 = y2 - c1 * math.log(x2)
         xc = (nmax - 0.5) / n0
-        # int_{xc}^inf (c1 ln x + c0)/x^2 dx = (c1*(ln xc + 1) + c0) / xc; divide by n0 for discrete sum
         tail = (c1 * (math.log(xc) + 1.0) + c0) / (n0 * xc)
         tot = s + tail
         n0_checks.append((n0, tot, n0 * tot))
         assert abs(n0 * tot - 12.0 * np.pi) / (12.0 * np.pi) < 0.025
     assert abs(n0_checks[-1][2] - 12.0 * np.pi) / (12.0 * np.pi) < 0.005
 
-    print("Exact rational identity & Parseval proof verified to <1e-12 across all 6 angles!")
-    print(f"  {'alpha':>5s} | {'Gamma_GW':>10s} | {'n0*Gamma_KR':>11s} | {'P_KR/(mu/(L/rc))':>16s} | {'L_crit*Gmu/r_c':>14s}")
+    print("Exact rational identity & Parseval evaluation verified to <1e-12 across all 6 angles!")
+    print(f"  {'alpha':>5s} | {'Gamma_GW':>10s} | {'n0*Gamma_KR':>11s} | {'P_KR/(mu/(L/rc))':>16s} | {'L_KR*Gmu/r_c (thin est.)':>24s}")
     for ad, gw, kr, pkr, lc in gv_results:
-        print(f"  {ad:4d}d | {gw:10.6f} | {kr:11.6f} | {pkr:16.4f} | {lc:14.6f}")
-    print(f"Global minimum over all alpha in (0, pi): alpha_min = {alpha_min_deg:.2f} deg, L_crit*Gmu/r_c = {Lcrit_gv_min:.6f}")
-    print(f"Square GV (alpha=90d) closed form: L_crit*Gmu/r_c = 3*pi/(8*ln 2) = {3*np.pi/(8*math.log(2)):.6f} (= {3*np.pi/math.log(2):.4f} (v/m_p)^(-2))")
+        print(f"  {ad:4d}d | {gw:10.6f} | {kr:11.6f} | {pkr:16.4f} | {lc:24.6f}")
+    print(f"Point-source GV angular min over alpha in (0, pi): alpha_min = {alpha_min_deg:.2f} deg, L_crit^KR*Gmu/r_c = {Lcrit_gv_min:.6f}")
+    print(f"Square GV (alpha=90d) closed form (thin-string KR): L_crit^KR*Gmu/r_c = 3*pi/(8*ln 2) = {3*np.pi/(8*math.log(2)):.6f} (= {3*np.pi/math.log(2):.4f} (v/m_p)^(-2))")
     print("Riemann-Lebesgue mode check at x=n/n0=1.5 (alpha=90d):")
     for n0, nv, go, ga, rat in rl_checks:
         print(f"  n0={n0:2d}, n={nv:2d}: Gamma_osc={go:.6f}, Gamma_avg={ga:.6f}, ratio={rat:.4f}")
@@ -788,7 +798,7 @@ def run_section_4():
 
 
 # =============================================================================
-# SECTION 5: ASYMPTOTIC MASSIVE DAMOUR-VILENKIN CUSP THEOREM & BURDEN GW/OBP
+# SECTION 5: ASYMPTOTIC POINT-SOURCE MASSIVE CUSP MODEL & BURDEN GW/OBP
 # =============================================================================
 
 def cusp_1d_integrals(z):
@@ -813,7 +823,7 @@ def cusp_1d_integrals(z):
 
 
 def cusp_asym_mode(n, n0, psi, Np, Nm, mode_mult):
-    """Asymptotic massive KR mode power Gamma_n for cusp-bearing loop."""
+    """Asymptotic point-source massive KR mode power Gamma_n for cusp-bearing loop."""
     M = n0 / n
     zp = n0**3 / (3.0 * n**2 * Np)
     zm = n0**3 / (3.0 * n**2 * Nm)
@@ -825,13 +835,24 @@ def cusp_asym_mode(n, n0, psi, Np, Nm, mode_mult):
     return T1 + T2, T1, T2
 
 
-def compute_cusp_C(Np, Nm, psi):
-    """Exact asymptotic coefficient C_cusp = lim_{n0->inf} n0^{1/2} Gamma_KR^cusp(n0)."""
+def compute_cusp_C(Np, Nm, psi, c_cut=np.inf):
+    """
+    Asymptotic point-source cusp coefficient C_cusp = lim_{n0->inf} n0^{1/2} Gamma_KR^cusp(n0),
+    optionally truncated at harmonic cutoff n <= c_cut * n0^(3/2) (z >= z_cut).
+    """
     r = math.sqrt(Nm / Np)
     a_eff = math.sqrt(Np * Nm)
+    z_cut = 0.0 if np.isinf(c_cut) else 1.0 / (3.0 * c_cut**2 * a_eff)
+    t_min = z_cut ** (1.0 / 6.0)
+    t_max = 1.8
+    if t_min >= t_max:
+        return 0.0, 0.0, 0.0, np.zeros(8)
+    edges = sorted(set([t_min, max(t_min, 0.5), t_max]))
     acc = np.zeros(8)
-    for a_t, b_t, N in ((0.0, 0.5, 48), (0.5, 1.8, 48)):
-        xt, wt = np.polynomial.legendre.leggauss(N)
+    for a_t, b_t in zip(edges[:-1], edges[1:]):
+        if b_t <= a_t:
+            continue
+        xt, wt = np.polynomial.legendre.leggauss(48)
         ts = 0.5 * (b_t - a_t) * xt + 0.5 * (b_t + a_t)
         ws = 0.5 * (b_t - a_t) * wt
         for t, w_t in zip(ts, ws):
@@ -899,15 +920,14 @@ def burden_gw_mode(n, psi, Np=1, Nm=1, Nth=64, Nph=64):
 
 def run_section_5():
     print("\n" + "=" * 78)
-    print("SECTION 5: ASYMPTOTIC MASSIVE CUSP THEOREM, BURDEN GW, & OBP OVERLAP")
+    print("SECTION 5: POINT-SOURCE MASSIVE CUSP MODEL, BURDEN GW, & OBP OVERLAP")
     print("=" * 78)
-    # 5a. Direct check of asymptotic massive cusp formula vs exact Bessel integral at n0=30
     bessel_checks = [
         ("Burden(1,1,90d)", 1, 1, 0.5 * np.pi, 2, 350),
         ("Burden(1,1,60d)", 1, 1, np.pi / 3.0, 2, 350),
         ("Burden(1,2,90d)", 1, 2, 0.5 * np.pi, 8, 360),
     ]
-    print("Direct Bessel vs asymptotic massive Damour-Vilenkin check (n0=30):")
+    print("Direct Bessel vs asymptotic point-source massive Damour-Vilenkin check (n0=30):")
     for label, Np, Nm, psi, mult, n_val in bessel_checks:
         ex, ex1, ex2 = gamma_n_burden_bessel(n_val, 30.0, psi, Np, Nm, Nth=120, Nph=120)
         as_, as1, as2 = cusp_asym_mode(n_val, 30.0, psi, Np, Nm, mult)
@@ -915,7 +935,6 @@ def run_section_5():
         assert abs(r_tot - 1.0) < 0.025 and abs(r1 - 1.0) < 0.025 and abs(r2 - 1.0) < 0.025
         print(f"  {label} n={n_val}: exact={ex:.5e}, asym={as_:.5e}, ratio={r_tot:.4f} (T1:{r1:.4f}, T2:{r2:.4f})")
 
-    # 5b. Universal equal-acceleration (r=1) integrals
     C11_90, T1_90, T2_90, acc_r1 = compute_cusp_C(1, 1, 0.5 * np.pi)
     J22, JBB, J2B, _, J20, _, JB0_x2, JAB = acc_r1
     JB0 = 0.5 * JB0_x2
@@ -931,7 +950,7 @@ def run_section_5():
     print(f"                  T2 = [{c_T2_0:.4f} {c_T2_cos:+.4f} cos(psi)]/|sin psi|")
     print(f"  Burden(1,1,90d) T2/(T1+T2) = {T2_90/C11_90:.4f} (T1={T1_90:.4f}, T2={T2_90:.4f}, total={C11_90:.4f})")
 
-    # 5c. Cross-check Weinberg GW formula on Burden(1,1,90d) n=1 against Martin-Scherrer (2612.15885 Eq. 20)
+    # Cross-check Weinberg GW formula on Burden(1,1,90d) n=1 against Martin-Scherrer (2612.15885 Eq. 20)
     p1_w = burden_gw_mode(1, 0.5 * np.pi, 1, 1, Nth=72, Nph=72)
     u_g, wu_g = np.polynomial.legendre.leggauss(72)
     u_g = 0.5 * (u_g + 1.0); wu_g = 0.5 * wu_g
@@ -950,9 +969,13 @@ def run_section_5():
     p1_ms = float(2.0 * (8.0 * np.pi) * np.sum(W_g * ((cm_cot * cp_cot * Jm * Jp - Jmp * Jpp) ** 2 + (cm_cot * Jm * Jpp - cp_cot * Jmp * Jp) ** 2)))
     assert abs(p1_w / p1_ms - 1.0) < 1e-5, f"Weinberg vs MS26 mismatch: {p1_w} vs {p1_ms}"
 
-    # 5d. Full Burden family comparison: GW vs massive KR vs Olum-Blanco-Pillado (gr-qc/9812040 Eq. 7)
+    # OBP (gr-qc/9812040) use L = |D phi|^2 - (1/4)F^2 - (lambda/4)(|phi|^2 - eta^2)^2
+    # with eta = e = 1, lambda = 2 => m_s = m_g = sqrt(2), so r_c = m^(-1) = 1/sqrt(2)
+    # in OBP units; thus best-fit r_ov = 1.15 eta^(-1) = 1.15*sqrt(2) r_c = 1.6263 r_c.
+    r_ov_rc = 1.15 * math.sqrt(2.0)
     cusp_table = []
-    print(f"\n  {'Loop':10s} | {'Gamma_GW':>8s} | {'C_cusp':>7s} | {'P_KR':>7s} | {'P_ov(1.15)':>10s} | {'L_KR*(Gmu)^2':>12s} | {'L_ov*(Gmu)^2':>12s}")
+    print(f"\n  OBP (gr-qc/9812040 Eq. 10) unit conversion: r_ov = 1.15 eta^(-1) = 1.15*sqrt(2) r_c = {r_ov_rc:.4f} r_c")
+    print(f"  {'Loop':10s} | {'Gamma_GW':>8s} | {'C_cusp':>7s} | {'P_KR':>7s} | {'P_ov(OBP)':>10s} | {'L_KR*(Gmu)^2 (thin)':>19s} | {'L_ov*(Gmu)^2':>12s}")
     for (Np, Nm, psi_deg) in [(1, 1, 90), (1, 1, 60), (1, 1, 30), (1, 2, 90), (1, 2, 60), (1, 3, 90), (1, 3, 60)]:
         psi = math.radians(psi_deg)
         step = math.lcm(Np, Nm)
@@ -971,19 +994,173 @@ def run_section_5():
             dot2 = (Nm**2 - Np**2) ** 2
             rad = math.sqrt((xpp2 + xdp2) / dot2 - 1.0 / xpp2)
             n_cusps = 2 * Np * Nm
-            P_ov_115 = 4.0 * n_cusps * math.sqrt(3.0 * 1.15 * rad / np.pi)
-            L_ov = (P_ov_115 / Gamma_GW) ** 2
-            ov_s, lov_s = f"{P_ov_115:10.2f}", f"{L_ov:12.4f}"
+            P_ov_obp = 4.0 * n_cusps * math.sqrt(3.0 * r_ov_rc * rad / np.pi)
+            L_ov = (P_ov_obp / Gamma_GW) ** 2
+            ov_s, lov_s = f"{P_ov_obp:10.2f}", f"{L_ov:12.4f}"
         else:
-            P_ov_115, L_ov = None, None
+            P_ov_obp, L_ov = None, None
             ov_s, lov_s = "  (deg.)  ", "   (deg.)   "
-        cusp_table.append((Np, Nm, psi_deg, Gamma_GW, C_cusp, P_KR, P_ov_115, L_KR, L_ov))
-        print(f"  ({Np},{Nm},{psi_deg:2d}d)  | {Gamma_GW:8.2f} | {C_cusp:7.2f} | {P_KR:7.2f} | {ov_s} | {L_KR:12.4f} | {lov_s}")
+        cusp_table.append((Np, Nm, psi_deg, Gamma_GW, C_cusp, P_KR, P_ov_obp, L_KR, L_ov))
+        print(f"  ({Np},{Nm},{psi_deg:2d}d)  | {Gamma_GW:8.2f} | {C_cusp:7.2f} | {P_KR:7.2f} | {ov_s} | {L_KR:19.4f} | {lov_s}")
     return cusp_table
 
 
 # =============================================================================
-# SECTION 6: DIRECT BPS BOUND-MODE BVP & UNIFORM-SATURATION BREAKDOWN BOUND
+# SECTION 6: FINITE-CORE FORM-FACTOR & UV-CUTOFF SENSITIVITY AT CRITICAL COUPLING
+# =============================================================================
+
+def run_section_6(sol_bvp, C_t1_phys_mu, cusp_table):
+    print("\n" + "=" * 78)
+    print("SECTION 6: FINITE-CORE FORM-FACTOR & UV-CUTOFF SENSITIVITY (r_c = m^(-1))")
+    print("=" * 78)
+    # 6a. Exact BPS magnetic-flux core form factor F_BPS(q r_c) = int_0^inf a'(r) J0(q r) dr
+    r_g = np.linspace(1e-4, 30.0, 6000)
+    f, _ = sol_bvp.sol(r_g)
+    ap = 0.5 * r_g * (1.0 - f**2)
+    norm_flux = float(integrate.simpson(ap, x=r_g))
+    q_tab = np.linspace(0.0, 30.0, 600)
+    F_tab = np.array([float(integrate.simpson(ap * special.j0(q * r_g), x=r_g) / norm_flux) for q in q_tab])
+
+    def F_fast(q):
+        return np.interp(q, q_tab, F_tab, left=1.0, right=0.0)
+
+    print("Exact BPS magnetic-flux form factor F_BPS(q r_c) (with exact <r^2>_flux = 6 r_c^2):")
+    for qv in (0.0, 0.5, 1.0, 1.5, 2.0, 3.0):
+        fv = float(integrate.simpson(ap * special.j0(qv * r_g), x=r_g) / norm_flux)
+        print(f"  q*r_c = {qv:3.1f}: F_BPS = {fv:.6f}, |F_BPS|^2 = {fv**2:.6f}")
+    assert abs(float(integrate.simpson(ap * special.j0(1.0 * r_g), x=r_g) / norm_flux) - 0.311506) < 1e-5
+
+    # 6b. GV(90d) frequency-spectrum integral using cancellation-free sinh mapping
+    def dI_dx_gv90_sinh(x, Na=44, Nb=44):
+        invx2 = 1.0 / (x * x)
+        b2 = 1.0 - invx2
+        beta = math.sqrt(b2)
+        tmax = math.asinh(x)
+        pmax = math.asinh(x * 0.25 * math.pi)
+        tg, wtg = np.polynomial.legendre.leggauss(Na)
+        tg = 0.5 * tmax * (tg + 1.0); wtg = 0.5 * tmax * wtg
+        pg, wpg = np.polynomial.legendre.leggauss(Nb)
+        pg = 0.5 * pmax * (pg + 1.0); wpg = 0.5 * pmax * wpg
+        T, P = np.meshgrid(tg, pg, indexing="ij")
+        W = np.outer(wtg, wpg)
+        u = np.sinh(T) / x
+        psi = np.sinh(P) / x
+        jac = (np.cosh(T) / x) * (np.cosh(P) / x)
+        s2 = np.maximum(1.0 - u**2, 0.0)
+        sth = np.sqrt(s2)
+        sp, cp_a = np.sin(psi), np.cos(psi)
+        om_p = invx2 + b2 * (u**2 + s2 * sp**2)
+        om_m = invx2 + b2 * (u**2 + s2 * cp_a**2)
+        num = u**2 + invx2 * s2
+        base = 16.0 * (16.0 / np.pi**2) * (beta / x**2) * W * jac * num / (om_p**2 * om_m**2)
+        cp, cm = sth * cp_a, sth * sp
+        f_inv2 = 0.0
+        for s1 in (1.0, -1.0):
+            one_m_p = om_p / (1.0 + beta * cp) if s1 > 0 else (1.0 + beta * cp)
+            for s2_ in (1.0, -1.0):
+                one_m_m = om_m / (1.0 + beta * cm) if s2_ > 0 else (1.0 + beta * cm)
+                kp2 = np.maximum(2.0 * x**2 * one_m_p * one_m_m - 1.0, 0.0)
+                f_inv2 += 0.25 * (F_fast(np.sqrt(kp2)) ** 2)
+        return float(np.sum(base)), float(np.sum(base * f_inv2))
+
+    bare, lab_ff, inv_ff, gauss_ff = 0.0, 0.0, 0.0, 0.0
+    edges = [0.0, 0.5, 1.5, 3.5, 7.0, 12.0, 20.0]
+    for a_s, b_s in zip(edges[:-1], edges[1:]):
+        xs, ws = np.polynomial.legendre.leggauss(22)
+        sg = 0.5 * (b_s - a_s) * xs + 0.5 * (b_s + a_s)
+        wsg = 0.5 * (b_s - a_s) * ws
+        for s, w in zip(sg, wsg):
+            x = math.cosh(s)
+            db, di = dI_dx_gv90_sinh(x)
+            sh = math.sinh(s)
+            bare += w * db * sh
+            inv_ff += w * di * sh
+            kr = math.sqrt(x * x - 1.0)
+            lab_ff += w * db * sh * (float(F_fast(kr)) ** 2)
+            gauss_ff += w * db * sh * math.exp(-0.5 * kr * kr)
+
+    bare_err = abs(bare - 12.0 * np.pi) / (12.0 * np.pi)
+    assert bare_err < 1e-6, f"GV(90d) frequency-spectrum integral error too large: {bare_err}"
+    assert abs(lab_ff / (12.0 * np.pi) - 0.0363) < 0.001
+    assert abs(inv_ff / (12.0 * np.pi) - 0.0746) < 0.001
+    assert abs(gauss_ff / (12.0 * np.pi) - 0.1535) < 0.001
+
+    gv_cut_results = []
+    for xc in (1.5, 2.0, 3.0, 5.0, 10.0, 20.0):
+        s_max = math.acosh(xc)
+        se = sorted(set([0.0, min(0.5, s_max), min(1.5, s_max), s_max]))
+        Ic = 0.0
+        for a_s, b_s in zip(se[:-1], se[1:]):
+            if b_s <= a_s:
+                continue
+            xs, ws = np.polynomial.legendre.leggauss(20)
+            sg = 0.5 * (b_s - a_s) * xs + 0.5 * (b_s + a_s)
+            wsg = 0.5 * (b_s - a_s) * ws
+            for s, w in zip(sg, wsg):
+                x = math.cosh(s)
+                db, _ = dI_dx_gv90_sinh(x)
+                Ic += w * db * math.sinh(s)
+        gv_cut_results.append((xc, Ic, Ic / (12.0 * np.pi), 2.0 * Ic))
+
+    print(f"\nGV(90d) point-source vs finite-core form factors (bare = {bare:.8f}, rel err vs 12*pi = {bare_err:.2e}):")
+    print(f"  Bare point source (thin string)            : I = {12*np.pi:7.4f} (100.00%), P = {24*np.pi:6.2f} mu/(L/r_c)")
+    print(f"  Lab-frame BPS form factor |F_BPS(k r_c)|^2 : I = {lab_ff:7.4f} ({100*lab_ff/(12*np.pi):6.2f}%), P = {2*lab_ff:6.2f} mu/(L/r_c)")
+    print(f"  Worldsheet-normal |F_BPS(k_perp r_c)|^2    : I = {inv_ff:7.4f} ({100*inv_ff/(12*np.pi):6.2f}%), P = {2*inv_ff:6.2f} mu/(L/r_c)")
+    print(f"  Gaussian exp(-k^2 r_c^2 / 2)               : I = {gauss_ff:7.4f} ({100*gauss_ff/(12*np.pi):6.2f}%), P = {2*gauss_ff:6.2f} mu/(L/r_c)")
+    print("  Sharp frequency cutoff x = omega/M <= x_cut (preserves 1/(L/r_c) scaling, lowers prefactor):")
+    for xc, Ic, frac, P_c in gv_cut_results:
+        print(f"    x_cut = {xc:4.1f} (k_cut r_c = {math.sqrt(xc**2-1):5.2f}): I = {Ic:7.4f} ({100*frac:5.2f}%), P = {P_c:6.2f} mu/(L/r_c)")
+
+    # 6c. Cusp harmonic-cutoff sensitivity n <= c_cut * n0^(3/2)
+    # Matching OBP core-overlap scale s_ov = 2*pi*sigma_c/L to stationary-phase width s_n = (3/(n a_eff))^(1/3),
+    # with r_ov = 1.15 eta^(-1) = 1.15*sqrt(2) r_c = 1.6263 r_c:
+    r_ov_rc = 1.15 * math.sqrt(2.0)
+    rad_12 = math.sqrt((5.0 + 5.0) / 9.0 - 1.0 / 5.0)
+    s_ov_coeff_12 = math.sqrt(3.0 * r_ov_rc * rad_12)  # s_ov = s_ov_coeff / sqrt(n0)
+    c_cut_ov_12 = 3.0 / (math.sqrt(2.0) * s_ov_coeff_12**3)
+
+    print(f"\nCusp harmonic-cutoff sensitivity n <= c_cut * n0^(3/2):")
+    print(f"  Burden(1,2,90d) OBP overlap angle s_ov = {s_ov_coeff_12:.3f}/sqrt(n0) meets s_n = (3/(n*sqrt(2)))^(1/3) at c_cut ~ {c_cut_ov_12:.3f}")
+    cusp_cut_summary = {}
+    for (Np, Nm, lbl) in [(1, 1, "Burden(1,1,90d)"), (1, 2, "Burden(1,2,90d)")]:
+        C_full, _, _, _ = compute_cusp_C(Np, Nm, 0.5 * np.pi)
+        print(f"  {lbl} (bare C_cusp = {C_full:.4f}, P_KR = {C_full/math.sqrt(np.pi):.2f} mu/sqrt(L/r_c)):")
+        rows = []
+        for c_cut in (0.5, 1.0, 2.0, 3.0, 5.0, 10.0):
+            Cc, _, _, _ = compute_cusp_C(Np, Nm, 0.5 * np.pi, c_cut=c_cut)
+            Pc = Cc / math.sqrt(np.pi)
+            frac = Cc / C_full
+            rows.append((c_cut, Cc, frac, Pc))
+            print(f"    c_cut = {c_cut:4.1f}: C = {Cc:7.4f} ({100*frac:5.2f}%), P_KR = {Pc:6.2f} mu/sqrt(L/r_c)")
+        cusp_cut_summary[lbl] = rows
+
+    # Fixed lab-frequency cutoff n_cut = c_lab * n0 (omega <= c_lab * M) => exponential suppression at large n0
+    c_lab = 5.0
+    print(f"\n  Fixed lab-frequency cutoff n <= {c_lab:.0f}*n0 (omega <= {c_lab:.0f} M) on Burden(1,2,90d):")
+    prev_val = None
+    for n0_val in (25.0, 100.0, 400.0):
+        c_eff = c_lab / math.sqrt(n0_val)
+        Cc_lab, _, _, _ = compute_cusp_C(1, 2, 0.5 * np.pi, c_cut=c_eff)
+        Pc_lab = Cc_lab / math.sqrt(np.pi)
+        print(f"    n0 = {n0_val:5.1f} (L/r_c = {4*np.pi*n0_val:6.1f}, c_eff = {c_eff:.3f}): P_KR_cut = {Pc_lab:.3e} mu/sqrt(L/r_c)")
+        if prev_val is not None:
+            assert Pc_lab < 0.05 * prev_val  # rapid exponential suppression
+        prev_val = Pc_lab
+
+    # Empirical check showing P_part >= P_KR^thin does NOT hold in finite-core AH lattice data:
+    c12 = [r for r in cusp_table if (r[0], r[1], r[2]) == (1, 2, 90)][0]
+    P_kr_gv90 = 24.0 * np.pi
+    P_kr_c12, P_ov_c12 = c12[5], c12[6]
+    assert C_t1_phys_mu < P_kr_gv90  # 68.83 < 75.40
+    assert P_ov_c12 < P_kr_c12       # 19.48 < 38.15
+    print(f"\nEmpirical falsification of P_part >= P_KR^thin at beta = 1 (r_c = m^(-1)):")
+    print(f"  Kinky Type I lattice (2408.02364, calibrated): {C_t1_phys_mu:.2f} vs point-source GV(90d) {P_kr_gv90:.2f} mu/(L/r_c) (ratio = {C_t1_phys_mu/P_kr_gv90:.3f} < 1)")
+    print(f"  Cuspy OBP lattice-calibrated (gr-qc/9812040):  {P_ov_c12:.2f} vs point-source (1,2,90d) {P_kr_c12:.2f} mu/sqrt(L/r_c) (ratio = {P_ov_c12/P_kr_c12:.3f} < 1)")
+    return lab_ff, inv_ff, cusp_cut_summary
+
+
+# =============================================================================
+# SECTION 7: DIRECT BPS BOUND-MODE BVP & UNIFORM-SATURATION BREAKDOWN CEILING
 # =============================================================================
 
 def solve_bps_modes_sparse(sol_bvp, M, R_box=30.0):
@@ -1013,13 +1190,10 @@ def solve_bps_modes_sparse(sol_bvp, M, R_box=30.0):
     pm /= nrm
     am /= nrm
 
-    # Check curvature coupling kappa (2603.05243 Eq. 26; norm \int pi r (phi^2+a^2) dr = 1 -> factor sqrt(2)?)
-    # Wait: in 2603.05243, \int 2 pi r (phi^2+a^2) dr = 1 vs 2: let's check both!
     fp_g = fg * (1.0 - ag) / rs
     ap_g = 0.5 * rs * (1.0 - fg**2)
     kappa_pi = float(np.sum(rs**2 * fp_g * pm + rs * ap_g * am) * h)
 
-    # Second-order coupled outgoing-wave BVP (2405.06030 Eqs. 339-346 / 47-49)
     gp = float(2.0 * np.pi * np.sum((1.5 * fg * pm**3 + 3.0 * fg * pm * am**2 - 3.0 * pm**2 * am * (1.0 - ag) / rs) * rs) * h)
     Fp = pm * am * (1.0 - ag) / rs - 0.5 * fg * am**2 - 0.75 * fg * pm**2 + 0.5 * gp * pm
     Fa = 0.5 * pm**2 * (1.0 - ag) / rs - fg * pm * am + 0.5 * gp * am
@@ -1039,7 +1213,6 @@ def solve_bps_modes_sparse(sol_bvp, M, R_box=30.0):
     Gamma_shape = 4.0 * np.pi * q * (Ap**2 + Aa**2) / w_s
     frac_s_shape = Ap**2 / (Ap**2 + Aa**2)
 
-    # Longitudinal vector bound mode (2607.16120 Eq. 3.21) on finite-volume half-grid
     r_half = (np.arange(M) + 0.5) * h
     f_zh, _ = sol_bvp.sol(r_half)
     r_face = np.arange(M + 1) * h
@@ -1060,9 +1233,9 @@ def solve_bps_modes_sparse(sol_bvp, M, R_box=30.0):
     return w_s2, w_z2, kappa_pi, Gamma_shape, frac_s_shape, Gamma_vec, frac_s_vec
 
 
-def run_section_6(sol_bvp, P_phys_net_mu):
+def run_section_7(sol_bvp, P_phys_net_mu):
     print("\n" + "=" * 78)
-    print("SECTION 6: DIRECT BPS BOUND-MODE BVP & UNIFORM SATURATION CEILING")
+    print("SECTION 7: DIRECT BPS BOUND-MODE BVP & UNIFORM SATURATION CEILING")
     print("=" * 78)
     conv = []
     for M in (400, 800, 1200):
@@ -1076,18 +1249,18 @@ def run_section_6(sol_bvp, P_phys_net_mu):
     _, w_s2, w_z2, kpi, Gs, fs, Gz, fz = conv[-1]
     assert abs(w_s2 - 0.7774) < 5e-4
     assert abs(w_z2 - w_s2) < 5e-4
-    assert abs(2.0 * kpi - 0.7646) < 2e-3  # matches 2603.05243 Eq. (26) -0.7646 pi
-    assert abs(Gs - 0.00231) < 5e-5        # matches 2405.06030 Fig. 3 (~0.00226 1st Bohr)
-    assert abs(Gz - 0.00119) < 5e-5        # matches 2607.16120 Fig. (~0.00116)
+    assert abs(2.0 * kpi - 0.7646) < 2e-3
+    assert abs(Gs - 0.00231) < 5e-5
+    assert abs(Gz - 0.00119) < 5e-5
 
     ks = 2.0 * np.pi * Gs / w_s2
     kz = 2.0 * np.pi * Gz / w_z2
     kmin = 1.0 / (1.0 / ks + 1.0 / kz)
 
-    eps_b = 0.25  # Hindmarsh et al. (2103.16248 Eq. 28) from v^2 = 0.40 => c_s^2 = 0.80 => e/mu = 0.25
+    eps_b = 0.25
     tau_s = 1.0 / (ks * eps_b)
     tau_z = 1.0 / (kz * eps_b)
-    P_hind_mu = 1.0 / 0.14  # 7.143 from 2103.16248 t_life/l_init = 0.14
+    P_hind_mu = 1.0 / 0.14
 
     Lsat_s_24 = P_phys_net_mu / (ks * eps_b**2)
     Lsat_z_24 = P_phys_net_mu / (kz * eps_b**2)
@@ -1098,93 +1271,89 @@ def run_section_6(sol_bvp, P_phys_net_mu):
     assert 4000.0 < Lsat_s_24 < 5000.0
     assert 13000.0 < Lsat_m_24 < 14500.0
 
-    # Smooth-curvature pumping estimate from 2603.05243 Eq. (25)-(26):
-    # S = \int sqrt(-gamma)[(1/2)(d chi)^2 - (1/2)w_s^2 chi^2 - kappa R chi]
-    # Static adiabatic response for smooth loop R ~ (2*pi/L)^2: chi ~ -kappa R / w_s^2
-    # Energy per unit length e_curv = (1/2) w_s^2 chi^2 = kappa^2 R^2 / (2 w_s^2)
-    # Using canonical N=1 normalization (kappa_canon = -0.3823*pi -> check with 2603.05243 E_b = (1/2) w_s^2 chi^2):
-    # With 2603.05243 norm (N_kin=2, E_b = (1/4) w_s^2 chi^2 -> invariant ratio kappa^2 / (2 N w_s^2)):
-    kappa_inv = kpi * np.pi  # for N=1 where E_b = (1/2) w_s^2 C^2, coupling is -kappa_inv R C
-    # Check: at L/r_c = 10^4 with R = (2*pi/L)^2:
+    # Smooth-curvature pumping estimate at L/r_c = 10^4:
+    # Under standard L^2(R^2) normalization (2*pi*int (phi^2 + a^2) r dr = 1),
+    # I_kappa = int (r^2 f' phi + r a' a) dr = 0.38231, giving canonical |kappa| = pi*I_kappa = 0.3823*pi;
+    # 2603.05243 Eq. (27) prints -0.7646*pi = -2*pi*I_kappa. We report both (both >12 orders below saturation).
+    kappa_canon = kpi * np.pi
+    kappa_pub = (2.0 * kpi) * np.pi
     R_1e4 = (2.0 * np.pi / 1e4) ** 2
-    eps_curv_1e4 = (kappa_inv**2 * R_1e4**2 / (2.0 * w_s2)) / np.pi
-    P_curv_1e4 = ks * eps_curv_1e4**2 * 1e4  # in units of mu
+    eps_curv_canon = (kappa_canon**2 * R_1e4**2 / (2.0 * w_s2)) / np.pi
+    P_curv_canon = ks * eps_curv_canon**2 * 1e4
+    eps_curv_pub = (kappa_pub**2 * R_1e4**2 / (2.0 * w_s2)) / np.pi
+    P_curv_pub = ks * eps_curv_pub**2 * 1e4
 
     print(f"\nConverged M=1200 BPS bound-mode parameters:")
     print(f"  omega_s^2 = {w_s2:.6f} (omega_s = {math.sqrt(w_s2):.6f}), omega_z^2 = {w_z2:.6f}")
-    print(f"  Curvature coupling |kappa|/pi (2603.05243 norm) = {2.0*kpi:.4f} (published Eq. 26: 0.7646)")
+    print(f"  Curvature integral I_kappa = {kpi:.6f} (canonical |kappa|/pi = {kpi:.4f}; 2*I_kappa = {2.0*kpi:.4f} matches 2603.05243 Eq. 27 printed 0.7646)")
     print(f"  Shape mode:  Gamma_11 = {Gs:.6f} ({100*fs:.1f}% scalar), kappa_rad^(s) = {ks:.6f}, tau_dep(0.25) = {tau_s:.1f} r_c")
     print(f"  Vector mode: Gamma_z  = {Gz:.6f} ({100*fz:.1f}% scalar), kappa_rad^(z) = {kz:.6f}, tau_dep(0.25) = {tau_z:.1f} r_c")
     print(f"  Cauchy-Schwarz optimal shape+vector mix: kappa_min = {kmin:.6f}")
     print(f"  Uniform saturation ceiling L_sat / r_c at eps_b = 0.25:")
     print(f"    P = {P_phys_net_mu:.2f} mu (2408.02364 corrected): shape = {Lsat_s_24:.0f}, vector = {Lsat_z_24:.0f}, optimal mix = {Lsat_m_24:.0f}")
     print(f"    P = {P_hind_mu:.2f} mu (2103.16248 1/0.14):       shape = {Lsat_s_21:.0f}, optimal mix = {Lsat_m_21:.0f}")
-    print(f"  Smooth curvature pumping at L/r_c = 10^4: eps_b^curv ~ {eps_curv_1e4:.2e}, P_curv/mu ~ {P_curv_1e4:.2e} (scales as (r_c/L)^7)")
+    print(f"  Smooth curvature pumping at L/r_c = 10^4 (scales as (r_c/L)^7):")
+    print(f"    Canonical |kappa| = 0.3823*pi: eps_b^curv ~ {eps_curv_canon:.2e}, P_curv/mu ~ {P_curv_canon:.2e}")
+    print(f"    2603.05243 Eq. 27 |kappa| = 0.7646*pi: eps_b^curv ~ {eps_curv_pub:.2e}, P_curv/mu ~ {P_curv_pub:.2e}")
     return Lsat_s_24, Lsat_z_24, Lsat_m_24
 
 
 # =============================================================================
-# SECTION 7: MULTI-REGIME QUANTITATIVE ENVELOPE & POPULATION MIXTURE BOUNDS
+# SECTION 8: MULTI-REGIME MODEL ESTIMATES & TWO-POPULATION CRITERION
 # =============================================================================
 
-def run_section_7(net_Gmu_coeff, Lcrit_gv_min, cusp_table):
+def run_section_8(net_Gmu_coeff, Lcrit_t1_Gmu, Lcrit_gv_min, cusp_table):
     print("\n" + "=" * 78)
-    print("SECTION 7: MULTI-REGIME ENVELOPE & BENCHMARK CROSSOVER TABLE (L/r_c >> 6000)")
+    print("SECTION 8: MULTI-REGIME MODEL ESTIMATES & TWO-POPULATION CRITERION")
     print("=" * 78)
-    # Extract key coefficients:
-    # GV square (alpha=pi/2): P_KR = 24*pi mu / (L/r_c) = 75.398 mu / (L/r_c), Gamma_GW = 64*ln2 = 44.361
     P_kr_gv90 = 24.0 * np.pi
     L_gv90_c = 3.0 * np.pi / (8.0 * math.log(2.0))
-    # Cusp Burden (1,1,90d) and (1,2,90d):
     c11 = [r for r in cusp_table if (r[0], r[1], r[2]) == (1, 1, 90)][0]
     c12 = [r for r in cusp_table if (r[0], r[1], r[2]) == (1, 2, 90)][0]
     P_kr_c11, L_c11_c = c11[5], c11[7]
     P_kr_c12, P_ov_c12, L_c12_c, L_ov12_c = c12[5], c12[6], c12[7], c12[8]
 
-    print(f"Benchmark table across weak gravitational coupling G mu:")
-    print(f"  {'G mu':>7s} | {'Net P_GW/P_part':>15s} | {'L_crit GV(90d)':>14s} | {'L_crit GV(min)':>14s} | {'L_crit (1,1,90d)':>16s} | {'L_crit (1,2,90d)':>16s} | {'L_OBP (1,2,90d)':>15s}")
+    print(f"Benchmark model estimates across weak gravitational coupling G mu (NOT finite-core lower bounds):")
+    print(f"  {'G mu':>7s} | {'Net P_GW/P_part':>15s} | {'Type I lat. L/rc':>16s} | {'Thin KR GV(90d)':>15s} | {'Thin KR GV(min)':>15s} | {'Thin KR (1,1,90d)':>17s} | {'Thin KR (1,2,90d)':>17s} | {'OBP ov (1,2,90d)':>16s}")
     for Gmu in (1e-7, 1e-10, 1e-12, 1e-15):
         r_net = net_Gmu_coeff * Gmu
         print(
-            f"  {Gmu:7.0e} | {r_net:15.2e} | {L_gv90_c/Gmu:14.2e} | {Lcrit_gv_min/Gmu:14.2e} | "
-            f"{L_c11_c/Gmu**2:16.2e} | {L_c12_c/Gmu**2:16.2e} | {L_ov12_c/Gmu**2:15.2e}"
+            f"  {Gmu:7.0e} | {r_net:15.2e} | {Lcrit_t1_Gmu/Gmu:16.2e} | {L_gv90_c/Gmu:15.2e} | {Lcrit_gv_min/Gmu:15.2e} | "
+            f"{L_c11_c/Gmu**2:17.2e} | {L_c12_c/Gmu**2:17.2e} | {L_ov12_c/Gmu**2:16.2e}"
         )
 
-    print(f"\nSensitivity of thin-string lower bounds to Gamma_GW in [44, 100]:")
+    print(f"\nSensitivity of point-source thin-string KR model estimates to Gamma_GW in [44, 100]:")
     for Ggw in (44.0, 50.0, 75.0, 100.0):
         c_gv = P_kr_gv90 / Ggw
         c_c11 = (P_kr_c11 / Ggw) ** 2
         c_c12 = (P_kr_c12 / Ggw) ** 2
-        c_c12_sum = ((P_kr_c12 + P_ov_c12) / Ggw) ** 2
+        c_ov12 = (P_ov_c12 / Ggw) ** 2
         print(
-            f"  Gamma_GW={Ggw:5.1f}: GV(90d) L_crit*Gmu/rc >= {c_gv:.4f} | "
-            f"Cusp(1,1,90d) L_crit*(Gmu)^2/rc >= {c_c11:.4f} | "
-            f"Cusp(1,2,90d) KR >= {c_c12:.4f} (KR+OBP >= {c_c12_sum:.4f})"
+            f"  Gamma_GW={Ggw:5.1f}: GV(90d) L_crit^KR*Gmu/rc = {c_gv:.4f} | "
+            f"Cusp(1,1,90d) L_crit^KR*(Gmu)^2/rc = {c_c11:.4f} | "
+            f"Cusp(1,2,90d) KR = {c_c12:.4f}, OBP = {c_ov12:.4f}"
         )
 
-    # Two-population energy-budget formula check:
-    # Fraction of total loop population energy radiated into GWs:
-    # F_GW = f_NG * F_GW^(NG)(L) + (1 - f_NG) * F_GW^(net), where F_GW^(net) = R_net / (1 + R_net) ~ 25.6 * Gmu << 1
-    # For GWs to dominate the population energy budget (F_GW > 1/2), one strictly needs BOTH:
-    #   (i) L > L_crit^(NG)(Gmu) (so F_GW^(NG) > 1/2), AND
-    #   (ii) f_NG > 1 / (2 F_GW^(NG)) >= 1/2 (in the L >> L_crit limit where F_GW^(NG) -> 1)!
     for f_ng in (0.03, 0.25, 0.50, 0.75, 1.0):
         F_gw_inf = f_ng * 1.0 + (1.0 - f_ng) * (net_Gmu_coeff * 1e-10)
         assert abs(F_gw_inf - f_ng) < 1e-7
-    print("\nTwo-population GW energy-budget threshold (G mu << 1):")
-    print("  F_GW = f_NG * F_GW^(NG)(L) + (1 - f_NG) * O(25.6 G mu)")
-    print("  Population GW dominance (F_GW > 1/2) requires BOTH L > L_crit^(NG)(G mu) AND f_NG > 1/2.")
+    print("\nTwo-population GW energy-budget criterion (G mu << 1):")
+    print("  F_GW(L) = f_NG * F_GW^(NG)(L) + (1 - f_NG) * O(25.6 G mu)")
+    print("  Population GW dominance (F_GW > 1/2) requires BOTH L > L_crit^(NG)(G mu) AND f_NG > 1/2,")
+    print("  where L_crit^(NG)(G mu) is model-estimated as ~1.1-1.7 r_c/(G mu) for kinky loops")
+    print("  and ~(0.042-0.36) r_c/(G mu)^2 for cuspy loops (finite-core OBP overlap to point-source KR).")
 
 
 def main():
     t0 = time.perf_counter()
     sol_bvp, mu_num, mu_W_num, mu_ratio = run_section_1()
-    dLinv_dt, net_Gmu_coeff, net_Gmu_se, C_t1_phys_mu = run_section_2(mu_ratio)
+    dLinv_dt, net_Gmu_coeff, net_Gmu_se, C_t1_phys_mu, Lcrit_t1_Gmu = run_section_2(mu_W_num, mu_ratio)
     run_section_3()
     gv_results, Lcrit_gv_min = run_section_4()
     cusp_table = run_section_5()
-    run_section_6(sol_bvp, dLinv_dt)
-    run_section_7(net_Gmu_coeff, Lcrit_gv_min, cusp_table)
+    run_section_6(sol_bvp, C_t1_phys_mu, cusp_table)
+    run_section_7(sol_bvp, dLinv_dt)
+    run_section_8(net_Gmu_coeff, Lcrit_t1_Gmu, Lcrit_gv_min, cusp_table)
     elapsed = time.perf_counter() - t0
     print("\n" + "=" * 78)
     print(f"ALL VERIFICATION CHECKS & ASSERTIONS PASSED IN {elapsed:.2f} s")

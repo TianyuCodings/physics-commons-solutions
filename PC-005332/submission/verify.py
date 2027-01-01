@@ -2,7 +2,7 @@
 """
 Self-contained verification script for Physics Commons PC-005332:
 Analytical theory for the spectral line shapes and widths of post-merger
-gravitational-wave frequency peaks.
+gravitational-wave frequency peaks (revised submission addressing issue #12921).
 
 Dependencies: Python 3 standard library, numpy, scipy ONLY. No network access.
 Data provenance: Embedded 32.768 kHz CubicSpline-resampled post-merger segments
@@ -2188,6 +2188,7 @@ def load_embedded_nr():
     return out
 
 
+
 # =============================================================================
 # Core Analytical Functions (Theorems 1, 2, 4)
 # =============================================================================
@@ -2385,14 +2386,54 @@ def peak_metrics(f, P, f_lo, f_hi):
     return dict(f_pk=fpk, p_pk=ppk, fwhm=(fR - fL) * 1e3, WL=(fpk - fL) * 1e3, WR=(fR - fpk) * 1e3, asym=(fR - fpk) / max(fpk - fL, 1e-12))
 
 
+def extract_postbounce_f2_params(dat):
+    """Strict time-domain parameter extraction on post-bounce interval [t_1, min(T_pm, 20 ms)]."""
+    t_all, dt, hc_all, A_all, f_all = dat["t"], dat["dt"], dat["hc"], dat["A"], dat["f_inst"]
+    m0 = (t_all >= 0.2) & (t_all <= 1.5)
+    t0 = t_all[np.where(m0)[0][int(np.argmin(A_all[m0]))]]
+    m1 = (t_all >= t0 + 0.2) & (t_all <= t0 + 1.5)
+    t1 = t_all[np.where(m1)[0][int(np.argmax(A_all[m1]))]]
+    m_seg = t_all >= t1
+    t, hc, A, f_inst = t_all[m_seg] - t1, hc_all[m_seg], A_all[m_seg], f_all[m_seg]
+    T = t[-1]
+    t_coll = T
+    ld = np.where((t > 2.0) & (A < 0.05 * A[0]))[0]
+    if len(ld) > 0 and np.max(A[ld[0]:]) < 0.15 * A[0]:
+        t_coll = t[ld[0]]
+    mc = t <= t_coll
+    tc_arr, Ac, fc = t[mc], A[mc], f_inst[mc]
+    E_tot = np.trapezoid(Ac**2, tc_arr)
+    t_bar = np.trapezoid(Ac**2 * tc_arr, tc_arr) / E_tot
+    g2 = solve_gamma_finite(t_bar, t_coll)
+    A0 = np.sqrt(E_tot * 2.0 * g2 / (1.0 - np.exp(-2.0 * g2 * t_coll)))
+
+    good = Ac > 0.15 * np.max(Ac)
+    wts = Ac[good]**2
+    tg, fg = tc_arr[good], fc[good]
+    tb_g = np.sum(wts * tg) / np.sum(wts)
+    fb_g = np.sum(wts * fg) / np.sum(wts)
+    fdot1 = np.sum(wts * (tg - tb_g) * (fg - fb_g)) / np.sum(wts * (tg - tb_g)**2)
+    f2_0_1 = fb_g - fdot1 * tb_g
+    chi1 = np.pi * fdot1 / (g2**2)
+
+    t_star = min(4.0, 0.5 * t_coll)
+    (f0_1, s1, ph1), (f0_2, s2, ph2) = fit_2seg_continuous_f(tg, fg, wts, t_star)
+    segs2 = [(0.0, t_star, A0, g2, f0_1, s1, ph1), (t_star, t_coll, A0, g2, f0_2, s2, ph2)]
+    return dict(
+        t=t, dt=dt, hc=hc, A=A, f_inst=f_inst, T=T, t1=t1, t_coll=t_coll,
+        g2=g2, A0=A0, fb_g=fb_g, f2_0_1=f2_0_1, fdot1=fdot1, chi1=chi1,
+        t_star=t_star, s1=s1, s2=s2, segs2=segs2,
+    )
+
+
 # =============================================================================
 # Verification Suite (Checks 1 through 7)
 # =============================================================================
 
 def check_1_exact_identities():
-    print("=" * 95)
-    print("CHECK 1: Exact Faddeeva-Tukey Line Shape, Window Transfer Function & Rise-Time Narrowing")
-    print("=" * 95)
+    print("=" * 105)
+    print("CHECK 1: Exact Faddeeva-Tukey Line Shape, Window Transfer Function & Rise-Time Narrowing (Theorem 1)")
+    print("=" * 105)
     f_grid = np.linspace(1.5, 4.5, 401)
     t_grid = np.linspace(0.0, 20.0, 40001)
     for alpha, fdot in [(0.0, 0.0), (0.25, 0.0), (1.0, 0.0), (0.0, 0.04), (0.25, 0.04), (0.25, -0.03), (1.0, 0.05)]:
@@ -2412,7 +2453,7 @@ def check_1_exact_identities():
             extra = f" | transfer-fn err={err_tf:.2e}"
         print(f"  alpha={alpha:4.2f}, fdot={fdot:+5.2f} kHz/ms: quadrature rel_err={err:.2e}{extra}")
 
-    # 2-segment piecewise Faddeeva-Tukey quadrature check (separate smooth grids on [0, t_star] and [t_star, t_coll])
+    # 2-segment piecewise Faddeeva-Tukey quadrature check
     t_star, t_coll_chk = 4.0, 16.0
     s1, s2, f0_1 = -0.04, 0.025, 2.95
     f_s = f0_1 + s1 * t_star
@@ -2455,7 +2496,7 @@ def check_1_exact_identities():
         print(f"    r={r:8.6f}: FWHM_exc / FWHM_Lor = {ratio_th:.6f} (num={ratio_num:.6f})")
     assert abs(np.sqrt(np.sqrt(2.0) - 1.0) - 0.6435942529) < 1e-8
 
-    # Exact selective Tukey suppression ratio for short-lived secondary modes (gamma_13 = gamma_2 + gamma_0)
+    # Exact selective Tukey suppression ratio for short-lived secondary modes
     g2_s, g0_s, T_s = 0.12, 0.40, 20.0
     def pk_ratio_num(alpha):
         num = abs(tukey_chirp_exact(np.array([2.8]), T_s, alpha, g2_s + g0_s, 2.8, 0.0)[0])**2
@@ -2472,9 +2513,9 @@ def check_1_exact_identities():
 
 
 def check_2_chirp_master_curves():
-    print("\n" + "=" * 95)
-    print("CHECK 2: Dimensionless Chirp Fresnel Master Curves & Cornu-Spiral Asymptotics (Theorem 2)")
-    print("=" * 95)
+    print("\n" + "=" * 105)
+    print("CHECK 2: Chirp Fresnel Master Curves, Rectangular-Window Moment Divergence & Smooth-Taper mu3 (Theorem 2)")
+    print("=" * 105)
     print(f"  {'chi':>7s} | {'x_pk':>8s} {'4chi':>8s} | {'D(chi)':>8s} {'1-4c2':>8s} | {'W/W0':>8s} {'1+5c2':>8s} {'W/sq|fd|':>8s} | {'WR/WL':>8s} {'1-4c':>8s}")
     for chi in [0.001, 0.01, 0.1, 0.2, 0.5, 0.82, 1.0, 2.0, 5.0, 10.0, 20.0]:
         x = np.linspace(-5.0, max(10.0, 8.0 * chi), 200001)
@@ -2498,7 +2539,7 @@ def check_2_chirp_master_curves():
             assert abs(asym - 0.6461) < 1e-3
         print(f"  {chi:7.3f} | {xpk:8.5f} {4*chi:8.5f} | {ppk:8.5f} {1-4*chi**2:8.5f} | {W_rat:8.5f} {1+5*chi**2:8.5f} {W_fr:8.5f} | {asym:8.5f} {1-4*chi:8.5f}")
 
-    # Cornu-spiral exact universal constants: |F|^2 ~ (pi/(2*chi)) * [(0.5+C(u))^2 + (0.5+S(u))^2], u = x/sqrt(2*pi*chi)
+    # Cornu-spiral exact universal constants
     u_g = np.linspace(0.5, 2.0, 200001)
     S_u, C_u = fresnel(u_g)
     mag2 = (0.5 + C_u)**2 + (0.5 + S_u)**2
@@ -2522,11 +2563,118 @@ def check_2_chirp_master_curves():
         iR_last = idx + int(np.where(P[idx:] >= half)[0][-1])
         print(f"    chi={chi:6.1f}: x_pk/sqrt(chi)={xpk/np.sqrt(chi):.4f}, chi*D={ppk*chi:.4f}, outer WR/WL={(x[iR_last]-xpk)/(xpk-x[iL]):.3f}")
 
+    # Part 2B: Rectangular-window 1/x^2 tail, variance divergence, and NEGATIVE cutoff-divergent mu3 for chi > 0
+    print("\n  Rectangular-window 1/(f-f0)^2 tail & symmetric-cutoff moment divergence (Theorem 2.3):")
+    x_tail = np.array([-500.0, +500.0])
+    P_tail = np.abs(F_dimless_chirp(x_tail, 2.0))**2
+    P_asym = 1.0 / x_tail**2 - 1.0 / x_tail**4 + 8.0 * 2.0 / x_tail**5
+    tail_err = float(np.max(np.abs(P_tail - P_asym) / P_tail))
+    assert tail_err < 1e-8, f"Asymptotic 1/x^2 tail mismatch: {tail_err}"
+    print(f"    |F(x; chi=2)|^2 vs x^-2 - x^-4 + 8*chi*x^-5 at x=+/-500: max rel_err = {tail_err:.2e}")
+
+    print(f"    {'chi':>5s} {'X':>6s} | {'var(X)':>9s} {'2X/pi':>9s} | {'mu3(c=0)':>11s} {'-6cX/pi':>11s} | {'mu3(c=xbar)':>11s} {'-4cX/pi':>11s}")
+    for chi in [0.82, 2.0]:
+        for X in [50.0, 200.0, 1000.0, 5000.0]:
+            # Analytic piecewise-uniform grid: fine near peak, medium in wings for speed & accuracy
+            x1 = np.linspace(-X, -20.0, 40001)
+            x2 = np.linspace(-20.0, 20.0 + 4.0 * chi, 40001)
+            x3 = np.linspace(20.0 + 4.0 * chi, X, 40001)
+            x = np.concatenate([x1[:-1], x2[:-1], x3])
+            P = np.abs(F_dimless_chirp(x, chi))**2
+            E = np.trapezoid(P, x)
+            xb = np.trapezoid(x * P, x) / E
+            var_x = np.trapezoid((x - xb)**2 * P, x) / E
+            mu3_0 = np.trapezoid((x - xb)**3 * P, x) / E
+
+            xc1 = np.linspace(chi - X, chi - 20.0, 40001)
+            xc2 = np.linspace(chi - 20.0, chi + 20.0 + 4.0 * chi, 40001)
+            xc3 = np.linspace(chi + 20.0 + 4.0 * chi, chi + X, 40001)
+            xc = np.concatenate([xc1[:-1], xc2[:-1], xc3])
+            Pc = np.abs(F_dimless_chirp(xc, chi))**2
+            Ec = np.trapezoid(Pc, xc)
+            xbc = np.trapezoid(xc * Pc, xc) / Ec
+            mu3_b = np.trapezoid((xc - xbc)**3 * Pc, xc) / Ec
+
+            v_as = 2.0 * X / np.pi
+            m0_as = -6.0 * chi * X / np.pi
+            mb_as = -4.0 * chi * X / np.pi
+            assert mu3_0 < 0.0 and mu3_b < 0.0
+            if X == 5000.0:
+                assert abs(var_x / v_as - 1.0) < 0.01
+                assert abs(mu3_0 / m0_as - 1.0) < 0.01
+                assert abs(mu3_b / mb_as - 1.0) < 0.01
+            print(f"    {chi:5.2f} {X:6.0f} | {var_x:9.2f} {v_as:9.2f} | {mu3_0:+11.2f} {m0_as:+11.2f} | {mu3_b:+11.2f} {mb_as:+11.2f}")
+
+    # Finite-T rectangular symmetric cutoff test (T = 20 ms, dF = 200 kHz)
+    T_f, g2_f, fd_f, f0_f = 20.0, 0.15, 0.04, 2.8
+    E_f = (1.0 - np.exp(-2.0 * g2_f * T_f)) / (2.0 * g2_f)
+    tbar_f = 1.0 / (2.0 * g2_f) - T_f / np.expm1(2.0 * g2_f * T_f)
+    fbar_f, fT_f, eT = f0_f + fd_f * tbar_f, f0_f + fd_f * T_f, np.exp(-2.0 * g2_f * T_f)
+    dF = 200.0
+    fa1 = np.linspace(f0_f - dF, f0_f - 2.0, 40001)
+    fa2 = np.linspace(f0_f - 2.0, f0_f + 3.0, 40001)
+    fa3 = np.linspace(f0_f + 3.0, f0_f + dF, 40001)
+    f_ax = np.concatenate([fa1[:-1], fa2[:-1], fa3])
+    Pf = np.abs(tukey_chirp_exact(f_ax, T_f, 0.0, g2_f, f0_f, fd_f))**2
+    En_f = np.trapezoid(Pf, f_ax)
+    fbn_f = np.trapezoid(f_ax * Pf, f_ax) / En_f
+    mu3_fin = np.trapezoid((f_ax - fbn_f)**3 * Pf, f_ax) / En_f
+    mu3_fin_th = (2.0 * dF / (4.0 * np.pi**2 * E_f)) * (3.0 * (f0_f - fbar_f) * (1.0 + eT) - 2.0 * eT * (f0_f - fT_f))
+    assert abs(mu3_fin / mu3_fin_th - 1.0) < 0.01 and mu3_fin < 0.0
+    print(f"    Finite-T Rect (T=20 ms, dF=200 kHz, fdot=+0.04): mu3_num={mu3_fin:+.4f}, analytic={mu3_fin_th:+.4f} (rat={mu3_fin/mu3_fin_th:.4f})")
+
+    # Part 2C: Smooth-window (Tukey & Hann) mu3 sign competition & alpha -> 0+ divergence
+    print("\n  Smooth-taper mu3 = mu3_frq (+fdot^3) + mu3_env (-fdot) competition & Tukey alpha->0+ limit:")
+    t_s = np.linspace(0.0, 20.0, 40001)
+    for wname, alpha, g2_s, fd_s in [
+        ("Hann", 1.00, 0.15, +0.02),
+        ("Hann", 1.00, 0.15, +0.05),
+        ("Tuk25", 0.25, 0.15, +0.02),
+        ("Tuk25", 0.25, 0.15, +0.05),
+        ("Tuk05", 0.05, 0.15, +0.02),
+    ]:
+        w = tukey(len(t_s), alpha)
+        R = w * np.exp(-g2_s * t_s)
+        dR = np.gradient(R, t_s)
+        E_s = np.trapezoid(R**2, t_s)
+        fi = fd_s * t_s
+        fb = np.trapezoid(R**2 * fi, t_s) / E_s
+        df = fi - fb
+        m_frq = np.trapezoid(R**2 * df**3, t_s) / E_s
+        m_env = np.trapezoid(3.0 * df * (dR / (2.0 * np.pi))**2, t_s) / E_s
+        m_tot = m_frq + m_env
+        chi_s = np.pi * fd_s / g2_s**2
+        if wname == "Hann" and fd_s == 0.02:
+            assert m_tot < 0.0, "Expected negative Hann mu3 for moderate upward chirp"
+        if wname == "Hann" and fd_s == 0.05:
+            assert m_tot > 0.0, "Expected positive Hann mu3 for strong upward chirp"
+        print(f"    {wname:5s} g={g2_s:.2f} fd={fd_s:+.2f} (chi={chi_s:+.2f}): mu3_frq={m_frq:+.3e}, mu3_env={m_env:+.3e} -> mu3={m_tot:+.3e}")
+
+    # Verify Tukey alpha -> 0+ exact asymptotic divergence
+    T_a, g2_a, fd_a = 20.0, 0.15, 0.02
+    E0_a = (1.0 - np.exp(-2.0 * g2_a * T_a)) / (2.0 * g2_a)
+    tb0_a = 1.0 / (2.0 * g2_a) - T_a / np.expm1(2.0 * g2_a * T_a)
+    t_a = np.linspace(0.0, T_a, 100001)
+    for alpha in [0.05, 0.01, 0.005]:
+        w = tukey(len(t_a), alpha)
+        R = w * np.exp(-g2_a * t_a)
+        dR = np.gradient(R, t_a)
+        E_a = np.trapezoid(R**2, t_a)
+        fi = fd_a * t_a
+        fb = np.trapezoid(R**2 * fi, t_a) / E_a
+        df = fi - fb
+        mu3_a = np.trapezoid(R**2 * df**3 + 3.0 * df * (dR / (2.0 * np.pi))**2, t_a) / E_a
+        T1_a = 0.5 * alpha * T_a
+        mu3_as = (3.0 / (32.0 * E0_a * T1_a)) * (fd_a * (-tb0_a + np.exp(-2.0 * g2_a * T_a) * (T_a - tb0_a)))
+        if alpha == 0.005:
+            assert abs(mu3_a / mu3_as - 1.0) < 0.02
+        print(f"    Tukey alpha={alpha:5.3f} (T1={T1_a:.2f} ms): mu3={mu3_a:+.4e}, asym={mu3_as:+.4e} (rat={mu3_a/mu3_as:.4f})")
+
 
 def check_3_parseval_and_zero_skewness(nr_data):
-    print("\n" + "=" * 95)
-    print("CHECK 3: Zero-Skewness Theorem & Exact Parseval 2nd/3rd Cumulants on All 13 Real NR Runs")
-    print("=" * 95)
+    print("\n" + "=" * 105)
+    print("CHECK 3: Zero-Skewness Theorem & Exact Parseval 2nd/3rd Cumulants on All 13 Real NR Runs (Theorem 3)")
+    print("=" * 105)
     t_z = np.linspace(0.0, 20.0, 8192)
     dt_z = t_z[1] - t_z[0]
     A_asym = (np.exp(-0.12 * t_z) - np.exp(-1.2 * t_z)) * (1.0 + 0.35 * np.exp(-0.4 * t_z) * np.cos(2*np.pi*0.9*t_z + 0.7))
@@ -2544,9 +2692,15 @@ def check_3_parseval_and_zero_skewness(nr_data):
     assert abs(mu3_z) < 1e-11, f"Zero-skewness violated: {mu3_z}"
     print(f"  Zero-Skewness Theorem check (asymmetric rise-decay + AM, f=const, Tukey 0.25): pointwise even err = {even_err:.2e}, mu3 = {mu3_z:+.2e}")
 
-    print(f"  {'Run':30s} | {'fbar_F':>7s} {'fbar_T':>7s} | {'sig_F':>6s} {'sig_T':>6s} {'s_amp':>6s} {'s_frq':>6s} {'v_win':>7s} | {'mu3_F':>9s} {'mu3_T':>9s}")
+    print(f"  {'Run':29s} {'chi1':>6s} | {'sig_F':>6s} {'sig_T':>6s} {'s_amp':>6s} {'s_frq':>6s} {'v_win':>7s} | {'mu3_F':>9s} {'mu3_T':>9s} | {'m3_frq':>8s} {'m3_env':>8s} {'m3_crv':>8s}")
     max_sig_rel = 0.0
+    neg_mu3_total = 0
+    neg_mu3_pos_chi = 0
+    pos_chi_count = 0
+    neg_mu3_pb_pos_chi = 0
     for name, dat in nr_data.items():
+        pb = extract_postbounce_f2_params(dat)
+        chi1 = pb["chi1"]
         t, dt, hc, A, f_inst = dat["t"], dat["dt"], dat["hc"], dat["A"], dat["f_inst"]
         w = hann(len(t))
         g = w * hc
@@ -2572,18 +2726,39 @@ def check_3_parseval_and_zero_skewness(nr_data):
         var_win = np.trapezoid((dw * A / (2.0 * np.pi))**2 + 2.0 * w * dw * A * dA / (2.0 * np.pi)**2, t) / E
         df_t = f_inst - fbar_T
         ddf = np.gradient(f_inst, t)
-        mu3_T = np.trapezoid(R**2 * df_t**3 + 3.0 * df_t * (dR / (2.0 * np.pi))**2 + 2.0 * (ddf / (2.0 * np.pi)**2) * R * dR, t) / E
+        m3_frq = np.trapezoid(R**2 * df_t**3, t) / E
+        m3_env = np.trapezoid(3.0 * df_t * (dR / (2.0 * np.pi))**2, t) / E
+        m3_crv = np.trapezoid(2.0 * (ddf / (2.0 * np.pi)**2) * R * dR, t) / E
+        mu3_T = m3_frq + m3_env + m3_crv
+
+        # Also check post-bounce Hann FFT mu3_F
+        w_pb = hann(len(pb["t"]))
+        P_pb = np.abs(np.fft.fft(w_pb * pb["hc"], n=Nfft) * dt)**2
+        Ef_pb = np.sum(P_pb) * df
+        fb_pb = np.sum(freqs * P_pb) * df / Ef_pb
+        mu3_F_pb = np.sum((freqs - fb_pb)**3 * P_pb) * df / Ef_pb
+
         rel_sig = abs(sig_T - sig_F) / sig_F
         max_sig_rel = max(max_sig_rel, rel_sig)
         assert rel_sig < 1.5e-2, f"Parseval sigma mismatch on {name}: {rel_sig}"
-        print(f"  {name:30s} | {fbar_F:7.4f} {fbar_T:7.4f} | {sig_F:6.4f} {sig_T:6.4f} {sig_amp:6.4f} {sig_frq:6.4f} {var_win:+7.4f} | {mu3_F:+9.5f} {mu3_T:+9.5f}")
+        if mu3_F < 0.0:
+            neg_mu3_total += 1
+        if chi1 > 0.0:
+            pos_chi_count += 1
+            if mu3_F < 0.0:
+                neg_mu3_pos_chi += 1
+            if mu3_F_pb < 0.0:
+                neg_mu3_pb_pos_chi += 1
+        print(f"  {name:29s} {chi1:+6.2f} | {sig_F:6.4f} {sig_T:6.4f} {sig_amp:6.4f} {sig_frq:6.4f} {var_win:+7.4f} | {mu3_F:+9.5f} {mu3_T:+9.5f} | {m3_frq:+8.5f} {m3_env:+8.5f} {m3_crv:+8.5f}")
+    assert neg_mu3_total == 11 and neg_mu3_pos_chi == 5 and pos_chi_count == 7 and neg_mu3_pb_pos_chi == 5
     print(f"  Max relative Parseval sigma_f error across 13 real NR runs: {max_sig_rel:.2e}")
+    print(f"  Hann mu3_F < 0 count: {neg_mu3_total}/13 total; {neg_mu3_pos_chi}/{pos_chi_count} of positive-chirp (chi1>0) runs (same {neg_mu3_pb_pos_chi}/{pos_chi_count} on post-bounce [t1, T]).")
 
 
 def check_4_amfm_identities():
-    print("\n" + "=" * 95)
+    print("\n" + "=" * 105)
     print("CHECK 4: Exact Damped Coherent AM-FM Bessel-Faddeeva-Tukey & All-Orders Sideband Ratio (Theorem 4)")
-    print("=" * 95)
+    print("=" * 105)
     for beta, m_am in [(0.3, 0.2), (1.0, 0.4), (2.5, 0.6)]:
         for n in [1, 2, 3]:
             c_low = jv(n, beta) + 0.5 * m_am * (jv(n - 1, beta) + jv(n + 1, beta))
@@ -2635,8 +2810,8 @@ def check_4_amfm_identities():
     assert abs(r13_num - r13_th) / r13_th < 1e-2, f"Finite-damping ratio mismatch: {r13_num} vs {r13_th}"
     print(f"  Finite-damping phase-lag sideband ratio (dpsi={dpsi_s}, theta0={th0_s:.5f}): analytic={r13_th:.6f}, exact-series={r13_num:.6f}")
 
-    # Early-chirp sideband centroid shift: 0.5*(f1+f3) - f2_pk = -2*g0*fdot / (g2*(g2+g0)) at small chi2
-    g2_c, g0_c, fd_c = 0.20, 0.40, 0.0001  # chi2 = 0.0079
+    # Early-chirp sideband centroid shift
+    g2_c, g0_c, fd_c = 0.20, 0.40, 0.0001
     f_loc2 = np.linspace(2.78, 2.82, 80001)
     f_loc1 = np.linspace(1.88, 1.92, 80001)
     f_loc3 = np.linspace(3.68, 3.72, 80001)
@@ -2649,14 +2824,15 @@ def check_4_amfm_identities():
     print(f"  Early-chirp sideband centroid shift (chi2={np.pi*fd_c/g2_c**2:.4f}): analytic={shift_th*1e3:+.4f} Hz, exact={shift_num*1e3:+.4f} Hz")
 
 
-def check_5_hydrodynamic_bridge(nr_data):
-    print("\n" + "=" * 95)
-    print("CHECK 5: Physical Bridge — Virial Drift Sign-Flip, Energetics & Universal Anti-Phase AM-FM (Theorem 5)")
-    print("=" * 95)
+def check_5_energetics_amfm_and_drift_diagnostics(nr_data):
+    print("\n" + "=" * 105)
+    print("CHECK 5: GW Energetics-Damping Balance, Universal Anti-Phase AM-FM & Empirical Drift Diagnostics (Theorem 5)")
+    print("=" * 105)
+    print("  [Note: Virial contraction law withdrawn; kappa_s, x_rot, xi_Omega are not present in GW waveform data.]")
     print(f"  {'Run':30s} {'M/Mtov':>6s} {'f2':>5s} {'f0(20)':>6s} {'(f2/f0)2':>8s} {'df2/f2':>8s} {'-dJ/J':>7s} {'ratio':>7s} {'corr(A,f)':>9s}")
     dd2_neg = 0
     near_coll_pos = 0
-    corrs = []
+    corrs, q2s, rats = [], [], []
     for name, dat in nr_data.items():
         r = dat["meta"]
         t, dt, A, f_inst, h20, j_t = dat["t"], dat["dt"], dat["A"], dat["f_inst"], dat["h20"], dat["j"]
@@ -2689,12 +2865,15 @@ def check_5_hydrodynamic_bridge(nr_data):
         dA = Ae - np.polyval(np.polyfit(te, Ae, 2), te)
         df = fe - np.polyval(np.polyfit(te, fe, 2), te)
         cc = float(np.corrcoef(dA, df)[0, 1])
-        corrs.append(cc)
+        corrs.append(cc); q2s.append(q2); rats.append(rat)
         print(f"  {name:30s} {r['M']/r['Mtov']:6.3f} {fb:5.3f} {f0:6.3f} {q2:8.2f} {dlf:+8.4f} {mdlj:7.4f} {rat:+7.2f} {cc:+9.3f}")
-    assert dd2_neg == 5, f"Expected 5/5 DD2 negative drift, got {dd2_neg}"
-    assert near_coll_pos == 2, f"Expected 2/2 near-collapse positive drift, got {near_coll_pos}"
+    rho_q2 = float(spearmanr(q2s, rats).statistic)
+    below_m1 = sum(x < -1.0 for x in rats)
+    assert dd2_neg == 5 and near_coll_pos == 2 and below_m1 == 2
     assert all(c < -0.35 for c in corrs), f"Expected all 13/13 anti-phase AM-FM, min/max={min(corrs)}/{max(corrs)}"
-    print(f"  Verified: 5/5 DD2 runs negative drift, 2/2 near-collapse runs runaway positive drift (ratio >= +1.0), 13/13 anti-phase AM-FM (corr in [{min(corrs):.3f}, {max(corrs):.3f}]).")
+    print(f"  Verified: 13/13 anti-phase AM-FM coupling (corr in [{min(corrs):.3f}, {max(corrs):.3f}]).")
+    print(f"  Empirical drift diagnostics (NOT a tested virial law): 5/5 DD2 negative, 2/2 near-collapse >= +1.0, Spearman((f2/f0)^2, ratio) = {rho_q2:+.3f}.")
+    print(f"  Note: {below_m1}/13 unequal-mass DD2 runs have ratio < -1.0 (min = {min(rats):.2f}), exceeding the >-1 bound of a purely GW-J virial model with x_rot in (0,1).")
 
     print("\n  GW Energetics-Damping Balance (post-bounce [t_1, t_coll]):")
     print(f"  {'Run':28s} {'E_PM(Ms)':>8s} {'E22(Ms)':>8s} {'E22/EPM':>7s} {'L22_0':>9s} {'g2_NR':>6s} {'g2_L':>6s} {'g2_LE':>6s} {'tau2(ms)':>8s}")
@@ -2732,49 +2911,23 @@ def check_5_hydrodynamic_bridge(nr_data):
 
 
 def check_6_zero_fit_f2_and_windows(nr_data):
-    print("\n" + "=" * 95)
-    print("CHECK 6: Zero-Fit f2 Profile & Window-Separation Validation on All 13 Real NR Waveforms")
-    print("=" * 95)
-    print("  [Interval: post-bounce [t_1, min(T_pm, 20 ms)]. Parameters extracted STRICTLY in time domain.]")
-    print(f"  {'Run':28s} {'tc':>5s} {'g2':>5s} {'chi1':>6s} | {'WR_nr':>5s} {'WR_1s':>5s} {'WR_2s':>5s} | {'WH_nr':>5s} {'WH_1s':>5s} {'WH_2s':>5s} | {'T25/R_n':>7s} {'T25/R_2':>7s} | {'ov1':>5s} {'ov2':>5s}")
-    e1R, e1T, e1H, ov1s = [], [], [], []
-    e2R, e2T, e2H, ov2s, pr2T, pr2H = [], [], [], [], [], []
+    print("\n" + "=" * 105)
+    print("CHECK 6: Zero-Fit f2 Validation (0-Drift Baseline vs 1-Seg vs 2-Seg), Full 13-Run Asymmetry & h_+/f^p Tests")
+    print("=" * 105)
+    print("  [Interval: post-bounce [t_1, min(T_pm, 20 ms)]. Same strictly time-domain extraction for 0s, 1s, 2s.]")
+    print(f"  {'Run':28s} {'tc':>5s} {'g2':>5s} {'chi1':>6s} | {'WR_nr':>5s} {'WR_0s':>5s} {'WR_2s':>5s} | {'WH_nr':>5s} {'WH_0s':>5s} {'WH_2s':>5s} | {'dfR0':>4s} {'dfR2':>4s} | {'ov0R':>5s} {'ov2R':>5s} {'ov0H':>5s} {'ov2H':>5s}")
+
+    metrics = {m: {w: {'eW': [], 'ef': [], 'ov': []} for w in ['Rect', 'Tuk25', 'Hann']} for m in ['0s', '1s', '2s']}
+    pr_err = {m: {'Tuk25': [], 'Hann': []} for m in ['0s', '1s', '2s']}
     asym_rows = []
+    neg_ablation = []
 
     for name, dat in nr_data.items():
-        t_all, dt, hc_all, A_all, f_all = dat["t"], dat["dt"], dat["hc"], dat["A"], dat["f_inst"]
-        m0 = (t_all >= 0.2) & (t_all <= 1.5)
-        t0 = t_all[np.where(m0)[0][int(np.argmin(A_all[m0]))]]
-        m1 = (t_all >= t0 + 0.2) & (t_all <= t0 + 1.5)
-        t1 = t_all[np.where(m1)[0][int(np.argmax(A_all[m1]))]]
-        m_seg = t_all >= t1
-        t, hc, A, f_inst = t_all[m_seg] - t1, hc_all[m_seg], A_all[m_seg], f_all[m_seg]
-        T = t[-1]
-
-        t_coll = T
-        ld = np.where((t > 2.0) & (A < 0.05 * A[0]))[0]
-        if len(ld) > 0 and np.max(A[ld[0]:]) < 0.15 * A[0]:
-            t_coll = t[ld[0]]
-        mc = t <= t_coll
-        tc_arr, Ac, fc = t[mc], A[mc], f_inst[mc]
-        E_tot = np.trapezoid(Ac**2, tc_arr)
-        t_bar = np.trapezoid(Ac**2 * tc_arr, tc_arr) / E_tot
-        g2 = solve_gamma_finite(t_bar, t_coll)
-        A0 = np.sqrt(E_tot * 2.0 * g2 / (1.0 - np.exp(-2.0 * g2 * t_coll)))
-
-        good = Ac > 0.15 * np.max(Ac)
-        wts = Ac[good]**2
-        tg, fg = tc_arr[good], fc[good]
-        tb_g = np.sum(wts * tg) / np.sum(wts)
-        fb_g = np.sum(wts * fg) / np.sum(wts)
-        fdot1 = np.sum(wts * (tg - tb_g) * (fg - fb_g)) / np.sum(wts * (tg - tb_g)**2)
-        f2_0_1 = fb_g - fdot1 * tb_g
-        chi1 = np.pi * fdot1 / (g2**2)
-
-        t_star = min(4.0, 0.5 * t_coll)
-        (f0_1, s1, ph1), (f0_2, s2, ph2) = fit_2seg_continuous_f(tg, fg, wts, t_star)
-        segs2 = [(0.0, t_star, A0, g2, f0_1, s1, ph1), (t_star, t_coll, A0, g2, f0_2, s2, ph2)]
-
+        pb = extract_postbounce_f2_params(dat)
+        t, dt, hc, A, T = pb["t"], pb["dt"], pb["hc"], pb["A"], pb["T"]
+        t_coll, g2, A0, fb_g, f2_0_1, fdot1, chi1, segs2 = (
+            pb["t_coll"], pb["g2"], pb["A0"], pb["fb_g"], pb["f2_0_1"], pb["fdot1"], pb["chi1"], pb["segs2"]
+        )
         Npad = 32768
         freqs = np.fft.fftfreq(Npad, d=dt)
         pos = freqs > 0
@@ -2786,61 +2939,101 @@ def check_6_zero_fit_f2_and_windows(nr_data):
         for wname, alpha in [("Rect", 0.0), ("Tuk25", 0.25), ("Hann", 1.00)]:
             w = np.ones_like(t) if alpha == 0.0 else tukey(len(t), alpha)
             P_nr = np.abs(np.fft.fft(hc * w, n=Npad)[pos][band] * dt)**2
+            P_0s = np.abs(A0 * tukey_chirp_exact(fb, T, alpha, g2, fb_g, 0.0, t_cut=t_coll))**2
             P_1s = np.abs(A0 * tukey_chirp_exact(fb, T, alpha, g2, f2_0_1, fdot1, t_cut=t_coll))**2
             P_2s = np.abs(tukey_piecewise_chirp(fb, T, alpha, segs2))**2
             mn = peak_metrics(fb, P_nr, 1.8, 4.2)
-            m1s = peak_metrics(fb, P_1s, 1.8, 4.2)
-            m2s = peak_metrics(fb, P_2s, 1.8, 4.2)
+            m0 = peak_metrics(fb, P_0s, 1.8, 4.2)
+            m1 = peak_metrics(fb, P_1s, 1.8, 4.2)
+            m2 = peak_metrics(fb, P_2s, 1.8, 4.2)
             loc = (fb >= mn["f_pk"] - 0.4) & (fb <= mn["f_pk"] + 0.4)
-            ov1 = float(np.sum(np.sqrt(P_nr[loc] * P_1s[loc])) / np.sqrt(np.sum(P_nr[loc]) * np.sum(P_1s[loc])))
-            ov2 = float(np.sum(np.sqrt(P_nr[loc] * P_2s[loc])) / np.sqrt(np.sum(P_nr[loc]) * np.sum(P_2s[loc])))
-            res[wname] = (mn, m1s, m2s, ov1, ov2)
+            ovs = {}
+            for mname, Pm, mm in [('0s', P_0s, m0), ('1s', P_1s, m1), ('2s', P_2s, m2)]:
+                ov = float(np.sum(np.sqrt(P_nr[loc] * Pm[loc])) / np.sqrt(np.sum(P_nr[loc]) * np.sum(Pm[loc])))
+                ovs[mname] = ov
+                metrics[mname][wname]['eW'].append(abs(mm['fwhm'] - mn['fwhm']) / mn['fwhm'] * 100.0)
+                metrics[mname][wname]['ef'].append(abs(mm['f_pk'] - mn['f_pk']) * 1e3)
+                metrics[mname][wname]['ov'].append(ov)
+            res[wname] = (mn, m0, m1, m2, ovs)
 
-        nrR, s1R, s2R, ov1R, ov2R = res["Rect"]
-        nrT, s1T, s2T, _, _ = res["Tuk25"]
-        nrH, s1H, s2H, _, _ = res["Hann"]
-        e1R.append(abs(s1R["fwhm"] - nrR["fwhm"]) / nrR["fwhm"] * 100)
-        e1T.append(abs(s1T["fwhm"] - nrT["fwhm"]) / nrT["fwhm"] * 100)
-        e1H.append(abs(s1H["fwhm"] - nrH["fwhm"]) / nrH["fwhm"] * 100)
-        ov1s.append(ov1R)
-        e2R.append(abs(s2R["fwhm"] - nrR["fwhm"]) / nrR["fwhm"] * 100)
-        e2T.append(abs(s2T["fwhm"] - nrT["fwhm"]) / nrT["fwhm"] * 100)
-        e2H.append(abs(s2H["fwhm"] - nrH["fwhm"]) / nrH["fwhm"] * 100)
-        ov2s.append(ov2R)
-        r_nr_T = nrT["p_pk"] / nrR["p_pk"]
-        r_2s_T = s2T["p_pk"] / s2R["p_pk"]
-        r_nr_H = nrH["p_pk"] / nrR["p_pk"]
-        r_2s_H = s2H["p_pk"] / s2R["p_pk"]
-        pr2T.append(abs(r_2s_T - r_nr_T) / r_nr_T * 100)
-        pr2H.append(abs(r_2s_H - r_nr_H) / r_nr_H * 100)
-        asym_rows.append((name, chi1, nrR["asym"], s1R["asym"], s2R["asym"], nrT["asym"], s2T["asym"], nrH["asym"], s2H["asym"]))
-        print(f"  {name:28s} {t_coll:5.2f} {g2:5.3f} {chi1:+6.2f} | {nrR['fwhm']:5.1f} {s1R['fwhm']:5.1f} {s2R['fwhm']:5.1f} | {nrH['fwhm']:5.1f} {s1H['fwhm']:5.1f} {s2H['fwhm']:5.1f} | {r_nr_T:7.3f} {r_2s_T:7.3f} | {ov1R:5.3f} {ov2R:5.3f}")
+        nrR, s0R, s1R, s2R, ovR = res["Rect"]
+        nrT, s0T, s1T, s2T, ovT = res["Tuk25"]
+        nrH, s0H, s1H, s2H, ovH = res["Hann"]
+        for mname, mR, mT, mH in [('0s', s0R, s0T, s0H), ('1s', s1R, s1T, s1H), ('2s', s2R, s2T, s2H)]:
+            r_nr_T, r_m_T = nrT["p_pk"] / nrR["p_pk"], mT["p_pk"] / mR["p_pk"]
+            r_nr_H, r_m_H = nrH["p_pk"] / nrR["p_pk"], mH["p_pk"] / mR["p_pk"]
+            pr_err[mname]['Tuk25'].append(abs(r_m_T - r_nr_T) / r_nr_T * 100.0)
+            pr_err[mname]['Hann'].append(abs(r_m_H - r_nr_H) / r_nr_H * 100.0)
 
-    print(f"  1-Segment Median |FWHM err|: Rect={np.median(e1R):.1f}%, Tuk25={np.median(e1T):.1f}%, Hann={np.median(e1H):.1f}% | Median profile overlap={np.median(ov1s):.3f}")
-    print(f"  2-Segment Median |FWHM err|: Rect={np.median(e2R):.1f}%, Tuk25={np.median(e2T):.1f}%, Hann={np.median(e2H):.1f}% | Median profile overlap={np.median(ov2s):.3f}")
-    print(f"  2-Segment Window Peak-Power Ratio Median Error: Tuk25/Rect={np.median(pr2T):.1f}%, Hann/Rect={np.median(pr2H):.1f}%")
-    assert np.median(ov2s) > 0.90
-    assert np.median(e2H) < 16.0
-    assert np.median(pr2T) < 10.0
+        asym_rows.append((name, chi1, nrR["asym"], s1R["asym"], s2R["asym"], nrT["asym"], s1T["asym"], s2T["asym"], nrH["asym"], s1H["asym"], s2H["asym"]))
+        if chi1 < 0.0 and nrR["asym"] < 1.0:
+            phi_nr = np.unwrap(np.angle(hc))
+            sig_exA_lin = A * np.exp(1j * 2.0 * np.pi * (f2_0_1 * t + 0.5 * fdot1 * t**2))
+            sig_expA_exf = np.where(t <= t_coll, A0 * np.exp(-g2 * t), 0.0) * np.exp(1j * phi_nr)
+            as_exA_lin = peak_metrics(fb, np.abs(np.fft.fft(sig_exA_lin, n=Npad)[pos][band] * dt)**2, 1.8, 4.2)["asym"]
+            as_expA_exf = peak_metrics(fb, np.abs(np.fft.fft(sig_expA_exf, n=Npad)[pos][band] * dt)**2, 1.8, 4.2)["asym"]
+            neg_ablation.append((name, chi1, nrR["asym"], s1R["asym"], as_exA_lin, as_expA_exf))
 
-    print("\n  Half-Max Asymmetry WR/WL Across Windows (Half-Max Asymmetry Paradox Test):")
-    print(f"  {'Run':28s} {'chi1':>6s} | {'asR_nr':>6s} {'asR_1s':>6s} {'asR_2s':>6s} | {'asT_nr':>6s} {'asT_2s':>6s} | {'asH_nr':>6s} {'asH_2s':>6s}")
-    pos_chi_lt1 = 0
-    pos_chi_tot = 0
-    pos_chi_shift_up = 0
-    for (nm, ch, aRn, aR1, aR2, aTn, aT2, aHn, aH2) in asym_rows:
-        print(f"  {nm:28s} {ch:+6.2f} | {aRn:6.3f} {aR1:6.3f} {aR2:6.3f} | {aTn:6.3f} {aT2:6.3f} | {aHn:6.3f} {aH2:6.3f}")
-        if ch > 0:
-            pos_chi_tot += 1
-            if aRn < 1.0:
-                pos_chi_lt1 += 1
-            if aHn > aRn:
-                pos_chi_shift_up += 1
-    assert pos_chi_lt1 == pos_chi_tot and pos_chi_tot == 7
-    assert pos_chi_shift_up >= 6
-    print(f"  Verified: {pos_chi_lt1}/{pos_chi_tot} positive-chirp runs exhibit WR/WL < 1 under Rect (Fresnel paradox); {pos_chi_shift_up}/{pos_chi_tot} shift upward under Hann tapering.")
+        print(f"  {name:28s} {t_coll:5.2f} {g2:5.3f} {chi1:+6.2f} | {nrR['fwhm']:5.1f} {s0R['fwhm']:5.1f} {s2R['fwhm']:5.1f} | {nrH['fwhm']:5.1f} {s0H['fwhm']:5.1f} {s2H['fwhm']:5.1f} | {abs(s0R['f_pk']-nrR['f_pk'])*1e3:4.0f} {abs(s2R['f_pk']-nrR['f_pk'])*1e3:4.0f} | {ovR['0s']:5.3f} {ovR['2s']:5.3f} {ovH['0s']:5.3f} {ovH['2s']:5.3f}")
 
-    print("  Real polarization h_+ mirror leakage & f^p weighting check (Tukey alpha=0.10 on [0, T]):")
+    print("\n  Side-by-Side Zero-Fit Medians Across All 13 Real NR Runs (Rect / Tuk25 / Hann):")
+    print(f"    {'Model':22s} | {'Med Overlap':>21s} | {'Med |FWHM err| (%)':>21s} | {'Med |df_pk| (Hz)':>21s} | {'Tuk25/R':>7s} {'Hann/R':>7s}")
+    for mlabel, mk in [("0-drift const-f (0s)", "0s"), ("1-seg linear chirp", "1s"), ("2-seg piecewise chirp", "2s")]:
+        ov_s = f"{np.median(metrics[mk]['Rect']['ov']):.3f} / {np.median(metrics[mk]['Tuk25']['ov']):.3f} / {np.median(metrics[mk]['Hann']['ov']):.3f}"
+        ew_s = f"{np.median(metrics[mk]['Rect']['eW']):4.1f} / {np.median(metrics[mk]['Tuk25']['eW']):4.1f} / {np.median(metrics[mk]['Hann']['eW']):4.1f}"
+        ef_s = f"{np.median(metrics[mk]['Rect']['ef']):4.1f} / {np.median(metrics[mk]['Tuk25']['ef']):4.1f} / {np.median(metrics[mk]['Hann']['ef']):4.1f}"
+        print(f"    {mlabel:22s} | {ov_s:>21s} | {ew_s:>21s} | {ef_s:>21s} | {np.median(pr_err[mk]['Tuk25']):6.1f}% {np.median(pr_err[mk]['Hann']):6.1f}%")
+
+    # Assert exact comparative findings (honest validation scope)
+    for wname in ['Rect', 'Tuk25', 'Hann']:
+        assert np.median(metrics['2s'][wname]['ov']) > np.median(metrics['0s'][wname]['ov'])
+        assert np.median(metrics['0s'][wname]['ef']) < np.median(metrics['2s'][wname]['ef'])
+    assert np.median(metrics['2s']['Hann']['eW']) < np.median(metrics['0s']['Hann']['eW'])
+    assert np.median(pr_err['0s']['Tuk25']) < np.median(pr_err['2s']['Tuk25'])
+
+    print("\n  Full 13-Run Half-Max Asymmetry WR/WL Across All Windows (NR / 1s / 2s):")
+    print(f"  {'Run':28s} {'chi1':>6s} | {'R_nr':>6s} {'R_1s':>6s} {'R_2s':>6s} | {'T_nr':>6s} {'T_1s':>6s} {'T_2s':>6s} | {'H_nr':>6s} {'H_1s':>6s} {'H_2s':>6s}")
+    pos_lt1 = neg_lt1 = pos_tot = neg_tot = pos_up = 0
+    neg_1s_gt1 = 0
+    sign_R_1s = sign_R_2s = sign_T_1s = sign_T_2s = sign_H_1s = sign_H_2s = 0
+    for (nm, ch, aRn, aR1, aR2, aTn, aT1, aT2, aHn, aH1, aH2) in asym_rows:
+        print(f"  {nm:28s} {ch:+6.2f} | {aRn:6.3f} {aR1:6.3f} {aR2:6.3f} | {aTn:6.3f} {aT1:6.3f} {aT2:6.3f} | {aHn:6.3f} {aH1:6.3f} {aH2:6.3f}")
+        sign_R_1s += int((aRn - 1.0) * (aR1 - 1.0) > 0)
+        sign_R_2s += int((aRn - 1.0) * (aR2 - 1.0) > 0)
+        sign_T_1s += int((aTn - 1.0) * (aT1 - 1.0) > 0)
+        sign_T_2s += int((aTn - 1.0) * (aT2 - 1.0) > 0)
+        sign_H_1s += int((aHn - 1.0) * (aH1 - 1.0) > 0)
+        sign_H_2s += int((aHn - 1.0) * (aH2 - 1.0) > 0)
+        if ch > 0.0:
+            pos_tot += 1
+            pos_lt1 += int(aRn < 1.0)
+            pos_up += int(aHn > aRn)
+        else:
+            neg_tot += 1
+            neg_lt1 += int(aRn < 1.0)
+            neg_1s_gt1 += int(aR1 > 1.0)
+    assert pos_tot == 7 and neg_tot == 6
+    assert pos_lt1 == 7 and neg_lt1 == 4 and neg_1s_gt1 == 6
+    print(f"  All-13 Rect WR/WL < 1: {pos_lt1 + neg_lt1}/13 total ({pos_lt1}/{pos_tot} chi1>0 AND {neg_lt1}/{neg_tot} chi1<0); 1-seg predicts WR/WL > 1 for {neg_1s_gt1}/{neg_tot} chi1<0.")
+    print(f"  Sign(WR/WL - 1) agreement with NR across all 13 runs: Rect 1s={sign_R_1s}/13 2s={sign_R_2s}/13 | Tuk25 1s={sign_T_1s}/13 2s={sign_T_2s}/13 | Hann 1s={sign_H_1s}/13 2s={sign_H_2s}/13.")
+    print("  Phase-vs-amplitude ablation on the 4 negative-chi1 runs with NR Rect WR/WL < 1:")
+    for (nm, ch, aRn, aR1, a_eAl, a_exf) in neg_ablation:
+        assert a_eAl > 1.0 and a_exf < 1.0
+        print(f"    {nm:28s} (chi1={ch:+5.2f}): NR={aRn:.3f}, 1s={aR1:.3f}, exactA+linf={a_eAl:.3f} (>1), expA+exactPhi={a_exf:.3f} (<1)")
+
+    print("\n  Real polarization h_+ mirror leakage & f^p weighting check (Tukey alpha=0.10 on [0, T]):")
+    # Synthetic Lorentzian check for both df_pk = +p*d0^2/(2*f2) and d(WR/WL) = +p*d0/f2
+    f_syn = np.linspace(2.4, 3.2, 80001)
+    f2_syn, d0_syn = 2.8, 0.04
+    P_syn = 1.0 / (1.0 + ((f_syn - f2_syn) / d0_syn)**2)
+    m_p0 = peak_metrics(f_syn, P_syn, 2.5, 3.1)
+    m_p2s = peak_metrics(f_syn, (f_syn**2) * P_syn, 2.5, 3.1)
+    df_syn_th = 2.0 * d0_syn**2 / (2.0 * f2_syn)
+    das_syn_th = 2.0 * d0_syn / f2_syn
+    assert abs((m_p2s["f_pk"] - m_p0["f_pk"]) - df_syn_th) / df_syn_th < 1e-2
+    assert abs((m_p2s["asym"] - 1.0) - das_syn_th) / das_syn_th < 2e-2
+    print(f"    Lorentzian p=2 exact check (f2=2.8, d0=0.04): df={((m_p2s['f_pk']-m_p0['f_pk'])*1e3):+.3f} Hz (th={df_syn_th*1e3:+.3f}), d(WR/WL)={m_p2s['asym']-1.0:+.5f} (th={das_syn_th:+.5f})")
+
     for cname in ["DD2_M135135_D40_LK_Z4c_HR", "LS220_M135135_D40_LK_Z4c_HR_v2", "LS220_M144139_D40_LK_Z4c_HR", "SFHo_M135135_D40_LK_Z4c_HR"]:
         dat = nr_data[cname]
         t, dt, hc = dat["t"], dat["dt"], dat["hc"]
@@ -2860,11 +3053,13 @@ def check_6_zero_fit_f2_and_windows(nr_data):
 
 
 def check_7_three_peak_amfm(nr_data):
-    print("\n" + "=" * 95)
-    print("CHECK 7: Zero-Fit 3-Peak (f1, f2, f3) Coherent AM-FM & Selective Window Suppression (13 NR Runs)")
-    print("=" * 95)
-    print(f"  {'Run':28s} {'fmod':>5s} {'g0':>5s} {'m0':>5s} {'b0':>5s} | {'W2':>4s} {'W1n':>4s} {'W1t':>4s} {'W3n':>4s} {'W3t':>4s} | {'P1/3n':>6s} {'P1/3t':>6s} | {'P1/2n':>6s} {'P1/2t':>6s} | {'Supn':>5s} {'Supt':>5s}")
+    print("\n" + "=" * 105)
+    print("CHECK 7: Zero-Fit 3-Peak (f1, f2, f3) Coherent AM-FM & Selective Window Suppression (All 13 NR Runs)")
+    print("=" * 105)
+    print(f"  {'Run':28s} {'fmod':>5s} {'g0':>5s} {'m0':>5s} {'b0':>5s} | {'W2n':>4s} {'W2t':>4s} {'W1n':>4s} {'W1t':>4s} {'W3n':>4s} {'W3t':>4s} | {'P1/3n':>6s} {'P1/3t':>6s} | {'P1/2n':>6s} {'P1/2t':>6s} | {'Supn':>5s} {'Supt':>5s}")
     p13_n, p13_t, p12_n, p12_t, sup_n, sup_t = [], [], [], [], [], []
+    w1_gt_w2_n = w1_gt_w2_t = w3_gt_w2_n = w3_gt_w2_t = 0
+    edge3_n_near = 0
 
     for name, dat in nr_data.items():
         t_all, dt, hc_all, A_all, f_all = dat["t"], dat["dt"], dat["hc"], dat["A"], dat["f_inst"]
@@ -2956,24 +3151,34 @@ def check_7_three_peak_amfm(nr_data):
         p13_n.append(r13n); p13_t.append(r13t)
         p12_n.append(r12n); p12_t.append(r12t)
         sup_n.append(sn);   sup_t.append(st)
-        print(f"  {name:28s} {f_mod:5.3f} {g0:5.2f} {m0_am:5.2f} {beta0_fm:5.2f} | {m2n['fwhm']:4.0f} {m1n['fwhm']:4.0f} {m1t['fwhm']:4.0f} {m3n['fwhm']:4.0f} {m3t['fwhm']:4.0f} | {r13n:6.2f} {r13t:6.2f} | {r12n:6.4f} {r12t:6.4f} | {sn:5.3f} {st:5.3f}")
+        w1_gt_w2_n += int(m1n["fwhm"] > m2n["fwhm"])
+        w1_gt_w2_t += int(m1t["fwhm"] > m2t["fwhm"])
+        w3_gt_w2_n += int(m3n["fwhm"] > m2n["fwhm"])
+        w3_gt_w2_t += int(m3t["fwhm"] > m2t["fwhm"])
+        lo3, hi3 = m2n["f_pk"] + f_mod - 0.25, m2n["f_pk"] + f_mod + 0.25
+        if min(m3n["f_pk"] - lo3, hi3 - m3n["f_pk"]) * 1e3 < 25.0:
+            edge3_n_near += 1
+        print(f"  {name:28s} {f_mod:5.3f} {g0:5.2f} {m0_am:5.2f} {beta0_fm:5.2f} | {m2n['fwhm']:4.0f} {m2t['fwhm']:4.0f} {m1n['fwhm']:4.0f} {m1t['fwhm']:4.0f} {m3n['fwhm']:4.0f} {m3t['fwhm']:4.0f} | {r13n:6.2f} {r13t:6.2f} | {r12n:6.4f} {r12t:6.4f} | {sn:5.3f} {st:5.3f}")
 
     rho_13, _ = spearmanr(p13_n, p13_t)
     rho_12, _ = spearmanr(p12_n, p12_t)
     rho_sup, _ = spearmanr(sup_n, sup_t)
     assert all(x < 1.0 for x in sup_n) and all(x < 1.0 for x in sup_t)
     assert rho_12 > 0.70 and rho_13 > 0.50 and rho_sup > 0.50
+    assert w1_gt_w2_n == 11 and w1_gt_w2_t == 11 and w3_gt_w2_n == 6 and w3_gt_w2_t == 7
+    print(f"  Sideband width counts: W1 > W2 holds in {w1_gt_w2_n}/13 NR ({w1_gt_w2_t}/13 Theory); W3 > W2 holds in only {w3_gt_w2_n}/13 NR ({w3_gt_w2_t}/13 Theory; {edge3_n_near}/13 NR f3 peaks lie within 25 Hz of search-box edge).")
     print(f"  Rank correlations across 13 real NR runs: Spearman(P1/P2)={rho_12:+.3f}, Spearman(P1/P3)={rho_13:+.3f}, Spearman(Sup_f1/f2)={rho_sup:+.3f}")
     print(f"  Selective window suppression verified in 13/13 NR runs (NR: [{min(sup_n):.3f}, {max(sup_n):.3f}], Theory: [{min(sup_t):.3f}, {max(sup_t):.3f}]).")
 
 
 def main():
     nr_data = load_embedded_nr()
+    assert len(nr_data) == 13
     check_1_exact_identities()
     check_2_chirp_master_curves()
     check_3_parseval_and_zero_skewness(nr_data)
     check_4_amfm_identities()
-    check_5_hydrodynamic_bridge(nr_data)
+    check_5_energetics_amfm_and_drift_diagnostics(nr_data)
     check_6_zero_fit_f2_and_windows(nr_data)
     check_7_three_peak_amfm(nr_data)
     print("\nALL 7 VERIFICATION CHECKS PASSED SUCCESSFULLY.")

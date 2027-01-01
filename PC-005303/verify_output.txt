@@ -1,18 +1,22 @@
 ==============================================================================
-MODULE 1: EXACT N=2 ANOMALOUS DIMENSIONS, 3-LOOP OMES, K_iQ & RGE AUDIT
+MODULE 1: EXACT N=2 ANOMALOUS DIMENSIONS, 3-LOOP OMES, EKO A_HH/A_gH & RGE
 ==============================================================================
 [PASS] MVV 1/2/3-loop N=2 anomalous dimensions satisfy EXACT rational+z3 momentum conservation.
 [PASS] On-Shell OMEs: mom-sum max err=7.82e-14; 3-loop RGE errs O(a^1..3)=['4.44e-16', '6.22e-15', '1.71e-13']
 [PASS] MS-bar   OMEs: mom-sum max err=4.26e-14; 3-loop RGE errs O(a^1..3)=['4.44e-16', '4.44e-15', '1.71e-13']
-[PASS] K_QQ^(1)(2,L)=(32/9)L-136/27=-K_gQ^(1) and 2-loop RGE logs K_iQ^(2) (OS & MS-bar) verified to <1e-13.
+[PASS] 1510.00009 Eqs.(20a-b) = EKO A_HH^(1)(2,L) = (32/9)L-136/27 = -A_gH^(1)(2,L) & 2-loop RGE logs verified (<1e-13).
 
 ==============================================================================
-MODULE 2: COUPLED N=2 VFNS TRANSFER MATRIX T(mu), STABILITY & COMPENSATION
+MODULE 2: COUPLED N=2 VFNS TRANSFER MATRIX T(mu), FACTORIZATION & BENCHMARKS
 ==============================================================================
 Pole (1.51, 4.92): as^(5)(mb)=0.21389, as^(4)(mc)=0.34812, ratio=0.61441, sq=0.37750
 MS   (1.27, 4.18): as^(5)(mb)=0.22434, as^(4)(mc)=0.38332, ratio=0.58525, sq=0.34252
 MS running masses: mc(mb)=0.9277 GeV, mc(MZ)=0.6360 GeV, mb(MZ)=2.8654 GeV
 Mass ratios^2: MS self=0.09231, MS common=0.04926 (at MZ: 0.04926), NNPDF pole=0.09419, Ablinger OS=0.11065, Lyonnet=0.08346
+
+--- Physical factorization of T_bb(m_b)/T_cc(m_b) ~ 1.31 ---
+  Pole (1.51, 4.92)  : LO-NS evol=1.2317 (NNLO 1/E4_cc=1.2445) x 1L match ratio=1.0625 (w/dMS=1.0625) => LO*1L=1.3087, NNLO*K=1.3224, exact=1.3144 (rem=1.0043)
+  MS-bar (1.27, 4.18): LO-NS evol=1.2564 (NNLO 1/E4_cc=1.2716) x 1L match ratio=1.0753 (w/dMS=1.0460) => LO*1L=1.3510, NNLO*K=1.3301, exact=1.3230 (rem=0.9793)
 
 --- Transfer matrix T(mu) in Pole (1.51, 4.92) & MS-bar (1.27, 4.18) ---
   LO   (no KQQ)    :
@@ -80,55 +84,78 @@ Mass ratios^2: MS self=0.09231, MS common=0.04926 (at MZ: 0.04926), NNPDF pole=0
              Prop (a=0.58) : Tbb'/Tcc'=1.3399, Tbc'/Tcc'=-0.0199 -> R/r0=1.135
              Light (a=1)   : Tbb'/Tcc'=1.3036, Tbc'/Tcc'=+0.0092 -> R/r0=1.403
 
---- Benchmark against NNPDF4.0 Nature 2022 Table S1 (Q=1.65 GeV, mc=1.51 GeV) ---
-  KQQ=False, O(a^2): I_c_pert(1.65)=0.396%, dI_c4/dI_c3(g-comp)=0.9665
-  KQQ=False, O(a^3): I_c_pert(1.65)=0.730%, dI_c4/dI_c3(g-comp)=0.9590
-  KQQ=True , O(a^2): I_c_pert(1.65)=0.396%, dI_c4/dI_c3(g-comp)=0.8306
-  KQQ=True , O(a^3): I_c_pert(1.65)=0.730%, dI_c4/dI_c3(g-comp)=0.8231
+--- Consistency check vs NNPDF4.0 Nature 2022 Table S1 (Q=1.65 GeV, EKO includes A_HH^(1)) ---
+  mc=1.51: NNPDF (I4def-I4pert)/I3=0.845, sig4/sig3=0.821 | our dI4/dI3: WITH A_HH=0.8306 (no A_HH=0.9665) | pert NNLO/N3LO=0.396%/0.730% (pub=0.346%)
+  mc=1.38: NNPDF (I4def-I4pert)/I3=0.860, sig4/sig3=0.815 | our dI4/dI3: WITH A_HH=0.7994 (no A_HH=0.9385) | pert NNLO/N3LO=0.625%/1.004% (pub=0.536%)
+  mc=1.64: NNPDF (I4def-I4pert)/I3=0.868, sig4/sig3=0.857 | our dI4/dI3: WITH A_HH=0.8581 (no A_HH=0.9913) | pert NNLO/N3LO=0.198%/0.497% (pub=0.172%)
 [PASS] x-shape independence numerical check (LO NS mb->MZ, exact=0.776526): Sea=0.776474, BHPS=0.776476, Hard=0.776504
 
 ==============================================================================
-MODULE 3: FIRST-PRINCIPLES AUDIT OF O(1/m_Q^2) HEAVY-QUARK DECOUPLING OPE
+MODULE 3: FIRST-PRINCIPLES AUDIT OF O(1/m_Q^2) OPE (hep-ph/0002240) & INTERFERENCE
 ==============================================================================
 [PASS] 4D polynomial-jet + 600-cell 1-loop OPE (1.95s):
        d=4 UV-log vs exact QCD (+2/3 a_s ln(mu^2/m^2) M_2^G): rel diff = 6.999e-16
-       d=6 O(1/m_Q^2) vs (-i)*FPG Eq.(1030-1066)            : rel diff = 2.618e-15
+       d=6 O(1/m_Q^2) vs (-i)*FPG Eq.(48)                   : rel diff = 2.618e-15
 [PASS] N=8 SU(3) torus forward-ME reduction (0.24s):
        Bianchi+IBP identity rel diff : 6.736e-17
        8-term -> 3-operator rel diff : 5.460e-16
-[PASS] All 3 Minkowski OPE operators purely real & trace-reduced to <1e-14; color-singlet diquark T_i.T_j = -0.6667 -> (-1/15)*(-2/3) = +0.04444 > 0.
+[PASS] All 3 Minkowski OPE operators purely real & trace-reduced (<1e-14); tr_c(G^a_+ G_a+) = -0.5*T^G_++ confirmed (fixing FPG Eqs.(69),(72) factor of 2); color-singlet diquark T_i.T_j = -0.6667.
 
---- Combined OPE + VFNS predictions for R(mu) = I_b^int(mu)/I_c^int(mu) (Single-Proton Split) ---
-  MS-bar (1.27, 4.18): (mc/mb)^2 = 0.09231, as(mb)/as(mc) = 0.5853, sq = 0.3425
-    O_G3  (as^0) [r0=0.0923]: mu=4.18:0.1216(1.32x) | mu=10.00:0.1316(1.43x) | mu=91.19:0.1541(1.67x) | mu=1000.00:0.1746(1.89x)
-    O_qGq (as^1) [r0=0.0540]: mu=4.18:0.0709(0.77x) | mu=10.00:0.0813(0.88x) | mu=91.19:0.1045(1.13x) | mu=1000.00:0.1257(1.36x)
-    O_4q  (as^2) [r0=0.0316]: mu=4.18:0.0413(0.45x) | mu=10.00:0.0519(0.56x) | mu=91.19:0.0755(0.82x) | mu=1000.00:0.0970(1.05x)
-  Pole   (1.51, 4.92): (mc/mb)^2 = 0.09419, as(mb)/as(mc) = 0.6144, sq = 0.3775
-    O_G3  (as^0) [r0=0.0942]: mu=4.92:0.1241(1.32x) | mu=10.00:0.1319(1.40x) | mu=91.19:0.1537(1.63x) | mu=1000.00:0.1737(1.84x)
-    O_qGq (as^1) [r0=0.0579]: mu=4.92:0.0764(0.81x) | mu=10.00:0.0845(0.90x) | mu=91.19:0.1069(1.14x) | mu=1000.00:0.1275(1.35x)
-    O_4q  (as^2) [r0=0.0356]: mu=4.92:0.0471(0.50x) | mu=10.00:0.0553(0.59x) | mu=91.19:0.0782(0.83x) | mu=1000.00:0.0991(1.05x)
+--- Three-operator interference test: r0/(mc^2/mb^2) = (1 + xi_1*r_as + xi_2*r_as^2)/(1 + xi_1 + xi_2) ---
+  MS-bar (1.27, 4.18): (mc/mb)^2 = 0.09231, r_as = as(mb)/as(mc) = 0.5853, r_as^2 = 0.3425
+    Same-sign / single-operator-dominance hull: r0/(mc^2/mb^2) in [0.3425, 1.0000]
+    Interference counterexample (xi_1=-0.5, x_raw=xi_1/as(mc)=-1.30, xi_2=0): r0/(mc^2/mb^2) = +1.4147 (r0 = +0.13060)
+    Interference counterexample (xi_1=-1.2, x_raw=xi_1/as(mc)=-3.13, xi_2=0): r0/(mc^2/mb^2) = -1.4885 (r0 = -0.13740)
+    Sign-flip window (xi_2=0): r0 < 0 for xi_1 in (-1.7087, -1.0000)
+    Single-operator-dominance benchmarks (NO destructive interference; Single-Proton Split):
+      O_G3  (as^0) [r0=0.0923]: mu=4.18:0.1216(1.32x) | mu=10.00:0.1316(1.43x) | mu=91.19:0.1541(1.67x) | mu=1000.00:0.1746(1.89x)
+      O_qGq (as^1) [r0=0.0540]: mu=4.18:0.0709(0.77x) | mu=10.00:0.0813(0.88x) | mu=91.19:0.1045(1.13x) | mu=1000.00:0.1257(1.36x)
+      O_4q  (as^2) [r0=0.0316]: mu=4.18:0.0413(0.45x) | mu=10.00:0.0519(0.56x) | mu=91.19:0.0755(0.82x) | mu=1000.00:0.0970(1.05x)
+  Pole   (1.51, 4.92): (mc/mb)^2 = 0.09419, r_as = as(mb)/as(mc) = 0.6144, r_as^2 = 0.3775
+    Same-sign / single-operator-dominance hull: r0/(mc^2/mb^2) in [0.3775, 1.0000]
+    Interference counterexample (xi_1=-0.5, x_raw=xi_1/as(mc)=-1.44, xi_2=0): r0/(mc^2/mb^2) = +1.3856 (r0 = +0.13051)
+    Interference counterexample (xi_1=-1.2, x_raw=xi_1/as(mc)=-3.45, xi_2=0): r0/(mc^2/mb^2) = -1.3135 (r0 = -0.12373)
+    Sign-flip window (xi_2=0): r0 < 0 for xi_1 in (-1.6276, -1.0000)
+    Single-operator-dominance benchmarks (NO destructive interference; Single-Proton Split):
+      O_G3  (as^0) [r0=0.0942]: mu=4.92:0.1241(1.32x) | mu=10.00:0.1319(1.40x) | mu=91.19:0.1537(1.63x) | mu=1000.00:0.1737(1.84x)
+      O_qGq (as^1) [r0=0.0579]: mu=4.92:0.0764(0.81x) | mu=10.00:0.0845(0.90x) | mu=91.19:0.1069(1.14x) | mu=1000.00:0.1275(1.35x)
+      O_4q  (as^2) [r0=0.0356]: mu=4.92:0.0471(0.50x) | mu=10.00:0.0553(0.59x) | mu=91.19:0.0782(0.83x) | mu=1000.00:0.0991(1.05x)
 
 ==============================================================================
-MODULE 4: HERA COMBINED BEAUTY DIS (arXiv:1804.01019) x-SHAPE BOUND ANALYSIS
+MODULE 4: HERA COMBINED BEAUTY DIS (arXiv:1804.01019) CORRELATED CHI^2 FIT
 ==============================================================================
-Threshold factor K_bb(m_b=4.92) = 0.91427; NNPDF4.0 reference I_c^(3) = 0.62%
-  Sea-like x^-0.2(1-x)^7 (<x>=0.09):
-    [5FNS    ] I_b^(5)(mb): 1pt-tot<=  1.71%, 1pt-exc<=  0.35%, chi2<=  0.22% | I_b^(4)/I_c^(3) (chi2, Ic=0.62%) <=   0.39
-    [ACOT-chi] I_b^(5)(mb): 1pt-tot<=  2.21%, 1pt-exc<=  0.49%, chi2<=  0.29% | I_b^(4)/I_c^(3) (chi2, Ic=0.62%) <=   0.50
-  Flat-sea (1-x)^5       (<x>=0.14):
-    [5FNS    ] I_b^(5)(mb): 1pt-tot<=  2.42%, 1pt-exc<=  0.71%, chi2<=  0.37% | I_b^(4)/I_c^(3) (chi2, Ic=0.62%) <=   0.66
-    [ACOT-chi] I_b^(5)(mb): 1pt-tot<=  2.54%, 1pt-exc<=  0.79%, chi2<=  0.44% | I_b^(4)/I_c^(3) (chi2, Ic=0.62%) <=   0.77
-  Soft-val x^0.5(1-x)^4  (<x>=0.23):
-    [5FNS    ] I_b^(5)(mb): 1pt-tot<=  4.06%, 1pt-exc<=  1.54%, chi2<=  1.04% | I_b^(4)/I_c^(3) (chi2, Ic=0.62%) <=   1.83
-    [ACOT-chi] I_b^(5)(mb): 1pt-tot<=  4.14%, 1pt-exc<=  1.60%, chi2<=  1.07% | I_b^(4)/I_c^(3) (chi2, Ic=0.62%) <=   1.89
-  BHPS 5-quark valence   (<x>=0.29):
-    [5FNS    ] I_b^(5)(mb): 1pt-tot<= 30.88%, 1pt-exc<= 16.51%, chi2<= 13.48% | I_b^(4)/I_c^(3) (chi2, Ic=0.62%) <=  23.77
-    [ACOT-chi] I_b^(5)(mb): 1pt-tot<= 29.60%, 1pt-exc<= 15.82%, chi2<= 12.45% | I_b^(4)/I_c^(3) (chi2, Ic=0.62%) <=  21.96
-  Hard-val x^3(1-x)^2    (<x>=0.57):
-    [5FNS    ] I_b^(5)(mb): 1pt-tot<=158.70%, 1pt-exc<= 84.84%, chi2<= 68.04% | I_b^(4)/I_c^(3) (chi2, Ic=0.62%) <= 120.03
-    [ACOT-chi] I_b^(5)(mb): 1pt-tot<=153.62%, 1pt-exc<= 82.12%, chi2<= 64.21% | I_b^(4)/I_c^(3) (chi2, Ic=0.62%) <= 113.27
+--- Validation vs arXiv:1804.01019 Table 4 (all 27 combined beauty points) ---
+  HERAPDF2.0 NLO FF3A  : chi2(t0) = 33.53, chi2(data-cov) = 33.04  [Paper Table 4 = 33]
+  ABMP16 NLO (FFNS)    : chi2(t0) = 38.95, chi2(data-cov) = 30.96  [Paper Table 4 = 37]
+  ABMP16 NNLO (FFNS)   : chi2(t0) = 43.92, chi2(data-cov) = 33.44  [Paper Table 4 = 41]
+  HERAPDF2.0 NLO RTOPT : chi2(t0) = 33.56, chi2(data-cov) = 32.79  [Paper Table 4 = 33]
+  HERAPDF2.0 NNLO RTOPT: chi2(t0) = 46.22, chi2(data-cov) = 36.69  [Paper Table 4 = 45]
+[PASS] Embedded 27-point beauty covariance and 5 baselines reproduce 1804.01019 Table 4.
+
+--- Fixed-baseline correlated chi^2 fit on 6 high-Q^2 points (Q^2 >= 200 GeV^2) ---
+    K_bb(m_b=4.92) = 0.91427; NNPDF4.0 reference I_c^(3) = 0.62%
+    Primary covariance: HERA t0 correlated exp + correlated FF3A theory band (6-pt chi2_0 = 4.13)
+
+  [ACOT-chi] Primary baseline = HERAPDF2.0 NLO FF3A (t0 cov + theory band):
+    Sea-like x^-0.2(1-x)^7 (<x>=0.09): I_hat= +0.01+/- 0.22% | Prof95(I>=0)<= 0.38%, Bayes95<= 0.45% [I_b4/I_c3 <=  0.67 /  0.79] | rough sens= 0.29%
+    Flat-sea (1-x)^5       (<x>=0.14): I_hat= -0.01+/- 0.35% | Prof95(I>=0)<= 0.56%, Bayes95<= 0.67% [I_b4/I_c3 <=  0.99 /  1.19] | rough sens= 0.44%
+    Soft-val x^0.5(1-x)^4  (<x>=0.23): I_hat= -0.06+/- 0.77% | Prof95(I>=0)<= 1.22%, Bayes95<= 1.48% [I_b4/I_c3 <=  2.14 /  2.61] | rough sens= 1.07%
+    BHPS 5-quark valence   (<x>=0.29): I_hat= -0.85+/- 8.15% | Prof95(I>=0)<=12.57%, Bayes95<=15.42% [I_b4/I_c3 <= 22.18 / 27.19] | rough sens=12.48%
+    Hard-val x^3(1-x)^2    (<x>=0.57): I_hat= -6.39+/-42.55% | Prof95(I>=0)<=63.88%, Bayes95<=79.29% [I_b4/I_c3 <= 112.70 / 139.88] | rough sens=64.36%
+
+  [5FNS    ] Primary baseline = HERAPDF2.0 NLO FF3A (t0 cov + theory band):
+    Sea-like x^-0.2(1-x)^7 (<x>=0.09): I_hat= +0.03+/- 0.17% | Prof95(I>=0)<= 0.31%, Bayes95<= 0.35% [I_b4/I_c3 <=  0.54 /  0.62] | rough sens= 0.22%
+    Flat-sea (1-x)^5       (<x>=0.14): I_hat= +0.02+/- 0.29% | Prof95(I>=0)<= 0.50%, Bayes95<= 0.59% [I_b4/I_c3 <=  0.88 /  1.04] | rough sens= 0.37%
+    Soft-val x^0.5(1-x)^4  (<x>=0.23): I_hat= -0.05+/- 0.75% | Prof95(I>=0)<= 1.18%, Bayes95<= 1.44% [I_b4/I_c3 <=  2.09 /  2.53] | rough sens= 1.04%
+    BHPS 5-quark valence   (<x>=0.29): I_hat= -1.38+/- 8.90% | Prof95(I>=0)<=13.33%, Bayes95<=16.57% [I_b4/I_c3 <= 23.52 / 29.23] | rough sens=13.51%
+    Hard-val x^3(1-x)^2    (<x>=0.57): I_hat= -8.42+/-45.30% | Prof95(I>=0)<=66.57%, Bayes95<=83.43% [I_b4/I_c3 <= 117.44 / 147.18] | rough sens=68.21%
+
+--- Baseline & covariance cross-check (ACOT-chi, 6 high-Q^2 points) ---
+  HERAPDF2.0 NLO FF3A  (data-cov + th): Sea: -0.09+/-0.22% (P95<=0.28%, B95<=0.38%) | BHPS: -2.56+/-7.01% (P95<=9.25%, B95<=12.15%) | Hard: -15.68+/-36.56% (P95<=46.47%, B95<=62.10%)
+  ABMP16 NNLO FFNS     (t0-cov   + th): Sea: +0.05+/-0.22% (P95<=0.42%, B95<=0.47%) | BHPS: -2.66+/-8.33% (P95<=11.31%, B95<=14.68%) | Hard: -15.67+/-43.53% (P95<=57.62%, B95<=75.64%)
+  HERAPDF2.0 NNLO RTOPT(t0-cov   + th): Sea: +0.09+/-0.22% (P95<=0.46%, B95<=0.50%) | BHPS: -4.17+/-8.52% (P95<=10.45%, B95<=14.18%) | Hard: -23.45+/-44.51% (P95<=53.43%, B95<=73.20%)
 [PASS] BHPS DGLAP shift: x=0.032 (Q^2=650) 0.04106->0.13990 (3.41x); x=0.050 (Q^2=2000) 0.12698->0.32565 (2.56x).
 
 ==============================================================================
-ALL VERIFICATION CHECKS PASSED SUCCESSFULLY in 4.34s!
+ALL VERIFICATION CHECKS PASSED SUCCESSFULLY in 4.61s!
 ==============================================================================

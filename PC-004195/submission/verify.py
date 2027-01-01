@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Standalone verification script for Physics Commons PC-004195 (PC-4195):
+Standalone verification script for Physics Commons PC-004195 (PC-4195, Revision 1):
   "QCD pole residues for D and D* couplings to nucleons and charmed baryons"
 
 Pure Python 3 + stdlib + numpy + scipy ONLY. Zero network calls, zero external file I/O.
@@ -12,9 +12,15 @@ Independently reproduces and asserts every algebraic, analytic, and numerical re
   - Pillar 2: Modernized QCD LCSR determination of all 6 strong couplings and Sigma_c/Lambda_c
               ratios (R_P, R_V, R_T) using 2025-2026 continuum physical-mass lattice QCD inputs
               (RQCD 2025 nucleon DAs + CLQCD 2026 charmed baryon decay constants + FLAG/ETMC f_D, f_{D*}),
-              benchmarking against Meinel (2018) lattice Lambda_c -> N form factors, full parameter
-              error budget, scheme/current comparisons, HQSS tests, Borel stability scans,
-              massive-target 2D duality-region oscillation proof, and exact meson-cut dual strip.
+              with the EXACT universal alpha-family double-Borel theorem for linear duality regions
+              D_alpha(Sigma_0) = {(s,s') in S : alpha*s + (1-alpha)*s' <= Sigma_0} (alpha in [0,1]),
+              curved BBK regions (s/s0)^beta + (s'/sp0)^beta <= 2 (beta = 0.5, 1, 2, 4, 8, 20),
+              (u,v)-orthogonal cut u+v <= u0+v0, sharp-corner rectangle pathology proof,
+              complete 5-criterion quantitative audit of all duality regions (footprint, continuum
+              fractions & spectral sign-definiteness, active-quark x-moment fidelity, dual-channel
+              daughter effective masses & Borel stability, and Sc_I vs Sc_T current stability),
+              and full 21-variation + duality-region uncertainty budgets (Primary = SymTri, plus
+              D_B benchmark and explicit extreme D_M envelope).
   - Pillar 3: First continuum physical-mass lattice QCD + strong dispersive unitarity extraction
               of g_{D N Lambda_c} from Meinel (2018, 1712.05783) using exact 2-loop pQCD + condensate
               chi_A^{J=0}(Q^2 = -2 GeV^2) (verified vs Bharucha-Feldmann-Wick 1004.3249 to 1e-15)
@@ -22,9 +28,11 @@ Independently reproduces and asserts every algebraic, analytic, and numerical re
               (N=2,3,4 profile + exact Bayesian MC) and Dispersive Matrix (N=inf); plus exact
               Kallen-Lehmann relativistic P-wave complex resonance-pole analysis for Sigma_c and D*.
   - Pillar 4: Quantitative test of Clymton-Kim-Kim (2606.11808) SU(4)+HQSS Sigma_c suppression in
-              near-threshold J/psi photoproduction, including exact Gordon identity, on-shell D*
-              helicity amplitudes (G_perp, G_long), and exact 4x4 Dirac trace for t-channel D*
-              exchange in gamma p -> Dbar0 Y at W = 4.55 GeV.
+              near-threshold J/psi photoproduction across ALL 8 duality regions (D_B, BBK_2.0,
+              SymTri, WtdTri, IsoBorel, D_uv, BBK_0.5, and D_M), including exact Gordon identity,
+              on-shell D* helicity amplitudes (G_perp, G_long), exact 4x4 Dirac trace for t-channel
+              D* exchange in gamma p -> Dbar0 Y at W = 4.55 GeV, and correlated parameter + duality
+              uncertainty propagation.
 """
 
 import time
@@ -41,7 +49,7 @@ from scipy.special import ive, spence
 T_START = time.time()
 
 # ==============================================================================
-# PART A: CORE EXACT QCD LCSR ENGINE (EXACT POLYNOMIALS + BESSEL DOUBLE-BOREL)
+# PART A: CORE EXACT QCD LCSR ENGINE (EXACT POLYNOMIALS + UNIVERSAL ALPHA-FAMILY)
 # ==============================================================================
 
 _GL64_NODES, _GL64_WEIGHTS = np.polynomial.legendre.leggauss(64)
@@ -602,6 +610,165 @@ def double_borel_master_dual_strip(kmax, mc2, mN, M2, Mt2, sp0):
             I_sp[k]   += c * Jsp_in_orig[j]
     return I_pure, I_s, I_sp
 
+def double_borel_master_alpha(kmax, mc2, mN, M2, Mt2, alpha, Sigma0):
+    """Exact modified-Bessel double-Borel master integrals on the universal linear duality family
+        D_alpha(Sigma0) = { (s, s') in S : alpha*s + (1-alpha)*s' <= Sigma0 }
+    for any alpha in [0, 1]. Uses x_+(s_alpha, theta) = alpha + (w/mN) exp(i theta) with
+    s_th(alpha) = mc^2 + alpha(1-alpha)mN^2 and exact analytic -d/d(mc^2) derivatives for n=1,2,3."""
+    Mcal2 = (M2 * Mt2) / (M2 + Mt2)
+    x0 = Mt2 / (M2 + Mt2)
+    s_th = mc2 + alpha * (1.0 - alpha) * mN**2
+    w0 = np.sqrt(max(0.0, Sigma0 - s_th))
+    exp_shift = (s_th + (x0 - alpha) * (1.0 - 2.0 * alpha) * mN**2) / Mcal2
+    pref = np.exp(-exp_shift)
+    c_z = 2.0 * mN * (x0 - alpha) / Mcal2
+    sgn_c = 1.0 if c_z >= 0.0 else -1.0
+    abs_c = abs(c_z)
+
+    w_grid = 0.5 * w0 * (_GL64_NODES + 1.0)
+    wt_grid = 0.5 * w0 * _GL64_WEIGHTS
+    w_all = np.append(w_grid, w0)
+    z_abs_all = abs_c * w_all
+    ive_mat = np.array([ive(m, z_abs_all) for m in range(kmax + 3)])
+    def IV(m):
+        return (sgn_c ** abs(m)) * ive_mat[abs(m)]
+    ex_all = np.exp(-w_all**2 / Mcal2 + z_abs_all)
+    ex_g, ex_b = ex_all[:-1], ex_all[-1]
+    r_all = w_all / mN
+
+    I_pure = np.zeros((kmax + 1, 4))
+    I_s    = np.zeros((kmax + 1, 4))
+    I_sp   = np.zeros((kmax + 1, 4))
+    c_s  = ((1.0 - alpha) ** 2) * mN**2
+    c_sp = (alpha ** 2) * mN**2
+
+    for k in range(kmax + 1):
+        s0_all = np.zeros_like(w_all); ds0_b = 0.0
+        sc_all = np.zeros_like(w_all); dsc_b = 0.0
+        for m in range(k + 1):
+            coef = comb(k, m) * (alpha ** (k - m))
+            if coef == 0.0:
+                continue
+            rm = r_all ** m
+            Im = IV(m)
+            Jm = 0.5 * (IV(m - 1) + IV(m + 1))
+            dIm_b = c_z * Jm[-1]
+            dJm_b = 0.25 * c_z * (IV(m - 2)[-1] + 2.0 * Im[-1] + IV(m + 2)[-1])
+            s0_all += coef * rm * Im
+            sc_all += coef * (2.0 * mN * w_all) * rm * Jm
+            drm_b = (m * (r_all[-1] ** (m - 1)) / mN) if m > 0 else 0.0
+            ds0_b += coef * (drm_b * Im[-1] + rm[-1] * dIm_b)
+            dsc_b += coef * 2.0 * mN * ((rm[-1] + w0 * drm_b) * Jm[-1] + w0 * rm[-1] * dJm_b)
+
+        s0_g, s0_b = s0_all[:-1], s0_all[-1]
+        sc_g, sc_b = sc_all[:-1], sc_all[-1]
+        g_g = 2.0 * w_grid * ex_g * s0_g
+        F_val = float(np.sum(wt_grid * g_g))
+        g_b = 2.0 * w0 * ex_b * s0_b
+        gp_b = 2.0 * ex_b * ((1.0 - 2.0 * w0**2 / Mcal2) * s0_b + w0 * ds0_b)
+
+        I1 = pref * F_val
+        I2 = pref * (F_val / Mcal2 + g_b / (2.0 * w0))
+        I3 = 0.5 * pref * (F_val / Mcal2**2 + g_b / (Mcal2 * w0) + (gp_b - g_b / w0) / (4.0 * w0**2))
+        I_pure[k, 1], I_pure[k, 2], I_pure[k, 3] = I1, I2, I3
+
+        for arr, c_part, coeff_sc in [(I_s, c_s, -(1.0 - alpha)), (I_sp, c_sp, +alpha)]:
+            q_g = w_grid**2 * s0_g + coeff_sc * sc_g
+            q_b = w0**2 * s0_b + coeff_sc * sc_b
+            dq_b = 2.0 * w0 * s0_b + w0**2 * ds0_b + coeff_sc * dsc_b
+            R_val = float(np.sum(wt_grid * (2.0 * w_grid * ex_g * q_g)))
+            h_b = 2.0 * w0 * ex_b * q_b
+            hp_b = 2.0 * ex_b * ((1.0 - 2.0 * w0**2 / Mcal2) * q_b + w0 * dq_b)
+            R1 = pref * R_val
+            R2 = pref * (R_val / Mcal2 + h_b / (2.0 * w0))
+            R3 = 0.5 * pref * (R_val / Mcal2**2 + h_b / (Mcal2 * w0) + (hp_b - h_b / w0) / (4.0 * w0**2))
+            arr[k, 1] = (mc2 + c_part) * I1 + R1
+            arr[k, 2] = -I1 + (mc2 + c_part) * I2 + R2
+            arr[k, 3] = -I2 + (mc2 + c_part) * I3 + R3
+
+    return I_pure, I_s, I_sp
+
+def double_borel_master_bbk(kmax, mc2, mN, M2, Mt2, s0, sp0, beta):
+    """Singularity-free 2D quadrature on curved BBK regions (s/s0)^beta + (s'/sp0)^beta <= 2."""
+    nodes, weights = _GL64_NODES, _GL64_WEIGHTS
+    def eval_I1(mc2_v):
+        half_m = 0.5 * mN
+        phig = 0.5 * np.pi * (nodes + 1.0)
+        wphi = 0.5 * np.pi * weights
+        Ip = np.zeros(kmax + 1); Is = np.zeros(kmax + 1); Isp = np.zeros(kmax + 1)
+        for phi, wph in zip(phig, wphi):
+            q = half_m * np.cos(phi)
+            def f_b(p):
+                return ((mc2_v + (p + q)**2) / s0)**beta + ((mc2_v + (p - q)**2) / sp0)**beta - 2.0
+            lo, hi = half_m, 10.0
+            if f_b(lo) >= 0.0:
+                continue
+            while f_b(hi) < 0.0:
+                hi *= 2.0
+            for _ in range(60):
+                mid = 0.5 * (lo + hi)
+                if f_b(mid) < 0.0: lo = mid
+                else: hi = mid
+            pmax = 0.5 * (lo + hi)
+            rmax = np.sqrt(max(0.0, pmax**2 - half_m**2))
+            rg = 0.5 * rmax * (nodes + 1.0); wr = 0.5 * rmax * weights
+            p_arr = np.sqrt(half_m**2 + rg**2)
+            u_arr = p_arr + q; v_arr = p_arr - q
+            s_arr = mc2_v + u_arr**2; sp_arr = mc2_v + v_arr**2
+            bw = (1.0 / np.pi) * (2.0 * u_arr * v_arr / p_arr) * wr * wph * np.exp(-s_arr / M2 - sp_arr / Mt2)
+            sqD = 4.0 * rg * half_m * np.sin(phi)
+            zx = (mN**2 - (s_arr - sp_arr) + 1j * sqD) / (2.0 * mN**2)
+            zk = np.ones_like(zx)
+            for k in range(kmax + 1):
+                rz = zk.real
+                Ip[k] += np.sum(bw * rz); Is[k] += np.sum(bw * s_arr * rz); Isp[k] += np.sum(bw * sp_arr * rz)
+                zk = zk * zx
+        return Ip, Is, Isp
+    h = 2e-3
+    v0 = eval_I1(mc2); vp = eval_I1(mc2 + h); vm = eval_I1(mc2 - h)
+    out = []
+    for i in range(3):
+        arr = np.zeros((kmax + 1, 4))
+        arr[:, 1] = v0[i]
+        arr[:, 2] = -(vp[i] - vm[i]) / (2.0 * h)
+        arr[:, 3] = 0.5 * (vp[i] - 2.0 * v0[i] + vm[i]) / (h**2)
+        out.append(arr)
+    return tuple(out)
+
+def double_borel_master_uv_cut(kmax, mc2, mN, M2, Mt2, U0):
+    """Singularity-free 2D quadrature on (u,v)-orthogonal cut sqrt(s-mc^2) + sqrt(s'-mc^2) <= U0."""
+    nodes, weights = _GL64_NODES, _GL64_WEIGHTS
+    def eval_I1(mc2_v):
+        half_m = 0.5 * mN
+        rmax = np.sqrt(max(0.0, (0.5 * U0)**2 - half_m**2))
+        rg = 0.5 * rmax * (nodes + 1.0); wr = 0.5 * rmax * weights
+        phig = 0.5 * np.pi * (nodes + 1.0); wphi = 0.5 * np.pi * weights
+        Ip = np.zeros(kmax + 1); Is = np.zeros(kmax + 1); Isp = np.zeros(kmax + 1)
+        q_arr = half_m * np.cos(phig)
+        for r, wr_i in zip(rg, wr):
+            p = np.sqrt(half_m**2 + r**2)
+            u = p + q_arr; v = p - q_arr
+            s = mc2_v + u**2; sp = mc2_v + v**2
+            bw = (1.0 / np.pi) * (2.0 * u * v / p) * wr_i * wphi * np.exp(-s / M2 - sp / Mt2)
+            sqD = 4.0 * r * half_m * np.sin(phig)
+            zx = (mN**2 - (s - sp) + 1j * sqD) / (2.0 * mN**2)
+            zk = np.ones_like(zx)
+            for k in range(kmax + 1):
+                rz = zk.real
+                Ip[k] += np.sum(bw * rz); Is[k] += np.sum(bw * s * rz); Isp[k] += np.sum(bw * sp * rz)
+                zk = zk * zx
+        return Ip, Is, Isp
+    h = 2e-3
+    v0 = eval_I1(mc2); vp = eval_I1(mc2 + h); vm = eval_I1(mc2 - h)
+    out = []
+    for i in range(3):
+        arr = np.zeros((kmax + 1, 4))
+        arr[:, 1] = v0[i]
+        arr[:, 2] = -(vp[i] - vm[i]) / (2.0 * h)
+        arr[:, 3] = 0.5 * (vp[i] - 2.0 * v0[i] + vm[i]) / (h**2)
+        out.append(arr)
+    return tuple(out)
+
 def double_borel_master_rect(kmax, mc2, mN, M2, Mt2, s0, sp0):
     """Smooth split-interval rectangle duality region (mc^2 <= s <= s0, t1(s) <= s' <= min(t2(s), sp0))."""
     nodes, weights = _GL48_NODES, _GL48_WEIGHTS
@@ -660,6 +827,33 @@ def double_borel_eval(om_dict, j, mc, mN, I_pure, I_s, I_sp, label=""):
         for k, c in enumerate(pQ.coef):
             if c != 0.0: total += c * I_sp[k, n]
     return total
+
+def get_masters_for_region(region, mc2, mN, M2, Mt2, s0, sp0, kmax=12, alpha_override=None, Sigma_override=None):
+    if alpha_override is not None:
+        return double_borel_master_alpha(kmax, mc2, mN, M2, Mt2, alpha_override, Sigma_override)
+    if region in ('strip', 'D_B'):
+        return double_borel_master_alpha(kmax, mc2, mN, M2, Mt2, 1.0, s0)
+    if region in ('dual_strip', 'D_M'):
+        return double_borel_master_alpha(kmax, mc2, mN, M2, Mt2, 0.0, sp0)
+    if region == 'SymTri':
+        return double_borel_master_alpha(kmax, mc2, mN, M2, Mt2, 0.5, 0.5 * (s0 + sp0))
+    if region == 'WtdTri':
+        al = sp0 / (s0 + sp0)
+        return double_borel_master_alpha(kmax, mc2, mN, M2, Mt2, al, 2.0 * s0 * sp0 / (s0 + sp0))
+    if region == 'IsoBorel':
+        x0 = Mt2 / (M2 + Mt2)
+        return double_borel_master_alpha(kmax, mc2, mN, M2, Mt2, x0, x0 * s0 + (1.0 - x0) * sp0)
+    if region == 'BBK_0.5':
+        return double_borel_master_bbk(kmax, mc2, mN, M2, Mt2, s0, sp0, 0.5)
+    if region == 'BBK_2.0':
+        return double_borel_master_bbk(kmax, mc2, mN, M2, Mt2, s0, sp0, 2.0)
+    if region == 'D_uv':
+        return double_borel_master_uv_cut(kmax, mc2, mN, M2, Mt2, np.sqrt(s0 - mc2) + np.sqrt(sp0 - mc2))
+    if region == 'Rect':
+        return double_borel_master_rect(kmax, mc2, mN, M2, Mt2, s0, sp0)
+    if region == 'Unsub':
+        return double_borel_master_alpha(kmax, mc2, mN, M2, Mt2, 0.5, 150.0)
+    raise ValueError(region)
 
 def two_pt_fD_LO(mc, mD, M2, s0, qq, aGG, m0_sq):
     val, _ = quad(lambda s: (3.0/(8*np.pi**2))*s*(1.0 - mc**2/s)**2 * np.exp(-s/M2), mc**2, s0)
@@ -729,20 +923,14 @@ def compute_form_factors(da_params, mc, mN, mY, mYst, lamY, current, q2=0.0, M2=
     return dict(G=G, f1=f1, f2=f2)
 
 def compute_strong_couplings(da_params, mc, mN, mY, mYst, mD, mDs, lamY, fD, fDs, current,
-                             M2=7.5, Mt2_D=4.5, Mt2_Ds=5.0, s0=10.0, region='strip',
-                             sp0_D=6.5, sp0_Ds=8.0, fix_T8_typo=True):
+                             M2=7.5, Mt2_D=4.5, Mt2_Ds=5.0, s0=10.0, region='D_B',
+                             sp0_D=6.5, sp0_Ds=8.0, fix_T8_typo=True,
+                             masters_D=None, masters_Ds=None):
     D = build_da_polynomials(da_params, fix_T8_typo=fix_T8_typo)
     om_P = build_omegas_pseudoscalar(D, mc, mN, current)
     om_V = build_omegas_vector(D, mc, mN, current)
-    kmax = 12
-    if region == 'strip':
-        Ip_D, Is_D, Isp_D = double_borel_master_strip(kmax, mc**2, mN, M2, Mt2_D, s0)
-        Ip_Ds, Is_Ds, Isp_Ds = double_borel_master_strip(kmax, mc**2, mN, M2, Mt2_Ds, s0)
-    elif region == 'dual_strip':
-        Ip_D, Is_D, Isp_D = double_borel_master_dual_strip(kmax, mc**2, mN, M2, Mt2_D, sp0_D)
-        Ip_Ds, Is_Ds, Isp_Ds = double_borel_master_dual_strip(kmax, mc**2, mN, M2, Mt2_Ds, sp0_Ds)
-    else:
-        raise ValueError(region)
+    Ip_D, Is_D, Isp_D = masters_D if masters_D is not None else get_masters_for_region(region, mc**2, mN, M2, Mt2_D, s0, sp0_D)
+    Ip_Ds, Is_Ds, Isp_Ds = masters_Ds if masters_Ds is not None else get_masters_for_region(region, mc**2, mN, M2, Mt2_Ds, s0, sp0_Ds)
     B1_P = (mc / 4.0) * double_borel_eval(om_P, 1, mc, mN, Ip_D, Is_D, Isp_D, label=f"{current}_P1")
     B2_P = (mc / 4.0) * double_borel_eval(om_P, 2, mc, mN, Ip_D, Is_D, Isp_D, label=f"{current}_P2")
     gD = (np.exp(mY**2 / M2 + mD**2 / Mt2_D) / (mY * (mY + mYst) * mD**2 * fD * lamY)) * (B1_P - (mYst + mN) * B2_P)
@@ -776,7 +964,6 @@ t_Lc_A = [(C_mat @ g5 @ g_dn[m], g_up[m]) for m in range(4)]
 t_Sc_I = [(C_mat @ g_dn[m], g_up[m] @ g5) for m in range(4)]
 t_Sc_T = [(C_mat @ sigma_dn(m, n), sigma_up(m, n) @ g5) for m in range(4) for n in range(4)]
 
-# 1A. Exact coordinate-space 2-point correlator ratios
 def two_pt_coord_ratios(terms, identical_lights=False):
     x = np.array([1.7, -0.5, 0.9, 0.3])
     xs = slash(x); x2 = x[0]**2 - np.sum(x[1:]**2); mc = 1.25
@@ -810,7 +997,6 @@ for name, terms, ident, sc, exp4 in expected_2pt:
     assert np.allclose(vals, exp4, atol=1e-12), f"2pt mismatch for {name}: {vals} vs {exp4}"
     print(f"  {name:27s}: pert=({vals[0]:5.2f},{vals[1]:5.2f}), <qq>^2=({vals[2]:5.2f},{vals[3]:5.2f}) [EXACT]")
 
-# 1B. Exact light-cone proton I=1/2 identity & 3-point OPE isospin ratio = -sqrt(2)
 p_lc = np.array([2.5, 0.0, 0.0, 2.5]); q_vec = np.array([0.8, 0.3, -0.2, 0.4]); mc_t = 1.25
 u_lc = slash(p_lc) @ np.array([1.0, 0.3j, 0.4, -0.2j])
 def phi_N_test(x1, x2, x3): return 120*x1*x2*x3*(1 + 1.7*x1 - 2.3*x2 + 0.9*x3 + 3.1*x1*x3 - 1.4*x2**2)
@@ -838,7 +1024,6 @@ for cname, terms in [("Sc_I", t_Sc_I), ("Sc_T", t_Sc_T)]:
         assert abs(rat + np.sqrt(2.0)) < 1e-13
     print(f"  {cname}: amp(p->Sc++ D(*)-) / amp(p->Sc+ Dbar(*)0) = -sqrt(2) = {-np.sqrt(2.0):.12f} [EXACT to <1e-13]")
 
-# 1C. Direct on-shell D=0 4x4 match to 1108.2971 App. B for all 4 currents
 P_vec = np.array([2.5, 0.0, 0.0, np.sqrt(2.5**2 - M_N**2)])
 u_N = (slash(P_vec) + M_N*I4) @ np.array([1.0, 0.3j, 0.0, 0.0])
 k_on = np.array([np.sqrt(mc_t**2 + 0.5**2 + 0.3**2), 0.5, 0.3, 0.0])
@@ -860,7 +1045,6 @@ for cur, terms in [('Lc_P', t_Lc_P), ('Lc_A', t_Lc_A), ('Sc_I', t_Sc_I), ('Sc_T'
 assert max_d0_err < 1e-13
 print(f"[1C] Direct 4x4 vs 1108.2971 App. B (D=0, all 4 currents): max diff = {max_d0_err:.2e} [EXACT]")
 
-# 1D. Reproduction of 1108.2971 Table 2 (all 4 currents, 28 observables) + sqrt(2) fix
 p2011_15 = evolve_da_params(dict(fN=5.0e-3, lam1=-27.0e-3, lam2=54.0e-3, A1u=0.13, V1d=0.30, f1d=0.33, f1u=0.09, f2d=0.25), mu=1.5, mu0=1.0)
 mc11, qq11, aGG11, m011 = 1.22, -(0.256)**3, 0.012*np.pi, 0.8
 fD11  = two_pt_fD_LO(mc11, 1.869, 2.0, 6.5, qq11, aGG11, m011)
@@ -875,7 +1059,7 @@ print("\n[1D] Reproduction of 1108.2971 Table 2 (unfixed App. D.2 vs published) 
 for cur, (mY, mYst) in [('Lc_A',(2.286,2.595)),('Lc_P',(2.286,2.595)),('Sc_I',(2.454,2.801)),('Sc_T',(2.454,2.801))]:
     lam = two_pt_lambda_baryon(cur, mc11, mY, mYst, 2.5, 10.0, qq11, aGG11, m011, fix_Sc_sqrt2=False)
     ff = compute_form_factors(p2011_15, mc11, 0.938, mY, mYst, lam, cur, fix_T8_typo=True)
-    sc = compute_strong_couplings(p2011_15, mc11, 0.938, mY, mYst, 1.869, 2.010, lam, fD11, fDs11, cur, fix_T8_typo=True)
+    sc = compute_strong_couplings(p2011_15, mc11, 0.938, mY, mYst, 1.869, 2.010, lam, fD11, fDs11, cur, region='D_B', fix_T8_typo=True)
     pr = pub11[cur]
     assert abs(lam - pr['lam']) / pr['lam'] < 0.02
     assert abs(ff['f1'] - pr['f1']) / abs(pr['f1']) < 0.02
@@ -886,10 +1070,10 @@ for cur, (mY, mYst) in [('Lc_A',(2.286,2.595)),('Lc_P',(2.286,2.595)),('Sc_I',(2
 
 
 # ==============================================================================
-# PILLAR 2: MODERNIZED LCSR (2025-2026 LATTICE INPUTS) & 2D DUALITY ANALYSIS
+# PILLAR 2: MODERNIZED LCSR & COMPLETE 2D DUALITY-REGION THEOREM + 5-CRITERION AUDIT
 # ==============================================================================
 print("\n" + "=" * 78)
-print("PILLAR 2: MODERNIZED LCSR (RQCD 2025 + CLQCD 2026 + FLAG/ETMC) & DUALITY AUDIT")
+print("PILLAR 2: MODERNIZED LCSR (RQCD 2025 + CLQCD 2026) & COMPLETE DUALITY AUDIT")
 print("=" * 78)
 
 def build_da_rqcd(mu=2.0, fN=3.29e-3, lam1=-44.3e-3, lam2=97.2e-3,
@@ -904,31 +1088,240 @@ def build_da_rqcd(mu=2.0, fN=3.29e-3, lam1=-44.3e-3, lam2=97.2e-3,
               f2d=4.0/15.0 + 0.4*xi10)
     return evolve_da_params(p2, mu=mu, mu0=2.0, nf=4)
 
+mc20 = mc_msbar(2.0)
+p20 = build_da_rqcd(2.0)
+D20 = build_da_polynomials(p20, fix_T8_typo=True)
+lam_Lc_20, lam_Sc_20, fD_lat, fDs_lat = 1.71e-2, 2.33e-2, 0.2120, 0.2285
+
+# 2A. Exact universal alpha-family theorem verification + smooth-vs-corner progression
+Ip_a1, Is_a1, Isp_a1 = double_borel_master_alpha(12, mc20**2, M_N, 7.5, 4.5, 1.0, 10.0)
+Ip_DB, Is_DB, Isp_DB = double_borel_master_strip(12, mc20**2, M_N, 7.5, 4.5, 10.0)
+err_a1 = max(np.max(np.abs(Ip_a1 - Ip_DB)), np.max(np.abs(Is_a1 - Is_DB)), np.max(np.abs(Isp_a1 - Isp_DB)))
+assert err_a1 < 1e-12
+
+Ip_a0, Is_a0, Isp_a0 = double_borel_master_alpha(12, mc20**2, M_N, 7.5, 4.5, 0.0, 6.5)
+Ip_DM, Is_DM, Isp_DM = double_borel_master_dual_strip(12, mc20**2, M_N, 7.5, 4.5, 6.5)
+err_a0 = max(np.max(np.abs(Ip_a0 - Ip_DM)), np.max(np.abs(Is_a0 - Is_DM)), np.max(np.abs(Isp_a0 - Isp_DM)))
+assert err_a0 < 1e-11
+
+x0_D = 4.5 / (7.5 + 4.5); Mcal2_D = (7.5 * 4.5) / (7.5 + 4.5)
+exp_inf_D = np.exp(-mc20**2 / Mcal2_D - M_N**2 / (7.5 + 4.5))
+max_inf_err = 0.0
+for al in [0.0, 0.25, x0_D, 0.5, 0.75, 1.0]:
+    Ipi, _, _ = double_borel_master_alpha(12, mc20**2, M_N, 7.5, 4.5, al, 150.0)
+    ex1 = np.array([Mcal2_D * (x0_D**k) * exp_inf_D for k in range(13)])
+    ex2 = np.array([(x0_D**k) * exp_inf_D for k in range(13)])
+    ex3 = np.array([0.5 * (x0_D**k) * exp_inf_D / Mcal2_D for k in range(13)])
+    max_inf_err = max(max_inf_err, np.max(np.abs(Ipi[:,1]-ex1)), np.max(np.abs(Ipi[:,2]-ex2)), np.max(np.abs(Ipi[:,3]-ex3)))
+assert max_inf_err < 1e-11
+
+# Cross-check exact SymTri Bessel formula vs direct singularity-free 2D quadrature
+Ia_sym, _, _ = double_borel_master_alpha(12, mc20**2, M_N, 7.5, 4.5, 0.5, 8.25)
+Ib_sym, _, _ = double_borel_master_bbk(12, mc20**2, M_N, 7.5, 4.5, 8.25, 8.25, 1.0)
+e_sym_n1 = np.max(np.abs(Ia_sym[:,1] - Ib_sym[:,1])) / np.max(np.abs(Ia_sym[:,1]))
+e_sym_n2 = np.max(np.abs(Ia_sym[:,2] - Ib_sym[:,2])) / np.max(np.abs(Ia_sym[:,2]))
+e_sym_n3 = np.max(np.abs(Ia_sym[:,3] - Ib_sym[:,3])) / np.max(np.abs(Ia_sym[:,3]))
+assert e_sym_n1 < 1e-10 and e_sym_n2 < 1e-6 and e_sym_n3 < 1e-4
+
+Ip_rc16, _, _ = double_borel_master_rect(10, mc20**2, M_N, 7.5, 4.5, 10.0, 16.0)
+amp_blowup_16 = abs(Ip_rc16[10, 3] / Ip_DB[10, 3])
+Ip_rc65, Is_rc65, Isp_rc65 = double_borel_master_rect(12, mc20**2, M_N, 7.5, 4.5, 10.0, 6.5)
+amp_blowup_65 = abs(Ip_rc65[10, 3] / Ip_DB[10, 3])
+assert amp_blowup_16 > 1e4 and amp_blowup_65 > 200.0
+
+print("[2A] Exact Universal alpha-Family & Smooth-vs-Corner Theorem:")
+print(f"  alpha=1 vs D_B(10): max abs diff = {err_a1:.2e} | alpha=0 vs D_M(6.5): {err_a0:.2e} [EXACT]")
+print(f"  Sigma0->inf vs exact Schwinger formula (all alpha in [0,1]): max diff = {max_inf_err:.2e} [EXACT]")
+print(f"  SymTri analytic Bessel vs direct 2D quad: rel diff n1={e_sym_n1:.2e}, n2={e_sym_n2:.2e}, n3={e_sym_n3:.2e} [EXACT]")
+print(f"  Sharp-corner rectangle pathology: |I_rect/I_DB|[k=10,n=3] = {amp_blowup_65:.1f}x (sp0=6.5), {amp_blowup_16:.0f}x (sp0=16.0) [PROVED]")
+
+# 2B. Complete 10-region comparison + 5-criterion duality audit
 def eval_schemeB(mu=2.0, mc_mc=1.2730, fN=3.29e-3, lam1=-44.3e-3, lam2=97.2e-3,
                  phi10_hat=0.181/3.29, phi11_hat=0.118/3.29, eta10=0.005, eta11=0.060, xi10=-0.015,
                  lam_Lc_2=1.71e-2, lam_Sc_2=2.33e-2, fD=0.2120, fDs=0.2285,
-                 M2=7.5, Mt2_D=4.5, Mt2_Ds=5.0, s0_Lc=10.0, s0_Sc=10.0, region='strip', sp0_D=6.5, sp0_Ds=8.0):
+                 M2=7.5, Mt2_D=4.5, Mt2_Ds=5.0, s0_Lc=10.0, s0_Sc=10.0,
+                 region='SymTri', sp0_D=6.5, sp0_Ds=8.0, eval_ff=False,
+                 masters_L=None, masters_S=None):
     mc = mc_msbar(mu, mc_mc=mc_mc)
     p = build_da_rqcd(mu=mu, fN=fN, lam1=lam1, lam2=lam2, phi10_hat=phi10_hat, phi11_hat=phi11_hat,
                       eta10=eta10, eta11=eta11, xi10=xi10)
     lam_Lc = evolve_lam_Bc(lam_Lc_2, mu); lam_Sc = evolve_lam_Bc(lam_Sc_2, mu)
-    ff_Lc = compute_form_factors(p, mc, M_N, M_LC, M_LCST, lam_Lc, 'Lc_P', q2=0.0, M2=M2, s0=s0_Lc)
-    ff_Sc = compute_form_factors(p, mc, M_N, M_SC, M_SCST, lam_Sc, 'Sc_I', q2=0.0, M2=M2, s0=s0_Sc)
+    mLD, mLDs = masters_L if masters_L is not None else (None, None)
+    mSD, mSDs = masters_S if masters_S is not None else (None, None)
     sc_Lc = compute_strong_couplings(p, mc, M_N, M_LC, M_LCST, M_D, M_DS, lam_Lc, fD, fDs, 'Lc_P',
-                                     M2=M2, Mt2_D=Mt2_D, Mt2_Ds=Mt2_Ds, s0=s0_Lc, region=region, sp0_D=sp0_D, sp0_Ds=sp0_Ds)
+                                     M2=M2, Mt2_D=Mt2_D, Mt2_Ds=Mt2_Ds, s0=s0_Lc, region=region,
+                                     sp0_D=sp0_D, sp0_Ds=sp0_Ds, masters_D=mLD, masters_Ds=mLDs)
     sc_Sc = compute_strong_couplings(p, mc, M_N, M_SC, M_SCST, M_D, M_DS, lam_Sc, fD, fDs, 'Sc_I',
-                                     M2=M2, Mt2_D=Mt2_D, Mt2_Ds=Mt2_Ds, s0=s0_Sc, region=region, sp0_D=sp0_D, sp0_Ds=sp0_Ds)
-    return dict(
-        G_Lc=ff_Lc['G'], f1_Lc=ff_Lc['f1'], f2_Lc=ff_Lc['f2'],
-        G_Sc=ff_Sc['G'], f1_Sc=ff_Sc['f1'], f2_Sc=ff_Sc['f2'],
+                                     M2=M2, Mt2_D=Mt2_D, Mt2_Ds=Mt2_Ds, s0=s0_Sc, region=region,
+                                     sp0_D=sp0_D, sp0_Ds=sp0_Ds, masters_D=mSD, masters_Ds=mSDs)
+    out = dict(
         gD_Lc=sc_Lc['gD'], gV_Lc=sc_Lc['gV'], gT_Lc=sc_Lc['gT'],
         gD_Sc=sc_Sc['gD'], gV_Sc=sc_Sc['gV'], gT_Sc=sc_Sc['gT'],
         RP=abs(sc_Sc['gD']/sc_Lc['gD']), RV=abs(sc_Sc['gV']/sc_Lc['gV']), RT=abs(sc_Sc['gT']/sc_Lc['gT']),
         TV_Lc=sc_Lc['gT']/sc_Lc['gV'], TV_Sc=sc_Sc['gT']/sc_Sc['gV'],
     )
+    if eval_ff:
+        ff_Lc = compute_form_factors(p, mc, M_N, M_LC, M_LCST, lam_Lc, 'Lc_P', q2=0.0, M2=M2, s0=s0_Lc)
+        ff_Sc = compute_form_factors(p, mc, M_N, M_SC, M_SCST, lam_Sc, 'Sc_I', q2=0.0, M2=M2, s0=s0_Sc)
+        out.update(G_Lc=ff_Lc['G'], f1_Lc=ff_Lc['f1'], f2_Lc=ff_Lc['f2'],
+                   G_Sc=ff_Sc['G'], f1_Sc=ff_Sc['f1'], f2_Sc=ff_Sc['f2'])
+    return out
 
-cen = eval_schemeB()
-# Error budget variations
+modes_all = ['D_B', 'BBK_2.0', 'SymTri', 'WtdTri', 'IsoBorel', 'D_uv', 'BBK_0.5', 'D_M', 'Rect', 'Unsub']
+phys_modes = ['D_B', 'BBK_2.0', 'SymTri', 'WtdTri', 'IsoBorel', 'D_uv', 'BBK_0.5']
+bal_modes  = ['BBK_2.0', 'SymTri', 'WtdTri', 'IsoBorel', 'D_uv', 'BBK_0.5']
+
+reg_masters = {}
+reg_cen = {}
+for m in modes_all:
+    mD  = get_masters_for_region(m, mc20**2, M_N, 7.5, 4.5, 10.0, 6.5)
+    mDs = get_masters_for_region(m, mc20**2, M_N, 7.5, 5.0, 10.0, 8.0)
+    reg_masters[m] = (mD, mDs)
+    reg_cen[m] = eval_schemeB(region=m, masters_L=(mD, mDs), masters_S=(mD, mDs))
+
+# Assert exact reviewer-checked D_M numbers & Rect collapse
+assert abs(reg_cen['D_M']['RP'] - 0.388) < 0.002 and abs(reg_cen['D_M']['RV'] - 0.867) < 0.002
+assert abs(reg_cen['D_M']['gT_Lc'] - 10.36) < 0.02 and abs(reg_cen['D_M']['gD_Sc'] - 4.00) < 0.02
+assert abs(reg_cen['D_M']['gV_Sc'] - 6.09) < 0.02 and abs(reg_cen['D_M']['gT_Sc'] - 7.25) < 0.02
+assert reg_cen['Rect']['gV_Sc'] < 0.0 and reg_cen['Rect']['gD_Lc'] > 25.0
+
+print("\n[2B] Complete 10-Region Comparison (Scheme B, mu=2.0 GeV) & Continuum Fractions:")
+print(f"  {'Region':9s} | {'gD_L':>6s} {'gV_L':>6s} {'gT_L':>6s} | {'gD_S':>5s} {'gV_S':>5s} {'gT_S':>5s} | {'RP':>5s} {'RV':>5s} {'RT':>5s} | {'CF range [%]':>16s}")
+r_un = reg_cen['Unsub']
+for m in modes_all:
+    r = reg_cen[m]
+    cfs = [100.0 * (1.0 - r[k] / r_un[k]) for k in ('gD_Lc','gV_Lc','gT_Lc','gD_Sc','gV_Sc','gT_Sc')]
+    print(f"  {m:9s} | {r['gD_Lc']:+6.2f} {r['gV_Lc']:+6.2f} {r['gT_Lc']:+6.2f} | "
+          f"{r['gD_Sc']:+5.2f} {r['gV_Sc']:+5.2f} {r['gT_Sc']:+5.2f} | "
+          f"{r['RP']:5.3f} {r['RV']:5.3f} {r['RT']:5.3f} | [{min(cfs):+6.1f}, {max(cfs):+6.1f}]")
+
+# Assert SymTri has strictly positive continuum fraction for ALL 6 couplings while D_M hits < -75%
+cf_sym = [100.0 * (1.0 - reg_cen['SymTri'][k] / r_un[k]) for k in ('gD_Lc','gV_Lc','gT_Lc','gD_Sc','gV_Sc','gT_Sc')]
+cf_dm  = [100.0 * (1.0 - reg_cen['D_M'][k] / r_un[k]) for k in ('gD_Lc','gV_Lc','gT_Lc','gD_Sc','gV_Sc','gT_Sc')]
+assert all(c > 0.0 for c in cf_sym), f"Expected positive continuum fractions in SymTri: {cf_sym}"
+assert min(cf_dm) < -75.0, f"Expected severe negative continuum fraction in D_M: {cf_dm}"
+
+# Check spectral profile sign-definiteness dg/dSigma0 for SymTri vs D_M
+print("\n[2C] 5-Criterion Quantitative Duality-Region Audit:")
+# Criterion 1: Geometric footprint (s_max, s'_max inside S)
+print("  (C1) Geometric footprint (s_max, s'_max) inside support S:")
+for rname, aD, SD, aDs, SDs in [
+    ('D_B (a=1)',     1.0, 10.0, 1.0, 10.0),
+    ('SymTri (a=0.5)',0.5, 8.25, 0.5, 9.0),
+    ('WtdTri',        6.5/16.5, 130.0/16.5, 8.0/18.0, 160.0/18.0),
+    ('IsoBorel',      4.5/12.0, (45+48.75)/12.0, 5.0/12.5, (50+60)/12.5),
+    ('D_M (a=0)',     0.0, 6.5, 0.0, 8.0),
+]:
+    def s_bounds(al, Sg):
+        w0 = np.sqrt(Sg - (mc20**2 + al*(1-al)*M_N**2))
+        return mc20**2 + (w0 + (1-al)*M_N)**2, mc20**2 + (w0 + al*M_N)**2
+    sD, spD = s_bounds(aD, SD); sDs, spDs = s_bounds(aDs, SDs)
+    print(f"    {rname:15s}: D (s_max={sD:5.2f}, s'_max={spD:5.2f}) | D* (s_max={sDs:5.2f}, s'_max={spDs:5.2f})")
+
+# Criterion 2: Spectral profile sign-definiteness dg/dSigma0 across [3, 15] GeV^2 (strictly >0 on [3, 14])
+sign_ok_sym = True
+sign_flips_dm = 0
+for Sig in [3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 12.0, 14.0, 15.0]:
+    h = 0.05
+    for al, tag in [(0.5, 'Sym'), (0.0, 'DM')]:
+        mpD  = double_borel_master_alpha(12, mc20**2, M_N, 7.5, 4.5, al, Sig + h)
+        mmD  = double_borel_master_alpha(12, mc20**2, M_N, 7.5, 4.5, al, Sig - h)
+        mpDs = double_borel_master_alpha(12, mc20**2, M_N, 7.5, 5.0, al, Sig + h)
+        mmDs = double_borel_master_alpha(12, mc20**2, M_N, 7.5, 5.0, al, Sig - h)
+        rp = eval_schemeB(masters_L=(mpD, mpDs), masters_S=(mpD, mpDs))
+        rm = eval_schemeB(masters_L=(mmD, mmDs), masters_S=(mmD, mmDs))
+        for k, sgn in [('gD_Lc',+1),('gV_Lc',-1),('gT_Lc',+1),('gD_Sc',+1),('gV_Sc',+1),('gT_Sc',+1)]:
+            dg = (rp[k] - rm[k]) / (2*h)
+            if tag == 'Sym' and ((Sig <= 14.0 and sgn * dg <= 0.0) or (Sig > 14.0 and sgn * dg < -1e-3)):
+                sign_ok_sym = False
+            if tag == 'DM' and Sig in (6.0, 7.0, 8.0, 9.0) and sgn * dg < 0.0:
+                sign_flips_dm += 1
+assert sign_ok_sym and sign_flips_dm >= 10
+print(f"  (C2) Spectral sign-definiteness dg/dSigma0: SymTri ALL 6 couplings strictly >0 on [3,14] GeV^2 (>-1e-3 at 15),")
+print(f"       SymTri continuum fractions = [{min(cf_sym):+.1f}%, {max(cf_sym):+.1f}%] (all > 0);")
+print(f"       D_M flips sign across s'=6-9 GeV^2 ({sign_flips_dm} flips), continuum fractions = [{min(cf_dm):+.1f}%, {max(cf_dm):+.1f}%]!")
+
+# Criterion 3: Active-quark x-moment fidelity I_k^(1) / I_0^(1) vs exact Borel saddle x0^k (D* & D channels)
+print("  (C3) Active-quark x-moment ratios <x^k> = I_k^(1)/I_0^(1) vs Borel saddle x0^k (D*, x0=0.400):")
+x0_Ds = 5.0 / (7.5 + 5.0)
+for m in ['Unsub', 'D_B', 'SymTri', 'WtdTri', 'IsoBorel', 'D_M']:
+    Ip = reg_masters[m][1][0]
+    moms = [Ip[k, 1] / Ip[0, 1] for k in range(1, 5)]
+    print(f"    {m:9s}: <x>={moms[0]:+.3f}, <x^2>={moms[1]:+.3f}, <x^3>={moms[2]:+.3f}, <x^4>={moms[3]:+.3f}")
+    if m == 'IsoBorel':
+        assert np.allclose(moms, [x0_Ds**k for k in range(1, 5)], atol=1e-12)
+    if m == 'D_B':
+        assert moms[3] < 0.0
+    if m == 'D_M':
+        assert moms[1] / (x0_Ds**2) < 0.45 and moms[3] / (x0_Ds**4) < 0.10
+Ip_dm_D = reg_masters['D_M'][0][0]
+moms_dm_D = [Ip_dm_D[k, 1] / Ip_dm_D[0, 1] for k in range(1, 5)]
+print(f"    D_M (D, x0=0.375): <x>={moms_dm_D[0]:+.3f}, <x^2>={moms_dm_D[1]:+.3f} ({100*moms_dm_D[1]/0.375**2:.1f}%), <x^3>={moms_dm_D[2]:+.3f} ({100*moms_dm_D[2]/0.375**3:.1f}%), <x^4>={moms_dm_D[3]:+.3f} ({100*moms_dm_D[3]/0.375**4:.1f}%)")
+
+# Criterion 4: Dual-channel daughter effective masses (m_eff,Y, m_eff,M) & Borel spreads
+print("  (C4) Dual-channel daughter effective masses (mY_eff, mM_eff) & Borel spreads (dM2, dMt2):")
+for m in ['D_B', 'SymTri', 'WtdTri', 'IsoBorel', 'D_M']:
+    # For IsoBorel, freeze geometric angle alpha at central x0 when differentiating wrt M2, Mt2
+    M2_0, MtD_0, MtDs_0 = 7.5, 4.5, 5.0
+    def eval_fixed_geom(M2v, MtDv, MtDsv):
+        if m == 'IsoBorel':
+            aD, SD   = MtD_0/(M2_0+MtD_0), (MtD_0*10.0 + M2_0*6.5)/(M2_0+MtD_0)
+            aDs, SDs = MtDs_0/(M2_0+MtDs_0), (MtDs_0*10.0 + M2_0*8.0)/(M2_0+MtDs_0)
+            mD  = double_borel_master_alpha(12, mc20**2, M_N, M2v, MtDv, aD, SD)
+            mDs = double_borel_master_alpha(12, mc20**2, M_N, M2v, MtDsv, aDs, SDs)
+            return eval_schemeB(M2=M2v, Mt2_D=MtDv, Mt2_Ds=MtDsv, masters_L=(mD, mDs), masters_S=(mD, mDs))
+        return eval_schemeB(M2=M2v, Mt2_D=MtDv, Mt2_Ds=MtDsv, region=m)
+    def raw_ope(M2v, MtDv, MtDsv):
+        r = eval_fixed_geom(M2v, MtDv, MtDsv)
+        return dict(
+            gD_Lc=r['gD_Lc']*np.exp(-M_LC**2/M2v - M_D**2/MtDv),
+            gV_Lc=r['gV_Lc']*np.exp(-M_LC**2/M2v - M_DS**2/MtDsv),
+            gT_Lc=r['gT_Lc']*np.exp(-M_LC**2/M2v - M_DS**2/MtDsv),
+            gD_Sc=r['gD_Sc']*np.exp(-M_SC**2/M2v - M_D**2/MtDv),
+            gV_Sc=r['gV_Sc']*np.exp(-M_SC**2/M2v - M_DS**2/MtDsv),
+            gT_Sc=r['gT_Sc']*np.exp(-M_SC**2/M2v - M_DS**2/MtDsv),
+        )
+    eps = 1e-4
+    opM = raw_ope(M2_0*(1+eps), MtD_0, MtDs_0); omM = raw_ope(M2_0*(1-eps), MtD_0, MtDs_0)
+    opMt = raw_ope(M2_0, MtD_0*(1+eps), MtDs_0*(1+eps)); omMt = raw_ope(M2_0, MtD_0*(1-eps), MtDs_0*(1-eps))
+    r0 = eval_fixed_geom(M2_0, MtD_0, MtDs_0)
+    rMl = eval_fixed_geom(5.0, MtD_0, MtDs_0); rMh = eval_fixed_geom(10.0, MtD_0, MtDs_0)
+    rMtl = eval_fixed_geom(M2_0, 3.0, 3.5);    rMth = eval_fixed_geom(M2_0, 6.0, 6.5)
+    neg_mM = 0; mY_vals = {}
+    summary = []
+    for k, mYt, mMt, Mtv in [
+        ('gD_Lc', M_LC, M_D, MtD_0), ('gV_Lc', M_LC, M_DS, MtDs_0), ('gT_Lc', M_LC, M_DS, MtDs_0),
+        ('gD_Sc', M_SC, M_D, MtD_0), ('gV_Sc', M_SC, M_DS, MtDs_0), ('gT_Sc', M_SC, M_DS, MtDs_0),
+    ]:
+        mY2 = M2_0 * (np.log(abs(opM[k])) - np.log(abs(omM[k]))) / (2*eps)
+        mM2 = Mtv  * (np.log(abs(opMt[k])) - np.log(abs(omMt[k]))) / (2*eps)
+        mYe = np.sign(mY2)*np.sqrt(abs(mY2)); mMe = np.sign(mM2)*np.sqrt(abs(mM2))
+        mY_vals[k] = mYe
+        if mM2 < 0: neg_mM += 1
+        dM = 100.0 * abs(rMh[k] - rMl[k]) / abs(r0[k])
+        dMt = 100.0 * abs(rMth[k] - rMtl[k]) / abs(r0[k])
+        summary.append(f"{k[:4]}({mYe:+.2f},{mMe:+.2f}|{dM:.0f}%,{dMt:.0f}%)")
+    if m == 'D_B': assert neg_mM == 5
+    if m == 'D_M': assert mY_vals['gD_Lc'] < 1.15 and mY_vals['gV_Lc'] < 0.85 and mY_vals['gV_Sc'] > 3.10
+    if m == 'SymTri': assert 2.10 < mY_vals['gD_Lc'] < 2.40 and 2.35 < mY_vals['gD_Sc'] < 2.55 and neg_mM == 2
+    print(f"    {m:8s} [neg mM^2={neg_mM}/6, RV_M2=({rMl['RV']:.2f}-{rMh['RV']:.2f})]:")
+    print(f"      {' '.join(summary[:3])}")
+    print(f"      {' '.join(summary[3:])}")
+
+# Criterion 5: Interpolating-current stability Sc_I vs Sc_T
+mc15 = mc_msbar(1.5); qq15 = -(0.256)**3
+lamI_15 = two_pt_lambda_baryon('Sc_I', mc15, M_SC, M_SCST, 2.5, 10.0, qq15, 0.012*np.pi, 0.8, fix_Sc_sqrt2=True)
+lamT_15 = two_pt_lambda_baryon('Sc_T', mc15, M_SC, M_SCST, 2.5, 10.0, qq15, 0.012*np.pi, 0.8, fix_Sc_sqrt2=True)
+lamT_20 = lam_Sc_20 * (lamT_15 / lamI_15)
+print(f"  (C5) Interpolating-current consistency Sc_I vs Sc_T (RQCD 2025, lam_T/lam_I={lamT_15/lamI_15:.3f}):")
+for m in ['D_B', 'SymTri', 'D_M']:
+    mD, mDs = reg_masters[m]
+    rI = compute_strong_couplings(p20, mc20, M_N, M_SC, M_SCST, M_D, M_DS, lam_Sc_20, fD_lat, fDs_lat, 'Sc_I', masters_D=mD, masters_Ds=mDs)
+    rT = compute_strong_couplings(p20, mc20, M_N, M_SC, M_SCST, M_D, M_DS, lamT_20, fD_lat, fDs_lat, 'Sc_T', masters_D=mD, masters_Ds=mDs)
+    if m == 'D_M': assert rT['gD'] < 0.0
+    print(f"    {m:6s}: Sc_I=({rI['gD']:+5.2f},{rI['gV']:+5.2f},{rI['gT']:+5.2f}) vs Sc_T=({rT['gD']:+5.2f},{rT['gV']:+5.2f},{rT['gT']:+5.2f}) [gV diff={100*(rT['gV']-rI['gV'])/rI['gV']:+.1f}%]")
+
+# 2D. Full 21-variation + Duality-Region Uncertainty Budget (Primary = SymTri, Benchmark = D_B)
 variations = [
     ("mu [1.5, 2.5]",         dict(mu=1.5),                    dict(mu=2.5),                    'SR'),
     ("mc(mc) +-0.020",        dict(mc_mc=1.253),               dict(mc_mc=1.293),               'SR'),
@@ -949,69 +1342,91 @@ variations = [
     ("Mt2_Ds [3.5, 6.5]",     dict(Mt2_Ds=3.5),                dict(Mt2_Ds=6.5),                'SR'),
     ("s0_Lc,Sc [9.5, 10.5]",  dict(s0_Lc=9.5, s0_Sc=9.5),      dict(s0_Lc=10.5, s0_Sc=10.5),    'SR'),
     ("s0_Sc=10.5",            dict(s0_Sc=10.0),                dict(s0_Sc=10.5),                'SR'),
+    ("sp0_D [6.0, 7.0]",      dict(sp0_D=6.0),                 dict(sp0_D=7.0),                 'SR'),
+    ("sp0_Ds [7.5, 8.5]",     dict(sp0_Ds=7.5),                dict(sp0_Ds=8.5),                'SR'),
 ]
-keys_b = ['gD_Lc','gV_Lc','gT_Lc','gD_Sc','gV_Sc','gT_Sc','RP','RV','RT','G_Lc','f1_Lc','f2_Lc']
-grp = {g: {k: [0.0, 0.0] for k in keys_b} for g in ('DA','DC','SR','TOT')}
-for _, kw1, kw2, g in variations:
-    v1 = eval_schemeB(**kw1); v2 = eval_schemeB(**kw2)
-    for k in keys_b:
-        dp = max(0.0, v1[k] - cen[k], v2[k] - cen[k])
-        dn = min(0.0, v1[k] - cen[k], v2[k] - cen[k])
-        grp[g][k][0] += dp**2; grp[g][k][1] += dn**2
-        grp['TOT'][k][0] += dp**2; grp['TOT'][k][1] += dn**2
 
-print("[2A] Scheme B (RQCD 2025 + CLQCD 2026 + FLAG/ETMC, mu=2.0 GeV) central & grouped errors:")
-print(f"  {'Obs':7s} | {'Central':>8s} | {'DA':>11s} | {'DecConst':>11s} | {'SR/scale':>11s} | {'Total':>12s}")
+keys_b = ['gD_Lc','gV_Lc','gT_Lc','gD_Sc','gV_Sc','gT_Sc','RP','RV','RT','G_Lc','f1_Lc','f2_Lc']
+cen_sym = eval_schemeB(region='SymTri', eval_ff=True)
+cen_db  = eval_schemeB(region='D_B', eval_ff=True)
+grp_sym = {g: {k: [0.0, 0.0] for k in keys_b} for g in ('DA','DC','SR','PARAM')}
+grp_db  = {g: {k: [0.0, 0.0] for k in keys_b} for g in ('DA','DC','SR','PARAM')}
+
+# Store varied coupling sets for correlated Pillar 4 error propagation!
+var_sym_runs = []
+for _, kw1, kw2, g in variations:
+    v1_s = eval_schemeB(region='SymTri', eval_ff=True, **kw1)
+    v2_s = eval_schemeB(region='SymTri', eval_ff=True, **kw2)
+    var_sym_runs.append((v1_s, v2_s))
+    v1_b = eval_schemeB(region='D_B', eval_ff=False, **kw1)
+    v2_b = eval_schemeB(region='D_B', eval_ff=False, **kw2)
+    for k in keys_b:
+        dp = max(0.0, v1_s[k] - cen_sym[k], v2_s[k] - cen_sym[k])
+        dn = min(0.0, v1_s[k] - cen_sym[k], v2_s[k] - cen_sym[k])
+        grp_sym[g][k][0] += dp**2; grp_sym[g][k][1] += dn**2
+        grp_sym['PARAM'][k][0] += dp**2; grp_sym['PARAM'][k][1] += dn**2
+        if k in v1_b:
+            dpb = max(0.0, v1_b[k] - cen_db[k], v2_b[k] - cen_db[k])
+            dnb = min(0.0, v1_b[k] - cen_db[k], v2_b[k] - cen_db[k])
+            grp_db[g][k][0] += dpb**2; grp_db[g][k][1] += dnb**2
+            grp_db['PARAM'][k][0] += dpb**2; grp_db['PARAM'][k][1] += dnb**2
+
+print("\n[2D] PRIMARY Scheme B (SymTri s+s'<=s0+sp0, mu=2.0 GeV) with Duality-Region Uncertainty:")
+print(f"  {'Obs':6s} | {'Cen':>7s} | {'DA':>11s} | {'DecConst':>11s} | {'SR/scale':>11s} | {'Dual(phys)':>11s} | {'TOT(phys)':>11s} | {'TOT(+DM)':>11s}")
 for k in keys_b:
     is_r = k in ('RP','RV','RT','G_Lc','f1_Lc','f2_Lc')
-    f0 = "{:+8.3f}" if is_r else "{:+8.2f}"
+    f0 = "{:+7.3f}" if is_r else "{:+7.2f}"
     fe = "+{:4.3f}/-{:4.3f}" if is_r else "+{:4.2f}/-{:4.2f}"
-    print(f"  {k:7s} | {f0.format(cen[k])} | {fe.format(np.sqrt(grp['DA'][k][0]),np.sqrt(grp['DA'][k][1])):>11s} "
-          f"| {fe.format(np.sqrt(grp['DC'][k][0]),np.sqrt(grp['DC'][k][1])):>11s} "
-          f"| {fe.format(np.sqrt(grp['SR'][k][0]),np.sqrt(grp['SR'][k][1])):>11s} "
-          f"| {fe.format(np.sqrt(grp['TOT'][k][0]),np.sqrt(grp['TOT'][k][1])):>12s}")
+    da_p, da_n = np.sqrt(grp_sym['DA'][k][0]), np.sqrt(grp_sym['DA'][k][1])
+    dc_p, dc_n = np.sqrt(grp_sym['DC'][k][0]), np.sqrt(grp_sym['DC'][k][1])
+    sr_p, sr_n = np.sqrt(grp_sym['SR'][k][0]), np.sqrt(grp_sym['SR'][k][1])
+    pp, pn     = np.sqrt(grp_sym['PARAM'][k][0]), np.sqrt(grp_sym['PARAM'][k][1])
+    if k in reg_cen['SymTri']:
+        d_ph = [reg_cen[m][k] - cen_sym[k] for m in phys_modes]
+        d_al = [reg_cen[m][k] - cen_sym[k] for m in phys_modes + ['D_M']]
+        qp, qn = max(0.0, max(d_ph)), max(0.0, -min(d_ph))
+        ap, an = max(0.0, max(d_al)), max(0.0, -min(d_al))
+    else:
+        qp = qn = ap = an = 0.0
+    tp, tn = np.hypot(pp, qp), np.hypot(pn, qn)
+    fp, fn = np.hypot(pp, ap), np.hypot(pn, an)
+    print(f"  {k:6s} | {f0.format(cen_sym[k])} | {fe.format(da_p,da_n):>11s} | {fe.format(dc_p,dc_n):>11s} "
+          f"| {fe.format(sr_p,sr_n):>11s} | {fe.format(qp,qn):>11s} | {fe.format(tp,tn):>11s} | {fe.format(fp,fn):>11s}")
 
 # Assert Meinel benchmark agreement within 1-sigma for G_Lc and f1_Lc
-assert abs(cen['G_Lc'] - 0.602) < np.sqrt(grp['TOT']['G_Lc'][0] + 0.031**2)
-assert abs(cen['f1_Lc'] - 0.672) < np.sqrt(grp['TOT']['f1_Lc'][1] + 0.039**2)
+assert abs(cen_sym['G_Lc'] - 0.602) < np.sqrt(grp_sym['PARAM']['G_Lc'][0] + 0.031**2)
+assert abs(cen_sym['f1_Lc'] - 0.672) < np.sqrt(grp_sym['PARAM']['f1_Lc'][1] + 0.039**2)
 print("  Meinel (1712.05783) benchmark: G(0)=0.602(31), f1(0)=0.672(39), f2(0)=-0.321(38) -> G & f1 agree within 1 sigma!")
 
-# 2B. Scheme B-hybrid, Scheme A, Meson dual strip D_M, and 2D duality-region oscillation theorem
-mc15 = mc_msbar(1.5); qq15 = -(0.256)**3
+print("\n[2D-ref] Benchmark D_B (Khodjamirian et al. 2011 strip, mu=2.0 GeV) Param vs +Dual(phys) vs +Dual(+DM):")
+for k in keys_b[:9]:
+    is_r = k in ('RP','RV','RT')
+    f0 = "{:+7.3f}" if is_r else "{:+7.2f}"
+    fe = "+{:4.3f}/-{:4.3f}" if is_r else "+{:4.2f}/-{:4.2f}"
+    pp, pn = np.sqrt(grp_db['PARAM'][k][0]), np.sqrt(grp_db['PARAM'][k][1])
+    d_ph = [reg_cen[m][k] - cen_db[k] for m in phys_modes]
+    d_al = [reg_cen[m][k] - cen_db[k] for m in phys_modes + ['D_M']]
+    qp, qn = max(0.0, max(d_ph)), max(0.0, -min(d_ph))
+    ap, an = max(0.0, max(d_al)), max(0.0, -min(d_al))
+    print(f"  {k:6s} | {f0.format(cen_db[k])} | Param({fe.format(pp,pn)}) | TOT_phys({fe.format(np.hypot(pp,qp),np.hypot(pn,qn))}) | TOT_+DM({fe.format(np.hypot(pp,ap),np.hypot(pn,an))})")
+
+# 2E. Benchmark D_B, Scheme B-hybrid, Scheme A, HQSS checks
 fD_lo15  = two_pt_fD_LO(mc15, M_D, 2.0, 6.5, qq15, 0.012*np.pi, 0.8)
 fDs_lo15 = two_pt_fDstar_LO(mc15, M_DS, 2.0, 8.0, qq15, 0.012*np.pi, 0.8)
 lamP_sr15 = two_pt_lambda_baryon('Lc_P', mc15, M_LC, M_LCST, 2.5, 10.0, qq15, 0.012*np.pi, 0.8)
-lamI_sr15 = two_pt_lambda_baryon('Sc_I', mc15, M_SC, M_SCST, 2.5, 10.0, qq15, 0.012*np.pi, 0.8, fix_Sc_sqrt2=True)
 p15 = build_da_rqcd(mu=1.5)
-scL_A  = compute_strong_couplings(p15, mc15, M_N, M_LC, M_LCST, M_D, M_DS, lamP_sr15, fD_lo15, fDs_lo15, 'Lc_P')
-scS_A  = compute_strong_couplings(p15, mc15, M_N, M_SC, M_SCST, M_D, M_DS, lamI_sr15, fD_lo15, fDs_lo15, 'Sc_I')
-scL_Bh = compute_strong_couplings(p15, mc15, M_N, M_LC, M_LCST, M_D, M_DS, evolve_lam_Bc(1.71e-2, 1.5), fD_lo15, fDs_lo15, 'Lc_P')
-scS_Bh = compute_strong_couplings(p15, mc15, M_N, M_SC, M_SCST, M_D, M_DS, evolve_lam_Bc(2.33e-2, 1.5), fD_lo15, fDs_lo15, 'Sc_I')
-cen_DM = eval_schemeB(region='dual_strip', sp0_D=6.5, sp0_Ds=8.0)
-
-print("\n[2B] Scheme & duality-region cross-checks:")
-print(f"  Scheme B-hybrid (CLQCD lam + LO fD*): Lc=({scL_Bh['gD']:+6.2f},{scL_Bh['gV']:+6.2f},{scL_Bh['gT']:+5.2f}) | Sc=({scS_Bh['gD']:+5.2f},{scS_Bh['gV']:+5.2f},{scS_Bh['gT']:+5.2f}) | RP={abs(scS_Bh['gD']/scL_Bh['gD']):.3f} RV={abs(scS_Bh['gV']/scL_Bh['gV']):.3f} RT={abs(scS_Bh['gT']/scL_Bh['gT']):.3f}")
-print(f"  Scheme A (all LO 2pt SR, mu=1.5):     Lc=({scL_A['gD']:+6.2f},{scL_A['gV']:+6.2f},{scL_A['gT']:+5.2f}) | Sc=({scS_A['gD']:+5.2f},{scS_A['gV']:+5.2f},{scS_A['gT']:+5.2f}) | RP={abs(scS_A['gD']/scL_A['gD']):.3f} RV={abs(scS_A['gV']/scL_A['gV']):.3f} RT={abs(scS_A['gT']/scL_A['gT']):.3f}")
-print(f"  Meson dual strip D_M(6.5/8.0, SchB):  Lc=({cen_DM['gD_Lc']:+6.2f},{cen_DM['gV_Lc']:+6.2f},{cen_DM['gT_Lc']:+5.2f}) | Sc=({cen_DM['gD_Sc']:+5.2f},{cen_DM['gV_Sc']:+5.2f},{cen_DM['gT_Sc']:+5.2f}) | RP={cen_DM['RP']:.3f} RV={cen_DM['RV']:.3f} RT={cen_DM['RT']:.3f}")
-
-# Verify exact D_B == D_M at infinity AND oscillation explosion of sharp rectangular cut sp0=16.0 < t2(10)=16.43
-mc20 = mc_msbar(2.0)
-IpB_inf, _, _ = double_borel_master_strip(8, mc20**2, M_N, 7.5, 4.5, 120.0)
-IpM_inf, _, _ = double_borel_master_dual_strip(8, mc20**2, M_N, 7.5, 4.5, 120.0)
-dual_inf_diff = np.max(np.abs(IpB_inf[:, 1:] - IpM_inf[:, 1:])) / np.max(np.abs(IpB_inf[:, 1:]))
-assert dual_inf_diff < 1e-11
-Ip_st10, _, _ = double_borel_master_strip(10, mc20**2, M_N, 7.5, 4.5, 10.0)
-Ip_rc16, _, _ = double_borel_master_rect(10, mc20**2, M_N, 7.5, 4.5, 10.0, 16.0)
-amp_blowup_k10 = abs(Ip_rc16[10, 3] / Ip_st10[10, 3])
-assert amp_blowup_k10 > 1e3
-print(f"  Dual-strip infinity symmetry check: max rel diff = {dual_inf_diff:.2e} [EXACT]")
-print(f"  Massive-target sharp-cut pathology (sp0=16.0 vs t2(10)=16.43): |I_rect[k=10,n=3]/I_strip[k=10,n=3]| = {amp_blowup_k10:.0f}x [PROVED]")
-
-# 2C. HQSS checks
+scL_Bh_s = compute_strong_couplings(p15, mc15, M_N, M_LC, M_LCST, M_D, M_DS, evolve_lam_Bc(1.71e-2, 1.5), fD_lo15, fDs_lo15, 'Lc_P', region='SymTri')
+scS_Bh_s = compute_strong_couplings(p15, mc15, M_N, M_SC, M_SCST, M_D, M_DS, evolve_lam_Bc(2.33e-2, 1.5), fD_lo15, fDs_lo15, 'Sc_I', region='SymTri')
+scL_A_s  = compute_strong_couplings(p15, mc15, M_N, M_LC, M_LCST, M_D, M_DS, lamP_sr15, fD_lo15, fDs_lo15, 'Lc_P', region='SymTri')
+scS_A_s  = compute_strong_couplings(p15, mc15, M_N, M_SC, M_SCST, M_D, M_DS, lamI_15,   fD_lo15, fDs_lo15, 'Sc_I', region='SymTri')
+print("\n[2E] Scheme cross-checks (SymTri) & HQSS relations:")
+print(f"  SymTri Scheme B-hybrid: Lc=({scL_Bh_s['gD']:+6.2f},{scL_Bh_s['gV']:+6.2f},{scL_Bh_s['gT']:+5.2f}) | Sc=({scS_Bh_s['gD']:+5.2f},{scS_Bh_s['gV']:+5.2f},{scS_Bh_s['gT']:+5.2f}) | RP={abs(scS_Bh_s['gD']/scL_Bh_s['gD']):.3f} RV={abs(scS_Bh_s['gV']/scL_Bh_s['gV']):.3f} RT={abs(scS_Bh_s['gT']/scL_Bh_s['gT']):.3f}")
+print(f"  SymTri Scheme A (LO2pt):Lc=({scL_A_s['gD']:+6.2f},{scL_A_s['gV']:+6.2f},{scL_A_s['gT']:+5.2f}) | Sc=({scS_A_s['gD']:+5.2f},{scS_A_s['gV']:+5.2f},{scS_A_s['gT']:+5.2f}) | RP={abs(scS_A_s['gD']/scL_A_s['gD']):.3f} RV={abs(scS_A_s['gV']/scL_A_s['gV']):.3f} RT={abs(scS_A_s['gT']/scL_A_s['gT']):.3f}")
 Pv = (M_SC**2 - M_DS**2) / (2.0 * M_DS)
 c_hqss = (3.0*M_SC + M_N - 2.0*Pv) / (M_SC + M_N)
-print(f"  HQSS checks (Scheme B): Lc -gV/gD = {-cen['gV_Lc']/cen['gD_Lc']:.3f} (HQSS=1), gT/|gV| = {cen['gT_Lc']/abs(cen['gV_Lc']):.3f}; "
-      f"Sc (gD+3gV)/({c_hqss:.3f}*gT) = {(cen['gD_Sc']+3*cen['gV_Sc'])/(c_hqss*cen['gT_Sc']):.3f} (HQSS=1)")
+for m in ['D_B', 'SymTri', 'WtdTri', 'IsoBorel', 'D_M']:
+    r = reg_cen[m]
+    print(f"  HQSS ({m:8s}): Lc -gV/gD={-r['gV_Lc']/r['gD_Lc']:.3f}, gT/|gV|={r['gT_Lc']/abs(r['gV_Lc']):.3f} | Sc (gD+3gV)/({c_hqss:.3f}*gT)={(r['gD_Sc']+3*r['gV_Sc'])/(c_hqss*r['gT_Sc']):.3f}")
 
 
 # ==============================================================================
@@ -1023,8 +1438,8 @@ print("=" * 78)
 
 t_minus   = (M_LC - M_N)**2
 t_pair    = (M_LC + M_N)**2
-t_plus_0m = (M_DS + M_PI0)**2     # 4.5874 GeV^2 (true 0^- D*0 pi0 threshold)
-t_plus_M  = (M_D + M_PIP)**2      # Meinel's nominal z-map threshold
+t_plus_0m = (M_DS + M_PI0)**2
+t_plus_M  = (M_D + M_PIP)**2
 F_D_LAT   = 0.2120
 RES_TO_G  = (M_LC + M_N) / F_D_LAT
 
@@ -1044,7 +1459,6 @@ def chi_A0_OPE(Q2, mc=1.10, mu=2.0, alpha_s=0.30, qq=-(0.272)**3, aGG=0.012, m0_
     one_pt = (F_D_LAT**2 * M_D**2) / ((M_D**2 - Q2)**2)
     return dict(LO=c_LO, NLO=c_NLO, qq=c_qq, GG=c_GG, qGq=c_qGq, tot=tot, one_pt=one_pt, cont=tot-one_pt)
 
-# 3A. Verify OPE against Bharucha-Feldmann-Wick (1004.3249) Eq. (A.6) at Q^2=0
 chk_bfw = chi_A0_OPE(0.0, mc=4.2, mu=4.2, alpha_s=0.2185, qq=-(0.278)**3)
 bfw_lo = 1.0/(8*np.pi**2); bfw_nlo = bfw_lo*(0.2185*(4/3)/(4*np.pi))*(0.5 + 2*np.pi**2/3)
 assert abs(chk_bfw['LO'] - bfw_lo) < 1e-14 and abs(chk_bfw['NLO'] - bfw_nlo) < 1e-13
@@ -1053,7 +1467,6 @@ B_strong = 1.0 - c_ope['one_pt'] / c_ope['tot']
 print(f"[3A] OPE chi_A^{{J=0}} verified vs BFW (1004.3249) to <1e-13.")
 print(f"     Charm Q^2=-2.0 GeV^2: chi_OPE={c_ope['tot']*1e2:.3f}e-2, 1pt(D)={c_ope['one_pt']*1e2:.3f}e-2 ({100*c_ope['one_pt']/c_ope['tot']:.1f}%), B_strong={B_strong:.4f}")
 
-# 3B. Embedded exact Meinel (1712.05783) continuum physical-mass lattice QCD g_0 parameters & covariances
 nom_a = np.array([0.72755668638733, -0.96674724145661, 0.82644748408508])
 nom_cov = np.array([
     [ 1.7173061865260e-03, -1.6839630066200e-02,  3.3256127473268e-02],
@@ -1094,7 +1507,6 @@ def build_szego_poly(alpha_arc, N_max):
     assert np.allclose(C_p @ G @ C_p.T, np.eye(M), atol=1e-12)
     return C_p, lambda z_a: np.array([[z**k for k in range(M)] for z in np.atleast_1d(z_a)]) @ C_p.T
 
-# Verify Szego polynomials vs 2205.06041 Eq. (A.6) & outer function contour vs direct t-integral
 C_chk, _ = build_szego_poly(3.22198 / 2.0, 5)
 verbl = [-C_chk[n, 0]/C_chk[n, n] for n in range(1, 6)]
 assert np.allclose(verbl, [0.62023, -0.66570, 0.68072, -0.68631, 0.68877], atol=1e-4)
@@ -1107,7 +1519,6 @@ I_con = 2.0 * quad(lambda al: abs(phi_arc(t_plus_0m - (t_plus_0m-t_minus)*((1+np
 assert abs(I_con - I_dir) / I_dir < 1e-8
 print(f"[3B] Outer function normalization rel_diff = {abs(I_con-I_dir)/I_dir:.2e}; Szego Verblunsky match 2205.06041 [EXACT]")
 
-# 3C. Arc-Szego strong unitarity extraction (3-node exact Bayesian MC + profile, and 4-node full-rank profile)
 q2_3 = np.array([0.0, 0.90, 1.80])
 g0_n3, C_n3 = eval_meinel_g0(q2_3, nom_a, nom_cov)
 g0_h3, C_h3 = eval_meinel_g0(q2_3, ho_a, ho_cov)
@@ -1134,7 +1545,6 @@ for N_tr in [2, 3, 4]:
         return gD_pref * float(np.dot(pp, r.x))
     lo1, hi1 = ext(+1, 1.0), ext(-1, 1.0)
     lo2, hi2 = ext(+1, 3.841), ext(-1, 3.841)
-    # Exact analytical null-space Bayesian MC
     rng = np.random.default_rng(12345 + N_tr)
     _, _, Vt = np.linalg.svd(Pm, full_matrices=True)
     Vpar, Vperp = Vt[:3].T, Vt[3:].T
@@ -1153,7 +1563,6 @@ for N_tr in [2, 3, 4]:
     q16, q50, q84 = np.interp([0.15865, 0.5, 0.84135], np.cumsum(wv[idx]), gs[idx])
     print(f"  N={N_tr}: bf={gbf:5.2f} | 1sig=[{lo1:5.2f}, {hi1:5.2f}] | 95%=[{lo2:5.2f}, {hi2:5.2f}] | Bayes 68% = {q50:.2f} (+{q84-q50:.2f}/-{q50-q16:.2f})")
 
-# 3D. No-subthreshold-cut Dispersive Matrix (N=inf, t_+ = t_pair)
 phi_DM = build_outer_phi_g0(t_pair, t_minus, -2.0, c_ope['tot'])
 z_dm = z_map(q2_3, t_pair, t_minus); z_p_dm = z_map(M_D**2, t_pair, t_minus)
 sc_dm = z_map(q2_3, t_pair, M_D**2) * np.array([phi_DM(q2).real for q2 in q2_3])
@@ -1174,7 +1583,6 @@ dm_lo, dm_hi = ext_dm(+1.0), ext_dm(-1.0)
 assert 10.5 < dm_lo < 12.0 and 14.0 < dm_hi < 16.0
 print(f"  DM (N=inf, no D*pi cut): chi2_min={r_dm0.fun:.3f}, 1sig=[{dm_lo:.2f}, {dm_hi:.2f}]")
 
-# 3E. Complex resonance-pole analytic continuation (Kallen-Lehmann P-wave self-energy)
 print("\n[3E] Complex resonance-pole continuation (Sigma_c+ -> Lc+ pi0 & D*+ -> D0 pi+):")
 for rname, MR, G0, mA, mB, s0r, M2_2, M2_3 in [
     ("Sigma_c+ -> Lc+ pi0", 2.45265, 0.0023,    2.28646, 0.134977, 10.0, 2.5, 7.5),
@@ -1202,20 +1610,19 @@ for rname, MR, G0, mA, mB, s0r, M2_2, M2_3 in [
         return ((quad(rho, s_th, slo, limit=150, epsabs=1e-9, epsrel=1e-6)[0] if slo > s_th else 0.0)
               + quad(rho, slo, shi, limit=150, epsabs=1e-9, epsrel=1e-6)[0]
               + (quad(rho, shi, smax, limit=150, epsabs=1e-9, epsrel=1e-6)[0] if shi < smax else 0.0))
-    KL_tot = R_KL(1e12, 35.0); R2 = R_KL(M2_2, s0r); R3 = R_KL(M2_3, s0r)
+    KL_tot = R_KL(1e12, 35.0); R2_v = R_KL(M2_2, s0r); R3_v = R_KL(M2_3, s0r)
     assert abs(KL_tot - 1.0) < 0.015
     exp_s = np.exp(((MR - 0.5j*G0)**2 - M2R) / M2_3)
-    print(f"  {rname:20s}: Z_R={ZR:.4f}, KL_sum={KL_tot:.4f} | tail shift={((R3/np.sqrt(R2*ZR))-1)*100:+.2f}% | pole exp: |e|={abs(exp_s):.7f}, arg={np.degrees(np.angle(exp_s)):+.4f} deg")
+    print(f"  {rname:20s}: Z_R={ZR:.4f}, KL_sum={KL_tot:.4f} | tail shift={((R3_v/np.sqrt(R2_v*ZR))-1)*100:+.2f}% | pole exp: |e|={abs(exp_s):.7f}, arg={np.degrees(np.angle(exp_s)):+.4f} deg")
 
 
 # ==============================================================================
-# PILLAR 4: TEST OF CLYMTON-KIM-KIM (2606.11808) SU(4) J/psi PHOTOPRODUCTION
+# PILLAR 4: TEST OF CLYMTON-KIM-KIM (2606.11808) SU(4) ACROSS ALL DUALITY REGIONS
 # ==============================================================================
 print("\n" + "=" * 78)
-print("PILLAR 4: QUANTITATIVE TEST OF 2606.11808 SU(4) SIGMA_c SUPPRESSION")
+print("PILLAR 4: QUANTITATIVE TEST OF 2606.11808 SU(4) ACROSS ALL DUALITY REGIONS")
 print("=" * 78)
 
-# 4A. Exact Gordon identity verification
 p_g = np.array([np.sqrt(M_N**2 + 0.7**2 + 0.3**2), 0.7, 0.3, 0.0])
 pp_g = np.array([np.sqrt(M_LC**2 + 0.2**2 + 0.5**2), -0.2, 0.5, 0.0])
 q_g = p_g - pp_g
@@ -1226,20 +1633,6 @@ for mu in range(4):
     rhs = -(M_LC + M_N)*(uYb_g @ g_dn[mu] @ uN_g) + eta_m[mu]*(p_g[mu] + pp_g[mu])*(uYb_g @ uN_g)
     assert abs(lhs - rhs) < 1e-13
 
-# 4B. On-shell D* helicity couplings & exact 4x4 Dirac trace for gamma p -> Dbar0 Y (t-channel D* exchange)
-gV_L, gT_L = cen['gV_Lc'], cen['gT_Lc']
-gV_S, gT_S = cen['gV_Sc'], cen['gT_Sc']
-Gp_L, Gl_L = gV_L - gT_L, gV_L - (M_DS**2 / (M_LC + M_N)**2)*gT_L
-Gp_S, Gl_S = gV_S - gT_S, gV_S - (M_DS**2 / (M_SC + M_N)**2)*gT_S
-RP_su4, RV_su4 = 1.0/(3*np.sqrt(3)), 1.0/(9*np.sqrt(3))
-print(f"[4A] Gordon identity verified to <1e-13. Individual ratios vs 2606.11808 SU(4):")
-print(f"     R_P = {cen['RP']:.3f} vs SU(4) {RP_su4:.4f} ({cen['RP']/RP_su4:.2f}x amp, {(cen['RP']/RP_su4)**2:.2f}x |g|^2)")
-print(f"     R_V = {cen['RV']:.3f} vs SU(4) {RV_su4:.4f} ({cen['RV']/RV_su4:.2f}x amp, {(cen['RV']/RV_su4)**2:.2f}x |g|^2)")
-print(f"     R_T = {cen['RT']:.3f} (SU(4) sets g^T = 0); g^T/g^V = {cen['TV_Lc']:+.2f} (Lc), {cen['TV_Sc']:+.2f} (Sc)")
-print(f"[4B] On-shell D* helicity couplings (constructive Lc vs destructive Sc):")
-print(f"     G_perp: Lc={Gp_L:+.2f}, Sc={Gp_S:+.2f} => |G_perp(Sc)/G_perp(Lc)| = {abs(Gp_S/Gp_L):.3f}")
-print(f"     G_long: Lc={Gl_L:+.2f}, Sc={Gl_S:+.2f} => |G_long(Sc)/G_long(Lc)| = {abs(Gl_S/Gl_L):.3f}")
-
 eps4 = np.zeros((4,4,4,4))
 for perm in permutations(range(4)):
     eps4[perm] = 1.0 if (sum(1 for i in range(4) for j in range(i+1,4) if perm[i] > perm[j]) % 2 == 0) else -1.0
@@ -1248,7 +1641,6 @@ def born_Dstar_M2(W, cth, mY, gV, gT):
     s = W**2; k_cm = (s - M_N**2)/(2*W); Ep = np.sqrt(k_cm**2 + M_N**2)
     p_cm = np.sqrt((s-(mY+M_D)**2)*(s-(mY-M_D)**2))/(2*W)
     k = np.array([k_cm, 0., 0., k_cm]); p = np.array([Ep, 0., 0., -k_cm])
-    kp = np.array([np.sqrt(p_cm**2+M_D**2), p_cm*np.sqrt(1-cth**2), 0., p_cm*cth])
     pp = np.array([np.sqrt(p_cm**2+mY**2), -p_cm*np.sqrt(1-cth**2), 0., -p_cm*cth])
     q = p - pp; t = q[0]**2 - np.sum(q[1:]**2)
     Gam = [gV*g_dn[a] + (gT/(mY+M_N))*sum(1j*sigma_dn(a,b)*q[b] for b in range(4)) for a in range(4)]
@@ -1261,14 +1653,71 @@ def born_Dstar_M2(W, cth, mY, gV, gT):
         M2 += np.trace(PY @ M_m @ PN @ Mb_m).real
     return t, M2 / ((t - M_DS**2)**2)
 
-print("[4C] Exact gamma p -> Dbar0 Y (t-channel D* exchange) squared ratio Sc/Lc at W = 4.55 GeV:")
-for cth in [1.0, 0.8, 0.0, -0.8]:
-    tL, rL_f = born_Dstar_M2(4.55, cth, M_LC, gV_L, gT_L)
-    tS, rS_f = born_Dstar_M2(4.55, cth, M_SC, gV_S, gT_S)
-    _,  rL_v = born_Dstar_M2(4.55, cth, M_LC, gV_L, 0.0)
-    _,  rS_v = born_Dstar_M2(4.55, cth, M_SC, gV_S, 0.0)
-    _,  rS_s = born_Dstar_M2(4.55, cth, M_SC, gV_L*RV_su4, 0.0)
-    print(f"     cos(th)={cth:+4.1f}: FULL={rS_f/rL_f:.4f} | vec={rS_v/rL_v:.4f} | SU(4)={rS_s/rL_v:.5f} | FULL/SU(4)={(rS_f/rL_f)/(rS_s/rL_v):4.1f}x")
+RP_su4, RV_su4 = 1.0/(3*np.sqrt(3)), 1.0/(9*np.sqrt(3))
+
+def eval_p4_obs(r):
+    gVL, gTL, gVS, gTS = r['gV_Lc'], r['gT_Lc'], r['gV_Sc'], r['gT_Sc']
+    GpL, GlL = gVL - gTL, gVL - (M_DS**2 / (M_LC + M_N)**2) * gTL
+    GpS, GlS = gVS - gTS, gVS - (M_DS**2 / (M_SC + M_N)**2) * gTS
+    d = dict(GpL=GpL, GlL=GlL, GpS=GpS, GlS=GlS,
+             r_perp=abs(GpS/GpL), r_long=abs(GlS/GlL),
+             RP_x=r['RP']/RP_su4, RP_sq=(r['RP']/RP_su4)**2,
+             RV_x=r['RV']/RV_su4, RV_sq=(r['RV']/RV_su4)**2)
+    for lbl, cth in [('c10', 1.0), ('c08', 0.8), ('c00', 0.0), ('cm8', -0.8)]:
+        _, rLf = born_Dstar_M2(4.55, cth, M_LC, gVL, gTL)
+        _, rSf = born_Dstar_M2(4.55, cth, M_SC, gVS, gTS)
+        _, rLv = born_Dstar_M2(4.55, cth, M_LC, gVL, 0.0)
+        _, rSs = born_Dstar_M2(4.55, cth, M_SC, gVL*RV_su4, 0.0)
+        d[lbl] = rSf / rLf
+        d[lbl + '_su4'] = rSs / rLv
+        d[lbl + '_x'] = (rSf / rLf) / (rSs / rLv)
+    return d
+
+p4_by_reg = {m: eval_p4_obs(reg_cen[m]) for m in phys_modes + ['D_M']}
+
+# Assert reviewer's exact D_M SU(4) observations!
+assert abs(p4_by_reg['D_M']['r_perp'] - 0.067) < 0.002
+assert abs(p4_by_reg['D_M']['r_long'] - 0.321) < 0.003
+assert abs(p4_by_reg['D_M']['c10_x'] - 1.1) < 0.05
+assert p4_by_reg['D_M']['c08_x'] > 30.0 and p4_by_reg['D_M']['c00_x'] > 30.0
+
+# Assert forward (cos(theta)=+1) exact proportionality to G_perp^2 = (gV - gT)^2 & check wide-angle C/A weights
+_, f_10_L = born_Dstar_M2(4.55, 1.0, M_LC, 1.0, 0.0)
+_, f_11_L = born_Dstar_M2(4.55, 1.0, M_LC, 1.0, 1.0)
+_, f_11_S = born_Dstar_M2(4.55, 1.0, M_SC, 1.0, 1.0)
+assert abs(f_11_L) < 1e-12 and abs(f_11_S) < 1e-12 and f_10_L > 0.0
+ca_vals = [born_Dstar_M2(4.55, cth, mY, 1.0, 1.0)[1] / born_Dstar_M2(4.55, cth, mY, 1.0, 0.0)[1]
+           for mY in (M_LC, M_SC) for cth in (0.8, 0.0)]
+assert min(ca_vals) > 0.50 and max(ca_vals) < 0.85
+
+print(f"[4A] Gordon identity (<1e-13), exact forward M^2 propto (gV-gT)^2 (<1e-12), wide-angle C/A in [{min(ca_vals):.2f},{max(ca_vals):.2f}].")
+print(f"     SymTri g^T/g^V = {reg_cen['SymTri']['TV_Lc']:+.2f} (Lc), {reg_cen['SymTri']['TV_Sc']:+.2f} (Sc).")
+print("     On-shell D* helicity couplings & gamma p -> Dbar0 Y (W=4.55 GeV) across ALL 8 regions:")
+print(f"  {'Region':9s} | {'RP/SU4(sq)':>11s} {'RV/SU4(sq)':>12s} | {'Gp(L,S)':>13s} {'|GpS/GpL|':>9s} {'Gl(L,S)':>13s} {'|GlS/GlL|':>9s} | {'c=+1.0(xSU4)':>12s} {'c=+0.8(xSU4)':>12s} {'c=0.0(xSU4)':>12s} {'c=-0.8(xSU4)':>12s}")
+for m in phys_modes + ['D_M']:
+    q = p4_by_reg[m]
+    print(f"  {m:9s} | {q['RP_x']:4.2f}({q['RP_sq']:4.2f}x) {q['RV_x']:4.2f}({q['RV_sq']:5.1f}x) | "
+          f"{q['GpL']:+6.2f},{q['GpS']:+5.2f} {q['r_perp']:9.3f} {q['GlL']:+6.2f},{q['GlS']:+5.2f} {q['r_long']:9.3f} | "
+          f"{q['c10']:.4f}({q['c10_x']:4.1f}x) {q['c08']:.4f}({q['c08_x']:4.1f}x) "
+          f"{q['c00']:.4f}({q['c00_x']:4.1f}x) {q['cm8']:.4f}({q['cm8_x']:4.1f}x)")
+
+# Correlated uncertainty propagation on Pillar 4 observables (Primary = SymTri)
+p4_cen = p4_by_reg['SymTri']
+p4_keys = ['r_perp', 'r_long', 'c10', 'c10_x', 'c08', 'c08_x', 'c00', 'c00_x', 'cm8', 'cm8_x']
+p4_err = {k: [0.0, 0.0] for k in p4_keys}
+for v1_s, v2_s in var_sym_runs:
+    q1 = eval_p4_obs(v1_s); q2 = eval_p4_obs(v2_s)
+    for k in p4_keys:
+        dp = max(0.0, q1[k] - p4_cen[k], q2[k] - p4_cen[k])
+        dn = min(0.0, q1[k] - p4_cen[k], q2[k] - p4_cen[k])
+        p4_err[k][0] += dp**2; p4_err[k][1] += dn**2
+
+print("\n[4B] Correlated Parameter + Physical Duality Uncertainties on Pillar 4 (Primary = SymTri):")
+for k in p4_keys:
+    pp, pn = np.sqrt(p4_err[k][0]), np.sqrt(p4_err[k][1])
+    d_ph = [p4_by_reg[m][k] - p4_cen[k] for m in phys_modes]
+    qp, qn = max(0.0, max(d_ph)), max(0.0, -min(d_ph))
+    print(f"  {k:6s}: {p4_cen[k]:7.4f} | param(+{pp:.4f}/-{pn:.4f}) dual_phys(+{qp:.4f}/-{qn:.4f}) => TOT_phys(+{np.hypot(pp,qp):.4f}/-{np.hypot(pn,qn):.4f}) | D_M={p4_by_reg['D_M'][k]:.4f}")
 
 print("\n" + "=" * 78)
 print(f"ALL ASSERTIONS PASSED. Runtime: {time.time() - T_START:.2f} s")

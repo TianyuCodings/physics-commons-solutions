@@ -5,18 +5,20 @@ Intrinsic jet power versus black-hole mass and accretion rate in blazars.
 
 Uses ONLY Python stdlib + numpy + scipy. Zero network access, zero external file I/O.
 Embeds the exact published cross-matched object-level records extracted from:
-  - Paliya et al. (2021, ApJS 253, 46; VizieR J/ApJS/253/46) + 4LAC-DR3 (J/ApJS/263/24)
-  - Keenan et al. (2021, MNRAS 505, 4726; VizieR J/MNRAS/505/4726 TEX + UEX)
-  - Paliya et al. (2017, ApJ 851, 33; VizieR J/ApJ/851/33 gamma-loud + gamma-quiet CGRaBS)
-  - Liodakis et al. (2018, ApJ 866, 137; VizieR J/ApJ/866/137 variability Doppler factors)
-  - Nemmen et al. (2012, Science 338, 1445; VizieR J/other/Sci/338.1445 VLA P_cav)
-  - Pushkarev et al. (2012, A&A 545, A113; VizieR J/A+A/545/A113 VLBI core-shift B_1pc)
+  - Paliya et al. (2021, ApJS 253, 46; arXiv:2101.10849) + 4LAC-DR3 (Ajello et al. 2022; arXiv:2209.12070)
+  - Keenan et al. (2021, MNRAS 505, 4726; arXiv:2007.12661 TEX + UEX)
+  - Paliya et al. (2017, ApJ 851, 33; arXiv:1711.01292 gamma-loud + gamma-quiet CGRaBS)
+  - Liodakis et al. (2018, ApJ 866, 137; arXiv:1809.08249 variability Doppler factors)
+  - Nemmen et al. (2012, Science 338, 1445; arXiv:1212.3343 VLA P_cav)
+  - Pushkarev et al. (2012, A&A 545, A113; arXiv:1207.5457 VLBI core-shift B_1pc)
   - Ghisellini et al. (2014, Nature 515, 376; arXiv:1411.5368 Extended Data Table 1)
-  - Ghisellini & Tavecchio (2015, MNRAS 448, 1060; VizieR J/MNRAS/448/1060)
-  - Chen et al. (2023, MNRAS; arXiv:2308.15707 Table 1, 276 Fermi BL Lacs)
+  - Ghisellini & Tavecchio (2015, MNRAS 448, 1060; arXiv:1501.03504)
+  - Chen et al. (2023, MNRAS; arXiv:2308.15707 Table 1/2, 276 Fermi BL Lacs)
 
-Reproduces and asserts every numerical result, regression exponent, proxy offset,
-audit statistic, and GRMHD spin-magnetic-flux efficiency bound reported in SOLUTION.md.
+Reproduces and asserts every numerical result, uncorrected Tobit baseline, full EIV
+sensitivity & positive-definiteness ceiling, RI power-limitation & artifact audit,
+exact additive proxy reconciliation, matched- and cross-proxy efficiency bounds,
+and GRMHD spin-magnetic-flux scatter budget reported in SOLUTION.md.
 """
 import base64
 import json
@@ -24,7 +26,7 @@ import math
 import time
 import zlib
 import numpy as np
-from scipy import integrate, optimize, special, stats
+from scipy import optimize, special, stats
 
 # Flat LCDM cosmology (H0=70 km/s/Mpc, Om=0.3, Ol=0.7)
 C_KMS = 299792.458
@@ -840,9 +842,8 @@ def load_data():
 
 
 def lum_dist_cm(z_arr):
-    """Luminosity distance in cm using vectorized Gauss-Legendre quadrature (fast & accurate to 1e-12)."""
+    """Luminosity distance in cm via 32-point Gauss-Legendre quadrature (accurate to 1e-12)."""
     z = np.asarray(z_arr, dtype=float)
-    # 32-point Gauss-Legendre on [0, 1] scaled to [0, z_i]
     xi, wi = np.polynomial.legendre.leggauss(32)
     u = 0.5 * (xi + 1.0)
     w = 0.5 * wi
@@ -856,7 +857,7 @@ def fcol(rows, idx):
     return np.array([np.nan if r[idx] is None else float(r[idx]) for r in rows], dtype=float)
 
 
-def ols_hc3(y, X):
+def ols_hc3(y, X, return_cov=False):
     mask = np.isfinite(y) & np.all(np.isfinite(X), axis=1)
     ym = y[mask]
     Xm = np.column_stack([np.ones(mask.sum()), X[mask]])
@@ -870,6 +871,8 @@ def ols_hc3(y, X):
     cov_hc3 = XtX_inv @ (Xm.T @ (Xm * (e_hc3 ** 2)[:, None])) @ XtX_inv
     se_hc3 = np.sqrt(np.diag(cov_hc3))
     r2 = float(1.0 - np.sum(resid ** 2) / np.sum((ym - ym.mean()) ** 2))
+    if return_cov:
+        return beta, se_hc3, math.sqrt(s2), r2, int(n), cov_hc3
     return beta, se_hc3, math.sqrt(s2), r2, int(n)
 
 
@@ -888,12 +891,22 @@ def partial_corr(x, y, Z):
 
 
 def fit_tobit_mle(y, is_ul, X, compute_se=True):
-    """Exact left-censored Gaussian (Tobit) MLE with analytical gradient."""
+    """Left-censored Gaussian (Tobit) MLE with analytical gradient (predictor-standardized BFGS)."""
     mask = np.isfinite(y) & np.all(np.isfinite(X), axis=1)
     ym = y[mask]
     um = np.asarray(is_ul, dtype=bool)[mask]
     det = ~um
-    Xm = np.column_stack([np.ones(mask.sum()), X[mask]])
+    Xraw = X[mask]
+    k_pred = Xraw.shape[1]
+    if k_pred > 0:
+        x_mu = Xraw.mean(axis=0)
+        x_sd = np.where(Xraw.std(axis=0) > 0.0, Xraw.std(axis=0), 1.0)
+        Xs = (Xraw - x_mu) / x_sd
+        Xm = np.column_stack([np.ones(mask.sum()), Xs])
+    else:
+        x_mu = np.empty(0, dtype=float)
+        x_sd = np.empty(0, dtype=float)
+        Xm = np.ones((mask.sum(), 1), dtype=float)
     p = Xm.shape[1]
     b0, _, _, _ = np.linalg.lstsq(Xm[det], ym[det], rcond=None)
     s0 = max(float(np.std(ym[det] - Xm[det] @ b0)), 0.1)
@@ -929,11 +942,16 @@ def fit_tobit_mle(y, is_ul, X, compute_se=True):
         return nll_d + nll_u, g
 
     res = optimize.minimize(nll_and_grad, th0, jac=True, method="BFGS")
-    b_hat = res.x[:p]
+    b_std = res.x[:p]
     sig_hat = math.exp(float(res.x[p]))
+    b_hat = np.empty(p, dtype=float)
+    if k_pred > 0:
+        b_hat[1:] = b_std[1:] / x_sd
+        b_hat[0] = b_std[0] - float(np.dot(b_hat[1:], x_mu))
+    else:
+        b_hat[0] = b_std[0]
     if not compute_se:
         return b_hat, None, sig_hat, int(det.sum()), int(um.sum())
-    # Accurate Hessian via central differences on analytical gradient
     eps = 1e-5
     H = np.zeros((p + 1, p + 1), dtype=float)
     for k in range(p + 1):
@@ -943,8 +961,17 @@ def fit_tobit_mle(y, is_ul, X, compute_se=True):
         _, gm = nll_and_grad(res.x - ek)
         H[:, k] = (gp - gm) / (2.0 * eps)
     H = 0.5 * (H + H.T)
-    se = np.sqrt(np.clip(np.diag(np.linalg.inv(H)), 0.0, None))
-    return b_hat, se[:p], sig_hat, int(det.sum()), int(um.sum())
+    cov_std = np.linalg.inv(H)[:p, :p]
+    if k_pred > 0:
+        J = np.eye(p, dtype=float)
+        for j in range(k_pred):
+            J[0, j + 1] = -x_mu[j] / x_sd[j]
+            J[j + 1, j + 1] = 1.0 / x_sd[j]
+        cov_orig = J @ cov_std @ J.T
+    else:
+        cov_orig = cov_std
+    se = np.sqrt(np.clip(np.diag(cov_orig), 0.0, None))
+    return b_hat, se, sig_hat, int(det.sum()), int(um.sum())
 
 
 def fit_censored_mean(y, is_ul):
@@ -953,8 +980,27 @@ def fit_censored_mean(y, is_ul):
     return float(b[0]), float(se[0]), float(sig), nd, nu
 
 
+def schur_pd_diagnostics(W):
+    """Compute marginal SDs, conditional SDs, Schur eigenvalues, and equal-error PD ceilings."""
+    Sw = np.cov(W.T, ddof=1)
+    marg_sd = np.sqrt(np.diag(Sw))
+    cond_sd = 1.0 / np.sqrt(np.diag(np.linalg.inv(Sw)))
+    S_schur = Sw[:2, :2] - np.outer(Sw[:2, 2], Sw[2, :2]) / Sw[2, 2]
+    schur_sqrt_eigs = np.sqrt(np.linalg.eigvalsh(S_schur))
+    ceilings = {}
+    for rho in [0.0, 0.28, 0.30]:
+        R = np.array([[1.0, rho], [rho, 1.0]])
+        eigs = np.linalg.eigvals(np.linalg.solve(R, S_schur)).real
+        ceilings[rho] = math.sqrt(max(float(np.min(eigs)), 0.0))
+    return {
+        "Sw": Sw, "marg_sd": marg_sd, "cond_sd": cond_sd,
+        "schur_sqrt_eigs": schur_sqrt_eigs, "ceilings": ceilings,
+    }
+
+
 def boot_eiv_tobit(y, is_ul, W, sM, sL, rho, n_boot=300, seed=42):
-    """Exact Gaussian EIV + Tobit deconvolution with nonparametric bootstrap SEs."""
+    """Exact Gaussian EIV + Tobit deconvolution with nonparametric bootstrap SEs and 16-84% intervals.
+    Returns pd=False cleanly when Sx = Sw - Sigma_err is not positive definite."""
     rng = np.random.default_rng(seed)
     mask = np.isfinite(y) & np.all(np.isfinite(W), axis=1)
     ym = y[mask]
@@ -966,6 +1012,8 @@ def boot_eiv_tobit(y, is_ul, W, sM, sL, rho, n_boot=300, seed=42):
         [rho * sM * sL, sL ** 2, 0.0],
         [0.0, 0.0, 0.0],
     ], dtype=float)
+    Sw0 = np.cov(Wm.T, ddof=1)
+    min_eig0 = float(np.min(np.linalg.eigvalsh(Sw0 - ec)))
 
     def solve_one(yi, ui, Wi):
         if ui.sum() == 0:
@@ -985,7 +1033,11 @@ def boot_eiv_tobit(y, is_ul, W, sM, sL, rho, n_boot=300, seed=42):
         return np.concatenate([b_eiv, [sig_int]])
 
     base = solve_one(ym, um, Wm)
-    assert base is not None, "Base EIV covariance Sx not positive definite"
+    if base is None:
+        return {
+            "pd": False, "min_eig": min_eig0,
+            "n": int(n), "ndet": int((~um).sum()), "nul": int(um.sum()),
+        }
     boots = []
     for _ in range(n_boot):
         idx = rng.integers(0, n, size=n)
@@ -994,13 +1046,19 @@ def boot_eiv_tobit(y, is_ul, W, sM, sL, rho, n_boot=300, seed=42):
             boots.append(r)
     boots = np.asarray(boots, dtype=float)
     se = np.std(boots, axis=0, ddof=1)
+    q16 = np.percentile(boots, 16, axis=0)
+    q84 = np.percentile(boots, 84, axis=0)
     sum_ml = float(base[0] + base[1])
-    se_sum_ml = float(np.std(boots[:, 0] + boots[:, 1], ddof=1))
+    sum_b = boots[:, 0] + boots[:, 1]
+    se_sum_ml = float(np.std(sum_b, ddof=1))
+    q_sum_ml = (float(np.percentile(sum_b, 16)), float(np.percentile(sum_b, 84)))
     return {
+        "pd": True, "min_eig": min_eig0,
         "n": int(n), "ndet": int((~um).sum()), "nul": int(um.sum()),
-        "b": base[:3], "se": se[:3],
+        "b": base[:3], "se": se[:3], "q16": q16[:3], "q84": q84[:3],
         "sig_int": float(base[3]), "se_sig": float(se[3]),
-        "sum_ml": sum_ml, "se_sum_ml": se_sum_ml, "n_ok": len(boots),
+        "sum_ml": sum_ml, "se_sum_ml": se_sum_ml, "q_sum_ml": q_sum_ml,
+        "n_ok": len(boots), "n_boot": n_boot,
     }
 
 
@@ -1040,9 +1098,9 @@ def eta_mad_thin(a, h):
 def main():
     t0 = time.perf_counter()
     D = load_data()
-    print("=" * 78)
-    print("PC-008603 OFFLINE VERIFICATION SUITE")
-    print("=" * 78)
+    print("=" * 80)
+    print("PC-008603 OFFLINE VERIFICATION SUITE (REVISED)")
+    print("=" * 80)
 
     # ------------------------------------------------------------------
     # MODULE 1: EMPIRICAL MEASUREMENT-ERROR COVARIANCE (P21 vs P17 & G15)
@@ -1051,49 +1109,35 @@ def main():
     dM = ep[:, 0] - ep[:, 1]
     dL = ep[:, 2] - ep[:, 3]
     cov_diff = np.cov(np.vstack([dM, dL]), ddof=1)
-    sM_emp = math.sqrt(cov_diff[0, 0] / 2.0)
-    sL_emp = math.sqrt(cov_diff[1, 1] / 2.0)
+    sd_dM_p17 = math.sqrt(cov_diff[0, 0])
+    sd_dL_p17 = math.sqrt(cov_diff[1, 1])
+    sM_emp = sd_dM_p17 / math.sqrt(2.0)
+    sL_emp = sd_dL_p17 / math.sqrt(2.0)
     rho_emp, p_rho_emp = stats.pearsonr(dM, dL)
     eg = np.asarray(D["T_ERR_G15"], dtype=float)
-    sM_g15 = float(np.std(eg[:, 0] - eg[:, 1], ddof=1) / math.sqrt(2.0))
-    print(f"[1] Empirical Cross-Catalog Measurement Error:")
-    print(f"    P21 vs P17 (N={len(ep)}): sigma_M={sM_emp:.3f} dex, sigma_L={sL_emp:.3f} dex, rho={rho_emp:+.3f} (p={p_rho_emp:.2e})")
-    print(f"    P21 vs G15 (N={len(eg)}): sigma_M={sM_g15:.3f} dex")
+    sd_dM_g15 = float(np.std(eg[:, 0] - eg[:, 1], ddof=1))
+    sM_g15 = sd_dM_g15 / math.sqrt(2.0)
+    print("[1] Empirical Cross-Catalog Measurement Error:")
+    print(f"    P21 vs P17 (N={len(ep)}): SD(dM)={sd_dM_p17:.3f} -> sigma_M={sM_emp:.3f} dex, "
+          f"SD(dL)={sd_dL_p17:.3f} -> sigma_L={sL_emp:.3f} dex, rho={rho_emp:+.3f} (p={p_rho_emp:.2e})")
+    print(f"      Marginal SDs: P21 M={np.std(ep[:,0],ddof=1):.3f}, P17 M={np.std(ep[:,1],ddof=1):.3f}; "
+          f"P21 L={np.std(ep[:,2],ddof=1):.3f}, P17 L={np.std(ep[:,3],ddof=1):.3f}")
+    print(f"    P21 vs G15 (N={len(eg)}): SD(dM)={sd_dM_g15:.3f} -> sigma_M={sM_g15:.3f} dex "
+          f"(marginal SDs: P21={np.std(eg[:,0],ddof=1):.3f}, G15={np.std(eg[:,1],ddof=1):.3f})")
     assert len(ep) == 236 and len(eg) == 160
-    assert 0.33 < sM_emp < 0.36 and 0.29 < sL_emp < 0.32 and 0.25 < rho_emp < 0.31 and p_rho_emp < 1e-4
-    assert 0.26 < sM_g15 < 0.30
+    assert 0.34 < sM_emp < 0.35 and 0.30 < sL_emp < 0.31 and 0.27 < rho_emp < 0.29 and p_rho_emp < 1e-4
+    assert 0.27 < sM_g15 < 0.29
 
     # ------------------------------------------------------------------
-    # MODULE 2: DE-BIASED MULTIVARIATE (M_BH, mdot) SCALING IN RE BLAZARS
+    # MODULE 2: RE MULTIVARIATE SCALING — UNCORRECTED TOBIT + FULL EIV SENSITIVITY
     # ------------------------------------------------------------------
-    print("\n[2] De-Biased Multivariate (M_BH, L_disk) -> (M_BH, mdot) Scaling in RE Blazars:")
-    # 2A. Paliya 2021 x Keenan 2021 RE (Fermi-selected, single-epoch BLR)
+    print("\n[2] Radiatively Efficient (M_BH, L_disk) -> (M_BH, Mdot) Scaling & EIV Identifiability:")
     pk = D["T_PK"]
     pk_sp = fcol(pk, 0); pk_z = fcol(pk, 1); pk_M = fcol(pk, 2); pk_Ld = fcol(pk, 3)
     pk_cd = fcol(pk, 4); pk_le = fcol(pk, 6); pk_ul = fcol(pk, 7).astype(bool)
     pk_lc = fcol(pk, 8); pk_dl = np.log10(lum_dist_cm(pk_z))
     pk_lam = pk_Ld - (pk_M + LOG_LEDD_SUN)
 
-    m_re_pk = (pk_sp == 1) & (pk_lam >= -2.301)
-    m_re_pk_det = m_re_pk & (~pk_ul)
-    # Step 1: Detections-only OLS
-    b_det, se_det, sig_det, _, n_det = ols_hc3(pk_le[m_re_pk_det], np.column_stack([pk_M[m_re_pk_det], pk_Ld[m_re_pk_det], pk_dl[m_re_pk_det]]))
-    # Step 2: Tobit TEX+UEX (raw and EIV)
-    r_pk_raw = boot_eiv_tobit(pk_le[m_re_pk], pk_ul[m_re_pk], np.column_stack([pk_M[m_re_pk], pk_Ld[m_re_pk], pk_dl[m_re_pk]]), 0.0, 0.0, 0.0, n_boot=250, seed=101)
-    r_pk_eiv = boot_eiv_tobit(pk_le[m_re_pk], pk_ul[m_re_pk], np.column_stack([pk_M[m_re_pk], pk_Ld[m_re_pk], pk_dl[m_re_pk]]), 0.30, 0.30, 0.40, n_boot=250, seed=102)
-    b_pk_nod, se_pk_nod, _, _, _ = fit_tobit_mle(pk_le[m_re_pk], pk_ul[m_re_pk], np.column_stack([pk_M[m_re_pk], pk_Ld[m_re_pk]]))
-
-    print(f"    P21xK21 RE det-only OLS (N={n_det}): M={b_det[1]:+.3f}+/-{se_det[1]:.3f}, Ld={b_det[2]:+.3f}+/-{se_det[2]:.3f}, dL={b_det[3]:+.3f}+/-{se_det[3]:.3f}")
-    print(f"    P21xK21 RE Tobit TEX+UEX raw (N={r_pk_raw['n']}: {r_pk_raw['ndet']} det, {r_pk_raw['nul']} UL): "
-          f"M={r_pk_raw['b'][0]:+.3f}+/-{r_pk_raw['se'][0]:.3f}, Ld={r_pk_raw['b'][1]:+.3f}+/-{r_pk_raw['se'][1]:.3f}, dL={r_pk_raw['b'][2]:+.3f}+/-{r_pk_raw['se'][2]:.3f}")
-    print(f"    P21xK21 RE Tobit no-dL: M={b_pk_nod[1]:+.3f}+/-{se_pk_nod[1]:.3f}, Ld={b_pk_nod[2]:+.3f}+/-{se_pk_nod[2]:.3f}")
-    print(f"    P21xK21 RE Tobit EIV(0.30,0.30,0.4): M={r_pk_eiv['b'][0]:+.3f}+/-{r_pk_eiv['se'][0]:.3f}, "
-          f"Ld={r_pk_eiv['b'][1]:+.3f}+/-{r_pk_eiv['se'][1]:.3f}, dL={r_pk_eiv['b'][2]:+.3f}+/-{r_pk_eiv['se'][2]:.3f}, "
-          f"aM(P_W)={r_pk_eiv['sum_ml']*6/7:.3f}+/-{r_pk_eiv['se_sum_ml']*6/7:.3f}")
-    assert n_det == 276 and r_pk_raw["n"] == 492 and r_pk_raw["nul"] == 216
-    assert 1.45 < b_det[3] < 1.55 and 0.90 < r_pk_raw["b"][2] < 1.03
-
-    # 2B. Radio-selected CGRaBS (Paliya+ 2017 GL+GQ, NO Fermi cut!) x Keenan+ 2021 TEX+UEX
     ck = D["T_CGR_K"]
     ck_grp = fcol(ck, 0); ck_typ = np.array([r[1] for r in ck])
     ck_z = fcol(ck, 2); ck_M = fcol(ck, 3); ck_Ld = fcol(ck, 4)
@@ -1101,34 +1145,144 @@ def main():
     ck_dl = np.log10(lum_dist_cm(ck_z))
     ck_lam = ck_Ld - (ck_M + LOG_LEDD_SUN)
 
+    m_re_pk = (pk_sp == 1) & (pk_lam >= -2.301)
+    m_re_pk_det = m_re_pk & (~pk_ul)
     m_cgr_do = (ck_lam >= -2.301) & np.isin(ck_typ, ["D", "O"])
     m_cgr_d = (ck_lam >= -2.301) & (ck_typ == "D")
-    r_do_raw = boot_eiv_tobit(ck_le[m_cgr_do], ck_ul[m_cgr_do], np.column_stack([ck_M[m_cgr_do], ck_Ld[m_cgr_do], ck_dl[m_cgr_do]]), 0.0, 0.0, 0.0, n_boot=300, seed=201)
-    r_do_eiv = boot_eiv_tobit(ck_le[m_cgr_do], ck_ul[m_cgr_do], np.column_stack([ck_M[m_cgr_do], ck_Ld[m_cgr_do], ck_dl[m_cgr_do]]), 0.20, 0.20, 0.30, n_boot=300, seed=202)
-    r_d_raw = boot_eiv_tobit(ck_le[m_cgr_d], ck_ul[m_cgr_d], np.column_stack([ck_M[m_cgr_d], ck_Ld[m_cgr_d], ck_dl[m_cgr_d]]), 0.0, 0.0, 0.0, n_boot=300, seed=203)
-    r_d_eiv = boot_eiv_tobit(ck_le[m_cgr_d], ck_ul[m_cgr_d], np.column_stack([ck_M[m_cgr_d], ck_Ld[m_cgr_d], ck_dl[m_cgr_d]]), 0.20, 0.20, 0.30, n_boot=300, seed=204)
 
-    for tag, rr in [("CGRaBS RE D+O raw", r_do_raw), ("CGRaBS RE D+O EIV(0.20,0.20,0.3)", r_do_eiv),
-                    ("CGRaBS RE D raw", r_d_raw), ("CGRaBS RE D EIV(0.20,0.20,0.3)", r_d_eiv)]:
-        aM = rr["sum_ml"] * 6.0 / 7.0; saM = rr["se_sum_ml"] * 6.0 / 7.0
-        am = rr["b"][1] * 6.0 / 7.0; sam = rr["se"][1] * 6.0 / 7.0
-        bM = rr["b"][0] * 6.0 / 7.0; sbM = rr["se"][0] * 6.0 / 7.0
-        print(f"    {tag:34s} (N={rr['n']}: {rr['ndet']} det, {rr['nul']} UL): "
-              f"Lext M={rr['b'][0]:+.3f}+/-{rr['se'][0]:.3f}, Ld={rr['b'][1]:+.3f}+/-{rr['se'][1]:.3f}, dL={rr['b'][2]:+.3f}+/-{rr['se'][2]:.3f}, sig_int={rr['sig_int']:.3f}")
-        print(f"       -> P_W(6/7): alpha_M={aM:.3f}+/-{saM:.3f}, alpha_mdot={am:.3f}+/-{sam:.3f} (z>0:{am/sam:.2f}s, z-1:{(am-1)/sam:+.2f}s), "
+    W_pk = np.column_stack([pk_M[m_re_pk], pk_Ld[m_re_pk], pk_dl[m_re_pk]])
+    W_do = np.column_stack([ck_M[m_cgr_do], ck_Ld[m_cgr_do], ck_dl[m_cgr_do]])
+    W_d = np.column_stack([ck_M[m_cgr_d], ck_Ld[m_cgr_d], ck_dl[m_cgr_d]])
+
+    # 2A. Stepwise bias reduction WITHOUT EIV
+    b_det, se_det, sig_det, _, n_det, cov_det = ols_hc3(
+        pk_le[m_re_pk_det], np.column_stack([pk_M[m_re_pk_det], pk_Ld[m_re_pk_det], pk_dl[m_re_pk_det]]),
+        return_cov=True,
+    )
+    r_pk_raw = boot_eiv_tobit(pk_le[m_re_pk], pk_ul[m_re_pk], W_pk, 0.0, 0.0, 0.0, n_boot=300, seed=101)
+    b_pk_nod, se_pk_nod, _, _, _ = fit_tobit_mle(pk_le[m_re_pk], pk_ul[m_re_pk], np.column_stack([pk_M[m_re_pk], pk_Ld[m_re_pk]]))
+    r_do_raw = boot_eiv_tobit(ck_le[m_cgr_do], ck_ul[m_cgr_do], W_do, 0.0, 0.0, 0.0, n_boot=300, seed=201)
+    r_d_raw = boot_eiv_tobit(ck_le[m_cgr_d], ck_ul[m_cgr_d], W_d, 0.0, 0.0, 0.0, n_boot=300, seed=203)
+
+    fac = 6.0 / 7.0
+    aM_det = (b_det[1] + b_det[2]) * fac
+    saM_det = math.sqrt(cov_det[1, 1] + cov_det[2, 2] + 2.0 * cov_det[1, 2]) * fac
+    print("    2A. Uncorrected Baseline Fits (Stepwise Bias Reduction Before EIV):")
+    print(f"      P21xK21 RE det-only OLS  (N={n_det:3d}): "
+          f"gM={b_det[1]:+.3f}+/-{se_det[1]:.3f}, gL={b_det[2]:+.3f}+/-{se_det[2]:.3f}, gD={b_det[3]:+.3f}+/-{se_det[3]:.3f}, sig={sig_det:.3f}")
+    print(f"         -> P_W(6/7): alpha_M={aM_det:+.3f}+/-{saM_det:.3f}, beta_Mdot={b_det[2]*fac:+.3f}+/-{se_det[2]*fac:.3f}, "
+          f"beta_M={b_det[1]*fac:+.3f}+/-{se_det[1]*fac:.3f}")
+    for tag, rr in [
+        ("P21xK21 RE Tobit raw", r_pk_raw),
+        ("CGRaBS RE D+O Tobit raw", r_do_raw),
+        ("CGRaBS RE D Tobit raw", r_d_raw),
+    ]:
+        aM, saM = rr["sum_ml"] * fac, rr["se_sum_ml"] * fac
+        bMd, sbMd = rr["b"][1] * fac, rr["se"][1] * fac
+        bM, sbM = rr["b"][0] * fac, rr["se"][0] * fac
+        print(f"      {tag:24s} (N={rr['n']:3d}: {rr['ndet']:3d} det,{rr['nul']:3d} UL): "
+              f"gM={rr['b'][0]:+.3f}+/-{rr['se'][0]:.3f}, gL={rr['b'][1]:+.3f}+/-{rr['se'][1]:.3f}, "
+              f"gD={rr['b'][2]:+.3f}+/-{rr['se'][2]:.3f}, sig={rr['sig_int']:.3f}")
+        print(f"         -> P_W(6/7): alpha_M={aM:+.3f}+/-{saM:.3f}, beta_Mdot={bMd:+.3f}+/-{sbMd:.3f} (z>0:{bMd/sbMd:.2f}s), "
               f"beta_M={bM:+.3f}+/-{sbM:.3f} (z-1:{(bM-1)/sbM:+.2f}s)")
+    print(f"      P21xK21 RE Tobit no-dL: gM={b_pk_nod[1]:+.3f}+/-{se_pk_nod[1]:.3f}, gL={b_pk_nod[2]:+.3f}+/-{se_pk_nod[2]:.3f}")
 
-    assert r_d_raw["n"] == 306 and r_d_raw["ndet"] == 179 and r_d_raw["nul"] == 127
+    assert n_det == 276 and 0.055 < saM_det < 0.062 and r_pk_raw["n"] == 492 and r_pk_raw["nul"] == 216
     assert r_do_raw["n"] == 356 and r_do_raw["ndet"] == 212 and r_do_raw["nul"] == 144
-    # Distance slope collapses monotonically from +1.50 -> +0.97 -> +0.46 -> +0.31 -> +0.01!
-    assert b_det[3] > r_pk_raw["b"][2] > r_do_raw["b"][2] > r_d_raw["b"][2] > r_d_eiv["b"][2]
-    assert abs(r_d_eiv["b"][2]) < 0.05  # distance bias completely eliminated!
-    # CGRaBS RE D EIV recovers near-linear Mdot scaling (0.91 +/- 0.21) & rejects SANE beta_M=1 at >3.5 sigma
-    assert 0.85 < r_d_eiv["b"][1] * 6.0 / 7.0 < 0.96
-    assert (r_d_raw["b"][1] * 6.0 / 7.0) / (r_d_raw["se"][1] * 6.0 / 7.0) > 4.0
-    assert abs((r_d_raw["b"][0] * 6.0 / 7.0 - 1.0) / (r_d_raw["se"][0] * 6.0 / 7.0)) > 5.0
+    assert r_d_raw["n"] == 306 and r_d_raw["ndet"] == 179 and r_d_raw["nul"] == 127
+    # Monotonic reduction in raw distance slope BEFORE EIV (1.50 -> 0.97 -> 0.46 -> 0.31, within 1.3s of 0)
+    assert b_det[3] > r_pk_raw["b"][2] > r_do_raw["b"][2] > r_d_raw["b"][2] > 0.20
+    assert abs(r_d_raw["b"][2] / r_d_raw["se"][2]) < 1.5
+    # Uncorrected CGRaBS RE D has beta_Mdot = 0.68 +/- 0.14 (>4.5s > 0) and beta_M = -0.05 +/- 0.16 (raw z-1 < -6s)
+    assert 0.65 < r_d_raw["b"][1] * 6.0 / 7.0 < 0.71
+    assert (r_d_raw["b"][1] * 6.0 / 7.0) / (r_d_raw["se"][1] * 6.0 / 7.0) > 4.5
+    assert abs((r_d_raw["b"][0] * 6.0 / 7.0 - 1.0) / (r_d_raw["se"][0] * 6.0 / 7.0)) > 6.0
 
-    # 2C. Independent cross-check: Variability-debeamed P_rad (Liodakis+ 2018 RE), G14, Pushkarev+ 2012
+    # 2B. Schur-complement positive-definiteness (identifiability) ceilings
+    print("    2B. Predictor Collinearity & Exact Schur-Complement EIV PD Ceilings:")
+    pd_diag = {}
+    for lbl, W in [("CGRaBS RE D (N=306)", W_d), ("CGRaBS RE D+O (N=356)", W_do), ("P21xK21 RE (N=492)", W_pk)]:
+        dg = schur_pd_diagnostics(W)
+        pd_diag[lbl] = dg
+        print(f"      {lbl:22s}: marg_SD=({dg['marg_sd'][0]:.3f},{dg['marg_sd'][1]:.3f},{dg['marg_sd'][2]:.3f}), "
+              f"cond_SD=({dg['cond_sd'][0]:.3f},{dg['cond_sd'][1]:.3f},{dg['cond_sd'][2]:.3f}), "
+              f"Schur_sqrt_eig=({dg['schur_sqrt_eigs'][0]:.3f},{dg['schur_sqrt_eigs'][1]:.3f}), "
+              f"PD_ceil(rho=0)={dg['ceilings'][0.0]:.3f}, PD_ceil(rho=0.28)={dg['ceilings'][0.28]:.3f}")
+    assert 0.255 < pd_diag["CGRaBS RE D (N=306)"]["ceilings"][0.0] < 0.265
+    assert 0.288 < pd_diag["CGRaBS RE D (N=306)"]["ceilings"][0.28] < 0.298
+    assert 0.280 < pd_diag["CGRaBS RE D (N=306)"]["cond_sd"][0] < 0.286
+
+    # 2C. Full EIV sensitivity grid on CGRaBS RE D (N=306)
+    print("    2C. Full EIV Sensitivity Grid on CGRaBS RE D (N=306, P_W beta_L=6/7, n_boot=300):")
+    grid_d = [
+        (0.000, 0.000, 0.00, 203),
+        (0.150, 0.150, 0.28, 211),
+        (0.200, 0.200, 0.00, 212),
+        (0.200, 0.200, 0.28, 213),
+        (0.200, 0.200, 0.30, 204),
+        (0.250, 0.250, 0.28, 214),
+        (0.250, 0.250, 0.30, 215),
+        (0.279, 0.304, 0.28, 216),
+        (0.346, 0.304, 0.28, 217),
+    ]
+    eiv_d_res = {}
+    fac = 6.0 / 7.0
+    for sM, sL, rho, sd in grid_d:
+        rr = boot_eiv_tobit(ck_le[m_cgr_d], ck_ul[m_cgr_d], W_d, sM, sL, rho, n_boot=300, seed=sd)
+        eiv_d_res[(sM, sL, rho)] = rr
+        if not rr["pd"]:
+            print(f"      ({sM:.3f},{sL:.3f},{rho:.2f}): NOT POSITIVE DEFINITE (min_eig={rr['min_eig']:+.5f})")
+        else:
+            bM, sbM = rr["b"][0] * fac, rr["se"][0] * fac
+            bM16, bM84 = rr["q16"][0] * fac, rr["q84"][0] * fac
+            bMd, sbMd = rr["b"][1] * fac, rr["se"][1] * fac
+            bMd16, bMd84 = rr["q16"][1] * fac, rr["q84"][1] * fac
+            aM, saM = rr["sum_ml"] * fac, rr["se_sum_ml"] * fac
+            aM16, aM84 = rr["q_sum_ml"][0] * fac, rr["q_sum_ml"][1] * fac
+            gD, sgD = rr["b"][2], rr["se"][2]
+            gD16, gD84 = rr["q16"][2], rr["q84"][2]
+            print(f"      ({sM:.3f},{sL:.3f},{rho:.2f}) eig={rr['min_eig']:.4f} ok={rr['n_ok']:3d}/300 | "
+                  f"gD={gD:+.2f}+/-{sgD:.2f}[{gD16:+.2f},{gD84:+.2f}] | "
+                  f"bM={bM:+.2f}+/-{sbM:.2f}[{bM16:+.2f},{bM84:+.2f}] | "
+                  f"bMd={bMd:+.2f}+/-{sbMd:.2f}[{bMd16:+.2f},{bMd84:+.2f}] | "
+                  f"aM={aM:+.2f}+/-{saM:.2f}[{aM16:+.2f},{aM84:+.2f}] | sig_ext={rr['sig_int']:.3f}")
+
+    # Assert exact identifiability failure and instability documented for Request 1
+    assert not eiv_d_res[(0.346, 0.304, 0.28)]["pd"] and eiv_d_res[(0.346, 0.304, 0.28)]["min_eig"] < -0.02
+    r_emp_g15 = eiv_d_res[(0.279, 0.304, 0.28)]
+    assert r_emp_g15["pd"] and r_emp_g15["min_eig"] < 0.01 and r_emp_g15["n_ok"] < 270
+    assert -0.80 < r_emp_g15["b"][2] < -0.72          # gamma_D = -0.76
+    assert 2.25 < r_emp_g15["b"][1] * fac < 2.40      # beta_Mdot = 2.33
+    assert -2.15 < r_emp_g15["b"][0] * fac < -2.00    # beta_M = -2.07
+    assert r_emp_g15["se"][0] * fac > 2.0             # huge uncertainty near singularity
+    r_25_28 = eiv_d_res[(0.250, 0.250, 0.28)]
+    assert -0.40 < r_25_28["b"][0] * fac < -0.30      # beta_M ~ -0.35 at 0.25 dex
+    assert r_25_28["se"][0] * fac > 0.65              # already large SE, does NOT reject beta_M=1 at 3 sigma!
+    assert abs((r_25_28["b"][0] * fac - 1.0) / (r_25_28["se"][0] * fac)) < 2.5
+
+    # 2D. Sensitivity comparison on CGRaBS RE D+O (N=356) and P21xK21 RE (N=492)
+    print("    2D. EIV Sensitivity Comparison on CGRaBS RE D+O (N=356) and P21xK21 RE (N=492):")
+    for lbl, yv, uv, Wv, pts in [
+        ("CGRaBS D+O", ck_le[m_cgr_do], ck_ul[m_cgr_do], W_do,
+         [(0.0, 0.0, 0.0, 201), (0.20, 0.20, 0.28, 221), (0.25, 0.25, 0.28, 222), (0.279, 0.304, 0.28, 223), (0.346, 0.304, 0.28, 224)]),
+        ("P21xK21 RE", pk_le[m_re_pk], pk_ul[m_re_pk], W_pk,
+         [(0.0, 0.0, 0.0, 101), (0.20, 0.20, 0.28, 111), (0.279, 0.304, 0.28, 112), (0.346, 0.304, 0.28, 113)]),
+    ]:
+        for sM, sL, rho, sd in pts:
+            rr = boot_eiv_tobit(yv, uv, Wv, sM, sL, rho, n_boot=250, seed=sd)
+            if not rr["pd"]:
+                print(f"      {lbl:10s} ({sM:.3f},{sL:.3f},{rho:.2f}): NOT PD (min_eig={rr['min_eig']:+.5f})")
+            else:
+                print(f"      {lbl:10s} ({sM:.3f},{sL:.3f},{rho:.2f}) eig={rr['min_eig']:.4f} ok={rr['n_ok']:3d}/250 | "
+                      f"gD={rr['b'][2]:+.2f}+/-{rr['se'][2]:.2f} | "
+                      f"bM={rr['b'][0]*fac:+.2f}+/-{rr['se'][0]*fac:.2f} | "
+                      f"bMd={rr['b'][1]*fac:+.2f}+/-{rr['se'][1]*fac:.2f} | "
+                      f"aM={rr['sum_ml']*fac:+.2f}+/-{rr['se_sum_ml']*fac:.2f}")
+                if lbl == "CGRaBS D+O" and sM == 0.346:
+                    assert False, "CGRaBS D+O should not be PD at (0.346,0.304,0.28)"
+
+    # 2E. Independent non-lobe RE cross-checks: Liodakis+18, Ghisellini+14, Pushkarev+12, Keenan internal, z-slices
+    print("    2E. Independent Non-Lobe RE Cross-Checks & Narrow Redshift Slices:")
     pl = D["T_P21_L18"]
     pl_sp = fcol(pl, 0); pl_z = fcol(pl, 1); pl_M = fcol(pl, 2); pl_Ld = fcol(pl, 3)
     pl_lb = fcol(pl, 4); pl_dv = fcol(pl, 5); pl_gv = fcol(pl, 6); pl_cd = fcol(pl, 7)
@@ -1136,144 +1290,164 @@ def main():
     m_re_l = (pl_sp == 1) & (pl_lam >= -2.301)
     m_re_lg = m_re_l & np.isfinite(pl_gv)
     prad_d2 = pl_lb + math.log10(8.0 / 3.0) - 2.0 * np.log10(pl_dv)
-    prad_gd = np.where(np.isfinite(pl_gv), pl_lb + np.log10(8.0 / 3.0) + 2.0 * np.log10(np.where(np.isfinite(pl_gv), pl_gv, 1.0)) - 4.0 * np.log10(pl_dv), np.nan)
+    prad_gd = np.where(
+        np.isfinite(pl_gv),
+        pl_lb + math.log10(8.0 / 3.0) + 2.0 * np.log10(np.where(np.isfinite(pl_gv), pl_gv, 1.0)) - 4.0 * np.log10(pl_dv),
+        np.nan,
+    )
     b_l_lb, se_l_lb, _, _, n_l_lg = ols_hc3(pl_lb[m_re_lg], np.column_stack([pl_M[m_re_lg], pl_Ld[m_re_lg], pl_dl[m_re_lg]]))
     b_l_gd, se_l_gd, _, _, _ = ols_hc3(prad_gd[m_re_lg], np.column_stack([pl_M[m_re_lg], pl_Ld[m_re_lg], pl_dl[m_re_lg]]))
     b_l_dv, se_l_dv, _, _, _ = ols_hc3(np.log10(pl_dv[m_re_lg]), np.column_stack([pl_M[m_re_lg], pl_Ld[m_re_lg], pl_dl[m_re_lg]]))
     b_l_d2, se_l_d2, _, _, n_l_d2 = ols_hc3(prad_d2[m_re_l], np.column_stack([pl_M[m_re_l], pl_Ld[m_re_l], pl_dl[m_re_l]]))
-    print(f"    Liodakis+18 RE (N={n_l_lg} G2/d4): Lbol dL={b_l_lb[3]:+.3f}, Ld={b_l_lb[2]:+.3f} -> "
-          f"Prad(G2/d4) M={b_l_gd[1]:+.3f}+/-{se_l_gd[1]:.3f}, Ld={b_l_gd[2]:+.3f}+/-{se_l_gd[2]:.3f}, dL={b_l_gd[3]:+.3f}+/-{se_l_gd[3]:.3f}")
-    print(f"    Liodakis+18 RE (N={n_l_d2} L/d^2): Prad M={b_l_d2[1]:+.3f}+/-{se_l_d2[1]:.3f}, Ld={b_l_d2[2]:+.3f}+/-{se_l_d2[2]:.3f}, dL={b_l_d2[3]:+.3f}+/-{se_l_d2[3]:.3f}")
+    print(f"      Liodakis+18 RE (N={n_l_lg} G2/d4): Lbol dL={b_l_lb[3]:+.3f}, Ld={b_l_lb[2]:+.3f} -> "
+          f"Prad M={b_l_gd[1]:+.3f}+/-{se_l_gd[1]:.3f}, Ld={b_l_gd[2]:+.3f}+/-{se_l_gd[2]:.3f}, dL={b_l_gd[3]:+.3f}+/-{se_l_gd[3]:.3f}")
+    print(f"      Liodakis+18 RE d_var slopes (N={n_l_lg}): dL={b_l_dv[3]:+.3f}+/-{se_l_dv[3]:.3f}, Ld={b_l_dv[2]:+.3f}+/-{se_l_dv[2]:.3f}")
+    print(f"      Liodakis+18 RE (N={n_l_d2} L/d^2): Prad M={b_l_d2[1]:+.3f}+/-{se_l_d2[1]:.3f}, Ld={b_l_d2[2]:+.3f}+/-{se_l_d2[2]:.3f}, dL={b_l_d2[3]:+.3f}+/-{se_l_d2[3]:.3f}")
     assert n_l_lg == 149 and n_l_d2 == 328
     assert 0.70 < b_l_gd[2] < 0.90 and abs(b_l_gd[3]) < 0.30 and b_l_dv[3] > 0.25
 
-    # Ghisellini+ 2014 (191 FSRQs)
     g14a = np.asarray(D["T_G14"], dtype=float)
     g14_dl = np.log10(lum_dist_cm(g14a[:, 0]))
     g14_pj = np.log10(10.0 ** g14a[:, 4] + 10.0 ** g14a[:, 5] + 10.0 ** g14a[:, 6])
     b_g14, se_g14, _, _, n_g14 = ols_hc3(g14_pj, np.column_stack([g14a[:, 1], g14a[:, 2], g14_dl]))
     b_g14_B, se_g14_B, _, _, _ = ols_hc3(g14a[:, 5], np.column_stack([g14a[:, 1], g14a[:, 2], g14_dl]))
-    print(f"    Ghisellini+14 FSRQs (N={n_g14}): Pjet M={b_g14[1]:+.3f}+/-{se_g14[1]:.3f}, Ld={b_g14[2]:+.3f}+/-{se_g14[2]:.3f}, dL={b_g14[3]:+.3f}+/-{se_g14[3]:.3f} | "
+    print(f"      Ghisellini+14 FSRQs (N={n_g14}): Pjet M={b_g14[1]:+.3f}+/-{se_g14[1]:.3f}, Ld={b_g14[2]:+.3f}+/-{se_g14[2]:.3f}, dL={b_g14[3]:+.3f}+/-{se_g14[3]:.3f} | "
           f"PB Ld={b_g14_B[2]:+.3f}, dL={b_g14_B[3]:+.3f}")
     assert n_g14 == 191 and abs(b_g14[1]) < 0.10 and b_g14_B[2] > 0.85
 
-    # 2D. Pushkarev+ 2012 core-shift P_CS ~ B_1pc^2 & Keenan+ 2021 internal M_BH (incl. unbeamed FRI/FRII)
     pu_t = D["T_PU"]
-    pu_sp0 = fcol(pu_t, 0); pu_z0 = fcol(pu_t, 1); pu_M0 = fcol(pu_t, 2); pu_Ld0 = fcol(pu_t, 3); pu_B10 = fcol(pu_t, 4)
+    pu_z0 = fcol(pu_t, 1); pu_M0 = fcol(pu_t, 2); pu_Ld0 = fcol(pu_t, 3); pu_B10 = fcol(pu_t, 4)
     pu_dl0 = np.log10(lum_dist_cm(pu_z0))
     b_pu_nod, se_pu_nod, _, _, n_pu_all = ols_hc3(2.0 * np.log10(pu_B10), np.column_stack([pu_M0, pu_Ld0]))
     b_pu_dl, se_pu_dl, _, _, _ = ols_hc3(2.0 * np.log10(pu_B10), np.column_stack([pu_M0, pu_Ld0, pu_dl0]))
-    print(f"    Pushkarev+12 2*logB1 (N={n_pu_all}): no-dL M={b_pu_nod[1]:+.3f}+/-{se_pu_nod[1]:.3f}, Ld={b_pu_nod[2]:+.3f}+/-{se_pu_nod[2]:.3f} | "
+    print(f"      Pushkarev+12 2*logB1 (N={n_pu_all}): no-dL M={b_pu_nod[1]:+.3f}+/-{se_pu_nod[1]:.3f}, Ld={b_pu_nod[2]:+.3f}+/-{se_pu_nod[2]:.3f} | "
           f"+dL M={b_pu_dl[1]:+.3f}+/-{se_pu_dl[1]:.3f}, Ld={b_pu_dl[2]:+.3f}+/-{se_pu_dl[2]:.3f}, dL={b_pu_dl[3]:+.3f}+/-{se_pu_dl[3]:.3f}")
     assert n_pu_all == 58 and abs(b_pu_dl[1]) < 0.15 and b_pu_nod[2] > 0.45
 
     ki = D["T_K_INT"]
-    ki_typ = np.array([r[0] for r in ki]); ki_z = fcol(ki, 1); ki_M = fcol(ki, 2); ki_le = fcol(ki, 3); ki_nu = fcol(ki, 4)
+    ki_typ = np.array([r[0] for r in ki]); ki_z = fcol(ki, 1); ki_M = fcol(ki, 2); ki_le = fcol(ki, 3)
     ki_dl = np.log10(lum_dist_cm(ki_z))
-    m_ki_2 = np.isin(ki_typ, ["FSRQ", "FRII"])
-    m_ki_1 = np.isin(ki_typ, ["BLL", "FRI"])
-    b_ki2, se_ki2, _, _, n_ki2 = ols_hc3(ki_le[m_ki_2], np.column_stack([ki_M[m_ki_2], ki_dl[m_ki_2]]))
-    b_ki1, se_ki1, _, _, n_ki1 = ols_hc3(ki_le[m_ki_1], np.column_stack([ki_M[m_ki_1], ki_dl[m_ki_1]]))
-    print(f"    Keenan+21 internal M_BH: FSRQ+FRII (N={n_ki2}) M={b_ki2[1]:+.3f}+/-{se_ki2[1]:.3f} | BLL+FRI (N={n_ki1}) M={b_ki1[1]:+.3f}+/-{se_ki1[1]:.3f}")
+    b_ki2, se_ki2, _, _, n_ki2 = ols_hc3(ki_le[np.isin(ki_typ, ["FSRQ", "FRII"])], np.column_stack([ki_M[np.isin(ki_typ, ["FSRQ", "FRII"])], ki_dl[np.isin(ki_typ, ["FSRQ", "FRII"])]]))
+    b_ki1, se_ki1, _, _, n_ki1 = ols_hc3(ki_le[np.isin(ki_typ, ["BLL", "FRI"])], np.column_stack([ki_M[np.isin(ki_typ, ["BLL", "FRI"])], ki_dl[np.isin(ki_typ, ["BLL", "FRI"])]]))
+    print(f"      Keenan+21 internal M_BH: FSRQ+FRII (N={n_ki2}) M={b_ki2[1]:+.3f}+/-{se_ki2[1]:.3f} | BLL+FRI (N={n_ki1}) M={b_ki1[1]:+.3f}+/-{se_ki1[1]:.3f}")
     assert n_ki2 == 114 and n_ki1 == 55
 
-    # Narrow redshift slices for P21 x K21 RE (Tobit TEX+UEX)
-    print("    P21xK21 RE Narrow Redshift-Slice Tobit (M, Ld):")
+    print("      P21xK21 RE Narrow Redshift-Slice Tobit (M, Ld):")
     for zlo, zhi in [(0.05, 0.60), (0.60, 1.10), (1.10, 1.60), (1.60, 3.50)]:
         ms = m_re_pk & (pk_z >= zlo) & (pk_z < zhi)
-        bs, ses, sigs, nds, nus = fit_tobit_mle(pk_le[ms], pk_ul[ms], np.column_stack([pk_M[ms], pk_Ld[ms]]))
-        print(f"      z=[{zlo:.2f},{zhi:.2f}): N={ms.sum():3d} ({nds:2d} det,{nus:2d} UL) M={bs[1]:+.3f}+/-{ses[1]:.3f}, Ld={bs[2]:+.3f}+/-{ses[2]:.3f}, sum={bs[1]+bs[2]:.3f}")
+        bs, ses, _, nds, nus = fit_tobit_mle(pk_le[ms], pk_ul[ms], np.column_stack([pk_M[ms], pk_Ld[ms]]))
+        print(f"        z=[{zlo:.2f},{zhi:.2f}): N={ms.sum():3d} ({nds:2d} det,{nus:2d} UL) M={bs[1]:+.3f}+/-{ses[1]:.3f}, Ld={bs[2]:+.3f}+/-{ses[2]:.3f}, sum={bs[1]+bs[2]:.3f}")
 
-    # Also CGRaBS RE D+O EIV(0.25, 0.25, 0.30) sensitivity point
-    r_do_eiv25 = boot_eiv_tobit(ck_le[m_cgr_do], ck_ul[m_cgr_do], np.column_stack([ck_M[m_cgr_do], ck_Ld[m_cgr_do], ck_dl[m_cgr_do]]), 0.25, 0.25, 0.30, n_boot=300, seed=205)
-    print(f"    CGRaBS RE D+O EIV(0.25,0.25,0.3) (N={r_do_eiv25['n']}): Lext M={r_do_eiv25['b'][0]:+.3f}+/-{r_do_eiv25['se'][0]:.3f}, "
-          f"Ld={r_do_eiv25['b'][1]:+.3f}+/-{r_do_eiv25['se'][1]:.3f}, dL={r_do_eiv25['b'][2]:+.3f}+/-{r_do_eiv25['se'][2]:.3f} -> "
-          f"P_W: aM={r_do_eiv25['sum_ml']*6/7:.3f}+/-{r_do_eiv25['se_sum_ml']*6/7:.3f}, am={r_do_eiv25['b'][1]*6/7:.3f}+/-{r_do_eiv25['se'][1]*6/7:.3f}")
-
-    # Also Paliya+ 2017 GL vs GQ full SED regressions
     p17a = D["T_P17_ALL"]
-    p17_g = fcol(p17a, 0); p17_z = fcol(p17a, 2); p17_M = fcol(p17a, 3); p17_Ld = fcol(p17a, 4)
-    p17_pe = fcol(p17a, 5); p17_pm = fcol(p17a, 6); p17_pr = fcol(p17a, 7); p17_pj = fcol(p17a, 8)
+    p17_g = fcol(p17a, 0); p17_z = fcol(p17a, 2); p17_M = fcol(p17a, 3); p17_Ld = fcol(p17a, 4); p17_pj = fcol(p17a, 8)
     p17_dl = np.log10(lum_dist_cm(p17_z))
     b_p17_gl, se_p17_gl, _, _, n_p17_gl = ols_hc3(p17_pj[p17_g == 1], np.column_stack([p17_M[p17_g == 1], p17_Ld[p17_g == 1], p17_dl[p17_g == 1]]))
     b_p17_gq, se_p17_gq, _, _, n_p17_gq = ols_hc3(p17_pj[p17_g == 0], np.column_stack([p17_M[p17_g == 0], p17_Ld[p17_g == 0], p17_dl[p17_g == 0]]))
-    print(f"    Paliya+17 SED P_jet: GL (N={n_p17_gl}) M={b_p17_gl[1]:+.3f}+/-{se_p17_gl[1]:.3f}, Ld={b_p17_gl[2]:+.3f}+/-{se_p17_gl[2]:.3f} | "
+    print(f"      Paliya+17 SED P_jet: GL (N={n_p17_gl}) M={b_p17_gl[1]:+.3f}+/-{se_p17_gl[1]:.3f}, Ld={b_p17_gl[2]:+.3f}+/-{se_p17_gl[2]:.3f} | "
           f"GQ (N={n_p17_gq}) M={b_p17_gq[1]:+.3f}+/-{se_p17_gq[1]:.3f}, Ld={b_p17_gq[2]:+.3f}+/-{se_p17_gq[2]:.3f}")
     assert n_p17_gl == 324 and n_p17_gq == 191
 
-    # CD vs delta_var correlation in RE vs RI (explaining sign flip of Lext ~ CD)
     m_re_lcd = m_re_l & np.isfinite(pl_cd) & np.isfinite(pl_dv) & (pl_dv > 0)
     r_cd_dv, p_cd_dv = stats.pearsonr(pl_cd[m_re_lcd], np.log10(pl_dv[m_re_lcd]))
-    print(f"    RE corr(logCD, log delta_var) (N={m_re_lcd.sum()}): r={r_cd_dv:+.3f} (p={p_cd_dv:.2e})")
+    print(f"      RE corr(logCD, log delta_var) (N={m_re_lcd.sum()}): r={r_cd_dv:+.3f} (p={p_cd_dv:.2e})")
     assert r_cd_dv > 0.20 and p_cd_dv < 1e-4
 
     # ------------------------------------------------------------------
-    # MODULE 3: FOUR QUANTITATIVE ARTIFACTS IN RI BLAZARS (P21, X26, C23)
+    # MODULE 3: RI BLAZAR PROXY ARTIFACTS & EXPLICIT STATISTICAL POWER CHECK
     # ------------------------------------------------------------------
-    print("\n[3] Four Quantitative Artifacts Invalidating Published RI Blazar Slopes:")
+    print("\n[3] RI Blazar Proxy Audit & Statistical Power Limitations:")
     p21a = np.asarray([[np.nan if v is None else float(v) for v in r] for r in D["T_P21"]], dtype=float)
     sp21 = p21a[:, 0]; z21 = p21a[:, 1]; M21 = p21a[:, 2]; Ld21 = p21a[:, 3]
-    fsyn21 = p21a[:, 5]; fic21 = p21a[:, 6]; cd21 = p21a[:, 7]
-    dl21 = np.log10(lum_dist_cm(z21))
+    fsyn21 = p21a[:, 5]; dl21 = np.log10(lum_dist_cm(z21))
     lam21 = Ld21 - (M21 + LOG_LEDD_SUN)
     f_ld21 = Ld21 - math.log10(4.0 * math.pi) - 2.0 * dl21
+    m_em = (sp21 == 1); m_ab = (sp21 == 0)
 
-    m_em = (sp21 == 1)
-    m_ab = (sp21 == 0)
-    # 3A. Continuum-noise L_disk^UL artifact
+    # 3A. Synchrotron-continuum L_disk^UL artifact + honest lobe-vs-core comparison
     n_ab, r_ab_syn, p_ab_syn, rho_ab_syn, prho_ab_syn = partial_corr(f_ld21[m_ab], fsyn21[m_ab], np.column_stack([M21[m_ab], dl21[m_ab]]))
-    _, r_ab_ic, _, rho_ab_ic, prho_ab_ic = partial_corr(f_ld21[m_ab], fic21[m_ab], np.column_stack([M21[m_ab], dl21[m_ab]]))
     n_em, r_em_syn, p_em_syn, rho_em_syn, _ = partial_corr(f_ld21[m_em], fsyn21[m_em], np.column_stack([M21[m_em], dl21[m_em]]))
-    b_ab_f, se_ab_f, sig_ab_f, _, _ = ols_hc3(f_ld21[m_ab], np.column_stack([fsyn21[m_ab], M21[m_ab], dl21[m_ab]]))
+    b_ab_f, se_ab_f, _, _, _ = ols_hc3(f_ld21[m_ab], np.column_stack([fsyn21[m_ab], M21[m_ab], dl21[m_ab]]))
     corr_ld_dl_ab = float(np.corrcoef(Ld21[m_ab], dl21[m_ab])[0, 1])
-    print(f"    3A. Synchrotron-Continuum L_disk^UL Artifact:")
-    print(f"        ABS (N={n_ab}): partial corr(F_disk^UL, F_syn | M,dL) r={r_ab_syn:+.3f} (p={p_ab_syn:.2e}), rho={rho_ab_syn:+.3f} (p={prho_ab_syn:.2e}); slope={b_ab_f[1]:+.3f}+/-{se_ab_f[1]:.3f}, corr(Ld^UL,dL)={corr_ld_dl_ab:.3f}")
+    print("    3A. Synchrotron-Continuum L_disk^UL Artifact & Keenan Lobe-vs-Core Power Check:")
+    print(f"        ABS (N={n_ab}): partial corr(F_disk^UL, F_syn | M,dL) r={r_ab_syn:+.3f} (p={p_ab_syn:.2e}), "
+          f"rho={rho_ab_syn:+.3f} (p={prho_ab_syn:.2e}); slope={b_ab_f[1]:+.3f}+/-{se_ab_f[1]:.3f}, corr(Ld^UL,dL)={corr_ld_dl_ab:.3f}")
     print(f"        EM  (N={n_em}): partial corr(F_disk,    F_syn | M,dL) r={r_em_syn:+.3f} (p={p_em_syn:.2e}), rho={rho_em_syn:+.3f}")
     assert n_ab == 342 and n_em == 664
     assert r_ab_syn > 0.38 and rho_ab_syn > 0.40 and prho_ab_syn < 1e-15
     assert abs(r_em_syn) < 0.06 and p_em_syn > 0.2
 
-    # Direct proof on P21 x K21 RI (abs): beamed L_core correlates with Ld^UL, beaming-free L_ext does NOT!
-    m_ri_pk = (pk_sp == 0)
-    m_ri_pk_det31 = (pk_sp == 0) & (pk_lam < -2.301) & (~pk_ul)
-    b_ri_core, se_ri_core, _, _, n_ri_core = ols_hc3(pk_lc[m_ri_pk_det31], np.column_stack([pk_M[m_ri_pk_det31], pk_Ld[m_ri_pk_det31], pk_dl[m_ri_pk_det31]]))
-    b_ri_ext, se_ri_ext, _, nd_ri, nu_ri = fit_tobit_mle(pk_le[m_ri_pk], pk_ul[m_ri_pk], np.column_stack([pk_M[m_ri_pk], pk_Ld[m_ri_pk], pk_dl[m_ri_pk]]))
-    b_ri_cd, se_ri_cd, _, _, _ = fit_tobit_mle(pk_le[m_ri_pk], pk_ul[m_ri_pk], np.column_stack([pk_M[m_ri_pk], pk_cd[m_ri_pk], pk_dl[m_ri_pk]]))
+    m_ri_54 = (pk_sp == 0)
+    m_ri_47 = (pk_sp == 0) & (pk_lam < -2.301)
+    m_ri_det31 = m_ri_47 & (~pk_ul)
+    m_ri_det34 = m_ri_54 & (~pk_ul)
+    b_ri_core, se_ri_core, _, _, n_ri_core = ols_hc3(pk_lc[m_ri_det31], np.column_stack([pk_M[m_ri_det31], pk_Ld[m_ri_det31], pk_dl[m_ri_det31]]))
+    b_ri_core34, se_ri_core34, _, _, n_ri_core34 = ols_hc3(pk_lc[m_ri_det34], np.column_stack([pk_M[m_ri_det34], pk_Ld[m_ri_det34], pk_dl[m_ri_det34]]))
+    b_ri_ext, se_ri_ext, _, nd_ri, nu_ri = fit_tobit_mle(pk_le[m_ri_54], pk_ul[m_ri_54], np.column_stack([pk_M[m_ri_54], pk_Ld[m_ri_54], pk_dl[m_ri_54]]))
+    b_ri47_ext, se_ri47_ext, _, nd_ri47, nu_ri47 = fit_tobit_mle(pk_le[m_ri_47], pk_ul[m_ri_47], np.column_stack([pk_M[m_ri_47], pk_Ld[m_ri_47], pk_dl[m_ri_47]]))
+    b_ri_diff31, se_ri_diff31, _, _, _ = ols_hc3(pk_lc[m_ri_det31] - pk_le[m_ri_det31], np.column_stack([pk_M[m_ri_det31], pk_Ld[m_ri_det31], pk_dl[m_ri_det31]]))
+    z_core_lobe = (b_ri_core[2] - b_ri_ext[2]) / math.hypot(se_ri_core[2], se_ri_ext[2])
+    p_core_lobe = float(2.0 * stats.norm.sf(abs(z_core_lobe)))
+    z_core31_lobe47 = (b_ri_core[2] - b_ri47_ext[2]) / math.hypot(se_ri_core[2], se_ri47_ext[2])
+    p_core31_lobe47 = float(2.0 * stats.norm.sf(abs(z_core31_lobe47)))
+    z_core34_lobe54 = (b_ri_core34[2] - b_ri_ext[2]) / math.hypot(se_ri_core34[2], se_ri_ext[2])
+    z_ext_046 = (b_ri_ext[2] - 0.46) / se_ri_ext[2]
+    p_ext_046 = float(2.0 * stats.norm.sf(abs(z_ext_046)))
+    z_pw_046 = (b_ri_ext[2] * 6.0 / 7.0 - 0.46) / (se_ri_ext[2] * 6.0 / 7.0)
+    z_cav_046 = (b_ri_ext[2] * 0.64 - 0.46) / (se_ri_ext[2] * 0.64)
+    z_pair31 = b_ri_diff31[2] / se_ri_diff31[2]
+    p_pair31 = float(2.0 * stats.norm.sf(abs(z_pair31)))
+    b_ri_cd, se_ri_cd, _, _, _ = fit_tobit_mle(pk_le[m_ri_54], pk_ul[m_ri_54], np.column_stack([pk_M[m_ri_54], pk_cd[m_ri_54], pk_dl[m_ri_54]]))
     b_re_cd, se_re_cd, _, _, _ = fit_tobit_mle(pk_le[m_re_pk], pk_ul[m_re_pk], np.column_stack([pk_M[m_re_pk], pk_cd[m_re_pk], pk_dl[m_re_pk]]))
-    print(f"        RI Keenan beamed Lcore ~ Ld^UL (N={n_ri_core}): Ld={b_ri_core[2]:+.3f}+/-{se_ri_core[2]:.3f} vs beaming-free Tobit Lext (N={nd_ri+nu_ri}): Ld={b_ri_ext[2]:+.3f}+/-{se_ri_ext[2]:.3f}, M={b_ri_ext[1]:+.3f}+/-{se_ri_ext[1]:.3f}")
-    print(f"        CD proxy Tobit Lext ~ M + CD + dL: RI CD={b_ri_cd[2]:+.3f}+/-{se_ri_cd[2]:.3f} vs RE CD={b_re_cd[2]:+.3f}+/-{se_re_cd[2]:.3f}")
-    assert b_ri_core[2] > 0.55 and abs(b_ri_ext[2]) < 0.25 and b_ri_cd[2] > 0.8 and b_re_cd[2] < -0.2
 
-    # 3B. Mass-Eddington Selection Anti-Correlation in RI vs RE
+    print(f"        RI beamed Lcore (N={n_ri_core}): Ld={b_ri_core[2]:+.3f}+/-{se_ri_core[2]:.3f} (all abs N={n_ri_core34}: {b_ri_core34[2]:+.3f}+/-{se_ri_core34[2]:.3f}) vs "
+          f"beaming-free Tobit Lext (N={nd_ri+nu_ri}: {nd_ri} det,{nu_ri} UL): Ld={b_ri_ext[2]:+.3f}+/-{se_ri_ext[2]:.3f}, M={b_ri_ext[1]:+.3f}+/-{se_ri_ext[1]:.3f}")
+    print(f"        RI Tobit Lext (lam<-2.301, N={nd_ri47+nu_ri47}: {nd_ri47} det,{nu_ri47} UL): Ld={b_ri47_ext[2]:+.3f}+/-{se_ri47_ext[2]:.3f}")
+    print(f"        Core-vs-Lobe diff: N31 vs N54 = {b_ri_core[2]-b_ri_ext[2]:+.3f}+/-{math.hypot(se_ri_core[2],se_ri_ext[2]):.3f} (z={z_core_lobe:.2f}, p={p_core_lobe:.3f}) | "
+          f"N31 vs N47 = {b_ri_core[2]-b_ri47_ext[2]:+.3f}+/-{math.hypot(se_ri_core[2],se_ri47_ext[2]):.3f} (z={z_core31_lobe47:.2f}, p={p_core31_lobe47:.3f}) | "
+          f"N34 vs N54 z={z_core34_lobe54:.2f} | Paired (N=31) Lcore-Lext: {b_ri_diff31[2]:+.3f}+/-{se_ri_diff31[2]:.3f} (z={z_pair31:.2f}, p={p_pair31:.3f})")
+    print(f"        Tobit Lext vs published 0.46: Lext z={z_ext_046:+.2f} (p={p_ext_046:.3f}), "
+          f"P_W(6/7)={b_ri_ext[2]*6/7:+.3f}+/-{se_ri_ext[2]*6/7:.3f} (z={z_pw_046:+.2f}), "
+          f"P_cav(0.64)={b_ri_ext[2]*0.64:+.3f}+/-{se_ri_ext[2]*0.64:.3f} (z={z_cav_046:+.2f}) -> CANNOT exclude 0.46!")
+    print(f"        CD proxy Tobit Lext ~ M + CD + dL: RI CD={b_ri_cd[2]:+.3f}+/-{se_ri_cd[2]:.3f} vs RE CD={b_re_cd[2]:+.3f}+/-{se_re_cd[2]:.3f}")
+    # Assert Request 2 statistical-power findings explicitly
+    assert nd_ri == 34 and nu_ri == 20 and nd_ri47 == 31 and nu_ri47 == 16
+    assert 0.85 < z_core_lobe < 1.20 and p_core_lobe > 0.25
+    assert abs(z_ext_046) < 1.0 and abs(z_pw_046) < 1.2 and abs(z_cav_046) < 1.5
+    assert b_ri_cd[2] > 0.8 and b_re_cd[2] < -0.2
+
+    # 3B. Mass-Eddington Selection Anti-Correlation
     m_em_re = m_em & (lam21 >= -2.301)
     r_lamM_ri, p_lamM_ri = stats.pearsonr(lam21[m_ab], M21[m_ab])
     sl_lamM_ri = float(np.cov(lam21[m_ab], M21[m_ab])[0, 1] / np.var(M21[m_ab], ddof=1))
     b_lam_ri_d, _, _, _, _ = ols_hc3(lam21[m_ab], np.column_stack([M21[m_ab], dl21[m_ab]]))
     r_lamM_re, p_lamM_re = stats.pearsonr(lam21[m_em_re], M21[m_em_re])
     b_lam_re_d, _, _, _, _ = ols_hc3(lam21[m_em_re], np.column_stack([M21[m_em_re], dl21[m_em_re]]))
-    print(f"    3B. Mass-Eddington Selection Anti-Correlation:")
-    print(f"        RI (N={m_ab.sum()}): d(logLam)/d(logM) = {sl_lamM_ri:+.3f} (r={r_lamM_ri:+.3f}, p={p_lamM_ri:.2e}); fixed-dL: {b_lam_ri_d[1]:+.3f}")
-    print(f"        RE (N={m_em_re.sum()}): r={r_lamM_re:+.3f} (p={p_lamM_re:.2e}); fixed-dL: {b_lam_re_d[1]:+.3f}")
+    print("    3B. Mass-Eddington Selection Anti-Correlation:")
+    print(f"        RI (N={m_ab.sum()}): d(logLam)/d(logM)={sl_lamM_ri:+.3f} (r={r_lamM_ri:+.3f}, p={p_lamM_ri:.2e}); fixed-dL={b_lam_ri_d[1]:+.3f}")
+    print(f"        RE (N={m_em_re.sum()}): r={r_lamM_re:+.3f} (p={p_lamM_re:.2e}); fixed-dL={b_lam_re_d[1]:+.3f}")
     assert sl_lamM_ri < -1.0 and r_lamM_ri < -0.73 and p_lamM_ri < 1e-55 and b_lam_ri_d[1] < -0.90
     assert abs(b_lam_re_d[1]) < 0.20
 
-    # 3C. Xiong+ (2026) B_div=10^3.9 G tautology, Daly A=0.43 spin cap, and OLS inversion
+    # 3C. Xiong+ (2026) Audit
     logB_daly = 4.0 + math.log10(6.0) - 0.5 * (M21 - 8.0) + 0.5 * 0.43 * lam21
     is_re_x26 = lam21 >= -2.301
-    logB_boundary = 4.0 + math.log10(6.0) - 0.5 * (float(np.median(M21)) - 8.0) + 0.5 * 0.43 * math.log10(5e-3)
+    med_M21 = float(np.median(M21))
+    logB_boundary = 4.0 + math.log10(6.0) - 0.5 * (med_M21 - 8.0) + 0.5 * 0.43 * math.log10(5e-3)
     acc_b39 = float((np.sum(logB_daly[is_re_x26] >= 3.9) + np.sum(logB_daly[~is_re_x26] < 3.9)) / len(M21))
     pcav_re_det = radio_power_from_Lext(pk_le[m_re_pk_det], "cav")
     fj_re = 10.0 ** (pcav_re_det - math.log10(0.1) - (pk_M[m_re_pk_det] + LOG_LEDD_SUN) - 0.43 * pk_lam[m_re_pk_det])
     frac_j_gt1 = float(np.mean(fj_re > 1.0))
     sl_fwd, _, r_fwd, _, _ = stats.linregress(pk_Ld[m_re_pk_det], pcav_re_det)
-    sl_inv, _, _, _, _ = stats.linregress(pcav_re_det, pk_Ld[m_re_pk_det])
-    print(f"    3C. Xiong+ (2026) Audit: algebraic B(med M, lam=5e-3) = 10^{logB_boundary:.3f} G, "
-          f"zero-jet-power separation acc={acc_b39*100:.1f}%, Daly A=0.43 unphysical j>1 frac={frac_j_gt1*100:.1f}%, "
-          f"OLS(P_cav|Ld)={sl_fwd:.3f} vs inverted OLS(Ld|P_cav)={sl_inv:.3f}")
-    assert 3.95 < logB_boundary < 4.02 and acc_b39 > 0.87 and frac_j_gt1 > 0.50
-    assert 0.35 < sl_fwd < 0.45 and 0.78 < sl_inv < 0.90
+    sl_rev, _, _, _, _ = stats.linregress(pcav_re_det, pk_Ld[m_re_pk_det])
+    sl_inv_p = 1.0 / sl_rev  # implied d(log P_cav)/d(log L_disk) = sl_fwd / r^2
+    assert abs(sl_inv_p - sl_fwd / (r_fwd ** 2)) < 1e-12
+    print(f"    3C. Xiong+ (2026) Audit (N={len(M21)}, med M={med_M21:.2f}): algebraic B(med M, lam=5e-3)=10^{logB_boundary:.3f} G, "
+          f"zero-jet-power acc={acc_b39*100:.1f}%, Daly A=0.43 j>1 frac={frac_j_gt1*100:.1f}%, "
+          f"forward OLS(P_cav|Ld)={sl_fwd:.3f} vs reverse OLS(Ld|P_cav)={sl_rev:.3f} (r^2={r_fwd**2:.3f}, inverted P(Ld)={sl_inv_p:.3f} = {sl_inv_p/sl_fwd:.1f}x forward)")
+    assert len(M21) == 1006 and 3.95 < logB_boundary < 4.02 and acc_b39 > 0.87 and frac_j_gt1 > 0.50
+    assert 0.35 < sl_fwd < 0.45 and 0.78 < sl_rev < 0.90 and 1.15 < sl_inv_p < 1.25
 
-    # 3D. Chen+ (2023) Audit: 47/57 broad-line LBLs + FIRST 1.4 GHz beaming boost
+    # 3D. Chen+ (2023) Audit
     c23 = D["T_C23"]
     lbl_rows = [r for r in c23 if r[0] == "LBL"]
     ibl_rows = [r for r in c23 if r[0] == "IBL"]
@@ -1282,26 +1456,36 @@ def main():
     ibl_em = sum(r[1] == 1 for r in ibl_rows)
     hbl_em = sum(r[1] == 1 for r in hbl_rows)
     lbl_re = sum((r[4] - (r[3] + LOG_LEDD_SUN)) >= -2.301 for r in lbl_rows)
+    cz_all = fcol(c23, 2); cf14_all = fcol(c23, 5); cpk_all = fcol(c23, 6)
+    p14_all = np.log10(4.0 * math.pi * lum_dist_cm(cz_all) ** 2 * 1.4e9 * (cf14_all * 1e-23) / (1.0 + cz_all))
+    pk_eq4_all = 42.0 + 0.35 * (p14_all - 40.0) + 1.85
     c23_m = [r for r in c23 if r[7] is not None and r[8] is not None]
     cz = fcol(c23_m, 2); cf14 = fcol(c23_m, 5); cpk = fcol(c23_m, 6); cle = fcol(c23_m, 7); clc = fcol(c23_m, 8)
     cdl = lum_dist_cm(cz)
     p14_jy = np.log10(4.0 * math.pi * cdl ** 2 * 1.4e9 * (cf14 * 1e-23) / (1.0 + cz))
     le14 = cle + 0.2 * math.log10(1400.0 / 300.0)
+    pk_first = 42.0 + 0.35 * (p14_jy - 40.0) + 1.85
     pk_unb = 42.0 + 0.35 * (le14 - 40.0) + 1.85
     med_core_diff = float(np.median(p14_jy - clc))
     med_ext_boost = float(np.median(p14_jy - le14))
-    med_pk_inf = float(np.median(cpk - pk_unb))
-    print(f"    3D. Chen+ (2023) Audit: LBL broad-line em={lbl_em}/{len(lbl_rows)} ({100*lbl_em/len(lbl_rows):.1f}%), lam>=5e-3={lbl_re}/{len(lbl_rows)} ({100*lbl_re/len(lbl_rows):.1f}%); "
-          f"IBL em={ibl_em}/{len(ibl_rows)}; HBL em={hbl_em}/{len(hbl_rows)}")
-    print(f"        Matched Keenan+21 (N={len(c23_m)}): FIRST-Lcore={med_core_diff:+.2f} dex, FIRST-Lext_1.4={med_ext_boost:+.2f} dex, P_kin inflation={med_pk_inf:+.2f} dex (max {np.max(cpk-pk_unb):+.2f})")
+    med_pk_beam = float(np.median(pk_first - pk_unb))
+    max_pk_beam = float(np.max(pk_first - pk_unb))
+    med_pk_tab_off = float(np.median(cpk - pk_first))
+    med_pk_tot = float(np.median(cpk - pk_unb))
+    print(f"    3D. Chen+ (2023) Audit: LBL em={lbl_em}/{len(lbl_rows)} ({100*lbl_em/len(lbl_rows):.1f}%), "
+          f"lam>=5e-3={lbl_re}/{len(lbl_rows)} ({100*lbl_re/len(lbl_rows):.1f}%); IBL em={ibl_em}/{len(ibl_rows)}; HBL em={hbl_em}/{len(hbl_rows)}")
+    print(f"        Matched Keenan+21 (N={len(c23_m)}): FIRST-Lcore={med_core_diff:+.2f}, FIRST-Lext_1.4={med_ext_boost:+.2f} "
+          f"-> pure Eq.(4) beaming boost={med_pk_beam:+.2f} dex (max {max_pk_beam:+.2f}); "
+          f"Tab.1 vs Eq.(4) on FIRST={med_pk_tab_off:+.2f} (all 276: med {np.median(cpk_all-pk_eq4_all):+.2f}, mean {np.mean(cpk_all-pk_eq4_all):+.2f}); "
+          f"total Tab.1 - Eq.(4)_ext={med_pk_tot:+.2f} dex (max {np.max(cpk-pk_unb):+.2f})")
     assert lbl_em == 47 and len(lbl_rows) == 57 and lbl_re == 42 and ibl_em == 5 and hbl_em == 1
-    assert len(c23_m) == 21 and 0.10 < med_core_diff < 0.25 and 0.65 < med_ext_boost < 0.85 and 0.42 < med_pk_inf < 0.56
+    assert len(c23_m) == 21 and 0.10 < med_core_diff < 0.25 and 0.65 < med_ext_boost < 0.85
+    assert 0.22 < med_pk_beam < 0.30 and 0.42 < med_pk_tot < 0.56
 
     # ------------------------------------------------------------------
-    # MODULE 4: FIVE-PROXY RECONCILIATION & GAMMA-RAY SELECTION BIAS
+    # MODULE 4: CORRECTED FIVE-PROXY RECONCILIATION (EXACT ADDITIVE BUDGET)
     # ------------------------------------------------------------------
-    print("\n[4] Multi-Proxy Cross-Calibration & Gamma-Ray Selection Decomposition:")
-    # 4A. Paliya 2017 GL vs GQ x Keenan 2021 TEX detections (N=206 GL vs N=69 GQ)
+    print("\n[4] Multi-Proxy Cross-Calibration & Exact Additive Reconciliation:")
     m_gl_k = (ck_grp == 1) & (~ck_ul)
     m_gq_k = (ck_grp == 0) & (~ck_ul)
     ck_pe = fcol(ck, 9); ck_pm = fcol(ck, 10); ck_pr = fcol(ck, 11); ck_pj = fcol(ck, 12)
@@ -1309,43 +1493,83 @@ def main():
     ck_pcav = radio_power_from_Lext(ck_le, "cav")
     ck_pw10 = radio_power_from_Lext(ck_le, "W10")
     ck_pw20 = radio_power_from_Lext(ck_le, "W20")
+
     p17l = np.asarray(D["T_P17_L18"], dtype=float)
     gl_dv = float(np.median(p17l[p17l[:, 0] == 1, 2]))
     gq_dv = float(np.median(p17l[p17l[:, 0] == 0, 2]))
     gl_ds = float(np.median(p17l[p17l[:, 0] == 1, 1]))
     gq_ds = float(np.median(p17l[p17l[:, 0] == 0, 1]))
-    gl_dlext = float(np.median(ck_le[m_gl_k]))
-    gq_dlext = float(np.median(ck_le[m_gq_k]))
-    gl_off_cav = float(np.median(ck_pj[m_gl_k] - ck_pcav[m_gl_k]))
-    gq_off_cav = float(np.median(ck_pj[m_gq_k] - ck_pcav[m_gq_k]))
-    gl_prad_eta = float(np.median(ck_pr[m_gl_k] - ck_Ld[m_gl_k] - 1.0))
-    gq_prad_eta = float(np.median(ck_pr[m_gq_k] - ck_Ld[m_gq_k] - 1.0))
-    gq_nop_w10 = float(np.median(ck_pnop[m_gq_k] - ck_pw10[m_gq_k]))
-    gq_nop_w20 = float(np.median(ck_pnop[m_gq_k] - ck_pw20[m_gq_k]))
-    print(f"    CGRaBS GL (N={m_gl_k.sum()}) vs GQ (N={m_gq_k.sum()}) on Keenan+21 TEX:")
-    print(f"      Beaming-free Lext: GL={gl_dlext:.2f} vs GQ={gq_dlext:.2f} (diff={gl_dlext-gq_dlext:+.2f} dex)")
-    print(f"      Liodakis d_var: GL={gl_dv:.1f} (d_SED={gl_ds:.1f}) vs GQ={gq_dv:.1f} (d_SED={gq_ds:.1f})")
-    print(f"      P_rad/Mdotc2: GL={gl_prad_eta:+.2f} vs GQ={gq_prad_eta:+.2f} (Fermi selection boost={gl_prad_eta-gq_prad_eta:+.2f} dex)")
-    print(f"      P_SED - P_cav: GL={gl_off_cav:+.2f}, GQ={gq_off_cav:+.2f} | "
-          f"P(e+B+rad)-P_cav: GL={np.median(ck_pnop[m_gl_k]-ck_pcav[m_gl_k]):+.2f}, GQ={np.median(ck_pnop[m_gq_k]-ck_pcav[m_gq_k]):+.2f} | "
-          f"GQ P(e+B+rad)-P_W10={gq_nop_w10:+.2f}, -P_W20={gq_nop_w20:+.2f}")
-    print(f"      GL med(P_SED, P(e+B+rad), P_rad, P_W20, P_W10, P_cav) = ({np.median(ck_pj[m_gl_k]):.2f}, {np.median(ck_pnop[m_gl_k]):.2f}, {np.median(ck_pr[m_gl_k]):.2f}, {np.median(ck_pw20[m_gl_k]):.2f}, {np.median(ck_pw10[m_gl_k]):.2f}, {np.median(ck_pcav[m_gl_k]):.2f})")
-    print(f"      GQ med(P_SED, P(e+B+rad), P_rad, P_W20, P_W10, P_cav) = ({np.median(ck_pj[m_gq_k]):.2f}, {np.median(ck_pnop[m_gq_k]):.2f}, {np.median(ck_pr[m_gq_k]):.2f}, {np.median(ck_pw20[m_gq_k]):.2f}, {np.median(ck_pw10[m_gq_k]):.2f}, {np.median(ck_pcav[m_gq_k]):.2f})")
-    # Liodakis+18 HBL Doppler-crisis check (RE N=328 vs RI N=14)
+
+    print(f"    4A. Exact Additive Decomposition of P_SED - P_cav on CGRaBS GL (N={m_gl_k.sum()}) vs GQ (N={m_gq_k.sum()}):")
+    print(f"      Beaming-free Lext: GL={np.median(ck_le[m_gl_k]):.2f} vs GQ={np.median(ck_le[m_gq_k]):.2f} "
+          f"(diff={np.median(ck_le[m_gl_k])-np.median(ck_le[m_gq_k]):+.2f} dex, MW p={stats.mannwhitneyu(ck_le[m_gl_k], ck_le[m_gq_k]).pvalue:.2e})")
+    print(f"      Liodakis d_var (N={len(p17l)}): GL={gl_dv:.1f} (d_SED={gl_ds:.1f}) vs GQ={gq_dv:.1f} (d_SED={gq_ds:.1f}), ratio={gl_dv/gq_dv:.2f}x")
+    decomp = {}
+    for nm, m in [("GL", m_gl_k), ("GQ", m_gq_k)]:
+        t_tot = ck_pj[m] - ck_pcav[m]
+        t_pro = ck_pj[m] - ck_pnop[m]
+        t_ncv = ck_pnop[m] - ck_pcav[m]
+        t_nw10 = ck_pnop[m] - ck_pw10[m]
+        t_nw20 = ck_pnop[m] - ck_pw20[m]
+        t_w10c = ck_pw10[m] - ck_pcav[m]
+        t_w20c = ck_pw20[m] - ck_pcav[m]
+        t_rcav = ck_pr[m] - ck_pcav[m]
+        t_reta = ck_pr[m] - (ck_Ld[m] + 1.0)
+        # Verify EXACT object-wise algebraic identities on means
+        assert abs(np.mean(t_pro) + np.mean(t_ncv) - np.mean(t_tot)) < 1e-12
+        assert abs(np.mean(t_pro) + np.mean(t_nw10) + np.mean(t_w10c) - np.mean(t_tot)) < 1e-12
+        assert abs(np.mean(t_pro) + np.mean(t_nw20) + np.mean(t_w20c) - np.mean(t_tot)) < 1e-12
+        decomp[nm] = {
+            "tot": (float(np.mean(t_tot)), float(np.median(t_tot))),
+            "pro": (float(np.mean(t_pro)), float(np.median(t_pro))),
+            "ncv": (float(np.mean(t_ncv)), float(np.median(t_ncv))),
+            "nw10": (float(np.mean(t_nw10)), float(np.median(t_nw10))),
+            "nw20": (float(np.mean(t_nw20)), float(np.median(t_nw20))),
+            "w10c": (float(np.mean(t_w10c)), float(np.median(t_w10c))),
+            "w20c": (float(np.mean(t_w20c)), float(np.median(t_w20c))),
+            "rcav": (float(np.mean(t_rcav)), float(np.median(t_rcav))),
+            "reta": (float(np.mean(t_reta)), float(np.median(t_reta))),
+        }
+        d = decomp[nm]
+        print(f"      {nm} exact mean (obj-med):")
+        print(f"        P_SED - P_cav       = {d['tot'][0]:+.3f} ({d['tot'][1]:+.3f})")
+        print(f"          = [P_SED - P(e+B+rad)] {d['pro'][0]:+.3f} ({d['pro'][1]:+.3f}) + [P(e+B+rad) - P_cav] {d['ncv'][0]:+.3f} ({d['ncv'][1]:+.3f})")
+        print(f"          = [protons] {d['pro'][0]:+.3f} ({d['pro'][1]:+.3f}) + [P(e+B+rad)-P_W10] {d['nw10'][0]:+.3f} ({d['nw10'][1]:+.3f}) + [P_W10-P_cav] {d['w10c'][0]:+.3f} ({d['w10c'][1]:+.3f})")
+        print(f"          = [protons] {d['pro'][0]:+.3f} ({d['pro'][1]:+.3f}) + [P(e+B+rad)-P_W20] {d['nw20'][0]:+.3f} ({d['nw20'][1]:+.3f}) + [P_W20-P_cav] {d['w20c'][0]:+.3f} ({d['w20c'][1]:+.3f})")
+        print(f"        Radiative checks: P_rad-P_cav={d['rcav'][0]:+.3f} ({d['rcav'][1]:+.3f}), P_rad/(Mdotc2)={d['reta'][0]:+.3f} ({d['reta'][1]:+.3f}), med(Ld)={np.median(ck_Ld[m]):.2f}")
+        print(f"        Medians (P_SED, P(e+B+rad), P_rad, P_W20, P_W10, P_cav) = "
+              f"({np.median(ck_pj[m]):.2f}, {np.median(ck_pnop[m]):.2f}, {np.median(ck_pr[m]):.2f}, "
+              f"{np.median(ck_pw20[m]):.2f}, {np.median(ck_pw10[m]):.2f}, {np.median(ck_pcav[m]):.2f})")
+
+    p_mw_sedcav = float(stats.mannwhitneyu(ck_pj[m_gl_k] - ck_pcav[m_gl_k], ck_pj[m_gq_k] - ck_pcav[m_gq_k]).pvalue)
+    p_mw_ncv = float(stats.mannwhitneyu(ck_pnop[m_gl_k] - ck_pcav[m_gl_k], ck_pnop[m_gq_k] - ck_pcav[m_gq_k]).pvalue)
+    p_mw_pro = float(stats.mannwhitneyu(ck_pj[m_gl_k] - ck_pnop[m_gl_k], ck_pj[m_gq_k] - ck_pnop[m_gq_k]).pvalue)
+    p_mw_rcav = float(stats.mannwhitneyu(ck_pr[m_gl_k] - ck_pcav[m_gl_k], ck_pr[m_gq_k] - ck_pcav[m_gq_k]).pvalue)
+    print(f"      GL vs GQ contrasts (MW p): P_SED-P_cav diff={decomp['GL']['tot'][1]-decomp['GQ']['tot'][1]:+.2f} (p={p_mw_sedcav:.2f}, NOT larger in GL!); "
+          f"P(e+B+rad)-P_cav diff={decomp['GL']['ncv'][1]-decomp['GQ']['ncv'][1]:+.2f} (p={p_mw_ncv:.2e}); "
+          f"protons diff={decomp['GL']['pro'][1]-decomp['GQ']['pro'][1]:+.2f} (p={p_mw_pro:.2e}); "
+          f"P_rad-P_cav diff={decomp['GL']['rcav'][1]-decomp['GQ']['rcav'][1]:+.2f} (p={p_mw_rcav:.2e})")
+
+    # Assert Request 3 facts explicitly
+    assert m_gl_k.sum() == 206 and m_gq_k.sum() == 69
+    assert 1.85 < decomp["GL"]["tot"][1] < 1.90 and 1.93 < decomp["GQ"]["tot"][1] < 1.99
+    assert decomp["GL"]["tot"][1] < decomp["GQ"]["tot"][1] and p_mw_sedcav > 0.1
+    assert 0.46 < decomp["GQ"]["ncv"][1] < 0.52   # GQ P(e+B+rad) - P_cav = +0.49 dex (NOT <= 0.27!)
+    assert 0.15 < decomp["GQ"]["nw10"][1] < 0.21  # GQ P(e+B+rad) - P_W10 = +0.18 dex
+    assert -0.30 < decomp["GQ"]["nw20"][1] < -0.24  # GQ P(e+B+rad) - P_W20 = -0.27 dex
+    assert 0.35 < decomp["GL"]["ncv"][1] - decomp["GQ"]["ncv"][1] < 0.44 and p_mw_ncv < 1e-8
+    assert 1.05 < decomp["GL"]["reta"][1] - decomp["GQ"]["reta"][1] < 1.18
+
+    # Liodakis+18 HBL Doppler-crisis check
     m_ri_l14 = (pl_sp == 0) & (pl_lam < -2.301)
     eta_rad_re_l18 = float(np.median(prad_d2[m_re_l] - (pl_Ld[m_re_l] + 1.0)))
     mdot_ri_l18_q2 = ((10.0 ** pl_lam[m_ri_l14] / 0.1) ** 0.5) * (0.05 ** 0.5)
     eta_rad_ri_l18 = float(np.median(prad_d2[m_ri_l14] - (pl_M[m_ri_l14] + LOG_LEDD_SUN + np.log10(mdot_ri_l18_q2))))
-    print(f"    Liodakis+18 HBL Doppler Crisis: RE (N={m_re_l.sum()}, med dv={np.median(pl_dv[m_re_l]):.1f}) med log(eta_rad)={eta_rad_re_l18:+.2f} "
-          f"vs RI (N={m_ri_l14.sum()}, med dv={np.median(pl_dv[m_ri_l14]):.2f}, min dv={np.min(pl_dv[m_ri_l14]):.2f}) med log(eta_rad_LB,q=2)={eta_rad_ri_l18:+.2f}")
+    print(f"    4B. Liodakis+18 HBL Doppler Crisis: RE (N={m_re_l.sum()}, med dv={np.median(pl_dv[m_re_l]):.1f}) med log(eta_rad)={eta_rad_re_l18:+.2f} "
+          f"vs RI (N={m_ri_l14.sum()}, med dv={np.median(pl_dv[m_ri_l14]):.2f}, z=0.033 dv={np.sort(pl_dv[m_ri_l14 & (np.abs(pl_z-0.033)<0.002)]).round(2).tolist()}) med log(eta_rad_LB,q=2)={eta_rad_ri_l18:+.2f}")
     assert np.median(pl_dv[m_ri_l14]) < 3.5 and eta_rad_ri_l18 > 0.0
-    assert m_gl_k.sum() == 206 and m_gq_k.sum() == 69
-    assert abs(gl_dlext - gq_dlext) < 0.08
-    assert 1.00 < (gl_prad_eta - gq_prad_eta) < 1.25
-    assert 1.80 < gl_off_cav < 1.95 and 1.88 < gq_off_cav < 2.05
-    assert abs(gq_nop_w10) < 0.30
 
-    # 4B. 5-Way exact overlap (N=40 identical RE blazars) & Pushkarev+ 2012 phi_BH (N=55)
+    # 4C. 5-Way exact overlap (N=40) & Pushkarev+12 phi_BH (N=55)
     pu = D["T_PU"]
     pu_sp = fcol(pu, 0); pu_Ld = fcol(pu, 3); pu_B1 = fcol(pu, 4)
     pu_le = fcol(pu, 5); pu_dv = fcol(pu, 6); pu_lb = fcol(pu, 7)
@@ -1364,27 +1588,33 @@ def main():
     pw20_5 = radio_power_from_Lext(pu_le[m_five], "W20")
     pw10_5 = radio_power_from_Lext(pu_le[m_five], "W10")
     pcav_5 = radio_power_from_Lext(pu_le[m_five], "cav")
-    print(f"    Pushkarev+12 RE (N={m_pu_em.sum()}): med phi_BH(e=0.1)={np.median(phi_e01):.1f}, med phi_BH(e=0.2)={np.median(phi_e02):.1f}, SD(log phi)={np.std(np.log10(phi_e01)):.2f} dex")
-    print(f"    5-Way Identical Blazar Overlap (N={m_five.sum()}): med log(P/Mdotc2) [e=0.1]:")
-    ladder = [
+    assert abs(np.mean(psed5 - pnop5) + np.mean(pnop5 - pcav_5) - np.mean(psed5 - pcav_5)) < 1e-12
+    assert abs(np.mean(psed5 - pnop5) + np.mean(pnop5 - pw10_5) + np.mean(pw10_5 - pcav_5) - np.mean(psed5 - pcav_5)) < 1e-12
+    assert abs(np.mean(psed5 - pnop5) + np.mean(pnop5 - pw20_5) + np.mean(pw20_5 - pcav_5) - np.mean(psed5 - pcav_5)) < 1e-12
+    print(f"    4C. Pushkarev+12 RE (N={m_pu_em.sum()}): med phi_BH(e=0.1)={np.median(phi_e01):.1f}, med phi_BH(e=0.2)={np.median(phi_e02):.1f}, SD(log phi)={np.std(np.log10(phi_e01)):.2f} dex")
+    print(f"        5-Way Overlap (N={m_five.sum()}, med log(Mdot c^2)={np.median(mdot5):.2f}): P_SED-P_cav mean={np.mean(psed5-pcav_5):+.3f} (obj-med={np.median(psed5-pcav_5):+.3f})")
+    print(f"          = [protons] {np.mean(psed5-pnop5):+.3f} ({np.median(psed5-pnop5):+.3f}) + [P(e+B+rad)-P_cav] {np.mean(pnop5-pcav_5):+.3f} ({np.median(pnop5-pcav_5):+.3f})")
+    print(f"          = [protons] {np.mean(psed5-pnop5):+.3f} ({np.median(psed5-pnop5):+.3f}) + [eBrad-W10] {np.mean(pnop5-pw10_5):+.3f} ({np.median(pnop5-pw10_5):+.3f}) + [W10-cav] {np.mean(pw10_5-pcav_5):+.3f} ({np.median(pw10_5-pcav_5):+.3f})")
+    print(f"          = [protons] {np.mean(psed5-pnop5):+.3f} ({np.median(psed5-pnop5):+.3f}) + [eBrad-W20] {np.mean(pnop5-pw20_5):+.3f} ({np.median(pnop5-pw20_5):+.3f}) + [W20-cav] {np.mean(pw20_5-pcav_5):+.3f} ({np.median(pw20_5-pcav_5):+.3f})")
+    print(f"        5-Way P_rad(d_var)-P_cav: obj-med={np.median(prad5_dv-pcav_5):+.2f} (mean={np.mean(prad5_dv-pcav_5):+.2f}, diff-of-meds={np.median(prad5_dv)-np.median(pcav_5):+.2f})")
+    for nm, arr_p in [
         ("P_SED(1p/1e)", psed5), ("P_CS(s=1)", pcs5), ("P(e+B+rad)", pnop5),
         ("P_rad(SED)", prad5_sed), ("P_W(f=20)", pw20_5), ("P_rad(d_var)", prad5_dv),
         ("P_W(f=10)", pw10_5), ("P_cav", pcav_5),
-    ]
-    for nm, arr_p in ladder:
+    ]:
         me = float(np.median(arr_p - mdot5))
-        print(f"      {nm:14s}: logP={np.median(arr_p):.2f}, log(eta)={me:+.2f} (eta={10**me:.3f})")
+        print(f"          {nm:14s}: med logP={np.median(arr_p):.2f}, med log(eta)={me:+.2f} (eta={10**me:.3f})")
     assert m_pu_em.sum() == 55 and m_five.sum() == 40
     assert 30.0 < np.median(phi_e01) < 35.0 and 0.29 < np.std(np.log10(phi_e01)) < 0.36
-    assert np.median(psed5 - pcav_5) > 1.8 and np.median(prad5_dv - pcav_5) > 0.55
+    assert 1.98 < np.median(psed5 - pcav_5) < 2.10 and 0.70 < np.median(prad5_dv - pcav_5) < 0.85
 
     # ------------------------------------------------------------------
-    # MODULE 5: REGIME COMPARISON (RE vs RI) & GRMHD SPIN-FLUX BOUNDS
+    # MODULE 5: REGIME COMPARISON (PROXY-EXPLICIT) & GRMHD SCATTER BOUNDS
     # ------------------------------------------------------------------
-    print("\n[5] Accretion-Regime Comparison (RE vs RI) & GRMHD Spin-Magnetic-Flux Bounds:")
-    # 5A. Matched-(z, M) beaming-free comparison (0.05<=z<=0.60, 8.2<=logM<=9.2)
+    print("\n[5] Accretion-Regime Comparison (Proxy-Explicit) & GRMHD Spin-Magnetic-Flux Bounds:")
+    # 5A. Matched-(z, M) beaming-free comparison
     m_re_zm = m_re_pk & (pk_z >= 0.05) & (pk_z <= 0.60) & (pk_M >= 8.2) & (pk_M <= 9.2)
-    m_ri_zm = (pk_sp == 0) & (pk_lam < -2.301) & (pk_z >= 0.05) & (pk_z <= 0.60) & (pk_M >= 8.2) & (pk_M <= 9.2)
+    m_ri_zm = m_ri_47 & (pk_z >= 0.05) & (pk_z <= 0.60) & (pk_M >= 8.2) & (pk_M <= 9.2)
     mu_re_zm, se_re_zm, _, _, _ = fit_censored_mean(pk_le[m_re_zm], pk_ul[m_re_zm])
     mu_ri_zm, se_ri_zm, _, _, _ = fit_censored_mean(pk_le[m_ri_zm], pk_ul[m_ri_zm])
     d_lext_zm = mu_ri_zm - mu_re_zm
@@ -1394,33 +1624,37 @@ def main():
     mc_ri_zm, sec_ri_zm, _, _, _ = fit_censored_mean(radio_power_from_Lext(pk_le[m_ri_zm], "cav") - ledd_pk[m_ri_zm], pk_ul[m_ri_zm])
     mw_re_zm, sew_re_zm, _, _, _ = fit_censored_mean(radio_power_from_Lext(pk_le[m_re_zm], "W10") - ledd_pk[m_re_zm], pk_ul[m_re_zm])
     mw_ri_zm, sew_ri_zm, _, _, _ = fit_censored_mean(radio_power_from_Lext(pk_le[m_ri_zm], "W10") - ledd_pk[m_ri_zm], pk_ul[m_ri_zm])
-    print(f"    Matched-(z,M) [0.05<=z<=0.60, 8.2<=M<=9.2]: RE (N={m_re_zm.sum()}) vs RI (N={m_ri_zm.sum()}):")
-    print(f"      Delta log Lext = {d_lext_zm:+.2f}+/-{se_d_lext_zm:.2f} dex ({10**(-d_lext_zm):.0f}x drop)")
-    print(f"      Delta log(P_cav/Ledd) = {mc_ri_zm-mc_re_zm:+.2f}+/-{math.hypot(sec_re_zm,sec_ri_zm):.2f} dex | "
+    print(f"    5A. Matched-(z,M) [0.05<=z<=0.60, 8.2<=M<=9.2]: RE (N={m_re_zm.sum()}) vs RI (N={m_ri_zm.sum()}):")
+    print(f"        Delta log Lext = {d_lext_zm:+.2f}+/-{se_d_lext_zm:.2f} dex ({10**(-d_lext_zm):.0f}x drop)")
+    print(f"        Delta log(P_cav/Ledd) = {mc_ri_zm-mc_re_zm:+.2f}+/-{math.hypot(sec_re_zm,sec_ri_zm):.2f} dex | "
           f"Delta log(P_W10/Ledd) = {mw_ri_zm-mw_re_zm:+.2f}+/-{math.hypot(sew_re_zm,sew_ri_zm):.2f} dex")
     assert m_re_zm.sum() == 34 and m_ri_zm.sum() == 25
     assert -2.30 < d_lext_zm < -1.55 and abs(d_lext_zm / se_d_lext_zm) > 5.0
 
     # 5B. 5-bin censored profile across lambda_Edd
-    print("    5-Bin Censored Profile of Beaming-Free L_ext & P_jet/L_Edd Across Regimes:")
-    bins_prof = [(-4.8, -3.2, 0, "RI deep"), (-3.2, -2.3, 0, "RI upper"),
-                 (-2.3, -1.3, 1, "RE low"), (-1.3, -0.8, 1, "RE mid"), (-0.8, 0.2, 1, "RE high")]
-    for lo, hi, spv, lbl in bins_prof:
+    print("    5B. 5-Bin Censored Profile Across lambda_Edd:")
+    for lo, hi, spv, lbl in [
+        (-4.8, -3.2, 0, "RI deep"), (-3.2, -2.3, 0, "RI upper"),
+        (-2.3, -1.3, 1, "RE low"), (-1.3, -0.8, 1, "RE mid"), (-0.8, 0.2, 1, "RE high"),
+    ]:
         mb = (pk_sp == spv) & (pk_lam >= lo) & (pk_lam < hi)
         mle, sele, _, ndb, nub = fit_censored_mean(pk_le[mb], pk_ul[mb])
         mpc, sepc, _, _, _ = fit_censored_mean(radio_power_from_Lext(pk_le[mb], "cav") - ledd_pk[mb], pk_ul[mb])
         mpw, sepw, _, _, _ = fit_censored_mean(radio_power_from_Lext(pk_le[mb], "W10") - ledd_pk[mb], pk_ul[mb])
-        print(f"      {lbl:9s} [{lo:+.1f},{hi:+.1f}) N={mb.sum():3d} ({ndb:3d} det,{nub:2d} UL) med_z={np.median(pk_z[mb]):.2f} med_M={np.median(pk_M[mb]):.2f} med_lam={np.median(pk_lam[mb]):+.2f} | "
+        print(f"        {lbl:9s} [{lo:+.1f},{hi:+.1f}) N={mb.sum():3d} ({ndb:3d} det,{nub:2d} UL) med_z={np.median(pk_z[mb]):.2f} med_M={np.median(pk_M[mb]):.2f} med_lam={np.median(pk_lam[mb]):+.2f} | "
               f"Lext={mle:.2f}+/-{sele:.2f} | P_cav/Ledd={mpc:+.2f}+/-{sepc:.2f} | P_W10/Ledd={mpw:+.2f}+/-{sepw:.2f}")
 
-    # 5C. Censored population eta_jet = P_jet/(Mdot c^2) in RE (N=492) vs RI strict lower bound (N=47)
+    # 5C. Proxy-explicit censored efficiency bounds (matched-proxy AND cross-proxy)
     eps0, lam_c = 0.1, 5e-3
     mdot_c = lam_c / eps0
-    m_ri_47 = (pk_sp == 0) & (pk_lam < -2.301)
     lam_ul_47 = 10.0 ** pk_lam[m_ri_47]
-    print(f"    Censored Population Efficiency eta_jet (RE N={m_re_pk.sum()} vs RI UL lower bound N={m_ri_47.sum()}):")
+    mu_re_le, se_re_le, _, _, _ = fit_censored_mean(pk_le[m_re_pk], pk_ul[m_re_pk])
+    mu_ri_le, se_ri_le, _, _, _ = fit_censored_mean(pk_le[m_ri_47], pk_ul[m_ri_47])
+    dLext_pop = mu_re_le - mu_ri_le
+    print(f"    5C. Proxy-Explicit Censored Efficiency eta_jet (RE N={m_re_pk.sum()} Lext={mu_re_le:.2f}+/-{se_re_le:.2f} vs "
+          f"RI_LB N={m_ri_47.sum()} Lext={mu_ri_le:.2f}+/-{se_ri_le:.2f}; pop Delta Lext={dLext_pop:.2f} dex):")
     eta_summary = {}
-    for pmode in ["cav", "W10", "W20", "GS16_buoy"]:
+    for pmode in ["W10", "W20", "cav", "GS16_buoy"]:
         e_re = radio_power_from_Lext(pk_le[m_re_pk], pmode) - (pk_Ld[m_re_pk] + 1.0)
         mu_re, se_re, sig_re, _, _ = fit_censored_mean(e_re, pk_ul[m_re_pk])
         eta_summary[(pmode, "RE")] = (mu_re, se_re, sig_re)
@@ -1430,10 +1664,27 @@ def main():
             e_ri = radio_power_from_Lext(pk_le[m_ri_47], pmode) - (ledd_pk[m_ri_47] + np.log10(mdot_ul))
             mu_ri, se_ri, sig_ri, _, _ = fit_censored_mean(e_ri, pk_ul[m_ri_47])
             eta_summary[(pmode, q)] = (mu_ri, se_ri, sig_ri)
-            parts.append(f"q={q:.0f}: {mu_ri:+.2f}+/-{se_ri:.2f} (d={mu_ri-mu_re:+.2f})")
-        print(f"      {pmode:9s}: RE={mu_re:+.2f}+/-{se_re:.2f} (eta={10**mu_re:.4f}, sig={sig_re:.2f}) | RI_LB " + " | ".join(parts))
+            diff = mu_ri - mu_re
+            sed = math.hypot(se_ri, se_re)
+            ztag = f", z={diff/sed:+.2f}" if q == 2.0 else ""
+            parts.append(f"q={q:.0f}: {mu_ri:+.2f}+/-{se_ri:.2f} (d={diff:+.2f}+/-{sed:.2f}{ztag})")
+        print(f"        {pmode:9s}: RE={mu_re:+.2f}+/-{se_re:.2f} (eta={10**mu_re:.4f}) | RI_LB " + " | ".join(parts))
 
-    # Nemmen+ 2012 VLA P_cav cross-check
+    # Slope-shift decomposition: linear (6/7 - beta_L)*Delta_Lext vs actual 1D Tobit shift
+    lin_cav = (6.0 / 7.0 - 0.64) * dLext_pop
+    lin_buoy = (6.0 / 7.0 - 0.50) * dLext_pop
+    tob_cav = (eta_summary[("cav", 2.0)][0] - eta_summary[("cav", "RE")][0]) - (eta_summary[("W10", 2.0)][0] - eta_summary[("W10", "RE")][0])
+    tob_buoy = (eta_summary[("GS16_buoy", 2.0)][0] - eta_summary[("GS16_buoy", "RE")][0]) - (eta_summary[("W10", 2.0)][0] - eta_summary[("W10", "RE")][0])
+    print(f"        Slope-shift W10 -> cav      : linear (6/7-0.64)*{dLext_pop:.2f}={lin_cav:+.2f} dex, 1D Tobit shift={tob_cav:+.2f} dex (censoring-weight +{tob_cav-lin_cav:.2f})")
+    print(f"        Slope-shift W10 -> GS16_buoy: linear (6/7-0.50)*{dLext_pop:.2f}={lin_buoy:+.2f} dex, 1D Tobit shift={tob_buoy:+.2f} dex (censoring-weight +{tob_buoy-lin_buoy:.2f})")
+
+    # Cross-proxy q=2 comparisons
+    print("        Cross-proxy q=2 pairings (RI_LB - RE):")
+    for re_m, ri_m in [("W10", "cav"), ("W10", "GS16_buoy"), ("W20", "cav"), ("W20", "GS16_buoy")]:
+        d = eta_summary[(ri_m, 2.0)][0] - eta_summary[(re_m, "RE")][0]
+        sed = math.hypot(eta_summary[(ri_m, 2.0)][1], eta_summary[(re_m, "RE")][1])
+        print(f"          RI({ri_m:9s}) - RE({re_m:4s}): {d:+.2f}+/-{sed:.2f} dex (z={d/sed:+.2f})")
+
     n12a = np.asarray(D["T_P21_N12"], dtype=float)
     n12_lam = n12a[:, 3] - (n12a[:, 2] + LOG_LEDD_SUN)
     m_nre = (n12a[:, 0] == 1) & (n12_lam >= -2.301)
@@ -1441,39 +1692,48 @@ def main():
     eta_nre = float(np.median(n12a[m_nre, 4] - (n12a[m_nre, 3] + 1.0)))
     mdot_nri_q2 = ((10.0 ** n12_lam[m_nri] / eps0) ** 0.5) * (mdot_c ** 0.5)
     eta_nri_q2 = float(np.median(n12a[m_nri, 4] - (n12a[m_nri, 2] + LOG_LEDD_SUN + np.log10(mdot_nri_q2))))
-    print(f"    Nemmen+12 VLA check (RE N={m_nre.sum()}, RI N={m_nri.sum()}): RE={eta_nre:+.2f}, RI_LB(q=2)={eta_nri_q2:+.2f} (d={eta_nri_q2-eta_nre:+.2f})")
-    assert m_ri_47.sum() == 47
-    # Naive q=1 gives huge spurious/uncorrected jump (+0.81 dex in P_cav, +1.12 dex in GS16_buoy)
-    assert eta_summary[("cav", 1.0)][0] - eta_summary[("cav", "RE")][0] > 0.70
-    assert eta_summary[("GS16_buoy", 1.0)][0] - eta_summary[("GS16_buoy", "RE")][0] > 1.00
-    # At q=2 (ADAF), RI strict lower bound ALREADY equals/exceeds RE on P_cav & regime-matched FRII/FRI!
-    assert eta_summary[("cav", 2.0)][0] - eta_summary[("cav", "RE")][0] > 0.15
+    print(f"        Nemmen+12 VLA P_cav check (RE N={m_nre.sum()}, RI N={m_nri.sum()}): RE={eta_nre:+.2f}, RI_LB(q=2)={eta_nri_q2:+.2f} (d={eta_nri_q2-eta_nre:+.2f})")
+
+    # Assert Request 2 proxy-dependence explicitly!
+    d_w10_q2 = eta_summary[("W10", 2.0)][0] - eta_summary[("W10", "RE")][0]
+    d_w20_q2 = eta_summary[("W20", 2.0)][0] - eta_summary[("W20", "RE")][0]
+    d_cav_q2 = eta_summary[("cav", 2.0)][0] - eta_summary[("cav", "RE")][0]
+    d_buoy_q2 = eta_summary[("GS16_buoy", 2.0)][0] - eta_summary[("GS16_buoy", "RE")][0]
+    d_cav_w20 = eta_summary[("cav", 2.0)][0] - eta_summary[("W20", "RE")][0]
+    assert -0.32 < d_w10_q2 < -0.24 and abs(d_w10_q2 - d_w20_q2) < 1e-9  # -0.28 dex BELOW RE under matched P_W!
+    assert -0.50 < d_cav_w20 < -0.42                                     # -0.46 dex BELOW RE under W20(RE)/cav(RI)
+    assert 0.16 < d_cav_q2 < 0.25 and 0.48 < d_buoy_q2 < 0.58            # positive only for shallower FR I proxies
     assert abs(eta_summary[("cav", 2.0)][0] - eta_summary[("W10", "RE")][0]) < 0.05
     assert eta_nri_q2 - eta_nre > 0.10
 
-    # 5C. GRMHD Spin-Magnetic-Flux-Thickness Benchmarks & Scatter Budget
+    # 5D. GRMHD Benchmarks & Scatter Budget (checked across raw Tobit & EIV range)
     eta_thick_09 = eta_bz6(0.90, phi_mad_thick(0.90))
     eta_thick_095 = eta_bz6(0.95, phi_mad_thick(0.95))
     eta_thick_099 = eta_bz6(0.99, phi_mad_thick(0.99))
     eta_thin_0998_13 = eta_mad_thin(0.998, 0.13)
     eta_thin_090_10 = eta_mad_thin(0.90, 0.10)
     grid_5 = np.linspace(0.5, 0.99, 1000)
-    grid_3 = np.linspace(0.3, 0.99, 1000)
     sd_spin_thick_5 = float(np.std([math.log10(eta_bz6(a, phi_mad_thick(a))) for a in grid_5]))
     sd_spin_thin_5 = float(np.std([math.log10(eta_mad_thin(a, 0.13)) for a in grid_5]))
-    sd_spin_thick_3 = float(np.std([math.log10(eta_bz6(a, phi_mad_thick(a))) for a in grid_3]))
-    sig_pw_cgr_d = r_d_eiv["sig_int"] * (6.0 / 7.0)
-    sig_resid_phi = math.sqrt(max(sig_pw_cgr_d ** 2 - 0.35 ** 2 - sd_spin_thin_5 ** 2, 0.0))
-    print(f"    GRMHD Benchmarks: thick-MAD(a=0.90,0.95,0.99)=({eta_thick_09:.2f}, {eta_thick_095:.2f}, {eta_thick_099:.2f}) | "
-          f"thin-MAD(a=0.998,h=0.13)={eta_thin_0998_13:.4f} (~{eta_thick_099/eta_thin_0998_13:.1f}x lower)")
-    print(f"    Scatter Budget: CGRaBS RE D sig_int(P_W)={sig_pw_cgr_d:.2f} dex vs spin-only a* in [0.5,0.99] SD={sd_spin_thick_5:.2f}(thick)/{sd_spin_thin_5:.2f}(thin) -> residual phi/H/R SD~{sig_resid_phi:.2f} dex")
+    sig_pw_raw = r_d_raw["sig_int"] * fac
+    sig_pw_eiv20 = eiv_d_res[(0.200, 0.200, 0.28)]["sig_int"] * fac
+    sig_pw_eiv25 = eiv_d_res[(0.250, 0.250, 0.28)]["sig_int"] * fac
+    sig_resid_raw = math.sqrt(max(sig_pw_raw ** 2 - 0.35 ** 2 - sd_spin_thin_5 ** 2, 0.0))
+    sig_resid_eiv25 = math.sqrt(max(sig_pw_eiv25 ** 2 - 0.35 ** 2 - sd_spin_thin_5 ** 2, 0.0))
+    print(f"    5D. GRMHD Benchmarks: thick-MAD(a=0.90,0.95,0.99)=({eta_thick_09:.2f}, {eta_thick_095:.2f}, {eta_thick_099:.2f}) | "
+          f"thin-MAD(a=0.998,h=0.13)={eta_thin_0998_13:.4f} ({eta_thick_099/eta_thin_0998_13:.1f}x below thick a=0.99), "
+          f"thin-MAD(a=0.90,h=0.10)={eta_thin_090_10:.4f} ({eta_thick_09/eta_thin_090_10:.1f}x below thick a=0.90)")
+    print(f"        Scatter Budget: CGRaBS RE D sig_int(P_W)={sig_pw_raw:.2f} (raw) to {sig_pw_eiv25:.2f} (EIV 0.25) dex "
+          f"vs spin-only a* in [0.5,0.99] SD={sd_spin_thick_5:.2f}(thick)/{sd_spin_thin_5:.2f}(thin) -> "
+          f"residual phi/H/R SD={sig_resid_eiv25:.2f}-{sig_resid_raw:.2f} dex")
     assert 1.28 < eta_thick_09 < 1.33 and 0.095 < eta_thin_0998_13 < 0.100
-    assert sd_spin_thick_5 < 0.25 and sd_spin_thin_5 < 0.32 and sig_pw_cgr_d > 0.70 and sig_resid_phi > 0.50
+    assert sd_spin_thick_5 < 0.25 and sd_spin_thin_5 < 0.32
+    assert 0.72 < sig_pw_eiv25 < sig_pw_raw < 0.80 and 0.55 < sig_resid_eiv25 < sig_resid_raw < 0.65
 
     dt = time.perf_counter() - t0
-    print("=" * 78)
-    print(f"ALL PC-008603 VERIFICATION ASSERTIONS PASSED in {dt:.2f} s")
-    print("=" * 78)
+    print("=" * 80)
+    print(f"ALL PC-008603 REVISED VERIFICATION ASSERTIONS PASSED in {dt:.2f} s")
+    print("=" * 80)
 
 
 if __name__ == "__main__":

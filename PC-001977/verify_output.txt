@@ -44,22 +44,21 @@ SUITE 3: Theorem 1C — 4-Mass Contact Diagram, Bidirectional Saddle & Factoriza
   4-mass 1-loop prefactor spread (d=2,3,4)                     = (1.622e-10, 1.622e-10, 1.622e-10)
   4-mass inversion Jacobian |ratio - 1|                        = 3.850e-10
   4-mass Legendre duality |g''_inv/(-g''_OPE) - 1|             = 4.173e-07
-  Exact finite-R factorization |2 log c_c(AB) - log c_c(AA) - log c_c(BB)| = 4.547e-13
+  Exact finite-R factorization |2 log c_c(AB) - log c_c(AA) - log c_c(BB)| = 4.547e-13 (shadow sym = 4.547e-13)
   [PASS] Suite 3 passed.
 
 ============================================================================
-SUITE 4: Theorem 2 — Coupled-Channel KxK Matrix Unitarity & Elastic AB -> AB
+SUITE 4: Theorem 2 — Coupled-Channel Block PSD, AA->BB Contact Check & Elastic AB->AB
 ============================================================================
   4A. Bare kernel obstruction (mA=1.0, mB=1.3, s=7.2):
       kappa_AB = 1.303849, bare off-diag = 1.303849, min eig(Mt_bare) = -0.303849 (< 0)
       Random finite-R K=3 block PSD: min eig(B_2K) = +1.355e+01, min eig(Schur) = +1.822e+01
-      Takagi 2-channel R= 100.0: ||S_match - S_phys||=1.42e-13, ||Mt - I||=8.64e-16, min eig=-5.27e-16
-      Takagi 2-channel R= 400.0: ||S_match - S_phys||=8.41e-14, ||Mt - I||=4.08e-16, min eig=-4.04e-16
-      Takagi 2-channel R=1600.0: ||S_match - S_phys||=1.48e-12, ||Mt - I||=0.00e+00, min eig=-6.69e-16
-  4B. Exact d=2 AA->BB contact diagram trimmed at Delta_cut = 2 Delta_B (mA=1.0, mB=1.53, s=9.8636):
-      R= 40.0: reflected_trim = +1.3082e-01, physical_trim = -0.105839-0.931871j
-      R= 80.0: reflected_trim = -8.1923e-03, physical_trim = -0.002532-0.996602j
-      R=160.0: reflected_trim = -5.5694e-05, physical_trim = +0.000045-1.002166j
+      Diagonal cutoff-raising lemma (mu > 2 m_K): max [f_I(mu)-f_I(2 m_K)] = -1.5432e-04 (< 0), |f'_num - f'_ana| <= 1.14e-09
+  4B. AA->BB reflected contact-ratio growth (obstruction to naive H3 proof) & exact d=2 trimmed contact check:
+      mA=1.0, mB=1.53 (4 mB^2=9.3636): s_crit(Delta E_c=0) = 10.1934, involution err = 1.11e-16
+      s= 9.5600 (Delta E_c=+0.8688): |ref_trim|(R=40,80,160) = [3.78e-01, 7.63e-02, 5.53e-03], phys(160) = +0.00448-0.99838j
+      s= 9.8636 (Delta E_c=+0.3227): |ref_trim|(R=40,80,160) = [1.31e-01, 8.19e-03, 5.57e-05], phys(160) = +0.00005-1.00217j
+      s=11.3600 (Delta E_c=-0.6480): |ref_trim|(R=40,80,160) = [9.05e-04, 2.91e-07, 1.62e-13], phys(160) = +0.00000-1.00367j
   4C. Normalization N_d, elastic AB->AB disconnected integral, and reflected Euclidean suppression:
       Gegenbauer orthogonality verified for d=2,3,4,5, ell=0..3 with N_d = (16 pi)^{(1-d)/2}/Gamma((d-1)/2).
       d=2: I_t(AB->AB) = 1.76776695, 1/Phi_AB^dist = 1.76776695 (rel err = 1.256e-16)
@@ -74,16 +73,24 @@ SUITE 4: Theorem 2 — Coupled-Channel KxK Matrix Unitarity & Elastic AB -> AB
 ============================================================================
 SUITE 5: Theorem 3 — Flat-Space Limit of Carmi-Moreno-Sukholuski CDR (2503.08774)
 ============================================================================
-  5A. Exact 1D Legendre integral vs Appell F_3 double series: diff = 5.945e-11
-  5B. Elastic AB->AB (1.0, 1.5, 1.5, 1.0) (alpha=0.00, beta=0.50, s_z=3.2, t_z=1.5):
-      t_w=10.0: x_*=0.55424<1, E_KB(s_z)=-2.11e-15, E'=+5.06e-09, E''=-1.1382<0, K_B_saddle/target=1.00000001, E_KC=-0.3832<0
-      t_w=20.0: x_*=0.81099<1, E_KB(s_z)=-8.33e-16, E'=+1.74e-08, E''=-1.8304<0, K_B_saddle/target=0.99999980, E_KC=-0.1844<0
-      t_w=50.0: x_*=0.84899<1, E_KB(s_z)=-8.49e-15, E'=+2.60e-08, E''=-2.1943<0, K_B_saddle/target=1.00000031, E_KC=-0.1514<0
-  5B. All 4 unequal (1.0, 1.5, 1.2, 1.9) (alpha=0.60, beta=0.10, s_z=3.2, t_z=2.0):
-      t_w=10.0: x_*=0.70147<1, E_KB(s_z)=-2.00e-15, E'=+1.02e-08, E''=-1.2407<0, K_B_saddle/target=1.00000013, E_KC=-0.1765<0
-      t_w=15.0: x_*=0.78382<1, E_KB(s_z)=-1.55e-15, E'=+8.58e-09, E''=-1.1514<0, K_B_saddle/target=1.00000018, E_KC=-0.1902<0
-      t_w=30.0: x_*=0.78889<1, E_KB(s_z)=+3.00e-15, E'=+6.56e-09, E''=-1.0188<0, K_B_saddle/target=0.99999996, E_KC=-0.2137<0
-      t_w=80.0: x_*=0.77954<1, E_KB(s_z)=-7.77e-16, E'=+5.47e-09, E''=-0.9378<0, K_B_saddle/target=1.00000044, E_KC=-0.2314<0
+  5A. Exact 1D Legendre integral vs Appell F_3 double series: diff = 4.441e-16; outside-disk PDE rel res = 1.750e-07
+      Elastic a=b (alpha=0, t=0) endpoint Laplace |F3_ex/F3_as - 1| at R=40,80,160,320: ['7.296e-04', '4.892e-04', '2.771e-04', '1.469e-04'] (ratios: 1.49, 1.77, 1.89)
+      Elastic a=-b (beta=0, t=1) endpoint Laplace |F3_ex/F3_as - 1| at R=40,80,160,320: ['2.002e-03', '9.489e-04', '4.612e-04', '2.272e-04'] (ratios: 2.11, 2.06, 2.03)
+  5B. Analytic proof & 1-loop Cauchy kernel check across all 7 non-trivial mass regimes:
+      Elastic a=b>0 (AB->AB)   t_w=10.0: x_*=0.5542<1, E0=-5.6e-16, E''_err=3.8e-08, E_KC=-0.3832<0, KB/target=1.0000000001
+      Elastic a=b>0 (AB->AB)   t_w=20.0: x_*=0.8110<1, E0=-3.3e-16, E''_err=2.9e-09, E_KC=-0.1844<0, KB/target=0.9999999996
+      Elastic a=b>0 (AB->AB)   t_w=50.0: x_*=0.8490<1, E0=+1.6e-15, E''_err=2.2e-08, E_KC=-0.1514<0, KB/target=1.0000000001
+      Elastic a=b<0 (BA->BA)   t_w=30.0: x_*=0.3645<1, E0=+1.3e-15, E''_err=7.6e-07, E_KC=-1.1015<0, KB/target=0.9999999998
+      Elastic a=-b>0 (AB->BA)  t_w=15.0: x_*=0.4581<1, E0=+2.2e-16, E''_err=5.1e-09, E_KC=-0.6794<0, KB/target=1.0000000000
+      Elastic a=-b<0 (BA->AB)  t_w=15.0: x_*=0.4581<1, E0=-2.2e-16, E''_err=5.7e-08, E_KC=-0.6794<0, KB/target=1.0000000000
+      Special b=0, a!=0        t_w=25.0: x_*=0.2462<1, E0=-2.2e-16, E''_err=1.5e-07, E_KC=-1.0499<0, KB/target=0.9999999999
+      Special a=0, b!=0        t_w=25.0: x_*=0.2462<1, E0=-8.9e-16, E''_err=3.9e-07, E_KC=-1.0499<0, KB/target=1.0000000000
+      General 4-mass           t_w=10.0: x_*=0.7015<1, E0=+1.1e-16, E''_err=4.0e-09, E_KC=-0.1765<0, KB/target=1.0000000001
+      General 4-mass           t_w=15.0: x_*=0.7838<1, E0=+4.4e-16, E''_err=2.0e-08, E_KC=-0.1902<0, KB/target=1.0000000001
+      General 4-mass           t_w=30.0: x_*=0.7889<1, E0=-2.2e-16, E''_err=3.9e-08, E_KC=-0.2137<0, KB/target=1.0000000008
+      General 4-mass           t_w=80.0: x_*=0.7795<1, E0=+2.4e-15, E''_err=1.6e-07, E_KC=-0.2314<0, KB/target=1.0000000020
+      200 random 4-unequal-mass tests: max |E_KB(s_z)| = 3.55e-15, max E_KC = -3.6075e-03 (< 0), min(1/B - 1/A) = +3.5742e-03 (> 0)
+      Extreme-hierarchy & Lw<=(a+b)/2 stress tests (5 cases, 5 with Lw<=(a+b)/2): max |E0| = 1.42e-14, max E_KC = -2.7497e+00 (< 0), min(q'_abs - Vw p') = +6.2747e+00 (> 0)
   5C. Pairwise equal AA->BB (a=b=0, mA=1.0, mB=1.5): |rw - rz*rzb*rwb| at s_w=s_z = 8.674e-18, |Ec_w - Ec_z| = 0.000e+00
   [PASS] Suite 5 passed.
 
@@ -107,5 +114,5 @@ SUITE 7: Theorem 5 — Elastic AB->AB Dispersion Positivity & KSW Gap Boundary
   [PASS] Suite 7 passed.
 
 ============================================================================
-ALL 7 VERIFICATION SUITES PASSED CLEANLY in 1.35s.
+ALL 7 VERIFICATION SUITES PASSED CLEANLY in 1.54s.
 ============================================================================

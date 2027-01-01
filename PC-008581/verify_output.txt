@@ -1,6 +1,6 @@
-================================================================================
-PC-008581 VERIFICATION SUITE: SURVIVAL OF REPEATED BH MERGERS IN NSCs
-================================================================================
+====================================================================================
+PC-008581 REVISED VERIFICATION SUITE (ISSUE #15175): REPEATED BH MERGERS IN NSCs
+====================================================================================
 
 [1] STRUCTURAL POTENTIAL HOMOGENIZATION (kappa_Phi = v_esc / sqrt(G M / r_h))
   plummer_virial    : kappa_Phi = 1.2649  (v_esc at 1e5 Msun, 1 pc = 26.23 km/s)
@@ -8,12 +8,12 @@ PC-008581 VERIFICATION SUITE: SURVIVAL OF REPEATED BH MERGERS IN NSCs
   king_W7           : kappa_Phi = 1.6918  (v_esc at 1e5 Msun, 1 pc = 35.08 km/s)
   breen_heggie_dp   : kappa_Phi = 1.6900  (v_esc at 1e5 Msun, 1 pc = 35.05 km/s)
   stone_ostriker    : kappa_Phi = 1.8049  (v_esc at 1e5 Msun, 1 pc = 37.43 km/s)
-  fragione_eq4      : kappa_Phi = 2.4110  (v_esc at 1e5 Msun, 1 pc = 50.00 km/s)
+  fragione_eq3b     : kappa_Phi = 2.4110  (v_esc at 1e5 Msun, 1 pc = 50.00 km/s)
   atallah_dp_005    : kappa_Phi = 2.7980  (v_esc at 1e5 Msun, 1 pc = 58.03 km/s)
   Physical central potentials spread: 1.117x  |  Full literature spread: 2.212x (compactness ratio 4.89x)
 
 [2] RADIAL-ORBIT CHANDRASEKHAR DYNAMICAL FRICTION LAW F_DF(u)
-  Closed-form asymptotic constant C_DF_inf = 9.2362
+  Analytical constants: c_rel = 0.20567, dE_peri = 1.1694, C_DF_inf = 9.2362, <X^(-1/5)> = 0.5211
   u=0.30: F_radial=  1.364, F_antonini_circ=   0.079, ratio(circ/rad)=  0.06x
   u=0.50: F_radial=  2.201, F_antonini_circ=   0.297, ratio(circ/rad)=  0.13x
   u=0.70: F_radial=  3.619, F_antonini_circ=   1.086, ratio(circ/rad)=  0.30x
@@ -26,120 +26,212 @@ PC-008581 VERIFICATION SUITE: SURVIVAL OF REPEATED BH MERGERS IN NSCs
 [3] REMNANT & RECOIL BENCHMARKS (Zevin & Holz 2022 + HLZ Index-Inversion Diagnostic)
   Zevin & Holz (2022) nG+1G IMF benchmark (published: 2%, 13%, 59%):
     Our HLZ: v=300->2.3%, v=500->13.3%, v=1000->61.3%
-  HLZ index-inversion check at (chi1=0.6, chi2=0.9) vs 2511.11536 Fig. 7:
-    q_inv= 5: std_HLZ max=1099.0 | inv_HLZ max=2095.1 (Fig.7 ~2100) | gwModel_proxy max= 948.1 km/s
-    q_inv=10: std_HLZ max= 433.4 | inv_HLZ max= 960.0 (Fig.7 ~960) | gwModel_proxy max= 330.7 km/s
-    q_inv=15: std_HLZ max= 228.2 | inv_HLZ max= 530.9 (Fig.7 ~532) | gwModel_proxy max= 159.7 km/s
+  HLZ index-inversion check at (chi1=0.6, chi2=0.9) vs 2511.11536v2 Fig. 6:
+    q_inv= 5: std_HLZ max=1099.0 | inv_HLZ max=2095.1 (Fig.6 ~2100) | gwModel_proxy max= 948.1 km/s
+    q_inv=10: std_HLZ max= 433.4 | inv_HLZ max= 960.0 (Fig.6 ~960) | gwModel_proxy max= 330.7 km/s
+    q_inv=15: std_HLZ max= 228.2 | inv_HLZ max= 530.9 (Fig.6 ~532) | gwModel_proxy max= 159.7 km/s
   Single-seed p(300 km/s) spin ratio p(0)/p(0.8):
     Consistent HLZ_noCross: 0.0474 / 0.0062 = 7.7x
-    Index-inverted literal: 0.4627 / 0.0004 = 1285x  (artificial inflation > 167x!)
+    Index-inverted literal: 0.4627 / 0.0004 = 1052x  (artificial inflation > 137x!)
 
-[4] CLOSED-FORM WEIBULL SINGLE-SEED LAW p_seed(v) = exp(-(v_s/v)^gamma)
-  zero    : v_s= 587.5 km/s, gamma=2.297 (MAE=0.0228) -> v_eff,50(N_eff=600) = 255.7 km/s
-  low_0.1 : v_s= 594.5 km/s, gamma=2.321 (MAE=0.0243) -> v_eff,50(N_eff=600) = 260.9 km/s
-  med_0.5 : v_s= 632.9 km/s, gamma=2.350 (MAE=0.0204) -> v_eff,50(N_eff=600) = 280.6 km/s
-  unif_1.0: v_s= 756.1 km/s, gamma=1.982 (MAE=0.0138) -> v_eff,50(N_eff=600) = 288.2 km/s
-  high_0.8: v_s= 948.0 km/s, gamma=1.720 (MAE=0.0090) -> v_eff,50(N_eff=600) = 311.9 km/s
-  Analytic multi-trial spin shift at N_eff=600: 1.20x (vs v_s ratio 1.59x)
+[4] WEIBULL SINGLE-SEED SURVIVAL LAW: LINEAR-SPACE vs LOG-TAIL MULTI-TRIAL FIT
+  zero    : Lin(587.5,2.30,MAE=0.023) LogTail( 626.3,1.60) | p(220): MC=0.0057 Lin=0.00007 ( 80.0x low) Log=0.0048 | p(300): MC=0.0381 Log=0.0389 | k_fail(220)=2.49
+  low_0.1 : Lin(594.5,2.32,MAE=0.024) LogTail( 641.7,1.56) | p(220): MC=0.0049 Lin=0.00004 (113.3x low) Log=0.0050 | p(300): MC=0.0362 Log=0.0382 | k_fail(220)=2.45
+  med_0.5 : Lin(632.9,2.35,MAE=0.020) LogTail( 686.5,1.60) | p(220): MC=0.0025 Lin=0.00001 (404.1x low) Log=0.0020 | p(300): MC=0.0228 Log=0.0231 | k_fail(220)=1.68
+  unif_1.0: Lin(756.0,1.98,MAE=0.014) LogTail( 816.7,1.50) | p(220): MC=0.0012 Lin=0.00001 (126.7x low) Log=0.0008 | p(300): MC=0.0116 Log=0.0114 | k_fail(220)=1.36
+  high_0.8: Lin(948.0,1.72,MAE=0.009) LogTail(1005.7,1.42) | p(220): MC=0.0003 Lin=0.00000 ( 63.1x low) Log=0.0002 | p(300): MC=0.0043 Log=0.0038 | k_fail(220)=1.13
+  Linear-space Weibull underestimation at 220 km/s across spin modes: 63x - 404x
+  Log-tail multi-trial scaling (N_eff=600 low_0.1 -> N_eff=1303 high_0.8 via k_fail): 187.9 -> 242.3 km/s (1.29x, vs v_s ratio 1.57x)
 
-[5] VALIDATION: ANALYTIC UNIFICATION THEORY vs FULL EVOLVING-CLUSTER MC (37 DIVERSE CLUSTERS)
-  Dry zero     (MC/An): 200:0.00/0.00  250:0.02/0.03  300:0.19/0.19  350:0.67/0.69  400:0.97/0.97  450:1.00/1.00
-  Dry low_0.1  (MC/An): 200:0.00/0.00  250:0.02/0.04  300:0.19/0.28  350:0.65/0.71  400:0.97/0.97  450:1.00/1.00
-  Dry unif_1.0 (MC/An): 200:0.00/0.00  250:0.00/0.02  300:0.03/0.10  350:0.28/0.41  400:0.75/0.81  450:0.96/0.99
-  Dry high_0.8 (MC/An): 200:0.00/0.00  250:0.01/0.00  300:0.02/0.00  350:0.09/0.12  400:0.38/0.48  450:0.81/0.86
-  Gas tau_ge=  3.0 fEdd=0 (T_gas=0.01): MC=0.013  An=0.019
-  Gas tau_ge=  3.0 fEdd=1 (T_gas=0.01): MC=0.013  An=0.019
-  Gas tau_ge= 10.0 fEdd=0 (T_gas=0.02): MC=0.010  An=0.019
-  Gas tau_ge= 10.0 fEdd=1 (T_gas=0.02): MC=0.010  An=0.019
-  Gas tau_ge=100.0 fEdd=0 (T_gas=0.24): MC=0.027  An=0.025
-  Gas tau_ge=100.0 fEdd=1 (T_gas=0.24): MC=0.010  An=0.026
-  Gas tau_ge=500.0 fEdd=0 (T_gas=1.90): MC=0.510  An=0.783
-  Gas tau_ge=500.0 fEdd=1 (T_gas=1.90): MC=1.000  An=0.917
-  Stall M=3e7 r_h=0.5 pc: MC=1.000  An=1.000 (G_heat=22.48, t_cc=105 Myr)
-  Stall M=3e7 r_h=1.0 pc: MC=1.000  An=1.000 (G_heat=10.64, t_cc=321 Myr)
-  Stall M=3e7 r_h=2.0 pc: MC=0.997  An=0.999 (G_heat=4.24, t_cc=983 Myr)
-  Stall M=3e7 r_h=3.0 pc: MC=0.240  An=0.248 (G_heat=2.25, t_cc=1890 Myr)
-  Stall M=3e7 r_h=5.0 pc: MC=0.000  An=0.000 (G_heat=0.84, t_cc=4307 Myr)
-  --> OVERALL MAE (37 diverse clusters, 11,100 full evolving MC realizations): 0.0309
+[5] VALIDATION vs FULL EVENT-DRIVEN EVOLVING-CLUSTER MC
+  5a. Original 37 clusters (11,100 MC realizations): Derived Semi-Analytic vs Old Heuristic vs Closed-Form Weibull
+    Old heuristic (5 un-derived factors)  : All37 MAE=0.0300 | Trans(union,N=13) MAE=0.0723 | Trans(MC,N=11) MAE=0.0709 | Max=0.2714
+    Derived semi-analytic (no heur.)      : All37 MAE=0.0185 | Trans(union,N=14) MAE=0.0391 | Trans(MC,N=11) MAE=0.0422 | Max=0.0899
+    Closed-form log-tail Weibull approx   : All37 MAE=0.0397 | Trans(union,N=13) MAE=0.1046 | Trans(MC,N=11) MAE=0.1178 | Max=0.4223
+    Gas bifurcation: tau_ge=3/10/100 fEdd=0 MC=0.013/0.010/0.027 (Der=0.012/0.013/0.014) | tau_ge=500 fEdd=0 MC=0.510 Old=0.781 Der=0.446 | tau_ge=500 fEdd=1 MC=1.000 Old=0.917 Der=1.000
 
-  Single-seed vs Full-reservoir MC contrast at M=1e7 Msun, r_h=0.8 pc:
+  5b. Ablation of the 5 un-derived constants (2.5, 1.5, 0.15, 1.8, 0.35):
+    Old baseline (2.5, 1.5, 0.15, 1.8, 0.35)  : MAE_37=0.0300 | MAE_trans(N=13)=0.0723 | Max=0.2714
+    Drop gauntlet bin shift (2.5 -> 0.0)      : MAE_37=0.0303 | MAE_trans(N=13)=0.0728 | Max=0.2763
+    Drop gauntlet DF shift (1.5 -> 0.0)       : MAE_37=0.0364 | MAE_trans(N=12)=0.0931 | Max=0.3591
+    Drop both gauntlet shifts (2.5,1.5 -> 0)  : MAE_37=0.0370 | MAE_trans(N=12)=0.0945 | Max=0.3635
+    Drop k_fail mass-growth (0.15 -> 0.0)     : MAE_37=0.0393 | MAE_trans(N=12)=0.1002 | Max=0.3424
+    Double k_fail mass-growth (0.15 -> 0.30)  : MAE_37=0.0278 | MAE_trans(N=14)=0.0629 | Max=0.2070
+    Perturb BH loss (1.8 -> 1.0)              : MAE_37=0.0300 | MAE_trans(N=13)=0.0723 | Max=0.2714
+    Perturb BH loss (1.8 -> 2.0)              : MAE_37=0.0300 | MAE_trans(N=13)=0.0723 | Max=0.2714
+    Perturb reserve n3 (0.35 -> 0.0)          : MAE_37=0.0300 | MAE_trans(N=13)=0.0723 | Max=0.2714
+    Perturb reserve n3 (0.35 -> 1.0)          : MAE_37=0.0300 | MAE_trans(N=13)=0.0723 | Max=0.2714
+    Low-mass reservoir-limited clusters (testing relaxation-resolved grid, BH conservation & GL reserve):
+      M=3.0e+05 r_h=0.025: MC=0.000 | Derived=0.000 (e=0.000) | Old=0.000 (e=0.000)
+      M=4.0e+05 r_h=0.045: MC=0.000 | Derived=0.000 (e=0.000) | Old=0.000 (e=0.000)
+      M=5.0e+05 r_h=0.060: MC=0.005 | Derived=0.111 (e=0.106) | Old=0.000 (e=0.005)
+      M=7.0e+05 r_h=0.085: MC=0.343 | Derived=0.406 (e=0.063) | Old=0.694 (e=0.352)
+      M=1.0e+06 r_h=0.140: MC=0.270 | Derived=0.275 (e=0.005) | Old=0.444 (e=0.174)
+      Low-mass MAE: Old=0.1061 -> Derived=0.0348
+
+  5c. Out-of-Sample Transitional Benchmark (28 fresh disjoint clusters, 300 MC realizations each = 8,400 runs):
+    OOS01_M1.5e6_low    : MC=0.527 | Old=0.647 (e=0.121) | Der=0.503 (e=0.024) | Wbl=0.727 (e=0.200)
+    OOS02_M3e6_unif     : MC=0.370 | Old=0.509 (e=0.139) | Der=0.388 (e=0.018) | Wbl=0.558 (e=0.188)
+    OOS03_M5e6_med05    : MC=0.467 | Old=0.540 (e=0.073) | Der=0.417 (e=0.050) | Wbl=0.524 (e=0.057)
+    OOS04_M1e7_hi08     : MC=0.397 | Old=0.475 (e=0.078) | Der=0.352 (e=0.045) | Wbl=0.382 (e=0.014)
+    OOS05_M2e7_low_rh2  : MC=0.410 | Old=0.507 (e=0.097) | Der=0.412 (e=0.002) | Wbl=0.348 (e=0.062)
+    OOS06_M5e7_hi08     : MC=0.347 | Old=0.362 (e=0.016) | Der=0.345 (e=0.002) | Wbl=0.073 (e=0.274)
+    OOS07_M1e8_df_10G   : MC=0.970 | Old=0.932 (e=0.038) | Der=0.896 (e=0.074) | Wbl=0.844 (e=0.126)
+    OOS08_M2e8_df_10G   : MC=1.000 | Old=0.994 (e=0.006) | Der=0.999 (e=0.001) | Wbl=1.000 (e=0.000)
+    OOS09_3Gyr_M1e7     : MC=0.503 | Old=0.542 (e=0.039) | Der=0.477 (e=0.026) | Wbl=0.451 (e=0.053)
+    OOS10_3Gyr_M5e7     : MC=0.797 | Old=0.654 (e=0.143) | Der=0.623 (e=0.174) | Wbl=0.563 (e=0.234)
+    OOS11_5Gyr_M2e7_u   : MC=0.630 | Old=0.754 (e=0.124) | Der=0.647 (e=0.017) | Wbl=0.628 (e=0.002)
+    OOS12_Z2e-4_M1e7    : MC=0.373 | Old=0.495 (e=0.122) | Der=0.413 (e=0.040) | Wbl=0.452 (e=0.079)
+    OOS13_Z2e-2_M1e7    : MC=0.420 | Old=0.544 (e=0.124) | Der=0.411 (e=0.009) | Wbl=0.529 (e=0.109)
+    OOS14_Z2e-2_M3e7_h  : MC=0.280 | Old=0.268 (e=0.012) | Der=0.179 (e=0.101) | Wbl=0.087 (e=0.193)
+    OOS15_gas25_t150    : MC=0.573 | Old=0.696 (e=0.123) | Der=0.567 (e=0.007) | Wbl=0.713 (e=0.140)
+    OOS16_gas40_t300    : MC=0.423 | Old=0.668 (e=0.244) | Der=0.405 (e=0.018) | Wbl=0.839 (e=0.415)
+    OOS17_gas40_t200_E  : MC=0.367 | Old=0.068 (e=0.299) | Der=0.486 (e=0.119) | Wbl=0.083 (e=0.284)
+    OOS18_gas60_t400    : MC=0.023 | Old=0.188 (e=0.165) | Der=0.038 (e=0.014) | Wbl=0.320 (e=0.296)
+    OOS19_gas30_t80_h8  : MC=0.823 | Old=0.846 (e=0.023) | Der=0.729 (e=0.094) | Wbl=0.792 (e=0.031)
+    OOS20_gas50_t700_E  : MC=0.000 | Old=0.000 (e=0.000) | Der=0.001 (e=0.001) | Wbl=0.000 (e=0.000)
+    OOS21_plum_cent     : MC=0.413 | Old=0.503 (e=0.090) | Der=0.398 (e=0.015) | Wbl=0.428 (e=0.014)
+    OOS22_SO_unif       : MC=0.303 | Old=0.412 (e=0.108) | Der=0.325 (e=0.022) | Wbl=0.302 (e=0.001)
+    OOS23_virial        : MC=0.357 | Old=0.493 (e=0.136) | Der=0.383 (e=0.026) | Wbl=0.361 (e=0.004)
+    OOS24_pair_rnd      : MC=0.357 | Old=0.405 (e=0.049) | Der=0.359 (e=0.002) | Wbl=0.206 (e=0.150)
+    OOS25_pair_m2_67    : MC=0.413 | Old=0.464 (e=0.051) | Der=0.402 (e=0.012) | Wbl=0.447 (e=0.034)
+    OOS26_gwModel       : MC=0.137 | Old=0.207 (e=0.070) | Der=0.142 (e=0.005) | Wbl=0.147 (e=0.010)
+    OOS27_henon_only    : MC=0.423 | Old=0.518 (e=0.094) | Der=0.479 (e=0.056) | Wbl=0.328 (e=0.096)
+    OOS28_nu035         : MC=0.213 | Old=0.290 (e=0.076) | Der=0.229 (e=0.016) | Wbl=0.162 (e=0.051)
+    All 28 OOS                             (N=28):
+      Old heuristic   : MAE=0.0950, RMSE=0.1163, Bias=+0.0595, Max=0.2986
+      Derived (no heur.): MAE=0.0353, RMSE=0.0543, Bias=-0.0111, Max=0.1739
+      Weibull closed  : MAE=0.1113, RMSE=0.1562, Bias=-0.0009, Max=0.4155
+    Transitional OOS (0.05<=MC<=0.95)      (N=24):
+      Old heuristic   : MAE=0.1021, RMSE=0.1208, Bias=+0.0643, Max=0.2986
+      Derived (no heur.): MAE=0.0375, RMSE=0.0566, Bias=-0.0105, Max=0.1739
+      Weibull closed  : MAE=0.1123, RMSE=0.1554, Bias=-0.0081, Max=0.4155
+    Union Trans OOS (0.05<=MC|Der<=0.95)   (N=25):
+      Old heuristic   : MAE=0.0995, RMSE=0.1186, Bias=+0.0602, Max=0.2986
+      Derived (no heur.): MAE=0.0389, RMSE=0.0574, Bias=-0.0131, Max=0.1739
+      Weibull closed  : MAE=0.1128, RMSE=0.1544, Bias=-0.0128, Max=0.4155
+
+  5d. Single-seed vs Full-reservoir MC contrast at M=1e7 Msun, r_h=0.8 pc:
     zero    : Single-seed P=0.034 | Full-reservoir P=0.997 (mean_att=94)
     low_0.1 : Single-seed P=0.028 | Full-reservoir P=1.000 (mean_att=92)
     high_0.8: Single-seed P=0.000 | Full-reservoir P=0.580 (mean_att=1148)
+  [Section 5 elapsed: 59.9s]
 
-[6] RUNAWAY WEDGE, MODELING SENSITIVITY HIERARCHY & 108-MODEL ENSEMBLE
+[6] RUNAWAY WEDGE, SENSITIVITY HIERARCHY & NESTED 108->1,728-MODEL ENSEMBLE
   6a. Runaway wedge in (v0, rho_h0) [km/s]:
-    rho_h0=1.0e+05: low_0.1 [  nan,    nan] (P_pk=0.10) | high_0.8 [  nan,    nan] (ratio=nanx)
-    rho_h0=3.0e+05: low_0.1 [195.1,  401.6] (P_pk=1.00) | high_0.8 [245.3,  375.8] (ratio=1.26x)
-    rho_h0=1.0e+06: low_0.1 [186.2,  657.7] (P_pk=1.00) | high_0.8 [224.1,  638.7] (ratio=1.20x)
-    rho_h0=3.0e+06: low_0.1 [184.0, 1001.4] (P_pk=1.00) | high_0.8 [219.1,  978.4] (ratio=1.19x)
-    rho_h0=1.0e+07: low_0.1 [182.3,    inf] (P_pk=1.00) | high_0.8 [215.7,    inf] (ratio=1.18x)
-    rho_h0=1.0e+08: low_0.1 [179.1,    inf] (P_pk=1.00) | high_0.8 [200.4,    inf] (ratio=1.12x)
+    rho_h0=1.0e+05: low_0.1 [  nan,    nan] (P_pk=0.09) | high_0.8 [  nan,    nan] (ratio=nanx)
+    rho_h0=3.0e+05: low_0.1 [202.2,  401.8] (P_pk=1.00) | high_0.8 [252.9,  375.0] (ratio=1.25x)
+    rho_h0=1.0e+06: low_0.1 [191.9,  663.9] (P_pk=1.00) | high_0.8 [233.5,  648.0] (ratio=1.22x)
+    rho_h0=3.0e+06: low_0.1 [189.9, 1008.6] (P_pk=1.00) | high_0.8 [227.8,  989.1] (ratio=1.20x)
+    rho_h0=1.0e+07: low_0.1 [188.8,    inf] (P_pk=1.00) | high_0.8 [223.6,    inf] (ratio=1.18x)
+    rho_h0=1.0e+08: low_0.1 [191.3,    inf] (P_pk=1.00) | high_0.8 [220.7,    inf] (ratio=1.15x)
   6b. Mass scaling at 10 Gyr (M_cl0 = 3e5 .. 3e8 Msun):
-    M_cl0=3.0e+05: v0_50(low)=   nan km/s (r_h0= nan pc) | v0_50(hi0.8)=   nan km/s (ratio=nanx)
-    M_cl0=1.0e+06: v0_50(low)= 178.3 km/s (r_h0=0.14 pc) | v0_50(hi0.8)= 200.4 km/s (ratio=1.12x)
-    M_cl0=3.0e+06: v0_50(low)= 182.9 km/s (r_h0=0.39 pc) | v0_50(hi0.8)= 214.7 km/s (ratio=1.17x)
-    M_cl0=1.0e+07: v0_50(low)= 188.3 km/s (r_h0=1.21 pc) | v0_50(hi0.8)= 221.2 km/s (ratio=1.18x)
-    M_cl0=3.0e+07: v0_50(low)= 214.9 km/s (r_h0=2.79 pc) | v0_50(hi0.8)= 241.5 km/s (ratio=1.12x)
-    M_cl0=1.0e+08: v0_50(low)= 339.1 km/s (r_h0=3.74 pc) | v0_50(hi0.8)= 346.6 km/s (ratio=1.02x)
-    M_cl0=3.0e+08: v0_50(low)= 603.2 km/s (r_h0=3.55 pc) | v0_50(hi0.8)= 616.6 km/s (ratio=1.02x)
+    M_cl0=3.0e+05: v0_50(low)= 352.2 km/s (r_h0=0.01 pc) | v0_50(hi0.8)= 372.1 km/s (ratio=1.06x)
+    M_cl0=5.0e+05: v0_50(low)= 206.7 km/s (r_h0=0.05 pc) | v0_50(hi0.8)= 235.1 km/s (ratio=1.14x)
+    M_cl0=1.0e+06: v0_50(low)= 190.2 km/s (r_h0=0.12 pc) | v0_50(hi0.8)= 221.5 km/s (ratio=1.16x)
+    M_cl0=3.0e+06: v0_50(low)= 189.1 km/s (r_h0=0.36 pc) | v0_50(hi0.8)= 222.4 km/s (ratio=1.18x)
+    M_cl0=1.0e+07: v0_50(low)= 193.1 km/s (r_h0=1.15 pc) | v0_50(hi0.8)= 229.1 km/s (ratio=1.19x)
+    M_cl0=3.0e+07: v0_50(low)= 218.4 km/s (r_h0=2.70 pc) | v0_50(hi0.8)= 245.7 km/s (ratio=1.12x)
+    M_cl0=1.0e+08: v0_50(low)= 333.9 km/s (r_h0=3.86 pc) | v0_50(hi0.8)= 348.2 km/s (ratio=1.04x)
+    M_cl0=3.0e+08: v0_50(low)= 599.3 km/s (r_h0=3.59 pc) | v0_50(hi0.8)= 611.3 km/s (ratio=1.02x)
 
-  6c. One-at-a-time modeling sensitivity at M_cl0=1e7 Msun (baseline v0_50 = 188.3 km/s):
-    Central potentials (Plum/King/BH-DP/SO)   : [194.0, 188.3, 184.5, 180.6] km/s  (factor 1.07x)
-    Virial 2*sigma_3D outlier                 : [228.7] km/s  (factor 1.21x)
-    Recoil fits (HLZ / noCross / gwModel)     : [188.3, 183.7, 176.8] km/s  (factor 1.06x)
-    Birth spin (zero..high_0.8)               : [191.0, 188.3, 195.2, 202.8, 221.2] km/s  (factor 1.18x)
-    Pairing (sum4 / random / m2_6.7)          : [188.3, 199.5, 274.5] km/s  (factor 1.46x)
-    DF return mode at 1e7 Msun                : [186.9, 187.2, 188.3, 189.8] km/s  (factor 1.02x)
-    Cluster evolution (static/Henon/Henon+SE) : [115.6, 119.2, 188.3] km/s  (factor 1.63x)
-    Metallicity Z (2e-4 / 2e-3 / 2e-2)        : [183.3, 188.3, 224.8] km/s  (factor 1.23x)
-    Single-seed N_eff=1 (low_0.1 / high_0.8)  : [497.1, 725.8] km/s  (factor 1.46x)
+  6c. One-at-a-time modeling sensitivity at M_cl0=1e7 Msun (baseline v0_50 = 193.1 km/s):
+    Central potentials (Plum/King/BH-DP/SO)   : [199.2, 193.1, 189.5, 185.4] km/s  (factor 1.07x)
+    Virial 2*sigma_3D convention              : [235.6] km/s  (factor 1.22x)
+    Recoil fits (HLZ / noCross / gwModel)     : [193.1, 188.8, 181.7] km/s  (factor 1.06x)
+    Birth spin (zero..high_0.8)               : [196.2, 193.1, 201.1, 209.1, 229.1] km/s  (factor 1.19x)
+    Pairing (sum4 / random / m2_6.7)          : [193.1, 202.1, 278.0] km/s  (factor 1.44x)
+    DF return mode at 1e7 Msun                : [189.9, 190.4, 193.1, 194.6] km/s  (factor 1.03x)
+    Evolution (static/Henon/nu035/nu070)      : [115.1, 120.4, 153.3, 193.1] km/s  (factor 1.68x)
+    Metallicity Z (2e-4 / 2e-3 / 2e-2)        : [188.1, 193.1, 229.2] km/s  (factor 1.22x)
+    Single-seed N_eff=1 (low_0.1 / high_0.8)  : [503.5, 733.8] km/s  (factor 1.46x)
 
   6d. Massive-NSC DF throttling (M_cl0 = 1e8 Msun):
-    t= 3 Gyr: instant:v50=407.7,P(2.5pc)=1.00 | fragione_fixed:v50=438.6,P(2.5pc)=0.00 | radial_df:v50=457.6,P(2.5pc)=0.00 | antonini_circ:v50=417.9,P(2.5pc)=0.33
-    t=10 Gyr: instant:v50=292.0,P(2.5pc)=1.00 | fragione_fixed:v50=314.8,P(2.5pc)=1.00 | radial_df:v50=339.1,P(2.5pc)=1.00 | antonini_circ:v50=307.2,P(2.5pc)=1.00
+    t= 3 Gyr: instant:v50=407.7,P(2.5pc)=1.00 | fragione_fixed:v50=437.1,P(2.5pc)=0.00 | radial_df:v50=451.0,P(2.5pc)=0.00 | antonini_circ:v50=416.6,P(2.5pc)=0.31
+    t=10 Gyr: instant:v50=292.0,P(2.5pc)=1.00 | fragione_fixed:v50=311.0,P(2.5pc)=1.00 | radial_df:v50=333.9,P(2.5pc)=1.00 | antonini_circ:v50=307.2,P(2.5pc)=1.00
 
-  6e. 108-Model Physical Cross-Prescription Ensemble (M_cl0=1e7 Msun):
-    All 108 models (spin 0.1..0.8): median=201.6, IQR=[190.9, 213.5], 10-90%=[180.6, 222.5], full=[169.3, 239.4] km/s
-    36 low-spin models (low_0.1):   median=187.7, IQR=[180.3, 193.1], full=[169.3, 206.4] km/s
+  6e. Nested Cross-Prescription Ensemble at M_cl0=1e7 Msun (108 conditional core; 1,728 7-axis factorial) & Variance Decomposition:
+    1. Cond. 108 (nu=0.07, Z=2e-3, sum4/rnd, central)  (N= 108): med=204.7 | IQR=[193.3,217.3] (+- 5.9%) | 10-90=[183.8,227.7] | full=[170.8,241.1] (1.41x)
+    2. + Metallicity Z in [2e-4, 2e-2] (216)           (N= 216): med=210.7 | IQR=[194.9,226.7] (+- 7.5%) | 10-90=[182.5,242.7] | full=[167.3,276.0] (1.65x)
+    3. + Steep pairing m2_6.7 (324)                    (N= 324): med=226.8 | IQR=[203.0,265.5] (+-13.8%) | 10-90=[187.2,287.6] | full=[167.3,316.5] (1.89x)
+    4. + Virial 2*sigma_3D convention (432)            (N= 432): med=242.7 | IQR=[210.7,278.3] (+-13.9%) | 10-90=[191.0,307.5] | full=[167.3,377.6] (2.26x)
+    5. Evolving wind-ret nu in [0,0.035,0.07] (972)    (N= 972): med=186.6 | IQR=[153.1,223.7] (+-18.9%) | 10-90=[129.9,261.7] | full=[105.3,316.5] (3.01x)
+    6. All evol incl. static, central pot (1296)       (N=1296): med=171.2 | IQR=[138.2,210.2] (+-21.0%) | 10-90=[119.7,250.0] | full=[100.3,316.5] (3.16x)
+    7. GRAND 7-AXIS FACTORIAL ENSEMBLE (1728 models)   (N=1728): med=181.2 | IQR=[145.7,226.7] (+-22.3%) | 10-90=[124.2,269.1] | full=[100.3,377.6] (3.76x)
+    Balanced-factorial ANOVA variance decomposition of ln(v0_50) across all 1,728 models (main effects = 1st-order Sobol):
+      ev   : R^2= 49.2% | mean max/min=1.66x | static:146.4, henon_only:157.1, henon_nu035:198.7, henon_nu070:243.5
+      pair : R^2= 25.3% | mean max/min=1.36x | sum4:164.1, random:165.8, m2_6.7:223.8
+      pot  : R^2= 14.5% | mean max/min=1.33x | stone_ostriker:164.6, king_W7:172.6, plummer_central:178.8, plummer_virial:219.0
+      sp   : R^2=  4.1% | mean max/min=1.15x | low_0.1:170.6, unif_1.0:181.7, high_0.8:196.5
+      Z    : R^2=  2.6% | mean max/min=1.11x | 0.0002:175.5, 0.002:178.2, 0.02:194.8
+      rec  : R^2=  0.7% | mean max/min=1.05x | gwModel_proxy:178.3, HLZ:187.0
+      dfm  : R^2=  0.1% | mean max/min=1.02x | instant:181.2, radial_df:184.0
+      Main-effect sum = 96.4% | Interactions = 3.6% (top 2-way: pairxZ=2.8%)
+      Contrast splits: pot(14.5%) = virial_vs_central(13.4%) + within_central(1.1%) | pair(25.3%) = m2_6.7_vs_mod(25.2%) + sum4_vs_rnd(0.02%)
+  [Section 6 elapsed: 68.8s]
 
-[7] SCHECHTER GALAXY MASS FUNCTION BRIDGE (Fragione+ 2022 vs Real NSC Catalogs)
-  Single-seed static (chi=0) [Fragione M1]      :  0.179%  (1.792e-03)
-  Single-seed evolving (chi=0) [Fragione M1E]   :  0.023%  (2.285e-04)
-  Single-seed static (chi=0.8) [Fragione M8]    :  0.037%  (3.738e-04)
-  Full-reservoir evolving (low_0.1)             :  0.417%  (4.171e-03)
-  Full-reservoir evolving (high_0.8)            :  0.167%  (1.666e-03)
+[7] FRAGIONE ET AL. (2022) DIAGNOSTIC BREAKDOWN (EXPLAINING PREVIOUS MISMATCHES)
+  Fragione+ 2022 Table 2 (10^4 runs; header >800 Msun, caption >1000 Msun):
+    Model 1 (Z=1e-4, static, chi=0): 2.9e-3 | Model 1E (Z=1e-4, Henon-only, chi=0): 1.1e-3 | Model 8 (Geneva high-spin): 0 (<1e-4)
+  7a. Previous submission's Section 7 setup (Z=2e-3, offset logM & 4/3*r_eff, M1E erroneously had SE mass loss):
+    Prev M1  (static, chi=0, Z=2e-3)              :  0.179%  (1.790e-03)
+    Prev M1E (BUG: henon_se_gas nu=0.07!)         :  0.023%  (2.281e-04)
+    Prev M8  (static, chi=0.8, std HLZ)           :  0.037%  (3.740e-04)
+    Full-reservoir evolving (low_0.1, Derived)    :  0.390%  (3.900e-03)
+    Full-reservoir evolving (high_0.8, Derived)   :  0.136%  (1.361e-03)
+  7b. Direct 10^4-realization MC of Fragione+ 2022 Eqs (7)-(9),(15)-(25),(32)-(37) (Z=1e-4, m_target=800 Msun):
+    [fitscatter  | stone_ostriker] M1=0.00e+00 (>100:5.00e-04) | M1E(HenonOnly)=0.00e+00 | M8(std)=0.00e+00 | M8(invHLZ)=0.00e+00
+    [fitscatter  | fragione_eq3b ] M1=0.00e+00 (>100:8.00e-04) | M1E(HenonOnly)=0.00e+00 | M8(std)=0.00e+00 | M8(invHLZ)=0.00e+00
+    [fullscatter | stone_ostriker] M1=2.10e-03 (>100:5.30e-03) | M1E(HenonOnly)=1.20e-03 | M8(std)=5.00e-04 | M8(invHLZ)=3.00e-04
+    [fullscatter | fragione_eq3b ] M1=5.20e-03 (>100:1.40e-02) | M1E(HenonOnly)=3.90e-03 | M8(std)=1.00e-03 | M8(invHLZ)=4.00e-04
+  [Section 7 elapsed: 2.7s]
 
 [8] REAL OBSERVATIONAL NUCLEAR STAR CLUSTERS (Neumayer+ 2020 N=120 & Georgiev+ 2016 N=227)
-  Sample: Neumayer20_all (N=120)
-    present_day       : fid_lo=  2.0%  fid_gwm=  2.5%  fid_uni=  1.3%  fid_hi=  1.0%  | env=[ 0.9%,   3.5%]
-    se_birth          : fid_lo=  7.9%  fid_gwm=  9.2%  fid_uni=  6.4%  fid_hi=  5.2%  | env=[ 4.5%,  13.0%]
-    henon_birth_10Gyr : fid_lo= 18.1%  fid_gwm= 19.8%  fid_uni= 16.3%  fid_hi= 14.4%  | env=[ 9.7%,  24.1%]
-  Sample: Neumayer20_early (N=39)
-    present_day       : fid_lo=  1.3%  fid_gwm=  1.9%  fid_uni=  0.6%  fid_hi=  0.3%  | env=[ 0.1%,   2.6%]
-    se_birth          : fid_lo=  6.3%  fid_gwm=  7.6%  fid_uni=  5.1%  fid_hi=  3.6%  | env=[ 2.6%,   9.9%]
-    henon_birth_10Gyr : fid_lo= 14.0%  fid_gwm= 15.3%  fid_uni= 13.1%  fid_hi= 12.0%  | env=[ 7.3%,  17.9%]
-  Sample: Neumayer20_late (N=81)
-    present_day       : fid_lo=  2.3%  fid_gwm=  2.8%  fid_uni=  1.7%  fid_hi=  1.4%  | env=[ 1.2%,   4.0%]
-    se_birth          : fid_lo=  8.7%  fid_gwm=  9.9%  fid_uni=  7.1%  fid_hi=  5.9%  | env=[ 5.4%,  14.5%]
-    henon_birth_10Gyr : fid_lo= 20.0%  fid_gwm= 21.9%  fid_uni= 17.9%  fid_hi= 15.6%  | env=[10.8%,  27.0%]
-  Sample: Georgiev16_all (N=227)
-    present_day       : fid_lo=  3.3%  fid_gwm=  3.8%  fid_uni=  2.8%  fid_hi=  2.3%  | env=[ 1.1%,   4.5%]
-    se_birth          : fid_lo= 12.0%  fid_gwm= 13.6%  fid_uni= 10.1%  fid_hi=  8.2%  | env=[ 5.5%,  15.5%]
-    henon_birth_10Gyr : fid_lo= 28.7%  fid_gwm= 30.6%  fid_uni= 26.5%  fid_hi= 23.6%  | env=[16.9%,  32.6%]
+  8a. Consistent forward+backward nu_se coupling & Hénon floor sensitivity (fiducial king_W7, HLZ, sum4, radial_df, Z=0.002, low_0.1):
+    Sample: Neumayer20_all (N=120)
+      nu_se=0.000: present_day=  5.7% | se_birth=  5.7% | henon_birth(floor 0.5/0.2/0.1pc)= 10.2%/ 13.5%/ 14.1%
+      nu_se=0.035: present_day=  4.0% | se_birth=  6.6% | henon_birth(floor 0.5/0.2/0.1pc)= 12.0%/ 15.5%/ 16.2%
+      nu_se=0.070: present_day=  2.3% | se_birth=  7.7% | henon_birth(floor 0.5/0.2/0.1pc)= 13.2%/ 17.6%/ 19.2%
+    Sample: Georgiev16_all (N=227)
+      nu_se=0.000: present_day=  8.4% | se_birth=  8.4% | henon_birth(floor 0.5/0.2/0.1pc)= 16.1%/ 22.2%/ 26.0%
+      nu_se=0.035: present_day=  5.0% | se_birth=  9.7% | henon_birth(floor 0.5/0.2/0.1pc)= 17.1%/ 24.7%/ 29.8%
+      nu_se=0.070: present_day=  3.3% | se_birth= 11.4% | henon_birth(floor 0.5/0.2/0.1pc)= 17.5%/ 27.8%/ 34.2%
 
-  Named Benchmark Real NSCs (Milky Way, M33, IC 342, NGC 1566, M32, M31, NGC 205, NGC 404):
-    Milky Way        (L) logM=7.48 reff= 4.20 pc: P_now=0.000 | P_seBirth(hi0.8..lo0.1)=[0.430, 0.940]
+  8b. Expanded 11-prescription bracket across 3 birth-structure conversions (nu_se=0.07 forward):
+    Sample: Neumayer20_all (N=120)
+      present_day       : fid_lo= 2.3% gwm= 2.7% uni= 1.6% hi= 1.2% vir= 1.1% m2_67= 1.0% | core=[ 0.9%, 3.5%] cent=[ 0.2%, 3.6%] full=[ 0.0%, 3.6%]
+      se_birth          : fid_lo= 7.7% gwm= 8.8% uni= 6.3% hi= 5.1% vir= 4.9% m2_67= 4.4% | core=[ 4.4%,12.8%] cent=[ 3.4%,13.4%] full=[ 2.6%,13.4%]
+      henon_birth_10Gyr : fid_lo=17.6% gwm=19.2% uni=15.9% hi=13.8% vir=12.9% m2_67= 9.0% | core=[ 8.8%,23.6%] cent=[ 6.4%,24.4%] full=[ 4.7%,24.4%]
+      --> Unconditional range across all 3 birth conversions & all 11 prescriptions: [ 0.0%, 24.4%]
+    Sample: Neumayer20_early (N=39)
+      present_day       : fid_lo= 2.0% gwm= 2.4% uni= 1.1% hi= 0.6% vir= 0.4% m2_67= 0.3% | core=[ 0.1%, 2.6%] cent=[ 0.0%, 2.6%] full=[ 0.0%, 2.6%]
+      se_birth          : fid_lo= 6.0% gwm= 7.1% uni= 4.7% hi= 3.3% vir= 3.2% m2_67= 2.6% | core=[ 2.6%, 9.6%] cent=[ 2.6%,10.3%] full=[ 2.6%,10.3%]
+      henon_birth_10Gyr : fid_lo=13.7% gwm=14.8% uni=12.9% hi=11.6% vir=11.0% m2_67= 6.7% | core=[ 6.1%,17.5%] cent=[ 3.8%,18.5%] full=[ 2.6%,18.5%]
+      --> Unconditional range across all 3 birth conversions & all 11 prescriptions: [ 0.0%, 18.5%]
+    Sample: Neumayer20_late (N=81)
+      present_day       : fid_lo= 2.4% gwm= 2.9% uni= 1.8% hi= 1.5% vir= 1.4% m2_67= 1.3% | core=[ 1.2%, 3.9%] cent=[ 0.3%, 4.0%] full=[ 0.0%, 4.0%]
+      se_birth          : fid_lo= 8.5% gwm= 9.6% uni= 7.1% hi= 6.0% vir= 5.8% m2_67= 5.3% | core=[ 5.3%,14.3%] cent=[ 3.8%,14.8%] full=[ 2.6%,14.8%]
+      henon_birth_10Gyr : fid_lo=19.5% gwm=21.4% uni=17.3% hi=14.9% vir=13.8% m2_67=10.2% | core=[10.1%,26.5%] cent=[ 7.7%,27.3%] full=[ 5.7%,27.3%]
+      --> Unconditional range across all 3 birth conversions & all 11 prescriptions: [ 0.0%, 27.3%]
+    Sample: Georgiev16_all (N=227)
+      present_day       : fid_lo= 3.3% gwm= 3.7% uni= 2.8% hi= 2.3% vir= 2.1% m2_67= 1.3% | core=[ 1.0%, 4.4%] cent=[ 0.6%, 4.6%] full=[ 0.4%, 4.6%]
+      se_birth          : fid_lo=11.4% gwm=12.9% uni= 9.6% hi= 7.8% vir= 7.4% m2_67= 5.3% | core=[ 5.1%,15.1%] cent=[ 4.2%,15.8%] full=[ 3.3%,15.8%]
+      henon_birth_10Gyr : fid_lo=27.8% gwm=29.7% uni=25.4% hi=22.5% vir=21.2% m2_67=15.8% | core=[15.5%,32.0%] cent=[12.1%,32.7%] full=[ 7.2%,32.7%]
+      --> Unconditional range across all 3 birth conversions & all 11 prescriptions: [ 0.4%, 32.7%]
+
+  8c. Named Benchmark Real NSCs (present_day vs se_birth):
+    Milky Way        (L) logM=7.48 reff= 4.20 pc: P_now=0.000 | P_seBirth(hi0.8..lo0.1)=[0.446, 0.951]
     M31              (L) logM=7.54 reff=12.00 pc: P_now=0.000 | P_seBirth(hi0.8..lo0.1)=[0.000, 0.000]
     M33              (L) logM=6.24 reff= 1.72 pc: P_now=0.000 | P_seBirth(hi0.8..lo0.1)=[0.000, 0.000]
-    IC342            (L) logM=7.05 reff= 1.38 pc: P_now=0.088 | P_seBirth(hi0.8..lo0.1)=[1.000, 1.000]
+    IC342            (L) logM=7.05 reff= 1.38 pc: P_now=0.057 | P_seBirth(hi0.8..lo0.1)=[1.000, 1.000]
     NGC404           (E) logM=7.04 reff=15.00 pc: P_now=0.000 | P_seBirth(hi0.8..lo0.1)=[0.000, 0.000]
-    M32              (E) logM=7.21 reff= 4.40 pc: P_now=0.000 | P_seBirth(hi0.8..lo0.1)=[0.000, 0.118]
-    NGC205           (E) logM=6.30 reff= 1.30 pc: P_now=0.000 | P_seBirth(hi0.8..lo0.1)=[0.000, 0.007]
+    M32              (E) logM=7.21 reff= 4.40 pc: P_now=0.000 | P_seBirth(hi0.8..lo0.1)=[0.000, 0.094]
+    NGC205           (E) logM=6.30 reff= 1.30 pc: P_now=0.000 | P_seBirth(hi0.8..lo0.1)=[0.000, 0.003]
     NGC5102          (E) logM=7.86 reff=26.30 pc: P_now=0.000 | P_seBirth(hi0.8..lo0.1)=[0.000, 0.000]
-    VCC1242/NGC4474  (E) logM=8.00 reff= 2.80 pc: P_now=0.514 | P_seBirth(hi0.8..lo0.1)=[1.000, 1.000]
+    VCC1242/NGC4474  (E) logM=8.00 reff= 2.80 pc: P_now=0.767 | P_seBirth(hi0.8..lo0.1)=[1.000, 1.000]
     NGC1566          (L) logM=8.17 reff= 2.30 pc: P_now=1.000 | P_seBirth(hi0.8..lo0.1)=[1.000, 1.000]
+  [Section 8 elapsed: 48.6s]
 
-================================================================================
-ALL ASSERTIONS PASSED! Total runtime: 162.46s
-================================================================================
+====================================================================================
+ALL ASSERTIONS PASSED! Total runtime: 188.99s
+====================================================================================

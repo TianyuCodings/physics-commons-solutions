@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """
-Verification script for PC-004955:
+Verification script for PC-004955 (revised for issue #12907):
 Resummation of secular superhorizon logarithms in weak-coupling
 Wheeler-DeWitt primordial power spectra.
 
-Uses ONLY Python standard library, numpy, and scipy.
-Reproduces all analytical and numerical results reported in SOLUTION.md.
+Uses ONLY Python standard library, numpy, and scipy (no network).
+Reproduces every analytical identity and numerical value reported in
+SOLUTION.md and CHANGES.md.
 """
 
 import math
@@ -15,11 +16,13 @@ import numpy as np
 from scipy.integrate import solve_ivp, quad
 from scipy.interpolate import CubicSpline
 from scipy.optimize import brentq, minimize_scalar
+from scipy.sparse import diags, csc_matrix, eye as speye
+from scipy.sparse.linalg import splu
 from scipy.special import exp1, erf, erfc, dawsn
 
 
 # ==============================================================================
-# SECTION 1: Benchmark Verification of Chataignier & Kramer (2011.06426 / 2306.14948)
+# SECTION 1: Benchmark Verification of 2011.06426 / 2306.14948
 # ==============================================================================
 
 def E1_accurate(z):
@@ -67,12 +70,12 @@ def verify_section1_benchmark():
     c0_exact = 4.0 - 2.0 * np.euler_gamma
     a2_0 = 5.0 - 2.0 * np.euler_gamma - 4.0 * np.log(2.0)
     a4_0 = -6.0 + (8.0 / 3.0) * np.euler_gamma + (8.0 / 3.0) * np.log(2.0)
-    print(f"  4 - 2*gamma_E         = {c0_exact:.12f}  (published ~ 2.85)")
-    print(f"  a2^(0) = 5-2gE-4ln2   = {a2_0:.12f}")
+    print(f"  4 - 2*gamma_E          = {c0_exact:.12f}  (published ~ 2.85)")
+    print(f"  a2^(0) = 5-2gE-4ln2    = {a2_0:.12f}")
     print(f"  a4^(0) = -6+8/3(gE+ln2)= {a4_0:.12f}")
     assert abs((-a2_0 - 1.5 * a4_0) - c0_exact) < 1e-14
 
-    # Check ODE residuals (Eqs. (791)-(792) of 2011.06426) by central differences
+    # Check ODE residuals (Eqs. (121)-(122) of 2011.06426) by central differences
     max_res_G = 0.0
     max_res_O = 0.0
     for x in [-50.0, -5.0, -1.0, -0.2, -1e-2, -1e-4]:
@@ -108,10 +111,10 @@ def verify_section1_benchmark():
         if mx == 1e-5:
             assert abs(d_ex - d_as) < 1e-9
 
-    # Verify Re(Gamma_q) sign change (non-normalizability of naive quartic ansatz for -k chi < 2.0809)
+    # Verify Re(Gamma_q) sign change (non-normalizability of naive quartic ansatz for -k chi < 2.080864)
     x_zero = brentq(lambda mx: ck_exact_functions(-mx)[4].real, 0.5, 5.0)
     x_zero_asymp = 0.25 * np.exp(2.25 - np.euler_gamma)
-    print(f"\n  Re(Gamma_q) becomes negative (non-normalizable quartic ansatz) for -k chi < {x_zero:.6f} (asymptotic approx: {x_zero_asymp:.6f})")
+    print(f"\n  Re(Gamma_q) becomes negative for -k chi < {x_zero:.6f} (asymptotic approx: {x_zero_asymp:.6f})")
     assert 2.080 < x_zero < 2.082 and ck_exact_functions(-0.5)[4].real < 0.0
 
 
@@ -211,8 +214,8 @@ def verify_section2_nnlo():
     print("=" * 78)
 
     # Exact finite-dimensional non-commuting matrix check of O(e0^2) Faddeev-Popov measure M,
-    # M^dag M = sqrt(1 + 2 e0 A) + ordering + O(e0^3), and full time-dependent operator identity
-    # (i d_chi M + M L) M^{-1} = H_eff^(2) + O(e0^3) for arbitrary non-commuting Hermitian (H, dH, ddH)!
+    # M^dag M = sqrt(1 + 2 e0 A) + ordering + O(e0^3), L_2 formula, and full time-dependent
+    # operator identity (i d_chi M + M L) M^{-1} = H_eff^(2) + O(e0^3).
     rng = np.random.default_rng(42)
     def rand_herm():
         X = rng.standard_normal((6, 6))
@@ -228,6 +231,11 @@ def verify_section2_nnlo():
     L1 = (9.0 / 8.0) * (chi_v**2) * I6 - 0.5 * (1j * dAm + (chi_v**4) * (Hm @ Hm))
     dL1 = (9.0 / 4.0) * chi_v * I6 - 0.5 * (1j * ddAm + 4.0 * (chi_v**3) * (Hm @ Hm) + (chi_v**4) * (dHm @ Hm + Hm @ dHm))
     L2 = -0.5 * (1j * (4.0 * (chi_v**3) * L1 + (chi_v**4) * dL1) + (chi_v**4) * (L0 @ L1 + L1 @ L0))
+    L2_printed = (0.5 * (chi_v**8) * (Hm @ Hm @ Hm) + 0.5j * (dAm @ Am + Am @ dAm)
+                  - 0.25 * (4.0 * (chi_v**3) * dAm + (chi_v**4) * ddAm)
+                  - (9.0 / 8.0) * (chi_v**6) * Hm - (27.0j / 8.0) * (chi_v**5) * I6)
+    err_L2 = np.linalg.norm(L2 - L2_printed)
+
     M1 = 0.5 * Am
     dM1 = 0.5 * dAm
     M2 = -(3.0 / 8.0) * (Am @ Am) - 0.25j * (chi_v**4) * dAm + (9.0 / 16.0) * (chi_v**6) * I6
@@ -243,9 +251,36 @@ def verify_section2_nnlo():
     err_He1 = np.linalg.norm(H_e1 - He1_target)
     err_He2 = np.linalg.norm(H_e2 - He2_target)
     herm_err = np.linalg.norm(H_e2 - H_e2.conj().T)
-    print(f"  Operator check: ||M^dag M - FP_O(e0^2)||/e0^3 = {err_M:.3e} (O(1)), "
+    print(f"  Operator check: ||L2-printed|| = {err_L2:.2e}, ||M^dag M - FP_O(e0^2)||/e0^3 = {err_M:.3e} (O(1)), "
           f"||H_e1-target|| = {err_He1:.2e}, ||H_e2-target|| = {err_He2:.2e}, ||H_e2-H_e2^dag|| = {herm_err:.2e}")
-    assert err_He1 < 1e-14 and err_He2 < 1e-14 and herm_err < 1e-14 and err_M < 50.0
+    assert err_L2 < 1e-14 and err_He1 < 1e-14 and err_He2 < 1e-14 and herm_err < 1e-14 and err_M < 50.0
+
+    # Verify comoving-frame sign of (i/8) x^8 [h, d_x h] = -(1/2) x^2 u^2 - (i/4) x^5 (2 u d_u + 1):
+    # In y-space, d_x h = (2/x^3) y^2 => [h, d_x h] = -(2/x^3)(2 y d_y + 1),
+    # and under psi(x,y) = (-x)^(1/2) exp(-i y^2/(2x)) Phi(x, -x y), 2 y d_y + 1 -> -(2i/x^3) u^2 + (2 u d_u + 1),
+    # so (i/8) x^8 [h, d_x h] = -(i/4) x^5 (-(2i/x^3) u^2 + 2 u d_u + 1) = -(1/2) x^2 u^2 - (i/4) x^5 (2 u d_u + 1).
+    x_c = -0.5
+    u_g = np.linspace(-3.0, 3.0, 4000)
+    du_g = u_g[1] - u_g[0]
+    y_g = -u_g / x_c
+    dy_g = y_g[1] - y_g[0]
+    phi_g = np.exp(-0.7 * u_g**2) * (1.0 + 0.2 * u_g**2)
+    psi_g = np.sqrt(-x_c) * np.exp(-0.5j * (y_g**2) / x_c) * phi_g
+    def _d2(f, h):
+        out = np.zeros_like(f)
+        out[1:-1] = (f[2:] - 2.0 * f[1:-1] + f[:-2]) / (h**2)
+        return out
+    h_psi = -0.5 * _d2(psi_g, dy_g) + 0.5 * (1.0 - 2.0 / x_c**2) * (y_g**2) * psi_g
+    dxh_psi = (2.0 / x_c**3) * (y_g**2) * psi_g
+    h_dxh_psi = -0.5 * _d2(dxh_psi, dy_g) + 0.5 * (1.0 - 2.0 / x_c**2) * (y_g**2) * dxh_psi
+    comm_y = (1j / 8.0) * (x_c**8) * (h_dxh_psi - (2.0 / x_c**3) * (y_g**2) * h_psi)
+    comm_u_num = comm_y / (np.sqrt(-x_c) * np.exp(-0.5j * (y_g**2) / x_c))
+    dphi_du = np.gradient(phi_g, du_g, edge_order=2)
+    comm_u_exact = -0.5 * (x_c**2) * (u_g**2) * phi_g - 0.25j * (x_c**5) * (2.0 * u_g * dphi_du + phi_g)
+    sl = slice(400, -400)
+    err_comm_u = np.linalg.norm(comm_u_num[sl] - comm_u_exact[sl]) / np.linalg.norm(comm_u_exact[sl])
+    print(f"  Comoving-frame commutator sign check: rel||num - (-(1/2)x^2 u^2 - (i/4)x^5(2u d_u+1))|| = {err_comm_u:.2e}")
+    assert err_comm_u < 1e-4
 
     def L_add(A, B, sr=1, si=0):
         res = dict(A)
@@ -457,7 +492,7 @@ def verify_section2_nnlo():
         assert c2_exact.t == {(0, 0, 0, 0): (Fraction(20, 3), Fraction(0))}
         assert (c1_exact - expected_C1[sys_name]).t == {}
 
-    # Independent numerical ODE integration cross-check of System I and System II
+    # Independent numerical DOP853 integration cross-check of System I and System II
     def poly_mul_f(p, q, md=6, me=2):
         res = {}
         for (d1, e1), v1 in p.items():
@@ -540,7 +575,7 @@ def verify_section2_nnlo():
 
 
 # ==============================================================================
-# SECTION 3: Exact All-Orders WDW Slow Manifold, Turning Point & 2D PDE Residual
+# SECTION 3: Exact All-Orders WDW Slow Manifold (p = -F'/3), Gribov Horizon & 2D PDE
 # ==============================================================================
 
 def slow_manifold_series(f_coeffs, n_terms=7):
@@ -665,8 +700,74 @@ def build_wdw_manifold():
 
 def verify_section3_wdw_manifold_and_pde(wdw):
     print("\n" + "=" * 78)
-    print("SECTION 3: Exact All-Orders WDW Slow Manifold, Gribov Horizon & 2D PDE Check")
+    print("SECTION 3: Exact All-Orders WDW Slow Manifold (p = -F'/3), Gribov Horizon & 2D PDE")
     print("=" * 78)
+
+    # 1. Exact rational series proof of dp/dxi = (2 xi - 2 p A)/(p - xi A),
+    #    F(xi) = A(xi) - xi p(xi), p = -F'/3, and A' = -2p + xi p'!
+    def pmul_q(a, b, N):
+        r = [Fraction(0)] * N
+        for i in range(N):
+            for j in range(N - i):
+                r[i + j] += a[i] * b[j]
+        return r
+
+    def psqrt_q(c, N):
+        s = [Fraction(0)] * N
+        s[0] = Fraction(1)
+        for k in range(1, N):
+            s[k] = (c[k] - sum(s[j] * s[k - j] for j in range(1, k))) / 2
+        return s
+
+    Nq = 6
+    Pq = [Fraction(0)] * Nq
+    Pq[0] = Fraction(1)
+    for m in range(1, Nq):
+        P2 = pmul_q(Pq, Pq, Nq)
+        A2 = [Fraction(1)] + [P2[k] - (Fraction(2) if k == 0 else Fraction(0)) for k in range(Nq - 1)]
+        Aq = psqrt_q(A2, Nq)
+        PA = pmul_q(Pq, Aq, Nq)
+        dP = [Fraction(2 * k + 1) * Pq[k] for k in range(Nq)]
+        LHS = pmul_q(dP, [Pq[k] - Aq[k] for k in range(Nq)], Nq)
+        RHS = [(Fraction(2) if k == 0 else Fraction(0)) - 2 * PA[k] for k in range(Nq)]
+        Pq[m] = -(LHS[m] - RHS[m]) / 3
+    P2 = pmul_q(Pq, Pq, Nq)
+    Aq = psqrt_q([Fraction(1)] + [P2[k] - (Fraction(2) if k == 0 else Fraction(0)) for k in range(Nq - 1)], Nq)
+    Fq = [Aq[k] - (Pq[k - 1] if k >= 1 else Fraction(0)) for k in range(Nq)]
+    for j in range(Nq - 1):
+        # Verify p = -F'/3 identically in exact rational arithmetic
+        assert -Fraction(2 * (j + 1), 3) * Fq[j + 1] == Pq[j]
+        # Verify A' = -2p + xi p' identically: coeff of xi^{2j+1} is 2(j+1) A_{j+1} == -2 P_j + (2j+1) P_j = (2j-1) P_j
+        assert Fraction(2 * (j + 1)) * Aq[j + 1] == Fraction(2 * j - 1) * Pq[j]
+    print("  Exact rational slow-manifold identities verified (p = -F'/3, A = F + xi*p, A' = -2p + xi*p'):")
+    print(f"    F(xi)    = 1 + ({Fq[1]}) xi^2 + ({Fq[2]}) xi^4 + ({Fq[3]}) xi^6 + ...")
+    print(f"    p(xi)    = ({Pq[0]}) xi + ({Pq[1]}) xi^3 + ({Pq[2]}) xi^5 + ({Pq[3]}) xi^7 + ...")
+    print(f"    A(xi)    = 1 + ({Aq[1]}) xi^2 + ({Aq[2]}) xi^4 + ({Aq[3]}) xi^6 + ...")
+    assert Fq[:4] == [Fraction(1), Fraction(-3, 2), Fraction(-1, 8), Fraction(5, 144)]
+    assert Pq[:4] == [Fraction(1), Fraction(1, 6), Fraction(-5, 72), Fraction(103, 1296)]
+    assert Aq[:4] == [Fraction(1), Fraction(-1, 2), Fraction(1, 24), Fraction(-5, 144)]
+
+    # Verify numerical identities A' = -2p + xi*p', F' = -3p, and dp/dxi = (2 xi - 2 p A)/(p - xi A)
+    # across the entire expanding branch (0, xi_tp):
+    sol = wdw["sol"]
+    tau_tp = wdw["tau_tp"]
+    max_err_Ap, max_err_Fp, max_err_ode = 0.0, 0.0, 0.0
+    for frac in [0.1, 0.3, 0.5, 0.7, 0.9, 0.98]:
+        t = frac * tau_tp
+        xi_v, p_v, A_v, _, _ = sol.sol(t)
+        dxi_dt = p_v - xi_v * A_v
+        dp_dt = 2.0 * xi_v - 2.0 * p_v * A_v
+        dA_dt = 2.0 * (xi_v**2 - p_v**2)
+        dp_dxi = dp_dt / dxi_dt
+        dA_dxi = dA_dt / dxi_dt
+        # F = A - xi*p => dF/dtau = dA/dtau - p*dxi/dtau - xi*dp/dtau
+        dF_dxi = (dA_dt - p_v * dxi_dt - xi_v * dp_dt) / dxi_dt
+        max_err_Ap = max(max_err_Ap, abs(dA_dxi - (-2.0 * p_v + xi_v * dp_dxi)))
+        max_err_Fp = max(max_err_Fp, abs(dF_dxi - (-3.0 * p_v)))
+        max_err_ode = max(max_err_ode, abs(dp_dxi - (2.0 * xi_v - 2.0 * p_v * A_v) / (p_v - xi_v * A_v)))
+    print(f"  Global slow-manifold identity residuals on (0, xi_tp): "
+          f"|A'-(-2p+xi p')|={max_err_Ap:.2e}, |F'-(-3p)|={max_err_Fp:.2e}, |ODE|={max_err_ode:.2e}")
+    assert max_err_Ap < 1e-12 and max_err_Fp < 1e-12 and max_err_ode < 1e-12
 
     V_I, V_W = wdw["V_I"], wdw["V_W"]
     print(f"  System I  v(xi): {V_I[1]:.10f} xi^3 {V_I[2]:+.10f} xi^5 {V_I[3]:+.10f} xi^7  (2/3, -5/18, +34/81)")
@@ -693,15 +794,12 @@ def verify_section3_wdw_manifold_and_pde(wdw):
     print(f"  Post-turning-point check (dtau=+0.25): xi={xi_after:.6f} > xi_tp, A={A_after:.6f} < 0, dN={N_after:.6f} < 0")
     assert xi_after > xi_tp and A_after < 0 and N_after < 0
 
-    # Exact 2D WDW PDE residual check directly along sol.sol (zero spline interpolation error!)
-    sol = wdw["sol"]
-    tau_tp, N_tot = wdw["tau_tp"], wdw["N_tot"]
-    xi_of_T, T_of_xi = wdw["xi_of_T"], wdw["T_of_xi"]
+    # Exact 2D WDW PDE residual check directly along sol.sol (zero spline interpolation error)
+    N_tot = wdw["N_tot"]
+    xi_of_T = wdw["xi_of_T"]
 
-    # Pick a point tau_c strictly inside (0, tau_tp) where xi ~ 0.6
     tau_c = brentq(lambda t: sol.sol(t)[0] - 0.6, 0.0, tau_tp)
     xi_c, p_c, A_c, N_c, _ = sol.sol(tau_c)
-    # Exact derivatives wrt xi along slow manifold using chain rule d/dxi = (d/dtau) / (p - xi*A):
     dxidtau = p_c - xi_c * A_c
     Ap_c = 2.0 * (xi_c**2 - p_c**2) / dxidtau
     pp_c = (2.0 * xi_c - 2.0 * p_c * A_c) / dxidtau
@@ -756,24 +854,66 @@ def verify_section3_wdw_manifold_and_pde(wdw):
 
 
 # ==============================================================================
-# SECTION 4: System I Deficiency Indices & Exact Unitary Quantum PDE Evolution
+# SECTION 4: Spectral Analysis of K_LL vs Full System I, Quadratic Drift & PDE Diagnostics
 # ==============================================================================
 
-def verify_section4_system1_quantum():
+def verify_section4_kll_and_system1():
     print("\n" + "=" * 78)
-    print("SECTION 4: System I (O(kappa) Heff) Deficiency Indices & Unitary Quantum PDE")
+    print("SECTION 4: K_LL vs Full System I Spectral Analysis, Quadratic Drift & PDE Check")
     print("=" * 78)
 
-    # 1. Numerical L^2 norm check of defect eigenfunction phi_-(u) = |u|^{-3/2} exp(-1/(2 u^2))
-    #    solving K_LL^dag phi_- = -i phi_- on (0, inf) (exact analytical integral = 1/2!)
+    # 4a. Borel-Laplace contour check & zero crossing of R_Borel_PV
+    lam_t = 0.2
+    a_t = np.sqrt(0.75 / lam_t)
+    th = np.pi / 4.0
+    Ire, _ = quad(lambda s: ((1.0 / lam_t) * np.exp(-s * np.exp(1j * th) / lam_t)
+                             * (1.0 - (4.0 / 3.0) * s * np.exp(1j * th))**(-1.5) * np.exp(1j * th)).real,
+                  0.0, np.inf, epsabs=1e-13, epsrel=1e-13)
+    Iim, _ = quad(lambda s: ((1.0 / lam_t) * np.exp(-s * np.exp(1j * th) / lam_t)
+                             * (1.0 - (4.0 / 3.0) * s * np.exp(1j * th))**(-1.5) * np.exp(1j * th)).imag,
+                  0.0, np.inf, epsabs=1e-13, epsrel=1e-13)
+    bpv_ref = 4.0 * a_t**2 * (a_t * dawsn(a_t) - 0.5)
+    im_ref = 2.0 * np.sqrt(np.pi) * a_t**3 * np.exp(-a_t**2)
+    lam_zero_bpv = brentq(lambda l: 4.0 * (0.75 / l) * (np.sqrt(0.75 / l) * dawsn(np.sqrt(0.75 / l)) - 0.5), 0.5, 1.5)
+    print(f"  Borel-Laplace check at lam=0.2: Re(I_+)={Ire:.10f} (err={Ire-bpv_ref:+.2e}), "
+          f"Im(I_+)={Iim:+.10f} (err={Iim-im_ref:+.2e})")
+    print(f"  R_Borel_PV(lam) turns negative for lam > {lam_zero_bpv:.10f}")
+    assert abs(Ire - bpv_ref) < 1e-11 and abs(Iim - im_ref) < 1e-11 and abs(lam_zero_bpv - 0.878186559) < 1e-7
+
+    # 4b. Deficiency indices (0, 2) for reduced 1st-order advection generators K_LL and H_0 ONLY
+    #     (NOT full System I H_eff^(1)(x) = h(x) - (eps/2)x^4 h(x)^2, which is self-adjoint (0,0) at every x < 0!)
     norm_sq, _ = quad(lambda u: u**(-3) * np.exp(-1.0 / u**2), 0.0, np.inf, epsabs=1e-13, epsrel=1e-13)
-    print(f"  Defect eigenfunction ||phi_-||^2_(0,inf) = {norm_sq:.12f} (exact 1/2 = 0.5, n_- = 2, n_+ = 0)")
+    print(f"  K_LL defect eigenfunction ||phi_-||^2_(0,inf) = {norm_sq:.12f} (exact 1/2 -> (n_+, n_-) = (0, 2) on L^2(R))")
     assert abs(norm_sq - 0.5) < 1e-12
 
-    # 2. Exact phase-removed unitary Crank-Nicolson evolution of System I (k=0) at eps = 0.05
-    #    Comparing Umax = 6.0 vs Umax = 10.0 to demonstrate:
-    #      (a) Box-independent agreement with LL+NLL perturbation theory at small lam = 0.045
-    #      (b) Box-size divergence & |Psi| ~ |u|^{-1} outgoing tail at lam = 0.50
+    # Fixed-x self-adjointness verification: unitary metaplectic equivalence of inverted oscillator
+    # h(x) = 1/2(-d_y^2 - Om^2 y^2) (0 < |x| < sqrt(2)) to dilation operator D = -(i/2) Om (q d_q + d_q q)
+    # checked on truncated Hermite/Fock basis (showing h(x) and H_eff^(1)(x) = h - (eps/2)x^4 h^2 commute & are self-adjoint)
+    M_fock = 40
+    a_op = np.diag(np.sqrt(np.arange(1, M_fock)), 1)
+    ad_op = a_op.T
+    y_op = (a_op + ad_op) / np.sqrt(2.0)
+    p_op = 1j * (ad_op - a_op) / np.sqrt(2.0)
+    x_fix = -0.5
+    w2_fix = 1.0 - 2.0 / (x_fix**2)  # -7.0 < 0 (inverted oscillator)
+    Om_fix = np.sqrt(-w2_fix)
+    h_mat = 0.5 * (p_op @ p_op + w2_fix * (y_op @ y_op))
+    Heff1_mat = h_mat - 0.5 * 0.05 * (x_fix**4) * (h_mat @ h_mat)
+    # Rotated canonical pair q_+ = (Om^(1/2) y + Om^(-1/2) p)/sqrt(2), p_+ = (Om^(-1/2) p - Om^(1/2) y)/sqrt(2):
+    # [q_+, p_+] = i, and +0.5*Om*(q_+ p_+ + p_+ q_+) = 0.5*(p^2 - Om^2 y^2) = h(x)!
+    qp_op = (np.sqrt(Om_fix) * y_op + p_op / np.sqrt(Om_fix)) / np.sqrt(2.0)
+    pp_op = (p_op / np.sqrt(Om_fix) - np.sqrt(Om_fix) * y_op) / np.sqrt(2.0)
+    D_mat = 0.5 * Om_fix * (qp_op @ pp_op + pp_op @ qp_op)
+    # Compare on interior subspace (avoiding Fock cutoff boundary n = M_fock-1)
+    err_dil = np.linalg.norm((h_mat - D_mat)[:M_fock-2, :M_fock-2]) / np.linalg.norm(h_mat[:M_fock-2, :M_fock-2])
+    err_comm = np.linalg.norm((Heff1_mat @ h_mat - h_mat @ Heff1_mat)[:M_fock-4, :M_fock-4]) / np.linalg.norm((Heff1_mat @ h_mat)[:M_fock-4, :M_fock-4])
+    print(f"  Fixed-x={x_fix} self-adjointness checks: rel||h - D_dilation||={err_dil:.2e}, rel||[H_eff^(1), h]||={err_comm:.2e} -> (0,0)")
+    assert err_dil < 1e-13 and err_comm < 1e-13
+
+    # 4c. Exact QUADRATIC large-xi asymptotics of System I slow-manifold drift v_I(xi):
+    #     p_I(xi) = sqrt(2)*xi - 2^(-1/4) + (3/4 + 1/sqrt(2))/xi + O(xi^-2)
+    #     Q_I(xi) = 2^(1/4)*xi - sqrt(2) + O(xi^-1)
+    #     v_I(xi) = 2^(3/4)*xi^2 - 4*xi + O(1)
     def rhs_dpdq(q, y):
         p = y[0]
         Q = 1.0 - 0.5 * (p**2 - 2.0 * q**2)
@@ -781,22 +921,195 @@ def verify_section4_system1_quantum():
 
     q0 = 0.02
     p0 = q0 + (1.0 / 6.0) * q0**3 - (7.0 / 36.0) * q0**5 + (59.0 / 162.0) * q0**7
-    sol_p = solve_ivp(rhs_dpdq, [q0, 20.0], [p0], rtol=1e-13, atol=1e-15, dense_output=True)
+    sol_p = solve_ivp(rhs_dpdq, [q0, 5000.0], [p0], method="DOP853", rtol=1e-13, atol=1e-15, dense_output=True)
+
+    r0_exact = 2.0**(-0.25)
+    r1_exact = -(0.75 + 1.0 / np.sqrt(2.0))
+    c_quad_exact = 2.0**0.75
+    print(f"\n  System I slow-manifold large-xi quadratic drift verification:")
+    print(f"    Exact asymptotics: r0=2^(-1/4)={r0_exact:.12f}, r1=-(3/4+1/sqrt2)={r1_exact:.12f}, 2^(3/4)={c_quad_exact:.12f}")
+    for xi in [10.0, 100.0, 1000.0, 5000.0]:
+        p_v = sol_p.sol(xi)[0]
+        r_v = np.sqrt(2.0) * xi - p_v
+        Q_v = 1.0 - 0.5 * (p_v**2 - 2.0 * xi**2)
+        v_v = Q_v * p_v - xi
+        h_x = xi * 1e-5
+        pp = sol_p.sol(xi + h_x)[0]; vp = (1.0 - 0.5 * (pp**2 - 2.0 * (xi + h_x)**2)) * pp - (xi + h_x)
+        pm = sol_p.sol(xi - h_x)[0]; vm = (1.0 - 0.5 * (pm**2 - 2.0 * (xi - h_x)**2)) * pm - (xi - h_x)
+        slope = (np.log(vp) - np.log(vm)) / (np.log(xi + h_x) - np.log(xi - h_x))
+        print(f"    xi={xi:6.1f}: sqrt2*xi-p={r_v:.9f}, (r-r0)*xi={((r_v-r0_exact)*xi):+.6f}, "
+              f"v_I/xi^2={v_v/xi**2:.9f}, (v_I-2^(3/4)xi^2)/xi={(v_v-c_quad_exact*xi**2)/xi:+.6f}, slope={slope:.6f}")
+    # Assertions at xi = 5000
+    p5k = sol_p.sol(5000.0)[0]
+    Q5k = 1.0 - 0.5 * (p5k**2 - 2.0 * 5000.0**2)
+    v5k = Q5k * p5k - 5000.0
+    assert abs((np.sqrt(2.0) * 5000.0 - p5k) - r0_exact) < 5e-4
+    assert abs((v5k / 5000.0**2) - c_quad_exact) < 1e-3
+    assert abs((v5k - c_quad_exact * 5000.0**2) / 5000.0 + 4.0) < 1e-2
+
+    # Finite classical blowup time T_I(xi) = int_xi^inf dxi'/v_I(xi') < inf
+    # (which also proves deficiency indices (0, 2) for the 1st-order advection operator H_0!)
+    def v_I_scalar(xi):
+        if xi < q0:
+            return (2.0 / 3.0) * xi**3 - (5.0 / 18.0) * xi**5 + (34.0 / 81.0) * xi**7
+        pv = sol_p.sol(xi)[0]
+        return (1.0 - 0.5 * (pv**2 - 2.0 * xi**2)) * pv - xi
+
+    I_1_5k, _ = quad(lambda x: 1.0 / v_I_scalar(x), 1.0, 5000.0, epsabs=1e-12, epsrel=1e-11, limit=200)
+    I_tail_5k = 1.0 / (c_quad_exact * 5000.0)
+    T_I_1 = I_1_5k + I_tail_5k
+    I_q0_1, _ = quad(lambda x: 1.0 / v_I_scalar(x), q0, 1.0, epsabs=1e-12, epsrel=1e-11, limit=200)
+    C_I = (I_q0_1 + T_I_1) - (0.75 / q0**2 - (5.0 / 8.0) * np.log(q0))
+    print(f"    Classical System I slow-manifold time to infinity: T_I(1) = {T_I_1:.10f} (< inf), C_I = {C_I:.10f}")
+    assert abs(T_I_1 - 1.2302408177) < 1e-6 and abs(C_I - 0.2896646589) < 1e-5
+
+    # Full 2D classical System I trajectories (on & off slow manifold) + monotonicity d/dN(e^{4N} k0) = -2 e^{4N} xi^2 <= 0
+    def rhs_cl_sys1(N, y):
+        xi, p = y
+        Q = 1.0 - 0.5 * (p**2 - 2.0 * xi**2)
+        return [Q * p - xi, 2.0 * Q * xi - 2.0 * p]
+
+    def ev_blow(N, y):
+        return 1e4 - abs(y[0])
+    ev_blow.terminal = True
+
+    print("    Classical 2D System I trajectories (off slow manifold at xi_0=0.3):")
+    p_sm_03 = sol_p.sol(0.3)[0]
+    for dp_pert in [0.0, +0.5, -0.5, -2.0]:
+        sol_cl = solve_ivp(rhs_cl_sys1, [2.0, 100.0], [0.3, p_sm_03 + dp_pert],
+                           events=ev_blow, method="DOP853", rtol=1e-12, atol=1e-14)
+        assert sol_cl.t_events[0].size > 0
+        N_b = sol_cl.t_events[0][0]
+        xf, pf = sol_cl.y_events[0][0]
+        print(f"      dp={dp_pert:+.1f}: blowup at dN={N_b - 2.0:.6f}, sign(xi)={np.sign(xf):+.0f}, p/xi={pf/xf:.6f}")
+
+    # 4d. Exact unitary operator identity for phase-removed System I (k=0):
+    #     U_PR^dag H_raw U_PR + 3 e^{3s} S = H_0 + e^{-3s} H_{-3} + e^{-6s} H_{-6} + e^{-9s} H_{-9}
+    def rhs_pS(q, y):
+        p = y[0]
+        Q = 1.0 - 0.5 * (p**2 - 2.0 * q**2)
+        return [(2.0 * Q * q - 2.0 * p) / (Q * p - q), p]
+    S0_val = 0.5 * q0**2 + (1.0 / 24.0) * q0**4 - (7.0 / 216.0) * q0**6 + (59.0 / 1296.0) * q0**8
+    sol_pS = solve_ivp(rhs_pS, [q0, 25.0], [p0, S0_val], method="DOP853", rtol=1e-13, atol=1e-15, dense_output=True)
+
+    def get_pI_vec(xi_arr):
+        out = np.empty_like(xi_arr)
+        ax = np.abs(xi_arr)
+        sgn = np.sign(xi_arr)
+        m = ax < q0
+        out[m] = sgn[m] * (ax[m] + (1.0 / 6.0) * ax[m]**3 - (7.0 / 36.0) * ax[m]**5 + (59.0 / 162.0) * ax[m]**7)
+        if np.any(~m):
+            out[~m] = sgn[~m] * sol_p.sol(ax[~m])[0]
+        return out
+
+    eps_chk, s_chk, Ng_chk, Um_chk = 0.05, 0.5, 128, 6.0
+    du_c = 2.0 * Um_chk / Ng_chk
+    u_c = -Um_chk + np.arange(Ng_chk) * du_c
+    kf_c = 2.0 * np.pi * np.fft.fftfreq(Ng_chk, d=du_c)
+    F_c = np.fft.fft(np.eye(Ng_chk), axis=0)
+    Finv_c = np.fft.ifft(np.eye(Ng_chk), axis=0)
+    Du_c = Finv_c @ (1j * kf_c[:, None] * F_c); Du_c = 0.5 * (Du_c - Du_c.conj().T)
+    D2u_c = Finv_c @ (-(kf_c**2)[:, None] * F_c); D2u_c = 0.5 * (D2u_c + D2u_c.conj().T)
+    T0_c = -0.5 * D2u_c
+
+    xi_c = np.sqrt(eps_chk) * u_c
+    ax_c = np.abs(xi_c)
+    m_c = ax_c < q0
+    S_c = np.empty_like(xi_c)
+    S_c[m_c] = 0.5 * ax_c[m_c]**2 + (1.0 / 24.0) * ax_c[m_c]**4 - (7.0 / 216.0) * ax_c[m_c]**6 + (59.0 / 1296.0) * ax_c[m_c]**8
+    S_c[~m_c] = sol_pS.sol(ax_c[~m_c])[1]
+    S_u_c = S_c / eps_chk
+    p_u_c = get_pI_vec(xi_c) / np.sqrt(eps_chk)
+    k0_u_c = 0.5 * (p_u_c**2 - 2.0 * u_c**2)
+    v_u_c = (1.0 - eps_chk * k0_u_c) * p_u_c - u_c
+
+    K_raw = -np.diag(u_c**2) + np.exp(-6.0 * s_chk) * T0_c
+    D_dil = 0.5j * (np.diag(u_c) @ Du_c + Du_c @ np.diag(u_c))
+    H_raw = D_dil + np.exp(3.0 * s_chk) * (K_raw - 0.5 * eps_chk * (K_raw @ K_raw))
+    H0_c = -0.5j * (np.diag(v_u_c) @ Du_c + Du_c @ np.diag(v_u_c))
+    K1_c = -0.5j * (np.diag(p_u_c) @ Du_c + Du_c @ np.diag(p_u_c))
+    H_PR_c = (H0_c
+              + np.exp(-3.0 * s_chk) * (T0_c - 0.5 * eps_chk * (K1_c @ K1_c + np.diag(k0_u_c) @ T0_c + T0_c @ np.diag(k0_u_c)))
+              + np.exp(-6.0 * s_chk) * (-0.5 * eps_chk * (K1_c @ T0_c + T0_c @ K1_c))
+              + np.exp(-9.0 * s_chk) * (-0.5 * eps_chk * (T0_c @ T0_c)))
+    phase_c = np.exp(1j * np.exp(3.0 * s_chk) * S_u_c)
+    psi_t = np.exp(-u_c**2) * (1.0 + 0.3 * u_c**2)
+    err_PR = np.linalg.norm((np.conj(phase_c) * (H_raw @ (phase_c * psi_t)) + 3.0 * np.exp(3.0 * s_chk) * S_u_c * psi_t) - H_PR_c @ psi_t) / np.linalg.norm(H_PR_c @ psi_t)
+    print(f"\n  Exact phase-removed unitary operator identity residual: {err_PR:.3e}")
+    assert err_PR < 1e-10
+
+    # 4e. Sparse Crank-Nicolson diagnostic of FULL phase-removed System I (CAP=200 vs PURE H0)
+    #     showing that once wall checkerboard reflections are absorbed, full quantum System I
+    #     tracks pure slow-manifold transport H_0 to 4-5 digits at s0=2.0 (and ~3-4 digits at s0=0.5).
+    solT = solve_ivp(lambda xi, y: [-1.0 / v_I_scalar(xi)], [150.0, 0.01], [1.0 / (c_quad_exact * 150.0)],
+                     method="DOP853", rtol=1e-12, atol=1e-14, dense_output=True)
+
+    def P_cl_I(dN, eps_v):
+        xi_c_v = brentq(lambda x: solT.sol(x)[0] - dN, 0.01, 150.0)
+        return erf(xi_c_v / np.sqrt(eps_v))
+
+    def run_sparse_cap(eps_v=0.05, Umax=15.0, Ngrid=601, s0=2.0, s1=12.0, n_steps=200, keep_disp=True, cap=200.0):
+        u = np.linspace(-Umax, Umax, Ngrid)
+        du = u[1] - u[0]
+        N = Ngrid
+        Du = diags([-0.5 / du, 0.5 / du], [-1, 1], shape=(N, N), format="csc")
+        D2u = diags([1.0 / du**2, -2.0 / du**2, 1.0 / du**2], [-1, 0, 1], shape=(N, N), format="csc")
+        T0 = -0.5 * D2u
+        xi = np.sqrt(eps_v) * u
+        p_u = get_pI_vec(xi) / np.sqrt(eps_v)
+        k0_u = 0.5 * (p_u**2 - 2.0 * u**2)
+        v_u = (1.0 - eps_v * k0_u) * p_u - u
+        P_m, K0_m, V_m = diags(p_u, 0, format="csc"), diags(k0_u, 0, format="csc"), diags(v_u, 0, format="csc")
+        H0 = -0.5j * (V_m @ Du + Du @ V_m)
+        K1 = -0.5j * (P_m @ Du + Du @ P_m)
+        H_m3 = T0 - 0.5 * eps_v * (K1 @ K1 + K0_m @ T0 + T0 @ K0_m)
+        H_m6 = -0.5 * eps_v * (K1 @ T0 + T0 @ K1)
+        H_m9 = -0.5 * eps_v * (T0 @ T0)
+        u_cap = 0.75 * Umax
+        W = np.where(np.abs(u) > u_cap, cap * ((np.abs(u) - u_cap) / (Umax - u_cap))**3, 0.0) if cap > 0 else np.zeros(N)
+        CAP = diags(-1j * W, 0, format="csc")
+        Psi = np.pi**(-0.25) * np.exp(-0.5 * u**2) + 0j
+        Psi /= np.sqrt(np.sum(np.abs(Psi)**2) * du)
+        s_vals = np.linspace(s0, s1, n_steps + 1)
+        ds = s_vals[1] - s_vals[0]
+        I_N = speye(N, format="csc", dtype=complex)
+        if not keep_disp:
+            lu = splu(I_N + 0.5j * ds * (H0 + CAP))
+            B_m = I_N - 0.5j * ds * (H0 + CAP)
+            for _ in range(n_steps):
+                Psi = lu.solve(B_m @ Psi)
+        else:
+            for step in range(n_steps):
+                sm = 0.5 * (s_vals[step] + s_vals[step + 1])
+                Hs = H0 + np.exp(-3.0 * sm) * H_m3 + np.exp(-6.0 * sm) * H_m6 + np.exp(-9.0 * sm) * H_m9 + CAP
+                Psi = splu(I_N + 0.5j * ds * Hs).solve((I_N - 0.5j * ds * Hs) @ Psi)
+        prob = np.abs(Psi)**2 * du
+        return np.sum(prob), np.sum(prob[np.abs(u) < 5.0]), np.sum(prob[np.abs(u) < 10.0])
+
+    n_h0, p5_h0, p10_h0 = run_sparse_cap(s0=2.0, s1=12.0, keep_disp=False, cap=200.0)
+    n_f2, p5_f2, p10_f2 = run_sparse_cap(s0=2.0, s1=12.0, keep_disp=True, cap=200.0)
+    n_f05, p5_f05, p10_f05 = run_sparse_cap(s0=0.5, s1=10.5, keep_disp=True, cap=200.0)
+    pcl_05 = P_cl_I(10.0, 0.05)
+    print(f"  Absorbing-boundary (CAP=200, Umax=15, eps=0.05, lam=0.50) comparison (P_cl_I={pcl_05:.6f}):")
+    print(f"    Pure 1st-order H0:         norm={n_h0:.6f}, P(|u|<5)={p5_h0:.6f}, P(|u|<10)={p10_h0:.6f}")
+    print(f"    Full System I (s0=2.0):    norm={n_f2:.6f}, P(|u|<5)={p5_f2:.6f}, P(|u|<10)={p10_f2:.6f}")
+    print(f"    Full System I (s0=0.5):    norm={n_f05:.6f}, P(|u|<5)={p5_f05:.6f}, P(|u|<10)={p10_f05:.6f}")
+    assert abs(p5_f2 - p5_h0) < 1e-5 and abs(p5_f05 - p5_h0) < 1e-3
+
+    # 4f. Finite unitary box scaling of phase-removed System I (eps = 0.05)
     qg = np.concatenate((np.linspace(1e-4, q0, 40, endpoint=False), np.linspace(q0, 18.0, 1500)))
     pg = np.where(qg < q0, qg + (1.0 / 6.0) * qg**3 - (7.0 / 36.0) * qg**5 + (59.0 / 162.0) * qg**7,
                   sol_p.sol(np.maximum(qg, q0))[0])
     p_spl = CubicSpline(np.concatenate((-qg[::-1], [0.0], qg)), np.concatenate((-pg[::-1], [0.0], pg)))
 
-    def evolve_sys1_box(eps, Umax, Ngrid, n_steps=200):
+    def evolve_sys1_box(eps, Umax, Ngrid, n_steps=160):
         du = 2.0 * Umax / Ngrid
         u = -Umax + np.arange(Ngrid) * du
         kf = 2.0 * np.pi * np.fft.fftfreq(Ngrid, d=du)
         F = np.fft.fft(np.eye(Ngrid), axis=0)
         Finv = np.fft.ifft(np.eye(Ngrid), axis=0)
-        Du = Finv @ (1j * kf[:, None] * F)
-        D2u = Finv @ (-(kf**2)[:, None] * F)
-        Du = 0.5 * (Du - Du.conj().T)
-        D2u = 0.5 * (D2u + D2u.conj().T)
+        Du = Finv @ (1j * kf[:, None] * F); Du = 0.5 * (Du - Du.conj().T)
+        D2u = Finv @ (-(kf**2)[:, None] * F); D2u = 0.5 * (D2u + D2u.conj().T)
         T0 = -0.5 * D2u
 
         xi = np.sqrt(eps) * u
@@ -825,19 +1138,53 @@ def verify_section4_system1_quantum():
                 snaps[target_steps[step]] = (2.0 * np.sum(u**2 * prob), np.sum(prob), np.max(np.abs(Psi[:3])))
             if step < n_steps:
                 sm = 0.5 * (s_vals[step] + s_vals[step + 1])
-                Hs = H0 + np.exp(-3 * sm) * H_m3 + np.exp(-6 * sm) * H_m6 + np.exp(-9 * sm) * H_m9
+                Hs = H0 + np.exp(-3.0 * sm) * H_m3 + np.exp(-6.0 * sm) * H_m6 + np.exp(-9.0 * sm) * H_m9
                 Psi = np.linalg.solve(I_N + 0.5j * ds * Hs, (I_N - 0.5j * ds * Hs) @ Psi)
         return snaps
 
     s6 = evolve_sys1_box(0.05, Umax=6.0, Ngrid=140, n_steps=160)
     s10 = evolve_sys1_box(0.05, Umax=10.0, Ngrid=200, n_steps=160)
-    print(f"  Phase-removed exact unitary System I (eps=0.05):")
+    print(f"\n  Finite unitary box evolution of phase-removed System I (eps=0.05):")
     print(f"    lam=0.045: P/P0(Umax=6)={s6[0.045][0]:.6f}, P/P0(Umax=10)={s10[0.045][0]:.6f} (norm={s10[0.045][1]:.12f})")
     print(f"    lam=0.500: P/P0(Umax=6)={s6[0.500][0]:.5f} (|Psi(edge)|={s6[0.500][2]:.4f}), "
           f"P/P0(Umax=10)={s10[0.500][0]:.5f} (|Psi(edge)|={s10[0.500][2]:.4f})")
     assert abs(s6[0.045][0] - s10[0.045][0]) < 1e-4
     assert abs(s10[0.045][1] - 1.0) < 1e-12
-    assert s10[0.500][0] > s6[0.500][0] + 0.5, "Variance must grow with box size Umax at lam=0.5!"
+    assert s10[0.500][0] > s6[0.500][0] + 0.5
+
+    # 4g. Direct untransformed comoving-frame full System I (with k^2, NO slow-manifold phase removal)
+    def run_comoving_direct(eps_v, x0=-1.0, x1=-0.35, Umax=10.0, Ngrid=160, n_steps=80):
+        du = 2.0 * Umax / Ngrid
+        u = -Umax + np.arange(Ngrid) * du
+        kf = 2.0 * np.pi * np.fft.fftfreq(Ngrid, d=du)
+        F = np.fft.fft(np.eye(Ngrid), axis=0)
+        Finv = np.fft.ifft(np.eye(Ngrid), axis=0)
+        Du = Finv @ (1j * kf[:, None] * F); Du = 0.5 * (Du - Du.conj().T)
+        D2u = Finv @ (-(kf**2)[:, None] * F); D2u = 0.5 * (D2u + D2u.conj().T)
+        U_m, U2_m = np.diag(u), np.diag(u**2)
+        D_dil = 0.5j * (U_m @ Du + Du @ U_m)
+        I_N = np.eye(Ngrid, dtype=complex)
+        W0_x0 = 1.0 / (1.0 + x0**2) - 1j / (x0 * (1.0 + x0**2))
+        Phi = np.exp(-0.5 * W0_x0 * u**2)
+        Phi /= np.sqrt(np.sum(np.abs(Phi)**2) * du)
+        s_vals = np.linspace(-np.log(-x0), -np.log(-x1), n_steps + 1)
+        for step in range(n_steps):
+            xa, xb = -np.exp(-s_vals[step]), -np.exp(-s_vals[step + 1])
+            dx, xm = xb - xa, 0.5 * (xa + xb)
+            Kx = (-0.5 / xm**4 + 0.5 / xm**2) * U2_m + (1.0 / xm) * D_dil - 0.5 * (xm**2) * D2u
+            H_com = (0.5 / xm**2) * U2_m - 0.5 * (xm**2) * D2u - 0.5 * eps_v * (xm**4) * (Kx @ Kx)
+            Phi = np.linalg.solve(I_N + 0.5j * dx * H_com, (I_N - 0.5j * dx * H_com) @ Phi)
+        prob = np.abs(Phi)**2 * du
+        return np.sum(prob), 2.0 * np.sum(u**2 * prob), np.max(np.abs(Phi[:4]))
+
+    n0_c, u2_0c, e0_c = run_comoving_direct(0.0)
+    n1_c, u2_1c, e1_c = run_comoving_direct(0.1)
+    n3_c, u2_3c, e3_c = run_comoving_direct(0.3)
+    print(f"  Direct untransformed comoving-frame System I (k^2 included, x=-1 -> -0.35, BD=1.122500):")
+    print(f"    eps=0.0: norm={n0_c:.10f}, 2<u^2>={u2_0c:.6f}, edge={e0_c:.2e}")
+    print(f"    eps=0.1: norm={n1_c:.10f}, 2<u^2>={u2_1c:.6f}, edge={e1_c:.2e}")
+    print(f"    eps=0.3: norm={n3_c:.10f}, 2<u^2>={u2_3c:.6f}, edge={e3_c:.2e}")
+    assert abs(n0_c - 1.0) < 1e-11 and abs(u2_0c - 1.1225) < 5e-4 and abs(n3_c - 1.0) < 1e-11 and u2_3c > 3.5
 
 
 # ==============================================================================
@@ -857,6 +1204,15 @@ def verify_section5_resummation_and_peaks(wdw):
     a2_0 = 5.0 - 2.0 * np.euler_gamma - 4.0 * np.log(2.0)
     a4_0 = -6.0 + (8.0 / 3.0) * np.euler_gamma + (8.0 / 3.0) * np.log(2.0)
     C1_WDW = 89.0 / 3.0 - (40.0 / 3.0) * np.euler_gamma - (16.0 / 3.0) * np.log(2.0)
+
+    # Check rho_eff positivity threshold & exact NLL matching identity
+    x_min = a2_0 / (-a4_0)
+    f_min = -0.5 * a4_0 * x_min**2 - a2_0 * x_min + 0.5 * a2_0 + 0.375 * a4_0
+    eps_pos_max = -1.0 / f_min
+    c1_match = 5.0 / 3.0 - 4.0 * a2_0 - 8.0 * a4_0
+    print(f"  rho_eff positivity: min bracket = 1 - {-f_min:.6f}*eps > 0 for eps < {eps_pos_max:.6f}")
+    print(f"  Exact NLL matching identity: 5/3 - 4*a2^(0) - 8*a4^(0) = {c1_match:.10f} (err={c1_match-C1_WDW:+.2e})")
+    assert abs(c1_match - C1_WDW) < 1e-13 and abs(eps_pos_max - 1.507158) < 1e-5
 
     # 1. Exact universal asymptotic peak constants of g(a) = 2 a^3 e^{-a^2} / (sqrt(pi) erf(a))
     def g_peak_fn(a):
@@ -898,7 +1254,6 @@ def verify_section5_resummation_and_peaks(wdw):
                 return np.exp(-u0**2)
             return np.exp(-u0**2) * (1.0 - eps * a2_0 * (u0**2 - 0.5) - 0.5 * eps * a4_0 * (u0**4 - 0.75))
 
-        # Split integration cleanly at u_split = min(u_crit, 10.0) so Gaussian core is ALWAYS resolved!
         if not matched:
             P_exp = erf(u_crit)
         else:
@@ -918,7 +1273,6 @@ def verify_section5_resummation_and_peaks(wdw):
         else:
             I_bulk, _ = quad(bulk_int, 0.0, 12.0, epsabs=1e-12, epsrel=1e-11, limit=200)
 
-        # Boundary layer only contributes when exp(-u_match^2) > 1e-30 (i.e. u_match < 8.3)
         if u_match < 9.0:
             def bl_int(tau_p):
                 xi_v, p_v, A_v, N_v, _ = sol.sol(tau_p)
@@ -937,7 +1291,7 @@ def verify_section5_resummation_and_peaks(wdw):
         R_un = (4.0 / np.sqrt(np.pi)) * (I_bulk + I_bl)
         return R_un / P_exp, R_un, P_exp
 
-    # 3. Verify closed-form master formula against unmatched exact WDW to < 1e-8 at eps = 1e-10!
+    # 3. Verify closed-form master formula against unmatched exact WDW to < 1e-8 at eps = 1e-10
     print("\n  Closed-form Master Formula vs Exact Unmatched WDW (eps = 1e-10):")
     max_master_err = 0.0
     for lam in [0.01, 0.05, 0.1, 0.2, 0.5, 1.0, 5.0, 20.0, 100.0]:
@@ -999,7 +1353,7 @@ def main():
     verify_section2_nnlo()
     wdw = build_wdw_manifold()
     verify_section3_wdw_manifold_and_pde(wdw)
-    verify_section4_system1_quantum()
+    verify_section4_kll_and_system1()
     verify_section5_resummation_and_peaks(wdw)
     print("\n" + "=" * 78)
     print(f"ALL CHECKS PASSED SUCCESSFULLY in {time.time() - t0:.2f} s.")

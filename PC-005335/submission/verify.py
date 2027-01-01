@@ -5,10 +5,13 @@ Joint finite-size and chiral-limit scaling of the disconnected chiral
 susceptibility in the Roberge-Weiss plane.
 
 Dependencies: Python 3 stdlib + numpy + scipy only. No network access.
-Reproduces all analytical identities, RG exponents, crossover rays,
-staggered-ChPT taste-splitting checks, two-scale-factor universality
-predictions, and quantitative fits to the published HISQ data of
-Cuteri et al., Phys. Rev. D 106, 014510 (2022) [arXiv:2205.12707].
+Reproduces all analytical RG identities, crossover rays, 3D Poisson and
+Ewald-Jacobi sums, Leutwyler-Smilga SU(2) epsilon-regime topology checks,
+staggered near-zero eigenvalue scaling integrals, rooted sChPT bubble weights,
+honest goodness-of-fit diagnostics on the coarse Nt=4 HISQ data of
+Cuteri et al., Phys. Rev. D 106, 014510 (2022) [arXiv:2205.12707],
+Clausius-Clapeyron and two-scale-factor universality (TSFU) checks,
+and full parameter-sensitivity tables for the two Cuteri et al. anomalies.
 """
 
 import os
@@ -16,10 +19,11 @@ for _var in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "NUME
     os.environ.setdefault(_var, "1")
 
 import math
-import sys
 import numpy as np
-from scipy.special import iv
+from scipy.integrate import quad
 from scipy.optimize import minimize
+from scipy.special import iv
+from scipy.stats import chi2 as chi2_dist
 
 # =============================================================================
 # 0. PUBLISHED INPUT DATA FROM CITED SOURCES
@@ -52,7 +56,7 @@ A_CHI_PLUS = [
    -0.0004630978,  0.0000374132, -0.0000015983,  0.0000000280,
 ]
 
-# Vector-extracted published data from Fig. 6 (pbp_m*.pdf & chidisc_m*.pdf) of arXiv:2205.12707.
+# Vector-extracted published data from Fig. 7 (pbp_m*.pdf & chidisc_m*.pdf) of arXiv:2205.12707.
 # Every temperature T matches Appendix A Table IV to <= 0.01 MeV.
 # Format: list of (T_MeV, value, stat_err)
 CHIDISC_DATA = {
@@ -168,18 +172,18 @@ PBP_DATA = {
 # CHECK 1: RG EXPONENTS, STABILITY FLIP y_w, AND CROSSOVER RAY IDENTITIES
 # =============================================================================
 def check_1_rg_and_rays():
-    print("=" * 76)
+    print("=" * 78)
     print("CHECK 1: 3D RG EXPONENTS, STABILITY FLIP y_w, AND CROSSOVER RAY IDENTITIES")
-    print("=" * 76)
+    print("=" * 78)
 
-    # 3D Ising Z(2): Ferrenberg-Xu-Landau [1806.03558] Table VII (quoting Kos et al. 2016: nu=0.629971(4), gamma=1.237075(8))
+    # 3D Ising Z(2): Ferrenberg-Xu-Landau [1806.03558] Table X (quoting Kos et al. 2016)
     nu_I = 0.629971
     gamma_I = 1.237075
     eta_I = 2.0 - gamma_I / nu_I
     alpha_I = 2.0 - 3.0 * nu_I
     alpha_over_nu_I = alpha_I / nu_I
 
-    # 3D O(2): Hasenbusch-Vicari [1108.0491] Table I (nu=0.6717(1), eta=0.0381(2))
+    # 3D O(2): Hasenbusch-Vicari [1108.0491] Table I
     nu_2, eta_2 = 0.6717, 0.0381
     alpha_2 = 2.0 - 3.0 * nu_2
     beta_2 = nu_2 * (1.0 + eta_2) / 2.0
@@ -187,7 +191,7 @@ def check_1_rg_and_rays():
     Delta_2 = beta_2 * delta_2
     nuc_2 = nu_2 / Delta_2
 
-    # 3D O(4): Hasenbusch-Vicari [1108.0491] Table I (quoting Deng 2006: nu=0.7477(8), eta=0.0360(4))
+    # 3D O(4): Hasenbusch-Vicari [1108.0491] Table I (quoting Deng 2006)
     nu_4, eta_4 = 0.7477, 0.0360
     alpha_4 = 2.0 - 3.0 * nu_4
     beta_4 = nu_4 * (1.0 + eta_4) / 2.0
@@ -196,11 +200,13 @@ def check_1_rg_and_rays():
     Delta_4 = beta_4 * delta_4
     nuc_4 = nu_4 / Delta_4
 
-    # Also check Engels-Karsch (2014) [arXiv:1402.5302] O(4) set: nu=0.7377, beta=0.380, delta=4.824
+    # Alternative 3D O(4) set: Engels-Karsch [1402.5302]
     nu_4_EK = 0.7377
     yw_O4_EK = 1.0 / nu_4_EK + 1.0 / nu_I - 3.0
 
-    # 3D O(2)+Z(2) Biconical FP: Calabrese-Pelissetto-Vicari (2003) [cond-mat/0209580]
+    # 3D O(2)+Z(2) Biconical FP: Calabrese-Pelissetto-Vicari [cond-mat/0209580] Sec. IV
+    # (Heisenberg HT values nu_H=0.7112(5), eta_H=0.0375(5), phi_H=1.250(15)
+    #  with difference bounds |nu_bi-nu_H|<=0.001, |eta_bi,2-eta_H|<=0.0001, |phi_bi-phi_H|<=0.005)
     nu_bi, eta_bi, phi_bi = 0.7112, 0.0375, 1.250
     yH_bi = (5.0 - eta_bi) / 2.0
     delta_bi = (5.0 - eta_bi) / (1.0 + eta_bi)
@@ -222,15 +228,10 @@ def check_1_rg_and_rays():
     theta_C_1 = nuc_4 * (1.0 + 2.0 * abs(yw_O4_Z2) * nu_I / alpha_I)
     theta_C_2 = ((1.0 - 1.0 / delta_4) + exp_H_RW_C) / alpha_over_nu_I
     assert abs(theta_C_1 - theta_C_2) < 1e-12, f"theta_C mismatch: {theta_C_1} vs {theta_C_2}"
-
-    # Continuity of ray exponent along L = kappa * H^(-theta) in Scenario C:
-    # 0 < theta < nuc_4: (gamma_4/nu_4)*theta; at theta = nuc_4 equals 1 - 1/delta_4
     assert abs((gamma_4 / nu_4) * nuc_4 - (1.0 - 1.0 / delta_4)) < 1e-12
-    # theta > theta_C: -exp_H_RW_C + (alpha_I/nu_I)*theta; at theta = theta_C equals 1 - 1/delta_4
     assert abs((-exp_H_RW_C + alpha_over_nu_I * theta_C_1) - (1.0 - 1.0 / delta_4)) < 1e-12
 
     # Exact hyperscaling identity for Scenario D (Coupled Biconical O(2)+Z(2) or beyond-Landau CFT):
-    # (2/(nu_I * y_H) - 2) == (1/delta - 1) + (alpha_I/nu_I)/y_H
     exp_H_RW_D_1 = 2.0 / (nu_I * yH_bi) - 2.0
     exp_H_RW_D_2 = (1.0 / delta_bi - 1.0) + alpha_over_nu_I / yH_bi
     assert abs(exp_H_RW_D_1 - exp_H_RW_D_2) < 1e-12
@@ -239,20 +240,21 @@ def check_1_rg_and_rays():
     # Scenarios A and B crossover exponents
     theta_A = nu_I / (2.0 * alpha_I)
     theta_B = 2.0 * nu_I / alpha_I
+    theta_dom_A = (1.0 - 1.0 / delta_4) * nu_I / alpha_I
 
-    # Staggered spin-2 taste-breaking crossover (Hasenbusch-Vicari 1108.0491 Table II: Y_2^(O(4)) = 1.813(6))
+    # Staggered spin-2 taste-breaking crossover (Hasenbusch-Vicari [1108.0491] Table II)
     Y2_O4 = 1.813
     taste_exp_a_crit = Y2_O4 * nuc_4 / 2.0
     taste_exp_L_crit = Y2_O4 / 2.0
 
-    print(f"  3D Ising Z(2): nu={nu_I:.6f}, alpha={alpha_I:.6f}, alpha/nu={alpha_over_nu_I:.6f}")
+    print(f"  3D Ising Z(2): nu={nu_I:.6f}, eta={eta_I:.6f}, alpha={alpha_I:.6f}, alpha/nu={alpha_over_nu_I:.6f}")
     print(f"  3D O(2):       nu={nu_2:.5f}, alpha={alpha_2:.5f}, 1/Delta={1/Delta_2:.5f}, nu_c={nuc_2:.5f}")
     print(f"  3D O(4):       nu={nu_4:.4f}, alpha={alpha_4:.4f}, beta={beta_4:.4f}, delta={delta_4:.4f}, "
           f"1/delta-1={1/delta_4-1:.5f}, nu_c={nuc_4:.5f}")
     print(f"  Stability flip: y_w[O(2)+Z(2)] = {yw_O2_Z2:+.5f} (UNSTABLE -> BFP)")
     print(f"                  y_w[O(4)+Z(2)] = {yw_O4_Z2:+.5f} (STABLE in LGW; EK14 set: {yw_O4_EK:+.5f})")
-    print(f"  Scenario A (T_RW < T_chi): theta_eps=1/3, theta_p=1/2, theta_X = {theta_A:.4f}")
-    print(f"  Scenario B (T_RW > T_chi): theta_X = {theta_B:.4f}")
+    print(f"  Scenario A (T_RW < T_chi): theta_eps=1/3, theta_p=1/2, theta_X={theta_A:.4f}, theta_dom={theta_dom_A:.3f}")
+    print(f"  Scenario B (T_RW > T_chi): theta_X={theta_B:.4f}")
     print(f"  Scenario C (DFP O(4)+Z(2)): T_RW-Tc ~ H^{(1-alpha_4)/Delta_4:.4f}, "
           f"A_RW ~ H^{exp_H_RW_C:.4f}, xi_chi ~ H^{-nuc_4:.4f}, L_X ~ H^{-theta_C_1:.4f}")
     print(f"    Identity check |LHS - RHS| = {abs(lhs_C - rhs_C):.2e} (PASS)")
@@ -260,7 +262,7 @@ def check_1_rg_and_rays():
           f"A_RW ~ H^{exp_H_RW_D_1:.4f}, L_X ~ xi_bi ~ H^{-theta_D:.4f}")
     print(f"    BFP spin-2 thermal specific-heat exponent 2*phi_bi/nu_bi - 3 = {2*phi_bi/nu_bi - 3:+.4f}")
     print(f"    Identity check |exp1 - exp2| = {abs(exp_H_RW_D_1 - exp_H_RW_D_2):.2e} (PASS)")
-    print(f"  Taste-breaking crossover (Y_2^(O(4))={Y2_O4}):")
+    print(f"  Theoretical taste-breaking crossover scale (Y_2^(O(4))={Y2_O4}):")
     print(f"    Critical T=Tc: a << H^{taste_exp_a_crit:.4f} (a^2 << H^{2*taste_exp_a_crit:.4f}), "
           f"at H=0: a << L^{-taste_exp_L_crit:.4f}")
     print(f"    Broken T<Tc:   a << H^0.5000 (a^2 << H^1.0000)")
@@ -268,12 +270,12 @@ def check_1_rg_and_rays():
 
 
 # =============================================================================
-# CHECK 2: 3D POISSON SUMMATION & LEUTWYLER-SMILGA SU(2) EPSILON-REGIME
+# CHECK 2: 3D POISSON SUM, LEUTWYLER-SMILGA EPSILON-REGIME, & EIGENVALUE TAIL
 # =============================================================================
-def check_2_poisson_and_leutwyler_smilga():
-    print("=" * 76)
-    print("CHECK 2: 3D POISSON SUMMATION & LEUTWYLER-SMILGA SU(2) EPSILON-REGIME")
-    print("=" * 76)
+def check_2_poisson_leutwyler_and_eigenvalue_tail():
+    print("=" * 78)
+    print("CHECK 2: 3D POISSON SUM, LEUTWYLER-SMILGA SU(2), & NEAR-ZERO EIGENVALUE TAIL")
+    print("=" * 78)
 
     # 2a. Exact 3D Poisson summation identity with spherical momentum cutoff + analytic UV tail
     m, L = 1.73, 2.41
@@ -284,8 +286,6 @@ def check_2_poisson_and_leutwyler_smilga():
     k2 = (2.0 * math.pi / L) ** 2 * (gx**2 + gy**2 + gz**2)
     mask = k2 <= K_cut**2
     S_mom_sphere = np.sum(1.0 / (k2[mask] + m**2) ** 2) / (L**3)
-    # Exact UV integral for |k| > K_cut: int_{K_cut}^inf 4 pi k^2 dk / ((2 pi)^3 (k^2 + m^2)^2)
-    # = (1/(2 pi^2)) * [ (pi/2 - atan(K_cut/m))/(2 m) + K_cut / (2 (K_cut^2 + m^2)) ]
     uv_tail = (1.0 / (2.0 * math.pi**2)) * (
         (0.5 * math.pi - math.atan(K_cut / m)) / (2.0 * m)
         + K_cut / (2.0 * (K_cut**2 + m**2))
@@ -313,73 +313,103 @@ def check_2_poisson_and_leutwyler_smilga():
     Z_su2 = 2.0 * iv(1, u1 + u2) / (u1 + u2)
     assert abs(Z_sum - Z_su2) < 1e-14
 
-    # Verify d^2 ln Z_{SU(2)} / du_1 du_2 == d^2 ln Z_{SU(2)} / du_1^2 => chi_con == 0
-    # and d^2 ln Z_{SU(2)} / du^2 |_{u=0} == 1/4, with 100% from |nu| = 1!
     eps = 1e-4
-    # Finite-difference mixed derivative at (0, 0) using Z_0 only vs Z_0 + 2*Z_1
     def lnZ_full(x, y):
         u = x + y
         return math.log(2.0 * iv(1, u) / u) if abs(u) > 1e-12 else 0.0
 
-    # Mixed partial d^2 ln Z / (dx dy) at x=y=0:
     d2_mixed = (lnZ_full(eps, eps) - lnZ_full(eps, -eps) - lnZ_full(-eps, eps) + lnZ_full(-eps, -eps)) / (4 * eps**2)
     d2_diag = (lnZ_full(2 * eps, 0) - 2 * lnZ_full(0, 0) + lnZ_full(-2 * eps, 0)) / (4 * eps**2)
     assert abs(d2_mixed - 0.25) < 1e-7
-    assert abs(d2_diag - d2_mixed) < 1e-7  # chi_con = d2_diag - d2_mixed == 0!
+    assert abs(d2_diag - d2_mixed) < 1e-7
 
-    # Check nu = 0 alone has zero mixed derivative (Z_0 = 1 + (u1^2 + u2^2)/8 + O(u^4))
     z0_val = Z_nu_U2(0, eps, 1.3 * eps)
     z1_val = Z_nu_U2(1, eps, 1.3 * eps)
     assert abs((z0_val - 1.0) - (eps**2 + (1.3 * eps)**2) / 8.0) < 1e-13
     assert abs(z1_val - (eps * 1.3 * eps) / 8.0) < 1e-15
 
     print(f"  Leutwyler-Smilga SU(2): |sum_nu Z_nu - 2*I1(u1+u2)/(u1+u2)| = {abs(Z_sum - Z_su2):.2e} (PASS)")
-    print(f"  Small-u limits: d2(ln Z)/du1du2|_0 = {d2_mixed:.6f} (exact 1/4), "
-          f"chi_con_eps = {d2_diag - d2_mixed:.2e} (exact 0)")
-    print(f"  Topology origin: Z_0 - 1 = (u1^2+u2^2)/8 (0 mixed term); "
-          f"Z_+1 + Z_-1 = u1*u2/4 (100% of chi_dis(L, H->0)) (PASS)")
+    print(f"  Continuum small-u: d2(ln Z)/du1du2|_0 = {d2_mixed:.6f} (exact 1/4), chi_con_eps = {d2_diag - d2_mixed:.2e} (exact 0)")
+    print(f"  Topology origin: Z_0 - 1 = (u1^2+u2^2)/8 (0 mixed); Z_+1 + Z_-1 = u1*u2/4 (100% of chi_dis) (PASS)")
+
+    # 2c. Near-zero eigenvalue integral showing pointwise lambda_min > 0 does NOT imply O(H^2):
+    # I(m; p, two_nr) = int_0^1 dlam * lam^p * (lam^2 + m^2)^(two_nr) * 4 m^2 / (lam^2 + m^2)^2
+    print("  Staggered fixed-a>0 near-zero eigenvalue tail check (chGUE p=1, P_0(lam) ~ lam^p):")
+    m1, m2 = 1e-4, 1e-5
+    for lbl, p_tail, two_nr, exp_theory in [
+        ("Quenched (2*n_r = 0)",          1.0, 0.0, 0.0),
+        ("Rooted Nf=2 stag (2*n_r = 1/2)", 1.0, 0.5, 1.0),
+        ("Unrooted Nf=1 stag (2*n_r = 1)", 1.0, 1.0, 2.0),  # m^2 * ln(1/m)
+        ("Unrooted Nf=2 stag (2*n_r = 2)", 1.0, 2.0, 2.0),  # pure m^2
+    ]:
+        def integ(mval):
+            val, _ = quad(lambda lam: (lam**p_tail) * ((lam**2 + mval**2)**(two_nr - 2.0)) * 4.0 * mval**2,
+                          0.0, 1.0, points=[0.0, mval, 10.0 * mval], epsabs=1e-13, epsrel=1e-11)
+            return val
+        I1, I2 = integ(m1), integ(m2)
+        slope = math.log(I1 / I2) / math.log(m1 / m2)
+        print(f"    {lbl:32s}: I(1e-4)={I1:.4e}, I(1e-5)={I2:.4e}, eff exponent={slope:.3f}")
+        if two_nr == 0.0:
+            assert abs(slope) < 1e-3  # O(m^0), does not even vanish!
+        elif two_nr == 0.5:
+            assert abs(slope - 1.0) < 1e-2  # O(m^1), NOT O(m^2)!
+            # Also check exact closed form 4*m*(1 - m/sqrt(1+m^2))
+            assert abs(I2 - 4.0 * m2 * (1.0 - m2 / math.sqrt(1.0 + m2**2))) < 1e-12
+        elif two_nr == 1.0:
+            # Exact closed form 2 * m^2 * ln(1 + 1/m^2) -> slope slightly below 2 due to log(1/m)
+            assert abs(I2 - 2.0 * m2**2 * math.log(1.0 + 1.0 / m2**2)) < 1e-12
+            assert 1.85 < slope < 1.95
+        elif two_nr == 2.0:
+            assert abs(slope - 2.0) < 1e-3
     print()
 
 
 # =============================================================================
-# CHECK 3: ROOTED STAGGERED sChPT TASTE WEIGHTS & LOW-T HISQ FIT (T=178.29 MeV)
+# CHECK 3: ROOTED STAGGERED sChPT WEIGHTS & HONEST LOW-T HISQ DIAGNOSTICS
 # =============================================================================
 def check_3_staggered_lowT():
-    print("=" * 76)
-    print("CHECK 3: ROOTED STAGGERED sChPT WEIGHTS & LOW-T HISQ DATA (T = 178.29 MeV)")
-    print("=" * 76)
+    print("=" * 78)
+    print("CHECK 3: ROOTED sChPT ANALYTICAL WEIGHTS & HONEST LOW-T HISQ DIAGNOSTICS")
+    print("=" * 78)
 
-    # 3a. Exact 1-loop rooted sChPT bubble weights (Bernard-DeTar-Fu-Prelovsek 0707.2402, n_r = 1/4)
+    # 3a. Exact 1-loop rooted sChPT bubble weights (Bernard et al. [0707.2402] Eqs. (53), (54), (59), (61))
     n_r = 0.25
     W_con_per_taste = 2.0 * n_r**2          # 1/8
     W_dis_per_taste = 2.0 * n_r**2          # 1/8
-    W_con_singlet_hairpin = -2.0            # -4 n_r * (1/(3 n_r)) * (3/2)
-    W_dis_singlet_hairpin = +1.0            # +4 n_r^2 * (1/(3 n_r) * 3/2)^2
+    W_tot_per_taste = 4.0 * n_r**2          # 1/4
+    W_con_singlet_hairpin = -2.0
+    W_dis_singlet_hairpin = +1.0
     W_con_cont = 16.0 * W_con_per_taste + W_con_singlet_hairpin
     W_dis_cont = 16.0 * W_dis_per_taste + W_dis_singlet_hairpin
     assert abs(W_con_cont - 0.0) < 1e-15
     assert abs(W_dis_cont - 3.0) < 1e-15
     assert abs(W_dis_per_taste - 0.125) < 1e-15
+    assert abs(W_tot_per_taste - 0.25) < 1e-15
     assert abs(W_dis_cont / W_dis_per_taste - 24.0) < 1e-15
-    print(f"  sChPT bubble weights (n_r=1/4): Continuum (W_con={W_con_cont:.0f}, W_dis={W_dis_cont:.0f}); "
-          f"Finite-a taste xi_5 (W_con={W_con_per_taste:.3f}, W_dis={W_dis_per_taste:.3f})")
-    print(f"  Suppression factor W_dis^cont / W_dis^stag = {W_dis_cont/W_dis_per_taste:.0f}x; "
-          f"finite-a split chi_dis/chi_tot = {W_dis_per_taste/(W_dis_per_taste+W_con_per_taste):.2f}")
+    print(f"  Analytical sChPT weights (n_r=1/4): Continuum (W_con={W_con_cont:.0f}, W_dis={W_dis_cont:.0f}); "
+          f"Single xi_5 taste (W_con={W_con_per_taste:.3f}, W_dis={W_dis_per_taste:.3f}, W_tot={W_tot_per_taste:.3f})")
+    print(f"  Theoretical 1-loop predictions: 24x suppression, 50%/50% split, large-u leading 1/(8 u_tot) tail.")
 
-    # 3b. Direct test of 50%/50% split chi_dis / (dDelta_ls / dH) at Ns = 32
-    print("\n  Direct check of finite-a 50%/50% split on Ns=32 HISQ data (H in [1/320, 1/160]):")
+    # 3b. Rough finite-difference ratio chi_dis / (Delta_Delta / Delta_H) on Ns = 32 (WITH stat errors!)
+    print("\n  Rough finite-difference ratio on Ns=32 HISQ data (H in [1/320, 1/160]; NOT a strict 50/50 test):")
+    dH = 1.0 / 160.0 - 1.0 / 320.0
     for T_t in [178.29, 187.79, 192.75]:
-        p160 = [p[1] for p in PBP_DATA["m160"][32] if abs(p[0] - T_t) < 0.05][0]
-        p320 = [p[1] for p in PBP_DATA["m320"][32] if abs(p[0] - T_t) < 0.05][0]
-        c160 = [p[1] for p in CHIDISC_DATA["m160"][32] if abs(p[0] - T_t) < 0.05][0]
-        c320 = [p[1] for p in CHIDISC_DATA["m320"][32] if abs(p[0] - T_t) < 0.05][0]
-        dDdH = (p160 - p320) / (1.0 / 160.0 - 1.0 / 320.0)
+        p160, ep160 = [(p[1], p[2]) for p in PBP_DATA["m160"][32] if abs(p[0] - T_t) < 0.05][0]
+        p320, ep320 = [(p[1], p[2]) for p in PBP_DATA["m320"][32] if abs(p[0] - T_t) < 0.05][0]
+        c160, ec160 = [(p[1], p[2]) for p in CHIDISC_DATA["m160"][32] if abs(p[0] - T_t) < 0.05][0]
+        c320, ec320 = [(p[1], p[2]) for p in CHIDISC_DATA["m320"][32] if abs(p[0] - T_t) < 0.05][0]
+        dDdH = (p160 - p320) / dH
+        edDdH = math.hypot(ep160, ep320) / dH
         c_mid = 0.5 * (c160 + c320)
-        print(f"    T={T_t:6.2f} MeV: dDelta/dH={dDdH:5.1f}, mid chi_dis={c_mid:5.1f} -> ratio={c_mid/dDdH:.2f} (sChPT: 0.50)")
+        ec_mid = 0.5 * math.hypot(ec160, ec320)
+        rat = c_mid / dDdH
+        erat = rat * math.hypot(ec_mid / c_mid, edDdH / dDdH)
+        print(f"    T={T_t:6.2f} MeV: dDelta/dH={dDdH:5.1f}+/-{edDdH:4.1f}, mid chi_dis={c_mid:5.1f}+/-{ec_mid:4.1f} -> ratio={rat:.2f}+/-{erat:.2f}")
 
-    # 3c. Parameter-free measurement of W_dis from finite-volume jumps at T = 178.29 MeV
+    # 3c. Raw finite-volume jump extractions W_dis_eff at T = 178.29 MeV + inconsistency chi2!
     T = 178.29
-    print(f"\n  Parameter-free W_dis from finite-volume zero-mode jump at T={T} MeV:")
+    print(f"\n  Raw finite-volume jump extractions W_dis_eff at T={T} MeV (DISAGREE beyond stat errors!):")
+    W_effs, W_errs = [], []
     for Hn, H, N1, N2 in [("m160", 1/160, 16, 32), ("m320", 1/320, 24, 32), ("m27", 1/27, 16, 32), ("m160", 1/160, 24, 32)]:
         c1, e1 = [(p[1], p[2]) for p in CHIDISC_DATA[Hn][N1] if abs(p[0] - T) < 0.05][0]
         c2, e2 = [(p[1], p[2]) for p in CHIDISC_DATA[Hn][N2] if abs(p[0] - T) < 0.05][0]
@@ -388,10 +418,20 @@ def check_3_staggered_lowT():
         unit_jump = 0.5 * (1.0 / Vf1 - 1.0 / Vf2) / (H ** 2)
         W_eff = (c1 - c2) / unit_jump
         W_err = math.hypot(e1, e2) / unit_jump
-        print(f"    {Hn:4s} Ns={N1}->{N2}: obs_diff={c1-c2:6.2f}+/-{math.hypot(e1,e2):4.2f} -> W_dis_eff = {W_eff:.4f} +/- {W_err:.4f}")
+        z_125 = (W_eff - 0.125) / W_err
+        W_effs.append(W_eff)
+        W_errs.append(W_err)
+        print(f"    {Hn:4s} Ns={N1}->{N2}: diff={c1-c2:6.2f}+/-{math.hypot(e1,e2):4.2f} -> "
+              f"W_dis_eff = {W_eff:.4f} +/- {W_err:.4f} (pull vs 0.125: {z_125:+.2f} sigma)")
+    W_arr, E_arr = np.array(W_effs), np.array(W_errs)
+    W_wmean = float(np.sum(W_arr / E_arr**2) / np.sum(1.0 / E_arr**2))
+    chi2_W_mean = float(np.sum(((W_arr - W_wmean) / E_arr) ** 2))
+    chi2_W_0125 = float(np.sum(((W_arr - 0.125) / E_arr) ** 2))
+    assert chi2_W_mean > 40.0 and chi2_W_0125 > 50.0
+    print(f"    Consistency check (ignoring Ns=32 shared-point corr.): weighted mean={W_wmean:.4f}, "
+          f"chi2 vs mean (3 dof)={chi2_W_mean:.1f}, chi2 vs 0.125 (4 dof)={chi2_W_0125:.1f} (MUTUALLY INCONSISTENT)")
 
-    # 3d. Simultaneous 14-point fit (Delta_ls + chi_dis) AND pure 1-loop 6-point p-regime fit at T=178.29 MeV
-    # Exact Ewald-Schwinger evaluation of I3(m, L) and I1_fin(m, L) to ~1e-15 for ALL m*L in (0, inf)
+    # 3d. High-precision Ewald-Schwinger evaluators for I3(m, L) and I1_fin_nz(m, L)
     gl_x, gl_w = np.polynomial.legendre.leggauss(32)
     u_gl = 0.5 * (gl_x + 1.0)
     w_gl = 0.5 * gl_w
@@ -437,7 +477,6 @@ def check_3_staggered_lowT():
         part2 -= 2.0 / (math.sqrt(s0) * ((4.0 * math.pi) ** 1.5))
         return (part1 + part2) / L - 1.0 / (L**3 * m**2)
 
-    # Sanity check: Ewald-Schwinger agrees with direct Poisson sum to <1e-13
     ns_chk = np.array([
         math.sqrt(i*i + j*j + k*k)
         for i in range(-10, 11) for j in range(-10, 11) for k in range(-10, 11)
@@ -447,6 +486,7 @@ def check_3_staggered_lowT():
     ref_I1_nz = -1.73 / (4.0 * math.pi) + float(np.sum(np.exp(-1.73 * 2.41 * ns_chk) / (4.0 * math.pi * 2.41 * ns_chk))) - 1.0 / (2.41**3 * 1.73**2)
     assert abs(I3_full(1.73, 2.41) - ref_I3) / ref_I3 < 1e-13
     assert abs(I1_fin_nz(1.73, 2.41) - ref_I1_nz) / abs(ref_I1_nz) < 1e-13
+
     def R_O2(u): return iv(1, u) / iv(0, u)
     def dR_O2(u):
         r = R_O2(u)
@@ -487,10 +527,9 @@ def check_3_staggered_lowT():
                 s += ((Dp - dv) / math.hypot(de, 0.02 * dv)) ** 2
                 s += ((Cp - cv) / math.hypot(ce, 0.03 * cv)) ** 2
             return s
-        res = minimize(loss, [12.5, 36.0, 25.0, 5.0], method="Nelder-Mead", options={"maxiter": 20000})
-        return res
+        return minimize(loss, [12.5, 36.0, 25.0, 5.0], method="Nelder-Mead", options={"maxiter": 20000})
 
-    print("\n  Simultaneous 14-point fit (Delta_ls + chi_dis) at T=178.29 MeV (10 dof):")
+    print("\n  Simultaneous 14-point minimal 1-loop fit at T=178.29 MeV (10 dof; ALL models statistically rejected):")
     chi2_map = {}
     for lbl, Wt, Wd in [
         ("Rooted sChPT (W_tot=1/4, W_dis=1/8)", 0.25, 0.125),
@@ -500,14 +539,15 @@ def check_3_staggered_lowT():
     ]:
         res = fit_simultaneous(Wt, Wd)
         chi2_map[Wd] = res.fun
-        print(f"    {lbl:38s}: D0={res.x[0]:5.2f}, f_pi_s={res.x[1]:6.2f} MeV, chi2={res.fun:8.1f}")
-    assert chi2_map[0.125] < 100.0
-    assert chi2_map[0.5] > 20.0 * chi2_map[0.125]
-    assert chi2_map[3.0] > 50.0 * chi2_map[0.125]
+        pval = float(chi2_dist.sf(res.fun, 10))
+        print(f"    {lbl:38s}: D0={res.x[0]:5.2f}, f_pi_s={res.x[1]:6.2f} MeV, chi2={res.fun:8.1f} (p={pval:.2e})")
+    assert abs(chi2_map[0.125] - 74.1) < 0.2
+    assert chi2_map[0.125] > 50.0  # Strongly rejected even with ad hoc 2%/3% floor!
 
-    # Direct u_eff = 4 * u_tot check on m160 Ns=16 (T=178.29 and 183.00 MeV)
-    print("\n  Direct u_eff = u_tot / W_tot = 4 * u_tot check on m160 Ns=16:")
-    for T_u in (178.29, 183.00):
+    # Direct empirical u_O2 / u_naive ratio on m160 Ns=16 (exact Table IV temperatures 178.29 and 182.98 MeV)
+    print("\n  Empirical u_O2 / u_naive check on m160 Ns=16 (gives ~2.8, NOT 4.00):")
+    u_ratios = []
+    for T_u in (178.29, 182.98):
         d16 = [p[1] for p in PBP_DATA["m160"][16] if abs(p[0] - T_u) < 0.05][0]
         d32 = [p[1] for p in PBP_DATA["m160"][32] if abs(p[0] - T_u) < 0.05][0]
         r_obs = d16 / d32
@@ -515,12 +555,15 @@ def check_3_staggered_lowT():
         u_O2_val = float(u_grid[np.argmin(np.abs(iv(1, u_grid) / iv(0, u_grid) - r_obs))])
         Vf16 = (16.0 / 4.0) ** 3 * (F_K / T_u) ** 4
         u_naive = Vf16 * (1.0 / 160.0) * d32
-        print(f"    T={T_u:6.2f} MeV: Delta(16)/Delta(32)={r_obs:.4f} -> u_O2={u_O2_val:.2f}, u_naive={u_naive:.3f}, ratio={u_O2_val/u_naive:.2f} (sChPT: 4.00)")
+        ratio = u_O2_val / u_naive
+        u_ratios.append(ratio)
+        print(f"    T={T_u:6.2f} MeV: Delta(16)/Delta(32)={r_obs:.4f} -> u_O2={u_O2_val:.2f}, u_naive={u_naive:.3f}, ratio={ratio:.2f} (vs naive 4.00)")
+    assert all(2.7 < r < 2.95 for r in u_ratios)
 
-    # Pure 1-loop p-regime fit (6 points, excluding only m160 Ns=16 where u_tot=0.63; fixed D0=12.18)
+    # Pure 1-loop p-regime fit (6 points, excluding m160 Ns=16; 4 dof)
     p_pts = [p for p in pts178 if not (p[0] == "m160" and p[2] == 16)]
     D0_fix = 12.18
-    print("\n  Pure 1-loop p-regime chi_dis fit (6 pts, NO Bessel regulator, D0=12.18, 4 dof):")
+    print("\n  Pure 1-loop p-regime chi_dis fit (6 pts, NO Bessel regulator, D0=12.18, 4 dof; ALL rejected):")
     chi2_p = {}
     for lbl, Wd in [
         ("Rooted sChPT (W_dis=1/8)", 0.125),
@@ -530,7 +573,8 @@ def check_3_staggered_lowT():
     ]:
         def loss_p(params):
             fpi, bg = params
-            if fpi < 5 or fpi > 5000 or abs(bg) > 5000: return 1e12
+            if fpi < 5 or fpi > 5000 or abs(bg) > 5000:
+                return 1e12
             s = 0.0
             for Hn, H, Ns, dv, de, cv, ce in p_pts:
                 L = (Ns / 4.0) / T
@@ -541,29 +585,30 @@ def check_3_staggered_lowT():
             return s
         res = minimize(loss_p, [34.0, 0.0], method="Nelder-Mead", options={"maxiter": 20000})
         chi2_p[Wd] = res.fun
-        print(f"    {lbl:30s}: f_pi_s={res.x[0]:7.2f} MeV, bg={res.x[1]:+7.2f}, chi2_stat={res.fun:10.1f}")
-    assert chi2_p[0.5] > 40.0 * chi2_p[0.125]
-    assert chi2_p[3.0] > 5000.0 * chi2_p[0.125]
+        pval = float(chi2_dist.sf(res.fun, 4))
+        print(f"    {lbl:30s}: f_pi_s={res.x[0]:7.2f} MeV, bg={res.x[1]:+7.2f}, chi2_stat={res.fun:10.1f} (p={pval:.2e})")
+    assert abs(chi2_p[0.125] - 162.9) < 0.2
+    assert chi2_p[0.125] > 150.0  # Strongly rejected!
 
-    # 3e. HISQ taste-splitting threshold Nt_star at T_RW = 200 MeV from HotQCD 1903.04801 M_RMS
-    print("\n  HISQ taste-splitting threshold N_tau^* at T_RW ~ 200 MeV (from HotQCD 1903.04801):")
-    Nt_anc = 12.0 * 155.0 / 200.0  # Nt=9.3 at T=200 MeV matches a at Nt=12, T=155 MeV
-    sp12 = math.sqrt(200.0**2 - 135.0**2)  # 147.6 MeV
+    # 3e. Extrapolated phenomenological HISQ N_tau^*(H) estimates at T_RW ~ 200 MeV
+    print("\n  Extrapolated phenomenological HISQ N_tau^* estimates at T_RW ~ 200 MeV (from mu=0 HotQCD [1903.04801]):")
+    Nt_anc = 12.0 * 155.0 / 200.0
+    sp12 = math.sqrt(200.0**2 - 135.0**2)
     for Hn, mpi in [("1/27", 135.0), ("1/160", 55.0), ("1/320", 40.0)]:
         nt_a1 = Nt_anc * (sp12 / mpi)
         nt_a15 = Nt_anc * (sp12 / mpi) ** (1.0 / 1.5)
         nt_a2 = Nt_anc * (sp12 / mpi) ** 0.5
-        print(f"    H={Hn:5s} (m_pi={mpi:3.0f} MeV): N_tau^* = {nt_a2:4.1f} (a^2) / {nt_a15:4.1f} (a^1.5) / {nt_a1:4.1f} (a^1)")
+        print(f"    H={Hn:5s} (m_pi={mpi:3.0f} MeV): N_tau^* ~ {nt_a2:4.1f} (a^2) / {nt_a15:4.1f} (a^1.5) / {nt_a1:4.1f} (a^1)")
     print()
 
 
 # =============================================================================
-# CHECK 4: PEAK REGION — T_RW(H), CLAUSIUS-CLAPEYRON, TSFU, AND BOTH PUZZLES
+# CHECK 4: PEAK REGION — T_RW(H), CLAUSIUS-CLAPEYRON, TSFU, & ANOMALY SENSITIVITY
 # =============================================================================
 def check_4_peak_region():
-    print("=" * 76)
-    print("CHECK 4: PEAK REGION — T_RW(H), CLAUSIUS-CLAPEYRON, TSFU & BOTH PUZZLES")
-    print("=" * 76)
+    print("=" * 78)
+    print("CHECK 4: PEAK REGION — T_RW(H), CLAUSIUS-CLAPEYRON, TSFU & BOTH ANOMALIES")
+    print("=" * 78)
 
     # 4a. Peak of 3D Ising chi_M scaling function f_{chi,L}(z_f) from Appendix B Table V
     def f_chi_L(z):
@@ -580,25 +625,27 @@ def check_4_peak_region():
     print(f"  3D Ising f_{{chi,L}}(z_f) peak: z_f(chi_M) = {z_pk_chiM:.4f}")
     print(f"  Ns=32 chi_dis peaks in Table II+III: z_f(1/27) = {zf_27:.3f}, z_f(1/160) = {zf_160:.3f}, z_f(1/320) = {zf_320:+.3f}")
 
-    # 4b. Power-law fits T_RW(H) = T_0 + a * H^p to Table II
+    # 4b. Power-law fits T_RW(H) = T_0 + a * H^p to Table II (1 dof)
     Hs = np.array([TABLE_II[k]["H"] for k in ("m27", "m160", "m320")])
     TRWs = np.array([TABLE_II[k]["T_RW"] for k in ("m27", "m160", "m320")])
     errs = np.array([TABLE_II[k]["T_RW_err"] for k in ("m27", "m160", "m320")])
     zf0s = np.array([TABLE_II[k]["zf0"] for k in ("m27", "m160", "m320")])
+    zf0_errs = np.array([TABLE_II[k]["zf0_err"] for k in ("m27", "m160", "m320")])
 
     print("\n  Fits T_RW(H) = T_0 + a * H^p to Table II (1 dof):")
-    fit_results = {}
-    for lbl, p in [
-        ("O(4) 1/Delta = 0.539",           0.5388),
+    p_models = [
+        ("O(4) 1/Delta_4 = 0.539",           0.5388),
         ("BFP 1/Delta_bi = 0.567",         0.5666),
-        ("O(2) 1/Delta_O2 = 0.600",        0.6000),
+        ("O(2) 1/Delta_2 = 0.600",         0.6000),
         ("Z(2) 1/Delta_Z2 = 0.639",        0.6390),
         ("DFP O(4)+Z(2) (1-a4)/D4 = 0.670", 0.6698),
         ("BFP O(2)+Z(2) phi/D = 0.708",    0.7083),
         ("MF tricritical 4/5 = 0.800",     0.8000),
         ("Linear H^1 (T_RW < T_chi)",      1.0000),
         ("Quadratic H^2 (T_RW > T_chi)",   2.0000),
-    ]:
+    ]
+    fit_results = {}
+    for lbl, p in p_models:
         X = np.vstack([np.ones(3), Hs**p]).T
         W_trw = np.diag(1.0 / errs**2)
         beta = np.linalg.solve(X.T @ W_trw @ X, X.T @ W_trw @ TRWs)
@@ -606,9 +653,9 @@ def check_4_peak_region():
         dTdH = beta[1] * p * Hs ** (p - 1.0)
         fit_results[p] = (beta[0], beta[1], chi2, dTdH)
         print(f"    {lbl:33s}: T0={beta[0]:7.3f}, a={beta[1]:7.2f}, chi2={chi2:6.2f} | dT/dH={np.round(dTdH, 1)}")
-    assert fit_results[2.0][2] > 25.0   # T_RW > T_chi ruled out at >5 sigma
-    assert fit_results[1.0][2] > 6.0    # T_RW < T_chi disfavored
-    assert fit_results[0.6698][2] < 1.0 and fit_results[0.7083][2] < 1.0
+    assert fit_results[2.0][2] > 25.0
+    assert fit_results[1.0][2] > 6.0
+    assert fit_results[0.6000][2] < 0.01 and fit_results[0.6698][2] < 1.0 and fit_results[0.7083][2] < 1.0
 
     # 4c. Zero-parameter Clausius-Clapeyron ratio chi_dis^peak / max(-dDelta_ls/dT)
     print("\n  Clausius-Clapeyron check: chi_dis^peak / max(-dDelta_ls/dT) [MeV] vs dT_RW/dH:")
@@ -629,18 +676,25 @@ def check_4_peak_region():
             rat_sub = float((np.max(cys) - cys[0]) / (slopes[isl] - sl_low))
             print(f"    {Hn:4s} Ns={Ns:2d}: chi_pk={np.max(cys):6.1f}, -dD/dT={slopes[isl]:5.3f}+/-{sl_err[isl]:.3f} -> raw={rat_raw:5.1f}, bg-sub={rat_sub:5.1f} MeV")
 
-    # 4d. Zero-free-parameter Two-Scale-Factor Universality (TSFU) from Hasenbusch-Pinn (9706003) + Engels-Fromme-Seniuch (0209492)
+    # 4d. Zero-free-parameter Two-Scale-Factor Universality (TSFU)
+    # Hasenbusch-Pinn [cond-mat/9706003] Table 2 (const_C=14.58(66)) & Table 7 (xi_2nd from Caselle-Hasenbusch [hep-lat/9701007])
+    # Engels-Fromme-Seniuch [cond-mat/0209492] Eq. (4.4) (T_0=0.8044(4)) & Eq. (6.14) (xi^+=0.415(1))
+    # Cuteri et al. [arXiv:2205.12707] Appendix B Eq. (27) (T_c=2.665980(3), nu=0.6304)
     nu_I = 0.629971
     alpha_over_nu_I = (2.0 - 3.0 * nu_I) / nu_I  # 0.174749
     beta_c_I = 0.2216544
-    const_C_HP = 14.58       # Hasenbusch & Pinn Table 2 (L>=20)
-    xi_plus_I = 0.501        # 3D cubic Ising (Caselle-Hasenbusch / HP Table 5: 0.499-0.501)
-    xi_plus_phi4 = 0.415     # Engels-Fromme-Seniuch 0209492 line 1215
-    t0_phi4 = 0.8044 / 2.665980  # 0.301728 (0209492 line 659)
+    const_C_HP = 14.58
+    const_C_HP_err = 0.66
+    xi_plus_I = 0.501
+    xi_plus_phi4 = 0.415
+    t0_phi4 = 0.8044 / 2.665980  # 0.301728
 
     Q_C_univ = (xi_plus_I ** (2.0 / nu_I_paper)) * 3.0 * (beta_c_I ** 2) * const_C_HP
     neg_Phi_dd_0 = (t0_phi4 ** 2) * ((xi_plus_I / xi_plus_phi4) ** (2.0 / nu_I_paper)) * 3.0 * (beta_c_I ** 2) * const_C_HP
-    print(f"\n  Zero-parameter 3D Ising TSFU amplitude: Q_C^univ = {Q_C_univ:.4f}, -Phi_I''(0) = {neg_Phi_dd_0:.4f}")
+    # Propagate dominant uncertainties: const_C (4.5%), xi_plus_phi4 (0.24% * 3.17 = 0.76%), xi_plus_I (0.4% * 3.17 = 1.3%)
+    rel_unc_Phi = math.sqrt((const_C_HP_err / const_C_HP)**2 + (2.0 / nu_I_paper * 0.001 / xi_plus_phi4)**2 + (2.0 / nu_I_paper * 0.002 / xi_plus_I)**2)
+    neg_Phi_dd_0_err = neg_Phi_dd_0 * rel_unc_Phi
+    print(f"\n  Zero-parameter 3D Ising TSFU amplitude: Q_C^univ = {Q_C_univ:.4f}, -Phi_I''(0) = {neg_Phi_dd_0:.4f} +/- {neg_Phi_dd_0_err:.4f}")
 
     # Observed interpolated jumps chi_dis(T_RW, Ns=32) - chi_dis(T_RW, Ns=24)
     obs_jumps = []
@@ -651,47 +705,86 @@ def check_4_peak_region():
         obs_jumps.append(v32 - v24)
     dL_24_32 = 32.0 ** alpha_over_nu_I - 24.0 ** alpha_over_nu_I
     print(f"  Observed jump at T_RW (Ns=24->32): {np.round(obs_jumps, 1)}")
-    for lbl, p in [("O(2) 0.600", 0.6000), ("DFP 0.670", 0.6698), ("BFP 0.708", 0.7083)]:
-        dTdH = fit_results[p][3]
-        A_TRW = (N_TAU ** 3) * ((TRWs / F_K) ** 4) * ((zf0s * dTdH / TRWs) ** 2) * neg_Phi_dd_0
-        pred_jumps = A_TRW * dL_24_32
-        c12 = math.log(A_TRW[1] / A_TRW[0]) / math.log(160.0 / 27.0)
-        c23 = math.log(A_TRW[2] / A_TRW[1]) / math.log(320.0 / 160.0)
-        print(f"    {lbl:10s}: A_RW(T_RW)={np.round(A_TRW, 1)} -> TSFU jump={np.round(pred_jumps, 1)} | c_RW = ({c12:.3f}, {c23:.3f})")
 
-    # 4e. Resolution of Puzzle #1: Negative-offset 3D Ising specific-heat fit at H=1/27
+    # 4e. Anomaly #1 (Possible Explanation, NOT Resolved): 2-param fit to 3 points & 2.4x ratio
     p16, e16 = 90.542, 1.155
     p24, e24 = 143.706, 2.960
     p32, e32 = 178.508, 6.619
     X_bg = np.array([[1.0, 16.0 ** alpha_over_nu_I], [1.0, 24.0 ** alpha_over_nu_I], [1.0, 32.0 ** alpha_over_nu_I]])
     y_bg = np.array([p16, p24, p32])
-    W_bg = np.diag([1.0 / e16**2, 1.0 / e24**2, 1.0 / e32**2])
-    C_bg, A_pk = np.linalg.solve(X_bg.T @ W_bg @ X_bg, X_bg.T @ W_bg @ y_bg)
+    e_bg = np.array([e16, e24, e32])
+    W_bg = np.diag(1.0 / e_bg**2)
+    cov_bg = np.linalg.inv(X_bg.T @ W_bg @ X_bg)
+    C_bg, A_pk = cov_bg @ (X_bg.T @ W_bg @ y_bg)
+    sC_bg, sA_pk = math.sqrt(cov_bg[0, 0]), math.sqrt(cov_bg[1, 1])
+    corr_bg = cov_bg[0, 1] / (sC_bg * sA_pk)
     pred_bg = X_bg @ np.array([C_bg, A_pk])
-    chi2_bg = float(np.sum(((y_bg - pred_bg) / np.array([e16, e24, e32])) ** 2))
+    chi2_bg = float(np.sum(((y_bg - pred_bg) / e_bg) ** 2))
     L0 = (-C_bg / A_pk) ** (1.0 / alpha_over_nu_I)
-    assert C_bg < -500.0 and chi2_bg < 1.0
-    print(f"\n  Puzzle #1 (H=1/27 peaks): C_bg + A*Ns^(alpha/nu) fit -> C_bg={C_bg:.2f}, A={A_pk:.2f}, "
-          f"C_bg/A={C_bg/A_pk:.3f}, L0={L0:.2f} a ({L0/4:.2f}/T), chi2(1 dof)={chi2_bg:.3f}")
-    print(f"    Observed peaks: {np.round(y_bg, 2)}, Predicted: {np.round(pred_bg, 2)}")
-    print("    Effective volume exponent gamma_eff(Ns) = d ln(chi_peak) / d ln(Ns):")
+    assert C_bg < -500.0 and chi2_bg < 1.0 and abs(A_pk - 435.90) < 0.05
+
+    print(f"\n  Anomaly #1 (Possible explanation — 2-param fit to 3 pts at H=1/27, 1 dof):")
+    print(f"    C_bg = {C_bg:.2f} +/- {sC_bg:.2f}, A_pk = {A_pk:.2f} +/- {sA_pk:.2f}, corr = {corr_bg:.5f}, "
+          f"L0 = {L0:.2f} a ({L0/4:.2f}/T), chi2 = {chi2_bg:.3f}")
+    print(f"    Observed peaks: {np.round(y_bg, 2)}, Fitted: {np.round(pred_bg, 2)}")
+    print("    Effective local exponent gamma_eff(Ns) = d ln(chi_peak) / d ln(Ns):")
     for Ns in (16, 24, 32, 64, 256, 1024, 16384):
         val = C_bg + A_pk * (Ns ** alpha_over_nu_I)
         geff = alpha_over_nu_I * A_pk * (Ns ** alpha_over_nu_I) / val
         print(f"      Ns={Ns:5d} (LT={Ns/4:6.1f}): chi_peak={val:7.1f}, gamma_eff={geff:.3f} ({geff/alpha_over_nu_I:.2f}x alpha/nu)")
 
-    # 4f. Resolution of Puzzle #2: Observed Ns=32 mass exponents vs c_RW
+    # 4f. Anomaly #1 ratio (A_pk / A_RW(T_RW)) AND Anomaly #2 full p-sensitivity table
+    print("\n  Full p-sensitivity table (TSFU A_RW(T_RW), ratio A_pk/A_RW(1/27), TSFU jumps, and c_RW):")
+    short_lbl = {
+        0.5388: "O(4) 1/Delta_4",
+        0.5666: "BFP 1/Delta_bi",
+        0.6000: "O(2) 1/Delta_2",
+        0.6390: "Z(2) 1/Delta_Z2",
+        0.6698: "DFP (1-a4)/Delta_4",
+        0.7083: "BFP phi_bi/Delta",
+        0.8000: "MF tricrit 4/5",
+    }
+    c_rw_table = {}
+    for _, p in p_models[:-2]:  # all p in [0.5388, 0.8000] compatible with Table II
+        _, _, chi2_p_val, dTdH = fit_results[p]
+        A_TRW = (N_TAU ** 3) * ((TRWs / F_K) ** 4) * ((zf0s * dTdH / TRWs) ** 2) * neg_Phi_dd_0
+        pred_jumps = A_TRW * dL_24_32
+        c12 = math.log(A_TRW[1] / A_TRW[0]) / math.log(160.0 / 27.0)
+        c23 = math.log(A_TRW[2] / A_TRW[1]) / math.log(320.0 / 160.0)
+        sc12 = (2.0 / math.log(160.0 / 27.0)) * math.hypot(zf0_errs[0] / abs(zf0s[0]), zf0_errs[1] / abs(zf0s[1]))
+        sc23 = (2.0 / math.log(320.0 / 160.0)) * math.hypot(zf0_errs[1] / abs(zf0s[1]), zf0_errs[2] / abs(zf0s[2]))
+        ratio_pk = A_pk / A_TRW[0]
+        c_rw_table[p] = (A_TRW[0], ratio_pk, c12, c23)
+        print(f"    p={p:.4f} ({short_lbl[p]:18s}, chi2={chi2_p_val:4.2f}): A_TRW={np.round(A_TRW, 1)} | "
+              f"A_pk/A_TRW(1/27)={ratio_pk:.2f} | jump={np.round(pred_jumps, 1)} | "
+              f"c_RW=({c12:.3f}+/-{sc12:.3f}, {c23:.3f}+/-{sc23:.3f})")
+
+    # Assert exact reviewer-flagged ratios and p-sensitivity crossings
+    assert abs(c_rw_table[0.7083][0] - 179.5) < 0.2
+    assert abs(c_rw_table[0.7083][1] - 2.43) < 0.02   # 435.9 / 179.5 = 2.43
+    assert c_rw_table[0.7083][2] < 0.5 and c_rw_table[0.7083][3] < 0.5  # p=0.708 -> c_RW < 1/2
+    assert c_rw_table[0.6698][2] > 0.5 and c_rw_table[0.6698][3] > 0.5  # p=0.670 -> c_RW > 1/2
+    assert c_rw_table[0.6000][2] > 0.5 and c_rw_table[0.6000][3] > 0.5  # p=0.600 -> c_RW > 1/2
+
+    # Exact threshold p_* where c_RW(1/27 -> 1/160) crosses 0.500:
+    # A_RW(H) propto T_RW^2 * zf0^2 * H^(2p-2) => c_RW = 2(1-p) - d_ln(T_RW^2 * zf0^2)/d_ln(1/H)
+    d_nonH_12 = -math.log((TRWs[1]**2 * zf0s[1]**2) / (TRWs[0]**2 * zf0s[0]**2)) / math.log(160.0 / 27.0)
+    d_nonH_23 = -math.log((TRWs[2]**2 * zf0s[2]**2) / (TRWs[1]**2 * zf0s[1]**2)) / math.log(320.0 / 160.0)
+    p_star_12 = 1.0 - 0.5 * (0.5 + d_nonH_12)
+    p_star_23 = 1.0 - 0.5 * (0.5 + d_nonH_23)
     c_obs_12 = math.log(355.620 / 178.508) / math.log(160.0 / 27.0)
     c_obs_23 = math.log(454.753 / 355.620) / math.log(320.0 / 160.0)
-    print(f"\n  Puzzle #2 (Ns=32 peak mass exponent): obs data pts c = ({c_obs_12:.3f}, {c_obs_23:.3f}); "
-          f"paper spline c = (0.40, 0.22)")
-    print(f"    Pure Table-II RW prediction (BFP p=0.708): c_RW = 0.428 (already < 1/2 before FV rounding!)")
+    print(f"\n  Anomaly #2 summary (Possible explanation — depends sensitively on unfixed p):")
+    print(f"    Observed Ns=32 peak mass exponent: data pts c = ({c_obs_12:.3f}, {c_obs_23:.3f}); paper spline c = (0.40, 0.22)")
+    print(f"    Non-H^p drift subtracted by z_f0^2 * T_RW^2: Delta_c = ({d_nonH_12:.3f}, {d_nonH_23:.3f})")
+    print(f"    Threshold for c_RW < 1/2: p > p_* = {p_star_12:.4f} (1/27->1/160), {p_star_23:.4f} (1/160->1/320)")
+    print(f"    p=0.708 (chi2=0.58) gives c_RW < 1/2; p=0.670 (chi2=0.23) & p=0.600 (chi2=0.00) give c_RW > 1/2!")
     print()
 
 
 def main():
     check_1_rg_and_rays()
-    check_2_poisson_and_leutwyler_smilga()
+    check_2_poisson_leutwyler_and_eigenvalue_tail()
     check_3_staggered_lowT()
     check_4_peak_region()
     print("ALL CHECKS PASSED SUCCESSFULLY.")

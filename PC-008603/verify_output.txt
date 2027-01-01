@@ -1,88 +1,137 @@
-==============================================================================
-PC-008603 OFFLINE VERIFICATION SUITE
-==============================================================================
+================================================================================
+PC-008603 OFFLINE VERIFICATION SUITE (REVISED)
+================================================================================
 [1] Empirical Cross-Catalog Measurement Error:
-    P21 vs P17 (N=236): sigma_M=0.346 dex, sigma_L=0.304 dex, rho=+0.280 (p=1.22e-05)
-    P21 vs G15 (N=160): sigma_M=0.279 dex
+    P21 vs P17 (N=236): SD(dM)=0.489 -> sigma_M=0.346 dex, SD(dL)=0.429 -> sigma_L=0.304 dex, rho=+0.280 (p=1.22e-05)
+      Marginal SDs: P21 M=0.533, P17 M=0.440; P21 L=0.729, P17 L=0.775
+    P21 vs G15 (N=160): SD(dM)=0.394 -> sigma_M=0.279 dex (marginal SDs: P21=0.492, G15=0.427)
 
-[2] De-Biased Multivariate (M_BH, L_disk) -> (M_BH, mdot) Scaling in RE Blazars:
-    P21xK21 RE det-only OLS (N=276): M=+0.056+/-0.087, Ld=+0.190+/-0.078, dL=+1.499+/-0.146
-    P21xK21 RE Tobit TEX+UEX raw (N=492: 276 det, 216 UL): M=+0.254+/-0.165, Ld=+0.346+/-0.132, dL=+0.965+/-0.239
-    P21xK21 RE Tobit no-dL: M=+0.430+/-0.161, Ld=+0.508+/-0.120
-    P21xK21 RE Tobit EIV(0.30,0.30,0.4): M=+0.586+/-0.527, Ld=+0.314+/-0.321, dL=+0.696+/-0.318, aM(P_W)=0.772+/-0.244
-    CGRaBS RE D+O raw                  (N=356: 212 det, 144 UL): Lext M=+0.023+/-0.184, Ld=+0.595+/-0.146, dL=+0.462+/-0.227, sig_int=0.910
-       -> P_W(6/7): alpha_M=0.530+/-0.142, alpha_mdot=0.510+/-0.125 (z>0:4.09s, z-1:-3.93s), beta_M=+0.020+/-0.158 (z-1:-6.21s)
-    CGRaBS RE D+O EIV(0.20,0.20,0.3)   (N=356: 212 det, 144 UL): Lext M=-0.060+/-0.327, Ld=+0.755+/-0.230, dL=+0.295+/-0.264, sig_int=0.901
-       -> P_W(6/7): alpha_M=0.596+/-0.187, alpha_mdot=0.648+/-0.198 (z>0:3.28s, z-1:-1.78s), beta_M=-0.052+/-0.281 (z-1:-3.75s)
-    CGRaBS RE D raw                    (N=306: 179 det, 127 UL): Lext M=-0.059+/-0.186, Ld=+0.792+/-0.160, dL=+0.309+/-0.252, sig_int=0.901
-       -> P_W(6/7): alpha_M=0.629+/-0.167, alpha_mdot=0.679+/-0.137 (z>0:4.96s, z-1:-2.34s), beta_M=-0.051+/-0.159 (z-1:-6.59s)
-    CGRaBS RE D EIV(0.20,0.20,0.3)     (N=306: 179 det, 127 UL): Lext M=-0.141+/-0.358, Ld=+1.058+/-0.242, dL=+0.006+/-0.316, sig_int=0.883
-       -> P_W(6/7): alpha_M=0.786+/-0.265, alpha_mdot=0.907+/-0.207 (z>0:4.38s, z-1:-0.45s), beta_M=-0.121+/-0.307 (z-1:-3.65s)
-    Liodakis+18 RE (N=149 G2/d4): Lbol dL=+1.476, Ld=+0.082 -> Prad(G2/d4) M=-0.103+/-0.376, Ld=+0.795+/-0.287, dL=+0.144+/-0.511
-    Liodakis+18 RE (N=328 L/d^2): Prad M=+0.211+/-0.117, Ld=+0.286+/-0.104, dL=+0.698+/-0.178
-    Ghisellini+14 FSRQs (N=191): Pjet M=+0.039+/-0.063, Ld=+0.384+/-0.078, dL=+0.595+/-0.155 | PB Ld=+0.899, dL=-0.048
-    Pushkarev+12 2*logB1 (N=58): no-dL M=-0.174+/-0.152, Ld=+0.508+/-0.078 | +dL M=-0.106+/-0.074, Ld=+0.214+/-0.067, dL=+0.754+/-0.168
-    Keenan+21 internal M_BH: FSRQ+FRII (N=114) M=+0.066+/-0.140 | BLL+FRI (N=55) M=+0.310+/-0.206
-    P21xK21 RE Narrow Redshift-Slice Tobit (M, Ld):
-      z=[0.05,0.60): N= 83 (52 det,31 UL) M=+0.408+/-0.417, Ld=+0.496+/-0.272, sum=0.903
-      z=[0.60,1.10): N=173 (96 det,77 UL) M=+0.107+/-0.279, Ld=+0.472+/-0.203, sum=0.578
-      z=[1.10,1.60): N=134 (75 det,59 UL) M=+0.400+/-0.291, Ld=+0.267+/-0.211, sum=0.667
-      z=[1.60,3.50): N= 99 (53 det,46 UL) M=+0.271+/-0.304, Ld=+0.426+/-0.313, sum=0.697
-    CGRaBS RE D+O EIV(0.25,0.25,0.3) (N=356): Lext M=-0.232+/-0.528, Ld=+0.939+/-0.352, dL=+0.156+/-0.285 -> P_W: aM=0.606+/-0.240, am=0.805+/-0.302
-    Paliya+17 SED P_jet: GL (N=324) M=-0.295+/-0.082, Ld=+0.672+/-0.057 | GQ (N=191) M=-0.063+/-0.120, Ld=+0.138+/-0.074
-    RE corr(logCD, log delta_var) (N=328): r=+0.338 (p=3.39e-10)
+[2] Radiatively Efficient (M_BH, L_disk) -> (M_BH, Mdot) Scaling & EIV Identifiability:
+    2A. Uncorrected Baseline Fits (Stepwise Bias Reduction Before EIV):
+      P21xK21 RE det-only OLS  (N=276): gM=+0.056+/-0.087, gL=+0.190+/-0.078, gD=+1.499+/-0.146, sig=0.516
+         -> P_W(6/7): alpha_M=+0.211+/-0.059, beta_Mdot=+0.163+/-0.067, beta_M=+0.048+/-0.074
+      P21xK21 RE Tobit raw     (N=492: 276 det,216 UL): gM=+0.254+/-0.164, gL=+0.346+/-0.134, gD=+0.965+/-0.244, sig=1.057
+         -> P_W(6/7): alpha_M=+0.514+/-0.120, beta_Mdot=+0.297+/-0.115 (z>0:2.58s), beta_M=+0.218+/-0.141 (z-1:-5.55s)
+      CGRaBS RE D+O Tobit raw  (N=356: 212 det,144 UL): gM=+0.023+/-0.184, gL=+0.595+/-0.146, gD=+0.462+/-0.227, sig=0.910
+         -> P_W(6/7): alpha_M=+0.530+/-0.142, beta_Mdot=+0.510+/-0.125 (z>0:4.09s), beta_M=+0.020+/-0.158 (z-1:-6.21s)
+      CGRaBS RE D Tobit raw    (N=306: 179 det,127 UL): gM=-0.059+/-0.186, gL=+0.792+/-0.160, gD=+0.309+/-0.252, sig=0.901
+         -> P_W(6/7): alpha_M=+0.629+/-0.167, beta_Mdot=+0.679+/-0.137 (z>0:4.96s), beta_M=-0.051+/-0.159 (z-1:-6.59s)
+      P21xK21 RE Tobit no-dL: gM=+0.430+/-0.161, gL=+0.508+/-0.120
+    2B. Predictor Collinearity & Exact Schur-Complement EIV PD Ceilings:
+      CGRaBS RE D (N=306)   : marg_SD=(0.380,0.609,0.336), cond_SD=(0.283,0.371,0.225), Schur_sqrt_eig=(0.260,0.449), PD_ceil(rho=0)=0.260, PD_ceil(rho=0.28)=0.293
+      CGRaBS RE D+O (N=356) : marg_SD=(0.447,0.680,0.334), cond_SD=(0.300,0.388,0.243), Schur_sqrt_eig=(0.261,0.568), PD_ceil(rho=0)=0.261, PD_ceil(rho=0.28)=0.303
+      P21xK21 RE (N=492)    : marg_SD=(0.557,0.742,0.337), cond_SD=(0.343,0.450,0.267), Schur_sqrt_eig=(0.296,0.696), PD_ceil(rho=0)=0.296, PD_ceil(rho=0.28)=0.343
+    2C. Full EIV Sensitivity Grid on CGRaBS RE D (N=306, P_W beta_L=6/7, n_boot=300):
+      (0.000,0.000,0.00) eig=0.0437 ok=300/300 | gD=+0.31+/-0.25[+0.04,+0.57] | bM=-0.05+/-0.16[-0.20,+0.09] | bMd=+0.68+/-0.14[+0.54,+0.82] | aM=+0.63+/-0.17[+0.46,+0.79] | sig_ext=0.901
+      (0.150,0.150,0.28) eig=0.0397 ok=300/300 | gD=+0.16+/-0.28[-0.14,+0.41] | bM=-0.08+/-0.23[-0.31,+0.13] | bMd=+0.79+/-0.17[+0.63,+0.99] | aM=+0.71+/-0.20[+0.51,+0.93] | sig_ext=0.892
+      (0.200,0.200,0.00) eig=0.0268 ok=300/300 | gD=+0.01+/-0.31[-0.35,+0.26] | bM=-0.46+/-0.44[-0.92,-0.09] | bMd=+1.07+/-0.28[+0.83,+1.38] | aM=+0.61+/-0.28[+0.34,+0.90] | sig_ext=0.878
+      (0.200,0.200,0.28) eig=0.0360 ok=300/300 | gD=+0.01+/-0.31[-0.33,+0.32] | bM=-0.14+/-0.31[-0.46,+0.16] | bMd=+0.91+/-0.21[+0.73,+1.13] | aM=+0.78+/-0.26[+0.54,+1.02] | sig_ext=0.883
+      (0.200,0.200,0.30) eig=0.0362 ok=300/300 | gD=+0.01+/-0.32[-0.32,+0.33] | bM=-0.12+/-0.31[-0.37,+0.19] | bMd=+0.91+/-0.21[+0.72,+1.10] | aM=+0.79+/-0.26[+0.57,+1.07] | sig_ext=0.883
+      (0.250,0.250,0.28) eig=0.0189 ok=300/300 | gD=-0.24+/-0.45[-0.66,+0.14] | bM=-0.35+/-0.84[-0.91,+0.32] | bMd=+1.17+/-0.35[+0.82,+1.45] | aM=+0.83+/-0.62[+0.44,+1.36] | sig_ext=0.866
+      (0.250,0.250,0.30) eig=0.0197 ok=300/300 | gD=-0.25+/-0.36[-0.60,+0.06] | bM=-0.28+/-0.65[-0.94,+0.31] | bMd=+1.14+/-0.33[+0.89,+1.47] | aM=+0.87+/-0.45[+0.46,+1.30] | sig_ext=0.866
+      (0.279,0.304,0.28) eig=0.0058 ok=226/300 | gD=-0.76+/-2.11[-1.97,-0.26] | bM=-2.07+/-12.88[-6.39,+0.08] | bMd=+2.33+/-6.76[+1.35,+4.48] | aM=+0.26+/-6.47[-1.91,+1.69] | sig_ext=0.807
+      (0.346,0.304,0.28): NOT POSITIVE DEFINITE (min_eig=-0.02674)
+    2D. EIV Sensitivity Comparison on CGRaBS RE D+O (N=356) and P21xK21 RE (N=492):
+      CGRaBS D+O (0.000,0.000,0.00) eig=0.0502 ok=250/250 | gD=+0.46+/-0.23 | bM=+0.02+/-0.16 | bMd=+0.51+/-0.13 | aM=+0.53+/-0.14
+      CGRaBS D+O (0.200,0.200,0.28) eig=0.0353 ok=250/250 | gD=+0.29+/-0.27 | bM=-0.06+/-0.26 | bMd=+0.65+/-0.18 | aM=+0.59+/-0.19
+      CGRaBS D+O (0.250,0.250,0.28) eig=0.0209 ok=250/250 | gD=+0.15+/-0.28 | bM=-0.24+/-0.49 | bMd=+0.83+/-0.31 | aM=+0.59+/-0.26
+      CGRaBS D+O (0.279,0.304,0.28) eig=0.0076 ok=236/250 | gD=-0.33+/-2.58 | bM=-1.39+/-6.93 | bMd=+1.69+/-4.65 | aM=+0.30+/-2.34
+      CGRaBS D+O (0.346,0.304,0.28): NOT PD (min_eig=-0.01843)
+      P21xK21 RE (0.000,0.000,0.00) eig=0.0666 ok=250/250 | gD=+0.97+/-0.24 | bM=+0.22+/-0.14 | bMd=+0.30+/-0.11 | aM=+0.51+/-0.12
+      P21xK21 RE (0.200,0.200,0.28) eig=0.0556 ok=250/250 | gD=+0.88+/-0.26 | bM=+0.27+/-0.21 | bMd=+0.31+/-0.15 | aM=+0.58+/-0.14
+      P21xK21 RE (0.279,0.304,0.28) eig=0.0272 ok=250/250 | gD=+0.76+/-0.28 | bM=+0.34+/-0.48 | bMd=+0.34+/-0.32 | aM=+0.69+/-0.23
+      P21xK21 RE (0.346,0.304,0.28) eig=0.0022 ok=144/250 | gD=-0.47+/-2.79 | bM=+5.49+/-11.26 | bMd=-2.59+/-6.37 | aM=+2.90+/-4.93
+    2E. Independent Non-Lobe RE Cross-Checks & Narrow Redshift Slices:
+      Liodakis+18 RE (N=149 G2/d4): Lbol dL=+1.476, Ld=+0.082 -> Prad M=-0.103+/-0.376, Ld=+0.795+/-0.287, dL=+0.144+/-0.511
+      Liodakis+18 RE d_var slopes (N=149): dL=+0.369+/-0.118, Ld=-0.147+/-0.068
+      Liodakis+18 RE (N=328 L/d^2): Prad M=+0.211+/-0.117, Ld=+0.286+/-0.104, dL=+0.698+/-0.178
+      Ghisellini+14 FSRQs (N=191): Pjet M=+0.039+/-0.063, Ld=+0.384+/-0.078, dL=+0.595+/-0.155 | PB Ld=+0.899, dL=-0.048
+      Pushkarev+12 2*logB1 (N=58): no-dL M=-0.174+/-0.152, Ld=+0.508+/-0.078 | +dL M=-0.106+/-0.074, Ld=+0.214+/-0.067, dL=+0.754+/-0.168
+      Keenan+21 internal M_BH: FSRQ+FRII (N=114) M=+0.066+/-0.140 | BLL+FRI (N=55) M=+0.310+/-0.206
+      P21xK21 RE Narrow Redshift-Slice Tobit (M, Ld):
+        z=[0.05,0.60): N= 83 (52 det,31 UL) M=+0.408+/-0.417, Ld=+0.496+/-0.272, sum=0.903
+        z=[0.60,1.10): N=173 (96 det,77 UL) M=+0.107+/-0.279, Ld=+0.472+/-0.203, sum=0.578
+        z=[1.10,1.60): N=134 (75 det,59 UL) M=+0.400+/-0.291, Ld=+0.267+/-0.211, sum=0.667
+        z=[1.60,3.50): N= 99 (53 det,46 UL) M=+0.271+/-0.304, Ld=+0.426+/-0.313, sum=0.697
+      Paliya+17 SED P_jet: GL (N=324) M=-0.295+/-0.082, Ld=+0.672+/-0.057 | GQ (N=191) M=-0.063+/-0.120, Ld=+0.138+/-0.074
+      RE corr(logCD, log delta_var) (N=328): r=+0.338 (p=3.39e-10)
 
-[3] Four Quantitative Artifacts Invalidating Published RI Blazar Slopes:
-    3A. Synchrotron-Continuum L_disk^UL Artifact:
+[3] RI Blazar Proxy Audit & Statistical Power Limitations:
+    3A. Synchrotron-Continuum L_disk^UL Artifact & Keenan Lobe-vs-Core Power Check:
         ABS (N=342): partial corr(F_disk^UL, F_syn | M,dL) r=+0.409 (p=3.16e-15), rho=+0.432 (p=5.09e-17); slope=+0.246+/-0.039, corr(Ld^UL,dL)=0.908
         EM  (N=664): partial corr(F_disk,    F_syn | M,dL) r=+0.032 (p=4.15e-01), rho=+0.048
-        RI Keenan beamed Lcore ~ Ld^UL (N=31): Ld=+0.644+/-0.235 vs beaming-free Tobit Lext (N=54): Ld=+0.111+/-0.465, M=+0.114+/-0.200
+        RI beamed Lcore (N=31): Ld=+0.644+/-0.235 (all abs N=34: +0.327+/-0.379) vs beaming-free Tobit Lext (N=54: 34 det,20 UL): Ld=+0.111+/-0.465, M=+0.114+/-0.200
+        RI Tobit Lext (lam<-2.301, N=47: 31 det,16 UL): Ld=+0.500+/-0.475
+        Core-vs-Lobe diff: N31 vs N54 = +0.532+/-0.521 (z=1.02, p=0.307) | N31 vs N47 = +0.144+/-0.530 (z=0.27, p=0.786) | N34 vs N54 z=0.36 | Paired (N=31) Lcore-Lext: +0.230+/-0.371 (z=0.62, p=0.536)
+        Tobit Lext vs published 0.46: Lext z=-0.75 (p=0.453), P_W(6/7)=+0.096+/-0.399 (z=-0.91), P_cav(0.64)=+0.071+/-0.298 (z=-1.31) -> CANNOT exclude 0.46!
         CD proxy Tobit Lext ~ M + CD + dL: RI CD=+1.109+/-0.469 vs RE CD=-0.389+/-0.140
     3B. Mass-Eddington Selection Anti-Correlation:
-        RI (N=342): d(logLam)/d(logM) = -1.100 (r=-0.751, p=2.79e-63); fixed-dL: -0.933
-        RE (N=651): r=+0.057 (p=1.48e-01); fixed-dL: -0.147
-    3C. Xiong+ (2026) Audit: algebraic B(med M, lam=5e-3) = 10^3.983 G, zero-jet-power separation acc=88.7%, Daly A=0.43 unphysical j>1 frac=53.6%, OLS(P_cav|Ld)=0.395 vs inverted OLS(Ld|P_cav)=0.836
-    3D. Chen+ (2023) Audit: LBL broad-line em=47/57 (82.5%), lam>=5e-3=42/57 (73.7%); IBL em=5/43; HBL em=1/176
-        Matched Keenan+21 (N=21): FIRST-Lcore=+0.18 dex, FIRST-Lext_1.4=+0.73 dex, P_kin inflation=+0.49 dex (max +1.04)
+        RI (N=342): d(logLam)/d(logM)=-1.100 (r=-0.751, p=2.79e-63); fixed-dL=-0.933
+        RE (N=651): r=+0.057 (p=1.48e-01); fixed-dL=-0.147
+    3C. Xiong+ (2026) Audit (N=1006, med M=8.60): algebraic B(med M, lam=5e-3)=10^3.983 G, zero-jet-power acc=88.7%, Daly A=0.43 j>1 frac=53.6%, forward OLS(P_cav|Ld)=0.395 vs reverse OLS(Ld|P_cav)=0.836 (r^2=0.330, inverted P(Ld)=1.196 = 3.0x forward)
+    3D. Chen+ (2023) Audit: LBL em=47/57 (82.5%), lam>=5e-3=42/57 (73.7%); IBL em=5/43; HBL em=1/176
+        Matched Keenan+21 (N=21): FIRST-Lcore=+0.18, FIRST-Lext_1.4=+0.73 -> pure Eq.(4) beaming boost=+0.26 dex (max +0.65); Tab.1 vs Eq.(4) on FIRST=+0.19 (all 276: med +0.22, mean +0.24); total Tab.1 - Eq.(4)_ext=+0.49 dex (max +1.04)
 
-[4] Multi-Proxy Cross-Calibration & Gamma-Ray Selection Decomposition:
-    CGRaBS GL (N=206) vs GQ (N=69) on Keenan+21 TEX:
-      Beaming-free Lext: GL=42.75 vs GQ=42.72 (diff=+0.03 dex)
-      Liodakis d_var: GL=13.1 (d_SED=17.2) vs GQ=8.9 (d_SED=15.7)
-      P_rad/Mdotc2: GL=-0.76 vs GQ=-1.88 (Fermi selection boost=+1.12 dex)
-      P_SED - P_cav: GL=+1.87, GQ=+1.96 | P(e+B+rad)-P_cav: GL=+0.88, GQ=+0.49 | GQ P(e+B+rad)-P_W10=+0.18, -P_W20=-0.27
-      GL med(P_SED, P(e+B+rad), P_rad, P_W20, P_W10, P_cav) = (47.29, 46.16, 45.96, 46.07, 45.62, 45.30)
-      GQ med(P_SED, P(e+B+rad), P_rad, P_W20, P_W10, P_cav) = (47.25, 45.78, 45.33, 46.04, 45.59, 45.28)
-    Liodakis+18 HBL Doppler Crisis: RE (N=328, med dv=15.2) med log(eta_rad)=-1.06 vs RI (N=14, med dv=2.62, min dv=0.23) med log(eta_rad_LB,q=2)=+0.20
-    Pushkarev+12 RE (N=55): med phi_BH(e=0.1)=32.0, med phi_BH(e=0.2)=45.2, SD(log phi)=0.33 dex
-    5-Way Identical Blazar Overlap (N=40): med log(P/Mdotc2) [e=0.1]:
-      P_SED(1p/1e)  : logP=47.50, log(eta)=+0.48 (eta=3.020)
-      P_CS(s=1)     : logP=47.23, log(eta)=+0.22 (eta=1.676)
-      P(e+B+rad)    : logP=46.36, log(eta)=-0.47 (eta=0.342)
-      P_rad(SED)    : logP=46.20, log(eta)=-0.61 (eta=0.245)
-      P_W(f=20)     : logP=46.25, log(eta)=-0.67 (eta=0.216)
-      P_rad(d_var)  : logP=46.07, log(eta)=-0.78 (eta=0.167)
-      P_W(f=10)     : logP=45.80, log(eta)=-1.12 (eta=0.076)
-      P_cav         : logP=45.44, log(eta)=-1.50 (eta=0.031)
+[4] Multi-Proxy Cross-Calibration & Exact Additive Reconciliation:
+    4A. Exact Additive Decomposition of P_SED - P_cav on CGRaBS GL (N=206) vs GQ (N=69):
+      Beaming-free Lext: GL=42.75 vs GQ=42.72 (diff=+0.03 dex, MW p=5.59e-01)
+      Liodakis d_var (N=327): GL=13.1 (d_SED=17.2) vs GQ=8.9 (d_SED=15.7), ratio=1.47x
+      GL exact mean (obj-med):
+        P_SED - P_cav       = +1.806 (+1.872)
+          = [P_SED - P(e+B+rad)] +0.888 (+0.906) + [P(e+B+rad) - P_cav] +0.918 (+0.884)
+          = [protons] +0.888 (+0.906) + [P(e+B+rad)-P_W10] +0.646 (+0.625) + [P_W10-P_cav] +0.272 (+0.317)
+          = [protons] +0.888 (+0.906) + [P(e+B+rad)-P_W20] +0.194 (+0.174) + [P_W20-P_cav] +0.724 (+0.769)
+        Radiative checks: P_rad-P_cav=+0.750 (+0.742), P_rad/(Mdotc2)=-0.743 (-0.760), med(Ld)=45.88
+        Medians (P_SED, P(e+B+rad), P_rad, P_W20, P_W10, P_cav) = (47.29, 46.16, 45.96, 46.07, 45.62, 45.30)
+      GQ exact mean (obj-med):
+        P_SED - P_cav       = +1.905 (+1.959)
+          = [P_SED - P(e+B+rad)] +1.373 (+1.364) + [P(e+B+rad) - P_cav] +0.533 (+0.489)
+          = [protons] +1.373 (+1.364) + [P(e+B+rad)-P_W10] +0.229 (+0.180) + [P_W10-P_cav] +0.304 (+0.310)
+          = [protons] +1.373 (+1.364) + [P(e+B+rad)-P_W20] -0.223 (-0.271) + [P_W20-P_cav] +0.756 (+0.761)
+        Radiative checks: P_rad-P_cav=+0.089 (+0.106), P_rad/(Mdotc2)=-1.758 (-1.880), med(Ld)=46.18
+        Medians (P_SED, P(e+B+rad), P_rad, P_W20, P_W10, P_cav) = (47.25, 45.78, 45.33, 46.04, 45.59, 45.28)
+      GL vs GQ contrasts (MW p): P_SED-P_cav diff=-0.09 (p=0.38, NOT larger in GL!); P(e+B+rad)-P_cav diff=+0.40 (p=7.40e-11); protons diff=-0.46 (p=4.86e-10); P_rad-P_cav diff=+0.64 (p=1.12e-20)
+    4B. Liodakis+18 HBL Doppler Crisis: RE (N=328, med dv=15.2) med log(eta_rad)=-1.06 vs RI (N=14, med dv=2.62, z=0.033 dv=[0.23, 2.03]) med log(eta_rad_LB,q=2)=+0.20
+    4C. Pushkarev+12 RE (N=55): med phi_BH(e=0.1)=32.0, med phi_BH(e=0.2)=45.2, SD(log phi)=0.33 dex
+        5-Way Overlap (N=40, med log(Mdot c^2)=47.01): P_SED-P_cav mean=+1.938 (obj-med=+2.038)
+          = [protons] +0.983 (+1.028) + [P(e+B+rad)-P_cav] +0.955 (+0.939)
+          = [protons] +0.983 (+1.028) + [eBrad-W10] +0.609 (+0.611) + [W10-cav] +0.346 (+0.363)
+          = [protons] +0.983 (+1.028) + [eBrad-W20] +0.158 (+0.160) + [W20-cav] +0.797 (+0.814)
+        5-Way P_rad(d_var)-P_cav: obj-med=+0.78 (mean=+0.71, diff-of-meds=+0.63)
+          P_SED(1p/1e)  : med logP=47.50, med log(eta)=+0.48 (eta=3.020)
+          P_CS(s=1)     : med logP=47.23, med log(eta)=+0.22 (eta=1.676)
+          P(e+B+rad)    : med logP=46.36, med log(eta)=-0.47 (eta=0.342)
+          P_rad(SED)    : med logP=46.20, med log(eta)=-0.61 (eta=0.245)
+          P_W(f=20)     : med logP=46.25, med log(eta)=-0.67 (eta=0.216)
+          P_rad(d_var)  : med logP=46.07, med log(eta)=-0.78 (eta=0.167)
+          P_W(f=10)     : med logP=45.80, med log(eta)=-1.12 (eta=0.076)
+          P_cav         : med logP=45.44, med log(eta)=-1.50 (eta=0.031)
 
-[5] Accretion-Regime Comparison (RE vs RI) & GRMHD Spin-Magnetic-Flux Bounds:
-    Matched-(z,M) [0.05<=z<=0.60, 8.2<=M<=9.2]: RE (N=34) vs RI (N=25):
-      Delta log Lext = -1.92+/-0.29 dex (84x drop)
-      Delta log(P_cav/Ledd) = -1.47+/-0.21 dex | Delta log(P_W10/Ledd) = -1.88+/-0.27 dex
-    5-Bin Censored Profile of Beaming-Free L_ext & P_jet/L_Edd Across Regimes:
-      RI deep   [-4.8,-3.2) N= 21 ( 14 det, 7 UL) med_z=0.14 med_M=9.36 med_lam=-3.77 | Lext=39.80+/-0.28 | P_cav/Ledd=-4.07+/-0.19 | P_W10/Ledd=-4.38+/-0.24
-      RI upper  [-3.2,-2.3) N= 21 ( 13 det, 8 UL) med_z=0.21 med_M=8.55 med_lam=-2.82 | Lext=40.24+/-0.20 | P_cav/Ledd=-3.02+/-0.14 | P_W10/Ledd=-3.22+/-0.16
-      RE low    [-2.3,-1.3) N= 99 ( 54 det,45 UL) med_z=0.81 med_M=8.47 med_lam=-1.58 | Lext=41.55+/-0.18 | P_cav/Ledd=-1.97+/-0.10 | P_W10/Ledd=-1.86+/-0.13
-      RE mid    [-1.3,-0.8) N=186 ( 97 det,89 UL) med_z=1.07 med_M=8.65 med_lam=-0.98 | Lext=41.89+/-0.11 | P_cav/Ledd=-1.95+/-0.06 | P_W10/Ledd=-1.78+/-0.08
-      RE high   [-0.8,+0.2) N=206 (125 det,81 UL) med_z=1.18 med_M=8.56 med_lam=-0.54 | Lext=42.28+/-0.10 | P_cav/Ledd=-1.64+/-0.06 | P_W10/Ledd=-1.40+/-0.08
-    Censored Population Efficiency eta_jet (RE N=492 vs RI UL lower bound N=47):
-      cav      : RE=-1.95+/-0.05 (eta=0.0113, sig=0.88) | RI_LB q=1: -1.14+/-0.10 (d=+0.81) | q=2: -1.74+/-0.10 (d=+0.21) | q=3: -1.97+/-0.11 (d=-0.02)
-      W10      : RE=-1.74+/-0.06 (eta=0.0183, sig=1.04) | RI_LB q=1: -1.40+/-0.12 (d=+0.34) | q=2: -2.01+/-0.13 (d=-0.28) | q=3: -2.24+/-0.14 (d=-0.50)
-      W20      : RE=-1.29+/-0.06 (eta=0.0517, sig=1.04) | RI_LB q=1: -0.94+/-0.12 (d=+0.34) | q=2: -1.56+/-0.13 (d=-0.28) | q=3: -1.79+/-0.14 (d=-0.50)
-      GS16_buoy: RE=-2.28+/-0.04 (eta=0.0053, sig=0.81) | RI_LB q=1: -1.16+/-0.09 (d=+1.12) | q=2: -1.75+/-0.09 (d=+0.53) | q=3: -1.98+/-0.10 (d=+0.30)
-    Nemmen+12 VLA check (RE N=76, RI N=17): RE=-1.50, RI_LB(q=2)=-1.32 (d=+0.18)
-    GRMHD Benchmarks: thick-MAD(a=0.90,0.95,0.99)=(1.30, 1.56, 1.89) | thin-MAD(a=0.998,h=0.13)=0.0978 (~19.4x lower)
-    Scatter Budget: CGRaBS RE D sig_int(P_W)=0.76 dex vs spin-only a* in [0.5,0.99] SD=0.22(thick)/0.30(thin) -> residual phi/H/R SD~0.60 dex
-==============================================================================
-ALL PC-008603 VERIFICATION ASSERTIONS PASSED in 9.11 s
-==============================================================================
+[5] Accretion-Regime Comparison (Proxy-Explicit) & GRMHD Spin-Magnetic-Flux Bounds:
+    5A. Matched-(z,M) [0.05<=z<=0.60, 8.2<=M<=9.2]: RE (N=34) vs RI (N=25):
+        Delta log Lext = -1.92+/-0.29 dex (84x drop)
+        Delta log(P_cav/Ledd) = -1.47+/-0.21 dex | Delta log(P_W10/Ledd) = -1.88+/-0.27 dex
+    5B. 5-Bin Censored Profile Across lambda_Edd:
+        RI deep   [-4.8,-3.2) N= 21 ( 14 det, 7 UL) med_z=0.14 med_M=9.36 med_lam=-3.77 | Lext=39.80+/-0.28 | P_cav/Ledd=-4.07+/-0.19 | P_W10/Ledd=-4.38+/-0.24
+        RI upper  [-3.2,-2.3) N= 21 ( 13 det, 8 UL) med_z=0.21 med_M=8.55 med_lam=-2.82 | Lext=40.24+/-0.20 | P_cav/Ledd=-3.02+/-0.14 | P_W10/Ledd=-3.22+/-0.16
+        RE low    [-2.3,-1.3) N= 99 ( 54 det,45 UL) med_z=0.81 med_M=8.47 med_lam=-1.58 | Lext=41.55+/-0.18 | P_cav/Ledd=-1.97+/-0.10 | P_W10/Ledd=-1.86+/-0.13
+        RE mid    [-1.3,-0.8) N=186 ( 97 det,89 UL) med_z=1.07 med_M=8.65 med_lam=-0.98 | Lext=41.89+/-0.11 | P_cav/Ledd=-1.95+/-0.06 | P_W10/Ledd=-1.78+/-0.08
+        RE high   [-0.8,+0.2) N=206 (125 det,81 UL) med_z=1.18 med_M=8.56 med_lam=-0.54 | Lext=42.28+/-0.10 | P_cav/Ledd=-1.64+/-0.06 | P_W10/Ledd=-1.40+/-0.08
+    5C. Proxy-Explicit Censored Efficiency eta_jet (RE N=492 Lext=41.97+/-0.07 vs RI_LB N=47 Lext=39.97+/-0.16; pop Delta Lext=2.00 dex):
+        W10      : RE=-1.74+/-0.06 (eta=0.0183) | RI_LB q=1: -1.40+/-0.12 (d=+0.34+/-0.13) | q=2: -2.01+/-0.13 (d=-0.28+/-0.14, z=-1.97) | q=3: -2.24+/-0.14 (d=-0.50+/-0.15)
+        W20      : RE=-1.29+/-0.06 (eta=0.0517) | RI_LB q=1: -0.94+/-0.12 (d=+0.34+/-0.13) | q=2: -1.56+/-0.13 (d=-0.28+/-0.14, z=-1.97) | q=3: -1.79+/-0.14 (d=-0.50+/-0.15)
+        cav      : RE=-1.95+/-0.05 (eta=0.0113) | RI_LB q=1: -1.14+/-0.10 (d=+0.81+/-0.11) | q=2: -1.74+/-0.10 (d=+0.21+/-0.11, z=+1.83) | q=3: -1.97+/-0.11 (d=-0.02+/-0.12)
+        GS16_buoy: RE=-2.28+/-0.04 (eta=0.0053) | RI_LB q=1: -1.16+/-0.09 (d=+1.12+/-0.10) | q=2: -1.75+/-0.09 (d=+0.53+/-0.10, z=+5.44) | q=3: -1.98+/-0.10 (d=+0.30+/-0.11)
+        Slope-shift W10 -> cav      : linear (6/7-0.64)*2.00=+0.43 dex, 1D Tobit shift=+0.48 dex (censoring-weight +0.05)
+        Slope-shift W10 -> GS16_buoy: linear (6/7-0.50)*2.00=+0.71 dex, 1D Tobit shift=+0.80 dex (censoring-weight +0.09)
+        Cross-proxy q=2 pairings (RI_LB - RE):
+          RI(cav      ) - RE(W10 ): -0.00+/-0.12 dex (z=-0.04)
+          RI(GS16_buoy) - RE(W10 ): -0.02+/-0.10 dex (z=-0.15)
+          RI(cav      ) - RE(W20 ): -0.46+/-0.12 dex (z=-3.94)
+          RI(GS16_buoy) - RE(W20 ): -0.47+/-0.10 dex (z=-4.55)
+        Nemmen+12 VLA P_cav check (RE N=76, RI N=17): RE=-1.50, RI_LB(q=2)=-1.32 (d=+0.18)
+    5D. GRMHD Benchmarks: thick-MAD(a=0.90,0.95,0.99)=(1.30, 1.56, 1.89) | thin-MAD(a=0.998,h=0.13)=0.0978 (19.4x below thick a=0.99), thin-MAD(a=0.90,h=0.10)=0.0222 (58.7x below thick a=0.90)
+        Scatter Budget: CGRaBS RE D sig_int(P_W)=0.77 (raw) to 0.74 (EIV 0.25) dex vs spin-only a* in [0.5,0.99] SD=0.22(thick)/0.30(thin) -> residual phi/H/R SD=0.58-0.62 dex
+================================================================================
+ALL PC-008603 REVISED VERIFICATION ASSERTIONS PASSED in 12.04 s
+================================================================================

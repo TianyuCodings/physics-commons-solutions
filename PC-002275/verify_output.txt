@@ -1,19 +1,21 @@
 ==============================================================================
-MODULE 1: Exact |B|=const identities & finite-compressibility error bound
+MODULE 1: |B|=const identities & finite-compressibility error bound
 ==============================================================================
-Exact |B|=const check (N=200000): A=1.107934, <cos(th)>=0.67002244, (1+A^2)^(-1/2)=0.67002244, err=2.78e-15
+Constant-|B| check (N=200000): A=1.107934, <cos(th)>=0.67002244, (1+A^2)^(-1/2)=0.67002244, err=2.78e-15
   Compressible check (eps_B=0.010): |<cos(th)> - sqrt((1+eps_B^2)/(1+A^2))| = 0.003188 <= eps_B*sigma_X = 0.003188
   Compressible check (eps_B=0.050): |<cos(th)> - sqrt((1+eps_B^2)/(1+A^2))| = 0.015940 <= eps_B*sigma_X = 0.015940
   Compressible check (eps_B=0.100): |<cos(th)> - sqrt((1+eps_B^2)/(1+A^2))| = 0.031880 <= eps_B*sigma_X = 0.031880
 
 ==============================================================================
-MODULE 2: Exact Krein-Markov sharp upper bound (dual-certified + LP check)
+MODULE 2: Sharp Krein-Markov upper bound (dual-certified + LP + PSP data)
 ==============================================================================
 Verified 68 (A, A_par, theta_c) cases: max |analytical - LP| = 4.455e-07, all primal extremal measures exact (<1e-12).
-Verified exact 1-moment envelope max_{A_par} f_SB^max(A, A_par) = 1 - (1+A^2)^(-1/2) achieved at A_par^2 = sqrt(1+A^2) - 1.
+Verified 1-moment envelope max_{A_par} f_SB^max(A, A_par) = 1 - (1+A^2)^(-1/2) achieved at A_par^2 = sqrt(1+A^2) - 1.
+Direct PSP sub-Alfvenic application (Bandyopadhyay+22 E8-E9: Z_bar=0.0096, Ab_bar=98.3):
+  A=0.1988, A_par=0.0200 -> distribution-free KM 2-mom bound <= 0.0398% (KM 1-mom <= 1.92%).
 
 ==============================================================================
-MODULE 3: Nonlinear saturation Phi(A^2), M_A renormalization & censoring theorem
+MODULE 3: Nonlinear saturation Phi(A^2), M_A renormalization & censoring
 ==============================================================================
     A    A^2  Phi(A^2)  Phi/A^2  X_PS/A^2  Ma|B|/Ma0
  0.30   0.09    0.0843   0.9372    1.0215     0.9578
@@ -22,35 +24,38 @@ MODULE 3: Nonlinear saturation Phi(A^2), M_A renormalization & censoring theorem
  1.00   1.00    0.5858   0.5858    1.1716     0.7071
  1.50   2.25    0.8906   0.3958    1.2864     0.5547
  2.00   4.00    1.1056   0.2764    1.3820     0.4472
+  At M_A0=1, A=0.5: M_A,|B|=0.8944, log10(M_A,|B|)=-0.0485
+  At M_A0=1, A=1.0: M_A,|B|=0.7071, log10(M_A,|B|)=-0.1505
 
-Exact kinematic censoring threshold for instantaneous radial M_A,R^Inst < 1:
+Kinematic censoring threshold for instantaneous radial M_A,R^Inst < 1:
   Bandyopadhyay+22 E8-E9 (A=0.20, RA=1.0)   : Ma_crit(radial)=0.0194, Ma_tot(90deg, Ma_bulk=0)=1.4005
   Sub-Alfvenic 10 Rs (A=0.40, RA=1.0)       : Ma_crit(radial)=0.0715, Ma_tot(90deg, Ma_bulk=0)=1.3646
   Sub-Alfvenic 10 Rs (A=0.50, RA=0.8)       : Ma_crit(radial)=0.2000, Ma_tot(90deg, Ma_bulk=0)=1.2000
   Damped sub-Alfvenic (A=0.50, RA=0.6)      : Ma_crit(radial)=0.3072, Ma_tot(90deg, Ma_bulk=0)=1.0392
 
 ==============================================================================
-MODULE 4: Five spherical-polarization models, 1D threshold & Mallet+2021 PDE
+MODULE 4: Five spherical-polarization closures, 1D threshold & Mallet+21 PDE
 ==============================================================================
     A    3D-vMF  1D-90deg  1D-60deg  1D-45deg  Beta(.5)  KM-2m(vMF)     KM-1m
- 0.30   0.0000%   0.0001%   0.0001%   0.0002%   0.0000%     0.1935%   4.2174%
- 0.40   0.0001%   0.0206%   0.0222%   0.0227%   0.0018%     0.5899%   7.1523%
- 0.50   0.0077%   0.2338%   0.2446%   0.2083%   0.0500%     1.3741%  10.5573%
- 0.60   0.0896%   0.8966%   0.9007%   0.7217%   0.3156%     2.6873%  14.2507%
- 0.70   0.3946%   2.0440%   2.0042%   1.6029%   0.9871%     4.6359%  18.0768%
- 0.80   1.0365%   3.5408%   3.4373%   2.7997%   2.1112%     7.2518%  21.9131%
- 1.00   3.2680%   7.0251%   6.8071%   5.7971%   5.3480%    14.1711%  29.2893%
- 1.20   6.2240%  10.5942%  10.3123%   9.1003%   9.1199%    22.3756%  35.9816%
- 1.50  10.8836%  15.4714%  15.1629%  13.8618%  14.5401%    34.8647%  44.5300%
- 2.00  17.6391%  21.9006%  21.6174%  20.3972%  21.7074%    52.3329%  55.2786%
+0.300   0.0000%   0.0001%   0.0001%   0.0002%   0.0000%     0.1935%   4.2174%
+0.400   0.0001%   0.0206%   0.0222%   0.0227%   0.0018%     0.5899%   7.1523%
+0.422   0.0003%   0.0406%   0.0437%   0.0424%   0.0046%     0.7240%   7.8677%
+0.500   0.0077%   0.2338%   0.2446%   0.2083%   0.0500%     1.3741%  10.5573%
+0.600   0.0896%   0.8966%   0.9007%   0.7217%   0.3156%     2.6873%  14.2507%
+0.700   0.3946%   2.0440%   2.0042%   1.6029%   0.9871%     4.6359%  18.0768%
+0.800   1.0365%   3.5408%   3.4373%   2.7997%   2.1112%     7.2518%  21.9131%
+1.000   3.2680%   7.0251%   6.8071%   5.7971%   5.3480%    14.1711%  29.2893%
+1.200   6.2240%  10.5942%  10.3123%   9.1003%   9.1199%    22.3756%  35.9816%
+1.500  10.8836%  15.4714%  15.1629%  13.8618%  14.5401%    34.8647%  44.5300%
+2.000  17.6391%  21.9006%  21.6174%  20.3972%  21.7074%    52.3329%  55.2786%
 
-Exact 1D-oblique geometric reversal cutoff A_min(vartheta) = sqrt(cot^2(vartheta) - 1):
+1D-oblique geometric reversal cutoff A_min(vartheta) = sqrt(cot^2(vartheta) - 1):
   vartheta=20.0 deg: A_min = 2.5590 (verified f_SB=0 below, >0 above)
   vartheta=30.0 deg: A_min = 1.4142 (verified f_SB=0 below, >0 above)
   vartheta=35.0 deg: A_min = 1.0196 (verified f_SB=0 below, >0 above)
   vartheta=40.0 deg: A_min = 0.6483 (verified f_SB=0 below, >0 above)
 
-Direct Mallet+2021 1D nonlinear PDE (5-seed ensemble, tan(theta_target)=30 => 88.09 deg):
+Direct Mallet+2021 1D nonlinear PDE (Eqs. 59 & 61, 5-seed ensemble, tan(th_target)=30):
   A=0.400 (th= 89.7deg): Mallet-PDE= 0.00±0.00% (d|B|/|B|=1.67e-05) | 3D-vMF= 0.00% | 1D-vM= 0.02%
   A=0.601 (th= 89.3deg): Mallet-PDE= 0.12±0.23% (d|B|/|B|=1.49e-04) | 3D-vMF= 0.09% | 1D-vM= 0.91%
   A=0.803 (th= 88.8deg): Mallet-PDE= 1.29±1.26% (d|B|/|B|=5.64e-04) | 3D-vMF= 1.06% | 1D-vM= 3.59%
@@ -76,12 +81,16 @@ MODULE 5: Zero-free-parameter empirical validations (Bandyopadhyay+22, Bowen+25)
   Measured Bowen+2025 wave-action dissipation: delta = 2*(1.67-1.22) = 0.90, T_surv(55/15) = 0.311 (68.9% dissipated)
 
 ==============================================================================
-MODULE 6: Coronal-flux-anchored dissipative Parker-spiral wave-action law
+MODULE 6: Coronal-flux-anchored dissipative Parker-spiral wave-action identity
 ==============================================================================
-6a. Fast (390 km/s, f_ss=4) vs Slow (230 km/s, f_ss=12) at r=35 Rs, M_A=2.75:
-  Fixed F_w0=150 W/m^2 (Morton+26) + diff. decay    : A_f=0.763 (f= 0.76%), A_s=0.482 (f= 0.00%), A_f^2/A_s^2=2.50
-  Fixed (v_rms0,rho0) [f_ss cancels] + diff. decay  : A_f=0.763 (f= 0.76%), A_s=0.835 (f= 1.35%), A_f^2/A_s^2=0.83
-  Fixed A_0 (Mallet+21: F_w0 ~ f_ss^3, lossless)    : A_f=1.451 (f=10.14%), A_s=5.529 (f=36.72%), A_f^2/A_s^2=0.07
+6a. Boundary-condition sign test (r=35 Rs, M_A=2.75, f_ss=4 vs 12) & withdrawal check:
+  Fixed F_w0=150 W/m^2 + diff. decay (prev. Case A) : A_f=0.763 (f_vMF=0.7563%), A_s=0.482 (f_vMF=0.0042%), A_f^2/A_s^2=2.50, f_f/f_s=179.5x
+  Fixed (v_rms0,rho0) [f_ss cancels] + diff. decay  : A_f=0.763 (f_vMF=0.7563%), A_s=0.835 (f_vMF=1.3462%), A_f^2/A_s^2=0.83, f_f/f_s=0.6x
+  Fixed A_0 (Mallet+21: F_w0 ~ f_ss^3, lossless)    : A_f=1.451 (f_vMF=10.1434%), A_s=5.529 (f_vMF=36.7161%), A_f^2/A_s^2=0.07, f_f/f_s=0.3x
+  Withdrawal diagnostic (Case A, A_f^2/A_s^2=2.50): f_SB ratio = 179.5x (3D-vMF), 17.5x (1D-vM), 51.4x (Beta 0.5) -- vastly exceeds Li+26 ~2x P_SB contrast.
+    To get 2x f_SB ratio at A_f=0.85 requires A_f^2/A_s^2 = 1.25 (vMF) or 1.43 (1D-vM).
+    To get 2x f_SB ratio at A_f=1.00 requires A_f^2/A_s^2 = 1.34 (vMF) or 1.57 (1D-vM).
+    To get 2x f_SB ratio at A_f=1.20 requires A_f^2/A_s^2 = 1.47 (vMF) or 1.76 (1D-vM).
 
 6b. High-M_A vs Low-M_A (2x M_A) diagnostic split at fixed (r, U):
   M_A 0.7->1.4: Fixed-Mdot (lower B0) g-ratio=4.01x | Fixed-B0 (higher rho) h-ratio=1.00x
@@ -106,24 +115,28 @@ MODULE 6: Coronal-flux-anchored dissipative Parker-spiral wave-action law
   delta=1.1: r_peak =   37.7 Rs (0.175 au), Psi_peak = 12.9 deg, A_peak = 0.721
 
 ==============================================================================
-MODULE 7: Exact 3D stereology, advected-flux bounds & coronal filling ceilings
+MODULE 7: Conditional 3D stereology, corrected pathway bounds & sensitivity
 ==============================================================================
 Pareto(alpha=2.5) mean/median ratio: truncated [1,1e4] = 1.8710, untruncated = 1.8899
-Raouafi+23 jetlets (2000-5000 active, L=2000 km): circular=0.103%-0.258%, square=0.132%-0.329%
+Raouafi+23 jetlets (L_J=2000 km, N=2000 [5 min] to 3600 [10 min]): circular=0.103%-0.186%, square=0.132%-0.237%
 Chitta+25/Morton+26 picoflares: d(100s)=0.0582%, d(1000s)=0.5818%
 
-r(Rs)    Ma   Vadv  Bunch Fvol_med%  Fvol_mn%  f_dir_max_SS  f_dir(d=.45)  f_dir(d=.90)  f_dir_WKB   f_jet/Fvol_mn
- 10.0  0.62  607.4  1.000    0.228%    0.426%       100.00%       100.00%       100.00%    100.00%  30.8%- 77.1%
- 15.0  1.00  507.1  1.198    0.530%    0.991%        76.68%        63.89%        53.23%     42.68%  13.3%- 33.2%
- 20.0  1.41  462.1  1.314    0.964%    1.803%        61.32%        44.89%        32.86%     23.33%   7.3%- 18.2%
- 35.0  2.75  417.3  1.455    3.086%    5.774%        36.69%        20.88%        11.88%      7.20%   2.3%-  5.7%
- 55.0  4.71  409.8  1.482    7.902%   14.784%        22.72%        10.55%         4.90%      2.79%   0.9%-  2.2%
-Sensitivity at 55 Rs (Li+2026 stated ratios 3.7x * 1.7x = 6.29x): f_dir_max_SS = 23.56%, f_dir_max_WKB = 2.89%
+   r    Ma   Vadv  Bnch    Fvol_md/mn | f_pre_SS f_pre_WKB f_ins>=  | f_cp(10%) f_cp(20%) | f_pre_er(.45-.90)
+  10  0.62  607.4 1.000  0.23%/ 0.43% |  100.00%   100.00%    0.00% |     0.00%     0.00% | 100.00% - 100.00%
+  15  1.00  507.1 1.198  0.53%/ 1.00% |   76.68%    42.68%   23.32% |    13.32%     3.32% |  53.23% -  63.89%
+  20  1.41  462.1 1.314  0.98%/ 1.83% |   61.32%    23.33%   38.68% |    28.68%    18.68% |  32.86% -  44.89%
+  35  2.75  417.3 1.455  3.16%/ 5.92% |   36.69%     7.20%   63.31% |    53.31%    43.31% |  11.88% -  20.88%
+  55  4.71  409.8 1.482  8.18%/15.30% |   22.72%     2.79%   77.28% |    67.28%    57.28% |   4.90% -  10.55%
+
+Sensitivity checks at r = 55 Rs:
+  Power-law fit 5.5^1.10 (Sec. III.1)           : f_pre_SS=22.72% (PS:22.88%, Vr-only:10.54%), f_ins>=77.28%, f_cp(sh<=20%)>=57.28%, f_WKB=2.79%
+  Stated ratio product 3.7*1.7 (Sec. III.1)     : f_pre_SS=23.56% (PS:23.72%, Vr-only:10.93%), f_ins>=76.44%, f_cp(sh<=20%)>=56.44%, f_WKB=2.89%
+  Rounded endpoints (50/15)*(1.3/0.8) (Sec. IV) : f_pre_SS=27.36% (PS:27.54%, Vr-only:12.69%), f_ins>=72.64%, f_cp(sh<=20%)>=52.64%, f_WKB=3.36%
 
 ==============================================================================
-MODULE 8: Exact elasticity E_SB(A) = d ln(f_SB) / d ln(A^2) & patch contrast
+MODULE 8: Closed-form elasticity E_SB(A) = d ln(f_SB) / d ln(A^2) & patch contrast
 ==============================================================================
-Verified exact closed-form elasticity E_SB(A) = A^2*(1-f90)*mu^3/(2*Var_X): max rel err = 1.47e-09
+Verified closed-form elasticity E_SB(A) = A^2*(1-f90)*mu^3/(2*Var_X): max rel err = 1.47e-09
 
 r(Rs)  A_bg    f_bg%   E_SB |   +30% f_p% (ctr) |   +50% f_p% (ctr) |   +100% f_p% (ctr)
    10 0.422  0.0003%  11.25 |   0.00% (  13.4x) |   0.01% (  42.6x) |    0.08% ( 279.2x)
@@ -132,4 +145,4 @@ r(Rs)  A_bg    f_bg%   E_SB |   +30% f_p% (ctr) |   +50% f_p% (ctr) |   +100% f_
    35 0.854  1.5279%   2.79 |   2.92% (   1.9x) |   3.91% (   2.6x) |    6.34% (   4.2x)
    55 0.914  2.1789%   2.45 |   3.85% (   1.8x) |   4.99% (   2.3x) |    7.67% (   3.5x)
 
-ALL 8 VERIFICATION MODULES PASSED SUCCESSFULLY in 3.63 s.
+ALL 8 VERIFICATION MODULES PASSED SUCCESSFULLY in 3.43 s.

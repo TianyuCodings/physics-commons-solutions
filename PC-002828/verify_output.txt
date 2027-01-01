@@ -1,6 +1,6 @@
-==============================================================================
-PC-002828 VERIFICATION SUITE: CANONICAL RUNAWAY CHAMELEON IN RADIATION ERA
-==============================================================================
+====================================================================================
+PC-002828 VERIFICATION SUITE (REVISED): CANONICAL RUNAWAY CHAMELEON IN RADIATION ERA
+====================================================================================
 
 [CHECK 1] Standard Model Kick Function, Surfing Thresholds & Initial State
   Kick 1 (t,H,Z,W) : T_pk=54.16154 GeV, Sigma_max=0.03583, beta_surf(EBBH)=3.050, beta_surf(exact)=3.077
@@ -12,35 +12,76 @@ PC-002828 VERIFICATION SUITE: CANONICAL RUNAWAY CHAMELEON IN RADIATION ERA
   SM thermalization bound (T=172 GeV): Gamma_th/H < 1 for beta < 2.34e+09 (at beta=10: 1.83e-17)
   Lattice-QCD crossover (+0.25 at 200 MeV): beta_surf(QCD) drops to 1.21
 
-[CHECK 2] Exact Bernstein Complete-Monotonicity Theorems for V = M^4 exp[(M/phi)^n]
+[CHECK 2] Exact Bernstein Complete-Monotonicity Theorems & (kappa/2)(V'')^2 = V Analysis
   n= 0.5: min log[(V^(2k+1)/V')/(V'''/V')^k]=+9.12e-01, min log[(V4/V2)/(V3/V1)]=+5.18e-01, min log[V4*V/V2^2]=+1.33e+00
   n= 1.0: min log[(V^(2k+1)/V')/(V'''/V')^k]=+2.99e-01, min log[(V4/V2)/(V3/V1)]=+1.57e-01, min log[V4*V/V2^2]=+3.36e-01
   n= 2.0: min log[(V^(2k+1)/V')/(V'''/V')^k]=+1.48e-02, min log[(V4/V2)/(V3/V1)]=+7.42e-03, min log[V4*V/V2^2]=+1.49e-02
   n= 4.0: min log[(V^(2k+1)/V')/(V'''/V')^k]=+3.12e-05, min log[(V4/V2)/(V3/V1)]=+1.56e-05, min log[V4*V/V2^2]=+3.12e-05
   n=10.0: min log[(V^(2k+1)/V')/(V'''/V')^k]=+4.55e-13, min log[(V4/V2)/(V3/V1)]=+2.13e-13, min log[V4*V/V2^2]=+4.26e-13
+  -- Exact equality (kappa/2)(V'')^2 = V vs 2/kappa and 16*pi^2 = 157.91 --
+  kappa=0.41 (2/k= 4.88): n=1: lam4= 47.1 (LamU/m=4.30) | n=2: lam4= 49.2 (LamU/m=4.24) | n=4: lam4= 71.1 (LamU/m=3.03) | n=10: lam4=210.1 (LamU/m=0.85)
+  kappa=0.45 (2/k= 4.44): n=1: lam4= 43.4 (LamU/m=4.63) | n=2: lam4= 45.5 (LamU/m=4.58) | n=4: lam4= 66.1 (LamU/m=3.25) | n=10: lam4=197.9 (LamU/m=0.93)
+  kappa=0.10 (2/k=20.00): n=1: lam4=165.7 (LamU/m=1.04) | n=2: lam4=163.5 (LamU/m=1.09) | n=4: lam4=216.8 (LamU/m=0.73) | n=10: lam4=531.0 (LamU/m=0.21)
+  kappa=0.03 (2/k=66.67): n=1: lam4=487.8 (LamU/m=0.21) | n=2: lam4=462.1 (LamU/m=0.23) | n=4: lam4=576.5 (LamU/m=0.17) | n=10: lam4=1219.6 (LamU/m=0.06)
 
-[CHECK 3] Field-Dependent EFT Cutoffs Lambda_V(phi), M_p/beta, M_p
-  n= 1.0: x_sc(8pi)=1.3649, x_sc(16pi^2)=1.0340, |phidot|_crit/M^2=1.8058 | log10(Lam_u/m)@10M= +3.7, @0.5M=   -3.5 | beta(k=M_p/b)=2.896, beta(k=M_p)=3.093
-  n= 2.0: x_sc(8pi)=1.5818, x_sc(16pi^2)=1.2735, |phidot|_crit/M^2=1.3059 | log10(Lam_u/m)@10M= +3.9, @0.5M=   -7.4 | beta(k=M_p/b)=3.107, beta(k=M_p)=3.563
-  n= 4.0: x_sc(8pi)=1.6619, x_sc(16pi^2)=1.3993, |phidot|_crit/M^2=0.7720 | log10(Lam_u/m)@10M= +4.7, @0.5M=  -19.9 | beta(k=M_p/b)=3.181, beta(k=M_p)=3.778
-  n=10.0: x_sc(8pi)=1.6002, x_sc(16pi^2)=1.4161, |phidot|_crit/M^2=0.2503 | log10(Lam_u/m)@10M= +7.3, @0.5M= -689.5 | beta(k=M_p/b)=3.102, beta(k=M_p)=3.552
+[CHECK 3] Field-Dependent EFT Cutoffs Lambda_V(phi), M_p/beta, M_p & Analytical mu_crit(n)
+  n= 1.0: x_sc(8pi)=1.3649, x_sc(16pi^2)=1.0340, c_sc=1.8058, LamU/m@x_sc=1.119, log10(LamU/m)@10M=+3.7/@0.5M=  -3.5
+         mu_crit-/M=0.5929, mu_crit+/M=4.3810, mu_BR/M=0.2466, mu_8pi/M=1.69e-03 | beta(k=Mp/b)=2.896, beta(k=Mp)=3.093
+  n= 2.0: x_sc(8pi)=1.5818, x_sc(16pi^2)=1.2735, c_sc=1.3059, LamU/m@x_sc=1.146, log10(LamU/m)@10M=+3.9/@0.5M=  -7.4
+         mu_crit-/M=0.5449, mu_crit+/M=4.0266, mu_BR/M=0.2590, mu_8pi/M=1.52e-03 | beta(k=Mp/b)=3.107, beta(k=Mp)=3.563
+  n= 4.0: x_sc(8pi)=1.6619, x_sc(16pi^2)=1.3993, c_sc=0.7720, LamU/m@x_sc=1.169, log10(LamU/m)@10M=+4.7/@0.5M= -19.9
+         mu_crit-/M=0.4561, mu_crit+/M=3.3703, mu_BR/M=0.2545, mu_8pi/M=1.24e-03 | beta(k=Mp/b)=3.181, beta(k=Mp)=3.778
+  n=10.0: x_sc(8pi)=1.6002, x_sc(16pi^2)=1.4161, c_sc=0.2503, LamU/m@x_sc=1.316, log10(LamU/m)@10M=+7.3/@0.5M=-689.5
+         mu_crit-/M=0.2988, mu_crit+/M=2.2078, mu_BR/M=0.2347, mu_8pi/M=7.14e-04 | beta(k=Mp/b)=3.102, beta(k=Mp)=3.552
 
-[CHECK 4] Coupled Bloch-Bogoliubov Solver: EBBH Benchmarks vs Fixed-mu Renormalization
+[CHECK 4] Coupled Bloch-Bogoliubov Solver: EBBH Benchmarks vs Fixed-mu (mu=M) Renormalization
   EBBH (-100, kIR=1e15) : x_ta=0.14326, k_pk=2.298e+16, kappa=0.0211, f_end=0.792, R=0.456, dE/E=1.9e-12
   EBBH (-100, kIR=1e14) : x_ta=0.14363, k_pk=2.435e+16, kappa=0.0357, f_end=0.480, R=0.721, dE/E=1.6e-12
   EBBH (-2e4, kIR=1e17) : x_ta=0.13656, k_pk=5.489e+18, kappa=0.0264, f_end=0.643, R=0.598, dE/E=1.4e-10
-  Renorm (-100, kIR/m=1e-01): x_ta=0.145369, k_pk=2.985e+16, kappa=0.4125 (pred 0.4152), f_end=0.04209, R=0.97873, dE/E=8.8e-12, eps_BR=2.96e+31, eps_H=3.14e+31
-  Renorm (-100, kIR/m=1e-02): x_ta=0.145369, k_pk=2.488e+16, kappa=0.4126 (pred 0.4140), f_end=0.04208, R=0.97873, dE/E=8.8e-12, eps_BR=2.96e+31, eps_H=3.14e+31
-  Renorm (-100, kIR/m=1e-03): x_ta=0.145369, k_pk=2.877e+16, kappa=0.4126 (pred 0.4150), f_end=0.04208, R=0.97873, dE/E=8.8e-12, eps_BR=2.96e+31, eps_H=3.14e+31
-  Renorm (n=1, -100)  : x_ta=0.02221, k_pk=7.242e+16, kappa=0.4199 (pred 0.4208), f_end=0.04120, R=0.97918, eps_H=3.25e+32
-  Renorm (n=4, -100)  : x_ta=0.38023, k_pk=1.944e+16, kappa=0.4110 (pred 0.4125), f_end=0.04232, R=0.97861, eps_H=1.82e+31
+  Renorm (-100, mu=M, kIR/m=1e-01): x_ta=0.145369, k_pk=2.985e+16, kappa=0.4125 (pred 0.4152), f_end=0.04209, R=0.97873, dE/E=8.8e-12, eps_BR=2.96e+31, eps_H=3.14e+31
+  Renorm (-100, mu=M, kIR/m=1e-02): x_ta=0.145369, k_pk=2.488e+16, kappa=0.4126 (pred 0.4140), f_end=0.04208, R=0.97873, dE/E=8.8e-12, eps_BR=2.96e+31, eps_H=3.14e+31
+  Renorm (-100, mu=M, kIR/m=1e-03): x_ta=0.145369, k_pk=2.877e+16, kappa=0.4126 (pred 0.4150), f_end=0.04208, R=0.97873, dE/E=8.8e-12, eps_BR=2.96e+31, eps_H=3.14e+31
+  Renorm (n=1, -100, mu=M)    : x_ta=0.02221, k_pk=7.242e+16, kappa=0.4199 (pred 0.4208), f_end=0.04120, R=0.97918, eps_H=3.25e+32
+  Renorm (n=4, -100, mu=M)    : x_ta=0.38023, k_pk=1.944e+16, kappa=0.4110 (pred 0.4125), f_end=0.04232, R=0.97861, eps_H=1.82e+31
 
-[CHECK 5] Soft-Impact Controlled Regime I -> Hard-Impact Breakdown (n=2, M=10^-3 eV)
-  |phidot|/M^2= 0.1: x_ta=14.1489, lam4/(16pi^2)=9.638e-08, eps_BR=2.735e-08, eps_H=4.565e-08, f_end=3.021e-10, R=1.000000
-  |phidot|/M^2= 0.5: x_ta= 2.9128, lam4/(16pi^2)=1.836e-03, eps_BR=2.974e-03, eps_H=5.102e-03, f_end=6.017e-06, R=0.999997
-  |phidot|/M^2= 1.0: x_ta= 1.6172, lam4/(16pi^2)=1.332e-01, eps_BR=3.151e-01, eps_H=5.517e-01, f_end=1.433e-03, R=0.999282
-  |phidot|/M^2= 2.0: x_ta= 1.2164, lam4/(16pi^2)=1.512e+00, eps_BR=4.402e+00, eps_H=7.657e+00, f_end=9.978e-02, R=0.948702
-  |phidot|/M^2= 5.0: x_ta= 1.0260, lam4/(16pi^2)=7.701e+00, eps_BR=2.789e+01, eps_H=4.774e+01, f_end=2.767e-01, R=0.850390
+[CHECK 5] Sub-Cutoff Strong-Backreaction Window (Regime II) Across (n, mu/M, |phidot|/M^2)
+  -- 5a. Explicit Reviewer Benchmark: n=2, |phidot_M|/M^2 = 1.2 (< c_sc=1.3059) --
+    mu=0.01 M: x_ta=1.4538, lam4/16pi2=0.3185, LamU/m=4.143, epsH_cw=+1.4733, epsH_dyn=-0.0666, epsH=1.4067, epsBR=0.8035, f_end=7.6938e-03
+    mu=0.10 M: x_ta=1.4175, lam4/16pi2=0.3940, LamU/m=3.352, epsH_cw=+0.9428, epsH_dyn=-0.0818, epsH=0.8609, epsBR=0.4919, f_end=6.1177e-03
+    mu=1.00 M: x_ta=1.3566, lam4/16pi2=0.5738, LamU/m=2.307, epsH_cw=+0.1217, epsH_dyn=-0.1057, epsH=0.0160, epsBR=0.0091, f_end=2.0141e-03
+  -- 5b. Full (n, mu) Regime II Window Map (eps_H >= 1 while lam4 < 16pi^2 & m_phi < Lam_unit) --
+   n | mu scale          | c(epsH=1) | c(epsBR=1) | c(lam4=16p2) | Regime II Window        | max f_end | max|eH_dyn|
+   1 | 1e-13 M (H_BBN)   |     1.285 |      1.436 |        3.607 | [1.285, 3.607]          | 4.397e-02 |      0.2831
+   1 | 4e-3 M (H_EW)     |     1.549 |      1.727 |        2.260 | [1.549, 2.260]          | 4.446e-02 |      0.1212
+   1 | 0.01 M            |     1.582 |      1.759 |        2.192 | [1.582, 2.192]          | 4.202e-02 |      0.1410
+   1 | 0.1 M             |     1.700 |      1.886 |        2.005 | [1.700, 2.005]          | 2.782e-02 |      0.1865
+   1 | 1.0 M             |     2.028 |      2.232 |        1.794 | CLOSED                  | 3.244e-03 |      0.1389
+   1 | m_phi(x_ta) (RG)  |        -- |         -- |        1.712 | CLOSED                  | 4.297e-04 |      0.1351
+   2 | 1e-13 M (H_BBN)   |     0.834 |      0.950 |        2.948 | [0.834, 2.948]          | 4.927e-02 |      0.3175
+   2 | 4e-3 M (H_EW)     |     1.085 |      1.228 |        1.751 | [1.085, 1.751]          | 5.607e-02 |      0.1213
+   2 | 0.01 M            |     1.116 |      1.261 |        1.688 | [1.116, 1.688]          | 5.286e-02 |      0.1421
+   2 | 0.1 M             |     1.232 |      1.388 |        1.518 | [1.232, 1.518]          | 3.272e-02 |      0.1844
+   2 | 1.0 M             |     1.589 |      1.761 |        1.320 | CLOSED                  | 4.752e-03 |      0.1764
+   2 | m_phi(x_ta) (RG)  |     1.314 |         -- |        1.241 | CLOSED                  | 2.670e-04 |      0.1294
+   4 | 1e-13 M (H_BBN)   |     0.416 |      0.474 |        2.003 | [0.416, 2.003]          | 5.414e-02 |      0.3265
+   4 | 4e-3 M (H_EW)     |     0.609 |      0.694 |        1.117 | [0.609, 1.117]          | 7.049e-02 |      0.1228
+   4 | 0.01 M            |     0.634 |      0.721 |        1.069 | [0.634, 1.069]          | 6.651e-02 |      0.1451
+   4 | 0.1 M             |     0.731 |      0.829 |        0.935 | [0.731, 0.935]          | 4.104e-02 |      0.1909
+   4 | 1.0 M             |     1.058 |      1.180 |        0.775 | CLOSED                  | 1.922e-03 |      0.1423
+   4 | m_phi(x_ta) (RG)  |     0.778 |         -- |        0.721 | CLOSED                  | 1.259e-03 |      0.1106
+   2 | 10 M (UV)         |     1.064 |         -- |           -- | [1.064, 1.15*] (neg-CW) | 1.063e-03 |      0.0358
+   2 | Lam_unit (UV)     |     1.107 |         -- |           -- | [1.107, 1.20*] (neg-CW) | 3.170e-03 |      0.0405
+  -- 5c. Dense |phidot_M|/M^2 Profile for n=2 (mu = 0.01 M vs mu = 1.0 M) --
+    pd/M^2=0.50 | mu=0.01M: lam4/16p2=0.002, LamU/m=119.15, epsH= 0.005, f=6.02e-06 | mu=M: lam4/16p2=0.002, LamU/m=118.88, epsH= 0.003, f=5.87e-06
+    pd/M^2=0.80 | mu=0.01M: lam4/16p2=0.036, LamU/m= 19.78, epsH= 0.136, f=1.77e-04 | mu=M: lam4/16p2=0.039, LamU/m= 18.86, epsH= 0.033, f=1.16e-04
+    pd/M^2=1.00 | mu=0.01M: lam4/16p2=0.133, LamU/m=  8.22, epsH= 0.552, f=1.43e-03 | mu=M: lam4/16p2=0.174, LamU/m=  6.73, epsH= 0.061, f=4.72e-04
+    pd/M^2=1.10 | mu=0.01M: lam4/16p2=0.215, LamU/m=  5.75, epsH= 0.925, f=3.58e-03 | mu=M: lam4/16p2=0.328, LamU/m=  4.03, epsH= 0.049, f=9.29e-04
+    pd/M^2=1.20 | mu=0.01M: lam4/16p2=0.318, LamU/m=  4.14, epsH= 1.407, f=7.69e-03 | mu=M: lam4/16p2=0.574, LamU/m=  2.31, epsH= 0.016, f=2.01e-03
+    pd/M^2=1.30 | mu=0.01M: lam4/16p2=0.438, LamU/m=  3.02, epsH= 1.984, f=1.42e-02 | mu=M: lam4/16p2=0.918, LamU/m=  1.30, epsH= 0.159, f=4.75e-03
+    pd/M^2=1.50 | mu=0.01M: lam4/16p2=0.712, LamU/m=  1.86, epsH= 3.353, f=3.40e-02 | mu=M: lam4/16p2=1.815, LamU/m=  0.47, epsH= 0.686, f=2.27e-02
+    pd/M^2=1.70 | mu=0.01M: lam4/16p2=1.018, LamU/m=  1.12, epsH= 4.951, f=5.95e-02 | mu=M: lam4/16p2=2.793, LamU/m=  0.25, epsH= 1.443, f=6.45e-02
+    pd/M^2=2.00 | mu=0.01M: lam4/16p2=1.512, LamU/m=  0.62, epsH= 7.659, f=9.98e-02 | mu=M: lam4/16p2=4.259, LamU/m=  0.13, epsH= 2.921, f=1.61e-01
+    pd/M^2=2.50 | mu=0.01M: lam4/16p2=2.406, LamU/m=  0.31, epsH=12.848, f=1.58e-01 | mu=M: lam4/16p2=6.521, LamU/m=  0.07, epsH= 6.004, f=3.25e-01
 
 [CHECK 6] Positive-Definite IR-Identical Multi-Mode UV Completion (O(1) R Spread)
   g_UV=0.0: R=1.0000, f_UV=0.0000, R^2+f_UV=1.00000, dE/E=1.8e-08
@@ -48,16 +89,42 @@ PC-002828 VERIFICATION SUITE: CANONICAL RUNAWAY CHAMELEON IN RADIATION ERA
   g_UV=0.6: R=0.5708, f_UV=0.6734, R^2+f_UV=0.99914, dE/E=1.9e-09
   g_UV=1.0: R=0.3003, f_UV=0.9086, R^2+f_UV=0.99884, dE/E=2.8e-09
 
-[CHECK 7] Full Post-Bounce Cosmological Evolution to BBN (Regime III-A vs III-B)
-  -- Regime III-A (Early-Impact / Hubble-Pinned, phi_i = 5.0 M_p) --
-  beta= 3.5: T1= 94.7 GeV | max_post b*vp(BBN)=0.00049 <= env 0.00053 (<<0.1) | max |vp'|=0.00676 | max dNeff=0.04023 | f_heavy_max=3.42e-06
-  beta= 5.0: T1=172.7 GeV | max_post b*vp(BBN)=0.00039 <= env 0.00039 (<<0.1) | max |vp'|=0.00442 | max dNeff=0.01953 | f_heavy_max=3.87e-06
-  beta=10.0: T1=397.8 GeV | max_post b*vp(BBN)=0.00003 <= env 0.00026 (<<0.1) | max |vp'|=0.00161 | max dNeff=0.00587 | f_heavy_max=6.77e-06
-  -- Regime III-B (Late-Impact / BBN-Exposed, first impact during e+- kick) --
-  beta=1.00, phi_i= 1.45: T1=0.093 MeV | b*vp_end in [0.0000, 0.1569] | dNeff in [0.0000, 0.0590]
-  beta=1.50, phi_i= 2.80: T1=0.096 MeV | b*vp_end in [0.0000, 0.3762] | dNeff in [0.0000, 0.1525]
-  beta=1.88, phi_i=10.00: T1=0.174 MeV | b*vp_end in [0.0000, 0.4097] | dNeff in [0.0000, 0.3434]
+[CHECK 7] Post-Bounce Cosmological Evolution to BBN (Regime III-A Drift-Corrected vs III-B)
+  -- 7a. Reviewer Cases & Adaptive vs Fixed-Step RK4 Cross-Check (beta=3.5, R=1.0) --
+    phi_i= 2.52 M_p | Adapt: N_b=115, [70-100k]=0.000222, [50k-1M]=0.00193, @10keV=0.00221, @1keV=0.00286
+                  | RK4  : N_b=115, [70-100k]=0.000222, [50k-1M]=0.00193, @10keV=0.00220, @1keV=0.00286
+    phi_i= 5.00 M_p | Adapt: N_b=212, [70-100k]=0.000050, [50k-1M]=0.00047, @10keV=0.00047, @1keV=0.00057
+                  | RK4  : N_b=212, [70-100k]=0.000050, [50k-1M]=0.00047, @10keV=0.00047, @1keV=0.00057
+    phi_i=10.00 M_p | Adapt: N_b=207, [70-100k]=0.000053, [50k-1M]=0.00048, @10keV=0.00074, @1keV=0.00099
+                  | RK4  : N_b=207, [70-100k]=0.000053, [50k-1M]=0.00048, @10keV=0.00075, @1keV=0.00099
+    phi_i=20.00 M_p | Adapt: N_b=207, [70-100k]=0.000053, [50k-1M]=0.00048, @10keV=0.00075, @1keV=0.00099
+                  | RK4  : N_b=207, [70-100k]=0.000053, [50k-1M]=0.00048, @10keV=0.00075, @1keV=0.00099
+  -- 7b. Wide Regime III-A Sweep (phi_i in [0.05, 50] M_p, R in [0, 1]) & Analytical Drift Bounds --
+    beta= 3.15 (T_surf= 68.22 GeV, A_gap: surf=0.763, max=3.501@phi_i=1.0):
+      Surfer (phi>=10,R=1): [70-100k]=0.000016, [50k-1M]=0.00015, @10keV=0.00020 (env 0.00028), @1keV=0.00025 (T->0 env 0.00039)
+      ALL phi_i & ALL R   : @1MeV<=0.00262, [70-100k]<=0.000370 (apex 0.000401), [50-500k]<=0.00151, [50k-1M]<=0.00325
+                            @10keV<=0.00221 (drift env 0.00324, T*=43.1keV), @1keV<=0.00300 (T->0 env 0.00415)
+                            max|vp'|=0.01867, max dNeff=0.05293 (surfer 0.05035), f_heavy_max=3.83e-06
+    beta= 3.50 (T_surf= 94.68 GeV, A_gap: surf=1.621, max=3.344@phi_i=2.52):
+      Surfer (phi>=10,R=1): [70-100k]=0.000053, [50k-1M]=0.00048, @10keV=0.00075 (env 0.00075), @1keV=0.00099 (T->0 env 0.00101)
+      ALL phi_i & ALL R   : @1MeV<=0.00164, [70-100k]<=0.000222 (apex 0.000234), [50-500k]<=0.00087, [50k-1M]<=0.00193
+                            @10keV<=0.00221 (drift env 0.00225, T*=41.0keV), @1keV<=0.00286 (T->0 env 0.00294)
+                            max|vp'|=0.01427, max dNeff=0.04967 (surfer 0.04023), f_heavy_max=3.42e-06
+    beta= 5.00 (T_surf=172.67 GeV, A_gap: surf=1.420, max=1.597@phi_i=1.44):
+      Surfer (phi>=10,R=1): [70-100k]=0.000021, [50k-1M]=0.00021, @10keV=0.00042 (env 0.00044), @1keV=0.00055 (T->0 env 0.00061)
+      ALL phi_i & ALL R   : @1MeV<=0.00021, [70-100k]<=0.000027 (apex 0.000029), [50-500k]<=0.00011, [50k-1M]<=0.00026
+                            @10keV<=0.00047 (drift env 0.00053, T*=34.5keV), @1keV<=0.00065 (T->0 env 0.00073)
+                            max|vp'|=0.00499, max dNeff=0.02708 (surfer 0.01953), f_heavy_max=3.87e-06
+    beta=10.00 (T_surf=397.83 GeV, A_gap: surf=0.856, max=0.895@phi_i=0.2):
+      Surfer (phi>=10,R=1): [70-100k]=0.000003, [50k-1M]=0.00003, @10keV=0.00006 (env 0.00013), @1keV=0.00008 (T->0 env 0.00019)
+      ALL phi_i & ALL R   : @1MeV<=0.00003, [70-100k]<=0.000004 (apex 0.000005), [50-500k]<=0.00002, [50k-1M]<=0.00004
+                            @10keV<=0.00013 (drift env 0.00018, T*=29.4keV), @1keV<=0.00019 (T->0 env 0.00027)
+                            max|vp'|=0.00203, max dNeff=0.00587 (surfer 0.00587), f_heavy_max=6.77e-06
+  -- 7c. Regime III-B (Late-Impact / BBN-Exposed, first impact during e+- kick) --
+    beta=1.00, phi_i= 1.45: T1=0.093 MeV | b*vp(10keV) in [0.0000, 0.1569] | dNeff in [0.0000, 0.0590]
+    beta=1.50, phi_i= 2.80: T1=0.096 MeV | b*vp(10keV) in [0.0000, 0.3762] | dNeff in [0.0000, 0.1525]
+    beta=1.88, phi_i=10.00: T1=0.174 MeV | b*vp(10keV) in [0.0000, 0.4097] | dNeff in [0.0000, 0.3434]
 
-==============================================================================
-ALL 7 VERIFICATION CHECKS PASSED! Total runtime: 25.92s
-==============================================================================
+====================================================================================
+ALL 7 VERIFICATION CHECKS PASSED! Total runtime: 45.73s
+====================================================================================

@@ -20,25 +20,40 @@ Full-sample 4-chain AMH (acc=0.22, max_Rhat_u=1.019, max_Rhat_focc=1.005): logM0
 KM P(loglam >= 29.0): ETG=0.134+/-0.024 vs LTG=0.199+/-0.027 (LTG excess Z=+1.79)
 KM P(loglam >= 27.0): ETG=0.953+/-0.058 vs LTG=0.731+/-0.070 (ETG excess Z=+2.45)
 Massive ETG vs LTG sARDF LR: (fcap=1) 2dL=23.40 (3 dof, p=3.33e-05); (+fcap) 2dL=15.35 (4 dof, p=0.0040) | fcap_E=1.000, fcap_L=0.872
-M0 (shared focc, shared p_lam, 7p)  : logL=-883.29, AIC=1780.57
-M1 (SHARED focc, sep p_lam, 11p)    : logL=-871.05, AIC=1764.10 | 2dL vs M0=24.48 (4 dof, p=6.41e-05)
-M2 (sep focc, SHARED p_lam, 10p)    : logL=-875.82, AIC=1771.64 | 2dL vs M0=14.94 (3 dof, p=0.0019)
-M3 (sep focc, sep p_lam, 14p Zou25) : logL=-868.07, AIC=1764.15 | 2dL vs M0=30.43 (7 dof, p=7.93e-05) | vs M1=5.95 (p=0.114)
-M5 (SHARED focc, sep p_lam+fcap,13p): logL=-868.36, AIC=1762.72 | fcap_E=1.000, fcap_L=0.851
-M4 (sep focc, sep p_lam+fcap, 16p)  : logL=-867.31, AIC=1766.63 | 2dL vs M5=2.09 (3 dof, p=0.554)
-Fraction of ETG-LTG likelihood signal in p(lambda): 80.4%
+M0 (shared focc, shared p_lam, 7p)  : logL=-883.29, AIC=1780.57, BIC=1818.24
+M1 (SHARED focc, sep p_lam, 11p)    : logL=-871.05, AIC=1764.10, BIC=1823.29 | 2dL vs M0=24.48 (4 dof, p=6.41e-05)
+M2 (sep focc, SHARED p_lam, 10p)    : logL=-875.82, AIC=1771.64, BIC=1825.45 | 2dL vs M0=14.94 (3 dof, p=0.0019)
+M3 (sep focc, sep p_lam, 14p Zou25) : logL=-868.07, AIC=1764.15, BIC=1839.49 | 2dL vs M0=30.43 (7 dof, p=7.93e-05)
+  Order 1 [p(lam) first]: M0->M1=24.48 (80.4%, 4 dof, p=6.41e-05) | M1->M3=5.95 (19.6%, 3 dof, p=0.1141)
+  Order 2 [f_occ  first]: M0->M2=14.94 (49.1%, 3 dof, p=0.0019) | M2->M3=15.49 (50.9%, 4 dof, p=0.0038)
+  Unique vs confounded  : unique p(lam)=15.49 (50.9%), unique f_occ=5.95 (19.6%), shared=8.99 (29.5%)
+  Shapley (order-avg)   : p(lam)=19.98 (65.7%), f_occ=10.44 (34.3%)
+M5 (SHARED focc, sep p_lam+fcap,13p): logL=-868.36, AIC=1762.72, BIC=1832.68 | 2dL vs M0=29.86 (6 dof, p=4.19e-05) | fcap_E=1.000, fcap_L=0.851
+M4 (sep focc, sep p_lam+fcap, 16p)  : logL=-867.31, AIC=1766.63, BIC=1852.73 | 2dL vs M5=2.09 (3 dof, p=0.5538)
 Zou+25 Fig. 8 Q/SF beta-flip check: Q=625 (det=165), SF=750 (det=150)
   MLE beta: ETG=-0.13 (f8.5=0.39) vs Q=+0.09 (f8.5=0.41); LTG=+0.24 (f8.5=0.39) vs SF=-0.27 (f8.5=0.26)
 
 === 4. STRATIFIED LEFT-CENSORED LOG-RANK TESTS (0.25-dex MASS STRATA) ===
-  V0 Raw [8.0,9.5)                 | ETG-LTG: Z=+1.70 (p=0.0884) | ETG-SdIm: Z=+2.73 (p=0.0063) | SaSc-SdIm: Z=+2.58 (p=0.0098)
-  V0 Raw [8.0,9.5) mass+env        | ETG-LTG: Z=+1.53 (p=0.1251) | ETG-SdIm: Z=+1.86 (p=0.0623) | SaSc-SdIm: Z=+2.57 (p=0.0102)
-  V1 +3 1" AGNs [8.0,9.5)          | ETG-LTG: Z=+1.37 (p=0.1713) | ETG-SdIm: Z=+2.15 (p=0.0316) | SaSc-SdIm: Z=+2.08 (p=0.0375)
-  V2 Extreme +14 3" [8.0,9.5)      | ETG-LTG: Z=+0.53 (p=0.5984) | ETG-SdIm: Z=+1.29 (p=0.1985) | SaSc-SdIm: Z=+1.79 (p=0.0740)
-  V3 Well-centered NED<=1.5"       | ETG-LTG: Z=+1.19 (p=0.2322) | ETG-SdIm: Z=+1.37 (p=0.1707) | SaSc-SdIm: Z=+0.87 (p=0.3846)
-  V4 Nearby D<=25 Mpc [8.0,9.5)    | ETG-LTG: Z=+2.19 (p=0.0283) | ETG-SdIm: Z=+2.41 (p=0.0158) | SaSc-SdIm: Z=+0.92 (p=0.3554)
-  V5 Field-only [8.0,9.5)          | ETG-LTG: Z=+1.30 (p=0.1950) | ETG-SdIm: Z=+2.19 (p=0.0287) | SaSc-SdIm: Z=+2.79 (p=0.0052)
-  [8.0,9.0) SaSc-SdIm: V0 Z=+4.70 (p=2.63e-06), V1 Z=+4.23 (p=2.32e-05); D<=25 ETG-SdIm Z=+2.31 (p=0.0210)
+  Counts [8.0,9.5): V1 ETG=239(d=26), Sd-Im=275(d=16) | V3 ETG=226(d=25), Sd-Im=202(d=15)
+  Counts [8.0,9.0): V1 ETG=156(d=8), Sd-Im=199(d=3) | V3 ETG=148(d=7), Sd-Im=147(d=3)
+  Range [8.0, 9.5):
+    V0 Raw                       | ETG-LTG: Z=+1.70 (p=0.0884) | ETG-SdIm: Z=+2.73 (p=0.0063) | SaSc-SdIm: Z=+2.58 (p=0.0098)
+    V0 Raw mass+env              | ETG-LTG: Z=+1.53 (p=0.1251) | ETG-SdIm: Z=+1.86 (p=0.0623) | SaSc-SdIm: Z=+2.57 (p=0.0102)
+    V1 +3 1" AGNs                | ETG-LTG: Z=+1.37 (p=0.1713) | ETG-SdIm: Z=+2.15 (p=0.0316) | SaSc-SdIm: Z=+2.08 (p=0.0375)
+    V2 Extreme +14 3"            | ETG-LTG: Z=+0.53 (p=0.5984) | ETG-SdIm: Z=+1.29 (p=0.1985) | SaSc-SdIm: Z=+1.79 (p=0.0740)
+    V3 Well-centered NED<=1.5"   | ETG-LTG: Z=+1.19 (p=0.2322) | ETG-SdIm: Z=+1.37 (p=0.1707) | SaSc-SdIm: Z=+0.87 (p=0.3846)
+    V3-strict (non-NaN <=1.5")   | ETG-LTG: Z=+1.20 (p=0.2297) | ETG-SdIm: Z=+1.39 (p=0.1646) | SaSc-SdIm: Z=+0.87 (p=0.3832)
+    V4 Nearby D<=25 Mpc          | ETG-LTG: Z=+2.19 (p=0.0283) | ETG-SdIm: Z=+2.41 (p=0.0158) | SaSc-SdIm: Z=+0.92 (p=0.3554)
+    V5 Field-only                | ETG-LTG: Z=+1.30 (p=0.1950) | ETG-SdIm: Z=+2.19 (p=0.0287) | SaSc-SdIm: Z=+2.79 (p=0.0052)
+  Range [8.0, 9.0):
+    V0 Raw                       | ETG-LTG: Z=+0.72 (p=0.4744) | ETG-SdIm: Z=+2.36 (p=0.0181) | SaSc-SdIm: Z=+4.70 (p=2.63e-06)
+    V0 Raw mass+env              | ETG-LTG: Z=+0.22 (p=0.8262) | ETG-SdIm: Z=+0.99 (p=0.3242) | SaSc-SdIm: Z=+4.74 (p=2.17e-06)
+    V1 +3 1" AGNs                | ETG-LTG: Z=+0.50 (p=0.6167) | ETG-SdIm: Z=+1.91 (p=0.0556) | SaSc-SdIm: Z=+4.23 (p=2.32e-05)
+    V2 Extreme +14 3"            | ETG-LTG: Z=-0.31 (p=0.7528) | ETG-SdIm: Z=+1.10 (p=0.2715) | SaSc-SdIm: Z=+4.21 (p=2.58e-05)
+    V3 Well-centered NED<=1.5"   | ETG-LTG: Z=+0.14 (p=0.8922) | ETG-SdIm: Z=+1.19 (p=0.2331) | SaSc-SdIm: Z=+3.10 (p=0.0019)
+    V3-strict (non-NaN <=1.5")   | ETG-LTG: Z=+0.14 (p=0.8895) | ETG-SdIm: Z=+1.22 (p=0.2206) | SaSc-SdIm: Z=+3.11 (p=0.0018)
+    V4 Nearby D<=25 Mpc          | ETG-LTG: Z=+1.65 (p=0.0988) | ETG-SdIm: Z=+2.31 (p=0.0210) | SaSc-SdIm: Z=+2.72 (p=0.0065)
+    V5 Field-only                | ETG-LTG: Z=-0.37 (p=0.7110) | ETG-SdIm: Z=+0.50 (p=0.6176) | SaSc-SdIm: Z=+4.28 (p=1.87e-05)
 
 === 5. PROFILE LIKELIHOOD OVER FIXED beta & METAL-POOR ULX STRESS TEST ===
   ETG beta=-0.20: logL=-356.01 (2dL= 0.34) | focc(8.0..9.5)=0.167 0.325 0.621 0.943
@@ -54,7 +69,7 @@ Zou+25 Fig. 8 Q/SF beta-flip check: Q=625 (det=165), SF=750 (det=150)
   LTG beta=+0.61: logL=-522.87 (2dL= 3.05) | focc(8.0..9.5)=0.751 0.802 0.856 0.914
 Constant-ERDF + Greene+2020 slope test: ETG (beta=+0.33) 2dL=17.89 (Z=4.23 sigma); LTG (beta=+0.61) 2dL=3.05 (Z=1.75 sigma)
 Flat f_occ=1 test (+fcap): ETG 2dL=13.86 (rejected); LTG 2dL=3.95 at beta=+0.59, fcap=0.78 (NOT rejected at 2 sigma!)
-Richards prior-volume audit at logM*=9.0: Zou+25 P_prior(f>0.99)=54.1% vs Balanced log-u 15.7%
+Richards prior-volume audit: logM*=9.0 Zou+25 P_prior(f>0.99)=54.1% vs Balanced 15.7%; logM*=8.0 Zou+25 40.1% vs Balanced 5.7%
 Metal-poor ULX stress test (5 LTG det M*<8.5 set P_XRB>=0.50, beta=0): f_LTG(8.0) 0.259 -> 0.208 (shift -0.051), f_LTG(8.5) 0.350 -> 0.300
 
 === 6. PARAMETRIC RICHARDS BAYESIAN MCMC (ETG vs LTG, 4-CHAIN AMH) ===
@@ -98,6 +113,11 @@ Metal-poor ULX stress test (5 LTG det M*<8.5 set P_XRB>=0.50, beta=0): f_LTG(8.0
     logM*= 9.0 | ETG=0.903[0.732,1.000] | LTG=0.516[0.427,0.623] | Delta=-0.366 68%[-0.508,-0.184] 95%[-0.611,+0.002] | P(L>E)=0.026
     logM*= 9.5 | ETG=0.993[0.910,1.000] | LTG=0.685[0.595,0.794] | Delta=-0.282 68%[-0.385,-0.153] 95%[-0.470,-0.003] | P(L>E)=0.021
     logM*=10.0 | ETG=1.000[0.974,1.000] | LTG=0.864[0.763,0.968] | Delta=-0.123 68%[-0.229,-0.021] 95%[-0.327,+0.027] | P(L>E)=0.066
+
+  Parametric 95% upper bounds on Delta = LTG - ETG:
+    Model C: logM*=8.0: +0.539, logM*=8.5: +0.431, logM*=9.0: +0.224, logM*=9.5: +0.095, logM*=10.0: +0.046
+    Model D: logM*=8.0: +0.704, logM*=8.5: +0.545, logM*=9.0: +0.310, logM*=9.5: +0.134, logM*=10.0: +0.046
+    Model E: logM*=8.0: +0.305, logM*=8.5: +0.187, logM*=9.0: +0.002, logM*=9.5: -0.003, logM*=10.0: +0.027
 
 === 7. NONPARAMETRIC BIN-BY-BIN & 3-MORPHOLOGY BAYESIAN MCMC (4-CHAIN AMH) ===
 
@@ -148,25 +168,25 @@ Metal-poor ULX stress test (5 LTG det M*<8.5 set P_XRB>=0.50, beta=0): f_LTG(8.0
 === 8. COMMON LOWER BH MASS THRESHOLD M_BH > M_min & IDENTIFIABILITY BOUNDS ===
   [8a] Self-cancellation along LTG beta-ridge (profile endpoints x Greene+2020 MC):
     Common threshold M_min = 10^3.0 Msun:
-      logM*=8.0 | ETG=0.232 | LTG(G20-lim,b=.61)=0.244 (D=+0.014[-0.168,+0.287]) | LTG(G20-det,b=0)=0.258 (D=+0.026[+0.006,+0.030])
-      logM*=8.5 | ETG=0.415 | LTG(G20-lim,b=.61)=0.629 (D=+0.215[-0.001,+0.341]) | LTG(G20-det,b=0)=0.350 (D=-0.064[-0.067,-0.064])
-      logM*=9.0 | ETG=0.735 | LTG(G20-lim,b=.61)=0.838 (D=+0.103[+0.054,+0.118]) | LTG(G20-det,b=0)=0.473 (D=-0.262[-0.263,-0.262])
-      logM*=9.5 | ETG=0.997 | LTG(G20-lim,b=.61)=0.913 (D=-0.083[-0.086,-0.083]) | LTG(G20-det,b=0)=0.638 (D=-0.358[-0.358,-0.358])
+      logM*=8.0 (P>Mmin: E=0.993, lim=0.325, det=0.994) | ETG=0.232 | LTG(G20-lim,b=.61)=0.244 (D=+0.014[-0.168,+0.287]) | LTG(G20-det,b=0)=0.258 (D=+0.026[+0.006,+0.030])
+      logM*=8.5 (P>Mmin: E=1.000, lim=0.785, det=1.000) | ETG=0.415 | LTG(G20-lim,b=.61)=0.629 (D=+0.215[-0.001,+0.341]) | LTG(G20-det,b=0)=0.350 (D=-0.064[-0.067,-0.064])
+      logM*=9.0 (P>Mmin: E=1.000, lim=0.979, det=1.000) | ETG=0.735 | LTG(G20-lim,b=.61)=0.838 (D=+0.103[+0.054,+0.118]) | LTG(G20-det,b=0)=0.473 (D=-0.262[-0.263,-0.262])
+      logM*=9.5 (P>Mmin: E=1.000, lim=0.999, det=1.000) | ETG=0.997 | LTG(G20-lim,b=.61)=0.913 (D=-0.083[-0.086,-0.083]) | LTG(G20-det,b=0)=0.638 (D=-0.358[-0.358,-0.358])
     Common threshold M_min = 10^3.5 Msun:
-      logM*=8.0 | ETG=0.223 | LTG(G20-lim,b=.61)=0.084 (D=-0.134[-0.208,+0.073]) | LTG(G20-det,b=0)=0.248 (D=+0.025[-0.036,+0.042])
-      logM*=8.5 | ETG=0.413 | LTG(G20-lim,b=.61)=0.407 (D=-0.005[-0.225,+0.216]) | LTG(G20-det,b=0)=0.348 (D=-0.065[-0.083,-0.062])
-      logM*=9.0 | ETG=0.735 | LTG(G20-lim,b=.61)=0.768 (D=+0.033[-0.093,+0.096]) | LTG(G20-det,b=0)=0.473 (D=-0.262[-0.265,-0.262])
-      logM*=9.5 | ETG=0.997 | LTG(G20-lim,b=.61)=0.908 (D=-0.089[-0.103,-0.084]) | LTG(G20-det,b=0)=0.638 (D=-0.358[-0.359,-0.358])
+      logM*=8.0 (P>Mmin: E=0.954, lim=0.111, det=0.955) | ETG=0.223 | LTG(G20-lim,b=.61)=0.084 (D=-0.134[-0.208,+0.073]) | LTG(G20-det,b=0)=0.248 (D=+0.025[-0.036,+0.042])
+      logM*=8.5 (P>Mmin: E=0.997, lim=0.508, det=0.994) | ETG=0.413 | LTG(G20-lim,b=.61)=0.407 (D=-0.005[-0.225,+0.216]) | LTG(G20-det,b=0)=0.348 (D=-0.065[-0.083,-0.062])
+      logM*=9.0 (P>Mmin: E=1.000, lim=0.897, det=1.000) | ETG=0.735 | LTG(G20-lim,b=.61)=0.768 (D=+0.033[-0.093,+0.096]) | LTG(G20-det,b=0)=0.473 (D=-0.262[-0.265,-0.262])
+      logM*=9.5 (P>Mmin: E=1.000, lim=0.994, det=1.000) | ETG=0.997 | LTG(G20-lim,b=.61)=0.908 (D=-0.089[-0.103,-0.084]) | LTG(G20-det,b=0)=0.638 (D=-0.358[-0.359,-0.358])
     Common threshold M_min = 10^4.0 Msun:
-      logM*=8.0 | ETG=0.192 | LTG(G20-lim,b=.61)=0.018 (D=-0.159[-0.200,-0.068]) | LTG(G20-det,b=0)=0.208 (D=+0.018[-0.089,+0.070])
-      logM*=8.5 | ETG=0.404 | LTG(G20-lim,b=.61)=0.182 (D=-0.218[-0.349,+0.003]) | LTG(G20-det,b=0)=0.334 (D=-0.069[-0.131,-0.051])
-      logM*=9.0 | ETG=0.734 | LTG(G20-lim,b=.61)=0.589 (D=-0.144[-0.333,+0.005]) | LTG(G20-det,b=0)=0.470 (D=-0.264[-0.279,-0.261])
-      logM*=9.5 | ETG=0.997 | LTG(G20-lim,b=.61)=0.876 (D=-0.121[-0.174,-0.094]) | LTG(G20-det,b=0)=0.638 (D=-0.359[-0.360,-0.358])
+      logM*=8.0 (P>Mmin: E=0.821, lim=0.023, det=0.803) | ETG=0.192 | LTG(G20-lim,b=.61)=0.018 (D=-0.159[-0.200,-0.068]) | LTG(G20-det,b=0)=0.208 (D=+0.018[-0.089,+0.070])
+      logM*=8.5 (P>Mmin: E=0.974, lim=0.227, det=0.953) | ETG=0.404 | LTG(G20-lim,b=.61)=0.182 (D=-0.218[-0.349,+0.003]) | LTG(G20-det,b=0)=0.334 (D=-0.069[-0.131,-0.051])
+      logM*=9.0 (P>Mmin: E=0.998, lim=0.688, det=0.994) | ETG=0.734 | LTG(G20-lim,b=.61)=0.589 (D=-0.144[-0.333,+0.005]) | LTG(G20-det,b=0)=0.470 (D=-0.264[-0.279,-0.261])
+      logM*=9.5 (P>Mmin: E=1.000, lim=0.959, det=1.000) | ETG=0.997 | LTG(G20-lim,b=.61)=0.876 (D=-0.121[-0.174,-0.094]) | LTG(G20-det,b=0)=0.638 (D=-0.359[-0.360,-0.358])
     Common threshold M_min = 10^5.0 Msun:
-      logM*=8.0 | ETG=0.063 | LTG(G20-lim,b=.61)=0.000 (D=-0.059[-0.101,-0.027]) | LTG(G20-det,b=0)=0.054 (D=-0.006[-0.067,+0.098])
-      logM*=8.5 | ETG=0.273 | LTG(G20-lim,b=.61)=0.009 (D=-0.249[-0.311,-0.173]) | LTG(G20-det,b=0)=0.175 (D=-0.092[-0.215,+0.027])
-      logM*=9.0 | ETG=0.679 | LTG(G20-lim,b=.61)=0.126 (D=-0.543[-0.635,-0.392]) | LTG(G20-det,b=0)=0.376 (D=-0.300[-0.418,-0.226])
-      logM*=9.5 | ETG=0.990 | LTG(G20-lim,b=.61)=0.527 (D=-0.461[-0.610,-0.320]) | LTG(G20-det,b=0)=0.606 (D=-0.382[-0.433,-0.358])
+      logM*=8.0 (P>Mmin: E=0.268, lim=0.000, det=0.207) | ETG=0.063 | LTG(G20-lim,b=.61)=0.000 (D=-0.059[-0.101,-0.027]) | LTG(G20-det,b=0)=0.054 (D=-0.006[-0.067,+0.098])
+      logM*=8.5 (P>Mmin: E=0.657, lim=0.011, det=0.500) | ETG=0.273 | LTG(G20-lim,b=.61)=0.009 (D=-0.249[-0.311,-0.173]) | LTG(G20-det,b=0)=0.175 (D=-0.092[-0.215,+0.027])
+      logM*=9.0 (P>Mmin: E=0.923, lim=0.148, det=0.795) | ETG=0.679 | LTG(G20-lim,b=.61)=0.126 (D=-0.543[-0.635,-0.392]) | LTG(G20-det,b=0)=0.376 (D=-0.300[-0.418,-0.226])
+      logM*=9.5 (P>Mmin: E=0.993, lim=0.576, det=0.949) | ETG=0.990 | LTG(G20-lim,b=.61)=0.527 (D=-0.461[-0.610,-0.320]) | LTG(G20-det,b=0)=0.606 (D=-0.382[-0.433,-0.358])
 
   [8b] Full joint posterior propagation at M_min = 10^4.0 Msun (Fiducial Model C x Greene+2020):
     logM*=8.0 | G20-lim: Delta=-0.249 68%[-0.528,-0.073] 95%[-0.836,+0.025] P(L>E)=0.040 | G20-det: Delta=-0.021 68%[-0.319,+0.234] 95%[-0.642,+0.470] P(L>E)=0.469
@@ -198,4 +218,4 @@ Metal-poor ULX stress test (5 LTG det M*<8.5 set P_XRB>=0.50, beta=0): f_LTG(8.0
     [10.5,11.5): ETG=18/ 192 ( 9.38%) | LTG=11/ 188 ( 5.85%) | Fisher p=0.2468
 
 CONVERGENCE SUMMARY: max_Rhat_focc across all 19 MCMC models = 1.0360 (< 1.05 threshold).
-ALL VERIFICATION CHECKS PASSED in 110.7s.
+ALL VERIFICATION CHECKS PASSED in 91.3s.

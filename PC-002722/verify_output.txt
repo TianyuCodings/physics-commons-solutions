@@ -6,33 +6,40 @@
   [PASS] Module 1
 
 === MODULE 2 & 3: LIVE 2D CRYSTAL/GAS EQUILIBRATION & PART A 3D LINEAR STABILITY ===
-  [2a] Live 2D crystal (g=0.05, N=128): E=83.4, Nv=16, Psi6=0.993, f6=1.000, sh=0.953, wm/w0=-0.131, sig_Ray=160.9, q_bnd=109.9
+  [2a] Live 2D crystal (g=0.05, N=128, t=0.162 IC): E=83.4, Om/s^2=4987, Nv=16, Psi6=0.993, f6=1.000, sh=0.953, wm/w0=-0.131, sig_Ray=160.9
   [2b] Live 2D gas     (g=0.50, N=128): E=441.9, Nv=16, sh=1.072, wm/w0=-0.129, sig_Ray=519.4, q_bnd=127.1
-  [3a] Crystal (g=0.05) Part A: lam(q=[50.0, 92.0, 98.0, 104.0])=[96.1, 36.7, -1.0, -62.4]
-       q_c(3D)=97.84 (H_c=0.0642=0.337*l1), q_c(1D)=98.11 (diff=-0.28%), q_c(drag2d)=96.98, q_bnd=110.15, f_sh@peak=0.95, f_core@peak=0.03
-  [3b] Gas     (g=0.50) Part A: lam(q=[68.0, 105.0, 112.0, 118.0])=[298.9, 127.2, 10.6, -141.5]
-       q_c(3D)=112.42 (H_c=0.0559=0.294*l1), q_c(1D)=113.50 (diff=-0.96%), q_bnd=127.32, f_sh@peak=0.97, f_core@peak=0.02
-  [3c] Empirical scaling exponent alpha_q = d ln(q_c)/d ln(gamma) = 0.0603 (theory 1/16 = 0.0625)
+  [3a] Crystal (g=0.05) Part A: lam(q=[50.0, 92.0, 98.0, 104.0])=[94.7, 35.7, -2.1, -64.3]
+       q_c(3D)=97.67 (H_c=0.0643), q_c(1D)=98.11 (diff=-0.45%), q_c(drag2d)=96.71, q_bnd=110.14, f_sh@peak=0.95, f_core@peak=0.03
+  [3b] Gas     (g=0.50) Part A: lam(q=[68.0, 105.0, 112.0, 118.0])=[298.8, 128.0, 10.4, -142.5]
+       q_c(3D)=112.41 (H_c=0.0559), q_c(1D)=113.50 (diff=-0.97%), q_bnd=127.26, f_sh@peak=0.97, f_core@peak=0.02
+  [3c] Empirical scaling exponent alpha_q = 0.0610 (theory 1/16 = 0.0625)
   [3d] Laplacian n=1 generalization (nu1=0.0011, nu*=0.011): lam_max=310.5, q_c=575.0, H_c=0.0109 (0.057*l1)
   [PASS] Modules 2 & 3
 
-=== MODULE 4: LIVE NONLINEAR 3D THIN-LAYER PSEUDOSPECTRAL DNS (128x128xNz, dx=2pi/512) ===
-  [4a] Crystal H=0.055 (<H_c):   E= 83.5, E3D/E=2.43e-18, sh=0.959, wm/w0=-0.130, Psi6=0.979, f6=1.000
-  [4b] Hysteresis H=0.058 (10%): E= 83.1, E3D/E=3.69e-18 (decayed from ~0.10 -> supercritical!)
-  [4c] Crystal H=0.085 (1.32Hc): E= 11.1, E3D/E=0.0094, D3_max=566.6, ELS/E=0.305, Nv=11, sh=0.607, wm/w0=-0.040, Psi6=0.146
-  [4d] Crystal H=0.160 (2.5Hc):  E= 1.31, E3D/E=0.3033, D3/Dt=0.75, skew=+0.09, kurt=3.6, Psi6=0.108
-  [4e] Gas H=0.050 (<H_c):       E=439.0, E3D/E=5.17e-18, sh=1.100, wm/w0=-0.125
-       Gas H=0.150 (2.6Hc):      E= 7.02, E3D/E=0.2192, D3/Dt=0.75, ELS/E=0.418, wm/w0=-0.014
+=== MODULE 4: LIVE NONLINEAR 3D DNS SPOT CHECKS (INCLUDING H=0.066 & H=0.068 BETWEEN H_c AND 1.30 H_c) ===
+  [4a] Crystal H=0.055 (<H_c, t=0.20):     E= 83.7, E3D/E=5.43e-18, sh=0.957, Psi6=0.975, f6=1.00
+  [4b] Hysteresis H=0.058 (10%, t=0.22):   E= 82.7, E3D/E=8.01e-18 (supercritical decay!)
+  [4c] Crystal H=0.066 (1.02Hc, t=1.00):   E= 57.5, E3D_pk=1.35e-02 -> E3D=6.72e-05 (200x drop), Nv=16, sh=0.898, Psi6=0.484 (short-IC transient dip reproduced!)
+  [4d] Crystal H=0.068 (1.05Hc, t=0.80):   E= 42.2, E3D_pk=4.69e-02, E3D=4.49e-04, Nv=16, ELS/E=0.081, sh=0.907, Psi6=0.173
+  [4e] Crystal H=0.160 (2.48Hc, t=0.55):   E= 1.22, E3D/E=0.2972, D3/Dt=0.73, skew=-0.08, kurt=3.3
+  [4f] Gas H=0.050 (<H_c, t=0.10):         E=438.8, E3D/E=1.33e-17, sh=1.099
+       Gas H=0.060 (1.06Hc, t=0.35):       E=189.8, E3D/E=3.41e-04, D3/Dt=0.36, Nv=16, sh=0.959
+       Gas H=0.150 (2.65Hc, t=0.25):       E= 7.63, E3D/E=0.2368, D3/Dt=0.77, ELS/E=0.302
   [PASS] Module 4
 
-=== MODULE 5: ANALYTICAL SCALING LAWS & NEAR-THRESHOLD ENERGY BALANCE ===
-  [5a] 8-point Part A fit: q_c(gamma) = 115.19 * gamma^0.0607 (theory 1/16 = 0.0625)
-       H_c(gamma) = 0.0545 * gamma^-0.0607 = 0.286 * ell_1 * gamma^-0.0607
-       lam_max(gamma) = 368.5 * gamma^0.4784 (theory 0.50)
-       Max |q_c - q_c_1D|/q_c = 0.82%; q_bound/q_c = 1.130 ± 0.004
-  [5b] Marginal 3D energy-balance scaling:
-       Crystal (g=0.05, H=0.066): predicted E3D/E = 1.57e-04 vs DNS 2.0e-04
-       Gas     (g=0.50, H=0.060): predicted E3D/E = 2.47e-04 vs DNS 3.6e-04
+=== MODULE 5: COMPLETE AUDIT OF RAW PRODUCTION DATA (PART A + 38 PART B TRAJECTORIES) ===
+  [5a] Part A 8-point fit (64v 256^2, T_eq=5-20, 2400 Lyapunov steps):
+       q_c(gamma)    = 115.65 * gamma^0.0585  -> H_c(gamma) = 0.0543 * gamma^-0.0585 = 0.285 * ell_1 * gamma^-0.0585
+       q_c_1D(gamma) = 114.76 * gamma^0.0617  (theory 1/16 = 0.0625; max |q_c-q_c1D|/q_c = 2.03%)
+       lam_max(gamma)= 363.1 * gamma^0.4269;  q_bound/q_c = 1.122 ± 0.007
+  [5b] Matched-length (2400-step) cross-checks at g=0.05: 16v dyn=97.40 vs frz=97.60 vs drag2d=97.62; 64v dyn=97.80 vs frz=97.90 vs drag2d=97.85 (all <= 0.23%)
+  [5c] Coexisting pure 2D LSC at g=0.05 (t=120): E=71.64, Om=338, ELS/E=0.919, q_c^LSC=66.13, H_c^LSC=0.0950 (1.47 H_c^cryst)
+  [5d] Ultra-long T=60 (9.6 tau_L) Nz=8 f64 stationarity verified: H=0.0655 E=67.85/67.85 (Psi6=0.977); H=0.0660 E=61.29/61.10 (Psi6=0.973); H=0.0670 E=49.57/49.37 (Psi6=0.960)
+  [5e] Reviewer short-IC H=0.066 audit: peak E3D/E=1.22e-02 -> min=3.83e-05 (319x drop), min Psi6(t<=1.5)=0.311 -> recovered stationary Psi6=0.971, E=59.52
+  [5f] 8-run H=0.066 convergence (16v Nz=4/8/16, 3 seeds, revIC, drag2d + 64v & 80v 256^2): E in [59.52, 63.54], Psi6 in [0.959, 0.976]
+  [5g] Bistability & upper limit verified: H=0.067 (2/5 crystal [16v,64v], 3/5 -> 2D LSC [16v s2/s3,80v]); H=0.068 (adiab crystal E=43.6, 4/4 abrupt -> 2D LSC); H=0.069 adiab -> 2D LSC.
+       Marginal-crystal energy scaling E_sat ~ H^-11.99 (analytical H^-16 prediction: -16.0)
+  [5h] Deep-H (H>=0.12: E=0.61-0.70, E3D/E=22-47%, skew~0, kurt=3.4-3.8) and Gas g=0.50 (H=0.058-0.062 shielded Nv=16/64; H=0.068 hybrid; H=0.150 3D turb) audited across all 38 raw JSON+CSV files!
   [PASS] Module 5
 
-ALL 5 VERIFICATION MODULES PASSED! Total runtime: 73.16s
+ALL 5 VERIFICATION MODULES PASSED! Total runtime: 56.14s

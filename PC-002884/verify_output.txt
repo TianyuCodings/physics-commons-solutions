@@ -1,6 +1,6 @@
-==============================================================================
-VERIFICATION SUITE FOR PC-002884
-==============================================================================
+====================================================================================
+VERIFICATION SUITE FOR PC-002884 (REVISED SUBMISSION)
+====================================================================================
 
 [1] Stress-Testing Theorems 1 & 2 on 200 Random Multi-PT EOSs + Sharpness
   PASS: All 200 multi-PT EOS monotonicity/Rayleigh-Ritz tests, 50 integrated-violation
@@ -8,7 +8,7 @@ VERIFICATION SUITE FOR PC-002884
 
 [2] Complete Dec 16, 2026 4-Loop N3LO pQCD (2612.26762 & 2612.27161) & abc MHO
   2612.26762 exact 4-loop hard coeff (Nc=Nf=3): p00h = -381.9739552632, c0 = -40.8543290748
-  2612.27161 Eq. (3) (Nc=3, Nf=2):              c0 = -59.7367 +/- 0.1640
+  2612.27161 Eq. (4) (Nc=3, Nf=2):              c0 = -59.7367 +/- 0.1640
   Nf=3 massless X=1 muB=2.6 GeV: N2LO=0.67351 -> N3LO(26762)=0.54332, N3LO(27161)=0.54340
   Nf=3 massless X=1 muB=3.0 GeV: N2LO=0.70722 -> N3LO(26762)=0.61059, N3LO(27161)=0.61065
   Nf=3 massless X=1 muB=4.0 GeV: N2LO=0.75779 -> N3LO(26762)=0.70147, N3LO(27161)=0.70151
@@ -16,72 +16,121 @@ VERIFICATION SUITE FOR PC-002884
   abc MHO Nf=3 N3LO muB=5.0 GeV: med=0.7604, 68%=[0.7184,0.7892], 95%=[0.6763,0.8527]
 
 [3] Zero-Strangeness N_c = 3 QCD (n_s = 0, mu_u = mu_d = mu_B/3, mu_s = 0)
-  [3a] Exact asymptotic-freedom ceiling: n_B/mu_B^3 <= 2.501758e-03, P_B/mu_B^4 <= 6.254394e-04
-    Hebeler 1303.4662 SNM (K=236) : n_crit(anchor)=1.83 n0, n_crit(RR)=2.31 n0, @2n0 ratio=1.0521, I_int>=0.0508
-    Empirical K0=220 Q0=-400      : n_crit(anchor)=1.77 n0, n_crit(RR)=2.14 n0, @2n0 ratio=1.0873, I_int>=0.0837
-    Empirical K0=240 Q0=-400      : n_crit(anchor)=1.80 n0, n_crit(RR)=2.22 n0, @2n0 ratio=1.0687, I_int>=0.0665
-    Empirical K0=240 Q0=-300      : n_crit(anchor)=1.82 n0, n_crit(RR)=2.29 n0, @2n0 ratio=1.0546, I_int>=0.0532
-    Empirical K0=240 Q0=-200      : n_crit(anchor)=1.85 n0, n_crit(RR)=2.38 n0, @2n0 ratio=1.0407, I_int>=0.0399
-    Empirical K0=240 Q0=+0        : n_crit(anchor)=1.93 n0, n_crit(RR)=2.85 n0, @2n0 ratio=1.0137, I_int>=0.0136
-    Empirical K0=260 Q0=-300      : n_crit(anchor)=1.87 n0, n_crit(RR)=2.41 n0, @2n0 ratio=1.0368, I_int>=0.0362
-  [3b] Continuum N_f = 2+1 Lattice QCD (2406.09273) + Exact Cohen Inequality
-    Emp Sat n0=0.164 (1.00 n0)        | Lat KK: med=0.3077 [5%=0.2899,16%=0.2961] P(>1/3)=0.045 | Phi=0.3077 (5%=0.2899) | GP=0.3204 (+2s=0.3184)
-    Drischler L=500 n=0.19 (1.19 n0)  | Lat KK: med=0.3165 [5%=0.2976,16%=0.3042] P(>1/3)=0.132 | Phi=0.3146 (5%=0.2959) | GP=0.3249 (+2s=0.3230)
-    Drischler L=500 n=0.21 (1.31 n0)  | Lat KK: med=0.3230 [5%=0.3032,16%=0.3100] P(>1/3)=0.243 | Phi=0.3192 (5%=0.2998) | GP=0.3282 (+2s=0.3262)
-    Emp SNM K0=240 n=0.28 (1.75 n0)   | Lat KK: med=0.3378 [5%=0.3157,16%=0.3233] P(>1/3)=0.605 | Phi=0.3302 (5%=0.3092) | GP=0.3354 (+2s=0.3332)
-    Emp SNM K0=240 n=0.32 (2.00 n0)   | Lat KK: med=0.3432 [5%=0.3199,16%=0.3279] P(>1/3)=0.728 | Phi=0.3348 (5%=0.3129) | GP=0.3383 (+2s=0.3356)
-    (Raw publish_data.h5 cross-check: EXACT match to embedded quantiles.)
-  [3c] Complete Dec 2026 N3LO N_f = 2 pQCD + Published Tabulated Drischler N3LO chiEFT (1.31 n0)
-    Nf=2 (FLAG) muH=3.0 X=1: N3LO KK=0.3566 (N2LO=0.3417), Phi=0.3499, I_int>=0.1809
-    Nf=2 (FLAG) muH=3.0 X=2: N3LO KK=0.3418 (N2LO=0.3324), Phi=0.3356, I_int>=0.0689
+  [3a] Exact asymptotic-freedom ceiling (conditional on phenomenological SNM fits):
+       n_B/mu_B^3 <= 2.501758e-03, P_B/mu_B^4 <= 6.254394e-04
+    Hebeler 1303.4662 fit (K=236) : n_crit(anchor)=1.83 n0, n_crit(RR)=2.31 n0, @2n0 ratio=1.0521, I_int>=0.0508
+    SNM Taylor K0=220 Q0=-400     : n_crit(anchor)=1.77 n0, n_crit(RR)=2.14 n0, @2n0 ratio=1.0873, I_int>=0.0837
+    SNM Taylor K0=240 Q0=-400     : n_crit(anchor)=1.80 n0, n_crit(RR)=2.22 n0, @2n0 ratio=1.0687, I_int>=0.0665
+    SNM Taylor K0=240 Q0=-300     : n_crit(anchor)=1.82 n0, n_crit(RR)=2.29 n0, @2n0 ratio=1.0546, I_int>=0.0532
+    SNM Taylor K0=240 Q0=-200     : n_crit(anchor)=1.85 n0, n_crit(RR)=2.38 n0, @2n0 ratio=1.0407, I_int>=0.0399
+    SNM Taylor K0=240 Q0=+0       : n_crit(anchor)=1.93 n0, n_crit(RR)=2.85 n0, @2n0 ratio=1.0137, I_int>=0.0136
+    SNM Taylor K0=260 Q0=-300     : n_crit(anchor)=1.87 n0, n_crit(RR)=2.41 n0, @2n0 ratio=1.0368, I_int>=0.0362
+
+  [3b] Pure Continuum N_f = 2+1 Lattice QCD (2406.09273, NO pQCD) + Cohen + LEE Analysis
+    Simultaneous rank-band 95% marginal quantiles: q95(R_[1.5,3.14])=0.975775 (N_eff=2.06), q95(R_[0.7,3.14])=0.984750 (N_eff=3.28)
+    Emp Sat n0=0.164 (1.00 n0)       
+      Pointwise @3.14 (a-priori end): KK med=0.30772 [5%=0.28990,16%=0.29613] P(>1/3)=0.0461 | Phi=0.30772 (5%=0.28990, P=0.0461)
+      Pointwise @3.13 (post-select) : KK med=0.30769 [5%=0.28994,16%=0.29608] P(>1/3)=0.0453 | @3.00 P=0.0265, @2.50 P=0.0061
+      LEE Simultaneous Rank Band    : [1.50,3.14] P_sim=0.0070 (95%L=0.28602) | [0.70,3.14] P_sim=0.0018 (95%L=0.28383)
+    Drischler L=500 n=0.19 (1.19 n0) 
+      Pointwise @3.14 (a-priori end): KK med=0.31654 [5%=0.29757,16%=0.30420] P(>1/3)=0.1350 | Phi=0.31458 (5%=0.29583, P=0.1074)
+      Pointwise @3.13 (post-select) : KK med=0.31653 [5%=0.29763,16%=0.30416] P(>1/3)=0.1324 | @3.00 P=0.1065, @2.50 P=0.0303
+      LEE Simultaneous Rank Band    : [1.50,3.14] P_sim=0.0399 (95%L=0.29358) | [0.70,3.14] P_sim=0.0164 (95%L=0.29113)
+    Drischler L=500 n=0.21 (1.31 n0) 
+      Pointwise @3.14 (a-priori end): KK med=0.32295 [5%=0.30313,16%=0.31004] P(>1/3)=0.2434 | Phi=0.31915 (5%=0.29976, P=0.1763)
+      Pointwise @3.13 (post-select) : KK med=0.32296 [5%=0.30320,16%=0.31002] P(>1/3)=0.2434 | @3.00 P=0.2271, @2.50 P=0.1128
+      LEE Simultaneous Rank Band    : [1.50,3.14] P_sim=0.1170 (95%L=0.29905) | [0.70,3.14] P_sim=0.0619 (95%L=0.29641)
+    SNM Taylor K0=240 Q0=0 (1.75 n0) 
+      Pointwise @3.14 (a-priori end): KK med=0.33780 [5%=0.31555,16%=0.32328] P(>1/3)=0.6071 | Phi=0.33021 (5%=0.30906, P=0.4201)
+      Pointwise @3.13 (post-select) : KK med=0.33784 [5%=0.31566,16%=0.32329] P(>1/3)=0.6052 | @3.00 P=0.5989, @2.50 P=0.4894
+      LEE Simultaneous Rank Band    : [1.50,3.14] P_sim=0.4549 (95%L=0.31138) | [0.70,3.14] P_sim=0.3446 (95%L=0.30825)
+    SNM Taylor K0=240 Q0=0 (2.00 n0) 
+      Pointwise @3.14 (a-priori end): KK med=0.34314 [5%=0.31976,16%=0.32787] P(>1/3)=0.7269 | Phi=0.33481 (5%=0.31284, P=0.5387)
+      Pointwise @3.13 (post-select) : KK med=0.34320 [5%=0.31989,16%=0.32789] P(>1/3)=0.7276 | @3.00 P=0.7299, @2.50 P=0.6424
+      LEE Simultaneous Rank Band    : [1.50,3.14] P_sim=0.5987 (95%L=0.31553) | [0.70,3.14] P_sim=0.4878 (95%L=0.31221)
+
+  [3c] Combined chiPT + LQCD + pQCD GP `mixed_model` (2406.09273; INCLUDES pQCD!)
+    Emp Sat n0=0.164 (1.00 n0)       : med=0.32035 (@muI=13.96), +2sigma=0.31844 (@muI=13.96, BELOW 1/3), z(@13.96)=-10.651 (P_pw=0.0000)
+    Drischler L=500 n=0.19 (1.19 n0) : med=0.32494 (@muI=13.96), +2sigma=0.32297 (@muI=13.96, BELOW 1/3), z(@13.96)=-7.196 (P_pw=0.0000)
+    Drischler L=500 n=0.21 (1.31 n0) : med=0.32817 (@muI=13.96), +2sigma=0.32615 (@muI=13.96, BELOW 1/3), z(@13.96)=-4.565 (P_pw=0.0000)
+    SNM Taylor K0=240 Q0=0 (1.75 n0) : med=0.33536 (@muI=11.12), +2sigma=0.33319 (@muI=13.96, BELOW 1/3), z(@13.96)=+1.864 (P_pw=0.9688)
+    SNM Taylor K0=240 Q0=0 (2.00 n0) : med=0.33833 (@muI= 2.84), +2sigma=0.33556 (@muI=13.96, EXCEEDS 1/3), z(@13.96)=+4.186 (P_pw=1.0000)
+
+  [3d] Complete Dec 2026 N3LO N_f = 2 pQCD + Published Tabulated Drischler N3LO chiEFT (1.31 n0)
+    Unpaired Nf=2 (FLAG) muH=3.0 X=1: N3LO KK=0.3566 (N2LO=0.3417), Phi=0.3499, I_int>=0.1809
+    Unpaired Nf=2 (FLAG) muH=3.0 X=2: N3LO KK=0.3418 (N2LO=0.3324), Phi=0.3356, I_int>=0.0689
     abc MHO Nf=2 N3LO muH=3.0: cs2_B=0.3481 (68%=[0.3397,0.3644]), P_KK(>1/3)=0.9330, P_Phi(>1/3)=0.8457
-    Nf=2 (FLAG) muH=4.0 X=1: N3LO KK=0.3408 (N2LO=0.3348), Phi=0.3361, I_int>=0.0796
-    Nf=2 (FLAG) muH=4.0 X=2: N3LO KK=0.3350 (N2LO=0.3302), Phi=0.3304, I_int>=0.0182
+    Unpaired Nf=2 (FLAG) muH=4.0 X=1: N3LO KK=0.3408 (N2LO=0.3348), Phi=0.3361, I_int>=0.0796
+    Unpaired Nf=2 (FLAG) muH=4.0 X=2: N3LO KK=0.3350 (N2LO=0.3302), Phi=0.3304, I_int>=0.0182
     abc MHO Nf=2 N3LO muH=4.0: cs2_B=0.3386 (68%=[0.3344,0.3454]), P_KK(>1/3)=0.8883, P_Phi(>1/3)=0.5454
     BUQEYE GP chiEFT UQ (2000 draws, muH=3.0 X=2): cs2_B=0.3417 [5%=0.3379], P(>1/3)=1.0000
-    2SC minimax (FLAG Nf=2 as=0.2710, X=1, sig=-0.23): min_D cs2=0.3422 @D=115 MeV
-    2SC minimax (FLAG Nf=2 as=0.2710, X=1, sig=+0.00): min_D cs2=0.3398 @D=125 MeV
-    2SC minimax (FLAG Nf=2 as=0.2710, X=1, sig=+0.45): min_D cs2=0.3336 @D=150 MeV
-    2SC minimax (Phys Nf=2+1 as=0.2994, X=1, sig=-0.23): min_D cs2=0.3489 @D=135 MeV
-    2SC minimax (Phys Nf=2+1 as=0.2994, X=1, sig=+0.00): min_D cs2=0.3457 @D=145 MeV
-    2SC minimax (Phys Nf=2+1 as=0.2994, X=1, sig=+0.45): min_D cs2=0.3358 @D=175 MeV
-    2SC minimax (Phys Nf=2+1 as=0.2994, X=2, sig=-0.23): min_D cs2=0.3396 @D=100 MeV
-    2SC minimax (Phys Nf=2+1 as=0.2994, X=2, sig=+0.00): min_D cs2=0.3384 @D=110 MeV
-    2SC minimax (Phys Nf=2+1 as=0.2994, X=2, sig=+0.45): min_D cs2=0.3342 @D=130 MeV
     Vuorinen N2LO sea check (muB=3.0, X=1): FLAG Nf=2=0.73454 > Nf=2+1(mu_s=0)=0.70525
     Vuorinen N2LO sea check (muB=3.0, X=2): FLAG Nf=2=0.79232 > Nf=2+1(mu_s=0)=0.77130
 
+  [3e] EXHAUSTIVE 24-Case NLO 2SC Minimax Enumeration (arXiv:2403.18010, Drischler 1.31 n0)
+     muH     as   X    sig |     D=0 | grid5MeV   @D | exact_min @D*[MeV] | Window [D_B, D_A] MeV | Status
+     3.0 0.2710 1.0  -0.23 | 0.35661 |  0.34218  115 |   0.34168   117.20 |                CLOSED | HOLD (>1/3)
+     3.0 0.2710 1.0  +0.00 | 0.35661 |  0.33985  125 |   0.33965   125.82 |                CLOSED | HOLD (>1/3)
+     3.0 0.2710 1.0  +0.45 | 0.35661 |  0.33365  150 |   0.33361   149.86 |                CLOSED | HOLD (>1/3)
+     3.0 0.2710 2.0  -0.23 | 0.34180 |  0.33611   85 |   0.33606    85.39 |                CLOSED | HOLD (>1/3)
+     3.0 0.2710 2.0  +0.00 | 0.34180 |  0.33545   90 |   0.33524    91.59 |                CLOSED | HOLD (>1/3)
+     3.0 0.2710 2.0  +0.45 | 0.34180 |  0.33287  110 |   0.33269   108.93 |      [104.76, 112.61] | FAIL (<=1/3)
+     3.0 0.2994 1.0  -0.23 | 0.37371 |  0.34890  135 |   0.34837   136.70 |                CLOSED | HOLD (>1/3)
+     3.0 0.2994 1.0  +0.00 | 0.37371 |  0.34573  145 |   0.34511   146.91 |                CLOSED | HOLD (>1/3)
+     3.0 0.2994 1.0  +0.45 | 0.37371 |  0.33580  175 |   0.33568   175.36 |                CLOSED | HOLD (>1/3)
+     3.0 0.2994 2.0  -0.23 | 0.34845 |  0.33963  100 |   0.33937   101.53 |                CLOSED | HOLD (>1/3)
+     3.0 0.2994 2.0  +0.00 | 0.34845 |  0.33845  110 |   0.33810   108.96 |                CLOSED | HOLD (>1/3)
+     3.0 0.2994 2.0  +0.45 | 0.34845 |  0.33424  130 |   0.33419   129.75 |                CLOSED | HOLD (>1/3)
+     4.0 0.2710 1.0  -0.23 | 0.34082 |  0.33503  125 |   0.33477   128.02 |                CLOSED | HOLD (>1/3)
+     4.0 0.2710 1.0  +0.00 | 0.34082 |  0.33412  135 |   0.33383   138.08 |                CLOSED | HOLD (>1/3)
+     4.0 0.2710 1.0  +0.45 | 0.34082 |  0.33108  165 |   0.33085   167.12 |      [143.25, 182.85] | FAIL (<=1/3)
+     4.0 0.2710 2.0  -0.23 | 0.33501 |  0.33234   95 |   0.33229    95.90 |      [ 74.99, 101.89] | FAIL (<=1/3)
+     4.0 0.2710 2.0  +0.00 | 0.33501 |  0.33206  100 |   0.33186   103.39 |      [ 74.99, 112.94] | FAIL (<=1/3)
+     4.0 0.2710 2.0  +0.45 | 0.33501 |  0.33046  125 |   0.33046   125.03 |      [ 74.99, 151.92] | FAIL (<=1/3)
+     4.0 0.2994 1.0  -0.23 | 0.34690 |  0.33805  145 |   0.33771   147.89 |                CLOSED | HOLD (>1/3)
+     4.0 0.2994 1.0  +0.00 | 0.34690 |  0.33645  160 |   0.33633   159.60 |                CLOSED | HOLD (>1/3)
+     4.0 0.2994 1.0  +0.45 | 0.34690 |  0.33226  195 |   0.33196   193.43 |      [183.20, 200.64] | FAIL (<=1/3)
+     4.0 0.2994 2.0  -0.23 | 0.33821 |  0.33433  110 |   0.33409   113.47 |                CLOSED | HOLD (>1/3)
+     4.0 0.2994 2.0  +0.00 | 0.33821 |  0.33362  120 |   0.33345   122.36 |                CLOSED | HOLD (>1/3)
+     4.0 0.2994 2.0  +0.45 | 0.33821 |  0.33158  150 |   0.33136   148.11 |      [123.85, 163.78] | FAIL (<=1/3)
+    SUMMARY: 17/24 cases HOLD (>1/3, window CLOSED); 7/24 cases FAIL (<=1/3, window open).
+
 [4] Full Three-Flavor mu_S = 0 QCD (Dec 2026 N3LO + m_s + NLO CFL Pairing)
-  [4a] High-Density CFL Trace-Anomaly Threshold Delta_crit^(A) vs Local Delta_crit^(loc):
-    muH=2.6 X=1 sig=-0.23: D_crit(0)= 70.4 MeV, D_crit(on)= 65.1 MeV, D_loc=104.1 MeV (ratio=0.676)
-    muH=2.6 X=1 sig=+0.00: D_crit(0)= 78.1 MeV, D_crit(on)= 72.0 MeV, D_loc=101.3 MeV (ratio=0.771)
-    muH=2.6 X=1 sig=+0.45: D_crit(0)=105.3 MeV, D_crit(on)= 96.0 MeV, D_loc=113.5 MeV (ratio=0.928)
-    muH=2.6 X=2 sig=-0.23: D_crit(0)= 58.7 MeV, D_crit(on)= 49.2 MeV, D_loc= 86.9 MeV (ratio=0.676)
-    muH=2.6 X=2 sig=+0.00: D_crit(0)= 65.1 MeV, D_crit(on)= 54.4 MeV, D_loc= 84.6 MeV (ratio=0.770)
-    muH=2.6 X=2 sig=+0.45: D_crit(0)= 87.9 MeV, D_crit(on)= 72.5 MeV, D_loc= 94.8 MeV (ratio=0.927)
-    muH=3.0 X=1 sig=-0.23: D_crit(0)= 74.4 MeV, D_crit(on)= 70.2 MeV, D_loc=110.8 MeV (ratio=0.672)
-    muH=3.0 X=1 sig=+0.00: D_crit(0)= 82.5 MeV, D_crit(on)= 77.7 MeV, D_loc=107.8 MeV (ratio=0.765)
-    muH=3.0 X=1 sig=+0.45: D_crit(0)=111.3 MeV, D_crit(on)=104.0 MeV, D_loc=120.8 MeV (ratio=0.922)
-    muH=3.0 X=2 sig=-0.23: D_crit(0)= 63.1 MeV, D_crit(on)= 56.1 MeV, D_loc= 94.2 MeV (ratio=0.670)
-    muH=3.0 X=2 sig=+0.00: D_crit(0)= 70.0 MeV, D_crit(on)= 62.1 MeV, D_loc= 91.7 MeV (ratio=0.763)
-    muH=3.0 X=2 sig=+0.45: D_crit(0)= 94.4 MeV, D_crit(on)= 83.2 MeV, D_loc=102.7 MeV (ratio=0.919)
-    muH=4.0 X=1 sig=+0.00: D_crit(0)= 94.4 MeV, D_crit(on)= 91.6 MeV, D_loc=124.9 MeV (ratio=0.756)
-    muH=4.0 X=2 sig=+0.00: D_crit(0)= 82.2 MeV, D_crit(on)= 78.1 MeV, D_loc=109.3 MeV (ratio=0.752)
+  [4a] Exhaustive 18-Case CFL Trace-Anomaly Threshold Delta_crit^(A) vs Local Delta_crit^(loc):
+       (Compare against arXiv:2504.03834 95% upper bound ~140 MeV at mu_H=2.6 GeV; NO 60 MeV lower bound)
+    muH=2.6 X=1 sig=-0.23: D_crit(0)= 70.41 MeV, D_crit(on)= 65.15 MeV, D_loc=104.10 MeV (ratio=0.676)
+    muH=2.6 X=1 sig=+0.00: D_crit(0)= 78.10 MeV, D_crit(on)= 72.05 MeV, D_loc=101.34 MeV (ratio=0.771)
+    muH=2.6 X=1 sig=+0.45: D_crit(0)=105.35 MeV, D_crit(on)= 95.97 MeV, D_loc=113.52 MeV (ratio=0.928)
+    muH=2.6 X=2 sig=-0.23: D_crit(0)= 58.73 MeV, D_crit(on)= 49.22 MeV, D_loc= 86.90 MeV (ratio=0.676)
+    muH=2.6 X=2 sig=+0.00: D_crit(0)= 65.14 MeV, D_crit(on)= 54.43 MeV, D_loc= 84.59 MeV (ratio=0.770)
+    muH=2.6 X=2 sig=+0.45: D_crit(0)= 87.87 MeV, D_crit(on)= 72.50 MeV, D_loc= 94.76 MeV (ratio=0.927)
+    muH=3.0 X=1 sig=-0.23: D_crit(0)= 74.41 MeV, D_crit(on)= 70.16 MeV, D_loc=110.79 MeV (ratio=0.672)
+    muH=3.0 X=1 sig=+0.00: D_crit(0)= 82.53 MeV, D_crit(on)= 77.69 MeV, D_loc=107.84 MeV (ratio=0.765)
+    muH=3.0 X=1 sig=+0.45: D_crit(0)=111.32 MeV, D_crit(on)=104.04 MeV, D_loc=120.80 MeV (ratio=0.922)
+    muH=3.0 X=2 sig=-0.23: D_crit(0)= 63.08 MeV, D_crit(on)= 56.09 MeV, D_loc= 94.20 MeV (ratio=0.670)
+    muH=3.0 X=2 sig=+0.00: D_crit(0)= 69.96 MeV, D_crit(on)= 62.11 MeV, D_loc= 91.69 MeV (ratio=0.763)
+    muH=3.0 X=2 sig=+0.45: D_crit(0)= 94.36 MeV, D_crit(on)= 83.16 MeV, D_loc=102.70 MeV (ratio=0.919)
+    muH=4.0 X=1 sig=-0.23: D_crit(0)= 85.16 MeV, D_crit(on)= 82.65 MeV, D_loc=128.33 MeV (ratio=0.664)
+    muH=4.0 X=1 sig=+0.00: D_crit(0)= 94.45 MeV, D_crit(on)= 91.62 MeV, D_loc=124.90 MeV (ratio=0.756)
+    muH=4.0 X=1 sig=+0.45: D_crit(0)=127.38 MeV, D_crit(on)=123.27 MeV, D_loc=139.89 MeV (ratio=0.911)
+    muH=4.0 X=2 sig=-0.23: D_crit(0)= 74.09 MeV, D_crit(on)= 70.42 MeV, D_loc=112.32 MeV (ratio=0.660)
+    muH=4.0 X=2 sig=+0.00: D_crit(0)= 82.17 MeV, D_crit(on)= 78.07 MeV, D_loc=109.32 MeV (ratio=0.752)
+    muH=4.0 X=2 sig=+0.45: D_crit(0)=110.81 MeV, D_crit(on)=105.04 MeV, D_loc=122.44 MeV (ratio=0.905)
     Sub-conformal-local / super-conformal-global example (muH=2.6, X=1, sig=-0.23, D=100 MeV):
       cs2_loc=0.3304 < 1/3, YET p/eps=0.3811 > 1/3 (Delta=-0.0478), I_int>=0.0987 (0.1147 w/ onset)
   [4b] Updated Komoltsev-Kurkela (Unpaired) & Two-Sided CFL Gap Window [D_B, D_A]:
-    Hebeler 1.1n0 soft      muH=2.6 X=1 | D=0 N3LO=0.2957 (N2LO=0.3189) | sig=-0.23:[0.0,64.3]  sig=0:[0.0,71.0]  sig=+0.45:[0.0,94.4]
-    Hebeler 1.1n0 soft      muH=2.6 X=2 | D=0 N3LO=0.3160 (N2LO=0.3297) | sig=-0.23:[0.0,47.5]  sig=0:[0.0,52.5]  sig=+0.45:[0.0,69.7]
-    Hebeler 1.1n0 soft      muH=3.0 X=1 | D=0 N3LO=0.2995 (N2LO=0.3208) | sig=-0.23:[0.0,69.4]  sig=0:[0.0,76.9]  sig=+0.45:[0.0,102.8]
-    Hebeler 1.1n0 soft      muH=3.0 X=2 | D=0 N3LO=0.3179 (N2LO=0.3284) | sig=-0.23:[0.0,54.8]  sig=0:[0.0,60.7]  sig=+0.45:[0.0,81.2]
-    Drischler L=500 1.31n0  muH=2.6 X=1 | D=0 N3LO=0.3318 (N2LO=0.3180) | sig=-0.23:[0.0,65.0]  sig=0:[0.0,71.9]  sig=+0.45:[0.0,95.8]
-    Drischler L=500 1.31n0  muH=2.6 X=2 | D=0 N3LO=0.3151 (N2LO=0.3287) | sig=-0.23:[0.0,49.0]  sig=0:[0.0,54.2]  sig=+0.45:[0.0,72.1]
-    Drischler L=500 1.31n0  muH=3.0 X=1 | D=0 N3LO=0.3181 (N2LO=0.3203) | sig=-0.23:[0.0,70.1]  sig=0:[0.0,77.6]  sig=+0.45:[0.0,103.9]
-    Drischler L=500 1.31n0  muH=3.0 X=2 | D=0 N3LO=0.3174 (N2LO=0.3278) | sig=-0.23:[0.0,55.9]  sig=0:[0.0,61.9]  sig=+0.45:[0.0,82.9]
-    Emp SNM 2.0n0 (K=240)   muH=2.6 X=1 | D=0 N3LO=0.3733 (N2LO=0.3352) | sig=-0.23:CLOSED      sig=0:CLOSED      sig=+0.45:[77.7,95.3]
-    Emp SNM 2.0n0 (K=240)   muH=2.6 X=2 | D=0 N3LO=0.3336 (N2LO=0.3289) | sig=-0.23:[8.8,48.6]  sig=0:[8.8,53.7]  sig=+0.45:[8.8,71.3]
-    Emp SNM 2.0n0 (K=240)   muH=3.0 X=1 | D=0 N3LO=0.3482 (N2LO=0.3285) | sig=-0.23:[65.9,70.0] sig=0:[65.9,77.4] sig=+0.45:[65.9,103.5]
-    Emp SNM 2.0n0 (K=240)   muH=3.0 X=2 | D=0 N3LO=0.3279 (N2LO=0.3280) | sig=-0.23:[0.0,55.6]  sig=0:[0.0,61.5]  sig=+0.45:[0.0,82.2]
+    Hebeler 1.1n0 soft        muH=2.6 X=1 | D=0 N3LO=0.2957 (N2LO=0.3189) | sig=-0.23:[0.0,64.3]  sig=0:[0.0,71.0]  sig=+0.45:[0.0,94.4]
+    Hebeler 1.1n0 soft        muH=2.6 X=2 | D=0 N3LO=0.3160 (N2LO=0.3297) | sig=-0.23:[0.0,47.5]  sig=0:[0.0,52.5]  sig=+0.45:[0.0,69.7]
+    Hebeler 1.1n0 soft        muH=3.0 X=1 | D=0 N3LO=0.2995 (N2LO=0.3208) | sig=-0.23:[0.0,69.4]  sig=0:[0.0,76.9]  sig=+0.45:[0.0,102.8]
+    Hebeler 1.1n0 soft        muH=3.0 X=2 | D=0 N3LO=0.3179 (N2LO=0.3284) | sig=-0.23:[0.0,54.8]  sig=0:[0.0,60.7]  sig=+0.45:[0.0,81.2]
+    Drischler L=500 1.31n0    muH=2.6 X=1 | D=0 N3LO=0.3318 (N2LO=0.3180) | sig=-0.23:[0.0,65.0]  sig=0:[0.0,71.9]  sig=+0.45:[0.0,95.8]
+    Drischler L=500 1.31n0    muH=2.6 X=2 | D=0 N3LO=0.3151 (N2LO=0.3287) | sig=-0.23:[0.0,49.0]  sig=0:[0.0,54.2]  sig=+0.45:[0.0,72.1]
+    Drischler L=500 1.31n0    muH=3.0 X=1 | D=0 N3LO=0.3181 (N2LO=0.3203) | sig=-0.23:[0.0,70.1]  sig=0:[0.0,77.6]  sig=+0.45:[0.0,103.9]
+    Drischler L=500 1.31n0    muH=3.0 X=2 | D=0 N3LO=0.3174 (N2LO=0.3278) | sig=-0.23:[0.0,55.9]  sig=0:[0.0,61.9]  sig=+0.45:[0.0,82.9]
+    SNM Taylor 2.0n0 (K=240)  muH=2.6 X=1 | D=0 N3LO=0.3733 (N2LO=0.3352) | sig=-0.23:CLOSED      sig=0:CLOSED      sig=+0.45:[77.7,95.3]
+    SNM Taylor 2.0n0 (K=240)  muH=2.6 X=2 | D=0 N3LO=0.3336 (N2LO=0.3289) | sig=-0.23:[8.8,48.6]  sig=0:[8.8,53.7]  sig=+0.45:[8.8,71.3]
+    SNM Taylor 2.0n0 (K=240)  muH=3.0 X=1 | D=0 N3LO=0.3482 (N2LO=0.3285) | sig=-0.23:[65.9,70.0] sig=0:[65.9,77.4] sig=+0.45:[65.9,103.5]
+    SNM Taylor 2.0n0 (K=240)  muH=3.0 X=2 | D=0 N3LO=0.3279 (N2LO=0.3280) | sig=-0.23:[0.0,55.6]  sig=0:[0.0,61.5]  sig=+0.45:[0.0,82.2]
     Verified closed-window minimax (2.0n0, muH=2.6, X=1, sig=-0.23): min_D cs2 = 0.3408 > 1/3
     Verified closed-window minimax (2.0n0, muH=2.6, X=1, sig=+0.00): min_D cs2 = 0.3374 > 1/3
 
@@ -94,6 +143,6 @@ VERIFICATION SUITE FOR PC-002884
   Hebeler 1.1n0 STIFF + N3LO(2.6, X=2, D=50 MeV): M_max(KK env)=1.9342 M_sun (Pc_tr=15.6 MeV/fm^3, mu_c=1.040 GeV)
   Hebeler 1.1n0 STIFF + N3LO(2.6, X=2, D=80 MeV): INFEASIBLE (cs2_min=0.3560 > 1/3)
 
-==============================================================================
-ALL VERIFICATION ASSERTIONS PASSED in 16.9s (exit code 0).
-==============================================================================
+====================================================================================
+ALL VERIFICATION ASSERTIONS PASSED in 18.9s (exit code 0).
+====================================================================================
