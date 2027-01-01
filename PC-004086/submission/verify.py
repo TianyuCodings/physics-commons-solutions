@@ -4,7 +4,7 @@ Verification script for Physics Commons problem PC-004086:
 "Fraction of stimulus information available to simple neural readouts"
 
 Dependencies: Python 3 stdlib + numpy + scipy ONLY (zero network access).
-Bundled data: steinmetz_visual_4sess.npz (0.674 MB), derived from Steinmetz et al. (2019)
+Bundled data: steinmetz_visual_4sess.npz (690 KiB), derived from Steinmetz et al. (2019)
 Neuropixels open dataset (Neuromatch OSF mirrors) with embedded raw SHA-256 hashes.
 
 Verifies and reproduces every analytical bound, asymptotic law, published-benchmark calibration,
@@ -20,12 +20,13 @@ from scipy.integrate import quad
 from scipy.optimize import brentq, minimize, minimize_scalar
 from scipy.signal import lfilter
 from scipy.special import gammaln
+from scipy.stats import poisson
 
 T0 = time.time()
 DATA_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "steinmetz_visual_4sess.npz")
 
 # =============================================================================
-# PART 1: EXACT THEOREM 1 BOUNDS (SRM/GLM HELLINGER-SDPI, REFRACTORY CAPACITY,
+# PART 1: THEOREM 1 BOUNDS (SRM/GLM HELLINGER-SDPI, REFRACTORY CAPACITY,
 #         DIFFUSIVE LIF GIRSANOV-SDPI & DUNCAN-KADOTA FEEDBACK CAPACITY)
 # =============================================================================
 def phi_secant(mu, lmin, lmax):
@@ -40,8 +41,8 @@ def phi_secant(mu, lmin, lmax):
 
 
 def cap_pois_ref_bits(lbar, lmin, lmax, tau_ref=0.0, T=None):
-    """Theorem 1C: Exact refractory Davis-Wyner capacity bound in bits/s for general multiplicative
-    refractoriness/inhibition a_m(t; Y_<t) in [0, A_m(t)] (stationary if T is None, else finite-T).
+    """Theorem 1C: Explicit finite-T / stationary refractory Davis-Wyner capacity upper bound in bits/s
+    for general multiplicative refractoriness/inhibition a_m(t; Y_<t) in [0, A_m(t)].
     Maximizes p_max(x) * Phi(x; lmin, lmax) / ln(2) over x = mu/p_eff in [lmin, lmax], where
     p_max(x) = min(1, lbar/x, (1 + tau_ref/T)/(1 + x*tau_ref)) (or 1/(1 + x*tau_ref) as T -> inf).
     """
@@ -84,8 +85,30 @@ def cap_pois_ref_bits(lbar, lmin, lmax, tau_ref=0.0, T=None):
 
 
 def sdpi_srm_bound(M, T, lmin, lmax):
-    """Theorem 1B: Universal Hellinger-Bhattacharyya SDPI bound for causal history-dependent SRM/GLM."""
+    """Theorem 1B: Hellinger-Bhattacharyya SDPI upper bound (1 - BC^2) for causal history-dependent SRM/GLM,
+    combining Polyanskiy & Wu (1508.06025, Thm 21) + Ordentlich & Polyanskiy (2010.01987, Thm 1 & Eq. 2)
+    with our Step 3 path-space Hellinger-martingale Bhattacharyya lower bound.
+    """
     return float(1.0 - np.exp(-M * T * (np.sqrt(lmax) - np.sqrt(lmin)) ** 2))
+
+
+def pw21_srm_lower_bound(M, T, lmin, lmax):
+    """Polyanskiy & Wu (1508.06025, Thm 21) / Ordentlich & Polyanskiy (2010.01987, Eq. 2) lower bound
+    H^2/2 = 1 - BC on exact eta_KL for M conditionally independent homogeneous Poisson neurons on [0, T].
+    """
+    return float(1.0 - np.exp(-0.5 * M * T * (np.sqrt(lmax) - np.sqrt(lmin)) ** 2))
+
+
+def exact_pois_tv(lmin, lmax):
+    """Exact Poisson total variation distance d_TV(Pois(lmin), Pois(lmax)) (Dobrushin's contraction
+    coefficient for a Poisson channel with rates in [lmin, lmax]).
+    """
+    if lmax <= lmin:
+        return 0.0
+    if lmin == 0.0:
+        return float(1.0 - np.exp(-lmax))
+    kstar = int(np.floor((lmax - lmin) / np.log(lmax / lmin)))
+    return float(poisson.cdf(kstar, lmin) - poisson.cdf(kstar, lmax))
 
 
 def sdpi_lif_girsanov(M, T, du, sigma_V, tau_m):
@@ -104,17 +127,22 @@ def verify_theorem_1():
     print("=" * 80)
     rng = np.random.default_rng(2026)
 
-    # 1A. Stress-test universal 4-line Cauchy-Schwarz lemma: eta_chi2(K) <= 1 - inf BC^2 on 1000 random multi-input channels
+    # 1A. Stress-test Polyanskiy-Wu (1508.06025, Thm 21) + Ordentlich-Polyanskiy (2010.01987, Thm 1 & Eq. 2)
+    #     sandwich: 1 - inf BC <= eta_chi2(K) <= 1 - inf BC^2 on 1000 random multi-input channels
     max_ratio = 0.0
+    min_lb_ratio = np.inf
     for _ in range(1000):
         m = int(rng.integers(2, 7))
         n = int(rng.integers(2, 9))
         alpha = float(10.0 ** rng.uniform(-1.5, 0.5))
         Kmat = rng.dirichlet(np.full(n, alpha), size=m)
-        min_bc = float(np.min(np.sqrt(Kmat) @ np.sqrt(Kmat).T))
+        bc_mat = np.sqrt(Kmat) @ np.sqrt(Kmat).T
+        min_bc = float(np.min(bc_mat))
         ub = 1.0 - min_bc ** 2
+        lb = 1.0 - min_bc  # = 0.5 * diam_{H^2}(K)
         if ub < 1e-9:
             continue
+        # Verify upper bound across 5 random multi-input priors
         for _ in range(5):
             pi = rng.dirichlet(np.full(m, 0.5))
             q = pi @ Kmat
@@ -123,12 +151,20 @@ def verify_theorem_1():
             A = (np.sqrt(pi)[:, None] * Kmat) / np.sqrt(q)[None, :]
             s = np.linalg.svd(A, compute_uv=False)
             eta_c2 = float(s[1] ** 2)
-            assert eta_c2 <= ub + 1e-9, f"Universal lemma violated: {eta_c2} > {ub}"
+            assert eta_c2 <= ub + 1e-9, f"PW/OP upper bound violated: {eta_c2} > {ub}"
             max_ratio = max(max_ratio, eta_c2 / ub)
-    print(f"[Theorem 1B Lemma] 1000 random multi-input channels (5000 priors): 0 violations, max(eta_chi2/(1-minBC^2)) = {max_ratio:.6f}")
+        # Verify lower bound 0.5 * diam_{H^2} <= eta_chi2(K) via worst-case binary pair with beta=0.5
+        i_min, j_min = np.unravel_index(int(np.argmin(bc_mat)), bc_mat.shape)
+        if i_min != j_min and lb > 1e-9:
+            P0, P1 = Kmat[i_min], Kmat[j_min]
+            lc_half = float(0.25 * np.sum((P1 - P0) ** 2 / np.maximum(0.5 * (P1 + P0), 1e-300)))
+            assert lc_half >= lb - 1e-9, f"PW/OP lower bound violated: {lc_half} < {lb}"
+            min_lb_ratio = min(min_lb_ratio, lc_half / lb)
+    print(f"[PW/OP Hellinger-SDPI Check] 1000 random multi-input channels (5000 priors): 0 violations, "
+          f"max(eta_chi2/(1-minBC^2)) = {max_ratio:.6f}, min(LC_0.5/(1-minBC)) = {min_lb_ratio:.6f}")
 
-    # 1B. Verify Poisson tightness vs Dobrushin TV bound
-    ks = np.arange(0, 200)
+    # 1B. Verify Poisson tightness vs EXACT Dobrushin TV bound (fixing prior sqrt(1-BC^2) error)
+    ks = np.arange(0, 300)
     def pois_pmf(lam):
         if lam == 0.0:
             p = np.zeros_like(ks, dtype=float)
@@ -136,25 +172,38 @@ def verify_theorem_1():
             return p
         return np.exp(-lam + ks * np.log(lam) - gammaln(ks + 1))
 
-    print("\n[Theorem 1B Tightness] Binary-input Poisson channel exact eta_KL vs 1-BC^2 vs Dobrushin TV:")
+    print("\n[Theorem 1B Tightness] Binary-input Poisson channel (T=1, M=1): PW21 LB vs exact eta_KL vs 1-BC^2 vs EXACT Dobrushin TV:")
+    pos_improv = []
     for lmin, lmax in [(0.0, 0.5), (0.5, 1.0), (1.0, 2.0), (5.0, 6.0), (10.0, 12.0)]:
         P0, P1 = pois_pmf(lmin), pois_pmf(lmax)
         # Exact chi2 contraction (= global eta_KL for binary input)
-        ps = np.concatenate([np.logspace(-5, -1, 15), np.linspace(0.1, 0.9, 41), 1.0 - np.logspace(-5, -1, 15)])
-        eta_exact = max(
-            float(p * (1.0 - p) * np.sum((P1 - P0) ** 2 / np.maximum(p * P1 + (1.0 - p) * P0, 1e-300)))
-            for p in ps
-        )
+        def neg_lc(b):
+            return -float(b * (1.0 - b) * np.sum((P1 - P0) ** 2 / np.maximum(b * P1 + (1.0 - b) * P0, 1e-300)))
+        res_lc = minimize_scalar(neg_lc, bounds=(1e-12, 1.0 - 1e-12), method="bounded")
+        ps = np.concatenate([np.logspace(-8, -1, 30), np.linspace(0.1, 0.9, 41), 1.0 - np.logspace(-8, -1, 30)])
+        eta_exact = max(-float(res_lc.fun), max(-neg_lc(p) for p in ps))
+        b_lb = pw21_srm_lower_bound(1, 1.0, lmin, lmax)
         b_h = sdpi_srm_bound(1, 1.0, lmin, lmax)
-        b_tv = float(np.sqrt(b_h))
+        b_tv_cdf = exact_pois_tv(lmin, lmax)
+        b_tv_sum = 0.5 * float(np.sum(np.abs(P1 - P0)))
+        assert abs(b_tv_cdf - b_tv_sum) < 1e-13, f"Poisson TV mismatch: {b_tv_cdf} vs {b_tv_sum}"
+        b_lecam = float(np.sqrt(b_h))  # Le Cam / Fuchs-van de Graaf upper bound on TV (NOT TV itself)
         b_coup = float(1.0 - np.exp(-(lmax - lmin)))
-        assert eta_exact <= b_h + 1e-8
-        assert b_h <= b_tv + 1e-12
-        print(f"  [lmin={lmin:4.1f}, lmax={lmax:4.1f}]: exact eta_KL={eta_exact:.4f} <= Thm1B(1-BC^2)={b_h:.4f} "
-              f"(gap={100*(b_h/eta_exact - 1):4.1f}%) << TV_bound={b_tv:.4f}, coup={b_coup:.4f}")
+        improv = b_tv_cdf / b_h
+        assert b_lb - 1e-8 <= eta_exact <= b_h + 1e-8
+        assert b_h <= b_tv_cdf + 1e-12 <= b_lecam + 1e-12
+        if lmin == 0.0:
+            assert abs(b_tv_cdf - b_h) < 1e-12, f"Expected no improvement at lmin=0, got {improv}"
+        else:
+            pos_improv.append(improv)
+        print(f"  [lmin={lmin:4.1f}, lmax={lmax:4.1f}]: PW_LB={b_lb:.4f} <= eta_KL={eta_exact:.4f} <= Thm1B(1-BC^2)={b_h:.4f} "
+              f"(gap={100*(b_h/eta_exact - 1):4.1f}%) <= ExactTV={b_tv_cdf:.4f} ({improv:.2f}x) "
+              f"[LeCam sqrt={b_lecam:.4f}], coup={b_coup:.4f}")
+    assert 2.0 < min(pos_improv) and max(pos_improv) < 4.0, f"Unexpected TV improvement range: {pos_improv}"
+    print(f"  Exact Dobrushin Poisson TV improvement range (lmin > 0): {min(pos_improv):.2f}x -- {max(pos_improv):.2f}x (1.00x at lmin=0)")
 
-    # 1C. Verify Theorems 1B & 1C on causal history-dependent (absolute + relative refractory) SRM via exact trajectory LLRs
-    print("\n[Theorem 1B & 1C MC Check] Causal history-dependent refractory SRM exact trajectory MI:")
+    # 1C. Verify Theorems 1B & 1C on causal history-dependent (absolute + relative refractory) SRM via discrete-time path LLRs
+    print("\n[Theorem 1B & 1C MC Check] Causal history-dependent refractory SRM discrete-time path-LLR MI:")
     srm_cases = [
         (1, 0.20, 2.0, 6.0, 0.002, 0.50),
         (1, 0.20, 2.0, 15.0, 0.002, 0.50),
@@ -198,14 +247,14 @@ def verify_theorem_1():
         assert eta_emp <= ub_sdpi + 0.015, f"SRM SDPI violated: {eta_emp} > {ub_sdpi}"
         assert eta_emp <= ub_cap + 0.015, f"SRM CapRef violated: {eta_emp} > {ub_cap}"
         print(f"  M={M}, T={T:.2f}s, [{lmin:4.1f},{lmax:4.1f}]Hz, ref={tau_ref*1e3:2.0f}ms, p={p_s:.2f}: "
-              f"eta_exact={eta_emp:.4f} <= SDPI={ub_sdpi:.4f}, CapRef={ub_cap:.4f} (min={min(ub_sdpi, ub_cap):.4f})")
+              f"eta_MC={eta_emp:.4f} <= SDPI={ub_sdpi:.4f}, CapRef={ub_cap:.4f} (min={min(ub_sdpi, ub_cap):.4f})")
 
     # Low-rate relative-refractoriness edge-case check (lbar < lmin due to strong a_m < 1)
     c_rel = cap_pois_ref_bits(1.5, 2.0, 15.0, tau_ref=0.002, T=0.20)
     assert c_rel > 1.0, f"Theorem 1C relative-refractory low-rate bound failed: {c_rel}"
 
     # 1D. Verify Theorem 1D on diffusive noisy LIF with reset & absolute refractory period
-    print("\n[Theorem 1D MC Check] Diffusive noisy LIF exact I(S; N_Y) <= I(S; V_[0,T]) <= Girsanov-SDPI & Duncan-Cap:")
+    print("\n[Theorem 1D MC Check] Diffusive noisy LIF MC I(S; N_Y) <= I(S; V_[0,T]) <= Girsanov-SDPI & Duncan-Cap:")
     for du, sigma_V, tau_m, T in [(0.4, 0.5, 0.02, 0.20), (0.8, 0.5, 0.02, 0.20), (0.6, 0.5, 0.01, 0.20), (0.6, 0.5, 0.04, 0.20)]:
         dt = 0.0005
         n_steps = int(round(T / dt))
@@ -340,8 +389,8 @@ def verify_theorem_2_and_benchmarks():
         print(f"  c_lim={c_lim:4.1f}: I_R={IR/(2*np.pi):.4f} nats/tau_s, opt x*={xo:.4f}, peak eta*={-res.fun:.4f}")
     assert x_opts[0] > x_opts[1] > x_opts[2] > x_opts[3], "Optimal integration time must shrink with c_lim!"
 
-    # 2E. Resolution of Ibanez-Berganza et al. (2025) Appendix K on exact Table X spiking NERM
-    print("\n[Ibanez-Berganza 2025 Appendix K Resolution] Exact spiking NERM (Table X/Fig.18: N=20, w=0.1, tau_m=5ms, tau_c=100ms, mu_I=(50,60)):")
+    # 2E. Resolution of Ibanez-Berganza et al. (2025) Appendix K on Table X spiking NERM
+    print("\n[Ibanez-Berganza 2025 Appendix K Resolution] Spiking NERM (Table X/Fig.18: N=20, w=0.1, tau_m=5ms, tau_c=100ms, mu_I=(50,60)):")
     rng_n = np.random.default_rng(2025)
     N_n, w_n, tm_n, tc_n, T_n, dt_n = 20, 0.1, 0.005, 0.1, 2.0, 0.0005
     n_st = int(round(T_n / dt_n))
@@ -362,7 +411,7 @@ def verify_theorem_2_and_benchmarks():
         dec_v = np.exp(-dt_n / tm_n)
         nR = np.zeros(n_tr_n, dtype=int)
         nY = np.zeros(n_tr_n, dtype=int)
-        bstep = 10  # 5 ms bins for exact 1D OU HMM forward filter
+        bstep = 10  # 5 ms bins for 31-state 1D OU HMM forward filter
         nb = n_st // bstep
         Rb = np.zeros((n_tr_n, nb), dtype=int)
         for st in range(n_st):
@@ -591,6 +640,43 @@ def bootstrap_ratio_ci(llr_num, llr_den, n_boot=1000, seed=777):
     idx = rng.integers(0, N, size=(n_boot, N))
     ratios = llr_num[idx].mean(axis=1) / np.maximum(llr_den[idx].mean(axis=1), 1e-6)
     return float(np.percentile(ratios, 2.5)), float(np.percentile(ratios, 97.5))
+
+
+def bootstrap_mean_ci(vals, n_boot=1000, seed=777):
+    rng = np.random.default_rng(seed)
+    N = len(vals)
+    idx = rng.integers(0, N, size=(n_boot, N))
+    means = vals[idx].mean(axis=1)
+    return float(np.percentile(means, 2.5)), float(np.percentile(means, 97.5))
+
+
+def eval_valid_entropy_lb(llr, oof_prior_p, y_idx, K_cls=4, n_boot=1000, seed=777):
+    """Valid conservative population-level lower-bound estimate on eta*(F):
+      I_BA(q; F(R)) / log2(K_cls) <= I(S; F(R)) / H(S) <= I(S; F(R)) / I(S; R) <= eta*(F).
+    Uses plug-in empirical entropy H_emp(S) (satisfying E[H_emp(S)] <= H(S) by concavity)
+    plus out-of-fold log2 q(s_k | y_k), avoiding prior-mismatch bias +D_KL(P_S || p_tr)
+    and using the deterministic upper bound I(S; R) <= H(S) <= log2(K_cls) in the denominator.
+    """
+    K = len(y_idx)
+    log2_q = llr + np.log2(np.maximum(oof_prior_p, 1e-15))
+    cnts = np.bincount(y_idx, minlength=K_cls)
+    p = cnts / K
+    H_emp = float(-np.sum(p[p > 0] * np.log2(p[p > 0])))
+    I_lb = float(H_emp + np.mean(log2_q))
+    log2_K = float(np.log2(K_cls))
+    eta_lb_2b = I_lb / log2_K
+    eta_lb_H = I_lb / H_emp
+    rng = np.random.default_rng(seed)
+    idx = rng.integers(0, K, size=(n_boot, K))
+    y_b = y_idx[idx]
+    H_b = np.zeros(n_boot, dtype=np.float64)
+    for c in range(K_cls):
+        pc = np.mean(y_b == c, axis=1)
+        nz = pc > 0
+        H_b[nz] -= pc[nz] * np.log2(pc[nz])
+    I_lb_b = H_b + log2_q[idx].mean(axis=1)
+    ci_2b = (float(np.percentile(I_lb_b / log2_K, 2.5)), float(np.percentile(I_lb_b / log2_K, 97.5)))
+    return I_lb, eta_lb_2b, ci_2b, eta_lb_H, H_emp
 
 
 def upsample_spikes_1ms(spks_10ms, seed=101):
@@ -1090,7 +1176,7 @@ def run_readout_stacked_cv(sp_1ms, X_cnt_full, y_idx, outer_folds, K_cls, target
             lmins.append(r_te["lmin"])
             lmaxs.append(r_te["lmax"])
 
-    out = {}
+    out = {"prior_p": prior_p}
     if do_lif:
         I_lif, _, _, _, llr_lif = score_oof_probs(p_lif, prior_p, y_idx)
         out.update({"I_lif": I_lif, "r_lif": float(np.mean(lif_rates)), "llr_lif": llr_lif})
@@ -1193,8 +1279,8 @@ def verify_steinmetz_and_theorem_3():
 
     sessions = [(2, "VISp", "VISam"), (7, "VISp", "VISa"), (11, "VISp", "VISam"), (19, "VISp", "VISa")]
 
-    # 3A. Theorem 3 split-half unbiased spatiotemporal rank spectrum on real VISp
-    print("\n[Theorem 3] Unbiased split-half cross-validated spatial-rank retention of whitened VISp signal:")
+    # 3A. Theorem 3 split-half cross-validated spatiotemporal rank spectrum on real VISp
+    print("\n[Theorem 3] Split-half cross-validated spatial-rank retention of whitened VISp signal:")
     for sidx, up_a, _ in sessions:
         ba = dat[f"s{sidx}_brain_area"]
         sp = dat[f"s{sidx}_spks"][ba == up_a][:, :, 20:40].astype(float)
@@ -1321,6 +1407,7 @@ def verify_steinmetz_and_theorem_3():
         )
         I_up_ref = max(I_up_flat, r_sep["I_proj"])
         llr_up_ref = r_sep["llr_proj"] if r_sep["I_proj"] >= I_up_flat else llr_up_flat
+        ci_up_ref = bootstrap_mean_ci(llr_up_ref)
         ci_app = bootstrap_ratio_ci(llr_dn4, llr_up_flat)
         ci_med = bootstrap_ratio_ci(llr_med4, llr_up_flat)
         ci_app_ref = bootstrap_ratio_ci(llr_dn4, llr_up_ref)
@@ -1333,15 +1420,18 @@ def verify_steinmetz_and_theorem_3():
         )
 
         sess_res[sidx] = dict(
-            I_up_flat=I_up_flat, I_up_sep=r_sep["I_proj"], I_up_ref=I_up_ref,
+            I_up_flat=I_up_flat, I_up_sep=r_sep["I_proj"], I_up_ref=I_up_ref, ci_up_ref=ci_up_ref,
             llr_up_ref=llr_up_ref, I_up_filt6=r_m6["I_sub"], llr_up_filt6=r_m6["llr_sub"],
-            I_dn4=I_dn4, I_med4=I_med4, r_up=r_up, r_dn=r_dn, N_up=N_up, N_dn=N_dn,
+            I_dn4=I_dn4, I_med4=I_med4, llr_dn4=llr_dn4, llr_med4=llr_med4,
+            eta_spk_match=I_dn_spk / I_up_spk,
+            r_up=r_up, r_dn=r_dn, N_up=N_up, N_dn=N_dn,
             emp_lmin=emp_lmin, emp_lmax=emp_lmax, folds4=folds4, y4=y4,
             sp_up=sp_up, sp1=sp1, X_up_cnt=X_up_cnt,
         )
         print(f"  Sess {sidx:2d} ({dat[f's{sidx}_mouse']} {dat[f's{sidx}_date']}): {up_a}(N={N_up},{r_up:.2f}Hz) -> "
               f"{dn_a}(N={N_dn},{r_dn:.2f}Hz, emp=[{emp_lmin:.2f},{emp_lmax:.2f}]Hz) | K={K}, H4={H4:.3f}b")
-        print(f"    4c: I_up_flat={I_up_flat:.3f} (CM={cm_up:.3f}), I_up_sep={r_sep['I_proj']:.3f} (ref={I_up_ref:.3f}, filt6={r_m6['I_sub']:.3f}) | "
+        print(f"    4c: I_up_flat={I_up_flat:.3f} (CM={cm_up:.3f}), I_up_sep={r_sep['I_proj']:.3f} "
+              f"(ref={I_up_ref:.3f} [{ci_up_ref[0]:.3f},{ci_up_ref[1]:.3f}], filt6={r_m6['I_sub']:.3f}) | "
               f"I_dn={I_dn4:.3f} (CM={cm_dn:.3f}) | eta_app(ref)={I_dn4/I_up_ref:.3f} [{ci_app_ref[0]:.2f}-{ci_app_ref[1]:.2f}] (flat {I_dn4/I_up_flat:.3f} [{ci_app[0]:.2f}-{ci_app[1]:.2f}])")
         print(f"    Matched: size(N={N_match})={I_dn_sz/I_up_sz:.3f} ({I_dn_sz:.3f}/{I_up_sz:.3f}) | "
               f"spk-budget={I_dn_spk/I_up_spk:.3f} ({I_dn_spk:.3f}/{I_up_spk:.3f}) | "
@@ -1425,8 +1515,8 @@ def verify_steinmetz_and_theorem_3():
               f"alpha(ts=tm={teff//2}ms) LIF={ral['I_lif']:.3f} ({ral['I_lif']/Iref2:.3f}, gain={ral['I_lif']-rsp['I_lif']:+.3f}b)")
     assert wins >= 3, f"Dual-filter dominance expected on >=3/4 timescales, got {wins}/4"
 
-    # Population size M scaling (nested M=1, 4, 20, 114), Dale's law, and Theorem 1B/1C empirical bounds!
-    print(f"\n[Real Data B3] Nested population scaling M=1..114, Dale's law (W>=0), & Theorem 1B/1C bounds (Sess 2, tau_m=40ms):")
+    # Population size M scaling (nested M=1, 4, 20, 114), Dale's law, Theorem 1B/1C bounds & PW21 lower bound!
+    print(f"\n[Real Data B3] Nested population scaling M=1..114 (CV ratio estimates for particular fitted readouts) & Theorem 1B/1C vs PW21 LB (Sess 2, tau_m=40ms):")
     s2_m_cache = {}
     for M_out in [1, 4, 20, 114]:
         if M_out == 20:
@@ -1438,18 +1528,23 @@ def verify_steinmetz_and_theorem_3():
         rdl = run_readout_stacked_cv(s2["sp1"], s2["X_up_cnt"], s2["y4"], s2["folds4"], 4, rdn2, M_out=M_out,
                                      tau_m_ms=40, dale=True, do_proj=False, do_sub=False, do_srm=False, seed=700)
         sdpi_ub = sdpi_srm_bound(M_out, 0.20, srm_b2[0], srm_b2[1])
-        cap_ub = min(1.0, M_out * 0.20 * cap_pois_ref_bits(rei["r_srm"], srm_b2[0], srm_b2[1], tau_ref=0.002, T=0.20) / Iref2)
-        ub_comb = min(sdpi_ub, cap_ub)
-        assert rei["I_srm"] / Iref2 <= ub_comb + 0.03, f"Theorem 1 violated on real data M={M_out}!"
-        print(f"  M={M_out:3d} | proj={rei['I_proj']/Iref2:.3f}, PSP={rei['I_sub']/Iref2:.3f}, "
-              f"LIF={rei['I_lif']/Iref2:.3f} ({rei['r_lif']:.1f}Hz), Dale-LIF={rdl['I_lif']/Iref2:.3f} | "
-              f"SRM={rei['I_srm']/Iref2:.3f} <= Thm1B(SDPI)={sdpi_ub:.3f}, Thm1C(Cap)={cap_ub:.3f}")
+        pw_lb = pw21_srm_lower_bound(M_out, 0.20, srm_b2[0], srm_b2[1])
+        sdpi_20ms = sdpi_srm_bound(M_out, 0.02, srm_b2[0], srm_b2[1])
+        cap_ub_cls = min(1.0, M_out * 0.20 * cap_pois_ref_bits(rdn2, srm_b2[0], srm_b2[1], tau_ref=0.002, T=0.20) / Iref2)
+        cap_ub_real = min(1.0, M_out * 0.20 * cap_pois_ref_bits(rei["r_srm"], srm_b2[0], srm_b2[1], tau_ref=0.002, T=0.20) / Iref2)
+        assert rei["I_srm"] / Iref2 <= min(sdpi_ub, cap_ub_real) + 0.03, f"Theorem 1 violated on real data M={M_out}!"
+        print(f"  M={M_out:3d} | CV est: proj={rei['I_proj']/Iref2:.3f}, PSP={rei['I_sub']/Iref2:.3f}, "
+              f"LIF={rei['I_lif']/Iref2:.3f} ({rei['r_lif']:.1f}Hz), Dale-LIF={rdl['I_lif']/Iref2:.3f}, SRM={rei['I_srm']/Iref2:.3f} | "
+              f"T=200ms: Thm1B={sdpi_ub:.3f} (PW21_LB={pw_lb:.3f}), Thm1C(cls)={cap_ub_cls:.3f} | T=20ms: Thm1B={sdpi_20ms:.3f}")
 
     # Cross-session comparison at M=1 and M=M_down across ALL 4 sessions (reusing Sess 2 from B3!)
-    print("\n[Real Data B4] Cross-session comparison (tau_m=40ms, M=1 & matched M=M_down, empirical cortical rate bounds):")
+    print("\n[Real Data B4] Cross-session comparison (tau_m=40ms, M=1 & M=M_down):")
+    print("  NOTE: CV ratios I_cv(Y)/I_up_ref are estimates for particular fitted readouts (NOT bounds or ceilings).")
+    print("  Valid conservative population-level lower-bound estimates use I_LB(q; Y) / log2(4) <= I(S;Y)/H(S) <= eta*(F).")
     for sidx, up_a, dn_a in sessions:
         ss = sess_res[sidx]
         Iu = ss["I_up_ref"]
+        Iu_lo = ss["ci_up_ref"][0]
         sb = (ss["emp_lmin"], ss["emp_lmax"])
         if sidx == 2:
             r1, rm = s2_m_cache[1], s2_m_cache[114]
@@ -1459,16 +1554,40 @@ def verify_steinmetz_and_theorem_3():
             rm = run_readout_stacked_cv(ss["sp1"], ss["X_up_cnt"], ss["y4"], ss["folds4"], 4, ss["r_dn"], M_out=ss["N_dn"],
                                         tau_m_ms=40, do_proj=False, do_sub=True, do_srm=True, srm_bounds=sb, seed=1200 + sidx)
         sdpi_1 = sdpi_srm_bound(1, 0.20, sb[0], sb[1])
-        cap_1 = min(1.0, 0.20 * cap_pois_ref_bits(r1["r_srm"], sb[0], sb[1], tau_ref=0.002, T=0.20) / Iu)
-        assert r1["I_srm"] / Iu <= min(sdpi_1, cap_1) + 0.03
+        cap_1_bits = 0.20 * cap_pois_ref_bits(ss["r_dn"], sb[0], sb[1], tau_ref=0.002, T=0.20)
+        cap_1_cls = min(1.0, cap_1_bits / Iu)
+        cap_1_ci_lo = min(1.0, cap_1_bits / Iu_lo)
+        cap_1_real = min(1.0, 0.20 * cap_pois_ref_bits(r1["r_srm"], sb[0], sb[1], tau_ref=0.002, T=0.20) / Iu)
+        assert r1["I_srm"] / Iu <= min(sdpi_1, cap_1_real) + 0.03
+        sdpi_4 = sdpi_srm_bound(4, 0.20, sb[0], sb[1])
+        cap_4_cls = min(1.0, 4.0 * cap_1_bits / Iu)
+        sdpi_20_200 = sdpi_srm_bound(20, 0.20, sb[0], sb[1])
+        pw_20_200 = pw21_srm_lower_bound(20, 0.20, sb[0], sb[1])
+        sdpi_M_200 = sdpi_srm_bound(ss["N_dn"], 0.20, sb[0], sb[1])
+        pw_M_200 = pw21_srm_lower_bound(ss["N_dn"], 0.20, sb[0], sb[1])
+        sdpi_20_20ms = sdpi_srm_bound(20, 0.02, sb[0], sb[1])
+        sdpi_M_20ms = sdpi_srm_bound(ss["N_dn"], 0.02, sb[0], sb[1])
         ci_psp = bootstrap_ratio_ci(rm["llr_sub"], ss["llr_up_ref"])
         ci_psp_f6 = bootstrap_ratio_ci(rm["llr_sub"], ss["llr_up_filt6"])
+        ci_lif = bootstrap_ratio_ci(rm["llr_lif"], ss["llr_up_ref"])
+        ci_srm = bootstrap_ratio_ci(rm["llr_srm"], ss["llr_up_ref"])
+        _, lb_lif_2b, ci_lb_lif, lb_lif_H, _ = eval_valid_entropy_lb(rm["llr_lif"], rm["prior_p"], ss["y4"], K_cls=4)
+        _, lb_srm_2b, ci_lb_srm, lb_srm_H, _ = eval_valid_entropy_lb(rm["llr_srm"], rm["prior_p"], ss["y4"], K_cls=4)
         assert ci_psp[0] <= 1.0, f"PSP ratio 95% CI unexpectedly > 1 in Sess {sidx}: {ci_psp}"
-        print(f"  Sess {sidx:2d} ({up_a}->{dn_a}, M={ss['N_dn']:3d}, {ss['r_dn']:.2f}Hz, [{sb[0]:.2f},{sb[1]:.2f}]Hz): "
-              f"eta_app={ss['I_dn4']/Iu:.3f}, eta_med={ss['I_med4']/Iu:.3f} | "
-              f"M=1: LIF={r1['I_lif']/Iu:.3f}, SRM={r1['I_srm']/Iu:.3f} <= Thm1(SDPI={sdpi_1:.3f},Cap={cap_1:.3f}) | "
-              f"M=M_dn: PSP={rm['I_sub']/Iu:.3f} [{ci_psp[0]:.2f}-{ci_psp[1]:.2f}] (vs filt6={rm['I_sub']/ss['I_up_filt6']:.3f} [{ci_psp_f6[0]:.2f}-{ci_psp_f6[1]:.2f}]), "
-              f"LIF={rm['I_lif']/Iu:.3f}, SRM={rm['I_srm']/Iu:.3f}")
+        assert 0.0 <= lb_lif_2b <= 1.0 and 0.0 <= lb_srm_2b <= 1.0
+        if sidx == 7:
+            # Explicit verification of Reviewer Request #2: spike-budget-matched observed VISa exceeds this particular fitted LIF!
+            assert ss["eta_spk_match"] > rm["I_lif"] / Iu, "Expected Sess 7 spike-matched VISa > particular fitted LIF"
+        print(f"  Sess {sidx:2d} ({up_a}->{dn_a}, M={ss['N_dn']:3d}, {ss['r_dn']:.2f}Hz, [{sb[0]:.2f},{sb[1]:.2f}]Hz):")
+        print(f"    Observed CV est: eta_app={ss['I_dn4']/Iu:.3f} (spk-match={ss['eta_spk_match']:.3f}), eta_med={ss['I_med4']/Iu:.3f}")
+        print(f"    Thm1 SRM upper bounds (T=200ms): M=1 SDPI={sdpi_1:.3f}, Cap={cap_1_cls:.3f} (CI_lo:{cap_1_ci_lo:.3f}, cap={cap_1_bits:.3f}b); "
+              f"M=4 min={min(sdpi_4, cap_4_cls):.3f}; M=20 SDPI={sdpi_20_200:.3f} (PW21_LB={pw_20_200:.3f}); M=M_dn SDPI={sdpi_M_200:.3f} (PW21_LB={pw_M_200:.4f})")
+        print(f"    Thm1 SRM upper bounds (T= 20ms): M=20 SDPI={sdpi_20_20ms:.3f}, M=M_dn SDPI={sdpi_M_20ms:.3f}")
+        print(f"    M=1 particular fitted CV est: LIF={r1['I_lif']/Iu:.3f}, SRM={r1['I_srm']/Iu:.3f} (<= Thm1B={sdpi_1:.3f}, Thm1C_real={cap_1_real:.3f})")
+        print(f"    M=M_dn particular fitted CV est: PSP={rm['I_sub']/Iu:.3f} [{ci_psp[0]:.2f}-{ci_psp[1]:.2f}] (vs filt6={rm['I_sub']/ss['I_up_filt6']:.3f} [{ci_psp_f6[0]:.2f}-{ci_psp_f6[1]:.2f}]), "
+              f"LIF={rm['I_lif']/Iu:.3f} [{ci_lif[0]:.2f}-{ci_lif[1]:.2f}], SRM={rm['I_srm']/Iu:.3f} [{ci_srm[0]:.2f}-{ci_srm[1]:.2f}]")
+        print(f"    M=M_dn conservative LB est (/log2(4)=2b): LIF={lb_lif_2b:.3f} [{ci_lb_lif[0]:.2f}-{ci_lb_lif[1]:.2f}] (/H={lb_lif_H:.3f}), "
+              f"SRM={lb_srm_2b:.3f} [{ci_lb_srm[0]:.2f}-{ci_lb_srm[1]:.2f}] (/H={lb_srm_H:.3f})")
 
     # Real cortical noise-correlation control (within-class trial shuffling on Sess 2 & 11; reuse Sess 2 real B1!)
     print("\n[Real Data B5] Real Cortical Noise-Correlation Control (Within-class Trial Shuffle on Sess 2 & 11 VISp):")

@@ -1,5 +1,5 @@
 ==============================================================================
-PC-004099 OFFLINE VERIFICATION SUITE
+PC-004099 OFFLINE VERIFICATION SUITE (REVISED)
 ==============================================================================
 HP35 provenance: n_frames=1526041, dt=0.2 ns, T=305.208 us
   SHA256(hp35_macro12.txt) = 64d81a5f96dcd1fdc6a2480f16ff5a61b637273b1d1c9532241b6e915c94a7bc
@@ -12,7 +12,7 @@ HP35 12-state (lag=10 ns, 12->1): MFPT=1314.02 ns, k=7.61024e-04 ns^-1
   True top-5 pathways: [([12, 9, 1], '15.38%'), ([12, 10, 5, 1], '11.53%'), ([12, 5, 1], '10.04%'), ([12, 10, 4, 1], '6.93%'), ([12, 9, 2, 1], '6.74%')]
   Gauge-equivalent L_alt: max|pi^T L_alt|=6.08e-23, DB_err=1.65e-24, MFPT=1317963.0 ns (1003.0x slower)
   L_alt top-3 pathways: [([12, 6, 1], '99.90%'), ([12, 9, 1], '0.02%'), ([12, 10, 5, 1], '0.01%')]
-  Theorem 1B bounds (300 K BioEmu2, kBT=0.5962 kcal/mol):
+  Theorem 1B bounds (300 K, kBT=0.5962 kcal/mol):
     eps_F=0.7, R_D= 1.0: midpoint_err=  10.5x, full_span= 1.10e+02x, flip_gap=1.40 kcal/mol
     eps_F=0.7, R_D=10.0: midpoint_err=  33.1x, full_span= 1.10e+03x, flip_gap=2.77 kcal/mol
     eps_F=1.0, R_D= 1.0: midpoint_err=  28.6x, full_span= 8.20e+02x, flip_gap=2.00 kcal/mol
@@ -31,62 +31,90 @@ HP35 12-state (lag=10 ns, 12->1): MFPT=1314.02 ns, k=7.61024e-04 ns^-1
     attained span k+/k- = 217.67 vs sharp R_D*e^(4*eps) = 218.39 (99.67% attainment)
 
 ------------------------------------------------------------------------------
-PART 2: THEOREM 2 — FORWARD-KL LAMBERT-W BARRIER CEILING & TIGHTNESS
+PART 2: THEOREM 2 — TWO-SIDED WORST-CASE FORWARD-KL CERTIFICATE & DECAY BOUND
 ------------------------------------------------------------------------------
-  Exact attainment check (HP35 state 12->1, 5x speedup): KL_full=5.878781664540e-05, lower_bound=5.878781664540e-05, diff=1.36e-20
-  PLaTITO-19M A3D folding (2602.11216 Sec. 5.3):
-    piA=0.500, p=3.704e-05, rate_ratio=4.91x, min_KL_obs=4.293e-05 nats, KL_req(<=2x)=3.577e-06 nats
-    at eps_KL=1e-3 nats: alpha in [1.30e-24, 59.08x] (exact bKL ub=59.02x, diff=0.11%), ceiling MFPT >= 0.457 us
-  PLaTITO-19M A3D unfolding (2602.11216 Sec. 5.3):
-    piA=0.500, p=3.226e-05, rate_ratio=2.09x, min_KL_obs=5.730e-06 nats, KL_req(<=2x)=3.115e-06 nats
-    at eps_KL=1e-3 nats: alpha in [4.36e-28, 67.21x] (exact bKL ub=67.14x, diff=0.11%), ceiling MFPT >= 0.461 us
-  BioEmu2 ADK rollout (tau=50 ns; 50 us vs 1 ms ref scale):
-    piA=0.500, p=5.000e-05, rate_ratio=20.00x, min_KL_obs=4.003e-04 nats, KL_req(<=2x)=4.829e-06 nats
-    at eps_KL=1e-3 nats: alpha in [1.56e-18, 44.80x] (exact bKL ub=44.75x, diff=0.11%), ceiling MFPT >= 22.320 us
-  HP35 12-state (12->1, lag=10 ns, g=0.50):
-    piA=0.116, p=7.610e-03, rate_ratio=10.49x, min_KL_obs=6.620e-03 nats, KL_req(<=2x)=1.714e-04 nats
-    at eps_KL=1e-3 nats: alpha in [1.36e-01, 3.34x] (exact bKL ub=3.31x, diff=0.89%), ceiling MFPT >= 0.394 us
-  V-ATPase 5-state (1->5, lag=10 ps, g=0.50):
-    piA=0.221, p=2.691e-05, rate_ratio=28.37x, min_KL_obs=1.427e-04 nats, KL_req(<=2x)=1.146e-06 nats
-    at eps_KL=1e-3 nats: alpha in [2.51e-74, 174.64x] (exact bKL ub=174.23x, diff=0.23%), ceiling MFPT >= 0.002 us
-  CG-SE3-ITO Chignolin folding (2305.18046 T2, tau=200 ns):
-    piA=0.218, p=2.981e-01, rate_ratio=0.55x, min_KL_obs=9.314e-03 nats, KL_req(<=2x)=1.244e-02 nats
-    at eps_KL=1e-3 nats: alpha in [8.35e-01, 1.19x] (exact bKL ub=1.15x, diff=3.05%), ceiling MFPT >= 0.476 us
-  CG-SE3-ITO Chignolin unfolding (2305.18046 T2, tau=200 ns):
-    piA=0.782, p=9.471e-02, rate_ratio=0.95x, min_KL_obs=1.033e-04 nats, KL_req(<=2x)=1.431e-02 nats
-    at eps_KL=1e-3 nats: alpha in [8.45e-01, 1.17x] (exact bKL ub=1.16x, diff=0.84%), ceiling MFPT >= 1.713 us
-  CG-SE3-ITO Trp-Cage folding (2305.18046 T2, tau=200 ns):
-    piA=0.813, p=1.460e-02, rate_ratio=0.37x, min_KL_obs=4.373e-03 nats, KL_req(<=2x)=2.292e-03 nats
-    at eps_KL=1e-3 nats: alpha in [6.44e-01, 1.47x] (exact bKL ub=1.46x, diff=0.34%), ceiling MFPT >= 9.261 us
-  CG-SE3-ITO Trp-Cage unfolding (2305.18046 T2, tau=200 ns):
-    piA=0.187, p=5.713e-02, rate_ratio=1.19x, min_KL_obs=1.764e-04 nats, KL_req(<=2x)=2.062e-03 nats
-    at eps_KL=1e-3 nats: alpha in [6.27e-01, 1.50x] (exact bKL ub=1.48x, diff=1.45%), ceiling MFPT >= 2.271 us
-  CG-SE3-ITO BBA folding (2305.18046 T2, tau=200 ns):
-    piA=0.725, p=1.695e-02, rate_ratio=1.36x, min_KL_obs=6.469e-04 nats, KL_req(<=2x)=2.374e-03 nats
-    at eps_KL=1e-3 nats: alpha in [6.49e-01, 1.46x] (exact bKL ub=1.45x, diff=0.39%), ceiling MFPT >= 8.017 us
-  CG-SE3-ITO BBA unfolding (2305.18046 T2, tau=200 ns):
-    piA=0.275, p=3.846e-02, rate_ratio=2.91x, min_KL_obs=8.926e-03 nats, KL_req(<=2x)=2.042e-03 nats
-    at eps_KL=1e-3 nats: alpha in [6.26e-01, 1.50x] (exact bKL ub=1.49x, diff=0.97%), ceiling MFPT >= 3.400 us
-  CG-SE3-ITO Villin folding (2305.18046 T2, tau=200 ns):
-    piA=0.770, p=7.964e-02, rate_ratio=0.74x, min_KL_obs=2.585e-03 nats, KL_req(<=2x)=1.184e-02 nats
-    at eps_KL=1e-3 nats: alpha in [8.30e-01, 1.19x] (exact bKL ub=1.18x, diff=0.78%), ceiling MFPT >= 2.023 us
-  CG-SE3-ITO Villin unfolding (2305.18046 T2, tau=200 ns):
-    piA=0.230, p=2.548e-01, rate_ratio=1.92x, min_KL_obs=1.551e-02 nats, KL_req(<=2x)=1.125e-02 nats
-    at eps_KL=1e-3 nats: alpha in [8.26e-01, 1.20x] (exact bKL ub=1.16x, diff=2.71%), ceiling MFPT >= 0.568 us
+  Exact attainment check (HP35 12->1, 5x speedup): KL_full=5.878781664540e-05, lower_bound=5.878781664540e-05, diff=1.36e-20
+  Exact attainment check (HP35 12->1, 5x slowdown): KL_full=1.989295089191e-05, lower_bound=1.989295089192e-05, diff=1.28e-17
+  Two-sided worst-case certificate across 13 transitions (hypothetical eps_KL = 1e-03 nats/step):
+    PLaTITO-19M A3D folding (2602.11216 Sec. 5.3, tau=1 ns):
+      piA=0.500, p=3.704e-05, obs_ratio=4.91x, min_2state_KL=4.293e-05, cert_KL(<=2x)=3.577e-06 nats
+      hypothetical eps_KL=1e-3: L-W alpha in [1.30e-24, 59.08], exact bKL in [1.30e-24, 59.02] (ub diff 0.11%)
+    PLaTITO-19M A3D unfolding (2602.11216 Sec. 5.3, tau=1 ns):
+      piA=0.500, p=3.226e-05, obs_ratio=2.09x, min_2state_KL=5.729e-06, cert_KL(<=2x)=3.115e-06 nats
+      hypothetical eps_KL=1e-3: L-W alpha in [4.36e-28, 67.21], exact bKL in [4.36e-28, 67.14] (ub diff 0.11%)
+    BioEmu2 ADK rollout (tau=50 ns; 50 us vs 1 ms ref scale):
+      piA=0.500, p=5.000e-05, obs_ratio=20.00x, min_2state_KL=4.001e-04, cert_KL(<=2x)=4.829e-06 nats
+      hypothetical eps_KL=1e-3: L-W alpha in [1.56e-18, 44.80], exact bKL in [1.56e-18, 44.75] (ub diff 0.11%)
+    HP35 12-state (12->1, tau=10 ns, g=0.50):
+      piA=0.116, p=7.581e-03, obs_ratio=10.48x, min_2state_KL=6.274e-03, cert_KL(<=2x)=1.699e-04 nats
+      hypothetical eps_KL=1e-3: L-W alpha in [1.35e-01, 3.34], exact bKL in [1.36e-01, 3.31] (ub diff 0.89%)
+    V-ATPase 5-state (1->5, tau=10 ps, g=0.50):
+      piA=0.221, p=2.691e-05, obs_ratio=29.81x, min_2state_KL=1.509e-04, cert_KL(<=2x)=1.147e-06 nats
+      hypothetical eps_KL=1e-3: L-W alpha in [2.56e-74, 174.61], exact bKL in [2.56e-74, 174.21] (ub diff 0.23%)
+    CG-SE3-ITO Chignolin folding (2305.18046 T2, tau=200 ns):
+      piA=0.218, p=2.981e-01, obs_ratio=0.55x, min_2state_KL=9.314e-03, cert_KL(<=2x)=1.244e-02 nats
+      hypothetical eps_KL=1e-3: L-W alpha in [8.35e-01, 1.19], exact bKL in [8.57e-01, 1.15] (ub diff 3.05%)
+    CG-SE3-ITO Chignolin unfolding (2305.18046 T2, tau=200 ns):
+      piA=0.782, p=9.471e-02, obs_ratio=0.95x, min_2state_KL=1.033e-04, cert_KL(<=2x)=1.431e-02 nats
+      hypothetical eps_KL=1e-3: L-W alpha in [8.45e-01, 1.17], exact bKL in [8.51e-01, 1.16] (ub diff 0.84%)
+    CG-SE3-ITO Trp-Cage folding (2305.18046 T2, tau=200 ns):
+      piA=0.813, p=1.460e-02, obs_ratio=0.37x, min_2state_KL=4.373e-03, cert_KL(<=2x)=2.292e-03 nats
+      hypothetical eps_KL=1e-3: L-W alpha in [6.44e-01, 1.47], exact bKL in [6.45e-01, 1.46] (ub diff 0.34%)
+    CG-SE3-ITO Trp-Cage unfolding (2305.18046 T2, tau=200 ns):
+      piA=0.187, p=5.713e-02, obs_ratio=1.19x, min_2state_KL=1.764e-04, cert_KL(<=2x)=2.062e-03 nats
+      hypothetical eps_KL=1e-3: L-W alpha in [6.27e-01, 1.50], exact bKL in [6.34e-01, 1.48] (ub diff 1.45%)
+    CG-SE3-ITO BBA folding (2305.18046 T2, tau=200 ns):
+      piA=0.725, p=1.695e-02, obs_ratio=1.36x, min_2state_KL=6.469e-04, cert_KL(<=2x)=2.374e-03 nats
+      hypothetical eps_KL=1e-3: L-W alpha in [6.49e-01, 1.46], exact bKL in [6.51e-01, 1.45] (ub diff 0.39%)
+    CG-SE3-ITO BBA unfolding (2305.18046 T2, tau=200 ns):
+      piA=0.275, p=3.846e-02, obs_ratio=2.91x, min_2state_KL=8.926e-03, cert_KL(<=2x)=2.042e-03 nats
+      hypothetical eps_KL=1e-3: L-W alpha in [6.26e-01, 1.50], exact bKL in [6.30e-01, 1.49] (ub diff 0.97%)
+    CG-SE3-ITO Villin folding (2305.18046 T2, tau=200 ns):
+      piA=0.770, p=7.964e-02, obs_ratio=0.74x, min_2state_KL=2.585e-03, cert_KL(<=2x)=1.184e-02 nats
+      hypothetical eps_KL=1e-3: L-W alpha in [8.30e-01, 1.19], exact bKL in [8.36e-01, 1.18] (ub diff 0.78%)
+    CG-SE3-ITO Villin unfolding (2305.18046 T2, tau=200 ns):
+      piA=0.230, p=2.548e-01, obs_ratio=1.92x, min_2state_KL=1.551e-02, cert_KL(<=2x)=1.125e-02 nats
+      hypothetical eps_KL=1e-3: L-W alpha in [8.26e-01, 1.20], exact bKL in [8.46e-01, 1.16] (ub diff 2.71%)
   Lambert-W vs exact bKL ub gap: rare-5 max=0.89%, all-13 max=3.05%
-  PLaTITO-19M protocol (tau=1 ns) barrier ceiling across all 5 DESRES fast-folding proteins:
-    Chignolin folding    (tau_MD= 0.565 us, piA=0.218): p=1.768e-03, KL_req(<=2x)=7.430e-05 nats, at 1e-3: alpha+=  5.3x, tau_min=0.107 us
-    Chignolin unfolding  (tau_MD= 2.010 us, piA=0.782): p=4.974e-04, KL_req(<=2x)=7.517e-05 nats, at 1e-3: alpha+=  5.2x, tau_min=0.385 us
-    Villin folding       (tau_MD= 2.410 us, piA=0.770): p=4.149e-04, KL_req(<=2x)=6.172e-05 nats, at 1e-3: alpha+=  5.9x, tau_min=0.408 us
-    Villin unfolding     (tau_MD= 0.680 us, piA=0.230): p=1.470e-03, KL_req(<=2x)=6.520e-05 nats, at 1e-3: alpha+=  5.7x, tau_min=0.119 us
-    BBA folding          (tau_MD=11.700 us, piA=0.725): p=8.547e-05, KL_req(<=2x)=1.197e-05 nats, at 1e-3: alpha+= 20.1x, tau_min=0.581 us
-    BBA unfolding        (tau_MD= 5.100 us, piA=0.275): p=1.961e-04, KL_req(<=2x)=1.041e-05 nats, at 1e-3: alpha+= 22.7x, tau_min=0.225 us
-    Trp-Cage folding     (tau_MD=13.600 us, piA=0.813): p=7.353e-05, KL_req(<=2x)=1.155e-05 nats, at 1e-3: alpha+= 20.8x, tau_min=0.655 us
-    Trp-Cage unfolding   (tau_MD= 3.400 us, piA=0.187): p=2.941e-04, KL_req(<=2x)=1.062e-05 nats, at 1e-3: alpha+= 22.3x, tau_min=0.153 us
-    A3D folding          (tau_MD=27.000 us, piA=0.500): p=3.704e-05, KL_req(<=2x)=3.577e-06 nats, at 1e-3: alpha+= 59.1x, tau_min=0.457 us
-    A3D unfolding        (tau_MD=31.000 us, piA=0.500): p=3.226e-05, KL_req(<=2x)=3.115e-06 nats, at 1e-3: alpha+= 67.2x, tau_min=0.461 us
-  Forward vs Reverse KL asymmetry (p=1e-5, 100x speedup): fwd=9.444e-04 vs rev=3.616e-03 (ratio rev/fwd=3.83x)
+  Illustrative lag sensitivity of two-sided KL certificate (5 DESRES fast-folders, hypothetical eps_KL=1e-3 nats):
+    Chignolin folding    (tau_MD= 0.565 us, piA=0.218):
+      tau=  1 ns: p=1.768e-03, cert_KL(<=2x)=7.430e-05, alpha in [2.81e-02,  5.26]
+      tau=200 ns: p=2.981e-01, cert_KL(<=2x)=1.244e-02, alpha in [8.35e-01,  1.19]
+    Chignolin unfolding  (tau_MD= 2.010 us, piA=0.782):
+      tau=  1 ns: p=4.974e-04, cert_KL(<=2x)=7.517e-05, alpha in [2.90e-02,  5.22]
+      tau=200 ns: p=9.471e-02, cert_KL(<=2x)=1.431e-02, alpha in [8.45e-01,  1.17]
+    Villin folding       (tau_MD= 2.410 us, piA=0.770):
+      tau=  1 ns: p=4.149e-04, cert_KL(<=2x)=6.172e-05, alpha in [1.64e-02,  5.91]
+      tau=200 ns: p=7.964e-02, cert_KL(<=2x)=1.184e-02, alpha in [8.30e-01,  1.19]
+    Villin unfolding     (tau_MD= 0.680 us, piA=0.230):
+      tau=  1 ns: p=1.470e-03, cert_KL(<=2x)=6.520e-05, alpha in [1.94e-02,  5.70]
+      tau=200 ns: p=2.548e-01, cert_KL(<=2x)=1.125e-02, alpha in [8.26e-01,  1.20]
+    BBA folding          (tau_MD=11.700 us, piA=0.725):
+      tau=  1 ns: p=8.547e-05, cert_KL(<=2x)=1.197e-05, alpha in [3.61e-08, 20.14]
+      tau=200 ns: p=1.695e-02, cert_KL(<=2x)=2.374e-03, alpha in [6.49e-01,  1.46]
+    BBA unfolding        (tau_MD= 5.100 us, piA=0.275):
+      tau=  1 ns: p=1.961e-04, cert_KL(<=2x)=1.041e-05, alpha in [3.22e-09, 22.68]
+      tau=200 ns: p=3.846e-02, cert_KL(<=2x)=2.042e-03, alpha in [6.26e-01,  1.50]
+    Trp-Cage folding     (tau_MD=13.600 us, piA=0.813):
+      tau=  1 ns: p=7.353e-05, cert_KL(<=2x)=1.155e-05, alpha in [2.00e-08, 20.76]
+      tau=200 ns: p=1.460e-02, cert_KL(<=2x)=2.292e-03, alpha in [6.44e-01,  1.47]
+    Trp-Cage unfolding   (tau_MD= 3.400 us, piA=0.187):
+      tau=  1 ns: p=2.941e-04, cert_KL(<=2x)=1.062e-05, alpha in [4.63e-09, 22.29]
+      tau=200 ns: p=5.713e-02, cert_KL(<=2x)=2.062e-03, alpha in [6.27e-01,  1.50]
+    A3D folding          (tau_MD=27.000 us, piA=0.500):
+      tau=  1 ns: p=3.704e-05, cert_KL(<=2x)=3.577e-06, alpha in [1.30e-24, 59.08]
+      tau=200 ns: p=7.380e-03, cert_KL(<=2x)=7.127e-04, alpha in [4.32e-01,  1.93]
+    A3D unfolding        (tau_MD=31.000 us, piA=0.500):
+      tau=  1 ns: p=3.226e-05, cert_KL(<=2x)=3.115e-06, alpha in [4.36e-28, 67.21]
+      tau=200 ns: p=6.431e-03, cert_KL(<=2x)=6.210e-04, alpha in [4.04e-01,  2.01]
+  KL directional & forward-vs-reverse asymmetry at p = 1e-5:
+    M=  2.0: fwd(speedup)=3.069e-06, fwd(slowdown)=1.931e-06 (up/down=1.59x) | rev(speedup)=3.863e-06 (rev/fwd=1.26x)
+    M= 10.0: fwd(speedup)=6.698e-05, fwd(slowdown)=1.403e-05 (up/down=4.78x) | rev(speedup)=1.403e-04 (rev/fwd=2.09x)
+    M=100.0: fwd(speedup)=9.444e-04, fwd(slowdown)=3.615e-05 (up/down=26.12x) | rev(speedup)=3.616e-03 (rev/fwd=3.83x)
   Theorem 2B Girsanov-Pinsker constant check (Delta=0.10): exact TV=0.039878 <= (1/sqrt(2))*mu*sqrt(M_L)=0.050000
+    Prefactor C0*sqrt(M_L)=   1.0: bound at tau=s_max is   0.37 (non-vacuous <1 only for tau > 0.00*s_max)
+    Prefactor C0*sqrt(M_L)=  10.0: bound at tau=s_max is   3.68 (non-vacuous <1 only for tau > 2.30*s_max)
+    Prefactor C0*sqrt(M_L)=1000.0: bound at tau=s_max is 367.88 (non-vacuous <1 only for tau > 6.91*s_max)
 
 ------------------------------------------------------------------------------
 PART 3: THEOREM 3 — SCORE-GATING DISTORTION & EXACT SINKHORN 1/g-DE-GATING
@@ -133,20 +161,13 @@ PART 3: THEOREM 3 — SCORE-GATING DISTORTION & EXACT SINKHORN 1/g-DE-GATING
   g=0.25: p(F|U) geom=0.48821 (pt=0.48498), VP=0.54903 (VP/geom=1.125) | dF geom=-1.372, VP=-1.234 | raw_VP tau= 1.82, degated_VP tau=11.48
   g=0.00: p(F|U) geom=0.74829 (pt=0.74829), VP=0.74772 (VP/geom=0.999) | dF geom=-1.090, VP=-1.086 | raw_VP tau= 1.34, degated_VP tau=  nan
 
-3G. Finite-sample rare-event variance reduction (40 MC trials, matched budget):
-  [V-ATPase 5-state, lag=10 ps, true MFPT_1->5=371.65 ns, budget=20,000 steps = 0.54*MFPT]
-    g=1.00: valid=27/40 | raw med=502.5 ns (logRMSE=0.422) | de-gated med=361.8 ns (logRMSE=0.499)
-    g=0.70: valid=39/40 | raw med= 49.3 ns (logRMSE=1.927) | de-gated med=378.8 ns (logRMSE=0.308)
-    g=0.50: valid=40/40 | raw med= 13.1 ns (logRMSE=3.373) | de-gated med=393.5 ns (logRMSE=0.250)
-    g=0.35: valid=40/40 | raw med=  4.2 ns (logRMSE=4.510) | de-gated med=363.1 ns (logRMSE=0.208)
-  [HP35 12-state, lag=0.2 ns, true MFPT_12->1=652.4 ns, budget=2.0 us (20x100 ns)]
-    g=1.00: valid=12/40 | raw med=950.1 ns (logRMSE=0.549) | de-gated med=800.6 ns (logRMSE=0.564)
-    g=0.70: valid=36/40 | raw med= 60.6 ns (logRMSE=2.419) | de-gated med=577.9 ns (logRMSE=0.278)
-    g=0.50: valid=40/40 | raw med= 11.5 ns (logRMSE=4.039) | de-gated med=635.9 ns (logRMSE=0.188)
-    g=0.35: valid=40/40 | raw med=  3.8 ns (logRMSE=5.157) | de-gated med=550.9 ns (logRMSE=0.239)
-  [HP35 12-state finite-sample BLIND g_hat + Sinkhorn de-gating, lag=10 ns, 25 trials x 50k steps]
-    g=0.75: blind g_hat=0.7487+-0.0394 | raw med=401.7 (logRMSE=1.194) | known-g med=1310.9 (logRMSE=0.046) | blind-g med=1374.4 (logRMSE=0.228)
-    g=0.50: blind g_hat=0.5059+-0.0300 | raw med=126.4 (logRMSE=2.347) | known-g med=1307.5 (logRMSE=0.041) | blind-g med=1211.5 (logRMSE=0.282)
+3G. Finite-sample post-hoc de-biasing robustness (HP35 12-state, lag=10 ns, 25 trials x 50k steps):
+  g=0.75: raw biased gated med=400.8 ns (logRMSE=1.192)
+    exact pi     : blind g_hat=0.7503+-0.0405 | known-g med=1317.1 (logRMSE=0.045) | blind-g med=1344.3 (logRMSE=0.231)
+    noisy pi_hat : blind g_hat=0.7495+-0.0389 | known-g med=1307.2 (logRMSE=0.043) | blind-g med=1347.7 (logRMSE=0.224)
+  g=0.50: raw biased gated med=126.2 ns (logRMSE=2.347)
+    exact pi     : blind g_hat=0.5061+-0.0309 | known-g med=1299.1 (logRMSE=0.038) | blind-g med=1230.5 (logRMSE=0.288)
+    noisy pi_hat : blind g_hat=0.5066+-0.0311 | known-g med=1302.2 (logRMSE=0.038) | blind-g med=1239.7 (logRMSE=0.289)
 
 ------------------------------------------------------------------------------
 PART 4: THEOREM 4 — MORI-ZWANZIG ACCELERATION & FAST SPECTRAL-TCL-GME ON HP35
@@ -157,8 +178,8 @@ PART 4: THEOREM 4 — MORI-ZWANZIG ACCELERATION & FAST SPECTRAL-TCL-GME ON HP35
       3 macrostates:  138.4 ns (7.26x faster)
 
 4B. Fast Spectral-Reversible TCL-GME-DT on HP35 3-state (314 x 972 ns segments, L=32 ns):
-    Point-estimate time = 5.2 ms | 500 block bootstraps = 2.69 s (vs GMEx 72 hr)
-    Full-traj invariants: max |[G^(n), U^(n-1)]| = 3.89e-16, max DB err = 3.38e-17, min entry G^(1..32) = 2.666e-04
+    Point-estimate time = 5.2 ms | 500 block bootstraps = 2.88 s (vs GMEx 72 hr)
+    Full-traj invariants: max |[G^(n), U^(n-1)]| = 3.89e-16, max DB err = 3.38e-17, min entry = 2.666e-04, min_eval(U)=0.410, min_gap=7.20e-03
     500-bootstrap audit (15,500 spectral steps): neg/fallback = 0/15500, clipped = 0/31000, min entry G^(1..32) = 1.406e-04, max |[G,U]| = 6.11e-16, max DB = 5.29e-17
     1-ns MSM U->NN          :  276.7 ns  95% CI [ 228.0,  327.5] ns   (GMEx: 281 [237, 329])
     1-ns MSM NN->N          :   23.0 ns  95% CI [  21.8,   24.4] ns   (GMEx:  24 [ 22,  25])
@@ -166,18 +187,18 @@ PART 4: THEOREM 4 — MORI-ZWANZIG ACCELERATION & FAST SPECTRAL-TCL-GME ON HP35
     Spectral-TCL(32) U->N   :  701.9 ns  95% CI [ 567.4,  865.1] ns   (Exp T-jump U->F: 730+-98)
     Spectral-TCL(32) NN->N  :  150.8 ns  95% CI [ 123.6,  189.1] ns   (GMEx: 151 [123, 183], Exp: ~70)
 
-4C. Fast Spectral-Reversible TCL-GME-DT on Real HP35 12-state (dt=1 ns, L=32 ns, time=6.8 ms):
+4C. Fast Spectral-Reversible TCL-GME-DT on Real HP35 12-state (dt=1 ns, L=32 ns, time=7.0 ms):
     References: 547-microstate 20-ns ITS_1 = 1391.8 ns | Direct MD MFPT(12->1) = 2501.9 ns (event FPT = 2543.2 +- 416.7 ns, n=34)
     1-ns MSM:                  ITS_1 =  472.0 ns | MFPT(12->1) =  759.7 ns (30.4% of MD)
     10-ns MSM:                 ITS_1 =  808.8 ns | MFPT(12->1) = 1314.1 ns (52.5% of MD)
     32-ns MSM:                 ITS_1 = 1153.5 ns | MFPT(12->1) = 1926.1 ns (77.0% of MD)
     Spectral-TCL(32) raw:      ITS_1 = 1518.2 ns | MFPT(12->1) = 2485.9 ns (99.4% of MD)
     Spectral-TCL(32) Sinkhorn: ITS_1 = 1396.0 ns | MFPT(12->1) = 2298.8 ns (91.9% of MD)
-    Positivity/fallback audit (n=2..32): neg_fallback = 31/31 (worst raw entry = -8.651e-03), clipped_evals = 0/341
+    Positivity/fallback audit (n=2..32): neg_fallback = 31/31 (worst raw entry = -8.651e-03), clipped_evals = 0/341, min_eval(U)=0.248, min_gap=4.05e-04
     Invariants: raw |[G,U]|=8.61e-16, raw DB=1.56e-17 | Sinkhorn |[G,U]|=1.91e-03, Sinkhorn DB=8.67e-19, min(G_fix[2..32])=5.12e-16
     Propagator Frobenius err: at 32 ns MSM=1.0479 vs TCL-raw=0.1315 vs TCL-Sinkhorn=0.1498 (7.0x lower)
                               at 50 ns (held-out) MSM=1.1512 vs TCL-raw=0.1929 vs TCL-Sinkhorn=0.2099 (5.5x lower)
 
 ==============================================================================
-ALL ASSERTIONS PASSED SUCCESSFULLY in 24.24 s!
+ALL ASSERTIONS PASSED SUCCESSFULLY in 15.59 s!
 ==============================================================================

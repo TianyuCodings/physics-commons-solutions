@@ -1,87 +1,134 @@
 ==============================================================================
-SECTION 1: ENDOGENOUS GEOMETRY, VOLUME FRACTION & STERIC PACKING CEILING
+SECTION 1: ENDOGENOUS GEOMETRY, VOLUME FRACTION & STERIC MASS BUDGET (THEOREM 1)
 ==============================================================================
 V_cell = 2684.27 um^3 | V_cyto = 1610.56 um^3 [1342.13, 1878.99]
-Total enzyme mass/cell: core6 = 1.954 pg, 9enz/10genes = 2.686 pg, all11 = 3.301 pg
-Equimolar-PPAT mass (493,904 copies): PPAT-only = 0.0471 pg, eq6 = 0.3908 pg (MW=476.5 kDa), eq10 = 0.6239 pg (MW=760.7 kDa)
-  Endogenous lower (Np=10, d=150nm, f_cyto=0.7): phi=9.40e-06 (0.0009%), V_cond=0.0177 um^3 | f_11@200/300=(0.001,0.002) | f_PPAT(eq6)@200/300=(0.0090,0.0136) | f_PPAT(eq10)@200/300/400=(0.0057,0.0085,0.0113) | PPAT-only@200=0.075 | PPAT/pur@200=280
-  Endogenous mid   (Np=20, d=250nm, f_cyto=0.6): phi=1.02e-04 (0.0102%), V_cond=0.1636 um^3 | f_11@200/300=(0.010,0.015) | f_PPAT(eq6)@200/300=(0.0837,0.1256) | f_PPAT(eq10)@200/300/400=(0.0525,0.0787,0.1049) | PPAT-only@200=0.695 | PPAT/pur@200=1295
-  Endogenous upper (Np=30, d=300nm, f_cyto=0.5): phi=3.16e-04 (0.0316%), V_cond=0.4241 um^3 | f_11@200/300=(0.026,0.039) | f_PPAT(eq6)@200/300=(0.2171,0.3256) | f_PPAT(eq10)@200/300/400=(0.1360,0.2040,0.2719) | PPAT-only@200=1.000 | PPAT/pur@200=2238
-  Overexpr mid     (Np=150, d=500nm, f_cyto=0.6): phi=6.10e-03 (0.6096%), V_cond=9.8175 um^3 | f_11@200/300=(0.595,0.892) | f_PPAT(eq6)@200/300=(1.0000,1.0000) | f_PPAT(eq10)@200/300/400=(1.0000,1.0000,1.0000) | PPAT-only@200=1.000 | PPAT/pur@200=10363
-  Overexpr upper   (Np=300, d=900nm, f_cyto=0.5): phi=8.53e-02 (8.5320%), V_cond=114.5111 um^3 | f_11@200/300=(1.000,1.000) | f_PPAT(eq6)@200/300=(1.0000,1.0000) | f_PPAT(eq10)@200/300/400=(1.0000,1.0000,1.0000) | PPAT-only@200=1.000 | PPAT/pur@200=60439
-  f_PPAT=0.875 (eq10, 200 mg/mL) requires V_cond=2.729 um^3 (phi=1.69e-03) => d=638.8 nm (Np=20) or Np=334 (d=250 nm)
-  Interior [E_i]_I (eq10): 262.9 uM @ 200 mg/mL, 394.4 uM @ 300 mg/mL
+Cellular protein masses: M_PPAT = 0.04707 pg (MW=57.398 kDa) | eq3 = 0.2542 pg | eq6 = 0.3908 pg | eq10 = 0.6239 pg
+Full cellular pools: core6 = 1.954 pg, 9enz/10genes = 2.686 pg, all11 = 3.301 pg (copy-number spread: PAICS/PPAT = 15.4x)
+  Endogenous lower (Np=10, d=150nm, f_cyto=0.7): phi=9.40e-06 (0.0009%), V_cond=0.0177 um^3
+    UNCONDITIONAL PPAT-only @160/200/300 mg/mL = (0.0601, 0.0751, 0.1126)
+    Conditional @200/300: eq3=(0.0139,0.0209) | eq6=(0.0090,0.0136) | eq10=(0.0057,0.0085) | equal-frac all11=(0.0011,0.0016)
+  Endogenous nom   (Np=20, d=250nm, f_cyto=0.6): phi=1.02e-04 (0.0102%), V_cond=0.1636 um^3
+    UNCONDITIONAL PPAT-only @160/200/300 mg/mL = (0.5561, 0.6952, 1.0000)
+    Conditional @200/300: eq3=(0.1288,0.1931) | eq6=(0.0837,0.1256) | eq10=(0.0525,0.0787) | equal-frac all11=(0.0099,0.0149)
+  Endogenous upper (Np=30, d=300nm, f_cyto=0.5): phi=3.16e-04 (0.0316%), V_cond=0.4241 um^3
+    UNCONDITIONAL PPAT-only @160/200/300 mg/mL = (1.0000, 1.0000, 1.0000)
+    Conditional @200/300: eq3=(0.3337,0.5006) | eq6=(0.2171,0.3256) | eq10=(0.1360,0.2040) | equal-frac all11=(0.0257,0.0385)
+  Overexpr nom     (Np=150, d=500nm, f_cyto=0.6): phi=6.10e-03 (0.6096%), V_cond=9.8175 um^3
+    UNCONDITIONAL PPAT-only @160/200/300 mg/mL = (1.0000, 1.0000, 1.0000)
+    Conditional @200/300: eq3=(1.0000,1.0000) | eq6=(1.0000,1.0000) | eq10=(1.0000,1.0000) | equal-frac all11=(0.5948,0.8922)
+  Overexpr upper   (Np=300, d=900nm, f_cyto=0.5): phi=8.53e-02 (8.5320%), V_cond=114.5111 um^3
+    UNCONDITIONAL PPAT-only @160/200/300 mg/mL = (1.0000, 1.0000, 1.0000)
+    Conditional @200/300: eq3=(1.0000,1.0000) | eq6=(1.0000,1.0000) | eq10=(1.0000,1.0000) | equal-frac all11=(1.0000,1.0000)
+  Single-species saturation (f_PPAT^single = 1): d = 282.2 nm (Np=20, 200 mg/mL), 246.5 nm (Np=20, 300 mg/mL), 246.5 nm (Np=30, 200 mg/mL), 215.4 nm (Np=30, 300 mg/mL).
 
 ==============================================================================
-SECTION 2: EXACT MASS-ACTION BOUNDS & GLOBAL SENSITIVITY ENVELOPE
+SECTION 2: EXACT MASS-ACTION BOUNDS — UNCAPPED & CONDITIONAL ON p_PRPP
 ==============================================================================
   [PASS] Theorem 2 identities, tight/loose ceilings, and mobility threshold verified.
-  Step-by-step pure mass-action enhancement (phi=1.02e-4):
-    PPAT (PRPP, n=1)     sig=  0.019 | pS=2: fE(.053,.204,1)=(1.050,1.196,1.964) | pS=5.92(fE=.204)=1.902
-    PPAT (PRPP, n=2)     sig=  0.019 | pS=2: fE(.053,.204,1)=(1.157,1.611,3.995) | pS=5.92(fE=.204)=7.842
-    PPAT (L-Gln)         sig= 22.973 | pS=2: fE(.053,.204,1)=(1.001,1.004,1.021) | pS=5.92(fE=.204)=1.007
-    GARS (Gly)           sig= 18.550 | pS=2: fE(.053,.204,1)=(1.001,1.005,1.026) | pS=5.92(fE=.204)=1.009
-    GARTfase (10-fTHF)   sig=  1.899 | pS=2: fE(.053,.204,1)=(1.011,1.042,1.208) | pS=5.92(fE=.204)=1.082
-    PFAS (L-Gln)         sig= 91.164 | pS=2: fE(.053,.204,1)=(1.000,1.001,1.005) | pS=5.92(fE=.204)=1.002
-    ATIC (10-fTHF)       sig=  0.600 | pS=2: fE(.053,.204,1)=(1.024,1.093,1.454) | pS=5.92(fE=.204)=1.220
-    ADSS2 (L-Asp bulk)   sig=106.571 | pS=2: fE(.053,.204,1)=(1.000,1.001,1.005) | pS=5.92(fE=.204)=1.002
-    ADSS2 (GTP)          sig= 56.417 | pS=2: fE(.053,.204,1)=(1.000,1.002,1.009) | pS=5.92(fE=.204)=1.003
-    ADSS2 (IMP bulk)     sig=  0.273 | pS=2: fE(.053,.204,1)=(1.034,1.132,1.646) | pS=5.92(fE=.204)=1.383
-    IMPDH2 (IMP bulk)    sig=  1.344 | pS=2: fE(.053,.204,1)=(1.014,1.055,1.271) | pS=5.92(fE=.204)=1.112
-    IMPDH2 (NAD+)        sig= 15.688 | pS=2: fE(.053,.204,1)=(1.002,1.006,1.031) | pS=5.92(fE=.204)=1.011
-    GMPS (ATP)           sig= 35.379 | pS=2: fE(.053,.204,1)=(1.001,1.003,1.014) | pS=5.92(fE=.204)=1.005
-    GMPS (L-Gln)         sig= 42.438 | pS=2: fE(.053,.204,1)=(1.001,1.002,1.012) | pS=5.92(fE=.204)=1.004
-  Deterministic worst-case PPAT mass-action bounds over published endogenous box:
-    polar_n1_steric     : [0.898, 1.202]
-    polar_n2_steric     : [0.847, 1.612]
-    generous_n1_steric  : [0.898, 1.401]
-    generous_n2_steric  : [0.847, 2.631]
-    maxcell_n1_steric   : [0.873, 1.971]
-    polar_n1_unconstr   : [0.501, 1.989]
-    polar_n2_unconstr   : [0.250, 4.000]
-    polar_n1_mob_steric : [0.811, 0.974] (at f_PPAT=0.2040: [0.811, 0.897])
-    polar_n2_mob_steric : [0.803, 1.000] (at f_PPAT=0.2040: [0.803, 1.000])
-  Monte Carlo (N=20000, seed=20261228):
+  Abundant bulk co-substrates (f_E=1, phi=1.02e-4):
+    PPAT (L-Gln)        : sigma= 22.97 | pS=2 -> 1.0213x | pS=35 -> 1.0422x | ceil(pS->inf)=1.0435x
+    GARS (Gly)          : sigma= 18.55 | pS=2 -> 1.0262x | pS=35 -> 1.0523x | ceil(pS->inf)=1.0539x
+    PFAS (L-Gln)        : sigma= 91.16 | pS=2 -> 1.0055x | pS=35 -> 1.0107x | ceil(pS->inf)=1.0110x
+    ADSS2 (L-Asp bulk)  : sigma=106.57 | pS=2 -> 1.0047x | pS=35 -> 1.0091x | ceil(pS->inf)=1.0094x
+    ADSS2 (GTP)         : sigma= 56.42 | pS=2 -> 1.0088x | pS=35 -> 1.0172x | ceil(pS->inf)=1.0177x
+    IMPDH2 (NAD+)       : sigma= 15.69 | pS=2 -> 1.0309x | pS=35 -> 1.0618x | ceil(pS->inf)=1.0637x
+    GMPS (ATP)          : sigma= 35.38 | pS=2 -> 1.0139x | pS=35 -> 1.0274x | ceil(pS->inf)=1.0283x
+    GMPS (L-Gln)        : sigma= 42.44 | pS=2 -> 1.0116x | pS=35 -> 1.0229x | ceil(pS->inf)=1.0236x
+  Conditional passive PPAT mass-action gain E_MA(f_PPAT, p_PRPP) across buffer range [0.14, 35]:
+    --- Hill n_H = 1 ---
+      p= 0.14: f=1 nom=  0.142 [ 0.141,  0.170] | f=0.60 nom= 0.485 | eq10(f=0.204)= 0.825 | mob(f=1,k=1/4..1/7)=[ 0.020, 0.036]
+      p= 0.50: f=1 nom=  0.505 [ 0.501,  0.557] | f=0.60 nom= 0.703 | eq10(f=0.204)= 0.899 | mob(f=1,k=1/4..1/7)=[ 0.072, 0.126]
+      p= 1.00: f=1 nom=  1.000 [ 1.000,  1.000] | f=0.60 nom= 1.000 | eq10(f=0.204)= 1.000 | mob(f=1,k=1/4..1/7)=[ 0.143, 0.250]
+      p= 1.20: f=1 nom=  1.196 [ 1.153,  1.199] | f=0.60 nom= 1.117 | eq10(f=0.204)= 1.040 | mob(f=1,k=1/4..1/7)=[ 0.171, 0.299]
+      p= 1.50: f=1 nom=  1.486 [ 1.362,  1.496] | f=0.60 nom= 1.292 | eq10(f=0.204)= 1.099 | mob(f=1,k=1/4..1/7)=[ 0.212, 0.372]
+      p= 2.00: f=1 nom=  1.964 [ 1.662,  1.989] | f=0.60 nom= 1.578 | eq10(f=0.204)= 1.196 | mob(f=1,k=1/4..1/7)=[ 0.281, 0.491]
+      p= 3.00: f=1 nom=  2.893 [ 2.132,  2.967] | f=0.60 nom= 2.136 | eq10(f=0.204)= 1.386 | mob(f=1,k=1/4..1/7)=[ 0.413, 0.723]
+      p= 5.00: f=1 nom=  4.655 [ 2.757,  4.892] | f=0.60 nom= 3.193 | eq10(f=0.204)= 1.745 | mob(f=1,k=1/4..1/7)=[ 0.665, 1.164]
+      p=10.00: f=1 nom=  8.572 [ 3.532,  9.526] | f=0.60 nom= 5.543 | eq10(f=0.204)= 2.544 | mob(f=1,k=1/4..1/7)=[ 1.225, 2.143]
+      p=35.00: f=1 nom= 21.483 [ 4.421, 29.457] | f=0.60 nom=13.289 | eq10(f=0.204)= 5.175 | mob(f=1,k=1/4..1/7)=[ 3.069, 5.371]
+    --- Hill n_H = 2 ---
+      p= 0.14: f=1 nom=  0.020 [ 0.020,  0.021] | f=0.60 nom= 0.412 | eq10(f=0.204)= 0.800 | mob(f=1,k=1/4..1/7)=[ 0.003, 0.005]
+      p= 0.50: f=1 nom=  0.250 [ 0.250,  0.262] | f=0.60 nom= 0.550 | eq10(f=0.204)= 0.847 | mob(f=1,k=1/4..1/7)=[ 0.036, 0.063]
+      p= 1.00: f=1 nom=  1.000 [ 1.000,  1.000] | f=0.60 nom= 1.000 | eq10(f=0.204)= 1.000 | mob(f=1,k=1/4..1/7)=[ 0.143, 0.250]
+      p= 1.20: f=1 nom=  1.440 [ 1.402,  1.440] | f=0.60 nom= 1.264 | eq10(f=0.204)= 1.090 | mob(f=1,k=1/4..1/7)=[ 0.206, 0.360]
+      p= 1.50: f=1 nom=  2.249 [ 2.090,  2.250] | f=0.60 nom= 1.749 | eq10(f=0.204)= 1.255 | mob(f=1,k=1/4..1/7)=[ 0.321, 0.562]
+      p= 2.00: f=1 nom=  3.995 [ 3.379,  4.000] | f=0.60 nom= 2.797 | eq10(f=0.204)= 1.611 | mob(f=1,k=1/4..1/7)=[ 0.571, 0.999]
+      p= 3.00: f=1 nom=  8.971 [ 6.042,  8.997] | f=0.60 nom= 5.783 | eq10(f=0.204)= 2.625 | mob(f=1,k=1/4..1/7)=[ 1.282, 2.243]
+      p= 5.00: f=1 nom= 24.771 [10.131, 24.980] | f=0.60 nom=15.262 | eq10(f=0.204)= 5.847 | mob(f=1,k=1/4..1/7)=[ 3.539, 6.193]
+      p=10.00: f=1 nom= 96.467 [14.185, 99.679] | f=0.60 nom=58.280 | eq10(f=0.204)=20.469 | mob(f=1,k=1/4..1/7)=[13.781,24.117]
+      p=35.00: f=1 nom=852.423 [16.171,1179.681] | f=0.60 nom=511.851 | eq10(f=0.204)=174.643 | mob(f=1,k=1/4..1/7)=[121.775,213.106]
+  Deterministic envelopes across p_PRPP intervals (Uncapped f_PPAT<=1 vs Mob vs Conditional eq10):
+    non_ATPase_phospho_buf [0.14, 1.5]  n=1: uncap=[ 0.141,   1.496] | mob=[0.020,  0.953] | eq10=[0.825,  1.101]
+    non_ATPase_phospho_buf [0.14, 1.5]  n=2: uncap=[ 0.020,   2.250] | mob=[0.003,  0.967] | eq10=[0.800,  1.255]
+    SUMOSIM_p90_buf [0.14, 2.0]         n=1: uncap=[ 0.141,   1.989] | mob=[0.020,  0.962] | eq10=[0.825,  1.202]
+    SUMOSIM_p90_buf [0.14, 2.0]         n=2: uncap=[ 0.020,   4.000] | mob=[0.003,  1.000] | eq10=[0.800,  1.612]
+    polar_subrange [0.5, 2.0]           n=1: uncap=[ 0.501,   1.989] | mob=[0.072,  0.962] | eq10=[0.898,  1.202]
+    polar_subrange [0.5, 2.0]           n=2: uncap=[ 0.250,   4.000] | mob=[0.036,  1.000] | eq10=[0.847,  1.612]
+    moderate [0.5, 5.0]                 n=1: uncap=[ 0.501,   4.892] | mob=[0.072,  1.223] | eq10=[0.898,  1.794]
+    moderate [0.5, 5.0]                 n=2: uncap=[ 0.250,  24.980] | mob=[0.036,  6.245] | eq10=[0.847,  5.891]
+    drug_extrap [0.374, 5.92] (UNMEAS)  n=1: uncap=[ 0.375,   5.759] | mob=[0.054,  1.440] | eq10=[0.873,  1.971]
+    drug_extrap [0.374, 5.92] (UNMEAS)  n=2: uncap=[ 0.140,  34.960] | mob=[0.020,  8.740] | eq10=[0.825,  7.926]
+    full_buffer_metab [0.14, 35.0]      n=1: uncap=[ 0.141,  29.457] | mob=[0.020,  7.364] | eq10=[0.825,  6.804]
+    full_buffer_metab [0.14, 35.0]      n=2: uncap=[ 0.020,1179.681] | mob=[0.003,294.920] | eq10=[0.800,241.392]
+  Critical p_PRPP* thresholds (phi=1.02e-4, sig_nom=9/480=0.01875):
+    For A_I=3.77-5.17 (kappa=1):   n=1 -> p_PRPP*=3.98-5.61 (v_I/v_homo=5.17 impossible at sig=0.255); n=2 -> p_PRPP*=1.94-2.28
+    For A_I=3.77-5.17 (mob 1/4-1/7): n=1 -> p_PRPP*=20.5-104.3 (v_I/v_homo: 107.5); n=2 -> p_PRPP*=3.89-6.05
+    For E_tot=7.0 (f=1, kappa=1):  n=1 -> p_PRPP*=7.89; n=2 -> p_PRPP*=2.65
+    Break-even E_mob=1 (k=1/4,1/7): n=1 -> p_PRPP*=4.24, 7.89; n=2 -> p_PRPP*=2.00, 2.65
+  Monte Carlo (N=20000, seed=20261228) with UNCONDITIONAL single-species bound:
     phi: median=7.00e-05, 90%CI=[2.14e-05, 1.90e-04]
-    f_PPAT(steric, eq10): median=0.0406, 90%CI=[0.0121, 0.1145], max=0.1895
-    Polar pS [0.5,2.0], n=1, kappa=1              : med=1.007, 90%CI=[0.978, 1.059], max=1.158
-    Polar pS [0.5,2.0], n=2, kappa=1              : med=1.018, 90%CI=[0.962, 1.175], max=1.543
-    Polar pS [0.5,2.0], n=1, Klein mob [1/7,1/4]  : med=0.970, 90%CI=[0.912, 0.991], max=0.997
-    Polar pS [0.5,2.0], n=2, Klein mob [1/7,1/4]  : med=0.975, 90%CI=[0.916, 0.994], max=1.000
-    Generous pS [0.5,3.0], n=1, kappa=1           : med=1.022, 90%CI=[0.984, 1.122], max=1.331
-    Full extract pS [0.37,5.92], n=1, kappa=1     : med=1.059, 90%CI=[0.987, 1.284], max=1.777
-    Intrinsic Km shift mu=3 (Peeples 2021), pS=1  : med=1.070, 90%CI=[1.021, 1.202], max=1.362
+    f_PPAT^single: median=0.537, 90%CI=[0.161, 1.000], P(f_single==1)=19.5%
+    (Conditional eq10 ref: median=0.0406, 90%CI=[0.0121, 0.1145])
+    p_PRPP= 0.14, n=1: f=f_single med=  0.54 [ 0.14,  0.86] | f~U[0,f_s] med= 0.82 [ 0.32,  0.98] | mob(f_s) med= 0.48 [ 0.02,  0.84]
+    p_PRPP= 0.14, n=2: f=f_single med=  0.47 [ 0.02,  0.84] | f~U[0,f_s] med= 0.79 [ 0.22,  0.98] | mob(f_s) med= 0.46 [ 0.00,  0.84]
+    p_PRPP= 0.50, n=1: f=f_single med=  0.74 [ 0.50,  0.92] | f~U[0,f_s] med= 0.89 [ 0.61,  0.99] | mob(f_s) med= 0.52 [ 0.09,  0.86]
+    p_PRPP= 0.50, n=2: f=f_single med=  0.60 [ 0.25,  0.88] | f~U[0,f_s] med= 0.84 [ 0.40,  0.99] | mob(f_s) med= 0.49 [ 0.04,  0.85]
+    p_PRPP= 1.50, n=1: f=f_single med=  1.25 [ 1.07,  1.49] | f~U[0,f_s] med= 1.10 [ 1.01,  1.37] | mob(f_s) med= 0.62 [ 0.25,  0.89]
+    p_PRPP= 1.50, n=2: f=f_single med=  1.66 [ 1.20,  2.25] | f~U[0,f_s] med= 1.27 [ 1.02,  1.99] | mob(f_s) med= 0.70 [ 0.38,  0.91]
+    p_PRPP= 2.00, n=1: f=f_single med=  1.49 [ 1.15,  1.97] | f~U[0,f_s] med= 1.20 [ 1.02,  1.73] | mob(f_s) med= 0.67 [ 0.32,  0.90]
+    p_PRPP= 2.00, n=2: f=f_single med=  2.58 [ 1.47,  4.00] | f~U[0,f_s] med= 1.64 [ 1.06,  3.35] | mob(f_s) med= 0.90 [ 0.65,  0.99]
+    p_PRPP= 5.00, n=1: f=f_single med=  2.72 [ 1.51,  4.69] | f~U[0,f_s] med= 1.70 [ 1.06,  3.63] | mob(f_s) med= 0.93 [ 0.68,  1.06]
+    p_PRPP= 5.00, n=2: f=f_single med= 12.62 [ 4.43, 24.79] | f~U[0,f_s] med= 5.72 [ 1.41, 18.76] | mob(f_s) med= 2.79 [ 1.49,  5.31]
+    p_PRPP=10.00, n=1: f=f_single med=  4.25 [ 1.92,  8.74] | f~U[0,f_s] med= 2.34 [ 1.11,  6.31] | mob(f_s) med= 1.19 [ 0.92,  1.82]
+    p_PRPP=10.00, n=2: f=f_single med= 39.81 [10.86, 97.02] | f~U[0,f_s] med=16.92 [ 2.27, 67.51] | mob(f_s) med= 8.10 [ 2.67, 19.90]
+    p_PRPP=35.00, n=1: f=f_single med=  8.13 [ 2.68, 23.24] | f~U[0,f_s] med= 3.97 [ 1.23, 15.37] | mob(f_s) med= 1.94 [ 1.08,  4.69]
+    p_PRPP=35.00, n=2: f=f_single med=205.13 [18.64,955.09] | f~U[0,f_s] med=78.13 [ 4.53,588.57] | mob(f_s) med=40.29 [ 4.04,187.10]
+    Peeples-Rosen mu=3 (p_S=1, n=1): f=1 nom=2.89x | f_single med=1.93x 90%CI=[1.28,2.90] | eq10 med=1.07x 90%CI=[1.02,1.20]
 
 ==============================================================================
 SECTION 3: SPHERICAL REACTION-DIFFUSION, RETENTION BARRIERS & ATIC PULL
 ==============================================================================
   [PASS] Theorem 4 analytical vs FD BVP verified across 6 regimes (max rel err = 7.42e-05).
-  5-PRA rescue (E_GART_cyto=3.04 uM, E_I=262.9 uM, R=125 nm):
-    Global k_GARS-invariant ceiling (all k_GARS > 0): gain - 1 < 0.00037 (D_I=200), 0.00072 (D_I=30)
-    k_GARS=0.01 uM-1s-1: eta_homo(5s/38s)=(0.180,0.625) | free_gain=1.0004x, crowd_gain=1.0007x | direct_100%_max(5s/38s)=(5.56x,1.60x)
-    k_GARS=0.05 uM-1s-1: eta_homo(5s/38s)=(0.523,0.893) | free_gain=1.0004x, crowd_gain=1.0007x | direct_100%_max(5s/38s)=(1.91x,1.12x)
-    k_GARS=0.20 uM-1s-1: eta_homo(5s/38s)=(0.814,0.971) | free_gain=1.0004x, crowd_gain=1.0007x | direct_100%_max(5s/38s)=(1.23x,1.03x)
-    k_GARS=1.00 uM-1s-1: eta_homo(5s/38s)=(0.956,0.994) | free_gain=1.0004x, crowd_gain=1.0007x | direct_100%_max(5s/38s)=(1.05x,1.01x)
-    k_GARS=5.00 uM-1s-1: eta_homo(5s/38s)=(0.991,0.999) | free_gain=1.0003x, crowd_gain=1.0007x | direct_100%_max(5s/38s)=(1.01x,1.00x)
-  Klein 2025 / Castellana audit (E_P1=155.9 uM, R=300nm, D=100): artificial beta=10 s^-1 gives 1.982x/step (60.5x over 6 steps), whereas measured 5-PRA beta=0.139 s^-1 gives 1.0024x.
-  Multi-step bare-diffusion local capture probability (R=125 nm, E_I=262.9 uM):
-    D_I=200.0 um^2/s: GARTfase=4.41%, PFAS=0.01%, ADSL=22.94%, ATIC=0.47%, IMPDH2=0.12% => P_chain(5 steps) = 6.34e-12
-    D_I=100.0 um^2/s: GARTfase=5.12%, PFAS=0.01%, ADSL=25.75%, ATIC=0.55%, IMPDH2=0.14% => P_chain(5 steps) = 1.31e-11
-    D_I= 30.0 um^2/s: GARTfase=8.25%, PFAS=0.02%, ADSL=35.63%, ATIC=0.91%, IMPDH2=0.23% => P_chain(5 steps) = 1.36e-10
-  Critical restricted-exchange thresholds for 80% local retention (f_esc=0.20, R=125 nm):
+  5-PRA rescue (E_GART_cyto=3.04 uM, R=125 nm), global k_GARS-invariant ceilings:
+    eq10 @ 200 mg/mL (ref)       (E_GART_I= 262.9 uM): gain-1 < 0.00037 (D=200), 0.00072 (D=30)
+    eq6  @ 300 mg/mL             (E_GART_I= 629.6 uM): gain-1 < 0.00089 (D=200), 0.00174 (D=30)
+    eq3  @ 300 mg/mL             (E_GART_I= 968.1 uM): gain-1 < 0.00137 (D=200), 0.00267 (D=30)
+    100% pure GART @ 300 mg/mL   (E_GART_I=2783.7 uM): gain-1 < 0.00396 (D=200), 0.00770 (D=30)
+    k_GARS=0.01 uM-1s-1: eta_homo(5s/38s)=(0.180,0.625) | direct_100%_max(5s/38s)=(5.56x,1.60x)
+    k_GARS=0.05 uM-1s-1: eta_homo(5s/38s)=(0.523,0.893) | direct_100%_max(5s/38s)=(1.91x,1.12x)
+    k_GARS=0.20 uM-1s-1: eta_homo(5s/38s)=(0.814,0.971) | direct_100%_max(5s/38s)=(1.23x,1.03x)
+    k_GARS=1.00 uM-1s-1: eta_homo(5s/38s)=(0.956,0.994) | direct_100%_max(5s/38s)=(1.05x,1.01x)
+    k_GARS=5.00 uM-1s-1: eta_homo(5s/38s)=(0.991,0.999) | direct_100%_max(5s/38s)=(1.01x,1.00x)
+  Klein 2025 / Castellana audit: artificial beta=10 s^-1 -> 1.982x/step (60.5x/6 steps), measured beta=0.139 s^-1 -> 1.0024x.
+  Multi-step bare-diffusion 5-step survival P_chain (R=125 nm):
+    eq10@200 (262.9 uM) , D_I=200.0 um^2/s: P_chain(5 steps) = 6.34e-12
+    eq10@200 (262.9 uM) , D_I= 30.0 um^2/s: P_chain(5 steps) = 1.36e-10
+    eq6@300 (629.6 uM)  , D_I=200.0 um^2/s: P_chain(5 steps) = 3.52e-10
+    eq6@300 (629.6 uM)  , D_I= 30.0 um^2/s: P_chain(5 steps) = 6.00e-09
+  Critical restricted-exchange thresholds for 80% local retention (f_esc=0.20, R=125 nm, E_I=262.9 uM):
     GARTfase (GAR->FGAR)   (k_cap= 1521.6 s^-1): D_eff <=   0.1247 um^2/s (   1604x) OR P_int <= 16.0353 um/s
     PFAS (FGAR->FGAM)      (k_cap=    3.6 s^-1): D_eff <=   0.0003 um^2/s ( 698272x) OR P_int <=  0.0370 um/s
     ADSL (SAICAR->AICAR)   (k_cap=10069.7 s^-1): D_eff <=   0.9059 um^2/s (    221x) OR P_int <= 113.3268 um/s
     ATIC (AICAR->FAICAR)   (k_cap=  152.5 s^-1): D_eff <=   0.0123 um^2/s (  16242x) OR P_int <=  1.5904 um/s
     IMPDH2 (IMP->XMP)      (k_cap=   38.8 s^-1): D_eff <=   0.0031 um^2/s (  63931x) OR P_int <=  0.4042 um/s
     ADSS2 (IMP->S-AMP)     (k_cap=    5.8 s^-1): D_eff <=   0.0005 um^2/s ( 424614x) OR P_int <=  0.0609 um/s
-  GCIB-SIMS AICAR bounds: model-free c_I/c_II >= 6346 (conservative d=300nm,V=0.30,E=300) to 12792-42739 (d=250nm, E=300-1000)
-    Uniform-hotspot ceiling V_cell/(Np*V_vox): Np=10:766.9x, Np=20:383.5x, Np=30:255.6x
-    Bare-diffusion residence time tau_free=31.25 us => at Vmax only 0.405 free molec/purinosome (phys: 0.00373) vs >=10^6 measured (203.0 mM in 250nm, 25.4 mM in 500nm) => tau_res >= 77.2 s (2.47e+06x tau_free; P_int <= 5.40e-04 um/s)
-  ATIC uphill Step 9: bulk [FAICAR]/[AICAR]_eq = 0.0169 (98.3% AICAR); exact Theorem 4 local channeled IMPCH capture (Km_FA=Ki=0.40 uM):
-    kcat_IMPCH=10.0 s^-1: f_esc=0.761 | local channeled capture chi_local: 0.143 (bare D=200) -> 0.599 (retained), local capture gain = 4.19x
-    kcat_IMPCH=15.0 s^-1: f_esc=0.713 | local channeled capture chi_local: 0.198 (bare D=200) -> 0.691 (retained), local capture gain = 3.48x
-    kcat_IMPCH=30.0 s^-1: f_esc=0.602 | local channeled capture chi_local: 0.325 (bare D=200) -> 0.817 (retained), local capture gain = 2.51x
+  GCIB-SIMS AICAR bounds: model-free c_I/c_II >= 6346 (conservative) to 12792-42739 (d=250nm, E=300-1000)
+    Bare diffusion (tau_free=31.25 us): eq10@200 Vmax -> 0.405 molec (phys 0.00373, tau_req>=77.2 s, P_int<=5.40e-04 um/s); 100% pure PPAT@300 ceiling -> 8.05 molec (tau_req>=3.88 s, P_int<=1.07e-02 um/s)
+  ATIC uphill Step 9: bulk [FAICAR]/[AICAR]_eq = 0.0169 (98.3% AICAR):
+    eq10@200 (262.9 uM) , kcat10=10.0 s^-1: f_esc=0.761, chi_local: 0.143 -> 0.599 (4.19x)
+    eq10@200 (262.9 uM) , kcat10=15.0 s^-1: f_esc=0.713, chi_local: 0.198 -> 0.691 (3.48x)
+    eq10@200 (262.9 uM) , kcat10=30.0 s^-1: f_esc=0.602, chi_local: 0.325 -> 0.817 (2.51x)
+    eq6@300 (629.6 uM)  , kcat10=15.0 s^-1: f_esc=0.511, chi_local: 0.338 -> 0.691 (2.04x)
 
 ==============================================================================
 SECTION 4: MITOCHONDRIAL SUBSTRATE SUPPLY & IMP BRANCHPOINT DECOMPOSITION
@@ -95,24 +142,47 @@ SECTION 4: MITOCHONDRIAL SUBSTRATE SUPPLY & IMP BRANCHPOINT DECOMPOSITION
     Asp depleted (200 uM)   : required Delta_c =   50.00 uM => lateral confinement >=   30.3x
     Gly replete (3.71 mM)   : required Delta_c =  927.50 uM => lateral confinement >=  561.5x
     Asp replete (14.92 mM)  : required Delta_c = 3730.00 uM => lateral confinement >= 2258.2x
-  IMP branchpoint: homogeneous GMP/AMP = 8.69x (at kcat_ADSS=1 s^-1; 17.4x at 0.5 s^-1)
-    Local [IMP] saturation shift: 2.22x (at 200 uM), exact ceiling = 2.59x
-    Local Asp rescue (Km=140 uM): 1.01x (replete 14.9 mM), 2.40x (100 uM), 8.00x (20 uM)
-    Combined max IMP*Asp shift (at 50-100 uM bulk Asp): 6.2-9.8x => remaining 7.6-16.1x requires ADSS/IMPDH stoichiometry/regulation.
+  IMP branchpoint: homo GMP/AMP=8.69x (kcat_ADSS=1 s^-1) | IMP shift=2.22x (200 uM), ceil=2.59x | Asp rescue=1.01x (replete), 2.40x (100 uM), 8.00x (20 uM)
 
 ==============================================================================
-SECTION 5: FLUX-AMPLIFICATION PARADOX, ALLOSTERIC RELIEF & RECONCILIATION
+SECTION 5: FLUX CONSERVATION (NO EQUIMOLAR CAP), PASSIVE SHARE & ALLOSTERIC RELIEF
 ==============================================================================
   Cellular demand (50 fmol/24h): 3.49e+05 molec/s | PPAT (kcat=5 s^-1): 4.55e+04/s (9 uM PRPP) to 1.45e+05/s (30 uM PRPP)
-  Steric nominal (Np=20, d=250nm, 200 mg/mL)  : for R=7 => A_I_req= 126.4x, E_tot=7.58x | pure MA(A_I=1.5) => R=0.083, E_tot=1.026x
-  Steric mid-hi  (Np=20, d=250nm, 300 mg/mL)  : for R=7 => A_I_req=  82.0x, E_tot=7.37x | pure MA(A_I=1.5) => R=0.128, E_tot=1.039x
-  Steric upper   (Np=30, d=300nm, 300 mg/mL)  : for R=7 => A_I_req=  27.3x, E_tot=6.37x | pure MA(A_I=1.5) => R=0.384, E_tot=1.102x
-  Larger/undercounted (f_PPAT=0.50)           : for R=7 => A_I_req=   7.0x, E_tot=4.00x | pure MA(A_I=1.5) => R=1.500, E_tot=1.250x
-  Larger/undercounted (f_PPAT=0.60)           : for R=7 => A_I_req=   4.7x, E_tot=3.20x | pure MA(A_I=1.5) => R=2.250, E_tot=1.300x
-  Pure sequestration (f_PPAT=0.875)           : for R=7 => A_I_req=   1.0x, E_tot=1.00x | pure MA(A_I=1.5) => R=10.500, E_tot=1.438x
-  Reconciling R=7 (Pareek 2020) with E_tot=2.8-3.4x (Sha 2026 MTM1 KO): implies f_PPAT=0.575-0.650, A_I=3.77-5.17x!
-  Allosteric PPAT nucleotide-feedback relief (Curto 1998 eps_nuc=-0.51, incl Pi=-0.59):
-    Nucleotide exclusion boost: p=0.50 -> 1.42x | extract floor p=0.374 -> 1.65x | buffer floor p=0.14 -> 2.73x | 10x excl -> 3.24x
+  Exact flux conservation at R_ch/diff = 7 (A_I_req = 7*(1-f)/f, E_tot = 8*(1-f)):
+    UNCOND lower endo (Np=10,d=150nm,200mg/mL)    : f_PPAT=0.0751 => A_I_req= 86.24x, E_tot=7.40x
+    UNCOND lower endo (Np=10,d=150nm,300mg/mL)    : f_PPAT=0.1126 => A_I_req= 55.16x, E_tot=7.10x
+    UNCOND nom endo   (Np=20,d=250nm,200mg/mL)    : f_PPAT=0.6952 => A_I_req=  3.07x, E_tot=2.44x
+    UNCOND nom/upper  (250nm@300 / 300nm@160-300) : f_PPAT=1.0000 => A_I_req=  0.00x, E_tot=0.00x
+    Sha 2026 + R=7 low  (E_tot=3.4 => f=0.575)    : f_PPAT=0.5750 => A_I_req=  5.17x, E_tot=3.40x
+    Sha 2026 + R=7 high (E_tot=2.8 => f=0.650)    : f_PPAT=0.6500 => A_I_req=  3.77x, E_tot=2.80x
+    Pure sequestration  (R=7, A_I=1 => f=0.875)   : f_PPAT=0.8750 => A_I_req=  1.00x, E_tot=1.00x
+    Cond. core-3 eq upper (300nm, 300mg/mL)       : f_PPAT=0.5006 => A_I_req=  6.98x, E_tot=4.00x
+    Cond. core-6 eq upper (300nm, 300mg/mL)       : f_PPAT=0.3256 => A_I_req= 14.50x, E_tot=5.40x
+    Cond. eq-10 nom-lo (250nm, 200mg/mL)          : f_PPAT=0.0525 => A_I_req=126.44x, E_tot=7.58x
+    Cond. eq-10 upper  (300nm, 300mg/mL)          : f_PPAT=0.2040 => A_I_req= 27.32x, E_tot=6.37x
+  Sha 2026 + Pareek 2020 reconciliation: f_PPAT=0.575-0.650 (sterically feasible at nominal 250 nm: < 0.695!), A_I=3.77-5.17x.
+  Conditional passive share of intact-cell flux (sig=9/480, kappa=1, exact A_I = M_I/M_II):
+    p= 0.14, n=1: E(f=0.65)=  0.44x (R=  0.26,   0.0% of 2.8x excess) | E(f=1)=  0.14x (   0.0% of 7x excess)
+    p= 0.14, n=2: E(f=0.65)=  0.36x (R=  0.04,   0.0% of 2.8x excess) | E(f=1)=  0.02x (   0.0% of 7x excess)
+    p= 0.50, n=1: E(f=0.65)=  0.68x (R=  0.94,   0.0% of 2.8x excess) | E(f=1)=  0.50x (   0.0% of 7x excess)
+    p= 0.50, n=2: E(f=0.65)=  0.51x (R=  0.46,   0.0% of 2.8x excess) | E(f=1)=  0.25x (   0.0% of 7x excess)
+    p= 1.00, n=1: E(f=0.65)=  1.00x (R=  1.86,   0.0% of 2.8x excess) | E(f=1)=  1.00x (   0.0% of 7x excess)
+    p= 1.00, n=2: E(f=0.65)=  1.00x (R=  1.86,   0.0% of 2.8x excess) | E(f=1)=  1.00x (   0.0% of 7x excess)
+    p= 1.50, n=1: E(f=0.65)=  1.32x (R=  2.76,  17.6% of 2.8x excess) | E(f=1)=  1.49x (   8.1% of 7x excess)
+    p= 1.50, n=2: E(f=0.65)=  1.81x (R=  4.18,  45.1% of 2.8x excess) | E(f=1)=  2.25x (  20.8% of 7x excess)
+    p= 2.00, n=1: E(f=0.65)=  1.63x (R=  3.65,  34.8% of 2.8x excess) | E(f=1)=  1.96x (  16.1% of 7x excess)
+    p= 2.00, n=2: E(f=0.65)=  2.95x (R=  7.42, 108.1% of 2.8x excess) | E(f=1)=  3.99x (  49.9% of 7x excess)
+    p= 3.00, n=1: E(f=0.65)=  2.23x (R=  5.37,  68.4% of 2.8x excess) | E(f=1)=  2.89x (  31.5% of 7x excess)
+    p= 3.00, n=2: E(f=0.65)=  6.18x (R= 16.67, 287.8% of 2.8x excess) | E(f=1)=  8.97x ( 132.9% of 7x excess)
+    p= 5.00, n=1: E(f=0.65)=  3.38x (R=  8.65, 132.0% of 2.8x excess) | E(f=1)=  4.66x (  60.9% of 7x excess)
+    p= 5.00, n=2: E(f=0.65)= 16.45x (R= 46.04, 858.4% of 2.8x excess) | E(f=1)= 24.77x ( 396.2% of 7x excess)
+    p=10.00, n=1: E(f=0.65)=  5.92x (R= 15.93, 273.4% of 2.8x excess) | E(f=1)=  8.57x ( 126.2% of 7x excess)
+    p=10.00, n=2: E(f=0.65)= 63.05x (R=179.48, 3447.4% of 2.8x excess) | E(f=1)= 96.47x (1591.1% of 7x excess)
+    p=35.00, n=1: E(f=0.65)= 14.31x (R= 40.03, 739.6% of 2.8x excess) | E(f=1)= 21.48x ( 341.4% of 7x excess)
+    p=35.00, n=2: E(f=0.65)=554.42x (R=1594.02, 30745.7% of 2.8x excess) | E(f=1)=852.42x (14190.4% of 7x excess)
+    Exact match example (p_PRPP=2.0, n_H=2, kappa=1): f_PPAT=0.637 gives R=7.00 and E_tot=2.91x!
+  Allosteric PPAT nucleotide-feedback relief (Curto 1998 eps_nuc=-0.51):
+    Measured Thody 2024 buffer PCs: IMP(1.21)->0.91x | GMP_SUMOSIM(0.69)->1.21x | AMP_SUMOSIM(0.61)->1.28x | p=0.50->1.42x | GMP_SH3PRM(0.16)->2.56x | buf floor(0.14)->2.73x
     Free AMP+GMP (61.0 uM, Park 2016) removal at millimolar Ki=[0.5,1.0] mM (Takaine 2025): 1.06-1.12x (incl ADP+GDP 674.5 uM: 1.67-2.35x)
 
 ==============================================================================

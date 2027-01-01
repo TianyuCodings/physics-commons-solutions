@@ -1,6 +1,6 @@
-====================================================================================
-PC-005721 FIRST-PRINCIPLES VERIFICATION SUITE (164Dy 3D Finite-T TeGPE)
-====================================================================================
+========================================================================================
+PC-005721 VERIFICATION SUITE (164Dy 3D Finite-T TeGPE, Rev. 1)
+========================================================================================
 
 [1] Microscopic Thermal Potential Eq. (7) & Exact Helmholtz Free Energy f_T(n)
     T= 60.0 nK, a_s=131 a0: H_T(n->0)=0.542287 hbar*wz0 (analytic=0.542287, rel_err=6.36e-07; H_T(1e-4)=0.5414)
@@ -15,42 +15,80 @@ PC-005721 FIRST-PRINCIPLES VERIFICATION SUITE (164Dy 3D Finite-T TeGPE)
     alpha=90.0 deg: U_slab=-0.50836121, quad=-0.50836121, err=0.00e+00
     alpha=90 deg flat-spectrum theorem max|U_slab(0,ky,kz) + g_dd| = 0.00e+00  [PASS]
 
-[3] Exact Planar Bulk Landau Theory: Critical Density, Tricriticality & Ensemble Splitting
-    alpha=0 deg, T=  0.0 nK: n_crit= 2325.6 um^-2 (n*a_dd^2=0.1118), a_crit=97.762 a0
-    alpha=0 deg, T= 60.0 nK: n_crit= 2108.8 um^-2 (n*a_dd^2=0.1013), a_crit=98.131 a0
-    alpha=0 deg, T=100.0 nK: n_crit= 1737.1 um^-2 (n*a_dd^2=0.0835), a_crit=99.050 a0
-    n2D= 782.0, T=  0.0 nK: alpha_TCP^can=76.090 deg, alpha_TCP^GC=75.615 deg (split=+0.475 deg), alpha_inv= 68.61 deg
-    n2D= 782.0, T= 60.0 nK: alpha_TCP^can=75.534 deg, alpha_TCP^GC=75.013 deg (split=+0.521 deg), alpha_inv= 66.92 deg
-    n2D= 782.0, T=100.0 nK: alpha_TCP^can=74.429 deg, alpha_TCP^GC=73.751 deg (split=+0.678 deg), alpha_inv= 63.33 deg
-    n2D=1040.0, T= 60.0 nK: alpha_TCP^can=74.472 deg, alpha_TCP^GC=73.896 deg (split=+0.576 deg), alpha_inv= 62.28 deg
+[3] Planar Bulk Landau Theory: Critical Density, Tricriticality & Ensemble Splitting (Nz=64, t=0.0s)
+    alpha=0 deg, T=  0.0 nK: n_crit= 2328.4 um^-2 (n*a_dd^2=0.1119), a_crit=97.765 a0
+    alpha=0 deg, T= 60.0 nK: n_crit= 2105.3 um^-2 (n*a_dd^2=0.1012), a_crit=98.128 a0
+    alpha=0 deg, T=100.0 nK: n_crit= 1732.9 um^-2 (n*a_dd^2=0.0833), a_crit=99.045 a0
+    n2D= 782.0, T=  0.0 nK: alpha_TCP^can=76.118 deg, alpha_TCP^GC=75.610 deg (split=+0.507 deg), alpha_inv= 68.61 deg
+    n2D= 782.0, T= 60.0 nK: alpha_TCP^can=75.515 deg, alpha_TCP^GC=74.977 deg (split=+0.538 deg), alpha_inv= 66.90 deg
+    n2D= 782.0, T=100.0 nK: alpha_TCP^can=74.348 deg, alpha_TCP^GC=73.741 deg (split=+0.608 deg), alpha_inv= 63.36 deg
+    n2D=1040.0, T= 60.0 nK: alpha_TCP^can=74.554 deg, alpha_TCP^GC=73.950 deg (split=+0.604 deg), alpha_inv= 62.33 deg
     Apparent-continuity triangular points (arXiv:2610.28621 Fig. 5) -> strictly c3_tri != 0:
-      T=100 nK, alpha=20 deg    : a_rot=96.127 a0, c3_tri=-1.48474e-02 (!= 0 => 1st-order)
-      N=4e5 (~1100), alpha=15   : a_rot=96.021 a0, c3_tri=-1.31777e-02 (!= 0 => 1st-order)
-      nu_z=100 Hz, alpha=0 deg  : a_rot=98.109 a0, c3_tri=-1.26717e-02 (!= 0 => 1st-order)
+      T=100 nK, alpha=20 deg    : a_rot=96.126 a0, c3_tri=-1.48262e-02 (!= 0 => 1st-order)
+      N=4e5 (~1100), alpha=15   : a_rot=96.022 a0, c3_tri=-1.31868e-02 (!= 0 => 1st-order)
+      nu_z=100 Hz, alpha=0 deg  : a_rot=98.107 a0, c3_tri=-1.26638e-02 (!= 0 => 1st-order)
 
-[4] Direct Nonlinear 2D Periodic Stripe Verification (t=4.1s)
-    alpha=60 deg (n2D=965, a_rot-a_s=0.01 a0): dF_num=-2.790394e-04, dF_Landau=-2.763388e-04, ratio=1.00977 (99%+ exact!)
-    alpha=80 deg bulk stripes (n2D=1040, L_y=12.5 um, T=60 nK): a_rot=97.188, a_eq=98.451, a_spin^SS>=98.60 a0 (Delta_a_bulk >= 1.41 a0)
+[4] alpha=90 deg Finite-L_x Onset Law: lambda_st ~ L_x^(2/3) & da ~ L_x^(-4/3) (t=6.0s)
+    Bulk phonon limit: a_ph=95.72122 a0, C_dd=142.427, D_1=105.046, dl0/da=0.13312
+    Zero-free-parameter constants: A_lam=0.483652 um^(1/3), A_a=781.69 a0*um^(4/3), B_a=3201.3 a0*um^2
+    Lx=   8.0 um: a_spin= 82.8838 a0 (da=12.8375, 2-term=-1.1648), lam=  6.729 um (formula=  1.949, ratio=3.4530, lam/Lx^(2/3)=1.6824), z_par=-1.00
+    Lx=  12.0 um: a_spin= 86.5581 a0 (da= 9.1631, 2-term= 6.2216), lam=  2.599 um (formula=  2.549, ratio=1.0194, lam/Lx^(2/3)=0.4958), z_par=+1.00
+    Lx=  16.0 um: a_spin= 88.2306 a0 (da= 7.4906, 2-term= 6.8833), lam=  3.112 um (formula=  3.085, ratio=1.0088, lam/Lx^(2/3)=0.4902), z_par=+1.00
+    Lx=  24.0 um: a_spin= 90.0666 a0 (da= 5.6546, 2-term= 5.7337), lam=  4.041 um (formula=  4.038, ratio=1.0008, lam/Lx^(2/3)=0.4857), z_par=+1.00
+    Lx=  36.0 um: a_spin= 91.5817 a0 (da= 4.1396, 2-term= 4.1059), lam=  5.283 um (formula=  5.287, ratio=0.9991, lam/Lx^(2/3)=0.4845), z_par=+1.00
+    Lx=  60.0 um: a_spin= 93.1713 a0 (da= 2.5499, 2-term= 2.4386), lam=  7.438 um (formula=  7.427, ratio=1.0015, lam/Lx^(2/3)=0.4853), z_par=+1.00
+    Lx= 120.0 um: a_spin= 94.5847 a0 (da= 1.1365, 2-term= 1.0984), lam= 11.816 um (formula= 11.781, ratio=1.0030, lam/Lx^(2/3)=0.4857), z_par=+1.00
+    Lx= 500.0 um: a_spin= 95.5361 a0 (da= 0.1851, 2-term= 0.1842), lam= 30.510 um (formula= 30.482, ratio=1.0009, lam/Lx^(2/3)=0.4843), z_par=+1.00
+    Lx=1000.0 um: a_spin= 95.6461 a0 (da= 0.0751, 2-term= 0.0750), lam= 48.399 um (formula= 48.379, ratio=1.0004, lam/Lx^(2/3)=0.4840), z_par=+1.00
+    Lx=   inf um: a_ph  = 95.7212 a0, k_y*=0.0000 um^-1 (pure phonon collapse)  [PASS]
 
-[5] Exact alpha=90 deg Finite-L_x End-Charge Roton Theorem & WKB Slopes (t=5.1s)
-    Lx=  8.0 um: ky*=1.4290 um^-1, lambda_st=  4.40 um (lam/sqrt(Lx)=1.555)
-    Lx= 16.0 um: ky*=0.6842 um^-1, lambda_st=  9.18 um (lam/sqrt(Lx)=2.296)
-    Lx= 36.0 um: ky*=0.1896 um^-1, lambda_st= 33.15 um (lam/sqrt(Lx)=5.525)
-    Lx=  inf um: ky*=0.0000 um^-1, lambda_st=   inf um (lam/sqrt(Lx)=nan)
-    WKB/Airy slope alpha= 0.0 deg (n2D=782.0): s_WKB = 0.02028 a0/Hz (D_y=3.174, D_x=0.000, dl/da=0.0745)
-    WKB/Airy slope alpha=60.0 deg (n2D=965.0): s_WKB = 0.01145 a0/Hz (D_y=2.878, D_x=1.376, dl/da=0.1331)
+[5] Weak-Trap Linear WKB/Airy Regime & Nonlocal Dipolar O(nu^2) Crossover (t=6.9s)
+    Microscopic WKB slope alpha= 0.0 deg (n2D=782): s_WKB^ring = 0.020282 a0/Hz (1D radial k-oscillator, NO factor of 2)
+    Microscopic WKB slope alpha=60.0 deg (n2D=965): s_WKB^1D = 0.006766 a0/Hz (2D channel), s_WKB^2D = 0.011445 a0/Hz (3D pancake)
+    Axisymmetric Bessel-DVR spinodals at alpha=0 deg (n2D(0)=782, T=60 nK, Nz=48):
+      nu=28.0 Hz: n2D(0)=781.99, a_spin=91.93657 a0, da/nu=0.04283 a0/Hz, r_rms=2.36 um, ||R||=1.9e-04
+      nu=14.0 Hz: n2D(0)=782.01, a_spin=92.69735 a0, da/nu=0.03133 a0/Hz, r_rms=3.65 um, ||R||=1.8e-04, ev(m=0)-ev(m=1)=-0.00023
+      nu= 7.0 Hz: n2D(0)=782.01, a_spin=92.95531 a0, da/nu=0.02581 a0/Hz, r_rms=5.36 um, ||R||=2.0e-04
+      nu= 5.0 Hz: n2D(0)=782.01, a_spin=93.01539 a0, da/nu=0.02411 a0/Hz, r_rms=6.41 um, ||R||=1.9e-04
+      nu= 3.5 Hz: n2D(0)=782.01, a_spin=93.05548 a0, da/nu=0.02299 a0/Hz, r_rms=7.72 um, ||R||=1.9e-04
+      Linear fit (nu=3.5..14 Hz): s_0 = 0.02019 a0/Hz (s_WKB^ring=0.02028, err=-0.48%), c_2 = 7.96e-04 vs nonlocal (axial+curv) = 7.80e-04 a0/Hz^2
+    2D (y, z) harmonic channel spinodals at alpha=60 deg (n2D(0)=965, T=60 nK, Nz=48):
+      nu_y=10.0 Hz: n2D(0)=965.03, a_spin=98.67302 a0, da/nu=0.01089 a0/Hz, y_rms=4.94 um, ||R||=1.9e-04
+      nu_y= 5.0 Hz: n2D(0)=965.01, a_spin=98.73798 a0, da/nu=0.00879 a0/Hz, y_rms=7.48 um, ||R||=2.0e-04
+      nu_y= 2.5 Hz: n2D(0)=965.01, a_spin=98.76252 a0, da/nu=0.00777 a0/Hz, y_rms=11.00 um, ||R||=2.0e-04
+      nu_y= 1.8 Hz: n2D(0)=965.01, a_spin=98.76847 a0, da/nu=0.00749 a0/Hz, y_rms=13.09 um, ||R||=1.6e-04
+      Linear fit (nu_y=1.8..5 Hz): s_0 = 0.00675 a0/Hz (s_WKB^1D=0.00677, err=-0.19%), c_2 = 4.08e-04 a0/Hz^2  [PASS]
 
-[6] Matched-Density 2D Stripe-Channel Comparison (Box vs Harmonic vs Bulk, t=5.3s)
-    alpha=60 deg box L_y=42 um (n2D=965.0): C_core(99.0)=0.132, C_core(98.4)=0.489, max|C_out-C_in|=0.0001 (2nd-order, 0 hyst!)
-    alpha=80 deg box L_y=42 um (n2D=1040.0): a_eq_box=97.991 a0 (bulk=98.451 a0), dC(98.4)=+0.890 [re-entrant 1st-order!]
+[6] Bulk Negative-Line-Tension Trench Theory & 2D Box Multi-Branch Reconciliation (t=41.4s)
+    alpha=60 deg Landau check (a_rot-a_s=0.01 a0): dF_num/dF_Landau = 0.99889 (>99% agreement)
+    Bulk alpha=80 deg (n2D=1040, T=60 nK) periodic-cell trench ladder:
+      L_cell= 5.0 um: a_eq=97.9930 a0 [bracket 97.90->98.10: dF=-9.14e-01->+1.05e+00, C=0.906->0.860]
+      L_cell=12.5 um: a_eq=98.4434 a0 [bracket 98.35->98.55: dF=-4.44e-01->+5.07e-01, C=0.971->0.953]
+      L_cell=22.0 um: a_eq=98.5665 a0 [bracket 98.50->98.65: dF=-1.86e-01->+2.33e-01, C=0.977->0.967]
+      L_cell=40.0 um: a_eq=98.6364 a0 [bracket 98.58->98.68: dF=-8.91e-02->+6.87e-02, C=0.981->0.975]
+      L_cell=65.0 um: a_eq=98.6692 a0 [bracket 98.60->98.72: dF=-6.80e-02->+4.98e-02, C=0.983->0.977]
+      Bulk 1/L_cell fit (22..65 um) -> isolated-trench threshold a_trench = 98.7218 a0 (slope -3.42 a0*um)
+    2D box alpha=60 deg (L_y=42 um): C_in(98.4)=0.4894, C_out(98.4)=0.4895, |dC|=0.0000 (2nd-order, 0 hyst)
+    2D flat-bottom boxes alpha=80 deg (n2D(0)=1040, T=60 nK, Nz=48) competing trench branches:
+      L_y=18.0 um [1-trench (global)    ]: a_eq=98.5240 a0 [98.45->98.60: dF=-6.41e-04->+6.58e-04, C=0.977->0.967]
+      L_y=28.0 um [1-trench (global)    ]: a_eq=98.6063 a0 [98.55->98.68: dF=-3.07e-04->+4.02e-04, C=0.979->0.970]
+      L_y=42.0 um [1-trench (global)    ]: a_eq=98.6498 a0 [98.60->98.70: dF=-1.80e-04->+1.81e-04, C=0.981->0.975]
+      L_y=42.0 um [3-trench (4 stripes) ]: a_eq=98.4077 a0 [98.35->98.48: dF=-5.95e-04->+7.45e-04, C=0.974->0.965]
+      L_y=42.0 um [6-trench cos(1.35y)  ]: a_eq=98.0932 a0 [98.00->98.20: dF=-1.61e-03->+1.85e-03, C=0.949->0.916]
+      L_y=64.0 um [1-trench (global)    ]: a_eq=98.6764 a0 [98.62->98.72: dF=-1.34e-04->+1.03e-04, C=0.983->0.977]
+      2D Box 1-trench 1/L_y fit (28..64 um) -> a_inf = 98.7318 a0 (slope -3.50 a0*um, matches bulk a_trench=98.7218 a0!)  [PASS]
 
-[7] Full 3D Trapped TeGPE: arXiv:2610.28621 Baseline, 3D Hessian & Box Dichotomy (t=7.1s)
-    Surfboard ref (40,20,150) Hz, N=2e5, a=0, T=60 nK: n2D(0)=786.3 um^-2
-    3D Hessian FD error = 1.12e-05; lam_min(93.0)=+0.08770, lam_min(92.2)=+0.02511 => a_spin^SF = 91.879 a0
-    Surfboard ref 3D free-energy crossing: dF(92.4)=-1.516e-03, dF(92.85)=+1.488e-04 => a_eq = 92.810 a0 (arXiv:2610.28621 Fig. 4b: ~92.7 a0)
-    3D Box rim pile-up at a_s=95.4 a0 (alpha=0, L=22 um): steep tanh (w=0.6 um) max/ctr = 9.121 vs quartic box (p=4) max/ctr = 1.422
-    3D Flat-bottom box alpha=80 deg (24x24 um): dF(95.8)=-3.610e-03, dF(97.0)=+3.450e-06 => a_eq = 96.999 a0 [re-entrant 1st-order survives even steep walls!]
+[7] Full 3D Trapped TeGPE: Surfboard Baseline, Wall Dichotomy & 3D Box Reconciliation (t=47.4s)
+    Surfboard ref (40,20,150) Hz, N=2e5, a=0, T=60 nK: n2D(0)=784.4 um^-2
+    3D Hessian FD error = 1.12e-05; lam_min(93.0)=+0.08778, lam_min(92.2)=+0.02503 => a_spin^SF = 91.881 a0
+    Surfboard ref 3D free-energy crossing: dF(92.4)=-1.523e-03, dF(92.85)=+1.484e-04 => a_eq = 92.810 a0
+    3D Box rim pile-up at a_s=95.4 a0 (alpha=0, L=22 um): steep tanh (w=0.6) max/ctr = 9.120 vs quartic (p=4) = 1.422
+    3D Flat-bottom box alpha=80 deg (24x24 um, 64x64x32, n2D(0,0)=1040.26 um^-2):
+      [1-trench at y=0 (global)]: a_eq=96.7716 a0 [96.60->96.80: dF=-7.56e-04->+1.25e-04, C_core=0.974->0.968]
+      [2-trench / 3-stripe     ]: a_eq=96.5475 a0 [96.40->96.60: dF=-1.04e-03->+3.70e-04, C_core=0.980->0.970]
+    3D Flat-bottom box alpha=80 deg (48x24 um, 96x64x32, n2D(0,0)=1040.01 um^-2):
+      [1-trench at y=0 (global)]: a_eq=98.3764 a0 [98.20->98.40: dF=-1.02e-03->+1.36e-04, C_core=0.988->0.966]
 
-====================================================================================
-ALL PC-005721 FIRST-PRINCIPLES VERIFICATION CHECKS PASSED (56.25 s)
-====================================================================================
+========================================================================================
+ALL PC-005721 VERIFICATION CHECKS PASSED (167.12 s)
+========================================================================================

@@ -1,39 +1,65 @@
 ==========================================================================
-PC-006186 (PC-6186) STANDALONE VERIFICATION SUITE
+PC-006186 (PC-6186) STANDALONE VERIFICATION SUITE (REVISED)
 ==========================================================================
 
 [1] Exact Radial Dirac Finite-Size Factor L0(Zd=105, A=275, W):
     W=1.05:0.6473, W=1.20:0.6428, W=1.50:0.6336, W=2.00:0.6176, W=3.00:0.5873, W=5.00:0.5333, W=8.00:0.4664, W=11.00:0.4115
     Phase-space slope at Q=1.0 MeV: d(log10 f1)/dQ = 1.474 dex/MeV, d(log10 I1)/dQ = 1.884 dex/MeV
 
-[2] Pooled Deformed-EDF Calibration (n=78 even-Z odd-N, Z=96..108, 0.3<=Q<=4.0 MeV):
+[2] Pooled Deformed-EDF Calibration (n=78 even-Z odd-N, Z=96..108):
+    Calibration Q_beta domain: min = 1.3196 MeV (PC1 293Hs), 10th% = 2.302 MeV, med = 3.274 MeV, max = 3.9889 MeV
     Model A [log10(f1*T)]: mean = 6.3611 +- 0.6357 (med 6.2736)
     Model B [log10(I1*T)]: mean = 6.1825 +- 0.6302 (med 6.0960)
       PC1 (n=27): A = 6.157 +- 0.515 | B = 5.964 +- 0.517
       PCX (n=21): A = 6.550 +- 0.411 | B = 6.403 +- 0.403
       SkO (n=30): A = 6.412 +- 0.807 | B = 6.225 +- 0.788
-    Leave-Z=104-out holdout (n=9 Rf nuclides): RMS_A = 0.419 dex, RMS_B = 0.444 dex
-      Holdout PC1 (n=3): RMS_A = 0.464 dex, RMS_B = 0.453 dex
-      Holdout PCX (n=3): RMS_A = 0.098 dex, RMS_B = 0.165 dex
-      Holdout SkO (n=3): RMS_A = 0.549 dex, RMS_B = 0.599 dex
+    Leave-Z=104-out holdout (n=9, Q=2.03..3.93 MeV): RMS_A = 0.419 dex, RMS_B = 0.444 dex
 
-    Blind EDF Model-B predictions vs published Moller (2003, 2019):
+[2b] Low-Q Extrapolation Validation Below Q = 1.32 MeV:
+    Leave-Q<2.3-out (n_te= 8): A bias=+0.108 RMS=0.784 (excess=0.46) | B bias=-0.104 RMS=0.809 (excess=0.51) dex
+    Leave-Q<2.6-out (n_te=17): A bias=+0.314 RMS=1.104 (excess=0.90) | B bias=+0.140 RMS=1.091 (excess=0.89) dex
+    Leave-Q<2.6-out excl. 289Sg outlier (n=16): A RMS=0.659 | B RMS=0.672 dex
+    Exp Z>=88 e-o, 0.3<=Q<1.32        (n= 9): A bias=-0.132 sd=0.660 RMS=0.636 | B bias=-0.729 sd=0.662 RMS=0.960 dex
+    Exp Z>=88 e-o excl 255Cf (meas Q) (n= 8): A bias=-0.067 sd=0.674 RMS=0.634 | B bias=-0.664 sd=0.676 RMS=0.917 dex
+    Exp Z>=88 ALL, 0.3<=Q<1.32        (n=24): A bias=+0.479 sd=1.940 RMS=1.959 | B bias=-0.108 sd=1.905 RMS=1.868 dex
+    Exp Z>=88 ALL excl 236Np, Q<1.32  (n=23): A bias=+0.130 sd=0.933 RMS=0.922 | B bias=-0.450 sd=0.932 RMS=1.016 dex
+    Exp Z>=88 ALL, 1.32<=Q<=4.0       (n=33): A bias=+0.043 sd=0.912 RMS=0.900 | B bias=-0.127 sd=0.928 RMS=0.923 dex
+    SkO' Z>=96 ALL, 0.2<=Q<1.32      (n=22): A bias=-0.417 sd=0.890 RMS=0.964 | B bias=-0.980 sd=0.801 RMS=1.254 dex
+    Mol19 e-o Z=90..108, 0.3<=Q<1.32  (n=19): A bias=+0.148 sd=0.626 RMS=0.627 | B bias=-0.442 sd=0.637 RMS=0.761 dex
+    Mol19 e-o Z=90..108, 1.32<=Q<=4.0 (n=45): A bias=-0.249 sd=0.442 RMS=0.503 | B bias=-0.325 sd=0.415 RMS=0.524 dex
+
+    Structural phase-space & discrete threshold Ex* extrapolation degeneracy (all fit CAL_PTS_78 identically!):
+      f3 (kb/W: p*(W0-W)^2)       : cal_sd=0.647 dex -> T(273Rf, Q=0.832)=  1.42 h | T(275Rf, Q=1.051)= 0.70 h
+      f1 (Model A: p*W*(W0-W)^2)  : cal_sd=0.636 dex -> T(273Rf, Q=0.832)=  2.62 h | T(275Rf, Q=1.051)= 1.19 h
+      f2 (ka*W: p*W^2*(W0-W)^2)   : cal_sd=0.629 dex -> T(273Rf, Q=0.832)=  5.55 h | T(275Rf, Q=1.051)= 2.30 h
+      f4 (kc*W^2: p*W^3*(W0-W)^2) : cal_sd=0.630 dex -> T(273Rf, Q=0.832)= 13.01 h | T(275Rf, Q=1.051)= 4.82 h
+      I1 (Model B: uniform S)     : cal_sd=0.630 dex -> T(273Rf, Q=0.832)=  8.96 h | T(275Rf, Q=1.051)= 3.27 h
+      f_u (unique 2- FF)          : cal_sd=0.635 dex -> T(273Rf, Q=0.832)= 26.03 h | T(275Rf, Q=1.051)= 8.00 h
+      1- shape-factor span (f3..f4/I1): 0.96 dex (273Rf), 0.84 dex (275Rf) [half-span ~ 0.48/0.42 dex]
+      Threshold Ex*=0.1 MeV (f1): cal_sd=0.635 dex -> T(273Rf)=  3.54 h (+0.13 dex) | T(275Rf)= 1.48 h (+0.09 dex)
+      Threshold Ex*=0.2 MeV (f1): cal_sd=0.634 dex -> T(273Rf)=  5.05 h (+0.29 dex) | T(275Rf)= 1.89 h (+0.20 dex)
+      Threshold Ex*=0.3 MeV (f1): cal_sd=0.634 dex -> T(273Rf)=  7.76 h (+0.47 dex) | T(275Rf)= 2.50 h (+0.32 dex)
+      Threshold Ex*=0.4 MeV (f1): cal_sd=0.634 dex -> T(273Rf)= 13.22 h (+0.70 dex) | T(275Rf)= 3.49 h (+0.47 dex)
+
+    Comparison of pure EDF Model B (uniform S) vs Moller (2003, 2019) gross-theory FF:
       273Rf FRDM12/Mol19  : pred =   8.08 h vs pub =   7.66 h (+5.5%)
-      275Rf FRDM12/Mol19  : pred =   4.20 h vs pub =   4.11 h (+2.1%)
+      275Rf FRDM12/Mol19  : pred =   4.20 h vs pub =   4.11 h (+2.0%)
       273Rf FRDM95/Mol03  : pred =  13.21 h vs pub =  12.47 h (+6.0%)
       275Rf FRDM95/Mol03  : pred =   0.37 h vs pub =   0.41 h (-10.4%)
 
-[3] 14-EDF Multi-Functional Rates, Uncertainty Budgets, and Competing Branching Fractions:
+[3] 14-EDF Model-Dependent Estimates (with Low-Q Extrapolation Uncertainty sig_extrap = 0.50 dex):
 
   273Rf (Z=104, N=169): T_SF(FRLDM+KZ12) = 2.80 h (1.007e+04 s), dlog10(T_SF)/dBf = 3.484 dex/MeV, T_SF(WS4+KZ12) = 1.058e-01 s
-    Q_beta  (14 models): 0.832 +- 0.445 MeV, range [-0.019, +1.815] MeV
-    Q_alpha (14 models): 7.047 +- 0.326 MeV, range [6.636, 7.893] MeV
-    Model A: log10(T_beta/s) = 3.98 +- 0.91 (sig_Q=0.64, sig_NME=0.64), med=2.41 h, 1sig=[0.33, 21.5] h
-    Model B: log10(T_beta/s) = 4.52 +- 1.04 (sig_Q=0.82, sig_NME=0.63), med=8.08 h, 1sig=[0.83, 101.3] h
-    FRLDM+KZ12 branching b_beta (Model A): med=50.9%, range=[0.0%, 94.0%]
-    FRLDM+KZ12 branching b_beta (Model B): med=23.2%, range=[0.0%, 90.6%]
-    Max alpha branching (strictest of VSS89/DR05/Royer00): med=1.33e-02%, max=60.84%
-    Model-by-model table for 273Rf:
+    Q_beta  (14 models): mean=0.832 +- 0.445 MeV, med=0.825 MeV, range=[-0.019, +1.815] MeV (13/14 < 1.32 MeV)
+    Q_alpha (14 models): mean=7.047 +- 0.326 MeV, range=[6.636, 7.893] MeV
+    Model A: log10(T_b/s) = 3.98 +- 0.91 (in-domain) / +- 1.04 (widened, sig_Q=0.64, sig_NME=0.64, sig_extrap=0.50)
+             geom_mean=2.66 h, med=2.41 h | in-dom 1sig=[0.33, 21.5] h | widened 1sig=[0.24, 28.9] h
+    Model B: log10(T_b/s) = 4.52 +- 1.04 (in-domain) / +- 1.16 (widened, sig_Q=0.82, sig_NME=0.63, sig_extrap=0.50)
+             geom_mean=9.20 h, med=8.08 h | in-dom 1sig=[0.83, 101.3] h | widened 1sig=[0.64, 131.7] h
+    FRLDM+KZ12 branching b_beta (A): med=50.9%, range=[0.0%, 94.0%]
+    FRLDM+KZ12 branching b_beta (B): med=23.2%, range=[0.0%, 90.6%]
+    Max alpha branching (strictest of VSS89/DR05/Royer00): med=1.33e-02%, max=60.84%, max(13 non-SkM*)=1.2037%
+    Even-even UDL alpha limit (zero odd-N hindrance):      med=1.39e-02%, max=73.87%, max(13 non-SkM*)=1.6451%
       Model    Qb(MeV) Qa(MeV)   Tb_A(h)   Tb_B(h)  b_b(A)  b_b(B) b_SF(B)   b_a_max
       SKMS      -0.019   7.893       inf       inf    0.0%    0.0%   80.0% 6.084e+01%
       HFB24     +0.340   6.895     48.10    388.45    5.5%    0.7%   99.3% 1.164e-02%
@@ -49,22 +75,21 @@ PC-006186 (PC-6186) STANDALONE VERIFICATION SUITE
       BCPM      +1.257   7.266      0.64      1.49   81.3%   65.2%   34.7% 9.610e-02%
       FRDM95    +0.760   6.665      3.54     13.21   44.1%   17.5%   82.5% 5.808e-04%
       SLY4      +1.815   6.995      0.18      0.29   94.0%   90.6%    9.4% 2.076e-03%
-    Published beta rates & FRLDM+KZ12 branching for 273Rf:
-      Moller2019    : T_beta =    7.658 h ( 2.76e+04 s) -> b_beta =  26.8%, b_SF =  73.2%
-      Moller2003    : T_beta =   12.467 h ( 4.49e+04 s) -> b_beta =  18.3%, b_SF =  81.7%
-      Marketin16    : T_beta =    0.007 h ( 2.64e+01 s) -> b_beta =  99.7%, b_SF =   0.3%
-      Holmbeck-HFB  : T_beta =   75.000 h ( 2.70e+05 s) -> b_beta =   3.6%, b_SF =  96.4%
+    273Rf SkM* VSS89 b_alpha = 20.0%; 13 beta-active max b_alpha = 1.20%
+    273Rf FRLDM+KZ12 benchmarks: Moller2019 (7.66 h) b_beta=26.8%, b_SF=73.2%
     4 Covariant even-even EDF proxies (0.5*Q_2beta for 273Rf): DD-PC1=0.871 MeV, DD-MEdelta=1.062 MeV, DD-ME2=1.313 MeV, NL3*=1.523 MeV
 
   275Rf (Z=104, N=171): T_SF(FRLDM+KZ12) = 13.78 h (4.961e+04 s), dlog10(T_SF)/dBf = 3.511 dex/MeV, T_SF(WS4+KZ12) = 7.708e-03 s
-    Q_beta  (14 models): 1.051 +- 0.446 MeV, range [+0.191, +1.795] MeV
-    Q_alpha (14 models): 6.474 +- 0.340 MeV, range [5.956, 7.292] MeV
-    Model A: log10(T_beta/s) = 3.79 +- 1.05 (sig_Q=0.82, sig_NME=0.64), med=1.31 h, 1sig=[0.16, 19.3] h
-    Model B: log10(T_beta/s) = 4.28 +- 1.24 (sig_Q=1.06, sig_NME=0.63), med=3.68 h, 1sig=[0.31, 93.0] h
-    FRLDM+KZ12 branching b_beta (Model A): med=91.3%, range=[4.4%, 98.7%]
-    FRLDM+KZ12 branching b_beta (Model B): med=78.9%, range=[0.3%, 97.8%]
-    Max alpha branching (strictest of VSS89/DR05/Royer00): med=2.69e-05%, max=3.27%
-    Model-by-model table for 275Rf:
+    Q_beta  (14 models): mean=1.051 +- 0.446 MeV, med=1.023 MeV, range=[+0.191, +1.795] MeV (10/14 < 1.32 MeV)
+    Q_alpha (14 models): mean=6.474 +- 0.340 MeV, range=[5.956, 7.292] MeV
+    Model A: log10(T_b/s) = 3.79 +- 1.05 (in-domain) / +- 1.16 (widened, sig_Q=0.82, sig_NME=0.64, sig_extrap=0.50)
+             geom_mean=1.73 h, med=1.31 h | in-dom 1sig=[0.16, 19.3] h | widened 1sig=[0.12, 25.0] h
+    Model B: log10(T_b/s) = 4.28 +- 1.24 (in-domain) / +- 1.34 (widened, sig_Q=1.06, sig_NME=0.63, sig_extrap=0.50)
+             geom_mean=5.34 h, med=3.68 h | in-dom 1sig=[0.31, 93.0] h | widened 1sig=[0.24, 116.3] h
+    FRLDM+KZ12 branching b_beta (A): med=91.3%, range=[4.4%, 98.7%]
+    FRLDM+KZ12 branching b_beta (B): med=78.9%, range=[0.3%, 97.8%]
+    Max alpha branching (strictest of VSS89/DR05/Royer00): med=2.69e-05%, max=3.27%, max(13 non-SkM*)=0.0027%
+    Even-even UDL alpha limit (zero odd-N hindrance):      med=2.05e-05%, max=4.21%, max(13 non-SkM*)=0.0026%
       Model    Qb(MeV) Qa(MeV)   Tb_A(h)   Tb_B(h)  b_b(A)  b_b(B) b_SF(B)   b_a_max
       SKMS      +0.191   7.292    294.81   4182.78    4.4%    0.3%   99.1% 3.267e+00%
       HFB24     +0.940   6.715      1.74      5.30   88.8%   72.2%   27.8% 1.075e-03%
@@ -80,45 +105,64 @@ PC-006186 (PC-6186) STANDALONE VERIFICATION SUITE
       BCPM      +0.946   6.384      1.70      5.15   89.0%   72.8%   27.2% 2.478e-05%
       FRDM95    +1.720   6.375      0.22      0.37   98.5%   97.4%    2.6% 3.126e-06%
       SLY4      +1.795   6.063      0.19      0.31   98.7%   97.8%    2.2% 5.932e-08%
-    Published beta rates & FRLDM+KZ12 branching for 275Rf:
-      Moller2019    : T_beta =    4.111 h ( 1.48e+04 s) -> b_beta =  77.0%, b_SF =  23.0%
-      Moller2003    : T_beta =    0.415 h ( 1.49e+03 s) -> b_beta =  97.1%, b_SF =   2.9%
-      Marketin16    : T_beta =    0.000 h ( 1.31e+00 s) -> b_beta = 100.0%, b_SF =   0.0%
-      Holmbeck-HFB  : T_beta =    7.100 h ( 2.56e+04 s) -> b_beta =  66.0%, b_SF =  34.0%
-      Holmbeck-FRDM : T_beta =    0.333 h ( 1.20e+03 s) -> b_beta =  97.6%, b_SF =   2.4%
-    Max alpha branching across 13 non-SkM* models (Royer00): 0.0027%
-    Distinguishability (7.1h vs 20min = 1.328 dex): 2-sigma requires sig_tot < 0.664 dex -> if sig_NME=0.45 dex, need sig(Q_beta) < 0.32 MeV (A) / 0.25 MeV (B)
+    275Rf SkM* VSS89 b_alpha = 0.51%
+    275Rf FRLDM+KZ12 benchmarks: HFB (7.1h) b_beta=66.0%, b_SF=34.0% | Mol19 (4.11h) b_beta=77.0%, b_SF=23.0% | FRDM (20m) b_beta=97.6%, b_SF=2.4%
+    Model-dependent 2-sigma distinguishability threshold (7.1h vs 20min = 1.328 dex -> sig_tot < 0.664 dex):
+      Assuming direct deformed pnQRPA eliminates sig_extrap and achieves sig_NME=0.45 dex: need sig(Q_b) < 0.32 MeV (A) / 0.25 MeV (B)
 
-[4] Verification of Karpov-Zagrebaev (2012) + FRLDM (2015) vs Ross et al. (2026) Table 2:
-    Max relative error across all 8 KZ nuclides in Ross 2026 Table 2: 0.42% (all < 0.5%)
+[4] Forensic Audit of Holmbeck et al. (2023) FRDM Appendix Rates (Request 1):
+    FRDM 268Rf: L12/L23 = 0.1109 (exact 7.5h/24h/7d = 0.1146), L34/L23 = 3.8512 (exact 23/6 = 3.8333)
+    FRDM 269Rf: L12/L23 = 0.1140 (exact 7.5h/24h/7d = 0.1146), L34/L23 = 3.8154 (exact 23/6 = 3.8333)
+    FRDM 270Rf: L12/L23 = 0.1152 (exact 7.5h/24h/7d = 0.1146)
+    275Rf: Holmbeck-FRDM Table 1 = 20.1-20.6 min (prose 20 min) | Mol03 = 24.9 min | Mol19 = 246.7 min (4.11 h)
+    278Rf: Holmbeck-FRDM T1->T2  = 3.04 h | Mol03 = 3.02 h | Mol19 = 5.38 h
+    273Db: Holmbeck-FRDM Sg/Db   = 13.61 h | Mol03 = 11.95 h | Mol19 = 2233.4 h
+    271Rf: Holmbeck-FRDM Db/Rf   = 0.56 h (obs ratio 5507 vs Mol03 pred 3082, Mol19 pred 0.25) | Mol03 = 0.60 h | Mol19 = 16.82 h
+    273Rf: Holmbeck-FRDM         = 12.92 h (T1 Db/Rf) / 17.04 h (T1->T2) | Mol03 = 12.47 h | Mol19 = 7.66 h
+    Phase-space ratio f1(FRDM95)/f1(FRDM12): 275Rf=6.78x, 271Rf=7.62x, 273Db=53.8x
 
-[5] Verification of Exact Analytical Two-Step Bateman Sensitivity Theorem:
-    A=275 (275Rf->275Db): S_beta(24h) = -1.656333 (FD diff = 2.5e-11)
-      Exact fast-daughter turnover time t* = 1/(lam_b1 + lam_sf1) = 6.76 h
-    A=273 (273Rf->273Db): S_beta(24h) = +0.406211 (FD diff = 4.4e-10)
+[5] Forensic Audit of Holmbeck et al. (2023) HFB Snapshot Time t2 & 273Rf Sensitivity (Request 2):
+    Clock 1 (275Rf explicit T_b=7.1 h):               t2 = 30.71 h (1.280 d)
+    Clock 2 (273Db pure-decay floor, T_b=55.62 h, T_tot=7.146 h): t2 >= 28.37 h (at 24h unfed Db=5.35e-05 vs obs 3.50e-5, +52.8%!)
+    Clock 3 (273Rf pure-SF ceiling & T1 Db/Rf=0.1338): t2 <= 31.21 h; T1-only T_b=75.10 h -> t2 = 30.35 h (273No-start: 68.52 h)
+    Clock 4 (HFB L12/L23 ratios vs FRDM 0.1146):      268Rf=0.1832, 270Rf=0.1791, 271Rf=0.1771, 279Sg=0.1917 (1.55-1.67x FRDM -> t2 ~ 30.7-32.4 h)
+    Clock 5 (Sum Qdot/0.01Msun vs Fig.2 excess):      Table 1 -> 7.55 h; Table 2 -> 32.26 h (Fig.2 at 24h is 1.72x above Table 2)
+    Clock 6 (Thermalization drop 1-f_th(1d)/f_th(7h)): alpha HFB=0.0138 vs FRDM=0.0073 (1.88x; t_th,a=64.6 d -> t2=29.3 h [28.4-30.2 h]); fiss HFB=0.0068 vs FRDM=0.0032 (2.15x)
 
-[6] Coupled Bateman Network Validation vs Exact Holmbeck Fig. 2 Z>=104 Excess:
-    Radau ODE vs exact matrix exponential expm(M*t) max rel diff: 2.12e-12
-    Ratios (Bateman / Holmbeck Fig.2) across 2.4h..15d: [0.906, 0.983, 0.99, 0.975, 0.938, 0.947, 0.98, 0.996, 0.993, 1.002, 0.974]
-    Max deviation from 1.00 across 2.4h..15d: 9.4% (< 10%)
-    Peak 1 (5.96 h, 4.26x): A=273-277 share at 7.5 h = 92.4% (A=275:56.2%, A=273:35.1%, A=277:1.1%); at 1.0 d = 50.9%
-    Peak 2 (4.56 d, 2.76x): A=273-277 share = 0.007%, A=270-271 share = 99.1% (271Rf:85.2%, 270Rf:13.9%)
-    Forensic Table-1 check: X(275Db)/X(275Rf) = 0.01850 vs obs 0.01847 (+0.18%)
-    Forensic Table-1 Qdot_max / (qdot * f_th * 0.005 M_sun): 275Db=2.003x, 275Rf=2.007x, 273Rf=1.995x (uniform 2.00x = 0.01 M_sun)
+    Complete Snapshot-Time Inversion & Coupled Bateman 273Rf Sensitivity Sweep:
+     t2[h] Tb273[h]  b_b(%) Tb275[h] Db/Rf7.5    Db(t2) |     Pk1(h,x) S_ch(24h) S_tot(1d)  int|S|  F2max% Mol19_1d  Mkt_1d
+     24.00     6.41  30.40%     4.39   2.4965  2.18e-04 | 5.69h(5.30x)   +0.5714   +0.2199  0.3314   50.1%   0.959x  1.585x
+     28.00    17.89  13.53%     5.92   0.6426  9.06e-05 | 5.82h(4.49x)   +0.6311   +0.1089  0.1441    6.5%   1.130x  1.654x
+     30.00    52.18   5.09%     6.78   0.1962  4.75e-05 | 5.96h(4.29x)   +0.4821   +0.0420  0.0536    8.3%   1.199x  1.682x
+     30.35    74.65   3.61%     6.93   0.1347  4.11e-05 | 5.96h(4.26x)   +0.4073   +0.0299  0.0379    9.4%   1.210x  1.686x
+     30.71   130.81   2.09%     7.10   0.0755  3.48e-05 | 5.96h(4.23x)   +0.2913   +0.0174  0.0220   10.5%   1.221x  1.691x
+     31.00   318.53   0.87%     7.24   0.0306  2.99e-05 | 5.96h(4.21x)   +0.1482   +0.0072  0.0091   11.4%   1.230x  1.695x
+     31.21      inf   0.00%     7.33   0.0000  2.66e-05 | 5.96h(4.19x)   +0.0000   +0.0000  0.0000   11.9%   1.236x  1.697x
+    Note: Setting BOTH 273Rf (6.41 h) & 275Rf (4.39 h) to their t2=24.0 h inversions worsens Fig. 2 max dev to 68.9%.
 
-[7] Sensitivity Jacobian Top Channels & Rate-Substitution Scenarios:
-    275Rf beta  : S(3h)=+0.195, S(7.5h)=+0.001, S(1d)=-0.682, max|S|=0.682, int|S|dlnt=0.848
-    273Rf beta  : S(3h)=-0.006, S(7.5h)=-0.006, S(1d)=+0.030, max|S|=0.031, int|S|dlnt=0.038
-    273No beta  : S(3h)=-0.038, S(7.5h)=-0.028, S(1d)=-0.005, max|S|=0.038, int|S|dlnt=0.050
-    275Db beta  : S(3h)=-0.002, S(7.5h)=+0.013, S(1d)=+0.011, max|S|=0.016, int|S|dlnt=0.028
-    275No beta  : S(3h)=-0.005, S(7.5h)=-0.007, S(1d)=-0.006, max|S|=0.008, int|S|dlnt=0.016
-    275Lr beta  : S(3h)=-0.004, S(7.5h)=-0.005, S(1d)=-0.004, max|S|=0.006, int|S|dlnt=0.012
-    273Lr beta  : S(3h)=-0.009, S(7.5h)=-0.006, S(1d)=-0.001, max|S|=0.009, int|S|dlnt=0.011
-    277Rf beta  : S(3h)=+0.005, S(7.5h)=-0.008, S(1d)=-0.000, max|S|=0.009, int|S|dlnt=0.009
-    273Db beta  : S(3h)=+0.001, S(7.5h)=+0.001, S(1d)=-0.004, max|S|=0.006, int|S|dlnt=0.007
-    271Rf SF    : S(3h)=+0.018, S(7.5h)=+0.039, S(1d)=+0.259, max|S|=0.476, int|S|dlnt=0.781
-    273Rf SF    : S(3h)=+0.168, S(7.5h)=-0.263, S(1d)=-0.258, max|S|=0.449, int|S|dlnt=0.621
-    275Rf SF    : S(3h)=+0.094, S(7.5h)=-0.017, S(1d)=-0.366, max|S|=0.366, int|S|dlnt=0.453
+[6] Verification of KZ12+FRLDM2015 vs Ross et al. (2026) Table 2, Holmbeck Table 1 & Two-Step Theorem:
+    Max relative error across all 8 KZ nuclides in Ross 2026 Table 2: 0.42% (< 0.5%)
+    Max relative error on Holmbeck Table 1 Qdot_max/X across 10 shared SF nuclides (incl. 278Rf): 0.37% (< 0.5%)
+    A=275 (275Rf->275Db, Tb=7.1h)   : S_beta(24h) = -1.656327 (FD diff = 3.3e-11)
+      Fast-daughter turnover time t* = 1/(lam_b1 + lam_sf1) = 6.76 h
+    A=273 (273Rf->273Db, Tb=75h)    : S_beta(24h) = +0.406321 (FD diff = 2.5e-10)
+    A=273 (273Rf->273Db, Tb=130.81h): S_beta(24h) = +0.291244 (FD diff = 1.7e-10)
+
+[7] Coupled 33-Nuclide Network Validation, Peak Attribution & Scenarios (Nominal 75 h 273Rf Baseline):
+    Radau ODE vs exact expm(M*t) max rel diff: 1.93e-12
+    Max deviation from Holmbeck Fig.2 (2.4h..15d): 9.4% (< 10%)
+    Peak 1 (5.96 h, 4.26x): A=273-277 at 7.5 h = 92.4% (275:56.2%, 273:35.1%, 277:1.1%); at 1.0 d = 50.9%
+    Peak 2 (4.56 d, 2.76x): A=273-277 = 0.007%, A=270-271 = 99.1% (271Rf:85.2%, 270Rf:13.9%)
+    Forensic Table-1: X(275Db)/X(275Rf) = 0.01850 vs 0.01847 (+0.18%); Qdot/0.005Msun = 2.003x, 2.007x, 1.995x
+
+    Local Sensitivity Jacobian (nominal 75 h 273Rf baseline):
+      275Rf beta  : S(3h)=+0.195, S(7.5h)=+0.001, S(1d)=-0.682, max|S|=0.682, int|S|dlnt=0.848
+      273Rf beta  : S(3h)=-0.006, S(7.5h)=-0.006, S(1d)=+0.030, max|S|=0.031, int|S|dlnt=0.038
+      273No beta  : S(3h)=-0.038, S(7.5h)=-0.028, S(1d)=-0.005, max|S|=0.038, int|S|dlnt=0.050
+      275Db beta  : S(3h)=-0.002, S(7.5h)=+0.013, S(1d)=+0.011, max|S|=0.016, int|S|dlnt=0.028
+      271Rf SF    : S(3h)=+0.018, S(7.5h)=+0.039, S(1d)=+0.259, max|S|=0.476, int|S|dlnt=0.781
+      273Rf SF    : S(3h)=+0.168, S(7.5h)=-0.263, S(1d)=-0.258, max|S|=0.449, int|S|dlnt=0.621
+      275Rf SF    : S(3h)=+0.094, S(7.5h)=-0.017, S(1d)=-0.366, max|S|=0.366, int|S|dlnt=0.453
 
     Key Rate-Substitution Scenarios (fixed Holmbeck HFB freeze-out X0):
       Baseline HFB (275=7.1h, 273=75h)       | Pk1: 5.96h(4.26x) Pk2:4.56d(2.76x) | e(7.5h)=1.00x e(1d)=1.00x E(3h-1d)=1.00x E(3h-5d)=1.00x
@@ -131,7 +175,7 @@ PC-006186 (PC-6186) STANDALONE VERIFICATION SUITE
       BOTH 273,275Rf -> Moller 2019          | Pk1: 5.07h(4.17x) Pk2:4.56d(2.76x) | e(7.5h)=0.92x e(1d)=0.91x E(3h-1d)=0.93x E(3h-5d)=0.95x
       BOTH 273,275Rf -> EDF Med A            | Pk1: 3.42h(3.54x) Pk2:4.56d(2.76x) | e(7.5h)=0.54x e(1d)=1.00x E(3h-1d)=0.69x E(3h-5d)=0.76x
       BOTH 273,275Rf -> EDF Med B            | Pk1: 4.84h(4.18x) Pk2:4.56d(2.76x) | e(7.5h)=0.90x e(1d)=0.86x E(3h-1d)=0.91x E(3h-5d)=0.93x
-      ALL A=273-277 Rf+Db -> Marketin        | Pk1: 2.42h(1.77x) Pk2:4.56d(2.76x) | e(7.5h)=0.12x e(1d)=0.49x E(3h-1d)=0.18x E(3h-5d)=0.33x
+      ALL A=273-277 Rf+Db -> Marketin        | Pk1:  none(1.24x) Pk2:4.56d(2.76x) | e(7.5h)=0.08x e(1d)=0.49x E(3h-1d)=0.11x E(3h-5d)=0.27x
       NEIGHBOR: 271Rf beta=16.8h (Mol19)     | Pk1: 5.96h(4.24x) Pk2: none(1.40x) | e(7.5h)=0.99x e(1d)=0.82x E(3h-1d)=0.98x E(3h-5d)=0.87x
       NEIGHBOR: 275No=3.48h(PC1)+275Rf=20m   | Pk1: 5.31h(4.52x) Pk2:4.56d(2.76x) | e(7.5h)=1.03x e(1d)=0.77x E(3h-1d)=1.00x E(3h-5d)=0.99x
       NEIGHBOR: 275Lr=1.24h(SkO')+275Rf=20m  | Pk1: 3.58h(4.40x) Pk2:4.56d(2.76x) | e(7.5h)=0.63x e(1d)=0.57x E(3h-1d)=0.74x E(3h-5d)=0.77x
@@ -139,25 +183,9 @@ PC-006186 (PC-6186) STANDALONE VERIFICATION SUITE
       BARRIER SHIFT: dBf = +0.5 MeV          | Pk1:  none(1.50x) Pk2:4.06d(5.64x) | e(7.5h)=0.16x e(1d)=1.29x E(3h-1d)=0.25x E(3h-5d)=0.71x
 
     14-EDF Ensemble Propagation for (273Rf, 275Rf) Simultaneously:
-      Model A (single 1- state):
-        Peak 1 time (h) : med=4.07h, range=[2.01h, 35.27h]
-        Peak 1 boost    : med=3.55x, range=[2.43x, 4.20x]
-        eps_SF(7.5h)/ref: med=0.57x, range=[0.41x, 0.96x]
-        eps_SF(1d)/ref  : med=1.09x, range=[0.59x, 1.93x]
-        E_SF(3h-1d)/ref : med=0.71x, range=[0.50x, 1.02x]
-        E_SF(3h-5d)/ref : med=0.78x, range=[0.61x, 1.11x]
-      Model B (uniform 1- strength):
-        Peak 1 time (h) : med=5.25h, range=[2.65h, 36.94h]
-        Peak 1 boost    : med=3.76x, range=[2.70x, 4.33x]
-        eps_SF(7.5h)/ref: med=0.86x, range=[0.43x, 0.99x]
-        eps_SF(1d)/ref  : med=1.05x, range=[0.70x, 1.94x]
-        E_SF(3h-1d)/ref : med=0.92x, range=[0.50x, 1.02x]
-        E_SF(3h-5d)/ref : med=0.95x, range=[0.59x, 1.11x]
-
-    Even-A 274No activation (DD-PC1, T_b=34.67 h, b_beta=96.6%, T_SF(274Rf)=89.9 s):
-      For X0(274No)=5e-3: eps_SF(7.5h)=2.27e+10, eps_SF(1d)=1.60e+10 erg/g/s (35.2% of baseline 1d SH heating!)
-
-    Even-A 274No activation (DD-PCX, T_b=5.26 h, b_beta=99.5%, T_SF(274Rf)=89.9 s):
-      For X0(274No)=5e-3: eps_SF(7.5h)=6.46e+10, eps_SF(1d)=7.24e+09 erg/g/s (15.9% of baseline 1d SH heating!)
+      Model A (single 1- state): Pk1=4.07h (3.55x [2.43-4.20x]), e(7.5h)=0.57x [0.41-0.96], e(1d)=1.09x [0.60-1.93], E(3h-1d)=0.71x [0.50-1.02], E(3h-5d)=0.78x [0.61-1.11]
+      Model B (uniform 1- strength): Pk1=5.25h (3.76x [2.70-4.33x]), e(7.5h)=0.86x [0.43-0.99], e(1d)=1.05x [0.70-1.94], E(3h-1d)=0.92x [0.50-1.02], E(3h-5d)=0.95x [0.59-1.11]
+    Even-A 274No activation (DD-PC1, T_b=34.68 h, b_beta=96.6%, T_SF(274Rf)=89.9 s): eps(7.5h)=2.25e+10, eps(1d)=1.59e+10 erg/g/s (35.0% of baseline 1d SH heating)
+    Even-A 274No activation (DD-PCX, T_b=5.26 h, b_beta=99.5%, T_SF(274Rf)=89.9 s): eps(7.5h)=6.42e+10, eps(1d)=7.20e+09 erg/g/s (15.8% of baseline 1d SH heating)
 
 ALL CHECKS PASSED SUCCESSFULLY (exit 0).

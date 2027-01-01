@@ -1,49 +1,64 @@
-==========================================================================
+============================================================================
 MODULE 1: Exact Re-Audit of VLT/MUSE Catalog (arXiv:2001.03450, Table 1)
-==========================================================================
+============================================================================
 HII (N=45): mean=+0.0020, Mass(>=11 - <11)=+0.0149 (KS p=0.0234), GD-F=+0.0148 (KS p=0.0274), B-U=+0.0046 (KS p=0.2752)
 Spaxel (N=33): mean=+0.0038, Mass=+0.0207 (KS p=0.0055), GD-F=+0.0189 (KS p=0.1514), B-U=+0.0141 (KS p=0.0327)
 Paired B-U decomposition (same 32 galaxies): total jump=+0.0095 = selection(+0.0026) + within-galaxy operator(+0.0069, t=2.104, p=0.0439)
   Mean(sp - HII): Barred(N=18)=+0.0038, Unbarred(N=14)=-0.0031, GD(N=22)=+0.0025, F(N=10)=-0.0051
 Univariate mass OLS: HII=+0.0236+/-0.0061 (r=0.514, p=0.0004); Spaxel=+0.0288+/-0.0066 (r=0.620, p=0.0001)
-Multivariate OLS HII (N=41, R2=0.269): bM=+0.0196 (p=0.0070), bGD=+0.0051 (p=0.4658), bB=+0.0013 (p=0.8250)
-Multivariate OLS Sp  (N=31, R2=0.456): bM=+0.0233 (p=0.0022), bGD=+0.0016 (p=0.8114), bB=+0.0097 (p=0.0872)
   [PASS] Module 1 assertions verified.
 
-==========================================================================
-MODULE 2: Empirical Scaling Relations & Analytical Transfer Functions
-==========================================================================
-  logM= 9.5: Vflat=101.4 km/s, Re=2.53 kpc, f_g=0.39, tp=26.8 deg, |g_Re|=0.065, D_turb= 540 pc km/s, Pe_sp= 19.8, M_perp=1.68
-  logM=10.4: Vflat=158.6 km/s, Re=3.99 kpc, f_g=0.13, tp=19.5 deg, |g_Re|=0.117, D_turb= 344 pc km/s, Pe_sp= 42.0, M_perp=1.67
-  logM=10.8: Vflat=198.1 km/s, Re=4.89 kpc, f_g=0.07, tp=16.2 deg, |g_Re|=0.127, D_turb= 234 pc km/s, Pe_sp= 66.3, M_perp=1.65
-  logM=11.4: Vflat=280.2 km/s, Re=6.63 kpc, f_g=0.03, tp=11.5 deg, |g_Re|=0.133, D_turb= 115 pc km/s, Pe_sp=131.8, M_perp=1.53
-  [PASS] Module 2 analytical identities & scaling laws verified.
+============================================================================
+MODULE 2: Scaling Relations & Exact Two-Pole Enrichment Transfer Function
+============================================================================
+  logM= 9.5: D_turb= 540 pc km/s, Pe_sp= 19.8, Pe_eff=10.6, wD*tau=0.147, phi_SN= 8.4d, phi_enr= 93.0d, w_crit=14.7 Gyr^-1 (wD=18.4 Gyr^-1)
+  logM=10.0: D_turb= 455 pc km/s, Pe_sp= 28.2, Pe_eff=14.4, wD*tau=0.145, phi_SN= 8.2d, phi_enr= 94.3d, w_crit=12.6 Gyr^-1 (wD=18.1 Gyr^-1)
+  logM=10.4: D_turb= 344 pc km/s, Pe_sp= 42.0, Pe_eff=19.4, wD*tau=0.146, phi_SN= 8.3d, phi_enr= 95.3d, w_crit=10.8 Gyr^-1 (wD=18.2 Gyr^-1)
+  logM=10.8: D_turb= 234 pc km/s, Pe_sp= 66.3, Pe_eff=26.5, wD*tau=0.149, phi_SN= 8.5d, phi_enr= 96.3d, w_crit=9.4 Gyr^-1 (wD=18.6 Gyr^-1)
+  logM=11.1: D_turb= 166 pc km/s, Pe_sp= 93.8, Pe_eff=32.7, wD*tau=0.152, phi_SN= 8.6d, phi_enr= 96.9d, w_crit=8.5 Gyr^-1 (wD=19.0 Gyr^-1)
+  logM=11.4: D_turb= 115 pc km/s, Pe_sp=131.8, Pe_eff=39.6, wD*tau=0.155, phi_SN= 8.8d, phi_enr= 97.4d, w_crit=7.8 Gyr^-1 (wD=19.4 Gyr^-1)
+  [PASS] Module 2 analytical two-pole transfer functions & scaling laws verified.
 
-==========================================================================
-MODULE 3: LIVE Pure-NumPy 2D Polar Compressible Hydrodynamic Verification
-==========================================================================
-  [3a] Axisymmetric equilibrium (48x64, 364 steps): max|vR|=1.824e-02 km/s, max|dOH_adv|=1.957e-04 dex
-  [3b] Uniform-Z nonlinear shock constancy (Sig_max/Sig_min=33.21): max|dZ|/Z0=2.375e-15
-  [3c] Live QSDW inside CR (R_CR=2.0Re): sp=+0.0126, HII=+0.0116, 3.6um=+0.0107 (adv=+0.0067, enr=+0.0046)
-  [3c] Live QSDW outside CR(R_CR=1.2Re): sp=-0.0021, HII=-0.0035, 3.6um=-0.0023 (adv=-0.0053, enr=+0.0019)
-  [3c] Live Fast Bar-Locked(BD-lock)   : sp=-0.0030, HII=-0.0055, 3.6um=-0.0043 (adv=-0.0058, enr=+0.0004)
-  Live pure-NumPy hydro runtime: 30.56s
-  [PASS] Module 3 live pure-NumPy hydrodynamic tests verified.
+============================================================================
+MODULE 3: LIVE Pure-NumPy 2D Polar Hydrodynamic Verification (backend='numpy')
+============================================================================
+  [3a] Axisymmetric hydrostatic+chemical eq (32x48, 355st): max|vR|=2.60e-02 km/s, max|dOH_full|=2.40e-04, max|dOH_enr|=1.16e-15 dex
+  [3b] Uniform-Z nonlinear shock constancy (Sig_max/Sig_min=38.90): max|dZ|/Z0=2.177e-15
+  [3c] Live linear-PDE reservoir response (wD*tau=2.17): |H_pde|=0.386 vs |1/(1+iwt)|=0.418 (pure delay=1.000); phase=-60.0d vs -65.3d (pure delay=-124.6d)
+  [3d] Live QSDW_inCR  [1-2 Gyr]: sp=+0.0132 (std=0.0004, drift=0.0004), hii=+0.0121, p36=+0.0086 (adv=+0.0096, enr=+0.0030)
+  [3d] Live QSDW_outCR [1-2 Gyr]: sp=-0.0045 (std=0.0004, drift=0.0000), hii=-0.0059, p36=+0.0007 (adv=-0.0076, enr=+0.0027)
+  [3d] Live TD_F       [1-2 Gyr]: sp=+0.0038 (std=0.0007, drift=0.0002), hii=+0.0034, p36=+0.0016 (adv=-0.0001, enr=+0.0031)
+  [3d] Live BD_lock    [1-2 Gyr]: sp=-0.0055 (std=0.0020, drift=0.0012), hii=-0.0067, p36=+0.0017 (adv=-0.0086, enr=+0.0030)
+  [3d] Live BD_res     [1-2 Gyr]: sp=+0.0029 (std=0.0049, drift=0.0018), hii=+0.0010, p36=+0.0003 (adv=-0.0020, enr=+0.0040)
+  Live pure-NumPy hydro runtime: 55.20s
+  [PASS] Module 3 live pure-NumPy hydrodynamic tests (including TD-F, BD-res & stationarity) verified.
 
-==========================================================================
-MODULE 4: Full 41-Simulation High-Resolution Campaign Audit (80x144 & 128x224)
-==========================================================================
-  QSDW-GD mass slope (sp): +0.0045 dex/dex (r=+0.89), range [+0.0072, +0.0178]
-  TD-F    mass slope (sp): +0.0021 dex/dex (r=+0.99), range [+0.0037, +0.0077], mean adv=+0.0001 dex
-  GD vs F at fixed mass (logM=10.4..11.1): mean(QSDW-GD - TD-F) = +0.0089 dex (sp), +0.0063 dex (HII)
-  Operator attenuation QSDW-GD: mean(3.6um / sp) = 0.551 (44.9% reduction)
-  Operator shift (sp - HII): QSDW-GD=+0.0025, BD-lock=+0.0018, TD-F=+0.0002
-  Corotation sweep (R_CR/Re): 1.2:sp=-0.0045(adv=-0.0078), 1.6:sp=+0.0022(adv=-0.0046), 2.0:sp=+0.0138(adv=+0.0102), 2.6:sp=+0.0203(adv=+0.0179)
-  Resolution convergence (80x144 -> 128x224): |d_sp(QSDW)|=0.0018, |d_sp(BD-res)|=0.0012, |d_sig(QSDW)|=0.0001 dex
-  Diffusion ablation (0.25x -> 4.0x D_turb): sp=+0.0141 -> +0.0123 dex; sigma(O/H)=0.0211 -> 0.0152 dex
-  PHANGS-MUSE population synthesis (logM~10.4, 79% barred, 3.6um mask): predicted Delta(O/H) = -0.0014 dex (obs ~0.00 dex!)
-  [PASS] Module 4 full 41-run campaign assertions verified.
+============================================================================
+MODULE 4: Full 45-Run Unified Campaign Audit (80x144, 128x224 & 3.0 Gyr)
+============================================================================
+  QSDW-GD mass slope (sp): +0.0069 dex/dex (r=+0.971), 9.5->11.4: +0.0030 -> +0.0157 [min=+0.0030, max=+0.0157]
+  QSDW-GD adv/enr/nl shares (logM>=10.0): adv=61.0%..70.9% (M11.4=61.0%), enr=23.4%..31.2% (M11.4=31.2%), nl=5.7%..7.9%
+  TD-F    mass slope (sp): +0.0020 dex/dex (r=+0.960), 9.5->11.4: +0.0032 -> +0.0074, mean adv=+0.0001+/-0.0004 dex
+  BD-lock 9.5->11.4: -0.0013 -> +0.0005 [min=-0.0087, max=+0.0005], slope=-0.0008
+  BD-res  9.5->11.4: -0.0004 -> -0.0012 [min=-0.0012, max=-0.0002], beat std=0.0025..0.0073
+  GD vs F at fixed mass (logM=10.4..11.1): mean(QSDW-GD - TD-F) = +0.0077 dex (sp), +0.0068 dex (HII)
+  Operator attenuation QSDW-GD (logM>=10.0): mean(3.6um/sp)=0.676 (32.4% reduction)
+  Operator shift (sp - HII):
+    QSDW-GD: range [+0.0001, +0.0017], mean=+0.0008
+    BD-lock: range [-0.0000, +0.0039], mean=+0.0013
+    BD-res : range [-0.0005, +0.0010], mean=+0.0005
+    TD-F   : range [-0.0008, +0.0005], mean=-0.0002 (does NOT reach MUSE unbarred -0.0031 dex)
+  Corotation sweep (R_CR/Re): 1.2:sp=-0.0024(adv=-0.0065,enr=+0.0036), 1.6:sp=-0.0021(adv=-0.0066,enr=+0.0040), 2.0:sp=+0.0141(adv=+0.0095,enr=+0.0037), 2.6:sp=+0.0181(adv=+0.0166,enr=+0.0010)
+  Resolution convergence (80x144 -> 128x224): |d_sp(QSDW)|=0.0010, |d_sp(BD-res)|=0.0005, |d_sig(QSDW)|=0.0001 dex
+  Stop-time convergence TCONV_QSDW_3Gyr   : [1-2 Gyr]=+0.0141 -> [2-3 Gyr]=+0.0145 (|diff|=0.0004, std=0.0007)
+  Stop-time convergence TCONV_TDF_3Gyr    : [1-2 Gyr]=+0.0059 -> [2-3 Gyr]=+0.0062 (|diff|=0.0003, std=0.0015)
+  Stop-time convergence TCONV_BDlock_3Gyr : [1-2 Gyr]=-0.0020 -> [2-3 Gyr]=-0.0036 (|diff|=0.0016, std=0.0027)
+  Stop-time convergence TCONV_BDres_3Gyr  : [1-2 Gyr]=-0.0005 -> [2-3 Gyr]=-0.0032 (|diff|=0.0027, std=0.0035)
+  Diffusion ablation (0.25x -> 4.0x D_turb): sp=+0.0146 -> +0.0120 dex; sigma(O/H)=0.0126 -> 0.0116 dex
+  Mass-conserving (S_Sigma=0) ablation: QSDW +0.0141 -> +0.0153; BD-res -0.0005 -> +0.0001
+  PHANGS-MUSE synthesis (logM=10.4, 78.9% barred, 3.6um): -0.0003 dex (unbarred QSDW) / -0.0011 dex (unbarred TD-F)
+  [PASS] Module 4 full 45-run unified campaign assertions verified.
 
-==========================================================================
-ALL ASSERTIONS PASSED in 30.57s wall time.
-==========================================================================
+============================================================================
+ALL ASSERTIONS PASSED in 55.20s wall time (pure NumPy+SciPy).
+============================================================================

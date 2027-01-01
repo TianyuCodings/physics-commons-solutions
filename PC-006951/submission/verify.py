@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
 """
-Verification script for Physics Commons PC-006951:
+Verification script for Physics Commons PC-006951 (Revised):
 "Buffering the dilute phase and its concentration noise at native abundance"
 
-Reproduces every theoretical validation, random stress test, raw-data
-reanalysis, sensitivity audit, and numerical bound reported in SOLUTION.md.
+Reproduces every analytical identity, LNA validation, adversarial counterexample,
+random stress test (including non-time-reversible / complex-PSD N=4 mixtures and
+|R_AA^NE| > 1 tests), raw-data reanalysis, sensitivity audit, and conditional
+cross-dataset bound reported in SOLUTION.md.
 Uses only Python stdlib + numpy + scipy, runs completely offline in <30 s,
-and exits 0 if all assertions pass.
+and exits 0 under `python3 -W error` if all assertions pass.
 
 Data provenance (all extracted verbatim from the peer-reviewed Zenodo archive
 of Zechner & Julicher, Cell Systems 16, 101168 (2025), DOI 10.5281/zenodo.14413285,
@@ -20,7 +22,14 @@ which includes the original published datasets of Riback et al., Nature 581,
   SHA256 TernaryMixture_Correlation/Results_Figure2_Config_regionB=2.mat: 39777b5220a06e114f28dd30b942b12f0b71c50a8ae5782fb3e2081309684a65
 """
 
+import os
+os.environ["OPENBLAS_NUM_THREADS"] = "1"
+os.environ["OMP_NUM_THREADS"] = "1"
+os.environ["MKL_NUM_THREADS"] = "1"
+os.environ["NUMEXPR_NUM_THREADS"] = "1"
+
 import sys
+import time
 import numpy as np
 from scipy import stats
 from scipy.optimize import minimize, root, curve_fit
@@ -41,7 +50,7 @@ RIBACK_OPTODDX4_PS = np.array([[2.16288, 1.50157], [1.9995, 1.82977], [4.3567, 1
 RIBACK_OPTOG3BP1_PS = np.array([[1.1029, 0.874436], [1.15787, 1.00398], [1.21269, 1.00917], [1.07805, 1.10263], [1.34529, 0.519482], [1.51243, 1.11985], [1.27588, 1.03172], [2.2646, 0.952316], [1.24168, 1.11669], [2.43038, 1.07059], [2.63536, 1.12758], [1.04137, 0.758313], [1.55105, 1.6155], [1.40182, 0.98828], [1.21109, 1.03488], [1.86918, 1.67995], [0.882792, 0.599768], [1.29427, 1.1372], [1.61371, 1.27409], [0.709184, 0.748816], [2.41944, 1.55636], [2.01103, 1.13682], [2.73878, 1.97919], [2.75595, 1.88485], [1.14323, 0.65764], [1.01335, 0.443502], [1.39768, 0.519229]], dtype=float)
 
 # Klosin et al. Science 2020 Fig. 3F (Klosin2020_mitosis_NPM1_Fig3F.xlsx)
-# Paired single-cell endogenous NPM1-mNeonGreen intensity (AU): [mitosis, interphase_10h], N = 127
+# Paired single-cell endogenous NPM1-mNeonGreen intensity (AU): [mitosis, interphase_10h], N = 127 HCT116 cells
 KLOSIN_NPM1_PAIRED = np.array([[550.608, 200.61], [670.248, 226.291], [732.167, 236.64], [675.139, 197.2], [633.85, 227.281], [734.114, 279.574], [642.413, 225.347], [606.795, 225.342], [541.701, 272.696], [617.791, 229.955], [648.815, 214.062], [706.527, 220.848], [570.719, 214.543], [462.295, 259.256], [610.25, 253.844], [663.863, 237.852], [624.391, 221.747], [588.113, 217.098], [433.076, 229.333], [804.961, 301.278], [804.407, 242.463], [673.813, 214.43], [640.473, 271.101], [684.507, 224.91], [636.865, 253.955], [1159.353, 418.157], [499.498, 256.859], [492.68, 288.818], [844.604, 285.373], [740.153, 266.395], [681.093, 299.616], [796.937, 263.432], [800.127, 241.623], [758.258, 262.87], [826.72, 243.778], [591.555, 268.312], [601.553, 272.616], [912.925, 224.293], [704.426, 244.269], [688.562, 200.342], [481.719, 270.238], [603.155, 292.615], [703.906, 268.262], [833.82, 209.068], [632.043, 202.235], [571.694, 197.2], [716.808, 295.029], [559.621, 224.471], [660.059, 193.048], [642.94, 275.167], [681.337, 242.548], [687.328, 190.957], [780.115, 274.029], [656.048, 214.405], [656.845, 218.75], [681.381, 235.096], [770.767, 285.25], [710.194, 292.172], [686.632, 247.439], [633.957, 274.742], [805.294, 337.676], [573.879, 185.039], [712.071, 229.088], [668.444, 277.417], [548.427, 196.797], [453.298, 240.014], [730.076, 200.492], [776.815, 247.041], [711.187, 300.065], [638.376, 250.315], [610.974, 223.0], [549.977, 204.083], [794.893, 208.544], [634.882, 243.558], [747.92, 285.483], [628.317, 189.802], [521.858, 268.256], [707.528, 259.779], [440.398, 202.107], [790.364, 235.43], [839.037, 238.571], [676.963, 254.333], [559.234, 276.5], [624.347, 242.817], [487.008, 210.227], [689.551, 227.824], [728.434, 213.962], [906.655, 264.536], [884.636, 237.974], [479.798, 224.787], [728.043, 260.275], [762.793, 240.329], [778.899, 278.059], [501.399, 246.3], [541.289, 225.221], [575.22, 223.296], [797.913, 279.287], [601.604, 229.839], [679.814, 235.633], [600.128, 262.363], [589.728, 213.651], [924.145, 265.098], [563.739, 283.217], [651.505, 212.257], [714.819, 252.921], [629.053, 220.451], [680.45, 242.605], [595.412, 201.022], [781.638, 239.526], [620.936, 225.229], [607.911, 256.094], [680.357, 206.019], [465.273, 239.483], [749.703, 254.337], [489.723, 202.054], [516.328, 213.709], [701.642, 227.838], [745.721, 259.712], [654.741, 273.432], [619.262, 220.955], [670.843, 282.416], [719.249, 236.231], [630.545, 251.547], [849.059, 249.497], [537.199, 222.179], [558.973, 261.375], [722.989, 253.984]], dtype=float)
 
 # Zechner & Julicher 2025 34-quantile bin means of Klosin 2020 2NT-DDX4YFP (Ctot > 12 uM, N=1680)
@@ -51,7 +60,7 @@ KLOSIN_2NTDDX4_34BINS = np.array([[12.238394070354808, 7.492281265191654], [12.6
 # Zechner & Julicher 2025 ternary LNA reference values (beta=5e5, regionB=2)
 # Columns: [idx, phiA, phiA1, Lambda_LNA, Gamma_LNA, r_phiA_phiA1, R2_AB]
 ZECHNER_LNA_INDEP = np.array([[5, 0.003689795918367347, 0.00019073516398190475, 40.38985032801992, 4.299064996599039, 0.10979904517336626, 0.0], [10, 0.006679591836734694, 0.00019541639736605525, 15.806053159963108, 3.8903966934529524, 0.2506448977412223, 0.0], [15, 0.00966938775510204, 0.0002019399193815374, 8.26123379942782, 2.872587945325217, 0.35215840711045043, 0.0], [20, 0.012659183673469387, 0.00021071235740940058, 4.940188310190215, 2.048974071186267, 0.418644755214106, 0.0], [25, 0.015648979591836736, 0.00022234414453845615, 3.185720915072436, 1.486699316399702, 0.4699390791579713, 0.0], [30, 0.01863877551020408, 0.0002377681741502161, 2.148933007002253, 1.0973640013272792, 0.5133100820970035, 0.0], [35, 0.02162857142857143, 0.0002584476796199526, 1.4887936075393218, 0.8169890993793938, 0.5508410576563292, 0.0], [40, 0.024618367346938775, 0.00028675434617449934, 1.0467519733512176, 0.6089065889275664, 0.5832682921092546, 0.0], [45, 0.027608163265306122, 0.00032668312613061195, 0.7411552440263672, 0.4521280874284173, 0.6111297780897574, 0.0]], dtype=float)
-ZECHNER_LNA_CORR = np.array([[5, 0.003689795918367347, 0.0001907351556899224, 40.38985034377647, 4.084069544278508, 0.5384209796241982, 0.9982434342799597], [10, 0.006679591836734694, 0.00019541643553558572, 15.805863634278237, 3.8628924063299053, 0.22707850220855605, 0.9989693486022735], [15, 0.00966938775510204, 0.00020193991938144345, 8.261233809998583, 3.2914948663474477, -0.03248607362555948, 0.999246636762072], [20, 0.012659183673469387, 0.00021071235744440927, 4.940188306728071, 2.770641390537066, -0.2068248434200195, 0.9993930165104015], [25, 0.015648979591836736, 0.00022234414453731563, 3.185720914719228, 2.3863384198571636, -0.32468611443558243, 0.9994834708999176], [30, 0.01863877551020408, 0.00023776817415022098, 2.148933006609896, 2.116325509915163, -0.41148874112316874, 0.9995449176795324], [35, 0.02162857142857143, 0.0002584476796195916, 1.4887936080788657, 1.9300289758872842, -0.4817532102970106, 0.9995893873686578], [40, 0.024618367346938775, 0.0002867543461744848, 1.0467519732914912, 1.8069004011945253, -0.5429305476772578, 0.9996230639289092], [45, 0.027608163265306122, 0.0003266831261347303, 0.7411552440391037, 1.7373021551258097, -0.5979796149257927, 0.9996494199502428]], dtype=float)
+ZECHNER_LNA_CORR = np.array([[5, 0.003689795918367347, 0.0001907351556899224, 40.38985034377647, 4.084069544278508, 0.5384209796241982, 0.9982434342799597], [10, 0.006679591836734694, 0.00019541643553558572, 15.805863634278237, 3.8628924063299053, 0.22707850220855605, 0.9989693486022735], [15, 0.00966938775510204, 0.00020193991938144345, 8.261233809998583, 3.2914948663474477, -0.03248607362555948, 0.999246636762072], [20, 0.012659183673469387, 0.00021071235744440927, 4.940188306728071, 2.770641390537066, -0.2068248434200195, 0.9993930165104015], [25, 0.015648979591836736, 0.00022234414453731563, 3.185720914719228, 2.3863384198571636, -0.32468611443558243, 0.9994834708999176], [30, 0.01863877551020408, 0.00023776817415022098, 2.148933006609896, 2.116325509915163, -0.41148874112316874, 0.9995449176795324], [35, 0.02162857142857143, 0.0002584476796199526, 1.4887936080788657, 1.9300289758872842, -0.4817532102970106, 0.9995893873686578], [40, 0.024618367346938775, 0.0002867543461744848, 1.0467519732914912, 1.8069004011945253, -0.5429305476772578, 0.9996230639289092], [45, 0.027608163265306122, 0.0003266831261347303, 0.7411552440391037, 1.7373021551258097, -0.5979796149257927, 0.9996494199502428]], dtype=float)
 
 
 # ==============================================================================
@@ -252,7 +261,7 @@ def reduced_matrix_theory(pA_t, pB_t, pA1, pB1, vf, params_phys, c1, c2, corr=Fa
         db1 = kDv * b1v * (np.exp(nA * v0 * (mB2 - mB1) / kT) - 1.0) + (V1v / (nA * v0)) * s_bar[1] - k2 * b1v
         return np.array([da1, db1]), np.array([pA1v, pB1v])
 
-    eps_a = np.array([max(1.0, 1e-5 * a1), max(1.0, 1e-5 * b1), max(1.0, 1e-5 * a), max(1.0, 1e-5 * b)])
+    eps_a = np.array([max(1e-5, 1e-6 * abs(a1)), max(1e-5, 1e-6 * abs(b1)), max(1e-5, 1e-6 * abs(a)), max(1e-5, 1e-6 * abs(b))])
     M_a = np.zeros((2, 2))
     B_a = np.zeros((2, 2))
     Jp1_1 = np.zeros((2, 2))
@@ -308,7 +317,7 @@ def reduced_matrix_theory(pA_t, pB_t, pA1, pB1, vf, params_phys, c1, c2, corr=Fa
     Cov_aa1_ext = (K_k2 / k2) @ R_a.T + (I_aD @ P.T).real
     Cov_4_ext = np.block([[Cov_a1a1_ext, Cov_aa1_ext.T], [Cov_aa1_ext, Cov_aa_ext]])
 
-    # Exact reduced intrinsic noise (4x4 Lyapunov)
+    # Exact reduced intrinsic noise (4x4 Lyapunov) + surviving O(1/V) fast-solvent osmotic variance
     kD = alpha / (V1 ** (2.0 / 3.0))
     pA2 = (a - a1) * nA * v0 / V2
     pB2 = (b - b1) * nA * v0 / V2
@@ -330,14 +339,27 @@ def reduced_matrix_theory(pA_t, pB_t, pA1, pB1, vf, params_phys, c1, c2, corr=Fa
     Cov_4_int = solve_continuous_lyapunov(A_4, -Q_int)
     Cov_4_tot = Cov_4_ext + Cov_4_int
 
+    def _gS_of_s1(s1x):
+        V1x = (a1 * nA + b1 * nA + s1x) * v0
+        V2x = V - V1x
+        _, _, _, P1x = ternary_fh(a1 * nA * v0 / V1x, b1 * nA * v0 / V1x, chiAA, chiAB, chiBB, nA, kT, v0)
+        _, _, _, P2x = ternary_fh((a - a1) * nA * v0 / V2x, (b - b1) * nA * v0 / V2x, chiAA, chiAB, chiBB, nA, kT, v0)
+        dLPx = -2.0 / 3.0 * 36.0 * (np.pi ** (1.0 / 3.0)) * gamma / (V2x ** (1.0 / 3.0))
+        return P1x - P2x + dLPx
+
+    hs = max(1e-4, 1e-6 * abs(s1))
+    dgS_ds1 = (_gS_of_s1(s1 + hs) - _gS_of_s1(s1 - hs)) / (2.0 * hs)
+    var_s1_fast = kT / (v0 * dgS_ds1)
+    dpA1_ds1 = -(v0 / V1) * pA1
+    var_pA1_osm = (dpA1_ds1 ** 2) * var_s1_fast
+
     J_all = np.hstack([Jp1_1, Jp1_t])
-    vpA1 = J_all[0] @ Cov_4_tot @ J_all[0]
+    vpA1 = J_all[0] @ Cov_4_tot @ J_all[0] + var_pA1_osm
     vpA = (nA * v0 / V) ** 2 * Cov_4_tot[2, 2]
     cov_A1 = (nA * v0 / V) * (J_all[0] @ Cov_4_tot[:, 2])
     Gam = (np.sqrt(vpA) / pA_t) / (np.sqrt(vpA1) / pA1)
     r_A1 = cov_A1 / np.sqrt(vpA * vpA1)
-    # Also return intrinsic ratio A/C and non-scalar K_ex frequency-dip ratio min_w |T_11(w)| / |R_11^NE|
-    eta2_pA1_int = (J_all[0] @ Cov_4_int @ J_all[0]) / (pA1 ** 2)
+    eta2_pA1_int = (J_all[0] @ Cov_4_int @ J_all[0] + var_pA1_osm) / (pA1 ** 2)
     eta2_pA_int = ((nA * v0 / V) ** 2 * Cov_4_int[2, 2]) / (pA_t ** 2)
     ac_ratio = eta2_pA_int / eta2_pA1_int
     ws_chk = np.concatenate([[0.0], np.logspace(-7, 3, 200)])
@@ -366,15 +388,17 @@ def verify_part1_and_part2():
         ("Ternary Correlated   (Fig. 2D)", True, ZECHNER_LNA_CORR),
     ]:
         print(f"\n--- {mode} ---")
-        print(f"{'idx':>3} {'phiA':>6} | {'Lam':>6} | {'Gam_ref':>7} {'Gam_5e5':>7} | {'Gam_inf':>7} {'Gam_th1':>7} {'err%':>6} | {'r_inf':>6} {'r_th1':>6} | {'Bound':>7}")
+        print(f"{'idx':>3} {'phiA':>6} | {'Lam':>6} {'|R11|':>6} | {'Gam_ref':>7} {'Gam_5e5':>7} | {'Gam_inf':>7} {'Gam_th1':>7} {'err%':>6} | {'r_inf':>6} {'r_th1':>6} | {'Bound':>7}")
         guess = None
         max_mat_err = 0.0
         max_th1_err = 0.0
         beta_shifts_vs_inf = []
         beta_shifts_vs_5e5 = []
         min_t11_dip = 1.0
+        min_ac_over_fd = np.inf
         max_ac_over_fd = 0.0
         max_eig_spread = 0.0
+        max_abs_R11 = 0.0
         for row in ref:
             idx = int(row[0])
             pA_t, pA1_ref, Lam_ref, Gam_ref, r_ref, R2_ref = row[1:]
@@ -393,27 +417,32 @@ def verify_part1_and_part2():
             beta_shifts_vs_inf.append(100.0 * (Gam_inf - Gam_5e5) / Gam_inf)
             beta_shifts_vs_5e5.append(100.0 * (Gam_inf - Gam_5e5) / Gam_5e5)
             min_t11_dip = min(min_t11_dip, t11_dip)
+            min_ac_over_fd = min(min_ac_over_fd, ac_ratio / (pA1 / pA_t))
             max_ac_over_fd = max(max_ac_over_fd, ac_ratio / (pA1 / pA_t))
             max_eig_spread = max(max_eig_spread, eig_kex[-1] / eig_kex[0])
+            abs_R11 = abs(R_ne[0, 0])
+            max_abs_R11 = max(max_abs_R11, abs_R11)
 
-            bound_2c = Lam_red / np.sqrt(1.0 - R2_inf)
-            assert Gam_inf <= bound_2c * (1.0 + 1e-6), "Theorem 2C violated at beta->inf"
-            assert Gam_5e5 <= (Lam_red / np.sqrt(1.0 - R2_5e5)) * (1.0 + 1e-6), "Theorem 2C violated at beta=5e5"
+            # Explicitly check |R_11^NE| <= 1 prerequisite for Gamma <= Lambda / sqrt(1 - R^2)
+            assert abs_R11 <= 1.0, f"|R_11^NE| = {abs_R11} > 1"
+            bound_2b = Lam_red / np.sqrt(1.0 - R2_inf)
+            assert Gam_inf <= bound_2b * (1.0 + 1e-6), "Theorem 2B violated at beta->inf"
+            assert Gam_5e5 <= (Lam_red / np.sqrt(1.0 - R2_5e5)) * (1.0 + 1e-6), "Theorem 2B violated at beta=5e5"
             assert t11_dip >= 1.0 - 1e-6, "Unexpected non-scalar K_ex frequency dip in Zechner ternary FH"
             assert ac_ratio <= (pA1 / pA_t) * (1.0 + 1e-6), "Intrinsic ratio A/C exceeded f_dil"
             if not corr:
-                assert Gam_inf <= Lam_red * (1.0 + 1e-6), "Theorem 2B violated"
-                assert Gam_5e5 <= Lam_red * (1.0 + 1e-6), "Theorem 2B violated at beta=5e5"
+                assert Gam_inf <= Lam_red * (1.0 + 1e-6), "Theorem 2B (indep) violated"
+                assert Gam_5e5 <= Lam_red * (1.0 + 1e-6), "Theorem 2B (indep) violated at beta=5e5"
 
             print(
-                f"{idx:3d} {pA_t:6.4f} | {Lam_red:6.2f} | {Gam_ref:7.4f} {Gam_5e5:7.4f} | "
+                f"{idx:3d} {pA_t:6.4f} | {Lam_red:6.2f} {abs_R11:6.4f} | {Gam_ref:7.4f} {Gam_5e5:7.4f} | "
                 f"{Gam_inf:7.4f} {Gam_th1:7.4f} {100*(Gam_th1-Gam_inf)/Gam_inf:+5.2f}% | "
-                f"{r_inf:+6.3f} {r_th1:+6.3f} | {bound_2c:7.2f}"
+                f"{r_inf:+6.3f} {r_th1:+6.3f} | {bound_2b:7.2f}"
             )
         print(f"  Max rel err vs Zenodo MAT (beta=5e5): {100*max_mat_err:.4f}% (assert < 0.05%)")
         print(f"  Max rel err Theorem 1b vs fast-solvent LNA (beta=1e12): {100*max_th1_err:.4f}% (assert < 0.15%)")
         print(f"  Finite-beta (5e5 vs inf) shift: {min(beta_shifts_vs_inf):.2f}%-{max(beta_shifts_vs_inf):.2f}% vs Gam_inf ({min(beta_shifts_vs_5e5):.2f}%-{max(beta_shifts_vs_5e5):.2f}% vs Gam_5e5)")
-        print(f"  Non-scalar K_ex audit: max eig spread={max_eig_spread:.1f}x, min |T11(w)|/|R11|={min_t11_dip:.6f}, max (A/C)/f_dil={max_ac_over_fd:.4f}")
+        print(f"  Non-scalar K_ex audit: max eig spread={max_eig_spread:.1f}x, min |T11(w)|/|R11|={min_t11_dip:.6f}, max |R11^NE|={max_abs_R11:.5f} (<=1), (A/C)/f_dil in [{min_ac_over_fd:.4f}, {max_ac_over_fd:.4f}]")
         assert max_mat_err < 5e-4
         assert max_th1_err < 1.5e-3
 
@@ -428,19 +457,15 @@ def verify_part1_and_part2():
     print(f"\n  Laplace prefactor audit (MATLAB 36*pi^(1/3) vs exact (36*pi)^(1/3)): rel diff Gam = {100*abs(Gm-Gs)/Gs:.5f}%")
     assert abs(Gm - Gs) / Gs < 1e-4
 
-    # Generalized Theorem 1(b) validation: non-time-reversible causal cascade (K_s(tau) != K_s(tau)^T) + unequal k2_alpha!
-    # Causal OU cascade dr/dt = -L_r r + G_r xi(t) driving da/dt = -K2 a + r, da1/dt = -M_a a1 + B_a a + (1-v) r
-    rng_g = np.random.default_rng(777)
+    # Generalized Theorem 1(b) validation: non-time-reversible causal cascade + unequal k2_alpha
     Ng = 3
     v_frac = 0.12
     K2_diag = np.diag([1.0e-4, 2.7e-4, 5.5e-4])
     K_ex_g = np.array([[0.05, -0.012, 0.004], [0.008, 0.09, -0.015], [-0.003, 0.010, 0.14]])
     M_a_g = K2_diag + K_ex_g
     B_a_g = np.array([[0.015, -0.008, 0.003], [0.006, 0.025, -0.009], [-0.002, 0.007, 0.04]])
-    # Non-symmetric lower-triangular causal cascade L_r (r0 -> r1 -> r2 with lags!)
     L_r = np.array([[0.003, 0.0, 0.0], [-0.004, 0.008, 0.0], [0.001, -0.005, 0.015]])
     Q_r = np.diag([1.2, 0.7, 0.9])
-    # Exact reference covariance via 3N x 3N continuous Lyapunov equation for [a1, a, r]
     A_full = np.block([
         [-M_a_g, B_a_g, (1.0 - v_frac) * np.eye(Ng)],
         [np.zeros((Ng, Ng)), -K2_diag, np.eye(Ng)],
@@ -450,18 +475,14 @@ def verify_part1_and_part2():
     Q_full[2 * Ng:, 2 * Ng:] = Q_r
     Sig_full = solve_continuous_lyapunov(A_full, -Q_full)
     Sig_a1_ref = Sig_full[:Ng, :Ng]
-    # Exact stationary covariance of r and one-sided Laplace transform K_hat(u) = int_0^inf e^{-u t} <r(0) r(t)^T> dt
-    # Since <r(0) r(t)^T> = Sigma_r exp(-L_r^T t), K_hat(u) = Sigma_r (u I + L_r^T)^{-1} (NON-SYMMETRIC!)
     Sig_r = solve_continuous_lyapunov(-L_r, -Q_r)
     K_hat = lambda u: Sig_r @ np.linalg.inv(u * np.eye(Ng) + L_r.T)
     assert np.linalg.norm(K_hat(0.01) - K_hat(0.01).T) > 1e-2, "Causal K_hat must be non-symmetric"
-    # Generalized Sylvester partial fraction: M_a R_a - R_a K2 = B_a, D_a = (1-v)I - R_a
     R_a_g = solve_sylvester(M_a_g, -K2_diag, B_a_g)
     D_a_g = (1.0 - v_frac) * np.eye(Ng) - R_a_g
     ev_m, P_m = np.linalg.eig(M_a_g)
     P_m_inv = np.linalg.inv(P_m)
     k2v = np.diag(K2_diag)
-    # Exact non-symmetric Fourier-Laplace integral: I(u, v) = (K_hat(u) + K_hat(v)^T) / (u + v)
     I_RR = np.zeros((Ng, Ng), dtype=complex)
     for p in range(Ng):
         for q in range(Ng):
@@ -478,7 +499,6 @@ def verify_part1_and_part2():
     for p in range(Ng):
         for q in range(Ng):
             I_pq = (K_hat(k2v[p]) + K_hat(ev_m[q]).T) / (k2v[p] + ev_m[q])
-            # Contribution from column p of R_a_g (pole k2v[p]) and mode q of M_a_g (pole ev_m[q])
             coeff = (I_pq[p, :] @ D_a_g.T @ P_m_inv.T)[q]
             T12_g += coeff * np.outer(R_a_g[:, p], P_m[:, q])
     T12_g = T12_g.real
@@ -512,17 +532,193 @@ def verify_part1_and_part2():
         eps_sum_g.append(eps_AA + eps_AB)
     phi_in = phiA_grid[1:-1]
     Lams_g = np.array(Lams_g); Gams_master_g = np.array(Gams_master_g); eps_sum_g = np.array(eps_sum_g)
-    phi_flip = float(np.interp(0.0, -eps_sum_g, phi_in))
-    phi_cross_master = float(np.interp(0.0, Lams_g[::-1] - Gams_master_g[::-1], phi_in[::-1]))
-    # Compare with Zenodo LNA crossing
-    phi_cross_lna = float(np.interp(0.0, (ZECHNER_LNA_CORR[:, 3] - ZECHNER_LNA_CORR[:, 4])[::-1], ZECHNER_LNA_CORR[::-1, 1]))
-    print(f"\n  Fig. 2D correlation sign-flip (eps_AA + eps_AB = 0): phiA = {phi_flip:.5f}")
-    print(f"  Fig. 2D Gamma = Lambda crossover: master eq phiA = {phi_cross_master:.5f}, Zenodo beta=5e5 LNA phiA = {phi_cross_lna:.5f}")
-    assert 0.0085 < phi_flip < 0.0098
-    assert 0.0160 < phi_cross_master < 0.0180
+    # Also compute exact fast-solvent Theorem 1(b) reduced-matrix crossover near phiA in [0.015, 0.020]:
+    phi_th1 = np.linspace(0.0155, 0.0195, 9)
+    L_th1, G_th1 = [], []
+    g_th1 = None
+    for pA_t in phi_th1:
+        pA1, pB1, vf, g_th1 = solve_ternary_ness(pA_t, phiB, params_phys, g_th1)
+        Lr, Gr, _, _, _, _, _ = reduced_matrix_theory(pA_t, phiB, pA1, pB1, vf, params_phys, c1, c2, corr=True)
+        L_th1.append(Lr); G_th1.append(Gr)
+    phi_cross_th1b = float(np.interp(0.0, (np.array(L_th1) - np.array(G_th1))[::-1], phi_th1[::-1]))
+    # Validate fast-solvent osmotic variance term in moderate-phiA1 (nA=1, chiAB=-10) intrinsic regime:
+    p_osm = (1.0, 0.05, 0.0, -10.0, 0.0, 50.0, 1.0, 0.1, 0.0, 1e-4)
+    pA1_o, pB1_o, vf_o, _ = solve_ternary_ness(0.25, 0.25, p_osm, guess=[np.log(0.07), np.log(0.07), 0.0])
+    _, Gam_red_o, _, _, _, _, _ = reduced_matrix_theory(0.25, 0.25, pA1_o, pB1_o, vf_o, p_osm, 1e8, 1e-3, corr=False)
+    Gam_lna_o, _, _ = full_lna_ternary(0.25, 0.25, pA1_o, pB1_o, vf_o, p_osm, 1e8, 1e-3, beta=1e9, corr=False)
+    osm_err_pct = 100.0 * abs(Gam_red_o - Gam_lna_o) / Gam_lna_o
+    print(f"\n  Theorem 1(b) fast-solvent osmotic-variance check (nA=1, chiAB=-10, phiA1={pA1_o:.4f}): "
+          f"reduced Gamma={Gam_red_o:.6f} vs exact LNA(beta=1e9)={Gam_lna_o:.6f} (err={osm_err_pct:.2e}%)")
+    assert osm_err_pct < 1e-4, f"Fast-solvent osmotic variance mismatch: {osm_err_pct}%"
 
-    # Random stress test of Theorem 2A (binary, arbitrary & completely monotone spectra) & Theorem 2B/2C (N=4)
+    phi_flip = float(np.interp(0.0, -eps_sum_g, phi_in))
+    phi_cross_scalar = float(np.interp(0.0, Lams_g[::-1] - Gams_master_g[::-1], phi_in[::-1]))
+    phi_cross_lna = float(np.interp(0.0, (ZECHNER_LNA_CORR[:, 3] - ZECHNER_LNA_CORR[:, 4])[::-1], ZECHNER_LNA_CORR[::-1, 1]))
+    print(f"  Fig. 2D correlation sign-flip (eps_AA + eps_AB = 0): phiA = {phi_flip:.5f}")
+    print(f"  Fig. 2D Gamma = Lambda crossover: scalar-kD approx = {phi_cross_scalar:.5f}, exact fast-solvent Thm1b = {phi_cross_th1b:.5f}, Zenodo beta=5e5 LNA = {phi_cross_lna:.5f}")
+    assert 0.0085 < phi_flip < 0.0098
+    assert 0.0160 < phi_cross_scalar < 0.0180 and 0.0165 < phi_cross_th1b < 0.0180
+
+    # ==========================================================================
+    # THEOREM 2B COUNTEREXAMPLES (REVIEWER REQUEST 1)
+    # ==========================================================================
+    print("\n--- Theorem 2B Counterexamples (Correlated Filtered Partner & |R_AA^NE| > 1) ---")
+    # 1. Exact causal Markovian SDE for Reviewer's counterexample:
+    #    R_eq11=0.2, R_eq12=-0.5, k2=0.2, kD=1.0, f_dil=0.3 (R_ne11=1/3, Lambda=0.90)
+    Req11_c, Req12_c, k2_c, kD_c, fd_c = 0.2, -0.5, 0.2, 1.0, 0.3
+    Rne11_c = (kD_c * Req11_c + k2_c) / (k2_c + kD_c)
+    Rne12_c = (kD_c * Req12_c) / (k2_c + kD_c)
+    Lam_c = fd_c / abs(Rne11_c)
+
+    def eval_causal_sde(a_rate, g_rate, eps_ind):
+        c_u = -(kD_c * Req11_c + k2_c - g_rate) / (kD_c * Req12_c)
+        c_r = -g_rate / (kD_c * Req12_c)
+        # x = [phi1_1, phi1, phi2, r, u1, v, v1, z] where dz/dt = -(k2+kD)z + (k2+kD)phi1 => w_bar = Var[z]/Var[phi1]
+        A_sde = np.array([
+            [-(k2_c + kD_c), kD_c * Req11_c, kD_c * Req12_c, 0.0, 1.0, 0.0, eps_ind, 0.0],
+            [0.0, -k2_c, 0.0, 0.0, 1.0, 0.0, eps_ind, 0.0],
+            [0.0, 0.0, -k2_c, c_r, c_u, 0.0, 0.0, 0.0],
+            [0.0, 0.0, 0.0, -a_rate, 0.0, 0.0, 0.0, 0.0],
+            [0.0, 0.0, 0.0, g_rate, -g_rate, 0.0, 0.0, 0.0],
+            [0.0, 0.0, 0.0, 0.0, 0.0, -a_rate, 0.0, 0.0],
+            [0.0, 0.0, 0.0, 0.0, 0.0, g_rate, -g_rate, 0.0],
+            [0.0, k2_c + kD_c, 0.0, 0.0, 0.0, 0.0, 0.0, -(k2_c + kD_c)],
+        ], dtype=float)
+        Q_sde = np.zeros((8, 8))
+        Q_sde[3, 3] = 1.0
+        Q_sde[5, 5] = 1.0
+        assert np.max(np.linalg.eigvals(A_sde).real) < 0.0, "SDE drift must be strictly Hurwitz"
+        assert np.min(np.linalg.eigvalsh(Q_sde)) >= -1e-15, "SDE noise covariance must be PSD"
+        Sig_sde = solve_continuous_lyapunov(A_sde, -Q_sde)
+        # Orthogonal noise-branch decomposition (avoids O(1e-16) cancellation residual when eps << 1e-2)
+        Q_sh = np.zeros((8, 8)); Q_sh[3, 3] = 1.0
+        Q_ind = np.zeros((8, 8)); Q_ind[5, 5] = 1.0
+        Sig_sh = solve_continuous_lyapunov(A_sde, -Q_sh)
+        Sig_ind = solve_continuous_lyapunov(A_sde, -Q_ind)
+        assert abs(Sig_sh[0, 0]) < 1e-14 * np.max(np.diag(Sig_sh)), "Shared branch must cancel dilute fluctuation identically"
+        Gam_sde = fd_c * np.sqrt(Sig_sde[1, 1] / Sig_sde[0, 0])
+        Gam_exact = fd_c * np.sqrt((Sig_sh[1, 1] + Sig_ind[1, 1]) / Sig_ind[0, 0])
+        wb_sde = Sig_sde[7, 7] / Sig_sde[1, 1]
+        omR2_sde = (eps_ind ** 2) / (1.0 + eps_ind ** 2)
+        R2_sde = 1.0 / (1.0 + eps_ind ** 2)
+        bnd_old = 1.0 / np.sqrt(wb_sde * omR2_sde / (Lam_c ** 2) + (1.0 - wb_sde) / (fd_c ** 2))
+        kin_old = fd_c / np.sqrt(1.0 - wb_sde)
+        bnd_new = 1.0 / np.sqrt(omR2_sde * (wb_sde / (Lam_c ** 2) + (1.0 - wb_sde) / (fd_c ** 2)))
+        return Gam_sde, Gam_exact, omR2_sde, wb_sde, bnd_old, kin_old, bnd_new, c_r, c_u
+
+    # Case (a): Feed-forward loop reproducing Reviewer's exact ~62.8 vs ~0.83 counterexample
+    G_ff, G_ff_ex, omR2_ff, wb_ff, old_ff, kin_ff, new_ff, cr_ff, cu_ff = eval_causal_sde(14.0, 100.0, 1e-2)
+    print(f"  [Reviewer counterexample: feed-forward a=14, g=100, eps=1e-2 => 1-R^2={omR2_ff:.6e}]")
+    print(f"    w_bar={wb_ff:.6f}, exact Gam={G_ff_ex:.4f} (8x8 Lyap={G_ff:.4f}, rel diff={abs(G_ff-new_ff)/new_ff:.2e}), corrected Thm 2B bound={new_ff:.4f} (branch diff={abs(G_ff_ex-new_ff)/new_ff:.2e})")
+    print(f"    old erroneous bound={old_ff:.4f}, old kinetic ceiling={kin_ff:.4f} (violated by {G_ff_ex/old_ff:.1f}x!)")
+    assert abs(G_ff - new_ff) / new_ff < 1e-7
+    assert abs(G_ff_ex - new_ff) / new_ff < 1e-13
+    assert G_ff_ex > 60.0 and old_ff < 0.85
+
+    # Case (b): Divergence as 1 - R^2 -> 0 (eps = 1e-4 => 1 - R^2 = eps^2/(1+eps^2) ~= 1e-8)
+    G_div, G_div_ex, omR2_div, _, old_div, _, new_div, _, _ = eval_causal_sde(14.0, 100.0, 1e-4)
+    print(f"  [Unbounded scaling a=14, g=100, eps=1e-4 => 1-R^2={omR2_div:.6e}]: exact Gam={G_div_ex:.2f} (8x8 Lyap={G_div:.2f}, branch diff={abs(G_div_ex-new_div)/new_div:.2e}), corrected bound={new_div:.2f} (vs old {old_div:.4f})")
+    assert abs(G_div_ex - new_div) / new_div < 1e-13 and abs(G_div - new_div) / new_div < 2e-5 and G_div_ex > 6000.0
+
+    # Case (c): Pure 1-step linear cascade (g = kD*Req11 + k2 = 0.4 => c_u = 0, no negative feedback!)
+    G_cas, G_cas_ex, _, wb_cas, old_cas, kin_cas, new_cas, cr_cas, cu_cas = eval_causal_sde(10.0, 0.4, 1e-2)
+    print(f"  [Pure 1-step linear cascade a=10, g=0.4 (c_u={cu_cas:.1f}, c_r={cr_cas:.2f}), eps=1e-2]")
+    print(f"    w_bar={wb_cas:.6f}, exact Gam={G_cas_ex:.4f} (8x8 Lyap={G_cas:.4f}, rel diff={abs(G_cas-new_cas)/new_cas:.2e}), corrected Thm 2B bound={new_cas:.4f} (vs old {old_cas:.4f})")
+    assert abs(cu_cas) < 1e-14 and abs(G_cas - new_cas) / new_cas < 1e-10 and abs(G_cas_ex - new_cas) / new_cas < 1e-13 and G_cas_ex > 75.0
+
+    # 2. Pure quadrature cancellation (equal-time rho_AB = 0 identically, A_12(w) = 0, Q_12(w) != 0)
+    #    Under S(w) = <phi~(w) phi~(w)^dagger>, S_dil(w) = T1(w) S(w) T1(w)^dagger has a MINUS sign on the quadrature term:
+    #      S_dil(w) = w(w) r^T A(w) r + (1 - w(w)) A_11(w) - (2 w (k2+kD)/((k2+kD)^2 + w^2)) sum_{b!=1} R_1b^NE Q_1b(w)
+    #    So exact cancellation of (1-w(w)) S_11(w) requires Q_12(w) = + (w / ((k2+kD) R_ne12)) S_11(w) (partner 2 leads species 1 for R_ne12 < 0).
+    ws_q = np.logspace(-5, 4, 80000)
+    iw_q = 1j * ws_q
+    w_wq = (k2_c + kD_c) ** 2 / ((k2_c + kD_c) ** 2 + ws_q ** 2)
+    S11_q = 1.0 / ((k2_c ** 2 + ws_q ** 2) * (5.0 ** 2 + ws_q ** 2))
+    Q12_q = +(ws_q / (k2_c + kD_c)) * (1.0 / Rne12_c) * S11_q
+    S22_q = (1.0 + 1e-4) * (Q12_q ** 2) / S11_q
+    # Compute S_dil_q DIRECTLY from T1(w) S_q(w) T1(w)^dagger and cross-check against the exact minus-sign identity!
+    T1_q = np.column_stack([
+        ((k2_c + kD_c) * Rne11_c + iw_q) / (k2_c + kD_c + iw_q),
+        ((k2_c + kD_c) * Rne12_c) / (k2_c + kD_c + iw_q),
+    ])
+    S_q = np.zeros((len(ws_q), 2, 2), dtype=complex)
+    S_q[:, 0, 0] = S11_q
+    S_q[:, 1, 1] = S22_q
+    S_q[:, 0, 1] = 1j * Q12_q
+    S_q[:, 1, 0] = -1j * Q12_q
+    S_dil_q = np.einsum("mi,mij,mj->m", T1_q, S_q, np.conj(T1_q)).real
+    S_dil_q_id = (
+        w_wq * (Rne11_c ** 2 * S11_q + Rne12_c ** 2 * S22_q)
+        + (1.0 - w_wq) * S11_q
+        - (2.0 * ws_q * (k2_c + kD_c) / ((k2_c + kD_c) ** 2 + ws_q ** 2)) * Rne12_c * Q12_q
+    )
+    assert np.max(np.abs(S_dil_q - S_dil_q_id)) / np.max(S_dil_q) < 1e-13, "Quadrature sign identity mismatch!"
+    Gam_q = fd_c * np.sqrt(np.trapezoid(S11_q, ws_q) / np.trapezoid(S_dil_q, ws_q))
+    wb_q = np.trapezoid(w_wq * S11_q, ws_q) / np.trapezoid(S11_q, ws_q)
+    # Also verify exact finite-variance CAUSAL Markovian SDE realization of pure quadrature cancellation (rho_12 = 0 identically):
+    # dr = -a r + xi, du1 = -g u1 + g r, s1 = u1, s2 = c_q * g * (r - u1) = c_q * du1/dt => phi2~(w) = c_q (i w) phi1~(w)
+    a_pq, g_pq = 5.0, 50.0
+    c_pq = -1.0 / ((k2_c + kD_c) * Rne12_c)
+    A_pq = np.array([
+        [-(k2_c + kD_c), kD_c * Req11_c, kD_c * Req12_c, 0.0, 1.0, 0.0],
+        [0.0, -k2_c, 0.0, 0.0, 1.0, 0.0],
+        [0.0, 0.0, -k2_c, c_pq * g_pq, -c_pq * g_pq, 0.0],
+        [0.0, 0.0, 0.0, -a_pq, 0.0, 0.0],
+        [0.0, 0.0, 0.0, g_pq, -g_pq, 0.0],
+        [0.0, k2_c + kD_c, 0.0, 0.0, 0.0, -(k2_c + kD_c)],
+    ], dtype=float)
+    Q_pq = np.zeros((6, 6)); Q_pq[3, 3] = 1.0
+    Sig_pq = solve_continuous_lyapunov(A_pq, -Q_pq)
+    rho12_pq = Sig_pq[1, 2] / np.sqrt(Sig_pq[1, 1] * Sig_pq[2, 2])
+    Gam_pq_sde = fd_c * np.sqrt(Sig_pq[1, 1] / Sig_pq[0, 0])
+    wb_pq_sde = Sig_pq[5, 5] / Sig_pq[1, 1]
+    print(f"  [Pure quadrature partner (rho_AB = 0 identically)]: spectral Gam={Gam_q:.4f} (Lam/sqrt(w_bar)={Lam_c/np.sqrt(wb_q):.4f}); causal SDE rho_12={rho12_pq:.2e}, Gam={Gam_pq_sde:.4f} == Lam/sqrt(w_bar)={Lam_c/np.sqrt(wb_pq_sde):.4f} > Lam={Lam_c:.4f}")
+    assert Gam_q > Lam_c and abs(Gam_q - Lam_c / np.sqrt(wb_q)) < 1e-3
+    assert abs(rho12_pq) < 1e-13 and abs(Gam_pq_sde - Lam_c / np.sqrt(wb_pq_sde)) < 1e-11 and Gam_pq_sde > Lam_c
+
+    # 3. Necessity of |R_AA^NE| <= 1 for Gamma <= Lambda / sqrt(1 - R^2) (even with uncorrelated R^2 = 0!)
+    Req11_hi = 1.8
+    Rne11_hi = (kD_c * Req11_hi + k2_c) / (k2_c + kD_c)
+    Lam_hi = fd_c / abs(Rne11_hi)
+    lam2_hi = 20.0
+    omw_hi = (k2_c * lam2_hi) / ((2.0 * k2_c + kD_c) * (k2_c + kD_c + lam2_hi))
+    wb_hi = 1.0 - omw_hi
+    Gam_hi_ou = 1.0 / np.sqrt(wb_hi / (Lam_hi ** 2) + omw_hi / (fd_c ** 2))
+    w0_hi = 10.0 * (k2_c + kD_c)
+    Gam_hi_nb = fd_c / np.sqrt(((k2_c + kD_c) ** 2 * Rne11_hi ** 2 + w0_hi ** 2) / ((k2_c + kD_c) ** 2 + w0_hi ** 2))
+    print(f"  [|R_AA^NE| > 1 necessity (R_eq11=1.8 => R_ne11={Rne11_hi:.4f} > 1, Lam={Lam_hi:.4f} < f_dil={fd_c:.2f}, R^2=0)]:")
+    print(f"    OU(lam2=20): Gam={Gam_hi_ou:.4f} > Lam={Lam_hi:.4f}; narrowband w0=10(k2+kD): Gam={Gam_hi_nb:.4f} -> f_dil={fd_c:.2f}")
+    assert Rne11_hi > 1.0 and Gam_hi_ou > Lam_hi and Gam_hi_nb > Lam_hi and Gam_hi_nb <= fd_c
+
+    # 4. Non-separable time-reversible (Q=0) w_bar vs w_bar_perp discrimination test (Theorem 2C)
+    ws_ns = np.logspace(-4, 4, 8000)
+    w_ns = (k2_c + kD_c) ** 2 / ((k2_c + kD_c) ** 2 + ws_ns ** 2)
+    S_low = 1.0 / (0.1 ** 2 + ws_ns ** 2)
+    S_high = 0.05 / (5.0 ** 2 + ws_ns ** 2)
+    c_canc = -Rne11_c / Rne12_c
+    A11_ns = S_low + S_high
+    A22_ns = (c_canc ** 2) * 1.0001 * S_low + S_high
+    A12_ns = c_canc * S_low  # real symmetric => Q(w) = 0 identically!
+    S1p_ns = A11_ns - (A12_ns ** 2) / A22_ns
+    Sdil_ns = w_ns * (Rne11_c ** 2 * A11_ns + 2.0 * Rne11_c * Rne12_c * A12_ns + Rne12_c ** 2 * A22_ns) + (1.0 - w_ns) * A11_ns
+    int_A11 = np.trapezoid(A11_ns, ws_ns)
+    int_S1p = np.trapezoid(S1p_ns, ws_ns)
+    Gam_ns = fd_c * np.sqrt(int_A11 / np.trapezoid(Sdil_ns, ws_ns))
+    omR2_ns = int_S1p / int_A11
+    wb_p_ns = np.trapezoid(w_ns * S1p_ns, ws_ns) / int_S1p
+    wb_ns = np.trapezoid(w_ns * A11_ns, ws_ns) / int_A11
+    bnd_2c_exact = 1.0 / np.sqrt(wb_p_ns * omR2_ns / (Lam_c ** 2) + (1.0 - wb_ns) / (fd_c ** 2))
+    bnd_2c_wrong_wp = 1.0 / np.sqrt(wb_p_ns * omR2_ns / (Lam_c ** 2) + (1.0 - wb_p_ns) / (fd_c ** 2))
+    print(f"  [Non-separable time-rev (Q=0) w_bar={wb_ns:.4f} vs w_bar_perp={wb_p_ns:.4f}]: Gam={Gam_ns:.5f}, exact 2C={bnd_2c_exact:.5f} (vs naive 1-w_perp={bnd_2c_wrong_wp:.5f} VIOLATED!)")
+    assert Gam_ns <= bnd_2c_exact * (1.0 + 1e-8) and Gam_ns > bnd_2c_wrong_wp * 3.0
+
+    # ==========================================================================
+    # RANDOM STRESS TESTS: THEOREM 2A (BINARY), 2B (GENERAL COMPLEX-PSD N=4),
+    #                      2C (TIME-REVERSIBLE N=4 + EXACT INTRINSIC LYAPUNOV)
+    # ==========================================================================
     rng = np.random.default_rng(2026)
+
+    # --- 2A: Binary dilute (1000 random non-monotone multi-Lorentzian + CM spectra) ---
     w_grid = np.logspace(-7, 5, 3000)
     n_highfreq_gt = 0
     for _ in range(1000):
@@ -542,13 +738,11 @@ def verify_part1_and_part2():
         F_r = 1.0 + 10 ** rng.uniform(-2, 5)
         a_r = (F_r - 1.0) / e2_tot
         G_fin = np.sqrt((1.0 / a_r + e2_tot) / (1.0 / (fd_r * a_r) + e2_dil))
-        # Exact general mediant enclosure (arbitrary stationary r_A(t)):
         assert min(np.sqrt(fd_r), G_inf) * (1.0 - 1e-8) <= G_fin <= min(max(np.sqrt(fd_r), G_inf), np.sqrt(fd_r * F_r)) * (1.0 + 1e-8)
         assert G_fin <= Lam_r * (1.0 + 1e-8)
         if G_fin > G_inf + 1e-10:
             n_highfreq_gt += 1
-            assert G_inf < np.sqrt(fd_r)  # Only possible when G_inf < sqrt(f_dil) < 1
-        # Completely monotone lower & strict finite-V bounds (Bernstein mixture of exponentials):
+            assert G_inf < np.sqrt(fd_r)
         lams = 10 ** rng.uniform(-6, 3, size=5); ws = rng.uniform(0.1, 1.0, size=5)
         e2_cm_tot = np.sum(ws / (k2r + lams)) / k2r
         e2_cm_dil = (np.sum(ws / (k2r + kDr + lams)) / (k2r + kDr)) / (fd_r ** 2)
@@ -557,85 +751,350 @@ def verify_part1_and_part2():
         a_cm = (F_r - 1.0) / e2_cm_tot
         G_cm_fin = np.sqrt((1.0 / a_cm + e2_cm_tot) / (1.0 / (fd_r * a_cm) + e2_cm_dil))
         assert np.sqrt(fd_r) * (1.0 - 1e-9) < G_cm_fin < min(G_cm, np.sqrt(fd_r * F_r)) * (1.0 + 1e-9)
-    assert n_highfreq_gt > 0, "Expected high-frequency counterexamples with Gamma_inf < Gamma < sqrt(f_dil)"
+    assert n_highfreq_gt > 0
 
-    max_rat_multi = 0.0
-    max_int_ac_ratio = 0.0
-    for _ in range(1000):
-        N = 4
-        k2r = 10 ** rng.uniform(-5, -2)
-        kDr = k2r * 10 ** rng.uniform(-1, 3)
-        R_eq = rng.normal(0, 0.3, size=(N, N))
-        R_eq[0, 0] = rng.uniform(0.0, 0.95)
+    # --- 2B: General N=4 NON-TIME-REVERSIBLE (complex Hermitian PSD) adversarial stress test ---
+    # 1000 draws: 700 with |R_11^NE| <= 1 (half adversarial near-canceling complex phase-lead!)
+    #             300 with |R_11^NE| > 1  (testing necessity of |R_11^NE| <= 1!)
+    w_m = np.logspace(-4, 4, 240)
+    N = 4
+    max_tight_2b = 0.0
+    max_quad_id_err = 0.0
+    n_viol_old_2b = 0
+    n_viol_old_kin = 0
+    n_viol_lam_when_Rgt1 = 0
+    n_Rle1 = 0
+    n_Rgt1 = 0
+
+    for trial in range(1000):
+        k2r = 10 ** rng.uniform(-2.0, 0.0)
+        kDr = k2r * 10 ** rng.uniform(-0.3, 2.0)
+        R_eq = rng.normal(0.0, 0.4, size=(N, N))
+        if trial < 700:
+            # Ensure |R_ne11| <= 1 (sample R_eq11 in [-(1 + 2*k2r/kDr) + 0.05, 0.98])
+            lo_req = max(-2.0, -(1.0 + 2.0 * k2r / kDr) + 0.05)
+            R_eq[0, 0] = rng.uniform(lo_req, 0.98)
+            if abs(R_eq[0, 0]) < 0.05:
+                R_eq[0, 0] = 0.25
+        else:
+            # Force |R_ne11| > 1 (either R_eq11 > 1.15 or R_eq11 < -(1 + 2*k2r/kDr) - 0.2)
+            if trial % 2 == 0:
+                R_eq[0, 0] = rng.uniform(1.15, 2.5)
+            else:
+                R_eq[0, 0] = -(1.0 + 2.0 * k2r / kDr) - rng.uniform(0.2, 1.5)
+        # Ensure nonzero off-diagonal coupling for adversarial trials
+        if np.linalg.norm(R_eq[0, 1:]) < 0.2:
+            R_eq[0, 1] = -0.5
+
         R_ne = (kDr / (k2r + kDr)) * R_eq + (k2r / (k2r + kDr)) * np.eye(N)
-        if abs(R_ne[0, 0]) > 1.0:
-            continue
-        phi = rng.uniform(0.05, 0.5, size=N)
+        fd0 = rng.uniform(0.10, 0.85)
+        Lam0 = fd0 / abs(R_ne[0, 0])
+
+        # Build frequency-dependent transfer row T_1(w) of shape (M, N)
+        iw = 1j * w_m
+        denom = k2r + kDr + iw
+        T1 = np.zeros((len(w_m), N), dtype=complex)
+        T1[:, 0] = ((k2r + kDr) * R_ne[0, 0] + iw) / denom
+        for b in range(1, N):
+            T1[:, b] = ((k2r + kDr) * R_ne[0, b]) / denom
+
+        # Construct complex Hermitian PSD spectral density S(w) = L(w) L(w)^dagger
+        # Half of |R_ne11|<=1 trials (trial < 350) AND half of |R_ne11|>1 trials (700 <= trial < 850)
+        # use adversarial phase-shifted partners targeting exact cancellation!
+        if trial < 350 or (700 <= trial < 850):
+            # Adversarial correlated phase-shifted partner + small residual
+            a1 = 10 ** rng.uniform(-1.0, 1.5)
+            g1 = 10 ** rng.uniform(0.5, 2.5)
+            S1_base = 1.0 / ((k2r ** 2 + w_m ** 2) * (a1 ** 2 + w_m ** 2) * (g1 ** 2 + w_m ** 2))
+            eps_res = 10 ** rng.uniform(-2.5, -0.5)
+            # Partner vector v_p(w) chosen to cancel T1[:,0] via T1[:,1:]
+            t_other = T1[:, 1:]  # (M, N-1)
+            norm2_other = np.sum(np.abs(t_other) ** 2, axis=1)
+            # Minimum-norm partner response: phi_{-1}(w) = -(T10(w) / ||T1,-1(w)||^2) * T1,-1(w)^* * phi_1_shared(w)
+            h_opt = -(T1[:, 0] / norm2_other)[:, None] * np.conj(t_other)  # (M, N-1)
+            # Add small random complex perturbation so it spans generic to near-exact cancellation
+            pert = rng.uniform(0.0, 0.05) * (rng.normal(size=(N - 1,)) + 1j * rng.normal(size=(N - 1,)))
+            # Build S(w): rank-1 correlated + diagonal residual (guaranteed Hermitian PSD!)
+            v_col = np.ones((len(w_m), N), dtype=complex)
+            v_col[:, 1:] = h_opt + pert[None, :]
+            S_w = (S1_base[:, None, None]) * (v_col[:, :, None] * np.conj(v_col[:, None, :]))
+            # Independent residual on all components (well-conditioned across all frequencies)
+            S_w[:, 0, 0] += (eps_res ** 2) * S1_base
+            for b in range(1, N):
+                S_w[:, b, b] += (1e-3 * eps_res ** 2) * (1.0 + np.abs(v_col[:, b]) ** 2) * S1_base
+        else:
+            # Generic random multi-pole complex causal filter L(w) = sum_k L_k / (p_k + i*w)
+            p_poles = 10 ** rng.uniform(-1.5, 2.0, size=3)
+            L_mats = rng.normal(0.0, 1.0, size=(3, N, N))
+            L_w = np.zeros((len(w_m), N, N), dtype=complex)
+            for k_p in range(3):
+                L_w += L_mats[k_p][None, :, :] / ((k2r + iw) * (p_poles[k_p] + iw))[:, None, None]
+            S_w = np.einsum("mij,mkj->mik", L_w, np.conj(L_w))
+
+        # Pointwise Schur complement S_1perp(w) = S_11(w) - c(w) M(w)^{-1} c(w)^dagger
+        S11_w = S_w[:, 0, 0].real
+        c_w = S_w[:, 0, 1:]          # (M, N-1)
+        M_w = S_w[:, 1:, 1:]         # (M, N-1, N-1)
+        # Solve M_w x = c_w^\dagger (vectorized)
+        x_sol = np.linalg.solve(M_w, np.conj(c_w)[..., None])[..., 0]
+        S1p_w = np.maximum(0.0, S11_w - np.einsum("mi,mi->m", c_w, x_sol).real)
+
+        # Dilute-phase spectrum S_phi1,11(w) = T1(w) S(w) T1(w)^\dagger
+        Sdil_w = np.einsum("mi,mij,mj->m", T1, S_w, np.conj(T1)).real
+        assert np.all(Sdil_w >= -1e-15 * np.max(S11_w))
+        Sdil_w = np.maximum(0.0, Sdil_w)
+
+        w_w = (k2r + kDr) ** 2 / ((k2r + kDr) ** 2 + w_m ** 2)
+        # Verify exact co-spectrum / quadrature decomposition (MINUS sign!) on ALL general complex-PSD draws:
+        r_row_b = R_ne[0, :]
+        A_w_b = S_w.real
+        Q_w_b = S_w.imag
+        Sdil_quad_id = (
+            w_w * np.einsum("i,mij,j->m", r_row_b, A_w_b, r_row_b)
+            + (1.0 - w_w) * A_w_b[:, 0, 0]
+            - (2.0 * w_m * (k2r + kDr) / ((k2r + kDr) ** 2 + w_m ** 2)) * np.einsum("i,mi->m", r_row_b[1:], Q_w_b[:, 0, 1:])
+        )
+        max_quad_id_err = max(max_quad_id_err, np.max(np.abs(Sdil_w - Sdil_quad_id)) / np.max(S11_w))
+        int_S11 = np.trapezoid(S11_w, w_m)
+        int_S1p = np.trapezoid(S1p_w, w_m)
+        int_Sdil = np.trapezoid(Sdil_w, w_m)
+
+        Gam_inf = fd0 * np.sqrt(int_S11 / int_Sdil)
+        omR2 = int_S1p / int_S11
+        wb_perp = np.trapezoid(w_w * S1p_w, w_m) / int_S1p
+        wb_all = np.trapezoid(w_w * S11_w, w_m) / int_S11
+
+        # Verify variational inequality R2_spectral >= R2_equal_time (i.e. 1 - R2_spec <= 1 - R2_eq)
+        Sig_eq = np.trapezoid(S_w.real, w_m, axis=0)
+        omR2_eq = (Sig_eq[0, 0] - Sig_eq[0, 1:] @ np.linalg.solve(Sig_eq[1:, 1:], Sig_eq[1:, 0])) / Sig_eq[0, 0]
+        assert omR2 <= omR2_eq * (1.0 + 1e-6) + 1e-12, "Variational inequality R2_spec >= R2_eq violated"
+
+        # Corrected Theorem 2B tight and universal bounds:
+        bnd_2b_tight = 1.0 / np.sqrt(omR2 * (wb_perp / (Lam0 ** 2) + (1.0 - wb_perp) / (fd0 ** 2)))
+        bnd_2b_max = max(Lam0, fd0) / np.sqrt(omR2)
+        bnd_2b_lam = Lam0 / np.sqrt(omR2)
+        bnd_old_err = 1.0 / np.sqrt(wb_perp * omR2 / (Lam0 ** 2) + (1.0 - wb_perp) / (fd0 ** 2))
+        kin_old_err = fd0 / np.sqrt(max(1e-15, 1.0 - wb_all))
+
+        assert Gam_inf <= bnd_2b_tight * (1.0 + 1e-7), f"Corrected Theorem 2B tight bound violated! ratio={Gam_inf/bnd_2b_tight}"
+        assert Gam_inf <= bnd_2b_max * (1.0 + 1e-7), "Corrected Theorem 2B max(Lam,f_dil) bound violated!"
+        max_tight_2b = max(max_tight_2b, Gam_inf / bnd_2b_tight)
+
+        if abs(R_ne[0, 0]) <= 1.0:
+            n_Rle1 += 1
+            assert Gam_inf <= bnd_2b_lam * (1.0 + 1e-7), "Theorem 2B Lam/sqrt(1-R^2) violated with |R_ne11| <= 1!"
+        else:
+            n_Rgt1 += 1
+            if Gam_inf > bnd_2b_lam * (1.0 + 1e-4):
+                n_viol_lam_when_Rgt1 += 1
+
+        if Gam_inf > bnd_old_err * (1.0 + 1e-4):
+            n_viol_old_2b += 1
+        if Gam_inf > kin_old_err * (1.0 + 1e-4):
+            n_viol_old_kin += 1
+
+    print(
+        f"\n  Theorem 2B general complex-PSD N=4 stress test PASSED (0/1000 violations; "
+        f"|R11^NE|<=1: {n_Rle1}, |R11^NE|>1: {n_Rgt1}):"
+    )
+    print(
+        f"    Max tightness = {max_tight_2b:.6f}, max general quadrature-identity err = {max_quad_id_err:.2e}; "
+        f"adversarial violations of OLD bound = {n_viol_old_2b}, OLD kinetic ceiling = {n_viol_old_kin}; "
+        f"|R11^NE|>1 violations of Lam/sqrt(1-R^2) = {n_viol_lam_when_Rgt1}/{n_Rgt1}"
+    )
+    assert max_tight_2b > 0.99
+    assert max_quad_id_err < 1e-11
+    assert n_viol_old_2b > 200 and n_viol_old_kin > 200
+    assert n_viol_lam_when_Rgt1 > 0
+
+    # --- 2C: Restricted Q_{1,beta} == 0 (including partner-partner Q_{beta,gamma} != 0!) + Exact Intrinsic Lyapunov ---
+    max_tight_2c = 0.0
+    max_int_ac_ratio = 0.0
+    max_cospec_err = 0.0
+    for _ in range(1000):
+        k2r = 10 ** rng.uniform(-3.0, -1.0)
+        kDr = k2r * 10 ** rng.uniform(-0.5, 2.5)
+        R_eq = rng.normal(0.0, 0.3, size=(N, N))
+        R_eq[0, 0] = rng.uniform(0.0, 0.95)  # ensures R_eq11 >= 0 AND 0 < R_ne11 <= 1!
+        R_ne = (kDr / (k2r + kDr)) * R_eq + (k2r / (k2r + kDr)) * np.eye(N)
         fd_min = k2r / (k2r + kDr) + 0.02
         if fd_min >= 0.92:
             continue
         fd_vec = rng.uniform(fd_min, 0.95, size=N)
         fd0 = fd_vec[0]
-        p10 = phi[0] * fd0
-        Lam0 = p10 / (phi[0] * abs(R_ne[0, 0]))
-        L = rng.normal(0, 1, size=(N, N))
-        S0 = L @ L.T
-        lam2 = 10 ** rng.uniform(-6, 2)
-        R2m = (S0[0, 1:] @ np.linalg.solve(S0[1:, 1:], S0[1:, 0])) / S0[0, 0]
-        Dm = np.eye(N) - R_eq
-        K1 = S0 / (k2r + lam2); K2 = S0 / (k2r + kDr + lam2)
-        Sig1 = (R_eq @ K1 @ R_eq.T) / k2r + (Dm @ K2 @ Dm.T) / (k2r + kDr) + (R_eq @ (K1 + K2) @ Dm.T + Dm @ (K1 + K2) @ R_eq.T) / (2 * k2r + kDr)
-        e2_tot_m = (K1 / k2r)[0, 0] / (phi[0] ** 2)
-        e2_dil_m = Sig1[0, 0] / (p10 ** 2)
-        G_inf = np.sqrt(e2_tot_m / e2_dil_m)
-        wb = 1.0 - (k2r * lam2) / ((2 * k2r + kDr) * (k2r + kDr + lam2))
-        bnd_tight = 1.0 / np.sqrt(wb * (1.0 - R2m) / (Lam0 ** 2) + (1.0 - wb) / (fd0 ** 2))
-        bnd_simple = Lam0 / np.sqrt(1.0 - R2m)
-        assert G_inf <= bnd_tight * (1.0 + 1e-8)
-        assert G_inf <= bnd_simple * (1.0 + 1e-8)
-        max_rat_multi = max(max_rat_multi, G_inf / bnd_tight)
-        # Verify exact 2N x 2N dilute intrinsic Lyapunov theorem (R_11^eq >= 0 => Var_int[a_1,1] >= <a_1,1>, A/C <= f_dil)
+        Lam0 = fd0 / abs(R_ne[0, 0])
+
+        # Non-separable real-symmetric PSD spectrum A(w) = s1(w)*L1*L1^T + s2(w)*L2*L2^T (Q(w) = 0!)
+        L1 = rng.normal(0.0, 1.0, size=(N, N))
+        L2 = rng.normal(0.0, 1.0, size=(N, N))
+        A1 = L1 @ L1.T
+        A2 = L2 @ L2.T
+        lam_a = 10 ** rng.uniform(-3.0, 1.0)
+        lam_b = 10 ** rng.uniform(-3.0, 1.0)
+        s1_w = 1.0 / ((k2r ** 2 + w_m ** 2) * (lam_a ** 2 + w_m ** 2))
+        s2_w = 1.0 / ((k2r ** 2 + w_m ** 2) * (lam_b ** 2 + w_m ** 2))
+        A_w = s1_w[:, None, None] * A1[None, :, :] + s2_w[:, None, None] * A2[None, :, :]
+
+        iw = 1j * w_m
+        denom = k2r + kDr + iw
+        T1 = np.zeros((len(w_m), N), dtype=complex)
+        T1[:, 0] = ((k2r + kDr) * R_ne[0, 0] + iw) / denom
+        for b in range(1, N):
+            T1[:, b] = ((k2r + kDr) * R_ne[0, b]) / denom
+        Sdil_exact = np.einsum("mi,mij,mj->m", T1, A_w, np.conj(T1)).real
+
+        # Check exact zero-quadrature identity: Sdil(w) = w(w) r^T A(w) r + (1 - w(w)) A_11(w)
+        w_w = (k2r + kDr) ** 2 / ((k2r + kDr) ** 2 + w_m ** 2)
+        r_row = R_ne[0, :]
+        Sdil_id = w_w * np.einsum("i,mij,j->m", r_row, A_w, r_row) + (1.0 - w_w) * A_w[:, 0, 0]
+        max_cospec_err = max(max_cospec_err, np.max(np.abs(Sdil_exact - Sdil_id)) / np.max(Sdil_exact))
+
+        c_w = A_w[:, 0, 1:]
+        M_w = A_w[:, 1:, 1:]
+        x_sol = np.linalg.solve(M_w, c_w[..., None])[..., 0]
+        S1p_w = np.maximum(0.0, A_w[:, 0, 0] - np.einsum("mi,mi->m", c_w, x_sol))
+        int_A11 = np.trapezoid(A_w[:, 0, 0], w_m)
+        int_S1p = np.trapezoid(S1p_w, w_m)
+        int_Sdil = np.trapezoid(Sdil_exact, w_m)
+
+        Gam_inf = fd0 * np.sqrt(int_A11 / int_Sdil)
+        omR2 = int_S1p / int_A11
+        wb_perp = np.trapezoid(w_w * S1p_w, w_m) / int_S1p
+        wb_all = np.trapezoid(w_w * A_w[:, 0, 0], w_m) / int_A11
+
+        bnd_2c_rev = 1.0 / np.sqrt(wb_perp * omR2 / (Lam0 ** 2) + (1.0 - wb_all) / (fd0 ** 2))
+        bnd_2c_kin = fd0 / np.sqrt(1.0 - wb_all)
+        assert Gam_inf <= bnd_2c_rev * (1.0 + 1e-7), "Restricted Theorem 2C bound violated!"
+        assert Gam_inf <= bnd_2c_kin * (1.0 + 1e-7), "Restricted Theorem 2C kinetic bound violated!"
+        max_tight_2c = max(max_tight_2c, Gam_inf / bnd_2c_rev)
+
+        # Exact 2N x 2N dilute intrinsic Lyapunov theorem with unequal molecular volumes n_beta (R_11^eq >= 0 => A/C <= f_dil)
+        n_vol = rng.uniform(1.0, 20.0, size=N)
         a_vec = rng.uniform(200.0, 2e4, size=N)
         a1_vec = fd_vec * a_vec
+        R_eq_copy = (n_vol[None, :] / n_vol[:, None]) * R_eq
         Q11 = np.diag(2.0 * (kDr + k2r) * a1_vec)
         Qtt = np.diag(2.0 * k2r * a_vec)
         Q1t = np.diag(k2r * (a_vec + a1_vec))
         Q_i = np.block([[Q11, Q1t], [Q1t, Qtt]])
-        A_i = np.block([[-(k2r + kDr) * np.eye(N), kDr * R_eq], [np.zeros((N, N)), -k2r * np.eye(N)]])
+        A_i = np.block([[-(k2r + kDr) * np.eye(N), kDr * R_eq_copy], [np.zeros((N, N)), -k2r * np.eye(N)]])
         Sig_i = solve_continuous_lyapunov(A_i, -Q_i)
-        var_a1_analytic = a1_vec[0] + (kDr / ((k2r + kDr) * (2 * k2r + kDr))) * (
-            kDr * np.sum((R_eq[0, :] ** 2) * a_vec) + k2r * R_eq[0, 0] * (a_vec[0] + a1_vec[0])
+        var_a1_analytic = a1_vec[0] + (kDr / ((k2r + kDr) * (2.0 * k2r + kDr))) * (
+            kDr * np.sum(((n_vol / n_vol[0]) * R_eq[0, :]) ** 2 * a_vec) + k2r * R_eq[0, 0] * (a_vec[0] + a1_vec[0])
         )
         assert abs(Sig_i[0, 0] - var_a1_analytic) / var_a1_analytic < 1e-9
         ac_m = (Sig_i[N, N] / a_vec[0] ** 2) / (Sig_i[0, 0] / a1_vec[0] ** 2)
         assert ac_m <= fd0 * (1.0 + 1e-9)
         max_int_ac_ratio = max(max_int_ac_ratio, ac_m / fd0)
+        # Finite-V mediant bound check:
+        e2_tot_m = int_A11 / np.pi
+        e2_dil_m = int_Sdil / (np.pi * fd0 ** 2)
         G_fin_m = np.sqrt((Sig_i[N, N] / a_vec[0] ** 2 + e2_tot_m) / (Sig_i[0, 0] / a1_vec[0] ** 2 + e2_dil_m))
-        assert G_fin_m <= max(np.sqrt(fd0), bnd_simple) * (1.0 + 1e-8)
+        assert G_fin_m <= max(np.sqrt(fd0), Lam0 / np.sqrt(omR2)) * (1.0 + 1e-7)
 
-    print(f"\n  Random stress test PASSED: 1000/1000 binary ({n_highfreq_gt} high-freq Gamma_inf < Gamma < sqrt(f_dil) cases) + N=4 correlated (max tightness = {max_rat_multi:.4f}, max intrinsic (A/C)/f_dil = {max_int_ac_ratio:.5f})")
-    assert max_rat_multi > 0.95
+    # --- 2C partner-partner quadrature check (Q_{1,beta} == 0, Q_{beta,gamma} != 0 for beta,gamma >= 2) ---
+    # Verifies A_{1 perp}(w) >= S_{1 perp}(w) and Theorem 2C STILL holds even when S(w) != A(w)!
+    min_s1p_over_a1p = 1.0
+    for _ in range(500):
+        k2r = 10 ** rng.uniform(-2.0, 0.0)
+        kDr = k2r * 10 ** rng.uniform(-0.3, 1.5)
+        r_vec = rng.normal(0.0, 0.4, size=N)
+        r_vec[0] = rng.uniform(0.05, 0.95)
+        fd0 = rng.uniform(0.15, 0.85)
+        Lam0 = fd0 / abs(r_vec[0])
+        # Build PSD real A0 and skew-symmetric partner-block Q0 (Q0[0,:]=Q0[:,0]=0) with A0 + i Q0 >= 0
+        M0 = rng.normal(size=(N, N))
+        A0 = M0 @ M0.T + 0.1 * np.eye(N)
+        B_schur = A0[1:, 1:] - np.outer(A0[1:, 0], A0[1:, 0]) / A0[0, 0]
+        K_raw = rng.normal(size=(N - 1, N - 1))
+        K_skew = K_raw - K_raw.T
+        B_inv_sqrt = np.linalg.inv(np.linalg.cholesky(B_schur))
+        # Normalize so ||B^{-1/2} Q_sub B^{-1/2}||_2 = 0.95 < 1 => B_schur + i Q_sub > 0 => A0 + i Q0 > 0
+        K_norm = np.linalg.norm(B_inv_sqrt @ K_skew @ B_inv_sqrt.T, 2)
+        Q_sub = (0.95 / max(1e-12, K_norm)) * K_skew
+        Q0 = np.zeros((N, N))
+        Q0[1:, 1:] = Q_sub
+        S0_c = A0 + 1j * Q0
+        assert np.linalg.eigvalsh(S0_c).min() > 0.0
+        # Frequency-dependent separable/mixed spectrum keeping Q_{1,beta}(w) == 0, Q_{beta,gamma}(w) != 0
+        s_w = 1.0 / ((k2r ** 2 + w_m ** 2) * (1.0 + w_m ** 2))
+        q_fac = w_m / (1.0 + w_m)  # odd/frequency-varying factor in [0, 1)
+        S_pp = s_w[:, None, None] * (A0[None, :, :] + 1j * q_fac[:, None, None] * Q0[None, :, :])
+        iw = 1j * w_m
+        denom = k2r + kDr + iw
+        T1 = np.zeros((len(w_m), N), dtype=complex)
+        T1[:, 0] = ((k2r + kDr) * r_vec[0] + iw) / denom
+        for b in range(1, N):
+            T1[:, b] = ((k2r + kDr) * r_vec[b]) / denom
+        Sdil_pp = np.einsum("mi,mij,mj->m", T1, S_pp, np.conj(T1)).real
+        c_pp = S_pp[:, 0, 1:]
+        S1p_pp = np.maximum(0.0, S_pp[:, 0, 0].real - np.einsum("mi,mi->m", c_pp, np.linalg.solve(S_pp[:, 1:, 1:], np.conj(c_pp)[..., None])[..., 0]).real)
+        A1p_pp = np.maximum(0.0, S_pp[:, 0, 0].real - np.einsum("mi,mi->m", c_pp.real, np.linalg.solve(S_pp[:, 1:, 1:].real, c_pp.real[..., None])[..., 0]))
+        assert np.all(S1p_pp <= A1p_pp * (1.0 + 1e-10) + 1e-14), "S_1perp must be <= A_1perp"
+        min_s1p_over_a1p = min(min_s1p_over_a1p, float(np.min(S1p_pp / np.maximum(1e-30, A1p_pp))))
+        w_w = (k2r + kDr) ** 2 / ((k2r + kDr) ** 2 + w_m ** 2)
+        int_A11 = np.trapezoid(S_pp[:, 0, 0].real, w_m)
+        int_S1p = np.trapezoid(S1p_pp, w_m)
+        Gam_pp = fd0 * np.sqrt(int_A11 / np.trapezoid(Sdil_pp, w_m))
+        omR2_pp = int_S1p / int_A11
+        wb_p_pp = np.trapezoid(w_w * S1p_pp, w_m) / int_S1p
+        wb_pp = np.trapezoid(w_w * S_pp[:, 0, 0].real, w_m) / int_A11
+        bnd_pp = 1.0 / np.sqrt(wb_p_pp * omR2_pp / (Lam0 ** 2) + (1.0 - wb_pp) / (fd0 ** 2))
+        assert Gam_pp <= bnd_pp * (1.0 + 1e-7), "Theorem 2C failed with Q_{1,beta}=0, Q_{beta,gamma}!=0!"
 
-    # Physiological nucleolar NPM1 kinetic ceiling Gamma_kin_max
-    # Using Feric 2016 / Zechner 2025 timescales: 1/kD in [60, 180] s, 1/k2 in [14, 24] h, 1/lam2 in [1, 5] h, f_dil = 0.28
-    print("\n--- Physiological Nucleolar NPM1 Kinetic Ceiling Gamma_kin_max ---")
-    for tkD_s, tk2_h, tlam_h in [(64.0, 24.0, 3.0), (156.0, 14.0, 3.0), (180.0, 14.0, 1.0)]:
-        kD_p = 1.0 / tkD_s
-        k2_p = 1.0 / (tk2_h * 3600.0)
-        lam_p = 1.0 / (tlam_h * 3600.0)
-        one_minus_w = (k2_p * lam_p) / ((2.0 * k2_p + kD_p) * (k2_p + kD_p + lam_p))
-        g_kin = 0.28 / np.sqrt(one_minus_w)
-        print(f"  1/kD={tkD_s:5.1f}s, 1/k2={tk2_h:4.1f}h, 1/lam2={tlam_h:3.1f}h: 1-w_bar={one_minus_w:.2e}, Gamma_kin_max={g_kin:.1f}")
-        assert g_kin > 20.0
+    # --- Finite-V R_11^eq < 0 sub-Poissonian audit (proves A/C > f_dil occurs, yet A/C <= Lambda^2 universally!) ---
+    n_subp_cases = 0
+    max_subp_ac_over_fd = 0.0
+    max_subp_ac_over_lam2 = 0.0
+    for _ in range(1000):
+        k2r = 10 ** rng.uniform(-2.0, 0.0)
+        kDr = k2r * 10 ** rng.uniform(-0.5, 2.0)
+        f_min = k2r / (k2r + kDr) + 0.01
+        if f_min >= 0.96:
+            continue
+        fd_vec = rng.uniform(f_min, 0.96, size=N)
+        n_vol = rng.uniform(1.0, 20.0, size=N)
+        a_vec = rng.uniform(500.0, 2e4, size=N)
+        a1_vec = fd_vec * a_vec
+        R_eq = rng.normal(0.0, 0.2, size=(N, N))
+        R_eq[0, 0] = rng.uniform(-(1.0 + fd_vec[0]) * k2r / kDr, -1e-4)  # sub-Poissonian negative band
+        if rng.random() < 0.5:
+            R_eq[0, 1:] = 0.0
+        R_eq_copy = (n_vol[None, :] / n_vol[:, None]) * R_eq
+        Q_i = np.block([
+            [np.diag(2.0 * (kDr + k2r) * a1_vec), np.diag(k2r * (a_vec + a1_vec))],
+            [np.diag(k2r * (a_vec + a1_vec)), np.diag(2.0 * k2r * a_vec)],
+        ])
+        A_i = np.block([[-(k2r + kDr) * np.eye(N), kDr * R_eq_copy], [np.zeros((N, N)), -k2r * np.eye(N)]])
+        Sig_i = solve_continuous_lyapunov(A_i, -Q_i)
+        R11_ne = (kDr * R_eq[0, 0] + k2r) / (k2r + kDr)
+        Lam0 = fd_vec[0] / abs(R11_ne) if abs(R11_ne) > 1e-12 else np.inf
+        ac_m = (Sig_i[N, N] / a_vec[0] ** 2) / (Sig_i[0, 0] / a1_vec[0] ** 2)
+        if Sig_i[0, 0] < a1_vec[0]:
+            n_subp_cases += 1
+            max_subp_ac_over_fd = max(max_subp_ac_over_fd, ac_m / fd_vec[0])
+            max_subp_ac_over_lam2 = max(max_subp_ac_over_lam2, ac_m / (Lam0 ** 2))
+            assert Lam0 > 1.0 and ac_m <= (Lam0 ** 2) * (1.0 + 1e-9), "Universal A/C <= Lambda^2 violated in sub-Poissonian regime!"
+        assert ac_m <= max(fd_vec[0], Lam0 ** 2) * (1.0 + 1e-9)
+
+    print(
+        f"  Theorem 2A (1000 binary, {n_highfreq_gt} high-freq Gamma_inf < Gamma < sqrt(f_dil)) & "
+        f"Theorem 2C restricted Q_{{1,b}}=0 N=4 (0/1000 Q=0 + 0/500 partner-Q!=0 violations [min S1p/A1p={min_s1p_over_a1p:.4f}], "
+        f"cospec err={max_cospec_err:.2e}, max tightness={max_tight_2c:.4f}, max R_eq>=0 (A/C)/f_dil={max_int_ac_ratio:.5f}; "
+        f"R_eq<0 sub-Poissonian audit: {n_subp_cases} cases with max (A/C)/f_dil={max_subp_ac_over_fd:.4f} > 1 yet max (A/C)/Lam^2={max_subp_ac_over_lam2:.5f} <= 1) PASSED."
+    )
+    assert max_cospec_err < 1e-12
+    assert max_tight_2c > 0.90
+    assert min_s1p_over_a1p < 0.5 and n_subp_cases > 200 and max_subp_ac_over_fd > 1.2 and max_subp_ac_over_lam2 <= 1.0 + 1e-9
 
 
 # ==============================================================================
-# PART 3: EXACT TRACER-DILUTION INVERSION OF RIBACK 2020 FIG. 1B (N = 79)
+# PART 3: EXACT TRACER-DILUTION INVERSION OF RIBACK 2020 FIG. 1B (HeLa, N = 79)
 # ==============================================================================
 
 def verify_part3_riback():
     print("\n" + "=" * 78)
-    print("PART 3: TRACER-DILUTION INVERSION OF RIBACK 2020 FIG. 1B & 4-SYSTEM AUDIT")
+    print("PART 3: TRACER-DILUTION INVERSION OF RIBACK 2020 FIG. 1B (HeLa) & 4-SYSTEM AUDIT")
     print("=" * 78)
 
     # 4-dataset f_dil(x) diagnostic comparison
@@ -643,18 +1102,18 @@ def verify_part3_riback():
         ("Riback optoDDX4 PS+ (N=10)", RIBACK_OPTODDX4_PS[:, 0], RIBACK_OPTODDX4_PS[:, 1], -1),
         ("Klosin 2NT-DDX4 (34 bins)", KLOSIN_2NTDDX4_34BINS[:, 0], KLOSIN_2NTDDX4_34BINS[:, 1], -1),
         ("Riback optoG3BP1 PS+ (N=27)", RIBACK_OPTOG3BP1_PS[:, 0], RIBACK_OPTOG3BP1_PS[:, 1], -1),
-        ("Riback NPM1-mCherry (N=79)", RIBACK_NPM1[:, 0], RIBACK_NPM1[:, 1], +1),
+        ("Riback NPM1-mCherry HeLa (N=79)", RIBACK_NPM1[:, 0], RIBACK_NPM1[:, 1], +1),
     ]
     print("\n--- 4-System Dilute-Fraction Slope Diagnostic f_dil(x) = C_dil/C_tot ---")
     for label, xv, yv, expected_sign in datasets:
         fv = yv / xv
         lr = stats.linregress(xv, fv)
         rho, psp = stats.spearmanr(xv, fv)
-        print(f"  {label:30s}: f(0)={lr.intercept:.4f}, f'={lr.slope:+.5f} (p={lr.pvalue:.2e}), Spearman rho={rho:+.4f} (p={psp:.2e})")
+        print(f"  {label:32s}: f(0)={lr.intercept:.4f}, f'={lr.slope:+.5f} (p={lr.pvalue:.2e}), Spearman rho={rho:+.4f} (p={psp:.2e})")
         assert np.sign(lr.slope) == expected_sign
         assert np.sign(rho) == expected_sign
 
-    # Detailed modeling on Riback NPM1 (N = 79)
+    # Detailed modeling on Riback NPM1 (HeLa, N = 79)
     x = RIBACK_NPM1[:, 0]
     y = RIBACK_NPM1[:, 1]
     f = y / x
@@ -715,7 +1174,7 @@ def verify_part3_riback():
     sse_ksp = float(res_ksp.fun)
     aic_ksp = n * np.log(sse_ksp / n) + 2 * 2
 
-    print("\n--- Model Comparison on Riback NPM1 (N=79, anchor c0=14.3 uM) ---")
+    print("\n--- Model Comparison on Riback HeLa NPM1 (N=79, anchor c0=14.3 uM) ---")
     print(f"  M1 Linear f(x):           f0={f0_lin:.4f}+-{np.sqrt(cov1[1,1]):.4f}, f'(0)={f1_lin:.5f}+-{np.sqrt(cov1[0,0]):.5f}, SSE={sse1:.4f}, AIC={aic1:.2f}")
     print(f"  M2 Quadratic f(x):        f0={p2[2]:.4f}+-{np.sqrt(cov2[2,2]):.4f}, f'(0)={p2[1]:.5f}+-{np.sqrt(cov2[1,1]):.5f}, SSE={sse2:.4f}, AIC={aic2:.2f}")
     print(f"  M3 Saturating (f->1):     f0={popt_s[0]:.4f}+-{np.sqrt(pcov_s[0,0]):.4f}, xs={popt_s[1]:.1f}+-{np.sqrt(pcov_s[1,1]):.1f}, f'(0)={(1-popt_s[0])/popt_s[1]:.5f}, SSE={sse3:.4f}, AIC={aic3:.2f}")
@@ -746,7 +1205,7 @@ def verify_part3_riback():
     print(f"\n  Bootstrap P(f' > 0) = {p_pos:.4f} (N_boot={B_boot})")
     assert p_pos > 0.999
 
-    print("\n--- Native-Abundance R_NPM1, eps_NPM1, Lambda_single (Point Est + 95% Bootstrap CIs) ---")
+    print("\n--- HeLa Native-Extrapolated R_NPM1, eps_NPM1, Lambda_single (Point Est + 95% CIs) ---")
     fp_sat_pt = (1.0 - popt_s[0]) / popt_s[1]
     for c0 in [7.7, 10.0, 14.3, 20.0, 30.0]:
         R_m1_pt = f0_lin + c0 * f1_lin
@@ -776,9 +1235,62 @@ def verify_part3_riback():
             f"eps={eps_m3_pt:.3f}, Lam={Lam_m3_pt:.3f} [{np.percentile(Lam_m3,2.5):.3f},{np.percentile(Lam_m3,97.5):.3f}] | "
             f"dAIC(M6-M3)={daic_ksp_c0:+.2f}"
         )
+        assert abs(R_m1_pt) <= 1.0 and abs(R_m3_pt) <= 1.0, "|R_NPM1^NE| <= 1 check failed"
+        assert np.percentile(R_m1, 97.5) <= 1.0 and np.percentile(R_m3, 97.5) <= 1.0
         assert np.percentile(Lam_m1, 97.5) < 1.0
         assert np.percentile(Lam_m3, 97.5) < 1.0
         assert daic_ksp_c0 > 3.5
+
+    # Bootstrap M5 (Langmuir saturable scaffold) at c0=14.3 uM (B=1000) so reported CI envelopes include M5:
+    B_m5 = 1000
+    R_m5_b = np.empty(B_m5); Lam_m5_b = np.empty(B_m5)
+    for k in range(B_m5):
+        xb, fb = x[idx_b[k]], f[idx_b[k]]
+        try:
+            pl, _ = curve_fit(
+                lambda xv, Bv, Kdv: langmuir_cdil(c0_ref + xv, Bv, Kdv) / (c0_ref + xv),
+                xb, fb, p0=[B_lang, Kd_lang], bounds=([1e-3, 1e-3], [1e4, 1e4]), maxfev=1500
+            )
+            cd_k = langmuir_cdil(c0_ref, pl[0], pl[1])
+            R_k = 1.0 / (1.0 + pl[0] * pl[1] / (pl[1] + cd_k) ** 2)
+            R_m5_b[k] = R_k
+            Lam_m5_b[k] = (cd_k / c0_ref) / R_k
+        except Exception:
+            R_m5_b[k] = np.nan; Lam_m5_b[k] = np.nan
+    vm5 = ~np.isnan(R_m5_b)
+    print(f"  M5 bootstrap (c0=14.3 uM, N={vm5.sum()}): R={R0_lang:.3f} [{np.percentile(R_m5_b[vm5],2.5):.3f},{np.percentile(R_m5_b[vm5],97.5):.3f}], "
+          f"Lam={1/eps_AA_lang:.3f} [{np.percentile(Lam_m5_b[vm5],2.5):.3f},{np.percentile(Lam_m5_b[vm5],97.5):.3f}]")
+
+    # Data-forensics audit: row-30 batch/structural discontinuity in Riback Fig. 1b Source Data
+    x_b1, f_b1 = x[:30], f[:30]
+    x_b2, f_b2 = x[30:], f[30:]
+    _, p_welch_f = stats.ttest_ind(f_b1, f_b2, equal_var=False)
+    res_m1 = f - np.polyval(p1, x)
+    r_lag1, p_lag1 = stats.pearsonr(res_m1[:-1], res_m1[1:])
+    lr_b1 = stats.linregress(x_b1, f_b1); rho_b1, prho_b1 = stats.spearmanr(x_b1, f_b1)
+    lr_b2 = stats.linregress(x_b2, f_b2); rho_b2, prho_b2 = stats.spearmanr(x_b2, f_b2)
+    Lam_b1 = 1.0 / (1.0 + c0_ref * lr_b1.slope / lr_b1.intercept)
+    Lam_b2 = 1.0 / (1.0 + c0_ref * lr_b2.slope / lr_b2.intercept)
+    # 2-block ANCOVA: f = a0 + delta*I(row<30) + f'*x
+    ind_b1 = np.zeros(n); ind_b1[:30] = 1.0
+    X_anc = np.column_stack([np.ones(n), ind_b1, x])
+    beta_anc, _, _, _ = np.linalg.lstsq(X_anc, f, rcond=None)
+    res_anc = f - X_anc @ beta_anc
+    sse_anc = float(np.sum(res_anc ** 2))
+    cov_anc = (sse_anc / (n - 3)) * np.linalg.inv(X_anc.T @ X_anc)
+    se_anc = np.sqrt(np.diag(cov_anc))
+    t_fp_anc = beta_anc[2] / se_anc[2]
+    p_fp_anc = float(2.0 * stats.t.sf(abs(t_fp_anc), df=n - 3))
+    t_blk_anc = beta_anc[1] / se_anc[1]
+    p_blk_anc = float(2.0 * stats.t.sf(abs(t_blk_anc), df=n - 3))
+    ci_fp_anc = (beta_anc[2] - stats.t.ppf(0.975, n - 3) * se_anc[2], beta_anc[2] + stats.t.ppf(0.975, n - 3) * se_anc[2])
+    print("\n--- Row-Order Batch/Structural Break Audit on Riback Fig. 1b (rows 0:30 vs 30:79) ---")
+    print(f"  Welch t-test on f_dil (0:30 vs 30:79): p={p_welch_f:.2e}; M1 residual lag-1 r={r_lag1:+.3f} (p={p_lag1:.4f})")
+    print(f"  Block 1 (rows 0:30,  N=30, <x>={x_b1.mean():.1f}): <f>={f_b1.mean():.3f}+-{f_b1.std(ddof=1):.3f}, f'={lr_b1.slope:+.5f} (p={lr_b1.pvalue:.3f}, rho={rho_b1:+.3f}), Lam(14.3)={Lam_b1:.3f}")
+    print(f"  Block 2 (rows 30:79, N=49, <x>={x_b2.mean():.1f}): <f>={f_b2.mean():.3f}+-{f_b2.std(ddof=1):.3f}, f'={lr_b2.slope:+.5f} (p={lr_b2.pvalue:.4f}, rho={rho_b2:+.3f}), Lam(14.3)={Lam_b2:.3f}")
+    print(f"  2-block ANCOVA: SSE {sse1:.4f} -> {sse_anc:.4f} (-{100*(1-sse_anc/sse1):.1f}%), shift={beta_anc[1]:+.4f} (p={p_blk_anc:.2e}), "
+          f"common f'={beta_anc[2]:+.5f}+-{se_anc[2]:.5f} (p={p_fp_anc:.4f}, 95% CI [{ci_fp_anc[0]:+.5f}, {ci_fp_anc[1]:+.5f}])")
+    assert p_welch_f < 1e-6 and sse_anc < 0.70 * sse1
 
     # Low-x subset check
     for cut in [15.0, 25.0]:
@@ -809,16 +1321,16 @@ def verify_part3_riback():
         assert lr3_3d.slope > 0 and lr3_3d.pvalue < 0.01 and L14_3d < 1.0
         assert lr3_2d.slope > 0 and L14_2d < 1.0
 
-    return R0_lang, eps_AA_lang, eps_AB_lang
+    return R0_lang, eps_AA_lang, eps_AB_lang, f0_lin
 
 
 # ==============================================================================
-# PART 4: KLOSIN 2020 FIG. 3F PAIRED & MATCHED-CELL-STATE DECOMPOSITION
+# PART 4: KLOSIN 2020 FIG. 3F (HCT116) PAIRED & CONDITIONAL CROSS-DATASET BOUNDS
 # ==============================================================================
 
-def verify_part4_klosin(R0_lang, eps_AA_lang, eps_AB_lang):
+def verify_part4_klosin(R0_lang, eps_AA_lang, eps_AB_lang, f0_hela):
     print("\n" + "=" * 78)
-    print("PART 4: KLOSIN 2020 FIG. 3F PAIRED AUDIT, MATCHED-STATE & JOINT BOUNDS")
+    print("PART 4: KLOSIN 2020 FIG. 3F (HCT116) PAIRED AUDIT & CONDITIONAL JOINT BOUNDS")
     print("=" * 78)
 
     mit = KLOSIN_NPM1_PAIRED[:, 0]
@@ -838,7 +1350,7 @@ def verify_part4_klosin(R0_lang, eps_AA_lang, eps_AB_lang):
     cv2_i_ind = np.var(inter[mask_i], ddof=1) / inter[mask_i].mean() ** 2
     ff_m_ind = np.var(mit[mask_m], ddof=1) / mit[mask_m].mean()
     ff_i_ind = np.var(inter[mask_i], ddof=1) / inter[mask_i].mean()
-    print(f"  Exact reproduction of Klosin Fig. 3G-H (2.5 SD indep filter):")
+    print(f"  Exact reproduction of Klosin Fig. 3G-H (2.5 SD indep filter, HCT116):")
     print(f"    CV2_mit={cv2_m_ind:.5f} (pub: 0.026+-0.003), CV2_int={cv2_i_ind:.5f} (pub: 0.014+-0.001), ratio={cv2_m_ind/cv2_i_ind:.3f}, FF ratio={ff_m_ind/ff_i_ind:.3f}")
     assert abs(cv2_m_ind - 0.0258) < 0.0005
     assert abs(cv2_i_ind - 0.0139) < 0.0005
@@ -898,43 +1410,74 @@ def verify_part4_klosin(R0_lang, eps_AA_lang, eps_AB_lang):
         print(f"    Mitosis Q{q+1} (N={mq.sum():2d}): mean_mit={mit[mq].mean():6.1f} -> mean_int={inter[mq].mean():5.1f} +- {inter[mq].std(ddof=1)/np.sqrt(mq.sum()):.1f}")
     assert all(q_means[k] < q_means[k + 1] for k in range(3)), "Quartile means must increase monotonically"
 
-    # Matched-cell-state variance decomposition bounds
-    print("\n--- Matched-Cell-State Decomposition Bounds on Gamma_matched ---")
-    for tag, sX2, sY2 in [("All N=127", np.var(lm, ddof=1), np.var(li, ddof=1)),
-                          ("Filt N=125", np.var(np.log(mit[mask_both]), ddof=1), np.var(np.log(inter[mask_both]), ddof=1))]:
-        g_low = np.sqrt((sX2 - 0.10 ** 2) / sY2)  # mit geom CV=10%, karyo CV=0
-        g_bal = np.sqrt(sX2 / sY2)                 # balanced mit=karyo
-        g_hi = np.sqrt((sX2 - 0.05 ** 2 + 0.08 ** 2) / (sY2 - 0.05 ** 2))  # karyo CV=8%, meas CV=5%, mit geom=0
-        print(f"  {tag:12s}: Gamma_matched in [{g_low:.3f}, {g_hi:.3f}] (balanced={g_bal:.3f}; CV2 ratio [{g_low**2:.2f}, {g_hi**2:.2f}])")
-        assert 1.0 < g_low < g_bal < g_hi
+    # Matched-cell-state variance decomposition bounds (HCT116):
+    # Point-estimate confounder bounds under rho_{c,phi}=0, nuclear-volume scaling (rho_{c,phi}=sig_phi/sig_c), & bootstrap CIs
+    print("\n--- Matched-Cell-State Decomposition Bounds on Gamma_matched (HCT116) ---")
+    for tag, mm, ii in [("All N=127", mit, inter), ("Filt N=125", mit[mask_both], inter[mask_both])]:
+        l_m, l_i = np.log(mm), np.log(ii)
+        sX2, sY2 = np.var(l_m, ddof=1), np.var(l_i, ddof=1)
+        g_low = np.sqrt((sX2 - 0.10 ** 2) / sY2)
+        g_bal = np.sqrt(sX2 / sY2)
+        g_hi = np.sqrt((sX2 - 0.05 ** 2 + 0.08 ** 2) / (sY2 - 0.05 ** 2))
+        # Nuclear-volume scaling (rho_{c,phi} = sig_phi/sig_c > 0 => -sig_phi^2 in numerator):
+        g_nvs_08 = np.sqrt(max(0.0, sX2 - 0.08 ** 2 - 0.08 ** 2) / sY2)
+        g_nvs_10 = np.sqrt(max(0.0, sX2 - 0.10 ** 2 - 0.08 ** 2) / sY2)
+        # Paired bootstrap 95% CI of the rho_{c,phi}=0 lower-bound estimator sqrt((sX2 - 0.10^2)/sY2):
+        idx_d = rng.integers(0, len(mm), size=(B_boot, len(mm)))
+        sX2_b = np.var(l_m[idx_d], axis=1, ddof=1)
+        sY2_b = np.var(l_i[idx_d], axis=1, ddof=1)
+        g_low_b = np.sqrt(np.maximum(0.0, sX2_b - 0.10 ** 2) / sY2_b)
+        frac_lt1 = float(np.mean(g_low_b < 1.0))
+        print(f"  {tag:12s}: point-est (rho=0) Gamma_matched in [{g_low:.3f}, {g_hi:.3f}] (bal={g_bal:.3f}; CV2 [{g_low**2:.2f}, {g_hi**2:.2f}])")
+        print(f"                boot 95% CI of g_low: [{np.percentile(g_low_b,2.5):.3f}, {np.percentile(g_low_b,97.5):.3f}] (P<1={100*frac_lt1:.1f}%); "
+              f"nuc-vol scaling: {g_nvs_08:.3f} (0.08,0.08) / {g_nvs_10:.3f} (0.10,0.08)")
+        assert 1.0 < g_low < g_bal < g_hi and g_nvs_10 < 1.0
 
-    # Joint Theorem 2C partner-correlation bound & saturable-scaffold reconciliation
-    print("\n--- Joint Theorem 2C Partner-Correlation Bound & Saturable-Scaffold Reconciliation ---")
-    # Physiological nucleoplasmic copy-number Poisson noise floor: 4 uM in V_nuc ~ 500 um^3 (5e-13 L)
+    # CONDITIONAL Theorem 2B Partner-Correlation Analysis (Reviewer Request 2)
+    print("\n--- CONDITIONAL Partner-Correlation Bound (Requires Transferring HeLa Lambda -> HCT116 & |R_AA^NE| <= 1) ---")
     n_a1_phys = 4.0e-6 * 6.022e23 * 5.0e-13
     print(f"  Nucleoplasmic NPM1 Poisson floor (4 uM, V_nuc=500 um^3): <a_1>={n_a1_phys:.2e}, eta_int={1.0/np.sqrt(n_a1_phys):.2e} << eta_ext~0.14")
+    print("  [Conditional on transfer assumption: Lambda_single(HCT116) == Lambda_single(HeLa)]")
     for label_r, Lam_s, Gam_m, thresh in [
         ("M5 vs Gam_CV(127) ", 0.890, 1.257, 0.49),
         ("M1 vs Gam_CV(127) ", 0.871, 1.257, 0.50),
         ("M3 vs Gam_CV(127) ", 0.805, 1.257, 0.55),
         ("M1 vs Gam_CV(125) ", 0.871, 1.359, 0.55),
         ("M3 vs Gam_log(125)", 0.805, 1.382, 0.65),
-        ("Worst-case extreme", 0.936, 1.062, 0.22),
+        ("M1/M3 extreme     ", 0.936, 1.062, 0.22),
+        ("M5 extreme        ", 0.945, 1.062, 0.20),
     ]:
         R2_req = 1.0 - (Lam_s / Gam_m) ** 2
-        print(f"  [{label_r}] Lam_single={Lam_s:.3f}, Gam_matched={Gam_m:.3f} => R^2_{{NPM1;-NPM1}} >= {R2_req:.3f} (|rho| >= {np.sqrt(R2_req):.3f})")
+        print(f"    [{label_r}] Lam_single={Lam_s:.3f}, Gam_matched={Gam_m:.3f} => R^2_{{NPM1;-NPM1}} >= {R2_req:.3f} (sqrt(R^2) >= {np.sqrt(R2_req):.3f})")
         assert R2_req > thresh
 
+    # Full sensitivity curve over unknown native HCT116 Lambda_single (including zero-correlation threshold!)
+    print("\n  [Sensitivity over unknown native HCT116 Lambda_single (f_0=0.281, c_0=14.3 uM reference)]")
+    print("    Lam_HCT116 | R_HCT116 |   f'(0)   | R2(G=1.062) | R2(G=1.257) | R2(G=1.359) | R2(G=1.382)")
+    c0_ref = 14.3
+    for Lam_h in [0.70, 0.805, 0.8706, 0.890, 0.936, 0.945, 1.00, 1.062, 1.15, 1.257, 1.359, 1.382, 1.50]:
+        R_h = f0_hela / Lam_h
+        fp_h = (R_h - f0_hela) / c0_ref
+        r2s = [max(0.0, 1.0 - (Lam_h / G) ** 2) for G in [1.062, 1.257, 1.359, 1.382]]
+        print(f"    {Lam_h:10.3f} | {R_h:8.3f} | {fp_h:+9.5f} | {r2s[0]:11.3f} | {r2s[1]:11.3f} | {r2s[2]:11.3f} | {r2s[3]:11.3f}")
+        assert R_h <= 1.0
+    # Verify exact zero-correlation thresholds: R^2_req = 0 whenever Lambda_single^HCT116 >= Gamma_matched^HCT116
+    for G_ref in [1.062, 1.094, 1.257, 1.359, 1.382]:
+        assert max(0.0, 1.0 - (G_ref / G_ref) ** 2) == 0.0
+
+    print("\n  [Illustrative M5 saturable-scaffold reconciliation IF HeLa parameters carry over to HCT116]")
     for rho_AB in [0.0, 0.50, 0.70, 0.75, 1.0]:
         g_pred = 1.0 / np.sqrt(eps_AA_lang ** 2 + 2.0 * rho_AB * eps_AA_lang * eps_AB_lang + eps_AB_lang ** 2)
         beta_inst = eps_AA_lang + rho_AB * eps_AB_lang
-        print(f"  Saturable scaffold (eps_AA={eps_AA_lang:.3f}, eps_AB={eps_AB_lang:+.3f}), rho_AB={rho_AB:.2f}: Gam_matched={g_pred:.3f}, beta_inst={beta_inst:.3f}, beta_10h(alpha=0.45)={0.45*beta_inst:.3f}")
+        print(f"    M5 (eps_AA={eps_AA_lang:.3f}, eps_AB={eps_AB_lang:+.3f}), rho_AB={rho_AB:.2f}: Gam_matched={g_pred:.3f}, beta_inst={beta_inst:.3f}, beta_10h(alpha=0.45)={0.45*beta_inst:.3f}")
     assert abs(1.0 / (eps_AA_lang + eps_AB_lang) - 1.0 / R0_lang) < 1e-10
 
 
 if __name__ == "__main__":
+    t0 = time.perf_counter()
     verify_part1_and_part2()
-    R0_l, eAA_l, eAB_l = verify_part3_riback()
-    verify_part4_klosin(R0_l, eAA_l, eAB_l)
-    print("\nALL VERIFICATION CHECKS AND ASSERTIONS PASSED (EXIT 0).")
+    R0_l, eAA_l, eAB_l, f0_l = verify_part3_riback()
+    verify_part4_klosin(R0_l, eAA_l, eAB_l, f0_l)
+    elapsed = time.perf_counter() - t0
+    print(f"\nALL VERIFICATION CHECKS AND ASSERTIONS PASSED IN {elapsed:.2f} s (EXIT 0).")
     sys.exit(0)

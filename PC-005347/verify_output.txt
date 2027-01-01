@@ -1,55 +1,71 @@
 ==============================================================================
-1. SPECTROSCOPIC BASIS TRANSFORMATION & TRITON TABLE 1 CROSS-CHECK (2607.26958)
+1. SPECTROSCOPIC BASIS TRANSFORMATION & TRITON TABLE I CROSS-CHECK (2607.26958)
 ==============================================================================
   max |M @ Minv_AppC - I|          = 1.250e-15  [PASS]
-  max |<V_S>_3H - Table 1 (2607)|  = 0.0013 MeV (3-decimal table rounding)  [PASS]
+  max |<V_S>_3H - Table I (2607)|  = 0.0013 MeV (3-decimal table rounding)  [PASS]
+  Triton <V_S2>_3H = +0.187 MeV (NONZERO, 2nd largest); <V_S12>_3H = <V_S13>_3H = 0 [PASS]
 
 ==============================================================================
-2. FIRST-PRINCIPLES ARBITRARY-ALPHA ANM EOS & SYMMETRY ENERGY IN S_{1..13}
+2. DIRECT ARBITRARY-ALPHA ANM EOS (N4LO S_{1..13} & LEADING c_E)
 ==============================================================================
-  Exact ANM EOS coefficients (A_3, A_p, A_n), C_SNM, C_PNM, E_sym,2, E_sym,4 VERIFIED to <1e-12! [PASS]
-  Exact identity C_PNM = S_12 + 2 S_13 (all 11 T=1/2 LECs vanish identically) [PASS]
-  Exact vanishing of off-diagonal LECs (S_3, S_4, S_7, S_10) for ALL alpha in [0,1] [PASS]
+  Exact ANM EOS coefficients (A_3, A_p, A_n), C_SNM, C_PNM, E_sym,2, E_sym,4 VERIFIED (<1e-12) [PASS]
+  Exact match to Kaiser PRC 103, 054002 (2021) [arXiv:2101.10311 Sec. 8] with E^GKV = -E^B     [PASS]
+  Exact identity C_PNM = S_12 + 2 S_13 (all 11 T=1/2 LECs vanish identically)                  [PASS]
+  Exact vanishing of off-diagonal LECs (S_3, S_4, S_7, S_10) for ALL alpha in [0,1]            [PASS]
+  Leading N^2LO c_E 64-dim HF trace: Tr_ppp=Tr_nnn=0, Tr_ppn=Tr_pnn=-12 => E_ANM^(cE)/A = -5.5536 c_E (1-a^2) MeV at rho_0 [PASS]
 
 ==============================================================================
-3. GKV/KAISER VS BOCHUM/WGS CONVENTION AUDIT & CORRECTED 2608.06610 RESULTS
+3. GKV/KAISER (2101.10311) VS BOCHUM/WGS CONVENTION AUDIT & CORRELATED UQ
 ==============================================================================
-  Prefactors at rho_0=0.16 fm^-3: SNM=0.9410 MeV, PNM=1.9917 MeV, Sym=0.3137 MeV
+  Prefactors at rho_0=0.16 fm^-3: SNM=0.9410, PNM=1.9917, Sym=0.3137, c_E=5.5536 MeV
   Leading c_E=0.13 SNM E/A(0.16): -0.7220 MeV (2608.06610 Table EvA: -0.7219 MeV) [PASS]
   WGS22 in 2608.06610 (wrong sign): SNM=+41.311 MeV, PNM=+81.024 MeV
   WGS22 TRUE Bochum sign:           SNM=-41.311 MeV, PNM=-81.024 MeV
-  2607.26958 Tab.5 (s2=s12=s13=0) TRUE sign:
-    SNM E/A(0.16)     = +0.1829 ± 0.5125 MeV (1sig quad; linear bound ±1.0765 MeV)
+  2607.26958v2 Fig. 16 10x10 correlation matrix positive definite (min eig = 0.0645) [PASS]
+  2607.26958v2 Tab. V col. 4 (s2=s4=s12=s13=0) TRUE Bochum sign:
+    SNM E/A(0.16)     = +0.1829 +- 0.5125 MeV (diag) / +- 0.6374 MeV (Fig.16 corr) [linear +- 1.0765]
     PNM E/N(0.16)     = -2.1e-15 MeV (IDENTICALLY ZERO!)
-    E_sym,2(0.16)     = -0.4359 ± 0.3950 MeV  =>  L = -3.49 ± 3.16 MeV
+    E_sym,2(0.16)     = -0.4359 +- 0.3950 MeV (diag) / +- 0.4835 MeV (Fig.16 corr)
+    L(0.16)           = -3.49 +- 3.16 MeV (diag) / +- 3.87 MeV (Fig.16 corr)
 
 ==============================================================================
-4. SPECIES-RESOLVED IN-MEDIUM 2N PARTIAL WAVES V_med(rho_p, rho_n) IN S_{1..13}
+4. SPECIES-RESOLVED V_med(rho_p, rho_n), KAISER 2010.02739 CHECK & SUM RULES
 ==============================================================================
-  Exact GKV/Kaiser <-> Bochum/WGS dictionary (E_i^GKV=-E_i^B; E_{7,8}^GKV=+2 E_{7,8}^B) VERIFIED! [PASS]
-  Exact species-resolved partial-wave tables (nn-p, nn-n/PNM, np T=0) VERIFIED to <1e-12! [PASS]
-  Exact HF sum rules (P=0 partial waves + P^2 recoil = exact A_3 & C_SNM) VERIFIED to <1e-12! [PASS]
-  PNM P=0 partial-wave fraction = 5/6 exact (remaining 1/6 from P^2 Galilean-breaking recoil) [PASS]
-  In-medium spin-orbit W_2N^eff(rho_0) [unit = 14.7106 MeV fm^5]:
-    SNM T=1/2 (2607.26958 Tab.5): +18.21 ± 4.71 MeV fm^5 (3.87 sigma attractive!)
-    T=3/2 blind-spot 1sig (s12,s13 ~ N(0,1)): SNM ±13.87 MeV fm^5, PNM ±20.80 MeV fm^5
+  Full 16x16 verification of ALL 13 operators vs Kaiser 2010.02739 Eq. (62): max err = 1.78e-15 [PASS]
+  Exact GKV/Kaiser <-> Bochum/WGS dictionary (E_i^GKV=-E_i^B; E_{7,8}^GKV=+2 E_{7,8}^B) VERIFIED!       [PASS]
+  Exact species-resolved partial waves (nn-p, nn-n/PNM [= Kaiser 2010.02739 Eq. 61], np T=0) VERIFIED [PASS]
+  Exact HF sum rules (P=0 partial waves + P^2 recoil = exact A_3 & C_SNM) VERIFIED      [PASS]
+  PNM P=0 partial-wave fraction = 5/6 exact (remaining 1/6 from P^2 recoil)             [PASS]
+  In-medium spin-orbit W_2N^eff(rho_0) [unit = 14.7106 MeV fm^5; S_2 coeff == 0]:
+    SNM T=1/2 (2607.26958v2 Tab.V): +18.21 +- 4.71 (diag, 3.87sig) / +- 3.49 (Fig.16 corr, 5.21sig) MeV fm^5
+    Strict T=3/2 blind-spot 1sig (s12,s13 ~ N(0,1)): SNM +-13.87 MeV fm^5, PNM +-20.80 MeV fm^5
 
 ==============================================================================
-5. FREE-SPACE A<=3 BLIND-SPOT OBSTRUCTION & COESTER-SLOPE NO-GO BOUND (EMN N3LO)
+5. STRICT T=3/2 BLIND SPOT, WEAKLY DETERMINED s_2, & CONDITIONAL EMN NO-GO
 ==============================================================================
-  RMS of the 9 fitted s_i in 2607.26958 Table 5 = 2.535 (so sigma_nat=1 is conservative by 2.53x!)
-  Irreducible A<=3 blind-spot 1sig uncertainties at rho_0=0.16 fm^-3 (s_2, s_12, s_13 ~ N(0,1)):
-    sigma_blind(E_SNM/A) = ±1.480 MeV   (sigma_blind(K_inf) = ±59.2 MeV)
-    sigma_blind(E_PNM/N) = ±4.454 MeV
-    sigma_blind(E_sym,2) = ±2.875 MeV  (sigma_blind(L) = ±23.00 MeV, sigma_blind(K_sym) = ±115.0 MeV)
-  EMN 450 N3LO: unpert (n0=0.1709, E0=-14.712, K=295.9 MeV, slope -K/(24n0)=-72.2 MeV fm^3)
-    +-1sig blind span: n0 in [0.1504, 0.2024] (width 0.0520 fm^-3), E0 in [-16.910, -13.227] (width 3.684 MeV)
-    Point no-go bound:    min D^2=25.54, max p(SetA t9)=0.00235 at eps=-0.54 MeV
-    GP-B cov no-go bound: min D^2_mm=12.00, max p_mm=0.00247 at eps=-0.21 MeV
-  EMN 500 N3LO: unpert (n0=0.1675, E0=-14.128, K=250.9 MeV, slope -K/(24n0)=-62.4 MeV fm^3)
-    +-1sig blind span: n0 in [0.1458, 0.2046] (width 0.0588 fm^-3), E0 in [-16.290, -12.742] (width 3.548 MeV)
-    Point no-go bound:    min D^2=39.42, max p(SetA t9)=0.00051 at eps=-0.85 MeV
-    GP-B cov no-go bound: min D^2_mm=16.68, max p_mm=0.00024 at eps=-0.57 MeV
+  RMS of the 9 fitted s_i in 2607.26958v2 Table V = 2.535 (so sigma_nat=1 is conservative by 2.53x)
+  (5a) STRICTLY unconstrained T=3/2 blind spot (s_12, s_13 ~ i.i.d. N(0,1^2)) at rho_0=0.16 fm^-3:
+    sigma_blind^(T=3/2)(E_SNM/A) = +-1.403 MeV   (sigma(K_inf) = +-56.1 MeV)
+    sigma_blind^(T=3/2)(E_PNM/N) = +-4.454 MeV
+    sigma_blind^(T=3/2)(E_sym,2) = +-2.806 MeV  (sigma(L) = +-22.45 MeV, sigma(K_sym) = +-112.2 MeV)
+  (5b) WEAKLY DETERMINED T=1/2 coupling s_2 (2607.26958v2 Tab. I: <V_S2>_3H = +0.187 MeV; 2203.08499 Tab. I: <V_E>_3H = -1.4294 MeV):
+    Bare fixed-c_E shift (per Delta s_2=+1):       E_SNM=+0.4705 MeV, K_inf=+18.82 MeV, E_sym,2=-0.6274 MeV, L=-5.02 MeV, K_sym=-25.09 MeV, PNM=0
+    Triton-constrained (s_2,c_E) collinear slope:  Delta c_E / Delta s_2 = +0.1308  (c_E SNM shift = -0.7265 MeV)
+    Net collinear shift (per Delta s_2=+1):        E_SNM=-0.2560 MeV, K_inf=+5.74 MeV, E_sym,2=+0.0992 MeV, L=-0.66 MeV, K_sym=-12.02 MeV
+    Across 2607.26958 Sec. III.C s_2=+-2 (0.8% chi2): |dE_SNM|=0.512 MeV, |dE_sym,2|=0.198 MeV, |dL|=1.32 MeV
+    Combined 1sig [T=3/2 + triton-constrained s_2~N(0,1)]: SNM +-1.426 MeV (+1.65%), E_sym,2 +-2.807 MeV (+0.06%), L +-22.45 MeV
+  (5c) CONDITIONAL saturation shifts & no-go on FIXED EMN N3LO 450/500 curves (2004.07805 Tab. I & App. B Tab. III-IV):
+       [Strictly conditional on fixed NN interaction and unchanged (c_D, c_E) = (0.00,-1.32) / (-3.00,-2.22)]
+    EMN 450 N3LO [fixed (c_D,c_E)=(0.00, -1.32)]: unpert (n0=0.1709, E0=-14.712, K=295.9 MeV, slope=-72.2 MeV fm^3)
+      Strict T=3/2 +-1sig span: n0 in [0.1513, 0.2003] (width 0.0490 = 2.45x emp), E0 in [-16.769, -13.293] (width 3.476 = 4.35x emp)
+      Conditional point no-go:  min D^2=25.54, max p(SetA t9)=0.00235 at eps=-0.54 MeV
+      Conditional GP-B no-go:   min D^2_mm=12.00, max p_mm=0.00247 at eps=-0.21 MeV
+      Relaxed (d_cE, eps_N4LO) -> exact (0.1570, -15.970): delta_2=-9.406 MeV (dc_E=+1.694), eps=+8.090 MeV, K_inf=382.2 MeV [REACHABLE]
+    EMN 500 N3LO [fixed (c_D,c_E)=(-3.00, -2.22)]: unpert (n0=0.1675, E0=-14.128, K=250.9 MeV, slope=-62.4 MeV fm^3)
+      Strict T=3/2 +-1sig span: n0 in [0.1467, 0.2018] (width 0.0552 = 2.76x emp), E0 in [-16.145, -12.803] (width 3.342 = 4.18x emp)
+      Conditional point no-go:  min D^2=39.42, max p(SetA t9)=0.00051 at eps=-0.85 MeV
+      Conditional GP-B no-go:   min D^2_mm=16.68, max p_mm=0.00024 at eps=-0.57 MeV
+      Relaxed (d_cE, eps_N4LO) -> exact (0.1570, -15.970): delta_2=-10.414 MeV (dc_E=+1.875), eps=+8.552 MeV, K_inf=360.2 MeV [REACHABLE]
 
 ==============================================================================
 6. UNIFIED BAYESIAN EMPIRICAL SATURATION & CALCIUM CHAIN AUDIT (2015-2026)
@@ -71,7 +87,7 @@
     GP-B EMN 500 N3LO (2004.07805)   (rho=-0.918): SetA p_HPD=0.0011 (d2_mm=17.00), SetB p_HPD=0.0020, Skyr p_HPD=0.0002
     GP-B EMN 450 N3LO (2004.07805)   (rho=-0.923): SetA p_HPD=0.0065 (d2_mm=11.61), SetB p_HPD=0.0104, Skyr p_HPD=0.0022
     DeltaNNLO(394) PPD_many (2212)   (rho=-0.705): SetA p_HPD=0.3426 (d2_mm=2.18), SetB p_HPD=0.3512, Skyr p_HPD=0.3373
-  --- Universal Calcium delta<R_ch^2>^{48,52} deficit (Exp = 0.530 ± 0.005 fm^2) ---
+  --- Universal Calcium delta<R_ch^2>^{48,52} deficit (Exp = 0.530 +- 0.005 fm^2) ---
     1.8/2.0 (EM) IMSRG(2) [2411.16014 Tab.1]      : 0.2656 fm^2  (deficit -0.2644 fm^2, -49.9%)
     1.8/2.0 (EM) IMSRG(3)-N7 [2411.16014 Tab.1]   : 0.2603 fm^2  (deficit -0.2697 fm^2, -50.9%)
     Idaho local+local [2601.08199 Zenodo fig3]    : 0.1820 fm^2  (deficit -0.3480 fm^2, -65.7%)
@@ -84,5 +100,5 @@
   Plies (2509.24671) 1.8/2.0(EM) 48Ca R_ch SVD-EFT (E2): 3.288(+0.058/-0.048) vs 3.477 fm => 3.26 sigma [PASS]
 
 ==============================================================================
-ALL VERIFICATION CHECKS PASSED SUCCESSFULLY in 21.87 s!
+ALL VERIFICATION CHECKS PASSED SUCCESSFULLY in 12.87 s!
 ==============================================================================

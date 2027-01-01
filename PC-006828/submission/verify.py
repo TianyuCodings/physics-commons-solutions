@@ -11,24 +11,37 @@ Runs 6 quantitative verification suites:
   Suite 1: Third-order Birch-Murnaghan EOS audit on 12 cold-compression DAC (P,V)
            points vector-extracted from Hansen et al. (PRB 110, 214513 / arXiv:2406.09538).
   Suite 2: Cross-functional volume calibration (7-phase PBEsol + 6-phase PBE),
-           Student-t hypothesis tests for x=0,1,2,3, continuous x inversion (PCHIP,
-           CubicSpline, 50,000-draw Student-t Monte Carlo), and 4d->5d MgRhD0.94 scaling.
-  Suite 3: Full 0-27.6 GPa compression excess volume Delta V_H(P) and Voigt-Reuss-Hill
-           bulk-modulus systematics calibrated against NIST-JARVIS CsCl-MgRh.
+           conditional stoichiometry bounds for a fully occupied 1:1 Mg:Ir lattice
+           (delta = 0), Dolui et al. Im-3m Mg4Ir3H6 (MgIr0.75H1.5) subcell-volume
+           calibration, and widened unconditional (delta, x) stoichiometry bounds
+           when XRD-compatible disordered Ir vacancies (delta > 0) are allowed.
+  Suite 3: Full 0-27.6 GPa compression excess volume Delta V_H(P) (for both delta = 0
+           and Ir-deficient delta > 0 hosts) and Voigt-Reuss-Hill bulk-modulus
+           systematics calibrated against NIST-JARVIS CsCl-MgRh.
   Suite 4: Reference-free autoclave grand-canonical thermodynamics (723.15 K,
            100-250 bar H2) anchored to experimental Mg/MgH2 van 't Hoff equilibrium
-           in Alexandria PBEsol, Alexandria SCAN, and OQMD PBE, with 4d MgRhHx control.
-  Suite 5: 1-bar Cu K-alpha powder XRD deconvolution (embedded raw Fig. 2a windows),
-           Mg2IrH5 internal-standard intensity calibration, metal-sublattice chi2 &
-           antisite test, Rietveld phase fractions, Dolui Im-3m Mg4Ir3H6 exclusion,
-           and profile chi2 upper bound on tetragonal distortion |c/a - 1|.
+           across three DFT sets (Alexandria PBEsol, OQMD PBE, Alexandria SCAN),
+           demonstrating explicit DFT-functional dependence and entropy/temperature
+           sensitivity for the 1->2 transition versus cross-functional exclusion of 2->3.
+  Suite 5: 1-bar Cu K-alpha powder XRD quantitative test (and limitation audit) of
+           Yvon & Renaudin's (doi:10.1002/0470862106.ia087, Sec. 3.14) reported
+           CsCl-type metal substructure on embedded Fig. 2a windows: Mg2IrH5
+           internal-standard calibration, continuous Ir-vacancy / antisite /
+           substitutional / Mg-vacancy chi2 scans, Rietveld phase fractions, ordered
+           Im-3m Mg4Ir3H6 (321)_BCC exclusion, and tetragonal-splitting bound.
   Suite 6: Exhaustive 3D Pm-3m asymmetric-unit steric / Switendick-Westlake void proof
            at 0 GPa and 27.6 GPa, 12h conflict-graph max independent set, and coherent
-           neutron powder diffraction (NPD) vs Cu K-alpha XRD structure-factor contrast.
+           neutron powder diffraction (NPD) vs Cu K-alpha XRD structure-factor contrast
+           across stoichiometric (delta = 0) and Ir-vacant (delta > 0) deuterides.
 """
 
+import os
+
+os.environ["OPENBLAS_NUM_THREADS"] = "1"
+os.environ["OMP_NUM_THREADS"] = "1"
+os.environ["MKL_NUM_THREADS"] = "1"
+
 import math
-import sys
 import time
 import numpy as np
 from scipy import stats
@@ -102,6 +115,11 @@ PM3M_PEAKS = [
     ("211", 6, 24, 4.7579, "even", 0.127, 0.074, 0.099),
     ("300", 9, 30, 5.8293, "odd",  0.035, 0.048, 0.037),
 ]
+
+# Dolui et al. (arXiv:2310.07562, SM_arxiv.tex lines 364-388) CASTEP PBEsol Im-3m Mg4Ir3H6:
+DOLUI_IM3M_A_PRIM = 5.51451            # BCC primitive cell length (A), alpha=beta=gamma=109.47122 deg
+DOLUI_IM3M_V_PRIM = 129.091873959026   # primitive volume (A^3) for 4 CsCl subcells (Mg4Ir3H6 = MgIr0.75H1.5)
+DOLUI_IM3M_U_H = 0.7600830742351       # fractional H coordinate in primitive BCC cell
 
 # Cromer-Mann atomic X-ray form factor coefficients (Int. Tables Crystallogr. C):
 CROMER_MANN = {
@@ -195,7 +213,6 @@ def run_suite_1():
     r_unw_V = least_squares(lambda par: bm3_V(P_dat, *par) - V_dat, [33.7, 94.0, 4.7])
     r_bm2 = least_squares(lambda par: res_ev([par[0], par[1], 4.0]), [33.7, 94.0])
 
-    # Verify Hansen et al. plotted red curve vs the 12 cold-compression points
     P_han = bm3_P(V_dat, *HANSEN_BM3)
     V_han = bm3_V(P_dat, *HANSEN_BM3)
     rms_P = float(np.sqrt(np.mean((P_han - P_dat) ** 2)))
@@ -221,7 +238,6 @@ def run_suite_1():
     print(f"  Eff-Var BM2 (K'=4)   : V0={r_bm2.x[0]:.4f}({err_bm2[0]:.4f}), K0={r_bm2.x[1]:.2f}({err_bm2[1]:.2f}), "
           f"chi2_eff={np.sum(r_bm2.fun**2):.3f} (df=10)")
 
-    # Assertions
     assert abs(HANSEN_BM3[0] - 33.659) < 0.01
     assert rms_P < 0.35 and rms_V < 0.07 and chi2_han < 2.0
     assert 33.60 < r_ev.x[0] < 33.75
@@ -230,12 +246,12 @@ def run_suite_1():
 
 
 # =============================================================================
-# SUITE 2: CROSS-FUNCTIONAL VOLUME CALIBRATION & STOICHIOMETRY INVERSION
+# SUITE 2: VOLUME CALIBRATION, CONDITIONAL (delta=0) & VACANCY-WIDENED x(delta)
 # =============================================================================
 
 def run_suite_2():
     print("=" * 78)
-    print("SUITE 2: Cross-Functional Volume Calibration & V0(x) Hypothesis Tests")
+    print("SUITE 2: Volume Calibration, Conditional (1:1) & Vacancy-Widened x(delta)")
     print("=" * 78)
 
     # 7 same-system PBEsol benchmarks (Alexandria VASP PBEsol + Hansen CASTEP PBEsol) vs 300 K Exp
@@ -274,7 +290,7 @@ def run_suite_2():
     df_pbe = len(ratios_pbe) - 1
     print(f"  PBE    (6 phases): r_mean={r_pbe_mean:.4f}, sample_SD={r_pbe_sd:.4f}, pred_SD={r_pbe_pred_sd:.4f} (df={df_pbe})")
 
-    # Alexandria PBEsol CsCl-derived MgIrHx (Z=1)
+    # Alexandria PBEsol CsCl-derived MgIrHx (Z=1, fully occupied 1:1 lattice, delta = 0)
     v_ps = {
         0: (29.3581, "agm002160748 Pm-3m"),
         1: (32.5557, "agm002216403 P4/mmm"),
@@ -284,7 +300,7 @@ def run_suite_2():
     V_dac, s_dac = 33.66, 0.10
     V_xrd, s_xrd = 33.85, 0.10
 
-    print("\n  PBEsol-calibrated 300 K predictions vs DAC V0=33.66(10) and 1-bar XRD V0=33.85(10):")
+    print("\n  [A] Conditional on fully occupied 1:1 Mg:Ir lattice (delta = 0):")
     t_vals = {}
     p_vals = {}
     for x, (vd, tag) in v_ps.items():
@@ -295,15 +311,14 @@ def run_suite_2():
         pd = float(2.0 * stats.t.sf(abs(td), df=df_ps))
         st_xrd = math.hypot(sc, s_xrd)
         tx = (vc - V_xrd) / st_xrd
-        # Sensitivity with extra +/-1.5% cubic-disorder allowance for x=1,2
         sc_dis = math.hypot(sc, 0.015 * vc if x in (1, 2) else 0.0)
         z_dis = (vc - V_dac) / math.hypot(sc_dis, s_dac)
         t_vals[x], p_vals[x] = td, pd
         print(f"    x={x} ({tag:20s}): V_DFT={vd:7.4f} -> V_cal={vc:5.2f}+/-{sc:.2f} | "
               f"DAC: dV={vc-V_dac:+6.2f}, t={td:+6.2f} (p={pd:.2e}, z_dis={z_dis:+6.2f}) | XRD: t={tx:+6.2f}")
 
-    # Cross-check OQMD PBE end-members (entry 306282 CsCl-MgIr V=30.1324, entry 5863323 Pm-3m MgIrH3 V=43.9570)
-    print("\n  OQMD PBE cross-check (using 6-phase Alexandria PBE calibration, df=5):")
+    # Cross-check OQMD PBE end-members (entry 306282 CsCl-MgIr V=30.1324, entry 1488910/5863323 Pm-3m MgIrH3 V=43.9570)
+    print("\n  OQMD PBE cross-check (6-phase Alexandria PBE calibration, df=5, delta = 0):")
     for x, vd, eid in [(0, 30.1324, "oqmd:306282"), (3, 43.9570, "oqmd:5863323")]:
         vc = vd * r_pbe_mean
         sc = vd * r_pbe_pred_sd
@@ -315,54 +330,125 @@ def run_suite_2():
     # Contrast Delta V / H in MgIrHx vs Mg2IrH5/6/7 (CASTEP PBEsol in 2406.09538: Z=4 volumes 287.95, 287.34, 289.15 A^3)
     dV_mgir = [v_ps[i + 1][0] - v_ps[i][0] for i in range(3)]
     dV_mg2ir = [(287.34 - 287.95) / 4.0, (289.15 - 287.34) / 4.0]
-    print(f"\n  Stepwise dV/H in CsCl-MgIrHx (PBEsol): {[round(v, 3) for v in dV_mgir]} A^3/H")
-    print(f"  Stepwise dV/H in FCC Mg2IrH5/6/7     : {[round(v, 3) for v in dV_mg2ir]} A^3/H")
+    print(f"\n  Stepwise dV/H in CsCl-MgIrHx (PBEsol, delta=0): {[round(v, 3) for v in dV_mgir]} A^3/H")
+    print(f"  Stepwise dV/H in FCC Mg2IrH5/6/7              : {[round(v, 3) for v in dV_mg2ir]} A^3/H")
 
-    # Continuous x inversion (PCHIP & CubicSpline + 50,000-draw Student-t Monte Carlo)
+    # Continuous x inversion at delta = 0 (PCHIP & CubicSpline + 50,000-draw Student-t MC)
     xs = np.array([0.0, 1.0, 2.0, 3.0])
     vs_raw = np.array([v_ps[i][0] for i in range(4)])
+    f_v_pchip = PchipInterpolator(xs, vs_raw)
     inv_pchip = PchipInterpolator(vs_raw, xs)
     inv_cspl = CubicSpline(vs_raw, xs)
     rng = np.random.default_rng(2026)
     Nmc = 50000
     r_samp = r_ps_mean + r_ps_pred_sd * rng.standard_t(df=df_ps, size=Nmc)
+    v_dac_samp = V_dac + s_dac * rng.normal(size=Nmc)
+    v_xrd_samp = V_xrd + s_xrd * rng.normal(size=Nmc)
 
     ci_out = {}
-    print("\n  Continuous stoichiometry inversion x:")
-    for lbl, vo, so in [("DAC V0=33.66(10)", V_dac, s_dac), ("XRD V0=33.85(10)", V_xrd, s_xrd)]:
+    print("\n  Continuous stoichiometry inversion conditional on delta = 0 (fully occupied 1:1):")
+    for lbl, vo, vsamp in [("DAC V0=33.66(10)", V_dac, v_dac_samp), ("XRD V0=33.85(10)", V_xrd, v_xrd_samp)]:
         xp = float(inv_pchip(vo / r_ps_mean))
         xc = float(inv_cspl(vo / r_ps_mean))
-        v_samp = vo + so * rng.normal(size=Nmc)
-        x_mc = inv_pchip(np.clip(v_samp / r_samp, vs_raw[0], vs_raw[-1]))
-        lo, med, hi = [float(z) for z in np.percentile(x_mc, [2.5, 50.0, 97.5])]
+        x_mc = inv_pchip(np.clip(vsamp / r_samp, vs_raw[0], vs_raw[-1]))
+        lo, hi = [float(z) for z in np.percentile(x_mc, [2.5, 97.5])]
         x_dis1 = float(inv_pchip(vo / (r_ps_mean * 1.010)))
         x_hyd = float(inv_pchip(vo / r_ps_hyd_mean))
         ci_out[lbl] = (xp, lo, hi)
         print(f"    {lbl}: x_PCHIP={xp:.3f}, x_Spline={xc:.3f}, MC_95%CI=[{lo:.3f}, {hi:.3f}] "
               f"(+1% disorder -> {x_dis1:.3f}; hydride r -> {x_hyd:.3f})")
 
-    # Direct 4d->5d Bonhomme MgRh/MgRhD0.94 empirical scaling
+    # Direct 4d->5d Bonhomme MgRh/MgRhD0.94 empirical scaling (conditional on delta = 0)
     V_mgir0_emp = 29.3581 * (29.766 / 29.3452)
     dV_mgarh = (33.093 - 29.766) / 0.94
     x_emp_dac = (V_dac - V_mgir0_emp) / dV_mgarh
     x_emp_xrd = (V_xrd - V_mgir0_emp) / dV_mgarh
-    print(f"  Direct Bonhomme 4d->5d scaling (V0_MgIr={V_mgir0_emp:.3f} A^3, dV/D={dV_mgarh:.3f} A^3/D): "
+    print(f"  Direct Bonhomme 4d->5d scaling (delta=0, V0_MgIr={V_mgir0_emp:.3f}, dV/D={dV_mgarh:.3f}): "
           f"x(DAC)={x_emp_dac:.3f}, x(XRD)={x_emp_xrd:.3f}")
+
+    # [B] Ir-vacancy stoichiometry widening: Dolui et al. Im-3m Mg4Ir3H6 (MgIr0.75H1.5) anchor
+    print("\n  [B] Widened stoichiometry bounds with disordered Ir vacancies MgIr_{1-delta}H_x:")
+    a_conv_im = DOLUI_IM3M_A_PRIM * 2.0 / math.sqrt(3.0)
+    V_sub_im = DOLUI_IM3M_V_PRIM / 4.0
+    V_sub_im_cal = V_sub_im * r_ps_mean
+    s_sub_im_cal = V_sub_im * r_ps_pred_sd
+    t_im_dac = (V_sub_im_cal - V_dac) / math.hypot(s_sub_im_cal, s_dac)
+    p_im_dac = float(2.0 * stats.t.sf(abs(t_im_dac), df=df_ps))
+    t_im_xrd = (V_sub_im_cal - V_xrd) / math.hypot(s_sub_im_cal, s_xrd)
+    c2v = 71.5228 / 71.8359  # Alexandria VASP PBEsol / Dolui CASTEP PBEsol on Fm-3m Mg2IrH6
+    V_sub_im_vasp = V_sub_im * c2v
+    V_sub_im_castep_cal = V_sub_im * (295.10 / 287.950)
+    delta_6f_im = 2.0 * (DOLUI_IM3M_U_H - 0.75)
+
+    V_0_x15 = float(f_v_pchip(1.50))
+    dV_vac_raw = (V_0_x15 - V_sub_im) / 0.25
+    dV_vac_c2v = (V_0_x15 - V_sub_im_vasp) / 0.25
+    omega_ir_ps = 14.0739
+
+    print(f"    Dolui Im-3m Mg4Ir3H6 (MgIr0.75H1.5): a_conv={a_conv_im:.5f} A, V_sub_PBEsol={V_sub_im:.4f} A^3")
+    print(f"      Calibrated 300 K V_sub = {V_sub_im_cal:.3f} +/- {s_sub_im_cal:.3f} A^3 "
+          f"(CASTEP->VASP: {V_sub_im_vasp*r_ps_mean:.3f}; CASTEP Mg2IrH5 r: {V_sub_im_castep_cal:.3f} A^3)")
+    print(f"      vs DAC 33.66(10): dV={V_sub_im_cal-V_dac:+.3f} A^3, t={t_im_dac:+.2f} (p={p_im_dac:.3e}) | vs XRD: t={t_im_xrd:+.2f}")
+    print(f"      Im-3m H off-centering from ideal CsCl 3c along 6f: delta_6f = {delta_6f_im:.4f} ({(DOLUI_IM3M_U_H-0.75)*a_conv_im:.4f} A)")
+    print(f"    Anchored Ir-vacancy contraction (vs V_PBEsol(0, 1.5)={V_0_x15:.4f} A^3):")
+    print(f"      dV_vac = {dV_vac_raw:.3f} A^3/Ir ({100*dV_vac_raw/omega_ir_ps:.1f}% Omega_Ir) "
+          f"[with CASTEP->VASP offset: {dV_vac_c2v:.3f} A^3/Ir, {100*dV_vac_c2v/omega_ir_ps:.1f}% Omega_Ir]")
+
+    print(f"\n    (delta, x) trade-off table [dV_vac = {dV_vac_raw:.3f} A^3/Ir]:")
+    print(f"    {'delta':>6s} | {'x_DAC':>6s} {'95% CI DAC':>16s} | {'x_DAC(+1.5%dis)':>15s} | "
+          f"{'x_XRD':>6s} {'95% CI XRD':>16s} | {'H/Ir':>5s} | {'Vcal(0)':>7s} {'Vcal(2)':>7s} {'Vcal(3)':>7s}")
+    x_by_delta = {}
+    for delta in (0.00, 0.05, 0.10, 0.15, 0.178, 0.20, 0.25, 0.30, 0.35, 0.462):
+        shift = delta * dV_vac_raw
+        xd = float(inv_pchip(V_dac / r_ps_mean + shift))
+        xd_dis = float(inv_pchip(V_dac / (r_ps_mean * 1.015) + shift))
+        xx = float(inv_pchip(V_xrd / r_ps_mean + shift))
+        xmc_d = inv_pchip(np.clip(v_dac_samp / r_samp + shift, vs_raw[0], vs_raw[-1]))
+        xmc_x = inv_pchip(np.clip(v_xrd_samp / r_samp + shift, vs_raw[0], vs_raw[-1]))
+        lo_d, hi_d = [float(z) for z in np.percentile(xmc_d, [2.5, 97.5])]
+        lo_x, hi_x = [float(z) for z in np.percentile(xmc_x, [2.5, 97.5])]
+        v0c = (vs_raw[0] - shift) * r_ps_mean
+        v2c = (vs_raw[2] - shift) * r_ps_mean
+        v3c = (vs_raw[3] - shift) * r_ps_mean
+        x_by_delta[delta] = (xd, lo_d, hi_d, v0c, v2c, v3c)
+        print(f"    {delta:6.3f} | {xd:6.3f} [{lo_d:5.3f}, {hi_d:5.3f}] | {xd_dis:15.3f} | "
+              f"{xx:6.3f} [{lo_x:5.3f}, {hi_x:5.3f}] | {xd/(1-delta):5.2f} | {v0c:7.2f} {v2c:7.2f} {v3c:7.2f}")
+    delta_x2_dac = (vs_raw[2] - V_dac / r_ps_mean) / dV_vac_raw
+    print(f"    Exact Ir-vacancy fraction where x_DAC reaches 2.00: delta = {delta_x2_dac:.4f}")
+
+    # Sensitivity at delta = 0.25 across dV_vac and local H-expansion slopes
+    print("\n    Sensitivity at delta = 0.25 (MgIr0.75Hx, DAC 33.66 A^3):")
+    for dv in (8.00, dV_vac_raw, dV_vac_c2v, 11.50):
+        xd_s = float(inv_pchip(V_dac / r_ps_mean + 0.25 * dv))
+        print(f"      dV_vac = {dv:5.2f} A^3/Ir ({100*dv/omega_ir_ps:4.1f}% Omega_Ir): x_DAC = {xd_s:.3f} (H/Ir = {xd_s/0.75:.2f})")
+    for sl_lbl, sl in [("PBEsol 1->2 (4.74 A^3/H)", 4.644 * r_ps_mean),
+                       ("Bonhomme MgRhD (3.54 A^3/H)", 3.539),
+                       ("Peisl metal-H (2.90 A^3/H)", 2.90)]:
+        xl_d = 1.50 + (V_dac - V_sub_im_cal) / sl
+        xl_x = 1.50 + (V_xrd - V_sub_im_cal) / sl
+        print(f"      Local expansion above MgIr0.75H1.5 ({sl_lbl}): x_DAC = {xl_d:.3f}, x_XRD = {xl_x:.3f}")
 
     # Assertions
     assert p_vals[0] < 1e-4 and p_vals[2] < 1e-4 and p_vals[3] < 1e-6
     assert p_vals[1] > 0.10
     assert 0.85 < ci_out["DAC V0=33.66(10)"][1] < 1.00 < ci_out["DAC V0=33.66(10)"][2] < 1.40
     assert 1.05 < x_emp_dac < 1.15
+    # Vacancy assertions: MgIr0.75H1.5 calibrated volume is strictly below 33.66 A^3 -> x(0.25) > 1.5
+    assert V_sub_im_cal < 33.10 < V_dac
+    assert x_by_delta[0.25][0] > 1.60 and x_by_delta[0.25][1] > 1.45 and x_by_delta[0.25][2] > 1.80
+    # Unconditional exclusion of x=0 and x=3 across the full XRD Dchi2<=1 range delta in [0, 0.462]
+    assert all(x_by_delta[d][3] < 30.0 for d in x_by_delta)  # V_cal(x=0) < 30.0 << 33.66
+    assert all(x_by_delta[d][5] > 39.5 for d in x_by_delta)  # V_cal(x=3) >= 39.79 >> 33.66
+    assert 0.40 < delta_x2_dac < 0.462
     print("  [PASS] Suite 2 verified.\n")
-    return r_ps_mean
+    return r_ps_mean, dV_vac_raw
 
 
 # =============================================================================
 # SUITE 3: FULL 0-27.6 GPa EXCESS VOLUME Delta V_H(P) & K0 SYSTEMATICS
 # =============================================================================
 
-def run_suite_3(r_ps_mean):
+def run_suite_3(r_ps_mean, dV_vac_raw):
     print("=" * 78)
     print("SUITE 3: Full 0-27.6 GPa Delta V_H(P) & Bulk-Modulus Systematics")
     print("=" * 78)
@@ -379,8 +465,7 @@ def run_suite_3(r_ps_mean):
     _, _, Kvrh_rh = vrh_K(23.240, 35.6, 13.755, 269.0)
     _, _, Kvrh_ir = vrh_K(23.240, 35.6, 14.145, 355.0)
     _, _, Kvrh_mgrich = vrh_K(1.42 * 23.240, 35.6, 0.58 * 14.145, 355.0)
-    # NIST-JARVIS dft_3d_JVASP-20106 CsCl-MgRh: K_V = 121.47 GPa, G_V = 61.84 GPa
-    K_jarvis_mgrh = 121.47
+    K_jarvis_mgrh = 121.47  # NIST-JARVIS dft_3d_JVASP-20106 CsCl-MgRh
     K_mgir_scaled = K_jarvis_mgrh * (Kvrh_ir / Kvrh_rh)
     K_mgrich_scaled = K_jarvis_mgrh * (Kvrh_mgrich / Kvrh_rh)
 
@@ -395,58 +480,67 @@ def run_suite_3(r_ps_mean):
         d140 = Vexp - bm3_V_scalar(P, V0_host, 140.0, 4.5)
         d160 = Vexp - bm3_V_scalar(P, V0_host, 160.0, 4.5)
         dV_rows.append((P, Vexp, d120, d140, d160))
-    print(f"  Delta V_H(P) [V0_host={V0_host:.2f} A^3, K'=4.5]:")
+    print(f"  Delta V_H(P) [delta=0, V0_host={V0_host:.2f} A^3, K'=4.5]:")
     print(f"    P= 0.35 GPa: +{dV_rows[0][2]:.3f} (K=120), +{dV_rows[0][3]:.3f} (K=140), +{dV_rows[0][4]:.3f} (K=160) A^3")
     print(f"    P=10.88 GPa: +{dV_rows[6][2]:.3f} (K=120), +{dV_rows[6][3]:.3f} (K=140), +{dV_rows[6][4]:.3f} (K=160) A^3")
     print(f"    P=27.60 GPa: +{dV_rows[-1][2]:.3f} (K=120), +{dV_rows[-1][3]:.3f} (K=140), +{dV_rows[-1][4]:.3f} (K=160) A^3")
 
+    # Check H-free Ir-vacant host (delta=0.25): smaller V0_host -> EVEN LARGER Delta V_H(P)
+    V0_host_vac25 = (29.3581 - 0.25 * dV_vac_raw) * r_ps_mean
+    dV_vac25_27 = PV_DAC[-1, 1] - bm3_V_scalar(PV_DAC[-1, 0], V0_host_vac25, 160.0, 4.5)
+    print(f"  Ir-vacant H-free host (delta=0.25, V0_host={V0_host_vac25:.2f} A^3): "
+          f"Delta V_H(27.60 GPa, K=160) = +{dV_vac25_27:.3f} A^3 (even larger)")
+
     dV0 = HANSEN_BM3[0] - V0_host
     for Kh in (120.0, 140.0, 160.0):
         KH = dV0 / (HANSEN_BM3[0] / HANSEN_BM3[1] - V0_host / Kh)
-        print(f"  Reuss partial H bulk modulus (K_host={Kh:.0f} GPa): K_H = {KH:.1f} GPa")
+        print(f"  Reuss partial H bulk modulus (delta=0, K_host={Kh:.0f} GPa): K_H = {KH:.1f} GPa")
         assert 15.0 < KH < 50.0
 
-    # Assert persistent positive excess volume across ALL 12 pressures even at K_host = 160 GPa
     assert all(r[4] > 1.50 for r in dV_rows)
     assert all(r[2] > 2.30 for r in dV_rows)
+    assert dV_vac25_27 > 3.50
     print("  [PASS] Suite 3 verified.\n")
 
 
 # =============================================================================
-# SUITE 4: REFERENCE-FREE AUTOCLAVE GRAND-CANONICAL THERMODYNAMICS (723.15 K)
+# SUITE 4: FUNCTIONAL-DEPENDENT & ENTROPY-SENSITIVE AUTOCLAVE THERMODYNAMICS
 # =============================================================================
 
 def run_suite_4():
     print("=" * 78)
-    print("SUITE 4: Reference-Free Autoclave Thermodynamics (723.15 K, 100-250 bar H2)")
+    print("SUITE 4: DFT-Functional-Dependent & Entropy-Sensitive Thermodynamics (723 K)")
     print("=" * 78)
 
     kB = 8.617333262e-5   # eV/K
     R_gas = 8.314462618   # J/(mol K)
-    T = 723.15            # 450 C
-    B_H2 = 16.4e-6        # m^3/mol experimental second virial coeff of H2 at 723 K
+    T = 723.15            # 450 C (Hansen et al. autoclave)
+    T_bon = 748.15        # 475 C (Bonhomme 1995 p. 53 & Yvon-Renaudin Sec. 3.14 MgRh synthesis)
+    B_H2 = 16.4e-6        # m^3/mol experimental second virial coeff of H2 near 723-748 K
 
-    def fugacity_H2(P_bar):
-        phi = math.exp(B_H2 * (P_bar * 1e5) / (R_gas * T))
+    def fugacity_H2(P_bar, temp):
+        phi = math.exp(B_H2 * (P_bar * 1e5) / (R_gas * temp))
         return P_bar * phi, phi
 
     # Experimental Mg + H2 <-> MgH2 van 't Hoff equilibrium (Stampfer 1960 / Bogdanovic 1999):
     dH_mgh2 = -74500.0  # J/mol H2
     dS_mgh2 = -135.0    # J/(mol K)
     f_eq_mgh2 = math.exp(dH_mgh2 / (R_gas * T) - dS_mgh2 / R_gas)
-    P_eq_mgh2 = brentq(lambda p: fugacity_H2(p)[0] - f_eq_mgh2, 1.0, 200.0)
-    f150, phi150 = fugacity_H2(150.0)
-    f250, phi250 = fugacity_H2(250.0)
-    f130, phi130 = fugacity_H2(130.0)
+    f_eq_mgh2_748 = math.exp(dH_mgh2 / (R_gas * T_bon) - dS_mgh2 / R_gas)
+    P_eq_mgh2 = brentq(lambda p: fugacity_H2(p, T)[0] - f_eq_mgh2, 1.0, 200.0)
+    f150, phi150 = fugacity_H2(150.0, T)
+    f250, phi250 = fugacity_H2(250.0, T)
+    f130_723, phi130_723 = fugacity_H2(130.0, T)
+    f130_748, phi130_748 = fugacity_H2(130.0, T_bon)
     dmu150 = 0.5 * kB * T * math.log(f150 / f_eq_mgh2)
     dmu250 = 0.5 * kB * T * math.log(f250 / f_eq_mgh2)
     TS_ln3 = kB * T * math.log(3.0)
     TS_latgas = -3.0 * kB * T * ((1.0 / 3.0) * math.log(1.0 / 3.0) + (2.0 / 3.0) * math.log(2.0 / 3.0))
 
-    print(f"  Mg/MgH2 van 't Hoff (723.15 K): f_eq={f_eq_mgh2:.2f} bar, P_eq={P_eq_mgh2:.2f} bar")
-    print(f"  H2 fugacity: 130 bar -> {f130:.2f} bar (phi={phi130:.4f}); "
-          f"150 bar -> {f150:.2f} bar (dmu_H={dmu150:+.4f} eV/H); "
-          f"250 bar -> {f250:.2f} bar (dmu_H={dmu250:+.4f} eV/H)")
+    print(f"  Mg/MgH2 van 't Hoff: 723.15 K -> f_eq={f_eq_mgh2:.2f} bar (P_eq={P_eq_mgh2:.2f} bar); "
+          f"748.15 K -> f_eq={f_eq_mgh2_748:.2f} bar")
+    print(f"  H2 fugacity: 130 bar (748 K) -> {f130_748:.2f} bar; 130 bar (723 K) -> {f130_723:.2f} bar; "
+          f"150 bar (723 K) -> {f150:.2f} bar (dmu_H={dmu150:+.4f} eV/H); 250 bar -> {f250:.2f} bar")
     print(f"  Config entropy at 723.15 K (x=1,2 on 3c): T*kB*ln3={TS_ln3*1e3:.2f} meV/fu, "
           f"T*S_latgas={TS_latgas*1e3:.2f} meV/fu")
 
@@ -478,6 +572,7 @@ def run_suite_4():
 
     ddH_12 = {}
     ddH_01 = {}
+    res_func = {}
     for fname, E in [("Alexandria PBEsol", E_ps), ("Alexandria SCAN", E_sc)]:
         muH = 0.5 * (E["MgH2"] - E["Mg"])
         print(f"\n  [{fname}] mu_H(Mg/MgH2) = {muH:.6f} eV/H:")
@@ -494,51 +589,99 @@ def run_suite_4():
                 (E[f"{sys_n}{x}"] - E[f"{sys_n}0"]) - x * (muH + dmu150) - (TS_ln3 if x in (1, 2) else 0.0)
                 for x in range(4)
             ]
+            res_func[(fname, sys_n)] = (d01, d12, d23, f01_S, f12, f23_S, phis_S)
             print(f"    {sys_n}: dH_rel = ({d01:+.4f}, {d12:+.4f}, {d23:+.4f}) eV/H | "
                   f"f_eq(w/S) = ({f01_S:.2e}, {f12:.2e}, {f23_S:.2e}) bar | "
                   f"Phi_150bar(w/S) = {[round(v, 4) for v in phis_S]}")
-            if fname == "Alexandria SCAN" and sys_n == "MgIr":
-                assert np.argmin(phis_S) == 1
-                assert f01_S < 100.0 and f12 > 1e4 and f23_S > 1e8
-            if fname == "Alexandria SCAN" and sys_n == "MgRh":
-                assert np.argmin(phis_S) == 1 and f12 > 1e3
-            if sys_n == "MgIr":
-                assert f23_S > 1e6
         ddH_01[fname] = dH["MgIr"][0] - dH["MgRh"][0]
         ddH_12[fname] = dH["MgIr"][1] - dH["MgRh"][1]
 
-    # Functional-invariant 4d->5d shift anchored to Bonhomme's 130 bar MgRhD0.94 control
-    dd12_min = min(ddH_12.values())
-    f_lb_12 = f130 * math.exp(2.0 * dd12_min / (kB * T))
-    print(f"\n  Functional-invariant 4d->5d shift (Ir - Rh):")
-    print(f"    DeltaDelta H(0->1): PBEsol={ddH_01['Alexandria PBEsol']:+.4f}, SCAN={ddH_01['Alexandria SCAN']:+.4f} eV/H")
-    print(f"    DeltaDelta H(1->2): PBEsol={ddH_12['Alexandria PBEsol']:+.4f}, SCAN={ddH_12['Alexandria SCAN']:+.4f} eV/H")
-    print(f"    Empirical lower bound on f_eq(1->2, MgIr, 723 K) anchored to MgRhD0.94 (130 bar): > {f_lb_12:.0f} bar")
+    # Third functional benchmark: OQMD PBE for full 4d MgRhHx series + MgIr 0->3 avg
+    # OQMD formation energies (eV/at): MgH2 (3742): -0.18449785; MgRh (17646): -0.47604426;
+    # P4/mmm MgRhH (1369878): -0.43082137; P4/mmm MgRhH2 (1374877): -0.37033780; Pm-3m MgRhH3 (1370916): -0.28022714;
+    # CsCl MgIr (306282): -0.27756081; Pm-3m MgIrH3 (1488910/5863323): -0.17478916.
+    dH_mgh2_oq = 3.0 * (-0.18449784617834) / 2.0
+    dHf_rh0 = 2.0 * (-0.476044259583335)
+    dHf_rh1 = 3.0 * (-0.430821367116949)
+    dHf_rh2 = 4.0 * (-0.370337798383755)
+    dHf_rh3 = 5.0 * (-0.280227135143839)
+    d01_rh_pbe = (dHf_rh1 - dHf_rh0) - dH_mgh2_oq
+    d12_rh_pbe = (dHf_rh2 - dHf_rh1) - dH_mgh2_oq
+    d23_rh_pbe = (dHf_rh3 - dHf_rh2) - dH_mgh2_oq
+    f01_rh_pbe = f_eq_mgh2 * math.exp(2.0 * (d01_rh_pbe - TS_ln3) / (kB * T))
+    f12_rh_pbe = f_eq_mgh2 * math.exp(2.0 * d12_rh_pbe / (kB * T))
+    f12_rh_pbe_748 = f_eq_mgh2_748 * math.exp(2.0 * d12_rh_pbe / (kB * T_bon))
+    f23_rh_pbe = f_eq_mgh2 * math.exp(2.0 * (d23_rh_pbe + TS_ln3) / (kB * T))
+    print("\n  [OQMD PBE] 4d control MgRhHx (intermediate between PBEsol and SCAN):")
+    print(f"    MgRh: dH_rel = ({d01_rh_pbe:+.4f}, {d12_rh_pbe:+.4f}, {d23_rh_pbe:+.4f}) eV/H | "
+          f"f_eq(723K, w/S) = ({f01_rh_pbe:.2e}, {f12_rh_pbe:.2e}, {f23_rh_pbe:.2e}) bar [1->2 at 748K: {f12_rh_pbe_748:.0f} bar]")
 
-    # OQMD PBE 0->3 check (entry 306282 MgIr dHf=-0.27756, entry 5863323 MgIrH3 dHf=-0.1748, entry 3742 MgH2 dHf=-0.18450)
-    dH_03_oqmd_perH = (5.0 * (-0.1748) - 2.0 * (-0.27756)) / 3.0
-    dH_mgh2_oqmd_perH = 3.0 * (-0.18450) / 2.0
-    dH_rel_03_oqmd = dH_03_oqmd_perH - dH_mgh2_oqmd_perH
+    dH_03_oqmd_perH = (5.0 * (-0.1747891591438389) - 2.0 * (-0.277560814583335)) / 3.0
+    dH_rel_03_oqmd = dH_03_oqmd_perH - dH_mgh2_oq
     f_03_oqmd = f_eq_mgh2 * math.exp(2.0 * dH_rel_03_oqmd / (kB * T))
-    print(f"  OQMD PBE 0->3 avg relative to Mg/MgH2: dH_rel={dH_rel_03_oqmd:+.4f} eV/H -> f_eq_avg={f_03_oqmd:.2e} bar")
+    print(f"    MgIr 0->3 avg relative to Mg/MgH2: dH_rel={dH_rel_03_oqmd:+.4f} eV/H -> f_eq_avg={f_03_oqmd:.2e} bar")
+
+    # Functional-spread summary for 1->2 on MgRh (PBEsol -> PBE -> SCAN) and MgIr (PBEsol -> SCAN)
+    spread_rh = res_func[("Alexandria SCAN", "MgRh")][1] - res_func[("Alexandria PBEsol", "MgRh")][1]
+    spread_ir = res_func[("Alexandria SCAN", "MgIr")][1] - res_func[("Alexandria PBEsol", "MgIr")][1]
+    print(f"\n  Functional spread on dH_rel(1->2) [SCAN - PBEsol]: MgRh={spread_rh:+.4f} eV/H, MgIr={spread_ir:+.4f} eV/H")
+    print(f"  Direct DFT verdict on x=2 at 723.15 K, 150 bar:")
+    print(f"    PBEsol: x=2 BELOW x=1 (Phi2={res_func[('Alexandria PBEsol', 'MgIr')][6][2]:+.4f} vs "
+          f"Phi1={res_func[('Alexandria PBEsol', 'MgIr')][6][1]:+.4f} eV/fu; f_eq(1->2)={res_func[('Alexandria PBEsol', 'MgIr')][4]:.1f} bar)")
+    print(f"    SCAN  : x=1 BELOW x=2 (Phi1={res_func[('Alexandria SCAN', 'MgIr')][6][1]:+.4f} vs "
+          f"Phi2={res_func[('Alexandria SCAN', 'MgIr')][6][2]:+.4f} eV/fu; f_eq(1->2)={res_func[('Alexandria SCAN', 'MgIr')][4]:.2e} bar)")
+
+    # DFT-dependent & entropy-sensitive audit of the MgRh-anchored Ir-Rh shift estimate
+    dd12_scan = ddH_12["Alexandria SCAN"]
+    dd12_ps = ddH_12["Alexandria PBEsol"]
+    f_lb_naive = f130_723 * math.exp(2.0 * dd12_scan / (kB * T))
+    # Temperature cooling factor from Bonhomme's 748.15 K (475 C) down to Hansen's 723.15 K (450 C)
+    fac_T_45 = math.exp((-45000.0 / R_gas) * (1.0 / T - 1.0 / T_bon))
+    fac_T_60 = math.exp((-60000.0 / R_gas) * (1.0 / T - 1.0 / T_bon))
+    fac_T_74 = math.exp((-74500.0 / R_gas) * (1.0 / T - 1.0 / T_bon))
+    f_anchor_723_mid = f130_748 * fac_T_60
+
+    print("\n  DFT-shifted MgRh-anchored f_eq(1->2, MgIr, 723 K) sensitivity audit (NOT model-independent):")
+    print(f"    DFT Ir-Rh shift DeltaDelta H(1->2): PBEsol={dd12_ps:+.4f}, SCAN={dd12_scan:+.4f} eV/H")
+    print(f"    Naive (723 K anchor, dS=0, SCAN shift): > {f_lb_naive:.0f} bar")
+    print(f"    748->723 K T-scaling factor for dH_12=(-45, -60, -74.5 kJ/mol H2): "
+          f"({fac_T_45:.3f}, {fac_T_60:.3f}, {fac_T_74:.3f}) -> T-adj anchor = {f_anchor_723_mid:.1f} bar (mid)")
+    print(f"    {'ddH (eV/H)':>11s} | {'ddS (J/molH2 K)':>15s} | {'f_lb no-Tcorr (bar)':>19s} | {'f_lb 748->723K (bar)':>20s}")
+    ddS_2ln3 = 2.0 * R_gas * math.log(3.0)  # +18.27 J/(mol H2 K) = 1 kB ln 3 per H
+    sens_grid = {}
+    for ddH_val in (dd12_scan, 0.050, 0.030):
+        ddS_list = (-ddS_2ln3, 0.0, ddS_2ln3, 25.0) if ddH_val == dd12_scan else (0.0, ddS_2ln3, 25.0)
+        for ddS_val in ddS_list:
+            f_nt = f130_723 * math.exp(2.0 * ddH_val / (kB * T) - ddS_val / R_gas)
+            f_wt = f_anchor_723_mid * math.exp(2.0 * ddH_val / (kB * T) - ddS_val / R_gas)
+            sens_grid[(round(ddH_val, 4), round(ddS_val, 1))] = (f_nt, f_wt)
+            print(f"    {ddH_val:+11.4f} | {ddS_val:+15.2f} | {f_nt:19.1f} | {f_wt:20.1f}")
 
     # Entropic hull stabilization of disordered cubic MgIrH1 at 723 K
-    # 0 K hull distance: PBEsol 27.4 meV/at (82.2 meV/fu), SCAN 36.1 meV/at (108.3 meV/fu)
     print(f"  0 K hull distance of MgIrH1: 82.2 meV/fu (PBEsol), 108.3 meV/fu (SCAN) vs -T*S_config = -68.5 to -119.0 meV/fu at 723 K")
 
-    assert abs(ddH_12["Alexandria PBEsol"] - ddH_12["Alexandria SCAN"]) < 0.01
-    assert f_lb_12 > 1800.0
+    # Assertions verifying BOTH functional disagreement on x=2 AND cross-functional exclusion of x=3
+    assert res_func[("Alexandria PBEsol", "MgIr")][6][2] < res_func[("Alexandria PBEsol", "MgIr")][6][1]  # PBEsol favors x=2 at 150 bar
+    assert 60.0 < res_func[("Alexandria PBEsol", "MgIr")][4] < 80.0
+    assert res_func[("Alexandria SCAN", "MgIr")][6][1] < res_func[("Alexandria SCAN", "MgIr")][6][2]    # SCAN favors x=1 at 150 bar
+    assert res_func[("Alexandria SCAN", "MgIr")][4] > 1e4
+    assert res_func[("Alexandria PBEsol", "MgRh")][1] < d12_rh_pbe < res_func[("Alexandria SCAN", "MgRh")][1]  # PBEsol < PBE < SCAN
+    # Entropy sensitivity assertion: +2 R ln 3 (+18.27 J/(mol H2 K)) drops T-adjusted estimate inside 100-250 bar!
+    assert sens_grid[(round(dd12_scan, 4), round(ddS_2ln3, 1))][1] < 200.0
+    # Cross-functional x=3 exclusion
+    assert res_func[("Alexandria PBEsol", "MgIr")][5] > 1e6
+    assert res_func[("Alexandria SCAN", "MgIr")][5] > 1e9
     assert f_03_oqmd > 1e4
     print("  [PASS] Suite 4 verified.\n")
 
 
 # =============================================================================
-# SUITE 5: 1-BAR Cu K-ALPHA XRD AUDIT, METAL SUBLATTICE, Mg4Ir3H6, TETRAGONAL BOUND
+# SUITE 5: XRD TEST OF YVON & RENAUDIN'S REPORTED CsCl SUBSTRUCTURE
 # =============================================================================
 
 def run_suite_5():
     print("=" * 78)
-    print("SUITE 5: 1-Bar Cu K-alpha XRD Audit (Sublattice, Mg4Ir3H6, Tetragonal Bound)")
+    print("SUITE 5: 1-Bar Cu K-alpha XRD Test of Yvon & Renaudin's Reported CsCl Sublattice")
     print("=" * 78)
 
     lam = 1.5406
@@ -595,7 +738,7 @@ def run_suite_5():
     print(f"  Direct raw-window fit (eta=0.5): Q(100)={pr[16]:.4f}, Q(110)={pr[19]:.4f}, "
           f"A(100)/A(110)={R_100_110:.3f}+/-{sig_R:.3f}")
 
-    # 5C: 7-peak Pm-3m metal-sublattice chi2 comparison & Hill-Howard weight fractions
+    # 5C: 7-peak Pm-3m metal-sublattice chi2 test & continuous disorder/vacancy scans
     def pm3m_unit_I(q, parity, a_mg, a_ir, b_mg, b_ir, Bir, Bmg):
         s2 = (q / (4.0 * math.pi)) ** 2
         fir = (f_xray0("Ir", q) + fp_ir + 1j * fpp_ir) * math.exp(-Bir * s2)
@@ -609,27 +752,58 @@ def run_suite_5():
     sigs_o = np.array([r[6] for r in PM3M_PEAKS])
     w_o = 1.0 / (sigs_o ** 2)
 
-    print("\n  7-peak Pm-3m metal-sublattice models (OBS chi2, df=5):")
-    chi2_models = {}
-    for label, a_mg, a_ir, b_mg, b_ir in [
-        ("Ordered 1:1 CsCl MgIr (p=0)",   1.0, 0.0, 0.0, 1.0),
-        ("Antisite p=0.10",               0.9, 0.1, 0.1, 0.9),
-        ("Antisite p=0.20",               0.8, 0.2, 0.2, 0.8),
-        ("Antisite p=0.30",               0.7, 0.3, 0.3, 0.7),
-        ("Full BCC disorder (p=0.50)",    0.5, 0.5, 0.5, 0.5),
-        ("Ir-vac MgIr0.75 (disordered)",  1.0, 0.0, 0.0, 0.75),
-        ("Simple cubic Ir (no Mg)",       0.0, 0.0, 0.0, 1.0),
-    ]:
+    def fit_sublattice(a_mg, a_ir, b_mg, b_ir):
         def eval_m(Badd):
             preds = np.array([m * pm3m_unit_I(q, par, a_mg, a_ir, b_mg, b_ir, Bir_cal + Badd, Bmg_cal + Badd)
                               for _, _, m, q, par, _, _, _ in PM3M_PEAKS])
             sc = float(np.sum(w_o * preds * ys_o) / np.sum(w_o * preds**2))
             c2 = float(np.sum(w_o * (sc * preds - ys_o) ** 2))
             return c2, sc, sc * preds
-        rm = minimize(lambda x: eval_m(x[0])[0], [1.0], bounds=[(-Bir_cal, 6.0)])
+        rm = minimize(lambda x: eval_m(x[0])[0], [2.0], bounds=[(-Bir_cal, 8.0)])
         c2, sc, pr_m = eval_m(float(rm.x[0]))
+        return c2, float(rm.x[0]), float(pr_m[0] / pr_m[1])
+
+    # Exact minimum of disordered Ir-vacancy model Mg(1a)Ir_{1-delta}(1b)
+    r_dmin = minimize(lambda x: fit_sublattice(1.0, 0.0, 0.0, 1.0 - x[0])[0], [0.20], bounds=[(0.0, 0.85)])
+    delta_best = float(r_dmin.x[0])
+    c2_best, dB_best, r10_best = fit_sublattice(1.0, 0.0, 0.0, 1.0 - delta_best)
+
+    print("\n  7-peak Pm-3m metal-sublattice test of Yvon & Renaudin CsCl arrangement (OBS chi2, df=5):")
+    chi2_models = {}
+    for label, a_mg, a_ir, b_mg, b_ir in [
+        ("Ordered 1:1 CsCl MgIr (d=0,p=0)",   1.0, 0.0, 0.0, 1.0),
+        ("Disordered Ir-vac MgIr0.90 (d=0.10)", 1.0, 0.0, 0.0, 0.90),
+        (f"Disordered Ir-vac best (d={delta_best:.3f})", 1.0, 0.0, 0.0, 1.0 - delta_best),
+        ("Disordered Ir-vac MgIr0.75 (d=0.25)", 1.0, 0.0, 0.0, 0.75),
+        ("Disordered Ir-vac MgIr0.65 (d=0.35)", 1.0, 0.0, 0.0, 0.65),
+        ("Disordered Ir-vac MgIr0.50 (d=0.50)", 1.0, 0.0, 0.0, 0.50),
+        ("Antisite p=0.05",                    0.95, 0.05, 0.05, 0.95),
+        ("Antisite p=0.10",                    0.90, 0.10, 0.10, 0.90),
+        ("Antisite p=0.20",                    0.80, 0.20, 0.20, 0.80),
+        ("Antisite p=0.25",                    0.75, 0.25, 0.25, 0.75),
+        ("Full BCC disorder (p=0.50)",         0.50, 0.50, 0.50, 0.50),
+        ("Mg-subst Mg1.42Ir0.58",              1.0, 0.0, 0.42, 0.58),
+        ("Mg-vac Mg0.50Ir (eta=0.50)",         0.50, 0.0, 0.0, 1.0),
+        ("Simple cubic Ir (no Mg)",            0.0, 0.0, 0.0, 1.0),
+    ]:
+        c2, dB, r10 = fit_sublattice(a_mg, a_ir, b_mg, b_ir)
         chi2_models[label] = c2
-        print(f"    {label:30s}: chi2={c2:6.2f}, dB={rm.x[0]:+.2f} A^2, pred (100)/(110)={pr_m[0]/pr_m[1]:.2f}")
+        print(f"    {label:36s}: chi2={c2:6.3f}, dB={dB:+.2f} A^2, pred (100)/(110)={r10:.3f}")
+
+    # Delta chi2 = 1 and 4 bounds above chi2_min on delta and p (plus chi2_red=1 rescaled diagnostic)
+    d_1sig = brentq(lambda d: fit_sublattice(1.0, 0.0, 0.0, 1.0 - d)[0] - (c2_best + 1.0), delta_best, 0.85)
+    d_2sig = brentq(lambda d: fit_sublattice(1.0, 0.0, 0.0, 1.0 - d)[0] - (c2_best + 4.0), delta_best, 0.85)
+    p_1sig = brentq(lambda p: fit_sublattice(1.0 - p, p, p, 1.0 - p)[0] - (c2_best + 1.0), 0.05, 0.50)
+    p_2sig = brentq(lambda p: fit_sublattice(1.0 - p, p, p, 1.0 - p)[0] - (c2_best + 4.0), 0.05, 0.50)
+    s2_xrd = c2_best / 5.0  # reduced chi2 (df = 5)
+    dchi2_eff_ord = (chi2_models["Ordered 1:1 CsCl MgIr (d=0,p=0)"] - c2_best) / s2_xrd
+    dchi2_eff_v25 = (chi2_models["Disordered Ir-vac MgIr0.75 (d=0.25)"] - c2_best) / s2_xrd
+    d_1sig_eff_lo = brentq(lambda d: fit_sublattice(1.0, 0.0, 0.0, 1.0 - d)[0] - (c2_best + s2_xrd), 0.0, delta_best)
+    d_1sig_eff_hi = brentq(lambda d: fit_sublattice(1.0, 0.0, 0.0, 1.0 - d)[0] - (c2_best + s2_xrd), delta_best, 0.85)
+    print(f"  XRD non-uniqueness bounds above chi2_min={c2_best:.3f} (chi2_red={s2_xrd:.4f}, conservative dA_obs):")
+    print(f"    Raw Dchi2<=1 / <=4 on delta: <= {d_1sig:.3f} / <= {d_2sig:.3f}; on p: <= {p_1sig:.3f} / <= {p_2sig:.3f}")
+    print(f"    Rescaled to chi2_red=1: Dchi2_eff(1:1)={dchi2_eff_ord:.2f} vs Dchi2_eff(MgIr0.75)={dchi2_eff_v25:.2f}; "
+          f"Dchi2_eff<=1 spans delta in [{d_1sig_eff_lo:.3f}, {d_1sig_eff_hi:.3f}]")
 
     # Lattice parameter with zero-shift from all 7 Pm-3m peaks
     ss_pm = np.array([r[1] for r in PM3M_PEAKS], dtype=float)
@@ -637,7 +811,8 @@ def run_suite_5():
     coef_pm, *_ = np.linalg.lstsq(np.column_stack([np.sqrt(ss_pm), np.ones_like(ss_pm)]), qs_pm, rcond=None)
     a_xrd = float(2.0 * math.pi / coef_pm[0])
     V_xrd = a_xrd ** 3
-    print(f"  1-bar XRD Pm-3m lattice (zero-shift dQ0={coef_pm[1]:+.4f}): a0={a_xrd:.4f} A, V0={V_xrd:.2f} A^3")
+    print(f"  1-bar XRD Pm-3m lattice (zero-shift dQ0={coef_pm[1]:+.4f}): a0={a_xrd:.4f} A, V0={V_xrd:.2f} A^3 "
+          f"(cf. Yvon & Renaudin Sec. 3.14: a = 3.23 A)")
 
     # Hill-Howard Rietveld weight fractions at common B = (Bir_cal, Bmg_cal)
     pr_sameB = np.array([m * pm3m_unit_I(q, par, 1.0, 0.0, 0.0, 1.0, Bir_cal, Bmg_cal)
@@ -651,15 +826,15 @@ def run_suite_5():
     W_pm = sc_pm_sameB * V_xrd * 1.0 * (24.305 + 192.217 + 1.008)
     W_ir = sc_ir * 56.58 * 4.0 * 192.217
     W_tot = W_mg2 + W_pm + W_ir
-    print(f"  Rietveld phase fractions: Mg2IrH5={100*W_mg2/W_tot:.1f} wt%, Pm-3m={100*W_pm/W_tot:.1f} wt%, Ir={100*W_ir/W_tot:.1f} wt%")
+    print(f"  Rietveld phase fractions (assuming 1:1 MgIrH): Mg2IrH5={100*W_mg2/W_tot:.1f} wt%, "
+          f"Pm-3m={100*W_pm/W_tot:.1f} wt%, Ir={100*W_ir/W_tot:.1f} wt%")
 
-    # 5D: Dolui et al. (2310.07562) Im-3m Mg4Ir3H6 exclusion via (321)_BCC at Q = 3.638 A^-1
+    # 5D: Dolui et al. (2310.07562) ordered Im-3m Mg4Ir3H6 exclusion via (321)_BCC at Q = 3.638 A^-1
     a_im = 2.0 * 3.231
     q_321 = 2.0 * math.pi * math.sqrt(14.0) / a_im
     q_220 = 2.0 * math.pi * math.sqrt(8.0) / a_im
     ir_pos = np.array([[0, .5, .5], [.5, 0, .5], [.5, .5, 0], [.5, 0, 0], [0, .5, 0], [0, 0, .5]])
     mg_pos = np.array([[i, j, k] for i in (.25, .75) for j in (.25, .75) for k in (.25, .75)])
-    # (321): Ir gives sum exp(2pi i (r.g)) = -2 (since 2 of 6 sites even, 4 odd? Let's compute exact!)
     def F2_im3m(g_vec, q):
         s2 = (q / (4.0 * math.pi)) ** 2
         fir = (f_xray0("Ir", q) + fp_ir + 1j * fpp_ir) * math.exp(-Bir_cal * s2)
@@ -669,13 +844,13 @@ def run_suite_5():
     I_321_rel = (48 * F2_im3m(np.array([3, 2, 1]), q_321) * lp_Q(q_321, lam)) / (
                  12 * F2_im3m(np.array([2, 2, 0]), q_220) * lp_Q(q_220, lam))
     pred_A321 = I_321_rel * 0.771
-    pred_H321 = pred_A321 / (0.028 * 1.25)  # peak height for FWHM ~ 0.028 A^-1
+    pred_H321 = pred_A321 / (0.028 * 1.25)
     m321 = (WIN_321_EMPTY_Q >= 3.60) & (WIN_321_EMPTY_Q <= 3.68)
     obs_321_max = float(np.max(WIN_321_EMPTY_I[m321]))
     obs_321_mean = float(np.mean(WIN_321_EMPTY_I[m321]))
-    print(f"\n  Dolui Im-3m Mg4Ir3H6 test at (321)_BCC Q={q_321:.4f} A^-1:")
+    print(f"\n  Ordered Dolui Im-3m Mg4Ir3H6 superlattice test at (321)_BCC Q={q_321:.4f} A^-1:")
     print(f"    Predicted I(321)/I(110)_Cu = {I_321_rel:.3f} (area~{pred_A321:.3f}, height~{pred_H321:.2f})")
-    print(f"    Observed in [3.60,3.68] (N={m321.sum()}): max={obs_321_max:.2f}, mean={obs_321_mean:.2f} -> EXCLUDED")
+    print(f"    Observed in [3.60,3.68] (N={m321.sum()}): max={obs_321_max:.2f}, mean={obs_321_mean:.2f} -> ORDERED SUPERCELL EXCLUDED")
 
     # 5E: Profile chi2 bound on tetragonal distortion eps = c/a - 1 across WIN_100, WIN_110, WIN_200
     sig1 = np.sqrt(0.35**2 + 0.03 * np.maximum(WIN_100_I, 0.0))
@@ -727,8 +902,12 @@ def run_suite_5():
         dchi2_eff[eps] = de
         print(f"    eps={eps:+.4f}: dchi2_eff={de:+7.2f}")
 
-    # Assertions
-    assert chi2_models["Ordered 1:1 CsCl MgIr (p=0)"] < 1.0
+    # Assertions: explicitly verify BOTH CsCl ordering confirmation AND vacancy non-uniqueness!
+    c2_ord = chi2_models["Ordered 1:1 CsCl MgIr (d=0,p=0)"]
+    c2_v25 = chi2_models["Disordered Ir-vac MgIr0.75 (d=0.25)"]
+    assert c2_best < c2_v25 < c2_ord < 0.30   # disordered Ir-vac gives lower chi2 than ideal 1:1!
+    assert dchi2_eff_v25 < dchi2_eff_ord      # holds also under chi2_red=1 rescaling
+    assert d_1sig > 0.40                      # XRD cannot exclude delta up to ~0.46 at 1-sigma
     assert chi2_models["Full BCC disorder (p=0.50)"] > 10.0
     assert snr_100 > 40.0
     assert obs_321_max == 0.0 and I_321_rel > 0.10
@@ -746,7 +925,7 @@ def run_suite_6():
     print("SUITE 6: 3D Pm-3m Steric / Switendick-Westlake Proof & NPD Predictions")
     print("=" * 78)
 
-    r_Mg, r_Ir = 1.600, 1.357
+    r_Mg = 1.600
 
     # 6A: Exhaustive 3D scan of Pm-3m asymmetric unit (0 <= z <= y <= x <= 0.5), 101^3 grid
     g = np.linspace(0.0, 0.5, 101)
@@ -769,13 +948,13 @@ def run_suite_6():
         void_stats[lbl] = (frac_pct, max_d3c)
         print(f"  {lbl:36s}: {frac_pct:5.2f}% of ASU, max dist from 3c = {max_d3c:.3f} A")
 
-    # Verify exact 3c vs 3d distances at 0 GPa and 27.6 GPa
     a0, a27 = 3.2288, 3.0321
     d_hh_0 = a0 / math.sqrt(2.0)
     d_hh_27 = a27 / math.sqrt(2.0)
     print(f"  3c site: 0 GPa -> d(Ir-H)={a0/2:.3f}, d(Mg-H)={d_hh_0:.3f}, d(H-H)NN={d_hh_0:.3f} A (>2.10)")
     print(f"           27.6 GPa -> d(Ir-H)={a27/2:.3f}, d(Mg-H)={d_hh_27:.3f}, d(H-H)NN={d_hh_27:.3f} A (>2.10)")
-    print(f"  3d site: 0 GPa -> d(Mg-H)={a0/2:.3f} A (r_h={a0/2-r_Mg:+.3f} A); 27.6 GPa -> d(Mg-H)={a27/2:.3f} A (r_h={a27/2-r_Mg:+.3f} A) -> FORBIDDEN")
+    print(f"  3d site: 0 GPa -> d(Mg-H)={a0/2:.3f} A (r_h={a0/2-r_Mg:+.3f} A); "
+          f"27.6 GPa -> d(Mg-H)={a27/2:.3f} A (r_h={a27/2-r_Mg:+.3f} A) -> FORBIDDEN")
 
     # Exact 12h conflict-graph maximum independent set under Switendick d_HH >= 2.10 A
     orb12h = gen_pm3m_orbit((0.25, 0.5, 0.0))
@@ -816,26 +995,28 @@ def run_suite_6():
         return float(np.real(F_met + F_h))
 
     x_extinct = (B_NEUTRON["Ir"] - B_NEUTRON["Mg"]) / B_NEUTRON["D"]
-    print(f"\n  NPD (deuteride) F_N(111) extinction on 3c at x = {x_extinct:.4f}:")
-    print(f"  {'Model':28s} | {'|F100|^2':>8s} {'|F110|^2':>8s} {'|F111|^2':>8s} {'|F200|^2':>8s} | {'R111/110':>8s} {'R200/110':>8s}")
+    print(f"\n  NPD (deuteride) F_N(111) extinction on 3c (delta=0) at x = {x_extinct:.4f}:")
+    print(f"  {'Model':30s} | {'|F100|^2':>8s} {'|F110|^2':>8s} {'|F111|^2':>8s} {'|F200|^2':>8s} | {'R111/110':>8s} {'R200/110':>8s}")
     npd_ratios = {}
     for lbl, x, site, b_iso, occ_ir in [
-        ("MgIr (x=0)",               0.0, "3c",  B_NEUTRON["D"], 1.00),
-        ("MgIrD1.0 on 3c",           1.0, "3c",  B_NEUTRON["D"], 1.00),
-        ("MgIrD1.0 on 6f (d=0.03)",  1.0, "6f",  B_NEUTRON["D"], 1.00),
-        ("MgIrD1.0 on 3d",           1.0, "3d",  B_NEUTRON["D"], 1.00),
-        ("MgIrD1.0 on 12h (u=0.25)", 1.0, "12h", B_NEUTRON["D"], 1.00),
-        ("MgIrD2.0 on 3c",           2.0, "3c",  B_NEUTRON["D"], 1.00),
-        ("MgIrD3.0 on 3c",           3.0, "3c",  B_NEUTRON["D"], 1.00),
-        ("MgIr0.75D1.5 on 3c (vac)", 1.5, "3c",  B_NEUTRON["D"], 0.75),
-        ("MgIrH1.0 on 3c (protide)", 1.0, "3c",  B_NEUTRON["H"], 1.00),
+        ("MgIr (x=0, delta=0)",          0.00, "3c",  B_NEUTRON["D"], 1.00),
+        ("MgIrD1.0 on 3c (delta=0)",     1.00, "3c",  B_NEUTRON["D"], 1.00),
+        ("MgIrD1.0 on 6f (d=0.03)",      1.00, "6f",  B_NEUTRON["D"], 1.00),
+        ("MgIrD1.0 on 3d",               1.00, "3d",  B_NEUTRON["D"], 1.00),
+        ("MgIrD1.0 on 12h (u=0.25)",     1.00, "12h", B_NEUTRON["D"], 1.00),
+        ("MgIrD2.0 on 3c (delta=0)",     2.00, "3c",  B_NEUTRON["D"], 1.00),
+        ("MgIrD3.0 on 3c (delta=0)",     3.00, "3c",  B_NEUTRON["D"], 1.00),
+        ("MgIr0.82D1.50 on 3c (d=0.18)", 1.50, "3c",  B_NEUTRON["D"], 0.82),
+        ("MgIr0.75D1.50 on 3c (d=0.25)", 1.50, "3c",  B_NEUTRON["D"], 0.75),
+        ("MgIr0.75D1.65 on 3c (d=0.25)", 1.65, "3c",  B_NEUTRON["D"], 0.75),
+        ("MgIrH1.0 on 3c (protide)",     1.00, "3c",  B_NEUTRON["H"], 1.00),
     ]:
         f100 = F_N(1, 0, 0, x, site, b_iso, occ_ir) ** 2
         f110 = F_N(1, 1, 0, x, site, b_iso, occ_ir) ** 2
         f111 = F_N(1, 1, 1, x, site, b_iso, occ_ir) ** 2
         f200 = F_N(2, 0, 0, x, site, b_iso, occ_ir) ** 2
         npd_ratios[lbl] = (f111 / f110, f200 / f110)
-        print(f"  {lbl:28s} | {f100:8.2f} {f110:8.2f} {f111:8.2f} {f200:8.2f} | {f111/f110:8.4f} {f200/f110:8.4f}")
+        print(f"  {lbl:30s} | {f100:8.2f} {f110:8.2f} {f111:8.2f} {f200:8.2f} | {f111/f110:8.4f} {f200/f110:8.4f}")
 
     # Contrast with Cu K-alpha X-ray H sensitivity (x=0 vs x=1 vs x=3 on 3c)
     max_xrd_shift_1 = 0.0
@@ -859,11 +1040,14 @@ def run_suite_6():
     assert void_stats["27.6 GPa (a=3.0321 A), d_Mg>=1.85"][0] < 0.50
     assert void_stats["27.6 GPa (a=3.0321 A), d_Mg>=2.05"][1] < 0.15
     assert max_ind_12h == 2
-    assert npd_ratios["MgIrD1.0 on 3c"][0] < 0.015
-    assert npd_ratios["MgIr (x=0)"][0] / npd_ratios["MgIrD1.0 on 3c"][0] > 9.0
-    assert npd_ratios["MgIrD1.0 on 3d"][0] / npd_ratios["MgIrD1.0 on 3c"][0] > 60.0
-    assert npd_ratios["MgIrD2.0 on 3c"][0] / npd_ratios["MgIrD1.0 on 3c"][0] > 40.0
-    assert npd_ratios["MgIr0.75D1.5 on 3c (vac)"][0] / npd_ratios["MgIrD1.0 on 3c"][0] > 45.0
+    r1 = npd_ratios["MgIrD1.0 on 3c (delta=0)"][0]
+    assert r1 < 0.015
+    assert npd_ratios["MgIr (x=0, delta=0)"][0] / r1 > 9.0
+    assert npd_ratios["MgIrD1.0 on 3d"][0] / r1 > 60.0
+    assert npd_ratios["MgIrD2.0 on 3c (delta=0)"][0] / r1 > 40.0
+    assert npd_ratios["MgIr0.82D1.50 on 3c (d=0.18)"][0] / r1 > 34.0
+    assert npd_ratios["MgIr0.75D1.50 on 3c (d=0.25)"][0] / r1 > 45.0
+    assert npd_ratios["MgIr0.75D1.65 on 3c (d=0.25)"][0] / r1 > 65.0
     assert max_xrd_shift_1 < 2.0 and max_xrd_shift_3 < 5.0
     print("  [PASS] Suite 6 verified.\n")
 
@@ -871,8 +1055,8 @@ def run_suite_6():
 def main():
     t0 = time.time()
     run_suite_1()
-    r_ps_mean = run_suite_2()
-    run_suite_3(r_ps_mean)
+    r_ps_mean, dV_vac_raw = run_suite_2()
+    run_suite_3(r_ps_mean, dV_vac_raw)
     run_suite_4()
     run_suite_5()
     run_suite_6()

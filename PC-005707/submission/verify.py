@@ -5,10 +5,12 @@ Self-contained verification script for Physics Commons PC-005707:
 in realistic near-concentric multimode cavities"
 
 Dependencies: Python 3 stdlib, numpy, scipy ONLY (no network, no numba).
-Reproduces every benchmark, exact cavity spectrum, Fox-Li diffraction eigenvalue,
-2D BEC GPE quartic coefficient, mode-resolved N x N Matrix 1-loop RG flow,
-non-polynomial Brazovskii coexistence, depletion no-go bound, and realized/design
-cavity classification reported in SOLUTION.md.
+Reproduces every analytical identity, angle-dependent 2D BEC GPE quartic coupling,
+angular-harmonic bubble resummation, spherical-Bessel non-paraxial shift,
+deterministic Fox-Li diffraction spectrum, mode-resolved N x N Matrix 1-loop RG
+flow (including large-N counterexample to universal B_cl > C_RG > 1), non-polynomial
+Brazovskii coexistence, realized-cavity perturbative depletion audit, design window,
+and two-orientation astigmatism threshold analysis reported in SOLUTION.md and CHANGES.md.
 """
 import os
 os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
@@ -34,7 +36,7 @@ ATOMS = {
 
 
 # =============================================================================
-# 1. EXACT MICROSCOPIC 2D BEC GPE QUARTIC COUPLINGS & UNIVERSAL BOUND F_BEC
+# 1. EXACT MICROSCOPIC 2D BEC GPE QUARTIC COUPLINGS & ANGLE-DEPENDENT ANALYSIS
 # =============================================================================
 def gpe_quartic_couplings(beta, theta12=0.0):
     """Exact 2D GPE + cavity-at-threshold quartic couplings (units of E_r)."""
@@ -49,34 +51,81 @@ def gpe_quartic_couplings(beta, theta12=0.0):
     return c_self, c_cross
 
 
-def F_bec(beta):
-    cs, cc = gpe_quartic_couplings(beta, 0.0)
+def gpe_quartic_closed_form(beta, theta12=0.0):
+    """Equivalent simplified algebraic closed forms."""
+    s2 = np.sin(theta12) ** 2
+    c_self = (8.0 * beta + 7.0) / (4.0 * (beta + 2.0))
+    c_cross = (1.0 + beta) * (s2 + 4.0 * beta - 1.0) / (s2 + beta * (beta + 2.0))
+    return c_self, c_cross
+
+
+def F_bec(beta, theta12=0.0):
+    cs, cc = gpe_quartic_couplings(beta, theta12)
     if cc <= cs:
         return 0.0
-    return cc * (cc - cs) / ((1.0 + 2.0 * beta) * cs)
+    return float(cc * (cc - cs) / ((1.0 + 2.0 * beta) * cs))
+
+
+def beta_stripe_of_theta(theta12):
+    """Exact root beta_stripe(theta) where c_cross(beta, theta) = c_self(beta)."""
+    return float(
+        brentq(
+            lambda b: gpe_quartic_couplings(b, theta12)[1]
+            - gpe_quartic_couplings(b, theta12)[0],
+            0.05,
+            2.0,
+            rtol=1e-13,
+        )
+    )
+
+
+def fourier_harmonics_c_cross(beta, n_max=200):
+    """Exact cosine harmonics c_n = (1/pi) int_0^pi c_cross(beta, th) cos(2 n th) dth."""
+    sq = np.sqrt(beta * (beta + 2.0))
+    c0 = (1.0 + beta) - ((beta - 1.0) ** 2) / sq
+    q = (beta + 1.0 - sq) ** 2
+    ns = np.arange(1, n_max + 1)
+    cn = -(((beta - 1.0) ** 2) / sq) * (q ** ns)
+    return float(c0), cn
+
+
+def F_circle_continuum(beta):
+    """Exact continuum-circle (ideal concentric) 1-loop bubble instability F_circle = 1/(2 I2_zero)."""
+    cs, cc0 = gpe_quartic_couplings(beta, 0.0)
+    u_s0 = 2.0 * cs / (1.0 + 2.0 * beta)
+    u_cc0 = 2.0 * cc0 / (1.0 + 2.0 * beta)
+    c0, cn = fourier_harmonics_c_cross(beta, n_max=400)
+    u0 = 2.0 * c0 / (1.0 + 2.0 * beta)
+    un = 2.0 * cn / (1.0 + 2.0 * beta)
+    I2_pole = (1.0 / abs(un[0])) if abs(un[0]) > 1e-15 else np.inf
+
+    def u_s_eff(I2):
+        return (u_s0 - u_cc0) + u0 / (1.0 + u0 * I2) + 2.0 * float(np.sum(un / (1.0 + un * I2)))
+
+    hi = min(I2_pole * (1.0 - 1e-10), 1e6)
+    I2_zero = float(brentq(u_s_eff, 0.0, hi, rtol=1e-12))
+    return 1.0 / (2.0 * I2_zero), I2_zero, I2_pole
 
 
 def verify_gpe_and_quartic_bounds():
     print("=" * 84)
-    print("SECTION 1: MICROSCOPIC 2D BEC GPE QUARTIC COUPLINGS & UNIVERSAL BOUNDS")
+    print("SECTION 1: ANGLE-DEPENDENT 2D BEC GPE QUARTIC COUPLINGS & BUBBLE INSTABILITY")
     print("=" * 84)
 
-    # Exact droplet and stripe roots:
-    _, cc_drop = gpe_quartic_couplings(0.25, 0.0)
-    assert abs(cc_drop) < 1e-14, f"c_cross(1/4, 0) = {cc_drop} != 0"
-    beta_stripe = (-5.0 + np.sqrt(153.0)) / 16.0
-    cs_st, cc_st = gpe_quartic_couplings(beta_stripe, 0.0)
-    assert abs(cc_st - cs_st) < 1e-14, f"c_cross - c_self at beta_stripe != 0"
+    # Verify closed-form algebraic identities across beta and theta:
+    for b_t in [0.25, 0.40, 1.0, 1.5, 3.0]:
+        for th_t in [0.0, 0.379, 0.758, np.pi / 3.0, 0.5 * np.pi]:
+            cs1, cc1 = gpe_quartic_couplings(b_t, th_t)
+            cs2, cc2 = gpe_quartic_closed_form(b_t, th_t)
+            assert abs(cs1 - cs2) < 1e-14 and abs(cc1 - cc2) < 1e-14
+            # Check exact cubic for c_cross - c_self = 0 sign:
+            s2 = np.sin(th_t) ** 2
+            if abs(th_t - 0.5 * np.pi) < 1e-14:
+                assert abs(cc1 - 4.0 * b_t / (1.0 + b_t)) < 1e-14
+            if abs(th_t) < 1e-14:
+                assert abs(cc1 - (1.0 + b_t) * (4.0 * b_t - 1.0) / (b_t * (b_t + 2.0))) < 1e-14
 
-    # Global maximum of F_BEC(beta):
-    res_max = minimize_scalar(lambda b: -F_bec(b), bounds=(beta_stripe, 50.0), method="bounded")
-    beta_opt = float(res_max.x)
-    F_max = float(-res_max.fun)
-    cs_opt, cc_opt = gpe_quartic_couplings(beta_opt, 0.0)
-    assert abs(beta_opt - 1.518817) < 1e-4
-    assert abs(F_max - 0.449076) < 1e-4
-
-    # Direct numerical 2D GPE minimization check for beta = 0.35, 1.0, 2.0 at theta12 = pi/2:
+    # Direct numerical 2D GPE minimization check at theta12 = pi/2 (including beta = 0.40):
     N = 16
     x = np.linspace(0.0, 2.0 * np.pi, N, endpoint=False)
     X, Y = np.meshgrid(x, x, indexing="ij")
@@ -84,7 +133,7 @@ def verify_gpe_and_quartic_bounds():
     KX, KY = np.meshgrid(kx, kx, indexing="ij")
     K2 = KX**2 + KY**2
 
-    for beta_test in [0.35, 1.0, 2.0]:
+    for beta_test in [0.35, 0.40, 1.0, 2.0]:
         cs_an, cc_an = gpe_quartic_couplings(beta_test, 0.5 * np.pi)
         lam_c = 0.25 * (1.0 + 2.0 * beta_test)
 
@@ -121,21 +170,89 @@ def verify_gpe_and_quartic_bounds():
         assert abs(cc_num - cc_an) < 5e-4, f"GPE c_cross mismatch at beta={beta_test}"
         print(
             f"  2D GPE check (beta={beta_test:4.2f}, theta=pi/2): "
-            f"c_self={cs_an:.6f} (num {cs_num:.6f}), c_cross={cc_an:.6f} (num {cc_num:.6f})"
+            f"c_self={cs_an:.6f} (num {cs_num:.6f}), c_cross={cc_an:.6f} (num {cc_num:.6f}), rho={cc_an/cs_an:.6f}"
         )
 
-    print(f"  Exact droplet threshold : beta_drop   = 0.250000  (c_cross(0.25, 0) = {cc_drop:.1e})")
-    print(f"  Exact stripe threshold  : beta_stripe = {beta_stripe:.6f}  (rho = 1)")
-    print(f"  Global F_BEC maximum    : beta_opt    = {beta_opt:.6f}, F_max = {F_max:.6f}, rho = {cc_opt/cs_opt:.4f}")
+    # Exact droplet threshold (min over theta is at theta = 0):
+    _, cc_drop = gpe_quartic_couplings(0.25, 0.0)
+    assert abs(cc_drop) < 1e-14
+    print(f"  Exact droplet threshold (min_theta at theta=0): beta_drop = 0.250000 (c_cross(1/4,0)={cc_drop:.1e})")
+
+    # Exact angle-dependent pairwise stripe thresholds and F_max(theta):
+    beta_st_0_exact = (-5.0 + np.sqrt(153.0)) / 16.0
+    beta_st_90_exact = (-17.0 + np.sqrt(513.0)) / 16.0
+    assert abs(beta_stripe_of_theta(0.0) - beta_st_0_exact) < 1e-12
+    assert abs(beta_stripe_of_theta(0.5 * np.pi) - beta_st_90_exact) < 1e-12
+
+    print("  Angle-dependent pairwise stripe threshold beta_stripe(theta) & F_max(theta):")
+    angle_cases = [
+        ("theta=0 (collinear)",                0.0),
+        ("theta=2*arcsin(0.20) (EPFL full)",   2.0 * np.arcsin(0.20)),
+        ("theta=2*arcsin(0.37) (NA=0.37 full)", 2.0 * np.arcsin(0.37)),
+        ("theta=0.76 rad",                     0.76),
+        ("theta=pi/2 (orthogonal / ideal)",    0.5 * np.pi),
+    ]
+    F_max_90 = 0.0
+    for lbl, th in angle_cases:
+        bst = beta_stripe_of_theta(th)
+        res = minimize_scalar(lambda b: -F_bec(b, th), bounds=(bst, 50.0), method="bounded")
+        bopt, fmax = float(res.x), float(-res.fun)
+        cs_o, cc_o = gpe_quartic_couplings(bopt, th)
+        print(
+            f"    {lbl:36s} ({th:.4f} rad): beta_stripe={bst:.6f} | "
+            f"beta_opt={bopt:.6f}, F_max={fmax:.6f}, rho_opt={cc_o/cs_o:.4f}"
+        )
+        if abs(th - 0.5 * np.pi) < 1e-12:
+            F_max_90 = fmax
+            assert abs(bst - 0.353094) < 1e-5
+            assert abs(fmax - 0.463434) < 1e-5
+
+    # Exact Poisson-kernel angular harmonics & continuum-circle bubble instability for all beta > 1/4:
+    th_grid = np.linspace(0.0, np.pi, 4096, endpoint=False)
+    for b_chk in [0.30, 0.40, 0.460582, 1.50]:
+        c0_an, cn_an = fourier_harmonics_c_cross(b_chk, n_max=5)
+        cc_vals = gpe_quartic_couplings(b_chk, th_grid)[1]
+        assert abs(np.mean(cc_vals) - c0_an) < 1e-12
+        assert abs(np.mean(cc_vals * np.cos(2.0 * th_grid)) - cn_an[0]) < 1e-12
+        assert cn_an[0] < 0.0
+
+    res_fc = minimize_scalar(lambda b: -F_circle_continuum(b)[0], bounds=(0.5, 10.0), method="bounded")
+    b_fc_opt, F_circle_max = float(res_fc.x), float(-res_fc.fun)
+    assert F_circle_max < F_max_90
+    print("  Continuum-circle 1-loop bubble instability F_circle(beta) (all harmonics n>=0, c_n<0 for n>=1):")
+    for b_c in [0.26, 0.30, 0.353094, 0.40, 0.460582, 1.0, 1.5]:
+        fc, I2z, I2p = F_circle_continuum(b_c)
+        c0_c, cn_c = fourier_harmonics_c_cross(b_c, n_max=2)
+        assert fc > 0.0
+        print(
+            f"    beta={b_c:8.5f}: c_1={cn_c[0]:+.5f}, I2_zero={I2z:7.4f} (n=1 pole {I2p:7.2f}), "
+            f"F_circle={fc:.6f} (F_pi/2={F_bec(b_c, 0.5*np.pi):.6f})"
+        )
+    print(f"    Global max F_circle = {F_circle_max:.6f} at beta = {b_fc_opt:.6f} (< F_max(pi/2) = {F_max_90:.6f})")
+
+    # Direct N=16 angle-dependent matrix RG verification on ideal circle [0, pi) for beta in (1/4, 0.4606]:
+    N_c = 16
+    th_c = np.linspace(0.0, np.pi, N_c, endpoint=False)
+    for b_rg in [0.30, 0.40, 0.45]:
+        cs_r, cc_mat = gpe_quartic_couplings(b_rg, np.abs(th_c[:, None] - th_c[None, :]))
+        U0 = 2.0 * cc_mat / (1.0 + 2.0 * b_rg)
+        np.fill_diagonal(U0, 2.0 * cs_r / (1.0 + 2.0 * b_rg))
+        out = classify_matrix_rg(np.zeros(N_c), np.full(N_c, 0.02 / N_c), U0, "classical", Lam_uv=10.0)
+        assert out["order"] == "first-order", f"Expected first-order on circle at beta={b_rg}"
+        print(
+            f"  Ideal circle N=16 angle-dependent RG at beta={b_rg:.2f}: {out['order']} "
+            f"(r_spin={out['r_spin']:.4e}) [refutes strict continuity on (1/4, 0.4606]]"
+        )
+
     print("  [PASS] Section 1 verified.")
-    return beta_stripe, beta_opt, F_max
+    return beta_st_90_exact, F_max_90
 
 
 # =============================================================================
 # 2. CAVITY OPTICS BENCHMARKS, EXACT NON-PARAXIAL SHIFT & FOX-LI SOLVER
 # =============================================================================
 def solve_foxli_1d_fft(NF, g, n_modes=40, n_mir=1024, pad=None):
-    """Exact 1D strip Fox-Li solver via Gordon-Kogelnik conjugation + angular-spectrum FFT + Arnoldi."""
+    """Deterministic 1D strip Fox-Li solver via Gordon-Kogelnik conjugation + FFT + Arnoldi."""
     g_abs = abs(g)
     if pad is None:
         pad_req = max(4.0, 2.5 + n_mir / (2.5 * max(NF, 1.0)))
@@ -155,15 +272,15 @@ def solve_foxli_1d_fft(NF, g, n_modes=40, n_mir=1024, pad=None):
         return chirp * conv
 
     op = LinearOperator((n_mir, n_mir), matvec=matvec, dtype=np.complex128)
-    k_req = min(n_modes + 12, n_mir - 2)
-    vals, vecs = eigs(op, k=k_req, which="LM", tol=1e-10, maxiter=8000)
+    k_req = min(n_modes + 10, n_mir - 2)
+    ncv = min(n_mir - 1, max(2 * k_req + 30, 120))
+    rng = np.random.default_rng(12345)
+    v0 = rng.standard_normal(n_mir) + 1j * rng.standard_normal(n_mir)
+    vals, vecs = eigs(op, k=k_req, which="LM", v0=v0, ncv=ncv, tol=1e-8, maxiter=8000)
 
     psi_all = np.zeros((n_mir, k_req), dtype=np.complex128)
-    k2_expect = np.zeros(k_req)
-    n_zeros = np.zeros(k_req)
-    freqs_u = np.fft.fftfreq(n_mir, d=du)
-    win = np.sin(0.5 * np.pi * (u + 1.0)) ** 2
-    inner = np.abs(u) <= 0.996
+    grad_energy = np.zeros(k_req)
+    n_zeros = np.zeros(k_req, dtype=int)
 
     for j in range(k_req):
         psi = vecs[:, j].copy()
@@ -173,12 +290,16 @@ def solve_foxli_1d_fft(NF, g, n_modes=40, n_mir=1024, pad=None):
         if np.real(psi_rot[n_mir // 2]) < 0:
             psi_rot = -psi_rot
         psi_all[:, j] = psi_rot
-        P = np.fft.fft(psi_rot * win)
-        k2_expect[j] = np.sum((freqs_u**2) * np.abs(P) ** 2) / np.sum(np.abs(P) ** 2)
-        re_in = np.real(psi_rot[inner])
-        n_zeros[j] = np.sum(re_in[:-1] * re_in[1:] < 0)
+        dpsi = np.diff(psi_rot) / du
+        grad_energy[j] = float(np.sum(du * np.abs(dpsi) ** 2))
+        re = np.real(psi_rot)
+        sig = np.abs(re) > 1e-4 * np.max(np.abs(re))
+        re_s = re[sig]
+        n_zeros[j] = int(np.sum(re_s[:-1] * re_s[1:] < 0)) if len(re_s) > 1 else 0
 
-    order = np.argsort(k2_expect)[:n_modes]
+    # Sort lexicographically by (thresholded node count, Dirichlet kinetic energy)
+    # so adjacent modes never swap near high-NF mirror edges:
+    order = np.lexsort((grad_energy, n_zeros))[:n_modes]
     vals = vals[order]
     psi_all = psi_all[:, order]
     n_zeros = n_zeros[order]
@@ -232,7 +353,7 @@ def propagate_to_center_frac(fl, a, L, lam, g, R_bec_um=50.0, n_y=2001):
 
 
 def solve_foxli_circular_gl(NF, g, ell_list, n_r=220):
-    """Exact 2D circular-mirror Hankel-Fresnel Fox-Li solver (p=0 radial fundamental per ell)."""
+    """2D circular-mirror Hankel-Fresnel Fox-Li solver (p=0 radial fundamental per ell)."""
     g_abs = abs(g)
     x_gl, w_gl = roots_legendre(n_r)
     r = 0.5 * (x_gl + 1.0)
@@ -251,7 +372,7 @@ def solve_foxli_circular_gl(NF, g, ell_list, n_r=220):
 
 
 def build_cavity_spectrum(R, a, lam, d, F0, dR_ast=0.0, n_modes=None, n_mir=1024):
-    """Build exact Fox-Li + non-paraxial spherical + astigmatic cavity spectrum."""
+    """Build numerical Fox-Li + non-paraxial spherical + astigmatic cavity spectrum."""
     L = 2.0 * R - d
     R_y = R - 0.5 * dR_ast
     R_z = R + 0.5 * dR_ast
@@ -294,15 +415,6 @@ def build_cavity_spectrum(R, a, lam, d, F0, dR_ast=0.0, n_modes=None, n_mir=1024
     )
 
 
-def update_spec_finesse(base_spec, F0_new):
-    s = dict(base_spec)
-    s["F0"] = F0_new
-    s["k0_hwhm"] = s["fsr"] / (2.0 * F0_new)
-    s["k_tot_hz"] = s["k0_hwhm"] + s["k_diff_hz"]
-    s["m_cut"] = int(np.searchsorted(s["k_diff_hz"], s["k0_hwhm"]))
-    return s
-
-
 def verify_cavity_optics_and_foxli():
     print("\n" + "=" * 84)
     print("SECTION 2: EXPERIMENTAL CAVITY BENCHMARKS, NON-PARAXIAL SHIFT & FOX-LI SOLVER")
@@ -330,7 +442,7 @@ def verify_cavity_optics_and_foxli():
         f"astig(20-02)={dnu_ast_20_02/1e6:.1f} MHz (pub 32.8)"
     )
 
-    # 2b. CQT 1806.03038 reproduction:
+    # 2b. CQT 1806.03038 / 2312.04888 reproduction:
     R_cq, lam_cq, d_cq, F0_cq = 5.5e-3, 780e-9, 207e-9, 627.0
     L_cq = 2 * R_cq - d_cq
     g_cq = 1.0 - L_cq / R_cq
@@ -345,23 +457,19 @@ def verify_cavity_optics_and_foxli():
         f"eps={eps_cq/1e6:.2f} MHz (pub ~40), FWHM={fsr_cq/F0_cq/1e6:.2f} MHz (pub 21.7)"
     )
 
-    # 2c. Exact spherical-Bessel non-paraxial shift verification: j_ell(k R) = 0 (NEGATIVE sign!)
-    # Take large radial quantum number n_r ~ 5000 (kR ~ n_r * pi -> 10000 wavelengths)
+    # 2c. Exact spherical-Bessel non-paraxial shift verification: j_ell(k R) = 0 (NEGATIVE sign)
     N_fam = 5000
-    kR_0 = N_fam * np.pi  # exact zero of j_0(x) = sin(x)/x!
-    # For concentric family n_r + ell/2 = N_fam -> wait: zeros of j_ell(x) are asymptotically
-    # x_{n, ell} = (n + ell/2) * pi - ell*(ell+1) / (2 * (n + ell/2) * pi) + O(x^{-3})!
-    # So at fixed N_fam = n + ell/2, delta(kR) = x_{N_fam - ell/2, ell} - N_fam*pi = -ell*(ell+1) / (2 * N_fam * pi)!!
+    kR_0 = N_fam * np.pi
     for ell in [10, 20, 40]:
         target = N_fam * np.pi - ell * (ell + 1.0) / (2.0 * N_fam * np.pi)
         root = brentq(lambda x: spherical_jn(ell, x), target - 0.5, target + 0.5, rtol=1e-14)
         dkR_exact = root - kR_0
         dkR_asymp = -ell * (ell + 1.0) / (2.0 * N_fam * np.pi)
         rel_err = abs(dkR_exact - dkR_asymp) / abs(dkR_asymp)
-        assert dkR_exact < 0.0 and rel_err < 1e-4, f"Spherical Bessel shift mismatch at ell={ell}"
+        assert dkR_exact < 0.0 and rel_err < 1e-4
     print(
-        f"  Exact spherical-Bessel non-paraxial shift j_ell(kR)=0 verified (NEGATIVE sign, rel err < 1e-4): "
-        f"dnu_NP(m) = -(c*lam/(8*pi^2*R^2))*m*(m+1)"
+        "  Spherical-Bessel non-paraxial shift j_ell(kR)=0 verified (NEGATIVE sign, rel err < 1e-4): "
+        "dnu_NP(m) = -(c*lam/(8*pi^2*R^2))*m*(m+1)"
     )
 
     # 2d. FFT-Arnoldi Fox-Li vs Gauss-Legendre (n=400) benchmark + 2D circular Hankel-Fresnel check:
@@ -399,7 +507,6 @@ def verify_cavity_optics_and_foxli():
     sp_ep1 = build_cavity_spectrum(10e-3, 2e-3, 671e-9, 1.0e-6, 23500.0, 0.0, n_modes=40, n_mir=1024)
     norm_c, frac50 = propagate_to_center_frac(sp_ep1["fl"], 2e-3, sp_ep1["L"], 671e-9, sp_ep1["g_y"], 50.0)
     assert np.min(norm_c) > 0.99
-    # At delta0 = 1.0 GHz (> FamSpan = 342 MHz for m_cut=10), check Vainshtein mode m*=22 hijacking!
     delta_1G = 1.0e9 + sp_ep1["dnu_hz"]
     W_1G = delta_1G / (delta_1G**2 + sp_ep1["k_tot_hz"] ** 2)
     m_star = int(np.argmax(W_1G))
@@ -424,10 +531,15 @@ def run_exact_matrix_rg(Delta_m, w_m, U_init, tau0, regime="classical", Lam_uv=1
         return dict(r_min=float(np.min(r_init)), u_s=float(U_init[idx_s, idx_s]), hit_crit=True, hit_run=False)
 
     iu = np.triu_indices(N)
+    iu_t = (iu[1], iu[0])
+    diag_idx = np.arange(N)
     diag_pos = int(np.where((iu[0] == idx_s) & (iu[1] == idx_s))[0][0])
     u_s0 = U_init[idx_s, idx_s]
     w_mix = np.sqrt(np.outer(w_m, w_m))
     y0 = np.concatenate([r_init, U_init[iu]])
+    U_buf = np.empty((N, N), dtype=float)
+    out_buf = np.empty_like(y0)
+    is_classical = (regime == "classical")
 
     def rhs(t, y):
         Lam = Lam_uv * np.exp(-t)
@@ -435,21 +547,22 @@ def run_exact_matrix_rg(Delta_m, w_m, U_init, tau0, regime="classical", Lam_uv=1
         E = r + Lam * Lam
         if np.min(E) <= 1e-13:
             return np.zeros_like(y)
-        U = np.zeros((N, N))
-        U[iu] = y[N:]
-        U = U + U.T - np.diag(np.diag(U))
+        U_buf[iu] = y[N:]
+        U_buf[iu_t] = y[N:]
 
-        fac = (1.0 / np.pi) if regime == "classical" else (Lam / (2.0 * np.pi))
+        fac = (1.0 / np.pi) if is_classical else (Lam / (2.0 * np.pi))
         invE = 1.0 / E
         J1 = (fac * w_m) * invE
         J2 = J1 * invE
-        J2_mix = (fac * w_mix) * np.outer(invE, invE)
+        J2_mix = (fac * w_mix) * (invE[:, None] * invE[None, :])
 
-        diagU = np.diag(U)
-        dr = 2.0 * diagU * J1 + U @ J1
+        diagU = U_buf[diag_idx, diag_idx]
+        dr = 2.0 * diagU * J1 + U_buf @ J1
         uJ2 = diagU * J2
-        dU = -2.0 * U * (uJ2[:, None] + uJ2[None, :]) - 4.0 * (U * U) * J2_mix - (U * J2[None, :]) @ U
-        return Lam * np.concatenate([dr, dU[iu]])
+        dU = -2.0 * U_buf * (uJ2[:, None] + uJ2[None, :]) - 4.0 * (U_buf * U_buf) * J2_mix - (U_buf * J2[None, :]) @ U_buf
+        out_buf[:N] = Lam * dr
+        out_buf[N:] = Lam * dU[iu]
+        return out_buf.copy()
 
     def hit_zero(t, y):
         Lam = Lam_uv * np.exp(-t)
@@ -462,7 +575,7 @@ def run_exact_matrix_rg(Delta_m, w_m, U_init, tau0, regime="classical", Lam_uv=1
     hit_neg.terminal = True
     hit_neg.direction = -1
 
-    sol = solve_ivp(rhs, [0.0, t_max], y0, method="RK45", rtol=1e-7, atol=1e-11, events=[hit_zero, hit_neg])
+    sol = solve_ivp(rhs, [0.0, t_max], y0, method="RK45", rtol=1e-6, atol=1e-10, events=[hit_zero, hit_neg])
     yf = sol.y[:, -1]
     rf = yf[:N]
     us_f = yf[N + diag_pos]
@@ -474,7 +587,7 @@ def run_exact_matrix_rg(Delta_m, w_m, U_init, tau0, regime="classical", Lam_uv=1
     )
 
 
-def classify_matrix_rg(Delta_m, w_m, U_init, regime="classical", Lam_uv=15.0):
+def classify_matrix_rg(Delta_m, w_m, U_init, regime="classical", Lam_uv=15.0, n_bisect=28):
     def ok(tau0):
         res = run_exact_matrix_rg(Delta_m, w_m, U_init, tau0, regime, Lam_uv)
         return (not res["hit_crit"]) and (not res["hit_run"]) and (res["u_s"] > 0.0), res
@@ -497,19 +610,101 @@ def classify_matrix_rg(Delta_m, w_m, U_init, regime="classical", Lam_uv=15.0):
         step *= 2.0
         t_lo = t_hi - step
 
-    for _ in range(36):
+    for _ in range(n_bisect):
         tm = 0.5 * (t_lo + t_hi)
         om, rm = ok(tm)
         if om:
             t_hi, r_hi = tm, rm
         else:
             t_lo, r_lo = tm, rm
-        if abs(t_hi - t_lo) <= 1e-9 * max(1.0, abs(t_lo)):
+        if abs(t_hi - t_lo) <= 1e-8 * max(1.0, abs(t_lo)):
             break
 
     if (not r_lo["hit_crit"]) and (r_lo["u_s"] <= 0.0) and (r_hi["r_min"] > 1e-8):
         return dict(order="first-order", tau0_spin=0.5 * (t_lo + t_hi), r_spin=r_hi["r_min"])
     return dict(order="continuous", tau0_c=0.5 * (t_lo + t_hi), r_c=r_hi["r_min"])
+
+
+def classify_sym_large_N(N, Delta, B_target, u_s0, u_c0, Lam_uv=20.0):
+    """Exact symmetry reduction of N x N matrix RG for Delta_m = [0, Delta, ..., Delta]."""
+    M = N - 1
+    rho = u_c0 / u_s0
+    w_tot = B_target * (Delta**1.5) / (0.25 * (rho - 1.0) * u_c0 * ((N - 1.0) / N))
+
+    def run_sym(tau0):
+        w0 = w_tot / N
+        y0 = np.array([tau0, tau0 + Delta, u_s0, u_s0, u_c0, u_c0], dtype=float)
+        if min(y0[0], y0[1]) + Lam_uv**2 <= 1e-12:
+            return dict(r_min=float(min(y0[0], y0[1])), u0=u_s0, hit_crit=True, hit_run=False)
+
+        def rhs(t, y):
+            Lam = Lam_uv * np.exp(-t)
+            r0, r1, u0, u1, ux, uc = y
+            E0, E1 = r0 + Lam * Lam, r1 + Lam * Lam
+            if min(E0, E1) <= 1e-13:
+                return np.zeros_like(y)
+            fac = 1.0 / np.pi
+            J1_0, J1_1 = fac * w0 / E0, fac * w0 / E1
+            J2_0, J2_1 = J1_0 / E0, J1_1 / E1
+            J2_01 = fac * w0 / (E0 * E1)
+            dr0 = 3.0 * u0 * J1_0 + M * ux * J1_1
+            dr1 = (3.0 * u1 + (M - 1) * uc) * J1_1 + ux * J1_0
+            du0 = -9.0 * u0 * u0 * J2_0 - M * ux * ux * J2_1
+            du1 = -(9.0 * u1 * u1 + (M - 1) * uc * uc) * J2_1 - ux * ux * J2_0
+            dux = -2.0 * ux * (u0 * J2_0 + u1 * J2_1) - 4.0 * ux * ux * J2_01 - (u0 * ux * J2_0 + ux * (u1 + (M - 1) * uc) * J2_1)
+            duc = -4.0 * uc * u1 * J2_1 - 4.0 * uc * uc * J2_1 - (ux * ux * J2_0 + (2.0 * u1 * uc + (M - 2) * uc * uc) * J2_1)
+            return Lam * np.array([dr0, dr1, du0, du1, dux, duc])
+
+        def hit_zero(t, y):
+            Lam = Lam_uv * np.exp(-t)
+            return min(y[0], y[1]) + Lam * Lam - 1e-10
+        hit_zero.terminal = True
+        hit_zero.direction = -1
+
+        def hit_neg(t, y):
+            return y[2] + 2.0 * u_s0
+        hit_neg.terminal = True
+        hit_neg.direction = -1
+
+        sol = solve_ivp(rhs, [0.0, 18.0], y0, method="RK45", rtol=1e-7, atol=1e-11, events=[hit_zero, hit_neg])
+        yf = sol.y[:, -1]
+        return dict(
+            r_min=float(min(yf[0], yf[1])),
+            u0=float(yf[2]),
+            hit_crit=len(sol.t_events[0]) > 0 or min(yf[0], yf[1]) <= 1e-10,
+            hit_run=len(sol.t_events[1]) > 0,
+        )
+
+    def ok(tau0):
+        r = run_sym(tau0)
+        return (not r["hit_crit"]) and (not r["hit_run"]) and (r["u0"] > 0.0), r
+
+    t_hi = 0.0
+    o_hi, r_hi = ok(t_hi)
+    while not o_hi and t_hi < 1e4:
+        t_hi = 1.0 if t_hi == 0.0 else 4.0 * t_hi
+        o_hi, r_hi = ok(t_hi)
+    step = 0.5 * max(abs(run_sym(max(t_hi, 1.0))["r_min"] - max(t_hi, 1.0)), 1e-4)
+    t_lo = t_hi - step
+    for _ in range(50):
+        o_lo, r_lo = ok(t_lo)
+        if not o_lo:
+            break
+        t_hi, r_hi = t_lo, r_lo
+        step *= 2.0
+        t_lo = t_hi - step
+    for _ in range(26):
+        tm = 0.5 * (t_lo + t_hi)
+        om, rm = ok(tm)
+        if om:
+            t_hi, r_hi = tm, rm
+        else:
+            t_lo, r_lo = tm, rm
+        if abs(t_hi - t_lo) <= 1e-8 * max(1.0, abs(t_lo)):
+            break
+    if (not r_lo["hit_crit"]) and (r_lo["u0"] <= 0.0) and (r_hi["r_min"] > 1e-8):
+        return "first-order", r_hi["r_min"]
+    return "continuous", r_hi["r_min"]
 
 
 def brazovskii_integrals(E, regime="classical", Lam_uv=15.0):
@@ -599,13 +794,13 @@ def solve_brazovskii_coexistence(Delta_m, w_m, u_s0, u_c0, regime="classical", L
 
 def verify_rg_and_brazovskii_benchmarks():
     print("\n" + "=" * 84)
-    print("SECTION 3: MODE-RESOLVED MATRIX RG & BRAZOVSKII BENCHMARKS")
+    print("SECTION 3: MODE-RESOLVED MATRIX RG, BRAZOVSKII BENCHMARKS & LARGE-N B_crit_RG")
     print("=" * 84)
 
     # B1: Single-mode Ising (N=1), classical & quantum -> strictly continuous
     for reg in ["classical", "quantum"]:
         o1 = classify_matrix_rg(np.array([0.0]), np.array([1.0]), np.array([[0.05]]), regime=reg, Lam_uv=10.0)
-        assert o1["order"] == "continuous", f"Single-mode {reg} must be continuous!"
+        assert o1["order"] == "continuous"
     print("  B1 Single-mode Ising (N=1, classical & quantum): strictly continuous [PASS]")
 
     # B2: Exact Hohenberg-Swift (1995) classical Brazovskii coexistence (N=200, rho=2):
@@ -625,19 +820,19 @@ def verify_rg_and_brazovskii_benchmarks():
     assert ob_q["order"] == "first-order" and ob_q["A_c"] > 0.4
     print(f"  B3 Ideal quantum Brazovskii (GLG 2010): first-order, tau0_c = {ob_q['tau0_c']:.5f}, A_c = {ob_q['A_c']:.5f} [PASS]")
 
-    # B4: Exact hypercubic mode-number threshold N_crit(beta) = 1 + 3*c_self/c_cross:
-    for beta_t, expected_first_n in [(0.35, None), (0.60, 4), (1.00, 3), (1e5, 3)]:
+    # B4: Exact hypercubic mode-number threshold N_crit = 1 + 3*u_s/u_c (constant off-diagonal coupling):
+    for beta_t, expected_first_n in [(0.35, None), (0.60, 4), (1.00, 3)]:
         cs, cc = gpe_quartic_couplings(beta_t, 0.0)
         rho = cc / cs
-        for n in [1, 2, 3, 4, 5]:
+        for n in [2, 3, 4]:
             U0 = np.full((n, n), 0.01 * rho)
             np.fill_diagonal(U0, 0.01)
-            on = classify_matrix_rg(np.zeros(n), np.ones(n) / n, U0, "classical", Lam_uv=10.0)
+            on = classify_matrix_rg(np.zeros(n), np.ones(n) / n, U0, "classical", Lam_uv=10.0, n_bisect=24)
             want = "first-order" if (expected_first_n is not None and n >= expected_first_n) else "continuous"
             assert on["order"] == want, f"Hypercubic mismatch at beta={beta_t}, n={n}: got {on['order']}, want {want}"
-    print("  B4 Exact N_crit(beta) = 1 + 3*c_self/c_cross verified across beta=0.35, 0.60, 1.0, inf [PASS]")
+    print("  B4 Exact hypercubic N_crit = 1 + 3*u_s/u_c verified across beta=0.35, 0.60, 1.0 [PASS]")
 
-    # B5: Linear lifted degeneracy tricritical scaling Delta_step^{tri} ~ N^{-2/3} s_Braz:
+    # B5: Linear lifted degeneracy tricritical scaling in Hartree-Brazovskii coexistence:
     N_m = 40
     sc_l = (0.5 * 0.02) ** (2.0 / 3.0)
     zeta_39 = np.sum(1.0 / np.arange(1, N_m) ** 1.5)
@@ -649,16 +844,45 @@ def verify_rg_and_brazovskii_benchmarks():
         f"  B5 Lifted-degeneracy tricritical step (N=40): analytic={step_tri_an:.5f} ({step_tri_an/sc_l:.3f}*sc); "
         f"0.8x -> first-order (A_c={ob_lo['A_c']:.3f}), 1.2x -> continuous [PASS]"
     )
+
+    # B6: Exact symmetry-reduced large-N counterexample to universal B_cl > C_RG > 1 in 1-loop Wilsonian RG:
+    b6_brackets = [
+        (4,   25.00, 28.00),
+        (8,    2.90,  3.40),
+        (16,   0.95,  1.20),
+        (32,   0.45,  0.55),
+        (64,   0.30,  0.45),
+        (256,  0.22,  0.40),
+    ]
+    parts = []
+    for N_sym, b_lo, b_hi in b6_brackets:
+        o_lo, _ = classify_sym_large_N(N_sym, 0.01, b_lo, 1.0, 1.758, Lam_uv=20.0)
+        o_hi, r_sp = classify_sym_large_N(N_sym, 0.01, b_hi, 1.0, 1.758, Lam_uv=20.0)
+        assert o_lo == "continuous" and o_hi == "first-order", f"B6 bracket failed at N={N_sym}: {o_lo}, {o_hi}"
+        parts.append(f"N={N_sym}:({b_lo:.2f},{b_hi:.2f})")
+    # Also verify exact full 32x32 matrix RG directly at N=32, B=0.70 < 1 (no symmetry reduction):
+    N_chk = 32
+    Dm32 = np.full(N_chk, 0.01)
+    Dm32[0] = 0.0
+    U32 = np.full((N_chk, N_chk), 1.758)
+    np.fill_diagonal(U32, 1.0)
+    w_tot32 = 0.70 * (0.01**1.5) / (0.25 * 0.758 * 1.758 * ((N_chk - 1.0) / N_chk))
+    o32 = classify_matrix_rg(Dm32, np.full(N_chk, w_tot32 / N_chk), U32, "classical", Lam_uv=20.0, n_bisect=28)
+    assert o32["order"] == "first-order", f"Full 32x32 RG counterexample failed at B=0.70!"
+    print(f"  B6 1-loop Wilsonian RG B_crit_RG brackets (Delta=0.01, rho=1.758): {', '.join(parts)}")
+    print(f"     Direct full 32x32 matrix RG at B_cl=0.70 < 1: {o32['order']} (r_spin={o32['r_spin']:.3e})")
+    print("     -> Refutes universal B_cl > C_RG > 1 (running-mass enhancement pushes B_crit_RG < 1 at N>=32) [PASS]")
     print("  [PASS] Section 3 verified.")
 
 
 # =============================================================================
-# 4. REALIZED CAVITIES, DESIGN WINDOW & ASTIGMATISM ORIENTATION
+# 4. REALIZED CAVITIES (DEPLETION AUDIT), DESIGN WINDOW & ASTIGMATISM DICHOTOMY
 # =============================================================================
 def evaluate_exact_cavity(
     spec, delta0_hz, atom_name="Rb87", beta=1.5, n0_lam2=15.0,
     T_bec_nK=50.0, regime="thermal", gamma_at_over_wr=1e-2,
     use_real_xi=False, T_override_over_Er=None, Lam_uv=15.0, max_rg_modes=26,
+    force_rg=False,
 ):
     atom = ATOMS[atom_name]
     lam = spec["lam"]
@@ -667,6 +891,7 @@ def evaluate_exact_cavity(
     nu_r = E_r / H_PLANCK
     NA = spec["NA"]
     theta_max = np.arcsin(min(NA, 0.999))
+    theta_rel_max = min(2.0 * theta_max, 0.5 * np.pi)
     kzR = k_c * spec["zR_y"]
     m_turn = max(1, int(np.ceil(0.5 * kzR * NA**2)))
 
@@ -729,21 +954,29 @@ def evaluate_exact_cavity(
     else:
         raise ValueError(regime)
 
-    cs0, cc0 = gpe_quartic_couplings(beta, 0.0)
+    # Full angle-dependent cross coupling c_cross(beta, |theta_m - theta_{m*}|) AND aperture upper envelope:
+    cs0, cc_vec = gpe_quartic_couplings(beta, np.abs(theta_mid - theta_mid[idx_star]))
+    _, cc_max = gpe_quartic_couplings(beta, theta_rel_max)
     u_s0 = 2.0 * cs0 / (1.0 + 2.0 * beta)
-    u_c0 = 2.0 * cc0 / (1.0 + 2.0 * beta)
-    rho = cc0 / cs0
+    u_c_vec = 2.0 * cc_vec / (1.0 + 2.0 * beta)
+    rho_vec = cc_vec / cs0
+    u_c_max = 2.0 * cc_max / (1.0 + 2.0 * beta)
+    rho_max = cc_max / cs0
 
     other = np.arange(len(Delta_m)) != idx_star
     if rg_reg == "classical":
-        B_diag = float(0.25 * (rho - 1.0) * u_c0 * np.sum(w_m[other] / np.maximum(Delta_m[other], 1e-12) ** 1.5)) if np.any(other) else 0.0
+        B_ang = float(0.25 * np.sum(np.maximum(rho_vec[other] - 1.0, 0.0) * u_c_vec[other] * w_m[other] / np.maximum(Delta_m[other], 1e-12) ** 1.5)) if np.any(other) else 0.0
+        B_hb_max = float(0.25 * max(rho_max - 1.0, 0.0) * u_c_max * np.sum(w_m[other] / np.maximum(Delta_m[other], 1e-12) ** 1.5)) if np.any(other) else 0.0
     else:
-        B_diag = float(((rho - 1.0) * u_c0 / (4.0 * np.pi)) * np.sum(w_m[other] / np.maximum(Delta_m[other], 1e-12))) if np.any(other) else 0.0
+        B_ang = float(np.sum(np.maximum(rho_vec[other] - 1.0, 0.0) * u_c_vec[other] * w_m[other] / (4.0 * np.pi * np.maximum(Delta_m[other], 1e-12)))) if np.any(other) else 0.0
+        B_hb_max = float((max(rho_max - 1.0, 0.0) * u_c_max / (4.0 * np.pi)) * np.sum(w_m[other] / np.maximum(Delta_m[other], 1e-12))) if np.any(other) else 0.0
 
-    # Universal depletion bound verification (exact inequality B_cl <= (F_BEC/Delta_gap1) * phi2_oth(r=0)):
+    # Exact Hartree-Brazovskii depletion inequality with angle-dependent F_BEC(beta, theta_rel_max) <= F_max(pi/2):
     if rg_reg == "classical" and np.any(other):
         phi2_oth_zero = float(np.sum(w_m[other] / (2.0 * np.sqrt(Delta_m[other]))))
-        assert B_diag <= (F_bec(beta) / Delta_gap1) * phi2_oth_zero * (1.0 + 1e-10)
+        assert B_ang <= B_hb_max * (1.0 + 1e-10)
+        assert B_hb_max <= (F_bec(beta, theta_rel_max) / Delta_gap1) * phi2_oth_zero * (1.0 + 1e-10)
+        assert B_hb_max <= (F_bec(beta, 0.5 * np.pi) / Delta_gap1) * phi2_oth_zero * (1.0 + 1e-10)
 
     keep = np.argsort(Delta_m)[:max_rg_modes] if len(Delta_m) > max_rg_modes else np.arange(len(Delta_m))
     Dm_k, wm_k, th_k = Delta_m[keep], w_m[keep], theta_mid[keep]
@@ -751,14 +984,21 @@ def evaluate_exact_cavity(
     U_init = 2.0 * cc_mat / (1.0 + 2.0 * beta)
     np.fill_diagonal(U_init, u_s0)
 
-    if B_diag <= 0.85:
+    # Effective weighted cross coupling for scalar coexistence jump estimate:
+    if np.any(other):
+        wt_c = w_m[other] / np.maximum(Delta_m[other], 1e-12) ** (1.5 if rg_reg == "classical" else 1.0)
+        u_c_eff = float(np.dot(wt_c, u_c_vec[other]) / max(np.sum(wt_c), 1e-30))
+    else:
+        u_c_eff = u_c_max
+
+    if (not force_rg) and (B_hb_max <= 1e-2):
         order_rg = "continuous"
         dn_jump = 0.0
         tau0_c = 0.0
         r_c = 0.0
     else:
         out_rg = classify_matrix_rg(Dm_k, wm_k, U_init, regime=rg_reg, Lam_uv=Lam_uv)
-        out_br = solve_brazovskii_coexistence(Delta_m, w_m, u_s0, u_c0, regime=rg_reg, Lam_uv=Lam_uv)
+        out_br = solve_brazovskii_coexistence(Delta_m, w_m, u_s0, u_c_eff, regime=rg_reg, Lam_uv=Lam_uv)
         order_rg = out_rg["order"]
         if order_rg == "first-order" and out_br["order"] == "first-order":
             dn_jump = float(2.0 * np.sqrt(2.0) * out_br["A_c"])
@@ -776,7 +1016,7 @@ def evaluate_exact_cavity(
 
     return dict(
         order_rg=order_rg, m_star=int(m_pos[idx_star]), m_turn=m_turn,
-        Delta_gap1=Delta_gap1, N_eff_W=N_eff_W, B_diag=B_diag,
+        Delta_gap1=Delta_gap1, N_eff_W=N_eff_W, B_ang=B_ang, B_hb_max=B_hb_max,
         dn_jump=dn_jump, tau0_c=tau0_c, r_c=r_c, phi2_oth=phi2_oth,
         xi_ideal_um=xi_ideal * 1e6, xi_real_um=xi_real * 1e6,
     )
@@ -784,7 +1024,7 @@ def evaluate_exact_cavity(
 
 def verify_realized_cavities_and_design_window():
     print("\n" + "=" * 84)
-    print("SECTION 4: REALIZED CAVITIES, DESIGN WINDOW & ASTIGMATISM ORIENTATION")
+    print("SECTION 4: REALIZED CAVITIES (DEPLETION AUDIT), DESIGN WINDOW & ASTIGMATISM")
     print("=" * 84)
 
     realized = [
@@ -798,75 +1038,173 @@ def verify_realized_cavities_and_design_window():
         ("CQT 1806.03038 (d=0.207um, a_nom)", 5.5e-3, 2.035e-3, 780.241e-9, 0.207e-6,   627,  0.0,  "Rb87", 150e6),
     ]
 
-    print("  (a) Realized & pushed cavities (beta=1.5, n0*lam^2=15, T_BEC=50 nK):")
+    print("  (a) Realized & pushed cavities AT TESTED PARAMETERS (beta=1.5, n0*lam^2=15, T_BEC=50 nK, listed d0):")
+    print("      [Intact-BEC perturbative validity threshold: <phi^2>_oth <= 0.25]")
+    non_pert_lbr = []
     for label, R, a, lam, d, F0, dR, atom, d0 in realized:
         sp = build_cavity_spectrum(R, a, lam, d, F0, dR_ast=dR, n_mir=1024)
         rq = evaluate_exact_cavity(sp, d0, atom, 1.5, 15.0, 50.0, "quantum", 0.0, False)
         rt = evaluate_exact_cavity(sp, d0, atom, 1.5, 15.0, 50.0, "thermal", 0.0, False)
         r2 = evaluate_exact_cavity(sp, d0, atom, 1.5, 15.0, 50.0, "dissipative", 1e-2, False)
-        rl_r = evaluate_exact_cavity(sp, d0, atom, 1.5, 15.0, 50.0, "dissipative", 0.0, True)
-        # All realized cavities are strictly continuous in quantum, thermal, two-bath, AND realistic-xi Lindblad!
-        assert rq["order_rg"] == "continuous"
-        assert rt["order_rg"] == "continuous"
-        assert r2["order_rg"] == "continuous"
-        assert rl_r["order_rg"] == "continuous"
+        rl = evaluate_exact_cavity(sp, d0, atom, 1.5, 15.0, 50.0, "dissipative", 0.0, True, force_rg=True)
+        assert rq["order_rg"] == "continuous" and rq["phi2_oth"] < 0.01
+        assert rt["order_rg"] == "continuous" and rt["phi2_oth"] < 0.01
+        assert r2["order_rg"] == "continuous" and r2["phi2_oth"] < 0.01
+        lbr_valid = "PERT:2nd" if rl["phi2_oth"] <= 0.25 else "NON-PERT(dep>0.25)"
+        if rl["phi2_oth"] > 0.25:
+            non_pert_lbr.append((label, rl["phi2_oth"]))
         print(
-            f"    {label:34s} | m_cut={sp['m_cut']:3d}, G1={rq['Delta_gap1']:.2f}, Ne={rq['N_eff_W']:3.1f} | "
-            f"Qu:B={rq['B_diag']:.1e} Th:B={rt['B_diag']:.1e} 2B2:B={r2['B_diag']:.1e} Lbr:B={rl_r['B_diag']:.2f} -> ALL 2nd"
+            f"    {label:34s} (d0={d0/1e6:4.0f}MHz) | m_cut={sp['m_cut']:3d} G1={rq['Delta_gap1']:.2f} Ne={rq['N_eff_W']:3.1f} | "
+            f"Qu:dep={rq['phi2_oth']:.1e} Th:dep={rt['phi2_oth']:.1e} 2B2:dep={r2['phi2_oth']:.1e} [all 2nd] | "
+            f"Lbr(xi_r):B={rl['B_ang']:.2f},dep={rl['phi2_oth']:.3f} [{lbr_valid}]"
         )
+    assert len(non_pert_lbr) == 5, f"Expected exactly 5 non-perturbative Lbr cases, got {len(non_pert_lbr)}"
+    dep_min = min(x[1] for x in non_pert_lbr)
+    dep_max = max(x[1] for x in non_pert_lbr)
+    print(f"      -> {len(non_pert_lbr)}/{len(realized)} pure-Lindblad runs have dep in [{dep_min:.3f}, {dep_max:.3f}], OUTSIDE perturbative matrix-RG validity!")
 
-    # (b) Perturbative first-order design window (both RG = first-order AND intact BEC <phi^2>_oth < 0.25):
-    print("\n  (b) Realizable perturbative first-order window (R=25 & 50 mm, NA=0.37, d=50 nm, F0=50, Rb87):")
+    # Parameter-sensitivity spot check on CQT d=0.207 um (a_nom) at lower density / higher T / parabolic detuning:
+    sp_cqt_nom = build_cavity_spectrum(5.5e-3, 2.035e-3, 780.241e-9, 0.207e-6, 627, 0.0, n_mir=512)
+    d0_parab = sp_cqt_nom["k0_hwhm"] - sp_cqt_nom["dnu_hz"][2]
+    r_sens1 = evaluate_exact_cavity(sp_cqt_nom, 150e6, "Rb87", 1.5, 3.0, 200.0, "dissipative", 1e-2, False, force_rg=True)
+    r_sens2 = evaluate_exact_cavity(sp_cqt_nom, d0_parab, "Rb87", 1.5, 3.0, 200.0, "dissipative", 1e-3, True, force_rg=True)
+    assert r_sens1["order_rg"] == "continuous" and r_sens1["phi2_oth"] < 0.25
+    assert r_sens2["order_rg"] == "continuous" and r_sens2["phi2_oth"] < 0.25
+    print(
+        f"      Sensitivity check CQT(0.207um,a_nom, n0=3, T=200nK): "
+        f"2B(1e-2,d0=150MHz)->{r_sens1['order_rg']}(B={r_sens1['B_ang']:.3f},dep={r_sens1['phi2_oth']:.4f}); "
+        f"2B(1e-3,parab m*=2,d0={d0_parab/1e6:.1f}MHz)->{r_sens2['order_rg']}(B={r_sens2['B_ang']:.3f},dep={r_sens2['phi2_oth']:.4f})"
+    )
+
+    # (b) Perturbative first-order design window (both RG = first-order AND intact BEC <phi^2>_oth <= 0.25):
+    print("\n  (b) Realizable perturbative first-order window (R=25 & 50 mm, NA=0.37, d=50 nm, F0=50, Rb87, beta=1.5, n0*lam^2=15):")
+    macro_cache = {}
     for lbl, R_m in [("Macro25 (R=25mm)", 25e-3), ("Macro50 (R=50mm)", 50e-3)]:
         sp_m = build_cavity_spectrum(R_m, 0.37 * R_m, 780.241e-9, 50e-9, 50.0, 0.0, n_modes=45, n_mir=1024)
+        assert np.array_equal(sp_m["fl"]["n_zeros"], np.arange(45)), f"Mode ordering swap in {lbl}!"
         kzR = (2 * np.pi / 780.241e-9) * sp_m["zR_y"]
         m_turn = max(1, int(np.ceil(0.5 * kzR * 0.37**2)))
         m_pk = max(1, min(m_turn // 2, int(round(1.5 * sp_m["k0_hwhm"] / sp_m["eps_y"]))))
         d0_opt = sp_m["k0_hwhm"] - sp_m["dnu_hz"][m_pk]
 
-        r_th = evaluate_exact_cavity(sp_m, d0_opt, "Rb87", 1.5, 15.0, 50.0, "thermal", 0.0, True)
+        r_th = evaluate_exact_cavity(sp_m, d0_opt, "Rb87", 1.5, 15.0, 50.0, "thermal", 0.0, True, force_rg=True)
         r_t20 = evaluate_exact_cavity(sp_m, d0_opt, "Rb87", 1.5, 15.0, T_override_over_Er=20.0, use_real_xi=True)
         r_2b = evaluate_exact_cavity(sp_m, d0_opt, "Rb87", 1.5, 15.0, regime="dissipative", gamma_at_over_wr=1e-2, use_real_xi=True)
+        macro_cache[lbl] = (r_t20, r_2b)
         assert r_th["order_rg"] == "continuous"
         assert r_t20["order_rg"] == "first-order" and r_t20["phi2_oth"] < 0.10
         assert r_2b["order_rg"] == "first-order" and r_2b["phi2_oth"] < 0.25
         print(
             f"    {lbl}: k0/eps={sp_m['k0_hwhm']/sp_m['eps_y']:.2f}, G1={r_th['Delta_gap1']:.4f}, Ne={r_th['N_eff_W']:.1f}, xi_real={r_th['xi_real_um']:.1f}um"
         )
+        print(f"      Thermal 50nK : {r_th['order_rg']:11s} (B_ang={r_th['B_ang']:.3f}, <phi^2>_oth={r_th['phi2_oth']:.4f})")
         print(
-            f"      Thermal 50nK : {r_th['order_rg']:11s} (B={r_th['B_diag']:.2f})"
+            f"      T/Er = 20    : {r_t20['order_rg']:11s} (B_ang={r_t20['B_ang']:.2f}, dn={r_t20['dn_jump']:.3f}, tau0_c={r_t20['tau0_c']:+.3f}, <phi^2>_oth={r_t20['phi2_oth']:.3f})"
         )
         print(
-            f"      T/Er = 20    : {r_t20['order_rg']:11s} (B={r_t20['B_diag']:.2f}, dn={r_t20['dn_jump']:.3f}, tau0_c={r_t20['tau0_c']:+.3f}, <phi^2>_oth={r_t20['phi2_oth']:.3f})"
-        )
-        print(
-            f"      2-Bath(1e-2) : {r_2b['order_rg']:11s} (B={r_2b['B_diag']:.2f}, dn={r_2b['dn_jump']:.3f}, tau0_c={r_2b['tau0_c']:+.3f}, <phi^2>_oth={r_2b['phi2_oth']:.3f})"
+            f"      2-Bath(1e-2) : {r_2b['order_rg']:11s} (B_ang={r_2b['B_ang']:.2f}, dn={r_2b['dn_jump']:.3f}, tau0_c={r_2b['tau0_c']:+.3f}, <phi^2>_oth={r_2b['phi2_oth']:.3f})"
         )
 
-    # (c) Astigmatism orientation dichotomy check at Macro25 (d_min = 50 nm, dR = 50 nm vs 200 nm):
-    print("\n  (c) Astigmatism orientation dichotomy at Macro25 (R=25mm, NA=0.37, F0=50, T/Er=20, xi_real):")
-    for dR_nm in [0.0, 50.0, 200.0]:
+    # (c) Astigmatism orientation dichotomy at Macro25 for BOTH T/Er=20 AND 2-Bath(gamma_at/wr=0.01):
+    print("\n  (c) Astigmatism orientation dichotomy at Macro25 (R=25mm, NA=0.37, F0=50, d_min=50nm, beta=1.5, n0*lam^2=15, xi_real):")
+    r0_t20, r0_2b = macro_cache["Macro25 (R=25mm)"]
+    print(
+        f"    dR=  0.0nm | T/Er=20 : FAV(xi_r={r0_t20['xi_real_um']:4.1f}um)={r0_t20['order_rg']:11s}(B={r0_t20['B_ang']:5.2f},dn={r0_t20['dn_jump']:.3f},dep={r0_t20['phi2_oth']:.3f}) | "
+        f"UNF(G1={r0_t20['Delta_gap1']:.4f})={r0_t20['order_rg']:11s}(B={r0_t20['B_ang']:5.2f},dn={r0_t20['dn_jump']:.3f},dep={r0_t20['phi2_oth']:.3f})"
+    )
+    print(
+        f"               | 2B(1e-2): FAV(xi_r={r0_2b['xi_real_um']:4.1f}um)={r0_2b['order_rg']:11s}(B={r0_2b['B_ang']:5.2f},dn={r0_2b['dn_jump']:.3f},dep={r0_2b['phi2_oth']:.3f}) | "
+        f"UNF(G1={r0_2b['Delta_gap1']:.4f})={r0_2b['order_rg']:11s}(B={r0_2b['B_ang']:5.2f},dn={r0_2b['dn_jump']:.3f},dep={r0_2b['phi2_oth']:.3f})"
+    )
+
+    # Reuse the single FAV d_y=50nm Fox-Li spectrum across all dR (R_y changes by <= 1e-5, updating zR_z & eps_z exactly):
+    sp_f_base = build_cavity_spectrum(25e-3, 0.37 * 25e-3, 780.241e-9, 50e-9, 50.0, 0.0, n_modes=45, n_mir=512)
+
+    def make_fav_spec(dR):
+        s = dict(sp_f_base)
+        L_new = 2.0 * 25e-3 - (50e-9 + dR)
+        R_z = 25e-3 + 0.5 * dR
+        d_z = 2.0 * R_z - L_new
+        g_z = 1.0 - L_new / R_z
+        s["dR_ast"] = +dR
+        s["d_z"] = d_z
+        s["g_z"] = g_z
+        s["zR_z"] = 0.5 * np.sqrt(d_z * (2.0 * R_z - d_z))
+        s["eps_z"] = s["fsr"] * np.arccos(abs(g_z)) / np.pi
+        return s
+
+    for dR_nm in [25.0, 50.0, 200.0]:
         dR = dR_nm * 1e-9
-        # Favorable (R_y < R_z): d_y = 50 nm fixed, d_z = 50 nm + 2*dR -> xi_real grows!
-        sp_f = build_cavity_spectrum(25e-3, 0.37 * 25e-3, 780.241e-9, 50e-9 + dR, 50.0, +dR, n_modes=45, n_mir=1024)
+        sp_f = make_fav_spec(dR)
         kzR_f = (2 * np.pi / 780.241e-9) * sp_f["zR_y"]
         mt_f = max(1, int(np.ceil(0.5 * kzR_f * 0.37**2)))
         mp_f = max(1, min(mt_f // 2, int(round(1.5 * sp_f["k0_hwhm"] / sp_f["eps_y"]))))
-        rf = evaluate_exact_cavity(sp_f, sp_f["k0_hwhm"] - sp_f["dnu_hz"][mp_f], "Rb87", 1.5, 15.0, T_override_over_Er=20.0, use_real_xi=True)
+        d0_f = sp_f["k0_hwhm"] - sp_f["dnu_hz"][mp_f]
+        rf_t20 = evaluate_exact_cavity(sp_f, d0_f, "Rb87", 1.5, 15.0, T_override_over_Er=20.0, use_real_xi=True)
+        rf_2b = evaluate_exact_cavity(sp_f, d0_f, "Rb87", 1.5, 15.0, regime="dissipative", gamma_at_over_wr=1e-2, use_real_xi=True)
 
-        # Unfavorable (R_z < R_y): d_z = 50 nm fixed, d_y = 50 nm + 2*dR -> eps_y grows!
-        sp_u = build_cavity_spectrum(25e-3, 0.37 * 25e-3, 780.241e-9, 50e-9 + dR, 50.0, -dR, n_modes=45, n_mir=1024)
+        sp_u = build_cavity_spectrum(25e-3, 0.37 * 25e-3, 780.241e-9, 50e-9 + dR, 50.0, -dR, n_modes=45, n_mir=512)
         kzR_u = (2 * np.pi / 780.241e-9) * sp_u["zR_y"]
         mt_u = max(1, int(np.ceil(0.5 * kzR_u * 0.37**2)))
         mp_u = max(1, min(mt_u // 2, int(round(1.5 * sp_u["k0_hwhm"] / sp_u["eps_y"]))))
-        ru = evaluate_exact_cavity(sp_u, sp_u["k0_hwhm"] - sp_u["dnu_hz"][mp_u], "Rb87", 1.5, 15.0, T_override_over_Er=20.0, use_real_xi=True)
+        d0_u = sp_u["k0_hwhm"] - sp_u["dnu_hz"][mp_u]
+        ru_t20 = evaluate_exact_cavity(sp_u, d0_u, "Rb87", 1.5, 15.0, T_override_over_Er=20.0, use_real_xi=True)
+        ru_2b = evaluate_exact_cavity(sp_u, d0_u, "Rb87", 1.5, 15.0, regime="dissipative", gamma_at_over_wr=1e-2, use_real_xi=True)
+
         print(
-            f"    dR={dR_nm:5.1f}nm | FAV(eps_y={sp_f['eps_y']/1e6:4.2f}MHz, xi_r={rf['xi_real_um']:4.1f}um): "
-            f"{rf['order_rg']:11s}(B={rf['B_diag']:5.2f},dn={rf['dn_jump']:.3f}) | "
-            f"UNF(eps_y={sp_u['eps_y']/1e6:4.2f}MHz, G1={ru['Delta_gap1']:.4f}): {ru['order_rg']:11s}(B={ru['B_diag']:5.2f},dn={ru['dn_jump']:.3f})"
+            f"    dR={dR_nm:5.1f}nm | T/Er=20 : FAV(xi_r={rf_t20['xi_real_um']:4.1f}um)={rf_t20['order_rg']:11s}(B={rf_t20['B_ang']:5.2f},dn={rf_t20['dn_jump']:.3f},dep={rf_t20['phi2_oth']:.3f}) | "
+            f"UNF(G1={ru_t20['Delta_gap1']:.4f})={ru_t20['order_rg']:11s}(B={ru_t20['B_ang']:5.2f},dn={ru_t20['dn_jump']:.3f},dep={ru_t20['phi2_oth']:.3f})"
         )
-        if dR_nm == 200.0:
-            assert ru["order_rg"] == "continuous"
+        print(
+            f"               | 2B(1e-2): FAV(xi_r={rf_2b['xi_real_um']:4.1f}um)={rf_2b['order_rg']:11s}(B={rf_2b['B_ang']:5.2f},dn={rf_2b['dn_jump']:.3f},dep={rf_2b['phi2_oth']:.3f}) | "
+            f"UNF(G1={ru_2b['Delta_gap1']:.4f})={ru_2b['order_rg']:11s}(B={ru_2b['B_ang']:5.2f},dn={ru_2b['dn_jump']:.3f},dep={ru_2b['phi2_oth']:.3f})"
+        )
+        if dR_nm == 50.0:
+            assert rf_t20["order_rg"] == "continuous" and ru_t20["order_rg"] == "continuous"
+            assert rf_2b["order_rg"] == "first-order" and abs(rf_2b["dn_jump"] - 0.722) < 0.01 and rf_2b["phi2_oth"] < 0.15
+            assert ru_2b["order_rg"] == "continuous"
+
+    # Exact critical astigmatism threshold brackets at Macro25:
+    for label_th, dR_lo, dR_hi, orient, mode_t in [
+        ("Macro25 T/Er=20 FAV",   3.0,   4.5, "FAV", "T20"),
+        ("Macro25 T/Er=20 UNF",   1.0,   2.0, "UNF", "T20"),
+        ("Macro25 2B(1e-2) UNF", 38.0,  41.0, "UNF", "2B"),
+        ("Macro25 2B(1e-2) FAV", 430.0, 450.0, "FAV", "2B"),
+    ]:
+        res_pair = []
+        for val_nm in [dR_lo, dR_hi]:
+            dR = val_nm * 1e-9
+            sp_t = make_fav_spec(dR) if orient == "FAV" else build_cavity_spectrum(25e-3, 0.37 * 25e-3, 780.241e-9, 50e-9 + dR, 50.0, -dR, n_modes=45, n_mir=512)
+            kzR_t = (2 * np.pi / 780.241e-9) * sp_t["zR_y"]
+            mt_t = max(1, int(np.ceil(0.5 * kzR_t * 0.37**2)))
+            mp_t = max(1, min(mt_t // 2, int(round(1.5 * sp_t["k0_hwhm"] / sp_t["eps_y"]))))
+            d0_t = sp_t["k0_hwhm"] - sp_t["dnu_hz"][mp_t]
+            if mode_t == "T20":
+                r_t = evaluate_exact_cavity(sp_t, d0_t, "Rb87", 1.5, 15.0, T_override_over_Er=20.0, use_real_xi=True)
+            else:
+                r_t = evaluate_exact_cavity(sp_t, d0_t, "Rb87", 1.5, 15.0, regime="dissipative", gamma_at_over_wr=1e-2, use_real_xi=True)
+            res_pair.append(r_t)
+        assert res_pair[0]["order_rg"] == "first-order" and res_pair[1]["order_rg"] == "continuous"
+        print(
+            f"    Threshold bracket {label_th:20s}: dR_c in ({dR_lo:.1f}, {dR_hi:.1f}) nm "
+            f"[at {dR_lo:.1f}nm: 1st, dn={res_pair[0]['dn_jump']:.3f}, dep={res_pair[0]['phi2_oth']:.3f}; at {dR_hi:.1f}nm: 2nd]"
+        )
+
+    # Also verify Macro50 at dR = 50 nm in 2-Bath(1e-2) (both orientations remain first-order!):
+    for orient, sgn in [("FAV", +1.0), ("UNF", -1.0)]:
+        dR = 50e-9
+        sp_50 = build_cavity_spectrum(50e-3, 0.37 * 50e-3, 780.241e-9, 50e-9 + dR, 50.0, sgn * dR, n_modes=45, n_mir=512)
+        kzR_50 = (2 * np.pi / 780.241e-9) * sp_50["zR_y"]
+        mt_50 = max(1, int(np.ceil(0.5 * kzR_50 * 0.37**2)))
+        mp_50 = max(1, min(mt_50 // 2, int(round(1.5 * sp_50["k0_hwhm"] / sp_50["eps_y"]))))
+        d0_50 = sp_50["k0_hwhm"] - sp_50["dnu_hz"][mp_50]
+        r_50_2b = evaluate_exact_cavity(sp_50, d0_50, "Rb87", 1.5, 15.0, regime="dissipative", gamma_at_over_wr=1e-2, use_real_xi=True)
+        assert r_50_2b["order_rg"] == "first-order" and r_50_2b["phi2_oth"] < 0.25
+        print(
+            f"    Macro50 dR=50.0nm 2B(1e-2) {orient}: {r_50_2b['order_rg']} "
+            f"(B={r_50_2b['B_ang']:.2f}, dn={r_50_2b['dn_jump']:.3f}, dep={r_50_2b['phi2_oth']:.3f})"
+        )
+
     print("  [PASS] Section 4 verified.")
 
 

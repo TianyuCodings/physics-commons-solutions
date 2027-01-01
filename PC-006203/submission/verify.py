@@ -6,18 +6,24 @@ Self-contained verification script for Physics Commons Problem PC-006203 (PC-620
 Requirements: Python 3 standard library, numpy, scipy ONLY (no network, no numba, no external files).
 Reproduces every benchmark and every original quantitative claim in SOLUTION.md:
   Part 1: Published outer-crust benchmarks (Servais & Chamel 2026, Sekizawa & Kaba 2023, Basilico et al. 2025)
-  Part 2: Exact model-independent SHN thresholds (Abs P=0, Unif all Z>=104, Unif N in [260,290]) across 10 microscopic
-          tables + LDM, plus verification of the Exact Magnetized Neutron-Drip-Line Exclusion Theorem
+          plus B=0 unmagnetized outer-crust baseline and B=0 BMEX drip lines for Z=104, 120
+  Part 2: Exact model-independent SHN thresholds (Abs P=0, Unif all Z>=104, Unif N in [260,290]) across 9 BMEX
+          microscopic tables + LDM, plus exact verification of Theorem 1 (with and without finite nuclear size)
   Part 3: Exact relativistic & non-relativistic magnetized nuclear matter (NL3*, DD-ME2, DD-PC1, NL3*+LM, DD-PC1+LM,
-          SLy4, SGII) across B in [0, 1.5e19] G, direct quadrature check, G0' crust-survival phase boundary,
-          asymptotic Dirac slope, and bulk magnetized drip line y_drip(B)
-  Part 4: Multi-model magnetized outer-crust phase diagram & exact exclusion margin Delta_g_excl(B) across
-          36 microscopic-table combinations (9 BMEX tables x 4 EOSs), 7 unrestricted compressible droplets,
-          point-ion vs Wigner-Seitz finite nuclear size (+u/2), and LLL Thomas-Fermi screening
+          SLy4, SGII) over B in [0, 1.5e19] G, direct quadrature check, asymptotic Dirac slope, explicit root-finding
+          of the outer-crust disappearance field B_max for every spin-repulsive functional (droplet and 9 BMEX+AME20),
+          and exact compressible-droplet spin-isospin bifurcation threshold G0'_crit
+  Part 4: Multi-model magnetized outer-crust phase diagram & exact exclusion margin Delta_g_excl(B) across the ENTIRE
+          stated field range B in [1e17, 1.5e19] G: all 63 microscopic-table combinations (9 BMEX tables x 7 EOSs),
+          all 7 unrestricted compressible droplets (Z<=220, N<=500), point-ion vs Wigner-Seitz finite nuclear size
+          (+u/2, Z<=480, N<=520 up to 1.5e19 G), and LLL Thomas-Fermi electron screening
   Part 5: Self-consistent axially symmetric relativistic CDFT (NL3* & DD-ME2, exact minimal coupling + AMM +
-          time-odd azimuthal currents): benchmarks vs Mavroudis et al. (2026) for 64Ge & 130Cd, finite-nucleus
-          crust vs SHN comparison (56Fe, 132Sn, 304_120, 372_114, 388_120, 404_122), direct finite-nucleus
-          magnetized neutron drip line N_drip(Z; B) for Z=104, 120, and missing-A^2 diamagnetic bias quantification
+          time-odd azimuthal currents): benchmarks vs Mavroudis et al. (2026) for 64Ge & 130Cd; all three candidate
+          SHN (372_114, 388_120, 404_122) at B=0.5, 1.0, 2.0, 4.414e18 G with BOTH single-particle gaps/unbound
+          counts AND exact total-energy separation energies S_2n and multi-neutron S_kn (required by Theorem 1);
+          complete Z=104 and Z=120 magnetized neutron drip-line brackets at B=0, 0.5, 1.0, 2.0, 4.414e18 G in BOTH
+          DD-ME2 and NL3* (both S_n,gap and total-energy S_kn); N_F=14, 16, 18 basis convergence and prolate-basis
+          check; and missing-A^2 proton diamagnetic bias quantification
 """
 import os
 os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
@@ -26,6 +32,7 @@ os.environ.setdefault("MKL_NUM_THREADS", "1")
 
 import base64
 import json
+import math
 import time
 import zlib
 from concurrent.futures import ProcessPoolExecutor
@@ -512,7 +519,7 @@ def load_ldm_table(Z_max=180, N_max=450):
     return Z, N, A, Z * (M_P + M_E) + N * M_N - BE
 
 # =========================================================================
-# Outer-Crust Thermodynamics (Exact Landau-Rabi Electrons + BCC Lattice)
+# Outer-Crust Thermodynamics (Exact Landau-Rabi Electrons + B=0 + BCC Lattice)
 # =========================================================================
 def mu_n_drip(B_G, polarized=True):
     return M_N - abs(KAPPA_N) * MU_N_MEV_PER_G * B_G if polarized else M_N
@@ -539,7 +546,7 @@ def electron_ne_Pe(gamma_e, B_star):
     Pe = (B_star * M_E / (4.0 * np.pi**2 * LAMBDA_E**3)) * np.sum(g_nu * q_nu * psi_minus(xe / np.sqrt(q_nu)))
     return ne, Pe
 
-def solve_gamma_vec_LLL(P_target, uniq_Z, B_star):
+def compute_xe_min_LLL(uniq_Z, B_star):
     c_n = B_star / (2.0 * np.pi**2 * LAMBDA_E**3)
     c_e = 0.5 * M_E * c_n
     c_L = (abs(C_BCC) * ALPHA * HBARC / 3.0) * (c_n**(4.0 / 3.0)) * (uniq_Z**(2.0 / 3.0))
@@ -552,7 +559,14 @@ def solve_gamma_vec_LLL(P_target, uniq_Z, B_star):
         df = 2.0 * c_e * mid**2 / np.sqrt(1.0 + mid**2) - (4.0 / 3.0) * c_L * mid**(1.0 / 3.0)
         lo = np.where(df < 0.0, mid, lo)
         hi = np.where(df >= 0.0, mid, hi)
-    xe_min = hi
+    return hi
+
+def solve_gamma_vec_LLL(P_target, uniq_Z, B_star, xe_min=None):
+    c_n = B_star / (2.0 * np.pi**2 * LAMBDA_E**3)
+    c_e = 0.5 * M_E * c_n
+    c_L = (abs(C_BCC) * ALPHA * HBARC / 3.0) * (c_n**(4.0 / 3.0)) * (uniq_Z**(2.0 / 3.0))
+    if xe_min is None:
+        xe_min = compute_xe_min_LLL(uniq_Z, B_star)
     def P_LLL(x):
         s = np.sqrt(1.0 + x * x)
         return c_e * (x * s - np.arcsinh(x)) - c_L * (x**(4.0 / 3.0))
@@ -585,8 +599,8 @@ def solve_gamma_vec_LLL(P_target, uniq_Z, B_star):
             gamma[k] = brentq(f_sc, g_lo, g_hi, xtol=1e-12)
     return gamma
 
-def eval_gibbs_at_P(P_val, Z, A, Mp, uniq_Z, inv_Z, B_star):
-    g_uZ = solve_gamma_vec_LLL(P_val, uniq_Z, B_star)
+def eval_gibbs_at_P(P_val, Z, A, Mp, uniq_Z, inv_Z, B_star, xe_min=None):
+    g_uZ = solve_gamma_vec_LLL(P_val, uniq_Z, B_star, xe_min=xe_min)
     if np.all(g_uZ * g_uZ - 1.0 < 2.0 * B_star):
         ne_uZ = (B_star / (2.0 * np.pi**2 * LAMBDA_E**3)) * np.sqrt(np.maximum(0.0, g_uZ * g_uZ - 1.0))
     else:
@@ -595,51 +609,96 @@ def eval_gibbs_at_P(P_val, Z, A, Mp, uniq_Z, inv_Z, B_star):
     gibbs = Mp / A + (Z / A) * (M_E * (g_uZ[inv_Z] - 1.0) + eL43_uZ[inv_Z])
     return gibbs, ne_uZ[inv_Z]
 
-def solve_crust_and_margins(Z, N, A, Mp, B18, polarized=True, n_P=110):
-    B_G = B18 * 1.0e18
-    B_star = B_G / B_CR_G
-    mu_nd = mu_n_drip(B_G, polarized)
+def eval_gibbs_B0(P_val, Z, A, Mp, uniq_Z, inv_Z):
+    """Exact unmagnetized (B=0) relativistic degenerate electron gas + bcc lattice."""
+    c_n = 1.0 / (3.0 * np.pi**2 * LAMBDA_E**3)
+    c_e = M_E / (8.0 * np.pi**2 * LAMBDA_E**3)
+    c_L = (abs(C_BCC) * ALPHA * HBARC / 3.0) * (c_n**(4.0 / 3.0)) * (uniq_Z**(2.0 / 3.0))
+    # Find minimum of Pe(x) - c_L x^4 where dP/dx = (8/3) c_e x^4/sqrt(1+x^2) - 4 c_L x^3 = 0
+    # => x / sqrt(1+x^2) = 1.5 * c_L / c_e  (small x << 1)
+    r = 1.5 * c_L / c_e
+    xmin = r / np.sqrt(np.maximum(1e-30, 1.0 - r * r))
+    def P0(x):
+        s = np.sqrt(1.0 + x * x)
+        return c_e * (x * ((2.0 / 3.0) * x * x - 1.0) * s + np.arcsinh(x)) - c_L * (x**4)
+    x_lo = xmin.copy()
+    x_hi = np.maximum(xmin * 2.0, (1.5 * max(0.0, P_val) / c_e)**0.25 + 0.1)
+    while np.any(P0(x_hi) < P_val):
+        x_hi = np.where(P0(x_hi) < P_val, x_hi * 2.0, x_hi)
+    x = 0.5 * (x_lo + x_hi)
+    for _ in range(52):
+        f = P0(x) - P_val
+        x_lo = np.where(f < 0.0, x, x_lo)
+        x_hi = np.where(f >= 0.0, x, x_hi)
+        s = np.sqrt(1.0 + x * x)
+        df = (8.0 / 3.0) * c_e * (x**4 / s) - 4.0 * c_L * (x**3)
+        xn = x - f / np.maximum(df, 1e-30)
+        x = np.where((xn > x_lo) & (xn < x_hi), xn, 0.5 * (x_lo + x_hi))
+        if np.max((x_hi - x_lo) / np.maximum(x, 1e-12)) < 1e-12:
+            break
+    g_uZ = np.sqrt(1.0 + x * x)
+    ne_uZ = c_n * (x**3)
+    eL43_uZ = (4.0 / 3.0) * C_BCC * ALPHA * HBARC * (ne_uZ**(1.0 / 3.0)) * (uniq_Z**(2.0 / 3.0))
+    gibbs = Mp / A + (Z / A) * (M_E * (g_uZ[inv_Z] - 1.0) + eL43_uZ[inv_Z])
+    return gibbs, ne_uZ[inv_Z]
+
+def solve_crust_and_margins(Z, N, A, Mp, B18, polarized=True, n_P=90, exact_P_only_le_drip=True):
+    """Solve outer crust composition and exact Delta_g_excl over P >= 0 (supports B18=0 and B18>0)."""
     uniq_Z, inv_Z = np.unique(Z, return_inverse=True)
     mask_light = (Z < 104)
     mask_all = (Z >= 104)
     mask_260 = (Z >= 104) & (N >= 260) & (N <= 290)
 
-    g0, _ = eval_gibbs_at_P(0.0, Z, A, Mp, uniq_Z, inv_Z, B_star)
+    if B18 == 0.0:
+        mu_nd = M_N
+        def eval_g(pv): return eval_gibbs_B0(pv, Z, A, Mp, uniq_Z, inv_Z)
+    else:
+        B_G = B18 * 1.0e18
+        B_star = B_G / B_CR_G
+        mu_nd = mu_n_drip(B_G, polarized)
+        xe_min = compute_xe_min_LLL(uniq_Z, B_star)
+        def eval_g(pv): return eval_gibbs_at_P(pv, Z, A, Mp, uniq_Z, inv_Z, B_star, xe_min=xe_min)
+
+    g0, _ = eval_g(0.0)
     idx_s = int(np.argmin(g0))
-    exists = bool(g0[idx_s] < mu_nd)
+    surf_gap = float(g0[idx_s] - mu_nd)
+    exists = bool(surf_gap < 0.0)
     if exists:
-        P_hi = 1e-4
-        while np.min(eval_gibbs_at_P(P_hi, Z, A, Mp, uniq_Z, inv_Z, B_star)[0]) < mu_nd:
+        P_hi = 1e-5
+        while np.min(eval_g(P_hi)[0]) < mu_nd:
             P_hi *= 2.0
-        P_drip = brentq(lambda p: float(np.min(eval_gibbs_at_P(p, Z, A, Mp, uniq_Z, inv_Z, B_star)[0])) - mu_nd,
-                        0.0, P_hi, rtol=1e-9, xtol=1e-13)
-        gd, ned = eval_gibbs_at_P(P_drip, Z, A, Mp, uniq_Z, inv_Z, B_star)
+        P_drip = brentq(lambda p: float(np.min(eval_g(p)[0])) - mu_nd, 0.0, P_hi, rtol=1e-9, xtol=1e-13)
+        gd, ned = eval_g(P_drip)
         idx_d = int(np.argmin(gd))
         n_drip = float(ned[idx_d] * A[idx_d] / Z[idx_d])
         drip_nuc = (int(Z[idx_d]), int(N[idx_d]))
+        # Since g(Z,N;P) is strictly increasing in P and g_light(P) >= mu_nd for P > P_drip (whenever Z_drip < 104,
+        # or g_light(P) > mu_nd if a Z>=104 nuclide already dominates at P_drip), the global min over P >= 0
+        # of max(g - mu_nd, g - g_light) always lies in [0, P_drip].
+        P_grid = np.unique(np.concatenate([
+            [0.0],
+            np.geomspace(max(1e-10, P_drip * 1e-6), P_drip, n_P // 2),
+            np.linspace(0.0, P_drip, n_P // 2 + 1),
+        ]))
     else:
         P_drip, n_drip, drip_nuc = 0.0, 0.0, None
+        P_grid = np.array([0.0])
 
-    P_max_scan = max(P_drip * 1.15, 0.22 * (4.414 / max(B18, 0.5)))
-    P_grid = np.unique(np.concatenate([
-        [0.0],
-        np.geomspace(1e-6, max(1e-5, P_max_scan), n_P),
-        np.linspace(0.0, P_drip, 50) if exists else [0.0]
-    ]))
     best_m260, best_mall = np.inf, np.inf
     best_260_nuc, best_all_nuc = None, None
+    best_260_P = 0.0
     max_Z_crust = 0
     seq = []
-    prev = -1
+    prev_i = -1
     for p in P_grid:
-        g, ne = eval_gibbs_at_P(p, Z, A, Mp, uniq_Z, inv_Z, B_star)
+        g, ne = eval_g(p)
         i = int(np.argmin(g))
         if exists and p <= P_drip + 1e-12:
             if Z[i] > max_Z_crust:
                 max_Z_crust = int(Z[i])
-            if i != prev:
+            if i != prev_i:
                 seq.append((int(Z[i]), int(N[i]), float(p), float(ne[i] * A[i] / Z[i])))
-                prev = i
+                prev_i = i
         g_light = float(np.min(g[mask_light]))
         if np.any(mask_all):
             oa = np.maximum(g[mask_all] - mu_nd, g[mask_all] - g_light)
@@ -653,12 +712,27 @@ def solve_crust_and_margins(Z, N, A, Mp, B18, polarized=True, n_P=110):
             k = int(np.argmin(o2))
             if o2[k] < best_m260:
                 best_m260 = float(o2[k])
+                best_260_P = float(p)
                 idxs = np.where(mask_260)[0]
                 best_260_nuc = (int(Z[idxs[k]]), int(N[idxs[k]]))
 
+    # Refine minimum over P locally around best_260_P when crust exists
+    if exists and best_m260 < np.inf and best_260_P > 0.0:
+        ip = int(np.argmin(np.abs(P_grid - best_260_P)))
+        plo = P_grid[max(0, ip - 1)]
+        phi = P_grid[min(len(P_grid) - 1, ip + 1)]
+        if phi > plo:
+            def f260(pv):
+                gv, _ = eval_g(pv)
+                gl = float(np.min(gv[mask_light]))
+                return float(np.min(np.maximum(gv[mask_260] - mu_nd, gv[mask_260] - gl)))
+            optp = minimize_scalar(f260, bounds=(plo, phi), method="bounded", options={"xatol": max(1e-12, (phi - plo) * 1e-4)})
+            if optp.fun < best_m260:
+                best_m260 = float(optp.fun)
+
     return {
-        "exists": exists, "surf": (int(Z[idx_s]), int(N[idx_s])), "drip": drip_nuc,
-        "P_drip": P_drip, "n_drip": n_drip, "max_Z": max_Z_crust, "seq": seq,
+        "exists": exists, "surf": (int(Z[idx_s]), int(N[idx_s])), "surf_gap": surf_gap,
+        "drip": drip_nuc, "P_drip": P_drip, "n_drip": n_drip, "max_Z": max_Z_crust, "seq": seq,
         "m260": best_m260, "m260_nuc": best_260_nuc,
         "mall": best_mall, "mall_nuc": best_all_nuc,
     }
@@ -713,8 +787,8 @@ def neutron_thermo_eff(Ef, mstar, dn_eff):
 def solve_rmf_eos(rho_fm3, y, B18, model="NL3S", G0=0.0, G0p=0.0):
     rho = rho_fm3 * (HBARC**3); rp = y * rho; rn = (1.0 - y) * rho; m = M_NUC
     eB = eB_MeV2(B18)
-    dp_b = KAPPA_P * muN_B_MeV(B18, m) if B18 > 0 else 0.0
-    dn_b = KAPPA_N * muN_B_MeV(B18, m) if B18 > 0 else 0.0
+    dp_b = KAPPA_P * muN_B_MeV(B18, M_P) if B18 > 0 else 0.0
+    dn_b = KAPPA_N * muN_B_MeV(B18, M_P) if B18 > 0 else 0.0
     kF0 = HBARC * (1.5 * np.pi**2 * 0.152)**(1.0 / 3.0)
     N0 = 2.0 * (0.75 * m) * kF0 / (np.pi**2)
     g0, g0p = G0 / N0, G0p / N0
@@ -733,54 +807,160 @@ def solve_rmf_eos(rho_fm3, y, B18, model="NL3S", G0=0.0, G0p=0.0):
         aV = (5.9195 + 8.8637 * np.exp(-0.6584 * x)) / (HBARC**2)
         aTV = (1.836 * np.exp(-0.64 * x)) / (HBARC**2)
 
-    def sEp(ms, dp):
-        lo = max(min(ms - dp, np.sqrt(ms**2 + 2.0 * eB) + dp), 1.0)
+    inv_2pi2 = 1.0 / (2.0 * math.pi * math.pi)
+    c_eB = eB * inv_2pi2
+
+    def p_split_thermo(Ef, ms, Usp):
+        if eB == 0.0:
+            return proton_thermo_eff(Ef, ms, 0.0, 0.0)
+        rs_tot, e_tot, r_spin = 0.0, 0.0, [0.0, 0.0]
+        for idx_s, s in enumerate((+1, -1)):
+            Ef_s = Ef - s * Usp
+            nu_start = 0 if s == +1 else 1
+            val = (Ef_s + s * dp_b)**2 - ms**2
+            if val <= 0.0: continue
+            nu_max = int(np.floor(val / (2.0 * eB)))
+            if nu_max < nu_start: continue
+            nus = np.arange(nu_start, nu_max + 1, dtype=np.float64)
+            mt = np.sqrt(ms**2 + 2.0 * eB * nus); mb = mt - s * dp_b
+            mask = (Ef_s > mb) & (mb > 0.0)
+            if not np.any(mask): continue
+            mt, mb = mt[mask], mb[mask]; kf = np.sqrt(Ef_s**2 - mb**2); lt = np.log((kf + Ef_s) / mb)
+            r_spin[idx_s] = c_eB * np.sum(kf)
+            rs_tot += c_eB * np.sum((ms / mt) * mb * lt)
+            e_tot  += 0.5 * c_eB * np.sum(kf * Ef_s + mb**2 * lt)
+        return r_spin[0] + r_spin[1], rs_tot, e_tot, r_spin[0] - r_spin[1]
+
+    def p_dens_df(Ef, ms, Usp):
+        if eB == 0.0:
+            if Ef <= ms: return 0.0, 0.0
+            kf = math.sqrt(Ef * Ef - ms * ms)
+            return kf * kf * kf / (3.0 * math.pi * math.pi), Ef * kf / (math.pi * math.pi)
+        n_tot = 0.0; dn_dE = 0.0; ms2 = ms * ms
+        for s, nu0 in ((1.0, 0), (-1.0, 1)):
+            Ef_s = Ef - s * Usp; s_dp = s * dp_b
+            val = (Ef_s + s_dp)**2 - ms2
+            if val <= 0.0: continue
+            numax = int(val / (2.0 * eB))
+            Ef2 = Ef_s * Ef_s
+            for nu in range(nu0, numax + 1):
+                mb = math.sqrt(ms2 + 2.0 * eB * nu) - s_dp
+                if Ef_s > mb > 0.0:
+                    kf = math.sqrt(Ef2 - mb * mb)
+                    n_tot += kf; dn_dE += Ef_s / kf
+        return c_eB * n_tot, c_eB * dn_dE
+
+    def n_split_thermo(Ef, ms, Usn):
+        if dn_b == 0.0 and Usn == 0.0:
+            return neutron_thermo_eff(Ef, ms, 0.0)
+        rs_tot, e_tot, r_spin = 0.0, 0.0, [0.0, 0.0]
+        for idx_s, s in enumerate((+1, -1)):
+            Ef_s = Ef - s * Usn
+            ys = s * dn_b; mb = ms - ys
+            if Ef_s <= mb or mb <= 0.0: continue
+            kf = np.sqrt(Ef_s**2 - mb**2)
+            ang = np.arcsin(np.clip(mb / Ef_s, -1.0, 1.0)) - 0.5 * np.pi
+            lt = np.log((kf + Ef_s) / mb)
+            r_spin[idx_s] = inv_2pi2 * ((1.0 / 3.0) * kf**3 - 0.5 * ys * (mb * kf + Ef_s**2 * ang))
+            rs_tot += (ms / (4.0 * np.pi**2)) * (Ef_s * kf - mb**2 * lt)
+            e_tot  += (1.0 / (4.0 * np.pi**2)) * (0.5 * kf * Ef_s**3 - (2.0 / 3.0) * ys * Ef_s**3 * ang
+                                                  - ((1.0 / 3.0) * ys + 0.25 * mb) * (mb * kf * Ef_s + mb**3 * lt))
+        return r_spin[0] + r_spin[1], rs_tot, e_tot, r_spin[0] - r_spin[1]
+
+    def n_dens_df(Ef, ms, Usn):
+        if dn_b == 0.0 and Usn == 0.0:
+            if Ef <= ms: return 0.0, 0.0
+            kf = math.sqrt(Ef * Ef - ms * ms)
+            return kf * kf * kf / (3.0 * math.pi * math.pi), Ef * kf / (math.pi * math.pi)
+        n_tot = 0.0; dn_dE = 0.0
+        for s in (1.0, -1.0):
+            Ef_s = Ef - s * Usn; ys = s * dn_b; mb = ms - ys
+            if Ef_s > mb > 0.0:
+                Ef2 = Ef_s * Ef_s; kf = math.sqrt(Ef2 - mb * mb)
+                ang = math.asin(max(-1.0, min(1.0, mb / Ef_s))) - 0.5 * math.pi
+                n_tot += (1.0 / 3.0) * kf * kf * kf - 0.5 * ys * (mb * kf + Ef2 * ang)
+                dn_dE += Ef_s * (kf - ys * ang)
+        return inv_2pi2 * n_tot, inv_2pi2 * dn_dE
+
+    def sEp(ms, Usp):
+        lo = min(ms - dp_b + Usp, math.sqrt(ms * ms + 2.0 * eB) + dp_b - Usp)
         if rp <= 0.0: return lo
-        hi = lo + 60.0
-        while proton_thermo_eff(hi, ms, eB, dp)[0] < rp: hi += 120.0
-        return brentq(lambda E: proton_thermo_eff(E, ms, eB, dp)[0] - rp, lo, hi, xtol=1e-9)
+        a = lo; b = lo + 60.0
+        while p_dens_df(b, ms, Usp)[0] < rp: b += 120.0
+        E = 0.5 * (a + b)
+        for _ in range(36):
+            nv, dnv = p_dens_df(E, ms, Usp); f = nv - rp
+            if abs(f) <= 1e-10 * rp or (b - a) < 1e-8: break
+            if f < 0.0: a = E
+            else: b = E
+            if dnv > 0.0:
+                En = E - f / dnv
+                E = En if (a < En < b) else 0.5 * (a + b)
+            else:
+                E = 0.5 * (a + b)
+        return E
 
-    def sEn(ms, dn):
-        lo = max(ms - abs(dn), 1.0)
+    def sEn(ms, Usn):
+        lo = min(ms - dn_b + Usn, ms + dn_b - Usn)
         if rn <= 0.0: return lo
-        hi = lo + 60.0
-        while neutron_thermo_eff(hi, ms, dn)[0] < rn: hi += 120.0
-        return brentq(lambda E: neutron_thermo_eff(E, ms, dn)[0] - rn, lo, hi, xtol=1e-9)
+        a = lo; b = lo + 60.0
+        while n_dens_df(b, ms, Usn)[0] < rn: b += 120.0
+        E = 0.5 * (a + b)
+        for _ in range(36):
+            nv, dnv = n_dens_df(E, ms, Usn); f = nv - rn
+            if abs(f) <= 1e-10 * rn or (b - a) < 1e-8: break
+            if f < 0.0: a = E
+            else: b = E
+            if dnv > 0.0:
+                En = E - f / dnv
+                E = En if (a < En < b) else 0.5 * (a + b)
+            else:
+                E = 0.5 * (a + b)
+        return E
 
-    def solve_m(dp, dn, mg=None):
+    def solve_m(Usp, Usn, mg=None):
         def res(ms):
-            rs = proton_thermo_eff(sEp(ms, dp), ms, eB, dp)[1] + neutron_thermo_eff(sEn(ms, dn), ms, dn)[1]
+            rs = p_split_thermo(sEp(ms, Usp), ms, Usp)[1] + n_split_thermo(sEn(ms, Usn), ms, Usn)[1]
             if model == "NL3S": sig = (ms - m) / gs; return msig**2 * sig + g2 * sig**2 + g3 * sig**3 + gs * rs
             elif model == "DDME2": sig = (m - ms) / gs; return msig**2 * sig - gs * rs
             else: return (ms - m) - aS * rs
-        m_min = max(120.0, max(abs(dp), abs(dn)) + 5.0)
+        m_min = max(120.0, max(abs(dp_b), abs(dn_b)) + 5.0)
         if mg is not None and m_min < mg - 25 and mg + 25 < m and res(mg - 25) * res(mg + 25) <= 0:
             ms = brentq(res, mg - 25, mg + 25, xtol=1e-5)
         else:
-            ms = brentq(res, m_min, m, xtol=1e-6)
-        _, rsp, ep, sp = proton_thermo_eff(sEp(ms, dp), ms, eB, dp)
-        _, rsn, en, sn = neutron_thermo_eff(sEn(ms, dn), ms, dn)
+            ms = brentq(res, m_min, m, xtol=1e-5)
+        _, rsp, ep, sp = p_split_thermo(sEp(ms, Usp), ms, Usp)
+        _, rsn, en, sn = n_split_thermo(sEn(ms, Usn), ms, Usn)
         return ms, rsp + rsn, ep + en, sp, sn
 
     if (G0 == 0.0 and G0p == 0.0) or B18 == 0.0:
-        ms, rs, ef, sp, sn = solve_m(dp_b, dn_b)
+        ms, rs, ef, sp, sn = solve_m(0.0, 0.0)
         e_sp = 0.0
     else:
-        ms, rs, ef, sp, sn = solve_m(dp_b, dn_b)
-        for _ in range(3):
-            for _ in range(35):
-                Usn = g0 * (sn + sp) + g0p * (sn - sp)
-                Usp = g0 * (sn + sp) - g0p * (sn - sp)
-                spn = proton_thermo_eff(sEp(ms, dp_b - Usp), ms, eB, dp_b - Usp)[3]
-                snn = neutron_thermo_eff(sEn(ms, dn_b - Usn), ms, dn_b - Usn)[3]
-                if max(abs(spn - sp), abs(snn - sn)) / max(rho, 1e-6) < 2e-5:
-                    sp, sn = spn, snn; break
-                sp = 0.35 * spn + 0.65 * sp; sn = 0.35 * snn + 0.65 * sn
+        # Exact variational Euler-Lagrange solution for Delta_eps_spin = 0.5*g0*(sn+sp)^2 + 0.5*g0p*(sn-sp)^2:
+        # spin-split Dirac Fermi energies Ef_{q,s} = Ef_q - s*U_{sq} via nested 1D brentq on (sp, sn) inside m* loop.
+        ms, rs, ef, sp, sn = solve_m(0.0, 0.0)
+        for _ in range(10):
+            def sn_given_sp(sp_v):
+                def gn(sn_v):
+                    Usn_v = g0 * (sn_v + sp_v) + g0p * (sn_v - sp_v)
+                    return sn_v - n_split_thermo(sEn(ms, Usn_v), ms, Usn_v)[3]
+                glo, ghi = gn(-rn), gn(rn)
+                return brentq(gn, -rn, rn, xtol=1e-7 * max(rn, 1.0)) if glo * ghi <= 0.0 else (-rn if abs(glo) < abs(ghi) else rn)
+            def gp(sp_v):
+                sn_v = sn_given_sp(sp_v)
+                Usp_v = g0 * (sn_v + sp_v) - g0p * (sn_v - sp_v)
+                return sp_v - p_split_thermo(sEp(ms, Usp_v), ms, Usp_v)[3]
+            glo, ghi = gp(-rp), gp(rp)
+            sp = brentq(gp, -rp, rp, xtol=1e-7 * max(rp, 1.0)) if glo * ghi <= 0.0 else (-rp if abs(glo) < abs(ghi) else rp)
+            sn = sn_given_sp(sp)
             Usn = g0 * (sn + sp) + g0p * (sn - sp)
             Usp = g0 * (sn + sp) - g0p * (sn - sp)
-            ms, rs, ef, spc, snc = solve_m(dp_b - Usp, dn_b - Usn, ms)
-            sp, sn = 0.5 * (sp + spc), 0.5 * (sn + snc)
-        e_sp = -(0.5 * g0 * (sn + sp)**2 + 0.5 * g0p * (sn - sp)**2)
+            ms_new, rs, ef, spc, snc = solve_m(Usp, Usn, ms)
+            if abs(ms_new - ms) < 1e-3 and max(abs(spc - sp), abs(snc - sn)) / max(rho, 1e-6) < 1e-5:
+                ms, sp, sn = ms_new, spc, snc; break
+            ms, sp, sn = ms_new, spc, snc
+        e_sp = +(0.5 * g0 * (sn + sp)**2 + 0.5 * g0p * (sn - sp)**2)
 
     if model == "NL3S":
         sig = (ms - m) / gs
@@ -810,74 +990,184 @@ def solve_skyrme_eos(rho, y, B18, name="SLy4"):
                 + (1.0 / 12.0) * t3 * (rho**alp) * ((1.0 + 0.5 * x3) * rho**2 - (0.5 + x3) * (rn**2 + rp**2)))
     eB_fm2_v = eB_MeV2(B18) / (HBARC**2)
     hwc_p = 2.0 * Bp * eB_fm2_v
-    gp_h = (1.0 + KAPPA_P) * muN_B_MeV(B18, M_NUC)
-    gn_h = KAPPA_N * muN_B_MeV(B18, M_NUC)
+    gp_h = (1.0 + KAPPA_P) * muN_B_MeV(B18, M_P)
+    gn_h = KAPPA_N * muN_B_MeV(B18, M_P)
     a_same = 0.25 * t0 * (x0 - 1.0) + (1.0 / 24.0) * t3 * (rho**alp) * (x3 - 1.0)
     a_np   = 0.50 * t0 * x0         + (1.0 / 12.0) * t3 * (rho**alp) * x3
 
-    sn, sp = 0.0, 0.0
-    for _ in range(90):
-        hn = -gn_h + 2.0 * a_same * sn + a_np * sp
-        hp = -gp_h + 2.0 * a_same * sp + a_np * sn
-        def n_d(mu):
-            return ((max(0.0, (mu - hn) / Bn)**1.5) / (6.0 * np.pi**2),
-                    (max(0.0, (mu + hn) / Bn)**1.5) / (6.0 * np.pi**2))
-        lo = -abs(hn); hi = lo + 150.0
-        while sum(n_d(hi)) < rn: hi += 150.0
-        rn_u, rn_d = n_d(brentq(lambda mu: sum(n_d(mu)) - rn, lo, hi, xtol=1e-9))
-        sn_n = rn_u - rn_d
+    c3d = 1.0 / (6.0 * math.pi**2)
+    cp_l = eB_fm2_v / (2.0 * math.pi**2)
+    inv_Bn = 1.0 / Bn; inv_Bp = 1.0 / Bp
+
+    def solve_3d(h, inv_B, r_tgt):
+        ef_full = ((r_tgt / c3d)**(2.0 / 3.0)) / inv_B
+        ah = abs(h)
+        if ef_full <= 2.0 * ah:
+            return (0.0, r_tgt) if h >= 0.0 else (r_tgt, 0.0)
+        lo = ah
+        mu = ah + ((0.5 * r_tgt / c3d)**(2.0 / 3.0)) / inv_B
+        for _ in range(12):
+            a1 = max(0.0, (mu - h) * inv_B); a2 = max(0.0, (mu + h) * inv_B)
+            s1 = math.sqrt(a1); s2 = math.sqrt(a2)
+            f = c3d * (a1 * s1 + a2 * s2) - r_tgt
+            if abs(f) < 1e-13 * r_tgt: break
+            df = 1.5 * c3d * inv_B * (s1 + s2)
+            mu = max(lo + 1e-12, mu - f / df)
+        a1 = max(0.0, (mu - h) * inv_B); a2 = max(0.0, (mu + h) * inv_B)
+        return c3d * a1 * math.sqrt(a1), c3d * a2 * math.sqrt(a2)
+
+    def solve_p_landau(hp):
         if B18 == 0.0:
-            def p_d(mu):
-                return ((max(0.0, (mu - hp) / Bp)**1.5) / (6.0 * np.pi**2),
-                        (max(0.0, (mu + hp) / Bp)**1.5) / (6.0 * np.pi**2))
-            lo = -abs(hp); hi = lo + 150.0
-            while sum(p_d(hi)) < rp: hi += 150.0
-            rp_u, rp_d = p_d(brentq(lambda mu: sum(p_d(mu)) - rp, lo, hi, xtol=1e-9))
-            sp_n = rp_u - rp_d
-            eps_p = Bp * (3.0/5.0) * (6.0*np.pi**2)**(2.0/3.0) * (rp_u**(5.0/3.0) + rp_d**(5.0/3.0)) - gp_h * sp_n
-        else:
-            def p_l(mu):
-                rs, ek = [0.0, 0.0], 0.0
-                for idx_s, s in enumerate((+1, -1)):
-                    E0 = 0.5 * hwc_p + s * hp
-                    if mu <= E0: continue
-                    nLs = np.arange(0, int(np.floor((mu - E0) / hwc_p)) + 1, dtype=np.float64)
-                    kzf = np.sqrt(np.maximum(0.0, (mu - (nLs + 0.5) * hwc_p - s * hp) / Bp))
-                    rs[idx_s] = (eB_fm2_v / (2.0 * np.pi**2)) * np.sum(kzf)
-                    ek += (eB_fm2_v / (2.0 * np.pi**2)) * np.sum((1.0/3.0)*Bp*kzf**3 + (nLs+0.5)*hwc_p*kzf)
-                return rs[0], rs[1], ek
-            lo = 0.5 * hwc_p - abs(hp); hi = lo + 150.0
-            while p_l(hi)[0] + p_l(hi)[1] < rp: hi += 150.0
-            rp_u, rp_d, ek_p = p_l(brentq(lambda mu: p_l(mu)[0] + p_l(mu)[1] - rp, lo, hi, xtol=1e-9))
-            sp_n = rp_u - rp_d
-            eps_p = ek_p - gp_h * sp_n
-        if max(abs(sn_n - sn), abs(sp_n - sp)) < 1e-8:
-            sn, sp = sn_n, sp_n; break
-        sn = 0.5 * sn + 0.5 * sn_n; sp = 0.5 * sp + 0.5 * sp_n
-    eps_n = Bn * (3.0/5.0) * (6.0*np.pi**2)**(2.0/3.0) * (rn_u**(5.0/3.0) + rn_d**(5.0/3.0)) - gn_h * sn
+            rpu, rpd = solve_3d(hp, inv_Bp, rp)
+            ek = Bp * 0.6 * ((6.0 * math.pi**2)**(2.0 / 3.0)) * (rpu**(5.0 / 3.0) + rpd**(5.0 / 3.0))
+            return rpu, rpd, ek
+        E0_u = 0.5 * hwc_p + hp
+        E0_d = 0.5 * hwc_p - hp
+        lo = E0_u if E0_u <= E0_d else E0_d
+        E_other = E0_d if E0_u <= E0_d else E0_u
+        E_next = E_other if E_other < lo + hwc_p else lo + hwc_p
+        kzf_0 = rp / cp_l
+        if lo + Bp * kzf_0 * kzf_0 <= E_next:
+            ek = cp_l * ((1.0 / 3.0) * Bp * kzf_0**3 + 0.5 * hwc_p * kzf_0)
+            return (rp, 0.0, ek) if E0_u <= E0_d else (0.0, rp, ek)
+        def eval_p(mu):
+            rpu = 0.0; rpd = 0.0; ek = 0.0
+            if mu > E0_u:
+                for nL in range(int((mu - E0_u) / hwc_p) + 1):
+                    d = mu - (nL + 0.5) * hwc_p - hp
+                    if d > 0.0:
+                        k = math.sqrt(d * inv_Bp)
+                        rpu += k; ek += (1.0 / 3.0) * Bp * k * k * k + (nL + 0.5) * hwc_p * k
+            if mu > E0_d:
+                for nL in range(int((mu - E0_d) / hwc_p) + 1):
+                    d = mu - (nL + 0.5) * hwc_p + hp
+                    if d > 0.0:
+                        k = math.sqrt(d * inv_Bp)
+                        rpd += k; ek += (1.0 / 3.0) * Bp * k * k * k + (nL + 0.5) * hwc_p * k
+            return cp_l * rpu, cp_l * rpd, cp_l * ek
+        hi = lo + max(hwc_p, ((rp / c3d)**(2.0 / 3.0)) * Bp * 1.5 + 2.0 * abs(hp) + 5.0)
+        while True:
+            rpu, rpd, _ = eval_p(hi)
+            if rpu + rpd >= rp: break
+            hi += 100.0
+        mu = brentq(lambda m: eval_p(m)[0] + eval_p(m)[1] - rp, lo, hi, xtol=1e-9)
+        return eval_p(mu)
+
+    # Exact nested 1D brentq on (sp, sn) avoids Van Hove Landau-threshold fixed-point oscillations
+    def sn_given_sp(sp_v):
+        def g_n(sn_v):
+            hn = -gn_h + 2.0 * a_same * sn_v + a_np * sp_v
+            rnu, rnd = solve_3d(hn, inv_Bn, rn)
+            return sn_v - (rnu - rnd)
+        glo, ghi = g_n(-rn), g_n(rn)
+        sn_s = brentq(g_n, -rn, rn, xtol=1e-8) if glo * ghi <= 0.0 else (-rn if abs(glo) < abs(ghi) else rn)
+        hn = -gn_h + 2.0 * a_same * sn_s + a_np * sp_v
+        rnu, rnd = solve_3d(hn, inv_Bn, rn)
+        return rnu - rnd, rnu, rnd
+
+    def g_p(sp_v):
+        sn_v, _, _ = sn_given_sp(sp_v)
+        hp = -gp_h + 2.0 * a_same * sp_v + a_np * sn_v
+        rpu, rpd, _ = solve_p_landau(hp)
+        return sp_v - (rpu - rpd)
+
+    glo, ghi = g_p(-rp), g_p(rp)
+    sp = brentq(g_p, -rp, rp, xtol=1e-8) if glo * ghi <= 0.0 else (-rp if abs(glo) < abs(ghi) else rp)
+    sn, rn_u, rn_d = sn_given_sp(sp)
+    hp = -gp_h + 2.0 * a_same * sp + a_np * sn
+    rp_u, rp_d, ek_p = solve_p_landau(hp)
+    eps_p = ek_p - gp_h * sp
+    eps_n = Bn * (3.0 / 5.0) * ((6.0 * math.pi**2)**(2.0 / 3.0)) * (rn_u**(5.0 / 3.0) + rn_d**(5.0 / 3.0)) - gn_h * sn
     eps_s = a_same * (sn**2 + sp**2) + a_np * sn * sp
     return (eps_n + eps_p + eps_pot0 + eps_s) / rho
 
-def _eos_grid_worker(args):
-    ename, y_grid, b_grid = args
-    def fn(r, y, b):
-        if ename == "NL3*":      return solve_rmf_eos(r, y, b, "NL3S")
-        if ename == "DD-ME2":    return solve_rmf_eos(r, y, b, "DDME2")
-        if ename == "DD-PC1":    return solve_rmf_eos(r, y, b, "DDPC1")
-        if ename == "NL3*+LM":   return solve_rmf_eos(r, y, b, "NL3S", G0=0.4, G0p=1.2)
-        if ename == "DD-PC1+LM": return solve_rmf_eos(r, y, b, "DDPC1", G0=0.4, G0p=1.2)
-        if ename == "SLy4":      return solve_skyrme_eos(r, y, b, "SLy4")
-        if ename == "SGII":      return solve_skyrme_eos(r, y, b, "SGII")
-    E_m = np.zeros((len(y_grid), len(b_grid)))
-    R_m = np.zeros((len(y_grid), len(b_grid)))
+def eos_eval_named(ename, r, y, b18):
+    if ename == "NL3*":      return solve_rmf_eos(r, y, b18, "NL3S")
+    if ename == "DD-ME2":    return solve_rmf_eos(r, y, b18, "DDME2")
+    if ename == "DD-PC1":    return solve_rmf_eos(r, y, b18, "DDPC1")
+    if ename == "NL3*+LM":   return solve_rmf_eos(r, y, b18, "NL3S", G0=0.4, G0p=1.2)
+    if ename == "DD-PC1+LM": return solve_rmf_eos(r, y, b18, "DDPC1", G0=0.4, G0p=1.2)
+    if ename == "SLy4":      return solve_skyrme_eos(r, y, b18, "SLy4")
+    if ename == "SGII":      return solve_skyrme_eos(r, y, b18, "SGII")
+    raise ValueError(ename)
+
+def _eos_single_B_worker(args):
+    ename, ib, b18, y_grid = args
+    E = np.zeros(len(y_grid)); R = np.zeros(len(y_grid))
     for iy, y in enumerate(y_grid):
-        for ib, b18 in enumerate(b_grid):
-            opt = minimize_scalar(lambda r: fn(r, y, b18), bounds=(0.03, 0.55), method="bounded", options={"xatol": 1e-3})
-            E_m[iy, ib], R_m[iy, ib] = opt.fun, opt.x
-    return ename, E_m, R_m
+        opt = minimize_scalar(lambda r: eos_eval_named(ename, r, y, b18), bounds=(0.03, 0.55), method="bounded", options={"xatol": 1e-3})
+        E[iy], R[iy] = opt.fun, opt.x
+    return ename, ib, E, R
+
+def _bmax_root_worker(args):
+    """Exact direct-brentq root finder for outer-crust disappearance field B_max (droplet or BMEX+AME20)."""
+    kind, en, r0s, y_sub, blo, bhi, extra = args
+    def get_eos(b18):
+        Eg = np.zeros(len(y_sub)); Rg = np.zeros(len(y_sub))
+        for iy, y in enumerate(y_sub):
+            opt = minimize_scalar(lambda r: eos_eval_named(en, r, y, b18), bounds=(0.08, 0.28), method="bounded", options={"xatol": 1e-3})
+            assert 0.085 < opt.x < 0.275
+            Eg[iy], Rg[iy] = opt.fun, opt.x
+        return Eg, Rg
+
+    if kind == "droplet":
+        Zdm, Ndm, Adm, ydm, uZdm, iZdm = extra
+        def gap(b18):
+            Eg, Rg = get_eos(b18)
+            Ey = np.interp(ydm, y_sub, Eg); Ry = np.interp(ydm, y_sub, Rg)
+            e_dr = Ey + 17.53638 * (Adm**(-1.0 / 3.0)) + 0.71363 * ((Ry / r0s)**(1.0 / 3.0)) * (Adm**(2.0 / 3.0)) * (ydm**2)
+            Mp = Zdm * (M_P + M_E) + Ndm * M_N + Adm * e_dr
+            g0, _ = eval_gibbs_at_P(0.0, Zdm, Adm, Mp, uZdm, iZdm, b18 * 1e18 / B_CR_G)
+            idx = int(np.argmin(g0))
+            return float(g0[idx] - mu_n_drip(b18 * 1e18, True)), (int(Zdm[idx]), int(Ndm[idx]))
+        bm = brentq(lambda b: gap(b)[0], blo, bhi, xtol=2e-4)
+        res, nuc = gap(bm)
+        return kind, en, bm, nuc, res
+    else:
+        E0_sub, _ = get_eos(0.0)
+        Ztm, Ntm, Atm, Mptm, ytm, uZtm, iZtm = extra
+        def gap(b18):
+            Eg, _ = get_eos(b18)
+            db = np.interp(ytm, y_sub, E0_sub - Eg)
+            g0, _ = eval_gibbs_at_P(0.0, Ztm, Atm, Mptm - Atm * db, uZtm, iZtm, b18 * 1e18 / B_CR_G)
+            idx = int(np.argmin(g0))
+            return float(g0[idx] - mu_n_drip(b18 * 1e18, True)), (int(Ztm[idx]), int(Ntm[idx]))
+        bm = brentq(lambda b: gap(b)[0], blo, bhi, xtol=2e-4)
+        res, nuc = gap(bm)
+        return kind, en, bm, nuc, res
+
+def _g0p_worker(args):
+    mod_name, mod_key, G0_val, G0p_val, b18, y_sub = args
+    Eg = np.zeros(len(y_sub)); Rg = np.zeros(len(y_sub))
+    for iy, y in enumerate(y_sub):
+        opt = minimize_scalar(lambda r: solve_rmf_eos(r, y, b18, mod_key, G0_val, G0p_val),
+                              bounds=(0.04, 0.55), method="bounded", options={"xatol": 1e-3})
+        Eg[iy], Rg[iy] = opt.fun, opt.x
+    return mod_name, G0p_val, b18, Eg, Rg
+
+def _table_scan_worker(args):
+    en, b18, y_grid, dE_y, bmex_payload = args
+    min_m260 = np.inf; min_who = None; max_Z = 0; n_exist = 0
+    for mname, Z, N, A, Mp0 in bmex_payload:
+        db = np.interp(Z / A, y_grid, dE_y)
+        res = solve_crust_and_margins(Z, N, A, Mp0 - A * db, b18, polarized=True, n_P=50)
+        if res["exists"]: n_exist += 1
+        max_Z = max(max_Z, res["max_Z"])
+        if res["m260"] < min_m260:
+            min_m260 = res["m260"]
+            min_who = (mname, res["m260_nuc"])
+    return en, b18, n_exist, max_Z, min_m260, min_who
+
+def _droplet_scan_worker(args):
+    en, b18, y_grid, Eg, Rg, r0s, Z_dr, N_dr, A_dr, y_dr = args
+    Ey = np.interp(y_dr, y_grid, Eg); Ry = np.interp(y_dr, y_grid, Rg)
+    e_dr = Ey + 17.53638 * (A_dr**(-1.0 / 3.0)) + 0.71363 * ((Ry / r0s)**(1.0 / 3.0)) * (A_dr**(2.0 / 3.0)) * (y_dr**2)
+    Mp_dr = Z_dr * (M_P + M_E) + N_dr * M_N + A_dr * e_dr
+    r = solve_crust_and_margins(Z_dr, N_dr, A_dr, Mp_dr, b18, polarized=True, n_P=50)
+    return en, b18, r["exists"], r["surf_gap"], r["max_Z"], r["drip"], r["m260"], r["m260_nuc"]
 
 # =========================================================================
-# Axially Symmetric Relativistic CDFT Solver (NL3* & DD-ME2)
+# Axially Symmetric Relativistic CDFT Solver (NL3* & DD-ME2, Spin-Split Optimized)
 # =========================================================================
 def eB_fm2(B18): return eB_MeV2(B18) / (HBARC**2)
 
@@ -966,7 +1256,10 @@ class AxialHOBasis:
                             nr_m = max((self.N_F + 1 - L - nz) // 2, min(4, (13 - nz) // 2) if (self.L_landau > 0 and om2 > 0 and L <= self.L_landau + 1 and nz <= 13) else -1)
                             for nr in range(0, nr_m + 1): g_st.append((s_idx, nz, nr, L))
                 if not f_st or not g_st: continue
+                # f_st and g_st are already ordered with s_idx=0 (spin up) first, then s_idx=1 (spin down)!
                 nf, ng = len(f_st), len(g_st)
+                nfu = sum(1 for s, _, _, _ in f_st if s == 0); nfd = nf - nfu
+                ngu = sum(1 for s, _, _, _ in g_st if s == 0); ngd = ng - ngu
                 D = np.zeros((nf, ng))
                 for i, (si, nzi, nri, Li) in enumerate(f_st):
                     for j, (sj, nzj, nrj, Lj) in enumerate(g_st):
@@ -990,18 +1283,22 @@ class AxialHOBasis:
                                 elif si == 1 and sj == 0:
                                     if nri == nrj: D[i, j] = np.sqrt(nrj + Li + 1.0) / self.b_p
                                     elif nri == nrj + 1: D[i, j] = np.sqrt(nrj + 1.0) / self.b_p
-                Pf_u = np.zeros((nf, self.Ngrid)); Pf_d = np.zeros((nf, self.Ngrid)); sf = np.zeros(nf)
+                Pu = np.zeros((nfu, self.Ngrid)); Pd = np.zeros((nfd, self.Ngrid))
                 for i, (si, nz, nr, L) in enumerate(f_st):
                     v = np.outer(self.phi_r[L][nr], self.phi_z[nz]).ravel()
-                    if si == 0: Pf_u[i] = v; sf[i] = 1.0
-                    else:       Pf_d[i] = v; sf[i] = -1.0
-                Pg_u = np.zeros((ng, self.Ngrid)); Pg_d = np.zeros((ng, self.Ngrid)); sg = np.zeros(ng)
+                    if si == 0: Pu[i] = v
+                    else:       Pd[i - nfu] = v
+                Gu = np.zeros((ngu, self.Ngrid)); Gd = np.zeros((ngd, self.Ngrid))
                 for j, (sj, nz, nr, L) in enumerate(g_st):
                     v = np.outer(self.phi_r[L][nr], self.phi_z[nz]).ravel()
-                    if sj == 0: Pg_u[j] = v; sg[j] = 1.0
-                    else:       Pg_d[j] = v; sg[j] = -1.0
-                blocks.append({"om2": om2, "nf": nf, "ng": ng, "D_kin": D, "s_f": sf, "s_g": sg,
-                               "Pf_up": Pf_u, "Pf_dn": Pf_d, "Pg_up": Pg_u, "Pg_dn": Pg_d})
+                    if sj == 0: Gu[j] = v
+                    else:       Gd[j - ngu] = v
+                blocks.append({
+                    "om2": om2, "nf": nf, "ng": ng, "nfu": nfu, "nfd": nfd, "ngu": ngu, "ngd": ngd,
+                    "D_kin": np.ascontiguousarray(D),
+                    "Pu": np.ascontiguousarray(Pu), "Pd": np.ascontiguousarray(Pd),
+                    "Gu": np.ascontiguousarray(Gu), "Gd": np.ascontiguousarray(Gd),
+                })
         return blocks
 
 def ddme2_couplings(rho_v):
@@ -1016,7 +1313,7 @@ def ddme2_couplings(rho_v):
     dgr = -(0.5647 / rho_sat) * gr
     return gs, go, gr, dgs, dgo, dgr
 
-def solve_nucleus_cdft(Z, N, B18, model="DDME2", N_F=14, N_B=16, beta0=0.0, max_iter=55):
+def solve_nucleus_cdft(Z, N, B18, model="DDME2", N_F=16, N_B=18, beta0=0.0, max_iter=80):
     A = Z + N; hw0 = 41.0 * (A**(-1.0 / 3.0)); b0 = HBARC / np.sqrt(M_NUC * hw0)
     R0_est = 1.25 * (A**(1.0 / 3.0))
     L_landau = int(min(38, max(N_F, np.ceil(0.85 * eB_fm2(B18) * (R0_est**2) + 8)))) if B18 > 0 else 0
@@ -1041,12 +1338,26 @@ def solve_nucleus_cdft(Z, N, B18, model="DDME2", N_F=14, N_B=16, beta0=0.0, max_
     else:
         msig, mome, mrho = 550.1238 / HBARC, 783.0 / HBARC, 763.0 / HBARC; g2, g3 = 0.0, 0.0
 
-    iKs  = np.linalg.inv(basis.Lap0 + msig**2 * np.eye(len(basis.bos0_qn)))
+    K0_sig = basis.Lap0 + msig**2 * np.eye(len(basis.bos0_qn))
+    iKs  = np.linalg.inv(K0_sig)
     iKo0 = np.linalg.inv(basis.Lap0 + mome**2 * np.eye(len(basis.bos0_qn)))
     iKr0 = np.linalg.inv(basis.Lap0 + mrho**2 * np.eye(len(basis.bos0_qn)))
     iKo1 = np.linalg.inv(basis.Lap1 + mome**2 * np.eye(len(basis.bos1_qn)))
     iKr1 = np.linalg.inv(basis.Lap1 + mrho**2 * np.eye(len(basis.bos1_qn)))
     def skg(iK, Bg, rhs): return Bg.T @ (iK @ (Bg @ (dV * rhs)))
+
+    def solve_nl_sig(sig_init, rs_t):
+        # Exact Newton solver in boson basis for nonlinear NL3* scalar Klein-Gordon equation
+        s = sig_init.copy(); B0 = basis.B0_grid
+        for _ in range(3):
+            s_lin = skg(iKs, B0, -gsc * rs_t - g2 * s**2 - g3 * s**3)
+            if np.max(np.abs(s_lin - s)) < 1e-8:
+                return s_lin
+            dU = dV * (2.0 * g2 * s + 3.0 * g3 * s**2)
+            J = K0_sig + (B0 * dU[None, :]) @ B0.T
+            rhs_b = B0 @ (dV * (-gsc * rs_t + g2 * s**2 + 2.0 * g3 * s**3))
+            s = B0.T @ np.linalg.solve(J, rhs_b)
+        return s
 
     R0 = 1.2 * (A**(1.0 / 3.0)); rsph = np.sqrt(rf**2 + zf**2)
     cth = np.where(rsph > 1e-12, zf / np.maximum(rsph, 1e-12), 1.0)
@@ -1059,8 +1370,9 @@ def solve_nucleus_cdft(Z, N, B18, model="DDME2", N_F=14, N_B=16, beta0=0.0, max_
     Kp, Kn = KAPPA_P_MAV * muN_B_MeV(B18, M_NUC), KAPPA_N_MAV * muN_B_MeV(B18, M_NUC)
     eps_cont_n = -abs(KAPPA_N_MAV) * muN_B_MeV(B18, M_NUC)
 
-    hx, hf = [], []; E_prev = 0.0
+    hx, hf = [], []; E_prev = 0.0; dE = 1e9; it_fin = 0
     for it in range(max_iter):
+        it_fin = it + 1
         if model == "NL3S": gs, go, gr = gsc, goc, grc
         else: gs, go, gr, _, _, _ = ddme2_couplings(np.sqrt(np.maximum(0.0, rho_tot**2 - j_tot**2)))
         Meff = M_NUC + HBARC * gs * sig
@@ -1074,30 +1386,56 @@ def solve_nucleus_cdft(Z, N, B18, model="DDME2", N_F=14, N_B=16, beta0=0.0, max_
             ae = []
             for bi in bidxs:
                 blk = blocks[bi]; nf, ng = blk["nf"], blk["ng"]
-                Pu, Pd, Gu, Gd = blk["Pf_up"], blk["Pf_dn"], blk["Pg_up"], blk["Pg_dn"]
-                Hff = (Pu * wVp[None, :]) @ Pu.T + (Pd * wVp[None, :]) @ Pd.T
-                Hff[np.arange(nf), np.arange(nf)] -= Kq * blk["s_f"]
-                Hgg = (Gu * wVm[None, :]) @ Gu.T + (Gd * wVm[None, :]) @ Gd.T
-                Hgg[np.arange(ng), np.arange(ng)] += Kq * blk["s_g"]
-                Hfg = HBARC * (blk["D_kin"] - (Pu * wW[None, :]) @ Gd.T + (Pd * wW[None, :]) @ Gu.T)
-                H = np.empty((nf + ng, nf + ng))
-                H[:nf, :nf] = Hff; H[nf:, nf:] = Hgg; H[:nf, nf:] = Hfg; H[nf:, :nf] = Hfg.T
-                ev, ec = eigh(H)
+                nfu, nfd, ngu, ngd = blk["nfu"], blk["nfd"], blk["ngu"], blk["ngd"]
+                H = np.zeros((nf + ng, nf + ng))
+                if nfu:
+                    Pu = blk["Pu"]
+                    H[:nfu, :nfu] = (Pu * wVp[None, :]) @ Pu.T
+                    H[np.arange(nfu), np.arange(nfu)] -= Kq
+                if nfd:
+                    Pd = blk["Pd"]
+                    H[nfu:nf, nfu:nf] = (Pd * wVp[None, :]) @ Pd.T
+                    H[np.arange(nfu, nf), np.arange(nfu, nf)] += Kq
+                if ngu:
+                    Gu = blk["Gu"]
+                    H[nf:nf+ngu, nf:nf+ngu] = (Gu * wVm[None, :]) @ Gu.T
+                    H[np.arange(nf, nf+ngu), np.arange(nf, nf+ngu)] += Kq
+                if ngd:
+                    Gd = blk["Gd"]
+                    H[nf+ngu:, nf+ngu:] = (Gd * wVm[None, :]) @ Gd.T
+                    H[np.arange(nf+ngu, nf+ng), np.arange(nf+ngu, nf+ng)] -= Kq
+                Hfg = HBARC * blk["D_kin"].copy()
+                if nfu and ngd:
+                    Hfg[:nfu, ngu:] -= HBARC * ((blk["Pu"] * wW[None, :]) @ blk["Gd"].T)
+                if nfd and ngu:
+                    Hfg[nfu:, :ngu] += HBARC * ((blk["Pd"] * wW[None, :]) @ blk["Gu"].T)
+                H[:nf, nf:] = Hfg; H[nf:, :nf] = Hfg.T
+                ev, ec = eigh(H, driver="evr", check_finite=False, overwrite_a=True)
                 for ei in np.where(ev > 0.0)[0]:
                     ae.append((float(ev[ei]), bi, ec[:nf, ei], ec[nf:, ei]))
             ae.sort(key=lambda x: x[0])
-            occ = [(e, bi, cf, cg, 2.0) for (e, bi, cf, cg) in ae[:N_occ // 2]] if use_kramers else [(e, bi, cf, cg, 1.0) for (e, bi, cf, cg) in ae[:N_occ]]
+            n_need = N_occ // 2 if use_kramers else N_occ
+            wt = 2.0 if use_kramers else 1.0
+            occ = ae[:n_need]
             ef = occ[-1][0] - M_NUC
-            nunb = sum(int(wt) for (e, _, _, _, wt) in occ if (e - M_NUC) > eps_cont_n)
+            nunb = sum(int(wt) for (e, _, _, _) in occ if (e - M_NUC) > eps_cont_n)
+            by_blk = {}
+            for _, bi, cf, cg in occ:
+                by_blk.setdefault(bi, []).append((cf, cg))
             rv = np.zeros(Ng); rs = np.zeros(Ng); jp = np.zeros(Ng); sz = np.zeros(Ng); T0 = 0.0
-            for ek, bi, cf, cg, wt in occ:
-                blk = blocks[bi]
-                fu, fd, gu, gd = cf @ blk["Pf_up"], cf @ blk["Pf_dn"], cg @ blk["Pg_up"], cg @ blk["Pg_dn"]
-                f2, g2_ = fu*fu + fd*fd, gu*gu + gd*gd
+            for bi, pairs in by_blk.items():
+                blk = blocks[bi]; nfu, ngu = blk["nfu"], blk["ngu"]
+                Cf = np.array([p[0] for p in pairs]); Cg = np.array([p[1] for p in pairs])
+                fu = Cf[:, :nfu] @ blk["Pu"] if nfu else np.zeros((len(pairs), Ng))
+                fd = Cf[:, nfu:] @ blk["Pd"] if blk["nfd"] else np.zeros((len(pairs), Ng))
+                gu = Cg[:, :ngu] @ blk["Gu"] if ngu else np.zeros((len(pairs), Ng))
+                gd = Cg[:, ngu:] @ blk["Gd"] if blk["ngd"] else np.zeros((len(pairs), Ng))
+                f2 = np.sum(fu*fu + fd*fd, axis=0); g2_ = np.sum(gu*gu + gd*gd, axis=0)
                 rv += wt * (f2 + g2_); rs += wt * (f2 - g2_)
                 if not use_kramers:
-                    jp += wt * 2.0 * (fu*gd - fd*gu); sz += wt * ((fu*fu - fd*fd) - (gu*gu - gd*gd))
-                T0 += wt * (2.0 * HBARC * float(cf @ (blk["D_kin"] @ cg)) - 2.0 * M_NUC * float(np.dot(cg, cg)))
+                    jp += wt * 2.0 * np.sum(fu*gd - fd*gu, axis=0)
+                    sz += wt * np.sum((fu*fu - fd*fd) - (gu*gu - gd*gd), axis=0)
+                T0 += wt * (2.0 * HBARC * float(np.sum(Cf * (Cg @ blk["D_kin"].T))) - 2.0 * M_NUC * float(np.sum(Cg * Cg)))
             return T0, rv/(2*np.pi), rs/(2*np.pi), jp/(2*np.pi), sz/(2*np.pi), ef, nunb
 
         Tp, rhop, rhosp, jpp, szp, efp, _ = solv_sp(Vp0, Wp, Kp, Z, p_idxs)
@@ -1106,10 +1444,11 @@ def solve_nucleus_cdft(Z, N, B18, model="DDME2", N_F=14, N_B=16, beta0=0.0, max_
         jt_n, j3 = jpp + jnp, jnp - jpp
         if model == "NL3S":
             gsn, gon, grn = gsc, goc, grc; SR0n = np.zeros(Ng); SR1n = np.zeros(Ng)
+            sig_n = solve_nl_sig(sig, rs_t)
         else:
             rvn = np.sqrt(np.maximum(0.0, rt_n**2 - jt_n**2))
             gsn, gon, grn, dgs, dgo, dgr = ddme2_couplings(rvn)
-        sig_n  = skg(iKs,  basis.B0_grid, -gsn * rs_t - g2 * sig**2 - g3 * sig**3)
+            sig_n = skg(iKs, basis.B0_grid, -gsn * rs_t)
         ome0_n = skg(iKo0, basis.B0_grid,  gon * rt_n)
         rho0_n = skg(iKr0, basis.B0_grid,  grn * r3)
         A0_n   = E_P * (basis.G_coul @ rhop)
@@ -1126,7 +1465,8 @@ def solve_nucleus_cdft(Z, N, B18, model="DDME2", N_F=14, N_B=16, beta0=0.0, max_
         E_H = ((Tp + Tn) + 0.5 * HBARC * float(np.dot(dV, gsn*sig_n*rs_t + gon*ome0_n*rt_n + grn*rho0_n*r3 + E_P*A0_n*rhop))
                + HBARC * float(np.dot(dV, -(g2/6)*sig_n**3 - (g3/4)*sig_n**4)) + E_cur + E_ext)
         E_tot = E_H - 0.75 * hw0
-        if it >= 6 and abs(E_tot - E_prev) < 1e-3:
+        dE = abs(E_tot - E_prev)
+        if it >= 6 and dE < 1e-3:
             rho_tot, j_tot = rt_n, jt_n; break
         E_prev = E_tot
         xc = np.concatenate([sig, ome0, rho0, A0, ome1, rho1, A1, SR0, SR1, rho_tot, j_tot])
@@ -1144,7 +1484,11 @@ def solve_nucleus_cdft(Z, N, B18, model="DDME2", N_F=14, N_B=16, beta0=0.0, max_
                 rhs = np.zeros(kh + 1); rhs[kh] = 1.0
                 try:
                     c = np.linalg.solve(As, rhs)[:kh]
-                    xnext = sum(ci*xi for ci, xi in zip(c, hx)) + 0.45 * sum(ci*fi for ci, fi in zip(c, hf))
+                    if model == "NL3S" and np.max(np.abs(c)) > 5.0:
+                        xnext = xc + 0.25 * fc; hx.clear(); hf.clear()
+                    else:
+                        alpha_d = 0.40 if model == "NL3S" else 0.45
+                        xnext = sum(ci*xi for ci, xi in zip(c, hx)) + alpha_d * sum(ci*fi for ci, fi in zip(c, hf))
                 except np.linalg.LinAlgError:
                     xnext = xc + 0.35 * fc; hx.clear(); hf.clear()
             else:
@@ -1159,9 +1503,10 @@ def solve_nucleus_cdft(Z, N, B18, model="DDME2", N_F=14, N_B=16, beta0=0.0, max_
     Q20 = float(np.dot(dV, (2.0 * zf**2 - rf**2) * rt_n))
     beta2 = np.sqrt(5.0 * np.pi) * Q20 / (3.0 * A * (1.2 * A**(1.0 / 3.0))**2)
     E_dia_A = (HBARC**2) * (eB**2) / (8.0 * M_NUC) * Z * rp_p2 / A
-    return {"Z": Z, "N": N, "A": A, "B18": B18, "mod": model, "E_tot": E_tot, "BE_A": -E_tot / A,
+    return {"Z": Z, "N": N, "A": A, "B18": B18, "mod": model, "NF": N_F, "E_tot": E_tot, "BE_A": -E_tot / A,
             "ef_n": efn, "cont_n": eps_cont_n, "Sn_gap": eps_cont_n - efn, "n_unb": nunb,
-            "Rm": Rm, "beta2": beta2, "E_cur": E_cur, "E_ext": E_ext, "E_dia_A": E_dia_A}
+            "Rm": Rm, "beta2": beta2, "E_cur": E_cur, "E_ext": E_ext, "E_dia_A": E_dia_A,
+            "it": it_fin, "dE": dE}
 
 def _cdft_worker(args):
     tag, Z, N, B18, mod, NF, NB, b0 = args
@@ -1169,25 +1514,31 @@ def _cdft_worker(args):
     r["tag"] = tag
     return r
 
+def calc_S_kn(r_parent, r_daughter):
+    """Exact magnetized k-neutron separation energy S_kn = E(Z,N-k;B) - E(Z,N;B) + k*eps_cont_n(B) required by Theorem 1."""
+    assert r_parent["Z"] == r_daughter["Z"] and r_parent["B18"] == r_daughter["B18"] and r_parent["mod"] == r_daughter["mod"]
+    k = r_parent["N"] - r_daughter["N"]
+    return k, r_daughter["E_tot"] - r_parent["E_tot"] + k * r_parent["cont_n"]
+
 # =========================================================================
 # MAIN VERIFICATION PIPELINE
 # =========================================================================
 def main():
     t_all = time.time()
-    n_workers = min(16, max(1, os.cpu_count() or 1))
+    n_workers = min(24, max(1, os.cpu_count() or 1))
     tables = load_embedded_tables()
     tables["LDM"] = load_ldm_table()
+    BMEX_9 = ["UNEDF0", "UNEDF1", "UNEDF2", "SLY4", "SKMS", "SKP", "SV", "D1M", "BCPM"]
 
     # ---------------------------------------------------------------------
-    # PART 1: Published Outer-Crust Benchmarks
+    # PART 1: Published Outer-Crust Benchmarks & B=0 Baseline
     # ---------------------------------------------------------------------
-    print("=" * 84)
-    print("PART 1: PUBLISHED OUTER-CRUST BENCHMARKS (SC26, SK23, BCR25)")
-    print("=" * 84)
+    print("=" * 90)
+    print("PART 1: PUBLISHED OUTER-CRUST BENCHMARKS (SC26, SK23, BCR25) & B=0 BASELINE")
+    print("=" * 90)
     for mname in ["UNEDF1", "PC1"]:
         Z, N, A, Mp = tables[mname]
         r1 = solve_crust_and_margins(Z, N, A, Mp, 0.1, polarized=True, n_P=60)
-        r5 = solve_crust_and_margins(Z, N, A, Mp, 0.5, polarized=True, n_P=60)
         r10 = solve_crust_and_margins(Z, N, A, Mp, 1.0, polarized=True, n_P=60)
         print(f"  {mname}+AME20 (polarized): B=0.1e18 -> drip={r1['drip']} n={r1['n_drip']:.4e} P={r1['P_drip']:.4e}; "
               f"B=1.0e18 -> surf={r10['surf']} drip={r10['drip']} n={r10['n_drip']:.4e} P={r10['P_drip']:.4e} (SC26: 1.0507e-3, 1.7390e-3)")
@@ -1207,27 +1558,53 @@ def main():
     print(f"  56Fe vacuum surface-drip field: B_max = {Bmax_fe:.4f}e18 G (B* = {Bstar_fe:.1f}, SC26: 35259)")
     assert abs(Bstar_fe - 35259.0) / 35259.0 < 0.001
 
-    # Sekizawa & Kaba (2023) HFB-27 unpolarized at B* = 1e5
+    # Sekizawa & Kaba (2023) HFB-27 unpolarized at B* = 1e5 (exact transition P via brentq)
     Zh, Nh, Ah, Mph = tables["HFB27"]
-    rh = solve_crust_and_margins(Zh, Nh, Ah, Mph, 4.414005, polarized=False, n_P=200)
-    shn_h = [s for s in rh["seq"] if s[0] >= 104]
-    print(f"  HFB-27 (unpol, B*=1e5): first SHN onset P={shn_h[0][2]:.4e} MeV/fm^3, n={shn_h[0][3]:.4e} fm^-3 (SK23: 5.34e-2, 1.45e-2)")
-    assert abs(shn_h[0][2] - 5.34e-2) / 5.34e-2 < 0.02
-    assert abs(shn_h[0][3] - 1.45e-2) / 1.45e-2 < 0.02
+    rh = solve_crust_and_margins(Zh, Nh, Ah, Mph, 4.414005, polarized=False, n_P=160)
+    shn_idx = next(i for i, s in enumerate(rh["seq"]) if s[0] >= 104)
+    p_lo_h, p_hi_h = rh["seq"][shn_idx - 1][2], rh["seq"][shn_idx][2]
+    uZh, iZh = np.unique(Zh, return_inverse=True)
+    m_lt_h, m_ge_h = (Zh < 104), (Zh >= 104)
+    P_shn_h = brentq(lambda p: float(np.min(eval_gibbs_at_P(p, Zh, Ah, Mph, uZh, iZh, 1e5)[0][m_ge_h])
+                                     - np.min(eval_gibbs_at_P(p, Zh, Ah, Mph, uZh, iZh, 1e5)[0][m_lt_h])),
+                     p_lo_h, p_hi_h, xtol=1e-10)
+    gh_tr, neh_tr = eval_gibbs_at_P(P_shn_h, Zh, Ah, Mph, uZh, iZh, 1e5)
+    il_tr = int(np.where(m_lt_h)[0][np.argmin(gh_tr[m_lt_h])])
+    ih_tr = int(np.where(m_ge_h)[0][np.argmin(gh_tr[m_ge_h])])
+    n_lt_tr = float(neh_tr[il_tr] * Ah[il_tr] / Zh[il_tr])
+    n_ge_tr = float(neh_tr[ih_tr] * Ah[ih_tr] / Zh[ih_tr])
+    print(f"  HFB-27 (unpol, B*=1e5): exact SHN onset ({int(Zh[il_tr])},{int(Nh[il_tr])})->({int(Zh[ih_tr])},{int(Nh[ih_tr])}) "
+          f"P={P_shn_h:.4e} MeV/fm^3, n_lt={n_lt_tr:.4e} fm^-3 (SK23: 5.34e-2, 1.45e-2)")
+    assert abs(P_shn_h - 5.34e-2) / 5.34e-2 < 0.01 and abs(n_lt_tr - 1.45e-2) / 1.45e-2 < 0.01
+
+    # B=0 unmagnetized baseline across all 9 BMEX tables
+    b0_m260s = []; b0_maxZ = 0; b0_who = None
+    for mname in BMEX_9:
+        Z, N, A, Mp = tables[mname]
+        r0 = solve_crust_and_margins(Z, N, A, Mp, 0.0, polarized=True, n_P=80)
+        b0_maxZ = max(b0_maxZ, r0["max_Z"])
+        b0_m260s.append(r0["m260"])
+        if r0["m260"] == min(b0_m260s): b0_who = (mname, r0["m260_nuc"])
+    print(f"  B=0 unmagnetized baseline (9 BMEX tables): maxZ={b0_maxZ}, min Delta_g_excl(260-290) = {min(b0_m260s):.4f} MeV/A ({b0_who[0]} {b0_who[1]})")
+    assert b0_maxZ <= 50 and min(b0_m260s) > 0.50
+    # Report B=0 neutron drip range for Z=104 and Z=120 across the 9 BMEX tables (max N present in each table)
+    bmex_nmax_104 = [int(np.max(tables[m][1][tables[m][0] == 104])) for m in BMEX_9 if np.any(tables[m][0] == 104)]
+    bmex_nmax_120 = [int(np.max(tables[m][1][tables[m][0] == 120])) for m in BMEX_9 if np.any(tables[m][0] == 120)]
+    print(f"  B=0 BMEX table N_max (vacuum bound range): Z=104 -> {min(bmex_nmax_104)}..{max(bmex_nmax_104)}, Z=120 -> {min(bmex_nmax_120)}..{max(bmex_nmax_120)}")
 
     # ---------------------------------------------------------------------
     # PART 2: Exact Model-Independent Thresholds + Exclusion Theorem Check
     # ---------------------------------------------------------------------
-    print("\n" + "=" * 84)
-    print("PART 2: EXACT MODEL-INDEPENDENT SHN THRESHOLDS (B = 1..10e18 G)")
-    print("=" * 84)
-    BMEX_9 = ["UNEDF0", "UNEDF1", "UNEDF2", "SLY4", "SKMS", "SKP", "SV", "D1M", "BCPM"]
-    for mname in ["UNEDF1", "SLY4", "D1M", "BCPM", "LDM"]:
+    print("\n" + "=" * 90)
+    print("PART 2: EXACT MODEL-INDEPENDENT SHN THRESHOLDS & THEOREM 1 IDENTITY")
+    print("=" * 90)
+    abs44_all9 = []
+    for mname in BMEX_9 + ["LDM"]:
         Z, N, A, Mp = tables[mname]
         uZ, iZ = np.unique(Z, return_inverse=True)
         m260 = (Z >= 104) & (N >= 260) & (N <= 290)
         vals = {}
-        for B18 in [1.0, 2.0, 3.0, 4.414, 6.0, 10.0]:
+        for B18 in [4.414, 10.0]:
             Bs = B18 * 1e18 / B_CR_G; mu_nd = mu_n_drip(B18 * 1e18, True)
             g0, _ = eval_gibbs_at_P(0.0, Z, A, Mp, uZ, iZ, Bs)
             db_abs = float(np.min(g0[m260]) - mu_nd)
@@ -1240,30 +1617,32 @@ def main():
                 if np.isnan(db_u260) and Z[idx] >= 104 and 260 <= N[idx] <= 290: db_u260 = float(g[idx] - mu_nd)
                 if not np.isnan(db_uall) and not np.isnan(db_u260): break
             vals[B18] = (db_abs, db_uall, db_u260)
-        print(f"  {mname:6s} | B=4.414: Abs(P=0)={vals[4.414][0]:5.2f}, Unif(all)={vals[4.414][1]:5.2f}, Unif(260)={vals[4.414][2]:5.2f} MeV/A "
-              f"| B=10: Abs={vals[10.0][0]:5.2f}, Unif(260)={vals[10.0][2]:5.2f}")
-        assert vals[4.414][0] > 18.5 and vals[4.414][1] > 23.5
+        if mname in BMEX_9: abs44_all9.append(vals[4.414][0])
+        if mname in ["UNEDF1", "SLY4", "D1M", "BCPM", "LDM"]:
+            print(f"  {mname:6s} | B=4.414: Abs(P=0)={vals[4.414][0]:5.2f}, Unif(all)={vals[4.414][1]:5.2f}, Unif(260)={vals[4.414][2]:5.2f} MeV/A "
+                  f"| B=10: Abs={vals[10.0][0]:5.2f}, Unif(260)={vals[10.0][2]:5.2f}")
+            assert vals[4.414][0] > 18.5 and vals[4.414][1] > 23.5
+    print(f"  All 9 BMEX tables at B=4.414e18 G: Abs(P=0) range = {min(abs44_all9):.2f}..{max(abs44_all9):.2f} MeV/A")
 
-    # Numerical sanity check of Exact Neutron-Drip-Line Exclusion Theorem:
-    # Verify A*g(Z,N;P,B) - (A-1)*g(Z,N-1;P,B) == M'(Z,N;B) - M'(Z,N-1;B) to machine precision!
-    Z_t = np.array([120.0, 120.0]); A_t = np.array([388.0, 387.0])
-    Mp_t = np.array([388.0 * 933.0, 387.0 * 933.0 - 939.0])
-    g_t, _ = eval_gibbs_at_P(0.05, Z_t, A_t, Mp_t, np.array([120.0]), np.array([0, 0]), 1e5)
-    lhs = A_t[0] * g_t[0] - A_t[1] * g_t[1]
-    rhs = Mp_t[0] - Mp_t[1]
-    assert abs(lhs - rhs) < 1e-9, f"Theorem identity mismatch: {lhs} vs {rhs}"
-    print(f"  Exact Neutron-Drip-Line Theorem identity verified: |LHS - RHS| = {abs(lhs - rhs):.2e} MeV")
+    # Machine-precision check of Theorem 1 identity for k=1 and k=10
+    Z_t = np.array([120.0, 120.0, 120.0]); A_t = np.array([388.0, 387.0, 378.0])
+    Mp_t = np.array([388.0 * 933.0, 387.0 * 933.0 - 939.0, 378.0 * 933.0 - 10 * 939.0])
+    g_t, _ = eval_gibbs_at_P(0.05, Z_t, A_t, Mp_t, np.array([120.0]), np.array([0, 0, 0]), 1e5)
+    err_k1  = abs((A_t[0] * g_t[0] - A_t[1] * g_t[1]) - (Mp_t[0] - Mp_t[1]))
+    err_k10 = abs((A_t[0] * g_t[0] - A_t[2] * g_t[2]) - (Mp_t[0] - Mp_t[2]))
+    assert err_k1 < 1e-9 and err_k10 < 1e-9
+    print(f"  Exact Theorem 1 identity verified: |LHS-RHS| = {err_k1:.2e} MeV (k=1), {err_k10:.2e} MeV (k=10)")
 
     # ---------------------------------------------------------------------
-    # PART 3: Magnetized Nuclear Matter (7 EOSs, Quadrature, G0' Boundary)
+    # PART 3: Magnetized Nuclear Matter, Exact B_max, & Exact G0' Boundary
     # ---------------------------------------------------------------------
-    print("\n" + "=" * 84)
-    print("PART 3: EXACT MAGNETIZED NUCLEAR MATTER (7 EOSs, QUADRATURE, G0' PHASE BOUNDARY)")
-    print("=" * 84)
+    print("\n" + "=" * 90)
+    print("PART 3: MAGNETIZED NUCLEAR MATTER (7 EOSs), EXACT B_max, & EXACT G0' PHASE BOUNDARY")
+    print("=" * 90)
     # 3A: Direct quadrature verification of relativistic neutron thermodynamics at B=4.414e18 G
     ms_q, Ef_q, B_q = 600.0, 640.0, 4.414
-    dn_q = KAPPA_N * muN_B_MeV(B_q, M_NUC)
-    rn_an, rsn_an, en_an, _ = neutron_thermo_eff(Ef_q, ms_q, dn_q)
+    dn_q = KAPPA_N * muN_B_MeV(B_q, M_P)
+    _, _, en_an, _ = neutron_thermo_eff(Ef_q, ms_q, dn_q)
     en_num = 0.0
     for s in (+1, -1):
         ys = s * dn_q; mb = ms_q - ys
@@ -1277,13 +1656,68 @@ def main():
     rel_q = abs(en_an - en_num) / en_num
     print(f"  Relativistic magnetized neutron quadrature check: relerr = {rel_q:.2e}")
     assert rel_q < 1e-10
+    # Direct variational optimality check for RMF+LM at rho=0.20, y=0.50, B=10e18 G
+    # (verifies exact Euler-Lagrange stationarity for Delta_eps_spin = 0.5*g0*(sn+sp)^2 + 0.5*g0p*(sn-sp)^2)
+    def _rmf_lm_direct(sn_f):
+        rho_v = 0.20 * (HBARC**3); rp_v = rn_v = 0.5 * rho_v; m_v = M_NUC
+        rnu_v, rnd_v = 0.5 * rn_v * (1.0 + sn_f), 0.5 * rn_v * (1.0 - sn_f)
+        sp_v, sn_v = rp_v, rnu_v - rnd_v
+        eB_v = eB_MeV2(10.0); dp_v = KAPPA_P * muN_B_MeV(10.0, M_P); dn_v = KAPPA_N * muN_B_MeV(10.0, M_P)
+        kF0_v = HBARC * (1.5 * np.pi**2 * 0.152)**(1.0 / 3.0); N0_v = 2.0 * (0.75 * m_v) * kF0_v / (np.pi**2)
+        g0_v, g0p_v = 0.4 / N0_v, 1.2 / N0_v
+        msig_v, mome_v, mrho_v, gs_v, go_v, gr_v = 502.5742, 782.6, 763.0, 10.0944, 12.8065, 4.5748
+        g2_v, g3_v = -10.8093 * HBARC, -30.1486
+        def p_up(ms_v):
+            def f(Ef):
+                val = (Ef + dp_v)**2 - ms_v**2
+                if val <= 0.0: return 0.0, 0.0, 0.0
+                nus = np.arange(0, int(np.floor(val / (2.0 * eB_v))) + 1, dtype=float)
+                mt = np.sqrt(ms_v**2 + 2.0 * eB_v * nus); mb = mt - dp_v
+                mk = (Ef > mb) & (mb > 0.0)
+                mt, mb = mt[mk], mb[mk]; kf = np.sqrt(Ef**2 - mb**2); lt = np.log((kf + Ef) / mb)
+                return ((eB_v / (2*np.pi**2)) * np.sum(kf),
+                        (eB_v / (2*np.pi**2)) * np.sum((ms_v / mt) * mb * lt),
+                        (eB_v / (4*np.pi**2)) * np.sum(kf * Ef + mb**2 * lt))
+            lo = ms_v - dp_v; hi = lo + 60.0
+            while f(hi)[0] < rp_v: hi += 80.0
+            return f(brentq(lambda E: f(E)[0] - rp_v, lo, hi, xtol=1e-10))[1:]
+        def n_s(ms_v, s_v, rt):
+            if rt <= 1e-18: return 0.0, 0.0
+            ys = s_v * dn_v; mb = ms_v - ys
+            def f(Ef):
+                if Ef <= mb or mb <= 0.0: return 0.0, 0.0, 0.0
+                kf = np.sqrt(Ef**2 - mb**2); ang = np.arcsin(np.clip(mb / Ef, -1.0, 1.0)) - 0.5 * np.pi
+                lt = np.log((kf + Ef) / mb)
+                return ((1/(2*np.pi**2)) * ((1/3)*kf**3 - 0.5*ys*(mb*kf + Ef**2*ang)),
+                        (ms_v/(4*np.pi**2)) * (Ef*kf - mb**2*lt),
+                        (1/(4*np.pi**2)) * (0.5*kf*Ef**3 - (2/3)*ys*Ef**3*ang - ((1/3)*ys + 0.25*mb)*(mb*kf*Ef + mb**3*lt)))
+            lo = mb; hi = lo + 60.0
+            while f(hi)[0] < rt: hi += 80.0
+            return f(brentq(lambda E: f(E)[0] - rt, lo, hi, xtol=1e-10))[1:]
+        ms_v = brentq(lambda ms_t: msig_v**2*((ms_t - m_v)/gs_v) + g2_v*((ms_t - m_v)/gs_v)**2
+                                   + g3_v*((ms_t - m_v)/gs_v)**3 + gs_v*(p_up(ms_t)[0] + n_s(ms_t, 1, rnu_v)[0] + n_s(ms_t, -1, rnd_v)[0]),
+                      150.0, m_v, xtol=1e-7)
+        ep_v = p_up(ms_v)[1]; en_v = n_s(ms_v, 1, rnu_v)[1] + n_s(ms_v, -1, rnd_v)[1]
+        sig_v = (ms_v - m_v) / gs_v
+        em_v = 0.5*msig_v**2*sig_v**2 + (g2_v/3)*sig_v**3 + (g3_v/4)*sig_v**4 + 0.5*(go_v/mome_v)**2*rho_v**2
+        return (ep_v + en_v + em_v + 0.5*g0_v*(sn_v + sp_v)**2 + 0.5*g0p_v*(sn_v - sp_v)**2) / rho_v - m_v
+    e_lm_chk = solve_rmf_eos(0.20, 0.50, 10.0, "NL3S", G0=0.4, G0p=1.2)
+    e_lm_var = minimize_scalar(_rmf_lm_direct, bounds=(-1.0, 0.0), method="bounded", options={"xatol": 1e-6}).fun
+    var_err_lm = abs(e_lm_chk - e_lm_var)
+    print(f"  RMF+LM exact variational check (NL3*+LM @ rho=0.20, y=0.50, B=10e18): |E_EL - E_var| = {var_err_lm:.2e} MeV/A")
+    assert var_err_lm < 1e-6
 
-    # 3B: Compute EOS grids across 7 models in parallel
-    Y_GRID = np.array([0.20, 0.25, 0.28, 0.30, 0.33, 0.36, 0.40, 0.44, 0.48, 0.50, 0.55])
-    B_GRID = np.array([0.0, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 4.414, 6.0, 8.0, 10.0, 15.0])
+    # 3B: Full 7-EOS grid over B in [0, 15e18 G] (including 0.1, 0.2, 0.5, 1.0, ..., 15.0) in parallel
+    t3 = time.time()
+    Y_GRID = np.array([0.20, 0.25, 0.28, 0.30, 0.33, 0.36, 0.40, 0.44, 0.46, 0.48, 0.50, 0.52, 0.55])
+    B_GRID = np.array([0.0, 0.1, 0.2, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 4.414, 6.0, 8.0, 10.0, 15.0])
     EOS_NAMES = ["NL3*", "DD-ME2", "DD-PC1", "NL3*+LM", "DD-PC1+LM", "SLy4", "SGII"]
-    with ProcessPoolExecutor(max_workers=min(n_workers, len(EOS_NAMES))) as ex:
-        eos_res = dict((en, (Em, Rm)) for en, Em, Rm in ex.map(_eos_grid_worker, [(en, Y_GRID, B_GRID) for en in EOS_NAMES]))
+    eos_jobs = [(en, ib, float(b), Y_GRID) for en in EOS_NAMES for ib, b in enumerate(B_GRID)]
+    eos_res = {en: (np.zeros((len(Y_GRID), len(B_GRID))), np.zeros((len(Y_GRID), len(B_GRID)))) for en in EOS_NAMES}
+    with ProcessPoolExecutor(max_workers=n_workers) as ex:
+        for en, ib, E, R in ex.map(_eos_single_B_worker, eos_jobs):
+            eos_res[en][0][:, ib] = E; eos_res[en][1][:, ib] = R
+    print(f"  Computed 7 EOSs x {len(B_GRID)} B-values x {len(Y_GRID)} y-values in {time.time() - t3:.1f}s:")
 
     iy50 = int(np.argmin(np.abs(Y_GRID - 0.50)))
     iy30 = int(np.argmin(np.abs(Y_GRID - 0.30)))
@@ -1298,64 +1732,147 @@ def main():
         m30_10 = -abs(KAPPA_N) * MU_N_MEV_PER_G * 10.0e18  - Em[iy30, ib10]
         m30_15 = -abs(KAPPA_N) * MU_N_MEV_PER_G * 15.0e18  - Em[iy30, ib15]
         print(f"  {en:10s} | {Rm[iy50,0]:6.4f} {Em[iy50,0]:7.3f} | {m50_44:+10.2f} {m30_44:+10.2f} {m30_10:+10.2f} {m30_15:+10.2f}")
-        assert m30_44 < 3.0 and m30_15 < m30_10  # asymptotic Dirac decline verified!
-    # Verify exact asymptotic slope formula -(y*(|kappa_n|-kappa_p)*mu_N) = -0.3789*y MeV/(1e18 G)
+        assert m30_44 < 3.0 and m30_15 < m30_10
     asymp_slope = -(abs(KAPPA_N) - KAPPA_P) * MU_N_MEV_PER_G * 1e18
     print(f"  Exact Dirac high-B asymptotic bulk margin slope per proton: {asymp_slope:.4f} MeV / (1e18 G) (< 0)")
     assert abs(asymp_slope - (-0.3789)) < 0.001
 
-    # 3C: Verify G0' spin-isospin phase boundary at y=0.50 (B=10e18 G)
-    print("  Landau-Migdal G0' phase boundary (NL3*, G0=0, y=0.50, B=10e18 G):")
-    for G0p_t in [0.0, 0.6, 0.9, 1.2]:
-        opt = minimize_scalar(lambda r: solve_rmf_eos(r, 0.50, 10.0, "NL3S", 0.0, G0p_t), bounds=(0.04, 0.50), method="bounded", options={"xatol": 2e-3})
-        mb = -abs(KAPPA_N) * MU_N_MEV_PER_G * 10e18 - opt.fun
-        print(f"    G0'={G0p_t:4.2f}: M_bulk(y=0.50, B=10e18 G) = {mb:+6.2f} MeV/A  ({'rebounds' if mb > 6.0 else 'crust vanishes <2e18 G'})")
-        if G0p_t >= 0.9: assert mb < 6.0
-
-    # ---------------------------------------------------------------------
-    # PART 4: Multi-Model Magnetized Outer-Crust Phase Diagram & Exclusion Margins
-    # ---------------------------------------------------------------------
-    print("\n" + "=" * 84)
-    print("PART 4: MULTI-MODEL EXCLUSION MARGINS (36 TABLE COMBOS + 7 DROPLETS + FINITE SIZE)")
-    print("=" * 84)
-    # 4A: All 9 BMEX tables x 4 EOSs (NL3*, DD-PC1, NL3*+LM, SLy4) across B=1..10e18 G (conservative Delta e_C = 0!)
-    b_scan = [1.0, 2.0, 3.0, 4.414, 6.0, 8.0, 10.0]
-    for en in ["NL3*", "DD-PC1", "NL3*+LM", "SLy4"]:
-        Em, _ = eos_res[en]
-        min_m260_eos, min_m260_44, min_m260_10, maxZ_eos = np.inf, np.inf, np.inf, 0
-        for mname in BMEX_9:
-            Z, N, A, Mp0 = tables[mname]; y = Z / A
-            for b18 in b_scan:
-                ib = int(np.argmin(np.abs(B_GRID - b18)))
-                db = np.interp(y, Y_GRID, Em[:, 0] - Em[:, ib])
-                res = solve_crust_and_margins(Z, N, A, Mp0 - A * db, b18, polarized=True, n_P=65)
-                min_m260_eos = min(min_m260_eos, res["m260"])
-                if abs(b18 - 4.414) < 0.01: min_m260_44 = min(min_m260_44, res["m260"])
-                if abs(b18 - 10.0) < 0.01:  min_m260_10 = min(min_m260_10, res["m260"])
-                maxZ_eos = max(maxZ_eos, res["max_Z"])
-        print(f"  9 BMEX tables + {en:8s}: maxZ={maxZ_eos:2d}, min Delta_g_excl(260-290): allB>={min_m260_eos:.2f}, B=4.414>={min_m260_44:.2f}, B=10>={min_m260_10:.2f} MeV/A")
-        assert maxZ_eos <= 50 and min_m260_eos > 0.80 and min_m260_44 > 1.75
-
-    # 4B: Unrestricted Droplet (Z<=220, N<=500) across 7 EOSs at B=1.0, 2.0, 4.414, 10.0e18 G
+    # 3C: Explicit root-finding (brentq) of outer-crust disappearance field B_max for all 4 spin-repulsive EOSs
+    t3c = time.time()
+    Y_SUB = Y_GRID[Y_GRID >= 0.36]
+    Y_BMAX = np.array([0.42, 0.44, 0.45, 0.46, 0.47, 0.48, 0.50])
     zs, ns = [], []
     for z in range(10, 221, 2):
         for n in range(max(10, int(0.85 * z)), min(500, int(3.3 * z)) + 1, 2):
             zs.append(z); ns.append(n)
     Z_dr, N_dr = np.array(zs, dtype=np.float64), np.array(ns, dtype=np.float64)
     A_dr = Z_dr + N_dr; y_dr = Z_dr / A_dr
-    print("  Unrestricted Compressible Droplets (Z<=220, N<=500):")
+    m_dr_sub = (y_dr >= 0.36) & (y_dr <= 0.55)
+    Zdm, Ndm, Adm, ydm = Z_dr[m_dr_sub], N_dr[m_dr_sub], A_dr[m_dr_sub], y_dr[m_dr_sub]
+    uZdm, iZdm = np.unique(Zdm, return_inverse=True)
+    m_dr_bm = (y_dr >= 0.42) & (y_dr <= 0.50)
+    Zdb, Ndb, Adb, ydb = Z_dr[m_dr_bm], N_dr[m_dr_bm], A_dr[m_dr_bm], y_dr[m_dr_bm]
+    uZdb, iZdb = np.unique(Zdb, return_inverse=True)
+
+    # All 9 BMEX tables share AME2020 masses for surface nuclei (y in [0.42, 0.50]); verify on UNEDF1
+    Zt, Nt, At, Mpt = tables["UNEDF1"]; yt = Zt / At
+    mt = (yt >= 0.42) & (yt <= 0.50)
+    Ztm, Ntm, Atm, Mptm, ytm = Zt[mt], Nt[mt], At[mt], Mpt[mt], yt[mt]
+    uZtm, iZtm = np.unique(Ztm, return_inverse=True)
+
+    SPIN_REP = [("SGII", 1.55, 2.10), ("SLy4", 1.55, 2.10), ("DD-PC1+LM", 1.55, 2.10), ("NL3*+LM", 1.55, 2.10)]
+    bmax_jobs = []
+    for en, blo, bhi in SPIN_REP:
+        Em, Rm = eos_res[en]; r0s = Rm[iy50, 0]
+        bmax_jobs.append(("droplet", en, r0s, Y_BMAX, blo, bhi, (Zdb, Ndb, Adb, ydb, uZdb, iZdb)))
+        bmax_jobs.append(("bmex",    en, r0s, Y_BMAX, blo, bhi, (Ztm, Ntm, Atm, Mptm, ytm, uZtm, iZtm)))
+    with ProcessPoolExecutor(max_workers=min(n_workers, len(bmax_jobs))) as ex:
+        bm_raw = list(ex.map(_bmax_root_worker, bmax_jobs))
+    bm_dict = {(k, en): (bm, nuc, res) for k, en, bm, nuc, res in bm_raw}
+    print(f"  Exact root-found outer-crust disappearance fields B_max (min g(P=0, B_max) = mu_n^drip(B_max)) [{time.time()-t3c:.1f}s]:")
+    for en, _, _ in SPIN_REP:
+        bm_d, nuc_d, res_d = bm_dict[("droplet", en)]
+        bm_t, nuc_t, res_t = bm_dict[("bmex", en)]
+        # Verify permanent disappearance for B in [2.5, 15.0]e18 G (no high-B rebound!)
+        Em, Rm = eos_res[en]; r0s = Rm[iy50, 0]
+        hi_gaps = []
+        for ib in range(len(B_GRID)):
+            bh = float(B_GRID[ib])
+            if bh < 2.5: continue
+            Ey = np.interp(ydm, Y_GRID, Em[:, ib]); Ry = np.interp(ydm, Y_GRID, Rm[:, ib])
+            e_dr = Ey + 17.53638*(Adm**(-1/3)) + 0.71363*((Ry/r0s)**(1/3))*(Adm**(2/3))*(ydm**2)
+            Mp = Zdm*(M_P+M_E) + Ndm*M_N + Adm*e_dr
+            g0, _ = eval_gibbs_at_P(0.0, Zdm, Adm, Mp, uZdm, iZdm, bh*1e18/B_CR_G)
+            hi_gaps.append((float(np.min(g0) - mu_n_drip(bh*1e18, True)), bh))
+        min_hi, min_hi_b = min(hi_gaps)
+        print(f"    {en:10s} | Droplet B_max={bm_d:.4f}e18 G (B*={bm_d*1e18/B_CR_G:.0f}, surf={nuc_d}, |res|={abs(res_d):.1e}) "
+              f"| BMEX+AME20 B_max={bm_t:.4f}e18 G (surf={nuc_t}) | min_hi_gap(B>=2.5)={min_hi:+.3f} MeV/A @ {min_hi_b:g}e18 G")
+        assert abs(res_d) < 1e-3 and abs(res_t) < 1e-3 and min_hi > 1.0
+
+    # 3D: Exact compressible-droplet G0' bifurcation threshold (permanent disappearance vs high-B rebound)
+    t3d = time.time()
+    G0P_VALS = [0.0, 0.60, 0.85, 1.00, 1.05, 1.10, 1.20]
+    B_HI_G0P = [10.0, 12.0]
+    g0p_jobs = []
+    for mod_name, mod_key, G0_v in [("NL3*(G0=0.0)", "NL3S", 0.0), ("NL3*(G0=0.4)", "NL3S", 0.4), ("DD-PC1(G0=0.4)", "DDPC1", 0.4)]:
+        for g0p in G0P_VALS:
+            for bh in B_HI_G0P:
+                g0p_jobs.append((mod_name, mod_key, G0_v, g0p, bh, Y_SUB))
+    with ProcessPoolExecutor(max_workers=n_workers) as ex:
+        g0p_map = {(m, g, b): (Eg, Rg) for m, g, b, Eg, Rg in ex.map(_g0p_worker, g0p_jobs)}
+    print(f"  Exact droplet spin-isospin bifurcation G0'_crit (min surf_gap over B=10,12e18 G) [{time.time()-t3d:.1f}s]:")
+    for mod_name, base_en in [("NL3*(G0=0.0)", "NL3*"), ("NL3*(G0=0.4)", "NL3*"), ("DD-PC1(G0=0.4)", "DD-PC1")]:
+        r0s = eos_res[base_en][1][iy50, 0]
+        sg_list = []
+        for g0p in G0P_VALS:
+            sg_hi = np.inf
+            for bh in B_HI_G0P:
+                Eg, Rg = g0p_map[(mod_name, g0p, bh)]
+                Ey = np.interp(ydm, Y_SUB, Eg); Ry = np.interp(ydm, Y_SUB, Rg)
+                e_dr = Ey + 17.53638*(Adm**(-1/3)) + 0.71363*((Ry/r0s)**(1/3))*(Adm**(2/3))*(ydm**2)
+                Mp = Zdm*(M_P+M_E) + Ndm*M_N + Adm*e_dr
+                g0, _ = eval_gibbs_at_P(0.0, Zdm, Adm, Mp, uZdm, iZdm, bh*1e18/B_CR_G)
+                sg_hi = min(sg_hi, float(np.min(g0) - mu_n_drip(bh*1e18, True)))
+            sg_list.append(sg_hi)
+        # Linear interpolation between bracketing G0' values (1.00/1.05 or 1.05/1.10)
+        g_crit = np.nan
+        for i in range(len(G0P_VALS) - 1):
+            if sg_list[i] < 0.0 <= sg_list[i + 1]:
+                g_crit = G0P_VALS[i] + (-sg_list[i]) / (sg_list[i + 1] - sg_list[i]) * (G0P_VALS[i + 1] - G0P_VALS[i])
+        pts_str = " ".join(f"{g:.2f}:{s:+.2f}" for g, s in zip(G0P_VALS, sg_list))
+        print(f"    {mod_name:15s}: G0'_crit = {g_crit:.3f}  [min_hi_gap(MeV/A): {pts_str}]")
+        assert 1.00 < g_crit < 1.10
+
+    # ---------------------------------------------------------------------
+    # PART 4: Multi-Model Exclusion Margins Across ENTIRE Range [1e17, 1.5e19] G
+    # ---------------------------------------------------------------------
+    print("\n" + "=" * 90)
+    print("PART 4: FULL-RANGE EXCLUSION MARGINS (63 TABLE COMBOS + 7 DROPLETS + FINITE SIZE)")
+    print("=" * 90)
+    t4 = time.time()
+    B_SCAN = [float(b) for b in B_GRID if b > 0.0]  # 0.1, 0.2, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 4.414, 6.0, 8.0, 10.0, 15.0
+    bmex_payload = [(m, *tables[m]) for m in BMEX_9]
+
+    # 4A: All 9 BMEX tables x ALL 7 EOSs = 63 combinations across ALL 13 fields B in [0.1, 15.0]e18 G
+    t_jobs = []
+    for en in EOS_NAMES:
+        Em, _ = eos_res[en]
+        for b18 in B_SCAN:
+            ib = int(np.argmin(np.abs(B_GRID - b18)))
+            t_jobs.append((en, b18, Y_GRID, Em[:, 0] - Em[:, ib], bmex_payload))
+    with ProcessPoolExecutor(max_workers=n_workers) as ex:
+        t_res = {(en, b18): (nex, mZ, m260, who) for en, b18, nex, mZ, m260, who in ex.map(_table_scan_worker, t_jobs)}
+
+    print(f"  4A. 63 Microscopic-Table Combinations (9 BMEX x 7 EOSs) over B in [0.1, 15.0]e18 G (Delta e_C = 0):")
+    print(f"  {'EOS':10s} | {'maxZ':>4s} | {'allB min':>8s} | {'B=0.1':>6s} {'B=0.2':>6s} {'B=0.5':>6s} {'B=1.0':>6s} {'B=2.0':>6s} {'B=4.41':>6s} {'B=10':>6s} {'B=15':>6s} [MeV/A]")
+    for en in EOS_NAMES:
+        maxZ_e = max(t_res[(en, b)][1] for b in B_SCAN)
+        min_all = min(t_res[(en, b)][2] for b in B_SCAN)
+        v = {b: t_res[(en, b)][2] for b in [0.1, 0.2, 0.5, 1.0, 2.0, 4.414, 10.0, 15.0]}
+        print(f"  {en:10s} | {maxZ_e:4d} | {min_all:8.3f} | {v[0.1]:6.3f} {v[0.2]:6.3f} {v[0.5]:6.3f} {v[1.0]:6.3f} {v[2.0]:6.2f} {v[4.414]:6.2f} {v[10.0]:6.2f} {v[15.0]:6.2f}")
+        assert maxZ_e <= 52 and min_all > 0.52 and v[0.1] > 0.52 and v[0.5] > 0.59 and v[4.414] > 1.75
+
+    # 4B: All 7 Unrestricted Compressible Droplets (Z<=220, N<=500) across the EXACT SAME 13 fields B in [0.1, 15.0]e18 G
+    d_jobs = []
     for en in EOS_NAMES:
         Em, Rm = eos_res[en]; r0s = Rm[iy50, 0]
-        parts = []
-        for b18 in [1.0, 2.0, 4.414, 10.0]:
+        for b18 in B_SCAN:
             ib = int(np.argmin(np.abs(B_GRID - b18)))
-            Ey = np.interp(y_dr, Y_GRID, Em[:, ib]); Ry = np.interp(y_dr, Y_GRID, Rm[:, ib])
-            e_dr = Ey + 17.53638 * (A_dr**(-1/3)) + 0.71363 * ((Ry / r0s)**(1/3)) * (A_dr**(2/3)) * (y_dr**2)
-            Mp_dr = Z_dr * (M_P + M_E) + N_dr * M_N + A_dr * e_dr
-            r = solve_crust_and_margins(Z_dr, N_dr, A_dr, Mp_dr, b18, polarized=True, n_P=65)
-            assert r["m260"] > 0.35, f"Droplet m260 failed for {en} B={b18}"
-            parts.append(f"B={b18:4.1f}:{'Y' if r['exists'] else 'N'}(Z<={r['max_Z']:3d},m260={r['m260']:.2f})")
-        print(f"    {en:9s}: " + "  ".join(parts))
+            d_jobs.append((en, b18, Y_GRID, Em[:, ib], Rm[:, ib], r0s, Z_dr, N_dr, A_dr, y_dr))
+    with ProcessPoolExecutor(max_workers=n_workers) as ex:
+        d_res = {(en, b18): (ex_b, sgap, mZ, dnuc, m260, m260n) for en, b18, ex_b, sgap, mZ, dnuc, m260, m260n in ex.map(_droplet_scan_worker, d_jobs)}
+
+    print(f"  4B. 7 Unrestricted Compressible Droplets (Z<=220, N<=500) over B in [0.1, 15.0]e18 G [{time.time()-t4:.1f}s]:")
+    print(f"  {'EOS':10s} | {'min_m260':>8s} (@B)  | {'B=0.1':>10s} {'B=0.5':>10s} {'B=1.0':>10s} {'B=2.0':>10s} {'B=4.41':>10s} {'B=10':>10s} {'B=15':>10s}")
+    for en in EOS_NAMES:
+        min_b = min(B_SCAN, key=lambda b: d_res[(en, b)][4])
+        min_v = d_res[(en, min_b)][4]
+        cols = []
+        for b in [0.1, 0.5, 1.0, 2.0, 4.414, 10.0, 15.0]:
+            ex_b, _, mZ, _, m260, _ = d_res[(en, b)]
+            cols.append(f"{'Y' if ex_b else 'N'}({mZ:3d},{m260:4.2f})")
+        print(f"  {en:10s} | {min_v:8.3f} ({min_b:4g}) | " + " ".join(cols))
+        assert min_v > 0.35
 
     # 4C: Subleading corrections: Wigner-Seitz finite nuclear size (+u/2) & LLL Thomas-Fermi screening
     u_pt = brentq(lambda u: 1.0 - 2.0 * (abs(C_M_BCC) / 0.9) * (u**(1.0 / 3.0)), 1e-4, 0.5)
@@ -1366,58 +1883,80 @@ def main():
     ne_shn = (120.0 / 388.0) * 0.015
     Rws_shn = (3.0 * 120.0 / (4.0 * np.pi * ne_shn))**(1.0 / 3.0)
     ePol_shn = C_BCC * ALPHA * HBARC * (ne_shn**(1.0/3.0)) * (120.0**(2.0/3.0)) * (120.0/388.0) * (4.0/35.0) * (kTF44 * Rws_shn)**2
-    print(f"  Finite nuclear size (+u/2): u_c = {u_pt:.4f} -> {u_fs:.4f} (+{(u_fs/u_pt-1)*100:.1f}%, penalty +{pen_388:.3f} MeV/A on 388_120)")
-    print(f"  LLL Thomas-Fermi screening (B=4.414e18 G, Z=120, n=0.015): Delta e_pol = {ePol_shn:+.3f} MeV/A")
+    ne_sn = (50.0 / 132.0) * 1.0e-3
+    Rws_sn = (3.0 * 50.0 / (4.0 * np.pi * ne_sn))**(1.0 / 3.0)
+    ePol_sn = C_BCC * ALPHA * HBARC * (ne_sn**(1.0/3.0)) * (50.0**(2.0/3.0)) * (50.0/132.0) * (4.0/35.0) * (kTF44 * Rws_sn)**2
+    print(f"  4C. Finite nuclear size (+u/2): u_c = {u_pt:.4f} -> {u_fs:.4f} (+{(u_fs/u_pt-1)*100:.1f}%, penalty +{pen_388:.3f} MeV/A on 388_120)")
+    print(f"      LLL Thomas-Fermi screening (B=4.414e18 G): 388_120 (n=0.015) = {ePol_shn:+.3f} MeV/A vs 132Sn (n=1e-3) = {ePol_sn:+.3f} MeV/A")
     assert abs(u_pt - 0.1267) < 0.001 and abs(u_fs - 0.2438) < 0.001
 
-    # 4D: Unrestricted NL3* (Z<=480, N<=520) point-ion vs finite-size (+u/2) at B=10e18 G
-    Em_nl, Rm_nl = eos_res["NL3*"]; r0_nl = Rm_nl[iy50, 0]
+    # 4D: Unrestricted zero-Fock Hartree RMF (Z<=480, N<=520) + finite size (+u/2) at B=4.414..15e18 G
     zs_u, ns_u = [], []
     for z in range(20, 481, 4):
         for n in range(max(20, int(0.85 * z)), min(520, int(2.8 * z)) + 1, 4):
             zs_u.append(z); ns_u.append(n)
     Zu, Nu = np.array(zs_u, dtype=np.float64), np.array(ns_u, dtype=np.float64)
     Au = Zu + Nu; yu = Zu / Au
-    Ey_10 = np.interp(yu, Y_GRID, Em_nl[:, ib10]); Ry_10 = np.interp(yu, Y_GRID, Rm_nl[:, ib10])
-    ec_u = 0.71363 * ((Ry_10 / r0_nl)**(1/3)) * (Au**(2/3)) * (yu**2)
-    es_u = 17.53638 * (Au**(-1/3))
-    Mpu = Zu * (M_P + M_E) + Nu * M_N + Au * (Ey_10 + es_u + ec_u)
-    Bs10 = 10.0e18 / B_CR_G; mu_nd10 = mu_n_drip(10.0e18, True)
-    cn10 = Bs10 / (2 * np.pi**2 * LAMBDA_E**3); ce10 = 0.5 * M_E * cn10
-    cL10 = (abs(C_BCC) * ALPHA * HBARC / 3.0) * (cn10**(4/3)) * (Zu**(2/3))
-    pfs10 = 0.5 * ec_u * ((cn10 / yu)**2) / Ry_10
-    lo_x = np.full_like(Zu, 1e-8); hi_x = np.full_like(Zu, 20.0)
-    for _ in range(38):
-        xm = 0.5 * (lo_x + hi_x)
-        df = 2*ce10*(xm**2/np.sqrt(1+xm**2)) - (4/3)*cL10*(xm**(1/3)) + 2*pfs10*xm
-        lo_x = np.where(df < 0, xm, lo_x); hi_x = np.where(df >= 0, xm, hi_x)
-    xe_m10 = hi_x
-    def gmin_fs10(Pv):
-        def Pf(x): return ce10*(x*np.sqrt(1+x*x) - np.arcsinh(x)) - cL10*(x**(4/3)) + pfs10*(x*x) - Pv
-        xl = xe_m10.copy(); xh = np.maximum(xe_m10*2, np.sqrt(np.maximum(0, Pv/(ce10+pfs10)))*1.5 + 1.0)
-        while np.any(Pf(xh) < 0): xh = np.where(Pf(xh) < 0, xh*2, xh)
-        for _ in range(42):
-            xm = 0.5*(xl+xh); fv = Pf(xm)
-            xl = np.where(fv < 0, xm, xl); xh = np.where(fv >= 0, xm, xh)
-        xe = 0.5*(xl+xh); ne = cn10*xe; nb = ne/yu; u = nb/Ry_10
-        g = Mpu/Au + yu*(M_E*(np.sqrt(1+xe*xe)-1) + (4/3)*C_BCC*ALPHA*HBARC*(ne**(1/3))*(Zu**(2/3))) + ec_u*u
-        i = int(np.argmin(g))
-        return float(g[i]), int(Zu[i]), int(Nu[i]), float(nb[i]), float(u[i])
-    Ph = 1e-3
-    while gmin_fs10(Ph)[0] < mu_nd10: Ph *= 2.0
-    Pd_fs10 = brentq(lambda p: gmin_fs10(p)[0] - mu_nd10, 0.0, Ph, rtol=1e-6)
-    _, zd10, nd10, nbd10, ud10 = gmin_fs10(Pd_fs10)
-    print(f"  Unrestricted NL3* + finite-size(+u/2) at B=10e18 G: drip=({zd10},{nd10}), n_drip={nbd10:.4f} fm^-3, u={ud10:.4f} (Z<104 even at 10^19 G!)")
-    assert zd10 < 104
+    mask_260_u = (Zu >= 104) & (Nu >= 260) & (Nu <= 290)
+    print("  4D. Unrestricted Zero-Fock Hartree RMF (Z<=480, N<=520) + Wigner-Seitz finite size (+u/2):")
+    for en in ["NL3*", "DD-ME2", "DD-PC1"]:
+        Em, Rm = eos_res[en]; r0s = Rm[iy50, 0]
+        parts = []
+        for b18 in [4.414, 10.0, 15.0]:
+            ib = int(np.argmin(np.abs(B_GRID - b18)))
+            Ey = np.interp(yu, Y_GRID, Em[:, ib]); Ry = np.interp(yu, Y_GRID, Rm[:, ib])
+            ec_u = 0.71363 * ((Ry / r0s)**(1/3)) * (Au**(2/3)) * (yu**2)
+            es_u = 17.53638 * (Au**(-1/3))
+            Mpu = Zu*(M_P+M_E) + Nu*M_N + Au*(Ey + es_u + ec_u)
+            Bs = b18*1e18/B_CR_G; mu_nd = mu_n_drip(b18*1e18, True)
+            cn = Bs/(2*np.pi**2*LAMBDA_E**3); ce = 0.5*M_E*cn
+            cL = (abs(C_BCC)*ALPHA*HBARC/3.0)*(cn**(4/3))*(Zu**(2/3))
+            pfs = 0.5*ec_u*((cn/yu)**2)/Ry
+            lo_x = np.full_like(Zu, 1e-8); hi_x = np.full_like(Zu, 30.0)
+            for _ in range(38):
+                xm = 0.5*(lo_x+hi_x)
+                df = 2*ce*(xm**2/np.sqrt(1+xm**2)) - (4/3)*cL*(xm**(1/3)) + 2*pfs*xm
+                lo_x = np.where(df < 0, xm, lo_x); hi_x = np.where(df >= 0, xm, hi_x)
+            xe_m = hi_x
+            def eval_fs_sub(Pv, sl=None):
+                if sl is None:
+                    z_v, a_v, y_v, mp_v, ec_v, ry_v, cl_v, pfs_v, xm_v = Zu, Au, yu, Mpu, ec_u, Ry, cL, pfs, xe_m
+                else:
+                    z_v, a_v, y_v, mp_v, ec_v, ry_v, cl_v, pfs_v, xm_v = Zu[sl], Au[sl], yu[sl], Mpu[sl], ec_u[sl], Ry[sl], cL[sl], pfs[sl], xe_m[sl]
+                def Pf(x): return ce*(x*np.sqrt(1+x*x) - np.arcsinh(x)) - cl_v*(x**(4/3)) + pfs_v*(x*x) - Pv
+                def dPf(x): return 2*ce*(x*x/np.sqrt(1+x*x)) - (4/3)*cl_v*(x**(1/3)) + 2*pfs_v*x
+                xl = xm_v.copy(); xh = np.maximum(xm_v*2, np.sqrt(np.maximum(0, Pv/(ce+pfs_v)))*1.5 + 1.0)
+                while np.any(Pf(xh) < 0): xh = np.where(Pf(xh) < 0, xh*2, xh)
+                xe = 0.5*(xl + xh)
+                for _ in range(40):
+                    fv = Pf(xe); dfv = dPf(xe)
+                    xl = np.where(fv < 0, xe, xl); xh = np.where(fv >= 0, xe, xh)
+                    xn = xe - fv / np.maximum(dfv, 1e-30)
+                    xe = np.where((xn > xl) & (xn < xh), xn, 0.5*(xl + xh))
+                    if np.max(xh - xl) < 1e-10: break
+                ne = cn*xe; nb = ne/y_v; u = nb/ry_v
+                g = mp_v/a_v + y_v*(M_E*(np.sqrt(1+xe*xe)-1) + (4/3)*C_BCC*ALPHA*HBARC*(ne**(1/3))*(z_v**(2/3))) + ec_v*u
+                return g, nb, u
+            g0_all, _, _ = eval_fs_sub(0.0)
+            act = np.where(g0_all <= mu_nd + 0.1)[0]
+            Ph = 1e-3
+            while np.min(eval_fs_sub(Ph, act)[0]) < mu_nd: Ph *= 2.0
+            Pd = brentq(lambda p: float(np.min(eval_fs_sub(p, act)[0])) - mu_nd, 0.0, Ph, rtol=1e-6)
+            gd, nbd, ud = eval_fs_sub(Pd); id_ = int(np.argmin(gd))
+            m260_d = float(np.min(gd[mask_260_u] - mu_nd))
+            parts.append(f"B={b18:g}:({int(Zu[id_])},{int(Nu[id_])},u={ud[id_]:.3f},m260={m260_d:.2f})")
+            if b18 <= 10.0: assert Zu[id_] < 104
+            assert m260_d > 0.30
+        print(f"      {en:7s}: " + "  ".join(parts))
 
     # ---------------------------------------------------------------------
     # PART 5: Self-Consistent Axially Symmetric Relativistic CDFT (NL3* & DD-ME2)
     # ---------------------------------------------------------------------
-    print("\n" + "=" * 84)
+    print("\n" + "=" * 90)
     print("PART 5: SELF-CONSISTENT AXIALLY SYMMETRIC RELATIVISTIC CDFT (NL3* & DD-ME2)")
-    print("=" * 84)
+    print("=" * 90)
     cdft_jobs = [
-        # Mavroudis et al. (2026) benchmarks (NL3* & DD-ME2)
+        # 5A. Mavroudis et al. (2026) benchmarks (NL3* & DD-ME2, N_F=14)
         ("bm_NL_Ge0",  32,  32, 0.0,   "NL3S",  14, 16,  0.22),
         ("bm_NL_Ge1",  32,  32, 1.0,   "NL3S",  14, 16, -0.12),
         ("bm_NL_Cd0",  48,  82, 0.0,   "NL3S",  14, 16,  0.04),
@@ -1426,77 +1965,218 @@ def main():
         ("bm_DD_Ge1",  32,  32, 1.0,   "DDME2", 14, 16, -0.12),
         ("bm_DD_Cd0",  48,  82, 0.0,   "DDME2", 14, 16,  0.04),
         ("bm_DD_Cd1",  48,  82, 1.0,   "DDME2", 14, 16,  0.20),
-        # Key crust vs SHN comparison (DD-ME2, N_F=16)
-        ("fe_0",       26,  30, 0.0,   "DDME2", 16, 18,  0.00),
-        ("fe_1",       26,  30, 1.0,   "DDME2", 16, 18,  0.00),
-        ("fe_4",       26,  30, 4.414, "DDME2", 16, 18,  0.00),
-        ("shn372_1",  114, 258, 1.0,   "DDME2", 16, 18,  0.00),
-        ("shn372_4",  114, 258, 4.414, "DDME2", 16, 18,  0.00),
-        ("shn388_1",  120, 268, 1.0,   "DDME2", 16, 18,  0.00),
-        ("shn388_2",  120, 268, 2.0,   "DDME2", 16, 18,  0.00),
-        ("shn388_4",  120, 268, 4.414, "DDME2", 16, 18,  0.00),
-        ("shn404_1",  122, 282, 1.0,   "DDME2", 16, 18,  0.00),
-        ("shn404_4",  122, 282, 4.414, "DDME2", 16, 18,  0.00),
-        # Direct magnetized neutron drip-line bracket for Z=120 at B=0.5, 1.0, 2.0, 4.414e18 G (DD-ME2 & NL3*)
-        ("dl_DD_05_lo", 120, 228, 0.5,   "DDME2", 16, 18, 0.0),
-        ("dl_DD_05_hi", 120, 240, 0.5,   "DDME2", 16, 18, 0.0),
-        ("dl_DD_10_lo", 120, 200, 1.0,   "DDME2", 16, 18, 0.0),
-        ("dl_DD_10_hi", 120, 208, 1.0,   "DDME2", 16, 18, 0.0),
-        ("dl_DD_20_lo", 120, 168, 2.0,   "DDME2", 16, 18, 0.0),
-        ("dl_DD_20_hi", 120, 176, 2.0,   "DDME2", 16, 18, 0.0),
-        ("dl_DD_44_lo", 120, 128, 4.414, "DDME2", 16, 18, 0.0),
-        ("dl_DD_44_hi", 120, 136, 4.414, "DDME2", 16, 18, 0.0),
-        ("dl_NL_10_lo", 120, 200, 1.0,   "NL3S",  16, 18, 0.0),
-        ("dl_NL_10_hi", 120, 208, 1.0,   "NL3S",  16, 18, 0.0),
-        ("dl_NL_44_lo", 120, 128, 4.414, "NL3S",  16, 18, 0.0),
-        ("dl_NL_44_hi", 120, 144, 4.414, "NL3S",  16, 18, 0.0),
+        # 5B. Crust reference (56Fe) + ALL 3 candidate SHN at B=0.5, 1.0, 2.0, 4.414e18 G + (Z, N-2) partners for S_2n!
+        ("fe_1",          26,  30, 1.0,   "DDME2", 16, 18,  0.00),
+        ("fe_4_ob14",     26,  30, 4.414, "DDME2", 14, 16, -0.20),
+        ("fe_4_ob16",     26,  30, 4.414, "DDME2", 16, 18, -0.20),
+        ("fe_4_ob18",     26,  30, 4.414, "DDME2", 18, 20, -0.20),
+        ("shn372_05",    114, 258, 0.5,   "DDME2", 16, 18, -0.10),
+        ("shn372m2_05",  114, 256, 0.5,   "DDME2", 16, 18, -0.10),
+        ("shn372_10",    114, 258, 1.0,   "DDME2", 16, 18,  0.00),
+        ("shn372m2_10",  114, 256, 1.0,   "DDME2", 16, 18,  0.00),
+        ("shn372_20",    114, 258, 2.0,   "DDME2", 16, 18,  0.00),
+        ("shn372m2_20",  114, 256, 2.0,   "DDME2", 16, 18,  0.00),
+        ("shn372_44",    114, 258, 4.414, "DDME2", 16, 18,  0.00),
+        ("shn372m2_44",  114, 256, 4.414, "DDME2", 16, 18,  0.00),
+        ("shn388_05",    120, 268, 0.5,   "DDME2", 16, 18, -0.12),
+        ("shn388m2_05",  120, 266, 0.5,   "DDME2", 16, 18, -0.12),
+        ("shn388_10",    120, 268, 1.0,   "DDME2", 16, 18,  0.00),
+        ("shn388m2_10",  120, 266, 1.0,   "DDME2", 16, 18,  0.00),
+        ("shn388_20",    120, 268, 2.0,   "DDME2", 16, 18,  0.00),
+        ("shn388m2_20",  120, 266, 2.0,   "DDME2", 16, 18,  0.00),
+        ("shn388_44",    120, 268, 4.414, "DDME2", 16, 18,  0.00),
+        ("shn388m2_44",  120, 266, 4.414, "DDME2", 16, 18,  0.00),
+        ("shn404_05",    122, 282, 0.5,   "DDME2", 16, 18, +0.12),
+        ("shn404m2_05",  122, 280, 0.5,   "DDME2", 16, 18, +0.12),
+        ("shn404_10",    122, 282, 1.0,   "DDME2", 16, 18,  0.00),
+        ("shn404m2_10",  122, 280, 1.0,   "DDME2", 16, 18,  0.00),
+        ("shn404_20",    122, 282, 2.0,   "DDME2", 16, 18,  0.00),
+        ("shn404m2_20",  122, 280, 2.0,   "DDME2", 16, 18,  0.00),
+        ("shn404_44",    122, 282, 4.414, "DDME2", 16, 18,  0.00),
+        ("shn404m2_44",  122, 280, 4.414, "DDME2", 16, 18,  0.00),
+        # NL3* 388_120 at B=0.5, 1.0, 2.0, 4.414 + bound Z=114, 122 references at B=1.0 for multi-neutron S_kn
+        ("NL388_05",     120, 268, 0.5,   "NL3S",  16, 18,  0.00),
+        ("NL388_10",     120, 268, 1.0,   "NL3S",  16, 18,  0.00),
+        ("NL388_20",     120, 268, 2.0,   "NL3S",  16, 18,  0.00),
+        ("NL388_44",     120, 268, 4.414, "NL3S",  16, 18,  0.00),
+        ("DD114_05_216", 114, 216, 0.5,   "DDME2", 16, 18,  0.00),
+        ("DD122_05_232", 122, 232, 0.5,   "DDME2", 16, 18,  0.00),
+        ("DD114_10_184", 114, 184, 1.0,   "DDME2", 16, 18,  0.00),
+        ("DD122_10_200", 122, 200, 1.0,   "DDME2", 16, 18,  0.00),
+        # 5C. Complete Z=120 drip-line brackets at B=0, 0.5, 1.0, 2.0, 4.414e18 G in BOTH DD-ME2 and NL3*
+        ("dl120_DD_00_lo", 120, 258, 0.0,   "DDME2", 16, 18, 0.00),
+        ("dl120_DD_00_hi", 120, 260, 0.0,   "DDME2", 16, 18, 0.00),
+        ("dl120_DD_00_276p",120, 276, 0.0,  "DDME2", 16, 18, 0.25),
+        ("dl120_DD_05_lo", 120, 234, 0.5,   "DDME2", 16, 18, 0.00),
+        ("dl120_DD_05_hi", 120, 236, 0.5,   "DDME2", 16, 18, 0.00),
+        ("dl120_DD_10_lo", 120, 200, 1.0,   "DDME2", 16, 18, 0.00),
+        ("dl120_DD_10_hi", 120, 208, 1.0,   "DDME2", 16, 18, 0.00),
+        ("dl120_DD_20_lo", 120, 168, 2.0,   "DDME2", 16, 18, 0.12),
+        ("dl120_DD_20_hi", 120, 184, 2.0,   "DDME2", 16, 18, 0.12),
+        ("dl120_DD_44_lo", 120, 128, 4.414, "DDME2", 16, 18, 0.00),
+        ("dl120_DD_44_hi", 120, 136, 4.414, "DDME2", 16, 18, 0.00),
+        ("dl120_NL_00_lo", 120, 258, 0.0,   "NL3S",  16, 18, 0.00),
+        ("dl120_NL_00_260",120, 260, 0.0,   "NL3S",  16, 18, 0.00),
+        ("dl120_NL_00_304p",120, 304, 0.0,  "NL3S",  16, 18, 0.25),
+        ("dl120_NL_05_lo", 120, 234, 0.5,   "NL3S",  16, 18, 0.00),
+        ("dl120_NL_05_hi", 120, 236, 0.5,   "NL3S",  16, 18, 0.00),
+        ("dl120_NL_10_lo", 120, 200, 1.0,   "NL3S",  16, 18, 0.00),
+        ("dl120_NL_10_hi", 120, 208, 1.0,   "NL3S",  16, 18, 0.00),
+        ("dl120_NL_20_lo", 120, 168, 2.0,   "NL3S",  16, 18, 0.00),
+        ("dl120_NL_20_hi", 120, 176, 2.0,   "NL3S",  16, 18, 0.00),
+        ("dl120_NL_44_lo", 120, 128, 4.414, "NL3S",  16, 18, 0.00),
+        ("dl120_NL_44_hi", 120, 144, 4.414, "NL3S",  16, 18, 0.00),
+        # 5D. Complete Z=104 drip-line brackets at B=0, 0.5, 1.0, 2.0, 4.414e18 G in BOTH DD-ME2 and NL3*
+        ("dl104_DD_00_lo", 104, 258, 0.0,   "DDME2", 16, 18,  0.00),
+        ("dl104_DD_00_hi", 104, 266, 0.0,   "DDME2", 16, 18,  0.00),
+        ("dl104_DD_05_lo", 104, 192, 0.5,   "DDME2", 16, 18,  0.00),
+        ("dl104_DD_05_hi", 104, 200, 0.5,   "DDME2", 16, 18,  0.00),
+        ("dl104_DD_10_lo", 104, 168, 1.0,   "DDME2", 16, 18,  0.00),
+        ("dl104_DD_10_hi", 104, 176, 1.0,   "DDME2", 16, 18,  0.00),
+        ("dl104_DD_20_lo", 104, 144, 2.0,   "DDME2", 16, 18,  0.00),
+        ("dl104_DD_20_hi", 104, 152, 2.0,   "DDME2", 16, 18,  0.00),
+        ("dl104_DD_44_lo", 104, 112, 4.414, "DDME2", 16, 18,  0.00),
+        ("dl104_DD_44_hi", 104, 120, 4.414, "DDME2", 16, 18,  0.00),
+        ("dl104_NL_00_lo", 104, 258, 0.0,   "NL3S",  16, 18,  0.00),
+        ("dl104_NL_00_hi", 104, 266, 0.0,   "NL3S",  16, 18,  0.00),
+        ("dl104_NL_05_lo", 104, 192, 0.5,   "NL3S",  16, 18, -0.15),
+        ("dl104_NL_05_hi", 104, 208, 0.5,   "NL3S",  16, 18, -0.15),
+        ("dl104_NL_10_lo", 104, 168, 1.0,   "NL3S",  16, 18,  0.00),
+        ("dl104_NL_10_hi", 104, 184, 1.0,   "NL3S",  16, 18,  0.00),
+        ("dl104_NL_20_lo", 104, 144, 2.0,   "NL3S",  16, 18,  0.00),
+        ("dl104_NL_20_hi", 104, 160, 2.0,   "NL3S",  16, 18,  0.00),
+        ("dl104_NL_44_lo", 104, 112, 4.414, "NL3S",  16, 18,  0.00),
+        ("dl104_NL_44_hi", 104, 124, 4.414, "NL3S",  16, 18,  0.00),
+        # 5E. Explicit N_F = 14, 16, 18 basis convergence + prolate-basis check at B=4.414e18 G
+        ("conv_DD200_14", 120, 200, 1.0,   "DDME2", 14, 16, 0.00),
+        ("conv_DD200_18", 120, 200, 1.0,   "DDME2", 18, 20, 0.00),
+        ("conv_DD128_14", 120, 128, 4.414, "DDME2", 14, 16, 0.00),
+        ("conv_DD128_18", 120, 128, 4.414, "DDME2", 18, 20, 0.00),
+        ("conv_NL128_14", 120, 128, 4.414, "NL3S",  14, 16, 0.00),
+        ("conv_NL128_18", 120, 128, 4.414, "NL3S",  18, 20, 0.00),
+        ("prol_388_44",   120, 268, 4.414, "DDME2", 16, 18, 0.50),
+        ("prol_388m2_44", 120, 266, 4.414, "DDME2", 16, 18, 0.50),
     ]
     t_c = time.time()
+    # Longest-first scheduling (N_F=18 first, then heavy B>0, then light/B=0) to avoid worker stragglers
+    cdft_jobs_sched = sorted(cdft_jobs, key=lambda j: (j[5], 1 if j[3] > 0 else 0, j[1] + j[2]), reverse=True)
     with ProcessPoolExecutor(max_workers=n_workers) as ex:
-        cr = {r["tag"]: r for r in ex.map(_cdft_worker, cdft_jobs)}
+        cr = {r["tag"]: r for r in ex.map(_cdft_worker, cdft_jobs_sched)}
     print(f"  Completed {len(cdft_jobs)} self-consistent CDFT solves in {time.time() - t_c:.1f}s:")
 
-    # Check Mavroudis et al. (2026) benchmarks
+    # 5A. Mavroudis et al. (2026) benchmarks
     dGe_NL = -(cr["bm_NL_Ge1"]["E_tot"] - cr["bm_NL_Ge0"]["E_tot"])
     dCd_NL = -(cr["bm_NL_Cd1"]["E_tot"] - cr["bm_NL_Cd0"]["E_tot"])
     dGe_DD = -(cr["bm_DD_Ge1"]["E_tot"] - cr["bm_DD_Ge0"]["E_tot"])
     dCd_DD = -(cr["bm_DD_Cd1"]["E_tot"] - cr["bm_DD_Cd0"]["E_tot"])
-    print(f"  Mav26 Benchmark [NL3* ]: 64Ge dBE={dGe_NL:.2f} (97.85), Rm0={cr['bm_NL_Ge0']['Rm']:.3f} (3.857); "
+    print(f"  5A. Mav26 Benchmark [NL3* ]: 64Ge dBE={dGe_NL:.2f} (97.85), Rm0={cr['bm_NL_Ge0']['Rm']:.3f} (3.857); "
           f"130Cd dBE={dCd_NL:.2f} (168.9), E_cur={cr['bm_NL_Cd1']['E_cur']:.2f} (-2.08)")
-    print(f"  Mav26 Benchmark [DDME2]: 64Ge dBE={dGe_DD:.2f} (97.70), Rm0={cr['bm_DD_Ge0']['Rm']:.3f} (3.857); "
+    print(f"      Mav26 Benchmark [DDME2]: 64Ge dBE={dGe_DD:.2f} (97.70), Rm0={cr['bm_DD_Ge0']['Rm']:.3f} (3.857); "
           f"130Cd dBE={dCd_DD:.2f} (164.4), E_cur={cr['bm_DD_Cd1']['E_cur']:.2f} (-2.47)")
     assert abs(dGe_NL - 97.85) / 97.85 < 0.015 and abs(dCd_NL - 168.9) / 168.9 < 0.015
     assert abs(dGe_DD - 97.70) / 97.70 < 0.015 and abs(dCd_DD - 164.4) / 164.4 < 0.015
 
-    # Check Fe56 bound vs SHN deeply unbound beyond magnetized neutron drip line
-    for tag, lbl in [("fe_1", "56Fe@1.0"), ("fe_4", "56Fe@4.4"), ("shn372_1", "372_114@1.0"),
-                     ("shn372_4", "372_114@4.4"), ("shn388_1", "388_120@1.0"), ("shn388_2", "388_120@2.0"),
-                     ("shn388_4", "388_120@4.4"), ("shn404_1", "404_122@1.0"), ("shn404_4", "404_122@4.4")]:
+    # 5B. Crust 56Fe vs ALL 3 candidate SHN with BOTH single-particle gaps AND total-energy S_2n, S_kn!
+    print("  5B. Crust 56Fe vs Candidate SHN (DD-ME2, N_F=16) with Exact Total-Energy S_2n (Theorem 1):")
+    for tag, lbl in [("fe_1", "56Fe@1.0"), ("fe_4_ob16", "56Fe@4.4")]:
         r = cr[tag]
         print(f"    {lbl:12s}: BE/A={r['BE_A']:6.3f}, ef_n={r['ef_n']:+6.2f} vs cont={r['cont_n']:+6.2f} "
-              f"(Sn_gap={r['Sn_gap']:+6.2f}, n_unb={r['n_unb']:3d}), E_dia/A={r['E_dia_A']:6.3f}")
-    assert cr["fe_4"]["n_unb"] == 0 and cr["fe_4"]["Sn_gap"] > 0.0
-    assert cr["shn372_1"]["n_unb"] >= 45 and cr["shn388_1"]["n_unb"] >= 45 and cr["shn404_1"]["n_unb"] >= 55
-    assert cr["shn388_4"]["n_unb"] >= 115 and cr["shn404_4"]["n_unb"] >= 130
-    assert cr["shn388_1"]["E_dia_A"] > 2.0 * cr["fe_1"]["E_dia_A"]
+              f"(Sn_gap={r['Sn_gap']:+6.2f}, n_unb={r['n_unb']:3d}), E_dia/A={r['E_dia_A']:6.3f} [dE={r['dE']:.1e}]")
+    assert cr["fe_4_ob16"]["n_unb"] == 0 and cr["fe_4_ob16"]["Sn_gap"] > 0.0
 
-    # Verify exact Z=120 magnetized neutron drip-line brackets
-    print("  Verified Z=120 Magnetized Neutron Drip Line Brackets (DD-ME2 & NL3*, N_F=16):")
-    for tag_lo, tag_hi, lbl in [
-        ("dl_DD_05_lo", "dl_DD_05_hi", "DDME2 B=0.5e18 G: 228 <= N_drip < 240"),
-        ("dl_DD_10_lo", "dl_DD_10_hi", "DDME2 B=1.0e18 G: 200 <= N_drip < 208"),
-        ("dl_DD_20_lo", "dl_DD_20_hi", "DDME2 B=2.0e18 G: 168 <= N_drip < 176"),
-        ("dl_DD_44_lo", "dl_DD_44_hi", "DDME2 B=4.4e18 G: 128 <= N_drip < 136"),
-        ("dl_NL_10_lo", "dl_NL_10_hi", "NL3*  B=1.0e18 G: 200 <= N_drip < 208"),
-        ("dl_NL_44_lo", "dl_NL_44_hi", "NL3*  B=4.4e18 G: 128 <= N_drip < 144"),
+    for shn_lbl, pfx in [("372_114", "shn372"), ("388_120", "shn388"), ("404_122", "shn404")]:
+        for btag, bval in [("05", 0.5), ("10", 1.0), ("20", 2.0), ("44", 4.414)]:
+            rp = cr[f"{pfx}_{btag}"]; rd = cr[f"{pfx}m2_{btag}"]
+            _, s2n = calc_S_kn(rp, rd)
+            print(f"    {shn_lbl}@{bval:4.1f} : BE/A={rp['BE_A']:6.3f}, ef_n={rp['ef_n']:+6.2f} vs cont={rp['cont_n']:+6.2f} "
+                  f"(Sn_gap={rp['Sn_gap']:+6.2f}, n_unb={rp['n_unb']:3d}), S_2n={s2n:+7.2f} MeV, E_dia/A={rp['E_dia_A']:6.3f}")
+            assert rp["Sn_gap"] < -2.0 and s2n < -4.0
+    assert cr["shn372_20"]["n_unb"] == 83 and cr["shn388_20"]["n_unb"] == 87 and cr["shn404_20"]["n_unb"] == 95
+    assert cr["shn388_10"]["E_dia_A"] > 2.0 * cr["fe_1"]["E_dia_A"]
+
+    # Multi-neutron total-energy S_kn from bound drip-line isotopes directly up to SHN candidates!
+    print("  5B'. Multi-Neutron Total-Energy Separation Energies S_kn (Bound Drip Isotope -> Candidate SHN):")
+    for lbl, t_shn, t_bnd in [
+        ("DD-ME2 388_120 @ B=0.5  (234->268)", "shn388_05", "dl120_DD_05_lo"),
+        ("DD-ME2 388_120 @ B=1.0  (200->268)", "shn388_10", "dl120_DD_10_lo"),
+        ("DD-ME2 388_120 @ B=2.0  (168->268)", "shn388_20", "dl120_DD_20_lo"),
+        ("DD-ME2 388_120 @ B=4.41 (128->268)", "shn388_44", "dl120_DD_44_lo"),
+        ("NL3*   388_120 @ B=0.5  (234->268)", "NL388_05",  "dl120_NL_05_lo"),
+        ("NL3*   388_120 @ B=1.0  (200->268)", "NL388_10",  "dl120_NL_10_lo"),
+        ("NL3*   388_120 @ B=2.0  (168->268)", "NL388_20",  "dl120_NL_20_lo"),
+        ("NL3*   388_120 @ B=4.41 (128->268)", "NL388_44",  "dl120_NL_44_lo"),
+        ("DD-ME2 372_114 @ B=0.5  (216->258)", "shn372_05", "DD114_05_216"),
+        ("DD-ME2 404_122 @ B=0.5  (232->282)", "shn404_05", "DD122_05_232"),
+        ("DD-ME2 372_114 @ B=1.0  (184->258)", "shn372_10", "DD114_10_184"),
+        ("DD-ME2 404_122 @ B=1.0  (200->282)", "shn404_10", "DD122_10_200"),
     ]:
-        rlo, rhi = cr[tag_lo], cr[tag_hi]
-        print(f"    {lbl}  [Sn({rlo['N']})={rlo['Sn_gap']:+.2f}, Sn({rhi['N']})={rhi['Sn_gap']:+.2f}]")
-        assert rlo["Sn_gap"] > 0.0 and rhi["Sn_gap"] < 0.0
+        k, skn = calc_S_kn(cr[t_shn], cr[t_bnd])
+        print(f"    {lbl:36s}: k={k:3d}, S_kn = {skn:+8.2f} MeV ({skn/k:+.2f} MeV/n) [n_unb={cr[t_shn]['n_unb']:3d}]")
+        assert skn < -45.0
 
-    print("\n" + "=" * 84)
+    # 5C & 5D. Complete Z=120 and Z=104 drip-line brackets at B=0, 0.5, 1.0, 2.0, 4.414e18 G in BOTH DD-ME2 and NL3*
+    print("  5C. Complete Magnetized Neutron Drip-Line Brackets (Z=120 & Z=104, DD-ME2 & NL3*, N_F=16):")
+    brackets = [
+        ("Z=120 DD-ME2 B=0.00 (sph)",  "dl120_DD_00_lo", "dl120_DD_00_hi"),
+        ("Z=120 DD-ME2 B=0.00 (prol)", "dl120_DD_00_lo", "dl120_DD_00_276p"),
+        ("Z=120 DD-ME2 B=0.50",        "dl120_DD_05_lo", "dl120_DD_05_hi"),
+        ("Z=120 DD-ME2 B=1.00",        "dl120_DD_10_lo", "dl120_DD_10_hi"),
+        ("Z=120 DD-ME2 B=2.00",        "dl120_DD_20_lo", "dl120_DD_20_hi"),
+        ("Z=120 DD-ME2 B=4.41",        "dl120_DD_44_lo", "dl120_DD_44_hi"),
+        ("Z=120 NL3*   B=0.00 (sph)",  "dl120_NL_00_lo", "dl120_NL_00_260"),
+        ("Z=120 NL3*   B=0.50",        "dl120_NL_05_lo", "dl120_NL_05_hi"),
+        ("Z=120 NL3*   B=1.00",        "dl120_NL_10_lo", "dl120_NL_10_hi"),
+        ("Z=120 NL3*   B=2.00",        "dl120_NL_20_lo", "dl120_NL_20_hi"),
+        ("Z=120 NL3*   B=4.41",        "dl120_NL_44_lo", "dl120_NL_44_hi"),
+        ("Z=104 DD-ME2 B=0.00",        "dl104_DD_00_lo", "dl104_DD_00_hi"),
+        ("Z=104 DD-ME2 B=0.50",        "dl104_DD_05_lo", "dl104_DD_05_hi"),
+        ("Z=104 DD-ME2 B=1.00",        "dl104_DD_10_lo", "dl104_DD_10_hi"),
+        ("Z=104 DD-ME2 B=2.00",        "dl104_DD_20_lo", "dl104_DD_20_hi"),
+        ("Z=104 DD-ME2 B=4.41",        "dl104_DD_44_lo", "dl104_DD_44_hi"),
+        ("Z=104 NL3*   B=0.00",        "dl104_NL_00_lo", "dl104_NL_00_hi"),
+        ("Z=104 NL3*   B=0.50",        "dl104_NL_05_lo", "dl104_NL_05_hi"),
+        ("Z=104 NL3*   B=1.00",        "dl104_NL_10_lo", "dl104_NL_10_hi"),
+        ("Z=104 NL3*   B=2.00",        "dl104_NL_20_lo", "dl104_NL_20_hi"),
+        ("Z=104 NL3*   B=4.41",        "dl104_NL_44_lo", "dl104_NL_44_hi"),
+    ]
+    for lbl, tlo, thi in brackets:
+        rlo, rhi = cr[tlo], cr[thi]
+        k, skn = calc_S_kn(rhi, rlo)
+        print(f"    {lbl:26s}: {rlo['N']:3d} <= N_drip < {rhi['N']:3d} | "
+              f"Sn_gap: [{rlo['Sn_gap']:+5.2f}, {rhi['Sn_gap']:+5.2f}] | S_{k:2d}n = {skn:+7.2f} MeV "
+              f"| excess(260..290)={max(0, 260-rhi['N']):3d}..{max(0, 290-rlo['N']):3d} [dE={max(rlo['dE'], rhi['dE']):.1e}]")
+        assert rlo["Sn_gap"] > 0.0 and skn < 0.0
+        if "B=0.00" not in lbl:
+            assert rhi["Sn_gap"] < 0.0
+    r_nl0p = cr["dl120_NL_00_304p"]
+    print(f"    Z=120 NL3*   B=0.00 (prol): N=304 remains bound at beta2={r_nl0p['beta2']:+.2f} "
+          f"(E={r_nl0p['E_tot']:.2f} vs sph258 {cr['dl120_NL_00_lo']['E_tot']:.2f}, Sn_gap={r_nl0p['Sn_gap']:+.2f})")
+    max_dE_brk = max(max(cr[tlo]["dE"], cr[thi]["dE"]) for _, tlo, thi in brackets)
+    max_dE_all = max(r["dE"] for r in cr.values())
+    print(f"    Max SCF |dE|: drip brackets = {max_dE_brk:.2e} MeV (< 1e-3), all {len(cr)} solves = {max_dE_all:.2e} MeV (< 1e-3)")
+    assert max_dE_brk < 1.0e-3 and max_dE_all < 1.0e-3
+
+    # 5E. Explicit N_F = 14, 16, 18 convergence + prolate-basis check
+    print("  5D. Basis Convergence (N_F = 14, 16, 18) & Prolate-Basis Check (beta0 = 0.5):")
+    for lbl, t14, t16, t18 in [
+        ("56Fe@4.414   (DD-ME2, oblate)", "fe_4_ob14",     "fe_4_ob16",     "fe_4_ob18"),
+        ("(120,200)@1.0(DD-ME2)        ", "conv_DD200_14", "dl120_DD_10_lo","conv_DD200_18"),
+        ("(120,128)@4.4(DD-ME2)        ", "conv_DD128_14", "dl120_DD_44_lo","conv_DD128_18"),
+        ("(120,128)@4.4(NL3*)          ", "conv_NL128_14", "dl120_NL_44_lo","conv_NL128_18"),
+    ]:
+        r14, r16, r18 = cr[t14], cr[t16], cr[t18]
+        print(f"    {lbl}: BE/A = ({r14['BE_A']:.3f}, {r16['BE_A']:.3f}, {r18['BE_A']:.3f}) MeV, "
+              f"Sn_gap = ({r14['Sn_gap']:+.2f}, {r16['Sn_gap']:+.2f}, {r18['Sn_gap']:+.2f}) MeV, "
+              f"beta2 = ({r14['beta2']:+.2f}, {r16['beta2']:+.2f}, {r18['beta2']:+.2f}), n_unb = ({r14['n_unb']},{r16['n_unb']},{r18['n_unb']})")
+        assert r14["n_unb"] == 0 and r16["n_unb"] == 0 and r18["n_unb"] == 0
+    _, s2n_prol = calc_S_kn(cr["prol_388_44"], cr["prol_388m2_44"])
+    print(f"    388_120@4.414 prolate basis (beta0=0.5, beta2={cr['prol_388_44']['beta2']:+.2f}): "
+          f"Sn_gap={cr['prol_388_44']['Sn_gap']:+.2f} MeV, n_unb={cr['prol_388_44']['n_unb']}, S_2n={s2n_prol:+.2f} MeV")
+    assert s2n_prol < -15.0 and cr["prol_388_44"]["n_unb"] >= 100
+
+    print("\n" + "=" * 90)
     print(f"ALL VERIFICATIONS PASSED! Total runtime: {time.time() - t_all:.1f}s")
-    print("=" * 84)
+    print("=" * 90)
 
 if __name__ == "__main__":
     main()

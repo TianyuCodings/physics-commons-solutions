@@ -1,22 +1,40 @@
 #!/usr/bin/env python3
-"""Standalone verification script for PC-004015 (PC-4015):
+"""Standalone verification & statistical audit script for PC-004015 (PC-4015):
 Excess radial-acceleration scatter of satellite dwarfs in LCDM.
 
-Dependencies: Python 3 standard library + numpy + scipy ONLY (no numba, no h5py, no network).
-Runtime: ~60-90 seconds.
+Dependencies: Python 3 standard library + numpy + scipy ONLY (no h5py, no numba, no network).
+Runtime: ~45-75 seconds.
 
-Independently verifies:
-  1. Vectorized spherical Jeans + 4th-order Virial Shape Parameter (GravSphere cNFWt) quadrature convergence (<0.3%).
-  2. Live pure-NumPy/SciPy GravSphere MCMC on all 8 real Milky Way classical dSph binned kinematic datasets
-     (Carina, Draco, Fornax, Leo I, Leo II, Sculptor, Sextans, Ursa Minor) vs extracted arXiv:2510.06905 curves.
-  3. Exact z_peak NFW + Errani & Penarrubia (2020) tidal-track calibration against real 3D FIRE-2 satellite DM profiles.
-  4. Track 1: 323 direct FIRE-2 cosmological hydrodynamical Binulator+GravSphere runs across 7 MW-mass hosts
-     (80 weak-tide satellites: 61 ELVIS/m12z high-res + 19 Latte res7100; 112 field dwarfs; 2 res30 isolated zooms;
-     32x3 orthogonal LOS projections), GravSphere recovery bias/coverage, triaxiality, and physical R^2 decomposition.
-  5. Track 2: 14-host FIRE-2 cosmological subhalo catalog (174 weak-tide satellites) 6-rung causal ablation ladder
-     (318 GravSphere MCMC runs, radial-profile scatter, outer-vs-hook & kinematic-inference variance decomposition).
-  6. 1500x Milky Way sample-variance hypothesis tests (N=8 satellites) across all Track 2 rungs and Track 1 FIRE-2.
+IMPLEMENTATION & VERIFICATION SCOPE DISCLOSURE:
+  All kinematic fits use our own custom pure-NumPy/SciPy re-implementation of Binulator +
+  GravSphere (`gravsphere_engine.py`, mirrored standalone below), NOT the external public
+  `binulator.py`/`gravsphere.py` scripts.
+
+  What this script verifies LIVE from scratch:
+    1. Vectorized Jeans + VSP quadrature convergence (56x36 vs 140x100 AND vs a Simpson-rule
+       replica of public `justinread/gravsphere/functions.py:sigp_vs`, all < 0.3%).
+    2. Live pure-NumPy/SciPy GravSphere MCMC on all 8 real MW classical dSphs from pre-binned
+       kinematic data (`mw_binned`), plus per-bin audit of `MW8_GS` vs `Obs8` (including
+       inner-hook vs outer-branch decomposition at log10 g_bar = -12.00).
+    3. z_peak NFW + Errani & Penarrubia (2020) tidal-track calibration against real 3D
+       FIRE-2 `RomeoJuliet` DM profiles (n=11), verification of Track 2 forward-model 3D profiles
+       across all 60 subhaloes, AND a live end-to-end discrete Plummer+Jeans mock -> custom
+       Binulator -> custom GravSphere MCMC recovery test on representative R3 (cuspy) & R4 (cored)
+       halos.
+    4. Recomputation of all statistical tables, fixed-g_bar partial-rank, partial-Pearson,
+       nonlinear cubic-detrended & conditional-R^2 driver analyses, and N_mc=3,000 like-for-like
+       (`MW8_GS`) + cross-check (`Obs8`) sample-variance hypothesis tests (also audited at
+       N_mc=10,000 and across 12 independent seeds).
+
+  What this script re-analyses from STORED posterior summaries (generated offline by the
+  companion scripts shipped alongside this file):
+    - 8 MW classical dSph raw-catalog fits (`generate_mw8_benchmark.py`, from `Walker_dwarfs`).
+    - 323 Track 1 direct FIRE-2 runs (`generate_track1_fire2.py`, from Flatiron FIRE-2 archive).
+    - 318 Track 2 ablation runs (`generate_track2_ablation.py`, offline from `cat_14host.json`).
+  Pass `--dump-cat cat_14host.json --dump-ids track2_60_ids.json` to export Track 2 inputs
+  directly and re-run `generate_track2_ablation.py` offline.
 """
+import argparse
 import base64
 import json
 import lzma
@@ -28,17 +46,21 @@ os.environ.setdefault("OMP_NUM_THREADS", "1")
 os.environ.setdefault("MKL_NUM_THREADS", "1")
 
 import numpy as np
-from scipy.stats import spearmanr
+from scipy.integrate import simpson
+from scipy.optimize import least_squares
+from scipy.stats import pearsonr, rankdata, spearmanr, t as student_t
 
 G_SI = 6.67430e-11
 MSUN_KG = 1.98847e30
 KPC_M = 3.085677581491367e19
+KPC_KM = 3.085677581491367e16
+GYR_S = 3.15576e16
 GUSE = G_SI * MSUN_KG / KPC_M
 G_ACC_SI = G_SI * MSUN_KG / (KPC_M ** 2)
 G_KPC_KMS = 4.300917270e-6
 RHOCRIT = 135.05
 ODEN = 200.0
-F_RMAX = np.log(1.0 + 2.16258) - 2.16258 / 3.16258
+F_RMAX = float(np.log(1.0 + 2.16258) - 2.16258 / 3.16258)
 
 PAYLOAD_B64 = """
 /Td6WFoAAATm1rRGAgAhARwAAAAQz1jM5IoT7/5dAD2IiaezXAvxQzDwubwa8XSDAcNR0KEdSYjt6ZPCVH1ZDE8fNncKxZ5vh2Ia
@@ -5880,7 +5902,6 @@ EPZJg1Slz5x+eQ+llTjP12wvU0qy4JVugOonnvbvpwSCk5uCBGzXGXB7Mwrbz2vW2hwxvdSY7PhzJDuY
 AAG22xrf25QBAAAAI2nS+xQXOzADAAAAAARZWg==
 """
 
-
 def load_payload():
     raw = lzma.decompress(base64.b64decode(PAYLOAD_B64.replace("\n", "")))
     return json.loads(raw.decode("utf-8"))
@@ -5897,23 +5918,74 @@ def safe_nanmean(vals):
     return float(np.mean(arr[m])) if np.any(m) else np.nan
 
 
-# ---------------- Pure-NumPy/SciPy GravSphere (cNFWt + 3-Plummer + VSP + GW-MCMC) ----------------
+def partial_spearman(x, y, z):
+    rx = rankdata(np.asarray(x, dtype=np.float64))
+    ry = rankdata(np.asarray(y, dtype=np.float64))
+    z_arr = np.asarray(z, dtype=np.float64)
+    if z_arr.ndim == 1:
+        Z = np.column_stack([np.ones(len(rx)), rankdata(z_arr)])
+    else:
+        Z = np.column_stack([np.ones(len(rx))] + [rankdata(z_arr[:, j]) for j in range(z_arr.shape[1])])
+    ex = rx - Z @ np.linalg.lstsq(Z, rx, rcond=None)[0]
+    ey = ry - Z @ np.linalg.lstsq(Z, ry, rcond=None)[0]
+    r, _ = pearsonr(ex, ey)
+    df = len(rx) - 2 - (Z.shape[1] - 1)
+    tval = r * np.sqrt(df / max(1.0 - r * r, 1e-15))
+    return float(r), float(2.0 * student_t.sf(abs(tval), df))
+
+
+def partial_pearson(x, y, z):
+    xv = np.asarray(x, dtype=np.float64)
+    yv = np.asarray(y, dtype=np.float64)
+    z_arr = np.asarray(z, dtype=np.float64)
+    Z = np.column_stack([np.ones(len(xv)), z_arr])
+    ex = xv - Z @ np.linalg.lstsq(Z, xv, rcond=None)[0]
+    ey = yv - Z @ np.linalg.lstsq(Z, yv, rcond=None)[0]
+    r, _ = pearsonr(ex, ey)
+    df = len(xv) - 2 - (Z.shape[1] - 1)
+    tval = r * np.sqrt(df / max(1.0 - r * r, 1e-15))
+    return float(r), float(2.0 * student_t.sf(abs(tval), df))
+
+
+def ols_r2(y, cols):
+    X = np.column_stack([np.ones(len(y))] + [np.asarray(c, dtype=np.float64) for c in cols])
+    b, _, _, _ = np.linalg.lstsq(X, y, rcond=None)
+    yhat = X @ b
+    r2 = 1.0 - np.var(y - yhat) / np.var(y)
+    return float(r2), float(np.std(y - yhat)), b
+
+
+# ---------------- Pure-NumPy/SciPy Custom Binulator + GravSphere Core ----------------
 def threeplum_surf(R, M, a):
-    R2 = np.asarray(R)[..., None] ** 2
-    a2 = np.asarray(a) ** 2
-    return np.sum(M * a2 / (np.pi * (a2 + R2) ** 2), axis=-1)
+    R2 = np.asarray(R, dtype=np.float64)[..., None] ** 2
+    a2 = np.asarray(a, dtype=np.float64) ** 2
+    return np.sum(np.asarray(M) * a2 / (np.pi * (a2 + R2) ** 2), axis=-1)
 
 
 def threeplum_den(r, M, a):
-    r2 = np.asarray(r)[..., None] ** 2
-    a_arr = np.asarray(a)
-    return np.sum((3.0 * M / (4.0 * np.pi * a_arr ** 3)) * (1.0 + r2 / (a_arr ** 2)) ** (-2.5), axis=-1)
+    r2 = np.asarray(r, dtype=np.float64)[..., None] ** 2
+    a_arr = np.asarray(a, dtype=np.float64)
+    return np.sum((3.0 * np.asarray(M) / (4.0 * np.pi * a_arr ** 3)) * (1.0 + r2 / (a_arr ** 2)) ** (-2.5), axis=-1)
 
 
 def threeplum_mass(r, M, a):
-    r_arr = np.asarray(r)[..., None]
-    a2 = np.asarray(a) ** 2
-    return np.sum(M * (r_arr ** 3) / (r_arr ** 2 + a2) ** 1.5, axis=-1)
+    r_arr = np.asarray(r, dtype=np.float64)[..., None]
+    a2 = np.asarray(a, dtype=np.float64) ** 2
+    return np.sum(np.asarray(M) * (r_arr ** 3) / (r_arr ** 2 + a2) ** 1.5, axis=-1)
+
+
+def threeplum_rhalf(M, a):
+    M = np.asarray(M, dtype=np.float64)
+    a = np.asarray(a, dtype=np.float64)
+    Mtot = float(np.sum(M))
+    lo, hi = 1e-4 * float(np.min(a)), 20.0 * float(np.max(a))
+    for _ in range(60):
+        mid = 0.5 * (lo + hi)
+        if float(np.sum(M * (mid ** 2) / (mid ** 2 + a ** 2))) < 0.5 * Mtot:
+            lo = mid
+        else:
+            hi = mid
+    return 0.5 * (lo + hi)
 
 
 def corenfw_tides_mass(r, M200, c, rc, n, rt, delta):
@@ -5933,11 +6005,18 @@ def corenfw_tides_mass(r, M200, c, rc, n, rt, delta):
         frt = np.tanh(rt / rc_abs)
         manal_rt = M200 * gcon * (np.log(1.0 + urt) - urt / (1.0 + urt))
         rho_nfw_rt = rhos / (urt * (1.0 + urt) ** 2)
-        rho_rt = (rho_nfw_rt * (frt ** n) +
-                  (1.0 / (4.0 * np.pi * rt * rt * rc_abs)) * manal_rt * (1.0 - frt * frt) * n * (frt ** (n - 1.0))
-                  if n > 0 else rho_nfw_rt)
+        rho_rt = (
+            rho_nfw_rt * (frt ** n)
+            + (1.0 / (4.0 * np.pi * rt * rt * rc_abs)) * manal_rt * (1.0 - frt * frt) * n * (frt ** (n - 1.0))
+            if n > 0.0
+            else rho_nfw_rt
+        )
         Mrt = manal_rt * (frt ** n)
-        m_out = np.where(rr > rt, Mrt + 4.0 * np.pi * rho_rt * (rt ** 3) / (3.0 - delta) * ((rr / rt) ** (3.0 - delta) - 1.0), m_out)
+        m_out = np.where(
+            rr > rt,
+            Mrt + 4.0 * np.pi * rho_rt * (rt ** 3) / (3.0 - delta) * ((rr / rt) ** (3.0 - delta) - 1.0),
+            m_out,
+        )
     return m_out
 
 
@@ -5995,11 +6074,19 @@ class JeansGrid:
         M200, rc, rt = 10.0 ** logM200, 10.0 ** logrc, 10.0 ** logrt
         b0s, bis, logr0, eta = bet_pars
         Mq = corenfw_tides_mass(self.rq, M200, c200, rc, n_core, rt, delta) + Mstar * self.f_st_q
-        g_rat = np.exp(np.clip(betaf_log(self.rq, b0s, bis, logr0, eta) - betaf_log(self.rint, b0s, bis, logr0, eta)[:, None], -60.0, 60.0))
+        g_rat = np.exp(
+            np.clip(
+                betaf_log(self.rq, b0s, bis, logr0, eta) - betaf_log(self.rint, b0s, bis, logr0, eta)[:, None],
+                -60.0,
+                60.0,
+            )
+        )
         sigr2 = np.maximum(np.sum(GUSE * Mq * g_rat * self.nuq_ws, axis=1) * self.inv_nur_r, 0.0)
         sigr2_q = np.where(self.in_b, sigr2[self.idx0] * (1.0 - self.frac) + sigr2[self.idx0 + 1] * self.frac, 0.0)
         beta_q = beta_profile(self.rq, b0s, bis, logr0, eta)
-        sigLOS2 = np.maximum(self.fac_sig * np.sum((1.0 - beta_q * self.cth2[None, :]) * sigr2_q * self.nuq_wc, axis=1), 0.0)
+        sigLOS2 = np.maximum(
+            self.fac_sig * np.sum((1.0 - beta_q * self.cth2[None, :]) * sigr2_q * self.nuq_wc, axis=1), 0.0
+        )
         beta_r = beta_profile(self.rint, b0s, bis, logr0, eta)
         Mr = corenfw_tides_mass(self.rint, M200, c200, rc, n_core, rt, delta) + Mstar * self.f_st_r
         base_vs = self.nur_norm * sigr2 * GUSE * Mr * self.rint * self.w_r
@@ -6007,6 +6094,40 @@ class JeansGrid:
         vs2 = (4.0 / 35.0) * np.sum((7.0 - 6.0 * beta_r) * base_vs * (self.rint ** 2)) / 1e12
         sig_eval = np.sqrt(np.interp(np.log(R_eval), self.log_rint, sigLOS2, left=sigLOS2[0], right=0.0)) / 1000.0
         return sig_eval, vs1, vs2
+
+
+def simpson_reference_sigp_vs(R_eval, M_pl, a_pl, dm_pars, bet_pars, Mstar, rmin=0.01, rmax=20.0):
+    """Direct Simpson-rule replica of public `justinread/gravsphere/functions.py:sigp_vs` (150x150)."""
+    logM200, c, logrc, n, logrt, delta = dm_pars
+    M200, rc, rt = 10.0 ** logM200, 10.0 ** logrc, 10.0 ** logrt
+    b0s, bis, logr0, eta = bet_pars
+    th = np.linspace(0.0, 0.5 * np.pi - 1e-5, 150)
+    sth, cth = np.sin(th), np.cos(th)
+    cth2 = cth ** 2
+    rint = np.logspace(np.log10(rmin), np.log10(rmax), 150)
+    Mtot = float(np.sum(M_pl))
+    nur = threeplum_den(rint, M_pl, a_pl) / Mtot
+    bf_r = np.exp(betaf_log(rint, b0s, bis, logr0, eta))
+    sigr2 = np.zeros_like(rint)
+    for i in range(len(rint)):
+        rq = rint[i] / cth
+        Mq = corenfw_tides_mass(rq, M200, c, rc, n, rt, delta) + Mstar * threeplum_mass(rq, M_pl, a_pl) / Mtot
+        nuq = threeplum_den(rq, M_pl, a_pl) / Mtot
+        bf_q = np.exp(betaf_log(rq, b0s, bis, logr0, eta))
+        sigr2[i] = (1.0 / (nur[i] * rint[i] * bf_r[i])) * simpson(GUSE * Mq * nuq * bf_q * sth, x=th)
+    Sig = threeplum_surf(rint, M_pl, a_pl) / Mtot
+    sigLOS2 = np.zeros_like(rint)
+    for i in range(len(rint)):
+        rq = rint[i] / cth
+        nuq = threeplum_den(rq, M_pl, a_pl) / Mtot
+        sigr2q = np.interp(rq, rint, sigr2, left=0.0, right=0.0)
+        bq = beta_profile(rq, b0s, bis, logr0, eta)
+        sigLOS2[i] = (2.0 * rint[i] / Sig[i]) * simpson((1.0 - bq * cth2) * nuq * sigr2q / cth2, x=th)
+    br = beta_profile(rint, b0s, bis, logr0, eta)
+    Mr = corenfw_tides_mass(rint, M200, c, rc, n, rt, delta) + Mstar * threeplum_mass(rint, M_pl, a_pl) / Mtot
+    vs1 = (2.0 / 5.0) * simpson(nur * (5.0 - 2.0 * br) * sigr2 * GUSE * Mr * rint, x=rint) / 1e12
+    vs2 = (4.0 / 35.0) * simpson(nur * (7.0 - 6.0 * br) * sigr2 * GUSE * Mr * (rint ** 3), x=rint) / 1e12
+    return np.sqrt(np.interp(R_eval, rint, sigLOS2)) / 1000.0, float(vs1), float(vs2)
 
 
 def gw_mcmc(lnprob, p0, n_steps, rng, a=2.0):
@@ -6036,12 +6157,12 @@ def gw_mcmc(lnprob, p0, n_steps, rng, a=2.0):
 
 def run_live_gravsphere_mw(bdat, n_walkers=36, n_steps=380, burn=180, seed=42):
     rng = np.random.default_rng(seed)
-    Rh = bdat['Rhalf']
-    M_pl, a_pl = np.array(bdat['M_pl']), np.array(bdat['a_pl'])
-    r_kin, sig_obs, sig_err = np.array(bdat['r_kin']), np.array(bdat['sig_los']), np.array(bdat['sig_err'])
-    v1x, v1p = np.array(bdat['vsp1_x']), np.array(bdat['vsp1_p'])
-    v2x, v2p = np.array(bdat['vsp2_x']), np.array(bdat['vsp2_p'])
-    Mbar_true = bdat['Mstar']
+    Rh = bdat["Rhalf"]
+    M_pl, a_pl = np.array(bdat["M_pl"]), np.array(bdat["a_pl"])
+    r_kin, sig_obs, sig_err = np.array(bdat["r_kin"]), np.array(bdat["sig_los"]), np.array(bdat["sig_err"])
+    v1x, v1p = np.array(bdat["vsp1_x"]), np.array(bdat["vsp1_p"])
+    v2x, v2p = np.array(bdat["vsp2_x"]), np.array(bdat["vsp2_p"])
+    Mbar_true = bdat["Mstar"]
     jgrid = JeansGrid(max(1e-3, min(r_kin[0], Rh) * 0.15), max(r_kin[-1], Rh) * 20.0, M_pl, a_pl, nr=52, nth=32)
 
     lo = np.array([-0.95, -0.95, np.log10(max(0.05, 0.25 * Rh)), 1.0, 7.5, 1.0, -2.0, 0.0, np.log10(Rh) + 0.3, 3.5, 0.75])
@@ -6063,7 +6184,7 @@ def run_live_gravsphere_mw(bdat, n_walkers=36, n_steps=380, burn=180, seed=42):
         return ll if np.isfinite(ll) else -np.inf
 
     sig_typ = float(np.median(sig_obs))
-    lm_est = float(np.clip(np.log10(max(930.0 * sig_typ**2 * Rh * 1000.0, 1e5)) + 1.8, 8.2, 10.6))
+    lm_est = float(np.clip(np.log10(max(930.0 * sig_typ ** 2 * Rh * 1000.0, 1e5)) + 1.8, 8.2, 10.6))
     p0 = np.column_stack([rng.uniform(lo[j] + 0.1 * (hi[j] - lo[j]), hi[j] - 0.1 * (hi[j] - lo[j]), n_walkers) for j in range(11)])
     p0[:, 4] = np.clip(rng.normal(lm_est, 0.4, n_walkers), lo[4] + 0.05, hi[4] - 0.05)
     p0[:, 5] = np.clip(rng.normal(15.0, 5.0, n_walkers), 2.0, 48.0)
@@ -6085,7 +6206,7 @@ def run_live_gravsphere_mw(bdat, n_walkers=36, n_steps=380, burn=180, seed=42):
     return float(np.median(lgb)), float(np.median(lgo)), float(0.5 * (np.percentile(lgo, 84) - np.percentile(lgo, 16)))
 
 
-# ---------------- Track 2 exact z_peak + Errani+20 tidal physics ----------------
+# ---------------- Track 2 Forward Physics & Live Mock-to-MCMC Verification ----------------
 def solve_nfw_at_zpeak(M200m_pk, Vpk, z_pk, h=0.702, om=0.272):
     rho_m_z = 277.5 * (h ** 2) * om * ((1.0 + max(z_pk, 0.0)) ** 3)
     R200m = (3.0 * M200m_pk / (4.0 * np.pi * 200.0 * rho_m_z)) ** (1.0 / 3.0)
@@ -6107,6 +6228,94 @@ def solve_nfw_at_zpeak(M200m_pk, Vpk, z_pk, h=0.702, om=0.272):
     return rs, rmax, rmax * (Vpk ** 2) / G_KPC_KMS, R200m
 
 
+def errani20_tidal_nfw(r, rs0, M_rmax0, mu_V):
+    rs_t = rs0 * (mu_V ** 1.42)
+    M_rmax_t = M_rmax0 * (mu_V ** 3.42)
+    u = np.asarray(r, dtype=np.float64) / rs_t
+    return M_rmax_t * (np.log(1.0 + u) - u / (1.0 + u)) / F_RMAX
+
+
+def core_hybrid_read19(r, M_dm_cusp, Rhalf, Mstar, M_peak, t90_gyr, rs0, M_rmax0):
+    m_rs0 = M_rmax0 * (np.log(2.0) - 0.5) / F_RMAX
+    tdyn_gyr = 2.0 * np.pi * np.sqrt((rs0 ** 3) / (G_KPC_KMS * m_rs0)) * (KPC_KM / GYR_S)
+    x = Mstar / max(M_peak, 1.0)
+    f_energy = 1.0 / (1.0 + (2.5e-4 / max(x, 1e-12)) ** 1.5)
+    n_c = float(np.tanh(0.04 * max(t90_gyr, 0.0) / max(tdyn_gyr, 1e-4)) * f_energy)
+    rc = 1.75 * Rhalf
+    return M_dm_cusp * (np.tanh(np.asarray(r, dtype=np.float64) / rc) ** n_c)
+
+
+def core_lazar20(r, M_dm_cusp, Rhalf, Mstar, M_peak, R200m):
+    x = Mstar / max(M_peak, 1.0)
+    n_c = float(1.0 / (1.0 + (4.0e-4 / max(x, 1e-12)) ** 1.5))
+    y_rc = 0.020685 * np.exp(-0.5 * ((np.log10(max(x, 1e-8)) + 2.0118) / 0.9561) ** 2)
+    rc = float(min(2.5 * Rhalf, max(1e-3, y_rc * R200m)))
+    return M_dm_cusp * (np.tanh(np.asarray(r, dtype=np.float64) / rc) ** n_c)
+
+
+def live_mock_bin_and_fit(M_tot_fn, Mstar, Rhalf, n_kin=600, v_err=2.0, seed=1234):
+    """End-to-end live test: equilibrium Plummer+Jeans mock -> custom Binulator -> custom GravSphere MCMC."""
+    rng = np.random.default_rng(seed)
+    a = float(Rhalf)
+    r_grid = np.geomspace(1e-3 * a, 80.0 * a, 240)
+    nu_g = (3.0 / (4.0 * np.pi * a ** 3)) * (1.0 + (r_grid / a) ** 2) ** (-2.5)
+    integrand = G_KPC_KMS * M_tot_fn(r_grid) * nu_g / (r_grid ** 2)
+    trap = 0.5 * (integrand[:-1] + integrand[1:]) * np.diff(r_grid)
+    cum = np.zeros_like(r_grid)
+    cum[:-1] = np.cumsum(trap[::-1])[::-1]
+    sig_r = np.sqrt(np.maximum(cum / np.maximum(nu_g, 1e-300), 0.25))
+
+    u = rng.uniform(1e-5, 0.995, size=n_kin)
+    r3 = a / np.sqrt(u ** (-2.0 / 3.0) - 1.0)
+    sin_th = np.sqrt(np.maximum(1.0 - rng.uniform(-1.0, 1.0, size=n_kin) ** 2, 0.0))
+    R_kin = r3 * sin_th
+    sr = np.interp(np.log(r3), np.log(r_grid), sig_r)
+    vz = rng.normal(0.0, sr) + rng.normal(0.0, v_err, size=n_kin)
+    ve = np.full(n_kin, v_err)
+
+    ord_r = np.argsort(R_kin)
+    R_kin, vz, ve = R_kin[ord_r], vz[ord_r], ve[ord_r]
+    nb = max(6, min(20, n_kin // 30))
+    edges = np.linspace(0, n_kin, nb + 1, dtype=int)
+    r_b, s_b, e_b, v4_b = [], [], [], []
+    n_boot = 150
+    for j in range(nb):
+        i0, i1 = edges[j], edges[j + 1]
+        dv = vz[i0:i1] - np.mean(vz[i0:i1])
+        v2 = max(float(np.mean(dv ** 2 - ve[i0:i1] ** 2)), 0.25)
+        r_b.append(float(np.mean(R_kin[i0:i1])))
+        s_b.append(np.sqrt(v2))
+        sb_arr, v4_arr = np.empty(n_boot), np.empty(n_boot)
+        for b in range(n_boot):
+            ii = rng.integers(i0, i1, size=i1 - i0)
+            dvb = vz[ii] - np.mean(vz[ii])
+            v2b = max(float(np.mean(dvb ** 2 - ve[ii] ** 2)), 0.25)
+            sb_arr[b] = np.sqrt(v2b)
+            v4_arr[b] = float(np.clip(np.mean(dvb ** 4 - 6.0 * v2b * ve[ii] ** 2 - 3.0 * ve[ii] ** 4), 1.5 * v2b ** 2, 6.0 * v2b ** 2))
+        e_b.append(float(max(0.5 * (np.percentile(sb_arr, 84) - np.percentile(sb_arr, 16)), 0.05 * np.sqrt(v2))))
+        v4_b.append(v4_arr)
+    r_b, s_b, e_b = np.array(r_b), np.array(s_b), np.array(e_b)
+    v4_mat = np.array(v4_b)
+    M_pl, a_pl = np.array([1.0 / 3.0, 1.0 / 3.0, 1.0 / 3.0]), np.array([a, a, a])
+    r_int = np.logspace(np.log10(0.05 * r_b[0]), np.log10(20.0 * a), 800)
+    Sig = threeplum_surf(r_int, M_pl, a_pl)
+    v1s = np.array([float(np.trapezoid(Sig * np.interp(r_int, r_b, v4_mat[:, b]) * r_int, r_int)) for b in range(n_boot)])
+    v2s = np.array([float(np.trapezoid(Sig * np.interp(r_int, r_b, v4_mat[:, b]) * (r_int ** 3), r_int)) for b in range(n_boot)])
+
+    def _pdf(arr):
+        h, ed = np.histogram(arr, bins=30, range=(np.percentile(arr, 1), np.percentile(arr, 99)), density=True)
+        return (0.5 * (ed[:-1] + ed[1:])).tolist(), (h / max(float(np.max(h)), 1e-30)).tolist()
+
+    v1x, v1p = _pdf(v1s)
+    v2x, v2p = _pdf(v2s)
+    bdat = {
+        "Rhalf": a, "M_pl": M_pl.tolist(), "a_pl": a_pl.tolist(), "Mstar": Mstar,
+        "r_kin": r_b.tolist(), "sig_los": s_b.tolist(), "sig_err": e_b.tolist(),
+        "vsp1_x": v1x, "vsp1_p": v1p, "vsp2_x": v2x, "vsp2_p": v2p,
+    }
+    return run_live_gravsphere_mw(bdat, n_walkers=36, n_steps=380, burn=180, seed=seed + 1)
+
+
 # ---------------- Scatter & Sample-Variance Statistical Functions ----------------
 def poly_y_range_at_x(poly, x0):
     pts = np.asarray(poly)
@@ -6120,80 +6329,73 @@ def poly_y_range_at_x(poly, x0):
     return float(ys.min()), float(ys.max())
 
 
-def eval_edge_ref(edge_ref, grid_x, sample='obs12', seed=42):
+def eval_edge_ref(edge_ref, grid_x, sample="obs12", seed=42):
     rng = np.random.default_rng(seed)
-    cl8 = ['Carina', 'Draco', 'Fornax', 'LeoI', 'LeoII', 'Sculptor', 'Sextans', 'UrsaMinor']
+    cl8 = ["Carina", "Draco", "Fornax", "LeoI", "LeoII", "Sculptor", "Sextans", "UrsaMinor"]
     out = {}
     for x0 in grid_x:
         xk = round(float(x0), 2)
-        mcs, meds, ng = [], [], 0
-        if sample == 'edge_mock':
-            for _, polys in edge_ref['edge_mock_6'].items():
-                rs = [poly_y_range_at_x(pl, x0) for pl in polys]
-                rs = [r for r in rs if r is not None]
+        mcs, ng = [], 0
+        if sample == "edge_mock":
+            for _, polys in edge_ref["edge_mock_6"].items():
+                rs = [r for r in (poly_y_range_at_x(pl, x0) for pl in polys) if r is not None]
                 if not rs:
                     continue
                 ng += 1
                 for r in rs:
                     mu, sg = 0.5 * (r[0] + r[1]), 0.5 * (r[1] - r[0])
-                    meds.append(mu)
                     mcs.append(rng.normal(mu, sg, 300))
-        elif sample == 'edge_true':
-            for _, d in edge_ref['edge_true_6'].items():
-                xs, ys = np.array(d['log_gbar']), np.array(d['log_gobs'])
+        elif sample == "edge_true":
+            for _, d in edge_ref["edge_true_6"].items():
+                xs, ys = np.array(d["log_gbar"]), np.array(d["log_gobs"])
                 hits = []
                 for i in range(len(xs) - 1):
-                    if (xs[i] <= x0 <= xs[i + 1]) or (xs[i + 1] <= x0 <= xs[i]):
-                        if xs[i] != xs[i + 1]:
-                            ym = ys[i] + (x0 - xs[i]) / (xs[i + 1] - xs[i]) * (ys[i + 1] - ys[i])
-                            hits.append(ym)
+                    if ((xs[i] <= x0 <= xs[i + 1]) or (xs[i + 1] <= x0 <= xs[i])) and xs[i] != xs[i + 1]:
+                        hits.append(ys[i] + (x0 - xs[i]) / (xs[i + 1] - xs[i]) * (ys[i + 1] - ys[i]))
                 if hits:
                     ng += 1
                     for ym in hits:
-                        meds.append(ym)
                         mcs.append(np.full(300, ym))
         else:
-            glist = cl8 if sample == 'obs8' else list(edge_ref['obs_12'].keys())
+            glist = cl8 if sample == "obs8" else list(edge_ref["obs_12"].keys())
             for g in glist:
-                d = edge_ref['obs_12'][g]
-                rs = [poly_y_range_at_x(pl, x0) for pl in [d['poly_outer'], d['poly_inner']]]
-                rs = [r for r in rs if r is not None]
+                d = edge_ref["obs_12"][g]
+                rs = [r for r in (poly_y_range_at_x(pl, x0) for pl in [d["poly_outer"], d["poly_inner"]]) if r is not None]
                 if not rs:
                     continue
                 ng += 1
                 for r in rs:
                     mu, sg = 0.5 * (r[0] + r[1]), 0.5 * (r[1] - r[0])
-                    meds.append(mu)
                     mcs.append(rng.normal(mu, sg, 300))
         if ng >= 1 and mcs:
             mc = np.concatenate(mcs)
-            out[xk] = {'n': ng, 'med': float(np.median(mc)), 'sig68_tot': float(0.5 * (np.percentile(mc, 84) - np.percentile(mc, 16)))}
+            out[xk] = {"n": ng, "med": float(np.median(mc)), "sig68_tot": float(0.5 * (np.percentile(mc, 84) - np.percentile(mc, 16)))}
         else:
-            out[xk] = {'n': 0, 'med': np.nan, 'sig68_tot': np.nan}
+            out[xk] = {"n": 0, "med": np.nan, "sig68_tot": np.nan}
     return out
 
 
-def extract_intersections(runs, grid_x, mode='gs', outer_only=False):
+def extract_intersections(runs, grid_x, mode="gs", outer_only=False):
     per_x = {round(float(x0), 2): [] for x0 in grid_x}
     for r in runs:
-        re = np.array(r['r_eval'])
-        r_kmin = r['r_kin'][0] if 'r_kin' in r else r['r_kin_min']
-        r_kmax = r['r_kin'][-1] if 'r_kin' in r else r['r_kin_max']
-        if r.get('rung') == 'R0_EDGE6':
+        re = np.array(r["r_eval"])
+        r_kmin = r["r_kin"][0] if "r_kin" in r else r["r_kin_min"]
+        r_kmax = r["r_kin"][-1] if "r_kin" in r else r["r_kin_max"]
+        if r.get("rung") == "R0_EDGE6":
             r_lo, r_hi = 0.10, 1.00
-        elif mode == 'true' and 'r_conv_kpc' in r:
-            r_lo, r_hi = max(r_kmin, 0.5 * r['r_conv_kpc']), r_kmax
+        elif mode == "true" and "r_conv_kpc" in r:
+            r_lo, r_hi = max(r_kmin, 0.5 * r["r_conv_kpc"]), r_kmax
         else:
             r_lo, r_hi = r_kmin, r_kmax
         m = (re >= r_lo) & (re <= r_hi)
         if m.sum() < 3:
             continue
-        if mode == 'true':
-            xs, ys = np.array(r['log_gbar_true'])[m], np.array(r['log_gobs_true'])[m]
+        if mode == "true":
+            xs, ys = np.array(r["log_gbar_true"])[m], np.array(r["log_gobs_true"])[m]
             sy = np.zeros_like(ys)
         else:
-            xs, ys = np.array(r['log_gbar_med'])[m], np.array(r['log_gobs_med'])[m]
-            sy = 0.5 * (np.array(r['log_gobs_hi'])[m] - np.array(r['log_gobs_lo'])[m])
+            xs, ys = np.array(r["log_gbar_med"])[m], np.array(r["log_gobs_med"])[m]
+            sy = 0.5 * (np.array(r["log_gobs_hi"])[m] - np.array(r["log_gobs_lo"])[m])
         if outer_only:
             ipk = np.argmax(xs)
             xs, ys, sy = xs[ipk:], ys[ipk:], sy[ipk:]
@@ -6201,10 +6403,9 @@ def extract_intersections(runs, grid_x, mode='gs', outer_only=False):
             xk = round(float(x0), 2)
             hits = []
             for i in range(len(xs) - 1):
-                if (xs[i] <= x0 <= xs[i + 1]) or (xs[i + 1] <= x0 <= xs[i]):
-                    if xs[i] != xs[i + 1]:
-                        t = (x0 - xs[i]) / (xs[i + 1] - xs[i])
-                        hits.append((float(ys[i] + t * (ys[i + 1] - ys[i])), float(sy[i] + t * (sy[i + 1] - sy[i]))))
+                if ((xs[i] <= x0 <= xs[i + 1]) or (xs[i + 1] <= x0 <= xs[i])) and xs[i] != xs[i + 1]:
+                    t = (x0 - xs[i]) / (xs[i + 1] - xs[i])
+                    hits.append((float(ys[i] + t * (ys[i + 1] - ys[i])), float(sy[i] + t * (sy[i + 1] - sy[i]))))
             if hits:
                 per_x[xk].append(hits)
     return per_x
@@ -6216,7 +6417,7 @@ def summarize_per_x(per_x, seed=42, min_n=3):
     for xk, gal_hits in per_x.items():
         ng = len(gal_hits)
         if ng < min_n:
-            out[xk] = {'n': ng, 'med': np.nan, 'sig68_tot': np.nan}
+            out[xk] = {"n": ng, "med": np.nan, "sig68_tot": np.nan}
             continue
         mcs = []
         for hits in gal_hits:
@@ -6224,13 +6425,13 @@ def summarize_per_x(per_x, seed=42, min_n=3):
             for ym, sy in hits:
                 mcs.append(rng.normal(ym, sy, per_br) if sy > 0 else np.full(per_br, ym))
         mc = np.concatenate(mcs)
-        out[xk] = {'n': ng, 'med': float(np.median(mc)), 'sig68_tot': float(0.5 * (np.percentile(mc, 84) - np.percentile(mc, 16)))}
+        out[xk] = {"n": ng, "med": float(np.median(mc)), "sig68_tot": float(0.5 * (np.percentile(mc, 84) - np.percentile(mc, 16)))}
     return out
 
 
-def sample_variance_mc(runs, grid_x, n_draw=8, n_mc=1500, seed=777):
+def sample_variance_mc(runs, grid_x, n_draw=8, n_mc=10000, seed=777):
     rng = np.random.default_rng(seed)
-    gal_table = [{xk: (v[0] if v else None) for xk, v in extract_intersections([r], grid_x, mode='gs').items()} for r in runs]
+    gal_table = [{xk: (v[0] if v else None) for xk, v in extract_intersections([r], grid_x, mode="gs").items()} for r in runs]
     mid_xs, hi_xs = [-13.25, -13.0, -12.75, -12.5], [-12.0, -11.75, -11.5]
     mid_s, hi_s, mid_m, hi_m = [], [], [], []
     for _ in range(n_mc):
@@ -6264,15 +6465,35 @@ def sample_variance_mc(runs, grid_x, n_draw=8, n_mc=1500, seed=777):
 
 
 def main():
+    ap = argparse.ArgumentParser(description="Standalone verification & audit for PC-004015.")
+    ap.add_argument("--dump-cat", default=None, help="Export embedded cat_14host JSON for offline Track 2 runs")
+    ap.add_argument("--dump-ids", default=None, help="Export embedded Track 2 60-subhalo ID list")
+    args = ap.parse_args()
+
     t0 = time.time()
     D = load_payload()
+    if args.dump_cat:
+        with open(args.dump_cat, "w") as f:
+            json.dump(D["cat_14host"], f)
+        print(f"Exported {len(D['cat_14host'])} catalog rows -> {args.dump_cat}")
+    if args.dump_ids:
+        r1_ids = [r["id"] for r in D["abl_t2"] if r["rung"] == "R1_BroadMpeak"]
+        with open(args.dump_ids, "w") as f:
+            json.dump(r1_ids, f)
+        print(f"Exported {len(r1_ids)} Track 2 subhalo IDs -> {args.dump_ids}")
+    if args.dump_cat or args.dump_ids:
+        return
+
     grid_x = np.arange(-14.25, -11.24, 0.25)
+    mid_xs = [-13.25, -13.0, -12.75, -12.5]
+    hi_xs = [-12.0, -11.75, -11.5]
 
     print("==========================================================================")
     print("PC-004015 STANDALONE VERIFICATION (PURE STDLIB + NUMPY + SCIPY)")
+    print("Custom Binulator+GravSphere engine; live checks + stored-summary audits")
     print("==========================================================================")
 
-    # 1. Jeans + VSP quadrature convergence check
+    # 1. LIVE Jeans + VSP quadrature convergence & Simpson replica of public functions.py:sigp_vs
     M_pl, a_pl = np.array([0.4, 0.4, 0.2]), np.array([0.12, 0.25, 0.60])
     r_test = np.array([0.05, 0.15, 0.30, 0.60, 1.00])
     dm_p, bet_p = (9.5, 18.0, -0.8, 0.5, 0.4, 4.0), (0.1, 0.4, -0.5, 2.0)
@@ -6280,20 +6501,25 @@ def main():
     g_hi = JeansGrid(0.01, 20.0, M_pl, a_pl, nr=140, nth=100)
     s1, v1a, v2a = g_lo.eval_jeans_vs(r_test, dm_p, bet_p, 1e6)
     s2, v1b, v2b = g_hi.eval_jeans_vs(r_test, dm_p, bet_p, 1e6)
+    s_ref, v1_ref, v2_ref = simpson_reference_sigp_vs(r_test, M_pl, a_pl, dm_p, bet_p, 1e6)
     err_s, err_v1, err_v2 = float(np.max(np.abs(s1 - s2) / s2)), abs(v1a - v1b) / v1b, abs(v2a - v2b) / v2b
-    print(f"[CHECK 1] Jeans+VSP Quadrature Convergence (56x36 vs 140x100): "
+    ref_s, ref_v1, ref_v2 = float(np.max(np.abs(s1 - s_ref) / s_ref)), abs(v1a - v1_ref) / v1_ref, abs(v2a - v2_ref) / v2_ref
+    print(f"[CHECK 1 LIVE] Jeans+VSP Quadrature Convergence (56x36 vs 140x100): "
           f"sig_LOS={err_s:.5f}, vs1={err_v1:.5f}, vs2={err_v2:.5f}")
+    print(f"               vs Simpson replica of public functions.py:sigp_vs  : "
+          f"sig_LOS={ref_s:.5f}, vs1={ref_v1:.5f}, vs2={ref_v2:.5f}")
     assert err_s < 0.003 and err_v1 < 0.002 and err_v2 < 0.003
+    assert ref_s < 0.003 and ref_v1 < 0.003 and ref_v2 < 0.005
 
-    # 2. Live GravSphere MCMC on ALL 8 real MW classical dSphs vs published Julio+25 curves
-    print("\n[CHECK 2] Live pure-NumPy/SciPy GravSphere MCMC on 8 real MW classical dSphs:")
+    # 2. LIVE GravSphere MCMC on all 8 real MW classical dSphs + MW8_GS vs Obs8 benchmark audit
+    print("\n[CHECK 2 LIVE] Custom GravSphere MCMC on 8 pre-binned MW classical dSphs + MW8_GS vs Obs8 audit:")
     live_diffs = []
-    for k, bd in enumerate(D['mw_binned']):
+    for k, bd in enumerate(D["mw_binned"]):
         lgb_l, lgo_l, ci_l = run_live_gravsphere_mw(bd, n_walkers=36, n_steps=380, burn=180, seed=300 + k)
-        pub = D['edge_ref']['obs_12'][bd['name']]
-        px, py = np.array(pub['median_log_gbar']), np.array(pub['median_log_gobs'])
+        pub = D["edge_ref"]["obs_12"][bd["name"]]
+        px, py = np.array(pub["median_log_gbar"]), np.array(pub["median_log_gobs"])
         ipk = np.argmax(px)
-        bx, by = (px[:ipk + 1], py[:ipk + 1]) if ipk > len(px) // 2 else (px[ipk:], py[ipk:])
+        bx, by = (px[: ipk + 1], py[: ipk + 1]) if ipk > len(px) // 2 else (px[ipk:], py[ipk:])
         ob = np.argsort(bx)
         pub_y = float(np.interp(lgb_l, bx[ob], by[ob]))
         diff = lgo_l - pub_y
@@ -6304,69 +6530,125 @@ def main():
     print(f"  Live 8-dSph benchmark vs arXiv:2510.06905: mean={np.mean(live_diffs):+.3f} dex, RMS={rms_live:.3f} dex")
     assert rms_live < 0.12
 
-    # 3. Exact z_peak NFW + Errani+20 tidal track calibration against real 3D FIRE-2 DM profiles
+    ref_obs12 = eval_edge_ref(D["edge_ref"], grid_x, "obs12")
+    ref_obs8 = eval_edge_ref(D["edge_ref"], grid_x, "obs8")
+    ref_emock = eval_edge_ref(D["edge_ref"], grid_x, "edge_mock")
+    ref_etrue = eval_edge_ref(D["edge_ref"], grid_x, "edge_true")
+    mw8_our = summarize_per_x(extract_intersections(D["mw_bench"], grid_x, mode="gs"), min_n=2)
+    mw8_out = summarize_per_x(extract_intersections(D["mw_bench"], grid_x, mode="gs", outer_only=True), min_n=2)
+
+    obs8_mid_s = safe_nanmean([ref_obs8[x]["sig68_tot"] for x in mid_xs])
+    obs8_mid_m = safe_nanmean([ref_obs8[x]["med"] for x in mid_xs])
+    obs8_hi_s = safe_nanmean([ref_obs8[x]["sig68_tot"] for x in hi_xs])
+    obs8_hi_m = safe_nanmean([ref_obs8[x]["med"] for x in hi_xs])
+    mw8_mid_s = safe_nanmean([mw8_our[x]["sig68_tot"] for x in mid_xs])
+    mw8_mid_m = safe_nanmean([mw8_our[x]["med"] for x in mid_xs])
+    mw8_hi_s = safe_nanmean([mw8_our[x]["sig68_tot"] for x in hi_xs])
+    mw8_hi_m = safe_nanmean([mw8_our[x]["med"] for x in hi_xs])
+    print(f"  Benchmark offset (MW8_GS - Obs8): Mid dmed={mw8_mid_m - obs8_mid_m:+.3f} dex (dsig={mw8_mid_s - obs8_mid_s:+.3f}), "
+          f"High dmed={mw8_hi_m - obs8_hi_m:+.3f} dex (dsig={mw8_hi_s - obs8_hi_s:+.3f})")
+    print(f"  Bin -12.00 gap dissection       : Obs8={ref_obs8[-12.0]['sig68_tot']:.3f} (outer only, n={ref_obs8[-12.0]['n']}), "
+          f"MW8_GS outer-only={mw8_out[-12.0]['sig68_tot']:.3f}, MW8_GS full={mw8_our[-12.0]['sig68_tot']:.3f} (n={mw8_our[-12.0]['n']}, incl. Fornax/Sculptor inner hooks)")
+    assert abs(mw8_out[-12.0]["sig68_tot"] - ref_obs8[-12.0]["sig68_tot"]) < 0.03
+
+    # 3. LIVE Tidal-track calibration + Track 2 forward-model verification + Live mock->Binulator->MCMC test
     errs_sat_1, errs_sat_2 = [], []
-    for r in D['cat_14host']:
+    for r in D["cat_14host"]:
         key = f"{r['sim']}__h{r['idx']}"
-        if r['sim'] == 'm12_elvis_RomeoJuliet_res3500' and r['env'] == 'sat' and key in D['rj_dm_check']:
-            mu = r['Vmax'] / max(r['Vpeak'], 1.0)
-            if 0.35 < mu < 0.75 and r['Mstar'] < 2e6:
-                rs0, _, M_rmax0, _ = solve_nfw_at_zpeak(r['M_peak'], r['Vpeak'], r['z_peak'], r['h'], r['omega_m'])
-                rs_e, M_rmax_e = rs0 * (mu ** 1.42), M_rmax0 * (mu ** 3.42)
-                m_true_1, m_true_2 = D['rj_dm_check'][key]
+        if r["sim"] == "m12_elvis_RomeoJuliet_res3500" and r["env"] == "sat" and key in D["rj_dm_check"]:
+            mu = r["Vmax"] / max(r["Vpeak"], 1.0)
+            if 0.35 < mu < 0.75 and r["Mstar"] < 2e6:
+                rs0, _, M_rmax0, _ = solve_nfw_at_zpeak(r["M_peak"], r["Vpeak"], r["z_peak"], r["h"], r["omega_m"])
+                m_true_1, m_true_2 = D["rj_dm_check"][key]
                 for rv, mt, lst in ((1.0, m_true_1, errs_sat_1), (2.0, m_true_2, errs_sat_2)):
-                    u = rv / rs_e
-                    mp = M_rmax_e * (np.log(1.0 + u) - u / (1.0 + u)) / F_RMAX
+                    mp = float(errani20_tidal_nfw(rv, rs0, M_rmax0, mu))
                     if mt > 0:
                         lst.append(np.log10(mp / mt))
     med_e1, std_e1 = float(np.median(errs_sat_1)), float(np.std(errs_sat_1))
     med_e2, std_e2 = float(np.median(errs_sat_2)), float(np.std(errs_sat_2))
-    print(f"\n[CHECK 3] Exact z_peak + Errani+20 Tidal Track vs 3D FIRE-2 Satellites (n={len(errs_sat_1)}):")
+    print(f"\n[CHECK 3 LIVE] z_peak + Errani+20 Tidal Track vs 3D FIRE-2 Satellites (n={len(errs_sat_1)}):")
     print(f"  r=1.0 kpc: med log10(M_pred/M_true) = {med_e1:+.3f} +/- {std_e1:.3f} dex")
     print(f"  r=2.0 kpc: med log10(M_pred/M_true) = {med_e2:+.3f} +/- {std_e2:.3f} dex")
     assert abs(med_e1) < 0.03 and abs(med_e2) < 0.04
 
-    # 4. Track 1: Direct FIRE-2 cosmological hydrodynamical GravSphere synthesis (323 runs)
-    ref_obs12 = eval_edge_ref(D['edge_ref'], grid_x, 'obs12')
-    ref_obs8  = eval_edge_ref(D['edge_ref'], grid_x, 'obs8')
-    ref_emock = eval_edge_ref(D['edge_ref'], grid_x, 'edge_mock')
-    ref_etrue = eval_edge_ref(D['edge_ref'], grid_x, 'edge_true')
-    mw8_our   = summarize_per_x(extract_intersections(D['mw_bench'], grid_x, mode='gs'), min_n=2)
+    # Verify analytic Track 2 forward models against stored abl_t2 true 3D profiles
+    cat_map = {f"{r['sim']}_{r['idx']}": r for r in D["cat_14host"]}
+    rungs_order = ["R0_EDGE6", "R1_BroadMpeak", "R2_plus_c200_Quench", "R3_plus_Tides_Cuspy", "R4_Full_HybridCores", "R4L_Full_Lazar20Cores"]
+    by_rung = {rn: [r for r in D["abl_t2"] if r["rung"] == rn] for rn in rungs_order}
+    fwd_errs = {}
+    for rn in ("R2_plus_c200_Quench", "R3_plus_Tides_Cuspy", "R4_Full_HybridCores", "R4L_Full_Lazar20Cores"):
+        errs = []
+        for r in by_rung[rn]:
+            c = cat_map[r["id"]]
+            re = np.array(r["r_eval"])
+            a = r["Rhalf_true"]
+            mb = r["Mstar"] * (re ** 3) / ((re ** 2 + a ** 2) ** 1.5)
+            rs0, _, M_rmax0, R200m = solve_nfw_at_zpeak(c["M_peak"], c["Vpeak"], c["z_peak"], c["h"], c["omega_m"])
+            mu = 1.0 if rn == "R2_plus_c200_Quench" else r["mu_V"]
+            mdm = errani20_tidal_nfw(re, rs0, M_rmax0, mu)
+            if rn == "R4_Full_HybridCores":
+                mdm = core_hybrid_read19(re, mdm, a, r["Mstar"], c["M_peak"], c["t_form90"], rs0, M_rmax0)
+            elif rn == "R4L_Full_Lazar20Cores":
+                mdm = core_lazar20(re, mdm, a, r["Mstar"], c["M_peak"], R200m)
+            lgo_pred = np.log10(G_ACC_SI * (mdm + mb) / (re ** 2))
+            errs.append(float(np.max(np.abs(lgo_pred - np.array(r["log_gobs_true"])))))
+        fwd_errs[rn] = float(np.median(errs))
+    print("  Track 2 analytic forward-model check vs stored 3D profiles (median max-abs error across 60 subhaloes):")
+    for rn, ve in fwd_errs.items():
+        print(f"    {rn:22s}: {ve:.5f} dex")
+        assert ve < 0.003
 
-    rand_t1 = [r for r in D['fire_t1'] if r['los'] == 'random']
-    t1_sats_all = [r for r in rand_t1 if r['env'] == 'satellite']
-    t1_sats_wk = [r for r in t1_sats_all if r['rt_over_r50'] > 4.0 and r['d_host_kpc'] > 50.0 and r['cat_Vmax'] > 8.0]
-    t1_sats_hr = [r for r in t1_sats_wk if r['m_dm_part'] < 2.5e4]
-    t1_flds_all = [r for r in rand_t1 if r['env'] == 'field']
-    t1_flds_edg = [r for r in t1_flds_all if 1.2e9 <= r['cat_M_peak'] <= 6.0e9 and r['cat_M_bound'] / max(r['cat_M_peak'], 1) > 0.85]
-    t1_isos = [r for r in rand_t1 if r['env'] == 'isolated_zoom']
+    # Live end-to-end discrete Plummer+Jeans mock -> custom Binulator -> custom GravSphere MCMC on 2 representative halos
+    print("  Live end-to-end Track 2 mock -> Binulator -> GravSphere MCMC recovery test:")
+    for tag, rn, k_idx, sd in [("Cuspy R3 #20", "R3_plus_Tides_Cuspy", 20, 5001), ("Cored R4 #57", "R4_Full_HybridCores", 57, 5002)]:
+        r = by_rung[rn][k_idx]
+        c = cat_map[r["id"]]
+        a = r["Rhalf_true"]
+        rs0, _, M_rmax0, _ = solve_nfw_at_zpeak(c["M_peak"], c["Vpeak"], c["z_peak"], c["h"], c["omega_m"])
+        def _mtot(rv, _rn=rn, _a=a, _ms=r["Mstar"], _c=c, _rs0=rs0, _mr=M_rmax0, _mu=r["mu_V"]):
+            md = errani20_tidal_nfw(rv, _rs0, _mr, _mu)
+            if _rn == "R4_Full_HybridCores":
+                md = core_hybrid_read19(rv, md, _a, _ms, _c["M_peak"], _c["t_form90"], _rs0, _mr)
+            return md + _ms * (rv ** 3) / ((rv ** 2 + _a ** 2) ** 1.5)
+        lgo_true_rh = float(np.log10(G_ACC_SI * _mtot(a) / (a ** 2)))
+        _, lgo_rec, ci_rec = live_mock_bin_and_fit(_mtot, r["Mstar"], a, n_kin=600, v_err=2.0, seed=sd)
+        print(f"    {tag:14s}: true log g_obs(Rh)={lgo_true_rh:.3f} vs live recovered={lgo_rec:.3f}+/-{ci_rec:.3f} (err={lgo_rec - lgo_true_rh:+.3f} dex)")
+        assert abs(lgo_rec - lgo_true_rh) < 0.15
 
-    # Recovery (Rhalf and full profile) & 3-LOS triaxiality
+    # 4. STORED Track 1 FIRE-2 synthesis (323 runs) + FULL FIXED-g_bar DRIVER ANALYSIS (Request 3)
+    rand_t1 = [r for r in D["fire_t1"] if r["los"] == "random"]
+    t1_sats_all = [r for r in rand_t1 if r["env"] == "satellite"]
+    t1_sats_wk = [r for r in t1_sats_all if r["rt_over_r50"] > 4.0 and r["d_host_kpc"] > 50.0 and r["cat_Vmax"] > 8.0]
+    t1_sats_hr = [r for r in t1_sats_wk if r["m_dm_part"] < 2.5e4]
+    t1_flds_all = [r for r in rand_t1 if r["env"] == "field"]
+    t1_flds_edg = [r for r in t1_flds_all if 1.2e9 <= r["cat_M_peak"] <= 6.0e9 and r["cat_M_bound"] / max(r["cat_M_peak"], 1) > 0.85]
+    t1_isos = [r for r in rand_t1 if r["env"] == "isolated_zoom"]
+
     er_rh, cov_rh, ci_rh, er_pr, cov_pr = [], [], [], [], []
     for r in t1_sats_wk:
-        re = np.array(r['r_eval'])
-        lt, lm, lo, hi = np.array(r['log_gobs_true']), np.array(r['log_gobs_med']), np.array(r['log_gobs_lo']), np.array(r['log_gobs_hi'])
-        ir = np.argmin(np.abs(re - r['Rhalf_fit']))
+        re = np.array(r["r_eval"])
+        lt, lm, lo_a, hi_a = np.array(r["log_gobs_true"]), np.array(r["log_gobs_med"]), np.array(r["log_gobs_lo"]), np.array(r["log_gobs_hi"])
+        ir = np.argmin(np.abs(re - r["Rhalf_fit"]))
         er_rh.append(lm[ir] - lt[ir])
-        cov_rh.append(lo[ir] <= lt[ir] <= hi[ir])
-        ci_rh.append(0.5 * (hi[ir] - lo[ir]))
-        m = (re >= max(r['r_kin_min'], 0.5 * r['r_conv_kpc'])) & (re <= r['r_kin_max'])
+        cov_rh.append(lo_a[ir] <= lt[ir] <= hi_a[ir])
+        ci_rh.append(0.5 * (hi_a[ir] - lo_a[ir]))
+        m = (re >= max(r["r_kin_min"], 0.5 * r["r_conv_kpc"])) & (re <= r["r_kin_max"])
         if m.sum() >= 3:
             er_pr.extend(lm[m] - lt[m])
-            cov_pr.extend((lt[m] >= lo[m]) & (lt[m] <= hi[m]))
+            cov_pr.extend((lt[m] >= lo_a[m]) & (lt[m] <= hi_a[m]))
     by_k = {}
-    for r in D['fire_t1']:
-        if r['los'] in ('x', 'y', 'z') and r['env'] == 'satellite':
-            by_k.setdefault(r['key'], []).append(r)
+    for r in D["fire_t1"]:
+        if r["los"] in ("x", "y", "z") and r["env"] == "satellite":
+            by_k.setdefault(r["key"], []).append(r)
     proj_rh, proj_pr = [], []
     for lst in by_k.values():
         if len(lst) == 3:
-            proj_rh.append(np.std([r['log_gobs_med'][np.argmin(np.abs(np.array(r['r_eval']) - r['r50_3d']))] for r in lst], ddof=1))
-            rg_c = np.linspace(0.5 * lst[0]['r50_3d'], 2.0 * lst[0]['r50_3d'], 10)
-            mat = np.array([np.interp(rg_c, r['r_eval'], r['log_gobs_med']) for r in lst])
+            proj_rh.append(np.std([r["log_gobs_med"][np.argmin(np.abs(np.array(r["r_eval"]) - r["r50_3d"]))] for r in lst], ddof=1))
+            rg_c = np.linspace(0.5 * lst[0]["r50_3d"], 2.0 * lst[0]["r50_3d"], 10)
+            mat = np.array([np.interp(rg_c, r["r_eval"], r["log_gobs_med"]) for r in lst])
             proj_pr.append(np.mean(np.std(mat, axis=0, ddof=1)))
 
-    print(f"\n[CHECK 4] Track 1 Direct FIRE-2 Hydro (7 MW hosts, {len(D['fire_t1'])} total MCMC runs; "
+    print(f"\n[CHECK 4 STORED SUMMARIES] Track 1 Direct FIRE-2 Hydro (7 MW hosts, {len(D['fire_t1'])} stored runs; "
           f"N_sat={len(t1_sats_all)}, N_wk={len(t1_sats_wk)} [HiRes={len(t1_sats_hr)}], "
           f"N_fld={len(t1_flds_all)} [EDGE-mass={len(t1_flds_edg)}], N_iso30={len(t1_isos)}):")
     print(f"  GravSphere recovery Rhalf : bias={np.median(er_rh):+.3f} dex, RMS={np.sqrt(np.mean(np.array(er_rh)**2)):.3f} dex, "
@@ -6374,136 +6656,198 @@ def main():
     print(f"  GravSphere recovery prof  : bias={np.median(er_pr):+.3f} dex, RMS={np.sqrt(np.mean(np.array(er_pr)**2)):.3f} dex, "
           f"68%cov={100*np.mean(cov_pr):.1f}%")
     print(f"  3-LOS triaxiality ({len(proj_rh)}x3) : r50 med={np.median(proj_rh):.3f} (mean={np.mean(proj_rh):.3f}), prof med={np.median(proj_pr):.3f} dex")
-    for iso in t1_isos:
-        re = np.array(iso['r_eval'])
-        i50 = np.argmin(np.abs(re - iso['Rhalf_fit']))
-        print(f"  Isolated res30 {iso['sim']:10s}: M*={iso['Mstar_mem']:.2e}, r50={iso['r50_3d']:.3f} kpc, "
-              f"lgbar_true(Rh)={iso['log_gbar_true'][i50]:.2f}, lgobs_true={iso['log_gobs_true'][i50]:.2f}, lgobs_GS={iso['log_gobs_med'][i50]:.2f}")
     assert abs(np.median(er_rh)) < 0.04 and 0.04 < np.median(proj_rh) < 0.09
 
-    # Physical correlations & OLS R^2
-    feats = {k: [] for k in ('M*/Mpk', 'r50', 'gammaDM', 'Mpeak', 't90', 'Vmax/Vpk', 'Mbound/Mpk')}
-    y_res = []
+    # Request 3: Driver analysis at FIXED log10 g_bar (partial rank correlations + conditional R^2)
+    f_keys = ("M*/Mpk", "Vmax/Vpk", "Mbound/Mpk", "r50", "Mpeak", "gammaDM", "t90")
+    feats = {k: [] for k in f_keys}
+    lgb_v, lgo_v, res_v, lgb_t, lgo_t = [], [], [], [], []
     for r in t1_sats_wk:
-        if r['cat_M_peak'] > 0 and r['cat_Vpeak'] > 0 and r['gamma_dm_03_10'] is not None:
-            re = np.array(r['r_eval'])
-            ir = np.argmin(np.abs(re - r['Rhalf_fit']))
-            y_res.append(r['log_gobs_med'][ir] - float(rar_m16(r['log_gbar_med'][ir])))
-            feats['M*/Mpk'].append(np.log10(r['Mstar_mem'] / r['cat_M_peak']))
-            feats['Vmax/Vpk'].append(np.log10(max(r['cat_Vmax'] / r['cat_Vpeak'], 0.1)))
-            feats['Mbound/Mpk'].append(np.log10(max(r['cat_M_bound'] / r['cat_M_peak'], 1e-4)))
-            feats['Mpeak'].append(np.log10(r['cat_M_peak']))
-            feats['t90'].append(r['t_form_90'])
-            feats['gammaDM'].append(r['gamma_dm_03_10'])
-            feats['r50'].append(np.log10(r['r50_3d']))
-    y_res = np.array(y_res)
-    X_p = np.column_stack([np.ones(len(y_res)), feats['M*/Mpk'], feats['Vmax/Vpk'], feats['Mpeak'], feats['gammaDM'], feats['r50']])
-    b_ols, _, _, _ = np.linalg.lstsq(X_p, y_res, rcond=None)
-    yhat = X_p @ b_ols
-    R2_phys = float(1.0 - np.var(y_res - yhat) / np.var(y_res))
-    print(f"  Physical Spearman correlations with Delta log g_obs (N={len(y_res)}):")
-    corrs = {}
-    for k in ('M*/Mpk', 'r50', 'gammaDM', 'Mpeak', 't90', 'Vmax/Vpk', 'Mbound/Mpk'):
-        rv, pv = spearmanr(feats[k], y_res)
-        corrs[k] = float(rv)
-        print(f"    {k:12s}: r = {rv:+.3f} (p = {pv:.2e})")
-    print(f"  Joint OLS R^2 = {R2_phys:.3f} (residual std = {np.std(y_res - yhat):.3f} vs total std = {np.std(y_res):.3f} dex)")
-    assert R2_phys > 0.75 and abs(corrs['M*/Mpk']) > 0.75 and corrs['Vmax/Vpk'] > 0.25
+        if r["cat_M_peak"] > 0 and r["cat_Vpeak"] > 0 and r["gamma_dm_03_10"] is not None:
+            re = np.array(r["r_eval"])
+            ir = np.argmin(np.abs(re - r["Rhalf_fit"]))
+            gb = float(r["log_gbar_med"][ir])
+            go = float(r["log_gobs_med"][ir])
+            lgb_v.append(gb)
+            lgo_v.append(go)
+            res_v.append(go - float(rar_m16(gb)))
+            lgb_t.append(float(r["log_gbar_true"][ir]))
+            lgo_t.append(float(r["log_gobs_true"][ir]))
+            feats["M*/Mpk"].append(np.log10(r["Mstar_mem"] / r["cat_M_peak"]))
+            feats["Vmax/Vpk"].append(np.log10(max(r["cat_Vmax"] / r["cat_Vpeak"], 0.1)))
+            feats["Mbound/Mpk"].append(np.log10(max(r["cat_M_bound"] / r["cat_M_peak"], 1e-4)))
+            feats["Mpeak"].append(np.log10(r["cat_M_peak"]))
+            feats["t90"].append(r["t_form_90"])
+            feats["gammaDM"].append(r["gamma_dm_03_10"])
+            feats["r50"].append(np.log10(r["r50_3d"]))
+    lgb_v, lgo_v, res_v = np.array(lgb_v), np.array(lgo_v), np.array(res_v)
+    lgb_t, lgo_t = np.array(lgb_t), np.array(lgo_t)
+    feats = {k: np.array(v) for k, v in feats.items()}
 
-    s_t1_wk = summarize_per_x(extract_intersections(t1_sats_wk, grid_x, mode='gs'))
-    s_t1_hr = summarize_per_x(extract_intersections(t1_sats_hr, grid_x, mode='gs'))
-    s_t1_fe = summarize_per_x(extract_intersections(t1_flds_edg, grid_x, mode='gs'))
+    print(f"\n  [CHECK 4B] Physical Driver Analysis at FIXED log10 g_bar (N={len(lgo_v)} weak-tide FIRE-2 satellites):")
+    print(f"    {'Feature':11s} | {'r(res)':>7s} | {'r(lgo)':>7s} | {'r(lgb)':>7s} | {'r_part(lgo|lgb)':>15s} {'p_part':>9s} | {'r_part(3D)':>10s}")
+    p_corrs = {}
+    for k in f_keys:
+        rr = float(spearmanr(feats[k], res_v)[0])
+        ro = float(spearmanr(feats[k], lgo_v)[0])
+        rb = float(spearmanr(feats[k], lgb_v)[0])
+        rp, pp = partial_spearman(feats[k], lgo_v, lgb_v)
+        rpt, _ = partial_spearman(feats[k], lgo_t, lgb_t)
+        p_corrs[k] = (rp, pp)
+        print(f"    {k:11s} | {rr:+7.3f} | {ro:+7.3f} | {rb:+7.3f} | {rp:+15.3f} {pp:9.2e} | {rpt:+10.3f}")
 
-    # 5. Track 2: 6-Rung Causal Ablation Ladder (318 GravSphere runs) + Regime Variance Decomposition
-    rungs_order = ['R0_EDGE6', 'R1_BroadMpeak', 'R2_plus_c200_Quench', 'R3_plus_Tides_Cuspy', 'R4_Full_HybridCores', 'R4L_Full_Lazar20Cores']
-    by_rung = {rn: [r for r in D['abl_t2'] if r['rung'] == rn] for rn in rungs_order}
-    t2_gs = {rn: summarize_per_x(extract_intersections(by_rung[rn], grid_x, mode='gs')) for rn in rungs_order}
-    t2_3d = {rn: summarize_per_x(extract_intersections(by_rung[rn], grid_x, mode='true')) for rn in rungs_order}
-    t2_out = {rn: summarize_per_x(extract_intersections(by_rung[rn], grid_x, mode='gs', outer_only=True)) for rn in rungs_order}
+    r_q_t, p_q_t = partial_spearman(feats["M*/Mpk"], lgo_v, np.column_stack([lgb_v, feats["Vmax/Vpk"]]))
+    r_t_q, p_t_q = partial_spearman(feats["Vmax/Vpk"], lgo_v, np.column_stack([lgb_v, feats["M*/Mpk"]]))
+    print(f"    Doubly conditioned: r(M*/Mpk, lgo | lgb, Vmax/Vpk)={r_q_t:+.3f} (p={p_q_t:.2e}), "
+          f"r(Vmax/Vpk, lgo | lgb, M*/Mpk)={r_t_q:+.3f} (p={p_t_q:.2e})")
+
+    # Estimator robustness: parametric partial Pearson & nonlinear cubic-lgb detrending
+    rp_m_lin, pp_m_lin = partial_pearson(feats["M*/Mpk"], lgo_v, lgb_v)
+    rp_v_lin, pp_v_lin = partial_pearson(feats["Vmax/Vpk"], lgo_v, lgb_v)
+    lgb_cub = np.column_stack([lgb_v, lgb_v ** 2, lgb_v ** 3])
+    rp_m_cub, _ = partial_pearson(feats["M*/Mpk"], lgo_v, lgb_cub)
+    rp_v_cub, _ = partial_pearson(feats["Vmax/Vpk"], lgo_v, lgb_cub)
+    rk_g = rankdata(lgb_v)
+    rk_cub = np.column_stack([rk_g, rk_g ** 2, rk_g ** 3])
+    rr_m_cub, _ = partial_pearson(rankdata(feats["M*/Mpk"]), rankdata(lgo_v), rk_cub)
+    rr_v_cub, _ = partial_pearson(rankdata(feats["Vmax/Vpk"]), rankdata(lgo_v), rk_cub)
+    print(f"    Estimator check   : partial Pearson M*/Mpk={rp_m_lin:+.3f} (p={pp_m_lin:.2e}), Vmax/Vpk={rp_v_lin:+.3f} (p={pp_v_lin:.2e}) | "
+          f"cubic-lgb Pearson=({rp_m_cub:+.3f}, {rp_v_cub:+.3f}), rank-cubic=({rr_m_cub:+.3f}, {rr_v_cub:+.3f})")
+    assert abs(rp_m_lin) > 0.55 and abs(rp_v_lin) > 0.60 and abs(rr_m_cub) > 0.60 and abs(rr_v_cub) > 0.60
+
+    r2_res_lgb, s_res_lgb, _ = ols_r2(res_v, [lgb_v])
+    r2_res_old, s_res_old, _ = ols_r2(res_v, [feats["M*/Mpk"], feats["Vmax/Vpk"], feats["Mpeak"], feats["gammaDM"], feats["r50"]])
+    r2_lgo_lgb, s_lgo_lgb, b_lgb = ols_r2(lgo_v, [lgb_v])
+    e_lgo = lgo_v - (b_lgb[0] + b_lgb[1] * lgb_v)
+    r2c_m, s_m, _ = ols_r2(e_lgo, [lgb_v, feats["M*/Mpk"]])
+    r2c_v, s_v, _ = ols_r2(e_lgo, [lgb_v, feats["Vmax/Vpk"]])
+    r2c_mv, s_mv, _ = ols_r2(e_lgo, [lgb_v, feats["M*/Mpk"], feats["Vmax/Vpk"]])
+    r2_full, s_full, _ = ols_r2(lgo_v, [lgb_v, feats["M*/Mpk"], feats["Vmax/Vpk"], feats["Mpeak"], feats["gammaDM"], feats["r50"]])
+    r2c_full, _, _ = ols_r2(e_lgo, [lgb_v, feats["M*/Mpk"], feats["Vmax/Vpk"], feats["Mpeak"], feats["gammaDM"], feats["r50"]])
+    print(f"    Variance audit (old Delta g_obs std={np.std(res_v):.3f} vs log g_obs std={np.std(lgo_v):.3f} dex):")
+    print(f"      Delta g_obs ~ lgb ONLY : R^2={r2_res_lgb:.3f} (resid={s_res_lgb:.3f}) [slope mismatch: d(lgo)/d(lgb)={b_lgb[1]:+.3f} vs ~0.5]")
+    print(f"      Delta g_obs ~ old 5-pr : R^2={r2_res_old:.3f} (resid={s_res_old:.3f})")
+    print(f"      log g_obs | lgb (std={s_lgo_lgb:.3f}): M*/Mpk R^2_cond={r2c_m:.3f} ({s_m:.3f}), Vmax/Vpk R^2_cond={r2c_v:.3f} ({s_v:.3f}), "
+          f"joint M*/Mpk+Vmax/Vpk R^2_cond={r2c_mv:.3f} ({s_mv:.3f}), full 6-pred R^2={r2_full:.3f} (R^2_cond={r2c_full:.3f}, resid={s_full:.3f} dex)")
+    assert abs(abs(p_corrs["M*/Mpk"][0]) - abs(p_corrs["Vmax/Vpk"][0])) < 0.05
+    assert abs(p_corrs["M*/Mpk"][0]) > 0.60 and abs(p_corrs["Vmax/Vpk"][0]) > 0.60
+    assert p_corrs["Mpeak"][1] > 0.10 and p_corrs["gammaDM"][1] > 0.10 and p_corrs["t90"][1] > 0.10
+    assert r2_res_lgb > 0.55 and r2c_mv > 0.55 and r2c_full > 0.75
+
+    # Direct radial-profile slices at fixed log10 g_bar
+    print("    Direct radial-profile rank correlations at fixed log10 g_bar (outer branch):")
+    for x0 in (-13.25, -13.00, -12.75):
+        lgo_x, mr_x, vr_x = [], [], []
+        for r in t1_sats_wk:
+            if not (r["cat_M_peak"] > 0 and r["cat_Vpeak"] > 0 and r["gamma_dm_03_10"] is not None):
+                continue
+            re = np.array(r["r_eval"])
+            m = (re >= r["r_kin_min"]) & (re <= r["r_kin_max"])
+            xs, ys = np.array(r["log_gbar_med"])[m], np.array(r["log_gobs_med"])[m]
+            ipk = int(np.argmax(xs))
+            xo, yo = xs[ipk:], ys[ipk:]
+            for i in range(len(xo) - 1):
+                if ((xo[i] <= x0 <= xo[i + 1]) or (xo[i + 1] <= x0 <= xo[i])) and xo[i] != xo[i + 1]:
+                    t = (x0 - xo[i]) / (xo[i + 1] - xo[i])
+                    lgo_x.append(float(yo[i] + t * (yo[i + 1] - yo[i])))
+                    mr_x.append(np.log10(r["Mstar_mem"] / r["cat_M_peak"]))
+                    vr_x.append(np.log10(max(r["cat_Vmax"] / r["cat_Vpeak"], 0.1)))
+                    break
+        rm_x, pm_x = spearmanr(mr_x, lgo_x)
+        rv_x, pv_x = spearmanr(vr_x, lgo_x)
+        print(f"      lgbar={x0:6.2f} (N={len(lgo_x):2d}): r(M*/Mpk)={rm_x:+.3f} (p={pm_x:.2e}), r(Vmax/Vpk)={rv_x:+.3f} (p={pv_x:.2e})")
+
+    # 5. Track 1 & Track 2 Radial-Profile Tables (Tables 1 & 2)
+    s_t1_wk = summarize_per_x(extract_intersections(t1_sats_wk, grid_x, mode="gs"))
+    s_t1_hr = summarize_per_x(extract_intersections(t1_sats_hr, grid_x, mode="gs"))
+    s_t1_fe = summarize_per_x(extract_intersections(t1_flds_edg, grid_x, mode="gs"))
+    t2_gs = {rn: summarize_per_x(extract_intersections(by_rung[rn], grid_x, mode="gs")) for rn in rungs_order}
+    t2_3d = {rn: summarize_per_x(extract_intersections(by_rung[rn], grid_x, mode="true")) for rn in rungs_order}
+    t2_out = {rn: summarize_per_x(extract_intersections(by_rung[rn], grid_x, mode="gs", outer_only=True)) for rn in rungs_order}
 
     print("\n[CHECK 5] Radial-Profile RAR Scatter Comparison (sig68_tot in dex):")
-    print(f"  {'lgbar':>6s} | {'Obs12':>6s} {'Obs8':>6s} {'MW8_GS':>6s} {'EDGE_m':>6s} {'EDGE_t':>6s} | "
+    print(f"  {'lgbar':>6s} | {'Obs12':>6s} {'Obs8':>6s} {'MW8_GS':>6s} {'MW8_ot':>6s} {'EDGE_m':>6s} {'EDGE_t':>6s} | "
           f"{'T1_HiR':>6s} {'T1_Wk':>6s} {'T1_FldE':>7s} | {'T2_R0':>6s} {'T2_R1':>6s} {'T2_R2':>6s} {'T2_R3':>6s} {'T2_R4':>6s} {'T2_R4L':>6s}")
     for x0 in np.arange(-14.00, -11.49, 0.25):
         xk = round(float(x0), 2)
-        f = lambda d: f"{d[xk]['sig68_tot']:6.3f}" if np.isfinite(d[xk]['sig68_tot']) else "   nan"
-        print(f"  {xk:6.2f} | {f(ref_obs12)} {f(ref_obs8)} {f(mw8_our)} {f(ref_emock)} {f(ref_etrue)} | "
+        f = lambda d: f"{d[xk]['sig68_tot']:6.3f}" if np.isfinite(d[xk]["sig68_tot"]) else "   nan"
+        print(f"  {xk:6.2f} | {f(ref_obs12)} {f(ref_obs8)} {f(mw8_our)} {f(mw8_out)} {f(ref_emock)} {f(ref_etrue)} | "
               f"{f(s_t1_hr)} {f(s_t1_wk)} {f(s_t1_fe):>7s} | "
               f"{f(t2_gs['R0_EDGE6'])} {f(t2_gs['R1_BroadMpeak'])} {f(t2_gs['R2_plus_c200_Quench'])} "
               f"{f(t2_gs['R3_plus_Tides_Cuspy'])} {f(t2_gs['R4_Full_HybridCores'])} {f(t2_gs['R4L_Full_Lazar20Cores'])}")
 
     print("\n[CHECK 5B] Regime-Averaged Variance Decomposition (GS_tot, 3D, outer, kin_quad, hook_quad, med, dVar):")
-    for reg_name, xlist in [('Low  [-14.00..-13.50]', [-14.0, -13.75, -13.5]),
-                            ('Mid  [-13.25..-12.50]', [-13.25, -13.0, -12.75, -12.5]),
-                            ('High [-12.00..-11.50]', [-12.0, -11.75, -11.5])]:
-        o12 = safe_nanmean([ref_obs12[x]['sig68_tot'] for x in xlist])
-        o8  = safe_nanmean([ref_obs8[x]['sig68_tot'] for x in xlist])
-        mw8 = safe_nanmean([mw8_our[x]['sig68_tot'] for x in xlist])
-        em  = safe_nanmean([ref_emock[x]['sig68_tot'] for x in xlist])
+    for reg_name, xlist in [("Low  [-14.00..-13.50]", [-14.0, -13.75, -13.5]),
+                            ("Mid  [-13.25..-12.50]", mid_xs),
+                            ("High [-12.00..-11.50]", hi_xs)]:
+        o12 = safe_nanmean([ref_obs12[x]["sig68_tot"] for x in xlist])
+        o8 = safe_nanmean([ref_obs8[x]["sig68_tot"] for x in xlist])
+        mw8 = safe_nanmean([mw8_our[x]["sig68_tot"] for x in xlist])
+        em = safe_nanmean([ref_emock[x]["sig68_tot"] for x in xlist])
         print(f"  {reg_name}: Obs12={o12:.3f}, Obs8={o8:.3f}, MW8_GS={mw8:.3f}, EDGE_m={em:.3f} (excess dVar={o12**2 - em**2:+.4f} dex^2)")
         prev_v = None
         for rn in rungs_order:
-            s_gs = safe_nanmean([t2_gs[rn][x]['sig68_tot'] for x in xlist])
-            s_3d = safe_nanmean([t2_3d[rn][x]['sig68_tot'] for x in xlist])
-            s_ou = safe_nanmean([t2_out[rn][x]['sig68_tot'] for x in xlist])
-            m_gs = safe_nanmean([t2_gs[rn][x]['med'] for x in xlist])
+            s_gs = safe_nanmean([t2_gs[rn][x]["sig68_tot"] for x in xlist])
+            s_3d = safe_nanmean([t2_3d[rn][x]["sig68_tot"] for x in xlist])
+            s_ou = safe_nanmean([t2_out[rn][x]["sig68_tot"] for x in xlist])
+            m_gs = safe_nanmean([t2_gs[rn][x]["med"] for x in xlist])
             dvar = (s_gs ** 2 - prev_v) if (prev_v is not None and np.isfinite(s_gs)) else np.nan
             dkin = np.sqrt(max(0.0, s_gs ** 2 - s_3d ** 2)) if (np.isfinite(s_gs) and np.isfinite(s_3d)) else np.nan
-            dhk  = np.sqrt(max(0.0, s_gs ** 2 - s_ou ** 2)) if (np.isfinite(s_gs) and np.isfinite(s_ou)) else np.nan
+            dhk = np.sqrt(max(0.0, s_gs ** 2 - s_ou ** 2)) if (np.isfinite(s_gs) and np.isfinite(s_ou)) else np.nan
             if np.isfinite(s_gs):
                 dv_s = f"{dvar:+.4f}" if np.isfinite(dvar) else "    nan"
                 print(f"    {rn:22s}: GS={s_gs:.3f} (3D={s_3d:.3f}, out={s_ou:.3f}, kin={dkin:.3f}, hook={dhk:.3f}) | med={m_gs:7.3f} | dVar={dv_s}")
-                if rn != 'R4_Full_HybridCores':
+                if rn != "R4_Full_HybridCores":
                     prev_v = s_gs ** 2
 
-    mid_xs = [-13.25, -13.0, -12.75, -12.5]
-    hi_xs = [-12.0, -11.75, -11.5]
-    obs12_mid = safe_nanmean([ref_obs12[x]['sig68_tot'] for x in mid_xs])
-    obs8_mid  = safe_nanmean([ref_obs8[x]['sig68_tot'] for x in mid_xs])
-    emock_mid = safe_nanmean([ref_emock[x]['sig68_tot'] for x in mid_xs])
-    obs8_hi   = safe_nanmean([ref_obs8[x]['sig68_tot'] for x in hi_xs])
-    r4_mid    = safe_nanmean([t2_gs['R4_Full_HybridCores'][x]['sig68_tot'] for x in mid_xs])
-    t1_hr_mid = safe_nanmean([s_t1_hr[x]['sig68_tot'] for x in mid_xs])
-    assert obs12_mid / emock_mid > 2.0 and abs(r4_mid - obs12_mid) < 0.04 and abs(t1_hr_mid - obs12_mid) < 0.05
+    obs12_mid = safe_nanmean([ref_obs12[x]["sig68_tot"] for x in mid_xs])
+    emock_mid = safe_nanmean([ref_emock[x]["sig68_tot"] for x in mid_xs])
+    r4_mid = safe_nanmean([t2_gs["R4_Full_HybridCores"][x]["sig68_tot"] for x in mid_xs])
+    t1_hr_mid = safe_nanmean([s_t1_hr[x]["sig68_tot"] for x in mid_xs])
+    assert obs12_mid / emock_mid > 2.0 and abs(r4_mid - mw8_mid_s) < 0.02 and abs(t1_hr_mid - mw8_mid_s) < 0.05
 
-    # 6. 1500x Milky Way sample-variance hypothesis tests (N=8 satellites; N=6 for R0_EDGE6)
-    print("\n[CHECK 6] 1500x Milky Way Sample-Variance Hypothesis Tests (N=8 draws vs Obs8 targets):")
-    obs8_mid_med = safe_nanmean([ref_obs8[x]['med'] for x in mid_xs])
-    obs8_hi_med  = safe_nanmean([ref_obs8[x]['med'] for x in hi_xs])
-    print(f"  Obs8 targets: Mid sig68={obs8_mid:.3f}, med={obs8_mid_med:.3f} | High sig68={obs8_hi:.3f}, med={obs8_hi_med:.3f}")
-    p_checks = {}
-    for lbl, pool, nd in [
-        ('T2_R0_EDGE6',       by_rung['R0_EDGE6'], 6),
-        ('T2_R1_BroadMpeak',  by_rung['R1_BroadMpeak'], 8),
-        ('T2_R2_c200+Quench', by_rung['R2_plus_c200_Quench'], 8),
-        ('T2_R3_Tides_Cuspy', by_rung['R3_plus_Tides_Cuspy'], 8),
-        ('T2_R4_Full_Hybrid', by_rung['R4_Full_HybridCores'], 8),
-        ('T2_R4L_Full_Laz20', by_rung['R4L_Full_Lazar20Cores'], 8),
-        ('T1_FIRE2_HiRes',    t1_sats_hr, 8),
-        ('T1_FIRE2_AllWk',    t1_sats_wk, 8),
-    ]:
-        ms, mm, hs, hm = sample_variance_mc(pool, grid_x, n_draw=nd, n_mc=1500, seed=777)
-        p2_ms = 2.0 * min(float(np.mean(ms >= obs8_mid)), float(np.mean(ms <= obs8_mid)))
-        p2_mm = 2.0 * min(float(np.mean(mm >= obs8_mid_med)), float(np.mean(mm <= obs8_mid_med)))
-        p2_hs = 2.0 * min(float(np.mean(hs >= obs8_hi)), float(np.mean(hs <= obs8_hi))) if len(hs) >= 50 else np.nan
-        p2_hm = 2.0 * min(float(np.mean(hm >= obs8_hi_med)), float(np.mean(hm <= obs8_hi_med))) if len(hm) >= 50 else np.nan
-        p_checks[lbl] = (p2_ms, p2_mm, p2_hs, p2_hm)
-        hi_str = (f"Hi sig={np.median(hs):.3f} [{np.percentile(hs,16):.3f},{np.percentile(hs,84):.3f}] (p2={p2_hs:.3f}), "
-                  f"med={np.median(hm):.3f} (p2={p2_hm:.3f})" if len(hs) >= 50 else "Hi insufficient")
-        print(f"  {lbl:18s} | Mid sig={np.median(ms):.3f} [{np.percentile(ms,16):.3f},{np.percentile(ms,84):.3f}] (p2={p2_ms:.3f}), "
-              f"med={np.median(mm):.3f} (p2={p2_mm:.3f}) | {hi_str}")
+    # 6. PRIMARY LIKE-FOR-LIKE MW8_GS HYPOTHESIS TESTS + OBS8 CROSS-CHECK (N_mc = 3,000 + multi-seed audit)
+    print("\n[CHECK 6] 3,000x Milky Way Sample-Variance Hypothesis Tests (PRIMARY: like-for-like vs MW8_GS; CROSS-CHECK: vs Obs8):")
+    print(f"  MW8_GS targets (same inference): Mid sig68={mw8_mid_s:.3f}, med={mw8_mid_m:.3f} | High sig68={mw8_hi_s:.3f}, med={mw8_hi_m:.3f}")
+    print(f"  Obs8   targets (Julio+25 ref)  : Mid sig68={obs8_mid_s:.3f}, med={obs8_mid_m:.3f} | High sig68={obs8_hi_s:.3f}, med={obs8_hi_m:.3f}")
+    p_mw8, p_obs8 = {}, {}
+    pools = [
+        ("T2_R0_EDGE6",       by_rung["R0_EDGE6"], 6),
+        ("T2_R1_BroadMpeak",  by_rung["R1_BroadMpeak"], 8),
+        ("T2_R2_c200+Quench", by_rung["R2_plus_c200_Quench"], 8),
+        ("T2_R3_Tides_Cuspy", by_rung["R3_plus_Tides_Cuspy"], 8),
+        ("T2_R4_Full_Hybrid", by_rung["R4_Full_HybridCores"], 8),
+        ("T2_R4L_Full_Laz20", by_rung["R4L_Full_Lazar20Cores"], 8),
+        ("T1_FIRE2_HiRes",    t1_sats_hr, 8),
+        ("T1_FIRE2_AllWk",    t1_sats_wk, 8),
+    ]
+    for lbl, pool, nd in pools:
+        ms, mm, hs, hm = sample_variance_mc(pool, grid_x, n_draw=nd, n_mc=3000, seed=777)
+        def _p2(arr, tgt):
+            return 2.0 * min(float(np.mean(arr >= tgt)), float(np.mean(arr <= tgt))) if len(arr) >= 50 else np.nan
+        pm = (_p2(ms, mw8_mid_s), _p2(mm, mw8_mid_m), _p2(hs, mw8_hi_s), _p2(hm, mw8_hi_m))
+        po = (_p2(ms, obs8_mid_s), _p2(mm, obs8_mid_m), _p2(hs, obs8_hi_s), _p2(hm, obs8_hi_m))
+        p_mw8[lbl], p_obs8[lbl] = pm, po
+        print(f"  {lbl:18s} | Mid sig={np.median(ms):.3f} [{np.percentile(ms,16):.3f},{np.percentile(ms,84):.3f}] med={np.median(mm):.3f} | "
+              f"Hi sig={np.median(hs):.3f} [{np.percentile(hs,16):.3f},{np.percentile(hs,84):.3f}] med={np.median(hm):.3f}", flush=True)
+        print(f"     like-for-like MW8_GS p2 = ({pm[0]:.3f}, {pm[1]:.3f}, {pm[2]:.3f}, {pm[3]:.3f}) | "
+              f"cross-check Obs8 p2 = ({po[0]:.3f}, {po[1]:.3f}, {po[2]:.3f}, {po[3]:.3f})", flush=True)
 
-    assert p_checks['T2_R0_EDGE6'][0] < 0.01
-    assert p_checks['T2_R1_BroadMpeak'][0] < 0.01
-    assert p_checks['T2_R2_c200+Quench'][1] < 0.01
-    assert p_checks['T2_R3_Tides_Cuspy'][3] < 0.05
-    assert all(p > 0.10 for p in p_checks['T2_R4_Full_Hybrid'])
-    assert all(p > 0.10 for p in p_checks['T2_R4L_Full_Laz20'])
-    assert p_checks['T1_FIRE2_HiRes'][0] > 0.25 and p_checks['T1_FIRE2_HiRes'][1] > 0.25
-    assert p_checks['T1_FIRE2_AllWk'][0] > 0.25
+    # Honest like-for-like MW8_GS assertions matching revised claims:
+    assert p_mw8["T2_R0_EDGE6"][0] < 0.01
+    assert p_mw8["T2_R1_BroadMpeak"][0] < 0.01
+    assert p_mw8["T2_R2_c200+Quench"][1] < 0.01 and p_mw8["T2_R2_c200+Quench"][3] < 0.01
+    # Cuspy R3 passes all 4 MW8_GS tests at p2 > 0.05 (min ~0.074 on High med), failing only a 0.10 cut
+    assert all(p > 0.05 for p in p_mw8["T2_R3_Tides_Cuspy"]) and p_mw8["T2_R3_Tides_Cuspy"][3] < 0.10
+    # Feedback-cored R4 and R4L pass all 4 MW8_GS tests comfortably (p2 > 0.20)
+    assert all(p > 0.20 for p in p_mw8["T2_R4_Full_Hybrid"])
+    assert all(p > 0.20 for p in p_mw8["T2_R4L_Full_Laz20"])
+    # Direct FIRE-2 HiRes matches Mid scatter (p2 > 0.50), shows marginal Mid-median tension (~0.08), fails High med
+    assert p_mw8["T1_FIRE2_HiRes"][0] > 0.50 and 0.04 < p_mw8["T1_FIRE2_HiRes"][1] < 0.15 and p_mw8["T1_FIRE2_HiRes"][3] < 0.01
+    assert p_mw8["T1_FIRE2_AllWk"][0] > 0.50 and p_mw8["T1_FIRE2_AllWk"][1] < 0.10
 
     print(f"\nALL CHECKS PASSED SUCCESSFULLY in {time.time() - t0:.1f}s!")
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     main()

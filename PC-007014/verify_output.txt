@@ -1,16 +1,16 @@
 ========================================================================================
 SECTION 1: EXACT REPRODUCTION OF PUBLISHED ALPHA EVALUATIONS (2019, 2023, 2025)
 ========================================================================================
-  Toh+2019 (1905.02768):    reproduced alpha = -268.814 (published -268.82(30)), beta_SoS = 27.026
+  Toh+2019 (1905.02768):      reproduced alpha = -268.814 (published -268.82(30)), beta_SoS = 27.026
   Tran Tan+2023 (2306.09573): reproduced alpha = -266.305 (published -266.31(23)), beta_SoS = 27.0224 (pub 27.023)
-  Quirk 2025 (Thesis T5.5): reproduced alpha = -267.855 (published -267.86(20)), beta_SoS = 26.9842
-  Roberts+2023 (2211.11134): reproduced alpha = -267.408, beta_SoS = 27.0207
+  Quirk 2025 (Thesis T5.5):   reproduced alpha = -267.855 (published -267.86(20)), beta_SoS = 26.9842
+  Roberts+2023 (2211.11134):  reproduced alpha = -267.408, beta_SoS = 27.0207
   Published Quirk25 vs TranTan23 tension = 5.09 sigma (Delta = -1.55 a_0^3)
 
 ========================================================================================
 SECTION 2: OMISSION OF Cs+ IONIC CORE POLARIZABILITY IN TOH+2019 & QUIRK+2024/2025
 ========================================================================================
-  Safronova+2016 check: alpha_val(7s) = 6220.13, + alpha_core(15.84) = 6235.97 [Table 4: 6237(42)]
+  Safronova+2016 check: alpha_val(7s) = 6219.66, + alpha_core(15.84) = 6235.50 [Table 4: 6237(42)]
   Bennett+1999: Delta_alpha = 5836.87(6.43) => alpha_0(7s) = 6238.0(6.4) [Toh Thesis T8.1: 6238.0(64)]
   Quirk+2024:   Delta_alpha = 5806.81(2.33) => alpha_0(7s) = 6207.91(2.38) [Quirk PRL: 6207.9(2.4)]
   Toh+2019 raw (core=0):    d7s7p1=10.3250(51) [pub 10.325(5)], d7s7p3=14.3435(69) [pub 14.344(7)]
@@ -19,105 +19,149 @@ SECTION 2: OMISSION OF Cs+ IONIC CORE POLARIZABILITY IN TOH+2019 & QUIRK+2024/20
     d7s7p1 = 10.2907(21)  [-4.08s vs Quirk raw; -0.20s vs Tan23 (was +1.64s); -0.27s vs Rob23]
     d7s7p3 = 14.2952(27)  [-5.27s vs Quirk raw; -0.18s vs Tan23 (was +1.34s); -0.24s vs Rob23]
   Route A (Safronova+2016 RPA core 15.84):  d7s7p1 = 10.2907, d7s7p3 = 14.2951
-  Route B (core-free, direct 6p lifetimes): alpha_val(7s) = 6190.46 => d7s7p1 = 10.2893, d7s7p3 = 14.2932
+  Route B (core-free, direct 6p lifetimes tau=30.484 ns): alpha_val(7s) = 6190.56 => d7s7p1 = 10.2894, d7s7p3 = 14.2933
   Shift in alpha(6s->7s) from restoring alpha_core+vc(7s): +0.1594 a_0^3
-  Max sensitivity of alpha(6s->7s) over alpha_vc(7s) in [-0.30, 0.00]: +/- 0.0015 a_0^3 (80x smaller!)
+  Max sensitivity of alpha(6s->7s) over alpha_vc(7s) in [-0.30, 0.00]: +/- 0.0015 a_0^3 (104x smaller!)
   Downstream check (Toh+2019 PRA 100, 052507): d(7p1/2-5d3/2) shifts 2.0330 [pub 2.033(5)] -> 2.0482 (+3.0 sigma!)
 
 ========================================================================================
 SECTION 3: FULL-COVARIANCE RE-EVALUATION OF QUIRK (2025) (+ CORE FIX + RATKATA21)
 ========================================================================================
-  Combined exp alpha/beta: raw = -9.9032(70), HFI-corrected (Xiao+2023) = -9.9045(70)
-  Quirk25_raw         : alpha=-267.8468(2398) [sigma=0.2398], beta_SoS=26.9871(1975), (a/b)_SoS=-9.9250(720), beta_alpha(HFI)=27.0430(308) [+1.44s vs b_M1]
-  Quirk25_core_only   : alpha=-267.6871(2397) [sigma=0.2397], beta_SoS=26.9761(1975), (a/b)_SoS=-9.9231(720), beta_alpha(HFI)=27.0268(308) [+1.17s vs b_M1]
-  Quirk25_core_Rat21  : alpha=-267.7100(2375) [sigma=0.2375], beta_SoS=27.0192(1877), (a/b)_SoS=-9.9081(686), beta_alpha(HFI)=27.0292(306) [+1.21s vs b_M1]
-  ExpAvg_Amiot_Rat21  : alpha=-267.5809(2331) [sigma=0.2331], beta_SoS=27.0062(1876), (a/b)_SoS=-9.9081(686), beta_alpha(HFI)=27.0161(302) [+1.00s vs b_M1]
+  Combined exp alpha/beta: raw = -9.9032(70), exact Xiao Eq.(44) (+0.73e-4) = -9.9039(70) [Xiao text +1.3e-4: -9.9045]
+  Quirk25_raw_ind6p   : alpha=-267.8468(2289) [sigma=0.2289], beta_SoS=26.9871(2038), (a/b)_SoS=-9.9250(750), beta_alpha(HFI)=27.0445(299) [+1.48s vs b_M1]
+  Quirk25_raw_cor6p   : alpha=-267.8468(2376) [sigma=0.2376], beta_SoS=26.9871(1875), (a/b)_SoS=-9.9250(687), beta_alpha(HFI)=27.0445(306) [+1.47s vs b_M1]
+  Quirk25_core_only   : alpha=-267.6871(2288) [sigma=0.2288], beta_SoS=26.9761(2038), (a/b)_SoS=-9.9231(750), beta_alpha(HFI)=27.0284(299) [+1.21s vs b_M1]
+  Quirk25_core_Rat21  : alpha=-267.7100(2375) [sigma=0.2375], beta_SoS=27.0192(1877), (a/b)_SoS=-9.9081(686), beta_alpha(HFI)=27.0307(306) [+1.24s vs b_M1]
+  ExpAvg_Amiot_Rat21  : alpha=-267.5809(2331) [sigma=0.2331], beta_SoS=27.0062(1876), (a/b)_SoS=-9.9081(686), beta_alpha(HFI)=27.0177(302) [+1.02s vs b_M1]
 
 ========================================================================================
-SECTION 4: TRAN TAN+2023 (2306.09573) SCALING CANCELLATION & MULTI-OBSERVABLE AUDIT
+SECTION 4: TRAN TAN+2023 (2306.09573) ERROR-CORRELATION SENSITIVITY & OBSERVABLE AUDIT
 ========================================================================================
-  Contribution to alpha(n=6,7)   | 6 strong MEs | 2 weak 6s-7p |    Net    | Cancellation
-  -------------------------------+--------------+--------------+-----------+-------------
-  Valence triples (vT)           |     +0.9513  |    +11.8969  | +12.8626  |   0.0%
-  Core triples (pT)              |     +0.2548  |     -0.0566  |  +0.1983  |  22.2%
-  Energy scaling (used for err)  |     +0.6660  |     -0.9969  |  -0.3297  |  66.8%
-  Dress + Breit + QED + Basis    |     -0.0707  |     -0.0057  |  -0.0764  |   0.0%
+  Exact reproduction of 2306.09573 Table 2 (CC sequence for alpha_main and beta_main):
+    SD                : a_main = -272.8141 (pub -272.81) | b_main = 26.9067 (pub 26.907)
+    CCSD              : a_main = -279.6335 (pub -279.63) | b_main = 27.1872 (pub 27.187)
+    CCSDvT            : a_main = -266.1192 (pub -266.12) | b_main = 27.3429 (pub 27.343)
+    CCSDpTvT          : a_main = -265.9268 (pub -265.93) | b_main = 27.2970 (pub 27.297)
+    CCSDpTvT(scaled)  : a_main = -266.3134 (pub -266.31) | b_main = 27.1997 (pub 27.200)
+    Final             : a_main = -266.3849 (pub -266.39) | b_main = 26.9954 (pub 26.996)
+  Model 1 (2306.09573 published sum-level correlated recipe):
+    sigma_CC = 0.1933 (pub 0.19), sigma_B+Q+B = 0.0358 (pub 0.04) => sigma_main = 0.1966 (pub 0.20), sigma_tot = 0.2410 [rounded 0.20,0.10,0.09] / 0.2382 [unrounded main] / 0.2308 [unrounded cv/tail rule] (pub 0.23)
 
-  Tran Tan+2023 propagated error from 2303.03721 Tables 4-7:
-    Uncorrelated across 8 MEs:    +/- 0.4649 a_0^3 (2.02x quoted 0.23!)
-    Spin-orbit doublet correlated: +/- 0.6289 a_0^3 (2.73x quoted 0.23!)
+  Complete 11-step decomposition of alpha_main shifts (2303.03721 Tables 4-7):
+    Step                |   d_6p   |   d_7p   | d_Strong6 |  d_Weak2  | d_8..12 |  d_main  | Canc(S6,W2)
+    --------------------+----------+----------+-----------+-----------+---------+----------+------------
+    DHF -> BO           | +21.3998 | -16.2893 |  +34.5707 |  -31.7078 | -2.2486 |  +2.8618 |   91.7%
+    BO -> RPA(BO)       |  +8.3458 | +54.9967 |  +10.0140 |  +53.7747 | +3.0286 | +66.3711 |    0.0%
+    RPA(BO) -> SD       |  -1.6495 |  +1.0795 |   -2.8547 |   +2.2663 | +0.2061 |  -0.3639 |   79.4%
+    SD -> CCSD          |  -3.4946 |  -3.2147 |   -4.1297 |   -2.5684 | -0.1101 |  -6.8194 |    0.0%
+    CCSD -> CCSDvT      |  +1.1345 | +11.7281 |   +0.9513 |  +11.8969 | +0.6517 | +13.5143 |    0.0%
+    CCSDvT -> CCSDpTvT  |  +0.1704 |  +0.0279 |   +0.2548 |   -0.0566 | -0.0058 |  +0.1925 |   22.2%
+    Scaling (pure)      |  +0.5006 |  -0.8380 |   +0.6660 |   -1.0046 | -0.0491 |  -0.3866 |   66.3%
+    Dressing            |  -0.0474 |  -0.2641 |   -0.0545 |   -0.2570 | -0.0133 |  -0.3248 |    0.0%
+    Breit               |  -0.0355 |  -0.3254 |   -0.0177 |   -0.3433 | -0.0169 |  -0.3778 |    0.0%
+    QED                 |  +0.0102 |  +0.6504 |   -0.0856 |   +0.7456 | +0.0448 |  +0.7054 |   11.5%
+    Basis               |  +0.0481 |  -0.1200 |   +0.0871 |   -0.1590 | -0.0100 |  -0.0819 |   54.8%
+
+  Model 1b (Mechanism-separated sum-level; 100% inter-transition correlation within each mechanism):
+    Inside Final - Scaled (-0.0716, linear 4-sum=-0.0791; Breit+QED+Basis alone=+0.2457, half=0.1228):
+      Dressing(-0.325) + Breit(-0.378) = -0.703 vs QED(+0.705) [99.6% canc.], Basis(-0.082)
+    0.5*Scal=0.1933, 0.5*Breit=0.1889, 0.25*QED=0.1764, 0.5*Basis=0.0409 (Dressing absorbed in Scal per 2303.03721 Sec.III)
+    => sigma_main(mech-sep) = 0.3253, sigma_tot(mech-sep) = 0.3520 a_0^3 [unrounded cv/tail: 0.3471; +0.5*Dress: 0.3877]
+
+  Model 2 (Alternative correlation assumptions from 2303.03721 Tables 4-7):
+    Model 2a (uncorrelated across per-element errors): +/- 0.4649 a_0^3
+    Model 2b (doublet-correlated, independent pairs):  +/- 0.6289 a_0^3
+    Pure 0.5*Scaling exact rho=-1 cancellation: |0.2503 (6p) - 0.4436 (7p+8..12)| = 0.1933 (rho=0 => 0.5093)
+    Pure 0.5*Scaling exact rho=-1 (S6 vs W2+8..12): |0.3330 - 0.5269| = 0.1939 (rho=0 => 0.6233)
+    Same-sign (rho=+1) 0.5*Scaling upper envelope:     +/- 0.8599 a_0^3 (main only)
+    Min sigma_main from 2303.03721 Err even at rho=-1: +/- 0.2220 a_0^3
 
   Reconciled Quirk25(corr) vs TranTan23 gap = +1.4051 a_0^3:
-    6s-7p_J (disputed): +1.0559 (75.2%)
-    6s-6p_J (Tan overshoot): +0.2499 (17.8%)
-    7s-6p_J:            +0.1282 (9.1%)
-    7s-7p_J (RESOLVED!): -0.0175 (-1.2%)
-  Tension drops from 5.09 sigma -> 2.69 sigma (uncorr Tan err 0.465) / 2.09 sigma (doublet-corr Tan err 0.629)
+    6s-7p_J (disputed):       +1.0559 (75.2%)
+    6s-6p_J (Tan overshoot):  +0.2499 (17.8%)
+    7s-6p_J:                  +0.1282 (9.1%)
+    7s-7p_J (RESOLVED!):      -0.0175 (-1.2%)
+  Tension vs raw published 5.09 sigma:
+    Model 1  (published correlated sum-level 0.23)  : 4.25 sigma  [primary benchmark]
+    Model 1b (mechanism-separated sum-level 0.352)  : 3.31 sigma
+    Model 2a (alt. uncorrelated per-element 0.465)  : 2.69 sigma
+    Model 2b (alt. doublet-correlated 0.629)        : 2.09 sigma
 
   Multi-observable point-prediction pulls (in exp sigma; direct tau_6p3/2 = 30.484(36) ns):
-    Toh 2019               : a6s=-1.69s, t6p3=-1.91s, R66^2=-4.88s, t7s=-0.11s, R76=-0.01s, da76=+18.88s, (a/b)=-6.01s | chi2(6)=386.80, chi2(7)=422.94
-    Quirk 2025 (raw)       : a6s=-1.69s, t6p3=-1.91s, R66^2=-4.88s, t7s=-0.11s, R76=-0.01s, da76= +6.56s, (a/b)=-3.14s | chi2(6)= 73.38, chi2(7)= 83.25
-    Quirk 2025 (cor+Rat21) : a6s=-1.45s, t6p3=-2.32s, R66^2=-0.00s, t7s=-0.11s, R76=-0.01s, da76= +0.30s, (a/b)=-0.59s | chi2(6)=  7.59, chi2(7)=  7.94
-    Tran Tan 2023 (final)  : a6s=-4.43s, t6p3=+1.04s, R66^2=+0.77s, t7s=+1.31s, R76=+0.01s, da76= +2.12s, (a/b)=+7.11s | chi2(6)= 27.54, chi2(7)= 78.07
-    Roberts 2023 (AMPSCI)  : a6s=-1.68s, t6p3=-2.01s, R66^2=-1.43s, t7s=+3.11s, R76=+0.03s, da76= +4.64s, (a/b)=+1.16s | chi2(6)= 40.15, chi2(7)= 41.49
-  Tran Tan 2023 alpha_0(6s) = 398.83(0.90)_th vs exp 401.1(5): -4.43 sigma_exp (-2.19 sigma_tot)
+    Toh 2019               : a6s=-1.52s, t6p3=-1.91s, R66^2=-4.88s, t7s=-0.11s, R76=-0.01s, da76=+19.87s, (a/b)=-6.09s | chi2(6)=424.44, chi2(7)=461.56
+    Quirk 2025 (raw)       : a6s=-1.52s, t6p3=-1.91s, R66^2=-4.88s, t7s=-0.11s, R76=-0.01s, da76= +6.90s, (a/b)=-3.22s | chi2(6)= 77.32, chi2(7)= 87.71
+    Quirk 2025 (cor+Rat21) : a6s=-1.29s, t6p3=-2.32s, R66^2=-0.00s, t7s=-0.11s, R76=-0.01s, da76= +0.30s, (a/b)=-0.67s | chi2(6)=  7.17, chi2(7)=  7.63
+    Tran Tan 2023 (final)  : a6s=-4.14s, t6p3=+1.04s, R66^2=+0.77s, t7s=+1.31s, R76=+0.01s, da76= +2.23s, (a/b)=+7.03s | chi2(6)= 25.45, chi2(7)= 74.84
+    Roberts 2023 (AMPSCI)  : a6s=-1.52s, t6p3=-2.01s, R66^2=-1.43s, t7s=+3.11s, R76=+0.03s, da76= +4.87s, (a/b)=+1.08s | chi2(6)= 41.82, chi2(7)= 42.98
+  Tran Tan 2023 alpha_0(6s) = 398.85(0.90)_th vs exp 401.1(5): -4.14 sigma_exp+core/tail (-4.51 vs pure 0.5; -2.15 sigma_tot)
 
 ========================================================================================
 SECTION 5: NON-CIRCULAR DETERMINATIONS OF ALPHA & EXCLUSION VERDICT
 ========================================================================================
   Route 1 (Strictly E1-free, M1_hf/beta + alpha/beta):
-    With Xiao+2023 HFI shift: alpha_M1 = -266.995(539) a_0^3 (0.202%)
-    Without HFI shift:        alpha_M1 = -266.961(539) a_0^3; A_7s update = +0.0201 a_0^3 (negligible)
-    vs Toh 2019 (-268.82(30))                : +2.96 sigma (HFI), +3.01 sigma (unshifted)
-    vs Quirk 2025 raw (-267.86(20))          : +1.50 sigma (HFI), +1.56 sigma (unshifted)
-    vs Quirk 2025 core+Rat21 (-267.71(24))   : +1.21 sigma (HFI), +1.27 sigma (unshifted)
-    vs Tran Tan 2023 raw err (-266.31(23))   : -1.17 sigma (HFI), -1.11 sigma (unshifted)
-    vs Tran Tan 2023 cor err (-266.31(47))   : -0.96 sigma (HFI), -0.91 sigma (unshifted)
+    With exact Xiao Eq.(44) HFI shift: alpha_M1 = -266.980(539) a_0^3 (0.202%)
+    Without HFI shift:                 alpha_M1 = -266.961(539) a_0^3; Xiao text (+1.3e-4): -266.995; A_7s update = +0.0201
+    vs Toh 2019 (-268.82(30))                      : +2.98 sigma (HFI), +3.01 sigma (unshifted)
+    vs Quirk 2025 raw (-267.86(20))                : +1.53 sigma (HFI), +1.56 sigma (unshifted)
+    vs Quirk 2025 core+Rat21 (-267.71(24))         : +1.24 sigma (HFI), +1.27 sigma (unshifted)
+    vs Tran Tan 2023 published (-266.31(23))       : -1.14 sigma (HFI), -1.11 sigma (unshifted)
+    vs Tran Tan 2023 mech-sep (-266.31(35))        : -1.04 sigma (HFI), -1.01 sigma (unshifted)
+    vs Tran Tan 2023 alt. uncorr (-266.31(47))     : -0.94 sigma (HFI), -0.91 sigma (unshifted)
+    vs Tran Tan 2023 alt. dbl-corr (-266.31(63))   : -0.81 sigma (HFI), -0.79 sigma (unshifted)
 
   Route 2 (Absorption-free, M1_hf-free 7p-lifetime 5d-scale elimination; rho=0.86867):
     d(6s-7p3/2) = 0.5677(72) [Damitz: 0.5742(6), Tan23: 0.5704(19)]
     d(6s-7p1/2) = 0.2739(38) [Damitz: 0.2781(5), Tan23: 0.2752(18)]
-    alpha_tau7p = -266.02 +/- 1.79 a_0^3 (0.67%)
+    alpha_tau7p = -266.01 +/- 1.79 a_0^3 (0.67%)
 
   Route 3 (Exact algebraic 7p elimination via alpha/beta):
     c_nj = beta_nj/alpha_nj: c61=+4.8510, c63=-1.8802, c71=+0.7416, c73=-0.3655
-    r_6 = -0.13500, r_7 = -0.06973 => alpha_alg = -271.16 +/- 6.96 a_0^3 (R76 alone: +/- 5.81 a_0^3)
+    r_6 = -0.13500, r_7 = -0.06973 => alpha_alg = -271.11 +/- 6.96 a_0^3 (R76 alone: +/- 5.81 a_0^3)
 
 ========================================================================================
 SECTION 6: GLOBAL NONLINEAR WLS (ALL NON-6s7p-ABSORPTION OBS) & CRAMER-RAO BOUND
 ========================================================================================
   WLS [ALL non-abs obs WITHOUT M1_hf/beta (incl. R5a, R5b, R2_th)]:
-    alpha = -266.7416 +/- 1.5808 a_0^3 (0.593%), d6s7p3 = 0.5708(65), d6s7p1 = 0.2758(33), chi2/dof = 7.66/9 (p=0.569)
+    alpha = -266.5993 +/- 1.6287 a_0^3 (0.611%), d6s7p3 = 0.5702(67), d6s7p1 = 0.2755(33), chi2/dof = 10.80/7 (p=0.148)
   WLS [ALL non-abs obs WITH M1_hf/beta (incl. R5a, R5b, R2_th)]:
-    alpha = -266.9607 +/- 0.5113 a_0^3 (0.192%), d6s7p3 = 0.5717(22), d6s7p1 = 0.2762(13), chi2/dof = 7.68/10 (p=0.660)
-    Global non-abs WLS vs Toh 2019 (-268.82(30))                : +3.14 sigma
-    Global non-abs WLS vs Quirk 2025 raw (-267.86(20))          : +1.64 sigma
-    Global non-abs WLS vs Quirk 2025 core+Rat21 (-267.71(24))   : +1.33 sigma
-    Global non-abs WLS vs Tran Tan 2023 raw err (-266.31(23))   : -1.16 sigma
-    Global non-abs WLS vs Tran Tan 2023 cor err (-266.31(47))   : -0.94 sigma
+    alpha = -266.9340 +/- 0.5127 a_0^3 (0.192%), d6s7p3 = 0.5716(23), d6s7p1 = 0.2762(13), chi2/dof = 10.84/8 (p=0.211)
+    Global non-abs WLS vs Toh 2019 (-268.82(30))                      : +3.18 sigma
+    Global non-abs WLS vs Sahoo & Das 2020 (-268.65(27))              : +2.96 sigma
+    Global non-abs WLS vs Quirk 2025 raw (-267.86(20))                : +1.68 sigma
+    Global non-abs WLS vs Quirk 2025 core+Rat21 (-267.71(24))         : +1.37 sigma
+    Global non-abs WLS vs Tran Tan 2023 published (-266.31(23))       : -1.11 sigma
+    Global non-abs WLS vs Tran Tan 2023 mech-sep (-266.31(35))        : -1.00 sigma
+    Global non-abs WLS vs Tran Tan 2023 alt. uncorr (-266.31(47))     : -0.90 sigma
+    Global non-abs WLS vs Tran Tan 2023 alt. dbl-corr (-266.31(63))   : -0.77 sigma
+  Implied beta & Q_W vs 2611.07997 (beta=27.048(26) -> Q_W=-72.83, SM=-73.23):
+    Quirk25 core+Rat21: beta=27.031(31) -> Q_W=-72.78 (Delta Q_W=+0.45)
+    Global non-abs WLS: beta=26.954(49) -> Q_W=-72.58 (Delta Q_W=+0.65)
 
   Exact Fisher-Information / Cramer-Rao Lower Bounds sigma_min(alpha) [target = 0.27 a_0^3 (0.10%)]:
-    S0  : Pure E1-free (ONLY alpha/beta + M1_hf/beta)                 :  0.5392 a_0^3 (0.201%)  [2.00x target]
-    S1a : Non-abs, NO M1_hf, NO R5d ratios, NO R2_th                  :  7.1582 a_0^3 (2.674%)  [26.51x target]
-    S1b : Non-abs, NO M1_hf, NO R5d ratios, + R2_th                   :  4.9410 a_0^3 (1.846%)  [18.30x target]
-    S1c : Non-abs, NO M1_hf, + Roberts23 R5d ratios + R2_th           :  1.5888 a_0^3 (0.594%)  [5.88x target]
-    S2a : Non-abs + M1_hf, NO R5d ratios, NO R2_th                    :  0.5377 a_0^3 (0.201%)  [1.99x target]
-    S2b : Non-abs + M1_hf + Roberts23 R5d ratios + R2_th              :  0.5122 a_0^3 (0.191%)  [1.90x target]
-    S2c : S2b + Amiot+2002 photoassociation C3                        :  0.5122 a_0^3 (0.191%)  [1.90x target]
-    S3a : Restoring Damitz19 (NO M1_hf, NO Amiot02) [benchmark]       :  0.2417 a_0^3 (0.090%)  [0.90x target]
-    S3b : Restoring Damitz19 + M1_hf [benchmark]                      :  0.2206 a_0^3 (0.082%)  [0.82x target]
-    S1* : Idealized ~ZERO error on R5a, R5b, R2, 7p_ext (NO M1_hf)    :  0.6992 a_0^3 (0.261%)  [2.59x target]
-    S2* : Idealized ~ZERO error on R5a, R5b, R2, 7p_ext (+ M1_hf)     :  0.4277 a_0^3 (0.160%)  [1.58x target]
+    S0  : Pure E1-free (ONLY alpha/beta + M1_hf/beta)                 :  0.5388 a_0^3 (0.202%)  [2.00x target]
+    S1a : Non-abs, NO M1_hf, NO R5d ratios, NO R2_th                  :  7.1819 a_0^3 (2.691%)  [26.60x target]
+    S1b : Non-abs, NO M1_hf, NO R5d ratios, + R2_th                   :  4.9816 a_0^3 (1.866%)  [18.45x target]
+    S1c : Non-abs, NO M1_hf, + Roberts23 R5d ratios + R2_th           :  1.6145 a_0^3 (0.605%)  [5.98x target]
+    S2a : Non-abs + M1_hf, NO R5d ratios, NO R2_th                    :  0.5374 a_0^3 (0.201%)  [1.99x target]
+    S2b : Non-abs + M1_hf + Roberts23 R5d ratios + R2_th              :  0.5127 a_0^3 (0.192%)  [1.90x target]
+    S2c : S2b + Amiot+2002 photoassociation C3                        :  0.5127 a_0^3 (0.192%)  [1.90x target]
+    S3a : Restoring Damitz19 (NO M1_hf, NO Amiot02) [benchmark]       :  0.2420 a_0^3 (0.091%)  [0.90x target]
+    S3b : Restoring Damitz19 + M1_hf [benchmark]                      :  0.2208 a_0^3 (0.083%)  [0.82x target]
+    S1* : Zero error on R5a, R5b, R2_th, 7p_ext (5d scale free, NO M1):  0.6929 a_0^3 (0.260%)  [2.57x target]
+    S2* : Zero error on R5a, R5b, R2_th, 7p_ext (5d scale free, + M1) :  0.4260 a_0^3 (0.160%)  [1.58x target]
+    S1**: Zero error on ALL 7p-5d, 6d, 8s theory (NO M1_hf)           :  0.3360 a_0^3 (0.126%)  [1.24x target]
+    S2**: Zero error on ALL 7p-5d, 6d, 8s theory (+ M1_hf)            :  0.2852 a_0^3 (0.107%)  [1.06x target]
 
 ========================================================================================
 SECTION 7: QUANTITATIVE EXPERIMENTAL REQUIREMENTS TO REACH <= 0.10% (0.27 a_0^3)
 ========================================================================================
   Path 1 (Strictly E1-free M1_hf/beta): given current alpha/beta err 0.070%,
     need total beta_M1 err <= 0.071% (e.g. <= 0.05% exp M1_hf/beta + <= 0.05% theory M1_hf).
-  Path 2 (Vapor-density-free Cs 6s blue tune-out wavelengths):
-    Near 7p1/2: lambda_TO^(1) = 460.20147 nm (Damitz19) vs 460.18137 nm (Tan23) -> Delta = +20.1 pm
-    Near 7p3/2: lambda_TO^(2) = 457.23602 nm (Damitz19) vs 457.22245 nm (Tan23) -> Delta = +13.6 pm
-    Background pol at 457.2 nm: -132.42 +/- 0.28 a_0^3 (0.21%) => floor on d(6s-7p) = 0.105% => sigma(alpha) ~ 0.24 a_0^3!
-  Path 3 (7p_J -> 6s / 7p_J -> 7s fluorescence branching ratio to <= 0.25%): sigma(alpha) = 0.260 a_0^3 (< 0.27 a_0^3)!
+  Path 2 (Vapor-density-free Cs 6s blue tune-out wavelengths, vacuum fine-structure centroids):
+    Near 7p1/2: lambda_TO^(1) = 460.20147 nm (Damitz19) vs 460.18137 nm (Tan23) -> Delta = +20.1 pm [dyn-core: +20.3 pm]
+    Near 7p3/2: lambda_TO^(2) = 457.23602 nm (Damitz19) vs 457.22245 nm (Tan23) -> Delta = +13.6 pm [dyn-core: +13.6 pm]
+    Static-core bg at 457.2 nm: -132.42 +/- 0.28 a_0^3 (0.21%) => floor d = 0.105% => full-cov sigma(alpha) = 0.234 a_0^3
+    Dynamic-core+tail bg check: -131.77 +/- 0.39 a_0^3 (0.30%) => floor d = 0.148% => full-cov sigma(alpha) = 0.276 a_0^3
+  Path 3 (7p_J -> 6s / 7p_J -> 7s branching ratio <= 0.25%): full-cov sigma(alpha) = 0.252 (corr) / 0.222 (indep) a_0^3 (< 0.27 a_0^3)!
 
 ALL CHECKS PASSED SUCCESSFULLY (EXIT 0).

@@ -12,10 +12,16 @@ Table I Schwarzschild greybody fits, and Gow et al. (2022, arXiv:2009.03204) Tab
 peak-region fit parameters are embedded directly below.
 """
 
+import os
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
+os.environ.setdefault("OMP_NUM_THREADS", "1")
+os.environ.setdefault("MKL_NUM_THREADS", "1")
+os.environ.setdefault("NUMEXPR_NUM_THREADS", "1")
+
 import time
 import numpy as np
 from scipy.integrate import quad
-from scipy.optimize import brentq, minimize_scalar
+from scipy.optimize import brentq, minimize, minimize_scalar
 from scipy.special import erf, gamma as gam, gammainc, gammaln, log_ndtr, ndtr
 
 T_START = time.perf_counter()
@@ -89,7 +95,6 @@ EMBEDDED_BOUNDS = {
 }
 
 # Acharya & Khatri (2020, JCAP 06 (2020) 018, arXiv:2002.00898) Table 1 (Planck 2018)
-# Monochromatic constraints on INITIAL PBH mass M_i (in grams) and initial fraction f_BH = rho_i / rho_DM
 CMB_AK20_M = np.array([1.1e13, 1.2e13, 1.5e13, 2.0e13, 2.5e13, 4.0e13, 1.0e14, 1.0e15, 1.0e16, 2.0e16, 5.0e16])
 CMB_AK20_F = np.array([3.05e-4, 1.78e-5, 5.32e-8, 5.36e-10, 5.31e-11, 9.10e-11, 4.36e-9, 2.58e-6, 2.54e-3, 3.20e-2, 1.94])
 
@@ -182,8 +187,8 @@ def evolve_psi(m_grid, psi_i_fn, mode='exact'):
     else:
         raise ValueError(mode)
     S_init = float(np.trapezoid(m_grid * psi_i_fn(m_grid), np.log(m_grid)))
-    S_surv = float(np.trapezoid(m_grid * raw, np.log(m_grid))) / max(S_init, 1e-300)
     Z_raw = float(np.trapezoid(m_grid * raw, np.log(m_grid)))
+    S_surv = Z_raw / max(S_init, 1e-300)
     return (raw / Z_raw if Z_raw > 0 else np.zeros_like(raw)), S_surv
 
 # =============================================================================
@@ -199,7 +204,6 @@ SET_FUT_GG = ['Voyager18', 'GECCO_fut', 'WDmicro_fut', 'HSC20', 'EROS07']
 M_EVAL = np.geomspace(1e12, 1e31, 1200)
 LNM_EVAL = np.log(M_EVAL)
 DLNM_EVAL = LNM_EVAL[1] - LNM_EVAL[0]
-# Trapezoidal weights in ln(m)
 TRAP_W_EVAL = np.full_like(M_EVAL, DLNM_EVAL)
 TRAP_W_EVAL[0] *= 0.5; TRAP_W_EVAL[-1] *= 0.5
 MI_EVAL = Mi_from_m(M_EVAL)
@@ -282,7 +286,7 @@ def find_window(make_psi, bset, include_cmb=True, ev_mode='exact', low_extrap='b
     mps = np.geomspace(1e16, 1e24, n_mp)
     fe = np.zeros_like(mps)
     dom = []
-    inv_mat = np.array([INV_F_CACHE[low_extrap][nm] for nm in bset])  # (Nb, Nm)
+    inv_mat = np.array([INV_F_CACHE[low_extrap][nm] for nm in bset])
     for i, mp in enumerate(mps):
         pf = make_psi(mp)
         pN, S = evolve_psi_fast(pf, mode=ev_mode)
@@ -345,19 +349,53 @@ def P_plateau(k, W, nt=0.0):
     kmin, kmax = np.exp(-0.5 * W), np.exp(+0.5 * W)
     return (k**nt) / ((1.0 + (kmin / k)**4) * (1.0 + (k / kmax)**4))
 
-def get_variances(ln_r_nodes, P_func, use_T=True, local_eta=None, n_k=6001):
-    lnk = np.linspace(ln_r_nodes[0] - 12.0, ln_r_nodes[-1] + 12.0, n_k)
-    k = np.exp(lnk); Pk = P_func(k); r = np.exp(ln_r_nodes); dl = lnk[1] - lnk[0]
-    sc2 = np.zeros_like(r); scr2 = np.zeros_like(r); sr2 = np.zeros_like(r)
-    for i, ri in enumerate(r):
-        x = k * ri
-        wth = W_TH(x)
+_VAR_CACHE = {}
+
+def get_variances(ln_r_nodes, P_func, use_T=True, local_eta=None, sub=8, cache_key=None, need_sr=True):
+    if cache_key is not None and cache_key in _VAR_CACHE:
+        return _VAR_CACHE[cache_key]
+    dr = ln_r_nodes[1] - ln_r_nodes[0]
+    h = dr / sub
+    n_r = len(ln_r_nodes)
+    pad = int(np.ceil(12.0 / h))
+    n_k = (n_r - 1) * sub + 2 * pad + 1
+    ln_k0 = ln_r_nodes[0] - pad * h
+    ln_k = ln_k0 + np.arange(n_k) * h
+    Pk = P_func(np.exp(ln_k)) * h
+    Pk[0] *= 0.5; Pk[-1] *= 0.5
+    n_u = (n_r - 1) * sub + n_k
+    u = ln_r_nodes[0] + ln_k0 + np.arange(n_u) * h
+    x = np.exp(np.clip(u, -80.0, 80.0))
+    wth = W_TH(x)
+    t2 = T_rad(x)**2 if use_T else 1.0
+    x2 = x * x
+    hi = x > 200.0
+    Kc_raw = (16.0 / 81.0) * (x2 * x2) * (wth * wth) * t2
+    Kc = np.where(hi, (36.0 / (x2 * x2)) if use_T else (8.0 / 9.0), Kc_raw)
+    nz = np.where(Pk > 0.0)[0]
+    j0, j1 = int(nz[0]), int(nz[-1]) + 1
+    P_sub = Pk[j0:j1]
+    item = Kc.strides[0]
+    view_c = np.lib.stride_tricks.as_strided(Kc, shape=(n_r, n_k), strides=(sub * item, item))
+    sc2 = view_c[:, j0:j1] @ P_sub
+    if need_sr:
         ws = W_s(x) if local_eta is None else (W_s(x) - W_s(local_eta * x))
-        t2P = (T_rad(x)**2 if use_T else 1.0) * Pk
-        sc2[i]  = (16.0 / 81.0) * np.trapezoid((x**4) * (wth**2) * t2P, dx=dl)
-        scr2[i] = (4.0 / 9.0)   * np.trapezoid((x**2) * wth * ws * t2P, dx=dl)
-        sr2[i]  =                 np.trapezoid((ws**2) * t2P, dx=dl)
-    return sc2, scr2, sr2
+        Kcr_raw = (4.0 / 9.0) * x2 * wth * ws * t2
+        Kr_raw  = (ws * ws) * t2
+        eta_fac = 1.0 if local_eta is None else (1.0 + 1.0 / (local_eta**2))
+        Kcr = np.where(hi, 0.0, Kcr_raw)
+        Kr  = np.where(hi, (20.25 * eta_fac / (x2 * x2 * x2)) if use_T else (0.5 * eta_fac / x2), Kr_raw)
+        view_cr = np.lib.stride_tricks.as_strided(Kcr, shape=(n_r, n_k), strides=(sub * item, item))
+        view_r  = np.lib.stride_tricks.as_strided(Kr,  shape=(n_r, n_k), strides=(sub * item, item))
+        scr2 = view_cr[:, j0:j1] @ P_sub
+        sr2  = view_r[:, j0:j1]  @ P_sub
+    else:
+        scr2 = np.zeros_like(sc2)
+        sr2  = np.zeros_like(sc2)
+    res = (sc2, scr2, sr2)
+    if cache_key is not None:
+        _VAR_CACHE[cache_key] = res
+    return res
 
 def P_USR_exact(Cl, sc, sr, scr2, beta_ng):
     """Exact closed-form 1-point compaction PDF for zeta = -(1/beta_ng) ln(1 - beta_ng zeta_G)."""
@@ -378,7 +416,7 @@ def P_USR_exact(Cl, sc, sr, scr2, beta_ng):
     return t1 + t2
 
 def P_quad_fNL(Cl, sc, sr, scr2, fNL):
-    """Vectorized 1D marginalization over zeta_G for F(zG)=zG+(3/5)fNL zG^2. Accepts scalar or 1D array Cl, sc, sr, scr2."""
+    """Vectorized 1D marginalization over zeta_G for F(zG)=zG+(3/5)fNL zG^2."""
     Cl_a = np.asarray(Cl, dtype=float)
     sc_a = np.broadcast_to(np.asarray(sc, dtype=float), Cl_a.shape)
     sr_a = np.broadcast_to(np.asarray(sr, dtype=float), Cl_a.shape)
@@ -388,7 +426,7 @@ def P_quad_fNL(Cl, sc, sr, scr2, fNL):
     a = 1.2 * fNL
     gcr = np.clip(scr2_a / np.maximum(sc_a * sr_a, 1e-300), -0.999999, 0.999999)
     om = 1.0 - gcr * gcr
-    u = np.linspace(-10.0, 10.0, 121)[None, :]  # (1, Nu)
+    u = np.linspace(-10.0, 10.0, 121)[None, :]
     Cl_v = Cl_a[:, None]; sc_v = np.maximum(sc_a[:, None], 1e-300); sr_v = sr_a[:, None]
     gcr_v = gcr[:, None]; om_v = om[:, None]
     zG = sr_v * u
@@ -399,17 +437,19 @@ def P_quad_fNL(Cl, sc, sr, scr2, fNL):
     val = np.where(valid, np.exp(np.maximum(expo, -700.0)) / (2.0 * np.pi * sc_v * np.sqrt(om_v) * np.abs(np.where(valid, Fp, 1.0))), 0.0)
     return np.trapezoid(val, u[0], axis=1)
 
-def build_compaction_mf(P_func, mode='kappa', param=2.0, local_eta=None, MH_anchor=1e19,
-                        C_th=0.50, K_cc=3.3, gamma_cc=0.36, ln_r_max=20.0, n_r=521, n_M=281, n_edge=80, n_bulk=240):
+def build_compaction_mf(P_func, mode='kappa', param=2.0, local_eta=None, MH_anchor=1e19, f_target=1.0,
+                        C_th=0.50, K_cc=3.3, gamma_cc=0.36, ln_r_max=20.0, n_r=521, n_M=281, n_edge=80, n_bulk=240,
+                        var_key=None, need_sr=True):
     """
     High-accuracy split-quadrature multi-scale compaction mass function solver.
     Splits ln(M_H) integral into:
       [lmin, lsplit] via s = sqrt(ln(M_H) - lmin) to cancel the 1/sqrt(1 - 3/2 C_th - 3/2 y) edge pole,
-      [lsplit, ln_MH_hi] via uniform ln(M_H) grid to resolve narrow variance peaks to <1e-4 accuracy.
-    mode in {'kappa', 'usr', 'quad'}.
+      [lsplit, ln_MH_hi] via peak-adapted uniform ln(M_H) grid.
     """
     ln_r = np.linspace(-ln_r_max, ln_r_max, n_r)
-    sc2, scr2, sr2 = get_variances(ln_r, P_func, use_T=True, local_eta=local_eta)
+    need_sr_eff = need_sr or (mode != 'kappa')
+    ck = (var_key, local_eta, ln_r_max, n_r, need_sr_eff) if var_key is not None else None
+    sc2, scr2, sr2 = get_variances(ln_r, P_func, use_T=True, local_eta=local_eta, cache_key=ck, need_sr=need_sr_eff)
     ln_sc2 = np.log(np.maximum(sc2, 1e-300))
     ln_sr2 = np.log(np.maximum(sr2, 1e-300))
     gcr_n = np.clip(scr2 / np.sqrt(np.maximum(sc2 * sr2, 1e-300)), -0.999999, 0.999999)
@@ -421,7 +461,6 @@ def build_compaction_mf(P_func, mode='kappa', param=2.0, local_eta=None, MH_anch
     ln_MH_hi = np.log(MH_anchor) + 2.0 * ln_r[-1]
     ln_MH_lo = np.log(MH_anchor) + 2.0 * ln_r[0]
     t_edge = np.linspace(1e-6, 1.0, n_edge)
-    # Peak-adapted bulk grid: fine resolution around variance maximum (crucial for narrow Delta=0.3)
     ln_MH_peak = np.log(MH_anchor) + 2.0 * ln_r[int(np.argmax(sc2))]
     ln_MH_fine = np.linspace(max(ln_MH_lo, ln_MH_peak - 5.0), min(ln_MH_hi, ln_MH_peak + 5.0), max(201, n_bulk))
     ln_MH_coarse = np.linspace(ln_MH_lo, ln_MH_hi, n_bulk)
@@ -446,7 +485,6 @@ def build_compaction_mf(P_func, mode='kappa', param=2.0, local_eta=None, MH_anch
             return P_quad_fNL(Cl, sc, sr, scr2_l, param)
         raise ValueError(mode)
 
-    # Fast Fubini total abundance Omega_PBH(A)/Omega_DM for root-finding A_star
     sq_c = np.sqrt(1.0 - 1.5 * C_th)
     Cl_c = (4.0 / 3.0) * (1.0 - sq_c)
     ln_r_fub = 0.5 * (ln_MH_uniform_full - np.log(MH_anchor))
@@ -482,7 +520,6 @@ def build_compaction_mf(P_func, mode='kappa', param=2.0, local_eta=None, MH_anch
             if lmin >= ln_MH_hi:
                 continue
             lsplit = min(lmin + 2.5, ln_MH_hi)
-            # Edge segment [lmin, lsplit] with t^2 smoothing
             t = np.sqrt(lsplit - lmin) * t_edge
             lnMH1 = lmin + t**2
             lnr1 = 0.5 * (lnMH1 - np.log(MH_anchor))
@@ -492,7 +529,6 @@ def build_compaction_mf(P_func, mode='kappa', param=2.0, local_eta=None, MH_anch
             Cl1 = (4.0 / 3.0) * (1.0 - sq1)
             P1 = eval_P(Cl1, lnr1, A)
             I1 = np.trapezoid(2.0 * t * (M_EQ_G / MH1)**0.5 * (M / MH1) * (y1 / (gamma_cc * sq1)) * P1, t)
-            # Bulk segment [lsplit, ln_MH_hi] on fine uniform grid
             I2 = 0.0
             if lsplit < ln_MH_hi - 1e-6:
                 lnMH2 = np.concatenate([[lsplit], ln_MH_uniform_full[ln_MH_uniform_full > lsplit]])
@@ -506,21 +542,17 @@ def build_compaction_mf(P_func, mode='kappa', param=2.0, local_eta=None, MH_anch
             f[j] = (I1 + I2) / OMEGA_DM
         return f
 
-    logA = brentq(lambda la: np.log(max(eval_total_fubini(np.exp(la)), 1e-300)), np.log(1e-7), np.log(10.0), xtol=1e-5)
+    logA = brentq(lambda la: np.log(max(eval_total_fubini(np.exp(la)) / f_target, 1e-300)), np.log(1e-7), np.log(10.0), xtol=1e-5)
     A_star = float(np.exp(logA))
     f = eval_f(A_star)
     tot = float(np.trapezoid(f, lnM))
     f /= tot
 
-    # Exact Theorem 1 analytical low-mass prefactor C_low (evaluated on peak-adapted ln_MH grid)
-    ln_r_clow = ln_r_fub
-    MH_clow = MH_fub
-    P_Clc = eval_P(np.full_like(ln_r_clow, Cl_c), ln_r_clow, A_star)
-    C_low = float(np.trapezoid((M_EQ_G / MH_clow)**0.5 * (MH_clow**(-(1.0 + 1.0/gamma_cc))) * P_Clc, ln_MH_uniform_full)
+    P_Clc = eval_P(np.full_like(ln_r_fub, Cl_c), ln_r_fub, A_star)
+    C_low = float(np.trapezoid((M_EQ_G / MH_fub)**0.5 * (MH_fub**(-(1.0 + 1.0/gamma_cc))) * P_Clc, ln_MH_uniform_full)
                   / (tot * OMEGA_DM * gamma_cc * sq_c * (K_cc**(1.0 / gamma_cc))))
     MH_n = MH_anchor * np.exp(2.0 * ln_r)
 
-    # Type-II abundance fraction f_II = Omega_II / (Omega_I + Omega_II)
     Cl_I = np.linspace(Cl_c, 4.0 / 3.0, 60)
     Cl_II = np.geomspace(4.0 / 3.0, 50.0, 60)
     w_I = np.zeros_like(ln_r); w_II = np.zeros_like(ln_r)
@@ -546,7 +578,6 @@ def build_compaction_mf(P_func, mode='kappa', param=2.0, local_eta=None, MH_anch
     f_type2 = float(Om_II / max(Om_I + Om_II, 1e-300))
 
     psi = f / M_grid
-    # Smooth quadratic peak refinement of log(psi) around argmax
     ip = int(np.argmax(psi))
     if 0 < ip < len(M_grid) - 1:
         y0, y1, y2 = np.log(psi[ip-1]), np.log(psi[ip]), np.log(psi[ip+1])
@@ -583,6 +614,252 @@ def build_compaction_mf(P_func, mode='kappa', param=2.0, local_eta=None, MH_anch
                 u_g=u_g, lnf_g=lnf_g, ln_r=ln_r, sc2=sc2, scr2=scr2, sr2=sr2)
 
 # =============================================================================
+# Module 3B: Exact Gow et al. (2008.03289 / 2009.03204) Peaks Theory & Window
+# =============================================================================
+_GOW_MOM_CACHE = {}
+
+def gow_spectral_moments(ln_R, Delta, window='G'):
+    key = (Delta, window, float(ln_R[0]), float(ln_R[-1]), len(ln_R))
+    if key in _GOW_MOM_CACHE:
+        return _GOW_MOM_CACHE[key]
+    if Delta == 0.0:
+        x = np.exp(ln_R)
+        if window == 'G':
+            s0_sq = (16.0 / 81.0) * (x**4) * np.exp(-0.5 * x**2)
+        else:
+            w = np.where(x <= 4.4934, W_TH(x), 0.0)
+            s0_sq = (16.0 / 81.0) * (x**4) * (w**2)
+        res = (s0_sq, x)
+        _GOW_MOM_CACHE[key] = res
+        return res
+    dr = ln_R[1] - ln_R[0]
+    sub = 6
+    h = dr / sub
+    n_R = len(ln_R)
+    pad = int(np.ceil(12.0 / h))
+    n_k = (n_R - 1) * sub + 2 * pad + 1
+    ln_k0 = ln_R[0] - pad * h
+    ln_k = ln_k0 + np.arange(n_k) * h
+    Pk = P_lognormal(np.exp(ln_k), Delta) * h
+    Pk[0] *= 0.5; Pk[-1] *= 0.5
+    n_u = (n_R - 1) * sub + n_k
+    u = ln_R[0] + ln_k0 + np.arange(n_u) * h
+    x = np.exp(np.clip(u, -80.0, 80.0))
+    x2 = x * x
+    if window == 'G':
+        w2 = np.exp(-0.5 * np.minimum(x2, 1000.0))
+    else:
+        w = np.where(x <= 4.4934, W_TH(x), 0.0)
+        w2 = w * w
+    K0 = (16.0 / 81.0) * (x2 * x2) * w2
+    K1 = K0 * x2
+    nz = np.where(Pk > 0.0)[0]
+    j0, j1 = int(nz[0]), int(nz[-1]) + 1
+    P_sub = Pk[j0:j1]
+    item = K0.strides[0]
+    v0 = np.lib.stride_tricks.as_strided(K0, shape=(n_R, n_k), strides=(sub * item, item))
+    v1 = np.lib.stride_tricks.as_strided(K1, shape=(n_R, n_k), strides=(sub * item, item))
+    s0_sq  = v0[:, j0:j1] @ P_sub
+    rs1_sq = v1[:, j0:j1] @ P_sub
+    r_s1_s0 = np.sqrt(np.maximum(rs1_sq / np.maximum(s0_sq, 1e-300), 0.0))
+    res = (s0_sq, r_s1_s0)
+    _GOW_MOM_CACHE[key] = res
+    return res
+
+def build_gow_peaks_mf(Delta, mp_anchor_g=1e19, f_target=1.0, window='G', method='TP',
+                       div_s0=False, nonlin=False, fixed_MHP_g=None,
+                       ln_R_lim=24.0, n_R=721, n_M=601):
+    """
+    Exact implementation of Gow et al. (2008.03289 Sec. 2 / 2009.03204 Sec. 2):
+      W_G(k,R) = exp(-(kR)^2/4) with K=10, C_c=0.25, gamma=0.36 (or truncated top-hat
+      W_TH(kR) for kR<=4.4934 with K=4, C_c=0.55, gamma=0.36), traditional BBKS peaks
+      theory (TP) or Press-Schechter (PS), optionally with true BBKS dnu=dC/sigma_0
+      (div_s0=True) or nonlinear compaction C = C_L - (3/8) C_L^2 (nonlin=True).
+    """
+    C_c = 0.25 if window == 'G' else 0.55
+    K = 10.0 if window == 'G' else 4.0
+    gamma = 0.36
+    Cl_c = (4.0 / 3.0) * (1.0 - np.sqrt(1.0 - 1.5 * C_c)) if nonlin else C_c
+    ln_R = np.linspace(-ln_R_lim, ln_R_lim, n_R)
+    dlnR = ln_R[1] - ln_R[0]
+    w_R = np.full_like(ln_R, dlnR); w_R[0] *= 0.5; w_R[-1] *= 0.5
+    s0_sq, r_s1_s0 = gow_spectral_moments(ln_R, Delta, window=window)
+    t_q = np.linspace(0.0, 1.0, 160)
+    w_t = np.full_like(t_q, t_q[1] - t_q[0]); w_t[0] *= 0.5; w_t[-1] *= 0.5
+    pref_arr = ((2.0 * np.pi)**1.5 / (3.0**1.5 * (2.0 * np.pi)**2)) * (r_s1_s0**3)
+    ia_R = np.where(s0_sq > 1e-16 * s0_sq.max())[0]
+
+    def solve_for_MHP(MH_P_g):
+        MH = MH_P_g * np.exp(2.0 * ln_R)
+        R_ratio = np.sqrt(M_EQ_G / MH)
+        s0_sq_a = s0_sq[ia_R][:, None]
+        pref_a = pref_arr[ia_R][:, None]
+        Rr_w = (R_ratio[ia_R] * w_R[ia_R])
+        t3 = (t_q**3)[None, :]; t2 = (t_q**2)[None, :]
+
+        def eval_Omega(A):
+            s0 = np.sqrt(A * s0_sq_a)
+            if not nonlin:
+                cspan = 14.0 * s0
+                dC = cspan * t3; jac = 3.0 * cspan * t2
+                nu = (C_c + dC) / s0
+                m_MH = K * (dC**gamma)
+            else:
+                cspan = np.minimum(4.0 / 3.0 - Cl_c, 14.0 * s0)
+                dCl = cspan * t3; jac = 3.0 * cspan * t2
+                Cl = Cl_c + dCl; nu = Cl / s0
+                m_MH = K * np.maximum(Cl - 0.375 * Cl**2 - C_c, 0.0)**gamma
+            ex = np.exp(-0.5 * np.minimum(nu**2, 700.0))
+            if method == 'PS':
+                ig = 2.0 * m_MH * ex / (np.sqrt(2.0 * np.pi) * s0) * jac
+            else:
+                fac = (1.0 / s0) if div_s0 else 1.0
+                ig = pref_a * m_MH * (nu**3) * ex * fac * jac
+            beta_a = ig @ w_t
+            return float(np.dot(Rr_w, beta_a))
+
+        logA = brentq(lambda la: np.log(max(eval_Omega(np.exp(la)) / (f_target * OMEGA_DM), 1e-300)),
+                      np.log(1e-7), np.log(5.0), xtol=1e-7)
+        A = float(np.exp(logA))
+
+        center_g = mp_anchor_g if fixed_MHP_g is None else fixed_MHP_g * 5.0
+        span = 1e6 if Delta <= 1.0 else (1e7 if Delta <= 2.0 else 1e9)
+        m_grid = center_g * np.geomspace(1.0 / span, span, n_M)
+        lnm = np.log(m_grid)
+        s0_a = np.sqrt(A * s0_sq[ia_R])
+        MH_a = MH[ia_R]
+        pref_v = pref_arr[ia_R]
+        f = np.zeros_like(m_grid)
+        # Vectorized chunked evaluation over m_grid
+        for s in range(0, n_M, 64):
+            e = min(s + 64, n_M)
+            mv = m_grid[s:e, None]
+            y = (mv / (K * MH_a[None, :]))**(1.0 / gamma)
+            if not nonlin:
+                C = C_c + y
+                ok = C < 38.0 * s0_a[None, :]
+                nu = np.where(ok, C / s0_a[None, :], 40.0)
+                dC_dlnm = y / gamma
+            else:
+                arg = 1.0 - 1.5 * C_c - 1.5 * y
+                ok = arg > 1e-12
+                sq = np.sqrt(np.where(ok, arg, 1.0))
+                Cl = (4.0 / 3.0) * (1.0 - sq)
+                ok = ok & (Cl < 38.0 * s0_a[None, :])
+                nu = np.where(ok, Cl / s0_a[None, :], 40.0)
+                dC_dlnm = np.where(ok, y / (gamma * sq), 0.0)
+            ex = np.where(ok, np.exp(-0.5 * np.minimum(nu**2, 700.0)), 0.0)
+            if method == 'PS':
+                dens = 2.0 * ex / (np.sqrt(2.0 * np.pi) * s0_a[None, :])
+            else:
+                fac = (1.0 / s0_a[None, :]) if div_s0 else 1.0
+                dens = pref_v[None, :] * (nu**3) * ex * fac
+            f[s:e] = ((mv / MH_a[None, :]) * dens * dC_dlnm) @ Rr_w / OMEGA_DM
+
+        f_tot = float(np.trapezoid(f, lnm))
+        f /= f_tot
+        psi = f / m_grid
+        ip = int(np.argmax(psi))
+        if 0 < ip < len(m_grid) - 1:
+            y0, y1, y2 = np.log(psi[ip-1]), np.log(psi[ip]), np.log(psi[ip+1])
+            dx = lnm[ip+1] - lnm[ip]
+            shift = 0.5 * (y0 - y2) / (y0 - 2.0 * y1 + y2)
+            mp_val = float(np.exp(lnm[ip] + np.clip(shift, -0.5, 0.5) * dx))
+        else:
+            mp_val = float(m_grid[ip])
+        mean_lnm = float(np.trapezoid(lnm * f, lnm))
+        std_lnm = float(np.sqrt(np.trapezoid(((lnm - mean_lnm)**2) * f, lnm)))
+        nu_p = float(Cl_c / np.sqrt(A * s0_sq.max()))
+
+        # Exact low-mass Theorem 1 prefactor C_low for Gow peaks
+        ok_c = Cl_c < 38.0 * s0_a
+        nu_c = np.where(ok_c, Cl_c / s0_a, 40.0)
+        sq_cc = np.sqrt(1.0 - 1.5 * C_c) if nonlin else 1.0
+        ex_c = np.where(ok_c, np.exp(-0.5 * np.minimum(nu_c**2, 700.0)), 0.0)
+        if method == 'PS':
+            dens_c = 2.0 * ex_c / (np.sqrt(2.0 * np.pi) * s0_a)
+        else:
+            fac_c = (1.0 / s0_a) if div_s0 else 1.0
+            dens_c = pref_v * (nu_c**3) * ex_c * fac_c
+        C_low = float(np.dot(Rr_w, (MH_a**(-(1.0 + 1.0/gamma))) * dens_c)
+                      / (f_tot * OMEGA_DM * gamma * sq_cc * (K**(1.0 / gamma))))
+
+        u_g = np.log(m_grid / mp_val)
+        lnf_g = np.log(np.maximum(f, 1e-300))
+        c_lo = float(np.log(max(C_low, 1e-300)) + (1.0 + 1.0 / gamma) * np.log(mp_val))
+
+        def make_psi(mp_t):
+            def pf(m):
+                u = np.log(m / mp_t)
+                lnf = np.interp(u, u_g, lnf_g, left=-700.0, right=-700.0)
+                bl = u < u_g[0]
+                if np.any(bl):
+                    lnf[bl] = c_lo + (1.0 + 1.0 / gamma) * u[bl]
+                return np.exp(np.clip(lnf, -700.0, 500.0)) / m
+            return pf
+
+        return dict(make_psi=make_psi, A=A, mp=mp_val, std=std_lnm, nu_p=nu_p, MHP=MH_P_g,
+                    m=m_grid, psi=psi, f=f, C_low=C_low)
+
+    if fixed_MHP_g is not None:
+        return solve_for_MHP(fixed_MHP_g)
+    MHP = mp_anchor_g / 5.0 if Delta <= 2.0 else mp_anchor_g * 50.0
+    for _ in range(4):
+        res = solve_for_MHP(MHP)
+        ratio = mp_anchor_g / res['mp']
+        if abs(ratio - 1.0) < 1e-3:
+            break
+        MHP *= ratio
+    return res
+
+def fit_gow_SLN_GCC(m, psi):
+    """Fit LN, SLN, and GCC using Gow+ (2009.03204) Eq. (98)-(103) weighted chi^2 over top 4 decades."""
+    psi_pk = psi.max()
+    ok = psi >= 1e-4 * psi_pk
+    lnm_s = np.linspace(np.log(m[ok][0]), np.log(m[ok][-1]), 100)
+    m_s = np.exp(lnm_s)
+    psi_s = np.exp(np.interp(lnm_s, np.log(m), np.log(np.maximum(psi, 1e-300))))
+    w = (psi_s / psi_pk)**2
+    mp0 = m[np.argmax(psi)]
+
+    def chi2_LN(p):
+        lnmc, sig = p
+        if sig <= 0.05 or sig > 10.0: return 1e30
+        u = lnm_s - lnmc
+        mod = np.exp(-0.5 * (u / sig)**2) / (np.sqrt(2.0 * np.pi) * sig * m_s)
+        return np.sum(((psi_s - mod) / psi_pk)**2 * w)
+    res_ln = minimize(chi2_LN, [np.log(mp0) + 0.2, 0.5], method='Nelder-Mead',
+                      options={'xatol': 1e-6, 'fatol': 1e-13, 'maxiter': 4000})
+
+    def chi2_SLN(p):
+        lnmc, sig, alpha = p
+        if sig <= 0.05 or sig > 10.0 or abs(alpha) > 20.0: return 1e30
+        u = lnm_s - lnmc
+        mod = np.exp(-0.5 * (u / sig)**2) * (1.0 + erf(alpha * u / (np.sqrt(2.0) * sig))) / (np.sqrt(2.0 * np.pi) * sig * m_s)
+        return np.sum(((psi_s - mod) / psi_pk)**2 * w)
+    best_sln = None
+    for a0 in [-2.2, -0.7, +1.3]:
+        res = minimize(chi2_SLN, [res_ln.x[0], res_ln.x[1], a0], method='Nelder-Mead',
+                       options={'xatol': 1e-6, 'fatol': 1e-13, 'maxiter': 8000})
+        if best_sln is None or res.fun < best_sln.fun:
+            best_sln = res
+
+    def chi2_GCC(p):
+        lnmp, a, b = p
+        if a <= 0.5 or a > 50.0 or b <= 0.005 or b > 10.0: return 1e30
+        u = lnm_s - lnmp
+        ln_norm = np.log(b) - lnmp - gammaln((a + 1.0) / b) + ((a + 1.0) / b) * np.log(a / b)
+        mod = np.exp(np.clip(ln_norm + a * u - (a / b) * np.exp(np.clip(b * u, -500.0, 500.0)), -700.0, 500.0))
+        return np.sum(((psi_s - mod) / psi_pk)**2 * w)
+    best_gcc = None
+    for (a0, b0) in [(3.3, 1.7), (5.8, 0.5), (18.9, 0.067)]:
+        res = minimize(chi2_GCC, [np.log(mp0), a0, b0], method='Nelder-Mead',
+                       options={'xatol': 1e-6, 'fatol': 1e-13, 'maxiter': 10000})
+        if best_gcc is None or res.fun < best_gcc.fun:
+            best_gcc = res
+    return res_ln.x, best_sln.x, best_gcc.x
+
+# =============================================================================
 # Module 4: Germani & Sheth (2308.02971) Compaction Peak Theory (exact C_c(q))
 # =============================================================================
 def Cc_of_q(q):
@@ -606,17 +883,23 @@ def bbks_f(x):
             + np.sqrt(2.0 / (5.0 * np.pi)) * ((7.75 * x**2 + 1.6) * np.exp(-0.625 * x**2)
                                               + (0.5 * x**2 - 1.6) * np.exp(-2.5 * x**2)))
 
-def build_gs_peak_mf(Delta, MH_anchor=1e19, K_cc=6.0, gamma_cc=0.36):
+def build_gs_peak_mf(Delta, MH_anchor=1e19, f_target=1.0, K_cc=6.0, gamma_cc=0.36):
     ln_r = np.linspace(-16.0, 16.0, 321)
-    lnk = np.linspace(-28.0, 28.0, 6001)
-    k = np.exp(lnk); Pk = P_lognormal(k, Delta); r = np.exp(ln_r); dl = lnk[1] - lnk[0]
-    s0 = np.zeros_like(r); s1 = np.zeros_like(r); s2 = np.zeros_like(r)
-    for i, ri in enumerate(r):
-        x = k * ri; wth = W_TH(x)
-        base = (16.0 / 81.0) * (x**4) * (wth**2) * (T_rad(x)**2) * Pk
-        s0[i] = np.trapezoid(base, dx=dl)
-        s1[i] = np.trapezoid(base * (x**2), dx=dl)
-        s2[i] = np.trapezoid(base * (x**4), dx=dl)
+    dr = ln_r[1] - ln_r[0]; sub = 16; h = dr / sub; n_r = len(ln_r); pad = int(np.ceil(12.0 / h))
+    n_k = (n_r - 1) * sub + 2 * pad + 1; ln_k0 = ln_r[0] - pad * h; ln_k = ln_k0 + np.arange(n_k) * h
+    Pk = P_lognormal(np.exp(ln_k), Delta) * h; Pk[0] *= 0.5; Pk[-1] *= 0.5
+    n_u = (n_r - 1) * sub + n_k; u = ln_r[0] + ln_k0 + np.arange(n_u) * h
+    x = np.exp(np.clip(u, -80.0, 80.0)); x2 = x * x; wth = W_TH(x)
+    hi = x > 100.0
+    K0_raw = (16.0 / 81.0) * (x2 * x2) * (wth * wth) * (T_rad(x)**2)
+    K0 = np.where(hi, 36.0 / (x2 * x2), K0_raw)
+    K1 = np.where(hi, 36.0 / x2,        K0_raw * x2)
+    K2 = np.where(hi, 36.0,             K0_raw * (x2 * x2))
+    nz = np.where(Pk > 0.0)[0]; j0, j1 = int(nz[0]), int(nz[-1]) + 1; P_sub = Pk[j0:j1]
+    item = K0.strides[0]
+    s0 = np.lib.stride_tricks.as_strided(K0, shape=(n_r, n_k), strides=(sub * item, item))[:, j0:j1] @ P_sub
+    s1 = np.lib.stride_tricks.as_strided(K1, shape=(n_r, n_k), strides=(sub * item, item))[:, j0:j1] @ P_sub
+    s2 = np.lib.stride_tricks.as_strided(K2, shape=(n_r, n_k), strides=(sub * item, item))[:, j0:j1] @ P_sub
     ds0 = np.gradient(s0, ln_r); ds1 = np.gradient(s1, ln_r); d2s0 = np.gradient(ds0, ln_r)
     sig_g2 = s0; sig_w2 = np.maximum(s2 - 4.0*s1 + 4.0*s0, 1e-30)
     gv = 0.5 * ds0; sig_v2 = np.maximum(0.5 * d2s0 - gv + s1 - 2.0*s0, 1e-30)
@@ -657,10 +940,16 @@ def build_gs_peak_mf(Delta, MH_anchor=1e19, K_cc=6.0, gamma_cc=0.36):
             f[j] = np.trapezoid(np.trapezoid(val, u_w, axis=1), dx=dlnr) / OMEGA_DM
         return f
 
-    logA = brentq(lambda la: np.log(max(np.trapezoid(eval_f(np.exp(la)), lnM), 1e-300)), np.log(1e-4), np.log(2.0), xtol=1e-4)
+    logA = brentq(lambda la: np.log(max(np.trapezoid(eval_f(np.exp(la)), lnM) / f_target, 1e-300)), np.log(1e-4), np.log(2.0), xtol=1e-4)
     A_star = float(np.exp(logA)); f = eval_f(A_star); f /= np.trapezoid(f, lnM)
     psi = f / M_grid; ip = int(np.argmax(psi))
-    mp_psi = float(M_grid[ip])
+    if 0 < ip < len(M_grid) - 1:
+        y0, y1, y2 = np.log(psi[ip-1]), np.log(psi[ip]), np.log(psi[ip+1])
+        dx = lnM[ip+1] - lnM[ip]
+        shift = 0.5 * (y0 - y2) / (y0 - 2.0 * y1 + y2)
+        mp_psi = float(np.exp(lnM[ip] + np.clip(shift, -0.5, 0.5) * dx))
+    else:
+        mp_psi = float(M_grid[ip])
     mean_lnM = float(np.trapezoid(lnM * f, lnM))
     std_lnM = float(np.sqrt(np.trapezoid(((lnM - mean_lnM)**2) * f, lnM)))
     u_g = np.log(M_grid / mp_psi); lnf_g = np.log(np.maximum(f, 1e-300))
@@ -682,7 +971,8 @@ def build_gs_peak_mf(Delta, MH_anchor=1e19, K_cc=6.0, gamma_cc=0.36):
 # =============================================================================
 def build_areal_usr_mf(Delta, beta_ng, dN_cap=3.0, MH_anchor=1e19, C_th=0.50, K_cc=3.3, gamma_cc=0.36):
     ln_r = np.linspace(-14.0, 14.0, 281)
-    sc2, scr2, sr2 = get_variances(ln_r, lambda k: P_lognormal(k, Delta), use_T=True, local_eta=5.0)
+    sc2, scr2, sr2 = get_variances(ln_r, lambda k: P_lognormal(k, Delta), use_T=True, local_eta=5.0,
+                                   cache_key=('areal', Delta, 5.0, 14.0, 281))
     gcr_n = np.clip(scr2 / np.sqrt(np.maximum(sc2 * sr2, 1e-300)), -0.9999, 0.9999)
     M_grid = MH_anchor * np.geomspace(1e-6, 1e8, 221); lnM = np.log(M_grid)
     zeta_g = np.linspace(-1.0, dN_cap, 91)
@@ -710,7 +1000,23 @@ def build_areal_usr_mf(Delta, beta_ng, dN_cap=3.0, MH_anchor=1e19, C_th=0.50, K_
             f[j] = np.trapezoid(np.trapezoid(val, zeta_g, axis=1), dx=2.0 * dlnr) / OMEGA_DM
         return f
 
-    logA = brentq(lambda la: np.log(max(np.trapezoid(eval_f(np.exp(la)), lnM), 1e-300)), np.log(1e-5), np.log(2.0), xtol=1e-4)
+    # Fast Fubini total abundance for A_star root-finding in Areal-USR
+    Cl_c_ar = (4.0 / 3.0) * (1.0 - np.sqrt(1.0 - 1.5 * C_th))
+    Cl_ar = np.linspace(Cl_c_ar + 1e-7, 4.0 / 3.0 - 1e-7, 64)
+    w_Cl_ar = K_cc * np.maximum(Cl_ar - 0.375 * Cl_ar**2 - C_th, 0.0)**gamma_cc
+    # Fubini: int dlnM f(M) = (1/Omega_DM) int d(2 lnr) (M_eq/MH0)^0.5 int dzeta e^{2 zeta} u_z^2 int dCl K (C-Cth)^g PG(Cl u_z, zG)
+    def eval_tot_areal(A):
+        sc_a = np.sqrt(A * sc2_a); sr_a = np.sqrt(A * sr2_a)
+        tot_r = np.zeros(len(ia))
+        for k_c, cl_v in enumerate(Cl_ar):
+            wt = w_Cl_ar[k_c] * (Cl_ar[1] - Cl_ar[0]) * (0.5 if k_c in (0, len(Cl_ar)-1) else 1.0)
+            CG = cl_v * u_z[None, :]; zg = zG_z[None, :]
+            q = (CG**2 / sc_a**2 - 2.0 * gcr_a * CG * zg / (sc_a * sr_a) + zg**2 / sr_a**2) / om_a
+            PG = np.exp(np.maximum(-0.5 * q, -700.0)) / (2.0 * np.pi * sc_a * sr_a * np.sqrt(om_a))
+            tot_r += wt * np.trapezoid((M_EQ_G / MH0_a)**0.5 * exp2z[None, :] * (u_z**2)[None, :] * PG, zeta_g, axis=1)
+        return float(np.trapezoid(tot_r, dx=2.0 * dlnr) / OMEGA_DM)
+
+    logA = brentq(lambda la: np.log(max(eval_tot_areal(np.exp(la)), 1e-300)), np.log(1e-5), np.log(2.0), xtol=1e-4)
     A_star = float(np.exp(logA)); f = eval_f(A_star); f /= np.trapezoid(f, lnM)
     psi = f / M_grid; mp_psi = float(M_grid[np.argmax(psi)])
     mean_lnM = float(np.trapezoid(lnM * f, lnM))
@@ -744,13 +1050,28 @@ def make_psi_GCC(mp_target, alpha, beta):
         return np.exp(np.clip(ln_n + alpha * np.log(x) - (alpha / beta) * np.exp(np.clip(beta * np.log(x), -500.0, 500.0)), -700.0, 500.0))
     return pf
 
+def integrated_std_lnM(psi_fn, mp_ref=1e19):
+    m = mp_ref * np.geomspace(1e-9, 1e9, 6000)
+    lnm = np.log(m)
+    f = m * psi_fn(m)
+    f /= np.trapezoid(f, lnm)
+    mu = float(np.trapezoid(lnm * f, lnm))
+    return float(np.sqrt(np.trapezoid(((lnm - mu)**2) * f, lnm)))
+
+def interp_crit(xs, fmaxs):
+    for i in range(len(xs) - 1):
+        if fmaxs[i] >= 1.0 and fmaxs[i + 1] < 1.0:
+            l0, l1 = np.log(fmaxs[i]), np.log(fmaxs[i + 1])
+            return xs[i] + (0.0 - l0) * (xs[i + 1] - xs[i]) / (l1 - l0)
+    return np.nan
+
 # =============================================================================
 # RUN ALL 7 VERIFICATION SUITES
 # =============================================================================
 def main():
-    print("=" * 84)
-    print("PC-005521 VERIFICATION SUITE — COMPACTION TAILS, SM HAWKING EVOLUTION & ASTEROID WINDOW")
-    print("=" * 84)
+    print("=" * 88)
+    print("PC-005521 VERIFICATION SUITE — COMPACTION TAILS, GOW PEAKS, SM HAWKING & ASTEROID WINDOW")
+    print("=" * 88)
 
     # -------------------------------------------------------------------------
     # SUITE 1: SM Hawking Evolution (2107.00013 + 2606.13788)
@@ -763,7 +1084,6 @@ def main():
     assert 5.0e14 < M_EVP < 5.4e14
     assert 8.0 < ratio_max < 8.6
 
-    # Verify exact Jacobian ratio psi_exact / psi_no_eps = eps_SM(M_i)/eps_SM(m) in universal tail
     m_tail = np.array([1e11, 1e13, 1e14, 3e14, 5e14])
     Mi_tail = Mi_from_m(m_tail)
     jac_ratio = eps_SM(Mi_tail) / eps_SM(m_tail)
@@ -771,7 +1091,6 @@ def main():
     print("   ", ", ".join(f"{r:.4f}" for r in jac_ratio))
     assert jac_ratio[0] < 0.13 and jac_ratio[1] < 0.16 and 0.60 < jac_ratio[2] < 0.68
 
-    # Calibrate 2606.13788 Fermi-LAT universal-tail bound (LN mu=1e15 g, sigma=0.5, f_PBH=2.1e-8)
     m_tmp = np.geomspace(1e12, 1e19, 4000)
     u_bl = np.log(m_tmp / 1e15)
     psi_bl = np.exp(-0.5 * ((0.25 - u_bl) / 0.5)**2) / (np.sqrt(2.0 * np.pi) * 0.5)
@@ -789,27 +1108,26 @@ def main():
     print("\n[SUITE 2] ASYMPTOTIC TAIL THEOREMS (THEOREM 1 LOW-MASS & THEOREM 2 HIGH-MASS)")
     fp_ln = {}
     for D in [0.3, 1.0, 2.0, 3.0, 4.0, 5.0]:
-        fp_ln[D] = build_compaction_mf(lambda k, D=D: P_lognormal(k, D), mode='kappa', param=2.0)
+        fp_ln[D] = build_compaction_mf(lambda k, D=D: P_lognormal(k, D), mode='kappa', param=2.0, var_key=('LN', D))
 
     bpl_models = {}
     for ng, nd in [(4.0, 4.0), (4.0, 2.0), (4.0, 1.0), (4.0, 0.5), (2.0, 2.0), (2.0, 1.0)]:
-        bpl_models[(ng, nd)] = build_compaction_mf(lambda k, ng=ng, nd=nd: P_bpl(k, ng, nd), mode='kappa', param=2.0)
+        bpl_models[(ng, nd)] = build_compaction_mf(lambda k, ng=ng, nd=nd: P_bpl(k, ng, nd), mode='kappa', param=2.0, var_key=('BPL', ng, nd), need_sr=False)
 
     plat_models = {}
     for W, nt in [(2.0, 0.0), (4.0, 0.0), (6.0, 0.0), (7.0, 0.0), (7.5, 0.0), (8.0, 0.0),
                   (10.0, 0.0), (12.0, 0.0), (8.0, +0.05), (8.0, -0.05), (8.0, -0.10), (10.0, -0.05)]:
-        plat_models[(W, nt)] = build_compaction_mf(lambda k, W=W, nt=nt: P_plateau(k, W, nt), mode='kappa', param=2.0, ln_r_max=22.0)
+        plat_models[(W, nt)] = build_compaction_mf(lambda k, W=W, nt=nt: P_plateau(k, W, nt), mode='kappa', param=2.0, ln_r_max=22.0, var_key=('PLAT', W, nt), need_sr=False)
 
     print("  Theorem 1 verification: psi_num / (C_low_exact * M^(1/gamma)) at M = 1e-6 * m_p:")
     for lbl, r in [('LN D=0.3', fp_ln[0.3]), ('LN D=2.0', fp_ln[2.0]), ('LN D=5.0', fp_ln[5.0]),
                    ('BPL(4,1)', bpl_models[(4.0, 1.0)]), ('Plat W=8', plat_models[(8.0, 0.0)])]:
         print(f"    {lbl:10s}: ratio = {r['ratio_thm1']:.6f}, slope_lo = {r['slope_lo']:.4f} (exact 1/g = {1/0.36:.4f}), "
               f"C_low*m_p^(1+1/g) = {r['C_low']*r['mp_psi']**(1+1/0.36):.4e}")
-        assert abs(r['ratio_thm1'] - 1.0) < 0.015, f"Theorem 1 ratio failed for {lbl}: {r['ratio_thm1']}"
+        assert abs(r['ratio_thm1'] - 1.0) < 0.015
         assert abs(r['slope_lo'] - 1.0/0.36) < 0.03
 
     print("  Theorem 2 verification (variance scaling, LN sub-horizon leakage & plateau -3/2 power law):")
-    # Narrow LN sub-horizon k_p-leakage check: at large r >> k_p^-1, sc2(r) ~ r^-4 (=> Gaussian in M_H: exp(-c M^2))
     r03 = fp_ln[0.3]
     mk_leak = (r03['ln_r'] >= 6.0) & (r03['ln_r'] <= 12.0)
     sl_ln_leak = np.polyfit(r03['ln_r'][mk_leak], np.log(r03['sc2'][mk_leak]), 1)[0]
@@ -818,11 +1136,8 @@ def main():
     for ng, nd in [(4.0, 4.0), (4.0, 1.0), (2.0, 2.0)]:
         r = bpl_models[(ng, nd)]
         lnr = r['ln_r']; sc2 = r['sc2']
-        # Slope of ln(sc2) vs ln(r) in large-r tail [6, 12] and small-r tail [-12, -6]
-        m_hi = (lnr >= 6.0) & (lnr <= 12.0)
-        m_lo = (lnr >= -12.0) & (lnr <= -6.0)
-        sh = np.polyfit(lnr[m_hi], np.log(sc2[m_hi]), 1)[0]
-        sl = np.polyfit(lnr[m_lo], np.log(sc2[m_lo]), 1)[0]
+        sh = np.polyfit(lnr[(lnr >= 6.0) & (lnr <= 12.0)], np.log(sc2[(lnr >= 6.0) & (lnr <= 12.0)]), 1)[0]
+        sl = np.polyfit(lnr[(lnr >= -12.0) & (lnr <= -6.0)], np.log(sc2[(lnr >= -12.0) & (lnr <= -6.0)]), 1)[0]
         print(f"    BPL(ng={ng:.0f}, nd={nd:.0f}): d ln(sc2)/d ln(r) small-r = {sl:+.3f} (th +{min(nd,4):.1f}), large-r = {sh:+.3f} (th -{min(ng,4):.1f})")
     for W in [6.0, 8.0, 10.0, 12.0]:
         r = plat_models[(W, 0.0)]
@@ -839,8 +1154,7 @@ def main():
     max_rel_usr = 0.0
     for beta_ng in [0.404, 1.0, 3.0]:
         sc_t, sr_t, gcr_t = 0.08, 0.06, 0.65
-        scr2_t = gcr_t * sc_t * sr_t
-        om_t = 1.0 - gcr_t**2
+        scr2_t = gcr_t * sc_t * sr_t; om_t = 1.0 - gcr_t**2
         for Cl_t in [0.5, 0.8, 1.2, 2.0]:
             v_ex = float(P_USR_exact(Cl_t, sc_t, sr_t, scr2_t, beta_ng))
             zmax = 1.0 / beta_ng
@@ -848,26 +1162,21 @@ def main():
                            - 2.0*gcr_t*Cl_t*(1.0 - beta_ng*zG)*zG/(sc_t*sr_t) + zG**2/sr_t**2) / om_t)
                            / (2.0 * np.pi * sc_t * sr_t * np.sqrt(om_t)),
                            -15.0 * sr_t, zmax, epsabs=0.0, epsrel=1e-12, limit=300)
-            rel = abs(v_ex - v_qu) / v_qu
-            max_rel_usr = max(max_rel_usr, rel)
+            max_rel_usr = max(max_rel_usr, abs(v_ex - v_qu) / v_qu)
     print(f"  Closed-form P_USR(C_l|r) vs direct quadrature (12 cases, beta=0.404..3.0): max rel_err = {max_rel_usr:.2e}")
     assert max_rel_usr < 1e-11
 
-    # Exact critical threshold beta_crit(Delta) for coordinate-radius USR UV pole pathology
     Clc_05 = (4.0 / 3.0) * (1.0 - np.sqrt(1.0 - 1.5 * 0.50))
     print("  Exact coordinate-radius USR UV-pole threshold beta_crit(Delta):")
     for D in [0.3, 1.0, 2.0, 5.0]:
         r = fp_ln[D]
         ip = int(np.argmax(r['sc2']))
         sc2_p, scr2_p, sr2_p = r['sc2'][ip], r['scr2'][ip], r['sr2'][ip]
-        # Solve beta^2 Clc^2 (1 - sr2_p) - 2 beta scr2_p Clc - sc2_p = 0
         a_q = Clc_05**2 * (1.0 - sr2_p); b_q = -2.0 * scr2_p * Clc_05; c_q = -sc2_p
         beta_crit = (-b_q + np.sqrt(b_q**2 - 4.0 * a_q * c_q)) / (2.0 * a_q)
         print(f"    Delta={D:3.1f}: sc2_p={sc2_p:.4f}, sr2_p={sr2_p:.4f} => beta_crit = {beta_crit:.3f}")
 
-    # Verify spurious M^-1/2 low-mass tail in unregulated coordinate-radius USR at D=2.0, beta=0.8
-    r_unreg = build_compaction_mf(lambda k: P_lognormal(k, 2.0), mode='usr', param=0.8, local_eta=None)
-    # In unregulated coord-radius USR, psi(M) ~ M^{-1/2} blows up as M->0, so anchor at peak of f(M)=M*psi(M)!
+    r_unreg = build_compaction_mf(lambda k: P_lognormal(k, 2.0), mode='usr', param=0.8, local_eta=None, var_key=('LN', 2.0))
     M_unreg_ref = 1e19 * np.geomspace(1e-9, 1e9, 281)
     f_unreg = np.exp(r_unreg['lnf_g'])
     mp_f_unreg = float(M_unreg_ref[int(np.argmax(f_unreg))])
@@ -887,13 +1196,11 @@ def main():
     print(f"  Unregulated coord-radius USR (D=2.0, beta=0.8): slope_lo(psi)={slope_unreg:+.3f} (spurious ~ -0.5!), 2025 max_f={w_unreg[2]:.3e}")
     assert slope_unreg < 0.0 and np.isnan(w_unreg[0])
 
-    # Gauge-subtracted Local-USR (eta=5) & Physical Areal-Radius USR (M_H = M_H0 e^{2 zeta})
     print("  Resolved Local-USR (W_loc = W_s(kr) - W_s(5kr)) vs Physical Areal-Radius USR (Delta_N = 3.0):")
     for D in [0.3, 2.0]:
         for beta in [0.0, 0.404, 1.0, 2.0, 3.0]:
-            rl = build_compaction_mf(lambda k, D=D: P_lognormal(k, D), mode='usr', param=beta, local_eta=5.0)
+            rl = build_compaction_mf(lambda k, D=D: P_lognormal(k, D), mode='usr', param=beta, local_eta=5.0, var_key=('LN', D))
             w25 = find_window(rl['make_psi'], SET_2025)
-            wfu = find_window(rl['make_psi'], SET_FUT)
             if beta > 0:
                 ra = build_areal_usr_mf(D, beta, dN_cap=3.0)
                 wa25 = find_window(ra['make_psi'], SET_2025)
@@ -902,7 +1209,6 @@ def main():
             else:
                 print(f"    D={D:3.1f} beta={beta:5.3f} | Local: A={rl['A']:.3e}, std={rl['std']:.3f}, f_II={rl['f_type2']:.2e}, 2025=[{w25[0]:.2e},{w25[1]:.2e}]")
 
-    # Stochastic Exponential-Tail Broadening (kappa = 2.0, 1.0, 0.7)
     print("  Stochastic exponential-tail broadening (kappa = 2.0 Gaussian, 1.0 Exp, 0.7 Stretched):")
     stoch_res = {}
     for D in [1.0, 2.0, 3.0, 4.0, 4.5, 5.0, 5.5, 6.0, 7.0, 8.0]:
@@ -911,7 +1217,7 @@ def main():
             if kap == 2.0 and D in fp_ln:
                 r = fp_ln[D]
             else:
-                r = build_compaction_mf(lambda k, D=D: P_lognormal(k, D), mode='kappa', param=kap, ln_r_max=22.0)
+                r = build_compaction_mf(lambda k, D=D: P_lognormal(k, D), mode='kappa', param=kap, ln_r_max=22.0, var_key=('LN22', D), need_sr=False)
             stoch_res[(D, kap)] = r
     for D in [1.0, 2.0, 3.0, 5.0]:
         sG = stoch_res[(D, 2.0)]['std']
@@ -924,49 +1230,140 @@ def main():
     assert stoch_res[(5.0, 1.0)]['std'] / stoch_res[(5.0, 2.0)]['std'] > 1.30
 
     # -------------------------------------------------------------------------
-    # SUITE 4: Head-to-Head Confrontation with Gorton & Green (2403.03839) & GS Peaks
+    # SUITE 4: Exact Gow et al. Peaks-Theory Reproduction, Width Audit & Confrontation with 2403.03839
     # -------------------------------------------------------------------------
-    print("\n[SUITE 4] CONFRONTATION WITH GORTON & GREEN (2403.03839) & GERMANI-SHETH PEAK THEORY")
-    print("  A) Stellar (30 M_sun) vs Asteroid (1e19 g) rarity-narrowing effect:")
-    for D in [0.3, 1.0, 2.0, 5.0]:
-        r_st = build_compaction_mf(lambda k, D=D: P_lognormal(k, D), mode='kappa', param=2.0, MH_anchor=30.0*M_SUN_G)
-        r_as = fp_ln[D]
-        pct = 100.0 * (r_as['std'] - r_st['std']) / r_st['std']
-        print(f"    Delta={D:3.1f}: Stellar(nu={r_st['nu_p']:.2f}, std={r_st['std']:.3f}) -> Asteroid(nu={r_as['nu_p']:.2f}, std={r_as['std']:.3f}) [{pct:+.1f}%]")
-    assert fp_ln[5.0]['std'] < 1.72
+    print("\n[SUITE 4] GOW ET AL. (2008.03289 / 2009.03204) EXACT PEAKS THEORY, WIDTH AUDIT & 2403.03839")
 
-    print("  B) Compaction-Threshold & Germani-Sheth Peaks vs Gow-SLN / Gow-GCC (2403.03839):")
+    # 4A: Verify exact reproduction of Gow et al. 2008.03289 Table I & 2009.03204 Table II
+    print("  4A) Reproduction of Gow+ (2008.03289) Table I (M_H,P = 4 Msun, f_PBH = 2e-3):")
+    pub_t1 = {('TP', 0.0): 2.93e-3, ('TP', 0.3): 3.78e-3, ('TP', 1.0): 8.14e-3, ('TP', 2.0): 1.51e-2,
+              ('PS', 0.0): 3.21e-3, ('PS', 0.3): 4.14e-3, ('PS', 1.0): 8.92e-3}
+    for (meth, D), A_pub in pub_t1.items():
+        r_t1 = build_gow_peaks_mf(D, f_target=2e-3, window='G', method=meth, fixed_MHP_g=4.0*M_SUN_G)
+        rel_err = 100.0 * (r_t1['A'] - A_pub) / A_pub
+        print(f"    G,{meth} D={D:3.1f}: A={r_t1['A']:.4e} vs pub {A_pub:.3e} ({rel_err:+.2f}%)")
+        assert abs(rel_err) < 0.6
+
+    print("  4B) Reproduction of Gow+ (2009.03204) Table II at stellar anchor (f=2e-3) & Asteroid rerun (1e19 g, f=1):")
+    gow_stel = {}
+    gow_ast = {}
+    for D in [0.0, 0.3, 1.0, 2.0, 5.0]:
+        mp_st = (35.0 if D == 5.0 else 40.8) * M_SUN_G
+        gow_stel[D] = build_gow_peaks_mf(D, mp_anchor_g=mp_st, f_target=2e-3, window='G', method='TP', div_s0=False)
+        gow_ast[D]  = build_gow_peaks_mf(D, mp_anchor_g=1e19,  f_target=1.0,  window='G', method='TP', div_s0=False)
+        _, sln_st, gcc_st = fit_gow_SLN_GCC(gow_stel[D]['m'], gow_stel[D]['psi'])
+        _, sln_as, gcc_as = fit_gow_SLN_GCC(gow_ast[D]['m'],  gow_ast[D]['psi'])
+        pub_s, pub_a = GOW_SLN[D]
+        print(f"    D={D:3.1f}: Stel SLN=({sln_st[1]:.2f},{sln_st[2]:+.2f}) vs pub ({pub_s:.2f},{pub_a:+.2f}) | "
+              f"Ast SLN=({sln_as[1]:.2f},{sln_as[2]:+.2f}) | std: Stel {gow_stel[D]['std']:.4f} -> Ast {gow_ast[D]['std']:.4f}")
+        assert abs(sln_st[1] - pub_s) <= 0.02 and abs(sln_st[2] - pub_a) <= 0.03
+
+    # 4C: Complete transparent width comparison (Addressing Reviewer Request 1)
+    print("  4C) Exact integrated widths std(ln M) across Table II fits, Gow-TP, CT & GS-Peak:")
     gs_res = {D: build_gs_peak_mf(D) for D in [0.5, 2.0, 5.0]}
-    for D in [0.5, 2.0, 5.0]:
-        print(f"    GS-Peak Delta={D:3.1f}: A={gs_res[D]['A']:.3e}, std(ln M)={gs_res[D]['std']:.3f}, slope_lo={gs_res[D]['slope_lo']:.3f}")
+    ct_st_2e3 = {}; ct_st_1 = {}
     for D in [0.3, 1.0, 2.0, 5.0]:
+        ct_st_2e3[D] = build_compaction_mf(lambda k, D=D: P_lognormal(k, D), mode='kappa', param=2.0, MH_anchor=35.0*M_SUN_G, f_target=2e-3, var_key=('LN', D))
+        ct_st_1[D]   = build_compaction_mf(lambda k, D=D: P_lognormal(k, D), mode='kappa', param=2.0, MH_anchor=30.0*M_SUN_G, f_target=1.0,  var_key=('LN', D))
+        std_sln = integrated_std_lnM(make_psi_SLN(1e19, *GOW_SLN[D]))
+        std_gcc = integrated_std_lnM(make_psi_GCC(1e19, *GOW_GCC[D]))
+        s_gt_st, s_gt_as = gow_stel[D]['std'], gow_ast[D]['std']
+        s_ct_st2, s_ct_st1, s_ct_as = ct_st_2e3[D]['std'], ct_st_1[D]['std'], fp_ln[D]['std']
+        ex_sln_ct = 100.0 * (std_sln - s_ct_as) / s_ct_as
+        ex_gcc_ct = 100.0 * (std_gcc - s_ct_as) / s_ct_as
+        ex_sln_gt = 100.0 * (std_sln - s_gt_as) / s_gt_as
+        ex_gcc_gt = 100.0 * (std_gcc - s_gt_as) / s_gt_as
+        sh_gt = 100.0 * (s_gt_as - s_gt_st) / s_gt_st
+        sh_ct2 = 100.0 * (s_ct_as - s_ct_st2) / s_ct_st2
+        sh_ct1 = 100.0 * (s_ct_as - s_ct_st1) / s_ct_st1
+        print(f"    D={D:3.1f}: TabII(SLN={std_sln:.3f}, GCC={std_gcc:.3f}) | GowTP(Stel={s_gt_st:.3f}, Ast={s_gt_as:.3f} [{sh_gt:+.1f}%]) | "
+              f"CT(Stel f=2e-3:{s_ct_st2:.3f} [{sh_ct2:+.1f}%], f=1:{s_ct_st1:.3f} [{sh_ct1:+.1f}%], Ast={s_ct_as:.3f})")
+        print(f"           nu_p: GowTP(Stel={gow_stel[D]['nu_p']:.2f}, Ast={gow_ast[D]['nu_p']:.2f}) | "
+              f"CT(Stel f=2e-3:{ct_st_2e3[D]['nu_p']:.2f}, f=1:{ct_st_1[D]['nu_p']:.2f}, Ast={fp_ln[D]['nu_p']:.2f})")
+        print(f"           TabII excess over CT-Ast: SLN {ex_sln_ct:+.1f}%, GCC {ex_gcc_ct:+.1f}% | over GowTP-Ast: SLN {ex_sln_gt:+.1f}%, GCC {ex_gcc_gt:+.1f}%")
+    assert abs(integrated_std_lnM(make_psi_SLN(1e19, *GOW_SLN[2.0])) - 0.871) < 0.002
+    assert abs(integrated_std_lnM(make_psi_GCC(1e19, *GOW_GCC[2.0])) - 0.867) < 0.002
+    assert abs(integrated_std_lnM(make_psi_SLN(1e19, *GOW_SLN[5.0])) - 2.111) < 0.003
+    assert abs(integrated_std_lnM(make_psi_GCC(1e19, *GOW_GCC[5.0])) - 1.806) < 0.003
+
+    # 4D: Head-to-head windows (Gow Table II, Gow-TP Stellar, Gow-TP Asteroid, CT, GS-Peak) + Request 2 & 3 checks
+    print("  4D) Head-to-Head Observational Windows (Gow-SLN, Gow-GCC, Gow-TP Stel/Ast, CT, GS-Peak):")
+    for D in [0.5, 2.0, 5.0]:
+        print(f"    GS-Peak Asteroid Delta={D:3.1f}: A={gs_res[D]['A']:.3e}, std(ln M)={gs_res[D]['std']:.3f}, slope_lo={gs_res[D]['slope_lo']:.3f}")
+
+    w_store = {}
+    for D in [0.0, 0.3, 1.0, 2.0, 5.0]:
         sln_m = lambda mp, s=GOW_SLN[D][0], a=GOW_SLN[D][1]: make_psi_SLN(mp, s, a)
         gcc_m = lambda mp, a=GOW_GCC[D][0], b=GOW_GCC[D][1]: make_psi_GCC(mp, a, b)
-        for s_lbl, bset, inc_cmb in [('GG24-like', SET_GG24, False), ('Current-2025', SET_2025, True), ('Future-GG24', SET_FUT_GG, False), ('Future-2025', SET_FUT, True)]:
-            w_fp  = find_window(fp_ln[D]['make_psi'], bset, include_cmb=inc_cmb)
+        for s_lbl, bset, inc_cmb in [('GG24-like', SET_GG24, False), ('Current-2025', SET_2025, True),
+                                     ('Future-GG24', SET_FUT_GG, False), ('Future-2025', SET_FUT, True)]:
             w_sln = find_window(sln_m, bset, include_cmb=inc_cmb)
             w_gcc = find_window(gcc_m, bset, include_cmb=inc_cmb)
-            line = (f"    D={D:3.1f} [{s_lbl:12s}] CT=[{w_fp[0]:.2e},{w_fp[1]:.2e}]({w_fp[2]:.2g}) | "
+            w_gst = find_window(gow_stel[D]['make_psi'], bset, include_cmb=inc_cmb)
+            w_gas = find_window(gow_ast[D]['make_psi'],  bset, include_cmb=inc_cmb)
+            w_store[(D, s_lbl)] = dict(SLN=w_sln, GCC=w_gcc, GowStel=w_gst, GowAst=w_gas)
+            line = (f"    D={D:3.1f} [{s_lbl:12s}] GowAst=[{w_gas[0]:.2e},{w_gas[1]:.2e}]({w_gas[2]:.2g}) | "
+                    f"GowStel=[{w_gst[0]:.2e},{w_gst[1]:.2e}]({w_gst[2]:.2g}) | "
                     f"SLN=[{w_sln[0]:.2e},{w_sln[1]:.2e}]({w_sln[2]:.2g}) | GCC=[{w_gcc[0]:.2e},{w_gcc[1]:.2e}]({w_gcc[2]:.2g})")
+            if D in fp_ln:
+                w_fp = find_window(fp_ln[D]['make_psi'], bset, include_cmb=inc_cmb)
+                w_store[(D, s_lbl)]['CT'] = w_fp
+                line += f" | CT=[{w_fp[0]:.2e},{w_fp[1]:.2e}]({w_fp[2]:.2g})"
             if D in gs_res:
                 w_gs = find_window(gs_res[D]['make_psi'], bset, include_cmb=inc_cmb)
+                w_store[(D, s_lbl)]['GS'] = w_gs
                 line += f" | GS=[{w_gs[0]:.2e},{w_gs[1]:.2e}]({w_gs[2]:.2g})"
             print(line)
             if D == 5.0 and s_lbl == 'Future-GG24':
-                assert w_fp[2] > 1.5 and w_gs[2] > 1.2     # Both CT & GS OPEN!
-                assert w_sln[2] < 0.30 and w_gcc[2] < 0.55 # Both Gow fits CLOSED (reproducing 2403.03839: 0.2-0.4)!
+                assert w_gas[2] > 2.0 and w_fp[2] > 1.5 and w_gs[2] > 1.2     # Gow-TP Ast, CT, GS ALL OPEN!
+                assert w_gst[2] < 0.45 and w_sln[2] < 0.30 and w_gcc[2] < 0.55 # Stellar Gow-TP & Table II ALL CLOSED!
+
+    # 4E: Explicit Low-Mass Boundary Shift Decomposition (Addressing Reviewer Request 3)
+    print("  4E) Low-mass lower-boundary shifts vs BOTH Gow-GCC (narrow best fit) & Gow-SLN:")
+    for D in [0.0, 0.3, 1.0]:
+        for s_lbl in ['Current-2025', 'Future-2025']:
+            d = w_store[(D, s_lbl)]
+            lo_sln, lo_gcc, lo_gt = d['SLN'][0], d['GCC'][0], d['GowAst'][0]
+            sln_to_gcc = 100.0 * (lo_gcc - lo_sln) / lo_sln
+            gt_vs_gcc = 100.0 * (lo_gt - lo_gcc) / lo_gcc
+            gt_vs_sln = 100.0 * (lo_gt - lo_sln) / lo_sln
+            extra = ""
+            if 'CT' in d:
+                lo_ct = d['CT'][0]
+                extra = f" | CT={lo_ct:.2e} ({100*(lo_ct-lo_gcc)/lo_gcc:+.1f}% vs GCC, {100*(lo_ct-lo_sln)/lo_sln:+.1f}% vs SLN)"
+            print(f"    D={D:3.1f} [{s_lbl:12s}]: SLN={lo_sln:.2e} -> GCC={lo_gcc:.2e} ({sln_to_gcc:+.1f}%) -> "
+                  f"GowAst={lo_gt:.2e} ({gt_vs_gcc:+.1f}% vs GCC, {gt_vs_sln:+.1f}% vs SLN){extra}")
+
+    # 4F: Robustness of Delta=5 reopening across ALL Gow et al. variations & self-consistent unshifted check
+    print("  4F) Robustness of Delta=5.0 reopening across ALL Gow et al. method variants at asteroid mass:")
+    for tag, kw in [
+        ('Gow G,TP (exact 2009.03204)',     dict(window='G',  method='TP', div_s0=False, nonlin=False)),
+        ('Gow G,TP (true BBKS dnu=dC/s0)',  dict(window='G',  method='TP', div_s0=True,  nonlin=False)),
+        ('Gow G,TP (nonlinear C_L-3/8C^2)', dict(window='G',  method='TP', div_s0=False, nonlin=True)),
+        ('Gow G,PS (Press-Schechter)',      dict(window='G',  method='PS', div_s0=False, nonlin=False)),
+        ('Gow TH,TP (top-hat 4.49 cutoff)', dict(window='TH', method='TP', div_s0=False, nonlin=False)),
+    ]:
+        rv = build_gow_peaks_mf(5.0, mp_anchor_g=1e19, f_target=1.0, **kw)
+        w25 = find_window(rv['make_psi'], SET_2025, include_cmb=True)
+        wf2 = find_window(rv['make_psi'], SET_FUT,  include_cmb=True)
+        print(f"    {tag:34s}: std={rv['std']:.3f}, nu={rv['nu_p']:.2f} | 2025=[{w25[0]:.2e},{w25[1]:.2e}]({w25[2]:.2g}) | Fut=[{wf2[0]:.2e},{wf2[1]:.2e}]({wf2[2]:.2g})")
+        assert wf2[2] > 1.5
+    # Self-consistent (unshifted) Gow-TP directly solved at mp = 3.2e18 g
+    r_sc32 = build_gow_peaks_mf(5.0, mp_anchor_g=3.2e18, f_target=1.0, window='G', method='TP', div_s0=False)
+    pN_32, _ = evolve_psi_fast(r_sc32['make_psi'](3.2e18), mode='exact')
+    f_sc32 = min(1.0 / float(np.dot(TRAP_W_EVAL * M_EVAL * pN_32, INV_F_CACHE['bolometric'][nm])) for nm in SET_FUT)
+    print(f"    Self-consistent unshifted Gow G,TP at mp=3.2e18 g: std={r_sc32['std']:.4f}, nu={r_sc32['nu_p']:.2f}, Fut25 f_max={f_sc32:.2f}")
+    assert f_sc32 > 2.3
+    # Asteroid-mass refitted SLN (sigma=2.02, alpha=+0.94)
+    w_refit_sln = find_window(lambda mp: make_psi_SLN(mp, 2.02, 0.94), SET_FUT, include_cmb=True)
+    print(f"    Refitted Asteroid-SLN(2.02,+0.94) : std={integrated_std_lnM(make_psi_SLN(1e19, 2.02, 0.94)):.3f} | Fut=[{w_refit_sln[0]:.2e},{w_refit_sln[1]:.2e}]({w_refit_sln[2]:.2g})")
+    assert w_refit_sln[2] > 1.1
 
     # -------------------------------------------------------------------------
     # SUITE 5: Complete Phase Diagrams & Universal Width Closure Thresholds
     # -------------------------------------------------------------------------
-    print("\n[SUITE 5] PHASE DIAGRAMS: CRITICAL CLOSURE WIDTHS, BPL & PLATEAU RESONANCE")
-    print("  A) Log-normal critical closure scan (Gaussian kappa=2 vs Stochastic kappa=1):")
-    def interp_crit(xs, fmaxs):
-        for i in range(len(xs) - 1):
-            if fmaxs[i] >= 1.0 and fmaxs[i + 1] < 1.0:
-                l0, l1 = np.log(fmaxs[i]), np.log(fmaxs[i + 1])
-                return xs[i] + (0.0 - l0) * (xs[i + 1] - xs[i]) / (l1 - l0)
-        return np.nan
+    print("\n[SUITE 5] PHASE DIAGRAMS: CRITICAL CLOSURE WIDTHS (CT, GOW-TP, STOCHASTIC), BPL & PLATEAU")
+    print("  A) Log-normal critical closure scan (CT kappa=2, CT stochastic kappa=1, Gow-TP Asteroid):")
     for kap, Ds in [(2.0, [0.3, 2.0, 4.0, 5.0, 5.5, 6.0, 7.0, 8.0]), (1.0, [3.0, 4.0, 4.5, 5.0, 5.5, 6.0])]:
         stds_k, f_cons_k, f_25_k, f_ed_k, f_fu_k = [], [], [], [], []
         for D in Ds:
@@ -976,14 +1373,29 @@ def main():
             wed = find_window(r['make_psi'], SET_EDG)
             wfu = find_window(r['make_psi'], SET_FUT)
             stds_k.append(r['std']); f_cons_k.append(wc[2]); f_25_k.append(w25[2]); f_ed_k.append(wed[2]); f_fu_k.append(wfu[2])
-            print(f"    kap={kap:.1f} D={D:3.1f} (std={r['std']:.3f}): Cons=[{wc[0]:.2e},{wc[1]:.2e}]({wc[2]:.2g}) | "
+            print(f"    CT kap={kap:.1f} D={D:3.1f} (std={r['std']:.3f}): Cons=[{wc[0]:.2e},{wc[1]:.2e}]({wc[2]:.2g}) | "
                   f"2025=[{w25[0]:.2e},{w25[1]:.2e}]({w25[2]:.2g}) | EDGES=[{wed[0]:.2e},{wed[1]:.2e}]({wed[2]:.2g}) | "
                   f"Fut=[{wfu[0]:.2e},{wfu[1]:.2e}]({wfu[2]:.2g})")
-        print(f"    -> Critical closure (kap={kap:.1f}): "
+        print(f"    -> CT closure (kap={kap:.1f}): "
               f"Fut(D_max={interp_crit(Ds, f_fu_k):.2f}, std_c={interp_crit(stds_k, f_fu_k):.2f}) | "
               f"EDGES(D_max={interp_crit(Ds, f_ed_k):.2f}, std_c={interp_crit(stds_k, f_ed_k):.2f}) | "
               f"2025(D_max={interp_crit(Ds, f_25_k):.2f}, std_c={interp_crit(stds_k, f_25_k):.2f}) | "
               f"Cons(D_max={interp_crit(Ds, f_cons_k):.2f}, std_c={interp_crit(stds_k, f_cons_k):.2f})")
+
+    Ds_g = [5.0, 5.5, 6.0, 7.0, 7.5, 8.0]
+    sg_k, fg_c, fg_25, fg_ed, fg_fu = [], [], [], [], []
+    for D in Ds_g:
+        rg = gow_ast[D] if D in gow_ast else build_gow_peaks_mf(D, mp_anchor_g=1e19, f_target=1.0)
+        wc = find_window(rg['make_psi'], SET_CONS)
+        w25 = find_window(rg['make_psi'], SET_2025)
+        wed = find_window(rg['make_psi'], SET_EDG)
+        wfu = find_window(rg['make_psi'], SET_FUT)
+        sg_k.append(rg['std']); fg_c.append(wc[2]); fg_25.append(w25[2]); fg_ed.append(wed[2]); fg_fu.append(wfu[2])
+    print(f"    -> Gow-TP Ast closure: "
+          f"Fut(D_max={interp_crit(Ds_g, fg_fu):.2f}, std_c={interp_crit(sg_k, fg_fu):.2f}) | "
+          f"EDGES(D_max={interp_crit(Ds_g, fg_ed):.2f}, std_c={interp_crit(sg_k, fg_ed):.2f}) | "
+          f"2025(D_max={interp_crit(Ds_g, fg_25):.2f}, std_c={interp_crit(sg_k, fg_25):.2f}) | "
+          f"Cons(D_max={interp_crit(Ds_g, fg_c):.2f}, std_c={interp_crit(sg_k, fg_c):.2f})")
 
     print("  B) Broken Power-Law (USR) Gaussian windows:")
     for (ng, nd), r in bpl_models.items():
@@ -1016,19 +1428,17 @@ def main():
             ('Cc=0.55',                          dict(C_th=0.55, K_cc=3.3, gamma_cc=0.36)),
             ('K=6.0',                            dict(C_th=0.50, K_cc=6.0, gamma_cc=0.36)),
         ]:
-            r = build_compaction_mf(lambda k, D=D: P_lognormal(k, D), mode='kappa', param=2.0, **kw)
+            r = build_compaction_mf(lambda k, D=D: P_lognormal(k, D), mode='kappa', param=2.0, var_key=('LN', D), **kw)
             w25 = find_window(r['make_psi'], SET_2025)
             wfu = find_window(r['make_psi'], SET_FUT)
             print(f"  D={D:3.1f} {tag:32s}: std={r['std']:.3f} | 2025=[{w25[0]:.2e},{w25[1]:.2e}] | Fut=[{wfu[0]:.2e},{wfu[1]:.2e}]({wfu[2]:.2g})")
 
-    # Local quadratic f_NL check at D = 0.3, 2.0 (with local_eta=5)
     for D in [0.3, 2.0]:
         for fNL in [-1.0, +1.0]:
-            rq = build_compaction_mf(lambda k, D=D: P_lognormal(k, D), mode='quad', param=fNL, local_eta=5.0, n_M=161, n_bulk=140)
+            rq = build_compaction_mf(lambda k, D=D: P_lognormal(k, D), mode='quad', param=fNL, local_eta=5.0, n_M=161, n_bulk=140, var_key=('LN', D))
             w25 = find_window(rq['make_psi'], SET_2025)
             print(f"  Local-quad D={D:3.1f} f_NL={fNL:+.1f}: A={rq['A']:.3e}, std={rq['std']:.3f} | 2025=[{w25[0]:.2e},{w25[1]:.2e}]")
 
-    # Hawking evolution prescription sensitivity & Carr extrapolation at D=5, mp=2e18 g and mp=1e16 g
     for mp_ev_test in [2e18, 1e16]:
         pf5 = fp_ln[5.0]['make_psi'](mp_ev_test)
         print(f"  Hawking evolution & extrapolation sensitivity at Delta=5, m_p={mp_ev_test:.0e} g (511keV24 & CMB_AK20):")
@@ -1039,23 +1449,24 @@ def main():
             f_n = eval_carr_today(M_EVAL, pN, *BOUNDS['511keV24'], low_extrap='none')
             f_c = eval_carr_cmb_init(M_EVAL, pf5(M_EVAL), S)
             print(f"    mode={evm:12s}: 1-S_surv={1.0-S:.3e} | f511(bolo={f_b:.4e}, pl={f_p:.4e}, none={f_n:.4e}) | fCMB_AK20={f_c:.3e}")
-    # Check Fermi universal-tail constraint at Delta=5, mp=2e18 g
     pf5_2e18 = fp_ln[5.0]['make_psi'](2e18)
     U_D5 = M_EVP * float(pf5_2e18(M_EVP))
     print(f"  Fermi-LAT 2606.13788 universal-tail bound at Delta=5, m_p=2e18 g: f_PBH <= {U_evp_Fermi/U_D5:.2f}")
 
-    # Quadrature convergence check (doubling n_edge & n_bulk at Delta=0.3 and Delta=5.0)
-    r_fine03 = build_compaction_mf(lambda k: P_lognormal(k, 0.3), mode='kappa', param=2.0, n_edge=160, n_bulk=480)
-    r_fine50 = build_compaction_mf(lambda k: P_lognormal(k, 5.0), mode='kappa', param=2.0, n_edge=160, n_bulk=480)
+    # Quadrature convergence check (doubling grids for both CT and Gow-TP)
+    r_fine03 = build_compaction_mf(lambda k: P_lognormal(k, 0.3), mode='kappa', param=2.0, n_edge=160, n_bulk=480, var_key=('LN', 0.3))
+    r_fine50 = build_compaction_mf(lambda k: P_lognormal(k, 5.0), mode='kappa', param=2.0, n_edge=160, n_bulk=480, var_key=('LN', 5.0))
+    rg_fine5 = build_gow_peaks_mf(5.0, mp_anchor_g=1e19, f_target=1.0, n_R=1441, n_M=721)
     dstd03 = abs(r_fine03['std'] - fp_ln[0.3]['std']) / fp_ln[0.3]['std']
     dstd50 = abs(r_fine50['std'] - fp_ln[5.0]['std']) / fp_ln[5.0]['std']
-    print(f"  Quadrature refinement check (2x grid): rel diff std(ln M) = {dstd03:.2e} (D=0.3), {dstd50:.2e} (D=5.0)")
-    assert dstd03 < 1e-3 and dstd50 < 1e-3
+    dg50   = abs(rg_fine5['std'] - gow_ast[5.0]['std']) / gow_ast[5.0]['std']
+    print(f"  Quadrature refinement check (2x grid): rel diff std(ln M) = {dstd03:.2e} (CT D=0.3), {dstd50:.2e} (CT D=5.0), {dg50:.2e} (Gow-TP D=5.0)")
+    assert dstd03 < 1e-3 and dstd50 < 1e-3 and dg50 < 1e-3
 
     # -------------------------------------------------------------------------
-    # SUITE 7: Direct Quantitative Audit of Prior Submission #12036
+    # SUITE 7: Direct Quantitative Comparison with Prior Submission #12036 (Revised & Accepted 2026-12-29)
     # -------------------------------------------------------------------------
-    print("\n[SUITE 7] DIRECT QUANTITATIVE AUDIT OF PRIOR SUBMISSION #12036 ON REAL PBHBOUNDS")
+    print("\n[SUITE 7] QUANTITATIVE COMPARISON WITH PRIOR SUBMISSION #12036 (REVISED 2026-12-29)")
     star_12036 = 5e14
     def psi_12036_surv(m, T, s, q=0.0, g=0.36):
         k = (q + 1.0) / g
@@ -1072,24 +1483,26 @@ def main():
         Z = np.trapezoid(m * raw, np.log(m))
         return raw / Z
 
+    # Revised #12036 f_max values (on Voyager18 + INTEGRAL20 + HSC20 without extrapolation, commit 89e9b98)
     cases_12036 = [
-        (3e17, 0.4, 1.0),     (3e17, 1.4, 8.68e-4), (3e17, 2.1, 1.90e-5),
-        (1e19, 0.4, 1.0),     (1e19, 1.4, 1.0),     (1e19, 2.1, 6.54e-3),
-        (5e21, 0.4, 1.0),     (5e21, 1.4, 1.0),     (5e21, 2.1, 0.638),
+        (3e17, 0.4, 1.0),      (3e17, 1.4, 1.13e-3), (3e17, 2.1, 2.78e-5),
+        (1e19, 0.4, 1.0),      (1e19, 1.4, 1.0),     (1e19, 2.1, 8.86e-3),
+        (5e21, 0.4, 1.0),      (5e21, 1.4, 0.427),   (5e21, 2.1, 0.128),
     ]
-    n_overturned = 0
-    for T, s, f_claimed in cases_12036:
+    n_excluded_2025 = 0
+    for T, s, f_rev12036 in cases_12036:
         pN = psi_12036_surv(M_EVAL, T, s)
+        f_gg24 = min(eval_carr_today(M_EVAL, pN, *BOUNDS[nm], low_extrap='none') for nm in SET_GG24)
         f_cons = min(eval_carr_today(M_EVAL, pN, *BOUNDS[nm]) for nm in SET_CONS)
         f_2025 = min(eval_carr_today(M_EVAL, pN, *BOUNDS[nm]) for nm in SET_2025)
         f_511  = eval_carr_today(M_EVAL, pN, *BOUNDS['511keV24'])
         f_hsc  = eval_carr_today(M_EVAL, pN, *BOUNDS['HSC20'])
-        if f_claimed >= 1.0 and f_2025 < 1.0:
-            n_overturned += 1
-        print(f"  #12036 (T={T:.0e}, s={s:.1f}): claimed={f_claimed:8.3g} | REAL Cons={min(1.0,f_cons):8.3g}, "
-              f"REAL 2025={min(1.0,f_2025):8.3g} (511keV24={f_511:.3g}, HSC20={f_hsc:.3g})")
-    print(f"  Summary: {n_overturned}/5 cases claimed f_PBH=1 in #12036 are EXCLUDED by real 2025 bounds.")
-    assert n_overturned == 3
+        if f_rev12036 >= 1.0 and f_2025 < 1.0:
+            n_excluded_2025 += 1
+        print(f"  #12036 (T={T:.0e}, s={s:.1f}): rev#12036={f_rev12036:8.3g} | GG24(no-ext)={min(1.0,f_gg24):8.3g} | "
+              f"Cons={min(1.0,f_cons):8.3g} | 2025={min(1.0,f_2025):8.3g} (511keV24={f_511:.3g}, HSC20={f_hsc:.3g})")
+    print(f"  Summary: {n_excluded_2025}/4 cases allowed in revised #12036 (4/9 on GG24) are EXCLUDED by updated 2025 bounds (leaving 2/9).")
+    assert n_excluded_2025 == 2
 
     elapsed = time.perf_counter() - T_START
     print(f"\nALL 7 VERIFICATION SUITES PASSED (exit 0) in {elapsed:.1f} s.")

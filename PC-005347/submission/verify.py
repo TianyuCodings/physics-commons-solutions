@@ -6,24 +6,46 @@ Independent verification script for PC-005347:
 Uses ONLY Python standard library + numpy + scipy (no network, no external files).
 Independently derives and verifies:
   1. Exact basis transformation M / M^{-1} between N^4LO 3NF contact operator basis E_{1..13}
-     and spectroscopic basis S_{1..13} (Sola Cava et al., arXiv:2607.26958) + triton Table 1 cross-check.
-  2. First-principles 64-dim antisymmetrized 3-nucleon plane-wave Hartree-Fock derivation of the
-     arbitrary isospin-asymmetry nuclear-matter EOS E_ANM(k_p, k_n)/A, SNM, PNM, E_sym,2, E_sym,4,
-     L, and K_sym in both E_{1..13} and S_{1..13} bases.
-  3. Exact GKV/Kaiser (arXiv:1810.09412, PRC 103, 054002) vs Bochum/WGS (arXiv:2203.08499,
-     arXiv:2607.26958) convention dictionary, resolution of the PNM puzzle and overall sign-convention
-     mismatch in Sammarruca & Ajagbonna (arXiv:2608.06610), and corrected correlated UQ propagation.
-  4. First-principles species-resolved in-medium 2N partial-wave decomposition V_med(rho_p, rho_n)
-     in S_{1..13} across 1S0, 3S1, 3S1-3D1, 1P1, 3P0, 3P1, 3P2 (Central, Spin-Orbit, Tensor),
-     exact S_4 P=0 vanishing & P!=0 check, exact HF sum-rule identity (P=0 + P^2 recoil = exact E_ANM),
-     and in-medium spin-orbit strength W_{2N}^{eff}(rho_0).
-  5. Quantitative A<=3 free-space calibration blind-spot obstruction (s_2, s_12, s_13) & exact
-     nonlinear saturation shifts and Coester-slope no-go bound on published N^3LO EMN 450/500 EOS
-     (Drischler et al., arXiv:2004.07805 Tables 1-2).
-  6. Unified Bayesian empirical-saturation compatibility audit against Drischler et al. (arXiv:2405.02748)
-     bivariate t_9 / t_17 distributions + multi-observable Calcium isotopic chain residual audit across
-     the full 2015-2026 published chiral EFT suite and Zenodo datasets.
+     and spectroscopic basis S_{1..13} (Sola Cava et al., arXiv:2607.26958v2 Eqs. (3), (C.1))
+     plus triton Table I cross-check (verifying nonzero <V_{S2}>_{3H} = +0.187 MeV vs zero T=3/2).
+  2. Direct 64-dim antisymmetrized 3-nucleon plane-wave Hartree-Fock derivation of:
+     (a) arbitrary isospin-asymmetry N^4LO contact EOS E_ANM(k_p, k_n)/A, SNM, PNM, E_sym,2,
+         E_sym,4, L, and K_sym in E_{1..13} and S_{1..13}, cross-checked against Kaiser
+         (Phys. Rev. C 103, 054002 (2021), arXiv:2101.10311 Sec. 8);
+     (b) leading N^2LO contact E_ANM^{(c_E)}(k_p, k_n)/A = -c_E k_f^6/(12 pi^4 F_pi^4 Lam_chi)(1-a^2),
+         cross-checked against Kaiser (arXiv:2101.10311 Appendix).
+  3. Exact GKV/Kaiser (arXiv:2101.10311, PRC 103, 054002 (2021); arXiv:2010.02739 Sec. 7;
+     arXiv:2601.19033) vs Bochum/WGS (arXiv:2203.08499, arXiv:2607.26958v2) convention dictionary,
+     resolution of the PNM puzzle and overall sign-convention mismatch in Sammarruca & Ajagbonna
+     (arXiv:2608.06610), and both diagonal and full Fig. 16 correlated UQ propagation.
+  4. Direct species-resolved in-medium 2N potential V_med(rho_p, rho_n):
+     - Full 16x16 matrix check of ALL 13 operators against Kaiser (arXiv:2010.02739 Eq. (62) SNM)
+       plus exact PNM partial-wave check against Eq. (61) (superseding the earlier 10-parameter
+       expression of Kaiser & Niessner, arXiv:1810.09412);
+     - Exact partial-wave decomposition in S_{1..13} across 1S0, 3S1, 3D1-3S1, 1P1, 3P_{C,LS,T},
+       exact S_4 vanishing at P=0, exact HF sum rules (P=0 + P^2 recoil = exact A_3 & C_SNM),
+       and in-medium spin-orbit strength W_{2N}^{eff}(rho_0) (diagonal & Fig. 16 correlated).
+  5. Quantitative A<=3 free-space calibration analysis strictly separating:
+     (a) the completely unconstrained T=3/2 blind spot (s_12, s_13) alone;
+     (b) the weakly determined T=1/2 coupling s_2 (bare fixed-c_E sensitivity AND first-order
+         triton-constrained (s_2, c_E) collinear mode using <V_{S2}>_{3H} = +0.187 MeV and
+         <V_E>_{3H} = -1.4294 MeV);
+     (c) the conditional rho^{8/3} Coester-slope saturation no-go on the FIXED EMN N^3LO 450/500
+         curves (Drischler et al., arXiv:2004.07805 Table I & Appendix B Tables III-IV, holding NN
+         and (c_D, c_E) unchanged), contrasted with exact two-parameter (Delta c_E, eps_N4LO)
+         reachability to the empirical saturation center once c_E is allowed to readjust.
+  6. Unified Bayesian empirical-saturation compatibility audit against Drischler et al.
+     (arXiv:2405.02748) bivariate t_9 / t_17 distributions + multi-observable Calcium isotopic chain
+     residual audit across the 2015-2026 published chiral EFT suite and Zenodo datasets.
 """
+
+import os
+
+# Keep BLAS/OpenMP single-threaded for deterministic, low-overhead execution
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
+os.environ.setdefault("OMP_NUM_THREADS", "1")
+os.environ.setdefault("MKL_NUM_THREADS", "1")
+os.environ.setdefault("NUMEXPR_NUM_THREADS", "1")
 
 import time
 from fractions import Fraction
@@ -31,6 +53,7 @@ import numpy as np
 from numpy.polynomial.legendre import leggauss
 from scipy.optimize import minimize_scalar
 from scipy.special import gammaln, roots_genlaguerre, sph_harm_y
+from scipy.stats import spearmanr
 
 t_start = time.time()
 
@@ -43,10 +66,10 @@ KF0_SNM = (1.5 * np.pi**2 * RHO_0) ** (1.0 / 3.0) * HC
 KF0_PNM = (3.0 * np.pi**2 * RHO_0) ** (1.0 / 3.0) * HC
 
 # ==============================================================================
-# SECTION 1: EXACT TRANSFORMATION MATRIX M (2607.26958 Eq. 2.11 & Appendix C)
+# SECTION 1: EXACT TRANSFORMATION MATRIX M (2607.26958v2 Eq. (3) & Eq. (C.1))
 # ==============================================================================
 print("=" * 78)
-print("1. SPECTROSCOPIC BASIS TRANSFORMATION & TRITON TABLE 1 CROSS-CHECK (2607.26958)")
+print("1. SPECTROSCOPIC BASIS TRANSFORMATION & TRITON TABLE I CROSS-CHECK (2607.26958)")
 print("=" * 78)
 
 s2, s5 = np.sqrt(2.0), np.sqrt(5.0)
@@ -84,20 +107,22 @@ inv_err = np.max(np.abs(M @ Minv_AppC - np.eye(13)))
 assert inv_err < 1e-14, f"M @ Minv_AppC failed: {inv_err}"
 Minv = Minv_AppC
 
-# External cross-check against 2607.26958 Table 1 (triton expectation values, MeV)
+# External cross-check against 2607.26958v2 Table I (triton expectation values, MeV)
 VE_3H_tab = np.array([0.348, -0.419, -0.277, -1.043, -0.457, 1.371, 0.000, 0.009, 0.324, -0.749, 0.306, -0.732, -0.094])
 VS_3H_tab = np.array([0.098, 0.187, -0.615, -0.020, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0])
 VS_3H_calc = Minv.T @ VE_3H_tab
 triton_max_diff = np.max(np.abs(VS_3H_calc - VS_3H_tab))
-assert triton_max_diff < 0.002, f"Triton Table 1 mismatch: {triton_max_diff}"
+assert triton_max_diff < 0.002, f"Triton Table I mismatch: {triton_max_diff}"
+assert abs(VS_3H_tab[1] - 0.187) < 1e-12 and abs(VS_3H_tab[11]) == 0.0 and abs(VS_3H_tab[12]) == 0.0
 print(f"  max |M @ Minv_AppC - I|          = {inv_err:.3e}  [PASS]")
-print(f"  max |<V_S>_3H - Table 1 (2607)|  = {triton_max_diff:.4f} MeV (3-decimal table rounding)  [PASS]")
+print(f"  max |<V_S>_3H - Table I (2607)|  = {triton_max_diff:.4f} MeV (3-decimal table rounding)  [PASS]")
+print(f"  Triton <V_S2>_3H = +{VS_3H_tab[1]:.3f} MeV (NONZERO, 2nd largest); <V_S12>_3H = <V_S13>_3H = 0 [PASS]")
 
 # ==============================================================================
-# SECTION 2: FIRST-PRINCIPLES 64-DIM 3N ANTISYMMETRIZED PLANE-WAVE HARTREE-FOCK
+# SECTION 2: DIRECT 64-DIM 3N ANTISYMMETRIZED PLANE-WAVE HARTREE-FOCK
 # ==============================================================================
 print("\n" + "=" * 78)
-print("2. FIRST-PRINCIPLES ARBITRARY-ALPHA ANM EOS & SYMMETRY ENERGY IN S_{1..13}")
+print("2. DIRECT ARBITRARY-ALPHA ANM EOS (N4LO S_{1..13} & LEADING c_E)")
 print("=" * 78)
 
 I2 = np.eye(2, dtype=complex)
@@ -107,23 +132,28 @@ sz = np.array([[1, 0], [0, -1]], dtype=complex)
 PAULI = [sx, sy, sz]
 I4, I8, I64 = np.eye(4, dtype=complex), np.eye(8, dtype=complex), np.eye(64, dtype=complex)
 
+
 def kron3(A, B, C):
     return np.kron(np.kron(A, B), C)
+
 
 def spin3(nuc, c):
     ops = [I2, I2, I2]
     ops[nuc] = PAULI[c]
     return np.kron(kron3(*ops), I8)
 
+
 def iso3(nuc, c):
     ops = [I2, I2, I2]
     ops[nuc] = PAULI[c]
     return np.kron(I8, kron3(*ops))
 
+
 SIG = [[spin3(n, c) for c in range(3)] for n in range(3)]
 TAU = [[iso3(n, c) for c in range(3)] for n in range(3)]
 DOT_SIG = [[sum(SIG[i][c] @ SIG[j][c] for c in range(3)) for j in range(3)] for i in range(3)]
 DOT_TAU = [[sum(TAU[i][c] @ TAU[j][c] for c in range(3)) for j in range(3)] for i in range(3)]
+
 
 def build_U_perm3(perm):
     U = np.zeros((64, 64), dtype=complex)
@@ -137,6 +167,7 @@ def build_U_perm3(perm):
         U[nidx, idx] = 1.0
     return U
 
+
 def build_U2_01():
     U = np.zeros((16, 16), dtype=complex)
     for idx in range(16):
@@ -147,6 +178,7 @@ def build_U2_01():
             nidx = (nidx << 1) | b
         U[nidx, idx] = 1.0
     return U
+
 
 PERMS_3 = [((0, 1, 2), +1), ((1, 0, 2), -1), ((2, 1, 0), -1),
            ((0, 2, 1), -1), ((1, 2, 0), +1), ((2, 0, 1), +1)]
@@ -161,6 +193,7 @@ U2_01 = build_U2_01()
 A6 = sum(sgn * U for _, sgn, U in U_PERMS)
 assert np.allclose((U_ID - U_02 - U_12) @ (U_ID - U_01), A6)
 
+
 def proj_iso(t_tuple):
     d = np.zeros(64)
     for idx in range(64):
@@ -169,12 +202,36 @@ def proj_iso(t_tuple):
             d[idx] = 1.0
     return np.diag(d)
 
+
 P_NNN = proj_iso((1, 1, 1))
+P_PPP = proj_iso((0, 0, 0))
 P_001 = proj_iso((0, 0, 1))
+P_011 = proj_iso((0, 1, 1))
+
+# Exact 64-dim HF derivation of leading N^2LO contact V_E = (1/2) E sum_{i!=j!=k} tau_i . tau_j = E sum_{i<j} tau_i . tau_j:
+# In the momentum-independent contact, E_HF/V = (1/6) sum_{t0,t1,t2} (V_ball_{t0} V_ball_{t1} V_ball_{t2}) Tr_{t0,t1,t2}[V_E A_6],
+# where V_ball_t = k_t^3 / (6 pi^2) and rho = 2(V_p + V_n). Summing over 3 permutations of ppn and 3 of pnn:
+#   Tr_ppn[V_E A_6] = Tr_pnn[V_E A_6] = (-3) * 4 = -12, Tr_ppp = Tr_nnn = 0
+#   => E_HF/V = (1/6) * [3 * (-12) * V_p^2 V_n + 3 * (-12) * V_p V_n^2] * E = -6 E V_p V_n (V_p + V_n)
+# Dividing by rho = 2(V_p + V_n) gives:
+#   E_ANM^{(c_E)}/A = -3 E V_p V_n = -E k_p^3 k_n^3 / (12 pi^4)
+#                   = -c_E k_f^6 / (12 pi^4 F_pi^4 Lam_chi) * (1 - alpha^2)  [matches Kaiser 2101.10311 App.]!
+TRIPLES = [(i, j, k) for i in range(3) for j in range(3) for k in range(3) if i != j and j != k and i != k]
+V_E_mat = 0.5 * sum(DOT_TAU[i][j] for i, j, _ in TRIPLES)
+tr_E_ppp = float(np.trace(P_PPP @ V_E_mat @ A6).real)
+tr_E_nnn = float(np.trace(P_NNN @ V_E_mat @ A6).real)
+tr_E_ppn = float(np.trace(P_001 @ V_E_mat @ A6).real)
+tr_E_pnn = float(np.trace(P_011 @ V_E_mat @ A6).real)
+assert abs(tr_E_ppp) < 1e-12 and abs(tr_E_nnn) < 1e-12
+assert abs(tr_E_ppn - (-12.0)) < 1e-12 and abs(tr_E_pnn - (-12.0)) < 1e-12
+# Verify directly from trace: coeff = (1/6)*3*tr_E_ppn / (2 * 36 pi^4) = tr_E_ppn / (144 pi^4) = -1/(12 pi^4)!
+cE_coeff_from_trace = (3.0 / 6.0) * tr_E_ppn / (2.0 * 36.0 * np.pi**4)
+assert abs(cE_coeff_from_trace - (-1.0 / (12.0 * np.pi**4))) < 1e-14
+pref_cE = KF0_SNM**6 / (12.0 * np.pi**4 * F_PI**4 * LAM_CHI)  # 5.553594 MeV per unit c_E
 
 # Exact degree-3 cubature on unit 3-ball: mean(k_a)=0, mean(k_a k_b)=(1/5) delta_ab, mean(k^2)=3/5
 UNIT_PTS = [np.eye(3)[ax] * sg * np.sqrt(3.0 / 5.0) for ax in range(3) for sg in (-1.0, 1.0)]
-TRIPLES = [(i, j, k) for i in range(3) for j in range(3) for k in range(3) if i != j and j != k and i != k]
+
 
 def eval_op_BochumAppA(op_idx, kf, ki, e8_tau_jk=True, gkv_half_78=False):
     """Exact 64x64 matrix of operator O_{op_idx} in Bochum Appendix A convention (+sum E_i O_i)."""
@@ -229,6 +286,7 @@ def eval_op_BochumAppA(op_idx, kf, ki, e8_tau_jk=True, gkv_half_78=False):
             Mat += (qisj @ qjsi) @ DOT_TAU[i][k]
     return Mat
 
+
 def hf_trace_single_active(op_idx, proj, active_nuc):
     """Exact Fermi-ball average of Tr(proj * V * A6) when only nucleon active_nuc has |k|<=1 (others 0)."""
     tot = 0.0
@@ -241,6 +299,7 @@ def hf_trace_single_active(op_idx, proj, active_nuc):
             tot += sgn * np.trace(proj @ Mat @ U).real
     return tot / len(UNIT_PTS)
 
+
 a3_E, ap_E, an_E = np.zeros(13), np.zeros(13), np.zeros(13)
 for op in range(1, 14):
     T3 = 3.0 * hf_trace_single_active(op, P_NNN, 0)
@@ -250,7 +309,7 @@ for op in range(1, 14):
     ap_E[op - 1] = (30.0 / 432.0) * 3.0 * Tp
     an_E[op - 1] = (30.0 / 432.0) * 3.0 * Tn
 
-# Verify exact match with Kaiser (2021) / 2608.06610 Sec. II.B & Sec. III up to exact overall minus sign!
+# Verify exact match with Kaiser (PRC 103, 054002 (2021), arXiv:2101.10311 Sec. 8) up to exact minus sign!
 kaiser_snm_E = np.array([2, 2, 2, 6, 0, 0, 0, 0, -1, -3, -1, -3, 1], dtype=float)
 kaiser_pnm_E = np.array([2, 2, 0, 0, 0, 0, 0, 0, -1, -1, -1, -1, -1], dtype=float)
 snm_E_calc = (a3_E + ap_E + an_E) / 3.0
@@ -273,6 +332,7 @@ assert np.allclose(ap_S, ap_exact, atol=1e-12)
 assert np.allclose(an_S, an_exact, atol=1e-12)
 assert np.allclose(snm_S, snm_exact, atol=1e-12)
 
+
 # Exact quadratic and quartic symmetry energy coefficients in units of k_f^8 / (30 pi^4):
 def binom_f(r, k):
     res = Fraction(1, 1)
@@ -280,9 +340,11 @@ def binom_f(r, k):
         res *= (r - j) / (j + 1)
     return res
 
+
 def c_sym_order(a, b, order):
     p, q = Fraction(a, 3), Fraction(b, 3)
     return sum(binom_f(p, k) * binom_f(q, order - k) * ((-1) ** (order - k)) for k in range(order + 1))
+
 
 c2_w = np.array([float(c_sym_order(11, 0, 2)), float(c_sym_order(8, 3, 2)), float(c_sym_order(6, 5, 2))])
 c4_w = np.array([float(c_sym_order(11, 0, 4)), float(c_sym_order(8, 3, 4)), float(c_sym_order(6, 5, 4))])
@@ -302,62 +364,100 @@ for idx_s in [0, 1, 4, 5, 7, 8, 10, 11, 12]:
               + an_S[idx_s] * (kp_t**6 * kn_t**5 + kn_t**6 * kp_t**5)) / (kp_t**3 + kn_t**3)
     E_exp = 3.0 * snm_S[idx_s] + esym2_S[idx_s] * alpha_test**2 + esym4_S[idx_s] * alpha_test**4
     assert abs(E_full - E_exp) < 1e-10
-print("  Exact ANM EOS coefficients (A_3, A_p, A_n), C_SNM, C_PNM, E_sym,2, E_sym,4 VERIFIED to <1e-12! [PASS]")
-print("  Exact identity C_PNM = S_12 + 2 S_13 (all 11 T=1/2 LECs vanish identically) [PASS]")
-print("  Exact vanishing of off-diagonal LECs (S_3, S_4, S_7, S_10) for ALL alpha in [0,1] [PASS]")
+
+print("  Exact ANM EOS coefficients (A_3, A_p, A_n), C_SNM, C_PNM, E_sym,2, E_sym,4 VERIFIED (<1e-12) [PASS]")
+print("  Exact match to Kaiser PRC 103, 054002 (2021) [arXiv:2101.10311 Sec. 8] with E^GKV = -E^B     [PASS]")
+print("  Exact identity C_PNM = S_12 + 2 S_13 (all 11 T=1/2 LECs vanish identically)                  [PASS]")
+print("  Exact vanishing of off-diagonal LECs (S_3, S_4, S_7, S_10) for ALL alpha in [0,1]            [PASS]")
+print(f"  Leading N^2LO c_E 64-dim HF trace: Tr_ppp=Tr_nnn=0, Tr_ppn=Tr_pnn=-12 => "
+      f"E_ANM^(cE)/A = -{pref_cE:.4f} c_E (1-a^2) MeV at rho_0 [PASS]")
 
 # ==============================================================================
 # SECTION 3: CONVENTION DICTIONARY & AUDIT OF SAMMARRUCA & AJAGBONNA (2608.06610)
 # ==============================================================================
 print("\n" + "=" * 78)
-print("3. GKV/KAISER VS BOCHUM/WGS CONVENTION AUDIT & CORRECTED 2608.06610 RESULTS")
+print("3. GKV/KAISER (2101.10311) VS BOCHUM/WGS CONVENTION AUDIT & CORRELATED UQ")
 print("=" * 78)
 
 # Reproduce 2608.06610 Table EvA (leading c_E=0.13 -> -0.7219 MeV) and Table EN (WGS22 -> +81.024 MeV)
-EA_cE_013 = -0.13 * KF0_SNM**6 / (12.0 * np.pi**4 * F_PI**4 * LAM_CHI)
+EA_cE_013 = -0.13 * pref_cE
 assert abs(EA_cE_013 - (-0.7220)) < 0.001
 
 pref_snm = KF0_SNM**8 / (10.0 * np.pi**4 * F_PI**4 * LAM_CHI**3)
 pref_pnm = KF0_PNM**8 / (30.0 * np.pi**4 * F_PI**4 * LAM_CHI**3)
 pref_sym = KF0_SNM**8 / (30.0 * np.pi**4 * F_PI**4 * LAM_CHI**3)  # = pref_snm / 3
 
-# WGS22 (2203.08499 Table 3 & 2608.06610 Table lecs)
+# WGS22 (2203.08499 Table III & 2608.06610 Table lecs)
 e_wgs = np.array([6.40, 7.80, 6.97, -2.06, -0.36, 0.52, -7.40, -2.61, -4.59, -0.98, -4.59, -0.98, -1.14])
 EN_wgs_kaiser_signed = pref_pnm * (kaiser_pnm_E @ e_wgs)  # what 2608.06610 Table EN printed (+81.024)
 EA_wgs_kaiser_signed = pref_snm * (kaiser_snm_E @ e_wgs)  # what 2608.06610 Fig 3 plotted (+41.311)
 assert abs(EN_wgs_kaiser_signed - 81.024) < 0.01
-EN_wgs_true = pref_pnm * (a3_E @ e_wgs)   # TRUE Bochum sign: -81.024 MeV
+EN_wgs_true = pref_pnm * (a3_E @ e_wgs)        # TRUE Bochum sign: -81.024 MeV
 EA_wgs_true = pref_snm * (snm_E_calc @ e_wgs)  # TRUE Bochum sign: -41.311 MeV
 
-# Sola Cava et al. (2607.26958 Table 5, col 4: full 9-LEC elastic Nd fit; s_2=s_4=s_12=s_13=0)
+# Sola Cava et al. (2607.26958v2 Table V, col. 4: full 9-LEC elastic Nd fit; s_2=s_4=s_12=s_13=0)
 s_sola = np.array([-0.033, 0.0, -1.684, 0.0, 1.712, 5.978, -0.658, -0.220, -3.818, 1.125, -0.079, 0.0, 0.0])
 ds_sola = np.array([0.377, 0.0, 0.239, 0.0, 0.614, 0.445, 0.475, 0.132, 0.135, 0.112, 0.069, 0.0, 0.0])
 
+# Full published 10x10 correlation matrix from 2607.26958v2 Fig. 16:
+# Order: (c_D, s1, s3, s5, s6, s7, s8, s9, s10, s11)
+R10_lower = [
+    [1.00],
+    [-0.31, 1.00],
+    [-0.38, -0.24, 1.00],
+    [+0.19, +0.51, -0.39, 1.00],
+    [0.00,  -0.15, +0.12, -0.23, 1.00],
+    [-0.63, +0.62, +0.04, +0.18, -0.26, 1.00],
+    [+0.26, +0.12, +0.20, +0.38, +0.11, -0.19, 1.00],
+    [-0.23, +0.30, +0.15, +0.03, -0.22, +0.26, +0.30, 1.00],
+    [+0.59, -0.45, -0.38, +0.06, -0.08, -0.53, -0.38, -0.64, 1.00],
+    [+0.71, -0.18, -0.19, +0.11, +0.22, -0.56, +0.27, -0.41, +0.43, 1.00],
+]
+R10 = np.eye(10)
+for i, row in enumerate(R10_lower):
+    for j, val in enumerate(row):
+        R10[i, j] = val
+        R10[j, i] = val
+eig_R10 = np.linalg.eigvalsh(R10)
+assert eig_R10[0] > 0.05, f"Fig. 16 correlation matrix not positive definite: min eig = {eig_R10[0]}"
+
+# Extract 9x9 correlation/covariance matrix for the 9 fitted s_i indices [0, 2, 4, 5, 6, 7, 8, 9, 10]
+fit9_idx = [0, 2, 4, 5, 6, 7, 8, 9, 10]
+R9_s = R10[1:, 1:]
+sig9 = ds_sola[fit9_idx]
+Cov9_s = np.outer(sig9, sig9) * R9_s
+
 EA_sola_cent = pref_snm * (snm_S @ s_sola)
-EA_sola_1sig = pref_snm * np.sqrt(np.sum((snm_S * ds_sola) ** 2))
+EA_sola_diag = pref_snm * np.sqrt(np.sum((snm_S * ds_sola) ** 2))
+EA_sola_corr = pref_snm * np.sqrt(snm_S[fit9_idx] @ Cov9_s @ snm_S[fit9_idx])
 EA_sola_lin  = pref_snm * np.sum(np.abs(snm_S) * ds_sola)
 EN_sola_cent = pref_pnm * (a3_S @ s_sola)
 Esym2_sola_cent = pref_sym * (esym2_S @ s_sola)
-Esym2_sola_1sig = pref_sym * np.sqrt(np.sum((esym2_S * ds_sola) ** 2))
+Esym2_sola_diag = pref_sym * np.sqrt(np.sum((esym2_S * ds_sola) ** 2))
+Esym2_sola_corr = pref_sym * np.sqrt(esym2_S[fit9_idx] @ Cov9_s @ esym2_S[fit9_idx])
 L_sola_cent = 8.0 * Esym2_sola_cent
-L_sola_1sig = 8.0 * Esym2_sola_1sig
+L_sola_diag = 8.0 * Esym2_sola_diag
+L_sola_corr = 8.0 * Esym2_sola_corr
 assert abs(EN_sola_cent) < 1e-14
 
-print(f"  Prefactors at rho_0=0.16 fm^-3: SNM={pref_snm:.4f} MeV, PNM={pref_pnm:.4f} MeV, Sym={pref_sym:.4f} MeV")
+print(f"  Prefactors at rho_0=0.16 fm^-3: SNM={pref_snm:.4f}, PNM={pref_pnm:.4f}, Sym={pref_sym:.4f}, c_E={pref_cE:.4f} MeV")
 print(f"  Leading c_E=0.13 SNM E/A(0.16): {EA_cE_013:+.4f} MeV (2608.06610 Table EvA: -0.7219 MeV) [PASS]")
 print(f"  WGS22 in 2608.06610 (wrong sign): SNM={EA_wgs_kaiser_signed:+.3f} MeV, PNM={EN_wgs_kaiser_signed:+.3f} MeV")
 print(f"  WGS22 TRUE Bochum sign:           SNM={EA_wgs_true:+.3f} MeV, PNM={EN_wgs_true:+.3f} MeV")
-print(f"  2607.26958 Tab.5 (s2=s12=s13=0) TRUE sign:")
-print(f"    SNM E/A(0.16)     = {EA_sola_cent:+.4f} ± {EA_sola_1sig:.4f} MeV (1sig quad; linear bound ±{EA_sola_lin:.4f} MeV)")
+print(f"  2607.26958v2 Fig. 16 10x10 correlation matrix positive definite (min eig = {eig_R10[0]:.4f}) [PASS]")
+print("  2607.26958v2 Tab. V col. 4 (s2=s4=s12=s13=0) TRUE Bochum sign:")
+print(f"    SNM E/A(0.16)     = {EA_sola_cent:+.4f} +- {EA_sola_diag:.4f} MeV (diag) / +- {EA_sola_corr:.4f} MeV (Fig.16 corr) [linear +- {EA_sola_lin:.4f}]")
 print(f"    PNM E/N(0.16)     = {EN_sola_cent:+.1e} MeV (IDENTICALLY ZERO!)")
-print(f"    E_sym,2(0.16)     = {Esym2_sola_cent:+.4f} ± {Esym2_sola_1sig:.4f} MeV  =>  L = {L_sola_cent:+.2f} ± {L_sola_1sig:.2f} MeV")
+print(f"    E_sym,2(0.16)     = {Esym2_sola_cent:+.4f} +- {Esym2_sola_diag:.4f} MeV (diag) / +- {Esym2_sola_corr:.4f} MeV (Fig.16 corr)")
+print(f"    L(0.16)           = {L_sola_cent:+.2f} +- {L_sola_diag:.2f} MeV (diag) / +- {L_sola_corr:.2f} MeV (Fig.16 corr)")
 
 # ==============================================================================
-# SECTION 4: FIRST-PRINCIPLES SPECIES-RESOLVED V_med(rho_p, rho_n) & SUM RULE
+# SECTION 4: SPECIES-RESOLVED V_med(rho_p, rho_n), KAISER 2010.02739 & SUM RULE
 # ==============================================================================
 print("\n" + "=" * 78)
-print("4. SPECIES-RESOLVED IN-MEDIUM 2N PARTIAL WAVES V_med(rho_p, rho_n) IN S_{1..13}")
+print("4. SPECIES-RESOLVED V_med(rho_p, rho_n), KAISER 2010.02739 CHECK & SUM RULES")
 print("=" * 78)
+
 
 def ptrace_nuc2(M64, t2_filter=None):
     Mr = M64.reshape(2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2)
@@ -368,9 +468,11 @@ def ptrace_nuc2(M64, t2_filter=None):
             out += Mr[:, :, s2v, :, :, t2v, :, :, s2v, :, :, t2v]
     return out.reshape(16, 16)
 
+
 def Vmed_anti_sp(op_idx, p_in_vec, p_out_vec, kf_val, t2_species, P_tot=None):
     """Antisymmetrized V_med / rho_s (closing species t2_species in {0=p, 1=n})."""
     P_half = np.zeros(3) if P_tot is None else 0.5 * P_tot
+
     def Vraw(pv, ppv):
         tot = np.zeros((16, 16), dtype=complex)
         for u in UNIT_PTS:
@@ -382,34 +484,75 @@ def Vmed_anti_sp(op_idx, p_in_vec, p_out_vec, kf_val, t2_species, P_tot=None):
             M_12 = eval_op_BochumAppA(op_idx, kf, [p1, k2, p2]) @ U_12
             tot += ptrace_nuc2(M_id - M_02 - M_12, t2_filter=t2_species)
         return tot / (2.0 * len(UNIT_PTS))
+
     return 0.5 * (Vraw(p_in_vec, p_out_vec) - Vraw(-p_in_vec, p_out_vec) @ U2_01)
 
-# Verify GKV/Kaiser spin-orbit dictionary directly on raw SNM V_med (p=(1,0,0), p'=(0,1,0)):
+
+# Full 16x16 verification of ALL 13 operators against Kaiser (arXiv:2010.02739 Sec. 7 Eq. (62)) in SNM
+# (which supersedes the incomplete 10-parameter Eq. (49) of Kaiser & Niessner, arXiv:1810.09412):
+I16 = np.eye(16, dtype=complex)
 s2_2b = [[np.kron(np.kron(PAULI[c] if n == 0 else I2, PAULI[c] if n == 1 else I2), I4) for c in range(3)] for n in range(2)]
 t2_2b = [[np.kron(I4, np.kron(PAULI[c] if n == 0 else I2, PAULI[c] if n == 1 else I2)) for c in range(3)] for n in range(2)]
+s1s2_2b = sum(s2_2b[0][c] @ s2_2b[1][c] for c in range(3))
 t1t2_2b = sum(t2_2b[0][c] @ t2_2b[1][c] for c in range(3))
-p_a, pp_a = np.array([1.0, 0.0, 0.0]), np.array([0.0, 1.0, 0.0])
-qxp_a = np.cross(pp_a - p_a, p_a)
-LS_is = 1j * sum(qxp_a[c] * (s2_2b[0][c] + s2_2b[1][c]) for c in range(3))
-LS_iv = LS_is @ t1t2_2b
-n_is = np.trace(LS_is.conj().T @ LS_is).real
-n_iv = np.trace(LS_iv.conj().T @ LS_iv).real
 
-kaiser_ls_is = np.array([0, 0, 0, 0, 0, 0, +7/4, -9/4, -1/2, -3/2, +1/2, +3/2, 0.0])
-kaiser_ls_iv = np.array([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, +1/2])
-for op in [7, 8, 9, 10, 11, 12, 13]:
-    # GKV convention: E_i^{GKV} = -E_i^B for i not in {7,8}, E_{7,8}^{GKV} = +2 E_{7,8}^B (with 1/2 factor in O_{7,8})
+# Generic on-shell kinematics (|p| = |p'|, arbitrary non-orthogonal angle, nonzero k_f)
+p_a = np.array([1.1, 0.2, -0.3])
+p_norm = np.linalg.norm(p_a)
+pp_dir = np.array([-0.4, 0.9, 0.5])
+pp_a = p_norm * pp_dir / np.linalg.norm(pp_dir)
+q_a = pp_a - p_a
+p2_a = float(np.dot(p_a, p_a))
+q2_a = float(np.dot(q_a, q_a))
+kf_a = 0.73
+
+
+def dot2(vec, nuc):
+    return sum(vec[c] * s2_2b[nuc][c] for c in range(3))
+
+
+s1q_s2q = dot2(q_a, 0) @ dot2(q_a, 1)
+s1p_s2p = dot2(p_a, 0) @ dot2(p_a, 1)
+s1pp_s2pp = dot2(pp_a, 0) @ dot2(pp_a, 1)
+qxp_a = np.cross(q_a, p_a)
+LS_is = 1j * sum(qxp_a[c] * (s2_2b[0][c] + s2_2b[1][c]) for c in range(3))
+
+# Exact Kaiser (arXiv:2010.02739 Eq. (62)) operator coefficients for E_1..E_13 in GKV/Kaiser convention:
+K62 = {
+    1:  (1.2 * kf_a**2 + 2.0 * p2_a - 3.0 * q2_a) * I16,
+    2:  (t1t2_2b + 3.0 * I16) * (0.6 * kf_a**2 + p2_a) - t1t2_2b * q2_a,
+    3:  (s1s2_2b + 3.0 * I16) * (0.6 * kf_a**2 + p2_a) - s1s2_2b * q2_a,
+    4:  (t1t2_2b @ s1s2_2b + 9.0 * I16) * (0.6 * kf_a**2 + p2_a) - (t1t2_2b @ s1s2_2b) * q2_a,
+    5:  s1s2_2b * (q2_a - p2_a) - 3.0 * s1q_s2q + 1.5 * (s1p_s2p + s1pp_s2pp),
+    6:  t1t2_2b @ (s1s2_2b * (q2_a - p2_a) - 3.0 * s1q_s2q + 1.5 * (s1p_s2p + s1pp_s2pp)),
+    7:  (7.0 / 4.0) * LS_is,
+    8:  (-9.0 / 4.0) * LS_is,
+    9:  s1q_s2q + (0.5 * q2_a - p2_a - 0.6 * kf_a**2) * I16 - 0.5 * LS_is,
+    10: (t1t2_2b @ s1q_s2q) + (1.5 * q2_a - 3.0 * p2_a - 1.8 * kf_a**2) * I16 - 1.5 * LS_is,
+    11: s1q_s2q + (0.5 * q2_a - p2_a - 0.6 * kf_a**2) * I16 + 0.5 * LS_is,
+    12: (t1t2_2b @ s1q_s2q) + (1.5 * q2_a - 3.0 * p2_a - 1.8 * kf_a**2) * I16 + 1.5 * LS_is,
+    13: 0.5 * (t1t2_2b @ ((q2_a - 2.0 * p2_a - 1.2 * kf_a**2) * I16 - s1q_s2q + LS_is) - 3.0 * s1q_s2q),
+}
+
+max_k62_err = 0.0
+for op in range(1, 14):
+    # GKV/Kaiser convention: E_i^{GKV} = -E_i^B (i not in 7,8), E_{7,8}^{GKV} = +2 E_{7,8}^B (factor 1/2 in O_{7,8})
     sgn_g = +1.0 if op in (7, 8) else -1.0
     tot_g = np.zeros((16, 16), dtype=complex)
-    k0 = np.zeros(3)
-    kf = [pp_a, -pp_a, k0]
-    M_id = eval_op_BochumAppA(op, kf, [p_a, -p_a, k0], e8_tau_jk=True, gkv_half_78=True) @ U_ID
-    M_02 = eval_op_BochumAppA(op, kf, [k0, -p_a, p_a], e8_tau_jk=True, gkv_half_78=True) @ U_02
-    M_12 = eval_op_BochumAppA(op, kf, [p_a, k0, -p_a], e8_tau_jk=True, gkv_half_78=True) @ U_12
-    Vg = sgn_g * ptrace_nuc2(M_id - M_02 - M_12, t2_filter=None) / 4.0
-    assert abs(np.trace(LS_is.conj().T @ Vg).real / n_is - kaiser_ls_is[op - 1]) < 1e-12
-    assert abs(np.trace(LS_iv.conj().T @ Vg).real / n_iv - kaiser_ls_iv[op - 1]) < 1e-12
-print("  Exact GKV/Kaiser <-> Bochum/WGS dictionary (E_i^GKV=-E_i^B; E_{7,8}^GKV=+2 E_{7,8}^B) VERIFIED! [PASS]")
+    for u in UNIT_PTS:
+        k2 = kf_a * u
+        kf = [pp_a, -pp_a, k2]
+        M_id = eval_op_BochumAppA(op, kf, [p_a, -p_a, k2], e8_tau_jk=True, gkv_half_78=True) @ U_ID
+        M_02 = eval_op_BochumAppA(op, kf, [k2, -p_a, p_a], e8_tau_jk=True, gkv_half_78=True) @ U_02
+        M_12 = eval_op_BochumAppA(op, kf, [p_a, k2, -p_a], e8_tau_jk=True, gkv_half_78=True) @ U_12
+        tot_g += ptrace_nuc2(M_id - M_02 - M_12, t2_filter=None)
+    Vg = sgn_g * tot_g / (4.0 * len(UNIT_PTS))
+    err_op = float(np.max(np.abs(Vg - K62[op])))
+    max_k62_err = max(max_k62_err, err_op)
+    assert err_op < 1e-12, f"Kaiser 2010.02739 Eq. (62) mismatch for E_{op}: {err_op}"
+print(f"  Full 16x16 verification of ALL 13 operators vs Kaiser 2010.02739 Eq. (62): max err = {max_k62_err:.2e} [PASS]")
+print("  Exact GKV/Kaiser <-> Bochum/WGS dictionary (E_i^GKV=-E_i^B; E_{7,8}^GKV=+2 E_{7,8}^B) VERIFIED!       [PASS]")
+
 
 # Partial-wave projections
 def spin_vec(S, M_s):
@@ -424,11 +567,14 @@ def spin_vec(S, M_s):
         v[3] = 1.0
     return v
 
+
 def st_vec(S, Ms, T, Mt):
     return np.kron(spin_vec(S, Ms), spin_vec(T, Mt))
 
+
 ZS, WS = leggauss(6)
 A_3P_INV = np.linalg.inv(np.array([[1.0, -2.0, -4.0], [1.0, -1.0, 2.0], [1.0, 1.0, -0.4]]))
+
 
 def project_pw(op_idx, p_val, kf_val, t2_species, T_pair, MT_pair):
     p0 = np.array([0.0, 0.0, p_val])
@@ -467,11 +613,11 @@ def project_pw(op_idx, p_val, kf_val, t2_species, T_pair, MT_pair):
         res["1P1"] = sum(w * 1.5 * z * (k00.conj() @ V @ k00) for w, z, V in zip(WS, ZS, Vs)).real
     return res
 
+
 nn_p_1S0_k, nn_p_1S0_p = np.zeros(13), np.zeros(13)
 nn_n_1S0_k, nn_n_1S0_p = np.zeros(13), np.zeros(13)
 nn_p_3P, nn_n_3P = np.zeros((3, 13)), np.zeros((3, 13))
 np0_3S1_k, np0_3S1_p, np0_SD, np0_1P1 = np.zeros(13), np.zeros(13), np.zeros(13), np.zeros(13)
-# Also extract exact P^2 spin-trace (non-CM medium recoil term) for HF sum-rule verification!
 nn_p_P2_tr, nn_n_P2_tr, np0_P2_tr = np.zeros(13), np.zeros(13), np.zeros(13)
 
 P_proj_nn = np.diag([1.0 if ((idx & 3) == 3) else 0.0 for idx in range(16)])
@@ -492,13 +638,27 @@ for op in range(1, 14):
     np0_3S1_k[op - 1], np0_3S1_p[op - 1], np0_SD[op - 1], np0_1P1[op - 1] = (
         r0_k["3S1"], r0_p["3S1"], r0_p["3D1_3S1"], r0_p["1P1"]
     )
-    # P^2 trace per unit |P|^2 at p=0, kf=0: evaluate at P = (0,0,1)
     P_unit = np.array([0.0, 0.0, 1.0])
     V_p_P = Vmed_anti_sp(op, z0, z0, 0.0, 0, P_tot=P_unit)
     V_n_P = Vmed_anti_sp(op, z0, z0, 0.0, 1, P_tot=P_unit)
     nn_p_P2_tr[op - 1] = np.trace(P_proj_nn @ V_p_P).real
     nn_n_P2_tr[op - 1] = np.trace(P_proj_nn @ V_n_P).real
     np0_P2_tr[op - 1]  = np.trace(P_proj_np0 @ V_n_P).real
+
+# Assert exact agreement with Kaiser (arXiv:2010.02739 Eq. (61)) PNM partial waves under E^GKV <-> E^B dictionary:
+# Note: project_pw uses the (2L+1)-normalized scattering convention (factor 2L+1=3 for P-waves vs Kaiser's (1/2) int P_L dz).
+dict_GKV_from_B = np.array([-1, -1, -1, -1, -1, -1, +2, +2, -1, -1, -1, -1, -1], dtype=float)
+k61_1S0 = (6.0 / 5.0) * np.array([2, 2, 0, 0, 0, 0, 0, 0, -1, -1, -1, -1, -1], dtype=float) * dict_GKV_from_B
+k61_3P0 = (2.0 / 3.0) * np.array([2, 2, 0, 0, 0, 0, 2, 2, -3, -3, +1, +1, +1], dtype=float) * dict_GKV_from_B
+k61_3P1 = (2.0 / 3.0) * np.array([2, 2, 0, 0, 0, 0, 1, 1, -2, -2, 0, 0, 0], dtype=float) * dict_GKV_from_B
+k61_3P2 = (2.0 / 3.0) * np.array([2, 2, 0, 0, 0, 0, -1, -1, 0, 0, -2, -2, -2], dtype=float) * dict_GKV_from_B
+assert np.allclose(nn_n_1S0_k, k61_1S0, atol=1e-12)
+assert np.allclose(nn_n_3P[0] / 3.0, k61_3P0, atol=1e-12)
+assert np.allclose(nn_n_3P[1] / 3.0, k61_3P1, atol=1e-12)
+assert np.allclose(nn_n_3P[2] / 3.0, k61_3P2, atol=1e-12)
+# Also verify Kaiser Eq. (60) PNM spin-orbit operator coeff: W_PNM / rho_n = S_12 - S_13 = (E7+E8-E9-E10+E11+E12+E13)^GKV:
+k60_LS_B = np.array([0, 0, 0, 0, 0, 0, 1, 1, -1, -1, 1, 1, 1], dtype=float) * dict_GKV_from_B
+assert np.allclose(M[11] - M[12], k60_LS_B, atol=1e-12)
 
 # Transform all partial waves to S_{1..13} and verify exact analytical formulas!
 nnp_1S0_k_S = nn_p_1S0_k @ Minv
@@ -512,7 +672,7 @@ np0_3S1_p_S = np0_3S1_p @ Minv
 np0_SD_S    = np0_SD @ Minv
 np0_1P1_S   = np0_1P1 @ Minv
 
-# Assert exact analytical formulas for PNM partial waves (100% pure T=3/2!):
+# Assert exact analytical formulas for PNM partial waves (100% pure T=3/2; matches Kaiser 2010.02739 Eq. (61)!):
 assert np.allclose(nnn_1S0_k_S, np.array([0]*11 + [1.2, 2.4]), atol=1e-12)
 assert np.allclose(nnn_1S0_p_S, np.zeros(13), atol=1e-12)
 assert np.allclose(nnn_CLT_S[0], np.array([0]*11 + [2.0, 4.0]), atol=1e-12)   # 3P Central
@@ -525,28 +685,15 @@ assert np.allclose(nnp_1S0_k_S, np.array([0, 1.2, 0, 0, 0.8, 0, 0, 1.6, 0, 0, 0,
 assert np.allclose(np0_3S1_p_S, np.array([0, 3.0] + [0]*11), atol=1e-12)
 assert np.allclose(np0_SD_S,    np.array([0, 0, 2.0] + [0]*10), atol=1e-12)
 assert np.allclose(np0_1P1_S,   np.array([0, 0, 0, 0, 6.0, 0, 0, 12.0, 0, 0, 0, 0, 0]), atol=1e-12)
-# Exact S_4 vanishing at P=0 across ALL partial waves:
 for arr in [nnp_1S0_k_S, nnp_1S0_p_S, nnp_CLT_S[0], nnp_CLT_S[1], nnp_CLT_S[2],
             nnn_1S0_k_S, nnn_1S0_p_S, nnn_CLT_S[0], nnn_CLT_S[1], nnn_CLT_S[2],
             np0_3S1_k_S, np0_3S1_p_S, np0_SD_S, np0_1P1_S]:
     assert abs(arr[3]) < 1e-12
 
-# Verify exact Hartree-Fock sum rule (P=0 partial waves + P^2 medium-recoil = exact A_3, A_p, A_n)!
-# For PNM (nn pair, n spectator): spin-trace of V_anti = 1*V(1S0)*kf^2 + 3*V(3P_C)*<p^2> + P2_tr*<P^2>,
-# with <p^2> = (3/10) kf^2, <P^2> = (6/5) kf^2, and E_PNM/N = (k_fn^8 / (108 pi^4)) * spin_trace
-# => A_3 = (30 / 108) * [1*V(1S0_k) + 3*(3/10)*V(3P_C) + (6/5)*P2_tr] = (5/18) * spin_trace!
+# Verify exact Hartree-Fock sum rules (P=0 partial waves + P^2 medium-recoil = exact A_3 & C_SNM):
 nnn_P2_S = nn_n_P2_tr @ Minv
 a3_from_Vmed = (5.0 / 18.0) * (nnn_1S0_k_S + 0.9 * nnn_CLT_S[0] + 1.2 * nnn_P2_S)
 assert np.allclose(a3_from_Vmed, a3_S, atol=1e-12)
-# Also verify SNM sum rule!
-# In SNM (rho_p = rho_n = rho/2, k_p = k_n = k_f):
-# T=1 spin-isospin multiplicity = 3 (pp, nn, np_{T=1}), T=0 multiplicity = 1 (np_{T=0}).
-# Per rho/2 = 2 V_ball, V_med_SNM / (rho/2) = V_p + V_n for T=1 (and 2*V_n for T=0).
-# For each pair (T=1, M_T fixed): spin-trace(P=0 + P^2) = V_1S0_k + 0.3*V_1S0_p + 0.9*V_3P_C + 1.2*P2_tr_T1.
-# For T=0 (np_{T=0}): spin-trace(P=0 + P^2) = 3*V_3S1_k + 0.9*V_3S1_p + 0.3*V_1P1_p + 1.2*P2_tr_T0.
-# Total E_SNM/A = (1/6) * (V_ball^2 / (4 V_ball)) * (2 * (rho/2)) * [3 * tr_{T=1}(V_p+V_n) + 1 * 2 * tr_{T=0}(V_n)]
-#               = (k_f^8 / (216 pi^4)) * [3 * (tr_nnp + tr_nnn) + 2 * tr_np0]
-# => C_SNM (in units of k_f^8/(10 pi^4)) = (10 / 216) * [3*(tr_nnp + tr_nnn) + 2*tr_np0]!
 nnp_P2_S = nn_p_P2_tr @ Minv
 np0_P2_S = np0_P2_tr @ Minv
 tr_nnp = nnp_1S0_k_S + 0.3 * nnp_1S0_p_S + 0.9 * nnp_CLT_S[0] + 1.2 * nnp_P2_S
@@ -554,48 +701,96 @@ tr_nnn = nnn_1S0_k_S + 0.3 * nnn_1S0_p_S + 0.9 * nnn_CLT_S[0] + 1.2 * nnn_P2_S
 tr_np0 = 3.0 * np0_3S1_k_S + 0.9 * np0_3S1_p_S + 0.3 * np0_1P1_S + 1.2 * np0_P2_S
 snm_from_Vmed = (10.0 / 216.0) * (3.0 * (tr_nnp + tr_nnn) + 2.0 * tr_np0)
 assert np.allclose(snm_from_Vmed, snm_S, atol=1e-12)
-print("  Exact species-resolved partial-wave tables (nn-p, nn-n/PNM, np T=0) VERIFIED to <1e-12! [PASS]")
-print("  Exact HF sum rules (P=0 partial waves + P^2 recoil = exact A_3 & C_SNM) VERIFIED to <1e-12! [PASS]")
-print("  PNM P=0 partial-wave fraction = 5/6 exact (remaining 1/6 from P^2 Galilean-breaking recoil) [PASS]")
+print("  Exact species-resolved partial waves (nn-p, nn-n/PNM [= Kaiser 2010.02739 Eq. 61], np T=0) VERIFIED [PASS]")
+print("  Exact HF sum rules (P=0 partial waves + P^2 recoil = exact A_3 & C_SNM) VERIFIED      [PASS]")
+print("  PNM P=0 partial-wave fraction = 5/6 exact (remaining 1/6 from P^2 recoil)             [PASS]")
 
 # In-medium spin-orbit strength W_{2N}^{eff}(rho_0) in MeV fm^5:
-# Since V = +W_2N i(s1+s2).(q x p) gives V(3P_LS) = -2 W_2N, we have C_LS = -0.5 * V(3P_LS).
-# In SNM (rho_p = rho_n = rho/2): V_3P_LS^{SNM}/rho = 0.5*(nnp_CLT_S[1] + nnn_CLT_S[1]).
 c_CLS_SNM = -0.25 * (nnp_CLT_S[1] + nnn_CLT_S[1])
 c_CLS_PNM = -0.5 * nnn_CLT_S[1]
 assert np.allclose(c_CLS_PNM, np.array([0]*11 + [1.0, -1.0]), atol=1e-12)
+assert abs(c_CLS_SNM[1]) < 1e-12 and abs(c_CLS_PNM[1]) < 1e-12  # S_2 does NOT enter 3P_LS!
 unit_W0 = (HC**8 / (F_PI**4 * LAM_CHI**3)) * RHO_0  # 14.7106 MeV fm^5
 W_SNM_T12 = unit_W0 * (c_CLS_SNM @ s_sola)
-dW_SNM_T12 = unit_W0 * np.sqrt(np.sum((c_CLS_SNM * ds_sola) ** 2))
+dW_SNM_T12_diag = unit_W0 * np.sqrt(np.sum((c_CLS_SNM * ds_sola) ** 2))
+dW_SNM_T12_corr = unit_W0 * np.sqrt(c_CLS_SNM[fit9_idx] @ Cov9_s @ c_CLS_SNM[fit9_idx])
 W_SNM_blind = unit_W0 * np.sqrt(c_CLS_SNM[11]**2 + c_CLS_SNM[12]**2)  # s12, s13 ~ N(0,1)
 W_PNM_blind = unit_W0 * np.sqrt(c_CLS_PNM[11]**2 + c_CLS_PNM[12]**2)
-print(f"  In-medium spin-orbit W_2N^eff(rho_0) [unit = {unit_W0:.4f} MeV fm^5]:")
-print(f"    SNM T=1/2 (2607.26958 Tab.5): {W_SNM_T12:+.2f} ± {dW_SNM_T12:.2f} MeV fm^5 ({W_SNM_T12/dW_SNM_T12:.2f} sigma attractive!)")
-print(f"    T=3/2 blind-spot 1sig (s12,s13 ~ N(0,1)): SNM ±{W_SNM_blind:.2f} MeV fm^5, PNM ±{W_PNM_blind:.2f} MeV fm^5")
+print(f"  In-medium spin-orbit W_2N^eff(rho_0) [unit = {unit_W0:.4f} MeV fm^5; S_2 coeff == 0]:")
+print(f"    SNM T=1/2 (2607.26958v2 Tab.V): {W_SNM_T12:+.2f} +- {dW_SNM_T12_diag:.2f} (diag, {W_SNM_T12/dW_SNM_T12_diag:.2f}sig)"
+      f" / +- {dW_SNM_T12_corr:.2f} (Fig.16 corr, {W_SNM_T12/dW_SNM_T12_corr:.2f}sig) MeV fm^5")
+print(f"    Strict T=3/2 blind-spot 1sig (s12,s13 ~ N(0,1)): SNM +-{W_SNM_blind:.2f} MeV fm^5, PNM +-{W_PNM_blind:.2f} MeV fm^5")
 
 # ==============================================================================
-# SECTION 5: A<=3 FREE-SPACE BLIND-SPOT OBSTRUCTION & NONLINEAR EMN 450/500 BOUND
+# SECTION 5: STRICT T=3/2 BLIND SPOT, WEAKLY DETERMINED s_2, & CONDITIONAL EMN NO-GO
 # ==============================================================================
 print("\n" + "=" * 78)
-print("5. FREE-SPACE A<=3 BLIND-SPOT OBSTRUCTION & COESTER-SLOPE NO-GO BOUND (EMN N3LO)")
+print("5. STRICT T=3/2 BLIND SPOT, WEAKLY DETERMINED s_2, & CONDITIONAL EMN NO-GO")
 print("=" * 78)
 
-blind_idx = [1, 11, 12]  # s_2, s_12, s_13 (0-based indices)
-rms_fitted_s = np.sqrt(np.mean(s_sola[[0, 2, 4, 5, 6, 7, 8, 9, 10]] ** 2))
-sig_EA_blind   = pref_snm * np.sqrt(np.sum(snm_S[blind_idx] ** 2))
-sig_EN_blind   = pref_pnm * np.sqrt(np.sum(a3_S[blind_idx] ** 2))
-sig_Esym_blind = pref_sym * np.sqrt(np.sum(esym2_S[blind_idx] ** 2))
-sig_L_blind    = 8.0 * sig_Esym_blind
-sig_Ksym_blind = 40.0 * sig_Esym_blind
-sig_Kinf_blind = 40.0 * sig_EA_blind
+rms_fitted_s = np.sqrt(np.mean(s_sola[fit9_idx] ** 2))
+print(f"  RMS of the 9 fitted s_i in 2607.26958v2 Table V = {rms_fitted_s:.3f} (so sigma_nat=1 is conservative by {rms_fitted_s:.2f}x)")
 
-print(f"  RMS of the 9 fitted s_i in 2607.26958 Table 5 = {rms_fitted_s:.3f} (so sigma_nat=1 is conservative by {rms_fitted_s:.2f}x!)")
-print(f"  Irreducible A<=3 blind-spot 1sig uncertainties at rho_0=0.16 fm^-3 (s_2, s_12, s_13 ~ N(0,1)):")
-print(f"    sigma_blind(E_SNM/A) = ±{sig_EA_blind:.3f} MeV   (sigma_blind(K_inf) = ±{sig_Kinf_blind:.1f} MeV)")
-print(f"    sigma_blind(E_PNM/N) = ±{sig_EN_blind:.3f} MeV")
-print(f"    sigma_blind(E_sym,2) = ±{sig_Esym_blind:.3f} MeV  (sigma_blind(L) = ±{sig_L_blind:.2f} MeV, sigma_blind(K_sym) = ±{sig_Ksym_blind:.1f} MeV)")
+# (5a) STRICTLY unconstrained T=3/2 subspace (s_12, s_13) ONLY (vanish identically in A=3 & elastic Nd)
+t32_idx = [11, 12]  # s_12, s_13 (0-based)
+sig_EA_t32   = pref_snm * np.sqrt(np.sum(snm_S[t32_idx] ** 2))
+sig_EN_t32   = pref_pnm * np.sqrt(np.sum(a3_S[t32_idx] ** 2))
+sig_Esym_t32 = pref_sym * np.sqrt(np.sum(esym2_S[t32_idx] ** 2))
+sig_L_t32    = 8.0 * sig_Esym_t32
+sig_Ksym_t32 = 40.0 * sig_Esym_t32
+sig_Kinf_t32 = 40.0 * sig_EA_t32
 
-# Exact published N3LO SNM & PNM EOS tables from Drischler et al. 2020 (arXiv:2004.07805 Tables 1 & 2)
+assert abs(sig_EA_t32 - (2.0 * s5 / 3.0) * pref_snm) < 1e-12
+assert abs(sig_EN_t32 - s5 * pref_pnm) < 1e-12
+assert abs(sig_Esym_t32 - 4.0 * s5 * pref_sym) < 1e-12
+
+print("  (5a) STRICTLY unconstrained T=3/2 blind spot (s_12, s_13 ~ i.i.d. N(0,1^2)) at rho_0=0.16 fm^-3:")
+print(f"    sigma_blind^(T=3/2)(E_SNM/A) = +-{sig_EA_t32:.3f} MeV   (sigma(K_inf) = +-{sig_Kinf_t32:.1f} MeV)")
+print(f"    sigma_blind^(T=3/2)(E_PNM/N) = +-{sig_EN_t32:.3f} MeV")
+print(f"    sigma_blind^(T=3/2)(E_sym,2) = +-{sig_Esym_t32:.3f} MeV  (sigma(L) = +-{sig_L_t32:.2f} MeV, sigma(K_sym) = +-{sig_Ksym_t32:.1f} MeV)")
+
+# (5b) WEAKLY DETERMINED T=1/2 coupling s_2 quantified separately:
+#   - Triton expectation values on identical SMS N^4LO^+ (Lambda=450 MeV) ^3H wave function:
+#     <V_{S2}>_{3H} = +0.187 MeV (2607.26958v2 Table I), <V_E>_{3H} = -1.4294 MeV (2203.08499 Table I).
+#   - Bare fixed-c_E shifts per unit Delta s_2 = +1:
+dEA_s2_bare   = pref_snm * snm_S[1]        # +0.4705 MeV
+dKinf_s2_bare = 40.0 * dEA_s2_bare         # +18.82 MeV
+dEsym_s2_bare = pref_sym * esym2_S[1]      # -0.6274 MeV
+dL_s2_bare    = 8.0 * dEsym_s2_bare        # -5.02 MeV
+dKsym_s2_bare = 40.0 * dEsym_s2_bare       # -25.09 MeV
+#   - First-order triton-constrained (s_2, c_E) collinear mode (Delta c_E / Delta s_2 = +0.187 / 1.4294):
+VS2_3H = 0.187
+VE_3H  = -1.4294
+dcE_ds2 = -VS2_3H / VE_3H  # +0.130824
+dEA_cE_comp   = -pref_cE * dcE_ds2         # -0.7265 MeV (rho^2 term)
+dKinf_cE_comp = 18.0 * dEA_cE_comp         # -13.08 MeV (9*2*1 = 18 for rho^2)
+dEsym_cE_comp = +pref_cE * dcE_ds2         # +0.7265 MeV (E_sym,2^(cE) = -E_SNM^(cE)/A)
+dL_cE_comp    = 6.0 * dEsym_cE_comp        # +4.36 MeV (3*2 = 6 for rho^2)
+dKsym_cE_comp = 18.0 * dEsym_cE_comp       # +13.08 MeV
+
+dEA_s2_coll   = dEA_s2_bare + dEA_cE_comp      # -0.2560 MeV
+dKinf_s2_coll = dKinf_s2_bare + dKinf_cE_comp  # +5.74 MeV
+dEsym_s2_coll = dEsym_s2_bare + dEsym_cE_comp  # +0.0992 MeV
+dL_s2_coll    = dL_s2_bare + dL_cE_comp        # -0.66 MeV
+dKsym_s2_coll = dKsym_s2_bare + dKsym_cE_comp  # -12.02 MeV
+
+sig_EA_comb_coll   = np.hypot(sig_EA_t32, dEA_s2_coll)
+sig_Esym_comb_coll = np.hypot(sig_Esym_t32, dEsym_s2_coll)
+sig_L_comb_coll    = np.hypot(sig_L_t32, dL_s2_coll)
+
+print("  (5b) WEAKLY DETERMINED T=1/2 coupling s_2 (2607.26958v2 Tab. I: <V_S2>_3H = +0.187 MeV; 2203.08499 Tab. I: <V_E>_3H = -1.4294 MeV):")
+print(f"    Bare fixed-c_E shift (per Delta s_2=+1):       E_SNM={dEA_s2_bare:+.4f} MeV, K_inf={dKinf_s2_bare:+.2f} MeV, "
+      f"E_sym,2={dEsym_s2_bare:+.4f} MeV, L={dL_s2_bare:+.2f} MeV, K_sym={dKsym_s2_bare:+.2f} MeV, PNM=0")
+print(f"    Triton-constrained (s_2,c_E) collinear slope:  Delta c_E / Delta s_2 = {dcE_ds2:+.4f}  (c_E SNM shift = {dEA_cE_comp:+.4f} MeV)")
+print(f"    Net collinear shift (per Delta s_2=+1):        E_SNM={dEA_s2_coll:+.4f} MeV, K_inf={dKinf_s2_coll:+.2f} MeV, "
+      f"E_sym,2={dEsym_s2_coll:+.4f} MeV, L={dL_s2_coll:+.2f} MeV, K_sym={dKsym_s2_coll:+.2f} MeV")
+print(f"    Across 2607.26958 Sec. III.C s_2=+-2 (0.8% chi2): |dE_SNM|={2*abs(dEA_s2_coll):.3f} MeV, |dE_sym,2|={2*abs(dEsym_s2_coll):.3f} MeV, |dL|={2*abs(dL_s2_coll):.2f} MeV")
+print(f"    Combined 1sig [T=3/2 + triton-constrained s_2~N(0,1)]: SNM +-{sig_EA_comb_coll:.3f} MeV (+{100*(sig_EA_comb_coll/sig_EA_t32-1):.2f}%), "
+      f"E_sym,2 +-{sig_Esym_comb_coll:.3f} MeV (+{100*(sig_Esym_comb_coll/sig_Esym_t32-1):.2f}%), L +-{sig_L_comb_coll:.2f} MeV")
+
+# Exact published N3LO SNM & PNM EOS tables from Drischler et al. 2020 (arXiv:2004.07805 Appendix B Tables III & IV)
+# NOTE: Table I of arXiv:2004.07805 fixes (c_D, c_E) to (0.00, -1.32) for N3LO EMN 450 and (-3.00, -2.22) for N3LO EMN 500
+#       (calibrated to ^3H and empirical SNM saturation in Drischler, Hebeler & Schwenk, PRL 122, 042501 (2019), arXiv:1710.08220).
 n_grid = np.linspace(0.05, 0.21, 17)
 snm_450 = np.array([-8.41, -9.22, -10.01, -10.78, -11.50, -12.20, -12.80, -13.36, -13.82,
                     -14.19, -14.47, -14.66, -14.72, -14.65, -14.50, -14.23, -13.83])
@@ -606,7 +801,7 @@ snm_500 = np.array([-8.37, -9.20, -9.97, -10.71, -11.40, -12.01, -12.57, -13.05,
 pnm_500 = np.array([6.96, 7.71, 8.45, 9.19, 9.94, 10.72, 11.53, 12.39, 13.30,
                     14.27, 15.29, 16.38, 17.53, 18.74, 20.01, 21.37, 22.78])
 
-# Empirical saturation distributions (Drischler et al. 2024, arXiv:2405.02748 Eqs. 17, 28, 30)
+# Empirical saturation distributions (Drischler et al. 2024, arXiv:2405.02748 Eqs. (17), (28), (30))
 EMP_MODELS = {
     "SetA_t9":  (9,  np.array([0.157, -15.97]), np.array([[0.005**2, 0.017**2], [0.017**2, 0.17**2]])),
     "SetB_t9":  (9,  np.array([0.158, -15.96]), np.array([[0.005**2, 0.019**2], [0.019**2, 0.19**2]])),
@@ -614,14 +809,21 @@ EMP_MODELS = {
 }
 nu_A, mu_A, Psi_A = EMP_MODELS["SetA_t9"]
 Psi_A_inv = np.linalg.inv(Psi_A)
+EMP_W_N0 = 0.020  # empirical 95% marginal width: 0.157 +- 0.010 fm^-3 (arXiv:2405.02748)
+EMP_W_E0 = 0.80   # empirical 95% marginal width: -15.97 +- 0.40 MeV
 
-# Published GP-B N3LO saturation covariances (arXiv:2004.07805 Eqs. 11-12)
+# Published GP-B N3LO saturation covariances (arXiv:2004.07805 Eqs. (11)-(12))
 GPB_COV = {
     "EMN 450 N3LO": np.array([[1.99053530e-4, -1.37172988e-2], [-1.37172988e-2, 1.11064197]]),
     "EMN 500 N3LO": np.array([[2.66832950e-4, -1.51811388e-2], [-1.51811388e-2, 1.02588208]]),
 }
 
-for label, snm, pnm in [("EMN 450 N3LO", snm_450, pnm_450), ("EMN 500 N3LO", snm_500, pnm_500)]:
+print("  (5c) CONDITIONAL saturation shifts & no-go on FIXED EMN N3LO 450/500 curves (2004.07805 Tab. I & App. B Tab. III-IV):")
+print("       [Strictly conditional on fixed NN interaction and unchanged (c_D, c_E) = (0.00,-1.32) / (-3.00,-2.22)]")
+for label, snm, pnm, cDcE in [
+    ("EMN 450 N3LO", snm_450, pnm_450, "(0.00, -1.32)"),
+    ("EMN 500 N3LO", snm_500, pnm_500, "(-3.00, -2.22)"),
+]:
     poly_s = np.poly1d(np.polyfit(n_grid, snm, 4))
     poly_p = np.poly1d(np.polyfit(n_grid, pnm, 4))
     assert np.max(np.abs(poly_s(n_grid) - snm)) < 0.02
@@ -629,10 +831,12 @@ for label, snm, pnm in [("EMN 450 N3LO", snm_450, pnm_450), ("EMN 500 N3LO", snm
     n0, E0 = r0.x, r0.fun
     K0 = 9.0 * n0**2 * np.polyder(poly_s, 2)(n0)
     slope_coester = -K0 / (24.0 * n0)
-    # Exact nonlinear +-1sigma blind-spot shifts:
-    r_plus  = minimize_scalar(lambda n: poly_s(n) + sig_EA_blind * (n / RHO_0)**(8/3), bounds=(0.06, 0.21), method="bounded")
-    r_minus = minimize_scalar(lambda n: poly_s(n) - sig_EA_blind * (n / RHO_0)**(8/3), bounds=(0.06, 0.21), method="bounded")
-    # Exact first-order rho^(8/3) no-go bound over ALL eps keeping n0 in [0.065, 0.205]:
+
+    # Exact nonlinear +-1sigma STRICT T=3/2 blind-spot shifts (s12, s13 ONLY):
+    r_plus  = minimize_scalar(lambda n: poly_s(n) + sig_EA_t32 * (n / RHO_0)**(8/3), bounds=(0.06, 0.21), method="bounded")
+    r_minus = minimize_scalar(lambda n: poly_s(n) - sig_EA_t32 * (n / RHO_0)**(8/3), bounds=(0.06, 0.21), method="bounded")
+
+    # Conditional first-order rho^(8/3) no-go bound over ALL eps (fixed NN, fixed c_D, c_E) keeping n0 in [0.065, 0.205]:
     best_pt_d2 = 1e9
     best_pt = None
     best_cov_d2 = 1e9
@@ -652,11 +856,32 @@ for label, snm, pnm in [("EMN 450 N3LO", snm_450, pnm_450), ("EMN 500 N3LO", snm
         if d2c < best_cov_d2:
             best_cov_d2 = d2c
             best_cov = (eps, r.x, r.fun, float(np.exp(-0.5 * d2c)))
-    print(f"  {label}: unpert (n0={n0:.4f}, E0={E0:.3f}, K={K0:.1f} MeV, slope -K/(24n0)={slope_coester:.1f} MeV fm^3)")
-    print(f"    +-1sig blind span: n0 in [{r_plus.x:.4f}, {r_minus.x:.4f}] (width {r_minus.x-r_plus.x:.4f} fm^-3), "
-          f"E0 in [{r_minus.fun:.3f}, {r_plus.fun:.3f}] (width {r_plus.fun-r_minus.fun:.3f} MeV)")
-    print(f"    Point no-go bound:    min D^2={best_pt_d2:.2f}, max p(SetA t9)={best_pt[3]:.5f} at eps={best_pt[0]:+.2f} MeV")
-    print(f"    GP-B cov no-go bound: min D^2_mm={best_cov_d2:.2f}, max p_mm={best_cov[3]:.5f} at eps={best_cov[0]:+.2f} MeV")
+
+    # Relaxed two-parameter (Delta c_E, eps_N4LO) reachability to exact empirical center (0.1570, -15.970):
+    # Solve: poly_s(nt) + d2*(nt/rho0)^2 + eps*(nt/rho0)^(8/3) = Et
+    #        poly_s'(nt) + 2*d2*(nt/rho0)/rho0 + (8/3)*eps*(nt/rho0)^(5/3)/rho0 = 0
+    nt, Et = mu_A[0], mu_A[1]
+    x2 = (nt / RHO_0) ** 2
+    x83 = (nt / RHO_0) ** (8.0 / 3.0)
+    A_2x2 = np.array([[x2, x83], [2.0 * x2 / nt, (8.0 / 3.0) * x83 / nt]])
+    rhs_2 = np.array([Et - poly_s(nt), -np.polyder(poly_s, 1)(nt)])
+    d2_sol, eps_sol = np.linalg.solve(A_2x2, rhs_2)
+    dcE_sol = -d2_sol / pref_cE
+    E_reach = lambda n: poly_s(n) + d2_sol * (n / RHO_0)**2 + eps_sol * (n / RHO_0)**(8.0 / 3.0)
+    r_reach = minimize_scalar(E_reach, bounds=(0.10, 0.21), method="bounded")
+    K_reach = 9.0 * nt**2 * (np.polyder(poly_s, 2)(nt) + 2.0 * d2_sol / RHO_0**2
+                             + (40.0 / 9.0) * eps_sol * (nt / RHO_0)**(2.0 / 3.0) / RHO_0**2)
+    assert abs(r_reach.x - nt) < 1e-6 and abs(r_reach.fun - Et) < 1e-6
+
+    w_n = r_minus.x - r_plus.x
+    w_E = r_plus.fun - r_minus.fun
+    print(f"    {label} [fixed (c_D,c_E)={cDcE}]: unpert (n0={n0:.4f}, E0={E0:.3f}, K={K0:.1f} MeV, slope={slope_coester:.1f} MeV fm^3)")
+    print(f"      Strict T=3/2 +-1sig span: n0 in [{r_plus.x:.4f}, {r_minus.x:.4f}] (width {w_n:.4f} = {w_n/EMP_W_N0:.2f}x emp), "
+          f"E0 in [{r_minus.fun:.3f}, {r_plus.fun:.3f}] (width {w_E:.3f} = {w_E/EMP_W_E0:.2f}x emp)")
+    print(f"      Conditional point no-go:  min D^2={best_pt_d2:.2f}, max p(SetA t9)={best_pt[3]:.5f} at eps={best_pt[0]:+.2f} MeV")
+    print(f"      Conditional GP-B no-go:   min D^2_mm={best_cov_d2:.2f}, max p_mm={best_cov[3]:.5f} at eps={best_cov[0]:+.2f} MeV")
+    print(f"      Relaxed (d_cE, eps_N4LO) -> exact ({r_reach.x:.4f}, {r_reach.fun:.3f}): "
+          f"delta_2={d2_sol:+.3f} MeV (dc_E={dcE_sol:+.3f}), eps={eps_sol:+.3f} MeV, K_inf={K_reach:.1f} MeV [REACHABLE]")
 
 # ==============================================================================
 # SECTION 6: UNIFIED BAYESIAN SATURATION + CALCIUM CHAIN RESIDUAL AUDIT (2015-2026)
@@ -665,11 +890,13 @@ print("\n" + "=" * 78)
 print("6. UNIFIED BAYESIAN EMPIRICAL SATURATION & CALCIUM CHAIN AUDIT (2015-2026)")
 print("=" * 78)
 
+
 def t2_tail(x, nu, mu, Psi):
     d = x - mu
     d2 = float(d @ np.linalg.inv(Psi) @ d)
     p = (1.0 + d2 / nu) ** (-0.5 * nu)
     return d2, p
+
 
 def convolved_hpd_p(mu_th, Sig_th, nu, mu_emp, Psi_emp, n_mc=200000, seed=2026):
     """Exact HPD compatibility p-value of N(mu_th, Sig_th) vs t_nu(mu_emp, Psi_emp) via 32-pt Gauss-Laguerre."""
@@ -698,6 +925,7 @@ def convolved_hpd_p(mu_th, Sig_th, nu, mu_emp, Psi_emp, n_mc=200000, seed=2026):
     Cov_mm = Sig_th + (nu / (nu - 2.0)) * Psi_emp
     d2_mm = float(delta_mu @ np.linalg.inv(Cov_mm) @ delta_mu)
     return p_hpd, d2_mm, float(np.exp(-0.5 * d2_mm))
+
 
 POINT_HAMS = [
     ("DeltaNNLO(450) CCD(T)",       "Hold-out (A<=4)",    0.1827, -17.18),
@@ -737,7 +965,6 @@ for name, mu_t, Sig_t in COV_HAMS:
 
 # Calcium isotopic chain differential charge-radius anomaly delta<R_ch^2>^{48,52} (Exp = 0.530(5) fm^2)
 EXP_DR2 = 0.530
-EXP_DR2_ERR = 0.005
 RN2_CORR_48_52 = (4.0 / 20.0) * (-0.1161)  # -0.02322 fm^2 neutron charge-radius shift (Z=20, dN=4)
 
 CA_DR2_BENCH = [
@@ -749,7 +976,7 @@ CA_DR2_BENCH = [
     ("EMN N3LO+F2 16O-refit [2512.20454 Zenodo]",     (11.903099 - 11.533324) + RN2_CORR_48_52),
     ("N3LO_Texas SR-IMSRG(3f2) [2512.11723 Zenodo]",  3.546547824**2 - 3.497296545**2),
 ]
-print("  --- Universal Calcium delta<R_ch^2>^{48,52} deficit (Exp = 0.530 ± 0.005 fm^2) ---")
+print("  --- Universal Calcium delta<R_ch^2>^{48,52} deficit (Exp = 0.530 +- 0.005 fm^2) ---")
 for label, val in CA_DR2_BENCH:
     defic = val - EXP_DR2
     pct = 100.0 * defic / EXP_DR2
@@ -767,7 +994,6 @@ vernik_pareto = [
 ]
 E48_v = np.array([x[1] for x in vernik_pareto])
 dr2_v = np.array([x[2] for x in vernik_pareto])
-from scipy.stats import spearmanr
 r_pareto = float(np.corrcoef(E48_v, dr2_v)[0, 1])
 rho_pareto = float(spearmanr(E48_v, dr2_v).statistic)
 assert dr2_v[0] > dr2_v[1] > dr2_v[2] and dr2_v[3] > dr2_v[4] > dr2_v[5]
@@ -784,7 +1010,6 @@ assert min(zs_d3) > 4.5
 print(f"  Scalesi (2601.20942) mid-shell 41-47Ca Delta^(3) underprediction: z in [{min(zs_d3):.2f}, {max(zs_d3):.2f}] sigma [PASS]")
 
 # Plies et al. (2509.24671 Table 5) 48Ca R_ch SVD-EFT PPD tension:
-# Median 3.288 (+0.058/-0.048) fm vs Exp 3.477 fm:
 z_plies_48Ca = (3.477 - 3.288) / 0.058
 assert z_plies_48Ca > 3.2
 print(f"  Plies (2509.24671) 1.8/2.0(EM) 48Ca R_ch SVD-EFT (E2): 3.288(+0.058/-0.048) vs 3.477 fm => {z_plies_48Ca:.2f} sigma [PASS]")

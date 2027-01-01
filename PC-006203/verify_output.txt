@@ -1,82 +1,142 @@
-====================================================================================
-PART 1: PUBLISHED OUTER-CRUST BENCHMARKS (SC26, SK23, BCR25)
-====================================================================================
+==========================================================================================
+PART 1: PUBLISHED OUTER-CRUST BENCHMARKS (SC26, SK23, BCR25) & B=0 BASELINE
+==========================================================================================
   UNEDF1+AME20 (polarized): B=0.1e18 -> drip=(40, 92) n=3.1193e-04 P=1.1084e-03; B=1.0e18 -> surf=(28, 32) drip=(50, 82) n=1.0481e-03 P=1.7298e-03 (SC26: 1.0507e-3, 1.7390e-3)
   PC1+AME20 (polarized): B=0.1e18 -> drip=(38, 82) n=3.0172e-04 P=1.1339e-03; B=1.0e18 -> surf=(28, 32) drip=(50, 82) n=1.0481e-03 P=1.7298e-03 (SC26: 1.0507e-3, 1.7390e-3)
   56Fe vacuum surface-drip field: B_max = 1.5567e18 G (B* = 35266.4, SC26: 35259)
-  HFB-27 (unpol, B*=1e5): first SHN onset P=5.4001e-02 MeV/fm^3, n=1.4700e-02 fm^-3 (SK23: 5.34e-2, 1.45e-2)
+  HFB-27 (unpol, B*=1e5): exact SHN onset (88,184)->(108,223) P=5.3743e-02 MeV/fm^3, n_lt=1.4589e-02 fm^-3 (SK23: 5.34e-2, 1.45e-2)
+  B=0 unmagnetized baseline (9 BMEX tables): maxZ=50, min Delta_g_excl(260-290) = 0.5157 MeV/A (UNEDF2 (104, 260))
+  B=0 BMEX table N_max (vacuum bound range): Z=104 -> 230..300, Z=120 -> 274..306
 
-====================================================================================
-PART 2: EXACT MODEL-INDEPENDENT SHN THRESHOLDS (B = 1..10e18 G)
-====================================================================================
+==========================================================================================
+PART 2: EXACT MODEL-INDEPENDENT SHN THRESHOLDS & THEOREM 1 IDENTITY
+==========================================================================================
   UNEDF1 | B=4.414: Abs(P=0)=19.14, Unif(all)=25.67, Unif(260)=  nan MeV/A | B=10: Abs=52.40, Unif(260)=59.68
   SLY4   | B=4.414: Abs(P=0)=19.53, Unif(all)=27.60, Unif(260)=27.60 MeV/A | B=10: Abs=52.81, Unif(260)=60.60
   D1M    | B=4.414: Abs(P=0)=19.17, Unif(all)=26.41, Unif(260)=26.86 MeV/A | B=10: Abs=52.44, Unif(260)=60.03
   BCPM   | B=4.414: Abs(P=0)=19.17, Unif(all)=26.55, Unif(260)=26.55 MeV/A | B=10: Abs=52.44, Unif(260)=59.28
   LDM    | B=4.414: Abs(P=0)=18.61, Unif(all)=23.75, Unif(260)=24.57 MeV/A | B=10: Abs=51.64, Unif(260)=54.76
-  Exact Neutron-Drip-Line Theorem identity verified: |LHS - RHS| = 0.00e+00 MeV
+  All 9 BMEX tables at B=4.414e18 G: Abs(P=0) range = 19.11..19.53 MeV/A
+  Exact Theorem 1 identity verified: |LHS-RHS| = 0.00e+00 MeV (k=1), 5.82e-11 MeV (k=10)
 
-====================================================================================
-PART 3: EXACT MAGNETIZED NUCLEAR MATTER (7 EOSs, QUADRATURE, G0' PHASE BOUNDARY)
-====================================================================================
-  Relativistic magnetized neutron quadrature check: relerr = 8.78e-16
+==========================================================================================
+PART 3: MAGNETIZED NUCLEAR MATTER (7 EOSs), EXACT B_max, & EXACT G0' PHASE BOUNDARY
+==========================================================================================
+  Relativistic magnetized neutron quadrature check: relerr = 6.59e-16
+  RMF+LM exact variational check (NL3*+LM @ rho=0.20, y=0.50, B=10e18): |E_EL - E_var| = 2.14e-10 MeV/A
+  Computed 7 EOSs x 14 B-values x 13 y-values in 9.1s:
   EOS        |   rho0      E0 | M(0.5,4.4) M(0.3,4.4)  M(0.3,10)  M(0.3,15)
-  NL3*       | 0.1499 -16.308 |      +9.62      +2.76      +2.57      +1.77
-  DD-ME2     | 0.1520 -16.142 |      +9.74      +2.37      +2.08      +1.26
-  DD-PC1     | 0.1519 -16.061 |      +8.82      +1.72      +1.69      +0.86
-  NL3*+LM    | 0.1499 -16.308 |      +2.43      -2.72      -3.40      -4.12
-  DD-PC1+LM  | 0.1519 -16.061 |      +1.38      -4.61      -4.72      -5.44
-  SLy4       | 0.1595 -15.974 |      +0.79      -4.44      -5.35      -6.25
-  SGII       | 0.1583 -15.596 |      +1.19      -4.70      -4.79      -5.69
+  NL3*       | 0.1499 -16.308 |      +9.64      +2.78      +2.61      +1.84
+  DD-ME2     | 0.1520 -16.142 |      +9.76      +2.39      +2.12      +1.32
+  DD-PC1     | 0.1519 -16.061 |      +8.84      +1.74      +1.73      +0.93
+  NL3*+LM    | 0.1499 -16.308 |      +2.39      -2.74      -3.39      -4.09
+  DD-PC1+LM  | 0.1519 -16.061 |      +1.32      -4.71      -4.71      -5.41
+  SLy4       | 0.1595 -15.974 |      +0.81      -4.41      -5.29      -6.17
+  SGII       | 0.1583 -15.596 |      +1.22      -4.69      -4.73      -5.61
   Exact Dirac high-B asymptotic bulk margin slope per proton: -0.3789 MeV / (1e18 G) (< 0)
-  Landau-Migdal G0' phase boundary (NL3*, G0=0, y=0.50, B=10e18 G):
-    G0'=0.00: M_bulk(y=0.50, B=10e18 G) = +15.58 MeV/A  (rebounds)
-    G0'=0.60: M_bulk(y=0.50, B=10e18 G) =  +8.68 MeV/A  (rebounds)
-    G0'=0.90: M_bulk(y=0.50, B=10e18 G) =  +5.86 MeV/A  (crust vanishes <2e18 G)
-    G0'=1.20: M_bulk(y=0.50, B=10e18 G) =  +3.45 MeV/A  (crust vanishes <2e18 G)
+  Exact root-found outer-crust disappearance fields B_max (min g(P=0, B_max) = mu_n^drip(B_max)) [4.1s]:
+    SGII       | Droplet B_max=1.7683e18 G (B*=40061, surf=(32, 39), |res|=9.0e-05) | BMEX+AME20 B_max=1.7919e18 G (surf=(38, 50)) | min_hi_gap(B>=2.5)=+2.924 MeV/A @ 2.5e18 G
+    SLy4       | Droplet B_max=1.8094e18 G (B*=40993, surf=(34, 40), |res|=6.3e-05) | BMEX+AME20 B_max=1.7503e18 G (surf=(38, 50)) | min_hi_gap(B>=2.5)=+2.981 MeV/A @ 2.5e18 G
+    DD-PC1+LM  | Droplet B_max=1.8894e18 G (B*=42805, surf=(32, 37), |res|=5.8e-05) | BMEX+AME20 B_max=1.8067e18 G (surf=(40, 50)) | min_hi_gap(B>=2.5)=+1.670 MeV/A @ 10e18 G
+    NL3*+LM    | Droplet B_max=1.9455e18 G (B*=44075, surf=(34, 38), |res|=1.7e-04) | BMEX+AME20 B_max=1.8126e18 G (surf=(40, 50)) | min_hi_gap(B>=2.5)=+1.135 MeV/A @ 10e18 G
+  Exact droplet spin-isospin bifurcation G0'_crit (min surf_gap over B=10,12e18 G) [2.8s]:
+    NL3*(G0=0.0)   : G0'_crit = 1.063  [min_hi_gap(MeV/A): 0.00:-12.29 0.60:-4.55 0.85:-1.95 1.00:-0.55 1.05:-0.11 1.10:+0.31 1.20:+1.11]
+    NL3*(G0=0.4)   : G0'_crit = 1.059  [min_hi_gap(MeV/A): 0.00:-12.23 0.60:-4.51 0.85:-1.91 1.00:-0.52 1.05:-0.08 1.10:+0.35 1.20:+1.14]
+    DD-PC1(G0=0.4) : G0'_crit = 1.023  [min_hi_gap(MeV/A): 0.00:-12.14 0.60:-4.39 0.85:-1.69 1.00:-0.22 1.05:+0.25 1.10:+0.71 1.20:+1.58]
 
-====================================================================================
-PART 4: MULTI-MODEL EXCLUSION MARGINS (36 TABLE COMBOS + 7 DROPLETS + FINITE SIZE)
-====================================================================================
-  9 BMEX tables + NL3*    : maxZ=50, min Delta_g_excl(260-290): allB>=0.84, B=4.414>=1.80, B=10>=5.00 MeV/A
-  9 BMEX tables + DD-PC1  : maxZ=50, min Delta_g_excl(260-290): allB>=0.89, B=4.414>=2.67, B=10>=5.99 MeV/A
-  9 BMEX tables + NL3*+LM : maxZ=50, min Delta_g_excl(260-290): allB>=0.96, B=4.414>=6.25, B=10>=6.52 MeV/A
-  9 BMEX tables + SLy4    : maxZ=50, min Delta_g_excl(260-290): allB>=1.01, B=4.414>=8.15, B=10>=8.57 MeV/A
-  Unrestricted Compressible Droplets (Z<=220, N<=500):
-    NL3*     : B= 1.0:Y(Z<= 46,m260=1.10)  B= 2.0:Y(Z<= 42,m260=1.33)  B= 4.4:Y(Z<= 84,m260=0.44)  B=10.0:Y(Z<=174,m260=0.86)
-    DD-ME2   : B= 1.0:Y(Z<= 42,m260=0.99)  B= 2.0:Y(Z<= 42,m260=1.43)  B= 4.4:Y(Z<= 86,m260=0.42)  B=10.0:Y(Z<=174,m260=1.01)
-    DD-PC1   : B= 1.0:Y(Z<= 42,m260=0.99)  B= 2.0:Y(Z<= 42,m260=1.44)  B= 4.4:Y(Z<= 74,m260=0.63)  B=10.0:Y(Z<=174,m260=1.06)
-    NL3*+LM  : B= 1.0:Y(Z<= 38,m260=1.26)  B= 2.0:N(Z<=  0,m260=2.50)  B= 4.4:N(Z<=  0,m260=4.02)  B=10.0:N(Z<=  0,m260=3.37)
-    DD-PC1+LM: B= 1.0:Y(Z<= 40,m260=1.14)  B= 2.0:N(Z<=  0,m260=2.62)  B= 4.4:N(Z<=  0,m260=5.80)  B=10.0:N(Z<=  0,m260=4.34)
-    SLy4     : B= 1.0:Y(Z<= 40,m260=1.16)  B= 2.0:N(Z<=  0,m260=3.05)  B= 4.4:N(Z<=  0,m260=5.40)  B=10.0:N(Z<=  0,m260=5.47)
-    SGII     : B= 1.0:Y(Z<= 46,m260=0.98)  B= 2.0:N(Z<=  0,m260=2.92)  B= 4.4:N(Z<=  0,m260=4.88)  B=10.0:N(Z<=  0,m260=5.15)
-  Finite nuclear size (+u/2): u_c = 0.1267 -> 0.2438 (+92.4%, penalty +0.460 MeV/A on 388_120)
-  LLL Thomas-Fermi screening (B=4.414e18 G, Z=120, n=0.015): Delta e_pol = -0.313 MeV/A
-  Unrestricted NL3* + finite-size(+u/2) at B=10e18 G: drip=(88,74), n_drip=0.0191 fm^-3, u=0.1475 (Z<104 even at 10^19 G!)
+==========================================================================================
+PART 4: FULL-RANGE EXCLUSION MARGINS (63 TABLE COMBOS + 7 DROPLETS + FINITE SIZE)
+==========================================================================================
+  4A. 63 Microscopic-Table Combinations (9 BMEX x 7 EOSs) over B in [0.1, 15.0]e18 G (Delta e_C = 0):
+  EOS        | maxZ | allB min |  B=0.1  B=0.2  B=0.5  B=1.0  B=2.0 B=4.41   B=10   B=15 [MeV/A]
+  NL3*       |   52 |    0.525 |  0.529  0.525  0.596  0.836   1.15   1.79   4.98   6.52
+  DD-ME2     |   50 |    0.527 |  0.529  0.527  0.608  0.907   1.58   2.58   5.75   7.37
+  DD-PC1     |   50 |    0.526 |  0.529  0.526  0.604  0.893   1.56   2.66   5.97   7.56
+  NL3*+LM    |   50 |    0.529 |  0.529  0.529  0.621  0.963   2.69   6.27   6.52   6.96
+  DD-PC1+LM  |   50 |    0.530 |  0.530  0.530  0.630  0.986   2.86   8.18   8.02   8.46
+  SLy4       |   50 |    0.530 |  0.530  0.530  0.629  1.011   3.18   8.13   8.52   9.16
+  SGII       |   50 |    0.530 |  0.530  0.530  0.630  1.009   3.02   8.19   8.28   8.91
+  4B. 7 Unrestricted Compressible Droplets (Z<=220, N<=500) over B in [0.1, 15.0]e18 G [8.9s]:
+  EOS        | min_m260 (@B)  |      B=0.1      B=0.5      B=1.0      B=2.0     B=4.41       B=10       B=15
+  NL3*       |    0.377 (   6) | Y( 40,0.90) Y( 46,0.96) Y( 44,1.10) Y( 44,1.33) Y( 84,0.43) Y(174,0.82) Y(220,1.53)
+  DD-ME2     |    0.391 (4.414) | Y( 44,0.81) Y( 42,0.89) Y( 42,0.99) Y( 42,1.43) Y( 94,0.39) Y(194,0.98) Y(220,1.74)
+  DD-PC1     |    0.517 (   6) | Y( 44,0.79) Y( 42,0.87) Y( 42,0.99) Y( 42,1.45) Y( 74,0.62) Y(174,1.02) Y(220,1.69)
+  NL3*+LM    |    0.898 ( 0.2) | Y( 40,0.90) Y( 42,0.99) Y( 38,1.26) N(  0,2.55) N(  0,4.01) N(  0,3.37) N(  0,3.50)
+  DD-PC1+LM  |    0.750 ( 0.2) | Y( 44,0.79) Y( 42,0.90) Y( 40,1.14) N(  0,2.67) N(  0,5.82) N(  0,4.36) N(  0,4.45)
+  SLy4       |    0.787 ( 0.2) | Y( 44,0.83) Y( 42,0.94) Y( 40,1.16) N(  0,3.05) N(  0,5.01) N(  0,5.43) N(  0,5.64)
+  SGII       |    0.525 ( 0.1) | Y( 42,0.53) Y( 48,0.63) Y( 46,0.98) N(  0,2.91) N(  0,4.86) N(  0,5.10) N(  0,5.60)
+  4C. Finite nuclear size (+u/2): u_c = 0.1267 -> 0.2438 (+92.4%, penalty +0.460 MeV/A on 388_120)
+      LLL Thomas-Fermi screening (B=4.414e18 G): 388_120 (n=0.015) = -0.313 MeV/A vs 132Sn (n=1e-3) = -0.275 MeV/A
+  4D. Unrestricted Zero-Fock Hartree RMF (Z<=480, N<=520) + Wigner-Seitz finite size (+u/2):
+      NL3*   : B=4.414:(84,91,u=0.059,m260=0.57)  B=10:(88,74,u=0.148,m260=0.66)  B=15:(128,108,u=0.220,m260=0.38)
+      DD-ME2 : B=4.414:(84,91,u=0.065,m260=0.56)  B=10:(88,74,u=0.149,m260=0.67)  B=15:(128,108,u=0.222,m260=0.35)
+      DD-PC1 : B=4.414:(68,73,u=0.047,m260=0.75)  B=10:(88,74,u=0.147,m260=0.70)  B=15:(128,108,u=0.219,m260=0.36)
 
-====================================================================================
+==========================================================================================
 PART 5: SELF-CONSISTENT AXIALLY SYMMETRIC RELATIVISTIC CDFT (NL3* & DD-ME2)
-====================================================================================
-  Completed 30 self-consistent CDFT solves in 122.2s:
-  Mav26 Benchmark [NL3* ]: 64Ge dBE=97.83 (97.85), Rm0=3.857 (3.857); 130Cd dBE=167.75 (168.9), E_cur=-2.10 (-2.08)
-  Mav26 Benchmark [DDME2]: 64Ge dBE=98.47 (97.70), Rm0=3.856 (3.857); 130Cd dBE=163.80 (164.4), E_cur=-2.50 (-2.47)
-    56Fe@1.0    : BE/A=10.266, ef_n=-14.16 vs cont= -6.03 (Sn_gap= +8.14, n_unb=  0), E_dia/A= 0.510
-    56Fe@4.4    : BE/A=31.276, ef_n=-27.17 vs cont=-26.60 (Sn_gap= +0.57, n_unb=  0), E_dia/A=14.015
-    372_114@1.0 : BE/A= 7.457, ef_n= -2.51 vs cont= -6.03 (Sn_gap= -3.52, n_unb= 52), E_dia/A= 1.071
-    372_114@4.4 : BE/A=23.161, ef_n=-17.24 vs cont=-26.60 (Sn_gap= -9.36, n_unb=119), E_dia/A=16.850
-    388_120@1.0 : BE/A= 7.418, ef_n= -2.84 vs cont= -6.03 (Sn_gap= -3.18, n_unb= 53), E_dia/A= 1.157
-    388_120@2.0 : BE/A=11.388, ef_n= -6.33 vs cont=-12.05 (Sn_gap= -5.72, n_unb= 87), E_dia/A= 5.984
-    388_120@4.4 : BE/A=22.791, ef_n=-17.20 vs cont=-26.60 (Sn_gap= -9.40, n_unb=124), E_dia/A=16.905
-    404_122@1.0 : BE/A= 7.251, ef_n= -1.14 vs cont= -6.03 (Sn_gap= -4.89, n_unb= 62), E_dia/A= 1.130
-    404_122@4.4 : BE/A=22.458, ef_n=-16.41 vs cont=-26.60 (Sn_gap=-10.19, n_unb=137), E_dia/A=17.025
-  Verified Z=120 Magnetized Neutron Drip Line Brackets (DD-ME2 & NL3*, N_F=16):
-    DDME2 B=0.5e18 G: 228 <= N_drip < 240  [Sn(228)=+0.94, Sn(240)=-1.54]
-    DDME2 B=1.0e18 G: 200 <= N_drip < 208  [Sn(200)=+0.42, Sn(208)=-0.64]
-    DDME2 B=2.0e18 G: 168 <= N_drip < 176  [Sn(168)=+0.18, Sn(176)=-1.03]
-    DDME2 B=4.4e18 G: 128 <= N_drip < 136  [Sn(128)=+0.36, Sn(136)=-0.51]
-    NL3*  B=1.0e18 G: 200 <= N_drip < 208  [Sn(200)=+0.75, Sn(208)=-0.77]
-    NL3*  B=4.4e18 G: 128 <= N_drip < 144  [Sn(128)=+0.70, Sn(144)=-0.81]
+==========================================================================================
+  Completed 94 self-consistent CDFT solves in 59.7s:
+  5A. Mav26 Benchmark [NL3* ]: 64Ge dBE=97.84 (97.85), Rm0=3.857 (3.857); 130Cd dBE=167.75 (168.9), E_cur=-2.10 (-2.08)
+      Mav26 Benchmark [DDME2]: 64Ge dBE=98.47 (97.70), Rm0=3.856 (3.857); 130Cd dBE=163.80 (164.4), E_cur=-2.50 (-2.47)
+  5B. Crust 56Fe vs Candidate SHN (DD-ME2, N_F=16) with Exact Total-Energy S_2n (Theorem 1):
+    56Fe@1.0    : BE/A=10.266, ef_n=-14.16 vs cont= -6.03 (Sn_gap= +8.14, n_unb=  0), E_dia/A= 0.510 [dE=2.8e-04]
+    56Fe@4.4    : BE/A=31.278, ef_n=-27.77 vs cont=-26.60 (Sn_gap= +1.17, n_unb=  0), E_dia/A=16.273 [dE=4.9e-04]
+    372_114@ 0.5 : BE/A= 6.486, ef_n= -0.84 vs cont= -3.01 (Sn_gap= -2.17, n_unb= 24), S_2n=  -4.31 MeV, E_dia/A= 0.309
+    372_114@ 1.0 : BE/A= 7.457, ef_n= -2.51 vs cont= -6.03 (Sn_gap= -3.52, n_unb= 52), S_2n=  -7.12 MeV, E_dia/A= 1.071
+    372_114@ 2.0 : BE/A=11.429, ef_n= -6.65 vs cont=-12.05 (Sn_gap= -5.40, n_unb= 83), S_2n= -12.81 MeV, E_dia/A= 5.684
+    372_114@ 4.4 : BE/A=23.161, ef_n=-17.24 vs cont=-26.60 (Sn_gap= -9.36, n_unb=119), S_2n= -22.39 MeV, E_dia/A=16.850
+    388_120@ 0.5 : BE/A= 6.441, ef_n= -0.67 vs cont= -3.01 (Sn_gap= -2.35, n_unb= 26), S_2n=  -4.83 MeV, E_dia/A= 0.326
+    388_120@ 1.0 : BE/A= 7.418, ef_n= -2.84 vs cont= -6.03 (Sn_gap= -3.18, n_unb= 53), S_2n=  -6.77 MeV, E_dia/A= 1.157
+    388_120@ 2.0 : BE/A=11.388, ef_n= -6.33 vs cont=-12.05 (Sn_gap= -5.72, n_unb= 87), S_2n= -11.41 MeV, E_dia/A= 5.984
+    388_120@ 4.4 : BE/A=22.791, ef_n=-17.20 vs cont=-26.60 (Sn_gap= -9.40, n_unb=124), S_2n= -22.47 MeV, E_dia/A=16.905
+    404_122@ 0.5 : BE/A= 6.276, ef_n= -0.61 vs cont= -3.01 (Sn_gap= -2.40, n_unb= 25), S_2n=  -4.78 MeV, E_dia/A= 0.247
+    404_122@ 1.0 : BE/A= 7.251, ef_n= -1.14 vs cont= -6.03 (Sn_gap= -4.89, n_unb= 62), S_2n=  -9.81 MeV, E_dia/A= 1.130
+    404_122@ 2.0 : BE/A=11.215, ef_n= -5.17 vs cont=-12.05 (Sn_gap= -6.88, n_unb= 95), S_2n= -12.59 MeV, E_dia/A= 6.129
+    404_122@ 4.4 : BE/A=22.458, ef_n=-16.41 vs cont=-26.60 (Sn_gap=-10.19, n_unb=137), S_2n= -24.18 MeV, E_dia/A=17.025
+  5B'. Multi-Neutron Total-Energy Separation Energies S_kn (Bound Drip Isotope -> Candidate SHN):
+    DD-ME2 388_120 @ B=0.5  (234->268)  : k= 34, S_kn =   -55.98 MeV (-1.65 MeV/n) [n_unb= 26]
+    DD-ME2 388_120 @ B=1.0  (200->268)  : k= 68, S_kn =  -147.89 MeV (-2.17 MeV/n) [n_unb= 53]
+    DD-ME2 388_120 @ B=2.0  (168->268)  : k=100, S_kn =  -322.75 MeV (-3.23 MeV/n) [n_unb= 87]
+    DD-ME2 388_120 @ B=4.41 (128->268)  : k=140, S_kn = -1168.28 MeV (-8.34 MeV/n) [n_unb=124]
+    NL3*   388_120 @ B=0.5  (234->268)  : k= 34, S_kn =   -55.02 MeV (-1.62 MeV/n) [n_unb= 33]
+    NL3*   388_120 @ B=1.0  (200->268)  : k= 68, S_kn =  -130.89 MeV (-1.92 MeV/n) [n_unb= 56]
+    NL3*   388_120 @ B=2.0  (168->268)  : k=100, S_kn =  -259.18 MeV (-2.59 MeV/n) [n_unb= 69]
+    NL3*   388_120 @ B=4.41 (128->268)  : k=140, S_kn = -1008.62 MeV (-7.20 MeV/n) [n_unb=109]
+    DD-ME2 372_114 @ B=0.5  (216->258)  : k= 42, S_kn =   -48.05 MeV (-1.14 MeV/n) [n_unb= 24]
+    DD-ME2 404_122 @ B=0.5  (232->282)  : k= 50, S_kn =   -78.18 MeV (-1.56 MeV/n) [n_unb= 25]
+    DD-ME2 372_114 @ B=1.0  (184->258)  : k= 74, S_kn =  -154.92 MeV (-2.09 MeV/n) [n_unb= 52]
+    DD-ME2 404_122 @ B=1.0  (200->282)  : k= 82, S_kn =  -190.50 MeV (-2.32 MeV/n) [n_unb= 62]
+  5C. Complete Magnetized Neutron Drip-Line Brackets (Z=120 & Z=104, DD-ME2 & NL3*, N_F=16):
+    Z=120 DD-ME2 B=0.00 (sph) : 258 <= N_drip < 260 | Sn_gap: [+1.45, -0.20] | S_ 2n =   -1.52 MeV | excess(260..290)=  0.. 32 [dE=9.7e-04]
+    Z=120 DD-ME2 B=0.00 (prol): 258 <= N_drip < 276 | Sn_gap: [+1.45, +0.42] | S_18n =   -3.43 MeV | excess(260..290)=  0.. 32 [dE=9.7e-04]
+    Z=120 DD-ME2 B=0.50       : 234 <= N_drip < 236 | Sn_gap: [+0.72, -0.81] | S_ 2n =   -1.12 MeV | excess(260..290)= 24.. 56 [dE=6.3e-04]
+    Z=120 DD-ME2 B=1.00       : 200 <= N_drip < 208 | Sn_gap: [+0.42, -0.64] | S_ 8n =   -2.76 MeV | excess(260..290)= 52.. 90 [dE=7.9e-04]
+    Z=120 DD-ME2 B=2.00       : 168 <= N_drip < 184 | Sn_gap: [+0.16, -1.38] | S_16n =   -7.27 MeV | excess(260..290)= 76..122 [dE=8.3e-04]
+    Z=120 DD-ME2 B=4.41       : 128 <= N_drip < 136 | Sn_gap: [+0.36, -0.51] | S_ 8n =  -29.67 MeV | excess(260..290)=124..162 [dE=7.0e-04]
+    Z=120 NL3*   B=0.00 (sph) : 258 <= N_drip < 260 | Sn_gap: [+1.65, +0.11] | S_ 2n =   -0.45 MeV | excess(260..290)=  0.. 32 [dE=8.7e-04]
+    Z=120 NL3*   B=0.50       : 234 <= N_drip < 236 | Sn_gap: [+0.39, -0.62] | S_ 2n =   -0.81 MeV | excess(260..290)= 24.. 56 [dE=9.8e-04]
+    Z=120 NL3*   B=1.00       : 200 <= N_drip < 208 | Sn_gap: [+0.76, -0.87] | S_ 8n =   -4.26 MeV | excess(260..290)= 52.. 90 [dE=8.0e-04]
+    Z=120 NL3*   B=2.00       : 168 <= N_drip < 176 | Sn_gap: [+0.76, -0.73] | S_ 8n =   -0.09 MeV | excess(260..290)= 84..122 [dE=7.7e-04]
+    Z=120 NL3*   B=4.41       : 128 <= N_drip < 144 | Sn_gap: [+0.65, -0.82] | S_16n =  -55.97 MeV | excess(260..290)=116..162 [dE=8.3e-04]
+    Z=104 DD-ME2 B=0.00       : 258 <= N_drip < 266 | Sn_gap: [+0.36, -1.96] | S_ 8n =  -17.61 MeV | excess(260..290)=  0.. 32 [dE=7.7e-04]
+    Z=104 DD-ME2 B=0.50       : 192 <= N_drip < 200 | Sn_gap: [+0.33, -0.20] | S_ 8n =   -0.51 MeV | excess(260..290)= 60.. 98 [dE=6.3e-04]
+    Z=104 DD-ME2 B=1.00       : 168 <= N_drip < 176 | Sn_gap: [+0.22, -0.40] | S_ 8n =   -1.37 MeV | excess(260..290)= 84..122 [dE=7.3e-04]
+    Z=104 DD-ME2 B=2.00       : 144 <= N_drip < 152 | Sn_gap: [+0.61, -0.31] | S_ 8n =   -0.23 MeV | excess(260..290)=108..146 [dE=1.1e-04]
+    Z=104 DD-ME2 B=4.41       : 112 <= N_drip < 120 | Sn_gap: [+0.74, -0.24] | S_ 8n =  -24.90 MeV | excess(260..290)=140..178 [dE=9.1e-04]
+    Z=104 NL3*   B=0.00       : 258 <= N_drip < 266 | Sn_gap: [+0.88, -1.05] | S_ 8n =  -10.30 MeV | excess(260..290)=  0.. 32 [dE=8.8e-04]
+    Z=104 NL3*   B=0.50       : 192 <= N_drip < 208 | Sn_gap: [+0.77, -0.80] | S_16n =   -2.96 MeV | excess(260..290)= 52.. 98 [dE=9.2e-04]
+    Z=104 NL3*   B=1.00       : 168 <= N_drip < 184 | Sn_gap: [+0.27, -0.30] | S_16n =   -3.62 MeV | excess(260..290)= 76..122 [dE=5.3e-04]
+    Z=104 NL3*   B=2.00       : 144 <= N_drip < 160 | Sn_gap: [+0.58, -0.93] | S_16n =   -3.12 MeV | excess(260..290)=100..146 [dE=5.9e-04]
+    Z=104 NL3*   B=4.41       : 112 <= N_drip < 124 | Sn_gap: [+0.76, -0.40] | S_12n =  -34.91 MeV | excess(260..290)=136..178 [dE=9.5e-04]
+    Z=120 NL3*   B=0.00 (prol): N=304 remains bound at beta2=+0.27 (E=-2395.87 vs sph258 -2381.19, Sn_gap=+0.26)
+    Max SCF |dE|: drip brackets = 9.81e-04 MeV (< 1e-3), all 94 solves = 9.81e-04 MeV (< 1e-3)
+  5D. Basis Convergence (N_F = 14, 16, 18) & Prolate-Basis Check (beta0 = 0.5):
+    56Fe@4.414   (DD-ME2, oblate): BE/A = (31.263, 31.278, 31.300) MeV, Sn_gap = (+0.28, +1.17, +1.20) MeV, beta2 = (-0.39, -0.29, -0.28), n_unb = (0,0,0)
+    (120,200)@1.0(DD-ME2)        : BE/A = (8.167, 8.176, 8.177) MeV, Sn_gap = (+0.44, +0.42, +0.22) MeV, beta2 = (+0.03, +0.04, +0.02), n_unb = (0,0,0)
+    (120,128)@4.4(DD-ME2)        : BE/A = (25.094, 25.351, 25.750) MeV, Sn_gap = (+0.20, +0.36, +0.06) MeV, beta2 = (+0.95, +1.13, +1.42), n_unb = (0,0,0)
+    (120,128)@4.4(NL3*)          : BE/A = (25.052, 25.318, 25.731) MeV, Sn_gap = (+0.83, +0.65, +0.71) MeV, beta2 = (+0.93, +1.16, +1.39), n_unb = (0,0,0)
+    388_120@4.414 prolate basis (beta0=0.5, beta2=+1.65): Sn_gap=-8.90 MeV, n_unb=113, S_2n=-21.30 MeV
 
-====================================================================================
-ALL VERIFICATIONS PASSED! Total runtime: 257.5s
-====================================================================================
+==========================================================================================
+ALL VERIFICATIONS PASSED! Total runtime: 92.3s
+==========================================================================================

@@ -1,78 +1,155 @@
-==============================================================================
-PART 1: EXACT ANALYTICAL THEOREMS (WIENER-HOPF, SPITZER-BAXTER, LEGENDRE)
-==============================================================================
+====================================================================================
+PART 1: EXACT ANALYTICAL THEOREMS & CORRECTED DERIVATIONS
+====================================================================================
 
-[1a & 1b] Wiener-Hopf Overshoot Theorem (R_WH = 2) & Spitzer-Baxter G'(0+):
-  Exponential | R_WH = 2.00001 (exact 2.00000) | int(G1)=0.50003 (sig^2/4=0.50000) | G(0)=0.99964 (exact 1.00000) | -G'(0+)=0.99715 (exact 1.00000)
-  Gaussian    | R_WH = 2.00000 (exact 2.00000) | int(G1)=0.25002 (sig^2/4=0.25000) | G(0)=0.70709 (exact 0.70711) | -G'(0+)=0.73596 (exact 0.73694)
-  Uniform     | R_WH = 2.00096 (exact 2.00000) | int(G1)=0.08335 (sig^2/4=0.08333) | G(0)=0.40846 (exact 0.40825) | -G'(0+)=0.64456 (exact 0.65392)
-  Arcsine J0  | d[-g'(0+)]/d(ln T) over T=200..2000 = 0.025332 (exact 1/(4*pi^2) = 0.025330)
+[1a] All-h Renewal Identity G(h)=E[H_+]P(H_+>h), Wiener-Hopf R_WH=2 & Spitzer-Baxter G'(0+):
+  Exponential | R_WH=2.00000 (exact 2) | G(0)=1.00000 (exact 1.00000) | int(G/G0)=1.00009 (rel=9.22e-05) | -G'(0+)=0.99964 (exact 1.00000) | max|G(h)-e^-h|=2.22e-16
+  Gaussian    | R_WH=2.00000 (exact 2) | G(0)=0.70712 (exact 0.70711) | int(G/G0)=0.70714 (rel=4.79e-05) | -G'(0+)=0.73697 (exact 0.73694)
+  Uniform     | R_WH=2.00000 (exact 2) | G(0)=0.40825 (exact 0.40825) | int(G/G0)=0.40826 (rel=2.15e-05) | -G'(0+)=0.65376 (exact 0.65405)
 
-[1c] Exact Legendre Identity, 16*pi/3 Intermediate Tail & Chandrasekhar 1-Pass Drag:
-  v0=1.4142 | Legendre int = 0.471404520791 (exact 4/(3 v0^3) = 0.471404520791, err=9.4e-16) | ln(b_max) cancel = +1.8e-16
-  v0=2.0000 | Legendre int = 0.166666666667 (exact 4/(3 v0^3) = 0.166666666667, err=6.9e-16) | ln(b_max) cancel = -1.8e-15
-  v0=5.0000 | Legendre int = 0.010666666667 (exact 4/(3 v0^3) = 0.010666666667, err=1.7e-18) | ln(b_max) cancel = -1.5e-18
-  2D Melnikov tail: 4*I_qi = 8.3775804096 (8*pi/3), coeff of 1/vt^2 = 16.7551608191 (exact 16*pi/3 = 16.7551608191, err=2.9e-13)
-  1-pass hard drag (v->0): exact = 12.387952*q, direct quad = 12.387952*q (err=3.6e-15)
-  1-pass hard drag (v->inf) * v^2/q = 16.755170 (exact 16*pi/3 = 16.755161, half of Gould's 32*pi/3)
+[1b] Corrected Small-v Asymptotics (Request 2a: 5/3 term is LEADING in frozen-orbit q->0):
+  Arcsine J_0 caustic coeff: num=0.025415, exact 1/(4*pi^2)=0.025330
+  Arcsine Laplace constant:  C_L=1.14329, c_arc=0.58235
+  Full frozen-orbit MWH:     LEADING C_{5/3}^MWH = (1-2^(-2/3))*3^(5/3)/(5*pi*2^(1/3)) = 0.116677 (v^2 [ln(1/v)]^(5/3))
+                             Pure m=1 single-harmonic C_{5/3}^pure = 0.315311 (m=2 asymmetry factor 1-2^(-2/3) = 0.370039)
+                             SUB-LEADING C_{2/3}^arc = 2*pi*c_arc*(2/beta_1)^(2/3) = 6.0409 (v^2 [ln(1/v)]^(2/3))
+                             Dominance check: [ln(1/v)]^(5/3) / [ln(1/v)]^(2/3) = ln(1/v) -> +inf as v -> 0+
+                             Numeric crossover C_{5/3}*ln(1/v) = C_{2/3}^arc at v_tilde*^MWH = 3.27e-23 (pure m=1: 4.78e-09)
+  Adiabatic Melnikov m=1 (Q=2.5..4.5): ['3.512e-02', '1.535e-02', '5.648e-03', '1.805e-03', '5.110e-04'] -> fitted beta_1=0.9805 (exact 0.9428, alpha=+2.13)
+  Adiabatic Melnikov m=2 (Q=2.5..4.0): ['1.294e-02', '1.615e-03', '1.605e-04', '1.298e-05'] -> fitted beta_2=1.8301 (exact 1.8856, alpha=+1.07)
+  m=2 extremum asymmetry |u_+ + u_-|/A_1 (Q=3.0..4.0): ['1.546e-01', '5.069e-02', '1.400e-02'] -> eff beta=0.8565 (exact beta_1=0.9428)
+  omega-modulation at Q=3.0, cos_i=0 (finite-q precession smearing): max|u(0)|=1.3981e-02 vs max|u(pi/2)|=1.2380e-02 (11.4% spread)
 
-[1d] Kinematic single-pass capture ceiling (q->0): v_max = sqrt(4+4*sqrt(2))*V_bin = 3.10755 V_bin
-  Adiabatic Melnikov max|u(Q)| for Q=[2.0, 2.5, 3.0, 3.5]: ['2.714e-01', '4.203e-02', '6.561e-03', '1.334e-03']
-  Effective exponent -d(ln u_max)/d(Q^(3/2)) = 1.4291 (bracketed by m=1: 0.9428, m=2: 1.8856)
-Part 1 PASSED in 0.52s.
+[1c] Legendre Identity, 16*pi/3 Tail, w_match Clarification (Request 2b) & Chandrasekhar Drag:
+  v0=1.4142 | Legendre int=0.471404520791 (exact 4/(3v0^3)=0.471404520791, err=9.4e-16) | ln(b_max) cancel=+1.7e-16
+  v0=2.0000 | Legendre int=0.166666666667 (exact 4/(3v0^3)=0.166666666667, err=0.0e+00) | ln(b_max) cancel=+2.4e-17
+  v0=5.0000 | Legendre int=0.010666666667 (exact 4/(3v0^3)=0.010666666667, err=1.7e-18) | ln(b_max) cancel=-1.5e-18
+  2D Melnikov tail coeff of 1/vt^2 = 16.7551608191 (exact 16*pi/3 = 16.7551608191, err=2.0e-12)
+  1-pass hard drag (v->0):   exact=12.387952*q, direct quad=12.387952*q (err=3.6e-15)
+  1-pass hard drag (v->inf): v^2*H_1p/q=16.755137 (exact 16*pi/3=16.755161, half of Gould 32*pi/3)
+  Kinematic 1-pass capture ceiling: q->0: 3.10755 V_bin | q=1: 2.23607 V_bin
+  [Request 2b check] w_match^MWH = sqrt(16*pi/(3*H_MWH(0))) = 0.8702:
+    Tail(w_match) = 22.124 (= H_0, NOT H_0/sqrt(2)=15.644); actual H_MWH(w_match) = 15.868 (0.7172*H_0, -28.3% below tail)
+    At vt=0.85: Tail(0.85) = 23.191 vs actual H_MWH(0.85) = 16.086 (-30.6% below tail)
+Part 1 PASSED in 0.77s.
 
-==============================================================================
-PART 2: PURE-NUMPY EXACT q->0 MELNIKOV-WIENER-HOPF (MWH) VERIFICATION
-==============================================================================
-  Exact Melnikov antisymmetry max|u(w,O) + u(-w,-O)| = 9.99e-16
-  Median |<u(Omega)>| across strata = ['2.0e-05', '1.3e-04', '1.6e-10', '1.2e-16', '2.4e-17']
-  H_MWH(0)       = 21.541 +/- 0.880  (full high-res MWH: 21.81 +/- 0.37)
-  H_Spitzer(0)   = 21.528 +/- 0.906  (exact lower bound <= H_MWH(0))
-  H_2pos(0)/2    = 10.096 +/- 0.250  (direct-escape component, full MWH: 10.145 +/- 0.082)
-    v_tilde=0.00 | H_MWH= 21.541 +/- 0.880 | H/H0=1.0000 | H*vt^2=  0.00
-    v_tilde=0.50 | H_MWH= 18.953 +/- 0.933 | H/H0=0.8799 | H*vt^2=  4.74
-    v_tilde=0.85 | H_MWH= 15.305 +/- 0.776 | H/H0=0.7105 | H*vt^2= 11.06
-    v_tilde=0.90 | H_MWH= 14.751 +/- 0.731 | H/H0=0.6848 | H*vt^2= 11.95
-    v_tilde=0.95 | H_MWH= 13.811 +/- 0.611 | H/H0=0.6412 | H*vt^2= 12.46
-    v_tilde=1.75 | H_MWH=  6.142 +/- 0.392 | H/H0=0.2852 | H*vt^2= 18.81
-    v_tilde=4.00 | H_MWH=  1.054 +/- 0.159 | H/H0=0.0489 | H*vt^2= 16.86
-  Pure-NumPy MWH v_{1/sqrt(2)} / sqrt(Gm2/a) = 0.8566 (full high-res MWH: 0.9026 +/- 0.0125)
-Part 2 PASSED in 2.73s.
+====================================================================================
+PART 2: FULL REPRODUCTION FROM RAW H1(v) DATA FILES (ZERO HARDCODED BENCHMARKS)
+====================================================================================
+======================================================================================================
+TURNOVER EXTRACTION FROM RAW H1(v) DATA
+======================================================================================================
+     q | x=m2/M |            H0 |      v_rt2/v2 |   sprd |    v_rt2/Vbin |    v_rt2/v_mu | w_Q/v2 |    chi2_Q |  ab_max
+------------------------------------------------------------------------------------------------------
+     1 | 0.5000 | 18.185+/-0.054 | 0.8080+/-0.0058 | 0.0007 | 0.5714+/-0.0041 | 1.1427+/-0.0081 | 0.8287 | 676.3/21 | 4.8e-04
+   1/2 | 0.3333 | 19.076+/-0.059 | 0.8894+/-0.0061 | 0.0014 | 0.5135+/-0.0035 | 1.0893+/-0.0075 | 0.9169 | 582.9/19 | 9.1e-04
+   1/4 | 0.2000 | 20.406+/-0.069 | 0.8978+/-0.0068 | 0.0002 | 0.4015+/-0.0030 | 1.0038+/-0.0076 | 0.9437 | 538.3/19 | 7.8e-04
+   1/8 | 0.1111 | 21.334+/-0.081 | 0.8865+/-0.0075 | 0.0004 | 0.2955+/-0.0025 | 0.9403+/-0.0080 | 0.9428 | 587.6/19 | 4.1e-04
+  1/16 | 0.0588 | 22.230+/-0.101 | 0.8713+/-0.0083 | 0.0021 | 0.2113+/-0.0020 | 0.8981+/-0.0086 | 0.9318 | 402.5/19 | 4.6e-04
+  1/64 | 0.0154 | 23.583+/-0.103 | 0.8706+/-0.0086 | 0.0043 | 0.1080+/-0.0011 | 0.8774+/-0.0087 | 0.9262 | 405.4/19 | 5.0e-04
+ 1/256 | 0.0039 | 24.846+/-0.271 | 0.8739+/-0.0201 | 0.0108 | 0.0545+/-0.0013 | 0.8756+/-0.0201 | 0.9387 |  89.4/15 | 8.4e-04
+1/1024 | 0.0010 | 24.981+/-0.489 | 0.8788+/-0.0603 | 0.0110 | 0.0274+/-0.0019 | 0.8792+/-0.0604 | 0.9680 |  38.0/ 9 | 1.7e-03
+------------------------------------------------------------------------------------------------------
+MWH    | 0.0000 | 22.124+/-0.125 | 0.8912+/-0.0021 (jackknife)
 
-==============================================================================
-PART 3: DIRECT FROM-SCRATCH PURE-NUMPY DOPRI5 R3BP SCATTERING VERIFICATION
-==============================================================================
-  q=1 plateau        | H= 17.863+/-0.557 (ref  18.11, z=-0.44s) | H_dir=11.00 H_1p= 1.53 H_hard=0.00 | med|dJc|=6.8e-08 ab=7.4e-03 (16.9s)
-  q=1 crossover lo   | H= 13.499+/-0.477 (ref  13.66, z=-0.33s) | H_dir=10.91 H_1p= 2.72 H_hard=0.00 | med|dJc|=3.7e-08 ab=2.3e-04 (6.6s)
-  q=1 crossover hi   | H= 11.908+/-0.512 (ref  12.02, z=-0.21s) | H_dir= 9.92 H_1p= 1.97 H_hard=0.00 | med|dJc|=4.2e-08 ab=2.3e-04 (6.2s)
-  q=1 dip v=2 V_bin  | H=  1.438+/-0.256 (ref   1.25, z=+0.65s) | H_dir= 1.39 H_1p= 1.44 H_hard=0.00 | med|dJc|=2.6e-08 ab=0.0e+00 (0.5s)
-  q=1/4 plateau      | H= 20.432+/-0.686 (ref  20.24, z=+0.28s) | H_dir=10.99 H_1p= 0.29 H_hard=0.00 | med|dJc|=1.3e-07 ab=9.4e-03 (16.2s)
-  q=1/4 crossover    | H= 14.414+/-0.579 (ref  14.31, z=+0.18s) | H_dir= 9.88 H_1p= 2.12 H_hard=0.00 | med|dJc|=8.3e-08 ab=2.5e-04 (7.8s)
-  q=1/16 plateau     | H= 23.076+/-1.151 (ref  22.15, z=+0.80s) | H_dir=10.73 H_1p= 1.76 H_hard=1.85 | med|dJc|=2.0e-06 ab=1.3e-02 (24.4s)
-  q=1/64 crossover   | H= 17.398+/-1.855 (ref  16.65, z=+0.40s) | H_dir= 8.93 H_1p= 1.30 H_hard=3.24 | med|dJc|=6.1e-08 ab=6.5e-03 (44.6s)
-  Fresh pure-NumPy q=1 bracket: v_{1/sqrt(2)}/v2 = 0.832 +/- 0.060 (ref 0.815); q=1/4 at vt=0.91: H=14.41 vs H0/rt2=14.45 (z=-0.04s)
-  Fresh pure-NumPy q=1 high-v dip at v=2 V_bin: H*v^2 = 5.753 +/- 1.025 (Gould 8*pi/3 = 8.378)
-  Fresh pure-NumPy q=1/64 (vt=0.873) split: H=17.40, H_dir=8.93, H_1pass=1.30+/-0.64 (<< H), H_cap_hard=3.24 (> 1)
-Part 3 PASSED in 123.14s.
+H0(x) [Hill x^(1/3)]: (26.177+/-0.104) - (10.095+/-0.164)*x^(1/3) | chi2=8.59/6 (p=0.198)
+H0(x) [free x^p]:     (25.995+/-0.391) - (9.971+/-0.301)*x^(0.346+/-0.028) | chi2=8.37/5 (p=0.137)
+H0(x) [old sqrt(x)]:  (24.549+/-0.079) - (9.208+/-0.150)*sqrt(x) | chi2=33.96/6 (p=6.84e-06)
+Constant v_rt2/v2 (0.8668+/-0.0028): chi2=146.16/7 (p=2.60e-28)
+Quinlan 0.85: chi2=181.93/8 (p=4.04e-35)
+Rise q=1 -> q=1/4:         +0.0898 +/- 0.0089 (+10.07 sigma)
+Relaxation q=1/4 -> q<=1/16: -0.0266 +/- 0.0089 (-3.00 sigma)
+Small-q (q<=1/16) weighted mean: 0.8713 +/- 0.0057 (chi2=0.04/3, p=0.998)
+Empirical 3-param fit v0 + c2*x^2 - c3*x^3: (0.8731+/-0.0049) + (1.0344+/-0.1988)*x^2 - (2.5937+/-0.3851)*x^3 | chi2=1.32/5 (p=0.933)
+Legacy 1-param MWH-anchored (sqrt H0): c_ov=0.7306+/-0.0220 | v(0)=0.8460 | chi2=8.63/7 (p=0.280)
+Legacy 1-param MWH-anchored (cbrt H0): c_ov=0.7240+/-0.0220 | v(0)=0.8193 | chi2=12.72/7 (p=0.079)
 
-==============================================================================
-PART 4: AUDIT OF FULL 8-MASS-RATIO BENCHMARK & DERIVED MASS-RATIO LAWS
-==============================================================================
-  H0(q) law: (24.437+/-0.132) - (9.126+/-0.259) * sqrt(m2/M12), chi2=14.84/6
-  Constant fit (0.8748): chi2 = 86.44/7  |  Quinlan 0.85: chi2 = 122.04/8  (both rejected at > 8 sigma!)
-  Exact-MWH-anchored 1-param law: v_{1/sqrt(2)}/v2 = sqrt(16*pi/(3*H0(q))) * [1.0298 - 0.7195*(m2/M12)^2]
-    chi2 = 23.91/7 (reduces chi2 by 5.1x vs Quinlan 0.85!)
-        q |     H0 |      v_rt2/v2 |   pred |    v_rt2/v_mu |    v_rt2/Vbin |    res
-        1 |  18.11 | 0.8150+/-0.0084 | 0.8204 | 1.1526+/-0.0119 | 0.5763+/-0.0059 | -0.64s
-      1/2 |  19.03 | 0.9063+/-0.0099 | 0.8880 | 1.1100+/-0.0121 | 0.5233+/-0.0057 | +1.84s
-      1/4 |  20.24 | 0.9134+/-0.0106 | 0.9082 | 1.0212+/-0.0119 | 0.4085+/-0.0047 | +0.49s
-      1/8 |  21.43 | 0.8756+/-0.0106 | 0.9034 | 0.9287+/-0.0112 | 0.2919+/-0.0035 | -2.63s
-     1/16 |  22.15 | 0.8908+/-0.0126 | 0.8920 | 0.9182+/-0.0130 | 0.2161+/-0.0031 | -0.09s
-     1/64 |  23.66 | 0.8729+/-0.0113 | 0.8730 | 0.8797+/-0.0114 | 0.1083+/-0.0014 | -0.01s
-    1/256 |  22.88 | 0.9630+/-0.0284 | 0.8628 | 0.9649+/-0.0285 | 0.0601+/-0.0018 | +3.53s
-   1/1024 |  23.11 | 0.8214+/-0.0514 | 0.8577 | 0.8218+/-0.0514 | 0.0257+/-0.0016 | -0.71s
-Part 4 PASSED.
+Raw dataset inventory: 131 survey rows + 39 small-q boost rows -> 159 merged (q, v_tilde) points, 21,830,000 R3BP orbits + 100,000 MWH orbits.
+Monotonicity check: H_0(q) rises strictly across all 8 mass ratios: 18.18 < 19.08 < 20.41 < 21.33 < 22.23 < 23.58 < 24.85 < 24.98
 
-==============================================================================
-ALL VERIFICATION CHECKS PASSED (exit 0) in 126.40s.
-==============================================================================
+MWH overshoot peak: vt=1.75, H_MWH*vt^2 = 20.977 +/- 0.204 (+25.19% above 16*pi/3=16.755); at vt=6.0: 17.69 +/- 0.60
+MWH small-v check at vt=0.02: dH=0.008587, leading C_{5/3}^MWH piece = 5.3% (pure m=1: 14.3%) of dH
+
+MWH-vs-R3BP Gap Closure Audit (Request 3):
+  v_rt2(H_MWH) = 0.8912 +/- 0.0021 | v_rt2(H_G1) = 0.8132
+  Plateau q=  1/64: H_0=23.583 (gap vs MWH +1.460) | H_dir=10.141 vs MWH 10.086 (+0.55%) | H_cap_hard=3.468 | H_deep_ej=3.839
+  Plateau q= 1/256: H_0=24.846 (gap vs MWH +2.722) | H_dir=10.050 vs MWH 10.086 (-0.36%) | H_cap_hard=5.374 | H_deep_ej=3.267
+  Plateau q=1/1024: H_0=24.981 (gap vs MWH +2.858) | H_dir=10.048 vs MWH 10.086 (-0.38%) | H_cap_hard=5.754 | H_deep_ej=2.205
+  Deep-capture model H_MWH + 0.270*H_G1 (q=1/256 (24.85)) -> predicted v_rt2 = 0.8821 (shift -0.0091)
+  Deep-capture model H_MWH + 0.402*H_G1 (q->0 Hill (26.18)) -> predicted v_rt2 = 0.8784 (shift -0.0128)
+
+Single-pass drag H_1pass(v->0) vs exact Chandrasekhar 12.3880*q:
+  q=  1/16: H_1pass = +0.7915 +/- 0.0823 | exact 12.388*q = 0.7742
+  q=  1/64: H_1pass = +0.1235 +/- 0.0528 | exact 12.388*q = 0.1936
+  q= 1/256: H_1pass = +0.0694 +/- 0.0626 | exact 12.388*q = 0.0484
+  q=1/1024: H_1pass = -0.1355 +/- 0.0581 | exact 12.388*q = 0.0121
+
+q = 1 High-v Dip Audit (Gould 1991 asymptote: 8*pi/3 = 8.3776):
+  v/Vbin=0.884 | H1= 8.0446+/-0.1353 | H1*(v/Vbin)^2= 6.285+/-0.106 | H_dir= 8.249
+  v/Vbin=1.061 | H1= 5.1499+/-0.1390 | H1*(v/Vbin)^2= 5.794+/-0.156 | H_dir= 5.793
+  v/Vbin=1.237 | H1= 3.8930+/-0.1584 | H1*(v/Vbin)^2= 5.961+/-0.243 | H_dir= 4.350
+  v/Vbin=1.414 | H1= 2.6327+/-0.0578 | H1*(v/Vbin)^2= 5.265+/-0.116 | H_dir= 3.033
+  v/Vbin=1.500 | H1= 2.2892+/-0.0600 | H1*(v/Vbin)^2= 5.151+/-0.135 | H_dir= 2.593
+  v/Vbin=1.768 | H1= 1.4527+/-0.0663 | H1*(v/Vbin)^2= 4.540+/-0.207 | H_dir= 1.537
+  v/Vbin=2.000 | H1= 1.1136+/-0.0720 | H1*(v/Vbin)^2= 4.454+/-0.288 | H_dir= 1.070
+  v/Vbin=2.121 | H1= 0.9915+/-0.0762 | H1*(v/Vbin)^2= 4.462+/-0.343 | H_dir= 0.936
+  v/Vbin=2.500 | H1= 0.7706+/-0.0851 | H1*(v/Vbin)^2= 4.816+/-0.532 | H_dir= 0.769
+  v/Vbin=3.000 | H1= 0.5877+/-0.0986 | H1*(v/Vbin)^2= 5.289+/-0.888 | H_dir= 0.562
+  v/Vbin=4.000 | H1= 0.3807+/-0.1214 | H1*(v/Vbin)^2= 6.090+/-1.942 | H_dir= 0.451
+  Dip significance at v=2.0 V_bin: 4.454+/-0.288 is 13.6 sigma below Gould 8*pi/3 = 8.378!
+
+5-Parameter Convergence Audit (from data/r3bp_convergence.csv):
+  q1_plateau_baseline    | H1= 18.184+/-0.145 | Hhard= 0.00 | ab=1.75e-04 (deep=5.00e-05) | dJc=5.9e-10
+  q1_plateau_rpmax8      | H1= 18.184+/-0.145 | Hhard= 0.00 | ab=1.50e-04 (deep=5.00e-05) | dJc=5.9e-10
+  q1_plateau_rsph80      | H1= 18.138+/-0.145 | Hhard= 0.00 | ab=1.75e-04 (deep=5.00e-05) | dJc=1.0e-09
+  q1_plateau_rjump33     | H1= 18.212+/-0.145 | Hhard= 0.00 | ab=2.50e-04 (deep=7.50e-05) | dJc=6.8e-10
+  q1_plateau_rtol1e-12   | H1= 18.194+/-0.145 | Hhard= 0.00 | ab=5.50e-04 (deep=2.25e-04) | dJc=2.5e-12
+  q1_plateau_ms5M        | H1= 18.184+/-0.145 | Hhard= 0.00 | ab=5.00e-05 (deep=2.50e-05) | dJc=5.9e-10
+  q1_cross_baseline      | H1= 12.548+/-0.164 | Hhard= 0.00 | ab=0.00e+00 (deep=0.00e+00) | dJc=5.6e-10
+  q1_cross_rpmax8        | H1= 12.549+/-0.164 | Hhard= 0.00 | ab=0.00e+00 (deep=0.00e+00) | dJc=5.5e-10
+  q1_cross_rsph80        | H1= 12.555+/-0.164 | Hhard= 0.00 | ab=0.00e+00 (deep=0.00e+00) | dJc=1.6e-09
+  q1_cross_rtol1e-12     | H1= 12.515+/-0.164 | Hhard= 0.00 | ab=0.00e+00 (deep=0.00e+00) | dJc=2.7e-12
+  q64_plateau_baseline   | H1= 23.434+/-0.421 | Hhard= 3.26 | ab=5.25e-04 (deep=3.25e-04) | dJc=2.9e-09
+  q64_plateau_rpmax8     | H1= 23.439+/-0.422 | Hhard= 3.26 | ab=5.25e-04 (deep=3.25e-04) | dJc=2.6e-09
+  q64_plateau_rsph80     | H1= 23.696+/-0.413 | Hhard= 3.44 | ab=2.25e-04 (deep=7.50e-05) | dJc=7.8e-09
+  q64_plateau_rjump16    | H1= 22.577+/-0.345 | Hhard= 2.46 | ab=4.75e-04 (deep=1.75e-04) | dJc=2.8e-09
+  q64_plateau_rtol1e-12  | H1= 22.968+/-0.373 | Hhard= 2.88 | ab=8.00e-04 (deep=4.50e-04) | dJc=6.5e-12
+  q64_plateau_ms15M      | H1= 23.437+/-0.421 | Hhard= 3.26 | ab=1.75e-04 (deep=1.25e-04) | dJc=2.9e-09
+  q256_plateau_ms1M      | H1= 23.913+/-0.585 | Hhard= 4.41 | ab=5.77e-03 (deep=3.32e-03) | dJc=5.8e-09
+  q256_plateau_ms4M      | H1= 25.834+/-1.080 | Hhard= 6.21 | ab=9.75e-04 (deep=6.00e-04) | dJc=5.9e-09
+  q256_plateau_ms12M     | H1= 28.266+/-2.592 | Hhard= 8.64 | ab=3.50e-04 (deep=2.00e-04) | dJc=5.9e-09
+  q256_plateau_ms25M     | H1= 28.286+/-2.592 | Hhard= 8.66 | ab=1.25e-04 (deep=2.50e-05) | dJc=5.9e-09
+Part 2 PASSED in 0.06s.
+
+====================================================================================
+PART 3: LIVE PURE-NUMPY SPOT-CHECK OF ALIASING-FREE MWH QUADRATURE & SOLVER
+====================================================================================
+  Exact Melnikov antisymmetry max|u(w,O)+u(-w,-O)| = 9.44e-16
+  Aliasing-free Barker vs scipy.quad (Q=2.0): Barker=-4.4085237e-02, quad=-4.4085842e-02, rel_err=1.37e-05
+  Aliasing-free Barker vs scipy.quad (Q=3.0): Barker=-1.5894253e-02, quad=-1.5894255e-02, rel_err=1.36e-07
+  Aliasing-free Barker vs scipy.quad (Q=4.0): Barker=-1.7539816e-03, quad=-1.7539816e-03, rel_err=4.45e-09
+  Live deterministic-WH Spitzer checksum u+(0)*u-(0)=sig^2/2: med_rel_err = 1.19e-03
+    vt=0.00 | live H_MWH= 21.916+/-0.536 | saved= 22.124+/-0.125 (z=-0.38s) | live H_dir= 9.927 (saved 10.086)
+    vt=0.50 | live H_MWH= 19.342+/-0.510 | saved= 19.504+/-0.118 (z=-0.31s) | live H_dir= 9.612 (saved  9.762)
+    vt=0.89 | live H_MWH= 15.543+/-0.458 | saved= 15.656+/-0.106 (z=-0.24s) | live H_dir= 8.923 (saved  9.066)
+    vt=1.75 | live H_MWH=  6.828+/-0.288 | saved=  6.849+/-0.066 (z=-0.07s) | live H_dir= 5.587 (saved  5.645)
+    vt=4.00 | live H_MWH=  1.236+/-0.120 | saved=  1.120+/-0.027 (z=+0.94s) | live H_dir= 1.126 (saved  1.037)
+  Live H_Spitzer(0) = 22.062 +/- 0.634 | Live H_dir(0) = 9.927 +/- 0.136
+Part 3 PASSED in 3.55s.
+
+====================================================================================
+PART 4: LIVE PURE-NUMPY VECTORIZED DOPRI5 R3BP SPOT-CHECKS VS SAVED RAW CSV
+====================================================================================
+  q=1 plateau        | live H= 18.083+/-0.442 | saved= 18.172+/-0.077 (z=-0.20s) | Hdir=11.04 H1p=+1.19 Hhard=0.00 | dJc=2.6e-08 ab=3.0e-03
+  q=1 crossover      | live H= 12.960+/-0.484 | saved= 12.603+/-0.097 (z=+0.72s) | Hdir=10.88 H1p=+1.48 Hhard=0.00 | dJc=2.5e-08 ab=0.0e+00
+  q=1 dip v=2 V_bin  | live H=  1.093+/-0.241 | saved=  1.114+/-0.072 (z=-0.08s) | Hdir= 1.14 H1p=+0.69 Hhard=0.00 | dJc=1.3e-08 ab=0.0e+00
+    -> Live q=1 dip check: H*(v/V_bin)^2 = 4.370 +/- 0.964 (Gould 8*pi/3 = 8.378)
+  q=1/4 plateau      | live H= 20.833+/-0.581 | saved= 20.381+/-0.098 (z=+0.77s) | Hdir=10.79 H1p=+0.80 Hhard=0.00 | dJc=5.0e-08 ab=3.1e-03
+  q=1/4 crossover    | live H= 14.390+/-0.531 | saved= 14.300+/-0.107 (z=+0.17s) | Hdir=10.18 H1p=+2.21 Hhard=0.00 | dJc=4.4e-08 ab=0.0e+00
+  q=1/16 plateau     | live H= 23.228+/-1.106 | saved= 22.090+/-0.141 (z=+1.02s) | Hdir=11.23 H1p=+1.73 Hhard=1.96 | dJc=1.4e-07 ab=3.3e-03
+  q=1/64 crossover   | live H= 17.605+/-1.196 | saved= 16.622+/-0.133 (z=+0.82s) | Hdir= 8.93 H1p=+0.29 Hhard=3.51 | dJc=3.1e-08 ab=8.3e-04
+Part 4 PASSED in 144.83s.
+
+====================================================================================
+ALL VERIFICATION CHECKS PASSED (exit 0) in 149.22s.
+====================================================================================

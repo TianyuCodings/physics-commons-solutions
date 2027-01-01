@@ -1,19 +1,20 @@
 === PC-006265 Verification Suite ===
-[1/5] Verifying Theorem 1 (n=2 superadditivity, equality characterization, n=3 failure)...
-      PASS: 8980 n=2 partitions verified (536 exact zero-energy gauge pairs); n=3 strict drop 1+1 < 3 confirmed.
+[1/5] Verifying Theorem 1 (n=2 superadditivity, n=3 failure, commutator generation on E_sk)...
+      PASS: 8980 n=2 partitions verified (536 exact zero-energy gauge pairs); n=3 strict drop 1+1 < 3 confirmed; 7 exact commutator identities (l>=3) verified.
 [2/5] Verifying Theorem 2 (Pardon-normalized cylinder formula & wall jumps for n=2,3)...
       PASS: All 35 2D walls up to K=14 and 3D functoriality verified.
 [3/5] Verifying Theorem 3 (ECH involution lemma & Integer Wall Vanishing Theorem)...
-      PASS: 49607 lattice points checked for ECH involution; 46 non-gauge integer-wall pairs killed; 0 non-integer non-gauge terms for k<=8.
-[4/5] Verifying Theorem 4 (closed-form axis-trapped formula via exact S_d winding & n>=3)...
+      PASS: 48846 lattice points checked for ECH involution; 46 non-gauge integer-wall pairs killed; 0 non-integer non-gauge terms for k<=8.
+[4/5] Verifying Theorem 4 (axis-trapped formula, pairwise-irrational n>=2, rescaling) & Corollary 4.1...
       (3;2,1) C2->C0 [k=4->(3,1)]: W_big/d!=0.500000, W_small/d!=0.666667, c_Pardon=-0.500000 == -1/2
       (4;3,1) C3->C1 [k=5->(4,1)]: W_big/d!=0.333333, W_small/d!=0.500000, c_Pardon=-0.666667 == -2/3
-      (4;3,1) phi->1.01 [k=6->(5,1)]: W_big/d!=0.666667, W_small/d!=0.750000, c_Pardon=-0.333333 == -1/3
-      (5;3,2) phi->1.01 [k=8->(5,3)]: W_big/d!=0.666667, W_small/d!=0.800000, c_Pardon=-0.666667 == -2/3
-      (5;4,1) phi->1.01 [k=8->(7,1)]: W_big/d!=0.750000, W_small/d!=0.800000, c_Pardon=-0.250000 == -1/4
+      (4;3,1) phi->sqrt(1.02) [k=6->(5,1)]: W_big/d!=0.666667, W_small/d!=0.750000, c_Pardon=-0.333333 == -1/3
+      (5;3,2) phi->sqrt(1.02) [k=8->(5,3)]: W_big/d!=0.666667, W_small/d!=0.800000, c_Pardon=-0.666667 == -2/3
+      (5;4,1) phi->sqrt(1.02) [k=8->(7,1)]: W_big/d!=0.750000, W_small/d!=0.800000, c_Pardon=-0.250000 == -1/4
       (3;2,1) axis-2 sqrt(2)->sqrt(3) [k=7->(5,2)]: W_big/d!=1.500000, W_small/d!=1.666667, c_Pardon=-0.500000 == -1/2
-      PASS: All 6 S_d winding checks (incl. axis-2 & mixed inverse +1/3) matched to <1e-6; 120 triples verified; n=3,4,5 gauge-invariant examples (c=-1/2) verified.
-[5/5] Verifying Theorem 5 (all 36 chamber maps for k<=5, gauge cancellation, sharp s<=3/5)...
-      PASS: All 216 functoriality triples, 36 gauge-cancellation checks, 10 invariant pairs, 126 ECH action bounds verified.
-      Sharp obstruction at E(1, 4.01) -> E(1, 1.49): Full-CH = 0.600000 == ECH = 0.600000 < Volume = 0.609566 < GH = 0.666667.
-=== ALL CHECKS PASSED in 1.40s ===
+      PASS: All 6 S_d winding checks (incl. axis-2 & mixed inverse +1/3) matched to <1e-6; 120 irrational triples verified; n=2,3,4,5 pairwise-irrational examples (rho=999/1000, c=-1/2) & Corollary 4.1 (n+4 < n+5) verified.
+[5/5] Verifying Theorem 5 (all 36 chamber maps for k<=5, gauge cancellation) & Corollary 5.1...
+      PASS: All 216 functoriality triples, 36 gauge-cancellation checks, 10 invariant pairs, 126 irrational ECH action bounds verified.
+      Sharp obstruction at s*E(1, sqrt(16.08)) -> int E(1, sqrt(2.22)) (std inclusion s0=1/3 < a/b=0.371564):
+      Full-CH = 0.600000 == ECH = 0.600000 < Volume = 0.609560 < GH = 0.666667.
+=== ALL CHECKS PASSED in 1.35s ===

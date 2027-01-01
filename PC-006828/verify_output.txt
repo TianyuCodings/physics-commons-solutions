@@ -10,29 +10,60 @@ SUITE 1: Cold-Compression DAC BM3 Equation of State (0.35 - 27.6 GPa)
   [PASS] Suite 1 verified.
 
 ==============================================================================
-SUITE 2: Cross-Functional Volume Calibration & V0(x) Hypothesis Tests
+SUITE 2: Volume Calibration, Conditional (1:1) & Vacancy-Widened x(delta)
 ==============================================================================
   PBEsol (7 phases): r_mean=1.0199, sample_SD=0.0096, pred_SD=0.0103 (df=6)
   PBEsol (3 hydrides only): r_hyd_mean=1.0215
   PBE    (6 phases): r_mean=0.9953, sample_SD=0.0235, pred_SD=0.0254 (df=5)
 
-  PBEsol-calibrated 300 K predictions vs DAC V0=33.66(10) and 1-bar XRD V0=33.85(10):
+  [A] Conditional on fully occupied 1:1 Mg:Ir lattice (delta = 0):
     x=0 (agm002160748 Pm-3m  ): V_DFT=29.3581 -> V_cal=29.94+/-0.30 | DAC: dV= -3.72, t=-11.69 (p=2.36e-05, z_dis=-11.69) | XRD: t=-12.29
     x=1 (agm002216403 P4/mmm ): V_DFT=32.5557 -> V_cal=33.20+/-0.33 | DAC: dV= -0.46, t= -1.31 (p=2.40e-01, z_dis= -0.75) | XRD: t= -1.85
     x=2 (agm002215676 P4/mmm ): V_DFT=37.1997 -> V_cal=37.94+/-0.38 | DAC: dV= +4.28, t=+10.83 (p=3.66e-05, z_dis= +6.18) | XRD: t=+10.35
     x=3 (agm002339932 Pm-3m  ): V_DFT=43.4706 -> V_cal=44.34+/-0.45 | DAC: dV=+10.68, t=+23.32 (p=4.08e-07, z_dis=+23.32) | XRD: t=+22.91
 
-  OQMD PBE cross-check (using 6-phase Alexandria PBE calibration, df=5):
+  OQMD PBE cross-check (6-phase Alexandria PBE calibration, df=5, delta = 0):
     x=0 (oqmd:306282 ): V_PBE=30.1324 -> V_cal=29.99+/-0.77 | DAC: t= -4.76 (p=5.07e-03)
     x=3 (oqmd:5863323): V_PBE=43.9570 -> V_cal=43.75+/-1.12 | DAC: t= +9.00 (p=2.82e-04)
 
-  Stepwise dV/H in CsCl-MgIrHx (PBEsol): [3.198, 4.644, 6.271] A^3/H
-  Stepwise dV/H in FCC Mg2IrH5/6/7     : [-0.153, 0.453] A^3/H
+  Stepwise dV/H in CsCl-MgIrHx (PBEsol, delta=0): [3.198, 4.644, 6.271] A^3/H
+  Stepwise dV/H in FCC Mg2IrH5/6/7              : [-0.153, 0.453] A^3/H
 
-  Continuous stoichiometry inversion x:
+  Continuous stoichiometry inversion conditional on delta = 0 (fully occupied 1:1):
     DAC V0=33.66(10): x_PCHIP=1.113, x_Spline=1.116, MC_95%CI=[0.904, 1.319] (+1% disorder -> 1.031; hydride r -> 1.100)
     XRD V0=33.85(10): x_PCHIP=1.159, x_Spline=1.163, MC_95%CI=[0.955, 1.361] (+1% disorder -> 1.078; hydride r -> 1.146)
-  Direct Bonhomme 4d->5d scaling (V0_MgIr=29.779 A^3, dV/D=3.539 A^3/D): x(DAC)=1.097, x(XRD)=1.150
+  Direct Bonhomme 4d->5d scaling (delta=0, V0_MgIr=29.779, dV/D=3.539): x(DAC)=1.097, x(XRD)=1.150
+
+  [B] Widened stoichiometry bounds with disordered Ir vacancies MgIr_{1-delta}H_x:
+    Dolui Im-3m Mg4Ir3H6 (MgIr0.75H1.5): a_conv=6.36761 A, V_sub_PBEsol=32.2730 A^3
+      Calibrated 300 K V_sub = 32.916 +/- 0.332 A^3 (CASTEP->VASP: 32.772; CASTEP Mg2IrH5 r: 33.074 A^3)
+      vs DAC 33.66(10): dV=-0.744 A^3, t=-2.15 (p=7.526e-02) | vs XRD: t=-2.70
+      Im-3m H off-centering from ideal CsCl 3c along 6f: delta_6f = 0.0202 (0.0642 A)
+    Anchored Ir-vacancy contraction (vs V_PBEsol(0, 1.5)=34.6841 A^3):
+      dV_vac = 9.645 A^3/Ir (68.5% Omega_Ir) [with CASTEP->VASP offset: 10.207 A^3/Ir, 72.5% Omega_Ir]
+
+    (delta, x) trade-off table [dV_vac = 9.645 A^3/Ir]:
+     delta |  x_DAC       95% CI DAC | x_DAC(+1.5%dis) |  x_XRD       95% CI XRD |  H/Ir | Vcal(0) Vcal(2) Vcal(3)
+     0.000 |  1.113 [0.904, 1.319] |           0.989 |  1.159 [0.955, 1.361] |  1.11 |   29.94   37.94   44.34
+     0.050 |  1.230 [1.031, 1.428] |           1.112 |  1.274 [1.079, 1.468] |  1.29 |   29.45   37.45   43.84
+     0.100 |  1.342 [1.151, 1.533] |           1.229 |  1.384 [1.198, 1.572] |  1.49 |   28.96   36.96   43.35
+     0.150 |  1.450 [1.267, 1.634] |           1.341 |  1.491 [1.311, 1.671] |  1.71 |   28.47   36.47   42.86
+     0.178 |  1.509 [1.329, 1.689] |           1.402 |  1.549 [1.373, 1.726] |  1.84 |   28.19   36.19   42.59
+     0.200 |  1.554 [1.377, 1.731] |           1.449 |  1.593 [1.420, 1.768] |  1.94 |   27.98   35.97   42.37
+     0.250 |  1.654 [1.484, 1.826] |           1.553 |  1.692 [1.525, 1.861] |  2.21 |   27.48   35.48   41.88
+     0.300 |  1.751 [1.587, 1.918] |           1.653 |  1.788 [1.626, 1.953] |  2.50 |   26.99   34.99   41.39
+     0.350 |  1.845 [1.686, 2.008] |           1.750 |  1.881 [1.724, 2.042] |  2.84 |   26.50   34.50   40.89
+     0.462 |  2.048 [1.897, 2.203] |           1.958 |  2.082 [1.933, 2.236] |  3.81 |   25.40   33.40   39.79
+    Exact Ir-vacancy fraction where x_DAC reaches 2.00: delta = 0.4352
+
+    Sensitivity at delta = 0.25 (MgIr0.75Hx, DAC 33.66 A^3):
+      dV_vac =  8.00 A^3/Ir (56.8% Omega_Ir): x_DAC = 1.569 (H/Ir = 2.09)
+      dV_vac =  9.64 A^3/Ir (68.5% Omega_Ir): x_DAC = 1.654 (H/Ir = 2.21)
+      dV_vac = 10.21 A^3/Ir (72.5% Omega_Ir): x_DAC = 1.683 (H/Ir = 2.24)
+      dV_vac = 11.50 A^3/Ir (81.7% Omega_Ir): x_DAC = 1.748 (H/Ir = 2.33)
+      Local expansion above MgIr0.75H1.5 (PBEsol 1->2 (4.74 A^3/H)): x_DAC = 1.657, x_XRD = 1.697
+      Local expansion above MgIr0.75H1.5 (Bonhomme MgRhD (3.54 A^3/H)): x_DAC = 1.710, x_XRD = 1.764
+      Local expansion above MgIr0.75H1.5 (Peisl metal-H (2.90 A^3/H)): x_DAC = 1.757, x_XRD = 1.822
   [PASS] Suite 2 verified.
 
 ==============================================================================
@@ -41,20 +72,21 @@ SUITE 3: Full 0-27.6 GPa Delta V_H(P) & Bulk-Modulus Systematics
   VRH MgRh=87.5 GPa (JARVIS JVASP-20106=121.47 GPa, scale=1.389)
   VRH MgIr=105.2 GPa -> Scaled K0(CsCl-MgIr) = 146.1 GPa
   Hypothetical H-free Mg1.42Ir0.58: VRH=71.3 GPa (scaled=99.0 GPa)
-  Delta V_H(P) [V0_host=29.94 A^3, K'=4.5]:
+  Delta V_H(P) [delta=0, V0_host=29.94 A^3, K'=4.5]:
     P= 0.35 GPa: +3.736 (K=120), +3.723 (K=140), +3.714 (K=160) A^3
     P=10.88 GPa: +2.927 (K=120), +2.663 (K=140), +2.456 (K=160) A^3
     P=27.60 GPa: +2.365 (K=120), +1.919 (K=140), +1.556 (K=160) A^3
-  Reuss partial H bulk modulus (K_host=120 GPa): K_H = 34.5 GPa
-  Reuss partial H bulk modulus (K_host=140 GPa): K_H = 25.9 GPa
-  Reuss partial H bulk modulus (K_host=160 GPa): K_H = 21.8 GPa
+  Ir-vacant H-free host (delta=0.25, V0_host=27.48 A^3): Delta V_H(27.60 GPa, K=160) = +3.718 A^3 (even larger)
+  Reuss partial H bulk modulus (delta=0, K_host=120 GPa): K_H = 34.5 GPa
+  Reuss partial H bulk modulus (delta=0, K_host=140 GPa): K_H = 25.9 GPa
+  Reuss partial H bulk modulus (delta=0, K_host=160 GPa): K_H = 21.8 GPa
   [PASS] Suite 3 verified.
 
 ==============================================================================
-SUITE 4: Reference-Free Autoclave Thermodynamics (723.15 K, 100-250 bar H2)
+SUITE 4: DFT-Functional-Dependent & Entropy-Sensitive Thermodynamics (723 K)
 ==============================================================================
-  Mg/MgH2 van 't Hoff (723.15 K): f_eq=46.81 bar, P_eq=46.23 bar
-  H2 fugacity: 130 bar -> 134.69 bar (phi=1.0361); 150 bar -> 156.26 bar (dmu_H=+0.0376 eV/H); 250 bar -> 267.64 bar (dmu_H=+0.0543 eV/H)
+  Mg/MgH2 van 't Hoff: 723.15 K -> f_eq=46.81 bar (P_eq=46.23 bar); 748.15 K -> f_eq=70.82 bar
+  H2 fugacity: 130 bar (748 K) -> 134.53 bar; 130 bar (723 K) -> 134.69 bar; 150 bar (723 K) -> 156.26 bar (dmu_H=+0.0376 eV/H); 250 bar -> 267.64 bar
   Config entropy at 723.15 K (x=1,2 on 3c): T*kB*ln3=68.46 meV/fu, T*S_latgas=119.00 meV/fu
 
   [Alexandria PBEsol] mu_H(Mg/MgH2) = -3.567699 eV/H:
@@ -65,35 +97,64 @@ SUITE 4: Reference-Free Autoclave Thermodynamics (723.15 K, 100-250 bar H2)
     MgIr: dH_rel = (+0.0526, +0.2416, +0.5194) eV/H | f_eq(w/S) = (2.81e+01, 1.09e+05, 7.31e+09) bar | Phi_150bar(w/S) = [0.0, -0.0535, 0.1506, 0.7008]
     MgRh: dH_rel = (-0.0102, +0.1580, +0.4185) eV/H | f_eq(w/S) = (3.75e+00, 7.46e+03, 2.87e+08) bar | Phi_150bar(w/S) = [0.0, -0.1162, 0.0042, 0.4536]
 
-  Functional-invariant 4d->5d shift (Ir - Rh):
-    DeltaDelta H(0->1): PBEsol=+0.0581, SCAN=+0.0628 eV/H
-    DeltaDelta H(1->2): PBEsol=+0.0886, SCAN=+0.0836 eV/H
-    Empirical lower bound on f_eq(1->2, MgIr, 723 K) anchored to MgRhD0.94 (130 bar): > 1970 bar
-  OQMD PBE 0->3 avg relative to Mg/MgH2: dH_rel=+0.1705 eV/H -> f_eq_avg=1.11e+04 bar
+  [OQMD PBE] 4d control MgRhHx (intermediate between PBEsol and SCAN):
+    MgRh: dH_rel = (-0.0636, +0.0879, +0.3570) eV/H | f_eq(723K, w/S) = (6.75e-01, 7.85e+02, 3.98e+07) bar [1->2 at 748K: 1081 bar]
+    MgIr 0->3 avg relative to Mg/MgH2: dH_rel=+0.1705 eV/H -> f_eq_avg=1.11e+04 bar
+
+  Functional spread on dH_rel(1->2) [SCAN - PBEsol]: MgRh=+0.2341 eV/H, MgIr=+0.2291 eV/H
+  Direct DFT verdict on x=2 at 723.15 K, 150 bar:
+    PBEsol: x=2 BELOW x=1 (Phi2=-0.3049 vs Phi1=-0.2798 eV/fu; f_eq(1->2)=69.9 bar)
+    SCAN  : x=1 BELOW x=2 (Phi1=-0.0535 vs Phi2=+0.1506 eV/fu; f_eq(1->2)=1.09e+05 bar)
+
+  DFT-shifted MgRh-anchored f_eq(1->2, MgIr, 723 K) sensitivity audit (NOT model-independent):
+    DFT Ir-Rh shift DeltaDelta H(1->2): PBEsol=+0.0886, SCAN=+0.0836 eV/H
+    Naive (723 K anchor, dS=0, SCAN shift): > 1970 bar
+    748->723 K T-scaling factor for dH_12=(-45, -60, -74.5 kJ/mol H2): (0.779, 0.716, 0.661) -> T-adj anchor = 96.4 bar (mid)
+     ddH (eV/H) | ddS (J/molH2 K) | f_lb no-Tcorr (bar) | f_lb 748->723K (bar)
+        +0.0836 |          -18.27 |             17730.6 |              12687.9
+        +0.0836 |           +0.00 |              1970.1 |               1409.8
+        +0.0836 |          +18.27 |               218.9 |                156.6
+        +0.0836 |          +25.00 |                97.4 |                 69.7
+        +0.0500 |           +0.00 |               670.3 |                479.7
+        +0.0500 |          +18.27 |                74.5 |                 53.3
+        +0.0500 |          +25.00 |                33.1 |                 23.7
+        +0.0300 |           +0.00 |               352.8 |                252.4
+        +0.0300 |          +18.27 |                39.2 |                 28.0
+        +0.0300 |          +25.00 |                17.4 |                 12.5
   0 K hull distance of MgIrH1: 82.2 meV/fu (PBEsol), 108.3 meV/fu (SCAN) vs -T*S_config = -68.5 to -119.0 meV/fu at 723 K
   [PASS] Suite 4 verified.
 
 ==============================================================================
-SUITE 5: 1-Bar Cu K-alpha XRD Audit (Sublattice, Mg4Ir3H6, Tetragonal Bound)
+SUITE 5: 1-Bar Cu K-alpha XRD Test of Yvon & Renaudin's Reported CsCl Sublattice
 ==============================================================================
   Mg2IrH5 internal-standard calibration: sc=3.6615e-07, B_Ir=0.697 A^2, B_Mg=1.002 A^2
   Raw Pm-3m (100) peak height=21.03 above local bg=3.01 (SNR > 51.5 sigma)
   Direct raw-window fit (eta=0.5): Q(100)=1.9437, Q(110)=2.7484, A(100)/A(110)=0.685+/-0.180
 
-  7-peak Pm-3m metal-sublattice models (OBS chi2, df=5):
-    Ordered 1:1 CsCl MgIr (p=0)   : chi2=  0.27, dB=+2.14 A^2, pred (100)/(110)=0.84
-    Antisite p=0.10               : chi2=  0.73, dB=+3.01 A^2, pred (100)/(110)=0.56
-    Antisite p=0.20               : chi2=  3.73, dB=+3.79 A^2, pred (100)/(110)=0.33
-    Antisite p=0.30               : chi2=  7.97, dB=+3.36 A^2, pred (100)/(110)=0.14
-    Full BCC disorder (p=0.50)    : chi2= 12.24, dB=+2.23 A^2, pred (100)/(110)=0.00
-    Ir-vac MgIr0.75 (disordered)  : chi2=  0.18, dB=+2.54 A^2, pred (100)/(110)=0.69
-    Simple cubic Ir (no Mg)       : chi2=  3.78, dB=+1.34 A^2, pred (100)/(110)=1.49
-  1-bar XRD Pm-3m lattice (zero-shift dQ0=+0.0015): a0=3.2349 A, V0=33.85 A^3
-  Rietveld phase fractions: Mg2IrH5=91.6 wt%, Pm-3m=6.4 wt%, Ir=2.0 wt%
+  7-peak Pm-3m metal-sublattice test of Yvon & Renaudin CsCl arrangement (OBS chi2, df=5):
+    Ordered 1:1 CsCl MgIr (d=0,p=0)     : chi2= 0.269, dB=+2.14 A^2, pred (100)/(110)=0.835
+    Disordered Ir-vac MgIr0.90 (d=0.10) : chi2= 0.173, dB=+2.27 A^2, pred (100)/(110)=0.783
+    Disordered Ir-vac best (d=0.178)    : chi2= 0.143, dB=+2.40 A^2, pred (100)/(110)=0.737
+    Disordered Ir-vac MgIr0.75 (d=0.25) : chi2= 0.179, dB=+2.54 A^2, pred (100)/(110)=0.689
+    Disordered Ir-vac MgIr0.65 (d=0.35) : chi2= 0.409, dB=+2.80 A^2, pred (100)/(110)=0.610
+    Disordered Ir-vac MgIr0.50 (d=0.50) : chi2= 1.587, dB=+3.33 A^2, pred (100)/(110)=0.461
+    Antisite p=0.05                     : chi2= 0.180, dB=+2.54 A^2, pred (100)/(110)=0.689
+    Antisite p=0.10                     : chi2= 0.730, dB=+3.01 A^2, pred (100)/(110)=0.557
+    Antisite p=0.20                     : chi2= 3.729, dB=+3.79 A^2, pred (100)/(110)=0.325
+    Antisite p=0.25                     : chi2= 5.848, dB=+3.73 A^2, pred (100)/(110)=0.225
+    Full BCC disorder (p=0.50)          : chi2=12.239, dB=+2.23 A^2, pred (100)/(110)=0.000
+    Mg-subst Mg1.42Ir0.58               : chi2= 0.439, dB=+2.76 A^2, pred (100)/(110)=0.605
+    Mg-vac Mg0.50Ir (eta=0.50)          : chi2= 1.496, dB=+1.66 A^2, pred (100)/(110)=1.115
+    Simple cubic Ir (no Mg)             : chi2= 3.776, dB=+1.34 A^2, pred (100)/(110)=1.494
+  XRD non-uniqueness bounds above chi2_min=0.143 (chi2_red=0.0287, conservative dA_obs):
+    Raw Dchi2<=1 / <=4 on delta: <= 0.462 / <= 0.621; on p: <= 0.120 / <= 0.210
+    Rescaled to chi2_red=1: Dchi2_eff(1:1)=4.36 vs Dchi2_eff(MgIr0.75)=1.25; Dchi2_eff<=1 spans delta in [0.101, 0.243]
+  1-bar XRD Pm-3m lattice (zero-shift dQ0=+0.0015): a0=3.2349 A, V0=33.85 A^3 (cf. Yvon & Renaudin Sec. 3.14: a = 3.23 A)
+  Rietveld phase fractions (assuming 1:1 MgIrH): Mg2IrH5=91.6 wt%, Pm-3m=6.4 wt%, Ir=2.0 wt%
 
-  Dolui Im-3m Mg4Ir3H6 test at (321)_BCC Q=3.6381 A^-1:
+  Ordered Dolui Im-3m Mg4Ir3H6 superlattice test at (321)_BCC Q=3.6381 A^-1:
     Predicted I(321)/I(110)_Cu = 0.115 (area~0.089, height~2.54)
-    Observed in [3.60,3.68] (N=32): max=0.00, mean=0.00 -> EXCLUDED
+    Observed in [3.60,3.68] (N=32): max=0.00, mean=0.00 -> ORDERED SUPERCELL EXCLUDED
 
   Tetragonal splitting profile test (cubic chi2=4030.5, dof=409, red=9.85):
     eps=-0.0120: dchi2_eff=+130.17
@@ -117,20 +178,22 @@ SUITE 6: 3D Pm-3m Steric / Switendick-Westlake Proof & NPD Predictions
   3d site: 0 GPa -> d(Mg-H)=1.614 A (r_h=+0.014 A); 27.6 GPa -> d(Mg-H)=1.516 A (r_h=-0.084 A) -> FORBIDDEN
   12h (0.25,0.5,0) Switendick graph degree=9, exact max packing = 2 H/cell
 
-  NPD (deuteride) F_N(111) extinction on 3c at x = 0.7832:
-  Model                        | |F100|^2 |F110|^2 |F111|^2 |F200|^2 | R111/110 R200/110
-  MgIr (x=0)                   |    27.30   255.20    27.30   255.20 |   0.1070   1.0000
-  MgIrD1.0 on 3c               |    55.48   189.10     2.09   512.84 |   0.0111   2.7120
-  MgIrD1.0 on 6f (d=0.03)      |    56.07   191.27     1.76   505.79 |   0.0092   2.6444
-  MgIrD1.0 on 3d               |     9.01   189.10   141.51   512.84 |   0.7484   2.7120
-  MgIrD1.0 on 12h (u=0.25)     |    27.30   189.10    27.30   331.19 |   0.1444   1.7514
-  MgIrD2.0 on 3c               |    93.55   132.89    65.89   859.49 |   0.4958   6.4678
-  MgIrD3.0 on 3c               |   141.51    86.56   218.68  1295.14 |   2.5263  14.9615
-  MgIr0.75D1.5 on 3c (vac)     |    34.93    99.79    55.23   544.36 |   0.5534   5.4550
-  MgIrH1.0 on 3c (protide)     |    15.83   296.57    80.35   149.72 |   0.2709   0.5048
+  NPD (deuteride) F_N(111) extinction on 3c (delta=0) at x = 0.7832:
+  Model                          | |F100|^2 |F110|^2 |F111|^2 |F200|^2 | R111/110 R200/110
+  MgIr (x=0, delta=0)            |    27.30   255.20    27.30   255.20 |   0.1070   1.0000
+  MgIrD1.0 on 3c (delta=0)       |    55.48   189.10     2.09   512.84 |   0.0111   2.7120
+  MgIrD1.0 on 6f (d=0.03)        |    56.07   191.27     1.76   505.79 |   0.0092   2.6444
+  MgIrD1.0 on 3d                 |     9.01   189.10   141.51   512.84 |   0.7484   2.7120
+  MgIrD1.0 on 12h (u=0.25)       |    27.30   189.10    27.30   331.19 |   0.1444   1.7514
+  MgIrD2.0 on 3c (delta=0)       |    93.55   132.89    65.89   859.49 |   0.4958   6.4678
+  MgIrD3.0 on 3c (delta=0)       |   141.51    86.56   218.68  1295.14 |   2.5263  14.9615
+  MgIr0.82D1.50 on 3c (d=0.18)   |    44.26   115.17    44.75   579.53 |   0.3886   5.0322
+  MgIr0.75D1.50 on 3c (d=0.25)   |    34.93    99.79    55.23   544.36 |   0.5534   5.4550
+  MgIr0.75D1.65 on 3c (d=0.25)   |    38.99    93.24    71.10   592.05 |   0.7626   6.3500
+  MgIrH1.0 on 3c (protide)       |    15.83   296.57    80.35   149.72 |   0.2709   0.5048
   Cu K-alpha XRD max |F_X|^2 shift across (100)-(200): x=1 -> 1.40%, x=3 -> 4.16%
   [PASS] Suite 6 verified.
 
 ==============================================================================
-ALL 6 VERIFICATION SUITES PASSED in 0.65 s.
+ALL 6 VERIFICATION SUITES PASSED in 0.51 s.
 ==============================================================================

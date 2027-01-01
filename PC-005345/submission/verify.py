@@ -4,28 +4,44 @@ Independent verification script for Physics Commons problem PC-005345:
 "Effective axial symmetry at a continuous massless three-flavor QCD transition"
 
 Uses ONLY Python standard library + numpy + scipy (no network, self-contained).
+Single-threaded BLAS/OpenMP is enforced before importing numpy/scipy.
+
 Verifies all four pillars of SOLUTION.md:
-  1. First-principles 18x18 Hessian Wetterich engine, exact check against
+  1. Direct 18x18 Hessian Wetterich engine, exact check against
      Fejos-Patkos (2311.02186) Eqs. (A1)-(A2) and Fejos-Hatsuda (2404.00554) Nf_3.nb,
-     full 9D vs 5D-Schur audit of all 9 N_f=3 fixed points, and Nf-continuation of
-     Ctilde^{Nf} revealing the Hopf bifurcation at Nf_Hopf = 3.51446951 and RD(6D)=4 at C_1^inf.
-  2. Exact O(Phi^6) -> O(Phi^8) pseudo-arclength saddle-node annihilation of Ctilde_2^3
-     and A_{1*}^3, LPA' eta-robustness, and 10D/16D O(Phi^8) multi-start searches.
+     full 9D vs 5D-Schur audit of all 9 nontrivial N_f=3 fixed points (confirming
+     A_{1*}^3 changes RD 1->3 while Ctilde_2^3 keeps RD=1 in U(3)xU(3) / RD=2 in
+     SU(3)xSU(3) with a complex irrelevant pair), and Nf-continuation of Ctilde^{Nf}
+     revealing the Hopf bifurcation at Nf_Hopf = 3.51446951 and RD(6D)=4 at C_1^inf.
+  2. O(Phi^6) -> O(Phi^8) pseudo-arclength branch tracking (Homotopy A & B for both
+     Ctilde_2^3 and A_{1*}^3), LPA' eta-checks, reproducible deterministic multi-start
+     searches in BOTH 10D U(3)xU(3) (verifying all 6 nontrivial FPs including the two
+     RD(10D)=3 solutions U_{3a}, U_{3b} and their octic unboundedness min V_8 < 0) AND
+     16D SU(3)xSU(3) (verifying zero RD=1,2 solutions and all catalogued RD(16D)<=4
+     solutions including O(18), A_3^(8), A_4^(8), and the Z_4^(A)-related Z_{4+-}^(8)
+     pair), plus exact Z_2^(A) RG invariance.
   3. Global functional 3D LPA V(Phi) = U(rho) + C(rho)*tau via Chebyshev collocation on
-     rho in [0, inf), exact O(18) global fixed point, 60-start global search, exact
-     O(18) harmonic proof for Re[(det Phi)^i] (ell = 3i), exact global scaling dimensions
-     Delta_{i,n} for i=1..6, curved critical-manifold slope, and exact Z_2^(A) RG invariance.
-  4. Exact N_f=3 Ginsparg-Wilson lattice QCD determinant for arbitrary 3x3 complex source J,
-     exact nonperturbative proof of Carabba-Meggiolaro's D_{U(1),c}^{(3)} = -6 lim chi_t/m^3,
-     exact N_f=3 topological kurtosis b_2 = -1/12 + O(m^3), exact N_f=3 2nd-order Dirac
-     spectral identity, exact single-entry source identity d^2W/d(|z|^2)^2 = I^(2)[f_hat, f_hat],
-     Holder bound chi_t/m^3 <= 3 C_Y', and CFT critical-scaling exponents & quantized b_2 = -Q_A^2/12.
+     rho in [0, inf), exact O(18) global fixed point, 60-start + targeted-Taylor global
+     search, exact O(18) harmonic proof for Re[(det Phi)^i] (ell = 3i), exact global
+     scaling dimensions Delta_{i,n} for i=1..6, and curved critical-manifold slope.
+  4. Exact N_f=3 Ginsparg-Wilson lattice QCD determinant for arbitrary 3x3 complex
+     source J, exact nonperturbative proof of Carabba-Meggiolaro's
+     D_{U(1),c}^{(3)} = -6 lim chi_t/m^3, topological kurtosis b_2 = -1/12 + O(m^3),
+     N_f=3 2nd-order Dirac spectral identity, single-entry source identity
+     d^2W/d(|z|^2)^2 = I^(2)[f_hat, f_hat], and CFT critical-scaling exponents &
+     quantized kurtosis b_2 = -Q_A^2/12.
 """
+import os
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
+os.environ.setdefault("OMP_NUM_THREADS", "1")
+os.environ.setdefault("MKL_NUM_THREADS", "1")
+os.environ.setdefault("NUMEXPR_NUM_THREADS", "1")
+
 import itertools
 import time
 import numpy as np
 from scipy.optimize import root, brentq
-from scipy.linalg import eig, svdvals
+from scipy.linalg import eig
 
 t_start = time.time()
 PI2 = np.pi**2
@@ -94,20 +110,15 @@ def invariants_and_derivs(phi):
     detM = np.linalg.det(M)
     Idet = 2.0 * np.real(detM)
 
-    # First derivatives of H: dH_a = E_a^dag M + M^dag E_a
     dH = np.einsum('aij,jk->aik', E_BASIS_DAG, M) + np.einsum('ij,ajk->aik', Md, E_BASIS)
-    # Second derivatives of H: d2H_{ab} = E_a^dag E_b + E_b^dag E_a
-    # Precompute traces cleanly:
     d_trH = np.real(np.einsum('aii->a', dH))
     d_trH2 = 2.0 * np.real(np.einsum('ij,aji->a', H, dH))
     d_trH3 = 3.0 * np.real(np.einsum('ij,aji->a', H2, dH))
 
-    d2_trH = np.eye(18)  # since Tr(Phi^dag Phi) = (1/2) sum phi_a^2
-    # d2_trH2_{ab} = 2 Tr(dH_a dH_b) + 2 Tr(H (E_a^dag E_b + E_b^dag E_a))
+    d2_trH = np.eye(18)
     Ea_dag_Eb = np.einsum('aik,bkj->abij', E_BASIS_DAG, E_BASIS)
     d2H = Ea_dag_Eb + np.transpose(Ea_dag_Eb, (1, 0, 2, 3))
     d2_trH2 = 2.0 * np.real(np.einsum('aij,bji->ab', dH, dH) + np.einsum('ij,abji->ab', H, d2H))
-    # d2_trH3_{ab} = 3 Tr(dH_a H dH_b + dH_a dH_b H) + 3 Tr(H^2 d2H_{ab})
     dH_H = np.einsum('aij,jk->aik', dH, H)
     d2_trH3 = 3.0 * np.real(
         2.0 * np.einsum('aij,bji->ab', dH_H, dH)
@@ -125,18 +136,11 @@ def invariants_and_derivs(phi):
         - (2.0 / 3.0) * I1 * np.outer(dI1, dI1) - (1.0 / 3.0) * (I1**2) * d2I1
     )
 
-    # Exact derivatives of det(M):
-    # d(det M)/dphi_a = Tr(cof(M)^T E_a)
     cofT = _cofactor_3x3(M).T
     d_det = np.einsum('ij,aji->a', cofT, E_BASIS)
     dIdet = 2.0 * np.real(d_det)
-    # Second derivative of det(M) (linear in M!):
-    # d^2 det(M) / (dphi_a dphi_b) = sum_{perm} eps(i,j,k) eps(p,q,r) M_{ip} (E_a)_{jq} (E_b)_{kr}
-    # Computed via directional derivative of cof(M)^T:
     d2_det = np.zeros((18, 18), dtype=complex)
     for a in range(18):
-        # d(cof(M))/dphi_a = cof(M + t E_a) linear coefficient!
-        # Using exact 3x3 cross formula: for M_a = E_a,
         A = M; B = E_BASIS[a]
         dC = np.empty((3, 3), dtype=complex)
         dC[0, 0] = B[1, 1]*A[2, 2] + A[1, 1]*B[2, 2] - B[1, 2]*A[2, 1] - A[1, 2]*B[2, 1]
@@ -392,7 +396,7 @@ u3_order = [idx6[(1,0,0,0)], idx6[(2,0,0,0)], idx6[(0,1,0,0)], idx6[(3,0,0,0)], 
 diff_u3 = np.max(np.abs(b_eng6_u3[u3_order] - b_2404_u3))
 assert diff_u3 < 1e-13, f"U(3)xU(3) beta mismatch: {diff_u3}"
 
-# Also verify exact match to 2404.00554/Nf_3.nb anomalous beta functions (bm2, ba, bg1, bg2, bb) and invariance:
+# Exact match to all 9 beta functions of 2404.00554/Nf_3.nb and invariance check:
 c_test_anom = c_test_u3.copy()
 c_test_anom[idx6[(0,0,0,1)]] = -0.17
 c_test_anom[idx6[(1,0,0,1)]] = 0.29
@@ -406,7 +410,7 @@ ord_all9 = [idx6[(1,0,0,0)], idx6[(0,0,0,1)], idx6[(2,0,0,0)], idx6[(0,1,0,0)],
 diff_nb = np.max(np.abs(b_eng6_anom[ord_all9] - b_nb_all9))
 assert diff_nb < 1e-13, f"Nf_3.nb anomalous beta mismatch: {diff_nb}"
 
-# Verify Eq. (A2) of 2311.02186 against exact 18x18 Hessian at rho=0.42 (symmetrized +-theta) and rho=0:
+# Verify Eq. (A2) of 2311.02186 against exact 18x18 Hessian at rho=0.42:
 rho_t = 0.42; th_t = 1e-4; pi0_0 = np.sqrt(2.0 * rho_t)
 phi0 = np.zeros(18); phi0[9] = pi0_0
 phi1p = np.zeros(18); phi1p[9] = pi0_0 * np.cos(th_t); phi1p[17] = pi0_0 * np.sin(th_t)
@@ -429,7 +433,7 @@ rhs_C_A2 = flow_C_A2_vec(
 )[0]
 rel_A2 = abs(rhs_C_18 - rhs_C_A2) / abs(rhs_C_A2)
 assert rel_A2 < 1e-6, f"Eq. (A2) mismatch: {rel_A2}"
-print(f"  [OK] 18x18 engine matches 2404.00554 U(3)xU(3) to {diff_u3:.2e}, invariance={inv_err6:.2e}, Eq.(A2) rel_diff={rel_A2:.2e}")
+print(f"  [OK] 18x18 engine matches 2404.00554 U(3)xU(3) to {diff_u3:.2e}, Nf_3.nb to {diff_nb:.2e}, invariance={inv_err6:.2e}, Eq.(A2) rel_diff={rel_A2:.2e}")
 
 # 1b. Audit ALL 9 nontrivial Nf=3 fixed points of 2404.00554 Table V (5D Schur vs Full 9D)
 seeds_2404 = [
@@ -447,7 +451,7 @@ idx_rel = [idx6[(1,0,0,0)], idx6[(2,0,0,0)], idx6[(0,1,0,0)], idx6[(0,0,0,1)], i
 idx_mar = [idx6[(3,0,0,0)], idx6[(1,1,0,0)], idx6[(0,0,1,0)], idx6[(0,0,0,2)]]
 
 fps6 = {}
-print("\n  Exact 5D-Schur vs Full-9D stability audit of all 9 N_f=3 fixed points in 2404.00554:")
+print("\n  Unprojected 5D-Schur vs Full-9D stability audit of all 9 N_f=3 fixed points in 2404.00554:")
 for name, M2, G1, G2, A, B, exp_rd5, exp_rd9 in seeds_2404:
     v = np.zeros(9)
     v[idx6[(1,0,0,0)]] = M2; v[idx6[(2,0,0,0)]] = G1; v[idx6[(0,1,0,0)]] = G2
@@ -465,29 +469,34 @@ for name, M2, G1, G2, A, B, exp_rd5, exp_rd9 in seeds_2404:
     S5 = Jrr - Jrm @ np.linalg.inv(Jmm) @ Jmr
     ev5 = np.sort_complex(np.linalg.eigvals(S5))
     ev9 = np.sort_complex(np.linalg.eigvals(J))
+    min_jmm = float(np.min(np.linalg.eigvals(Jmm).real))
     rd5 = int(np.sum(ev5.real < 0))
     rd9 = int(np.sum(ev9.real < 0))
     nc9 = int(np.sum(np.abs(ev9.imag) > 1e-5))
     assert rd5 == exp_rd5 and rd9 == exp_rd9, f"{name}: got RD5={rd5}, RD9={rd9}"
     fps6[name] = (x, ev5, ev9)
-    print(f"    {name:11s}: RD(5D-Schur)={rd5} -> RD(Full-9D)={rd9} (complex={nc9}) | lowest 3 (9D)={np.round(ev9[:3], 4)}")
+    print(f"    {name:11s}: RD(5D-Schur)={rd5} -> RD(Full-9D)={rd9} (cpx={nc9}, minReJmm={min_jmm:+.4f}) | low3(9D)={np.round(ev9[:3], 4)}")
 
 # Assert key numbers for Ctilde23 and A_1*^3:
 x_ct, ev5_ct, ev9_ct = fps6["Ctilde23"]
 x_a1, ev5_a1, ev9_a1 = fps6["A_1*^3"]
-assert abs(x_ct[idx6[(0,1,0,0)]] - (-0.620423)) < 1e-5  # g2 < 0!
-# Verify quartic vacuum energy favors rank-1 over U(3)_V at Ctilde23:
+# Explicitly verify Ctilde23's 6D U(3)xU(3) block still has RD=1 (unchanged) while gaining a complex pair:
+J_ct = eng6.jacobian(x_ct)
+ev6_ct_u3 = np.sort_complex(np.linalg.eigvals(J_ct[np.ix_(u3_order, u3_order)]))
+assert int(np.sum(ev6_ct_u3.real < 0)) == 1
+assert abs(x_ct[idx6[(0,1,0,0)]] - (-0.620423)) < 1e-5
 g1_ct, g2_ct = x_ct[idx6[(2,0,0,0)]], x_ct[idx6[(0,1,0,0)]]
-V4_U3V = g1_ct  # at I1=1, I2=0 (Phi = I_3 / sqrt(3))
-V4_rank1 = g1_ct + (2.0 / 3.0) * g2_ct  # at I1=1, I2=2/3 (Phi = diag(1,0,0))
+V4_U3V = g1_ct
+V4_rank1 = g1_ct + (2.0 / 3.0) * g2_ct
 assert V4_rank1 < V4_U3V and V4_rank1 > 0
-print(f"  [OK] Ctilde23 vacuum check: g2={g2_ct:.6f} < 0 => V4(rank-1)={V4_rank1:.4f} < V4(U(3)_V)={V4_U3V:.4f}")
-assert abs(ev5_ct[0].real - (-1.2064)) < 1e-3  # matches Fejos 2022 nu = 0.829
-assert abs(ev9_ct[0].real - (-1.1181)) < 1e-3  # exact 9D y_t
+print(f"  [OK] Ctilde23: RD unchanged (1 in 6D U(3)xU(3), 2 in 9D SU(3)xSU(3)), y_t={ev9_ct[0].real:.4f}, cpx pair={ev6_ct_u3[1]:.4f}")
+print(f"  [OK] Ctilde23 quartic vacuum: g2={g2_ct:.6f} < 0 => V4(rank-1)={V4_rank1:.4f} < V4(U(3)_V)={V4_U3V:.4f}")
+assert abs(ev5_ct[0].real - (-1.2064)) < 1e-3
+assert abs(ev9_ct[0].real - (-1.1181)) < 1e-3
 assert any(abs(e.real - 0.3546) < 1e-3 and abs(abs(e.imag) - 4.2880) < 1e-3 for e in ev9_ct)
 assert any(abs(e.real - (-0.9535)) < 1e-3 for e in ev9_a1)
 assert any(abs(e.real - (-0.3675)) < 1e-3 and abs(abs(e.imag) - 4.8902) < 1e-3 for e in ev9_a1)
-print("  [OK] Refuted Case III (A_1*^3 has 3 RD in 9D) and complex-pair audit of Ctilde23 verified!")
+print("  [OK] A_1*^3 (Case III) overturned at O(Phi^6): RD(5D)=1 -> RD(9D)=3 despite minRe(Jmm)=+2.4275 > 0")
 
 # 1c. Exact Nf continuation of Ctilde^{Nf} in 6D U(Nf)xU(Nf) & Hopf bifurcation Nf_Hopf
 def jac_6d_Nf(x, Nf):
@@ -533,10 +542,10 @@ print(f"  [OK] Ctilde^Nf Hopf bifurcation at Nf_Hopf = {Nf_hopf:.8f} (RD(6D)=3 f
 print(f"  [OK] Table I C_1^inf: RD(S3)={rd_S3_inf}, RD(6D)={rd_6D_inf}, min(J_mm)={min_mm_inf:+.4f} < 0")
 
 # ============================================================================
-# PILLAR 2: O(Phi^6) -> O(Phi^8) PSEUDO-ARCLENGTH FOLD ANNIHILATION & LPA'
+# PILLAR 2: O(Phi^6) -> O(Phi^8) CONTINUATION, LPA' eta, AND 10D/16D SEARCHES
 # ============================================================================
 print("\n" + "=" * 78)
-print("PILLAR 2: O(Phi^6) -> O(Phi^8) FOLD ANNIHILATION, LPA' eta & 16D SEARCH")
+print("PILLAR 2: O(Phi^6) -> O(Phi^8) CONTINUATION, LPA' eta, AND 10D/16D CATALOGS")
 print("=" * 78)
 
 eng10 = FRGEngine(8, include_anomaly=False)
@@ -544,7 +553,14 @@ eng16 = FRGEngine(8, include_anomaly=True)
 assert eng10.n_couplings == 10 and eng16.n_couplings == 16
 assert eng16.check_invariance(np.linspace(-0.05, 0.05, 16)) < 1e-14
 
-def pinpoint_fold(eng, c_s0, mode='A', arc_init=0.5, max_steps=60):
+m10 = {m: i for i, m in enumerate(eng10.mons)}
+m16 = {m: i for i, m in enumerate(eng16.mons)}
+u3_to_su3 = [m16[m] for m in eng10.mons]
+anom_idx16 = [i for i, m in enumerate(eng16.mons) if m[3] > 0]
+odd_idx16 = [i for i, m in enumerate(eng16.mons) if m[3] % 2 == 1]
+even_idx16 = [i for i, m in enumerate(eng16.mons) if m[3] % 2 == 0]
+
+def track_homotopy_to_fold(eng, c_s0, mode='A', arc_init=0.5, max_steps=120, track_hopf=False):
     idx6_loc = [i for i, d in enumerate(eng.degs) if d <= 6]
     idx8_loc = [i for i, d in enumerate(eng.degs) if d > 6]
     def F_hom(c, s):
@@ -572,23 +588,39 @@ def pinpoint_fold(eng, c_s0, mode='A', arc_init=0.5, max_steps=60):
     t = np.append(-np.linalg.solve(Jc, Js), 1.0); t /= np.linalg.norm(t)
     z = np.append(c, 0.0)
     arc_ds = arc_init
+    prev_rd = int(np.sum(np.linalg.eigvals(Jc).real < 0))
+    hopf_s = []
     for _ in range(max_steps):
         z_pred = z + arc_ds * t
         sol = root(lambda zz: np.append(F_hom(zz[:-1], zz[-1]), np.dot(zz - z_pred, t)), z_pred, tol=1e-12)
         if not sol.success or np.max(np.abs(F_hom(sol.x[:-1], sol.x[-1]))) > 1e-8:
             arc_ds *= 0.5; continue
         if sol.nfev < 50:
-            arc_ds = min(arc_ds * 1.25, 25.0)
+            arc_ds = min(arc_ds * 1.3, 40.0)
         z_new = sol.x
         Jc_n, Js_n = jac_cs(z_new[:-1], z_new[-1])
         _, _, Vt = np.linalg.svd(np.hstack([Jc_n, Js_n[:, None]]))
         t_new = Vt[-1]
         if np.dot(t_new, t) < 0: t_new = -t_new
+        if track_hopf:
+            rd_n = int(np.sum(np.linalg.eigvals(Jc_n).real < 0))
+            if rd_n == prev_rd + 2:
+                lo_h, hi_h = 0.0, np.linalg.norm(z_new - z)
+                sh = z[-1]
+                for _ in range(30):
+                    mid_h = 0.5 * (lo_h + hi_h)
+                    zp = z + mid_h * t
+                    sm = root(lambda zz: np.append(F_hom(zz[:-1], zz[-1]), np.dot(zz - zp, t)), zp, tol=1e-13)
+                    Jcm, _ = jac_cs(sm.x[:-1], sm.x[-1])
+                    if int(np.sum(np.linalg.eigvals(Jcm).real < 0)) == prev_rd: lo_h = mid_h
+                    else: hi_h = mid_h
+                    sh = sm.x[-1]
+                hopf_s.append((prev_rd, rd_n, sh))
+            prev_rd = rd_n
         if t_new[-1] < 0:
-            # Bisect exact turning point ds/dl = 0:
             lo_a, hi_a = 0.0, np.linalg.norm(z_new - z)
             s_fold = z[-1]
-            for _ in range(25):
+            for _ in range(28):
                 mid_a = 0.5 * (lo_a + hi_a)
                 zp = z + mid_a * t
                 sm = root(lambda zz: np.append(F_hom(zz[:-1], zz[-1]), np.dot(zz - zp, t)), zp, tol=1e-13)
@@ -601,29 +633,35 @@ def pinpoint_fold(eng, c_s0, mode='A', arc_init=0.5, max_steps=60):
                 s_fold = sm.x[-1]
             det_before = np.linalg.det(jac_cs(z[:-1], z[-1])[0])
             det_after = np.linalg.det(Jc_n)
-            return s_fold, det_before, det_after
+            return s_fold, det_before, det_after, hopf_s
         z, t = z_new, t_new
     raise RuntimeError("Fold not reached")
 
-# 2a. Exact fold of Ctilde23 (Homotopy A)
+# 2a. Exact folds of Ctilde23 under Homotopy A and Homotopy B:
 c_ct10 = np.zeros(10)
 for j, m in enumerate(eng6.mons):
     if m in eng10.mons: c_ct10[eng10.mons.index(m)] = x_ct[j]
-sf_ctA, d_b_ct, d_a_ct = pinpoint_fold(eng10, c_ct10, mode='A', arc_init=0.5)
-assert abs(sf_ctA - 0.04915312) < 1e-5 and d_b_ct * d_a_ct < 0
-print(f"  [OK] Ctilde23 (10D Homotopy A) exact fold s_fold = {sf_ctA:.8f} (detJ: {d_b_ct:+.2e} -> {d_a_ct:+.2e})")
+sf_ctA, d_b_ctA, d_a_ctA, _ = track_homotopy_to_fold(eng10, c_ct10, mode='A', arc_init=0.5)
+assert abs(sf_ctA - 0.04915312) < 1e-5 and d_b_ctA * d_a_ctA < 0
+print(f"  [OK] Ctilde23 (10D Homotopy A) fold: s_fold^(A) = {sf_ctA:.8f} (detJ: {d_b_ctA:+.2e} -> {d_a_ctA:+.2e})")
 
-# 2b. Exact fold of A_1*^3 (Homotopy A & B)
+sf_ctB, d_b_ctB, d_a_ctB, hopf_ctB = track_homotopy_to_fold(eng10, c_ct10, mode='B', arc_init=0.2, max_steps=200, track_hopf=True)
+assert len(hopf_ctB) == 2
+assert abs(hopf_ctB[0][2] - 0.02610519) < 1e-5 and abs(hopf_ctB[1][2] - 0.07479129) < 1e-5
+assert abs(sf_ctB - 0.42950947) < 1e-5 and d_b_ctB * d_a_ctB < 0
+print(f"  [OK] Ctilde23 (10D Homotopy B): Hopf1={hopf_ctB[0][2]:.8f} (RD 1->3), Hopf2={hopf_ctB[1][2]:.8f} (RD 3->5), fold s_fold^(B)={sf_ctB:.8f} (detJ: {d_b_ctB:+.2e} -> {d_a_ctB:+.2e})")
+
+# 2b. Exact folds of A_1*^3 under Homotopy A and B:
 c_a16 = np.zeros(16)
 for j, m in enumerate(eng6.mons):
     c_a16[eng16.mons.index(m)] = x_a1[j]
-sf_a1A, db_a1A, da_a1A = pinpoint_fold(eng16, c_a16, mode='A', arc_init=0.5)
-sf_a1B, db_a1B, da_a1B = pinpoint_fold(eng16, c_a16, mode='B', arc_init=1.0)
+sf_a1A, db_a1A, da_a1A, _ = track_homotopy_to_fold(eng16, c_a16, mode='A', arc_init=0.5)
+sf_a1B, db_a1B, da_a1B, _ = track_homotopy_to_fold(eng16, c_a16, mode='B', arc_init=1.0)
 assert abs(sf_a1A - 0.02647514) < 1e-5 and db_a1A * da_a1A < 0
 assert abs(sf_a1B - 0.05532118) < 1e-5 and db_a1B * da_a1B < 0
-print(f"  [OK] A_1*^3 (16D) exact fold: s_fold^(A) = {sf_a1A:.8f}, s_fold^(B) = {sf_a1B:.8f}")
+print(f"  [OK] A_1*^3 (16D) folds: s_fold^(A) = {sf_a1A:.8f}, s_fold^(B) = {sf_a1B:.8f}")
 
-# 2c. LPA' eta-robustness for Ctilde23 (Homotopy A, eta = 0.0, 0.04, 0.10, 0.20)
+# 2c. LPA' eta-checks for Ctilde23 (Homotopy A, eta = 0.0, 0.04, 0.10, 0.20):
 idx6_10 = [i for i, d in enumerate(eng10.degs) if d <= 6]
 idx8_10 = [i for i, d in enumerate(eng10.degs) if d > 6]
 for eta_val in [0.0, 0.04, 0.10, 0.20]:
@@ -643,38 +681,202 @@ for eta_val in [0.0, 0.04, 0.10, 0.20]:
         else:
             ds *= 0.5
     assert s_cur < 0.30, f"Unexpected survival at eta={eta_val}: s={s_cur}"
-    print(f"  [OK] LPA' Ctilde23 at eta={eta_val:.2f}: annihilates before s=1 (s_c = {s_cur:.5f})")
+    print(f"  [OK] LPA' Ctilde23 at eta={eta_val:.2f}: tracked branch terminates before s=1 (s_c = {s_cur:.5f})")
 
-# 2d. Deterministic multi-start global search at Nmax=8 in 10D U(3)xU(3) & 16D SU(3)xSU(3)
-rng = np.random.default_rng(5345)
-m16 = {m: i for i, m in enumerate(eng16.mons)}
-ir_stable_16 = 0
-for _ in range(50):
+# Helper: minimum of homogeneous quartic/octic terms V_4, V_8 on the I_1=1 unit sphere
+def min_V4_V8_u3(c10):
+    N = 60
+    min_v4, min_v8 = 1e9, 1e9
+    for i in range(N + 1):
+        for j in range(N + 1 - i):
+            p1, p2, p3 = i/N, j/N, (N - i - j)/N
+            I2 = p1**2 + p2**2 + p3**2 - 1.0/3.0
+            I3 = (p1 - 1.0/3.0)**3 + (p2 - 1.0/3.0)**3 + (p3 - 1.0/3.0)**3
+            v4 = c10[1] + c10[2]*I2
+            v8 = c10[6] + c10[7]*I2 + c10[8]*I2**2 + c10[9]*I3
+            if v4 < min_v4: min_v4 = v4
+            if v8 < min_v8: min_v8 = v8
+    return min_v4, min_v8
+
+def min_V8_su3(c16):
+    N = 60
+    min_v8 = 1e9
+    for i in range(N + 1):
+        for j in range(N + 1 - i):
+            p1, p2, p3 = i/N, j/N, (N - i - j)/N
+            I2 = p1**2 + p2**2 + p3**2 - 1.0/3.0
+            I3 = (p1 - 1.0/3.0)**3 + (p2 - 1.0/3.0)**3 + (p3 - 1.0/3.0)**3
+            base8 = (c16[m16[(4,0,0,0)]] + c16[m16[(2,1,0,0)]]*I2
+                     + c16[m16[(0,2,0,0)]]*I2**2 + c16[m16[(1,0,1,0)]]*I3)
+            c_1002 = c16[m16[(1,0,0,2)]]
+            for idet2 in (0.0, 4.0*p1*p2*p3):
+                v8 = base8 + c_1002 * idet2
+                if v8 < min_v8: min_v8 = v8
+    return min_v8
+
+# 2d. Reproducible deterministic 120-start 10D U(3)xU(3) O(Phi^8) multi-start search
+rng10 = np.random.default_rng(534510)
+u3_o8_fps = []
+for k in range(120):
+    c0 = np.zeros(10)
+    if k < 40:
+        c0[0] = rng10.uniform(-0.65, 0.15)
+        c0[1] = rng10.uniform(-0.2, 1.0)
+        c0[2] = rng10.uniform(-1.0, 1.0)
+        c0[3:] = rng10.normal(0, 0.3, size=7)
+    elif k < 80:
+        c0[0] = rng10.uniform(-0.65, 0.15)
+        c0[1] = rng10.uniform(-0.3, 1.5)
+        c0[2] = rng10.uniform(-1.5, 1.5)
+    else:
+        c0[0] = rng10.uniform(-0.2, 0.05)
+        c0[1] = rng10.uniform(0.0, 0.5)
+        c0[2] = rng10.uniform(-0.5, 0.5)
+        c0[3:] = rng10.normal(0, 0.5, size=7)
+    sol = root(eng10.betas, c0, method='hybr', tol=1e-10, options={'maxfev': 300})
+    if sol.success and np.max(np.abs(eng10.betas(sol.x))) < 1e-8 and 1.0 + sol.x[0] > 0.05 and np.max(np.abs(sol.x)) < 100.0:
+        if np.linalg.norm(sol.x) > 1e-6 and not any(np.linalg.norm(sol.x - y) < 1e-3 * (1 + np.linalg.norm(y)) for y in u3_o8_fps):
+            sol2 = root(eng10.betas, sol.x, method='hybr', tol=1e-14, options={'maxfev': 600})
+            if sol2.success and np.max(np.abs(eng10.betas(sol2.x))) < 1e-11:
+                if not any(np.linalg.norm(sol2.x - y) < 1e-3 * (1 + np.linalg.norm(y)) for y in u3_o8_fps):
+                    u3_o8_fps.append(sol2.x)
+
+u3_catalog = []
+for x in u3_o8_fps:
+    ev10 = np.sort_complex(np.linalg.eigvals(eng10.jacobian(x)))
+    rd10 = int(np.sum(ev10.real < 0))
+    c16 = np.zeros(16); c16[u3_to_su3] = x
+    J16 = eng16.jacobian(c16)
+    ev16 = np.sort_complex(np.linalg.eigvals(J16))
+    rd16 = int(np.sum(ev16.real < 0))
+    ev_an = np.sort_complex(np.linalg.eigvals(J16[np.ix_(anom_idx16, anom_idx16)]))
+    mv4, mv8 = min_V4_V8_u3(x)
+    u3_catalog.append((rd10, rd16, float(np.linalg.norm(x)), x, ev10, mv4, mv8, ev16, ev_an))
+u3_catalog.sort(key=lambda r: (r[0], r[2]))
+
+print(f"\n  120-start 10D U(3)xU(3) O(Phi^8) multi-start search: {len(u3_catalog)} unique nontrivial FPs found:")
+u3_labels = ["O(18)_8", "U_3a", "U_3b", "U_4a", "U_4b", "O(18)_sp"]
+assert len(u3_catalog) == 6
+assert all(r[0] >= 2 for r in u3_catalog)
+assert [r[0] for r in u3_catalog] == [2, 3, 3, 4, 4, 5]
+assert [r[1] for r in u3_catalog] == [3, 5, 6, 6, 7, 8]
+for lbl, (rd10, rd16, nrm, x, ev10, mv4, mv8, ev16, ev_an) in zip(u3_labels, u3_catalog):
+    res_n = float(np.max(np.abs(eng10.betas(x))))
+    assert res_n < 1e-11
+    an_rel = np.round(ev_an[ev_an.real < 0].real, 4)
+    print(f"    {lbl:9s}: RD10={rd10} RD16={rd16} | (m2,g1,g2)=({x[0]:+.5f},{x[1]:+.5f},{x[2]:+.5f}) | minV4={mv4:+.4f} minV8={mv8:+.4f} | low4(10D)={np.round(ev10[:4], 4)} | anom_rel={an_rel}")
+# Verify exact reviewer coordinates for U_3a and U_3b and unboundedness of all 5 non-O(18) roots:
+assert abs(u3_catalog[1][3][0] - (-0.03558746)) < 1e-5 and abs(u3_catalog[1][3][1] - 0.05587520) < 1e-5 and abs(u3_catalog[1][3][2] - 0.15798291) < 1e-5
+assert abs(u3_catalog[2][3][0] - (-0.06987793)) < 1e-5 and abs(u3_catalog[2][3][1] - 0.24981087) < 1e-5 and abs(u3_catalog[2][3][2] - (-0.26555948)) < 1e-5
+assert abs(u3_catalog[0][7][0].real - (-1.4247)) < 1e-3  # O(18)_8 leading axial eigenvalue in 16D
+assert u3_catalog[0][6] > 0.12 and all(r[6] < 0.0 for r in u3_catalog[1:])
+print("  [OK] 10D U(3)xU(3) O(Phi^8): 0 RD=1 FPs; verified O(18) (RD=2, minV8>0), U_3a & U_3b (RD=3), U_4a & U_4b (RD=4), O(18)_sp (RD=5) [all 5 non-O(18) have minV8<0]")
+
+# 2e. Reproducible deterministic 120-start 16D SU(3)xSU(3) O(Phi^8) multi-start search
+def canonicalize_16(x):
+    y = x.copy()
+    for i in odd_idx16:
+        if abs(y[i]) > 1e-6:
+            if y[i] > 0: y[odd_idx16] = -y[odd_idx16]
+            break
+    return y
+
+rng16 = np.random.default_rng(534516)
+su3_o8_fps = []
+for k in range(120):
     c0 = np.zeros(16)
-    c0[m16[(1,0,0,0)]] = rng.uniform(-0.65, 0.15)
-    c0[m16[(2,0,0,0)]] = rng.uniform(-0.3, 1.5)
-    c0[m16[(0,1,0,0)]] = rng.uniform(-1.5, 1.5)
-    c0[m16[(0,0,0,1)]] = rng.uniform(-1.5, 1.5)
-    c0[m16[(1,0,0,1)]] = rng.uniform(-0.8, 0.8)
-    c0[m16[(0,0,0,2)]] = rng.uniform(-0.8, 0.8)
-    sol = root(eng16.betas, c0, method='hybr', tol=1e-9, options={'maxfev': 150})
-    if sol.success and np.max(np.abs(eng16.betas(sol.x))) < 1e-7 and 1.0 + sol.x[m16[(1,0,0,0)]] > 0.05 and np.max(np.abs(sol.x)) < 20.0:
-        rd = int(np.sum(np.linalg.eigvals(eng16.jacobian(sol.x)).real < 0))
-        if rd == 1:
-            ir_stable_16 += 1
-assert ir_stable_16 == 0
-print(f"  [OK] 50-start 16D SU(3)xSU(3) O(Phi^8) global search: {ir_stable_16} IR-stable (RD=1) FPs found")
+    if k < 40:
+        c0[m16[(1,0,0,0)]] = rng16.uniform(-0.65, 0.15)
+        c0[m16[(2,0,0,0)]] = rng16.uniform(-0.3, 1.5)
+        c0[m16[(0,1,0,0)]] = rng16.uniform(-1.5, 1.5)
+        c0[m16[(0,0,0,1)]] = rng16.uniform(-1.5, 1.5)
+        c0[m16[(1,0,0,1)]] = rng16.uniform(-0.8, 0.8)
+        c0[m16[(0,0,0,2)]] = rng16.uniform(-0.8, 0.8)
+    elif k < 70:
+        c0 = rng16.normal(0, 0.35, size=16)
+        c0[m16[(1,0,0,0)]] = rng16.uniform(-0.65, 0.15)
+    elif k < 105:
+        c0[m16[(1,0,0,0)]] = rng16.uniform(-0.5, -0.05)
+        c0[m16[(2,0,0,0)]] = rng16.uniform(0.3, 2.2)
+        c0[m16[(0,1,0,0)]] = rng16.uniform(-2.5, 0.5)
+        c0[m16[(0,0,0,1)]] = rng16.uniform(-2.5, 0.0)
+        c0[m16[(1,0,0,1)]] = rng16.uniform(-4.0, 2.0)
+        c0[m16[(0,0,0,2)]] = rng16.uniform(-7.0, 7.0)
+        for i in range(16):
+            if c0[i] == 0.0: c0[i] = rng16.normal(0, 1.5)
+    else:
+        # Z2A-symmetric + near-O(18) slice
+        c0[m16[(1,0,0,0)]] = rng16.uniform(-0.5, -0.1)
+        c0[m16[(2,0,0,0)]] = rng16.uniform(0.2, 0.8)
+        c0[m16[(0,1,0,0)]] = rng16.uniform(-0.6, 0.2)
+        c0[m16[(0,0,0,2)]] = rng16.uniform(-8.0, 8.0)
+        c0[m16[(1,0,0,2)]] = rng16.uniform(-25.0, 25.0)
+    sol = root(eng16.betas, c0, method='hybr', tol=1e-9, options={'maxfev': 250})
+    if sol.success and np.max(np.abs(eng16.betas(sol.x))) < 1e-7 and 1.0 + sol.x[0] > 0.05 and np.max(np.abs(sol.x)) < 100.0:
+        if np.linalg.norm(sol.x) > 1e-6:
+            y = canonicalize_16(sol.x)
+            if not any(np.linalg.norm(y - z) < 1e-3 * (1 + np.linalg.norm(z)) for z in su3_o8_fps):
+                sol2 = root(eng16.betas, y, method='hybr', tol=1e-12, options={'maxfev': 600})
+                if np.max(np.abs(eng16.betas(sol2.x))) < 1e-10:
+                    y2 = canonicalize_16(sol2.x)
+                    if not any(np.linalg.norm(y2 - z) < 1e-3 * (1 + np.linalg.norm(z)) for z in su3_o8_fps):
+                        su3_o8_fps.append(y2)
 
-# 2e. Verify exact Z_2^(A) RG invariance in full 16D SU(3)xSU(3) engine:
+su3_catalog = []
+for x in su3_o8_fps:
+    ev16 = np.sort_complex(np.linalg.eigvals(eng16.jacobian(x)))
+    rd16 = int(np.sum(ev16.real < 0))
+    sec = "U3" if np.linalg.norm(x[anom_idx16]) < 1e-7 else ("Z2A" if np.linalg.norm(x[odd_idx16]) < 1e-7 else "SU3")
+    mv8 = min_V8_su3(x)
+    su3_catalog.append((rd16, sec, float(np.linalg.norm(x)), x, ev16, mv8))
+su3_catalog.sort(key=lambda r: (r[0], r[1], r[2]))
+
+assert all(r[0] >= 3 for r in su3_catalog), "Unexpected RD<3 in 16D!"
+print(f"\n  120-start 16D SU(3)xSU(3) O(Phi^8) multi-start search: {len(su3_catalog)} unique nontrivial FPs found (0 with RD=1 or 2):")
+for rd16, sec, nrm, x, ev16, mv8 in [r for r in su3_catalog if r[0] <= 4]:
+    nc = int(np.sum(np.abs(ev16.imag) > 1e-5))
+    print(f"    [{sec:3s}] RD16={rd16} cpx={nc:2d} | (m2,g1,g2,a,a2)=({x[0]:+.5f},{x[2]:+.5f},{x[3]:+.5f},{x[1]:+.5f},{x[8]:+.4f}) | minV8={mv8:+.3f} | low4={np.round(ev16[:4], 4)}")
+
+# Verify exact Z_4^(A) phase relation Phi -> e^{i pi/6} Phi between Z_{4-}^{(8)} and Z_{4+}^{(8)}:
+z4_seed_m = np.array([-0.199026, 0.0, 0.481939, -0.389525, 0.0, 0.155679, 0.221904, -0.830819,
+                      -6.074627, 0.0, 0.0, -0.320416, 2.02215, -2.37023, -1.186184, -20.922435])
+z4_seed_p = np.array([-0.199026, 0.0, 0.481939, -0.389525, 0.0, -0.744266, 4.271655, -8.930322,
+                      6.074627, 0.0, 0.0, -3.420036, 15.97044, -2.37023, -29.082764, 20.922435])
+z4m = root(eng16.betas, z4_seed_m, tol=1e-12).x
+z4p = root(eng16.betas, z4_seed_p, tol=1e-12).x
+assert np.max(np.abs(eng16.betas(z4m))) < 1e-11 and np.max(np.abs(eng16.betas(z4p))) < 1e-11
+z4m_rot = z4m.copy()
+a2_v = z4m[m16[(0,0,0,2)]]; a21_v = z4m[m16[(1,0,0,2)]]
+z4m_rot[m16[(0,0,0,2)]] = -a2_v
+z4m_rot[m16[(3,0,0,0)]] += 4.0 * a2_v / 27.0
+z4m_rot[m16[(1,1,0,0)]] += -4.0 * a2_v / 6.0
+z4m_rot[m16[(0,0,1,0)]] += 4.0 * a2_v / 3.0
+z4m_rot[m16[(1,0,0,2)]] = -a21_v
+z4m_rot[m16[(4,0,0,0)]] += 4.0 * a21_v / 27.0
+z4m_rot[m16[(2,1,0,0)]] += -4.0 * a21_v / 6.0
+z4m_rot[m16[(1,0,1,0)]] += 4.0 * a21_v / 3.0
+err_z4 = float(np.max(np.abs(z4m_rot - z4p)))
+assert err_z4 < 1e-11
+Jm_z4 = eng16.jacobian(z4m); Jp_z4 = eng16.jacobian(z4p)
+assert int(np.sum(np.linalg.eigvals(Jm_z4).real < 0)) == 4
+assert int(np.sum(np.linalg.eigvals(Jp_z4).real < 0)) == 4
+ev_m_even = np.sort_complex(np.linalg.eigvals(Jm_z4[np.ix_(even_idx16, even_idx16)]))
+ev_p_even = np.sort_complex(np.linalg.eigvals(Jp_z4[np.ix_(even_idx16, even_idx16)]))
+assert np.max(np.abs(ev_m_even - ev_p_even)) < 1e-6
+# Verify that search found A_3^(8) (RD=3) and A_4^(8) (RD=4, minV8>0):
+assert any(r[0] == 3 and r[1] == "SU3" and abs(r[3][0] - (-0.326425)) < 1e-4 for r in su3_catalog)
+assert any(r[0] == 4 and r[1] == "SU3" and abs(r[3][0] - (-0.335825)) < 1e-4 and r[5] > 0.7 for r in su3_catalog)
+print(f"  [OK] 16D SU(3)xSU(3) O(Phi^8): 0 RD=1,2 FPs; verified O(18) & A_3^(8) (RD=3), A_4^(8) (RD=4, minV8>0), and Z_4+-^(8) (RD=4, Z_4^(A) map err={err_z4:.2e})")
+
+# 2f. Verify exact Z_2^(A) RG invariance in full 16D SU(3)xSU(3) engine:
 c_z2 = np.zeros(16)
 for i, m in enumerate(eng16.mons):
-    if m[3] % 2 == 0:  # only even axial charges (Q=0 and Q=2, e.g., I_det^2 and I_1 I_det^2!)
+    if m[3] % 2 == 0:
         c_z2[i] = 0.05 * ((i % 5) - 2)
 c_z2[m16[(1,0,0,0)]] = -0.25
-c_z2[m16[(0,0,0,2)]] = 0.37  # nonzero Q=2!
+c_z2[m16[(0,0,0,2)]] = 0.37
 b_z2 = eng16.betas(c_z2)
-odd_idx = [i for i, m in enumerate(eng16.mons) if m[3] % 2 == 1]
-max_odd_beta = float(np.max(np.abs(b_z2[odd_idx])))
+max_odd_beta = float(np.max(np.abs(b_z2[odd_idx16])))
 assert max_odd_beta < 1e-15, f"Z_2^(A) violation: {max_odd_beta}"
 print(f"  [OK] Exact Z_2^(A) RG invariance verified in 16D: max |beta_odd| = {max_odd_beta:.2e} with xi_2 = 0.37")
 
@@ -727,9 +929,9 @@ A_inf_star = w70[-1] / 3.0
 assert abs(w50[0] - w70[0]) < 1e-12 and abs(wL2[0] - w70[0]) < 1e-12
 assert abs(u0_star - (-0.36508617379356)) < 1e-11
 assert abs(A_inf_star - 0.618183396876) < 1e-10
-print(f"  [OK] Exact global O(18) FP: u0* = {u0_star:.14f}, A_inf = {A_inf_star:.12f}")
+print(f"  [OK] Global 3D LPA O(18) FP: u0* = {u0_star:.14f}, A_inf = {A_inf_star:.12f}")
 
-# 3a. 60-start global Chebyshev search on coupled U(rho) + C(rho)*tau
+# 3a. 60-start + targeted Taylor-seed global Chebyshev search on coupled U(rho) + C(rho)*tau
 N_u3 = 24; L_u3 = 1.0
 xu, D1u, D2u = cheb_diff_01(N_u3); nu = N_u3 + 1
 def res_u3_global(z):
@@ -771,13 +973,22 @@ for k in range(60):
     if sol.success and np.max(np.abs(res_u3_global(sol.x))) < 1e-7:
         if np.max(np.abs(sol.x[nu:])) > 1e-4:
             non_o18_found += 1
+# Targeted global seeds matching Taylor data of Ctilde23, U_3a, and U_3b:
+for m2s, g1s, g2s in [(-0.38262, 0.59725, -0.62042), (-0.03559, 0.05588, 0.15798), (-0.06988, 0.24981, -0.26556)]:
+    for A_g in [0.5, 1.5]:
+        for B_g in [0.0, 0.8]:
+            w0 = m2s*(1 - xu)**2 + 2*g1s*L_u3*xu*(1 - xu) + 3*A_g*xu**2
+            v0 = g2s*(1 - xu) + B_g*xu
+            z0 = np.concatenate([w0, v0])
+            if np.max(np.abs(res_u3_global(z0))) > 1e5: continue
+            sol = root(res_u3_global, z0, method='hybr', tol=1e-9, options={'maxfev': 300})
+            if sol.success and np.max(np.abs(res_u3_global(sol.x))) < 1e-7:
+                if np.max(np.abs(sol.x[nu:])) > 1e-4:
+                    non_o18_found += 1
 assert non_o18_found == 0
-print(f"  [OK] 60-start global Chebyshev search for U(rho)+C(rho)*tau: {non_o18_found} non-O(18) global FPs found")
+print(f"  [OK] 60-start + 12 Taylor-seeded global Chebyshev search for U(rho)+C(rho)*tau: {non_o18_found} non-O(18) global FPs found")
 
-# 3b. Verify exact harmonicity nabla_18^2 Re[(det Phi)^i] = 0 for i = 1..6 analytically!
-# Since det(Phi) is holomorphic in the 9 complex entries, both sum_a (d_a det Phi)^2 = 0
-# (exact Cauchy-Riemann: d_{s_a} f + i d_{pi_a} f = 0 => (d_{s_a} f)^2 + (d_{pi_a} f)^2 = 0!)
-# and sum_a d_a^2 det Phi = 0, so nabla_18^2 [(det Phi)^i] = 0 identically for all i >= 1!
+# 3b. Verify exact harmonicity nabla_18^2 Re[(det Phi)^i] = 0 for i = 1..6 analytically:
 phi_h = rng_g.normal(size=18) * 0.6
 M_h = phi_to_mat(phi_h)
 det_h = np.linalg.det(M_h)
@@ -785,12 +996,12 @@ cofT_h = _cofactor_3x3(M_h).T
 d_det_h = np.einsum('ij,aji->a', cofT_h, E_BASIS)
 _, _, d2I_h = invariants_and_derivs(phi_h)
 grad_sq_det = np.sum(d_det_h**2)
-lap_det = 0.5 * np.trace(d2I_h[3])  # trace of d^2 (2 Re det Phi) / 2
+lap_det = 0.5 * np.trace(d2I_h[3])
 assert abs(grad_sq_det) < 1e-14 and abs(lap_det) < 1e-14
 for i_harm in range(1, 7):
     lap_i = np.real(i_harm*(i_harm - 1)*(det_h**(i_harm - 2))*grad_sq_det + i_harm*(det_h**(i_harm - 1))*lap_det)
     assert abs(lap_i) < 1e-14, f"Harmonicity failed for i={i_harm}: {lap_i}"
-print(f"  [OK] Verified nabla_18^2 Re[(det Phi)^i] = 0 analytically to <1e-14 for i=1..6 (exact O(18) harmonics ell=3i)")
+print("  [OK] Verified nabla_18^2 Re[(det Phi)^i] = 0 analytically to <1e-14 for i=1..6 (exact O(18) harmonics ell=3i)")
 
 # 3c. Exact global Chebyshev linearized eigenvalue spectrum at O(18) for ell = 0, 4, 3, 6, 9, 12, 15, 18
 wp70 = D1_70 @ w70
@@ -837,6 +1048,7 @@ expected_Delta = {
     18: (13.560, None),
 }
 deltas_harm = {}
+Delta_1_1_val = None
 for ell, (d0_exp, d1_exp) in expected_Delta.items():
     ev, vecs, D1_loc = solve_O18_harmonic_spectrum(ell, R_max=(30.0 if ell >= 15 else 20.0), N_grid=(110 if ell >= 15 else 85))
     D0 = 3.0 + ev[0]; D1_v = 3.0 + ev[1]
@@ -845,7 +1057,7 @@ for ell, (d0_exp, d1_exp) in expected_Delta.items():
     if d1_exp is not None:
         assert abs(D1_v - d1_exp) < 2e-2, f"ell={ell}: D1={D1_v} vs {d1_exp}"
     if ell == 3:
-        # Curved critical-manifold slope on n=1 irrelevant Q=1 eigendirection:
+        Delta_1_1_val = D1_v
         v1 = vecs[:, 1] / vecs[0, 1]
         Fp0_n1 = (D1_loc @ v1)[0]
         slope_q1 = 1.0 / Fp0_n1
@@ -863,7 +1075,6 @@ for ell, (d0_exp, d1_exp) in expected_Delta.items():
         assert D0 > 3.0
         print(f"  [OK] Harmonic i={i_h} (ell={ell:2d}): theta_0 = {ev[0]:+.8f}, Delta_{i_h},0 = {D0:.8f} [IRREL]")
 
-# Assert strict convexity of Delta_{i,0} in i for i = 2..6:
 for i_h in [2, 3, 4]:
     assert deltas_harm[i_h + 2] - 2*deltas_harm[i_h + 1] + deltas_harm[i_h] > 0
 
@@ -904,7 +1115,6 @@ for lam in lams:
 err_det = abs(det_exact - det_formula) / abs(det_formula)
 assert err_det < 1e-13
 
-# Verify SU(3)_L x SU(3)_R invariance and U(1)_A phase e^(i theta Q):
 def rand_su3():
     Q, R = np.linalg.qr(rng_q.normal(size=(3, 3)) + 1j*rng_q.normal(size=(3, 3)))
     Q = Q * np.sign(np.diag(R))
@@ -919,7 +1129,6 @@ det_th = np.linalg.det(np.kron(D_op, I_3) + np.kron(omhD @ Pp, J_th) + np.kron(o
 assert abs(det_th - np.exp(1j * th_test * (N_plus - N_minus)) * det_exact) / abs(det_exact) < 1e-13
 print(f"  [OK] Exact Nf=3 GW determinant formula verified to rel_err = {err_det:.2e} (SU(3)xSU(3) & e^(i theta Q) exact)")
 
-# Verify all Nf=3 Ward, Carabba-Meggiolaro, kurtosis, 2nd-order spectral, and single-entry identities:
 configs = []
 for _ in range(40):
     w = rng_q.uniform(0.2, 2.0)
@@ -945,10 +1154,8 @@ Qs = np.array([cfg[1] - cfg[2] for cfg in configs], dtype=float)
 N0s = np.array([cfg[1] + cfg[2] for cfg in configs], dtype=float)
 chi_t = np.sum(p * Qs**2)
 b_Q4 = np.sum(p * Qs**4) - 3.0 * chi_t**2
-n0_m = np.sum(p * N0s)
 C_Y = chi_t / (m**3)
 
-# 4a. Odd-m free-energy identity & connected global 6-quark condensate D_{U(1),c}^{(3)} = -6 C_Y:
 W_odd = (W_ens(m * I_3) - W_ens(-m * I_3)) / (2.0 * m**3)
 assert abs(W_odd - C_Y) / abs(C_Y) < 1e-4
 
@@ -972,12 +1179,10 @@ D_U1_c = -2.0 * np.real(det_dJ_W)
 assert abs((-D_U1_c / 6.0) - C_Y) / abs(C_Y) < 1e-4
 print(f"  [OK] Carabba-Meggiolaro Nf=3 proof: chi_t/m^3 = {C_Y:.6f}, -D_U1,c^(3)/6 = {-D_U1_c/6:.6f}, W_odd = {W_odd:.6f}")
 
-# 4b. Topological kurtosis b_Q4 - chi_t = O(m^6), b_2 -> -1/12:
 b2_val = -b_Q4 / (12.0 * chi_t)
 assert abs(b_Q4 - chi_t) < 1e-14 and abs(b2_val - (-1.0 / 12.0)) < 1e-7
 print(f"  [OK] Topological cumulant theorem: |b_Q4 - chi_t| = {abs(b_Q4 - chi_t):.2e} (O(m^6)), b_2 = {b2_val:.10f}")
 
-# 4c. Exact 3-line single-entry identity d^2W/d(|z|^2)^2 = I^(2)[f_hat, f_hat]:
 E12 = np.zeros((3, 3), dtype=complex); E12[0, 1] = 1.0
 sum_fh = np.array([np.sum((cfg[3]**2*(1-0.25*cfg[3]**2))/(cfg[3]**2 + m**2*(1-0.25*cfg[3]**2))**2) for cfg in configs])
 sum_fh2 = np.array([np.sum(((cfg[3]**2*(1-0.25*cfg[3]**2))/(cfg[3]**2 + m**2*(1-0.25*cfg[3]**2))**2)**2) for cfg in configs])
@@ -985,14 +1190,11 @@ I1_fh = np.sum(p * sum_fh)
 I2_fhfh = np.sum(p * (sum_fh - I1_fh)**2) - np.sum(p * sum_fh2)
 r_step = 2e-5
 W_r = [W_ens(m * I_3 + np.sqrt(k * r_step) * E12) for k in range(5)]
-# 4th-order accurate forward stencils for d/dr and d^2/dr^2 at r=0:
 d1_r = (-25*W_r[0] + 48*W_r[1] - 36*W_r[2] + 16*W_r[3] - 3*W_r[4]) / (12.0 * r_step)
 d2_r = (35*W_r[0] - 104*W_r[1] + 114*W_r[2] - 56*W_r[3] + 11*W_r[4]) / (12.0 * r_step**2)
-assert abs(d1_r - I1_fh) / max(1.0, abs(I1_fh)) < 1e-8 and abs(d2_r - I2_fhfh) / max(1.0, abs(I2_fhfh)) < 1e-5, \
-    f"d1={d1_r} vs {I1_fh}, d2={d2_r} vs {I2_fhfh}"
+assert abs(d1_r - I1_fh) / max(1.0, abs(I1_fh)) < 1e-8 and abs(d2_r - I2_fhfh) / max(1.0, abs(I2_fhfh)) < 1e-5
 print(f"  [OK] Single-entry source identity: dW/dr = {d1_r:+.9f} (I1[fh]={I1_fh:+.9f}), d2W/dr2 = {d2_r:+.8f} (I2[fh,fh]={I2_fhfh:+.8f})")
 
-# 4d. Exact Nf=3 2nd-order Dirac spectral identity: (b_N02 - chi_t)/(2m^3) - (m/3) d(n0/m^3)/dm - 2 m I2[f,f] = O(m)
 def res_2nd_order(mv):
     wsv = np.array([cfg[0]*np.real(F_cfg(cfg, mv*I_3)) for cfg in configs])
     pv = wsv / np.sum(wsv)
@@ -1009,26 +1211,23 @@ def res_2nd_order(mv):
     return (bN - ct)/(2.0*mv**3) - (mv/3.0)*dn0 - 2.0*mv*I2ff
 
 r_m1 = res_2nd_order(1e-2); r_m2 = res_2nd_order(2e-3); r_m3 = res_2nd_order(1e-3)
-assert abs(r_m2 / r_m3 - 2.0) < 0.05  # confirms exact O(m) scaling!
+assert abs(r_m2 / r_m3 - 2.0) < 0.05
 print(f"  [OK] Nf=3 2nd-order spectral identity scales as exact O(m): res(1e-2)={r_m1:+.3e}, res(2e-3)={r_m2:+.3e}, res(1e-3)={r_m3:+.3e}")
 
-# 4e. Verify exact CFT critical-scaling exponents & quantized kurtosis b_2 = -Q_A^2/12:
 Delta_Phi_LPA = 0.5
 yh_LPA = 3.0 - Delta_Phi_LPA
 g_I = 3.0 / yh_LPA
 g_xi2 = deltas_harm[2] / yh_LPA
-g_xi11 = 3.70717107 / yh_LPA
+g_xi11 = Delta_1_1_val / yh_LPA
 g_xi3 = deltas_harm[3] / yh_LPA
 g_xi4 = deltas_harm[4] / yh_LPA
 assert g_I == 1.2 and g_xi2 < 3.0 and g_xi11 < 3.0 and g_xi3 < 3.0 and g_xi4 > 3.0
-# Check exact kurtosis of delta f(theta) = -A cos(Q_A theta):
 for QA in [1, 2, 3]:
-    # f(theta) = -cos(Q_A theta) => f''(0) = Q_A^2 = chi_t, f''''(0) = -Q_A^4 = -b_{Q^4} => b_2 = -b_{Q^4}/(12 chi_t) = -Q_A^2/12
     b2_QA = -(QA**4) / (12.0 * QA**2)
     assert abs(b2_QA - (-(QA**2) / 12.0)) < 1e-15
 print(f"  [OK] CFT critical scaling at T_chi (LPA O(18) benchmark): gamma_I={g_I:.3f}, gamma(xi_2)={g_xi2:.4f}, "
       f"gamma(xi_1^(1,1))={g_xi11:.4f}, gamma(xi_3)={g_xi3:.4f} < 3 < gamma(xi_4)={g_xi4:.4f}")
-print(f"  [OK] Quantized kurtosis: b_2(Q_A=1) = -1/12, b_2(Q_A=2) = -1/3, b_2(Q_A=3) = -3/4")
+print("  [OK] Quantized kurtosis: b_2(Q_A=1) = -1/12, b_2(Q_A=2) = -1/3, b_2(Q_A=3) = -3/4")
 
 elapsed = time.time() - t_start
 print("\n" + "=" * 78)

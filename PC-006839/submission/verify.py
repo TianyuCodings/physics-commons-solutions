@@ -5,25 +5,29 @@ Self-contained verification script for Physics Commons problem PC-6839 (PC-00683
 parameters and row disregistry" (posed from Linda & Padmanabhan 2026, arXiv:2606.29061v2).
 
 Dependencies: Python 3 standard library + numpy + scipy ONLY (NO numba, NO network,
-NO external files). Runs end-to-end from scratch in ~1-2.5 minutes.
+NO external files). Runs end-to-end from scratch in ~1.5-2.5 minutes.
+Companion script verify_large_cells.py reproduces all larger-cell (8x5x3, 8x10x3,
+6x10x3) and pristine zero-defect Sigma11(332) (6x5x4) shear & CI-NEB cross-checks.
 
 Potential: Official Mishin et al. (2001) Cu EAM1 (Phys. Rev. B 63, 224106; NIST IPR
 Cu01.eam.alloy / OpenKIM MO_346334655118_006), embedded verbatim as 250-knot uniform
-cubic splines for F(rho), rho(r), and phi(r) (reproducing OpenKIM elastic constants to
-<= 0.02% and full-table GB energy to 0.001 mJ/m^2).
+cubic splines for F(rho), rho(r), and phi(r).
 
 Verification suites executed from scratch:
   Suite 1: Mishin (2001) Cu EAM1 bulk cohesive/elastic benchmarks, FD gradient check,
            {111} GSFE curve, and isotropic Eshelby oblate-spheroid factors of 2606.29061.
   Suite 2: Four Cu symmetric tilt GB ground-state energies vs OpenKIM MO_346334655118_006
            (Sigma11(113), Sigma11(332), Sigma9(221), Sigma5(310)).
-  Suite 3: Athermal quasistatic shear (sigma_zz = 0, L-BFGS-B) of emitting Cu Sigma9(221)[1-10]
-           (6x5x2, N=2159) through precursor sliding (EV1-EV2) and pure-edge [11-2]
-           Shockley partial emission (EV3-EV4); direct P2 center & P3 displacement checks.
+  Suite 3: Athermal quasistatic shear (sigma_zz = 0, L-BFGS-B) of emitting Cu
+           Sigma9(221)[1-10] (6x5x2, N=2159) through precursor sliding (EV1-EV2) and
+           pure-edge [11-2] Shockley partial emission (EV3-EV4), plus fine-step
+           (dg=0.0005) precursor check and pristine zero-defect Sigma9(221) (N=2160);
+           P2 localization audit (a_x / a_unif and circular resultant R) and P3 threshold.
   Suite 4: Converged fixed-cell CI-NEB pathways (9 images) across multiple stresses for
            EV1 (pure-GB sliding) and EV3 (Shockley partial emission), normal-stress
            thermodynamic dilatation volume dV_dil^dagger, Eshelby eigenstrains (gamma_0, eps_0),
-           power-law barrier fits, and binning-invariant P1 slip-density model selection.
+           power-law barrier fits, and bin-integrated single-edge (one-lobe) P1 audit
+           reporting fitted widths against bin size dx and testing fixed W = W_canon, a_x.
   Suite 5: 2x y-doubled (Ly = 25.56 A = 4W, N = 4318) straight-line and 3D-bowed loop
            CI-NEB test proving quasi-2D ribbon scaling (dE_2y / dE_1y = 2.00) rather than
            a 3D equiaxed oblate spheroid (W, W, W/2).
@@ -48,6 +52,7 @@ import numpy as np
 from scipy.interpolate import CubicSpline
 from scipy.optimize import curve_fit, minimize, minimize_scalar
 from scipy.spatial import cKDTree
+from scipy.special import erf
 
 # =============================================================================
 # Physical constants & Cu FCC benchmarks
@@ -61,6 +66,7 @@ B3 = BFULL ** 3                         # 16.702418 A^3
 W_CANON = 2.5 * BFULL                   # 6.390478 A (canonical OSTZ radius W = 2.5 b)
 EV_A3_TO_GPA = 160.2176634
 EV_A2_TO_MJ_M2 = 16021.76634
+G2H = math.sqrt(2.0 * math.log(2.0))    # Gaussian sigma -> HWHM factor (~1.17741)
 
 # =============================================================================
 # Embedded Mishin et al. (2001) Cu EAM1 potential (k_F=250, k_r=250 uniform knots)
@@ -173,6 +179,20 @@ MISHIN_CU_K250U_B64 = (
     "Fj4lm19bIeAM/d3UtnVqQ9kV8r7NM9TxFWNa69gwNcSs3VnGr4u6U4ve7RdrDfXZnjWGnbMvqUK7"
     "dZtznt+njt8SdC3tkaf+/33+P6+zwko="
 )
+
+
+def detect_max_workers(cap=10):
+    """Respect Linux cgroup CPU quota (if present) and cap worker processes."""
+    n = os.cpu_count() or 4
+    try:
+        if os.path.exists("/sys/fs/cgroup/cpu.max"):
+            with open("/sys/fs/cgroup/cpu.max", "r", encoding="utf-8") as fh:
+                parts = fh.read().strip().split()
+            if parts[0] != "max":
+                n = min(n, max(1, int(float(parts[0]) / float(parts[1]))))
+    except Exception:
+        pass
+    return max(1, min(n, cap))
 
 
 def _spline_to_uniform_ppoly(cs, x0, x1, n_seg):
@@ -591,18 +611,29 @@ def falk_langer_strain(pos_ref, pos_cur, Lx, Ly, r_cut=3.2):
     return {"D2_min": D2_min, "gamma_xz": gamma_xz, "eps_vol": eps_vol}
 
 
-def circular_mean_pbc(vals, weights, L):
+def circular_mean_resultant(vals, weights, L):
+    """Periodic circular mean and resultant length R in [0, 1] (0=uniform, 1=localized)."""
     ang = 2.0 * math.pi * vals / L
-    return (math.atan2(float(np.sum(weights * np.sin(ang))), float(np.sum(weights * np.cos(ang)))) * L / (2.0 * math.pi)) % L
+    w_sum = float(np.sum(weights))
+    if w_sum <= 0.0:
+        return 0.0, 0.0
+    s = float(np.sum(weights * np.sin(ang)))
+    c = float(np.sum(weights * np.cos(ang)))
+    mean = (math.atan2(s, c) * L / (2.0 * math.pi)) % L
+    R = math.hypot(s, c) / w_sum
+    return mean, R
 
 
 def analyze_rearranging_unit(pos_ref, pos_cur, Lx, Ly, mask_interior, nu=1.0 / 3.0, G_GPa=24.0):
     fl = falk_langer_strain(pos_ref, pos_cur, Lx, Ly)
     w = np.where(mask_interior, fl["D2_min"], 0.0)
     w_sum = float(np.sum(w))
-    xc = circular_mean_pbc(pos_ref[:, 0], w, Lx)
-    yc = circular_mean_pbc(pos_ref[:, 1], w, Ly)
+    xc, R_x = circular_mean_resultant(pos_ref[:, 0], w, Lx)
+    yc, R_y = circular_mean_resultant(pos_ref[:, 1], w, Ly)
     zc = float(np.sum(w * pos_ref[:, 2]) / w_sum)
+
+    wg = np.where(mask_interior & (np.abs(pos_ref[:, 2]) <= 10.0), np.abs(fl["gamma_xz"]), 0.0)
+    _, R_gam_x = circular_mean_resultant(pos_ref[:, 0], wg, Lx)
 
     rel = pos_ref - np.array([xc, yc, zc])
     rel[:, 0] -= Lx * np.round(rel[:, 0] / Lx)
@@ -625,21 +656,30 @@ def analyze_rearranging_unit(pos_ref, pos_cur, Lx, Ly, mask_interior, nu=1.0 / 3
     E_el = 0.5 * (b1_c * gamma0 ** 2 + b2_c * eps0 ** 2) * (G_GPa / EV_A3_TO_GPA) * V_core
     dil_pct = (b2_c * eps0 ** 2) / max(b1_c * gamma0 ** 2 + b2_c * eps0 ** 2, 1e-30) * 100.0
     return {
-        "center": (xc, yc, zc), "ax_ay_az": (ax, ay, az), "alpha_xz": az / max(ax, 1e-6),
+        "center": (xc, yc, zc), "R_x": R_x, "R_y": R_y, "R_gam_x": R_gam_x,
+        "ax_ay_az": (ax, ay, az), "alpha_xz": az / max(ax, 1e-6),
+        "x_unif": ax / (math.sqrt(5.0 / 12.0) * Lx),
+        "y_unif": ay / (math.sqrt(5.0 / 12.0) * Ly),
         "n_core": n_core, "V_core": V_core, "gamma_in": gamma_in, "eps_vol_in": eps_vol_in,
         "gamma0": gamma0, "eps0": eps0, "dV_FL": eps_vol_in * V_core,
         "E_el_eV": E_el, "dil_pct": dil_pct, "fl": fl,
     }
 
 
-def compute_gb_disregistry(pos_ref, pos_cur, Lx, Ly, z_band=(9.0, 13.0), n_bins=24):
+def compute_gb_disregistry(pos_ref, pos_cur, Lx, Ly, z_band=(9.0, 13.0), n_bins=24, free_mask=None):
+    """Compute binned relative slip du(x) across the GB after subtracting elastic bulk shear
+    fitted strictly over interior free-grain atoms (excluding rigid boundary slabs)."""
     disp = min_image_vec(pos_cur - pos_ref, Lx, Ly)
     z0, z1 = z_band
     top_m = (pos_ref[:, 2] >= z0) & (pos_ref[:, 2] <= z1)
     bot_m = (pos_ref[:, 2] <= -z0) & (pos_ref[:, 2] >= -z1)
+    if free_mask is not None:
+        top_m &= free_mask
+        bot_m &= free_mask
     edges = np.linspace(0.0, Lx, n_bins + 1)
     xc = 0.5 * (edges[:-1] + edges[1:])
     x_ref = np.mod(pos_ref[:, 0], Lx)
+    x_ref[x_ref >= Lx] = 0.0
     u_top, u_bot, z_top, z_bot = np.zeros(n_bins), np.zeros(n_bins), np.zeros(n_bins), np.zeros(n_bins)
     for b in range(n_bins):
         mt = top_m & (x_ref >= edges[b]) & (x_ref < edges[b + 1])
@@ -653,7 +693,12 @@ def compute_gb_disregistry(pos_ref, pos_cur, Lx, Ly, z_band=(9.0, 13.0), n_bins=
         if np.any(bad):
             arr[bad] = np.interp(xc[bad], xc[~bad], arr[~bad], period=Lx)
     du = u_top - u_bot
-    hi1 = (pos_ref[:, 2] >= 10.0) & (pos_ref[:, 2] <= 16.0)
+    z_hi_cap = 16.0
+    if free_mask is not None:
+        z_hi_cap = min(z_hi_cap, float(pos_ref[free_mask, 2].max()) - 0.5)
+    hi1 = (pos_ref[:, 2] >= 10.0) & (pos_ref[:, 2] <= z_hi_cap)
+    if free_mask is not None:
+        hi1 &= free_mask
     if np.sum(hi1) > 10 and np.std(pos_ref[hi1, 2]) > 0.5:
         gamma_el = float(np.polyfit(pos_ref[hi1, 2], disp[hi1, 0], 1)[0])
         du = du - gamma_el * (z_top - z_bot)
@@ -762,6 +807,19 @@ def run_cineb(eam_base, pos_init, pos_final, Lx, Ly, fixed_mask, rigid_top_mask,
     }
 
 
+def _shift_cell_shear(pos, bot, top, H_free, delta_u_x, delta_u_z=0.0):
+    p = pos.copy()
+    free = (~bot) & (~top)
+    z_bt = float(pos[bot, 2].max())
+    frac = np.clip((pos[:, 2] - z_bt) / H_free, 0.0, 1.0)
+    p[free, 0] += delta_u_x * frac[free]
+    p[top, 0] += delta_u_x
+    if delta_u_z != 0.0:
+        p[free, 2] += delta_u_z * frac[free]
+        p[top, 2] += delta_u_z
+    return p
+
+
 # =============================================================================
 # Parallel worker entry points
 # =============================================================================
@@ -785,15 +843,16 @@ def _worker_stgb_benchmark(cfg):
     return name, gamma, okim_ref, len(pos_r), fmax, nfev
 
 
-def _worker_aqs_s9_6x5x2(_unused=None):
-    """Run from-scratch AQS shear (L-BFGS-B) on Cu Sigma9(221)[1-10] 6x5x2 (N=2159) through EV1-EV4."""
+def _worker_aqs_s9_6x5x2(mode="primary"):
+    """Run from-scratch AQS shear (L-BFGS-B) on Cu Sigma9(221)[1-10] 6x5x2."""
     eam = MishinCuEAM()
     slab_thick = 6.2
     pos, Lx, Ly, _, _, _ = build_stgb_slab(
         [1, 1, -4], [1, -1, 0], [2, 2, 1], 6, 5, 2, shift_x=0.50, shift_y=0.50, del_cutoff=1.0
     )
-    d_c = np.sqrt((pos[:, 0] - 0.5 * Lx) ** 2 + (pos[:, 1] - 0.5 * Ly) ** 2 + (2.0 * pos[:, 2]) ** 2)
-    pos = np.delete(pos, int(np.argmin(d_c)), axis=0)
+    if mode != "pristine":
+        d_c = np.sqrt((pos[:, 0] - 0.5 * Lx) ** 2 + (pos[:, 1] - 0.5 * Ly) ** 2 + (2.0 * pos[:, 2]) ** 2)
+        pos = np.delete(pos, int(np.argmin(d_c)), axis=0)
     rng = np.random.default_rng(2026)
     zmin, zmax = pos[:, 2].min(), pos[:, 2].max()
     bot = pos[:, 2] < (zmin + slab_thick)
@@ -810,17 +869,18 @@ def _worker_aqs_s9_6x5x2(_unused=None):
     pos_prev = pos.copy()
     tau_prev = 0.0
     gam_prev = 0.0
-    dgamma_fine = 0.0025
-    # Single elastic preload to gam=0.0425 (strictly linear-elastic regime), then fine dgamma=0.0025
-    # through EV1, EV2, EV3, then elastic preload to 0.1000 and fine dgamma=0.0025 through EV4
-    sched = [
-        0.0425, 0.0450, 0.0475, 0.0500, 0.0525, 0.0550, 0.0575,
-        0.0600, 0.0625, 0.0650, 0.0675, 0.0700, 0.0725, 0.0750,
-        0.1000, 0.1025, 0.1050,
-    ]
+    if mode == "primary":
+        sched = [round(0.0425 + 0.0025 * k, 4) for k in range(26)]
+        drop_thresh = -0.05
+    elif mode == "fine":
+        sched = [0.0425] + [round(0.0430 + 0.0005 * k, 5) for k in range(25)]
+        drop_thresh = -0.02
+    else:  # pristine
+        sched = [0.0300] + [round(0.0350 + 0.0025 * k, 4) for k in range(15)]
+        drop_thresh = -0.05
+
     events = {}
     ev_count = 0
-
     for gam in sched:
         dg = gam - gam_prev
         z_bt = float(pos[bot, 2].max())
@@ -829,7 +889,7 @@ def _worker_aqs_s9_6x5x2(_unused=None):
         pos[top, 0] += dg * H_free
         pos, _, F, _, _, _ = lbfgs_minimize(eam, pos, Lx, Ly, bot, top, allow_top_z=True, gtol=5e-4)
         tau = -float(np.sum(F[top, 0])) / (Lx * Ly) * EV_A3_TO_GPA
-        if tau - tau_prev < -0.05:
+        if tau - tau_prev < drop_thresh:
             ev_count += 1
             events[ev_count] = {
                 "gamma": gam, "dg_step": dg, "tau_pre": tau_prev, "tau_post": tau,
@@ -840,41 +900,29 @@ def _worker_aqs_s9_6x5x2(_unused=None):
         gam_prev = gam
 
     return {
-        "Lx": Lx, "Ly": Ly, "H_free": H_free, "gamma_gb": gamma_gb, "dgamma": dgamma_fine,
+        "mode": mode, "Lx": Lx, "Ly": Ly, "H_free": H_free, "gamma_gb": gamma_gb,
         "bot": bot, "top": top, "inter": inter, "pos_ref": pos_ref, "events": events,
     }
-
-
-def _shift_cell_shear(pos, bot, top, H_free, delta_u_x, delta_u_z=0.0):
-    p = pos.copy()
-    free = (~bot) & (~top)
-    z_bt = float(pos[bot, 2].max())
-    frac = np.clip((pos[:, 2] - z_bt) / H_free, 0.0, 1.0)
-    p[free, 0] += delta_u_x * frac[free]
-    p[top, 0] += delta_u_x
-    if delta_u_z != 0.0:
-        p[free, 2] += delta_u_z * frac[free]
-        p[top, 2] += delta_u_z
-    return p
 
 
 def _worker_cineb_job(job):
     tag, ev_num, back_dg, eps_zz, double_y, bowed, aqs = job
     eam = MishinCuEAM()
     Lx, Ly, H_free = aqs["Lx"], aqs["Ly"], aqs["H_free"]
+    sign = aqs.get("sign", 1.0)
     bot, top, inter = aqs["bot"].copy(), aqs["top"].copy(), aqs["inter"].copy()
     ev = aqs["events"][ev_num]
-    dgamma = ev["dg_step"]
+    dgamma = abs(ev["dg_step"])
     p_pre = ev["pre"].copy()
     p_post = ev["post"].copy()
 
-    p_i0 = _shift_cell_shear(p_pre, bot, top, H_free, (-back_dg) * H_free)
+    p_i0 = _shift_cell_shear(p_pre, bot, top, H_free, (-sign * back_dg) * H_free)
     p_i, _, _, _, _, _ = lbfgs_minimize(eam, p_i0, Lx, Ly, bot, top, allow_top_z=True, gtol=2e-4)
     if eps_zz != 0.0:
         p_i = _shift_cell_shear(p_i, bot, top, H_free, 0.0, delta_u_z=eps_zz * H_free)
         p_i, _, _, _, _, _ = lbfgs_minimize(eam, p_i, Lx, Ly, bot, top, allow_top_z=False, gtol=2e-4)
 
-    p_f0 = _shift_cell_shear(p_post, bot, top, H_free, (-(dgamma + back_dg)) * H_free)
+    p_f0 = _shift_cell_shear(p_post, bot, top, H_free, (-sign * (dgamma + back_dg)) * H_free)
     dz_align = float(p_i[top, 2].mean() - p_f0[top, 2].mean())
     p_f0 = _shift_cell_shear(p_f0, bot, top, H_free, 0.0, delta_u_z=dz_align)
     p_f0[top] = p_i[top]
@@ -894,7 +942,7 @@ def _worker_cineb_job(job):
 
     free = (~bot) & (~top)
     _, F_i, _, _ = eam.energy_forces(p_i, Lx, Ly, need_extras=False)
-    tau_i = -float(np.sum(F_i[top, 0])) / (Lx * Ly) * EV_A3_TO_GPA
+    tau_i = -sign * float(np.sum(F_i[top, 0])) / (Lx * Ly) * EV_A3_TO_GPA
     sig_zz = -float(np.sum(F_i[top, 2])) / (Lx * Ly) * EV_A3_TO_GPA
 
     n_images = 9
@@ -929,14 +977,13 @@ def _worker_cineb_job(job):
 
     u_sad = analyze_rearranging_unit(p_i, p_sad, Lx, Ly, mask_interior=inter)
     u_fin = analyze_rearranging_unit(p_i, p_f, Lx, Ly, mask_interior=inter)
-    y_unif = u_sad["ax_ay_az"][1] / (math.sqrt(5.0 / 12.0) * Ly)
 
     keep_imgs = tag in ("ev3_dg0.004", "ev1_dg0.0010")
     return {
         "tag": tag, "ev": ev_num, "dg": back_dg, "ez": eps_zz, "double_y": double_y, "bowed": bowed,
         "Lx": Lx, "Ly": Ly, "tau_i": tau_i, "sig_zz": sig_zz,
         "dE_fwd": neb["barrier_fwd_eV"], "dE_rev": neb["barrier_rev_eV"],
-        "ftrue": ftrue, "curv": curv, "steps": neb["steps"], "i_sad": i_s, "y_unif": y_unif,
+        "ftrue": ftrue, "curv": curv, "steps": neb["steps"], "i_sad": i_s, "y_unif": u_sad["y_unif"],
         "u_sad": {k: v for k, v in u_sad.items() if k != "fl"},
         "u_fin": {k: v for k, v in u_fin.items() if k != "fl"},
         "p0": p_i if keep_imgs else None,
@@ -999,7 +1046,6 @@ def run_suite1_bulk_and_eshelby():
     C11 = B_gpa + (4.0 / 3.0) * Cprime
     C12 = B_gpa - (2.0 / 3.0) * Cprime
 
-    # Analytic vs FD force check on perturbed FCC slab
     rng = np.random.default_rng(42)
     pts_fd = np.vstack([basis + np.array([ix, iy, iz]) for ix in range(4) for iy in range(4) for iz in range(6)]) * A0
     pts_fd += rng.normal(0.0, 0.06, pts_fd.shape)
@@ -1015,7 +1061,6 @@ def run_suite1_bulk_and_eshelby():
             pts_fd[i, c] += h
             max_fd_err = max(max_fd_err, abs(-(Ep - Em) / (2.0 * h) - F_an[i, c]))
 
-    # {111} GSFE (24-plane slab, zero-normal-stress z-relaxed via L-BFGS-B)
     pos_sf, Lx_u, Ly_u, _ = make_fcc_grain([1, 1, -2], [-1, 1, 0], [1, 1, 1], 2, 3, 0, 8, a0=A0)
     Lx_sf, Ly_sf = 2 * Lx_u, 3 * Ly_u
     zv = np.unique(np.round(pos_sf[:, 2], 4))
@@ -1039,7 +1084,6 @@ def run_suite1_bulk_and_eshelby():
     gamma_usf_p = (-res_usfp.fun - E_sf0) / A_sf * EV_A2_TO_MJ_M2
     gamma_usf_f = (gsfe_at(0.0, 0.5 * BFULL) - E_sf0) / A_sf * EV_A2_TO_MJ_M2
 
-    # Eshelby oblate spheroid factors of arXiv:2606.29061v2
     S1313, beta1, beta2, Sdil = eshelby_oblate_factors(0.5, nu=1.0 / 3.0)
     V0_075 = (2.0 * math.pi / 3.0) * (7.5 ** 3)
     E_el_2606 = 0.5 * (beta1 * 0.10 ** 2 + beta2 * 0.05 ** 2) * (22.0 / EV_A3_TO_GPA) * V0_075
@@ -1064,73 +1108,165 @@ def run_suite1_bulk_and_eshelby():
 
 
 # =============================================================================
-# Binning-invariant P1 model selection helper
+# Revised P1 Single-Edge (One-Lobe) Bin-Integrated Audit
 # =============================================================================
-def run_p1_audit(p0, ps, pf, Lx, Ly, inter, label, n_csl=6):
-    print(f"\n--- P1 BINNING-INVARIANT PROFILE AUDIT: {label} (Lx={Lx:.2f} A, {n_csl} CSL) ---")
-    def r_lor1(t, A, W, x0c, c): return c + A * W / (math.pi * ((t - x0c) ** 2 + W ** 2))
-    def r_lordip(t, A, W, x1, x2): return (A * W / math.pi) * (1.0 / ((t - x1) ** 2 + W ** 2) - 1.0 / ((t - x2) ** 2 + W ** 2))
-    def r_gaudip(t, A, sig, x1, x2): return (A / (math.sqrt(2 * math.pi) * sig)) * (np.exp(-0.5 * ((t - x1) / sig) ** 2) - np.exp(-0.5 * ((t - x2) / sig) ** 2))
-    def u_atan1(t, A, W, x0c, c): return c + (A / math.pi) * np.arctan((t - x0c) / W)
-    def u_lorb(t, A, W, x0c, c): return c + A / (1.0 + ((t - x0c) / W) ** 2)
-    def u_gaub(t, A, sig, x0c, c): return c + A * np.exp(-0.5 * ((t - x0c) / sig) ** 2)
-    def u_sechb(t, A, w, x0c, c): return c + A / (np.cosh(np.clip((t - x0c) / w, -50, 50)) ** 2)
+def _F_atan(t, W):
+    return t * np.arctan(t / W) - 0.5 * W * np.log(t * t + W * W)
 
-    def do_fit(fn, xs, ydata, p0g, bnds, k=4):
-        popt, _ = curve_fit(fn, xs, ydata, p0=p0g, bounds=bnds, maxfev=15000)
-        pred = fn(xs, *popt)
-        rss = float(np.sum((ydata - pred) ** 2))
-        tss = float(np.sum((ydata - np.mean(ydata)) ** 2))
-        r2 = 1.0 - rss / max(tss, 1e-30)
-        aic = len(ydata) * math.log(max(rss / len(ydata), 1e-30)) + 2 * k
-        return r2, aic, popt
 
-    saddle_checks = []
-    for st_name, p_cur in [("SADDLE", ps), ("FINAL", pf)]:
+def _F_erf(t, sig):
+    s2 = math.sqrt(2.0) * sig
+    return t * erf(t / s2) + math.sqrt(2.0 / math.pi) * sig * np.exp(-0.5 * (t / sig) ** 2)
+
+
+def _bin_u_atan(x, A, W, x0, c, dx):
+    return c + (A / (math.pi * dx)) * (_F_atan((x + 0.5 * dx) - x0, W) - _F_atan((x - 0.5 * dx) - x0, W))
+
+
+def _bin_u_erf(x, A, sig, x0, c, dx):
+    return c + (0.5 * A / dx) * (_F_erf((x + 0.5 * dx) - x0, sig) - _F_erf((x - 0.5 * dx) - x0, sig))
+
+
+def _tri_rho_lor(x, A, W, x0, c, dx):
+    """Exact half-bin first difference [u_bin(x+dx/2) - u_bin(x-dx/2)] / dx of bin-averaged
+    arctan slip (equivalently, Lorentzian rho convolved with the width-2*dx triangular kernel)."""
+    t = x - x0
+    return c + (A / (math.pi * dx * dx)) * (_F_atan(t + dx, W) - 2.0 * _F_atan(t, W) + _F_atan(t - dx, W))
+
+
+def _tri_rho_gau(x, A, sig, x0, c, dx):
+    """Exact half-bin first difference [u_bin(x+dx/2) - u_bin(x-dx/2)] / dx of bin-averaged
+    erf slip (equivalently, Gaussian rho convolved with the width-2*dx triangular kernel)."""
+    t = x - x0
+    return c + (0.5 * A / (dx * dx)) * (_F_erf(t + dx, sig) - 2.0 * _F_erf(t, sig) + _F_erf(t - dx, sig))
+
+
+def _edge_w25_75(xs, ys, rising=True):
+    """Model-independent 25%-75% transition half-width on a single monotonic edge.
+    Equals exact Lorentzian HWHM W for an arctan edge, and 0.5729 * HWHM_G for an erf edge."""
+    lo = float(np.percentile(ys, 20))
+    hi = float(np.max(ys))
+    amp = hi - lo
+    if amp <= 1e-6:
+        return float("nan")
+    xf = np.linspace(xs[0], xs[-1], 4000)
+    yf = np.interp(xf, xs, ys)
+    i75 = np.where(yf <= lo + 0.75 * amp)[0]
+    i25 = np.where(yf <= lo + 0.25 * amp)[0]
+    if len(i75) == 0 or len(i25) == 0:
+        return float("nan")
+    if rising:
+        return 0.5 * abs(xf[i75[-1]] - xf[i25[-1]])
+    return 0.5 * abs(xf[i25[0]] - xf[i75[0]])
+
+
+def run_p1_single_edge_audit(p0, ps, pf, Lx, Ly, inter, label, n_csl=6, states=("SADDLE", "FINAL")):
+    """Single-edge (one-lobe) bin-integrated P1 audit without periodic zero-sum artefacts."""
+    print(f"\n--- P1 SINGLE-EDGE (ONE-LOBE) BIN-INTEGRATED AUDIT: {label} (Lx={Lx:.2f} A, {n_csl} CSL) ---")
+    W_LB = 0.02
+
+    def fit_m(fn, x, y, p0g, bnds):
+        popt, _ = curve_fit(fn, x, y, p0=p0g, bounds=bnds, maxfev=30000)
+        pred = fn(x, *popt)
+        rss = float(np.sum((y - pred) ** 2))
+        tss = float(np.sum((y - np.mean(y)) ** 2))
+        return 1.0 - rss / max(tss, 1e-30), popt
+
+    saddle_records = []
+    st_map = {"SADDLE": ps, "FINAL": pf}
+    for st_name in states:
+        p_cur = st_map[st_name]
         u = analyze_rearranging_unit(p0, p_cur, Lx, Ly, mask_interior=inter)
         fl = u["fl"]
         ax_m = u["ax_ay_az"][0]
         x0 = np.mod(p0[:, 0], Lx)
+        x0[x0 >= Lx] = 0.0
         z0 = p0[:, 2]
-        print(f"  [{st_name}] measured unit a_x={ax_m:.2f} A, a_z={u['ax_ay_az'][2]:.2f} A, n_core={u['n_core']}")
-        for mult in (2, 3, 4):
+        print(f"  [{st_name}] measured unit a_x={ax_m:.2f} A, a_z={u['ax_ay_az'][2]:.2f} A, n_core={u['n_core']} (W_canon={W_CANON:.2f} A, b={BFULL:.2f} A)")
+        for mult in (2, 3, 4, 6):
             nb = n_csl * mult
+            assert nb % 2 == 0
             edges = np.linspace(0.0, Lx, nb + 1)
-            xc = 0.5 * (edges[:-1] + edges[1:])
             dx = Lx / nb
             du_gam = np.array([
                 float(np.sum(fl["gamma_xz"][inter & (x0 >= edges[b]) & (x0 < edges[b + 1]) & (np.abs(z0) <= 10.0)])) * OMEGA0 / (Ly * dx)
                 for b in range(nb)
             ])
-            rho_gam = (np.roll(du_gam, -1) - np.roll(du_gam, 1)) / (2.0 * dx)
-            ip_u = int(np.argmax(du_gam))
-            xs = xc - xc[ip_u]
-            xs -= Lx * np.round(xs / Lx)
-            oi = np.argsort(xs)
-            xs, yu, yr = xs[oi], du_gam[oi], rho_gam[oi]
+            # Exact half-bin first difference of bin-averaged du_gam (= triangular-kernel convolution of rho)
+            rho_h = (np.roll(du_gam, -1) - du_gam) / dx
 
-            base = float(np.percentile(yu, 20))
-            half_lvl = base + 0.5 * (float(np.max(yu)) - base)
-            x_fine = np.linspace(xs[0], xs[-1], 2000)
-            y_fine = np.interp(x_fine, xs, yu)
-            above = np.where(y_fine >= half_lvl)[0]
-            hwhm_dir = 0.5 * (x_fine[above[-1]] - x_fine[above[0]]) if len(above) > 1 else float("nan")
+            ip = int(np.argmax(du_gam))
+            half = nb // 2
+            # Symmetric periodic split around peak x=0: L covers [-Lx/2, 0], R covers [0, +Lx/2]
+            xs_L = np.arange(-half, 1, dtype=float) * dx
+            yu_L = du_gam[(ip + np.arange(-half, 1)) % nb]
+            xs_R = np.arange(0, half + 1, dtype=float) * dx
+            yu_R = du_gam[(ip + np.arange(0, half + 1)) % nb]
 
-            A0 = max(float(np.ptp(yu)), 0.05)
-            r2_r1, aic_r1, _ = do_fit(r_lor1, xs, yr, [A0, 2.0, -3.0, 0.0], ([0, 0.3, -Lx / 2, -1], [10, Lx, Lx / 2, 1]))
-            r2_rl, aic_rl, _ = do_fit(r_lordip, xs, yr, [A0, 2.0, -3.0, 3.0], ([0, 0.3, -Lx / 2, -5], [10, Lx, 5, Lx / 2]))
-            r2_rg, aic_rg, _ = do_fit(r_gaudip, xs, yr, [A0, 2.0, -3.0, 3.0], ([0, 0.3, -Lx / 2, -5], [10, Lx, 5, Lx / 2]))
-            r2_ua, aic_ua, _ = do_fit(u_atan1, xs, yu, [A0, 3.0, 0.0, float(np.mean(yu))], ([0, 0.3, -Lx / 2, -5], [10, Lx, Lx / 2, 5]))
-            r2_ul, aic_ul, pul = do_fit(u_lorb, xs, yu, [A0, 3.0, 0.0, 0.0], ([0, 0.3, -Lx / 2, -5], [10, Lx, Lx / 2, 5]))
-            r2_ug, aic_ug, pug = do_fit(u_gaub, xs, yu, [A0, 3.0, 0.0, 0.0], ([0, 0.3, -Lx / 2, -5], [10, Lx, Lx / 2, 5]))
-            r2_us, aic_us, _ = do_fit(u_sechb, xs, yu, [A0, 3.0, 0.0, 0.0], ([0, 0.3, -Lx / 2, -5], [10, Lx, Lx / 2, 5]))
-            hwhm_g = math.sqrt(2.0 * math.log(2.0)) * pug[1]
-            print(f"    nb={nb:2d} (dx={dx:.2f} A): du_max={yu.max():.3f} A, direct_HWHM={hwhm_dir:.2f} A (vs a_x={ax_m:.2f} A)")
-            print(f"      rho(x): R2(1-Lor={r2_r1:.4f}, Dip-Lor={r2_rl:.4f}, Dip-Gau={r2_rg:.4f}) | AIC(1-Lor={aic_r1:+.1f}, Dip-Lor={aic_rl:+.1f}, Dip-Gau={aic_rg:+.1f})")
-            print(f"      du(x) : R2(1-atan={r2_ua:.4f}, Lor={r2_ul:.4f}, Gau={r2_ug:.4f}, sech2={r2_us:.4f}) | AIC(Lor={aic_ul:+.1f}, Gau={aic_ug:+.1f}, sech2={aic_us:+.1f}) | HWHM_Gau={hwhm_g:.2f} A")
+            xsh_L = (np.arange(-half, 0, dtype=float) + 0.5) * dx
+            yrh_L = rho_h[(ip + np.arange(-half, 0)) % nb]
+            xsh_R = (np.arange(0, half, dtype=float) + 0.5) * dx
+            yrh_R = -rho_h[(ip + np.arange(0, half)) % nb]
+
+            assert np.allclose(yrh_L, np.diff(yu_L) / dx, atol=1e-13)
+            assert np.allclose(yrh_R, -np.diff(yu_R) / dx, atol=1e-13)
+            assert np.allclose(
+                _tri_rho_lor(xsh_L, 1.0, 1.5, -2.0, 0.0, dx),
+                (_bin_u_atan(xsh_L + 0.5 * dx, 1.0, 1.5, -2.0, 0.0, dx) - _bin_u_atan(xsh_L - 0.5 * dx, 1.0, 1.5, -2.0, 0.0, dx)) / dx,
+                atol=1e-12,
+            )
+            assert np.allclose(
+                _tri_rho_gau(xsh_L, 1.0, 1.5, -2.0, 0.0, dx),
+                (_bin_u_erf(xsh_L + 0.5 * dx, 1.0, 1.5, -2.0, 0.0, dx) - _bin_u_erf(xsh_L - 0.5 * dx, 1.0, 1.5, -2.0, 0.0, dx)) / dx,
+                atol=1e-12,
+            )
+
+            A0 = max(float(np.ptp(du_gam)), 0.05)
+
+            w25_L = _edge_w25_75(xs_L, yu_L, rising=True)
+            w25_R = _edge_w25_75(xs_R, yu_R, rising=False)
+
+            r2_La, pLa = fit_m(lambda x, A, W, x0c, c: _bin_u_atan(x, A, W, x0c, c, dx), xs_L, yu_L, [A0, 1.5, -2.0, 0.0], ([0, W_LB, -Lx / 2, -2], [10, 20, 0.0, 2]))
+            r2_Le, pLe = fit_m(lambda x, A, s, x0c, c: _bin_u_erf(x, A, s, x0c, c, dx),  xs_L, yu_L, [A0, 1.5, -2.0, 0.0], ([0, W_LB, -Lx / 2, -2], [10, 20, 0.0, 2]))
+            r2_Ra, pRa = fit_m(lambda x, A, W, x0c, c: _bin_u_atan(x, A, W, x0c, c, dx), xs_R, yu_R, [-A0, 1.5, 2.0, 0.0], ([-10, W_LB, 0.0, -2], [0, 20, Lx / 2, 2]))
+            r2_Re, pRe = fit_m(lambda x, A, s, x0c, c: _bin_u_erf(x, A, s, x0c, c, dx),  xs_R, yu_R, [-A0, 1.5, 2.0, 0.0], ([-10, W_LB, 0.0, -2], [0, 20, Lx / 2, 2]))
+
+            # Constrained-width P1 test on each single edge: W = W_canon (6.39 A) and W = a_x
+            r2_La_W, _ = fit_m(lambda x, A, x0c, c: _bin_u_atan(x, A, W_CANON, x0c, c, dx), xs_L, yu_L, [A0, -2.0, 0.0], ([0, -Lx / 2, -2], [10, 0.0, 2]))
+            r2_Ra_W, _ = fit_m(lambda x, A, x0c, c: _bin_u_atan(x, A, W_CANON, x0c, c, dx), xs_R, yu_R, [-A0, 2.0, 0.0], ([-10, 0.0, -2], [0, Lx / 2, 2]))
+            r2_La_ax, _ = fit_m(lambda x, A, x0c, c: _bin_u_atan(x, A, ax_m, x0c, c, dx), xs_L, yu_L, [A0, -2.0, 0.0], ([0, -Lx / 2, -2], [10, 0.0, 2]))
+            r2_Ra_ax, _ = fit_m(lambda x, A, x0c, c: _bin_u_atan(x, A, ax_m, x0c, c, dx), xs_R, yu_R, [-A0, 2.0, 0.0], ([-10, 0.0, -2], [0, Lx / 2, 2]))
+
+            # Single-lobe fits on half-bin density rho_h using exact triangular-kernel convolution
+            r2_rLl, prLl = fit_m(lambda x, A, W, x0c, c: _tri_rho_lor(x, A, W, x0c, c, dx), xsh_L, yrh_L, [A0, 1.5, -2.0, 0.0], ([0, W_LB, -Lx / 2, -1], [10, 20, 0.0, 1]))
+            r2_rLg, prLg = fit_m(lambda x, A, s, x0c, c: _tri_rho_gau(x, A, s, x0c, c, dx), xsh_L, yrh_L, [A0, 1.5, -2.0, 0.0], ([0, W_LB, -Lx / 2, -1], [10, 20, 0.0, 1]))
+            r2_rRl, prRl = fit_m(lambda x, A, W, x0c, c: _tri_rho_lor(x, A, W, x0c, c, dx), xsh_R, yrh_R, [A0, 1.5, 2.0, 0.0], ([0, W_LB, 0.0, -1], [10, 20, Lx / 2, 1]))
+            r2_rRg, prRg = fit_m(lambda x, A, s, x0c, c: _tri_rho_gau(x, A, s, x0c, c, dx), xsh_R, yrh_R, [A0, 1.5, 2.0, 0.0], ([0, W_LB, 0.0, -1], [10, 20, Lx / 2, 1]))
+            r2_rLl_W, _ = fit_m(lambda x, A, x0c, c: _tri_rho_lor(x, A, W_CANON, x0c, c, dx), xsh_L, yrh_L, [A0, -2.0, 0.0], ([0, -Lx / 2, -1], [10, 0.0, 1]))
+            r2_rRl_W, _ = fit_m(lambda x, A, x0c, c: _tri_rho_lor(x, A, W_CANON, x0c, c, dx), xsh_R, yrh_R, [A0, 2.0, 0.0], ([0, 0.0, -1], [10, Lx / 2, 1]))
+
+            def fb(w):
+                return "*" if w <= W_LB + 0.005 else " "
+
+            hLe, hRe = pLe[1] * G2H, pRe[1] * G2H
+            hrLg, hrRg = prLg[1] * G2H, prRg[1] * G2H
+            print(f"    nb={nb:2d} (dx={dx:.2f} A, du_max={du_gam.max():.3f} A): W_25-75 L={w25_L:.2f} A ({w25_L/dx:.2f}dx), R={w25_R:.2f} A ({w25_R/dx:.2f}dx)")
+            print(f"      du L-edge : atan R2={r2_La:.4f} (W_L={pLa[1]:.2f}{fb(pLa[1])}={pLa[1]/dx:.2f}dx) | erf R2={r2_Le:.4f} (H_G={hLe:.2f}{fb(pLe[1])}={hLe/dx:.2f}dx) | fixed W=6.39 R2={r2_La_W:.4f}, W=ax R2={r2_La_ax:.4f}")
+            print(f"      du R-edge : atan R2={r2_Ra:.4f} (W_L={pRa[1]:.2f}{fb(pRa[1])}={pRa[1]/dx:.2f}dx) | erf R2={r2_Re:.4f} (H_G={hRe:.2f}{fb(pRe[1])}={hRe/dx:.2f}dx) | fixed W=6.39 R2={r2_Ra_W:.4f}, W=ax R2={r2_Ra_ax:.4f}")
+            print(f"      rho L-lobe: Lor  R2={r2_rLl:.4f} (W_L={prLl[1]:.2f}{fb(prLl[1])}={prLl[1]/dx:.2f}dx) | Gau R2={r2_rLg:.4f} (H_G={hrLg:.2f}{fb(prLg[1])}={hrLg/dx:.2f}dx) | fixed W=6.39 R2={r2_rLl_W:.4f}")
+            print(f"      rho R-lobe: Lor  R2={r2_rRl:.4f} (W_L={prRl[1]:.2f}{fb(prRl[1])}={prRl[1]/dx:.2f}dx) | Gau R2={r2_rRg:.4f} (H_G={hrRg:.2f}{fb(prRg[1])}={hrRg/dx:.2f}dx) | fixed W=6.39 R2={r2_rRl_W:.4f}")
             if st_name == "SADDLE":
-                saddle_checks.append((r2_ua, r2_rg, aic_rg - aic_r1, aic_ug - aic_ul, hwhm_dir / ax_m))
-    return saddle_checks
+                saddle_records.append({
+                    "nb": nb, "dx": dx, "w25_L": w25_L, "w25_R": w25_R,
+                    "r2_La": r2_La, "r2_Le": r2_Le, "r2_Ra": r2_Ra, "r2_Re": r2_Re,
+                    "W_La": pLa[1], "W_Ra": pRa[1], "H_Le": hLe, "H_Re": hRe,
+                    "r2_La_W": r2_La_W, "r2_Ra_W": r2_Ra_W, "r2_La_ax": r2_La_ax, "r2_Ra_ax": r2_Ra_ax,
+                    "r2_rLl": r2_rLl, "r2_rLg": r2_rLg, "r2_rRl": r2_rRl, "r2_rRg": r2_rRg,
+                    "W_rLl": prLl[1], "W_rRl": prRl[1], "H_rLg": hrLg, "H_rRg": hrRg,
+                    "r2_rLl_W": r2_rLl_W, "r2_rRl_W": r2_rRl_W, "ax_m": ax_m,
+                })
+    print("  (* denotes width parameter at lower bound 0.02 A; erf/Gau objective is flat below ~0.25*dx, so widths < dx are unresolved)")
+    return saddle_records
 
 
 # =============================================================================
@@ -1138,21 +1274,22 @@ def run_p1_audit(p0, ps, pf, Lx, Ly, inter, label, n_csl=6):
 # =============================================================================
 def main():
     t_start = time.perf_counter()
-    n_cpu = os.cpu_count() or 4
-    print(f"PC-6839 Self-Contained Verification (Python {sys.version.split()[0]}, {n_cpu} CPUs, pure NumPy+SciPy)\n")
+    n_workers = detect_max_workers(cap=10)
+    print(f"PC-6839 Primary Self-Contained Verification (Python {sys.version.split()[0]}, workers={n_workers}, pure NumPy+SciPy)\n")
 
     stgb_cfgs = [
-        ("Sigma11(113)[1-10]", [3, 3, -2], [1, -1, 0], [1, 1, 3], 0.70, 0.50, 1.9, 313.7),
-        ("Sigma11(332)[1-10]", [1, 1, -3], [1, -1, 0], [3, 3, 2], 0.50, 0.00, 1.0, 708.2),
-        ("Sigma9(221)[1-10]",  [1, 1, -4], [1, -1, 0], [2, 2, 1], 0.50, 0.50, 1.0, 837.0),
-        ("Sigma5(310)[001]",   [1, -3, 0], [0, 0, 1],  [3, 1, 0], 0.50, 0.50, 2.2, 910.6),
+        ("Sigma11(113)[1-10]", [3, 3, -2], [1, -1, 0], [1, 1, 3], 0.70, 0.50, 1.9, 313.72),
+        ("Sigma11(332)[1-10]", [1, 1, -3], [1, -1, 0], [3, 3, 2], 0.50, 0.00, 1.0, 708.14),
+        ("Sigma9(221)[1-10]",  [1, 1, -4], [1, -1, 0], [2, 2, 1], 0.50, 0.50, 1.0, 836.96),
+        ("Sigma5(310)[001]",   [1, -3, 0], [0, 0, 1],  [3, 1, 0], 0.50, 0.50, 2.2, 910.65),
     ]
 
-    # Run Suite 1 first (fast, ~1s) before spawning workers so any error fails immediately
     run_suite1_bulk_and_eshelby()
 
-    with ProcessPoolExecutor(max_workers=min(5, n_cpu)) as ex:
-        fut_aqs = ex.submit(_worker_aqs_s9_6x5x2, None)
+    with ProcessPoolExecutor(max_workers=min(7, n_workers)) as ex:
+        fut_aqs = ex.submit(_worker_aqs_s9_6x5x2, "primary")
+        fut_fine = ex.submit(_worker_aqs_s9_6x5x2, "fine")
+        fut_prist = ex.submit(_worker_aqs_s9_6x5x2, "pristine")
         futs_gb = [ex.submit(_worker_stgb_benchmark, c) for c in stgb_cfgs]
 
         print("\n" + "=" * 78)
@@ -1161,17 +1298,20 @@ def main():
         for fut in futs_gb:
             name, gamma, ref, nat, fmax, nfev = fut.result()
             rel_err = (gamma - ref) / ref * 100.0
-            print(f"  {name:20s}: gamma_GB = {gamma:7.2f} mJ/m^2 (OpenKIM {ref:5.1f}, diff {rel_err:+.2f}%) | N={nat:4d}, nfev={nfev:3d}, fmax={fmax:.2e}")
+            print(f"  {name:20s}: gamma_GB = {gamma:7.2f} mJ/m^2 (OpenKIM {ref:6.2f}, diff {rel_err:+.2f}%) | N={nat:4d}, nfev={nfev:3d}, fmax={fmax:.2e}")
             assert abs(rel_err) < 1.5, f"{name} gamma_GB mismatch: {gamma} vs {ref}"
 
         aqs = fut_aqs.result()
+        aqs_fine = fut_fine.result()
+        aqs_prist = fut_prist.result()
 
     print("\n" + "=" * 78)
-    print(f"SUITE 3: AQS SHEAR OF EMITTING Cu Sigma9(221)[1-10] 6x5x2 (t={time.perf_counter()-t_start:.1f}s)")
+    print(f"SUITE 3: AQS SHEAR & P2 LOCALIZATION / P3 THRESHOLD AUDIT (t={time.perf_counter()-t_start:.1f}s)")
     print("=" * 78)
     Lx, Ly, H_free = aqs["Lx"], aqs["Ly"], aqs["H_free"]
     inter, pos_ref = aqs["inter"], aqs["pos_ref"]
-    print(f"  Cell: N={len(pos_ref)}, Lx={Lx:.3f} A, Ly={Ly:.3f} A, H_free={H_free:.3f} A, gamma_GB={aqs['gamma_gb']:.2f} mJ/m^2")
+    ax_unif = math.sqrt(5.0 / 12.0) * Lx
+    print(f"  Primary Cell (6x5x2): N={len(pos_ref)}, Lx={Lx:.3f} A (a_x,unif={ax_unif:.2f} A), Ly={Ly:.3f} A, H_free={H_free:.3f} A, gamma_GB={aqs['gamma_gb']:.2f} mJ/m^2")
     assert abs(aqs["gamma_gb"] - 849.3) < 1.5
     assert len(aqs["events"]) >= 4, f"Expected >=4 AQS events, got {len(aqs['events'])}"
 
@@ -1179,7 +1319,7 @@ def main():
     e112_p /= np.linalg.norm(e112_p)
     e112_m = np.array([e112_p[0], 0.0, -e112_p[2]])
 
-    ctrs = []
+    free_aqs = (~aqs["bot"]) & (~aqs["top"])
     ev_summary = {}
     for evn in sorted(aqs["events"].keys()):
         ev = aqs["events"][evn]
@@ -1188,9 +1328,8 @@ def main():
         hcp_g = inter & (cna == 2) & (np.abs(p_post[:, 2]) > 4.0)
         n_hcp = int(np.sum(hcp_g))
         u = analyze_rearranging_unit(p_pre, p_post, Lx, Ly, mask_interior=inter)
-        _, du_pre = compute_gb_disregistry(pos_ref, p_pre, Lx, Ly, z_band=(9.0, 13.0), n_bins=24)
-        _, du_post = compute_gb_disregistry(pos_ref, p_post, Lx, Ly, z_band=(9.0, 13.0), n_bins=24)
-        ctrs.append(u["center"][0])
+        _, du_pre = compute_gb_disregistry(pos_ref, p_pre, Lx, Ly, z_band=(9.0, 13.0), n_bins=24, free_mask=free_aqs)
+        _, du_post = compute_gb_disregistry(pos_ref, p_post, Lx, Ly, z_band=(9.0, 13.0), n_bins=24, free_mask=free_aqs)
         s_med = cos_med = edge_med = zmax_h = 0.0
         sv_txt = ""
         if n_hcp >= 10:
@@ -1201,22 +1340,53 @@ def main():
             edge_med = float(np.median(np.sqrt(sv[hcp_g, 0] ** 2 + sv[hcp_g, 2] ** 2) / np.maximum(sm, 1e-12)))
             zmax_h = float(np.max(np.abs(p_post[hcp_g, 2])))
             sv_txt = f" | |s|={s_med:.3f} A ({s_med/BP:.3f} bp), edge={edge_med:.4f}, |cos[11-2]|={cos_med:.4f}, max|z|={zmax_h:.2f} A"
+        ddu_b = du_post - du_pre
         ev_summary[evn] = dict(
-            n_hcp=n_hcp, ctr_x=u["center"][0], du_pre=float(du_pre.mean()), du_post=float(du_post.mean()),
-            s_med=s_med, cos_med=cos_med, edge_med=edge_med
+            n_hcp=n_hcp, ctr_x=u["center"][0], a_x=u["ax_ay_az"][0], x_unif=u["x_unif"],
+            R_x=u["R_x"], R_gam_x=u["R_gam_x"], du_pre=float(du_pre.mean()), du_post=float(du_post.mean()),
+            ddu_min=float(ddu_b.min()), ddu_max=float(ddu_b.max()),
+            s_med=s_med, cos_med=cos_med, edge_med=edge_med,
         )
-        print(f"  EV{evn} (gam={ev['gamma']:.4f}): tau={ev['tau_pre']:.4f}->{ev['tau_post']:.4f} GPa, "
-              f"hcp_g={n_hcp:3d}, ctr_x={u['center'][0]:5.2f} A, du_tot={du_pre.mean():+.4f}->{du_post.mean():+.4f} A "
-              f"({du_pre.mean()/BP:+.3f}->{du_post.mean()/BP:+.3f} bp){sv_txt}")
+        print(f"  EV{evn} (gam={ev['gamma']:.4f}): tau={ev['tau_pre']:.4f}->{ev['tau_post']:.4f} GPa, hcp_g={n_hcp:3d} | "
+              f"a_x={u['ax_ay_az'][0]:5.2f} A ({u['x_unif']:.2f}*unif), xc={u['center'][0]:5.2f} A (R_D2={u['R_x']:.3f}, R_gam={u['R_gam_x']:.3f}) | "
+              f"du_tot={du_pre.mean():+.4f}->{du_post.mean():+.4f} A ({du_pre.mean()/BP:+.3f}->{du_post.mean()/BP:+.3f} bp, bins=[{ddu_b.min():+.2f}..{ddu_b.max():+.2f}]){sv_txt}")
 
-    seps = [float(abs((ctrs[i + 1] - ctrs[i] + 0.5 * Lx) % Lx - 0.5 * Lx)) for i in range(len(ctrs) - 1)]
-    print(f"  P2 consecutive center shifts |dx_c|: {[round(s, 2) for s in seps]} A "
-          f"(EV2->EV3 = {seps[1]:.2f} A = {seps[1]/W_CANON:.2f} W, EV3->EV4 = {seps[2]:.2f} A = {seps[2]/W_CANON:.2f} W)")
     assert ev_summary[1]["n_hcp"] == 0 and ev_summary[2]["n_hcp"] == 0
     assert ev_summary[3]["n_hcp"] >= 20 and ev_summary[3]["cos_med"] > 0.99 and ev_summary[3]["edge_med"] > 0.99
-    assert ev_summary[4]["n_hcp"] >= 50 and 1.35 <= ev_summary[4]["s_med"] <= 1.65
-    assert seps[1] > 2.5 * W_CANON and seps[2] > 2.5 * W_CANON, "P2 falsification check failed"
+    assert len(ev_summary) >= 5 and ev_summary[4]["n_hcp"] >= 50 and ev_summary[5]["n_hcp"] >= 60 and 1.35 <= ev_summary[5]["s_med"] <= 1.65
+    # Verify EV2 is cell-spanning (poorly defined center) -> P2 cannot be tested on EV1-EV2-EV3 as localized units
+    assert ev_summary[2]["a_x"] > 25.0 and ev_summary[2]["R_x"] < 0.25, "Expected cell-spanning EV2 avalanche"
+    assert ev_summary[3]["R_x"] > 0.70 and ev_summary[5]["R_x"] > 0.80, "Expected localized EV3/EV5 emission"
     assert 0.85 * BP <= ev_summary[3]["du_pre"] <= 1.15 * BP, "P3 emission threshold check failed"
+
+    print("\n  Fine-step (dg=0.0005) precursor audit (gam=0.0430..0.0550):")
+    free_fine = (~aqs_fine["bot"]) & (~aqs_fine["top"])
+    max_drop_R = None
+    max_drop = 0.0
+    for evn in sorted(aqs_fine["events"].keys()):
+        ev = aqs_fine["events"][evn]
+        u = analyze_rearranging_unit(ev["pre"], ev["post"], Lx, Ly, mask_interior=inter)
+        _, du_pre = compute_gb_disregistry(aqs_fine["pos_ref"], ev["pre"], Lx, Ly, z_band=(9.0, 13.0), n_bins=24, free_mask=free_fine)
+        _, du_post = compute_gb_disregistry(aqs_fine["pos_ref"], ev["post"], Lx, Ly, z_band=(9.0, 13.0), n_bins=24, free_mask=free_fine)
+        dtau = ev["tau_post"] - ev["tau_pre"]
+        if abs(dtau) > max_drop:
+            max_drop = abs(dtau)
+            max_drop_R = u["R_x"]
+        print(f"    fine-EV{evn} (gam={ev['gamma']:.4f}): tau={ev['tau_pre']:.4f}->{ev['tau_post']:.4f} GPa | "
+              f"a_x={u['ax_ay_az'][0]:5.2f} A ({u['x_unif']:.2f}*unif), xc={u['center'][0]:5.2f} A (R_D2={u['R_x']:.3f}) | "
+              f"d(du)={du_post.mean()-du_pre.mean():+.4f} A (cum={du_post.mean()/BP:.3f} bp)")
+    assert len(aqs_fine["events"]) >= 5 and max_drop_R < 0.45
+
+    print(f"\n  Pristine zero-defect Sigma9(221) 6x5x2 (N={len(aqs_prist['pos_ref'])}, gamma_GB={aqs_prist['gamma_gb']:.2f} mJ/m^2):")
+    free_prist = (~aqs_prist["bot"]) & (~aqs_prist["top"])
+    for evn in sorted(aqs_prist["events"].keys()):
+        ev = aqs_prist["events"][evn]
+        u = analyze_rearranging_unit(ev["pre"], ev["post"], aqs_prist["Lx"], aqs_prist["Ly"], mask_interior=aqs_prist["inter"])
+        _, du_pre = compute_gb_disregistry(aqs_prist["pos_ref"], ev["pre"], aqs_prist["Lx"], aqs_prist["Ly"], z_band=(9.0, 13.0), n_bins=24, free_mask=free_prist)
+        _, du_post = compute_gb_disregistry(aqs_prist["pos_ref"], ev["post"], aqs_prist["Lx"], aqs_prist["Ly"], z_band=(9.0, 13.0), n_bins=24, free_mask=free_prist)
+        print(f"    prist-EV{evn} (gam={ev['gamma']:.4f}): tau={ev['tau_pre']:.4f}->{ev['tau_post']:.4f} GPa | "
+              f"a_x={u['ax_ay_az'][0]:5.2f} A ({u['x_unif']:.2f}*unif), R_D2={u['R_x']:.4f} | du={du_pre.mean()/BP:.3f}->{du_post.mean()/BP:.3f} bp (uniform SCM)")
+        assert u["R_x"] < 0.05 and u["x_unif"] > 0.95
 
     print("\n" + "=" * 78)
     print(f"SUITES 4 & 5: PARALLEL CI-NEB SWEEP (14 JOBS, INCLUDING 2x y-DOUBLED 3D TEST)")
@@ -1237,9 +1407,11 @@ def main():
         ("ev3_dg0.004_2y",   3, 0.0040,  0.000, True,  False, aqs),
         ("ev3_dg0.004_2y_b", 3, 0.0040,  0.000, True,  True,  aqs),
     ]
-    with ProcessPoolExecutor(max_workers=min(len(neb_jobs), n_cpu)) as ex:
-        neb_res_list = list(ex.map(_worker_cineb_job, neb_jobs))
-    neb_map = {r["tag"]: r for r in neb_res_list}
+    # Schedule the two slowest 2x y-doubled jobs first for balanced wall-clock load
+    neb_exec = [neb_jobs[-1], neb_jobs[-2]] + neb_jobs[:-2]
+    with ProcessPoolExecutor(max_workers=min(len(neb_jobs), n_workers)) as ex:
+        neb_map = {r["tag"]: r for r in ex.map(_worker_cineb_job, neb_exec)}
+    neb_res_list = [neb_map[j[0]] for j in neb_jobs]
 
     for r in neb_res_list:
         us = r["u_sad"]
@@ -1248,7 +1420,7 @@ def main():
               f"| |F|={r['ftrue']:.4f} k={r['curv']:+.3f} (st={r['steps']:3d}) | a={a_s} y/u={r['y_unif']:.3f} "
               f"n={us['n_core']:3d} g0={us['gamma0']:.4f} e0={us['eps0']:+.4f} (dil={us['dil_pct']:4.1f}%) dV={us['dV_FL']:+.2f}")
         assert r["ftrue"] < 0.005, f"Saddle force not converged for {r['tag']}: {r['ftrue']}"
-        assert r["curv"] < -0.005, f"Not a first-order saddle for {r['tag']}: curv={r['curv']}"
+        assert r["curv"] < -0.005, f"No negative tangent curvature at saddle for {r['tag']}: curv={r['curv']}"
 
     ev3_tags = ["ev3_dg0.009", "ev3_dg0.007", "ev3_dg0.005", "ev3_dg0.004", "ev3_dg0.003", "ev3_dg0.002", "ev3_dg0.001"]
     ts = np.array([neb_map[t]["tau_i"] for t in ev3_tags])
@@ -1278,10 +1450,17 @@ def main():
     dE_dtau = (rhi["dE_fwd"] - rlo["dE_fwd"]) / (rhi["tau_i"] - rlo["tau_i"])
     dsz = rp["sig_zz"] - rm["sig_zz"]
     dtau = rp["tau_i"] - rm["tau_i"]
+    # Fixed-(Lx,Ly) uniaxial-strain hydrostatic coupling factor in Sigma9(221) frame (exact cubic Cu stiffness rotation):
+    # C'_33=232.24, C'_13=107.08, C'_23=75.93 GPa => (sig_xx+sig_yy+sig_zz)/(3*sig_zz) = 0.5960 (isotropic S_dil = 2/3)
+    f_uni_aniso = (1.0 + 107.08 / 232.24 + 75.93 / 232.24) / 3.0
+    f_uni_iso = 2.0 / 3.0
     dV_dil_corr = -((rp["dE_fwd"] - rm["dE_fwd"]) - dE_dtau * dtau) / dsz * EV_A3_TO_GPA
+    e0V0_aniso, e0V0_iso = dV_dil_corr / f_uni_aniso, dV_dil_corr / f_uni_iso
     print(f"\n  Thermodynamic dilatation volume (EV3 dg=0.004, d_sig_zz={dsz:.4f} GPa):")
-    print(f"    dV_dil^dagger (tau-corrected) = {dV_dil_corr:+.2f} A^3 ({dV_dil_corr/OMEGA0:+.3f} Om0) "
-          f"vs Falk-Langer core dV_FL = {r0['u_sad']['dV_FL']:+.2f} A^3 (vs 2606.29061 eps0*V0 = 27.3-44.2 A^3)")
+    print(f"    Constrained dV_dil^dagger (tau-corrected) = {dV_dil_corr:+.2f} A^3 ({dV_dil_corr/OMEGA0:+.3f} Om0) "
+          f"vs Falk-Langer dV_FL = {r0['u_sad']['dV_FL']:+.2f} A^3")
+    print(f"    Unconstrained eps0*V0 (dividing by f_uni={f_uni_aniso:.4f} aniso / {f_uni_iso:.4f} iso) = "
+          f"{e0V0_aniso:+.2f} / {e0V0_iso:+.2f} A^3 (vs 2606.29061 eps0*V0 = 27.3-44.2 A^3 -> {27.3/e0V0_aniso:.1f}x-{44.2/e0V0_iso:.1f}x smaller)")
     assert 0.5 <= dV_dil_corr <= 5.0, f"Unexpected thermodynamic dilatation volume: {dV_dil_corr}"
 
     r1, r2s, r2b = neb_map["ev3_dg0.004"], neb_map["ev3_dg0.004_2y"], neb_map["ev3_dg0.004_2y_b"]
@@ -1293,28 +1472,32 @@ def main():
     assert 1.99 <= rat_s <= 2.02 and 1.99 <= rat_b <= 2.02
     assert 0.98 <= r2s["y_unif"] <= 1.02 and 0.98 <= r2b["y_unif"] <= 1.02
 
-    p1_ev3 = run_p1_audit(r0["p0"], r0["ps"], r0["pf"], r0["Lx"], r0["Ly"], r0["inter"], f"S9_6x5x2 EV3 emission (tau={r0['tau_i']:.3f} GPa)", n_csl=6)
+    p1_ev3 = run_p1_single_edge_audit(r0["p0"], r0["ps"], r0["pf"], r0["Lx"], r0["Ly"], r0["inter"], f"S9_6x5x2 EV3 emission (tau={r0['tau_i']:.3f} GPa)", n_csl=6)
     r_ev1 = neb_map["ev1_dg0.0010"]
-    p1_ev1 = run_p1_audit(r_ev1["p0"], r_ev1["ps"], r_ev1["pf"], r_ev1["Lx"], r_ev1["Ly"], r_ev1["inter"], f"S9_6x5x2 EV1 pure-GB sliding (tau={r_ev1['tau_i']:.3f} GPa)", n_csl=6)
+    p1_ev1 = run_p1_single_edge_audit(r_ev1["p0"], r_ev1["ps"], r_ev1["pf"], r_ev1["Lx"], r_ev1["Ly"], r_ev1["inter"], f"S9_6x5x2 EV1 pure-GB sliding (tau={r_ev1['tau_i']:.3f} GPa)", n_csl=6, states=("SADDLE",))
 
-    for (r2_ua, r2_rg, daic_dip, daic_tail, hwhm_ratio) in p1_ev3:
-        assert r2_ua < 0.15, f"EV3 single arctan unexpectedly high R2={r2_ua}"
-        assert r2_rg > 0.95, f"EV3 dipole Gaussian R2 too low: {r2_rg}"
-        assert daic_dip < -40.0, f"EV3 dipole Gaussian should crush 1-Lorentzian, got dAIC={daic_dip}"
-        assert daic_tail < -4.0, f"EV3 Gaussian bump should beat Lorentzian bump, got dAIC={daic_tail}"
-        assert hwhm_ratio < 0.35, f"EV3 HWHM should be << a_x, got ratio={hwhm_ratio}"
+    # Assertions matching narrowed, resolution-aware P1 verdict:
+    # 1) Single-edge atan vs erf R2 are nearly indistinguishable (shape unresolved at bin resolution)
+    # 2) Single-edge half-widths are far narrower than W_canon=6.39 A and a_x^dagger, and fixed W=W_canon/a_x degrades R2 severely
+    for rec in p1_ev3:
+        assert abs(rec["r2_La"] - rec["r2_Le"]) < 0.02 and abs(rec["r2_Ra"] - rec["r2_Re"]) < 0.02
+        assert max(rec["w25_L"], rec["w25_R"]) < 0.25 * W_CANON
+        assert max(rec["W_La"], rec["W_Ra"], rec["H_Le"], rec["H_Re"]) < 0.40 * W_CANON
+        assert rec["r2_La"] - rec["r2_La_W"] > 0.20 and rec["r2_Ra"] - rec["r2_Ra_W"] > 0.30
+        assert rec["r2_La"] - rec["r2_La_ax"] > 0.25 and rec["r2_Ra"] - rec["r2_Ra_ax"] > 0.35
 
-    for (r2_ua, r2_rg, daic_dip, daic_tail, hwhm_ratio) in p1_ev1:
-        assert r2_ua < 0.05, f"EV1 single arctan unexpectedly high R2={r2_ua}"
-        assert r2_rg > 0.75, f"EV1 dipole Gaussian R2 too low: {r2_rg}"
-        assert daic_dip < -10.0, f"EV1 dipole Gaussian should beat 1-Lorentzian, got dAIC={daic_dip}"
-        assert daic_tail < 0.0, f"EV1 Gaussian bump should beat Lorentzian bump, got dAIC={daic_tail}"
-        assert hwhm_ratio < 0.25, f"EV1 HWHM should be << a_x, got ratio={hwhm_ratio}"
+    for rec in p1_ev1:
+        assert abs(rec["r2_La"] - rec["r2_Le"]) < 0.02 and abs(rec["r2_Ra"] - rec["r2_Re"]) < 0.02
+        assert max(rec["w25_L"], rec["w25_R"]) < 0.25 * W_CANON
+        assert rec["r2_La"] - rec["r2_La_W"] > 0.25 and rec["r2_Ra"] - rec["r2_Ra_W"] > 0.25
 
     dt_tot = time.perf_counter() - t_start
     print("\n" + "=" * 78)
-    print(f"ALL VERIFICATION SUITES PASSED IN {dt_tot:.1f} s!")
-    print("VERDICT ON arXiv:2606.29061 PROPOSALS: P1 FALSIFIED | P2 FALSIFIED | P3 PARTIALLY SUPPORTED")
+    print(f"ALL PRIMARY VERIFICATION SUITES PASSED IN {dt_tot:.1f} s!")
+    print("VERDICT ON arXiv:2606.29061 PROPOSALS:")
+    print("  P1: PARTIALLY FALSIFIED (width W_edge = W falsified; Lorentzian vs Gaussian tail shape unresolved)")
+    print("  P2: UNDETERMINED (0 K AQS precursor sliding is cell-spanning, R_D2=0.18; EV3/EV4 are distinct events)")
+    print("  P3: PARTIALLY SUPPORTED (boundary-averaged du_tot crosses b_p before pure-edge partial emission)")
     print("=" * 78)
 
 

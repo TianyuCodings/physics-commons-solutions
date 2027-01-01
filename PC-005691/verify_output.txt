@@ -1,96 +1,165 @@
 ================================================================================
 PC-005691 Verification Suite (Pure Python 3 + NumPy + SciPy, No Numba/Network)
-Workers: 8
+Workers: 32
 ================================================================================
 
-[Block 1] Exact (3+4)-Spin Constants & Theorem 2 (WLTM No-Go Gap)
+[Block 1] Exact (3+4)-Spin Constants & Theorem 2 (WLTM Forbidden Gap)
   T_MCT        = 0.8051659215  (q1 = 0.5902302109)
   T_SF / T_MCT = 0.9914420942  (T_SF = 0.7982753874, q12_SF = 0.7817359600, E_SF = -1.6998061914)
   Weak-glass   : mu_mg = 6.0, chi_mg = 0.3333333333, y0 = 0.5238095238, chi_max = 6/7 = 0.8571428571
   E_th = -71/42 = -1.6904761905
-  Folena PRX2020 closure T_onset / T_MCT = 1.132717
-  WLTM forbidden gap at T_SF         (chi_max=6/7): q0 in (0, 0.403643) strictly forbidden
-  WLTM forbidden gap at T_MCT        (chi_max=6/7): q0 in (0, 0.406220) strictly forbidden
-  WLTM forbidden gap at 1.0350 T_MCT (chi_max=6/7): q0 in (0, 0.416672) strictly forbidden
-  WLTM forbidden gap at 1.0377 T_MCT (chi_max=6/7): q0 in (0, 0.417472) strictly forbidden
+  Folena PRX2020 App. E closure: T_onset = 7*sqrt(22)/36 = 0.912025 = 1.132717 T_MCT
+  WLTM forbidden gap at T_SF         (chi_max=6/7): q0 in (0, 0.403643) excluded under WLTM
+  WLTM forbidden gap at T_MCT        (chi_max=6/7): q0 in (0, 0.406220) excluded under WLTM
+  WLTM forbidden gap at 1.0350 T_MCT (chi_max=6/7): q0 in (0, 0.416672) excluded under WLTM
+  WLTM forbidden gap at 1.0355 T_MCT (chi_max=6/7): q0 in (0, 0.416820) excluded under WLTM
+  WLTM forbidden gap at 1.0377 T_MCT (chi_max=6/7): q0 in (0, 0.417472) excluded under WLTM
   1-RSB(y0) WLTM fixed-point test at T=0.991 T_MCT: valid_pts=1725, has_root=True
   1-RSB(y0) WLTM fixed-point test at T=0.995 T_MCT: valid_pts=1728, has_root=True
   1-RSB(y0) WLTM fixed-point test at T=1.001 T_MCT: valid_pts=1731, has_root=False
   1-RSB(y0) WLTM fixed-point test at T=1.035 T_MCT: valid_pts=1749, has_root=False
 
-[Block 2] Exact Analytical p = 2 Benchmark & Direct 2D Identity (ID-2) Check
-  p=2 (L=96, t=100.0, 3.80s): |E - E_exact| = 1.13e-08, |C0 - C0_exact| = 1.51e-08, ID-2 err = 7.36e-08
-  (3+4)-spin ID-2 2D quadrature check (T=1.04, t=100, L=96): LHS=0.59987046, RHS=0.59987049, |err|=3.49e-08, ID-1 err=2.14e-08
+[Block 2 & 3] Benchmarks, 18-Temp DMFE Sweep (t=10^6), Multi-Knob T=1.0355 & T=1.0360 Audits & t=2e6
+  Completed all 35 DMFE trajectories in 123.2s
+  Benchmark p=2 (L=128, t=1e6): |C0 - C0_ex| = 2.86e-08, |E - E_ex| = 3.22e-07; ID-2 (t=100, L=96) err = 6.65e-08
+  Benchmark eq-FDT (T=T_f=1.10 T_MCT, L=128, t=1e3): max|E - E_eq| = 2.97e-06, max(ID-1) = 2.04e-06
+  (3+4)-spin ID-2 2D quadrature check (T=1.04, t=100, L=96): LHS=0.59987044, RHS=0.59987039, |err|=5.11e-08, ID-1=2.25e-08
 
-[Block 3 & 4] Exact 14-Temp DMFE Sweep (L=128, s=8) + L=160 Convergence + T=1.0355 (t=2.8e5)
-  Completed all 16 exact DMFE runs in 64.1s
-  T/T_MCT | t_max  | C0(end)   R0(end)    R0/C0      T2(end)   chi(end)  E(end)-E_th  id_err
-  --------+--------+---------------------------------------------------------------------------
-   1.0010 |  1e+05 | 0.660095  8.548e-05  1.295e-04  0.025747  0.41600  -5.2267e-03  1.8e-07
-   1.0100 |  1e+05 | 0.548177  2.408e-04  4.392e-04  0.076673  0.49121  -2.7450e-03  1.4e-07
-   1.0200 |  1e+05 | 0.426240  4.082e-04  9.576e-04  0.128164  0.57198  -1.0795e-03  1.4e-07
-   1.0250 |  1e+05 | 0.367330  4.699e-04  1.279e-03  0.143762  0.61064  -5.6788e-04  1.3e-07
-   1.0300 |  2e+05 | 0.301489  4.937e-04  1.637e-03  0.150266  0.65395  -2.2603e-04  2.5e-07
-   1.0320 |  2e+05 | 0.279005  5.001e-04  1.792e-03  0.149597  0.66861  -1.2715e-04  2.9e-07
-   1.0340 |  2e+05 | 0.257849  5.037e-04  1.954e-03  0.147501  0.68239  -4.6872e-05  3.4e-07
-   1.0350 |  2e+05 | 0.247853  5.048e-04  2.037e-03  0.146003  0.68888  -1.2107e-05  2.8e-07
-   1.0360 |  2e+05 | 0.238296  5.055e-04  2.121e-03  0.144263  0.69508  +1.9438e-05  1.9e-07
-   1.0377 |  2e+05 | 0.223113  5.062e-04  2.269e-03  0.140868  0.70493  +6.2674e-05  2.9e-07
-   1.0390 |  2e+05 | 0.212374  5.064e-04  2.384e-03  0.137996  0.71188  +9.1961e-05  2.5e-07
-   1.0400 |  2e+05 | 0.204680  5.067e-04  2.475e-03  0.135696  0.71685  +1.1154e-04  1.9e-07
-   1.0420 |  2e+05 | 0.190605  5.074e-04  2.662e-03  0.130963  0.72593  +1.4450e-04  1.3e-07
-   1.0450 |  2e+05 | 0.172550  5.096e-04  2.953e-03  0.123886  0.73754  +1.8208e-04  1.0e-07
-  Global self-checks (all 14 temps): max(dE)=+5.50e-07 (<=1e-6 tol), max(ID-1 err)=9.68e-07, min(chi - chi_ID2_lb)=+6.8282e-04 (>0)
-  WLTM No-Go Proof at T=1.0350 T_MCT: E(2e5)-E_th=-1.211e-05 < 0 (SEB proven), C0(2e5)=0.247853 < q_min(6/7)=0.416672, chi(2e5)=0.68888 < 6/7=0.85714 => SLTM mandatory!
+  [Block 3A] Dedicated Multi-Knob Discretization Audit at T = 1.0355 T_MCT:
+    Config                          | C0(2.8e5)  E(2.8e5)-E_th | C0(1e6)    E(1e6)-E_th   | ID-1 max  min_dC
+    --------------------------------+--------------------------+-------------------------+------------------
+    L=192 tg=5.6e5 h=0.030 s=6      |  0.235136  -2.08470e-06 |       ---           --- | 5.59e-07  -5.3e-08
+    L=256 tg=2.0e6 h=0.030 s=6      |  0.235108  -2.01246e-06 |  0.211308  -1.28718e-05 | 5.87e-07  -4.5e-08
+    L=256 tg=2.0e6 h=0.030 s=8      |  0.235102  -1.97599e-06 |  0.211298  -1.28289e-05 | 5.93e-07  -4.7e-08
+    L=256 tg=4.0e6 h=0.030 s=6      |  0.235111  -2.00754e-06 |  0.211318  -1.26656e-05 | 5.77e-07  -1.9e-08
+    L=320 tg=2.0e6 h=0.030 s=6      |  0.235123  -2.02560e-06 |  0.211339  -1.28951e-05 | 5.91e-07  -2.2e-08
+    L=320 tg=2.0e6 h=0.015 s=6      |  0.235447  -2.05942e-06 |  0.212080  -1.33778e-05 | 3.09e-07  -1.8e-07
+    L=320 tg=4.0e6 h=0.030 2e6      |  0.235110  -1.98006e-06 |  0.211316  -1.29183e-05 | 5.97e-07  -1.0e-07
+    Audit summary at T=1.0355, t=2.8e5: ref(L320,h015) = -2.05942e-06, full 7-config spread = 1.09e-07 (18.9x margin)
+    Audit summary at T=1.0355, t=1.0e6: ref(L320,h015) = -1.33778e-05, full 6-config spread = 7.12e-07 (18.8x margin)
 
-  Grid Convergence Check at T=1.0400, t=1e5 (s=8): L=128 C0=0.2263960 E-Eth=+1.435886e-04 | L=160 C0=0.2263381 E-Eth=+1.439065e-04 (id=1.5e-07)
-    |L=160 - L=128| at t=1e5: dC0=5.78e-05, dE=3.18e-07
-  Deep bound T=1.0355 T_MCT (L=128, t=2.8e5): E-E_th=-1.761897e-06 (<0), C0=0.235527, id_err=2.8e-07, E(2.8e5)-E(1e5)=-2.444e-05
+  [Block 3A-2] Dedicated Multi-Knob Discretization Audit at T = 1.0360 T_MCT, t = 2.0e6:
+    Config                          | C0(2e6)    E(2e6)-E_th   | ID-1 max  min_dC   max(dE)
+    --------------------------------+--------------------------+----------------------------
+    L=320 tg=4.0e6 h=0.030 s=6      |  0.193626  -2.56924e-06 | 5.96e-07  -4.4e-08  +3.66e-07
+    L=320 tg=4.0e6 h=0.030 s=8      |  0.193620  -2.52686e-06 | 5.98e-07  -4.8e-08  +4.28e-07
+    L=320 tg=8.0e6 h=0.030 s=6      |  0.193618  -2.98087e-06 | 5.93e-07  -3.9e-08  +1.12e-07
+    L=384 tg=4.0e6 h=0.030 s=6      |  0.193590  -2.86225e-06 | 5.94e-07  -1.0e-07  -1.48e-07
+    L=384 tg=4.0e6 h=0.025 s=6      |  0.194311  -3.31206e-06 | 1.96e-07  -4.0e-09  +1.80e-07
+    Audit summary at T=1.0360, t=2.0e6: ref(L384,h025) = -3.31206e-06, worst(L320,s8) = -2.52686e-06, full 5-config spread = 7.85e-07 (4.22x ref / 3.22x worst margin)
 
-[Block 5] Controlled Asymptotic Bounds, Separatrix, Citro 1.04 Audit & Critical Fits
-  5A. Exact Energy-Crossing Curve T_cross(t) (Rigorous Lower Bound T_cross(t) < T_SEB):
+  [Block 3B] Full 18-Temperature (3+4) DMFE Sweep (L=256/320 to t=1e6; 1.0420/1.0450 L=192 to 2e5):
+    T/T_MCT | t_max | C0(end)   R0(end)    R0/C0      T2(end)   chi(end)  E(end)-E_th  id_max
+    --------+-------+-------------------------------------------------------------------------
+     1.0010 | 1e+06 | 0.658934  8.510e-05  1.291e-04  0.025944  0.41692  -5.2272e-03  6.3e-07
+     1.0100 | 1e+06 | 0.546276  2.397e-04  4.387e-04  0.077384  0.49261  -2.7454e-03  6.2e-07
+     1.0200 | 1e+06 | 0.420750  4.023e-04  9.560e-04  0.129695  0.57586  -1.0808e-03  6.1e-07
+     1.0250 | 1e+06 | 0.355888  4.541e-04  1.276e-03  0.145461  0.61859  -5.7143e-04  6.0e-07
+     1.0300 | 1e+06 | 0.287841  4.701e-04  1.633e-03  0.149811  0.66336  -2.2986e-04  5.9e-07
+     1.0320 | 1e+06 | 0.259714  4.640e-04  1.787e-03  0.147474  0.68186  -1.3356e-04  5.9e-07
+     1.0340 | 1e+06 | 0.231673  4.508e-04  1.946e-03  0.142584  0.70029  -5.7453e-05  5.9e-07
+     1.0350 | 1e+06 | 0.217995  4.420e-04  2.028e-03  0.139248  0.70928  -2.6706e-05  5.9e-07
+     1.0355 | 1e+06 | 0.211308  4.372e-04  2.069e-03  0.137387  0.71368  -1.2872e-05  5.9e-07
+     1.0358 | 1e+06 | 0.207358  4.343e-04  2.094e-03  0.136217  0.71627  -5.0693e-06  5.9e-07
+     1.0360 | 1e+06 | 0.204752  4.322e-04  2.111e-03  0.135415  0.71798  -6.9105e-08  5.9e-07
+     1.0365 | 1e+06 | 0.198347  4.271e-04  2.153e-03  0.133348  0.72219  +1.1028e-05  5.9e-07
+     1.0370 | 1e+06 | 0.192107  4.219e-04  2.196e-03  0.131198  0.72628  +2.1762e-05  5.8e-07
+     1.0377 | 1e+06 | 0.183682  4.145e-04  2.257e-03  0.128085  0.73181  +3.5295e-05  5.8e-07
+     1.0390 | 1e+06 | 0.169148  4.011e-04  2.371e-03  0.122139  0.74133  +5.7552e-05  5.9e-07
+     1.0400 | 1e+06 | 0.158950  3.912e-04  2.461e-03  0.117531  0.74801  +7.0705e-05  5.9e-07
+     1.0420 | 2e+05 | 0.190293  5.065e-04  2.662e-03  0.130846  0.72616  +1.4244e-04  5.6e-07
+     1.0450 | 2e+05 | 0.172265  5.087e-04  2.953e-03  0.123762  0.73776  +1.7806e-04  5.6e-07
+    Global checks (all 18 runs): max(dE_step)=+4.06e-07, max(ID-1)=6.27e-07, min(chi - chi_ID2_lb)=+6.8262e-04
+
+  [Block 3C] Ultra-Late t = 2.0e6 Trajectories (L = 320 for 1.0355..1.0377, L = 384 for 1.0400; tmax_g = 4e6):
+    T=1.0355 (L=320): C0(2e6)=0.201277, E(2e6)-E_th=-1.48766e-05, ID-1=5.97e-07, max(dE)=+2.77e-07 | alpha_C min=0.06858 @ t=1.59e+06 -> end=0.06858 @ t=1.59e+06
+    T=1.0360 (L=320): C0(2e6)=0.193626, E(2e6)-E_th=-2.56924e-06, ID-1=5.96e-07, max(dE)=+3.66e-07 | alpha_C min=0.07938 @ t=1.59e+06 -> end=0.07938 @ t=1.59e+06
+    T=1.0377 (L=320): C0(2e6)=0.168895, E(2e6)-E_th=+3.02169e-05, ID-1=5.94e-07, max(dE)=+9.10e-07 | alpha_C min=0.11915 @ t=6.09e+05 -> end=0.12184 @ t=1.59e+06
+    T=1.0400 (L=384): C0(2e6)=0.140185, E(2e6)-E_th=+6.07906e-05, ID-1=5.89e-07, max(dE)=-6.21e-07 | alpha_C min=0.14538 @ t=7.46e+04 -> end=0.18454 @ t=1.59e+06
+    Grid convergence at T=1.0400, t=1e6 (L=320 vs L=384): |dC0|=5.27e-05, |dE|=1.78e-08
+
+[Block 4] Theorem 2 Conditional SLTM Application & chi_max Sensitivity
+  T=1.0350 T_MCT (t=1e6): C0=0.217995, chi_tot=0.70928, E-E_th=-2.671e-05; chi_crit(C0)=1.9746 (2.30x 6/7)
+    chi_max = 0.8571 -> q_min = 0.416672  (C0(1e6) < q_min: True)
+    chi_max = 1.0000 -> q_min = 0.371524  (C0(1e6) < q_min: True)
+    chi_max = 1.2000 -> q_min = 0.323465  (C0(1e6) < q_min: True)
+    chi_max = 1.5000 -> q_min = 0.271844  (C0(1e6) < q_min: True)
+    chi_max = 2.0000 -> q_min = 0.215730  (C0(1e6) < q_min: False)
+  T=1.0355 T_MCT (t=1e6): C0=0.211339, chi_tot=0.71366, E-E_th=-1.290e-05; chi_crit(C0)=2.0519 (2.39x 6/7)
+    chi_max = 0.8571 -> q_min = 0.416820  (C0(1e6) < q_min: True)
+    chi_max = 1.0000 -> q_min = 0.371659  (C0(1e6) < q_min: True)
+    chi_max = 1.2000 -> q_min = 0.323585  (C0(1e6) < q_min: True)
+    chi_max = 1.5000 -> q_min = 0.271948  (C0(1e6) < q_min: True)
+    chi_max = 2.0000 -> q_min = 0.215815  (C0(1e6) < q_min: True)
+
+[Block 5] Energy Crossings, Finite-Window Indicators, Citro 1.04 Audit & Stated Combination Rule
+  5A. Finite-Time Energy-Crossing Curve T_cross(t) (Conditional Lower Evidence):
     t =   1e+02: T_cross(t) = 1.011274 T_MCT
-    t =   3e+02: T_cross(t) = 1.015700 T_MCT
-    t =   1e+03: T_cross(t) = 1.021881 T_MCT
-    t =   3e+03: T_cross(t) = 1.026905 T_MCT
-    t =   1e+04: T_cross(t) = 1.030914 T_MCT
-    t =   3e+04: T_cross(t) = 1.033288 T_MCT
-    t =   1e+05: T_cross(t) = 1.034845 T_MCT
-    t =   2e+05: T_cross(t) = 1.035370 T_MCT
-    Fit T_cross(t >= 1e+03): T_SEB = 1.037908 +/- 0.000189, psi = 2.759
-    Fit T_cross(t >= 3e+03): T_SEB = 1.037126 +/- 0.000082, psi = 2.327
-    Fit T_cross(t >= 1e+04): T_SEB = 1.036812 +/- 0.000060, psi = 2.098
-    Fit T_cross(t >= 2e+04): T_SEB = 1.036634 +/- 0.000054, psi = 1.939
+    t =   1e+03: T_cross(t) = 1.021888 T_MCT
+    t =   1e+04: T_cross(t) = 1.030932 T_MCT
+    t =   3e+04: T_cross(t) = 1.033310 T_MCT
+    t =   1e+05: T_cross(t) = 1.034850 T_MCT
+    t =   2e+05: T_cross(t) = 1.035379 T_MCT
+    t =   5e+05: T_cross(t) = 1.035814 T_MCT
+    t =   1e+06: T_cross(t) = 1.036003 T_MCT
+    dE/dT(1.0355, 1e6) = 0.02705 => propagated dT_num = 2.63e-05 T_MCT (conservative budget = 5.0e-05)
 
-  5B. Zero-Curvature Log-Slope Separatrix T_sep(t_mid) (d alpha_C / d ln t = 0):
-    Window [1e+03, 1e+04] (t_mid=3.2e+03): T_sep = 1.043208 T_MCT (bracket [1.0420, 1.0450])
-    Window [3e+03, 3e+04] (t_mid=9.5e+03): T_sep = 1.043219 T_MCT (bracket [1.0420, 1.0450])
-    Window [1e+04, 1e+05] (t_mid=3.2e+04): T_sep = 1.041337 T_MCT (bracket [1.0400, 1.0420])
-    Window [2e+04, 2e+05] (t_mid=6.3e+04): T_sep = 1.040239 T_MCT (bracket [1.0400, 1.0420])
-    Window [5e+04, 2e+05] (t_mid=1.0e+05): T_sep = 1.039751 T_MCT (bracket [1.0390, 1.0400])
-    T=1.0400 (L=128): alpha_C minimum = 0.14490 at t_min = 8.221e+04, rising to 0.14555 at t=1.53e+05
+  5B. Zero-Curvature Log-Slope Finite-Window Indicator T_sep (d alpha_C / d ln t = 0):
+    Window [1e+03, 1e+04]: T_sep = 1.043129 T_MCT (bracket [1.0420, 1.0450])
+    Window [1e+04, 1e+05]: T_sep = 1.041267 T_MCT (bracket [1.0400, 1.0420])
+    Window [5e+04, 2e+05]: T_sep = 1.039553 T_MCT (bracket [1.0390, 1.0400])
+    Window [1e+05, 5e+05]: T_sep = 1.038604 T_MCT (bracket [1.0377, 1.0390])
+    Window [2e+05, 1e+06]: T_sep = 1.037902 T_MCT (bracket [1.0377, 1.0390])
 
-  5C. Sliding-Window Power-Law Fit Audit at T = 1.0400 T_MCT (C(t,0) = q0 + A t^-a):
-    [1e+03, 1e+04]: q0 = +0.030875 +/- 0.000976, A = 1.3306, a = 0.16678
-    [1e+03, 3e+04]: q0 = +0.037024 +/- 0.000515, A = 1.3385, a = 0.16975
-    [1e+03, 2e+05]: q0 = +0.031988 +/- 0.000565, A = 1.3283, a = 0.16696
-    [3e+03, 1e+05]: q0 = +0.035216 +/- 0.000579, A = 1.3333, a = 0.16863
-    [1e+04, 2e+05]: q0 = +0.016762 +/- 0.001178, A = 1.2674, a = 0.15632
-    [3e+04, 2e+05]: q0 = +0.000641 +/- 0.001163, A = 1.2062, a = 0.14556
+  5C. Citro & Ricci-Tersenghi Audit at T = 1.0400 T_MCT (L = 384, t <= 2e6; plus L = 320 check):
+    [1e+03, 1e+04] (1.00 dec): q0 = +0.030180 +/- 0.000776, a = 0.16654
+    [1e+03, 2e+05] (2.30 dec): q0 = +0.030992 +/- 0.000486, a = 0.16658
+    [1e+03, 1e+06] (3.00 dec): q0 = +0.012360 +/- 0.001402, a = 0.15640 | fixed B=0.155: q0=+0.009996
+    [1e+03, 2e+06] (3.30 dec): q0 = -0.001572 +/- 0.002038, a = 0.14917
+    [1e+04, 1e+06] (2.00 dec): q0 = -0.023410 +/- 0.002690, a = 0.13413
+    [5e+04, 1e+06] (1.30 dec): q0 = -0.087768 +/- 0.004671, a = 0.10436
+    [1e+05, 1e+06] (1.00 dec): q0 = -0.136633 +/- 0.006284, a = 0.08868
+    [1e+05, 2e+06] (1.30 dec): q0 = -0.232799 +/- 0.012754, a = 0.06870
+    [2e+05, 2e+06] (1.00 dec): q0 = -0.412103 +/- 0.024758, a = 0.04749
+    L=320 check [1e+03, 1e+06]: q0 = +0.011659 +/- 0.001431, a = 0.15601
 
-  5D. Deep-SEB Asymptotic Extrapolations & Critical Fits (T <= 1.032 T_MCT):
-    T=1.0010: q0([2e+04,1e+05]) = 0.65883, E_th - E_inf = 5.22804e-03
-    T=1.0100: q0([2e+04,1e+05]) = 0.54584, E_th - E_inf = 2.74739e-03
-    T=1.0200: q0([2e+04,1e+05]) = 0.41715, E_th - E_inf = 1.08794e-03
-    T=1.0250: q0([2e+04,1e+05]) = 0.34513, E_th - E_inf = 5.78335e-04
-    T=1.0300: q0([3e+04,2e+05]) = 0.26731, E_th - E_inf = 2.44998e-04
-    T=1.0320: q0([3e+04,2e+05]) = 0.22633, E_th - E_inf = 1.45383e-04
-    Critical fit [1.010, 1.032]: q0 -> T_SEB=1.03984(78), eta=0.653 | dE -> T_SEB=1.04047(81), nu=2.280
-    Critical fit [1.020, 1.032]: q0 -> T_SEB=1.03866(165), eta=0.588 | dE -> T_SEB=1.03904(116), nu=2.011
+  5D. Complete 17-Estimator Critical Scaling Ensemble & Stated Combination Rule:
+    Extrapolated T=1.0010 ([1e5,1e6]): q0=0.65867 (a=0.733), E_th-E_inf=5.22727e-03 (b=1.003)
+    Extrapolated T=1.0100 ([1e5,1e6]): q0=0.54602 (a=0.934), E_th-E_inf=2.74551e-03 (b=1.030)
+    Extrapolated T=1.0200 ([1e5,1e6]): q0=0.41969 (a=0.840), E_th-E_inf=1.08107e-03 (b=0.961)
+    Extrapolated T=1.0250 ([1e5,1e6]): q0=0.35332 (a=0.773), E_th-E_inf=5.72191e-04 (b=0.879)
+    Extrapolated T=1.0300 ([1e5,1e6]): q0=0.27947 (a=0.604), E_th-E_inf=2.32677e-04 (b=0.779)
+    Extrapolated T=1.0320 ([1e5,1e6]): q0=0.24219 (a=0.461), E_th-E_inf=1.38111e-04 (b=0.755)
+    Extrapolated T=1.0340 ([1e5,1e6]): q0=0.19397 (a=0.326), E_th-E_inf=6.12524e-05 (b=0.958)
+    Extrapolated T=1.0350 ([1e5,1e6]): q0=0.16261 (a=0.266), E_th-E_inf=3.10508e-05 (b=0.938)
+    Extrapolated T=1.0355 ([1e5,1e6]): q0=0.14430 (a=0.239), E_th-E_inf=1.82769e-05 (b=0.889)
+
+    All 17 critical-regime estimators:
+      T_cross(t >= 1e+03)               : 1.037256 +/- 0.000138  (psi=2.53)
+      T_cross(t >= 3e+03)               : 1.036839 +/- 0.000064  (psi=2.21)
+      T_cross(t >= 1e+04)               : 1.036590 +/- 0.000029  (psi=1.96)
+      T_cross(t >= 3e+04)               : 1.036457 +/- 0.000013  (psi=1.77)
+      T_cross(t >= 1e+05)               : 1.036373 +/- 0.000006  (psi=1.61)
+      q0([1.020,1.0355], t>=1e+05)      : 1.037260 +/- 0.000149  (eta=0.464)
+      dE([1.020,1.0355], t>=1e+05)      : 1.036973 +/- 0.000128  (nu=1.644)
+      q0([1.025,1.0355], t>=1e+05)      : 1.037027 +/- 0.000028  (eta=0.435)
+      dE([1.025,1.0355], t>=1e+05)      : 1.036815 +/- 0.000093  (nu=1.555)
+      q0([1.030,1.0355], t>=1e+05)      : 1.037017 +/- 0.000061  (eta=0.433)
+      dE([1.030,1.0355], t>=1e+05)      : 1.036644 +/- 0.000022  (nu=1.444)
+      q0([1.020,1.0355], t>=2e+05)      : 1.037232 +/- 0.000187  (eta=0.453)
+      dE([1.020,1.0355], t>=2e+05)      : 1.037381 +/- 0.000150  (nu=1.735)
+      q0([1.025,1.0355], t>=2e+05)      : 1.036945 +/- 0.000044  (eta=0.417)
+      dE([1.025,1.0355], t>=2e+05)      : 1.037201 +/- 0.000132  (nu=1.646)
+      q0([1.030,1.0355], t>=2e+05)      : 1.036853 +/- 0.000041  (eta=0.404)
+      dE([1.030,1.0355], t>=2e+05)      : 1.036952 +/- 0.000088  (nu=1.506)
+
+    Pre-asymptotic bias diagnostic [1.010, 1.032] (excluded by T_max >= 1.035 critical criterion):
+      q0 -> 1.04176 +/- 0.00110 (eta=0.682) | dE -> 1.04005 +/- 0.00047 (nu=2.260)
 
 ================================================================================
-ALL VERIFICATION BLOCKS PASSED in 72.1s!
-  Rigorous extrapolation-free lower bound : T_SEB > 1.0355 T_MCT
-  Observed WEB turnover upper bound       : T_SEB < 1.0398 T_MCT (T=1.0400 is WEB)
-  Controlled asymptotic estimate          : T_SEB / T_MCT = 1.0374 +/- 0.0012
+ALL VERIFICATION BLOCKS PASSED in 123.6s!
+  Conditional lower evidence (t=1e6, 2e6) : E(1e6;1.0355)-E_th=-1.34e-05 (spread 7.1e-07); E(2e6;1.0360)-E_th=-3.31e-06 [base -2.57e-06] (5-cfg spread 7.9e-07, 4.2x ref)
+  Finite-window upper indicators          : T_sep([2e5,1e6])=1.0379; alpha_C turnaround at T=1.0377 (t_min=6.09e+05) & T=1.0400 (t_min=7.46e+04)
+  Combined 17-fit envelope (+/- dT_num)   : T_SEB / T_MCT = 1.036949 +/- 0.000632 (rounded outward: 1.03695 +/- 0.00064; [1.036317, 1.037581])
+                                            T_SEB         = 0.834916 +/- 0.000509 (rounded outward: 0.83492 +/- 0.00052)
 ================================================================================

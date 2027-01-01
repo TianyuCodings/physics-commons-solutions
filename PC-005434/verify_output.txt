@@ -1,110 +1,126 @@
 ==============================================================================
-SECTION 1: EXACT RATIONAL ASYMPTOTICS NEAR BCC & FCC ENDPOINTS (THEOREM 2)
+SECTION 1: EXACT RATIONAL ASYMPTOTICS OF D_Lambda NEAR BCC & FCC (THEOREM 2)
 ==============================================================================
   BCC leading constant F(0)/sqrt(2) = 12  => D_BCC = 12*sqrt(2)*eps^3 + O(eps^4)
   E_g Weyl chamber identity VERIFIED identically: F(h1,h2,h3)/sqrt(2) = 12 - 12*s^3 - 12*s*t^2 - (8/3)*t^3
   T_2g shear stiffness VERIFIED identically: F(H_T2g)/sqrt(2) = 12 - 6*tr(H_T2g^2) + O(|H|^3)
-  G_BCT(+)(s)/sqrt(2) = 29/2 + 102*s^2 - 28*s^3 + 24*s^4  VERIFIED identically
-  G_BCT(-)(s)/sqrt(2) = 29/2 + 102*s^2 + 44*s^3 - 48*s^4  VERIFIED identically
+  G_BCT(+)(s)/sqrt(2) = 29/2 + 102*s^2 - 28*s^3 - 30*s^4  VERIFIED identically
+  G_BCT(-)(s)/sqrt(2) = 29/2 + 102*s^2 + 44*s^3 + 60*s^4  VERIFIED identically
   G_ortho(s)/sqrt(2)  = 29/2 +  34*s^2 - (20/3)*s^3 + (5/3)*s^4  VERIFIED identically
   => Isotropic positive E_g curvature G^(2)(H_Eg) = +17*sqrt(2)*tr(H_Eg^2) > 0
   => Optimal BCT excess deficit D_BCT* - D_BCC = (19652/27)*eps^6 + O(eps^7) = 727.851852*eps^6
   FCC leading constant F_FCC(0)/sqrt(3) = 16  => D_FCC = 16*sqrt(3)*eps_FCC^3 + O(eps_FCC^4)
+  Section 1 PASSED in 1.47s.
 
 ==============================================================================
-SECTION 2: EXACT INTEGER-ARITHMETIC CERTIFICATES ACROSS ALL 5 PHASES + HCP
+SECTION 2: EXACT INTEGER-ARITHMETIC ENCLOSURES FOR NAMED TRIAL LATTICES
+           (D_Lambda for bT^(1/4) neighbourhoods & bounds (6)-(8) exclusions)
 ==============================================================================
-  [Phase I, chi=0.58]
-    FCC       = [0.195348, 0.210528]
-    SC        = [0.161073, 0.170426]
+  [Regime I, chi=0.58]
+    FCC       = [0.195347, 0.210529]
+    SC        = [0.161072, 0.170427]
     BCC       = [0.145231, 0.155864]
-    HCP_ideal = [0.106557, 0.117978]
-  [Phase II, chi=0.65]
+    HCP_ideal = [0.106557, 0.117979]
+  [Regime II, chi=0.65]
     BCT(1.88) = [0.101652, 0.108117]
     FCC       = [0.085106, 0.096009]
-    SH(0.91)  = [0.082792, 0.090668]
-    BCC       = [0.064515, 0.070183]
-  [Phase II, chi=0.70]
+    SH(0.91)  = [0.082792, 0.090669]
+    BCC       = [0.064514, 0.070183]
+  [Regime II, chi=0.70]
     BCT(1.86) = [0.056363, 0.060318]
-    SH(0.94)  = [0.050680, 0.054534]
-    FCC       = [0.037616, 0.041691]  (excluded vs BCT for alpha > 0.1620)
-    BCC       = [0.035548, 0.037550]  (excluded vs BCT for alpha > 0.1247)
-    HCP_ideal = [0.019398, 0.023906]  (BCT_lo > 2*HCP_hi => alpha=0 fixed-radius excluded!)
-  [Buried FCC-BCC crossing certified in (0.700, 0.725)]
-    At 0.700: FCC_lo=0.037616 > BCC_hi=0.037550
-    At 0.725: BCC_lo=0.025430 > FCC_hi=0.024666
-    Across [0.700, 0.712]: BCT(1.85)(0.712)_lo=0.046965 > max(FCC,BCC)(0.700)_hi=0.041691
-    Across [0.712, 0.725]: BCT(1.84)(0.725)_lo=0.038089 > max(FCC,BCC)(0.712)_hi=0.034136
-  [Phase III, chi=0.75]
-    SH(0.966) = [0.028354, 0.031677]
+    SH(0.94)  = [0.050679, 0.054534]
+    FCC       = [0.037615, 0.041691]  (excluded vs BCT for alpha > 0.1621)
+    BCC       = [0.035547, 0.037551]  (excluded vs BCT for alpha > 0.1248)
+    HCP_ideal = [0.019397, 0.023907]  (BCT_lo > 2*HCP_hi => alpha=0 fixed-radius excluded!)
+  [Buried cubic FCC-BCC D_Lambda crossing certified in (0.700, 0.725) vs BCT]
+    At 0.700: FCC_lo=0.037615 > BCC_hi=0.037551
+    At 0.725: BCC_lo=0.025429 > FCC_hi=0.024667
+    Across [0.700, 0.712]: BCT(1.85)(0.712)_lo=0.046964 > max(FCC,BCC)(0.700)_hi=0.041691
+    Across [0.712, 0.725]: BCT(1.84)(0.725)_lo=0.038088 > max(FCC,BCC)(0.712)_hi=0.034137
+  [Regime III, chi=0.75 (strictly interior SH(0.966) near r_min=0.96456)]
+    SH(0.966) = [0.028353, 0.031677]
     BCT(1.82) = [0.023311, 0.026808]
-    BCC       = [0.017432, 0.019550]
-    FCC       = [0.010420, 0.013668]  (SH_lo > 2*FCC_hi => Bragg-peak excluded!)
-  [Phase III, chi=0.80 (benchmark of #12051)]
-    SH(0.997) = [0.014556, 0.015806]
-    SH(1.000) = [0.014245, 0.015676]
-    BCC       = [0.008029, 0.008412]  (excluded vs SH for alpha > 0.0674)
-    FCC       = [0.002735, 0.003040]  (SH_lo/FCC_hi = 4.79x > 2!)
-    HCP*(c/a=sqrt3) = [0.001237, 0.002187]  (SH_lo > 2*HCP*_hi => alpha=0 excluded!)
-  [Phase III endpoint, chi=0.805]
-    SH(1.000) = [0.013547, 0.014718]
+    BCC       = [0.017431, 0.019550]
+    FCC       = [0.010419, 0.013668]  (SH_lo > 2*FCC_hi => Bragg-peak excluded!)
+  [Regime III, chi=0.80 (benchmark of #12051; r_min=0.99619)]
+    SH(0.997) = [0.014555, 0.015806]
+    SH(1.000) = [0.014244, 0.015676]
+    BCC       = [0.008029, 0.008413]  (excluded vs SH for alpha > 0.0675)
+    FCC       = [0.002734, 0.003040]  (SH_lo/FCC_hi >= 4.78x > 2!)
+    HCP*(c/a=sqrt3) = [0.001236, 0.002188]  (SH_lo > 2*HCP*_hi => alpha=0 excluded!)
+  [Regime III near chi_3, chi=0.805 (strictly interior SH(1.000); r_min=0.99930)]
+    SH(1.000) = [0.013546, 0.014719]
     BCC       = [0.007330, 0.007690]  (ratio >= 1.7616, excluded for alpha > 0.0596)
-  [Phase IV, chi=0.810 > 4*pi/(9*sqrt(3))]
-    P2/m(cos_b=0.085) = [0.009427, 0.014355]
-    BCT(1.53)         = [0.006879, 0.007310]
-    BCC               = [0.006638, 0.007059]  (excluded vs P2/m for alpha > 0.1661)
-    FCC               = [0.001937, 0.002233]  (P2/m_lo > 2*FCC_hi => Bragg-peak excluded!)
-  [Phase V, chi=0.83]
-    BCT(1.50) = [0.0046651, 0.0047662] > BCC = [0.0045643, 0.0046558]  (gap >= 0.0000093)
-  [Phase V, chi=0.85]
-    BCT(1.48) = [0.0029822, 0.0030213] > BCC = [0.0029434, 0.0029781]  (gap >= 0.0000041)
-  Section 2 PASSED in 12.47s.
+  [Regime IV, chi=0.810 > 4*pi/(9*sqrt(3)) (strictly interior C2/m(cos_b=0.085); cb_min=0.08452)]
+    C2/m(cos_b=0.085) = [0.009427, 0.014356]
+    BCT(1.53)         = [0.006878, 0.007311]
+    BCC               = [0.006637, 0.007060]  (excluded vs C2/m for alpha > 0.1662)
+    FCC               = [0.001936, 0.002234]  (C2/m_lo > 2*FCC_hi => Bragg-peak excluded!)
+  [Regime V, chi=0.83]
+    BCT(1.50) = [0.0046650, 0.0047663] > BCC = [0.0045643, 0.0046558]  (gap >= 0.0000093)
+  [Regime V, chi=0.85]
+    BCT(1.48) = [0.0029821, 0.0030213] > BCC = [0.0029433, 0.0029781]  (gap >= 0.0000040)
+  Section 2 PASSED in 6.50s.
 
 ==============================================================================
 SECTION 3: CONTINUOUS UNRESTRICTED FCC BRAGG-PEAK EXCLUSION [0.745, pi/sqrt(12))
 ==============================================================================
-  Voronoi covering-radius check at chi=1/2: R_cov^6(FCC)=125/1024 < (BCC)=1/4 < (SC)=27/64 < R(1/2)^6 >= 0.51294  VERIFIED!
-  [0.745, 0.747] via SH(0.964): D_trial(xb)_lo=0.030183 > 2*D_FCC(xa)_hi=0.029588 (rate margin >= 0.000149)
-  [0.747, 0.750] via SH(0.966): D_trial(xb)_lo=0.028886 > 2*D_FCC(xa)_hi=0.028379 (rate margin >= 0.000127)
-  [0.750, 0.754] via SH(0.969): D_trial(xb)_lo=0.027171 > 2*D_FCC(xa)_hi=0.026612 (rate margin >= 0.000140)
+  Voronoi covering-radius check at chi=1/2: R_cov^6(FCC)=125/1024 < (BCC)=1/4 < (SC)=27/64 < R(1/2)^6 >= 0.51293  VERIFIED!
+  [0.745, 0.747] via SH(0.964): D_trial(xb)_lo=0.030183 > 2*D_FCC(xa)_hi=0.029588 (rate margin >= 0.000148)
+  [0.747, 0.750] via SH(0.966): D_trial(xb)_lo=0.028885 > 2*D_FCC(xa)_hi=0.028380 (rate margin >= 0.000126)
+  [0.750, 0.754] via SH(0.969): D_trial(xb)_lo=0.027170 > 2*D_FCC(xa)_hi=0.026612 (rate margin >= 0.000139)
   [0.754, 0.761] via SH(0.973): D_trial(xb)_lo=0.024702 > 2*D_FCC(xa)_hi=0.024114 (rate margin >= 0.000147)
-  [0.761, 0.772] via SH(0.980): D_trial(xb)_lo=0.021111 > 2*D_FCC(xa)_hi=0.020139 (rate margin >= 0.000243)
-  [0.772, 0.788] via SH(0.991): D_trial(xb)_lo=0.016605 > 2*D_FCC(xa)_hi=0.015173 (rate margin >= 0.000358)
-  [0.788, 0.805] via SH(1.000): D_trial(xb)_lo=0.013083 > 2*D_FCC(xa)_hi=0.009762 (rate margin >= 0.000830)
-  [0.805, 0.820] via BCC      : D_trial(xb)_lo=0.005459 > 2*D_FCC(xa)_hi=0.005288 (rate margin >= 0.000043)
-  [0.820, 0.840] via BCC      : D_trial(xb)_lo=0.003591 > 2*D_FCC(xa)_hi=0.003137 (rate margin >= 0.000113)
-  [0.840, 0.860] via BCC      : D_trial(xb)_lo=0.002245 > 2*D_FCC(xa)_hi=0.001362 (rate margin >= 0.000221)
-  [0.860, 0.880] via BCC      : D_trial(xb)_lo=0.001302 > 2*D_FCC(xa)_hi=0.000450 (rate margin >= 0.000213)
-  [0.880, 0.896] via BCC      : D_trial(xb)_lo=0.000782 > 2*D_FCC(xa)_hi=0.000084 (rate margin >= 0.000175)
+  [0.761, 0.772] via SH(0.980): D_trial(xb)_lo=0.021110 > 2*D_FCC(xa)_hi=0.020140 (rate margin >= 0.000242)
+  [0.772, 0.788] via SH(0.991): D_trial(xb)_lo=0.016605 > 2*D_FCC(xa)_hi=0.015174 (rate margin >= 0.000358)
+  [0.788, 0.805] via SH(1.000): D_trial(xb)_lo=0.013083 > 2*D_FCC(xa)_hi=0.009763 (rate margin >= 0.000830)
+  [0.805, 0.820] via BCC      : D_trial(xb)_lo=0.005459 > 2*D_FCC(xa)_hi=0.005288 (rate margin >= 0.000042)
+  [0.820, 0.840] via BCC      : D_trial(xb)_lo=0.003591 > 2*D_FCC(xa)_hi=0.003138 (rate margin >= 0.000113)
+  [0.840, 0.860] via BCC      : D_trial(xb)_lo=0.002245 > 2*D_FCC(xa)_hi=0.001362 (rate margin >= 0.000220)
+  [0.860, 0.880] via BCC      : D_trial(xb)_lo=0.001301 > 2*D_FCC(xa)_hi=0.000451 (rate margin >= 0.000212)
+  [0.880, 0.896] via BCC      : D_trial(xb)_lo=0.000782 > 2*D_FCC(xa)_hi=0.000085 (rate margin >= 0.000174)
   [0.896, pi/sqrt(12)) ANALYTIC: D_BCC(0.907)_lo=0.0005208 > 2*D_FCC(0.896)_hi=0.0000175 (rate margin >= 0.0001258)
-  Section 3 PASSED in 4.53s (unbroken continuum [0.745, pi/sqrt(12)) certified!).
+  Section 3 PASSED in 2.33s (unbroken continuum [0.745, pi/sqrt(12)) certified!).
 
 ==============================================================================
-SECTION 4: CHI_MAX TABLE, PHASE BOUNDARIES, FCC 5D STABILITY & HCP FULL RANK
+SECTION 4: ENDPOINTS, BOUNDARY LIMITS, 5D MULTI-START SEARCH, CROSSINGS & HCP
 ==============================================================================
   [4A] Exact admissibility endpoints:
     2-cluster BCC = 0.493654 (< 0.5), SC = 0.698132, HCP_ideal = 0.760030
-    SH / HCP* = 0.806133, FCC = 0.906900, BCC = 0.987307
+    SH (opt c_d/a_d=sqrt(3)/2) / HCP* = 0.806133, FCC = 0.906900, BCC = 0.987307
     Certified FCC exclusion width [0.745, pi/sqrt(12)): 0.161900 vs #11986: 0.007246 (ratio = 22.34x)
-  [4B] P2/m bifurcation formula at chi=0.810: cos(beta) = 0.08452 (beta = 85.15 deg), a(beta)=R(chi)=1.050790
-  [4C] Local 5D stability of cubic FCC (all 3 symmetry perturbations decrease D):
-    chi=0.50: D_FCC=0.38581 | dBCT(+/-0.02)=(-0.00035,-0.00030), dRH=(-0.00234,-0.00288), dORTH=-0.00138
-    chi=0.55: D_FCC=0.26443 | dBCT(+/-0.02)=(-0.00041,-0.00053), dRH=(-0.00215,-0.00258), dORTH=-0.00189
-    chi=0.58: D_FCC=0.20288 | dBCT(+/-0.02)=(-0.00071,-0.00061), dRH=(-0.00170,-0.00222), dORTH=-0.00199
-    chi=0.59: D_FCC=0.18406 | dBCT(+/-0.02)=(-0.00063,-0.00082), dRH=(-0.00146,-0.00174), dORTH=-0.00174
-  [4D] Numerical phase boundaries & excess ratios:
-    chi_1 (FCC -> BCT)        ~= 0.5937
-    chi_FCC-BCC (buried)      ~= 0.7104 (D_FCC~=D_BCC~=0.0319 vs D_BCT~=0.0504, +57.8%)
-    chi_2 (BCT -> SH)         ~= 0.7217
-    chi_3 (SH -> P2/m, exact)  = 0.806133
-    chi_4 (P2/m -> BCT)       ~= 0.8236
+  [4B] C2/m bifurcation curve at chi=0.810: cos(beta_min) = 0.08452 (beta = 85.15 deg), a(beta_min)=R(chi)=1.050790
+       Boundary-limit monotonicity (supremum lies on lambda_1 = R(chi), NOT attained by an admissible crystal):
+       SH   chi=0.75 (r_min=0.96456): D(bdry lim)=0.030191 > D(+2e-4)=0.030168 > D(+2e-3)=0.029926 > D(+1e-2)=0.028888
+       SH   chi=0.80 (r_min=0.99619): D(bdry lim)=0.015225 > D(+2e-4)=0.015210 > D(+2e-3)=0.015072 > D(+1e-2)=0.014494
+       C2/m chi=0.810 (cb_min=0.08452): D(bdry lim)=0.011687 > D(+2e-4)=0.011680 > D(+2e-3)=0.011612 > D(+1e-2)=0.011300
+       C2/m chi=0.815 (cb_min=0.12740): D(bdry lim)=0.009093 > D(+2e-4)=0.009083 > D(+2e-3)=0.008993 > D(+1e-2)=0.008587
+  [4C] Reproducible multi-start 5-parameter search over SL(3,R)/SO(3) (margin lambda_1 - R >= 1e-4):
+    chi=0.580 (44 starts, 24 rand): D_best=0.202907 (FCC=0.202907, BCC=0.150455) | lam1-R=+0.14724 | norms=(1.0873,1.0919,1.0947) ang=(109.6,70.6,70.6)
+    chi=0.650 (43 starts, 24 rand): D_best=0.104732 (FCC=0.090449, BCC=0.067305) | lam1-R=+0.03553 | norms=(1.0120,1.0277,1.1992) ang=(64.9,65.2,90.2)
+    chi=0.700 (40 starts, 24 rand): D_best=0.058339 (FCC=0.039553, BCC=0.036555) | lam1-R=+0.02450 | norms=(1.0254,1.0256,1.1957) ang=(115.4,64.6,90.0)
+    chi=0.750 (38 starts, 24 rand): D_best=0.030150 (FCC=0.011875, BCC=0.018426) | lam1-R=+0.00010 | norms=(1.0243,1.0587,1.0633) ang=(119.9,90.0,90.0)
+    chi=0.800 (35 starts, 24 rand): D_best=0.015209 (FCC=0.002865, BCC=0.008210) | lam1-R=+0.00010 | norms=(1.0465,1.0494,1.0523) ang=(120.1,90.0,90.0)
+    chi=0.810 (35 starts, 24 rand): D_best=0.011543 (FCC=0.002067, BCC=0.006836) | lam1-R=+0.00010 | norms=(1.0509,1.0509,1.0509) ang=(89.5,120.0,85.2)
+    chi=0.830 (32 starts, 24 rand): D_best=0.004710 (FCC=0.000972, BCC=0.004584) | lam1-R=+0.03884 | norms=(1.0982,1.1331,1.1348) ang=(58.2,61.1,61.1)
+    chi=0.850 (31 starts, 24 rand): D_best=0.003002 (FCC=0.000371, BCC=0.002968) | lam1-R=+0.03777 | norms=(1.1056,1.1316,1.1316) ang=(58.5,60.8,60.8)
+    5D multi-start search completed in 18.66s.
+  [4D] Local 5D stability of cubic FCC & numerical crossings between selected trial families:
+    FCC local stability chi=0.50: D_FCC=0.38581 | dBCT=(-0.00034,-0.00038), dRH=(-0.00234,-0.00282), dORTH=-0.00137
+    FCC local stability chi=0.55: D_FCC=0.26443 | dBCT=(-0.00040,-0.00054), dRH=(-0.00215,-0.00262), dORTH=-0.00188
+    FCC local stability chi=0.58: D_FCC=0.20288 | dBCT=(-0.00071,-0.00070), dRH=(-0.00170,-0.00212), dORTH=-0.00203
+    FCC local stability chi=0.59: D_FCC=0.18406 | dBCT=(-0.00063,-0.00070), dRH=(-0.00146,-0.00183), dORTH=-0.00174
+    chi_1 (FCC -> BCT)             ~= 0.5937
+    chi_FCC-BCC (buried)           ~= 0.7104 (D_FCC~=D_BCC~=0.0319 vs D_BCT~=0.0504, +57.8%)
+    chi_2 (BCT -> SH bdry lim)     ~= 0.7217
+    chi_3 (SH -> C2/m, exact)       = 0.806133
+    chi_4 (C2/m bdry lim -> BCT)   ~= 0.8235
     SH/BCC numerical ratio at chi=0.80: 1.841 (+84.1%), at chi=0.805: 1.872
   [4E] HCP full-rank Monte Carlo cross-check:
     HCP ideal (c^2/a^2=8/3)      chi=0.58: MC D=0.10575, rank_drops=0/2000
     HCP ideal (c^2/a^2=8/3)      chi=0.70: MC D=0.01925, rank_drops=0/2000
     HCP stretched (c^2/a^2=3)    chi=0.70: MC D=0.02550, rank_drops=0/2000
     HCP stretched (c^2/a^2=3)    chi=0.80: MC D=0.00225, rank_drops=0/2000
-  Section 4 PASSED in 2.48s.
+  Section 4 PASSED in 21.63s.
 
 ==============================================================================
 SECTION 5: EXACT 3D STEP-PROFILE POTENTIAL — FINITE-N ANOMALY & QUARTIC SCALING
@@ -115,12 +131,12 @@ SECTION 5: EXACT 3D STEP-PROFILE POTENTIAL — FINITE-N ANOMALY & QUARTIC SCALIN
     L=10 (N=1000): D_N(SH)=0.18300, D_N(FCC)=0.07900 > D_N(BCC)=0.02700  [inverted vs thermodynamic limit!]
     L=12 (N=1728): D_N(SH)=0.14062, D_N(FCC)=0.05266 > D_N(BCC)=0.01562  [inverted vs thermodynamic limit!]
   [5B] Direct nonlinear quartic scaling along random ker(J) vectors (L=5, N=125):
-    FCC (chi=0.58)        : n_zero=107/375 (D_N=0.8560), E(2e-4)=5.461e-16, E(4e-4)=8.737e-15, slope=4.00000
-    BCC (chi=0.58)        : n_zero= 75/375 (D_N=0.6000), E(2e-4)=5.573e-16, E(4e-4)=8.916e-15, slope=4.00001
-    BCT(1.86) (chi=0.70)  : n_zero= 31/375 (D_N=0.2480), E(2e-4)=1.726e-15, E(4e-4)=2.762e-14, slope=4.00000
-    SH(1.00) (chi=0.80)   : n_zero= 47/375 (D_N=0.3760), E(2e-4)=8.617e-16, E(4e-4)=1.379e-14, slope=4.00000
-  Section 5 PASSED in 2.41s.
+    FCC (chi=0.58)        : n_zero=107/375 (D_N=0.8560), E(2e-4)=6.801e-16, E(4e-4)=1.088e-14, slope=4.00000
+    BCC (chi=0.58)        : n_zero= 75/375 (D_N=0.6000), E(2e-4)=5.238e-16, E(4e-4)=8.381e-15, slope=4.00000
+    BCT(1.86) (chi=0.70)  : n_zero= 31/375 (D_N=0.2480), E(2e-4)=7.285e-16, E(4e-4)=1.166e-14, slope=4.00000
+    SH(1.00) (chi=0.80)   : n_zero= 47/375 (D_N=0.3760), E(2e-4)=9.337e-16, E(4e-4)=1.494e-14, slope=4.00000
+  Section 5 PASSED in 0.93s.
 
 ==============================================================================
-ALL VERIFICATION CHECKS PASSED SUCCESSFULLY in 23.38s (exit 0).
+ALL VERIFICATION CHECKS PASSED SUCCESSFULLY in 32.86s (exit 0).
 ==============================================================================

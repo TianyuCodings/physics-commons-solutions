@@ -1,9 +1,12 @@
 ==============================================================================
-CHECK 1: THEOREM 1 -- SHAPE INVARIANT S[Phi], FAMILY Psi_s, & TRICHOTOMY
+CHECK 1: THEOREM 1 -- SHAPE INVARIANT S[Phi], FAMILY Psi_s, & 4-REGIME CLASSIFICATION
 ==============================================================================
-  Max |S[Psi_s] - s| over 8 canonical regimes (s in [-2, 2]): 5.59e-08
+  Max |S[Psi_s] - s| over 10 regimes (s in [-2, 3]): 5.59e-08
   MYEGA exact identity S(x) = 1 - (2+Cx)^(-2) in (3/4, 1): max err = 6.94e-09
-  Global blow-up bound (S >= S0 > 1) and entireness bound (S <= 1): VERIFIED.
+  Subcase 1b counterexample Phi(x)=-sqrt(1-x): S=3 everywhere (err=9.20e-04), Phi'(1-)=+inf, yet Phi(1-)=0 (tau_alpha=1 < inf).
+  Subcase 1b Psi_s(u_*^-) = 1/(s-2) < inf verified for s = 2.5, 3.0, 4.0.
+  Subcase 1b non-constant-S (inf S=1.5, S(1-)=3; S err=3.0e-08): Delta Phi = 2.361344 < inf (tau(1-)/tau(0) = 10.6052 < inf).
+  Cases 1a (1<S<=2 divergence), 1b (S>2 finite cusp), 2 (S<=1 entireness), 3 (S<=0, Arrhenius crossover): VERIFIED.
 
 ==============================================================================
 CHECK 2: THEOREM 2 (BARE-ARRHENIUS INFLATION) & THEOREM 3 (COORDINATE LAW)
@@ -17,18 +20,26 @@ CHECK 2: THEOREM 2 (BARE-ARRHENIUS INFLATION) & THEOREM 3 (COORDINATE LAW)
   Theorem 3c Simon 2026 Table I (NPT P=30, gamma=7.5): alpha_th=+0.090, S_map=+0.207 (S_NVT=-0.85 -> S_NPT=-0.49, shift=+0.36).
 
 ==============================================================================
-CHECK 3: THEOREM 4 -- MINIMAX SEPARATION, EXACT FISHER CRLB, & EIV BOUND
+CHECK 3: THEOREM 4 -- SMALL-CURVATURE ASYMPTOTIC & EXACT FINITE-CURVATURE CRLB
 ==============================================================================
-  Design-independent CRLB constants: C_opt = 48.000000 (exact 48), C_unif = 79.372539 (exact 30*sqrt(7)=79.372539)
-  Exact finite-eps Fisher ratio SE_exact / SE_asymp (uniform design):
-        s | eps=0.10 eps=0.25 eps=0.40 eps=0.55 eps=0.70
-    -1.00 |   0.9861   0.9100   0.7471      N/A      N/A
-     0.00 |   0.9988   0.9925   0.9804   0.9619   0.9358
-     0.50 |   1.0014   1.0087   1.0225   1.0431   1.0710
-     1.00 |   1.0015   1.0092   1.0237   1.0451   1.0735
-     1.33 |   1.0002   1.0009   1.0024   1.0047   1.0078
-     1.50 |   0.9991   0.9942   0.9851   0.9717   0.9540
-     2.00 |   0.9942   0.9633   0.9050   0.8166   0.6929
+  Small-curvature (eps->0) leading-order constants: C_opt = 48.000000 (exact 48), C_unif = 79.372539 (exact 30*sqrt(7)=79.372539)
+  Exact finite-eps nonlinear Fisher constant C_exact (uniform design; compare C_unif=79.37, C_opt=48.0):
+        s |        eps=0.10        eps=0.40        eps=0.70        eps=0.85
+    -1.00 |  78.27 (0.9861)  59.30 (0.7471)             N/A             N/A
+     0.00 |  79.28 (0.9988)  77.82 (0.9804)  74.28 (0.9358)  71.39 (0.8994)
+     0.50 |  79.48 (1.0014)  81.16 (1.0225)  85.00 (1.0710)  87.85 (1.1068)
+     1.00 |  79.49 (1.0015)  81.26 (1.0237)  85.21 (1.0735)  88.04 (1.1092)
+     1.33 |  79.38 (1.0002)  79.57 (1.0024)  79.99 (1.0078)  80.31 (1.0119)
+     1.50 |  79.30 (0.9991)  78.19 (0.9851)  75.72 (0.9540)  73.96 (0.9318)
+     2.00 |  78.91 (0.9942)  71.83 (0.9050)  55.00 (0.6929)  41.24 (0.5196)
+  Exact finite-eps nonlinear Fisher constant C_exact for Chebyshev-Lobatto [and adapted 4-pt optimal] designs:
+        s |          eps=0.10          eps=0.40          eps=0.70          eps=0.85
+     0.00 |  47.94 [ 47.93]    47.01 [ 46.89]    44.74 [ 44.32]    42.86 [ 42.17]  
+     1.00 |  48.19 [ 48.07]    51.15 [ 49.17]    58.05 [ 51.62]    63.23 [ 53.38]  
+     1.33 |  48.24 [ 48.00]    51.89 [ 48.06]    60.37 [ 48.19]    66.79 [ 48.29]  
+     1.50 |  48.26 [ 47.95]    52.13 [ 47.16]    61.11 [ 45.39]    67.96 [ 44.11]  
+     2.00 |  48.27 [ 47.69]    52.27 [ 42.99]    61.03 [ 31.87]    68.57 [ 22.86]  
+  Confirmed finite-eps sub-48 behavior: uniform s=2,eps=0.85 -> 41.24; opt 4-pt s=2,eps=0.70 -> 31.87; CL s=0,eps=0.70 -> 44.74 (< 48).
   Exact continuous nonlinear L2 & L_inf minimax (VFT reference, log10(tau_g/tau_inf)=16):
       m D10   eps |    VFT-MYEGA L2(Linf) [P3] |      VFT-Par L2(Linf) [P3] | MYEGA-Par L2
      40   6 0.254 | 0.0028 (0.0046) [0.0028] | 0.0073 (0.0121) [0.0073] |   0.0045
@@ -44,23 +55,27 @@ CHECK 3: THEOREM 4 -- MINIMAX SEPARATION, EXACT FISHER CRLB, & EIV BOUND
     110  10 0.729 | 0.0357 (0.0601) [0.0344] | 0.1036 (0.1779) [0.1003] |   0.0700
     110  14 1.194 | 0.1473 (0.2567) [0.1336] | 0.4114 (0.7683) [0.3773] |   0.2924
   Neyman-Pearson (m=80, 6 dec, VFT vs MYEGA, 95% conf / 80% power): sigma_10 <= 0.00785 dec at N=20; N >= 811 at sigma_10=0.05 dec.
-  Brambilla DLS inset EIV slopes d(log10 tau)/dphi: min=34.8, median=97.8, max=337.2 dec/phi
-    sigma_phi=0.0000 (sigma_y=0.05 dec): RMS_eff=0.0500 dec -> SE(s)=0.124 (SNR for d=1 vs d=2: 1.35)
-    sigma_phi=0.0005 (sigma_y=0.05 dec): RMS_eff=0.0946 dec -> SE(s)=0.217 (SNR for d=1 vs d=2: 0.77)
-    sigma_phi=0.0010 (sigma_y=0.05 dec): RMS_eff=0.1683 dec -> SE(s)=0.341 (SNR for d=1 vs d=2: 0.49)
-    sigma_phi=0.0020 (sigma_y=0.05 dec): RMS_eff=0.3253 dec -> SE(s)=0.602 (SNR for d=1 vs d=2: 0.28)
+  Brambilla DLS inset EIV slopes at s=4/3 (delta=2): min=34.8, median=97.8, max=337.2 dec/phi
+    [s=4/3 (delta=2)] sigma_phi=0.0000 (sigma_y=0.05 dec): RMS_eff=0.0500 dec -> SE(s)=0.124 (SNR d=1 vs d=2: 1.35)
+    [s=4/3 (delta=2)] sigma_phi=0.0005 (sigma_y=0.05 dec): RMS_eff=0.0946 dec -> SE(s)=0.217 (SNR d=1 vs d=2: 0.77)
+    [s=4/3 (delta=2)] sigma_phi=0.0010 (sigma_y=0.05 dec): RMS_eff=0.1683 dec -> SE(s)=0.341 (SNR d=1 vs d=2: 0.49)
+    [s=4/3 (delta=2)] sigma_phi=0.0020 (sigma_y=0.05 dec): RMS_eff=0.3253 dec -> SE(s)=0.602 (SNR d=1 vs d=2: 0.28)
+    [s_hat=0.60] sigma_phi=0.0000 (sigma_y=0.05 dec): RMS_eff=0.0500 dec -> SE(s)=0.115 (SNR d=1 vs d=2: 1.45)
+    [s_hat=0.60] sigma_phi=0.0005 (sigma_y=0.05 dec): RMS_eff=0.0902 dec -> SE(s)=0.178 (SNR d=1 vs d=2: 0.94)
+    [s_hat=0.60] sigma_phi=0.0010 (sigma_y=0.05 dec): RMS_eff=0.1583 dec -> SE(s)=0.253 (SNR d=1 vs d=2: 0.66)
+    [s_hat=0.60] sigma_phi=0.0020 (sigma_y=0.05 dec): RMS_eff=0.3045 dec -> SE(s)=0.389 (SNR d=1 vs d=2: 0.43)
 
 ==============================================================================
 CHECK 4: HECKSHER-DYRE (2008) 42 MOLECULAR LIQUIDS AUDIT (609 POINTS)
 ==============================================================================
   Loaded all 42 liquids (609 pts); 41 with N>=6 (604 pts), excluded FAN (N=5).
-  CRLB validation on 28 interior-CI liquids: Spearman r = 0.985 (p=2.4e-21), median CI_emp/CI_CRLB = 0.72
+  Leading-order CRLB validation on 28 interior-CI liquids: Spearman r = 0.985 (p=2.4e-21), median CI_emp/CI_CRLB = 0.72
   Fair 4p singular vs non-singular (41 liquids):
     Non-singular 4p <= Singular 4p RMS         : 30/41
     Non-singular beats Singular by >15% RMS    : 21/41
     Singular beats Non-singular by >15% RMS    : 2/41 -> ['Gly', 'Xyl']
-      Gly: VFT+Arr=0.0019 vs DExp+Arr=0.0025 dec (ratio=1.357)
-      Xyl: VFT+Arr=0.0027 vs DExp+Arr=0.0035 dec (ratio=1.461)
+      Gly: best_S4(Psi_s>1)=0.00186 (VFT+Arr=0.00194) vs DExp+Arr=0.00252 dec (NS/S=1.357)
+      Xyl: best_S4(Psi_s>1)=0.00237 (VFT+Arr=0.00265) vs DExp+Arr=0.00346 dec (NS/S=1.461)
   Autocorrelation-corrected (Bartlett VIF) 95% CIs:
     Strictly s < 1.0 (reject all finite-T s>1) : 12/41 -> ['AFEH', 'DC704', 'DHIQ', 'DPGDME', 'ER', 'KDE', 'MTHF', 'PDE', 'PT', 'TCP', 'dIBP', 'tNB']
     Strictly s < 0.0 (concave barrier)         : 4/41 -> ['AFEH', 'DC704', 'PDE', 'PT']
@@ -92,12 +107,13 @@ CHECK 4: HECKSHER-DYRE (2008) 42 MOLECULAR LIQUIDS AUDIT (609 POINTS)
 CHECK 5: SCALLIET ET AL. (PRX 2022) & SIMON ET AL. (PRX 2026) SIMULATIONS
 ==============================================================================
   Scalliet 2022 TTS Arrhenius slopes: 3D E_A=2.77 (paper: 2.67), 2D E_A=2.98 (paper: 2.97)
-    3D sub-onset 1/T>=8 (MD+TTS)  : N=29 Dec=6.51 s= -3.80 [ -4.55, -3.20] | c2=+0.0409(p=5.8e-10) c3=-0.01116(p=8.0e-12) Arr_rms=0.1398 DW=0.60
-    3D MD-only 1/T>=8 (no TTS!)   : N=25 Dec=4.98 s= -2.80 [ -3.15, -2.40] | c2=+0.0638(p=5.4e-13) c3=-0.01303(p=2.8e-08) Arr_rms=0.1340 DW=1.57
-    3D sub-MCT 1/T>=10.5 (MD+TTS) : N=16 Dec=4.37 s= -6.00 [ -6.00,  2.50] | c2=+0.0049(p=4.1e-01) c3=-0.00214(p=7.3e-01) Arr_rms=0.0268 DW=1.77
-    3D sub-MCT 1/T>=10.5 (MD-only): N=12 Dec=2.84 s=  2.50 [ -6.00,  2.50] | c2=+0.0287(p=2.1e-02) c3=+0.00330(p=8.4e-01) Arr_rms=0.0238 DW=2.88
-    2D MD-only (T<=To, no TTS!)   : N=24 Dec=6.29 s= -1.65 [ -1.90, -1.10] | c2=+0.0776(p=1.6e-13) c3=-0.01042(p=6.0e-06) Arr_rms=0.2267 DW=1.82
-    2D sub-MCT 1/T>=8.33 (MD+TTS) : N=14 Dec=4.35 s=  2.50 [ -6.00,  2.50] | c2=-0.0249(p=5.2e-02) c3=+0.01305(p=2.9e-01) Arr_rms=0.0457 DW=1.66
+    3D sub-onset 1/T>=8 (MD+TTS)  : N=29 Dec=6.51 s= -3.80 raw=[ -4.55, -3.20] NW=[ -5.95, -1.50] | c2=+0.0409(p=5.8e-10) c3=-0.01116(p=8.0e-12) Arr_rms=0.1398 DW=0.60
+    3D MD-only 1/T>=8 (no TTS!)   : N=25 Dec=4.98 s= -2.80 raw=[ -3.15, -2.40] NW=[ -3.20, -2.25] | c2=+0.0638(p=5.4e-13) c3=-0.01303(p=2.8e-08) Arr_rms=0.1340 DW=1.57
+    3D sub-MCT 1/T>=10.5 (MD+TTS) : N=16 Dec=4.37 s= -6.00 raw=[ -6.00,  2.50] NW=[ -6.00,  2.50] | c2=+0.0049(p=4.1e-01) c3=-0.00214(p=7.3e-01) Arr_rms=0.0268 DW=1.77
+    3D sub-MCT 1/T>=10.5 (MD-only): N=12 Dec=2.84 s=  2.50 raw=[ -6.00,  2.50] NW=[ -6.00,  2.50] | c2=+0.0287(p=2.1e-02) c3=+0.00330(p=8.4e-01) Arr_rms=0.0238 DW=2.88
+    2D MD-only (1/T>=4, no TTS!)  : N=24 Dec=6.29 s= -1.65 raw=[ -1.90, -1.10] NW=[ -1.90, -1.05] | c2=+0.0776(p=1.6e-13) c3=-0.01042(p=6.0e-06) Arr_rms=0.2267 DW=1.82
+    2D MD-only (T<=To, 1/T>=5)    : N=23 Dec=5.71 s= -3.25 raw=[ -3.95, -1.65] NW=[ -3.95, -1.65] | c2=+0.0647(p=2.5e-10) c3=-0.01301(p=3.7e-04) Arr_rms=0.1395 DW=2.28
+    2D sub-MCT 1/T>=8.33 (MD+TTS) : N=14 Dec=4.35 s=  2.50 raw=[ -6.00,  2.50] NW=[ -6.00,  2.50] | c2=-0.0249(p=5.2e-02) c3=+0.01305(p=2.9e-01) Arr_rms=0.0457 DW=1.66
 
   Simon, Barrat, Berthier (PRX 2026) -- NVT (Fig. 5) vs NPT (Fig. 7 & Table I):
     NVT md_fsqt   : full[0.40,1.0] s=+0.80 | T in [1.0,1.88] s=+0.35 | deep 1/T>=0.65(N=13) s=-0.85 [-1.30,-0.15] (p_cub=0.011, DW=2.95)
@@ -117,26 +133,49 @@ CHECK 5: SCALLIET ET AL. (PRX 2022) & SIMON ET AL. (PRX 2026) SIMULATIONS
 ==============================================================================
 CHECK 6: HARD-SPHERE AUDIT (BRAMBILLA 2009, BERTHIER 2016, BERTHIER-EDIGER 2020)
 ==============================================================================
-  6a. Brambilla et al. (PRL 2009) -- Onset-contamination reversal:
+  6a. Brambilla et al. (PRL 2009) -- Exponent undetermined under EIV & binary MC:
     DLS phi>0.41 (in phi)                : N=37 s=+1.35 [+1.25,+1.45] | rms10(Par/Exp/d2/d1)=0.8594/0.1786/0.1337/0.1468 | x0(d1/d2)=0.6161/0.6368
     DLS inset phi>0.55 (in phi)          : N=27 s=+0.60 [+0.20,+1.15] | rms10(Par/Exp/d2/d1)=0.1787/0.1396/0.1516/0.1595 | x0(d1/d2)=0.6190/0.6356
     DLS inset phi>0.55 (in Z_CS)         : N=27 s=+0.30 [-0.10,+1.10] | rms10(Par/Exp/d2/d1)=0.1382/0.1442/0.1536/0.1591 | x0(d1/d2)=31.9745/35.7398
     Binary MC phi>0.41 (in phi)          : N=22 s=+1.55 [+1.50,+1.55] | rms10(Par/Exp/d2/d1)=0.6399/0.1589/0.0713/0.0336 | x0(d1/d2)=0.6185/0.6421
     Binary MC inset phi>0.55 (in phi)    : N=16 s=+1.30 [+0.95,+1.70] | rms10(Par/Exp/d2/d1)=0.0743/0.0351/0.0315/0.0326 | x0(d1/d2)=0.6181/0.6342
     Binary MC inset phi>0.55 (in Z_BMCSL): N=16 s=+1.25 [+0.70,+1.85] | rms10(Par/Exp/d2/d1)=0.0538/0.0326/0.0316/0.0325 | x0(d1/d2)=29.8389/33.2624
+    DLS inset ODR (sig_y=0.05, sig_phi=0.001): s_hat=+1.35, chi2=50.20 (chi2/dof=2.18), 95%CI=[+0.95,+1.85] (F:[+0.70,+2.15]) | chi2(s=1/4/3/1.5)=52.68/50.22/50.47 (d=2 p=0.897)
+    DLS inset ODR (sig_y=0.05, sig_phi=0.002): s_hat=+1.65, chi2=19.35 (chi2/dof=0.84), 95%CI=[+0.90,+2.55] (F:[+0.90,+2.50]) | chi2(s=1/4/3/1.5)=21.95/19.98/19.50 (d=2 p=0.425)
 
   6b. Berthier et al. (PRL 2016, Delta=23% HS; swap equilibrium up to phi=0.655, Z=38.70):
-    In phi   (N=16): s=+0.80 [+0.55,+1.00] DW=1.65 | d=1 phi0=0.6512 < 0.655 (FALSIFIED)
-    In Z_poly(N=16): s=+0.20 [-0.20,+0.65] DW=1.62 | d=1 Z0=37.69 < 38.70 (FALSIFIED)
+    In phi   (N=16): s=+0.80 raw=[+0.55,+1.00] NW=[+0.50,+1.05] DW=1.65
+    In Z_poly(N=16): s=+0.20 raw=[-0.20,+0.65] NW=[-0.25,+0.70] DW=1.62 (dynamics reject all s>1)
+    Swap-MC x0 test (delta=1): phi0=0.6512 95%CI=[0.6465,0.6568] vs 0.655 (p_2s=0.154, p_1s=0.077); Z0=37.69 95%CI=[36.10,39.76] vs 38.70 (p_2s=0.283, p_1s=0.141)
 
-  6c. Berthier & Ediger (JCP 2020, Z >= 17, N=9; swap equilibrium up to Z_max = 50.0):
-    Dynamics alone: s_Z = +1.05 [+0.20,+1.95] (dynamically unidentifiable)
-    s=1.5000 (delta=1 (VFT)      ): Z0=36.75 [FALSIFIED (Z0<50)] rms10=0.0569 (vs s=1 entire rms10=0.0498)
-    s=1.3333 (delta=2 (Brambilla)): Z0=42.97 [FALSIFIED (Z0<50)] rms10=0.0526 (vs s=1 entire rms10=0.0498)
-    s=1.2500 (delta=3            ): Z0=49.26 [FALSIFIED (Z0<50)] rms10=0.0511 (vs s=1 entire rms10=0.0498)
-    s=1.2000 (delta=4            ): Z0=55.58 [FEASIBLE (Z0>50)] rms10=0.0505 (vs s=1 entire rms10=0.0498)
-    Exact joint swap-MC feasibility bound: Z0 > 50 => s <= 1.243 (delta >= 3.12).
+  6c. Berthier & Ediger (JCP 2020, Z >= 17, N=9, dof=6; swap equilibrium up to Z_max = 50.0):
+    Dynamics alone: s_Z = +1.05 [+0.20,+1.95], DW=2.69, rho1=-0.35 (dynamically unidentifiable)
+    Entire s=1 (double-exponential) baseline RMSD: 0.0498 dec
+    delta      s | Z0_hat    SE |     Prof 95% CI | 1s UB95 |     Wald 95% CI |  F(50)     p_2s     p_1s |  rms10 | Status
+     1.00 1.5000 |  36.75  0.69 | [35.29, 38.70] |   38.25 | [35.06, 38.45] |  84.82  0.00009  0.00005 | 0.0569 | EXCLUDED (95% 2s)
+     2.00 1.3333 |  42.97  0.99 | [40.84, 45.71] |   45.08 | [40.55, 45.38] |  27.36  0.00196  0.00098 | 0.0526 | EXCLUDED (95% 2s)
+     2.50 1.2857 |  46.11  1.14 | [43.65, 49.27] |   48.55 | [43.32, 48.90] |   8.57  0.02637  0.01319 | 0.0517 | EXCLUDED (95% 2s)
+     2.60 1.2778 |  46.74  1.17 | [44.21, 49.98] |   49.24 | [43.87, 49.60] |   6.04  0.04930  0.02465 | 0.0516 | EXCLUDED (95% 2s)
+     2.70 1.2703 |  47.37  1.20 | [44.77, 50.70] |   49.94 | [44.43, 50.31] |   3.94  0.09438  0.04719 | 0.0515 | EXCLUDED (95% 1s)
+     3.00 1.2500 |  49.26  1.29 | [46.45, 52.85] |   52.03 | [46.09, 52.43] |   0.31  0.59598  0.29799 | 0.0511 | COMPATIBLE (not excl.)
+     4.00 1.2000 |  55.58  1.61 | [52.08, 60.03] |   59.02 | [51.65, 59.52] |  17.66  0.00567  0.99717 | 0.0505 | COMPATIBLE (not excl.)
+    Exact continuous swap-MC (Z0 > 50) exclusion boundaries with full profile-F uncertainty:
+      95% CL two-sided (p_2s < 0.05, 95% CI UB < 50): delta < 2.602 (s > 1.2776)
+      95% CL one-sided (p_1s < 0.05, H0: Z0 >= 50)  : delta < 2.709 (s > 1.2696)
+      99% CL two-sided (p_2s < 0.01)                : delta < 2.333 (s > 1.3000)
+      99% CL one-sided (p_1s < 0.01)                : delta < 2.454 (s > 1.2895)
+      (Point-estimate crossing Z0_hat = 50 only     : delta = 3.117, s = 1.2429; NOT an exclusion bound)
+    Parametric bootstrap cross-check (B=2000, Gaussian dof-scaled noise):
+      delta=1.00: boot 95% CI=[35.54, 38.33], P(Z0_boot >= 50)=0.0000
+      delta=2.00: boot 95% CI=[41.18, 45.15], P(Z0_boot >= 50)=0.0000
+      delta=2.60: boot 95% CI=[44.61, 49.36], P(Z0_boot >= 50)=0.0070
+      delta=3.00: boot 95% CI=[46.92, 52.24], P(Z0_boot >= 50)=0.2940
+    Onset-cutoff sensitivity (profile-F two-sided p at Z0 = 50):
+      Z>=12.0 (N=11): d=1 Z0=36.40(p=0.0000) | d=2 Z0=42.96(p=0.0000) | d=3 Z0=49.66(p=0.6995)
+      Z>=15.0 (N=10): d=1 Z0=36.45(p=0.0000) | d=2 Z0=42.74(p=0.0002) | d=3 Z0=49.12(p=0.4064)
+      Z>=17.0 (N= 9): d=1 Z0=36.75(p=0.0001) | d=2 Z0=42.97(p=0.0020) | d=3 Z0=49.26(p=0.5960)
+      Z>=20.0 (N= 8): d=1 Z0=37.62(p=0.0019) | d=2 Z0=43.93(p=0.0323) | d=3 Z0=50.29(p=0.8958)
 
 ==============================================================================
-ALL CHECKS PASSED SUCCESSFULLY in 40.47 s.
+ALL CHECKS PASSED SUCCESSFULLY in 35.98 s.
 ==============================================================================

@@ -1,40 +1,57 @@
 ==============================================================================
 PILLAR 1: AUDIT OF 3D LPA FRG FIXED POINTS (FEJOS 2022 & FEJOS-HATSUDA 2024)
 ==============================================================================
-  [OK] 18x18 engine matches 2404.00554 U(3)xU(3) to 4.11e-15, invariance=5.55e-17, Eq.(A2) rel_diff=4.20e-08
+  [OK] 18x18 engine matches 2404.00554 U(3)xU(3) to 4.11e-15, Nf_3.nb to 8.33e-15, invariance=5.55e-17, Eq.(A2) rel_diff=4.20e-08
 
-  Exact 5D-Schur vs Full-9D stability audit of all 9 N_f=3 fixed points in 2404.00554:
-    O(18)      : RD(5D-Schur)=3 -> RD(Full-9D)=3 (complex=0) | lowest 3 (9D)=[-1.5057+0.j -1.2736+0.j -0.9043+0.j]
-    Ctilde23   : RD(5D-Schur)=2 -> RD(Full-9D)=2 (complex=2) | lowest 3 (9D)=[-1.1181+0.j    -0.7301+0.j     0.3546-4.288j]
-    A_4^3      : RD(5D-Schur)=4 -> RD(Full-9D)=5 (complex=2) | lowest 3 (9D)=[-2.0171+0.j -1.5654+0.j -1.1197+0.j]
-    A_1*^3     : RD(5D-Schur)=1 -> RD(Full-9D)=3 (complex=6) | lowest 3 (9D)=[-0.9535+0.j     -0.3675-4.8902j -0.3675+4.8902j]
-    A_I,2*^3   : RD(5D-Schur)=2 -> RD(Full-9D)=4 (complex=6) | lowest 3 (9D)=[-7.556 +0.j     -4.7456-0.2248j -4.7456+0.2248j]
-    A_II,3*^3  : RD(5D-Schur)=3 -> RD(Full-9D)=4 (complex=6) | lowest 3 (9D)=[-3.4829-1.6202j -3.4829+1.6202j -1.5352-1.1946j]
-    A_III,3*^3 : RD(5D-Schur)=3 -> RD(Full-9D)=5 (complex=4) | lowest 3 (9D)=[-6.9777+0.j     -3.4802-1.4025j -3.4802+1.4025j]
-    A_IV,4*^3  : RD(5D-Schur)=4 -> RD(Full-9D)=6 (complex=4) | lowest 3 (9D)=[-2.1202+0.j -1.8602+0.j -1.4496+0.j]
-    A_V,4*^3   : RD(5D-Schur)=4 -> RD(Full-9D)=4 (complex=2) | lowest 3 (9D)=[-2.0139+0.j -1.6021+0.j -1.0931+0.j]
-  [OK] Ctilde23 vacuum check: g2=-0.620423 < 0 => V4(rank-1)=0.1836 < V4(U(3)_V)=0.5973
-  [OK] Refuted Case III (A_1*^3 has 3 RD in 9D) and complex-pair audit of Ctilde23 verified!
+  Unprojected 5D-Schur vs Full-9D stability audit of all 9 N_f=3 fixed points in 2404.00554:
+    O(18)      : RD(5D-Schur)=3 -> RD(Full-9D)=3 (cpx=0, minReJmm=+2.7586) | low3(9D)=[-1.5057+0.j -1.2736+0.j -0.9043+0.j]
+    Ctilde23   : RD(5D-Schur)=2 -> RD(Full-9D)=2 (cpx=2, minReJmm=+2.4277) | low3(9D)=[-1.1181+0.j    -0.7301+0.j     0.3546-4.288j]
+    A_4^3      : RD(5D-Schur)=4 -> RD(Full-9D)=5 (cpx=2, minReJmm=-0.0396) | low3(9D)=[-2.0171+0.j -1.5654+0.j -1.1197+0.j]
+    A_1*^3     : RD(5D-Schur)=1 -> RD(Full-9D)=3 (cpx=6, minReJmm=+2.4275) | low3(9D)=[-0.9535+0.j     -0.3675-4.8902j -0.3675+4.8902j]
+    A_I,2*^3   : RD(5D-Schur)=2 -> RD(Full-9D)=4 (cpx=6, minReJmm=-7.1086) | low3(9D)=[-7.556 +0.j     -4.7456-0.2248j -4.7456+0.2248j]
+    A_II,3*^3  : RD(5D-Schur)=3 -> RD(Full-9D)=4 (cpx=6, minReJmm=-2.7592) | low3(9D)=[-3.4829-1.6202j -3.4829+1.6202j -1.5352-1.1946j]
+    A_III,3*^3 : RD(5D-Schur)=3 -> RD(Full-9D)=5 (cpx=4, minReJmm=-5.8503) | low3(9D)=[-6.9777+0.j     -3.4802-1.4025j -3.4802+1.4025j]
+    A_IV,4*^3  : RD(5D-Schur)=4 -> RD(Full-9D)=6 (cpx=4, minReJmm=-0.5089) | low3(9D)=[-2.1202+0.j -1.8602+0.j -1.4496+0.j]
+    A_V,4*^3   : RD(5D-Schur)=4 -> RD(Full-9D)=4 (cpx=2, minReJmm=+0.2148) | low3(9D)=[-2.0139+0.j -1.6021+0.j -1.0931+0.j]
+  [OK] Ctilde23: RD unchanged (1 in 6D U(3)xU(3), 2 in 9D SU(3)xSU(3)), y_t=-1.1181, cpx pair=0.3546-4.2880j
+  [OK] Ctilde23 quartic vacuum: g2=-0.620423 < 0 => V4(rank-1)=0.1836 < V4(U(3)_V)=0.5973
+  [OK] A_1*^3 (Case III) overturned at O(Phi^6): RD(5D)=1 -> RD(9D)=3 despite minRe(Jmm)=+2.4275 > 0
   [OK] Ctilde^Nf Hopf bifurcation at Nf_Hopf = 3.51446951 (RD(6D)=3 for all Nf>=4)
   [OK] Table I C_1^inf: RD(S3)=1, RD(6D)=4, min(J_mm)=-1.8124 < 0
 
 ==============================================================================
-PILLAR 2: O(Phi^6) -> O(Phi^8) FOLD ANNIHILATION, LPA' eta & 16D SEARCH
+PILLAR 2: O(Phi^6) -> O(Phi^8) CONTINUATION, LPA' eta, AND 10D/16D CATALOGS
 ==============================================================================
-  [OK] Ctilde23 (10D Homotopy A) exact fold s_fold = 0.04915312 (detJ: -8.76e+06 -> +2.40e+06)
-  [OK] A_1*^3 (16D) exact fold: s_fold^(A) = 0.02647514, s_fold^(B) = 0.05532118
-  [OK] LPA' Ctilde23 at eta=0.00: annihilates before s=1 (s_c = 0.04914)
-  [OK] LPA' Ctilde23 at eta=0.04: annihilates before s=1 (s_c = 0.05285)
-  [OK] LPA' Ctilde23 at eta=0.10: annihilates before s=1 (s_c = 0.05969)
-  [OK] LPA' Ctilde23 at eta=0.20: annihilates before s=1 (s_c = 0.07615)
-  [OK] 50-start 16D SU(3)xSU(3) O(Phi^8) global search: 0 IR-stable (RD=1) FPs found
+  [OK] Ctilde23 (10D Homotopy A) fold: s_fold^(A) = 0.04915312 (detJ: -1.05e+06 -> +1.23e+07)
+  [OK] Ctilde23 (10D Homotopy B): Hopf1=0.02610519 (RD 1->3), Hopf2=0.07479129 (RD 3->5), fold s_fold^(B)=0.42950947 (detJ: -1.68e+00 -> +3.70e-02)
+  [OK] A_1*^3 (16D) folds: s_fold^(A) = 0.02647514, s_fold^(B) = 0.05532118
+  [OK] LPA' Ctilde23 at eta=0.00: tracked branch terminates before s=1 (s_c = 0.04914)
+  [OK] LPA' Ctilde23 at eta=0.04: tracked branch terminates before s=1 (s_c = 0.05285)
+  [OK] LPA' Ctilde23 at eta=0.10: tracked branch terminates before s=1 (s_c = 0.05969)
+  [OK] LPA' Ctilde23 at eta=0.20: tracked branch terminates before s=1 (s_c = 0.07615)
+
+  120-start 10D U(3)xU(3) O(Phi^8) multi-start search: 6 unique nontrivial FPs found:
+    O(18)_8  : RD10=2 RD16=3 | (m2,g1,g2)=(-0.37220,+0.43435,-0.00000) | minV4=+0.4343 minV8=+0.1231 | low4(10D)=[-1.0446+0.j -0.8971+0.j  0.8619+0.j  1.3208+0.j] | anom_rel=[-1.4247]
+    U_3a     : RD10=3 RD16=5 | (m2,g1,g2)=(-0.03559,+0.05588,+0.15798) | minV4=+0.0559 minV8=-0.1586 | low4(10D)=[-2.0059+0.j     -1.1289+0.j     -0.9274+0.j      0.1167-0.0068j] | anom_rel=[-1.5203 -0.4533]
+    U_3b     : RD10=3 RD16=6 | (m2,g1,g2)=(-0.06988,+0.24981,-0.26556) | minV4=+0.0728 minV8=-0.5788 | low4(10D)=[-2.0164+0.j -1.4153+0.j -0.9187+0.j  0.0878+0.j] | anom_rel=[-1.795  -0.3293 -0.2525]
+    U_4a     : RD10=4 RD16=6 | (m2,g1,g2)=(-0.03138,+0.08212,+0.01896) | minV4=+0.0821 minV8=-0.0302 | low4(10D)=[-2.0002+0.j -1.0303+0.j -0.9623+0.j -0.0482+0.j] | anom_rel=[-1.4674 -0.505 ]
+    U_4b     : RD10=4 RD16=7 | (m2,g1,g2)=(-0.04133,+0.08270,+0.11167) | minV4=+0.0827 minV8=-0.1446 | low4(10D)=[-2.0014+0.j -1.1482+0.j -0.9778+0.j -0.0766+0.j] | anom_rel=[-1.5687 -0.5898 -0.1701]
+    O(18)_sp : RD10=5 RD16=8 | (m2,g1,g2)=(-0.02894,+0.08081,+0.00000) | minV4=+0.0808 minV8=-0.0213 | low4(10D)=[-2.0004+0.j -1.0305+0.j -0.9943+0.j -0.0565+0.j] | anom_rel=[-1.4948 -0.5412 -0.0184]
+  [OK] 10D U(3)xU(3) O(Phi^8): 0 RD=1 FPs; verified O(18) (RD=2, minV8>0), U_3a & U_3b (RD=3), U_4a & U_4b (RD=4), O(18)_sp (RD=5) [all 5 non-O(18) have minV8<0]
+
+  120-start 16D SU(3)xSU(3) O(Phi^8) multi-start search: 15 unique nontrivial FPs found (0 with RD=1 or 2):
+    [SU3] RD16=3 cpx= 8 | (m2,g1,g2,a,a2)=(-0.32642,+1.82006,-1.53682,-1.80905,+4.9838) | minV8=-6.479 | low4=[-4.8237 +0.j     -2.6615 -2.4573j -2.6615 +2.4573j  0.8437-13.5601j]
+    [SU3] RD16=4 cpx=10 | (m2,g1,g2,a,a2)=(-0.33582,+1.16310,-1.41771,-1.07256,+1.6030) | minV8=+0.716 | low4=[-2.1453-3.7795j -2.1453+3.7795j -1.1202-1.7877j -1.1202+1.7877j]
+    [Z2A] RD16=4 cpx= 2 | (m2,g1,g2,a,a2)=(-0.19903,+0.48194,-0.38952,+0.00000,-6.0746) | minV8=-3.420 | low4=[-3.0674+0.j -2.4104+0.j -1.6047+0.j -0.6216+0.j]
+    [Z2A] RD16=4 cpx= 2 | (m2,g1,g2,a,a2)=(-0.19903,+0.48194,-0.38952,+0.00000,+6.0746) | minV8=-3.420 | low4=[-2.4104+0.j -1.6047+0.j -0.8965+0.j -0.6216+0.j]
+  [OK] 16D SU(3)xSU(3) O(Phi^8): 0 RD=1,2 FPs; verified O(18) & A_3^(8) (RD=3), A_4^(8) (RD=4, minV8>0), and Z_4+-^(8) (RD=4, Z_4^(A) map err=4.37e-13)
   [OK] Exact Z_2^(A) RG invariance verified in 16D: max |beta_odd| = 0.00e+00 with xi_2 = 0.37
 
 ==============================================================================
 PILLAR 3: GLOBAL FUNCTIONAL 3D LPA U(rho)+C(rho)*tau & ALL-i HARMONICS
 ==============================================================================
-  [OK] Exact global O(18) FP: u0* = -0.36508617379356, A_inf = 0.618183396876
-  [OK] 60-start global Chebyshev search for U(rho)+C(rho)*tau: 0 non-O(18) global FPs found
+  [OK] Global 3D LPA O(18) FP: u0* = -0.36508617379356, A_inf = 0.618183396876
+  [OK] 60-start + 12 Taylor-seeded global Chebyshev search for U(rho)+C(rho)*tau: 0 non-O(18) global FPs found
   [OK] Verified nabla_18^2 Re[(det Phi)^i] = 0 analytically to <1e-14 for i=1..6 (exact O(18) harmonics ell=3i)
   [OK] O(18) singlet (ell=0): theta_1 = -1.04591051, nu = 0.95610475
   [OK] U(3)xU(3) anisotropy tau (ell=4): theta_0 = -0.76589333, Delta = 2.23410667 [REL]
@@ -42,7 +59,7 @@ PILLAR 3: GLOBAL FUNCTIONAL 3D LPA U(rho)+C(rho)*tau & ALL-i HARMONICS
   [OK] Harmonic i=2 (ell= 6): theta_0 = +0.55954843, Delta_2,0 = 3.55954843 [IRREL]
   [OK] Harmonic i=3 (ell= 9): theta_0 = +2.76126714, Delta_3,0 = 5.76126714 [IRREL]
   [OK] Harmonic i=4 (ell=12): theta_0 = +5.18254780, Delta_4,0 = 8.18254780 [IRREL]
-  [OK] Harmonic i=5 (ell=15): theta_0 = +7.79144838, Delta_5,0 = 10.79144838 [IRREL]
+  [OK] Harmonic i=5 (ell=15): theta_0 = +7.79144844, Delta_5,0 = 10.79144844 [IRREL]
   [OK] Harmonic i=6 (ell=18): theta_0 = +10.56098094, Delta_6,0 = 13.56098094 [IRREL]
 
 ==============================================================================
@@ -57,5 +74,5 @@ PILLAR 4: EXACT Nf=3 GINSPARG-WILSON QCD & CFT CRITICAL-SCALING THEOREMS
   [OK] Quantized kurtosis: b_2(Q_A=1) = -1/12, b_2(Q_A=2) = -1/3, b_2(Q_A=3) = -3/4
 
 ==============================================================================
-ALL VERIFICATION ASSERTIONS PASSED (exit 0) in 9.21s!
+ALL VERIFICATION ASSERTIONS PASSED (exit 0) in 20.34s!
 ==============================================================================

@@ -7,6 +7,10 @@ Self-contained (Python 3 standard library + numpy + scipy only; zero network; ze
 All embedded numerical tables are exact subsets extracted directly from 23 published nuclear mass
 and energy density functional (EDF) tables plus experimental AME2020 (see SOLUTION.md ## Sources).
 """
+import os
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
+os.environ.setdefault("OMP_NUM_THREADS", "1")
+
 import math
 import numpy as np
 from scipy import stats
@@ -45,11 +49,16 @@ W_FAM = {m: (1.0 / _fam_counts[FAM_MAP[m]]) / len(_fam_counts) for m in CORE23}
 assert abs(sum(W_FAM.values()) - 1.0) < 1e-12
 assert len(_fam_counts) == 14
 
-COHORT_10 = ['UNEDF2','HFB22','HFB24','HFB26','BSkG3','BSkG4','D1M','BCPM','DRHBc','WS4']
-COHORT_8  = ['UNEDF2','HFB22','HFB24','HFB26','D1M','BCPM','DRHBc','WS4']
-MF_SET    = ['SKMS','SKP','SLY4','SV','UNEDF0','UNEDF1','UNEDF2','D1M','BCPM','DRHBc','PC1','ME2','MEdelta','NL3S']
-COLL_SET  = ['HFB22','HFB24','HFB26','BSkG1','BSkG2','BSkG3','BSkG4','FRDM12','WS4']
-INDEP_16  = ['SKMS','SKP','SLY4','SV','UNEDF1','HFB24','BSkG4','D1M','BCPM','DRHBc','PC1','ME2','MEdelta','NL3S','FRDM12','WS4']
+COHORT_10   = ['UNEDF2', 'HFB22', 'HFB24', 'HFB26', 'BSkG3', 'BSkG4', 'D1M', 'BCPM', 'DRHBc', 'WS4']
+COHORT_8    = ['UNEDF2', 'HFB22', 'HFB24', 'HFB26', 'D1M', 'BCPM', 'DRHBc', 'WS4']
+MASS_FITTED = ['HFB22', 'HFB24', 'HFB26', 'FRDM12', 'WS4']
+NO_MASSFIT  = [m for m in CORE23 if m not in MASS_FITTED]  # 18 microscopic EDFs (11 families)
+MF_SET      = ['SKMS', 'SKP', 'SLY4', 'SV', 'UNEDF0', 'UNEDF1', 'UNEDF2', 'D1M', 'BCPM', 'DRHBc', 'PC1', 'ME2', 'MEdelta', 'NL3S']
+COLL_SET    = ['HFB22', 'HFB24', 'HFB26', 'BSkG1', 'BSkG2', 'BSkG3', 'BSkG4', 'FRDM12', 'WS4']
+INDEP_16    = ['SKMS', 'SKP', 'SLY4', 'SV', 'UNEDF1', 'HFB24', 'BSkG4', 'D1M', 'BCPM', 'DRHBc', 'PC1', 'ME2', 'MEdelta', 'NL3S', 'FRDM12', 'WS4']
+OCT_MODELS  = ['BSkG3', 'BSkG4', 'FRDM12']
+PAIR_BSKG   = ['BSkG1', 'BSkG2', 'BSkG3', 'BSkG4']
+PAIR_CDFT   = ['PC1', 'ME2', 'MEdelta', 'NL3S']
 
 # Helper accessors on MODEL_BE_184 where row = [BE(180), BE(182), BE(184), BE(186), BE(188)]
 _NIDX = {180: 0, 182: 1, 184: 2, 186: 3, 188: 4}
@@ -74,9 +83,11 @@ def get_exp_d2n(n0, z):
     s1, s2 = AME_SHELLS[n0][z]
     return s1 - s2
 
-def is_sph_3pt(m, z):
+def is_sph_3pt(m, z, require_def_data=False):
+    """Check 3-point stencil sphericity (|beta2|<0.06 across N=182,184,186 and |beta3|<0.05 if reported).
+    If require_def_data=True, models without tabulated beta2 return False; otherwise they pass (not known deformed)."""
     if m not in MODEL_BETA2:
-        return True
+        return not require_def_data
     b2 = MODEL_BETA2[m].get(z)
     if b2 is None or any(v is None for v in b2):
         return False
@@ -88,12 +99,22 @@ def is_sph_3pt(m, z):
             return False
     return True
 
-def wls_ec(ms, y_dict, x_dict):
-    """Family-weighted linear Emergent Constraint at x = 0 with conservative Kish n_eff prediction SE."""
+def wls_ec(ms, y_dict, x_dict, weight_mode='global'):
+    """Family-weighted linear Emergent Constraint at x = 0 with conservative Kish n_eff prediction & mean SE."""
     ms = [m for m in ms if y_dict.get(m) is not None]
+    if len(ms) < 3:
+        return math.nan, math.nan, math.nan, math.nan, math.nan, len(ms), math.nan
     x = np.array([x_dict[m] for m in ms], dtype=float)
     y = np.array([y_dict[m] for m in ms], dtype=float)
-    w = np.array([W_FAM[m] for m in ms], dtype=float)
+    if weight_mode == 'global':
+        w = np.array([W_FAM[m] for m in ms], dtype=float)
+    elif weight_mode == 'subset_fam':
+        fc = {}
+        for m in ms:
+            fc[FAM_MAP[m]] = fc.get(FAM_MAP[m], 0) + 1
+        w = np.array([1.0 / (len(fc) * fc[FAM_MAP[m]]) for m in ms], dtype=float)
+    else:
+        raise ValueError(weight_mode)
     w /= np.sum(w)
     n_eff = 1.0 / np.sum(w**2)
     xb = float(np.sum(w * x))
@@ -103,15 +124,18 @@ def wls_ec(ms, y_dict, x_dict):
     syy = float(np.sum(w * (y - yb)**2))
     slope = sxy / sxx
     intercept = yb - slope * xb
-    r = sxy / math.sqrt(sxx * syy)
+    r = sxy / math.sqrt(sxx * syy) if (sxx > 0 and syy > 0) else 0.0
     resid = y - (slope * x + intercept)
     s2 = float(np.sum(w * resid**2)) * (n_eff / max(n_eff - 2.0, 1.0))
     se_pred = math.sqrt(s2 * (1.0 + 1.0 / n_eff + xb**2 / (n_eff * sxx)))
-    return intercept, se_pred, r, slope, len(ms), n_eff
+    se_mean = math.sqrt(s2 * (1.0 / n_eff + xb**2 / (n_eff * sxx)))
+    return intercept, se_pred, se_mean, r, slope, len(ms), n_eff
 
 def ols_ec(ms, y_dict, x_dict):
-    """Standard unweighted OLS Emergent Constraint at x = 0 with exact prediction SE."""
+    """Standard unweighted OLS Emergent Constraint at x = 0 with exact prediction & mean SE."""
     ms = [m for m in ms if y_dict.get(m) is not None]
+    if len(ms) < 3:
+        return math.nan, math.nan, math.nan, math.nan, math.nan, math.nan, len(ms)
     x = np.array([x_dict[m] for m in ms], dtype=float)
     y = np.array([y_dict[m] for m in ms], dtype=float)
     n = len(x)
@@ -125,9 +149,9 @@ def ols_ec(ms, y_dict, x_dict):
     return it, se_pred, se_mean, r, p, sl, n
 
 def main():
-    print("=" * 90)
-    print("PC-005340 VERIFICATION: N = 184 SPHERICAL NEUTRON SHELL CLOSURE & QUENCHING")
-    print("=" * 90)
+    print("=" * 96)
+    print("PC-005340 VERIFICATION: N = 184 SPHERICAL NEUTRON SHELL CLOSURE & QUENCHING (REVISED)")
+    print("=" * 96)
 
     # ------------------------------------------------------------------
     # 1. AME2020 MACROSCOPIC LIQUID-DROP BASELINE
@@ -148,7 +172,7 @@ def main():
 
     print(f"\n[1] AME2020 6-term LDM fit (n={len(AME_EE_HEAVY)} even-even Z>=50):")
     print("    coefs (av, as, ac, asym, assym, ap) =", [round(float(c), 4) for c in ldm_coef])
-    for z in [76, 82, 88, 92, 96, 100, 104, 114, 120]:
+    for z in [76, 78, 82, 88, 92, 96, 100, 104, 114, 120]:
         print(f"    Delta_2n^LDM(Z={z:3d}, N=184) = {ldm_d2n(z):.3f} MeV")
     assert 0.28 < ldm_d2n(82) < 0.29 and 0.31 < ldm_d2n(92) < 0.33 and 0.37 < ldm_d2n(114) < 0.39
 
@@ -159,47 +183,46 @@ def main():
     bias82  = {m: float(np.mean([get_bench_d2n(m, 82,  z) - get_exp_d2n(82,  z) for z in AME_SHELLS[82]]))  for m in CORE23}
     bias126 = {m: float(np.mean([get_bench_d2n(m, 126, z) - get_exp_d2n(126, z) for z in AME_SHELLS[126]])) for m in CORE23}
     biasPb  = {m: get_bench_d2n(m, 126, 82) - get_exp_d2n(126, 82) for m in CORE23}
-    bias126_open = {m: float(np.mean([get_bench_d2n(m, 126, z) - get_exp_d2n(126, z) for z in [80,84,86,88,90]])) for m in CORE23}
-    bias82_open  = {m: float(np.mean([get_bench_d2n(m, 82,  z) - get_exp_d2n(82,  z) for z in AME_SHELLS[82] if z != 50])) for m in CORE23}
-    biasSn132 = {m: get_bench_d2n(m, 82, 50) - get_exp_d2n(82, 50) for m in CORE23}
     bs126 = {m: float(np.mean([MODEL_BENCH[m][126][z][0] - AME_SHELLS[126][z][0] for z in AME_SHELLS[126]])) for m in CORE23}
     bs128 = {m: float(np.mean([MODEL_BENCH[m][126][z][1] - AME_SHELLS[126][z][1] for z in AME_SHELLS[126]])) for m in CORE23}
     bs82  = {m: float(np.mean([MODEL_BENCH[m][82][z][0]  - AME_SHELLS[82][z][0]  for z in AME_SHELLS[82]]))  for m in CORE23}
     bs84  = {m: float(np.mean([MODEL_BENCH[m][82][z][1]  - AME_SHELLS[82][z][1]  for z in AME_SHELLS[82]]))  for m in CORE23}
 
-    # Check 208Pb sanity
     assert abs(get_exp_d2n(126, 82) - 4.983) < 0.002
     assert abs(bias126['SLY4'] - 3.50) < 0.02
     assert abs(bias126['DRHBc'] - 3.35) < 0.02
     assert abs(bias126['HFB24'] - 0.02) < 0.02
 
-    # Out-of-sample cross-shell CV: N=82 -> N=126
-    raw126_e, wls126_e, ols126_e, bma126_e, z126_wls = [], [], [], [], []
+    # Out-of-sample cross-shell CV: N=82 -> N=126 (All-23 vs No-MassFit-18)
+    raw126_e, wls126_e, bma126_e, z126_wls = [], [], [], []
+    nm126_e, z126_nm = [], []
     w82_bma = {}
     for m in CORE23:
         diffs = np.array([get_bench_d2n(m, 82, z) - get_exp_d2n(82, z) for z in AME_SHELLS[82]])
         w82_bma[m] = W_FAM[m] * math.exp(-0.5 * float(np.mean((diffs / 0.6)**2)))
     w82_bma = {m: v / sum(w82_bma.values()) for m, v in w82_bma.items()}
 
-    print("\n[2] Out-of-Sample Cross-Shell Validation (N=82 -> N=126, Z=80..90):")
+    print("\n[2] Out-of-Sample Cross-Shell Validation (N=82 -> N=126, Z=80..90; All-23 vs No-MassFit-18):")
     for z in sorted(AME_SHELLS[126]):
         ev = get_exp_d2n(126, z)
         yd = {m: get_bench_d2n(m, 126, z) for m in CORE23}
         rm = float(np.mean(list(yd.values())))
-        iw, sw, rw, *_ = wls_ec(CORE23, yd, bias82)
-        iu, su, *_ = ols_ec(CORE23, yd, bias82)
+        iw, sw, _, rw, *_ = wls_ec(CORE23, yd, bias82)
+        inm, snm, _, rnm, *_ = wls_ec(NO_MASSFIT, yd, bias82)
         bm = sum(w82_bma[m] * yd[m] for m in CORE23)
-        raw126_e.append(rm - ev); wls126_e.append(iw - ev); ols126_e.append(iu - ev); bma126_e.append(bm - ev)
-        z126_wls.append((iw - ev) / sw)
-        print(f"    Z={z:2d}: EXP={ev:.3f} | Raw={rm:.3f}({rm-ev:+.3f}) | WLS-EC={iw:.3f}+/-{sw:.3f}({iw-ev:+.3f}) | FamBMA={bm:.3f}({bm-ev:+.3f})")
+        raw126_e.append(rm - ev); wls126_e.append(iw - ev); bma126_e.append(bm - ev); nm126_e.append(inm - ev)
+        z126_wls.append((iw - ev) / sw); z126_nm.append((inm - ev) / snm)
+        print(f"    Z={z:2d}: EXP={ev:.3f} | Raw={rm:.3f}({rm-ev:+.3f}) | WLS-All={iw:.3f}+/-{sw:.3f}({iw-ev:+.3f}) | WLS-NoMFit={inm:.3f}+/-{snm:.3f}({inm-ev:+.3f}) | FamBMA={bm:.3f}({bm-ev:+.3f})")
     rmse_raw126 = math.sqrt(float(np.mean(np.array(raw126_e)**2)))
     rmse_wls126 = math.sqrt(float(np.mean(np.array(wls126_e)**2)))
+    rmse_nm126  = math.sqrt(float(np.mean(np.array(nm126_e)**2)))
     rmse_bma126 = math.sqrt(float(np.mean(np.array(bma126_e)**2)))
-    cov95_126 = float(np.mean(np.abs(z126_wls) <= 1.96))
-    print(f"    OOS RMSE(N=82->126): Raw={rmse_raw126:.3f} -> WLS-EC={rmse_wls126:.3f} (cov95={cov95_126:.2f}) | FamBMA(sig=0.6)={rmse_bma126:.3f} MeV")
+    cov95_126   = float(np.mean(np.abs(z126_wls) <= 1.96))
+    cov95_nm126 = float(np.mean(np.abs(z126_nm) <= 1.96))
+    print(f"    OOS RMSE(N=82->126): Raw={rmse_raw126:.3f} -> WLS-All={rmse_wls126:.3f} (cov95={cov95_126:.2f}) | WLS-NoMFit={rmse_nm126:.3f} (cov95={cov95_nm126:.2f}) | FamBMA(sig=0.6)={rmse_bma126:.3f} MeV")
     assert rmse_wls126 < 0.80 and rmse_bma126 < 0.50 and cov95_126 == 1.0
+    assert abs(rmse_nm126 - 1.314) < 0.01 and abs(cov95_nm126 - 0.50) < 0.01
 
-    # OOS S2n validation: N=82->126 and N=84->128
     es4_r, es4_c, es6_r, es6_c = [], [], [], []
     for z in sorted(AME_SHELLS[126]):
         y4 = {m: MODEL_BENCH[m][126][z][0] for m in CORE23}
@@ -214,8 +237,7 @@ def main():
     assert rmse_s4_c < 0.50 and rmse_s6_c < 0.50
 
     # ------------------------------------------------------------------
-    # 3. CALIBRATED Delta_2n(Z, N=184): FULL 23-MODEL, MATCHED COHORT-10/8,
-    #    UNIVERSALITY CHECK, LOFO-CV, AND 5-ESTIMATOR SENSITIVITY MATRIX
+    # 3. CALIBRATED Delta_2n(Z, N=184) & FULL MASS-FITTED SENSITIVITY (REQUEST 3)
     # ------------------------------------------------------------------
     w126_bma = {}
     for m in CORE23:
@@ -223,38 +245,73 @@ def main():
         w126_bma[m] = W_FAM[m] * math.exp(-0.5 * float(np.mean((diffs / 0.8)**2)))
     w126_bma = {m: v / sum(w126_bma.values()) for m, v in w126_bma.items()}
 
-    print("\n[3] Calibrated Delta_2n(Z, N=184) across Z=76..120 (All-23 WLS/OLS, Spherical-only, FamBMA, Pb208 anchor):")
-    print(f"    {'Z':>3s} {'I':>3s} {'N':>2s} | {'RawMean':>7s} {'RawSD':>5s} | {'WLS_EC':>11s} {'r_w':>5s} | {'OLS_EC':>11s} {'r_u':>5s} | {'EC_sph':>11s} | {'FamBMA':>11s} | {'EC_Pb':>11s} | {'Sh_ex':>5s}")
-    cal_table = {}
+    print("\n[3] Calibrated Delta_2n(Z, N=184) across Z=76..120 (Full vs No-MassFit-18 vs EC_sph_v vs FamBMA vs EC_Pb):")
+    print(f"    {'Z':>3s} {'I':>3s} {'nAll':>4s} | {'RawMean':>7s} {'RawSD':>5s} | {'WLS_All':>11s} {'r_w':>5s} | {'NoMFit_WLS':>11s} {'nNM':>3s} {'dMF':>6s} {'sigTot':>6s} | {'NoMFit_OLS':>11s} | {'EC_sph_v':>11s} {'nS':>2s} | {'FamBMA':>11s} | {'EC_Pb':>11s} | {'ExAll':>5s} {'ExNM':>5s}")
+    cal_all = {}
+    cal_nm  = {}
     for z in range(76, 122, 2):
         yd = {m: get_d2n_184(m, z, 184) for m in CORE23}
         av = [m for m in CORE23 if yd[m] is not None]
-        av_sph = [m for m in av if is_sph_3pt(m, z)]
+        av_nm = [m for m in NO_MASSFIT if yd[m] is not None]
+        av_sph_v = [m for m in DEF_MODELS if yd[m] is not None and is_sph_3pt(m, z, require_def_data=True)]
         yv = np.array([yd[m] for m in av])
         raw_m, raw_sd = float(np.mean(yv)), float(np.std(yv, ddof=1))
-        iw, sw, rw, *_ = wls_ec(av, yd, bias126)
-        iu, su, _, ru, pu, *_ = ols_ec(av, yd, bias126)
-        is_, ss_, *_ = wls_ec(av_sph, yd, bias126) if len(av_sph) >= 5 else (math.nan, math.nan)
-        ipb, spb, rpb, *_ = wls_ec(av, yd, biasPb)
+        iw, sw, _, rw, *_ = wls_ec(av, yd, bias126)
+        inm, snm, _, rnm, *_ = wls_ec(av_nm, yd, bias126)
+        inm_o, snm_o, *_ = ols_ec(av_nm, yd, bias126)
+        isv, ssv, *_ = wls_ec(av_sph_v, yd, bias126) if len(av_sph_v) >= 4 else (math.nan, math.nan, math.nan, math.nan, math.nan, len(av_sph_v), math.nan)
+        ipb, spb, _, rpb, *_ = wls_ec(av, yd, biasPb)
         wb = np.array([w126_bma[m] for m in av]); wb /= wb.sum()
         bm = float(np.sum(wb * yv)); bs = math.sqrt(float(np.sum(wb * (yv - bm)**2)))
-        sh_ex = iw - ldm_d2n(z)
-        cal_table[z] = (iw, sw, iu, su, ru, bm, bs, ipb, spb, raw_m, raw_sd, len(av))
-        print(f"    {z:3d} {184-z:3d} {len(av):2d} | {raw_m:7.3f} {raw_sd:5.3f} | {iw:5.2f}+/-{sw:4.2f} {rw:5.3f} | {iu:5.2f}+/-{su:4.2f} {ru:5.3f} | {is_:5.2f}+/-{ss_:4.2f} | {bm:5.2f}+/-{bs:4.2f} | {ipb:5.2f}+/-{spb:4.2f} | {sh_ex:5.2f}")
+        d_mf = inm - iw
+        sig_tot = math.sqrt(sw**2 + d_mf**2)
+        ex_all = iw - ldm_d2n(z)
+        ex_nm = inm - ldm_d2n(z)
+        cal_all[z] = (iw, sw, rw, bm, bs, ipb, spb, raw_m, raw_sd, len(av), sig_tot)
+        cal_nm[z]  = (inm, snm, rnm, len(av_nm), inm_o, snm_o)
+        sph_str = f"{isv:5.2f}+/-{ssv:4.2f}" if not math.isnan(isv) else "    ---    "
+        print(f"    {z:3d} {184-z:3d} {len(av):4d} | {raw_m:7.3f} {raw_sd:5.3f} | {iw:5.2f}+/-{sw:4.2f} {rw:5.3f} | {inm:5.2f}+/-{snm:4.2f} {len(av_nm):3d} {d_mf:+6.2f} {sig_tot:6.2f} | {inm_o:5.2f}+/-{snm_o:4.2f} | {sph_str} {len(av_sph_v):2d} | {bm:5.2f}+/-{bs:4.2f} | {ipb:5.2f}+/-{spb:4.2f} | {ex_all:+5.2f} {ex_nm:+5.2f}")
 
-    # Key assertions on calibrated Delta_2n
-    assert abs(cal_table[82][0] - 2.64) < 0.02 and abs(cal_table[82][7] - 3.20) < 0.02
-    assert abs(cal_table[92][0] - 2.17) < 0.02 and abs(cal_table[92][2] - 2.20) < 0.02 and cal_table[92][4] > 0.89
-    assert abs(cal_table[96][0] - 1.84) < 0.02 and cal_table[96][4] > 0.91
-    assert abs(cal_table[100][0] - 1.35) < 0.02 and cal_table[100][4] > 0.88
+    # Hard assertions on All-23 and No-MassFit-18 exact values (including all reviewer-checked points)
+    assert abs(cal_all[78][0] - 2.18) < 0.01 and abs(cal_nm[78][0] - 1.42) < 0.01 and abs(cal_nm[78][1] - 1.48) < 0.01
+    assert abs(cal_all[80][0] - 2.48) < 0.01 and abs(cal_nm[80][0] - 2.01) < 0.01 and abs(cal_nm[80][1] - 1.06) < 0.01
+    assert abs(cal_all[82][0] - 2.64) < 0.01 and abs(cal_all[82][1] - 0.50) < 0.01
+    assert abs(cal_nm[82][0]  - 1.96) < 0.01 and abs(cal_nm[82][1]  - 0.91) < 0.01
+    assert abs(cal_all[84][0] - 2.26) < 0.01 and abs(cal_nm[84][0]  - 1.52) < 0.01 and abs(cal_nm[84][1] - 0.50) < 0.01
+    assert abs(cal_all[86][0] - 2.17) < 0.01 and abs(cal_nm[86][0]  - 1.71) < 0.01
+    assert abs(cal_all[92][0] - 2.17) < 0.01 and abs(cal_nm[92][0]  - 1.90) < 0.01
+    assert abs(cal_all[96][0] - 1.84) < 0.01 and abs(cal_nm[96][0]  - 1.77) < 0.01
+    assert abs(cal_all[100][0] - 1.35) < 0.01 and abs(cal_nm[100][0] - 1.57) < 0.01
 
-    # Universality check (Z=92, 96) & LOFO-CV (Z=92, 96, 100)
-    print("\n[4] Universality (MF-only vs Coll/MacMic-only vs Indep-16) and Leave-One-Family-Out CV:")
-    for z in [92, 96]:
+    # ------------------------------------------------------------------
+    # 4. LOWER-Z CALIBRATION-SUBSET SENSITIVITY & LOFO-CV ACROSS Z=78..104
+    # ------------------------------------------------------------------
+    print("\n[4] Calibration-Subset Sensitivity (No-MassFit, No-MacMic, No-HFB2x, MF-14, EC_Pb208) & WLS-LOFO (Z=78..104):")
+    print(f"    {'Z':>3s} | {'All_WLS':>11s} | {'NoMFit_g':>11s} {'NoMFit_s':>11s} {'MF14_WLS':>11s} | {'NoMacMic':>11s} {'NoHFB2x':>11s} | {'ECPb_NoMF':>11s} | {'LOFO_range':>13s} {'min(b126)_NM':>12s}")
+    for z in range(78, 106, 2):
         yd = {m: get_d2n_184(m, z, 184) for m in CORE23}
-        for lbl, sub in [('All-23', CORE23), ('MF-14', MF_SET), ('Coll/MM-9', COLL_SET), ('Indep-16', INDEP_16)]:
+        av = [m for m in CORE23 if yd[m] is not None]
+        av_nm = [m for m in NO_MASSFIT if yd[m] is not None]
+        a   = wls_ec(av, yd, bias126, 'global')
+        nmg = wls_ec(NO_MASSFIT, yd, bias126, 'global')
+        nms = wls_ec(NO_MASSFIT, yd, bias126, 'subset_fam')
+        mf  = wls_ec(MF_SET, yd, bias126, 'global')
+        nmm = wls_ec([m for m in av if m not in ['FRDM12', 'WS4']], yd, bias126, 'global')
+        nhf = wls_ec([m for m in av if m not in ['HFB22', 'HFB24', 'HFB26']], yd, bias126, 'global')
+        pb_nm = wls_ec(NO_MASSFIT, yd, biasPb, 'global')
+        fams_z = sorted(set(FAM_MAP[m] for m in av))
+        lofo = [wls_ec([m for m in av if FAM_MAP[m] != f], yd, bias126, 'global')[0] for f in fams_z]
+        min_b = min(bias126[m] for m in av_nm)
+        print(f"    {z:3d} | {a[0]:5.2f}+/-{a[1]:4.2f} | {nmg[0]:5.2f}+/-{nmg[1]:4.2f} {nms[0]:5.2f}+/-{nms[1]:4.2f} {mf[0]:5.2f}+/-{mf[1]:4.2f} | {nmm[0]:5.2f}+/-{nmm[1]:4.2f} {nhf[0]:5.2f}+/-{nhf[1]:4.2f} | {pb_nm[0]:5.2f}+/-{pb_nm[1]:4.2f} | [{min(lofo):4.2f}, {max(lofo):4.2f}]  {min_b:+11.3f}")
+
+    # Standard 14-family OLS LOFO-CV at Z=92, 96, 100 plus All-23 / MF-14 / Coll/MM-9 / Indep-16
+    print("\n    Sub-ensemble OLS check (Z=92, 94, 96, 98) & 14-family LOFO-CV (Z=92, 96, 100):")
+    for z in [92, 94, 96, 98]:
+        yd = {m: get_d2n_184(m, z, 184) for m in CORE23}
+        subs = [('All-23', CORE23), ('NoMFit-18', NO_MASSFIT), ('MF-14', MF_SET), ('Coll/MM-9', COLL_SET), ('Indep-16', INDEP_16)] if z in (92, 96) else [('All-23', CORE23)]
+        for lbl, sub in subs:
             iu, su, sm, ru, pu, sl, n = ols_ec(sub, yd, bias126)
-            print(f"    Z={z:2d} [{lbl:9s}] (n={n:2d}): r={ru:.4f}, p={pu:.2e}, EC={iu:.3f}+/-{su:.3f} (mean SE {sm:.3f})")
+            print(f"    Z={z:2d} [{lbl:9s}] (n={n:2d}): r={ru:.4f}, p={pu:.2e}, OLS-EC={iu:.3f}+/-{su:.3f} (mean SE {sm:.3f})")
     fams = sorted(set(FAM_MAP.values()))
     for z in [92, 96, 100]:
         sq_r, sq_e, ints = [], [], []
@@ -273,52 +330,174 @@ def main():
         assert rr / re > 2.0
 
     # ------------------------------------------------------------------
-    # 4. MATCHED FIXED-COHORT EVOLUTION & CONTINUUM-PINNING QUENCHING
+    # 5. EXACT MODEL COUNTS & SPHERICAL / OCTUPOLE / PAIRING / PEAK AUDIT (REQUEST 1)
     # ------------------------------------------------------------------
-    print("\n[5] Matched Fixed-Cohort Calibrated Evolution (Cohort-10 Z=78..104, Cohort-8 Z=76..92):")
-    c10_pts = []
-    for z in range(78, 106, 2):
-        yd = {m: get_d2n_184(m, z, 184) for m in COHORT_10}
-        iw, sw, rw, *_ = wls_ec(COHORT_10, yd, bias126)
-        raw10 = float(np.mean(list(yd.values())))
-        c10_pts.append((z, iw, sw, rw))
-        print(f"    Cohort-10 Z={z:3d} (I={184-z:3d}): Raw10={raw10:.3f} | WLS-EC10={iw:.3f}+/-{sw:.3f} (r={rw:.3f})")
-    p_r1 = [(184 - z, v) for z, v, _, _ in c10_pts if 82 <= z <= 104]
-    p_r2 = [(184 - z, v) for z, v, _, _ in c10_pts if 78 <= z <= 82]
-    sl_r1 = float(stats.linregress([t[0] for t in p_r1], [t[1] for t in p_r1]).slope)
-    sl_r2 = float(stats.linregress([t[0] for t in p_r2], [t[1] for t in p_r2]).slope)
-    print(f"    Cohort-10 calibrated slopes: Regime I (Z=82..104) = {sl_r1:+.4f} MeV/unit | Regime II (Z=78..82) = {sl_r2:+.4f} MeV/unit")
-    assert 0.09 < sl_r1 < 0.11 and -0.16 < sl_r2 < -0.13
+    print("\n[5] Exact Model Counts at Every Z=76..120 (Gap, 3-Gap Peak, GS & 3-pt Sphericity, Octupole [3 models only], Pairing):")
+    print(f"    {'Z':>3s} | {'n_d184':>6s} | {'both/n3g':>8s} {'184>182p':>8s} {'184>186p':>8s} | {'sph184':>7s} {'sph3pt':>7s} | {'oct3pt(3m)':>10s} {'max|b3|':>7s} | {'pair_col':>8s}")
+    counts_by_z = {}
+    for z in range(76, 122, 2):
+        av184 = [m for m in CORE23 if get_d2n_184(m, z, 184) is not None]
+        av182p = [m for m in av184 if get_d2n_184(m, z, 182) is not None]
+        av186p = [m for m in av184 if get_d2n_184(m, z, 186) is not None]
+        k182p = sum(1 for m in av182p if get_d2n_184(m, z, 184) > get_d2n_184(m, z, 182))
+        k186p = sum(1 for m in av186p if get_d2n_184(m, z, 184) > get_d2n_184(m, z, 186))
+        av3g = [m for m in av184 if get_d2n_184(m, z, 182) is not None and get_d2n_184(m, z, 186) is not None]
+        kboth = sum(1 for m in av3g if get_d2n_184(m, z, 184) > get_d2n_184(m, z, 182) and get_d2n_184(m, z, 184) > get_d2n_184(m, z, 186))
+        s184 = [1 if abs(MODEL_BETA2[m][z][1]) < 0.05 else 0
+                for m in DEF_MODELS if z in MODEL_BETA2[m] and MODEL_BETA2[m][z][1] is not None]
+        s3pt = [1 if is_sph_3pt(m, z, require_def_data=True) else 0
+                for m in DEF_MODELS if z in MODEL_BETA2[m] and all(v is not None for v in MODEL_BETA2[m][z])]
+        oct_ok = [1 if max(abs(v) for v in MODEL_BETA3[m][z]) < 0.05 else 0
+                  for m in OCT_MODELS if z in MODEL_BETA3[m] and all(v is not None for v in MODEL_BETA3[m][z])]
+        oct186 = [abs(MODEL_BETA3[m][z][2]) for m in OCT_MODELS if z in MODEL_BETA3[m] and MODEL_BETA3[m][z][2] is not None]
+        pair_ok = ([1 if BSKG_ROT_GAP[m][z][4] < 0.01 else 0 for m in PAIR_BSKG if z in BSKG_ROT_GAP[m]] +
+                   [1 if abs(CDFT_PEN[m][z]) < 0.05 else 0 for m in PAIR_CDFT if z in CDFT_PEN[m]])
+        counts_by_z[z] = (len(av184), kboth, len(av3g), sum(s184), len(s184), sum(s3pt), len(s3pt), sum(oct_ok), len(oct_ok), sum(pair_ok), len(pair_ok))
+        mb3_s = f"{max(oct186):.3f}" if oct186 else "  ---"
+        print(f"    {z:3d} | {len(av184):6d} | {kboth:2d}/{len(av3g):2d}    {k182p:2d}/{len(av182p):2d}    {k186p:2d}/{len(av186p):2d}    | {sum(s184):2d}/{len(s184):2d}   {sum(s3pt):2d}/{len(s3pt):2d}   |    {sum(oct_ok):2d}/{len(oct_ok):2d}    {mb3_s:>7s} |  {sum(pair_ok):2d}/{len(pair_ok):2d}")
 
-    c8_pts = []
-    for z in range(76, 86, 2):
-        yd = {m: get_d2n_184(m, z, 184) for m in COHORT_8}
-        iw, sw, rw, *_ = wls_ec(COHORT_8, yd, bias126)
-        c8_pts.append((z, iw, sw, rw))
-    sl_c8_r2 = float(stats.linregress([184 - z for z, _, _, _ in c8_pts if z <= 82],
-                                      [v for z, v, _, _ in c8_pts if z <= 82]).slope)
-    print(f"    Cohort-8 Z=76..82: Z=76={c8_pts[0][1]:.3f}+/-{c8_pts[0][2]:.3f} -> Z=82={c8_pts[3][1]:.3f}+/-{c8_pts[3][2]:.3f} | Regime II slope={sl_c8_r2:+.4f} MeV/unit")
+    # Hard assertions verifying exact counts reported in Request 1
+    assert min(counts_by_z[z][2] for z in range(78, 94, 2)) == 6
+    assert max(counts_by_z[z][2] for z in range(78, 94, 2)) == 20
+    assert counts_by_z[94][2] == 23 and counts_by_z[94][1] == 23 and counts_by_z[96][1] == 23
+    assert min(counts_by_z[z][6] for z in range(80, 92, 2)) == 7
+    assert max(counts_by_z[z][6] for z in range(80, 92, 2)) == 16
+    assert counts_by_z[92][6] == 18 and counts_by_z[92][5] == 18 and counts_by_z[94][5] == 18
+    assert counts_by_z[78][4] == 15 and counts_by_z[78][3] == 15
+    for z in range(80, 104, 2):
+        assert counts_by_z[z][3] == 18 and counts_by_z[z][4] == 18
+    for z in range(80, 96, 2):
+        assert counts_by_z[z][5] == counts_by_z[z][6]  # all available 3-pt models spherical
+    for z in range(76, 122, 2):
+        assert counts_by_z[z][8] <= 3  # octupole data in at most 3 models
 
-    # Within-model peaks, slopes, and continuum-pinning slope break
-    print("\n[6] Within-Model Peaks, Slopes & Continuum-Pinning Kink at Z_drip(186):")
+    # BSkG4 rotational/octupole decomposition, WS4 decomposition (Z=76..104), NL3* pairing
+    print("\n    BSkG4 collective rotational decomposition (D2n_tot = D2n_MF + D2n_rot):")
+    for z in [86, 92, 94, 96, 98, 100, 104, 108, 110, 114]:
+        er2, er4, er6, g2, g4, g6 = BSKG_ROT_GAP['BSkG4'][z]
+        dt = get_d2n_184('BSkG4', z, 184)
+        drot = -(2.0*er4 - er2 - er6)
+        dmf = dt - drot
+        print(f"    BSkG4 Z={z:3d}: D2n={dt:5.2f} = MF({dmf:5.2f}) + rot({drot:+5.2f}) | b2(184)={MODEL_BETA2['BSkG4'][z][1]:.2f}, b3(186)={MODEL_BETA3['BSkG4'][z][2]:.2f}, gap_n(184)={g4:.2f}")
+    assert abs(-(2*BSKG_ROT_GAP['BSkG4'][104][1] - BSKG_ROT_GAP['BSkG4'][104][0] - BSKG_ROT_GAP['BSkG4'][104][2]) + 2.18) < 0.03
+
+    print("\n    WS4 shell vs deformation energy decomposition (Z=76..92 and Z=104):")
+    for z in [76, 78, 80, 82, 84, 86, 92, 104]:
+        esh2, esh4, esh6, ed2, ed4, ed6 = WS4_DECOMP[z]
+        dsh = -(2.0*esh4 - esh2 - esh6)
+        ddef = 2.0*ed4 - ed2 - ed6
+        print(f"    WS4 Z={z:3d}: D2n={get_d2n_184('WS4',z):.3f} | D2n_sh={dsh:+.3f} | D2n_def={ddef:+.3f} | b2={MODEL_BETA2['WS4'][z]}")
+    assert abs((2.0*WS4_DECOMP[104][4] - WS4_DECOMP[104][3] - WS4_DECOMP[104][5]) + 2.178) < 0.01
+    print("    NL3* spherical pairing energy PEn(Z,184) for Z=74..86:", {z: CDFT_PEN['NL3S'][z] for z in range(74, 88, 2)})
+    assert abs(CDFT_PEN['NL3S'][82]) < 0.05 and CDFT_PEN['NL3S'][84] == 0.0 and CDFT_PEN['NL3S'][78] < -6.0 and CDFT_PEN['NL3S'][74] < -25.0
+
+    # ------------------------------------------------------------------
+    # 6. MATCHED COHORT QUENCHING, SLOPE UNCERTAINTY, WS4 SENSITIVITY & Z=82 CONFOUNDING (REQUEST 2)
+    # ------------------------------------------------------------------
+    print("\n[6] Model-Dependent Neutron-Rich Quenching, Slope Uncertainties, WS4 Sensitivity & Z=82 Confounding:")
+    c10_drops, c10_sl_r2, c10_sl_r1 = {}, {}, {}
+    print(f"    {'Model':>7s} {'b126':>6s} | {'D(82)':>6s} {'D(80)':>6s} {'D(78)':>6s} | {'D78-D82':>8s} | {'slope_R2':>9s} {'slope_R1':>9s} | {'|d|<=0.15?':>10s}")
+    for m in COHORT_10:
+        d82, d80, d78 = get_d2n_184(m, 82), get_d2n_184(m, 80), get_d2n_184(m, 78)
+        diff = d78 - d82
+        sl2 = float(stats.linregress([102, 104, 106], [d82, d80, d78]).slope)
+        zs1 = list(range(82, 106, 2))
+        sl1 = float(stats.linregress([184 - z for z in zs1], [get_d2n_184(m, z) for z in zs1]).slope)
+        c10_drops[m] = diff; c10_sl_r2[m] = sl2; c10_sl_r1[m] = sl1
+        # Round to 3 decimals (HFB24/26 mass tables are 0.01 MeV precision -> exact -0.15 MeV)
+        le15 = abs(round(diff, 3)) <= 0.15
+        tag = "YES (rises)" if diff > 0 else ("YES" if le15 else "NO (>0.15)")
+        print(f"    {m:>7s} {bias126[m]:+6.3f} | {d82:6.3f} {d80:6.3f} {d78:6.3f} | {diff:+8.3f} | {sl2:+9.4f} {sl1:+9.4f} | {tag:>10s}")
+    n_le15 = sum(1 for v in c10_drops.values() if abs(round(v, 3)) <= 0.15)
+    assert n_le15 == 6 and c10_drops['D1M'] > 0.14
+    r2_vals = list(c10_sl_r2.values())
+    print(f"    Cohort-10 count with |D(78)-D(82)| <= 0.15 MeV: {n_le15}/10 (D1M rises by {c10_drops['D1M']:+.3f} MeV)")
+    print(f"    Within-Cohort-10 R2 slope: median={np.median(r2_vals):+.4f}, IQR=[{np.percentile(r2_vals,25):+.4f}, {np.percentile(r2_vals,75):+.4f}], mean={np.mean(r2_vals):+.4f}+/-{np.std(r2_vals,ddof=1):.4f} MeV/unit")
+
+    # Exact linear-operator WLS-EC / OLS-EC on Cohort-10 per-model drops & slopes
+    print("\n    Calibrated Cohort-10 & Cohort-8 Regime I / II Slopes & Drops with Full Uncertainties:")
+    c10_all_sl2 = wls_ec(COHORT_10, c10_sl_r2, bias126)
+    c10_all_dr  = wls_ec(COHORT_10, c10_drops, bias126)
+    c10_all_sl1 = wls_ec(COHORT_10, c10_sl_r1, bias126)
+    c10_nows_sl2 = wls_ec([m for m in COHORT_10 if m != 'WS4'], c10_sl_r2, bias126)
+    c10_nows_dr  = wls_ec([m for m in COHORT_10 if m != 'WS4'], c10_drops, bias126)
+    for lbl, sub in [
+        ("Cohort-10 (all, n=10)", COHORT_10),
+        ("Cohort-10 minus WS4 (n=9)", [m for m in COHORT_10 if m != 'WS4']),
+        ("Cohort-10 minus BSkG3/4 (n=8)", [m for m in COHORT_10 if m not in ['BSkG3', 'BSkG4']]),
+        ("Cohort-10 minus HFB2x (n=7)", [m for m in COHORT_10 if m not in ['HFB22', 'HFB24', 'HFB26']]),
+        ("Cohort-10 No-MassFit (n=6)", [m for m in COHORT_10 if m not in MASS_FITTED]),
+    ]:
+        d82_v = wls_ec(sub, {m: get_d2n_184(m, 82) for m in sub}, bias126)
+        d78_v = wls_ec(sub, {m: get_d2n_184(m, 78) for m in sub}, bias126)
+        sl1 = wls_ec(sub, c10_sl_r1, bias126)
+        sl2 = wls_ec(sub, c10_sl_r2, bias126)
+        dr  = wls_ec(sub, c10_drops, bias126)
+        sl2_o = ols_ec(sub, c10_sl_r2, bias126)
+        print(f"    {lbl:31s}: D82={d82_v[0]:.3f}->{d78_v[0]:.3f} | R1={sl1[0]:+.4f}+/-{sl1[1]:.4f} (mSE {sl1[2]:.4f}) | R2={sl2[0]:+.4f}+/-{sl2[1]:.4f} (mSE {sl2[2]:.4f}; OLS {sl2_o[0]:+.4f}+/-{sl2_o[1]:.4f}) | drop(82->78)={dr[0]:+.3f}+/-{dr[1]:.3f} MeV")
+    assert abs(c10_all_dr[0] + 0.586) < 0.005 and abs(c10_nows_dr[0] + 0.280) < 0.005
+    assert abs(c10_all_sl2[0] + 0.1466) < 0.001 and abs(c10_all_sl2[1] - 0.1563) < 0.002
+    assert abs(c10_nows_sl2[0] + 0.0700) < 0.001 and abs(c10_nows_sl2[1] - 0.1729) < 0.002
+    assert abs(c10_all_sl1[0] - 0.0984) < 0.001 and abs(c10_all_sl1[1] - 0.0376) < 0.002
+
+    # 7-family LOFO jackknife on Cohort-10 R2 slope and drop
+    c10_fams = sorted(set(FAM_MAP[m] for m in COHORT_10))
+    lofo_sl2 = [wls_ec([m for m in COHORT_10 if FAM_MAP[m] != f], c10_sl_r2, bias126)[0] for f in c10_fams]
+    lofo_dr  = [wls_ec([m for m in COHORT_10 if FAM_MAP[m] != f], c10_drops, bias126)[0] for f in c10_fams]
+    K = len(c10_fams)
+    jk_sl2 = math.sqrt((K - 1) / K * sum((v - np.mean(lofo_sl2))**2 for v in lofo_sl2))
+    jk_dr  = math.sqrt((K - 1) / K * sum((v - np.mean(lofo_dr))**2 for v in lofo_dr))
+    print(f"    Cohort-10 7-family LOFO jackknife: R2 slope range=[{min(lofo_sl2):+.4f}, {max(lofo_sl2):+.4f}] (JK SE={jk_sl2:.4f}) | drop range=[{min(lofo_dr):+.3f}, {max(lofo_dr):+.3f}] (JK SE={jk_dr:.3f})")
+
+    # Cohort-8 (Z=76..82) with & without WS4
+    c8_sl, c8_dr = {}, {}
+    for m in COHORT_8:
+        vals = [get_d2n_184(m, z) for z in [82, 80, 78, 76]]
+        c8_sl[m] = float(stats.linregress([102, 104, 106, 108], vals).slope)
+        c8_dr[m] = vals[-1] - vals[0]
+    for lbl, sub in [("Cohort-8 (all, n=8)", COHORT_8),
+                     ("Cohort-8 minus WS4 (n=7)", [m for m in COHORT_8 if m != 'WS4']),
+                     ("Cohort-8 No-MassFit (n=4)", [m for m in COHORT_8 if m not in MASS_FITTED])]:
+        d82_v = wls_ec(sub, {m: get_d2n_184(m, 82) for m in sub}, bias126)
+        d76_v = wls_ec(sub, {m: get_d2n_184(m, 76) for m in sub}, bias126)
+        sl2 = wls_ec(sub, c8_sl, bias126)
+        dr  = wls_ec(sub, c8_dr, bias126)
+        sl2_o = ols_ec(sub, c8_sl, bias126)
+        print(f"    {lbl:31s}: D82={d82_v[0]:.3f}->{d76_v[0]:.3f} | R2(76-82)={sl2[0]:+.4f}+/-{sl2[1]:.4f} (mSE {sl2[2]:.4f}; OLS {sl2_o[0]:+.4f}+/-{sl2_o[1]:.4f}) | drop(82->76)={dr[0]:+.3f}+/-{dr[1]:.3f} MeV")
+        if lbl == "Cohort-8 minus WS4 (n=7)":
+            assert abs(d82_v[0] - 3.055) < 0.002 and abs(d76_v[0] - 2.704) < 0.002
+
+    # Proton-shell confounding benchmark (AME2020 N=126 & N=82)
+    d126_82_80 = get_exp_d2n(126, 80) - get_exp_d2n(126, 82)
+    d82_50_48  = get_exp_d2n(82, 48) - get_exp_d2n(82, 50)
+    print(f"    Proton-shell confounding (AME2020 bound nuclei): N=126 Z=82->80 drop={d126_82_80:+.3f} MeV ({d126_82_80/2:+.3f} MeV/unit); N=82 Z=50->48 drop={d82_50_48:+.3f} MeV ({d82_50_48/2:+.3f} MeV/unit)")
+    assert abs(d126_82_80 + 1.047) < 0.002 and abs(d82_50_48 + 1.996) < 0.002
+
+    # ------------------------------------------------------------------
+    # 7. WITHIN-MODEL PEAKS, SLOPES & CONTINUUM-PINNING KINK RATIOS (REQUEST 2)
+    # ------------------------------------------------------------------
+    print("\n[7] Within-Model Peaks, Slopes & Exact Continuum-Pinning Kink Ratios at Z_drip(186):")
     z_peaks, a1_all, a2_all = [], [], []
     for m in CORE23:
         pts = [(z, get_d2n_184(m, z, 184)) for z in range(66, 106, 2) if get_d2n_184(m, z, 184) is not None]
         zmin = pts[0][0]
-        zpk, dpk = max(pts, key=lambda t: t[1])
+        zpk, _ = max(pts, key=lambda t: t[1])
         p1 = [(184 - z, v) for z, v in pts if zpk <= z <= 104]
         p2 = [(184 - z, v) for z, v in pts if z <= zpk]
-        if len(p1) >= 3: a1_all.append(float(stats.linregress([t[0] for t in p1], [t[1] for t in p1]).slope))
+        if len(p1) >= 3:
+            a1_all.append(float(stats.linregress([t[0] for t in p1], [t[1] for t in p1]).slope))
         if zmin < zpk:
             z_peaks.append(zpk)
-            if len(p2) >= 3: a2_all.append(float(stats.linregress([t[0] for t in p2], [t[1] for t in p2]).slope))
+            if len(p2) >= 3:
+                a2_all.append(float(stats.linregress([t[0] for t in p2], [t[1] for t in p2]).slope))
     print(f"    Within-model Z_peak (n={len(z_peaks)} extending below peak): median={np.median(z_peaks):.1f}, IQR=[{np.percentile(z_peaks,25):.1f}, {np.percentile(z_peaks,75):.1f}]")
-    print(f"    Within-model Regime I slope (n={len(a1_all)}): median={np.median(a1_all):+.4f}, mean={np.mean(a1_all):+.4f}+/-{np.std(a1_all,ddof=1):.4f} MeV/unit")
+    print(f"    Within-model Regime I slope (n={len(a1_all)}, all>0: {all(v>0 for v in a1_all)}): median={np.median(a1_all):+.4f}, mean={np.mean(a1_all):+.4f}+/-{np.std(a1_all,ddof=1):.4f} MeV/unit")
     print(f"    Within-model Regime II slope (n={len(a2_all)}): median={np.median(a2_all):+.4f}, mean={np.mean(a2_all):+.4f}+/-{np.std(a2_all,ddof=1):.4f} MeV/unit")
+    assert all(v > 0 for v in a1_all) and len(a1_all) == 23
     assert np.median(z_peaks) == 84.0 and abs(np.median(a1_all) - 0.0750) < 0.002 and abs(np.median(a2_all) + 0.0813) < 0.002
 
     kinks = {}
-    for m in ['DRHBc','BSkG3','BSkG4','UNEDF2','HFB22','HFB24','HFB26','D1M','BCPM','WS4','FRDM12']:
+    for m in ['DRHBc', 'BSkG3', 'BSkG4', 'UNEDF2', 'HFB22', 'HFB24', 'HFB26', 'D1M', 'BCPM', 'WS4', 'FRDM12']:
         zd = next(z for z in range(66, 122, 2) if get_s2n_184(m, z, 186) is not None and get_s2n_184(m, z, 186) > 0)
         zab = [z for z in range(zd, 102, 2) if get_d2n_184(m, z, 184) is not None]
         zbl = [z for z in range(66, zd + 1, 2) if get_d2n_184(m, z, 184) is not None]
@@ -328,64 +507,18 @@ def main():
         s6b = float(stats.linregress(zbl, [get_s2n_184(m, z, 186) for z in zbl]).slope)
         kinks[m] = (zd, s4a, s6a, s4b, s6b, s6b - s6a)
         print(f"    Kink {m:7s} (Zd186={zd:2d}): above ({s4a:+.3f},{s6a:+.3f}) -> below ({s4b:+.3f},{s6b:+.3f}) | kink_186={s6b-s6a:+.4f} MeV/Z")
-    # All 11 extended models have negative kink_186; continuum/mesh models have strongest kink (< -0.17)
+    ho_vals = [abs(kinks[m][5]) for m in ['UNEDF2', 'HFB22', 'HFB24', 'HFB26', 'D1M', 'BCPM']]
+    mm_vals = [abs(kinks[m][5]) for m in ['WS4', 'FRDM12']]
+    for cm in ['DRHBc', 'BSkG3', 'BSkG4']:
+        r_ho = [abs(kinks[cm][5]) / v for v in ho_vals]
+        r_mm = [abs(kinks[cm][5]) / v for v in mm_vals]
+        print(f"    Ratio {cm:5s} / HO-EDFs: [{min(r_ho):.2f}x, {max(r_ho):.2f}x] (median {np.median(r_ho):.2f}x) | vs MacMic: [{min(r_mm):.2f}x, {max(r_mm):.2f}x]")
     assert all(v[5] < 0 for v in kinks.values())
-    assert kinks['DRHBc'][5] < -0.17 and kinks['BSkG3'][5] < -0.25 and kinks['BSkG4'][5] < -0.31
+    drh_ratios = [abs(kinks['DRHBc'][5]) / v for v in ho_vals]
+    assert abs(min(drh_ratios) - 1.32) < 0.02 and abs(max(drh_ratios) - 2.40) < 0.02
 
     # ------------------------------------------------------------------
-    # 5. SPHERICAL AUDIT, OCTUPOLE/ROTATIONAL DECOMPOSITION, PAIRING & PEAK DOMINANCE
-    # ------------------------------------------------------------------
-    print("\n[7] Spherical Structure, Octupole/Rotational Contamination, Pairing Collapse & Peak Dominance:")
-    for z in [78, 80, 82, 86, 90, 92, 94, 96, 98, 100, 102, 104, 106, 108, 110, 114, 118, 120]:
-        s184 = [1 if abs(MODEL_BETA2[m][z][1]) < 0.05 else 0
-                for m in DEF_MODELS if z in MODEL_BETA2[m] and MODEL_BETA2[m][z][1] is not None]
-        s3pt = [1 if is_sph_3pt(m, z) else 0
-                for m in DEF_MODELS if z in MODEL_BETA2[m] and all(v is not None for v in MODEL_BETA2[m][z])]
-        octs = [abs(MODEL_BETA3[m][z][2]) for m in ['BSkG3','BSkG4','FRDM12']
-                if z in MODEL_BETA3[m] and MODEL_BETA3[m][z][2] is not None]
-        # Peak dominance D2n(184) > D2n(182) and D2n(184) > D2n(186)
-        w182, w186, ntot = 0, 0, 0
-        for m in CORE23:
-            d2, d4, d6 = get_d2n_184(m, z, 182), get_d2n_184(m, z, 184), get_d2n_184(m, z, 186)
-            if d2 is not None and d4 is not None and d6 is not None:
-                ntot += 1
-                if d4 > d2: w182 += 1
-                if d4 > d6: w186 += 1
-        print(f"    Z={z:3d}: f_sph184={np.mean(s184):.3f}({len(s184):2d}) f_sph3pt={np.mean(s3pt):.3f}({len(s3pt):2d}) max|b3(186)|={max(octs) if octs else math.nan:.3f} | P(184>182)={w182/ntot:.2f} P(184>186)={w186/ntot:.2f}")
-
-    # Verify unanimous 100% sphericity for Z=80..94 (3pt) and Z=78..102 (184 GS)
-    for z in range(80, 96, 2):
-        s3 = [is_sph_3pt(m, z) for m in DEF_MODELS if z in MODEL_BETA2[m] and all(v is not None for v in MODEL_BETA2[m][z])]
-        assert all(s3), f"Expected unanimous 3pt sphericity at Z={z}"
-    for z in range(78, 104, 2):
-        s4 = [abs(MODEL_BETA2[m][z][1]) < 0.05 for m in DEF_MODELS if z in MODEL_BETA2[m] and MODEL_BETA2[m][z][1] is not None]
-        assert all(s4), f"Expected unanimous N=184 GS sphericity at Z={z}"
-
-    # BSkG3 & BSkG4 rotational/octupole decomposition Z=94..114
-    print("\n    BSkG4 collective rotational decomposition (D2n_tot = D2n_MF + D2n_rot):")
-    for z in [86, 92, 94, 96, 98, 100, 104, 108, 110, 114]:
-        er2, er4, er6, g2, g4, g6 = BSKG_ROT_GAP['BSkG4'][z]
-        dt = get_d2n_184('BSkG4', z, 184)
-        # BE_MF = BE + Erot => D2n_MF = D2n_tot + (2*er4 - er2 - er6) => D2n_rot = -(2*er4 - er2 - er6)
-        drot = -(2.0*er4 - er2 - er6)
-        dmf = dt - drot
-        b3_186 = MODEL_BETA3['BSkG4'][z][2]
-        b2_184 = MODEL_BETA2['BSkG4'][z][1]
-        print(f"    BSkG4 Z={z:3d}: D2n={dt:5.2f} = MF({dmf:5.2f}) + rot({drot:+5.2f}) | b2(184)={b2_184:.2f}, b3(186)={b3_186:.2f}, gap_n(184)={g4:.2f}")
-    assert abs(-(2*BSKG_ROT_GAP['BSkG4'][104][1] - BSKG_ROT_GAP['BSkG4'][104][0] - BSKG_ROT_GAP['BSkG4'][104][2]) + 2.18) < 0.03
-
-    # WS4 deformation energy at Z=104
-    ws_104 = WS4_DECOMP[104]
-    d2n_edef_104 = 2.0*ws_104[4] - ws_104[3] - ws_104[5]  # positive Edef is binding gain!
-    print(f"    WS4 Z=104: D2n={get_d2n_184('WS4',104):.3f} MeV, Delta_2n^def = {d2n_edef_104:+.3f} MeV (b2={MODEL_BETA2['WS4'][104]})")
-    assert abs(d2n_edef_104 + 2.178) < 0.01
-
-    # NL3* spherical pairing re-emergence below Z=82
-    print("    NL3* spherical pairing energy PEn(Z,184) for Z=74..86:", {z: CDFT_PEN['NL3S'][z] for z in range(74, 88, 2)})
-    assert abs(CDFT_PEN['NL3S'][82]) < 0.05 and CDFT_PEN['NL3S'][84] == 0.0 and CDFT_PEN['NL3S'][78] < -6.0 and CDFT_PEN['NL3S'][74] < -25.0
-
-    # ------------------------------------------------------------------
-    # 6. THREE NESTED DRIP-LINE BOUNDARIES & CALIBRATED r-PROCESS LADDER
+    # 8. THREE NESTED DRIP-LINE BOUNDARIES & CALIBRATED r-PROCESS LADDER
     # ------------------------------------------------------------------
     w_bma_s = {}
     for m in CORE23:
@@ -394,7 +527,6 @@ def main():
         rms = math.sqrt(float(np.mean(np.array(d4 + d6)**2)))
         w_bma_s[m] = W_FAM[m] * math.exp(-0.5 * (rms / 0.6)**2)
     w_bma_s = {m: v / sum(w_bma_s.values()) for m, v in w_bma_s.items()}
-
     w_odd = {'DRHBc': 1.0, 'BSkG1': 0.25, 'BSkG2': 0.25, 'BSkG3': 0.25, 'BSkG4': 0.25, 'HFB24': 1.0, 'FRDM12': 1.0, 'WS4': 1.0}
 
     def calc_bound_prob(z, n_val, weights, smooth_sig=0.0):
@@ -440,12 +572,10 @@ def main():
             s4s, s6s = "    ---     ", "    ---     "
         print(f"    {z:3d} {184-z:3d} | {pf4:10.3f} {pb4:10.3f} {s4s:>12s} | {pf6:10.3f} {pb6:10.3f} {s6s:>12s} | {p1n:9.3f}")
 
-    # Verify nested drip-line thresholds
-    assert p_store[74][1] < 0.50 < p_store[76][1]   # Z_2n(184) ~ 75.1 in BMA
-    assert p_store[84][3] < 0.50 < p_store[86][3]   # Z_2n(186) ~ 85.7 in BMA
+    assert p_store[74][1] < 0.50 < p_store[76][1]
+    assert p_store[84][3] < 0.50 < p_store[86][3]
     assert p_store[90][4] == 0.0 and 0.40 < p_store[92][4] < 0.50 and p_store[94][4] == 1.0
 
-    # Interpolated zero crossings on uncensored Cohort-10
     def interp_x(pts, target):
         for i in range(len(pts) - 1):
             z1, y1, _ = pts[i]; z2, y2, _ = pts[i + 1]
@@ -458,7 +588,7 @@ def main():
     print(f"\n    Uncensored Cohort-10 zero crossings: Z_drip(184)={zd184_ec:.2f}, Z_drip(186)={zd186_ec:.2f}")
     assert 78.0 < zd184_ec < 79.5 and 85.0 < zd186_ec < 86.2
 
-    print("\n[9] Heavy r-Process Waiting-Point Ladder [Z_enter, Z_break] (Raw 23-Model Median vs Calibrated Cohort-10):")
+    print("\n[9] Heavy r-Process Waiting-Point Ladder [Z_enter, Z_break] (Raw 23-Model Median vs Calibrated Cohort-10 & Subset Sensitivity):")
     for s0 in [1.0, 2.0, 3.0, 4.0, 5.0]:
         ze_r, zb_r, w_r = [], [], []
         for m in CORE23:
@@ -470,9 +600,15 @@ def main():
         ze_c, zb_c = interp_x(s4_c10, s0), interp_x(s6_c10, s0)
         print(f"    S2n^0={s0:.1f} MeV: Raw=[{np.median(ze_r):4.1f}, {np.median(zb_r):4.1f}] (dZ={np.median(w_r):4.1f}) -> Calibrated=[{ze_c:4.1f}, {zb_c:4.1f}] (dZ={zb_c-ze_c:4.1f}, shrink={100*(1-(zb_c-ze_c)/np.median(w_r)):.1f}%)")
         assert (zb_c - ze_c) < 0.70 * float(np.median(w_r))
+    # Subset sensitivity of S2n^0=2 MeV ladder & Z_drip(186)
+    for lbl, sub in [("Cohort-10 minus WS4", [m for m in COHORT_10 if m != 'WS4']),
+                     ("Cohort-10 No-MassFit (n=6)", [m for m in COHORT_10 if m not in MASS_FITTED])]:
+        p4s = [(z, wls_ec(sub, {m: get_s2n_184(m, z, 184) for m in sub}, bs126)[0], 0.0) for z in range(78, 106, 2)]
+        p6s = [(z, wls_ec(sub, {m: get_s2n_184(m, z, 186) for m in sub}, bs128)[0], 0.0) for z in range(78, 106, 2)]
+        print(f"    Ladder sensitivity [{lbl:26s}]: Z_drip(186)={interp_x(p6s, 0.0):.2f} | S2n^0=2 MeV: [{interp_x(p4s, 2.0):.1f}, {interp_x(p6s, 2.0):.1f}] (dZ={interp_x(p6s, 2.0)-interp_x(p4s, 2.0):.1f})")
 
     # ------------------------------------------------------------------
-    # 7. ODD-Z CONSISTENCY ACROSS 8 ODD-Z-RESOLVED MODELS
+    # 10. ODD-Z CONSISTENCY ACROSS 8 ODD-Z-RESOLVED MODELS
     # ------------------------------------------------------------------
     print("\n[10] Odd-Z vs Interpolated Even-Z Consistency (Z=85..105 across 8 odd-Z models):")
     all_odd_rms = []
@@ -488,7 +624,9 @@ def main():
         print(f"    {m:7s}: mean={np.mean(diffs):+.3f} MeV, rms={rms:.3f} MeV (n={len(diffs)})")
     assert max(all_odd_rms) < 0.40
 
-    # [11] Additional audit checks: model N=126 biases, AME2020 reference slopes, DRHBc skin/lam_n, BMA 50% crossings
+    # ------------------------------------------------------------------
+    # 11. MODEL N=126 BIASES, AME2020 REFERENCE SLOPES, DRHBc PROFILE & BMA CROSSINGS
+    # ------------------------------------------------------------------
     print("\n[11] Model N=126 Biases, Experimental Reference Slopes & DRHBc Continuum Profile:")
     for m in sorted(CORE23, key=lambda k: -bias126[k]):
         print(f"    {m:8s}: bias_N126={bias126[m]:+6.3f} MeV (Pb208={biasPb[m]:+6.3f}), D2n(Z=92,184)={get_d2n_184(m,92):.3f}")
@@ -504,7 +642,7 @@ def main():
     drh_drop = 100.0 * (get_d2n_184('DRHBc', 66) - get_d2n_184('DRHBc', 86)) / get_d2n_184('DRHBc', 86)
     print(f"    DRHBc Z=86 -> Z=66 quenching drop: {drh_drop:+.1f}%")
     assert abs(drh_drop + 63.7) < 0.2
-    # BMA 50% drip-line crossings
+
     def interp_p50(idx):
         zs = sorted(p_store.keys())
         for i in range(len(zs) - 1):

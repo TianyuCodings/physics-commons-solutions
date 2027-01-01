@@ -7,7 +7,8 @@ Uses ONLY Python 3 standard library + numpy + scipy (zero network calls,
 zero external file I/O). Verifies every algebraic identity, exact rational
 series expansion, group-theory projector decomposition, 1PI effective-potential
 Hessian, conformal-Borel resummation (10-loop MZM & 5-loop 3D MSbar), and
-Dirac spectral integral / localization no-go bound reported in SOLUTION.md.
+Dirac spectral integral / conditional localization-bound exclusion reported in
+SOLUTION.md.
 """
 
 from fractions import Fraction
@@ -265,7 +266,6 @@ ET_MS_5L = {
 }
 
 
-
 # =============================================================================
 # CHECK 1: Exact N_f=2 and N_f=2+1 (fixed m_s > 0) Anomalous Ward Identity,
 #          O(4) Mass-Matrix Decomposition, and Dirac Spectral Trace Identities
@@ -346,7 +346,7 @@ def check_1_ward_and_spectral():
         configs.append((Dp, g5p, +1))
         configs.append((Dp, -g5p, -1))  # CP/parity partner with Q = -1
 
-    def logZ(M_l, th, m_s=None):
+    def Z_val(M_l, th, m_s=None):
         Z = 0.0 + 0.0j
         for D, g5, Q in configs:
             n = D.shape[0]
@@ -356,11 +356,16 @@ def check_1_ward_and_spectral():
             det_l = np.linalg.det(D2)
             det_s = 1.0 if m_s is None else np.linalg.det(D + m_s * np.eye(n))
             Z += det_l * det_s * np.exp(1j * th * Q)
+        return Z
+
+    def logZ(M_l, th, m_s=None):
+        Z = Z_val(M_l, th, m_s)
+        assert abs(Z.imag) <= 1e-12 * abs(Z.real) and Z.real > 0.0
         return float(np.log(Z.real))
 
     M_gen = np.array([[0.31 + 0.09j, 0.06 - 0.04j], [-0.05 + 0.08j, 0.47 - 0.03j]])
-    err_nf2 = abs(logZ(M_gen, 0.61, m_s=None) - logZ(np.exp(0.5j * 0.61) * M_gen, 0.0, m_s=None))
-    err_nf21 = abs(logZ(M_gen, 0.61, m_s=1.4) - logZ(np.exp(0.5j * 0.61) * M_gen, 0.0, m_s=1.4))
+    err_nf2 = float(abs(np.log(Z_val(M_gen, 0.61, m_s=None)) - np.log(Z_val(np.exp(0.5j * 0.61) * M_gen, 0.0, m_s=None))))
+    err_nf21 = float(abs(np.log(Z_val(M_gen, 0.61, m_s=1.4)) - np.log(Z_val(np.exp(0.5j * 0.61) * M_gen, 0.0, m_s=1.4))))
     assert err_nf2 < 1e-13 and err_nf21 < 1e-13
     print(f"  Anomalous Ward id |lnZ(M,th)-lnZ(e^(ith/2)M,0)| N_f=2   : {err_nf2:.2e}")
     print(f"  Anomalous Ward id |lnZ(M,th)-lnZ(e^(ith/2)M,0)| N_f=2+1 : {err_nf21:.2e}")
@@ -636,6 +641,9 @@ def check_2_topological_cumulants():
     gamma_H = nu_H * (2.0 - eta_H)
     Delta_H = beta_H * delta_H
     alpha_H = 2.0 - 3.0 * nu_H
+    yh_H = 0.5 * (5.0 - eta_H)
+    dyh_H = 0.5 * deta_H
+    assert abs(yh_H - Delta_H / nu_H) < 1e-15
 
     # Direct Taylor extraction at z=0 via Cauchy contour integral on |theta| = 1.0
     R_c = 1.0
@@ -665,12 +673,12 @@ def check_2_topological_cumulants():
     db4_0 = (30.0 * invd / 5760.0) * dinvd
     b6_0 = -(1.0 + 63.0 * invd - 105.0 * invd**2 + 105.0 * invd**3) / 1290240.0
     print(f"  Hasenbusch (2112.03783) 3D O(4): nu={nu_H:.5f}, eta={eta_H:.5f}, delta={delta_H:.5f}({ddelta_H:.5f})")
-    print(f"    beta={beta_H:.5f}, gamma={gamma_H:.5f}, beta*delta={Delta_H:.5f}, alpha={alpha_H:.5f}")
+    print(f"    beta={beta_H:.5f}, gamma={gamma_H:.5f}, beta*delta={Delta_H:.5f}, alpha={alpha_H:.5f}, y_h={yh_H:.5f}({dyh_H:.5f})")
     print(f"  Exact rational b2, b4, b6 formulas verified; Cauchy contour err = {err_cauchy:.2e}")
     print(f"  Exact O(4) at T=T_c (z=0, xi=1):")
-    print(f"    b2(0;1) = {b2_0:.7f} +/- {db2_0:.7f}  (vs DIGA/U(2) -1/12 = -0.0833333, ratio = {(-1/12)/b2_0:.3f}x)")
-    print(f"    b4(0;1) = {b4_0:+.8f} +/- {db4_0:.8f} (vs DIGA/U(2) +1/360 = +0.0027778, ratio = {(1/360)/b4_0:.3f}x)")
-    print(f"    b6(0;1) = {b6_0:+.9f}               (vs DIGA/U(2) -1/20160 = -0.0000496, ratio = {(-1/20160)/b6_0:.3f}x)")
+    print(f"    b2(0;1) = {b2_0:.7f} +/- {db2_0:.7f}  (vs DIGA/exact-g_A=0 U(2) -1/12 = -0.0833333, ratio = {(-1/12)/b2_0:.3f}x)")
+    print(f"    b4(0;1) = {b4_0:+.8f} +/- {db4_0:.8f} (vs DIGA/exact-g_A=0 U(2) +1/360 = +0.0027778, ratio = {(1/360)/b4_0:.3f}x)")
+    print(f"    b6(0;1) = {b6_0:+.9f}               (vs DIGA/exact-g_A=0 U(2) -1/20160 = -0.0000496, ratio = {(-1/20160)/b6_0:.3f}x)")
 
     # Engels-Karsch (1105.0584) universal scaling curves & exact z_p relation
     beta_EK, delta_EK = 0.380, 4.824
@@ -785,16 +793,11 @@ def check_3_group_theory_and_multicritical():
     print(f"  All 6 algebraic U(2)xU(2) <-> O(4)xO(2) identities max err : {max_dict_err:.2e}")
 
     # 3b. Explicit orthogonal projector decomposition of Sym^2(R^{4x2}) (dim 36)
-    # Basis of 8-component space: index p = 2*a + alpha (a=0..3, alpha=0..1)
-    # Build 64x64 projectors on (R^4 x R^2)^{tensor 2}, then restrict to Sym^2 (36-dim)
-    # On R^4 x R^4: P_S4 (dim 1), P_T4 (dim 9), P_A4 (dim 6)
-    # On R^2 x R^2: P_S2 (dim 1), P_T2 (dim 2), P_A2 (dim 1)
     def build_on_projs(n):
         d = n * n
         I_mat = np.eye(d)
-        # Swap operator S_{ab, cd} = delta_{ad} delta_{bc}
         S = np.zeros((d, d))
-        K = np.zeros((d, d))  # Trace projector K_{ab, cd} = (1/n) delta_{ab} delta_{cd}
+        K = np.zeros((d, d))
         for a in range(n):
             for b in range(n):
                 S[a * n + b, b * n + a] = 1.0
@@ -809,8 +812,6 @@ def check_3_group_theory_and_multicritical():
     P_S4, P_T4, P_A4 = build_on_projs(4)
     P_S2, P_T2, P_A2 = build_on_projs(2)
 
-    # Basis of Sym^2(R^8) embedded in (R^4 x R^4) x (R^2 x R^2) via index map (a, b, al, be)
-    # Symmetric quadratic monomials: (a,al) <= (b,be)
     pairs = [(p, q) for p in range(8) for q in range(p, 8)]
     assert len(pairs) == 36
     E = np.zeros((64, 36))
@@ -862,18 +863,24 @@ def check_3_group_theory_and_multicritical():
     print(f"  (Re det Phi, Im det Phi) in ST error : {err_ST:.2e}")
 
     # 3c. Nakayama-Ohtsuki (1407.6195 Table IV) bootstrap kink exponents & 3 regimes
-    D_phi, D_SS, dD_SS, D_ST, dD_ST = 0.556, 1.54, 0.06, 0.83, 0.03
+    #     Propagate independent (Delta_phi, Delta_SS, Delta_ST) uncertainties exactly,
+    #     accounting for the shared denominator y_t = 3 - Delta_SS in gamma + phi_A.
+    D_phi, dD_phi = 0.556, 0.006
+    D_SS, dD_SS = 1.54, 0.06
+    D_ST, dD_ST = 0.83, 0.03
     y_t, dy_t = 3.0 - D_SS, dD_SS
     y_A, dy_A = 3.0 - D_ST, dD_ST
     nu_NO = 1.0 / y_t
     dnu_NO = dy_t / (y_t**2)
     eta_NO = 2.0 * D_phi - 1.0
-    gamma_NO = nu_NO * (2.0 - eta_NO)
-    dgamma_NO = dnu_NO * (2.0 - eta_NO)
+    deta_NO = 2.0 * dD_phi
+    gamma_NO = (3.0 - 2.0 * D_phi) / y_t
+    dgamma_NO = math.hypot((gamma_NO / y_t) * dy_t, (2.0 / y_t) * dD_phi)
     phi_A = y_A / y_t
     dphi_A = phi_A * math.hypot(dy_A / y_A, dy_t / y_t)
-    thresh_3 = gamma_NO + phi_A
-    dthresh_3 = math.hypot(dgamma_NO, dphi_A)
+    thresh_3 = (6.0 - 2.0 * D_phi - D_ST) / y_t
+    assert abs(thresh_3 - (gamma_NO + phi_A)) < 1e-15
+    dthresh_3 = math.hypot(math.hypot((thresh_3 / y_t) * dy_t, dD_ST / y_t), (2.0 / y_t) * dD_phi)
     assert phi_A > 1.0
     # Verify O(4) wing intersection for p=1 < phi_A (t^* = (kappa/w_c)^{1/(phi_A - p)} > 0)
     kappa, w_c = 0.25, 1.0
@@ -1060,16 +1067,20 @@ def check_5_conformal_borel_audit():
         a_q = (3.0 * math.pi / A_inst) * qmax
         return np.array([conformal_borel(Fu, a_q, b, alpha, npts), conformal_borel(Fv, a_q, b, alpha, npts)])
 
-    # 5a. Reproduce Ribeca's exact selected u2u2pv FPs at L=6, 7, 8 and extract exact complex eigenvalues
+    # 5a. Reproduce Ribeca's selected u2u2pv FPs at L=6, 7, 8 and check their
+    #     parameter-specific stability eigenvalues (testing residual directly rather
+    #     than MINPACK's sol.success flag, since alternating monomial cancellation
+    #     puts the float64 objective noise floor near ~1e-13..1e-12).
     ribeca_selected = [
         (6, 10.5, 5.0, -3.187622, 5.148448, -0.31283),
         (7, 10.0, 2.5, -3.487547, 5.440619, -0.39284),
         (8, 10.5, 0.0, -3.773054, 5.707670, -0.47514),
     ]
-    print("  [5a] Exact reproduction of Ribeca (2610.39307) selected u2u2pv FPs & complex eigenvalues:")
+    print("  [5a] Reproduction of Ribeca (2610.39307) selected u2u2pv FPs & eigenvalues at (b*, alpha*):")
     for L, b_opt, al_opt, u_ref, v_ref, rho_ref in ribeca_selected:
         sol = root(lambda x: eval_mzm_betas(x[0], x[1], L, b_opt, al_opt, npts=80), [u_ref, v_ref], tol=1e-11)
-        assert sol.success
+        res = float(np.linalg.norm(sol.fun))
+        assert res < 1e-10, f"L={L}: residual {res:.2e} exceeds 1e-10"
         us, vs = sol.x
         rho = (us + 0.5 * vs) / (us + vs)
         R_disc = -2.0 * us / vs
@@ -1080,14 +1091,15 @@ def check_5_conformal_borel_audit():
             (eval_mzm_betas(us, vs + eps, L, b_opt, al_opt, 80) - eval_mzm_betas(us, vs - eps, L, b_opt, al_opt, 80)) / (2 * eps),
         ])
         eigs = np.linalg.eigvals(J)
-        assert abs(eigs[0].imag) > 0.35  # Strictly complex-conjugate focus!
+        assert abs(eigs[0].imag) > 0.35  # Complex-conjugate pair at this (b*, alpha*) in non-summable region
         assert us + 0.5 * vs < 0.0 and R_disc > 1.0
         print(
             f"    L={L} (b={b_opt:4.1f}, a={al_opt:3.1f}): u*={us:.6f}, v*={vs:.6f}, rho={rho:+.5f}, "
-            f"R_disc={R_disc:.4f}, omega={eigs[0].real:.5f} +/- {abs(eigs[0].imag):.5f}i"
+            f"R_disc={R_disc:.4f}, omega={eigs[0].real:.5f} +/- {abs(eigs[0].imag):.5f}i (|beta|={res:.1e})"
         )
 
     # 5b. Full 169-point Ribeca grid scan (b=0..12, alpha=-2..10) at L=6, 7, 8, 9, 10
+    #     Track Borel-summability domain (q2<0, rho<=-1) and complex vs real eigenvalues separately.
     win = (-6.0, -1.5, 3.5, 8.5)
     starts = {
         6: (-3.518, 5.508),
@@ -1098,9 +1110,13 @@ def check_5_conformal_borel_audit():
     }
     print("  [5b] Full 169-point (b, alpha) grid scan across L = 6..10 (Ribeca window):")
     shares = []
+    cpx_fracs = []
+    total_cpx = 0
+    total_cpx_in_nonsummable = 0
+    total_cpx_in_summable = 0
     for L in (6, 7, 8, 9, 10):
-        n_found = n_cpx = n_negq2 = 0
-        rhos, ims = [], []
+        n_found = n_cpx = n_negq2 = n_rho_le_m1 = n_cpx_negq2 = n_cpx_posq2 = 0
+        us_list, vs_list, rhos, R_list, ims = [], [], [], [], []
         for b in range(0, 13):
             for alpha in range(-2, 11):
                 def f_wrap(x):
@@ -1109,7 +1125,7 @@ def check_5_conformal_borel_audit():
                     return eval_mzm_betas(x[0], x[1], L, b, alpha, npts=64)
 
                 sol = root(f_wrap, list(starts[L]), tol=1e-9, method="hybr")
-                if sol.success and np.linalg.norm(sol.fun) < 1e-7:
+                if np.linalg.norm(sol.fun) < 1e-7:
                     us, vs = sol.x
                     if win[0] <= us <= win[1] and win[2] <= vs <= win[3]:
                         eps = 1e-5
@@ -1121,23 +1137,45 @@ def check_5_conformal_borel_audit():
                         if eigs[0].real > 0 and eigs[1].real > 0:
                             n_found += 1
                             q2 = us + 0.5 * vs
-                            rhos.append(q2 / (us + vs))
+                            rho = q2 / (us + vs)
+                            us_list.append(us)
+                            vs_list.append(vs)
+                            rhos.append(rho)
+                            R_list.append(-2.0 * us / vs)
+                            is_cpx = abs(eigs[0].imag) > 1e-5
                             if q2 < 0:
                                 n_negq2 += 1
-                            if abs(eigs[0].imag) > 1e-5:
+                                if rho <= -1.0:
+                                    n_rho_le_m1 += 1
+                                if is_cpx:
+                                    n_cpx_negq2 += 1
+                            else:
+                                if is_cpx:
+                                    n_cpx_posq2 += 1
+                            if is_cpx:
                                 n_cpx += 1
                                 ims.append(abs(eigs[0].imag))
         shares.append(n_found / 169.0)
+        cpx_fracs.append(n_cpx / max(n_found, 1))
+        total_cpx += n_cpx
+        total_cpx_in_nonsummable += n_cpx_negq2
+        total_cpx_in_summable += n_cpx_posq2
         med_im = float(np.median(ims)) if ims else 0.0
+        mean_u = float(np.mean(us_list)) if us_list else float("nan")
+        mean_v = float(np.mean(vs_list)) if vs_list else float("nan")
         mean_rho = float(np.mean(rhos)) if rhos else float("nan")
+        mean_R = float(np.mean(R_list)) if R_list else float("nan")
         print(
             f"    L={L:2d}: found={n_found:3d}/169 ({100*n_found/169:5.1f}%), "
-            f"q2<0={n_negq2:3d}/{n_found:3d} ({100*n_negq2/max(n_found,1):5.1f}%), "
-            f"complex_focus={n_cpx:2d}/{n_found:3d} ({100*n_cpx/max(n_found,1):4.1f}%), "
-            f"mean_rho={mean_rho:+.4f}, med_|Im(w)|={med_im:.4f}"
+            f"q2<0={n_negq2:3d}/{n_found:3d} ({100*n_negq2/max(n_found,1):5.1f}%, rho<=-1:{n_rho_le_m1:2d}), "
+            f"cpx={n_cpx:2d}/{n_found:3d} ({100*n_cpx/max(n_found,1):4.1f}%; in q2<0:{n_cpx_negq2:2d}, q2>=0:{n_cpx_posq2}), "
+            f"mean(u,v)=({mean_u:+.3f},{mean_v:.3f}), mean_rho={mean_rho:+.4f}, mean_R={mean_R:.4f}, med_|Im(w)|={med_im:.4f}"
         )
-    # Verify monotonic collapse of support from L=6 to L=10
+    # Verify monotonic collapse of support from L=6 to L=10, and that ALL 131 complex zeros
+    # lie strictly outside the Borel-summable domain (q2 < 0), with complex fraction -> 0 at L=10
     assert all(shares[i] > shares[i + 1] for i in range(4)) and shares[-1] < 0.03
+    assert total_cpx == total_cpx_in_nonsummable == 131
+    assert total_cpx_in_summable == 0 and cpx_fracs[-1] == 0.0
 
     # 5c. 5-loop 3D MSbar audit (Pelissetto-Vicari 1309.5446 Appendix A.2)
     def eval_ms_betas(uu, vv, b, alpha):
@@ -1154,12 +1192,15 @@ def check_5_conformal_borel_audit():
         return np.array([conformal_borel(Fu, a_q, b, alpha, 72), conformal_borel(Fv, a_q, b, alpha, 72)])
 
     ms_rhos, ms_nus, ms_cpx = [], [], 0
+    ms_cpx_pts = []
     for b in (3, 5, 7, 9):
         for alpha in (0, 1, 2, 3):
             sol = root(lambda x: eval_ms_betas(x[0], x[1], b, alpha), [-0.55, 1.22], tol=1e-10)
-            assert sol.success
+            res_ms = float(np.linalg.norm(sol.fun))
+            assert res_ms < 1e-10, f"MSbar (b={b}, a={alpha}): residual {res_ms:.2e} exceeds 1e-10"
             us, vs = sol.x
-            ms_rhos.append((us + 0.5 * vs) / (us + vs))
+            rho_ms = (us + 0.5 * vs) / (us + vs)
+            ms_rhos.append(rho_ms)
             eps = 1e-6
             J = np.column_stack([
                 (eval_ms_betas(us + eps, vs, b, alpha) - eval_ms_betas(us - eps, vs, b, alpha)) / (2 * eps),
@@ -1168,6 +1209,7 @@ def check_5_conformal_borel_audit():
             eigs = np.linalg.eigvals(J)
             if abs(eigs[0].imag) > 1e-5:
                 ms_cpx += 1
+                ms_cpx_pts.append((b, alpha, rho_ms, eigs[0].real, abs(eigs[0].imag)))
             Fp = np.zeros(6)
             Ft = np.zeros(6)
             for (i, j), c in EPHI_MS_5L.items():
@@ -1179,22 +1221,24 @@ def check_5_conformal_borel_audit():
             et_v = conformal_borel(Ft, a_q, b, alpha, 72)
             ms_nus.append(1.0 / (2.0 - eta_v + et_v))
 
-    assert min(ms_rhos) < 0.0 < max(ms_rhos) and ms_cpx >= 1
+    assert min(ms_rhos) < 0.0 < max(ms_rhos) and ms_cpx == 1
+    b_c, a_c, rho_c, wr_c, wi_c = ms_cpx_pts[0]
     print(
         f"  [5c] 5-loop 3D MSbar (16 grid pts): rho in [{min(ms_rhos):+.4f}, {max(ms_rhos):+.4f}], "
-        f"nu in [{min(ms_nus):.4f}, {max(ms_nus):.4f}], complex_focus={ms_cpx}/16"
+        f"nu in [{min(ms_nus):.4f}, {max(ms_nus):.4f}], real=15/16, cpx=1/16 "
+        f"(at b={b_c}, a={a_c}, rho={rho_c:+.4f}: omega={wr_c:.3f} +/- {wi_c:.3f}i)"
     )
     print("  [PASS] Check 5 verified.\n")
 
 
 # =============================================================================
 # CHECK 6: Theorem 4 -- Critical Dirac Spectral Inversion Sum Rule, Exact GW
-#          Kernel Ratio, 50% Ultra-IR Peak Cap, and Zero-Mode-Exact
-#          Critical-Point Localization No-Go Bound
+#          Kernel Ratio, 50% Ultra-IR Peak Cap, and Conditional Critical
+#          Localization-Bound Exclusion
 # =============================================================================
 def check_6_critical_dirac_spectrum():
     print("=" * 78)
-    print("[CHECK 6] Theorem 4: Critical Dirac Spectral Inversion, 50% Cap & Localization No-Go")
+    print("[CHECK 6] Theorem 4: Critical Dirac Spectral Inversion, 50% Cap & Conditional Bound")
     print("=" * 78)
 
     # 6a. Exact Ginsparg-Wilson kernel ratio identity for all lambda in (0, 2) and m > 0
@@ -1250,19 +1294,30 @@ def check_6_critical_dirac_spectrum():
     print(f"  Peak + lam^(1/delta) O(4) unique lock: p_IR = 1/(1+delta_O4) = {100*p_IR_lock:.4f}%")
     print("  50% ultra-IR peak cap p_IR <= (1 - c_delta)/2 <= 0.5 verified on 1000 random measures")
 
-    # 6f. Zero-mode-exact critical localization no-go bounds at T = T_c
+    # 6f. Zero-mode-exact critical divergence of 16 m^2 I^(2)[f,f] and conditional
+    #     exclusion of (fixed mobility edge lambda_c > 0 + Giordano's mass-independent bounds)
     # 16 m^2 I^(2)[f, f] / chi_pi = 1/delta + c_delta - 2 + (4 b_{N0^2} / (m^2 chi_pi))
     # Assumption-free bound: 0 <= b_{N0^2} <= chi_t, with 4 chi_t/(m^2 chi_pi) = Xi (1 in O(4), 0 in U(2)xU(2))
     bound_O4_worst = 1.0 / delta_O4 - 1.0
     bound_O4_gauss = 1.0 / delta_O4 - 1.0 - 2.0 / math.pi
     delta_U2_NO = (5.0 - 0.112) / (1.0 + 0.112)  # Nakayama-Ohtsuki eta=0.112 => delta=4.396
     bound_U2_worst = 2.0 / delta_U2_NO - 2.0
+    # Exponent gap between |16 m^2 I^(2)[f,f]| ~ m^{1/delta - 1} and uniform-C bound C*Sigma^2 ~ m^{2/delta}:
+    # (2/delta) - (1/delta - 1) = 1 + 1/delta (also the minimum divergence exponent of C(m) if lambda_c > 0)
     gap_O4 = 1.0 + 1.0 / delta_O4
     gap_U2 = 1.0 + 1.0 / delta_U2_NO
+    # Minimum divergence exponent of bulk integral int_{lam_c}^2 int_{lam_c}^2 |rho_c^(2)| if lambda_c > 0:
+    # m^2 * bulk >= m^{1/delta - 1} => bulk >= m^{1/delta - 3}
+    bulk_exp_O4 = 3.0 - 1.0 / delta_O4
+    bulk_exp_U2 = 3.0 - 1.0 / delta_U2_NO
     assert bound_O4_worst < -0.79 and bound_O4_gauss < -1.42 and bound_U2_worst < -1.54
-    print(f"  Critical localization no-go 16 m^2 I^(2)[f,f] / chi_pi:")
-    print(f"    O(4) assumption-free bound   <= {bound_O4_worst:.5f}  (Gaussian CLT: {bound_O4_gauss:.5f}, exp gap = {gap_O4:.4f})")
-    print(f"    U(2)xU(2) worst-case bound   <= {bound_U2_worst:.5f}  (exp gap = {gap_U2:.4f})")
+    assert abs(gap_O4 - (2.0 / delta_O4 - (1.0 / delta_O4 - 1.0))) < 1e-15
+    assert abs(bulk_exp_O4 - (2.0 - (1.0 / delta_O4 - 1.0))) < 1e-15
+    assert abs(gap_U2 - (2.0 / delta_U2_NO - (1.0 / delta_U2_NO - 1.0))) < 1e-15
+    assert abs(bulk_exp_U2 - (2.0 - (1.0 / delta_U2_NO - 1.0))) < 1e-15
+    print(f"  Conditional exclusion of (lambda_c > 0 + uniform Giordano bounds) via 16 m^2 I^(2)[f,f] / chi_pi:")
+    print(f"    O(4) assumption-free bound   <= {bound_O4_worst:.5f}  (Gaussian CLT: {bound_O4_gauss:.5f}, C(m) gap = {gap_O4:.4f}, bulk gap = {bulk_exp_O4:.4f})")
+    print(f"    U(2)xU(2) worst-case bound   <= {bound_U2_worst:.5f}  (C(m) gap = {gap_U2:.4f}, bulk gap = {bulk_exp_U2:.4f})")
     print("  [PASS] Check 6 verified.\n")
 
 

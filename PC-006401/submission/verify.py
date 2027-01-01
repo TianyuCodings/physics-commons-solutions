@@ -1,18 +1,20 @@
 #!/usr/bin/env python3
 """
-Verification suite for PC-006401:
+Verification suite for PC-006401 (Revised):
 Asymptotic structural relaxation beyond the avoided mode-coupling arrest.
 
 Self-contained offline verification script using ONLY Python standard library,
 NumPy, and SciPy. Embeds 6 real published experimental and simulation datasets
-(1,130 data points total; SHA-256 verified):
+(1,098 unique data points; 1,141 embedded array entries including the 43
+Brambilla inset subset copies; SHA-256 verified):
   1. Hecksher, Nielsen, Olsen, Dyre, Nat. Phys. 4, 737 (2008) -- 42 liquids (609 pts),
      from public Roskilde Glass and Time repository (http://glass.ruc.dk/data).
   2. Simon, Barrat, Berthier, Phys. Rev. X 16, 011035 (2026) [arXiv:2506.21290] --
      Fig. 5 NVT MD (60 pts), Fig. 7 8-system fragility (257 pts), Table I NPT path (16 pts),
      from public Zenodo repository (DOI: 10.5281/zenodo.18223652).
   3. Brambilla et al., Phys. Rev. Lett. 102, 085703 (2009) [arXiv:0809.3401] --
-     vector-extracted DLS & binary MC points from fig2PRL.eps (Panel a & high-res Inset a).
+     vector-extracted DLS (37 pts) & binary MC (22 pts) from fig2PRL.eps (59 unique pts;
+     27 DLS & 16 MC dense-inset pts also stored as explicit phi>0.55 subsets).
   4. Berthier et al., Phys. Rev. Lett. 116, 238002 (2016) [arXiv:1511.06182] --
      vector-extracted 3D polydisperse (Delta=22.98%) standard-MC hard spheres from fig1.ps (16 pts).
   5. Berthier & Ediger, J. Chem. Phys. 153, 044501 (2020) [arXiv:2005.06520] --
@@ -21,14 +23,21 @@ NumPy, and SciPy. Embeds 6 real published experimental and simulation datasets
      vector-extracted 3D (37 MD + 4 TTS) & 2D (24 MD + 5 TTS) equilibrium dynamics from fig2.pdf.
 """
 
+import os
+
+# Prevent BLAS/OpenMP thread explosion on many-core hosts before importing NumPy/SciPy.
+for _var in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS", "VECLIB_MAXIMUM_THREADS"):
+    os.environ.setdefault(_var, "1")
+
 import base64
 import hashlib
 import json
 import time
 import zlib
 import numpy as np
-from scipy.optimize import least_squares, linprog, minimize_scalar
-from scipy.stats import f as f_dist, norm, spearmanr
+from scipy.integrate import quad
+from scipy.optimize import brentq, least_squares, linprog, minimize, minimize_scalar
+from scipy.stats import chi2 as chi2_dist, f as f_dist, norm, spearmanr, t as t_dist
 
 LN10 = np.log(10.0)
 EXPECTED_SHA256 = "fee7462364224154eb0cc6d31308eb531e33742328fa9e299577029d4baead2c"
@@ -178,7 +187,22 @@ def load_embedded_data():
     raw = zlib.decompress(base64.b64decode("".join(EMBEDDED_DATA_B64.split())))
     sha = hashlib.sha256(raw).hexdigest()
     assert sha == EXPECTED_SHA256, f"Payload SHA-256 mismatch: {sha}"
-    return json.loads(raw.decode("utf-8"))
+    data = json.loads(raw.decode("utf-8"))
+    n_heck = sum(len(v[0]) for v in data["hecksher2008"].values())
+    n_sim = (
+        sum(len(v[0]) for v in data["simon2026_fig5"].values())
+        + sum(len(v[0]) for v in data["simon2026_fig7"].values())
+        + len(data["simon2026_table1"]["T"])
+    )
+    br = data["brambilla2009"]
+    n_br_uniq = len(br["dls_41"][0]) + len(br["mc_41"][0])
+    n_br_tot = sum(len(v[0]) for v in br.values())
+    n_b16 = len(data["berthier2016"][0])
+    n_be20 = len(data["berthier_ediger2020"][0])
+    n_sc = sum(len(v[0]) for v in data["scalliet2022"].values())
+    assert n_heck + n_sim + n_br_uniq + n_b16 + n_be20 + n_sc == 1098
+    assert n_heck + n_sim + n_br_tot + n_b16 + n_be20 + n_sc == 1141
+    return data
 
 
 # ============================================================================
@@ -229,6 +253,7 @@ def fit_psi_fixed_s(x, y, s):
         a_max = min(50.0 / dx_max, 1e3)
     ym = float(y.mean())
     yc = y - ym
+    yc_norm2 = float(np.dot(yc, yc))
 
     def rss_a(a):
         if a <= 1e-9 or a >= a_max:
@@ -247,14 +272,44 @@ def fit_psi_fixed_s(x, y, s):
         r = yc - B * bc
         return float(np.dot(r, r)), (ym - B * bm, B)
 
+    # Vectorized 48-point initial bracket scan (identical grid to scalar loop)
     a_grid = np.geomspace(1e-5, a_max * 0.99, 48)
-    vals = [rss_a(a)[0] for a in a_grid]
+    U = a_grid[:, None] * dx[None, :]
+    d = 1.0 - s
+    if abs(d) < 1e-4:
+        z = d * U
+        q = 1.0 - z / 2.0 + z**2 / 3.0 - z**3 / 4.0 + z**4 / 5.0 - z**5 / 6.0 + z**6 / 7.0
+        L = (1.0 + d) * U * q
+        valid = np.all((1.0 + z > 0.0) & (L <= 500.0), axis=1)
+        B_mat = np.where(valid[:, None], np.expm1(np.clip(L, -500.0, 500.0)) / (1.0 + d), np.nan)
+    elif abs(s - 2.0) < 1e-5:
+        e = s - 2.0
+        arg = 1.0 - (1.0 + e) * U
+        valid = np.all(arg > 0.0, axis=1)
+        la = np.log(np.where(arg > 0.0, arg, 1.0))
+        xv = (e / (1.0 + e)) * la
+        rat = 1.0 + xv / 2.0 + xv**2 / 6.0 + xv**3 / 24.0 + xv**4 / 120.0
+        B_mat = np.where(valid[:, None], -la * rat / (1.0 + e), np.nan)
+    else:
+        arg = 1.0 + d * U
+        valid = np.all(arg > 0.0, axis=1)
+        L = ((2.0 - s) / d) * np.log1p(np.where(arg > 0.0, d * U, 0.0))
+        valid &= np.all(L <= 500.0, axis=1)
+        B_mat = np.where(valid[:, None], np.expm1(np.clip(L, -500.0, 500.0)) / (2.0 - s), np.nan)
+    Bc = B_mat - np.mean(B_mat, axis=1, keepdims=True)
+    denom = np.sum(Bc**2, axis=1)
+    dot_by = Bc @ yc
+    ok = valid & np.isfinite(denom) & (denom > 1e-30) & (dot_by > 0.0)
+    vals = np.full(len(a_grid), 1e30)
+    if np.any(ok):
+        B_coef = dot_by[ok] / denom[ok]
+        vals[ok] = np.maximum(0.0, yc_norm2 - dot_by[ok] * B_coef)
     bi = int(np.argmin(vals))
     res = minimize_scalar(
         lambda a: rss_a(a)[0],
         bounds=(a_grid[max(0, bi - 2)], a_grid[min(len(a_grid) - 1, bi + 2)]),
         method="bounded",
-        options={"xatol": 1e-11},
+        options={"xatol": 1e-10},
     )
     rss, (phi0, B) = rss_a(res.x)
     return rss, phi0, B * res.x, B * res.x**2, float(res.x)
@@ -320,15 +375,15 @@ def d3(f, x, h=1.5e-3):
 
 
 # ============================================================================
-# CHECK 1: Theorem 1 -- Affine-Invariant Shape Invariant S & Global Trichotomy
+# CHECK 1: Theorem 1 -- Affine-Invariant Shape Invariant S & Corrected Classification
 # ============================================================================
 def check_theorem_1():
     print("=" * 78)
-    print("CHECK 1: THEOREM 1 -- SHAPE INVARIANT S[Phi], FAMILY Psi_s, & TRICHOTOMY")
+    print("CHECK 1: THEOREM 1 -- SHAPE INVARIANT S[Phi], FAMILY Psi_s, & 4-REGIME CLASSIFICATION")
     print("=" * 78)
     max_ode_err = 0.0
-    for s in [-2.0, -1.0, 0.0, 0.5, 1.0, 4.0 / 3.0, 1.5, 2.0]:
-        u0 = 0.25 if s != 2.0 else 0.20
+    for s in [-2.0, -1.0, 0.0, 0.5, 1.0, 4.0 / 3.0, 1.5, 2.0, 2.5, 3.0]:
+        u0 = 0.15 if s >= 2.0 else 0.25
         f = lambda u, sv=s: float(psi_s(u, sv))
         S_val = d1(f, u0) * d3(f, u0) / (d2(f, u0) ** 2)
         err = abs(S_val - s)
@@ -337,19 +392,21 @@ def check_theorem_1():
         x0 = (u0 + 0.4) / 1.9
         S_aff = d1(g, x0) * d3(g, x0) / (d2(g, x0) ** 2)
         assert abs(S_aff - s) < 1e-6, f"Affine invariance failed at s={s}"
-    print(f"  Max |S[Psi_s] - s| over 8 canonical regimes (s in [-2, 2]): {max_ode_err:.2e}")
+    print(f"  Max |S[Psi_s] - s| over 10 regimes (s in [-2, 3]): {max_ode_err:.2e}")
     assert max_ode_err < 1e-6
 
-    u = np.linspace(-0.3, 0.3, 13)
+    u = np.linspace(-0.2, 0.2, 13)
     assert np.max(np.abs(psi_s(u, 2.0) - (-np.log(1.0 - u)))) < 1e-12
     assert np.max(np.abs(psi_s(u, 1.5) - (2.0 * u / (2.0 - u)))) < 1e-12
     assert np.max(np.abs(psi_s(u, 4.0 / 3.0) - (1.5 * ((1.0 - u / 3.0) ** (-2) - 1.0)))) < 1e-12
     assert np.max(np.abs(psi_s(u, 1.0) - np.expm1(u))) < 1e-12
     assert np.max(np.abs(psi_s(u, 0.0) - (u + 0.5 * u**2))) < 1e-12
+    assert np.max(np.abs(psi_s(u, 3.0) - (1.0 - np.sqrt(1.0 - 2.0 * u)))) < 1e-12
     dpsi_fd = (psi_s(u, 1.0 + 1e-6) - psi_s(u, 1.0 - 1e-6)) / 2e-6
     dpsi_an = np.exp(u) * (1.0 - u + 0.5 * u**2) - 1.0
     assert np.max(np.abs(dpsi_fd - dpsi_an)) < 1e-9
 
+    # MYEGA exact identity
     C_my, K_my = 2.4, 1.3
     f_my = lambda x: 5.0 + K_my * x * np.exp(C_my * x)
     max_my_err = 0.0
@@ -361,14 +418,66 @@ def check_theorem_1():
     print(f"  MYEGA exact identity S(x) = 1 - (2+Cx)^(-2) in (3/4, 1): max err = {max_my_err:.2e}")
     assert max_my_err < 1e-6
 
+    # Subcase 1a (1 < S_0 <= S <= S_1 <= 2 near blow-up x_* => genuine divergence of tau_alpha)
     x0_true, x1 = 1.25, 0.7
     f_vft = lambda x: 10.0 / (x0_true - x)
     x_bound = x1 + d1(f_vft, x1) / ((1.5 - 1.0) * d2(f_vft, x1))
     assert abs(x_bound - x0_true) < 1e-7
+    for x in [0.9, 1.1, 1.2, 1.24]:
+        # S_1 = 2 gives lower bound Phi'(x) >= Phi'(x1) * (x_* - x1)/(x_* - x)
+        assert d1(f_vft, x) >= d1(f_vft, x1) * ((x0_true - x1) / (x0_true - x)) - 1e-8
+
+    # Subcase 1b (S > 2 near blow-up => integrable derivative cusp, finite Phi(x_*^-) and tau_alpha)
+    # (i) Explicit counterexample Phi(x) = -sqrt(1 - x): S = 3 everywhere, Phi(1^-) = 0 (finite!)
+    f_ce = lambda x: -np.sqrt(1.0 - x)
+    max_ce_err = 0.0
+    for x0 in [0.0, 0.3, 0.6, 0.9]:
+        S_ce = d1(f_ce, x0, h=1e-5) * d3(f_ce, x0, h=1e-4) / (d2(f_ce, x0, h=1e-4) ** 2)
+        max_ce_err = max(max_ce_err, abs(S_ce - 3.0))
+    assert max_ce_err < 2e-3 and abs(f_ce(1.0 - 1e-12)) < 1e-5
+    print(f"  Subcase 1b counterexample Phi(x)=-sqrt(1-x): S=3 everywhere (err={max_ce_err:.2e}), Phi'(1-)=+inf, yet Phi(1-)=0 (tau_alpha=1 < inf).")
+
+    # (ii) Universal family Psi_s for s > 2 hits finite cusp 1/(s-2) at u_* = 1/(s-1)
+    for sv in [2.5, 3.0, 4.0]:
+        u_star = 1.0 / (sv - 1.0)
+        lim_exact = 1.0 / (sv - 2.0)
+        val_near = float(psi_s(u_star - 1e-10, sv))
+        assert abs(val_near - lim_exact) < 2e-3
+    print("  Subcase 1b Psi_s(u_*^-) = 1/(s-2) < inf verified for s = 2.5, 3.0, 4.0.")
+
+    # (iii) Non-constant-S counterexample with inf S = 1.5 in (1, 2) yet S -> 3 near x_* = 1 (finite Phi!)
+    # L(x) = (1 - x) * (2 - 0.75 * (1 - x)), so S(x) = 1 - L'(x) = 3 - 1.5*(1 - x) in [1.5, 3.0).
+    # Integrating (ln Phi')' = 1/L(x) = 0.5/(1-x) + (3/8)/(2 - 0.75*(1-x)) yields:
+    #   Phi'(x) / Phi'(0) = sqrt((2 - 0.75*(1-x)) / (1.25*(1-x))),
+    # with exact closed-form integral Delta Phi / Phi'(0) = 1 + (8/sqrt(15))*arcsin(sqrt(3/8)) = 2.361344...
+    phi_p_nc = lambda x: np.sqrt((2.0 - 0.75 * (1.0 - x)) / (1.25 * (1.0 - x)))
+    max_nc_S_err = 0.0
+    max_nc_L_err = 0.0
+    for x0 in [0.05, 0.2, 0.5, 0.8, 0.95]:
+        fp = phi_p_nc(x0)
+        fpp = d1(phi_p_nc, x0, h=1e-5)
+        fppp = d2(phi_p_nc, x0, h=1e-4)
+        max_nc_S_err = max(max_nc_S_err, abs(fp * fppp / (fpp**2) - (3.0 - 1.5 * (1.0 - x0))))
+        max_nc_L_err = max(max_nc_L_err, abs(fp / fpp - (1.0 - x0) * (2.0 - 0.75 * (1.0 - x0))))
+    delta_phi_nc, _ = quad(phi_p_nc, 0.0, 1.0)
+    delta_phi_nc_exact = 1.0 + (8.0 / np.sqrt(15.0)) * np.arcsin(np.sqrt(3.0 / 8.0))
+    assert max_nc_S_err < 1e-6 and max_nc_L_err < 1e-8
+    assert np.isfinite(delta_phi_nc) and abs(delta_phi_nc - delta_phi_nc_exact) < 1e-10
+    print(
+        f"  Subcase 1b non-constant-S (inf S=1.5, S(1-)=3; S err={max_nc_S_err:.1e}): "
+        f"Delta Phi = {delta_phi_nc:.6f} < inf (tau(1-)/tau(0) = {np.exp(delta_phi_nc):.4f} < inf)."
+    )
+
+    # Case 2 (S <= 1 => entireness upper bound)
     fp1, fpp1 = d1(f_my, 0.5), d2(f_my, 0.5)
     for x in [0.6, 1.0, 2.0, 3.0]:
         assert d1(f_my, x) <= fp1 * np.exp((fpp1 / fp1) * (x - 0.5)) + 1e-10
-    print("  Global blow-up bound (S >= S0 > 1) and entireness bound (S <= 1): VERIFIED.")
+    # Case 3 (Arrhenius plateau crossover => S(x) -> -inf)
+    f_arr_cross = lambda x: 10.0 * x + 8.0 * np.exp(-0.5 * x)
+    for x0 in [1.0, 3.0, 6.0]:
+        S_ac = d1(f_arr_cross, x0) * d3(f_arr_cross, x0) / (d2(f_arr_cross, x0) ** 2)
+        assert abs(S_ac - (1.0 - 2.5 * np.exp(0.5 * x0))) < 1e-4 and S_ac < 0.0
+    print("  Cases 1a (1<S<=2 divergence), 1b (S>2 finite cusp), 2 (S<=1 entireness), 3 (S<=0, Arrhenius crossover): VERIFIED.")
 
 
 # ============================================================================
@@ -416,6 +525,7 @@ def check_theorems_2_and_3(data):
         fp, fpp, fppp = d1(F, z0), d2(F, z0), d3(F, z0)
         S_Z = fp * fppp / (fpp**2)
         alpha = (fp / fpp) * (zpp / (zp**2))
+        assert 1.0 + alpha > 0.0
         S_phi_thm = (S_Z + 3.0 * alpha + S_eos * alpha**2) / (1.0 + alpha) ** 2
         assert abs(S_phi_num - S_phi_thm) < 1e-5
         print(f"    {name:24s}: S_Z={S_Z:.3f}, alpha={alpha:.3f} -> S_phi={S_phi_thm:.4f} (err={abs(S_phi_num-S_phi_thm):.1e})")
@@ -440,11 +550,56 @@ def check_theorems_2_and_3(data):
 
 
 # ============================================================================
-# CHECK 3: Theorem 4 -- Minimax Bounds, Design-Independent CRLB, & EIV Bound
+# CHECK 3: Theorem 4 -- Small-Curvature Asymptotic & Exact Finite-Curvature CRLB
 # ============================================================================
+def exact_nl_C(s, eps, t_pts, w_pts):
+    """Exact finite-curvature nonlinear Fisher constant C_exact = SE_exact * sqrt(N) * dPhi * eps^2 / sigma."""
+    def fm(p0, gv, cv, sv):
+        return p0 + (gv**2 / cv) * psi_s((cv / gv) * t_pts, sv)
+
+    y_end = (1.0 / eps) * psi_s(np.array([-eps, eps]), s)
+    dphi = float(y_end[1] - y_end[0])
+    dh = 1e-6
+    J = np.column_stack([
+        np.ones_like(t_pts),
+        (fm(0.0, 1.0 + dh, eps, s) - fm(0.0, 1.0 - dh, eps, s)) / (2.0 * dh),
+        (fm(0.0, 1.0, eps + dh, s) - fm(0.0, 1.0, eps - dh, s)) / (2.0 * dh),
+        (fm(0.0, 1.0, eps, s + dh) - fm(0.0, 1.0, eps, s - dh)) / (2.0 * dh),
+    ])
+    I = J.T @ (w_pts[:, None] * J)
+    se_ex = float(np.sqrt(np.linalg.inv(I)[3, 3]))
+    return se_ex * dphi * eps**2
+
+
+def opt_4pt_nl_C(s, eps):
+    """Numerically optimize 4-point design (-1, t1, t2, 1) and weights for exact nonlinear Fisher SE(s),
+    starting from exact Chebyshev-Lobatto (-1, -0.5, 0.5, 1) with weights (1/6, 1/3, 1/3, 1/6)."""
+    c_cl = exact_nl_C(s, eps, np.array([-1.0, -0.5, 0.5, 1.0]), np.array([1.0 / 6.0, 1.0 / 3.0, 1.0 / 3.0, 1.0 / 6.0]))
+
+    def obj(params):
+        u1, u2, l0, l1, l2 = params
+        s1 = 1.0 / (1.0 + np.exp(-np.clip(u1, -20.0, 20.0)))
+        s2 = 1.0 / (1.0 + np.exp(-np.clip(u2, -20.0, 20.0)))
+        t1 = -1.0 + 2.0 * s1 * s2
+        t2 = -1.0 + 2.0 * s1
+        if t2 - t1 < 1e-3 or 1.0 - t2 < 1e-3 or t1 + 1.0 < 1e-3:
+            return 1e9
+        ew = np.exp(np.clip(np.array([l0, l1, l2, 0.0]), -20.0, 20.0))
+        w = ew / ew.sum()
+        try:
+            return exact_nl_C(s, eps, np.array([-1.0, t1, t2, 1.0]), w)
+        except np.linalg.LinAlgError:
+            return 1e9
+
+    init_cl = [np.log(3.0), -np.log(2.0), 0.0, np.log(2.0), np.log(2.0)]
+    r1 = minimize(obj, init_cl, method="Powell", options={"xtol": 1e-7, "ftol": 1e-7, "maxiter": 2000})
+    r2 = minimize(obj, r1.x, method="Nelder-Mead", options={"xatol": 1e-7, "fatol": 1e-7, "maxiter": 2000})
+    return min(c_cl, float(r1.fun), float(r2.fun))
+
+
 def check_theorem_4(data):
     print("\n" + "=" * 78)
-    print("CHECK 3: THEOREM 4 -- MINIMAX SEPARATION, EXACT FISHER CRLB, & EIV BOUND")
+    print("CHECK 3: THEOREM 4 -- SMALL-CURVATURE ASYMPTOTIC & EXACT FINITE-CURVATURE CRLB")
     print("=" * 78)
     t_opt = np.array([-1.0, -0.5, 0.5, 1.0])
     w_opt = np.array([1.0 / 6.0, 1.0 / 3.0, 1.0 / 3.0, 1.0 / 6.0])
@@ -459,38 +614,48 @@ def check_theorem_4(data):
     w_u[1:-1:2] = 4.0
     w_u[2:-2:2] = 2.0
     w_u /= w_u.sum()
-    print(f"  Design-independent CRLB constants: C_opt = {C_opt:.6f} (exact 48), C_unif = {C_unif:.6f} (exact 30*sqrt(7)={30*np.sqrt(7):.6f})")
+    print(f"  Small-curvature (eps->0) leading-order constants: C_opt = {C_opt:.6f} (exact 48), C_unif = {C_unif:.6f} (exact 30*sqrt(7)={30*np.sqrt(7):.6f})")
     assert abs(C_opt - 48.0) < 1e-10
     assert abs(C_unif - 30.0 * np.sqrt(7.0)) < 1e-8
 
-    print("  Exact finite-eps Fisher ratio SE_exact / SE_asymp (uniform design):")
-    print(f"    {'s':>5s} | {'eps=0.10':>8s} {'eps=0.25':>8s} {'eps=0.40':>8s} {'eps=0.55':>8s} {'eps=0.70':>8s}")
+    print("  Exact finite-eps nonlinear Fisher constant C_exact (uniform design; compare C_unif=79.37, C_opt=48.0):")
+    print(f"    {'s':>5s} | {'eps=0.10':>15s} {'eps=0.40':>15s} {'eps=0.70':>15s} {'eps=0.85':>15s}")
+    c_u_s2_85 = None
     for s in [-1.0, 0.0, 0.5, 1.0, 4.0 / 3.0, 1.5, 2.0]:
         row = f"    {s:5.2f} |"
-        for eps in [0.10, 0.25, 0.40, 0.55, 0.70]:
-            if (s > 1.0 and (s - 1.0) * eps >= 0.92) or (s < 1.0 and (1.0 - s) * eps >= 0.92):
-                row += f" {'N/A':>8s}"
+        for eps in [0.10, 0.40, 0.70, 0.85]:
+            if (s > 1.0 and (s - 1.0) * eps >= 0.96) or (s < 1.0 and (1.0 - s) * eps >= 0.96):
+                row += f" {'N/A':>15s}"
                 continue
-
-            def fm(p0, gv, cv, sv):
-                return p0 + (gv**2 / cv) * psi_s((cv / gv) * t_u, sv)
-
-            y0 = fm(0.0, 1.0, eps, s)
-            dphi = y0[-1] - y0[0]
-            dh = 1e-6
-            J = np.column_stack([
-                np.ones_like(t_u),
-                (fm(0.0, 1.0 + dh, eps, s) - fm(0.0, 1.0 - dh, eps, s)) / (2.0 * dh),
-                (fm(0.0, 1.0, eps + dh, s) - fm(0.0, 1.0, eps - dh, s)) / (2.0 * dh),
-                (fm(0.0, 1.0, eps, s + dh) - fm(0.0, 1.0, eps, s - dh)) / (2.0 * dh),
-            ])
-            se_ex = float(np.sqrt(np.linalg.inv(J.T @ (w_u[:, None] * J))[3, 3]))
-            se_as = (30.0 * np.sqrt(7.0)) / (dphi * eps**2)
-            rat = se_ex / se_as
-            row += f" {rat:8.4f}"
-            if 0.0 <= s <= 1.5:
-                assert 0.92 <= rat <= 1.08, f"Unexpected Fisher ratio {rat} at s={s}, eps={eps}"
+            C_ex = exact_nl_C(s, eps, t_u, w_u)
+            rat = C_ex / (30.0 * np.sqrt(7.0))
+            row += f" {C_ex:6.2f} ({rat:6.4f})"
+            if 0.0 <= s <= 1.5 and eps <= 0.70:
+                assert 0.92 <= rat <= 1.08
+            if s == 2.0 and eps == 0.85:
+                c_u_s2_85 = C_ex
         print(row)
+    assert c_u_s2_85 < 42.0  # Even uniform design falls strictly below small-eps C_opt=48 at s=2, eps=0.85!
+
+    print("  Exact finite-eps nonlinear Fisher constant C_exact for Chebyshev-Lobatto [and adapted 4-pt optimal] designs:")
+    print(f"    {'s':>5s} | {'eps=0.10':>17s} {'eps=0.40':>17s} {'eps=0.70':>17s} {'eps=0.85':>17s}")
+    c_opt_s2_70 = None
+    c_cl_s0_70 = None
+    for s in [0.0, 1.0, 4.0 / 3.0, 1.5, 2.0]:
+        row = f"    {s:5.2f} |"
+        for eps in [0.10, 0.40, 0.70, 0.85]:
+            c_cl = exact_nl_C(s, eps, t_opt, w_opt)
+            c_nl = opt_4pt_nl_C(s, eps)
+            assert c_nl <= c_cl + 1e-10, f"opt 4-pt ({c_nl}) > CL ({c_cl}) at s={s}, eps={eps}"
+            row += f" {c_cl:6.2f} [{c_nl:6.2f}]  "
+            if s == 2.0 and eps == 0.70:
+                c_opt_s2_70 = c_nl
+            if s == 0.0 and eps == 0.70:
+                c_cl_s0_70 = c_cl
+        print(row)
+    # Explicitly verify nonlinear model falls strictly below small-curvature limit 48 at finite eps!
+    assert c_opt_s2_70 < 33.0 and c_cl_s0_70 < 45.0
+    print(f"  Confirmed finite-eps sub-48 behavior: uniform s=2,eps=0.85 -> {c_u_s2_85:.2f}; opt 4-pt s=2,eps=0.70 -> {c_opt_s2_70:.2f}; CL s=0,eps=0.70 -> {c_cl_s0_70:.2f} (< 48).")
 
     print("  Exact continuous nonlinear L2 & L_inf minimax (VFT reference, log10(tau_g/tau_inf)=16):")
     print(f"    {'m':>3s} {'D10':>3s} {'eps':>5s} | {'VFT-MYEGA L2(Linf) [P3]':>26s} | {'VFT-Par L2(Linf) [P3]':>26s} | {'MYEGA-Par L2':>12s}")
@@ -564,8 +729,16 @@ def check_theorem_4(data):
 
             p3_vm = (1.5 - S_my) * dec * eps**2 / (30.0 * np.sqrt(7.0))
             p3_vp = 1.5 * dec * eps**2 / (30.0 * np.sqrt(7.0))
+            p3_vm_inf = (1.5 - S_my) * dec * eps**2 / 48.0
+            p3_vp_inf = 1.5 * dec * eps**2 / 48.0
             assert 0.99 <= r_vm_l2 / p3_vm <= 1.12
             assert 0.99 <= r_vp_l2 / p3_vp <= 1.10
+            if dec <= 10:
+                assert abs(r_vm_l2 - p3_vm) / r_vm_l2 < 0.04 and abs(r_vp_l2 - p3_vp) / r_vp_l2 < 0.04
+                assert abs(r_vm_inf - p3_vm_inf) / r_vm_inf < 0.07 and abs(r_vp_inf - p3_vp_inf) / r_vp_inf < 0.07
+            else:
+                assert abs(r_vm_l2 - p3_vm) / r_vm_l2 < 0.10 and abs(r_vp_l2 - p3_vp) / r_vp_l2 < 0.10
+                assert abs(r_vm_inf - p3_vm_inf) / r_vm_inf < 0.20 and abs(r_vp_inf - p3_vp_inf) / r_vp_inf < 0.20
             if m == 80 and dec == 6:
                 vft_myega_m80_6 = r_vm_l2
             print(
@@ -579,32 +752,38 @@ def check_theorem_4(data):
     print(f"  Neyman-Pearson (m=80, 6 dec, VFT vs MYEGA, 95% conf / 80% power): sigma_10 <= {sig_req_N20:.5f} dec at N=20; N >= {N_req_sig05:.0f} at sigma_10=0.05 dec.")
     assert abs(vft_myega_m80_6 - 0.00492) < 1e-4
 
+    # Brambilla DLS inset exact nonlinear EIV Fisher SE (at both s=4/3 and s_hat=0.60)
     phi_d = np.array(data["brambilla2009"]["dls_inset"][0])
     lg_d = np.array(data["brambilla2009"]["dls_inset"][1])
     x_star = 0.5 * (phi_d.min() + phi_d.max())
     dx = phi_d - x_star
-    _, p0_b, g_b, c_b, a_b = fit_psi_fixed_s(phi_d, lg_d * LN10, 4.0 / 3.0)
-    y_fit_p = (g_b / LN10) * np.power(1.0 + (1.0 - 4.0 / 3.0) * a_b * dx, 1.0 / (1.0 - 4.0 / 3.0))
-    print(f"  Brambilla DLS inset EIV slopes d(log10 tau)/dphi: min={y_fit_p.min():.1f}, median={np.median(y_fit_p):.1f}, max={y_fit_p.max():.1f} dec/phi")
-    dh = 1e-6
+    for s_eval, slbl in [(4.0 / 3.0, "s=4/3 (delta=2)"), (0.60, "s_hat=0.60")]:
+        _, p0_b, g_b, c_b, a_b = fit_psi_fixed_s(phi_d, lg_d * LN10, s_eval)
+        y_fit_p = (g_b / LN10) * np.power(1.0 + (1.0 - s_eval) * a_b * dx, 1.0 / (1.0 - s_eval))
+        if s_eval > 1.0:
+            print(f"  Brambilla DLS inset EIV slopes at {slbl}: min={y_fit_p.min():.1f}, median={np.median(y_fit_p):.1f}, max={y_fit_p.max():.1f} dec/phi")
+        dh = 1e-6
 
-    def fm_b(p0, gv, cv, sv):
-        return p0 + (gv**2 / cv) * psi_s((cv / gv) * dx, sv)
+        def fm_b(p0, gv, cv, sv):
+            return p0 + (gv**2 / cv) * psi_s((cv / gv) * dx, sv)
 
-    J_b = np.column_stack([
-        np.ones_like(dx),
-        (fm_b(p0_b, g_b + dh, c_b, 4.0 / 3.0) - fm_b(p0_b, g_b - dh, c_b, 4.0 / 3.0)) / (2.0 * dh),
-        (fm_b(p0_b, g_b, c_b + dh, 4.0 / 3.0) - fm_b(p0_b, g_b, c_b - dh, 4.0 / 3.0)) / (2.0 * dh),
-        (fm_b(p0_b, g_b, c_b, 4.0 / 3.0 + dh) - fm_b(p0_b, g_b, c_b, 4.0 / 3.0 - dh)) / (2.0 * dh),
-    ])
-    se_eiv = {}
-    for sig_phi in [0.0, 0.0005, 0.001, 0.002]:
-        var_i = (0.05 * LN10) ** 2 + (y_fit_p * LN10 * sig_phi) ** 2
-        se_s = float(np.sqrt(np.linalg.inv(J_b.T @ (J_b / var_i[:, None]))[3, 3]))
-        rms_eff = float(np.sqrt(np.mean(var_i)) / LN10)
-        se_eiv[sig_phi] = se_s
-        print(f"    sigma_phi={sig_phi:.4f} (sigma_y=0.05 dec): RMS_eff={rms_eff:.4f} dec -> SE(s)={se_s:.3f} (SNR for d=1 vs d=2: {(1/6)/se_s:.2f})")
-    assert se_eiv[0.002] > 0.55 and se_eiv[0.0] < 0.14
+        J_b = np.column_stack([
+            np.ones_like(dx),
+            (fm_b(p0_b, g_b + dh, c_b, s_eval) - fm_b(p0_b, g_b - dh, c_b, s_eval)) / (2.0 * dh),
+            (fm_b(p0_b, g_b, c_b + dh, s_eval) - fm_b(p0_b, g_b, c_b - dh, s_eval)) / (2.0 * dh),
+            (fm_b(p0_b, g_b, c_b, s_eval + dh) - fm_b(p0_b, g_b, c_b, s_eval - dh)) / (2.0 * dh),
+        ])
+        se_eiv = {}
+        for sig_phi in [0.0, 0.0005, 0.001, 0.002]:
+            var_i = (0.05 * LN10) ** 2 + (y_fit_p * LN10 * sig_phi) ** 2
+            se_s = float(np.sqrt(np.linalg.inv(J_b.T @ (J_b / var_i[:, None]))[3, 3]))
+            rms_eff = float(np.sqrt(np.mean(var_i)) / LN10)
+            se_eiv[sig_phi] = se_s
+            print(f"    [{slbl}] sigma_phi={sig_phi:.4f} (sigma_y=0.05 dec): RMS_eff={rms_eff:.4f} dec -> SE(s)={se_s:.3f} (SNR d=1 vs d=2: {(1/6)/se_s:.2f})")
+        if s_eval > 1.0:
+            assert se_eiv[0.002] > 0.55 and se_eiv[0.0] < 0.14
+        else:
+            assert se_eiv[0.002] > 0.35
 
 
 # ============================================================================
@@ -731,14 +910,14 @@ def check_hecksher_2008(data):
     rho_sp, p_sp = spearmanr([r["ci_pred"] for r in interior], [r["ci_emp"] for r in interior])
     med_rat = float(np.median([r["ci_emp"] / r["ci_pred"] for r in interior]))
 
-    print(f"  CRLB validation on {len(interior)} interior-CI liquids: Spearman r = {rho_sp:.3f} (p={p_sp:.1e}), median CI_emp/CI_CRLB = {med_rat:.2f}")
+    print(f"  Leading-order CRLB validation on {len(interior)} interior-CI liquids: Spearman r = {rho_sp:.3f} (p={p_sp:.1e}), median CI_emp/CI_CRLB = {med_rat:.2f}")
     print("  Fair 4p singular vs non-singular (41 liquids):")
     print(f"    Non-singular 4p <= Singular 4p RMS         : {len(ns_le_s)}/41")
     print(f"    Non-singular beats Singular by >15% RMS    : {len(ns_big)}/41")
     print(f"    Singular beats Non-singular by >15% RMS    : {len(s_big)}/41 -> {s_big}")
     for k in s_big:
         r = res_map[k]
-        print(f"      {k}: VFT+Arr={r['rms_vfta']:.4f} vs DExp+Arr={r['rms_dea']:.4f} dec (ratio={r['ratio']:.3f})")
+        print(f"      {k}: best_S4(Psi_s>1)={r['rms_sing4']:.5f} (VFT+Arr={r['rms_vfta']:.5f}) vs DExp+Arr={r['rms_dea']:.5f} dec (NS/S={r['ratio']:.3f})")
     print("  Autocorrelation-corrected (Bartlett VIF) 95% CIs:")
     print(f"    Strictly s < 1.0 (reject all finite-T s>1) : {len(nw_lt1)}/41 -> {nw_lt1}")
     print(f"    Strictly s < 0.0 (concave barrier)         : {len(nw_lt0)}/41 -> {nw_lt0}")
@@ -800,7 +979,8 @@ def check_simulations_2022_2026(data):
         ("3D MD-only 1/T>=8 (no TTS!)", x3_md[x3_md >= 8.0], lg3_md[x3_md >= 8.0]),
         ("3D sub-MCT 1/T>=10.5 (MD+TTS)", x3_all[x3_all >= 10.5], lg3_all[x3_all >= 10.5]),
         ("3D sub-MCT 1/T>=10.5 (MD-only)", x3_md[x3_md >= 10.5], lg3_md[x3_md >= 10.5]),
-        ("2D MD-only (T<=To, no TTS!)", x2_md, lg2_md),
+        ("2D MD-only (1/T>=4, no TTS!)", x2_md, lg2_md),
+        ("2D MD-only (T<=To, 1/T>=5)", x2_md[x2_md >= 4.99], lg2_md[x2_md >= 4.99]),
         ("2D sub-MCT 1/T>=8.33 (MD+TTS)", x2_all[x2_all >= 8.33], lg2_all[x2_all >= 8.33]),
     ]
     sc_out = {}
@@ -818,13 +998,15 @@ def check_simulations_2022_2026(data):
         sc_out[label] = (prof, c2[0], pq, c3[0], pc, np.sqrt(r1 / (N - 2)))
         print(
             f"    {label:30s}: N={N:2d} Dec={lg.max()-lg.min():4.2f} s={prof['s_hat']:6.2f} "
-            f"[{prof['ci_raw'][0]:6.2f},{prof['ci_raw'][1]:6.2f}] | c2={c2[0]:+.4f}(p={pq:.1e}) "
-            f"c3={c3[0]:+.5f}(p={pc:.1e}) Arr_rms={np.sqrt(r1/(N-2)):.4f} DW={prof['dw']:.2f}"
+            f"raw=[{prof['ci_raw'][0]:6.2f},{prof['ci_raw'][1]:6.2f}] NW=[{prof['ci_nw'][0]:6.2f},{prof['ci_nw'][1]:6.2f}] "
+            f"| c2={c2[0]:+.4f}(p={pq:.1e}) c3={c3[0]:+.5f}(p={pc:.1e}) Arr_rms={np.sqrt(r1/(N-2)):.4f} DW={prof['dw']:.2f}"
         )
-    assert sc_out["3D sub-onset 1/T>=8 (MD+TTS)"][0]["ci_raw"][1] < -3.0
+    assert sc_out["3D sub-onset 1/T>=8 (MD+TTS)"][0]["ci_nw"][1] < -1.0
     assert sc_out["3D sub-onset 1/T>=8 (MD+TTS)"][4] < 1e-10
+    assert sc_out["3D MD-only 1/T>=8 (no TTS!)"][0]["ci_nw"][1] < -2.0
     assert sc_out["3D MD-only 1/T>=8 (no TTS!)"][4] < 1e-7
-    assert sc_out["2D MD-only (T<=To, no TTS!)"][0]["ci_raw"][1] < -1.0
+    assert sc_out["2D MD-only (1/T>=4, no TTS!)"][0]["ci_nw"][1] < -1.0
+    assert sc_out["2D MD-only (T<=To, 1/T>=5)"][0]["ci_nw"][1] < -1.5
     assert sc_out["3D sub-MCT 1/T>=10.5 (MD+TTS)"][2] > 0.30
     assert sc_out["3D sub-MCT 1/T>=10.5 (MD+TTS)"][5] < 0.030
 
@@ -893,8 +1075,186 @@ def check_simulations_2022_2026(data):
 
 
 # ============================================================================
-# CHECK 6: Empirical Audit III -- Hard Spheres (Brambilla 09, Berthier 16, BE 20)
+# CHECK 6: Empirical Audit III -- Hard Spheres (Full Uncertainty & ODR)
 # ============================================================================
+def fit_odr_fixed_s(phi, lg, s, sig_y=0.05, sig_phi=0.002, p_init_prev=None):
+    """Exact orthogonal distance regression (total least squares) for EIV model
+    with noise sig_y in log10(tau) and sig_phi in packing fraction phi."""
+    x_star = 0.5 * (phi.min() + phi.max())
+    dx = phi - x_star
+    N = len(phi)
+
+    def project_p0_B(a, dphi):
+        u = a * (dx + dphi)
+        basis = psi_s(u, s) / LN10
+        bm = float(basis.mean())
+        bc = basis - bm
+        yc = lg - float(lg.mean())
+        denom = float(np.dot(bc, bc))
+        if denom <= 1e-30:
+            return float(lg.mean() * LN10), 1.0
+        B = max(float(np.dot(bc, yc)) / denom, 1e-4)
+        p0 = (float(lg.mean()) - B * bm) * LN10
+        return p0, B
+
+    inits = []
+    if p_init_prev is not None:
+        p1 = p_init_prev.copy()
+        dphi1 = p1[3:]
+        a1 = max(float(p1[2]), 1e-6)
+        if s > 1.0:
+            a_cap = 0.98 / ((s - 1.0) * max(float((dx + dphi1).max()), 1e-6))
+            if a1 >= a_cap:
+                a1 = 0.92 * a_cap
+                p1[0], p1[1] = project_p0_B(a1, dphi1)
+                p1[2] = a1
+        inits.append(p1)
+    _, p0_0, g_0, c_0, a_0 = fit_psi_fixed_s(phi, lg * LN10, s)
+    B_0 = g_0**2 / c_0
+    if s > 1.0:
+        a_cap = 0.98 / ((s - 1.0) * float(dx.max()))
+        a_0 = min(a_0, 0.90 * a_cap)
+    inits.append(np.concatenate([[p0_0, B_0, a_0], np.zeros(N)]))
+
+    def resid(p):
+        p0, B, a = p[0], p[1], p[2]
+        dphi = p[3:]
+        dx_t = dx + dphi
+        if B <= 0.0 or a <= 1e-8:
+            return np.full(2 * N, 1e6)
+        u = a * dx_t
+        if s > 1.0 and np.any((s - 1.0) * u >= 0.999):
+            return np.full(2 * N, 1e6)
+        if s < 1.0 and np.any((1.0 - s) * u <= -0.999):
+            return np.full(2 * N, 1e6)
+        val = (p0 + B * psi_s(u, s)) / LN10
+        if not np.all(np.isfinite(val)):
+            return np.full(2 * N, 1e6)
+        return np.concatenate([(val - lg) / sig_y, dphi / sig_phi])
+
+    lb = np.concatenate([[-1e4, 1e-8, 1e-8], np.full(N, -10.0 * sig_phi)])
+    ub = np.concatenate([[1e4, 1e8, 1e6], np.full(N, 10.0 * sig_phi)])
+    best_c, best_x = 1e30, None
+    for p_init in inits:
+        p_clip = np.clip(p_init, lb + 1e-9, ub - 1e-9)
+        sol = least_squares(resid, p_clip, method="lm", max_nfev=3000)
+        c = float(2.0 * sol.cost)
+        if c < best_c:
+            best_c, best_x = c, sol.x
+        if best_c > 1e3 or p_init is inits[0]:
+            sol2 = least_squares(
+                resid,
+                np.clip(best_x if best_x is not None else p_clip, lb + 1e-9, ub - 1e-9),
+                bounds=(lb, ub),
+                method="trf",
+                x_scale="jac",
+                max_nfev=3000,
+            )
+            c2 = float(2.0 * sol2.cost)
+            if c2 < best_c:
+                best_c, best_x = c2, sol2.x
+    return best_c, best_x
+
+
+def profile_gvft_x0(x, y, delta, x_test):
+    """Exact profile-likelihood F-test and Wald t-test for singularity location x0
+    in y(x) = c0 + A / (x0 - x)^delta (fixed delta, 3 parameters, dof = N - 3)."""
+    N = len(x)
+    dof = N - 3
+    ym_ = float(y.mean())
+    yc = y - ym_
+
+    def rss_x0(x0):
+        if x0 <= x.max() + 1e-6:
+            return 1e30, (np.nan, np.nan)
+        b = (x0 - x) ** (-delta)
+        bm = float(b.mean())
+        bc = b - bm
+        denom = float(np.dot(bc, bc))
+        if denom <= 1e-30:
+            return 1e30, (np.nan, np.nan)
+        A = float(np.dot(bc, yc)) / denom
+        if A <= 0.0:
+            return 1e30, (np.nan, np.nan)
+        c0 = ym_ - A * bm
+        r = y - (c0 + A * b)
+        return float(np.dot(r, r)), (c0, A)
+
+    span = float(x.max() - x.min())
+    xg = x.max() + np.geomspace(1e-3 * span, 60.0 * span, 400)
+    vals = [rss_x0(v)[0] for v in xg]
+    bi = int(np.argmin(vals))
+    res = minimize_scalar(
+        lambda v: rss_x0(v)[0],
+        bounds=(xg[max(0, bi - 2)], xg[min(len(xg) - 1, bi + 2)]),
+        method="bounded",
+        options={"xatol": 1e-11},
+    )
+    x0_hat = float(res.x)
+    rss_min, (c0_hat, A_hat) = rss_x0(x0_hat)
+    s2 = rss_min / dof
+
+    # Wald SE from exact Jacobian
+    b = (x0_hat - x) ** (-delta)
+    db_dx0 = -delta * (x0_hat - x) ** (-delta - 1.0)
+    J = np.column_stack([np.ones(N), b, A_hat * db_dx0])
+    se_x0 = float(np.sqrt(s2 * np.linalg.inv(J.T @ J)[2, 2]))
+    t95 = float(t_dist.ppf(0.975, dof))
+    wald_ci95 = (x0_hat - t95 * se_x0, x0_hat + t95 * se_x0)
+    t_stat = (x_test - x0_hat) / se_x0
+    p_wald_2s = float(2.0 * (1.0 - t_dist.cdf(abs(t_stat), dof)))
+    p_wald_1s = float(1.0 - t_dist.cdf(t_stat, dof))
+
+    # Exact profile-likelihood F-test at x_test
+    rss_test, _ = rss_x0(x_test)
+    F_test = ((rss_test - rss_min) / 1.0) / s2
+    p_prof_2s = float(1.0 - f_dist.cdf(F_test, 1, dof))
+    p_prof_1s = 0.5 * p_prof_2s if x0_hat < x_test else 1.0 - 0.5 * p_prof_2s
+
+    f95 = float(f_dist.ppf(0.95, 1, dof))
+    f90 = float(f_dist.ppf(0.90, 1, dof))
+    f99 = float(f_dist.ppf(0.99, 1, dof))
+
+    def find_bound(f_crit, side):
+        thresh = rss_min * (1.0 + f_crit / dof)
+        if side == "lo":
+            x_lo = float(x.max()) + 1e-5 * span
+            if rss_x0(x_lo)[0] <= thresh:
+                return x_lo
+            return float(brentq(lambda v: rss_x0(v)[0] - thresh, x_lo, x0_hat))
+        x_hi = x0_hat + 0.1 * span
+        while rss_x0(x_hi)[0] < thresh and x_hi < x0_hat + 1e5 * span:
+            x_hi = x0_hat + 2.0 * (x_hi - x0_hat)
+        if rss_x0(x_hi)[0] < thresh:
+            return np.inf
+        return float(brentq(lambda v: rss_x0(v)[0] - thresh, x0_hat, x_hi))
+
+    prof_ci95 = (find_bound(f95, "lo"), find_bound(f95, "hi"))
+    prof_ub95_1s = find_bound(f90, "hi")
+    prof_ci99 = (find_bound(f99, "lo"), find_bound(f99, "hi"))
+
+    resid = y - (c0_hat + A_hat * b)
+    dw = float(np.sum(np.diff(resid) ** 2) / max(np.sum(resid**2), 1e-30))
+    return {
+        "delta": delta,
+        "s": (delta + 2.0) / (delta + 1.0),
+        "x0_hat": x0_hat,
+        "se_x0": se_x0,
+        "rms10": float(np.sqrt(s2)),
+        "wald_ci95": wald_ci95,
+        "prof_ci95": prof_ci95,
+        "prof_ub95_1s": prof_ub95_1s,
+        "prof_ci99": prof_ci99,
+        "F_test": F_test,
+        "p_prof_2s": p_prof_2s,
+        "p_prof_1s": p_prof_1s,
+        "p_wald_2s": p_wald_2s,
+        "p_wald_1s": p_wald_1s,
+        "dw": dw,
+        "yhat": c0_hat + A_hat * b,
+    }
+
+
 def check_hard_spheres(data):
     print("\n" + "=" * 78)
     print("CHECK 6: HARD-SPHERE AUDIT (BRAMBILLA 2009, BERTHIER 2016, BERTHIER-EDIGER 2020)")
@@ -904,7 +1264,7 @@ def check_hard_spheres(data):
     O1_b, O2_b = m1_b * m2_b / m3_b, m2_b**3 / m3_b**2
     Z_bin = lambda p: 1.0 / (1.0 - p) + 3.0 * O1_b * p / (1.0 - p) ** 2 + O2_b * p**2 * (3.0 - p) / (1.0 - p) ** 3
 
-    print("  6a. Brambilla et al. (PRL 2009) -- Onset-contamination reversal:")
+    print("  6a. Brambilla et al. (PRL 2009) -- Exponent undetermined under EIV & binary MC:")
     br = data["brambilla2009"]
     br_cases = [
         ("DLS phi>0.41 (in phi)", np.array(br["dls_41"][0]), np.array(br["dls_41"][1])),
@@ -934,14 +1294,42 @@ def check_hard_spheres(data):
         )
     assert abs(br_res["DLS phi>0.41 (in phi)"][2] - 0.637) < 0.002
     assert abs(br_res["DLS phi>0.41 (in phi)"][1] - 0.614) < 0.003
-    assert br_res["DLS phi>0.41 (in phi)"][0]["s_hat"] >= 1.30
-    assert br_res["DLS inset phi>0.55 (in phi)"][0]["s_hat"] <= 0.70
-    assert br_res["DLS inset phi>0.55 (in Z_CS)"][0]["s_hat"] <= 0.40
-    assert br_res["DLS inset phi>0.55 (in Z_CS)"][3] < br_res["DLS inset phi>0.55 (in Z_CS)"][5]
+    # Binary MC inset is fully compatible with delta=2 (s=4/3) AND delta=1 (s=1.5) AND s=1!
+    mc_ci_phi = br_res["Binary MC inset phi>0.55 (in phi)"][0]["ci_raw"]
+    mc_ci_Z = br_res["Binary MC inset phi>0.55 (in Z_BMCSL)"][0]["ci_raw"]
+    assert mc_ci_phi[0] <= 1.0 and mc_ci_phi[1] >= 1.5 and mc_ci_Z[0] <= 1.0 and mc_ci_Z[1] >= 1.5
+
+    # Exact ODR (EIV total least squares) on DLS inset phi>0.55
+    phi_d = np.array(br["dls_inset"][0], dtype=float)
+    lg_d = np.array(br["dls_inset"][1], dtype=float)
+    dof_d = len(phi_d) - 4
+    f95_d = float(f_dist.ppf(0.95, 1, dof_d))
+    for sig_phi in [0.001, 0.002]:
+        s_grid = np.linspace(0.0, 3.2, 65)
+        chi2s = np.empty_like(s_grid)
+        prev_x = None
+        for idx, sv in enumerate(s_grid):
+            chi2s[idx], prev_x = fit_odr_fixed_s(phi_d, lg_d, sv, 0.05, sig_phi, prev_x)
+        bi = int(np.argmin(chi2s))
+        c_min = float(chi2s[bi])
+        in_c = s_grid[chi2s <= c_min + 3.8415]
+        in_f = s_grid[chi2s <= c_min * (1.0 + f95_d / dof_d)]
+        c_10 = fit_odr_fixed_s(phi_d, lg_d, 1.0, 0.05, sig_phi)[0]
+        c_43 = fit_odr_fixed_s(phi_d, lg_d, 4.0 / 3.0, 0.05, sig_phi)[0]
+        c_15 = fit_odr_fixed_s(phi_d, lg_d, 1.5, 0.05, sig_phi)[0]
+        p_43 = float(1.0 - chi2_dist.cdf(c_43 - c_min, 1))
+        print(
+            f"    DLS inset ODR (sig_y=0.05, sig_phi={sig_phi:.3f}): s_hat={s_grid[bi]:+.2f}, chi2={c_min:.2f} (chi2/dof={c_min/dof_d:.2f}), "
+            f"95%CI=[{in_c.min():+.2f},{in_c.max():+.2f}] (F:[{in_f.min():+.2f},{in_f.max():+.2f}]) | "
+            f"chi2(s=1/4/3/1.5)={c_10:.2f}/{c_43:.2f}/{c_15:.2f} (d=2 p={p_43:.3f})"
+        )
+        assert np.all(np.diff(chi2s[: bi + 1]) <= 1e-4) and np.all(np.diff(chi2s[bi:]) >= -1e-4)
+        assert in_c.min() <= 1.0 and in_c.max() >= 1.5 and p_43 > 0.30
 
     print("\n  6b. Berthier et al. (PRL 2016, Delta=23% HS; swap equilibrium up to phi=0.655, Z=38.70):")
     phi_16 = np.array(data["berthier2016"][0])
-    y_16 = np.array(data["berthier2016"][1]) * LN10
+    lg_16 = np.array(data["berthier2016"][1])
+    y_16 = lg_16 * LN10
     r_rat = 0.4492
     An = 2.0 * r_rat**2 / (1.0 - r_rat**2)
     m1, m2, m3 = An * (1.0 / r_rat - 1.0), An * (-np.log(r_rat)), An * (1.0 - r_rat)
@@ -951,41 +1339,129 @@ def check_hard_spheres(data):
     Z_swap_16 = float(Z_poly(0.655))
     p16_phi = profile_s(phi_16, y_16, -4.0, 2.5, 131)
     p16_Z = profile_s(Z_16, y_16, -4.0, 2.5, 131)
-    _, _, _, _, a1_phi = fit_psi_fixed_s(phi_16, y_16, 1.5)
-    _, _, _, _, a1_Z = fit_psi_fixed_s(Z_16, y_16, 1.5)
-    phi0_d1 = 0.5 * (phi_16.min() + phi_16.max()) + 1.0 / (0.5 * a1_phi)
-    Z0_d1 = 0.5 * (Z_16.min() + Z_16.max()) + 1.0 / (0.5 * a1_Z)
-    print(f"    In phi   (N=16): s={p16_phi['s_hat']:+5.2f} [{p16_phi['ci_raw'][0]:+5.2f},{p16_phi['ci_raw'][1]:+5.2f}] DW={p16_phi['dw']:.2f} | d=1 phi0={phi0_d1:.4f} < 0.655 (FALSIFIED)")
-    print(f"    In Z_poly(N=16): s={p16_Z['s_hat']:+5.2f} [{p16_Z['ci_raw'][0]:+5.2f},{p16_Z['ci_raw'][1]:+5.2f}] DW={p16_Z['dw']:.2f} | d=1 Z0={Z0_d1:.2f} < {Z_swap_16:.2f} (FALSIFIED)")
-    assert p16_phi["ci_raw"][1] <= 1.001 and p16_Z["ci_raw"][1] < 0.70
-    assert phi0_d1 < 0.655 and Z0_d1 < Z_swap_16
+    r16_phi_d1 = profile_gvft_x0(phi_16, lg_16, 1.0, 0.655)
+    r16_Z_d1 = profile_gvft_x0(Z_16, lg_16, 1.0, Z_swap_16)
+    print(
+        f"    In phi   (N=16): s={p16_phi['s_hat']:+5.2f} raw=[{p16_phi['ci_raw'][0]:+5.2f},{p16_phi['ci_raw'][1]:+5.2f}] "
+        f"NW=[{p16_phi['ci_nw'][0]:+5.2f},{p16_phi['ci_nw'][1]:+5.2f}] DW={p16_phi['dw']:.2f}"
+    )
+    print(
+        f"    In Z_poly(N=16): s={p16_Z['s_hat']:+5.2f} raw=[{p16_Z['ci_raw'][0]:+5.2f},{p16_Z['ci_raw'][1]:+5.2f}] "
+        f"NW=[{p16_Z['ci_nw'][0]:+5.2f},{p16_Z['ci_nw'][1]:+5.2f}] DW={p16_Z['dw']:.2f} (dynamics reject all s>1)"
+    )
+    print(
+        f"    Swap-MC x0 test (delta=1): phi0={r16_phi_d1['x0_hat']:.4f} 95%CI=[{r16_phi_d1['prof_ci95'][0]:.4f},{r16_phi_d1['prof_ci95'][1]:.4f}] "
+        f"vs 0.655 (p_2s={r16_phi_d1['p_prof_2s']:.3f}, p_1s={r16_phi_d1['p_prof_1s']:.3f}); "
+        f"Z0={r16_Z_d1['x0_hat']:.2f} 95%CI=[{r16_Z_d1['prof_ci95'][0]:.2f},{r16_Z_d1['prof_ci95'][1]:.2f}] "
+        f"vs {Z_swap_16:.2f} (p_2s={r16_Z_d1['p_prof_2s']:.3f}, p_1s={r16_Z_d1['p_prof_1s']:.3f})"
+    )
+    assert p16_Z["ci_nw"][1] < 0.75
 
-    print("\n  6c. Berthier & Ediger (JCP 2020, Z >= 17, N=9; swap equilibrium up to Z_max = 50.0):")
+    print("\n  6c. Berthier & Ediger (JCP 2020, Z >= 17, N=9, dof=6; swap equilibrium up to Z_max = 50.0):")
     Z_be = np.array(data["berthier_ediger2020"][0])
-    y_be = np.array(data["berthier_ediger2020"][1]) * LN10
+    lg_be = np.array(data["berthier_ediger2020"][1])
     m_be = Z_be >= 17.0
-    Zm, ym = Z_be[m_be], y_be[m_be]
-    p_be = profile_s(Zm, ym, -2.0, 2.5, 91)
-    print(f"    Dynamics alone: s_Z = {p_be['s_hat']:+5.2f} [{p_be['ci_raw'][0]:+5.2f},{p_be['ci_raw'][1]:+5.2f}] (dynamically unidentifiable)")
-    x_star_be = 0.5 * (Zm.min() + Zm.max())
+    Zm, ym = Z_be[m_be], lg_be[m_be]
+    p_be = profile_s(Zm, ym * LN10, -2.0, 2.5, 91)
+    r_s1 = float(np.sqrt(fit_psi_fixed_s(Zm, ym * LN10, 1.0)[0] / (len(Zm) - 3)) / LN10)
+    print(f"    Dynamics alone: s_Z = {p_be['s_hat']:+5.2f} [{p_be['ci_raw'][0]:+5.2f},{p_be['ci_raw'][1]:+5.2f}], DW={p_be['dw']:.2f}, rho1={p_be['rho1']:+.2f} (dynamically unidentifiable)")
+    print(f"    Entire s=1 (double-exponential) baseline RMSD: {r_s1:.4f} dec")
+    print(f"    {'delta':>5s} {'s':>6s} | {'Z0_hat':>6s} {'SE':>5s} | {'Prof 95% CI':>15s} | {'1s UB95':>7s} | {'Wald 95% CI':>15s} | {'F(50)':>6s} {'p_2s':>8s} {'p_1s':>8s} | {'rms10':>6s} | Status")
+    res_be = {}
+    for dv in [1.0, 2.0, 2.5, 2.6, 2.7, 3.0, 4.0]:
+        r = profile_gvft_x0(Zm, ym, dv, 50.0)
+        res_be[dv] = r
+        if r["prof_ci95"][1] < 50.0:
+            st = "EXCLUDED (95% 2s)"
+        elif r["prof_ub95_1s"] < 50.0:
+            st = "EXCLUDED (95% 1s)"
+        else:
+            st = "COMPATIBLE (not excl.)"
+        print(
+            f"    {dv:5.2f} {r['s']:6.4f} | {r['x0_hat']:6.2f} {r['se_x0']:5.2f} | "
+            f"[{r['prof_ci95'][0]:5.2f}, {r['prof_ci95'][1]:5.2f}] | {r['prof_ub95_1s']:7.2f} | "
+            f"[{r['wald_ci95'][0]:5.2f}, {r['wald_ci95'][1]:5.2f}] | {r['F_test']:6.2f} {r['p_prof_2s']:8.5f} {r['p_prof_1s']:8.5f} | "
+            f"{r['rms10']:6.4f} | {st}"
+        )
 
-    def Z0_of_s(sv):
-        r, _, _, _, av = fit_psi_fixed_s(Zm, ym, sv)
-        return x_star_be + 1.0 / ((sv - 1.0) * av), np.sqrt(r / (len(Zm) - 3)) / LN10
+    # Exact continuous exclusion boundaries via root-finding
+    d_pt = float(brentq(lambda d: profile_gvft_x0(Zm, ym, d, 50.0)["x0_hat"] - 50.0, 2.5, 3.5))
+    d_2s_95 = float(brentq(lambda d: profile_gvft_x0(Zm, ym, d, 50.0)["p_prof_2s"] - 0.05, 1.5, 3.5))
+    d_1s_95 = float(brentq(lambda d: profile_gvft_x0(Zm, ym, d, 50.0)["p_prof_1s"] - 0.05, 1.5, 3.5))
+    d_2s_99 = float(brentq(lambda d: profile_gvft_x0(Zm, ym, d, 50.0)["p_prof_2s"] - 0.01, 1.0, 3.5))
+    d_1s_99 = float(brentq(lambda d: profile_gvft_x0(Zm, ym, d, 50.0)["p_prof_1s"] - 0.01, 1.0, 3.5))
+    s_of = lambda d: (d + 2.0) / (d + 1.0)
+    print("    Exact continuous swap-MC (Z0 > 50) exclusion boundaries with full profile-F uncertainty:")
+    print(f"      95% CL two-sided (p_2s < 0.05, 95% CI UB < 50): delta < {d_2s_95:.3f} (s > {s_of(d_2s_95):.4f})")
+    print(f"      95% CL one-sided (p_1s < 0.05, H0: Z0 >= 50)  : delta < {d_1s_95:.3f} (s > {s_of(d_1s_95):.4f})")
+    print(f"      99% CL two-sided (p_2s < 0.01)                : delta < {d_2s_99:.3f} (s > {s_of(d_2s_99):.4f})")
+    print(f"      99% CL one-sided (p_1s < 0.01)                : delta < {d_1s_99:.3f} (s > {s_of(d_1s_99):.4f})")
+    print(f"      (Point-estimate crossing Z0_hat = 50 only     : delta = {d_pt:.3f}, s = {s_of(d_pt):.4f}; NOT an exclusion bound)")
 
-    s_scan = np.linspace(1.05, 1.50, 91)
-    z0_scan = np.array([Z0_of_s(sv)[0] for sv in s_scan])
-    s_crit = float(np.interp(50.0, z0_scan[::-1], s_scan[::-1]))
-    delta_crit = (2.0 - s_crit) / (s_crit - 1.0)
-    r_s1 = np.sqrt(fit_psi_fixed_s(Zm, ym, 1.0)[0] / (len(Zm) - 3)) / LN10
-    for sv, lbl in [(1.5, "delta=1 (VFT)"), (4.0 / 3.0, "delta=2 (Brambilla)"), (1.25, "delta=3"), (1.20, "delta=4")]:
-        z0v, rmsv = Z0_of_s(sv)
-        status = "FALSIFIED (Z0<50)" if z0v < 50.0 else "FEASIBLE (Z0>50)"
-        print(f"    s={sv:.4f} ({lbl:19s}): Z0={z0v:5.2f} [{status}] rms10={rmsv:.4f} (vs s=1 entire rms10={r_s1:.4f})")
-    print(f"    Exact joint swap-MC feasibility bound: Z0 > 50 => s <= {s_crit:.3f} (delta >= {delta_crit:.2f}).")
-    assert 1.23 <= s_crit <= 1.25 and 3.0 <= delta_crit <= 3.3
-    assert Z0_of_s(1.5)[0] < 38.0 and Z0_of_s(4.0 / 3.0)[0] < 44.0 and Z0_of_s(1.25)[0] < 50.0
-    assert r_s1 < Z0_of_s(1.25)[1]
+    # Parametric bootstrap cross-check (B=2000, vectorized grid + 1D polish, deterministic seed)
+    rng = np.random.default_rng(20260401)
+    print("    Parametric bootstrap cross-check (B=2000, Gaussian dof-scaled noise):")
+    zg = Zm.max() + np.geomspace(1.0, 200.0, 120)
+    for dv in [1.0, 2.0, 2.60, 3.0]:
+        r0 = res_be[dv]
+        yhat = r0["yhat"]
+        sig = r0["rms10"]
+        # Precompute centered basis matrix B_mat (G x N) once for this delta
+        B_mat = (zg[:, None] - Zm[None, :]) ** (-dv)
+        Bc = B_mat - B_mat.mean(axis=1, keepdims=True)
+        B_norm2 = np.sum(Bc**2, axis=1)
+        Yb = yhat[None, :] + rng.normal(0.0, sig, size=(2000, len(Zm)))
+        Yc = Yb - Yb.mean(axis=1, keepdims=True)
+        # Vectorized A and RSS across all (2000 x 120)
+        dot_BY = Yc @ Bc.T
+        A_mat = dot_BY / B_norm2[None, :]
+        rss_mat = np.sum(Yc**2, axis=1, keepdims=True) - np.where(A_mat > 0.0, dot_BY * A_mat, -1e30)
+        best_idx = np.argmin(rss_mat, axis=1)
+        z0_b = np.empty(2000)
+        for k in range(2000):
+            bi = int(best_idx[k])
+            yc_k = Yc[k]
+
+            def rss_b(z0):
+                b = (z0 - Zm) ** (-dv)
+                bc = b - b.mean()
+                A = float(np.dot(bc, yc_k)) / float(np.dot(bc, bc))
+                if A <= 0.0:
+                    return 1e30
+                rr = yc_k - A * bc
+                return float(np.dot(rr, rr))
+
+            z0_b[k] = float(
+                minimize_scalar(rss_b, bounds=(zg[max(0, bi - 1)], zg[min(len(zg) - 1, bi + 1)]), method="bounded", options={"xatol": 1e-5}).x
+            )
+        lo_b, hi_b = np.percentile(z0_b, [2.5, 97.5])
+        p_ge50 = float(np.mean(z0_b >= 50.0))
+        print(f"      delta={dv:4.2f}: boot 95% CI=[{lo_b:5.2f}, {hi_b:5.2f}], P(Z0_boot >= 50)={p_ge50:.4f}")
+        if dv == 3.0:
+            assert hi_b > 51.0 and p_ge50 > 0.20
+
+    # Sensitivity to onset cutoff (N=11, 10, 9, 8)
+    print("    Onset-cutoff sensitivity (profile-F two-sided p at Z0 = 50):")
+    for zcut in [12.0, 15.0, 17.0, 20.0]:
+        mk = Z_be >= zcut
+        Zc, yc = Z_be[mk], lg_be[mk]
+        r1 = profile_gvft_x0(Zc, yc, 1.0, 50.0)
+        r2 = profile_gvft_x0(Zc, yc, 2.0, 50.0)
+        r3 = profile_gvft_x0(Zc, yc, 3.0, 50.0)
+        print(
+            f"      Z>={zcut:4.1f} (N={len(Zc):2d}): d=1 Z0={r1['x0_hat']:5.2f}(p={r1['p_prof_2s']:.4f}) | "
+            f"d=2 Z0={r2['x0_hat']:5.2f}(p={r2['p_prof_2s']:.4f}) | d=3 Z0={r3['x0_hat']:5.2f}(p={r3['p_prof_2s']:.4f})"
+        )
+        assert r1["p_prof_2s"] < 0.005 and r2["p_prof_2s"] < 0.05 and r3["p_prof_2s"] > 0.35
+
+    # Core assertions matching Reviewer Request #1
+    assert res_be[1.0]["p_prof_2s"] < 1e-3 and res_be[1.0]["prof_ci95"][1] < 40.0
+    assert res_be[2.0]["p_prof_2s"] < 0.005 and res_be[2.0]["prof_ci95"][1] < 46.5
+    assert abs(res_be[3.0]["x0_hat"] - 49.26) < 0.05
+    assert 46.0 < res_be[3.0]["prof_ci95"][0] < 47.0 and 52.0 < res_be[3.0]["prof_ci95"][1] < 53.5
+    assert abs(res_be[3.0]["p_prof_2s"] - 0.596) < 0.01  # NOT excluded!
+    assert 2.55 < d_2s_95 < 2.65 and 2.65 < d_1s_95 < 2.75
+    assert r_s1 < res_be[3.0]["rms10"]
 
 
 def main():

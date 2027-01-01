@@ -5,7 +5,9 @@ SUITE 1: Tree-Level Mixed W x K & Pure K x K Auxiliary-Field Elimination
 ==============================================================================
   [PASS] Exact 2x2 (phi, F_S) propagator inversion matches algebraic F_S elimination (<1e-13).
   [PASS] Pure K_eff (M_W = 0) gives a_{0,0} = 0 (for c4=0) and propagating pole a_{n,0} = |M_K|^2/m_S^{2n} > 0 (n >= 1).
-  [PASS] Exact off-shell vanishing of phi(q) C(p1) Cbar(p3) verified (<1e-14): ALL tree S-exchanges have a_{n,j>0} = 0.
+  [PASS] Exact F_S elimination with cubic y_S verified (<1e-12): M_tot = M_W - m_S M_K, lambda_WW^eff = lambda_WW - y_S M_K.
+  [PASS] Non-pole remainder of M_K(s) momentum dependence is purely polynomial in s (O(16pi^2 N^2 (m_S/Lambda)^{2n+4}), zero 1/m_S enhancement).
+  [PASS] Exact off-shell vanishing of phi(q) C(p1) Cbar(p3) verified (<1e-14): ALL tree S-exchanges & scalar 1-loop form factors are pure s-channel.
 
 ==============================================================================
 SUITE 2: Exact Rational 1-Loop N=1 Supermultiplet Coefficients & Crossover
@@ -47,29 +49,45 @@ SUITE 2: Exact Rational 1-Loop N=1 Supermultiplet Coefficients & Crossover
     n=8: xi_crit = 2.3813e-09  =>  (m_S/Lambda)_crit = 0.00197 / sqrt(N)  (SU(3): 0.00114)
 
 ==============================================================================
-SUITE 3: Exact Optimal Positivity+Crossing & alpha-LSD LP Bounds (n=2, 4, 6)
+SUITE 3: Equal-k LSD Bounds (2201.07177 Comparison + Exact All-alpha Theorem & n=6)
 ==============================================================================
-  [PASS] Analytic theorem verified up to J=200: a_{2,1}/a_{2,0} >= 0 for ALL alpha >= 54/11 = 4.909091!
-  n=2 a21/a20: positivity=[-8.181818, 6.000000] (-90/11 to 6), opt alpha=100 LSD=[0.000000, 2.018995]
-  n=2 critical alpha for exiting BKZ [-0.083, 2.286]: lower exit alpha < 4.6288, upper exit alpha < 1.6247
+  [PASS] Exact closed-form all-alpha lower-bound theorem & all-J symbolic factorizations verified (<1e-12 across alpha in [0, 100]):
+         min a_{2,1}/a_{2,0} = 5(11*alpha - 54)/(33(alpha + 1)) for 0 <= alpha <= 54/11, and 0 for alpha >= 54/11!
+  n=2 a21/a20: pos=[-8.181818, 6.000000] | alpha=1=[-3.257576, 3.000000] (2201.07177: [-3.257, 3])
+               alpha=100=[0.000000, 2.018995] (matches 2201.07177 Eq. (5.10)/(107): [0, 2.019])
+  n=2 critical alpha for exiting BKZ [-0.083, 2.286]: lower alpha < 4.628778 (analytic), upper alpha < 1.6247
   n=2 at alpha_UV(vec)=2611/209      : a21/a20 in [0.000000, 2.079860]
   n=2 at alpha_UV(chiral)=13734/533  : a21/a20 in [0.000000, 2.048305]
-  k=4 a41/a40           : pos=[-18.8869,   20.0000] | opt alpha=100 LSD=[ 0.00000,  4.00001]
-  k=4 a42/a40           : pos=[-19.6047,   90.0000] | opt alpha=100 LSD=[ 0.00000,  6.22839]
-  k=4 (a42-3/2 a41)/a40 : pos=[ -9.5290,   60.0000] | opt alpha=100 LSD=[-0.14357,  0.89588]
-  k=6 a61/a60           : pos=[-32.1176,   42.0000] | opt alpha=100 LSD=[ 0.00000,  6.00000]
-  k=6 a62/a60           : pos=[-32.6263,  420.0000] | opt alpha=100 LSD=[ 0.00000, 16.02845]
-  k=6 a63/a60           : pos=[-64.4504, 1680.0000] | opt alpha=100 LSD=[ 0.00000, 22.29976]
-  k=6 (a62-5/2 a61)/a60 : pos=[-15.5652,  315.0000] | opt alpha=100 LSD=[-0.24636,  3.48039]
-  k=6 (a63-10/3 a61)/a60: pos=[-45.8776, 1540.0000] | opt alpha=100 LSD=[-0.65089, 15.81699]
+  k=4 a41/a40           : pos=[-18.8869,   20.0000] | opt alpha=100 LP=[ 0.00000,  4.00001]
+  k=4 a42/a40           : pos=[-19.6047,   90.0000] | opt alpha=100 LP=[ 0.00000,  6.22839]
+  k=4 (a42-3/2 a41)/a40 : pos=[ -9.5290,   60.0000] | opt alpha=100 LP=[-0.14357,  0.89588]
+  k=6 a61/a60           : pos=[-32.1176,   42.0000] | opt alpha=100 LP=[ 0.00000,  6.00000]
+  k=6 a62/a60           : pos=[-32.6263,  420.0000] | opt alpha=100 LP=[ 0.00000, 16.02845]
+  k=6 a63/a60           : pos=[-64.4504, 1680.0000] | opt alpha=100 LP=[ 0.00000, 22.29976]
+  k=6 (a62-5/2 a61)/a60 : pos=[-15.5652,  315.0000] | opt alpha=100 LP=[-0.24636,  3.48039]
+  k=6 (a63-10/3 a61)/a60: pos=[-45.8776, 1540.0000] | opt alpha=100 LP=[-0.65089, 15.81699]
 
 ==============================================================================
-SUITE 4: Exact Mixed 1-Loop Amplitudes (s-Channel & Opposite-Helicity t+u)
+SUITE 4: Exact 1-Loop y_S x M_tot Form Factor (D=4-2eps), Optical-Theorem
+         Cauchy-Schwarz Audit, and Mixed s-Channel & t+u-Channel Amplitudes
 ==============================================================================
-  [PASS] Exact closed-form mixed s-channel triangles: scalar-only (1/90, 1/560, 1/3150, 1/84084, 1/1969110),
-         full N=1 chiral O_KW (1/12, 1/90, 1/560, 1/16632, 1/411840), and WW-bubble (1/24, 1/240, 1/10080, 1/288288) verified (<1e-10)!
+  [4a. First-Principles D = 4 - 2*eps Feynman-Diagram Form Factor h^-(1) h^-(2) -> phi(q)]
+    s/m_S^2=-2.0: F_sc=-0.0084639294, F_Feven=-0.0081374392, F_Fodd=-0.0166013686 | N=1=-0.0332027372 (exact -0.0332027372, gdiff<1e-13)
+    s/m_S^2=+0.5: F_sc=-0.0120916770, F_Feven=-0.0102531159, F_Fodd=-0.0223447930 | N=1=-0.0446895859 (exact -0.0446895859, gdiff<1e-13)
+    s/m_S^2=+1.0: F_sc=-0.0132893779, F_Feven=-0.0108662999, F_Fodd=-0.0241556778 | N=1=-0.0483113556 (exact -0.0483113556, gdiff<1e-13)
+  [PASS] Exact F_{N=1}(s) = -(m_S^2/s)(I_3(s) - 1/(2 m_S^2)) verified (<1e-9); F(0) = -1/(24 m_S^2), F(m_S^2) = -(pi^2-9)/(18 m_S^2)!
+
+  [4b. Exact Optical-Theorem Normalization, m_S != 1 Dimensional Check & Channel A Cauchy-Schwarz Saturation]
+  [PASS] Optical-theorem normalization matches BKZ (<1e-10), m_S != 1 Channel A perfect square verified (<1e-10), and Cauchy-Schwarz saturated (1.0000000000)!
+
+  [4c. Exact On-Shell-Subtracted s-Channel Coefficients (O((m_S/Lambda)^2), O((m_S/Lambda)^3) & O((m_S/Lambda)^4))]
+    n=2: h_2=1.962763e-04 (k_yM=14.50874, AM-GM<=0.003003|y_S|), k_Sigma=75.07759 (CS_min=0.29905), k_yMlam=105.97550
+    n=4: h_4=7.483562e-06 (k_yM=13.62582, AM-GM<=0.000568|y_S|), k_Sigma=60.59190 (CS_min=0.23396), k_yMlam= 81.50174
+    n=6: h_6=3.230640e-07 (k_yM=13.02284, AM-GM<=0.000115|y_S|), k_Sigma=53.81007 (CS_min=0.21207), k_yMlam= 70.53451
+    n=8: h_8=1.501671e-08 (k_yM=12.61222, AM-GM<=0.000024|y_S|), k_Sigma=49.89499 (CS_min=0.20299), k_yMlam= 64.35228
+  [PASS] Exact n=2 combined ratios verified: 36960 (tree), 14.508740 (y_S M_tot), 132 (O_{Sbar^2 G^2}/O_KW; planar Holder<=6.335e-04|c|/N^(3/2)), 75.077590 (self-en), 105.975498 (y_S M_tot lam), 308 (WW-bub), 66/132 (O_{+-}).
   [PASS] 4D spinor minimal N=1 chiral t-cut matches amplitudes.m (rel err = 3.12e-11).
-  [PASS] Mixed O_{+-} x K_min cut is pure J=4 (x-spread = 7.26e-15) and matches analytic formula (err at t=5: 4.12e-14, t=10: 1.00e-10)!
+  [PASS] Mixed O_{+-} x K_min cut is pure J=4 (x-spread = 7.26e-15) and matches analytic formula (err t=5: 4.12e-14, t=10: 1.00e-10).
   [Exact Rational Coefficients d_n of F_4(t) (both sides) & Enhancement vs Minimal N=1 Chiral]
     n=2: d_2 = 1/560 (1.785714e-03) | d_2/c_{2,0}^{1/2} = 66 (66.0000)
     n=3: d_3 = 1/12600 (7.936508e-05)
@@ -83,11 +101,11 @@ SUITE 5: Exact Spectral Moments & Running LSD Breakdown (mu^2/m^2 = 4..2000)
 ==============================================================================
 
   [N=1 Chiral Multiplet]
-    IR (mu^2=4) k=2: alpha_++ =  129.28, alpha_+- =  145.12, <rho0++>/<rho4+-> = 20.0532
-    IR (mu^2=4) k=4: alpha_++ =  219.35, alpha_+- =  244.18, <rho0++>/<rho4+-> = 56.1016
-    IR (mu^2=4) k=6: alpha_++ =  333.46, alpha_+- =  369.61, <rho0++>/<rho4+-> = 120.1782
+    IR (mu^2=4) k=2: alpha_++ =  129.25, alpha_+- =  145.12, <rho0++>/<rho4+-> = 20.0477
+    IR (mu^2=4) k=4: alpha_++ =  219.26, alpha_+- =  244.18, <rho0++>/<rho4+-> = 56.0788
+    IR (mu^2=4) k=6: alpha_++ =  333.27, alpha_+- =  369.61, <rho0++>/<rho4+-> = 120.1112
      mu^2/m^2 | alpha_++(k=2) | alpha_+-(k=2) | <r0++>/<r4+->(k=2)
-          4.0 |       129.281 |       145.119 |         2.0053e+01
+          4.0 |       129.246 |       145.119 |         2.0048e+01
           6.0 |        30.923 |       130.798 |         3.3452e+00
          10.0 |         9.417 |        81.632 |         3.8150e-01
          20.0 |         3.671 |        48.420 |         3.6695e-02
@@ -97,11 +115,11 @@ SUITE 5: Exact Spectral Moments & Running LSD Breakdown (mu^2/m^2 = 4..2000)
        2000.0 |         0.506 |        25.957 |         1.1085e-07
 
   [N=1 Massive Vector Multiplet]
-    IR (mu^2=4) k=2: alpha_++ =   79.11, alpha_+- =  141.16, <rho0++>/<rho4+-> = 7.5831
-    IR (mu^2=4) k=4: alpha_++ =  148.25, alpha_+- =  265.55, <rho0++>/<rho4+-> = 14.5578
-    IR (mu^2=4) k=6: alpha_++ =  240.58, alpha_+- =  430.11, <rho0++>/<rho4+-> = 23.5500
+    IR (mu^2=4) k=2: alpha_++ =   79.09, alpha_+- =  141.16, <rho0++>/<rho4+-> = 7.5818
+    IR (mu^2=4) k=4: alpha_++ =  148.20, alpha_+- =  265.55, <rho0++>/<rho4+-> = 14.5536
+    IR (mu^2=4) k=6: alpha_++ =  240.48, alpha_+- =  430.11, <rho0++>/<rho4+-> = 23.5401
      mu^2/m^2 | alpha_++(k=2) | alpha_+-(k=2) | <r0++>/<r4+->(k=2)
-          4.0 |        79.106 |       141.156 |         7.5831e+00
+          4.0 |        79.092 |       141.156 |         7.5818e+00
           6.0 |        25.960 |       111.131 |         2.4762e+00
          10.0 |         8.766 |        56.956 |         7.3191e-01
          20.0 |         3.546 |        29.408 |         1.9425e-01
@@ -111,11 +129,11 @@ SUITE 5: Exact Spectral Moments & Running LSD Breakdown (mu^2/m^2 = 4..2000)
        2000.0 |         0.503 |        12.645 |         7.5908e-05
 
   [N=1 Massive Spin-2 Multiplet]
-    IR (mu^2=4) k=2: alpha_++ =   20.87, alpha_+- =   91.92, <rho0++>/<rho4+-> = 0.3288
-    IR (mu^2=4) k=4: alpha_++ =   49.84, alpha_+- =  233.00, <rho0++>/<rho4+-> = 0.2294
-    IR (mu^2=4) k=6: alpha_++ =   94.48, alpha_+- =  436.64, <rho0++>/<rho4+-> = 0.1818
+    IR (mu^2=4) k=2: alpha_++ =   20.87, alpha_+- =   91.91, <rho0++>/<rho4+-> = 0.3288
+    IR (mu^2=4) k=4: alpha_++ =   49.84, alpha_+- =  232.94, <rho0++>/<rho4+-> = 0.2295
+    IR (mu^2=4) k=6: alpha_++ =   94.47, alpha_+- =  436.47, <rho0++>/<rho4+-> = 0.1818
      mu^2/m^2 | alpha_++(k=2) | alpha_+-(k=2) | <r0++>/<r4+->(k=2)
-          4.0 |        20.869 |        91.922 |         3.2880e-01
+          4.0 |        20.869 |        91.909 |         3.2884e-01
           6.0 |        13.874 |        36.709 |         5.8929e-01
          10.0 |         6.699 |        14.155 |         8.8979e-01
          20.0 |         3.124 |         6.410 |         1.0056e+00
@@ -125,10 +143,10 @@ SUITE 5: Exact Spectral Moments & Running LSD Breakdown (mu^2/m^2 = 4..2000)
        2000.0 |         0.491 |         1.398 |         4.8377e-01
 
   [Exact Running Breakdown Thresholds (k=2)]
-    N=1 Chiral: alpha_++ < 100 at mu^2/m_S^2 > 4.3605 (mu > 2.0882 m_S)
-                alpha_+- < 100 at mu^2/m_S^2 > 8.1124 (mu > 2.8482 m_S)
+    N=1 Chiral: alpha_++ < 100 at mu^2/m_S^2 > 4.3607 (mu > 2.0882 m_S)
+                alpha_+- < 100 at mu^2/m_S^2 > 8.1123 (mu > 2.8482 m_S)
                 alpha_++ <   1 at mu^2/m_S^2 > 152.40  (mu > 12.3450 m_S)
-    N=1 Vector: alpha_++ = 79.10 < 100 already at threshold; alpha_+- < 100 at mu^2/m^2 > 6.5184; alpha_++ < 1 at mu^2/m^2 > 148.36
+    N=1 Vector: alpha_++ = 79.09 < 100 already at threshold; alpha_+- < 100 at mu^2/m^2 > 6.5183; alpha_++ < 1 at mu^2/m^2 > 148.36
 
 ==============================================================================
 SUITE 6: Exact Rational Massless UV Spectral Densities (Asymptotically Free UV)
@@ -162,11 +180,11 @@ SUITE 7: UV-IR Mixing Bounds, Heavy 2++ Glueball Exit & String Benchmarks
   Tree-dominated IR (x_IR=0)    : guaranteed stay-inside r_2 <= 0.01014 (lower -0.083), <= 0.38100 (upper 2.286), <= 0.33650 (opt 2.019)
   Chiral-1-loop IR (x_IR=2/15)  : guaranteed stay-inside r_2 <= 0.02602 (lower -0.083), <= 0.36693 (upper 2.286), <= 0.32142 (opt 2.019)
   Heavy 2++ glueball exit (BKZ upper bound 16/7=2.2857): R_2 > 0.61538 + 0.07692 * R_4
-  Heavy 2++ glueball exit (Optimal alpha=100 LP 2.0190): R_2 > 0.50716 + 0.00477 * R_4
+  Heavy 2++ glueball exit (2201.07177 alpha=100 bound 2.0190): R_2 > 0.50716 + 0.00477 * R_4
   Superstring (ss)      : a21/a20=1.000000 | n=4: (2.000000, 3.000000), diff=-0.000000 | n=6: (3.0000, 7.4889, 9.9779)
   Heterotic string (hs) : a21/a20=1.456792 | n=4: (2.821418, 4.177388), diff=-0.054738 | n=6: (4.1633, 10.1530, 13.3178)
   [PASS] Heterotic level-1 spin decomposition verified: rho_2^{++}(1)/rho_0^{++}(1) = 1/11 (alpha_++(m^2=1) = 11 < 100, yet inside [0, 2.019])!
 
 ==============================================================================
-ALL 7 VERIFICATION SUITES PASSED SUCCESSFULLY in 2.05s!
+ALL 7 VERIFICATION SUITES PASSED SUCCESSFULLY in 23.54s!
 ==============================================================================

@@ -1,16 +1,18 @@
 ==============================================================================
 SECTION 1: EXACT BRIDGE FORM FACTOR & DYNAMICAL KERNEL ASYMPTOTICS
 ==============================================================================
-[PASS] Closed-form F_imag(q) vs quadrature max error: 8.771e-15
+[PASS] Closed-form F_imag(q) vs quadrature max error: 1.732e-14 (q^2 coeff=-0.1111107, exact -1/9)
 Parseval check (exact 4*pi^2/3 = 13.15947253):
-  Continuous k_x integral = 13.15828527 (rel err -9.022e-05)
+  Continuous k_x integral = 13.15828426 (rel err -9.030e-05)
   Neumann discrete sum    = 13.15937253 (rel err -7.599e-06)
 [PASS] Exact residue integrals verified: I0=1.11072073, I1=-0.87235802, I2=2.05544517
 Small-r conserved diffusion asymptotes:
   Continuous (r=5e-4): num=0.082541 vs asymp=0.082524 (rel err +0.020%)
   Neumann    (r=1e-4): num=0.001397 vs asymp=0.001396 (rel err +0.091%)
-Large-r (r=50) coeff (exact 2(15-pi^2)/9 = 1.140088): OZ=1.130142, Diff=1.133017
+Large-r (r=50) OZ/Diff coeff (exact 2(15-pi^2)/9 = 1.140088): OZ=1.130142, Diff=1.133017
+Large-r Model B coeff (exact 1/(8cos(pi/8)) = 0.135299): r=50 -> 0.135292, r=100 -> 0.135297, r=500 -> 0.135299
 Conserved diffusion bridge peak: cont r=0.2275 (I=3.4387), Neum r=0.3146 (I=5.6924)
+Conserved Model B bridge peak:   cont r=0.1873 (I=3.0051)
 
 ==============================================================================
 SECTION 2: EXACT BIOT-SAVART WING CORRECTION & 2D FFT CROSSOVERS
@@ -26,25 +28,20 @@ SECTION 2: EXACT BIOT-SAVART WING CORRECTION & 2D FFT CROSSOVERS
 
 [PASS] 2D FFT Parseval exact (D/b=20, sqrt(A_wing)=9.05D): local=83.676
 
-Wing vs Bridge at D/b=20, sqrt(A_wing)=9.05D:
-  xi/b |   Br_OZ   Wg_OZ   Wg_42 |  Br_Dif  Wg_Dif Wg_DifN Wg/Br_D
-  0.05 |  191.44   82.43   32.26 |   33.41    1.40    0.27   0.042
-  0.10 |  154.96   80.07   31.20 |   48.35    3.81    1.00   0.079
-  0.20 |  105.52   75.72   29.27 |   67.85    6.10    2.90   0.090
-  0.50 |   41.44   67.17   25.59 |   42.42    8.63    6.70   0.203
-  1.00 |   15.04   59.07   22.18 |   16.04    9.89    8.94   0.616
-  2.00 |    4.60   50.11   18.48 |    4.83   10.53   10.24   2.182
-  5.00 |    0.84   37.68   13.46 |    0.86   10.83   11.21  12.662
- 10.00 |    0.22   28.17    9.80 |    0.22   10.79   11.88  48.838
-
-Exact 2D FFT crossover xi_cross / b at D/b = 20, sqrt(A_wing) = 9.05 D:
+Exact 2D FFT crossover xi_cross / b at D/b = 20, sqrt(A_wing) = 9.05 D (181 um):
   KR Eq. (43) approx    : 0.5515
   Exact Eq.(34) + OZ    : 0.3101  (h=b/2: 0.3189, h=b/8: 0.3059, O(h)->0: 0.3016; 10x Q drop at xi/b = 1.765)
+  Conserved Model B     : 0.6717  (10x Q drop at xi/b = 1.449)
   Conserved Diff (cont) : 1.3120  (h=b/2: 1.3416, h=b/8: 1.2964, O(h)->0: 1.2808; 10x Q drop at xi/b = 4.193)
   Conserved Diff (Neum) : 1.5226
-  Model B (z=4)         : 0.6717
-  ADM anomalous         : 3.3797
-  Asymptotic law xi_cross^diff / b = 0.3188 * sqrt(D/b) -> 1.426 (D/b=20), 3.188 (D/b=100)
+  ADM anomalous (K_1)   : 3.3797
+
+Exact 2D FFT crossover xi_cross / b at D/b = 100 (b=0.2um, D=20um), sqrt(A_wing) = 9.05 D (181 um):
+  Exact Eq.(34) + OZ    : 0.9492 (189.8 nm; 10x Q drop at xi/b = 3.781 = 756.3 nm)
+  Conserved Model B     : 1.1962 (239.2 nm; 10x Q drop at xi/b = 2.503 = 500.5 nm; 8D grid conv 1.1987->1.1888)
+  Conserved Diff (cont) : 3.1141 (622.8 nm; 10x Q drop at xi/b = 9.527 = 1905.4 nm)
+  Asymptotic laws: Diff = 0.3188*(D/b)^(1/2) -> 1.426 (20), 3.188 (100), 4.508 (200)
+                   ModB = 0.2574*(D/b)^(1/3) -> 0.699 (20), 1.195 (100), 1.505 (200)
 
 Exact local (xi << b) wing-to-bridge ratio & Q factor (D = 20 um):
  b(um)   D/b R_w(um) |   Br_loc   Wg_loc    KR43 |   Wg/Br Q_br/Q_tot
@@ -59,7 +56,7 @@ Exact local (xi << b) wing-to-bridge ratio & Q factor (D = 20 um):
   0.10   200     200 |  2631.89   133.65   47.76 |  0.0508    1.0508x
 
 ==============================================================================
-SECTION 3: FREQUENCY SCALING & BOUNDS ON xi(omega) ACROSS ALL 4 CLASSES
+SECTION 3: FREQUENCY SCALING, UV-VS-IR ANCHORING, SANK-BRAUMULLER & CEILINGS
 ==============================================================================
 Qubit frequency band: f0 in [3, 8] GHz (ref 5 GHz: w0=3.1416e+10 rad/s, hbar*w0/kB=239.96 mK)
 
@@ -71,65 +68,156 @@ Qubit frequency band: f0 in [3, 8] GHz (ref 5 GHz: w0=3.1416e+10 rad/s, hbar*w0/
   Faoro-Ioffe 2008 (low)  : xi(1Hz)= 3.989um, xi(1kHz)= 126.16nm, xi(3-8GHz)=[0.0446,0.0728]nm (5GHz:0.0564nm, a=10.00nm, f_UV=1.59e+05Hz)
   Faoro-Ioffe 2008 (high) : xi(1Hz)=12.616um, xi(1kHz)= 398.94nm, xi(3-8GHz)=[0.1410,0.2303]nm (5GHz:0.1784nm, a=10.00nm, f_UV=1.59e+06Hz)
   Atalaya 2014 (RKKY)     : xi(1Hz)=56.419um, xi(1kHz)=1784.12nm, xi(3-8GHz)=[0.6308,1.0301]nm (5GHz:0.7979nm, a=1.41nm, f_UV=1.59e+09Hz)
-  Required D_s for xi=b= 100.0nm: 1.88e+08 um^2/s (3GHz), 3.14e+08 um^2/s (5GHz) [1.05e+07x Lanting max]
-  Required D_s for xi=b= 200.0nm: 7.54e+08 um^2/s (3GHz), 1.26e+09 um^2/s (5GHz) [4.19e+07x Lanting max]
-  Required D_s for xi=b=1000.0nm: 1.88e+10 um^2/s (3GHz), 3.14e+10 um^2/s (5GHz) [1.05e+09x Lanting max]
+  Lanting 2014 (D_s=3-30 um^2/s) in Sank & Braumuller bands:
+    Sank low (1 mHz)    : xi = [21.8510, 69.0988] um  ([21850.97, 69098.83] nm)
+    Sank mid (10 mHz)   : xi = [6.9099, 21.8510] um  ([6909.88, 21850.97] nm)
+    Sank high (0.1 Hz)  : xi = [2.1851, 6.9099] um  ([2185.10, 6909.88] nm)
+    Braum low (10 kHz)  : xi = [0.0069, 0.0219] um  ([6.91, 21.85] nm)
+    Braum high (1 MHz)  : xi = [0.0007, 0.0022] um  ([0.69, 2.19] nm)
+  Required D_s for xi(5GHz)=b= 100.0nm: 3.14e+08 um^2/s [1.05e+07x Lanting max]
+  Required D_s for xi(5GHz)=b= 200.0nm: 1.26e+09 um^2/s [4.19e+07x Lanting max]
+  Required D_s for xi(5GHz)=b=1000.0nm: 3.14e+10 um^2/s [1.05e+09x Lanting max]
 
-[Class II-A] Critical Model B (Nava Aquino & de Sousa 2022 App. A Eq. (A19): lam = d0 kB Tc a^4 / (4 hbar)):
-  Contraction xi(5GHz)/xi(1Hz): z=4 -> 3.7606e-03, z=3.75 -> 2.5918e-03
-  Lanting 2020 (Tc=5.7mK, d0=1)      : xi(1Hz)= 233.26nm, xi(5GHz)=0.877nm, xi(3GHz)=0.997nm
-  Sendelbach 2008 (Tf=55mK, d0=1)    : xi(1Hz)= 183.44nm, xi(5GHz)=0.690nm, xi(3GHz)=0.784nm
-  Ray 2026 (T_BKT=121mK, d0=1)       : xi(1Hz)=  76.06nm, xi(5GHz)=0.286nm, xi(3GHz)=0.325nm
-  Upper env (Tc=121mK, a=3.2, d0=10) : xi(1Hz)= 890.38nm, xi(5GHz)=3.348nm, xi(3GHz)=3.804nm
+[Class II-A] Critical Model B (Nava Aquino & de Sousa 2022 HA, lam = d0 kB Tc a^4 / (4 hbar)):
+  Lanting 2020 (Tc=5.7mK, a=9.13nm, d0=1)  : xi(1Hz)= 673.96nm, xi(5GHz)=2.534nm, xi(3GHz)=2.880nm (a0=9.13nm)
+  Sendelbach 2008 (Tf=55mK, a=1.41nm, d0=1): xi(1Hz)= 183.44nm, xi(5GHz)=0.690nm, xi(3GHz)=0.784nm (a0=1.41nm)
+  Ray 2026 (T_BKT=121mK, a=0.48nm, d0=1)   : xi(1Hz)=  76.06nm, xi(5GHz)=0.286nm, xi(3GHz)=0.325nm (a0=0.48nm)
+  Upper env (Tc=121mK, a=3.16nm, d0=10)    : xi(1Hz)= 890.38nm, xi(5GHz)=3.348nm, xi(3GHz)=3.804nm (a0=3.16nm)
 
-[Class II-B] Anomalous Subdiffusion (ADM 2015) & UV-Anchor Inversion Theorem:
-  z= 2.00: ratio(5GHz/1Hz)=1.414e-05 | UV(a=2.13nm): xi_5G(130GHz)=10.86nm, xi_5G(1THz)=30.12nm, xi_1Hz(1THz)=2130000.0nm
-  z= 3.33: ratio(5GHz/1Hz)=1.223e-03 | UV(a=2.13nm): xi_5G(130GHz)= 5.67nm, xi_5G(1THz)=10.46nm, xi_1Hz(1THz)=   8550.3nm
-  z= 4.00: ratio(5GHz/1Hz)=3.761e-03 | UV(a=2.13nm): xi_5G(130GHz)= 4.81nm, xi_5G(1THz)= 8.01nm, xi_1Hz(1THz)=   2130.0nm
-  z= 5.00: ratio(5GHz/1Hz)=1.149e-02 | UV(a=2.13nm): xi_5G(130GHz)= 4.09nm, xi_5G(1THz)= 6.15nm, xi_1Hz(1THz)=    535.0nm
-  z=10.00: ratio(5GHz/1Hz)=1.072e-01 | UV(a=2.13nm): xi_5G(130GHz)= 2.95nm, xi_5G(1THz)= 3.62nm, xi_1Hz(1THz)=     33.8nm
-  z=20.00: ratio(5GHz/1Hz)=3.274e-01 | UV(a=2.13nm): xi_5G(130GHz)= 2.51nm, xi_5G(1THz)= 2.78nm, xi_1Hz(1THz)=      8.5nm
-[PASS] UV-Anchor Inversion Theorem verified: xi(w0) strictly decreases with z for Omega_UV > w0.
+[Class II-B] UV-Anchored Power-Law / ADM Scaling (xi_UV(w) = a_UV * (f_UV/f)^(1/z)):
+  z= 1.67 [ADM low-T lower (alpha=0.70, z=5/3)   ]: 5GHz(130G)=15.04nm, 5GHz(1T)=51.17nm, 3GHz(1T)=69.52nm | matched(Ray=11.47nm, At=2.12nm)
+  z= 2.00 [Diff / ADM low-T (alpha=0.75, z=2)    ]: 5GHz(130G)=10.86nm, 5GHz(1T)=30.12nm, 3GHz(1T)=38.89nm | matched(Ray= 6.76nm, At=1.53nm)
+  z= 3.33 [ADM high-T lower (alpha=0.70, z=10/3) ]: 5GHz(130G)= 5.66nm, 5GHz(1T)=10.44nm, 3GHz(1T)=12.17nm | matched(Ray= 2.35nm, At=0.80nm)
+  z= 3.75 [2D Ising Model B (z=3.75)             ]: 5GHz(130G)= 5.08nm, 5GHz(1T)= 8.75nm, 3GHz(1T)=10.03nm | matched(Ray= 1.97nm, At=0.72nm)
+  z= 4.00 [Gaussian Model B (z=4)                ]: 5GHz(130G)= 4.81nm, 5GHz(1T)= 8.01nm, 3GHz(1T)= 9.10nm | matched(Ray= 1.80nm, At=0.68nm)
+  z= 5.00 [ADM high-T 0.80 / low-T 0.90 (z=5)    ]: 5GHz(130G)= 4.09nm, 5GHz(1T)= 6.15nm, 3GHz(1T)= 6.81nm | matched(Ray= 1.38nm, At=0.58nm)
+  z=10.00 [ADM high-T 0.90 / low-T 0.95 (z=10)   ]: 5GHz(130G)= 2.95nm, 5GHz(1T)= 3.62nm, 3GHz(1T)= 3.81nm | matched(Ray= 0.81nm, At=0.42nm)
+  z=20.00 [ADM high-T upper (alpha=0.95, z=20)   ]: 5GHz(130G)= 2.51nm, 5GHz(1T)= 2.78nm, 3GHz(1T)= 2.85nm | matched(Ray= 0.63nm, At=0.35nm)
+[PASS] UV-anchor monotonicity verified: xi_UV(w0) strictly decreases with z for f_UV > f0.
+
+[Class II-C] IR-Anchored Power-Law Scaling (xi_IR(w0) = xi_IR * (f_IR/f0)^(1/z)):
+  Sank et al. (6-400 um) anchored at f_IR = 0.1 Hz:
+    z=2.00: 5GHz=[  0.03,      1.8]nm | 3GHz=[  0.03,      2.3]nm | 10kHz=[0.019, 1.26]um | 100kHz=[0.006, 0.40]um | 1MHz=[0.002, 0.13]um | f_UV(2.13nm)=[7.93e+05, 3.53e+09]Hz
+    z=3.75: 5GHz=[  8.42,    561.0]nm | 3GHz=[  9.64,    642.9]nm | 10kHz=[0.278, 18.57]um | 100kHz=[0.151, 10.05]um | 1MHz=[0.082, 5.44]um | f_UV(2.13nm)=[8.64e+11, 5.97e+18]Hz
+    z=4.00: 5GHz=[ 12.69,    845.9]nm | 3GHz=[ 14.42,    961.1]nm | 10kHz=[0.337, 22.49]um | 100kHz=[0.190, 12.65]um | 1MHz=[0.107, 7.11]um | f_UV(2.13nm)=[6.30e+12, 1.24e+20]Hz
+    z=5.00: 5GHz=[ 43.49,   2899.1]nm | 3GHz=[ 48.16,   3211.0]nm | 10kHz=[0.600, 40.00]um | 100kHz=[0.379, 25.24]um | 1MHz=[0.239, 15.92]um | f_UV(2.13nm)=[1.77e+16, 2.34e+25]Hz
+    z=10.00: 5GHz=[510.80,  34053.6]nm | 3GHz=[537.58,  35838.3]nm | 10kHz=[1.897, 126.49]um | 100kHz=[1.507, 100.48]um | 1MHz=[1.197, 79.81]um | f_UV(2.13nm)=[3.15e+33, 5.46e+51]Hz
+  Sank et al. (6-400 um) anchored at f_IR = 0.001 Hz:
+    z=2.00: 5GHz=[  0.00,      0.2]nm | 3GHz=[  0.00,      0.2]nm | 10kHz=[0.002, 0.13]um | 100kHz=[0.001, 0.04]um | 1MHz=[0.000, 0.01]um | f_UV(2.13nm)=[7.93e+03, 3.53e+07]Hz
+    z=3.75: 5GHz=[  2.46,    164.3]nm | 3GHz=[  2.82,    188.3]nm | 10kHz=[0.082, 5.44]um | 100kHz=[0.044, 2.94]um | 1MHz=[0.024, 1.59]um | f_UV(2.13nm)=[8.64e+09, 5.97e+16]Hz
+    z=4.00: 5GHz=[  4.01,    267.5]nm | 3GHz=[  4.56,    303.9]nm | 10kHz=[0.107, 7.11]um | 100kHz=[0.060, 4.00]um | 1MHz=[0.034, 2.25]um | f_UV(2.13nm)=[6.30e+10, 1.24e+18]Hz
+    z=5.00: 5GHz=[ 17.31,   1154.2]nm | 3GHz=[ 19.17,   1278.3]nm | 10kHz=[0.239, 15.92]um | 100kHz=[0.151, 10.05]um | 1MHz=[0.095, 6.34]um | f_UV(2.13nm)=[1.77e+14, 2.34e+23]Hz
+    z=10.00: 5GHz=[322.30,  21486.4]nm | 3GHz=[339.19,  22612.5]nm | 10kHz=[1.197, 79.81]um | 100kHz=[0.951, 63.40]um | 1MHz=[0.755, 50.36]um | f_UV(2.13nm)=[3.15e+31, 5.46e+49]Hz
+[PASS] IR-anchor monotonicity verified: xi_IR(w0) strictly increases with z for f_IR < f0.
+
+  Braumuller et al. (xi <= 0.4 um at 10 kHz - 1 MHz) & joint Sank-Braumuller constraint:
+    Braumuller f_IR = 10 kHz (xi_IR <= 400 nm):
+      z= 2.00: xi(5GHz)<=  0.57nm, xi(3GHz)<=  0.73nm | max xi(0.1Hz)= 126.49um | f_UV(2.13nm)=3.53e+08Hz
+      z= 3.75: xi(5GHz)<= 12.09nm, xi(3GHz)<= 13.85nm | max xi(0.1Hz)=   8.62um | f_UV(2.13nm)=3.36e+12Hz
+      z= 4.00: xi(5GHz)<= 15.04nm, xi(3GHz)<= 17.09nm | max xi(0.1Hz)=   7.11um | f_UV(2.13nm)=1.24e+13Hz
+      z= 5.00: xi(5GHz)<= 28.99nm, xi(3GHz)<= 32.11nm | max xi(0.1Hz)=   4.00um | f_UV(2.13nm)=2.34e+15Hz
+      z=10.00: xi(5GHz)<=107.69nm, xi(3GHz)<=113.33nm | max xi(0.1Hz)=   1.26um | f_UV(2.13nm)=5.46e+26Hz
+      z=20.00: xi(5GHz)<=207.54nm, xi(3GHz)<=212.91nm | max xi(0.1Hz)=   0.71um | f_UV(2.13nm)=2.98e+49Hz
+    Braumuller f_IR = 100 kHz (xi_IR <= 400 nm):
+      z= 2.00: xi(5GHz)<=  1.79nm, xi(3GHz)<=  2.31nm | max xi(0.1Hz)= 400.00um | f_UV(2.13nm)=3.53e+09Hz
+      z= 3.75: xi(5GHz)<= 22.34nm, xi(3GHz)<= 25.60nm | max xi(0.1Hz)=  15.92um | f_UV(2.13nm)=3.36e+13Hz
+      z= 4.00: xi(5GHz)<= 26.75nm, xi(3GHz)<= 30.39nm | max xi(0.1Hz)=  12.65um | f_UV(2.13nm)=1.24e+14Hz
+      z= 5.00: xi(5GHz)<= 45.95nm, xi(3GHz)<= 50.89nm | max xi(0.1Hz)=   6.34um | f_UV(2.13nm)=2.34e+16Hz
+      z=10.00: xi(5GHz)<=135.57nm, xi(3GHz)<=142.67nm | max xi(0.1Hz)=   1.59um | f_UV(2.13nm)=5.46e+27Hz
+      z=20.00: xi(5GHz)<=232.87nm, xi(3GHz)<=238.89nm | max xi(0.1Hz)=   0.80um | f_UV(2.13nm)=2.98e+50Hz
+    Braumuller f_IR = 1 MHz (xi_IR <= 400 nm):
+      z= 2.00: xi(5GHz)<=  5.66nm, xi(3GHz)<=  7.30nm | max xi(0.1Hz)=1264.91um | f_UV(2.13nm)=3.53e+10Hz
+      z= 3.75: xi(5GHz)<= 41.27nm, xi(3GHz)<= 47.30nm | max xi(0.1Hz)=  29.43um | f_UV(2.13nm)=3.36e+14Hz
+      z= 4.00: xi(5GHz)<= 47.57nm, xi(3GHz)<= 54.05nm | max xi(0.1Hz)=  22.49um | f_UV(2.13nm)=1.24e+15Hz
+      z= 5.00: xi(5GHz)<= 72.82nm, xi(3GHz)<= 80.66nm | max xi(0.1Hz)=  10.05um | f_UV(2.13nm)=2.34e+17Hz
+      z=10.00: xi(5GHz)<=170.67nm, xi(3GHz)<=179.62nm | max xi(0.1Hz)=   2.00um | f_UV(2.13nm)=5.46e+28Hz
+      z=20.00: xi(5GHz)<=261.28nm, xi(3GHz)<=268.04nm | max xi(0.1Hz)=   0.90um | f_UV(2.13nm)=2.98e+51Hz
 
 [Class III] Fisher-Huse Droplets & Superparamagnetic Clusters:
-  2D droplet upper (psi=1)   : ratio(5GHz/1Hz) in [0.0301, 0.1918] | (T=20mK, Ups=50mK, a=1.5nm): xi(1Hz)= 16.58nm, xi(5GHz)= 3.18nm
-  2D droplet lower (psi=0.5) : ratio(5GHz/1Hz) in [0.0009, 0.0368] | (T=20mK, Ups=50mK, a=1.5nm): xi(1Hz)=183.23nm, xi(5GHz)= 6.74nm
-  Neel-Brown SPM (psi=2)     : ratio(5GHz/1Hz) in [0.1735, 0.4379] | (T=20mK, Ups=50mK, a=1.5nm): xi(1Hz)=  4.99nm, xi(5GHz)= 2.18nm
-  SPM switching ceiling at b=200nm (N_c=8800): K_max/kB = 12.04 uK (vs dipolar J_dip(1.5nm) = 738 uK)
+  2D droplet upper (psi=1)   : ratio(5G/1Hz)=[0.0301,0.1918] | UV(T=20,Ups=50,a=1.5): xi(1Hz)= 16.58nm, xi(5G)= 3.18nm, xi(3G)= 3.49nm
+    IR-anchored (10G-1THz): Sank(6-400um)->[0.164,70.80]um | Braum(<=0.4um,100kHz,1THz)-> <=131.5nm
+  2D droplet lower (psi=0.5) : ratio(5G/1Hz)=[0.0009,0.0368] | UV(T=20,Ups=50,a=1.5): xi(1Hz)=183.23nm, xi(5G)= 6.74nm, xi(3G)= 8.10nm
+    IR-anchored (10G-1THz): Sank(6-400um)->[0.004,12.53]um | Braum(<=0.4um,100kHz,1THz)-> <=43.2nm
+  Neel-Brown SPM (psi=2)     : ratio(5G/1Hz)=[0.1735,0.4379] | UV(T=20,Ups=50,a=1.5): xi(1Hz)=  4.99nm, xi(5G)= 2.18nm, xi(3G)= 2.29nm
+    IR-anchored (10G-1THz): Sank(6-400um)->[0.993,168.29]um | Braum(<=0.4um,100kHz,1THz)-> <=229.3nm
+  SPM switching ceiling at b=200nm (N_c=8800): K_max/kB = 12.04 uK (vs bare dipolar 184.6 uK, anisotropy barrier 3*E_bare = 553.7 uK)
 
-[Class IV] Off-Resonant Coherent Spin Waves / Magnons (Ray 2026, Lanting 2020, Quintana 2017):
+[Class IV] Off-Resonant Coherent Spin Waves / Magnons (Ray 2026):
   Ray 2026 O2 monolayer: J_eff/h = 1.60 GHz, c_s = 4.81 m/s, c_s/w0 = 0.153 nm < a = 0.48 nm
-  Required J/kB for lambda(5GHz)=200nm (a=2.13nm): linear (AF/XY) 22.5 K, quadratic (FM) 2115.6 K
+  Required J/kB for k^-1=lambda/(2pi)=200nm (a=2.13nm): linear (AF/XY) 22.5 K, quadratic (FM) 2115.6 K (full lambda=200nm: 3.59 K, 53.6 K)
+
+[PASS] Global UV-anchored ceiling audit:
+  Max UV-anchored xi(5 GHz) across ALL classes & endpoints: 51.17 nm (UV-ADM z=1.67)
+  Max UV-anchored xi(3 GHz) across ALL classes & endpoints: 69.52 nm (UV-ADM z=1.67)
 
 ==============================================================================
-SECTION 4: EXACT QUANTUM THEOREMS A & B AND THERMODYNAMIC THEOREM C
+SECTION 4: EXACT QUANTUM THEOREMS A1 (ALL-T), A2 (HIGH-T), B & STATIC THEOREM C
 ==============================================================================
-[PASS] Theorem A exact Hilbert-space commutator, M2(k), real-space M2(Phi), & dipolar identities verified to <1e-14.
-[PASS] Theorem B exact KMS f-sum rule verified (<1e-14): <S0z S3z>=+0.0845, f-sum(0,3)=0 forcing sign change.
+Theorem A1 (exact all-T KMS f-sum rule) vs A2 (high-T M2) on 4-spin RKKY cluster:
+  beta= 0.1: M1_KMS=0.00050977 == RHS (err 9.8e-19) <= op_bound=0.028799 | M2(beta)/M2(inf)=0.9587
+  beta= 2.5: M1_KMS=0.00392433 == RHS (err 1.7e-18) <= op_bound=0.028799 | M2(beta)/M2(inf)=0.5153
+  beta=50.0: M1_KMS=0.00263441 == RHS (err 2.8e-17) <= op_bound=0.028799 | M2(beta)/M2(inf)=0.1325
+[PASS] Theorems A1 (all-T f-sum) & A2 (high-T M2) Hilbert-space & dipolar identities verified to <1e-14.
+[PASS] Theorem B exact off-site KMS f-sum rule verified (<1e-14): <S0z S3z>=+0.0845, f-sum(0,3)=0.
+[PASS] Theorem B complex-Hermitian (DM+B) audit: Re f-sum(0,3)=3.07e-17 (exact 0), Im(one-sided)=+4.48e-05 != 0 (confirms Re[S_ij^+] needed).
+[PASS] 6-spin mixed RKKY+dipolar Theorem A1 verified at beta=2.5 & beta=200 (T->0) to <1e-13.
+[PASS] 2D discrete square-lattice RKKY sum strictly bounded by continuum (pi/2)*(ka).
 
-Quantitative Theorem A bounds M2_iso(k=pi/b) / (w0^2 M0) at f0 = 5 GHz (RKKY J0=50mK, a=1.5nm):
-  b= 100.0nm, r_min=a=1.5nm: W_(|w|>=w0)/M0 <= 3.781e-05
-  b= 100.0nm, r_min=0.3nm  : W_(|w|>=w0)/M0 <= 9.465e-04
-  b= 200.0nm, r_min=a=1.5nm: W_(|w|>=w0)/M0 <= 9.462e-06
-  b= 200.0nm, r_min=0.3nm  : W_(|w|>=w0)/M0 <= 2.366e-04
-  b=1000.0nm, r_min=a=1.5nm: W_(|w|>=w0)/M0 <= 3.786e-07
-  b=1000.0nm, r_min=0.3nm  : W_(|w|>=w0)/M0 <= 9.465e-06
-  Dipolar k=0 [Sendelbach (a=1.41nm)]: sqrt(M2/M0)/2pi = 34.52 MHz, M2/(w0^2 M0) = 4.767e-05
-  Dipolar k=0 [de Graaf (a=2.13nm)  ]: sqrt(M2/M0)/2pi = 10.07 MHz, M2/(w0^2 M0) = 4.058e-06
+Quantitative Theorem A1 (ALL-T KMS f-sum rule, valid at T=20mK, J0=50mK; tanh=0.999988):
+  RKKY b= 100.0nm: M1_bound=4.845e+08 s^-1 -> W_(|w|>=w0) <= 1.542e-02 (W/M0_inf <= 6.170e-02)
+  RKKY b= 200.0nm: M1_bound=2.423e+08 s^-1 -> W_(|w|>=w0) <= 7.712e-03 (W/M0_inf <= 3.085e-02)
+  RKKY b=1000.0nm: M1_bound=4.845e+07 s^-1 -> W_(|w|>=w0) <= 1.542e-03 (W/M0_inf <= 6.170e-03)
+  Dipolar k=0 [Sendelbach (r_min=a=1.41nm)    ]: M1_bound/2pi =  86.52 MHz -> W_(|w|>=w0) <= 1.730e-02 (W/M0_inf <= 6.921e-02)
+  Dipolar k=0 [de Graaf (r_min=a=2.13nm)      ]: M1_bound/2pi =  25.25 MHz -> W_(|w|>=w0) <= 5.050e-03 (W/M0_inf <= 2.020e-02)
+  Dipolar k=0 [Sendelbach (atomic r_min=0.3nm)]: M1_bound/2pi = 407.78 MHz -> W_(|w|>=w0) <= 8.156e-02 (W/M0_inf <= 3.262e-01)
 
-Real-space conserved-exchange EMF sum rule <dot_phi_wing^2>/<dot_phi_bridge^2>:
+Quantitative Theorem A2 (HIGH-T M2 bound; valid ONLY for kB*T >> |J|):
+  RKKY (T>>50mK only) b= 100.0nm, r_min=a=1.5nm: M2/(w0^2 M0) = 3.781e-05
+  RKKY (T>>50mK only) b= 100.0nm, r_min=0.3nm  : M2/(w0^2 M0) = 9.465e-04
+  RKKY (T>>50mK only) b= 200.0nm, r_min=a=1.5nm: M2/(w0^2 M0) = 9.462e-06
+  RKKY (T>>50mK only) b= 200.0nm, r_min=0.3nm  : M2/(w0^2 M0) = 2.366e-04
+  RKKY (T>>50mK only) b=1000.0nm, r_min=a=1.5nm: M2/(w0^2 M0) = 3.786e-07
+  RKKY (T>>50mK only) b=1000.0nm, r_min=0.3nm  : M2/(w0^2 M0) = 9.465e-06
+  Dipolar k=0 [Sendelbach (r_min=a=1.41nm)                   ]: sqrt(M2/M0)/2pi =  34.52 MHz, M2/(w0^2 M0) = 4.767e-05
+  Dipolar k=0 [de Graaf (r_min=a=2.13nm)                     ]: sqrt(M2/M0)/2pi =  10.07 MHz, M2/(w0^2 M0) = 4.058e-06
+  Dipolar k=0 [Sendelbach (atomic r_min=0.3nm, J1~70mK>20mK!)]: sqrt(M2/M0)/2pi = 766.89 MHz, M2/(w0^2 M0) = 2.352e-02
+
+Real-space conserved-exchange EMF gradient sum rule (frequency-integrated):
   D/b =  20.0 (dz=0.05b): Wing/Bridge = 0.07672 = 1.534 * (b/D)
   D/b = 100.0 (dz=0.05b): Wing/Bridge = 0.01539 = 1.539 * (b/D)
 
-Theorem C (Curie-Weiss / Zeeman static cluster-size bounds):
-  Sendelbach 2008 / Atalaya 2014  : mu_c <=  7.44 mu_B -> L_c^FM <=  3.86 nm, L_c^glass <= 10.53 nm
-  Rower 2023 (50 G, 35 mK)        : mu_c <= 10.42 mu_B -> L_c^FM <=  6.88 nm, L_c^glass <= 22.22 nm
-  Gunzler 2025 (400 mT, 85 mK)    : mu_c <=  0.32 mu_B -> L_c^FM <=  1.20 nm, L_c^glass <=  0.67 nm
+Theorem C (Static Curie-Weiss / Zeeman equilibrium cluster-size bounds):
+  Sendelbach 2008 (10 mT, 50 mK)  : mu_c/mu_B <=  7.44 -> L_c^FM <=  3.86 nm, L_c^glass <= 10.53 nm
+  Rower 2023 (5 mT, 40 mK lower)  : mu_c/mu_B <= 11.91 -> L_c^FM <=  7.36 nm, L_c^glass <= 25.39 nm
+  Gunzler 2025 (400 mT, T_S=85 mK): kB*T_S/(mu_B*B) = 0.32 < 1 (freeze-out fit confirms mu_c ~ 1 mu_B)
   Compare N_c = sigma * b^2 at b = 200 nm: 480 (Lanting 2020) to 20000 (Sendelbach 2008) spins.
 
 ==============================================================================
-SECTION 5: TRANSMON QUALITY FACTOR Q = omega_0 / Gamma_1 SYNTHESIS
+SECTION 5: REGIME-RESOLVED TRANSMON QUALITY FACTOR Q = omega_0 / Gamma_1
 ==============================================================================
+
+Spectral-Split 2D FFT Pad-vs-Bridge Q Reduction Q_br/Q_tot = 1 + G_wing/G_bridge (D=20um, b=1.0um, D/b=20, sqrt(A)=181um):
+Scenario                             xi/b |  OZ W/B  Qbr/Qt | ModB W/B  Qbr/Qt | Diff W/B  Qbr/Qt
+UV high-T ADM max (10.4 nm)         0.010 |   0.375   1.38x |    0.091   1.09x |    0.096   1.10x
+IR Sank z=4 low (12.7 nm)           0.013 |   0.379   1.38x |    0.087   1.09x |    0.092   1.09x
+UV z=2 1THz (30.1 nm)               0.030 |   0.411   1.41x |    0.084   1.08x |    0.085   1.09x
+Joint Sank-Braum z=4 (47.6 nm)      0.048 |   0.439   1.44x |    0.088   1.09x |    0.087   1.09x
+UV low-T z=5/3 1THz (51.2 nm)       0.051 |   0.445   1.45x |    0.089   1.09x |    0.088   1.09x
+IR Braum z=20 1MHz (261 nm)         0.261 |   0.878   1.88x |    0.121   1.12x |    0.106   1.11x
+IR Sank z=4 high (846 nm)           0.846 |   3.147   4.15x |    1.942   2.94x |    0.476   1.48x
+IR Sank z=5 high (2899 nm)          2.899 |  19.372  20.37x |   70.872  71.87x |    4.468   5.47x
+
+Spectral-Split 2D FFT Pad-vs-Bridge Q Reduction Q_br/Q_tot = 1 + G_wing/G_bridge (D=20um, b=0.2um, D/b=100, sqrt(A)=181um):
+Scenario                             xi/b |  OZ W/B  Qbr/Qt | ModB W/B  Qbr/Qt | Diff W/B  Qbr/Qt
+UV high-T ADM max (10.4 nm)         0.052 |   0.111   1.11x |    0.018   1.02x |    0.017   1.02x
+IR Sank z=4 low (12.7 nm)           0.063 |   0.116   1.12x |    0.018   1.02x |    0.018   1.02x
+UV z=2 1THz (30.1 nm)               0.151 |   0.157   1.16x |    0.016   1.02x |    0.018   1.02x
+Joint Sank-Braum z=4 (47.6 nm)      0.238 |   0.209   1.21x |    0.020   1.02x |    0.019   1.02x
+UV low-T z=5/3 1THz (51.2 nm)       0.256 |   0.221   1.22x |    0.022   1.02x |    0.020   1.02x
+IR Braum z=20 1MHz (261 nm)         1.306 |   1.610   2.61x |    1.296   2.30x |    0.192   1.19x
+IR Sank z=4 high (846 nm)           4.229 |  10.862  11.86x |   43.487  44.49x |    1.818   2.82x
+IR Sank z=5 high (2899 nm)         14.495 |  86.336  87.34x | 1753.468 1754.47x |   20.671  21.67x
+
 Local-regime (xi(w0) << b) 1/f noise Q bounds (sqrt(EC/EJ)=0.1, D=20um, R_wing=200um):
   A= 1.0 uPhi0: Q_KR=1.013e+10 -> Q_tot(b=0.2um)=9.261e+09, Q_tot(b=1um)=7.326e+09, Q_tot(b=2um)=5.991e+09
   A= 3.0 uPhi0: Q_KR=1.126e+09 -> Q_tot(b=0.2um)=1.029e+09, Q_tot(b=1um)=8.139e+08, Q_tot(b=2um)=6.657e+08
@@ -141,7 +229,7 @@ Microscopic local 1/f single-junction calibration (App. B Eqs. (60)-(61), lambda
   Sendelbach 2008 (5.0e17 m^-2) , b=1.0um: A_br=2.04 uPhi0, Q_br=8.616e+08, Q_tot=6.229e+08
   Sendelbach 2008 (5.0e17 m^-2) , b=0.2um: A_br=4.56 uPhi0, Q_br=1.723e+08, Q_tot=1.575e+08
 
-Brillouin-zone-truncated (k_max=pi/a) conserved spin diffusion Q (f0=5GHz, T=20mK, F_Q=5.999):
+Formal BZ-truncated (k_max=pi/a) conserved spin diffusion Q (f0=5GHz, T=20mK, F_Q=5.999; note xi_diff < a):
   Bridge D=20um, b=1.0um (D/b=20):
     Lanting 2014 (3 um^2/s, 1e17)     : Q_Neum(F_Q)=6.17e+14, Q_cont(F_Q)=6.75e+13
     Lanting 2014 (30 um^2/s, 1e17)    : Q_Neum(F_Q)=6.17e+13, Q_cont(F_Q)=6.75e+12
@@ -156,5 +244,5 @@ Brillouin-zone-truncated (k_max=pi/a) conserved spin diffusion Q (f0=5GHz, T=20m
     Atalaya RKKY (2e4 um^2/s, 5e17)   : Q_Neum(F_Q)=5.47e+08, Q_cont(F_Q)=8.97e+07
 
 ==============================================================================
-ALL CHECKS PASSED in 3.63 s
+ALL CHECKS PASSED in 14.61 s
 ==============================================================================

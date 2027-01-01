@@ -1,9 +1,11 @@
 ==========================================================================
 PC-004015 STANDALONE VERIFICATION (PURE STDLIB + NUMPY + SCIPY)
+Custom Binulator+GravSphere engine; live checks + stored-summary audits
 ==========================================================================
-[CHECK 1] Jeans+VSP Quadrature Convergence (56x36 vs 140x100): sig_LOS=0.00059, vs1=0.00001, vs2=0.00117
+[CHECK 1 LIVE] Jeans+VSP Quadrature Convergence (56x36 vs 140x100): sig_LOS=0.00059, vs1=0.00001, vs2=0.00117
+               vs Simpson replica of public functions.py:sigp_vs  : sig_LOS=0.00063, vs1=0.00001, vs2=0.00197
 
-[CHECK 2] Live pure-NumPy/SciPy GravSphere MCMC on 8 real MW classical dSphs:
+[CHECK 2 LIVE] Custom GravSphere MCMC on 8 pre-binned MW classical dSphs + MW8_GS vs Obs8 audit:
   Carina     (Rh= 243 pc): live lgbar=-12.517, live lgobs=-10.939+/-0.070 vs Julio+25=-11.024 (diff=+0.084 dex)
   Draco      (Rh= 189 pc): live lgbar=-12.437, live lgobs=-10.489+/-0.049 vs Julio+25=-10.550 (diff=+0.060 dex)
   Fornax     (Rh= 674 pc): live lgbar=-11.346, live lgobs=-10.721+/-0.042 vs Julio+25=-10.873 (diff=+0.152 dex)
@@ -13,40 +15,59 @@ PC-004015 STANDALONE VERIFICATION (PURE STDLIB + NUMPY + SCIPY)
   Sextans    (Rh= 331 pc): live lgbar=-12.700, live lgobs=-10.890+/-0.083 vs Julio+25=-10.970 (diff=+0.080 dex)
   UrsaMinor  (Rh= 298 pc): live lgbar=-12.805, live lgobs=-10.684+/-0.069 vs Julio+25=-10.786 (diff=+0.103 dex)
   Live 8-dSph benchmark vs arXiv:2510.06905: mean=+0.074 dex, RMS=0.092 dex
+  Benchmark offset (MW8_GS - Obs8): Mid dmed=+0.087 dex (dsig=-0.019), High dmed=+0.067 dex (dsig=+0.021)
+  Bin -12.00 gap dissection       : Obs8=0.112 (outer only, n=3), MW8_GS outer-only=0.092, MW8_GS full=0.245 (n=4, incl. Fornax/Sculptor inner hooks)
 
-[CHECK 3] Exact z_peak + Errani+20 Tidal Track vs 3D FIRE-2 Satellites (n=11):
+[CHECK 3 LIVE] z_peak + Errani+20 Tidal Track vs 3D FIRE-2 Satellites (n=11):
   r=1.0 kpc: med log10(M_pred/M_true) = -0.011 +/- 0.044 dex
   r=2.0 kpc: med log10(M_pred/M_true) = -0.019 +/- 0.050 dex
+  Track 2 analytic forward-model check vs stored 3D profiles (median max-abs error across 60 subhaloes):
+    R2_plus_c200_Quench   : 0.00006 dex
+    R3_plus_Tides_Cuspy   : 0.00008 dex
+    R4_Full_HybridCores   : 0.00011 dex
+    R4L_Full_Lazar20Cores : 0.00247 dex
+  Live end-to-end Track 2 mock -> Binulator -> GravSphere MCMC recovery test:
+    Cuspy R3 #20  : true log g_obs(Rh)=-10.731 vs live recovered=-10.697+/-0.044 (err=+0.033 dex)
+    Cored R4 #57  : true log g_obs(Rh)=-10.672 vs live recovered=-10.774+/-0.038 (err=-0.102 dex)
 
-[CHECK 4] Track 1 Direct FIRE-2 Hydro (7 MW hosts, 323 total MCMC runs; N_sat=107, N_wk=80 [HiRes=61], N_fld=112 [EDGE-mass=39], N_iso30=2):
+[CHECK 4 STORED SUMMARIES] Track 1 Direct FIRE-2 Hydro (7 MW hosts, 323 stored runs; N_sat=107, N_wk=80 [HiRes=61], N_fld=112 [EDGE-mass=39], N_iso30=2):
   GravSphere recovery Rhalf : bias=-0.015 dex, RMS=0.080 dex, med_CI68=0.066 dex, 68%cov=62.5%
   GravSphere recovery prof  : bias=+0.018 dex, RMS=0.119 dex, 68%cov=52.8%
   3-LOS triaxiality (32x3) : r50 med=0.059 (mean=0.064), prof med=0.056 dex
-  Isolated res30 m10q_res30: M*=5.07e+06, r50=0.901 kpc, lgbar_true(Rh)=-12.25, lgobs_true=-10.73, lgobs_GS=-10.58
-  Isolated res30 m10v_res30: M*=3.11e+05, r50=0.388 kpc, lgbar_true(Rh)=-11.99, lgobs_true=-10.82, lgobs_GS=-10.75
-  Physical Spearman correlations with Delta log g_obs (N=79):
-    M*/Mpk      : r = -0.827 (p = 5.96e-21)
-    r50         : r = -0.683 (p = 4.05e-12)
-    gammaDM     : r = -0.542 (p = 2.43e-07)
-    Mpeak       : r = -0.507 (p = 1.88e-06)
-    t90         : r = -0.507 (p = 1.88e-06)
-    Vmax/Vpk    : r = +0.363 (p = 1.02e-03)
-    Mbound/Mpk  : r = +0.147 (p = 1.97e-01)
-  Joint OLS R^2 = 0.832 (residual std = 0.143 vs total std = 0.348 dex)
+
+  [CHECK 4B] Physical Driver Analysis at FIXED log10 g_bar (N=79 weak-tide FIRE-2 satellites):
+    Feature     |  r(res) |  r(lgo) |  r(lgb) | r_part(lgo|lgb)    p_part | r_part(3D)
+    M*/Mpk      |  -0.827 |  -0.363 |  +0.784 |          -0.656  7.06e-11 |     -0.676
+    Vmax/Vpk    |  +0.363 |  +0.660 |  +0.112 |          +0.659  5.45e-11 |     +0.670
+    Mbound/Mpk  |  +0.147 |  +0.536 |  +0.266 |          +0.542  3.04e-07 |     +0.551
+    r50         |  -0.683 |  -0.494 |  +0.499 |          -0.603  5.02e-09 |     -0.662
+    Mpeak       |  -0.507 |  +0.112 |  +0.737 |          +0.105  3.62e-01 |     +0.083
+    gammaDM     |  -0.542 |  -0.033 |  +0.659 |          -0.093  4.18e-01 |     -0.150
+    t90         |  -0.507 |  +0.043 |  +0.637 |          +0.009  9.38e-01 |     -0.054
+    Doubly conditioned: r(M*/Mpk, lgo | lgb, Vmax/Vpk)=-0.525 (p=9.28e-07), r(Vmax/Vpk, lgo | lgb, M*/Mpk)=+0.530 (p=7.17e-07)
+    Estimator check   : partial Pearson M*/Mpk=-0.609 (p=3.32e-09), Vmax/Vpk=+0.680 (p=7.65e-12) | cubic-lgb Pearson=(-0.633, +0.710), rank-cubic=(-0.649, +0.661)
+    Variance audit (old Delta g_obs std=0.348 vs log g_obs std=0.218 dex):
+      Delta g_obs ~ lgb ONLY : R^2=0.611 (resid=0.217) [slope mismatch: d(lgo)/d(lgb)=+0.025 vs ~0.5]
+      Delta g_obs ~ old 5-pr : R^2=0.832 (resid=0.143)
+      log g_obs | lgb (std=0.217): M*/Mpk R^2_cond=0.371 (0.172), Vmax/Vpk R^2_cond=0.462 (0.159), joint M*/Mpk+Vmax/Vpk R^2_cond=0.586 (0.140), full 6-pred R^2=0.787 (R^2_cond=0.786, resid=0.101 dex)
+    Direct radial-profile rank correlations at fixed log10 g_bar (outer branch):
+      lgbar=-13.25 (N=45): r(M*/Mpk)=-0.709 (p=4.91e-08), r(Vmax/Vpk)=+0.715 (p=3.34e-08)
+      lgbar=-13.00 (N=35): r(M*/Mpk)=-0.662 (p=1.47e-05), r(Vmax/Vpk)=+0.702 (p=2.61e-06)
+      lgbar=-12.75 (N=26): r(M*/Mpk)=-0.672 (p=1.68e-04), r(Vmax/Vpk)=+0.559 (p=2.99e-03)
 
 [CHECK 5] Radial-Profile RAR Scatter Comparison (sig68_tot in dex):
-   lgbar |  Obs12   Obs8 MW8_GS EDGE_m EDGE_t | T1_HiR  T1_Wk T1_FldE |  T2_R0  T2_R1  T2_R2  T2_R3  T2_R4 T2_R4L
-  -14.00 |  0.195  0.090    nan  0.181  0.105 |  0.320  0.326   0.163 |    nan    nan    nan    nan    nan    nan
-  -13.75 |  0.153  0.084  0.069  0.150  0.088 |  0.264  0.262   0.142 |    nan  0.078    nan    nan    nan    nan
-  -13.50 |  0.117  0.063  0.203  0.154  0.074 |  0.271  0.290   0.147 |    nan  0.064  0.118  0.162  0.147  0.159
-  -13.25 |  0.190  0.202  0.186  0.110  0.056 |  0.195  0.239   0.161 |  0.043  0.064  0.125  0.209  0.226  0.202
-  -13.00 |  0.197  0.198  0.221  0.091  0.039 |  0.185  0.207   0.162 |  0.061  0.066  0.131  0.197  0.193  0.196
-  -12.75 |  0.220  0.219  0.182  0.080  0.020 |  0.230  0.267   0.300 |  0.053  0.067  0.161  0.176  0.178  0.177
-  -12.50 |  0.244  0.263  0.219  0.081  0.028 |  0.317  0.324   0.247 |  0.051  0.080  0.174  0.186  0.193  0.189
-  -12.25 |  0.104  0.054  0.039  0.089  0.053 |  0.238  0.252   0.165 |  0.056  0.095  0.174  0.194  0.211  0.194
-  -12.00 |  0.123  0.112  0.245  0.074  0.069 |  0.089  0.209     nan |  0.047  0.088  0.198  0.228  0.257  0.236
-  -11.75 |  0.156  0.122  0.132  0.082  0.085 |  0.139  0.223     nan |  0.054  0.068  0.167  0.172  0.207  0.219
-  -11.50 |  0.167  0.172  0.092  0.051  0.090 |    nan  0.205     nan |  0.046  0.122  0.150  0.149  0.180  0.175
+   lgbar |  Obs12   Obs8 MW8_GS MW8_ot EDGE_m EDGE_t | T1_HiR  T1_Wk T1_FldE |  T2_R0  T2_R1  T2_R2  T2_R3  T2_R4 T2_R4L
+  -14.00 |  0.195  0.090    nan    nan  0.181  0.105 |  0.320  0.326   0.163 |    nan    nan    nan    nan    nan    nan
+  -13.75 |  0.153  0.084  0.069  0.069  0.150  0.088 |  0.264  0.262   0.142 |    nan  0.078    nan    nan    nan    nan
+  -13.50 |  0.117  0.063  0.203  0.203  0.154  0.074 |  0.271  0.290   0.147 |    nan  0.064  0.118  0.162  0.147  0.159
+  -13.25 |  0.190  0.202  0.186  0.186  0.110  0.056 |  0.195  0.239   0.161 |  0.043  0.064  0.125  0.209  0.226  0.202
+  -13.00 |  0.197  0.198  0.221  0.189  0.091  0.039 |  0.185  0.207   0.162 |  0.061  0.066  0.131  0.197  0.193  0.196
+  -12.75 |  0.220  0.219  0.182  0.190  0.080  0.020 |  0.230  0.267   0.300 |  0.053  0.067  0.161  0.176  0.178  0.177
+  -12.50 |  0.244  0.263  0.219  0.216  0.081  0.028 |  0.317  0.324   0.247 |  0.051  0.080  0.174  0.186  0.193  0.189
+  -12.25 |  0.104  0.054  0.039  0.039  0.089  0.053 |  0.238  0.252   0.165 |  0.056  0.095  0.174  0.194  0.211  0.194
+  -12.00 |  0.123  0.112  0.245  0.092  0.074  0.069 |  0.089  0.209     nan |  0.047  0.088  0.198  0.228  0.257  0.236
+  -11.75 |  0.156  0.122  0.132  0.096  0.082  0.085 |  0.139  0.223     nan |  0.054  0.068  0.167  0.172  0.207  0.219
+  -11.50 |  0.167  0.172  0.092  0.047  0.051  0.090 |    nan  0.205     nan |  0.046  0.122  0.150  0.149  0.180  0.175
 
 [CHECK 5B] Regime-Averaged Variance Decomposition (GS_tot, 3D, outer, kin_quad, hook_quad, med, dVar):
   Low  [-14.00..-13.50]: Obs12=0.155, Obs8=0.079, MW8_GS=0.136, EDGE_m=0.161 (excess dVar=-0.0021 dex^2)
@@ -70,15 +91,24 @@ PC-004015 STANDALONE VERIFICATION (PURE STDLIB + NUMPY + SCIPY)
     R4_Full_HybridCores   : GS=0.215 (3D=0.181, out=0.197, kin=0.116, hook=0.085) | med=-10.659 | dVar=+0.0126
     R4L_Full_Lazar20Cores : GS=0.210 (3D=0.162, out=0.184, kin=0.134, hook=0.101) | med=-10.656 | dVar=+0.0108
 
-[CHECK 6] 1500x Milky Way Sample-Variance Hypothesis Tests (N=8 draws vs Obs8 targets):
-  Obs8 targets: Mid sig68=0.221, med=-10.878 | High sig68=0.135, med=-10.843
-  T2_R0_EDGE6        | Mid sig=0.047 [0.040,0.054] (p2=0.000), med=-10.711 (p2=0.000) | Hi sig=0.046 [0.039,0.054] (p2=0.000), med=-10.562 (p2=0.000)
-  T2_R1_BroadMpeak   | Mid sig=0.072 [0.060,0.086] (p2=0.000), med=-10.746 (p2=0.000) | Hi sig=0.088 [0.068,0.113] (p2=0.162), med=-10.528 (p2=0.000)
-  T2_R2_c200+Quench  | Mid sig=0.129 [0.096,0.171] (p2=0.095), med=-10.554 (p2=0.000) | Hi sig=0.124 [0.088,0.164] (p2=0.754), med=-10.341 (p2=0.000)
-  T2_R3_Tides_Cuspy  | Mid sig=0.154 [0.114,0.191] (p2=0.095), med=-10.814 (p2=0.487) | Hi sig=0.135 [0.094,0.195] (p2=0.998), med=-10.592 (p2=0.037)
-  T2_R4_Full_Hybrid  | Mid sig=0.158 [0.121,0.205] (p2=0.206), med=-10.857 (p2=0.811) | Hi sig=0.150 [0.110,0.203] (p2=0.761), med=-10.676 (p2=0.208)
-  T2_R4L_Full_Laz20  | Mid sig=0.155 [0.118,0.195] (p2=0.113), med=-10.819 (p2=0.526) | Hi sig=0.141 [0.106,0.195] (p2=0.912), med=-10.649 (p2=0.107)
-  T1_FIRE2_HiRes     | Mid sig=0.191 [0.145,0.248] (p2=0.581), med=-10.955 (p2=0.494) | Hi sig=0.098 [0.082,0.131] (p2=0.242), med=-11.087 (p2=0.000)
-  T1_FIRE2_AllWk     | Mid sig=0.221 [0.160,0.303] (p2=1.000), med=-10.972 (p2=0.392) | Hi sig=0.104 [0.083,0.147] (p2=0.451), med=-11.087 (p2=0.086)
+[CHECK 6] 3,000x Milky Way Sample-Variance Hypothesis Tests (PRIMARY: like-for-like vs MW8_GS; CROSS-CHECK: vs Obs8):
+  MW8_GS targets (same inference): Mid sig68=0.202, med=-10.791 | High sig68=0.157, med=-10.776
+  Obs8   targets (Julio+25 ref)  : Mid sig68=0.221, med=-10.878 | High sig68=0.135, med=-10.843
+  T2_R0_EDGE6        | Mid sig=0.047 [0.040,0.054] med=-10.712 | Hi sig=0.046 [0.040,0.055] med=-10.562
+     like-for-like MW8_GS p2 = (0.000, 0.000, 0.000, 0.000) | cross-check Obs8 p2 = (0.000, 0.000, 0.000, 0.000)
+  T2_R1_BroadMpeak   | Mid sig=0.073 [0.060,0.087] med=-10.746 | Hi sig=0.088 [0.068,0.114] med=-10.528
+     like-for-like MW8_GS p2 = (0.000, 0.006, 0.071, 0.000) | cross-check Obs8 p2 = (0.000, 0.000, 0.153, 0.000)
+  T2_R2_c200+Quench  | Mid sig=0.129 [0.097,0.175] med=-10.557 | Hi sig=0.123 [0.088,0.161] med=-10.342
+     like-for-like MW8_GS p2 = (0.150, 0.000, 0.370, 0.000) | cross-check Obs8 p2 = (0.091, 0.000, 0.720, 0.000)
+  T2_R3_Tides_Cuspy  | Mid sig=0.153 [0.116,0.192] med=-10.817 | Hi sig=0.134 [0.094,0.196] med=-10.590
+     like-for-like MW8_GS p2 = (0.217, 0.767, 0.697, 0.079) | cross-check Obs8 p2 = (0.095, 0.506, 0.983, 0.037)
+  T2_R4_Full_Hybrid  | Mid sig=0.159 [0.122,0.207] med=-10.859 | Hi sig=0.154 [0.111,0.206] med=-10.675
+     like-for-like MW8_GS p2 = (0.367, 0.413, 0.944, 0.461) | cross-check Obs8 p2 = (0.218, 0.832, 0.723, 0.206)
+  T2_R4L_Full_Laz20  | Mid sig=0.155 [0.118,0.194] med=-10.819 | Hi sig=0.142 [0.107,0.194] med=-10.652
+     like-for-like MW8_GS p2 = (0.229, 0.745, 0.762, 0.346) | cross-check Obs8 p2 = (0.106, 0.502, 0.868, 0.107)
+  T1_FIRE2_HiRes     | Mid sig=0.191 [0.143,0.248] med=-10.956 | Hi sig=0.098 [0.083,0.131] med=-11.087
+     like-for-like MW8_GS p2 = (0.820, 0.076, 0.049, 0.000) | cross-check Obs8 p2 = (0.602, 0.486, 0.256, 0.000)
+  T1_FIRE2_AllWk     | Mid sig=0.222 [0.160,0.304] med=-10.979 | Hi sig=0.104 [0.084,0.145] med=-11.086
+     like-for-like MW8_GS p2 = (0.772, 0.063, 0.199, 0.000) | cross-check Obs8 p2 = (0.984, 0.382, 0.447, 0.084)
 
-ALL CHECKS PASSED SUCCESSFULLY in 23.8s!
+ALL CHECKS PASSED SUCCESSFULLY in 32.3s!

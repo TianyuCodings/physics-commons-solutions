@@ -1,4 +1,4 @@
-PC-6839 Self-Contained Verification (Python 3.12.16, 256 CPUs, pure NumPy+SciPy)
+PC-6839 Primary Self-Contained Verification (Python 3.12.16, workers=10, pure NumPy+SciPy)
 
 ==============================================================================
 SUITE 1: MISHIN (2001) Cu EAM1 BULK, GSFE & ESHELBY FACTORS
@@ -13,20 +13,31 @@ SUITE 1: MISHIN (2001) Cu EAM1 BULK, GSFE & ESHELBY FACTORS
 ==============================================================================
 SUITE 2: BENCHMARK Cu STGB ENERGIES VS OPENKIM MO_346334655118_006
 ==============================================================================
-  Sigma11(113)[1-10]  : gamma_GB =  311.04 mJ/m^2 (OpenKIM 313.7, diff -0.85%) | N=1280, nfev=111, fmax=9.05e-05
-  Sigma11(332)[1-10]  : gamma_GB =  702.34 mJ/m^2 (OpenKIM 708.2, diff -0.83%) | N= 880, nfev=120, fmax=1.28e-04
-  Sigma9(221)[1-10]   : gamma_GB =  833.68 mJ/m^2 (OpenKIM 837.0, diff -0.40%) | N=1080, nfev=108, fmax=1.18e-04
-  Sigma5(310)[001]    : gamma_GB =  904.72 mJ/m^2 (OpenKIM 910.6, diff -0.65%) | N=1164, nfev= 90, fmax=2.87e-04
+  Sigma11(113)[1-10]  : gamma_GB =  311.04 mJ/m^2 (OpenKIM 313.72, diff -0.85%) | N=1280, nfev=111, fmax=9.05e-05
+  Sigma11(332)[1-10]  : gamma_GB =  702.34 mJ/m^2 (OpenKIM 708.14, diff -0.82%) | N= 880, nfev=120, fmax=1.28e-04
+  Sigma9(221)[1-10]   : gamma_GB =  833.68 mJ/m^2 (OpenKIM 836.96, diff -0.39%) | N=1080, nfev=108, fmax=1.18e-04
+  Sigma5(310)[001]    : gamma_GB =  904.72 mJ/m^2 (OpenKIM 910.65, diff -0.65%) | N=1164, nfev= 90, fmax=2.87e-04
 
 ==============================================================================
-SUITE 3: AQS SHEAR OF EMITTING Cu Sigma9(221)[1-10] 6x5x2 (t=25.1s)
+SUITE 3: AQS SHEAR & P2 LOCALIZATION / P3 THRESHOLD AUDIT (t=30.6s)
 ==============================================================================
-  Cell: N=2159, Lx=46.011 A, Ly=12.781 A, H_free=30.949 A, gamma_GB=849.28 mJ/m^2
-  EV1 (gam=0.0475): tau=1.9108->1.7156 GPa, hcp_g=  0, ctr_x=44.17 A, du_tot=+0.3429->+0.5215 A (+0.232->+0.353 bp)
-  EV2 (gam=0.0500): tau=1.7156->0.3413 GPa, hcp_g=  0, ctr_x=40.99 A, du_tot=+0.5215->+1.3431 A (+0.353->+0.910 bp)
-  EV3 (gam=0.0725): tau=1.1707->0.9255 GPa, hcp_g= 25, ctr_x=14.65 A, du_tot=+1.5194->+1.7217 A (+1.030->+1.167 bp) | |s|=1.262 A (0.855 bp), edge=1.0000, |cos[11-2]|=0.9998, max|z|=6.46 A
-  EV4 (gam=0.1050): tau=1.7328->1.5836 GPa, hcp_g= 65, ctr_x=37.63 A, du_tot=+2.2236->+2.3845 A (+1.507->+1.616 bp) | |s|=1.584 A (1.073 bp), edge=1.0000, |cos[11-2]|=0.9989, max|z|=8.13 A
-  P2 consecutive center shifts |dx_c|: [3.17, 19.67, 22.99] A (EV2->EV3 = 19.67 A = 3.08 W, EV3->EV4 = 22.99 A = 3.60 W)
+  Primary Cell (6x5x2): N=2159, Lx=46.011 A (a_x,unif=29.70 A), Ly=12.781 A, H_free=30.949 A, gamma_GB=849.28 mJ/m^2
+  EV1 (gam=0.0475): tau=1.9108->1.7156 GPa, hcp_g=  0 | a_x=18.44 A (0.62*unif), xc=44.17 A (R_D2=0.476, R_gam=0.228) | du_tot=+0.3671->+0.5416 A (+0.249->+0.367 bp, bins=[+0.16..+0.20])
+  EV2 (gam=0.0500): tau=1.7156->0.3413 GPa, hcp_g=  0 | a_x=27.35 A (0.92*unif), xc=40.99 A (R_D2=0.183, R_gam=0.083) | du_tot=+0.5416->+1.3491 A (+0.367->+0.914 bp, bins=[+0.76..+0.84])
+  EV3 (gam=0.0725): tau=1.1707->0.9255 GPa, hcp_g= 25 | a_x=11.71 A (0.39*unif), xc=14.65 A (R_D2=0.783, R_gam=0.492) | du_tot=+1.5362->+1.7344 A (+1.041->+1.175 bp, bins=[+0.13..+0.28]) | |s|=1.262 A (0.855 bp), edge=1.0000, |cos[11-2]|=0.9998, max|z|=6.46 A
+  EV4 (gam=0.0775): tau=0.9703->0.9028 GPa, hcp_g= 55 | a_x= 9.31 A (0.31*unif), xc=24.59 A (R_D2=0.870, R_gam=0.516) | du_tot=+1.7879->+1.8963 A (+1.211->+1.285 bp, bins=[+0.05..+0.17]) | |s|=1.373 A (0.930 bp), edge=1.0000, |cos[11-2]|=0.9998, max|z|=8.23 A
+  EV5 (gam=0.1025): tau=1.6716->1.5000 GPa, hcp_g= 65 | a_x= 8.29 A (0.28*unif), xc=37.57 A (R_D2=0.885, R_gam=0.461) | du_tot=+2.1981->+2.3713 A (+1.489->+1.607 bp, bins=[+0.12..+0.25]) | |s|=1.568 A (1.063 bp), edge=1.0000, |cos[11-2]|=0.9990, max|z|=8.15 A
+
+  Fine-step (dg=0.0005) precursor audit (gam=0.0430..0.0550):
+    fine-EV1 (gam=0.0455): tau=1.9116->1.6677 GPa | a_x=17.89 A (0.60*unif), xc=43.94 A (R_D2=0.493) | d(du)=+0.1395 A (cum=0.343 bp)
+    fine-EV2 (gam=0.0475): tau=1.7037->1.5368 GPa | a_x=19.57 A (0.66*unif), xc= 1.18 A (R_D2=0.427) | d(du)=+0.1094 A (cum=0.435 bp)
+    fine-EV3 (gam=0.0490): tau=1.5654->1.0673 GPa | a_x=24.19 A (0.81*unif), xc=24.16 A (R_D2=0.371) | d(du)=+0.2714 A (cum=0.630 bp)
+    fine-EV4 (gam=0.0505): tau=1.0822->1.0150 GPa | a_x=13.85 A (0.47*unif), xc=12.55 A (R_D2=0.708) | d(du)=+0.0520 A (cum=0.682 bp)
+    fine-EV5 (gam=0.0510): tau=1.0150->0.8079 GPa | a_x= 9.15 A (0.31*unif), xc= 2.80 A (R_D2=0.876) | d(du)=+0.1226 A (cum=0.765 bp)
+    fine-EV6 (gam=0.0540): tau=0.8638->0.8415 GPa | a_x=12.39 A (0.42*unif), xc=14.65 A (R_D2=0.770) | d(du)=+0.0288 A (cum=0.817 bp)
+
+  Pristine zero-defect Sigma9(221) 6x5x2 (N=2160, gamma_GB=833.71 mJ/m^2):
+    prist-EV1 (gam=0.0650): tau=2.7393->0.4446 GPa | a_x=29.92 A (1.01*unif), R_D2=0.0000 | du=0.337->1.214 bp (uniform SCM)
 
 ==============================================================================
 SUITES 4 & 5: PARALLEL CI-NEB SWEEP (14 JOBS, INCLUDING 2x y-DOUBLED 3D TEST)
@@ -52,58 +63,87 @@ SUITES 4 & 5: PARALLEL CI-NEB SWEEP (14 JOBS, INCLUDING 2x y-DOUBLED 3D TEST)
   EV1 pure-GB sliding V*: [60.91, 28.29] A^3 = [3.65, 1.69] b^3
 
   Thermodynamic dilatation volume (EV3 dg=0.004, d_sig_zz=0.3989 GPa):
-    dV_dil^dagger (tau-corrected) = +2.47 A^3 (+0.209 Om0) vs Falk-Langer core dV_FL = +2.81 A^3 (vs 2606.29061 eps0*V0 = 27.3-44.2 A^3)
+    Constrained dV_dil^dagger (tau-corrected) = +2.47 A^3 (+0.209 Om0) vs Falk-Langer dV_FL = +2.81 A^3
+    Unconstrained eps0*V0 (dividing by f_uni=0.5960 aniso / 0.6667 iso) = +4.14 / +3.70 A^3 (vs 2606.29061 eps0*V0 = 27.3-44.2 A^3 -> 6.6x-12.0x smaller)
 
   SUITE 5 QUASI-2D RIBBON SCALING (Ly = 12.78 -> 25.56 A = 4W, N = 2159 -> 4318):
     1y (Ly=12.78 A):         dE = 0.02602 eV, a_y = 8.26 A (y/unif=1.001), n_core=65
     2y straight (Ly=25.56):  dE = 0.05204 eV (ratio=2.0000), a_y = 16.46 A (y/unif=0.998), n_core=130
     2y 3D-bowed (Ly=25.56):  dE = 0.05201 eV (ratio=1.9987), a_y = 16.51 A (y/unif=1.000), n_core=130
 
---- P1 BINNING-INVARIANT PROFILE AUDIT: S9_6x5x2 EV3 emission (tau=1.012 GPa) (Lx=46.01 A, 6 CSL) ---
-  [SADDLE] measured unit a_x=8.32 A, a_z=3.83 A, n_core=65
-    nb=12 (dx=3.83 A): du_max=0.234 A, direct_HWHM=2.13 A (vs a_x=8.32 A)
-      rho(x): R2(1-Lor=0.5894, Dip-Lor=0.9890, Dip-Gau=0.9922) | AIC(1-Lor=-106.7, Dip-Lor=-150.1, Dip-Gau=-154.2)
-      du(x) : R2(1-atan=0.0817, Lor=0.9828, Gau=0.9888, sech2=0.9884) | AIC(Lor=-106.7, Gau=-111.8, sech2=-111.4) | HWHM_Gau=1.93 A
-    nb=18 (dx=2.56 A): du_max=0.216 A, direct_HWHM=2.53 A (vs a_x=8.32 A)
-      rho(x): R2(1-Lor=0.5705, Dip-Lor=0.9609, Dip-Gau=0.9720) | AIC(1-Lor=-146.4, Dip-Lor=-189.5, Dip-Gau=-195.5)
-      du(x) : R2(1-atan=0.0992, Lor=0.9395, Gau=0.9620, sech2=0.9620) | AIC(Lor=-139.4, Gau=-147.8, sech2=-147.8) | HWHM_Gau=0.79 A
-    nb=24 (dx=1.92 A): du_max=0.325 A, direct_HWHM=1.47 A (vs a_x=8.32 A)
-      rho(x): R2(1-Lor=0.5054, Dip-Lor=0.9388, Dip-Gau=0.9605) | AIC(1-Lor=-183.2, Dip-Lor=-233.3, Dip-Gau=-243.8)
-      du(x) : R2(1-atan=0.0812, Lor=0.9235, Gau=0.9370, sech2=0.9373) | AIC(Lor=-180.1, Gau=-184.7, sech2=-184.8) | HWHM_Gau=1.47 A
-  [FINAL] measured unit a_x=10.62 A, a_z=4.11 A, n_core=83
-    nb=12 (dx=3.83 A): du_max=0.513 A, direct_HWHM=3.08 A (vs a_x=10.62 A)
-      rho(x): R2(1-Lor=0.6553, Dip-Lor=0.9736, Dip-Gau=0.9757) | AIC(1-Lor=-88.9, Dip-Lor=-119.7, Dip-Gau=-120.7)
-      du(x) : R2(1-atan=0.1692, Lor=0.9524, Gau=0.9503, sech2=0.9518) | AIC(Lor=-73.8, Gau=-73.3, sech2=-73.7) | HWHM_Gau=1.22 A
-    nb=18 (dx=2.56 A): du_max=0.551 A, direct_HWHM=4.00 A (vs a_x=10.62 A)
-      rho(x): R2(1-Lor=0.7012, Dip-Lor=0.7698, Dip-Gau=0.7712) | AIC(1-Lor=-125.6, Dip-Lor=-130.3, Dip-Gau=-130.4)
-      du(x) : R2(1-atan=0.1744, Lor=0.7693, Gau=0.8076, sech2=0.7974) | AIC(Lor=-83.4, Gau=-86.6, sech2=-85.7) | HWHM_Gau=3.15 A
-    nb=24 (dx=1.92 A): du_max=0.573 A, direct_HWHM=2.91 A (vs a_x=10.62 A)
-      rho(x): R2(1-Lor=0.5975, Dip-Lor=0.6917, Dip-Gau=0.7122) | AIC(1-Lor=-155.7, Dip-Lor=-162.1, Dip-Gau=-163.7)
-      du(x) : R2(1-atan=0.1606, Lor=0.6947, Gau=0.7445, sech2=0.7324) | AIC(Lor=-105.9, Gau=-110.2, sech2=-109.1) | HWHM_Gau=2.78 A
+--- P1 SINGLE-EDGE (ONE-LOBE) BIN-INTEGRATED AUDIT: S9_6x5x2 EV3 emission (tau=1.012 GPa) (Lx=46.01 A, 6 CSL) ---
+  [SADDLE] measured unit a_x=8.32 A, a_z=3.83 A, n_core=65 (W_canon=6.39 A, b=2.56 A)
+    nb=12 (dx=3.83 A, du_max=0.234 A): W_25-75 L=1.16 A (0.30dx), R=0.98 A (0.26dx)
+      du L-edge : atan R2=0.9911 (W_L=0.02*=0.01dx) | erf R2=0.9912 (H_G=0.71 =0.19dx) | fixed W=6.39 R2=0.7544, W=ax R2=0.6884
+      du R-edge : atan R2=0.9984 (W_L=0.02*=0.01dx) | erf R2=0.9985 (H_G=0.76 =0.20dx) | fixed W=6.39 R2=0.6826, W=ax R2=0.6167
+      rho L-lobe: Lor  R2=0.9935 (W_L=0.02*=0.01dx) | Gau R2=0.9936 (H_G=0.65 =0.17dx) | fixed W=6.39 R2=0.8462
+      rho R-lobe: Lor  R2=0.9980 (W_L=0.02*=0.01dx) | Gau R2=0.9980 (H_G=1.10 =0.29dx) | fixed W=6.39 R2=0.7030
+    nb=18 (dx=2.56 A, du_max=0.216 A): W_25-75 L=0.62 A (0.24dx), R=0.68 A (0.27dx)
+      du L-edge : atan R2=0.9687 (W_L=0.02*=0.01dx) | erf R2=0.9696 (H_G=0.02*=0.01dx) | fixed W=6.39 R2=0.6560, W=ax R2=0.6054
+      du R-edge : atan R2=0.9884 (W_L=0.02*=0.01dx) | erf R2=0.9885 (H_G=0.74 =0.29dx) | fixed W=6.39 R2=0.5389, W=ax R2=0.4748
+      rho L-lobe: Lor  R2=0.9514 (W_L=0.11 =0.04dx) | Gau R2=0.9544 (H_G=0.63 =0.25dx) | fixed W=6.39 R2=0.3015
+      rho R-lobe: Lor  R2=0.9761 (W_L=0.15 =0.06dx) | Gau R2=0.9761 (H_G=1.32 =0.51dx) | fixed W=6.39 R2=0.5347
+    nb=24 (dx=1.92 A, du_max=0.325 A): W_25-75 L=0.61 A (0.32dx), R=1.02 A (0.53dx)
+      du L-edge : atan R2=0.9377 (W_L=0.02*=0.01dx) | erf R2=0.9384 (H_G=1.71 =0.89dx) | fixed W=6.39 R2=0.4849, W=ax R2=0.4219
+      du R-edge : atan R2=0.9881 (W_L=0.13 =0.07dx) | erf R2=0.9891 (H_G=1.32 =0.69dx) | fixed W=6.39 R2=0.6583, W=ax R2=0.5898
+      rho L-lobe: Lor  R2=0.7677 (W_L=1.19 =0.62dx) | Gau R2=0.7612 (H_G=1.94 =1.01dx) | fixed W=6.39 R2=0.4617
+      rho R-lobe: Lor  R2=0.9485 (W_L=0.61 =0.32dx) | Gau R2=0.9497 (H_G=1.57 =0.82dx) | fixed W=6.39 R2=0.6964
+    nb=36 (dx=1.28 A, du_max=0.364 A): W_25-75 L=0.89 A (0.70dx), R=0.40 A (0.31dx)
+      du L-edge : atan R2=0.9407 (W_L=0.02*=0.02dx) | erf R2=0.9523 (H_G=1.17 =0.91dx) | fixed W=6.39 R2=0.5777, W=ax R2=0.5102
+      du R-edge : atan R2=0.9701 (W_L=0.22 =0.17dx) | erf R2=0.9690 (H_G=1.05 =0.83dx) | fixed W=6.39 R2=0.4117, W=ax R2=0.3563
+      rho L-lobe: Lor  R2=0.6717 (W_L=0.96 =0.75dx) | Gau R2=0.6844 (H_G=1.51 =1.18dx) | fixed W=6.39 R2=0.4553
+      rho R-lobe: Lor  R2=0.9358 (W_L=0.38 =0.30dx) | Gau R2=0.9277 (H_G=0.75 =0.58dx) | fixed W=6.39 R2=0.3543
+  [FINAL] measured unit a_x=10.62 A, a_z=4.11 A, n_core=83 (W_canon=6.39 A, b=2.56 A)
+    nb=12 (dx=3.83 A, du_max=0.513 A): W_25-75 L=0.96 A (0.25dx), R=2.52 A (0.66dx)
+      du L-edge : atan R2=0.9865 (W_L=0.02*=0.01dx) | erf R2=0.9867 (H_G=0.42 =0.11dx) | fixed W=6.39 R2=0.6347, W=ax R2=0.5098
+      du R-edge : atan R2=0.9821 (W_L=2.17 =0.57dx) | erf R2=0.9871 (H_G=4.49 =1.17dx) | fixed W=6.39 R2=0.9504, W=ax R2=0.8885
+      rho L-lobe: Lor  R2=0.9865 (W_L=0.02*=0.01dx) | Gau R2=0.9866 (H_G=0.85 =0.22dx) | fixed W=6.39 R2=0.7081
+      rho R-lobe: Lor  R2=0.8334 (W_L=4.64 =1.21dx) | Gau R2=0.8626 (H_G=5.26 =1.37dx) | fixed W=6.39 R2=0.8268
+    nb=18 (dx=2.56 A, du_max=0.551 A): W_25-75 L=1.10 A (0.43dx), R=2.57 A (1.00dx)
+      du L-edge : atan R2=0.9194 (W_L=0.02*=0.01dx) | erf R2=0.9204 (H_G=0.18 =0.07dx) | fixed W=6.39 R2=0.5826, W=ax R2=0.4635
+      du R-edge : atan R2=0.8919 (W_L=2.85 =1.12dx) | erf R2=0.9125 (H_G=4.37 =1.71dx) | fixed W=6.39 R2=0.8457, W=ax R2=0.7677
+      rho L-lobe: Lor  R2=0.8715 (W_L=0.22 =0.09dx) | Gau R2=0.8810 (H_G=1.33 =0.52dx) | fixed W=6.39 R2=0.4985
+      rho R-lobe: Lor  R2=0.4135 (W_L=5.90 =2.31dx) | Gau R2=0.4330 (H_G=6.51 =2.54dx) | fixed W=6.39 R2=0.4130
+    nb=24 (dx=1.92 A, du_max=0.573 A): W_25-75 L=0.52 A (0.27dx), R=2.79 A (1.45dx)
+      du L-edge : atan R2=0.8225 (W_L=0.02*=0.01dx) | erf R2=0.8231 (H_G=0.56 =0.29dx) | fixed W=6.39 R2=0.2930, W=ax R2=0.2106
+      du R-edge : atan R2=0.9104 (W_L=2.16 =1.13dx) | erf R2=0.9174 (H_G=4.14 =2.16dx) | fixed W=6.39 R2=0.8755, W=ax R2=0.8237
+      rho L-lobe: Lor  R2=0.6133 (W_L=0.65 =0.34dx) | Gau R2=0.6085 (H_G=1.26 =0.66dx) | fixed W=6.39 R2=0.2920
+      rho R-lobe: Lor  R2=0.3062 (W_L=0.02*=0.01dx) | Gau R2=0.2445 (H_G=5.25 =2.74dx) | fixed W=6.39 R2=0.2313
+    nb=36 (dx=1.28 A, du_max=0.827 A): W_25-75 L=1.00 A (0.78dx), R=3.17 A (2.48dx)
+      du L-edge : atan R2=0.8665 (W_L=0.36 =0.28dx) | erf R2=0.8927 (H_G=1.52 =1.19dx) | fixed W=6.39 R2=0.4275, W=ax R2=0.3167
+      du R-edge : atan R2=0.7973 (W_L=1.53 =1.20dx) | erf R2=0.7635 (H_G=5.19 =4.06dx) | fixed W=6.39 R2=0.7007, W=ax R2=0.6280
+      rho L-lobe: Lor  R2=0.6064 (W_L=1.98 =1.55dx) | Gau R2=0.6427 (H_G=2.69 =2.11dx) | fixed W=6.39 R2=0.4350
+      rho R-lobe: Lor  R2=0.6085 (W_L=0.02*=0.02dx) | Gau R2=0.6089 (H_G=0.09 =0.07dx) | fixed W=6.39 R2=0.1913
+  (* denotes width parameter at lower bound 0.02 A; erf/Gau objective is flat below ~0.25*dx, so widths < dx are unresolved)
 
---- P1 BINNING-INVARIANT PROFILE AUDIT: S9_6x5x2 EV1 pure-GB sliding (tau=1.882 GPa) (Lx=46.01 A, 6 CSL) ---
-  [SADDLE] measured unit a_x=12.97 A, a_z=4.27 A, n_core=55
-    nb=12 (dx=3.83 A): du_max=0.094 A, direct_HWHM=2.13 A (vs a_x=12.97 A)
-      rho(x): R2(1-Lor=0.3582, Dip-Lor=0.7230, Dip-Gau=0.7562) | AIC(1-Lor=-114.2, Dip-Lor=-124.3, Dip-Gau=-125.8)
-      du(x) : R2(1-atan=0.0087, Lor=0.6627, Gau=0.6711, sech2=0.6711) | AIC(Lor=-87.3, Gau=-87.6, sech2=-87.6) | HWHM_Gau=1.05 A
-    nb=18 (dx=2.56 A): du_max=0.092 A, direct_HWHM=1.65 A (vs a_x=12.97 A)
-      rho(x): R2(1-Lor=0.4436, Dip-Lor=0.7922, Dip-Gau=0.8093) | AIC(1-Lor=-175.1, Dip-Lor=-192.9, Dip-Gau=-194.4)
-      du(x) : R2(1-atan=0.0096, Lor=0.6927, Gau=0.7369, sech2=0.7369) | AIC(Lor=-145.4, Gau=-148.2, sech2=-148.2) | HWHM_Gau=0.72 A
-    nb=24 (dx=1.92 A): du_max=0.188 A, direct_HWHM=0.93 A (vs a_x=12.97 A)
-      rho(x): R2(1-Lor=0.4166, Dip-Lor=0.7607, Dip-Gau=0.7791) | AIC(1-Lor=-203.1, Dip-Lor=-224.5, Dip-Gau=-226.4)
-      du(x) : R2(1-atan=0.0044, Lor=0.7225, Gau=0.7326, sech2=0.7326) | AIC(Lor=-172.5, Gau=-173.4, sech2=-173.4) | HWHM_Gau=0.50 A
-  [FINAL] measured unit a_x=17.99 A, a_z=4.36 A, n_core=100
-    nb=12 (dx=3.83 A): du_max=0.258 A, direct_HWHM=9.75 A (vs a_x=17.99 A)
-      rho(x): R2(1-Lor=0.3381, Dip-Lor=0.5007, Dip-Gau=0.5022) | AIC(1-Lor=-83.7, Dip-Lor=-87.1, Dip-Gau=-87.2)
-      du(x) : R2(1-atan=-0.0000, Lor=0.3921, Gau=0.3937, sech2=0.3937) | AIC(Lor=-50.9, Gau=-50.9, sech2=-50.9) | HWHM_Gau=0.73 A
-    nb=18 (dx=2.56 A): du_max=0.278 A, direct_HWHM=9.43 A (vs a_x=17.99 A)
-      rho(x): R2(1-Lor=0.2436, Dip-Lor=0.4303, Dip-Gau=0.4315) | AIC(1-Lor=-120.7, Dip-Lor=-125.8, Dip-Gau=-125.8)
-      du(x) : R2(1-atan=0.0532, Lor=0.3873, Gau=0.4030, sech2=0.4030) | AIC(Lor=-84.2, Gau=-84.7, sech2=-84.7) | HWHM_Gau=0.76 A
-    nb=24 (dx=1.92 A): du_max=0.504 A, direct_HWHM=8.67 A (vs a_x=17.99 A)
-      rho(x): R2(1-Lor=0.2375, Dip-Lor=0.4632, Dip-Gau=0.4568) | AIC(1-Lor=-139.8, Dip-Lor=-148.2, Dip-Gau=-147.9)
-      du(x) : R2(1-atan=0.0000, Lor=0.4269, Gau=0.4319, sech2=0.4319) | AIC(Lor=-96.1, Gau=-96.4, sech2=-96.4) | HWHM_Gau=0.50 A
+--- P1 SINGLE-EDGE (ONE-LOBE) BIN-INTEGRATED AUDIT: S9_6x5x2 EV1 pure-GB sliding (tau=1.882 GPa) (Lx=46.01 A, 6 CSL) ---
+  [SADDLE] measured unit a_x=12.97 A, a_z=4.27 A, n_core=55 (W_canon=6.39 A, b=2.56 A)
+    nb=12 (dx=3.83 A, du_max=0.094 A): W_25-75 L=0.89 A (0.23dx), R=1.11 A (0.29dx)
+      du L-edge : atan R2=0.8168 (W_L=0.02*=0.01dx) | erf R2=0.8184 (H_G=0.44 =0.12dx) | fixed W=6.39 R2=0.3317, W=ax R2=0.2111
+      du R-edge : atan R2=0.7672 (W_L=0.02*=0.01dx) | erf R2=0.7677 (H_G=0.86 =0.22dx) | fixed W=6.39 R2=0.4507, W=ax R2=0.3059
+      rho L-lobe: Lor  R2=0.8786 (W_L=0.02*=0.01dx) | Gau R2=0.8788 (H_G=0.09 =0.02dx) | fixed W=6.39 R2=0.4799
+      rho R-lobe: Lor  R2=0.7154 (W_L=0.02*=0.01dx) | Gau R2=0.7159 (H_G=0.55 =0.14dx) | fixed W=6.39 R2=0.5328
+    nb=18 (dx=2.56 A, du_max=0.092 A): W_25-75 L=0.56 A (0.22dx), R=1.24 A (0.48dx)
+      du L-edge : atan R2=0.8287 (W_L=0.02*=0.01dx) | erf R2=0.8312 (H_G=0.18 =0.07dx) | fixed W=6.39 R2=0.2229, W=ax R2=0.1371
+      du R-edge : atan R2=0.8355 (W_L=0.02*=0.01dx) | erf R2=0.8360 (H_G=0.35 =0.14dx) | fixed W=6.39 R2=0.4902, W=ax R2=0.3283
+      rho L-lobe: Lor  R2=0.9183 (W_L=0.02*=0.01dx) | Gau R2=0.9186 (H_G=0.25 =0.10dx) | fixed W=6.39 R2=0.3686
+      rho R-lobe: Lor  R2=0.7236 (W_L=1.44 =0.57dx) | Gau R2=0.7313 (H_G=3.89 =1.52dx) | fixed W=6.39 R2=0.6245
+    nb=24 (dx=1.92 A, du_max=0.188 A): W_25-75 L=0.41 A (0.21dx), R=0.51 A (0.27dx)
+      du L-edge : atan R2=0.8692 (W_L=0.02*=0.01dx) | erf R2=0.8725 (H_G=0.12 =0.06dx) | fixed W=6.39 R2=0.1883, W=ax R2=0.1140
+      du R-edge : atan R2=0.8108 (W_L=0.02*=0.01dx) | erf R2=0.8110 (H_G=0.63 =0.33dx) | fixed W=6.39 R2=0.3169, W=ax R2=0.2011
+      rho L-lobe: Lor  R2=0.9112 (W_L=0.02*=0.01dx) | Gau R2=0.9124 (H_G=0.10 =0.05dx) | fixed W=6.39 R2=0.2509
+      rho R-lobe: Lor  R2=0.6602 (W_L=0.02*=0.01dx) | Gau R2=0.6602 (H_G=0.13 =0.07dx) | fixed W=6.39 R2=0.2792
+    nb=36 (dx=1.28 A, du_max=0.220 A): W_25-75 L=0.29 A (0.23dx), R=0.62 A (0.49dx)
+      du L-edge : atan R2=0.8253 (W_L=0.02*=0.02dx) | erf R2=0.8296 (H_G=0.13 =0.10dx) | fixed W=6.39 R2=0.1012, W=ax R2=0.0577
+      du R-edge : atan R2=0.7761 (W_L=0.02*=0.02dx) | erf R2=0.7765 (H_G=0.20 =0.16dx) | fixed W=6.39 R2=0.3042, W=ax R2=0.1901
+      rho L-lobe: Lor  R2=0.8398 (W_L=0.02*=0.02dx) | Gau R2=0.8407 (H_G=0.28 =0.22dx) | fixed W=6.39 R2=0.1819
+      rho R-lobe: Lor  R2=0.4577 (W_L=0.02*=0.02dx) | Gau R2=0.4580 (H_G=0.18 =0.14dx) | fixed W=6.39 R2=0.2188
+  (* denotes width parameter at lower bound 0.02 A; erf/Gau objective is flat below ~0.25*dx, so widths < dx are unresolved)
 
 ==============================================================================
-ALL VERIFICATION SUITES PASSED IN 136.3 s!
-VERDICT ON arXiv:2606.29061 PROPOSALS: P1 FALSIFIED | P2 FALSIFIED | P3 PARTIALLY SUPPORTED
+ALL PRIMARY VERIFICATION SUITES PASSED IN 59.6 s!
+VERDICT ON arXiv:2606.29061 PROPOSALS:
+  P1: PARTIALLY FALSIFIED (width W_edge = W falsified; Lorentzian vs Gaussian tail shape unresolved)
+  P2: UNDETERMINED (0 K AQS precursor sliding is cell-spanning, R_D2=0.18; EV3/EV4 are distinct events)
+  P3: PARTIALLY SUPPORTED (boundary-averaged du_tot crosses b_p before pure-edge partial emission)
 ==============================================================================

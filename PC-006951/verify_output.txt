@@ -3,61 +3,71 @@ PART 1 & 2: N-COMPONENT NESS THEORY (THEOREM 1) & UNIVERSAL BOUNDS (THEOREM 2)
 ==============================================================================
 
 --- Ternary Uncorrelated (Fig. 2C) ---
-idx   phiA |    Lam | Gam_ref Gam_5e5 | Gam_inf Gam_th1   err% |  r_inf  r_th1 |   Bound
-  5 0.0037 |  40.05 |  4.2991  4.2992 |  4.4455  4.4455 -0.00% | +0.113 +0.113 |   40.05
- 10 0.0067 |  15.77 |  3.8904  3.8904 |  4.2337  4.2337 +0.00% | +0.271 +0.271 |   15.77
- 15 0.0097 |   8.25 |  2.8726  2.8726 |  3.1320  3.1320 +0.00% | +0.382 +0.382 |    8.25
- 20 0.0127 |   4.94 |  2.0490  2.0490 |  2.1878  2.1878 +0.00% | +0.445 +0.445 |    4.94
- 25 0.0156 |   3.19 |  1.4867  1.4867 |  1.5558  1.5558 +0.00% | +0.490 +0.490 |    3.19
- 30 0.0186 |   2.15 |  1.0974  1.0974 |  1.1309  1.1309 -0.00% | +0.528 +0.528 |    2.15
- 35 0.0216 |   1.49 |  0.8170  0.8170 |  0.8327  0.8327 -0.00% | +0.560 +0.560 |    1.49
- 40 0.0246 |   1.05 |  0.6089  0.6089 |  0.6159  0.6159 +0.00% | +0.589 +0.589 |    1.05
- 45 0.0276 |   0.74 |  0.4521  0.4521 |  0.4551  0.4551 -0.00% | +0.614 +0.614 |    0.74
+idx   phiA |    Lam  |R11| | Gam_ref Gam_5e5 | Gam_inf Gam_th1   err% |  r_inf  r_th1 |   Bound
+  5 0.0037 |  40.04 0.0013 |  4.2991  4.2992 |  4.4455  4.4454 -0.00% | +0.113 +0.113 |   40.04
+ 10 0.0067 |  15.77 0.0019 |  3.8904  3.8904 |  4.2337  4.2337 -0.00% | +0.271 +0.271 |   15.77
+ 15 0.0097 |   8.25 0.0025 |  2.8726  2.8726 |  3.1320  3.1320 +0.00% | +0.382 +0.382 |    8.25
+ 20 0.0127 |   4.94 0.0034 |  2.0490  2.0490 |  2.1878  2.1878 +0.00% | +0.445 +0.445 |    4.94
+ 25 0.0156 |   3.19 0.0045 |  1.4867  1.4867 |  1.5558  1.5558 +0.00% | +0.490 +0.490 |    3.19
+ 30 0.0186 |   2.15 0.0059 |  1.0974  1.0974 |  1.1309  1.1309 +0.00% | +0.528 +0.528 |    2.15
+ 35 0.0216 |   1.49 0.0080 |  0.8170  0.8170 |  0.8327  0.8327 -0.00% | +0.560 +0.560 |    1.49
+ 40 0.0246 |   1.05 0.0111 |  0.6089  0.6089 |  0.6159  0.6159 +0.00% | +0.589 +0.589 |    1.05
+ 45 0.0276 |   0.74 0.0160 |  0.4521  0.4521 |  0.4551  0.4551 -0.00% | +0.614 +0.614 |    0.74
   Max rel err vs Zenodo MAT (beta=5e5): 0.0037% (assert < 0.05%)
-  Max rel err Theorem 1b vs fast-solvent LNA (beta=1e12): 0.0005% (assert < 0.15%)
+  Max rel err Theorem 1b vs fast-solvent LNA (beta=1e12): 0.0020% (assert < 0.15%)
   Finite-beta (5e5 vs inf) shift: 0.64%-8.28% vs Gam_inf (0.65%-9.03% vs Gam_5e5)
-  Non-scalar K_ex audit: max eig spread=82.1x, min |T11(w)|/|R11|=1.000000, max (A/C)/f_dil=0.9761
+  Non-scalar K_ex audit: max eig spread=82.1x, min |T11(w)|/|R11|=1.000000, max |R11^NE|=0.01596 (<=1), (A/C)/f_dil in [0.8734, 0.9761]
 
 --- Ternary Correlated   (Fig. 2D) ---
-idx   phiA |    Lam | Gam_ref Gam_5e5 | Gam_inf Gam_th1   err% |  r_inf  r_th1 |   Bound
-  5 0.0037 |  40.05 |  4.0841  4.0842 |  4.2289  4.2289 -0.00% | +0.556 +0.556 |  955.53
- 10 0.0067 |  15.77 |  3.8629  3.8629 |  4.2601  4.2601 -0.00% | +0.248 +0.248 |  491.14
- 15 0.0097 |   8.25 |  3.2915  3.2915 |  3.7825  3.7825 +0.00% | -0.040 -0.040 |  300.67
- 20 0.0127 |   4.94 |  2.7706  2.7706 |  3.2269  3.2269 +0.00% | -0.244 -0.244 |  200.42
- 25 0.0156 |   3.19 |  2.3863  2.3863 |  2.7805  2.7805 +0.00% | -0.381 -0.381 |  140.14
- 30 0.0186 |   2.15 |  2.1163  2.1163 |  2.4557  2.4557 +0.00% | -0.481 -0.481 |  100.73
- 35 0.0216 |   1.49 |  1.9300  1.9300 |  2.2273  2.2273 -0.00% | -0.559 -0.559 |   73.48
- 40 0.0246 |   1.05 |  1.8069  1.8069 |  2.0732  2.0732 -0.00% | -0.626 -0.626 |   53.93
- 45 0.0276 |   0.74 |  1.7373  1.7373 |  1.9824  1.9824 -0.00% | -0.686 -0.686 |   39.60
+idx   phiA |    Lam  |R11| | Gam_ref Gam_5e5 | Gam_inf Gam_th1   err% |  r_inf  r_th1 |   Bound
+  5 0.0037 |  40.04 0.0013 |  4.0841  4.0842 |  4.2289  4.2288 -0.00% | +0.556 +0.556 |  955.41
+ 10 0.0067 |  15.77 0.0019 |  3.8629  3.8629 |  4.2601  4.2601 -0.00% | +0.248 +0.248 |  491.13
+ 15 0.0097 |   8.25 0.0025 |  3.2915  3.2915 |  3.7825  3.7825 +0.00% | -0.040 -0.040 |  300.67
+ 20 0.0127 |   4.94 0.0034 |  2.7706  2.7706 |  3.2269  3.2269 +0.00% | -0.244 -0.244 |  200.42
+ 25 0.0156 |   3.19 0.0045 |  2.3863  2.3863 |  2.7805  2.7805 +0.00% | -0.381 -0.381 |  140.14
+ 30 0.0186 |   2.15 0.0059 |  2.1163  2.1163 |  2.4557  2.4557 +0.00% | -0.481 -0.481 |  100.73
+ 35 0.0216 |   1.49 0.0080 |  1.9300  1.9300 |  2.2273  2.2273 -0.00% | -0.559 -0.559 |   73.48
+ 40 0.0246 |   1.05 0.0111 |  1.8069  1.8069 |  2.0732  2.0732 -0.00% | -0.626 -0.626 |   53.93
+ 45 0.0276 |   0.74 0.0160 |  1.7373  1.7373 |  1.9824  1.9824 -0.00% | -0.686 -0.686 |   39.60
   Max rel err vs Zenodo MAT (beta=5e5): 0.0044% (assert < 0.05%)
-  Max rel err Theorem 1b vs fast-solvent LNA (beta=1e12): 0.0009% (assert < 0.15%)
+  Max rel err Theorem 1b vs fast-solvent LNA (beta=1e12): 0.0032% (assert < 0.15%)
   Finite-beta (5e5 vs inf) shift: 3.42%-14.18% vs Gam_inf (3.54%-16.52% vs Gam_5e5)
-  Non-scalar K_ex audit: max eig spread=82.1x, min |T11(w)|/|R11|=1.000000, max (A/C)/f_dil=0.9761
+  Non-scalar K_ex audit: max eig spread=82.1x, min |T11(w)|/|R11|=1.000000, max |R11^NE|=0.01596 (<=1), (A/C)/f_dil in [0.8734, 0.9761]
 
   Laplace prefactor audit (MATLAB 36*pi^(1/3) vs exact (36*pi)^(1/3)): rel diff Gam = 0.00026%
   Generalized Theorem 1b (non-symmetric causal cascade + unequal k2_alpha): rel err = 6.16e-16 (assert < 1e-11)
 
+  Theorem 1(b) fast-solvent osmotic-variance check (nA=1, chiAB=-10, phiA1=0.0765): reduced Gamma=0.297827 vs exact LNA(beta=1e9)=0.297827 (err=1.19e-06%)
   Fig. 2D correlation sign-flip (eps_AA + eps_AB = 0): phiA = 0.00916
-  Fig. 2D Gamma = Lambda crossover: master eq phiA = 0.01692, Zenodo beta=5e5 LNA phiA = 0.01884
+  Fig. 2D Gamma = Lambda crossover: scalar-kD approx = 0.01692, exact fast-solvent Thm1b = 0.01715, Zenodo beta=5e5 LNA = 0.01884
 
-  Random stress test PASSED: 1000/1000 binary (73 high-freq Gamma_inf < Gamma < sqrt(f_dil) cases) + N=4 correlated (max tightness = 0.9948, max intrinsic (A/C)/f_dil = 0.99471)
+--- Theorem 2B Counterexamples (Correlated Filtered Partner & |R_AA^NE| > 1) ---
+  [Reviewer counterexample: feed-forward a=14, g=100, eps=1e-2 => 1-R^2=9.999000e-05]
+    w_bar=0.868615, exact Gam=62.8453 (8x8 Lyap=62.8453, rel diff=1.10e-09), corrected Thm 2B bound=62.8453 (branch diff=4.52e-16)
+    old erroneous bound=0.8276, old kinetic ceiling=0.8277 (violated by 75.9x!)
+  [Unbounded scaling a=14, g=100, eps=1e-4 => 1-R^2=1.000000e-08]: exact Gam=6284.22 (8x8 Lyap=6284.15, branch diff=0.00e+00), corrected bound=6284.22 (vs old 0.8277)
+  [Pure 1-step linear cascade a=10, g=0.4 (c_u=0.0, c_r=0.80), eps=1e-2]
+    w_bar=0.964502, exact Gam=79.4301 (8x8 Lyap=79.4301, rel diff=2.66e-12), corrected Thm 2B bound=79.4301 (vs old 1.5920)
+  [Pure quadrature partner (rho_AB = 0 identically)]: spectral Gam=0.9567 (Lam/sqrt(w_bar)=0.9568); causal SDE rho_12=-1.52e-15, Gam=0.9567 == Lam/sqrt(w_bar)=0.9567 > Lam=0.9000
+  [|R_AA^NE| > 1 necessity (R_eq11=1.8 => R_ne11=1.6667 > 1, Lam=0.1800 < f_dil=0.30, R^2=0)]:
+    OU(lam2=20): Gam=0.1883 > Lam=0.1800; narrowband w0=10(k2+kD): Gam=0.2974 -> f_dil=0.30
+  [Non-separable time-rev (Q=0) w_bar=0.9223 vs w_bar_perp=0.2250]: Gam=1.07583, exact 2C=1.07583 (vs naive 1-w_perp=0.34077 VIOLATED!)
 
---- Physiological Nucleolar NPM1 Kinetic Ceiling Gamma_kin_max ---
-  1/kD= 64.0s, 1/k2=24.0h, 1/lam2=3.0h: 1-w_bar=4.35e-06, Gamma_kin_max=134.2
-  1/kD=156.0s, 1/k2=14.0h, 1/lam2=3.0h: 1-w_bar=4.37e-05, Gamma_kin_max=42.4
-  1/kD=180.0s, 1/k2=14.0h, 1/lam2=1.0h: 1-w_bar=1.68e-04, Gamma_kin_max=21.6
+  Theorem 2B general complex-PSD N=4 stress test PASSED (0/1000 violations; |R11^NE|<=1: 700, |R11^NE|>1: 300):
+    Max tightness = 0.999982, max general quadrature-identity err = 1.40e-14; adversarial violations of OLD bound = 481, OLD kinetic ceiling = 419; |R11^NE|>1 violations of Lam/sqrt(1-R^2) = 68/300
+  Theorem 2A (1000 binary, 73 high-freq Gamma_inf < Gamma < sqrt(f_dil)) & Theorem 2C restricted Q_{1,b}=0 N=4 (0/1000 Q=0 + 0/500 partner-Q!=0 violations [min S1p/A1p=0.1032], cospec err=1.46e-14, max tightness=0.9940, max R_eq>=0 (A/C)/f_dil=0.98845; R_eq<0 sub-Poissonian audit: 661 cases with max (A/C)/f_dil=1.4747 > 1 yet max (A/C)/Lam^2=0.65147 <= 1) PASSED.
 
 ==============================================================================
-PART 3: TRACER-DILUTION INVERSION OF RIBACK 2020 FIG. 1B & 4-SYSTEM AUDIT
+PART 3: TRACER-DILUTION INVERSION OF RIBACK 2020 FIG. 1B (HeLa) & 4-SYSTEM AUDIT
 ==============================================================================
 
 --- 4-System Dilute-Fraction Slope Diagnostic f_dil(x) = C_dil/C_tot ---
-  Riback optoDDX4 PS+ (N=10)    : f(0)=0.8941, f'=-0.09836 (p=1.10e-03), Spearman rho=-0.9030 (p=3.44e-04)
-  Klosin 2NT-DDX4 (34 bins)     : f(0)=0.6332, f'=-0.00995 (p=1.72e-12), Spearman rho=-0.9988 (p=2.26e-43)
-  Riback optoG3BP1 PS+ (N=27)   : f(0)=0.9229, f'=-0.13350 (p=4.29e-02), Spearman rho=-0.3455 (p=7.75e-02)
-  Riback NPM1-mCherry (N=79)    : f(0)=0.2809, f'=+0.00292 (p=4.29e-04), Spearman rho=+0.4283 (p=8.24e-05)
+  Riback optoDDX4 PS+ (N=10)      : f(0)=0.8941, f'=-0.09836 (p=1.10e-03), Spearman rho=-0.9030 (p=3.44e-04)
+  Klosin 2NT-DDX4 (34 bins)       : f(0)=0.6332, f'=-0.00995 (p=1.72e-12), Spearman rho=-0.9988 (p=2.26e-43)
+  Riback optoG3BP1 PS+ (N=27)     : f(0)=0.9229, f'=-0.13350 (p=4.29e-02), Spearman rho=-0.3455 (p=7.75e-02)
+  Riback NPM1-mCherry HeLa (N=79) : f(0)=0.2809, f'=+0.00292 (p=4.29e-04), Spearman rho=+0.4283 (p=8.24e-05)
 
---- Model Comparison on Riback NPM1 (N=79, anchor c0=14.3 uM) ---
+--- Model Comparison on Riback HeLa NPM1 (N=79, anchor c0=14.3 uM) ---
   M1 Linear f(x):           f0=0.2809+-0.0266, f'(0)=0.00292+-0.00079, SSE=1.3545, AIC=-317.21
   M2 Quadratic f(x):        f0=0.2406+-0.0412, f'(0)=0.00621+-0.00270, SSE=1.3261, AIC=-316.89
   M3 Saturating (f->1):     f0=0.2618+-0.0331, xs=166.0+-52.3, f'(0)=0.00445, SSE=1.3399, AIC=-318.07
@@ -67,12 +77,19 @@ PART 3: TRACER-DILUTION INVERSION OF RIBACK 2020 FIG. 1B & 4-SYSTEM AUDIT
 
   Bootstrap P(f' > 0) = 1.0000 (N_boot=5000)
 
---- Native-Abundance R_NPM1, eps_NPM1, Lambda_single (Point Est + 95% Bootstrap CIs) ---
+--- HeLa Native-Extrapolated R_NPM1, eps_NPM1, Lambda_single (Point Est + 95% CIs) ---
   c0= 7.7 uM (Cdil0=2.16 uM) | M1: R=0.303 [0.266,0.343], eps=1.080, Lam=0.926 [0.874,0.965] | M3: R=0.296 [0.258,0.338], eps=1.131, Lam=0.884 [0.769,0.955] | dAIC(M6-M3)=+14.39
   c0=10.0 uM (Cdil0=2.81 uM) | M1: R=0.310 [0.275,0.347], eps=1.104, Lam=0.906 [0.843,0.955] | M3: R=0.306 [0.273,0.344], eps=1.170, Lam=0.855 [0.719,0.942] | dAIC(M6-M3)=+11.78
   c0=14.3 uM (Cdil0=4.02 uM) | M1: R=0.323 [0.291,0.356], eps=1.148, Lam=0.871 [0.789,0.936] | M3: R=0.325 [0.297,0.357], eps=1.243, Lam=0.805 [0.642,0.920] | dAIC(M6-M3)=+8.55
   c0=20.0 uM (Cdil0=5.62 uM) | M1: R=0.339 [0.311,0.369], eps=1.208, Lam=0.828 [0.728,0.913] | M3: R=0.351 [0.322,0.385], eps=1.340, Lam=0.746 [0.562,0.891] | dAIC(M6-M3)=+6.03
   c0=30.0 uM (Cdil0=8.43 uM) | M1: R=0.368 [0.340,0.399], eps=1.312, Lam=0.762 [0.641,0.875] | M3: R=0.395 [0.355,0.455], eps=1.510, Lam=0.662 [0.461,0.845] | dAIC(M6-M3)=+3.71
+  M5 bootstrap (c0=14.3 uM, N=1000): R=0.320 [0.287,0.357], Lam=0.890 [0.830,0.945]
+
+--- Row-Order Batch/Structural Break Audit on Riback Fig. 1b (rows 0:30 vs 30:79) ---
+  Welch t-test on f_dil (0:30 vs 30:79): p=2.66e-09; M1 residual lag-1 r=+0.256 (p=0.0235)
+  Block 1 (rows 0:30,  N=30, <x>=36.4): <f>=0.480+-0.123, f'=+0.00032 (p=0.787, rho=+0.004), Lam(14.3)=0.990
+  Block 2 (rows 30:79, N=49, <x>=22.5): <f>=0.290+-0.100, f'=+0.00226 (p=0.0089, rho=+0.314), Lam(14.3)=0.881
+  2-block ANCOVA: SSE 1.3545 -> 0.8739 (-35.5%), shift=+0.1720 (p=8.79e-09), common f'=+0.00134+-0.00069 (p=0.0547, 95% CI [-0.00003, +0.00270])
   Low-x subset x <= 15.0 uM (N=25): f0=0.2660, f'=+0.00144+-0.00779 (p=8.554e-01)
   Low-x subset x <= 25.0 uM (N=44): f0=0.2074, f'=+0.00843+-0.00348 (p=1.976e-02)
 
@@ -85,9 +102,9 @@ PART 3: TRACER-DILUTION INVERSION OF RIBACK 2020 FIG. 1B & 4-SYSTEM AUDIT
   Spherical strong (a: 0.10->0.30): vs x3D f3D(0)=0.508, f3D'=+0.00335 (p=1.34e-03), R(14.3)=0.556, Lam(14.3)=0.914 [vs x2D: p=5.00e-02, Lam=0.959]
 
 ==============================================================================
-PART 4: KLOSIN 2020 FIG. 3F PAIRED AUDIT, MATCHED-STATE & JOINT BOUNDS
+PART 4: KLOSIN 2020 FIG. 3F (HCT116) PAIRED AUDIT & CONDITIONAL JOINT BOUNDS
 ==============================================================================
-  Exact reproduction of Klosin Fig. 3G-H (2.5 SD indep filter):
+  Exact reproduction of Klosin Fig. 3G-H (2.5 SD indep filter, HCT116):
     CV2_mit=0.02579 (pub: 0.026+-0.003), CV2_int=0.01392 (pub: 0.014+-0.001), ratio=1.853, FF ratio=5.076
   High-expression outlier idx=25: mit=1159.35 (1.74x mean), int=418.16 (1.72x mean), int/mit=0.3607 vs pop mean ratio=0.3661
 
@@ -113,22 +130,44 @@ PART 4: KLOSIN 2020 FIG. 3F PAIRED AUDIT, MATCHED-STATE & JOINT BOUNDS
     Mitosis Q3 (N=32): mean_mit= 694.0 -> mean_int=243.7 +- 5.3
     Mitosis Q4 (N=32): mean_mit= 811.4 -> mean_int=261.1 +- 7.1
 
---- Matched-Cell-State Decomposition Bounds on Gamma_matched ---
-  All N=127   : Gamma_matched in [1.062, 1.507] (balanced=1.308; CV2 ratio [1.13, 2.27])
-  Filt N=125  : Gamma_matched in [1.094, 1.632] (balanced=1.382; CV2 ratio [1.20, 2.66])
+--- Matched-Cell-State Decomposition Bounds on Gamma_matched (HCT116) ---
+  All N=127   : point-est (rho=0) Gamma_matched in [1.062, 1.507] (bal=1.308; CV2 [1.13, 2.27])
+                boot 95% CI of g_low: [0.847, 1.273] (P<1=29.4%); nuc-vol scaling: 0.982 (0.08,0.08) / 0.868 (0.10,0.08)
+  Filt N=125  : point-est (rho=0) Gamma_matched in [1.094, 1.632] (bal=1.382; CV2 [1.20, 2.66])
+                boot 95% CI of g_low: [0.855, 1.340] (P<1=23.1%); nuc-vol scaling: 0.999 (0.08,0.08) / 0.860 (0.10,0.08)
 
---- Joint Theorem 2C Partner-Correlation Bound & Saturable-Scaffold Reconciliation ---
+--- CONDITIONAL Partner-Correlation Bound (Requires Transferring HeLa Lambda -> HCT116 & |R_AA^NE| <= 1) ---
   Nucleoplasmic NPM1 Poisson floor (4 uM, V_nuc=500 um^3): <a_1>=1.20e+06, eta_int=9.11e-04 << eta_ext~0.14
-  [M5 vs Gam_CV(127) ] Lam_single=0.890, Gam_matched=1.257 => R^2_{NPM1;-NPM1} >= 0.499 (|rho| >= 0.706)
-  [M1 vs Gam_CV(127) ] Lam_single=0.871, Gam_matched=1.257 => R^2_{NPM1;-NPM1} >= 0.520 (|rho| >= 0.721)
-  [M3 vs Gam_CV(127) ] Lam_single=0.805, Gam_matched=1.257 => R^2_{NPM1;-NPM1} >= 0.590 (|rho| >= 0.768)
-  [M1 vs Gam_CV(125) ] Lam_single=0.871, Gam_matched=1.359 => R^2_{NPM1;-NPM1} >= 0.589 (|rho| >= 0.768)
-  [M3 vs Gam_log(125)] Lam_single=0.805, Gam_matched=1.382 => R^2_{NPM1;-NPM1} >= 0.661 (|rho| >= 0.813)
-  [Worst-case extreme] Lam_single=0.936, Gam_matched=1.062 => R^2_{NPM1;-NPM1} >= 0.223 (|rho| >= 0.472)
-  Saturable scaffold (eps_AA=1.123, eps_AB=-0.803), rho_AB=0.00: Gam_matched=0.724, beta_inst=1.123, beta_10h(alpha=0.45)=0.505
-  Saturable scaffold (eps_AA=1.123, eps_AB=-0.803), rho_AB=0.50: Gam_matched=0.998, beta_inst=0.722, beta_10h(alpha=0.45)=0.325
-  Saturable scaffold (eps_AA=1.123, eps_AB=-0.803), rho_AB=0.70: Gam_matched=1.246, beta_inst=0.561, beta_10h(alpha=0.45)=0.252
-  Saturable scaffold (eps_AA=1.123, eps_AB=-0.803), rho_AB=0.75: Gam_matched=1.344, beta_inst=0.521, beta_10h(alpha=0.45)=0.234
-  Saturable scaffold (eps_AA=1.123, eps_AB=-0.803), rho_AB=1.00: Gam_matched=3.126, beta_inst=0.320, beta_10h(alpha=0.45)=0.144
+  [Conditional on transfer assumption: Lambda_single(HCT116) == Lambda_single(HeLa)]
+    [M5 vs Gam_CV(127) ] Lam_single=0.890, Gam_matched=1.257 => R^2_{NPM1;-NPM1} >= 0.499 (sqrt(R^2) >= 0.706)
+    [M1 vs Gam_CV(127) ] Lam_single=0.871, Gam_matched=1.257 => R^2_{NPM1;-NPM1} >= 0.520 (sqrt(R^2) >= 0.721)
+    [M3 vs Gam_CV(127) ] Lam_single=0.805, Gam_matched=1.257 => R^2_{NPM1;-NPM1} >= 0.590 (sqrt(R^2) >= 0.768)
+    [M1 vs Gam_CV(125) ] Lam_single=0.871, Gam_matched=1.359 => R^2_{NPM1;-NPM1} >= 0.589 (sqrt(R^2) >= 0.768)
+    [M3 vs Gam_log(125)] Lam_single=0.805, Gam_matched=1.382 => R^2_{NPM1;-NPM1} >= 0.661 (sqrt(R^2) >= 0.813)
+    [M1/M3 extreme     ] Lam_single=0.936, Gam_matched=1.062 => R^2_{NPM1;-NPM1} >= 0.223 (sqrt(R^2) >= 0.472)
+    [M5 extreme        ] Lam_single=0.945, Gam_matched=1.062 => R^2_{NPM1;-NPM1} >= 0.208 (sqrt(R^2) >= 0.456)
 
-ALL VERIFICATION CHECKS AND ASSERTIONS PASSED (EXIT 0).
+  [Sensitivity over unknown native HCT116 Lambda_single (f_0=0.281, c_0=14.3 uM reference)]
+    Lam_HCT116 | R_HCT116 |   f'(0)   | R2(G=1.062) | R2(G=1.257) | R2(G=1.359) | R2(G=1.382)
+         0.700 |    0.401 |  +0.00842 |       0.566 |       0.690 |       0.735 |       0.743
+         0.805 |    0.349 |  +0.00476 |       0.425 |       0.590 |       0.649 |       0.661
+         0.871 |    0.323 |  +0.00292 |       0.328 |       0.520 |       0.590 |       0.603
+         0.890 |    0.316 |  +0.00243 |       0.298 |       0.499 |       0.571 |       0.585
+         0.936 |    0.300 |  +0.00134 |       0.223 |       0.446 |       0.526 |       0.541
+         0.945 |    0.297 |  +0.00114 |       0.208 |       0.435 |       0.516 |       0.532
+         1.000 |    0.281 |  +0.00000 |       0.113 |       0.367 |       0.459 |       0.476
+         1.062 |    0.264 |  -0.00115 |       0.000 |       0.286 |       0.389 |       0.409
+         1.150 |    0.244 |  -0.00256 |       0.000 |       0.163 |       0.284 |       0.308
+         1.257 |    0.223 |  -0.00402 |       0.000 |       0.000 |       0.144 |       0.173
+         1.359 |    0.207 |  -0.00519 |       0.000 |       0.000 |       0.000 |       0.033
+         1.382 |    0.203 |  -0.00543 |       0.000 |       0.000 |       0.000 |       0.000
+         1.500 |    0.187 |  -0.00655 |       0.000 |       0.000 |       0.000 |       0.000
+
+  [Illustrative M5 saturable-scaffold reconciliation IF HeLa parameters carry over to HCT116]
+    M5 (eps_AA=1.123, eps_AB=-0.803), rho_AB=0.00: Gam_matched=0.724, beta_inst=1.123, beta_10h(alpha=0.45)=0.505
+    M5 (eps_AA=1.123, eps_AB=-0.803), rho_AB=0.50: Gam_matched=0.998, beta_inst=0.722, beta_10h(alpha=0.45)=0.325
+    M5 (eps_AA=1.123, eps_AB=-0.803), rho_AB=0.70: Gam_matched=1.246, beta_inst=0.561, beta_10h(alpha=0.45)=0.252
+    M5 (eps_AA=1.123, eps_AB=-0.803), rho_AB=0.75: Gam_matched=1.344, beta_inst=0.521, beta_10h(alpha=0.45)=0.234
+    M5 (eps_AA=1.123, eps_AB=-0.803), rho_AB=1.00: Gam_matched=3.126, beta_inst=0.320, beta_10h(alpha=0.45)=0.144
+
+ALL VERIFICATION CHECKS AND ASSERTIONS PASSED IN 7.58 s (EXIT 0).

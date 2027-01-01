@@ -1,13 +1,19 @@
 #!/usr/bin/env python3
 """
-Verification script for Physics Commons PC-006950 (PC-6950):
+Verification script for Physics Commons PC-006950 (PC-6950) — Revision 1:
 Reaction-rate gain from co-partitioning into a native biomolecular condensate
 (Human HeLa de novo purine biosynthesis in endogenous purinosomes).
 
 Dependencies: Python 3 stdlib + numpy + scipy only. No network access.
-Reproduces every numerical result, bound, BVP check, and sensitivity envelope
+Reproduces every numerical result, theorem bound, conditional p_PRPP sweep,
+unconditional single-species vs. conditional co-condensation packing bound,
+finite-difference BVP check, isotope inversion, and flux-attribution table
 reported in SOLUTION.md, and validates all mathematical claims via assertions.
 """
+
+import os
+os.environ["OPENBLAS_NUM_THREADS"] = "1"
+os.environ["OMP_NUM_THREADS"] = "1"
 
 import math
 import time
@@ -44,6 +50,7 @@ ENZYMES_HELA = {
     "MTHFD1": (3646259.2, 2255.65, 101.560, 0.376),
 }
 
+CORE3_KEYS = ["PPAT", "GART", "PFAS"]
 CORE6_KEYS = ["PPAT", "GART", "PFAS", "PAICS", "ADSL", "ATIC"]
 # 9 catalytic purine-synthesis enzyme activities = 10 gene products (counting IMPDH1 & IMPDH2 isoforms)
 ACTIVE9ENZ_10GENES_KEYS = CORE6_KEYS + ["ADSS2", "IMPDH1", "IMPDH2", "GMPS"]
@@ -86,18 +93,6 @@ CURTO1998_DEN_ELASTICITIES = {
 }
 
 # 3. Primary human / mammalian DNPB enzyme kinetics (all from opened primary sources):
-#    PPAT: Km(PRPP)=480 uM [400-900 uM] (Takaine 2025, Natsumeda 1984, PMID:10395979),
-#          Km(Gln)=750 uM (PMID:10395979), Hill n_H in [1,2] (Curto 1998 fden1=2)
-#    5-PRA decay: t1/2 = 5 s (Mueller 1994 / Pareek 2021) to 38 s (Schendel 1988)
-#    GARTfase: kcat=5.44 s^-1, Km(GAR)=0.94 uM, Km(10-fDDF)=1.58 uM (Caperelli 1998)
-#    PFAS: kcat=1.0 s^-1, Km(Gln)=189 uM, Km(FGAR)=74 uM (Sharma et al., Nat. Commun. 2026)
-#    ADSL: SAICAR kcat=90 s^-1, Km=2.35 uM; S-AMP kcat=97 s^-1, Km=1.79 uM (Stone 1993)
-#    ATIC: kcat_f=2.9 s^-1, kcat_r=6.7 s^-1, K_eq=0.024, Ki(FAICAR)=0.4 uM,
-#          Km(AICAR)=1.9-10.0 uM (Wall 2000, Bulock 2002)
-#    ADSS2: Km(IMP)=45 uM, Km(Asp)=140 uM, Km(GTP)=12 uM (Iancu 2001)
-#    IMPDH2: kcat=1.35 s^-1, Km(IMP)=9.15 uM, Km(NAD)=32 uM (Carr 1993, Hager 1995)
-#    IMPDH1: kcat=1.65 s^-1, Km(IMP)=16.0 uM, Km(NAD)=44 uM (Carr 1993, Hager 1995)
-#    GMPS: kcat=5.4 s^-1, K0.5(XMP)=35.6 uM, Km(ATP)=132 uM, Km(Gln)=406 uM (PMC10526850)
 KINETICS = {
     "PPAT_Km_PRPP_nom": 480.0,
     "PPAT_Km_PRPP_lo": 400.0,
@@ -133,12 +128,33 @@ KINETICS = {
     "GMPS_Km_Gln": 406.0,
 }
 
-# 4. Small-molecule partitioning in condensates:
-#    Ambadi Thody et al., Nat. Chem. 16, 1794-1802 (2024) (PMC11527791):
-#    ~200 natural metabolites in buffer: p_S in [0.14, 35];
-#    in U2OS lysate / Xenopus oocyte extract: log10(p_S) drops ~2-fold -> p_cell ~ sqrt(p_buf)
+# 4. Small-molecule partitioning in purified condensates (simple buffer):
+#    Ambadi Thody et al., Nat. Chem. 16, 1794-1802 (2024) (PMC11527791 + Source Data Fig. 1C / Supp. Tables 2 & 7):
+#    - Main text (p. 1795): natural metabolites in SUMOSIM buffer span PC in [0.14, 35].
+#    - PRPP is NOT in the 199-metabolite library; sugar-phosphate entries did not yield quantified PCs.
+#    - Lysate/extract ~2x log10(PC) compression (Fig. 4) was measured ONLY on the FDA drug library
+#      (N=549 drugs, 0 natural metabolites), so extract-compressed values are NOT measured metabolite values.
+#    - Exact measured buffer PCs (10^Mean_LogPC) of purine/phosphorylated metabolites from Source Data Fig. 1C:
 P_METAB_BUF_LO, P_METAB_BUF_HI = 0.14, 35.0
-P_METAB_CELL_LO, P_METAB_CELL_HI = math.sqrt(0.14), math.sqrt(35.0)  # [0.374, 5.916]
+P_SUMOSIM_METAB_P90 = 2.014  # 90th percentile of N=66 quantified metabolites in SUMOSIM buffer
+THODY2024_MEASURED_BUFFER_PCS = {
+    "IMP_SUMOSIM": 1.212,
+    "IMP_cGASDNA": 0.984,
+    "GMP_SUMOSIM": 0.692,
+    "GMP_SH3PRM": 0.158,
+    "GMP_Dhh1": 1.264,
+    "GMP_cGASDNA": 0.861,
+    "AMP_SUMOSIM": 0.614,
+    "AMP_SH3PRM": 0.550,
+    "AMP_cGASDNA": 1.084,
+    "AMP_Dhh1_ATPase": 26.303,  # ATP-binding DEAD-box helicase
+    "sn_G3P_SUMOSIM": 1.349,
+    "sn_G3P_cGASDNA": 1.339,
+    "UDP_Glc_SUMOSIM": 1.298,
+    "GlcNAc1P_Dhh1": 0.845,
+}
+# Hypothetical drug-like compression extrapolation (explicitly flagged as UNMEASURED for metabolites)
+P_DRUG_EXTRAP_LO, P_DRUG_EXTRAP_HI = math.sqrt(0.14), math.sqrt(35.0)  # [0.374, 5.916]
 
 
 # ==============================================================================
@@ -152,6 +168,30 @@ def E_mass_action(f_E, p_S, phi, sigma, n=1.0, kappa=1.0, mu=1.0):
     term_I = kappa * f_E * ((mu * p_I) ** n) / (1.0 + (mu * sigma * p_I) ** n)
     term_II = (1.0 - f_E) * (p_II ** n) / (1.0 + (sigma * p_II) ** n)
     return (1.0 + sigma ** n) * (term_I + term_II)
+
+
+def A_I_ratio(p_S, phi, sigma, n=1.0, kappa=1.0, mu=1.0):
+    """Exact per-PPAT intradroplet-to-dilute velocity ratio A_I = v_I/v_II = kappa * M_I / M_II."""
+    p_II = 1.0 / (1.0 - phi + phi * p_S)
+    p_I = p_S * p_II
+    M_I = ((mu * p_I) ** n) / (1.0 + (mu * sigma * p_I) ** n)
+    M_II = (p_II ** n) / (1.0 + (sigma * p_II) ** n)
+    return kappa * M_I / M_II
+
+
+def find_p_crit(target_E, f_E, phi, sigma, n=1.0, kappa=1.0):
+    """Solve for critical p_S* such that E_mass_action(f_E, p_S*, phi, sigma, n, kappa) == target_E."""
+    max_E = E_mass_action(f_E, 1e6, phi, sigma, n, kappa)
+    if max_E < target_E:
+        return None
+    return brentq(lambda p: E_mass_action(f_E, p, phi, sigma, n, kappa) - target_E, 1.0, 1e6)
+
+
+def find_p_crit_AI(target_AI, phi, sigma, n=1.0, kappa=1.0):
+    """Solve for critical p_S* such that exact A_I(p_S*) = kappa * M_I / M_II == target_AI."""
+    if A_I_ratio(1e6, phi, sigma, n, kappa) < target_AI:
+        return None
+    return brentq(lambda p: A_I_ratio(p, phi, sigma, n, kappa) - target_AI, 1.0, 1e6)
 
 
 def sphere_rd_exact(R, s1, k2_I, k2_II, beta, D_I, D_II, p_int=1.0, P_int=np.inf):
@@ -238,7 +278,7 @@ def pathway_mass_pg(keys):
 
 def verify_pillar1():
     print("=" * 78)
-    print("SECTION 1: ENDOGENOUS GEOMETRY, VOLUME FRACTION & STERIC PACKING CEILING")
+    print("SECTION 1: ENDOGENOUS GEOMETRY, VOLUME FRACTION & STERIC MASS BUDGET (THEOREM 1)")
     print("=" * 78)
     V_cyto_lo = F_CYTO_LO * V_CELL_UM3
     V_cyto_nom = F_CYTO_NOM * V_CELL_UM3
@@ -249,37 +289,41 @@ def verify_pillar1():
     m_all11 = pathway_mass_pg(ALL11_KEYS)
 
     ppat_copies = ENZYMES_HELA["PPAT"][0]
-    mw_eq10 = sum(ENZYMES_HELA[k][2] for k in EQ10_KEYS)
+    mw_ppat = ENZYMES_HELA["PPAT"][2]
+    mw_eq3 = sum(ENZYMES_HELA[k][2] for k in CORE3_KEYS)
     mw_eq6 = sum(ENZYMES_HELA[k][2] for k in CORE6_KEYS)
-    m_eq10 = ppat_copies * mw_eq10 * 1e3 / N_A * 1e12
+    mw_eq10 = sum(ENZYMES_HELA[k][2] for k in EQ10_KEYS)
+    m_ppat_only = ppat_copies * mw_ppat * 1e3 / N_A * 1e12
+    m_eq3 = ppat_copies * mw_eq3 * 1e3 / N_A * 1e12
     m_eq6 = ppat_copies * mw_eq6 * 1e3 / N_A * 1e12
-    m_ppat_only = ppat_copies * ENZYMES_HELA["PPAT"][2] * 1e3 / N_A * 1e12
+    m_eq10 = ppat_copies * mw_eq10 * 1e3 / N_A * 1e12
 
     # Verify Itzhak (2016) whole-cell volume consistency across all 11 genes
     for gene, (copies, nM, _mw, _cyto) in ENZYMES_HELA.items():
         v_imp = copies / (N_A * nM * 1e-9) * 1e15
         assert abs(v_imp - V_CELL_UM3) < 0.05, f"V_cell mismatch for {gene}: {v_imp}"
 
+    assert abs(m_ppat_only - 0.04707) < 0.0001
+    assert abs(m_eq3 - 0.2542) < 0.0005
+    assert abs(m_eq6 - 0.3908) < 0.0005
+    assert abs(m_eq10 - 0.6239) < 0.0005
     assert abs(m_core6 - 1.954) < 0.001
     assert abs(m_active9enz - 2.686) < 0.001
     assert abs(m_all11 - 3.301) < 0.001
-    assert abs(mw_eq10 - 760.66) < 0.05
-    assert abs(m_eq10 - 0.6239) < 0.0005
-    assert abs(m_eq6 - 0.3908) < 0.0005
-    assert abs(m_ppat_only - 0.0471) < 0.0005
 
     print(f"V_cell = {V_CELL_UM3:.2f} um^3 | V_cyto = {V_cyto_nom:.2f} um^3 "
           f"[{V_cyto_lo:.2f}, {V_cyto_hi:.2f}]")
-    print(f"Total enzyme mass/cell: core6 = {m_core6:.3f} pg, 9enz/10genes = {m_active9enz:.3f} pg, "
-          f"all11 = {m_all11:.3f} pg")
-    print(f"Equimolar-PPAT mass (493,904 copies): PPAT-only = {m_ppat_only:.4f} pg, "
-          f"eq6 = {m_eq6:.4f} pg (MW={mw_eq6:.1f} kDa), eq10 = {m_eq10:.4f} pg (MW={mw_eq10:.1f} kDa)")
+    print(f"Cellular protein masses: M_PPAT = {m_ppat_only:.5f} pg (MW={mw_ppat:.3f} kDa) | "
+          f"eq3 = {m_eq3:.4f} pg | eq6 = {m_eq6:.4f} pg | eq10 = {m_eq10:.4f} pg")
+    print(f"Full cellular pools: core6 = {m_core6:.3f} pg, 9enz/10genes = {m_active9enz:.3f} pg, "
+          f"all11 = {m_all11:.3f} pg (copy-number spread: PAICS/PPAT = "
+          f"{ENZYMES_HELA['PAICS'][0]/ppat_copies:.1f}x)")
 
     configs = [
         ("Endogenous lower (Np=10, d=150nm, f_cyto=0.7)", 10, 150.0, V_cyto_hi),
-        ("Endogenous mid   (Np=20, d=250nm, f_cyto=0.6)", 20, 250.0, V_cyto_nom),
+        ("Endogenous nom   (Np=20, d=250nm, f_cyto=0.6)", 20, 250.0, V_cyto_nom),
         ("Endogenous upper (Np=30, d=300nm, f_cyto=0.5)", 30, 300.0, V_cyto_lo),
-        ("Overexpr mid     (Np=150, d=500nm, f_cyto=0.6)", 150, 500.0, V_cyto_nom),
+        ("Overexpr nom     (Np=150, d=500nm, f_cyto=0.6)", 150, 500.0, V_cyto_nom),
         ("Overexpr upper   (Np=300, d=900nm, f_cyto=0.5)", 300, 900.0, V_cyto_lo),
     ]
     results = {}
@@ -288,81 +332,106 @@ def verify_pillar1():
         V1 = (4.0 / 3.0) * math.pi * r_um**3
         V_cond = Np * V1
         phi = V_cond / Vc
-        f11_200 = min(1.0, 0.200 * V_cond / m_all11)
-        f11_300 = min(1.0, 0.300 * V_cond / m_all11)
-        feq6_200 = min(1.0, 0.200 * V_cond / m_eq6)
-        feq6_300 = min(1.0, 0.300 * V_cond / m_eq6)
-        feq10_200 = min(1.0, 0.200 * V_cond / m_eq10)
-        feq10_300 = min(1.0, 0.300 * V_cond / m_eq10)
-        feq10_400 = min(1.0, 0.400 * V_cond / m_eq10)
-        fppat_only_200 = min(1.0, 0.200 * V_cond / m_ppat_only)
-        n_ppat_one_200 = (0.200 * V1 * 1e-12) / (mw_eq10 * 1e3 / N_A)
-        results[label] = (phi, V_cond, f11_200, feq10_200, feq10_300, feq10_400, n_ppat_one_200,
-                          feq6_200, feq6_300, fppat_only_200)
-        print(f"  {label}: phi={phi:.2e} ({phi*100:.4f}%), V_cond={V_cond:.4f} um^3 | "
-              f"f_11@200/300=({f11_200:.3f},{f11_300:.3f}) | "
-              f"f_PPAT(eq6)@200/300=({feq6_200:.4f},{feq6_300:.4f}) | "
-              f"f_PPAT(eq10)@200/300/400=({feq10_200:.4f},{feq10_300:.4f},{feq10_400:.4f}) | "
-              f"PPAT-only@200={fppat_only_200:.3f} | PPAT/pur@200={n_ppat_one_200:.0f}")
+        # Unconditional single-species PPAT steric bound: min(1, rho_max * V_cond / M_PPAT)
+        fs_160 = min(1.0, 0.160 * V_cond / m_ppat_only)
+        fs_200 = min(1.0, 0.200 * V_cond / m_ppat_only)
+        fs_300 = min(1.0, 0.300 * V_cond / m_ppat_only)
+        # Conditional fixed-stoichiometry / equal-fraction reference bounds
+        f3_200, f3_300 = min(1.0, 0.200 * V_cond / m_eq3), min(1.0, 0.300 * V_cond / m_eq3)
+        f6_200, f6_300 = min(1.0, 0.200 * V_cond / m_eq6), min(1.0, 0.300 * V_cond / m_eq6)
+        f10_200, f10_300 = min(1.0, 0.200 * V_cond / m_eq10), min(1.0, 0.300 * V_cond / m_eq10)
+        f11_200, f11_300 = min(1.0, 0.200 * V_cond / m_all11), min(1.0, 0.300 * V_cond / m_all11)
+        results[label] = {
+            "phi": phi, "V_cond": V_cond,
+            "fs_160": fs_160, "fs_200": fs_200, "fs_300": fs_300,
+            "f3_200": f3_200, "f3_300": f3_300,
+            "f6_200": f6_200, "f6_300": f6_300,
+            "f10_200": f10_200, "f10_300": f10_300,
+            "f11_200": f11_200, "f11_300": f11_300,
+        }
+        print(f"  {label}: phi={phi:.2e} ({phi*100:.4f}%), V_cond={V_cond:.4f} um^3")
+        print(f"    UNCONDITIONAL PPAT-only @160/200/300 mg/mL = ({fs_160:.4f}, {fs_200:.4f}, {fs_300:.4f})")
+        print(f"    Conditional @200/300: eq3=({f3_200:.4f},{f3_300:.4f}) | eq6=({f6_200:.4f},{f6_300:.4f}) | "
+              f"eq10=({f10_200:.4f},{f10_300:.4f}) | equal-frac all11=({f11_200:.4f},{f11_300:.4f})")
 
-    # Key assertions on endogenous bounds vs overexpression
-    phi_lo = results["Endogenous lower (Np=10, d=150nm, f_cyto=0.7)"][0]
-    phi_mid = results["Endogenous mid   (Np=20, d=250nm, f_cyto=0.6)"][0]
-    phi_hi = results["Endogenous upper (Np=30, d=300nm, f_cyto=0.5)"][0]
-    phi_oe_mid = results["Overexpr mid     (Np=150, d=500nm, f_cyto=0.6)"][0]
-    assert 9.0e-6 < phi_lo < 1.0e-5
-    assert 1.0e-4 < phi_mid < 1.05e-4
-    assert 3.1e-4 < phi_hi < 3.2e-4
-    assert abs(phi_oe_mid / phi_mid - 60.0) < 0.1
+    # Verify key assertions (including that PPAT-only reaches 1.0 at nominal 300 mg/mL and upper 160-300 mg/mL!)
+    r_lo = results["Endogenous lower (Np=10, d=150nm, f_cyto=0.7)"]
+    r_nom = results["Endogenous nom   (Np=20, d=250nm, f_cyto=0.6)"]
+    r_hi = results["Endogenous upper (Np=30, d=300nm, f_cyto=0.5)"]
+    r_oe = results["Overexpr nom     (Np=150, d=500nm, f_cyto=0.6)"]
 
-    f_mid_200 = results["Endogenous mid   (Np=20, d=250nm, f_cyto=0.6)"][3]
-    f_mid_300 = results["Endogenous mid   (Np=20, d=250nm, f_cyto=0.6)"][4]
-    f_hi_200 = results["Endogenous upper (Np=30, d=300nm, f_cyto=0.5)"][3]
-    f_hi_300 = results["Endogenous upper (Np=30, d=300nm, f_cyto=0.5)"][4]
-    assert abs(f_mid_200 - 0.0525) < 0.0002
-    assert abs(f_mid_300 - 0.0787) < 0.0002
-    assert abs(f_hi_200 - 0.1360) < 0.0002
-    assert abs(f_hi_300 - 0.2040) < 0.0002
-    assert abs(results["Endogenous mid   (Np=20, d=250nm, f_cyto=0.6)"][9] - 0.695) < 0.002
+    assert 9.0e-6 < r_lo["phi"] < 1.0e-5
+    assert 1.0e-4 < r_nom["phi"] < 1.05e-4
+    assert 3.1e-4 < r_hi["phi"] < 3.2e-4
+    assert abs(r_oe["phi"] / r_nom["phi"] - 60.0) < 0.1
 
-    # Volume / diameter needed for f_PPAT = 0.875 (eq10 at 200 mg/mL)
-    V_need = 0.875 * m_eq10 / 0.200
-    d_need_20 = 2.0 * ((3.0 * (V_need / 20.0)) / (4.0 * math.pi))**(1.0 / 3.0) * 1e3
-    Np_need_250 = V_need / ((4.0 / 3.0) * math.pi * 0.125**3)
+    assert abs(r_lo["fs_200"] - 0.0751) < 0.0002
+    assert abs(r_lo["fs_300"] - 0.1126) < 0.0002
+    assert abs(r_nom["fs_200"] - 0.6952) < 0.0002
+    assert r_nom["fs_300"] == 1.0
+    assert r_hi["fs_160"] == 1.0 and r_hi["fs_200"] == 1.0 and r_hi["fs_300"] == 1.0
+
+    # Threshold diameters where single-species PPAT reaches f_PPAT^single = 1
+    d_sat_20_200 = 2.0 * ((3.0 * (m_ppat_only / 0.200) / (20.0 * 4.0 * math.pi)))**(1.0 / 3.0) * 1e3
+    d_sat_20_300 = 2.0 * ((3.0 * (m_ppat_only / 0.300) / (20.0 * 4.0 * math.pi)))**(1.0 / 3.0) * 1e3
+    d_sat_30_200 = 2.0 * ((3.0 * (m_ppat_only / 0.200) / (30.0 * 4.0 * math.pi)))**(1.0 / 3.0) * 1e3
+    d_sat_30_300 = 2.0 * ((3.0 * (m_ppat_only / 0.300) / (30.0 * 4.0 * math.pi)))**(1.0 / 3.0) * 1e3
+    assert abs(d_sat_20_200 - 282.2) < 0.2
+    assert abs(d_sat_20_300 - 246.5) < 0.2
+    assert abs(d_sat_30_200 - 246.5) < 0.2
+    assert abs(d_sat_30_300 - 215.4) < 0.2
+    print(f"  Single-species saturation (f_PPAT^single = 1): d = {d_sat_20_200:.1f} nm (Np=20, 200 mg/mL), "
+          f"{d_sat_20_300:.1f} nm (Np=20, 300 mg/mL), {d_sat_30_200:.1f} nm (Np=30, 200 mg/mL), "
+          f"{d_sat_30_300:.1f} nm (Np=30, 300 mg/mL).")
+
+    # Interior molarity reference values
     c_eq10_200 = (200.0 / (mw_eq10 * 1e3)) * 1e6
-    c_eq10_300 = (300.0 / (mw_eq10 * 1e3)) * 1e6
-    assert abs(d_need_20 - 638.8) < 0.2
-    assert abs(Np_need_250 - 333.7) < 0.5
+    c_eq6_300 = (300.0 / (mw_eq6 * 1e3)) * 1e6
+    c_eq3_300 = (300.0 / (mw_eq3 * 1e3)) * 1e6
+    c_gart_pure_300 = (300.0 / (ENZYMES_HELA["GART"][2] * 1e3)) * 1e6
+    c_ppat_pure_300 = (300.0 / (ENZYMES_HELA["PPAT"][2] * 1e3)) * 1e6
     assert abs(c_eq10_200 - 262.9) < 0.2
-    assert abs(c_eq10_300 - 394.4) < 0.2
-    print(f"  f_PPAT=0.875 (eq10, 200 mg/mL) requires V_cond={V_need:.3f} um^3 "
-          f"(phi={V_need/V_cyto_nom:.2e}) => d={d_need_20:.1f} nm (Np=20) or Np={Np_need_250:.0f} (d=250 nm)")
-    print(f"  Interior [E_i]_I (eq10): {c_eq10_200:.1f} uM @ 200 mg/mL, {c_eq10_300:.1f} uM @ 300 mg/mL")
+    assert abs(c_eq6_300 - 629.6) < 0.2
+    assert abs(c_gart_pure_300 - 2783.7) < 0.5
+    assert abs(c_ppat_pure_300 - 5226.7) < 0.5
+
     return {
-        "phi_mid": phi_mid,
-        "m_eq10": m_eq10,
-        "c_eq10_200": c_eq10_200,
+        "phi_lo": r_lo["phi"],
+        "phi_nom": r_nom["phi"],
+        "phi_hi": r_hi["phi"],
         "V_cyto_nom": V_cyto_nom,
-        "f_mid_200": f_mid_200,
-        "f_mid_300": f_mid_300,
-        "f_hi_200": f_hi_200,
-        "f_hi_300": f_hi_300,
+        "m_ppat": m_ppat_only,
+        "m_eq3": m_eq3,
+        "m_eq6": m_eq6,
+        "m_eq10": m_eq10,
+        "fs_lo_200": r_lo["fs_200"],
+        "fs_lo_300": r_lo["fs_300"],
+        "fs_nom_200": r_nom["fs_200"],
+        "f3_hi_300": r_hi["f3_300"],
+        "f6_hi_300": r_hi["f6_300"],
+        "f10_nom_200": r_nom["f10_200"],
+        "f10_nom_300": r_nom["f10_300"],
+        "f10_hi_200": r_hi["f10_200"],
+        "f10_hi_300": r_hi["f10_300"],
+        "c_eq10_200": c_eq10_200,
+        "c_eq6_300": c_eq6_300,
+        "c_eq3_300": c_eq3_300,
+        "c_gart_pure_300": c_gart_pure_300,
+        "c_ppat_pure_300": c_ppat_pure_300,
     }
 
 
 def verify_pillar2(p1):
     print("\n" + "=" * 78)
-    print("SECTION 2: EXACT MASS-ACTION BOUNDS & GLOBAL SENSITIVITY ENVELOPE")
+    print("SECTION 2: EXACT MASS-ACTION BOUNDS — UNCAPPED & CONDITIONAL ON p_PRPP")
     print("=" * 78)
     # 1. Verify Theorem 2 algebraic identities & inequalities
     for phi in [1e-5, 1e-4, 3e-4, 1e-2]:
-        for f_E in [0.05, 0.20, 0.50, 1.0]:
+        for f_E in [0.05, 0.20, 0.60, 1.0]:
             for sig in [0.005, 0.02, 0.25, 2.0, 20.0]:
                 for n in [1.0, 2.0]:
-                    # Null-partition identity
                     assert abs(E_mass_action(f_E, 1.0, phi, sig, n) - 1.0) < 1e-13
-                    # Exact upper bound for p_S > 1
-                    for pS in [1.5, 2.0, 5.916]:
+                    for pS in [1.5, 2.0, 5.0, 35.0]:
                         val = E_mass_action(f_E, pS, phi, sig, n)
                         ub_tight = 1.0 + f_E * (
                             ((1.0 + sig**n) * pS**n) / ((1.0 - phi + phi * pS)**n + (sig * pS)**n) - 1.0
@@ -370,11 +439,9 @@ def verify_pillar2(p1):
                         ub_loose = 1.0 + f_E * (min(pS**n, 1.0 + sig**(-n)) - 1.0)
                         assert val <= ub_tight + 1e-12
                         assert ub_tight <= ub_loose + 1e-12
-                    # Edge case p_S < 1 (polar exclusion): net suppression for n=1 whenever f_E >= phi
-                    for pS_ex in [0.374, 0.5, 0.8]:
+                    for pS_ex in [0.14, 0.5, 0.8]:
                         if n == 1.0 and f_E >= phi:
                             assert E_mass_action(f_E, pS_ex, phi, sig, n) < 1.0
-                    # Mobility threshold check: E_mob > 1 iff kappa > (1 - (1-f_E)*M_II) / (f_E * M_I)
                     pS = 2.0
                     p_II = 1.0 / (1.0 - phi + phi * pS)
                     p_I = pS * p_II
@@ -384,90 +451,133 @@ def verify_pillar2(p1):
                     assert abs(E_mass_action(f_E, pS, phi, sig, n, kappa=kap_crit) - 1.0) < 1e-12
     print("  [PASS] Theorem 2 identities, tight/loose ceilings, and mobility threshold verified.")
 
-    # 2. Step-by-step evaluation across all measured entry & co-substrate DNPB steps
-    phi_nom = p1["phi_mid"]
-    steps = [
-        ("PPAT (PRPP, n=1)",   9.0,     480.0, 1.0),
-        ("PPAT (PRPP, n=2)",   9.0,     480.0, 2.0),
-        ("PPAT (L-Gln)",       17230.0, 750.0, 1.0),
-        ("GARS (Gly)",         3710.0,  200.0, 1.0),
-        ("GARTfase (10-fTHF)", 3.0,     1.58,  1.0),
-        ("PFAS (L-Gln)",       17230.0, 189.0, 1.0),
-        ("ATIC (10-fTHF)",     3.0,     5.00,  1.0),
-        ("ADSS2 (L-Asp bulk)", 14920.0, 140.0, 1.0),
-        ("ADSS2 (GTP)",        677.0,   12.0,  1.0),
-        ("ADSS2 (IMP bulk)",   12.3,    45.0,  1.0),
-        ("IMPDH2 (IMP bulk)",  12.3,    9.15,  1.0),
-        ("IMPDH2 (NAD+)",      502.0,   32.0,  1.0),
-        ("GMPS (ATP)",         4670.0,  132.0, 1.0),
-        ("GMPS (L-Gln)",       17230.0, 406.0, 1.0),
+    # 2. Saturated co-substrates check (even at f_E = 1 and full uncorrected buffer ceiling p_S = 35!)
+    phi_nom = p1["phi_nom"]
+    saturated_steps = [
+        ("PPAT (L-Gln)",       17230.0, 750.0),
+        ("GARS (Gly)",         3710.0,  200.0),
+        ("PFAS (L-Gln)",       17230.0, 189.0),
+        ("ADSS2 (L-Asp bulk)", 14920.0, 140.0),
+        ("ADSS2 (GTP)",        677.0,   12.0),
+        ("IMPDH2 (NAD+)",      502.0,   32.0),
+        ("GMPS (ATP)",         4670.0,  132.0),
+        ("GMPS (L-Gln)",       17230.0, 406.0),
     ]
-    f_lo_st, f_hi_st = p1["f_mid_200"], p1["f_hi_300"]
-    print("  Step-by-step pure mass-action enhancement (phi=1.02e-4):")
-    for sname, S_uM, Km, nH in steps:
+    print("  Abundant bulk co-substrates (f_E=1, phi=1.02e-4):")
+    for sname, S_uM, Km in saturated_steps:
         sig = S_uM / Km
-        e2_05 = E_mass_action(f_lo_st, 2.0, phi_nom, sig, nH)
-        e2_20 = E_mass_action(f_hi_st, 2.0, phi_nom, sig, nH)
-        e2_100 = E_mass_action(1.0, 2.0, phi_nom, sig, nH)
-        e59_20 = E_mass_action(f_hi_st, P_METAB_CELL_HI, phi_nom, sig, nH)
-        print(f"    {sname:20s} sig={sig:7.3f} | pS=2: fE(.053,.204,1)=({e2_05:.3f},{e2_20:.3f},{e2_100:.3f}) | pS=5.92(fE=.204)={e59_20:.3f}")
-        # Verify saturated co-substrates (sig >= 15) give <= 1.07 even at fE=1, pS=5.92
-        if sig >= 15.0:
-            assert E_mass_action(1.0, P_METAB_CELL_HI, phi_nom, sig, 1.0) < 1.06
+        e_p2 = E_mass_action(1.0, 2.0, phi_nom, sig, 1.0)
+        e_p35 = E_mass_action(1.0, 35.0, phi_nom, sig, 1.0)
+        e_inf = 1.0 + 1.0 / sig
+        assert e_p35 < 1.065 and e_inf < 1.065
+        print(f"    {sname:20s}: sigma={sig:6.2f} | pS=2 -> {e_p2:.4f}x | pS=35 -> {e_p35:.4f}x | ceil(pS->inf)={e_inf:.4f}x")
 
-    # 3. Deterministic global grid bounds over endogenous PPAT parameter box
-    sig_grid = [5.0 / 900.0, 9.0 / 480.0, 30.0 / 480.0, 102.0 / 400.0]
-    phi_grid = [9.40e-6, 1.02e-4, 3.16e-4]
-    print("  Deterministic worst-case PPAT mass-action bounds over published endogenous box:")
-    box_summary = {}
-    for name, p_lo, p_hi, f_lo, f_hi, nH in [
-        ("polar_n1_steric", 0.5, 2.0, f_lo_st, f_hi_st, 1.0),
-        ("polar_n2_steric", 0.5, 2.0, f_lo_st, f_hi_st, 2.0),
-        ("generous_n1_steric", 0.5, 3.0, f_lo_st, f_hi_st, 1.0),
-        ("generous_n2_steric", 0.5, 3.0, f_lo_st, f_hi_st, 2.0),
-        ("maxcell_n1_steric", P_METAB_CELL_LO, P_METAB_CELL_HI, f_lo_st, f_hi_st, 1.0),
-        ("polar_n1_unconstr", 0.5, 2.0, 1.0, 1.0, 1.0),
-        ("polar_n2_unconstr", 0.5, 2.0, 1.0, 1.0, 2.0),
-    ]:
-        vals = [
-            E_mass_action(fE, pS, ph, s, nH)
-            for pS in np.linspace(p_lo, p_hi, 30)
-            for fE in np.linspace(f_lo, f_hi, 12)
-            for ph in phi_grid
-            for s in sig_grid
-        ]
-        lo_v, hi_v = min(vals), max(vals)
-        box_summary[name] = (lo_v, hi_v)
-        print(f"    {name:20s}: [{lo_v:.3f}, {hi_v:.3f}]")
+    # 3. Conditional passive mass-action table over justified p_PRPP range (0.14 to 35, uncorrected buffer)
+    sig_lo, sig_nom, sig_hi = 5.0 / 900.0, 9.0 / 480.0, 102.0 / 400.0
+    sig_grid = [sig_lo, sig_nom, 30.0 / 480.0, sig_hi]
+    phi_grid = [p1["phi_lo"], p1["phi_nom"], p1["phi_hi"]]
 
-    assert box_summary["polar_n1_steric"][1] < 1.21
-    assert box_summary["polar_n2_steric"][1] < 1.62
-    assert box_summary["maxcell_n1_steric"][1] < 1.98
-    assert box_summary["polar_n1_unconstr"][1] < 2.00
-    assert box_summary["polar_n2_unconstr"][1] <= 4.001
+    print("  Conditional passive PPAT mass-action gain E_MA(f_PPAT, p_PRPP) across buffer range [0.14, 35]:")
+    p_table = [0.14, 0.5, 1.0, 1.2, 1.5, 2.0, 3.0, 5.0, 10.0, 35.0]
+    for nH in [1.0, 2.0]:
+        print(f"    --- Hill n_H = {int(nH)} ---")
+        for pS in p_table:
+            e_f1_nom = E_mass_action(1.0, pS, phi_nom, sig_nom, nH)
+            e_f1_box = [E_mass_action(1.0, pS, ph, s, nH) for ph in phi_grid for s in sig_grid]
+            e_f06_nom = E_mass_action(0.60, pS, phi_nom, sig_nom, nH)
+            e_eq10_nom = E_mass_action(p1["f10_hi_300"], pS, phi_nom, sig_nom, nH)
+            mob_k4 = E_mass_action(1.0, pS, phi_nom, sig_nom, nH, kappa=0.25)
+            mob_k7 = E_mass_action(1.0, pS, phi_nom, sig_nom, nH, kappa=1.0 / 7.0)
+            print(f"      p={pS:5.2f}: f=1 nom={e_f1_nom:7.3f} [{min(e_f1_box):6.3f},{max(e_f1_box):7.3f}] | "
+                  f"f=0.60 nom={e_f06_nom:6.3f} | eq10(f=0.204)={e_eq10_nom:6.3f} | "
+                  f"mob(f=1,k=1/4..1/7)=[{mob_k7:6.3f},{mob_k4:6.3f}]")
 
-    # Deterministic worst-case crowding/mobility-penalty bounds (kappa in [1/7, 1/4], polar pS in [0.5, 2.0])
-    for name, nH in [("polar_n1_mob_steric", 1.0), ("polar_n2_mob_steric", 2.0)]:
-        vals_mob = [
-            E_mass_action(fE, pS, ph, s, nH, kap)
-            for pS in np.linspace(0.5, 2.0, 20)
-            for fE in np.linspace(f_lo_st, f_hi_st, 10)
-            for ph in phi_grid
-            for s in sig_grid
-            for kap in [1.0 / 7.0, 1.0 / 4.0]
-        ]
-        vals_mob_fhi = [
-            E_mass_action(f_hi_st, pS, ph, s, nH, kap)
-            for pS in np.linspace(0.5, 2.0, 20)
-            for ph in phi_grid
-            for s in sig_grid
-            for kap in [1.0 / 7.0, 1.0 / 4.0]
-        ]
-        print(f"    {name:20s}: [{min(vals_mob):.3f}, {max(vals_mob):.3f}] "
-              f"(at f_PPAT={f_hi_st:.4f}: [{min(vals_mob_fhi):.3f}, {max(vals_mob_fhi):.3f}])")
-        assert max(vals_mob) <= 1.0001
+    # 4. Deterministic worst-case interval envelopes WITHOUT equimolar cap (f_PPAT up to 1.0) vs eq10
+    intervals = [
+        ("non_ATPase_phospho_buf [0.14, 1.5]", 0.14, 1.5),
+        ("SUMOSIM_p90_buf [0.14, 2.0]",        0.14, 2.0),
+        ("polar_subrange [0.5, 2.0]",          0.50, 2.0),
+        ("moderate [0.5, 5.0]",                0.50, 5.0),
+        ("drug_extrap [0.374, 5.92] (UNMEAS)", P_DRUG_EXTRAP_LO, P_DRUG_EXTRAP_HI),
+        ("full_buffer_metab [0.14, 35.0]",     P_METAB_BUF_LO, P_METAB_BUF_HI),
+    ]
+    print("  Deterministic envelopes across p_PRPP intervals (Uncapped f_PPAT<=1 vs Mob vs Conditional eq10):")
+    env = {}
+    for name, plo, phi_p in intervals:
+        for nH in [1.0, 2.0]:
+            vals_u = [E_mass_action(fE, pS, ph, s, nH)
+                      for pS in [plo, 1.0, phi_p]
+                      for fE in [0.0, p1["fs_lo_200"], p1["fs_nom_200"], 1.0]
+                      for ph in phi_grid for s in sig_grid]
+            vals_m = [E_mass_action(fE, pS, ph, s, nH, kap)
+                      for pS in [plo, 1.0, phi_p]
+                      for fE in [p1["fs_lo_200"], p1["fs_nom_200"], 1.0]
+                      for ph in phi_grid for s in sig_grid
+                      for kap in [1.0 / 7.0, 0.25]]
+            vals_eq10 = [E_mass_action(fE, pS, ph, s, nH)
+                         for pS in [plo, 1.0, phi_p]
+                         for fE in [p1["f10_nom_200"], p1["f10_hi_300"]]
+                         for ph in phi_grid for s in sig_grid]
+            env[(name, int(nH))] = (min(vals_u), max(vals_u), min(vals_m), max(vals_m), min(vals_eq10), max(vals_eq10))
+            print(f"    {name:35s} n={int(nH)}: uncap=[{min(vals_u):6.3f},{max(vals_u):8.3f}] | "
+                  f"mob=[{min(vals_m):5.3f},{max(vals_m):7.3f}] | eq10=[{min(vals_eq10):5.3f},{max(vals_eq10):7.3f}]")
 
-    # 4. Deterministic Monte Carlo uncertainty propagation (N=20,000, seed=20261228)
+    # Key assertions on uncapped ranges (including reviewer's exact check 0.50-1.99 & 0.25-4.00!)
+    assert abs(env[("polar_subrange [0.5, 2.0]", 1)][0] - 0.501) < 0.002
+    assert abs(env[("polar_subrange [0.5, 2.0]", 1)][1] - 1.989) < 0.002
+    assert abs(env[("polar_subrange [0.5, 2.0]", 2)][0] - 0.250) < 0.002
+    assert abs(env[("polar_subrange [0.5, 2.0]", 2)][1] - 4.000) < 0.002
+    assert abs(env[("non_ATPase_phospho_buf [0.14, 1.5]", 1)][1] - 1.496) < 0.002
+    assert abs(env[("non_ATPase_phospho_buf [0.14, 1.5]", 2)][1] - 2.250) < 0.002
+    # Mobility penalty keeps E_MA,mob <= 1.000 across ALL p_PRPP <= 2.0 even uncapped!
+    assert env[("SUMOSIM_p90_buf [0.14, 2.0]", 1)][3] < 1.0001
+    assert env[("SUMOSIM_p90_buf [0.14, 2.0]", 2)][3] < 1.0001
+    # Full uncorrected buffer ceiling [0.14, 35] uncapped
+    assert abs(env[("full_buffer_metab [0.14, 35.0]", 1)][1] - 29.457) < 0.05
+    assert abs(env[("full_buffer_metab [0.14, 35.0]", 2)][1] - 1179.7) < 1.0
+
+    # 5. Exact critical p_PRPP* thresholds to reach intact-cell targets purely by passive partitioning
+    print("  Critical p_PRPP* thresholds (phi=1.02e-4, sig_nom=9/480=0.01875):")
+    # (a) Per-PPAT A_I = kappa*M_I/M_II in [3.77, 5.17] (Sha 2026 + R=7) AND v_I/v_homo = kappa*M_I
+    p_ai_lo_n1 = find_p_crit_AI(3.77, phi_nom, sig_nom, 1.0, 1.0)
+    p_ai_hi_n1 = find_p_crit_AI(5.17, phi_nom, sig_nom, 1.0, 1.0)
+    p_ai_lo_n2 = find_p_crit_AI(3.77, phi_nom, sig_nom, 2.0, 1.0)
+    p_ai_hi_n2 = find_p_crit_AI(5.17, phi_nom, sig_nom, 2.0, 1.0)
+    # With mobility penalty kappa=1/4..1/7 (exact A_I = kappa*M_I/M_II vs v_I/v_homo = kappa*M_I)
+    p_ai_lo_n1_k4 = find_p_crit_AI(3.77, phi_nom, sig_nom, 1.0, 0.25)
+    p_ai_hi_n1_k7 = find_p_crit_AI(5.17, phi_nom, sig_nom, 1.0, 1.0 / 7.0)
+    p_vi_hi_n1_k7 = find_p_crit(5.17, 1.0, phi_nom, sig_nom, 1.0, 1.0 / 7.0)
+    p_ai_lo_n2_k4 = find_p_crit_AI(3.77, phi_nom, sig_nom, 2.0, 0.25)
+    p_ai_hi_n2_k7 = find_p_crit_AI(5.17, phi_nom, sig_nom, 2.0, 1.0 / 7.0)
+    # (b) Total cellular gain E_tot = 7.0 at f_PPAT = 1
+    p_e7_n1 = find_p_crit(7.0, 1.0, phi_nom, sig_nom, 1.0, 1.0)
+    p_e7_n2 = find_p_crit(7.0, 1.0, phi_nom, sig_nom, 2.0, 1.0)
+    # (c) Net acceleration threshold E_MA,mob > 1 under kappa=1/4 and 1/7 (f_PPAT=1)
+    p_mob1_n1_k4 = find_p_crit(1.0, 1.0, phi_nom, sig_nom, 1.0, 0.25)
+    p_mob1_n1_k7 = find_p_crit(1.0, 1.0, phi_nom, sig_nom, 1.0, 1.0 / 7.0)
+    p_mob1_n2_k4 = find_p_crit(1.0, 1.0, phi_nom, sig_nom, 2.0, 0.25)
+    p_mob1_n2_k7 = find_p_crit(1.0, 1.0, phi_nom, sig_nom, 2.0, 1.0 / 7.0)
+    # High-PRPP cancer saturation check: at sig_hi=0.255, n=1, v_I/v_homo = kappa*M_I <= kappa*(1+1/0.255) = 4.92*kappa,
+    # so E_tot <= 4.92 (kappa=1) and <= 1.23 (kappa=1/4), making v_I/v_homo = 5.17 (and E_tot = 2.8 at kappa=1/4) IMPOSSIBLE!
+    assert find_p_crit(5.17, 1.0, phi_nom, sig_hi, 1.0, 1.0) is None
+    assert find_p_crit(2.80, 1.0, phi_nom, sig_hi, 1.0, 0.25) is None
+    assert abs(p_ai_lo_n1 - 3.98) < 0.02 and abs(p_ai_hi_n1 - 5.61) < 0.02
+    assert abs(p_ai_lo_n2 - 1.94) < 0.02 and abs(p_ai_hi_n2 - 2.28) < 0.02
+    assert abs(p_ai_lo_n1_k4 - 20.47) < 0.05 and abs(p_ai_hi_n1_k7 - 104.28) < 0.10
+    assert abs(p_vi_hi_n1_k7 - 107.53) < 0.10
+    assert abs(p_e7_n1 - 7.89) < 0.02 and abs(p_e7_n2 - 2.65) < 0.02
+    assert abs(p_mob1_n1_k4 - 4.24) < 0.02 and abs(p_mob1_n1_k7 - 7.89) < 0.02
+    assert abs(p_mob1_n2_k4 - 2.00) < 0.02 and abs(p_mob1_n2_k7 - 2.65) < 0.02
+    print(f"    For A_I=3.77-5.17 (kappa=1):   n=1 -> p_PRPP*={p_ai_lo_n1:.2f}-{p_ai_hi_n1:.2f} (v_I/v_homo=5.17 impossible at sig=0.255); "
+          f"n=2 -> p_PRPP*={p_ai_lo_n2:.2f}-{p_ai_hi_n2:.2f}")
+    print(f"    For A_I=3.77-5.17 (mob 1/4-1/7): n=1 -> p_PRPP*={p_ai_lo_n1_k4:.1f}-{p_ai_hi_n1_k7:.1f} (v_I/v_homo: {p_vi_hi_n1_k7:.1f}); "
+          f"n=2 -> p_PRPP*={p_ai_lo_n2_k4:.2f}-{p_ai_hi_n2_k7:.2f}")
+    print(f"    For E_tot=7.0 (f=1, kappa=1):  n=1 -> p_PRPP*={p_e7_n1:.2f}; n=2 -> p_PRPP*={p_e7_n2:.2f}")
+    print(f"    Break-even E_mob=1 (k=1/4,1/7): n=1 -> p_PRPP*={p_mob1_n1_k4:.2f}, {p_mob1_n1_k7:.2f}; "
+          f"n=2 -> p_PRPP*={p_mob1_n2_k4:.2f}, {p_mob1_n2_k7:.2f}")
+
+    # 6. Deterministic Monte Carlo uncertainty propagation (N=20,000, seed=20261228)
+    #    Using UNCONDITIONAL single-species steric bound f_PPAT^single = min(1, rho_max*V_cond/M_PPAT)
     rng = np.random.default_rng(20261228)
     N = 20000
     Np = rng.uniform(10.0, 30.0, N)
@@ -479,32 +589,36 @@ def verify_pillar2(p1):
     sig = PRPP / Km_PRPP
     V_cond = Np * (4.0 / 3.0) * math.pi * (0.5e-3 * d_nm)**3
     phi = V_cond / (f_cyto * V_CELL_UM3)
-    fE_steric = np.minimum(1.0, (rho_max / 1000.0) * V_cond / p1["m_eq10"])
+    f_single = np.minimum(1.0, (rho_max / 1000.0) * V_cond / p1["m_ppat"])
+    f_unif = rng.uniform(0.0, 1.0, N) * f_single
+    f_eq10 = np.minimum(1.0, (rho_max / 1000.0) * V_cond / p1["m_eq10"])
+    kap_mc = rng.uniform(1.0 / 7.0, 1.0 / 4.0, N)
 
-    print(f"  Monte Carlo (N={N}, seed=20261228):")
+    print(f"  Monte Carlo (N={N}, seed=20261228) with UNCONDITIONAL single-species bound:")
     print(f"    phi: median={np.median(phi):.2e}, 90%CI=[{np.percentile(phi,5):.2e}, {np.percentile(phi,95):.2e}]")
-    print(f"    f_PPAT(steric, eq10): median={np.median(fE_steric):.4f}, "
-          f"90%CI=[{np.percentile(fE_steric,5):.4f}, {np.percentile(fE_steric,95):.4f}], max={fE_steric.max():.4f}")
+    print(f"    f_PPAT^single: median={np.median(f_single):.3f}, 90%CI=[{np.percentile(f_single,5):.3f}, {np.percentile(f_single,95):.3f}], "
+          f"P(f_single==1)={np.mean(f_single>=0.9999)*100:.1f}%")
+    print(f"    (Conditional eq10 ref: median={np.median(f_eq10):.4f}, 90%CI=[{np.percentile(f_eq10,5):.4f}, {np.percentile(f_eq10,95):.4f}])")
 
-    mc_specs = [
-        ("Polar pS [0.5,2.0], n=1, kappa=1",            0.5, 2.0, 1.0, 1.0, 1.0, 1.0),
-        ("Polar pS [0.5,2.0], n=2, kappa=1",            0.5, 2.0, 2.0, 1.0, 1.0, 1.0),
-        ("Polar pS [0.5,2.0], n=1, Klein mob [1/7,1/4]",0.5, 2.0, 1.0, 1/7, 1/4, 1.0),
-        ("Polar pS [0.5,2.0], n=2, Klein mob [1/7,1/4]",0.5, 2.0, 2.0, 1/7, 1/4, 1.0),
-        ("Generous pS [0.5,3.0], n=1, kappa=1",         0.5, 3.0, 1.0, 1.0, 1.0, 1.0),
-        ("Full extract pS [0.37,5.92], n=1, kappa=1",   P_METAB_CELL_LO, P_METAB_CELL_HI, 1.0, 1.0, 1.0, 1.0),
-        ("Intrinsic Km shift mu=3 (Peeples 2021), pS=1",1.0, 1.0, 1.0, 1.0, 1.0, 3.0),
-    ]
-    for label, p_lo, p_hi, nH, k_lo, k_hi, mu in mc_specs:
-        pS = rng.uniform(p_lo, p_hi, N)
-        kap = rng.uniform(k_lo, k_hi, N)
-        ev = E_mass_action(fE_steric, pS, phi, sig, nH, kap, mu)
-        q05, q50, q95 = np.percentile(ev, [5, 50, 95])
-        print(f"    {label:46s}: med={q50:.3f}, 90%CI=[{q05:.3f}, {q95:.3f}], max={ev.max():.3f}")
-        if "Klein mob" in label:
-            assert q95 < 1.001, f"Mobility penalty expected <=1, got {q95}"
-        if label == "Polar pS [0.5,2.0], n=1, kappa=1":
-            assert q95 < 1.08 and ev.max() < 1.20
+    for p_val in [0.14, 0.5, 1.5, 2.0, 5.0, 10.0, 35.0]:
+        for nH in [1.0, 2.0]:
+            ev_s = E_mass_action(f_single, p_val, phi, sig, nH)
+            ev_u = E_mass_action(f_unif, p_val, phi, sig, nH)
+            ev_m = E_mass_action(f_single, p_val, phi, sig, nH, kap_mc)
+            print(f"    p_PRPP={p_val:5.2f}, n={int(nH)}: f=f_single med={np.median(ev_s):6.2f} [{np.percentile(ev_s,5):5.2f},{np.percentile(ev_s,95):6.2f}] | "
+                  f"f~U[0,f_s] med={np.median(ev_u):5.2f} [{np.percentile(ev_u,5):5.2f},{np.percentile(ev_u,95):6.2f}] | "
+                  f"mob(f_s) med={np.median(ev_m):5.2f} [{np.percentile(ev_m,5):5.2f},{np.percentile(ev_m,95):6.2f}]")
+            if p_val <= 2.0:
+                assert np.percentile(ev_m, 95) < 1.001
+
+    # Peeples & Rosen (2021) intrinsic Km shift mu=3 at p_S=1 (uncapped single-species vs conditional eq10)
+    ev_mu3_s = E_mass_action(f_single, 1.0, phi, sig, 1.0, 1.0, 3.0)
+    ev_mu3_eq10 = E_mass_action(f_eq10, 1.0, phi, sig, 1.0, 1.0, 3.0)
+    e_mu3_f1 = E_mass_action(1.0, 1.0, phi_nom, sig_nom, 1.0, 1.0, 3.0)
+    assert abs(e_mu3_f1 - 2.89) < 0.02
+    print(f"    Peeples-Rosen mu=3 (p_S=1, n=1): f=1 nom={e_mu3_f1:.2f}x | "
+          f"f_single med={np.median(ev_mu3_s):.2f}x 90%CI=[{np.percentile(ev_mu3_s,5):.2f},{np.percentile(ev_mu3_s,95):.2f}] | "
+          f"eq10 med={np.median(ev_mu3_eq10):.2f}x 90%CI=[{np.percentile(ev_mu3_eq10,5):.2f},{np.percentile(ev_mu3_eq10,95):.2f}]")
 
 
 def verify_pillar3(p1):
@@ -531,7 +645,6 @@ def verify_pillar3(p1):
     print(f"  [PASS] Theorem 4 analytical vs FD BVP verified across 6 regimes (max rel err = {max_rel:.2e}).")
 
     # 1b. Verify global unconditional Theorem 4 inequality: x^2/(3 g(x)) < 1 + x^2/15 for ALL x > 0
-    #     Use high-precision Decimal at small x to avoid float64 cancellation in x/tanh(x) - 1.
     getcontext().prec = 40
     for x_str in ["1e-5", "1e-4", "1e-3", "1e-2", "0.05", "0.1", "0.5", "1", "5", "20", "100"]:
         xd = Decimal(x_str)
@@ -542,41 +655,45 @@ def verify_pillar3(p1):
         gx_chk = (x_chk / math.tanh(x_chk) - 1.0) if x_chk < 50.0 else (x_chk - 1.0)
         assert x_chk**2 / (3.0 * gx_chk) < 1.0 + x_chk**2 / 15.0
 
-    # 2. 5-PRA hydrolysis rescue (endogenous vs Castellana 2014 / Klein 2025)
-    # Global unconditional k_GARS-invariant upper bound (Theorem 4):
-    #   gain - 1 < [1/(15 D_I) + 1/(3 D_II)] * beta * R^2 * (E_I / E_II - 1) for ALL k_GARS > 0!
-    E_I = p1["c_eq10_200"]  # 262.9 uM
+    # 2. 5-PRA hydrolysis rescue — stoichiometry-robust check (eq10@200 through 100% pure GART@300!)
+    E_I = p1["c_eq10_200"]  # 262.9 uM reference
     E_GART_cyto = ENZYMES_HELA["GART"][1] * 1e-3 / F_CYTO_NOM  # 3.041 uM
     R_endo = 0.125  # um (d = 250 nm)
     beta_fast = KINETICS["PRA_beta_fast"]
     beta_slow = KINETICS["PRA_beta_slow"]
-    k_inv_free = (1.0 / (15.0 * 200.0) + 1.0 / (3.0 * 200.0)) * beta_fast * (R_endo**2) * (E_I / E_GART_cyto - 1.0)
-    k_inv_crowd = (1.0 / (15.0 * 30.0) + 1.0 / (3.0 * 200.0)) * beta_fast * (R_endo**2) * (E_I / E_GART_cyto - 1.0)
-    print(f"  5-PRA rescue (E_GART_cyto={E_GART_cyto:.2f} uM, E_I={E_I:.1f} uM, R={R_endo*1e3:.0f} nm):")
-    print(f"    Global k_GARS-invariant ceiling (all k_GARS > 0): gain - 1 < {k_inv_free:.5f} (D_I=200), {k_inv_crowd:.5f} (D_I=30)")
+    print(f"  5-PRA rescue (E_GART_cyto={E_GART_cyto:.2f} uM, R={R_endo*1e3:.0f} nm), global k_GARS-invariant ceilings:")
+    for lbl, E_gart_I in [
+        ("eq10 @ 200 mg/mL (ref)", E_I),
+        ("eq6  @ 300 mg/mL", p1["c_eq6_300"]),
+        ("eq3  @ 300 mg/mL", p1["c_eq3_300"]),
+        ("100% pure GART @ 300 mg/mL", p1["c_gart_pure_300"]),
+    ]:
+        k_inv_free = (1.0 / (15.0 * 200.0) + 1.0 / (3.0 * 200.0)) * beta_fast * (R_endo**2) * (E_gart_I / E_GART_cyto - 1.0)
+        k_inv_crowd = (1.0 / (15.0 * 30.0) + 1.0 / (3.0 * 200.0)) * beta_fast * (R_endo**2) * (E_gart_I / E_GART_cyto - 1.0)
+        print(f"    {lbl:28s} (E_GART_I={E_gart_I:6.1f} uM): gain-1 < {k_inv_free:.5f} (D=200), {k_inv_crowd:.5f} (D=30)")
+        assert k_inv_crowd < 0.008  # strictly < 1.008x even for 100% pure GART at 300 mg/mL!
+
+    k_inv_free_ref = (1.0 / (15.0 * 200.0) + 1.0 / (3.0 * 200.0)) * beta_fast * (R_endo**2) * (E_I / E_GART_cyto - 1.0)
+    k_inv_crowd_ref = (1.0 / (15.0 * 30.0) + 1.0 / (3.0 * 200.0)) * beta_fast * (R_endo**2) * (E_I / E_GART_cyto - 1.0)
     for k_gars in [0.001, 0.01, 0.05, 0.20, 1.0, 5.0, 50.0, 500.0, 5000.0]:
         r_free = sphere_rd_exact(R_endo, 100.0, k_gars * E_I, k_gars * E_GART_cyto, beta_fast, 200.0, 200.0)
         r_crowd = sphere_rd_exact(R_endo, 100.0, k_gars * E_I, k_gars * E_GART_cyto, beta_fast, 30.0, 200.0)
-        assert r_free["gain"] - 1.0 < k_inv_free
-        assert r_crowd["gain"] - 1.0 < k_inv_crowd
+        assert r_free["gain"] - 1.0 < k_inv_free_ref
+        assert r_crowd["gain"] - 1.0 < k_inv_crowd_ref
         if k_gars in (0.01, 0.05, 0.20, 1.0, 5.0):
             eta_homo_slow = (k_gars * E_GART_cyto) / (k_gars * E_GART_cyto + beta_slow)
-            direct_max_fast = 1.0 / r_free["eta_homo"]
-            direct_max_slow = 1.0 / eta_homo_slow
             print(f"    k_GARS={k_gars:4.2f} uM-1s-1: eta_homo(5s/38s)=({r_free['eta_homo']:.3f},{eta_homo_slow:.3f}) | "
-                  f"free_gain={r_free['gain']:.4f}x, crowd_gain={r_crowd['gain']:.4f}x | "
-                  f"direct_100%_max(5s/38s)=({direct_max_fast:.2f}x,{direct_max_slow:.2f}x)")
+                  f"direct_100%_max(5s/38s)=({1.0/r_free['eta_homo']:.2f}x,{1.0/eta_homo_slow:.2f}x)")
 
     # Klein 2025 / Castellana 2014 audit
     E_klein = (1.0 / ((0.022**3) * 1e-15 * N_A)) * 1e6  # 155.9 uM
     r_cast = sphere_rd_exact(0.30, 100.0, 1.0 * E_klein, 1.0 * 0.5, 10.0, 100.0, 100.0)
     r_klein_real5pra = sphere_rd_exact(0.30, 100.0, 0.2 * E_klein, 0.2 * E_GART_cyto, beta_fast, 100.0, 100.0)
     assert abs(E_klein - 155.9) < 0.2
-    assert r_cast["gain"]**6 > 50.0  # multiplicative artificial beta=10 s^-1 inflates speedup
+    assert r_cast["gain"]**6 > 50.0
     assert r_klein_real5pra["gain"] < 1.01
-    print(f"  Klein 2025 / Castellana audit (E_P1={E_klein:.1f} uM, R=300nm, D=100): "
-          f"artificial beta=10 s^-1 gives {r_cast['gain']:.3f}x/step ({r_cast['gain']**6:.1f}x over 6 steps), "
-          f"whereas measured 5-PRA beta=0.139 s^-1 gives {r_klein_real5pra['gain']:.4f}x.")
+    print(f"  Klein 2025 / Castellana audit: artificial beta=10 s^-1 -> {r_cast['gain']:.3f}x/step ({r_cast['gain']**6:.1f}x/6 steps), "
+          f"measured beta=0.139 s^-1 -> {r_klein_real5pra['gain']:.4f}x.")
 
     # 3. Multi-step bare-diffusion survival & critical D_eff / P_int for 80% local retention
     measured_steps = [
@@ -593,18 +710,17 @@ def verify_pillar3(p1):
         ("ADSS2 (IMP->S-AMP)", 1.0 / KINETICS["ADSS_Km_IMP"],
          ENZYMES_HELA["ADSS2"][1] * 1e-3 / F_CYTO_NOM),
     ]
-    print("  Multi-step bare-diffusion local capture probability (R=125 nm, E_I=262.9 uM):")
-    for D_test in [200.0, 100.0, 30.0]:
-        p_chain = 1.0
-        parts = []
-        for sname, kcat_km, E_II in measured_steps[:5]:
-            res = sphere_rd_exact(R_endo, 100.0, kcat_km * E_I, kcat_km * E_II, 1e-9, D_test, 200.0)
-            p_chain *= res["eta_local"]
-            parts.append(f"{sname.split()[0]}={res['eta_local']*100:.2f}%")
-        print(f"    D_I={D_test:5.1f} um^2/s: {', '.join(parts)} => P_chain(5 steps) = {p_chain:.2e}")
-        assert p_chain < 1e-9
+    print("  Multi-step bare-diffusion 5-step survival P_chain (R=125 nm):")
+    for E_lbl, E_use in [("eq10@200 (262.9 uM)", E_I), ("eq6@300 (629.6 uM)", p1["c_eq6_300"])]:
+        for D_test in [200.0, 30.0]:
+            p_chain = 1.0
+            for _sname, kcat_km, E_II in measured_steps[:5]:
+                res = sphere_rd_exact(R_endo, 100.0, kcat_km * E_use, kcat_km * E_II, 1e-9, D_test, 200.0)
+                p_chain *= res["eta_local"]
+            print(f"    {E_lbl:20s}, D_I={D_test:5.1f} um^2/s: P_chain(5 steps) = {p_chain:.2e}")
+            assert p_chain < 1e-8
 
-    print("  Critical restricted-exchange thresholds for 80% local retention (f_esc=0.20, R=125 nm):")
+    print("  Critical restricted-exchange thresholds for 80% local retention (f_esc=0.20, R=125 nm, E_I=262.9 uM):")
     for sname, kcat_km, E_II in measured_steps:
         k2_I = kcat_km * E_I
         k2_II = kcat_km * E_II
@@ -616,67 +732,60 @@ def verify_pillar3(p1):
               f"OR P_int <= {P_crit:7.4f} um/s")
 
     # 4. GCIB-SIMS 300-1000x AICAR hotspot & free-diffusion residence-time inversion
-    V_vox = 0.35  # 1 um x 1 um x 350 nm (Pareek 2020: 300-400 nm)
+    V_vox = 0.35
     V1_250 = (4.0 / 3.0) * math.pi * (0.125**3)
     V1_300 = (4.0 / 3.0) * math.pi * (0.150**3)
-    # Model-independent lower bound: c_I / c_II >= 1 + (V_vox / V1) * (E_vox - 1)
     lb_300_250 = 1.0 + (V_vox / V1_250) * (300.0 - 1.0)
     lb_1000_250 = 1.0 + (V_vox / V1_250) * (1000.0 - 1.0)
     lb_300_300_cons = 1.0 + (0.30 / V1_300) * (300.0 - 1.0)
-    assert lb_300_300_cons > 6300.0
-    assert lb_300_250 > 12700.0
-    assert lb_1000_250 > 42700.0
+    assert lb_300_300_cons > 6300.0 and lb_300_250 > 12700.0 and lb_1000_250 > 42700.0
 
-    # Uniform-hotspot ceiling E_vox <= V_cell / (Np * V_vox)
-    ceil_10 = V_CELL_UM3 / (10.0 * V_vox)
-    ceil_20 = V_CELL_UM3 / (20.0 * V_vox)
-    ceil_30 = V_CELL_UM3 / (30.0 * V_vox)
-
-    # Free-diffusion steady-state residence time tau_free = (2/5) R^2 / D
     tau_free = (2.0 / 5.0) * (R_endo**2) / 200.0  # 31.25 us
-    s_vmax = 10.0 * E_I  # 2629 uM/s (kcat = 10 s^-1 saturated ceiling)
-    s_phys = 5.0 * (9.0 / (480.0 + 9.0)) * E_I  # 24.2 uM/s
     V1_L = V1_250 * 1e-15
-    n_free_vmax = (s_vmax * tau_free) * 1e-6 * V1_L * N_A
-    n_free_phys = (s_phys * tau_free) * 1e-6 * V1_L * N_A
     c_1e6_mM_250 = (1e6 / (V1_L * N_A)) * 1e3
     c_1e6_mM_500 = (1e6 / ((4.0 / 3.0) * math.pi * 0.250**3 * 1e-15 * N_A)) * 1e3
-    tau_req_1e6_vmax = (c_1e6_mM_250 * 1e3) / s_vmax
-    P_req_1e6_vmax = R_endo / (3.0 * tau_req_1e6_vmax)
+    # Reference eq10@200 AND stoichiometry-independent 100% pure PPAT@300 ceiling!
+    s_vmax_ref = 10.0 * E_I
+    s_phys_ref = 5.0 * (9.0 / (480.0 + 9.0)) * E_I
+    n_free_vmax_ref = (s_vmax_ref * tau_free) * 1e-6 * V1_L * N_A
+    n_free_phys_ref = (s_phys_ref * tau_free) * 1e-6 * V1_L * N_A
+    tau_req_ref = (c_1e6_mM_250 * 1e3) / s_vmax_ref
+    P_req_ref = R_endo / (3.0 * tau_req_ref)
+
+    s_vmax_pure = 10.0 * p1["c_ppat_pure_300"]
+    n_free_vmax_pure = (s_vmax_pure * tau_free) * 1e-6 * V1_L * N_A
+    tau_req_pure = (c_1e6_mM_250 * 1e3) / s_vmax_pure
+    P_req_pure = R_endo / (3.0 * tau_req_pure)
     assert abs(tau_free * 1e6 - 31.25) < 0.01
-    assert n_free_vmax < 0.5  # less than 1 free AICAR molecule at Vmax!
+    assert n_free_vmax_ref < 0.5 and n_free_vmax_pure < 8.5
     assert abs(c_1e6_mM_250 - 203.0) < 0.5
-    print(f"  GCIB-SIMS AICAR bounds: model-free c_I/c_II >= {lb_300_300_cons:.0f} (conservative d=300nm,V=0.30,E=300) "
+    print(f"  GCIB-SIMS AICAR bounds: model-free c_I/c_II >= {lb_300_300_cons:.0f} (conservative) "
           f"to {lb_300_250:.0f}-{lb_1000_250:.0f} (d=250nm, E=300-1000)")
-    print(f"    Uniform-hotspot ceiling V_cell/(Np*V_vox): Np=10:{ceil_10:.1f}x, Np=20:{ceil_20:.1f}x, Np=30:{ceil_30:.1f}x")
-    print(f"    Bare-diffusion residence time tau_free={tau_free*1e6:.2f} us => at Vmax only {n_free_vmax:.3f} free molec/purinosome "
-          f"(phys: {n_free_phys:.5f}) vs >=10^6 measured ({c_1e6_mM_250:.1f} mM in 250nm, {c_1e6_mM_500:.1f} mM in 500nm) "
-          f"=> tau_res >= {tau_req_1e6_vmax:.1f} s ({tau_req_1e6_vmax/tau_free:.2e}x tau_free; P_int <= {P_req_1e6_vmax:.2e} um/s)")
+    print(f"    Bare diffusion (tau_free={tau_free*1e6:.2f} us): eq10@200 Vmax -> {n_free_vmax_ref:.3f} molec "
+          f"(phys {n_free_phys_ref:.5f}, tau_req>={tau_req_ref:.1f} s, P_int<={P_req_ref:.2e} um/s); "
+          f"100% pure PPAT@300 ceiling -> {n_free_vmax_pure:.2f} molec (tau_req>={tau_req_pure:.2f} s, P_int<={P_req_pure:.2e} um/s)")
 
     # 5. ATIC uphill Step 9 equilibrium & exact Theorem 4 local FAICAR retention
-    #    Wall 2000: K_eq=0.024, Ki(FAICAR)=0.4 uM; Bulock 2002: kcat_f=2.9, kcat_r=6.7 s^-1, faster unidirectional IMPCH;
-    #    Horne 1989: cytosolic [10-fTHF]/[THF] = 19/27 = 0.704.
     eq_ratio_bulk = KINETICS["ATIC_Keq"] * HORNE1989_10FTHF_TO_THF
     E_ATIC_cyto = ENZYMES_HELA["ATIC"][1] * 1e-3 / F_CYTO_NOM
-    Km_FA = KINETICS["ATIC_Ki_FAICAR"]  # 0.40 uM (Wall 2000)
-    k9r_I = (KINETICS["ATIC_kcat_r"] / Km_FA) * E_I
-    k9r_II = (KINETICS["ATIC_kcat_r"] / Km_FA) * E_ATIC_cyto
+    Km_FA = KINETICS["ATIC_Ki_FAICAR"]
     assert abs(eq_ratio_bulk - 0.0169) < 0.0002
-    print(f"  ATIC uphill Step 9: bulk [FAICAR]/[AICAR]_eq = {eq_ratio_bulk:.4f} (98.3% AICAR); "
-          f"exact Theorem 4 local channeled IMPCH capture (Km_FA=Ki=0.40 uM):")
-    for k10_cat in [10.0, 15.0, 30.0]:
-        k10_I = (k10_cat / Km_FA) * E_I
-        k10_II = (k10_cat / Km_FA) * E_ATIC_cyto
-        res_fa = sphere_rd_exact(R_endo, 100.0, k9r_I + k10_I, k9r_II + k10_II, 0.0, 200.0, 200.0)
-        chi_ret = k10_I / (k9r_I + k10_I)
-        chi_free = chi_ret * (1.0 - res_fa["f_esc"])
-        boost_local = chi_ret / chi_free
-        if k10_cat == 15.0:
-            assert abs(res_fa["f_esc"] - 0.7129) < 0.002
-            assert abs(boost_local - 3.48) < 0.05
-        print(f"    kcat_IMPCH={k10_cat:4.1f} s^-1: f_esc={res_fa['f_esc']:.3f} | "
-              f"local channeled capture chi_local: {chi_free:.3f} (bare D=200) -> {chi_ret:.3f} (retained), "
-              f"local capture gain = {boost_local:.2f}x")
+    print(f"  ATIC uphill Step 9: bulk [FAICAR]/[AICAR]_eq = {eq_ratio_bulk:.4f} (98.3% AICAR):")
+    for E_lbl, E_use in [("eq10@200 (262.9 uM)", E_I), ("eq6@300 (629.6 uM)", p1["c_eq6_300"])]:
+        k9r_I = (KINETICS["ATIC_kcat_r"] / Km_FA) * E_use
+        k9r_II = (KINETICS["ATIC_kcat_r"] / Km_FA) * E_ATIC_cyto
+        for k10_cat in [10.0, 15.0, 30.0]:
+            k10_I = (k10_cat / Km_FA) * E_use
+            k10_II = (k10_cat / Km_FA) * E_ATIC_cyto
+            res_fa = sphere_rd_exact(R_endo, 100.0, k9r_I + k10_I, k9r_II + k10_II, 0.0, 200.0, 200.0)
+            chi_ret = k10_I / (k9r_I + k10_I)
+            chi_free = chi_ret * (1.0 - res_fa["f_esc"])
+            boost_local = chi_ret / chi_free
+            if E_use == E_I and k10_cat == 15.0:
+                assert abs(res_fa["f_esc"] - 0.7129) < 0.002 and abs(boost_local - 3.48) < 0.05
+            if k10_cat == 15.0 or E_use == E_I:
+                print(f"    {E_lbl:20s}, kcat10={k10_cat:4.1f} s^-1: f_esc={res_fa['f_esc']:.3f}, "
+                      f"chi_local: {chi_free:.3f} -> {chi_ret:.3f} ({boost_local:.2f}x)")
 
 
 def verify_pillar4():
@@ -684,45 +793,38 @@ def verify_pillar4():
     print("SECTION 4: MITOCHONDRIAL SUBSTRATE SUPPLY & IMP BRANCHPOINT DECOMPOSITION")
     print("=" * 78)
     # 1. Exact two-pool isotope inversion (Theorem 5)
-    # Asp: E_bulk = 0.28-0.30, E_SAICAR = 0.23, E_chan = 0.43 (Pareek & Benkovic 2025)
     alpha_asp_lo = (0.43 - 0.30) / (1.0 - 0.30)
     alpha_asp_hi = (0.43 - 0.28) / (1.0 - 0.28)
     alpha_asp_vs_saicar = (0.43 - 0.23) / (1.0 - 0.23)
     alpha_asp_emito60 = (0.43 - 0.29) / (0.60 - 0.29)
-    assert 0.185 < alpha_asp_lo < 0.187
-    assert 0.208 < alpha_asp_hi < 0.209
-    assert 0.259 < alpha_asp_vs_saicar < 0.261
-    assert 0.450 < alpha_asp_emito60 < 0.453
+    assert 0.185 < alpha_asp_lo < 0.187 and 0.208 < alpha_asp_hi < 0.209
+    assert 0.259 < alpha_asp_vs_saicar < 0.261 and 0.450 < alpha_asp_emito60 < 0.453
     print(f"  Two-pool isotope bounds (Theorem 5):")
     print(f"    Asp (43% vs 28-30% bulk, 23% SAICAR): alpha_m >= {alpha_asp_lo*100:.1f}-{alpha_asp_hi*100:.1f}% "
           f"(>= {alpha_asp_vs_saicar*100:.1f}% vs SAICAR; = {alpha_asp_emito60*100:.1f}% if E_mito=60%)")
     print(f"    Formate (+15-20%): alpha_m >= 15.0-20.0% absolute (21.4-40.0% for E_diff=30-50%)")
     print(f"    Gly (+10%):        alpha_m >= 10.0% absolute (14.3-20.0% for E_diff=30-50%)")
 
-    # 2. 40 nm open-cytosol plume audit (Sha & Benkovic 2024: d <= 40 nm to SLC25A13/SLC25A38)
-    I_tr = 1e5       # generous 100-transporter cluster exporting 10^5 molec/s
-    D_small = 400.0  # um^2/s small amino acid / formate
-    d_um = 0.040     # 40 nm
-    dc_open_uM = (I_tr / (2.0 * math.pi * D_small * d_um)) / (N_A * 1e-21)  # 1 uM = 602.214 molec/um^3
+    # 2. 40 nm open-cytosol plume audit
+    I_tr, D_small, d_um = 1e5, 400.0, 0.040
+    dc_open_uM = (I_tr / (2.0 * math.pi * D_small * d_um)) / (N_A * 1e-21)
     assert abs(dc_open_uM - 1.652) < 0.01
     print(f"  40 nm open-cytosol plume (I_tr=10^5/s, D=400 um^2/s): Delta_c_open = {dc_open_uM:.2f} uM")
     for name, c_bulk in [("10-fTHF (3 uM)", 3.0), ("Asp depleted (200 uM)", 200.0),
                          ("Gly replete (3.71 mM)", 3710.0), ("Asp replete (14.92 mM)", 14920.0)]:
-        req = 0.25 * c_bulk  # alpha_m >= 20% => Delta_c / c_bulk >= 0.20/0.80 = 0.25
+        req = 0.25 * c_bulk
         conf = req / dc_open_uM
         print(f"    {name:24s}: required Delta_c = {req:7.2f} uM => lateral confinement >= {conf:6.1f}x")
         if "10-fTHF" in name:
-            assert conf < 1.0  # open plume already sufficient for 10-fTHF!
+            assert conf < 1.0
         if "replete" in name:
-            assert conf > 500.0  # open plume impossible for replete Gly/Asp!
+            assert conf > 500.0
 
-    # 3. IMP -> AMP vs GMP branchpoint accounting (Itzhak 2016 + Carr 1993 + Hager 1995 + Iancu 2001)
+    # 3. IMP -> AMP vs GMP branchpoint accounting
     E_ADSS2 = ENZYMES_HELA["ADSS2"][1] * 1e-3 / F_CYTO_NOM
     E_IMPDH1 = ENZYMES_HELA["IMPDH1"][1] * 1e-3 / F_CYTO_NOM
     E_IMPDH2 = ENZYMES_HELA["IMPDH2"][1] * 1e-3 / F_CYTO_NOM
-    IMP_bulk = METABOLITES_UM["IMP"]
-    NAD = METABOLITES_UM["NAD+"]
-    GTP = METABOLITES_UM["GTP"]
+    IMP_bulk, NAD, GTP = METABOLITES_UM["IMP"], METABOLITES_UM["NAD+"], METABOLITES_UM["GTP"]
 
     def v_impdh(imp):
         return (E_IMPDH2 * KINETICS["IMPDH2_kcat"] * imp / (KINETICS["IMPDH2_Km_IMP"] + imp) * NAD / (KINETICS["IMPDH2_Km_NAD"] + NAD)
@@ -738,84 +840,105 @@ def verify_pillar4():
     ratio_homo_k1 = v_impdh_bulk / v_adss_bulk_k1
     shift_asp_100 = 1.0 / (100.0 / (140.0 + 100.0))
     shift_asp_20 = 1.0 / (20.0 / (140.0 + 20.0))
-    assert abs(shift_imp_200 - 2.22) < 0.02
-    assert abs(shift_imp_ceil - 2.59) < 0.02
+    assert abs(shift_imp_200 - 2.22) < 0.02 and abs(shift_imp_ceil - 2.59) < 0.02
     assert abs(ratio_homo_k1 - 8.69) < 0.1
-    assert abs(shift_asp_100 - 2.40) < 0.01
-    assert abs(shift_asp_20 - 8.00) < 0.01
-    print(f"  IMP branchpoint: homogeneous GMP/AMP = {ratio_homo_k1:.2f}x (at kcat_ADSS=1 s^-1; 17.4x at 0.5 s^-1)")
-    print(f"    Local [IMP] saturation shift: {shift_imp_200:.2f}x (at 200 uM), exact ceiling = {shift_imp_ceil:.2f}x")
-    print(f"    Local Asp rescue (Km=140 uM): 1.01x (replete 14.9 mM), {shift_asp_100:.2f}x (100 uM), {shift_asp_20:.2f}x (20 uM)")
-    # Residual needed for 75-100x total shift (from 25:1 GMP:AMP to 3-4:1 AMP:GMP):
-    # Even at max IMP shift (2.59x) * moderate Asp shift (2.4-3.8x) = 6.2-9.8x => residual 7.6-16x from stoichiometry/IMPDH regulation
-    print(f"    Combined max IMP*Asp shift (at 50-100 uM bulk Asp): {shift_imp_ceil*2.40:.1f}-{shift_imp_ceil*3.80:.1f}x "
-          f"=> remaining {75.0/(shift_imp_ceil*3.80):.1f}-{100.0/(shift_imp_ceil*2.40):.1f}x requires ADSS/IMPDH stoichiometry/regulation.")
+    assert abs(shift_asp_100 - 2.40) < 0.01 and abs(shift_asp_20 - 8.00) < 0.01
+    print(f"  IMP branchpoint: homo GMP/AMP={ratio_homo_k1:.2f}x (kcat_ADSS=1 s^-1) | "
+          f"IMP shift={shift_imp_200:.2f}x (200 uM), ceil={shift_imp_ceil:.2f}x | "
+          f"Asp rescue=1.01x (replete), {shift_asp_100:.2f}x (100 uM), {shift_asp_20:.2f}x (20 uM)")
 
 
 def verify_pillar5(p1):
     print("\n" + "=" * 78)
-    print("SECTION 5: FLUX-AMPLIFICATION PARADOX, ALLOSTERIC RELIEF & RECONCILIATION")
+    print("SECTION 5: FLUX CONSERVATION (NO EQUIMOLAR CAP), PASSIVE SHARE & ALLOSTERIC RELIEF")
     print("=" * 78)
-    # Cellular purine demand vs PPAT Vmax (Lane & Fan 2015 NAR PMC4344498: 50 fmol/24h typical)
-    J_cell_50 = 50e-15 / 86400.0 * N_A  # 3.485e5 molec/s
+    J_cell_50 = 50e-15 / 86400.0 * N_A
     Vmax_PPAT_k5 = ENZYMES_HELA["PPAT"][0] * 5.0
     v_PPAT_9uM = Vmax_PPAT_k5 * (9.0 / (480.0 + 9.0))
     v_PPAT_30uM = Vmax_PPAT_k5 * (30.0 / (480.0 + 30.0))
     print(f"  Cellular demand (50 fmol/24h): {J_cell_50:.2e} molec/s | "
           f"PPAT (kcat=5 s^-1): {v_PPAT_9uM:.2e}/s (9 uM PRPP) to {v_PPAT_30uM:.2e}/s (30 uM PRPP)")
 
-    # Exact identity: R = (f/(1-f)) * A_I; E_tot = (1-f)*(1+R) when v_II = v_homo
+    # 1. Required A_I and implied E_tot at R_ch/diff = 7 across UNCONDITIONAL single-species vs conditional regimes
     cases = [
-        ("Steric nominal (Np=20, d=250nm, 200 mg/mL)", p1["f_mid_200"]),
-        ("Steric mid-hi  (Np=20, d=250nm, 300 mg/mL)", p1["f_mid_300"]),
-        ("Steric upper   (Np=30, d=300nm, 300 mg/mL)", p1["f_hi_300"]),
-        ("Larger/undercounted (f_PPAT=0.50)",          0.5000),
-        ("Larger/undercounted (f_PPAT=0.60)",          0.6000),
-        ("Pure sequestration (f_PPAT=0.875)",          0.8750),
+        ("UNCOND lower endo (Np=10,d=150nm,200mg/mL)",  p1["fs_lo_200"]),
+        ("UNCOND lower endo (Np=10,d=150nm,300mg/mL)",  p1["fs_lo_300"]),
+        ("UNCOND nom endo   (Np=20,d=250nm,200mg/mL)",  p1["fs_nom_200"]),
+        ("UNCOND nom/upper  (250nm@300 / 300nm@160-300)", 1.0000),
+        ("Sha 2026 + R=7 low  (E_tot=3.4 => f=0.575)",  0.5750),
+        ("Sha 2026 + R=7 high (E_tot=2.8 => f=0.650)",  0.6500),
+        ("Pure sequestration  (R=7, A_I=1 => f=0.875)", 0.8750),
+        ("Cond. core-3 eq upper (300nm, 300mg/mL)",     p1["f3_hi_300"]),
+        ("Cond. core-6 eq upper (300nm, 300mg/mL)",     p1["f6_hi_300"]),
+        ("Cond. eq-10 nom-lo (250nm, 200mg/mL)",        p1["f10_nom_200"]),
+        ("Cond. eq-10 upper  (300nm, 300mg/mL)",        p1["f10_hi_300"]),
     ]
+    print("  Exact flux conservation at R_ch/diff = 7 (A_I_req = 7*(1-f)/f, E_tot = 8*(1-f)):")
     for label, f_p in cases:
         A_req = 7.0 * (1.0 - f_p) / f_p
-        E_tot = (1.0 - f_p) * (1.0 + 7.0)
-        R_ma = (f_p / (1.0 - f_p)) * 1.5
-        E_ma = (1.0 - f_p) + f_p * 1.5
-        # Verify exact algebraic consistency: E_tot == (1-f_p) + f_p * A_req
+        E_tot = (1.0 - f_p) * 8.0
         assert abs(E_tot - ((1.0 - f_p) + f_p * A_req)) < 1e-12
-        print(f"  {label:44s}: for R=7 => A_I_req={A_req:6.1f}x, E_tot={E_tot:.2f}x | "
-              f"pure MA(A_I=1.5) => R={R_ma:.3f}, E_tot={E_ma:.3f}x")
-    # Reconcile Sha 2026 PNAS (MTM1 KO 2.8-3.4x intracellular IMP/AMP/GMP pool drop) with Pareek 2020 (R=7):
-    # Treating E_tot in [2.8, 3.4] at R=7 => f_PPAT = 1 - E_tot/8 in [0.575, 0.650], A_I_req in [3.77, 5.17]x!
-    f_sha_lo = 1.0 - 3.4 / 8.0
-    f_sha_hi = 1.0 - 2.8 / 8.0
-    A_sha_lo = 7.0 * (1.0 - f_sha_hi) / f_sha_hi
-    A_sha_hi = 7.0 * (1.0 - f_sha_lo) / f_sha_lo
-    assert abs(f_sha_lo - 0.575) < 1e-6 and abs(f_sha_hi - 0.650) < 1e-6
-    print(f"  Reconciling R=7 (Pareek 2020) with E_tot=2.8-3.4x (Sha 2026 MTM1 KO): "
-          f"implies f_PPAT={f_sha_lo:.3f}-{f_sha_hi:.3f}, A_I={A_sha_lo:.2f}-{A_sha_hi:.2f}x!")
+        print(f"    {label:46s}: f_PPAT={f_p:.4f} => A_I_req={A_req:6.2f}x, E_tot={E_tot:.2f}x")
 
-    # Quantitative allosteric PPAT feedback-inhibition relief (Curto 1998 BIOMD0000000015 + Park 2016 +
-    # Ambadi Thody 2024 + Takaine 2025 + Wu 2025 Science):
+    # Verify exact single-species & reconciliation checks
+    assert abs(7.0 * (1.0 - p1["fs_nom_200"]) / p1["fs_nom_200"] - 3.07) < 0.02
+    assert abs(7.0 * (1.0 - p1["fs_lo_200"]) / p1["fs_lo_200"] - 86.24) < 0.1
+    assert abs(7.0 * (1.0 - p1["fs_lo_300"]) / p1["fs_lo_300"] - 55.16) < 0.1
+    f_sha_lo, f_sha_hi = 1.0 - 3.4 / 8.0, 1.0 - 2.8 / 8.0
+    A_sha_lo, A_sha_hi = 7.0 * (1.0 - f_sha_hi) / f_sha_hi, 7.0 * (1.0 - f_sha_lo) / f_sha_lo
+    assert abs(f_sha_lo - 0.575) < 1e-6 and abs(f_sha_hi - 0.650) < 1e-6
+    assert abs(A_sha_lo - 3.77) < 0.01 and abs(A_sha_hi - 5.17) < 0.01
+    # Note: Sha 2026 reconciliation f_PPAT in [0.575, 0.650] IS sterically feasible even at nominal 250 nm (0.695)!
+    assert f_sha_hi < p1["fs_nom_200"]
+    print(f"  Sha 2026 + Pareek 2020 reconciliation: f_PPAT={f_sha_lo:.3f}-{f_sha_hi:.3f} "
+          f"(sterically feasible at nominal 250 nm: < {p1['fs_nom_200']:.3f}!), A_I={A_sha_lo:.2f}-{A_sha_hi:.2f}x.")
+
+    # 2. Passive co-partitioning share of intact-cell flux (conditional on p_PRPP, uncapped & at f=0.575-0.650)
+    phi_nom, sig_nom = p1["phi_nom"], 9.0 / 480.0
+    print("  Conditional passive share of intact-cell flux (sig=9/480, kappa=1, exact A_I = M_I/M_II):")
+    for pS in [0.14, 0.5, 1.0, 1.5, 2.0, 3.0, 5.0, 10.0, 35.0]:
+        for nH in [1.0, 2.0]:
+            e_f1 = E_mass_action(1.0, pS, phi_nom, sig_nom, nH)
+            e_f65 = E_mass_action(0.650, pS, phi_nom, sig_nom, nH)
+            R_f65 = (0.650 / 0.350) * A_I_ratio(pS, phi_nom, sig_nom, nH)
+            sh_28 = max(0.0, (e_f65 - 1.0) / 1.8) * 100.0
+            sh_70 = max(0.0, (e_f1 - 1.0) / 6.0) * 100.0
+            print(f"    p={pS:5.2f}, n={int(nH)}: E(f=0.65)={e_f65:6.2f}x (R={R_f65:6.2f}, {sh_28:5.1f}% of 2.8x excess) | "
+                  f"E(f=1)={e_f1:6.2f}x ({sh_70:6.1f}% of 7x excess)")
+
+    # Verify exact match point at p_PRPP = 2.0, n_H = 2, kappa = 1:
+    # A_I = M_I/M_II = 3.9958 => f_PPAT = 7/(7 + A_I) = 0.6366 gives R = 7.00 AND E_tot = 2.91x!
+    A_I_p2_n2 = A_I_ratio(2.0, phi_nom, sig_nom, 2.0)
+    f_match_p2_n2 = 7.0 / (7.0 + A_I_p2_n2)
+    E_match_p2_n2 = E_mass_action(f_match_p2_n2, 2.0, phi_nom, sig_nom, 2.0)
+    assert abs((f_match_p2_n2 / (1.0 - f_match_p2_n2)) * A_I_p2_n2 - 7.0) < 1e-12
+    assert abs(f_match_p2_n2 - 0.637) < 0.002 and abs(E_match_p2_n2 - 2.91) < 0.02
+    print(f"    Exact match example (p_PRPP=2.0, n_H=2, kappa=1): f_PPAT={f_match_p2_n2:.3f} gives R=7.00 and E_tot={E_match_p2_n2:.2f}x!")
+
+    # 3. Allosteric PPAT nucleotide-feedback relief using MEASURED buffer nucleotide PCs (Ambadi Thody 2024)
     eps_nuc = (CURTO1998_DEN_ELASTICITIES["IMP"]
                + CURTO1998_DEN_ELASTICITIES["ATP_pool"]
                + CURTO1998_DEN_ELASTICITIES["GTP_pool"])  # -0.51
-    eps_nuc_pi = eps_nuc + CURTO1998_DEN_ELASTICITIES["Pi"]  # -0.59
-    boost_p050 = 0.50 ** eps_nuc
-    boost_extract = P_METAB_CELL_LO ** eps_nuc  # p_nuc = sqrt(0.14) = 0.374
-    boost_buf = P_METAB_BUF_LO ** eps_nuc       # p_nuc = 0.14
-    boost_p010 = 0.10 ** eps_nuc
+    assert abs(eps_nuc - (-0.51)) < 1e-12
+    b_imp_sumo = THODY2024_MEASURED_BUFFER_PCS["IMP_SUMOSIM"] ** eps_nuc
+    b_gmp_sumo = THODY2024_MEASURED_BUFFER_PCS["GMP_SUMOSIM"] ** eps_nuc
+    b_amp_sumo = THODY2024_MEASURED_BUFFER_PCS["AMP_SUMOSIM"] ** eps_nuc
+    b_p050 = 0.50 ** eps_nuc
+    b_gmp_sh3 = THODY2024_MEASURED_BUFFER_PCS["GMP_SH3PRM"] ** eps_nuc
+    b_buf_floor = P_METAB_BUF_LO ** eps_nuc
     amp_gmp = METABOLITES_UM["AMP"] + METABOLITES_UM["GMP"]  # 61.0 uM
     mono_di = amp_gmp + METABOLITES_UM["ADP"] + METABOLITES_UM["GDP"]  # 674.5 uM
     comp_mono_1mM = 1.0 + amp_gmp / 1000.0
     comp_mono_05mM = 1.0 + amp_gmp / 500.0
     comp_all_1mM = 1.0 + mono_di / 1000.0
     comp_all_05mM = 1.0 + mono_di / 500.0
-    assert abs(eps_nuc - (-0.51)) < 1e-12
-    assert abs(boost_p050 - 1.424) < 0.005
-    assert abs(boost_extract - 1.651) < 0.005
-    assert abs(boost_buf - 2.725) < 0.01
+    assert abs(b_gmp_sumo - 1.21) < 0.01 and abs(b_amp_sumo - 1.28) < 0.01
+    assert abs(b_p050 - 1.424) < 0.005 and abs(b_gmp_sh3 - 2.56) < 0.02 and abs(b_buf_floor - 2.725) < 0.01
     assert abs(comp_mono_1mM - 1.061) < 0.002 and abs(comp_mono_05mM - 1.122) < 0.002
-    print(f"  Allosteric PPAT nucleotide-feedback relief (Curto 1998 eps_nuc={eps_nuc:.2f}, incl Pi={eps_nuc_pi:.2f}):")
-    print(f"    Nucleotide exclusion boost: p=0.50 -> {boost_p050:.2f}x | extract floor p=0.374 -> {boost_extract:.2f}x "
-          f"| buffer floor p=0.14 -> {boost_buf:.2f}x | 10x excl -> {boost_p010:.2f}x")
+    print(f"  Allosteric PPAT nucleotide-feedback relief (Curto 1998 eps_nuc={eps_nuc:.2f}):")
+    print(f"    Measured Thody 2024 buffer PCs: IMP(1.21)->{b_imp_sumo:.2f}x | GMP_SUMOSIM(0.69)->{b_gmp_sumo:.2f}x | "
+          f"AMP_SUMOSIM(0.61)->{b_amp_sumo:.2f}x | p=0.50->{b_p050:.2f}x | GMP_SH3PRM(0.16)->{b_gmp_sh3:.2f}x | "
+          f"buf floor(0.14)->{b_buf_floor:.2f}x")
     print(f"    Free AMP+GMP ({amp_gmp:.1f} uM, Park 2016) removal at millimolar Ki=[0.5,1.0] mM (Takaine 2025): "
           f"{comp_mono_1mM:.2f}-{comp_mono_05mM:.2f}x (incl ADP+GDP {mono_di:.1f} uM: {comp_all_1mM:.2f}-{comp_all_05mM:.2f}x)")
 
