@@ -1,0 +1,110 @@
+PC-002478 Production 3D Nonlinear Lattice Suite (Numba 32 threads)
+==================================================================
+
+====================================================================================================
+RUN: 1. OLD Sec. 3.4 Refutation (M_S=0, r=3, lam_S=1e-6, Nf=4, 64^3)
+  Nf=4, Ng=64^3, L=32.0, M_S/H_I=0.0, delta=0.0000, r=3.0, lam_S=1.0e-06, sm=0.0, init=phase_paired, boost=1.0, tau_end=220.0, dt=0.05
+  tau=  0.00 (x=  0.0) | E_other/E_tot(raw)=0.0000 | spec rho_other/rho_tot=0.0000 | max_nk=2.770e-02 (k=0.32, kap2=0.02)
+  tau= 20.00 (x= 44.3) | E_other/E_tot(raw)=0.0000 | spec rho_other/rho_tot=0.0000 | max_nk=6.161e+01 (k=0.11, kap2=0.00)
+  tau= 40.00 (x= 88.5) | E_other/E_tot(raw)=0.0000 | spec rho_other/rho_tot=0.0000 | max_nk=1.876e+02 (k=0.11, kap2=0.00)
+  tau= 60.00 (x=132.8) | E_other/E_tot(raw)=0.0002 | spec rho_other/rho_tot=0.0003 | max_nk=1.038e+03 (k=2.71, kap2=1.50)
+  tau= 80.00 (x=177.1) | E_other/E_tot(raw)=0.0041 | spec rho_other/rho_tot=0.0056 | max_nk=2.071e+04 (k=2.71, kap2=1.50)
+  tau=100.00 (x=221.3) | E_other/E_tot(raw)=0.0808 | spec rho_other/rho_tot=0.0818 | max_nk=3.734e+05 (k=2.71, kap2=1.50)
+  tau=120.00 (x=265.6) | E_other/E_tot(raw)=0.1326 | spec rho_other/rho_tot=0.2152 | max_nk=6.898e+05 (k=2.71, kap2=1.50)
+  tau=140.00 (x=309.9) | E_other/E_tot(raw)=0.2154 | spec rho_other/rho_tot=0.2409 | max_nk=2.037e+06 (k=0.11, kap2=0.00)
+  tau=160.00 (x=354.1) | E_other/E_tot(raw)=0.2008 | spec rho_other/rho_tot=0.2055 | max_nk=1.186e+06 (k=0.11, kap2=0.00)
+  tau=180.00 (x=398.4) | E_other/E_tot(raw)=0.2550 | spec rho_other/rho_tot=0.2682 | max_nk=1.443e+06 (k=0.11, kap2=0.00)
+  tau=200.00 (x=442.7) | E_other/E_tot(raw)=0.2936 | spec rho_other/rho_tot=0.3065 | max_nk=1.215e+06 (k=2.71, kap2=1.50)
+  tau=220.00 (x=486.9) | E_other/E_tot(raw)=0.3392 | spec rho_other/rho_tot=0.4164 | max_nk=4.439e+06 (k=0.11, kap2=0.00)
+  Completed in 45.05 s
+
+====================================================================================================
+RUN: 2a. OLD Sec. 3.4 with r=2 (M_S=0, lam_S=1e-6, Nf=4, 64^3)
+  Nf=4, Ng=64^3, L=32.0, M_S/H_I=0.0, delta=0.0000, r=2.0, lam_S=1.0e-06, sm=0.0, init=phase_paired, boost=1.0, tau_end=60.0, dt=0.05
+  tau=  0.00 (x=  0.0) | E_other/E_tot(raw)=0.0000 | spec rho_other/rho_tot=0.0000 | max_nk=5.928e-02 (k=0.32, kap2=0.02)
+  tau= 10.00 (x= 22.1) | E_other/E_tot(raw)=0.0000 | spec rho_other/rho_tot=0.0001 | max_nk=1.386e+04 (k=0.11, kap2=0.00)
+  tau= 20.00 (x= 44.3) | E_other/E_tot(raw)=0.0682 | spec rho_other/rho_tot=0.3511 | max_nk=2.171e+08 (k=0.11, kap2=0.00)
+  tau= 30.00 (x= 66.4) | E_other/E_tot(raw)=0.1582 | spec rho_other/rho_tot=0.1273 | max_nk=1.804e+08 (k=0.11, kap2=0.00)
+  tau= 40.00 (x= 88.5) | E_other/E_tot(raw)=0.3473 | spec rho_other/rho_tot=0.5487 | max_nk=1.005e+09 (k=0.11, kap2=0.00)
+  tau= 50.00 (x=110.7) | E_other/E_tot(raw)=0.5683 | spec rho_other/rho_tot=0.6865 | max_nk=1.661e+09 (k=0.11, kap2=0.00)
+  tau= 60.00 (x=132.8) | E_other/E_tot(raw)=0.2499 | spec rho_other/rho_tot=0.2291 | max_nk=9.475e+08 (k=0.11, kap2=0.00)
+  Completed in 11.12 s
+
+====================================================================================================
+RUN: 2b. OLD Sec. 3.4 with r=4 (M_S=0, lam_S=1e-6, Nf=4, 64^3)
+  Nf=4, Ng=64^3, L=32.0, M_S/H_I=0.0, delta=0.0000, r=4.0, lam_S=1.0e-06, sm=0.0, init=phase_paired, boost=1.0, tau_end=100.0, dt=0.05
+  tau=  0.00 (x=  0.0) | E_other/E_tot(raw)=0.0000 | spec rho_other/rho_tot=0.0000 | max_nk=1.762e-02 (k=0.32, kap2=0.02)
+  tau= 20.00 (x= 44.3) | E_other/E_tot(raw)=0.0000 | spec rho_other/rho_tot=0.0000 | max_nk=9.452e+01 (k=2.49, kap2=1.27)
+  tau= 40.00 (x= 88.5) | E_other/E_tot(raw)=0.0042 | spec rho_other/rho_tot=0.0079 | max_nk=3.792e+04 (k=2.49, kap2=1.27)
+  tau= 60.00 (x=132.8) | E_other/E_tot(raw)=0.4721 | spec rho_other/rho_tot=0.4780 | max_nk=3.933e+06 (k=2.49, kap2=1.27)
+  tau= 80.00 (x=177.1) | E_other/E_tot(raw)=0.6787 | spec rho_other/rho_tot=0.7714 | max_nk=3.611e+06 (k=2.49, kap2=1.27)
+  tau=100.00 (x=221.3) | E_other/E_tot(raw)=0.5664 | spec rho_other/rho_tot=0.6708 | max_nk=1.724e+06 (k=2.49, kap2=1.27)
+  Completed in 16.69 s
+
+====================================================================================================
+RUN: 3a. NEW Mass-Dominated SUDDEN (M_S=3 H_I, d=1/3, r=4, lam_S=1e-6, Nf=4, 64^3, L=12)
+  Nf=4, Ng=64^3, L=12.0, M_S/H_I=3.0, delta=0.3333, r=4.0, lam_S=1.0e-06, sm=0.0, init=phase_paired, boost=1.0, tau_end=20.0, dt=0.004
+  tau=  0.00 (a= 1.00) | E_other/E_tot(raw)=1.729e-04 | n_Sk/n_S0(1)=+1.899e-08 | sum(3)=+5.698e-08 (44x=+8.357e-07) | f_self=+1.975e-08 | max_nk=+7.573e-02 (k=0.87)
+  tau=  4.00 (a= 5.00) | E_other/E_tot(raw)=5.158e-05 | n_Sk/n_S0(1)=+2.905e-08 | sum(3)=+8.715e-08 (44x=+1.278e-06) | f_self=+2.770e-08 | max_nk=+4.542e-01 (k=0.87)
+  tau=  8.00 (a= 9.00) | E_other/E_tot(raw)=4.332e-05 | n_Sk/n_S0(1)=+2.840e-08 | sum(3)=+8.519e-08 (44x=+1.249e-06) | f_self=+2.721e-08 | max_nk=+5.399e-01 (k=0.29)
+  tau= 12.00 (a=13.00) | E_other/E_tot(raw)=4.123e-05 | n_Sk/n_S0(1)=+2.835e-08 | sum(3)=+8.506e-08 (44x=+1.248e-06) | f_self=+2.716e-08 | max_nk=+5.742e-01 (k=0.29)
+  tau= 16.00 (a=17.00) | E_other/E_tot(raw)=4.050e-05 | n_Sk/n_S0(1)=+2.852e-08 | sum(3)=+8.557e-08 (44x=+1.255e-06) | f_self=+2.757e-08 | max_nk=+6.004e-01 (k=0.29)
+  tau= 20.00 (a=21.00) | E_other/E_tot(raw)=4.020e-05 | n_Sk/n_S0(1)=+2.891e-08 | sum(3)=+8.674e-08 (44x=+1.272e-06) | f_self=+2.757e-08 | max_nk=+6.069e-01 (k=0.29)
+  Completed in 39.71 s
+
+====================================================================================================
+RUN: 3b. NEW Mass-Dominated SUDDEN IR-Box Check (L=24, 64^3)
+  Nf=4, Ng=64^3, L=24.0, M_S/H_I=3.0, delta=0.3333, r=4.0, lam_S=1.0e-06, sm=0.0, init=phase_paired, boost=1.0, tau_end=20.0, dt=0.004
+  tau=  0.00 (a= 1.00) | E_other/E_tot(raw)=1.166e-05 | n_Sk/n_S0(1)=+1.494e-08 | sum(3)=+4.483e-08 (44x=+6.575e-07) | f_self=+1.733e-08 | max_nk=+8.169e-02 (k=0.43)
+  tau=  4.00 (a= 5.00) | E_other/E_tot(raw)=5.397e-06 | n_Sk/n_S0(1)=+2.716e-08 | sum(3)=+8.149e-08 (44x=+1.195e-06) | f_self=+2.811e-08 | max_nk=+4.934e-01 (k=0.43)
+  tau=  8.00 (a= 9.00) | E_other/E_tot(raw)=5.088e-06 | n_Sk/n_S0(1)=+2.633e-08 | sum(3)=+7.898e-08 (44x=+1.158e-06) | f_self=+2.771e-08 | max_nk=+5.839e-01 (k=0.43)
+  tau= 12.00 (a=13.00) | E_other/E_tot(raw)=5.025e-06 | n_Sk/n_S0(1)=+2.622e-08 | sum(3)=+7.866e-08 (44x=+1.154e-06) | f_self=+2.774e-08 | max_nk=+6.176e-01 (k=0.43)
+  tau= 16.00 (a=17.00) | E_other/E_tot(raw)=5.013e-06 | n_Sk/n_S0(1)=+2.627e-08 | sum(3)=+7.882e-08 (44x=+1.156e-06) | f_self=+2.791e-08 | max_nk=+6.435e-01 (k=0.43)
+  tau= 20.00 (a=21.00) | E_other/E_tot(raw)=5.016e-06 | n_Sk/n_S0(1)=+2.632e-08 | sum(3)=+7.895e-08 (44x=+1.158e-06) | f_self=+2.801e-08 | max_nk=+6.502e-01 (k=0.43)
+  Completed in 37.28 s
+
+====================================================================================================
+RUN: 4. FULL N=45-FIELD 3D NONLINEAR LATTICE (all 45 copies, M_S=3 H_I, d=1/3, r=4, lam_S=1e-6, 32^3)
+  Nf=45, Ng=32^3, L=8.0, M_S/H_I=3.0, delta=0.3333, r=4.0, lam_S=1.0e-06, sm=0.0, init=phase_paired, boost=1.0, tau_end=20.0, dt=0.004
+  tau=  0.00 (a= 1.00) | E_other/E_tot(raw)=8.188e-04 | n_Sk/n_S0(1)=+1.801e-08 | sum(44)=+7.923e-07 (44x=+7.923e-07) | f_self=+1.742e-08 | max_nk=+1.941e-01 (k=0.43)
+  tau=  4.00 (a= 5.00) | E_other/E_tot(raw)=2.888e-04 | n_Sk/n_S0(1)=+2.867e-08 | sum(44)=+1.261e-06 (44x=+1.261e-06) | f_self=+2.588e-08 | max_nk=+8.199e-01 (k=0.43)
+  tau=  8.00 (a= 9.00) | E_other/E_tot(raw)=2.575e-04 | n_Sk/n_S0(1)=+2.790e-08 | sum(44)=+1.228e-06 (44x=+1.228e-06) | f_self=+2.533e-08 | max_nk=+9.647e-01 (k=0.43)
+  tau= 12.00 (a=13.00) | E_other/E_tot(raw)=2.501e-04 | n_Sk/n_S0(1)=+2.786e-08 | sum(44)=+1.226e-06 (44x=+1.226e-06) | f_self=+2.545e-08 | max_nk=+1.016e+00 (k=0.43)
+  tau= 16.00 (a=17.00) | E_other/E_tot(raw)=2.479e-04 | n_Sk/n_S0(1)=+2.806e-08 | sum(44)=+1.235e-06 (44x=+1.235e-06) | f_self=+2.544e-08 | max_nk=+1.055e+00 (k=0.43)
+  tau= 20.00 (a=21.00) | E_other/E_tot(raw)=2.472e-04 | n_Sk/n_S0(1)=+2.821e-08 | sum(44)=+1.241e-06 (44x=+1.241e-06) | f_self=+2.541e-08 | max_nk=+1.065e+00 (k=0.43)
+  Completed in 74.78 s
+
+====================================================================================================
+RUN: 5. NEW Mass-Dominated SMOOTH (M_S=3 H_I, d=0.5, r=4, sm=1.0, lam_S=1e-6, Nf=4, 64^3)
+  Nf=4, Ng=64^3, L=12.0, M_S/H_I=3.0, delta=0.5000, r=4.0, lam_S=1.0e-06, sm=1.0, init=phase_paired, boost=1.0, tau_end=20.0, dt=0.004
+  tau=  0.00 (a= 1.00) | E_other/E_tot(raw)=-1.019e-03 | n_Sk/n_S0(1)=-3.450e-15 | sum(3)=-1.035e-14 (44x=-1.518e-13) | f_self=+6.836e-15 | max_nk=+7.339e-08 (k=0.87)
+  tau=  4.00 (a= 5.00) | E_other/E_tot(raw)=4.187e-05 | n_Sk/n_S0(1)=+4.229e-09 | sum(3)=+1.269e-08 (44x=+1.861e-07) | f_self=+3.456e-09 | max_nk=+6.088e-01 (k=0.29)
+  tau=  8.00 (a= 9.00) | E_other/E_tot(raw)=3.506e-05 | n_Sk/n_S0(1)=+3.657e-09 | sum(3)=+1.097e-08 (44x=+1.609e-07) | f_self=+2.582e-09 | max_nk=+7.147e-01 (k=0.29)
+  tau= 12.00 (a=13.00) | E_other/E_tot(raw)=3.327e-05 | n_Sk/n_S0(1)=+3.502e-09 | sum(3)=+1.051e-08 (44x=+1.541e-07) | f_self=+2.687e-09 | max_nk=+7.560e-01 (k=0.29)
+  tau= 16.00 (a=17.00) | E_other/E_tot(raw)=3.237e-05 | n_Sk/n_S0(1)=+3.226e-09 | sum(3)=+9.679e-09 (44x=+1.420e-07) | f_self=+2.419e-09 | max_nk=+7.661e-01 (k=0.29)
+  tau= 20.00 (a=21.00) | E_other/E_tot(raw)=3.207e-05 | n_Sk/n_S0(1)=+3.383e-09 | sum(3)=+1.015e-08 (44x=+1.488e-07) | f_self=+2.796e-09 | max_nk=+7.863e-01 (k=0.29)
+  Completed in 38.26 s
+
+====================================================================================================
+RUN: 6a. EXTREME NONLINEAR STRESS TEST (lam_S=1e-4, boost=10x => 10^4x power, Nf=4, 64^3)
+  Nf=4, Ng=64^3, L=12.0, M_S/H_I=3.0, delta=0.3333, r=4.0, lam_S=1.0e-04, sm=0.0, init=phase_paired, boost=10.0, tau_end=20.0, dt=0.004
+  tau=  0.00 (a= 1.00) | E_other/E_tot(raw)=5.103e-01 | n_Sk/n_S0(1)=+1.432e-01 | sum(3)=+4.297e-01 (44x=+6.302e+00) | f_self=+1.432e-01 | max_nk=+5.724e+01 (k=0.87)
+  tau=  4.00 (a= 5.00) | E_other/E_tot(raw)=3.021e-01 | n_Sk/n_S0(1)=+1.269e-01 | sum(3)=+3.808e-01 (44x=+5.585e+00) | f_self=+1.270e-01 | max_nk=+1.020e+02 (k=0.87)
+  tau=  8.00 (a= 9.00) | E_other/E_tot(raw)=2.711e-01 | n_Sk/n_S0(1)=+1.258e-01 | sum(3)=+3.775e-01 (44x=+5.536e+00) | f_self=+1.259e-01 | max_nk=+1.119e+02 (k=0.87)
+  tau= 12.00 (a=13.00) | E_other/E_tot(raw)=2.628e-01 | n_Sk/n_S0(1)=+1.265e-01 | sum(3)=+3.795e-01 (44x=+5.566e+00) | f_self=+1.266e-01 | max_nk=+1.157e+02 (k=0.87)
+  tau= 16.00 (a=17.00) | E_other/E_tot(raw)=2.590e-01 | n_Sk/n_S0(1)=+1.267e-01 | sum(3)=+3.800e-01 (44x=+5.573e+00) | f_self=+1.267e-01 | max_nk=+1.174e+02 (k=0.87)
+  tau= 20.00 (a=21.00) | E_other/E_tot(raw)=2.585e-01 | n_Sk/n_S0(1)=+1.275e-01 | sum(3)=+3.825e-01 (44x=+5.610e+00) | f_self=+1.276e-01 | max_nk=+1.190e+02 (k=0.87)
+  Completed in 39.82 s
+
+====================================================================================================
+RUN: 6b. Standard Rayleigh-Gaussian IC cross-check (M_S=3 H_I, d=1/3, r=4, lam_S=1e-6, Nf=4, 64^3)
+  Nf=4, Ng=64^3, L=12.0, M_S/H_I=3.0, delta=0.3333, r=4.0, lam_S=1.0e-06, sm=0.0, init=gaussian, boost=1.0, tau_end=20.0, dt=0.004
+  tau=  0.00 (a= 1.00) | E_other/E_tot(raw)=1.728e-04 | n_Sk/n_S0(1)=+8.765e-09 | sum(3)=+2.629e-08 (44x=+3.857e-07) | f_self=+2.622e-08 | max_nk=+2.461e-01 (k=0.29)
+  tau=  4.00 (a= 5.00) | E_other/E_tot(raw)=5.155e-05 | n_Sk/n_S0(1)=+1.944e-08 | sum(3)=+5.833e-08 (44x=+8.556e-07) | f_self=+3.547e-08 | max_nk=+5.441e-01 (k=0.29)
+  tau=  8.00 (a= 9.00) | E_other/E_tot(raw)=4.329e-05 | n_Sk/n_S0(1)=+1.892e-08 | sum(3)=+5.676e-08 (44x=+8.324e-07) | f_self=+3.498e-08 | max_nk=+6.112e-01 (k=0.29)
+  tau= 12.00 (a=13.00) | E_other/E_tot(raw)=4.120e-05 | n_Sk/n_S0(1)=+1.876e-08 | sum(3)=+5.627e-08 (44x=+8.253e-07) | f_self=+3.529e-08 | max_nk=+6.363e-01 (k=0.29)
+  tau= 16.00 (a=17.00) | E_other/E_tot(raw)=4.047e-05 | n_Sk/n_S0(1)=+1.901e-08 | sum(3)=+5.703e-08 (44x=+8.364e-07) | f_self=+3.555e-08 | max_nk=+6.558e-01 (k=0.29)
+  tau= 20.00 (a=21.00) | E_other/E_tot(raw)=4.017e-05 | n_Sk/n_S0(1)=+1.937e-08 | sum(3)=+5.812e-08 (44x=+8.524e-07) | f_self=+3.566e-08 | max_nk=+6.613e-01 (k=0.29)
+  Completed in 43.36 s
+
+ALL 9 PRODUCTION 3D LATTICE RUNS COMPLETED IN 346.08 s.

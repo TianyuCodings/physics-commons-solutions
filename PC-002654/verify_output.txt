@@ -1,46 +1,65 @@
 ==============================================================================
-PART 1: Exact Three-Way Pythagorean Decomposition of s_{s,rel}/n_s
+PART 1: Exact Three-Way Pythagorean Decomposition (Theorem 1)
 ==============================================================================
   [1a] Agyrotropic 3D Gaussian: s_Gauss=-0.903545 = s_aniso(-0.295983) + s_agyro(-0.607561), err=0.00e+00
   [1b] 2-Beam (M=2.5): s_rel=-1.013074 = s_aniso(-0.698516) + s_HO(-0.314558), err=0.00e+00
-  [1c] 2-Temp Iso Mix: s_rel=s_HO=-0.254896 (s_Gauss=0; thermal-mix bound=0.544486)
-  [1d] Liang et al. (JPP 2020) Table 1 reproduced: Egedal=0.1517 (pub 0.151), Beam=0.3233 (pub 0.323), Bi-M=0.0700 (pub 0.0700)
-       Egedal (b=0.70, Phi=0.5): Tpar/Tperp= 1.82 | s_rel=-0.0906 = s_aniso(-0.0633) + s_HO(-0.0273) [HO=30.2%]
-       Egedal (b=0.50, Phi=1.5): Tpar/Tperp= 3.94 | s_rel=-0.4050 = s_aniso(-0.3388) + s_HO(-0.0662) [HO=16.4%]
-       Egedal (b=0.30, Phi=4.0): Tpar/Tperp=12.22 | s_rel=-1.1904 = s_aniso(-1.0825) + s_HO(-0.1079) [HO= 9.1%]
-       Egedal (b=0.15, Phi=8.0): Tpar/Tperp=42.38 | s_rel=-2.3011 = s_aniso(-2.1680) + s_HO(-0.1331) [HO= 5.8%]
+  [1c] 2-Temp Iso Mix: s_rel=s_HO=-0.254896 (s_Gauss=0; fine-grained thermal-mix bound=0.544486)
+  [1d] Liang et al. (JPP 2020) Table 1: Egedal=0.1517 (pub 0.151), Beam=0.3233 (pub 0.323), Bi-M=0.0700 (pub 0.0700)
+  [1e] Wishart finite-N bias (N=512): s_aniso=-0.00084 (theory -0.00098), s_agyro=-0.00373 (theory -0.00391)
 
 ==============================================================================
-PART 2: Exact Collisionless Vlasov Gaussian-Rate Identity
+PART 2: Exact Collisionless Vlasov Gaussian-Rate Identity (Theorem 2)
   n_s dE_{s,Gauss}/dt = -Pi-D_s + div(q_s) - (P_s/2) Tr[P_s^{-1} (div Q_s)]
 ==============================================================================
-  LHS (n dE_Gauss/dt)  = +5.246821316299786e-02
-  RHS (-PiD + H_aniso) = +5.246821316299778e-02
-  |LHS - RHS|          = 7.633e-17  (PASSED < 1e-14)
+  [2a] General non-gyrotropic GMM: LHS=+5.246821316299786e-02, RHS=+5.246821316299778e-02, |err|=7.63e-17
+  [2b] Bi-Maxwellian Cassak (2023) Eq. (S.27) match: dE=+0.720000000000, |err|=2.22e-16
 
 ==============================================================================
-PART 3: Exact Asymmetric Liouville Scaling & Low/High-Beta Crossover
+PART 3: Exact Eq. (6) Sign Proof, Beta Crossovers & Coarse-Grained Mixing (Thm 3)
 ==============================================================================
-  [3a] High-beta perturbative exponent: |s_rel| ~ beta^(-1.921) (exact -2.000; dE_rel/dt ~ T|s_rel| ~ beta^(-0.921))
-  [3b] Low-beta Liouville log law: max relative error vs exact integral = 0.17% (PASSED < 3%)
-  [3c] Asymmetric Liouville mixing terms (beta1=2.30, pressure balanced):
-       C0_sym      (B2=1.0, n2=1.00): mix_T=-0.0000, mix_n=-0.0000, total_mix=-0.0000
-       C3_asym_mp  (B2=1.6, n2=0.35): mix_T=+0.0008, mix_n=+0.0993, total_mix=+0.1000
-       C2_asym_B   (B2=1.6, n2=1.00): mix_T=+0.2008, mix_n=-0.0000, total_mix=+0.2008
-       C1_asym_n   (B2=1.0, n2=0.35): mix_T=+0.1813, mix_n=+0.1209, total_mix=+0.3022
+  [3a] Eq. (6) Exact Sign Test:
+       -int((Pi-D - div q)/T)          = -7.841196751348201e+00
+       -int(Pi-D/T) - int(q.grad(1/T)) = -7.841196751348201e+00  (|err|=0.00e+00, PASS)
+       -int(Pi-D/T) + int(q.grad(1/T)) = -5.493369498152690e+00  (|err|=2.348, REJECTED)
+  [3b] Beta crossover: high-beta slope=-1.921 (exact -2.0), low-beta log max err=0.17%
+  [3c] Exact Asymmetric Mixing & Coarse-Graining Identities (beta_i1=2.0, beta_e1=0.3):
+       C0_sym    : fineMix=-0.0000 (mix_T=-0.0000, mix_n=D_KL(eta||phi)=-0.0000, err=0.0e+00) | JS_vel=0.0000 => cg_iso_KL=0.0000 (err=3.3e-16)
+       C3_asym_mp: fineMix=+0.1000 (mix_T=0.0008, mix_n=D_KL(eta||phi)=0.0993, err=5.6e-17) | JS_vel=0.0008 => cg_iso_KL=0.0000 (err=4.4e-17)
+       C2_asym_B : fineMix=+0.2008 (mix_T=0.2008, mix_n=D_KL(eta||phi)=-0.0000, err=0.0e+00) | JS_vel=0.1654 => cg_iso_KL=0.0355 (err=2.8e-16)
+       C1_asym_n : fineMix=+0.3022 (mix_T=0.1813, mix_n=D_KL(eta||phi)=0.1209, err=4.2e-17) | JS_vel=0.1372 => cg_iso_KL=0.0441 (err=5.8e-16)
+  [3d] k-NN thermal entropy flux estimator J_th,x: exact=-0.8705, kNN=-0.8716 (rel err=0.13%, PASS)
 
 ==============================================================================
-PART 4: Live Pure-NumPy 2D3V Electromagnetic PIC Parameter Verification
+PART 4: Production 20-Run Dataset Verification (Tables 1-5, Fits, Eqs. 6 & 7)
 ==============================================================================
-  [V1_lowbeta ] 18.8s | dpsi=+0.323 | dU=+0.47% | divB=9.4e-14 g=4.4e-16 | eEDR=-0.066(an=-0.00,ag=-0.02,HO=-0.05) eExh=-0.023 | iEDR=-0.265(HO=-0.15) iExh=-0.159
-  [V2_highbeta] 20.8s | dpsi=+0.156 | dU=+0.28% | divB=1.1e-13 g=1.8e-15 | eEDR=-0.027(an=-0.00,ag=-0.01,HO=-0.02) eExh=-0.020 | iEDR=-0.035(HO=-0.00) iExh=-0.044
-  [V3_Bg15    ] 20.8s | dpsi=+0.365 | dU=+0.30% | divB=1.0e-13 g=8.9e-16 | eEDR=-0.072(an=-0.06,ag=-0.01,HO=-0.00) eExh=-0.073 | iEDR=-0.099(HO=-0.04) iExh=-0.063
-  [V4_asym_n  ] 11.8s | dpsi=+0.155 | dU=+0.13% | divB=9.1e-14 g=1.8e-15 | eEDR=-0.025(an=-0.00,ag=-0.01,HO=-0.01) eExh=-0.013 | iEDR=-0.124(HO=-0.07) iExh=-0.112
-  [PASS] Temporal growth (low-beta): s_e,EDR=-0.066 (t=0: -0.005), s_i,EDR=-0.265 (t=0: -0.011)
-  [PASS] Beta scaling: |s_e,EDR| low/high = 2.43x, |s_i,EDR| low/high = 7.55x, |s_i,Exh| low/high = 3.63x
-  [PASS] Guide-field transition (Bg=1.5): e_EDR aniso=79.8%, agyro drops 24.9% -> 14.4%, |s_e,Exh| boost = 3.11x
-  [PASS] Asymmetric mixing (n2/n1=0.35 vs sym): |s_i,EDR| boost = 3.54x, |s_i,Exh| boost = 2.56x, i_EDR HO=57.1%
+  [4a] All 20 runs loaded from outputs/: max|dU|=0.93%, max|divB|=6.8e-13, max|Gauss|=1.2e-12 (PASS)
+  [4b] Table 1 & Joint 2D beta fits verified:
+       i_EDR ~ bi^(-0.637+-0.061) * be^(-0.186+-0.064) [R2=0.973]
+       e_EDR ~ bi^(-0.358+-0.111) * be^(-0.853+-0.116) [R2=0.956]
+       Cross-species check (fixed bi=0.50, A7->R0->A4): i_EDR=-0.150->-0.134->-0.075
+  [4c] Table 2 (Series B) verified: i_Exh |s|=[0.103, 0.107, 0.11, 0.095, 0.078] (non-monotonic peak at Bg=1.0), e_EDR aniso 11.4%->70.1%, e_Exh boost 3.48x
+  [4d] Table 3 & Eq. (7) CV budgets verified: antiparallel |s_i,Exh|=0.038<0.082<0.108<0.117;
+       Direct Delta_Sigma_flux(i): C2=+2.501, C3=+3.140, C4(Bg=1)=+0.083 (C0/C1 stalled high-beta N_out<0)
+  [4e] Table 4 (temporal) verified: B3_Bg20 e_EDR Peak=-0.165->Dev=-0.132 (relaxes in EDR while e_Exh grows -0.004->-0.175)
+  [4f] Table 5 & Eq. (6) PIC sign verified (max discrete IBP err=4.4e-16):
+       C2_asym_B r_ok=+0.994 vs r_wrong=-0.948; C1_asym_n r_ok=+0.958 vs r_wrong=-0.928; A5_lowBi r_ok=+0.984 vs r_wrong=-0.490
 
 ==============================================================================
-ALL VERIFICATIONS PASSED in 72.19 s.
+PART 5: Live Pure-NumPy Exact-Esirkepov 2D3V EM-PIC Verification (No Poisson Cleaning)
+==============================================================================
+  [5a] Exact production-grid (128x64, ppc=48, mi/me=16) step-for-step reproduction vs outputs/*.json:
+       R0_base    (28 steps, 17.5s): U0_err=0.00e+00, U1_err=0.00e+00, dpsi_err=4.44e-16 | divB=3.0e-14, Gauss=3.1e-14 (PASS)
+       B3_Bg20    (33 steps, 19.5s): U0_err=0.00e+00, U1_err=1.46e-16, dpsi_err=8.88e-16 | divB=2.6e-14, Gauss=2.7e-14 (PASS)
+       C2_asym_B  (33 steps, 19.6s): U0_err=0.00e+00, U1_err=0.00e+00, dpsi_err=8.88e-16 | divB=3.4e-14, Gauss=6.0e-14 (PASS)
+  [5b] Standalone reduced-grid (48x24, mi/me=9, ppc=16) live Esirkepov physics trend check:
+  [V1_lowbeta ] 11.2s | dpsi=+0.341 | dU=+0.70% | divB=5.6e-14 g=3.4e-14 | eEDR=-0.116(an=-0.01,ag=-0.03,HO=-0.08) eExh=-0.042 | iEDR=-0.215(HO=-0.11) iExh=-0.190
+  [V2_highbeta] 11.9s | dpsi=+0.157 | dU=+0.54% | divB=5.6e-14 g=3.2e-14 | eEDR=-0.024(an=+0.00,ag=+0.00,HO=-0.03) eExh=-0.004 | iEDR=-0.062(HO=-0.03) iExh=-0.039
+  [V3_Bg15    ] 10.4s | dpsi=+0.268 | dU=+0.34% | divB=5.5e-14 g=4.6e-14 | eEDR=-0.067(an=-0.04,ag=-0.01,HO=-0.02) eExh=-0.045 | iEDR=-0.119(HO=-0.05) iExh=-0.072
+  [V4_asym_n  ]  9.2s | dpsi=+0.106 | dU=+0.42% | divB=7.3e-14 g=4.5e-14 | eEDR=-0.023(an=+0.00,ag=-0.00,HO=-0.02) eExh=-0.032 | iEDR=-0.092(HO=-0.06) iExh=-0.097
+       [PASS] Beta: |s_e,EDR| low/high=4.78x, |s_i,EDR|=3.45x, |s_i,Exh|=4.85x
+       [PASS] Guide field (Bg=1.5): eEDR aniso 8.5%->56.3%, agyro 24.0%->15.2%, |s_e,Exh|=-0.045 (exceeds low-beta Bg=0 -0.042)
+       [PASS] Asymmetry (n2/n1=0.35): |s_i,EDR| boost=1.48x, |s_i,Exh| boost=2.47x (iEDR HO=60.3%)
+
+==============================================================================
+ALL VERIFICATIONS PASSED in 99.87 s.
 ==============================================================================

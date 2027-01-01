@@ -1,5 +1,5 @@
 ==============================================================================
-SECTION 1: SCALE-SETTING & SU(3) ChPT / FLAG 2024 HADRONIC INPUTS
+SECTION 1: SCALE-SETTING, SU(3) ChPT / FLAG 2024 INPUTS, & PIONLESS-EFT RG
 ==============================================================================
 1-loop RG decoupling exponent (Nf=3 -> Nf=2): 1 - b0^(3)/b0^(2) = 0.068966 = 2/29
 Note: m_s(2 GeV) ~ 93 MeV << Lambda_MSbar^(3) = 338(10) MeV (FLAG 2024), so
@@ -12,11 +12,12 @@ Exact mu-invariance verified (|diff| < 1e-14 across mu = 0.548, 0.770, 1.000 GeV
   K_N^s (FLAG 2024 Nf=2+1)   = 0.0478 +- 0.0068  (Nf=2+1+1: 0.0437 +- 0.0094)
   K_Delta^s (Ren et al. 1307)= 0.0568 +- 0.0203
 
-Analytical Pionless-EFT cutoff dependence of fixed-C0 kinetic derivative:
-  Lambda =  200.0 MeV  =>  d ln B_d / d ln m_N |_(C0 fixed) = +4.57
-  Lambda =  450.0 MeV  =>  d ln B_d / d ln m_N |_(C0 fixed) = +11.54
-  Lambda =  600.0 MeV  =>  d ln B_d / d ln m_N |_(C0 fixed) = +15.72
-  Lambda = 1000.0 MeV  =>  d ln B_d / d ln m_N |_(C0 fixed) = +26.86
+Fixed-C0 Pionless-EFT sharp-cutoff kinetic derivative d ln B_d / d ln m_N |_(C0 fixed):
+  Lambda [MeV]   Exact(an)  Exact(num)   <T>_d/B_d  Asymp(full)  Trunc(-3+4L/pg)
+         200.0     +4.3677     +4.3677     +4.3677      +4.1930          +2.5719
+         450.0    +11.2373    +11.2373    +11.2373     +11.1579          +9.5368
+         600.0    +15.3965    +15.3965    +15.3965     +15.3368         +13.7157
+        1000.0    +26.5166    +26.5166    +26.5166     +26.4806         +24.8595
 
 ==============================================================================
 SECTION 2: BONN-B RESONANCE SATURATION & TPE LEC BENCHMARKS
@@ -80,7 +81,7 @@ Component-by-component decomposition of K_Bd^s (FLAG_corrV_ext, Fit 3):
 
 Sign-clash diagnostic: plugging outdated SU(3)-singlet K_sigma^s = 0.33..0.54
   into our N^2LO solver yields K_Bd^s = -9.2 to -20.9 (reproducing -13 to -17 of 0212403/2211.03325!),
-  whereas SU(3) IAM (|K_sigma^s| <= 0.05) shifts K_Bd^s to +0.74 +- 2.00 (vary_ff=F) / +1.20 +- 2.97 (vary_ff=T).
+  whereas SU(3) IAM (|K_sigma^s| <= 0.05) shifts K_Bd^s to +0.74 +- 2.01 (vary_ff=F) / +1.20 +- 2.97 (vary_ff=T).
 Hidden-strangeness a_0(980) sensitivity (if K_a0^s = 0.40): +2.25 (pure 1/M^2) to +3.78 (Bonn-B ff),
   partially opposed by f_0(980) attraction in Nijm-93 (nucl-th/0106007 Table III: Ct_f0=-0.201 vs Ct_a0=+0.094).
 QCD Feynman-Hellmann sigma_{B;s,d} [vary_ff=False]: -1.64 +- 4.47 MeV (vs kinetic -0.56+-0.08 MeV; NPLQCD 806 MeV: -1.5+-2.4 MeV)
@@ -102,21 +103,60 @@ d       +0.811 +-  1.709    +0.607 +-  0.943     +0.426            +0.252
 7Be     +0.766 +-  2.061    +0.627 +-  1.452     +0.263         (omitted)
 8Be     +0.674 +-  1.811    +0.547 +-  1.265     +0.230         (omitted)
 
+------------------------------------------------------------------------------
+SECTION 4B: 3-BODY STM & FIXED-POTENTIAL FADDEEV ANALYSIS OF 2502.15409 3He GAP
+------------------------------------------------------------------------------
+3-boson Efimov benchmark: L1/L0 = 22.931 (asymptotic exp(pi/s0) = 22.694)
+Coupled-channel LO pionless-EFT STM (fixed Lambda_*, nucl-th/9906032):
+  3H  Lam= 300.0 MeV: H0=+0.1939, K_B3^Bd=+0.3157, K_B3^as=+0.0596 => K_B3^mN(NLEFT 2N, fixed L*)=+1.782
+  3H  Lam= 600.0 MeV: H0=-0.4289, K_B3^Bd=+0.3101, K_B3^as=+0.0615 => K_B3^mN(NLEFT 2N, fixed L*)=+1.773
+  3H  Lam=1200.0 MeV: H0=-1.9516, K_B3^Bd=+0.3109, K_B3^as=+0.0615 => K_B3^mN(NLEFT 2N, fixed L*)=+1.778
+  Unitary benchmark (Lam=600): B3(Bd=0)/B3(phys) = 0.501, B3(unitary)/B3(phys) = 0.569 (cf. 0704.3726 ~0.5)
+  3He Lam= 600.0 MeV: H0=-0.5031, K_B3^Bd=+0.3286, K_B3^as=+0.0625 => K_B3^mN(NLEFT 2N, fixed L*)=+1.902
+  NLO-range (Lam=200): K_B3^Bd=+0.3373, K_B3^as=+0.0778, K_B3^rt=+0.436, K_B3^rs=+0.409
+
+Exact fixed-potential 3-body Faddeev (Yamaguchi 2N + 3N matched to NLEFT K_Bd=5.276, K_as=13.437):
+  3H (Lam3=300 MeV): K_B3H^mN = +3.555 (NLEFT: +3.477+-0.039; 2.2% agreement; Lam3=250..400 -> +3.581..+3.527)
+  Exact decomposition: +0.509*(5.276+1) + +0.109*13.437 + (-0.113) - 1 = +3.555
+  3He (mN-indep. Coulomb shift): K_B3He^mN = +3.85 (NLEFT B-ratio) to +3.91 (expt B-ratio), vs NLEFT +3.662+-0.066
+  Ratio K_B3H^mN/K_Bd^mN: Yamaguchi 0.674, NLEFT 0.659, AV18 0.682, AV14 0.695 (vs 2502.15409 eq:KEFT 9.05/5.276 = 1.715)
+
 ==============================================================================
-SECTION 5: RUPAK (2000) BENCHMARK & ALL 13 BBN THERMAL REACTION RATES
+SECTION 5: RUPAK (2000) BENCHMARK, BFD A=5 RESONANCES & ALL 13 BBN RATES
 ==============================================================================
 Rupak (2000, nucl-th/9911018) Table 1 benchmark: ALL 9 energies matched (max rel err = 8.00e-04).
+BFD (arXiv:0907.2288 Sec. III) A=5 light-quark benchmark: K_5He*(max/avg)=-3.19/-2.21 (pub -3.19/-2.21), K_5Li*(max/avg)=-3.35/-2.29 (pub -3.35/-2.29).
 
-Thermal reaction-rate sensitivities d ln(Rate)/d ln(m_s) at T9 = 0.8:
-Reaction      2502.15409 (0,0)       N2LO ChEFT(F)    AV18+UIX(no dEr)      AV18+UIX(+dEr)
+A=5 resonance energy shifts dE_r / d ln(m_s) [MeV] (AV18+UIX):
+  min (equal frac, a=0)   : dEr(5He*)/dlnms = +1.632 +-  2.649 MeV | dEr(5Li*)/dlnms = +2.043 +-  3.730 MeV
+  BFD avg (a=0.5)         : dEr(5He*)/dlnms = -3.592 +- 11.319 MeV | dEr(5Li*)/dlnms = -3.136 +- 10.114 MeV
+  max (equal abs, a=1)    : dEr(5He*)/dlnms = -8.817 +- 25.282 MeV | dEr(5Li*)/dlnms = -8.314 +- 23.953 MeV
+  BFD prescription half-spread: +- 5.225 MeV (5He*), +- 5.178 MeV (5Li*)
+
+A=5 resonant rate sensitivities d ln(Rate)/d ln(m_s) across BFD prescriptions (AV18+UIX):
+  T9=0.8 no dEr          : t(d,n)4He =    +0.12 +-   0.61 | 3He(d,p)4He =   +0.13 +-   0.73
+  T9=0.8 min (a=0)       : t(d,n)4He =   +24.06 +-  39.47 | 3He(d,p)4He =   -1.09 +-   1.50
+  T9=0.8 BFD avg (a=0.5) : t(d,n)4He =   -52.57 +- 165.41 | 3He(d,p)4He =   +2.01 +-   6.78
+  T9=0.8 max (a=1)       : t(d,n)4He =  -129.20 +- 370.19 | 3He(d,p)4He =   +5.10 +-  15.07
+  T9=0.8 BFD avg total t(d,n)4He  :   -52.57 +- 165.41 (had) +- 76.63 (pres) =   -52.57 +- 182.29
+  T9=0.8 BFD avg total 3He(d,p)4He:    +2.01 +-   6.78 (had) +-  3.10 (pres) =    +2.01 +-   7.46
+  T9=0.3 no dEr          : t(d,n)4He =    +0.10 +-   0.62 | 3He(d,p)4He =   +0.09 +-   0.74
+  T9=0.3 min (a=0)       : t(d,n)4He =   +12.92 +-  21.43 | 3He(d,p)4He =  -12.78 +-  22.77
+  T9=0.3 BFD avg (a=0.5) : t(d,n)4He =   -28.12 +-  88.30 | 3He(d,p)4He =  +19.86 +-  64.48
+  T9=0.3 max (a=1)       : t(d,n)4He =   -69.15 +- 197.98 | 3He(d,p)4He =  +52.49 +- 151.70
+  T9=0.3 BFD avg total t(d,n)4He  :   -28.12 +-  88.30 (had) +- 41.04 (pres) =   -28.12 +-  97.37
+  T9=0.3 BFD avg total 3He(d,p)4He:   +19.86 +-  64.48 (had) +- 32.64 (pres) =   +19.86 +-  72.27
+
+Thermal reaction-rate sensitivities d ln(Rate)/d ln(m_s) at T9 = 0.8 (BFD avg for +dEr):
+Reaction      2502.15409 (0,0)       N2LO ChEFT(F)    AV18+UIX(no dEr)    AV18+UIX(BFD avg)
 npdg           +0.690 +- 0.098      +2.31 +-   6.70    +2.93 +-   7.89     +2.93 +-   7.89
 dpg            +0.360 +- 0.051      +4.22 +-  11.48    +2.32 +-   6.50     +2.32 +-   6.50
 ddn            -0.034 +- 0.005      +0.87 +-   2.52    +0.32 +-   1.24     +0.32 +-   1.24
 ddp            -0.032 +- 0.005      +1.01 +-   2.90    +0.34 +-   1.31     +0.34 +-   1.31
 tpg            +0.074 +- 0.011      +0.94 +-   2.72    +1.33 +-   3.79     +1.33 +-   3.79
 he3np          +0.016 +- 0.002      +0.83 +-   2.33    +0.12 +-   0.42     +0.12 +-   0.42
-tdn            -0.084 +- 0.012      +0.05 +-   0.40    +0.12 +-   0.61    +24.06 +-  39.47
-he3dp          -0.112 +- 0.016      +0.08 +-   0.55    +0.13 +-   0.73     -1.09 +-   1.50
+tdn            -0.084 +- 0.012      +0.05 +-   0.40    +0.12 +-   0.61    -52.57 +- 182.29
+he3dp          -0.112 +- 0.016      +0.08 +-   0.55    +0.13 +-   0.73     +2.01 +-   7.46
 tag             (omitted)            (A=7 n/a)         +7.05 +-  20.45     +7.05 +-  20.45
 he3ag           (omitted)            (A=7 n/a)        +10.29 +-  30.00    +10.29 +-  30.00
 be7np           (omitted)            (A=7 n/a)         -0.16 +-   0.34     -0.16 +-   0.34
@@ -133,15 +173,20 @@ Benchmark vs 2502.15409 Tabs. 4-5 (PRyMordial):
   (0,1) Pionless: dln(D/H)/dlnmN = -36.89 (1sig width 0.00062 vs pub 0.00061)
 
 Primordial abundance sensitivities d ln(Y_a) / d ln(m_s / Lambda_QCD^(3)):
-Model                                           D/H              3He/H              Y_P               7Li/H
-2502.15409 NLEFT (0,0) kin         -1.10 +-   0.16    -0.17 +-   0.02  +0.174 +- 0.025    -3.21 +-   0.46
-N2LO ChEFT(T) + PEFT (FLAG_ext)    -8.99 +-  22.36    +0.31 +-   0.92  +0.859 +- 2.128   -57.28 +- 139.43
-N2LO ChEFT(F) + PEFT (FLAG_ext)    -5.43 +-  14.99    +0.20 +-   0.84  +0.526 +- 1.436   -35.16 +-  93.60
-N2LO ChEFT(F) + AV18-rat (ext)     -4.07 +-  11.40    -0.46 +-   1.54  +0.518 +- 1.416   +21.34 +-  58.70
-N2LO ChEFT(F) + PEFT (rawIAM)      -7.51 +-   6.51    +0.30 +-   0.69  +0.714 +- 0.706   -47.94 +-  42.18
-AV18+UIX (full A=2..7, no dEr)     -4.58 +-  11.17    -0.44 +-   0.53  +0.572 +- 1.228   +24.25 +-  64.41
-AV18+UIX (full A=2..7, +dEr)       -3.87 +-   9.89    +5.76 +-  10.77  +0.571 +- 1.227   +28.43 +-  71.98
-AV14     (full A=2..7, no dEr)     -3.36 +-   6.58    -0.33 +-   0.15  +0.427 +- 0.687   +21.28 +-  48.51
+Model                                            D/H              3He/H              Y_P               7Li/H
+2502.15409 NLEFT (0,0) kin          -1.10 +-   0.16    -0.17 +-   0.02  +0.174 +- 0.025    -3.21 +-   0.46
+N2LO ChEFT(T) + PEFT (FLAG_ext)     -8.99 +-  22.36    +0.31 +-   0.92  +0.859 +- 2.128   -57.28 +- 139.43
+N2LO ChEFT(F) + PEFT (FLAG_ext)     -5.43 +-  14.99    +0.20 +-   0.84  +0.526 +- 1.436   -35.16 +-  93.60
+N2LO ChEFT(F) + AV18-rat (ext)      -4.07 +-  11.40    -0.46 +-   1.54  +0.518 +- 1.416   +21.34 +-  58.70
+N2LO ChEFT(F) + PEFT (rawIAM)       -7.51 +-   6.51    +0.30 +-   0.69  +0.714 +- 0.706   -47.94 +-  42.18
+AV18+UIX (full A=2..7, no dEr)      -4.58 +-  11.17    -0.44 +-   0.53  +0.572 +- 1.228   +24.25 +-  64.41
+AV18+UIX (+dEr, BFD min a=0)        -3.87 +-   9.89    +5.76 +-  10.77  +0.571 +- 1.227   +28.43 +-  71.98
+AV18+UIX (+dEr, BFD avg a=0.5)      -5.68 +-  14.82   -10.03 +-  35.18  +0.573 +- 1.231   +17.65 +-  44.51
+  -> breakdown (had / pres)       (14.71 /  1.80)    (31.44 / 15.79)    (1.231 / 0.001)    (43.19 / 10.77)
+AV18+UIX (+dEr, BFD max a=1)        -7.48 +-  19.53   -25.82 +-  73.64  +0.574 +- 1.234    +6.88 +-  14.41
+AV14     (full A=2..7, no dEr)      -3.36 +-   6.58    -0.33 +-   0.15  +0.427 +- 0.687   +21.28 +-  48.51
+AV14     (+dEr, BFD avg a=0.5)      -4.30 +-   9.47    -8.56 +-  27.37  +0.428 +- 0.689   +15.63 +-  32.89
+  -> breakdown (had / pres)       ( 9.36 /  1.40)    (24.49 / 12.22)    (0.689 / 0.001)    (31.81 /  8.34)
 
 Lattice-QCD / Hadronic Precision Targets for a 3-sigma Non-Zero K_Bd^s:
   Kinetic baseline (0.252)        : |dK_Bd^s| <= 0.084  (|d sigma_{B;s,d}| <= 0.19 MeV; |dK_sigma^s| <= 0.0021..0.0028)
@@ -149,5 +194,5 @@ Lattice-QCD / Hadronic Precision Targets for a 3-sigma Non-Zero K_Bd^s:
   ChEFT(T) central (1.20)         : |dK_Bd^s| <= 0.399  (|d sigma_{B;s,d}| <= 0.89 MeV; |dK_sigma^s| <= 0.0100..0.0134)
 
 ==============================================================================
-ALL VERIFICATION ASSERTIONS PASSED (total runtime: 98.20 s)
+ALL VERIFICATION ASSERTIONS PASSED (total runtime: 103.04 s)
 ==============================================================================

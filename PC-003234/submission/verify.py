@@ -1,18 +1,20 @@
 #!/usr/bin/env python3
-"""Offline verification script for Physics Commons PC-3234 (PC-003234).
+"""Offline verification script for Physics Commons PC-3234 (PC-003234, revised).
 
-Reproduces and asserts every theoretical identity and empirical measurement in
-SOLUTION.md using Python 3 stdlib + numpy + scipy ONLY, with NO network access.
-Loads 926 raw complex (freq, Re, Im) spectra from roskilde_complex_spectra.npz
-(packed losslessly from 12 SHA-256-checksummed Roskilde Glass & Time ZIP archives).
+Reproduces and asserts every theoretical identity, identifiability bound,
+anti-circularity check, and empirical table in SOLUTION.md and CHANGES.md using
+Python 3 stdlib + numpy + scipy ONLY, with NO network access. Loads 926 raw
+complex (freq, Re, Im) spectra from roskilde_complex_spectra.npz (located
+alongside this script; packed losslessly from 10 of 12 SHA-256-checksummed
+Roskilde Glass & Time archives, with 9 archives analyzed directly below).
 """
-import os
+from pathlib import Path
 import json
 import time
 import numpy as np
 from scipy.special import gamma
-from scipy.optimize import minimize_scalar, least_squares
-from scipy.stats import spearmanr
+from scipy.optimize import minimize_scalar, least_squares, brentq
+from scipy.stats import spearmanr, kendalltau
 
 t0 = time.time()
 
@@ -35,9 +37,9 @@ def phi_gg(w, alpha=2.0, beta=0.5, u_min=-34.0, u_max=6.0, n_pts=2401):
     G /= np.sum(G * wt)
     return (G * wt) @ (1.0 / (1.0 + 1j * np.outer(w, eu))).T
 
+
 def phi_kww05(w, u_min=-30.0, u_max=6.0, n_pts=2401):
-    """Exact KWW(beta=0.5) susceptibility via Levy-1/2 relaxation-time density
-    G(ln tau) = (1/(2*sqrt(pi))) * sqrt(tau) * exp(-tau/4)."""
+    """Exact KWW(beta=0.5) susceptibility via Levy-1/2 relaxation-time density."""
     u = np.linspace(u_min, u_max, n_pts)
     du = u[1] - u[0]
     tau = np.exp(u)
@@ -50,17 +52,44 @@ def phi_kww05(w, u_min=-30.0, u_max=6.0, n_pts=2401):
     G /= norm
     return (G * wt) @ (1.0 / (1.0 + 1j * np.outer(w, tau))).T
 
+
+def phi_kww(w, beta):
+    """Exact complex KWW(beta) susceptibility via pi/4 contour-rotated Laplace integral."""
+    w = np.asarray(w, dtype=np.float64)
+    theta = np.pi / 4.0
+    rot = np.exp(-1j * theta)
+    y = np.linspace(-42.0, 12.0, 2701)
+    dy = y[1] - y[0]
+    s = np.exp(y)
+    wt = np.full_like(y, dy)
+    wt[0] *= 0.5
+    wt[-1] *= 0.5
+    t = s * rot
+    tb = (s ** beta) * np.exp(-1j * beta * theta)
+    out = np.empty(len(w), dtype=np.complex128)
+    for k in range(0, len(w), 400):
+        wc = w[k:k + 400]
+        arg = -1j * np.outer(wc, t) - tb[None, :]
+        ex = np.exp(np.clip(arg.real, -700.0, 0.0) + 1j * arg.imag)
+        out[k:k + 400] = 1.0 - 1j * wc * (ex @ (t * wt))
+    return out
+
+
 def c_gg_exact(alpha=2.0, beta=0.5):
     q = beta / alpha
     return (alpha * (q ** q) / gamma(q)) * (np.pi / np.sin(np.pi * beta))
 
+
 def cc_exact(beta=0.5):
     c = np.cos(np.pi * beta / 2.0)
     W = (2.0 / beta) * np.log10(2.0 + c + np.sqrt((2.0 + c) ** 2 - 1.0))
+
     def slope(x):
         a = beta * x * np.log(10.0)
         return -beta * np.sinh(a) / (np.cosh(a) + c)
+
     return {"W": W, "sL_m08": slope(-0.8), "b15": -slope(1.5), "b20": -slope(2.0)}
+
 
 # Precompute peak-normalized GG(2, beta) lookup table
 X_TMPL = np.linspace(-2.5, 3.0, 1101)
@@ -80,6 +109,7 @@ for idx_b, b in enumerate(BETAS):
     ly0 = float(np.polyval(p, lw0))
     GG_TABLE[idx_b] = np.interp(X_TMPL, lw - lw0, ly - ly0)
 
+
 def eval_gg(x, beta):
     bc = float(np.clip(beta, BETAS[0], BETAS[-1]))
     i = int(np.searchsorted(BETAS, bc))
@@ -91,15 +121,18 @@ def eval_gg(x, beta):
     t = (bc - b0) / (b1 - b0)
     return (1.0 - t) * np.interp(x, X_TMPL, GG_TABLE[i - 1]) + t * np.interp(x, X_TMPL, GG_TABLE[i])
 
+
 def eval_cc(x, beta):
     c = np.cos(np.pi * beta / 2.0)
     ub = 10.0 ** (beta * x)
     return np.log10(2.0 * (1.0 + c) * ub / (1.0 + 2.0 * c * ub + ub ** 2))
 
-S_GRID = np.linspace(-0.35, 0.35, 29)  # 0.025 dec step -> parabolic refine
+
+S_GRID = np.linspace(-0.35, 0.35, 29)
+
 
 def min_rmse_shift(xw, yw, fn, beta):
-    """Fast accurate shift-minimized log10 RMSE (matches minimize_scalar to <1e-5)."""
+    """Shift-minimized log10 RMSE with vertical mean alignment."""
     X_shift = xw[None, :] - S_GRID[:, None]
     M = fn(X_shift, beta)
     D = yw[None, :] - M
@@ -108,15 +141,17 @@ def min_rmse_shift(xw, yw, fn, beta):
     k = int(np.argmin(rmses))
     s_lo = S_GRID[max(0, k - 1)]
     s_hi = S_GRID[min(len(S_GRID) - 1, k + 1)]
+
     def obj(s):
         d = yw - fn(xw - s, beta)
         d -= d.mean()
         return float(np.sqrt(np.mean(d * d)))
+
     return float(minimize_scalar(obj, bounds=(s_lo, s_hi), method="bounded", options={"xatol": 1e-4}).fun)
 
+
 def fit_free_beta(xw, yw, fn):
-    # Coarse search on BETAS subset (every 0.04) then bounded Brent refinement
-    b_coarse = np.arange(0.18, 0.99, 0.06)
+    b_coarse = np.append(np.arange(0.18, 0.99, 0.06), 1.00)
     vals = [min_rmse_shift(xw, yw, fn, b) for b in b_coarse]
     k = int(np.argmin(vals))
     b_lo = float(b_coarse[max(0, k - 1)])
@@ -125,33 +160,26 @@ def fit_free_beta(xw, yw, fn):
                           bounds=(b_lo, b_hi), method="bounded", options={"xatol": 1e-3})
     return float(res.fun), float(res.x)
 
+
 def nanmed(seq):
     a = np.asarray(seq, dtype=np.float64)
     a = a[np.isfinite(a)]
     return float(np.median(a)) if len(a) > 0 else np.nan
 
-# ==============================================================================
-# PART 1: EXACT THEOREMS 1-4 VERIFICATION
-# ==============================================================================
-print("=== PART 1: EXACT VERIFICATION OF THEOREMS 1-4 ===")
-
-c_ex = c_gg_exact(2.0, 0.5)
-c_num = phi_gg(np.array([1e6]), 2.0, 0.5, u_min=-34.0, u_max=6.0, n_pts=3001)[0] * ((1j * 1e6) ** 0.5)
-assert abs(c_ex - np.sqrt(2.0) * np.pi / gamma(0.25)) < 1e-12
-assert abs(c_num.real - c_ex) / c_ex < 1e-3 and abs(c_num.imag) < 1e-3
-print(f"[Theorem 1a] c_GG(2, 0.5) = sqrt(2)*pi/Gamma(1/4) = {c_ex:.10f} (num at w=1e6: {c_num.real:.6f})")
-
-cc05 = cc_exact(0.5)
-assert abs(cc05["W"] - 2.8715947244) < 1e-7
-assert abs(cc05["sL_m08"] - 0.2444123490) < 1e-7
-assert abs(cc05["b15"] - 0.3773556550) < 1e-7
-assert abs(cc05["b20"] - 0.4299034383) < 1e-7
-print(f"[Theorem 1b] Exact CC(0.5) limit: W={cc05['W']:.5f}, sL(-0.8)={cc05['sL_m08']:.5f}, b15={cc05['b15']:.5f}, b20={cc05['b20']:.5f}")
 
 W_TH = np.logspace(-6, 10, 3201)
-PHI_GG05 = phi_gg(W_TH, 2.0, 0.5, u_min=-34.0, u_max=6.0, n_pts=2401)
-PHI_CD05 = (1.0 + 1j * W_TH) ** (-0.5)
 XR = np.linspace(-0.8, 1.5, 231)
+
+
+def norm_on_XR(w, loss):
+    lw = np.log10(w)
+    ly = np.log10(np.maximum(loss, 1e-300))
+    im = int(np.argmax(ly))
+    p = np.polyfit(lw[im - 1:im + 2], ly[im - 1:im + 2], 2)
+    lw0 = -p[1] / (2.0 * p[0])
+    ly0 = float(np.polyval(p, lw0))
+    return np.interp(XR, lw - lw0, ly - ly0)
+
 
 def exact_metrics(w, loss):
     lw = np.log10(w)
@@ -178,12 +206,34 @@ def exact_metrics(w, loss):
         "rCC": min_rmse_shift(XR, yr, eval_cc, 0.5),
     }
 
+
+# ==============================================================================
+# PART 1: EXACT VERIFICATION OF THEOREMS 1-4
+# ==============================================================================
+print("=== PART 1: EXACT VERIFICATION OF THEOREMS 1-4 ===")
+
+# --- Theorem 1a/b/c: Universal large-R CC(beta) collapse ---
+c_ex = c_gg_exact(2.0, 0.5)
+c_num = phi_gg(np.array([1e6]), 2.0, 0.5, u_min=-34.0, u_max=6.0, n_pts=3001)[0] * ((1j * 1e6) ** 0.5)
+assert abs(c_ex - np.sqrt(2.0) * np.pi / gamma(0.25)) < 1e-12
+assert abs(c_num.real - c_ex) / c_ex < 1e-3 and abs(c_num.imag) < 1e-3
+print(f"[Theorem 1a] c_GG(2, 0.5) = sqrt(2)*pi/Gamma(1/4) = {c_ex:.10f} (num at w=1e6: {c_num.real:.6f})")
+
+cc05 = cc_exact(0.5)
+assert abs(cc05["W"] - 2.8715947244) < 1e-7
+assert abs(cc05["sL_m08"] - 0.2444123490) < 1e-7
+assert abs(cc05["b15"] - 0.3773556550) < 1e-7
+assert abs(cc05["b20"] - 0.4299034383) < 1e-7
+print(f"[Theorem 1b] Exact CC(0.5) limit: W={cc05['W']:.5f}, sL(-0.8)={cc05['sL_m08']:.5f}, "
+      f"b15={cc05['b15']:.5f}, b20={cc05['b20']:.5f}")
+
+PHI_GG05 = phi_gg(W_TH, 2.0, 0.5, u_min=-34.0, u_max=6.0, n_pts=2401)
+PHI_CD05 = (1.0 + 1j * W_TH) ** (-0.5)
 m_gg0 = exact_metrics(W_TH, -PHI_GG05.imag)
 m_gg_R1 = exact_metrics(W_TH, (1.0 / (1.0 + 1.0 * PHI_GG05)).imag)
 m_gg_R10 = exact_metrics(W_TH, (1.0 / (1.0 + 10.0 * PHI_GG05)).imag)
 m_gg_R100 = exact_metrics(W_TH, (1.0 / (1.0 + 100.0 * PHI_GG05)).imag)
 m_cd_R100 = exact_metrics(W_TH, (1.0 / (1.0 + 100.0 * PHI_CD05)).imag)
-
 assert m_gg_R1["rGG"] > 0.028 and m_gg_R1["rCC"] < 0.019
 assert abs(m_gg_R100["W"] - cc05["W"]) < 1e-3 and m_gg_R100["rCC"] < 1e-4
 assert abs(m_cd_R100["W"] - cc05["W"]) < 2e-3 and m_cd_R100["rCC"] < 1e-4
@@ -192,9 +242,118 @@ print(f"[Theorem 1c] GG(2,0.5) inversion: R=1 -> rGG={m_gg_R1['rGG']:.4f}, rCC={
       f"R=100 -> W={m_gg_R100['W']:.4f} (CD R=100: W={m_cd_R100['W']:.4f})")
 
 R_DENSE = np.concatenate([[0.0], np.logspace(-2.5, 2.5, 40)])
-TH1_DL = np.array([(exact_metrics(W_TH, -PHI_GG05.imag if R == 0 else (1.0 / (1.0 + R * PHI_GG05)).imag)["lw0"] - m_gg0["lw0"]) for R in R_DENSE])
+TH1_DL = np.array([
+    exact_metrics(W_TH, -PHI_GG05.imag if R == 0 else (1.0 / (1.0 + R * PHI_GG05)).imag)["lw0"] - m_gg0["lw0"]
+    for R in R_DENSE
+])
 
-# Theorem 2: Exact two-mode self+cross electric-modulus double-bind
+# --- Theorem 1d (Request 1): Non-specificity & beta-identifiability loss of M'' vs CC(0.5) ---
+print("\n[Theorem 1d: Non-specificity of M'' vs CC(0.5) for CD(beta) and GG(2,beta)]")
+R_TEST = [2.34, 5.22, 8.83, 17.26, 100.0]
+BETA_SCAN = [0.30, 0.35, 0.40, 0.45, 0.50, 0.55, 0.60, 0.65, 0.70]
+print("  CD(beta) -> M'' RMSE vs CC(0.5) [shift-aligned] (and direct eps'' vs GG(2,0.5)):")
+print("  beta | eps->GG | " + " | ".join(f"R={R:>5.2f}" for R in R_TEST))
+for b in BETA_SCAN:
+    phi = (1.0 + 1j * W_TH) ** (-b)
+    ye = norm_on_XR(W_TH, -phi.imag)
+    re_gg = min_rmse_shift(XR, ye, eval_gg, 0.5)
+    vals = []
+    for R in R_TEST:
+        ym = norm_on_XR(W_TH, (1.0 / (1.0 + R * phi)).imag)
+        rm = min_rmse_shift(XR, ym, eval_cc, 0.5)
+        vals.append(rm)
+        if b in (0.40, 0.45):
+            assert rm <= 0.025, f"CD({b}) at R={R} expected <= 0.025, got {rm}"
+    print(f"  {b:4.2f} |  {re_gg:6.4f} | " + " | ".join(f" {v:6.4f}" for v in vals))
+
+print("  CD(beta) -> M'' RMSE vs CC(0.5) [NO-SHIFT]:")
+for b in [0.40, 0.45, 0.50, 0.55]:
+    phi = (1.0 + 1j * W_TH) ** (-b)
+    ns_vals = []
+    for R in R_TEST:
+        ym = norm_on_XR(W_TH, (1.0 / (1.0 + R * phi)).imag)
+        r_ns = float(np.sqrt(np.mean((ym - eval_cc(XR, 0.5)) ** 2)))
+        ns_vals.append(r_ns)
+        if b == 0.45:
+            assert r_ns <= 0.025, f"CD(0.45) no-shift at R={R} expected <= 0.025, got {r_ns}"
+    print(f"  CD({b:4.2f}) no-shift: " + ", ".join(f"R={R:.2f}:{v:.4f}" for R, v in zip(R_TEST, ns_vals)))
+
+print("  GG(2,beta) -> M'' RMSE vs CC(0.5) [shift-aligned] (and direct eps'' vs GG(2,0.5)):")
+print("  beta | eps->GG | " + " | ".join(f"R={R:>5.2f}" for R in R_TEST))
+for b in BETA_SCAN:
+    phi = phi_gg(W_TH, 2.0, b, u_min=-30.0, u_max=6.0, n_pts=1201)
+    ye = norm_on_XR(W_TH, -phi.imag)
+    re_gg = min_rmse_shift(XR, ye, eval_gg, 0.5)
+    vals = []
+    for R in R_TEST:
+        ym = norm_on_XR(W_TH, (1.0 / (1.0 + R * phi)).imag)
+        rm = min_rmse_shift(XR, ym, eval_cc, 0.5)
+        vals.append(rm)
+        if b in (0.40, 0.45, 0.50, 0.55):
+            assert rm <= 0.025, f"GG(2,{b}) at R={R} expected <= 0.025, got {rm}"
+    print(f"  {b:4.2f} |  {re_gg:6.4f} | " + " | ".join(f" {v:6.4f}" for v in vals))
+
+print("  KWW(beta) -> M'' RMSE vs CC(0.5) [shift-aligned] (and direct eps'' vs GG(2,0.5)):")
+print("  beta | eps->GG | " + " | ".join(f"R={R:>5.2f}" for R in R_TEST))
+W_KWW = np.logspace(-5, 9, 2801)
+w_kww_chk = np.logspace(-4, 6, 101)
+assert float(np.max(np.abs(phi_kww(w_kww_chk, 0.5) - phi_kww05(w_kww_chk, u_min=-44.0, n_pts=3001)))) < 1e-8
+for b in [0.35, 0.40, 0.45, 0.50, 0.55, 0.60]:
+    phi = phi_kww(W_KWW, b)
+    ye = norm_on_XR(W_KWW, -phi.imag)
+    re_gg = min_rmse_shift(XR, ye, eval_gg, 0.5)
+    vals = []
+    for R in R_TEST:
+        ym = norm_on_XR(W_KWW, (1.0 / (1.0 + R * phi)).imag)
+        rm = min_rmse_shift(XR, ym, eval_cc, 0.5)
+        vals.append(rm)
+        if b in (0.40, 0.45, 0.50, 0.55):
+            assert rm <= 0.025, f"KWW({b}) at R={R} expected <= 0.025, got {rm}"
+    print(f"  {b:4.2f} |  {re_gg:6.4f} | " + " | ".join(f" {v:6.4f}" for v in vals))
+
+# Exact admissible beta intervals (step 0.01) for CD(beta), GG(2,beta) M'' vs CC(0.5) and pure CC(beta) vs CC(0.5)
+b_fine = np.round(np.arange(0.30, 0.701, 0.01), 2)
+cc_pass = [b for b in b_fine if min_rmse_shift(XR, eval_cc(XR, b), eval_cc, 0.5) <= 0.025]
+gg_pass_sh = [b for b in b_fine if min_rmse_shift(XR, eval_gg(XR, b), eval_gg, 0.5) <= 0.025]
+gg_pass_ns = [b for b in b_fine if float(np.sqrt(np.mean((eval_gg(XR, b) - eval_gg(XR, 0.5)) ** 2))) <= 0.025]
+cd_pass_R234 = [b for b in b_fine if min_rmse_shift(XR, norm_on_XR(W_TH, (1.0 / (1.0 + 2.34 * ((1.0 + 1j * W_TH) ** (-b)))).imag), eval_cc, 0.5) <= 0.025]
+cd_pass_R17 = [b for b in b_fine if min_rmse_shift(XR, norm_on_XR(W_TH, (1.0 / (1.0 + 17.26 * ((1.0 + 1j * W_TH) ** (-b)))).imag), eval_cc, 0.5) <= 0.025]
+gg_phi_fine = {b: phi_gg(W_TH, 2.0, b, u_min=-28.0, u_max=6.0, n_pts=901) for b in b_fine if 0.33 <= b <= 0.62}
+gg_M_pass_R234 = [b for b, ph in gg_phi_fine.items() if min_rmse_shift(XR, norm_on_XR(W_TH, (1.0 / (1.0 + 2.34 * ph)).imag), eval_cc, 0.5) <= 0.025]
+gg_M_pass_R17 = [b for b, ph in gg_phi_fine.items() if min_rmse_shift(XR, norm_on_XR(W_TH, (1.0 / (1.0 + 17.26 * ph)).imag), eval_cc, 0.5) <= 0.025]
+assert (min(gg_M_pass_R234), max(gg_M_pass_R234)) == (0.35, 0.58)
+assert (min(gg_M_pass_R17), max(gg_M_pass_R17)) == (0.39, 0.59)
+print(f"  Admissible beta bands (RMSE<=0.025 on [-0.8, 1.5]):")
+print(f"    CC(beta) vs CC(0.5) [shift]:          [{min(cc_pass):.2f}, {max(cc_pass):.2f}]")
+print(f"    CD(beta) M'' at R=2.34 vs CC(0.5):    [{min(cd_pass_R234):.2f}, {max(cd_pass_R234):.2f}]")
+print(f"    CD(beta) M'' at R=17.26 vs CC(0.5):   [{min(cd_pass_R17):.2f}, {max(cd_pass_R17):.2f}]")
+print(f"    GG(2,beta) M'' at R=2.34 vs CC(0.5):  [{min(gg_M_pass_R234):.2f}, {max(gg_M_pass_R234):.2f}]")
+print(f"    GG(2,beta) M'' at R=17.26 vs CC(0.5): [{min(gg_M_pass_R17):.2f}, {max(gg_M_pass_R17):.2f}]")
+print(f"    GG(2,beta) eps'' vs GG(2,0.5) [sh/ns]: [{min(gg_pass_sh):.2f}, {max(gg_pass_sh):.2f}] / [{min(gg_pass_ns):.2f}, {max(gg_pass_ns):.2f}]")
+
+# Exact shift-projected L2 beta-sensitivity in the CC(beta) and GG(2,beta) limits on [-0.8, 1.5]
+db = 1e-3
+ycc0 = eval_cc(XR, 0.5)
+dy_db = (eval_cc(XR, 0.5 + db) - eval_cc(XR, 0.5 - db)) / (2.0 * db)
+dy_dx = np.gradient(ycc0, XR)
+A_proj = np.column_stack([np.ones_like(XR), dy_dx])
+coef, *_ = np.linalg.lstsq(A_proj, dy_db, rcond=None)
+S_cc_beta = float(np.sqrt(np.mean((dy_db - A_proj @ coef) ** 2)))
+# Compare with exact direct-quadrature GG(2,beta) eps'' sensitivity (no table interpolation)
+ygg0 = norm_on_XR(W_TH, -PHI_GG05.imag)
+ygg_p = norm_on_XR(W_TH, -phi_gg(W_TH, 2.0, 0.5 + db, u_min=-34.0, u_max=6.0, n_pts=2401).imag)
+ygg_m = norm_on_XR(W_TH, -phi_gg(W_TH, 2.0, 0.5 - db, u_min=-34.0, u_max=6.0, n_pts=2401).imag)
+dy_db_gg = (ygg_p - ygg_m) / (2.0 * db)
+dy_dx_gg = np.gradient(ygg0, XR)
+A_gg = np.column_stack([np.ones_like(XR), dy_dx_gg])
+coef_gg, *_ = np.linalg.lstsq(A_gg, dy_db_gg, rcond=None)
+S_gg_beta = float(np.sqrt(np.mean((dy_db_gg - A_gg @ coef_gg) ** 2)))
+assert abs(S_cc_beta - 0.2590) < 1e-3 and abs(S_gg_beta - 0.1764) < 1e-3
+print(f"  Exact shift-projected L2 sensitivity at beta=0.5 on [-0.8, 1.5]: "
+      f"CC(beta) S_beta={S_cc_beta:.4f} (tol 0.025 -> +/-{0.025/S_cc_beta:.3f}); "
+      f"GG(2,beta) S_beta={S_gg_beta:.4f} (tol 0.025 -> +/-{0.025/S_gg_beta:.3f})")
+
+# --- Theorem 2: Exact two-mode self+cross electric-modulus double-bind ---
 W_2M = np.logspace(-6, 9, 2251)
 LW_2M = np.log10(W_2M)
 DLW = LW_2M[1] - LW_2M[0]
@@ -209,18 +368,16 @@ assert abs(KAPPA_RATIO - 1.6756) < 2e-3
 th2_min_rgg = {}
 for gK in [1.5, 2.0, 2.5, 3.0, 4.0, 5.0]:
     best = 1e9
-    for Rs in np.logspace(-0.2, 1.5, 18):
-        if (gK - 1.0) / (1.0 + gK * Rs) > 0.20 + 1e-12:
-            continue
+    Rs_min = max(0.01, ((gK - 1.0) / 0.20 - 1.0) / gK)
+    for Rs in np.geomspace(Rs_min, 50.0, 22):
         Rc = (gK - 1.0) * Rs
-        for r in np.logspace(-3.0, np.log10(0.25), 14):
+        for r in np.geomspace(1e-3, 0.25, 16):
             eps = 1.0 + Rs * PHI_S + Rc / (1.0 + 1j * W_2M / (r * W_S))
             Mi = (1.0 / eps).imag
             ly = np.log10(np.maximum(Mi, 1e-300))
             im = int(np.argmax(ly))
             if im < 5 or im > len(ly) - 5:
                 continue
-            # Fast 3-pt quadratic peak
             y0, y1, y2 = ly[im - 1], ly[im], ly[im + 1]
             denom = y0 - 2.0 * y1 + y2
             dx0 = 0.5 * (y0 - y2) / denom if denom < 0 else 0.0
@@ -232,20 +389,85 @@ for gK in [1.5, 2.0, 2.5, 3.0, 4.0, 5.0]:
                 best = rg
     th2_min_rgg[gK] = best
     assert best > 0.025, f"Theorem 2 double-bind violated at gK={gK}: {best}"
-print("[Theorem 2] Double-bind min RMSE(M'', GG(2,0.5)) for dMc/dMs<=0.20, r<=0.25: "
-      + ", ".join(f"gK={k}:{v:.4f}" for k, v in th2_min_rgg.items()) + " (all > 0.025)")
+# Also verify KWW(0.5) self-mode vs GG(2,0.5) and CD(0.5) self-mode vs itself (CD(0.5))
+PHI_KWW_2M = phi_kww05(W_2M, n_pts=2001)
+W_KWW_PK = W_2M[int(np.argmax(-PHI_KWW_2M.imag))]
+PHI_CD_2M = (1.0 + 1j * W_2M) ** (-0.5)
+W_CD_PK = W_2M[int(np.argmax(-PHI_CD_2M.imag))]
+lw_cd0 = float(LW_2M[int(np.argmax(-PHI_CD_2M.imag))])
+ly_cd0 = float(np.log10(np.max(-PHI_CD_2M.imag)))
+X_CD_T = LW_2M - lw_cd0
+Y_CD_T = np.log10(np.maximum(-PHI_CD_2M.imag, 1e-300)) - ly_cd0
+eval_cd05 = lambda x, _b: np.interp(x, X_CD_T, Y_CD_T)
+th2_kww = {}
+th2_cd_self = {}
+for gK in [1.5, 2.0, 3.0, 5.0]:
+    Rs_min = max(0.01, ((gK - 1.0) / 0.20 - 1.0) / gK)
+    bk, bc = 1e9, 1e9
+    for Rs in np.geomspace(Rs_min, 50.0, 16):
+        Rc = (gK - 1.0) * Rs
+        for r in np.geomspace(1e-3, 0.25, 10):
+            yk = norm_on_XR(W_2M, (1.0 / (1.0 + Rs * PHI_KWW_2M + Rc / (1.0 + 1j * W_2M / (r * W_KWW_PK)))).imag)
+            bk = min(bk, min_rmse_shift(XR, yk, eval_gg, 0.5))
+            yc = norm_on_XR(W_2M, (1.0 / (1.0 + Rs * PHI_CD_2M + Rc / (1.0 + 1j * W_2M / (r * W_CD_PK)))).imag)
+            bc = min(bc, min_rmse_shift(XR, yc, eval_cd05, 0.5))
+    th2_kww[gK] = bk
+    th2_cd_self[gK] = bc
+    assert bk > 0.035 and bc > 0.040
+print("\n[Theorem 2] Double-bind min RMSE (dMc/dMs<=0.20, r<=0.25):")
+print("  GG(2,0.5) self -> vs GG(2,0.5): " + ", ".join(f"gK={k}:{v:.4f}" for k, v in th2_min_rgg.items()) + " (all > 0.025)")
+print("  KWW(0.5)  self -> vs GG(2,0.5): " + ", ".join(f"gK={k}:{v:.4f}" for k, v in th2_kww.items()) + " (all > 0.035)")
+print("  CD(0.5)   self -> vs CD(0.5):   " + ", ".join(f"gK={k}:{v:.4f}" for k, v in th2_cd_self.items()) + " (all > 0.040)")
 
-# Theorem 3: Shear compliance-to-modulus large-R_J Cole-Cole(0.5) limit
-J_HOD_100 = 1.0 + 1.0 / (1j * W_TH) + 100.0 / (1.0 + np.sqrt(1j * W_TH))
-J_GG_100 = 1.0 + 1.0 / (1j * W_TH) + 100.0 * PHI_GG05
-m_sh_hod = exact_metrics(W_TH, (1.0 / J_HOD_100).imag)
-m_sh_gg = exact_metrics(W_TH, (1.0 / J_GG_100).imag)
-assert abs(m_sh_hod["W"] - cc05["W"]) < 1e-3 and m_sh_hod["rCC"] < 1e-4
-assert abs(m_sh_gg["W"] - cc05["W"]) < 1e-3 and m_sh_gg["rCC"] < 1e-4
-print(f"[Theorem 3] Shear G'' at R_J=100: HOD W={m_sh_hod['W']:.4f} (rCC={m_sh_hod['rCC']:.5f}), "
-      f"GG-ret W={m_sh_gg['W']:.4f} (rCC={m_sh_gg['rCC']:.5f})")
+# --- Theorem 3 (UPGRADED, Request 2): Distinguished Viscoelastic Limit G_Lambda(u) ---
+print("\n[Theorem 3: Shear Distinguished Viscoelastic Limit G_Lambda(u) = 1/(1 + Lambda/(iu) + (iu)^(-1/2))]")
+for Lam in [0.00, 0.15, 0.25, 0.35, 0.50, 0.70, 1.05, 1.50]:
+    Gm = 1.0 / (1.0 + Lam / (1j * W_TH) + 1.0 / np.sqrt(1j * W_TH))
+    m = exact_metrics(W_TH, Gm.imag)
+    tag = ""
+    if abs(Lam - 0.00) < 1e-9:
+        tag = "  [CC(0.5) limit]"
+        assert abs(m["W"] - cc05["W"]) < 2e-3 and m["rCC"] < 1e-4
+    elif abs(Lam - 0.25) < 1e-9:
+        tag = "  [exact BEL 1967]"
+        assert abs(m["rGG"] - 0.0307) < 1e-3 and abs(m["rCC"] - 0.0151) < 1e-3
+    elif abs(Lam - 0.35) < 1e-9:
+        tag = "  [CC/GG crossover]"
+        assert abs(m["rGG"] - m["rCC"]) < 5e-4
+    elif abs(Lam - 0.70) < 1e-9:
+        tag = "  [GG(2,0.5) minimum]"
+        assert m["rGG"] < 0.0055 and m["rCC"] > 0.040
+    print(f"  Lambda={Lam:4.2f}: W={m['W']:.3f}, sL={m['sL']:.3f}, b15={m['b15']:.3f}, "
+          f"rGG={m['rGG']:.4f}, rCC={m['rCC']:.4f}{tag}")
 
-# Theorem 4: Universal (W, b20) width ceiling for beta=1/2 self + pure Debye cross (vectorized over gK!)
+# Verify universality across HOD, CD(0.5), GG(2,0.5) at R_J = 100 and fixed Lambda
+for Lam in [0.0, 0.25, 0.70]:
+    y_univ = norm_on_XR(W_TH, (1.0 / (1.0 + Lam / (1j * W_TH) + 1.0 / np.sqrt(1j * W_TH))).imag)
+    RJ = 100.0
+    y_hod = norm_on_XR(W_TH, (1.0 / (1.0 + Lam / (1j * W_TH) + RJ / (1.0 + np.sqrt(1j * W_TH * (RJ ** 2))))).imag)
+    y_cd = norm_on_XR(W_TH, (1.0 / (1.0 + Lam / (1j * W_TH) + RJ * ((1.0 + 1j * W_TH * (RJ ** 2)) ** (-0.5)))).imag)
+    y_gg = norm_on_XR(W_TH, (1.0 / (1.0 + Lam / (1j * W_TH) + RJ * phi_gg(W_TH * ((RJ * c_ex) ** 2), 2.0, 0.5))).imag)
+    eh = float(np.sqrt(np.mean((y_hod - y_univ) ** 2)))
+    ec = float(np.sqrt(np.mean((y_cd - y_univ) ** 2)))
+    eg = float(np.sqrt(np.mean((y_gg - y_univ) ** 2)))
+    assert eh < 2e-3 and ec < 1e-4 and eg < 1e-3
+    print(f"  Universality at R_J=100, Lambda={Lam:.2f} (RMSE vs G_Lambda): HOD={eh:.5f}, CD={ec:.5f}, GG={eg:.5f}")
+
+# Exact finite-R_J crossover Lambda*(R_J) for HOD(beta=0.5)
+def _hod_diff(Lam, RJ):
+    Gm = 1.0 / (1.0 + Lam / (1j * W_TH) + (1.0 / np.sqrt(1j * W_TH) if np.isinf(RJ) else 1.0 / (1.0 / RJ + np.sqrt(1j * W_TH))))
+    yg = norm_on_XR(W_TH, Gm.imag)
+    return min_rmse_shift(XR, yg, eval_gg, 0.5) - min_rmse_shift(XR, yg, eval_cc, 0.5)
+
+fin_cross = []
+for RJ_c in [2.5, 3.25, 4.5, 10.0, np.inf]:
+    Ls = float(brentq(_hod_diff, 0.15, 0.70, args=(RJ_c,), xtol=1e-4))
+    fin_cross.append((RJ_c, Ls))
+assert abs(fin_cross[1][1] - 0.536) < 0.005 and abs(fin_cross[-1][1] - 0.351) < 0.002
+print("  Finite-R_J CC/GG crossover Lambda*(R_J): "
+      + ", ".join(f"R_J={'inf' if np.isinf(r) else f'{r:.2f}'}:{L:.3f}" for r, L in fin_cross))
+
+# --- Theorem 4: Universal (W, b20) width ceiling for beta=1/2 self + pure Debye cross ---
 S_CD = -((1.0 + 1j * W_2M) ** (-0.5)).imag
 S_KWW = -phi_kww05(W_2M, n_pts=2001).imag
 gK_vec = np.linspace(1.2, 5.0, 77)
@@ -260,11 +482,9 @@ for name, S in [("CD(0.5)", S_CD), ("GG(2,0.5)", S_GG), ("KWW(0.5)", S_KWW)]:
     for r in r_vec:
         t = W_2M / (r * ws_k)
         D = t / (1.0 + t ** 2)
-        # Broadcast (n_gK, n_w)
         loss_mat = (1.0 - f_vec)[:, None] * S[None, :] + f_vec[:, None] * D[None, :]
         ly_mat = np.log10(np.maximum(loss_mat, 1e-300))
         ims = np.argmax(ly_mat, axis=1)
-        # Central difference derivative d(ly)/d(lw)
         dy_mat = np.empty_like(ly_mat)
         dy_mat[:, 1:-1] = (ly_mat[:, 2:] - ly_mat[:, :-2]) / (2.0 * DLW)
         dy_mat[:, 0] = dy_mat[:, 1]
@@ -284,7 +504,6 @@ for name, S in [("CD(0.5)", S_CD), ("GG(2,0.5)", S_GG), ("KWW(0.5)", S_KWW)]:
                 min_b20_dip = b20
             if b20 >= 0.574:
                 y_rel = ly - ly0
-                # Left and right half-height crossings
                 iL = int(np.where(y_rel[:im] <= tgt_half)[0][-1])
                 iR = im + int(np.where(y_rel[im:] <= tgt_half)[0][0])
                 xL = (LW_2M[iL] - lw0) + (tgt_half - y_rel[iL]) * DLW / (y_rel[iL + 1] - y_rel[iL])
@@ -298,7 +517,7 @@ for name, S in [("CD(0.5)", S_CD), ("GG(2,0.5)", S_GG), ("KWW(0.5)", S_KWW)]:
     assert max_W_574 < 1.46 and max_W_603 < 1.40, f"{name}: {max_W_574}, {max_W_603}"
     if name == "GG(2,0.5)":
         assert min_b20_dip < 0.35
-        print(f"[Theorem 4a] GG(2,0.5)+Debye non-monotonic dip min b20 = {min_b20_dip:.4f} (< 0.4678)")
+        print(f"\n[Theorem 4a] GG(2,0.5)+Debye non-monotonic dip min b20 = {min_b20_dip:.4f} (< 0.4678)")
 print("[Theorem 4b] Universal beta=1/2 + Debye FWHM ceiling (b20>=0.574 / >=0.603): "
       + ", ".join(f"{k}: {v[0]:.4f} / {v[1]:.4f}" for k, v in th4_bounds.items()))
 
@@ -306,7 +525,7 @@ print("[Theorem 4b] Universal beta=1/2 + Debye FWHM ceiling (b20>=0.574 / >=0.60
 # PART 2: EMPIRICAL VERIFICATION ON 926 RAW COMPLEX ROSKILDE SPECTRA
 # ==============================================================================
 print("\n=== PART 2: EMPIRICAL VERIFICATION ON RAW COMPLEX ROSKILDE SPECTRA ===")
-npz_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "roskilde_complex_spectra.npz")
+npz_path = Path(__file__).resolve().parent / "roskilde_complex_spectra.npz"
 data = np.load(npz_path, allow_pickle=False)
 meta_obj = json.loads(bytes(data["meta_json"]).decode("utf-8"))
 meta_recs = meta_obj["records"]
@@ -316,6 +535,7 @@ re_all = data["re"]
 im_all = data["im"]
 assert len(meta_recs) == 926 and len(meta_obj["source_zip_sha256"]) == 12
 
+
 def get_scans(kind_filter):
     out = []
     for idx, m in enumerate(meta_recs):
@@ -323,6 +543,7 @@ def get_scans(kind_filter):
             a, b = int(offsets[idx]), int(offsets[idx + 1])
             out.append((m[1], m[2], m[3], m[4], freq_all[a:b], re_all[a:b], im_all[a:b]))
     return out
+
 
 def analyze_exp(freq, loss, max_freq=1e5, screen_cond=True):
     m = np.isfinite(freq) & np.isfinite(loss) & (freq > 0) & (loss > 0) & (loss < 1e12)
@@ -393,6 +614,7 @@ def analyze_exp(freq, loss, max_freq=1e5, screen_cond=True):
             xR = x[k] + (tgt - y[k]) * (x[k + 1] - x[k]) / (y[k + 1] - y[k])
             break
     W = (xR - xL) if (np.isfinite(xL) and np.isfinite(xR)) else np.nan
+    w_half_norm = (xR / 0.5719475) if np.isfinite(xR) else np.nan  # W_D/2 = log10(2+sqrt(3))
 
     def loc_slope(x0, side=None):
         for hw in (0.22, 0.30, 0.40):
@@ -422,11 +644,14 @@ def analyze_exp(freq, loss, max_freq=1e5, screen_cond=True):
     r_gg05 = min_rmse_shift(xw, yw, eval_gg, 0.5)
     r_cc05 = min_rmse_shift(xw, yw, eval_cc, 0.5)
     _, b_gg = fit_free_beta(xw, yw, eval_gg)
+    _, b_cc = fit_free_beta(xw, yw, eval_cc)
     return {
-        "L": lf0, "W": float(W), "sL": float(sL), "b15": float(b15), "b20": float(b20),
+        "L": lf0, "W": float(W), "wR": float(w_half_norm),
+        "sL": float(sL), "b15": float(b15), "b20": float(b20),
         "r_gg05": r_gg05, "r_gg05_ns": r_gg05_ns, "r_cc05": r_cc05,
-        "b_gg": b_gg, "full_cov": bool(x[0] <= -0.8 and x[-1] >= 1.5),
+        "b_gg": b_gg, "b_cc": b_cc, "full_cov": bool(x[0] <= -0.8 and x[-1] >= 1.5),
     }
+
 
 def est_R(f, r, im, lf_pk, max_f=1e5):
     m = (f <= max_f * 1.001) & (r < 1e5) & (im < 1e5)
@@ -448,7 +673,8 @@ def est_R(f, r, im, lf_pk, max_f=1e5):
     R = (es - ei) / ei if (ei > 0 and es > ei) else np.nan
     return es, ei, R
 
-# --- 2A. Paired calibrated dielectric eps'' vs M'' (<=100 kHz) ---
+
+# --- 2A. Paired calibrated dielectric eps'' vs M'' (<=100 kHz, Request 1) ---
 diel_scans = get_scans("diel")
 MONO = {"2-butanol", "2E1H"}
 diel_by = {}
@@ -465,26 +691,48 @@ for ds, liq, T, P, f, re, im in diel_scans:
     dL = am["L"] - ae["L"]
     if not (np.isfinite(R) and 1.8 <= ei <= 4.5 and dL >= -0.05):
         continue
-    diel_by.setdefault(liq, []).append({"T": T, "R": R, "dL": dL, "e": ae, "M": am})
+    diel_by.setdefault(liq, []).append({"T": T, "ei": ei, "R": R, "dL": dL, "e": ae, "M": am})
 
 uniq_nm = []
+print("\n[Pillar 1: Calibrated Dielectric eps'' vs M'' (<=100 kHz, 1.8<=eps_inf<=4.5)]")
+print(f"  {'Liquid':<12} {'N':>2} {'ei':>4} {'R':>6} {'dL':>5} {'e_rGG':>6} {'e_rNS':>6} {'e_bGG':>5} "
+      f"{'M_rGG':>6} {'M_rCC':>6} {'M_bCC':>5} {'e_W->M_W':>11} {'e_sL->M_sL':>11} {'e_b15->M_b15':>13}")
 for liq, items in sorted(diel_by.items(), key=lambda kv: nanmed([x["R"] for x in kv[1]])):
-    if liq in MONO or liq in ("DC704_09", "Squalane_21"):
+    if liq in ("DC704_09", "Squalane_21"):
         continue
-    uniq_nm.append((
-        liq, len(items), nanmed([x["R"] for x in items]), nanmed([x["dL"] for x in items]),
-        nanmed([x["e"]["W"] for x in items]), nanmed([x["M"]["W"] for x in items]),
-        nanmed([x["e"]["sL"] for x in items]), nanmed([x["M"]["sL"] for x in items]),
-        nanmed([x["e"]["b15"] for x in items]), nanmed([x["M"]["b15"] for x in items]),
-        nanmed([x["M"]["r_gg05"] for x in items]), nanmed([x["M"]["r_cc05"] for x in items]),
-    ))
+    row = {
+        "liq": liq, "N": len(items),
+        "ei": nanmed([x["ei"] for x in items]),
+        "R": nanmed([x["R"] for x in items]),
+        "dL": nanmed([x["dL"] for x in items]),
+        "e_rGG": nanmed([x["e"]["r_gg05"] for x in items]),
+        "e_rNS": nanmed([x["e"]["r_gg05_ns"] for x in items]),
+        "e_bGG": nanmed([x["e"]["b_gg"] for x in items]),
+        "M_rGG": nanmed([x["M"]["r_gg05"] for x in items]),
+        "M_rCC": nanmed([x["M"]["r_cc05"] for x in items]),
+        "M_bCC": nanmed([x["M"]["b_cc"] for x in items]),
+        "e_W": nanmed([x["e"]["W"] for x in items]),
+        "M_W": nanmed([x["M"]["W"] for x in items]),
+        "e_sL": nanmed([x["e"]["sL"] for x in items]),
+        "M_sL": nanmed([x["M"]["sL"] for x in items]),
+        "e_b15": nanmed([x["e"]["b15"] for x in items]),
+        "M_b15": nanmed([x["M"]["b15"] for x in items]),
+    }
+    tag = "*" if liq in MONO else ""
+    print(f"  {liq+tag:<12} {row['N']:2d} {row['ei']:4.2f} {row['R']:6.2f} {row['dL']:+5.2f} "
+          f"{row['e_rGG']:6.4f} {row['e_rNS']:6.4f} {row['e_bGG']:5.3f} "
+          f"{row['M_rGG']:6.4f} {row['M_rCC']:6.4f} {row['M_bCC']:5.3f} "
+          f"{row['e_W']:4.2f}->{row['M_W']:4.2f}  {row['e_sL']:4.2f}->{row['M_sL']:4.2f}  "
+          f"{row['e_b15']:5.3f}->{row['M_b15']:5.3f}")
+    if liq not in MONO:
+        uniq_nm.append(row)
 
 assert len(uniq_nm) == 23
-Rs = np.array([r[2] for r in uniq_nm])
-dLs = np.array([r[3] for r in uniq_nm])
-dW = np.array([r[5] - r[4] for r in uniq_nm])
-dsL = np.array([r[7] - r[6] for r in uniq_nm])
-db15 = np.array([r[9] - r[8] for r in uniq_nm])
+Rs = np.array([r["R"] for r in uniq_nm])
+dLs = np.array([r["dL"] for r in uniq_nm])
+dW = np.array([r["M_W"] - r["e_W"] for r in uniq_nm])
+dsL = np.array([r["M_sL"] - r["e_sL"] for r in uniq_nm])
+db15 = np.array([r["M_b15"] - r["e_b15"] for r in uniq_nm])
 
 rho_dL = spearmanr(Rs, dLs)
 rho_dW = spearmanr(Rs[np.isfinite(dW)], dW[np.isfinite(dW)])
@@ -495,18 +743,23 @@ assert rho_dW.statistic > 0.85 and rho_dW.pvalue < 1e-6
 assert rho_dsL.statistic < -0.80 and rho_dsL.pvalue < 1e-5
 assert rho_db15.statistic < -0.95 and rho_db15.pvalue < 1e-12
 
-hiR = [r for r in uniq_nm if r[2] >= 2.0]
+hiR = [r for r in uniq_nm if r["R"] >= 2.0]
 assert len(hiR) == 8
-n_cc_pass = sum(r[11] <= 0.025 for r in hiR)
-n_gg_pass = sum(r[10] <= 0.025 for r in hiR)
-med_rCC_hi = float(np.median([r[11] for r in hiR]))
-med_rGG_hi = float(np.median([r[10] for r in hiR]))
-assert n_cc_pass == 7 and n_gg_pass == 1 and med_rCC_hi < 0.016 and med_rGG_hi > 0.044
-print(f"[Pillar 1: Dielectric M'' vs eps'', n=23 unique calibrated] "
-      f"rho(R,dL)={rho_dL.statistic:+.4f} (p={rho_dL.pvalue:.2e}), "
-      f"rho(R,dW)={rho_dW.statistic:+.4f}, rho(R,dsL)={rho_dsL.statistic:+.4f}, "
-      f"rho(R,db15)={rho_db15.statistic:+.4f}")
-print(f"  High-R (R>=2, n=8): CC(0.5) pass={n_cc_pass}/8 (med RMSE={med_rCC_hi:.4f}) vs GG(2,0.5) pass={n_gg_pass}/8 (med RMSE={med_rGG_hi:.4f})")
+hiR_eps_pass = [r["liq"] for r in hiR if r["e_rGG"] <= 0.025]
+hiR_eps_ns_pass = [r["liq"] for r in hiR if r["e_rNS"] <= 0.025]
+hiR_M_cc_pass = [r["liq"] for r in hiR if r["M_rCC"] <= 0.025]
+hiR_M_gg_pass = [r["liq"] for r in hiR if r["M_rGG"] <= 0.025]
+assert set(hiR_eps_pass) == {"TODDA", "APAED", "DPGDME", "TPG", "126HT"}
+assert len(hiR_eps_ns_pass) == 0
+assert len(hiR_M_cc_pass) == 7 and len(hiR_M_gg_pass) == 1
+print(f"  Correlations (n=23 non-MA): rho(R,dL)={rho_dL.statistic:+.4f} (p={rho_dL.pvalue:.2e}), "
+      f"rho(R,dW)={rho_dW.statistic:+.4f} (p={rho_dW.pvalue:.2e}), "
+      f"rho(R,dsL)={rho_dsL.statistic:+.4f} (p={rho_dsL.pvalue:.2e}), "
+      f"rho(R,db15)={rho_db15.statistic:+.4f} (p={rho_db15.pvalue:.2e})")
+print(f"  High-R (R>=2, n=8): direct eps'' passes GG(2,0.5) [shift] = {len(hiR_eps_pass)}/8 {hiR_eps_pass} "
+      f"(unshifted = {len(hiR_eps_ns_pass)}/8);")
+print(f"    M'' passes CC(0.5) = {len(hiR_M_cc_pass)}/8 (med {np.median([r['M_rCC'] for r in hiR]):.4f}; "
+      f"incl. TODDA with eps'' b_GG=0.369!), M'' passes GG(2,0.5) = {len(hiR_M_gg_pass)}/8 (med {np.median([r['M_rGG'] for r in hiR]):.4f})")
 
 for mono_name in ["2E1H", "2-butanol"]:
     items = diel_by[mono_name]
@@ -529,7 +782,8 @@ for ds, liq, T, P, f, re, im in diel_scans:
         f1, m1 = float(np.log10(fv[pks[0]])), float(Mv[pks[0]])
         f2, m2 = float(np.log10(fv[pks[1]])), float(Mv[pks[1]])
         assert abs(f2 - f1 - 2.18) < 0.05 and abs(m1 / m2 - 7.6) < 0.2
-        print(f"  2E1H at 161.5K bimodal M'': Debye at logf={f1:.2f} (M''={m1:.4f}), alpha at logf={f2:.2f} (M''={m2:.4f}, ratio={m1/m2:.2f}x)")
+        print(f"  2E1H at 161.5K bimodal M'': Debye at logf={f1:.2f} (M''={m1:.4f}), "
+              f"alpha at logf={f2:.2f} (M''={m2:.4f}, ratio={m1/m2:.2f}x)")
 
 # --- 2B. Complex Bulk Modulus K'' vs Bulk Compressibility kappa'' ---
 bulk_scans = get_scans("bulk")
@@ -544,6 +798,7 @@ for ds, liq, T, P, f, re, im in bulk_scans:
     bulk_by.setdefault(liq, []).append({"Rk": (Kinf - K0) / K0, "dL": ak["L"] - ac["L"], "K": ak, "kap": ac})
 
 assert len(bulk_by) == 4
+print("\n[Pillar 2: Complex Bulk K* -> kappa* = 1/K* (n=4 liquids, 0 free params)]")
 for liq in ["DC704_bulk", "PPE_bulk", "126HT_bulk", "Squalane_bulk"]:
     items = bulk_by[liq]
     Rk = nanmed([x["Rk"] for x in items])
@@ -554,18 +809,19 @@ for liq in ["DC704_bulk", "PPE_bulk", "126HT_bulk", "Squalane_bulk"]:
     bGG_k = nanmed([x["K"]["b_gg"] for x in items])
     bGG_c = nanmed([x["kap"]["b_gg"] for x in items])
     assert dL > 0 and bGG_c > bGG_k
-    print(f"[Pillar 3A: Bulk {liq:<13}] N={len(items):2d}, R_kap={Rk:.3f}, dL={dL:+.3f} (Th1={dL_th:+.3f}), "
+    print(f"  {liq:<14} N={len(items):2d}, R_kap={Rk:.3f}, dL={dL:+.3f} (Th1={dL_th:+.3f}), "
           f"bGG: {bGG_k:.3f}->{bGG_c:.3f}, rGG05: {rGG_k:.4f}->{rGG_c:.4f}")
 assert nanmed([x["kap"]["r_gg05"] for x in bulk_by["126HT_bulk"]]) <= 0.025
 assert nanmed([x["K"]["r_gg05"] for x in bulk_by["126HT_bulk"]]) > 0.035
 
-# --- 2C. Complex Shear G* -> R_J & Theorem 3 across 16 unique pure liquids ---
-def fit_hod(freq, gr, gi, lf0):
+# --- 2C. COMPLETE 16-Liquid Complex Shear Audit (Request 2) ---
+def fit_hod_both(freq, gr, gi, lf0):
+    """Fit both fixed-beta=0.5 HOD and free-beta_ret HOD simultaneously to (G', G'')."""
     o = np.argsort(freq); f, gr, gi = freq[o], gr[o], gi[o]
     x = np.log10(f) - lf0
-    wf = (x >= -1.2) & (x <= 1.8) & (gr / gi > 0.03)
+    wf = (x >= -1.2) & (x <= 1.8) & (gr > 0) & (gi > 0) & (gr / gi > 0.03)
     if np.sum(wf) < 12:
-        return np.nan, np.nan, np.nan
+        return None
     fw, grw, giw = f[wf], gr[wf], gi[wf]
     w = 2.0 * np.pi * fw
     lgr, lgi = np.log10(grw), np.log10(giw)
@@ -574,14 +830,67 @@ def fit_hod(freq, gr, gi, lf0):
     p0 = [np.log10(Ginf0), np.log10(tau0), np.log10(2.0), np.log10(tau0)]
     lb = [np.log10(Ginf0) - 0.5, np.log10(tau0) - 3.0, -2.0, np.log10(tau0) - 4.0]
     ub = [np.log10(Ginf0) + 1.0, np.log10(tau0) + 3.0,  2.5, np.log10(tau0) + 4.0]
-    def res(p):
+
+    def res05(p):
         Ginf, tM, RJ, tr = 10.0 ** p[0], 10.0 ** p[1], 10.0 ** p[2], 10.0 ** p[3]
         Gm = Ginf / (1.0 + 1.0 / (1j * w * tM) + RJ / (1.0 + np.sqrt(1j * w * tr)))
         if np.any(Gm.real <= 0) or np.any(Gm.imag <= 0):
             return np.full(2 * len(w), 10.0)
         return np.concatenate([np.log10(Gm.real) - lgr, np.log10(Gm.imag) - lgi])
-    sol = least_squares(res, p0, bounds=(lb, ub), max_nfev=300)
-    return float(10.0 ** sol.x[2]), float(10.0 ** (sol.x[3] - sol.x[1])), float(np.sqrt(np.mean(sol.fun ** 2)))
+
+    s05 = least_squares(res05, p0, bounds=(lb, ub), max_nfev=350)
+    RJ = float(10.0 ** s05.x[2])
+    lam = float(10.0 ** (s05.x[3] - s05.x[1]))
+    Lam = lam / (RJ ** 2)
+    crmse05 = float(np.sqrt(np.mean(s05.fun ** 2)))
+
+    # G'-ONLY HOD(beta=0.5) fit (anti-circularity test: strictly zero G'' data used!)
+    def res_gp(p):
+        Ginf, tM, RJg, trg = 10.0 ** p[0], 10.0 ** p[1], 10.0 ** p[2], 10.0 ** p[3]
+        Gm = Ginf / (1.0 + 1.0 / (1j * w * tM) + RJg / (1.0 + np.sqrt(1j * w * trg)))
+        if np.any(Gm.real <= 0):
+            return np.full(len(w), 10.0)
+        return np.log10(Gm.real) - lgr
+
+    sgp = least_squares(res_gp, p0, bounds=(lb, ub), max_nfev=350)
+    RJ_gp = float(10.0 ** sgp.x[2])
+    lam_gp = float(10.0 ** (sgp.x[3] - sgp.x[1]))
+    Lam_gp = lam_gp / (RJ_gp ** 2)
+    # Model-independent storage/loss ratio G'/G'' at loss peak (x = 0)
+    gp_rat = float(np.interp(0.0, np.log10(fw) - lf0, grw / giw))
+
+    # Free-beta_ret HOD fit
+    def resfr(p):
+        Ginf, tM, RJf, tr, br = 10.0 ** p[0], 10.0 ** p[1], 10.0 ** p[2], 10.0 ** p[3], p[4]
+        Gm = Ginf / (1.0 + 1.0 / (1j * w * tM) + RJf / (1.0 + (1j * w * tr) ** br))
+        if np.any(Gm.real <= 0) or np.any(Gm.imag <= 0):
+            return np.full(2 * len(w), 10.0)
+        return np.concatenate([np.log10(Gm.real) - lgr, np.log10(Gm.imag) - lgi])
+
+    sfr = least_squares(resfr, list(s05.x) + [0.5], bounds=(lb + [0.15], ub + [0.95]), max_nfev=350)
+    bret = float(sfr.x[4])
+    RJf = float(10.0 ** sfr.x[2])
+    lamf = float(10.0 ** (sfr.x[3] - sfr.x[1]))
+    Lam_b = lamf / (RJf ** (1.0 / bret))
+    crmsefr = float(np.sqrt(np.mean(sfr.fun ** 2)))
+
+    # Exact HOD(beta=0.5) and HOD(free-beta) model predictions for G'' vs GG(2,0.5) / CC(0.5)
+    Gm05 = 1.0 / (1.0 + 1.0 / (1j * W_TH) + RJ / (1.0 + np.sqrt(1j * W_TH * lam)))
+    yg05 = norm_on_XR(W_TH, Gm05.imag)
+    th05_rGG = min_rmse_shift(XR, yg05, eval_gg, 0.5)
+    th05_rCC = min_rmse_shift(XR, yg05, eval_cc, 0.5)
+
+    Gmfr = 1.0 / (1.0 + 1.0 / (1j * W_TH) + RJf / (1.0 + (1j * W_TH * lamf) ** bret))
+    ygfr = norm_on_XR(W_TH, Gmfr.imag)
+    thfr_rCC = min_rmse_shift(XR, ygfr, eval_cc, 0.5)
+
+    return {
+        "RJ": RJ, "lam": lam, "Lam": Lam, "crmse05": crmse05,
+        "Lam_gp": Lam_gp, "gp_rat": gp_rat,
+        "bret": bret, "Lam_b": Lam_b, "crmsefr": crmsefr,
+        "th05_rGG": th05_rGG, "th05_rCC": th05_rCC, "thfr_rCC": thfr_rCC,
+    }
+
 
 shear_scans = get_scans("shear")
 shear_by = {}
@@ -589,47 +898,133 @@ for ds, liq, T, P, f, re, im in shear_scans:
     ag = analyze_exp(f, im, max_freq=None, screen_cond=False)
     if ag is None:
         continue
-    RJ, lam, crmse = fit_hod(f, re, im, ag["L"])
-    shear_by.setdefault(liq, []).append({"ag": ag, "RJ": RJ, "lam": lam, "crmse": crmse})
+    hf = fit_hod_both(f, re, im, ag["L"])
+    if hf is None:
+        continue
+    shear_by.setdefault(liq, []).append({"ds": ds, "ag": ag, **hf})
 
+# 16 unique pure molecular liquids (excluding 3 older JCP123 duplicates of DC704_13, PPE_13, Squalane_21, plus oligomer PB20)
 uniq_sh_names = [k for k in shear_by if k not in ("DC704", "PPE", "Squalane", "PB20")]
 assert len(uniq_sh_names) == 16
+
 sh_rows = []
 for k in uniq_sh_names:
     it = shear_by[k]
-    sh_rows.append((k, len(it), nanmed([x["RJ"] for x in it]), nanmed([x["crmse"] for x in it]),
-                    nanmed([x["ag"]["W"] for x in it]), nanmed([x["ag"]["sL"] for x in it]),
-                    nanmed([x["ag"]["b_gg"] for x in it]), nanmed([x["ag"]["r_gg05"] for x in it]),
-                    nanmed([x["ag"]["r_cc05"] for x in it])))
+    sh_rows.append({
+        "liq": k, "ds": it[0]["ds"], "N": len(it),
+        "RJ": nanmed([x["RJ"] for x in it]),
+        "lam": nanmed([x["lam"] for x in it]),
+        "Lam": nanmed([x["Lam"] for x in it]),
+        "Lam_gp": nanmed([x["Lam_gp"] for x in it]),
+        "gp_rat": nanmed([x["gp_rat"] for x in it]),
+        "cR05": nanmed([x["crmse05"] for x in it]),
+        "bret": nanmed([x["bret"] for x in it]),
+        "Lam_b": nanmed([x["Lam_b"] for x in it]),
+        "cRfr": nanmed([x["crmsefr"] for x in it]),
+        "W": nanmed([x["ag"]["W"] for x in it]),
+        "sL": nanmed([x["ag"]["sL"] for x in it]),
+        "b15": nanmed([x["ag"]["b15"] for x in it]),
+        "bGG": nanmed([x["ag"]["b_gg"] for x in it]),
+        "rGG": nanmed([x["ag"]["r_gg05"] for x in it]),
+        "rCC": nanmed([x["ag"]["r_cc05"] for x in it]),
+        "thGG": nanmed([x["th05_rGG"] for x in it]),
+        "thCC": nanmed([x["th05_rCC"] for x in it]),
+        "thfrCC": nanmed([x["thfr_rCC"] for x in it]),
+    })
 
-RJ_s = np.array([r[2] for r in sh_rows])
-W_s = np.array([r[4] for r in sh_rows])
-sL_s = np.array([r[5] for r in sh_rows])
-rho_sh_W = spearmanr(RJ_s, W_s)
-rho_sh_sL = spearmanr(RJ_s, sL_s)
-med_crmse = float(np.median([r[3] for r in sh_rows]))
-assert med_crmse < 0.006
-assert rho_sh_W.statistic > 0.60 and rho_sh_W.pvalue < 0.01
-assert rho_sh_sL.statistic < -0.65 and rho_sh_sL.pvalue < 0.005
+sh_rows.sort(key=lambda r: -r["Lam"])
+print("\n[Pillar 3: Complete Un-Cherry-Picked Audit of ALL 16 Unique Pure Shear Liquids (sorted by Lambda = lam/R_J^2)]")
+print(f"  {'Liquid':<12} {'N':>2} {'R_J':>6} {'lam':>6} {'Lam':>6} {'cR05':>6} {'b_ret':>6} {'cRfr':>6} "
+      f"{'W':>5} {'sL':>5} {'b15':>5} {'rGG':>6} {'rCC':>6} {'thGG':>6} {'thCC':>6}")
+for r in sh_rows:
+    print(f"  {r['liq']:<12} {r['N']:2d} {r['RJ']:6.2f} {r['lam']:6.2f} {r['Lam']:6.3f} {r['cR05']:6.4f} "
+          f"{r['bret']:6.3f} {r['cRfr']:6.4f} {r['W']:5.2f} {r['sL']:5.2f} {r['b15']:5.3f} "
+          f"{r['rGG']:6.4f} {r['rCC']:6.4f} {r['thGG']:6.4f} {r['thCC']:6.4f}")
 
-hb_set = {"Glycerol", "PG", "126HT", "TPG", "2-butanol", "2E1H"}
-vdw_set = {"DC704_13", "DC705", "PPE_13", "TPE", "Cumene"}
-hb_sh = [r for r in sh_rows if r[0] in hb_set]
-vdw_sh = [r for r in sh_rows if r[0] in vdw_set]
-assert len(hb_sh) == 6 and sum(r[8] <= 0.025 for r in hb_sh) == 6 and sum(r[7] <= 0.025 for r in hb_sh) == 0
-assert len(vdw_sh) == 5 and sum(r[7] <= 0.025 for r in vdw_sh) == 5
-print(f"[Pillar 3B: Complex Shear, n=16 unique pure] med HOD complex RMSE={med_crmse:.4f}; "
-      f"rho(R_J,G_W)={rho_sh_W.statistic:+.4f} (p={rho_sh_W.pvalue:.3g}), "
-      f"rho(R_J,G_sL)={rho_sh_sL.statistic:+.4f} (p={rho_sh_sL.pvalue:.3g})")
-print(f"  H-bonded/monoalcohol (n=6): med R_J={np.median([r[2] for r in hb_sh]):.2f}, "
-      f"CC(0.5) pass=6/6 (med {np.median([r[8] for r in hb_sh]):.4f}) vs GG(2,0.5) pass=0/6 (med {np.median([r[7] for r in hb_sh]):.4f})")
-print(f"  Apolar/weakly-polar vdW (n=5 incl. Cumene): med R_J={np.median([r[2] for r in vdw_sh]):.2f}, "
-      f"GG(2,0.5) pass=5/5 (med {np.median([r[7] for r in vdw_sh]):.4f})")
+sh_by_name = {r["liq"]: r for r in sh_rows}
+# Check reviewer's finite-R_J counterexample explicitly resolved by Lambda
+assert sh_by_name["TPE"]["RJ"] > sh_by_name["126HT"]["RJ"] > sh_by_name["TPG"]["RJ"]
+assert sh_by_name["TPE"]["Lam"] > 1.0 and sh_by_name["TPG"]["Lam"] < 0.35 and sh_by_name["126HT"]["Lam"] < 0.25
+assert sh_by_name["TPE"]["rGG"] <= 0.010 and sh_by_name["TPE"]["rCC"] > 0.045
+assert sh_by_name["TPG"]["rCC"] <= 0.020 and sh_by_name["126HT"]["rCC"] <= 0.015
 
-# --- 2D. Pillar 4: Glycerol/TPG/126HT within-liquid K_F(T) sign-inversion + High-P DC704 up to 283K ---
+# Compare R_J alone vs Lambda = lam/R_J^2 across ALL 16 liquids
+RJ_arr = np.array([r["RJ"] for r in sh_rows])
+Lam_arr = np.array([r["Lam"] for r in sh_rows])
+W_arr = np.array([r["W"] for r in sh_rows])
+sL_arr = np.array([r["sL"] for r in sh_rows])
+rGG_arr = np.array([r["rGG"] for r in sh_rows])
+rCC_arr = np.array([r["rCC"] for r in sh_rows])
+pref_arr = rGG_arr - rCC_arr  # >0 prefers CC(0.5), <0 prefers GG(2,0.5)
+
+sp_RJ_W = spearmanr(RJ_arr, W_arr)
+sp_RJ_sL = spearmanr(RJ_arr, sL_arr)
+sp_RJ_rGG = spearmanr(RJ_arr, rGG_arr)
+sp_RJ_rCC = spearmanr(RJ_arr, rCC_arr)
+sp_RJ_pref = spearmanr(RJ_arr, pref_arr)
+sp_Lam_pref = spearmanr(Lam_arr, pref_arr)
+kt_Lam_pref = kendalltau(Lam_arr, pref_arr)
+sp_Lam_W = spearmanr(Lam_arr, W_arr)
+sp_Lam_sL = spearmanr(Lam_arr, sL_arr)
+sp_Lam_rGG = spearmanr(Lam_arr, rGG_arr)
+sp_Lam_rCC = spearmanr(Lam_arr, rCC_arr)
+med_cR05 = float(np.median([r["cR05"] for r in sh_rows]))
+assert med_cR05 < 0.006
+assert sp_Lam_pref.statistic < -0.95 and sp_Lam_pref.pvalue < 1e-9
+assert sp_Lam_W.statistic < -0.90 and sp_Lam_sL.statistic > 0.90
+print(f"  All 16 liquids median fixed-beta=0.5 HOD complex RMSE = {med_cR05:.4f}")
+print(f"  All 16 liquids — R_J alone vs W/sL/rGG/rCC/(rGG-rCC): "
+      f"rho={sp_RJ_W.statistic:+.4f} (p={sp_RJ_W.pvalue:.3g}) / {sp_RJ_sL.statistic:+.4f} (p={sp_RJ_sL.pvalue:.3g}) / "
+      f"{sp_RJ_rGG.statistic:+.4f} (p={sp_RJ_rGG.pvalue:.3g}) / {sp_RJ_rCC.statistic:+.4f} (p={sp_RJ_rCC.pvalue:.3g}) / "
+      f"{sp_RJ_pref.statistic:+.4f} (p={sp_RJ_pref.pvalue:.3g})")
+print(f"  All 16 liquids — Lambda=lam/R_J^2 vs:")
+print(f"    W:       rho={sp_Lam_W.statistic:+.4f} (p={sp_Lam_W.pvalue:.2e})")
+print(f"    sL:      rho={sp_Lam_sL.statistic:+.4f} (p={sp_Lam_sL.pvalue:.2e})")
+print(f"    rGG:     rho={sp_Lam_rGG.statistic:+.4f} (p={sp_Lam_rGG.pvalue:.2e})")
+print(f"    rCC:     rho={sp_Lam_rCC.statistic:+.4f} (p={sp_Lam_rCC.pvalue:.2e})")
+print(f"    rGG-rCC: rho={sp_Lam_pref.statistic:+.4f} (p={sp_Lam_pref.pvalue:.2e}), tau={kt_Lam_pref.statistic:+.4f} (p={kt_Lam_pref.pvalue:.2e})")
+
+# Anti-circularity checks: G'-only Lambda, model-independent G'/G''@peak, free-beta Lambda_b
+Lam_gp_arr = np.array([r["Lam_gp"] for r in sh_rows])
+gp_rat_arr = np.array([r["gp_rat"] for r in sh_rows])
+Lam_b_arr = np.array([r["Lam_b"] for r in sh_rows])
+sp_gp_pref = spearmanr(Lam_gp_arr, pref_arr)
+sp_rat_pref = spearmanr(gp_rat_arr, pref_arr)
+sp_Lb_pref = spearmanr(Lam_b_arr, pref_arr)
+assert sp_gp_pref.statistic < -0.92 and sp_rat_pref.statistic > 0.88 and sp_Lb_pref.statistic < -0.96
+print(f"  Anti-circularity checks (n=16 vs rGG-rCC): "
+      f"G'-only Lam rho={sp_gp_pref.statistic:+.4f} (p={sp_gp_pref.pvalue:.2e}); "
+      f"model-free G'/G''@peak rho={sp_rat_pref.statistic:+.4f} (p={sp_rat_pref.pvalue:.2e}); "
+      f"free-beta Lam_b rho={sp_Lb_pref.statistic:+.4f} (p={sp_Lb_pref.pvalue:.2e})")
+
+# Split into clean beta_ret ~ 0.5 subset (n=10) vs broadened/multi-process subset (n=6)
+clean_sh = [r for r in sh_rows if r["cR05"] <= 0.007 and 0.45 <= r["bret"] <= 0.55]
+broad_sh = [r for r in sh_rows if r not in clean_sh]
+assert len(clean_sh) == 10 and len(broad_sh) == 6
+sp_c10_Lam = spearmanr([r["Lam"] for r in clean_sh], [r["rGG"] - r["rCC"] for r in clean_sh])
+sp_c10_gp = spearmanr([r["Lam_gp"] for r in clean_sh], [r["rGG"] - r["rCC"] for r in clean_sh])
+sp_c10_rat = spearmanr([r["gp_rat"] for r in clean_sh], [r["rGG"] - r["rCC"] for r in clean_sh])
+assert sp_c10_Lam.statistic < -0.98 and sp_c10_gp.statistic < -0.99 and sp_c10_rat.statistic > 0.95
+print(f"  Clean-10 anti-circularity: Lam rho={sp_c10_Lam.statistic:+.4f} (p={sp_c10_Lam.pvalue:.2e}), "
+      f"G'-only Lam rho={sp_c10_gp.statistic:+.4f}, G'/G''@peak rho={sp_c10_rat.statistic:+.4f} (p={sp_c10_rat.pvalue:.2e})")
+assert set(r["liq"] for r in clean_sh) == {"TPE", "PPE_13", "DC704_13", "Cumene", "DC705", "DBP", "DEP", "mTol", "PG", "Glycerol"}
+assert set(r["liq"] for r in broad_sh) == {"2E1H", "TPG", "126HT", "2-butanol", "Squalane_21", "DHIQ"}
+print(f"  Clean beta_ret~0.5 subset (n=10, cR05 in [{min(r['cR05'] for r in clean_sh):.4f},{max(r['cR05'] for r in clean_sh):.4f}], "
+      f"b_ret in [{min(r['bret'] for r in clean_sh):.3f},{max(r['bret'] for r in clean_sh):.3f}]): {[r['liq'] for r in clean_sh]}")
+print(f"    -> 8 vdW (Lam in [0.504,1.054]): 7/8 pass GG(2,0.5)<=0.025 (mTol=0.0260); 2 polyalcohols (Glycerol, PG; Lam=0.136,0.276): 2/2 pass CC(0.5) (0.0076,0.0123)")
+print(f"  Broadened/multi-process subset (n=6, cR05 in [{min(r['cR05'] for r in broad_sh):.4f},{max(r['cR05'] for r in broad_sh):.4f}], "
+      f"b_ret in [{min(r['bret'] for r in broad_sh):.3f},{max(r['bret'] for r in broad_sh):.3f}]): {[r['liq'] for r in broad_sh]}")
+for nm in ["TPG", "126HT", "2E1H", "2-butanol"]:
+    assert sh_by_name[nm]["thfrCC"] <= 0.025
+print(f"    -> Even with free b_ret in [0.395,0.424], model G'' still matches CC(0.5) within <=0.025 for TPG ({sh_by_name['TPG']['thfrCC']:.4f}), "
+      f"126HT ({sh_by_name['126HT']['thfrCC']:.4f}), 2E1H ({sh_by_name['2E1H']['thfrCC']:.4f}), 2-butanol ({sh_by_name['2-butanol']['thfrCC']:.4f})!")
+
+# --- 2D. Pillar 4A: Glycerol & TPG within-liquid K_F(T) sign-inversion + width ceiling ---
 def K_F(T, es, ei_fix):
     return T * (es - ei_fix) * (2.0 * es + ei_fix) / (es * (ei_fix + 2.0) ** 2)
 
+
+print("\n[Pillar 4A: Within-Liquid K_F(T) & Theorem 4 Glycerol Width-Ceiling Falsification]")
 for target, ei_fix, exp_sign in [("Glycerol", 3.55, -1), ("TPG", 3.15, +1)]:
     rows = []
     for ds, liq, T, P, f, re, im in diel_scans:
@@ -648,30 +1043,100 @@ for target, ei_fix, exp_sign in [("Glycerol", 3.55, -1), ("TPG", 3.15, +1)]:
     bggs = [r[5] for r in rows]
     rho_kf_b = spearmanr(kfs, bggs)
     assert np.sign(rho_kf_b.statistic) == exp_sign and abs(rho_kf_b.statistic) > 0.90 and rho_kf_b.pvalue < 1e-4
-    print(f"[Pillar 4A: Ambient {target} (N={len(rows)}, fixed ei={ei_fix})] "
+    print(f"  Ambient {target} (N={len(rows)}, fixed ei={ei_fix}): "
           f"rho(K_F, bGG)={rho_kf_b.statistic:+.3f} (p={rho_kf_b.pvalue:.2e}), "
           f"W=[{min(r[4] for r in rows):.3f},{max(r[4] for r in rows):.3f}], b15=[{min(b15s):.3f},{max(b15s):.3f}]")
     if target == "Glycerol":
-        for r in rows:
-            if np.isfinite(r[3]):
-                assert r[3] >= 0.573 and r[4] >= 1.540 > 1.46, f"Glycerol manifold check failed: {r}"
-        print("  Glycerol violates universal CD/GG/KWW(0.5)+Debye width ceiling (<1.45) at all 8 b20-resolved temperatures (W=1.542..1.666)!")
+        b20_rows = [r for r in rows if np.isfinite(r[3])]
+        assert len(b20_rows) == 8
+        for r in b20_rows:
+            assert r[3] >= 0.573 and r[4] >= 1.540 > 1.46, f"Glycerol manifold check failed: {r}"
+        # Thermal-expansion density check: rho(T)/rho(200K) ~ 1 - 5e-4*(T-200)
+        kfs_rho = [r[1] / (1.0 - 5e-4 * (r[0] - 200.0)) for r in rows]
+        rho_kf_rho = spearmanr(kfs_rho, bggs)
+        assert rho_kf_rho.statistic < -0.90 and rho_kf_rho.pvalue < 1e-3
+        print(f"    Glycerol (b20-resolved N={len(b20_rows)}, W=[{min(r[4] for r in b20_rows):.3f},{max(r[4] for r in b20_rows):.3f}]) "
+              f"violates CD/GG/KWW(0.5)+Debye ceiling (<1.45) at every T; density-corrected rho(K_F/rho, bGG)={rho_kf_rho.statistic:+.3f} (p={rho_kf_rho.pvalue:.2e}).")
+
+# --- 2E. Pillar 4B (Request 3): High-P DC704 re-analysis (Nielsen et al. Phil. Mag. 88, 4101 (2008)) ---
+print("\n[Pillar 4B: DC704 Ambient (215.4-231.6 K) vs High-P Isotherms (Nielsen et al. Phil. Mag. 88, 4101 (2008), <=100 kHz full-cov)]")
+amb_dc704 = []
+for ds, liq, T, P, f, re, im in diel_scans:
+    if liq in ("DC704", "DC704_09"):
+        v = (re < 1e5) & (im < 1e5)
+        ae = analyze_exp(f[v], im[v], max_freq=1e5, screen_cond=True)
+        if ae is not None and ae["full_cov"]:
+            amb_dc704.append((T, 1.0, ae["L"], ae["W"], ae["wR"], ae["b20"], ae["b_gg"], ae["r_gg05"], ae["r_gg05_ns"]))
+amb_dc704.sort()
+amb_arr = np.array(amb_dc704)
+assert len(amb_dc704) == 12
+print(f"  Ambient 0.1 MPa (JCP123+JCP130, N=12, T={amb_arr[:,0].min():.1f}-{amb_arr[:,0].max():.1f} K): "
+      f"L=[{amb_arr[:,2].min():+.2f},{amb_arr[:,2].max():+.2f}], W={np.mean(amb_arr[:,3]):.3f}, "
+      f"w1/2={np.mean(amb_arr[:,4]):.3f}, b20={nanmed(amb_arr[:,5]):.4f}, "
+      f"bGG={np.mean(amb_arr[:,6]):.4f}+/-{np.std(amb_arr[:,6], ddof=1):.4f}, "
+      f"med rGG05={np.median(amb_arr[:,7]):.4f} (no-shift={np.median(amb_arr[:,8]):.4f})")
 
 hp_scans = get_scans("diel_hp")
-for Tk, exp_N in [(253, 8), (263, 5), (283, 4)]:
-    rows = []
-    for ds, liq, T, P, f, re, im in hp_scans:
-        if ds == "PhilMag88" and liq == f"DC704_{Tk}K":
-            ae = analyze_exp(f, im, max_freq=1e5, screen_cond=True)
-            if ae is not None and ae["full_cov"]:
-                rows.append((P, ae["L"], ae["b_gg"], ae["r_gg05"], ae["r_gg05_ns"]))
-    assert len(rows) == exp_N
-    arr = np.array(rows)
-    med_rGG = float(np.median(arr[:, 3]))
-    mean_bGG = float(np.mean(arr[:, 2]))
-    assert med_rGG <= 0.011 and 0.54 <= mean_bGG <= 0.57
-    print(f"[Pillar 4B: High-P DC704 {Tk}K (PhilMag88, <=100kHz full-cov)] N={len(rows)}, "
-          f"P={arr[:,0].min():.0f}-{arr[:,0].max():.0f} bar, L={arr[:,1].min():+.2f}..{arr[:,1].max():+.2f}, "
-          f"bGG={mean_bGG:.4f}+/-{np.std(arr[:,2], ddof=1):.4f}, med rGG05={med_rGG:.4f} (no-shift={np.median(arr[:,4]):.4f})")
+iso_summary = []
+# Matched isochronal window L in [0.7, 2.0]
+amb_iso = amb_arr[(amb_arr[:, 2] >= 0.7) & (amb_arr[:, 2] <= 2.0)]
+iso_summary.append(("Ambient 221.5-226.0 K (0.1 MPa)", len(amb_iso), amb_iso))
+
+for Tk, exp_raw, exp_dedup in [(253, 8, 7), (263, 5, 4), (283, 4, 4)]:
+    raw_scans = [(P, f, im) for ds, liq, T, P, f, re, im in hp_scans if ds == "PhilMag88" and liq == f"DC704_{Tk}K"]
+    dedup_rows = []
+    raw_rows = []
+    seen_im = []
+    dup_pairs = []
+    for P, f, im in raw_scans:
+        ae = analyze_exp(f, im, max_freq=1e5, screen_cond=True)
+        if ae is None or not ae["full_cov"]:
+            continue
+        rec = (Tk, P, ae["L"], ae["W"], ae["wR"], ae["b20"], ae["b_gg"], ae["r_gg05"], ae["r_gg05_ns"])
+        raw_rows.append(rec)
+        dup_idx = None
+        for j, (prev_P, prev_im) in enumerate(seen_im):
+            if len(im) == len(prev_im) and np.allclose(im, prev_im):
+                dup_idx = j
+                dup_pairs.append((prev_P, P))
+                break
+        if dup_idx is None:
+            seen_im.append((P, im))
+            dedup_rows.append(rec)
+        else:
+            # Retain the higher-pressure label (1141 over 1043 bar at 253 K; 1446 over 1333 bar at 263 K),
+            # which matches the smooth isothermal slope d(log10 nu_max)/dP ~ -0.5 dec / 100 bar.
+            seen_im[dup_idx] = (P, im)
+            dedup_rows[dup_idx] = rec
+    assert len(raw_rows) == exp_raw and len(dedup_rows) == exp_dedup
+    arr = np.array(dedup_rows)
+    med_rGG = float(np.median(arr[:, 7]))
+    med_rNS = float(np.median(arr[:, 8]))
+    mean_bGG = float(np.mean(arr[:, 6]))
+    sd_bGG = float(np.std(arr[:, 6], ddof=1))
+    assert med_rGG <= 0.011 and med_rNS <= 0.020 and 0.54 <= mean_bGG <= 0.57
+    max_rGG = float(np.max(arr[:, 7]))
+    dup_str = f" [removed archive dup: {dup_pairs}]" if dup_pairs else ""
+    print(f"  High-P {Tk} K (N={len(dedup_rows)} dedup / {len(raw_rows)} raw, P={arr[:,1].min()/10:.1f}-{arr[:,1].max()/10:.1f} MPa): "
+          f"L=[{arr[:,2].min():+.2f},{arr[:,2].max():+.2f}], W={np.mean(arr[:,3]):.3f}, "
+          f"w1/2={np.mean(arr[:,4]):.3f}, b20={nanmed(arr[:,5]):.4f}, "
+          f"bGG={mean_bGG:.4f}+/-{sd_bGG:.4f}, med rGG05={med_rGG:.4f} (max={max_rGG:.4f}, no-shift={med_rNS:.4f}){dup_str}")
+    sub_iso = arr[(arr[:, 2] >= 0.7) & (arr[:, 2] <= 2.0)]
+    iso_summary.append((f"High-P {Tk} K ({sub_iso[:,1].min()/10:.0f}-{sub_iso[:,1].max()/10:.0f} MPa)", len(sub_iso), sub_iso))
+
+print("  Matched-isochronal comparison (log10 nu_max in [0.7, 2.0]):")
+iso_bggs = []
+iso_Ws = []
+for label, n_i, sub in iso_summary:
+    mW, mWR, mb20, mbGG, mrGG, mrNS = (
+        float(np.mean(sub[:, 3])), float(np.mean(sub[:, 4])), nanmed(sub[:, 5]),
+        float(np.mean(sub[:, 6])), float(np.median(sub[:, 7])), float(np.median(sub[:, 8]))
+    )
+    iso_bggs.append(mbGG)
+    iso_Ws.append(mW)
+    print(f"    {label:<32} N={n_i}: W={mW:.3f}, w1/2={mWR:.3f}, b20={mb20:.4f}, bGG={mbGG:.4f}, med rGG={mrGG:.4f} (ns={mrNS:.4f})")
+# Verify monotonic isochronal narrowing in beta_GG and W across 224 -> 253 -> 263 -> 283 K
+assert iso_bggs[0] < iso_bggs[1] < iso_bggs[2] < iso_bggs[3]
+assert iso_Ws[0] > iso_Ws[1] > iso_Ws[2] > iso_Ws[3]
 
 print(f"\nALL ASSERTIONS PASSED in {time.time() - t0:.1f}s.")

@@ -1,28 +1,41 @@
 #!/usr/bin/env python3
 """
-Verification script for Physics Commons PC-2619:
-"Quantitative microscopic theory of inverse-excess-energy conduction-electron
+Verification script for Physics Commons PC-2619 (Revised):
+"Semi-microscopic kinetic theory of inverse-excess-energy conduction-electron
  relaxation times in Ta2NiSe5"
 
 Dependencies: Python 3 stdlib + numpy + scipy ONLY (no network, no external files).
-Expected runtime: ~20-35 seconds.
+Expected runtime: ~110-125 seconds.
 
-Reproduces and verifies every quantitative claim in SOLUTION.md:
+Reproduces and verifies every quantitative claim in SOLUTION.md, including all
+three reviewer revisions:
   1. Experimental digitization summary & 1.43x Fresnel incident/transmitted fluence
-     reconciliation (Mor 2022 Fig. 3c,d & inset; Larkin 2017; Golez 2022).
-  2. Larkin (2018) Table II Ta2NiSe5 IR phonon spectrum (11 Bu modes 4.37-35.64 meV,
-     RMS = 22.37 meV), Frohlich dielectric sum rules, and zero-free-parameter polar
-     Frohlich energy-loss rate (unscreened vs dynamically RPA-screened).
-  3. Part A: Quantitative refutation of pure single-particle G0W0/RPA e-e quasiparticle
-     lifetime tau_QP (both isotropic 2D Dirac Hwang-Hu-Das Sarma model and realistic
-     anisotropic quasi-1D/2D Ta2NiSe5 with Larkin dispersive dielectric tensor and
-     exact analytical 1D cosine-band Lindhard roots).
-  4. Part B: DOS sum rules, high-T metallic flat-DOS energy-transfer normalization check,
-     and zero-free-parameter 3D BZ-integrated RPA screening of electron-phonon coupling
-     S_def(Te) & S_pol(Te) at the Ta2NiSe5 optical-phonon RMS energy hw_rms = 22.5 meV.
-  5. Part C: Coupled hot-electron / hot-phonon / recombination ODE ablation + parameter
-     sensitivity envelope + Full Non-Thermal Energy-Resolved Boltzmann Kinetic Equation
-     (BKE) with Mor et al.'s 50 meV + 110 fs Gaussian convolution and monoexponential fit.
+     reconciliation (Mor 2022 Fig. 3c,d & inset; Larkin 2017; Golez 2022), plus
+     Larkin (2018) Table II IR phonon sum rules and zero-free-parameter polar
+     Frohlich cooling power.
+  2. Part A: Quantitative refutation of pure single-particle G0W0/RPA lifetime
+     (isotropic 2D Dirac RPA + realistic anisotropic quasi-1D/2D Ta2NiSe5),
+     NOW INCLUDING the exact nontrivial same-band 1D cosine e-e channel
+     k2 = pi/a - k1 (exact trigonometric factorization, FGR Jacobian match to
+     Lindhard root 2, uniform-grid benchmark reproducing ~75 fs at 1.25 eV,
+     F=1.122, Te=3500 K, converged singularity-free Gauss-Legendre w>0 and all-w
+     rates, IR-finite energy-redistribution time, and exact detailed-balance /
+     energy-conservation check).
+  3. Part B: DOS sum rules, high-T metallic flat-DOS e-ph normalization, zero-param
+     polar Frohlich bound, and zero-param 3D BZ-integrated dynamical RPA screening
+     S_def(Te) & S_pol(Te) at hw_rms = 22.5 meV.
+  4. Part C: Transparent ablation and sensitivity analysis of the calibrated
+     coupled hot-carrier ODE and non-thermal BKE:
+       - Strict fixed-parameter ablation at common lam*<w^2> = 950 and 540 meV^2;
+       - Deterministic 1-parameter optimal-refit ablation (minimizing 8-fluence
+         MAPE over lam*<w^2>) across all 8 subsets of {HP, RPA, Rec};
+       - 2-parameter (N_sc, lam*<w^2>) trade-off scan proving that HP + RPA are
+         both required while beta_CB recombination is not required by Fig. 3 alone;
+       - Strict 1-at-a-time fixed-parameter sensitivity envelope around Fiducial M4
+         (including N_sc = 2, 4, 6 and fA = 0.60 at fixed lam, N_sc) plus an
+         explicitly labeled refitted fA = 0.60 row;
+       - Full Non-Thermal BKE at both common lam*<w^2> = 950 and calibrated
+         1050 meV^2, plus closed total energy conservation check.
 """
 import os
 for _v in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS"):
@@ -31,7 +44,7 @@ for _v in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXP
 import time
 import numpy as np
 from scipy.integrate import solve_ivp
-from scipy.optimize import curve_fit
+from scipy.optimize import curve_fit, minimize_scalar
 from scipy.ndimage import gaussian_filter1d
 from scipy.special import erfc, erfcx
 
@@ -78,7 +91,6 @@ T_3C = np.array([
     624.5, 466.7, 357.2, 280.4, 247.2, 205.5, 160.7, 133.8, 217.2, 129.8,
     102.8, 118.3,  96.8,  82.7,  84.6,  67.7,  66.6,  41.4,  63.4,  57.7
 ])
-# Half-width of green shaded uncertainty band in Fig. 3(c) (~45-50 fs)
 S_3C = np.array([
      50.0,  50.0,  50.0,  48.0,  48.0,  46.0,  45.0,  45.0,  55.0,  45.0,
      45.0,  45.0,  45.0,  45.0,  45.0,  45.0,  45.0,  45.0,  45.0,  45.0
@@ -87,6 +99,9 @@ S_3C = np.array([
 def fmt_list(arr, dec=1):
     return "[" + ", ".join("inf" if np.isinf(float(x)) else f"{float(x):.{dec}f}" for x in arr) + "]"
 
+# =============================================================================
+# CHECK 1: FLUENCE RECONCILIATION & LARKIN (2018) Ta2NiSe5 PHONON SUM RULES
+# =============================================================================
 print("=" * 78)
 print("CHECK 1: FLUENCE RECONCILIATION & LARKIN (2018) Ta2NiSe5 PHONON SUM RULES")
 print("=" * 78)
@@ -117,7 +132,6 @@ rmse_emp_p = float(np.sqrt(np.mean((p_3c[0] / E_3C**p_3c[1] - T_3C)**2)))
 print(f"  Mor Fig. 3(c) fits: p=1 (a=89.5) RMSE={rmse_emp_1:.1f} fs; A/(E-EF)^p => p={p_3c[1]:.3f} (RMSE={rmse_emp_p:.1f} fs); E0={p_sh[1]:+.4f} eV")
 print(f"  Mor Fig. 3(d) inset fit: a(F) = {p_in[0]:.2f} + {p_in[1]:.2f} * F^{p_in[2]:.3f} fs*eV (R^2 = {r2_in:.4f})")
 
-# Larkin (2018, Table II) Ta2NiSe5 IR phonon modes (6 a-axis, 10 c-axis, 11 calc Bu)
 LARKIN2018_A = [
     (0.00471, 0.55, 0.00037), (0.01400, 10.92, 0.00062), (0.01674, 6.21, 0.00040),
     (0.01861, 0.95, 0.00020), (0.02126,  0.93, 0.00020), (0.02610, 0.28, 0.00029),
@@ -151,10 +165,10 @@ print(f"  Larkin (2018) Frohlich sum rule c-axis: {sr_c:.5f} vs exact {ex_c:.5f}
 assert abs(sr_a - ex_a) / ex_a < 0.01 and abs(sr_c - ex_c) / ex_c < 0.01
 
 # =============================================================================
-# CHECK 2 (PART A): REFUTATION OF PURE G0W0/RPA QUASIPARTICLE LIFETIME tau_QP
+# CHECK 2 (PART A): SINGLE-PARTICLE G0W0/RPA REFUTATION & k2 = pi/a - k1 CHANNEL
 # =============================================================================
 print("\n" + "=" * 78)
-print("CHECK 2 (PART A): SINGLE-PARTICLE G0W0 / RPA LIFETIME REFUTATION")
+print("CHECK 2 (PART A): SINGLE-PARTICLE G0W0/RPA & k2 = pi/a - k1 SAME-BAND CHANNEL")
 print("=" * 78)
 
 # 2a. Isotropic 2D Dirac RPA (Hwang, Hu, Das Sarma 2007)
@@ -214,7 +228,35 @@ print(f"    F=1.122 (Ef={Ef_hi:.3f} eV): tau = {fmt_list(t_d_hi, 1)} fs (EXP: [4
 print(f"    -> WRONG FLUENCE SIGN at 1.25 eV: {t_d_lo[-1]:.1f} -> {t_d_hi[-1]:.1f} fs (factor {t_d_hi[-1]/t_d_lo[-1]:.2f}x vs EXP 5.86x!)")
 assert t_d_hi[-1] < t_d_lo[-1] / 2.5
 
-# 2b. Realistic Anisotropic Quasi-1D/2D Ta2NiSe5 G0W0/RPA (Larkin 2017 Table III + exact 1D Lindhard roots)
+# 2b. Exact trigonometric factorization & FGR Jacobian verification for 1D cosine e-e kinematics
+rng = np.random.default_rng(42)
+k1_t = rng.uniform(-np.pi/A_X, np.pi/A_X, 1000)
+k2_t = rng.uniform(-np.pi/A_X, np.pi/A_X, 1000)
+q_t  = rng.uniform(-np.pi/A_X, np.pi/A_X, 1000)
+eps_1d = lambda k: 2.0 * 0.72 * (1.0 - np.cos(k * A_X))
+res_trig = np.max(np.abs(
+    (eps_1d(k1_t) + eps_1d(k2_t) - eps_1d(k1_t - q_t) - eps_1d(k2_t + q_t))
+    - 8.0 * 0.72 * np.sin(0.5*q_t*A_X) * np.cos(0.5*(k1_t+k2_t)*A_X) * np.sin(0.5*(k1_t-k2_t-q_t)*A_X)
+))
+k2_r2 = np.pi / A_X - k1_t
+dD_dk2 = (eps_1d(k2_r2 + 1e-7) - eps_1d(k2_r2 + 1e-7 + q_t) - (eps_1d(k2_r2 - 1e-7) - eps_1d(k2_r2 - 1e-7 + q_t))) / 2e-7
+ds_t = 4.0 * 0.72 * np.sin(0.5 * np.abs(q_t) * A_X)
+s_t = np.where(ds_t > 1e-12, (eps_1d(k1_t) - eps_1d(k1_t - q_t)) / ds_t, 0.0)
+jac_r2 = ds_t * A_X * np.sqrt(np.maximum(0.0, 1.0 - s_t**2))
+res_jac = np.max(np.abs(np.abs(dD_dk2) - jac_r2))
+# Verify detailed-balance cancellation on f_FD for k2 = pi/a - k1:
+k1p_t = k1_t - q_t; k2p_t = k2_r2 + q_t
+E1_t, E2_t, E1p_t, E2p_t = eps_1d(k1_t), eps_1d(k2_r2), eps_1d(k1p_t), eps_1d(k2p_t)
+kT_db = KB * 3500.0; mu_db = -0.505
+f_fd = lambda E: 1.0 / (np.exp(np.clip((E - mu_db)/kT_db, -60, 60)) + 1.0)
+res_db = np.max(np.abs(f_fd(E1_t)*f_fd(E2_t)*(1-f_fd(E1p_t))*(1-f_fd(E2p_t)) - f_fd(E1p_t)*f_fd(E2p_t)*(1-f_fd(E1_t))*(1-f_fd(E2_t))))
+res_econs = np.max(np.abs((E1_t + E2_t) - (E1p_t + E2p_t)))
+print(f"  [1D Cosine e-e Kinematics Check (k2 = pi/a - k1)]:")
+print(f"    Trig factorization max residual = {res_trig:.2e} eV | FGR vs Lindhard-root2 Jacobian diff = {res_jac:.2e}")
+print(f"    Pair energy conservation max |E1+E2-E1'-E2'| = {res_econs:.2e} eV | Thermal detailed-balance residual = {res_db:.2e}")
+assert res_trig < 1e-13 and res_jac < 1e-7 and res_econs < 1e-13 and res_db < 1e-15
+
+# 2c. Realistic Anisotropic Quasi-1D/2D Ta2NiSe5 G0W0/RPA (Larkin 2017 Table III + exact 1D Lindhard roots)
 def eps_larkin_a(w):
     w = np.asarray(w, dtype=np.complex128)
     ir = (3.828 - 1j*(-6.789)*w) / (0.450**2 - 1j*0.285*w - w**2) \
@@ -239,15 +281,16 @@ def solve_mu_1d(n_fu, Te_eV, t_hop, g_deg):
     ks = np.linspace(-np.pi/A_X, np.pi/A_X, 1000, endpoint=False)
     E = 2.0 * t_hop * (1.0 - np.cos(ks * A_X))
     lo, hi = -2.5, 4.0 * t_hop
-    for _ in range(50):
+    for _ in range(60):
         mid = 0.5 * (lo + hi)
         if g_deg * np.mean(1.0 / (np.exp(np.clip((E - mid)/Te_eV, -60, 60)) + 1.0)) < n_fu: lo = mid
         else: hi = mid
     return 0.5 * (lo + hi)
 
-def pi_1d_exact(qx_arr, w_arr, mu, Te_eV, t_hop, g_deg):
+def pi_1d_split(qx_arr, w_arr, mu, Te_eV, t_hop, g_deg):
+    """Exact 1D cosine Lindhard polarizability separated into Re(Pi), Im(Pi_root1: swap), Im(Pi_root2: k2=pi/a-k1)."""
     qx_arr = np.asarray(qx_arr, float); w_arr = np.asarray(w_arr, float)
-    im_o = np.zeros_like(qx_arr); re_o = np.zeros_like(qx_arr)
+    im1 = np.zeros_like(qx_arr); im2 = np.zeros_like(qx_arr); re_o = np.zeros_like(qx_arr)
     nk = 400
     ks = np.linspace(-np.pi/A_X, np.pi/A_X, nk, endpoint=False)
     dk = 2.0 * np.pi / (A_X * nk)
@@ -261,20 +304,22 @@ def pi_1d_exact(qx_arr, w_arr, mu, Te_eV, t_hop, g_deg):
             s = w / ds
             if abs(s) < 1.0 - 1e-10:
                 th1 = np.arcsin(s); jac = ds * A_X * np.sqrt(1.0 - s*s)
-                for th in (th1, np.pi - th1):
+                for idx_r, th in enumerate((th1, np.pi - th1)):
                     E1 = 2.0 * t_hop * (1.0 - np.cos(th - 0.5 * q * A_X))
                     f1 = 1.0 / (np.exp(np.clip((E1 - mu)/Te_eV, -60, 60)) + 1.0)
                     f2 = 1.0 / (np.exp(np.clip((E1 + w - mu)/Te_eV, -60, 60)) + 1.0)
-                    im_o[i] += pref * (-0.5 * (f1 - f2) / jac)
+                    val = pref * (-0.5 * (f1 - f2) / jac)
+                    if idx_r == 0: im1[i] = val
+                    else:          im2[i] = val
         Ek_p = 2.0 * t_hop * (1.0 - np.cos((ks + q) * A_X))
         fk_p = 1.0 / (np.exp(np.clip((Ek_p - mu)/Te_eV, -60, 60)) + 1.0)
         dEk = w + Ek - Ek_p
         re_o[i] = pref * np.sum((fk - fk_p) * dEk / (dEk**2 + 0.015**2)) * dk / (2.0 * np.pi)
-    return re_o + 1j * im_o
+    return re_o, im1, im2
 
 def gw_ta2nise5(E_list, F_inc, Te_K=1000.0):
-    nf = n_ex_fu_cal(F_inc)
-    Te_eV = KB * Te_K
+    """Uniform-grid G0W0/RPA rates (w > 10 meV): background interband, intraband e-h, and same-band k2=pi/a-k1."""
+    nf = n_ex_fu_cal(F_inc); Te_eV = KB * Te_K
     mu_e = solve_mu_1d(nf, Te_eV, 0.72, 4.0)
     mu_h = solve_mu_1d(nf, Te_eV, 0.30, 2.0)
     nz, ny = 18, 18
@@ -282,7 +327,7 @@ def gw_ta2nise5(E_list, F_inc, Te_K=1000.0):
     qy = np.linspace(0.5*np.pi/(D_LAYER*ny), np.pi/D_LAYER, ny)
     QZ, QY = np.meshgrid(qz, qy, indexing='ij')
     wt_p = 4.0 * (np.pi/(D_CHAIN*nz)) * (np.pi/(D_LAYER*ny)) / (2.0 * np.pi)**2
-    g_bg, g_eh = [], []
+    g_bg, g_eh, g_ee2 = [], [], []
     for E in E_list:
         kx = np.arccos(np.clip(1.0 - (E - 0.22)/1.44, -1.0, 1.0)) / A_X
         kxp = np.linspace(-kx + 0.004, kx - 0.006, 100)
@@ -290,32 +335,124 @@ def gw_ta2nise5(E_list, F_inc, Te_K=1000.0):
         Ep = 0.22 + 1.44 * (1.0 - np.cos(kxp * A_X))
         qx = kx - kxp; w = E - Ep
         ea, ec, eb = eps_larkin_a(w), eps_larkin_c(w), eps_larkin_b(w)
-        Pi_e = pi_1d_exact(qx, w, mu_e, Te_eV, 0.72, 4.0)
-        Pi_h = pi_1d_exact(qx, w, mu_h, Te_eV, 0.30, 2.0)
+        re_e, im1_e, im2_e = pi_1d_split(qx, w, mu_e, Te_eV, 0.72, 4.0)
+        re_h, im1_h, im2_h = pi_1d_split(qx, w, mu_h, Te_eV, 0.30, 2.0)
+        Pi_e = re_e + 1j*(im1_e + im2_e); Pi_h = re_h + 1j*(im1_h + im2_h)
         fe_p = 1.0 / (np.exp(np.clip((Ep - 0.22 - mu_e)/Te_eV, -60, 60)) + 1.0)
         nB100 = 1.0 / (np.exp(np.clip(w/(KB*100.0), 1e-4, 60)) - 1.0)
         nBTe  = 1.0 / (np.exp(np.clip(w/Te_eV, 1e-4, 60)) - 1.0)
-        sb, sh = 0.0, 0.0
+        sb, sh, see = 0.0, 0.0, 0.0
         for i in range(len(kxp)):
             if w[i] < 0.01: continue
             D_bg = qx[i]**2 * ea[i] + QZ**2 * ec[i] + QY**2 * eb[i]
             D_tot = D_bg - 4.0 * np.pi * E2 * (Pi_e[i] + Pi_h[i])
             inv2 = 1.0 / (D_tot.real**2 + D_tot.imag**2 + 1e-24)
-            sb += (dkxp/(2*np.pi)) * np.sum(4*np.pi*E2*np.maximum(0.0, D_bg.imag)*inv2) * wt_p * (1 + nB100[i] - fe_p[i])
-            sh += (dkxp/(2*np.pi)) * np.sum(4*np.pi*E2*np.maximum(0.0, -4*np.pi*E2*Pi_h[i].imag)*inv2) * wt_p * (1 + nBTe[i] - fe_p[i])
-        g_bg.append(2.0 * sb / HBAR); g_eh.append(2.0 * sh / HBAR)
-    return np.array(g_bg), np.array(g_eh)
+            sb  += (dkxp/(2*np.pi)) * np.sum(4*np.pi*E2*np.maximum(0.0, D_bg.imag)*inv2) * wt_p * (1 + nB100[i] - fe_p[i])
+            sh  += (dkxp/(2*np.pi)) * np.sum(4*np.pi*E2*np.maximum(0.0, -4*np.pi*E2*Pi_h[i].imag)*inv2) * wt_p * (1 + nBTe[i] - fe_p[i])
+            see += (dkxp/(2*np.pi)) * np.sum(4*np.pi*E2*np.maximum(0.0, -4*np.pi*E2*im2_e[i])*inv2) * wt_p * (1 + nBTe[i] - fe_p[i])
+        g_bg.append(2.0*sb/HBAR); g_eh.append(2.0*sh/HBAR); g_ee2.append(2.0*see/HBAR)
+    return np.array(g_bg), np.array(g_eh), np.array(g_ee2)
+
+def ee2_converged_gl(E, F_inc, Te_K, w_min=0.01, nz=24):
+    """Singularity-free Gauss-Legendre integration for k2=pi/a-k1 channel (w>w_min, all |w|>w_min, and IR-finite tau_E)."""
+    nf = n_ex_fu_cal(F_inc); Te_eV = KB * Te_K
+    mu_e = solve_mu_1d(nf, Te_eV, 0.72, 4.0)
+    mu_h = solve_mu_1d(nf, Te_eV, 0.30, 2.0)
+    qz = np.linspace(0.5*np.pi/(D_CHAIN*nz), np.pi/D_CHAIN, nz)
+    qy = np.linspace(0.5*np.pi/(D_LAYER*nz), np.pi/D_LAYER, nz)
+    QZ, QY = np.meshgrid(qz, qy, indexing='ij')
+    wt_p = 4.0*(np.pi/(D_CHAIN*nz))*(np.pi/(D_LAYER*nz))/(2*np.pi)**2
+    kx = np.arccos(np.clip(1.0 - (E - 0.22)/1.44, -1.0, 1.0)) / A_X
+    k_sing = np.pi / A_X - kx  # where s = -1 (swap/pi-a-k1 branch crossing, regulated by RPA |D_tot|^2)
+    # Exact momentum cutoffs where |E - E(k')| = w_min (eliminates step discontinuity inside GL intervals)
+    E_lo = E - w_min
+    k_cut_lo = np.arccos(np.clip(1.0 - (E_lo - 0.22)/1.44, -1.0, 1.0)) / A_X if E_lo > 0.22 else 0.0
+    E_hi = E + w_min
+    k_cut_hi = np.arccos(np.clip(1.0 - (E_hi - 0.22)/1.44, -1.0, 1.0)) / A_X if E_hi < 3.10 else np.pi/A_X
+
+    def gl_seg(a, b, n=40, sing_at=None):
+        if b <= a + 1e-12:
+            return np.array([]), np.array([])
+        x, wt = np.polynomial.legendre.leggauss(n)
+        if sing_at is None:
+            return 0.5*(b-a)*x + 0.5*(b+a), 0.5*(b-a)*wt
+        umax = np.sqrt(max(0.0, b - a))
+        u = 0.5*umax*(x + 1.0); wu = 0.5*umax*wt
+        if sing_at == 'right': return b - u**2, 2.0*u*wu
+        return a + u**2, 2.0*u*wu
+
+    def eval_pts(pts):
+        if len(pts) == 0:
+            return np.array([]), np.array([])
+        Ep = 0.22 + 1.44 * (1.0 - np.cos(pts * A_X))
+        qx = kx - pts; w = E - Ep; wa = np.abs(w)
+        ea, ec, eb = eps_larkin_a(wa), eps_larkin_c(wa), eps_larkin_b(wa)
+        ea = np.where(w >= 0, ea, np.conj(ea)); ec = np.where(w >= 0, ec, np.conj(ec)); eb = np.where(w >= 0, eb, np.conj(eb))
+        re_e, im1_e, im2_e = pi_1d_split(qx, w, mu_e, Te_eV, 0.72, 4.0)
+        re_h, im1_h, im2_h = pi_1d_split(qx, w, mu_h, Te_eV, 0.30, 2.0)
+        Pi_e = re_e + 1j*(im1_e + im2_e); Pi_h = re_h + 1j*(im1_h + im2_h)
+        fe_p = 1.0 / (np.exp(np.clip((Ep - 0.22 - mu_e)/Te_eV, -60, 60)) + 1.0)
+        nBTe = np.where(wa > 1e-6, 1.0 / np.expm1(np.clip(w/Te_eV, -60, 60)), 0.0)
+        qp = np.zeros_like(pts); eloss = np.zeros_like(pts)
+        for i in range(len(pts)):
+            if wa[i] < w_min - 1e-9: continue
+            D_bg = qx[i]**2 * ea[i] + QZ**2 * ec[i] + QY**2 * eb[i]
+            D_tot = D_bg - 4.0 * np.pi * E2 * (Pi_e[i] + Pi_h[i])
+            inv2 = 1.0 / (D_tot.real**2 + D_tot.imag**2 + 1e-24)
+            # For k' > k_sing (q_x < 0 and (k_x+k')a/2 > pi/2), the nontrivial k2 = pi/a - k1 branch swaps from root 2 to root 1
+            im_use = im1_e[i] if pts[i] > k_sing else im2_e[i]
+            v = -4.0 * np.pi * E2 * im_use
+            base = (2.0 / HBAR) * (1.0 / (2.0 * np.pi)) * np.sum(4.0 * np.pi * E2 * v * inv2) * wt_p
+            qp[i] = base * (1.0 + nBTe[i] - fe_p[i])
+            if w[i] > 0:
+                eloss[i] = w[i] * base * (1.0 + nBTe[i]) * (1.0 - fe_p[i])
+        return qp, eloss
+
+    # w > w_min region: [-k_cut_lo, +k_cut_lo] (smooth everywhere; log-clustered near +k_cut_lo)
+    p1, w1 = gl_seg(-k_cut_lo, 0.0, 28); p2, w2 = gl_seg(0.0, k_cut_lo, 40, 'right')
+    qp_p, el_p = eval_pts(np.concatenate([p1, p2]))
+    wt_pos = np.concatenate([w1, w2])
+    G_pos = float(np.sum(qp_p * wt_pos))
+    P_pos = float(np.sum(el_p * wt_pos))
+
+    # w < -w_min region: [-pi/a, -k_cut_hi] U [k_cut_hi, k_sing] U [k_sing, pi/a]
+    km = 0.5 * (k_cut_hi + k_sing)
+    segs = [gl_seg(-np.pi/A_X, -k_cut_hi, 32), gl_seg(k_cut_hi, km, 32, 'left'),
+            gl_seg(km, k_sing, 36, 'right'), gl_seg(k_sing, np.pi/A_X, 36, 'left')]
+    qp_n, _ = eval_pts(np.concatenate([s[0] for s in segs]))
+    G_neg = float(np.sum(qp_n * np.concatenate([s[1] for s in segs])))
+    t_pos = 1.0/G_pos if G_pos > 1e-8 else np.inf
+    t_all = 1.0/(G_pos + G_neg) if (G_pos + G_neg) > 1e-8 else np.inf
+    t_E   = (E - 0.22)/P_pos if P_pos > 1e-8 else np.inf
+    return t_pos, t_all, t_E
 
 E_gw = np.array([0.32, 0.44, 0.70, 1.00, 1.25])
-gb_lo, gh_lo = gw_ta2nise5(E_gw, 0.041)
-gb_hi, gh_hi = gw_ta2nise5(E_gw, 1.122)
 inv_tau = lambda g: [1.0/x if x > 1e-6 else np.inf for x in g]
+gb_lo, gh_lo, gee_lo_1k = gw_ta2nise5(E_gw, 0.041, Te_K=1000.0)
+gb_hi, gh_hi, gee_hi_1k = gw_ta2nise5(E_gw, 1.122, Te_K=1000.0)
+_,     _,     gee_lo_35 = gw_ta2nise5(E_gw, 0.041, Te_K=3500.0)
+_,     _,     gee_hi_35 = gw_ta2nise5(E_gw, 1.122, Te_K=3500.0)
 print(f"  [Model A2: Anisotropic Quasi-1D/2D Ta2NiSe5 G0W0/RPA] E = {fmt_list(E_gw, 2)} eV:")
-print(f"    F=0.041: tau_bg_inter = {fmt_list(inv_tau(gb_lo), 1)} fs | tau_eh_intra = {fmt_list(inv_tau(gh_lo), 1)} fs")
-print(f"    F=1.122: tau_bg_inter = {fmt_list(inv_tau(gb_hi), 1)} fs | tau_eh_intra = {fmt_list(inv_tau(gh_hi), 1)} fs")
+print(f"    Te=1000K F=0.041: tau_bg = {fmt_list(inv_tau(gb_lo), 1)} fs | tau_eh = {fmt_list(inv_tau(gh_lo), 1)} fs | tau_ee2(unif) = {fmt_list(inv_tau(gee_lo_1k), 1)} fs")
+print(f"    Te=1000K F=1.122: tau_bg = {fmt_list(inv_tau(gb_hi), 1)} fs | tau_eh = {fmt_list(inv_tau(gh_hi), 1)} fs | tau_ee2(unif) = {fmt_list(inv_tau(gee_hi_1k), 1)} fs")
+print(f"    Te=3500K F=0.041: tau_ee2(unif, w>10meV) = {fmt_list(inv_tau(gee_lo_35), 1)} fs")
+print(f"    Te=3500K F=1.122: tau_ee2(unif, w>10meV) = {fmt_list(inv_tau(gee_hi_35), 1)} fs  [benchmark: 75.0 fs at 1.25 eV]")
+
+# Converged Gauss-Legendre k2=pi/a-k1 rates at Te=3500 K, F=1.122 (and 50 meV resolution cutoff)
+gl_pos_35, gl_all_35, gl_E_35 = [], [], []
+for Ev in E_gw:
+    tp, ta, tE = ee2_converged_gl(Ev, 1.122, 3500.0, w_min=0.01, nz=24)
+    gl_pos_35.append(tp); gl_all_35.append(ta); gl_E_35.append(tE)
+tp50, ta50, tE50 = ee2_converged_gl(1.25, 1.122, 3500.0, w_min=0.05, nz=24)
+tp_mid, ta_mid, _ = ee2_converged_gl(1.25, 1.122, 2350.0, w_min=0.01, nz=24)
+print(f"    Te=3500K F=1.122 (converged GL, |w|>10meV): tau_ee2(w>0) = {fmt_list(gl_pos_35, 1)} fs | tau_ee2(all w) = {fmt_list(gl_all_35, 1)} fs")
+print(f"    Te=3500K F=1.122 (IR-finite energy-loss time): tau_E_ee2(w>0) = {fmt_list(gl_E_35, 1)} fs")
+print(f"    At 1.25 eV, F=1.122: w_min=50meV => tau(w>0)={tp50:.1f} fs, tau(all w)={ta50:.1f} fs | Te=2350K => tau(w>0)={tp_mid:.1f} fs")
 assert gb_lo[0] == 0.0 and gb_hi[0] == 0.0
 assert 1.0/gb_lo[3] < 10.0 and abs(1.0/gb_hi[3] - 1.0/gb_lo[3])/(1.0/gb_lo[3]) < 0.25
 assert 1.0/gh_hi[2] < 0.2 * (1.0/gh_lo[2])
+assert 1.0/gee_hi_1k[-1] > 1.0e5 and 65.0 < 1.0/gee_hi_35[-1] < 85.0
+assert gl_pos_35[0] / gl_pos_35[-1] > 500.0  # exponential E-scaling (~700x vs exp 3.9x)
 
 # =============================================================================
 # CHECK 3 (PART B): DOS, FGR METALLIC LIMIT, POLAR FROHLICH, & 3D BZ RPA SCREENING
@@ -324,7 +461,6 @@ print("\n" + "=" * 78)
 print("CHECK 3 (PART B): DOS, FGR NORMALIZATION, POLAR FROHLICH & 3D RPA SCREENING")
 print("=" * 78)
 
-# dE = 3.75 meV so 6*dE = 22.50 meV matches Larkin (2018) Ta2NiSe5 RMS (22.37 meV)
 E_full = np.linspace(-1.6, 3.8, 1441)
 dE = E_full[1] - E_full[0]
 KX, KZ = np.meshgrid(np.linspace(0, np.pi, 600), np.linspace(0, np.pi, 80), indexing='ij')
@@ -341,12 +477,20 @@ rho_vb = gaussian_filter1d(rho_vb, 0.025 / dE)
 print(f"  DOS sum rules: int(rho_CB) = {np.sum(rho_cb)*dE:.4f} (exact 4.0), int(rho_VB) = {np.sum(rho_vb)*dE:.4f} (exact 2.0)")
 assert abs(np.sum(rho_cb)*dE - 4.0) < 0.01 and abs(np.sum(rho_vb)*dE - 2.0) < 0.01
 
-T_tab = np.geomspace(100.0, 7000.0, 250)
+T_tab = np.geomspace(100.0, 7000.0, 500)
 u_tab = np.zeros_like(T_tab); mu_tab = np.zeros_like(T_tab); n_tab = np.zeros_like(T_tab)
+sh_op = int(round(0.0225 / dE))
+A_em_tab = np.zeros_like(T_tab); B_net_tab = np.zeros_like(T_tab)
+SIG_T = 110.0 / (2.0 * np.sqrt(2.0 * np.log(2.0)))
+SIG_E_PTS = (0.050 / (2.0 * np.sqrt(2.0 * np.log(2.0)))) / dE
+E_MEAS = np.array([0.15, 0.21, 0.26, 0.32, 0.38, 0.44, 0.50, 0.55, 0.61, 0.70, 0.84, 0.97, 1.11, 1.25])
+I_meas_tab = np.zeros((len(T_tab), len(E_MEAS)))
+
+rc_prod = rho_cb[sh_op:] * rho_cb[:-sh_op]
+rv_prod = rho_vb[:-sh_op] * rho_vb[sh_op:]
 for i, Tk in enumerate(T_tab):
-    kT = KB * Tk
-    lo, hi = -0.3, 0.5
-    for _ in range(35):
+    kT = KB * Tk; lo, hi = -0.3, 0.5
+    for _ in range(38):
         mid = 0.5 * (lo + hi)
         ne = np.sum(rho_cb / (np.exp(np.clip((E_full - mid)/kT, -60, 60)) + 1.0)) * dE
         nh = np.sum(rho_vb / (np.exp(np.clip((mid - E_full)/kT, -60, 60)) + 1.0)) * dE
@@ -358,10 +502,13 @@ for i, Tk in enumerate(T_tab):
     mu_tab[i] = mu
     n_tab[i] = np.sum(rho_cb * fe) * dE
     u_tab[i] = (np.sum(E_full * rho_cb * fe) - np.sum(E_full * rho_vb * fh)) * dE
+    A_em_tab[i]  = (np.sum(rc_prod * fe[sh_op:] * (1.0 - fe[:-sh_op])) + np.sum(rv_prod * fh[:-sh_op] * (1.0 - fh[sh_op:]))) * dE
+    B_net_tab[i] = (np.sum(rc_prod * (fe[sh_op:] - fe[:-sh_op])) + np.sum(rv_prod * (fh[:-sh_op] - fh[sh_op:]))) * dE
+    I_meas_tab[i] = np.interp(E_MEAS, E_full, gaussian_filter1d(rho_cb * fe, SIG_E_PTS))
 u_tab -= u_tab[0]
 
-# Exact high-T metallic flat-DOS normalization check: P_FGR = (2 pi / hbar) rho_spin lam hw^2 kB (Te - Tp)
-rho_flat = np.full_like(E_full, 1.30)  # 2 * rho_spin = 1.30
+# Exact high-T metallic flat-DOS normalization check
+rho_flat = np.full_like(E_full, 1.30)
 hw_t = 0.0225; sh_t = 6
 fe_t = 1.0 / (np.exp(np.clip((E_full - 1.0)/(KB*2000.0), -60, 60)) + 1.0)
 N_t  = 1.0 / (np.exp(hw_t/(KB*1000.0)) - 1.0)
@@ -371,15 +518,14 @@ P_met = (2.0 * np.pi / HBAR) * 0.65 * 0.50 * hw_t**2 * KB * (2000.0 - 1000.0)
 print(f"  High-T metallic flat-DOS FGR normalization: P_num/P_exact = {P_num/P_met:.5f} (exact = 1.000)")
 assert abs(P_num / P_met - 1.0) < 0.015
 
-# Zero-free-parameter Larkin (2018) Table II polar Frohlich power loss at Te = 1100 K & 3500 K
+# Zero-free-parameter Larkin (2018) Table II polar Frohlich power loss
 def polar_frohlich_power(Te_K, Tp_K=100.0, screened=True):
     mu_g = float(np.interp(Te_K, T_tab, mu_tab))
     kT = KB * Te_K
-    ws = np.linspace(0.004, 0.038, 341); dw = ws[1] - ws[0]  # 0.10 meV resolves all LO peaks (gamma >= 0.20 meV)
+    ws = np.linspace(0.004, 0.038, 341); dw = ws[1] - ws[0]
     dea = delta_eps_ph(ws, LARKIN2018_A); dec = delta_eps_ph(ws, LARKIN2018_C)
     dnb = 1.0/(np.exp(ws/kT) - 1.0) - 1.0/(np.exp(ws/(KB*Tp_K)) - 1.0)
-    qx_g = np.geomspace(0.003, np.pi/A_X, 26)
-    dqx = np.gradient(qx_g)
+    qx_g = np.geomspace(0.003, np.pi/A_X, 26); dqx = np.gradient(qx_g)
     branches = [(0.225,0.72,1.0,False),(0.285,0.72,1.0,False),(0.459,0.72,1.0,False),(0.645,0.72,1.0,False),
                 (-0.085,0.30,1.0,True),(-0.205,0.30,1.0,True)]
     nk = 120; ks = np.linspace(-np.pi/A_X, np.pi/A_X, nk, endpoint=False); dk = 2*np.pi/(A_X*nk)
@@ -404,9 +550,8 @@ def polar_frohlich_power(Te_K, Tp_K=100.0, screened=True):
                 dEk = 0.020 + Ek - Ek_p
                 Pi_re[iq, :] += pref * np.sum((fk - fk_p)*dEk/(dEk**2 + 0.010**2)) * dk / (2*np.pi)
     nz, ny = 14, 14
-    qz = np.linspace(0.5*np.pi/(D_CHAIN*nz), np.pi/D_CHAIN, nz)
-    qy = np.linspace(0.5*np.pi/(D_LAYER*ny), np.pi/D_LAYER, ny)
-    QZ, QY = np.meshgrid(qz, qy, indexing='ij')
+    QZ, QY = np.meshgrid(np.linspace(0.5*np.pi/(D_CHAIN*nz), np.pi/D_CHAIN, nz),
+                         np.linspace(0.5*np.pi/(D_LAYER*ny), np.pi/D_LAYER, ny), indexing='ij')
     wt_p = 4.0 * (np.pi/(D_CHAIN*nz)) * (np.pi/(D_LAYER*ny)) / (2*np.pi)**2
     P_vol = 0.0
     for iq, q in enumerate(qx_g):
@@ -416,75 +561,60 @@ def polar_frohlich_power(Te_K, Tp_K=100.0, screened=True):
             D_tot = (D_lat - 4*np.pi*E2*(Pi_re[iq, iw] + 1j*Pi_im[iq, iw])) if screened else D_lat
             num = 4*np.pi*E2 * np.maximum(0.0, D_lat.imag) * np.maximum(0.0, -Pi_im[iq, iw])
             P_vol += wt_x * wt_p * (dw/np.pi) * w * dnb[iw] * np.sum(num / (D_tot.real**2 + D_tot.imag**2 + 1e-24))
-    return float((2.0 / HBAR) * P_vol * V_FU)  # eV / (fs * f.u.)
+    return float((2.0 / HBAR) * P_vol * V_FU)
 
 for Tk in [1100.0, 3500.0]:
     p_un = polar_frohlich_power(Tk, screened=False)
     p_sc = polar_frohlich_power(Tk, screened=True)
     c_el = float(np.interp(Tk, T_tab, np.gradient(u_tab, T_tab)))
-    a_pol = (KB * Tk**2) / (p_sc / c_el)  # instantaneous a_pol = kB Te^2 / |dTe/dt|
+    a_pol = (KB * Tk**2) / (p_sc / c_el)
     print(f"  Zero-param Larkin (2018) polar Frohlich at Te={Tk:4.0f} K: P_unscr={p_un:.2e}, P_scr={p_sc:.2e} eV/fs/fu "
           f"(RPA suppress {p_un/p_sc:.2f}x; a_pol={a_pol:.0f} fs*eV)")
-    assert p_un / p_sc > 2.5 and a_pol > 250.0  # proves pure polar is ~9-10x too slow alone
+    assert p_un / p_sc > 2.5 and a_pol > 250.0
 
-# Exact 3D BZ-integrated RPA screening of e-ph coupling at hw_rms = 22.5 meV (zero free scale)
+# Zero-free-parameter 3D BZ-integrated dynamical RPA screening at hw_rms = 22.5 meV
 def compute_exact_rpa_screening(Te_K, mu_global, w_ph=0.0225):
     kT = KB * Te_K
-    branches = [
-        (0.225, 0.72, 1.0, False), (0.285, 0.72, 1.0, False),
-        (0.459, 0.72, 1.0, False), (0.645, 0.72, 1.0, False),
-        (-0.085, 0.30, 1.0, True), (-0.205, 0.30, 1.0, True),
-    ]
-    nk = 140
-    ks = np.linspace(-np.pi/A_X, np.pi/A_X, nk, endpoint=False)
-    dk = 2.0 * np.pi / (A_X * nk)
+    branches = [(0.225,0.72,1.0,False),(0.285,0.72,1.0,False),(0.459,0.72,1.0,False),(0.645,0.72,1.0,False),
+                (-0.085,0.30,1.0,True),(-0.205,0.30,1.0,True)]
+    nk = 140; ks = np.linspace(-np.pi/A_X, np.pi/A_X, nk, endpoint=False); dk = 2.0*np.pi/(A_X*nk)
     kx_s = np.linspace(0.02, 0.50, 22)
-    E_kx = 0.225 + 1.44 * (1.0 - np.cos(kx_s * A_X))
-    v_kx = 1.44 * A_X * np.sin(kx_s * A_X)
+    E_kx = 0.225 + 1.44*(1.0 - np.cos(kx_s*A_X)); v_kx = 1.44*A_X*np.sin(kx_s*A_X)
     f_kx = 1.0 / (np.exp(np.clip((E_kx - mu_global)/kT, -60, 60)) + 1.0)
-    qx_all = np.concatenate([np.maximum(0.005, w_ph / np.maximum(v_kx, 0.3)), 2.0 * kx_s])
-    wt_qx  = np.concatenate([f_kx / np.maximum(v_kx, 0.3), f_kx / np.maximum(v_kx, 0.3)])
-    wt_qx /= np.sum(wt_qx)
+    qx_all = np.concatenate([np.maximum(0.005, w_ph / np.maximum(v_kx, 0.3)), 2.0*kx_s])
+    wt_qx  = np.concatenate([f_kx / np.maximum(v_kx, 0.3), f_kx / np.maximum(v_kx, 0.3)]); wt_qx /= np.sum(wt_qx)
     Pi_q = np.zeros(len(qx_all), dtype=np.complex128)
     for E0, t_hop, g_deg, is_hole in branches:
-        pref = g_deg / A_PERP
-        mu_loc = (E0 - mu_global) if is_hole else (mu_global - E0)
-        Ek = 2.0 * t_hop * (1.0 - np.cos(ks * A_X))
-        fk = 1.0 / (np.exp(np.clip((Ek - mu_loc)/kT, -60, 60)) + 1.0)
+        pref = g_deg / A_PERP; mu_loc = (E0 - mu_global) if is_hole else (mu_global - E0)
+        Ek = 2.0*t_hop*(1.0 - np.cos(ks*A_X)); fk = 1.0/(np.exp(np.clip((Ek - mu_loc)/kT, -60, 60)) + 1.0)
         if np.max(fk) < 1e-6: continue
         for iq, q in enumerate(qx_all):
-            ds = 4.0 * t_hop * np.sin(0.5 * q * A_X)
+            ds = 4.0*t_hop*np.sin(0.5*q*A_X)
             if ds > 1e-12:
                 s = w_ph / ds
                 if abs(s) < 1.0 - 1e-9:
                     th1 = np.arcsin(s); jac = ds * A_X * np.sqrt(1.0 - s*s)
                     for th in (th1, np.pi - th1):
-                        E1 = 2.0 * t_hop * (1.0 - np.cos(th - 0.5 * q * A_X))
-                        f1 = 1.0 / (np.exp(np.clip((E1 - mu_loc)/kT, -60, 60)) + 1.0)
-                        f2 = 1.0 / (np.exp(np.clip((E1 + w_ph - mu_loc)/kT, -60, 60)) + 1.0)
+                        E1 = 2.0*t_hop*(1.0 - np.cos(th - 0.5*q*A_X))
+                        f1 = 1.0/(np.exp(np.clip((E1 - mu_loc)/kT, -60, 60)) + 1.0)
+                        f2 = 1.0/(np.exp(np.clip((E1 + w_ph - mu_loc)/kT, -60, 60)) + 1.0)
                         Pi_q[iq] += 1j * pref * (-0.5 * (f1 - f2) / jac)
-            Ek_p = 2.0 * t_hop * (1.0 - np.cos((ks + q) * A_X))
-            fk_p = 1.0 / (np.exp(np.clip((Ek_p - mu_loc)/kT, -60, 60)) + 1.0)
+            Ek_p = 2.0*t_hop*(1.0 - np.cos((ks + q)*A_X)); fk_p = 1.0/(np.exp(np.clip((Ek_p - mu_loc)/kT, -60, 60)) + 1.0)
             dEk = w_ph + Ek - Ek_p
-            Pi_q[iq] += pref * np.sum((fk - fk_p) * dEk / (dEk**2 + 0.008**2)) * dk / (2.0 * np.pi)
+            Pi_q[iq] += pref * np.sum((fk - fk_p)*dEk/(dEk**2 + 0.008**2)) * dk / (2.0*np.pi)
     nz, ny = 18, 18
-    qz = np.linspace(0.5*np.pi/(D_CHAIN*nz), np.pi/D_CHAIN, nz)
-    qy = np.linspace(0.5*np.pi/(D_LAYER*ny), np.pi/D_LAYER, ny)
-    QZ, QY = np.meshgrid(qz, qy, indexing='ij')
+    QZ, QY = np.meshgrid(np.linspace(0.5*np.pi/(D_CHAIN*nz), np.pi/D_CHAIN, nz),
+                         np.linspace(0.5*np.pi/(D_LAYER*ny), np.pi/D_LAYER, ny), indexing='ij')
     Q_perp = QZ**2 * EPS_INF_C + QY**2 * EPS_INF_B
-    S_def, S_pn, S_pd = 0.0, 0.0, 0.0
+    S_def = S_pn = S_pd = 0.0
     for iq, q in enumerate(qx_all):
-        D_eq = q**2 * EPS_INF_A + Q_perp
-        D_tot = D_eq - 4.0 * np.pi * E2 * Pi_q[iq]
+        D_eq = q**2 * EPS_INF_A + Q_perp; D_tot = D_eq - 4.0*np.pi*E2*Pi_q[iq]
         r2 = (D_eq**2) / (D_tot.real**2 + D_tot.imag**2 + 1e-24)
-        S_def += wt_qx[iq] * np.mean(r2)
-        S_pn  += wt_qx[iq] * np.mean(r2 / D_eq)
-        S_pd  += wt_qx[iq] * np.mean(1.0 / D_eq)
+        S_def += wt_qx[iq] * np.mean(r2); S_pn += wt_qx[iq] * np.mean(r2 / D_eq); S_pd += wt_qx[iq] * np.mean(1.0 / D_eq)
     return float(S_def), float(S_pn / S_pd)
 
 T_scr_nodes = np.geomspace(100.0, 5000.0, 22)
-S_def_nodes = np.zeros_like(T_scr_nodes)
-S_pol_nodes = np.zeros_like(T_scr_nodes)
+S_def_nodes = np.zeros_like(T_scr_nodes); S_pol_nodes = np.zeros_like(T_scr_nodes)
 for i, Tk in enumerate(T_scr_nodes):
     S_def_nodes[i], S_pol_nodes[i] = compute_exact_rpa_screening(Tk, float(np.interp(Tk, T_tab, mu_tab)), w_ph=0.0225)
 for Tk in [150, 1100, 2300, 3500]:
@@ -493,15 +623,11 @@ for Tk in [150, 1100, 2300, 3500]:
 assert S_def_nodes[-1] < 0.45 and S_pol_nodes[-1] < 0.22
 
 # =============================================================================
-# CHECK 4 (PART C): COUPLED ODE ABLATION, SENSITIVITY, & FULL NON-THERMAL BKE
+# CHECK 4 (PART C): TRANSPARENT ABLATION, SENSITIVITY, & FULL NON-THERMAL BKE
 # =============================================================================
 print("\n" + "=" * 78)
-print("CHECK 4 (PART C): COUPLED HOT-CARRIER DYNAMICS, ABLATION, & FULL NON-THERMAL BKE")
+print("CHECK 4 (PART C): FIXED-PARAM & REFIT ABLATIONS, SENSITIVITY, & FULL BKE")
 print("=" * 78)
-
-SIG_T = 110.0 / (2.0 * np.sqrt(2.0 * np.log(2.0)))
-SIG_E_PTS = (0.050 / (2.0 * np.sqrt(2.0 * np.log(2.0)))) / dE
-E_MEAS = np.array([0.15, 0.21, 0.26, 0.32, 0.38, 0.44, 0.50, 0.55, 0.61, 0.70, 0.84, 0.97, 1.11, 1.25])
 
 def conv_exp(t, A, tau, t0):
     dt_ = t - t0; a_ = SIG_T / (np.sqrt(2.0) * tau); b_ = dt_ / (np.sqrt(2.0) * SIG_T); z = a_ - b_
@@ -517,8 +643,7 @@ def fit_trarpes(t_all, I_Et):
     t_fit = t_all[fit_mask]
     taus = []
     for ie, Ev in enumerate(E_MEAS):
-        y = I_conv[ie, fit_mask]
-        yn = y / max(np.max(y), 1e-20)
+        y = I_conv[ie, fit_mask]; yn = y / max(np.max(y), 1e-20)
         popt, _ = curve_fit(conv_exp, t_fit, yn, p0=[1.2, max(20.0, 80.0/Ev), 0.0],
                             bounds=([0.1, 3.0, -50.0], [20.0, 5000.0, 150.0]), maxfev=3000)
         taus.append(popt[1])
@@ -532,21 +657,13 @@ def absorbed_u(F_inc, fA=0.45, Fc=0.30, delta_nm=24.86, Rp=0.32):
     u_lin = (1.0 - Rp) * 6.241509e15 / (delta_nm * 1e-7 * (N_FU_3D * 1e24))
     return u_lin * (fA * Fc * (1.0 - np.exp(-F_inc / Fc)) + (1.0 - fA) * F_inc)
 
-def eph_power(Te_K, mu, N_ph, hw_op, lam_w2_eV2):
-    sh = int(round(hw_op / dE))
-    kT = KB * Te_K
-    fe = 1.0 / (np.exp(np.clip((E_full - mu)/kT, -60, 60)) + 1.0)
-    fh = 1.0 / (np.exp(np.clip((mu - E_full)/kT, -60, 60)) + 1.0)
-    I_cb = np.sum(rho_cb[sh:]*rho_cb[:-sh]*(fe[sh:]*(1-fe[:-sh])*(N_ph+1) - fe[:-sh]*(1-fe[sh:])*N_ph)) * dE
-    I_vb = np.sum(rho_vb[:-sh]*rho_vb[sh:]*(fh[:-sh]*(1-fh[sh:])*(N_ph+1) - fh[sh:]*(1-fh[:-sh])*N_ph)) * dE
-    return (np.pi / HBAR) * (lam_w2_eV2 / (2.0 * 0.65)) * (I_cb + I_vb)
-
 def run_ode(lam_w2_mev2=950.0, f_pol=0.25, N_sc=3.0, tau_ph=2500.0, fA=0.45, screen=True, beta_rec=True):
     hw_eff = 0.0225; T_ini = 100.0
     C_bath = max(1.0, (24.0 - N_sc)) * 0.75 * KB
     N_ini = 1.0 / (np.exp(hw_eff / (KB * T_ini)) - 1.0)
     t_pre = np.arange(-300.0, 0.0, 5.0); t_pos = np.arange(0.0, 2505.0, 5.0)
     t_all = np.concatenate([t_pre, t_pos])
+    pref = (np.pi / HBAR) * (lam_w2_mev2 * 1e-6 / (2.0 * 0.65))
     a_list, p_list, TL_list, Te0_list, tau_024 = [], [], [], [], None
     for idx_f, F_inc in enumerate(F_INSET):
         u0 = absorbed_u(F_inc, fA=fA)
@@ -554,70 +671,150 @@ def run_ode(lam_w2_mev2=950.0, f_pol=0.25, N_sc=3.0, tau_ph=2500.0, fA=0.45, scr
         beta_cb = (1.0 / (500.0 + 1400.0 * F_inc)) if beta_rec else 0.0
         def rhs(t, y):
             u_el, N_s, T_L = max(0.0, y[0]), y[1], y[2]
-            Te_K = float(np.interp(u_el, u_tab, T_tab)); mu_c = float(np.interp(u_el, u_tab, mu_tab))
+            Te_K = float(np.interp(u_el, u_tab, T_tab))
             S_eff = ((1.0 - f_pol)*float(np.interp(Te_K, T_scr_nodes, S_def_nodes))
                      + f_pol*float(np.interp(Te_K, T_scr_nodes, S_pol_nodes))) if screen else 1.0
-            P = eph_power(Te_K, mu_c, N_s, hw_eff, lam_w2_mev2 * 1e-6 * S_eff)
+            A_em = float(np.interp(u_el, u_tab, A_em_tab))
+            B_nt = float(np.interp(u_el, u_tab, B_net_tab))
+            P = pref * S_eff * (A_em + N_s * B_nt)
             P_rec = 0.30 * float(np.interp(u_el, u_tab, n_tab)) * beta_cb
             N_eq = 1.0 / (np.exp(hw_eff / (KB * max(T_L, 50.0))) - 1.0)
             dN = P / (N_sc * hw_eff) - (N_s - N_eq) / tau_ph
             dTL = (N_sc * hw_eff * (N_s - N_eq) / tau_ph) / C_bath
             return [-(P + P_rec), dN, dTL]
         sol = solve_ivp(rhs, (0.0, 2500.0), [u0, N_ini, T_ini], t_eval=t_pos, rtol=1e-6, atol=1e-8)
-        Te_t = np.interp(np.maximum(0.0, sol.y[0]), u_tab, T_tab)
-        mu_t = np.interp(np.maximum(0.0, sol.y[0]), u_tab, mu_tab)
+        u_sol = np.maximum(0.0, sol.y[0])
         I_Et = np.zeros((len(E_MEAS), len(t_all)))
-        for it in range(len(t_pos)):
-            fe = 1.0 / (np.exp(np.clip((E_full - mu_t[it])/(KB*Te_t[it]), -60, 60)) + 1.0)
-            I_Et[:, len(t_pre) + it] = np.interp(E_MEAS, E_full, gaussian_filter1d(rho_cb * fe, SIG_E_PTS))
+        for ie in range(len(E_MEAS)):
+            I_Et[ie, len(t_pre):] = np.interp(u_sol, u_tab, I_meas_tab[:, ie])
         a_s, p_e, taus, _ = fit_trarpes(t_all, I_Et)
         a_list.append(a_s); p_list.append(p_e); TL_list.append(float(sol.y[2, -1]))
         if idx_f == 3: tau_024 = taus
     a_arr = np.array(a_list)
     mape = float(np.mean(np.abs(a_arr - A_INSET) / A_INSET) * 100.0)
+    rrmse = float(np.sqrt(np.mean(((a_arr - A_INSET) / A_INSET)**2)) * 100.0)
     r2 = float(1.0 - np.sum((a_arr - A_INSET)**2) / np.sum((A_INSET - A_INSET.mean())**2))
     t_pred = np.interp(E_3C, E_MEAS, tau_024)
     rmse_3c = float(np.sqrt(np.mean((t_pred - T_3C)**2)))
     chi2_3c = float(np.mean(((t_pred - T_3C) / S_3C)**2))
-    return a_arr, p_list[3], rmse_3c, chi2_3c, mape, r2, TL_list, Te0_list, tau_024
+    return dict(a=a_arr, ratio=a_arr[-1]/a_arr[0], p24=p_list[3], rmse=rmse_3c,
+                chi2=chi2_3c, mape=mape, rrmse=rrmse, r2=r2, TLs=TL_list, Te0s=Te0_list, t24=tau_024)
 
-print("  [1] Ablation study (Ta2NiSe5 hw_rms=22.5 meV, tau_ph=2.5 ps):")
-ablation = [
-    ("M1: Pure Te(F) only (Nsc=24, no RPA scr, no rec)",     dict(lam_w2_mev2=540.0, f_pol=0.00, N_sc=24.0, screen=False, beta_rec=False)),
-    ("M2: + q-shell hot-phonon bottleneck (Nsc=3, no scr)",  dict(lam_w2_mev2=630.0, f_pol=0.00, N_sc= 3.0, screen=False, beta_rec=False)),
-    ("M3: + Exact 3D BZ RPA e-ph screening (no rec)",        dict(lam_w2_mev2=990.0, f_pol=0.25, N_sc= 3.0, screen=True,  beta_rec=False)),
-    ("M4: Full Fiducial (+ Mor Fig. 7a beta_CB rec)",        dict(lam_w2_mev2=950.0, f_pol=0.25, N_sc= 3.0, screen=True,  beta_rec=True)),
+def print_row(lbl, r, pstr=""):
+    print(f"    {lbl:42s} | {pstr:13s} | ratio={r['ratio']:4.2f}x | p_E={r['p24']:.2f} | "
+          f"RMSE={r['rmse']:5.1f}fs (chi2={r['chi2']:.2f}) | MAPE={r['mape']:5.1f}% | R^2={r['r2']:+.4f}")
+
+# [1a] Strict fixed-parameter ablations at common lam*<w^2> = 950 and 540 meV^2
+base_models = [
+    ("M1: Pure Te(F) (Nsc=24, no scr, no rec)",  dict(f_pol=0.00, N_sc=24.0, screen=False, beta_rec=False)),
+    ("M2: + Hot-phonon (Nsc=3, no scr, no rec)", dict(f_pol=0.00, N_sc= 3.0, screen=False, beta_rec=False)),
+    ("M3: + 3D BZ RPA scr (Nsc=3, +scr, no rec)",dict(f_pol=0.25, N_sc= 3.0, screen=True,  beta_rec=False)),
+    ("M4: + Mor Fig.7a rec (Nsc=3, +scr, +rec)", dict(f_pol=0.25, N_sc= 3.0, screen=True,  beta_rec=True)),
 ]
-res_M = {}
-for lbl, kw in ablation:
-    a_arr, p24, r3c, c3c, mape, r2, TLs, Te0s, t24 = run_ode(**kw)
-    res_M[lbl[:2]] = (a_arr, p24, r3c, c3c, mape, r2, TLs, Te0s, t24)
-    print(f"    {lbl:50s} | ratio={a_arr[-1]/a_arr[0]:.2f}x | p_E={p24:.2f} | Fig3c RMSE={r3c:4.1f}fs (chi2={c3c:.2f}) | MAPE={mape:4.1f}% | R^2={r2:.4f}")
 
-a_M4, p_M4, rmse_M4, chi2_M4, mape_M4, r2_M4, TL_M4, Te0_M4, t24_M4 = res_M["M4"]
-print(f"\n  [2] Fiducial M4 (lam_bare*<w^2>=950 meV^2, lam_bare=1.88, lam_eff=0.99->0.68) vs Experiment:")
-print(f"    F_inc [mJ/cm^2]: " + " ".join(f"{x:6.3f}" for x in F_INSET))
-print(f"    Te(0+) [K]     : " + " ".join(f"{x:6.0f}" for x in Te0_M4))
-print(f"    a_M4  [fs*eV]  : " + " ".join(f"{x:6.1f}" for x in a_M4))
-print(f"    a_EXP [fs*eV]  : " + " ".join(f"{x:6.1f}" for x in A_INSET))
-print(f"    Delta T_L [K]  : " + " ".join(f"{x-100:6.1f}" for x in TL_M4))
-assert mape_M4 < 8.0 and r2_M4 > 0.96 and chi2_M4 < 0.70 and 1.0 <= p_M4 <= 1.2
-assert 40.0 <= (TL_M4[5] - 100.0) <= 85.0
+print("  [1a] Strict Fixed-Parameter Ablation at Common lam*<w^2> = 950 meV^2:")
+res_950 = {}
+for lbl, kw in base_models:
+    r = run_ode(lam_w2_mev2=950.0, **kw)
+    res_950[lbl[:2]] = r
+    print_row(lbl, r, "lam=950.0")
+assert abs(res_950["M1"]["mape"] - 52.3) < 1.0 and abs(res_950["M4"]["mape"] - 6.7) < 0.3
 
-print(f"\n  [3] Parameter Sensitivity Envelope (around Fiducial M4):")
-for slbl, kw in [
-    ("lam*w^2=850 meV^2 (lower)",  dict(lam_w2_mev2=850.0, f_pol=0.25, N_sc=3.0, tau_ph=2500.0, fA=0.45)),
-    ("lam*w^2=1050 meV^2 (upper)", dict(lam_w2_mev2=1050.0, f_pol=0.25, N_sc=3.0, tau_ph=2500.0, fA=0.45)),
-    ("tau_ph=1.6 ps (Mor 4THz)",   dict(lam_w2_mev2=950.0, f_pol=0.25, N_sc=3.0, tau_ph=1600.0, fA=0.45)),
-    ("fA=0.60 (stronger sat)",     dict(lam_w2_mev2=900.0, f_pol=0.25, N_sc=2.8, tau_ph=2500.0, fA=0.60)),
+print("\n  [1b] Strict Fixed-Parameter Ablation at Common lam*<w^2> = 540 meV^2:")
+res_540 = {}
+for lbl, kw in base_models:
+    r = run_ode(lam_w2_mev2=540.0, **kw)
+    res_540[lbl[:2]] = r
+    print_row(lbl, r, "lam=540.0")
+assert abs(res_540["M1"]["mape"] - 37.0) < 1.0 and abs(res_540["M3"]["mape"] - 107.1) < 2.0
+
+# [1c] Deterministic 1-parameter optimal refit (min 8-fluence MAPE over lam*<w^2> in [150, 2500]) for all 8 subsets
+print("\n  [1c] Deterministic 1-Param Optimal-Refit Ablation (min 8-fluence MAPE over lam*<w^2> in [150, 2500] meV^2):")
+all_subsets = [
+    ("S000 [M1]: Pure Te(F) (Nsc=24)",            dict(f_pol=0.00, N_sc=24.0, screen=False, beta_rec=False)),
+    ("S100 [M2]: HP only (Nsc=3)",                dict(f_pol=0.00, N_sc= 3.0, screen=False, beta_rec=False)),
+    ("S010: RPA only (Nsc=24, +scr)",             dict(f_pol=0.25, N_sc=24.0, screen=True,  beta_rec=False)),
+    ("S001: Rec only (Nsc=24, +rec)",             dict(f_pol=0.00, N_sc=24.0, screen=False, beta_rec=True)),
+    ("S110 [M3]: HP + RPA (Nsc=3, +scr, no rec)", dict(f_pol=0.25, N_sc= 3.0, screen=True,  beta_rec=False)),
+    ("S101: HP + Rec (Nsc=3, no scr, +rec)",      dict(f_pol=0.00, N_sc= 3.0, screen=False, beta_rec=True)),
+    ("S011: RPA + Rec (Nsc=24, +scr, +rec)",      dict(f_pol=0.25, N_sc=24.0, screen=True,  beta_rec=True)),
+    ("S111 [M4]: HP + RPA + Rec (Nsc=3)",         dict(f_pol=0.25, N_sc= 3.0, screen=True,  beta_rec=True)),
+]
+res_opt1 = {}
+for lbl, kw in all_subsets:
+    opt = minimize_scalar(lambda x: run_ode(lam_w2_mev2=x, **kw)['mape'],
+                          bounds=(150.0, 2500.0), method='bounded', options={'xatol': 2.5})
+    r = run_ode(lam_w2_mev2=opt.x, **kw)
+    res_opt1[lbl[:4]] = (opt.x, r)
+    print_row(lbl, r, f"lam*={opt.x:6.1f}")
+# Verify M3 and M4 achieve indistinguishable optimal MAPE (~6.6%), while RPA-only/Rec-only fail
+assert abs(res_opt1["S110"][1]["mape"] - res_opt1["S111"][1]["mape"]) < 0.5
+assert res_opt1["S011"][1]["mape"] > 15.0 and res_opt1["S100"][1]["p24"] > 1.30
+
+# [1d] 2-parameter (N_sc, lam*<w^2>) trade-off scan proving HP + RPA are both required
+print("\n  [1d] 2-Param (N_sc, optimal lam*) Trade-Off Scan (HP-only vs HP+Rec vs M3 vs M4):")
+for tag, key3, kw in [
+    ("HP-only (no scr, no rec)",   "S100", dict(f_pol=0.00, screen=False, beta_rec=False)),
+    ("HP+Rec  (no scr, +rec)  ",   "S101", dict(f_pol=0.00, screen=False, beta_rec=True)),
+    ("M3: HP+RPA (+scr, no rec)",  "S110", dict(f_pol=0.25, screen=True,  beta_rec=False)),
+    ("M4: HP+RPA+Rec (+scr,+rec)", "S111", dict(f_pol=0.25, screen=True,  beta_rec=True)),
 ]:
-    a_s, p_s, r3, c3, mp, r2s, _, _, _ = run_ode(**kw)
-    print(f"    {slbl:27s}: a(0.041)={a_s[0]:5.1f}, a(0.344)={a_s[3]:5.1f}, a(1.122)={a_s[-1]:5.1f} | "
-          f"ratio={a_s[-1]/a_s[0]:.2f}x | p_E={p_s:.2f} | MAPE={mp:4.1f}% | R^2={r2s:.4f}")
+    best_p = (999.0, 0.0, 0.0, None)
+    for nsc in [2.0, 2.5, 3.0, 6.0]:
+        if nsc == 3.0:
+            lam_opt, r = res_opt1[key3]
+        else:
+            opt = minimize_scalar(lambda x: run_ode(lam_w2_mev2=x, N_sc=nsc, **kw)['mape'],
+                                  bounds=(150.0, 2500.0), method='bounded', options={'xatol': 3.5})
+            lam_opt = float(opt.x)
+            r = run_ode(lam_w2_mev2=lam_opt, N_sc=nsc, **kw)
+        if r['mape'] < best_p[0]: best_p = (r['mape'], nsc, lam_opt, r)
+        print_row(f"{tag} [Nsc={nsc:.1f}]", r, f"lam*={lam_opt:6.1f}")
+    if "no scr" in tag:
+        # Without RPA screening, best MAPE over (lam, Nsc) remains > 10% AND distorts p_E > 1.35!
+        assert best_p[0] > 10.0 and best_p[3]['p24'] > 1.35
 
-# Full Non-Thermal Energy-Resolved Boltzmann Kinetic Equation (BKE) — NO Fermi-Dirac ansatz!
-print(f"\n  [4] Full Non-Thermal Energy-Resolved BKE (hw=22.5 meV, lam*<w^2>=1050 meV^2, 40 fs pump, tau_ee=15 fs):")
-dE_b = 0.01125; E_b = np.arange(-1.20375, 2.408, dE_b)  # sh=2 => 22.50 meV exact
+# [2] Fiducial M4 detailed table (lam=950 meV^2, Nsc=3.0; exact MAPE-optimal lam*=983 gives 6.6%)
+rM4 = res_950["M4"]
+print(f"\n  [2] Fiducial M4 (calibrated lam_bare*<w^2>=950 meV^2, N_sc=3.0; opt lam*={res_opt1['S111'][0]:.1f}) vs Experiment:")
+print("    F_inc [mJ/cm^2]: " + " ".join(f"{x:6.3f}" for x in F_INSET))
+print("    Te(0+) [K]     : " + " ".join(f"{x:6.0f}" for x in rM4["Te0s"]))
+print("    a_M4  [fs*eV]  : " + " ".join(f"{x:6.1f}" for x in rM4["a"]))
+print("    a_EXP [fs*eV]  : " + " ".join(f"{x:6.1f}" for x in A_INSET))
+print("    Delta T_L [K]  : " + " ".join(f"{x-100:6.1f}" for x in rM4["TLs"]))
+assert rM4["mape"] < 8.0 and rM4["r2"] > 0.96 and rM4["chi2"] < 0.70 and 1.0 <= rM4["p24"] <= 1.2
+assert 40.0 <= (rM4["TLs"][5] - 100.0) <= 85.0
+
+# [3] Strict 1-at-a-Time Fixed-Parameter Sensitivity Envelope around Fiducial M4 (+ explicit refit fA=0.60)
+print("\n  [3] Strict 1-at-a-Time Sensitivity Envelope around Fiducial M4 (all other params strictly fixed):")
+sens_rows = [
+    ("lam*w^2 = 850 meV^2 (fixed others)",  dict(lam_w2_mev2=850.0, N_sc=3.0, tau_ph=2500.0, fA=0.45)),
+    ("lam*w^2 = 1050 meV^2 (fixed others)", dict(lam_w2_mev2=1050.0,N_sc=3.0, tau_ph=2500.0, fA=0.45)),
+    ("N_sc = 2.0 (fixed others)",           dict(lam_w2_mev2=950.0, N_sc=2.0, tau_ph=2500.0, fA=0.45)),
+    ("N_sc = 4.0 (fixed others)",           dict(lam_w2_mev2=950.0, N_sc=4.0, tau_ph=2500.0, fA=0.45)),
+    ("N_sc = 6.0 (fixed others)",           dict(lam_w2_mev2=950.0, N_sc=6.0, tau_ph=2500.0, fA=0.45)),
+    ("tau_ph = 1.6 ps (fixed others)",      dict(lam_w2_mev2=950.0, N_sc=3.0, tau_ph=1600.0, fA=0.45)),
+    ("tau_ph = 4.0 ps (fixed others)",      dict(lam_w2_mev2=950.0, N_sc=3.0, tau_ph=4000.0, fA=0.45)),
+    ("fA = 0.30 (fixed others)",            dict(lam_w2_mev2=950.0, N_sc=3.0, tau_ph=2500.0, fA=0.30)),
+    ("fA = 0.60 (fixed lam=950, Nsc=3.0)",  dict(lam_w2_mev2=950.0, N_sc=3.0, tau_ph=2500.0, fA=0.60)),
+]
+sens_res = {}
+for slbl, kw in sens_rows:
+    r = run_ode(**kw)
+    sens_res[slbl[:10]] = r
+    print(f"    {slbl:38s}: a(0.041)={r['a'][0]:5.1f}, a(0.344)={r['a'][3]:5.1f}, a(1.122)={r['a'][-1]:5.1f} | "
+          f"ratio={r['ratio']:.2f}x | p_E={r['p24']:.2f} | MAPE={r['mape']:4.1f}% | R^2={r['r2']:+.4f}")
+opt_fA60 = minimize_scalar(lambda x: run_ode(lam_w2_mev2=x, N_sc=3.0, tau_ph=2500.0, fA=0.60)['mape'],
+                           bounds=(300.0, 1800.0), method='bounded', options={'xatol': 3.0})
+r_fA60_ref = run_ode(lam_w2_mev2=opt_fA60.x, N_sc=3.0, tau_ph=2500.0, fA=0.60)
+print(f"    fA = 0.60 (1-param refit lam*={opt_fA60.x:5.1f}, N=3): a(0.041)={r_fA60_ref['a'][0]:5.1f}, "
+      f"a(0.344)={r_fA60_ref['a'][3]:5.1f}, a(1.122)={r_fA60_ref['a'][-1]:5.1f} | "
+      f"ratio={r_fA60_ref['ratio']:.2f}x | p_E={r_fA60_ref['p24']:.2f} | MAPE={r_fA60_ref['mape']:4.1f}% | R^2={r_fA60_ref['r2']:+.4f}")
+assert abs(sens_res["N_sc = 2.0"]["mape"] - 25.2) < 1.0 and abs(sens_res["N_sc = 6.0"]["mape"] - 18.1) < 1.0
+
+# [4] Full Non-Thermal Energy-Resolved BKE (no Fermi-Dirac ansatz)
+print("\n  [4] Full Non-Thermal Energy-Resolved BKE (hw=22.5 meV, 40 fs pump):")
+dE_b = 0.01125; E_b = np.arange(-1.20375, 2.408, dE_b)
 rho_cb_b = np.interp(E_b, E_full, rho_cb); rho_vb_b = np.interp(E_b, E_full, rho_vb)
 idx_cb = E_b >= 0.12; idx_vb = E_b <= 0.00
 m_cb = np.where(rho_cb_b > 1e-4)[0]; m_vb = np.where(rho_vb_b > 1e-4)[0]
@@ -723,13 +920,27 @@ _, _, _, _, cerr_0 = run_full_bke(0.3443, beta_on=False)
 print(f"    BKE total energy conservation check (closed e + hot-ph + bath, t=200..2200 fs): dE/E = {cerr_0:.2e}")
 assert cerr_0 < 2e-3
 
+# Report BKE at common ODE lam=950 meV^2 as well as BKE-calibrated lam=1050 meV^2
+bke950_a, bke950_p, tau_bke950 = [], [], None
+for i, F in enumerate(F_INSET):
+    a_s, p_e, taus, _, _ = run_full_bke(F, tau_ee=15.0, lam_w2_mev2=950.0, beta_on=True)
+    bke950_a.append(a_s); bke950_p.append(p_e)
+    if i == 3: tau_bke950 = taus
+bke950_a = np.array(bke950_a)
+mape_bke950 = float(np.mean(np.abs(bke950_a - A_INSET) / A_INSET) * 100.0)
+r2_bke950 = float(1.0 - np.sum((bke950_a - A_INSET)**2) / np.sum((A_INSET - A_INSET.mean())**2))
+rmse_bke950 = float(np.sqrt(np.mean((np.interp(E_3C, E_MEAS, tau_bke950) - T_3C)**2)))
+print(f"    BKE at common ODE lam*<w^2>=950 meV^2 (tau_ee=15 fs): MAPE={mape_bke950:.1f}%, R^2={r2_bke950:.4f}, "
+      f"ratio={bke950_a[-1]/bke950_a[0]:.2f}x, p_E={bke950_p[3]:.2f}, Fig3c RMSE={rmse_bke950:.1f} fs")
+
 bke_a, bke_p, bke_shift = [], [], []
 tau_bke_024 = None
+print("    BKE at BKE-calibrated lam*<w^2>=1050 meV^2 (tau_ee=15 fs, N_sc=3.0):")
 for i, (F, ae) in enumerate(zip(F_INSET, A_INSET)):
-    a_s, p_e, taus, tpks, _ = run_full_bke(F, beta_on=True)
+    a_s, p_e, taus, tpks, _ = run_full_bke(F, tau_ee=15.0, lam_w2_mev2=1050.0, beta_on=True)
     bke_a.append(a_s); bke_p.append(p_e); bke_shift.append(tpks[1] - tpks[-1])
     if i == 3: tau_bke_024 = taus
-    print(f"    F_inc={F:5.3f}: a_BKE={a_s:6.1f} vs a_EXP={ae:6.1f} fs*eV | p_E={p_e:.2f} | t_pk(1.25->0.21)={tpks[-1]:+3.0f}->{tpks[1]:+3.0f} fs")
+    print(f"      F_inc={F:5.3f}: a_BKE={a_s:6.1f} vs a_EXP={ae:6.1f} fs*eV | p_E={p_e:.2f} | t_pk(1.25->0.21)={tpks[-1]:+3.0f}->{tpks[1]:+3.0f} fs")
 
 bke_a = np.array(bke_a)
 mape_bke = float(np.mean(np.abs(bke_a - A_INSET) / A_INSET) * 100.0)
@@ -737,9 +948,9 @@ r2_bke = float(1.0 - np.sum((bke_a - A_INSET)**2) / np.sum((A_INSET - A_INSET.me
 t_pred_bke = np.interp(E_3C, E_MEAS, tau_bke_024)
 rmse_bke_3c = float(np.sqrt(np.mean((t_pred_bke - T_3C)**2)))
 chi2_bke_3c = float(np.mean(((t_pred_bke - T_3C) / S_3C)**2))
-print(f"    BKE Global Summary: MAPE = {mape_bke:.1f}%, R^2 = {r2_bke:.4f}, ratio = {bke_a[-1]/bke_a[0]:.2f}x (EXP 5.86x)")
-print(f"    BKE Fig. 3(c) 20 pts: RMSE = {rmse_bke_3c:.1f} fs, chi2_red = {chi2_bke_3c:.2f}")
-print(f"    BKE Fig. 3(d) 4 curves [0.12, 0.24, 0.36, 0.44]: SIM = {fmt_list(bke_a[2:6], 1)} vs DASHED = {fmt_list(A_DASHED, 1)}")
+print(f"    BKE (1050 meV^2) Global Summary: MAPE = {mape_bke:.1f}%, R^2 = {r2_bke:.4f}, ratio = {bke_a[-1]/bke_a[0]:.2f}x (EXP 5.86x)")
+print(f"    BKE (1050 meV^2) Fig. 3(c) 20 pts: RMSE = {rmse_bke_3c:.1f} fs, chi2_red = {chi2_bke_3c:.2f}")
+print(f"    BKE (1050 meV^2) Fig. 3(d) 4 curves [0.12, 0.24, 0.36, 0.44]: SIM = {fmt_list(bke_a[2:6], 1)} vs DASHED = {fmt_list(A_DASHED, 1)}")
 
 assert mape_bke < 10.0 and r2_bke > 0.97
 assert rmse_bke_3c < 26.0 and chi2_bke_3c < 0.40

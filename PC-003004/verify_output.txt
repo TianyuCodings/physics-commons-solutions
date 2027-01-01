@@ -2,7 +2,8 @@
 PC-003004 / PC-3004 VERIFICATION SUITE
 ==============================================================================
 
-[SECTION 1] Theorem 1: Super-Sugawara, Clifford BPS Bound & Spectral Flow
+[SECTION 1] Theorem 1 & Corollary 1: Super-Sugawara, Helicity Spectral Flow,
+            Strict Deficit vs HRR (1606.08437), and Clifford 1/2-BPS Bound
   1A (Heterotic       ): Force factorization err = 7.11e-15, zero-self-force err = 3.19e-15
   1A (Type II / Type 0): Force factorization err = 7.11e-15, zero-self-force err = 2.77e-15
   1B (Clifford n_R=1): dim= 2, exact 1/2-BPS zero modes = 1/2, nonzero eig = 2m (err < 1e-12)
@@ -10,35 +11,45 @@ PC-003004 / PC-3004 VERIFICATION SUITE
   1B (Clifford n_R=4): dim= 4, exact 1/2-BPS zero modes = 2/4, nonzero eig = 2m (err < 1e-12)
   1B (Clifford n_R=6): dim= 8, exact 1/2-BPS zero modes = 4/8, nonzero eig = 2m (err < 1e-12)
   1C (4D N=1 Banks-Dixon): q_R(chi_0 Sigma_+) in [1/2, 5/2], excludes q_R(Sigma_-) = -3/2 => n_R = 0
-  1D (Flavored spectral flow): Narain S^1 shift (n=1, w=2) err = 1.36e-14
+  1D-1 (Helicity k_hel=+1): S-cov max err = 1.90e-15 (incl. 4D chiral odd theta_11);
+       (q^0, s_R=+1) projection: R-even=1.2e-16, R-odd=3.5e-17, NS d_het(-1,0;+1) = 1.000000000000 (+1)
+  1D-2 (Flavored spectral flow): Narain shift err = 1.36e-14; 25 vectors in Q^2>Qt^2:
+       Off-shell (-1,0) flow => exact Delta(alpha' m^2) = -4.0 (vs HRR graviton (0,0) flow => 0.0)
+  1E (Horizon excursion & stability): Delta Phi_4 = 1.570796 (pi/2), Delta Phi_6 = 1.813799,
+     M_ext subadditivity verified (100 trials => strictly superextremal decay implies stable witness)
 
-[SECTION 2] Theorem 2: Modular Invariance, 8D N=1 Asymmetric Orbifold & Non-SUSY Obstructions
-  2A-1 (8D N=1 Type IIB asym): T-err = 5.93e-15, S-err = 1.82e-14, |Z(0)/Z(nuR)| = 2.44e-14 (exact Lambda=0)
-  2A-2 (SO(16)^2 het on S^1) : T-err = 6.63e-16, S-err = 7.78e-15
-  2A-3 (Scherk-Schwarz IIB)  : T-err = 5.62e-16, S-err = 5.55e-15
-  2B (8D N=1 O_8 uniform bound): sup_{r5>0} min_{O_8} (1/2)p_{L,5}^2 = 0.062500000000000 (exact 1/16) at r5=1.0000
-     => Uniform mass-squared deficit Delta((alpha'/4) M^2) <= -0.437500000000000 (exact -7/16)
-  2B-check: All tested 4D non-BPS rays satisfy M_pair < M_ext and delta_h <= -7/16 (max M_pair/M_ext = 0.997805)
-  2C (SO(16)^2 on S^1): r_c = 2/sqrt(3) = 1.154701; eta_CHC(r=1) = 0.707107 (exact 1/sqrt(2));
-     Farkas supporting hyperplane min slack for r >= r_c: 0.00e+00 (exact obstruction)
-  2D (Scherk-Schwarz IIB on S^1): r_H = 2*sqrt(2) = 2.828427; min (m - |n|/r) for r >= r_H: 0.00e+00
+[SECTION 2] Auxiliary Examples 1 & 2: Tree-Level String Diagnostics
+            (1-Loop Potential Check, 8D N=1 Orbifold, SO(16)^2 & SS IIB on S^1)
+  2A-1 (Aux Ex 1, 8D N=1 IIB asym): T-err=5.93e-15, S-err=1.82e-14, |Z(0)/Z(nuR)|=2.44e-14 (16 supercharges, Lambda_1loop=0)
+  2A-2 (Aux Ex 2a, SO(16)^2 on S^1): T-err=6.63e-16, S-err=7.78e-15;
+       NONZERO 1-loop potential I(R)=-int_F Z dmu (to tau_2=inf): I(r=2)=+1452.58, I(r=3)=+2177.92 (I/r~726.0 > 0, runaway)
+  2A-3 (Aux Ex 2b, SS IIB on S^1)  : T-err=5.62e-16, S-err=5.55e-15;
+       NONZERO 1-loop potential I(R)=-int_F Z dmu (to tau_2=500): I(r=3)=-1.0515, I(r=4)=-0.0784 (I(3)/I(4)=13.41 vs 9D Casimir (4/3)^9=13.32)
+  2B (Aux Ex 1 O_8 uniform bound): sup_{r5>0} min_{O_8} (1/2)p_{L,5}^2 = 0.062500000000000 (exact 1/16) at r5=1.0000
+     => Uniform 2-particle deficit Delta((alpha'/4) M^2) <= -0.437500000000000 (exact -7/16)
+  2B-check: All 16 tested 4D non-BPS rays satisfy M_pair < M_ext and delta_h <= -7/16 (max M_pair/M_ext = 0.997805)
+  2C (Aux Ex 2a, SO(16)^2 on S^1): r_c = 2/sqrt(3) = 1.154701; eta_CHC(r=1) = 0.707107 (1/sqrt(2));
+     Farkas hyperplane min slack across ALL 8 sectors for r >= r_c: 0.00e+00 (tree-level obstruction)
+  2D (Aux Ex 2b, SS IIB on S^1): r_H = 2*sqrt(2) = 2.828427; min (m - |n|/r) for r >= r_H: 0.00e+00
 
-[SECTION 3] Theorem 3: 4D N=1 SUGRA One-Loop Weyl & Euler Anomalies on Dyonic RN
-  3A (N=1 Ward identity): |A_bos/g| = 1.414213562373, |A_ferm/g_f| = 2.828427124746, ratio = 2.000000000000 => g_f = g/2
+[SECTION 3] Auxiliary Example 3: 4D N=1 SUGRA One-Loop EFT Anomalies (No UV Completion)
+  3A-1 (N=1 Ward identity): |A_bos/g| = 1.414213562373, |A_ferm/g_f| = 2.828427124746, ratio = 2.000000000000 => g_f = g/2
+  3A-2 (N=2 prepotential & 4-pt contact): f_01'(0)=-2.000000 (-2), f_00''(0)=4.000000 (4 = Gamma^2);
+       M4(1+,2+,z,z)/M_c: t-ch=-0.500000, u-ch=-0.500000, sum=-1.000000+0.000000j => vanishes iff B=Gamma*Gamma^T
   3B-1 (N=1 grav+V_1)  : c = 25/12 (25/12), a = 31/24 (31/24), res = 2.11e-15
   3B-2 (Dirac dipole)  : Exact match across 5 couplings (incl. g_f^2=1/8 => c=-1/30, a=-19/360), max err = 4.88e-15
-  3B-3 (AHLR Eq. 345 fix): g^2=1/2 with B=0 gives c_bos = 9/20 (+9/20 > 0!);
-       with B=Gamma^2=4 gives c_bos = -1/20 (-1/20, matching N=2 vector bosons)
-  3B-4 (General complex matrix heat kernel): (1,1),(2,2),(2,3),(3,2) BOTH c and a exact, max err = 2.58e-14
-  3C (B=0 positivity, nC=2, nV=2): min c_N1 = 2.16666667 >= 2.16666667; min c_bos = 2.35000000 >= 2.35000000
-  3C (B=0 positivity, nC=2, nV=4): min c_N1 = 2.16666667 >= 2.16666667; min c_bos = 2.38333333 >= 2.38333333
-  3C (B=0 positivity, nC=3, nV=6): min c_N1 = 2.20833333 >= 2.20833333; min c_bos = 2.43333333 >= 2.43333333
+  3B-3 (AHLR Eq. 14 fix): g^2=1/2 with B=0 gives c_bos = 9/20 (+9/20 > 0!);
+       with B=Gamma^2=4 (CL Eq. 3.53) gives c_bos = -1/20 (-1/20, matching AHLR Eq. 15)
+  3B-4 (General complex matrix heat kernel): (1,1),(2,2),(2,3),(3,2) BOTH c and a exact, max err = 5.24e-14
+  3C-1 (B=0 positivity, nC=2, nV=2): min c_N1 = 2.16666667 >= 2.16666667; min c_bos = 2.35000000 >= 2.35000000
+  3C-1 (B=0 positivity, nC=2, nV=4): min c_N1 = 2.16666667 >= 2.16666667; min c_bos = 2.38333333 >= 2.38333333
+  3C-1 (B=0 positivity, nC=3, nV=6): min c_N1 = 2.20833333 >= 2.20833333; min c_bos = 2.43333333 >= 2.43333333
   3C-2 (SVD trace identity): Verified c_total and a_total trace == singular-value forms to < 1e-13
-  3D (N=1 SUGRA at Gamma=2 I_N, B=4 I_N, N=24): c_total =   1/12 (+0.083333), a_total =   7/24
-  3D (N=1 SUGRA at Gamma=2 I_N, B=4 I_N, N=25): c_total =      0 (+0.000000), a_total =    1/4
-  3D (N=1 SUGRA at Gamma=2 I_N, B=4 I_N, N=26): c_total =  -1/12 (-0.083333), a_total =   5/24
-  3D (N=1 SUGRA at Gamma=2 I_N, B=4 I_N, N=30): c_total =  -5/12 (-0.416667), a_total =   1/24
+  3D (EFT at Gamma=2 I_N, B=4 I_N, N=24): c_total =   1/12 (+0.083333), a_total =   7/24
+  3D (EFT at Gamma=2 I_N, B=4 I_N, N=25): c_total =      0 (+0.000000), a_total =    1/4
+  3D (EFT at Gamma=2 I_N, B=4 I_N, N=26): c_total =  -1/12 (-0.083333), a_total =   5/24
+  3D (EFT at Gamma=2 I_N, B=4 I_N, N=30): c_total =  -5/12 (-0.416667), a_total =   1/24
 
 ==============================================================================
-ALL CHECKS PASSED SUCCESSFULLY in 0.38 s.
+ALL CHECKS PASSED SUCCESSFULLY in 1.30 s.
 ==============================================================================

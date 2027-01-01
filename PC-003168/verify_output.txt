@@ -1,165 +1,201 @@
-==============================================================================
-PART 1: Closure-Free 3D RAMHD Elsasser Identities & Reconnection-Rate Bounds
-==============================================================================
-  Elsasser identity max error |R - Sym(Q)|:        4.916e-15
-  Elsasser identity max error |E_t + 1/2 eps:Q|:   5.128e-15
-  200 random ensembles: max (R_xy^2+E_z^2)/RHS =   0.432523 <= 1 (exact sat: 1.000000000000)
-  200 random ensembles: max (E_z^2+W_p^2)/RHS  =   0.944611 <= 1 (exact sat: 1.000000000000)
-  [PASS] Part 1 exact closure-free identities and sharp bounds verified.
+==================================================================================
+PART 1: Closure-Free 3D RAMHD Identities, Bounds & Exact Integral K-Balance
+==================================================================================
+  1A) Elsasser unification & sharp Cauchy-Schwarz bounds:
+      |R - Sym(Q)| max rel err:                   4.916e-15
+      |E_t + 1/2 eps:Q| max rel err:              5.128e-15
+      200 ensembles: max (R_xy^2+E_z^2)/RHS =     0.432523 <= 1 (sat: 1.000000000000)
+      200 ensembles: max (E_z^2+W_p^2)/RHS  =     0.944611 <= 1 (sat: 1.000000000000)
 
-==============================================================================
-PART 2: Exact Open-Boundary Visco-Resistive (+ Cross-Helicity) Exhaust BVP
-==============================================================================
-     Pr_mt |  u_out/VA  E*St^1/2   d_J/d0 | u*Pr^1/2 E*Pr^1/4 d*Pr^-1/4 |    f_KE D_eta/E  err_cons
-     0.001 |   0.99801   0.99502  1.00501 |  0.03156  0.17694   5.65157 |  0.9993  0.6725  8.60e-14
-     0.005 |   0.99214   0.99520  1.00482 |  0.07015  0.26464   3.77874 |  0.9967  0.6728  1.20e-13
-     0.020 |   0.97592   0.99585  1.00417 |  0.13802  0.37450   2.67024 |  0.9872  0.6741  1.00e-13
-     0.050 |   0.95205   0.99698  1.00303 |  0.21288  0.47144   2.12115 |  0.9695  0.6766  7.07e-14
-     0.100 |   0.92206   0.99848  1.00152 |  0.29158  0.56149   1.78098 |  0.9431  0.6809  8.42e-14
-     0.200 |   0.87774   1.00036  0.99964 |  0.39254  0.66898   1.49481 |  0.8983  0.6890  3.26e-14
-     0.500 |   0.79128   0.99998  1.00002 |  0.55952  0.84088   1.18923 |  0.7993  0.7106  1.95e-13
-     1.000 |   0.70238   0.98941  1.01070 |  0.70238  0.98941   1.01070 |  0.6895  0.7370  1.76e-13
-     1.400 |   0.65250   0.97754  1.02298 |  0.77205  1.06332   0.94045 |  0.6261  0.7522  1.56e-13
-     2.000 |   0.59598   0.95831  1.04350 |  0.84284  1.13963   0.87747 |  0.5531  0.7691  2.80e-13
-     5.000 |   0.44471   0.87428  1.14380 |  0.99440  1.30735   0.76491 |  0.3568  0.8092  5.34e-13
-    10.000 |   0.33874   0.78425  1.27511 |  1.07118  1.39461   0.71705 |  0.2268  0.8311  7.52e-13
-    20.000 |   0.25009   0.68523  1.45936 |  1.11844  1.44909   0.69009 |  0.1317  0.8451  1.09e-12
-    50.000 |   0.16273   0.55904  1.78879 |  1.15066  1.48656   0.67269 |  0.0584  0.8547  1.94e-12
-   100.000 |   0.11622   0.47435  2.10817 |  1.16217  1.50001   0.66666 |  0.0303  0.8582  2.36e-12
-   300.000 |   0.06755   0.36265  2.75748 |  1.17007  1.50927   0.66257 |  0.0104  0.8606  2.62e-12
-  1000.000 |   0.03709   0.26898  3.71778 |  1.17289  1.51257   0.66112 |  0.0031  0.8615  4.00e-12
+  1B) Exact open-boundary integral K-balance on Omega_+ = [0, L] x [0, Delta]:
+      Profile case                             |   FV_err alpha_out   beta_T tau_f/tau | naive_err
+      Downstream-amplified + Alfven/diff loss  | 0.00e+00    1.3807  +0.5507    0.5178 |     71.5%
+      Unforced decaying along x (K_out < <K>)  | 1.53e-15    0.4858  +0.3283    1.2283 |    394.5%
+      Upstream-driven strong inflow (K_in><K>) | 3.50e-16    1.1431  -0.5489    1.6829 |     40.8%
+      Direct 3D primitive-MHD pointwise check of exact RAMHD K-equation:
+      Pointwise |dK/dt_prim - (-div(UK+F_K)+P_K-eps_K)| rel err: 8.290e-16
+  [PASS] Part 1 closure-free identities, bounds & exact integral K-balance verified.
 
-  High-Pr exact asymptotes (at Pr=1000):
-    u_out/V_A ~ 1.17289 * Pr^(-1/2)  =>  c_nu = 0.72692
-    M_R*S_t^1/2 ~ 1.51257 * Pr^(-1/4),   delta_J/delta_0 ~ 0.66112 * Pr^(+1/4)
-  Exact exhaust-quenching thresholds:
-    f_KE = 0.50 (viscous dissipation overtakes exhaust KE): Pr_{m,t} = 2.56389
-    u_out/V_A = 0.50 (half-Alfvenic exhaust):               Pr_{m,t} = 3.57230
+==================================================================================
+PART 2: Audit of Previous 1D Ansatz & Consistent 2D Visco-Resistive PDE Solution
+==================================================================================
+  2A) Audit of previous 1D ansatz (Pr=1.4): induction residual & G(0) sensitivity:
+      X=0.0: midplane res = 0.0000 E, max res (Y<=5) = 0.0000 E (by(X,0) == 0)
+      X=0.5: midplane res = 0.1340 E, max res (Y<=5) = 0.1423 E (by(X,0) == 0)
+      X=0.9: midplane res = 0.5641 E, max res (Y<=5) = 0.6179 E (by(X,0) == 0)
+      G(0)=0: u_out/V_A = 0.65250, E = 0.97754
+      G(0)=E/(2f'(0))=0.6605: u_out/V_A = 0.85599 (+31.2%), E = 1.13074
 
-  Quadrupole cross-helicity effect (sigma_c = sigma0 * X * tanh(Y)):
-    Pr= 1.4, sigma0=-0.60 -> u_out/V_A=0.76484 (+17.22%), E*St^1/2=0.98685
-    Pr= 1.4, sigma0=-0.30 -> u_out/V_A=0.71024 ( +8.85%), E*St^1/2=0.98295
-    Pr= 1.4, sigma0=+0.00 -> u_out/V_A=0.65250 ( +0.00%), E*St^1/2=0.97754
-    Pr= 1.4, sigma0=+0.30 -> u_out/V_A=0.59118 ( -9.40%), E*St^1/2=0.97021
-    Pr=10.0, sigma0=-0.60 -> u_out/V_A=0.57337 (+69.27%), E*St^1/2=0.87712
-    Pr=10.0, sigma0=-0.30 -> u_out/V_A=0.46211 (+36.42%), E*St^1/2=0.83623
-    Pr=10.0, sigma0=+0.00 -> u_out/V_A=0.33874 ( +0.00%), E*St^1/2=0.78425
-    Pr=10.0, sigma0=+0.30 -> u_out/V_A=0.19878 (-41.32%), E*St^1/2=0.71453
-  [PASS] Part 2 exact BVP & conservation identities verified (max residual 4.00e-12).
+  2B) Consistent 2D steady visco-resistive BL PDE (cos, B_end=0.25, Nx=61, Ny=75, eta_x=1e-04):
+        Pr_mt |  u(1,0) E*St^.5  dJ(0) dJ(.5) | u*Pr^.5 E*Pr^.25 d*Pr^-.25 |   f_KE by(.5)   err_KE  ind(.9)     res
+        0.005 |  1.1578  1.2564 0.7958 1.2192 |  0.0819   0.3341    2.9927 | 0.9964 0.7272 1.88e-03 1.81e-03 2.0e-14
+        0.020 |  1.1317  1.2581 0.7947 1.1932 |  0.1600   0.4731    2.1133 | 0.9865 0.7288 1.74e-03 1.81e-03 4.6e-14
+        0.050 |  1.0979  1.2612 0.7928 1.1596 |  0.2455   0.5964    1.6765 | 0.9688 0.7318 1.56e-03 1.81e-03 1.4e-13
+        0.100 |  1.0598  1.2658 0.7899 1.1224 |  0.3351   0.7118    1.4046 | 0.9436 0.7362 1.37e-03 1.81e-03 2.9e-13
+        0.200 |  1.0085  1.2735 0.7852 1.0746 |  0.4510   0.8516    1.1741 | 0.9023 0.7442 1.12e-03 1.80e-03 9.4e-13
+        0.500 |  0.9174  1.2884 0.7761 0.9993 |  0.6487   1.0834    0.9229 | 0.8145 0.7638 7.32e-04 1.81e-03 2.2e-14
+        1.000 |  0.8287  1.2992 0.7696 0.9417 |  0.8287   1.2992    0.7696 | 0.7190 0.7895 3.82e-04 1.85e-03 2.3e-14
+        1.400 |  0.7792  1.3016 0.7682 0.9173 |  0.9220   1.4158    0.7062 | 0.6634 0.8070 1.93e-04 1.89e-03 2.2e-14
+        2.000 |  0.7225  1.2996 0.7694 0.8964 |  1.0217   1.5455    0.6470 | 0.5986 0.8307 2.27e-05 1.95e-03 2.2e-14
+        3.000 |  0.6533  1.2891 0.7757 0.8813 |  1.1316   1.6965    0.5894 | 0.5188 0.8658 2.85e-04 2.04e-03 2.3e-14
+        5.000 |  0.5619  1.2589 0.7942 0.8795 |  1.2563   1.8825    0.5311 | 0.4135 0.9260 6.36e-04 2.19e-03 2.3e-14
+       10.000 |  0.4382  1.1827 0.8454 0.9141 |  1.3856   2.1032    0.4754 | 0.2763 1.0428 1.12e-03 2.47e-03 2.7e-14
+       20.000 |  0.3269  1.0712 0.9333 0.9962 |  1.4617   2.2654    0.4413 | 0.1653 1.2057 1.57e-03 2.82e-03 2.8e-14
+       50.000 |  0.2122  0.8994 1.1115 1.1784 |  1.5006   2.3917    0.4180 | 0.0738 1.4963 2.01e-03 3.45e-03 1.2e-13
+      100.000 |  0.1509  0.7744 1.2908 1.3694 |  1.5087   2.4488    0.4082 | 0.0380 1.7867 2.24e-03 4.12e-03 1.4e-13
 
-==============================================================================
-PART 3: Exact 3D MHD Linear-Response (MTA Closure) Anisotropic Pr_{m,t}
-==============================================================================
-  Closed-form vs 3D quadrature max error:               4.823e-07
-  Equipartition invariance (nuM/gam == Pr_mt, a_tau):   2.220e-16
+  2C) Grid, domain-height & resolved eta_x->0 convergence check at Pr=1.4:
+      Coarse   (41x 51, Ymax=17.4, eta_x=2e-4): u=0.78034, E=1.30180, f_KE=0.66459, ind_int=1.25e-14, ind_noex(.9)=3.80e-03, ind_X1(mid/max)=3.24e-02/1.06e-01
+      Baseline (61x 75, Ymax=17.4, eta_x=1e-4): u=0.77923, E=1.30156, f_KE=0.66341, ind_int=2.82e-14, ind_noex(.9)=1.89e-03, ind_X1(mid/max)=2.16e-02/7.31e-02
+      Doubled  (81x101, Ymax=17.4, eta_x=5e-5): u=0.77884, E=1.30157, f_KE=0.66295, ind_int=5.47e-14, ind_noex(.9)=9.88e-04, ind_X1(mid/max)=1.62e-02/5.58e-02
+      Tall box (61x 75, Ymax=24.0, eta_x=1e-4): u=0.77972, E=1.30142, f_KE=0.66403 (Ymax shift: 0.06%)
 
-  Guide-field & anisotropy dependence of Pr_{m,t} (r_M = 1.0, equipartition):
-  b_g=Bg/Bx |  chi=1.0  chi=0.5  chi=0.2  chi=0.1 chi=0.05 | eta(bg)/eta(0) [chi=0.2]
-        0.0 |    1.400    1.227    1.082    1.032    1.011 |                   1.0000
-        0.5 |    1.400    1.305    1.196    1.153    1.135 |                   0.8236
-        1.0 |    1.400    1.472    1.502    1.503    1.502 |                   0.5591
-        2.0 |    1.400    1.746    2.358    2.716    2.897 |                   0.2946
-        3.0 |    1.400    1.882    3.131    4.249    4.997 |                   0.2064
-        5.0 |    1.400    1.983    4.052    7.060   10.287 |                   0.1522
-       10.0 |    1.400    2.036    4.746   10.577   22.082 |                   0.1270
-        inf |    1.400    2.055    5.056   12.882   37.588 |                   0.1182
+  2D) Revised 2D exhaust-quenching thresholds & cut-off/profile/BC sensitivity:
+      Baseline (cos, B_end=0.25, 61x75): Pr(f_KE=0.50) = 3.2904 [old: 2.5639], Pr(u_out=0.50) = 7.0413 [old: 3.5723]
+      Cut-off 0.40 (spline on baseline): Pr(f_KE=0.40) = 5.339, Pr(u_out=0.40) = 12.533
+      Cut-off 0.50 (spline on baseline): Pr(f_KE=0.50) = 3.290, Pr(u_out=0.50) = 7.041
+      Cut-off 0.60 (spline on baseline): Pr(f_KE=0.60) = 1.985, Pr(u_out=0.60) = 4.048
+      cos,   B_end=0.05, free_tilde   : u(1.4)=0.7516, f_KE(1.4)=0.6710, Pr(fKE=.5)=3.270, Pr(u=.5)=5.727
+      cos,   B_end=0.10, free_tilde   : u(1.4)=0.7635, f_KE(1.4)=0.6702, Pr(fKE=.5)=3.311, Pr(u=.5)=6.195
+      cos,   B_end=0.40, free_tilde   : u(1.4)=0.7674, f_KE(1.4)=0.6542, Pr(fKE=.5)=3.168, Pr(u=.5)=6.947
+      cos,   B_end=0.50, free_tilde   : u(1.4)=0.7374, f_KE(1.4)=0.6448, Pr(fKE=.5)=3.035, Pr(u=.5)=6.398
+      parab, B_end=0.25, free_tilde   : u(1.4)=0.7833, f_KE(1.4)=0.6595, Pr(fKE=.5)=3.169, Pr(u=.5)=6.719
+      cos,   B_end=0.25, du0_freepsi  : u(1.4)=0.7758, f_KE(1.4)=0.6555, Pr(fKE=.5)=3.108, Pr(u=.5)=6.766
+      cos,   B_end=0.25, by_ex_u_pde  : u(1.4)=0.7799, f_KE(1.4)=0.6647, Pr(fKE=.5)=3.315, Pr(u=.5)=7.078
 
-  Critical guide field at chi=0.1, r_M=1: b_g(f_KE=0.5) = 1.894, b_g(u_out=0.5) = 2.567
-  Asymptotic chi->0 limit (1 + b_g^2/2):  b_g(f_KE=0.5) = 1.769, b_g(u_out=0.5) = 2.268
+  2E) Quadrupole cross-helicity in full 2D PDE (retaining -sigma_c d_Y u and -Pr d_Y(sigma_c d_Y b)):
+      Pr= 1.4, sigma0=-0.60 -> u(1,0)=0.81021 ( +3.98%), E=1.32440
+      Pr= 1.4, sigma0=-0.30 -> u(1,0)=0.79562 ( +2.10%), E=1.31295
+      Pr= 1.4, sigma0=+0.00 -> u(1,0)=0.77923 ( +0.00%), E=1.30156
+      Pr= 1.4, sigma0=+0.30 -> u(1,0)=0.76146 ( -2.28%), E=1.29027
+      Pr=10.0, sigma0=-0.60 -> u(1,0)=0.49470 (+12.90%), E=1.20866
+      Pr=10.0, sigma0=-0.30 -> u(1,0)=0.46579 ( +6.30%), E=1.19681
+      Pr=10.0, sigma0=+0.00 -> u(1,0)=0.43817 ( +0.00%), E=1.18270
+      Pr=10.0, sigma0=+0.30 -> u(1,0)=0.41242 ( -5.88%), E=1.16519
+
+  2F) Independent cross-check: FULL 2D steady incompressible MHD (Green-Syrovatskii, S=600, 54x60):
+          Pr |      res  ind(.9) | u(1)/Bp umax/Bp MR*S^.5  dJ/d0 By(.5)S^.5
+        0.10 |  5.1e-13  5.8e-15 |  0.9622  1.1680  1.0337 0.9674     0.2369  [high Re_cell~260]
+        0.50 |  4.8e-15  1.8e-15 |  0.8073  0.9394  1.0237 0.9769     0.2438
+        1.00 |  5.1e-15  3.1e-15 |  0.7188  0.8012  0.9914 1.0087     0.2517
+        1.40 |  1.7e-14  2.2e-15 |  0.6655  0.7265  0.9653 1.0360     0.2587
+        2.00 |  6.0e-15  2.6e-15 |  0.6032  0.6410  0.9311 1.0739     0.2699
+        5.00 |  6.5e-15  2.4e-15 |  0.4316  0.4368  0.8234 1.2145     0.3361
+       10.00 |  2.8e-14  3.8e-14 |  0.3164  0.3167  0.7369 1.3570     0.4614
+       50.00 |  2.8e-14  1.2e-14 |  0.1425  0.1425  0.5386 1.8568     1.1764
+  [PASS] Part 2 consistent 2D BL PDE, sensitivity sweeps & full 2D MHD cross-check verified.
+
+==================================================================================
+PART 3: Model-Based Anisotropic Transport (MTA Closure) & Parameter Sensitivity
+==================================================================================
+  Closed-form vs 3D quadrature max error:             4.823e-07
+  Equipartition invariance (nuM/gam == Pr_mt, a_tau): 2.220e-16
+
+  Critical guide-field sensitivity crossing NEW 2D thresholds Pr=3.29 (f_KE=0.5) & Pr=7.04 (u=0.5):
+     r_M tau_r  chi | Pr(bg=0)  Pr(bg=inf) | bg(fKE=.5)   bg(u=.5)  bg(eta=0)
+     0.5   1.0 0.10 |    1.014        0.97 |      never      never      never
+     0.8   1.0 0.10 |    1.026        3.13 |      never      never      never
+     1.0   0.7 0.10 |    0.722        9.02 |       3.29       8.79      never
+     1.0   1.0 0.10 |    1.032       12.88 |       2.38       4.98      never
+     1.0   1.4 0.10 |    1.444       18.04 |       1.74       3.51      never
+     1.0   1.0 0.05 |    1.011       37.59 |       2.21       3.81      never
+     1.0   1.0 0.20 |    1.082        5.06 |       3.25      never      never
+     1.2   1.0 0.10 |    1.037  inf(eta<0) |       1.74       2.54       4.49
+     1.5   1.0 0.10 |    1.042  inf(eta<0) |       1.39       1.84       2.50
+    Asymptotic chi->0 (r_M=1, tau_r=1): bg(f_KE=0.5) = 2.140, bg(u_out=0.5) = 3.476
 
   Anti-diffusive collapse threshold (eta_t < 0 for chi_z < chi_{z,crit}) in guide-field limit:
-    r_M = E_b/E_u = 1.05 -> I1_crit = 0.98795 -> chi_{z,crit} = 0.0716
-    r_M = E_b/E_u = 1.20 -> I1_crit = 0.95652 -> chi_{z,crit} = 0.1673
-    r_M = E_b/E_u = 1.50 -> I1_crit = 0.90909 -> chi_{z,crit} = 0.2889
-    r_M = E_b/E_u = 2.00 -> I1_crit = 0.85714 -> chi_{z,crit} = 0.4197
-    r_M = E_b/E_u = 3.00 -> I1_crit = 0.80000 -> chi_{z,crit} = 0.5720
+    r_M=1.05 -> I1_crit=0.98795 -> chi_{z,crit}=0.0716
+    r_M=1.20 -> I1_crit=0.95652 -> chi_{z,crit}=0.1673
+    r_M=1.50 -> I1_crit=0.90909 -> chi_{z,crit}=0.2889
+    r_M=2.00 -> I1_crit=0.85714 -> chi_{z,crit}=0.4197
+    r_M=3.00 -> I1_crit=0.80000 -> chi_{z,crit}=0.5720
 
-  Finite Alfven wave coupling check (critical balance w_A*tau_c = 1.0, r_M = 1.0):
+  Finite Alfven wave coupling check (omega_A * tau_c = 1.0, r_M = 1.0):
     axis='x', chi=1.00 -> Pr_{m,t}(w_A*tau=1) =   1.254
     axis='x', chi=0.20 -> Pr_{m,t}(w_A*tau=1) =   1.040
     axis='x', chi=0.05 -> Pr_{m,t}(w_A*tau=1) =   1.005
     axis='z', chi=1.00 -> Pr_{m,t}(w_A*tau=1) =   1.864
     axis='z', chi=0.20 -> Pr_{m,t}(w_A*tau=1) =  10.172
     axis='z', chi=0.05 -> Pr_{m,t}(w_A*tau=1) =  88.664
-  [PASS] Part 3 exact closed-form anisotropic MTA transport & identities verified.
+  [PASS] Part 3 MTA anisotropic transport & closure sensitivity verified.
 
-==============================================================================
-PART 4: Full Visco-Resistive (+ Inflow + Wavepacket + Cross-Helicity) Stability
-==============================================================================
-  1) Spectral grid convergence (N=80 vs N=110, S_t = 1e5):
-     Pr= 0.005: N=80 g=9.191248, K=76.935 | N=110 g=9.191248, K=76.935 | rel_err=1.17e-09
-     Pr= 1.400: N=80 g=6.517889, K=54.858 | N=110 g=6.517891, K=54.858 | rel_err=3.29e-07
-     Pr=100.000: N=80 g=0.767620, K=23.173 | N=110 g=0.767621, K=23.173 | rel_err=1.43e-06
+==================================================================================
+PART 4: Chebyshev Spectral Plasmoid Stability on Consistent 2D Equilibrium
+==================================================================================
+  1) Spectral grid convergence (N=64 vs N=80 vs N=110, S_t = 1e5, X=0 slice):
+     Pr=  0.005: K_max=105.74, g(64)=12.8299710 (err=7.94e-07), g(80)=12.8299933 (err=9.41e-07), g(110)=12.8299812
+     Pr=  1.400: K_max= 77.76, g(64)=9.6868951 (err=5.64e-06), g(80)=9.6869275 (err=2.30e-06), g(110)=9.6869497
+     Pr=100.000: K_max= 35.97, g(64)=1.4290001 (err=3.69e-06), g(80)=1.4290017 (err=2.60e-06), g(110)=1.4290054
 
-  2) Exact growth rates on self-consistent Module 2 equilibrium (S_t = 1e5):
-       Pr_mt |   u_out   K_max    g_max  g/u_out | g/(S^1/4(1+Pr)^-5/8)
-       0.005 |  0.9921   76.94   9.1912   9.2641 |               0.5185
-       0.100 |  0.9221   71.62   8.7974   9.5411 |               0.5251
-       0.500 |  0.7913   62.91   7.8113   9.8718 |               0.5660
-       1.000 |  0.7024   57.61   7.0093   9.9793 |               0.6079
-       1.400 |  0.6525   54.86   6.5179   9.9891 |               0.6335
-       2.000 |  0.5960   51.75   5.9314   9.9523 |               0.6628
-       5.000 |  0.4447   43.53   4.2601   9.5795 |               0.7341
-      10.000 |  0.3387   37.76   3.0619   9.0392 |               0.7707
-      20.000 |  0.2501   32.63   2.0885   8.3509 |               0.7874
-      50.000 |  0.1627   26.85   1.1966   7.3532 |               0.7855
-     100.000 |  0.1162   23.17   0.7676   6.6051 |               0.7724
+  2) Critical Lundquist number S_{t,c}(Pr_{m,t}) on consistent 2D equilibrium (N=64, converged <2e-5):
+       Pr_mt | Sc(X=0,L=5)  R/CG16   eps_c |   Sc(inf)   Sc(A=5) |  Sc(L=3)   Sc(L=8) | Sc(X=.5,L=5)
+       0.005 |      8139.2  0.9975 0.00882 |    5615.0    9139.5 |   1919.5   34520.4 |      74189.6
+       0.100 |      7267.7  0.8514 0.00927 |    5303.3    8204.0 |   1789.7   29892.9 |      51836.9
+       0.500 |      6781.8  0.6803 0.00942 |    5717.0    7676.8 |   1788.2   26602.2 |      31055.6
+       1.000 |      6721.2  0.5839 0.00939 |    6184.1    7611.4 |   1838.6   25677.2 |      24247.0
+       1.400 |      6754.1  0.5356 0.00935 |    6489.4    7648.2 |   1880.9   25462.2 |      21799.5
+       2.000 |      6849.0  0.4858 0.00930 |    6886.5    7754.1 |   1942.7   25459.8 |      19835.9
+       5.000 |      7492.5  0.3758 0.00918 |    8301.6    8472.7 |   2217.1   26922.6 |      17570.3
+      10.000 |      8531.3  0.3160 0.00915 |    9960.6    9635.6 |   2593.1   29992.1 |      18246.2
+      50.000 |     14065.7  0.2420 0.00937 |   17476.1   15868.9 |   4442.7   47765.7 |      27939.7
+     100.000 |     18522.5  0.2264 0.00948 |   23248.3   20872.8 |   5904.4   62289.2 |      36759.6
+     High-Pr ratio vs heuristic S_c0*sqrt(1+Pr) at Pr=100: X=0 -> 0.2264, X=0.5 -> 0.0493
 
-  3) Exact critical Lundquist number S_{t,c}(Pr_{m,t}) at disruption (Lambda_c = 5.0):
-       Pr_mt | S_c(fix-K) Ratio/CG16    eps_c | S_c(inflow) |   S_c(A=5) Ratio_A/CG16
-       0.005 |    13132.5     0.9975  0.00877 |     10346.8 |    14746.8       0.9975
-       0.100 |    12146.3     0.8819  0.00909 |      9989.1 |    13714.0       0.8867
-       0.500 |    11285.0     0.7016  0.00941 |     10180.9 |    12790.1       0.7082
-       1.000 |    11172.1     0.6016  0.00956 |     10662.9 |    12667.5       0.6074
-       1.400 |    11287.9     0.5548  0.00963 |     11087.2 |    12794.9       0.5601
-       2.000 |    11590.6     0.5096  0.00969 |     11732.5 |    13128.5       0.5140
-       5.000 |    13558.1     0.4215  0.00982 |     14694.8 |    15312.3       0.4239
-      10.000 |    16622.2     0.3816  0.00989 |     18700.4 |    18727.4       0.3829
-      20.000 |    21583.3     0.3586  0.00993 |     24875.2 |    24270.0       0.3591
-      50.000 |    32224.6     0.3436  0.00996 |     37779.6 |    36179.6       0.3435
-     100.000 |    44655.4     0.3383  0.00998 |     52681.0 |    50108.5       0.3381
+  3) Uniform cross-helicity tearing destabilization at Pr=10, S_t=1e5 (X=0 slice):
+     sigma_c=0.00 (K=56.91): g(72)=5.25950, g(104)=5.25949 (err=2.08e-06), boost=1.0000x | K_opt=56.91: 1.0000x
+     sigma_c=0.30 (K=56.91): g(72)=5.63064, boost=1.0706x
+     sigma_c=0.50 (K=56.91): g(72)=6.22144, g(104)=6.22143 (err=1.66e-06), boost=1.1829x | K_opt=62.61: 1.1856x
+     sigma_c=0.70 (K=56.91): g(72)=6.98162, boost=1.3274x
+     sigma_c=0.85 (K=56.91): g(72)=7.61144, g(104)=7.61143 (err=1.04e-06), boost=1.4472x | K_opt=68.30: 1.4668x
 
-  4) Cross-helicity tearing destabilization at high Pr (S_t = 1e5, Pr = 10.0, K = 42.72):
-     sigma_c=0.00: g(N=72)=3.041071, g(N=104)=3.041075 (err=1.55e-06), boost=1.0000x
-     sigma_c=0.30: g(N=72)=3.272212, boost=1.0760x
-     sigma_c=0.50: g(N=72)=3.646797, g(N=104)=3.646802 (err=1.62e-06), boost=1.1992x
-     sigma_c=0.70: g(N=72)=4.139351, boost=1.3611x
-     sigma_c=0.85: g(N=72)=4.555389, g(N=104)=4.555397 (err=1.74e-06), boost=1.4980x
+  4) Shifted power-law fit at S=5e5, Pr in [1, 50] (cf. Kumar & Brandenburg 2026, 2605.18946):
+     Consistent 2D eq (X=0): gamma_max = 42.953 * (3.770 + Pr)^(-0.6125)
+     KB26 DNS Eq. (3.18):    1/t_start = 4.41 * (2.07 + Pr)^(-0.51)
+  [PASS] Part 4 Chebyshev spectral stability & sensitivity sweeps verified.
 
-  5) Shifted power-law fit over Pr in [1, 50] at S=5e5 (cf. Kumar & Brandenburg 2026, 2605.18946):
-     Self-consistent eq: gamma_max = 24.679 * (2.477 + Pr)^(-0.6361)
-     KB26 DNS Eq. (595): 1/t_start = 4.41 * (2.07 + Pr)^(-0.51)  [shift Pr_0 ~ 2 vs CG16's naive 1.0]
-  [PASS] Part 4 spectral stability, non-monotonic S_{t,c}, and cross-helicity verified.
+==================================================================================
+PART 5: Model-Based 4-Regime Estimates, Sensitivity & Literature Benchmarks
+==================================================================================
+  1) Model-based collisionless collapse coefficient S_kin / Lambda_i = eps_c * S_c:
+     Pr_m= 0.005: Lambda_c=5 ->   71.8 [L=3..8:  34.9.. 147.9] vs CG16 =   100.2 (ratio L=5: 0.716)
+     Pr_m= 1.000: Lambda_c=5 ->   63.1 [L=3..8:  33.0.. 123.3] vs CG16 =   141.4 (ratio L=5: 0.446)
+     Pr_m=10.000: Lambda_c=5 ->   78.1 [L=3..8:  43.0.. 146.4] vs CG16 =   331.7 (ratio L=5: 0.235)
+     Pr_m=100.000: Lambda_c=5 ->  175.7 [L=3..8:  99.2.. 322.1] vs CG16 =  1005.0 (ratio L=5: 0.175)
 
-==============================================================================
-PART 5: Unified 4-Regime Persistence-vs-Collapse Diagram & Published Benchmarks
-==============================================================================
-  1) Collisionless kinetic-collapse threshold S_kin / Lambda_i = eps_c(Pr_m) * S_c(Pr_m):
-     Pr_m= 0.005: exact S_kin/Lambda_i =  115.15  vs  CG16 =  100.25  (ratio = 1.149)
-     Pr_m= 1.000: exact S_kin/Lambda_i =  106.83  vs  CG16 =  141.42  (ratio = 0.755)
-     Pr_m=10.000: exact S_kin/Lambda_i =  164.40  vs  CG16 =  331.66  (ratio = 0.496)
-     Pr_m=100.000: exact S_kin/Lambda_i =  445.49  vs  CG16 = 1004.99  (ratio = 0.443)
+  2) Model-based Regime I threshold sensitivity (L/l_inj = 10, b_g = 0, chi = 0.25, r_M = 1):
+     Baseline (X=0, Lambda_c=5, 1.0*c_eta)    -> S_tc=  6731.2, M_{A,crit}^{plasm} = 0.2381
+     Disruption Lambda_c=3 (lower)            -> S_tc=  1851.3, M_{A,crit}^{plasm} = 0.3288
+     Disruption Lambda_c=8 (upper)            -> S_tc= 25611.9, M_{A,crit}^{plasm} = 0.1705
+     Mid-sheet slice X=0.5 (Lambda_c=5)       -> S_tc= 23477.8, M_{A,crit}^{plasm} = 0.1742
+     Closure c_eta x 0.5                      -> S_tc=  6731.2, M_{A,crit}^{plasm} = 0.2831
+     Closure c_eta x 2.0                      -> S_tc=  6731.2, M_{A,crit}^{plasm} = 0.2002
 
-  2) Direct benchmark comparison against published 3D simulations:
-     Simulation                                 | Pr_mt      S_t MA_pl MA_dp | Predicted Regime
-     Kowal et al. (2009/2012) open 3D MHD       |  1.28  3.3e+02  0.21  0.07 | I: Persistent Thick Alfvenic TDR
-     Yang et al. (2020) Run A1 (2009.06253)     |  1.21  6.7e+02  0.16  0.28 | I: Persistent Thick Alfvenic TDR
-     Yang et al. (2020) Run B1 (2009.06253)     |  1.15  5.0e+03  0.16  0.28 | I/III Bistable (thick->TDR; thin->flux ropes)
-     Yang et al. (2020) Run C1 (2009.06253)     |  1.09  6.9e+04  0.15  0.28 | III: Mean-field plasmoid/flux-rope collapse
-     Yang et al. (2020) Run D1 (no driving)     |  1.07  2.3e+05  0.15  0.28 | III: Mean-field plasmoid/flux-rope collapse
-     Huang & Bhattacharjee (2016) (1512.01520)  |  1.50      inf   n/a   n/a | III: Self-gen MHD flux-rope collapse
-     Beg, Russell & Hornig (2022) (2209.04492)  |  1.50      inf   n/a   n/a | III: Self-gen MHD flux-rope collapse
-     HB24 Hall MHD L/di=500 (2404.19285)        |  1.50      inf   n/a   n/a | IV/III: Hall-kinetic onset (S/S_kin=3.74)
-     HB24 Hall MHD L/di=1000 (2404.19285)       |  1.50      inf   n/a   n/a | IV/III: Hall-kinetic onset (S/S_kin=1.87)
-     3D PIC (Daughton14 / Guo21, L/di<=100)     |  1.26  2.7e+03  0.18  1.92 | IV: Kinetic thin sheets (L/di < MHD-TDR floor)
+  3) Heuristic MHD-to-kinetic scale-separation floor L/d_i sensitivity (eps_c ~ 0.0093):
+     Requiring Delta/d_i >=  5.0 at marginal aspect ratio -> L/d_i >=    538
+     Requiring Delta/d_i >= 10.0 at marginal aspect ratio -> L/d_i >=   1075
+     Requiring Delta/d_i >= 20.0 at marginal aspect ratio -> L/d_i >=   2151
 
-  3) Quantitative open-boundary test predictions (L/l_inj = 10, S = 1e5, r_M = 1.0):
-     b_g=0.0, M_A=0.35, chi=0.25, L/di=10000 -> Pr_mt= 1.11, u_out/VA=0.689, S_t=  1441.5 (S_tc=11203.2), Delta/L=0.0267 -> Regime I (persistent thick Alfvenic TDR)
-     b_g=3.5, M_A=0.55, chi=0.10, L/di=10000 -> Pr_mt= 5.02, u_out/VA=0.444, S_t=  1961.1 (S_tc=13570.4), Delta/L=0.0258 -> Regime II (viscously quenched sub-Alfvenic diffusion)
-     b_g=0.0, M_A=0.12, chi=0.25, L/di=10000 -> Pr_mt= 1.11, u_out/VA=0.689, S_t=104316.9 (S_tc=11203.2), Delta/L=0.0031 -> Regime III (collapse to plasmoids/flux ropes)
-     b_g=0.5, M_A=0.30, chi=0.30, L/di=  100 -> Pr_mt= 1.24, u_out/VA=0.673, S_t=  3241.0 (S_tc=11240.8), Delta/L=0.0179 -> Regime IV (kinetic/Hall thin sheets: L/di too small)
-  [PASS] Part 5 unified regime boundaries & literature benchmarks verified.
+  4) Benchmark comparison against published 3D simulations (consistent 2D S_tc, Lambda_c=5, S_eff^-1=S^-1+S_t^-1):
+     Simulation                                 | Pr_mt    S_eff MA_pl MA_dp | Model-Based Regime
+     Kowal et al. (2009) open 3D (0903.2052)    |  1.00  1.0e+03  0.22  0.07 | I: Persistent Thick Alfvenic TDR
+     Yang et al. (2020) Run A1 (2009.06253)     |  1.21  6.6e+02  0.18  0.35 | I/III Bistable (thick->TDR; thin->flux ropes)
+     Yang et al. (2020) Run B1 (2009.06253)     |  1.15  4.8e+03  0.18  0.35 | I/III Bistable (thick->TDR; thin->flux ropes)
+     Yang et al. (2020) Run C1 (2009.06253)     |  1.07  5.3e+04  0.18  0.35 | III: Mean-field plasmoid/flux-rope collapse
+     Yang et al. (2020) Run D1 (no driving)     |  1.03  1.2e+05  0.17  0.35 | III: Mean-field plasmoid/flux-rope collapse
+     Huang & Bhattacharjee (2016) (1512.01520)  |  1.00  2.0e+05   n/a   n/a | III: Self-gen MHD flux-rope collapse
+     Beg, Russell & Hornig (2022) (2209.04492)  |  1.00  1.0e+05   n/a   n/a | III: Self-gen MHD flux-rope collapse
+     HB24 Hall MHD L/di=500 (2404.19285)        |  1.00  2.0e+05   n/a   n/a | IV/III: Hall-kinetic onset (S/S_kin=6.34)
+     HB24 Hall MHD L/di=1000 (2404.19285)       |  1.00  2.0e+05   n/a   n/a | IV/III: Hall-kinetic onset (S/S_kin=3.17)
+     3D PIC (Ji et al. 2022 review, L/di<=100)  |  1.26  2.7e+03  0.20  2.45 | IV: Kinetic thin sheets (L/di < MHD-TDR floor)
 
-==============================================================================
-ALL PC-3168 VERIFICATION CHECKS PASSED (runtime: 13.16 s)
-==============================================================================
+  5) Quantitative open-boundary test predictions (L/l_inj = 10, S = 1e5, r_M = 1.0):
+     b_g=0.0, M_A=0.35, chi=0.25, L/di=10000 -> Pr_eff= 1.11, u_out/VA=0.814, S_eff=  1421.0 (S_tc= 6731.0) -> Regime I (persistent thick Alfvenic TDR)
+     b_g=5.5, M_A=0.55, chi=0.10, L/di=10000 -> Pr_eff= 7.42, u_out/VA=0.491, S_eff=  3001.8 (S_tc= 8068.1) -> Regime II (viscously quenched sub-Alfvenic diffusion)
+     b_g=0.0, M_A=0.12, chi=0.25, L/di=10000 -> Pr_eff= 1.05, u_out/VA=0.821, S_eff= 51056.4 (S_tc= 6726.2) -> Regime III (collapse to plasmoids/flux ropes)
+     b_g=0.5, M_A=0.30, chi=0.30, L/di=  100 -> Pr_eff= 1.23, u_out/VA=0.798, S_eff=  3139.2 (S_tc= 6741.4) -> Regime IV (kinetic/Hall thin sheets)
+  [PASS] Part 5 model-based regime estimates, sensitivity sweeps & benchmarks verified.
+
+==================================================================================
+ALL PC-3168 REVISED VERIFICATION CHECKS PASSED (runtime: 105.46 s)
+==================================================================================

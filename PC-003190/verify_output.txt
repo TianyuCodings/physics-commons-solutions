@@ -1,8 +1,8 @@
 ================================================================================
-SUITE 1: PILLAR 1 — BINARY-RESOLVED 30-100 M_SUN OUTCOME SYNTHESIS
+SUITE 1: PILLAR 1 — BIRTH-MASS (M_ini in [30, 100] M_sun) OUTCOME SYNTHESIS
 ================================================================================
 
-[1A] Schneider+2023 (2305.02380) & Maltsev+2025 (2503.23856) by Channel (30-100 Msun, alpha=2.35):
+[1A] Schneider+2023 (2305.02380) & Maltsev+2025 (2503.23856 Tables 3-4) by Channel (M_ini in [30,100], alpha=2.35):
   -- Z_sun --
     Single: f_BH(M16)=0.806, f_BH(Maltsev25)=0.806 | Red=0.000, SilWR=0.806
     CaseA : f_BH(M16)=0.326, f_BH(Maltsev25)=0.293 | Red=0.000, SilWR=0.326
@@ -16,36 +16,40 @@ SUITE 1: PILLAR 1 — BINARY-RESOLVED 30-100 M_SUN OUTCOME SYNTHESIS
     CaseBl: f_BH(M16)=0.572, f_BH(Maltsev25)=0.572 | Red=0.000, SilWR=0.572
     CaseC : f_BH(M16)=0.921, f_BH(Maltsev25)=0.921 | Red=0.000, SilWR=0.921
 
-[1B] Full Binary-Resolved Populations (30-100 Msun, Sana+2012 weights, alpha=2.35):
-  Z_sun Single (LBV_strip=True)   : f_BH=0.806 | Red=0.000 Blue=0.000 SilBSG=0.000 SilWR=0.806 (TotSil=0.806)
-  Z_sun Single (LBV_strip=False)  : f_BH=0.806 | Red=0.000 Blue=0.447 SilBSG=0.359 SilWR=0.000 (TotSil=0.359)
-  Z_sun Stripped Donors (S23)     : f_BH=0.318 | Red=0.000 Blue=0.000 SilBSG=0.000 SilWR=0.318 (TotSil=0.318)
-  Z_sun Acc/Mrg (M_ini, LBV=F)    : f_BH=0.611 | Red=0.070 Blue=0.418 SilBSG=0.102 SilWR=0.022 (TotSil=0.123)
-  Z_sun Acc/Mrg (M_eff, LBV=F)    : f_BH=0.393 | Red=0.076 Blue=0.232 SilBSG=0.083 SilWR=0.002 (TotSil=0.085)
-  Z_sun Acc/Mrg (M_eff, LBV=T)    : f_BH=0.393 | Red=0.027 Blue=0.007 SilBSG=0.030 SilWR=0.328 (TotSil=0.358)
-  Z_sun Binary (M_ini, LBV=F)     : f_BH=0.571 | Red=0.027 Blue=0.288 SilBSG=0.143 SilWR=0.113 (TotSil=0.256)
-  Z_sun Binary (M_eff, LBV=F)     : f_BH=0.488 | Red=0.029 Blue=0.218 SilBSG=0.136 SilWR=0.106 (TotSil=0.241)
-  Z_sun Binary (M_eff, LBV=T)     : f_BH=0.488 | Red=0.010 Blue=0.003 SilBSG=0.011 SilWR=0.463 (TotSil=0.475)
-  0.1Z Single (S23)               : f_BH=0.806 | Red=0.806 Blue=0.000 SilBSG=0.000 SilWR=0.000 (TotSil=0.000)
-  0.1Z Stripped Donors (S23)      : f_BH=0.632 | Red=0.000 Blue=0.000 SilBSG=0.000 SilWR=0.632 (TotSil=0.632)
-  0.1Z Binary (33% stripped)      : f_BH=0.749 | Red=0.540 Blue=0.000 SilBSG=0.000 SilWR=0.209 (TotSil=0.209)
-  Local-Z 70/30 Binary (LBV=F)    : f_BH=0.566 | Red=0.182 Blue=0.152 SilBSG=0.095 SilWR=0.137 (TotSil=0.232)
-  Local-Z 70/30 Binary (LBV=T)    : f_BH=0.566 | Red=0.169 Blue=0.002 SilBSG=0.008 SilWR=0.387 (TotSil=0.395)
-  Local-Z 70/30 Single (LBV=T)    : f_BH=0.806 | Red=0.242 Blue=0.000 SilBSG=0.000 SilWR=0.565 (TotSil=0.565)
+[1B] Full Binary-Resolved Populations Strictly on Birth-Mass Basis (M_ini in [30, 100] Msun, alpha=2.35):
+  Z_sun Single (LBV=True)           : f_BH=0.806 | Red=0.000 Blue=0.000 SilBSG=0.000 SilWR=0.806 (TotSil=0.806)
+  Z_sun Single (LBV=False)          : f_BH=0.806 | Red=0.000 Blue=0.447 SilBSG=0.359 SilWR=0.000 (TotSil=0.359)
+  Z_sun Stripped Donors (S23)       : f_BH=0.318 | Red=0.000 Blue=0.000 SilBSG=0.000 SilWR=0.318 (TotSil=0.318)
+  Z_sun Acc/Mrg (M_ini, LBV=False)  : f_BH=0.611 | Red=0.070 Blue=0.418 SilBSG=0.102 SilWR=0.022 (TotSil=0.123)
+  Z_sun Acc/Mrg (M_ini, LBV=True)   : f_BH=0.611 | Red=0.000 Blue=0.000 SilBSG=0.000 SilWR=0.611 (TotSil=0.611)
+  Z_sun Binary (M_ini, LBV=False)   : f_BH=0.571 | Red=0.027 Blue=0.288 SilBSG=0.143 SilWR=0.113 (TotSil=0.256)
+  Z_sun Binary (M_ini, LBV=True)    : f_BH=0.571 | Red=0.000 Blue=0.000 SilBSG=0.000 SilWR=0.571 (TotSil=0.571)
+  0.1Z Single (S23)                 : f_BH=0.806 | Red=0.806 Blue=0.000 SilBSG=0.000 SilWR=0.000 (TotSil=0.000)
+  0.1Z Stripped Donors (S23)        : f_BH=0.632 | Red=0.000 Blue=0.000 SilBSG=0.000 SilWR=0.632 (TotSil=0.632)
+  0.1Z Binary (33% stripped)        : f_BH=0.749 | Red=0.540 Blue=0.000 SilBSG=0.000 SilWR=0.209 (TotSil=0.209)
+  Local-Z 70/30 Binary (LBV=False)  : f_BH=0.624 | Red=0.181 Blue=0.202 SilBSG=0.100 SilWR=0.142 (TotSil=0.242)
+  Local-Z 70/30 Binary (LBV=True)   : f_BH=0.624 | Red=0.162 Blue=0.000 SilBSG=0.000 SilWR=0.462 (TotSil=0.462)
+  Local-Z 70/30 Single (LBV=True)   : f_BH=0.806 | Red=0.242 Blue=0.000 SilBSG=0.000 SilWR=0.565 (TotSil=0.565)
 
-[1C] Birth-Mass Dependence Inside 30-100 Msun (Z_sun Binary M_eff LBV=F vs 0.1 Z_sun Binary):
-  [  30- 45 Msun] Z_sun Bin: f_BH=0.372 (Red=0.024, Blue=0.229, Sil=0.119) | 0.1Z Bin: f_BH=0.522 (Red=0.423, SilWR=0.099)
-  [  45- 70 Msun] Z_sun Bin: f_BH=0.519 (Red=0.049, Blue=0.074, Sil=0.396) | 0.1Z Bin: f_BH=1.000 (Red=0.670, SilWR=0.330)
-  [  70-100 Msun] Z_sun Bin: f_BH=0.830 (Red=0.025, Blue=0.459, Sil=0.347) | 0.1Z Bin: f_BH=1.000 (Red=0.670, SilWR=0.330)
+  [Birth-Mass LBV Audit (S24)]:
+    M_ini>=30 Faint-Red BH accretors/mergers (LBV=False): 9 rows (M_ini in [30.0, 35.0, 40.0]), ALL have dt_LBV in [14.2, 55.9] x 10^4 yr > 10^4 yr
+    M_ini>=30 Faint-Red surviving full LBV stripping (dt_LBV<=1e4 yr): 0 rows -> Z_sun Faint-Red (LBV=True) = 0.000
+    Excluded M_ini<30 interlopers reaching M_eff>=30 with dt_LBV<=1e4 yr: 8 rows, ALL born at M_ini in [20.0, 23.0] Msun (excluded from 30-100 Msun birth-mass counts)
 
-[1D] Sensitivity Sweeps (f_bin, IMF alpha, 3D Burrows+24 explosive-BH, Sukhbold+16, LC18 v_rot):
-  Z_sun f_bin=0.0 (LBV=F, M_eff): f_BH=0.806 | Red=0.000, Blue=0.447, Sil=0.359
-  Z_sun f_bin=0.5 (LBV=F, M_eff): f_BH=0.647 | Red=0.014, Blue=0.332, Sil=0.300
-  Z_sun f_bin=1.0 (LBV=F, M_eff): f_BH=0.488 | Red=0.029, Blue=0.218, Sil=0.241
-  Z_sun alpha=1.90 (Binary LBV=F): f_BH=0.513 | Red=0.029, Blue=0.228, Sil=0.257
-  Z_sun alpha=2.35 (Binary LBV=F): f_BH=0.488 | Red=0.029, Blue=0.218, Sil=0.241
-  Z_sun alpha=2.70 (Binary LBV=F): f_BH=0.469 | Red=0.029, Blue=0.211, Sil=0.230
-  3D explosive-BH sensitivity (2412.07831, f_explBH=0.15-0.25): non-explosive f_BH drops 0.566 -> 0.481..0.425
+[1C] Birth-Mass Dependence Inside 30-100 Msun (Strictly M_ini Basis; note S24 grid terminates at 70-75 Msun):
+  [  30- 45 Msun] Z_sun(LBV=F): f_BH=0.472(R=0.051,B=0.269,S=0.152) | Z_sun(LBV=T): f_BH=0.472(R=0.000,S=0.472) | 0.1Z: f_BH=0.522(R=0.423,S=0.099)
+  [  45- 70 Msun] Z_sun(LBV=F): f_BH=0.616(R=0.000,B=0.250,S=0.366) | Z_sun(LBV=T): f_BH=0.616(R=0.000,S=0.616) | 0.1Z: f_BH=1.000(R=0.670,S=0.330)
+  [  70-100 Msun] Z_sun(LBV=F): f_BH=0.819(R=0.000,B=0.437,S=0.382) | Z_sun(LBV=T): f_BH=0.819(R=0.000,S=0.819) | 0.1Z: f_BH=1.000(R=0.670,S=0.330)
+
+[1D] Sensitivity Sweeps (M_ini Basis: f_bin, IMF alpha, f_acc<=1.0, 3D Burrows+24, Sukhbold+16, LC18 v_rot):
+  Z_sun f_bin=0.0 (M_ini): LBV=F f_BH=0.806(R=0.000,B=0.447,S=0.359) | LBV=T f_BH=0.806(R=0.000,S=0.806)
+  Z_sun f_bin=0.5 (M_ini): LBV=F f_BH=0.689(R=0.013,B=0.368,S=0.308) | LBV=T f_BH=0.689(R=0.000,S=0.689)
+  Z_sun f_bin=1.0 (M_ini): LBV=F f_BH=0.571(R=0.027,B=0.288,S=0.256) | LBV=T f_BH=0.571(R=0.000,S=0.571)
+  Z_sun alpha=1.90 (M_ini): LBV=F f_BH=0.593(R=0.024,B=0.298,S=0.271) | LBV=T f_BH=0.593(R=0.000,S=0.593)
+  Z_sun alpha=2.35 (M_ini): LBV=F f_BH=0.571(R=0.027,B=0.288,S=0.256) | LBV=T f_BH=0.571(R=0.000,S=0.571)
+  Z_sun alpha=2.70 (M_ini): LBV=F f_BH=0.555(R=0.028,B=0.281,S=0.245) | LBV=T f_BH=0.555(R=0.000,S=0.555)
+  Z_sun binary-only f_acc<=1.0 (M_ini): LBV=F f_BH=0.585(R=0.037,B=0.318,S=0.230) | LBV=T f_BH=0.585(R=0.000,S=0.585)
+  3D explosive-BH sensitivity (2412.07831, f_explBH=0.15-0.25): non-explosive Local-Z f_BH drops 0.624 -> 0.531..0.468
   Sukhbold+2016 Z_sun Single W18: f_BH=0.921 | Red=0.194, SilBSG=0.274, SilWR=0.454
   Sukhbold+2016 Z_sun Single N20: f_BH=0.805 | Red=0.194, SilBSG=0.274, SilWR=0.338
   LC18 (1805.09640) x Maltsev+2025 M_CO (30-100 Msun):
@@ -54,18 +58,18 @@ SUITE 1: PILLAR 1 — BINARY-RESOLVED 30-100 M_SUN OUTCOME SYNTHESIS
     [Fe/H]=-2 | v=  0: fBH=0.380(R=0.15,B=0.23,S=0.00) | v=150: fBH=0.766(R=0.00,B=0.00,S=0.77) | v=300: fBH=0.766(R=0.00,B=0.00,S=0.77)
     [Fe/H]=-3 | v=  0: fBH=0.380(R=0.00,B=0.15,S=0.23) | v=150: fBH=0.766(R=0.00,B=0.38,S=0.39) | v=300: fBH=1.000(R=0.00,B=0.00,S=1.00)
 
-[1E] Antoni+2025 (2509.16308) RHD vs Popov (1993) Low-Energy Plateaus & Exact Planck AB BCs:
-  RSG nu-loss DD2 (IF21)      : RHD Mbol= -8.49 (Mi= -8.38, MH= -9.38, t= 402d) | Popov Mbol= -8.97 (1.55x L)
-  RSG nu-loss+rec (IF21/F18)  : RHD Mbol= -9.90 (Mi= -9.95, MH=-10.69, t= 304d) | Popov Mbol=-10.22 (1.34x L)
-  RSG conv. fallback (AQ23)   : RHD Mbol=-11.21 (Mi=-11.26, MH=-12.00, t= 271d) | Popov Mbol=-11.47 (1.27x L)
-  S24 Merger RSG (R=1140, fb) : RHD Mbol=-11.69 (Mi=-11.75, MH=-12.48, t= 312d) | Popov Mbol=-11.93 (1.25x L)
-  YSG H-poor (IF21 Y25)       : RHD Mbol=-10.87 (Mi=-11.14, MH=-11.27, t=  58d) | Popov Mbol=-10.75 (0.89x L)
+[1E] Antoni+2025 (2509.16308 Eqs. 8-9) RHD vs Popov (1993, Eqs. 6-7) Low-Energy Plateaus & Exact Planck AB BCs:
+  RSG nu-loss DD2 (IF21)       : RHD Mbol= -8.49 (Mi= -8.38, MH= -9.38, t= 402d) | Popov Mbol= -8.97 (1.55x L)
+  RSG nu-loss+rec (IF21/F18)   : RHD Mbol= -9.90 (Mi= -9.95, MH=-10.69, t= 304d) | Popov Mbol=-10.22 (1.34x L)
+  RSG conv. fallback (AQ23)    : RHD Mbol=-11.21 (Mi=-11.26, MH=-12.00, t= 271d) | Popov Mbol=-11.47 (1.27x L)
+  Low-Z/Ext RSG (R=1140, fb)   : RHD Mbol=-11.69 (Mi=-11.75, MH=-12.48, t= 312d) | Popov Mbol=-11.93 (1.25x L)
+  YSG H-poor (IF21 Y25)        : RHD Mbol=-10.87 (Mi=-11.14, MH=-11.27, t=  58d) | Popov Mbol=-10.75 (0.89x L)
 
   30-100 Msun fraction of all CCSNe (8-100 Msun, Salpeter): 0.1395
-  Contribution of 30-100 Msun BHs to total CCSNe: Binary Local-Z = 0.0790 (vs Single Local-Z = 0.1125; LBT obs 0.162 [0.037-0.394] includes 12-29 Msun islands!)
+  Contribution of 30-100 Msun BHs to total CCSNe (M_ini basis): Binary Local-Z = 0.0871 (vs Single Local-Z = 0.1125; LBT obs 0.162 [0.037-0.394] includes 12-29 Msun islands!)
 
 ================================================================================
-SUITE 2: PILLAR 2 — EXACT DRAINE (2003) MIE 1D RT DISCRIMINANT (BH1 & DS1)
+SUITE 2: PILLAR 2 — EXACT DRAINE (2003) MIE 1D SPHERICAL RT DISCRIMINANT (BH1 & DS1)
 ================================================================================
 [2A] Mie solver validated vs scipy.special spherical_jn/yn: rel_err(Qext)=6.04e-14, rel_err(Qsca)=5.19e-15; Rayleigh < 1e-6
   Draine (2003) exact Mie opacities (cm^2/g of dust):
@@ -80,8 +84,8 @@ SUITE 2: PILLAR 2 — EXACT DRAINE (2003) MIE 1D RT DISCRIMINANT (BH1 & DS1)
   p=5/3 (ballistic fallback)  : v_crit =  7.39 km/s | dlnL(5-25)/dlnt at (vc-5, vc, vc+5) = (-0.680, -0.0084, +0.656)
   p=19/16 (disk fallback)     : v_crit =  5.26 km/s | dlnL(5-25)/dlnt at (vc-5, vc, vc+5) = (-0.677, -0.0045, +0.665)
 
-[2C] Reference-Epoch Multi-Band JWST Fits (Newton-Raphson 1D Draine-03 Mie RT):
-  N6946-BH1 (2023 JWST, 2604.05019 Table 3, 6 iters, L_out/L_in=1.0000000000):
+[2C] Reference-Epoch Multi-Band JWST Fits (Newton-Raphson 1D Spherical Draine-03 Mie RT):
+  N6946-BH1 (2023 JWST, 2604.05019 Table 4, 6 iters, L_out/L_in=1.0000000000):
     logL=4.733, Rin=283.9 AU, tauV=22.24, Y=1.29, Tin=443.1 K, Md=3.45e-04 Msun
     Band ratios (model/obs) [3.6, 5.6, 7.7, 10.0, 21.0 um]: 1.015, 1.034, 0.929, 0.975, 1.060
   M31-2014-DS1 (Sil_0.60um, 7 iters, L_out/L_in=1.0000000000): Rin=32.9 AU, tauV=63.5, Y=10.68, Tin=836.9 K, Md=1.12e-04 Msun, f(1-28)=0.896
@@ -92,22 +96,22 @@ SUITE 2: PILLAR 2 — EXACT DRAINE (2003) MIE 1D RT DISCRIMINANT (BH1 & DS1)
     Band ratios (model/obs) [15, 18, 21, 25.5 um]: 0.926, 0.923, 0.964, 0.953
   Radial convergence check (nr=20/32/48): Tin=(809.3, 836.9, 858.3) K, F21=(1279.0, 1281.3, 1282.2) uJy (rel diff 32->48: 0.06%)
 
-[2D] Strictly Matched 4-yr Evolution Scan (v_sh in [0, 150] km/s; identical t0 state for ALL models):
+[2D] Strictly Matched 4-yr 1D Spherical Evolution Scan (v_sh in [0, 150] km/s; constant-L survivor vs t^-p BH):
   --- M31-2014-DS1 (Sil_0.60um, t0=10 -> t1=14 yr) ---
-    v=  0 km/s | L1-28: Surv=1.000 (L0.5-28=1.000), Torus=1.000, BH19/16=0.652, BH5/3=0.547 | F5.6(S/B53)=1.000/0.509 | F21(BH19/16)=0.748 | I(B53)/I(S)=0.604
-    v= 10 km/s | L1-28: Surv=1.000 (L0.5-28=1.000), Torus=1.152, BH19/16=0.652, BH5/3=0.547 | F5.6(S/B53)=0.974/0.495 | F21(BH19/16)=0.742 | I(B53)/I(S)=0.608
-    v= 30 km/s | L1-28: Surv=0.997 (L0.5-28=0.997), Torus=1.535, BH19/16=0.649, BH5/3=0.545 | F5.6(S/B53)=0.790/0.370 | F21(BH19/16)=0.797 | I(B53)/I(S)=0.578
-    v= 50 km/s | L1-28: Surv=0.993 (L0.5-28=0.994), Torus=1.997, BH19/16=0.647, BH5/3=0.543 | F5.6(S/B53)=0.536/0.218 | F21(BH19/16)=0.911 | I(B53)/I(S)=0.551
-    v= 80 km/s | L1-28: Surv=0.979 (L0.5-28=0.991), Torus=2.739, BH19/16=0.640, BH5/3=0.538 | F5.6(S/B53)=0.255/0.091 | F21(BH19/16)=1.002 | I(B53)/I(S)=0.546
-    v=100 km/s | L1-28: Surv=0.956 (L0.5-28=0.989), Torus=3.190, BH19/16=0.626, BH5/3=0.527 | F5.6(S/B53)=0.158/0.056 | F21(BH19/16)=1.001 | I(B53)/I(S)=0.556
-    v=150 km/s | L1-28: Surv=0.865 (L0.5-28=0.978), Torus=3.988, BH19/16=0.567, BH5/3=0.478 | F5.6(S/B53)=0.066/0.027 | F21(BH19/16)=0.895 | I(B53)/I(S)=0.587
+    v=  0 km/s | L1-28: Surv=1.000 (L0.5-28=1.000), BH19/16=0.652, BH5/3=0.547 | F5.6(S/B53)=1.000/0.509 | F21(BH19/16)=0.748 | I(B53)/I(S)=0.604
+    v= 10 km/s | L1-28: Surv=1.000 (L0.5-28=1.000), BH19/16=0.652, BH5/3=0.547 | F5.6(S/B53)=0.974/0.495 | F21(BH19/16)=0.742 | I(B53)/I(S)=0.608
+    v= 30 km/s | L1-28: Surv=0.997 (L0.5-28=0.997), BH19/16=0.649, BH5/3=0.545 | F5.6(S/B53)=0.790/0.370 | F21(BH19/16)=0.797 | I(B53)/I(S)=0.578
+    v= 50 km/s | L1-28: Surv=0.993 (L0.5-28=0.994), BH19/16=0.647, BH5/3=0.543 | F5.6(S/B53)=0.536/0.218 | F21(BH19/16)=0.911 | I(B53)/I(S)=0.551
+    v= 80 km/s | L1-28: Surv=0.979 (L0.5-28=0.991), BH19/16=0.640, BH5/3=0.538 | F5.6(S/B53)=0.255/0.091 | F21(BH19/16)=1.002 | I(B53)/I(S)=0.546
+    v=100 km/s | L1-28: Surv=0.956 (L0.5-28=0.989), BH19/16=0.626, BH5/3=0.527 | F5.6(S/B53)=0.158/0.056 | F21(BH19/16)=1.001 | I(B53)/I(S)=0.556
+    v=150 km/s | L1-28: Surv=0.865 (L0.5-28=0.978), BH19/16=0.567, BH5/3=0.478 | F5.6(S/B53)=0.066/0.027 | F21(BH19/16)=0.895 | I(B53)/I(S)=0.587
   --- N6946-BH1 (Sil_MRN_3um, t0=14 -> t1=18 yr) ---
-    v=  0 km/s | L1-28: Surv=1.000, Torus=1.000, BH5/3=0.638 | F5.6(S/B)=1.000/0.489 | F21(BH5/3)=0.777 | I_B/I_S=0.686
-    v= 10 km/s | L1-28: Surv=0.999, Torus=1.027, BH5/3=0.637 | F5.6(S/B)=0.940/0.453 | F21(BH5/3)=0.799 | I_B/I_S=0.684
-    v= 30 km/s | L1-28: Surv=0.996, Torus=1.083, BH5/3=0.635 | F5.6(S/B)=0.824/0.385 | F21(BH5/3)=0.841 | I_B/I_S=0.682
-    v= 60 km/s | L1-28: Surv=0.993, Torus=1.172, BH5/3=0.634 | F5.6(S/B)=0.666/0.299 | F21(BH5/3)=0.898 | I_B/I_S=0.679
-    v=100 km/s | L1-28: Surv=0.991, Torus=1.297, BH5/3=0.632 | F5.6(S/B)=0.494/0.214 | F21(BH5/3)=0.958 | I_B/I_S=0.678
-    v=150 km/s | L1-28: Surv=0.988, Torus=1.460, BH5/3=0.631 | F5.6(S/B)=0.342/0.146 | F21(BH5/3)=1.009 | I_B/I_S=0.681
+    v=  0 km/s | L1-28: Surv=1.000 (L0.5-28=1.000), BH5/3=0.638 | F5.6(S/B)=1.000/0.489 | F21(BH5/3)=0.777 | I_B/I_S=0.686
+    v= 10 km/s | L1-28: Surv=0.999 (L0.5-28=0.999), BH5/3=0.637 | F5.6(S/B)=0.940/0.453 | F21(BH5/3)=0.799 | I_B/I_S=0.684
+    v= 30 km/s | L1-28: Surv=0.996 (L0.5-28=0.996), BH5/3=0.635 | F5.6(S/B)=0.824/0.385 | F21(BH5/3)=0.841 | I_B/I_S=0.682
+    v= 60 km/s | L1-28: Surv=0.993 (L0.5-28=0.994), BH5/3=0.634 | F5.6(S/B)=0.666/0.299 | F21(BH5/3)=0.898 | I_B/I_S=0.679
+    v=100 km/s | L1-28: Surv=0.991 (L0.5-28=0.993), BH5/3=0.632 | F5.6(S/B)=0.494/0.214 | F21(BH5/3)=0.958 | I_B/I_S=0.678
+    v=150 km/s | L1-28: Surv=0.988 (L0.5-28=0.994), BH5/3=0.631 | F5.6(S/B)=0.342/0.146 | F21(BH5/3)=1.009 | I_B/I_S=0.681
   --- Composition (Silicate vs Graphite) & Dust Condensation/Destruction (eta_d in [-0.5, +1.0]) on DS1 (v=60 km/s) ---
     Sil_0.60um eta=-0.5 | Surv: L1-28=0.997, F5.6=0.379, F21=1.245 | BH(5/3): L1-28=0.549, F5.6=0.144, F21=0.835
     Sil_0.60um eta=+0.0 | Surv: L1-28=0.991, F5.6=0.422, F21=1.268 | BH(5/3): L1-28=0.543, F5.6=0.161, F21=0.847
@@ -119,63 +123,75 @@ SUITE 2: PILLAR 2 — EXACT DRAINE (2003) MIE 1D RT DISCRIMINANT (BH1 & DS1)
     Gra_MRN    eta=+0.0 | Surv: L1-28=0.985, F5.6=1.614, F21=0.831 | BH(5/3): L1-28=0.540, F5.6=0.783, F21=0.527
     Gra_MRN    eta=+1.0 | Surv: L1-28=0.963, F5.6=1.287, F21=0.963 | BH(5/3): L1-28=0.526, F5.6=0.604, F21=0.604
 
-[2E] Theorem 2.2C — Optical Re-Brightening Horizon & Minimum Ejected Gas Mass Ceiling:
-  Fixed-Md optical re-brightening horizon (to Delta m_V=10, tau_V=9.21): N6946-BH1 t_reb=20.3 yr (yr 2029); M31-2014-DS1 t_reb=25.1 yr (yr 2039)
-  Min gas mass for Delta m_V>=10 [Z_sun Sil (v=60, t=20yr)  ]: M_gas,min = 0.018 Msun (R=253 AU)
-  Min gas mass for Delta m_V>=10 [Z_sun Sil (v=100, t=20yr) ]: M_gas,min = 0.049 Msun (R=422 AU)
-  Min gas mass for Delta m_V>=10 [0.1Z Sil  (v=60, t=20yr)  ]: M_gas,min = 0.175 Msun (R=253 AU)
-  Min gas mass for Delta m_V>=10 [Z_sun Gra (v=100, t=20yr) ]: M_gas,min = 0.008 Msun (R=422 AU)
-  Empirical stellar mergers (11/11 from 2604.05019 Tables 6-7): L_remn/L_prog range = [4.17, 371.5] (ALL >4x brighter; vs BH1=0.124, DS1=0.081!)
+[2E] Conditionality Audit — Intrinsically Fading Survivor L_surv ~ t^(-p_surv) (v=60 km/s) & Published 2D Disk Bound:
+    p_surv=0.0000 | DS1 (10->14yr): L0.5-28=0.993, L1-28=0.991 | BH1 (14->18yr): L0.5-28=0.994, L1-28=0.993
+    p_surv=0.2500 | DS1 (10->14yr): L0.5-28=0.908, L1-28=0.906 | BH1 (14->18yr): L0.5-28=0.929, L1-28=0.929
+    p_surv=0.5000 | DS1 (10->14yr): L0.5-28=0.830, L1-28=0.828 | BH1 (14->18yr): L0.5-28=0.869, L1-28=0.869
+    p_surv=0.7500 | DS1 (10->14yr): L0.5-28=0.759, L1-28=0.757 | BH1 (14->18yr): L0.5-28=0.813, L1-28=0.812
+    p_surv=1.0000 | DS1 (10->14yr): L0.5-28=0.693, L1-28=0.691 | BH1 (14->18yr): L0.5-28=0.759, L1-28=0.759
+    p_surv=1.1875 | DS1 (10->14yr): L0.5-28=0.648, L1-28=0.646 | BH1 (14->18yr): L0.5-28=0.722, L1-28=0.721
+    p_surv=1.5000 | DS1 (10->14yr): L0.5-28=0.578, L1-28=0.577 | BH1 (14->18yr): L0.5-28=0.663, L1-28=0.663
+  Published 2D axisymmetric disk bound (Kochanek 2024 arXiv:2305.11936 Fig. 8, RADMC-3D, NOT modeled by 1D RT):
+    Even at eta=8, tau_e=1000 viewed edge-on (90 deg), L_iso(90 deg)/L_* >= ~0.5 (infinite slab >= ~0.25, Adams+2017).
+    Observed L_remn/L_prog: N6946-BH1 = 0.124, M31-2014-DS1 = 0.081 (both well below static disk/slab floors for constant-L progenitors).
+
+[2F] Optical Re-Brightening Horizon, Minimum Ejected Gas Mass Ceiling & 11 Empirical Stellar Mergers:
+  Fixed-Md ballistic optical re-brightening horizon (to Delta m_V=10, tau_V=9.21): N6946-BH1 t_reb=20.3 yr (yr 2029); M31-2014-DS1 t_reb=25.1 yr (yr 2039)
+  Min gas mass for Delta m_V>=10 [Z_sun Sil (v=60, t=20yr)  ]: M_gas,min = 0.018 Msun (Y=2; R=253 AU)
+  Min gas mass for Delta m_V>=10 [Z_sun Sil (v=100, t=20yr) ]: M_gas,min = 0.049 Msun (Y=2; R=422 AU)
+  Min gas mass for Delta m_V>=10 [0.1Z Sil  (v=60, t=20yr)  ]: M_gas,min = 0.175 Msun (Y=2; R=253 AU)
+  Min gas mass for Delta m_V>=10 [Z_sun Gra (v=100, t=20yr) ]: M_gas,min = 0.008 Msun (Y=2; R=422 AU)
+  Empirical stellar mergers (11/11 from 2604.05019 Tables 6-7): L_remn/L_prog = [4.17, 371.5] (dt>=6 yr subset [5/11]: [8.13, 123.0]; vs BH1=0.124, DS1=0.081)
 
 ================================================================================
-SUITE 3: PILLAR 3 — CADENCE-ACCURATE, STRICTLY CHANNEL-SEPARATED SURVEY RECOVERY
+SUITE 3: PILLAR 3 — CADENCE-ACCURATE SURVEY RECOVERY (BIRTH-MASS M_ini BASIS)
 ================================================================================
-  Exact Planck AB magnitudes: FaintRed(fb) i=-11.50/H=-12.24; FaintRed(nu) i=-9.95/H=-10.69; FastBlue g=-11.50/H=-9.82; ProgRSG i=-9.06/H=-9.80; ProgBSG g=-9.34/H=-7.66
+  Exact Planck AB magnitudes: FaintRed(fb) r=-10.84/i=-11.50/H=-12.24; FaintRed(nu) r=-9.29/i=-9.95/H=-10.69; FastBlue g=-11.50/r=-11.25/H=-9.82; ProgRSG i=-9.06/H=-9.80; ProgBSG g=-9.34/H=-7.66
 
-  --- Binary Local-Z LBV_mod (RHD conv-fb) ---
-    ZTF (7.5 yr total)         : FaintRed=0.342 | FastBlue=0.131
-    Rubin WFD (yr^-1; x10 10yr): FaintRed=3.880 (D0=103Mpc) | FastBlue=4.299 (D0=156Mpc) | CSM-SBO=6.249 | Disapp[RSG=0.0039, BSG=0.0053, WR=0.0025]
-    Rubin DDFs (10 yr total)   : FaintRed=0.86 | FastBlue=0.94
-    Roman HLTDS (Core 2yr+Ext5): FaintRed=1.81+1.49=3.30 (D0=487/737Mpc) | FastBlue=0.116
-    Roman HLWAS (2-pass TOTAL) : 2-pass blind diff FaintRed=73.6 (Teff=1yr, NO LC!) | FastBlue=0.124 (Teff=0.044yr)
-    Roman HLWAS Disapp (0.5yr) : RSG=0.0101, BSG=0.0030, WR=0.0014 (w/ 5-yr archival/revisit: 0.10, 0.03, 0.01)
-    LBT-27 (11-yr 30-100 Msun) : Red=0.20, Blue=0.17, SilBSG=0.11, SilWR=0.15
-    [HYPOTHETICAL] Roman GAS50 : 5-yr Red=0.08, Blue=0.07, SilBSG=0.04, SilWR=0.06
+  --- Binary Local-Z LBV_mod (M_ini, RHD conv-fb) ---
+    ZTF (7.5 yr total)         : FaintRed=0.157 | FastBlue=0.262
+    Rubin WFD (yr^-1; x10 10yr): FaintRed=3.848 (D0=103Mpc) | FastBlue=5.693 (D0=156Mpc) | CSM-SBO=6.198 | Disapp[RSG=0.0039, BSG=0.0065, WR=0.0026]
+    Rubin DDFs (10 yr total)   : FaintRed=0.85 | FastBlue=1.24
+    Roman HLTDS (2yr+2.63yrExt): FaintRed=1.79+0.78=2.57 (D0=487/737Mpc) | FastBlue=0.154
+    Roman HLWAS (2-pass TOTAL) : 2-pass blind diff FaintRed=73.0 (Teff=1yr, NO LC!) | FastBlue=0.165 (Teff=0.044yr)
+    Roman HLWAS Disapp (0.5yr) : RSG=0.0100, BSG=0.0037, WR=0.0014 (w/ 5-yr archival/revisit: 0.10, 0.04, 0.01)
+    LBT-27 (11-yr 30-100 Msun) : Red=0.20, Blue=0.23, SilBSG=0.11, SilWR=0.16
+    [HYPOTHETICAL] Roman GAS50 : 5-yr Red=0.08, Blue=0.09, SilBSG=0.05, SilWR=0.06
 
-  --- Binary Local-Z LBV_full (RHD conv-fb) ---
-    ZTF (7.5 yr total)         : FaintRed=0.318 | FastBlue=0.002
-    Rubin WFD (yr^-1; x10 10yr): FaintRed=3.606 (D0=103Mpc) | FastBlue=0.055 (D0=156Mpc) | CSM-SBO=5.808 | Disapp[RSG=0.0036, BSG=0.0002, WR=0.0070]
-    Rubin DDFs (10 yr total)   : FaintRed=0.80 | FastBlue=0.01
-    Roman HLTDS (Core 2yr+Ext5): FaintRed=1.68+1.39=3.07 (D0=487/737Mpc) | FastBlue=0.001
-    Roman HLWAS (2-pass TOTAL) : 2-pass blind diff FaintRed=68.4 (Teff=1yr, NO LC!) | FastBlue=0.002 (Teff=0.044yr)
-    Roman HLWAS Disapp (0.5yr) : RSG=0.0094, BSG=0.0001, WR=0.0039 (w/ 5-yr archival/revisit: 0.09, 0.00, 0.04)
-    LBT-27 (11-yr 30-100 Msun) : Red=0.19, Blue=0.00, SilBSG=0.01, SilWR=0.43
-    [HYPOTHETICAL] Roman GAS50 : 5-yr Red=0.08, Blue=0.00, SilBSG=0.00, SilWR=0.18
+  --- Binary Local-Z LBV_full (M_ini, RHD conv-fb) ---
+    ZTF (7.5 yr total)         : FaintRed=0.141 | FastBlue=0.000
+    Rubin WFD (yr^-1; x10 10yr): FaintRed=3.451 (D0=103Mpc) | FastBlue=0.000 (D0=156Mpc) | CSM-SBO=5.559 | Disapp[RSG=0.0035, BSG=0.0000, WR=0.0084]
+    Rubin DDFs (10 yr total)   : FaintRed=0.76 | FastBlue=0.00
+    Roman HLTDS (2yr+2.63yrExt): FaintRed=1.61+0.70=2.31 (D0=487/737Mpc) | FastBlue=0.000
+    Roman HLWAS (2-pass TOTAL) : 2-pass blind diff FaintRed=65.4 (Teff=1yr, NO LC!) | FastBlue=0.000 (Teff=0.044yr)
+    Roman HLWAS Disapp (0.5yr) : RSG=0.0090, BSG=0.0000, WR=0.0047 (w/ 5-yr archival/revisit: 0.09, 0.00, 0.05)
+    LBT-27 (11-yr 30-100 Msun) : Red=0.18, Blue=0.00, SilBSG=0.00, SilWR=0.52
+    [HYPOTHETICAL] Roman GAS50 : 5-yr Red=0.07, Blue=0.00, SilBSG=0.00, SilWR=0.21
 
-  --- Binary Local-Z LBV_mod (RHD nu-only) ---
-    ZTF (7.5 yr total)         : FaintRed=0.042 | FastBlue=0.131
-    Rubin WFD (yr^-1; x10 10yr): FaintRed=0.499 (D0=51Mpc) | FastBlue=4.299 (D0=156Mpc) | CSM-SBO=6.249 | Disapp[RSG=0.0039, BSG=0.0053, WR=0.0025]
-    Rubin DDFs (10 yr total)   : FaintRed=0.12 | FastBlue=0.94
-    Roman HLTDS (Core 2yr+Ext5): FaintRed=0.28+0.26=0.54 (D0=238/361Mpc) | FastBlue=0.116
-    Roman HLWAS (2-pass TOTAL) : 2-pass blind diff FaintRed=10.5 (Teff=1yr, NO LC!) | FastBlue=0.124 (Teff=0.044yr)
-    Roman HLWAS Disapp (0.5yr) : RSG=0.0101, BSG=0.0030, WR=0.0014 (w/ 5-yr archival/revisit: 0.10, 0.03, 0.01)
-    LBT-27 (11-yr 30-100 Msun) : Red=0.20, Blue=0.17, SilBSG=0.11, SilWR=0.15
-    [HYPOTHETICAL] Roman GAS50 : 5-yr Red=0.08, Blue=0.07, SilBSG=0.04, SilWR=0.06
+  --- Binary Local-Z LBV_mod (M_ini, RHD nu-only) ---
+    ZTF (7.5 yr total)         : FaintRed=0.019 | FastBlue=0.262
+    Rubin WFD (yr^-1; x10 10yr): FaintRed=0.494 (D0=51Mpc) | FastBlue=5.693 (D0=156Mpc) | CSM-SBO=6.198 | Disapp[RSG=0.0039, BSG=0.0065, WR=0.0026]
+    Rubin DDFs (10 yr total)   : FaintRed=0.12 | FastBlue=1.24
+    Roman HLTDS (2yr+2.63yrExt): FaintRed=0.27+0.14=0.41 (D0=238/361Mpc) | FastBlue=0.154
+    Roman HLWAS (2-pass TOTAL) : 2-pass blind diff FaintRed=10.4 (Teff=1yr, NO LC!) | FastBlue=0.165 (Teff=0.044yr)
+    Roman HLWAS Disapp (0.5yr) : RSG=0.0100, BSG=0.0037, WR=0.0014 (w/ 5-yr archival/revisit: 0.10, 0.04, 0.01)
+    LBT-27 (11-yr 30-100 Msun) : Red=0.20, Blue=0.23, SilBSG=0.11, SilWR=0.16
+    [HYPOTHETICAL] Roman GAS50 : 5-yr Red=0.08, Blue=0.09, SilBSG=0.05, SilWR=0.06
 
-  --- Single Local-Z LBV_full (RHD conv-fb) ---
-    ZTF (7.5 yr total)         : FaintRed=0.454 | FastBlue=0.000
+  --- Single Local-Z LBV_full (M_ini, RHD conv-fb) ---
+    ZTF (7.5 yr total)         : FaintRed=0.210 | FastBlue=0.000
     Rubin WFD (yr^-1; x10 10yr): FaintRed=5.151 (D0=103Mpc) | FastBlue=0.000 (D0=156Mpc) | CSM-SBO=8.297 | Disapp[RSG=0.0052, BSG=0.0000, WR=0.0102]
     Rubin DDFs (10 yr total)   : FaintRed=1.14 | FastBlue=0.00
-    Roman HLTDS (Core 2yr+Ext5): FaintRed=2.40+1.98=4.39 (D0=487/737Mpc) | FastBlue=0.000
+    Roman HLTDS (2yr+2.63yrExt): FaintRed=2.40+1.04=3.44 (D0=487/737Mpc) | FastBlue=0.000
     Roman HLWAS (2-pass TOTAL) : 2-pass blind diff FaintRed=97.7 (Teff=1yr, NO LC!) | FastBlue=0.000 (Teff=0.044yr)
     Roman HLWAS Disapp (0.5yr) : RSG=0.0134, BSG=0.0000, WR=0.0057 (w/ 5-yr archival/revisit: 0.13, 0.00, 0.06)
     LBT-27 (11-yr 30-100 Msun) : Red=0.27, Blue=0.00, SilBSG=0.00, SilWR=0.63
     [HYPOTHETICAL] Roman GAS50 : 5-yr Red=0.11, Blue=0.00, SilBSG=0.00, SilWR=0.26
 
-  Empirical check — 77 cataloged D<=10 Mpc HLWAS galaxies (2603.12981 Tables 4-6):
+  Empirical check — 77 cataloged D<=10 Mpc HLWAS galaxies (2603.12981 Tables 4-6, f_BH=0.624):
     Star-forming subset (74/77): L_B=9.71e+10 L_B,sun -> SFR~8.7 Msun/yr -> R_CCSN~0.087 yr^-1
-    Expected 30-100 Msun BHs in 0.5-yr 2-pass HLWAS within 10 Mpc: 0.0035 (or 0.035 over a 5-yr archival baseline)
+    Expected 30-100 Msun BHs in 0.5-yr 2-pass HLWAS within 10 Mpc: 0.0038 (or 0.038 over a 5-yr archival baseline)
 
 ================================================================================
-ALL PC-003190 VERIFICATION SUITES PASSED IN 4.36 s (EXIT 0)
+ALL PC-003190 VERIFICATION SUITES PASSED IN 4.58 s (EXIT 0)
 ================================================================================

@@ -1,5 +1,5 @@
 ==============================================================================
-THEOREM 1: AUDIT OF PIROZZOLI & HWANG (2026) & CONTINUOUS BRADSHAW-STOKES
+THEOREM 1: AUDIT OF PH26 & CONDITIONAL CONTINUOUS BRADSHAW-STOKES MATCHING
 ==============================================================================
 
 [1A] Pirozzoli & Hwang (2026) ridge jump & PC-2427 outer collapse:
@@ -11,61 +11,95 @@ THEOREM 1: AUDIT OF PIROZZOLI & HWANG (2026) & CONTINUOUS BRADSHAW-STOKES
     lam+ =   1e+12: S_II(ridge) = 0.51679 vs S_III(ridge) = 1.6000 (ratio = 0.3230)
     lam+ =   1e+20: S_II(ridge) = 0.05132 vs S_III(ridge) = 1.6000 (ratio = 0.0321)
 
-  PH26 vs Continuous Bradshaw-Stokes (CBS) at fixed Y=0.02 and Y=0.055 as Re_tau -> inf:
+  Conditional CBS (assuming S_inf(0+) = S0 = 1.60 > 0) vs PH26 at fixed Y=0.02, 0.055:
       Re_tau  PH26(Y=.02)  PH26(Y=.055)  CBS(Y=.02)  CBS(Y=.055)  CBS_in(15)  CBS_yp_pk  CBS_u2_pk  g_II+IV(.02)
-       1e+04       6.3336        5.5122      6.3354       5.5614      9.4828       44.0     7.4181        0.3860
-       2e+04       6.5031        5.5808      6.4530       5.6060      9.6972       44.0     7.6739        0.3512
-       1e+05       6.7733        5.6501      6.6742       5.6771     10.2685       44.0     8.3555        0.2738
-       1e+06       6.7362        5.5292      6.8265       5.7243     10.8981       44.0     9.1067        0.2073
-       1e+08       6.0189        4.9572      7.0047       5.7823     11.7256     1813.6    11.0206        0.1401
-       1e+10       5.0946        4.3181      7.1163       5.8189     12.2488    15678.7    12.8710        0.1058
-       1e+12       4.3160        3.8056      7.1923       5.8436     12.6090   156176.0    14.7071        0.0851
-       1e+15       3.5674        3.3273      7.2695       5.8687     12.9788  4957518.3    17.4652        0.0657
-       1e+20       3.0777        3.0217      7.3479       5.8940     13.3581 1562869115.0    22.0663        0.0477
-  CBS inner-peak finite limit (y+=15, Re_tau->inf): 14.5562
-  CBS outer limits (Re_tau->inf): Y=0.055 -> 5.9716, Y=0.020 -> 7.5902
-  CBS mesolayer outer-peak asymptotic prefactor: sqrt(Y_l * exp(-(kappa*B+1))) = 0.05920 * Re_tau^(1/2)
+   1.206e+04       6.3336        5.5122      6.3354       5.5614      9.4828       44.0     7.4181        0.3860
+   2.000e+04       6.5031        5.5808      6.4530       5.6060      9.6972       44.0     7.6739        0.3512
+   9.819e+04       6.7733        5.6501      6.6742       5.6771     10.2685       44.0     8.3555        0.2738
+   1.000e+06       6.7362        5.5292      6.8265       5.7243     10.8981       44.0     9.1067        0.2073
+   1.000e+08       6.0189        4.9572      7.0047       5.7823     11.7256     1813.6    11.0206        0.1401
+   1.000e+10       5.0946        4.3181      7.1163       5.8189     12.2488    15678.7    12.8710        0.1058
+   1.000e+12       4.3160        3.8056      7.1923       5.8436     12.6090   156176.0    14.7071        0.0851
+   1.000e+15       3.5674        3.3273      7.2695       5.8687     12.9788  4957518.3    17.4652        0.0657
+   1.000e+20       3.0777        3.0217      7.3479       5.8940     13.3581 1562869115.0    22.0663        0.0477
+  Conditional CBS inner-peak finite limit (y+=15, Re_tau->inf): 14.5562
+  Conditional CBS outer limits (Re_tau->inf): Y=0.055 -> 5.9716, Y=0.020 -> 7.5902
+  Conditional CBS mesolayer outer-peak asymptotic prefactor: sqrt(Y_l * exp(-(kappa*B+1))) = 0.05920 * Re_tau^(1/2)
 
 [1B] Zero-exponent Bradshaw spectral slope -d ln[1/F(beta*lam+)] / d ln lam+ on [1e3, 1e4]:
   Log-law F: alpha_eff = 0.2333; DNS F (Case G): alpha_eff = 0.2430
 
-  Inner-peak monotonicity obstruction for pure power-law ridge S_ridge(Lam) = c*Lam^(1/4):
+  Conditional inner-peak turnover under pure power-law ridge S_inf(Lam) = c*Lam^(1/4):
     Re=  1e+04: int_(lam_s/Re)^0.5 u^(-3/4)/F(beta u Re) du = 3.84659e-03 (asymp 5.93845e-03)
     Re=  1e+05: int_(lam_s/Re)^0.5 u^(-3/4)/F(beta u Re) du = 4.25763e-03 (asymp 3.80061e-03)
     Re=  1e+06: int_(lam_s/Re)^0.5 u^(-3/4)/F(beta u Re) du = 3.78866e-03 (asymp 2.63931e-03)
     Re=  1e+09: int_(lam_s/Re)^0.5 u^(-3/4)/F(beta u Re) du = 1.98756e-03 (asymp 1.17303e-03)
     Re=  1e+12: int_(lam_s/Re)^0.5 u^(-3/4)/F(beta u Re) du = 1.02922e-03 (asymp 6.59828e-04)
 
-[1C] Direct DNS tests on Pirozzoli (2024) pipe azimuthal spectra (Re_tau = 496..12055):
-  Fixed yp50: Re_tau 496->12054 (Y_e span 24.3x): S_ridge = [1.333 1.371 1.398 1.373 1.39  1.374] (rel std 1.50%, vs BD Y^(1/4) required drop 55.0%)
-  Fixed yp100: Re_tau 1132->12054 (Y_e span 10.6x): S_ridge = [1.358 1.357 1.361 1.362 1.346] (rel std 0.43%, vs BD Y^(1/4) required drop 44.6%)
-  Fixed yp200: Re_tau 1972->12054 (Y_e span 6.1x): S_ridge = [1.551 1.541 1.634 1.544] (rel std 2.46%, vs BD Y^(1/4) required drop 36.4%)
+[1C] Complete DNS ridge analysis on Pirozzoli (2024) pipe spectra (Re_tau = 496..12055):
+  (i) Fixed inner stations y_e+ = 50, 100, 200, 400 (FIXED moderate lam+ = 455..3636;
+      probes inner limit Lam->0 at fixed lam+, NOT the PC-2427 limit lam+->inf then Lam->0+):
+    Fixed yp50  (lam+= 454.5): Re_tau   496->12054 (Y_e 0.1009->0.0041, 24.3x): S_ridge = [1.333 1.371 1.398 1.373 1.39  1.374] (rel std 1.50%, vs naive Lam^(1/4) drop 55.0%)
+    Fixed yp100 (lam+= 909.1): Re_tau  1132->12054 (Y_e 0.0883->0.0083, 10.6x): S_ridge = [1.358 1.357 1.361 1.362 1.346] (rel std 0.43%, vs naive Lam^(1/4) drop 44.6%)
+    Fixed yp200 (lam+=1818.2): Re_tau  1972->12054 (Y_e 0.1014->0.0166,  6.1x): S_ridge = [1.551 1.541 1.634 1.544] (rel std 2.46%, vs naive Lam^(1/4) drop 36.4%)
+    Fixed yp400 (lam+=3636.4): Re_tau  6006->12054 (Y_e 0.0666->0.0332,  2.0x): S_ridge = [1.843 1.809] (rel std 0.92%, vs naive Lam^(1/4) drop 16.0%)
 
-  Zero-fitted-exponent CBS prediction of Region II at y+=15 (S0 = p(1) = 1.60 from PH26 Reg III):
-    Re= 1132.2: DNS I_II=0.4340 | CBS(1.60)=0.4509 (+3.9%) | CBS(1.55)=0.4368 (+0.7%) | I_IV*F(0.1R)/F(15)=2.304
-    Re= 1972.0: DNS I_II=1.0071 | CBS(1.60)=1.0865 (+7.9%) | CBS(1.55)=1.0525 (+4.5%) | I_IV*F(0.1R)/F(15)=2.578
-    Re= 3026.8: DNS I_II=1.4137 | CBS(1.60)=1.5071 (+6.6%) | CBS(1.55)=1.4600 (+3.3%) | I_IV*F(0.1R)/F(15)=2.888
-    Re= 6006.4: DNS I_II=2.0040 | CBS(1.60)=2.0843 (+4.0%) | CBS(1.55)=2.0191 (+0.8%) | I_IV*F(0.1R)/F(15)=2.911
-    Re=12054.5: DNS I_II=2.5010 | CBS(1.60)=2.5752 (+3.0%) | CBS(1.55)=2.4947 (+0.3%) | I_IV*F(0.1R)/F(15)=2.936
+  (ii) Fixed outer stations Y_e = 0.10 (Lambda = lam/R = 0.909; actively using PIRO_RIDGE_OUTER_01)
+       and Y_e = 0.20, 0.30 (Lambda = 1.818, 2.727):
+    Re=  495.6 (lam+=  450.5 at 0.1R): S_ridge(0.1R)=1.3395 [S(15)*F(0.1R)/F(15)=1.5678] | S_ridge(0.2R)=0.9412 | S_ridge(0.3R)=0.6932
+    Re= 1132.2 (lam+= 1029.3 at 0.1R): S_ridge(0.1R)=1.3622 [S(15)*F(0.1R)/F(15)=1.3532] | S_ridge(0.2R)=1.1813 | S_ridge(0.3R)=0.8185
+    Re= 1972.0 (lam+= 1792.7 at 0.1R): S_ridge(0.1R)=1.5256 [S(15)*F(0.1R)/F(15)=1.4692] | S_ridge(0.2R)=1.3074 | S_ridge(0.3R)=1.0561
+    Re= 3026.8 (lam+= 2751.6 at 0.1R): S_ridge(0.1R)=2.0175 [S(15)*F(0.1R)/F(15)=1.8530] | S_ridge(0.2R)=1.7347 | S_ridge(0.3R)=1.0993
+    Re= 6006.4 (lam+= 5460.4 at 0.1R): S_ridge(0.1R)=2.0177 [S(15)*F(0.1R)/F(15)=1.8408] | S_ridge(0.2R)=1.4463 | S_ridge(0.3R)=1.0803
+    Re=12054.5 (lam+=10958.6 at 0.1R): S_ridge(0.1R)=2.1660 [S(15)*F(0.1R)/F(15)=1.9099] | S_ridge(0.2R)=1.4216 | S_ridge(0.3R)=0.9924
+    => At fixed Lambda = 0.909, S_ridge RISES from 1.340 to 2.166 (+61.7% overall; +7.3% from Re_tau=6006 to 12055)!
+
+  (iii) Along the ridge at Re_tau = 12054.5 (variation across Lambda = lam/R = 0.038..1.57):
+    lam+=  454 (Lambda=0.0377, y_e+=  49.9): S_ridge=1.3746 | Brad S(15)*F(y_e)/F(15)=1.6399 (+19.30%)
+    lam+=  902 (Lambda=0.0748, y_e+=  99.2): S_ridge=1.3551 | Brad S(15)*F(y_e)/F(15)=1.4252 (+5.17%)
+    lam+= 1803 (Lambda=0.1496, y_e+= 198.3): S_ridge=1.5293 | Brad S(15)*F(y_e)/F(15)=1.5050 (-1.58%)
+    lam+= 3607 (Lambda=0.2992, y_e+= 396.8): S_ridge=1.8174 | Brad S(15)*F(y_e)/F(15)=1.7621 (-3.04%)
+    lam+=10820 (Lambda=0.8976, y_e+=1190.2): S_ridge=2.1639 | Brad S(15)*F(y_e)/F(15)=1.9015 (-12.13%)
+    lam+=18935 (Lambda=1.5708, y_e+=2082.8): S_ridge=1.9080 | Brad S(15)*F(y_e)/F(15)=1.8334 (-3.91%)
+    => Over Lambda = 0.075..0.30 at Re_tau=12055, S_ridge rises 1.355 -> 1.817 (+34.1%, local slope d ln S/d ln Lam = +0.2117; y-cut slope = +0.2134).
+
+  (iv) Fixed-Lambda cross-Re_tau test (Re_tau = 6006 -> 12055, doubling lam+ at MATCHED Lambda):
+    Lambda=0.0755 (yp50@6k -> yp100@12k  ): S_ridge(6k)=1.3904 -> S_ridge(12k)=1.3459 (-3.2%)
+    Lambda=0.1511 (yp100@6k -> yp200@12k ): S_ridge(6k)=1.3625 -> S_ridge(12k)=1.5440 (+13.3%)
+    Lambda=0.3022 (yp200@6k -> yp400@12k ): S_ridge(6k)=1.6339 -> S_ridge(12k)=1.8091 (+10.7%)
+    Lambda=0.9091 (yR0.1@6k -> yR0.1@12k ): S_ridge(6k)=2.0177 -> S_ridge(12k)=2.1660 (+7.3%)
+    => DNS up to Re_tau=12055 has NOT converged to a constant small-Lambda plateau S_inf(0+).
+
+[1D] Honest input-accounted CBS vs PH26 tests (in-sample AND cross-Re_tau):
+  Input audit relative to PH26:
+    Shared PH26-calibrated inputs: Region I (0.129, 14.8, 94.4, 0.86), Region III (A_III=4.8, q=1/3 => S0=p(1)=1.60), cutoffs (beta=0.11, lam_s+=400, lam_l/R=0.5).
+    Eliminated relative to PH26:   2 Region II parameters (A=3.37, alpha=0.18).
+    Replaced (NOT eliminated):     1 Region IV parameter (D=0.025) replaced by 1 outer Region IV integral I_IV(Y*=0.10).
+
+  Region II & Region IV at y+=15 across Cases C-G (using S0=p(1)=1.60 and cross-Re_tau I_IV_F=3.0303):
+    Re= 1132.2: I_II DNS=0.4340 CBS(1.60)=0.4509(+3.9%) | I_IV(0.1R)=2.1647 | I_IV(15) DNS=1.5004 CBS(I_IV_F)=1.9732(+31.5%) PH26=1.7435(+16.2%)
+    Re= 1972.0: I_II DNS=1.0071 CBS(1.60)=1.0865(+7.9%) | I_IV(0.1R)=2.5644 | I_IV(15) DNS=1.4154 CBS(I_IV_F)=1.6636(+17.5%) PH26=1.5582(+10.1%)
+    Re= 3026.8: I_II DNS=1.4137 CBS(1.60)=1.5071(+6.6%) | I_IV(0.1R)=2.9732 | I_IV(15) DNS=1.4099 CBS(I_IV_F)=1.4795(+4.9%) PH26=1.4314(+1.5%)
+    Re= 6006.4: I_II DNS=2.0040 CBS(1.60)=2.0843(+4.0%) | I_IV(0.1R)=3.0303 | I_IV(15) DNS=1.2163 CBS(I_IV_F)=1.2661(+4.1%) PH26=1.2582(+3.4%)
+    Re=12054.5: I_II DNS=2.5010 CBS(1.60)=2.5752(+3.0%) | I_IV(0.1R)=3.0383 | I_IV(15) DNS=1.0681 CBS(I_IV_F)=1.1025(+3.2%) PH26=1.1016(+3.1%)
 
   Case G (Re_tau=12055) Bradshaw ratio I_IV(y+)/F(y+) for y+=15..1205 (Y=0.0012..0.10):
     ratios = [0.00447, 0.00428, 0.00433, 0.00449, 0.00468, 0.00462] (mean=0.00448, full spread=8.9%)
 
-  Case G fixed-lambda Bradshaw test (lam+=902..18935):
-    lam+=  902 (y_e+=  99.2): S_ridge=1.3551, S(15)*F(y_e)/F(15)=1.4252 (rel diff +5.17%)
-    lam+= 1803 (y_e+= 198.3): S_ridge=1.5293, S(15)*F(y_e)/F(15)=1.5050 (rel diff -1.58%)
-    lam+= 3607 (y_e+= 396.8): S_ridge=1.8174, S(15)*F(y_e)/F(15)=1.7621 (rel diff -3.04%)
-    lam+=10820 (y_e+=1190.2): S_ridge=2.1639, S(15)*F(y_e)/F(15)=1.9015 (rel diff -12.13%)
-    lam+=18935 (y_e+=2082.8): S_ridge=1.9080, S(15)*F(y_e)/F(15)=1.8334 (rel diff -3.91%)
-
-  Case G full wall-normal variance profile: DNS vs CBS (zero fitted alpha, A, D) vs PH26:
-    yp15   (y+=  15.0): DNS=9.380 | CBS=9.549 (err +0.169) | PH26=9.429 (err +0.049)
-    yp50   (y+=  50.0): DNS=6.826 | CBS=7.171 (err +0.345) | PH26=7.051 (err +0.225)
-    yp100  (y+= 100.0): DNS=6.383 | CBS=6.662 (err +0.279) | PH26=6.654 (err +0.272)
-    yp200  (y+= 200.0): DNS=6.408 | CBS=6.407 (err -0.001) | PH26=6.451 (err +0.043)
-    yp400  (y+= 400.0): DNS=6.170 | CBS=5.988 (err -0.182) | PH26=6.020 (err -0.150)
-    yR0.1  (y+=1205.5): DNS=5.006 | CBS=5.020 (err +0.014) | PH26=5.009 (err +0.003)
-    RMSE across y+=15..1205: CBS = 0.2077 vs PH26 = 0.1588
+  Case G (Re_tau=12054.5) wall-normal profile comparison (y+=15..1205; NOT independent of PH26 Reg I/III & S0):
+    yp15   (y+=  15.0): DNS=9.380 | CBS_inSample=9.549(+0.169) | CBS_crossReF=9.546(+0.166) | PH26=9.429(+0.049)
+    yp50   (y+=  50.0): DNS=6.826 | CBS_inSample=7.171(+0.345) | CBS_crossReF=7.167(+0.341) | PH26=7.051(+0.225)
+    yp100  (y+= 100.0): DNS=6.383 | CBS_inSample=6.662(+0.279) | CBS_crossReF=6.658(+0.275) | PH26=6.654(+0.272)
+    yp200  (y+= 200.0): DNS=6.408 | CBS_inSample=6.407(-0.001) | CBS_crossReF=6.402(-0.007) | PH26=6.451(+0.043)
+    yp400  (y+= 400.0): DNS=6.170 | CBS_inSample=5.988(-0.182) | CBS_crossReF=5.982(-0.188) | PH26=6.020(-0.150)
+    yR0.1  (y+=1205.5): DNS=5.006 | CBS_inSample=5.020(+0.014) | CBS_crossReF=5.012(+0.006) | PH26=5.009(+0.003)
+    RMSE(y+=15..1205) / RMSE(50..1205):
+      CBS in-sample    (I_IV_G=3.0383, DNS F):             0.2077 / 0.2145
+      CBS cross-Re_tau (I_IV_F=3.0303, DNS F):             0.2062 / 0.2133
+      CBS cross-Re_tau (I_IV_E=2.9732, DNS F):             0.1996 / 0.2088
+      CBS cross-Re_tau (I_IV_F=3.0303, log F on y+>=50):   0.2368 / 0.2469
+      PH26             (A=3.37, alpha=0.18, D=0.025):      0.1588 / 0.1725
+    Case F (Re_tau=6006) RMSE(y+=15..601): CBS(I_IV_E)=0.1921 | CBS(I_IV_F, in-sample)=0.1997 | PH26=0.1387
 
 ==============================================================================
 THEOREM 2: CUMULANT STOKES-LAYER EXTENSION & LYAPUNOV/HOLDER CONSTRAINTS
@@ -78,7 +112,7 @@ THEOREM 2: CUMULANT STOKES-LAYER EXTENSION & LYAPUNOV/HOLDER CONSTRAINTS
   q=4: numeric=0.7525840135, closed=0.7525840135 (rel err=1.03e-15) | 2-term asymp=0.712121 | peak exp=0.7430
   q=5: numeric=0.7023647127, closed=0.7023647127 (rel err=7.90e-16) | 2-term asymp=0.637252 | peak exp=0.7743
 
-  Exact Hoyas 10k channel DNS central moments & cumulants (Re_tau=10049.3):
+  Exact Oberlack/Hoyas 10k channel DNS central moments & cumulants (Re_tau=10049.3):
         Y      y+      M1      M2      M3  K=c4/c2^2   k4/k2^2        k4
    0.0015    15.4   9.446  14.953  19.948     2.5059   -0.4941    -44.09
    0.0049    49.0   6.910  11.569  15.960     2.8026   -0.1974     -9.43
@@ -127,22 +161,44 @@ THEOREM 3: EXACT LAMBERT-W INVERSION, REALIZABILITY & ZERO-DENSITY OBSTRUCTION
   Small-delta Tauberian check (delta=0.002): P(|u+|<=delta)=2.2244e-07, Tauberian=2.4457e-07, P/(2*delta)=5.5611e-05 -> 0
 
 ==============================================================================
-THEOREM 4: GEOMETRY DIFFERENTIATION — ZPG TBL INTERMITTENCY & LINEAR MVP
+THEOREM 4: GEOMETRY DIFFERENTIATION — EXACT TWO-STATE LTV & LINEAR MVP
 ==============================================================================
 
-[4A] Exact two-state outer-intermittency law on Torroja TBL Re_theta=6500 DNS:
-   y/d99  Uinf-U     M1    Skew      K  M5/M1  gI_min_exact  gI_Chauhan  JumpVar/M1
-   0.100   9.119  4.466  -0.019  2.703  3.337        0.9490      1.0000      0.0000
-   0.200   7.217  3.829  -0.096  2.718  3.375        0.9315      1.0000      0.0000
-   0.299   5.883  3.344  -0.176  2.768  3.512        0.9119      1.0000      0.0002
-   0.399   4.733  2.894  -0.268  2.856  3.786        0.8856      0.9996      0.0029
-   0.499   3.685  2.407  -0.372  2.981  4.210        0.8494      0.9959      0.0234
-   0.598   2.755  1.957  -0.518  3.146  4.599        0.7950      0.9727      0.1087
-   0.698   1.933  1.510  -0.716  3.459  5.405        0.7122      0.8846      0.3229
-   0.802   1.191  1.032  -1.055  4.248  6.592        0.5790      0.6694      0.6792
-   0.901   0.628  0.595  -1.587  6.373  9.571        0.3983      0.3907      1.0321
-   1.003   0.250  0.247  -2.303 11.641 13.775        0.2025      0.1542      1.3929
-  Super-exponential overlap bound: 1 - gamma_I(Y_c=0.25) = 3.167e-05 (vanishes as Y->0)
+[4A] Exact two-state Law of Total Variance on Torroja TBL Re_theta=6500 DNS:
+  General exact identity (allows sigma_NT^2 >= 0 and U_NT(Y) != U_inf):
+    M1 = gI * sigma_T^2 + (1 - gI) * sigma_NT^2 + ((1 - gI)/gI) * (U_NT - U)^2
+  Model-free bound holds for U_NT(Y): gI >= (U_NT - U)^2 / ((U_NT - U)^2 + M1), and V_jump/M1 <= 1 ALWAYS.
+  Replacing U_NT -> U_inf is a MODEL ASSUMPTION (quiescent freestream; Eq. for q>=2 also assumes u'_NT=0).
+
+  Direct DNS evidence of nonzero irrotational fluctuations (sigma_NT^2 > 0) in Re_theta.6500.prof:
+   y/d99       U+   u_rms+   v_rms+      -<uv>+  omega_rms+
+   1.000  26.9244  0.50700  0.42675   7.098e-02   1.512e-02
+   1.099  27.1011  0.29570  0.30081   2.289e-02   8.816e-03
+   1.202  27.1614  0.16702  0.19856   4.798e-03   4.616e-03
+   1.301  27.1743  0.10918  0.13228   6.873e-04   2.098e-03
+   1.402  27.1766  0.08096  0.09236   3.723e-05   6.540e-04
+   1.500  27.1771  0.06513  0.07043  -6.571e-06   2.577e-04
+   1.797  27.1790  0.04226  0.03603  -1.035e-05   7.187e-06
+
+  Outer-region jump-variance audit (y/d99 = 0.10..1.003):
+    Proxy A (INCONSISTENT at y/d99>=0.90): U_NT = U_inf + borrowed Chauhan fit (d_c/d99=1.25)
+    Proxy B (self-consistent, <1 everywhere): U_NT = U_mode(DNS) + Chauhan fit (d_c/d99=1.25)
+    Proxy C (self-consistent, <1 everywhere): U_NT = U_inf + adjusted scale (d_c/d99=1.35)
+   y/d99  Uinf-U  Umode-U     M1  gMin_inf  gCh(1.25)        JV/M1(A)  JV/M1(B)  gCh(1.35)  JV/M1(C)
+   0.100   9.119    0.058  4.466    0.9490     1.0000    0.0000          0.0000     1.0000    0.0000
+   0.200   7.217    0.269  3.829    0.9315     1.0000    0.0000          0.0000     1.0000    0.0000
+   0.299   5.883    0.248  3.344    0.9119     1.0000    0.0002          0.0000     1.0000    0.0001
+   0.399   4.733    0.408  2.894    0.8856     0.9996    0.0029          0.0000     0.9998    0.0013
+   0.499   3.685    0.450  2.407    0.8494     0.9959    0.0234          0.0003     0.9982    0.0102
+   0.598   2.755    0.481  1.957    0.7950     0.9727    0.1087          0.0033     0.9876    0.0486
+   0.698   1.933    0.689  1.510    0.7122     0.8846    0.3229          0.0410     0.9423    0.1516
+   0.802   1.191    0.679  1.032    0.5790     0.6694    0.6792          0.2208     0.8080    0.3269
+   0.901   0.628    0.353  0.595    0.3983     0.3907    1.0321 (!>1)    0.3260     0.5823    0.4748
+   1.003   0.250    0.148  0.247    0.2025     0.1542    1.3929 (!>1)    0.4853     0.3162    0.5493
+  => At y/d99 = 0.50-0.60, jump variance is only 2.3%-10.9% (Proxy A) or 1.0%-4.9% (Proxy C) — NOT dominant!
+  => Proxy A exceeds 1.0 at y/d99=0.90 (1.032) and 1.00 (1.393), diagnosing mismatch of U_NT=U_inf + borrowed d_c=1.25*d99.
+  => Self-consistent proxies stay strictly < 1 everywhere (max Proxy B = 0.4853, max Proxy C = 0.5493).
+  Super-exponential overlap bound: 1 - gamma_I(Y_c=0.25) = 3.167e-05 (drops out as Y->0)
 
 [4B] Monkewitz-Nagib linear MVP term S_lin*Y in Bradshaw's F(y+) (Pipe vs Channel vs ZPG TBL):
   ZPG TBL (S_lin=0.00)  : M_II(0.02)=1.4415, g_eff(0.02)=0.2768, g_eff(0.04)=0.2322
@@ -162,7 +218,7 @@ THEOREM 5: DISTINGUISHED-LIMIT OBSTRUCTION IN CHEN & SREENIVASAN (2026) KH
   Fixed outer Y (PC-2427)        1.00     -1.00   -0.250   -0.750   -1.000   -0.500           -0.500
 
   CS2026 mixed-limit reproduction (sigma_visc=0, g=-1/2 from sigma_RS=1/2): A'=-0.1250, B'=+0.1250, 2A'=-0.2500
-  Exact Reynolds-stress peak defect at Re_tau=12054.5 (kappa=0.39): 2/sqrt(kappa*Re_tau) = 0.02917 (CS2026 Eq. 3.6 omits factor 2 -> 0.01458)
+  Exact Reynolds-stress peak defect at Re_tau=12054.5 (kappa=0.39): 2/sqrt(kappa*Re_tau) = 0.02917 (CS2026 PDF Eq. 3.6 / HTML Eq. 9 omits factor 2 -> 0.01458)
 
 [5B] Pirozzoli Case G (Re_tau=12054.5) exact TKE budget in overlap layer:
         Y      y+   1-<-uv>+  eps+/P+   |Dnu+|/P+       1/y+   eta+/y+
@@ -178,5 +234,5 @@ THEOREM 5: DISTINGUISHED-LIMIT OBSTRUCTION IN CHEN & SREENIVASAN (2026) KH
   Max |D_nu+|/P+ across overlap Y in [0.01, 0.30]: 7.068e-04 (viscous diffusion negligible by >10^3x)
 
 ==============================================================================
-ALL 5 THEOREM VERIFICATION SUITES PASSED CLEANLY WITH ZERO WARNINGS (1.25 s)
+ALL 5 THEOREM VERIFICATION SUITES PASSED CLEANLY WITH ZERO WARNINGS (1.48 s)
 ==============================================================================

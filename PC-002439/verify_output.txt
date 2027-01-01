@@ -2,11 +2,16 @@ PC-2439 Independent Verification Suite
 CODATA constants: G=6.6743e-11, hbar=1.054571817e-34, c=299792458.0, alpha=0.0072973525693, a0=5.291772e-11 m, l_Pl=1.616255e-35 m
 
 ==============================================================================
-MODULE 1: Universal Electronic Quadrupole Ceiling & Atomic Benchmarks
+MODULE 1: Known Electronic Ratio, Halpern-Laurent Factor of 2 & Benchmarks
 ==============================================================================
+  Halpern-Laurent coupling ratio R_HL = 2 G m^2 / (alpha hbar c):
+    electron: 4.801219e-43 (cond-mat/0208276 Sec. 2 quotes 4.8e-43)
+    proton  : 1.618710e-36 (cond-mat/0208276 Sec. 2 quotes 1.6e-36)
+  Exact S^2 polarization-sum averages (Gauss-Legendre, err < 1e-14):
+    E2 (spin-1): 0.200000000000000 (1/5);  G2 (spin-2): 0.400000000000000 (2/5);  ratio = 1.999999999999996
+  Exact fixed-nucleus electronic quadrupole ratio A_g / A_E2 = 2 R_HL = 4 G m_e^2 / (alpha hbar c) = 9.602438e-43
   Positronium (m1 = m2 = m_e): |Q^(e)_CM| / (e a0^2) = 0.00e+00 (identically 0)
   Exact N_e-electron CM recoil identities for Q^(m) and Q^(e): VERIFIED (< 1e-14)
-  Universal electronic ratio R_e = 4 G m_e^2 / (alpha hbar c) = 9.602438e-43
   H 3d->1s (fixed nuc): A_g = 5.70467e-40 s^-1, A_E2 = 594.09 s^-1, tau_g = 5.555e+31 yr
   H 3d->1s (finite CM): A_g = 5.69536e-40 s^-1, A_E2(red/NIST) = 593.76 s^-1, A_E2(CM) = 592.47 s^-1, B_g = 8.809e-48
 
@@ -37,20 +42,20 @@ MODULE 3: Molecular Rovibrational Solver & Complete Decay Budgets
     14N2 1-0 O(2) [PRIMARY]  ( 2317.974 cm^-1): A_g(BO)=7.5637e-41 (nuc=7.5598e-41), A_E2=2.5223e-08, B_g=2.9987e-33, A_2E1=4.403e-14, A_grad=9.064e-20
     1H2  1-0 O(2) [LUM PEAK] ( 3806.793 cm^-1): A_g(BO)=2.0957e-41 (nuc=2.0942e-41), A_E2=8.5320e-07, B_g=2.4563e-35, A_2E1=9.968e-12, A_grad=2.328e-15
     14N2 0-0 S(0) [ROT N2]   (   11.937 cm^-1): A_g(BO)=1.5968e-50 (nuc=1.5959e-50), A_E2=6.8122e-18, B_g=2.3441e-33, A_2E1=2.346e-29, A_grad=1.994e-29
-    1H2  0-0 S(0) [#11937+]  (  354.373 cm^-1): A_g(BO)=4.6257e-46 (nuc=4.6230e-46), A_E2=2.9430e-11, B_g=1.5718e-35, A_2E1=1.004e-19, A_grad=4.222e-20
+    1H2  0-0 S(0) [#11937]   (  354.373 cm^-1): A_g(BO)=4.6257e-46 (nuc=4.6230e-46), A_E2=2.9430e-11, B_g=1.5718e-35, A_2E1=1.004e-19, A_grad=4.222e-20
 
-  Key physical milestones:
-    14N2 1-0 O(2) A_g gain vs #11937 (4.149e-46) : 1.823e+05x
-    14N2 1-0 O(2) B_g gain vs #11937 (1.410e-35) : 212.68x
-    14N2 1-0 O(2) B_g gain vs electronic ceiling : 3.123e+09x
+  Key comparative milestones (vs accepted revised Issue #11937: A_g=4.618e-46, B_g=1.571e-35):
+    14N2 1-0 O(2) A_g gain vs #11937 (accepted)  : 1.638e+05x
+    14N2 1-0 O(2) B_g gain vs #11937 (accepted)  : 190.93x
+    14N2 1-0 O(2) B_g gain vs electronic ratio   : 3.123e+09x
     14N2 1-0 O(2) tau_g                          : 4.189e+32 yr
     14N2 1-0 O(2) A_2E1 breakdown                : iso=3.3699e-14, aniso=1.0335e-14, tot=4.4035e-14 s^-1
     14N2 1-0 O(2) A_g / A_2E1 (E2->0 floor)      : 1.718e-27
     14N2 1-0 O(2) A_E4 (Phi'_e~10 a.u.)          : 3.29e-26 s^-1
     14N2 1-0->0,1 A_grad (I=0, I=2, ortho avg)   : 2.417e-19, 6.043e-20, 9.064e-20 s^-1
-    1H2  1-0 O(2) A_g gain vs #11937             : 50504.0x
+    1H2  1-0 O(2) A_g gain vs #11937 (accepted)  : 4.539e+04x
     1H2  1-0 O(2) A_2E1 breakdown                : iso=9.1129e-12, aniso=8.5491e-13, tot=9.9678e-12 s^-1
-    1H2  0-0 S(0) vib+BO refinement of #11937    : +11.48% (4.6257e-46 vs 4.1496e-46 s^-1)
+    1H2  0-0 S(0) independent check of #11937    : 4.6257e-46 vs 4.6175e-46 s^-1 (+0.18%; +11.48% over RR)
     Anharmonic+HW enhancements over harmonic     : 14N2 +2.81%, 1H2 +35.51%
 
 ==============================================================================
@@ -73,25 +78,54 @@ MODULE 4: Collisional Quenching, Astrophysical Equilibrium & Indirect Audit
     1H2 1-0 O(2) PDR 1000K: f_v1=1.463e-05, tau=7.65e-04, L_g(line)=5.713e-08 W, L_g(band)=1.377e-06 W, delta=2.44e-35, shot=1.45e-08 (gap 26.8 dex)
     1H2 1-0 O(2) Shk 2000K: f_v1=3.602e-02, tau=9.90e-03, L_g(line)=7.133e-05 W, L_g(band)=3.391e-03 W, delta=6.02e-36, shot=4.11e-10 (gap 25.8 dex)
     Milky Way warm H2 (10^7 M_sun, 1000 K LTE, 8 kpc): L_g(band) = 2.358e+01 W
-  Band luminosity gain (100 M_sun 2000K H2 shock vs #11937 4.00e-11 W): 8.477e+07x
+  Band luminosity gain (100 M_sun 2000K H2 shock vs accepted #11937 4.453e-11 W): 7.614e+07x
 
 ==============================================================================
-MODULE 5: Direct GW Strain, Dyson Counting & Astrophysical Backgrounds
+MODULE 5: Strictly In-Band Direct GW Strain, Backgrounds & Sensitivities
 ==============================================================================
-    14N2 1-0 O(2) (100Msun,line): f=6.95e+13 Hz, L_g=1.36e-11 W, F_g=6.62e-51 W/m^2, h_rms=2.08e-57, h_c=6.57e-55, N_Earth=8.35e-41/yr
-    14N2 v=1->0   (100Msun,band): f=6.95e+13 Hz, L_g=3.58e-09 W, F_g=1.74e-48 W/m^2, h_rms=3.37e-56, h_c=1.07e-53, N_Earth=2.20e-38/yr
-    1H2  v=1->0   (100Msun,PDR) : f=1.14e+14 Hz, L_g=1.38e-06 W, F_g=6.72e-46 W/m^2, h_rms=4.03e-55, h_c=1.27e-52, N_Earth=5.16e-36/yr
-    1H2  v=1->0   (100Msun,2000K): f=1.14e+14 Hz, L_g=3.39e-03 W, F_g=1.65e-42 W/m^2, h_rms=2.00e-53, h_c=6.33e-51, N_Earth=1.27e-32/yr
-    Milky Way warm H2 (10^7Msun): f=1.14e+14 Hz, L_g=2.36e+01 W, F_g=3.08e-41 W/m^2, h_rms=8.64e-53, h_c=3.34e-51, N_Earth=2.37e-31/yr
-    Sun thermal (2407.18297)    : f=3.15e+17 Hz, L_g=1.30e+08 W, F_g=4.62e-16 W/m^2, h_rms=1.21e-43, h_c=1.21e-43, N_Earth=1.29e-09/yr
+  In-band solar & stellar backgrounds from arXiv:2407.18297 Figs. 1-2 (1-sided h_c):
+    N2 (f=6.949e+13 Hz): w dP_Sun/dw=1.209e+03 W -> h_c,Sun=1.676e-42 (Fig2: 1.677e-42, diff 0.08%), h_c,stars=1.586e-46, h_c,BBN=1.358e-35
+    H2 (f=1.141e+14 Hz): w dP_Sun/dw=4.853e+03 W -> h_c,Sun=2.044e-42 (Fig2: 2.050e-42, diff 0.28%), h_c,stars=1.938e-46, h_c,BBN=8.268e-36
 
-  Cross-check Dyson (2012) solar Earth-mass rate (5 Gyr): 6.4 gravitons (scales to 3.9 for Weinberg/Dyson 79 MW; Dyson quotes ~4)
-  Gap vs IAXO sensitivity (h_c ~ 1e-29): shock = 21.2 dex, MW warm H2 = 21.5 dex
-  Luminosity deficit of entire Milky Way warm H2 vs the single Sun: 6.7 dex
+  In-band inverse-Gertsenshtein detector benchmarks (f_cut = 1.55e+08 Hz << f_line):
+    Ejlli et al. (2019) prefactor check: 1.5904e-16 (quotes 1.6e-16)
+    IAXO magnet (2.5T, 20m, 3.08 m^2)  : P_g->gamma = 2.066e-34, A*P = 6.362e-34 m^2
+    JURA magnet (13T, 960m, 8e-3 m^2)  : P_g->gamma = 1.287e-29, A*P*F(1e5) = 1.030e-26 m^2
+    LF IAXO-SPD at f_N2 (6.95e+13 Hz): sqrt(S_h^(2)) = 9.22e-35 Hz^-1/2, h_c^(1) = 1.09e-27 (h_c^(2) = 7.69e-28)
+    LF IAXO-SPD at f_H2 (1.14e+14 Hz): sqrt(S_h^(2)) = 5.61e-35 Hz^-1/2, h_c^(1) = 8.48e-28 (h_c^(2) = 6.00e-28)
+
+  Exact detailed-balance logarithmic absorption cross sections S_a = int sigma(w) dw/w:
+    H 1s->3d (single m) : 0.3123 l_Pl^2 (Boughn & Rothman 2006: 0.31 l_Pl^2)
+    14N2 1-0 O(2) (J2->0): 1.612e-67 m^2 = 617.1 l_Pl^2
+    1H2  1-0 O(2) (J2->0): 1.008e-68 m^2 = 38.6 l_Pl^2
+
+  Molecular source direct GW metrics vs strictly in-band backgrounds & detectors:
+    14N2 1-0 O(2) (100Ms,line) : h_c^(1)=6.57e-55, sqrt(Sh2)=5.58e-62 Hz^-1/2 | below Sun 12.4 dex, stars 8.4 dex, LF-IAXO 27.2 dex
+      zero-bg counts: IAXO-IR=2.89e-57/yr, JURA-res=4.67e-50/yr, Earth-res=9.39e-36/yr
+    14N2 v=1->0   (100Ms,band) : h_c^(1)=1.07e-53, sqrt(Sh2)=9.05e-61 Hz^-1/2 | below Sun 11.2 dex, stars 7.2 dex, LF-IAXO 26.0 dex
+      zero-bg counts: IAXO-IR=7.60e-55/yr, JURA-res=1.23e-47/yr, Earth-res=2.47e-33/yr
+    1H2  v=1->0   (100Ms,PDR)  : h_c^(1)=1.27e-52, sqrt(Sh2)=8.44e-60 Hz^-1/2 | below Sun 10.2 dex, stars 6.2 dex, LF-IAXO 24.8 dex
+      zero-bg counts: IAXO-IR=1.78e-52/yr, JURA-res=2.89e-45/yr, Earth-res=5.04e-31/yr
+    1H2  v=1->0   (100Ms,2000K): h_c^(1)=6.33e-51, sqrt(Sh2)=4.19e-58 Hz^-1/2 | below Sun 8.5 dex, stars 4.5 dex, LF-IAXO 23.1 dex
+      zero-bg counts: IAXO-IR=4.39e-49/yr, JURA-res=7.10e-42/yr, Earth-res=1.24e-27/yr
+    MW warm H2    (10^7Ms,8kpc): h_c^(1)=3.34e-51, sqrt(Sh2)=2.21e-58 Hz^-1/2 | below Sun 8.8 dex, stars 4.8 dex, LF-IAXO 23.4 dex
+      zero-bg counts: IAXO-IR=8.18e-48/yr, JURA-res=1.32e-40/yr, Earth-res=3.47e-28/yr
 
 ==============================================================================
-MODULE 6: Hypothetical E2-Cancelled (A_E2 -> 0) Irreducible 2E1 & CMB Wall
+MODULE 6: Exact Quadrupole Sum-Rule Upper Bound & E2-Cancelled Obstruction
 ==============================================================================
+  Exact CM-frame N-particle double commutator sum_{jk}[Q^(m)_jk,[H_int,Q^(m)_jk]] = (20/3) hbar^2 I_tr: VERIFIED (N=2,3,5,10; err < 1e-9)
+  Sum-rule bound checks:
+    H 3d->1s      : exact A_g = 5.705e-40 <= bound 6.411e-39 s^-1 (ratio 11.24x)
+    14N2 1-0 S(0) : exact A_g = 1.560e-41 <= bound 3.928e-41 s^-1 (ratio 2.52x)
+    14N2 1-0 O(2) : exact A_g = 7.564e-41 <= excited-final bound 1.512e-39 s^-1 (ratio 19.99x)
+
+  Assumption-explicit general sum-rule direct-emission bounds at hw = 0.5 eV (f = 1.209e+14 Hz):
+    Compact diatomic (R=1.5A, 100Ms, 414pc, f=1)  : L_max=4.39e+00 W, h_c^(1)<=2.15e-49 (below Sun 7.0 dex, stars 3.0 dex)
+    PAH/C60 ceiling  (R=10A,  100Ms, 414pc, f=1)  : L_max=1.95e+02 W, h_c^(1)<=1.43e-48 (below Sun 6.2 dex, stars 2.1 dex)
+    Galactic warm ISM(R=10A, 10^7Ms,  8kpc, f=1)  : L_max=1.95e+07 W, h_c^(1)<=2.87e-48 (below Sun 5.9 dex, stars 1.8 dex)
+    Entire MW mol ISM(R=10A, 10^9Ms,  8kpc, f=1)  : L_max=1.95e+09 W, h_c^(1)<=2.87e-47 (below Sun 4.9 dex, stars 0.8 dex)
+
   Irreducible 2E1 floor A_g / A_2E1 (if E2 vanished identically):
     14N2 1-0 O(2) : A_g / A_2E1 = 1.718e-27  (min 2E1 photons ~ 3.39e+53)
     1H2  1-0 O(2) : A_g / A_2E1 = 2.102e-30  (min 2E1 photons ~ 2.26e+59)
@@ -105,5 +139,5 @@ MODULE 6: Hypothetical E2-Cancelled (A_E2 -> 0) Irreducible 2E1 & CMB Wall
     Realistic dilute ISM/IGM floor (R_env = 1e-17 s^-1) caps delta_spec <= 6.33e-36
 
 ==============================================================================
-ALL CHECKS AND ASSERTIONS PASSED (runtime: 0.03 s)
+ALL CHECKS AND ASSERTIONS PASSED (runtime: 0.04 s)
 ==============================================================================

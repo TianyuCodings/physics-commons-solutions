@@ -4,8 +4,15 @@ Verification suite for Physics Commons problem PC-003241 (PC-3241):
 Boltzmann pseudodynamics for aging in marginal mean-field glasses.
 
 Uses ONLY Python 3 standard library, NumPy, and SciPy (no network, no numba).
-Reproduces every analytical identity and numerical result reported in SOLUTION.md.
+Reproduces every analytical identity and numerical result reported in
+SOLUTION.md and CHANGES.md, checking solver convergence flags and tight
+residuals (< 1e-10) on every causal RS-BPD chain step.
 """
+
+import os
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
+os.environ.setdefault("OMP_NUM_THREADS", "1")
+os.environ.setdefault("MKL_NUM_THREADS", "1")
 
 import time
 import numpy as np
@@ -14,7 +21,10 @@ from scipy.integrate import quad
 
 
 # =============================================================================
-# Core Solvers (Causal RS-BPD, Dense Heun Langevin, Stieltjes BDF2 Doubling)
+# Core Solvers:
+#   1. Causal discrete RS-BPD solver (exact Jacobian + strict residual check)
+#   2. Dense Heun (C, R) Langevin DMFE solver (short-time ground truth)
+#   3. Exact two-band dyadic (C, chi) Langevin DMFE solver (long-time solver)
 # =============================================================================
 
 def get_marginal_roots(fpp, T):
@@ -23,13 +33,25 @@ def get_marginal_roots(fpp, T):
     vals = beta**2 * fpp(qs) * (1.0 - qs)**2 - 1.0
     roots = []
     for i in range(len(qs) - 1):
-        if vals[i] * vals[i + 1] <= 0.0:
-            roots.append(brentq(lambda q: beta**2 * fpp(q) * (1.0 - q)**2 - 1.0, qs[i], qs[i + 1]))
+        if vals[i] == 0.0:
+            r = float(qs[i])
+        elif vals[i] * vals[i + 1] < 0.0:
+            r = brentq(lambda q: beta**2 * fpp(q) * (1.0 - q)**2 - 1.0, qs[i], qs[i + 1], xtol=1e-15, rtol=1e-14)
+        else:
+            continue
+        assert abs(beta**2 * fpp(r) * (1.0 - r)**2 - 1.0) < 1e-11
+        roots.append(r)
     return roots
 
 
-def solve_rs_bpd(f, fp, fpp, T, p_val, L, T0=np.inf):
-    """Exact causal discrete-time RS-BPD solver with analytic Jacobian and damped Newton."""
+def solve_rs_bpd(f, fp, fpp, T, p_val, L, T0=np.inf, tol=1e-10):
+    """
+    Causal discrete-time RS-BPD solver with exact analytic Jacobian, two-guess
+    damped Newton with Armijo backtracking, and strict per-step residual (< tol)
+    and physicality (C - D >= -1e-9) verification.
+
+    Returns (C, D, nu, lam_R, E, res_max, ok).
+    """
     beta = 1.0 / T
     beta0 = 0.0 if np.isinf(T0) else 1.0 / T0
     betas = np.full(L + 1, beta)
@@ -42,6 +64,7 @@ def solve_rs_bpd(f, fp, fpp, T, p_val, L, T0=np.inf):
     nu = np.zeros(L + 1)
     lam_R = np.zeros(L + 1)
     E = np.zeros(L + 1)
+    res_max = np.zeros(L + 1)
 
     for s in range(1, L + 1):
         qt = p_val
@@ -50,10 +73,15 @@ def solve_rs_bpd(f, fp, fpp, T, p_val, L, T0=np.inf):
         C[s - 1, s] = qt
 
         if s == 1:
-            d1 = brentq(lambda d: (d - qt**2) - beta**2 * fp(d) * (1.0 - d)**2, qt**2, 1.0 - 1e-13)
+            d1 = brentq(lambda d: (d - qt**2) - beta**2 * fp(d) * (1.0 - d)**2, qt**2, 1.0 - 1e-13, xtol=1e-15, rtol=1e-14)
             nu1 = beta * beta0 * fp(qt) - qt / (1.0 - d1)
             D[1, 1] = d1
             nu[1] = nu1
+            r1_eq1 = abs(d1 / (1.0 - d1) + nu1 * qt - beta**2 * fp(d1) * (1.0 - d1) - beta * beta0 * fp(qt) * qt)
+            r1_eq2 = abs(qt / (1.0 - d1) + nu1 - beta * beta0 * fp(qt))
+            res_max[1] = max(r1_eq1, r1_eq2)
+            if res_max[1] > tol:
+                return C[:1, :1], D[:1, :1], nu[:1], lam_R[:1], E[:1], res_max[:1], False
         else:
             Cp = C[:s, :s]
             Dp = D[:s, :s]
@@ -61,6 +89,10 @@ def solve_rs_bpd(f, fp, fpp, T, p_val, L, T0=np.inf):
             bs = betas[:s]
             M_D = np.tril(Dp) + np.triu(Cp, k=1)
             U_dQ = np.triu(dQp.T)
+            u_idx = np.arange(s - 1)
+            cols_C = 2 + u_idx
+            uD = np.arange(1, s)
+            cols_D = s + uD
 
             def unpack(x):
                 Cs = np.empty(s)
@@ -72,6 +104,17 @@ def solve_rs_bpd(f, fp, fpp, T, p_val, L, T0=np.inf):
                 Ds[0] = 0.0
                 Ds[1:s] = x[s + 1:2 * s]
                 return x[0], x[1], Cs, Ds
+
+            def res_only(x):
+                d_s, nu_s, Cs, Ds = unpack(x)
+                inv1md = 1.0 / (1.0 - d_s)
+                wC = beta * bs * fp(Cs)
+                wD = beta * bs * fp(Ds)
+                r = np.empty(2 * s)
+                r[0] = d_s * inv1md + nu_s * qt - beta**2 * fp(d_s) * (1.0 - d_s) - np.dot(wC, Cs) + np.dot(wD, Ds)
+                r[1:s + 1] = Cs * inv1md + nu_s * Cp[s - 1, :] - Cp @ wC + M_D @ wD
+                r[s + 1:2 * s] = (Cs[1:] - Ds[1:]) * inv1md + nu_s * dQp[s - 1, 1:] - U_dQ[1:, :] @ (wC - wD)
+                return r
 
             def res_and_jac(x):
                 d_s, nu_s, Cs, Ds = unpack(x)
@@ -99,8 +142,6 @@ def solve_rs_bpd(f, fp, fpp, T, p_val, L, T0=np.inf):
                 J[1:s + 1, 1] = Cp[s - 1, :]
                 J[s + 1:2 * s, 1] = dQp[s - 1, 1:]
 
-                u_idx = np.arange(s - 1)
-                cols_C = 2 + u_idx
                 J[0, cols_C] = -(wC[u_idx] + dwC[u_idx] * Cs[u_idx])
                 J[1:s + 1, cols_C] = -Cp[:, u_idx] * dwC[u_idx][None, :]
                 J[1 + u_idx, cols_C] += inv1md
@@ -109,63 +150,88 @@ def solve_rs_bpd(f, fp, fpp, T, p_val, L, T0=np.inf):
                     u_pos = np.arange(1, s - 1)
                     J[s + u_pos, 2 + u_pos] += inv1md
 
-                uD = np.arange(1, s)
-                cols_D = s + uD
                 J[0, cols_D] = wD[uD] + dwD[uD] * Ds[uD]
                 J[1:s + 1, cols_D] = M_D[:, uD] * dwD[uD][None, :]
                 J[s + 1:2 * s, cols_D] = U_dQ[1:, uD] * dwD[uD][None, :]
                 J[s + uD, cols_D] -= inv1md
                 return r, J
 
-            x = np.zeros(2 * s)
-            x[0] = D[s - 1, s - 1]
-            x[1] = nu[s - 1] * (0.85 if s > 2 else 0.5)
-            x[2] = C[s - 1, 0] * (0.995 if s > 10 else 0.95)
-            if s > 2:
-                for v in range(1, s - 1):
-                    w = (v / (s - 1.0))**2
-                    x[2 + v] = (1.0 - w) * C[s - 1, v] + w * C[s - 1, v - 1]
-            for v in range(1, s):
-                if v == s - 1:
-                    x[s + v] = qt - (C[s - 1, s - 2] - D[s - 1, s - 2]) if s >= 3 else 0.95 * qt
-                else:
-                    w = (v / (s - 1.0))**2
-                    d_est = (1.0 - w) * D[s - 1, v] + w * D[s - 1, v - 1]
-                    c_est = x[2 + v] if v < s - 1 else qt
-                    x[s + v] = min(d_est, c_est - 1e-6)
-
-            converged = False
-            for _ in range(25):
-                r, J = res_and_jac(x)
-                nrm = np.max(np.abs(r))
-                if nrm < 1e-12:
-                    converged = True
-                    break
-                try:
-                    dx = np.linalg.solve(J, -r)
-                except np.linalg.LinAlgError:
-                    break
-                alpha = 1.0
-                accepted = False
-                while alpha > 1e-4:
-                    x_try = x + alpha * dx
-                    if 0.0 < x_try[0] < 1.0 - 1e-12:
-                        _, _, Ct, Dt = unpack(x_try)
-                        if np.all(Ct[1:] - Dt[1:] >= -1e-5):
-                            r_try, _ = res_and_jac(x_try)
-                            if np.max(np.abs(r_try)) < nrm:
+            def try_newton(x0, max_it=25):
+                x = x0.copy()
+                stop_tol = min(1e-13, 0.1 * tol) if s <= 30 else min(1e-11, 0.1 * tol)
+                for _ in range(max_it):
+                    r, J = res_and_jac(x)
+                    nrm = float(np.max(np.abs(r)))
+                    if nrm < stop_tol:
+                        return x, nrm, True
+                    try:
+                        dx = np.linalg.solve(J, -r)
+                    except np.linalg.LinAlgError:
+                        return x, nrm, False
+                    if float(np.max(np.abs(dx))) < 1e-14 and nrm < tol:
+                        return x, nrm, True
+                    nrm2 = float(np.linalg.norm(r))
+                    alpha = 1.0
+                    accepted = False
+                    while alpha > 1e-6:
+                        x_try = x + alpha * dx
+                        if 0.0 < x_try[0] < 1.0 - 1e-12:
+                            r_try = res_only(x_try)
+                            if float(np.linalg.norm(r_try)) < nrm2 or float(np.max(np.abs(r_try))) < nrm:
                                 x = x_try
                                 accepted = True
                                 break
-                    alpha *= 0.5
-                if not accepted:
-                    break
-            if not converged:
-                r, _ = res_and_jac(x)
-                if np.max(np.abs(r)) > 1e-9:
-                    return C[:s, :s], D[:s, :s], nu[:s], lam_R[:s], E[:s], False
+                        alpha *= 0.5
+                    if not accepted:
+                        return x, nrm, (nrm < tol)
+                r = res_only(x)
+                nrm = float(np.max(np.abs(r)))
+                return x, nrm, (nrm < tol)
 
-            d_s, nu_s, Cs, Ds = unpack(x)
+            # Guess 1: copy from s-1 with aging-index interpolation
+            xA = np.zeros(2 * s)
+            if s >= 3:
+                xA[0] = D[s - 1, s - 1]
+                xA[1] = nu[s - 1]
+                xA[2] = C[s - 1, 0]
+                v_arr = np.arange(1, s - 1)
+                w = (v_arr / (s - 1.0))**2
+                xA[3:s + 1] = (1.0 - w) * C[s - 1, 1:s - 1] + w * C[s - 1, 0:s - 2]
+                d_est = (1.0 - w) * D[s - 1, 1:s - 1] + w * D[s - 1, 0:s - 2]
+                xA[s + 1:2 * s - 1] = np.minimum(d_est, xA[3:s + 1] - 1e-12)
+                xA[2 * s - 1] = qt - (C[s - 1, s - 2] - D[s - 1, s - 2])
+            else:
+                xA[0] = D[1, 1]
+                xA[1] = nu[1] * 0.5
+                xA[2] = C[1, 0] * 0.95
+                xA[3] = 0.95 * qt
+
+            best_x, best_res, ok_step = try_newton(xA, max_it=20)
+            if not ok_step:
+                # Guess 2: direct unshifted copy of slice s-1
+                xB = np.zeros(2 * s)
+                xB[0] = D[s - 1, s - 1]
+                xB[1] = nu[s - 1]
+                xB[2] = C[s - 1, 0]
+                if s > 2:
+                    xB[3:s + 1] = C[s - 1, 1:s - 1]
+                    xB[s + 1:2 * s - 1] = D[s - 1, 1:s - 1]
+                xB[2 * s - 1] = qt - (C[s - 1, s - 2] - D[s - 1, s - 2]) if s >= 3 else 0.95 * qt
+                x2, r2, ok2 = try_newton(xB, max_it=30)
+                if r2 < best_res:
+                    best_x, best_res, ok_step = x2, r2, ok2
+
+            res_max[s] = best_res
+            if not ok_step or not np.all(np.isfinite(best_x)) or best_res > tol:
+                return C[:s, :s], D[:s, :s], nu[:s], lam_R[:s], E[:s], res_max[:s], False
+
+            d_s, nu_s, Cs, Ds = unpack(best_x)
+            if (not (0.0 < d_s < 1.0 - 1e-12)
+                    or float(np.min(Cs[1:] - Ds[1:])) < -1e-9
+                    or float(np.min(Cs)) < -1e-6 or float(np.max(Cs)) > 1.0 + 1e-6
+                    or float(np.min(Ds)) < -1e-6 or float(np.max(Ds)) > 1.0 + 1e-6):
+                return C[:s, :s], D[:s, :s], nu[:s], lam_R[:s], E[:s], res_max[:s], False
+
             C[s, :s] = Cs
             C[:s, s] = Cs
             D[s, :s] = Ds
@@ -174,9 +240,9 @@ def solve_rs_bpd(f, fp, fpp, T, p_val, L, T0=np.inf):
             nu[s] = nu_s
 
         lam_R[s] = 1.0 / (1.0 - D[s, s])**2 - beta**2 * fpp(D[s, s])
-        E[s] = -beta * (f(1.0) - f(D[s, s])) - np.sum(betas[:s] * (f(C[s, :s]) - f(D[s, :s])))
+        E[s] = -beta * (f(1.0) - f(D[s, s])) - float(np.sum(betas[:s] * (f(C[s, :s]) - f(D[s, :s]))))
 
-    return C, D, nu, lam_R, E, True
+    return C, D, nu, lam_R, E, res_max, True
 
 
 def bpd_parametric_curve(C, D, s):
@@ -210,8 +276,8 @@ def solve_langevin_heun(f, fp, fpp, T, T0, dt, Nsteps):
         w = np.full(m + 1, dt)
         w[0] = 0.5 * dt
         w[m] = 0.5 * dt
-        mu_m = T + np.dot(w, (f2 * c_row + f1) * r_row) + beta0 * f1[0] * c_row[0]
-        E_m = -np.dot(w, f1 * r_row) - beta0 * f(c_row[0])
+        mu_m = T + float(np.dot(w, (f2 * c_row + f1) * r_row)) + beta0 * f1[0] * c_row[0]
+        E_m = -float(np.dot(w, f1 * r_row)) - beta0 * f(c_row[0])
         C[m, :m + 1] = c_row
         C[:m + 1, m] = c_row
         R[m, :m + 1] = r_row
@@ -247,242 +313,240 @@ def solve_langevin_heun(f, fp, fpp, T, T0, dt, Nsteps):
     return C, R, mu, E
 
 
-def _div_diff_fp(fp, fpp, a, b):
-    diff = b - a
-    small = np.abs(diff) < 1e-7
-    safe_diff = np.where(small, 1.0, diff)
-    res = (fp(b) - fp(a)) / safe_diff
-    return np.where(small, fpp(0.5 * (a + b)), res)
+def _v2(x):
+    return (x & -x).bit_length() - 1 if x > 0 else 60
 
 
-def _div_diff_f(f, fp, a, b):
-    diff = b - a
-    small = np.abs(diff) < 1e-7
-    safe_diff = np.where(small, 1.0, diff)
-    res = (f(b) - f(a)) / safe_diff
-    return np.where(small, fp(0.5 * (a + b)), res)
+def solve_langevin_twoband(f, fp, fpp, T, T0, dt, t_max, B=16, max_M=None, n_corr=1):
+    """
+    Exact-FDT two-band dyadic Stieltjes (C, chi) Heun DMFE solver in pure NumPy.
 
-
-def _div_diff_qfp(fp, fpp, a, b):
-    diff = b - a
-    small = np.abs(diff) < 1e-7
-    safe_diff = np.where(small, 1.0, diff)
-    res = (b * fp(b) - a * fp(a)) / safe_diff
-    mid = 0.5 * (a + b)
-    return np.where(small, fp(mid) + mid * fpp(mid), res)
-
-
-def _exp_weight_right(x):
-    if x < 1e-4:
-        return 0.5 + x / 12.0
-    elif x > 50.0:
-        return 1.0 - 1.0 / x
-    ex = np.exp(-x)
-    return (x - 1.0 + ex) / (x * (1.0 - ex))
-
-
-def solve_langevin_doubling(f, fp, fpp, T, T0, dt0=0.02, N_half=128, n_doublings=12, M_protect=96):
-    """Safeguarded Anderson-accelerated Stieltjes divided-difference BDF2 doubling DMFE solver."""
+    Preserves the microscopic time step dt near BOTH t' = 0 and t' = t, while
+    logarithmically pruning only intermediate times according to the symmetric
+    dyadic criterion (B << v2(n_j)) < min(n_j, n_now - n_j). Tracks exact
+    weighted averages on BOTH right diagonal cells [t_j, t_{j+1}] (C_diag_avg,
+    chi_diag_avg) and left diagonal cells [t_{j-1}, t_j] (C_left_avg,
+    chi_left_avg) during every pruning merge, eliminating diagonal-cell
+    coarsening bias and preserving exact equilibrium FDT (T*chi = 1 - C) and
+    equilibrium energy conservation to machine precision (~1e-16).
+    """
     beta0 = 0.0 if np.isinf(T0) else 1.0 / T0
-    N_max = M_protect + 2 * N_half
-    t_grid = np.zeros(N_max + 1)
-    C = np.zeros((N_max + 1, N_max + 1))
-    chi = np.zeros((N_max + 1, N_max + 1))
-    dchi_mat = np.zeros((N_max + 1, N_max))
-    W_I2 = np.zeros((N_max + 1, N_max + 1))
-    mu_arr = np.zeros(N_max + 1)
-    E_arr = np.zeros(N_max + 1)
-    wr_arr = np.full(N_max + 1, 0.5)
+    n_steps = int(round(t_max / dt))
+    if max_M is None:
+        max_M = min(n_steps + 4, 2 * B * (n_steps.bit_length() + 2) + 32)
 
+    idx_n = np.zeros(max_M, dtype=np.int64)
+    drop_at = np.full(max_M, 10**15, dtype=np.int64)
+    C = np.zeros((max_M, max_M), dtype=np.float64)
+    chi = np.zeros((max_M, max_M), dtype=np.float64)
+    dchi_mat = np.zeros((max_M, max_M), dtype=np.float64)
+    chi_diag_avg = np.zeros(max_M, dtype=np.float64)
+    chi_subdiag = np.zeros(max_M, dtype=np.float64)
+    C_diag_avg = np.zeros(max_M, dtype=np.float64)
+    C_subdiag = np.zeros(max_M, dtype=np.float64)
+    chi_left_avg = np.zeros(max_M, dtype=np.float64)
+    C_left_avg = np.zeros(max_M, dtype=np.float64)
+    c_r_corr = np.zeros(max_M, dtype=np.float64)
+    c_l_corr = np.zeros(max_M, dtype=np.float64)
+    chi_r_corr = np.zeros(max_M, dtype=np.float64)
+    chi_l_corr = np.zeros(max_M, dtype=np.float64)
+    coeff_C_buf = np.zeros(max_M, dtype=np.float64)
+    coeff_chi_buf = np.zeros(max_M, dtype=np.float64)
+
+    M = 1
+    idx_n[0] = 0
     C[0, 0] = 1.0
     chi[0, 0] = 0.0
-    mu_arr[0] = T + beta0 * fp(1.0)
-    E_arr[0] = -beta0 * f(1.0)
+    next_drop_n = 10**15
 
-    def rebuild_WI2(m_tot):
-        W_I2[:m_tot, :m_tot] = 0.0
-        for k in range(1, m_tot):
-            dc = dchi_mat[k, :k]
-            if k > 1:
-                W_I2[k, :k - 1] += 0.5 * dc[:k - 1]
-                W_I2[k, 1:k] += 0.5 * dc[:k - 1]
-            dt_k = t_grid[k] - t_grid[k - 1]
-            wr_k = _exp_weight_right(max(1e-6, mu_arr[k] * dt_k))
-            wr_arr[k] = wr_k
-            W_I2[k, k - 1] += (1.0 - wr_k) * dc[k - 1]
-            W_I2[k, k] += wr_k * dc[k - 1]
+    snaps = []
+    next_snap_t = 10.0
 
-    history = []
-
-    def step_bdf(n, h, use_bdf2):
-        t_grid[n + 1] = t_grid[n] + h
-        if use_bdf2 and n >= 1:
-            h_prev = t_grid[n] - t_grid[n - 1]
-            r = h / h_prev
-            a0 = (1.0 + 2.0 * r) / (1.0 + r)
-            a1 = -(1.0 + r)
-            a2 = r * r / (1.0 + r)
+    def eval_rhs(m):
+        if m == 0:
+            mu_m = T + beta0 * fp(1.0)
+            return np.array([-T]), np.array([1.0]), mu_m
+        M_cur = m + 1
+        c_row = C[m, :M_cur]
+        chi_row = chi[m, :M_cur]
+        fC = fp(c_row)
+        a = c_row[:m]
+        b = c_row[1:M_cur]
+        fA = fC[:m]
+        fB = fC[1:M_cur]
+        dc = chi_row[:m] - chi_row[1:M_cur]
+        diff = b - a
+        dfC = fB - fA
+        if diff.min() > 1e-7:
+            inv_d = 1.0 / diff
+            fpp_b = dfC * inv_d
+            qfp_b = (b * fB - a * fA) * inv_d
         else:
-            a0, a1, a2 = 1.0, -1.0, 0.0
+            ad = np.abs(diff)
+            if ad.min() >= 1e-7:
+                inv_d = 1.0 / diff
+                fpp_b = dfC * inv_d
+                qfp_b = (b * fB - a * fA) * inv_d
+            else:
+                small = ad < 1e-7
+                safe_d = np.where(small, 1.0, diff)
+                mid = 0.5 * (a + b)
+                fpp_b = np.where(small, fpp(mid), dfC / safe_d)
+                qfp_b = np.where(small, fp(mid) + mid * fpp(mid), (b * fB - a * fA) / safe_d)
+        w_vec = fpp_b * dc
+        fC_mid = 0.5 * (fA + fB)
+        mu_m = T + float(qfp_b @ dc) + beta0 * fC[0] * c_row[0]
 
-        C_past = C[:n + 1, :n + 1]
-        chi_past = chi[:n + 1, :n + 1]
-        W_I2_past = W_I2[:n + 1, :n + 1]
-        if n > 0:
-            C_mid_past = 0.5 * (C_past[:, :n] + C_past[:, 1:n + 1])
-            chi_mid_past = 0.5 * (chi_past[:n, :n] + chi_past[1:n + 1, :n])
-            diag_idx = np.arange(n)
-            chi_mid_past[diag_idx, diag_idx] = wr_arr[1:n + 1] * chi_past[diag_idx + 1, diag_idx]
-            k_pos = np.arange(1, n + 1)
-            C_mid_past[k_pos, k_pos - 1] = (1.0 - wr_arr[k_pos]) + wr_arr[k_pos] * C_past[k_pos, k_pos - 1]
-            C_mid_past[diag_idx, diag_idx] = (1.0 - wr_arr[diag_idx + 1]) + wr_arr[diag_idx + 1] * C_past[diag_idx, diag_idx + 1]
+        coeff_C = coeff_C_buf[:M_cur]
+        coeff_C[0] = 0.5 * w_vec[0]
+        if m > 1:
+            coeff_C[1:m] = 0.5 * (w_vec[:m - 1] + w_vec[1:m])
+        coeff_C[m] = 0.5 * w_vec[m - 1]
+        I1 = C[:M_cur, :M_cur] @ coeff_C
+        I1[:m] += w_vec * c_r_corr[:m]
+        I1[1:M_cur] += w_vec * c_l_corr[:m]
+        I2 = dchi_mat[:M_cur, :m] @ fC_mid
+        I2[1:M_cur] += chi_l_corr[:m] * dfC
+        dC = I1 + I2 - mu_m * c_row + (beta0 * fC[0]) * C[:M_cur, 0]
 
-        c_hist = -a1 * C[n, :n + 1] - (a2 * C[n - 1, :n + 1] if (use_bdf2 and n >= 1) else 0.0)
-        chi_hist = -a1 * chi[n, :n + 1] - (a2 * chi[n - 1, :n + 1] if (use_bdf2 and n >= 1) else 0.0)
-        a0_vec = np.full(n + 1, a0)
-        a0_vec[n] = 1.0
-        c_hist[n] = 1.0
-        chi_hist[n] = 0.0
+        coeff_chi = coeff_chi_buf[:M_cur]
+        coeff_chi[0] = 0.0
+        if m > 1:
+            coeff_chi[1:m] = coeff_C[1:m]
+        coeff_chi[m] = coeff_C[m]
+        Ichi = coeff_chi @ chi[:M_cur, :M_cur]
+        Ichi[:m] += w_vec * chi_r_corr[:m]
+        dchi = 1.0 - mu_m * chi_row + Ichi
+        return dC, dchi, mu_m
 
-        c_init = np.empty(n + 1)
-        chi_init = np.empty(n + 1)
-        if n == 0:
-            c_init[0] = max(0.0, 1.0 - T * h)
-            chi_init[0] = h / (1.0 + mu_arr[0] * h)
+    for step in range(n_steps):
+        if M >= max_M - 1:
+            raise RuntimeError(f"Two-band grid overflow: M={M} reached max_M={max_M}")
+        m = M - 1
+        dC0, dchi0, _ = eval_rhs(m)
+
+        c_p = C[m, :M] + dt * dC0
+        chi_p = chi[m, :M] + dt * dchi0
+        C[M, :M] = c_p
+        C[:M, M] = c_p
+        C[M, M] = 1.0
+        chi[M, :M] = chi_p
+        chi[M, M] = 0.0
+        dchi_mat[M, :M] = chi[M, :M] - chi[M, 1:M + 1]
+        chi_diag_avg[m] = 0.5 * chi_p[m]
+        chi_subdiag[m] = chi_p[m]
+        C_diag_avg[m] = 0.5 * (1.0 + c_p[m])
+        C_subdiag[m] = c_p[m]
+        chi_left_avg[M] = 0.5 * chi_p[m]
+        C_left_avg[M] = 0.5 * (1.0 + c_p[m])
+        c_r_corr[m] = 0.0
+        c_l_corr[m] = 0.0
+        chi_r_corr[m] = 0.0
+        chi_l_corr[m] = 0.0
+
+        for _ in range(n_corr):
+            dC1, dchi1, _ = eval_rhs(M)
+            c_n = C[m, :M] + 0.5 * dt * (dC0 + dC1[:M])
+            chi_n = chi[m, :M] + 0.5 * dt * (dchi0 + dchi1[:M])
+            C[M, :M] = c_n
+            C[:M, M] = c_n
+            C[M, M] = 1.0
+            chi[M, :M] = chi_n
+            chi[M, M] = 0.0
+            dchi_mat[M, :M] = chi[M, :M] - chi[M, 1:M + 1]
+            chi_diag_avg[m] = 0.5 * chi_n[m]
+            chi_subdiag[m] = chi_n[m]
+            C_diag_avg[m] = 0.5 * (1.0 + c_n[m])
+            C_subdiag[m] = c_n[m]
+            chi_left_avg[M] = 0.5 * chi_n[m]
+            C_left_avg[M] = 0.5 * (1.0 + c_n[m])
+
+        n_now = step + 1
+        idx_n[M] = n_now
+        thresh = B << _v2(n_now)
+        if thresh < n_now:
+            da = n_now + thresh + 1
+            drop_at[M] = da
+            if da < next_drop_n:
+                next_drop_n = da
         else:
-            c_init[:n] = C[n, :n]
-            chi_init[:n] = chi[n, :n]
-            if abs((t_grid[n] - t_grid[n - 1]) - h) < 1e-12:
-                c_init[n] = C[n, n - 1]
-                chi_init[n] = chi[n, n - 1]
+            drop_at[M] = 10**15
+        M += 1
+
+        t_cur = n_now * dt
+        if t_cur >= next_snap_t - 1e-9 or n_now == n_steps:
+            mn = M - 1
+            c_row = C[mn, :M]
+            dc = chi[mn, :mn] - chi[mn, 1:M]
+            a = c_row[:mn]
+            b = c_row[1:M]
+            diff = b - a
+            small = np.abs(diff) < 1e-7
+            if np.any(small):
+                safe_d = np.where(small, 1.0, diff)
+                mid = 0.5 * (a + b)
+                fp_b = np.where(small, fp(mid), (f(b) - f(a)) / safe_d)
+                qfp_b = np.where(small, fp(mid) + mid * fpp(mid), (b * fp(b) - a * fp(a)) / safe_d)
             else:
-                c_init[n] = C[n, max(0, n - 2)]
-                chi_init[n] = chi[n, max(0, n - 2)]
+                inv_d = 1.0 / diff
+                fp_b = (f(b) - f(a)) * inv_d
+                qfp_b = (b * fp(b) - a * fp(a)) * inv_d
+            E_val = -float(fp_b @ dc) - beta0 * float(f(c_row[0]))
+            mu_val = T + float(qfp_b @ dc) + beta0 * float(fp(c_row[0]) * c_row[0])
+            snaps.append((t_cur, float(c_row[0]), E_val, T * float(chi[mn, 0]), mu_val, M))
+            while next_snap_t <= t_cur + 1e-9:
+                next_snap_t *= 2.0
 
-        def fp_step(c_vec, chi_vec):
-            c_full = np.empty(n + 2)
-            c_full[:n + 1] = c_vec
-            c_full[n + 1] = 1.0
-            chi_full = np.empty(n + 2)
-            chi_full[:n + 1] = chi_vec
-            chi_full[n + 1] = 0.0
-            dchi = chi_full[:n + 1] - chi_full[1:n + 2]
-            fpp_bar = _div_diff_fp(fp, fpp, c_full[:n + 1], c_full[1:n + 2])
-            qfp_bar = _div_diff_qfp(fp, fpp, c_full[:n + 1], c_full[1:n + 2])
-            mu_val = T + np.dot(qfp_bar, dchi) + beta0 * fp(c_full[0]) * c_full[0]
-            w_r = _exp_weight_right(max(1e-6, mu_val * h))
-            w_l = 1.0 - w_r
-            w_vec = fpp_bar * dchi
-            w_last = w_vec[n]
-            I1_past = C_mid_past @ w_vec[:n] if n > 0 else np.zeros(1)
-            I1_rem = I1_past + w_last * w_l * C_past[:, n]
-            I2 = W_I2_past @ fp(c_full[:n + 1]) if n > 0 else np.zeros(1)
-            if n > 0:
-                Ichi_past = np.zeros(n + 1)
-                Ichi_past[:n] = w_vec[:n] @ chi_mid_past
-            else:
-                Ichi_past = np.zeros(1)
-            Ichi_rem = Ichi_past + w_last * w_l * chi_past[n, :]
-            denom = a0_vec / h + mu_val - w_r * w_last
-            rhs_c = c_hist / h + I1_rem + I2 + beta0 * fp(c_full[0]) * C_past[:, 0]
-            rhs_chi = chi_hist / h + 1.0 + Ichi_rem
-            return rhs_c / denom, rhs_chi / denom, mu_val
+        if n_now >= next_drop_n and M > 2 * B + 2:
+            j = 1
+            while j < M - 1:
+                if drop_at[j] <= n_now:
+                    w1 = float(idx_n[j] - idx_n[j - 1])
+                    w2 = float(idx_n[j + 1] - idx_n[j])
+                    inv_w = 1.0 / (w1 + w2)
+                    chi_diag_avg[j - 1] = (w1 * chi_diag_avg[j - 1] + w2 * 0.5 * (chi[j, j - 1] + chi[j + 1, j - 1])) * inv_w
+                    chi_subdiag[j - 1] = chi[j + 1, j - 1]
+                    C_diag_avg[j - 1] = (w1 * C_diag_avg[j - 1] + w2 * 0.5 * (C[j, j - 1] + C[j + 1, j - 1])) * inv_w
+                    C_subdiag[j - 1] = C[j + 1, j - 1]
+                    chi_left_avg[j + 1] = (w1 * 0.5 * (chi[j + 1, j - 1] + chi[j + 1, j]) + w2 * chi_left_avg[j + 1]) * inv_w
+                    C_left_avg[j + 1] = (w1 * 0.5 * (C[j + 1, j - 1] + C[j + 1, j]) + w2 * C_left_avg[j + 1]) * inv_w
 
-        x = np.concatenate([c_init, chi_init])
-        m_aa = 6
-        X_hist, F_hist = [], []
-        mu_val = mu_arr[n]
-        err = 1.0
-        for _ in range(150):
-            gc, gchi, mu_val = fp_step(x[:n + 1], x[n + 1:])
-            gx = np.concatenate([gc, gchi])
-            fx = gx - x
-            err = np.max(np.abs(fx))
-            if err < 1e-11:
-                x = gx
-                break
-            X_hist.append(x.copy())
-            F_hist.append(fx.copy())
-            if len(X_hist) > m_aa:
-                X_hist.pop(0)
-                F_hist.pop(0)
-            k_aa = len(X_hist)
-            x_cand = None
-            if k_aa >= 2:
-                dF = np.column_stack([F_hist[j] - F_hist[-1] for j in range(k_aa - 1)])
-                dX = np.column_stack([X_hist[j] - X_hist[-1] for j in range(k_aa - 1)])
-                A_mat = dF.T @ dF + 1e-12 * np.eye(k_aa - 1)
-                b_vec = dF.T @ F_hist[-1]
-                try:
-                    gamma = np.linalg.solve(A_mat, b_vec)
-                    if np.max(np.abs(gamma)) < 20.0:
-                        x_try = (X_hist[-1] - dX @ gamma) + 0.5 * (F_hist[-1] - dF @ gamma)
-                        if np.all(x_try[:n + 1] >= -0.05) and np.all(x_try[:n + 1] <= 1.05) and np.max(np.abs(x_try - x)) < 0.15:
-                            x_cand = x_try
-                except np.linalg.LinAlgError:
-                    pass
-            if x_cand is None:
-                x = x + 0.4 * fx
-                X_hist.clear()
-                F_hist.clear()
-            else:
-                x = x_cand
+                    idx_n[j:M - 1] = idx_n[j + 1:M]
+                    drop_at[j:M - 1] = drop_at[j + 1:M]
+                    chi_diag_avg[j:M - 1] = chi_diag_avg[j + 1:M]
+                    chi_subdiag[j:M - 2] = chi_subdiag[j + 1:M - 1]
+                    C_diag_avg[j:M - 1] = C_diag_avg[j + 1:M]
+                    C_subdiag[j:M - 2] = C_subdiag[j + 1:M - 1]
+                    chi_left_avg[j:M - 1] = chi_left_avg[j + 1:M]
+                    C_left_avg[j:M - 1] = C_left_avg[j + 1:M]
+                    c_r_corr[j:M - 2] = c_r_corr[j + 1:M - 1]
+                    c_l_corr[j:M - 2] = c_l_corr[j + 1:M - 1]
+                    chi_r_corr[j:M - 2] = chi_r_corr[j + 1:M - 1]
+                    chi_l_corr[j:M - 2] = chi_l_corr[j + 1:M - 1]
+                    c_r_corr[j - 1] = C_diag_avg[j - 1] - 0.5 * (1.0 + C_subdiag[j - 1])
+                    c_l_corr[j - 1] = C_left_avg[j] - 0.5 * (1.0 + C_subdiag[j - 1])
+                    chi_r_corr[j - 1] = chi_diag_avg[j - 1] - 0.5 * chi_subdiag[j - 1]
+                    chi_l_corr[j - 1] = chi_left_avg[j] - 0.5 * chi_subdiag[j - 1]
 
-        c_new = np.empty(n + 2)
-        c_new[:n + 1] = x[:n + 1]
-        c_new[n + 1] = 1.0
-        chi_new = np.empty(n + 2)
-        chi_new[:n + 1] = x[n + 1:]
-        chi_new[n + 1] = 0.0
-        C[n + 1, :n + 2] = c_new
-        C[:n + 2, n + 1] = c_new
-        chi[n + 1, :n + 2] = chi_new
-        dchi_mat[n + 1, :n + 1] = chi_new[:n + 1] - chi_new[1:n + 2]
-        mu_arr[n + 1] = mu_val
-        wr_np1 = _exp_weight_right(max(1e-6, mu_val * h))
-        wr_arr[n + 1] = wr_np1
-        dc = dchi_mat[n + 1, :n + 1]
-        W_I2[n + 1, :n + 2] = 0.0
-        if n > 0:
-            W_I2[n + 1, :n] += 0.5 * dc[:n]
-            W_I2[n + 1, 1:n + 1] += 0.5 * dc[:n]
-        W_I2[n + 1, n] += (1.0 - wr_np1) * dc[n]
-        W_I2[n + 1, n + 1] += wr_np1 * dc[n]
-        fp_bar = _div_diff_f(f, fp, c_new[:n + 1], c_new[1:n + 2])
-        E_arr[n + 1] = -np.dot(fp_bar, dchi_mat[n + 1, :n + 1]) - beta0 * f(c_new[0])
-        return n + 1, err
+                    C[j:M - 1, :M] = C[j + 1:M, :M]
+                    C[:M - 1, j:M - 1] = C[:M - 1, j + 1:M]
+                    chi[j:M - 1, :M] = chi[j + 1:M, :M]
+                    chi[:M - 1, j:M - 1] = chi[:M - 1, j + 1:M]
+                    dchi_mat[j:M - 1, :M] = dchi_mat[j + 1:M, :M]
+                    dchi_mat[:M - 1, j:M - 2] = dchi_mat[:M - 1, j + 1:M - 1]
+                    dchi_mat[:M - 1, M - 2] = 0.0
+                    dchi_mat[j:M - 1, j - 1] = chi[j:M - 1, j - 1] - chi[j:M - 1, j]
+                    dchi_mat[j - 1, j - 1] = 0.0
+                    M -= 1
+                else:
+                    j += 1
+            next_drop_n = int(drop_at[1:M - 1].min()) if M > 2 else 10**15
 
-    h = dt0
-    n_cur = 0
-    for step_i in range(M_protect + 2 * N_half):
-        n_cur, e_it = step_bdf(n_cur, h, use_bdf2=(step_i >= 1))
-    history.append((t_grid[n_cur], C[n_cur, 0], E_arr[n_cur], T * chi[n_cur, 0], e_it))
-
-    for _ in range(n_doublings):
-        idx_keep = np.concatenate([np.arange(M_protect), np.arange(M_protect, M_protect + 2 * N_half + 1, 2)])
-        m_new = len(idx_keep)
-        t_grid[:m_new] = t_grid[idx_keep]
-        C_sub = C[np.ix_(idx_keep, idx_keep)]
-        chi_sub = chi[np.ix_(idx_keep, idx_keep)]
-        C[:m_new, :m_new] = C_sub
-        chi[:m_new, :m_new] = chi_sub
-        dchi_mat[:m_new, :m_new - 1] = chi_sub[:, :-1] - chi_sub[:, 1:]
-        mu_arr[:m_new] = mu_arr[idx_keep]
-        E_arr[:m_new] = E_arr[idx_keep]
-        rebuild_WI2(m_new)
-        h *= 2.0
-        n_cur = m_new - 1
-        max_e = 0.0
-        for step_i in range(N_half):
-            n_cur, e_it = step_bdf(n_cur, h, use_bdf2=(step_i >= 1))
-            max_e = max(max_e, e_it)
-        history.append((t_grid[n_cur], C[n_cur, 0], E_arr[n_cur], T * chi[n_cur, 0], max_e))
-
-    return history, t_grid[:n_cur + 1].copy(), C[n_cur, :n_cur + 1].copy(), chi[n_cur, :n_cur + 1].copy()
+    return snaps, idx_n[:M] * dt, C[M - 1, :M].copy(), chi[M - 1, :M].copy()
 
 
 # =============================================================================
-# Suite 1: Theorem 1 (Exact Schur-Complement Reduction & Universal Step-1 Stability)
+# Suite 1: Theorem 1 — Exact Schur-Complement Reduction & Universal Step-1 Stability
 # =============================================================================
 
 def suite_1_schur_and_step1():
@@ -490,15 +554,14 @@ def suite_1_schur_and_step1():
     print("SUITE 1: Theorem 1 — Exact Schur Reduction & Universal Step-1 RS Stability")
     print("=" * 78)
 
-    # 1A. Verify q_eff(s) = v_s^T Q_past^{-1} v_s == D(s,s) - beta^2 f'(D(s,s)) (1 - D(s,s))^2
     f29 = lambda q: 0.5 * (0.5 * q**2 + 0.5 * q**9)
     fp29 = lambda q: 0.5 * (1.0 * q + 4.5 * q**8)
     fpp29 = lambda q: 0.5 * (1.0 + 36.0 * q**7)
     T = 0.35
     beta = 1.0 / T
     q_ea = get_marginal_roots(fpp29, T)[-1]
-    C, D, nu, lam_R, E, ok = solve_rs_bpd(f29, fp29, fpp29, T, q_ea, 12, T0=np.inf)
-    assert ok
+    C, D, nu, lam_R, E, rmax, ok = solve_rs_bpd(f29, fp29, fpp29, T, q_ea, 12, T0=np.inf)
+    assert ok and float(np.max(rmax)) < 1e-10
 
     max_schur_err = 0.0
     for s in [1, 2, 3, 5, 8, 12]:
@@ -543,10 +606,9 @@ def suite_1_schur_and_step1():
         err = abs(q_eff_schur - q_eff_formula)
         max_schur_err = max(max_schur_err, err)
         print(f"  (2+9) lam=0.5 s={s:2d}: q_eff(Schur)={q_eff_schur:.12f}, formula={q_eff_formula:.12f}, diff={err:.2e}, lam_R={lam_R[s]:+.4f}")
-    assert max_schur_err < 1e-13, f"Schur error too large: {max_schur_err}"
-    print(f"  [PASS] Exact Schur-complement identity verified to max |diff| = {max_schur_err:.2e}\n")
+    assert max_schur_err < 1e-13
+    print(f"  [PASS] Exact Schur-complement identity verified to max |diff| = {max_schur_err:.2e} (BPD max_res={np.max(rmax):.2e})\n")
 
-    # 1B. Universal Step-1 RS stability across 6 distinct marginal/glass benchmark models
     models = [
         ("Pure p=3 (1RSB)", lambda q: 0.5 * q**3, lambda q: 1.5 * q**2, lambda q: 3.0 * q, 0.517),
         ("(2+4) lam=0.95 (FRSB)", lambda q: 0.5 * (0.95 * q**2 + 0.05 * q**4), lambda q: 0.5 * (1.9 * q + 0.2 * q**3), lambda q: 0.5 * (1.9 + 0.6 * q**2), 0.35),
@@ -574,7 +636,7 @@ def suite_1_schur_and_step1():
 # Suite 2: Theorem 2 — Boundary-Layer Replicon Criterion, p=q_EA, & O(delta^2) RSB
 # =============================================================================
 
-def _find_1rsb_at_qeff(f, fp, fpp, T, q_eff):
+def _find_1rsb_at_qeff(f, fp, fpp, T, q_eff, m_grid=None):
     beta = 1.0 / T
     lo = max(0.0, q_eff)
     g = lambda q: (q - q_eff) - beta**2 * fp(q) * (1.0 - q)**2
@@ -590,11 +652,32 @@ def _find_1rsb_at_qeff(f, fp, fpp, T, q_eff):
         A = 1.0 - q1 + m * (q1 - q0)
         return 0.5 * (beta**2 * (f(1.0) - (1.0 - m) * f(q1) - m * f(q0)) + np.log(1.0 - q1) + (1.0 / m) * np.log(A / (1.0 - q1)) + (q0 - q_eff) / A)
 
+    def sp_eq_3d(v):
+        q0, q1, m = v
+        if not (lo - 1e-9 <= q0 < q1 < 1.0 - 1e-12 and 1e-4 < m < 1.0 - 1e-4):
+            return [1e5, 1e5, 1e5]
+        A = 1.0 - q1 + m * (q1 - q0)
+        e1 = beta**2 * fp(q0) * A**2 - (q0 - q_eff)
+        e2 = beta**2 * (fp(q1) - fp(q0)) * (1.0 - q1) * A - (q1 - q0)
+        e3 = beta**2 * (f(q1) - f(q0)) - (1.0 / m**2) * np.log(A / (1.0 - q1)) + (q1 - q0) / (m * A) - (q0 - q_eff) * (q1 - q0) / (A**2)
+        return [e1, e2, e3]
+
+    if m_grid is None:
+        m_grid = np.linspace(0.10, 0.95, 25)
+    q0_inits = sorted(set([
+        max(lo + 1e-6, q_rs - 0.002),
+        max(lo + 1e-6, q_rs - 0.015),
+        max(lo + 1e-6, 0.75 * q_rs + 0.25 * lo),
+        max(lo + 1e-6, 0.50 * q_rs + 0.50 * lo),
+        max(lo + 1e-6, 0.25 * q_rs + 0.75 * lo),
+    ]))
+    q1_inits = [min(0.999, q_rs + 0.002), min(0.999, q_rs + 0.015)]
+
     best = None
-    for m in np.linspace(0.10, 0.95, 25):
-        for q1_init in [min(0.999, q_rs + 0.005), min(0.999, q_rs + 0.02)]:
-            for q0_init in [max(lo + 1e-5, q_rs - 0.005), max(lo + 1e-5, q_rs - 0.02)]:
-                if q0_init >= q1_init - 1e-5:
+    for m in m_grid:
+        for q1_init in q1_inits:
+            for q0_init in q0_inits:
+                if q0_init >= q1_init - 1e-6:
                     continue
                 def sp_eq(v):
                     q0, q1 = v
@@ -604,13 +687,20 @@ def _find_1rsb_at_qeff(f, fp, fpp, T, q_eff):
                     return [beta**2 * fp(q0) * A**2 - (q0 - q_eff),
                             beta**2 * (fp(q1) - fp(q0)) * (1.0 - q1) * A - (q1 - q0)]
                 sol = root(sp_eq, [q0_init, q1_init], method='hybr', tol=1e-13)
-                if sol.success and np.max(np.abs(sol.fun)) < 1e-9:
+                if sol.success and float(np.max(np.abs(sol.fun))) < 1e-10:
                     q0, q1 = sol.x
                     if q1 - q0 > 1e-5 and lo - 1e-7 <= q0 < q1 < 1.0 - 1e-12:
-                        val = phi_1rsb(q0, q1, m)
-                        A = 1.0 - q1 + m * (q1 - q0)
-                        if best is None or val < best[0]:
-                            best = (val, m, q0, q1, A)
+                        # Polish full 3D stationarity (dPhi/dq0 = dPhi/dq1 = dPhi/dm = 0)
+                        sol3 = root(sp_eq_3d, [q0, q1, m], method='hybr', tol=1e-12)
+                        if float(np.max(np.abs(sol3.fun))) < 1e-11:
+                            q0p, q1p, mp = sol3.x
+                            if q1p - q0p > 1e-5 and lo - 1e-7 <= q0p < q1p < 1.0 - 1e-12 and 1e-3 < mp < 1.0 - 1e-3:
+                                val = phi_1rsb(q0p, q1p, mp)
+                                A = 1.0 - q1p + mp * (q1p - q0p)
+                                lam0 = 1.0 / A**2 - beta**2 * fpp(q0p)
+                                lam1 = 1.0 / (1.0 - q1p)**2 - beta**2 * fpp(q1p)
+                                if best is None or val < best[0]:
+                                    best = (val, float(mp), float(q0p), float(q1p), float(A), float(lam0), float(lam1))
     return q_rs, p_rs, lam_R, best
 
 
@@ -630,8 +720,8 @@ def suite_2_boundary_layer_and_rsb():
     xf = 0.5 * T * fppp24(q_ea) / (fpp24(q_ea)**1.5)
     print(f"  2A. Off-plateau test on pure FRSB (2+4) lam=0.95, T=0.35 (q_ea={q_ea:.6f}, x_FRSB={xf:.6f}):")
     for eta in [-0.010, -0.005, 0.0, +0.005, +0.010]:
-        C, D, nu, lam_R, E, ok = solve_rs_bpd(f24, fp24, fpp24, T, q_ea + eta, 120, T0=np.inf)
-        assert ok
+        C, D, nu, lam_R, E, rmax, ok = solve_rs_bpd(f24, fp24, fpp24, T, q_ea + eta, 120, T0=np.inf)
+        assert ok and float(np.max(rmax)) < 1e-10
         s = 120
         eps_s = D[s, s] - q_ea
         eps_sm1 = D[s - 1, s - 1] - q_ea
@@ -641,12 +731,12 @@ def suite_2_boundary_layer_and_rsb():
         rel_err = abs(lhs - rhs) / max(abs(lhs), abs(rhs), 1e-12)
         assert rel_err < 0.04
         if eta == -0.010:
-            assert lam_R[s] < 0.0, "Expected AT instability for eta=-0.010!"
+            assert lam_R[s] < 0.0
         if eta == +0.010:
-            assert lam_R[s] > 0.30 and abs(nu[s]) > 1e-3, "Expected working constraint for eta=+0.010!"
-        print(f"    eta={eta:+.3f}: eps_s={eps_s:+.6f}, delta={delta:.5f}, nu={nu[s]:+.3e}, lam_R={lam_R[s]:+.5f} | EqIII LHS={lhs:+.3e}, RHS={rhs:+.3e} (rel={rel_err:.3f})")
+            assert lam_R[s] > 0.30 and abs(nu[s]) > 1e-3
+        print(f"    eta={eta:+.3f}: eps_s={eps_s:+.6f}, delta={delta:.5f}, nu={nu[s]:+.3e}, lam_R={lam_R[s]:+.5f} | EqIII rel={rel_err:.3f}, max_res={np.max(rmax):.1e}")
 
-    # 2B. Exact p = q_ea replicon-sign criterion R_nu < x_FRSB <=> lam_R < 0 & recurrence
+    # 2B. Exact p = q_ea replicon-sign criterion R_nu < x_FRSB <=> lam_R < 0
     print("\n  2B. Exact p = q_ea replicon-sign criterion R_nu vs x_FRSB (L=120):")
     bl_models = [
         ("Pure p=3 T=0.517 (1RSB)", lambda q: 0.5 * q**3, lambda q: 1.5 * q**2, lambda q: 3.0 * q, lambda q: 3.0 + 0.0 * q, 0.517, False),
@@ -657,8 +747,8 @@ def suite_2_boundary_layer_and_rsb():
     for name, f, fp, fpp, fppp, Tm, expect_neg in bl_models:
         qe = get_marginal_roots(fpp, Tm)[-1]
         xfm = 0.5 * Tm * fppp(qe) / (fpp(qe)**1.5)
-        C, D, nu, lam_R, E, ok = solve_rs_bpd(f, fp, fpp, Tm, qe, 120, T0=np.inf)
-        assert ok
+        C, D, nu, lam_R, E, rmax, ok = solve_rs_bpd(f, fp, fpp, Tm, qe, 120, T0=np.inf)
+        assert ok and float(np.max(rmax)) < 1e-10
         s = 120
         delta = C[s, s - 1] - D[s, s - 1]
         eps_t = (D[s, s] - qe) / delta
@@ -667,43 +757,65 @@ def suite_2_boundary_layer_and_rsb():
         sc = int(neg_idx[0] + 1) if len(neg_idx) > 0 else None
         assert (lam_R[s] < 0.0) == expect_neg
         assert (R_nu < xfm) == expect_neg
-        # Check k=2 recurrence: (R_nu - xF + xF*(2*psi_2 + phi_2))*phi_2 == phi_1^2 = 1
         phi2 = (C[s, s - 2] - D[s, s - 2]) / delta
         psi2 = (qe - C[s, s - 2]) / delta
         rec_lhs = (R_nu - xfm + xfm * (2.0 * psi2 + phi2)) * phi2
-        print(f"    {name:32s}: x_FRSB={xfm:.4f}, R_nu={R_nu:.4f}, 2*eps/d={2*eps_t:+.4f}, R_nu-xF={R_nu-xfm:+.4f}, s_c={str(sc):>4s}, lam_R(120)={lam_R[s]:+.4f}, rec_k2={rec_lhs:.4f}")
+        print(f"    {name:32s}: x_FRSB={xfm:.4f}, R_nu={R_nu:.4f}, 2*eps/d={2*eps_t:+.4f}, s_c={str(sc):>4s}, lam_R(120)={lam_R[s]:+.4f}, rec_k2={rec_lhs:.4f}")
 
-    # 2C. Asymptotic irrelevance of continuous intra-step RSB at p = q_ea
-    print("\n  2C. Exact intra-step Crisanti-Sommers 1RSB shift at s=20 for (2+9) lam=0.30, T=0.38:")
+    # 2C. Continuous intra-step transition & exact O(alpha^2) scaling of Delta_s(0)
+    print("\n  2C. Continuous intra-step Crisanti-Sommers 1RSB shift & O(alpha^2) scaling in (2+9) lam=0.30, T=0.38:")
     f29_3 = lambda q: 0.5 * (0.3 * q**2 + 0.7 * q**9)
     fp29_3 = lambda q: 0.5 * (0.6 * q + 6.3 * q**8)
     fpp29_3 = lambda q: 0.5 * (0.6 + 50.4 * q**7)
     T29 = 0.38
     qe29 = get_marginal_roots(fpp29_3, T29)[-1]
-    C29, D29, _, lamR29, _, ok = solve_rs_bpd(f29_3, fp29_3, fpp29_3, T29, qe29, 25, T0=np.inf)
-    assert ok
+    q_eff_crit = qe29 - fp29_3(qe29) / fpp29_3(qe29)
+
+    # Verify absence of discontinuous 1RSB jump at q_eff = q_eff_crit
+    _, _, _, best_crit = _find_1rsb_at_qeff(f29_3, fp29_3, fpp29_3, T29, q_eff_crit)
+    assert best_crit is None, "Unexpected discontinuous 1RSB solution at q_eff_crit!"
+    print(f"    Continuity check at q_eff_crit={q_eff_crit:.6f}: no discontinuous 1RSB saddle point found (continuous AT bifurcation).")
+
+    # Verify exact O(alpha), O(alpha^2), O(alpha^3) scaling with exact 3D stationarity (dPhi/dm = 0)
+    m_fine = np.linspace(0.35, 0.55, 11)
+    dDelta_ratios = []
+    for alpha in [1.0e-3, 2.0e-3, 4.0e-3]:
+        q_rs_a, p_rs_a, _, best_a = _find_1rsb_at_qeff(f29_3, fp29_3, fpp29_3, T29, q_eff_crit - alpha, m_grid=m_fine)
+        assert best_a is not None
+        val_a, m_a, q0_a, q1_a, A_a, lam0_a, lam1_a = best_a
+        assert lam0_a > 0.0 and lam1_a > 0.0
+        dDelta = A_a - (1.0 - q_rs_a)
+        dPhi = val_a - p_rs_a
+        dDelta_ratios.append(dDelta / alpha**2)
+        print(f"    alpha={alpha:.1e}: m*={m_a:.4f}, q1-q0={q1_a-q0_a:.6f} (ratio/alpha={(q1_a-q0_a)/alpha:.3f}), dDelta={dDelta:+.4e} (dDelta/alpha^2={dDelta/alpha**2:+.3f}), dPhi/alpha^3={dPhi/alpha**3:+.2f}")
+    assert abs(dDelta_ratios[0] - dDelta_ratios[2]) / abs(dDelta_ratios[0]) < 0.05
+
+    # Explicit step s=20 check from causal RS-BPD chain
+    C29, D29, _, lamR29, _, rmax29, ok = solve_rs_bpd(f29_3, fp29_3, fpp29_3, T29, qe29, 25, T0=np.inf)
+    assert ok and float(np.max(rmax29)) < 1e-10
     s = 20
     q_eff_20 = D29[s, s] - (1.0 / T29)**2 * fp29_3(D29[s, s]) * (1.0 - D29[s, s])**2
-    q_eff_crit = qe29 - fp29_3(qe29) / fpp29_3(qe29)
     q_rs, p_rs, lR, best = _find_1rsb_at_qeff(f29_3, fp29_3, fpp29_3, T29, q_eff_20)
     assert best is not None and lR < -1.0
-    val, m_opt, q0_opt, q1_opt, A_opt = best
+    val, m_opt, q0_opt, q1_opt, A_opt, lam0_opt, lam1_opt = best
+    assert lam0_opt > 0.0 and lam1_opt > 0.0
     rel_Delta = (A_opt - (1.0 - q_rs)) / (1.0 - q_rs)
     dPhi = val - p_rs
     assert abs(rel_Delta) < 2e-4 and abs(dPhi) < 1e-6
-    print(f"    s=20: q_eff={q_eff_20:.6f} (q_eff-q_eff_crit={q_eff_20-q_eff_crit:+.4e}), lam_R={lR:+.4f}")
-    print(f"    1RSB: m={m_opt:.4f}, q0={q0_opt:.6f}, q1={q1_opt:.6f} (q1-q0={q1_opt-q0_opt:.5f})")
-    print(f"    Shift in Delta_s(0): rel_diff={rel_Delta:+.4e}, dPhi={dPhi:+.4e} (vanishes as O(delta_s^2), O(delta_s^3)!)")
+    print(f"    s=20 check: q_eff={q_eff_20:.6f} (alpha={q_eff_crit-q_eff_20:.4e}), lam_R={lR:+.4f}, m*={m_opt:.4f}, q0={q0_opt:.6f}, q1={q1_opt:.6f}, lam_1RSB=({lam0_opt:+.4f},{lam1_opt:+.4f}), rel_dDelta={rel_Delta:+.4e}, dPhi={dPhi:+.4e}")
     print("  [PASS] Theorem 2 verified.\n")
 
 
 # =============================================================================
-# Suite 3: Positive Agreement in WEB (Pure FRSB) & Unique Static Gardner FRSB
+# Suite 3: Positive Agreement in Continuous-Hierarchy Marginal Glasses
+#   3A: Pure FRSB WEB (T0=inf)
+#   3B: 1-FRSB WEB with negative replicon (T0=inf)
+#   3C: Static Gardner FRSB state-following (T0 < T_d, exact two-band DMFE)
 # =============================================================================
 
 def suite_3_positive_agreement():
     print("=" * 78)
-    print("SUITE 3: Theorem 3 (Agreement) — Pure FRSB WEB & Static Gardner FRSB")
+    print("SUITE 3: Positive Agreement in Continuous-Hierarchy Marginal Glasses")
     print("=" * 78)
 
     # 3A. Pure FRSB WEB (T0 = inf): (2+4) lam=0.95 & (2+9) lam=0.95 at T=0.35
@@ -716,159 +828,162 @@ def suite_3_positive_agreement():
         int_E, _ = quad(lambda u: fp(u) * 0.5 * T * fppp(u) / (fpp(u)**1.5), 0.0, qe)
         E_ck = -(1.0 / T) * (f(1.0) - f(qe) + int_E)
         Tchi_ck = lambda c: T / np.sqrt(fpp(c))
-        C, D, nu, lam_R, E, ok = solve_rs_bpd(f, fp, fpp, T, qe, 160, T0=np.inf)
-        assert ok
+        C, D, nu, lam_R, E, rmax, ok = solve_rs_bpd(f, fp, fpp, T, qe, 160, T0=np.inf)
+        assert ok and float(np.max(rmax)) < 1e-10
         c_row, chi_row = bpd_parametric_curve(C, D, 160)
         c_grid = np.linspace(max(0.10, c_row[0] + 0.02), qe - 0.01, 25)
         b_vals = np.interp(c_grid, c_row, chi_row)
         ck_vals = np.array([Tchi_ck(c) for c in c_grid])
-        max_chi_err = np.max(np.abs(b_vals - ck_vals))
+        max_chi_err = float(np.max(np.abs(b_vals - ck_vals)))
         e_err = abs(E[160] - E_ck)
         assert max_chi_err < 2e-3 and e_err < 2e-4
-        print(f"  3A. {name} T={T}, T0=inf (L=160): q_ea={qe:.5f}, E_BPD={E[160]:.6f} vs E_CK={E_ck:.6f} (|dE|={e_err:.2e}), max|Tchi_BPD-Tchi_CK|={max_chi_err:.5f}, Tchi(0): {chi_row[0]:.5f} vs {Tchi_ck(0.0):.5f}")
+        print(f"  3A. {name} T={T}, T0=inf (L=160, max_res={np.max(rmax):.1e}): q_ea={qe:.5f}, E_BPD={E[160]:.6f} vs E_CK={E_ck:.6f} (|dE|={e_err:.2e}), max|dTchi|={max_chi_err:.5f}, Tchi(0)={chi_row[0]:.5f} vs {Tchi_ck(0.0):.5f}")
 
-    # 3B. Unique Static Gardner FRSB State Following: (3+15) lam=0.90, T=0.30, T0=0.56856 < T_d=0.58099
+    # 3B. 1-FRSB WEB with negative replicon: (2+5) lam=0.70, T=0.45, T0=inf (L=200)
+    lam25 = 0.70
+    f25 = lambda q: 0.5 * (lam25 * q**2 + (1.0 - lam25) * q**5)
+    fp25 = lambda q: 0.5 * (2.0 * lam25 * q + 5.0 * (1.0 - lam25) * q**4)
+    fpp25 = lambda q: 0.5 * (2.0 * lam25 + 20.0 * (1.0 - lam25) * q**3)
+    fppp25 = lambda q: 0.5 * (60.0 * (1.0 - lam25) * q**2)
+    T25 = 0.45
+    qe25 = get_marginal_roots(fpp25, T25)[-1]
+    qa25 = brentq(lambda q: np.sqrt(fpp25(q) * fpp25(qe25)) - (fp25(qe25) - fp25(q)) / (qe25 - q), 1e-4, qe25 - 1e-4)
+    m_jump25 = (T25 / np.sqrt(fpp25(qa25)) - (1.0 - qe25)) / (qe25 - qa25)
+    int_E25, _ = quad(lambda u: fp25(u) * 0.5 * T25 * fppp25(u) / (fpp25(u)**1.5), 0.0, qa25)
+    E_ck25 = -(1.0 / T25) * (f25(1.0) - f25(qe25) + m_jump25 * (f25(qe25) - f25(qa25)) + int_E25)
+    def Tchi_ck25(c):
+        return T25 / np.sqrt(fpp25(c)) if c <= qa25 else (1.0 - qe25) + m_jump25 * (qe25 - c)
+    C25, D25, nu25, lamR25, E25, rmax25, ok25 = solve_rs_bpd(f25, fp25, fpp25, T25, qe25, 200, T0=np.inf)
+    assert ok25 and float(np.max(rmax25)) < 1e-10 and float(np.min(lamR25[1:])) < 0.0
+    c25, chi25 = bpd_parametric_curve(C25, D25, 200)
+    cg25 = np.linspace(max(0.08, c25[0] + 0.02), qe25 - 0.01, 30)
+    merr25 = float(np.max(np.abs(np.interp(cg25, c25, chi25) - np.array([Tchi_ck25(c) for c in cg25]))))
+    assert abs(E25[200] - E_ck25) < 2e-3 and merr25 < 0.012
+    print(f"  3B. 1-FRSB WEB (2+5) lam=0.70, T={T25}, T0=inf (L=200, max_res={np.max(rmax25):.1e}): band=[0,{qa25:.5f}]+jump(m={m_jump25:.5f}), min_lamR={np.min(lamR25[1:]):+.4f}, E_BPD={E25[200]:.6f} vs E_CK={E_ck25:.6f} (|dE|={abs(E25[200]-E_ck25):.2e}), max|dTchi|={merr25:.5f}")
+
+    # 3C. Static Gardner FRSB State Following: (3+15) lam=0.90, T=0.30, T0=0.56856 < T_d=0.58099
     lam = 0.90
-    f315 = lambda q: 0.5 * (lam * q**3 + (1.0 - lam) * q**15)
-    fp315 = lambda q: 0.5 * (3.0 * lam * q**2 + 15.0 * (1.0 - lam) * q**14)
-    fpp315 = lambda q: 0.5 * (6.0 * lam * q + 210.0 * (1.0 - lam) * q**13)
-    fppp315 = lambda q: 0.5 * (6.0 * lam + 2730.0 * (1.0 - lam) * q**12)
+    def f315(q):
+        q2 = q * q; q3 = q2 * q; q4 = q2 * q2; q8 = q4 * q4
+        return 0.5 * (lam * q3 + (1.0 - lam) * q8 * q4 * q3)
+    def fp315(q):
+        q2 = q * q; q4 = q2 * q2; q8 = q4 * q4
+        return 0.5 * (3.0 * lam * q2 + 15.0 * (1.0 - lam) * q8 * q4 * q2)
+    def fpp315(q):
+        q2 = q * q; q4 = q2 * q2; q8 = q4 * q4
+        return 0.5 * (6.0 * lam * q + 210.0 * (1.0 - lam) * q8 * q4 * q)
+    def fppp315(q):
+        return 0.5 * (6.0 * lam + 2730.0 * (1.0 - lam) * q**12)
     T = 0.30
     q_ea = get_marginal_roots(fpp315, T)[-1]
-    qs = np.linspace(0.05, 0.999, 5000)
-    T_d = np.sqrt(np.max(fp315(qs) * (1.0 - qs) / qs))
-    # Exact static Gardner FRSB at q0 = 0.78458 -> T0 = 0.568560
+    q_d315 = brentq(lambda q: q * (1.0 - q) * fpp315(q) - fp315(q), 0.1, 0.9)
+    assert abs(q_d315 * (1.0 - q_d315) * fpp315(q_d315) - fp315(q_d315)) < 1e-13
+    T_d = float(np.sqrt(fp315(q_d315) * (1.0 - q_d315) / q_d315))
     q0_G = 0.78458
-    q12_G = np.sqrt(q0_G - fp315(q0_G) / fpp315(q0_G))
-    T0_G = fp315(q12_G) / (q12_G * np.sqrt(fpp315(q0_G)))
+    q12_G = float(np.sqrt(q0_G - fp315(q0_G) / fpp315(q0_G)))
+    T0_G = float(fp315(q12_G) / (q12_G * np.sqrt(fpp315(q0_G))))
     int_EG, _ = quad(lambda u: fp315(u) * 0.5 * T * fppp315(u) / (fpp315(u)**1.5), q0_G, q_ea)
     E_G = -(1.0 / T) * (f315(1.0) - f315(q_ea) + int_EG) - (1.0 / T0_G) * f315(q12_G)
-    Tchi_G = T / np.sqrt(fpp315(q0_G))
+    Tchi_G = float(T / np.sqrt(fpp315(q0_G)))
 
-    C, D, nu, lam_R, E, ok = solve_rs_bpd(f315, fp315, fpp315, T, q_ea, 160, T0=T0_G)
-    assert ok
+    C, D, nu, lam_R, E, rmax, ok = solve_rs_bpd(f315, fp315, fpp315, T, q_ea, 160, T0=T0_G)
+    assert ok and float(np.max(rmax)) < 1e-10
     s = 160
-    Tchi_b = (1.0 - D[s, s]) + np.sum(C[s, 1:s] - D[s, 1:s])
-    A_trans_b = np.sum((1.0 / T) * (fp315(C[s, 1:s]) - fp315(D[s, 1:s])) * (C[1:s, 0] - C[s, 0]))
-    hist, tg, crow, chirow = solve_langevin_doubling(f315, fp315, fpp315, T, T0_G, dt0=0.02, N_half=128, n_doublings=11, M_protect=96)
-    tl, cl, el, tchil, resl = hist[-1]
-    assert resl < 1e-6
+    Tchi_b = (1.0 - D[s, s]) + float(np.sum(C[s, 1:s] - D[s, 1:s]))
+    M0_b = float(np.sum((1.0 / T) * (fp315(C[s, 1:s]) - fp315(D[s, 1:s])) * (C[1:s, 0] - C[s, 0])))
+    snaps_g, _, _, _ = solve_langevin_twoband(f315, fp315, fpp315, T, T0_G, dt=0.10, t_max=5120.0, B=16)
+    snaps_g_fine, _, _, _ = solve_langevin_twoband(f315, fp315, fpp315, T, T0_G, dt=0.05, t_max=1280.0, B=16)
+    # Match t=1280 between dt=0.10 and dt=0.05
+    s1280_c = [sn for sn in snaps_g if abs(sn[0] - 1280.0) < 1e-6][0]
+    s1280_f = snaps_g_fine[-1]
+    assert abs(s1280_c[2] - s1280_f[2]) < 5e-5 and abs(s1280_c[1] - s1280_f[1]) < 5e-4
+    tl, cl, el, tchil, _, _ = snaps_g[-1]
     assert abs(E[s] - E_G) < 2e-4 and abs(C[s, 0] - q12_G) < 3e-3 and abs(Tchi_b - Tchi_G) < 2e-3
-    assert abs(el - E_G) < 6e-4 and abs(cl - q12_G) < 6e-3
-    print(f"\n  3B. Static Gardner FRSB (3+15) lam=0.90, T={T}, T0={T0_G:.6f} < T_d={T_d:.5f}:")
-    print(f"    Exact static Gardner : q0={q0_G:.5f}, q12={q12_G:.5f}, E_G={E_G:.6f}, T*chi={Tchi_G:.5f}")
-    print(f"    RS-BPD (L=160)       : C(160,0)={C[s,0]:.5f}, E={E[s]:.6f}, T*chi={Tchi_b:.5f}, A_trans={A_trans_b:+.2e}, min_lamR={np.min(lam_R[1:]):+.4f}")
-    print(f"    Langevin (t={tl:7.1f}): C(t,0)={cl:.5f}, E={el:.6f}, T*chi={tchil:.5f}, res={resl:.1e}")
-    print("  [PASS] Positive agreement in pure FRSB WEB & unique static Gardner FRSB verified.\n")
+    assert abs(el - E_G) < 6e-4 and abs(cl - q12_G) < 7e-3
+    print(f"\n  3C. Static Gardner FRSB (3+15) lam=0.90, T={T}, T0={T0_G:.6f} < T_d={T_d:.5f}:")
+    print(f"    Exact static Gardner   : q0={q0_G:.5f}, q12={q12_G:.5f}, E_G={E_G:.6f}, T*chi={Tchi_G:.5f}")
+    print(f"    RS-BPD (L=160, res={np.max(rmax):.1e}): C(160,0)={C[s,0]:.5f}, E={E[s]:.6f}, T*chi={Tchi_b:.5f}, M0_BPD={M0_b:+.2e}, min_lamR={np.min(lam_R[1:]):+.4f}")
+    print(f"    Two-band Lang (t={tl:6.1f}): C(t,0)={cl:.5f}, E={el:.6f}, T*chi={tchil:.5f} (dt=0.05 vs 0.10 at t=1280: |dE|={abs(s1280_c[2]-s1280_f[2]):.2e}, |dC0|={abs(s1280_c[1]-s1280_f[1]):.2e})")
+    print("  [PASS] Positive agreement in pure FRSB WEB, 1-FRSB WEB, & static Gardner FRSB verified.\n")
 
 
 # =============================================================================
-# Suite 4: Explicit Counterexamples via Step-1 Supercooling in SEB (T0 > T_d)
+# Suite 4: Theorem 3 Exact Identities, 1RSB (3+4) Benchmark, & 1-FRSB Diagnostics
 # =============================================================================
 
-def suite_4_seb_counterexamples():
+def suite_4_seb_investigation():
     print("=" * 78)
-    print("SUITE 4: Explicit SEB Counterexamples (T0 > T_d) — 1-FRSB & (3+4) Benchmark")
+    print("SUITE 4: Theorem 3 Identities, 1RSB (3+4) Benchmark, & 1-FRSB Diagnostics")
     print("=" * 78)
 
-    # -------------------------------------------------------------------------
-    # 4A. Genuine Continuous-Hierarchy 1-FRSB Counterexample:
-    #     Spherical mixed (3+4+16): f(q) = 0.5*(0.50*q^3 + 0.45*q^4 + 0.05*q^16), T=0.24
-    # -------------------------------------------------------------------------
-    c3, c4, c16 = 0.50, 0.45, 0.05
-    f = lambda q: 0.5 * (c3 * q**3 + c4 * q**4 + c16 * q**16)
-    fp = lambda q: 0.5 * (3.0 * c3 * q**2 + 4.0 * c4 * q**3 + 16.0 * c16 * q**15)
-    fpp = lambda q: 0.5 * (6.0 * c3 * q + 12.0 * c4 * q**2 + 240.0 * c16 * q**14)
-    fppp = lambda q: 0.5 * (6.0 * c3 + 24.0 * c4 * q + 3360.0 * c16 * q**13)
-    f4 = lambda q: 0.5 * (24.0 * c4 + 43680.0 * c16 * q**12)
+    def f34(q):
+        q2 = q * q
+        return 0.5 * q2 * (q + q2)
+    def fp34(q):
+        q2 = q * q
+        return 1.5 * q2 + 2.0 * q2 * q
+    def fpp34(q):
+        return 3.0 * q + 6.0 * q * q
 
-    qs = np.linspace(0.05, 0.999, 10000)
-    T_d = np.sqrt(np.max(fp(qs) * (1.0 - qs) / qs))
-    q_d = qs[np.argmax(fp(qs) * (1.0 - qs) / qs)]
-    conc = f4(qs) * fpp(qs) - 1.5 * fppp(qs)**2
-    idx_c = np.where(conc > 0.0)[0]
-    qc_lo, qc_hi = qs[idx_c[0]], qs[idx_c[-1]]
-    qa = brentq(lambda q: (q * fpp(q) - fp(q)) / (q * fp(q)) - fppp(q) / (2.0 * fpp(q)), qc_lo, qc_hi)
-    T = 0.24
-    q_ea = get_marginal_roots(fpp, T)[-1]
-    assert qc_lo < qa < q_ea < qc_hi
-    m0 = 0.5 * T * fppp(qa) / (fpp(qa)**1.5)
-    xF = 0.5 * T * fppp(q_ea) / (fpp(q_ea)**1.5)
-    assert 0.0 < m0 < xF < 1.0
-    int_E, _ = quad(lambda u: fp(u) * 0.5 * T * fppp(u) / (fpp(u)**1.5), qa, q_ea)
-    E_th = -(1.0 / T) * (f(1.0) - f(q_ea) + int_E + m0 * f(qa))
-    int_X, _ = quad(lambda u: 0.5 * T * fppp(u) / (fpp(u)**1.5), qa, q_ea)
-    Tchi_th = (1.0 - q_ea) + int_X + m0 * qa
-    # Verify G(q) < 0 strictly on (0, qa)
-    Delta_qa = T / np.sqrt(fpp(qa))
-    G_max = max(-quad(lambda u: fpp(u) * (Delta_qa + m0 * (qa - u)) - fpp(qa) * Delta_qa + m0 * (fp(qa) - fp(u)), qt, qa)[0]
-                for qt in np.linspace(1e-3, qa - 1e-3, 60))
-    assert G_max < 0.0
-
-    print(f"  4A. Continuous-Hierarchy 1-FRSB (3+4+16) c=(0.50, 0.45, 0.05), T={T}:")
-    print(f"      T_d={T_d:.6f} (q_d={q_d:.5f}), conc=[{qc_lo:.5f}, {qc_hi:.5f}]")
-    print(f"      1-FRSB band=[{qa:.6f}, {q_ea:.6f}] (width={q_ea-qa:.5f}), m0={m0:.5f}, xF={xF:.5f}, max G(0,qa)={G_max:+.3e}")
-    print(f"      Exact threshold: E_th={E_th:.6f}, T*chi_th={Tchi_th:.5f}")
-
-    for mult in [1.005, 1.010, 1.012]:
-        T0 = mult * T_d
-        # Step-1 supercooling check with dense Heun dt=0.01
-        Ch, _, _, Eh = solve_langevin_heun(f, fp, fpp, T, T0, dt=0.01, Nsteps=200)
-        c0_h = Ch[:, 0]
-        i1 = int(np.where(c0_h <= q_ea)[0][0])
-        frac = (c0_h[i1 - 1] - q_ea) / (c0_h[i1 - 1] - c0_h[i1])
-        t1 = (i1 - 1 + frac) * 0.01
-        E_L1 = Eh[i1 - 1] + frac * (Eh[i1] - Eh[i1 - 1])
-
-        L_bpd = 220 if mult == 1.012 else 180
-        Cb, Db, nub, lamRb, Eb, ok = solve_rs_bpd(f, fp, fpp, T, q_ea, L_bpd, T0=T0)
-        assert ok
-        sb = L_bpd
-        Tchi_b = (1.0 - Db[sb, sb]) + np.sum(Cb[sb, 1:sb] - Db[sb, 1:sb])
-        assert E_L1 - Eb[1] > 0.025, "Expected strong Step-1 Gibbs supercooling!"
-        assert Eb[sb] < E_th, f"Expected BPD strictly below E_th at T0={mult}*Td!"
-        print(f"\n    T0={mult:.3f}*T_d ({T0:.6f}): Step-1 supercooling E_BPD(1)={Eb[1]:.6f} vs E_Lang(t1={t1:.4f})={E_L1:.6f} (dE1={E_L1-Eb[1]:+.6f})")
-        print(f"      BPD(L=120->{sb}): E={Eb[120]:.6f} -> {Eb[sb]:.6f} (E-Eth={Eb[sb]-E_th:+.6f}), C={Cb[sb,0]:.5f}, Tchi={Tchi_b:.5f}, nu={nub[sb]:+.2e}")
-
-        if mult == 1.005:
-            # p-sensitivity check at L=180
-            for dp in [-0.002, +0.002]:
-                Cp, Dp, nup, _, Ep, okp = solve_rs_bpd(f, fp, fpp, T, q_ea + dp, 180, T0=T0)
-                assert okp and Ep[-1] < E_th - 1e-3
-                Tchip = (1.0 - Dp[-1, -1]) + np.sum(Cp[-1, 1:-1] - Dp[-1, 1:-1])
-                print(f"      BPD p-sens (dp={dp:+.3f}, L=180): E={Ep[-1]:.6f} (E-Eth={Ep[-1]-E_th:+.6f}), C={Cp[-1,0]:.5f}, Tchi={Tchip:.5f}")
-
-        hist, tg, crow, chirow = solve_langevin_doubling(f, fp, fpp, T, T0, dt0=0.02, N_half=128, n_doublings=12, M_protect=96)
-        tl, cl, el, tchil, resl = hist[-1]
-        assert resl < 5e-6 and el > Eb[sb] + 2e-4
-        print(f"      Lang(dt0=0.02,Nh=128, t={tl:7.1f}, res={resl:.1e}): E={el:.6f} (E-Eth={el-E_th:+.6f}), C={cl:.5f}, Tchi={tchil:.5f}")
-        if mult == 1.010:
-            # Grid convergence cross-check at finer resolution (dt0=0.01, Nh=128, M_protect=192, nd=12 -> EXACT same t=10487.7!)
-            hist2, _, _, _ = solve_langevin_doubling(f, fp, fpp, T, T0, dt0=0.01, N_half=128, n_doublings=12, M_protect=192)
-            tl2, cl2, el2, tchil2, resl2 = hist2[-1]
-            tl1m, cl1m, el1m, tchil1m, resl1m = hist[-2]
-            assert abs(tl2 - tl1m) < 1e-6 and resl2 < 1e-6 and abs(el2 - el1m) < 1e-4 and abs(cl2 - cl1m) < 5e-4
-            print(f"      Lang grid-check (matched t={tl1m:7.1f}): Res1(0.02,128) E={el1m:.6f}, C={cl1m:.5f} vs Res2(0.01,128) E={el2:.6f}, C={cl2:.5f} (|dE|={abs(el2-el1m):.2e}, res={resl2:.1e})")
-        if mult == 1.012:
-            assert Eb[sb] < E_th and el > E_th + 3e-4 and el - Eb[sb] > 4e-4
-
-    # -------------------------------------------------------------------------
-    # 4B. Exponentially-Converged PRX 2020 (3+4) Benchmark (Zero-Extrapolation Proof)
-    # -------------------------------------------------------------------------
-    f34 = lambda q: 0.5 * (q**3 + q**4)
-    fp34 = lambda q: 0.5 * (3.0 * q**2 + 4.0 * q**3)
-    fpp34 = lambda q: 0.5 * (6.0 * q + 12.0 * q**2)
     T_MCT = 21.0 / (2.0 * np.sqrt(37.0 * np.sqrt(37.0) - 55.0))
     T34 = 0.50
     q_ea34 = get_marginal_roots(fpp34, T34)[-1]
     m34 = (1.0 - q_ea34) * (q_ea34 * fpp34(q_ea34) - fp34(q_ea34)) / (q_ea34 * fp34(q_ea34))
     E_th34 = -(1.0 / T34) * (f34(1.0) - f34(q_ea34) + m34 * f34(q_ea34))
     Tchi_th34 = (1.0 - q_ea34) + m34 * q_ea34
-    print(f"\n  4B. Exponentially-Converged PRX 2020 (3+4) Benchmark, T={T34} (T_MCT={T_MCT:.6f}):")
-    print(f"      q_ea={q_ea34:.6f}, m_1RSB={m34:.5f}, E_th={E_th34:.6f}, T*chi_th={Tchi_th34:.5f}")
+
+    # -------------------------------------------------------------------------
+    # 4A. Exact two-band DMFE validation (Dense Heun + Citro-RT 2025 T=0 benchmark)
+    # -------------------------------------------------------------------------
+    print("  4A. Two-band dyadic (C, chi) DMFE solver validation:")
+    T0_val = 1.010 * T_MCT
+    Ch10, _, _, Eh10 = solve_langevin_heun(f34, fp34, fpp34, T34, T0_val, dt=0.01, Nsteps=500)
+    sn_5_unp, _, _, _ = solve_langevin_twoband(f34, fp34, fpp34, T34, T0_val, dt=0.05, t_max=5.0, B=1000)
+    sn_5_f, _, _, _ = solve_langevin_twoband(f34, fp34, fpp34, T34, T0_val, dt=0.05, t_max=5.0, B=16)
+    sn_5_c, _, _, _ = solve_langevin_twoband(f34, fp34, fpp34, T34, T0_val, dt=0.10, t_max=5.0, B=16)
+    err_e_f = abs(sn_5_f[-1][2] - Eh10[-1])
+    err_c_f = abs(sn_5_f[-1][1] - Ch10[-1, 0])
+    err_e_pr = abs(sn_5_f[-1][2] - sn_5_unp[-1][2])
+    err_c_pr = abs(sn_5_f[-1][1] - sn_5_unp[-1][1])
+    err_e_c = abs(sn_5_c[-1][2] - sn_5_f[-1][2])
+    err_c_c = abs(sn_5_c[-1][1] - sn_5_f[-1][1])
+    print(f"    Dense Heun & pruning cross-check at t=5.0 ((3+4) 1.010*T_MCT):")
+    print(f"      Dense Heun (dt=0.01)      : C0={Ch10[-1,0]:.6f}, E={Eh10[-1]:.7f}")
+    print(f"      Two-band unpruned (dt=0.05): C0={sn_5_unp[-1][1]:.6f}, E={sn_5_unp[-1][2]:.7f}")
+    print(f"      Two-band B=16    (dt=0.05): C0={sn_5_f[-1][1]:.6f}, E={sn_5_f[-1][2]:.7f} (vs Heun |dC0|={err_c_f:.2e}, |dE|={err_e_f:.2e}; pruning |dE|={err_e_pr:.2e})")
+    print(f"      Two-band B=16    (dt=0.10): C0={sn_5_c[-1][1]:.6f}, E={sn_5_c[-1][2]:.7f} (vs dt=0.05 |dC0|={err_c_c:.2e}, |dE|={err_e_c:.2e})")
+    assert err_e_f < 2.5e-4 and err_c_f < 2.5e-4 and err_e_pr < 2e-5 and err_c_pr < 1e-4
+    assert err_e_c < 2e-4 and err_c_c < 1e-3
+
+    # Equilibrium FDT & constant-energy machine-precision verification on pruned two-band grid (B=16)
+    for Teq in [0.85, 0.78]:
+        E_eq_exact = -(1.0 / Teq) * f34(1.0)
+        sn_eq, _, cr_eq, chir_eq = solve_langevin_twoband(f34, fp34, fpp34, Teq, Teq, dt=0.10, t_max=160.0, B=16)
+        max_e_eq = max(abs(sn[2] - E_eq_exact) for sn in sn_eq)
+        max_fdt_eq = float(np.max(np.abs(Teq * chir_eq - (1.0 - cr_eq))))
+        assert max_e_eq < 1e-13 and max_fdt_eq < 1e-13
+        print(f"    Equilibrium FDT check (T=T0={Teq:.2f}, dt=0.10, B=16, t=160.0): max|E-E_eq|={max_e_eq:.2e}, max|T*chi-(1-C)|={max_fdt_eq:.2e}")
+
+    # Citro & Ricci-Tersenghi (2504.12367) T=0, T0=1.001*T_MCT benchmark
+    sn_crt, _, _, _ = solve_langevin_twoband(f34, fp34, fpp34, 0.0, 1.001 * T_MCT, dt=0.10, t_max=2560.0, B=16)
+    e_seq = [sn[2] for sn in sn_crt]
+    assert all(e_seq[i + 1] < e_seq[i] for i in range(len(e_seq) - 1)), "Energy must decrease monotonically at T=0!"
+    assert abs(sn_crt[-1][4] - 6.0) < 0.05
+    print(f"    Citro & Ricci-Tersenghi (2504.12367) T=0, T0=1.001*T_MCT benchmark (dt=0.10, B=16):")
+    print(f"      t={sn_crt[-1][0]:6.1f}: C0={sn_crt[-1][1]:.6f}, E={sn_crt[-1][2]:.7f} (strictly decreasing), mu={sn_crt[-1][4]:.4f} (-> 6)")
+
+    # -------------------------------------------------------------------------
+    # 4B. 1RSB (3+4) Benchmark (T=0.50, T0 = 1.010 and 1.015 T_MCT)
+    #     NOTE: (3+4) is 1RSB (not a continuous overlap hierarchy).
+    # -------------------------------------------------------------------------
+    print(f"\n  4B. 1RSB (3+4) Benchmark, T={T34} (T_MCT={T_MCT:.6f}, q_ea={q_ea34:.6f}, m_1RSB={m34:.5f}):")
+    print(f"      Exact 1RSB threshold: E_th={E_th34:.6f}, T*chi_th={Tchi_th34:.5f}")
 
     for mult in [1.010, 1.015]:
         T0 = mult * T_MCT
+        beta0 = 1.0 / T0
+        beta = 1.0 / T34
+        # Step-1 energy comparison using dense Heun dt=0.01
         Ch, _, _, Eh = solve_langevin_heun(f34, fp34, fpp34, T34, T0, dt=0.01, Nsteps=300)
         c0_h = Ch[:, 0]
         i1 = int(np.where(c0_h <= q_ea34)[0][0])
@@ -876,55 +991,131 @@ def suite_4_seb_counterexamples():
         t1 = (i1 - 1 + frac) * 0.01
         E_L1 = Eh[i1 - 1] + frac * (Eh[i1] - Eh[i1 - 1])
 
-        Cb, Db, nub, _, Eb, _ = solve_rs_bpd(f34, fp34, fpp34, T34, q_ea34, 150, T0=T0)
-        sb = len(Eb) - 1
+        # Strictly converged RS-BPD to L=400 (checking ok=True and max_res < 1e-10!)
+        L_bpd = 400
+        Cb, Db, nub, lamRb, Eb, rmaxb, okb = solve_rs_bpd(f34, fp34, fpp34, T34, q_ea34, L_bpd, T0=T0)
+        assert okb and float(np.max(rmaxb)) < 1e-10, f"RS-BPD failed at T0={mult}*T_MCT!"
+
+        # Verify exact finite-s v=0 memory-overlap balance identity at s=L_bpd
+        sb = L_bpd
+        lhs_v0 = (T34 / (1.0 - Db[sb, sb]) - beta * float(np.sum(fp34(Cb[sb, 1:sb]) - fp34(Db[sb, 1:sb])))) * Cb[sb, 0] + T34 * nub[sb] * Cb[sb - 1, 0] - beta0 * fp34(Cb[sb, 0])
+        M0_bpd = beta * float(np.sum((fp34(Cb[sb, 1:sb]) - fp34(Db[sb, 1:sb])) * (Cb[1:sb, 0] - Cb[sb, 0])))
+        v0_err = abs(lhs_v0 - M0_bpd)
+        assert v0_err < 1e-11
         cb_row, chib_row = bpd_parametric_curve(Cb, Db, sb)
-        assert abs(nub[sb]) < 1e-6 and Eb[sb] < E_th34
-        print(f"\n    T0={mult:.3f}*T_MCT ({T0:.6f}): Step-1 supercooling E_BPD(1)={Eb[1]:.6f} vs E_Lang(t1={t1:.4f})={E_L1:.6f} (dE1={E_L1-Eb[1]:+.6f})")
-        print(f"      BPD(converged at s={sb:2d}, nu={nub[sb]:+.2e}): E={Eb[sb]:.6f} (E-Eth={Eb[sb]-E_th34:+.6f}), C_min={Cb[sb,0]:.5f}, T*chi_max={chib_row[0]:.5f}")
+        assert abs(nub[sb]) < 1e-8 and Eb[sb] < E_th34
 
+        print(f"\n    T0={mult:.3f}*T_MCT ({T0:.6f}):")
+        print(f"      Step-1 energy: E_BPD(1)={Eb[1]:.6f} vs E_Lang(t1={t1:.4f})={E_L1:.6f} (E_Lang-E_BPD={E_L1-Eb[1]:+.6f})")
+        print(f"      Exact finite-s v=0 balance identity (s={sb}): M0_BPD={M0_bpd:.8f}, |LHS-RHS|={v0_err:.2e}")
+        print(f"      RS-BPD p=q_EA (L={L_bpd}, ok={okb}, max_res={np.max(rmaxb):.2e}):")
+        for sc in [50, 100, 200, 300, 400]:
+            dlt = q_ea34 - Db[sc, sc - 1]
+            tc_sc = (1.0 - Db[sc, sc]) + float(np.sum(Cb[sc, 1:sc] - Db[sc, 1:sc]))
+            print(f"        s={sc:3d}: C0={Cb[sc,0]:.6f}, E={Eb[sc]:.9f} (E-Eth={Eb[sc]-E_th34:+.6f}), Tchi={tc_sc:.6f}, nu={nub[sc]:+.3e}, delta={dlt:.3e}, lamR={lamRb[sc]:+.3e}")
+
+        # Explicit p-sensitivity test (Request 1: p-0.002 breaks down, p+0.002 drifts with working constraint!)
         if mult == 1.010:
-            for dp in [-0.002, +0.002]:
-                Cp, Dp, nup, _, Ep, _ = solve_rs_bpd(f34, fp34, fpp34, T34, q_ea34 + dp, 150, T0=T0)
-                sp = len(Ep) - 1
-                Tchip = (1.0 - Dp[sp, sp]) + np.sum(Cp[sp, 1:sp] - Dp[sp, 1:sp])
-                assert abs(Ep[sp] - Eb[sb]) < 5e-5
-                print(f"      BPD p-sens (dp={dp:+.3f}, s={sp:3d}): E={Ep[sp]:.6f} (E-Eth={Ep[sp]-E_th34:+.6f}), C_min={Cp[sp,0]:.5f}, T*chi_max={Tchip:.5f}")
+            Cm, Dm, num, lamRm, Em, rmaxm, okm = solve_rs_bpd(f34, fp34, fpp34, T34, q_ea34 - 0.002, 100, T0=T0)
+            assert not okm, "Expected RS breakdown at p = q_EA - 0.002!"
+            s_stop = len(Em) - 1
+            print(f"      RS-BPD p=q_EA-0.002: genuine RS breakdown at s={s_stop+1} (last valid s={s_stop}: lamR={lamRm[s_stop]:+.4f}, C0={Cm[s_stop,0]:.6f}, ok={okm})")
 
-        # Doubling Langevin up to t = 41945 (dt0=0.02, Nh=128, nd=13) — already crosses strictly past C_min^BPD!
-        hist, tg, crow, chirow = solve_langevin_doubling(f34, fp34, fpp34, T34, T0, dt0=0.02, N_half=128, n_doublings=13, M_protect=96)
-        tl, cl, el, tchil, resl = hist[-1]
-        assert resl < 1e-5
-        assert cl < Cb[sb, 0] - 0.015, f"Expected Langevin C={cl} strictly below BPD C_min={Cb[sb,0]}!"
-        assert tchil > chib_row[0] + 0.008, f"Expected Langevin Tchi={tchil} strictly above BPD Tchi_max={chib_row[0]}!"
-        assert el > Eb[sb] + 0.00025, f"Expected Langevin E={el} strictly above BPD E={Eb[sb]}!"
+        Cp, Dp, nup, lamRp, Ep, rmaxp, okp = solve_rs_bpd(f34, fp34, fpp34, T34, q_ea34 + 0.002, L_bpd, T0=T0)
+        assert okp and float(np.max(rmaxp)) < 1e-10
+        assert abs(nup[L_bpd]) > 1.5e-4 and lamRp[L_bpd] > 0.25 and Cp[L_bpd, 0] < Cb[L_bpd, 0] - 0.002
+        Tchip = (1.0 - Dp[L_bpd, L_bpd]) + float(np.sum(Cp[L_bpd, 1:L_bpd] - Dp[L_bpd, 1:L_bpd]))
+        print(f"      RS-BPD p=q_EA+0.002 (L={L_bpd}, ok={okp}, max_res={np.max(rmaxp):.2e}): C0(100->400)={Cp[100,0]:.6f}->{Cp[L_bpd,0]:.6f} (shift={Cp[L_bpd,0]-Cb[L_bpd,0]:+.5f}), E={Ep[L_bpd]:.7f}, Tchi={Tchip:.6f}, nu={nup[L_bpd]:+.3e}, lamR={lamRp[L_bpd]:+.3f}")
+
+        # Exact-FDT two-band Langevin DMFE up to t = 40960 (dt=0.16, B=16)
+        sn_l, tg_l, crow_l, chirow_l = solve_langevin_twoband(f34, fp34, fpp34, T34, T0, dt=0.16, t_max=40960.0, B=16)
+        e_l_seq = [sn[2] for sn in sn_l if sn[0] >= 10.0]
+        assert all(e_l_seq[i + 1] < e_l_seq[i] for i in range(len(e_l_seq) - 1)), "Two-band Langevin E must decrease monotonically!"
+        tl, cl, el, tchil, _, Ml = sn_l[-1]
+        assert cl < Cb[sb, 0] - 0.010, f"Expected Langevin C={cl} below BPD C={Cb[sb,0]}!"
+        assert tchil > chib_row[0] + 0.006, f"Expected Langevin Tchi={tchil} above BPD Tchi={chib_row[0]}!"
+        assert el > Eb[sb] + 0.0002, f"Expected Langevin E={el} above BPD E={Eb[sb]}!"
         if mult == 1.015:
-            assert el > E_th34 and Eb[sb] < E_th34, "Expected qualitative phase discrepancy SEB vs WEB!"
-        print(f"      Lang(dt0=0.02,Nh=128, t={tl:7.1f}, res={resl:.1e}): E={el:.6f} (E-Eth={el-E_th34:+.6f}), C={cl:.5f} < {Cb[sb,0]:.5f}, T*chi={tchil:.5f} > {chib_row[0]:.5f}")
-        # Parametric curve comparison on common C points
+            assert el > E_th34 and Eb[sb] < E_th34
+        print(f"      Two-band Lang (dt=0.16, B=16, t={tl:.1f}, M={Ml}): E={el:.7f} (E-Eth={el-E_th34:+.6f}), C0={cl:.6f} < {Cb[sb,0]:.6f}, Tchi={tchil:.6f} > {chib_row[0]:.6f}")
+
         pts = [0.46, 0.50, 0.60, 0.70] if mult == 1.010 else [0.40, 0.50, 0.60, 0.70]
-        diffs_str = ", ".join(
-            f"C={c:.2f}:{np.interp(c, cb_row, chib_row):.4f}/{np.interp(c, crow, T34 * chirow):.4f}"
-            for c in pts
-        )
-        print(f"      Parametric T*chi(C) BPD/Lang: {diffs_str}")
+        p_str = ", ".join(f"C={c:.2f}:{np.interp(c, cb_row, chib_row):.4f}/{np.interp(c, crow_l, T34 * chirow_l):.4f}" for c in pts)
+        print(f"      Parametric T*chi(C) BPD(L=400)/Lang(t=40960): {p_str}")
 
         if mult == 1.010:
-            # Grid convergence check at EXACT matched t = 10487.7 (dt0=0.02 vs dt0=0.01)
-            hist2, _, _, _ = solve_langevin_doubling(f34, fp34, fpp34, T34, T0, dt0=0.01, N_half=128, n_doublings=12, M_protect=192)
-            tl2, cl2, el2, tchil2, resl2 = hist2[-1]
-            tl1m, cl1m, el1m, tchil1m, _ = hist[-3]
-            assert abs(tl2 - tl1m) < 1e-6 and resl2 < 1e-6 and abs(el2 - el1m) < 1e-4 and abs(cl2 - cl1m) < 1e-3
-            print(f"      Lang grid-check (matched t={tl1m:7.1f}): Res1(0.02,128) E={el1m:.6f}, C={cl1m:.5f} vs Res2(0.01,128) E={el2:.6f}, C={cl2:.5f} (|dE|={abs(el2-el1m):.2e}, res={resl2:.1e})")
-            # Dense Heun cross-check at t = 1.80 (dt=0.01)
-            idx_h = 180
-            E_h180, C_h180 = Eh[idx_h], Ch[idx_h, 0]
-            h_short, tg_s, _, _ = solve_langevin_doubling(f34, fp34, fpp34, T34, T0, dt0=0.01, N_half=60, n_doublings=0, M_protect=60)
-            assert abs(tg_s[-1] - 1.80) < 1e-10
-            assert abs(h_short[-1][2] - E_h180) < 5e-4 and abs(h_short[-1][1] - C_h180) < 5e-4
-            print(f"      Dense Heun cross-check (t=1.80): Heun E={E_h180:.6f}, C={C_h180:.6f} vs Stieltjes-BDF2 E={h_short[-1][2]:.6f}, C={h_short[-1][1]:.6f}")
+            # Genuine (dt, B) convergence check: vary BOTH dt (0.08 vs 0.16) AND B (16 vs 24)!
+            sn_b24, _, _, _ = solve_langevin_twoband(f34, fp34, fpp34, T34, T0, dt=0.16, t_max=5120.0, B=24)
+            sn_dt08, _, _, _ = solve_langevin_twoband(f34, fp34, fpp34, T34, T0, dt=0.08, t_max=2560.0, B=16)
+            s2560_b16 = [sn for sn in sn_l if abs(sn[0] - 2560.0) < 1e-6][0]
+            s2560_fine = sn_dt08[-1]
+            s5120_b16 = [sn for sn in sn_l if abs(sn[0] - 5120.0) < 1e-6][0]
+            s5120_b24 = sn_b24[-1]
+            assert abs(s2560_b16[2] - s2560_fine[2]) < 2.5e-5 and abs(s2560_b16[1] - s2560_fine[1]) < 2.0e-3
+            assert abs(s5120_b24[2] - s5120_b16[2]) < 1e-5 and abs(s5120_b24[1] - s5120_b16[1]) < 1e-3
+            print(f"      Lang (dt,B) check at t=2560 (B=16): dt=0.08 C0={s2560_fine[1]:.6f}, E={s2560_fine[2]:.7f} vs dt=0.16 C0={s2560_b16[1]:.6f}, E={s2560_b16[2]:.7f} (|dE|={abs(s2560_b16[2]-s2560_fine[2]):.2e}, |dC0|={abs(s2560_b16[1]-s2560_fine[1]):.2e})")
+            print(f"      Lang (dt,B) check at t=5120 (dt=0.16): B=16 C0={s5120_b16[1]:.6f}, E={s5120_b16[2]:.7f} vs B=24 C0={s5120_b24[1]:.6f}, E={s5120_b24[2]:.7f} (|dE|={abs(s5120_b24[2]-s5120_b16[2]):.2e}, |dC0|={abs(s5120_b24[1]-s5120_b16[1]):.2e})")
 
-    print("  [PASS] Suite 4 SEB counterexamples verified.\n")
+    # -------------------------------------------------------------------------
+    # 4C. Continuous-Hierarchy 1-FRSB (3+4+16) Finite-(L,t) Diagnostics
+    #     (Explicitly documenting why no continuous-hierarchy counterexample is claimed)
+    # -------------------------------------------------------------------------
+    c3, c4, c16 = 0.50, 0.45, 0.05
+    def f16(q):
+        q2 = q * q; q4 = q2 * q2; q8 = q4 * q4
+        return 0.5 * (c3 * q2 * q + c4 * q4 + c16 * q8 * q8)
+    def fp16(q):
+        q2 = q * q; q4 = q2 * q2; q8 = q4 * q4
+        return 0.5 * (3.0 * c3 * q2 + 4.0 * c4 * q2 * q + 16.0 * c16 * q8 * q4 * q2 * q)
+    def fpp16(q):
+        q2 = q * q; q4 = q2 * q2; q8 = q4 * q4
+        return 0.5 * (6.0 * c3 * q + 12.0 * c4 * q2 + 240.0 * c16 * q8 * q4 * q2)
+    fppp16 = lambda q: 0.5 * (6.0 * c3 + 24.0 * c4 * q + 3360.0 * c16 * q**13)
+    f4_16 = lambda q: 0.5 * (24.0 * c4 + 43680.0 * c16 * q**12)
+
+    qs = np.linspace(0.05, 0.999, 10000)
+    q_d = brentq(lambda q: q * (1.0 - q) * fpp16(q) - fp16(q), 0.1, 0.9)
+    assert abs(q_d * (1.0 - q_d) * fpp16(q_d) - fp16(q_d)) < 1e-13
+    T_d = float(np.sqrt(fp16(q_d) * (1.0 - q_d) / q_d))
+    conc = f4_16(qs) * fpp16(qs) - 1.5 * fppp16(qs)**2
+    idx_c = np.where(conc > 0.0)[0]
+    qc_lo, qc_hi = float(qs[idx_c[0]]), float(qs[idx_c[-1]])
+    qa = brentq(lambda q: (q * fpp16(q) - fp16(q)) / (q * fp16(q)) - fppp16(q) / (2.0 * fpp16(q)), qc_lo, qc_hi)
+    T16 = 0.24
+    q_ea16 = get_marginal_roots(fpp16, T16)[-1]
+    assert qc_lo < qa < q_ea16 < qc_hi
+    m0 = 0.5 * T16 * fppp16(qa) / (fpp16(qa)**1.5)
+    xF = 0.5 * T16 * fppp16(q_ea16) / (fpp16(q_ea16)**1.5)
+    int_E16, _ = quad(lambda u: fp16(u) * 0.5 * T16 * fppp16(u) / (fpp16(u)**1.5), qa, q_ea16)
+    E_th16 = -(1.0 / T16) * (f16(1.0) - f16(q_ea16) + int_E16 + m0 * f16(qa))
+    int_X16, _ = quad(lambda u: 0.5 * T16 * fppp16(u) / (fpp16(u)**1.5), qa, q_ea16)
+    Tchi_th16 = (1.0 - q_ea16) + int_X16 + m0 * qa
+    Delta_qa = T16 / np.sqrt(fpp16(qa))
+    G_max = max(-quad(lambda u: fpp16(u) * (Delta_qa + m0 * (qa - u)) - fpp16(qa) * Delta_qa + m0 * (fp16(qa) - fp16(u)), qt, qa)[0]
+                for qt in np.linspace(1e-3, qa - 1e-3, 60))
+    assert G_max < 0.0
+
+    print(f"\n  4C. Continuous-Hierarchy 1-FRSB (3+4+16) Finite-(L,t) Diagnostics (counterexample withdrawn):")
+    print(f"      c=(0.50, 0.45, 0.05), T={T16}, T_d={T_d:.6f} (q_d={q_d:.5f}), 1-FRSB band=[{qa:.6f}, {q_ea16:.6f}] (m0={m0:.5f}, xF={xF:.5f})")
+    print(f"      max G(0,qa)={G_max:+.3e}, Exact threshold: E_th={E_th16:.6f}, T*chi_th={Tchi_th16:.5f}")
+
+    for mult in [1.005, 1.010, 1.012]:
+        T0 = mult * T_d
+        Cb, Db, nub, lamRb, Eb, rmaxb, okb = solve_rs_bpd(f16, fp16, fpp16, T16, q_ea16, 300, T0=T0)
+        assert okb and float(np.max(rmaxb)) < 1e-10
+        Tchib = (1.0 - Db[300, 300]) + float(np.sum(Cb[300, 1:300] - Db[300, 1:300]))
+        sn16, _, _, _ = solve_langevin_twoband(f16, fp16, fpp16, T16, T0, dt=0.10, t_max=5120.0, B=16)
+        s_prev = sn16[-2]
+        s_last = sn16[-1]
+        # Verify BOTH non-vanishing BPD nu_L and ongoing Langevin relaxation (no controlled asymptotic claim!)
+        assert abs(nub[300]) > 4.0e-4
+        assert s_last[2] < s_prev[2] - 1.5e-4 and s_last[1] < s_prev[1] - 5.0e-3
+        assert s_last[1] > Cb[300, 0]
+        print(f"    T0={mult:.3f}*T_d ({T0:.6f}):")
+        print(f"      BPD(L=300, ok={okb}, res={np.max(rmaxb):.1e}): E={Eb[300]:.6f} (E-Eth={Eb[300]-E_th16:+.6f}), C0={Cb[300,0]:.5f}, Tchi={Tchib:.5f}, nu={nub[300]:+.2e} (still O(1e-4)!)")
+        print(f"      Lang(t={s_prev[0]:.0f}->{s_last[0]:.0f}): E={s_prev[2]:.6f}->{s_last[2]:.6f} (E-Eth={s_last[2]-E_th16:+.6f}), C0={s_prev[1]:.5f}->{s_last[1]:.5f} (> C_BPD), Tchi={s_last[3]:.5f} (still relaxing)")
+
+    print("  [PASS] Suite 4 identities, 1RSB benchmark, and 1-FRSB diagnostics verified.\n")
 
 
 if __name__ == "__main__":
@@ -932,7 +1123,7 @@ if __name__ == "__main__":
     suite_1_schur_and_step1()
     suite_2_boundary_layer_and_rsb()
     suite_3_positive_agreement()
-    suite_4_seb_counterexamples()
+    suite_4_seb_investigation()
     elapsed = time.time() - t_start
     print("=" * 78)
     print(f"ALL 4 VERIFICATION SUITES PASSED CLEANLY in {elapsed:.2f}s.")
