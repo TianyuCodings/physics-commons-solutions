@@ -34,9 +34,9 @@ CHECK 2: Exact Non-Analyticity Diagnostic Channel Ratios
     gamma=1.30: C0/Chat=2.197000 (exact 2.197000), C1/Chat=1.690000 (exact 1.690000), C0/C1=1.300000, C2/Chat=+1.900000 (exact +1.900000), b2=-0.158333
 
 ==============================================================================
-CHECK 3: Super-Extensive Nonzero-Mode Cumulant Divergence vs Fixed-Q Convergence
+CHECK 3: Super-Extensive theta=0 Divergence & Corrected Fixed-Q Expansion
 ==============================================================================
-  Exact half-normal cumulants kappa_r(|Z|) for Z ~ N(0, 1):
+  3a. Exact half-normal cumulants kappa_r(|Z|) for Z ~ N(0, 1):
     r=1: kappa_1(|Z|) = +0.7978845608
     r=2: kappa_2(|Z|) = +0.3633802276
     r=3: kappa_3(|Z|) = +0.2180136141
@@ -46,46 +46,60 @@ CHECK 3: Super-Extensive Nonzero-Mode Cumulant Divergence vs Fixed-Q Convergence
     r=7: kappa_7(|Z|) = -0.2628864093
     r=8: kappa_8(|Z|) = -0.0651899695
 
-  Exact Skellam/Poisson verification of super-extensive divergence at theta=0:
-  (Parameters: C=0.75, m=0.5)
+  3b. Exact Skellam/Poisson super-extensive divergence at theta=0 (C=0.75, m=0.5):
     Nf=2 (O(1) intensive): V4^-1 k2(Xtilde)=+1.018310, pred (2-2/pi)C=+1.022535 (rel diff=4.132e-03)
     Nf=3 (O(V4^0.5) DIVERGENT): V4^-1 k3(Xtilde)=-21.560028, lead=-23.123836, lead+sub=-21.556230 (rel diff=1.762e-04)
     Nf=4 (O(V4^1.0) DIVERGENT): V4^-1 k_4(Xtilde)=+1.585429e+03, lead=+1.721560e+03, lead+sub=+1.582817e+03 (rel diff=1.650e-03)
     Nf=5 (O(V4^1.5) DIVERGENT): V4^-1 k_5(Xtilde)=+4.680208e+05, lead=+2.976892e+05, lead+sub=+4.698452e+05 (rel diff=3.883e-03)
     Nf=6 (O(V4^2.0) DIVERGENT): V4^-1 k_6(Xtilde)=-4.574161e+09, lead=-4.579756e+09, lead+sub=-4.575291e+09 (rel diff=2.469e-04)
 
-  Exact fixed-Q verification of O(V4^{-2}) finite-volume convergence (O(V4^{-1}) vanishes identically):
-    Nf=3, Q=0, x=250: C_Q - C = -1.525533e-06, pred (-1)^(Nf+1)(4Q^2-1)/(8 V4^2 C m^2Nf) = -1.500000e-06 (rel err=1.702e-02)
-    Nf=3, Q=1, x=250: C_Q - C = +4.576432e-06, pred (-1)^(Nf+1)(4Q^2-1)/(8 V4^2 C m^2Nf) = +4.500000e-06 (rel err=1.698e-02)
-    Nf=3, Q=2, x=250: C_Q - C = +2.287965e-05, pred (-1)^(Nf+1)(4Q^2-1)/(8 V4^2 C m^2Nf) = +2.250000e-05 (rel err=1.687e-02)
-    Nf=4, Q=0, x=250: C_Q - C = +1.550676e-06, pred (-1)^(Nf+1)(4Q^2-1)/(8 V4^2 C m^2Nf) = +1.500000e-06 (rel err=3.378e-02)
-    Nf=4, Q=1, x=250: C_Q - C = -4.651510e-06, pred (-1)^(Nf+1)(4Q^2-1)/(8 V4^2 C m^2Nf) = -4.500000e-06 (rel err=3.367e-02)
-    Nf=4, Q=2, x=250: C_Q - C = -2.324994e-05, pred (-1)^(Nf+1)(4Q^2-1)/(8 V4^2 C m^2Nf) = -2.250000e-05 (rel err=3.333e-02)
+  3c. CORRECTED Fixed-Q O(V4^-1) saddle-point shift for non-factorized chi_t(m):
+      Model 1: W = C (prod m_f)(1 + a sum m_f^2) cos(theta)  (exact Bessel Z_Q = I_{|Q|}(V4 chi_t))
+    Nf=3, V4=2e+04: C_Q0-C=-4.244616e-06, O(V4^-1) pred=-4.216783e-06 (rel err=6.60e-03); C_Q2-C_Q0=+4.4534e-07 vs O(V4^-2) pred=+4.4483e-07 (rel err=1.14e-03)
+    Nf=3, V4=8e+04: C_Q0-C=-1.055934e-06, O(V4^-1) pred=-1.054196e-06 (rel err=1.65e-03); C_Q2-C_Q0=+2.7810e-08 vs O(V4^-2) pred=+2.7802e-08 (rel err=2.87e-04)
+    Nf=4, V4=2e+04: C_Q0-C=+3.582015e-06, O(V4^-1) pred=+3.517494e-06 (rel err=1.83e-02); C_Q2-C_Q0=-1.0323e-06 vs O(V4^-2) pred=-1.0297e-06 (rel err=2.53e-03)
+    Nf=4, V4=8e+04: C_Q0-C=+8.833976e-07, O(V4^-1) pred=+8.793736e-07 (rel err=4.58e-03); C_Q2-C_Q0=-6.4396e-08 vs O(V4^-2) pred=-6.4356e-08 (rel err=6.17e-04)
+      Model 2 (Nf=3): Two-instanton W = C (prod m) cos(theta) + c2 (prod m)^2 cos(2 theta)
+    Nf=3, V4=1.5e+04, P=0.0630: C_Q0-C=-3.215075e-05, exact O(V4^-1) pred=-3.196135e-05 (m->0 limit -2c2/(C V4)=-4.444444e-05, rel err=5.93e-03)
+      Special case (factorized chi_t = C prod m_f): O(V4^-1) vanishes, strict O(V4^-2) holds:
+    Nf=3, Q=0, x=250: C_Q-C=-1.525533e-06, pred=-1.500000e-06 (rel err=1.702e-02)
+    Nf=3, Q=1, x=250: C_Q-C=+4.576432e-06, pred=+4.500000e-06 (rel err=1.698e-02)
+    Nf=3, Q=2, x=250: C_Q-C=+2.287965e-05, pred=+2.250000e-05 (rel err=1.687e-02)
+    Nf=4, Q=0, x=250: C_Q-C=+1.550676e-06, pred=+1.500000e-06 (rel err=3.378e-02)
+    Nf=4, Q=1, x=250: C_Q-C=-4.651510e-06, pred=-4.500000e-06 (rel err=3.367e-02)
+    Nf=4, Q=2, x=250: C_Q-C=-2.324994e-05, pred=-2.250000e-05 (rel err=3.333e-02)
 
 ==============================================================================
-CHECK 4: Exact Roots-of-Unity Microscopic V4^{-1/Nf} Spectral Sum Rules
+CHECK 4: Microscopic V4^{-1/Nf} Spectral Sum Rules (Nf=2: 1508.02416 Eq. 59; Nf>=3: extension)
 ==============================================================================
-  Nf=2, Q=0: V4^-2 <S_Nf>=0.09000000 (pred 0.09000000, err=1.54e-15), V4^-4 <S_Nf^2 - S_2Nf>=0.00405000 (pred 0.00405000, err=8.14e-14), V4^-2 k_Nf(S1)=0.09006594 (err=7.33e-04)
-  Nf=2, Q=1: V4^-2 <S_Nf>=0.04500000 (pred 0.04500000, err=1.39e-15), V4^-4 <S_Nf^2 - S_2Nf>=0.00135000 (pred 0.00135000, err=8.46e-14)
-  Nf=3, Q=0: V4^-2 <S_Nf>=0.09000000 (pred 0.09000000, err=1.54e-15), V4^-4 <S_Nf^2 - S_2Nf>=0.00405000 (pred 0.00405000, err=8.14e-14), V4^-2 k_Nf(S1)=0.08998594 (err=1.56e-04)
-  Nf=3, Q=1: V4^-2 <S_Nf>=0.04500000 (pred 0.04500000, err=1.39e-15), V4^-4 <S_Nf^2 - S_2Nf>=0.00135000 (pred 0.00135000, err=8.46e-14)
-  Nf=4, Q=0: V4^-2 <S_Nf>=0.09000000 (pred 0.09000000, err=1.54e-15), V4^-4 <S_Nf^2 - S_2Nf>=0.00405000 (pred 0.00405000, err=8.14e-14), V4^-2 k_Nf(S1)=0.08998594 (err=1.56e-04)
-  Nf=4, Q=1: V4^-2 <S_Nf>=0.04500000 (pred 0.04500000, err=1.39e-15), V4^-4 <S_Nf^2 - S_2Nf>=0.00135000 (pred 0.00135000, err=8.46e-14)
-  Nf=5, Q=0: V4^-2 <S_Nf>=0.09000000 (pred 0.09000000, err=1.54e-15), V4^-4 <S_Nf^2 - S_2Nf>=0.00405000 (pred 0.00405000, err=8.14e-14), V4^-2 k_Nf(S1)=0.08998594 (err=1.56e-04)
-  Nf=5, Q=1: V4^-2 <S_Nf>=0.04500000 (pred 0.04500000, err=1.39e-15), V4^-4 <S_Nf^2 - S_2Nf>=0.00135000 (pred 0.00135000, err=8.46e-14)
+  Nf=2, Q=0 [1508.02416 Eq.59]: V4^-2 <S_Nf>=0.09000000 (pred 0.09000000, err=1.54e-15), V4^-4 <S_Nf^2-S_2Nf>=0.00405000 (pred 0.00405000, err=8.14e-14), V4^-2 k_Nf(S1)=0.09001250 (err=1.39e-04)
+  Nf=2, Q=1 [1508.02416 Eq.59]: V4^-2 <S_Nf>=0.04500000 (pred 0.04500000, err=1.39e-15), V4^-4 <S_Nf^2-S_2Nf>=0.00135000 (pred 0.00135000, err=8.46e-14)
+  Nf=3, Q=0: V4^-2 <S_Nf>=0.09000000 (pred 0.09000000, err=1.54e-15), V4^-4 <S_Nf^2-S_2Nf>=0.00405000 (pred 0.00405000, err=8.14e-14), V4^-2 k_Nf(S1)=0.09000675 (err=7.50e-05)
+  Nf=3, Q=1: V4^-2 <S_Nf>=0.04500000 (pred 0.04500000, err=1.39e-15), V4^-4 <S_Nf^2-S_2Nf>=0.00135000 (pred 0.00135000, err=8.46e-14)
+  Nf=4, Q=0: V4^-2 <S_Nf>=0.09000000 (pred 0.09000000, err=1.54e-15), V4^-4 <S_Nf^2-S_2Nf>=0.00405000 (pred 0.00405000, err=8.14e-14), V4^-2 k_Nf(S1)=0.09000757 (err=8.41e-05)
+  Nf=4, Q=1: V4^-2 <S_Nf>=0.04500000 (pred 0.04500000, err=1.39e-15), V4^-4 <S_Nf^2-S_2Nf>=0.00135000 (pred 0.00135000, err=8.46e-14)
+  Nf=5, Q=0: V4^-2 <S_Nf>=0.09000000 (pred 0.09000000, err=1.54e-15), V4^-4 <S_Nf^2-S_2Nf>=0.00405000 (pred 0.00405000, err=8.14e-14), V4^-2 k_Nf(S1)=0.08999946 (err=5.95e-06)
+  Nf=5, Q=1: V4^-2 <S_Nf>=0.04500000 (pred 0.04500000, err=1.39e-15), V4^-4 <S_Nf^2-S_2Nf>=0.00135000 (pred 0.00135000, err=8.46e-14)
 
 ==============================================================================
-CHECK 5: Nf = 3 Sub-Mass Concentration Theorem & Bulk Contamination (Nf >= 4)
+CHECK 5: Repaired Theorem A (Counterexample & Jump) & Theorem B (Sub-Mass Peak)
 ==============================================================================
-  Case A (RULED OUT): Smooth width-~m peak rho_peak = (8C/3pi) m^4/(lam^2+m^2) = (8C/3pi) m^2/((lam/m)^2+1):
-    m=1.0e-02: Delta/m=2.046055 (4C=2.0000), (S(m)-8f2)/m=+0.574546 (O(m) violation = +0.666667!)
-    m=3.0e-03: Delta/m=2.013823 (4C=2.0000), (S(m)-8f2)/m=+0.639020 (O(m) violation = +0.666667!)
-    m=1.0e-03: Delta/m=2.004608 (4C=2.0000), (S(m)-8f2)/m=+0.657451 (O(m) violation = +0.666667!)
-  Case B (ALLOWED): Sub-mass singular peak rho_peak = (C/2) m^3 gamma(m) lam^{-1+gamma(m)} exp(-lam/Lam_b), gamma=2 m^3:
-    m=1.0e-02: (Delta - 4Cm)/m^2=+4.603651 (pred -16f4b=+4.608000), (S-8f2)/m=-9.212e-02, m^-3 int_0^{0.01m} rho=0.249995 (C/2=0.250000)
-    m=3.0e-03: (Delta - 4Cm)/m^2=+4.607498 (pred -16f4b=+4.608000), (S-8f2)/m=-2.765e-02, m^-3 int_0^{0.01m} rho=0.250000 (C/2=0.250000)
-    m=1.0e-03: (Delta - 4Cm)/m^2=+4.607930 (pred -16f4b=+4.608000), (S-8f2)/m=-9.216e-03, m^-3 int_0^{0.01m} rho=0.250000 (C/2=0.250000)
-  Exact Delta_pi_delta^{(12)}(m) = 4 C m^{Nf-2} - 16 f4b m^2 from W(M, M^dag):
+  5a. Repaired Theorem A — Reviewer counterexample W = f2 Tr(M^dag M) + (C/2)(det M + det M^dag):
+    Nf=2: Sigma1(0+)=+0.150000, Sigma1(0-)=+0.150000, Sigma1(0+,-m2)=-0.150000 (odd!); BC(0+)=+0.150001, BC(0-)=+0.149999, jump Delta_rho(0+)=+0.095493
+    Nf=3: Sigma1(0+)=+0.063000, Sigma1(0-)=+0.063000, Sigma1(0+,-m2)=-0.063000 (odd!); BC(0+)=+0.063001, BC(0-)=+0.062999, jump Delta_rho(0+)=+0.040107
+    Nf=4: Sigma1(0+)=+0.034650, Sigma1(0-)=+0.034650, Sigma1(0+,-m2)=-0.034650 (odd!); BC(0+)=+0.034650, BC(0-)=+0.034650, jump Delta_rho(0+)=+0.022059
+    Nf=3 singular sub-mass peak (violating uniform lam-regularity): Sigma1(0+)=+0.062944, Sigma1(0-)=+0.062944 (exact +C m2 m3=+0.063000)
+    Nf=3 degenerate test of lambda-regular jump density at m=1e-03: Delta/m=1.0041 (needs 4C=2.0000), (S-8f2)/m=+0.9833 (needs 0; violates by +2C=+1.0000!)
+
+  5b. Theorem B — Case A (RULED OUT): Smooth width-~m peak rho_peak = (8C/3pi) m^4/(lam^2+m^2):
+    m=1.0e-02: Delta/m=2.046055 (4C=2.0000), (S(m)-8f2)/m=+0.574546 (O(m) violation=+0.666667)
+    m=3.0e-03: Delta/m=2.013823 (4C=2.0000), (S(m)-8f2)/m=+0.639020 (O(m) violation=+0.666667)
+    m=1.0e-03: Delta/m=2.004608 (4C=2.0000), (S(m)-8f2)/m=+0.657451 (O(m) violation=+0.666667)
+  5c. Theorem B — Case B (ALLOWED): Sub-mass singular peak rho_peak = (C/2) m^3 gamma(m) lam^{-1+gamma(m)} exp(-lam/Lam_b), gamma=2m^3:
+    m=1.0e-02: (Delta-4Cm)/m^2=+4.603651 (pred -16f4b=+4.608000), (S-8f2)/m=-9.212e-02, m^-3 int_0^{0.01m} rho=0.249995 (C/2=0.250000)
+    m=3.0e-03: (Delta-4Cm)/m^2=+4.607498 (pred -16f4b=+4.608000), (S-8f2)/m=-2.765e-02, m^-3 int_0^{0.01m} rho=0.250000 (C/2=0.250000)
+    m=1.0e-03: (Delta-4Cm)/m^2=+4.607930 (pred -16f4b=+4.608000), (S-8f2)/m=-9.216e-03, m^-3 int_0^{0.01m} rho=0.250000 (C/2=0.250000)
+  5d. Exact Delta_pi_delta^{(12)}(m) = 4 C m^{Nf-2} - 16 f4b m^2 from W(M, M^dag):
     Nf=3, m=0.05: Delta_num=0.11152000, 4C m^(Nf-2) - 16 f4b m^2 = 0.11152000 (err=1.60e-09)
     Nf=4, m=0.05: Delta_num=0.01652000, 4C m^(Nf-2) - 16 f4b m^2 = 0.01652000 (err=3.91e-08)
     Nf=5, m=0.05: Delta_num=0.01177000, 4C m^(Nf-2) - 16 f4b m^2 = 0.01177000 (err=2.14e-08)
@@ -93,9 +107,9 @@ CHECK 5: Nf = 3 Sub-Mass Concentration Theorem & Bulk Contamination (Nf >= 4)
 ==============================================================================
 CHECK 6: 3D FRG (Fejos-Hatsuda 2404.00554) & CFT Critical Scaling Exponents
 ==============================================================================
-  Hessian trace check Nf=2: tr(H(I1^2)H(Idet))/Idet = +4.0000 (exact 4), tr(H(I2t)H(Idet))/Idet = -4.0000 (exact -4), harmonic tr(H(Idet))=-6.7e-08
-  Hessian trace check Nf=3: tr(H(I1^2)H(Idet))/Idet = +12.0000 (exact 12), tr(H(I2t)H(Idet))/Idet = -12.0000 (exact -12), harmonic tr(H(Idet))=-4.4e-08
-  Hessian trace check Nf=4: tr(H(I1^2)H(Idet))/Idet = +24.0000 (exact 24), tr(H(I2t)H(Idet))/Idet = -24.0000 (exact -24), harmonic tr(H(Idet))=1.9e-06
+  Hessian trace check Nf=2: tr(H(I1^2)H(Idet))/Idet=+4.0000 (exact 4), tr(H(I2t)H(Idet))/Idet=-4.0000 (exact -4), harmonic tr(H(Idet))=-6.7e-08
+  Hessian trace check Nf=3: tr(H(I1^2)H(Idet))/Idet=+12.0000 (exact 12), tr(H(I2t)H(Idet))/Idet=-12.0000 (exact -12), harmonic tr(H(Idet))=-4.4e-08
+  Hessian trace check Nf=4: tr(H(I1^2)H(Idet))/Idet=+24.0000 (exact 24), tr(H(I2t)H(Idet))/Idet=-24.0000 (exact -24), harmonic tr(H(Idet))=1.9e-06
 
   IR-stable anomaly-free FRG fixed points Ctilde_1^{Nf} (2404.00554, LPA Delta_Phi = 0.5):
    Nf        m2*        g1*         g2* |      nu  Delta_A  omega_A  theta_C  nu*th_C alpha_c
@@ -106,11 +120,13 @@ CHECK 6: 3D FRG (Fejos-Hatsuda 2404.00554) & CFT Critical Scaling Exponents
    10   -0.33641   0.044669  -0.0126667 |  0.7712   6.2192  +3.2192 +18.7808  14.4845  2.4877
    20   -0.33393   0.011010  -0.0014253 |  0.7683  11.0863  +8.0863 +38.9137  29.8972  4.4345
 
-  Candidate U(1)_A-broken 3D CFTs (theta_C = Nf(3 - Delta_Phi) - 3, alpha_c = 3/(3 - Delta_Phi)):
-    SU(3)_0 conformal manifold (2603.09977): Delta_Phi=0.64+/-0.02, theta_C=4.08+/-0.06, alpha_c=1.271+/-0.011, nu_central=0.81, (nu*theta_C)_central=3.29
-    SU(4)_0 conformal manifold (2603.09977): Delta_Phi=0.67+/-0.02, theta_C=6.32+/-0.08, alpha_c=1.288+/-0.011, nu_central=0.74, (nu*theta_C)_central=4.65
-    SU(5)_0 conformal manifold (2603.09977): Delta_Phi=0.69+/-0.02, theta_C=8.55+/-0.10, alpha_c=1.299+/-0.011, nu_central=0.69, (nu*theta_C)_central=5.94
-    U(3)xU(3) bootstrap kink (2209.02837): Delta_Phi=0.62+/-0.01, theta_C=4.14+/-0.03, alpha_c=1.261+/-0.005
+  Candidate 3D CFTs:
+    [Regime II: U(1)_A broken at IR FP, theta_C = Nf(3 - Delta_Phi) - 3, alpha_c = 3/(3 - Delta_Phi)]
+      SU(3)_0 conformal manifold (2603.09977): Delta_Phi=0.64+/-0.02, theta_C=4.08+/-0.06, alpha_c=1.271+/-0.011, nu_central=0.81, (nu*theta_C)_central=3.29
+      SU(4)_0 conformal manifold (2603.09977): Delta_Phi=0.67+/-0.02, theta_C=6.32+/-0.08, alpha_c=1.288+/-0.011, nu_central=0.74, (nu*theta_C)_central=4.65
+      SU(5)_0 conformal manifold (2603.09977): Delta_Phi=0.69+/-0.02, theta_C=8.55+/-0.10, alpha_c=1.299+/-0.011, nu_central=0.69, (nu*theta_C)_central=5.94
+    [Regime III: U(3)xU(3) bootstrap kink (2209.02837), U(1)_A-symmetric FP]
+      Delta_Phi=0.62+/-0.01 => C(T) diverges for all 3 < Delta_A < 7.14+/-0.03 (theta_C = 7.14 - Delta_A, marginal Delta_A->3+ limit theta_C=4.14+/-0.03, alpha_c>1.261)
 
 ==============================================================================
 CHECK 7: Exact Nf = 3 Cubic Landau First-Order Ratio C(Tc^+) m_q^c / f2(Tc^+) = 3/2
@@ -137,5 +153,5 @@ CHECK 8: MS-bar 2-Loop QCD RG Running of C_R(T; mu) & Lattice Benchmark
     T=300.0 MeV (cont_all): chi_t^(1/4)=25.54+/-2.73 MeV => chi_t/(m_l^2 m_s) =   207.7 MeV, [chi_t/(m_l^2 m_s)]/T =   0.69 +/- 0.30
 
 ==============================================================================
-ALL 8 VERIFICATION SUITES PASSED SUCCESSFULLY in 0.45 s.
+ALL 8 VERIFICATION SUITES PASSED SUCCESSFULLY in 0.47 s.
 ==============================================================================

@@ -7,8 +7,10 @@ concentrated aqueous electrolytes"
 Dependencies: Python 3 standard library + numpy + scipy ONLY (no network).
 Verifies all analytical identities, published reference benchmarks, complex-pole
 solvers, nonlocal dielectric + Feynman-Kleinert quantum smearing calculations,
-multi-channel NQE / H2O-vs-D2O budgets across all five screening frameworks,
-and confounding interfacial / dynamical / stoichiometric isotope biases.
+Wang-Ceriotti-Markland (2020) NaCl AI-PIMD/fractionation scales, multi-channel
+H2O-vs-D2O and classical-to-quantum budgets with assumption-dependent scenario
+sensitivity tables, and confounding interfacial / dynamical / stoichiometric
+isotope biases.
 """
 
 import math
@@ -108,7 +110,6 @@ def rho_D2O_iapws_0p1MPa(T_K=T_STD, p_MPa=0.101325):
     rhoc = 17.77555  # mol/dm^3
     R_gas = 8.3144598e-3  # MPa dm^3 / (mol K)
     tau = Tc / T_K
-    # Table 2 coefficients (n_i, t_i, d_i, l_i, eta_i, beta_i, gamma_i, eps_i)
     poly = [
         (0.122082060e-1, 1.0000, 4), (0.296956870e1, 0.6555, 1),
         (-0.379004540e1, 0.9369, 1), (0.941089600, 0.5610, 2),
@@ -148,7 +149,6 @@ def rho_D2O_iapws_0p1MPa(T_K=T_STD, p_MPa=0.101325):
         )
         return rho_mol_dm3 * R_gas * T_K * (1.0 + delta * ar_d)
 
-    # First verify IAPWS R16-17(2018) Table 7 check point: T=300 K, rho=55.126 mol/dm^3
     if abs(T_K - 300.0) < 1e-9:
         return p_of_rho(55.126)
     rho_mol = brentq(lambda r: p_of_rho(r) - p_MPa, 54.5, 56.0, xtol=1e-12)
@@ -175,16 +175,6 @@ def eps_adar2018_exact(c_M, eps_w, a_nm=0.362, T_K=T_STD):
         G0_rel = (kmax - kappa_MF * math.atan(kmax / kappa_MF)) / (2.0 * math.pi**2 * eps_MF_rel)
     lapG0_rel = kappa_MF**2 * G0_rel - kmax**3 / (6.0 * math.pi**2 * eps_MF_rel)
     return 1.0 + (1.0 - Phi) * delta - (1.0 / 3.0) * (1.0 - Phi)**2 * a_nm**3 * delta**2 * lapG0_rel
-
-
-def eps_adar2018_highpolar(c_M, eps_w, a_nm=0.362, T_K=T_STD):
-    """High-polar approximation, arXiv:1806.01607 Eqs. (35)-(37)."""
-    n_nm3 = c_M * NA * 1e-24
-    Phi = 2.0 * n_nm3 * a_nm**3
-    lB_w = bjerrum_nm(eps_w, T_K)
-    x = math.sqrt((9.0 + 4.0 * math.pi) / (9.0 * math.pi)) * math.sqrt((Phi / (1.0 - Phi)) * (lB_w / a_nm))
-    cx = 0.0 if x == 0.0 else (12.0 * math.pi / (4.0 * math.pi + 9.0)) * (x**2 - x**3 * math.atan(1.0 / x))
-    return eps_w * (1.0 - Phi) * (1.0 - cx)
 
 
 def adar_eps_elasticities(c_M, eps_w, a_nm=0.362, T_K=T_STD):
@@ -257,7 +247,6 @@ def solve_msa_pole(x):
 
 def solve_adar_sh_pole(x):
     """Adar-Safran-Diamant-Andelman (2019, arXiv:1812.07217) spherical-shell pole."""
-    # Kirkwood point: max of z^2 / (2 sinh(z/2)) occurs at tanh(z/2) = z/4
     z_K = brentq(lambda z: math.tanh(0.5 * z) - 0.25 * z, 2.0, 5.0, xtol=1e-14)
     x_K = z_K**2 / (2.0 * math.sinh(0.5 * z_K))
     if x <= x_K:
@@ -304,7 +293,6 @@ def solve_hartel_pair(c_M, eps_r, T_K=T_STD, delta_beta_G=0.0):
     kD = math.sqrt(8.0 * math.pi * lB * n_nm3)
     X = kD**3 / (8.0 * math.pi * n_nm3)  # = sqrt(2*pi) * lB^(3/2) * n^(1/2)
     K_eq = (2.0**(-1.5)) * math.exp(1.5 - X - delta_beta_G)
-    # Solve alpha^2 + K_eq * alpha - K_eq = 0 robustly even for tiny K_eq
     alpha = (2.0 * K_eq) / (K_eq + math.sqrt(K_eq**2 + 4.0 * K_eq))
     lam_pair = (1.0 / kD) / math.sqrt(alpha)
     E_eps = 0.5 - 0.75 * ((1.0 - alpha) / (2.0 - alpha)) * X
@@ -377,17 +365,105 @@ def fit_apparent_decay_with_hydrodynamics(lam_true_nm, A_N_per_m, eta_Pa_s, R_m,
 
 
 # =============================================================================
+# 6. Helper for Exact Nonlinear Scenario Range Evaluation
+# =============================================================================
+def eval_nonlinear_box_DH(c_M, lam_ref, eps_H2O, eps_D2O, a_bare, a_diel,
+                          l_H, l_D, l_Hb, l_Db, da_interval, dG_interval,
+                          kl_factors=(1.0, 1.03), eps_w_err=0.00038):
+    """
+    Evaluates exact nonlinear minimum and maximum relative shifts
+    (lam_D2O - lam_H2O) / lam_H2O across the parameter box:
+      - d_eps_w within Malmberg +/- eps_w_err
+      - da_eff / a_eff in da_interval = (da_lo, da_hi)
+      - delta(beta*DeltaG_bind) in dG_interval = (dG_lo, dG_hi)
+      - FK smearing (local, bound-proton, free-proton for MSA; direct FK + Kl in kl_factors for p=3/Pair).
+    Returns dict mapping model name -> (lo, hi).
+    """
+    eH0 = eps_adar2018_exact(c_M, eps_H2O, a_diel, T_STD)
+    lam_pair_H0, *_ = solve_hartel_pair(c_M, eH0, T_STD, 0.0)
+
+    q_a = 1j / lam_ref
+    e_H_nl = float(np.real(eps_par_FK(q_a, eH0, l_H)))
+    nl_factors = [float(np.real(eps_par_FK(q_a, eH0, l_D, Kl=kf * KL_MONET))) / e_H_nl for kf in kl_factors]
+    if 1.0 in kl_factors:
+        nl_factors.append(1.0)  # include pure local limit (l=0) cleanly
+
+    msa_vals, p3_vals, pair_vals = [], [], []
+    eps_D_grid = [eps_D2O * (1.0 - eps_w_err), eps_D2O, eps_D2O * (1.0 + eps_w_err)]
+    da_grid = sorted(set([da_interval[0], 0.0, da_interval[1]])) if da_interval[0] <= 0.0 <= da_interval[1] else sorted(set([da_interval[0], da_interval[1]]))
+    dG_grid = sorted(set([dG_interval[0], 0.0, dG_interval[1]])) if dG_interval[0] <= 0.0 <= dG_interval[1] else sorted(set([dG_interval[0], dG_interval[1]]))
+
+    for eD_w in eps_D_grid:
+        for da in da_grid:
+            eD = eps_adar2018_exact(c_M, eD_w, a_diel * (1.0 + da), T_STD)
+            # MSA: check local (l=0), bound-proton, and free-proton FK poles
+            for l_use_H, l_use_D in [(0.0, 0.0), (l_Hb, l_Db), (l_H, l_D)]:
+                _, k_ref = solve_msa_FK_pole(c_M, eH0, a_bare, l_use_H, T_STD)
+                _, k_D = solve_msa_FK_pole(c_M, eD, a_bare * (1.0 + da), l_use_D, T_STD)
+                msa_vals.append((1.0 / k_D) / (1.0 / k_ref) - 1.0)
+            # p=3: lam ~ a^3 / eps_eff
+            for nl_fac in nl_factors:
+                eD_eff = eD * nl_fac
+                p3_vals.append((eH0 / eD_eff) * (1.0 + da)**3 - 1.0)
+                # Hartel pairing: exact nonlinear with eD_eff and dG
+                for dG in dG_grid:
+                    lp_D, *_ = solve_hartel_pair(c_M, eD_eff, T_STD, dG)
+                    pair_vals.append(lp_D / lam_pair_H0 - 1.0)
+
+    return {
+        "MSA": (min(msa_vals), max(msa_vals)),
+        "p3": (min(p3_vals), max(p3_vals)),
+        "Pair": (min(pair_vals), max(pair_vals)),
+    }
+
+
+def eval_nonlinear_box_QM(c_M, eps_w_cl, d_ew, a_bare, a_diel, da_interval, dG_interval):
+    """
+    Evaluates exact nonlinear classical -> quantum relative shifts
+    (lam_QM - lam_cl) / lam_cl across an assumed parameter box for
+    da_eff / a_eff in da_interval and delta(beta*DeltaG_bind) in dG_interval.
+    """
+    e_cl = eps_adar2018_exact(c_M, eps_w_cl, a_diel, T_STD)
+    kD_cl = kappa_D_nm(c_M, e_cl, T_STD)
+    _, km_cl = solve_msa_pole(kD_cl * a_bare)
+    lam_msa_cl = a_bare / km_cl
+    lam_pair_cl, *_ = solve_hartel_pair(c_M, e_cl, T_STD, 0.0)
+
+    msa_vals, p3_vals, pair_vals = [], [], []
+    da_grid = sorted(set([da_interval[0], da_interval[1]]))
+    dG_grid = sorted(set([dG_interval[0], dG_interval[1]]))
+
+    for da in da_grid:
+        e_qm = eps_adar2018_exact(c_M, eps_w_cl * (1.0 + d_ew), a_diel * (1.0 + da), T_STD)
+        kD_qm = kappa_D_nm(c_M, e_qm, T_STD)
+        a_qm = a_bare * (1.0 + da)
+        _, km_qm = solve_msa_pole(kD_qm * a_qm)
+        lam_msa_qm = a_qm / km_qm
+        msa_vals.append(lam_msa_qm / lam_msa_cl - 1.0)
+        p3_vals.append((e_cl / e_qm) * (1.0 + da)**3 - 1.0)
+        for dG in dG_grid:
+            lp_qm, *_ = solve_hartel_pair(c_M, e_qm, T_STD, dG)
+            pair_vals.append(lp_qm / lam_pair_cl - 1.0)
+
+    return {
+        "MSA": (min(msa_vals), max(msa_vals)),
+        "p3": (min(p3_vals), max(p3_vals)),
+        "Pair": (min(pair_vals), max(pair_vals)),
+    }
+
+
+# =============================================================================
 # MAIN VERIFICATION SUITE
 # =============================================================================
 def main():
     t0 = time.perf_counter()
-    print("=" * 82)
-    print("PC-7940 (PC-007940) VERIFICATION SUITE")
+    print("=" * 88)
+    print("PC-7940 (PC-007940) VERIFICATION SUITE (REVISED)")
     print("Nuclear Quantum Contribution to Long-Distance Screening in Concentrated NaCl(aq)")
-    print("=" * 82)
+    print("=" * 88)
 
     # -------------------------------------------------------------------------
-    # CHECK 1: Pure Water Standards (Malmberg 1956/1958 & IAPWS R12-08/R17-20/R16-17)
+    # CHECK 1: Pure Water Standards & NaCl AI-PIMD / Fractionation Scales
     # -------------------------------------------------------------------------
     eps_H2O_25 = eps_H2O_malmberg(25.0)
     eps_D2O_25 = eps_D2O_malmberg(25.0)
@@ -398,12 +474,10 @@ def main():
 
     assert abs(eps_H2O_25 - 78.3033) < 1e-3
     assert abs(eps_D2O_25 - 77.9363) < 1e-3
-    # Cross-check Srinivasan & Kay (1974) in Shelton (2017) Table IV: 78.45 vs 78.08
     d_eps_SK = (78.08 - 78.45) / 78.45
     assert abs(d_eps_DH_25 - d_eps_SK) < 5e-5
 
-    # Molar volume decomposition (Malmberg 1958, Table 2)
-    V_H2O, V_D2O = 18.0741, 18.1400  # cm^3 / mol
+    V_H2O, V_D2O = 18.0741, 18.1400  # cm^3 / mol (Malmberg 1958, Table 2)
     P_H2O = (eps_H2O_25 - 1.0) * V_H2O
     P_D2O = (eps_D2O_25 - 1.0) * V_D2O
     d_V_DH = (V_D2O - V_H2O) / V_H2O
@@ -413,7 +487,7 @@ def main():
     assert abs(mu_H2O_iapws(298.15, 998.0) - 889.735100) < 1e-5
     assert abs(mu_D2O_iapws(298.15, 1105.0) - 1092.6424) < 1e-3
     p_chk_300 = rho_D2O_iapws_0p1MPa(300.0)
-    assert abs(p_chk_300 - 0.0529123711) < 1e-5  # IAPWS R16-17 Table 7 check
+    assert abs(p_chk_300 - 0.0529123711) < 1e-5
 
     rho_H2O_25 = 997.047  # kg/m^3 (standard 298.15 K, 0.101325 MPa)
     rho_D2O_25 = rho_D2O_iapws_0p1MPa(298.15, 0.101325)
@@ -421,19 +495,30 @@ def main():
     mu_D2O_25 = mu_D2O_iapws(298.15, rho_D2O_25)
     visc_ratio = mu_D2O_25 / mu_H2O_25
 
-    # Remsing (2023) free-particle ring-polymer thermal lengths at 298.15 K
     beta_25 = 1.0 / (KB * T_STD)
     l_H = math.sqrt(beta_25 * HBAR**2 / (4.0 * M_H * U_KG)) * 1e9  # nm
     l_D = math.sqrt(beta_25 * HBAR**2 / (4.0 * M_D * U_KG)) * 1e9  # nm
     l_O = math.sqrt(beta_25 * HBAR**2 / (4.0 * M_O * U_KG)) * 1e9  # nm
 
-    # Isotopic scaling factors for real-water classical -> quantum extrapolation
-    f_wigner = 1.0 / (1.0 - M_H / M_D)                 # ~2.0016 (O ~ hbar^2 / m)
-    f_zpe = 1.0 / (1.0 - math.sqrt(M_H / M_D))         # ~3.4170 (O ~ hbar / sqrt(m))
+    f_wigner = 1.0 / (1.0 - M_H / M_D)
+    f_zpe = 1.0 / (1.0 - math.sqrt(M_H / M_D))
     d_eps_QM_wigner = -d_eps_DH_25 * f_wigner
     d_eps_QM_zpe = -d_eps_DH_25 * f_zpe
 
-    print("\n[1] PURE WATER REFERENCE STANDARDS (T = 298.15 K, 0.101325 MPa)")
+    # Wang, Ceriotti & Markland (2020, arXiv:2001.07265) NaCl AI-PIMD & H/D fractionation
+    c_water_M = rho_H2O_25 / M_H2O  # mol/L = 55.3445 M
+    na_o_shift = (2.42 - 2.38) / 2.38        # +1.681% (BLYP AI-PIMD vs AIMD, p. 4)
+    cl_h_shift = (2.13 - 2.18) / 2.18        # -2.294% (BLYP AI-PIMD vs AIMD, p. 4)
+    # Table IV first-shell H/D transfer free energy: beta*DeltaG = -Delta(ln alpha)
+    dG_tr_Na1_per_H2O = -2.0 * (17.0e-3)     # -0.034 kBT per first-shell water around Na+
+    dG_tr_Cl1_per_HB = -( -56.0e-3 )         # +0.056 kBT per first-shell H-bond to Cl-
+    dG_tr_first_shell = 10.0 * (-17.0e-3) + 5.0 * (+56.0e-3)  # +0.110 kBT
+    # Experimental Horita & Cole (2004) NaCl(aq) slope up to 5 M: Delta(10^3 ln alpha)/c = -2.11 M^-1
+    dG_tr_expt_full_pair = 2.0 * c_water_M * (2.11e-3)        # +0.2336 kBT
+    assert abs(dG_tr_first_shell - 0.110) < 1e-9
+    assert abs(dG_tr_expt_full_pair - 0.2336) < 1e-3
+
+    print("\n[1] PURE WATER REFERENCE STANDARDS & NaCl FRACTIONATION SCALE (T = 298.15 K, 0.101325 MPa)")
     print(f"  Malmberg eps_r(H2O) = {eps_H2O_25:.4f}, eps_r(D2O) = {eps_D2O_25:.4f}")
     print(f"  Isotope shift (D2O-H2O)/H2O = {d_eps_DH_25*100:+.4f}% +/- 0.038%  (Srinivasan-Kay: {d_eps_SK*100:+.4f}%)")
     print(f"  At SFA temp T = 294.0 K: eps_H2O = {eps_H2O_21:.4f}, eps_D2O = {eps_D2O_21:.4f}, shift = {d_eps_DH_21*100:+.4f}%")
@@ -443,11 +528,14 @@ def main():
     print(f"  IAPWS R12-08 mu(H2O) = {mu_H2O_25:.3f} uPa*s, R17-20 mu(D2O) = {mu_D2O_25:.3f} uPa*s")
     print(f"  Shear viscosity ratio mu(D2O)/mu(H2O) = {visc_ratio:.5f} (+{(visc_ratio-1)*100:.2f}%)")
     print(f"  Remsing free-particle lengths: l_H = {l_H*10:.4f} A, l_D = {l_D*10:.4f} A, l_O = {l_O*10:.4f} A")
+    print(f"  Wang et al. (2020) BLYP AI-PIMD (0.43 M): Na-O peak {na_o_shift*100:+.2f}%, Cl-H peak {cl_h_shift*100:+.2f}%")
+    print(f"  Wang et al. (2020) H/D transfer free energy (H2O->D2O): Na+ 1st-shell {dG_tr_Na1_per_H2O:+.3f} kBT/H2O,")
+    print(f"    Cl- 1st-shell {dG_tr_Cl1_per_HB:+.3f} kBT/HB, 1st-shell sum {dG_tr_first_shell:+.3f} kBT;")
+    print(f"    Expt NaCl(aq) slope -2.11 M^-1 (up to 5 M) -> full-pair transfer scale {dG_tr_expt_full_pair:+.3f} kBT")
 
     # -------------------------------------------------------------------------
     # CHECK 2: Exact Mathematical Self-Tests (MSA FT, Kirkwood Point, Elasticities)
     # -------------------------------------------------------------------------
-    # Verify exact analytical MSA Fourier transform vs numerical quadrature
     x_test = 2.0
     g_test = 0.5 * (math.sqrt(1.0 + 2.0 * x_test) - 1.0)
     D_test = 1.0 + 1.0 / g_test
@@ -458,14 +546,11 @@ def main():
     denom_ana = (y_test**2 + x_test**2 * msa_h_tilde(y_test, x_test)) / y_test**2
     ft_err = abs(denom_quad - denom_ana)
     assert ft_err < 1e-14
-    assert abs(X_K_MSA - 1.22873966) < 1e-6  # Cats et al. (2021) p. 10: x_K^IET ~ 1.229
+    assert abs(X_K_MSA - 1.22873966) < 1e-6
 
-    # Verify exact elasticity identity E_eps = (1 - p) / 2 and E_a = p for MSA & Adar(sh)
     for x_chk in [0.3, 1.0, 1.5, 2.5, 4.0]:
         p_m = local_slope_p(solve_msa_pole, x_chk)
-        # Direct numerical derivative wrt eps_r and a at fixed c
-        c0, e0, a0 = 2.0, 58.0, 0.294
-        # Adjust a0 so d*kD = x_chk
+        c0, e0 = 2.0, 58.0
         kD0 = kappa_D_nm(c0, e0, T_STD)
         a_use = x_chk / kD0
         h = 1e-5
@@ -478,7 +563,6 @@ def main():
         assert abs(E_eps_num - 0.5 * (1.0 - p_m)) < 1e-7
         assert abs(E_a_num - p_m) < 1e-7
 
-    # Verify Hartel (2023) analytic elasticities E_eps and E_bind against finite differences
     for c_chk, e_chk in [(0.1, 78.0), (2.04, 58.0), (4.93, 43.0)]:
         lam0, _, _, Ee_ana, Eb_ana = solve_hartel_pair(c_chk, e_chk, T_SFA, 0.0)
         h = 1e-5
@@ -491,9 +575,11 @@ def main():
         assert abs(Ee_ana - Ee_num) < 1e-8
         assert abs(Eb_ana - Eb_num) < 1e-8
 
-    # Verify asymptotic scaling of Adar(sh) (p -> 2, E_eps -> -0.5) and MSA
     p_adar_asymp = local_slope_p(solve_adar_sh_pole, 100.0)
     assert abs(p_adar_asymp - 2.0) < 0.05
+    z_K_sh = brentq(lambda z: math.tanh(0.5 * z) - 0.25 * z, 2.0, 5.0, xtol=1e-14)
+    x_K_sh = z_K_sh**2 / (2.0 * math.sinh(0.5 * z_K_sh))
+    assert abs(x_K_sh - 2.20930579) < 1e-6
     p_msa_high = local_slope_p(solve_msa_pole, 10.0)
     assert p_msa_high > 1.75
 
@@ -502,7 +588,6 @@ def main():
     print(f"  Exact RPM MSA Kirkwood point: x_K = d*kappa_D = {X_K_MSA:.8f} (z_K = {Z_K_MSA:.6f}; Cats et al. 2021: 1.229)")
     print(f"  High-x asymptotics verified: Adar(sh) p(x=100) = {p_adar_asymp:.4f} (theory -> 2.0), MSA p(x=10) = {p_msa_high:.4f}")
     print("  Elasticity identities E_eps = (1-p)/2, E_a = p, and Hartel analytic E_eps/E_bind verified to < 1e-7.")
-    # Cross-check Shelton (2017) dilute HRS benchmark (45 uM): lam_D shift = +0.5 * d_eps_DH
     print(f"  Shelton (2017) dilute HRS check (45 uM): predicted d_lam_D(D-H) = {0.5*d_eps_DH_25*100:+.4f}% (well within 2-4% HRS error bars)")
 
     # -------------------------------------------------------------------------
@@ -510,8 +595,7 @@ def main():
     # -------------------------------------------------------------------------
     print("\n[3] CHANNEL 1A: NaCl(aq) DIELECTRIC DECREMENT & ISOTOPE AMPLIFICATION (Adar 2018, a_diel = 3.62 A, 298.15 K)")
     print(f"  {'c [M]':>6s} {'eps_H2O':>8s} {'eps_D2O':>8s} {'d_eps(D-H)':>11s} {'chi_epsw':>9s} {'chi_adiel':>10s} {'lam_D[nm]':>10s}")
-    c_grid = [0.01, 0.10, 0.50, 1.00, 2.00, 3.00, 4.00, 5.00]
-    for c in c_grid:
+    for c in [0.01, 0.10, 0.50, 1.00, 2.00, 3.00, 4.00, 5.00]:
         eH = eps_adar2018_exact(c, eps_H2O_25, 0.362, T_STD)
         eD = eps_adar2018_exact(c, eps_D2O_25, 0.362, T_STD)
         chi_ew, chi_ad = adar_eps_elasticities(c, eps_H2O_25, 0.362, T_STD)
@@ -521,7 +605,6 @@ def main():
     # -------------------------------------------------------------------------
     # CHECK 4: Five Screening Frameworks on Exact NaCl SFA State Points (T = 294 K)
     # -------------------------------------------------------------------------
-    # Smith-Lee-Perkin (2016) NaCl(aq) dataset as tabulated in Hartel et al. (2023) Table S2 (a = 0.294 nm)
     exp_nacl = [
         (0.01, 3.0, 80.0), (0.05, 1.4, 79.0), (0.10, 0.9, 78.0),
         (1.12, 0.6, 68.0), (1.48, 0.7, 63.0), (2.04, 1.1, 58.0),
@@ -545,7 +628,6 @@ def main():
         lam_p, _, _, Ee_pair, _ = solve_hartel_pair(c, er, T_SFA)
         print(f"  {c:5.2f} {er:5.1f} {lam_exp:7.2f} {lamD:6.3f} {x:6.3f} | {lam_msa:7.3f} {Ee_msa:+8.3f} | {Ee_adar:+9.3f} | {Ee_p3:+8.2f} | {lam_p:8.3f} {Ee_pair:+9.3f}")
 
-    # Verify sign reversal in MSA (positive at 0.10 M, negative at 1.48-4.93 M) and Hartel pairing
     assert local_slope_p(solve_msa_pole, kappa_D_nm(0.10, 78.0, T_SFA) * a_bare) < 1.0
     assert local_slope_p(solve_msa_pole, kappa_D_nm(2.04, 58.0, T_SFA) * a_bare) > 1.0
     assert solve_hartel_pair(0.10, 78.0, T_SFA)[3] > 0.0
@@ -567,14 +649,13 @@ def main():
         e_D_stiff = float(np.real(eps_par_FK(q, er, l_D, Kl=1.03 * KL_MONET)))
         fk_qm = (e_H - e_cl) / e_cl
         fk_dh = (e_D - e_H) / e_H
-        assert abs(fk_qm) < 6e-4  # strictly < 0.06% at all anomalous points
-        assert abs(fk_dh) < 3e-4  # strictly < 0.03% for D2O - H2O
+        assert abs(fk_qm) < 6e-4
+        assert abs(fk_dh) < 3e-4
         print(f"  {c:5.2f} {lam_S:5.1f} {asymp*100:13.5f}% {e_cl/er:14.4f} {fk_qm*100:+10.5f}% {fk_dh*100:+9.5f}% "
               f"{(e_H_soft-e_cl)/e_cl*100:+13.4f}% {(e_D_stiff-e_H)/e_H*100:+10.4f}%")
 
     print("\n  (B) Exact non-perturbative complex-pole shift (MSA coupled to FK-smeared local solvent, a = 0.294 nm):")
     print(f"  {'c[M]':>5s} {'lam_MSA[nm]':>12s} {'w_MSA[nm^-1]':>13s} {'FK_free(QM-cl)':>15s} {'FK_free(D-H)':>13s} {'FK_bound(D-H)':>14s}")
-    # Bound-proton variance-matched effective length l_var = sqrt(2/3) * R_g with R_g(H) = 0.15 A, R_g(D) = 0.15/sqrt(2) A
     l_H_bound = math.sqrt(2.0 / 3.0) * 0.015  # nm
     l_D_bound = l_H_bound / math.sqrt(M_D / M_H)
     for c, _, er in [(0.10, 0.9, 78.0), (1.12, 0.6, 68.0), (2.04, 1.1, 58.0), (2.98, 1.7, 52.0), (4.06, 2.2, 46.0), (4.93, 3.2, 43.0)]:
@@ -590,7 +671,6 @@ def main():
         assert abs(dh_free) < 0.006
         print(f"  {c:5.2f} {1.0/k_cl:12.4f} {w_cl:13.3f} {qm_free*100:+14.4f}% {dh_free*100:+12.4f}% {dh_bnd*100:+13.4f}%")
 
-    # Verify Monet (2021) Eq. (5) interfacial polarization decay length
     K_spce = 1.0 / 70.0
     lam_d_monet = 2.0 * math.sqrt(BETA_MONET) / math.sqrt(2.0 * math.sqrt(BETA_MONET * (1.0 + K_spce)) + KL_MONET)
     lam_o_monet = 4.0 * math.pi * math.sqrt(BETA_MONET) / math.sqrt(2.0 * math.sqrt(BETA_MONET * (1.0 + K_spce)) - KL_MONET)
@@ -599,35 +679,28 @@ def main():
     print(f"      Attenuation of Remsing interfacial field by z = 2.0 nm: exp(-2.0 nm / lam_d) = {atten_2nm:.2e}")
 
     # -------------------------------------------------------------------------
-    # CHECK 6: Complete Multi-Channel Budget: (A) D2O vs H2O and (B) QM vs Classical
+    # CHECK 6: Complete Multi-Channel Budget & Assumption-Dependent Scenario Analysis
     # -------------------------------------------------------------------------
-    # Parameter inputs grounded in opened primary sources:
-    # - Bulk permittivity (D2O - H2O): Malmberg (1956/1958) d_eps_w = -0.470% +/- 0.038% (298.15 K)
-    # - Bulk permittivity (cl -> QM, real water): +0.94% (Wigner) to +1.61% (ZPE); polarizable TTM2.1-F: +10.4%
-    # - Bulk permittivity (cl -> QM, fixed-charge PIMD artifact, Spura 2015):
-    #     SPC/Fw (Remsing 2023 model family): 80 -> 64 (-20.0%); fm-TIP4P/F-TPSS-D3: 48.38 -> 45.69 (-5.56%)
-    # - Effective hydrated/contact diameter shift da/a (Xu 2021 PI-AIMD Cl-: +0.43% to +0.64%; Wilkins 2015 Li+: +0.52%, F-: 0%):
-    #     cl -> QM: central +0.30%, range [0.00%, +0.64%]
-    #     H2O -> D2O: central -0.15%, range [-0.32%, 0.00%]
-    # - Non-continuum pair-desolvation shift d(beta*DeltaG_bind) (bounded from Wilkins 2015 Table II LiF sum 0.4 kcal/mol):
-    #     H2O -> D2O: +/- 0.05 (contributes <= +/- 1.25% in Hartel pairing)
-    #     cl -> QM: +/- 0.15 (contributes <= +/- 3.75% in Hartel pairing)
-    print("\n[6] COMPLETE MULTI-CHANNEL BUDGET FOR CONCENTRATED AQUEOUS NaCl (T = 298.15 K, Adar eps(c))")
-    print("  --- PART A: Experimentally Accessible Isotope Shift (lam_D2O - lam_H2O) / lam_H2O ---")
-    print(f"  {'Model / c':26s} {'Ch1(Diel)':>10s} {'Ch2(NL+FK)':>11s} {'Ch3(Size/Des)':>14s} {'Total Central':>14s} {'Rigorous Bound':>19s}")
+    print("\n[6] MULTI-CHANNEL BUDGET & ASSUMPTION-DEPENDENT SCENARIO RANGES (NaCl, T = 298.15 K, Adar eps(c))")
+    print("  --- PART A1: Experimentally Accessible Isotope Shift (lam_D2O - lam_H2O) / lam_H2O (Baseline S1) ---")
+    print("  NOTE: Dilute DH (0.10 M) interval reflects Malmberg experimental permittivity error (+/-0.038%).")
+    print("        Concentrated rows are ASSUMPTION-DEPENDENT SCENARIO RANGES evaluated via exact nonlinear")
+    print("        models over S1 (da_eff in [-0.32%, 0%], central -0.15%; |d(beta*G_bind)| <= 0.05; Kl in [0,+3%])")
+    print("        with Malmberg +/-0.038% -- NOT derived bounds; all straddle zero (net sign undetermined).")
+    print(f"  {'Model / c':26s} {'Ch1(Diel)':>10s} {'Ch2(NL+FK)':>11s} {'Ch3(Size/Des)':>14s} {'S1 Central':>12s} {'Scenario S1 Range':>20s}")
 
-    # Evaluate at benchmark concentrations: 0.1 M (dilute), 2.0 M (mid underscreening), 4.93 M (strong underscreening)
-    da_DH_cent, da_DH_lo, da_DH_hi = -0.0015, -0.0032, 0.0000
+    da_DH_cent = -0.0015
+    a_diel = 0.362
+    s1_ranges_A1 = {}
     for c_bench, lam_ref in [(0.10, 0.90), (2.00, 1.10), (4.93, 3.20)]:
-        eH = eps_adar2018_exact(c_bench, eps_H2O_25, 0.362, T_STD)
-        eD = eps_adar2018_exact(c_bench, eps_D2O_25, 0.362, T_STD)
+        eH = eps_adar2018_exact(c_bench, eps_H2O_25, a_diel, T_STD)
+        eD = eps_adar2018_exact(c_bench, eps_D2O_25, a_diel, T_STD)
         deps_DH = (eD - eH) / eH
-        chi_ew, chi_ad = adar_eps_elasticities(c_bench, eps_H2O_25, 0.362, T_STD)
+        chi_ew, chi_ad = adar_eps_elasticities(c_bench, eps_H2O_25, a_diel, T_STD)
         kD = kappa_D_nm(c_bench, eH, T_STD)
         x = kD * a_bare
 
         if c_bench == 0.10:
-            # Dilute DH (exact nonlinear + FK nonlocal at q = i*kD)
             lamD_H = 1.0 / kappa_D_nm(c_bench, eH, T_STD)
             lamD_D = 1.0 / kappa_D_nm(c_bench, eD, T_STD)
             ch1 = (lamD_D - lamD_H) / lamD_H
@@ -637,132 +710,182 @@ def main():
             ch2 = 0.5 * (e_D_nl - e_H_nl) / e_H_nl
             ch3 = 0.0
             tot = ch1 + ch2 + ch3
-            print(f"  {'DH (0.10 M, dilute)':26s} {ch1*100:+9.3f}% {ch2*100:+10.3f}% {ch3*100:+13.3f}% {tot*100:+13.3f}% [{(tot-0.0003)*100:+6.2f}%, {(tot+0.0003)*100:+6.2f}%]")
+            # Malmberg +/-0.038% propagates through E_eps = +0.5 -> +/-0.019% (rounded conservatively to +/-0.03%)
+            assert tot < 0.0 and (tot + 0.0003) < 0.0
+            print(f"  {'DH (0.10 M, expt-anch.)':26s} {ch1*100:+9.3f}% {ch2*100:+10.3f}% {ch3*100:+13.3f}% {tot*100:+11.3f}% [{(tot-0.0003)*100:+6.2f}%, {(tot+0.0003)*100:+6.2f}%]")
             continue
 
-        # 1. Exact RPM MSA
+        r_S1 = eval_nonlinear_box_DH(c_bench, lam_ref, eps_H2O_25, eps_D2O_25, a_bare, a_diel,
+                                     l_H, l_D, l_H_bound, l_D_bound, (-0.0032, 0.0), (-0.05, +0.05),
+                                     kl_factors=(1.0, 1.03))
+        s1_ranges_A1[c_bench] = r_S1
+
+        # 1. Exact RPM MSA (channel breakdown + exact nonlinear S1 range)
         p_m = local_slope_p(solve_msa_pole, x)
         Ee_m = 0.5 * (1.0 - p_m)
         ch1_m = Ee_m * deps_DH
-        # Include exact non-perturbative FK pole shift (bound vs free proton)
-        _, k_cl_m = solve_msa_FK_pole(c_bench, eH, a_bare, 0.0, T_STD)
         _, k_Hb_m = solve_msa_FK_pole(c_bench, eH, a_bare, l_H_bound, T_STD)
         _, k_Db_m = solve_msa_FK_pole(c_bench, eH, a_bare, l_D_bound, T_STD)
-        _, k_Hf_m = solve_msa_FK_pole(c_bench, eH, a_bare, l_H, T_STD)
-        _, k_Df_m = solve_msa_FK_pole(c_bench, eH, a_bare, l_D, T_STD)
         ch2_m_cent = (1.0 / k_Db_m - 1.0 / k_Hb_m) / (1.0 / k_Hb_m)
-        ch2_m_hi = (1.0 / k_Df_m - 1.0 / k_Hf_m) / (1.0 / k_Hf_m)
-        # Ch3: direct p_m * da + decrement feedback Ee_m * chi_ad * da
         ch3_m_cent = (p_m + Ee_m * chi_ad) * da_DH_cent
-        ch3_m_lo = (p_m + Ee_m * chi_ad) * da_DH_lo
-        ch3_m_hi = (p_m + Ee_m * chi_ad) * da_DH_hi
         tot_m = ch1_m + ch2_m_cent + ch3_m_cent
-        lo_m = ch1_m + min(0.0, ch2_m_cent) + min(ch3_m_lo, ch3_m_hi) - 0.0005
-        hi_m = ch1_m + max(ch2_m_hi, ch2_m_cent) + max(ch3_m_lo, ch3_m_hi) + 0.0005
-        print(f"  {f'Exact RPM MSA ({c_bench:.2f} M)':26s} {ch1_m*100:+9.3f}% {ch2_m_cent*100:+10.3f}% {ch3_m_cent*100:+13.3f}% {tot_m*100:+13.3f}% [{lo_m*100:+6.2f}%, {hi_m*100:+6.2f}%]")
+        lo_m, hi_m = r_S1["MSA"]
+        assert lo_m < 0.0 < hi_m
+        print(f"  {f'Exact RPM MSA ({c_bench:.2f} M)':26s} {ch1_m*100:+9.3f}% {ch2_m_cent*100:+10.3f}% {ch3_m_cent*100:+13.3f}% {tot_m*100:+11.3f}% [{lo_m*100:+6.2f}%, {hi_m*100:+6.2f}%]")
 
         # 2. Empirical anomalous scaling p = 3 (Lee et al. 2017)
-        Ee_3 = -1.0
-        Ea_3 = +3.0
+        Ee_3, Ea_3 = -1.0, +3.0
         ch1_3 = Ee_3 * deps_DH
-        # Nonlocal + FK evaluated at q = i / lam_ref, allowing 0 to +3% Kl stiffening in D2O
         q_a = 1j / lam_ref
         e_H_nl = float(np.real(eps_par_FK(q_a, eH, l_H)))
         e_D_nl0 = float(np.real(eps_par_FK(q_a, eH, l_D)))
         e_D_nl3 = float(np.real(eps_par_FK(q_a, eH, l_D, Kl=1.03 * KL_MONET)))
-        ch2_3_lo = Ee_3 * ((e_D_nl0 - e_H_nl) / e_H_nl)
-        ch2_3_hi = Ee_3 * ((e_D_nl3 - e_H_nl) / e_H_nl)
-        ch2_3_cent = 0.5 * (ch2_3_lo + ch2_3_hi)
-        # Note: in Lee scaling, if a_eff shifts by da, direct +3*da plus decrement feedback (-1)*chi_ad*da
-        # However, if a_bare is fixed (da = 0) vs hydrated a (da = da_DH), bracket full [da_DH_lo, 0]
-        coeff_a_3 = Ea_3 + Ee_3 * chi_ad
-        ch3_3_cent = coeff_a_3 * da_DH_cent
-        ch3_3_lo = min(coeff_a_3 * da_DH_lo, coeff_a_3 * da_DH_hi)
-        ch3_3_hi = max(coeff_a_3 * da_DH_lo, coeff_a_3 * da_DH_hi)
+        ch2_3_cent = 0.5 * Ee_3 * (((e_D_nl0 - e_H_nl) / e_H_nl) + ((e_D_nl3 - e_H_nl) / e_H_nl))
+        ch3_3_cent = (Ea_3 + Ee_3 * chi_ad) * da_DH_cent
         tot_3 = ch1_3 + ch2_3_cent + ch3_3_cent
-        lo_3 = ch1_3 + min(ch2_3_lo, ch2_3_hi) + ch3_3_lo - 0.001
-        hi_3 = ch1_3 + max(ch2_3_lo, ch2_3_hi) + ch3_3_hi + 0.001
-        print(f"  {f'Anomalous p=3 ({c_bench:.2f} M)':26s} {ch1_3*100:+9.3f}% {ch2_3_cent*100:+10.3f}% {ch3_3_cent*100:+13.3f}% {tot_3*100:+13.3f}% [{lo_3*100:+6.2f}%, {hi_3*100:+6.2f}%]")
+        lo_3, hi_3 = r_S1["p3"]
+        assert lo_3 < 0.0 < hi_3
+        print(f"  {f'Anomalous p=3 ({c_bench:.2f} M)':26s} {ch1_3*100:+9.3f}% {ch2_3_cent*100:+10.3f}% {ch3_3_cent*100:+13.3f}% {tot_3*100:+11.3f}% [{lo_3*100:+6.2f}%, {hi_3*100:+6.2f}%]")
 
         # 3. Hartel (2023) minimal ion-pairing theory
-        lam_pH, _, _, Ee_p, Eb_p = solve_hartel_pair(c_bench, eH, T_STD, 0.0)
+        lam_pH, _, _, Ee_p, _ = solve_hartel_pair(c_bench, eH, T_STD, 0.0)
         lam_pD, _, _, _, _ = solve_hartel_pair(c_bench, eD, T_STD, 0.0)
-        ch1_p = (lam_pD - lam_pH) / lam_pH  # exact nonlinear shift
-        ch2_p_cent = Ee_p * 0.5 * (((e_D_nl0 - e_H_nl) / e_H_nl) + ((e_D_nl3 - e_H_nl) / e_H_nl))
-        ch2_p_hi = Ee_p * ((e_D_nl3 - e_H_nl) / e_H_nl)
-        ch2_p_lo = Ee_p * ((e_D_nl0 - e_H_nl) / e_H_nl)
-        # Desolvation pairing shift bounded by |d(beta*G_bind)| <= 0.05 + dielectric-decrement size feedback
-        des_max = Eb_p * 0.05
-        fb_size = Ee_p * chi_ad * da_DH_cent  # negative in D2O if a_diel shrinks -> partially cancels ch1_p!
+        ch1_p = (lam_pD - lam_pH) / lam_pH
+        ch2_p_cent = 0.5 * Ee_p * (((e_D_nl0 - e_H_nl) / e_H_nl) + ((e_D_nl3 - e_H_nl) / e_H_nl))
+        fb_size = Ee_p * chi_ad * da_DH_cent
         tot_p = ch1_p + ch2_p_cent + fb_size
-        lo_p = ch1_p + min(ch2_p_lo, ch2_p_hi) + min(Ee_p * chi_ad * da_DH_lo, 0.0) - des_max
-        hi_p = ch1_p + max(ch2_p_lo, ch2_p_hi) + max(Ee_p * chi_ad * da_DH_lo, 0.0) + des_max
-        print(f"  {f'Hartel Pairing ({c_bench:.2f} M)':26s} {ch1_p*100:+9.3f}% {ch2_p_cent*100:+10.3f}% {fb_size*100:+13.3f}% {tot_p*100:+13.3f}% [{lo_p*100:+6.2f}%, {hi_p*100:+6.2f}%]")
+        lo_p, hi_p = r_S1["Pair"]
+        assert lo_p < 0.0 < hi_p
+        print(f"  {f'Hartel Pairing ({c_bench:.2f} M)':26s} {ch1_p*100:+9.3f}% {ch2_p_cent*100:+10.3f}% {fb_size*100:+13.3f}% {tot_p*100:+11.3f}% [{lo_p*100:+6.2f}%, {hi_p*100:+6.2f}%]")
 
-    # PART B: Classical -> Quantum Nuclei (Real/Polarizable Water vs Fixed-Charge PIMD Artifact)
-    print("\n  --- PART B: Classical -> Quantum Nuclei (lam_QM - lam_cl) / lam_cl at c = 2.00 M & 4.93 M NaCl ---")
-    print("  Compares real isotope-anchored water (Wigner +0.94% to ZPE +1.61%, polarizable TTM2.1-F +10.4%)")
-    print("  against fixed-charge flexible PIMD artifacts (SPC/Fw -20.0%, fm-TIP4P/F-TPSS-D3 -5.56%; Spura 2015).")
-    print(f"  {'Scenario (c [M])':36s} {'d_eps_w':>8s} {'MSA':>9s} {'p=3 (diel)':>11s} {'p=3 (+size)':>12s} {'Hartel Pair':>12s}")
+    # PART A2: Exact Nonlinear Sensitivity Across S0, S1, and S2 Assumptions (H2O -> D2O)
+    print("\n  --- PART A2: Sensitivity of Concentrated (lam_D2O - lam_H2O)/lam_H2O to Hydration/Desolvation Assumptions ---")
+    print("  Exact nonlinear evaluation across three explicit assumption sets (all include Malmberg +/-0.038%):")
+    print("    S0 (Diel+FK only; bare-ion size fixed):  da_eff = 0,                 d(beta*G_bind) = 0,     dKl = 0")
+    print("    S1 (Baseline single-ion-inspired):       da_eff in [-0.32%, 0.00%],  |d(beta*G_bind)| <= 0.05, dKl in [0,+3%]")
+    print("    S2 (Wide NaCl transfer sensitivity):     da_eff in [-0.85%, +0.50%], |d(beta*G_bind)| <= 0.25, dKl in [0,+3%]")
+    print("        (S2 reflects Wang 2020 BLYP Na-O +1.68% / Cl-H -2.29% & expt full-pair transfer +0.234 kBT)")
+    print(f"  {'Model / c':24s} {'S0 (Diel+FK only)':>20s} {'S1 (Baseline NL)':>20s} {'S2 (Wide NaCl NL)':>22s}")
+
+    for c_bench, lam_ref in [(2.00, 1.10), (4.93, 3.20)]:
+        r_S0 = eval_nonlinear_box_DH(c_bench, lam_ref, eps_H2O_25, eps_D2O_25, a_bare, a_diel,
+                                     l_H, l_D, l_H_bound, l_D_bound, (0.0, 0.0), (0.0, 0.0),
+                                     kl_factors=(1.0,))
+        r_S1 = s1_ranges_A1[c_bench]
+        r_S2 = eval_nonlinear_box_DH(c_bench, lam_ref, eps_H2O_25, eps_D2O_25, a_bare, a_diel,
+                                     l_H, l_D, l_H_bound, l_D_bound, (-0.0085, +0.0050), (-0.25, +0.25),
+                                     kl_factors=(1.0, 1.03))
+        for key, disp in [("MSA", "Exact RPM MSA"), ("p3", "Anomalous p=3"), ("Pair", "Hartel Pairing")]:
+            lo0, hi0 = r_S0[key]
+            lo1, hi1 = r_S1[key]
+            lo2, hi2 = r_S2[key]
+            assert lo0 > 0.0 and hi0 > 0.0          # Bulk-dielectric + FK channel alone is strictly POSITIVE in D2O
+            assert lo1 < 0.0 < hi1                  # Baseline S1 straddles zero -> net sign NOT determined
+            assert lo2 < 0.0 < hi2                  # Wide S2 straddles zero -> net sign NOT determined
+            print(f"  {f'{disp} ({c_bench:.2f} M)':24s} "
+                  f"[{lo0*100:+6.2f}%, {hi0*100:+6.2f}%]  "
+                  f"[{lo1*100:+6.2f}%, {hi1*100:+6.2f}%]  "
+                  f"[{lo2*100:+7.2f}%, {hi2*100:+7.2f}%]")
+
+    # PART B: Classical -> Quantum Nuclei (BOTH Bulk-Dielectric-Only AND Multi-Channel Totals!)
+    print("\n  --- PART B1: Classical -> Quantum Nuclei (lam_QM - lam_cl) / lam_cl at c = 2.00 M & 4.93 M NaCl ---")
+    print("  Shows BOTH bulk-dielectric-only shifts AND exact nonlinear multi-channel totals with baseline")
+    print("  size expansion (+0.30%, affecting a_eff and a_diel) and S1 pairing range (da in [0,+0.64%], |dG|<=0.15).")
+    print("  (Direct FK smearing adds <0.02% for p=3/Pairing at q=i/lam_S; see Section [5]B for MSA FK poles.)")
+    print(f"  {'Scenario (c [M])':32s} {'d_ew':>7s} | {'MSA(d)':>7s} {'MSA(+s)':>8s} | {'p3(d)':>7s} {'p3(+s)':>7s} | {'Pair(d)':>8s} {'Pair(+s)':>9s} {'Pair S1 Range':>18s}")
 
     scenarios = [
-        ("Real water Wigner (2.00 M)", 2.00, d_eps_QM_wigner, +0.0030),
-        ("Real water ZPE    (2.00 M)", 2.00, d_eps_QM_zpe,    +0.0030),
-        ("Polarizable TTM2.1-F (2.00 M)", 2.00, +0.1045,      +0.0030),
-        ("Fixed-chg TPSS-D3 (2.00 M)", 2.00, (45.69-48.38)/48.38, +0.0030),
-        ("Fixed-chg SPC/Fw  (2.00 M)", 2.00, (64.0-80.0)/80.0,    +0.0030),
-        ("Real water Wigner (4.93 M)", 4.93, d_eps_QM_wigner, +0.0030),
-        ("Real water ZPE    (4.93 M)", 4.93, d_eps_QM_zpe,    +0.0030),
-        ("Polarizable TTM2.1-F (4.93 M)", 4.93, +0.1045,      +0.0030),
-        ("Fixed-chg TPSS-D3 (4.93 M)", 4.93, (45.69-48.38)/48.38, +0.0030),
-        ("Fixed-chg SPC/Fw  (4.93 M)", 4.93, (64.0-80.0)/80.0,    +0.0030),
+        ("Real water Wigner (2.00 M)",   2.00, d_eps_QM_wigner, +0.0030),
+        ("Real water ZPE    (2.00 M)",   2.00, d_eps_QM_zpe,    +0.0030),
+        ("Polarizable TTM2.1-F (2.00 M)", 2.00, +0.1045,        +0.0030),
+        ("Fixed-chg TPSS-D3 (2.00 M)",   2.00, (45.69-48.38)/48.38, +0.0030),
+        ("Fixed-chg SPC/Fw  (2.00 M)",   2.00, (64.0-80.0)/80.0,    +0.0030),
+        ("Real water Wigner (4.93 M)",   4.93, d_eps_QM_wigner, +0.0030),
+        ("Real water ZPE    (4.93 M)",   4.93, d_eps_QM_zpe,    +0.0030),
+        ("Polarizable TTM2.1-F (4.93 M)", 4.93, +0.1045,        +0.0030),
+        ("Fixed-chg TPSS-D3 (4.93 M)",   4.93, (45.69-48.38)/48.38, +0.0030),
+        ("Fixed-chg SPC/Fw  (4.93 M)",   4.93, (64.0-80.0)/80.0,    +0.0030),
     ]
+    partB_store = {}
     for label, c_b, d_ew, da_q in scenarios:
-        e_cl = eps_adar2018_exact(c_b, eps_H2O_25, 0.362, T_STD)
-        e_qm = eps_adar2018_exact(c_b, eps_H2O_25 * (1.0 + d_ew), 0.362, T_STD)
-        e_qm_sz = eps_adar2018_exact(c_b, eps_H2O_25 * (1.0 + d_ew), 0.362 * (1.0 + da_q), T_STD)
-        # Exact finite shifts (important for large -20% SPC/Fw shift!)
+        e_cl = eps_adar2018_exact(c_b, eps_H2O_25, a_diel, T_STD)
+        e_qm = eps_adar2018_exact(c_b, eps_H2O_25 * (1.0 + d_ew), a_diel, T_STD)
+        e_qm_sz = eps_adar2018_exact(c_b, eps_H2O_25 * (1.0 + d_ew), a_diel * (1.0 + da_q), T_STD)
+
+        # MSA dielectric-only and +size
         kD_cl = kappa_D_nm(c_b, e_cl, T_STD)
         kD_qm = kappa_D_nm(c_b, e_qm, T_STD)
+        kD_qm_sz = kappa_D_nm(c_b, e_qm_sz, T_STD)
         _, km_cl = solve_msa_pole(kD_cl * a_bare)
         _, km_qm = solve_msa_pole(kD_qm * a_bare)
-        shift_msa = (1.0 / km_qm - 1.0 / km_cl) / (1.0 / km_cl)
-        # p=3 exact: lam_S ~ lB * a^3 * c ~ (a^3 / eps), self-consistently coupling a_diel when size shifts
-        shift_p3_diel = (e_cl / e_qm) - 1.0
-        shift_p3_tot = (e_cl / e_qm_sz) * (1.0 + da_q)**3 - 1.0
-        # Hartel pairing exact nonlinear shift (bulk dielectric channel)
-        lp_cl, *_ = solve_hartel_pair(c_b, e_cl, T_STD)
-        lp_qm, *_ = solve_hartel_pair(c_b, e_qm, T_STD)
-        shift_pair = (lp_qm - lp_cl) / lp_cl
-        print(f"  {label:36s} {d_ew*100:+7.2f}% {shift_msa*100:+8.2f}% {shift_p3_diel*100:+10.2f}% {shift_p3_tot*100:+11.2f}% {shift_pair*100:+11.2f}%")
+        _, km_qm_sz = solve_msa_pole(kD_qm_sz * a_bare * (1.0 + da_q))
+        lam_msa_cl = a_bare / km_cl
+        shift_msa_d = (a_bare / km_qm) / lam_msa_cl - 1.0
+        shift_msa_sz = (a_bare * (1.0 + da_q) / km_qm_sz) / lam_msa_cl - 1.0
 
-    # Verify sign contrast between real water and fixed-charge SPC/Fw in underscreening
-    e_cl_5 = eps_adar2018_exact(4.93, eps_H2O_25, 0.362, T_STD)
-    e_real_5 = eps_adar2018_exact(4.93, eps_H2O_25 * (1.0 + d_eps_QM_zpe), 0.362, T_STD)
-    e_spcfw_5 = eps_adar2018_exact(4.93, eps_H2O_25 * 0.80, 0.362, T_STD)
-    assert (e_cl_5 / e_real_5 - 1.0) < 0.0   # Real water bulk dielectric NQE DECREASES lam in p=3
-    assert (e_cl_5 / e_spcfw_5 - 1.0) > 0.25 # SPC/Fw artifact spuriously INCREASES lam by >25%!
+        # p=3 dielectric-only and +size
+        shift_p3_d = (e_cl / e_qm) - 1.0
+        shift_p3_sz = (e_cl / e_qm_sz) * (1.0 + da_q)**3 - 1.0
+
+        # Hartel pairing dielectric-only, +size feedback on a_diel, and S1 scenario range
+        lp_cl, *_ = solve_hartel_pair(c_b, e_cl, T_STD, 0.0)
+        lp_qm, *_ = solve_hartel_pair(c_b, e_qm, T_STD, 0.0)
+        lp_qm_sz, *_ = solve_hartel_pair(c_b, e_qm_sz, T_STD, 0.0)
+        shift_pair_d = lp_qm / lp_cl - 1.0
+        shift_pair_sz = lp_qm_sz / lp_cl - 1.0
+        box_S1 = eval_nonlinear_box_QM(c_b, eps_H2O_25, d_ew, a_bare, a_diel, (0.0, +0.0064), (-0.15, +0.15))
+        p_lo, p_hi = box_S1["Pair"]
+
+        partB_store[label] = (shift_msa_d, shift_msa_sz, shift_p3_d, shift_p3_sz, shift_pair_d, shift_pair_sz, p_lo, p_hi)
+        print(f"  {label:32s} {d_ew*100:+6.2f}% | {shift_msa_d*100:+6.2f}% {shift_msa_sz*100:+7.2f}% | "
+              f"{shift_p3_d*100:+6.2f}% {shift_p3_sz*100:+6.2f}% | "
+              f"{shift_pair_d*100:+7.2f}% {shift_pair_sz*100:+8.2f}% [{p_lo*100:+6.1f}%, {p_hi*100:+6.1f}%]")
+
+    # PART B2: Wide S1 vs S2 Sensitivity at 4.93 M for Real/Polarizable Water (Classical -> Quantum)
+    print("\n  --- PART B2: Classical -> Quantum S1 vs S2 Scenario Sensitivity at c = 4.93 M NaCl ---")
+    print("  S1 (Baseline): da_eff in [0.00%, +0.64%],  |d(beta*G_bind)| <= 0.15")
+    print("  S2 (Wide):     da_eff in [-1.00%, +1.70%], |d(beta*G_bind)| <= 0.50")
+    print(f"  {'Water model (4.93 M)':26s} | {'MSA S1 / S2':>26s} | {'p=3 S1 / S2':>26s} | {'Pair S1 / S2':>26s}")
+    for wlabel, d_ew in [("Real water Wigner (+0.94%)", d_eps_QM_wigner),
+                         ("Real water ZPE (+1.60%)", d_eps_QM_zpe),
+                         ("TTM2.1-F stress (+10.45%)", +0.1045)]:
+        b1 = eval_nonlinear_box_QM(4.93, eps_H2O_25, d_ew, a_bare, a_diel, (0.0, +0.0064), (-0.15, +0.15))
+        b2 = eval_nonlinear_box_QM(4.93, eps_H2O_25, d_ew, a_bare, a_diel, (-0.010, +0.017), (-0.50, +0.50))
+        if d_ew < 0.05:
+            # For isotope-anchored real water, all three concentrated models straddle zero -> sign undetermined
+            for mkey in ("MSA", "p3", "Pair"):
+                assert b1[mkey][0] < 0.0 < b1[mkey][1]
+                assert b2[mkey][0] < 0.0 < b2[mkey][1]
+        print(f"  {wlabel:26s} | [{b1['MSA'][0]*100:+5.1f},{b1['MSA'][1]*100:+5.1f}] / [{b2['MSA'][0]*100:+5.1f},{b2['MSA'][1]*100:+5.1f}] | "
+              f"[{b1['p3'][0]*100:+5.1f},{b1['p3'][1]*100:+5.1f}] / [{b2['p3'][0]*100:+5.1f},{b2['p3'][1]*100:+5.1f}] | "
+              f"[{b1['Pair'][0]*100:+5.1f},{b1['Pair'][1]*100:+5.1f}] / [{b2['Pair'][0]*100:+5.1f},{b2['Pair'][1]*100:+5.1f}]")
+
+    # Assertions matching exact key figures reconciled with Reviewer Request #1 & #2
+    assert abs(partB_store["Real water Wigner (4.93 M)"][4] - (-0.0512)) < 0.001
+    assert abs(partB_store["Real water ZPE    (4.93 M)"][4] - (-0.0850)) < 0.001
+    assert abs(partB_store["Polarizable TTM2.1-F (4.93 M)"][3] - (-0.0963)) < 0.001
+    assert abs(partB_store["Polarizable TTM2.1-F (4.93 M)"][4] - (-0.4015)) < 0.001
+    # Even with baseline size feedback & desolvation, TTM2.1-F Pair remains strongly negative (< -30%)
+    assert partB_store["Polarizable TTM2.1-F (4.93 M)"][7] < -0.30
+    # Real water bulk dielectric NQE DECREASES lam, whereas SPC/Fw artifact INCREASES lam dramatically
+    assert partB_store["Real water ZPE    (4.93 M)"][2] < 0.0
+    assert partB_store["Fixed-chg SPC/Fw  (4.93 M)"][2] > 0.25
+    assert partB_store["Fixed-chg SPC/Fw  (4.93 M)"][4] > 3.5
 
     # -------------------------------------------------------------------------
     # CHECK 7: Confounding Isotope Channels & Experimental Detectability Criterion
     # -------------------------------------------------------------------------
     print("\n[7] CONFOUNDING ISOTOPE CHANNELS & H2O-vs-D2O EXPERIMENTAL DETECTABILITY CRITERION")
-
-    # (7a) Stoichiometric concentration-basis trap (molarity vs aquamolality vs molality)
-    # Matched aquamolality (mol salt / mol water) -> c_D2O/c_H2O = V_H2O/V_D2O = 0.99637 (-0.363%)
-    # Matched molality (mol salt / kg water) -> c_D2O/c_H2O = rho_D2O/rho_H2O = 1.1077 (+10.77%)
     d_c_aquamol = V_H2O / V_D2O - 1.0
     d_c_molal = rho_D2O_25 / rho_H2O_25 - 1.0
-    print(f"  (7a) Stoichiometry basis mismatch in D2O vs H2O (p=3 scaling lam ~ c^1):")
+    print("  (7a) Stoichiometry basis mismatch in D2O vs H2O (p=3 scaling lam ~ c^1):")
     print(f"       Matched aquamolality (mol/mol solvent): dc/c = {d_c_aquamol*100:+.3f}% -> spurious d_lam/lam = {d_c_aquamol*100:+.3f}%")
-    print(f"       Matched molality     (mol/kg  solvent): dc/c = {d_c_molal*100:+.2f}%  -> spurious d_lam/lam = {d_c_molal*100:+.2f}% (10x true NQE!)")
+    print(f"       Matched molality     (mol/kg  solvent): dc/c = {d_c_molal*100:+.2f}%  -> spurious d_lam/lam = {d_c_molal*100:+.2f}% (~10% bias!)")
 
-    # (7b) Hydrodynamic drainage force contamination at unmatched approach velocity v
-    # Typical SFA parameters: R = 2 cm = 0.02 m, lam_true = 2.0 nm, A = 5e-3 N/m, v = 1 nm/s and 5 nm/s
-    R_sfa = 0.02        # m
-    lam_true = 2.0      # nm
-    A_force = 5.0e-3    # N / m (typical F/R prefactor for concentrated NaCl)
-    eta_H_SI = mu_H2O_25 * 1e-6  # Pa*s (pure solvent lower bound; brine viscosity is ~1.5-1.8x larger with same ratio)
+    R_sfa = 0.02
+    lam_true = 2.0
+    A_force = 5.0e-3
+    eta_H_SI = mu_H2O_25 * 1e-6
     eta_D_SI = mu_D2O_25 * 1e-6
     print(f"\n  (7b) Hydrodynamic squeeze-film drainage bias (R = 2 cm, lam_true = {lam_true:.1f} nm, A = {A_force*1e3:.1f} mN/m, D in [3,10] nm):")
     print(f"       Viscosity & equilibration-time ratio: eta(D2O)/eta(H2O) = {visc_ratio:.4f} (+{(visc_ratio-1)*100:.2f}%)")
@@ -776,31 +899,26 @@ def main():
         print(f"       v = {v_nm_s:3.1f} nm/s: lam_app(H2O)={lam_app_H:.4f} nm, lam_app(D2O, same v)={lam_app_D_unmatched:.4f} nm "
               f"-> FALSE shift = {bias_unmatched*100:+.3f}% (matched v*eta: {bias_matched*100:+.6f}%)")
 
-    # (7c) Surface ionization / pKw-pKa isotope shift (Thomsen & Shiga 2021: pKw 14.00 -> 14.86, +0.86)
     dpKw = 14.86 - 14.00
     print(f"\n  (7c) Surface protonation / pKa amplitude shift (Thomsen & Shiga 2021: Delta pKw = +{dpKw:.2f}):")
     for dpKa in [0.4, 0.5, 0.6]:
-        # Weakly deprotonated site (pH << pKa): sigma_0 ~ 10^(pH - pKa) -> amplitude A ~ sigma_0^2 ~ 10^(-2 dpKa)
-        # Half-deprotonated site (pH = pKa in H2O): f_H = 0.5, f_D = 1 / (1 + 10^dpKa) -> A_D/A_H = (f_D/f_H)^2
         ratio_A_half = (2.0 / (1.0 + 10.0**dpKa))**2
-        dD_max_half = math.log(1.0 / ratio_A_half)  # in units of lambda
+        dD_max_half = math.log(1.0 / ratio_A_half)
         print(f"       Delta pKa = +{dpKa:.1f} (at pH = pKa): sigma_D/sigma_H = {math.sqrt(ratio_A_half):.3f}, "
               f"amplitude A_D/A_H = {ratio_A_half:.3f}, fitting window loss = {dD_max_half:.2f} * lam (bulk lam unchanged)")
 
-    # (7d) Statistical detectability criterion (3-sigma resolution of equilibrium D2O - H2O shift)
     print("\n  (7d) Statistical detectability criterion for 3-sigma resolution of |Delta lam / lam|:")
     print(f"       {'Target |d_lam/lam|':>18s} {'Req. single-run sigma':>22s} {'N_runs (sigma=10%)':>20s} {'N_runs (sigma=2%)':>19s}")
     for target in [0.005, 0.010, 0.025, 0.050]:
-        # Two-sample comparison: SE(diff) = sqrt(2/N) * sigma; 3-sigma => target >= 3*sqrt(2/N)*sigma
         sigma_1run = target / (3.0 * math.sqrt(2.0))
         N_10 = math.ceil(2.0 * (3.0 * 0.10 / target)**2)
         N_2 = math.ceil(2.0 * (3.0 * 0.02 / target)**2)
         print(f"       {target*100:17.2f}% {sigma_1run*100:21.3f}% {N_10:20d} {N_2:19d}")
 
     elapsed = time.perf_counter() - t0
-    print("\n" + "=" * 82)
+    print("\n" + "=" * 88)
     print(f"ALL VERIFICATION ASSERTIONS PASSED (elapsed: {elapsed:.2f} s)")
-    print("=" * 82)
+    print("=" * 88)
 
 
 if __name__ == "__main__":

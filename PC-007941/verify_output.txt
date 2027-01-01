@@ -1,11 +1,12 @@
 ==============================================================================
-BLOCK 1: EXACT ASYMMETRIC HIROIKE-BLUM-HOYE MSA & ASYMPTOTIC THEOREM
+BLOCK 1: HIROIKE-BLUM-HOYE ASYMMETRIC MSA & HIGH-x ASYMPTOTIC THEOREM
 ==============================================================================
-1A. Equal-diameter MSA (ALL valences z+:z-, Pn=0 identically):
-    Max |D(y) - Q(y)Q(-y)| = 1.42e-14
-    Exact Kirkwood invariant: x_K = kappa_D*d = 1.2287396614, y_K = a0_K*d = 2.3326795298, Gamma_K*d = 0.4297149190
+1A. Equal-diameter MSA (known RPM Kirkwood invariant extended via Pn=0 to all z+:z-):
+    Max |D(y) - Q(y)Q(-y)| = 1.42e-14 | Max |Pn| across 1:1..3:3 = 5.22e-17
+    Known RPM Kirkwood point (Leote de Carvalho & Evans 1994; Cats et al. 2021):
+      x_K = kappa_D*d = 1.2287396614, y_K = a0_K*d = 2.3326795298, Gamma_K*d = 0.4297149190
 
-1B. Exact Equal-Diameter MSA Asymptotics & Convex Local Exponent p_loc(x):
+1B. Exact Equal-Diameter MSA High-x Asymptotics & Convex Local Exponent p_loc(x):
     x=    1.5 (gd= 0.500): a0*d= 2.145814, Q0*d= 1.2191, lam/lamD=      0.699, p_loc=  nan, x^2*a0*d/(8*pi^4)=0.00620
     x=    2.0 (gd= 0.618): a0*d= 1.887035, Q0*d= 1.8876, lam/lamD=      1.060, p_loc=1.447, x^2*a0*d/(8*pi^4)=0.00969
     x=    3.0 (gd= 0.823): a0*d= 1.545372, Q0*d= 2.5286, lam/lamD=      1.941, p_loc=1.493, x^2*a0*d/(8*pi^4)=0.01785
@@ -21,66 +22,92 @@ BLOCK 1: EXACT ASYMMETRIC HIROIKE-BLUM-HOYE MSA & ASYMPTOTIC THEOREM
     2:1 asym (d=[0.70,0.35]) : Pn=+0.0967, SL2=0.999999970, U_Parseval=-1.71891, U_Blum=-1.71880 (rel_err=6.31e-05)
     3:1 asym (d=[0.80,0.36]) : Pn=+0.1197, SL2=1.000000082, U_Parseval=-2.69681, U_Blum=-2.69616 (rel_err=2.42e-04)
 
-1D. Size-Asymmetric Linear MSA Kirkwood Test (d=[0.75, 0.36] nm, ratio 2.08):
-    2:1 MSA (d=[0.75,0.36]): I_osc=0.45M, I_pk=0.45M (decoupling=1.00 -> CLASSIC KT), post-peak p_MSA=1.320
-    3:1 MSA (d=[0.75,0.36]): I_osc=0.35M, I_pk=0.35M (decoupling=1.00 -> CLASSIC KT), post-peak p_MSA=1.391
+1D. Converged Size-Asymmetric Linear MSA Kirkwood Test (d=[0.75, 0.36] nm, ratio 2.08):
+    2:1 MSA (d=[0.75,0.36]): I_osc=0.3749M, I_pk=0.3749M (c_pk/c_osc=1.0001 -> EXACT CLASSIC KT), p_MSA[1.5..4*I_pk]=1.3115
+    3:1 MSA (d=[0.75,0.36]): I_osc=0.3209M, I_pk=0.3209M (c_pk/c_osc=1.0000 -> EXACT CLASSIC KT), p_MSA[1.5..4*I_pk]=1.3472
 
 ==============================================================================
-BLOCK 2: EXACT 2-COMPONENT NONLINEAR OZ+HNC & DRESSED-ION THEORY
+BLOCK 2: CONVERGED 2-COMPONENT NONLINEAR OZ+HNC, POLE TRACKING & DIT
 ==============================================================================
 
 2A. Equal-Diameter Control (d+ = d- = 0.425 nm, ZERO size asymmetry):
 
-  [1:1 Equal-d (RPM)] (d=[0.425, 0.425] nm, max DIT err=1.1e-15, min SL0=1.0000)
-    Q0 onset: c_osc=0.9500M (I=0.950M) | a0 peak: c_pk=0.950M (I=0.950M, a0_max=5.681 nm^-1, lam_min=0.176 nm)
-    Decoupling c_pk/c_osc =  1.00 | min f_z = 1.00 | Post-peak: p_HNC = 1.400, beta = 0.200, Q0 ~ c^0.608
+  [1:1 Equal-d (RPM)] (d=[0.425, 0.425] nm | max DIT err=2.0e-15, max h_zz L2 err=0.0037, min SL0=1.0000)
+    c_osc = 0.85178 +/- 0.00004 M (I_osc=0.8518M) | c_pk = 0.85195 +/- 0.00032 M (I_pk=0.8519M, a0_max=5.8041 nm^-1)
+    c_pk/c_osc = 1.000 +/- 0.000 | min f_z = 1.000
+    p_HNC[1.5..4*c_pk] = 1.3765 (c-grid diff=0.0003, win range [1.3657, 1.3962], +/-0.0153 win)
+    Post-peak slopes: beta=0.1883, Q0 ~ c^0.652
 
-  [2:1 Equal-d] (d=[0.425, 0.425] nm, max DIT err=9.0e-16, min SL0=1.0000)
-    Q0 onset: c_osc=0.1000M (I=0.300M) | a0 peak: c_pk=0.750M (I=2.250M, a0_max=4.200 nm^-1, lam_min=0.238 nm)
-    Decoupling c_pk/c_osc =  7.50 | min f_z = 0.80 | Post-peak: p_HNC = 1.418, beta = 0.209, Q0 ~ c^0.382
+  [2:1 Equal-d] (d=[0.425, 0.425] nm | max DIT err=7.7e-15, max h_zz L2 err=0.0054, min SL0=1.0000)
+    c_osc = 0.09742 +/- 0.00001 M (I_osc=0.2923M) | c_pk = 0.65269 +/- 0.00030 M (I_pk=1.9581M, a0_max=4.2161 nm^-1)
+    c_pk/c_osc = 6.700 +/- 0.003 | min f_z = 0.797
+    p_HNC[1.5..4*c_pk] = 1.4005 (c-grid diff=0.0005, win range [1.3697, 1.4489], +/-0.0396 win)
+    Post-peak slopes: beta=0.2002, Q0 ~ c^0.393
 
-  [3:1 Equal-d] (d=[0.425, 0.425] nm, max DIT err=5.9e-15, min SL0=0.9999)
-    Q0 onset: c_osc=0.0150M (I=0.090M) | a0 peak: c_pk=0.650M (I=3.900M, a0_max=3.392 nm^-1, lam_min=0.295 nm)
-    Decoupling c_pk/c_osc = 43.33 | min f_z = 0.64 | Post-peak: p_HNC = 1.389, beta = 0.194, Q0 ~ c^0.373
+  [3:1 Equal-d] (d=[0.425, 0.425] nm | max DIT err=9.2e-14, max h_zz L2 err=0.0093, min SL0=0.9996)
+    c_osc = 0.00998 +/- 0.00000 M (I_osc=0.0599M) | c_pk = 0.59843 +/- 0.00035 M (I_pk=3.5906M, a0_max=3.3947 nm^-1)
+    c_pk/c_osc = 59.969 +/- 0.036 | min f_z = 0.641
+    p_HNC[1.5..4*c_pk] = 1.3879 (c-grid diff=0.0001, win range [1.3434, 1.4613], +/-0.0589 win)
+    Post-peak slopes: beta=0.1939, Q0 ~ c^0.372
 
-  [Grid convergence 3:1 c=0.65M] N=2048: a0=3.3916, Q0=4.3729 vs N=4096: a0=3.4132, Q0=4.3665 (rel diff=6.32e-03)
+  [2:1 Equal-d near-peak shoulder audit] Fitting from 1.15*c_pk (where p_loc(c_pk)=1.00): p=1.3683 (explains Reviewer #2 shift to 1.374 when grid hits flat peak shoulder!)
+
+  [Spatial-grid convergence: N=2048 dr=0.01 vs N=4096 dr=0.005 (O(dr^2) sub-cell contact)]:
+    2:1 Equal-d c_pk  : dr=0.01 (a0=4.21606, Q0=3.66923, fz=0.9209, L2=0.0006) vs dr=0.005 (a0=4.21596, Q0=3.66927) | rel_diff_a0=2.33e-05
+    3:1 Equal-d c_pk  : dr=0.01 (a0=3.39475, Q0=4.19396, fz=0.8223, L2=0.0023) vs dr=0.005 (a0=3.39475, Q0=4.19408) | rel_diff_a0=3.96e-08
+    2:1 Hydrated 1.6M : dr=0.01 (a0=2.80681, Q0=6.00841, fz=0.9723, L2=0.0030) vs dr=0.005 (a0=2.80567, Q0=6.00878) | rel_diff_a0=4.06e-04
+
   [3:1 Equal-d DIT Dressed Charges]:
-    c=0.005M (a0=0.635, Q0=0.000, lam/lD=0.897): |z+*/z+|=1.471 (Re=+1.471), |z-*/z-|=0.563 (Re=+0.563)
-    c=0.015M (a0=1.249, Q0=0.230, lam/lD=0.790): |z+*/z+|=2.201 (Re=+1.991), |z-*/z-|=0.506 (Re=+0.225)
-    c=0.060M (a0=2.051, Q0=0.944, lam/lD=0.962): |z+*/z+|=1.751 (Re=+0.821), |z-*/z-|=1.154 (Re=+0.946)
-    c=0.650M (a0=3.392, Q0=4.373, lam/lD=1.914): |z+*/z+|=0.755 (Re=-0.362), |z-*/z-|=0.902 (Re=+0.362)
-    c=2.400M (a0=2.745, Q0=7.334, lam/lD=4.545): |z+*/z+|=0.402 (Re=-0.319), |z-*/z-|=0.378 (Re=-0.233)
+    c=0.0050M (a0=0.635, Q0=0.000, lam/lD=0.897): |z+*/z+|=1.471 (Re=+1.471), |z-*/z-|=0.563 (Re=+0.563)
+    c=0.0100M (a0=1.068, Q0=0.014, lam/lD=0.754): |z+*/z+|=2.307 (Re=+2.306), |z-*/z-|=0.121 (Re=+0.117)
+    c=0.0150M (a0=1.249, Q0=0.230, lam/lD=0.790): |z+*/z+|=2.201 (Re=+1.991), |z-*/z-|=0.506 (Re=+0.225)
+    c=0.0600M (a0=2.051, Q0=0.944, lam/lD=0.962): |z+*/z+|=1.751 (Re=+0.821), |z-*/z-|=1.154 (Re=+0.946)
+    c=0.5984M (a0=3.395, Q0=4.194, lam/lD=1.835): |z+*/z+|=0.784 (Re=-0.355), |z-*/z-|=0.945 (Re=+0.439)
+    c=2.4000M (a0=2.744, Q0=7.334, lam/lD=4.545): |z+*/z+|=0.402 (Re=-0.319), |z-*/z-|=0.378 (Re=-0.233)
 
 2B. Realistic Hydrated Aqueous Salts (vs Dinpajooh et al. 2024 SAXS/mHNC):
 
-  [1:1 Hydrated NaCl (const eps)] (d=[0.42, 0.36] nm, max DIT err=3.1e-14, min SL0=1.0000)
-    Q0 onset: c_osc=1.1500M (I=1.150M) | a0 peak: c_pk=1.150M (I=1.150M, a0_max=6.297 nm^-1, lam_min=0.159 nm)
-    Decoupling c_pk/c_osc =  1.00 | min f_z = 0.99 | Post-peak: p_HNC = 1.391, beta = 0.195, Q0 ~ c^0.683
+  [1:1 Hydrated NaCl (const eps)] (d=[0.42, 0.36] nm | max DIT err=3.5e-15, max h_zz L2 err=0.0070, min SL0=1.0000)
+    c_osc = 1.01647 +/- 0.00005 M (I_osc=1.0165M) | c_pk = 1.03809 +/- 0.00041 M (I_pk=1.0381M, a0_max=6.2629 nm^-1)
+    c_pk/c_osc = 1.021 +/- 0.000 | min f_z = 0.993
+    p_HNC[1.5..4*c_pk] = 1.3830 (c-grid diff=0.0003, win range [1.3721, 1.4026], +/-0.0152 win)
+    Post-peak slopes: beta=0.1915, Q0 ~ c^0.636
 
-  [2:1 Hydrated CaCl2/SrCl2 (const eps)] (d=[0.66, 0.36] nm, max DIT err=2.4e-15, min SL0=1.0000)
-    Q0 onset: c_osc=0.0800M (I=0.240M) | a0 peak: c_pk=0.380M (I=1.140M, a0_max=3.706 nm^-1, lam_min=0.270 nm)
-    Decoupling c_pk/c_osc =  4.75 | min f_z = 0.84 | Post-peak: p_HNC = 1.454, beta = 0.227, Q0 ~ c^0.410
+  [2:1 Hydrated CaCl2/SrCl2 (const eps)] (d=[0.66, 0.36] nm | max DIT err=8.6e-15, max h_zz L2 err=0.0056, min SL0=1.0000)
+    c_osc = 0.07693 +/- 0.00000 M (I_osc=0.2308M) | c_pk = 0.37805 +/- 0.00016 M (I_pk=1.1342M, a0_max=3.6715 nm^-1)
+    c_pk/c_osc = 4.914 +/- 0.002 | min f_z = 0.842
+    p_HNC[1.5..4*c_pk] = 1.4450 (c-grid diff=0.0010, win range [1.4203, 1.4811], +/-0.0304 win)
+    Post-peak slopes: beta=0.2225, Q0 ~ c^0.417
 
-  [3:1 Hydrated ErCl3/LaCl3 (const eps)] (d=[0.8, 0.36] nm, max DIT err=1.1e-15, min SL0=0.9999)
-    Q0 onset: c_osc=0.0150M (I=0.090M) | a0 peak: c_pk=0.200M (I=1.200M, a0_max=2.578 nm^-1, lam_min=0.388 nm)
-    Decoupling c_pk/c_osc = 13.33 | min f_z = 0.75 | Post-peak: p_HNC = 1.492, beta = 0.246, Q0 ~ c^0.384
+  [3:1 Hydrated ErCl3/LaCl3 (const eps)] (d=[0.8, 0.36] nm | max DIT err=1.7e-13, max h_zz L2 err=0.0041, min SL0=0.9995)
+    c_osc = 0.00722 +/- 0.00000 M (I_osc=0.0433M) | c_pk = 0.23946 +/- 0.00013 M (I_pk=1.4368M, a0_max=2.6132 nm^-1)
+    c_pk/c_osc = 33.184 +/- 0.018 | min f_z = 0.745
+    p_HNC[1.5..4*c_pk] = 1.5217 (c-grid diff=0.0009, win range [1.4751, 1.5945], +/-0.0597 win)
+    Post-peak slopes: beta=0.2608, Q0 ~ c^0.374
 
-  [3:1 Hydrated LaCl3 (eps=78.3-14.1c)] (d=[0.8, 0.36] nm, max DIT err=1.5e-15, min SL0=1.0000)
-    Q0 onset: c_osc=0.0150M (I=0.090M) | a0 peak: c_pk=0.285M (I=1.710M, a0_max=2.556 nm^-1, lam_min=0.391 nm)
-    Decoupling c_pk/c_osc = 19.00 | min f_z = 0.75 | Post-peak: p_HNC = 1.632, beta = 0.363, Q0 ~ c^0.341
-    -> 3:1 Hydrated + eps(c) over c=0.50..1.00M: lam~c^0.363, p[eps(c)]=1.632, apparent p[const eps]=1.727
+  [3:1 Hydrated LaCl3 (eps=78.3-14.1c)] (d=[0.8, 0.36] nm | max DIT err=6.6e-14, max h_zz L2 err=0.0045, min SL0=0.9995)
+    c_osc = 0.00718 +/- 0.00000 M (I_osc=0.0431M) | c_pk = 0.23358 +/- 0.00013 M (I_pk=1.4015M, a0_max=2.6069 nm^-1)
+    c_pk/c_osc = 32.512 +/- 0.018 | min f_z = 0.741
+    p_HNC[1.5..4*c_pk] = 1.5471 (c-grid diff=0.0004, win range [1.4968, 1.6244], +/-0.0638 win)
+    Post-peak slopes: beta=0.3055, Q0 ~ c^0.379
+    -> 3:1 Hydrated + eps(c) over Tilger window c=0.50..1.00M: lam~c^0.362, p[eps(c)]=1.6308, apparent p[const eps]=1.7243
 
 2C. Symmetric Multivalent 2:2 & 3:3 (Pre-Kirkwood Dilute Underscreening, NO Generalized KT):
 
-  [2:2 Symmetric MgSO4-like (d=0.42nm)] (d=[0.42, 0.42] nm, max DIT err=1.0e-15, min SL0=0.9981)
-    Q0 onset: c_osc=0.5000M (I=2.000M) | a0 peak: c_pk=0.500M (I=2.000M, a0_max=5.848 nm^-1, lam_min=0.171 nm)
-    Decoupling c_pk/c_osc =  1.00 | min f_z = 1.00 | Post-peak: p_HNC = 1.752, beta = 0.376, Q0 ~ c^0.148
+  [2:2 Symmetric MgSO4-like (d=0.42nm)] (d=[0.42, 0.42] nm | max DIT err=6.8e-14, max h_zz L2 err=0.0052, min SL0=0.9984)
+    c_osc = 0.43820 +/- 0.00004 M (I_osc=1.7528M) | c_pk = 0.43833 +/- 0.00031 M (I_pk=1.7533M, a0_max=5.9633 nm^-1)
+    c_pk/c_osc = 1.000 +/- 0.001 | min f_z = 1.000
+    p_HNC[1.5..4*c_pk] = 1.7553 (c-grid diff=0.0007, win range [1.7073, 1.7842], +/-0.0384 win)
+    Post-peak slopes: beta=0.3776, Q0 ~ c^0.197
 
-  [3:3 Symmetric LaFe(CN)6-like (d=0.85nm)] (d=[0.85, 0.85] nm, max DIT err=1.2e-15, min SL0=0.9990)
-    Q0 onset: c_osc=0.1000M (I=0.900M) | a0 peak: c_pk=0.050M (I=0.450M, a0_max=2.775 nm^-1, lam_min=0.360 nm)
-    Decoupling c_pk/c_osc =  0.50 | min f_z = 1.00 | Post-peak: p_HNC = 1.719, beta = 0.360, Q0 ~ c^0.171
-    2:2 at 20 mM: Q0=0, lam/lamD=1.183 (k/kD=0.845), z*/z=0.714 < 1 (dilute underscreening!)
-    3:3 at  3 mM: Q0=0, lam/lamD=1.156 (k/kD=0.865), z*/z=0.748 < 1 (dilute underscreening!)
+  [3:3 Symmetric LaFe(CN)6-like (d=0.85nm)] (d=[0.85, 0.85] nm | max DIT err=3.0e-12, max h_zz L2 err=0.0018, min SL0=0.9990)
+    c_osc = 0.05050 +/- 0.00000 M (I_osc=0.4545M) | c_pk = 0.05052 +/- 0.00002 M (I_pk=0.4547M, a0_max=2.8513 nm^-1)
+    c_pk/c_osc = 1.000 +/- 0.000 | min f_z = 1.000
+    p_HNC[1.5..4*c_pk] = 1.7713 (c-grid diff=0.0010, win range [1.7371, 1.7864], +/-0.0246 win)
+    Post-peak slopes: beta=0.3857, Q0 ~ c^0.149
+
+    2:2 at 20 mM: Q0=0, lam/lamD=1.121 (k/kD=0.892), z*/z=0.795 < 1 (dilute underscreening!)
+    3:3 at  3 mM: Q0=0, lam/lamD=1.154 (k/kD=0.866), z*/z=0.751 < 1 (dilute underscreening!)
 
 ==============================================================================
 BLOCK 3: DIELECTRIC-DECREMENT IDENTITY & STEPWISE BJERRUM NO-GO BOUNDS
@@ -169,5 +196,5 @@ BLOCK 5: AUDITED CROSS-DATASET EXPERIMENTAL RE-ANALYSIS (EXACT PRIMARY DATA)
     -> Universal cubic prefactor across all 4 Li/Zn mixtures: 0.380 +/- 0.071
 
 ==============================================================================
-ALL VERIFICATION CHECKS PASSED (exit 0) in 22.79 s
+ALL VERIFICATION CHECKS PASSED (exit 0) in 66.03 s
 ==============================================================================

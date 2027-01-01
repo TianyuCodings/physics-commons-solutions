@@ -1,6 +1,6 @@
-==========================================================================
-PART 1: EXACT ANALYTICAL INTEGRALS & STOCHASTIC CORRELATION IDENTITIES
-==========================================================================
+==============================================================================
+PART 1: EXACT ANALYTICAL INTEGRALS & KINEMATIC/ALGEBRAIC IDENTITIES
+==============================================================================
 [1a] Elliptic integral mu_eff(Lambda)/mu_p vs quadrature: max_err = 2.12e-15
      mu_eff(1)/mu_p = 0.636620 (2/pi = 0.636620); mu_eff(10)/mu_p = 0.050063 vs 1/(2*10)=0.05 (rel diff 0.125%)
 [1b] Chiral 3D contact stress at |lam_z|=50:
@@ -11,49 +11,156 @@ PART 1: EXACT ANALYTICAL INTEGRALS & STOCHASTIC CORRELATION IDENTITIES
      Fixed-interval RTP: tau_corr = 0.4998 (exact 0.5000)
      Poisson RTP / ABP:  tau_corr = 0.9958 (exact 1.0000)
      Ratio tau_corr(Poisson/ABP) / tau_corr(Fixed-RTP) = 1.9924 (exact 2.0000)
+[1d] Exact algebraic Wyart-Cates spinodal identity at s*=0.25:
+     phi_sp = 0.567082, numerical d(ln eta)/d(ln s*) = 1.0000000024 (exact 1.0)
 
-==========================================================================
-PART 2: ACTIVE WYART-CATES BOUNDARIES, SURVIVAL THEOREM & ENSEMBLE B
-==========================================================================
-[2a] Exact spinodal identity check at s*=0.15: phi_sp=0.552857, numerical d(ln eta)/d(ln s*) = 0.9999999984 (exact 1.0)
-[2b] Ensemble A DST boundaries (passive: phi_DST=0.5526, phi_J=0.5660, s_DST*=0.1756):
-     RTP sa*=   400 | tp=1e-3: phi_DST=0.5543, phi_J=0.5675, s*=0.1352 | tp=1.0: phi_DST=0.5407, phi_J=0.5554, s*=0.0013
-     RTP sa*=  1500 | tp=1e-3: phi_DST=0.5793, phi_J=0.5893, s*=0.1028 | tp=1.0: phi_DST=0.5299, phi_J=0.5458, s*=0.0003
-     RTP sa*=  4000 | tp=1e-3: phi_DST=0.5935, phi_J=0.6015, s*=0.0778 | tp=1.0: phi_DST=0.5238, phi_J=0.5403, s*=0.0001
-     RTP sa*= 20000 | tp=1e-3: phi_DST=0.6056, phi_J=0.6119, s*=0.0353 | tp=1.0: phi_DST=0.5195, phi_J=0.5364, s*=0.0000
-[2c] Active torque rotational-locking boundary & Ensemble A survival:
-     Torque ta*=     300 (tp=1e-3): phi_DST=0.5613 < phi_J=0.5737 < phi0=0.6440 (gap phi0-phi_J = 0.0703)
-     Torque ta*=    1000 (tp=1e-3): phi_DST=0.5876 < phi_J=0.5965 < phi0=0.6440 (gap phi0-phi_J = 0.0475)
-     Torque ta*=    3000 (tp=1e-3): phi_DST=0.6038 < phi_J=0.6104 < phi0=0.6440 (gap phi0-phi_J = 0.0336)
-     Torque ta*=   10000 (tp=1e-3): phi_DST=0.6161 < phi_J=0.6208 < phi0=0.6440 (gap phi0-phi_J = 0.0232)
-     Torque ta*=  100000 (tp=1e-3): phi_DST=0.6299 < phi_J=0.6323 < phi0=0.6440 (gap phi0-phi_J = 0.0117)
-     Torque ta*= 1000000 (tp=1e-3): phi_DST=0.6368 < phi_J=0.6381 < phi0=0.6440 (gap phi0-phi_J = 0.0059)
-[2d] Ensemble B quiescent contact collapse (12 DEM curves): RMSE = 0.0295 contacts/particle
-     Exact DST disappearance boundary A_f^kill(T_p, phi) = X_B^kill(phi) * (1 + T_c / T_p):
-     phi=0.556: f_kill=0.025, X_B^kill=0.59 -> A_f^kill(T_p=inf)=0.59, A_f^kill(T_p=2)=0.97, A_f^kill(T_p=0.1)=8.1
-     phi=0.560: f_kill=0.347, X_B^kill=1.34 -> A_f^kill(T_p=inf)=1.34, A_f^kill(T_p=2)=2.19, A_f^kill(T_p=0.1)=18.5
-     phi=0.564: f_kill=0.789, X_B^kill=3.57 -> A_f^kill(T_p=inf)=3.57, A_f^kill(T_p=2)=5.86, A_f^kill(T_p=0.1)=49.4
+==============================================================================
+PART 2: DATA-DRIVEN BOUNDARY DERIVATION FROM 416 ARCHIVED 3D HLGD+ERM RUNS
+==============================================================================
+==============================================================================
+DATA-DRIVEN BOUNDARY DERIVATION FROM RAW 3D HLGD+ERM OUTPUTS (416 runs)
+  Campaigns: C1=79, C2=126, C3=99, C4=112
+==============================================================================
 
-==========================================================================
-PART 3: LIVE 3D PARTICULATE HLGD DEM SIMULATIONS (PURE NUMPY, N=80)
-==========================================================================
-  passive_mu0      ( 7.1s): eta=   20.75 (sym=   20.75, anti=  +0.00) nfc=2.523 fsl=0.000 ov=0.0027
-  passive_mu1      (10.4s): eta=  326.49 (sym=  326.26, anti=  +0.23) nfc=3.301 fsl=0.157 ov=0.0630
-  rtp_opt_tp1e-3   (11.6s): eta=   43.34 (sym=   42.78, anti=  +0.56) nfc=1.505 fsl=0.564 ov=0.0200
-  rtp_med_tp2e-2   (11.1s): eta=  114.92 (sym=  115.87, anti=  -0.95) nfc=3.082 fsl=0.297 ov=0.0405
-  abp_med_tp1e-2   (11.9s): eta=  101.48 (sym=  100.60, anti=  +0.88) nfc=3.010 fsl=0.297 ov=0.0435
-  rtp_long_tp1.0   (11.0s): eta=  867.33 (sym=  866.92, anti=  +0.41) nfc=4.453 fsl=0.172 ov=0.1862
-  torq_iso_ta1000  (11.5s): eta=   27.09 (sym=   26.29, anti=  +0.81) nfc=1.343 fsl=0.974 ov=0.0179
-  chiral_co_p54    (10.2s): eta=  -25.91 (sym=   16.56, anti= -42.47) nfc=1.185 fsl=0.919 ov=0.0102
-  chiral_co_p605   (11.0s): eta= 3341.67 (sym= 3610.85, anti=-269.19) nfc=5.038 fsl=0.172 ov=0.3342
-  Live 3D DEM suite finished in 30.1s (4 workers).
-  [Checks] Frictional thickening ratio:  15.7x
-  [Checks] Optimal-tp dethickening:      0.13x passive
-  [Checks] Long-tp reverse thickening:   2.66x passive
-  [Checks] Matched-tau_corr ABP vs RTP:  rel diff = 11.7%
-  [Checks] Isotropic torque erasure:     eta/eta_fl = 1.31, f_slide = 0.974
-  [Checks] Chiral lock Cosserat balance: |eta_anti^c| = 269.2 vs exact bound 290.9
+[1] PASSIVE CALIBRATION & FINITE-SIZE RECONCILIATION (St=0.02, k_hat=2.5e7)
+  N= 350: phi0=0.6487+-0.0011 (free lam=1.760), phiJ(WC flow)=0.5771+-0.0027, phiJ(nfc=4)=0.5721
+         ERM WC fit: phiJ=0.5728+-0.0009, s0*=0.1097+-0.0565, beta=1.039+-0.271 (RMSE_ln=0.310)
+         => phi_DST=0.5583 (s_DST*=0.238); fixed beta=1: phi_DST=0.5596 (s_DST*=0.240)
+         Direct ERM erm_pass_N350_p0.550  :  7 pts,  39.4x, max dln(eta)/dln(s*)=0.737, max dln(s*)/dln(gd*)=3.80 at s*=0.114
+         Direct ERM erm_pass_N350_p0.560  :  7 pts,  75.2x, max dln(eta)/dln(s*)=0.790, max dln(s*)/dln(gd*)=4.76 at s*=0.200
+         Direct ERM erm_pass_N350_p0.566  : 11 pts, 151.8x, max dln(eta)/dln(s*)=0.944, max dln(s*)/dln(gd*)=17.96 at s*=0.127
+  N=1000: phi0=0.6466+-0.0008 (free lam=1.999), phiJ(WC flow)=0.5781+-0.0009, phiJ(nfc=4)=0.5732
+         ERM WC fit: phiJ=0.5753+-0.0006, s0*=0.1053+-0.0476, beta=0.885+-0.143 (RMSE_ln=0.301)
+         => phi_DST=0.5667 (s_DST*=0.320); fixed beta=1: phi_DST=0.5630 (s_DST*=0.305)
+         Direct ERM erm_pass_N1000_p0.555 :  7 pts,  36.5x, max dln(eta)/dln(s*)=0.772, max dln(s*)/dln(gd*)=4.39 at s*=0.110
+         Direct ERM erm_pass_N1000_p0.565 :  7 pts,  88.6x, max dln(eta)/dln(s*)=0.823, max dln(s*)/dln(gd*)=5.66 at s*=0.269
+         Direct ERM erm_pass_N1000_p0.571 : 11 pts, 316.5x, max dln(eta)/dln(s*)=0.952, max dln(s*)/dln(gd*)=20.97 at s*=0.231
+  Finite-size shift N=350 -> N=1000 at fixed St=0.02: dphi_J(WC)=+0.0010, dphi_J(nfc=4)=+0.0010
+  Literature Bhowmik & Ness (2026) Eqs.(1)&(4): phi0=0.640 => phi_J=0.5800, phi_DST=0.5693 (phi0=0.638 => phi_J=0.5760, phi_DST=0.5649)
 
-==========================================================================
-ALL PC-007919 VERIFICATION CHECKS PASSED (total wall time: 30.2s)
-==========================================================================
+[2] ENSEMBLE A PERSISTENCE MAP, JAMMING BRACKETS & CONSTITUTIVE MODEL FIT
+  Goodness of fit: map log-RMSE=0.386 (46 pts), jamming MAE=0.0057 phi (max err 0.0113, 7 brackets)
+    D_c             = 1.09047
+    q_d             = 0.51207
+    gamma_y         = 0.01067
+    p_y             = 0.78985
+    c_rethick       = 0.04005
+    c_swim          = 4.53702
+    dphi_comp_max   = 0.01252
+  jam_rtp_sa1500_tp1.0    : DEM phi_J=0.5606 (nfc4=nan) | model=0.5642
+  jam_rtp_sa1500_tp1e-3   : DEM phi_J=0.6066 (nfc4=0.6071) | model=0.6028
+  jam_rtp_sa200_tp1e-3    : DEM phi_J=nan (nfc4=nan) | model=0.5719
+  jam_rtp_sa4000_tp1e-3   : DEM phi_J=0.6183 (nfc4=0.6182) | model=0.6134
+  jam_rtp_sa400_tp1.0     : DEM phi_J=0.5661 (nfc4=0.5555) | model=0.5682
+  jam_rtp_sa400_tp1e-3    : DEM phi_J=0.5760 (nfc4=0.5776) | model=0.5804
+  jam_rtp_sa400_tp3.0     : DEM phi_J=0.5568 (nfc4=0.5568) | model=0.5681
+  jam_rtp_sa400_tp3e-2    : DEM phi_J=0.5786 (nfc4=0.5773) | model=0.5691
+  Constitutive-model Ensemble A boundary predictions (N=350 baseline):
+    sa*=     0 | tp=1e-3: phi_J=0.5728, phi_DST=0.5583 (lam1.53:0.5678), s*=0.2381 | tp=1.0: phi_J=0.5728, phi_DST=0.5583 (lam1.53:0.5678), s*=0.2381
+    sa*=   400 | tp=1e-3: phi_J=0.5804, phi_DST=0.5670 (lam1.53:0.5757), s*=0.1926 | tp=1.0: phi_J=0.5682, phi_DST=0.5529 (lam1.53:0.5629), s*=0.0023
+    sa*=  1500 | tp=1e-3: phi_J=0.6028, phi_DST=0.5933 (lam1.53:0.5995), s*=0.1588 | tp=1.0: phi_J=0.5642, phi_DST=0.5484 (lam1.53:0.5587), s*=0.0006
+    sa*=  4000 | tp=1e-3: phi_J=0.6134, phi_DST=0.6058 (lam1.53:0.6107), s*=0.1272 | tp=1.0: phi_J=0.5619, phi_DST=0.5457 (lam1.53:0.5563), s*=0.0002
+    sa*= 20000 | tp=1e-3: phi_J=0.6222, phi_DST=0.6163 (lam1.53:0.6201), s*=0.0644 | tp=1.0: phi_J=0.5604, phi_DST=0.5441 (lam1.53:0.5547), s*=0.0000
+  Direct Ensemble A ERM flow curves:
+    ermA_sa1500_tp1e-3_p0.602 :    1.2x, max dln(eta)/dln(s*)=0.160, max dln(s*)/dln(gd*)=1.19, s_onset(nfc=1)=nan
+    ermA_sa400_tp1.0_p0.545   :   81.8x, max dln(eta)/dln(s*)=0.697, max dln(s*)/dln(gd*)=3.30, s_onset(nfc=1)=0.0034
+    ermA_sa400_tp1.0_p0.555   :   76.4x, max dln(eta)/dln(s*)=0.700, max dln(s*)/dln(gd*)=3.34, s_onset(nfc=1)=0.0040
+    ermA_sa400_tp1e-3_p0.566  :    1.6x, max dln(eta)/dln(s*)=0.255, max dln(s*)/dln(gd*)=1.34, s_onset(nfc=1)=nan
+    ermA_sa400_tp1e-3_p0.585  : 1151.8x, max dln(eta)/dln(s*)=0.872, max dln(s*)/dln(gd*)=7.83, s_onset(nfc=1)=0.3698
+
+[3] REORIENTATION DYNAMICS (MATCHED tau_corr) & ACTIVE TORQUES
+  reor_p0.54_tc0.1    : abp=398.1, aoup=362.3, poiss=476.5, rtp8=661.1, rtps2=435.8
+  reor_p0.56_tc0.001  : abp=46.0, aoup=59.8, poiss=43.4, rtp8=52.5, rtps2=50.1
+  reor_p0.56_tc0.01   : abp=159.9, aoup=148.5, poiss=153.8, rtp8=193.9, rtps2=173.3
+  reor_p0.56_tc0.1    : abp=1832.2, aoup=3007.3, poiss=2180.6, rtp8=4335.6, rtps2=2490.6
+  Active-torque & chiral jamming brackets:
+    chiral_m1000        : DEM phi_J=0.6046 (nfc4=0.6047)
+    chiral_m300         : DEM phi_J=0.5773 (nfc4=0.5840)
+    chiral_p1000        : DEM phi_J=0.5942 (nfc4=0.5945)
+    chiral_p300         : DEM phi_J=0.5857 (nfc4=0.5862)
+    jam_torq5_ta1000    : DEM phi_J=0.6090 (nfc4=0.6095) | model=0.6034
+    jam_torq5_ta300     : DEM phi_J=0.5897 (nfc4=0.5903) | model=0.5836
+    jam_torq5_ta3000    : DEM phi_J=0.6254 (nfc4=0.6256) | model=0.6158
+    racemic_1000        : DEM phi_J=0.5932 (nfc4=0.5922)
+  Constitutive-model active-torque survival check (tp=1e-3):
+    ta*=     300: phi_DST=0.5708 < phi_J=0.5836 < phi0=0.6487 (gap=0.0651)
+    ta*=    1000: phi_DST=0.5939 < phi_J=0.6034 < phi0=0.6487 (gap=0.0453)
+    ta*=    3000: phi_DST=0.6087 < phi_J=0.6158 < phi0=0.6487 (gap=0.0329)
+    ta*=   10000: phi_DST=0.6202 < phi_J=0.6254 < phi0=0.6487 (gap=0.0233)
+    ta*=  100000: phi_DST=0.6338 < phi_J=0.6366 < phi0=0.6487 (gap=0.0121)
+    ta*= 1000000: phi_DST=0.6409 < phi_J=0.6424 < phi0=0.6487 (gap=0.0063)
+
+[4] ENSEMBLE B QUIESCENT COLLAPSE, CLOSURE SENSITIVITY & DIRECT ERM FLOW CURVES
+  Quiescent contact collapse (29 raw low-gd* points): RMSE=0.1551, R^2=0.9831
+    n_sat    = 3.8730  (95% bootstrap CI: [3.4955, 4.9282])
+    X0       = 1.2251  (95% bootstrap CI: [0.9428, 2.2512])
+    beta_B   = 1.0932  (95% bootstrap CI: [0.7033, 1.4415])
+    T_c      = 1.7371  (95% bootstrap CI: [0.8791, 2.7338])
+  Constitutive-closure sensitivity of predicted A_f^kill(T_p, phi):
+    --- N1000_p0.571 ---
+      WC_add_lam2_fitb    : f_kill=0.347, X_B^kill=1.16 | Af(inf)=1.16, Af(Tp=2)=2.17 [1.94,3.07], Af(Tp=0.1)=21.4
+      WC_add_lam2_b1.0    : f_kill=0.499, X_B^kill=1.71 | Af(inf)=1.71, Af(Tp=2)=3.19 [2.58,5.27], Af(Tp=0.1)=31.4
+      WC_indep_lam2_b1.0  : f_kill=0.702, X_B^kill=3.17 | Af(inf)=3.17, Af(Tp=2)=5.93 [4.15,13.74], Af(Tp=0.1)=58.3
+      WC_add_lam1.53_b1.0 : f_kill=0.000, X_B^kill=0.15 | Af(inf)=0.15, Af(Tp=2)=0.27 [0.10,0.41], Af(Tp=0.1)=2.7
+    --- N350_p0.566 ---
+      WC_add_lam2_fitb    : f_kill=0.291, X_B^kill=1.01 | Af(inf)=1.01, Af(Tp=2)=1.89 [1.72,2.58], Af(Tp=0.1)=18.6
+      WC_add_lam2_b1.0    : f_kill=0.242, X_B^kill=0.89 | Af(inf)=0.89, Af(Tp=2)=1.66 [1.51,2.19], Af(Tp=0.1)=16.4
+      WC_indep_lam2_b1.0  : f_kill=0.531, X_B^kill=1.86 | Af(inf)=1.86, Af(Tp=2)=3.48 [2.75,6.04], Af(Tp=0.1)=34.2
+      WC_add_lam1.53_b1.0 : f_kill=0.000, X_B^kill=0.00 | Af(inf)=0.00, Af(Tp=2)=0.00 [0.00,0.00], Af(Tp=0.1)=0.0
+  Direct Ensemble B ERM flow curves:
+    ensB_N1000_p0.571_Af12_Tp2.0       | N=1000 phi=0.571 Af=12.0 Tp=2.0 | nfc0=3.35 eta0= 504.5-> 6268.5 ( 12.4x) max_s=0.795 max_g=4.88
+    ensB_N1000_p0.571_Af12_Tp20.0      | N=1000 phi=0.571 Af=12.0 Tp=20.0 | nfc0=4.61 eta0=23051.6->15946.3 (  0.7x) max_s=-0.009 max_g=0.99
+    ensB_N1000_p0.571_Af3_Tp0.1        | N=1000 phi=0.571 Af= 3.0 Tp=0.1 | nfc0=0.02 eta0=  31.8-> 3630.3 (121.0x) max_s=0.819 max_g=5.52
+    ensB_N1000_p0.571_Af6_Tp2.0        | N=1000 phi=0.571 Af= 6.0 Tp=2.0 | nfc0=2.76 eta0= 271.6-> 6364.7 ( 23.4x) max_s=0.765 max_g=4.25
+    ensB_N1000_p0.580_Af12_Tp1.0       | N=1000 phi=0.580 Af=12.0 Tp=1.0 | nfc0=2.99 eta0= 406.0->39083.6 ( 96.3x) max_s=0.741 max_g=3.86
+    ensB_N350_p0.560_Af12_Tp2.0        | N= 350 phi=0.560 Af=12.0 Tp=2.0 | nfc0=3.25 eta0= 314.5-> 2235.2 (  7.1x) max_s=0.620 max_g=2.63
+    ensB_N350_p0.566_Af10_Tp0.1        | N= 350 phi=0.566 Af=10.0 Tp=0.1 | nfc0=0.82 eta0=  61.6-> 2362.8 ( 48.3x) max_s=0.630 max_g=2.71
+    ensB_N350_p0.566_Af12_Tp2          | N= 350 phi=0.566 Af=12.0 Tp=2.0 | nfc0=3.29 eta0= 441.3-> 7876.9 ( 23.6x) max_s=0.768 max_g=4.32
+    ensB_N350_p0.566_Af12_Tp20.0       | N= 350 phi=0.566 Af=12.0 Tp=20.0 | nfc0=4.11 eta0=2826.6-> 7332.7 (  2.6x) max_s=0.440 max_g=1.78
+    ensB_N350_p0.566_Af1_Tp0.1         | N= 350 phi=0.566 Af= 1.0 Tp=0.1 | nfc0=0.00 eta0=  24.4-> 2475.6 (119.5x) max_s=0.836 max_g=6.11
+    ensB_N350_p0.566_Af1_Tp0.5         | N= 350 phi=0.566 Af= 1.0 Tp=0.5 | nfc0=0.00 eta0=  28.5-> 3899.8 (155.4x) max_s=0.830 max_g=5.88
+    ensB_N350_p0.566_Af1_Tp2           | N= 350 phi=0.566 Af= 1.0 Tp=2.0 | nfc0=0.12 eta0=  31.8-> 3851.8 (122.5x) max_s=0.829 max_g=5.85
+    ensB_N350_p0.566_Af25_Tp0.1        | N= 350 phi=0.566 Af=25.0 Tp=0.1 | nfc0=1.80 eta0= 135.0-> 6151.1 ( 45.5x) max_s=0.730 max_g=3.70
+    ensB_N350_p0.566_Af3_Tp0.1         | N= 350 phi=0.566 Af= 3.0 Tp=0.1 | nfc0=0.01 eta0=  28.9-> 6154.9 (212.9x) max_s=0.768 max_g=4.32
+    ensB_N350_p0.566_Af3_Tp0.5         | N= 350 phi=0.566 Af= 3.0 Tp=0.5 | nfc0=0.51 eta0=  47.0-> 4448.4 (104.9x) max_s=0.796 max_g=4.91
+    ensB_N350_p0.566_Af3_Tp2           | N= 350 phi=0.566 Af= 3.0 Tp=2.0 | nfc0=1.77 eta0=  99.9-> 5081.0 ( 50.9x) max_s=0.743 max_g=3.89
+    ensB_N350_p0.566_Af6_Tp2           | N= 350 phi=0.566 Af= 6.0 Tp=2.0 | nfc0=2.67 eta0= 184.7-> 5243.8 ( 28.4x) max_s=0.780 max_g=4.55
+    ensB_N350_p0.566_Af8_Tp0.5         | N= 350 phi=0.566 Af= 8.0 Tp=0.5 | nfc0=1.83 eta0= 103.7-> 6352.7 ( 62.4x) max_s=0.804 max_g=5.10
+    ensB_N350_p0.578_Af12_Tp1          | N= 350 phi=0.578 Af=12.0 Tp=1.0 | nfc0=2.96 eta0= 423.1->32659.1 ( 77.2x) max_s=0.768 max_g=4.32
+    ensB_N350_p0.578_Af1_Tp0.1         | N= 350 phi=0.578 Af= 1.0 Tp=0.1 | nfc0=0.00 eta0=  33.0->35384.6 (1071.4x) max_s=0.819 max_g=5.53
+    ensB_N350_p0.578_Af3_Tp1           | N= 350 phi=0.578 Af= 3.0 Tp=1.0 | nfc0=1.26 eta0=  97.6->28033.5 (287.1x) max_s=0.796 max_g=4.91
+
+[analyze_boundaries.py finished in 3.84s]
+
+[Part 2 Checks] ALL 416-run archive, finite-size, constitutive-fit & boundary assertions PASSED.
+
+==============================================================================
+PART 3: LIVE 3D PARTICULATE HLGD+ERM SIMULATIONS (PURE NUMPY WITH REPULSION)
+==============================================================================
+  pass_erm_fr4.0   (10.7s): eta=   26.7 (sym=   26.7, anti=  +0.0) s*=  0.018 nfc=0.062 fsl=0.058
+  pass_erm_fr1.8   (12.7s): eta=   20.7 (sym=   20.7, anti=  +0.0) s*=  0.031 nfc=0.124 fsl=0.179
+  pass_erm_fr1.0   (14.6s): eta= 1090.9 (sym= 1090.8, anti=  +0.2) s*=  2.945 nfc=3.233 fsl=0.123
+  pass_erm_fr0.45  (14.9s): eta=  902.2 (sym=  901.7, anti=  +0.5) s*=  5.413 nfc=3.659 fsl=0.128
+  pass_erm_fr0.08  (15.1s): eta= 1597.1 (sym= 1596.5, anti=  +0.6) s*= 53.901 nfc=4.060 fsl=0.136
+  ensA_opt_fr0.08  (47.4s): eta=  138.0 (sym=  138.4, anti=  -0.4) s*=  4.659 nfc=2.312 fsl=0.523
+  ensA_lng_fr4.0   (18.6s): eta= 1932.1 (sym= 1932.4, anti=  -0.3) s*=  1.304 nfc=4.522 fsl=0.146
+  ensA_rtp_tc1e-2  (25.5s): eta=  116.2 (sym=  116.3, anti=  -0.2) s*=  6.273 nfc=2.986 fsl=0.276
+  ensA_abp_tc1e-2  (28.0s): eta=  156.1 (sym=  156.6, anti=  -0.5) s*=  8.428 nfc=3.003 fsl=0.273
+  ensB_tp20_low    (47.0s): eta= 1723.0 (sym= 1722.5, anti=  +0.5) s*=  1.097 nfc=4.516 fsl=0.164
+  ensB_tp20_high   (15.4s): eta= 1414.4 (sym= 1413.8, anti=  +0.6) s*= 30.014 nfc=4.188 fsl=0.137
+  passive_mu0_p54  ( 9.5s): eta=   20.7 (sym=   20.7, anti=  -0.0) s*=    inf nfc=2.522 fsl=0.000
+  torq_iso_ta1000  (15.9s): eta=   21.1 (sym=   19.6, anti=  +1.4) s*=  1.138 nfc=1.030 fsl=0.982
+  chiral_co_p54    (14.4s): eta=  -16.4 (sym=   16.5, anti= -32.8) s*= -0.883 nfc=0.908 fsl=0.918
+  chiral_co_p605   (15.6s): eta= 4282.3 (sym= 4543.5, anti=-261.2) s*=231.245 nfc=4.912 fsl=0.156
+  Live 3D HLGD+ERM suite (15 runs) finished in 80.2s (4 workers).
+  [Checks] Live passive ERM flow curve:  thickening=77.0x, max dln(s*)/dln(gd*)=7.74, max dln(eta)/dln(s*)=0.871
+  [Checks] Live Ensemble A optimal-tp:   eta=138.0 vs passive 1597.1 (0.09x)
+  [Checks] Live Ensemble A long-tp ERM:  low-s* barrier breaking nfc=4.52 vs passive 0.06, eta=1932.1 vs 26.7
+  [Checks] Live matched-tau_corr ERM:    ABP vs RTP eta rel diff = 34.4%, n_fc rel diff = 0.6%
+  [Checks] Live Ensemble B (Af=12,Tp=20): low-gd* nfc=4.52, eta=1723.0->1414.4 (0.82x vs passive 77.0x)
+  [Checks] Live torque friction erasure: eta/eta_fl = 1.02, f_slide = 0.982
+  [Checks] Live chiral Cosserat balance: |eta_anti^c| = 261.2 vs exact bound 290.9
+
+==============================================================================
+ALL PC-007919 VERIFICATION CHECKS PASSED (total wall time: 84.1s)
+==============================================================================

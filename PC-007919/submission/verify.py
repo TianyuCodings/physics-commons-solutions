@@ -5,48 +5,43 @@ Self-contained verification script for Physics Commons Problem PC-007919 (PC-791
 
 Dependencies: Python 3 standard library + numpy + scipy ONLY (no numba, no network).
 Verifies:
-  Part 1: Exact analytical integrals & stochastic identities
-          (dynamic Coulomb friction erasure, 3D chiral Cosserat stress, tau_corr factor of 2).
-  Part 2: Exact Wyart-Cates DST spinodal, self-consistent stress-ratio feedback
-          (Ensemble A DST survival across all finite activity & persistence, non-monotonic
-          persistence shift, active-torque rotational locking), and Ensemble B
-          disappearance boundary A_f^kill(T_p, phi).
-  Part 3: Live 3D particulate Hybrid Lubrication / Granular Dynamics (HLGD) simulations
-          in pure NumPy (Lees-Edwards PBC, bidisperse a & 1.4a, Kim-Karrila lubrication,
-          Cundall-Strack history-dependent Coulomb friction) reproducing every core result.
+  Part 1: Exact analytical integrals, kinematic & conservation identities
+          (dynamic Coulomb friction erasure, 3D chiral Cosserat stress saturation,
+          exact tau_corr factor of 2, exact algebraic Wyart-Cates spinodal identity).
+  Part 2: Data-driven derivation of EVERY reported parameter, jamming bracket,
+          ERM flow-curve metric, constitutive-model prediction, bootstrap 95% CI,
+          and multi-closure sensitivity check directly from the 416 archived raw
+          3D HLGD+ERM simulation outputs in ./data/ via analyze_boundaries.py.
+  Part 3: Live 3D particulate Hybrid Lubrication / Granular Dynamics WITH Screened
+          Electrostatic Repulsion (HLGD+ERM) simulations in pure NumPy (N=80),
+          directly demonstrating live:
+            - a passive ERM shear-thickening / DST flow curve across f^r,
+            - Ensemble A optimal-tau_p dethickening, matched-tau_corr ABP vs RTP
+              collapse, and long-tau_p barrier-breaking reverse thickening,
+            - Ensemble B persistent-activity elimination of the passive ERM jump,
+            - active-torque dynamic Coulomb friction erasure, chiral viscosity
+              inversion, and rotational-locking jamming with Cosserat balance.
 """
 import math
 import os
 import sys
 import time
 from concurrent.futures import ProcessPoolExecutor
+
 import numpy as np
-from scipy import integrate, optimize, special
+from scipy import integrate, special
+
+SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+DATA_DIR = os.path.join(SCRIPT_DIR, 'data')
+if SCRIPT_DIR not in sys.path:
+    sys.path.insert(0, SCRIPT_DIR)
+
+import analyze_boundaries as ab
 
 
 # =============================================================================
-# PART 1: EXACT ANALYTICAL INTEGRALS & STOCHASTIC IDENTITIES
+# PART 1: EXACT ANALYTICAL INTEGRALS & STOCHASTIC/ALGEBRAIC IDENTITIES
 # =============================================================================
-def mu_eff_iso_exact(lam):
-    """Exact 2D tangent-plane average mu_eff(Lambda)/mu_p for isotropic active spin."""
-    lam = np.asarray(lam, dtype=float)
-    scalar = lam.ndim == 0
-    lam = np.atleast_1d(lam)
-    out = np.empty_like(lam)
-    m_lt = lam < 1.0 - 1e-12
-    m_eq = np.abs(lam - 1.0) <= 1e-12
-    m_gt = lam > 1.0 + 1e-12
-    if np.any(m_lt):
-        out[m_lt] = (2.0 / np.pi) * special.ellipe(lam[m_lt] ** 2)
-    if np.any(m_eq):
-        out[m_eq] = 2.0 / np.pi
-    if np.any(m_gt):
-        L = lam[m_gt]
-        m = 1.0 / (L * L)
-        out[m_gt] = (2.0 / (np.pi * L)) * (L * L * special.ellipe(m) - (L * L - 1.0) * special.ellipk(m))
-    return float(out[0]) if scalar else out
-
-
 def chiral_contact_integrals(lam_z, n_quad=96):
     """Exact 3D Gauss-Legendre spherical average of Coulomb tangential stress for uniform chiral spin."""
     mu_g, w_mu = np.polynomial.legendre.leggauss(n_quad)
@@ -79,9 +74,9 @@ def chiral_contact_integrals(lam_z, n_quad=96):
 
 
 def verify_part1():
-    print("=" * 74)
-    print("PART 1: EXACT ANALYTICAL INTEGRALS & STOCHASTIC CORRELATION IDENTITIES")
-    print("=" * 74)
+    print("=" * 78)
+    print("PART 1: EXACT ANALYTICAL INTEGRALS & KINEMATIC/ALGEBRAIC IDENTITIES")
+    print("=" * 78)
 
     # 1a. Dynamic Coulomb friction erasure elliptic integral
     max_err = 0.0
@@ -91,12 +86,12 @@ def verify_part1():
             0.0, 2.0 * math.pi, epsabs=1e-13, epsrel=1e-13
         )
         num /= (2.0 * math.pi)
-        ana = mu_eff_iso_exact(lam)
+        ana = ab.mu_eff_iso_exact(lam)
         max_err = max(max_err, abs(num - ana))
-    err_asymp10 = abs(mu_eff_iso_exact(10.0) - 0.05) / 0.05
+    err_asymp10 = abs(ab.mu_eff_iso_exact(10.0) - 0.05) / 0.05
     print(f"[1a] Elliptic integral mu_eff(Lambda)/mu_p vs quadrature: max_err = {max_err:.2e}")
-    print(f"     mu_eff(1)/mu_p = {mu_eff_iso_exact(1.0):.6f} (2/pi = {2/math.pi:.6f}); "
-          f"mu_eff(10)/mu_p = {mu_eff_iso_exact(10.0):.6f} vs 1/(2*10)=0.05 (rel diff {100*err_asymp10:.3f}%)")
+    print(f"     mu_eff(1)/mu_p = {ab.mu_eff_iso_exact(1.0):.6f} (2/pi = {2/math.pi:.6f}); "
+          f"mu_eff(10)/mu_p = {ab.mu_eff_iso_exact(10.0):.6f} vs 1/(2*10)=0.05 (rel diff {100*err_asymp10:.3f}%)")
     assert max_err < 1e-12
     assert err_asymp10 < 0.002
 
@@ -115,21 +110,15 @@ def verify_part1():
     assert anti_iso_err < 2e-5
     assert anti_comp_err < 2e-5
 
-    # 1c. Exact correlation-time factor-of-2 check: Fixed-interval RTP vs Poisson RTP vs ABP
-    # Stationary fixed-interval renewal process with period tau_p has survival P(no flip in [0,t]) = max(0, 1 - t/tau_p),
-    # so integral_0^inf C(t) dt = tau_p / 2, whereas Poisson RTP and ABP (D_r = 1/(2*tau_p)) have C(t)=exp(-t/tau_p) -> tau_p.
+    # 1c. Exact correlation-time factor-of-2 check: Fixed-interval RTP vs Poisson RTP / ABP
     rng = np.random.default_rng(12345)
     M = 120000
     tau_p = 1.0
-    dt_lag = 0.05
-    lags = np.arange(0, 200) * dt_lag
-    # Fixed-interval stationary age u ~ Uniform(0, tau_p): no flip before lag t iff u + t < tau_p
+    lags = np.arange(0, 200) * 0.05
     u0 = rng.uniform(0.0, tau_p, size=M)
     c_fixed = np.array([np.mean((u0 + t) < tau_p) for t in lags])
-    # Poisson RTP: next flip ~ Exp(tau_p)
     w0 = rng.exponential(tau_p, size=M)
     c_poiss = np.array([np.mean(w0 > t) for t in lags])
-    # Exact trapezoidal integral
     tau_corr_fixed = float(np.trapezoid(c_fixed, lags))
     tau_corr_poiss = float(np.trapezoid(c_poiss, lags))
     ratio = tau_corr_poiss / tau_corr_fixed
@@ -141,222 +130,87 @@ def verify_part1():
     assert abs(tau_corr_poiss - 1.0) < 0.02
     assert abs(ratio - 2.0) < 0.04
 
-
-# =============================================================================
-# PART 2: ACTIVE WYART-CATES CONSTITUTIVE THEORY & ENSEMBLE A / B BOUNDARIES
-# =============================================================================
-class ActiveWyartCatesModel:
-    def __init__(self, eta0=0.45, phi0=0.644, phi_mu_p=0.566, sigma0=0.075, beta=1.0):
-        self.eta0 = eta0
-        self.phi0 = phi0
-        self.phi_mu_p = phi_mu_p
-        self.sigma0 = sigma0
-        self.beta = beta
-        # Calibrated parameters from our 418-run 3D HLGD DEM dataset (N=350)
-        self.p_rtp = dict(
-            D_c=4.8906, q_d=0.34899, gamma_y=0.019842, p_y=1.2277,
-            c_rethick=0.092869, c_swim=0.39983, tau_sat=0.15,
-            dphi_comp_max=0.030266, s_comp=800.0
-        )
-        self.p_torq = dict(
-            c_lam=0.049808, xi_lock=31.699, tau_gear=0.0023076,
-            p_g=2.1452, nu_mu=0.69612, g_inf=0.2759
-        )
-
-    def eta_fl(self, phi):
-        return self.eta0 * (1.0 - phi / self.phi0) ** (-2.0)
-
-    def _rhs_rtp(self, eta, phi, sa, tp, c_corr=0.5):
-        p = self.p_rtp
-        tau_corr = c_corr * tp
-        rt = tp / p['gamma_y']
-        S_pers = (rt ** p['p_y']) / (1.0 + rt ** p['p_y'])
-        S_swim = tp / (tp + p['tau_sat'])
-        ell_p = sa * tp
-        dphi_comp = p['dphi_comp_max'] * (sa * S_pers) / (sa * S_pers + p['s_comp'])
-
-        xi_a = (6.0 * math.pi * sa) / eta
-        D_eff = (xi_a * xi_a * tau_corr) / ((1.0 + p['c_rethick'] * ell_p) ** 2)
-        psi_f = (1.0 - math.exp(-((D_eff / p['D_c']) ** p['q_d']))) * (1.0 - S_pers)
-        phi_J = self.phi_mu_p - dphi_comp + (self.phi0 - self.phi_mu_p + dphi_comp) * psi_f
-        if phi >= phi_J:
-            return 1e12, phi_J
-        eta_wc = self.eta0 * (1.0 - phi / phi_J) ** (-2.0)
-        eta_swim = p['c_swim'] * phi * sa * S_swim * (1.0 - 0.85 * psi_f)
-        return eta_wc + eta_swim, phi_J
-
-    def solve_rtp_high_stress(self, phi, sa, tp, c_corr=0.5):
-        if sa <= 0.0 or tp <= 0.0:
-            if phi >= self.phi_mu_p:
-                return 1e12, self.phi_mu_p, True
-            return self.eta0 * (1.0 - phi / self.phi_mu_p) ** (-2.0), self.phi_mu_p, False
-        eta_swim_max = self.p_rtp['c_swim'] * phi * sa + 1e4
-        eta_min = max(2.0, 0.5 * self.eta_fl(min(phi, self.phi0 - 0.005)))
-        eta_max = max(5e5, 20.0 * eta_swim_max)
-        etas = np.geomspace(eta_min, eta_max, 50)
-        prev_e = etas[0]
-        prev_r, _ = self._rhs_rtp(prev_e, phi, sa, tp, c_corr)
-        prev_g = prev_r - prev_e
-        for e in etas[1:]:
-            r, _ = self._rhs_rtp(e, phi, sa, tp, c_corr)
-            g = r - e
-            if prev_g >= 0.0 and g <= 0.0 and prev_r < 1e11 and r < 1e11:
-                root = optimize.brentq(lambda x: self._rhs_rtp(x, phi, sa, tp, c_corr)[0] - x, prev_e, e, xtol=1e-6)
-                _, pj = self._rhs_rtp(root, phi, sa, tp, c_corr)
-                return float(root), float(pj), False
-            prev_e, prev_r, prev_g = e, r, g
-        return 1e12, self.phi_mu_p, True
-
-    def find_phi_J_rtp(self, sa, tp, c_corr=0.5):
-        lo, hi = 0.50, self.phi0 - 1e-5
-        for _ in range(30):
-            mid = 0.5 * (lo + hi)
-            _, _, jm = self.solve_rtp_high_stress(mid, sa, tp, c_corr)
-            if jm:
-                hi = mid
-            else:
-                lo = mid
-        return 0.5 * (lo + hi)
-
-    def _rhs_torq(self, eta, phi, ta_abs, tp):
-        pt = self.p_torq
-        gear_fac = pt['g_inf'] + (1.0 - pt['g_inf']) / (1.0 + (tp / pt['tau_gear']) ** pt['p_g'])
-        xi_t = (8.0 * math.pi * ta_abs) / eta
-        lam = pt['c_lam'] * max(0.0, xi_t - pt['xi_lock']) * gear_fac
-        mu_rat = mu_eff_iso_exact(lam)
-        phi_J = self.phi0 - (self.phi0 - self.phi_mu_p) * (mu_rat ** pt['nu_mu'])
-        if phi >= phi_J:
-            return 1e12, phi_J
-        return self.eta0 * (1.0 - phi / phi_J) ** (-2.0), phi_J
-
-    def find_phi_J_torque(self, ta, tp=1e-3):
-        ta_abs = abs(ta)
-        lo, hi = 0.54, self.phi0 - 1e-5
-        for _ in range(30):
-            mid = 0.5 * (lo + hi)
-            etas = np.geomspace(max(2.0, 0.5 * self.eta_fl(min(mid, self.phi0 - 0.005))), 5e5, 50)
-            prev_e = etas[0]
-            prev_r, _ = self._rhs_torq(prev_e, mid, ta_abs, tp)
-            prev_g = prev_r - prev_e
-            jammed = True
-            for e in etas[1:]:
-                r, _ = self._rhs_torq(e, mid, ta_abs, tp)
-                g = r - e
-                if prev_g >= 0.0 and g <= 0.0 and prev_r < 1e11 and r < 1e11:
-                    jammed = False
-                    break
-                prev_e, prev_r, prev_g = e, r, g
-            if jammed:
-                hi = mid
-            else:
-                lo = mid
-        return 0.5 * (lo + hi)
-
-    def dst_boundary_ensemble_A(self, phi_mu_eff, sa=0.0, tp=1e-3, c_barrier=0.35):
-        """Exact closed-form Wyart-Cates spinodal minimum (phi_DST, sigma_DST*)."""
-        dphi = self.phi0 - phi_mu_eff
-        S_b = (tp / 0.05) ** 1.5 / (1.0 + (tp / 0.05) ** 1.5) if sa > 0.0 else 0.0
-        eta_low_typ = self.eta_fl(min(phi_mu_eff - 0.01, self.phi0 - 0.01))
-        s0_eff = self.sigma0 / (1.0 + c_barrier * S_b * (6.0 * math.pi * sa / eta_low_typ))
-        s_grid = np.geomspace(1e-4, 1e4, 3000) * s0_eff
-        x = (s0_eff / s_grid) ** self.beta
-        ex = np.exp(-np.minimum(x, 700.0))
-        u = self.beta * x * ex
-        phi_J = self.phi0 - dphi * ex
-        phi_sp = (phi_J * phi_J) / (phi_J + 2.0 * dphi * u)
-        im = int(np.argmin(phi_sp))
-        return float(phi_sp[im]), float(s_grid[im])
-
-
-def verify_part2():
-    print("\n" + "=" * 74)
-    print("PART 2: ACTIVE WYART-CATES BOUNDARIES, SURVIVAL THEOREM & ENSEMBLE B")
-    print("=" * 74)
-    wc = ActiveWyartCatesModel()
-
-    # 2a. Verify exact closed-form spinodal identity phi_sp = phi_J^2 / (phi_J + 2*dphi*u)
-    dphi = wc.phi0 - wc.phi_mu_p
-    s_test = 0.15
-    x = (wc.sigma0 / s_test) ** wc.beta
+    # 1d. Exact algebraic Wyart-Cates spinodal identity check
+    phi0, phi_mu, s0, beta, lam = 0.6466, 0.5753, 0.1053, 0.885, 2.0
+    dphi = phi0 - phi_mu
+    s_test = 0.25
+    x = (s0 / s_test) ** beta
     ex = math.exp(-x)
-    u = wc.beta * x * ex
-    phi_J = wc.phi0 - dphi * ex
-    phi_sp = (phi_J * phi_J) / (phi_J + 2.0 * dphi * u)
-    # Direct numerical derivative d(ln eta_r)/d(ln sigma*) at phi = phi_sp
+    u = beta * x * ex
+    phi_J = phi0 - dphi * ex
+    phi_sp = (phi_J * phi_J) / (phi_J + lam * dphi * u)
     eps = 1e-6
     def ln_eta(s):
-        fj = wc.phi0 - dphi * math.exp(-((wc.sigma0 / s) ** wc.beta))
-        return math.log(wc.eta0 * (1.0 - phi_sp / fj) ** (-2.0))
+        fj = phi0 - dphi * math.exp(-((s0 / s) ** beta))
+        return math.log((1.0 - phi_sp / fj) ** (-lam))
     slope_num = (ln_eta(s_test * (1.0 + eps)) - ln_eta(s_test * (1.0 - eps))) / math.log((1.0 + eps) / (1.0 - eps))
-    print(f"[2a] Exact spinodal identity check at s*={s_test}: phi_sp={phi_sp:.6f}, "
-          f"numerical d(ln eta)/d(ln s*) = {slope_num:.10f} (exact 1.0)")
+    print(f"[1d] Exact algebraic Wyart-Cates spinodal identity at s*={s_test}:")
+    print(f"     phi_sp = {phi_sp:.6f}, numerical d(ln eta)/d(ln s*) = {slope_num:.10f} (exact 1.0)")
     assert abs(slope_num - 1.0) < 1e-8
-
-    # 2b. Ensemble A persistence dependence & Survival Theorem across all finite (sa*, tp) and ta*
-    pdst_pass, sdst_pass = wc.dst_boundary_ensemble_A(wc.phi_mu_p, sa=0.0, tp=1e-3)
-    print(f"[2b] Ensemble A DST boundaries (passive: phi_DST={pdst_pass:.4f}, phi_J={wc.phi_mu_p:.4f}, s_DST*={sdst_pass:.4f}):")
-    for sa in [400.0, 1500.0, 4000.0, 20000.0]:
-        pj_opt = wc.find_phi_J_rtp(sa, 1e-3)
-        pd_opt, sd_opt = wc.dst_boundary_ensemble_A(pj_opt, sa=sa, tp=1e-3)
-        pj_lng = wc.find_phi_J_rtp(sa, 1.0)
-        pd_lng, sd_lng = wc.dst_boundary_ensemble_A(pj_lng, sa=sa, tp=1.0)
-        print(f"     RTP sa*={sa:6.0f} | tp=1e-3: phi_DST={pd_opt:.4f}, phi_J={pj_opt:.4f}, s*={sd_opt:.4f} "
-              f"| tp=1.0: phi_DST={pd_lng:.4f}, phi_J={pj_lng:.4f}, s*={sd_lng:.4f}")
-        assert pd_opt < pj_opt < wc.phi0
-        assert pd_lng < pj_lng < wc.phi0
-        assert pd_opt > pdst_pass  # upward shift at optimal persistence
-        assert pd_lng < pdst_pass  # downward reversal at long persistence
-        assert sd_lng < 0.05 * sdst_pass  # >20x downward shift in onset stress
-
-    # Active torque survival check up to ta* = 1e6
-    print("[2c] Active torque rotational-locking boundary & Ensemble A survival:")
-    for ta in [300.0, 1000.0, 3000.0, 10000.0, 1e5, 1e6]:
-        pj_t = wc.find_phi_J_torque(ta, tp=1e-3)
-        pd_t, _ = wc.dst_boundary_ensemble_A(pj_t, sa=0.0, tp=1e-3)
-        print(f"     Torque ta*={ta:8.0f} (tp=1e-3): phi_DST={pd_t:.4f} < phi_J={pj_t:.4f} < phi0={wc.phi0:.4f} "
-              f"(gap phi0-phi_J = {wc.phi0-pj_t:.4f})")
-        assert pd_t < pj_t < wc.phi0
-
-    # 2d. Ensemble B exact quiescent contact collapse & DST disappearance boundary A_f^kill(T_p, phi)
-    # 12 observed low-gdot* quiescent contact numbers from our Campaigns 2 & 3 3D DEM runs
-    dem_ensB = [
-        (0.570,  0.3, 0.1, 0.000), (0.570,  1.0, 0.1, 0.000), (0.570,  0.3, 1.0, 0.000),
-        (0.570,  3.0, 0.1, 0.014), (0.555,  3.0, 0.1, 0.010), (0.570,  1.0, 1.0, 0.022),
-        (0.570,  3.0, 1.0, 1.243), (0.555, 25.0, 0.1, 1.846), (0.555,  3.0, 2.0, 1.845),
-        (0.570,  8.0, 1.0, 2.860), (0.555, 10.0, 2.0, 3.323), (0.570, 16.0, 1.0, 3.263),
-    ]
-    n_sat, X0, beta_B, Tc = 3.624, 1.387, 1.522, 1.286
-    sq_errs = []
-    for phi, Af, Tp, nfc_obs in dem_ensB:
-        xb = Af * Tp / (Tp + Tc)
-        pred = n_sat * math.exp(-((X0 / xb) ** beta_B))
-        sq_errs.append((pred - nfc_obs) ** 2)
-    rmse = math.sqrt(float(np.mean(sq_errs)))
-
-    def phi_dst_additive(f_min):
-        s_act = (-math.log(max(f_min, 1e-12))) ** (-1.0 / wc.beta) if f_min > 1e-12 else 0.0
-        sg = np.geomspace(1e-4, 1e4, 3000)
-        se = sg + s_act
-        ex = np.exp(-np.minimum(se ** (-wc.beta), 700.0))
-        u = sg * wc.beta * (se ** (-wc.beta - 1.0)) * ex
-        pj = wc.phi0 - dphi * ex
-        return float(np.min((pj * pj) / (pj + 2.0 * dphi * u)))
-
-    print(f"[2d] Ensemble B quiescent contact collapse (12 DEM curves): RMSE = {rmse:.4f} contacts/particle")
-    print("     Exact DST disappearance boundary A_f^kill(T_p, phi) = X_B^kill(phi) * (1 + T_c / T_p):")
-    prev_xb = 0.0
-    for phi in [0.556, 0.560, 0.564]:
-        fk = optimize.brentq(lambda fm: phi_dst_additive(fm) - phi, 1e-6, 0.9999)
-        xbk = X0 / ((-math.log(fk)) ** (1.0 / beta_B))
-        print(f"     phi={phi:.3f}: f_kill={fk:.3f}, X_B^kill={xbk:.2f} -> "
-              f"A_f^kill(T_p=inf)={xbk:.2f}, A_f^kill(T_p=2)={xbk*(1+Tc/2):.2f}, A_f^kill(T_p=0.1)={xbk*(1+Tc/0.1):.1f}")
-        assert xbk > prev_xb
-        prev_xb = xbk
-    assert rmse < 0.04
 
 
 # =============================================================================
-# PART 3: LIVE PURE-NUMPY 3D PARTICULATE HLGD DEM SIMULATOR (NO NUMBA)
+# PART 2: DATA-DRIVEN BOUNDARY DERIVATION FROM ALL 416 ARCHIVED RAW SIMULATIONS
+# =============================================================================
+def verify_part2():
+    print("\n" + "=" * 78)
+    print("PART 2: DATA-DRIVEN BOUNDARY DERIVATION FROM 416 ARCHIVED 3D HLGD+ERM RUNS")
+    print("=" * 78)
+    summary = ab.analyze_all(DATA_DIR, verbose=True)
+
+    # Assertions verifying complete raw archive & derived scientific claims
+    assert summary['total_runs'] == 416, f"Expected 416 raw runs, got {summary['total_runs']}"
+    assert summary['counts'] == {'C1': 79, 'C2': 126, 'C3': 99, 'C4': 112}
+
+    # Passive finite-size reconciliation (Request #3)
+    p350 = summary['passive'][350]
+    p1000 = summary['passive'][1000]
+    assert abs(p1000['phiJ_flow_fit'] - p350['phiJ_flow_fit']) < 0.005, "Finite-size shift too large"
+    assert p1000['emp_curves']['erm_pass_N1000_p0.571']['max_dln_s_dln_gd'] > 15.0, "N=1000 passive DST jump missing"
+    assert p350['emp_curves']['erm_pass_N350_p0.566']['max_dln_s_dln_gd'] > 12.0, "N=350 passive DST jump missing"
+    assert p1000['erm_fit']['phi_DST'] < 0.571 < p1000['erm_fit']['phiJ'], "N=1000 test phi=0.571 must lie inside passive DST"
+    assert p350['erm_fit']['phi_DST'] < 0.566 < p350['erm_fit']['phiJ'], "N=350 test phi=0.566 must lie inside passive DST"
+
+    # Ensemble A persistence reversal & constitutive-model survival (Requests #1 & #2)
+    c2 = summary['campaign2']
+    assert c2['rtp_fit']['map_rmse_ln'] < 0.50
+    assert c2['rtp_fit']['jam_mae_phi'] < 0.008
+    assert c2['jam_brackets_rtp']['jam_rtp_sa1500_tp1e-3']['phi_J_est'] > p350['erm_fit']['phiJ'] + 0.025
+    assert c2['jam_brackets_rtp']['jam_rtp_sa400_tp1.0']['phi_J_est'] < p350['erm_fit']['phiJ'] - 0.004
+    assert c2['ermA_emp']['ermA_sa400_tp1e-3_p0.566']['thick_ratio'] < 2.5
+    assert c2['ermA_emp']['ermA_sa400_tp1e-3_p0.585']['thick_ratio'] > 500.0
+    assert c2['ermA_emp']['ermA_sa400_tp1.0_p0.545']['s_onset_nfc1'] < 0.01
+    for row in c2['ensA_constitutive_table']:
+        assert row['phi_DST_opt'] < row['phi_J_opt'] < p350['phi0']
+        assert row['phi_DST_lng'] < row['phi_J_lng'] < p350['phi0']
+
+    # Reorientation collapse, discrete 8-corner artifact, & active torques
+    c3 = summary['campaign3']
+    r54 = c3['reor_summary']['reor_p0.54_tc0.1']
+    mean_cont_54 = np.mean([r54[k]['eta_r'] for k in ('abp', 'aoup', 'poiss', 'rtps2')])
+    assert r54['rtp8']['eta_r'] > 1.35 * mean_cont_54, "Discrete 8-corner excess not confirmed"
+    assert c3['jam_brackets_torq']['jam_torq5_ta3000']['phi_J_est'] > 0.620
+    for row in c3['torq_constitutive_table']:
+        assert row['phi_DST'] < row['phi_J'] < p350['phi0']
+
+    # Ensemble B quiescent collapse & direct N=1000 DST elimination (Requests #2 & #3)
+    c4 = summary['campaign4']
+    assert c4['n_quiesc'] >= 25
+    assert c4['quiesc_fit']['r2'] > 0.97
+    c_n1000_tp20 = c4['curves']['ensB_N1000_p0.571_Af12_Tp20.0']
+    c_n1000_tp01 = c4['curves']['ensB_N1000_p0.571_Af3_Tp0.1']
+    c_n1000_sj = c4['curves']['ensB_N1000_p0.580_Af12_Tp1.0']
+    c_n350_tp20 = c4['curves']['ensB_N350_p0.566_Af12_Tp20.0']
+    assert c_n1000_tp01['thick_ratio'] > 80.0 and c_n1000_tp01['max_dln_s_dln_gd'] > 4.0
+    assert c_n1000_tp20['max_dln_eta_dln_s'] < 0.1, "N=1000 Ensemble B DST elimination failed"
+    assert c_n350_tp20['max_dln_eta_dln_s'] < 0.6, "N=350 Ensemble B DST elimination failed"
+    assert c_n1000_sj['thick_ratio'] > 50.0, "N=1000 SJ survival failed"
+    print("\n[Part 2 Checks] ALL 416-run archive, finite-size, constitutive-fit & boundary assertions PASSED.")
+    return summary
+
+
+# =============================================================================
+# PART 3: LIVE PURE-NUMPY 3D PARTICULATE HLGD + ERM SIMULATOR (WITH REPULSION!)
 # =============================================================================
 def init_bidisperse(N, phi, seed=42, a_small=1.0, ratio=1.4):
     rng = np.random.default_rng(seed)
@@ -425,6 +279,7 @@ def build_lub_lut(a_s, a_l, eta_f):
 
 
 def run_numpy_dem(args):
+    """Pure-NumPy 3D HLGD + Screened Electrostatic Repulsion (ERM) + Cundall-Strack friction."""
     name, kw = args
     t0 = time.time()
     phi = kw.get('phi', 0.54)
@@ -433,13 +288,37 @@ def run_numpy_dem(args):
     act_mode = kw.get('act_mode', 0)
     amp_star = kw.get('amp_star', 0.0)
     tau_p_gdot = kw.get('tau_p_gdot', 1e-3)
-    gdot = kw.get('gdot', 0.018)
+    ensemble = kw.get('ensemble', 'A')
+    A_f = kw.get('A_f', 0.0)
+    T_p = kw.get('T_p', 0.0)
+    gdot_star = kw.get('gdot_star', 0.0)
+    f_r = kw.get('f_r', 0.0)
+    r_star = kw.get('r_star', 0.02)
+    gdot = kw.get('gdot', 0.015)
     eta_f = kw.get('eta_f', 0.18)
     rho = kw.get('rho', 1.0)
-    k_n = kw.get('k_n', 2500.0)
+    k_n = kw.get('k_n', 3000.0)
     strain_total = kw.get('strain_total', 2.0)
     strain_equil = kw.get('strain_equil', 0.6)
     seed = kw.get('seed', 42)
+
+    c6 = 6.0 * math.pi * eta_f
+    if ensemble == 'B':
+        f_r = c6 * gdot / gdot_star
+        if f_r > 3.0:
+            f_r = 3.0
+            gdot = gdot_star * f_r / c6
+        act_amp = A_f * f_r if act_mode != 0 else 0.0
+        tau_p = (T_p * c6 / f_r) if (act_mode != 0 and T_p > 0.0) else 1e9
+    else:
+        if act_mode in (1, 3):
+            act_amp = amp_star * (c6 * gdot)
+        elif act_mode in (5, 7):
+            act_amp = amp_star * (8.0 * math.pi * eta_f * gdot)
+        else:
+            act_amp = 0.0
+        tau_p = tau_p_gdot / gdot if tau_p_gdot > 0.0 else 1e9
+        gdot_star = (c6 * gdot / f_r) if f_r > 0.0 else float('inf')
 
     pos, rad, ptype, L = init_bidisperse(N, phi, seed=seed)
     V = L ** 3; inv_L = 1.0 / L
@@ -448,7 +327,9 @@ def run_numpy_dem(args):
 
     XA_inv, XA_log, YA_log, YB1_log, YB2_log, YC1_log, YC12_log, YC2_log = build_lub_lut(1.0, 1.4, eta_f)
     k_t = k_n; h_min_fac = 2e-3; h_max_fac = 0.05
-    skin = 0.16; h_skin = h_max_fac * 1.4 + skin
+    h_rep_cut = 9.5 * r_star if f_r > 0.0 else 0.0
+    h_int_max = max(h_max_fac * 1.4, h_rep_cut)
+    skin = 0.16; h_skin = h_int_max + skin
 
     m = (4.0 / 3.0) * math.pi * rho * rad ** 3
     I_mom = 0.4 * m * rad ** 2
@@ -457,18 +338,14 @@ def run_numpy_dem(args):
     d3 = 8.0 * math.pi * eta_f * rad ** 3
     om_inf_z = -0.5 * gdot
 
-    if act_mode in (1, 3):
-        act_amp = amp_star * (6.0 * math.pi * eta_f * gdot)
-    elif act_mode in (5, 7):
-        act_amp = amp_star * (8.0 * math.pi * eta_f * gdot)
-    else:
-        act_amp = 0.0
-    tau_p = tau_p_gdot / gdot
-
     m_s = (4.0 / 3.0) * math.pi * rho
-    dt = min(0.08 * math.sqrt(m_s / k_n), 0.35 * m_s / (6.0 * math.pi * eta_f * 0.25 / h_min_fac))
+    dt = min(0.08 * math.sqrt(m_s / k_n), 0.35 * m_s / (c6 * 0.25 / h_min_fac))
     if act_mode in (1, 3, 5) and abs(act_amp) > 0.0:
         dt = min(dt, max(1.2e-3, 0.25 * tau_p))
+    if act_mode in (1, 3) and abs(act_amp) > 0.0:
+        dt = min(dt, 0.015 / max(abs(act_amp) / c6, 1e-12))
+    if f_r > 0.0:
+        dt = min(dt, 0.012 / max(f_r / c6, 1e-12))
     half_dt = 0.5 * dt
 
     n_steps = int(math.ceil((strain_total / gdot) / dt))
@@ -527,6 +404,7 @@ def run_numpy_dem(args):
     etas = []; etas_sym = []; etas_anti = []; nfcs = []; fsls = []
     max_ov_all = 0.0
     F_tot = np.empty((N, 3)); T_tot = np.empty((N, 3))
+    inv_rstar = 1.0 / r_star if r_star > 0.0 else 0.0
 
     for step in range(n_steps):
         vh = vel + half_dt * acc
@@ -574,8 +452,9 @@ def run_numpy_dem(args):
 
         F_tot.fill(0.0); T_tot.fill(0.0)
         do_samp = (step >= sample_start) and ((step - sample_start) % sample_every == 0)
-        s_xy_c = 0.0; s_yx_c = 0.0; s_xy_l = 0.0
+        s_xy_c = 0.0; s_yx_c = 0.0; s_xy_l = 0.0; s_xy_r = 0.0
 
+        # Pairwise lubrication
         ml = h < h_max_fac * amin_nb
         if ml.any():
             ii = nb_i[ml]; jj = nb_j[ml]; inv_rm = 1.0 / r[ml]
@@ -617,6 +496,21 @@ def run_numpy_dem(args):
             if do_samp:
                 s_xy_l = float(0.5 * np.dot(flx, dy[ml]) + 0.5 * np.dot(fly, dx[ml]))
 
+        # Screened Electrostatic Repulsion (ERM) + repulsive virial stress
+        if f_r > 0.0:
+            mr = h < h_rep_cut
+            if mr.any():
+                ii = nb_i[mr]; jj = nb_j[mr]; inv_rm = 1.0 / r[mr]
+                nx = dx[mr] * inv_rm; ny = dy[mr] * inv_rm; nz = dz[mr] * inv_rm
+                frep = f_r * np.exp(-np.maximum(0.0, h[mr]) * inv_rstar)
+                frx = -frep * nx; fry = -frep * ny; frz = -frep * nz
+                F_tot[:, 0] += bc(ii, frx, N) - bc(jj, frx, N)
+                F_tot[:, 1] += bc(ii, fry, N) - bc(jj, fry, N)
+                F_tot[:, 2] += bc(ii, frz, N) - bc(jj, frz, N)
+                if do_samp:
+                    s_xy_r = float(np.dot(frx, dy[mr]))
+
+        # Direct frictional contacts
         mc = h < 0.0
         n_c = int(mc.sum()); n_sl = 0
         if n_c > 0:
@@ -687,33 +581,48 @@ def run_numpy_dem(args):
         omg = wh + half_dt * ang_acc
 
         if do_samp:
-            exy = eta_einstein + (s_xy_c + s_xy_l) * inv_V_etadot
-            eyx = eta_einstein + (s_yx_c + s_xy_l) * inv_V_etadot
+            exy = eta_einstein + (s_xy_c + s_xy_l + s_xy_r) * inv_V_etadot
+            eyx = eta_einstein + (s_yx_c + s_xy_l + s_xy_r) * inv_V_etadot
             etas.append(exy); etas_sym.append(0.5 * (exy + eyx)); etas_anti.append(0.5 * (exy - eyx))
             nfcs.append(2.0 * n_c / N); fsls.append((n_sl / n_c) if n_c > 0 else 0.0)
 
+    eta_m = float(np.mean(etas))
+    sigma_star = (eta_m * eta_f * gdot / f_r) if f_r > 0.0 else float('inf')
     return name, {
-        'eta_r': float(np.mean(etas)), 'eta_sym': float(np.mean(etas_sym)),
-        'eta_anti': float(np.mean(etas_anti)), 'n_fc': float(np.mean(nfcs)),
+        'eta_r': eta_m, 'eta_sym': float(np.mean(etas_sym)),
+        'eta_anti': float(np.mean(etas_anti)), 'sigma_star': sigma_star,
+        'gdot_star': gdot_star, 'n_fc': float(np.mean(nfcs)),
         'f_slide': float(np.mean(fsls)), 'max_ov': max_ov_all,
         'wall_s': round(time.time() - t0, 1),
     }
 
 
 def verify_part3():
-    print("\n" + "=" * 74)
-    print("PART 3: LIVE 3D PARTICULATE HLGD DEM SIMULATIONS (PURE NUMPY, N=80)")
-    print("=" * 74)
+    print("\n" + "=" * 78)
+    print("PART 3: LIVE 3D PARTICULATE HLGD+ERM SIMULATIONS (PURE NUMPY WITH REPULSION)")
+    print("=" * 78)
+    # At gdot=0.015, eta_f=0.18: 6*pi*eta_f*gdot = 0.05089, eta_f*gdot = 0.0027.
+    # For phi=0.562 (N=80), passive f_r in [4.0, 1.5, 0.9, 0.45, 0.08] sweeps sigma* across the ERM DST jump!
     cases = [
-        ('passive_mu0',     dict(phi=0.54,  mu_p=0.0, act_mode=0, amp_star=0.0)),
-        ('passive_mu1',     dict(phi=0.54,  mu_p=1.0, act_mode=0, amp_star=0.0)),
-        ('rtp_opt_tp1e-3',  dict(phi=0.54,  mu_p=1.0, act_mode=1, amp_star=400.0, tau_p_gdot=1e-3)),
-        ('rtp_med_tp2e-2',  dict(phi=0.54,  mu_p=1.0, act_mode=1, amp_star=400.0, tau_p_gdot=0.02)),
-        ('abp_med_tp1e-2',  dict(phi=0.54,  mu_p=1.0, act_mode=3, amp_star=400.0, tau_p_gdot=0.01)),
-        ('rtp_long_tp1.0',  dict(phi=0.54,  mu_p=1.0, act_mode=1, amp_star=400.0, tau_p_gdot=1.0)),
-        ('torq_iso_ta1000', dict(phi=0.54,  mu_p=1.0, act_mode=5, amp_star=1000.0, tau_p_gdot=1e-3)),
-        ('chiral_co_p54',   dict(phi=0.54,  mu_p=1.0, act_mode=7, amp_star=-300.0, tau_p_gdot=1.0)),
-        ('chiral_co_p605',  dict(phi=0.605, mu_p=1.0, act_mode=7, amp_star=-300.0, tau_p_gdot=1.0)),
+        # 3a. Live passive ERM flow curve at phi=0.562 (5 points across low-stress plateau -> DST jump -> high-stress branch)
+        ('pass_erm_fr4.0',  dict(phi=0.562, mu_p=1.0, act_mode=0, f_r=4.0,  r_star=0.02)),
+        ('pass_erm_fr1.8',  dict(phi=0.562, mu_p=1.0, act_mode=0, f_r=1.8,  r_star=0.02)),
+        ('pass_erm_fr1.0',  dict(phi=0.562, mu_p=1.0, act_mode=0, f_r=1.0,  r_star=0.02)),
+        ('pass_erm_fr0.45', dict(phi=0.562, mu_p=1.0, act_mode=0, f_r=0.45, r_star=0.02)),
+        ('pass_erm_fr0.08', dict(phi=0.562, mu_p=1.0, act_mode=0, f_r=0.08, r_star=0.02)),
+        # 3b. Live Ensemble A persistence reversal & matched-tau_corr ABP vs RTP WITH ERM repulsion
+        ('ensA_opt_fr0.08', dict(phi=0.562, mu_p=1.0, act_mode=1, amp_star=1000.0, tau_p_gdot=1e-3, f_r=0.08, r_star=0.02)),
+        ('ensA_lng_fr4.0',  dict(phi=0.562, mu_p=1.0, act_mode=1, amp_star=400.0,  tau_p_gdot=1.0,  f_r=4.0,  r_star=0.02)),
+        ('ensA_rtp_tc1e-2', dict(phi=0.540, mu_p=1.0, act_mode=1, amp_star=400.0,  tau_p_gdot=0.02, f_r=0.05, r_star=0.02, strain_total=2.8)),
+        ('ensA_abp_tc1e-2', dict(phi=0.540, mu_p=1.0, act_mode=3, amp_star=400.0,  tau_p_gdot=0.01, f_r=0.05, r_star=0.02, strain_total=2.8)),
+        # 3c. Live Ensemble B persistent-activity elimination of the passive ERM DST jump (A_f=12, T_p=20)
+        ('ensB_tp20_low',   dict(phi=0.562, mu_p=1.0, act_mode=1, ensemble='B', A_f=12.0, T_p=20.0, gdot_star=0.012, r_star=0.02)),
+        ('ensB_tp20_high',  dict(phi=0.562, mu_p=1.0, act_mode=1, ensemble='B', A_f=12.0, T_p=20.0, gdot_star=0.40,  r_star=0.02)),
+        # 3d. Live active torques & chiral Cosserat mechanics (friction erasure, viscosity inversion, rotational locking)
+        ('passive_mu0_p54', dict(phi=0.540, mu_p=0.0, act_mode=0, f_r=0.0)),
+        ('torq_iso_ta1000', dict(phi=0.540, mu_p=1.0, act_mode=5, amp_star=1000.0, tau_p_gdot=1e-3, f_r=0.05, r_star=0.02)),
+        ('chiral_co_p54',   dict(phi=0.540, mu_p=1.0, act_mode=7, amp_star=-300.0, tau_p_gdot=1.0,  f_r=0.05, r_star=0.02)),
+        ('chiral_co_p605',  dict(phi=0.605, mu_p=1.0, act_mode=7, amp_star=-300.0, tau_p_gdot=1.0,  f_r=0.05, r_star=0.02)),
     ]
     n_workers = min(4, max(1, os.cpu_count() or 1))
     t0 = time.time()
@@ -721,30 +630,49 @@ def verify_part3():
     with ProcessPoolExecutor(max_workers=n_workers) as ex:
         for name, r in ex.map(run_numpy_dem, cases):
             out[name] = r
-            print(f"  {name:16s} ({r['wall_s']:4.1f}s): eta={r['eta_r']:8.2f} "
-                  f"(sym={r['eta_sym']:8.2f}, anti={r['eta_anti']:+7.2f}) "
-                  f"nfc={r['n_fc']:.3f} fsl={r['f_slide']:.3f} ov={r['max_ov']:.4f}", flush=True)
-    print(f"  Live 3D DEM suite finished in {time.time()-t0:.1f}s ({n_workers} workers).")
+            ss = f"{r['sigma_star']:7.3f}" if math.isfinite(r['sigma_star']) else "    inf"
+            print(f"  {name:16s} ({r['wall_s']:4.1f}s): eta={r['eta_r']:7.1f} "
+                  f"(sym={r['eta_sym']:7.1f}, anti={r['eta_anti']:+6.1f}) "
+                  f"s*={ss} nfc={r['n_fc']:.3f} fsl={r['f_slide']:.3f}", flush=True)
+    print(f"  Live 3D HLGD+ERM suite ({len(cases)} runs) finished in {time.time()-t0:.1f}s ({n_workers} workers).")
 
-    # Quantitative assertions on live 3D particulate DEM physics
-    assert out['passive_mu1']['eta_r'] > 5.0 * out['passive_mu0']['eta_r'], "Frictional thickening failed"
-    assert out['rtp_opt_tp1e-3']['eta_r'] < 0.35 * out['passive_mu1']['eta_r'], "Optimal-tp dethickening failed"
-    assert out['rtp_long_tp1.0']['eta_r'] > out['passive_mu1']['eta_r'], "Long-tp reverse thickening failed"
-    assert out['rtp_long_tp1.0']['n_fc'] > out['passive_mu1']['n_fc'], "Long-tp contact proliferation failed"
-    rel_abp_rtp = abs(out['abp_med_tp1e-2']['eta_r'] - out['rtp_med_tp2e-2']['eta_r']) / out['rtp_med_tp2e-2']['eta_r']
-    assert rel_abp_rtp < 0.25, f"Matched tau_corr ABP vs RTP mismatch: {rel_abp_rtp:.2%}"
-    assert out['torq_iso_ta1000']['f_slide'] > 0.90, "Torque Coulomb sliding failed"
-    assert out['torq_iso_ta1000']['eta_r'] < 1.6 * out['passive_mu0']['eta_r'], "Torque friction erasure failed"
-    assert out['chiral_co_p54']['eta_r'] < 0.0 and out['chiral_co_p54']['eta_anti'] < -20.0, "Chiral viscosity inversion failed"
-    assert out['chiral_co_p605']['eta_r'] > 500.0 and out['chiral_co_p605']['f_slide'] < 0.35, "Chiral rotational locking failed"
-    # Check Cosserat antisymmetric torque balance bound at phi=0.605: max = 3*0.605/1.872 * 300 = 290.9
+    # Quantitative assertions on live ERM particle physics
+    erm_keys = ['pass_erm_fr4.0', 'pass_erm_fr1.8', 'pass_erm_fr1.0', 'pass_erm_fr0.45', 'pass_erm_fr0.08']
+    erm_pts = [out[k] for k in erm_keys]
+    thick_pass = erm_pts[-1]['eta_r'] / min(erm_pts[0]['eta_r'], erm_pts[1]['eta_r'])
+    max_mg = max(
+        math.log(erm_pts[i]['sigma_star'] / erm_pts[i - 1]['sigma_star']) /
+        math.log(erm_pts[i]['gdot_star'] / erm_pts[i - 1]['gdot_star'])
+        for i in range(1, len(erm_pts))
+    )
+    max_ms = max(
+        math.log(erm_pts[i]['eta_r'] / erm_pts[i - 1]['eta_r']) /
+        math.log(erm_pts[i]['sigma_star'] / erm_pts[i - 1]['sigma_star'])
+        for i in range(1, len(erm_pts))
+    )
+    rel_abp_rtp = abs(out['ensA_abp_tc1e-2']['eta_r'] - out['ensA_rtp_tc1e-2']['eta_r']) / out['ensA_rtp_tc1e-2']['eta_r']
+    rel_abp_nfc = abs(out['ensA_abp_tc1e-2']['n_fc'] - out['ensA_rtp_tc1e-2']['n_fc']) / out['ensA_rtp_tc1e-2']['n_fc']
+    ensB_ratio = out['ensB_tp20_high']['eta_r'] / out['ensB_tp20_low']['eta_r']
     cosserat_max = (3.0 * 0.605 / 1.872) * 300.0
-    print(f"  [Checks] Frictional thickening ratio:  {out['passive_mu1']['eta_r']/out['passive_mu0']['eta_r']:.1f}x")
-    print(f"  [Checks] Optimal-tp dethickening:      {out['rtp_opt_tp1e-3']['eta_r']/out['passive_mu1']['eta_r']:.2f}x passive")
-    print(f"  [Checks] Long-tp reverse thickening:   {out['rtp_long_tp1.0']['eta_r']/out['passive_mu1']['eta_r']:.2f}x passive")
-    print(f"  [Checks] Matched-tau_corr ABP vs RTP:  rel diff = {100*rel_abp_rtp:.1f}%")
-    print(f"  [Checks] Isotropic torque erasure:     eta/eta_fl = {out['torq_iso_ta1000']['eta_r']/out['passive_mu0']['eta_r']:.2f}, f_slide = {out['torq_iso_ta1000']['f_slide']:.3f}")
-    print(f"  [Checks] Chiral lock Cosserat balance: |eta_anti^c| = {abs(out['chiral_co_p605']['eta_anti']):.1f} vs exact bound {cosserat_max:.1f}")
+
+    print(f"  [Checks] Live passive ERM flow curve:  thickening={thick_pass:.1f}x, max dln(s*)/dln(gd*)={max_mg:.2f}, max dln(eta)/dln(s*)={max_ms:.3f}")
+    print(f"  [Checks] Live Ensemble A optimal-tp:   eta={out['ensA_opt_fr0.08']['eta_r']:.1f} vs passive {out['pass_erm_fr0.08']['eta_r']:.1f} ({out['ensA_opt_fr0.08']['eta_r']/out['pass_erm_fr0.08']['eta_r']:.2f}x)")
+    print(f"  [Checks] Live Ensemble A long-tp ERM:  low-s* barrier breaking nfc={out['ensA_lng_fr4.0']['n_fc']:.2f} vs passive {out['pass_erm_fr4.0']['n_fc']:.2f}, eta={out['ensA_lng_fr4.0']['eta_r']:.1f} vs {out['pass_erm_fr4.0']['eta_r']:.1f}")
+    print(f"  [Checks] Live matched-tau_corr ERM:    ABP vs RTP eta rel diff = {100*rel_abp_rtp:.1f}%, n_fc rel diff = {100*rel_abp_nfc:.1f}%")
+    print(f"  [Checks] Live Ensemble B (Af=12,Tp=20): low-gd* nfc={out['ensB_tp20_low']['n_fc']:.2f}, eta={out['ensB_tp20_low']['eta_r']:.1f}->{out['ensB_tp20_high']['eta_r']:.1f} ({ensB_ratio:.2f}x vs passive {thick_pass:.1f}x)")
+    print(f"  [Checks] Live torque friction erasure: eta/eta_fl = {out['torq_iso_ta1000']['eta_r']/out['passive_mu0_p54']['eta_r']:.2f}, f_slide = {out['torq_iso_ta1000']['f_slide']:.3f}")
+    print(f"  [Checks] Live chiral Cosserat balance: |eta_anti^c| = {abs(out['chiral_co_p605']['eta_anti']):.1f} vs exact bound {cosserat_max:.1f}")
+
+    assert erm_pts[0]['n_fc'] < 0.15, "Passive ERM low-stress lubricated plateau failed"
+    assert thick_pass > 15.0 and max_mg > 2.5, "Live passive ERM strong thickening/DST jump failed"
+    assert out['ensA_opt_fr0.08']['eta_r'] < 0.25 * out['pass_erm_fr0.08']['eta_r'], "Live Ensemble A dethickening failed"
+    assert out['ensA_lng_fr4.0']['n_fc'] > 2.0 and out['ensA_lng_fr4.0']['eta_r'] > 5.0 * out['pass_erm_fr4.0']['eta_r'], "Live long-tp ERM barrier breaking failed"
+    assert rel_abp_nfc < 0.10 and rel_abp_rtp < 0.35, f"Matched tau_corr ABP vs RTP mismatch: eta={rel_abp_rtp:.2%}, nfc={rel_abp_nfc:.2%}"
+    assert out['ensB_tp20_low']['n_fc'] > 3.0 and ensB_ratio < 3.0, "Live Ensemble B DST elimination failed"
+    assert out['torq_iso_ta1000']['f_slide'] > 0.90 and out['torq_iso_ta1000']['eta_r'] < 1.8 * out['passive_mu0_p54']['eta_r']
+    assert out['chiral_co_p54']['eta_r'] < 0.0 and out['chiral_co_p54']['eta_anti'] < -20.0
+    assert out['chiral_co_p605']['eta_r'] > 500.0 and out['chiral_co_p605']['f_slide'] < 0.35
+    assert abs(out['chiral_co_p605']['eta_anti']) <= cosserat_max * 1.05
 
 
 if __name__ == '__main__':
@@ -752,6 +680,6 @@ if __name__ == '__main__':
     verify_part1()
     verify_part2()
     verify_part3()
-    print("\n" + "=" * 74)
+    print("\n" + "=" * 78)
     print(f"ALL PC-007919 VERIFICATION CHECKS PASSED (total wall time: {time.time()-t_start:.1f}s)")
-    print("=" * 74)
+    print("=" * 78)

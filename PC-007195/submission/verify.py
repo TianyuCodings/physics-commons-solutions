@@ -1,11 +1,14 @@
 #!/usr/bin/env python3
 """
-Self-contained numerical & algebraic verification for PC-007195:
-  "Chiral-limit scaling of the near-zero Dirac spectrum in hot QCD"
+Self-contained numerical & algebraic verification for PC-007195 (Revised):
+  "Measure-Positivity Constraints on the Chiral-Limit Near-Zero Dirac Spectrum
+   and Spectral Correlations in Hot QCD"
 
-Dependencies: Python 3 standard library, numpy, scipy ONLY (no network, no numba).
-Verifies every algebraic identity, analytical lemma, inequality, structural
-exclusion, sharpness extremizer, and continuum UV-cancellation result in SOLUTION.md.
+Dependencies: Python 3 standard library, numpy, scipy ONLY (no network).
+Verifies every algebraic identity, analytical lemma, inequality, single-component
+exclusion, exact mixture fraction bound, Reviewer-1 counterexample, Theorem-4
+C^2-remainder regularity / counterexample analysis (Reviewer 2), sharpness
+extremizer, and continuum UV-cancellation result in SOLUTION.md.
 """
 
 import math
@@ -13,39 +16,52 @@ import time
 import numpy as np
 from scipy.integrate import quad
 from scipy.optimize import brentq, linprog
+from scipy.special import roots_jacobi
 
 
 def K_kernel(w, alpha, beta):
     """KL spectral kernel K(w; alpha, beta) on w in [0, 1] for beta >= alpha >= 0."""
-    w_arr = np.asarray(w, dtype=float)
-    scalar = w_arr.ndim == 0
-    w_arr = np.atleast_1d(w_arr)
+    w_in, al_in, be_in = np.asarray(w, dtype=float), np.asarray(alpha, dtype=float), np.asarray(beta, dtype=float)
+    scalar = (w_in.ndim == 0) and (al_in.ndim == 0) and (be_in.ndim == 0)
+    w_arr, al_arr, be_arr = np.broadcast_arrays(w_in, al_in, be_in)
     eps = 1.0 - w_arr
+    A = 2.0 * (be_arr - 1.0)
+    B = al_arr ** 2 - 2.0 * be_arr + 1.0
+    da = A * eps + B * (eps ** 2)
     out = np.empty_like(w_arr)
 
-    # Exact w -> 1 Taylor expansion:
-    # arg = 1 + 2*(beta-1)*eps + (alpha^2 - 2*beta + 1)*eps^2
-    # [ln(arg) - 2*(beta-1)*eps*(1-eps)] / (2*eps^2)
-    #   = 0.5*(alpha^2 - 1) - (beta - 1)^2 + 0.5*(A^3/3 - A*B)*eps + O(eps^2)
-    small = eps < 1e-6
-    A = 2.0 * (beta - 1.0)
-    B = alpha**2 - 2.0 * beta + 1.0
-    out[small] = (
-        0.5 * (alpha**2 - 1.0)
-        - (beta - 1.0) ** 2
-        + 0.5 * (A**3 / 3.0 - A * B) * eps[small]
-    )
+    # Safe w -> 1 Taylor expansion ONLY when both |A*eps| and |B*eps^2| are small:
+    # arg = 1 + A*eps + B*eps^2
+    # [ln(arg) - A*(1-eps)*eps] / (2*eps^2)
+    #   = 0.5*(alpha^2 - 1) - (beta - 1)^2 + 0.5*(A^3/3 - A*B)*eps
+    #     + 0.5*(-A^4/4 + A^2*B - B^2/2)*eps^2 + O((|A|eps)^3)
+    small = (eps < 1e-4) & (np.abs(A) * eps < 1e-4) & (np.abs(B) * (eps ** 2) < 1e-4)
+    if np.any(small):
+        As, Bs, es = A[small], B[small], eps[small]
+        out[small] = (
+            0.5 * (al_arr[small] ** 2 - 1.0)
+            - (be_arr[small] - 1.0) ** 2
+            + 0.5 * (As**3 / 3.0 - As * Bs) * es
+            + 0.5 * (-0.25 * As**4 + (As**2) * Bs - 0.5 * Bs**2) * (es**2)
+        )
 
-    ws = w_arr[~small]
-    es = eps[~small]
-    arg = ws**2 + 2.0 * beta * ws * es + (alpha**2) * (es**2)
-    out[~small] = 0.5 * (np.log(arg) - 2.0 * (beta - 1.0) * ws * es) / (es**2)
-    return float(out[0]) if scalar else out
+    mask = ~small
+    if np.any(mask):
+        ws, es = w_arr[mask], eps[mask]
+        al, be = al_arr[mask], be_arr[mask]
+        arg = ws**2 + 2.0 * be * ws * es + (al**2) * (es**2)
+        dam = da[mask]
+        use_log1p = (np.abs(dam) < 0.1) & (arg > 0.0)
+        ln_arg = np.empty_like(arg)
+        ln_arg[use_log1p] = np.log1p(dam[use_log1p])
+        ln_arg[~use_log1p] = np.log(arg[~use_log1p])
+        out[mask] = 0.5 * (ln_arg - 2.0 * (be - 1.0) * ws * es) / (es**2)
+    return float(out.item()) if scalar else out
 
 
 def block1_exact_gw_identities():
-    """Verify all DS1, covariance-matrix, and finite-m KL identities on exact GW ensembles."""
-    print("=== BLOCK 1: Exact GW Generating Function, Covariance & KL Identities ===")
+    """Verify all GW generating-function, covariance, finite-m KL, and log-mass convexity identities."""
+    print("=== BLOCK 1: Exact GW Generating Function, Covariance, KL & Log-Mass Convexity ===")
     rng = np.random.default_rng(20261228)
 
     for mode, allow_paired in [("minimal_index (N_+ N_- = 0)", False), ("general (N_+ N_- != 0)", True)]:
@@ -62,7 +78,6 @@ def block1_exact_gw_identities():
             nm_a = int(rng.integers(0, 4)) if allow_paired else 0
             N_plus[a], N_minus[a] = np_a, nm_a
             N_plus[a + K_half], N_minus[a + K_half] = nm_a, np_a
-            # Random GW eigenvalues lam in (0.05, 1.90), converted to stereographic x = lam/sqrt(1-lam^2/4)
             lam_a = rng.uniform(0.05, 1.90, size=int(rng.integers(4, 12)))
             eigs.append(lam_a)
         eigs = eigs + eigs
@@ -82,7 +97,6 @@ def block1_exact_gw_identities():
         x_eigs = [lam_a / np.sqrt(1.0 - 0.25 * lam_a**2) for lam_a in eigs]
 
         def det_M(a, m2_val, u, w, tu2):
-            # Exact DS1 Eq. (2272)-(2297) up to m-independent h(lam) & 2^{2N_2} factors
             x = x_eigs[a]
             if tu2 >= 0.0:
                 tu = math.sqrt(tu2)
@@ -134,7 +148,6 @@ def block1_exact_gw_identities():
         Z2 = N0 / m + 2.0 * m * Xf
         Z3 = 2.0 * m * Xfhat
 
-        # 4th-order central differences (optimal step balance: 1e-4 for u,w 2nd derivs; 1e-6 for tu2 1st deriv)
         eps = 1e-4
         eps_tu2 = 1e-6
         d1 = lambda fn, h=eps: (-fn(2 * h) + 8 * fn(h) - 8 * fn(-h) + fn(-2 * h)) / (12 * h)
@@ -157,6 +170,14 @@ def block1_exact_gw_identities():
         err_S33 = abs(Cov(Z3, Z3) / V4 - (0.25 * m2 * (Cuu + 2.0 * Cuw + Cww) + 4.0 * m2 * I1_fhat2))
         err_S13 = abs(Cov(Z1, Z3) / V4 - (Cov(Z1, Z2) / V4 - b_N02 / m2 - 2.0 * m2 * I_N0_f2))
 
+        # Exact log-mass convexity identity: G(t) = W_hat(e^{2t}, 0, 0, 0) satisfies
+        # G'(t) = m^2 * chi_pi, G''(t) = 4*m^2*Sigma_22 + 8*m^2*I1[fhat] >= 0
+        t0 = math.log(m)
+        Gpp_num = d2(lambda dt: W_hat(math.exp(2.0 * (t0 + dt)), 0.0, 0.0, 0.0), h=1e-3)
+        Gpp_exact = 4.0 * m2 * (Cov(Z2, Z2) / V4) + 8.0 * m2 * I1_fhat
+        err_Gpp = abs(Gpp_num - Gpp_exact)
+        assert Gpp_exact > 0.0 and err_Gpp < 1e-8
+
         assert err_Cu < 1e-10 and err_Cw < 1e-10
         assert err_I2 < 1e-7 and err_S22 < 1e-7 and err_S23 < 1e-7 and err_S33 < 1e-7
         assert err_S13 < 1e-14
@@ -165,7 +186,6 @@ def block1_exact_gw_identities():
             err_Ctu2 = abs(Ctu2 - (I1_f2 - (chi_t - b_N0) / (2.0 * m2**2)))
             assert err_Ctu2 < 1e-10
 
-        # Check 3x3 covariance matrix PSD
         Sigma = np.array([
             [Cov(Z1, Z1), Cov(Z1, Z2), Cov(Z1, Z3)],
             [Cov(Z2, Z1), Cov(Z2, Z2), Cov(Z2, Z3)],
@@ -174,7 +194,6 @@ def block1_exact_gw_identities():
         eigvals = np.linalg.eigvalsh(Sigma)
         assert eigvals[0] >= -1e-13
 
-        # Check finite-m KL inequality across physical (alpha, beta) with beta >= alpha > 0
         min_kl = np.inf
         for (al, be) in [(0.2, 0.2), (0.2, 1.0), (0.5, 1.5), (1.0, 2.0), (1.5, 3.0)]:
             u_v = 0.5 * m2 * (al + be - 2.0)
@@ -188,14 +207,14 @@ def block1_exact_gw_identities():
             assert kl_gap >= -1e-12
 
         print(
-            f"  [{mode}] max_id_err={max(err_Cu, err_Cw, err_I2, err_S22, err_S23, err_S33, err_S13):.2e}, "
-            f"min_eig(Sigma)={eigvals[0]:.3e}, min_KL_gap={min_kl:.3e} >= 0  [PASS]"
+            f"  [{mode}] max_id_err={max(err_Cu, err_Cw, err_I2, err_S22, err_S23, err_S33, err_S13, err_Gpp):.2e} "
+            f"(err_Gpp={err_Gpp:.2e}), min_eig(Sigma)={eigvals[0]:.3e}, G''(ln m)={Gpp_exact:.4f}>0, min_KL_gap={min_kl:.3e} >= 0  [PASS]"
         )
 
 
 def block2_kl_kernel_calculus():
-    """Verify exact analytical properties of K(w; alpha, beta) and the gap threshold w_*, z_*."""
-    print("\n=== BLOCK 2: Analytical Calculus of K(w; alpha, beta) & Gap Threshold ===")
+    """Verify exact analytical properties of K(w; alpha, beta), global upper bounds, and gap threshold."""
+    print("\n=== BLOCK 2: Analytical Calculus of K(w; alpha, beta), Global Bounds & Gap Threshold ===")
 
     # 1. Exact Rolle's theorem proof at alpha=0, beta_* = 1 + 1/sqrt(2):
     beta_star = 1.0 + 1.0 / math.sqrt(2.0)
@@ -226,7 +245,6 @@ def block2_kl_kernel_calculus():
     def F3(w):
         return 2.0 * (1.0 / w**3 - 1.0 / (math.sqrt(2.0) - w) ** 3)
 
-    # Verify triple zero at w = 1 and exact identity F3(w) == d/dw F2(w)
     assert abs(F(1.0)) < 1e-15 and abs(F1(1.0)) < 1e-14 and abs(F2(1.0)) < 1e-14
     for w_test in [0.1, 0.4, 0.7, 0.9]:
         h = 1e-6
@@ -234,12 +252,10 @@ def block2_kl_kernel_calculus():
         assert abs(F3(w_test) - fd) < 1e-8 * max(1.0, abs(F3(w_test)))
     assert F3(0.5) > 0 and abs(F3(1.0 / math.sqrt(2.0))) < 1e-14 and F3(0.85) < 0
 
-    # Verify exact maximum of K(w; 0, beta_*) = -1/2 at w = sqrt(2) - 1
     w_peak = math.sqrt(2.0) - 1.0
     assert abs(K_kernel(w_peak, 0.0, beta_star) - (-0.5)) < 1e-15
     assert abs(K_kernel(1.0, 0.0, beta_star) - (-1.0)) < 1e-15
 
-    # Unique root w_* in (0, 1) of K(w; 0, beta_*) = -1 (equivalently F(w) = 0)
     w_star = brentq(F, 1e-6, w_peak, xtol=1e-14, rtol=1e-14)
     z_star = math.sqrt(w_star / (1.0 - w_star))
     ws_check = np.linspace(w_star + 1e-7, 1.0 - 1e-7, 20000)
@@ -248,15 +264,33 @@ def block2_kl_kernel_calculus():
     print(f"  Exact max K(sqrt(2)-1; 0, beta_*) = {K_kernel(w_peak, 0.0, beta_star):.12f}")
     print(f"  Exact gap root: w_* = {w_star:.12f}, z_* = x_*/m = {z_star:.12f}  [PASS]")
 
-    # 2. Verify beta = 1 kernel root w_1, z_1: 1 - t = exp(-2t), t = (1-w)^2
+    # 2. Verify beta = 1 kernel root w_1, z_1:
     t_b1 = brentq(lambda t: 1.0 - t - math.exp(-2.0 * t), 0.1, 0.99, xtol=1e-14)
     w_b1 = 1.0 - math.sqrt(t_b1)
     z_b1 = math.sqrt(w_b1 / (1.0 - w_b1))
     assert abs(K_kernel(w_b1, 0.0, 1.0) + 1.0) < 1e-13
     print(f"  Simpler beta=1 root: w_1 = {w_b1:.12f}, z_1 = {z_b1:.12f}  [PASS]")
 
-    # 3. Verify quadratic expansion around (1, 1):
-    # K(w; 1+e1, 1+e2) - e1 = 0.5*e1^2 - [e1*(1-w) + e2*w]^2 + O(e^3)
+    # 3. Verify exact pointwise kernel upper bounds (Universal Mixture Admissibility Lemma):
+    #    (a) beta >= alpha >= 1: K(w; alpha, beta) <= K(w; alpha, alpha) <= alpha - 1 on [0, 1]
+    #    (b) alpha in (0, 1), beta >= alpha: max_{beta>=alpha} K(w; alpha, beta) = (alpha^2 - 1)/2 on (0, 1]
+    ws_g = np.linspace(0.0, 1.0, 201)
+    for al in [1.0, 1.2, 2.5, 10.0, 100.0]:
+        for be in [al, al + 0.5, al + 5.0, al + 1e6]:
+            vals = K_kernel(np.append(ws_g, 1.0 - 1e-6), al, be)
+            assert np.max(vals - (al - 1.0)) <= 1e-13
+    for al in [0.01, 0.2, 0.5, 0.9]:
+        ub = 0.5 * (al**2 - 1.0)
+        for w0 in [0.02, 0.1, 0.4, 0.8, 1.0]:
+            be_opt = (1.0 + w0 - (al**2) * (1.0 - w0)) / (2.0 * w0)
+            assert be_opt >= al - 1e-15
+            assert abs(K_kernel(w0, al, be_opt) - ub) < 1e-12
+            for be in [al, 0.5 * (al + be_opt), be_opt + 0.5, be_opt + 5.0]:
+                assert K_kernel(w0, al, be) <= ub + 1e-12
+        assert K_kernel(0.0, al, al) < ub
+    print("  Exact global kernel bounds: K<=alpha-1 (alpha>=1) & max_beta K=(alpha^2-1)/2 (alpha<1)  [PASS]")
+
+    # 4. Verify quadratic expansion around (1, 1):
     for w_val in [0.0, 0.25, 0.6, 0.99]:
         e = 1e-4
         for (c1, c2) in [(-1.0, 0.5), (-1.0, 1.0), (0.5, 1.2)]:
@@ -267,15 +301,13 @@ def block2_kl_kernel_calculus():
     return w_star, z_star
 
 
-def block3_structural_exclusions():
-    """Verify exclusions of power laws (0<alpha<1), shifted peaks, boxes, gaps, and KL > quadratic."""
-    print("\n=== BLOCK 3: Structural Exclusions in Finite-chi_pi Restored Phase ===")
+def block3_structural_exclusions_and_mixtures():
+    """Verify single-component exclusions, exact mixture fraction bounds, and Reviewer-1 counterexamples."""
+    print("\n=== BLOCK 3: Single-Component Exclusions & Exact Mixture Fraction Bounds ===")
 
-    # 1. Power-law family r(z) propto z^alpha (-1 < alpha < 1):
-    # Exact Beta((alpha+1)/2, (3-alpha)/2) moments: E[w] = (1+alpha)/4, E[w^2] = (1+alpha)(3+alpha)/24
-    print("  Power-law spectra r(z) ~ z^alpha (-1 < alpha < 1):")
+    # 1. Single power-law component carrying ALL of Delta: r(z) propto z^alpha (-1 < alpha < 1)
+    print("  Single power-law component carrying all of Delta (r(z) ~ z^alpha):")
     for al in [-0.9, -0.5, -0.2, 0.0, 0.05, 0.2, 0.5, 0.8]:
-        # Substitute z = u^(1/(1+al)) on [0, 1] to remove z^al endpoint singularity cleanly:
         p_inv = 1.0 / (1.0 + al)
         Z = (
             quad(lambda u: p_inv / (1.0 + u ** (2.0 * p_inv)) ** 2, 0.0, 1.0, epsabs=1e-13, epsrel=1e-13)[0]
@@ -284,29 +316,127 @@ def block3_structural_exclusions():
         Ew = (
             quad(lambda u: p_inv * (u ** (2.0 * p_inv)) / (1.0 + u ** (2.0 * p_inv)) ** 3, 0.0, 1.0, epsabs=1e-13, epsrel=1e-13)[0]
             + quad(lambda z: z ** (al + 2.0) / (1.0 + z**2) ** 3, 1.0, np.inf, epsabs=1e-13, epsrel=1e-13)[0]
-        )
+        ) / Z
         Ew2 = (
             quad(lambda u: p_inv * (u ** (4.0 * p_inv)) / (1.0 + u ** (2.0 * p_inv)) ** 4, 0.0, 1.0, epsabs=1e-13, epsrel=1e-13)[0]
             + quad(lambda z: z ** (al + 4.0) / (1.0 + z**2) ** 4, 1.0, np.inf, epsabs=1e-13, epsrel=1e-13)[0]
-        )
-        Ew /= Z
-        Ew2 /= Z
+        ) / Z
         Ew_ex = (1.0 + al) / 4.0
         Ew2_ex = (1.0 + al) * (3.0 + al) / 24.0
         cv2_ex = (3.0 - al) / (3.0 * (1.0 + al))
         assert abs(Ew - Ew_ex) < 1e-11 and abs(Ew2 - Ew2_ex) < 1e-11
-        diff = 2.0 * Ew**2 - Ew2  # <= 0 required
+        diff = 2.0 * Ew**2 - Ew2
         if al > 0.0:
             assert diff > 0.0 and cv2_ex < 1.0
         elif al < 0.0:
             assert diff < 0.0 and cv2_ex > 1.0
         else:
             assert abs(diff) < 1e-14 and abs(cv2_ex - 1.0) < 1e-14
-        status = "EXCLUDED" if diff > 1e-12 else ("SATURATED" if abs(diff) <= 1e-12 else "ALLOWED")
+        status = "EXCLUDED (sole)" if diff > 1e-12 else ("SATURATED" if abs(diff) <= 1e-12 else "ALLOWED")
         print(f"    alpha={al:+.2f}: E[w]={Ew:.5f}, E[w^2]={Ew2:.5f}, CV^2={cv2_ex:.5f}, 2E[w]^2-E[w^2]={diff:+.6f} [{status}]")
 
-    # 2. Giordano DS2 Eq. (3.57) shifted peaks: sharp limit delta_{w_xi} & finite-width shifted Gaussians
-    print("  Shifted peaks (Giordano 2510.24392 Eq. 3.57):")
+    # 1b. Nonnegative mixture of positive power laws (C_i >= 0, all alpha_i in (0, 1)) carrying all of Delta:
+    #     2 E[w]^2 - E[w^2] >= (3*a_bar - 2)*(a_bar - 1)/24 > 0 where a_i = 1 + alpha_i in (1, 2).
+    rng = np.random.default_rng(42)
+    for _ in range(50):
+        als_mix = rng.uniform(0.01, 0.99, size=4)
+        ps_mix = rng.dirichlet(np.ones(4))
+        a_bar = float(np.sum(ps_mix * (1.0 + als_mix)))
+        Ew_m = float(np.sum(ps_mix * (1.0 + als_mix) / 4.0))
+        Ew2_m = float(np.sum(ps_mix * (1.0 + als_mix) * (3.0 + als_mix) / 24.0))
+        lb = (3.0 * a_bar - 2.0) * (a_bar - 1.0) / 24.0
+        assert 2.0 * Ew_m**2 - Ew2_m >= lb - 1e-15 > 0.0
+    print("  Nonnegative sums of 0<alpha_i<1 power laws carrying all of Delta: ALL EXCLUDED  [PASS]")
+
+    # 2. Universal mixture fraction bounds & Reviewer-1 counterexamples!
+    #    (a) Power-law mixture P = (1-p)*nu + p*mu_alpha (0 < alpha < 1):
+    #        Over ALL companion measures nu in P([0, 1]), 2E[w]^2 <= E[w^2] forces p <= p_max(alpha) = (3+alpha)/(3*(1+alpha)).
+    #        For nu = delta_0, P = (1-p)*delta_0 + p*mu_alpha satisfies FULL KL for all p <= 1/2 (analytical proof)
+    #        and numerically all the way up to p = p_max(alpha)!
+    print("  Power-law mixtures P = (1-p)*nu + p*mu_alpha (universal cap p_max = (3+alpha)/(3(1+alpha))):")
+    al_scan = np.concatenate([np.geomspace(1e-9, 0.9, 60), np.linspace(0.905, 0.9999, 50), np.geomspace(1.01, 100.0, 15)])
+    db_scan = np.concatenate([[0.0], np.geomspace(1e-6, 1e5, 80)])
+    for a_pow in [0.1, 0.25, 0.5, 0.75, 0.9]:
+        p_max = (3.0 + a_pow) / (3.0 * (1.0 + a_pow))
+        a1 = 0.25 * (1.0 + a_pow)
+        a2 = (1.0 + a_pow) * (3.0 + a_pow) / 24.0
+        # Verify NO companion measure nu in P([0, 1]) survives at p = p_max + 1e-6
+        p_over = min(1.0, p_max + 1e-6)
+        qs = np.linspace(0.0, 1.0, 1001)
+        xs = (1.0 - p_over) * qs
+        max_quad_over = float(np.max(xs + p_over * a2 - 2.0 * (xs + p_over * a1) ** 2))
+        assert max_quad_over < 0.0
+        # Verify (1-p)*delta_0 + p*mu_alpha at p = p_max saturates 2E[w]^2 = E[w^2] AND satisfies FULL KL!
+        assert abs(2.0 * (p_max * a1) ** 2 - p_max * a2) < 1e-15
+        xj, wj = roots_jacobi(80, 0.5 * (1.0 - a_pow), 0.5 * (a_pow - 1.0))
+        w_j = 0.5 * (1.0 + xj)
+        wt_j = wj / np.sum(wj)
+        max_kl_ex = -np.inf
+        for al_v in al_scan:
+            be_v = al_v + db_scan
+            K_mat = K_kernel(w_j[None, :], al_v, be_v[:, None])
+            Psi_mu = K_mat @ wt_j
+            ex = (1.0 - p_max) * math.log(al_v) + p_max * Psi_mu - (al_v - 1.0)
+            max_kl_ex = max(max_kl_ex, float(np.max(ex)))
+        assert max_kl_ex <= 1e-12
+        # Specifically verify Reviewer 1's example (alpha=0.5, small p e.g. p=0.25 and p=0.5 and p=7/9)
+        if abs(a_pow - 0.5) < 1e-12:
+            for p_r in [0.1, 0.25, 0.5, 7.0 / 9.0]:
+                Ew_r, Ew2_r = p_r * a1, p_r * a2
+                assert 2.0 * Ew_r**2 - Ew2_r <= 1e-15
+        print(
+            f"    alpha={a_pow:.2f}: p_max={(3+a_pow):.2f}/{(3*(1+a_pow)):.2f} = {p_max:.6f} "
+            f"(over-cap max E[w^2]-2E[w]^2={max_quad_over:.2e}<0; at p_max w/ delta_0 max KL excess={max_kl_ex:+.2e}<=0) [PASS]"
+        )
+
+    #    (b) Shifted-peak mixtures P = (1-p)*delta_0 + p*delta_{w_xi}: Theorem 1 holds IFF p <= 1/2!
+    print("  Shifted-peak mixtures P = (1-p)*delta_0 + p*delta_{w_xi} (exact iff threshold p <= 1/2):")
+    for w0 in [0.05, 0.2, 0.5, 0.8, 0.95]:
+        xi = math.sqrt(w0 / (1.0 - w0))
+        # At p = 0.5: exact quadratic saturation and full KL <= 0 (analytical & numerical)
+        assert abs(2.0 * (0.5 * w0) ** 2 - 0.5 * w0**2) < 1e-15
+        max_kl_half = -np.inf
+        for al_v in al_scan:
+            be_opt = max(al_v, (1.0 + w0 - (al_v**2) * (1.0 - w0)) / (2.0 * w0))
+            ex = 0.5 * math.log(al_v) + 0.5 * K_kernel(w0, al_v, be_opt) - (al_v - 1.0)
+            max_kl_half = max(max_kl_half, ex)
+        assert max_kl_half <= 1e-14
+        # For p > 0.5: quadratic violated
+        assert 2.0 * (0.501 * w0) ** 2 - 0.501 * w0**2 > 0.0
+        # For w0 >= 0.5 (xi >= 1), verify NO companion measure nu survives at p = 0.501
+        if w0 >= 0.5:
+            qs = np.linspace(0.0, 1.0, 1001)
+            xs = (1.0 - 0.501) * qs
+            assert float(np.max(xs + 0.501 * w0**2 - 2.0 * (xs + 0.501 * w0) ** 2)) < 0.0
+        print(f"    w_xi={w0:.2f} (xi={xi:.4f}): p=0.5 max KL excess={max_kl_half:+.2e}<=0, p=0.501 violates quad [PASS]")
+
+    #    (c) Non-monotone signed sum of positive power laws: r(z) = z^{0.05}*(1 - z^{0.45})^2 >= 0
+    #        (vanishes at z = 0, yet satisfies BOTH quadratic AND full KL inequality!)
+    us, ws_u = np.polynomial.legendre.leggauss(160)
+    u = 0.5 * (us + 1.0)
+    du = 0.5 * ws_u
+    t_g = 0.5 * math.pi * (u**2)
+    dt_g = math.pi * u * du
+    w_s = np.sin(t_g) ** 2
+    z_s = np.tan(t_g)
+    raw_s = (z_s**0.05) * ((1.0 - z_s**0.45) ** 2) * (np.cos(t_g) ** 2) * dt_g
+    wt_s = raw_s / np.sum(raw_s)
+    Ew_s = float(np.sum(wt_s * w_s))
+    Ew2_s = float(np.sum(wt_s * (w_s**2)))
+    max_kl_s = -np.inf
+    for al_v in al_scan:
+        be_v = al_v + db_scan
+        K_mat = K_kernel(w_s[None, :], al_v, be_v[:, None])
+        ex = (K_mat @ wt_s) - (al_v - 1.0)
+        max_kl_s = max(max_kl_s, float(np.max(ex)))
+    assert 2.0 * Ew_s**2 - Ew2_s < 0.0 and max_kl_s <= 1e-12
+    print(
+        f"  Signed positive-power-law r(z)=z^0.05*(1-z^0.45)^2 >= 0: E[w]={Ew_s:.5f}, E[w^2]={Ew2_s:.5f}, "
+        f"2E[w]^2-E[w^2]={2*Ew_s**2-Ew2_s:+.6f}, max KL excess={max_kl_s:+.2e}<=0 [ALLOWED]"
+    )
+
+    # 3. Single-component narrow shifted Gaussians (and broad shifted-Gaussian transition), boxes 1_{z<=a}, hard-gapped flat 1_{z>=a}
+    print("  Single-component shifted Gaussians (Giordano 2510.24392 Eq. eq:genU1abr19 broadened):")
     for (xi, eps) in [(0.1, 0.01), (0.5, 0.05), (1.0, 0.1), (1.0, 0.5), (1.0, 1.0)]:
         fn = lambda z, xi=xi, eps=eps: math.exp(-0.5 * ((z - xi) / eps) ** 2)
         Z, _ = quad(lambda z: fn(z) / (1.0 + z**2) ** 2, 0.0, np.inf, limit=200)
@@ -314,10 +444,17 @@ def block3_structural_exclusions():
         Ew2 = quad(lambda z: fn(z) * z**4 / (1.0 + z**2) ** 4, 0.0, np.inf, limit=200)[0] / Z
         diff = 2.0 * Ew**2 - Ew2
         assert diff > 0.0
-        print(f"    xi={xi:.1f}, eps={eps:.2f}: E[w]={Ew:.5f}, E[w^2]={Ew2:.5f}, 2E[w]^2-E[w^2]={diff:+.6e} [EXCLUDED]")
+        print(f"    xi={xi:.1f}, eps={eps:.2f}: E[w]={Ew:.5f}, E[w^2]={Ew2:.5f}, 2E[w]^2-E[w^2]={diff:+.6e} [EXCLUDED (sole)]")
+    for (xi, eps) in [(0.1, 1.0), (0.2, 1.0)]:
+        fn = lambda z, xi=xi, eps=eps: math.exp(-0.5 * ((z - xi) / eps) ** 2)
+        Z, _ = quad(lambda z: fn(z) / (1.0 + z**2) ** 2, 0.0, np.inf, limit=200)
+        Ew = quad(lambda z: fn(z) * z**2 / (1.0 + z**2) ** 3, 0.0, np.inf, limit=200)[0] / Z
+        Ew2 = quad(lambda z: fn(z) * z**4 / (1.0 + z**2) ** 4, 0.0, np.inf, limit=200)[0] / Z
+        diff = 2.0 * Ew**2 - Ew2
+        assert diff < 0.0
+        print(f"    xi={xi:.1f}, eps={eps:.2f} (broad): E[w]={Ew:.5f}, E[w^2]={Ew2:.5f}, 2E[w]^2-E[w^2]={diff:+.6e} [ALLOWED]")
 
-    # 3. Box 1_{z<=a}, hard-gapped flat 1_{z>=a} (EXCLUDED) vs Lorentzian & centered Gaussian (ALLOWED)
-    for a in [0.1, 0.5, 1.0, 2.0]:
+    for a in [1e-3, 0.1, 0.5, 1.0, 2.0, 10.0, 100.0]:
         Z_dn = quad(lambda z: 1.0 / (1.0 + z**2) ** 2, 0.0, a)[0]
         Ew_dn = quad(lambda z: z**2 / (1.0 + z**2) ** 3, 0.0, a)[0] / Z_dn
         Ew2_dn = quad(lambda z: z**4 / (1.0 + z**2) ** 4, 0.0, a)[0] / Z_dn
@@ -327,16 +464,14 @@ def block3_structural_exclusions():
         Ew_up = quad(lambda z: z**2 / (1.0 + z**2) ** 3, a, np.inf)[0] / Z_up
         Ew2_up = quad(lambda z: z**4 / (1.0 + z**2) ** 4, a, np.inf)[0] / Z_up
         assert 2.0 * Ew_up**2 - Ew2_up > 0.0
-    print("  Flat top-hat 1_{z<=a} and hard-gapped flat 1_{z>=a} (a=0.1,0.5,1,2): ALL EXCLUDED  [PASS]")
+    print("  Single-component flat box 1_{z<=a} & hard-gapped flat 1_{z>=a} (a=1e-3..100): ALL EXCLUDED (sole) [PASS]")
 
     for xi in [0.1, 0.5, 1.0, 2.0, 5.0]:
-        # Lorentzian peak xi/(xi^2 + z^2) (Kaczmarek-Mazur-Sharma 2102.06136)
         Z = quad(lambda z: xi / ((xi**2 + z**2) * (1.0 + z**2) ** 2), 0.0, np.inf)[0]
         Ew = quad(lambda z: xi * z**2 / ((xi**2 + z**2) * (1.0 + z**2) ** 3), 0.0, np.inf)[0] / Z
         Ew2 = quad(lambda z: xi * z**4 / ((xi**2 + z**2) * (1.0 + z**2) ** 4), 0.0, np.inf)[0] / Z
         assert 2.0 * Ew**2 - Ew2 < 0.0
     for sig in [0.1, 0.5, 1.0, 2.0, 5.0]:
-        # Centered Gaussian peak exp(-z^2/(2*sig^2))
         Z = quad(lambda z: math.exp(-0.5 * (z / sig) ** 2) / (1.0 + z**2) ** 2, 0.0, np.inf)[0]
         Ew = quad(lambda z: math.exp(-0.5 * (z / sig) ** 2) * z**2 / (1.0 + z**2) ** 3, 0.0, np.inf)[0] / Z
         Ew2 = quad(lambda z: math.exp(-0.5 * (z / sig) ** 2) * z**4 / (1.0 + z**2) ** 4, 0.0, np.inf)[0] / Z
@@ -361,21 +496,16 @@ def block4_ir_concentration_bounds():
     """Verify closed-form quadratic & KL lower bounds on IR weight P([0, w0))."""
     print("\n=== BLOCK 4: Universal IR-Concentration Lower Bounds P(x < z0*m) ===")
 
-    # 1. Exact sharpness of quadratic lower bound at w0 = 0.5 (z0 = 1): P([0, 0.5)) >= 7/16 = 0.4375
     w_q_crit = 3.0 - 2.0 * math.sqrt(2.0)
     z_q_crit = math.sqrt(0.5 * (math.sqrt(2.0) - 1.0))
     assert abs(w_q_crit / (1.0 - w_q_crit) - z_q_crit**2) < 1e-15
     assert abs(0.5 - 1.0 / (8.0 * z_q_crit**2 * (1.0 + z_q_crit**2))) < 1e-15
-    # Witness saturating 7/16 at w0 = 0.5: P = (7/16)*delta_0 + (3/8)*delta_{1/2} + (3/16)*delta_1
     Ew_w = (3.0 / 8.0) * 0.5 + (3.0 / 16.0) * 1.0
     Ew2_w = (3.0 / 8.0) * 0.25 + (3.0 / 16.0) * 1.0
     assert abs(2.0 * Ew_w**2 - Ew2_w) < 1e-15
     print(f"  Quadratic gap threshold: w_q = 3-2*sqrt(2) = {w_q_crit:.8f}, z_q = sqrt((sqrt(2)-1)/2) = {z_q_crit:.8f}")
     print(f"  Quadratic bound at z0=1 (w0=0.5): P(x < m) >= 7/16 = {7/16:.6f} (exact saturation verified)  [PASS]")
 
-    # 2. Certified single-(alpha, beta) nonlinear KL lower bounds:
-    # For each (w0, alpha, beta), we certify K(w; alpha, beta) >= ln(alpha) on ALL of [0, 1]
-    # and M = min_{w in [w0, 1]} K(w; alpha, beta) > alpha - 1, giving P([0, w0)) >= (M - (alpha-1))/(M - ln(alpha)).
     ws_all = np.linspace(0.0, 1.0, 20001)
     cert_pairs = [
         (0.06, 0.0040, 1.6800),
@@ -406,26 +536,21 @@ def block5_correlator_bounds():
     """Verify 3x3 covariance Schur-complement bounds and unconditional negativity for Gaussian Q."""
     print("\n=== BLOCK 5: 3x3 Covariance Matrix & Unconditional Correlator Negativity ===")
 
-    # 1. Exact maximum of E[w^2] - 2*(E[w])^2 over P([0, 1]) is 1/8 (attained ONLY at (3/4)*delta_0 + (1/4)*delta_1)
-    # Since w^2 <= w on [0, 1], E[w^2] - 2*E[w]^2 <= mu*(1 - 2*mu) <= 1/8, with strict inequality when P({1}) = 0!
     assert abs(max(mu * (1.0 - 2.0 * mu) for mu in np.linspace(0, 1, 10001)) - 0.125) < 1e-9
 
-    # 2. Verify P = (1-p)*delta_0 + p*delta_1 satisfies K(w; alpha, beta) <= alpha - 1 for all p <= 1/2
     for p in [0.25, 0.50]:
         for al in np.geomspace(1e-4, 20.0, 100):
-            # Worst-case beta >= alpha is beta = max(alpha, 1.0)
             be = max(al, 1.0)
             val = (1.0 - p) * math.log(al) + p * (0.5 * (al**2 - 1.0) - (be - 1.0) ** 2) - (al - 1.0)
             assert val <= 1e-13
 
-    # 3. Unconditional strict upper bounds for Gaussian topology (Delta' = (2/pi)*Delta):
     kappa = 2.0 / math.pi
     one_m_k = 1.0 - kappa
-    rad = 0.5 * math.sqrt(one_m_k)  # sqrt((Delta - Delta') * (Delta/4)) / Delta
+    rad = 0.5 * math.sqrt(one_m_k)
 
-    ub_c = -(one_m_k - rad)          # upper bound on lim 2*m^2*I_{N0}^(1)[f^2] / Delta
-    ub_I2_ff2 = -(kappa - rad)       # upper bound on lim 4*m^4*I^(2)[f, f^2] / Delta
-    ub_I2_f2f2 = -(kappa - 2.0 * rad)  # upper bound on lim 4*m^6*I^(2)[f^2, f^2] / Delta
+    ub_c = -(one_m_k - rad)
+    ub_I2_ff2 = -(kappa - rad)
+    ub_I2_f2f2 = -(kappa - 2.0 * rad)
 
     assert ub_c < 0.0 and ub_I2_ff2 < 0.0 and ub_I2_f2f2 < 0.0
     print(f"  Gaussian topology: Delta'/Delta = 2/pi = {kappa:.8f}, 1 - 2/pi = {one_m_k:.8f}")
@@ -439,7 +564,6 @@ def block6_azcoiti_nonanalytic():
     """Verify all spectral and correlator theorems in Azcoiti's nonanalytic delta > 1 regime."""
     print("\n=== BLOCK 6: Nonanalytic / Azcoiti Regime (delta > 1) & 2-Flavor Schwinger Model ===")
 
-    # 1. Power-law r(z) ~ z^alpha (-1 < alpha < 1): E_Q[w] = (1+alpha)/2, chi_delta/chi_pi = alpha
     for al in [-0.5, 0.0, 1.0 / 3.0, 0.5]:
         Z = quad(lambda z: z**al / (1.0 + z**2), 0.0, np.inf, limit=200)[0]
         Ew = quad(lambda z: z ** (al + 2.0) / (1.0 + z**2) ** 2, 0.0, np.inf, limit=200)[0] / Z
@@ -447,11 +571,9 @@ def block6_azcoiti_nonanalytic():
         assert abs((2.0 * Ew - 1.0) - al) < 1e-11
     print("  Power-law identity E_Q[w] = (1+alpha)/2, chi_delta/chi_pi = alpha verified  [PASS]")
 
-    # 2. Equal-mass KL bound for general delta > 1 saturated by r(x) = c * x^{1/delta}
     for delta in [1.5, 3.0, 4.789]:
         gam = 1.0 / delta
         Z_pi = math.pi / (2.0 * math.cos(0.5 * math.pi * gam))
-        # Verify Z_pi numerically via split integral (v = z^(gam-1) on [1, inf))
         p_lo = 1.0 / (1.0 + gam)
         p_hi = 1.0 / (1.0 - gam)
         Z_pi_num = (
@@ -460,12 +582,11 @@ def block6_azcoiti_nonanalytic():
         )
         assert abs(Z_pi_num - Z_pi) < 1e-12
         for s in [0.25, 0.5, 2.0, 4.0]:
-            # On [0, 1]: z = u^(1/(1+gam)); on [1, inf): z = v^(-1/(1-gam)), z^gam dz = p_hi * v^(-2*p_hi) dv
-            # and ln((z^2+s^2)/(z^2+1)) = ln((1 + s^2 * v^(2*p_hi)) / (1 + v^(2*p_hi)))
             I_lo = quad(
                 lambda u: p_lo * math.log((u ** (2.0 * p_lo) + s**2) / (u ** (2.0 * p_lo) + 1.0)),
                 0.0, 1.0, epsabs=1e-13, epsrel=1e-13
             )[0]
+
             def f_hi(v, s=s, p_hi=p_hi):
                 t = v ** (2.0 * p_hi)
                 if t < 1e-10:
@@ -478,11 +599,8 @@ def block6_azcoiti_nonanalytic():
             assert abs(lhs - rhs) < 1e-12
     print("  Equal-mass KL bound saturated identically by r(x) ~ x^{1/delta} for all s > 0  [PASS]")
 
-    # 3. Azcoiti 2-parameter KL bound on arcsine dQ(w) = dw / (pi*sqrt(w*(1-w))):
-    # Along mu1=1+t, mu2=1-t, RHS = 0 and arcsine LHS = 0 identically; for general (mu1, mu2), LHS <= RHS!
     for delta in [1.5, 3.0, 4.789]:
         for (mu1, mu2) in [(1.5, 0.5), (1.9, 0.1), (0.5, 0.5), (2.0, 1.0), (0.3, 2.5)]:
-            # Exact arcsine integral = 0.5*(mu1 + mu2) - 1 (verify via split z in [0,1] and v=1/z in [0,1])
             I_lo = quad(
                 lambda z: math.log(((z**2 + mu1**2) * (z**2 + mu2**2)) / (z**2 + 1.0) ** 2),
                 0.0, 1.0, epsabs=1e-13, epsrel=1e-13
@@ -500,12 +618,13 @@ def block6_azcoiti_nonanalytic():
                 assert abs(lhs_exact - rhs) < 1e-15
     print("  Azcoiti 2-parameter KL bound satisfied & saturated along mu1+mu2=2 by arcsine measure  [PASS]")
 
-    # 4. Exact gap exclusion at mu1=2, mu2=0: w*(4-3w) - 1 = -(1-w)*(3w-1) > 0 for all w in (1/3, 1)
+    # Verify Azcoiti gap exclusion including continuous limit +2 > 0 at w = 1
     ws_az = np.linspace(1.0 / 3.0 + 1e-6, 1.0 - 1e-6, 5000)
     assert np.all(ws_az * (4.0 - 3.0 * ws_az) > 1.0)
-    print(f"  Azcoiti gap threshold: w > 1/3, z > 1/sqrt(2) = {1.0/math.sqrt(2.0):.8f}  [PASS]")
+    lim_w1 = math.log((1.0 - 1e-9) * (4.0 - 3.0 * (1.0 - 1e-9))) / 1e-9
+    assert abs(lim_w1 - 2.0) < 1e-6
+    print(f"  Azcoiti gap threshold: w > 1/3, z > 1/sqrt(2) = {1.0/math.sqrt(2.0):.8f} (w->1 limit = {lim_w1:.6f} > 0)  [PASS]")
 
-    # 5. Exact cubic moment lemma E[w^2(1-w)] <= 1/8 - 2*V^2 (given E[w]=1/2, Var(w)=V) vs LP
     N_q = 401
     wq = np.linspace(0.0, 1.0, N_q)
     for V in [0.05, 0.08, 0.10, 0.125, 0.16, 0.20]:
@@ -516,13 +635,11 @@ def block6_azcoiti_nonanalytic():
         assert abs(-res.fun - (0.125 - 2.0 * V**2)) < 1e-11
     print("  Exact cubic moment bound E[w^2(1-w)] <= 1/8 - 2*V^2 verified against LP to <1e-11  [PASS]")
 
-    # 6. Closed-form variance sandwich V_-(delta) <= Var_Q(w) <= V_+(delta) & arcsine PSD det = 0
     kappa = 2.0 / math.pi
     print("  Azcoiti PSD-covariance variance sandwich & 2-point correlator 4*m^2*I^(2)[f,f]/chi_pi:")
     for delta in [1.0, 1.5, 2.0, 3.0, 4.789, 10.0, 100.0]:
         v_minus = (delta + 1.0 - math.sqrt((delta + 1.0) / 2.0)) / (4.0 * (2.0 * delta + 1.0))
         v_plus = (delta + 1.0 + math.sqrt((delta + 1.0) / 2.0)) / (4.0 * (2.0 * delta + 1.0))
-        # Verify arcsine V = 1/8 lies strictly inside (v_minus, v_plus) and saturates PSD det = 0
         assert v_minus < 0.125 < v_plus
         sig22 = 1.0 / (4.0 * delta)
         sig23 = -(delta - 1.0) / (8.0 * delta) + 1.0 / 8.0
@@ -539,8 +656,6 @@ def block6_azcoiti_nonanalytic():
 def block7_sharpness_extremizer():
     """Verify explicit positive-measure uniform-spectrum extremizer model for all delta >= 1."""
     print("\n=== BLOCK 7: Explicit Positive-Measure Uniform-Spectrum Extremizer (delta >= 1) ===")
-    # P_0(Lambda) propto exp(-V4 * Lambda^(delta+1) / ((delta+1)*c)), uniform spectrum density Lambda
-    # Exact log det ratio = V4 * pi * (m_u + m_d) * Lambda (at tu = 0)
     c = 1.0
     m = 0.05
     V4 = 20000.0
@@ -549,7 +664,6 @@ def block7_sharpness_extremizer():
             A = math.pi * m * (mu1 + mu2)
             L_star = (c * A) ** (1.0 / delta)
             f_star = -(L_star ** (delta + 1.0)) / ((delta + 1.0) * c) + A * L_star
-            # Curvature at saddle: f''(L_star) = -delta * L_star^(delta-1) / c; integrate +/- 12 sigma around saddle
             sig = 1.0 / math.sqrt(V4 * delta * (L_star ** (delta - 1.0)) / c)
             lo = max(0.0, L_star - 12.0 * sig)
             hi = L_star + 12.0 * sig
@@ -560,24 +674,21 @@ def block7_sharpness_extremizer():
             return f_star + math.log(val) / V4
 
         W_deg = W_exact(1.0, 1.0)
-        W_iso = W_exact(1.75, 0.25)  # mu1 + mu2 = 2
+        W_iso = W_exact(1.75, 0.25)
         A0 = 2.0 * math.pi * m
         L0 = (c * A0) ** (1.0 / delta)
         W_saddle = (delta / (delta + 1.0)) * (c ** (1.0 / delta)) * (A0 ** (1.0 + 1.0 / delta))
-        # Exact 1-loop Laplace correction: + (1/V4)*ln(sqrt(2*pi / (V4 * delta * L0^(delta-1) / c)))
         W_laplace = W_saddle + 0.5 * math.log(2.0 * math.pi * c / (V4 * delta * (L0 ** (delta - 1.0)))) / V4
-        assert abs(W_iso - W_deg) < 1e-14  # Identically independent of m_u - m_d!
-        assert abs(W_deg - W_laplace) / W_saddle < 1e-6  # Matches 1-loop saddle-point asymptotics!
+        assert abs(W_iso - W_deg) < 1e-14
+        assert abs(W_deg - W_laplace) / W_saddle < 1e-6
 
-        # For delta = 1, check exact tu^2 pole:
-        # W_inf(m^2, 0, tu^2) = pi^2*c*(m^2 + sqrt(m^4 + tu^2)) => C_{tu^2} = pi^2*c/(2*m^2) = Delta/(2*m^2)
         extra = ""
         if delta == 1.0:
             Delta_1 = (math.pi**2) * c
             h = 1e-6 * (m**4)
             C_tu2 = ((math.pi**2) * c * (math.sqrt(m**4 + h) - m**2)) / h
             assert abs(C_tu2 - Delta_1 / (2.0 * m**2)) / C_tu2 < 1e-6
-            extra = f", C_{{tu^2}}/(Delta/2m^2) = {C_tu2 / (Delta_1/(2*m**2)):.8f}"
+            extra = f", C_{{tu^2}}/(Delta/2m^2) = {C_tu2 / (Delta_1/(2.0*m**2)):.8f}"
         print(
             f"  delta={delta:5.3f}: W(1.75m,0.25m)-W(m,m) = {W_iso-W_deg:+.2e}, "
             f"W_V4/W_saddle = {W_deg/W_saddle:.6f}{extra}  [PASS]"
@@ -588,33 +699,18 @@ def block8_continuum_uv_and_rg():
     """Verify exact 1-loop UV cancellation in Sigma_ij and D_KL, and exact RG invariance."""
     print("\n=== BLOCK 8: 4D Continuum UV Cancellation & Multiplicative RG Invariance ===")
 
-    # 1. Exact 1-loop (free-quark r_UV(x) = c_UV * x^3) cancellation of Lambda^2 and m^2*ln(Lambda)
-    # Use analytic closed-form integrals on [0, Lambda] for machine precision:
-    # Let u = x^2, du = 2*x*dx, so x^3 dx = 0.5*u du.
     m = 0.12
     m2 = m**2
     for Lam in [1e2, 1e3, 1e4, 1e6]:
         L2 = Lam**2
-        # I1[f]   = 0.5 * int_0^{L2} u/(u+m2) du = 0.5*(L2 - m2*ln(1+L2/m2))
-        # I1[f^2] = 0.5 * int_0^{L2} u/(u+m2)^2 du = 0.5*(ln(1+L2/m2) - L2/(L2+m2))
-        # I1[f^3] = 0.5 * int_0^{L2} u/(u+m2)^3 du = 0.5*(1/(2*m2) - 1/(L2+m2) + m2/(2*(L2+m2)^2))
-        #         = L2^2 / (4*m2*(L2+m2)^2)
-        # I1[f^4] = 0.5 * int_0^{L2} u/(u+m2)^4 du = 0.5*(1/(6*m2^2) - 1/(2*(L2+m2)^2) + m2/(3*(L2+m2)^3))
         I1_f2 = 0.5 * (math.log1p(L2 / m2) - L2 / (L2 + m2))
         I1_f3 = (L2**2) / (4.0 * m2 * (L2 + m2) ** 2)
         I1_f4 = 0.5 * (1.0 / (6.0 * m2**2) - 1.0 / (2.0 * (L2 + m2) ** 2) + m2 / (3.0 * (L2 + m2) ** 3))
         I1_fhat_f = I1_f2 - m2 * I1_f3
         I1_fhat2 = I1_f2 - 2.0 * m2 * I1_f3 + (m2**2) * I1_f4
 
-        # Deterministic free-quark derivatives of W_free(m_u, m_d) = int_0^Lam ln[(x^2+m_u^2)(x^2+m_d^2)] x^3 dx:
         Cuu = -2.0 * I1_f2
         Cuw = -6.0 * I1_f2 + 8.0 * m2 * I1_f3
-        # Check exact identity for Cww from d^2 W_free / dw^2 at (m2, 0, 0):
-        # W_free = int_0^Lam ln[(x^2+m2+u)^2 + 2*(x^2-m2)*w - 2*u*w + w^2] x^3 dx
-        # dW/dw|_0 = int 2*(x^2-m2)/(x^2+m2)^2 x^3 dx = 2*I1[f] - 4*m2*I1[f^2]
-        # d^2W/dw^2|_0 = int [2/(x^2+m2)^2 - 4*(x^2-m2)^2/(x^2+m2)^4] x^3 dx
-        #              = 2*I1[f^2] - 4*(I1[f^2] - 4*m2*I1[f^3] + 4*m2^2*I1[f^4])
-        #              = -2*I1[f^2] + 16*m2*I1[f^3] - 16*m2^2*I1[f^4]
         Cww = -2.0 * I1_f2 + 16.0 * m2 * I1_f3 - 16.0 * (m2**2) * I1_f4
 
         Delta_uv = 2.0 * m2 * I1_f2
@@ -627,7 +723,6 @@ def block8_continuum_uv_and_rg():
             f"S22_UV={S22_uv:+.1e}, S23_UV={S23_uv:+.1e}, S33_UV={S33_uv:+.1e}  [EXACT 0]"
         )
 
-    # 2. Check multiplicative RG invariance (m_R = Z_m * m, x_R = Z_m * x, r_R(x_R) = Z_m^{-1} * r(x))
     Z_m = 1.73
     m_bare = 0.04
     x_bare = np.array([0.01, 0.04, 0.2, 1.0])
@@ -638,18 +733,133 @@ def block8_continuum_uv_and_rg():
     print("  Multiplicative RG invariance of z=x/m, w=x^2/(x^2+m^2), dP(w), dQ(w) verified  [PASS]")
 
 
+def block9_theorem4_c2_regularity():
+    """Verify necessity of Hypothesis (H4) in Theorem 4 (Reviewer Request 2) & Cauchy sufficiency."""
+    print("\n=== BLOCK 9: Theorem 4 C^2 Source-Differentiability (Necessity & Cauchy Sufficiency) ===")
+
+    delta = 3.0
+    C = 1.0
+    A = C * delta / (delta + 1.0)  # 0.75
+    b0 = (delta + 1.0) / (2.0 * delta)  # 2/3
+    al = 1.0 + 1.0 / delta  # 4/3
+
+    # 1. Counterexample R_w: C^infty remainder o(m^{1+1/delta}) uniformly on 0 <= W^2 < V^2,
+    #    leaves chi_pi, chi_delta, chi_sigma, C_uu, C_uw identically unchanged, yet shifts m^2*C_ww/chi_pi -> 2*eps/C != 0!
+    gamma_w, eps_w = 0.5, 0.25
+    for m in [1e-2, 1e-4, 1e-6]:
+        x = m**2
+        # Check uniform O(m^{2*gamma_w}) bound on rays W^2 = c * V^2 (c in [0, 1))
+        for c_ray in [0.0, 0.25, 0.5, 0.99]:
+            y = c_ray * x
+            s = y / (x ** (1.0 + 0.5 * gamma_w))
+            Rw = eps_w * (x ** (b0 + gamma_w)) * (s**2 / (1.0 + s**2))
+            assert 0.0 <= Rw <= eps_w * (m ** (al + 2.0 * gamma_w)) + 1e-30
+        # Exact derivatives at W^2 = 0: R_w = d_x R_w = d_y R_w = d_xx R_w = d_xy R_w = 0,
+        # while d_yy R_w(m^2, 0) = 2 * eps_w * (m^2)^(b0 - 2) = (2*eps_w/C) * m^{-2} * chi_pi(m)!
+        chi_pi_m = C * (m ** (1.0 / delta - 1.0))
+        Cww_shift = 2.0 * eps_w * (x ** (b0 - 2.0))
+        assert abs((x * Cww_shift / chi_pi_m) - (2.0 * eps_w / C)) < 1e-14
+        # Cross-check numerically with finite difference in rescaled y_hat = y / x^(1 + gamma_w/2)
+        h_s = 1e-4
+        f_s = lambda s_v: eps_w * (x ** (b0 + gamma_w)) * (s_v**2 / (1.0 + s_v**2))
+        d2_s = (-f_s(2 * h_s) + 16 * f_s(h_s) - 30 * f_s(0.0) + 16 * f_s(-h_s) - f_s(-2 * h_s)) / (12 * h_s**2)
+        Cww_fd = d2_s / (x ** (2.0 + gamma_w))
+        assert abs(Cww_fd - Cww_shift) / Cww_shift < 1e-9
+    print(
+        f"  Counterexample R_w (gamma={gamma_w}, eps={eps_w}): R_w/m^(1+1/d)=O(m) -> 0 uniformly, "
+        f"chi_pi,chi_delta,C_uu,C_uw unchanged, yet m^2*C_ww/chi_pi = {2*eps_w/C:.6f} != 0  [PASS]"
+    )
+
+    # 2. Counterexample R_u: STRICTLY CONVEX in t = ln(m) (G''(t) > 0, chi_sigma > 0),
+    #    satisfies R_u = o(m^{1+1/delta}) AND chi_pi ~ C*m^{1/delta-1},
+    #    yet chi_sigma/chi_pi and m^2*C_uu/chi_pi oscillate forever with O(1) amplitude!
+    gamma_u, eps_u = 0.5, 0.4  # eps_u * gamma_u^2 = 0.1
+    amp_sig = eps_u * (gamma_u**2) / C  # 0.1
+    for N in [10, 100, 1000, 10000]:
+        for sign, phase in [(+1, 0.5), (-1, 1.5)]:
+            th = (2 * N + phase) * math.pi
+            m = th ** (-1.0 / gamma_u)
+            s_v, c_v = math.sin(th), math.cos(th)
+            G = A * (m**al) + eps_u * (m ** (al + 2 * gamma_u)) * s_v
+            Gp = C * (m**al) + eps_u * (al + 2 * gamma_u) * (m ** (al + 2 * gamma_u)) * s_v - eps_u * gamma_u * (m ** (al + gamma_u)) * c_v
+            Gpp = (
+                C * al * (m**al)
+                + eps_u * ((al + 2 * gamma_u) ** 2) * (m ** (al + 2 * gamma_u)) * s_v
+                - eps_u * gamma_u * (2 * al + 3 * gamma_u) * (m ** (al + gamma_u)) * c_v
+                - eps_u * (gamma_u**2) * (m**al) * s_v
+            )
+            assert Gpp > 0.0  # Strictly convex in ln(m)!
+            assert abs(G / (A * m**al) - 1.0) < 2.0 * (m ** (2 * gamma_u))
+            assert abs(Gp / (C * m**al) - 1.0) < 5.0 * (m**gamma_u)
+            ratio_sig = Gpp / Gp - 1.0
+            ratio_cuu = (ratio_sig - 1.0) / 4.0
+            pred_sig = 1.0 / delta - amp_sig * sign
+            pred_cuu = -(delta - 1.0) / (4.0 * delta) - 0.25 * amp_sig * sign
+            assert abs(ratio_sig - pred_sig) < 10.0 * (m ** (2 * gamma_u))
+            assert abs(ratio_cuu - pred_cuu) < 10.0 * (m ** (2 * gamma_u))
+    print(
+        f"  Counterexample R_u (strictly ln-m convex, delta=3, gamma={gamma_u}, eps={eps_u}): "
+        f"chi_sig/chi_pi oscillates in [{1/delta-amp_sig:.6f}, {1/delta+amp_sig:.6f}], "
+        f"m^2*C_uu/chi_pi in [{-(delta-1)/(4*delta)-0.25*amp_sig:.6f}, {-(delta-1)/(4*delta)+0.25*amp_sig:.6f}]  [PASS]"
+    )
+
+    # 3. Counterexample R_1: smooth remainder o(m^{1+1/delta}) on every ray W^2/V^2 = c < 1,
+    #    shifting chi_delta/chi_pi = -eps_1/C < 0 (consistent with KL bound E_Q[w] <= 1/2 and chi_pi+chi_delta > 0!)
+    gamma_1, eps_1 = 0.5, 0.3
+    for m in [1e-2, 1e-4, 1e-6]:
+        x = m**2
+        for c_ray in [0.0, 0.25, 0.5, 0.99]:
+            y = c_ray * x
+            R1 = -eps_1 * (x ** (b0 + gamma_1)) * (math.sqrt(1.0 + y / (x ** (1.0 + gamma_1))) - 1.0)
+            assert abs(R1) / (m**al) <= eps_1 * math.sqrt(c_ray) * (m**gamma_1) + 1e-15
+        # Exact first W^2-derivative at W^2=0: d_y R_1(m^2, 0) = -0.5 * eps_1 * m^{1/delta - 1}
+        # => chi_delta / chi_pi = 2 * d_y R_1 / chi_pi = -eps_1 / C = -0.3
+        chi_pi_m = C * (m ** (1.0 / delta - 1.0))
+        h_y = 1e-5 * (x ** (1.0 + gamma_1))
+        r1_fn = lambda yv: -eps_1 * (x ** (b0 + gamma_1)) * (math.sqrt(1.0 + yv / (x ** (1.0 + gamma_1))) - 1.0)
+        dy_fd = (-3.0 * r1_fn(0.0) + 4.0 * r1_fn(h_y) - r1_fn(2.0 * h_y)) / (2.0 * h_y)
+        chi_delta_ratio = 2.0 * dy_fd / chi_pi_m
+        assert abs(chi_delta_ratio - (-eps_1 / C)) < 1e-9
+        assert -1.0 < chi_delta_ratio < 0.0
+    print(
+        f"  Counterexample R_1 (gamma={gamma_1}, eps={eps_1}): R_1/m^(1+1/d)=O(m^0.5) -> 0 on all rays, "
+        f"yet chi_delta/chi_pi = {-eps_1/C:+.4f} != 0 (preserving chi_pi+chi_delta>0 & E_Q[w]<=1/2)  [PASS]"
+    )
+
+    # 4. Sufficient holomorphic condition (Cauchy integral estimates on polydisk |u_hat - 1| < r0, |w_hat| < r0):
+    #    Model rescaled remainder R_tilde_m(u_hat, w_hat) = m^{2/3} * (w_hat / (u_hat + 0.5)) * exp(0.2*w_hat)
+    r0 = 0.4
+    thetas = np.linspace(0.0, 2.0 * math.pi, 64, endpoint=False)
+    z_u = 1.0 + r0 * np.exp(1j * thetas)
+    z_w = r0 * np.exp(1j * thetas)
+    for m in [1e-1, 1e-3, 1e-5]:
+        R_til = lambda u_h, w_h, m=m: (m ** (2.0 / 3.0)) * (w_h / (u_h + 0.5)) * np.exp(0.2 * w_h)
+        # Sup norm M(m) on distinguished boundary |u_hat - 1| = r0, |w_hat| = r0
+        U_b, W_b = np.meshgrid(z_u, z_w, indexing="ij")
+        M_m = float(np.max(np.abs(R_til(U_b, W_b))))
+        # Exact derivatives at (1, 0): d_w = (2/3)*m^{2/3}, d_uw = -(4/9)*m^{2/3}, d_ww = (4/15)*m^{2/3}
+        dw = (2.0 / 3.0) * (m ** (2.0 / 3.0))
+        duw = (4.0 / 9.0) * (m ** (2.0 / 3.0))
+        dww = (4.0 / 15.0) * (m ** (2.0 / 3.0))
+        assert dw <= M_m / r0 + 1e-15
+        assert duw <= M_m / (r0**2) + 1e-15
+        assert dww <= 2.0 * M_m / (r0**2) + 1e-15
+    print(f"  Cauchy polydisk estimates (r0={r0}): |d R_tilde| <= M(m)/r0, |d^2 R_tilde| <= 2M(m)/r0^2 -> 0  [PASS]")
+
+
 def main():
     t0 = time.time()
     block1_exact_gw_identities()
     block2_kl_kernel_calculus()
-    block3_structural_exclusions()
+    block3_structural_exclusions_and_mixtures()
     block4_ir_concentration_bounds()
     block5_correlator_bounds()
     block6_azcoiti_nonanalytic()
     block7_sharpness_extremizer()
     block8_continuum_uv_and_rg()
+    block9_theorem4_c2_regularity()
     dt = time.time() - t0
-    print(f"\nALL 8 VERIFICATION BLOCKS PASSED in {dt:.2f}s.")
+    print(f"\nALL 9 VERIFICATION BLOCKS PASSED in {dt:.2f}s.")
 
 
 if __name__ == "__main__":

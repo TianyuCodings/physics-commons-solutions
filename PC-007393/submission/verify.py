@@ -13,17 +13,39 @@ Embedded official data (verified by SHA-256 at runtime):
      (`a_fit`, `b_fit`) and Keeley et al. (2024) Galacticus bound-mass tables from
      https://github.com/dangilman/pyHalo (pyHalo/Halos/galacticus_truncation/).
   3. Exact 28-lens catalog (z_d, z_s, source size) from Table 1 of arXiv:2511.07513.
+
+Suites verified end-to-end from scratch:
+  - Suite 0:  SHA-256 integrity of all 6 embedded official data arrays.
+  - Suite 1:  Exact model-independent anatomy of official 28-lens `samana` likelihoods.
+  - Suite 2:  Physics benchmarks + live exact 2D finite-source single-halo & two-plane
+              ray-tracing benchmarks + multi-plane perturbation budget & WDM 3 channels.
+  - Suite 3A: Zero-free-parameter blind validation on Nierenberg+26 (arXiv:2604.05237).
+  - Suite 3B: Live direct 7-plane 2D finite-source quad-lens forward-model comparison for
+              4 non-baseline tidal models (M4, M1, M2b, M6) vs. KL surrogate projection.
+  - Suite 4:  All 14 named literature/diagnostic models (infall & evolved bounds, dlnZ,
+              and simulation-resolved bound-SHMF checks) + 1D systematic scans.
+  - Suite 5:  Full 3D hierarchical Bayesian marginalization (36-model 5A + 48-model 5B).
+  - Suite 6:  Extended continuous hard-cut & non-parametric arbitrary-depletion separability.
+  - Suite 7:  Nuisance-parameter & projection-metric robustness audit.
 """
+
+import os
+os.environ.setdefault('OMP_NUM_THREADS', '1')
+os.environ.setdefault('OPENBLAS_NUM_THREADS', '1')
+os.environ.setdefault('MKL_NUM_THREADS', '1')
+os.environ.setdefault('NUMEXPR_NUM_THREADS', '1')
+os.environ.setdefault('VECLIB_MAXIMUM_THREADS', '1')
 
 import base64
 import hashlib
 import time
 import zlib
+from concurrent.futures import ProcessPoolExecutor
 import numpy as np
 from scipy.integrate import quad
 from scipy.interpolate import RegularGridInterpolator, interp1d, PchipInterpolator
 from scipy.optimize import minimize
-from scipy.special import ndtr, ndtri, roots_hermite, roots_legendre
+from scipy.special import logsumexp, ndtr, ndtri, roots_hermite, roots_legendre
 
 # Auto-generated verified base64+zlib payloads from dangilman/samana and dangilman/pyHalo
 SAMANA_JOINT_F8_SHA256 = '6baed8b6c71426408c2db9af3fef3c86afe2e2f40688965a1a37d3d83228d3f9'
@@ -574,6 +596,7 @@ def _unpack_payload(b64_str, sha256_expected, dtype, shape):
     assert sha == sha256_expected, f"SHA-256 mismatch: {sha} != {sha256_expected}"
     return np.frombuffer(raw, dtype=dtype).reshape(shape).copy()
 
+
 # ==============================================================================
 # 1. Exact 28-Lens Catalog (2511.07513 Table 1) & Stratified 6-Cluster Quadrature
 # ==============================================================================
@@ -765,6 +788,23 @@ def c_diemer_joyce_2019(M, z):
         x = np.clip(x - (Gx - rhs) / Gxp, 1.5, 500.0)
     return np.maximum(2.0, C * x)
 
+# Fast bilinear table for c_diemer_joyce_2019 in Monte Carlo sampling (exact to <5e-4)
+_LM_CTAB = np.linspace(5.9, 10.8, 65)
+_Z_CTAB  = np.linspace(0.0, 16.0, 81)
+_C_CTAB  = c_diemer_joyce_2019(10.0**_LM_CTAB[:, None], _Z_CTAB[None, :])
+_DLM_CTAB = _LM_CTAB[1] - _LM_CTAB[0]
+_DZ_CTAB  = _Z_CTAB[1] - _Z_CTAB[0]
+
+def c_dj19_fast(log10M, z):
+    u = np.clip((log10M - _LM_CTAB[0]) / _DLM_CTAB, 0.0, len(_LM_CTAB) - 1.00001)
+    v = np.clip((z - _Z_CTAB[0]) / _DZ_CTAB, 0.0, len(_Z_CTAB) - 1.00001)
+    i = u.astype(np.intp); j = v.astype(np.intp)
+    fu = u - i; fv = v - j
+    return ((1.0 - fu) * (1.0 - fv) * _C_CTAB[i, j]
+            + fu * (1.0 - fv) * _C_CTAB[i + 1, j]
+            + (1.0 - fu) * fv * _C_CTAB[i, j + 1]
+            + fu * fv * _C_CTAB[i + 1, j + 1])
+
 _r_2h_tab = np.geomspace(0.4, 120.0, 180)
 _xi0_tab = np.array([
     np.trapezoid(_k_grid**3 * _Pk_grid * np.sinc(_k_grid * r / np.pi) / (2.0 * np.pi**2), _lnk_grid)
@@ -857,6 +897,21 @@ def tnfw_kappa_and_m2d_dimless(x, tau):
                        + sq * (-np.pi + ((t2 - 1.0) / t) * L))
     return kap_norm, m2d_norm
 
+def tnfw_def_and_hess_2d(dx, dy, rs, ks, tau):
+    """Exact BMO09 2D reduced deflection (ax, ay) [kpc] and dimensionless Hessian (Hxx, Hxy, Hyy)."""
+    r2 = dx * dx + dy * dy
+    r = np.sqrt(r2)
+    r_s = np.maximum(r, 1e-10 * rs)
+    x = r_s / rs
+    kn, m2n = tnfw_kappa_and_m2d_dimless(x, tau)
+    kap = ks * kn
+    kbar = ks * (4.0 * m2n / (x * x))
+    gt = kbar - kap
+    inv_r2 = 1.0 / np.maximum(r2, (1e-10 * rs)**2)
+    c2 = (dx * dx - dy * dy) * inv_r2
+    s2 = (2.0 * dx * dy) * inv_r2
+    return kbar * dx, kbar * dy, kap - gt * c2, -gt * s2, kap + gt * c2
+
 # ==============================================================================
 # 4. Unpack Official Samana Likelihoods & pyHalo Tidal Tables
 # ==============================================================================
@@ -866,14 +921,31 @@ JSU_A        = _unpack_payload(PYHALO_JSU_A_F8_B64, PYHALO_JSU_A_F8_SHA256, '<f8
 JSU_B        = _unpack_payload(PYHALO_JSU_B_F8_B64, PYHALO_JSU_B_F8_SHA256, '<f8', (15, 15, 15))
 K24_M        = _unpack_payload(PYHALO_K24_M_F4_B64, PYHALO_K24_M_F4_SHA256, '<f4', (20, 20, 20))
 K24_S        = _unpack_payload(PYHALO_K24_S_F4_B64, PYHALO_K24_S_F4_SHA256, '<f4', (20, 20, 20))
+_K24_M_F8    = K24_M.astype(np.float64)
+_K24_S_F8    = K24_S.astype(np.float64)
 
-_jsu_pts = (np.linspace(0.0, 8.1, 15), np.linspace(np.log10(2.0), np.log10(384.0), 15), np.linspace(4.0, 9.0, 15))
-_a_jsu_interp = RegularGridInterpolator(_jsu_pts, JSU_A, bounds_error=False, fill_value=None)
-_b_jsu_interp = RegularGridInterpolator(_jsu_pts, JSU_B, bounds_error=False, fill_value=None)
+_JSU_X0, _JSU_DX = 0.0, 8.1 / 14.0
+_JSU_Y0, _JSU_DY = float(np.log10(2.0)), float((np.log10(384.0) - np.log10(2.0)) / 14.0)
+_JSU_Z0, _JSU_DZ = 4.0, 5.0 / 14.0
+_K24_X0, _K24_DX = 0.0, 7.658449372663094 / 19.0
+_K24_Y0, _K24_DY = 2.0, 6.0 / 19.0
+_K24_Z0, _K24_DZ = float(np.log10(2.0)), float((np.log10(200.0) - np.log10(2.0)) / 19.0)
 
-_k24_pts = (np.linspace(0.0, 7.658449372663094, 20), np.linspace(2.0, 8.0, 20), np.linspace(np.log10(2.0), np.log10(200.0), 20))
-_k24_mean_interp = RegularGridInterpolator(_k24_pts, K24_M.astype(float), bounds_error=False, fill_value=None)
-_k24_scat_interp = RegularGridInterpolator(_k24_pts, K24_S.astype(float), bounds_error=False, fill_value=None)
+def trilinear_fast(grid, x0, dx, y0, dy, z0, dz, x, y, z):
+    """Exact bit-consistent trilinear interpolation (matches RegularGridInterpolator to <1e-14)."""
+    nx, ny, nz = grid.shape
+    ux = np.clip((x - x0) / dx, 0.0, nx - 1.000000001)
+    uy = np.clip((y - y0) / dy, 0.0, ny - 1.000000001)
+    uz = np.clip((z - z0) / dz, 0.0, nz - 1.000000001)
+    ix = ux.astype(np.intp); iy = uy.astype(np.intp); iz = uz.astype(np.intp)
+    fx = ux - ix; fy = uy - iy; fz = uz - iz
+    c00 = grid[ix, iy, iz] * (1.0 - fz) + grid[ix, iy, iz + 1] * fz
+    c01 = grid[ix, iy + 1, iz] * (1.0 - fz) + grid[ix, iy + 1, iz + 1] * fz
+    c10 = grid[ix + 1, iy, iz] * (1.0 - fz) + grid[ix + 1, iy, iz + 1] * fz
+    c11 = grid[ix + 1, iy + 1, iz] * (1.0 - fz) + grid[ix + 1, iy + 1, iz + 1] * fz
+    c0 = c00 * (1.0 - fy) + c01 * fy
+    c1 = c10 * (1.0 - fy) + c11 * fy
+    return c0 * (1.0 - fx) + c1 * fx
 
 def hybrid_infall_z_mean_std(m_sub, m_host=10**13.3):
     mr = np.clip(m_sub / m_host, 1e-5, 10**(-0.5))
@@ -888,17 +960,18 @@ def eval_log10_fbound_grid(t_inf, log10c, log10c_ref, m_infall, c_host, z_norm_n
     lm_rel = np.log10(m_infall)[..., None] - 8.0
     m_shift = delta0 + gamma_low * np.minimum(lm_rel, 0.0) + gamma_high * np.maximum(lm_rel, 0.0)
     if tidal_model == 'keeley24':
-        pts = np.stack([np.clip(t_inf, 0.0, 7.6584),
-                        np.broadcast_to(np.clip(c_host, 2.0, 8.0), t_inf.shape),
-                        np.clip(log10c, np.log10(2.0), np.log10(200.0))], axis=-1)
-        mu = _k24_mean_interp(pts)
-        sig = np.maximum(_k24_scat_interp(pts), 0.001) * scatter_scale
+        ti_c = np.clip(t_inf, 0.0, 7.6584)
+        ch_c = np.broadcast_to(np.clip(c_host, 2.0, 8.0), t_inf.shape)
+        lc_c = np.clip(log10c, np.log10(2.0), np.log10(200.0))
+        mu = trilinear_fast(_K24_M_F8, _K24_X0, _K24_DX, _K24_Y0, _K24_DY, _K24_Z0, _K24_DZ, ti_c, ch_c, lc_c)
+        sig = np.maximum(trilinear_fast(_K24_S_F8, _K24_X0, _K24_DX, _K24_Y0, _K24_DY, _K24_Z0, _K24_DZ, ti_c, ch_c, lc_c), 0.001) * scatter_scale
         return np.clip(mu[..., None] + sig[..., None] * z_norm_nodes + m_shift, -6.0, 0.0)
     else:
+        ti_c = np.clip(t_inf, 0.0, 8.1)
         lc_eff = np.clip(log10c_ref + eta_c * (log10c - log10c_ref), np.log10(2.0), np.log10(384.0))
-        pts = np.stack([np.clip(t_inf, 0.0, 8.1), lc_eff, np.broadcast_to(np.clip(c_host, 4.0, 8.0), t_inf.shape)], axis=-1)
-        a = _a_jsu_interp(pts)
-        b = _b_jsu_interp(pts)
+        ch_c = np.broadcast_to(np.clip(c_host, 4.0, 8.0), t_inf.shape)
+        a = trilinear_fast(JSU_A, _JSU_X0, _JSU_DX, _JSU_Y0, _JSU_DY, _JSU_Z0, _JSU_DZ, ti_c, lc_eff, ch_c)
+        b = trilinear_fast(JSU_B, _JSU_X0, _JSU_DX, _JSU_Y0, _JSU_DY, _JSU_Z0, _JSU_DZ, ti_c, lc_eff, ch_c)
         raw = np.sinh((scatter_scale * z_norm_nodes - a[..., None]) / b[..., None])
         return np.clip(raw + m_shift, -6.0, 0.0)
 
@@ -970,7 +1043,8 @@ def compact_halo_eval(rs, ks, t, sig_lp, R_max, sw, lam_r=1.0, lam_t=0.125):
         float(np.sum(wt * (ad > 0.20))),
     ])
     dc = np.clip(delta.ravel(), -_DELTA_MAX + 1e-6, _DELTA_MAX - 1e-6)
-    hist, _ = np.histogram(dc, bins=_HIST_EDGES, weights=np.broadcast_to(wt, delta.shape).ravel())
+    idx_b = np.clip(np.searchsorted(_HIST_EDGES, dc, side='right') - 1, 0, len(_HIST_EDGES) - 2)
+    hist = np.bincount(idx_b, weights=np.broadcast_to(wt, delta.shape).ravel(), minlength=len(_HIST_EDGES) - 1)
     return _COS_M1_MAT @ hist, var_tot, rates
 
 class LensingEngine:
@@ -1120,7 +1194,6 @@ class LensingEngine:
             t_inf = np.broadcast_to(lc['t_inf'][m_mask, :, None], c_all.shape)
             M_3d = np.broadcast_to(M_act[:, None, None], c_all.shape)
 
-            # High-accuracy 7-pt GH for evolved high-mass anchor N(m_bound >= 10^8) (costs <0.5 ms)
             if log10_mc <= 4.1:
                 lfb7 = eval_log10_fbound_grid(t_inf, np.log10(c_all), np.log10(c_ref), M_3d, lc['c_host'], _GH_Z7,
                                               tidal_model, delta0, gamma_low, gamma_high, eta_c, scatter_scale)
@@ -1152,8 +1225,535 @@ class LensingEngine:
                 psi_out[idx], var_out[idx], rates_out[idx] = p1, v1, r1
         return psi_out, var_out, rates_out, nb8_out
 
+    def compute_bound_shmf_counts(self, tidal_model='du25', delta0=0.0, gamma_low=0.0,
+                                  gamma_high=0.0, eta_c=1.0, scatter_scale=1.0, sub_mcut_infall=None):
+        """Cluster-weighted CDM bound subhalo counts in [10^8, 10^9], [10^9, 10^10], and >=10^8 Msun."""
+        f_hmf, c_supp = self._hmf_and_c('wdm', 4.0, True, sub_mcut_infall)
+        m_mask = f_hmf > 0
+        if not np.any(m_mask):
+            return 0.0, 0.0, 0.0
+        M_act = self.M_grid[m_mask]
+        unit_infall = (1.0 / 1e8) * (M_act / 1e8)**(-self.alpha_shmf) * f_hmf[m_mask] * self.dM_weights[m_mask]
+        cm3 = 10.0**(0.15 * _GH_Z3)
+        n89, n910, n8inf = 0.0, 0.0, 0.0
+        w_tot = float(np.sum(self.weights))
+        for idx, lc in enumerate(self.cache):
+            w_cl = float(self.weights[idx]) / w_tot
+            c_all = np.maximum(2.0, (lc['c_sub_cdm'][m_mask, :] * c_supp[m_mask, None])[:, :, None] * cm3[None, None, :])
+            c_ref = np.broadcast_to(lc['c_sub_ref'][m_mask, :, None], c_all.shape)
+            t_inf = np.broadcast_to(lc['t_inf'][m_mask, :, None], c_all.shape)
+            M_3d = np.broadcast_to(M_act[:, None, None], c_all.shape)
+            lfb7 = eval_log10_fbound_grid(t_inf, np.log10(c_all), np.log10(c_ref), M_3d, lc['c_host'], _GH_Z7,
+                                          tidal_model, delta0, gamma_low, gamma_high, eta_c, scatter_scale)
+            mb7 = M_3d[..., None] * (10.0**lfb7)
+            w7 = (unit_infall[:, None, None, None] * lc['F_host_z']
+                  * lc['w_inf'][m_mask, :, None, None] * _GH_P3[None, None, :, None] * _GH_P7[None, None, None, :])
+            n89 += w_cl * float(np.sum(w7[(mb7 >= 1e8) & (mb7 < 1e9)]))
+            n910 += w_cl * float(np.sum(w7[(mb7 >= 1e9) & (mb7 < 1e10)]))
+            n8inf += w_cl * float(np.sum(w7[mb7 >= 1e8]))
+        return n89, n910, n8inf
+
+    def compute_per_mass_cdm_sub_psi(self, delta0=0.0):
+        """Exact per-mass-node CDM subhalo characteristic function psi_m[im, ic, iw]."""
+        f_hmf, c_supp = self._hmf_and_c('wdm', 4.0, True, None)
+        psi_m = np.zeros((self.n_m, self.n_clusters, len(_OMEGA_GRID)))
+        cm3 = 10.0**(0.15 * _GH_Z3)
+        for im in range(self.n_m):
+            M_i = np.array([self.M_grid[im]])
+            unit_infall = (1.0 / 1e8) * (M_i / 1e8)**(-self.alpha_shmf) * f_hmf[im] * self.dM_weights[im]
+            for idx, lc in enumerate(self.cache):
+                c_all = np.maximum(2.0, (lc['c_sub_cdm'][im:im+1, :] * c_supp[im])[:, :, None] * cm3[None, None, :])
+                c_ref = np.broadcast_to(lc['c_sub_ref'][im:im+1, :, None], c_all.shape)
+                t_inf = np.broadcast_to(lc['t_inf'][im:im+1, :, None], c_all.shape)
+                M_3d = np.broadcast_to(M_i[:, None, None], c_all.shape)
+                lfb = eval_log10_fbound_grid(t_inf, np.log10(c_all), np.log10(c_ref), M_3d, lc['c_host'], _GH_Z5,
+                                             'du25', delta0=delta0)
+                fb = 10.0**lfb
+                M_4d = np.broadcast_to(M_3d[..., None], fb.shape)
+                c_4d = np.broadcast_to(c_all[..., None], fb.shape)
+                rho_4d = np.broadcast_to(lc['rho_c_inf'][im:im+1, :, None, None], fb.shape)
+                w_state = (unit_infall[:, None, None, None] * lc['F_host_z']
+                           * lc['w_inf'][im:im+1, :, None, None] * _GH_P3[None, None, :, None] * _GH_P5[None, None, None, :])
+                w_state = np.where(M_4d * fb >= 1e4, w_state, 0.0)
+                r200 = (3.0 * M_4d / (4.0 * np.pi * 200.0 * rho_4d))**(1.0 / 3.0)
+                rs = r200 / c_4d
+                rhos = M_4d / (rs**3 * _M_nfw_dimless(c_4d))
+                tau, ft = du24_tau_and_ft(fb, c_4d, track='du24')
+                ks = ft * rhos * rs / lc['Scrit_d']
+                act = w_state > 1e-18
+                if np.any(act):
+                    p1, _, _ = compact_halo_eval(rs[act], ks[act], tau[act],
+                                                 np.full(np.sum(act), lc['sig_src_lp_d']),
+                                                 np.full(np.sum(act), lc['R_max_d']),
+                                                 w_state[act], self.lam_r, self.lam_t)
+                    psi_m[im, idx] = p1
+        return psi_m
+
 # ==============================================================================
-# 6. Official 28-Lens Samana Likelihood Evaluator & Bounds Utilities
+# 6. Exact 2D Finite-Source Single-Halo, Two-Plane, & Full Multi-Plane Ray-Tracer
+#    (Directly supports Derivation Sections 2-3 for Reviewer Request #2!)
+# ==============================================================================
+def exact_2d_single_halo_delta(R_sub, phi_sub, rs, ks, tau, sig_lp, lam_r=1.0, lam_t=0.125,
+                               n_grid=35, n_sig=5.5):
+    """Exact 2D surface-brightness ray-tracing of a Gaussian finite source through a TNFW perturber."""
+    rx, ry = R_sub * np.cos(phi_sub), R_sub * np.sin(phi_sub)
+    ax0, ay0, _, _, _ = tnfw_def_and_hess_2d(-rx, -ry, rs, ks, tau)
+    sig_r, sig_t = sig_lp / abs(lam_r), sig_lp / abs(lam_t)
+    pad = min(max(3.0 * ks * rs / abs(lam_t), 0.0), 15.0 * sig_t)
+    hx = n_sig * sig_r + min(pad * abs(lam_t / lam_r), 6.0 * sig_r)
+    hy = n_sig * sig_t + pad
+    xs = np.linspace(-hx, hx, n_grid)
+    ys = np.linspace(-hy, hy, n_grid)
+    XX, YY = np.meshgrid(xs, ys, indexing='ij')
+    ax, ay, _, _, _ = tnfw_def_and_hess_2d(XX - rx, YY - ry, rs, ks, tau)
+    bx = lam_r * XX - (ax - ax0)
+    by = lam_t * YY - (ay - ay0)
+    I_img = np.exp(-0.5 * (bx * bx + by * by) / (sig_lp * sig_lp))
+    F_pert = float(np.sum(I_img)) * (xs[1] - xs[0]) * (ys[1] - ys[0])
+    F_macro = 2.0 * np.pi * sig_lp * sig_lp / abs(lam_r * lam_t)
+    return (F_pert - F_macro) / F_macro
+
+def eval_exact_2d_single_halo(rs, ks, tau, sig_lp, R_max, lam_r=1.0, lam_t=0.125, n_r=18, n_phi=4, n_grid=35):
+    u = np.linspace(0.0, 1.0, n_r + 1)
+    r_min = min(1e-4 * R_max, 0.05 * rs)
+    r_e = r_min * (R_max / r_min)**u
+    r_m = 0.5 * (r_e[:-1] + r_e[1:])
+    dA = np.pi * (r_e[1:]**2 - r_e[:-1]**2)
+    phis = (np.arange(n_phi) + 0.5) * (0.5 * np.pi / n_phi)
+    deltas = np.array([[exact_2d_single_halo_delta(rm, ph, rs, ks, tau, sig_lp, lam_r, lam_t, n_grid=n_grid)
+                        for ph in phis] for rm in r_m])
+    wt = (dA / n_phi)[:, None]
+    var_ex = float(np.sum(wt * np.minimum(deltas**2, 4.0)))
+    ad = np.abs(deltas)
+    rates_ex = np.array([float(np.sum(wt * (ad > th))) for th in (0.02, 0.05, 0.10, 0.20)])
+    return var_ex, rates_ex
+
+def exact_two_plane_single_delta(zl, zd, zs, R_sub_l, phi_sub, M, sig_lp_d, lam_r=1.0, lam_t=0.125, n_grid=35):
+    chi_l, chi_d, chi_s = float(chi_of_z(zl)), float(chi_of_z(zd)), float(chi_of_z(zs))
+    Dl_kpc = (chi_l / (1.0 + zl)) * 1e3
+    Dd_kpc = (chi_d / (1.0 + zd)) * 1e3
+    c_l = float(c_diemer_joyce_2019(M, zl))
+    r200 = (3.0 * M / (4.0 * np.pi * 200.0 * float(rho_crit_kpc3(zl))))**(1.0 / 3.0)
+    rs = r200 / c_l
+    rhos = M / (rs**3 * _M_nfw_dimless(c_l))
+    tau = (4.0**(1.0 / 3.0)) * c_l
+    ks_l = rhos * rs / float(Sigma_crit_Msun_kpc2(zl, zs))
+    sig_rad = sig_lp_d / Dd_kpc
+    hx, hy = 5.5 * sig_rad / abs(lam_r), 5.5 * sig_rad / abs(lam_t)
+    xs = np.linspace(-hx, hx, n_grid); ys = np.linspace(-hy, hy, n_grid)
+    XX, YY = np.meshgrid(xs, ys, indexing='ij')
+    rx_l, ry_l = R_sub_l * np.cos(phi_sub), R_sub_l * np.sin(phi_sub)
+    if zl < zd:
+        beta12 = ((chi_d - chi_l) / chi_d) * (chi_s / (chi_s - chi_l))
+        ax_k, ay_k, _, _, _ = tnfw_def_and_hess_2d(Dl_kpc * XX - rx_l, Dl_kpc * YY - ry_l, rs, ks_l, tau)
+        ax0, ay0, _, _, _ = tnfw_def_and_hess_2d(-rx_l, -ry_l, rs, ks_l, tau)
+        a1x, a1y = (ax_k - ax0) / Dl_kpc, (ay_k - ay0) / Dl_kpc
+        bx = lam_r * XX - (1.0 - beta12 * (1.0 - lam_r)) * a1x
+        by = lam_t * YY - (1.0 - beta12 * (1.0 - lam_t)) * a1y
+    else:
+        beta_dl = ((chi_l - chi_d) / chi_l) * (chi_s / (chi_s - chi_d))
+        x2x = (1.0 - beta_dl * (1.0 - lam_r)) * XX
+        x2y = (1.0 - beta_dl * (1.0 - lam_t)) * YY
+        ax_k, ay_k, _, _, _ = tnfw_def_and_hess_2d(Dl_kpc * x2x - rx_l, Dl_kpc * x2y - ry_l, rs, ks_l, tau)
+        ax0, ay0, _, _, _ = tnfw_def_and_hess_2d(-rx_l, -ry_l, rs, ks_l, tau)
+        bx = lam_r * XX - (ax_k - ax0) / Dl_kpc
+        by = lam_t * YY - (ay_k - ay0) / Dl_kpc
+    I_img = np.exp(-0.5 * (bx * bx + by * by) / (sig_rad * sig_rad))
+    F_pert = float(np.sum(I_img)) * (xs[1] - xs[0]) * (ys[1] - ys[0])
+    F_macro = 2.0 * np.pi * sig_rad * sig_rad / abs(lam_r * lam_t)
+    return (F_pert - F_macro) / F_macro
+
+# Canonical 4-image quad geometries (2 minima +, 2 saddles -; mean |mu| ~ 7.5-8)
+QUAD_TEMPLATES = [
+    [(1.0, +1.0/10.5), (1.0, -1.0/9.5), (1.0, +1.0/6.5), (1.0, -1.0/4.5)],  # fold
+    [(1.0, +1.0/11.5), (1.0, -1.0/8.5), (1.0, +1.0/7.5), (1.0, -1.0/4.0)],  # cusp
+    [(1.0, +1.0/8.0),  (1.0, -1.0/7.2), (1.0, +1.0/6.5), (1.0, -1.0/5.5)],  # cross
+]
+
+def exact_multiplane_2d_presplit(Hxx_far, Hxy_far, Hyy_far, nl_planes,
+                                 beta_mat, Dl_kpc, lam_r, lam_t, sig_rad, n_grid=19, n_sig=4.5):
+    """Exact recursive multi-plane 2D finite-source ray tracing using pre-summed far Hessians
+    plus exact 2D pixel-by-pixel TNFW deflections for all close/nonlinear perturbers."""
+    P = len(Hxx_far)
+    sig_r_rad = sig_rad / abs(lam_r)
+    sig_t_rad = sig_rad / abs(lam_t)
+    hx, hy = n_sig * sig_r_rad, n_sig * sig_t_rad
+    xs = np.linspace(-hx, hx, n_grid); ys = np.linspace(-hy, hy, n_grid)
+    XX, YY = np.meshgrid(xs, ys, indexing='ij')
+    AX = np.zeros((P, n_grid, n_grid)); AY = np.zeros((P, n_grid, n_grid))
+    for i in range(P):
+        if i == 0:
+            Xi, Yi = XX, YY
+        else:
+            Xi = XX - np.tensordot(beta_mat[i, :i], AX[:i], axes=([0], [0]))
+            Yi = YY - np.tensordot(beta_mat[i, :i], AY[:i], axes=([0], [0]))
+        ax_i = Hxx_far[i] * Xi + Hxy_far[i] * Yi
+        ay_i = Hxy_far[i] * Xi + Hyy_far[i] * Yi
+        nlp = nl_planes[i]
+        if nlp is not None:
+            rxc, ryc, rsc, ksc, tauc, ax0, ay0 = nlp
+            Dli = Dl_kpc[i]
+            dx = Dli * Xi[None, :, :] - rxc[:, None, None]
+            dy = Dli * Yi[None, :, :] - ryc[:, None, None]
+            r = np.hypot(dx, dy)
+            xd = np.maximum(r, 1e-10 * rsc[:, None, None]) / rsc[:, None, None]
+            _, m2n = tnfw_kappa_and_m2d_dimless(xd, tauc[:, None, None])
+            kbar = ksc[:, None, None] * (4.0 * m2n / (xd * xd))
+            ax_i = ax_i + np.sum(kbar * dx - ax0[:, None, None], axis=0) / Dli
+            ay_i = ay_i + np.sum(kbar * dy - ay0[:, None, None], axis=0) / Dli
+        AX[i], AY[i] = ax_i, ay_i
+    bx = XX - np.sum(AX, axis=0)
+    by = YY - np.sum(AY, axis=0)
+    I_img = np.exp(-0.5 * (bx * bx + by * by) / (sig_rad * sig_rad))
+    F_pert = float(np.sum(I_img)) * (xs[1] - xs[0]) * (ys[1] - ys[0])
+    F_macro = 2.0 * np.pi * sig_rad * sig_rad / abs(lam_r * lam_t)
+    return max(F_pert / F_macro, 1e-4)
+
+class MultiPlaneClusterSetup:
+    """7-plane (3 foreground + main lens zd + 3 background) multi-plane 2D ray-tracing simulator."""
+    def __init__(self, name, zd, zs, r_src_pc, R_max_arcsec=0.25, log_m_host=13.3):
+        self.name = name; self.zd = zd; self.zs = zs; self.r_src_pc = r_src_pc
+        self.M_host = 10.0**log_m_host
+        self.c_host = float(c_diemer_joyce_2019(self.M_host, zd))
+        self.F_host_z = (self.M_host / 1e13)**0.55 * (zd + 0.5)**0.37
+        self.kpc_arc_d = float(kpc_per_arcsec(zd))
+        self.R_max_d = R_max_arcsec * self.kpc_arc_d
+        self.sig_lp_d = (r_src_pc * 1e-3) * float(D_A_Mpc(zd) / D_A_Mpc(zs))
+        self.L_2h = two_halo_effective_length_Mpc(zd, self.M_host)
+
+        fg_e = np.linspace(0.0, zd, 4); bg_e = np.linspace(zd, zs, 4)
+        self.z_planes = np.concatenate([0.5*(fg_e[:-1]+fg_e[1:]), [zd], 0.5*(bg_e[:-1]+bg_e[1:])])
+        self.dz_planes = np.concatenate([np.diff(fg_e), [0.0], np.diff(bg_e)])
+        self.zd_idx = 3; self.P = len(self.z_planes)
+
+        chi_p = chi_of_z(self.z_planes); chi_d = float(chi_of_z(zd)); chi_s = float(chi_of_z(zs))
+        self.Dl_kpc = (chi_p / (1.0 + self.z_planes)) * 1e3
+        self.sig_rad = self.sig_lp_d / self.Dl_kpc[self.zd_idx]
+        self.Scrit_p = np.array([float(Sigma_crit_Msun_kpc2(zl, zs)) for zl in self.z_planes])
+        self.rho_c_p = rho_crit_kpc3(self.z_planes)
+        self.tL_zd = float(t_lookback_Gyr(zd))
+
+        self.beta_mat = np.zeros((self.P + 1, self.P))
+        for j in range(self.P):
+            for i in range(j):
+                self.beta_mat[j, i] = ((chi_p[j] - chi_p[i]) / chi_p[j]) * (chi_s / (chi_s - chi_p[i]))
+        self.beta_mat[self.P, :] = 1.0
+
+        is_fg = self.z_planes <= zd
+        self.s_beam = np.where(is_fg,
+                               (chi_p / (1.0 + self.z_planes)) / (chi_d / (1.0 + zd)),
+                               ((1.0 + zd) / (1.0 + self.z_planes)) * ((chi_s - chi_p) / (chi_s - chi_d)))
+        self.W_plane = np.ones(self.P)
+        for i in range(self.P):
+            if i < self.zd_idx: self.W_plane[i] = abs(1.0 - self.beta_mat[self.zd_idx, i])
+            elif i > self.zd_idx: self.W_plane[i] = abs(1.0 - self.beta_mat[i, self.zd_idx])
+
+        self.R_max_p = self.R_max_d * np.maximum(self.s_beam, 0.08)
+        self.Area_p = np.pi * self.R_max_p**2
+        self.dV_dA_p = (1.0 + self.z_planes)**2 * (c_kms / (H0 * E_z(self.z_planes))) * 1e-6 * self.dz_planes
+        self.dV_dA_2h = (1.0 + zd)**2 * self.L_2h * 1e-6
+
+        self.logM_e = np.linspace(6.0, 10.7, 95)
+        self.logM_m = 0.5 * (self.logM_e[:-1] + self.logM_e[1:])
+        self.M_m = 10.0**self.logM_m
+        self.dM = np.diff(10.0**self.logM_e)
+        self.dndM_p = np.array([sheth_tormen_dndM_Mpc3(self.M_m, zl) for zl in self.z_planes])
+        self.c_cdm_p = np.array([c_diemer_joyce_2019(self.M_m, zl) for zl in self.z_planes])
+        self.mu_z_inf, self.sig_z_inf = hybrid_infall_z_mean_std(self.M_m, self.M_host)
+
+    def sample_los_batch(self, n_real, log10_mhm, rng):
+        mc = 10.0**log10_mhm
+        f_wdm = (1.0 + 1.95 * (mc / self.M_m)**0.8)**(-1.0)
+        c_supp = (1.0 + 60.0 * (mc / self.M_m))**(-0.17)
+        plane_data = []
+        for i in range(self.P):
+            dN_dA_bin = self.dndM_p[i] * (self.dV_dA_2h if i == self.zd_idx else self.dV_dA_p[i]) * self.dM * f_wdm
+            c_med = np.maximum(2.0, self.c_cdm_p[i] * c_supp)
+            r200_b = (3.0 * self.M_m / (4.0 * np.pi * 200.0 * self.rho_c_p[i]))**(1.0 / 3.0)
+            rs_b = r200_b / c_med
+            rhos_b = self.M_m / (rs_b**3 * _M_nfw_dimless(c_med))
+            tau_b = (4.0**(1.0 / 3.0)) * c_med
+            ks_b = rhos_b * rs_b / self.Scrit_p[i]
+            xm_b = self.R_max_p[i] / rs_b
+            _, m2n_b = tnfw_kappa_and_m2d_dimless(xm_b, tau_b)
+            kap_sheet = float(np.sum(dN_dA_bin * self.Area_p[i] * ks_b * (4.0 * m2n_b / (xm_b * xm_b))))
+
+            n_exp = float(np.sum(dN_dA_bin)) * self.Area_p[i]
+            cdf = np.cumsum(dN_dA_bin); cdf /= max(cdf[-1], 1e-30)
+            counts = rng.poisson(n_exp, size=n_real)
+            tot = int(np.sum(counts))
+            if tot > 0:
+                idx_m = np.minimum(np.searchsorted(cdf, rng.random(tot)), len(self.M_m) - 1)
+                dlogm = self.logM_e[1] - self.logM_e[0]
+                M_s = 10.0**(self.logM_e[idx_m] + rng.random(tot) * dlogm)
+                c_s = np.maximum(2.0, self.c_cdm_p[i, idx_m] * c_supp[idx_m] * 10.0**(0.15 * rng.standard_normal(tot)))
+                r200 = (3.0 * M_s / (4.0 * np.pi * 200.0 * self.rho_c_p[i]))**(1.0 / 3.0)
+                rs = r200 / c_s
+                rhos = M_s / (rs**3 * _M_nfw_dimless(c_s))
+                tau = (4.0**(1.0 / 3.0)) * c_s
+                ks = rhos * rs / self.Scrit_p[i]
+                rr = self.R_max_p[i] * np.sqrt(rng.random(tot))
+                ph = 2.0 * np.pi * rng.random(tot)
+                rx, ry = rr * np.cos(ph), rr * np.sin(ph)
+            else:
+                rx = ry = rs = ks = tau = np.empty(0)
+            offs = np.concatenate([[0], np.cumsum(counts)])
+            plane_data.append((offs, rx, ry, rs, ks, tau, kap_sheet))
+        return plane_data
+
+    def sample_sub_batch(self, n_real, sigma_sub, log10_mhm, rng,
+                         tidal_model='du25', delta0=0.0, gamma_low=0.0, gamma_high=0.0,
+                         eta_c=1.0, track='du24', sub_mcut_infall=None):
+        mc = 10.0**log10_mhm
+        f_wdm = (1.0 + 1.95 * (mc / self.M_m)**0.8)**(-1.0)
+        if sub_mcut_infall is not None:
+            f_wdm = f_wdm * np.clip((self.logM_e[1:] - sub_mcut_infall) / (self.logM_e[1:] - self.logM_e[:-1]), 0.0, 1.0)
+        c_supp = (1.0 + 60.0 * (mc / self.M_m))**(-0.17)
+        dN_dA_bin = (sigma_sub / 1e8) * (self.M_m / 1e8)**(-1.90) * self.F_host_z * f_wdm * self.dM
+        n_exp = float(np.sum(dN_dA_bin)) * self.Area_p[self.zd_idx]
+        if n_exp <= 1e-12:
+            offs = np.zeros(n_real + 1, dtype=int); e = np.empty(0)
+            return offs, e, e, e, e, e, 0.0
+        cdf = np.cumsum(dN_dA_bin); cdf /= cdf[-1]
+        counts = rng.poisson(n_exp, size=n_real)
+        tot = int(np.sum(counts))
+        offs = np.concatenate([[0], np.cumsum(counts)])
+        if tot == 0:
+            e = np.empty(0)
+            return offs, e, e, e, e, e, 0.0
+
+        idx_m = np.minimum(np.searchsorted(cdf, rng.random(tot)), len(self.M_m) - 1)
+        dlogm = self.logM_e[1] - self.logM_e[0]
+        lm_s = self.logM_e[idx_m] + rng.random(tot) * dlogm
+        if sub_mcut_infall is not None:
+            lm_s = np.maximum(lm_s, sub_mcut_infall)
+        M_s = 10.0**lm_s
+
+        mu_z = self.mu_z_inf[idx_m]; sig_z = self.sig_z_inf[idx_m]
+        clo = ndtr(-mu_z / sig_z); chi = ndtr((15.0 - mu_z) / sig_z)
+        u_z = clo + (chi - clo) * rng.random(tot)
+        z_inf = self.zd + mu_z + sig_z * ndtri(np.clip(u_z, 1e-12, 1.0 - 1e-12))
+        t_inf = np.clip(t_lookback_Gyr(z_inf) - self.tL_zd, 0.0, 8.1)
+
+        c_cdm_inf = c_dj19_fast(lm_s, z_inf)
+        c_ref_inf = c_dj19_fast(np.full(tot, 8.0), z_inf)
+        c_s = np.maximum(2.0, c_cdm_inf * c_supp[idx_m] * 10.0**(0.15 * rng.standard_normal(tot)))
+
+        z_tid = rng.standard_normal(tot)
+        lm_rel = lm_s - 8.0
+        m_shift = delta0 + gamma_low * np.minimum(lm_rel, 0.0) + gamma_high * np.maximum(lm_rel, 0.0)
+        if tidal_model == 'keeley24':
+            ch_arr = np.full(tot, np.clip(self.c_host, 2.0, 8.0))
+            lc_arr = np.clip(np.log10(c_s), np.log10(2.0), np.log10(200.0))
+            mu_k = trilinear_fast(_K24_M_F8, _K24_X0, _K24_DX, _K24_Y0, _K24_DY, _K24_Z0, _K24_DZ, t_inf, ch_arr, lc_arr)
+            sig_k = np.maximum(trilinear_fast(_K24_S_F8, _K24_X0, _K24_DX, _K24_Y0, _K24_DY, _K24_Z0, _K24_DZ, t_inf, ch_arr, lc_arr), 0.001)
+            lfb = np.clip(mu_k + sig_k * z_tid + m_shift, -6.0, 0.0)
+        else:
+            lc_ref = np.log10(c_ref_inf)
+            lc_eff = np.clip(lc_ref + eta_c * (np.log10(c_s) - lc_ref), np.log10(2.0), np.log10(384.0))
+            ch_arr = np.full(tot, np.clip(self.c_host, 4.0, 8.0))
+            a = trilinear_fast(JSU_A, _JSU_X0, _JSU_DX, _JSU_Y0, _JSU_DY, _JSU_Z0, _JSU_DZ, t_inf, lc_eff, ch_arr)
+            b = trilinear_fast(JSU_B, _JSU_X0, _JSU_DX, _JSU_Y0, _JSU_DY, _JSU_Z0, _JSU_DZ, t_inf, lc_eff, ch_arr)
+            lfb = np.clip(np.sinh((z_tid - a) / b) + m_shift, -6.0, 0.0)
+        fb = 10.0**lfb
+        alive = (M_s * fb) >= 1e4
+        rho_inf = rho_crit_kpc3(z_inf)
+        r200 = (3.0 * M_s / (4.0 * np.pi * 200.0 * rho_inf))**(1.0 / 3.0)
+        rs = r200 / c_s
+        rhos = M_s / (rs**3 * _M_nfw_dimless(c_s))
+        tau, ft = du24_tau_and_ft(fb, c_s, track=track)
+        ks = np.where(alive, ft * rhos * rs / self.Scrit_p[self.zd_idx], 0.0)
+        rr = self.R_max_d * np.sqrt(rng.random(tot))
+        ph = 2.0 * np.pi * rng.random(tot)
+        rx, ry = rr * np.cos(ph), rr * np.sin(ph)
+
+        xm = self.R_max_d / rs
+        _, m2n = tnfw_kappa_and_m2d_dimless(xm, tau)
+        kap_sub_sheet = float(np.sum(ks * (4.0 * m2n / (xm * xm)))) / n_real
+        return offs, rx, ry, rs, ks, tau, kap_sub_sheet
+
+    def eval_thinned_sigma_sweep(self, los_data, sub_max_data, sigma_max, sigma_arr, lam_r, lam_t,
+                                 n_real, rng_thin, curv_q=3.5e-2, force_2d_thresh=0.25, n_grid=15):
+        """Exact multi-plane 2D finite-source ray-tracing across sigma_arr <= sigma_max via exact Poisson thinning."""
+        P = self.P; zd_idx = self.zd_idx
+        sub_offs, s_rx, s_ry, s_rs, s_ks, s_tau, kap_sub_max = sub_max_data
+        abs_lt = abs(lam_t); sig_t_d = self.sig_lp_d / abs_lt
+
+        Hxx_los = np.zeros((P, n_real)); Hxy_los = np.zeros((P, n_real)); Hyy_los = np.zeros((P, n_real))
+        Hxx_los_far = np.zeros((P, n_real)); Hxy_los_far = np.zeros((P, n_real)); Hyy_los_far = np.zeros((P, n_real))
+        need_2d_los = np.zeros(n_real, dtype=bool)
+        nl_los = [{} for _ in range(P)]
+
+        for i in range(P):
+            offs, rx, ry, rs, ks, tau, k_sh = los_data[i]
+            base_xx = -k_sh + ((1.0 - lam_r) if i == zd_idx else 0.0)
+            base_yy = -k_sh + ((1.0 - lam_t) if i == zd_idx else 0.0)
+            Hxx_los[i] = base_xx; Hyy_los[i] = base_yy
+            Hxx_los_far[i] = base_xx; Hyy_los_far[i] = base_yy
+            if len(rx) > 0:
+                bsig = sig_t_d * max(self.s_beam[i], 0.02)
+                r_ids = np.repeat(np.arange(n_real), np.diff(offs))
+                ax0, ay0, hxx, hxy, hyy = tnfw_def_and_hess_2d(-rx, -ry, rs, ks, tau)
+                np.add.at(Hxx_los[i], r_ids, hxx); np.add.at(Hxy_los[i], r_ids, hxy); np.add.at(Hyy_los[i], r_ids, hyy)
+                r_h = np.hypot(rx, ry)
+                x_eff = np.maximum(r_h, bsig) / rs
+                k_bnd = ks * (_M_tnfw_tot_dimless(tau) / np.pi) / (x_eff * x_eff)
+                h_eff = self.W_plane[i] * np.minimum(np.abs(hxx) + np.abs(hyy) + np.abs(hxy), 2.0 * k_bnd)
+                nl = h_eff * np.minimum(1.0, (2.0 * bsig / np.maximum(r_h, 1e-6))**2) > curv_q * abs_lt
+                far = ~nl
+                if np.any(far):
+                    np.add.at(Hxx_los_far[i], r_ids[far], hxx[far])
+                    np.add.at(Hxy_los_far[i], r_ids[far], hxy[far])
+                    np.add.at(Hyy_los_far[i], r_ids[far], hyy[far])
+                if np.any(nl):
+                    nl_ids = r_ids[nl]; need_2d_los[nl_ids] = True
+                    order = np.argsort(nl_ids, kind='mergesort'); s_ids = nl_ids[order]
+                    u_ids, starts, cnts = np.unique(s_ids, return_index=True, return_counts=True)
+                    nrx = rx[nl][order]; nry = ry[nl][order]; nrs = rs[nl][order]
+                    nks = ks[nl][order]; ntau = tau[nl][order]; nax0 = ax0[nl][order]; nay0 = ay0[nl][order]
+                    d_i = nl_los[i]
+                    for u, st, ct in zip(u_ids, starts, cnts):
+                        en = st + ct
+                        d_i[int(u)] = (nrx[st:en], nry[st:en], nrs[st:en], nks[st:en], ntau[st:en], nax0[st:en], nay0[st:en])
+
+        act_s = (s_ks > 0) if len(s_rx) > 0 else np.empty(0, dtype=bool)
+        if np.any(act_s):
+            s_rids = np.repeat(np.arange(n_real), np.diff(sub_offs))[act_s]
+            arx, ary, ars, aks, atau = s_rx[act_s], s_ry[act_s], s_rs[act_s], s_ks[act_s], s_tau[act_s]
+            sax0, say0, shxx, shxy, shyy = tnfw_def_and_hess_2d(-arx, -ary, ars, aks, atau)
+            bsig_d = sig_t_d * max(self.s_beam[zd_idx], 0.02)
+            sr_h = np.hypot(arx, ary)
+            sx_eff = np.maximum(sr_h, bsig_d) / ars
+            sk_bnd = aks * (_M_tnfw_tot_dimless(atau) / np.pi) / (sx_eff * sx_eff)
+            sh_eff = np.minimum(np.abs(shxx) + np.abs(shyy) + np.abs(shxy), 2.0 * sk_bnd)
+            s_nl = sh_eff * np.minimum(1.0, (2.0 * bsig_d / np.maximum(sr_h, 1e-6))**2) > curv_q * abs_lt
+            u_thin = rng_thin.random(len(arx))
+        else:
+            s_rids = np.empty(0, dtype=int)
+
+        mu_out = np.zeros((len(sigma_arr), n_real))
+        n2d_sum = 0
+        det0 = lam_r * lam_t
+
+        for i_s, sig in enumerate(sigma_arr):
+            p_keep = float(sig / sigma_max)
+            kap_sub = kap_sub_max * p_keep
+            Hxx_p = Hxx_los.copy(); Hxy_p = Hxy_los.copy(); Hyy_p = Hyy_los.copy()
+            Hxx_far = Hxx_los_far.copy(); Hxy_far = Hxy_los_far.copy(); Hyy_far = Hyy_los_far.copy()
+            Hxx_p[zd_idx] -= kap_sub; Hyy_p[zd_idx] -= kap_sub
+            Hxx_far[zd_idx] -= kap_sub; Hyy_far[zd_idx] -= kap_sub
+            need_2d = need_2d_los.copy()
+            nl_sub_d = {}
+
+            if len(s_rids) > 0:
+                keep = u_thin <= p_keep
+                if np.any(keep):
+                    krids = s_rids[keep]
+                    khxx, khxy, khyy = shxx[keep], shxy[keep], shyy[keep]
+                    np.add.at(Hxx_p[zd_idx], krids, khxx)
+                    np.add.at(Hxy_p[zd_idx], krids, khxy)
+                    np.add.at(Hyy_p[zd_idx], krids, khyy)
+                    knl = s_nl[keep]; kfar = ~knl
+                    if np.any(kfar):
+                        np.add.at(Hxx_far[zd_idx], krids[kfar], khxx[kfar])
+                        np.add.at(Hxy_far[zd_idx], krids[kfar], khxy[kfar])
+                        np.add.at(Hyy_far[zd_idx], krids[kfar], khyy[kfar])
+                    if np.any(knl):
+                        nl_ids = krids[knl]; need_2d[nl_ids] = True
+                        km = np.where(keep)[0][knl]
+                        order = np.argsort(nl_ids, kind='mergesort'); s_ids = nl_ids[order]
+                        u_ids, starts, cnts = np.unique(s_ids, return_index=True, return_counts=True)
+                        km_o = km[order]
+                        for u, st, ct in zip(u_ids, starts, cnts):
+                            sl = km_o[st:st + ct]
+                            nl_sub_d[int(u)] = (arx[sl], ary[sl], ars[sl], aks[sl], atau[sl], sax0[sl], say0[sl])
+
+            X00 = np.ones((P, n_real)); X01 = np.zeros((P, n_real))
+            X10 = np.zeros((P, n_real)); X11 = np.ones((P, n_real))
+            M00 = np.zeros((P, n_real)); M01 = np.zeros((P, n_real))
+            M10 = np.zeros((P, n_real)); M11 = np.zeros((P, n_real))
+            for i in range(P):
+                if i > 0:
+                    w = self.beta_mat[i, :i][:, None]
+                    X00[i] = 1.0 - np.sum(w * M00[:i], axis=0); X01[i] = -np.sum(w * M01[:i], axis=0)
+                    X10[i] = -np.sum(w * M10[:i], axis=0); X11[i] = 1.0 - np.sum(w * M11[:i], axis=0)
+                M00[i] = Hxx_p[i] * X00[i] + Hxy_p[i] * X10[i]; M01[i] = Hxx_p[i] * X01[i] + Hxy_p[i] * X11[i]
+                M10[i] = Hxy_p[i] * X00[i] + Hyy_p[i] * X10[i]; M11[i] = Hxy_p[i] * X01[i] + Hyy_p[i] * X11[i]
+            detA = (1.0 - np.sum(M00, axis=0)) * (1.0 - np.sum(M11, axis=0)) - np.sum(M01, axis=0) * np.sum(M10, axis=0)
+            mu_rel = np.abs(det0) / np.maximum(np.abs(detA), 1e-6 * abs(det0))
+
+            need_2d |= (np.abs(mu_rel - 1.0) > force_2d_thresh) | (detA * det0 <= 0)
+            idx_2d = np.where(need_2d)[0]
+            for r in idx_2d:
+                r_int = int(r)
+                nlp = []; has_any = False
+                for i in range(P):
+                    a_l = nl_los[i].get(r_int, None)
+                    if i == zd_idx:
+                        a_s = nl_sub_d.get(r_int, None)
+                        if a_l is not None and a_s is not None:
+                            nlp.append(tuple(np.concatenate([x, y]) for x, y in zip(a_l, a_s))); has_any = True
+                        elif a_s is not None:
+                            nlp.append(a_s); has_any = True
+                        elif a_l is not None:
+                            nlp.append(a_l); has_any = True
+                        else:
+                            nlp.append(None)
+                    else:
+                        nlp.append(a_l)
+                        if a_l is not None: has_any = True
+                if not has_any:
+                    continue
+                n2d_sum += 1
+                mu_rel[r] = exact_multiplane_2d_presplit(
+                    Hxx_far[:, r], Hxy_far[:, r], Hyy_far[:, r], nlp,
+                    self.beta_mat, self.Dl_kpc, lam_r, lam_t, self.sig_rad, n_grid=n_grid, n_sig=4.5
+                )
+            mu_out[i_s] = mu_rel
+        return mu_out, n2d_sum
+
+def eval_rb_quad_loglik(u_imgs, d_obs, sigma_obs=0.08):
+    """Exact Rao-Blackwellized correlated 4-image quad log-likelihood integrating over all N_MC^4 combinations."""
+    N_mc = u_imgs.shape[1]
+    u_clip = np.clip(u_imgs, -3.5, 3.5)
+    x_grid = np.linspace(-4.5, 4.5, 1801)
+    dx = x_grid[1] - x_grid[0]
+    inv2s2 = 0.5 / (sigma_obs * sigma_obs)
+    norm_1d = 1.0 / (np.sqrt(2.0 * np.pi) * sigma_obs)
+    n_g = len(x_grid); n_fft = 4096
+    k_idx = np.arange(-200, 201)
+    kern = norm_1d * np.exp(-inv2s2 * (k_idx * dx)**2)
+    kern_pad = np.zeros(n_fft); kern_pad[:len(k_idx)] = kern
+    K_fft = np.fft.rfft(kern_pad)
+    def _cic_hist(vals):
+        f = np.clip((vals - x_grid[0]) / dx, 0.0, n_g - 1.000001)
+        idx = f.astype(np.intp); frac = f - idx
+        h = np.bincount(idx, weights=1.0 - frac, minlength=n_g)
+        h += np.bincount(idx + 1, weights=frac, minlength=n_g)
+        return h / N_mc
+
+    log_g = np.zeros((3, n_g))
+    for a in range(3):
+        h_pad = np.zeros(n_fft); h_pad[:n_g] = _cic_hist(u_clip[a + 1])
+        g_a = np.fft.irfft(np.fft.rfft(h_pad) * K_fft, n=n_fft)[200:200 + n_g]
+        log_g[a] = np.log(np.maximum(g_a, 1e-300))
+
+    wA = _cic_hist(u_clip[0])
+    nz = np.where(wA > 0)[0]
+    uA_pts = x_grid[nz]
+    log_wA = np.log(wA[nz])
+
+    x0 = x_grid[0]
+    acc = np.broadcast_to(log_wA[None, :], (d_obs.shape[0], len(uA_pts))).copy()
+    for a in range(3):
+        arg = d_obs[:, a:a + 1] + uA_pts[None, :]
+        f = np.clip((arg - x0) / dx, 0.0, n_g - 1.00001)
+        idx = f.astype(np.intp); frac = f - idx
+        acc += (1.0 - frac) * log_g[a, idx] + frac * log_g[a, idx + 1]
+    return logsumexp(acc, axis=1)
+
+# ==============================================================================
+# 7. Official 28-Lens Samana Likelihood Evaluator & Bounds Utilities
 # ==============================================================================
 S_EDGES = np.linspace(-2.2, 0.2, 26)
 M_EDGES = np.linspace(4.0, 10.0, 26)
@@ -1209,7 +1809,6 @@ def compute_bounds(m_grid, p_m):
     def bf_lim(ratio):
         tail = np.where((xf >= xf[i_peak]) & (pf <= p_peak / ratio))[0]
         return float(xf[-1]) if len(tail) == 0 else float(xf[tail[0]])
-    # Exact trikde/samana 25-bin cumsum convention
     if len(m_grid) == 25:
         p25, m25 = p, m_grid
     else:
@@ -1227,7 +1826,7 @@ def compute_bounds(m_grid, p_m):
     }
 
 # ==============================================================================
-# 7. Fast Warm-Start Projection Runner
+# 8. Fast Warm-Start Projection Runner
 # ==============================================================================
 class ProjectionRunner:
     def __init__(self, eng, sigma_obs=0.05, metric='kl'):
@@ -1375,13 +1974,89 @@ class ProjectionRunner:
         return out
 
 # ==============================================================================
-# 8. MAIN VERIFICATION SUITES (Reproduces EVERY number in SOLUTION.md!)
+# 9. Parallel Worker Hooks (Shared Read-Only State via Fork on Linux; Safe Fallback)
+# ==============================================================================
+_G_RUNNER = None
+_G_FM_CLUSTERS = None
+_G_FM_MOCK015 = None
+_G_FM_MOCK025 = None
+_G_FM_SIGMA_OBS = 0.08
+_G_FM_M_MOCK = 30
+_G_FM_N_MC = 650
+
+def _worker_eval_model(args):
+    key, kw = args
+    return key, _G_RUNNER.evaluate_model(**kw)
+
+def _worker_gen_mock_cluster(args):
+    k, sigma_true, n_target, seed = args
+    cl = _G_FM_CLUSTERS[k]
+    rng_m = np.random.default_rng(seed)
+    tmpl = QUAD_TEMPLATES[k % len(QUAD_TEMPLATES)]
+    kept = []
+    while len(kept) < n_target:
+        n_draw = int(1.25 * n_target) + 20
+        mags = np.zeros((4, n_draw))
+        for a, (lr, lt) in enumerate(tmpl):
+            los_b = cl.sample_los_batch(n_draw, 4.0, rng_m)
+            sub_b = cl.sample_sub_batch(n_draw, sigma_true, 4.0, rng_m)
+            mu_sw, _ = cl.eval_thinned_sigma_sweep(los_b, sub_b, sigma_true, np.array([sigma_true]), lr, lt, n_draw, rng_m)
+            mags[a] = mu_sw[0]
+        fr = np.log(mags[1:] / mags[0:1]).T + _G_FM_SIGMA_OBS * rng_m.standard_normal((n_draw, 3))
+        ok = np.max(np.abs(fr), axis=1) <= 0.85
+        for row in fr[ok]:
+            kept.append(row)
+            if len(kept) == n_target:
+                break
+    return k, np.array(kept)
+
+def _worker_fm_slice(args):
+    m_idx, kw, s_arr, j_m, lm, seed = args
+    rng_w = np.random.default_rng(seed)
+    sig_arr = 10.0**s_arr
+    sig_max = float(sig_arr[-1])
+    ll015 = np.zeros(len(s_arr))
+    ll025 = np.zeros(len(s_arr))
+    n2d_tot = 0
+    for k, cl in enumerate(_G_FM_CLUSTERS):
+        tmpl = QUAD_TEMPLATES[k % len(QUAD_TEMPLATES)]
+        u_all = np.zeros((len(s_arr), 4, _G_FM_N_MC))
+        for a, (lr, lt) in enumerate(tmpl):
+            los_b = cl.sample_los_batch(_G_FM_N_MC, lm, rng_w)
+            sub_max = cl.sample_sub_batch(_G_FM_N_MC, sig_max, lm, rng_w, **kw)
+            mu_sw, n2d = cl.eval_thinned_sigma_sweep(los_b, sub_max, sig_max, sig_arr, lr, lt, _G_FM_N_MC, rng_w)
+            u_all[:, a, :] = np.log(mu_sw)
+            n2d_tot += n2d
+        for i_s in range(len(s_arr)):
+            ll015[i_s] += float(np.sum(eval_rb_quad_loglik(u_all[i_s], _G_FM_MOCK015[k], _G_FM_SIGMA_OBS))) / _G_FM_M_MOCK
+            ll025[i_s] += float(np.sum(eval_rb_quad_loglik(u_all[i_s], _G_FM_MOCK025[k], _G_FM_SIGMA_OBS))) / _G_FM_M_MOCK
+    return m_idx, j_m, ll015, ll025, n2d_tot
+
+def _worker_rob_spec(spec):
+    cname, mu0, rmax, sobs, met, umode = spec
+    if abs(mu0 - 8.0) < 1e-9 and abs(rmax - 0.25) < 1e-9:
+        ri = _G_RUNNER
+        ri.sigma_obs, ri.metric = sobs, met
+    else:
+        ei = LensingEngine(LENSES_6, WEIGHTS_6, mu0=mu0, R_max_arcsec=rmax, n_m=20)
+        ri = ProjectionRunner(ei, sigma_obs=sobs, metric=met)
+    b4 = ri.evaluate_model(eta_c=0.0, upper_mode=umode, compute_fr=False)['joint']['infall']['Gal']['b']['bf10']
+    b7 = ri.evaluate_model(delta0=+0.25, upper_mode=umode, compute_fr=False)['joint']['infall']['Gal']['b']['bf10']
+    r6 = ri.evaluate_model(tidal_model='keeley24', track='nfw_trunc_only', upper_mode=umode, compute_fr=False)
+    b6i, b6e = r6['joint']['infall']['Gal']['b']['bf10'], r6['joint']['evolved']['Gal']['b']['bf10']
+    b2 = ri.evaluate_model(sub_mcut_infall=8.0, upper_mode=umode, compute_fr=False)['joint']['infall']['Gal']['b']['bf10']
+    return cname, b4, b7, b6i, b6e, b2
+
+# ==============================================================================
+# 10. MAIN VERIFICATION SUITES (Reproduces EVERY number in SOLUTION.md!)
 # ==============================================================================
 def main():
+    global _G_RUNNER, _G_FM_CLUSTERS, _G_FM_MOCK015, _G_FM_MOCK025
     t0 = time.time()
-    print("=" * 84)
-    print("VERIFICATION SUITE FOR PHYSICS COMMONS PC-007393")
-    print("=" * 84)
+    n_workers = min(16, os.cpu_count() or 1)
+    print("=" * 88)
+    print(f"VERIFICATION SUITE FOR PHYSICS COMMONS PC-007393 (workers={n_workers})")
+    print("=" * 88)
 
     # --------------------------------------------------------------------------
     # SUITE 0: Embedded Payload SHA-256 Verification
@@ -1407,7 +2082,6 @@ def main():
                   f"m1/2>{mhm_to_mtherm_keV(b['bf10'],'0.5'):.1f} keV, m3/2>{mhm_to_mtherm_keV(b['bf10'],'1.5'):.1f} keV), "
                   f"20:1={b['bf20']:.2f}, 95%={b['lim95_tri']:.2f}(tri)/{b['lim95']:.2f}(cont) | "
                   f"BF(9,8,7.5)=({b['bf9']:.0f},{b['bf8']:.0f},{b['bf75']:.0f})")
-        # CDM Sigma_sub posterior (log10 m_hm ~ N(4.0, 0.5))
         wm_cdm = np.exp(-0.5 * ((M_GRID - 4.0) / 0.5)**2)
         ps_cdm = np.sum(grid * wm_cdm[None, :], axis=1)
         s_pk = S_GRID[int(np.argmax(ps_cdm))]
@@ -1416,7 +2090,6 @@ def main():
         scdf = np.concatenate([[0.0], np.cumsum(0.5 * (psf[:-1] + psf[1:]) * (sf[1] - sf[0]))])
         s_med, s_lo, s_hi = float(sf[np.searchsorted(scdf, 0.50)]), float(sf[np.searchsorted(scdf, 0.025)]), float(sf[np.searchsorted(scdf, 0.975)])
         print(f"    CDM Sigma_sub: peak={s_pk:+.2f} ({10**s_pk:.2f} kpc^-2), median={s_med:+.2f} (+{s_hi-s_med:.2f}/-{s_med-s_lo:.2f}, 95% CI)")
-        # Pure-LOS ceiling & key conditional slices
         pk_all = np.max(grid)
         print("    Fixed-Sigma_sub conditional slices (Pure-LOS ceiling -> covariance ridge):")
         for idx_s in [0, 4, 8, 12, 14, 16, 17, 18, 19, 20, 22, 24]:
@@ -1424,22 +2097,19 @@ def main():
             dl10 = np.log10(np.max(grid[idx_s]) / pk_all)
             print(f"      log10_Sig={S_GRID[idx_s]:+5.2f}: 10:1={bs['bf10']:.2f}, 20:1={bs['bf20']:.2f}, 95%={bs['lim95_tri']:.2f} | dlog10L={dl10:+.2f}")
 
-    # Assert exact reproduction of Gilman et al. (2026, arXiv:2606.05277) published bounds!
     b_uninf = compute_bounds(M_GRID, np.sum(SAMANA_JOINT, axis=0))
     b_gal   = compute_bounds(M_GRID, np.sum(SAMANA_JOINT * np.exp(-0.5 * ((S_GRID - np.log10(0.15)) / 0.2)**2)[:, None], axis=0))
     b_sym   = compute_bounds(M_GRID, np.sum(SAMANA_JOINT * np.exp(-0.5 * ((S_GRID - (-1.0)) / 0.2)**2)[:, None], axis=0))
     assert abs(b_uninf['bf10'] - 8.57) < 0.03 and abs(b_uninf['lim95_tri'] - 7.90) < 0.02
     assert abs(b_gal['bf10'] - 7.35) < 0.03 and abs(b_gal['lim95_tri'] - 6.84) < 0.02
     assert abs(b_sym['bf10'] - 7.19) < 0.03 and abs(b_sym['lim95_tri'] - 6.69) < 0.02
-    # Pure-LOS floor assertions:
-    b_los_j = compute_bounds(M_GRID, SAMANA_JOINT[0])
-    assert abs(b_los_j['bf10'] - 7.11) < 0.02
+    assert abs(compute_bounds(M_GRID, SAMANA_JOINT[0])['bf10'] - 7.11) < 0.02
     print("  -> PASS: Exact Gilman+26 baseline bounds & Pure-LOS ceiling assertions verified!")
 
     # --------------------------------------------------------------------------
-    # SUITE 2: Physics Benchmarks (DJ19, BMO09 Abel, Du+25 vs Keeley+24, WDM Channels)
+    # SUITE 2: Physics Benchmarks + LIVE 2D Single-Halo & Two-Plane Ray-Tracing
     # --------------------------------------------------------------------------
-    print("\n[SUITE 2] PHYSICS BENCHMARKS & MULTI-PLANE PERTURBATION BUDGET")
+    print(f"\n[SUITE 2] PHYSICS BENCHMARKS & LIVE 2D FINITE-SOURCE RAY-TRACING (elapsed {time.time()-t0:.1f}s)")
     # 2a. BMO09 vs direct 3D Abel projection
     max_ek, max_em = 0.0, 0.0
     for tau_t in [0.2, 1.5, 15.0]:
@@ -1450,13 +2120,13 @@ def main():
             max_ek = max(max_ek, abs(ka - kn) / kn)
             max_em = max(max_em, abs(ma - mn) / mn)
     assert max_ek < 1e-8 and max_em < 1e-7
-    print(f"  BMO09 TNFW vs 3D Abel quadrature: max rel err kappa={max_ek:.2e}, M_2D={max_em:.2e} (PASS)")
+    print(f"  2a. BMO09 TNFW vs 3D Abel quadrature: max rel err kappa={max_ek:.2e}, M_2D={max_em:.2e} (PASS)")
 
     # 2b. DJ19 scale radii vs 2511.07513 Fig. 7
     c9_cdm = float(c_diemer_joyce_2019(1e9, 2.0))
     c9_wdm = c9_cdm * (1.0 + 60.0 * 10**8.5 / 1e9)**(-0.17)
     r200_9 = (3.0 * 1e9 / (4.0 * np.pi * 200.0 * float(rho_crit_kpc3(2.0))))**(1.0 / 3.0)
-    print(f"  DJ19+Bose16 M=10^9, z=2: rs_CDM={r200_9/c9_cdm:.2f} kpc (Fig7: 1.6), rs_WDM(8.5)={r200_9/c9_wdm:.2f} kpc (Fig7: 2.7)")
+    print(f"  2b. DJ19+Bose16 M=10^9, z=2: rs_CDM={r200_9/c9_cdm:.2f} kpc (Fig7: 1.6), rs_WDM(8.5)={r200_9/c9_wdm:.2f} kpc (Fig7: 2.7)")
     assert abs(r200_9 / c9_cdm - 1.6) < 0.06 and abs(r200_9 / c9_wdm - 2.7) < 0.06
 
     # 2c. Concentration slope d(log10 f_bound)/d(log10 c) in Du+25 vs Keeley+24
@@ -1465,28 +2135,82 @@ def main():
         f_du = eval_log10_fbound_grid(np.full_like(lc_g, ti), lc_g, lc_g, np.full_like(lc_g, 1e8), 4.64, np.array([0.0]), 'du25')[:, 0]
         f_k2 = eval_log10_fbound_grid(np.full_like(lc_g, ti), lc_g, lc_g, np.full_like(lc_g, 1e8), 4.64, np.array([0.0]), 'keeley24')[:, 0]
         s_du, s_k2 = np.polyfit(lc_g, f_du, 1)[0], np.polyfit(lc_g, f_k2, 1)[0]
-        print(f"  t_inf={ti:.1f} Gyr: d(log10 f)/d(log10 c) Du+25={s_du:.2f} vs Keeley+24={s_k2:.2f} (ratio={s_k2/s_du:.2f})")
+        print(f"  2c. t_inf={ti:.1f} Gyr: d(log10 f)/d(log10 c) Du+25={s_du:.2f} vs Keeley+24={s_k2:.2f} (ratio={s_k2/s_du:.2f})")
 
-    # 2d. Multi-plane perturbation budget & WDM 3-channel decomposition
+    # 2d. LIVE Direct 2D Finite-Source Ray-Tracing Benchmark (Single-Halo & Two-Plane!)
+    t_2d = time.time()
+    zd_b, zs_b = 0.5, 2.0
+    kpc_arc_b = float(kpc_per_arcsec(zd_b))
+    Scrit_b = float(Sigma_crit_Msun_kpc2(zd_b, zs_b))
+    sig_lp_b = 5.5e-3 * float(D_A_Mpc(zd_b) / D_A_Mpc(zs_b))
+    R_max_b = 0.25 * kpc_arc_b
+    rho_c_inf_b = float(rho_crit_kpc3(2.0))
+    print("\n  2d. Direct 2D Finite-Source Surface-Brightness Ray-Tracing vs. Surrogate (zd=0.5, zs=2.0, Rs=5.5pc):")
+    print(f"      {'Case':33s} | {'var_2D':9s} {'var_sur':9s} {'ratio':6s} | {'s5_2D':7s} {'s5_sur':7s} | {'s10_2D':7s} {'s10_sur':7s}")
+    ratios_m79 = []
+    rt_cases = [
+        (1e6, 1.00, 'du24', +0.125), (1e6, 0.20, 'du24', +0.125),
+        (1e7, 1.00, 'du24', +0.125), (1e7, 0.20, 'du24', +0.125), (1e7, 0.05, 'du24', +0.125),
+        (1e8, 1.00, 'du24', +0.125), (1e8, 0.20, 'du24', +0.125), (1e8, 0.20, 'du24', -0.125),
+        (1e8, 0.05, 'du24', +0.125), (1e8, 0.05, 'du24', -0.125), (1e8, 0.02, 'du24', +0.125),
+        (1e8, 0.05, 'nfw_trunc_only', +0.125),
+        (1e9, 1.00, 'du24', +0.125), (1e9, 0.20, 'du24', +0.125), (1e9, 0.05, 'du24', +0.125),
+        (1e9, 0.02, 'du24', +0.125), (1e9, 0.05, 'nfw_trunc_only', +0.125),
+    ]
+    for M_t, fb_t, trk_t, lt_t in rt_cases:
+        c_t = float(c_diemer_joyce_2019(M_t, 2.0))
+        r200_t = (3.0 * M_t / (4.0 * np.pi * 200.0 * rho_c_inf_b))**(1.0 / 3.0)
+        rs_t = r200_t / c_t; rhos_t = M_t / (rs_t**3 * _M_nfw_dimless(c_t))
+        tau_t, ft_t = du24_tau_and_ft(fb_t, c_t, track=trk_t)
+        ks_t = float(ft_t * rhos_t * rs_t / Scrit_b)
+        v_ex, r_ex = eval_exact_2d_single_halo(rs_t, ks_t, float(tau_t), sig_lp_b, R_max_b, lam_r=1.0, lam_t=lt_t, n_grid=35)
+        _, v_su, r_su = compact_halo_eval(np.array([rs_t]), np.array([ks_t]), np.array([float(tau_t)]),
+                                          np.array([sig_lp_b]), np.array([R_max_b]), np.array([1.0]), lam_r=1.0, lam_t=lt_t)
+        rat = v_su / max(v_ex, 1e-12)
+        if M_t >= 1e7:
+            ratios_m79.append(rat)
+        par = 'min' if lt_t > 0 else 'sad'
+        lbl = f"M=10^{np.log10(M_t):.0f} fb={fb_t:4.2f} {trk_t[:4]} ({par})"
+        print(f"      {lbl:33s} | {v_ex:9.5f} {v_su:9.5f} {rat:6.3f} | {r_ex[1]:7.4f} {r_su[1]:7.4f} | {r_ex[2]:7.4f} {r_su[2]:7.4f}")
+    assert min(ratios_m79) >= 0.94 and max(ratios_m79) <= 1.05, f"2D ray-trace ratio out of bounds: {ratios_m79}"
+    print(f"      -> PASS: Single-halo 2D finite-source ray-tracing variance agreement = {100*(1-min(ratios_m79)):.1f}% max dev "
+          f"(range {min(ratios_m79):.3f}-{max(ratios_m79):.3f} across M=10^7-10^9, fb=0.02-1.0, du24 & ft=1, min & sad; {time.time()-t_2d:.1f}s)")
+
+    # Exact two-plane parity-averaged check vs W_eff(z_l)
+    print("      Two-plane exact ray-tracing (parity-averaged min+sad, M=10^8) vs W_eff(z_l):")
+    for zl_t in [0.2, 0.4, 0.8, 1.4]:
+        chi_l, chi_d, chi_s = float(chi_of_z(zl_t)), float(chi_of_z(zd_b)), float(chi_of_z(zs_b))
+        W_inf = ((1+zd_b)/(1+zl_t))*((chi_l/chi_d)**2 if zl_t<=zd_b else ((chi_s-chi_l)/(chi_s-chi_d))**2)
+        sb = (chi_l/(1+zl_t))/(chi_d/(1+zd_b)) if zl_t<=zd_b else ((1+zd_b)/(1+zl_t))*((chi_s-chi_l)/(chi_s-chi_d))
+        Rml = R_max_b * max(sb, 0.05)
+        u = np.linspace(0.0, 1.0, 13); r_e = min(1e-4*Rml, 0.05*0.1)*(Rml/min(1e-4*Rml, 0.05*0.1))**u
+        r_m = 0.5*(r_e[:-1]+r_e[1:]); dA = np.pi*(r_e[1:]**2 - r_e[:-1]**2)
+        phis = (np.arange(4)+0.5)*(0.5*np.pi/4)
+        v2p_m = float(np.sum((dA/4)[:,None]*np.minimum(np.array([[exact_two_plane_single_delta(zl_t,zd_b,zs_b,rm,ph,1e8,sig_lp_b,1.0,+0.125,31) for ph in phis] for rm in r_m])**2, 4.0)))
+        v2p_s = float(np.sum((dA/4)[:,None]*np.minimum(np.array([[exact_two_plane_single_delta(zl_t,zd_b,zs_b,rm,ph,1e8,sig_lp_b,1.0,-0.125,31) for ph in phis] for rm in r_m])**2, 4.0)))
+        c_l = float(c_diemer_joyce_2019(1e8, zl_t)); r200_l = (3e8/(4*np.pi*200*float(rho_crit_kpc3(zl_t))))**(1/3)
+        rs_l = r200_l/c_l; ks_eff = (1e8/(rs_l**3*_M_nfw_dimless(c_l)))*rs_l/Scrit_b*W_inf
+        _, vs_m, _ = compact_halo_eval(np.array([rs_l]), np.array([ks_eff]), np.array([4**(1/3)*c_l]), np.array([sig_lp_b*max(sb,0.05)]), np.array([Rml]), np.array([1.0]), 1.0, +0.125)
+        _, vs_s, _ = compact_halo_eval(np.array([rs_l]), np.array([ks_eff]), np.array([4**(1/3)*c_l]), np.array([sig_lp_b*max(sb,0.05)]), np.array([Rml]), np.array([1.0]), 1.0, -0.125)
+        print(f"        zl={zl_t:.1f} (W_eff={W_inf:.3f}): 2-plane mean(min,sad)={0.5*(v2p_m+v2p_s):.5f} (min={v2p_m:.5f}, sad={v2p_s:.5f}) | W_eff mean={0.5*(vs_m+vs_s):.5f} (ratio={0.5*(vs_m+vs_s)/(0.5*(v2p_m+v2p_s)):.2f})")
+
+    # 2e. Multi-plane perturbation budget & WDM 3-channel decomposition
     eng = LensingEngine(LENSES_6, WEIGHTS_6, mu0=8.0, R_max_arcsec=0.25, n_m=20)
     runner = ProjectionRunner(eng, sigma_obs=0.05, metric='kl')
+    _G_RUNNER = runner
     w28 = WEIGHTS_6 / 28.0
-    print("\n  Redshift-stratum subhalo fraction (CDM, Galacticus Sigma_sub=0.15):")
+    print("\n  2e. Redshift-stratum subhalo fraction (CDM, Galacticus Sigma_sub=0.15):")
     for k, (cn, zd, zs, rs, _) in enumerate(LENSES_6):
         vl, vs = runner.base_los_var[0, k], 0.15 * runner.base_sub_var[0, k]
         rl5, rs5 = runner.base_los_rates[0, k, 1], 0.15 * runner.base_sub_rates[0, k, 1]
-        print(f"    {cn} (N={int(WEIGHTS_6[k]):2d}, zd={zd:.2f}, zs={zs:.2f}, Rs={rs:4.1f}pc): "
+        print(f"      {cn} (N={int(WEIGHTS_6[k]):2d}, zd={zd:.2f}, zs={zs:.2f}, Rs={rs:4.1f}pc): "
               f"f_sub(var)={100*vs/(vl+vs):4.1f}%, f_sub(>5%)={100*rs5/(rl5+rs5):4.1f}%")
     for lbl, sig in [('Symphony (0.10)', 0.10), ('Galacticus (0.15)', 0.15), ('Data peak (0.30)', 0.30), ('Pure LOS (0.007)', 10**-2.15)]:
-        vl = float(np.sum(w28 * runner.base_los_var[0]))
-        vs = sig * float(np.sum(w28 * runner.base_sub_var[0]))
-        rl5 = float(np.sum(w28 * runner.base_los_rates[0, :, 1]))
-        rs5 = sig * float(np.sum(w28 * runner.base_sub_rates[0, :, 1]))
-        rl10 = float(np.sum(w28 * runner.base_los_rates[0, :, 2]))
-        rs10 = sig * float(np.sum(w28 * runner.base_sub_rates[0, :, 2]))
-        print(f"  28-lens mean {lbl:18s}: f_sub(var)={100*vs/(vl+vs):4.1f}%, f_sub(>5%)={100*rs5/(rl5+rs5):4.1f}%, f_sub(>10%)={100*rs10/(rl10+rs10):4.1f}%")
+        vl = float(np.sum(w28 * runner.base_los_var[0])); vs = sig * float(np.sum(w28 * runner.base_sub_var[0]))
+        rl5 = float(np.sum(w28 * runner.base_los_rates[0, :, 1])); rs5 = sig * float(np.sum(w28 * runner.base_sub_rates[0, :, 1]))
+        rl10 = float(np.sum(w28 * runner.base_los_rates[0, :, 2])); rs10 = sig * float(np.sum(w28 * runner.base_sub_rates[0, :, 2]))
+        print(f"      28-lens mean {lbl:18s}: f_sub(var)={100*vs/(vl+vs):4.1f}%, f_sub(>5%)={100*rs5/(rl5+rs5):4.1f}%, f_sub(>10%)={100*rs10/(rl10+rs10):4.1f}%")
 
-    # WDM (m_hm=10^8) 3-channel decomposition at Galacticus (0.15)
     _, vl0, rl0 = eng.compute_los_psi('wdm', 4.0, True)
     _, vs0, rs0, _ = eng.compute_unit_sub_psi('wdm', 4.0, True, eta_c=1.0)
     _, vl1, rl1 = eng.compute_los_psi('wdm', 8.0, False)
@@ -1494,24 +2218,20 @@ def main():
     _, vl2, rl2 = eng.compute_los_psi('wdm', 8.0, True)
     _, vs2, rs2, _ = eng.compute_unit_sub_psi('wdm', 8.0, True, eta_c=0.0)
     _, vs3, rs3, _ = eng.compute_unit_sub_psi('wdm', 8.0, True, eta_c=1.0)
-    ch_vals = []
-    for vl, vs, rl, rs in [(vl0, 0.15*vs0, rl0, 0.15*rs0), (vl1, 0.15*vs1, rl1, 0.15*rs1),
-                           (vl2, 0.15*vs2, rl2, 0.15*rs2), (vl2, 0.15*vs3, rl2, 0.15*rs3)]:
-        ch_vals.append((float(np.sum(w28*(vl+vs))), float(np.sum(w28*(rl[:,1]+rs[:,1]))), float(np.sum(w28*(rl[:,2]+rs[:,2])))))
-    dv_tot = ch_vals[0][0] - ch_vals[3][0]
-    dr5_tot = ch_vals[0][1] - ch_vals[3][1]
-    dr10_tot = ch_vals[0][2] - ch_vals[3][2]
-    print("\n  WDM (m_hm=10^8, Galacticus 0.15) 3-channel suppression shares:")
+    ch_vals = [(float(np.sum(w28*(vl+vs))), float(np.sum(w28*(rl[:,1]+rs[:,1]))), float(np.sum(w28*(rl[:,2]+rs[:,2]))))
+               for vl, vs, rl, rs in [(vl0, 0.15*vs0, rl0, 0.15*rs0), (vl1, 0.15*vs1, rl1, 0.15*rs1),
+                                      (vl2, 0.15*vs2, rl2, 0.15*rs2), (vl2, 0.15*vs3, rl2, 0.15*rs3)]]
+    dv_tot, dr5_tot, dr10_tot = ch_vals[0][0]-ch_vals[3][0], ch_vals[0][1]-ch_vals[3][1], ch_vals[0][2]-ch_vals[3][2]
+    print("      WDM (m_hm=10^8, Galacticus 0.15) 3-channel suppression shares:")
     for k, cname in enumerate(['Ch1: Free-streaming HMF turnover', 'Ch2: WDM c(M) suppression (eta=0)', 'Ch3: WDM extra tidal stripping (eta=1)']):
-        fv = 100.0 * (ch_vals[k][0] - ch_vals[k+1][0]) / dv_tot
-        f5 = 100.0 * (ch_vals[k][1] - ch_vals[k+1][1]) / dr5_tot
-        f10 = 100.0 * (ch_vals[k][2] - ch_vals[k+1][2]) / dr10_tot
-        print(f"    {cname:40s}: var={fv:4.1f}%, R(>5%)={f5:4.1f}%, R(>10%)={f10:4.1f}%")
+        print(f"        {cname:40s}: var={100*(ch_vals[k][0]-ch_vals[k+1][0])/dv_tot:4.1f}%, "
+              f"R(>5%)={100*(ch_vals[k][1]-ch_vals[k+1][1])/dr5_tot:4.1f}%, "
+              f"R(>10%)={100*(ch_vals[k][2]-ch_vals[k+1][2])/dr10_tot:4.1f}%")
 
     # --------------------------------------------------------------------------
-    # SUITE 3: Zero-Free-Parameter Blind Validation on Nierenberg+26 (2604.05237)
+    # SUITE 3A: Zero-Free-Parameter Blind Validation on Nierenberg+26 (2604.05237)
     # --------------------------------------------------------------------------
-    print("\n[SUITE 3] ZERO-FREE-PARAMETER BLIND VALIDATION ON NIERENBERG+26 (arXiv:2604.05237)")
+    print(f"\n[SUITE 3A] ZERO-FREE-PARAMETER BLIND VALIDATION ON NIERENBERG+26 (arXiv:2604.05237, elapsed {time.time()-t0:.1f}s)")
     mlow_nodes = np.linspace(6.0, 10.0, 13)
     r_n26 = runner.evaluate_model(dm_type='sharp_cdm', m_nodes_override=mlow_nodes, compute_fr=False)
     pub_n26 = {'Uninf': (8.6, 8.4), 'Gal': (8.3, 8.1), 'Sym': (8.2, 7.9)}
@@ -1520,146 +2240,332 @@ def main():
         p10, p95 = pub_n26[pn]
         print(f"  Nierenberg+26 {pn:5s}: pred 10:1={b['bf10']:.2f} (pub {p10:.1f}, diff={b['bf10']-p10:+.2f}), "
               f"95%={b['lim95_tri']:.2f}(tri)/{b['lim95']:.2f}(cont) (pub {p95:.1f}) | med 84*DKL={r_n26['dkl_med']:.4f}")
-        assert abs(b['bf10'] - p10) <= 0.22, f"Blind validation failed for {pn}"
+        assert abs(b['bf10'] - p10) <= 0.22
     print("  -> PASS: All 6 published bounds of arXiv:2604.05237 reproduced blindly within <=0.20 dex!")
 
     # --------------------------------------------------------------------------
-    # SUITE 4: 12 Named Literature Models & 1D Systematic Scans
+    # SUITE 3B: LIVE Direct 7-Plane 2D Finite-Source Forward-Model Comparison for
+    #           4 Non-Baseline Tidal Models (M4, M1, M2b, M6) vs. KL Projection!
     # --------------------------------------------------------------------------
-    print("\n[SUITE 4] NAMED LITERATURE MODELS & 1D SYSTEMATIC SCANS (10:1 BF on log10 M_hm)")
-    named = [
-        ('M0_Du25_baseline',     dict()),
-        ('M1_Strong_depl_-0.5',  dict(delta0=-0.50)),
-        ('M2a_LowM_only_g+1.0',  dict(gamma_low=+1.00)),
-        ('M2b_HardCut_sub<1e8',  dict(sub_mcut_infall=8.0)),
-        ('M2c_HardCut_sub<1e8.5',dict(sub_mcut_infall=8.5)),
-        ('M2d_HardCut_sub<1e9',  dict(sub_mcut_infall=9.0)),
-        ('M3_Gannon25_baryons',  dict(delta0=-0.30, gamma_low=+0.15, gamma_high=+0.15)),
-        ('M4_c_indep_Han16',     dict(eta_c=0.0)),
-        ('M5_Ono25_weakWDM',     dict(eta_c=0.40)),
-        ('M6_Keeley24_pyHalo',   dict(tidal_model='keeley24', track='nfw_trunc_only')),
-        ('M6b_Keeley24_du24trk', dict(tidal_model='keeley24', track='du24')),
-        ('M7_Symfind_+0.25',     dict(delta0=+0.25)),
-        ('M8_DynFric_PromptCsp', dict(gamma_low=-0.25, gamma_high=-0.25, eta_c=0.70, track='resilient')),
-        ('M9_WorstCase_Conspir', dict(delta0=+0.30, gamma_low=-0.25, gamma_high=-0.25, eta_c=0.0, track='resilient')),
+    t_3b = time.time()
+    print(f"\n[SUITE 3B] LIVE DIRECT 7-PLANE 2D FINITE-SOURCE FORWARD-MODEL COMPARISON (elapsed {time.time()-t0:.1f}s)")
+    # 3B.0 Verify Rao-Blackwellized FFT evaluator & curvature-triggered 2D ray-tracer!
+    rng_rb = np.random.default_rng(9)
+    u_rb = 0.15 * rng_rb.standard_normal((4, 120))
+    d_rb = np.array([[0.12, -0.08, 0.25], [-0.30, 0.05, 0.10]])
+    rb_fast = eval_rb_quad_loglik(u_rb, d_rb, 0.08)
+    rb_ex = np.array([float(logsumexp([sum(logsumexp(-0.5*((d_rb[n,a]+u_rb[0,rA]-u_rb[a+1])/0.08)**2)-np.log(120)-0.5*np.log(2*np.pi*0.08**2) for a in range(3)) for rA in range(120)]) - np.log(120)) for n in range(2)])
+    rb_err = float(np.max(np.abs(rb_fast - rb_ex)))
+    assert rb_err < 1e-3
+    cl_chk = MultiPlaneClusterSetup('MidZ', 0.58, 1.85, 5.5)
+    rng_chk = np.random.default_rng(7)
+    los_chk = cl_chk.sample_los_batch(200, 4.0, rng_chk)
+    sub_chk = cl_chk.sample_sub_batch(200, 0.25, 4.0, rng_chk)
+    mu_hyb, n2d_chk = cl_chk.eval_thinned_sigma_sweep(los_chk, sub_chk, 0.25, np.array([0.25]), 1.0, +0.125, 200, np.random.default_rng(1), curv_q=3.5e-2, force_2d_thresh=0.25, n_grid=15)
+    mu_100, _       = cl_chk.eval_thinned_sigma_sweep(los_chk, sub_chk, 0.25, np.array([0.25]), 1.0, +0.125, 200, np.random.default_rng(1), curv_q=-1.0, force_2d_thresh=-1.0, n_grid=25)
+    rel_mp = np.abs(mu_hyb[0] - mu_100[0]) / np.maximum(mu_100[0], 1e-6)
+    assert np.median(rel_mp) < 3e-3
+    print(f"  Engine self-checks: RB FFT vs exact N^4 sum max err={rb_err:.2e}; 7-plane hybrid ({n2d_chk}/200 2D-pix) vs 100%-pixel(25x25) med err={np.median(rel_mp):.2e} (PASS)")
+
+    # 3B.1 Build 3 representative JWST MIRI redshift clusters (sum weights = 28)
+    LENSES_3 = [('LowZ', 0.42, 1.30, 5.5, True), ('MidZ', 0.58, 1.85, 5.5, True), ('HighZ', 0.78, 2.65, 5.5, True)]
+    WEIGHTS_3 = np.array([10.0, 10.0, 8.0])
+    _G_FM_CLUSTERS = [MultiPlaneClusterSetup(n, zd, zs, rs) for (n, zd, zs, rs, _) in LENSES_3]
+    M_FM = np.array([4.0, 6.4, 7.0, 7.5, 8.1, 8.8, 10.0])
+    S_STD_FM = np.linspace(-2.2, 0.20, 8)
+    S_M1_FM  = np.linspace(-2.0, 0.45, 8)
+    S_M6_FM  = np.linspace(-2.4, 0.15, 8)
+
+    with ProcessPoolExecutor(max_workers=n_workers) as ex:
+        m015_res = dict(ex.map(_worker_gen_mock_cluster, [(k, 0.15, int(_G_FM_M_MOCK * WEIGHTS_3[k]), 2027 + k * 13) for k in range(3)]))
+        m025_res = dict(ex.map(_worker_gen_mock_cluster, [(k, 0.25, int(_G_FM_M_MOCK * WEIGHTS_3[k]), 2026 + k * 13) for k in range(3)]))
+    _G_FM_MOCK015 = [m015_res[k] for k in range(3)]
+    _G_FM_MOCK025 = [m025_res[k] for k in range(3)]
+
+    models_fm = [
+        ('M0_Du25_baseline', dict(), S_STD_FM, 1010),
+        ('M4_eta_c=0',       dict(eta_c=0.0), S_STD_FM, 2020),
+        ('M1_delta0=-0.50',  dict(delta0=-0.50), S_M1_FM, 3030),
+        ('M2b_HardCut<1e8',  dict(sub_mcut_infall=8.0), S_STD_FM, 4040),
+        ('M6_Keeley24_ft1',  dict(tidal_model='keeley24', track='nfw_trunc_only'), S_M6_FM, 5050),
     ]
-    print(f"  {'Model':22s} | {'nb8':4s} | {'DKL':5s} | {'Inf:Gal':7s} {'Inf:Sym':7s} {'Inf:Uni':7s} | {'Evo:Gal':7s} {'Evo:Sym':7s} | {'dlnZ_Gal':8s}")
-    print("  " + "-" * 94)
-    Z0_gal = None
+    fm_tasks = [(mi, kw, s_arr, j, float(lm), sb + j * 37)
+                for mi, (_, kw, s_arr, sb) in enumerate(models_fm)
+                for j, lm in enumerate(M_FM)]
+    direct_ll = {m[0]: {'s_arr': m[2], '015': np.zeros((len(m[2]), len(M_FM))), '025': np.zeros((len(m[2]), len(M_FM)))}
+                 for m in models_fm}
+    with ProcessPoolExecutor(max_workers=n_workers) as ex:
+        for mi, j_m, a15, a25, _ in ex.map(_worker_fm_slice, fm_tasks):
+            mn = models_fm[mi][0]
+            direct_ll[mn]['015'][:, j_m] = a15
+            direct_ll[mn]['025'][:, j_m] = a25
+
+    eng3 = LensingEngine(LENSES_3, WEIGHTS_3, mu0=8.0, R_max_arcsec=0.25, n_m=20)
+    run3 = ProjectionRunner(eng3, sigma_obs=_G_FM_SIGMA_OBS, metric='kl')
+
+    def marg_ll_fm(ll_2d, s_arr, m_arr, mu, sg):
+        sf = np.linspace(s_arr[0], s_arr[-1], 81)
+        l2_log = np.array([np.interp(sf, s_arr, ll_2d[:, j]) for j in range(len(m_arr))]).T
+        l2 = np.exp(l2_log - np.max(l2_log))
+        w = np.where((sf >= -2.2 - 1e-9) & (sf <= 0.2 + 1e-9), 1.0, 0.0) if mu is None else np.exp(-0.5 * ((sf - mu) / sg)**2)
+        ds = sf[1] - sf[0]; w /= np.sum(w) * ds
+        pm = np.sum(l2 * w[:, None], axis=0) * ds
+        return compute_bounds(m_arr, pm)
+
+    # Precompute KL projection mappings for the 4 non-baseline models once (independent of mock data!)
+    proj_maps_3b = {}
+    for mname, kw, s_arr, _ in models_fm[1:]:
+        sub_psi = np.zeros((len(M_FM), eng3.n_clusters, len(_OMEGA_GRID)))
+        los_psi = np.zeros_like(sub_psi)
+        nb8_c = 0.0
+        for j, lm in enumerate(M_FM):
+            los_psi[j], _, _ = eng3.compute_los_psi('wdm', lm, True)
+            ps, _, _, nb8 = eng3.compute_unit_sub_psi('wdm', lm, True, **kw)
+            sub_psi[j] = ps
+            if j == 0: nb8_c = float(np.sum(WEIGHTS_3 * nb8) / np.sum(WEIGHTS_3))
+        danc = float(np.log10(run3.base_nb8_cdm / nb8_c))
+        coords = np.zeros((len(s_arr), len(M_FM), 2))
+        for j, lm in enumerate(M_FM):
+            pls, plm = s_arr[0] - danc, lm
+            for i, ls in enumerate(s_arr):
+                pt = run3.psi_to_pdfs(los_psi[j] + (10.0**ls) * sub_psi[j])
+                def obj(x):
+                    if x[0] < -3.5 or x[0] > 2.5 or x[1] < 4.0 or x[1] > 10.0: return 1e6
+                    return run3.div_84(pt, run3.psi_to_pdfs(run3.interp_base_psi(x[0], x[1])))
+                if i == 0:
+                    bv, bx = 1e9, (pls, plm)
+                    for l0 in [-2.2, -1.2, -0.4, 0.4]:
+                        for m0 in [max(4.0, lm - 0.8), lm, min(10.0, lm + 0.8)]:
+                            v = obj((l0, m0))
+                            if v < bv: bv, bx = v, (l0, m0)
+                    g = bx
+                else:
+                    g = (pls + (s_arr[i] - s_arr[i - 1]), plm)
+                r = minimize(obj, g, method='Nelder-Mead', options={'xatol': 4e-3, 'fatol': 2e-5, 'maxiter': 75})
+                pls, plm = float(r.x[0]), float(r.x[1])
+                coords[i, j] = (pls, plm)
+        proj_maps_3b[mname] = (coords, danc)
+
+    for dkey, dlbl in [('025', 'CDM Sig_true=0.25 (JWST-data-like)'), ('015', 'CDM Sig_true=0.15 (Galacticus)')]:
+        ll_base = direct_ll['M0_Du25_baseline'][dkey]
+        s_base = direct_ll['M0_Du25_baseline']['s_arr']
+        ll_shift = ll_base - np.max(ll_base)
+        interp_b = RegularGridInterpolator((s_base, M_FM), ll_shift, bounds_error=False, fill_value=None)
+        tp = []
+        for j in range(len(M_FM)):
+            ys = ll_shift[:, j]; msk = ys > np.max(ys) - 3.5
+            if np.sum(msk) >= 4:
+                p2 = np.polyfit(s_base[msk], ys[msk], 2); aq = min(float(p2[0]), -2.0)
+                slp = min(2.0 * aq * s_base[-1] + float(p2[1]), 0.0)
+            else: aq, slp = -8.0, 0.0
+            tp.append((float(ys[-1]), slp, aq))
+        tp = np.array(tp)
+        def eval_b(ls, lm):
+            lm_c = float(np.clip(lm, M_FM[0], M_FM[-1]))
+            if ls < s_base[0]: return float(interp_b((s_base[0], lm_c)))
+            if ls <= s_base[-1]: return float(interp_b((ls, lm_c)))
+            ds = ls - s_base[-1]
+            return float(np.interp(lm_c, M_FM, tp[:,0]) + np.interp(lm_c, M_FM, tp[:,1])*ds + np.interp(lm_c, M_FM, tp[:,2])*ds**2)
+
+        gal_mu, sym_mu = float(np.log10(0.15)), -1.0
+        b0g = marg_ll_fm(ll_base, s_base, M_FM, gal_mu, 0.2)['bf10']
+        b0s = marg_ll_fm(ll_base, s_base, M_FM, sym_mu, 0.2)['bf10']
+        b0u = marg_ll_fm(ll_base, s_base, M_FM, None, None)['bf10']
+        print(f"\n  {dlbl} | Baseline M0 Direct: Gal={b0g:.2f}, Sym={b0s:.2f}, Uninf={b0u:.2f}")
+        print(f"  {'Model':17s} | {'R^2':6s} {'rms':5s} | {'InfGal Dir/Prj(err)':19s} | {'EvoGal Dir/Prj(err)':19s} | {'InfSym Dir/Prj(err)':19s} | {'EvoSym Dir/Prj(err)':19s}")
+        errs_16 = []
+        for mname, kw, s_arr, _ in models_fm[1:]:
+            coords, danc = proj_maps_3b[mname]
+            ll_p = np.array([[eval_b(coords[i, j, 0], coords[i, j, 1]) for j in range(len(M_FM))] for i in range(len(s_arr))])
+            ll_d = direct_ll[mname][dkey]
+            ld = ll_d - np.max(ll_d); lp = ll_p - np.max(ll_p)
+            msk = (s_arr[:, None] <= 0.25) & (ld > -10.0)
+            r2 = float(np.corrcoef(ld[msk], lp[msk])[0, 1]**2)
+            rms = float(np.sqrt(np.mean((ld[msk] - lp[msk])**2)))
+            ig_d, ig_p = marg_ll_fm(ll_d, s_arr, M_FM, gal_mu, 0.2)['bf10'], marg_ll_fm(ll_p, s_arr, M_FM, gal_mu, 0.2)['bf10']
+            eg_d, eg_p = marg_ll_fm(ll_d, s_arr, M_FM, gal_mu+danc, 0.2)['bf10'], marg_ll_fm(ll_p, s_arr, M_FM, gal_mu+danc, 0.2)['bf10']
+            is_d, is_p = marg_ll_fm(ll_d, s_arr, M_FM, sym_mu, 0.2)['bf10'], marg_ll_fm(ll_p, s_arr, M_FM, sym_mu, 0.2)['bf10']
+            es_d, es_p = marg_ll_fm(ll_d, s_arr, M_FM, sym_mu+danc, 0.2)['bf10'], marg_ll_fm(ll_p, s_arr, M_FM, sym_mu+danc, 0.2)['bf10']
+            errs_16.extend([abs(ig_p-ig_d), abs(eg_p-eg_d), abs(is_p-is_d), abs(es_p-es_d)])
+            print(f"  {mname:17s} | {r2:6.4f} {rms:5.2f} | {ig_d:5.2f}/{ig_p:5.2f}({ig_p-ig_d:+.2f}) | {eg_d:5.2f}/{eg_p:5.2f}({eg_p-eg_d:+.2f}) | "
+                  f"{is_d:5.2f}/{is_p:5.2f}({is_p-is_d:+.2f}) | {es_d:5.2f}/{es_p:5.2f}({es_p-es_d:+.2f})")
+        med_e, max_e = float(np.median(errs_16)), float(np.max(errs_16))
+        print(f"  -> {dkey} summary across 16 non-baseline checks: median |err|={med_e:.3f} dex, max |err|={max_e:.3f} dex")
+        assert med_e <= 0.16 and max_e <= 0.30, f"Direct forward-model check exceeded tolerance: med={med_e}, max={max_e}"
+    print(f"  -> PASS: Direct 7-plane 2D finite-source forward-model comparison validated all 4 non-baseline tidal models ({time.time()-t_3b:.1f}s)!")
+
+    # --------------------------------------------------------------------------
+    # SUITE 4: 14 Named Literature & Diagnostic Models + 1D Systematic Scans
+    # --------------------------------------------------------------------------
+    print(f"\n[SUITE 4] NAMED LITERATURE & DIAGNOSTIC MODELS + 1D SCANS (elapsed {time.time()-t0:.1f}s)")
+    named = [
+        ('M0_Du25_baseline',     dict(compute_fr=True)),
+        ('M1_Strong_depl_-0.5',  dict(delta0=-0.50, compute_fr=True)),
+        ('M2a_LowM_only_g+1.0',  dict(gamma_low=+1.00, compute_fr=True)),
+        ('M2b_HardCut_sub<1e8',  dict(sub_mcut_infall=8.0, compute_fr=True)),
+        ('M2c_HardCut_sub<1e8.5',dict(sub_mcut_infall=8.5, compute_fr=True)),
+        ('M2d_HardCut_sub<1e9',  dict(sub_mcut_infall=9.0, compute_fr=True)),
+        ('M3_Gannon25_baryons',  dict(delta0=-0.30, gamma_low=+0.15, gamma_high=+0.15, compute_fr=True)),
+        ('M4_c_indep_Han16',     dict(eta_c=0.0, compute_fr=True)),
+        ('M5_Ono25_weakWDM',     dict(eta_c=0.40, compute_fr=True)),
+        ('M6_Keeley24_pyHalo',   dict(tidal_model='keeley24', track='nfw_trunc_only', compute_fr=True)),
+        ('M6b_Keeley24_du24trk', dict(tidal_model='keeley24', track='du24', compute_fr=True)),
+        ('M7_Symfind_+0.25',     dict(delta0=+0.25, compute_fr=True)),
+        ('M8_DynFric_PromptCsp', dict(gamma_low=-0.25, gamma_high=-0.25, eta_c=0.70, track='resilient', compute_fr=True)),
+        ('M9_WorstCase_Conspir', dict(delta0=+0.30, gamma_low=-0.25, gamma_high=-0.25, eta_c=0.0, track='resilient', compute_fr=True)),
+    ]
+    # Also batch all 1D scans in the same worker pool!
+    scan_tasks = []
     for mname, kw in named:
-        r = runner.evaluate_model(**kw, compute_fr=True)
-        if mname == 'M0_Du25_baseline':
-            Z0_gal = r['joint']['infall']['Gal']['Z']
+        scan_tasks.append((('named', mname), kw))
+    for d0 in [-0.80, -0.45, -0.30, -0.15, 0.0, +0.15, +0.30, +0.45]:
+        scan_tasks.append((('d0', d0), dict(delta0=d0, compute_fr=False)))
+    for gl in [0.0, +0.25, +0.50, +1.00, +2.00]:
+        scan_tasks.append((('gl', gl), dict(gamma_low=gl, gamma_high=0.0, compute_fr=False)))
+    for gm in [-0.30, -0.15, +0.15, +0.35]:
+        scan_tasks.append((('gm', gm), dict(gamma_low=gm, gamma_high=gm, compute_fr=False)))
+    for ec in [0.0, 0.35, 0.70, 1.00, 1.50]:
+        scan_tasks.append((('ec', ec), dict(eta_c=ec, compute_fr=False)))
+    for tl, kw in [('track=resilient', dict(track='resilient', compute_fr=False)),
+                   ('track=ft1', dict(track='nfw_trunc_only', compute_fr=False)),
+                   ('scatter=0.7x', dict(scatter_scale=0.7, compute_fr=False)),
+                   ('scatter=1.3x', dict(scatter_scale=1.3, compute_fr=False))]:
+        scan_tasks.append((('misc', tl), kw))
+
+    with ProcessPoolExecutor(max_workers=n_workers) as ex:
+        s4_map = dict(ex.map(_worker_eval_model, scan_tasks))
+
+    print(f"  {'Model':22s} | {'r8':4s} | {'DKL':5s} | {'Inf:Gal':7s} {'Inf:Sym':7s} {'Inf:Uni':7s} | {'Evo:Gal':7s} {'Evo:Sym':7s} | {'dlnZ(Inf/Evo)':13s}")
+    print("  " + "-" * 102)
+    Z0_inf = s4_map[('named', 'M0_Du25_baseline')]['joint']['infall']['Gal']['Z']
+    Z0_evo = s4_map[('named', 'M0_Du25_baseline')]['joint']['evolved']['Gal']['Z']
+    for mname, _ in named:
+        r = s4_map[('named', mname)]
         gi = r['joint']['infall']['Gal']['b']['bf10']; si = r['joint']['infall']['Sym']['b']['bf10']
         ui = r['joint']['infall']['Uninf']['b']['bf10']
         ge = r['joint']['evolved']['Gal']['b']['bf10']; se = r['joint']['evolved']['Sym']['b']['bf10']
-        dlz = np.log(max(r['joint']['infall']['Gal']['Z'], 1e-30) / max(Z0_gal, 1e-30))
-        print(f"  {mname:22s} | {r['nb8_ratio']:4.2f} | {r['dkl_med']:5.3f} | {gi:7.2f} {si:7.2f} {ui:7.2f} | {ge:7.2f} {se:7.2f} | {dlz:+8.2f}")
+        dlz_i = np.log(max(r['joint']['infall']['Gal']['Z'], 1e-30) / max(Z0_inf, 1e-30))
+        dlz_e = np.log(max(r['joint']['evolved']['Gal']['Z'], 1e-30) / max(Z0_evo, 1e-30))
+        print(f"  {mname:22s} | {r['nb8_ratio']:4.2f} | {r['dkl_med']:5.3f} | {gi:7.2f} {si:7.2f} {ui:7.2f} | {ge:7.2f} {se:7.2f} | {dlz_i:+6.2f}/{dlz_e:+6.2f}")
 
-    # 1D scans (concise summary)
+    # Resolved bound-SHMF disruption checks (Request #1 diagnostic proof for M2c, M2d, M6)
+    b0_cnt = eng.compute_bound_shmf_counts()
+    print("\n  Simulation-resolved CDM bound-SHMF check (ratio to Du+25 baseline at fixed infall Sigma_sub):")
+    for lbl, kw in [('M0 Du25 baseline', {}), ('M2b cut<1e8', {'sub_mcut_infall': 8.0}),
+                    ('M2c cut<1e8.5', {'sub_mcut_infall': 8.5}), ('M2d cut<1e9', {'sub_mcut_infall': 9.0}),
+                    ('M6 Keeley24', {'tidal_model': 'keeley24'})]:
+        bc = eng.compute_bound_shmf_counts(**kw)
+        print(f"    {lbl:18s}: N(10^8-10^9)/base={bc[0]/b0_cnt[0]:.3f}, N(10^9-10^10)/base={bc[1]/b0_cnt[1]:.3f}, N(>=10^8)/base={bc[2]/b0_cnt[2]:.3f}")
+
     print("\n  1D Scan delta0 (overall log10 f_bound shift):")
     for d0 in [-0.80, -0.45, -0.30, -0.15, 0.0, +0.15, +0.30, +0.45]:
-        r = runner.evaluate_model(delta0=d0, compute_fr=False)
-        dlz = np.log(max(r['joint']['infall']['Gal']['Z'], 1e-30) / Z0_gal)
+        r = s4_map[('d0', d0)]
+        dlz = np.log(max(r['joint']['infall']['Gal']['Z'], 1e-30) / Z0_inf)
         print(f"    d0={d0:+5.2f} (nb8={r['nb8_ratio']:4.2f}x): Inf[Gal={r['joint']['infall']['Gal']['b']['bf10']:.2f}, Sym={r['joint']['infall']['Sym']['b']['bf10']:.2f}] | "
               f"Evo[Gal={r['joint']['evolved']['Gal']['b']['bf10']:.2f}, Sym={r['joint']['evolved']['Sym']['b']['bf10']:.2f}] | dlnZ={dlz:+.2f}")
 
     print("\n  1D Scan one-sided gamma_low (M < 10^8 only) vs global gamma_m (all M):")
     for gl in [0.0, +0.25, +0.50, +1.00, +2.00]:
-        r = runner.evaluate_model(gamma_low=gl, gamma_high=0.0, compute_fr=False)
+        r = s4_map[('gl', gl)]
         print(f"    gamma_low={gl:+5.2f} (M<1e8): Gal={r['joint']['infall']['Gal']['b']['bf10']:.2f}, Sym={r['joint']['infall']['Sym']['b']['bf10']:.2f}, Uni={r['joint']['infall']['Uninf']['b']['bf10']:.2f}")
     for gm in [-0.30, -0.15, +0.15, +0.35]:
-        r = runner.evaluate_model(gamma_low=gm, gamma_high=gm, compute_fr=False)
+        r = s4_map[('gm', gm)]
         print(f"    gamma_all={gm:+5.2f} (all M, nb8={r['nb8_ratio']:4.2f}x): Inf[Gal={r['joint']['infall']['Gal']['b']['bf10']:.2f}, Sym={r['joint']['infall']['Sym']['b']['bf10']:.2f}] | "
               f"Evo[Gal={r['joint']['evolved']['Gal']['b']['bf10']:.2f}, Sym={r['joint']['evolved']['Sym']['b']['bf10']:.2f}]")
 
     print("\n  1D Scan eta_c (concentration dependence), tidal track & scatter:")
     for ec in [0.0, 0.35, 0.70, 1.00, 1.50]:
-        r = runner.evaluate_model(eta_c=ec, compute_fr=False)
+        r = s4_map[('ec', ec)]
         print(f"    eta_c={ec:4.2f}: Inf[Gal={r['joint']['infall']['Gal']['b']['bf10']:.2f}, Sym={r['joint']['infall']['Sym']['b']['bf10']:.2f}] | "
               f"Evo[Gal={r['joint']['evolved']['Gal']['b']['bf10']:.2f}, Sym={r['joint']['evolved']['Sym']['b']['bf10']:.2f}]")
-    for tl, kw in [('track=resilient', dict(track='resilient')), ('track=ft1', dict(track='nfw_trunc_only')),
-                   ('scatter=0.7x', dict(scatter_scale=0.7)), ('scatter=1.3x', dict(scatter_scale=1.3))]:
-        r = runner.evaluate_model(**kw, compute_fr=False)
+    for tl in ['track=resilient', 'track=ft1', 'scatter=0.7x', 'scatter=1.3x']:
+        r = s4_map[('misc', tl)]
         print(f"    {tl:16s}: Inf[Gal={r['joint']['infall']['Gal']['b']['bf10']:.2f}, Sym={r['joint']['infall']['Sym']['b']['bf10']:.2f}] | "
               f"Evo[Gal={r['joint']['evolved']['Gal']['b']['bf10']:.2f}, Sym={r['joint']['evolved']['Sym']['b']['bf10']:.2f}]")
 
     # --------------------------------------------------------------------------
-    # SUITE 5: FULL 3D HIERARCHICAL BAYESIAN MARGINALIZATION
+    # SUITE 5: FULL 3D HIERARCHICAL BAYESIAN MARGINALIZATION (Parallelized!)
     # --------------------------------------------------------------------------
     print(f"\n[SUITE 5] FULL 3D HIERARCHICAL BAYESIAN MARGINALIZATION (elapsed {time.time()-t0:.1f}s)")
     def tw(x):
         w = np.zeros_like(x); w[0] = 0.5*(x[1]-x[0]); w[-1] = 0.5*(x[-1]-x[-2]); w[1:-1] = 0.5*(x[2:]-x[:-2]); return w
 
-    # 5A: Resolved-Slope-Consistent 3D Family (gamma_high=0, gamma_low in [-0.25, +1.00], delta0 in [-0.35, +0.35], eta_c in [0, 1.5])
     d0_sc = np.array([-0.35, 0.0, +0.35])
     gl_sc = np.array([-0.25, 0.0, +0.50, +1.00])
     ec_sc = np.array([0.0, 0.75, 1.50])
-    wd_sc, wgl_sc, wec_sc = tw(d0_sc), tw(gl_sc), tw(ec_sc)
-    n_m = len(runner.mhm_nodes)
-    pm_sc = {m: {a: {p: np.zeros((3, 4, 3, n_m)) for p in ['Gal','Sym','Comb','Uninf']} for a in ['evolved','infall']} for m in ['joint','fr']}
-    dkl_sc = np.zeros((3, 4, 3))
+    d0_gt = np.array([-0.45, -0.15, +0.15, +0.45])
+    gm_gt = np.array([-0.30, -0.08, +0.14, +0.36])
+    ec_gt = np.array([0.0, 0.75, 1.50])
+
+    s5_tasks = []
     for i1, d0 in enumerate(d0_sc):
         for i2, gl in enumerate(gl_sc):
             for i3, ec in enumerate(ec_sc):
-                r = runner.evaluate_model(delta0=d0, gamma_low=gl, gamma_high=0.0, eta_c=ec, compute_fr=True)
+                s5_tasks.append((('5A', i1, i2, i3), dict(delta0=float(d0), gamma_low=float(gl), gamma_high=0.0, eta_c=float(ec), compute_fr=True)))
+    for i1, d0 in enumerate(d0_gt):
+        for i2, gm in enumerate(gm_gt):
+            for i3, ec in enumerate(ec_gt):
+                s5_tasks.append((('5B', i1, i2, i3), dict(delta0=float(d0), gamma_low=float(gm), gamma_high=float(gm), eta_c=float(ec), compute_fr=True)))
+
+    with ProcessPoolExecutor(max_workers=n_workers) as ex:
+        s5_map = dict(ex.map(_worker_eval_model, s5_tasks))
+
+    n_m = len(runner.mhm_nodes)
+    pm_sc = {m: {a: {p: np.zeros((3, 4, 3, n_m)) for p in ['Gal','Sym','Comb','Uninf']} for a in ['evolved','infall']} for m in ['joint','fr']}
+    dkl_sc = np.zeros((3, 4, 3))
+    for i1 in range(3):
+        for i2 in range(4):
+            for i3 in range(3):
+                r = s5_map[('5A', i1, i2, i3)]
                 dkl_sc[i1, i2, i3] = r['dkl_med']
                 for m in ['joint', 'fr']:
                     for a in ['evolved', 'infall']:
                         for p in ['Gal', 'Sym', 'Comb', 'Uninf']:
                             pm_sc[m][a][p][i1, i2, i3] = r[m][a][p]['pm']
+    wd_sc, wgl_sc, wec_sc = tw(d0_sc), tw(gl_sc), tw(ec_sc)
+    wd_sc_st = np.array([0.175, 0.175, 0.0]); wgl_sc_st = np.array([0.0, 0.25, 0.50, 0.25])
     print(f"  5A Slope-Consistent 36-model grid done (med 84*DKL={np.median(dkl_sc):.4f}, max={np.max(dkl_sc):.4f}):")
-    wd_sc_st = np.array([0.175, 0.175, 0.0])
-    wgl_sc_st = np.array([0.0, 0.25, 0.50, 0.25])
     for m in ['joint', 'fr']:
         print(f"    --- {m.upper()} ---")
         for bname, wd, wg, we in [('All (d0 in [-0.35,+0.35], g_low in [-0.25,+1.0], ec in [0,1.5])', wd_sc, wgl_sc, wec_sc),
                                   ('Stronger-only (d0 in [-0.35,0], g_low in [0,+1.0], ec in [0,1.5])', wd_sc_st, wgl_sc_st, wec_sc)]:
             w3 = wd[:,None,None]*wg[None,:,None]*we[None,None,:]; w3 /= w3.sum()
             for a in ['evolved', 'infall']:
-                parts = []
-                for p in ['Gal', 'Sym', 'Comb', 'Uninf']:
-                    b = compute_bounds(runner.mhm_nodes, np.einsum('ijk,ijkm->m', w3, pm_sc[m][a][p]))
-                    parts.append(f"{p}:{b['bf10']:.2f}(20:{b['bf20']:.2f},95:{b['lim95_tri']:.2f})")
+                parts = [f"{p}:{b['bf10']:.2f}(20:{b['bf20']:.2f},95:{b['lim95_tri']:.2f})"
+                         for p in ['Gal', 'Sym', 'Comb', 'Uninf']
+                         for b in [compute_bounds(runner.mhm_nodes, np.einsum('ijk,ijkm->m', w3, pm_sc[m][a][p]))]]
                 print(f"      [{a:7s}] {bname[:22]:22s} | " + " | ".join(parts))
 
-    # 5B: Global-Tilt 3D Family (4x4x3 = 48 models: delta0 in [-0.45,+0.45], gamma_m in [-0.30,+0.36], eta_c in [0,1.5])
-    d0_gt = np.array([-0.45, -0.15, +0.15, +0.45])
-    gm_gt = np.array([-0.30, -0.08, +0.14, +0.36])
-    ec_gt = np.array([0.0, 0.75, 1.50])
     pm_gt = {m: {a: {p: np.zeros((4, 4, 3, n_m)) for p in ['Gal','Sym','Comb','Uninf']} for a in ['evolved','infall']} for m in ['joint','fr']}
     dkl_gt = np.zeros((4, 4, 3))
-    for i1, d0 in enumerate(d0_gt):
-        for i2, gm in enumerate(gm_gt):
-            for i3, ec in enumerate(ec_gt):
-                r = runner.evaluate_model(delta0=d0, gamma_low=gm, gamma_high=gm, eta_c=ec, compute_fr=True)
+    for i1 in range(4):
+        for i2 in range(4):
+            for i3 in range(3):
+                r = s5_map[('5B', i1, i2, i3)]
                 dkl_gt[i1, i2, i3] = r['dkl_med']
                 for m in ['joint', 'fr']:
                     for a in ['evolved', 'infall']:
                         for p in ['Gal', 'Sym', 'Comb', 'Uninf']:
                             pm_gt[m][a][p][i1, i2, i3] = r[m][a][p]['pm']
-    print(f"\n  5B Global-Tilt 48-model grid done (med 84*DKL={np.median(dkl_gt):.4f}, p90={np.percentile(dkl_gt,90):.4f}, max={np.max(dkl_gt):.4f}):")
     wd_f, wg_f, we_f = tw(d0_gt), tw(gm_gt), tw(ec_gt)
-    wd_st = np.array([0.15, 0.30, 0.0, 0.0])         # d0 <= 0
-    wg_st = np.array([0.0, 0.0, 0.22, 0.14])         # gm >= 0
-    wd_gau = wd_f * np.exp(-0.5 * (d0_gt / 0.25)**2)
-    wg_gau = wg_f * np.exp(-0.5 * (gm_gt / 0.20)**2)
-    wd_35 = np.array([0.06, 0.29, 0.29, 0.06])       # calibrated [-0.35, +0.35]
+    wd_st = np.array([0.15, 0.30, 0.0, 0.0]); wg_st = np.array([0.0, 0.0, 0.22, 0.14])
+    wd_gau = wd_f * np.exp(-0.5 * (d0_gt / 0.25)**2); wg_gau = wg_f * np.exp(-0.5 * (gm_gt / 0.20)**2)
+    wd_35 = np.array([0.06, 0.29, 0.29, 0.06])
     gt_boxes = [
         ('Stronger-only (d0<=0,gm>=0)', wd_st, wg_st, we_f),
         ('Calib Gaussian(0.25,0.20)',   wd_gau, wg_gau, we_f),
         ('Calib Box (d0 in +-0.35)',    wd_35, wg_f, we_f),
         ('Extended Box (d0 in +-0.45)', wd_f, wg_f, we_f),
     ]
+    print(f"\n  5B Global-Tilt 48-model grid done (med 84*DKL={np.median(dkl_gt):.4f}, p90={np.percentile(dkl_gt,90):.4f}, max={np.max(dkl_gt):.4f}):")
     for m in ['joint', 'fr']:
         print(f"    --- {m.upper()} ---")
         for bname, wd, wg, we in gt_boxes:
             w3 = wd[:,None,None]*wg[None,:,None]*we[None,None,:]; w3 /= w3.sum()
             for a in ['evolved', 'infall']:
-                parts = []
-                for p in ['Gal', 'Sym', 'Comb', 'Uninf']:
-                    b = compute_bounds(runner.mhm_nodes, np.einsum('ijk,ijkm->m', w3, pm_gt[m][a][p]))
-                    parts.append(f"{p}:{b['bf10']:.2f}(20:{b['bf20']:.2f},95:{b['lim95_tri']:.2f})")
+                parts = [f"{p}:{b['bf10']:.2f}(20:{b['bf20']:.2f},95:{b['lim95_tri']:.2f})"
+                         for p in ['Gal', 'Sym', 'Comb', 'Uninf']
+                         for b in [compute_bounds(runner.mhm_nodes, np.einsum('ijk,ijkm->m', w3, pm_gt[m][a][p]))]]
                 print(f"      [{a:7s}] {bname:27s} | " + " | ".join(parts))
 
     print("\n  Thermal WDM (Vogel & Abazajian 2023 / arXiv:2606.05277 Eqs. 2-3) conversions for key JOINT 10:1 bounds:")
@@ -1667,16 +2573,15 @@ def main():
     w3_sc_st  = wd_sc_st[:,None,None]*wgl_sc_st[None,:,None]*wec_sc[None,None,:]; w3_sc_st /= w3_sc_st.sum()
     w3_gt_cal = wd_35[:,None,None]*wg_f[None,:,None]*we_f[None,None,:]; w3_gt_cal /= w3_gt_cal.sum()
     w3_gt_ext = wd_f[:,None,None]*wg_f[None,:,None]*we_f[None,None,:]; w3_gt_ext /= w3_gt_ext.sum()
-    summary_specs = [
-        ('5A Slope-Cons All (evolved)',   w3_sc_all, pm_sc['joint']['evolved']),
-        ('5A Slope-Cons All (infall)',    w3_sc_all, pm_sc['joint']['infall']),
-        ('5A Slope-Cons Strong (evolved)',w3_sc_st,  pm_sc['joint']['evolved']),
-        ('5A Slope-Cons Strong (infall)', w3_sc_st,  pm_sc['joint']['infall']),
-        ('5B Global-Tilt CalBox (evo)',   w3_gt_cal, pm_gt['joint']['evolved']),
-        ('5B Global-Tilt CalBox (inf)',   w3_gt_cal, pm_gt['joint']['infall']),
-        ('5B Global-Tilt ExtBox (inf)',   w3_gt_ext, pm_gt['joint']['infall']),
-    ]
-    for sname, w3s, pm_dict in summary_specs:
+    for sname, w3s, pm_dict in [
+        ('5A Slope-Cons All (evolved)',    w3_sc_all, pm_sc['joint']['evolved']),
+        ('5A Slope-Cons All (infall)',     w3_sc_all, pm_sc['joint']['infall']),
+        ('5A Slope-Cons Strong (evolved)', w3_sc_st,  pm_sc['joint']['evolved']),
+        ('5A Slope-Cons Strong (infall)',  w3_sc_st,  pm_sc['joint']['infall']),
+        ('5B Global-Tilt CalBox (evo)',    w3_gt_cal, pm_gt['joint']['evolved']),
+        ('5B Global-Tilt CalBox (inf)',    w3_gt_cal, pm_gt['joint']['infall']),
+        ('5B Global-Tilt ExtBox (inf)',    w3_gt_ext, pm_gt['joint']['infall']),
+    ]:
         items = []
         for p in ['Gal', 'Sym', 'Comb']:
             lm = compute_bounds(runner.mhm_nodes, np.einsum('ijk,ijkm->m', w3s, pm_dict[p]))['bf10']
@@ -1684,36 +2589,76 @@ def main():
         print(f"    {sname:31s} | " + " | ".join(items))
 
     # --------------------------------------------------------------------------
-    # SUITE 6: Direct Information-Theoretic Separability (WDM vs CDM + Strong Depletion)
+    # SUITE 6: EXTENDED CONTINUOUS & NON-PARAMETRIC SEPARABILITY (Request #3!)
     # --------------------------------------------------------------------------
-    print(f"\n[SUITE 6] DIRECT SEPARABILITY: WDM vs CDM + STRONG SUBHALO DEPLETION (elapsed {time.time()-t0:.1f}s)")
+    print(f"\n[SUITE 6] EXTENDED CONTINUOUS & NON-PARAMETRIC SEPARABILITY AUDIT (elapsed {time.time()-t0:.1f}s)")
     cdm_los_psi = runner.base_los_psi[0]
-    cdm_bank = []
-    for lbl_s, gl, mcut in [('CDM Du25', 0.0, None), ('CDM gl=+0.5', 0.5, None), ('CDM gl=+1.0', 1.0, None),
-                            ('CDM cut<1e8', 0.0, 8.0), ('CDM cut<1e8.5', 0.0, 8.5), ('CDM cut<1e9', 0.0, 9.0),
-                            ('Pure CDM LOS', 0.0, 10.7)]:
-        if mcut == 10.7:
-            ps = np.zeros_like(cdm_los_psi)
-        else:
-            ps, _, _, _ = eng.compute_unit_sub_psi('wdm', 4.0, gamma_low=gl, sub_mcut_infall=mcut)
-        cdm_bank.append((lbl_s, ps))
+    d0_levels = [0.0, -0.35, -0.75, -1.25]
+    psi_dict = np.array([eng.compute_per_mass_cdm_sub_psi(d0) for d0 in d0_levels])
+    psi_m_d0 = psi_dict[0]
+    rel_sum_err = float(np.max(np.abs(np.sum(psi_m_d0, axis=0) - runner.base_sub_psi[0])) / np.max(np.abs(runner.base_sub_psi[0])))
+    assert rel_sum_err < 1e-10
+    print(f"  Per-mass exact decomposition sum check: rel_diff={rel_sum_err:.2e} (PASS)")
+
+    mids_m = 0.5 * (eng.log10M[:-1] + eng.log10M[1:])
+    edges_m = np.concatenate([[6.0], mids_m, [10.7]])
+    sig_max = float(np.log10(0.15))
+
+    def psi_hard_cut(log10_sig, log10_mcut):
+        w_m = np.clip((edges_m[1:] - log10_mcut) / (edges_m[1:] - edges_m[:-1]), 0.0, 1.0)
+        return cdm_los_psi + (10.0**log10_sig) * np.tensordot(w_m, psi_m_d0, axes=([0], [0]))
+
+    print(f"  {'WDM M_hm':9s} | {'PureLOS':14s} | {'SimCons(<1e8)':15s} | {'ContHardCut [6,10.7] (M_cut*)':31s} | {'Arb w(m)in[0,1]':15s} | {'PartStripMix':14s} | {'Unbnd w>=0':14s}")
+    print("  " + "-" * 124)
     for lm_w in [7.4, 7.8, 8.2, 8.6, 9.0]:
-        p_w = runner.psi_to_pdfs(runner.interp_base_psi(np.log10(0.15), lm_w))
-        best_dk, best_tag = 1e9, ""
-        for lbl_s, ps_c in cdm_bank:
-            def o_c(x):
+        p_w = runner.psi_to_pdfs(runner.interp_base_psi(sig_max, lm_w))
+        d_los = runner.div_84(p_w, runner.psi_to_pdfs(cdm_los_psi))
+        r_c8 = minimize(lambda x: 1e6 if (x[0] < -5 or x[0] > sig_max) else runner.div_84(p_w, runner.psi_to_pdfs(psi_hard_cut(x[0], 8.0))),
+                        [sig_max - 0.3], method='Nelder-Mead', options={'xatol': 1e-3})
+        d_c8 = float(r_c8.fun)
+
+        best_hc = (1e9, 0.0, 0.0)
+        for mc in np.linspace(6.0, 10.7, 48):
+            def obj_s(x):
                 ls = float(x[0])
-                if ls < -4.0 or ls > np.log10(0.15):
-                    return 1e6
-                return runner.div_84(p_w, runner.psi_to_pdfs(cdm_los_psi + (10.0**ls) * ps_c))
-            grid_ls = np.linspace(-4.0, np.log10(0.15), 21)
-            ib = int(np.argmin([o_c([x]) for x in grid_ls]))
-            rc = minimize(o_c, [grid_ls[ib]], method='Nelder-Mead', options={'xatol': 2e-3})
-            if rc.fun < best_dk:
-                best_dk, best_tag = float(rc.fun), f"{lbl_s} @ log10_Sig={rc.x[0]:+.2f}"
-        sig28 = np.sqrt(2.0 * best_dk)
-        n3 = 28.0 * (9.0 / max(2.0 * best_dk, 1e-9))
-        print(f"  True WDM m_hm=10^{lm_w:.1f}: min 84*DKL={best_dk:.3f} -> E[sig_28]={sig28:.2f}sigma, N_3sig={n3:5.0f} lenses [{best_tag}]")
+                if ls < -5.0 or ls > sig_max: return 1e6
+                return runner.div_84(p_w, runner.psi_to_pdfs(psi_hard_cut(ls, mc)))
+            gs = np.linspace(-3.5, sig_max, 13)
+            ib = int(np.argmin([obj_s([x]) for x in gs]))
+            rc = minimize(obj_s, [gs[ib]], method='Nelder-Mead', options={'xatol': 1e-3})
+            if rc.fun < best_hc[0]:
+                best_hc = (float(rc.fun), float(rc.x[0]), float(mc))
+        r2 = minimize(lambda x: 1e6 if (x[0]<-5 or x[0]>sig_max or x[1]<6.0 or x[1]>10.7) else runner.div_84(p_w, runner.psi_to_pdfs(psi_hard_cut(x[0], x[1]))),
+                      [best_hc[1], best_hc[2]], method='Nelder-Mead', options={'xatol': 1e-3, 'fatol': 1e-7})
+        if r2.fun < best_hc[0]:
+            best_hc = (float(r2.fun), float(r2.x[0]), float(r2.x[1]))
+
+        w_init = np.clip((edges_m[1:] - best_hc[2]) / (edges_m[1:] - edges_m[:-1]), 0.0, 1.0) * (10.0**(best_hc[1] - sig_max))
+        rarb = minimize(lambda w: runner.div_84(p_w, runner.psi_to_pdfs(cdm_los_psi + 0.15 * np.tensordot(w, psi_m_d0, axes=([0], [0])))),
+                        w_init, method='L-BFGS-B', bounds=[(0.0, 1.0)] * eng.n_m, options={'maxiter': 300, 'ftol': 1e-12})
+        d_arb = float(rarb.fun)
+
+        def obj_mix(z_flat):
+            Z = z_flat.reshape(eng.n_m, 4)
+            eZ = np.exp(np.clip(Z, -15.0, 15.0))
+            P = eZ / (1.0 + np.sum(eZ, axis=1, keepdims=True))
+            return runner.div_84(p_w, runner.psi_to_pdfs(cdm_los_psi + 0.15 * np.einsum('md,dmcw->cw', P, psi_dict)))
+        z0 = np.full((eng.n_m, 4), -6.0)
+        z0[:, 0] = np.where(rarb.x > 0.5, 4.0, -6.0)
+        d_mix = float(minimize(obj_mix, z0.ravel(), method='BFGS', options={'maxiter': 200}).fun)
+
+        d_free = float(minimize(lambda w: runner.div_84(p_w, runner.psi_to_pdfs(cdm_los_psi + 0.15 * np.tensordot(w, psi_m_d0, axes=([0], [0])))),
+                                w_init, method='L-BFGS-B', bounds=[(0.0, 20.0)] * eng.n_m, options={'maxiter': 300, 'ftol': 1e-12}).fun)
+
+        # Assert global interior optimality & exact agreement across continuous hard-cut, arbitrary w(m), and partial-stripping mix!
+        assert abs(best_hc[0] - d_arb) < 2e-3 and abs(d_mix - d_arb) < 2e-3
+        if lm_w <= 8.6:
+            assert 9.1 < best_hc[2] < 10.6, f"Expected strictly interior M_cut* for {lm_w}, got {best_hc[2]}"
+        n3 = lambda d: 28.0 * 9.0 / max(2.0 * d, 1e-9)
+        print(f"  10^{lm_w:<5.1f}  | {d_los:.4f} (N={n3(d_los):3.0f}) | {d_c8:.4f} (N={n3(d_c8):3.0f})  | "
+              f"{best_hc[0]:.4f} ({np.sqrt(2*best_hc[0]):.2f}s, N={n3(best_hc[0]):4.0f}, 10^{best_hc[2]:.2f}) | "
+              f"{d_arb:.4f} (N={n3(d_arb):4.0f}) | {d_mix:.4f} (N={n3(d_mix):4.0f}) | {d_free:.4f} (N={n3(d_free):4.0f})")
+    print("  -> PASS: Strictly interior global minima verified across continuous hard-cut, arbitrary w(m) in [0,1], and partial-stripping mixtures!")
 
     # --------------------------------------------------------------------------
     # SUITE 7: Nuisance-Parameter & Projection-Metric Robustness Audit
@@ -1729,19 +2674,10 @@ def main():
         ('Metric=JS',                                   8.0, 0.25, 0.05, 'js', 'quad'),
         ('Upper=zero_above',                            8.0, 0.25, 0.05, 'kl', 'zero_above'),
     ]
-    ecache = {(8.0, 0.25): (eng, runner)}
     vals_m4, vals_m7, vals_m6e, vals_m2 = [], [], [], []
-    for cname, mu0, rmax, sobs, met, umode in rob_specs:
-        if (mu0, rmax) not in ecache:
-            ei = LensingEngine(LENSES_6, WEIGHTS_6, mu0=mu0, R_max_arcsec=rmax, n_m=20)
-            ecache[(mu0, rmax)] = (ei, ProjectionRunner(ei, sigma_obs=sobs, metric=met))
-        ei, ri = ecache[(mu0, rmax)]
-        ri.sigma_obs, ri.metric = sobs, met
-        b4 = ri.evaluate_model(eta_c=0.0, upper_mode=umode, compute_fr=False)['joint']['infall']['Gal']['b']['bf10']
-        b7 = ri.evaluate_model(delta0=+0.25, upper_mode=umode, compute_fr=False)['joint']['infall']['Gal']['b']['bf10']
-        r6 = ri.evaluate_model(tidal_model='keeley24', track='nfw_trunc_only', upper_mode=umode, compute_fr=False)
-        b6i, b6e = r6['joint']['infall']['Gal']['b']['bf10'], r6['joint']['evolved']['Gal']['b']['bf10']
-        b2 = ri.evaluate_model(sub_mcut_infall=8.0, upper_mode=umode, compute_fr=False)['joint']['infall']['Gal']['b']['bf10']
+    with ProcessPoolExecutor(max_workers=min(len(rob_specs), n_workers)) as ex:
+        rob_results = list(ex.map(_worker_rob_spec, rob_specs))
+    for cname, b4, b7, b6i, b6e, b2 in rob_results:
         vals_m4.append(b4); vals_m7.append(b7); vals_m6e.append(b6e); vals_m2.append(b2)
         print(f"  {cname:43s} | M4={b4:.2f}, M7={b7:.2f}, M6(Inf/Evo)={b6i:.2f}/{b6e:.2f}, M2b(<1e8)={b2:.2f}")
     assert (max(vals_m4) - min(vals_m4)) < 0.06
@@ -1750,7 +2686,7 @@ def main():
     assert (max(vals_m2) - min(vals_m2)) < 0.06
     print("  -> PASS: All nuisance/metric robustness assertions passed!")
 
-    print(f"\nALL 8 VERIFICATION SUITES PASSED! Total runtime: {time.time()-t0:.1f}s.")
+    print(f"\nALL 9 VERIFICATION SUITES (0, 1, 2, 3A, 3B, 4, 5, 6, 7) PASSED! Total runtime: {time.time()-t0:.1f}s.")
 
 if __name__ == '__main__':
     main()

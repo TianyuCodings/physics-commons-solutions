@@ -1,31 +1,48 @@
-=== BLOCK 1: Exact GW Generating Function, Covariance & KL Identities ===
-  [minimal_index (N_+ N_- = 0)] max_id_err=6.54e-09, min_eig(Sigma)=1.434e-05, min_KL_gap=2.842e-03 >= 0  [PASS]
-  [general (N_+ N_- != 0)] max_id_err=7.28e-08, min_eig(Sigma)=9.055e-08, min_KL_gap=1.601e-04 >= 0  [PASS]
+=== BLOCK 1: Exact GW Generating Function, Covariance, KL & Log-Mass Convexity ===
+  [minimal_index (N_+ N_- = 0)] max_id_err=6.54e-09 (err_Gpp=4.93e-10), min_eig(Sigma)=1.434e-05, G''(ln m)=0.7868>0, min_KL_gap=2.842e-03 >= 0  [PASS]
+  [general (N_+ N_- != 0)] max_id_err=7.28e-08 (err_Gpp=1.43e-09), min_eig(Sigma)=9.055e-08, G''(ln m)=0.7034>0, min_KL_gap=1.601e-04 >= 0  [PASS]
 
-=== BLOCK 2: Analytical Calculus of K(w; alpha, beta) & Gap Threshold ===
+=== BLOCK 2: Analytical Calculus of K(w; alpha, beta), Global Bounds & Gap Threshold ===
   beta_* = 1 + 1/sqrt(2) = 1.707106781187
   Exact max K(sqrt(2)-1; 0, beta_*) = -0.500000000000
   Exact gap root: w_* = 0.054967451725, z_* = x_*/m = 0.241173406992  [PASS]
   Simpler beta=1 root: w_1 = 0.107356661359, z_1 = 0.346797145673  [PASS]
+  Exact global kernel bounds: K<=alpha-1 (alpha>=1) & max_beta K=(alpha^2-1)/2 (alpha<1)  [PASS]
   Quadratic local expansion around (alpha, beta) = (1, 1) verified to O(e^3)  [PASS]
 
-=== BLOCK 3: Structural Exclusions in Finite-chi_pi Restored Phase ===
-  Power-law spectra r(z) ~ z^alpha (-1 < alpha < 1):
+=== BLOCK 3: Single-Component Exclusions & Exact Mixture Fraction Bounds ===
+  Single power-law component carrying all of Delta (r(z) ~ z^alpha):
     alpha=-0.90: E[w]=0.02500, E[w^2]=0.00875, CV^2=13.00000, 2E[w]^2-E[w^2]=-0.007500 [ALLOWED]
     alpha=-0.50: E[w]=0.12500, E[w^2]=0.05208, CV^2=2.33333, 2E[w]^2-E[w^2]=-0.020833 [ALLOWED]
     alpha=-0.20: E[w]=0.20000, E[w^2]=0.09333, CV^2=1.33333, 2E[w]^2-E[w^2]=-0.013333 [ALLOWED]
     alpha=+0.00: E[w]=0.25000, E[w^2]=0.12500, CV^2=1.00000, 2E[w]^2-E[w^2]=+0.000000 [SATURATED]
-    alpha=+0.05: E[w]=0.26250, E[w^2]=0.13344, CV^2=0.93651, 2E[w]^2-E[w^2]=+0.004375 [EXCLUDED]
-    alpha=+0.20: E[w]=0.30000, E[w^2]=0.16000, CV^2=0.77778, 2E[w]^2-E[w^2]=+0.020000 [EXCLUDED]
-    alpha=+0.50: E[w]=0.37500, E[w^2]=0.21875, CV^2=0.55556, 2E[w]^2-E[w^2]=+0.062500 [EXCLUDED]
-    alpha=+0.80: E[w]=0.45000, E[w^2]=0.28500, CV^2=0.40741, 2E[w]^2-E[w^2]=+0.120000 [EXCLUDED]
-  Shifted peaks (Giordano 2510.24392 Eq. 3.57):
-    xi=0.1, eps=0.01: E[w]=0.00999, E[w^2]=0.00010, 2E[w]^2-E[w^2]=+9.589385e-05 [EXCLUDED]
-    xi=0.5, eps=0.05: E[w]=0.19781, E[w^2]=0.04013, 2E[w]^2-E[w^2]=+3.812708e-02 [EXCLUDED]
-    xi=1.0, eps=0.10: E[w]=0.48750, E[w^2]=0.24026, 2E[w]^2-E[w^2]=+2.350556e-01 [EXCLUDED]
-    xi=1.0, eps=0.50: E[w]=0.31028, E[w^2]=0.13822, 2E[w]^2-E[w^2]=+5.433259e-02 [EXCLUDED]
-    xi=1.0, eps=1.00: E[w]=0.25473, E[w^2]=0.11613, 2E[w]^2-E[w^2]=+1.364644e-02 [EXCLUDED]
-  Flat top-hat 1_{z<=a} and hard-gapped flat 1_{z>=a} (a=0.1,0.5,1,2): ALL EXCLUDED  [PASS]
+    alpha=+0.05: E[w]=0.26250, E[w^2]=0.13344, CV^2=0.93651, 2E[w]^2-E[w^2]=+0.004375 [EXCLUDED (sole)]
+    alpha=+0.20: E[w]=0.30000, E[w^2]=0.16000, CV^2=0.77778, 2E[w]^2-E[w^2]=+0.020000 [EXCLUDED (sole)]
+    alpha=+0.50: E[w]=0.37500, E[w^2]=0.21875, CV^2=0.55556, 2E[w]^2-E[w^2]=+0.062500 [EXCLUDED (sole)]
+    alpha=+0.80: E[w]=0.45000, E[w^2]=0.28500, CV^2=0.40741, 2E[w]^2-E[w^2]=+0.120000 [EXCLUDED (sole)]
+  Nonnegative sums of 0<alpha_i<1 power laws carrying all of Delta: ALL EXCLUDED  [PASS]
+  Power-law mixtures P = (1-p)*nu + p*mu_alpha (universal cap p_max = (3+alpha)/(3(1+alpha))):
+    alpha=0.10: p_max=3.10/3.30 = 0.939394 (over-cap max E[w^2]-2E[w]^2=-1.42e-07<0; at p_max w/ delta_0 max KL excess=-8.05e-11<=0) [PASS]
+    alpha=0.25: p_max=3.25/3.75 = 0.866667 (over-cap max E[w^2]-2E[w]^2=-1.69e-07<0; at p_max w/ delta_0 max KL excess=-3.59e-11<=0) [PASS]
+    alpha=0.50: p_max=3.50/4.50 = 0.777778 (over-cap max E[w^2]-2E[w]^2=-2.19e-07<0; at p_max w/ delta_0 max KL excess=-1.06e-12<=0) [PASS]
+    alpha=0.75: p_max=3.75/5.25 = 0.714286 (over-cap max E[w^2]-2E[w]^2=-2.73e-07<0; at p_max w/ delta_0 max KL excess=-1.58e-11<=0) [PASS]
+    alpha=0.90: p_max=3.90/5.70 = 0.684211 (over-cap max E[w^2]-2E[w]^2=-3.09e-07<0; at p_max w/ delta_0 max KL excess=-4.85e-11<=0) [PASS]
+  Shifted-peak mixtures P = (1-p)*delta_0 + p*delta_{w_xi} (exact iff threshold p <= 1/2):
+    w_xi=0.05 (xi=0.2294): p=0.5 max KL excess=-1.67e-13<=0, p=0.501 violates quad [PASS]
+    w_xi=0.20 (xi=0.5000): p=0.5 max KL excess=-1.67e-13<=0, p=0.501 violates quad [PASS]
+    w_xi=0.50 (xi=1.0000): p=0.5 max KL excess=-1.67e-13<=0, p=0.501 violates quad [PASS]
+    w_xi=0.80 (xi=2.0000): p=0.5 max KL excess=-1.67e-13<=0, p=0.501 violates quad [PASS]
+    w_xi=0.95 (xi=4.3589): p=0.5 max KL excess=-1.67e-13<=0, p=0.501 violates quad [PASS]
+  Signed positive-power-law r(z)=z^0.05*(1-z^0.45)^2 >= 0: E[w]=0.17323, E[w^2]=0.12684, 2E[w]^2-E[w^2]=-0.066826, max KL excess=-2.66e-09<=0 [ALLOWED]
+  Single-component shifted Gaussians (Giordano 2510.24392 Eq. eq:genU1abr19 broadened):
+    xi=0.1, eps=0.01: E[w]=0.00999, E[w^2]=0.00010, 2E[w]^2-E[w^2]=+9.589385e-05 [EXCLUDED (sole)]
+    xi=0.5, eps=0.05: E[w]=0.19781, E[w^2]=0.04013, 2E[w]^2-E[w^2]=+3.812708e-02 [EXCLUDED (sole)]
+    xi=1.0, eps=0.10: E[w]=0.48750, E[w^2]=0.24026, 2E[w]^2-E[w^2]=+2.350556e-01 [EXCLUDED (sole)]
+    xi=1.0, eps=0.50: E[w]=0.31028, E[w^2]=0.13822, 2E[w]^2-E[w^2]=+5.433259e-02 [EXCLUDED (sole)]
+    xi=1.0, eps=1.00: E[w]=0.25473, E[w^2]=0.11613, 2E[w]^2-E[w^2]=+1.364644e-02 [EXCLUDED (sole)]
+    xi=0.1, eps=1.00 (broad): E[w]=0.17874, E[w^2]=0.06671, 2E[w]^2-E[w^2]=-2.817068e-03 [ALLOWED]
+    xi=0.2, eps=1.00 (broad): E[w]=0.18563, E[w^2]=0.07081, 2E[w]^2-E[w^2]=-1.889472e-03 [ALLOWED]
+  Single-component flat box 1_{z<=a} & hard-gapped flat 1_{z>=a} (a=1e-3..100): ALL EXCLUDED (sole) [PASS]
   Lorentzian xi/(xi^2+z^2) and centered Gaussian exp(-z^2/2sig^2) (0.1..5): ALL ALLOWED  [PASS]
   Strict KL > quadratic witness (w1=0.06, w2=0.9, p=0.35): 2E[w]^2-E[w^2]=-0.03521 (quad PASS), KL(0,beta_*)+1=+0.08486 (KL EXCLUDED)  [PASS]
 
@@ -36,9 +53,9 @@
   w0=0.10 (z0=0.3333): quad LB = 0.000000 | certified KL LB = 0.061959 [alpha=0.0830, beta=1.559000]
   w0=0.20 (z0=0.5000): quad LB = 0.100000 | certified KL LB = 0.189388 [alpha=0.3090, beta=1.354000]
   w0=0.30 (z0=0.6547): quad LB = 0.295833 | certified KL LB = 0.299152 [alpha=0.8560, beta=1.073800]
-  w0=0.50 (z0=1.0000): quad LB = 0.437500 | certified KL LB = 0.427242 [alpha=0.9990, beta=1.000333]
-  w0=0.70 (z0=1.5275): quad LB = 0.483929 | certified KL LB = 0.470896 [alpha=0.9990, beta=1.000176]
-  w0=0.90 (z0=3.0000): quad LB = 0.498611 | certified KL LB = 0.479134 [alpha=0.9990, beta=1.000053]
+  w0=0.50 (z0=1.0000): quad LB = 0.437500 | certified KL LB = 0.437355 [alpha=0.9990, beta=1.000333]
+  w0=0.70 (z0=1.5275): quad LB = 0.483929 | certified KL LB = 0.483727 [alpha=0.9990, beta=1.000176]
+  w0=0.90 (z0=3.0000): quad LB = 0.498611 | certified KL LB = 0.498425 [alpha=0.9990, beta=1.000053]
 
 === BLOCK 5: 3x3 Covariance Matrix & Unconditional Correlator Negativity ===
   Gaussian topology: Delta'/Delta = 2/pi = 0.63661977, 1 - 2/pi = 0.36338023
@@ -51,7 +68,7 @@
   Power-law identity E_Q[w] = (1+alpha)/2, chi_delta/chi_pi = alpha verified  [PASS]
   Equal-mass KL bound saturated identically by r(x) ~ x^{1/delta} for all s > 0  [PASS]
   Azcoiti 2-parameter KL bound satisfied & saturated along mu1+mu2=2 by arcsine measure  [PASS]
-  Azcoiti gap threshold: w > 1/3, z > 1/sqrt(2) = 0.70710678  [PASS]
+  Azcoiti gap threshold: w > 1/3, z > 1/sqrt(2) = 0.70710678 (w->1 limit = 2.000000 > 0)  [PASS]
   Exact cubic moment bound E[w^2(1-w)] <= 1/8 - 2*V^2 verified against LP to <1e-11  [PASS]
   Azcoiti PSD-covariance variance sandwich & 2-point correlator 4*m^2*I^(2)[f,f]/chi_pi:
     delta= 1.000: Var_Q(w) in [0.083333, 0.250000], 4m^2*I^(2)[f,f]/chi_pi = -0.159155
@@ -76,4 +93,10 @@
   Lambda=  1e+06: Delta_UV=0.44455, S22_UV=+0.0e+00, S23_UV=+0.0e+00, S33_UV=+0.0e+00  [EXACT 0]
   Multiplicative RG invariance of z=x/m, w=x^2/(x^2+m^2), dP(w), dQ(w) verified  [PASS]
 
-ALL 8 VERIFICATION BLOCKS PASSED in 0.06s.
+=== BLOCK 9: Theorem 4 C^2 Source-Differentiability (Necessity & Cauchy Sufficiency) ===
+  Counterexample R_w (gamma=0.5, eps=0.25): R_w/m^(1+1/d)=O(m) -> 0 uniformly, chi_pi,chi_delta,C_uu,C_uw unchanged, yet m^2*C_ww/chi_pi = 0.500000 != 0  [PASS]
+  Counterexample R_u (strictly ln-m convex, delta=3, gamma=0.5, eps=0.4): chi_sig/chi_pi oscillates in [0.233333, 0.433333], m^2*C_uu/chi_pi in [-0.191667, -0.141667]  [PASS]
+  Counterexample R_1 (gamma=0.5, eps=0.3): R_1/m^(1+1/d)=O(m^0.5) -> 0 on all rays, yet chi_delta/chi_pi = -0.3000 != 0 (preserving chi_pi+chi_delta>0 & E_Q[w]<=1/2)  [PASS]
+  Cauchy polydisk estimates (r0=0.4): |d R_tilde| <= M(m)/r0, |d^2 R_tilde| <= 2M(m)/r0^2 -> 0  [PASS]
+
+ALL 9 VERIFICATION BLOCKS PASSED in 0.30s.

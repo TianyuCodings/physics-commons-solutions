@@ -1,9 +1,9 @@
-==================================================================================
-PC-7940 (PC-007940) VERIFICATION SUITE
+========================================================================================
+PC-7940 (PC-007940) VERIFICATION SUITE (REVISED)
 Nuclear Quantum Contribution to Long-Distance Screening in Concentrated NaCl(aq)
-==================================================================================
+========================================================================================
 
-[1] PURE WATER REFERENCE STANDARDS (T = 298.15 K, 0.101325 MPa)
+[1] PURE WATER REFERENCE STANDARDS & NaCl FRACTIONATION SCALE (T = 298.15 K, 0.101325 MPa)
   Malmberg eps_r(H2O) = 78.3033, eps_r(D2O) = 77.9363
   Isotope shift (D2O-H2O)/H2O = -0.4687% +/- 0.038%  (Srinivasan-Kay: -0.4716%)
   At SFA temp T = 294.0 K: eps_H2O = 79.7941, eps_D2O = 79.4428, shift = -0.4403%
@@ -13,6 +13,10 @@ Nuclear Quantum Contribution to Long-Distance Screening in Concentrated NaCl(aq)
   IAPWS R12-08 mu(H2O) = 890.023 uPa*s, R17-20 mu(D2O) = 1092.769 uPa*s
   Shear viscosity ratio mu(D2O)/mu(H2O) = 1.22780 (+22.78%)
   Remsing free-particle lengths: l_H = 0.2009 A, l_D = 0.1421 A, l_O = 0.0504 A
+  Wang et al. (2020) BLYP AI-PIMD (0.43 M): Na-O peak +1.68%, Cl-H peak -2.29%
+  Wang et al. (2020) H/D transfer free energy (H2O->D2O): Na+ 1st-shell -0.034 kBT/H2O,
+    Cl- 1st-shell +0.056 kBT/HB, 1st-shell sum +0.110 kBT;
+    Expt NaCl(aq) slope -2.11 M^-1 (up to 5 M) -> full-pair transfer scale +0.234 kBT
 
 [2] EXACT ANALYTICAL & NUMERICAL SELF-TESTS: ALL PASSED
   MSA analytical FT vs quadrature max error: 5.98e-16
@@ -66,36 +70,63 @@ Nuclear Quantum Contribution to Long-Distance Screening in Concentrated NaCl(aq)
   (C) Interfacial polarization localization (Monet 2021 Eq. 5, K=1/70): lam_d = 1.919 A, lam_o = 2.066 A
       Attenuation of Remsing interfacial field by z = 2.0 nm: exp(-2.0 nm / lam_d) = 2.98e-05
 
-[6] COMPLETE MULTI-CHANNEL BUDGET FOR CONCENTRATED AQUEOUS NaCl (T = 298.15 K, Adar eps(c))
-  --- PART A: Experimentally Accessible Isotope Shift (lam_D2O - lam_H2O) / lam_H2O ---
-  Model / c                   Ch1(Diel)  Ch2(NL+FK)  Ch3(Size/Des)  Total Central      Rigorous Bound
-  DH (0.10 M, dilute)           -0.237%     -0.005%        +0.000%        -0.243% [ -0.27%,  -0.21%]
-  Exact RPM MSA (2.00 M)        +0.114%     +0.205%        -0.238%        +0.081% [ -0.44%,  +0.72%]
-  Anomalous p=3 (2.00 M)        +0.522%     +0.136%        -0.552%        +0.106% [ -0.75%,  +0.89%]
-  Hartel Pairing (2.00 M)       +0.713%     +0.183%        -0.137%        +0.759% [ -0.76%,  +2.26%]
-  Exact RPM MSA (4.93 M)        +0.142%     +0.076%        -0.297%        -0.079% [ -0.54%,  +0.39%]
-  Anomalous p=3 (4.93 M)        +0.544%     +0.012%        -0.711%        -0.154% [ -1.07%,  +0.67%]
-  Hartel Pairing (4.93 M)       +2.716%     +0.059%        -1.274%        +1.501% [ -1.25%,  +4.08%]
+[6] MULTI-CHANNEL BUDGET & ASSUMPTION-DEPENDENT SCENARIO RANGES (NaCl, T = 298.15 K, Adar eps(c))
+  --- PART A1: Experimentally Accessible Isotope Shift (lam_D2O - lam_H2O) / lam_H2O (Baseline S1) ---
+  NOTE: Dilute DH (0.10 M) interval reflects Malmberg experimental permittivity error (+/-0.038%).
+        Concentrated rows are ASSUMPTION-DEPENDENT SCENARIO RANGES evaluated via exact nonlinear
+        models over S1 (da_eff in [-0.32%, 0%], central -0.15%; |d(beta*G_bind)| <= 0.05; Kl in [0,+3%])
+        with Malmberg +/-0.038% -- NOT derived bounds; all straddle zero (net sign undetermined).
+  Model / c                   Ch1(Diel)  Ch2(NL+FK)  Ch3(Size/Des)   S1 Central    Scenario S1 Range
+  DH (0.10 M, expt-anch.)       -0.237%     -0.005%        +0.000%      -0.243% [ -0.27%,  -0.21%]
+  Exact RPM MSA (2.00 M)        +0.114%     +0.205%        -0.238%      +0.081% [ -0.40%,  +0.69%]
+  Anomalous p=3 (2.00 M)        +0.522%     +0.136%        -0.552%      +0.106% [ -0.69%,  +0.83%]
+  Hartel Pairing (2.00 M)       +0.713%     +0.183%        -0.137%      +0.759% [ -0.83%,  +2.35%]
+  Exact RPM MSA (4.93 M)        +0.142%     +0.076%        -0.297%      -0.079% [ -0.50%,  +0.36%]
+  Anomalous p=3 (4.93 M)        +0.544%     +0.012%        -0.711%      -0.154% [ -1.01%,  +0.61%]
+  Hartel Pairing (4.93 M)       +2.716%     +0.059%        -1.274%      +1.501% [ -1.49%,  +4.35%]
 
-  --- PART B: Classical -> Quantum Nuclei (lam_QM - lam_cl) / lam_cl at c = 2.00 M & 4.93 M NaCl ---
-  Compares real isotope-anchored water (Wigner +0.94% to ZPE +1.61%, polarizable TTM2.1-F +10.4%)
-  against fixed-charge flexible PIMD artifacts (SPC/Fw -20.0%, fm-TIP4P/F-TPSS-D3 -5.56%; Spura 2015).
-  Scenario (c [M])                      d_eps_w       MSA  p=3 (diel)  p=3 (+size)  Hartel Pair
-  Real water Wigner (2.00 M)             +0.94%    -0.23%      -1.03%       +0.06%       -1.38%
-  Real water ZPE    (2.00 M)             +1.60%    -0.38%      -1.75%       -0.66%       -2.31%
-  Polarizable TTM2.1-F (2.00 M)         +10.45%    -2.36%     -10.45%       -9.46%      -12.27%
-  Fixed-chg TPSS-D3 (2.00 M)             -5.56%    +1.41%      +6.58%       +7.77%       +9.70%
-  Fixed-chg SPC/Fw  (2.00 M)            -20.00%    +5.68%     +28.32%      +29.75%      +56.22%
-  Real water Wigner (4.93 M)             +0.94%    -0.28%      -1.08%       +0.34%       -5.12%
-  Real water ZPE    (4.93 M)             +1.60%    -0.48%      -1.83%       -0.42%       -8.50%
-  Polarizable TTM2.1-F (4.93 M)         +10.45%    -2.95%     -10.90%       -9.63%      -40.15%
-  Fixed-chg TPSS-D3 (4.93 M)             -5.56%    +1.76%      +6.87%       +8.40%      +40.95%
-  Fixed-chg SPC/Fw  (4.93 M)            -20.00%    +7.15%     +29.52%      +31.38%     +382.92%
+  --- PART A2: Sensitivity of Concentrated (lam_D2O - lam_H2O)/lam_H2O to Hydration/Desolvation Assumptions ---
+  Exact nonlinear evaluation across three explicit assumption sets (all include Malmberg +/-0.038%):
+    S0 (Diel+FK only; bare-ion size fixed):  da_eff = 0,                 d(beta*G_bind) = 0,     dKl = 0
+    S1 (Baseline single-ion-inspired):       da_eff in [-0.32%, 0.00%],  |d(beta*G_bind)| <= 0.05, dKl in [0,+3%]
+    S2 (Wide NaCl transfer sensitivity):     da_eff in [-0.85%, +0.50%], |d(beta*G_bind)| <= 0.25, dKl in [0,+3%]
+        (S2 reflects Wang 2020 BLYP Na-O +1.68% / Cl-H -2.29% & expt full-pair transfer +0.234 kBT)
+  Model / c                   S0 (Diel+FK only)     S1 (Baseline NL)      S2 (Wide NaCl NL)
+  Exact RPM MSA (2.00 M)   [ +0.10%,  +0.69%]  [ -0.40%,  +0.69%]  [  -1.24%,   +1.49%]
+  Anomalous p=3 (2.00 M)   [ +0.48%,  +0.58%]  [ -0.69%,  +0.83%]  [  -2.62%,   +2.70%]
+  Hartel Pairing (2.00 M)  [ +0.65%,  +0.78%]  [ -0.83%,  +2.35%]  [  -5.88%,   +7.88%]
+  Exact RPM MSA (4.93 M)   [ +0.13%,  +0.36%]  [ -0.50%,  +0.36%]  [  -1.54%,   +1.37%]
+  Anomalous p=3 (4.93 M)   [ +0.50%,  +0.59%]  [ -1.01%,  +0.61%]  [  -3.46%,   +3.03%]
+  Hartel Pairing (4.93 M)  [ +2.49%,  +2.94%]  [ -1.49%,  +4.35%]  [ -10.33%,  +14.58%]
+
+  --- PART B1: Classical -> Quantum Nuclei (lam_QM - lam_cl) / lam_cl at c = 2.00 M & 4.93 M NaCl ---
+  Shows BOTH bulk-dielectric-only shifts AND exact nonlinear multi-channel totals with baseline
+  size expansion (+0.30%, affecting a_eff and a_diel) and S1 pairing range (da in [0,+0.64%], |dG|<=0.15).
+  (Direct FK smearing adds <0.02% for p=3/Pairing at q=i/lam_S; see Section [5]B for MSA FK poles.)
+  Scenario (c [M])                    d_ew |  MSA(d)  MSA(+s) |   p3(d)  p3(+s) |  Pair(d)  Pair(+s)      Pair S1 Range
+  Real water Wigner (2.00 M)        +0.94% |  -0.23%   +0.25% |  -1.03%  +0.06% |   -1.38%    -1.11% [  -4.8%,   +2.8%]
+  Real water ZPE    (2.00 M)        +1.60% |  -0.38%   +0.09% |  -1.75%  -0.66% |   -2.31%    -2.05% [  -5.7%,   +1.8%]
+  Polarizable TTM2.1-F (2.00 M)    +10.45% |  -2.36%   -1.90% | -10.45%  -9.46% |  -12.27%   -12.09% [ -15.3%,   -8.7%]
+  Fixed-chg TPSS-D3 (2.00 M)        -5.56% |  +1.41%   +1.89% |  +6.58%  +7.77% |   +9.70%   +10.05% [  +5.8%,  +14.5%]
+  Fixed-chg SPC/Fw  (2.00 M)       -20.00% |  +5.68%   +6.19% | +28.32% +29.75% |  +56.22%   +56.98% [ +50.6%,  +63.8%]
+  Real water Wigner (4.93 M)        +0.94% |  -0.28%   +0.31% |  -1.08%  +0.34% |   -5.12%    -2.70% [  -8.6%,   +4.0%]
+  Real water ZPE    (4.93 M)        +1.60% |  -0.48%   +0.11% |  -1.83%  -0.42% |   -8.50%    -6.20% [ -11.9%,   +0.2%]
+  Polarizable TTM2.1-F (4.93 M)    +10.45% |  -2.95%   -2.38% | -10.90%  -9.63% |  -40.15%   -38.87% [ -42.3%,  -35.0%]
+  Fixed-chg TPSS-D3 (4.93 M)        -5.56% |  +1.76%   +2.37% |  +6.87%  +8.40% |  +40.95%   +45.05% [ +35.8%,  +55.7%]
+  Fixed-chg SPC/Fw  (4.93 M)       -20.00% |  +7.15%   +7.80% | +29.52% +31.38% | +382.92%  +402.20% [+365.1%, +445.4%]
+
+  --- PART B2: Classical -> Quantum S1 vs S2 Scenario Sensitivity at c = 4.93 M NaCl ---
+  S1 (Baseline): da_eff in [0.00%, +0.64%],  |d(beta*G_bind)| <= 0.15
+  S2 (Wide):     da_eff in [-1.00%, +1.70%], |d(beta*G_bind)| <= 0.50
+  Water model (4.93 M)       |                MSA S1 / S2 |                p=3 S1 / S2 |               Pair S1 / S2
+  Real water Wigner (+0.94%) | [ -0.3, +1.0] / [ -2.2, +3.1] | [ -1.1, +2.0] / [ -5.6, +7.2] | [ -8.6, +4.0] / [-22.8,+24.7]
+  Real water ZPE (+1.60%)    | [ -0.5, +0.8] / [ -2.4, +2.9] | [ -1.8, +1.2] / [ -6.4, +6.4] | [-11.9, +0.2] / [-25.5,+20.0]
+  TTM2.1-F stress (+10.45%)  | [ -2.9, -1.7] / [ -4.8, +0.3] | [-10.9, -8.2] / [-15.0, -3.4] | [-42.3,-35.0] / [-50.6,-23.2]
 
 [7] CONFOUNDING ISOTOPE CHANNELS & H2O-vs-D2O EXPERIMENTAL DETECTABILITY CRITERION
   (7a) Stoichiometry basis mismatch in D2O vs H2O (p=3 scaling lam ~ c^1):
        Matched aquamolality (mol/mol solvent): dc/c = -0.363% -> spurious d_lam/lam = -0.363%
-       Matched molality     (mol/kg  solvent): dc/c = +10.77%  -> spurious d_lam/lam = +10.77% (10x true NQE!)
+       Matched molality     (mol/kg  solvent): dc/c = +10.77%  -> spurious d_lam/lam = +10.77% (~10% bias!)
 
   (7b) Hydrodynamic squeeze-film drainage bias (R = 2 cm, lam_true = 2.0 nm, A = 5.0 mN/m, D in [3,10] nm):
        Viscosity & equilibration-time ratio: eta(D2O)/eta(H2O) = 1.2278 (+22.78%)
@@ -115,6 +146,6 @@ Nuclear Quantum Contribution to Long-Distance Screening in Concentrated NaCl(aq)
                     2.50%                 0.589%                  289                  12
                     5.00%                 1.179%                   73                   3
 
-==================================================================================
-ALL VERIFICATION ASSERTIONS PASSED (elapsed: 0.02 s)
-==================================================================================
+========================================================================================
+ALL VERIFICATION ASSERTIONS PASSED (elapsed: 0.07 s)
+========================================================================================

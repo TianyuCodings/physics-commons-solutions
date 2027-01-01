@@ -4,42 +4,49 @@ Uniform and antiphase superconducting coherence across Hubbard stripes at 1/8 ho
 
 Exact Hamiltonian: single-band square-lattice Hubbard model with
     t = 1, t' = -0.2, U = 8, mean density n = 7/8 (delta = 1/8), zero applied pairing field
-    (and finite-field linear-response probes in Pillar C).
+    (plus exact-ED finite-field diagnostic benchmarks in Pillar C).
 
 Dependencies: Python 3 standard library, numpy, scipy ONLY (no numba, no network).
-Runtime: ~2 minutes (uses up to 16 parallel single-threaded BLAS workers for Pillar C).
+Runtime: ~1 minute (uses up to 10 parallel single-threaded BLAS workers for Pillar C).
 
 Verifies:
-  PILLAR A (Exact Analytical Theorems):
+  PILLAR A (Exact Analytical Theorems & Exact 4x2 ED):
     - Theorem A1: Exact 2N x 2N -> N x N Bloch projection P^{(4b),conn} = M Gamma^{conn} M^+,
       universal Pauli Wick isometry bound 0 <= N^{(bond)} <= I_{2N}, negative Gamma^{conn}
-      eigenvalues in exact 4x2 ED (U=8, t'=-0.2, n=7/8 & 3/4), and unconditional antiphase-PDW
-      converse theorem (plus L=8,16,24,32 macroscopic isotropic / pure-y / pure-x PDW controls).
+      eigenvalues in exact 4x2 ED (U=8, t'=-0.2, n=7/8 & 3/4), exact sharpness check of the
+      unconditional non-TI finite-size antiphase-PDW converse bound across 200 random matrices,
+      and L=8,16,24,32 macroscopic PDW positive controls.
     - Theorem A2: Exact distant-window transfer function W_L(Q) showing >95.4% PDW cancellation
       in Delta^2_SC(L) for L >= 16.
     - Theorem A3: Exact spin-vs-pair boundary-twist & commensurability selection rules, Gauge A ==
-      Gauge B equivalence across 30 twist/PDW combinations (<1e-13), and exact Dirichlet-kernel
-      pair-momentum spectrum of arXiv:2303.08376's twisted pairing field.
+      Gauge B equivalence (30 single-particle combinations <1e-13 AND interacting U=8 4x2 ED <1e-12),
+      exact Dirichlet-kernel pair-momentum spectrum of arXiv:2303.08376's twisted pairing field,
+      and exact interacting 4x2 ED (n=7/8) across all 5 spin-dependent boundary twists.
 
-  PILLAR B (Full Connected Pair-Matrix Spectrum of Dec 2026 SOTA States, arXiv:2610.30321v3):
-    - Reconstructs full 2D eigenvalue spectrum lam_{4b}(Q), calibrated block-jackknife error bars
-      (c_corr verified against published panel_c_orders.csv to 1e-20), WLS N-scaling slopes,
+  PILLAR B (Full Connected Pair-Matrix Spectrum & Dual Theorem A1 Bounds, arXiv:2610.30321v3):
+    - Reconstructs full 2D eigenvalue spectrum lam_{4b}(Q), full 2D BZ scan (including 2/3-filled
+      stripe PDW wavevector Q=(3pi/16,0) on L=32), calibrated block-jackknife error bars
+      (c_corr verified against published panel_c_orders.csv to <2e-8), WLS N-scaling slopes,
       unbiased distant-window antiphase amplitudes A_dist(Q), and excess charge/spin stripe Bragg
-      peaks across all 10 published MIT-licensed states (NN-GPEPS, Pfaffian BF, NN-fPEPS, L=16-32,
-      plus t'=0 filled-stripe controls) embedded with SHA-256 verification.
+      peaks across all 10 published MIT-licensed states embedded with SHA-256 verification.
+    - Computes BOTH: (i) N->infinity linear-extrapolation 95% upper bounds (assuming lam linear
+      in N) and (ii) unconditional finite-size Theorem A1 bounds at N=1024 explicitly retaining
+      the ||u(Q_PDW)||^2/N Pauli-Wick term (both conservative and exact -1/N tightened forms).
 
-  PILLAR C (Independent Partial-PH CP-AFQMC + Back-Propagation on Exact t'=-0.2, U=8, n=7/8):
-    - Unit-tested against exact 4x2 diagonalization at U=8, t'=-0.2 (uniform & PDW).
-    - C1: Matched-envelope inter-stripe Josephson interferometer (uniform vs square-wave antiphase
-      PDW, identical |w_b|=1 on every bond) across h=0.02..0.08 + pairing-neutral alpha=0 controls
-      + PBC-y vs APBC-y on the edge-pinned 4-stripe 16x4 cylinder.
-    - C2: Direct interacting verification of Theorem A3 boundary-twist selection rules on 12x4
-      (stripe-frustrated L_x=4 mod 8: PBC, quarter-flux pi/2, spin-opposite pi/2/-pi/2, single-spin
-      APBC pi/0) and 8x8 (commensurate L_x=0 mod 8: PBC h=0, APBC_x) tori.
+  PILLAR C (Partial-PH CP-AFQMC + Back-Propagation Diagnostic Benchmark Audit):
+    - Substantiates the withdrawal of the previous CP-AFQMC J_perp > 0 and 86.5% intra-stripe
+      claims by demonstrating:
+      (C1) Exact 2x2 1-step HS residual (<1e-14), exact Trotter BP vs unclipped CP-AFQMC, and
+           the ~48% artificial pairing suppression caused by the previous |d_w|<1 clipping guard.
+      (C2) Exact zero-CP Fock-space finite-tau_BP convergence on 4x2 showing -29.4% bias at
+           tau_BP=1.25/t for pairing-neutral alpha=0.
+      (C3) Independent-seed (S=8) unclipped CP-AFQMC + BP vs exact 4x2 ED showing 22%-61%
+           systematic bias on doped pairing observables (mu=1.0 and mu=0.50), while remaining
+           statistically consistent (<3 sigma) on near-half-filled edge-pinned 4x2 cylinders.
 """
 
 import os
-# Force single-threaded BLAS BEFORE importing numpy/scipy (overrides caller env to avoid oversubscription)
+# Force single-threaded BLAS BEFORE importing numpy/scipy to prevent thread oversubscription
 os.environ["OMP_NUM_THREADS"] = "1"
 os.environ["OPENBLAS_NUM_THREADS"] = "1"
 os.environ["MKL_NUM_THREADS"] = "1"
@@ -51,12 +58,12 @@ import zlib
 import base64
 import hashlib
 import multiprocessing as mp
-from itertools import combinations
+from itertools import combinations, product
 
 import numpy as np
 from scipy.linalg import expm
 from scipy.sparse import lil_matrix, kron, eye, diags
-from scipy.sparse.linalg import eigsh
+from scipy.sparse.linalg import eigsh, expm_multiply
 
 
 # ======================================================================================
@@ -1588,8 +1595,9 @@ def load_embedded_maps():
     return np.load(io.BytesIO(raw))
 
 
+
 # ======================================================================================
-# SHARED HAMILTONIAN & PARTIAL-PH CP-AFQMC + BACK-PROPAGATION ENGINE
+# SHARED HAMILTONIAN, EXACT DIAGONALIZATION, AND PARTIAL-PH CP-AFQMC ENGINE
 # ======================================================================================
 
 def build_lattice(Lx, Ly, bcx="pbc", bcy="pbc", theta_x_up=0.0, theta_x_dn=None,
@@ -1686,6 +1694,14 @@ def make_pair_weights(lat, mode="uniform", x0=0.0, qx=np.pi / 4.0):
     return ws / np.sqrt(np.mean(np.abs(ws) ** 2))
 
 
+def make_edge_pin(Lx, Ly, hm=0.25):
+    hz = np.zeros(Lx * Ly, dtype=np.float64)
+    for y in range(Ly):
+        hz[0 * Ly + y] = hm * ((-1) ** (0 + y))
+        hz[(Lx - 1) * Ly + y] = hm * ((-1) ** ((Lx - 1) + y))
+    return hz
+
+
 def build_pph_matrices(lat, t=1.0, tp=-0.2, U=8.0, mu=0.0, h_pair=0.0,
                        pair_weights=None, hz_pin=None):
     N = lat["N"]
@@ -1763,67 +1779,90 @@ def solve_mf_pph(H1_base, P_op_total, N, target_n, alpha_h_pair):
     return shift, n_avg, psi, G
 
 
-def exact_diag_pph(lat, t=1.0, tp=-0.2, U=8.0, mu=1.0, h_pair=0.05, pair_weights=None):
+def build_pph_fock_ops(lat, t=1.0, tp=-0.2, U=8.0, mu=1.0, h_pair=0.05,
+                       pair_weights=None, hz_pin=None):
+    from scipy.sparse import csr_matrix
     N = lat["N"]
     H1, P_avg, const_E = build_pph_matrices(
-        lat, t=t, tp=tp, U=U, mu=mu, h_pair=h_pair, pair_weights=pair_weights
+        lat, t=t, tp=tp, U=U, mu=mu, h_pair=h_pair, pair_weights=pair_weights, hz_pin=hz_pin
     )
-    basis = [sum(1 << o for o in c) for c in combinations(range(2 * N), N)]
-    idx_map = {s: k for k, s in enumerate(basis)}
-    dim = len(basis)
-    H_sp = lil_matrix((dim, dim), dtype=np.float64)
-    off_pairs = [(p, q, H1[p, q].real) for p in range(2 * N) for q in range(2 * N)
-                 if p != q and abs(H1[p, q]) > 1e-14]
-    diag_H1 = np.diag(H1).real
-    for k, st in enumerate(basis):
-        e_diag = const_E
+    basis_arr = np.sort(np.array([sum(1 << o for o in c) for c in combinations(range(2 * N), N)], dtype=np.int64))
+    dim = len(basis_arr)
+    is_cplx = np.max(np.abs(H1.imag)) > 1e-14 or np.max(np.abs(P_avg.imag)) > 1e-14
+    dt = np.complex128 if is_cplx else np.float64
+    H1_use = H1 if is_cplx else H1.real
+    P_use = P_avg if is_cplx else P_avg.real
+
+    # Vectorized diagonal of H
+    diag_H1 = np.diag(H1_use)
+    occ = np.array([(basis_arr >> p) & 1 for p in range(2 * N)], dtype=np.int8)  # (2N, dim)
+    e_diag = np.full(dim, const_E, dtype=dt) + (diag_H1 @ occ)
+    n_sum = occ[:N] + occ[N:] - 1
+    e_diag -= 0.5 * U * np.sum(n_sum * n_sum, axis=0)
+
+    def _build_offdiag(mat, diag_vals=None):
+        rows_l, cols_l, vals_l = [], [], []
+        if diag_vals is not None:
+            idx_d = np.arange(dim, dtype=np.int32)
+            rows_l.append(idx_d); cols_l.append(idx_d); vals_l.append(diag_vals)
         for p in range(2 * N):
-            if (st >> p) & 1:
-                e_diag += diag_H1[p]
-        for i in range(N):
-            mu_i = (st >> i) & 1
-            md_i = (st >> (N + i)) & 1
-            e_diag -= 0.5 * U * ((mu_i + md_i - 1) ** 2)
-        H_sp[k, k] = e_diag
-        for p, q, val in off_pairs:
-            if ((st >> q) & 1) and not ((st >> p) & 1):
+            for q in range(2 * N):
+                if p == q or abs(mat[p, q]) <= 1e-14:
+                    continue
+                valid = np.nonzero((occ[q] == 1) & (occ[p] == 0))[0]
+                if len(valid) == 0:
+                    continue
+                st_v = basis_arr[valid]
                 lo, hi = (p, q) if p < q else (q, p)
-                mask = ((1 << hi) - 1) ^ ((1 << (lo + 1)) - 1)
-                par = bin(st & mask).count("1") & 1
-                j = idx_map[(st ^ (1 << q)) | (1 << p)]
-                H_sp[j, k] += -val if par else val
-    evals, evecs = eigsh(H_sp.tocsr(), k=1, which="SA")
-    E0 = float(evals[0])
+                # Parity of bits strictly between lo and hi
+                par = np.zeros(len(valid), dtype=np.int8)
+                for b in range(lo + 1, hi):
+                    par ^= occ[b, valid]
+                st_new = (st_v ^ (1 << q)) | (1 << p)
+                j_idx = np.searchsorted(basis_arr, st_new)
+                sgn = np.where(par == 1, -1.0, 1.0)
+                rows_l.append(j_idx.astype(np.int32))
+                cols_l.append(valid.astype(np.int32))
+                vals_l.append(sgn * mat[p, q])
+        return csr_matrix((np.concatenate(vals_l), (np.concatenate(rows_l), np.concatenate(cols_l))),
+                          shape=(dim, dim), dtype=dt)
+
+    H_sp = _build_offdiag(H1_use, diag_vals=e_diag)
+    P_sp = _build_offdiag(P_use, diag_vals=None)
+    return basis_arr.tolist(), H_sp, P_sp, H1, P_avg, const_E
+
+
+def exact_diag_pph(lat, t=1.0, tp=-0.2, U=8.0, mu=1.0, h_pair=0.05,
+                   pair_weights=None, hz_pin=None):
+    N = lat["N"]
+    basis, H_sp, P_sp, _, _, _ = build_pph_fock_ops(
+        lat, t=t, tp=tp, U=U, mu=mu, h_pair=h_pair, pair_weights=pair_weights, hz_pin=hz_pin
+    )
+    rng_v0 = np.random.default_rng(0)
+    v0_init = rng_v0.standard_normal(len(basis))
+    if np.iscomplexobj(H_sp.data):
+        v0_init = v0_init + 1j * rng_v0.standard_normal(len(basis))
+    evals, evecs = eigsh(H_sp, k=1, which="SA", v0=v0_init)
+    E0 = float(evals[0].real)
     v0 = evecs[:, 0]
-    G = np.zeros((2 * N, 2 * N), dtype=np.float64)
+    p2 = np.abs(v0) ** 2
+    n_occ = np.zeros(2 * N, dtype=np.float64)
     for k, st in enumerate(basis):
-        p2 = float(v0[k] ** 2)
+        pk = float(p2[k])
         for p in range(2 * N):
             if (st >> p) & 1:
-                G[p, p] += p2
-    for p in range(2 * N):
-        for q in range(2 * N):
-            if p == q or abs(P_avg[p, q]) < 1e-14:
-                continue
-            lo, hi = (p, q) if p < q else (q, p)
-            mask = ((1 << hi) - 1) ^ ((1 << (lo + 1)) - 1)
-            val = 0.0
-            for k, st in enumerate(basis):
-                if ((st >> q) & 1) and not ((st >> p) & 1):
-                    par = bin(st & mask).count("1") & 1
-                    j = idx_map[(st ^ (1 << q)) | (1 << p)]
-                    val += (-1.0 if par else 1.0) * v0[j] * v0[k]
-            G[p, q] = val
-    n_avg = 1.0 + (np.trace(G[:N, :N]) - np.trace(G[N:, N:])) / N
-    delta_avg = float(np.sum(P_avg.real * G))
-    return dict(e_per_site=E0 / N, n_avg=float(n_avg), delta_avg=delta_avg)
+                n_occ[p] += pk
+    n_avg = 1.0 + (np.sum(n_occ[:N]) - np.sum(n_occ[N:])) / N
+    delta_avg = float(np.real(np.vdot(v0, P_sp @ v0)))
+    return dict(e_per_site=E0 / N, n_avg=float(n_avg), delta_avg=delta_avg,
+                E0=E0, v0=v0, basis=basis, H_sp=H_sp, P_sp=P_sp)
 
 
 class PartialPHCPAFQMC:
-    """Partial-PH Constrained-Path / Phaseless AFQMC with Back-Propagation."""
+    """Partial-PH Constrained-Path / Phaseless AFQMC with Back-Propagation (batched QR)."""
 
     def __init__(self, lat, t=1.0, tp=-0.2, U=8.0, mu=1.5, h_pair=0.0,
-                 pair_weights=None, hz_pin=None, dt=0.05, n_walkers=112, seed=42):
+                 pair_weights=None, hz_pin=None, dt=0.05, n_walkers=160, seed=42):
         self.lat = lat
         self.N = lat["N"]
         self.t, self.tp, self.U, self.mu, self.h_pair = t, tp, U, mu, h_pair
@@ -1889,7 +1928,7 @@ class PartialPHCPAFQMC:
         delta_loc = np.einsum("pq,wqp->w", self.P_avg, G, optimize=True).real
         return E_loc, n_loc, delta_loc
 
-    def _bp_measure(self, phi_saved, hs_hist, weights_final, psi_T, n_reorth=5):
+    def _bp_measure(self, phi_saved, hs_hist, weights_final, psi_T, n_reorth=5, clip_bp=False):
         L_bp, W, N = hs_hist.shape
         psi_L = np.repeat(psi_T[None, :, :], W, axis=0).astype(self.dtype)
         for k in range(L_bp - 1, -1, -1):
@@ -1899,10 +1938,7 @@ class PartialPHCPAFQMC:
             psi_L[:, N:, :] *= fac[:, :, None]
             psi_L = np.matmul(self.BK_half_dag[None, :, :], psi_L)
             if (L_bp - k) % n_reorth == 0:
-                for w in range(W):
-                    if weights_final[w] > 0:
-                        Q, _ = np.linalg.qr(psi_L[w], mode="reduced")
-                        psi_L[w] = Q
+                psi_L, _ = np.linalg.qr(psi_L, mode="reduced")
         psi_Lh = np.conj(np.swapaxes(psi_L, 1, 2))
         Ov = np.matmul(psi_Lh, phi_saved)
         G_bp = np.matmul(np.matmul(phi_saved, np.linalg.inv(Ov)), psi_Lh)
@@ -1911,13 +1947,15 @@ class PartialPHCPAFQMC:
         gdd = G_bp[:, N + idx, N + idx].real
         n_w = 1.0 + np.sum(guu - gdd, axis=1) / N
         d_w = np.einsum("pq,wqp->w", self.P_avg, G_bp, optimize=True).real
-        # Guard against rare near-zero BP determinant overlaps (|Delta_avg| <= 1/sqrt(2) physically)
-        ok = (weights_final > 0.0) & np.isfinite(d_w) & np.isfinite(n_w) & (np.abs(d_w) < 1.0) & (np.abs(n_w - 1.0) <= 1.0)
+        ok = (weights_final > 0.0) & np.isfinite(d_w) & np.isfinite(n_w)
+        if clip_bp:
+            ok = ok & (np.abs(d_w) < 1.0) & (np.abs(n_w - 1.0) <= 1.0)
         w_eff = np.where(ok, weights_final, 0.0)
         wn = w_eff / np.sum(w_eff)
-        return float(np.dot(wn, n_w)), float(np.dot(wn, d_w)), np.dot(wn, 1.0 + guu - gdd), np.dot(wn, 0.5 * (guu + gdd - 1.0))
+        return float(np.dot(wn, n_w)), float(np.dot(wn, d_w))
 
-    def run(self, psi_T, n_eq=45, n_meas=165, n_reorth=5, n_pop=5, L_bp=20, bp_stride=16):
+    def run(self, psi_T, n_eq=100, n_meas=300, n_reorth=5, n_pop=5,
+            L_bp=50, bp_stride=50, meas_stride=5, clip_bp=False):
         N, W = self.N, self.n_walkers
         psi_Th = np.ascontiguousarray(psi_T.conj().T)
         walkers = np.repeat(psi_T[None, :, :], W, axis=0).astype(self.dtype)
@@ -1925,7 +1963,6 @@ class PartialPHCPAFQMC:
         E0_loc, _, _ = self._mixed_obs(walkers[:1], psi_T)
         E_shift = float(E0_loc[0] - self.const_E)
 
-        # Precompute contiguous BLAS-3 delayed-update blocks (B=8; exact Woodbury update to 1e-15)
         B = 8
         hs_blocks = []
         for b0 in range(0, N, B):
@@ -1936,8 +1973,7 @@ class PartialPHCPAFQMC:
             ib[1::2] = np.arange(N + b0, N + b1)
             hs_blocks.append((b0, bs, ib, np.ascontiguousarray(psi_Th[:, ib])))
 
-        meas_E, meas_n_bp, meas_D_bp = [], [], []
-        bp_n_sites, bp_sz_sites = [], []
+        meas_E, meas_D_mix, meas_n_bp, meas_D_bp = [], [], [], []
         bp_active, bp_step = False, 0
         bp_phi_saved = None
         bp_hs_hist = np.empty((L_bp, W, N), dtype=np.int8) if L_bp > 0 else None
@@ -1956,12 +1992,11 @@ class PartialPHCPAFQMC:
             hs_step = np.empty((W, N), dtype=np.int8)
 
             for (b0, bs, ib, P_blk) in hs_blocks:
-                V_blk = np.ascontiguousarray(walkers[:, ib, :])  # (W, 2*bs, N)
-                U_blk0 = np.matmul(Ov_inv, P_blk)                # (W, N, 2*bs)
-                VO_blk0 = np.matmul(V_blk, Ov_inv)               # (W, 2*bs, N)
+                V_blk = np.ascontiguousarray(walkers[:, ib, :])
+                U_blk0 = np.matmul(Ov_inv, P_blk)
+                VO_blk0 = np.matmul(V_blk, Ov_inv)
                 U_bufT = np.empty((W, 2 * bs, N), dtype=self.dtype)
                 T_buf = np.empty((W, 2 * bs, N), dtype=self.dtype)
-
                 for k in range(bs):
                     i = b0 + k
                     c0, c1 = 2 * k, 2 * k + 2
@@ -2021,32 +2056,29 @@ class PartialPHCPAFQMC:
                 bp_hs_hist[bp_step] = hs_step
                 bp_step += 1
 
-            if step >= n_eq:
+            if step >= n_eq and ((step - n_eq) % meas_stride == 0):
                 alive_m = weights > 0.0
                 wtot = np.sum(weights)
                 if wtot > 0:
-                    E_loc, _, _ = self._mixed_obs(walkers[alive_m], psi_T)
+                    E_loc, _, d_loc = self._mixed_obs(walkers[alive_m], psi_T)
+                    wn = weights[alive_m] / wtot
                     cap = np.sqrt(2.0 / self.dt) * N
                     E_ref = E_shift + self.const_E
-                    e_avg = float(np.dot(weights[alive_m] / wtot, np.clip(E_loc, E_ref - cap, E_ref + cap)))
+                    e_avg = float(np.dot(wn, np.clip(E_loc, E_ref - cap, E_ref + cap)))
                     meas_E.append(e_avg)
+                    meas_D_mix.append(float(np.dot(wn, d_loc)))
                     E_shift = 0.9 * E_shift + 0.1 * (e_avg - self.const_E)
 
             if bp_active and bp_step == L_bp:
-                nbp, dbp, ns, szs = self._bp_measure(bp_phi_saved, bp_hs_hist, weights, psi_T, n_reorth)
+                nbp, dbp = self._bp_measure(bp_phi_saved, bp_hs_hist, weights, psi_T, n_reorth, clip_bp=clip_bp)
                 meas_n_bp.append(nbp)
                 meas_D_bp.append(dbp)
-                bp_n_sites.append(ns)
-                bp_sz_sites.append(szs)
                 bp_active = False
 
             if (step + 1) % n_reorth == 0:
-                for w in range(W):
-                    if weights[w] <= 0.0:
-                        continue
-                    Q, R = np.linalg.qr(walkers[w], mode="reduced")
-                    dR = np.diag(R)
-                    walkers[w] = Q * np.where(np.abs(dR) > 0, dR / np.abs(dR), 1.0)[None, :]
+                Q, R = np.linalg.qr(walkers, mode="reduced")
+                dR = np.diagonal(R, axis1=1, axis2=2)
+                walkers = Q * np.where(np.abs(dR) > 0, dR / np.abs(dR), 1.0)[:, None, :]
 
             if (step + 1) % n_pop == 0:
                 wtot = np.sum(weights)
@@ -2064,119 +2096,145 @@ class PartialPHCPAFQMC:
                     bp_phi_saved = bp_phi_saved[idx_new].copy()
                     bp_hs_hist[:bp_step] = bp_hs_hist[:bp_step, idx_new, :].copy()
 
-        def mean_se(arr, blk=1):
-            arr = np.asarray(arr, dtype=np.float64)
-            nb = len(arr) // blk
-            if nb >= 4:
-                b = arr[:nb * blk].reshape(nb, blk).mean(axis=1)
-                return float(arr.mean()), float(b.std(ddof=1) / np.sqrt(nb))
-            return float(arr.mean()), float(arr.std(ddof=1) / np.sqrt(max(1, len(arr))))
-
-        e_m, e_se = mean_se(np.array(meas_E) / N, blk=10)
-        n_m, n_se = mean_se(meas_n_bp, blk=1)
-        d_m, d_se = mean_se(meas_D_bp, blk=1)
         return dict(
-            omega_per_site=e_m, omega_se=e_se, n_bp=n_m, n_bp_se=n_se,
-            delta_bp=d_m, delta_bp_se=d_se,
-            n_site_bp=np.mean(bp_n_sites, axis=0), sz_site_bp=np.mean(bp_sz_sites, axis=0),
+            omega_per_site=float(np.mean(meas_E) / N),
+            delta_mix=float(np.mean(meas_D_mix)),
+            n_bp=float(np.mean(meas_n_bp)),
+            delta_bp=float(np.mean(meas_D_bp)),
             n_bp_samples=len(meas_n_bp),
         )
 
 
 # ======================================================================================
-# PILLAR A VERIFICATION: THEOREMS A1, A2, A3
+# PILLAR A VERIFICATION: THEOREMS A1, A2, A3 & EXACT 4x2 ED
 # ======================================================================================
+
+def _ed_4x2_canonical(Nup, Ndn, txu=0.0, txd=0.0, tyu=0.0, tyd=0.0, gauge="B"):
+    Lx, Ly = 4, 2
+    N = Lx * Ly
+    def idx(x, y): return (x % Lx) * Ly + (y % Ly)
+    bonds = ([(idx(x, y), idx(x + 1, y)) for x in range(Lx) for y in range(Ly)]
+             + [(idx(x, y), idx(x, y + 1)) for x in range(Lx) for y in range(Ly)])
+    nb = len(bonds)
+    up_st = [sum(1 << i for i in c) for c in combinations(range(N), Nup)]
+    dn_st = [sum(1 << i for i in c) for c in combinations(range(N), Ndn)]
+    up_m, dn_m = {s: k for k, s in enumerate(up_st)}, {s: k for k, s in enumerate(dn_st)}
+    du, dd = len(up_st), len(dn_st)
+
+    def hop_ph(x0, y0, dx, dy, thx, thy):
+        wx = 1 if (x0 + dx >= Lx) else (-1 if (x0 + dx < 0) else 0)
+        wy = 1 if (y0 + dy >= Ly) else (-1 if (y0 + dy < 0) else 0)
+        if gauge == "A":
+            return np.exp(1j * (wx * thx + wy * thy))
+        return np.exp(1j * (dx * thx / Lx + dy * thy / Ly))
+
+    def build_T(thx, thy):
+        T = np.zeros((N, N), dtype=np.complex128)
+        for x in range(Lx):
+            for y in range(Ly):
+                i = idx(x, y)
+                for dx, dy in [(1, 0), (0, 1)]:
+                    j = idx(x + dx, y + dy)
+                    ph = hop_ph(x, y, dx, dy, thx, thy)
+                    T[j, i] += -1.0 * ph
+                    T[i, j] += -1.0 * np.conj(ph)
+                for dx, dy in [(1, 1), (1, -1)]:
+                    j = idx(x + dx, y + dy)
+                    ph = hop_ph(x, y, dx, dy, thx, thy)
+                    T[j, i] += +0.2 * ph
+                    T[i, j] += +0.2 * np.conj(ph)
+        return T
+
+    def H1_sec(T, states, smap):
+        H1 = lil_matrix((len(states), len(states)), dtype=np.complex128)
+        offs = [(p, q, T[p, q]) for p in range(N) for q in range(N) if p != q and abs(T[p, q]) > 1e-14]
+        for k, st in enumerate(states):
+            for p, q, val in offs:
+                if ((st >> q) & 1) and not ((st >> p) & 1):
+                    lo, hi = (p, q) if p < q else (q, p)
+                    par = bin(st & (((1 << hi) - 1) ^ ((1 << (lo + 1)) - 1))).count("1") & 1
+                    H1[smap[(st ^ (1 << q)) | (1 << p)], k] += -val if par else val
+        return H1.tocsr()
+
+    Tu, Td = build_T(txu, tyu), build_T(txd, tyd)
+    diag_U = np.array([8.0 * bin(su & sd).count("1") for su in up_st for sd in dn_st])
+    H = (kron(H1_sec(Tu, up_st, up_m), eye(dd, format="csr"))
+         + kron(eye(du, format="csr"), H1_sec(Td, dn_st, dn_m))
+         + diags(diag_U, format="csr"))
+    rng_v0 = np.random.default_rng(0)
+    v0_init = rng_v0.standard_normal(du * dd) + 1j * rng_v0.standard_normal(du * dd)
+    ev, ec = eigsh(H, k=4, which="SA", v0=v0_init)
+    order = np.argsort(ev.real)
+    ev, ec = ev[order].real, ec[:, order]
+    E0 = float(ev[0])
+    deg_idx = [m for m in range(len(ev)) if abs(ev[m] - E0) < 1e-9]
+    deg = len(deg_idx)
+
+    def op_c(states, Nm1, p):
+        st_m1 = [sum(1 << i for i in c) for c in combinations(range(N), Nm1)]
+        m1 = {s: k for k, s in enumerate(st_m1)}
+        M = lil_matrix((len(st_m1), len(states)))
+        mask = (1 << p) - 1
+        for k, st in enumerate(states):
+            if (st >> p) & 1:
+                par = bin(st & mask).count("1") & 1
+                M[m1[st ^ (1 << p)], k] = -1.0 if par else 1.0
+        return M.tocsr()
+
+    cu = [op_c(up_st, Nup - 1, p) for p in range(N)]
+    cd = [op_c(dn_st, Ndn - 1, p) for p in range(N)]
+    Gu = np.zeros((N, N), dtype=np.complex128)
+    Gd = np.zeros((N, N), dtype=np.complex128)
+    Gamma = np.zeros((nb, nb), dtype=np.complex128)
+    for m in deg_idx:
+        psi = ec[:, m].reshape(du, dd)
+        Cu_p = [cu[p] @ psi for p in range(N)]
+        Cd_p = [psi @ cd[p].T for p in range(N)]
+        for p in range(N):
+            for q in range(N):
+                Gu[p, q] += np.vdot(Cu_p[p], Cu_p[q]) / deg
+                Gd[p, q] += np.vdot(Cd_p[p], Cd_p[q]) / deg
+        B_mat = np.stack([((Cu_p[a] @ cd[b0].T + Cu_p[b0] @ cd[a].T) / np.sqrt(2.0)).ravel() for (a, b0) in bonds])
+        Gamma += (B_mat.conj() @ B_mat.T) / deg
+    N_bond = np.zeros((nb, nb), dtype=np.complex128)
+    for bi, (a, b0) in enumerate(bonds):
+        for bj, (c0, d0) in enumerate(bonds):
+            N_bond[bi, bj] = 0.5 * (Gu[a, c0] * Gd[b0, d0] + Gu[a, d0] * Gd[b0, c0]
+                                    + Gu[b0, c0] * Gd[a, d0] + Gu[b0, d0] * Gd[a, c0])
+    Gamma_conn = Gamma - N_bond
+    M_mat = np.zeros((N, nb))
+    for x in range(Lx):
+        for y in range(Ly):
+            i = idx(x, y)
+            M_mat[i, idx(x, y)] += 0.25; M_mat[i, idx(x - 1, y)] += 0.25
+            M_mat[i, N + idx(x, y)] -= 0.25; M_mat[i, N + idx(x, y - 1)] -= 0.25
+    P4b = M_mat @ Gamma_conn @ M_mat.T
+    return E0 / N, N_bond, Gamma_conn, P4b, deg
+
 
 def verify_pillar_A():
     print("=" * 88)
     print("PILLAR A: EXACT OPERATOR-ALGEBRAIC, TRANSFER-FUNCTION, AND BOUNDARY-TWIST THEOREMS")
     print("=" * 88)
 
-    # --- A1(i): Exact 4x2 ED at U=8, t'=-0.2 (n=7/8 and n=3/4) ---
+    # --- A1.1: Exact 4x2 ED at U=8, t'=-0.2 (n=7/8 and n=3/4) ---
     print("\n[A1.1] Exact 2N x 2N Gamma^{conn} & Pauli Wick bound on 4x2 ED (U=8, t'=-0.2):")
+    Lx, Ly = 4, 2
+    N = Lx * Ly
+    nb = 2 * N
+    mids = np.array([(x + 0.5, float(y)) for x in range(Lx) for y in range(Ly)]
+                    + [(float(x), y + 0.5) for x in range(Lx) for y in range(Ly)])
+    sites = np.array([(float(x), float(y)) for x in range(Lx) for y in range(Ly)])
     for Nup, Ndn in [(4, 3), (3, 3)]:
-        Lx, Ly = 4, 2
-        N = Lx * Ly
-        def idx(x, y): return (x % Lx) * Ly + (y % Ly)
-        bonds = ([(idx(x, y), idx(x + 1, y)) for x in range(Lx) for y in range(Ly)]
-                 + [(idx(x, y), idx(x, y + 1)) for x in range(Lx) for y in range(Ly)])
-        nb = len(bonds)
-        up_st = [sum(1 << i for i in c) for c in combinations(range(N), Nup)]
-        dn_st = [sum(1 << i for i in c) for c in combinations(range(N), Ndn)]
-        up_m, dn_m = {s: k for k, s in enumerate(up_st)}, {s: k for k, s in enumerate(dn_st)}
-        du, dd = len(up_st), len(dn_st)
-
-        T = np.zeros((N, N))
-        for (i, j) in bonds:
-            T[i, j] -= 1.0; T[j, i] -= 1.0
-        for x in range(Lx):
-            for y in range(Ly):
-                i = idx(x, y)
-                for dx, dy in [(1, 1), (1, -1)]:
-                    j = idx(x + dx, y + dy)
-                    T[i, j] += 0.2; T[j, i] += 0.2
-
-        def H1_sec(states, smap):
-            H1 = lil_matrix((len(states), len(states)))
-            offs = [(p, q, T[p, q]) for p in range(N) for q in range(N) if p != q and abs(T[p, q]) > 1e-14]
-            for k, st in enumerate(states):
-                for p, q, val in offs:
-                    if ((st >> q) & 1) and not ((st >> p) & 1):
-                        lo, hi = (p, q) if p < q else (q, p)
-                        par = bin(st & (((1 << hi) - 1) ^ ((1 << (lo + 1)) - 1))).count("1") & 1
-                        H1[smap[(st ^ (1 << q)) | (1 << p)], k] += -val if par else val
-            return H1.tocsr()
-
-        diag_U = np.array([8.0 * bin(su & sd).count("1") for su in up_st for sd in dn_st])
-        H = kron(H1_sec(up_st, up_m), eye(dd, format="csr")) + kron(eye(du, format="csr"), H1_sec(dn_st, dn_m)) + diags(diag_U, format="csr")
-        ev, ec = eigsh(H, k=1, which="SA")
-        E0, psi = float(ev[0]), ec[:, 0].reshape(du, dd)
-
-        def op_c(states, Nm1, p):
-            st_m1 = [sum(1 << i for i in c) for c in combinations(range(N), Nm1)]
-            m1 = {s: k for k, s in enumerate(st_m1)}
-            M = lil_matrix((len(st_m1), len(states)))
-            mask = (1 << p) - 1
-            for k, st in enumerate(states):
-                if (st >> p) & 1:
-                    par = bin(st & mask).count("1") & 1
-                    M[m1[st ^ (1 << p)], k] = -1.0 if par else 1.0
-            return M.tocsr()
-
-        cu = [op_c(up_st, Nup - 1, p) for p in range(N)]
-        cd = [op_c(dn_st, Ndn - 1, p) for p in range(N)]
-        Cu_p = [cu[p] @ psi for p in range(N)]
-        Cd_p = [psi @ cd[p].T for p in range(N)]
-        Gu = np.array([[float(np.sum(Cu_p[p] * Cu_p[q])) for q in range(N)] for p in range(N)])
-        Gd = np.array([[float(np.sum(Cd_p[p] * Cd_p[q])) for q in range(N)] for p in range(N)])
-
-        B_mat = np.stack([((Cu_p[a] @ cd[b0].T + Cu_p[b0] @ cd[a].T) / np.sqrt(2.0)).ravel() for (a, b0) in bonds])
-        Gamma = B_mat @ B_mat.T
-        N_bond = np.zeros((nb, nb))
-        for bi, (a, b0) in enumerate(bonds):
-            for bj, (c0, d0) in enumerate(bonds):
-                N_bond[bi, bj] = 0.5 * (Gu[a, c0] * Gd[b0, d0] + Gu[a, d0] * Gd[b0, c0]
-                                        + Gu[b0, c0] * Gd[a, d0] + Gu[b0, d0] * Gd[a, c0])
-        Gamma_conn = Gamma - N_bond
-        M_mat = np.zeros((N, nb))
-        for x in range(Lx):
-            for y in range(Ly):
-                i = idx(x, y)
-                M_mat[i, idx(x, y)] += 0.25; M_mat[i, idx(x - 1, y)] += 0.25
-                M_mat[i, N + idx(x, y)] -= 0.25; M_mat[i, N + idx(x, y - 1)] -= 0.25
-        P4b = M_mat @ Gamma_conn @ M_mat.T
-
+        e0, N_bond, Gamma_conn, P4b, deg = _ed_4x2_canonical(Nup, Ndn)
+        assert deg == 1
         ev_N = np.linalg.eigvalsh(N_bond)
         ev_Gc = np.linalg.eigvalsh(Gamma_conn)
         ev_P4 = np.linalg.eigvalsh(P4b)
         assert ev_N[0] >= -1e-12 and ev_N[-1] <= 1.0 + 1e-12
-        assert ev_Gc[0] < -1e-4  # genuinely non-PSD in interacting U=8 ground state!
+        assert ev_Gc[0] < -1e-4  # genuinely non-PSD in interacting U=8 ground state
         assert ev_Gc[0] >= -1.0 - 1e-12 and ev_P4[0] >= -0.5 - 1e-12
 
-        # Exact Bloch projection check
-        mids = np.array([(x + 0.5, float(y)) for x in range(Lx) for y in range(Ly)]
-                        + [(float(x), y + 0.5) for x in range(Lx) for y in range(Ly)])
-        sites = np.array([(float(x), float(y)) for x in range(Lx) for y in range(Ly)])
         max_bloch_err = 0.0
         for mx in range(Lx):
             for my in range(Ly):
@@ -2191,92 +2249,151 @@ def verify_pillar_A():
                 uQ = np.array([0.5 * np.cos(Qx / 2.0), -0.5 * np.cos(Qy / 2.0)])
                 max_bloch_err = max(max_bloch_err, abs(lam4 - float(np.real(uQ.conj() @ GQ @ uQ))))
         assert max_bloch_err < 1e-13
-        print(f"  4x2 (Nup={Nup},Ndn={Ndn}, n={(Nup+Ndn)/N:.3f}): E0/N={E0/N:.6f} | "
+        print(f"  4x2 (Nup={Nup},Ndn={Ndn}, n={(Nup+Ndn)/N:.3f}): E0/N={e0:.6f} | "
               f"eig(N_bond) in [{ev_N[0]:+.5f},{ev_N[-1]:+.5f}] | "
               f"eig(Gamma^conn) in [{ev_Gc[0]:+.5f},{ev_Gc[-1]:+.5f}] | "
               f"Bloch err={max_bloch_err:.2e}")
 
-    # --- A1(ii) & A2: Converse overlap floor, W_L(Q), and macroscopic PDW positive controls ---
+    # --- A1.2: Antiphase overlap floor & exact non-TI sharpness check of Theorem A1 ---
     u_pdw = np.array([0.5 * np.cos(np.pi / 8.0), -0.5])
+    u2_pdw = float(np.dot(u_pdw, u_pdw))
     ov_iso = float((u_pdw @ np.array([1.0, -1.0]) / np.sqrt(2.0)) ** 2)
     ov_y = float((u_pdw @ np.array([0.0, -1.0])) ** 2)
     ov_x = float((u_pdw @ np.array([1.0, 0.0])) ** 2)
     assert abs(ov_iso - (1.0 + np.cos(np.pi / 8.0)) ** 2 / 8.0) < 1e-14
     assert abs(ov_x - (2.0 + np.sqrt(2.0)) / 16.0) < 1e-14
     assert abs(ov_y - 0.25) < 1e-14
-    d_purity = ov_iso / float(np.dot(u_pdw, u_pdw))
-    print(f"\n[A1.2] Antiphase PDW Q=(pi/4,0) projection factors |u^dag v|^2:")
+    d_purity = ov_iso / u2_pdw
+    print(f"\n[A1.2] Antiphase PDW Q=(pi/4,0): ||u||^2={u2_pdw:.6f}; projection factors |u^dag v|^2:")
     print(f"  isotropic d-wave = {ov_iso:.6f} (d-wave purity = {100*d_purity:.4f}%), "
           f"pure y-bond = {ov_y:.6f}, pure x-bond (min d-like) = {ov_x:.6f}")
 
+    # Sharpness check of exact non-TI operator bound on 8x4 lattice across 200 random matrices >= -I
+    rng = np.random.default_rng(7)
+    Lx_s, Ly_s = 8, 4
+    N_s = Lx_s * Ly_s
+    nb_s = 2 * N_s
+    def idx_s(x, y): return (x % Lx_s) * Ly_s + (y % Ly_s)
+    M_s = np.zeros((N_s, nb_s))
+    for x in range(Lx_s):
+        for y in range(Ly_s):
+            i = idx_s(x, y)
+            M_s[i, idx_s(x, y)] += 0.25; M_s[i, idx_s(x - 1, y)] += 0.25
+            M_s[i, N_s + idx_s(x, y)] -= 0.25; M_s[i, N_s + idx_s(x, y - 1)] -= 0.25
+    sites_s = np.array([(float(x), float(y)) for x in range(Lx_s) for y in range(Ly_s)])
+    mids_s = np.array([(x + 0.5, float(y)) for x in range(Lx_s) for y in range(Ly_s)]
+                      + [(float(x), y + 0.5) for x in range(Lx_s) for y in range(Ly_s)])
+    eQ_s = np.exp(1j * (np.pi / 4.0) * sites_s[:, 0]) / np.sqrt(N_s)
+    wQ_s = M_s.T @ eQ_s
+    psi_LO = np.zeros(nb_s)
+    psi_LO[:N_s] = np.cos((np.pi / 4.0) * mids_s[:N_s, 0] + 0.37) / np.sqrt(2.0)
+    psi_LO[N_s:] = -np.cos((np.pi / 4.0) * mids_s[N_s:, 0] + 0.37) / np.sqrt(2.0)
+    psi_LO /= np.linalg.norm(psi_LO)
+    P_perp = np.eye(nb_s) - np.outer(psi_LO, psi_LO)
+    max_viol, min_gap = -1e9, 1e9
+    for trial in range(200):
+        mu_LO = float(rng.uniform(0.0, 20.0))
+        if trial == 0:
+            G_test = mu_LO * np.outer(psi_LO, psi_LO) - P_perp
+        else:
+            A = rng.normal(size=(nb_s, nb_s)) + 1j * rng.normal(size=(nb_s, nb_s))
+            G_test = mu_LO * np.outer(psi_LO, psi_LO) - P_perp + P_perp @ ((A @ A.conj().T) / (10 * nb_s)) @ P_perp
+        lam4b = float(np.real(np.vdot(wQ_s, G_test @ wQ_s)))
+        rhs_tight = (2.0 / ov_iso) * (lam4b / N_s + u2_pdw / N_s) - 1.0 / N_s
+        max_viol = max(max_viol, (mu_LO / N_s) - rhs_tight)
+        min_gap = min(min_gap, rhs_tight - (mu_LO / N_s))
+    assert max_viol < 1e-12 and abs(min_gap) < 1e-12
+    print(f"  Non-TI finite-size LO bound sharpness (200 matrices >= -I): "
+          f"max_viol={max_viol:.2e}, adversary_gap={min_gap:.2e}")
+
+    # --- A2: Distant-window transfer function W_L(pi/4, 0) & positive controls ---
     print("\n[A2] Exact distant-window transfer function W_L(pi/4, 0) & PDW positive control:")
     for L in [8, 16, 24, 32]:
-        N = L * L
+        N_l = L * L
         xs = np.arange(L)
         dx = np.minimum(xs, L - xs)
         dist = np.sqrt(dx[:, None] ** 2 + dx[None, :] ** 2)
         far = dist >= dist.max() / 2 - 1e-9
-        W_pdw = float(np.mean(np.cos((np.pi / 4.0) * xs[:, None]) * np.ones((1, L))) if False
-                      else np.mean(np.cos((np.pi / 4.0) * np.broadcast_to(xs[:, None], (L, L))[far])))
-        # Positive control: isotropic d-wave LO PDW
+        W_pdw = float(np.mean(np.cos((np.pi / 4.0) * np.broadcast_to(xs[:, None], (L, L))[far])))
         c0 = 0.03
         fx = c0 * np.cos((np.pi / 4.0) * (xs + 0.5))[:, None] * np.ones((1, L))
         fy = -c0 * np.cos((np.pi / 4.0) * xs)[:, None] * np.ones((1, L))
         mu_max = float(np.sum(fx ** 2) + np.sum(fy ** 2))
         g = 0.25 * (fx + np.roll(fx, 1, axis=0)) - 0.25 * (fy + np.roll(fy, 1, axis=1))
-        lam_Q = (np.abs(np.fft.fft2(g)) ** 2) / N
-        Cp = np.fft.fft2(lam_Q).real / N
+        lam_Q = (np.abs(np.fft.fft2(g)) ** 2) / N_l
+        Cp = np.fft.fft2(lam_Q).real / N_l
         q8 = L // 8
         lam_tot = lam_Q[q8, 0] + lam_Q[L - q8, 0]
         d2 = float(Cp[far].mean())
         assert abs(lam_tot / mu_max - ov_iso) < 1e-13
-        assert abs(d2 / (lam_tot / N) - W_pdw) < 1e-13
+        assert abs(d2 / (lam_tot / N_l) - W_pdw) < 1e-13
         print(f"  L={L:2d} (M_far={int(far.sum()):3d}): W_L(pi/4,0)={W_pdw:+.6f} "
               f"(cancels {100*(1-abs(W_pdw)):5.2f}% of PDW) | "
               f"pos-ctrl lam(+/-Q)/mu_max={lam_tot/mu_max:.6f}, Delta2_SC={d2:+.3e}")
 
-    # --- A3: Gauge A == Gauge B across all 30 twist/PDW combinations & Dirichlet kernel ---
-    print("\n[A3] Exact spin-vs-pair Gauge A == Gauge B (30 combinations) & 2303.08376 Dirichlet kernel:")
+    # --- A3: Gauge A == Gauge B (single-particle & interacting ED), Dirichlet kernel, & 5-twist 4x2 ED ---
+    print("\n[A3] Exact spin-vs-pair Gauge A == Gauge B, Dirichlet kernel, & interacting 4x2 ED twists:")
     max_g_diff = 0.0
-    for Lx in [8, 12]:
+    for Lx_t in [8, 12]:
         for txu, txd in [(0.0, 0.0), (np.pi, np.pi), (np.pi / 2, np.pi / 2),
                          (np.pi / 2, -np.pi / 2), (np.pi, 0.0)]:
             for mode in ["uniform", "pdw_cos", "pdw_ff"]:
-                lA = build_lattice(Lx, 4, "pbc", "pbc", txu, txd, 0.0, 0.0, gauge="A")
-                lB = build_lattice(Lx, 4, "pbc", "pbc", txu, txd, 0.0, 0.0, gauge="B")
+                lA = build_lattice(Lx_t, 4, "pbc", "pbc", txu, txd, 0.0, 0.0, gauge="A")
+                lB = build_lattice(Lx_t, 4, "pbc", "pbc", txu, txd, 0.0, 0.0, gauge="B")
                 HA, _, _ = build_pph_matrices(lA, tp=-0.2, U=0.0, mu=-0.5, h_pair=0.05,
                                               pair_weights=make_pair_weights(lA, mode))
                 HB, _, _ = build_pph_matrices(lB, tp=-0.2, U=0.0, mu=-0.5, h_pair=0.05,
                                               pair_weights=make_pair_weights(lB, mode))
                 max_g_diff = max(max_g_diff, float(np.max(np.abs(np.linalg.eigvalsh(HA) - np.linalg.eigvalsh(HB)))))
     assert max_g_diff < 1e-13
-    # Dirichlet kernel check for L=16, theta=pi/2 and TABC 1D/2D average
+
+    # Interacting U=8 Gauge A == Gauge B check on 4x2 ED at quarter-flux (pi/2, pi/2)
+    eA_q, _, _, _, _ = _ed_4x2_canonical(4, 3, np.pi / 2, np.pi / 2, gauge="A")
+    eB_q, _, _, _, _ = _ed_4x2_canonical(4, 3, np.pi / 2, np.pi / 2, gauge="B")
+    assert abs(eA_q - eB_q) < 1e-12
+
     L = 16; th = np.pi / 2; x = np.arange(L); m = np.arange(-L // 2, L // 2)
     Q = (2 * np.pi * m - 2 * th) / L
     w_num = np.abs(np.mean(np.exp(1j * Q[:, None] * x[None, :]), axis=1)) ** 2
     w_ana = (np.sin(th) ** 2) / (L ** 2 * np.sin((np.pi * m - th) / L) ** 2)
     assert np.max(np.abs(w_num - w_ana)) < 1e-14 and abs(w_num.sum() - 1.0) < 1e-14
-    # TABC average of sinc^2(theta/pi) over theta in [-pi/2, pi/2]
     grid = np.linspace(-0.5, 0.5, 100001)
     avg_1d = float(np.trapezoid(np.sinc(grid) ** 2, grid))
     print(f"  Max |eig(Gauge A) - eig(Gauge B)| across 30 (Lx, twist, mode) tests = {max_g_diff:.2e}")
+    print(f"  Interacting 4x2 ED (U=8, n=7/8, qflux pi/2): |E_A - E_B|/N = {abs(eA_q - eB_q):.2e}")
     print(f"  Dirichlet kernel at L=16, theta=pi/2: top modes Q=+-pi/16 carry {w_num.max():.4f} each "
           f"(sum={w_num.sum():.6f}); TABC lowest-mode mean weight: 1D={avg_1d:.4f}, 2D={avg_1d**2:.4f}")
 
+    print("  Exact interacting 4x2 ED (U=8, t'=-0.2, n=7/8) across all 5 spin-dependent twists:")
+    for name, txu, txd in [
+        ("PBC (0,0)",             0.0,       0.0),
+        ("APBC_x (pi,pi)",        np.pi,     np.pi),
+        ("qflux (pi/2,pi/2)",     np.pi / 2, np.pi / 2),
+        ("spin-opp (pi/2,-pi/2)", np.pi / 2, -np.pi / 2),
+        ("1-spin (pi,0)",         np.pi,     0.0),
+    ]:
+        e0, Nb, Gc, _, deg = _ed_4x2_canonical(4, 3, txu, txd, gauge="B")
+        evN = np.linalg.eigvalsh(Nb); evG = np.linalg.eigvalsh(Gc)
+        assert evN[0] >= -1e-12 and evN[-1] <= 1.0 + 1e-12 and evG[0] >= -1.0 - 1e-12
+        ph_p = np.exp(1j * (txu + txd)).real
+        ph_s = np.exp(1j * (txd - txu)).real
+        print(f"    {name:<22s}: E0/N={e0:.6f} (deg={deg}) | pair_bc={ph_p:+.0f}, S+_bc={ph_s:+.0f} | "
+              f"eig(Gamma^conn) in [{evG[0]:+.5f},{evG[-1]:+.5f}]")
+
 
 # ======================================================================================
-# PILLAR B VERIFICATION: FULL SPECTRUM OF 2610.30321v3 STATES
+# PILLAR B VERIFICATION: FULL SPECTRUM & DUAL THEOREM A1 BOUNDS ON arXiv:2610.30321v3
 # ======================================================================================
 
 def verify_pillar_B():
     print("\n" + "=" * 88)
-    print("PILLAR B: CONNECTED PAIR-MATRIX EIGENVALUE SPECTRUM OF arXiv:2610.30321v3 STATES")
+    print("PILLAR B: CONNECTED PAIR-MATRIX SPECTRUM & DUAL THEOREM A1 BOUNDS (arXiv:2610.30321v3)")
     print("=" * 88)
     maps = load_embedded_maps()
     print(f"Loaded embedded MIT-licensed maps (SHA-256 verified: {PAYLOAD_SHA256[:16]}...).\n")
 
     hdr = (f"{'State':<25} {'L':>2} {'c_cor':>5} {'lam(0,0)':>9} {'se_c':>7} "
-           f"{'lam(PDW)':>9} {'se_c':>7} {'lam(CDW)':>8} {'A_dist(PDW)':>11} {'se_c':>8} "
+           f"{'lam(PDW)':>9} {'se_c':>7} {'lam(CDW)':>8} {'max(Q!=0)':>9} {'A_dist(PDW)':>11} {'se_c':>8} "
            f"{'Cx-Cy':>9} {'Sx-Sy':>8}")
     print(hdr)
     print("-" * len(hdr))
@@ -2292,13 +2409,11 @@ def verify_pillar_B():
         dist = np.sqrt(dx[:, None] ** 2 + dx[None, :] ** 2)
         far = dist >= dist.max() / 2 - 1e-9
 
-        # Cross-check Delta^2_SC against published panel_c_orders.csv!
         d2_map = float(Cp[far].mean())
         assert abs(d2_map - info["Delta_SC2_pub"]) < 2e-8
         sig_d2_ind = float(np.sqrt(np.sum(Cp_err[far] ** 2)) / far.sum())
         c_corr = info["Delta_SC2_err_pub"] / sig_d2_ind
 
-        # Dominant stripe axis from Cs structure factor
         Sk = np.fft.ifft2(Cs).real * N
         is_tpm02 = st.startswith("tpm02")
         q_s = L // 8 if is_tpm02 else L // 16
@@ -2316,14 +2431,18 @@ def verify_pillar_B():
             C_exc = np.nan
 
         lam = np.fft.ifft2(Cp).real * N
-        # Verify kinematic zero at (pi, pi) and PSD within numerical precision!
         assert abs(lam[L // 2, L // 2]) < 1e-8
         assert lam.min() > -1e-7
+
+        lam_nz = lam.copy()
+        lam_nz[0, 0] = -1e9
+        max_nz = float(lam_nz.max())
 
         q_pdw = L // 8 if is_tpm02 else L // 16
         q_cdw = L // 4 if is_tpm02 else L // 8
         idx_pdw = (q_pdw, 0) if axis == 0 else (0, q_pdw)
         idx_cdw = (q_cdw, 0) if axis == 0 else (0, q_cdw)
+        lam_23 = float(lam[3, 0] if axis == 0 else lam[0, 3]) if L == 32 else np.nan
 
         def lam_se(qi, qj):
             c = np.cos(2 * np.pi * (qi * xs[:, None] + qj * xs[None, :]) / L)
@@ -2341,11 +2460,12 @@ def verify_pillar_B():
         lc = float(lam[idx_cdw])
         Ad, Ad_se = A_dist(*idx_pdw)
         rows[st] = dict(N=N, l0=l0, l0_se=l0_se, lp=lp, lp_se=lp_se, lc=lc,
-                        Ad=Ad, Ad_se=Ad_se, d2=d2_map, d2_err=info["Delta_SC2_err_pub"],
+                        max_nz=max_nz, lam_23=lam_23, Ad=Ad, Ad_se=Ad_se,
+                        d2=d2_map, d2_err=info["Delta_SC2_err_pub"],
                         C_exc=C_exc, S_exc=S_exc)
         c_str = f"{C_exc:9.2e}" if np.isfinite(C_exc) else f"{'n/a':>9}"
         print(f"{st:<25} {L:2d} {c_corr:5.2f} {l0:9.5f} {l0_se:7.5f} "
-              f"{lp:9.5f} {lp_se:7.5f} {lc:8.5f} {Ad:+11.3e} {Ad_se:8.2e} "
+              f"{lp:9.5f} {lp_se:7.5f} {lc:8.5f} {max_nz:9.5f} {Ad:+11.3e} {Ad_se:8.2e} "
               f"{c_str} {S_exc:8.5f}")
 
     # WLS N-scaling slopes
@@ -2360,6 +2480,14 @@ def verify_pillar_B():
         D = S * Sxx - Sx * Sx
         return float((S * Sxy - Sx * Sy) / D), float(np.sqrt(S / D))
 
+    u_pdw = np.array([0.5 * np.cos(np.pi / 8.0), -0.5])
+    u2_pdw = float(np.dot(u_pdw, u_pdw))
+    ov_iso = float((u_pdw @ np.array([1.0, -1.0]) / np.sqrt(2.0)) ** 2)
+    ov_y = 0.25
+    ov_x = float((u_pdw @ np.array([1.0, 0.0])) ** 2)
+    z95 = 1.6448536269514722
+
+    slopes_pdw = {}
     for fam, keys in [
         ("NN-GPEPS (t'=-0.2)", ["tpm02_L16_nngpeps", "tpm02_L24_nngpeps_init16", "tpm02_L32_nngpeps"]),
         ("Pfaffian (t'=-0.2)", ["tpm02_L16_pfaffian", "tpm02_L24_pfaffian", "tpm02_L32_pfaffian"]),
@@ -2368,15 +2496,45 @@ def verify_pillar_B():
     ]:
         s0, e0 = wls(keys, "l0", "l0_se")
         sp, ep = wls(keys, "lp", "lp_se")
+        slopes_pdw[fam] = (sp, ep, keys[-1])
         print(f"  {fam:<22s}: dlam(0,0)/dN = {s0:+.3e} +- {e0:.3e} ({s0/e0:+.1f}sig) | "
               f"dlam(PDW)/dN = {sp:+.3e} +- {ep:.3e} ({sp/ep:+.2f}sig)")
         if "t'=-0.2" in fam:
-            assert s0 / e0 > 8.0, f"Expected strong uniform growth in {fam}"
-            assert abs(sp / ep) < 1.5, f"Expected zero PDW slope in {fam}"
+            assert s0 / e0 > 8.0
+            assert abs(sp / ep) < 1.5
         else:
             assert s0 < 0 and abs(sp / ep) < 1.0
 
-    # Check L=32 NN-GPEPS stripe amplitudes and maximum finite-Q distant-window amplitude
+    # [B.3] Dual Theorem A1 antiphase-PDW bounds (Request #1: both N->inf linear extrap AND finite-size N=1024)
+    print(f"\n[B.3] Dual Theorem A1 antiphase-PDW bounds (||u(pi/4,0)||^2/1024 = {u2_pdw/1024:.3e}):")
+    for fam in ["NN-GPEPS (t'=-0.2)", "Pfaffian (t'=-0.2)", "NN-fPEPS (t'=-0.2)"]:
+        sp, ep, k32 = slopes_pdw[fam]
+        N = rows[k32]["N"]
+        lp_N = rows[k32]["lp"] / N
+        lp_N_se = rows[k32]["lp_se"] / N
+        lp_N_95 = (rows[k32]["lp"] + z95 * rows[k32]["lp_se"]) / N
+        sl_95 = sp + z95 * ep
+        # (a) N->inf linear-extrapolation bounds (assuming lam_4b(Q_PDW) linear in N)
+        lo_inf = 2.0 * sl_95 / ov_iso
+        ff_inf = sl_95 / ov_iso
+        # (b) Unconditional finite-size N=1024 Theorem A1 bounds including ||u||^2/N
+        lo_fs_cons_c = 2.0 * (lp_N + u2_pdw / N) / ov_iso
+        lo_fs_cons_95 = 2.0 * (lp_N_95 + u2_pdw / N) / ov_iso
+        lo_fs_tight_c = lo_fs_cons_c - 1.0 / N
+        lo_fs_tight_95 = lo_fs_cons_95 - 1.0 / N
+        ff_fs_cons_95 = (lp_N_95 + u2_pdw / N) / ov_iso
+        ff_fs_tight_95 = ff_fs_cons_95 - 1.0 / N
+        print(f"  {fam} (N={N}, lam(3pi/16,0)={rows[k32]['lam_23']:.5f}, lam/N={rows[k32]['lam_23']/N:.2e}):")
+        print(f"    (a) N->inf linear extrap (95% CL): dlam/dN < {sl_95:.3e} => "
+              f"LO iso-d < {lo_inf:.3e}, FF iso-d < {ff_inf:.3e}, "
+              f"LO pure-y < {2*sl_95/ov_y:.3e}, LO min-d < {2*sl_95/ov_x:.3e}")
+        print(f"    (b) Finite-size N=1024 Thm A1: lam(PDW)/N = {lp_N:.3e} +- {lp_N_se:.2e} (95% CL < {lp_N_95:.3e})")
+        print(f"        Conservative (+||u||^2/N): LO iso-d <= {lo_fs_cons_c:.3e} (central) / {lo_fs_cons_95:.3e} (95% CL); "
+              f"FF iso-d <= {ff_fs_cons_95:.3e} (95% CL)")
+        print(f"        Exact tightened (-1/N)  : LO iso-d <= {lo_fs_tight_c:.3e} (central) / {lo_fs_tight_95:.3e} (95% CL); "
+              f"FF iso-d <= {ff_fs_tight_95:.3e} (95% CL); LO min-d <= {2*(lp_N_95+u2_pdw/N)/ov_x - 1/N:.3e}")
+
+    # [B.4] NN-GPEPS L=32 stripe order summary
     m32 = maps["tpm02_L32_nngpeps__Cp"].astype(np.float64)
     c32 = maps["tpm02_L32_nngpeps__Cc"].astype(np.float64)
     L = 32; xs = np.arange(L); par = np.minimum(xs, L - xs) >= L // 4
@@ -2386,7 +2544,7 @@ def verify_pillar_B():
     kc, *_ = np.linalg.lstsq(X, cc_1d[par], rcond=None)
     Ac = np.sqrt(2.0 * kc[1])
     ms = 2.0 * np.sqrt(rows["tpm02_L32_nngpeps"]["S_exc"])
-    print(f"\n[B.3] NN-GPEPS L=32 ground-state order summary:")
+    print(f"\n[B.4] NN-GPEPS L=32 ground-state order summary:")
     print(f"  Half-filled stripe (lambda_c=4, lambda_s=8): charge amp A_c={Ac:.4f} (Cx-Cy={rows['tpm02_L32_nngpeps']['C_exc']:.2e}), "
           f"spin amp m_s={ms:.4f} (Sx-Sy={rows['tpm02_L32_nngpeps']['S_exc']:.5f})")
     print(f"  Long-range 1D pair profile (|y|>=8): uniform a0={kp[0]:+.3e}, "
@@ -2395,170 +2553,157 @@ def verify_pillar_B():
 
 
 # ======================================================================================
-# PILLAR C VERIFICATION: INDEPENDENT PARTIAL-PH CP-AFQMC + BACK-PROPAGATION
+# PILLAR C VERIFICATION: CP-AFQMC + BP BENCHMARK AUDIT (WITHDRAWAL OF J_perp > 0)
 # ======================================================================================
 
-def _make_edge_pin(Lx, Ly, hm=0.25):
-    hz = np.zeros(Lx * Ly, dtype=np.float64)
-    for y in range(Ly):
-        hz[0 * Ly + y] = hm * ((-1) ** (0 + y))
-        hz[(Lx - 1) * Ly + y] = hm * ((-1) ** ((Lx - 1) + y))
-    return hz
-
-
-def _make_stripe_hz(Lx, Ly, hm_s=0.30, x_node=1.75):
-    hz = np.zeros(Lx * Ly, dtype=np.float64)
-    for x in range(Lx):
-        env = np.cos(np.pi * (x - (x_node - 2.0)) / 4.0)
-        for y in range(Ly):
-            hz[x * Ly + y] = hm_s * ((-1) ** (x + y)) * env
-    return hz
-
-
-def _run_c_job(cfg):
-    Lx, Ly = cfg["Lx"], cfg["Ly"]
-    # Gauge A keeps APBC (theta=pi) strictly real float64 (unitarily equivalent to Gauge B to <1e-13!)
-    lat = build_lattice(Lx, Ly, bcx=cfg["bcx"], bcy=cfg["bcy"],
-                        theta_x_up=cfg["txu"], theta_x_dn=cfg["txd"],
-                        theta_y_up=cfg["tyu"], theta_y_dn=cfg["tyd"],
-                        gauge=cfg.get("gauge", "A"))
-    hz_pin = _make_edge_pin(Lx, Ly, cfg["hm_pin"]) if cfg["hm_pin"] > 0 else None
-    hz_tr = _make_stripe_hz(Lx, Ly, cfg["hm_bulk"]) if cfg["hm_bulk"] > 0 else None
-    if hz_tr is not None and hz_pin is not None:
-        hz_tr = hz_tr + hz_pin
-    elif hz_tr is None:
-        hz_tr = hz_pin
-
-    pw = make_pair_weights(lat, cfg["mode"], x0=cfg["x0"], qx=cfg.get("qx", np.pi / 4.0))
-    qmc = PartialPHCPAFQMC(lat, t=1.0, tp=-0.2, U=8.0, mu=cfg["mu"], h_pair=cfg["h"],
-                           pair_weights=pw, hz_pin=hz_pin, dt=cfg.get("dt", 0.05),
-                           n_walkers=cfg["n_walkers"], seed=cfg["seed"])
-    psi_T, mf = qmc.build_trial_wavefunction(target_n=cfg.get("target_n", 0.875),
-                                             alpha_h_pair=cfg["alpha"] * cfg["h"],
-                                             hz_trial=hz_tr)
-    res = qmc.run(psi_T, n_eq=cfg["n_eq"], n_meas=cfg["n_meas"],
-                  n_reorth=5, n_pop=5, L_bp=cfg["L_bp"], bp_stride=cfg["bp_stride"])
-    res["tag"] = cfg["tag"]
-    res["h"] = cfg["h"]
-    res["mu"] = cfg["mu"]
-    res["mode"] = cfg["mode"]
-    res["alpha"] = cfg["alpha"]
-    res["delta_mf"] = mf["delta_mf"]
-    res["e_can"] = res["omega_per_site"] + cfg["mu"] * res["n_bp"]
-    if Lx == 16 and Ly == 4 and cfg["h"] == 0.0:
-        res["n_x"] = res["n_site_bp"].reshape(Lx, Ly).mean(axis=1)
-        res["sz_stag"] = np.array([
-            np.mean([((-1) ** (x + y)) * res["sz_site_bp"][x * Ly + y] for y in range(Ly)])
-            for x in range(Lx)
-        ])
-    return res
+def _run_c3_seed(args):
+    bcx, mu, h_pair, mode, ah, L_bp, dt, hm_pin, target_n, seed = args
+    lat = build_lattice(4, 2, bcx, "pbc")
+    hz_pin = make_edge_pin(4, 2, hm_pin) if hm_pin > 0 else None
+    pw = make_pair_weights(lat, mode, x0=0.75 if bcx == "obc" else 0.0, qx=np.pi / 2.0)
+    qmc = PartialPHCPAFQMC(lat, t=1.0, tp=-0.2, U=8.0, mu=mu, h_pair=h_pair,
+                           pair_weights=pw, hz_pin=hz_pin, dt=dt, n_walkers=200, seed=seed)
+    psi_T, info = qmc.build_trial_wavefunction(target_n=target_n, alpha_h_pair=ah, hz_trial=hz_pin)
+    r = qmc.run(psi_T, n_eq=100, n_meas=300, n_reorth=5, n_pop=5,
+                L_bp=L_bp, bp_stride=L_bp, meas_stride=5, clip_bp=False)
+    r["d_mf"] = info["delta_mf"]
+    return r
 
 
 def verify_pillar_C():
     print("\n" + "=" * 88)
-    print("PILLAR C: INDEPENDENT PARTIAL-PH CP-AFQMC + BACK-PROPAGATION (t=1, t'=-0.2, U=8, n=7/8)")
+    print("PILLAR C: CP-AFQMC + BACK-PROPAGATION BENCHMARK AUDIT (WHY J_perp > 0 IS WITHDRAWN)")
     print("=" * 88)
 
-    # --- C0: Exact 4x2 ED benchmark of Partial-PH CP-AFQMC + BP ---
-    print("\n[C0] Benchmark of Partial-PH CP-AFQMC + BP against exact 4x2 ED (U=8, t'=-0.2, mu=1.0, h=0.05):")
+    # --- C1: Exact 2x2 1-step HS identity & demonstration of |d_w|<1 clipping bias ---
+    print("\n[C1] Exact 2x2 Trotter check & |d_w|<1 BP clipping-bias audit (U=8, t'=-0.2, mu=1.0, h=0.05):")
+    lat2 = build_lattice(2, 2, "pbc", "pbc")
+    pw2 = make_pair_weights(lat2, "uniform")
+    N2 = 4
+    basis2, H_sp2, P_sp2, H1_2, _, const_E2 = build_pph_fock_ops(
+        lat2, t=1.0, tp=-0.2, U=8.0, mu=1.0, h_pair=0.05, pair_weights=pw2
+    )
+    dim2 = len(basis2)
+    idx2 = {s: k for k, s in enumerate(basis2)}
+    H1_f2 = np.zeros((dim2, dim2)); V_f2 = np.zeros(dim2)
+    diag2 = np.diag(H1_2).real
+    for k, st in enumerate(basis2):
+        H1_f2[k, k] = sum(diag2[p] for p in range(2 * N2) if (st >> p) & 1) + const_E2
+        V_f2[k] = -0.5 * 8.0 * sum((((st >> i) & 1) + ((st >> (N2 + i)) & 1) - 1) ** 2 for i in range(N2))
+        for p in range(2 * N2):
+            for q in range(2 * N2):
+                if p != q and abs(H1_2[p, q]) > 1e-14 and ((st >> q) & 1) and not ((st >> p) & 1):
+                    lo, hi = (p, q) if p < q else (q, p)
+                    par = bin(st & (((1 << hi) - 1) ^ ((1 << (lo + 1)) - 1))).count("1") & 1
+                    H1_f2[idx2[(st ^ (1 << q)) | (1 << p)], k] += (-1.0 if par else 1.0) * H1_2[p, q].real
+    P_f2 = P_sp2.toarray().real
+    ed2 = exact_diag_pph(lat2, t=1.0, tp=-0.2, U=8.0, mu=1.0, h_pair=0.05, pair_weights=pw2)
+    dt2 = 0.025
+    BK2 = expm(-0.5 * dt2 * H1_f2); BV2 = np.diag(np.exp(-dt2 * V_f2)); B_step2 = BK2 @ BV2 @ BK2
+    qmc2 = PartialPHCPAFQMC(lat2, t=1.0, tp=-0.2, U=8.0, mu=1.0, h_pair=0.05, pair_weights=pw2, dt=dt2, n_walkers=400, seed=42)
+    psi2, _ = qmc2.build_trial_wavefunction(target_n=ed2["n_avg"], alpha_h_pair=0.05)
+    vT2 = np.array([np.linalg.det(psi2[[p for p in range(2 * N2) if (st >> p) & 1], :]) for st in basis2])
+    vT2 /= np.linalg.norm(vT2)
+    # Exact 1-step HS sum over all 2^4 = 16 configs
+    v_sum = np.zeros(dim2)
+    for xs in product([1, -1], repeat=N2):
+        psi_x = qmc2.BK_half @ psi2
+        pref = 1.0
+        for i, xv in enumerate(xs):
+            fac = qmc2.expg[0] if xv > 0 else qmc2.expg[1]
+            pref *= 0.5 * (qmc2.hs_pref[0] if xv > 0 else qmc2.hs_pref[1])
+            psi_x[i, :] *= fac; psi_x[N2 + i, :] *= fac
+        psi_x = qmc2.BK_half @ psi_x
+        vx = np.array([np.linalg.det(psi_x[[p for p in range(2 * N2) if (st >> p) & 1], :]) for st in basis2])
+        v_sum += pref * np.exp(-dt2 * const_E2) * vx
+    v_ex1 = B_step2 @ vT2
+    hs_rel_err = float(np.linalg.norm(v_sum - (np.dot(v_sum, v_ex1) / np.dot(v_ex1, v_ex1)) * v_ex1) / np.linalg.norm(v_ex1))
+    assert hs_rel_err < 1e-14
+    vR2 = vT2.copy()
+    for _ in range(200): vR2 = B_step2 @ vR2; vR2 /= np.linalg.norm(vR2)
+    vL2 = vT2.copy()
+    for _ in range(60): vL2 = B_step2 @ vL2; vL2 /= np.linalg.norm(vL2)
+    d_exact_trot = float((vL2 @ P_f2 @ vR2) / (vL2 @ vR2))
+    r2_raw = PartialPHCPAFQMC(lat2, t=1.0, tp=-0.2, U=8.0, mu=1.0, h_pair=0.05, pair_weights=pw2, dt=dt2, n_walkers=400, seed=42).run(
+        psi2, n_eq=120, n_meas=240, L_bp=60, bp_stride=60, meas_stride=5, clip_bp=False)
+    r2_clip = PartialPHCPAFQMC(lat2, t=1.0, tp=-0.2, U=8.0, mu=1.0, h_pair=0.05, pair_weights=pw2, dt=dt2, n_walkers=400, seed=42).run(
+        psi2, n_eq=120, n_meas=240, L_bp=60, bp_stride=60, meas_stride=5, clip_bp=True)
+    assert abs(r2_raw["delta_bp"] - d_exact_trot) < 0.015
+    assert r2_clip["delta_bp"] < 0.65 * d_exact_trot  # old |d_w|<1 clipping drops ~45-50% of signal!
+    print(f"  2x2 exact 1-step HS residual = {hs_rel_err:.2e}")
+    print(f"  2x2 exact Trotter BP (L_f=200, L_bp=60): D_bp = {d_exact_trot:.5f} | "
+          f"CP-AFQMC unclipped = {r2_raw['delta_bp']:.5f} | old clipped (|d_w|<1) = {r2_clip['delta_bp']:.5f} "
+          f"({100*(r2_clip['delta_bp']-d_exact_trot)/d_exact_trot:+.1f}% bias)")
+
+    # --- C2: Exact zero-CP Fock-space finite-tau_BP convergence on 4x2 ---
+    print("\n[C2] Exact zero-CP Fock-space finite-tau_BP convergence on 4x2 PBC (mu=1.0, h=0.05, uniform):")
     lat4 = build_lattice(4, 2, "pbc", "pbc")
-    for mode in ["uniform", "pdw_cos"]:
-        pw = make_pair_weights(lat4, mode, qx=np.pi / 2.0)
-        ed = exact_diag_pph(lat4, t=1.0, tp=-0.2, U=8.0, mu=1.0, h_pair=0.05, pair_weights=pw)
-        qmc = PartialPHCPAFQMC(lat4, t=1.0, tp=-0.2, U=8.0, mu=1.0, h_pair=0.05,
-                               pair_weights=pw, dt=0.025, n_walkers=160, seed=123)
-        psi_T, _ = qmc.build_trial_wavefunction(target_n=ed["n_avg"], alpha_h_pair=0.02)
-        r = qmc.run(psi_T, n_eq=80, n_meas=240, n_reorth=5, n_pop=5, L_bp=25, bp_stride=25)
-        assert abs(r["omega_per_site"] - ed["e_per_site"]) < 0.008
-        assert abs(r["delta_bp"] - ed["delta_avg"]) < 0.010
-        print(f"  4x2 {mode:<7s}: ED  e={ed['e_per_site']:.5f}, n={ed['n_avg']:.4f}, D={ed['delta_avg']:.5f} | "
-              f"QMC(BP) e={r['omega_per_site']:.5f}+-{r['omega_se']:.4f}, n={r['n_bp']:.4f}, "
-              f"D={r['delta_bp']:.5f}+-{r['delta_bp_se']:.4f}")
+    pw4_u = make_pair_weights(lat4, "uniform", qx=np.pi / 2.0)
+    ed4_10 = exact_diag_pph(lat4, t=1.0, tp=-0.2, U=8.0, mu=1.0, h_pair=0.05, pair_weights=pw4_u)
+    N4 = 8
+    H4_shift = ed4_10["H_sp"] - ed4_10["E0"] * eye(len(ed4_10["basis"]), format="csr")
+    qmc4_tmp = PartialPHCPAFQMC(lat4, t=1.0, tp=-0.2, U=8.0, mu=1.0, h_pair=0.05, pair_weights=pw4_u, dt=0.025)
+    for ah in [0.00, 0.02]:
+        psi_t, _ = qmc4_tmp.build_trial_wavefunction(target_n=ed4_10["n_avg"], alpha_h_pair=ah)
+        vT4 = np.array([np.linalg.det(psi_t[[p for p in range(2 * N4) if (st >> p) & 1], :]) for st in ed4_10["basis"]])
+        vT4 /= np.linalg.norm(vT4)
+        vals = []
+        for tau in [0.625, 1.25, 2.0, 5.0]:
+            vL = expm_multiply(-tau * H4_shift, vT4)
+            d_ex = float(np.dot(vL, ed4_10["P_sp"] @ ed4_10["v0"]) / np.dot(vL, ed4_10["v0"]))
+            vals.append((tau, d_ex))
+        print(f"  Trial alpha*h={ah:.2f} (ED D={ed4_10['delta_avg']:.5f}): " +
+              ", ".join(f"tau={t:.3f}->{d:.5f} ({100*(d-ed4_10['delta_avg'])/ed4_10['delta_avg']:+.1f}%)" for t, d in vals))
+        if ah == 0.0:
+            assert (vals[1][1] - ed4_10["delta_avg"]) / ed4_10["delta_avg"] < -0.25  # >25% finite-tau bias at tau=1.25
 
-    # --- C1 & C2: 11 high-tau_BP (L_bp=25, tau_BP=1.25/t) pairing-neutral CP-AFQMC+BP jobs ---
-    # Runs in 1 single wave on <=11 spawned workers (~150 CPU-s total: ~20s uncontended, <100s shared).
-    base_kw = dict(bcx="obc", bcy="pbc", txu=0.0, txd=0.0, tyu=0.0, tyd=0.0,
-                   x0=1.75, hm_pin=0.25, hm_bulk=0.3, mu=1.50, gauge="A",
-                   n_walkers=112, n_eq=30, n_meas=100, L_bp=25, bp_stride=18)
-    tor_kw = dict(bcx="pbc", bcy="pbc", tyu=0.0, tyd=0.0, x0=0.0, hm_pin=0.0, hm_bulk=0.0, gauge="B",
-                  n_walkers=80, n_eq=25, n_meas=85, L_bp=20, bp_stride=16)
+    # --- C3: Independent-seed (S=8) unclipped CP-AFQMC + BP vs exact 4x2 ED ---
+    print("\n[C3] Independent-seed (S=8) unclipped partial-PH CP-AFQMC + BP vs exact 4x2 ED (tau_BP=1.25/t):")
+    ed4_05 = exact_diag_pph(lat4, t=1.0, tp=-0.2, U=8.0, mu=0.50, h_pair=0.05, pair_weights=pw4_u)
+    lat4_c = build_lattice(4, 2, "obc", "pbc")
+    hz4_c = make_edge_pin(4, 2, 0.25)
+    pw4_cu = make_pair_weights(lat4_c, "uniform", x0=0.75, qx=np.pi / 2.0)
+    pw4_cp = make_pair_weights(lat4_c, "pdw_sq", x0=0.75, qx=np.pi / 2.0)
+    ed4_cu = exact_diag_pph(lat4_c, t=1.0, tp=-0.2, U=8.0, mu=1.40, h_pair=0.05, pair_weights=pw4_cu, hz_pin=hz4_c)
+    ed4_cp = exact_diag_pph(lat4_c, t=1.0, tp=-0.2, U=8.0, mu=1.40, h_pair=0.05, pair_weights=pw4_cp, hz_pin=hz4_c)
 
-    jobs = [
-        # 1. h=0 4-stripe profile on 16x4 edge-pinned cylinder (1 job)
-        dict(base_kw, tag="cyl_h0_stripe",       Lx=16, Ly=4, h=0.0,  mode="uniform", alpha=0.0, hm_bulk=0.3, seed=8002),
-        # 2. Constant-envelope inter-stripe Josephson interferometer (h=0.04, 0.06, 0.08)
-        #    with IDENTICAL pairing-neutral (alpha=0) 4-stripe trial state (zero trial bias, 6 jobs)
-        dict(base_kw, tag="cyl_a0_h0.04_unif",   Lx=16, Ly=4, h=0.04, mode="uniform", alpha=0.0, seed=8103),
-        dict(base_kw, tag="cyl_a0_h0.04_pdwsq",  Lx=16, Ly=4, h=0.04, mode="pdw_sq",  alpha=0.0, seed=8104),
-        dict(base_kw, tag="cyl_a0_h0.06_unif",   Lx=16, Ly=4, h=0.06, mode="uniform", alpha=0.0, seed=8105),
-        dict(base_kw, tag="cyl_a0_h0.06_pdwsq",  Lx=16, Ly=4, h=0.06, mode="pdw_sq",  alpha=0.0, seed=8106),
-        dict(base_kw, tag="cyl_a0_h0.08_unif",   Lx=16, Ly=4, h=0.08, mode="uniform", alpha=0.0, seed=8107),
-        dict(base_kw, tag="cyl_a0_h0.08_pdwsq",  Lx=16, Ly=4, h=0.08, mode="pdw_sq",  alpha=0.0, seed=8108),
-        # 3. Cylinder APBC-y energy-jump & pairing volatility check at h=0.04 (1 job, real Gauge A)
-        dict(base_kw, tag="cyl_APBCy_h0.04_unif", Lx=16, Ly=4, h=0.04, mode="uniform", alpha=0.0, tyu=np.pi, tyd=np.pi, seed=8201),
-        # 4. Torus pairing-neutral (alpha=0) BC checks at n=0.875 (3 jobs)
-        dict(tor_kw, tag="12x4_PBC_a0_unif",     Lx=12, Ly=4, txu=0.0,       txd=0.0,       mu=1.50, h=0.04, mode="uniform", alpha=0.0, seed=8301),
-        dict(tor_kw, tag="12x4_qflux_a0_unif",   Lx=12, Ly=4, txu=np.pi / 2, txd=np.pi / 2, mu=1.65, h=0.04, mode="uniform", alpha=0.0, seed=8303),
-        dict(tor_kw, tag="8x8_PBC_h0",           Lx=8,  Ly=8, txu=0.0,       txd=0.0,       mu=1.50, h=0.00, mode="uniform", alpha=0.0, seed=8401, n_walkers=112, n_eq=30, n_meas=100, L_bp=25, bp_stride=18),
+    cfgs = [
+        ("Doped PBC mu=1.00 unif a=0",    "pbc", 1.00, 0.05, "uniform", 0.00, 50, 0.025, 0.0,  ed4_10),
+        ("Doped PBC mu=1.00 unif a=0.02", "pbc", 1.00, 0.05, "uniform", 0.02, 50, 0.025, 0.0,  ed4_10),
+        ("Doped PBC mu=0.50 unif a=0",    "pbc", 0.50, 0.05, "uniform", 0.00, 50, 0.025, 0.0,  ed4_05),
+        ("Doped PBC mu=0.50 unif a=0.05", "pbc", 0.50, 0.05, "uniform", 0.05, 50, 0.025, 0.0,  ed4_05),
+        ("Half-fill CYL mu=1.40 unif",    "obc", 1.40, 0.05, "uniform", 0.05, 50, 0.025, 0.25, ed4_cu),
+        ("Half-fill CYL mu=1.40 pdw_sq",  "obc", 1.40, 0.05, "pdw_sq",  0.05, 50, 0.025, 0.25, ed4_cp),
     ]
-
-    # Schedule complex128 12x4_qflux first so it runs concurrently with real jobs
-    jobs_ordered = [jobs[9]] + jobs[:9] + [jobs[10]]
-    n_proc = min(len(jobs_ordered), os.cpu_count() or 1, 11)
-    print(f"\n[C1-C2] Running {len(jobs_ordered)} parallel pairing-neutral CP-AFQMC+BP jobs across {n_proc} spawned workers...", flush=True)
+    n_seeds = 8
+    tasks = [(bcx, mu, h, m, ah, Lbp, dt, hm, ref["n_avg"], 5000 + 100 * ci + s)
+             for ci, (_, bcx, mu, h, m, ah, Lbp, dt, hm, ref) in enumerate(cfgs)
+             for s in range(n_seeds)]
+    n_proc = min(10, os.cpu_count() or 1)
     t0 = time.time()
-    ctx = mp.get_context("spawn")
-    with ctx.Pool(n_proc) as pool:
-        results_raw = pool.map(_run_c_job, jobs_ordered)
-    res_map = {r["tag"]: r for r in results_raw}
-    results = [res_map[j["tag"]] for j in jobs]
-    print(f"Completed in {time.time() - t0:.1f}s.\n")
-
-    print(f"{'Tag':<22} {'h':>4} {'n_bp':>7} {'D_bp':>9} {'+-se':>8} {'e_can':>9} {'omega/N':>9} {'+-se':>7}")
-    print("-" * 82)
-    for r in results:
-        print(f"{r['tag']:<22} {r['h']:4.2f} {r['n_bp']:7.4f} "
-              f"{r['delta_bp']:9.5f} {r['delta_bp_se']:8.5f} "
-              f"{r['e_can']:9.5f} {r['omega_per_site']:9.5f} {r['omega_se']:7.5f}")
-
-    # Linear WLS susceptibility fit Delta(h) = chi * h for uniform vs pdw_sq on 16x4 cylinder
-    hs = np.array([0.04, 0.06, 0.08])
-    yu = np.array([res_map[f"cyl_a0_h{h:.2f}_unif"]["delta_bp"] for h in hs])
-    su = np.array([res_map[f"cyl_a0_h{h:.2f}_unif"]["delta_bp_se"] for h in hs])
-    yp = np.array([res_map[f"cyl_a0_h{h:.2f}_pdwsq"]["delta_bp"] for h in hs])
-    sp = np.array([res_map[f"cyl_a0_h{h:.2f}_pdwsq"]["delta_bp_se"] for h in hs])
-    wu, wp = 1.0 / su ** 2, 1.0 / sp ** 2
-    chi_u = float(np.sum(wu * hs * yu) / np.sum(wu * hs * hs))
-    chi_u_se = float(1.0 / np.sqrt(np.sum(wu * hs * hs)))
-    chi_p = float(np.sum(wp * hs * yp) / np.sum(wp * hs * hs))
-    chi_p_se = float(1.0 / np.sqrt(np.sum(wp * hs * hs)))
-    dchi = chi_u - chi_p
-    dchi_se = float(np.hypot(chi_u_se, chi_p_se))
-    z_J = dchi / dchi_se
-
-    print(f"\n[C1 Summary] 16x4 edge-pinned 4-stripe cylinder matched-envelope Josephson interferometer (alpha=0, tau_BP=1.25/t):")
-    print(f"  chi_unif   = {chi_u:.5f} +- {chi_u_se:.5f}")
-    print(f"  chi_pdw_sq = {chi_p:.5f} +- {chi_p_se:.5f}  (ratio chi_pdw_sq/chi_unif = {chi_p/chi_u:.3f})")
-    print(f"  Delta_chi (in-phase J_perp > 0) = {dchi:+.5f} +- {dchi_se:.5f} ({z_J:+.2f} sigma)")
-    print("  h=0 stripe sz*(x) [stripe-tr]:", " ".join(f"{v:+.2f}" for v in res_map["cyl_h0_stripe"]["sz_stag"]))
-
-    # Hard assertions on all key Pillar C physical findings
-    assert dchi > 0.0 and z_J > 2.0, f"Expected positive inter-stripe Josephson coupling (>2.0 sigma), got {z_J:.2f}"
-    assert 0.65 < (chi_p / chi_u) < 0.96, f"Expected intra-stripe dominance (0.65..0.96), got {chi_p/chi_u:.3f}"
-    assert res_map["cyl_APBCy_h0.04_unif"]["e_can"] - res_map["cyl_a0_h0.04_unif"]["e_can"] > 0.020
-    # Theorem A3 torus BC & benchmark checks (n=0.875, pairing-neutral alpha=0):
-    r_pbc_u = res_map["12x4_PBC_a0_unif"]["delta_bp"]
-    r_qf_u = res_map["12x4_qflux_a0_unif"]["delta_bp"]
-    assert abs(res_map["12x4_PBC_a0_unif"]["n_bp"] - 0.875) < 3e-3
-    assert abs(res_map["12x4_qflux_a0_unif"]["n_bp"] - 0.875) < 3e-3
-    assert abs(res_map["8x8_PBC_h0"]["n_bp"] - 0.875) < 1e-3
-    assert -0.760 < res_map["8x8_PBC_h0"]["e_can"] < -0.735
-    de_12x4 = res_map["12x4_qflux_a0_unif"]["e_can"] - res_map["12x4_PBC_a0_unif"]["e_can"]
-    print(f"\n[C2 Summary] Pairing-neutral (alpha=0) torus BC & benchmark checks at n=0.875:")
-    print(f"  12x4 PBC (mu=1.50): unif={r_pbc_u:.5f}+-{res_map['12x4_PBC_a0_unif']['delta_bp_se']:.5f}, e_can={res_map['12x4_PBC_a0_unif']['e_can']:.5f}")
-    print(f"  12x4 qflux pi/2 (mu=1.65): unif={r_qf_u:.5f}+-{res_map['12x4_qflux_a0_unif']['delta_bp_se']:.5f}, de_can={de_12x4:+.5f}")
-    print(f"  16x4 cyl APBC-y energy shift = {res_map['cyl_APBCy_h0.04_unif']['e_can'] - res_map['cyl_a0_h0.04_unif']['e_can']:+.5f} t/site")
-    print(f"  8x8 PBC h=0 benchmark: n={res_map['8x8_PBC_h0']['n_bp']:.5f}, e_can={res_map['8x8_PBC_h0']['e_can']:.5f} +- {res_map['8x8_PBC_h0']['omega_se']:.5f}")
+    with mp.get_context("spawn").Pool(n_proc) as pool:
+        out = pool.map(_run_c3_seed, tasks)
+    print(f"  Completed {len(tasks)} independent-seed 4x2 runs across {n_proc} workers in {time.time()-t0:.1f}s:")
+    for ci, (lab, bcx, mu, h, m, ah, Lbp, dt, hm, ref) in enumerate(cfgs):
+        sub = out[ci * n_seeds:(ci + 1) * n_seeds]
+        ds = np.array([r["delta_bp"] for r in sub])
+        es = np.array([r["omega_per_site"] for r in sub])
+        ns = np.array([r["n_bp"] for r in sub])
+        dm, dse = float(ds.mean()), float(ds.std(ddof=1) / np.sqrt(n_seeds))
+        em, ese = float(es.mean()), float(es.std(ddof=1) / np.sqrt(n_seeds))
+        rel = 100.0 * (dm - ref["delta_avg"]) / ref["delta_avg"]
+        z = (dm - ref["delta_avg"]) / dse
+        print(f"  {lab:<30s}: n={ns.mean():.4f} (ED {ref['n_avg']:.4f}) | "
+              f"e={em:.5f}({ese:.5f}) vs {ref['e_per_site']:.5f} | "
+              f"D_bp={dm:.5f}+-{dse:.5f} vs ED {ref['delta_avg']:.5f} ({rel:+.1f}%, {z:+.1f}sig)")
+        if lab.startswith("Doped"):
+            assert abs(rel) > 15.0 and abs(z) > 3.0, (
+                f"Expected >15% (>3sig) systematic CP+BP bias on doped 4x2, got {rel:+.1f}% ({z:+.1f}sig)"
+            )
+        else:
+            assert abs(z) < 3.0, (
+                f"Expected statistical consistency (<3sig) near half-filling, got {rel:+.1f}% ({z:+.1f}sig)"
+            )
 
 
 def main():

@@ -1,6 +1,4 @@
 name,morph_grp,morph_sub,logM_chab,mass_src,logM_orig,dist_mpc,profile,nuc_state,primary_survey,all_surveys,in_A1,in_A2,core_only,sigma_kms,logMBH,logM_def,Rb_pc,Re_kpc,spec_class,raw_class
-4C+74.13,ETG,E,12.023,MV_ETG_Chab,12.38,925.3,core,S0,Dullo19,Dullo19,0,0,1,239,10.71,10.81,2240.0,20.9,,D19|no_pt
-A2261-BCG,ETG,E,12.191,MV_ETG_Chab,12.61,958.8,core,S0,Dullo19,Dullo19,0,0,1,387,10.81,10.65,2710.0,17.6,,D19|no_pt
 CAS1,LTG,Irr,8.658,H21_K,8.766,5.27,unknown,S0,Hoyer21_LV,Hoyer21_LV,1,1,0,,,,,,,Nuc=0|Ref=
 CIRCINUS,LTG,S,10.186,H21_K,11.331,4.21,unknown,S1_pure,Hoyer21_LV,Hoyer21_LV,1,1,0,,,,,,,"Nuc=1|Ref=68,36"
 DW2,LTG,Irr,8.534,H21_K,8.663,6.0,unknown,S0,Hoyer21_LV,Hoyer21_LV,1,1,0,,,,,,,Nuc=0|Ref=
@@ -30,13 +28,10 @@ ESO317-G020,LTG,S,9.879,G14_B_McG14,9.879,32.36,sersic,U_dust,Georgiev14,Georgie
 ESO357-G012,LTG,S,9.26,S4G_3.6um,9.26,22.59,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
 ESO358-G005,LTG,Irr,9.365,H21_K,9.365,20.11,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
 ESO364-G029,LTG,Irr,8.838,H21_K,8.81,9.04,unknown,S0,Hoyer21_LV,Hoyer21_LV,1,1,0,,,,,,,Nuc=0|Ref=
-ESO383-G076,ETG,E,12.495,MV_ETG_Chab,12.04,169.0,core,S0,Dullo19,Dullo19,0,0,1,322,10.44,10.76,1330.0,53.8,,D19|no_pt
 ESO404-G003,LTG,S,9.559,G14_B_McG14,9.559,32.81,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
 ESO418-G008,LTG,S,9.183,S4G_3.6um,9.183,20.73,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
 ESO443-G080,LTG,S,9.356,S4G_3.6um,9.356,36.81,sersic,S0,Georgiev14,Georgiev14,0,1,0,,,,,,,F606W_1_NoNSC
 ESO444-G002,LTG,S,8.771,G14_B_McG14,8.771,20.61,sersic,S0,Georgiev14,Georgiev14,0,1,0,,,,,,,F814W_1_NoNSC
-ESO444-G046,ETG,E,12.343,MV_ETG_Chab,12.84,204.9,core,S0,Dullo19,Dullo19,0,0,1,248,10.43,10.63,1300.0,123.7,,D19|no_pt
-ESO444-G072,ETG,S0,12.103,MV_ETG_Chab,12.06,213.3,core,S0,Dullo19,Dullo19,0,0,1,236,10.05,10.12,640.0,18.4,,D19|no_pt
 ESO462-G015,ETG,E,11.36,2MASS_XSC_K,11.527,80.3,sersic,S1_hyb,Lauer05,Lauer05,0,1,0,289.0,,,,,,nuc=True|spec=|inT4=True|dust=0.1
 ESO498-G005,LTG,S,10.052,G14_B_McG14,10.052,31.92,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
 ESO501-G023,LTG,S,8.502,H21_K,8.651,7.01,unknown,S0,Hoyer21_LV,Hoyer21_LV,1,1,0,,,,,,,Nuc=0|Ref=
@@ -194,7 +189,6 @@ NGC1533,ETG,S0,10.539,S4G_3.6um,10.871,18.38,unknown,S0,Hoyer21_LV,Hoyer21_LV,1,
 NGC1559,LTG,S,10.359,S4G_3.6um,10.359,15.68,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
 NGC1566,LTG,S,10.553,S4G_3.6um,10.61,12.23,sersic,U_agn,CBS,CBS|Georgiev14,1,1,0,,,,,,,Q0|Center saturated with strong AGN emission
 NGC1569,LTG,Irr,8.922,H21_K,8.922,3.19,sersic,S1_pure,Georgiev14,Georgiev14|Hoyer21_LV,1,1,0,,,,,,,G14_nuc
-NGC1600,ETG,E,11.513,2MASS_XSC_K,12.18,66.0,core,S0,Dullo19,Dullo19,0,0,1,331,10.23,10.67,650.0,22.8,,D19|no_pt
 NGC1602,LTG,Irr,9.009,G14_B_McG14,9.009,19.05,sersic,S0,Georgiev14,Georgiev14,0,1,0,,,,,,,"F814W_3_NoNSC,F555W_3,F300W_3"
 NGC1637,LTG,S,9.959,S4G_3.6um,9.959,10.7,sersic,U_dust,Georgiev14,Georgiev14,0,1,0,,,,,,,F606W_1_Extended_complex
 NGC1679,LTG,Irr,9.506,S4G_3.6um,9.506,12.73,sersic,S0,Georgiev14,Georgiev14,0,1,0,,,,,,,F300W_3_NoNSC
@@ -525,8 +519,6 @@ NGC4800,LTG,S,10.432,S4G_3.6um,10.4,22.5,sersic,S1_pure,LeMMINGs,LeMMINGs,1,1,0,
 NGC4806,LTG,S,9.752,G14_B_McG14,9.752,30.9,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
 NGC4826,LTG,S,10.412,S4G_3.6um,11.2,5.34,sersic,S1_hyb,LeMMINGs,LeMMINGs|Hoyer21_LV,1,1,0,96.0,6.33,,,0.47,L,HYB|spec=L|LX=38.1|Re=17.2
 NGC4861,LTG,S,8.882,H21_K,8.882,9.95,sersic,S1_pure,Georgiev14,Georgiev14|Hoyer21_LV,1,1,0,,,,,,,G14_nuc
-NGC4874,ETG,E,11.579,2MASS_XSC_K,11.32,106.4,core,S0,Dullo19,Dullo19,0,0,1,271,10.54,10.81,1630.0,2.5,,D19|no_pt
-NGC4889,ETG,E,11.678,2MASS_XSC_K,12.71,96.6,core,S0,Dullo19,Dullo19,0,0,1,347,10.3,10.97,860.0,256.7,,D19|no_pt
 NGC4900,LTG,S,10.331,S4G_3.6um,10.331,24.71,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
 NGC4904,LTG,S,10.038,S4G_3.6um,10.038,22.84,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
 NGC4914,ETG,E,11.331,2MASS_XSC_K,11.6,70.8,core,S0,LeMMINGs,LeMMINGs,1,1,0,224.7,,,,14.2,ALG,non_nuc|spec=ALG
@@ -618,7 +610,6 @@ NGC6010,LTG,S,10.184,S4G_3.6um,10.414,21.6,sersic,S1_pure,Balcells07,Balcells07,
 NGC6118,LTG,S,10.507,S4G_3.6um,10.507,23.37,sersic,S0,Georgiev14,Georgiev14,0,1,0,,,,,,,"F450W_4_NoNSC,F675W_4"
 NGC613,LTG,S,11.056,S4G_3.6um,10.62,25.12,sersic,U_agn,CBS,CBS,1,1,0,,,,,,,"Q1|Unresolved NSC, weak AGN emissions"
 NGC6140,LTG,S,9.823,S4G_3.6um,9.3,18.6,sersic,S0,LeMMINGs,LeMMINGs|Georgiev14,1,1,0,49.4,,,,0.79,H II,non_nuc|spec=H II
-NGC6166,ETG,E,11.628,2MASS_XSC_K,12.53,130.4,core,U_agn,Dullo19,Dullo19,0,0,1,300,10.68,11.21,2110.0,83.1,,D19|U_agn
 NGC6207,LTG,S,10.051,S4G_3.6um,9.9,19.18,sersic,S1_pure,LeMMINGs,LeMMINGs|Georgiev14,1,1,0,92.1,,,,0.48,H II,NSC|spec=H II|LX=None|Re=3.8
 NGC6217,LTG,S,10.42,S4G_3.6um,10.1,23.9,sersic,S1_pure,LeMMINGs,LeMMINGs|Georgiev14,1,1,0,70.3,,,,0.59,H II,NSC|spec=H II|LX=None|Re=9.9
 NGC625,LTG,Irr,8.739,S4G_3.6um,7.518,3.81,unknown,S0,Hoyer21_LV,Hoyer21_LV,1,1,0,,,,,,,Nuc=0|Ref=25
@@ -676,7 +667,6 @@ NGC959,LTG,S,8.71,2MASS_XSC_K,8.7,5.4,sersic,S1_pure,LeMMINGs,LeMMINGs|Georgiev1
 PGC39764,ETG,E,10.606,H21_K,10.626,16.07,unknown,S0,Hoyer21_LV,Hoyer21_LV,1,1,0,,,,,,,"Nuc=0|Ref=1,62,"
 PGC56821,ETG,E,9.387,2MASS_XSC_K,9.5,27.0,unknown,S0,Baldassare14,Baldassare14,0,1,0,,,,,,,B14=n
 U7399A,ETG,E,9.112,ACSVCS_BT,,16.5,sersic,S1_pure,ACSVCS,ACSVCS,1,1,0,,,,,2.001,,Ia
-UGC10143,ETG,E,11.639,MV_ETG_Chab,12.13,153.4,core,U_agn,Dullo19,Dullo19,0,0,1,276,10.42,10.74,1280.0,31.8,,D19|U_agn
 UGC12082,LTG,S,8.891,G14_B_McG14,8.891,13.93,sersic,S0,Georgiev14,Georgiev14,0,1,0,,,,,,,F814W_1_NoNSC
 UGC12732,LTG,S,8.672,S4G_3.6um,8.672,12.4,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
 UGC2773,LTG,Irr,8.922,H21_K,8.968,7.52,unknown,S0,Hoyer21_LV,Hoyer21_LV,1,1,0,,,,,,,Nuc=0|Ref=
@@ -688,7 +678,6 @@ UGC4988,LTG,Irr,8.619,G14_B_McG14,8.619,21.18,sersic,S1_pure,Georgiev14,Georgiev
 UGC5015,LTG,S,8.579,G14_B_McG14,8.579,22.18,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
 UGC5189,LTG,S,9.572,G14_B_McG14,9.572,42.27,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
 UGC5288,LTG,S,8.574,H21_K,8.281,11.53,unknown,S0,Hoyer21_LV,Hoyer21_LV,1,1,0,,,,,,,Nuc=0|Ref=10
-UGC579,ETG,E,11.979,MV_ETG_Chab,12.49,185.7,core,S0,Dullo19,Dullo19,0,0,1,287,10.08,10.17,670.0,96.1,,D19|no_pt
 UGC5981,LTG,S,10.047,G14_B_McG14,10.047,39.45,sersic,U_dust,Georgiev14,Georgiev14,0,1,0,,,,,,,"F555W_1_Extended_complex,F814W_1"
 UGC6192,LTG,S,8.747,G14_B_McG14,8.747,28.84,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
 UGC6931,LTG,Irr,8.756,G14_B_McG14,8.756,17.62,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc

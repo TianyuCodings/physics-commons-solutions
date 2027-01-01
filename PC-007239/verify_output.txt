@@ -1,6 +1,6 @@
-==============================================================================
+====================================================================================
 PILLAR 1: CLEAN T=0 & FINITE-T QMC COEXISTENCE BOUNDS
-==============================================================================
+====================================================================================
 SiGe/Si/SiGe QW: a_B = 3.5093 nm, Ha* = 377.912 K, d_eff = 1110 nm
 Si MOSFET:       a_B = 2.1446 nm, Ha* = 1011.929 K, d_eff = 400 nm
 
@@ -33,21 +33,23 @@ Si MOSFET:       a_B = 2.1446 nm, Ha* = 1011.929 K, d_eff = 400 nm
   ns=1.7200e10: dE_M(WC)=+2.789 K, dE_x(FL)=+0.694 K, net=+2.095 K
   ns=2.6400e10: dE_M(WC)=+4.218 K, dE_x(FL)=+1.050 K, net=+3.168 K
 
-==============================================================================
-PILLAR 2: ENERGY BUDGET, CLASSICAL MELTING CEILING (Gamma_m=137) & 3RD LAW
-==============================================================================
-ns(e10)    rs   Tmax   rmin   rmax   rat    TF  Tm137    Gam  %abvTm  dE0_QMC  maxPom  dE_net  Tm*ln4
-   0.92 16.76  0.085  92.16  98.21  1.07 0.272  0.165  265.8     0.0    0.152   0.086   0.066   0.228
-   0.98 16.24  0.157  37.00  61.91  1.67 0.295  0.170  147.8     0.0    0.167   0.094   0.074   0.235
-   1.17 14.86  0.230  15.34  33.86  2.21 0.370  0.186  110.5     4.7    0.216   0.117   0.099   0.257
-   1.35 13.84  0.339   6.44  19.79  3.07 0.441  0.199   80.5    29.3    0.265   0.140   0.125   0.276
-   1.54 12.96  0.484   3.77  14.11  3.75 0.515  0.213   60.2    48.5    0.320   0.163   0.156   0.295
-   1.72 12.26  0.606   2.33  10.74  4.60 0.586  0.225   50.9    60.4    0.374   0.186   0.188   0.312
-   1.90 11.66  0.618   1.52   8.47  5.58 0.657  0.237   52.5    67.9    0.431   0.208   0.223   0.328
-   2.09 11.12  0.812   1.01   6.92  6.88 0.731  0.248   41.9    72.7    0.494   0.232   0.262   0.344
-   2.27 10.67  0.933   0.73   5.76  7.86 0.802  0.259   38.0    76.4    0.555   0.254   0.301   0.358
-   2.64  9.89  1.066   0.39   4.12 10.46 0.948  0.279   35.8    79.6    0.689   0.301   0.388   0.386
-   3.01  9.27  1.224   0.21   2.44 11.42 1.093  0.298   33.3    86.5    0.830   0.347   0.484   0.413
+====================================================================================
+PILLAR 2: ENERGY BUDGET, CLASSICAL MELTING CEILING (Gamma_m=137/125/120) & 3RD LAW
+====================================================================================
+   ns    rs  Tmax  rmin  rmax   rat    TF Tm137 Tm125   Gam  %137  %125    dE0   Pom    net Tm*ln4
+ 0.92 16.76 0.085 92.16 98.21  1.07 0.272 0.165 0.180 265.8   0.0   0.0  0.152 0.086  0.066  0.228
+ 0.98 16.24 0.157 37.00 61.91  1.67 0.295 0.170 0.186 147.8   0.0   0.0  0.167 0.094  0.074  0.235
+ 1.17 14.86 0.230 15.34 33.86  2.21 0.370 0.186 0.203 110.5   4.7   1.8  0.216 0.117  0.099  0.257
+ 1.35 13.84 0.339  6.44 19.79  3.07 0.441 0.199 0.218  80.5  29.3  21.3  0.265 0.140  0.125  0.276
+ 1.54 12.96 0.484  3.77 14.11  3.75 0.515 0.213 0.233  60.2  48.5  40.3  0.320 0.163  0.156  0.295
+ 1.72 12.26 0.606  2.33 10.74  4.60 0.586 0.225 0.247  50.9  60.4  52.6  0.374 0.186  0.188  0.312
+ 1.90 11.66 0.618  1.52  8.47  5.58 0.657 0.237 0.259  52.5  67.9  60.6  0.431 0.208  0.223  0.328
+ 2.09 11.12 0.812  1.01  6.92  6.88 0.731 0.248 0.272  41.9  72.7  65.9  0.494 0.232  0.262  0.344
+ 2.27 10.67 0.933  0.73  5.76  7.86 0.802 0.259 0.283  38.0  76.4  70.2  0.555 0.254  0.301  0.358
+ 2.64  9.89 1.066  0.39  4.12 10.46 0.948 0.279 0.306  35.8  79.6  74.9  0.689 0.301  0.388  0.386
+ 3.01  9.27 1.224  0.21  2.44 11.42 1.093 0.298 0.326  33.3  86.5  83.2  0.830 0.347  0.484  0.413
+  Hierarchy check across all 11 densities: T_m^cl(137)=0.165-0.298 K < T_F^exp=0.272-1.093 K < sqrt(T_F*V_C)=2.47-6.68 K < V_C=22.5-40.8 K
+  Rise fraction above T_m^cl for ns>=1.54e10: Gamma_m=137 -> 48.5%-86.5%, Gamma_m=125 -> 40.3%-83.2%, Gamma_m=120 -> 36.6%-81.5%
 
 B=B* (Spin-polarized, N_c=2) Energy Budget & T_max Comparison:
 ns(e10)    rs  Tmax*  Tmax0  T*/T0   rmin   rmax   rat   TF*   dE0*  maxPom*  dE_net*
@@ -66,13 +68,32 @@ ns(e10)    rs  Tmax*  Tmax0  T*/T0   rmin   rmax   rat   TF*   dE0*  maxPom*  dE
   ns=2.64e10 (rs= 9.89): dE0_DN09=0.366 K, dE0_ADV24=0.461 K, maxPom(Nc=2)=0.142 K, net_ADV24=+0.320 K
   ns=3.01e10 (rs= 9.27): dE0_DN09=0.448 K, dE0_ADV24=0.553 K, maxPom(Nc=2)=0.162 K, net_ADV24=+0.391 K
 
-==============================================================================
-PILLAR 3: DEVICE-CONSTRAINED DISORDER COEXISTENCE BOUNDS
-==============================================================================
+====================================================================================
+PILLAR 3: DISORDER COEXISTENCE BOUNDS, SCREENING SCALING & SENSITIVITY
+====================================================================================
 [3A] Remote impurities (z_i=150 nm): tau_tr/tau_q(pure remote) = 427.8
      From mu_q=10 m^2/Vs: n_i^rem <= 4.005e+11 cm^-2 -> dn_LR <= 0.837e10 cm^-2
-     From SdH nu=72 @ 0.1 T (n_s=17.41e10, T_D=0.12 K): dn_LR <= 0.457e10 cm^-2
-     Long-range puddle x_c_max (m*=2m_b, sigma_n=0.46e10): at ns=2.64: 9.54e-07; at ns=3.01: 1.26e-08
+     Direct SdH bounds (100% of T_D attributed to Gaussian dn_LR):
+       ns=17.41e10 (nu=72, B=0.100T, TD=0.12K, mF=0.25me): Dingle=4.41 -> dn_LR <= 0.457e10 cm^-2
+       ns= 9.10e10 (nu=24, B=0.157T, TD=0.12K, mF=0.25me): Dingle=2.81 -> dn_LR <= 0.572e10 cm^-2
+       ns= 4.30e10 (nu=10, B=0.178T, TD=0.15K, mF=0.33me): Dingle=4.09 -> dn_LR <= 0.783e10 cm^-2
+
+     Linear-screening transfer of quenched remote-impurity delta_n_LR(n_s) with QMC alpha_FL(r_s) & gate:
+       Coulomb stiffness at q_typ=1/(2z_i): V_C(q_typ) = 537.1 Ha* a_B^2 >> |alpha_FL(r_s)|
+       ns=17.41e10: alpha_QMC= -4.15 Ha*aB^2 (-0.008 V_C), screen_fac=1.0111 (x1.0000 vs 17.4e10 -> dn<=0.457e10)
+       ns= 4.30e10: alpha_QMC=-11.70 Ha*aB^2 (-0.022 V_C), screen_fac=1.0426 (x1.0312 vs 17.4e10 -> dn<=0.471e10)
+       ns= 3.01e10: alpha_QMC=-14.80 Ha*aB^2 (-0.028 V_C), screen_fac=1.0567 (x1.0451 vs 17.4e10 -> dn<=0.478e10)
+       ns= 2.64e10: alpha_QMC=-16.11 Ha*aB^2 (-0.030 V_C), screen_fac=1.0628 (x1.0512 vs 17.4e10 -> dn<=0.480e10)
+       ns= 1.54e10: alpha_QMC=-22.59 Ha*aB^2 (-0.042 V_C), screen_fac=1.0955 (x1.0835 vs 17.4e10 -> dn<=0.495e10)
+       ns= 0.92e10: alpha_QMC=-30.84 Ha*aB^2 (-0.057 V_C), screen_fac=1.1429 (x1.1303 vs 17.4e10 -> dn<=0.517e10)
+
+     Long-range puddle x_c sensitivity sweep (clean m*=2m_b nose n_max = 0.463e10):
+       sigma_n=0.457e10: xc(2.64)=9.54e-07, xc(3.01)=1.26e-08, P(n_loc<=0 @ MIT 0.88)= 2.7%
+       sigma_n=0.478e10: xc(2.64)=2.59e-06, xc(3.01)=4.86e-08, P(n_loc<=0 @ MIT 0.88)= 3.3%
+       sigma_n=0.783e10: xc(2.64)=2.71e-03, xc(3.01)=5.71e-04, P(n_loc<=0 @ MIT 0.88)=13.1%
+       sigma_n=0.837e10: xc(2.64)=4.63e-03, xc(3.01)=1.17e-03, P(n_loc<=0 @ MIT 0.88)=14.6%
+       sigma_n=1.500e10: xc(2.64)=7.34e-02, xc(3.01)=4.48e-02, P(n_loc<=0 @ MIT 0.88)=27.9%
+       sigma_n=2.000e10: xc(2.64)=1.38e-01, xc(3.01)=1.01e-01, P(n_loc<=0 @ MIT 0.88)=33.0%
 
 [3B] Short-range Joy-Skinner (2026) pinning:
      Peak mobility bound: hbar/(2*pi*tau_tr) = 4.69 mK; RPA S(rs=4.15)=0.00885 -> RPA-screened <= 0.530 K
@@ -88,38 +109,93 @@ PILLAR 3: DEVICE-CONSTRAINED DISORDER COEXISTENCE BOUNDS
      ns=15.0e10 (rs= 6.79): Tm_cl=1.087 K, Tm*ln4=1.507 K, dE0=5.462 K, Pom(2mb)=1.739 K, xc_max(JS)=1.32e-01
      ns=20.0e10 (rs= 5.88): Tm_cl=1.256 K, Tm*ln4=1.741 K, dE0=8.353 K, Pom(2mb)=2.319 K, xc_max(JS)=3.32e-03
 
-==============================================================================
-PILLAR 4: ACOUSTIC PHONONS, SCATTERING BOUNDS (II & III) & EMT FITS (I & IV)
-==============================================================================
+====================================================================================
+PILLAR 4: ACOUSTIC PHONONS, SCATTERING BOUNDS (II & III) & REFITTED EMT (I & IV)
+====================================================================================
 [4A] Length Scales, Acoustic-Phonon Resistivity & Model II / Model III Upper Bounds (B=0):
   ns(e10)   kF*l   l_imp   l_ee  rho_ph dRho_exp  max_II  Nel_req  max_III Tmx/Topt
-     0.92   0.14    8.2n 1206.1n   0.06O    6.050   1.414    0.402    0.201     0.61
-     0.98   0.35   19.9n 400.6n   0.39O   24.915   1.414    0.024    0.586     1.04
-     1.17   0.84   43.9n 269.5n   0.91O   18.524   1.414    0.043    0.797     1.21
-     1.35   2.00   97.3n 163.8n   2.36O   13.344   1.414    0.083    1.221     1.49
-     1.54   3.43  155.8n 102.8n   5.62O   10.344   1.414    0.137    0.931     1.83
-     1.72   5.53  237.8n  80.5n   9.23O    8.401   1.414    0.208    0.771     2.01
-     1.90   8.51  348.3n  92.6n   8.47O    6.953   1.414    0.304    0.931     1.83
-     2.09  12.84  501.0n  63.4n  16.23O    5.913   1.414    0.420    0.669     2.15
-     2.27  17.61  659.5n  55.4n  21.28O    5.027   1.414    0.582    0.609     2.26
-     2.64  32.80 1138.9n  54.8n  24.88O    3.722   1.414    1.061    0.650     2.18
-     3.01  60.53 1968.5n  51.9n  29.93O    2.222   1.414    2.977    0.656     2.17
+     0.92   0.14    8.2n 1206.1n   0.06O    6.050   1.414    0.981    0.201     0.61
+     0.98   0.35   19.9n 400.6n   0.39O   24.915   1.414    0.139    0.586     1.04
+     1.17   0.84   43.9n 269.5n   0.91O   18.524   1.414    0.207    0.797     1.21
+     1.35   2.00   97.3n 163.8n   2.36O   13.344   1.414    0.323    1.221     1.49
+     1.54   3.43  155.8n 102.8n   5.62O   10.344   1.414    0.458    0.931     1.83
+     1.72   5.53  237.8n  80.5n   9.23O    8.401   1.414    0.612    0.771     2.01
+     1.90   8.51  348.3n  92.6n   8.47O    6.953   1.414    0.801    0.931     1.83
+     2.09  12.84  501.0n  63.4n  16.23O    5.913   1.414    1.014    0.669     2.15
+     2.27  17.61  659.5n  55.4n  21.28O    5.027   1.414    1.291    0.609     2.26
+     2.64  32.80 1138.9n  54.8n  24.88O    3.722   1.414    2.043    0.650     2.18
+     3.01  60.53 1968.5n  51.9n  29.93O    2.222   1.414    4.659    0.656     2.17
+
+[4A-ii] Model II Hard-Disk Droplet Sensitivity to (N_el, x_c) and 2D s-Wave Unitarity Check:
+  N_el= 4 (kF*RB=2.000, sig/RB=3.393): xc=0.20->1.394, xc=0.35->2.439 (10/11 exc), xc=0.50->3.484 (10/11 exc), s-wave(0.35)=1.438 kO
+  N_el= 7 (kF*RB=2.646, sig/RB=3.204): xc=0.20->0.995, xc=0.35->1.741 (11/11 exc), xc=0.50->2.488 (10/11 exc), s-wave(0.35)=0.822 kO
+  N_el=10 (kF*RB=3.162, sig/RB=3.109): xc=0.20->0.808, xc=0.35->1.414 (11/11 exc), xc=0.50->2.019 (11/11 exc), s-wave(0.35)=0.575 kO
+  N_el=19 (kF*RB=4.359, sig/RB=2.976): xc=0.20->0.561, xc=0.35->0.982 (11/11 exc), xc=0.50->1.402 (11/11 exc), s-wave(0.35)=0.303 kO
+  N_el=37 (kF*RB=6.083, sig/RB=2.878): xc=0.20->0.389, xc=0.35->0.680 (11/11 exc), xc=0.50->0.972 (11/11 exc), s-wave(0.35)=0.155 kO
   Si MOSFET acoustic phonon check (T=2 K, ns=1e11, w=5 nm): rho_ph = 63.41 Ohm
 
-[4B] Joint Nonlinear Least-Squares Fits to ALL 11 B=0 Curves (1019 points):
-  Model I-pinned (CONSTRAINED, 5 params):   B=0 RMSE= 61.4%, B=B* RMSE= 56.9%, params=[0.0805, 0.15, 191.5029, 0.021, 1.2]
-  Model I-pinned (UNCONSTRAINED, 5 params): B=0 RMSE= 59.3%, B=B* RMSE=110.9%, params=[0.2852, 0.9752, 35.9122, 0.0819, 1.7838]
-  Model I-free (CONSTRAINED, 16 params):    B=0 RMSE= 73.0%, params=[0.0, 0.1218, 5429.984, 0.1425, 1.2]
-  Model I-free (UNCONSTRAINED, 16 params):  B=0 RMSE= 18.3%, params=[-0.0968, 20.0, 1105.9509, 0.5319, 2.5958], rFL(3.01)=0.0128 kO (mu_FL=1626 m^2/Vs), xc in [0.482,0.500]
-  Model I-B insul (UNCONSTR, 14 params):    B=0 RMSE= 29.4%, params=[-0.2271, 20.0, 2.4168], xc in [0.480,0.497]
-  Model IV-stripe (CONSTRAINED, 16 params): B=0 RMSE= 74.4%, params=[0.0618, 0.0396, 76.7406, 0.0908, 1.2]
-  Model IV-stripe (UNCONSTR, 16 params):    B=0 RMSE= 15.7%, params=[-0.5787, 0.3278, 1742.4613, 0.0002, 2.3099], max_xc=0.056
-  Representative Model I-pinned CONSTRAINED curve predictions (B=0):
-    ns=0.92e10: Tmax_exp=0.085 vs fit=0.145 K; rmax_exp=98.21 vs fit=106.42 kO; xc_max=0.579
-    ns=1.54e10: Tmax_exp=0.484 vs fit=0.315 K; rmax_exp=14.11 vs fit=10.95 kO; xc_max=0.387
-    ns=2.64e10: Tmax_exp=1.066 vs fit=0.582 K; rmax_exp=4.12 vs fit=0.44 kO; xc_max=0.049
-    ns=3.01e10: Tmax_exp=1.224 vs fit=0.678 K; rmax_exp=2.44 vs fit=0.22 kO; xc_max=0.013
+====================================================================================
+[4B] REFITTED SECTION 4.4 MODELS — EXACT MEAN REL-RMSE & LOG-RMSE OBJECTIVES
+====================================================================================
+  Trivial zero-microemulsion baselines (x_c = 0):
+    B=0  optimal const (11 params): mean_rel_RMSE = 50.27%, mean_log_RMSE = 50.92%
+    B=0  pinned rho(T_min) (0 par): mean_rel_RMSE = 81.24%, mean_log_RMSE = 123.87%
+    B=B* optimal const (7 params):  mean_rel_RMSE = 15.01%, mean_log_RMSE = 14.90%
+    B=B* pinned rho(T_min) (0 par): mean_rel_RMSE = 25.85%, mean_log_RMSE = 28.16%
+
+  Reviewer test point (eps_pin=0, W_dis=0.15 K, Delta_wc=0, alpha_TF=1.2):
+    Model I-free  (rho_wc0=1000 kO): mean_rel_RMSE = 45.79% (mean_log_RMSE = 66.09%)
+    Model IV-free (rho_wc0= 100 kO): mean_rel_RMSE = 45.47% (mean_log_RMSE = 67.31%)
+
+  [Primary Objective: Exact Mean Relative RMSE across all 11 B=0 curves (1019 pts)]
+    I_pinned  CONSTR   | rel=57.80% | log=111.76% | B*= 94.5%/ 54.1% | mu301=   97 | xc=[0.000,0.951] | gp=[0.1023, 0.0322, 33.0315, 0.111, 1.2]
+    I_pinned  UNCONSTR | rel=24.28% | log= 30.02% | B*= 16.3%/ 14.6% | mu301=  784 | xc=[0.438,0.506] | gp=[0.0, 5.0, 283.0461, 0.4621, 2.406]
+    I_free    CONSTR   | rel=45.79% | log= 66.09% | B*=      ---     | mu301=   52 | xc=[0.000,0.370] | gp=[0.0, 0.1477, 1169.1808, 0.0, 1.2]
+    I_free    UNCONSTR | rel=17.01% | log= 18.29% | B*=      ---     | mu301= 1860 | xc=[0.482,0.500] | gp=[-0.1171, 19.8159, 952.306, 0.6051, 2.7381]
+    IB_insul  CONSTR   | rel=45.83% | log= 66.15% | B*=      ---     | mu301=   52 | xc=[0.000,0.356] | gp=[0.0, 0.1327, 1.2]
+    IB_insul  UNCONSTR | rel=26.17% | log= 29.41% | B*=      ---     | mu301= 1367 | xc=[0.480,0.497] | gp=[-0.244, 20.0, 2.5387]
+    IV_pinned CONSTR   | rel=56.60% | log=131.24% | B*= 27.2%/ 23.2% | mu301=   98 | xc=[0.000,0.749] | gp=[0.15, 0.15, 204.8133, 0.0, 1.2]
+    IV_pinned UNCONSTR | rel=28.90% | log= 30.31% | B*= 20.2%/ 17.6% | mu301= 1136 | xc=[0.621,1.000] | gp=[0.8619, 0.2629, 1.0, 0.015, 2.1961]
+    IV_free   CONSTR   | rel=44.95% | log= 68.27% | B*=      ---     | mu301=   55 | xc=[0.000,0.749] | gp=[0.15, 0.15, 25.0585, 0.0, 1.2]
+    IV_free   UNCONSTR | rel=14.95% | log= 16.73% | B*=      ---     | mu301=  103 | xc=[0.000,0.124] | gp=[-0.3842, 0.2792, 603.8179, 0.0, 2.3344]
+
+  [Companion Objective: Exact Mean Log-RMSE on Constrained Models]
+    I_pinned  CONSTR   | log=111.24% | rel=58.64% | B*= 52.3%/ 44.2% | xc=[0.000,0.584] | gp=[0.0698, 0.098, 100.0511, 0.1279, 1.2]
+    I_free    CONSTR   | log= 45.45% | rel=72.92% | B*=      ---     | xc=[0.000,0.347] | gp=[0.0, 0.1244, 1721.9332, 0.1352, 1.2]
+    IB_insul  CONSTR   | log= 45.46% | rel=72.97% | B*=      ---     | xc=[0.000,0.343] | gp=[0.0, 0.1213, 1.2]
+    IV_pinned CONSTR   | log=105.68% | rel=68.60% | B*= 18.1%/ 16.2% | xc=[0.000,0.749] | gp=[0.15, 0.15, 19.4996, 0.0, 1.2]
+    IV_free   CONSTR   | log= 46.13% | rel=74.38% | B*=      ---     | xc=[0.000,0.658] | gp=[0.0651, 0.0393, 66.6926, 0.0855, 1.2]
+
+  All 11 fitted rho_FL_i (kOhm) for 14-16 parameter models (Mean Rel-RMSE objective):
+    Model                  0.92   0.98   1.17   1.35   1.54   1.72   1.90   2.09   2.27   2.64   3.01
+    I_free(C)            25.117 22.009 16.432 10.062  6.784  4.542  2.982  1.965  1.500  0.805  0.402
+    I_free(U)             0.568  0.413  0.230  0.114  0.072  0.049  0.036  0.029  0.024  0.018  0.011
+    IB_insul(C)          25.062 22.012 16.825 10.539  7.102  4.700  3.041  1.981  1.504  0.804  0.402
+    IB_insul(U)           0.390  0.321  0.209  0.131  0.092  0.068  0.052  0.042  0.035  0.025  0.015
+    IV_free(C)           25.140 22.565 16.423  8.127  4.193  2.352  1.473  1.074  0.921  0.690  0.378
+    IV_free(U)           20.734 17.422 10.124  4.450  2.321  1.368  0.894  0.652  0.524  0.381  0.200
+
+  Representative curve predictions — Model I-pinned CONSTRAINED (Mean Rel-RMSE objective):
+    ns=0.92e10: rFL=26.152 kO, Tmax=0.085 vs 0.060 K, rmax=98.21 vs 113.67 kO, xc0=0.421, xc_max=0.951, relRMSE= 26.2%
+    ns=1.54e10: rFL= 3.766 kO, Tmax=0.484 vs 0.315 K, rmax=14.11 vs  6.39 kO, xc0=0.000, xc_max=0.254, relRMSE= 61.4%
+    ns=2.09e10: rFL= 1.005 kO, Tmax=0.812 vs 0.448 K, rmax= 6.92 vs  1.01 kO, xc0=0.000, xc_max=0.000, relRMSE= 74.1%
+    ns=2.64e10: rFL= 0.393 kO, Tmax=1.066 vs 0.582 K, rmax= 4.12 vs  0.39 kO, xc0=0.000, xc_max=0.000, relRMSE= 79.2%
+    ns=3.01e10: rFL= 0.213 kO, Tmax=1.224 vs 0.036 K, rmax= 2.44 vs  0.21 kO, xc0=0.000, xc_max=0.000, relRMSE= 77.0%
+
+  Representative curve predictions — Model I-free CONSTRAINED (Mean Rel-RMSE objective):
+    ns=0.92e10: rFL=25.117 kO, Tmax=0.085 vs 0.170 K, rmax=98.21 vs 78.10 kO, xc0=0.231, xc_max=0.370, relRMSE= 21.9%
+    ns=1.54e10: rFL= 6.784 kO, Tmax=0.484 vs 0.315 K, rmax=14.11 vs 11.24 kO, xc0=0.032, xc_max=0.201, relRMSE= 43.0%
+    ns=2.09e10: rFL= 1.965 kO, Tmax=0.812 vs 0.448 K, rmax= 6.92 vs  2.30 kO, xc0=0.001, xc_max=0.072, relRMSE= 61.6%
+    ns=2.64e10: rFL= 0.805 kO, Tmax=1.066 vs 0.582 K, rmax= 4.12 vs  0.83 kO, xc0=0.000, xc_max=0.013, relRMSE= 70.1%
+    ns=3.01e10: rFL= 0.402 kO, Tmax=1.224 vs 0.678 K, rmax= 2.44 vs  0.40 kO, xc0=0.000, xc_max=0.003, relRMSE= 69.1%
+
+  Representative curve predictions — Model IV-stripe CONSTRAINED (Mean Rel-RMSE objective):
+    ns=0.92e10: rFL=25.140 kO, Tmax=0.085 vs 0.170 K, rmax=98.21 vs 50.16 kO, xc0=0.608, xc_max=0.749, relRMSE= 27.2%
+    ns=1.54e10: rFL= 4.193 kO, Tmax=0.484 vs 0.315 K, rmax=14.11 vs 12.52 kO, xc0=0.206, xc_max=0.570, relRMSE= 53.3%
+    ns=2.09e10: rFL= 1.074 kO, Tmax=0.812 vs 0.448 K, rmax= 6.92 vs  3.81 kO, xc0=0.024, xc_max=0.331, relRMSE= 54.9%
+    ns=2.64e10: rFL= 0.690 kO, Tmax=1.066 vs 0.582 K, rmax= 4.12 vs  1.67 kO, xc0=0.001, xc_max=0.118, relRMSE= 56.2%
+    ns=3.01e10: rFL= 0.378 kO, Tmax=1.224 vs 0.678 K, rmax= 2.44 vs  0.73 kO, xc0=0.000, xc_max=0.039, relRMSE= 58.8%
 
 [MoSe2 comparison, arXiv:2311.18069] Ha*=10446 K, rs=17.9-27.4, Tm_cl=2.78-4.26 K >> T_elec~0.4 K
 
-ALL QUANTITATIVE CHECKS AND ASSERTIONS PASSED.
+ALL QUANTITATIVE CHECKS AND ASSERTIONS PASSED in 85.6 s.

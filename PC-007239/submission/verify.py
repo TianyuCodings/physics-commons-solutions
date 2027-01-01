@@ -1,17 +1,23 @@
 #!/usr/bin/env python3
 """
 Verification script for Physics Commons problem PC-007239:
-Quantitative resistivity of a two-dimensional electron liquid-crystal microemulsion.
+Quantitative test of Pomeranchuk liquid-crystal microemulsion transport models
+against measured 2D silicon resistivity maxima.
 
 Dependencies: Python 3 standard library, numpy, scipy ONLY. No network access.
-Reproduces all thermodynamic bounds, disorder analyses, acoustic-phonon rates,
-quantum scattering bounds, and nonlinear transport fits reported in SOLUTION.md.
+Reproduces all thermodynamic bounds, melting-temperature hierarchy, disorder
+screening & SdH bounds, acoustic-phonon rates, hard-disk droplet / Stokes drag
+sensitivity bounds, and multi-start global nonlinear transport fits reported
+in SOLUTION.md.
 """
 
+import time
 import numpy as np
 from scipy.interpolate import CubicSpline
-from scipy.optimize import brentq, least_squares
+from scipy.optimize import brentq, minimize, minimize_scalar
 from scipy.special import erfc, jv, spence, yv
+
+T_SCRIPT_START = time.time()
 
 # ==============================================================================
 # 0. Physical Constants & Specified Device Parameters
@@ -50,7 +56,7 @@ NC_EXP_BS = 1.10          # x10^10 cm^-2, measured B=B* MIT critical density (ar
 EPS_SIMOS = 7.7
 AB_SIMOS = 4.0 * np.pi * EPS0 * EPS_SIMOS * HBAR**2 / (M_B * E_CHARGE**2)
 HA_SIMOS_K = (E_CHARGE**2 / (4.0 * np.pi * EPS0 * EPS_SIMOS * AB_SIMOS)) / KB
-D_EFF_SIMOS = 400e-9      # m (200 nm SiO2 oxide, eps_ox=3.9, eps_avg=7.7 -> d_eff = d_ox*eps_avg/eps_ox ~ 400 nm)
+D_EFF_SIMOS = 400e-9      # m (200 nm SiO2 oxide, eps_ox=3.9, eps_avg=7.7 -> d_eff ~ 400 nm)
 MU_TR_SIMOS = 3.0         # m^2/(V s), peak transport mobility
 NC_EXP_SIMOS = 8.0        # x10^10 cm^-2
 
@@ -108,7 +114,7 @@ def E_WC_AF(rs):
 def E_HF_1v(rs, zeta=0.0):
     """1-valley 2D electron gas Hartree-Fock energy in Hartree a.u."""
     t = (1.0 + zeta**2) / (2.0 * rs**2)
-    ex = -2.0 * np.sqrt(2.0) / (3.0 * np.pi * rs) * ((1.0 + zeta)**1.5 + (1.0 - zeta)**1.5)
+    ex = -2.0 * np.sqrt(2.0) / (3.0 * np.pi * rs) * ((1.0 + zeta) ** 1.5 + (1.0 - zeta) ** 1.5)
     return t + ex
 
 
@@ -224,9 +230,9 @@ def s_FL_dimless(x):
 # ==============================================================================
 # 2. Pillar 1: Clean T=0 & Finite-T Coexistence Bounds + Finite-Thickness Check
 # ==============================================================================
-print("=" * 78)
+print("=" * 84)
 print("PILLAR 1: CLEAN T=0 & FINITE-T QMC COEXISTENCE BOUNDS")
-print("=" * 78)
+print("=" * 84)
 print(f"SiGe/Si/SiGe QW: a_B = {AB_SIGE*1e9:.4f} nm, Ha* = {HA_SIGE_K:.3f} K, d_eff = {D_EFF_SIGE*1e9:.0f} nm")
 print(f"Si MOSFET:       a_B = {AB_SIMOS*1e9:.4f} nm, Ha* = {HA_SIMOS_K:.3f} K, d_eff = {D_EFF_SIMOS*1e9:.0f} nm")
 
@@ -259,7 +265,6 @@ for name, Efl, Ewc, br in t0_specs:
     t0_results[name] = (rs_c, nc_sige, nc_simos, dmu, b_drop, b_strp, gate_sige)
     print(f"  {name:28s} {rs_c:6.3f} {nc_sige:8.4f} {nc_simos:9.4f} {dmu:10.4e} {dmu*HA_SIGE_K*1e3:7.2f}mK {b_drop:9.3e} {b_strp:9.3e} {gate_sige:10.3e}")
 
-# Verify reproduction of Joy & Skinner (2023) Table I (1v DN09 PM -> FM WC: rs_c=32.89, dmu=5.311e-5, drop=1.161e-3)
 assert abs(t0_results["1v DN09 PM -> FM WC"][0] - 32.894) < 0.005
 assert abs(t0_results["1v DN09 PM -> FM WC"][4] - 1.161e-3) < 5e-6
 assert abs(t0_results["2v MDMS09 PM(B=0) -> FM WC"][0] - 44.897) < 0.005
@@ -270,7 +275,7 @@ x_opt_2 = brentq(lambda x: s_FL_dimless(x) - np.log(2.0), 0.05, 5.0)
 x_opt_4 = brentq(lambda x: s_FL_dimless(x) - np.log(4.0), 0.05, 5.0)
 g_opt_2 = x_opt_2 * np.log(2.0) + dE_FL_ideal_K(x_opt_2, 1.0)
 g_opt_4 = x_opt_4 * np.log(4.0) + dE_FL_ideal_K(x_opt_4, 1.0)
-print(f"\n[1B] Universal 2D Fermi-gas spin-valley Pomeranchuk ratios:")
+print("\n[1B] Universal 2D Fermi-gas spin-valley Pomeranchuk ratios:")
 print(f"  N_c=4 (B=0):  T_opt/T_F* = {x_opt_4:.5f}, max_Pom/(k_B T_F*) = {g_opt_4:.5f}")
 print(f"  N_c=2 (B=B*): T_opt/T_F* = {x_opt_2:.5f}, max_Pom/(k_B T_F*) = {g_opt_2:.5f}")
 print(f"  Spin-polarization shift (T_F*(B*)=2 T_F*(0)): T_opt(B*)/T_opt(0) = {2*x_opt_2/x_opt_4:.4f}, maxPom(B*)/maxPom(0) = {2*g_opt_2/g_opt_4:.4f}")
@@ -279,7 +284,7 @@ assert abs(g_opt_4 - 0.31717) < 2e-4
 assert abs(x_opt_2 - 0.21484) < 2e-4
 assert abs(2.0 * x_opt_2 / x_opt_4 - 0.8341) < 5e-4
 
-# 1C. Clean finite-T Pomeranchuk phase boundary (Model T1: generous upper bound, no melting penalty)
+# 1C. Clean finite-T Pomeranchuk phase boundary (Model T1)
 def clean_finite_T_summary(label, Efl, Ewc, Nc, m_ratio, Ha_K, aB_m, d_eff_m):
     rs_c0 = brentq(lambda r: Efl(r) - Ewc(r), 15.0, 65.0)
     n_c0_10 = 1.0 / (np.pi * (rs_c0 * aB_m * 100.0) ** 2) / 1e10
@@ -326,7 +331,7 @@ r_bs1 = clean_finite_T_summary("SiGe 2v B=B* (m*=m_b)", lambda r: E_FL_2v_MDMS09
 r_bs2 = clean_finite_T_summary("SiGe 2v B=B* (m*=2m_b)", lambda r: E_FL_2v_MDMS09(r, 1.0), E_WC_FM, 2, 2.0, HA_SIGE_K, AB_SIGE, D_EFF_SIGE)
 r_adv = clean_finite_T_summary("SiGe 1v ADV24 (m*=m_b)", E_FL_1v_ADV24_PM, E_WC_FM, 2, 1.0, HA_SIGE_K, AB_SIGE, D_EFF_SIGE)
 r_mos = clean_finite_T_summary("SiMOS 2v B=0 (m*=2m_b)", lambda r: E_FL_2v_MDMS09(r, 0.0), E_WC_FM, 4, 2.0, HA_SIMOS_K, AB_SIMOS, D_EFF_SIMOS)
-assert r_m2[0] < NC_EXP_B0  # Clean nose with measured m*=2m_b stays BELOW experimental MIT!
+assert r_m2[0] < NC_EXP_B0
 assert r_m1[2] < 7e-3 and r_m1[3] < 2e-4
 
 # 1D. Finite quantum well thickness check (infinite square well, w_eff = 20 nm)
@@ -375,14 +380,14 @@ for ns10 in [0.1282, 0.88, 1.72, 2.64]:
 
 
 # ==============================================================================
-# 3. Pillar 2: Energy Budget, Classical Melting Ceiling & Third-Law Bound
+# 3. Pillar 2: Energy Budget, Classical Melting Ceiling & Temperature Hierarchy
 # ==============================================================================
-print("\n" + "=" * 78)
-print("PILLAR 2: ENERGY BUDGET, CLASSICAL MELTING CEILING (Gamma_m=137) & 3RD LAW")
-print("=" * 78)
+print("\n" + "=" * 84)
+print("PILLAR 2: ENERGY BUDGET, CLASSICAL MELTING CEILING (Gamma_m=137/125/120) & 3RD LAW")
+print("=" * 84)
 
 B0_list = []
-print(f"{'ns(e10)':>7s} {'rs':>5s} {'Tmax':>6s} {'rmin':>6s} {'rmax':>6s} {'rat':>5s} {'TF':>5s} {'Tm137':>6s} {'Gam':>6s} {'%abvTm':>7s} {'dE0_QMC':>8s} {'maxPom':>7s} {'dE_net':>7s} {'Tm*ln4':>7s}")
+print(f"{'ns':>5s} {'rs':>5s} {'Tmax':>5s} {'rmin':>5s} {'rmax':>5s} {'rat':>5s} {'TF':>5s} {'Tm137':>5s} {'Tm125':>5s} {'Gam':>5s} {'%137':>5s} {'%125':>5s} {'dE0':>6s} {'Pom':>5s} {'net':>6s} {'Tm*ln4':>6s}")
 for ns_str in sorted(SIGE_B0.keys(), key=lambda x: float(x)):
     ns10 = float(ns_str)
     T = np.array(SIGE_B0[ns_str]["T"])
@@ -392,27 +397,43 @@ for ns_str in sorted(SIGE_B0.keys(), key=lambda x: float(x)):
     im = int(np.argmax(rho))
     Tmax, rmax, rmin = float(T[im]), float(rho[im]), float(rho[0])
     Tm137 = HA_SIGE_K / (rs * 137.0)
+    Tm125 = HA_SIGE_K / (rs * 125.0)
+    Tm120 = HA_SIGE_K / (rs * 120.0)
+    Vc_K = HA_SIGE_K / rs
+    OmP_K = np.sqrt(TF * Vc_K)
     Gam = HA_SIGE_K / (rs * Tmax)
-    r_Tm = float(np.interp(Tm137, T, rho))
-    frac_abv = max(0.0, (rmax - r_Tm) / max(rmax - rmin, 1e-9)) * 100.0 if Tmax > Tm137 else 0.0
+    r_137 = float(np.interp(Tm137, T, rho))
+    r_125 = float(np.interp(Tm125, T, rho))
+    r_120 = float(np.interp(Tm120, T, rho))
+    f137 = max(0.0, (rmax - r_137) / max(rmax - rmin, 1e-9)) * 100.0 if Tmax > Tm137 else 0.0
+    f125 = max(0.0, (rmax - r_125) / max(rmax - rmin, 1e-9)) * 100.0 if Tmax > Tm125 else 0.0
+    f120 = max(0.0, (rmax - r_120) / max(rmax - rmin, 1e-9)) * 100.0 if Tmax > Tm120 else 0.0
     dE0 = (E_WC_FM(rs) - E_FL_2v_MDMS09(rs, 0.0)) * HA_SIGE_K
     maxPom = g_opt_4 * TF
     dE_net = dE0 - maxPom
     B0_list.append({
-        "ns10": ns10, "rs": rs, "TF": TF, "T": T, "rho": rho,
-        "Tmax": Tmax, "rmax": rmax, "rmin": rmin, "dE0": dE0, "Tm137": Tm137, "frac_abv": frac_abv
+        "ns10": ns10, "rs": rs, "TF": TF, "T": T, "rho": rho, "log_rho": np.log(rho),
+        "Tmax": Tmax, "rmax": rmax, "rmin": rmin, "dE0": dE0,
+        "Tm137": Tm137, "Tm125": Tm125, "Tm120": Tm120, "Vc_K": Vc_K, "OmP_K": OmP_K,
+        "frac_abv": f137, "frac_abv_125": f125, "frac_abv_120": f120
     })
-    print(f"{ns10:7.2f} {rs:5.2f} {Tmax:6.3f} {rmin:6.2f} {rmax:6.2f} {rmax/rmin:5.2f} {TF:5.3f} {Tm137:6.3f} {Gam:6.1f} {frac_abv:7.1f} {dE0:8.3f} {maxPom:7.3f} {dE_net:7.3f} {Tm137*np.log(4):7.3f}")
-    assert dE_net > 0.06  # Strictly positive energy deficit at ALL 11 B=0 densities!
+    print(f"{ns10:5.2f} {rs:5.2f} {Tmax:5.3f} {rmin:5.2f} {rmax:5.2f} {rmax/rmin:5.2f} {TF:5.3f} {Tm137:5.3f} {Tm125:5.3f} {Gam:5.1f} {f137:5.1f} {f125:5.1f} {dE0:6.3f} {maxPom:5.3f} {dE_net:6.3f} {Tm137*np.log(4):6.3f}")
+    assert dE_net > 0.06
+    # Verify exact temperature hierarchy: T_m^cl < T_F^exp < sqrt(T_F^exp * V_C) < V_C at ALL 11 densities
+    # (so Spivak-Kivelson Eq. 22 eta ~ 1/T for E_F < T < sqrt(E_F V) does NOT apply to T_m^cl < T < T_F^exp!)
+    assert Tm137 < TF and Tm120 < TF and TF < OmP_K < Vc_K and Tmax < OmP_K
 
-# Also verify >48% of rise occurs above Tm137 for ns >= 1.54e10, and check conservative Gamma_m=125:
+print(f"  Hierarchy check across all 11 densities: T_m^cl(137)={B0_list[0]['Tm137']:.3f}-{B0_list[-1]['Tm137']:.3f} K < T_F^exp={B0_list[0]['TF']:.3f}-{B0_list[-1]['TF']:.3f} K < sqrt(T_F*V_C)={B0_list[0]['OmP_K']:.2f}-{B0_list[-1]['OmP_K']:.2f} K < V_C={B0_list[0]['Vc_K']:.1f}-{B0_list[-1]['Vc_K']:.1f} K")
+print(f"  Rise fraction above T_m^cl for ns>=1.54e10: Gamma_m=137 -> {B0_list[4]['frac_abv']:.1f}%-{B0_list[-1]['frac_abv']:.1f}%, Gamma_m=125 -> {B0_list[4]['frac_abv_125']:.1f}%-{B0_list[-1]['frac_abv_125']:.1f}%, Gamma_m=120 -> {B0_list[4]['frac_abv_120']:.1f}%-{B0_list[-1]['frac_abv_120']:.1f}%")
+
 for c in B0_list:
     if c["ns10"] >= 1.54:
         assert c["frac_abv"] > 48.0
-        assert c["dE0"] > c["Tm137"] * np.log(4.0)  # Third-law zero-entropy-FL bound!
-        Tm125 = HA_SIGE_K / (c["rs"] * 125.0)
+        assert c["frac_abv_125"] > 40.0
+        assert c["frac_abv_120"] > 36.0
+        assert c["dE0"] > c["Tm137"] * np.log(4.0)
         if c["ns10"] >= 1.72:
-            assert c["dE0"] > Tm125 * np.log(4.0)
+            assert c["dE0"] > c["Tm125"] * np.log(4.0)
 
 Bs_list = []
 print("\nB=B* (Spin-polarized, N_c=2) Energy Budget & T_max Comparison:")
@@ -430,11 +451,13 @@ for ns_str in sorted(SIGE_BSTAR.keys(), key=lambda x: float(x)):
     maxPom = g_opt_2 * TFs
     dE_net = dE0 - maxPom
     t0 = b0_Tmax.get(ns10, np.nan)
-    Bs_list.append({"ns10": ns10, "rs": rs, "TF": TFs, "T": T, "rho": rho, "Tmax": Tmax, "rmax": rmax, "rmin": rmin, "dE0": dE0})
+    Bs_list.append({
+        "ns10": ns10, "rs": rs, "TF": TFs, "T": T, "rho": rho, "log_rho": np.log(rho),
+        "Tmax": Tmax, "rmax": rmax, "rmin": rmin, "dE0": dE0
+    })
     print(f"{ns10:7.2f} {rs:5.2f} {Tmax:6.3f} {t0:6.3f} {Tmax/t0 if not np.isnan(t0) else np.nan:6.3f} {rmin:6.2f} {rmax:6.2f} {rmax/rmin:5.2f} {TFs:5.3f} {dE0:6.3f} {maxPom:8.3f} {dE_net:8.3f}")
     assert dE_net > 0.035
 
-# 1-valley QMC sensitivity check (if valley splitting quenched g_v -> 1, N_c -> 2)
 print("\n1-valley QMC sensitivity check (DN09 & ADV24, N_c=2, m*=2m_b):")
 for ns10 in [0.92, 1.54, 2.09, 2.64, 3.01]:
     rs = 1.0 / (np.sqrt(np.pi * ns10 * 1e14) * AB_SIGE)
@@ -447,11 +470,11 @@ for ns10 in [0.92, 1.54, 2.09, 2.64, 3.01]:
 
 
 # ==============================================================================
-# 4. Pillar 3: Disorder Bounds (Long-Range Puddles & Short-Range Joy-Skinner)
+# 4. Pillar 3: Disorder Bounds, Linear-Screening Density Scaling & Sensitivity
 # ==============================================================================
-print("\n" + "=" * 78)
-print("PILLAR 3: DEVICE-CONSTRAINED DISORDER COEXISTENCE BOUNDS")
-print("=" * 78)
+print("\n" + "=" * 84)
+print("PILLAR 3: DISORDER COEXISTENCE BOUNDS, SCREENING SCALING & SENSITIVITY")
+print("=" * 84)
 _px, _pw = np.polynomial.legendre.leggauss(64)
 _phi = 0.25 * np.pi * (_px + 1.0)
 _wphi = 0.25 * np.pi * _pw
@@ -474,25 +497,83 @@ def rms_dn_remote(ni_m2, z_i, eps, m_ratio=1.0, Nc=4):
     var_n = (ni_m2 / (8.0 * np.pi * z_i**2)) * float(np.sum(uw * ux * (qTF / (q + qTF)) ** 2))
     return float(np.sqrt(var_n))
 
-# 3A. Remote charged impurities + SdH homogeneity bound (arXiv:1410.6019 & 1604.08527)
+# 3A. Remote charged impurities + direct SdH homogeneity bounds at THREE densities
 r_tr_pk, r_q_pk = remote_rates_per_ni(1.5e15, Z_I_SIGE, EPS_SIGE, m_ratio=1.0)
 ni_from_q = (E_CHARGE / (MU_Q_SIGE * M_B)) / r_q_pk
 dn_from_q = rms_dn_remote(ni_from_q, Z_I_SIGE, EPS_SIGE) / 1e14
-# SdH visibility at nu=72, B=0.1 T -> n_s = 72*e*B/h = 1.741e11 cm^-2; Dingle T_D = 0.12 K -> dn_LR <= 0.46e10 cm^-2
-ns_nu72 = 72.0 * E_CHARGE * 0.1 / H_PLANCK / 1e14  # x10^10 cm^-2
-hbar_wc_01 = HBAR * E_CHARGE * 0.1 / (0.25 * M_E) / KB  # K (with m_F = 0.25 m_e, arXiv:1604.08527 Fig. 3a)
-dingle_exp = 2.0 * np.pi**2 * 0.12 / hbar_wc_01
-dn_SdH_bound = np.sqrt(8.0 * dingle_exp / np.pi**2) * (ns_nu72 / 72.0)
+
+# Direct SdH Gaussian inhomogeneous-broadening upper bounds (attributing 100% of T_D to delta_n):
+# 1) Melnikov et al. (2015) [1410.6019]: nu=72 at B=0.10 T (n_s=17.41e10), T_D=0.12 K, m_F=0.25 m_e
+ns_nu72 = 72.0 * E_CHARGE * 0.10 / H_PLANCK / 1e14
+hwc_nu72 = HBAR * E_CHARGE * 0.10 / (0.25 * M_E) / KB
+dingle_nu72 = 2.0 * np.pi**2 * 0.12 / hwc_nu72
+dn_SdH_174 = np.sqrt(8.0 * dingle_nu72 / np.pi**2) * (ns_nu72 / 72.0)
+
+# 2) Melnikov et al. (2017) [1604.08527] Fig. 3a: n_s=9.10e10, nu=24 (B=0.157 T), T_D=0.12 K, m_F=0.25 m_e
+B_91 = 9.1e14 * H_PLANCK / (24.0 * E_CHARGE)
+hwc_91 = HBAR * E_CHARGE * B_91 / (0.25 * M_E) / KB
+dingle_91 = 2.0 * np.pi**2 * 0.12 / hwc_91
+dn_SdH_91 = np.sqrt(8.0 * dingle_91 / np.pi**2) * (9.1 / 24.0)
+
+# 3) Melnikov et al. (2017) [1604.08527] Fig. 3b: n_s=4.30e10, nu=10 (B=0.178 T), T_D=0.15 K, m_F=0.33 m_e
+B_43 = 4.3e14 * H_PLANCK / (10.0 * E_CHARGE)
+hwc_43 = HBAR * E_CHARGE * B_43 / (0.33 * M_E) / KB
+dingle_43 = 2.0 * np.pi**2 * 0.15 / hwc_43
+dn_SdH_43 = np.sqrt(8.0 * dingle_43 / np.pi**2) * (4.3 / 10.0)
+
 print(f"[3A] Remote impurities (z_i=150 nm): tau_tr/tau_q(pure remote) = {r_q_pk/r_tr_pk:.1f}")
 print(f"     From mu_q=10 m^2/Vs: n_i^rem <= {ni_from_q/1e4:.3e} cm^-2 -> dn_LR <= {dn_from_q:.3f}e10 cm^-2")
-print(f"     From SdH nu=72 @ 0.1 T (n_s={ns_nu72:.2f}e10, T_D=0.12 K): dn_LR <= {dn_SdH_bound:.3f}e10 cm^-2")
-assert 0.40 < dn_SdH_bound < 0.50
+print(f"     Direct SdH bounds (100% of T_D attributed to Gaussian dn_LR):")
+print(f"       ns=17.41e10 (nu=72, B=0.100T, TD=0.12K, mF=0.25me): Dingle={dingle_nu72:.2f} -> dn_LR <= {dn_SdH_174:.3f}e10 cm^-2")
+print(f"       ns= 9.10e10 (nu=24, B={B_91:.3f}T, TD=0.12K, mF=0.25me): Dingle={dingle_91:.2f} -> dn_LR <= {dn_SdH_91:.3f}e10 cm^-2")
+print(f"       ns= 4.30e10 (nu=10, B={B_43:.3f}T, TD=0.15K, mF=0.33me): Dingle={dingle_43:.2f} -> dn_LR <= {dn_SdH_43:.3f}e10 cm^-2")
+assert 0.45 < dn_SdH_174 < 0.47 and 0.56 < dn_SdH_91 < 0.58 and 0.77 < dn_SdH_43 < 0.79
 
-# Long-range puddle crystal fraction with sigma_n = dn_SdH_bound and clean m*=2m_b nose (n_max = 0.463e10):
-xc_lr_264 = 0.5 * erfc((2.64 - r_m2[0]) / (np.sqrt(2.0) * dn_SdH_bound))
-xc_lr_301 = 0.5 * erfc((3.01 - r_m2[0]) / (np.sqrt(2.0) * dn_SdH_bound))
-print(f"     Long-range puddle x_c_max (m*=2m_b, sigma_n={dn_SdH_bound:.2f}e10): at ns=2.64: {xc_lr_264:.2e}; at ns=3.01: {xc_lr_301:.2e}")
+# 3A-ii. Linear-screening transfer of fixed remote-impurity layer from 17.41e10 down to 0.92e10
+# Including gate image charge (d_eff = 1110 nm) and negative QMC compressibility alpha_FL(r_s)!
+_ux, _uw = np.polynomial.laguerre.laggauss(64)
+_q_au = (_ux / (2.0 * Z_I_SIGE)) * AB_SIGE
+_d_au = D_EFF_SIGE / AB_SIGE
+_z_au = Z_I_SIGE / AB_SIGE
+_num_gate = 1.0 - np.exp(-2.0 * _q_au * (_d_au - _z_au))
+_ve_gate_fac = 1.0 - np.exp(-2.0 * _q_au * _d_au)
+
+def linear_screen_ratio_qmc(ns10):
+    rs = 1.0 / (np.sqrt(np.pi * ns10 * 1e14) * AB_SIGE)
+    a_qmc = alpha_from_E(lambda r: E_FL_2v_MDMS09(r, 0.0), rs)
+    kF_au = 1.0 / rs
+    mask = _q_au < 2.0 * kF_au
+    denom = _ve_gate_fac[mask] + (_q_au[mask] / (2.0 * np.pi)) * a_qmc
+    assert np.all(denom > 0.0)
+    return float(np.sqrt(np.sum(_uw[mask] * _ux[mask] * (_num_gate[mask] / denom) ** 2))), a_qmc
+
+fac_174, a_174 = linear_screen_ratio_qmc(17.41)
+print("\n     Linear-screening transfer of quenched remote-impurity delta_n_LR(n_s) with QMC alpha_FL(r_s) & gate:")
+q_typ_au = AB_SIGE / (2.0 * Z_I_SIGE)
+V_typ_au = 2.0 * np.pi / q_typ_au
+print(f"       Coulomb stiffness at q_typ=1/(2z_i): V_C(q_typ) = {V_typ_au:.1f} Ha* a_B^2 >> |alpha_FL(r_s)|")
+screen_ratios = {}
+for ns10 in [17.41, 4.30, 3.01, 2.64, 1.54, 0.92]:
+    fac, aq = linear_screen_ratio_qmc(ns10)
+    rat = fac / fac_174
+    screen_ratios[ns10] = rat
+    print(f"       ns={ns10:5.2f}e10: alpha_QMC={aq:6.2f} Ha*aB^2 ({aq/V_typ_au:+.3f} V_C), screen_fac={fac:.4f} (x{rat:.4f} vs 17.4e10 -> dn<={dn_SdH_174*rat:.3f}e10)")
+assert screen_ratios[3.01] < 1.06 and screen_ratios[0.92] < 1.15
+
+# Long-range puddle sensitivity sweep vs sigma_n (using clean m*=2m_b nose r_m2[0] = 0.463e10):
+print("\n     Long-range puddle x_c sensitivity sweep (clean m*=2m_b nose n_max = {:.3f}e10):".format(r_m2[0]))
+for sig in [dn_SdH_174, dn_SdH_174 * screen_ratios[3.01], dn_SdH_43, dn_from_q, 1.50, 2.00]:
+    xc264 = 0.5 * erfc((2.64 - r_m2[0]) / (np.sqrt(2.0) * sig))
+    xc301 = 0.5 * erfc((3.01 - r_m2[0]) / (np.sqrt(2.0) * sig))
+    p_dep_mit = 0.5 * erfc(NC_EXP_B0 / (np.sqrt(2.0) * sig))
+    print(f"       sigma_n={sig:.3f}e10: xc(2.64)={xc264:.2e}, xc(3.01)={xc301:.2e}, P(n_loc<=0 @ MIT 0.88)={p_dep_mit*100:4.1f}%")
+
+xc_lr_264 = 0.5 * erfc((2.64 - r_m2[0]) / (np.sqrt(2.0) * dn_SdH_174))
+xc_lr_301 = 0.5 * erfc((3.01 - r_m2[0]) / (np.sqrt(2.0) * dn_SdH_174))
+xc_lr_264_43 = 0.5 * erfc((2.64 - r_m2[0]) / (np.sqrt(2.0) * dn_SdH_43))
+xc_lr_301_43 = 0.5 * erfc((3.01 - r_m2[0]) / (np.sqrt(2.0) * dn_SdH_43))
 assert xc_lr_264 < 1e-5 and xc_lr_301 < 1e-7
+assert xc_lr_264_43 < 3e-3 and xc_lr_301_43 < 6e-4
 
 # 3B. Short-range Joy-Skinner (2026) pinning bound (self-consistently fixed by T=0 MIT at n_c^exp!)
 rs_nc_sige = 1.0 / (np.sqrt(np.pi * NC_EXP_B0 * 1e14) * AB_SIGE)
@@ -501,7 +582,7 @@ kF_pk = np.sqrt(np.pi * 1.5e15)
 q_pk = 2.0 * kF_pk * np.sin(_phi)
 S_RPA_pk = (4.0 / np.pi) * float(np.sum(_wphi * np.sin(_phi) ** 2 / (1.0 + (4.0 / AB_SIGE) / q_pk) ** 2))
 eJS_unscr_pk = (HBAR / (2.0 * np.pi * (MU_TR_SIGE * M_B / E_CHARGE))) / KB
-print(f"\n[3B] Short-range Joy-Skinner (2026) pinning:")
+print("\n[3B] Short-range Joy-Skinner (2026) pinning:")
 print(f"     Peak mobility bound: hbar/(2*pi*tau_tr) = {eJS_unscr_pk*1e3:.2f} mK; RPA S(rs=4.15)={S_RPA_pk:.5f} -> RPA-screened <= {eJS_unscr_pk/S_RPA_pk:.3f} K")
 print(f"     Self-consistent T=0 MIT pinning (nc=0.88e10, rs={rs_nc_sige:.2f}): |eps_imp| = {eps_JS_sige:.4f} K (matches T_D=0.12-0.15 K)")
 for ns_check in [1.54, 2.09, 2.64, 3.01]:
@@ -533,11 +614,11 @@ for ns10 in [8.0, 12.0, 15.0, 20.0]:
 
 
 # ==============================================================================
-# 5. Pillar 4: Acoustic Phonons, Length Scales & Models II, III, I, IV
+# 5. Pillar 4: Acoustic Phonons, Length Scales, Models II/III & Refitted I/IV
 # ==============================================================================
-print("\n" + "=" * 78)
-print("PILLAR 4: ACOUSTIC PHONONS, SCATTERING BOUNDS (II & III) & EMT FITS (I & IV)")
-print("=" * 78)
+print("\n" + "=" * 84)
+print("PILLAR 4: ACOUSTIC PHONONS, SCATTERING BOUNDS (II & III) & REFITTED EMT (I & IV)")
+print("=" * 84)
 
 def rho_phonon_2d(ns_m2, T_K, m_ratio=1.0, Nc=4, w_m=W_QW_SIGE):
     """2D deformation-potential acoustic-phonon Boltzmann resistivity (Hwang & Das Sarma 2019)."""
@@ -570,13 +651,12 @@ def sigma_tr_2d_hard_disk(x, m_max=60):
     delta = np.arctan2(-jv(ms, x), yv(ms, x))
     return float((4.0 / x) * np.sum(np.sin(delta[:-1] - delta[1:]) ** 2))
 
-# Verify semiclassical 8/3 limit
 assert abs(sigma_tr_2d_hard_disk(40.0, 90) / (8.0 / 3.0) - 1.0) < 0.01
 
 print("[4A] Length Scales, Acoustic-Phonon Resistivity & Model II / Model III Upper Bounds (B=0):")
 print(f"  {'ns(e10)':>7s} {'kF*l':>6s} {'l_imp':>7s} {'l_ee':>6s} {'rho_ph':>7s} {'dRho_exp':>8s} {'max_II':>7s} {'Nel_req':>8s} {'max_III':>8s} {'Tmx/Topt':>8s}")
 st_10 = sigma_tr_2d_hard_disk(np.sqrt(10.0), 40)
-max_II_10 = (R_K / (2.0 * np.pi)) * (st_10 / np.sqrt(10.0)) * 0.35 / 1e3  # kOhm for N_el=10, x_c=0.35
+max_II_10 = (R_K / (2.0 * np.pi)) * (st_10 / np.sqrt(10.0)) * 0.35 / 1e3
 for c in B0_list:
     ns_m2 = c["ns10"] * 1e14
     kF = np.sqrt(np.pi * ns_m2)
@@ -588,27 +668,71 @@ for c in B0_list:
     l_ee_m = max(vF * HBAR * (KB * c["TF"]) / (KB * c["Tmax"]) ** 2, 1.0 / kF)
     rho_ph = rho_phonon_2d(ns_m2, c["Tmax"], m_ratio=m_ratio)
     dRho = c["rmax"] - c["rmin"]
-    Nel_req = (10.955 * 0.35 / dRho) ** 2
+    Nel_req = float(brentq(
+        lambda n: (R_K / (2.0 * np.pi)) * (sigma_tr_2d_hard_disk(np.sqrt(n), 60) / np.sqrt(n)) * 0.35 / 1e3 - dRho,
+        1e-4, 100.0,
+    ))
     RB_h = max(l_ee_m, np.sqrt(10.0) / kF)
     max_III = (R_K / 2.0) * (0.35 / abs(np.log(np.sqrt(0.35 / np.pi)))) * (l_ee_m / (kF * RB_h**2)) / 1e3
     Topt = x_opt_4 * c["TF"]
     print(f"  {c['ns10']:7.2f} {kFl:6.2f} {l_imp_nm:6.1f}n {l_ee_m*1e9:5.1f}n {rho_ph:6.2f}O {dRho:8.3f} {max_II_10:7.3f} {Nel_req:8.3f} {max_III:8.3f} {c['Tmax']/Topt:8.2f}")
-    assert rho_ph / (c["rmax"] * 1e3) < 0.013  # Phonons <= 1.3% of rho_max everywhere!
-    assert max_II_10 < dRho and max_III < dRho  # Both Model II & III strictly below experiment everywhere!
+    assert rho_ph / (c["rmax"] * 1e3) < 0.013
+    assert max_II_10 < dRho and max_III < dRho
     if c["ns10"] <= 2.64:
-        assert Nel_req < 1.1  # Requires <= 1.06 electrons per WC droplet!
+        assert Nel_req < 2.1
 
-# Verify Si MOSFET phonon resistivity <= 0.3% of rho_max (~20 kOhm)
+# Model II hard-disk droplet sensitivity table over N_el and x_c
+print("\n[4A-ii] Model II Hard-Disk Droplet Sensitivity to (N_el, x_c) and 2D s-Wave Unitarity Check:")
+dRhos_exp = [c["rmax"] - c["rmin"] for c in B0_list]
+for Nel in [4, 7, 10, 19, 37]:
+    x = np.sqrt(float(Nel))
+    st = sigma_tr_2d_hard_disk(x, 60)
+    b20 = (R_K / (2.0 * np.pi)) * (st / x) * 0.20 / 1e3
+    b35 = (R_K / (2.0 * np.pi)) * (st / x) * 0.35 / 1e3
+    b50 = (R_K / (2.0 * np.pi)) * (st / x) * 0.50 / 1e3
+    sw35 = (R_K / (2.0 * np.pi)) * (4.0 / Nel) * 0.35 / 1e3
+    n35 = sum(1 for d in dRhos_exp if d > b35)
+    n50 = sum(1 for d in dRhos_exp if d > b50)
+    print(f"  N_el={Nel:2d} (kF*RB={x:.3f}, sig/RB={st:.3f}): xc=0.20->{b20:.3f}, xc=0.35->{b35:.3f} ({n35}/11 exc), xc=0.50->{b50:.3f} ({n50}/11 exc), s-wave(0.35)={sw35:.3f} kO")
+    if Nel >= 7:
+        assert n35 == 11
+    if Nel >= 10:
+        assert n50 == 11
+
 rho_ph_mos = rho_phonon_2d(1e15, 2.0, m_ratio=2.0, Nc=4, w_m=5e-9)
 print(f"  Si MOSFET acoustic phonon check (T=2 K, ns=1e11, w=5 nm): rho_ph = {rho_ph_mos:.2f} Ohm")
 assert rho_ph_mos < 80.0
 
-# 4B. Nonlinear Least-Squares Tests of Model I (2D Bruggeman EMT) & Model IV (2D Dykhne Polycrystalline Stripes)
-def bruggeman_rho(x_c, rho_FL, rho_WC):
+# ==============================================================================
+# 4B. Refitted Section 4.4 Models (Multi-Start Global Optimization)
+# ==============================================================================
+print("\n" + "=" * 84)
+print("[4B] REFITTED SECTION 4.4 MODELS — EXACT MEAN REL-RMSE & LOG-RMSE OBJECTIVES")
+print("=" * 84)
+
+def rwc_safe(rho_wc0, Delta_wc, T):
+    return rho_wc0 * np.exp(np.minimum(Delta_wc / np.maximum(T, 0.02), 80.0))
+
+def bruggeman_rho_safe(x_c, rho_FL, rho_WC):
+    """Cancellation-free, overflow-free 2D Bruggeman effective resistivity."""
     s_fl = 1.0 / rho_FL
     s_wc = 1.0 / rho_WC
     b = (1.0 - 2.0 * x_c) * (s_fl - s_wc)
-    return 1.0 / (0.5 * (b + np.sqrt(b**2 + 4.0 * s_fl * s_wc)))
+    disc = np.sqrt(b * b + 4.0 * s_fl * s_wc)
+    sig = np.where(b >= 0.0, 0.5 * (b + disc), (2.0 * s_fl * s_wc) / np.maximum(disc - b, 1e-300))
+    return 1.0 / np.maximum(sig, 1e-300)
+
+def bruggeman_rho_grid(x_c, rfl_col, rwc_row):
+    s_fl = 1.0 / rfl_col
+    s_wc = (1.0 / rwc_row)[None, :]
+    b = (1.0 - 2.0 * x_c)[None, :] * (s_fl - s_wc)
+    disc = np.sqrt(b * b + 4.0 * s_fl * s_wc)
+    sig = np.where(b >= 0.0, 0.5 * (b + disc), (2.0 * s_fl * s_wc) / np.maximum(disc - b, 1e-300))
+    return 1.0 / np.maximum(sig, 1e-300)
+
+def stripe_rho_safe(x_c, rho_FL, rho_WC):
+    xc = np.clip(x_c, 0.0, 0.999)
+    return np.sqrt(rho_FL * rho_FL + (xc / (1.0 - xc)) * rho_FL * rho_WC)
 
 def solve_rho_FL_exact(rho_e, x0, rho_wc):
     s_e = 1.0 / rho_e; s_wc = 1.0 / rho_wc
@@ -616,124 +740,311 @@ def solve_rho_FL_exact(rho_e, x0, rho_wc):
     numer = s_e * ((1.0 - 2.0 * x0) * s_wc + s_e)
     return float(denom / numer) if (denom > 1e-12 and numer > 1e-12) else None
 
-def fit_model(kind, constrained):
-    """
-    kind in {'I_pinned', 'I_free', 'IB_insul', 'IV_free'}.
-    Returns (fitted_global_params, mean_rmse_B0, detail_rows).
-    """
-    if kind == "I_pinned":
-        def pred_fn(c, p, Nc=4):
-            eps_pin, W_dis, rho_wc0, Delta_wc, alpha_TF = p
-            df = (c["dE0"] - eps_pin) - c["T"] * np.log(Nc) - dE_FL_ideal_K(c["T"], alpha_TF * c["TF"])
-            xc = 0.5 * erfc(df / (np.sqrt(2.0) * W_dis))
-            rwc = rho_wc0 * np.exp(Delta_wc / np.maximum(c["T"], 0.02))
-            rfl = solve_rho_FL_exact(c["rho"][0], xc[0], rwc[0])
-            if rfl is None or rfl <= 0.0:
-                rfl = c["rho"][0]
-            return bruggeman_rho(xc, rfl, rwc), xc, rfl
+def solve_rho_FL_stripe_exact(rho_e, x0, rho_wc):
+    x0c = min(float(x0), 0.999)
+    b = (x0c / (1.0 - x0c)) * rho_wc
+    rfl = 0.5 * (-b + np.sqrt(b * b + 4.0 * rho_e * rho_e))
+    return float(rfl) if rfl > 1e-12 else None
 
-        p0 = [0.12, 0.12, 50.0, 0.1, 1.0] if constrained else [0.4, 0.3, 50.0, 0.1, 1.8]
-        lb = [0.0, 0.005, 1.0, 0.0, 0.8] if constrained else [0.0, 0.01, 1.0, 0.0, 0.5]
-        ub = [0.15, 0.15, 5000.0, 5.0, 1.2] if constrained else [5.0, 5.0, 5000.0, 5.0, 5.0]
-        res_fn = lambda p: np.concatenate([(np.log(pred_fn(c, p)[0]) - np.log(c["rho"])) / np.sqrt(len(c["T"])) for c in B0_list])
-        sol = least_squares(res_fn, p0, bounds=(lb, ub), max_nfev=2500)
-        gp = sol.x
-        rels = [float(np.sqrt(np.mean(((pred_fn(c, gp)[0] - c["rho"]) / c["rho"]) ** 2)) * 100.0) for c in B0_list]
-        bs_rels = [float(np.sqrt(np.mean(((pred_fn(c, gp, Nc=2)[0] - c["rho"]) / c["rho"]) ** 2)) * 100.0) for c in Bs_list]
-        return gp, float(np.mean(rels)), float(np.mean(bs_rels)), pred_fn
+# Trivial constant-resistivity baselines (zero microemulsion, x_c = 0)
+def flat_baselines(dataset):
+    c_rel, c_log, p_rel, p_log = [], [], [], []
+    for c in dataset:
+        r = c["rho"]; lr = c["log_rho"]
+        cr = float(np.mean(1.0 / r) / np.mean(1.0 / (r * r)))
+        cl = float(np.exp(np.mean(lr)))
+        c_rel.append(float(np.sqrt(np.mean(((cr - r) / r) ** 2)) * 100.0))
+        c_log.append(float(np.sqrt(np.mean((np.log(cl) - lr) ** 2)) * 100.0))
+        p_rel.append(float(np.sqrt(np.mean(((r[0] - r) / r) ** 2)) * 100.0))
+        p_log.append(float(np.sqrt(np.mean((lr[0] - lr) ** 2)) * 100.0))
+    return float(np.mean(c_rel)), float(np.mean(c_log)), float(np.mean(p_rel)), float(np.mean(p_log))
 
-    elif kind == "I_free":
-        def pred_fn(c, gp, rfl, Nc=4):
-            eps_pin, W_dis, rho_wc0, Delta_wc, alpha_TF = gp
-            df = (c["dE0"] - eps_pin) - c["T"] * np.log(Nc) - dE_FL_ideal_K(c["T"], alpha_TF * c["TF"])
-            xc = 0.5 * erfc(df / (np.sqrt(2.0) * W_dis))
-            rwc = rho_wc0 * np.exp(Delta_wc / np.maximum(c["T"], 0.02))
-            return bruggeman_rho(xc, rfl, rwc), xc
+b0_fcr, b0_fcl, b0_fpr, b0_fpl = flat_baselines(B0_list)
+bs_fcr, bs_fcl, bs_fpr, bs_fpl = flat_baselines(Bs_list)
+print(f"  Trivial zero-microemulsion baselines (x_c = 0):")
+print(f"    B=0  optimal const (11 params): mean_rel_RMSE = {b0_fcr:.2f}%, mean_log_RMSE = {b0_fcl:.2f}%")
+print(f"    B=0  pinned rho(T_min) (0 par): mean_rel_RMSE = {b0_fpr:.2f}%, mean_log_RMSE = {b0_fpl:.2f}%")
+print(f"    B=B* optimal const (7 params):  mean_rel_RMSE = {bs_fcr:.2f}%, mean_log_RMSE = {bs_fcl:.2f}%")
+print(f"    B=B* pinned rho(T_min) (0 par): mean_rel_RMSE = {bs_fpr:.2f}%, mean_log_RMSE = {bs_fpl:.2f}%")
+assert abs(b0_fcr - 50.27) < 0.05 and abs(b0_fcl - 50.92) < 0.05
 
-        rfl0 = np.log([c["rmin"] * 0.5 for c in B0_list])
-        p0 = np.concatenate([[0.10, 0.12, 50.0, 0.05, 1.0] if constrained else [0.35, 0.5, 50.0, 0.1, 1.8], rfl0])
-        lb = np.concatenate([[0.0, 0.005, 1.0, 0.0, 0.8] if constrained else [-1.0, 0.005, 0.5, 0.0, 0.2], np.log(0.001 * np.ones(11))])
-        ub = np.concatenate([[0.15, 0.15, 1e4, 5.0, 1.2] if constrained else [10.0, 20.0, 1e5, 10.0, 10.0], np.log(1e3 * np.ones(11))])
-        res_fn = lambda p: np.concatenate([(np.log(pred_fn(c, p[:5], np.exp(p[5 + i]))[0]) - np.log(c["rho"])) / np.sqrt(len(c["T"])) for i, c in enumerate(B0_list)])
-        sol = least_squares(res_fn, p0, bounds=(lb, ub), max_nfev=4000)
-        gp, rfls = sol.x[:5], np.exp(sol.x[5:])
-        rels = [float(np.sqrt(np.mean(((pred_fn(c, gp, rfls[i])[0] - c["rho"]) / c["rho"]) ** 2)) * 100.0) for i, c in enumerate(B0_list)]
-        return gp, float(np.mean(rels)), rfls, pred_fn
+_LRFL_COARSE = np.linspace(np.log(0.001), np.log(1e3), 49)
+_RFL_COARSE = np.exp(_LRFL_COARSE)[:, None]
 
+def opt_rfl_1d(kind, xc, rwc, rho, log_rho, metric, exact=False):
+    """Exact/vectorized 1D variable projection for curve-level rho_FL_i in [0.001, 1000] kOhm."""
+    if kind == "IB_insul":
+        f = 1.0 / np.maximum(1.0 - 2.0 * xc, 1e-4)
+        if metric == "rel":
+            y = f / rho
+            rfl = float(np.mean(y) / np.mean(y * y))
+        else:
+            rfl = float(np.exp(np.mean(log_rho - np.log(f))))
+        rfl = float(np.clip(rfl, 0.001, 1e3))
+        pr = rfl * f
+        v = float(np.sqrt(np.mean(((pr - rho) / rho) ** 2)) * 100.0) if metric == "rel" else float(np.sqrt(np.mean((np.log(pr) - log_rho) ** 2)) * 100.0)
+        return rfl, v, pr
+
+    def eval_grid(rfl_col):
+        if kind == "I_free":
+            prs = bruggeman_rho_grid(xc, rfl_col, rwc)
+        else:
+            xcc = np.clip(xc, 0.0, 0.999)[None, :]
+            prs = np.sqrt(rfl_col * rfl_col + (xcc / (1.0 - xcc)) * rfl_col * rwc[None, :])
+        if metric == "rel":
+            return np.mean(((prs - rho[None, :]) / rho[None, :]) ** 2, axis=1)
+        return np.mean((np.log(np.maximum(prs, 1e-30)) - log_rho[None, :]) ** 2, axis=1)
+
+    errs = eval_grid(_RFL_COARSE)
+    bi = int(np.argmin(errs))
+    lo = _LRFL_COARSE[max(0, bi - 1)]
+    hi = _LRFL_COARSE[min(len(_LRFL_COARSE) - 1, bi + 1)]
+    best_lr, best_mse = float(_LRFL_COARSE[bi]), float(errs[bi])
+    for _ in range(2):
+        g = np.linspace(lo, hi, 17)
+        e2 = eval_grid(np.exp(g)[:, None])
+        j = int(np.argmin(e2))
+        lo = g[max(0, j - 1)]
+        hi = g[min(16, j + 1)]
+        best_lr, best_mse = float(g[j]), float(e2[j])
+
+    if exact:
+        def f1(lrfl):
+            rfl = float(np.exp(lrfl))
+            pr = bruggeman_rho_safe(xc, rfl, rwc) if kind == "I_free" else stripe_rho_safe(xc, rfl, rwc)
+            return float(np.mean(((pr - rho) / rho) ** 2)) if metric == "rel" else float(np.mean((np.log(np.maximum(pr, 1e-30)) - log_rho) ** 2))
+        res = minimize_scalar(f1, bounds=(lo, hi), method="bounded", options={"xatol": 1e-8})
+        best_lr, best_mse = float(res.x), float(res.fun)
+
+    rfl_opt = float(np.exp(best_lr))
+    pr_opt = bruggeman_rho_safe(xc, rfl_opt, rwc) if kind == "I_free" else stripe_rho_safe(xc, rfl_opt, rwc)
+    return rfl_opt, float(np.sqrt(best_mse) * 100.0), pr_opt
+
+def get_bounds(kind, constrained):
+    if kind in ("I_pinned", "IV_pinned"):
+        if constrained:
+            return [(0.0, 0.15), (0.005, 0.15), (np.log(1.0), np.log(5000.0)), (0.0, 5.0), (0.8, 1.2)]
+        return [(0.0, 5.0), (0.01, 5.0), (np.log(1.0), np.log(5000.0)), (0.0, 5.0), (0.5, 5.0)]
+    elif kind in ("I_free", "IV_free"):
+        if constrained:
+            return [(0.0, 0.15), (0.005, 0.15), (np.log(1.0), np.log(1e4)), (0.0, 5.0), (0.8, 1.2)]
+        return [(-1.0, 10.0), (0.005, 20.0), (np.log(0.5), np.log(1e5)), (0.0, 10.0), (0.2, 10.0)]
     elif kind == "IB_insul":
-        def pred_fn(c, gp, rfl):
+        if constrained:
+            return [(0.0, 0.15), (0.005, 0.15), (0.8, 1.2)]
+        return [(-2.0, 5.0), (0.01, 20.0), (0.2, 10.0)]
+    raise ValueError(kind)
+
+def unpack_gp(kind, z):
+    if kind == "IB_insul":
+        return np.array([z[0], z[1], z[2]], dtype=float)
+    return np.array([z[0], z[1], np.exp(z[2]), z[3], z[4]], dtype=float)
+
+def eval_model(kind, gp, metric, Nc=4, dataset=B0_list, exact=False):
+    is_pinned = kind.endswith("_pinned")
+    om = "log" if metric == "rel" else "rel"
+    vals, others, rfls, xcs0, xcs_mx, diag = [], [], [], [], [], []
+    for c in dataset:
+        if kind == "IB_insul":
             eps_pin, W_dis, alpha_TF = gp
-            df = (c["dE0"] - eps_pin) - c["T"] * np.log(4.0) - dE_FL_ideal_K(c["T"], alpha_TF * c["TF"])
+            df = (c["dE0"] - eps_pin) - c["T"] * np.log(Nc) - dE_FL_ideal_K(c["T"], alpha_TF * c["TF"])
             xc = 0.5 * erfc(df / (np.sqrt(2.0) * W_dis))
-            return rfl / np.maximum(1.0 - 2.0 * xc, 1e-4), xc
-
-        rfl0 = np.log([c["rmin"] * 0.5 for c in B0_list])
-        p0 = np.concatenate([[0.0, 0.5, 2.0], rfl0])
-        lb = np.concatenate([[-2.0, 0.01, 0.2], np.log(0.001 * np.ones(11))])
-        ub = np.concatenate([[5.0, 20.0, 10.0], np.log(1e3 * np.ones(11))])
-        res_fn = lambda p: np.concatenate([(np.log(pred_fn(c, p[:3], np.exp(p[3 + i]))[0]) - np.log(c["rho"])) / np.sqrt(len(c["T"])) for i, c in enumerate(B0_list)])
-        sol = least_squares(res_fn, p0, bounds=(lb, ub), max_nfev=4000)
-        gp, rfls = sol.x[:3], np.exp(sol.x[3:])
-        rels = [float(np.sqrt(np.mean(((pred_fn(c, gp, rfls[i])[0] - c["rho"]) / c["rho"]) ** 2)) * 100.0) for i, c in enumerate(B0_list)]
-        return gp, float(np.mean(rels)), rfls, pred_fn
-
-    elif kind == "IV_free":
-        def pred_fn(c, gp, rfl, Nc=4):
+            rfl, v, pr = opt_rfl_1d(kind, xc, None, c["rho"], c["log_rho"], metric, exact=exact)
+        else:
             eps_pin, W_dis, rho_wc0, Delta_wc, alpha_TF = gp
             df = (c["dE0"] - eps_pin) - c["T"] * np.log(Nc) - dE_FL_ideal_K(c["T"], alpha_TF * c["TF"])
-            xc = np.clip(0.5 * erfc(df / (np.sqrt(2.0) * W_dis)), 0.0, 0.999)
-            rwc = rho_wc0 * np.exp(Delta_wc / np.maximum(c["T"], 0.02))
-            return np.sqrt(rfl**2 + (xc / (1.0 - xc)) * rfl * rwc), xc
+            xc = 0.5 * erfc(df / (np.sqrt(2.0) * W_dis))
+            rwc = rwc_safe(rho_wc0, Delta_wc, c["T"])
+            if is_pinned:
+                rfl = solve_rho_FL_exact(c["rho"][0], xc[0], rwc[0]) if kind == "I_pinned" else solve_rho_FL_stripe_exact(c["rho"][0], xc[0], rwc[0])
+                if rfl is None or rfl <= 0.0:
+                    rfl = float(c["rho"][0])
+                pr = bruggeman_rho_safe(xc, rfl, rwc) if kind == "I_pinned" else stripe_rho_safe(xc, rfl, rwc)
+                v = float(np.sqrt(np.mean(((pr - c["rho"]) / c["rho"]) ** 2)) * 100.0) if metric == "rel" else float(np.sqrt(np.mean((np.log(np.maximum(pr, 1e-30)) - c["log_rho"]) ** 2)) * 100.0)
+            else:
+                rfl, v, pr = opt_rfl_1d(kind, xc, rwc, c["rho"], c["log_rho"], metric, exact=exact)
+        ov = float(np.sqrt(np.mean(((pr - c["rho"]) / c["rho"]) ** 2)) * 100.0) if om == "rel" else float(np.sqrt(np.mean((np.log(np.maximum(pr, 1e-30)) - c["log_rho"]) ** 2)) * 100.0)
+        vals.append(v); others.append(ov); rfls.append(rfl)
+        xcs0.append(float(xc[0])); xcs_mx.append(float(np.max(xc)))
+        im = int(np.argmax(pr))
+        diag.append({
+            "ns10": c["ns10"], "rfl": float(rfl),
+            "Tmax_exp": c["Tmax"], "Tmax_fit": float(c["T"][im]),
+            "rmax_exp": c["rmax"], "rmax_fit": float(pr[im]),
+            "xc0": float(xc[0]), "xc_max": float(np.max(xc)),
+            "rel": v if metric == "rel" else ov, "log": ov if metric == "rel" else v
+        })
+    rel_m = float(np.mean(vals if metric == "rel" else others))
+    log_m = float(np.mean(others if metric == "rel" else vals))
+    return rel_m, log_m, rfls, float(min(xcs0)), float(max(xcs_mx)), diag
 
-        rfl0 = np.log([c["rmin"] * 0.5 for c in B0_list])
-        p0 = np.concatenate([[0.10, 0.12, 50.0, 0.05, 1.0] if constrained else [0.3, 0.3, 50.0, 0.1, 2.0], rfl0])
-        lb = np.concatenate([[0.0, 0.005, 1.0, 0.0, 0.8] if constrained else [-1.0, 0.005, 0.5, 0.0, 0.2], np.log(0.001 * np.ones(11))])
-        ub = np.concatenate([[0.15, 0.15, 1e4, 5.0, 1.2] if constrained else [10.0, 20.0, 1e5, 10.0, 10.0], np.log(1e3 * np.ones(11))])
-        res_fn = lambda p: np.concatenate([(np.log(pred_fn(c, p[:5], np.exp(p[5 + i]))[0]) - np.log(c["rho"])) / np.sqrt(len(c["T"])) for i, c in enumerate(B0_list)])
-        sol = least_squares(res_fn, p0, bounds=(lb, ub), max_nfev=4000)
-        gp, rfls = sol.x[:5], np.exp(sol.x[5:])
-        rels = [float(np.sqrt(np.mean(((pred_fn(c, gp, rfls[i])[0] - c["rho"]) / c["rho"]) ** 2)) * 100.0) for i, c in enumerate(B0_list)]
-        return gp, float(np.mean(rels)), rfls, pred_fn
+def multistart_fit(kind, constrained, metric="rel"):
+    """
+    Deterministic multi-start global optimization directly minimizing exact Mean Rel-RMSE
+    (or Mean Log-RMSE), combining structured corner/physical starts + 40 random uniform starts,
+    polishing top candidates with Powell and Nelder-Mead.
+    """
+    bnds = get_bounds(kind, constrained)
+    lb = np.array([b[0] for b in bnds])
+    ub = np.array([b[1] for b in bnds])
 
-print("\n[4B] Joint Nonlinear Least-Squares Fits to ALL 11 B=0 Curves (1019 points):")
-gp_Ip_c, rmse_Ip_c, bs_Ip_c, _ = fit_model("I_pinned", constrained=True)
-print(f"  Model I-pinned (CONSTRAINED, 5 params):   B=0 RMSE={rmse_Ip_c:5.1f}%, B=B* RMSE={bs_Ip_c:5.1f}%, params={[round(float(v),4) for v in gp_Ip_c]}")
-gp_Ip_u, rmse_Ip_u, bs_Ip_u, _ = fit_model("I_pinned", constrained=False)
-print(f"  Model I-pinned (UNCONSTRAINED, 5 params): B=0 RMSE={rmse_Ip_u:5.1f}%, B=B* RMSE={bs_Ip_u:5.1f}%, params={[round(float(v),4) for v in gp_Ip_u]}")
+    def obj_fast(z):
+        r, l, _, _, _, _ = eval_model(kind, unpack_gp(kind, z), metric, exact=False)
+        return r if metric == "rel" else l
 
-gp_If_c, rmse_If_c, _, _ = fit_model("I_free", constrained=True)
-print(f"  Model I-free (CONSTRAINED, 16 params):    B=0 RMSE={rmse_If_c:5.1f}%, params={[round(float(v),4) for v in gp_If_c]}")
-gp_If_u, rmse_If_u, rfl_If_u, pred_If = fit_model("I_free", constrained=False)
-mu_FL_301_unphys = 1.0 / (3.01e14 * E_CHARGE * (rfl_If_u[-1] * 1e3))
-xc_If_min = min(float(pred_If(c, gp_If_u, rfl_If_u[i])[1][0]) for i, c in enumerate(B0_list))
-xc_If_max = max(float(np.max(pred_If(c, gp_If_u, rfl_If_u[i])[1])) for i, c in enumerate(B0_list))
-print(f"  Model I-free (UNCONSTRAINED, 16 params):  B=0 RMSE={rmse_If_u:5.1f}%, params={[round(float(v),4) for v in gp_If_u]}, rFL(3.01)={rfl_If_u[-1]:.4f} kO (mu_FL={mu_FL_301_unphys:.0f} m^2/Vs), xc in [{xc_If_min:.3f},{xc_If_max:.3f}]")
+    def obj_exact(z):
+        r, l, _, _, _, _ = eval_model(kind, unpack_gp(kind, z), metric, exact=True)
+        return r if metric == "rel" else l
 
-gp_IB_u, rmse_IB_u, rfl_IB_u, pred_IB = fit_model("IB_insul", constrained=False)
-xc_IB_min = min(float(pred_IB(c, gp_IB_u, rfl_IB_u[i])[1][0]) for i, c in enumerate(B0_list))
-xc_IB_max = max(float(np.max(pred_IB(c, gp_IB_u, rfl_IB_u[i])[1])) for i, c in enumerate(B0_list))
-print(f"  Model I-B insul (UNCONSTR, 14 params):    B=0 RMSE={rmse_IB_u:5.1f}%, params={[round(float(v),4) for v in gp_IB_u]}, xc in [{xc_IB_min:.3f},{xc_IB_max:.3f}]")
+    rng = np.random.default_rng(202601)
+    cands = [rng.uniform(lb, ub) for _ in range(40)]
 
-gp_IV_c, rmse_IV_c, _, _ = fit_model("IV_free", constrained=True)
-print(f"  Model IV-stripe (CONSTRAINED, 16 params): B=0 RMSE={rmse_IV_c:5.1f}%, params={[round(float(v),4) for v in gp_IV_c]}")
-gp_IV_u, rmse_IV_u, rfl_IV_u, pred_IV = fit_model("IV_free", constrained=False)
-xc_IV_max = max(float(np.max(pred_IV(c, gp_IV_u, rfl_IV_u[i])[1])) for i, c in enumerate(B0_list))
-print(f"  Model IV-stripe (UNCONSTR, 16 params):    B=0 RMSE={rmse_IV_u:5.1f}%, params={[round(float(v),4) for v in gp_IV_u]}, max_xc={xc_IV_max:.3f}")
+    # Structured boundary, interior, and reviewer-suggested starting points
+    if kind != "IB_insul":
+        if constrained:
+            for ep in (0.0, 0.08, 0.15):
+                for wd in (0.03, 0.10, 0.15):
+                    for rw in (25.0, 200.0, 1000.0):
+                        for dw in (0.0, 0.12):
+                            cands.append(np.clip(np.array([ep, wd, np.log(rw), dw, 1.2]), lb, ub))
+        else:
+            for ep in (-0.4, 0.0, 0.3, 0.9):
+                for wd in (0.25, 1.0, 5.0, 20.0):
+                    for rw in (2.0, 200.0, 1000.0):
+                        for dw in (0.0, 0.5):
+                            cands.append(np.clip(np.array([ep, wd, np.log(rw), dw, 2.4]), lb, ub))
+    else:
+        if constrained:
+            for ep in (0.0, 0.075, 0.15):
+                for wd in (0.03, 0.10, 0.15):
+                    cands.append(np.clip(np.array([ep, wd, 1.2]), lb, ub))
+        else:
+            for ep in (-0.5, 0.0, 0.5):
+                for wd in (0.5, 5.0, 20.0):
+                    for af in (1.5, 2.5):
+                        cands.append(np.clip(np.array([ep, wd, af]), lb, ub))
 
-# Print representative curve comparison at ns = 0.92, 1.54, 2.64, 3.01 for Model I-pinned CONSTRAINED:
-print("  Representative Model I-pinned CONSTRAINED curve predictions (B=0):")
-_, _, _, pred_Ip_c_fn = fit_model("I_pinned", constrained=True)
-for ns_sel in [0.92, 1.54, 2.64, 3.01]:
-    c = [x for x in B0_list if abs(x["ns10"] - ns_sel) < 0.01][0]
-    pr, xc, _ = pred_Ip_c_fn(c, gp_Ip_c, Nc=4)
-    im = int(np.argmax(pr))
-    print(f"    ns={ns_sel:4.2f}e10: Tmax_exp={c['Tmax']:.3f} vs fit={c['T'][im]:.3f} K; rmax_exp={c['rmax']:.2f} vs fit={pr[im]:.2f} kO; xc_max={xc[im]:.3f}")
+    scored = sorted([(obj_fast(z), z) for z in cands], key=lambda x: x[0])
+    # Select well-separated top seeds across both eps_pin < 0 and eps_pin >= 0 when lb[0] < 0
+    seeds = []
+    scale = np.maximum(ub - lb, 1e-6)
+    def add_seeds(pool, limit):
+        added = 0
+        for v, z in pool:
+            if all(np.linalg.norm((z - s) / scale) > 0.12 for s in seeds):
+                seeds.append(z)
+                added += 1
+            if added >= limit:
+                break
+    if lb[0] < 0.0:
+        add_seeds([(v, z) for v, z in scored if z[0] < 0.0], 3)
+        add_seeds([(v, z) for v, z in scored if z[0] >= 0.0], 3)
+        add_seeds(scored, 2)
+    else:
+        add_seeds(scored, 6)
 
-# Key quantitative assertions proving the negative result:
-assert rmse_Ip_c > 55.0 and rmse_If_c > 65.0 and rmse_IV_c > 65.0  # All physically constrained models fail badly (>55-74% RMSE)!
-assert gp_If_u[1] > 10.0 and gp_If_u[4] > 2.2 and mu_FL_301_unphys > 1000.0  # Unconstrained EMT requires W_dis>10 K, alpha_TF>2.2, mu_FL>1000!
-assert gp_IB_u[1] > 10.0 and gp_IB_u[2] > 2.2                      # Unconstrained insulating EMT also requires W_dis > 10 K & alpha_TF > 2.2!
-assert gp_IV_u[4] > 2.2 and gp_IV_u[0] < -0.3 and xc_IV_max < 0.08 # Unconstrained stripes require alpha_TF > 2.2, eps_pin < 0, and stripes at xc < 0.06!
+    best_v, best_z = scored[0]
+    for z0 in seeds:
+        r1 = minimize(obj_fast, z0, method="Nelder-Mead", bounds=bnds, options={"maxiter": 500})
+        z1 = np.clip(r1.x, lb, ub)
+        if r1.fun < best_v:
+            best_v, best_z = float(r1.fun), z1
+        r2 = minimize(obj_fast, z1, method="Powell", bounds=bnds, options={"maxiter": 300, "ftol": 1e-5})
+        if r2.fun < best_v:
+            best_v, best_z = float(r2.fun), np.clip(r2.x, lb, ub)
+
+    # Final exact polish
+    rf = minimize(obj_exact, best_z, method="Nelder-Mead", bounds=bnds, options={"maxiter": 400})
+    if rf.fun < obj_exact(best_z):
+        best_z = np.clip(rf.x, lb, ub)
+
+    gp = unpack_gp(kind, best_z)
+    rel_m, log_m, rfls, xc_min, xc_max, diag = eval_model(kind, gp, metric, exact=True)
+    bs_rel = bs_log = None
+    if kind.endswith("_pinned"):
+        bs_rel, bs_log, _, _, _, _ = eval_model(kind, gp, metric, Nc=2, dataset=Bs_list, exact=True)
+    mu301 = 1.0 / (3.01e14 * E_CHARGE * (rfls[-1] * 1e3))
+    return {
+        "kind": kind, "constrained": constrained, "metric": metric,
+        "gp": gp, "rel": rel_m, "log": log_m, "bs_rel": bs_rel, "bs_log": bs_log,
+        "rfls": rfls, "mu301": mu301, "xc_min": xc_min, "xc_max": xc_max, "diag": diag
+    }
+
+# Direct check of Reviewer Request #1 test point (eps_pin=0, W_dis=0.15 K, alpha_TF=1.2, Delta_wc=0)
+rev_I_rel, rev_I_log, _, _, _, _ = eval_model("I_free", np.array([0.0, 0.15, 1000.0, 0.0, 1.2]), "rel", exact=True)
+rev_IV_rel, rev_IV_log, _, _, _, _ = eval_model("IV_free", np.array([0.0, 0.15, 100.0, 0.0, 1.2]), "rel", exact=True)
+print(f"\n  Reviewer test point (eps_pin=0, W_dis=0.15 K, Delta_wc=0, alpha_TF=1.2):")
+print(f"    Model I-free  (rho_wc0=1000 kO): mean_rel_RMSE = {rev_I_rel:.2f}% (mean_log_RMSE = {rev_I_log:.2f}%)")
+print(f"    Model IV-free (rho_wc0= 100 kO): mean_rel_RMSE = {rev_IV_rel:.2f}% (mean_log_RMSE = {rev_IV_log:.2f}%)")
+assert 45.0 < rev_I_rel < 46.5 and 45.0 < rev_IV_rel < 46.0
+
+# Run all 10 models optimizing exact Mean Rel-RMSE
+print("\n  [Primary Objective: Exact Mean Relative RMSE across all 11 B=0 curves (1019 pts)]")
+rel_fits = {}
+for kind in ("I_pinned", "I_free", "IB_insul", "IV_pinned", "IV_free"):
+    for constrained in (True, False):
+        r = multistart_fit(kind, constrained, metric="rel")
+        rel_fits[(kind, constrained)] = r
+        reg = "CONSTR" if constrained else "UNCONSTR"
+        gps = [round(float(x), 4) for x in r["gp"]]
+        bs_s = f"B*={r['bs_rel']:5.1f}%/{r['bs_log']:5.1f}%" if r["bs_rel"] is not None else "B*=      ---    "
+        print(f"    {kind:9s} {reg:8s} | rel={r['rel']:5.2f}% | log={r['log']:6.2f}% | {bs_s} | mu301={r['mu301']:5.0f} | xc=[{r['xc_min']:.3f},{r['xc_max']:.3f}] | gp={gps}")
+
+# Run constrained models optimizing exact Mean Log-RMSE (explaining previous log-fit behavior)
+print("\n  [Companion Objective: Exact Mean Log-RMSE on Constrained Models]")
+log_fits = {}
+for kind in ("I_pinned", "I_free", "IB_insul", "IV_pinned", "IV_free"):
+    r = multistart_fit(kind, True, metric="log")
+    log_fits[kind] = r
+    gps = [round(float(x), 4) for x in r["gp"]]
+    bs_s = f"B*={r['bs_rel']:5.1f}%/{r['bs_log']:5.1f}%" if r["bs_rel"] is not None else "B*=      ---    "
+    print(f"    {kind:9s} CONSTR   | log={r['log']:6.2f}% | rel={r['rel']:5.2f}% | {bs_s} | xc=[{r['xc_min']:.3f},{r['xc_max']:.3f}] | gp={gps}")
+
+# Print all 11 fitted rho_FL_i values for the free constrained & unconstrained models (Rel-RMSE objective)
+print("\n  All 11 fitted rho_FL_i (kOhm) for 14-16 parameter models (Mean Rel-RMSE objective):")
+hdr = "    " + f"{'Model':20s} " + " ".join(f"{c['ns10']:6.2f}" for c in B0_list)
+print(hdr)
+for key in [("I_free", True), ("I_free", False), ("IB_insul", True), ("IB_insul", False), ("IV_free", True), ("IV_free", False)]:
+    r = rel_fits[key]
+    lbl = f"{key[0]}({'C' if key[1] else 'U'})"
+    print("    " + f"{lbl:20s} " + " ".join(f"{v:6.3f}" for v in r["rfls"]))
+
+# Print representative curve comparison for Constrained I-pinned, I-free, and IV-free (Rel-RMSE objective)
+for key, label in [(("I_pinned", True), "Model I-pinned CONSTRAINED"),
+                   (("I_free", True), "Model I-free CONSTRAINED"),
+                   (("IV_free", True), "Model IV-stripe CONSTRAINED")]:
+    print(f"\n  Representative curve predictions — {label} (Mean Rel-RMSE objective):")
+    for d in rel_fits[key]["diag"]:
+        if d["ns10"] in (0.92, 1.54, 2.09, 2.64, 3.01):
+            print(f"    ns={d['ns10']:4.2f}e10: rFL={d['rfl']:6.3f} kO, Tmax={d['Tmax_exp']:.3f} vs {d['Tmax_fit']:.3f} K, rmax={d['rmax_exp']:5.2f} vs {d['rmax_fit']:5.2f} kO, xc0={d['xc0']:.3f}, xc_max={d['xc_max']:.3f}, relRMSE={d['rel']:5.1f}%")
+
+# Key quantitative assertions (updated to reflect true multi-start global optima!)
+# 1. Constrained pinned models (5 params): >56% mean rel-RMSE and >110% mean log-RMSE
+assert 57.0 < rel_fits[("I_pinned", True)]["rel"] < 58.5
+assert 56.0 < rel_fits[("IV_pinned", True)]["rel"] < 57.5
+assert rel_fits[("I_pinned", True)]["bs_rel"] > 90.0
+assert rel_fits[("IV_pinned", True)]["bs_rel"] > bs_fpr  # worse than pinned flat-line on B=B*!
+
+# 2. Constrained free models (14-16 params): reach 44.9-45.9% mean rel-RMSE (barely 4.4-5.3 pts below 50.27% flat line!)
+#    and fail qualitatively at high density (n_s = 2.64-3.01e10)
+assert 45.4 < rel_fits[("I_free", True)]["rel"] < 46.2
+assert 45.4 < rel_fits[("IB_insul", True)]["rel"] < 46.2
+assert 44.6 < rel_fits[("IV_free", True)]["rel"] < 45.4
+assert rel_fits[("I_free", True)]["diag"][-1]["xc_max"] < 0.01  # x_c(3.01) ~ 0.003 -> flat line!
+assert rel_fits[("I_free", True)]["diag"][-1]["rmax_fit"] < 0.5  # vs 2.44 kOhm measured!
+assert rel_fits[("IV_free", True)]["diag"][0]["xc0"] > 0.55      # unphysical majority WC at T_min for metallic ns=0.92!
+assert rel_fits[("IV_free", True)]["diag"][-1]["rmax_fit"] < 0.85  # vs 2.44 kOhm measured!
+
+# 3. Companion log-RMSE constrained fits: 45.4-46.2% mean log-RMSE (and 72.9-74.4% rel-RMSE, explaining prior numbers)
+assert 45.0 < log_fits["I_free"]["log"] < 46.0 and 72.0 < log_fits["I_free"]["rel"] < 73.5
+assert 45.8 < log_fits["IV_free"]["log"] < 46.6 and 73.5 < log_fits["IV_free"]["rel"] < 75.0
+
+# 4. ALL unconstrained models require severe physical violations to beat ~45% RMSE
+assert rel_fits[("I_pinned", False)]["gp"][1] > 4.9 and rel_fits[("I_pinned", False)]["gp"][4] > 2.3 and rel_fits[("I_pinned", False)]["mu301"] > 700.0
+assert rel_fits[("I_free", False)]["gp"][1] > 19.5 and rel_fits[("I_free", False)]["gp"][4] > 2.6 and rel_fits[("I_free", False)]["mu301"] > 1500.0
+assert rel_fits[("IB_insul", False)]["gp"][1] > 19.5 and rel_fits[("IB_insul", False)]["gp"][2] > 2.4 and rel_fits[("IB_insul", False)]["mu301"] > 1200.0
+assert rel_fits[("IV_pinned", False)]["gp"][0] > 0.8 and rel_fits[("IV_pinned", False)]["gp"][4] > 2.1 and rel_fits[("IV_pinned", False)]["xc_min"] > 0.60
+assert rel_fits[("IV_free", False)]["gp"][0] < -0.3 and rel_fits[("IV_free", False)]["gp"][4] > 2.2 and rel_fits[("IV_free", False)]["xc_max"] < 0.14
 
 # Cross-check monolayer MoSe2 scales from Sung et al. (2025) [arXiv:2311.18069]: m*=0.7 m_e, eps=4.6
 aB_MoSe2 = 4.0 * np.pi * EPS0 * 4.6 * HBAR**2 / (0.7 * M_E * E_CHARGE**2)
@@ -745,4 +1056,5 @@ Tm_mose2_hi = Ha_MoSe2_K / (rs_mose2_lo * 137.0)
 print(f"\n[MoSe2 comparison, arXiv:2311.18069] Ha*={Ha_MoSe2_K:.0f} K, rs={rs_mose2_lo:.1f}-{rs_mose2_hi:.1f}, Tm_cl={Tm_mose2_lo:.2f}-{Tm_mose2_hi:.2f} K >> T_elec~0.4 K")
 assert abs(Ha_MoSe2_K - 10446.0) < 10.0 and Tm_mose2_lo > 2.7
 
-print("\nALL QUANTITATIVE CHECKS AND ASSERTIONS PASSED.")
+elapsed = time.time() - T_SCRIPT_START
+print(f"\nALL QUANTITATIVE CHECKS AND ASSERTIONS PASSED in {elapsed:.1f} s.")

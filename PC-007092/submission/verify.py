@@ -1,25 +1,24 @@
 #!/usr/bin/env python3
 """
-Verification script for PC-7092 (PC-007092):
+Verification script for PC-7092 (PC-007092) — Revision 1:
 Globular cluster abundance and local environmental density in Local Volume
 star-forming dwarf irregular galaxies (10^6 <= M_*/M_sun <= 10^9).
 
 Dependencies: Python 3 stdlib + numpy + scipy only. No network access.
+Loads sibling CSV catalogs via Path(__file__).resolve().parent (CWD-independent).
 """
 import csv
 import math
-import os
-import sys
+from pathlib import Path
 import numpy as np
 from scipy import optimize, special, stats
 
-HERE = os.path.dirname(os.path.abspath(__file__))
+HERE = Path(__file__).resolve().parent
 
 # Calibrated median R_e / (a_26 / 2) from 40 Georgiev+2009a galaxies with rp / rp.n
 MED_RE_RATIO = 0.504
-GH_X, GH_W = np.polynomial.hermite.hermgauss(32)
-GH_Z = math.sqrt(2.0) * GH_X
-GH_LOGW = np.log(GH_W / math.sqrt(math.pi))
+GL_X, GL_W = np.polynomial.legendre.leggauss(48)
+GL_LOGW = np.log(GL_W)
 
 
 def ffloat(x, default=np.nan):
@@ -38,7 +37,7 @@ def angsep_arcmin(ra1, dec1, ra2, dec2):
 
 def load_lv_catalog():
     rows = []
-    with open(os.path.join(HERE, "lv_dirr_gc_catalog.csv"), newline="") as f:
+    with (HERE / "lv_dirr_gc_catalog.csv").open(newline="") as f:
         for r in csv.DictReader(f):
             for k in [
                 "ra", "dec", "T_hoyer", "dist_mpc", "dm", "AV", "a26_arcmin", "ba",
@@ -55,7 +54,7 @@ def load_lv_catalog():
 
 def load_cluster_catalog():
     rows = []
-    with open(os.path.join(HERE, "cluster_dirr_seth2004.csv"), newline="") as f:
+    with (HERE / "cluster_dirr_seth2004.csv").open(newline="") as f:
         for r in csv.DictReader(f):
             for k in ["T_hoyer", "logM_hoyer", "Theta1_H21", "Theta5_H21", "Theta10_H21", "BG_red", "C_tot"]:
                 r[k] = ffloat(r[k])
@@ -67,10 +66,12 @@ def load_cluster_catalog():
 
 def load_hoyer_nuc():
     rows = []
-    with open(os.path.join(HERE, "hoyer2021_nucleation_dwarfs.csv"), newline="") as f:
+    with (HERE / "hoyer2021_nucleation_dwarfs.csv").open(newline="") as f:
         for r in csv.DictReader(f):
-            for k in ["T_hoyer", "TT_ungc", "logM_hoyer", "Theta1_H21", "Theta5_H21", "Theta10_H21",
-                      "Ti1_UNGC", "Ti5_UNGC", "Tij_UNGC"]:
+            for k in [
+                "T_hoyer", "TT_ungc", "logM_hoyer", "Theta1_H21", "Theta5_H21", "Theta10_H21",
+                "Ti1_UNGC", "Ti5_UNGC", "Tij_UNGC",
+            ]:
                 r[k] = ffloat(r[k])
             r["Nuc"] = int(r["Nuc"])
             rows.append(r)
@@ -127,7 +128,7 @@ def nb2_nll(params, y, xM, th, C, bg, extra_X=None):
     eta = a + b * xM + g * th
     if extra_X is not None:
         eta = eta + extra_X @ params[4:]
-    alpha = math.exp(max(-12.0, min(5.0, log_alpha)))
+    alpha = math.exp(max(-12.0, min(5.0, float(log_alpha))))
     lam = np.exp(np.clip(eta, -20.0, 20.0)) * C + bg
     r = 1.0 / alpha
     ll = (
@@ -136,6 +137,33 @@ def nb2_nll(params, y, xM, th, C, bg, extra_X=None):
         + y * np.log(np.maximum(1e-30, lam) / (r + lam))
     )
     return -float(np.sum(ll))
+
+
+def nb2_nll_and_grad(params, y, xM, th, C, bg, extra_X=None):
+    a, b, g, log_alpha = params[0], params[1], params[2], params[3]
+    eta = a + b * xM + g * th
+    if extra_X is not None:
+        eta = eta + extra_X @ params[4:]
+    eta_c = np.clip(eta, -20.0, 20.0)
+    mu_c = np.exp(eta_c) * C
+    lam = np.maximum(1e-30, mu_c + bg)
+    s_c = max(-12.0, min(5.0, float(log_alpha)))
+    alpha = math.exp(s_c)
+    r = 1.0 / alpha
+    rp = r + lam
+    ll = (
+        special.gammaln(y + r) - special.gammaln(r) - special.gammaln(y + 1.0)
+        + r * np.log(r / rp)
+        + y * np.log(lam / rp)
+    )
+    nll = -float(np.sum(ll))
+    d_eta = -(r * (y - lam) / (lam * rp)) * mu_c * ((eta > -20.0) & (eta < 20.0))
+    d_r = special.digamma(y + r) - special.digamma(r) + np.log(r / rp) + (lam - y) / rp
+    d_s = float(r * np.sum(d_r)) if (-12.0 < log_alpha < 5.0) else 0.0
+    grad = [float(np.sum(d_eta)), float(np.dot(d_eta, xM)), float(np.dot(d_eta, th)), d_s]
+    if extra_X is not None:
+        grad.extend((extra_X.T @ d_eta).tolist())
+    return nll, np.array(grad, float)
 
 
 def num_hess_se(fn, x_hat, eps=1e-4):
@@ -165,13 +193,15 @@ def fit_nb2(y, logM, th, C, bg=0.0, extra_X=None, profile_ci=True):
     bg_arr = np.full_like(y, bg, dtype=float) if np.isscalar(bg) else np.asarray(bg, float)
     ke = 0 if extra_X is None else extra_X.shape[1]
 
-    def nll_fix_g(p_sub, g_val):
+    def nll_grad_fix_g(p_sub, g_val):
         p_full = np.concatenate([[p_sub[0], p_sub[1], g_val, p_sub[2]], p_sub[3:]])
-        return nb2_nll(p_full, y, xM, th, C, bg_arr, extra_X)
+        val, gr = nb2_nll_and_grad(p_full, y, xM, th, C, bg_arr, extra_X)
+        gr_sub = np.concatenate([[gr[0], gr[1], gr[3]], gr[4:]])
+        return val, gr_sub
 
-    res0 = optimize.minimize(nll_fix_g, [0.0, 1.0, 0.0] + [0.0] * ke, args=(0.0,), method="BFGS")
+    res0 = optimize.minimize(nll_grad_fix_g, [0.0, 1.0, 0.0] + [0.0] * ke, args=(0.0,), method="BFGS", jac=True)
     p_start = np.concatenate([[res0.x[0], res0.x[1], 0.0, res0.x[2]], res0.x[3:]])
-    res = optimize.minimize(nb2_nll, p_start, args=(y, xM, th, C, bg_arr, extra_X), method="BFGS")
+    res = optimize.minimize(nb2_nll_and_grad, p_start, args=(y, xM, th, C, bg_arr, extra_X), method="BFGS", jac=True)
     if res.fun > res0.fun:
         res = optimize.minimize(nb2_nll, p_start, args=(y, xM, th, C, bg_arr, extra_X), method="Nelder-Mead")
     p_hat = res.x
@@ -189,9 +219,11 @@ def fit_nb2(y, logM, th, C, bg=0.0, extra_X=None, profile_ci=True):
 
         def solve_bound(delta_nll, direction):
             target = nll_hat + delta_nll
+
             def diff(gv):
-                rp = optimize.minimize(nll_fix_g, p0_null, args=(gv,), method="BFGS")
+                rp = optimize.minimize(nll_grad_fix_g, p0_null, args=(gv,), method="BFGS", jac=True)
                 return rp.fun - target
+
             b = g0 + direction * 2.0 * step
             for _ in range(12):
                 if diff(b) > 0:
@@ -215,20 +247,57 @@ def fit_pln(y, logM, th, C, elogM=None, bg=0.0):
     xM = logM - 7.5
     eM = np.zeros_like(logM) if elogM is None else np.asarray(elogM, float)
     bg_arr = np.full_like(y, bg, dtype=float) if np.isscalar(bg) else np.asarray(bg, float)
+    zero_bg = bool(np.all(bg_arr == 0.0))
+    log_C = np.log(C)
     log_yfact = special.gammaln(y + 1.0)
+    half_log_2pi = 0.5 * math.log(2.0 * math.pi)
 
     def nll(p):
         a, b, g, log_sig = p
-        sig_int = math.exp(max(-6.0, min(2.0, log_sig)))
-        sig_eff = np.sqrt(sig_int ** 2 + (b * eM) ** 2)
-        eta = (a + b * xM + g * th)[:, None] + sig_eff[:, None] * GH_Z[None, :]
-        lam = np.exp(np.clip(eta, -20.0, 20.0)) * C[:, None] + bg_arr[:, None]
-        log_pois = y[:, None] * np.log(np.maximum(1e-30, lam)) - lam - log_yfact[:, None]
-        return -float(np.sum(special.logsumexp(log_pois + GH_LOGW[None, :], axis=1)))
+        sig_int = math.exp(max(-6.0, min(2.0, float(log_sig))))
+        sig = np.sqrt(sig_int ** 2 + (b * eM) ** 2)
+        eta0 = np.clip(a + b * xM + g * th, -20.0, 20.0)
+        muC = np.exp(eta0) * C
+        # Mode-centered split Gauss-Legendre (48+48 nodes) handles large sig_eff (e.g. e_logM* > 1.5)
+        z = np.zeros_like(y)
+        for _ in range(15):
+            m = muC * np.exp(np.clip(sig * z, -40.0, 40.0))
+            if zero_bg:
+                fp = y * sig - sig * m - z
+                fpp = -(sig ** 2) * m - 1.0
+            else:
+                lam = m + bg_arr
+                frac = m / np.maximum(1e-30, lam)
+                fp = y * sig * frac - sig * m - z
+                fpp = np.minimum((sig ** 2) * (y * frac * (1.0 - frac) - m) - 1.0, -0.5)
+            dz = fp / fpp
+            z = z - np.clip(dz, -5.0, 5.0)
+            if np.max(np.abs(dz)) < 1e-11:
+                break
+        m_star = muC * np.exp(np.clip(sig * z, -40.0, 40.0))
+        tau = 1.0 / np.sqrt((sig ** 2) * m_star + 1.0)
+        L_left = np.full_like(y, 9.0)
+        L_right = np.minimum(9.0, 12.0 * tau)
+        z_L = (z - 0.5 * L_left)[:, None] + (0.5 * L_left)[:, None] * GL_X[None, :]
+        z_R = (z + 0.5 * L_right)[:, None] + (0.5 * L_right)[:, None] * GL_X[None, :]
+        lw_L = np.log(0.5 * L_left)[:, None] + GL_LOGW[None, :]
+        lw_R = np.log(0.5 * L_right)[:, None] + GL_LOGW[None, :]
+        zg = np.concatenate([z_L, z_R], axis=1)
+        lwg = np.concatenate([lw_L, lw_R], axis=1)
+        log_m = log_C[:, None] + eta0[:, None] + sig[:, None] * zg
+        m_grid = np.exp(np.clip(log_m, -40.0, 40.0))
+        if zero_bg:
+            gv = y[:, None] * log_m - m_grid - log_yfact[:, None] - 0.5 * (zg ** 2) - half_log_2pi
+        else:
+            lam_g = np.maximum(1e-30, m_grid + bg_arr[:, None])
+            gv = y[:, None] * np.log(lam_g) - lam_g - log_yfact[:, None] - 0.5 * (zg ** 2) - half_log_2pi
+        return -float(np.sum(special.logsumexp(gv + lwg, axis=1)))
 
     r0 = optimize.minimize(lambda q: nll([q[0], q[1], 0.0, q[2]]), [0.0, 1.3, -0.2], method="BFGS")
-    r0 = optimize.minimize(lambda q: nll([q[0], q[1], 0.0, q[2]]), r0.x, method="Nelder-Mead",
-                           options={"xatol": 1e-7, "fatol": 1e-7})
+    r0 = optimize.minimize(
+        lambda q: nll([q[0], q[1], 0.0, q[2]]), r0.x, method="Nelder-Mead",
+        options={"xatol": 1e-7, "fatol": 1e-7},
+    )
     r1 = optimize.minimize(nll, [r0.x[0], r0.x[1], 0.0, r0.x[2]], method="BFGS")
     r1 = optimize.minimize(nll, r1.x, method="Nelder-Mead", options={"xatol": 1e-7, "fatol": 1e-7})
     lrt = max(0.0, 2.0 * (r0.fun - r1.fun))
@@ -285,9 +354,11 @@ def fit_hurdle(y, logM, th, C):
 
 def fit_logistic(y_bin, logM, th):
     xM = logM - 7.5
+
     def nll(p):
         eta = np.clip(p[0] + p[1] * xM + p[2] * th, -25.0, 25.0)
         return float(np.sum(np.logaddexp(0.0, eta) - y_bin * eta))
+
     r0 = optimize.minimize(lambda q: nll([q[0], q[1], 0.0]), [0.0, 1.0], method="BFGS")
     r1 = optimize.minimize(nll, [r0.x[0], r0.x[1], 0.0], method="BFGS")
     lrt = max(0.0, 2.0 * (r0.fun - r1.fun))
@@ -353,7 +424,6 @@ def main():
     print("=" * 78)
     print("1. CATALOG INTEGRITY, OVERLAP, AND COMPLETENESS CALIBRATION")
     print("=" * 78)
-    # Check zero duplicate positions across all 152 catalog rows
     n_dups = 0
     for i in range(len(lv_rows)):
         for j in range(i + 1, len(lv_rows)):
@@ -393,8 +463,7 @@ def main():
     print(f"Primary + dTrans / + Tidal / + Targeted   : N={len(prim89)} / {len(prim92)} / {len(prim77)+len(targ6)}")
     print(f"LV Early-Type Control dE/dSph (6-9)       : N={len(etg36)} (sum N14={sum(r['N_tot14'] for r in etg36)})")
 
-    # Verify ACS vs WFPC2 7-galaxy overlap table
-    with open(os.path.join(HERE, "overlap_acs_wfpc2_check.csv"), newline="") as f:
+    with (HERE / "overlap_acs_wfpc2_check.csv").open(newline="") as f:
         ov = list(csv.DictReader(f))
     assert len(ov) == 7
     print("ACS vs WFPC2 overlap (7 galaxies): 0.7<=(V-I)0<=1.4 filtering cuts Sharina U3755 32->16, KK65 1->0 (matches ACS=0)")
@@ -425,16 +494,15 @@ def main():
             pln_eiv = fit_pln(y, lm, th, C, elogM=elm)
             hur = fit_hurdle(y, lm, th, C)
             rho, sp_p, tau, kt_p, perm_p = mass_stratified_perm(y, lm, th, C, n_perm=10000, seed=42)
-            # Binned >=0 vs <0 and >=med vs <med
             b0 = (th >= 0.0).astype(float)
             r0_bin = fit_nb2(y, lm, b0, C) if (b0.sum() >= 5 and (1 - b0).sum() >= 5) else None
-            bmed = (th >= float(np.median(th))).astype(float)
-            rmed = fit_nb2(y, lm, bmed, C)
 
             prim_results[(sname, tcol)] = (nb, pln, pln_eiv, hur, perm_p, r0_bin)
-            # Verify no statistically significant positive detection at alpha=0.05
             assert not (nb["p"][2] > 0 and nb["pval"] < 0.05), f"Unexpected positive detection in {sname} {tcol}!"
-            r0_str = f"R(>=0/<0)={math.exp(r0_bin['p'][2]):.2f}[{math.exp(r0_bin['ci95'][0]):.2f},{math.exp(r0_bin['ci95'][1]):.2f}](p={r0_bin['pval']:.3f},n+={int(b0.sum())})" if r0_bin else "n+<5"
+            r0_str = (
+                f"R(>=0/<0)={math.exp(r0_bin['p'][2]):.2f}[{math.exp(r0_bin['ci95'][0]):.2f},{math.exp(r0_bin['ci95'][1]):.2f}](p={r0_bin['pval']:.3f},n+={int(b0.sum())})"
+                if r0_bin else "n+<5"
+            )
             print(
                 f"  {tcol:11s} (n={len(ss):2d}): NB2 g={nb['p'][2]:+.3f}+/-{nb['se'][2]:.3f} "
                 f"Prof95%=[{nb['ci95'][0]:+.3f},{nb['ci95'][1]:+.3f}] U95_1s={nb['u95_1s']:+.3f} (p={nb['pval']:.4f}) "
@@ -446,16 +514,67 @@ def main():
                 f"rho={rho:+.3f}(perm p={perm_p:.3f}) | {r0_str}"
             )
 
-    # Check exact numerical assertions on Primary dIrr+Sm (N=77)
     nb_h10 = prim_results[("PRIMARY dIrr+Sm (N=77)", "Theta10_H21")][0]
     nb_ti1 = prim_results[("PRIMARY dIrr+Sm (N=77)", "Ti1_UNGC")][0]
     nb_tij = prim_results[("PRIMARY dIrr+Sm (N=77)", "Tij_UNGC")][0]
-    assert abs(nb_h10["p"][2] - (-0.241)) < 0.005 and nb_h10["ci95"][1] < 0.06
-    assert abs(nb_ti1["p"][2] - (-0.062)) < 0.005 and nb_ti1["ci95"][1] < 0.19
-    assert abs(nb_tij["p"][2] - (+0.045)) < 0.005 and nb_tij["ci95"][1] < 0.31
+    assert abs(nb_h10["p"][2] - (-0.241)) < 0.005 and abs(nb_h10["ci95"][1] - 0.054) < 0.005
+    assert abs(nb_ti1["p"][2] - (-0.062)) < 0.005 and abs(nb_ti1["ci95"][1] - 0.186) < 0.005
+    assert abs(nb_tij["p"][2] - (+0.045)) < 0.005 and abs(nb_tij["ci95"][1] - 0.299) < 0.005
 
-    # Nonparametric 1000-draw bootstrap for Primary dIrr+Sm (N=77)
-    print("\nBootstrap (1,000 resamples) for PRIMARY dIrr+Sm (N=77):")
+    # ------------------------------------------------------------------
+    # 2B. Count-Choice & Targeted-Sample Bounds (Full Profile 95% CIs)
+    # ------------------------------------------------------------------
+    print("\n" + "=" * 78)
+    print("2B. ENVIRONMENTAL BOUNDS ACROSS LG COUNT CHOICES & TARGETED LV dIrrs")
+    print("=" * 78)
+    y_base = lambda r: r["N_tot14"]
+    y_howell_A = lambda r: 11 if r["name"] == "NGC6822" else (9 if r["name"] == "IC0010" else (14 if r["name"] == "SMC" else r["N_tot14"]))
+    y_howell_B = lambda r: 11 if r["name"] == "NGC6822" else (9 if r["name"] == "IC0010" else (1 if r["name"] == "SexB" else r["N_tot14"]))
+
+    count_choices = [
+        ("Baseline ancient LG (N=77)",                 prim77,         y_base),
+        ("Howell+26 A: 6822=11,IC10=9,SMC=14 (N=77)",  prim77,         y_howell_A),
+        ("Howell+26 B: 6822=11,IC10=9,SMC=1,SexB=1",   prim77,         y_howell_B),
+        ("Baseline + Targeted LV dIrrs (N=83)",        prim77 + targ6, y_base),
+        ("Howell+26 A + Targeted LV dIrrs (N=83)",     prim77 + targ6, y_howell_A),
+        ("Howell+26 B + Targeted LV dIrrs (N=83)",     prim77 + targ6, y_howell_B),
+    ]
+    cc_results = {}
+    for tcol in ["Theta1_H21", "Theta5_H21", "Theta10_H21", "Ti1_UNGC", "Ti5_UNGC", "Tij_UNGC"]:
+        print(f"\n  [{tcol}]")
+        gs, ci_los, ci_his, u1s = [], [], [], []
+        for clbl, sub_c, yf in count_choices:
+            ss = [r for r in sub_c if np.isfinite(r[tcol])]
+            rf = fit_nb2(
+                np.array([yf(r) for r in ss], float),
+                np.array([r["logM_hoyer"] for r in ss], float),
+                np.array([r[tcol] for r in ss], float),
+                np.array([r["C_tot"] for r in ss], float),
+                profile_ci=True,
+            )
+            cc_results[(clbl, tcol)] = rf
+            gs.append(rf["p"][2])
+            ci_los.append(rf["ci95"][0])
+            ci_his.append(rf["ci95"][1])
+            u1s.append(rf["u95_1s"])
+            assert not (rf["p"][2] > 0 and rf["pval"] < 0.05)
+            print(
+                f"    {clbl:43s} (n={len(ss):2d}): g={rf['p'][2]:+.3f}+/-{rf['se'][2]:.3f} "
+                f"Prof95%=[{rf['ci95'][0]:+.3f},{rf['ci95'][1]:+.3f}] U95_1s={rf['u95_1s']:+.3f} "
+                f"e^g={math.exp(rf['p'][2]):.2f}[{math.exp(rf['ci95'][0]):.2f},{math.exp(rf['ci95'][1]):.2f}] (p={rf['pval']:.4f})"
+            )
+        print(
+            f"    --> Union across 6 count choices: g in [{min(gs):+.3f}, {max(gs):+.3f}], "
+            f"95% CI union [{min(ci_los):+.3f}, {max(ci_his):+.3f}] (e^g<={math.exp(max(ci_his)):.2f}x/dex), "
+            f"max U95_1s={max(u1s):+.3f} ({math.exp(max(u1s)):.2f}x/dex)"
+        )
+
+    nb_howA_h10 = cc_results[("Howell+26 A: 6822=11,IC10=9,SMC=14 (N=77)", "Theta10_H21")]
+    assert abs(nb_howA_h10["p"][2] - (-0.045)) < 0.005
+    assert abs(nb_howA_h10["ci95"][0] - (-0.279)) < 0.005 and abs(nb_howA_h10["ci95"][1] - (+0.198)) < 0.005
+
+    # Nonparametric 1000-draw bootstrap for PRIMARY (N=77) + Howell+26 A (Theta10_H21)
+    print("\nBootstrap (1,000 resamples) for PRIMARY dIrr+Sm (N=77) & Howell+26 A:")
     for tcol in ["Theta1_H21", "Theta10_H21", "Ti1_UNGC", "Ti5_UNGC", "Tij_UNGC"]:
         ss = [r for r in prim77 if np.isfinite(r[tcol])]
         blo, bhi, bsd = bootstrap_nb2(
@@ -465,13 +584,21 @@ def main():
             np.array([r["C_tot"] for r in ss], float),
             n_boot=1000, seed=123,
         )
-        print(f"  {tcol:11s}: Boot SD={bsd:.3f}, 95%CI=[{blo:+.3f}, {bhi:+.3f}] -> e^g=[{math.exp(blo):.2f}, {math.exp(bhi):.2f}]")
+        print(f"  Baseline  {tcol:11s}: Boot SD={bsd:.3f}, 95%CI=[{blo:+.3f}, {bhi:+.3f}] -> e^g=[{math.exp(blo):.2f}, {math.exp(bhi):.2f}]")
+    blo_h, bhi_h, bsd_h = bootstrap_nb2(
+        np.array([y_howell_A(r) for r in prim77], float),
+        np.array([r["logM_hoyer"] for r in prim77], float),
+        np.array([r["Theta10_H21"] for r in prim77], float),
+        np.array([r["C_tot"] for r in prim77], float),
+        n_boot=1000, seed=123,
+    )
+    print(f"  Howell+26A Theta10_H21: Boot SD={bsd_h:.3f}, 95%CI=[{blo_h:+.3f}, {bhi_h:+.3f}] -> e^g=[{math.exp(blo_h):.2f}, {math.exp(bhi_h):.2f}]")
 
     # ------------------------------------------------------------------
-    # 3. Survey Fixed Effects, Background Modeling, & 8-Axis Systematics
+    # 3. Survey Fixed Effects, Background Modeling, & 21-Variant Grid
     # ------------------------------------------------------------------
     print("\n" + "=" * 78)
-    print("3. SURVEY FIXED EFFECTS, BACKGROUND MODEL, & 8-AXIS SYSTEMATIC GRID (N=77)")
+    print("3. SURVEY FIXED EFFECTS, BACKGROUND MODEL, & 21-VARIANT SYSTEMATIC GRID")
     print("=" * 78)
     y77 = np.array([r["N_tot14"] for r in prim77], float)
     lm77 = np.array([r["logM_hoyer"] for r in prim77], float)
@@ -493,7 +620,6 @@ def main():
         ru = fit_nb2(y77, lm77, np.array([r["Ti1_UNGC"] for r in prim77]), C77, bg=b_val * is_hst, profile_ci=False)
         print(f"  Fixed bg={b_val:.2f}/HST-field: Theta10_H21 g={rh['p'][2]:+.3f}+/-{rh['se'][2]:.3f} (p={rh['pval']:.4f}) | Ti1_UNGC g={ru['p'][2]:+.3f}+/-{ru['se'][2]:.3f} (p={ru['pval']:.4f})")
 
-    # Free MLE background b_HST >= 0
     for tcol in ["Theta10_H21", "Ti1_UNGC"]:
         th = np.array([r[tcol] for r in prim77], float)
         res_bg = optimize.minimize(
@@ -502,51 +628,68 @@ def main():
         )
         print(f"  Free MLE b_HST ({tcol:11s}): b_HST={math.exp(res_bg.x[4]):.3f}/field, g={res_bg.x[2]:+.3f}, beta={res_bg.x[1]:.2f}")
 
-    # Systematic grid
+    # Full 21-variant systematic grid WITH profile 95% CIs
     sys_specs = [
-        ("GCLF Bright/Narrow (-7.5, 1.0)",           prim77, lambda r: r["N_tot14"], lambda r: r["logM_hoyer"], lambda r: calc_completeness(r, -7.5, 1.0, 1.5)[0]),
-        ("GCLF Faint/Wide (-7.1, 1.2)",              prim77, lambda r: r["N_tot14"], lambda r: r["logM_hoyer"], lambda r: calc_completeness(r, -7.1, 1.2, 1.5)[0]),
-        ("FOV kappa=0.0 (no FOV corr)",              prim77, lambda r: r["N_tot14"], lambda r: r["logM_hoyer"], lambda r: calc_completeness(r, -7.3, 1.1, 0.0)[0]),
-        ("FOV kappa=1.0 (R_GC=1.0 Re)",              prim77, lambda r: r["N_tot14"], lambda r: r["logM_hoyer"], lambda r: calc_completeness(r, -7.3, 1.1, 1.0)[0]),
-        ("FOV kappa=2.0 (R_GC=2.0 Re)",              prim77, lambda r: r["N_tot14"], lambda r: r["logM_hoyer"], lambda r: calc_completeness(r, -7.3, 1.1, 2.0)[0]),
-        ("FOV kappa=2.5 (R_GC=2.5 Re)",              prim77, lambda r: r["N_tot14"], lambda r: r["logM_hoyer"], lambda r: calc_completeness(r, -7.3, 1.1, 2.5)[0]),
-        ("G10 published spatial-corr N_g10 (f_mag)", prim77, lambda r: r["N_g10_corr"], lambda r: r["logM_hoyer"], lambda r: r["f_mag"]),
-        ("Clean Blue GCs 0.7<=(V-I)0<=1.0",          prim77, lambda r: r["N_blue"], lambda r: r["logM_hoyer"], lambda r: r["C_tot"]),
-        ("UNGC K-band Mass Scale (logM_K)",          prim77, lambda r: r["N_tot14"], lambda r: r["logM_K"], lambda r: r["C_tot"]),
-        ("Howell+26 >=5Gyr LG (6822=11,IC10=9,SMC=14)", prim77, lambda r: 11 if r["name"]=="NGC6822" else (9 if r["name"]=="IC0010" else (14 if r["name"]=="SMC" else r["N_tot14"])), lambda r: r["logM_hoyer"], lambda r: r["C_tot"]),
-        ("Howell+26 (6822=11,IC10=9,SMC=1,SexB=1)",  prim77, lambda r: 11 if r["name"]=="NGC6822" else (9 if r["name"]=="IC0010" else (1 if r["name"]=="SexB" else r["N_tot14"])), lambda r: r["logM_hoyer"], lambda r: r["C_tot"]),
-        ("Wide mass 5.5<=logM*<=9.5 (dIrr+Sm)",      sub_filt("primary", ("dIrr", "Sm_Scd"), 5.5, 9.5), lambda r: r["N_tot14"], lambda r: r["logM_hoyer"], lambda r: r["C_tot"]),
-        ("Wide mass 6.0-10.3 (+LMC,N247,N4605)",     sub_filt("primary", ("dIrr", "Sm_Scd"), 6.0, 10.5), lambda r: r["N_tot14"], lambda r: r["logM_hoyer"], lambda r: r["C_tot"]),
-        ("Primary + dTrans (6-9)",                   prim89, lambda r: r["N_tot14"], lambda r: r["logM_hoyer"], lambda r: r["C_tot"]),
-        ("Primary + dTrans + M81 Tidal (6-9)",       prim92, lambda r: r["N_tot14"], lambda r: r["logM_hoyer"], lambda r: r["C_tot"]),
-        ("ACS + WFPC2 only (No LG, 6-9)",            sub_filt("primary", ("dIrr", "Sm_Scd"), 6.0, 9.0, ("G08_ACS", "G09a_ACS", "S05_WFPC2")), lambda r: r["N_tot14"], lambda r: r["logM_hoyer"], lambda r: r["C_tot"]),
-        ("No SMC (6-9)",                             sub_filt("primary", ("dIrr", "Sm_Scd"), 6.0, 9.0, exclude=("SMC",)), lambda r: r["N_tot14"], lambda r: r["logM_hoyer"], lambda r: r["C_tot"]),
-        ("No Starbursts (no E269-58,IC10,N5237)",    sub_filt("primary", ("dIrr", "Sm_Scd"), 6.0, 9.0, exclude=("ESO 269-58", "IC0010", "NGC 5237")), lambda r: r["N_tot14"], lambda r: r["logM_hoyer"], lambda r: r["C_tot"]),
-        ("Extended (+Targeted LV, 6-9)",             prim77 + targ6, lambda r: r["N_tot14"], lambda r: r["logM_hoyer"], lambda r: r["C_tot"]),
+        ("GCLF Bright/Narrow (-7.5, 1.0)",           prim77,         y_base, lambda r: r["logM_hoyer"], lambda r: calc_completeness(r, -7.5, 1.0, 1.5)[0]),
+        ("GCLF Faint/Wide (-7.1, 1.2)",              prim77,         y_base, lambda r: r["logM_hoyer"], lambda r: calc_completeness(r, -7.1, 1.2, 1.5)[0]),
+        ("FOV kappa=0.0 (no FOV corr)",              prim77,         y_base, lambda r: r["logM_hoyer"], lambda r: calc_completeness(r, -7.3, 1.1, 0.0)[0]),
+        ("FOV kappa=1.0 (R_GC=1.0 Re)",              prim77,         y_base, lambda r: r["logM_hoyer"], lambda r: calc_completeness(r, -7.3, 1.1, 1.0)[0]),
+        ("FOV kappa=2.0 (R_GC=2.0 Re)",              prim77,         y_base, lambda r: r["logM_hoyer"], lambda r: calc_completeness(r, -7.3, 1.1, 2.0)[0]),
+        ("FOV kappa=2.5 (R_GC=2.5 Re)",              prim77,         y_base, lambda r: r["logM_hoyer"], lambda r: calc_completeness(r, -7.3, 1.1, 2.5)[0]),
+        ("G10 published spatial-corr N_g10 (f_mag)", prim77,         lambda r: r["N_g10_corr"], lambda r: r["logM_hoyer"], lambda r: r["f_mag"]),
+        ("Clean Blue GCs 0.7<=(V-I)0<=1.0",          prim77,         lambda r: r["N_blue"], lambda r: r["logM_hoyer"], lambda r: r["C_tot"]),
+        ("UNGC K-band Mass Scale (logM_K)",          prim77,         y_base, lambda r: r["logM_K"], lambda r: r["C_tot"]),
+        ("Howell+26 A (6822=11,IC10=9,SMC=14)",      prim77,         y_howell_A, lambda r: r["logM_hoyer"], lambda r: r["C_tot"]),
+        ("Howell+26 B (6822=11,IC10=9,SMC=1,SexB=1)",prim77,         y_howell_B, lambda r: r["logM_hoyer"], lambda r: r["C_tot"]),
+        ("Wide mass 5.5<=logM*<=9.5 (dIrr+Sm)",      sub_filt("primary", ("dIrr", "Sm_Scd"), 5.5, 9.5), y_base, lambda r: r["logM_hoyer"], lambda r: r["C_tot"]),
+        ("Wide mass 6.0-10.3 (+LMC,N247,N4605)",     sub_filt("primary", ("dIrr", "Sm_Scd"), 6.0, 10.5), y_base, lambda r: r["logM_hoyer"], lambda r: r["C_tot"]),
+        ("Primary + dTrans (6-9)",                   prim89,         y_base, lambda r: r["logM_hoyer"], lambda r: r["C_tot"]),
+        ("Primary + dTrans + M81 Tidal (6-9)",       prim92,         y_base, lambda r: r["logM_hoyer"], lambda r: r["C_tot"]),
+        ("ACS + WFPC2 only (No LG, 6-9)",            sub_filt("primary", ("dIrr", "Sm_Scd"), 6.0, 9.0, ("G08_ACS", "G09a_ACS", "S05_WFPC2")), y_base, lambda r: r["logM_hoyer"], lambda r: r["C_tot"]),
+        ("No SMC (6-9)",                             sub_filt("primary", ("dIrr", "Sm_Scd"), 6.0, 9.0, exclude=("SMC",)), y_base, lambda r: r["logM_hoyer"], lambda r: r["C_tot"]),
+        ("No Starbursts (no E269-58,IC10,N5237)",    sub_filt("primary", ("dIrr", "Sm_Scd"), 6.0, 9.0, exclude=("ESO 269-58", "IC0010", "NGC 5237")), y_base, lambda r: r["logM_hoyer"], lambda r: r["C_tot"]),
+        ("Extended (+Targeted LV, 6-9)",             prim77 + targ6, y_base, lambda r: r["logM_hoyer"], lambda r: r["C_tot"]),
+        ("Extended + Howell+26 A (N=83)",            prim77 + targ6, y_howell_A, lambda r: r["logM_hoyer"], lambda r: r["C_tot"]),
+        ("Extended + Howell+26 B (N=83)",            prim77 + targ6, y_howell_B, lambda r: r["logM_hoyer"], lambda r: r["C_tot"]),
     ]
+    print("  21-variant systematic grid (n = Theta10&Ti1 / Tij_UNGC):")
     sys_g = {"Theta10_H21": [], "Ti1_UNGC": [], "Tij_UNGC": []}
+    sys_ci_hi = {"Theta10_H21": [], "Ti1_UNGC": [], "Tij_UNGC": []}
+    sys_ci_lo = {"Theta10_H21": [], "Ti1_UNGC": [], "Tij_UNGC": []}
     for label, sub_l, yf, mf, cf in sys_specs:
         parts = []
+        n_by = {}
         for tcol in ["Theta10_H21", "Ti1_UNGC", "Tij_UNGC"]:
             ss = [r for r in sub_l if np.isfinite(r[tcol]) and np.isfinite(mf(r))]
+            n_by[tcol] = len(ss)
             rf = fit_nb2(
                 np.array([yf(r) for r in ss], float),
                 np.array([mf(r) for r in ss], float),
                 np.array([r[tcol] for r in ss], float),
                 np.array([cf(r) for r in ss], float),
-                profile_ci=False,
+                profile_ci=True,
             )
             sys_g[tcol].append(rf["p"][2])
-            parts.append(f"{tcol[:4]}:{rf['p'][2]:+.3f}+/-{rf['se'][2]:.3f}(p={rf['pval']:.3f})")
-        print(f"  {label:43s} (n={len(sub_l):2d}): " + " | ".join(parts))
+            sys_ci_lo[tcol].append(rf["ci95"][0])
+            sys_ci_hi[tcol].append(rf["ci95"][1])
+            parts.append(f"{tcol[:4]}:{rf['p'][2]:+.3f}[{rf['ci95'][0]:+.3f},{rf['ci95'][1]:+.3f}](p={rf['pval']:.3f})")
+        print(f"  {label:43s} (n={n_by['Theta10_H21']:2d}/{n_by['Tij_UNGC']:2d}): " + " | ".join(parts))
 
-    # Every single systematic variant on Theta10_H21 is negative/flat; Ti1 and Tij stay near zero!
-    assert max(sys_g["Theta10_H21"]) < 0.0, "All 19 systematic variants on Theta10_H21 are <= 0!"
+    assert max(sys_g["Theta10_H21"]) < 0.0, "All 21 systematic point estimates on Theta10_H21 are <= 0!"
+    assert max(sys_ci_hi["Theta10_H21"]) < 0.21
     assert max(sys_g["Ti1_UNGC"]) < 0.08 and min(sys_g["Ti1_UNGC"]) > -0.15
     assert max(sys_g["Tij_UNGC"]) < 0.13 and min(sys_g["Tij_UNGC"]) > -0.05
-    print(f"  Systematic envelope: Theta10_H21=[{min(sys_g['Theta10_H21']):+.3f}, {max(sys_g['Theta10_H21']):+.3f}] | Ti1_UNGC=[{min(sys_g['Ti1_UNGC']):+.3f}, {max(sys_g['Ti1_UNGC']):+.3f}] | Tij_UNGC=[{min(sys_g['Tij_UNGC']):+.3f}, {max(sys_g['Tij_UNGC']):+.3f}]")
+    print(
+        f"  21-variant point envelope : Theta10=[{min(sys_g['Theta10_H21']):+.3f}, {max(sys_g['Theta10_H21']):+.3f}] | "
+        f"Ti1=[{min(sys_g['Ti1_UNGC']):+.3f}, {max(sys_g['Ti1_UNGC']):+.3f}] | "
+        f"Tij=[{min(sys_g['Tij_UNGC']):+.3f}, {max(sys_g['Tij_UNGC']):+.3f}]"
+    )
+    print(
+        f"  21-variant 95%CI envelope : Theta10=[{min(sys_ci_lo['Theta10_H21']):+.3f}, {max(sys_ci_hi['Theta10_H21']):+.3f}] | "
+        f"Ti1=[{min(sys_ci_lo['Ti1_UNGC']):+.3f}, {max(sys_ci_hi['Ti1_UNGC']):+.3f}] | "
+        f"Tij=[{min(sys_ci_lo['Tij_UNGC']):+.3f}, {max(sys_ci_hi['Tij_UNGC']):+.3f}]"
+    )
 
-    # Leave-one-out influence & Mass x Environment interaction & 80% power MDE
     print("\nLeave-one-out influence, Mass x Environment interaction, and 80%-power MDE (N=77):")
     for tcol in ["Theta10_H21", "Ti1_UNGC", "Tij_UNGC"]:
         ss = [r for r in prim77 if np.isfinite(r[tcol])]
@@ -574,12 +717,13 @@ def main():
     sf_cl = [c for c in cl_rows if c["is_sf"] == 1 and 6.0 <= c["logM_hoyer"] <= 9.0]
     all_seth = [c for c in cl_rows if c["name"] != "NGC 1427A"]
     assert len(sf_cl) == 8 and len(all_seth) == 11
-    for label, cl_l in [
-        ("LV dIrr+Sm (N=77) + 8 SF Virgo/Fornax dIrrs (6-9)", sf_cl),
-        ("LV dIrr+Sm (N=77) + all 11 Seth+04 dIrrs (6-9.3)", all_seth),
-        ("LV dIrr+Sm (N=77) + 8 SF Seth+04 + NGC 1427A", sf_cl + [c for c in cl_rows if c["name"] == "NGC 1427A"]),
+    for label, cl_l, yf_lv in [
+        ("LV Baseline (N=77) + 8 SF Virgo/Fornax dIrrs (6-9)", sf_cl, y_base),
+        ("LV Howell+26 A (N=77) + 8 SF Virgo/Fornax dIrrs",    sf_cl, y_howell_A),
+        ("LV Baseline (N=77) + all 11 Seth+04 dIrrs (6-9.3)",  all_seth, y_base),
+        ("LV Baseline (N=77) + 8 SF Seth+04 + NGC 1427A",      sf_cl + [c for c in cl_rows if c["name"] == "NGC 1427A"], y_base),
     ]:
-        yc = np.array([r["N_tot14"] for r in prim77] + [c["N_obs"] for c in cl_l], float)
+        yc = np.array([yf_lv(r) for r in prim77] + [c["N_obs"] for c in cl_l], float)
         lmc = np.array([r["logM_hoyer"] for r in prim77] + [c["logM_hoyer"] for c in cl_l], float)
         thc = np.array([r["Theta10_H21"] for r in prim77] + [c["Theta10_H21"] for c in cl_l], float)
         Cc = np.array([r["C_tot"] for r in prim77] + [c["C_tot"] for c in cl_l], float)
@@ -590,7 +734,6 @@ def main():
         print(f"  {label}:")
         print(f"    Continuous Theta10: g={rc['p'][2]:+.3f}+/-{rc['se'][2]:.3f} Prof95%=[{rc['ci95'][0]:+.3f},{rc['ci95'][1]:+.3f}] (p={rc['pval']:.4f}) | Cluster/LV={math.exp(rs['p'][2]):.2f}x [{math.exp(rs['ci95'][0]):.2f},{math.exp(rs['ci95'][1]):.2f}] (p={rs['pval']:.4f})")
 
-    # LV Early-Type Control (N=36: 24 HST + 12 LG dSphs in 6-9)
     for tcol in ["Theta10_H21", "Ti1_UNGC"]:
         re_f = fit_nb2(
             np.array([r["N_tot14"] for r in etg36], float),
@@ -610,83 +753,161 @@ def main():
     print(f"  Morphology contrast ETG/dIrr (N=113): {math.exp(rm['p'][2]):.2f}x [{math.exp(rm['ci95'][0]):.2f},{math.exp(rm['ci95'][1]):.2f}] (p={rm['pval']:.4f}) | Slope diff g_ETG-g_dIrr (Theta10)={rint['p'][2]:+.3f}+/-{rint['se'][2]:.3f} (p={rint['pval']:.4f})")
 
     # ------------------------------------------------------------------
-    # 5. Hoyer+2021 Nucleation Audit & Exact Thinned-NB2 GC-Inspiral Test
+    # 5. Hoyer+2021 Nucleation Audit (Nucleation-Blind Morphology Cuts)
+    #    & Analytic Thinned-NB2 GC-Inspiral Test
     # ------------------------------------------------------------------
     print("\n" + "=" * 78)
-    print("5. HOYER+2021 NUCLEATION AUDIT & THINNED-NB2 GC-INSPIRAL CONSISTENCY TEST")
+    print("5. HOYER+2021 NUCLEATION AUDIT (MORPHOLOGY-ONLY, NUCLEATION-BLIND)")
+    print("   & THINNED-NB2 GC-INSPIRAL CONSISTENCY TEST")
     print("=" * 78)
     lv_nuc = [r for r in nuc_rows if r["env"] == "LV"]
-    # Identify nucleated high-Theta10 (>0) LV galaxies with HyperLEDA T>=7 but UNGC TT<=0 (or known dSph dw1240-1118)
-    misclass = [
-        r for r in lv_nuc
-        if np.isfinite(r["T_hoyer"]) and r["T_hoyer"] >= 7.0 and r["Nuc"] == 1 and r["Theta10_H21"] > 0.0
-        and ((np.isfinite(r["TT_ungc"]) and r["TT_ungc"] <= 0.0) or r["name"] == "dw1240-1118")
-    ]
-    print(f"HyperLEDA-misclassified nucleated high-Theta10 (>0) satellite dSphs in Hoyer+21 Type>=7: {len(misclass)}")
-    for m in sorted(misclass, key=lambda x: -x["Theta10_H21"]):
-        print(f"  {m['name']:14s}: T_H21={m['T_hoyer']:4.1f}, TT_UNGC={m['TT_ungc']:4.1f}, logM*={m['logM_hoyer']:.2f}, Theta10={m['Theta10_H21']:+.2f}")
-    assert len(misclass) == 6, f"Expected 6 misclassified nucleated high-Theta10 dSphs, got {len(misclass)}"
 
+    # 5A. Set-difference audit between Hoyer+21 T>=7 (N=320) and UNGC TT>=7 (N=303)
+    s320 = {r["name"]: r for r in lv_nuc if np.isfinite(r["T_hoyer"]) and r["T_hoyer"] >= 7.0}
+    s303 = {r["name"]: r for r in lv_nuc if np.isfinite(r["TT_ungc"]) and r["TT_ungc"] >= 7.0}
+    inter_names = set(s320) & set(s303)
+    drop_names = set(s320) - set(s303)
+    add_names = set(s303) - set(s320)
+    assert len(s320) == 320 and len(s303) == 303
+    assert len(inter_names) == 274 and len(drop_names) == 46 and len(add_names) == 29
+    assert len(s320) - len(drop_names) + len(add_names) == len(s303)
+
+    d_le0 = [s320[n] for n in drop_names if np.isfinite(s320[n]["TT_ungc"]) and s320[n]["TT_ungc"] <= 0.0]
+    d_1to6 = [s320[n] for n in drop_names if np.isfinite(s320[n]["TT_ungc"]) and 0.0 < s320[n]["TT_ungc"] < 7.0]
+    d_nan = [s320[n] for n in drop_names if not np.isfinite(s320[n]["TT_ungc"])]
+    a_le0 = [s303[n] for n in add_names if np.isfinite(s303[n]["T_hoyer"]) and s303[n]["T_hoyer"] <= 0.0]
+    a_1to6 = [s303[n] for n in add_names if np.isfinite(s303[n]["T_hoyer"]) and 0.0 < s303[n]["T_hoyer"] < 7.0]
+    a_nan = [s303[n] for n in add_names if not np.isfinite(s303[n]["T_hoyer"])]
+    assert len(d_le0) == 23 and len(d_1to6) == 1 and len(d_nan) == 22
+    assert len(a_le0) == 11 and len(a_1to6) == 18 and len(a_nan) == 0
+    assert not np.isfinite(s320["dw1240-1118"]["TT_ungc"]), "dw1240-1118 has no UNGC type in table"
+
+    print("Set-difference accounting: LV H21 T>=7 (N=320) vs LV UNGC TT>=7 (N=303):")
+    print(f"  Intersection (T>=7 & TT>=7) : {len(inter_names)}")
+    print(
+        f"  Dropped from N=320 ({len(drop_names):2d})      : "
+        f"{len(d_le0)} UNGC TT<=0 (nuc={sum(r['Nuc'] for r in d_le0)}, non-nuc={sum(1 - r['Nuc'] for r in d_le0)}), "
+        f"{len(d_1to6)} with 0<TT<7 (NGC4618, nuc={sum(r['Nuc'] for r in d_1to6)}), "
+        f"{len(d_nan)} UNGC-unmatched TT=NaN (nuc={sum(r['Nuc'] for r in d_nan)}, non-nuc={sum(1 - r['Nuc'] for r in d_nan)}; incl. dw1240-1118)"
+    )
+    print(
+        f"  Added to N=303 ({len(add_names):2d})          : "
+        f"{len(a_le0)} with H21 T<=0 (nuc={sum(r['Nuc'] for r in a_le0)}), "
+        f"{len(a_1to6)} with 0<T<7 (nuc={sum(r['Nuc'] for r in a_1to6)}), "
+        f"{len(a_nan)} with T=NaN"
+    )
+
+    # 5B. Nucleation-blind morphology definitions (applied regardless of Nuc or Theta10)
+    sub_h21_320 = [r for r in lv_nuc if np.isfinite(r["T_hoyer"]) and r["T_hoyer"] >= 7.0]
+    sub_no_ttle0_297 = [r for r in sub_h21_320 if not (np.isfinite(r["TT_ungc"]) and r["TT_ungc"] <= 0.0)]
+    sub_both_gt0_275 = [r for r in sub_h21_320 if np.isfinite(r["TT_ungc"]) and r["TT_ungc"] > 0.0]
+    sub_inter_274 = [r for r in sub_h21_320 if np.isfinite(r["TT_ungc"]) and r["TT_ungc"] >= 7.0]
+    sub_ungc_303 = [r for r in lv_nuc if np.isfinite(r["TT_ungc"]) and r["TT_ungc"] >= 7.0]
+    sub_ungc_308 = [r for r in lv_nuc if np.isfinite(r["TT_ungc"]) and r["TT_ungc"] > 0.0]
+    sub_all_t7_341 = [r for r in nuc_rows if np.isfinite(r["T_hoyer"]) and r["T_hoyer"] >= 7.0]
+    sub_all_t7_318 = [r for r in sub_all_t7_341 if not (r["env"] == "LV" and np.isfinite(r["TT_ungc"]) and r["TT_ungc"] <= 0.0)]
+    sub_lv_etg_h21 = [r for r in lv_nuc if np.isfinite(r["T_hoyer"]) and r["T_hoyer"] <= 0.0]
+    sub_lv_etg_ungc = [r for r in lv_nuc if np.isfinite(r["TT_ungc"]) and r["TT_ungc"] <= 0.0]
+
+    assert len(sub_no_ttle0_297) == 297 and len(sub_both_gt0_275) == 275 and len(sub_inter_274) == 274
+    assert len(sub_ungc_303) == 303 and len(sub_ungc_308) == 308 and len(sub_all_t7_318) == 318
+    assert len(sub_lv_etg_h21) == 94 and len(sub_lv_etg_ungc) == 74
+
+    print("\nLogistic nucleation regressions (controlling for logM*, nucleation-blind morphology cuts):")
     nuc_fits = {}
     for label, sub_n, tcol in [
-        ("LV raw H21 Type>=7 (Theta10)",         [r for r in lv_nuc if np.isfinite(r["T_hoyer"]) and r["T_hoyer"] >= 7.0], "Theta10_H21"),
-        ("LV UNGC-clean TT>=7 (Theta10)",        [r for r in lv_nuc if np.isfinite(r["TT_ungc"]) and r["TT_ungc"] >= 7.0], "Theta10_H21"),
-        ("LV UNGC-clean TT>=7 (Ti1_UNGC)",       [r for r in lv_nuc if np.isfinite(r["TT_ungc"]) and r["TT_ungc"] >= 7.0 and np.isfinite(r["Ti1_UNGC"])], "Ti1_UNGC"),
-        ("LV+Fornax+Virgo raw Type>=7 (Theta10)",[r for r in nuc_rows if np.isfinite(r["T_hoyer"]) and r["T_hoyer"] >= 7.0], "Theta10_H21"),
-        ("LV Early-types H21 Type<=0 (Theta10)", [r for r in lv_nuc if np.isfinite(r["T_hoyer"]) and r["T_hoyer"] <= 0.0], "Theta10_H21"),
-        ("LV+Fornax+Virgo ALL types (Theta10)",  nuc_rows, "Theta10_H21"),
+        ("LV raw H21 T>=7 (Theta10)",                sub_h21_320,      "Theta10_H21"),
+        ("LV H21 T>=7 minus TT<=0 (Theta10)",        sub_no_ttle0_297, "Theta10_H21"),
+        ("LV H21 T>=7 & UNGC TT>0 (Theta10)",        sub_both_gt0_275, "Theta10_H21"),
+        ("LV H21 T>=7 & UNGC TT>=7 (Theta10)",       sub_inter_274,    "Theta10_H21"),
+        ("LV UNGC TT>=7 [320-46+29] (Theta10)",      sub_ungc_303,     "Theta10_H21"),
+        ("LV UNGC TT>0 (Theta10)",                   sub_ungc_308,     "Theta10_H21"),
+        ("LV H21 T>=7 & UNGC TT>0 (Ti1_UNGC)",       [r for r in sub_both_gt0_275 if np.isfinite(r["Ti1_UNGC"])], "Ti1_UNGC"),
+        ("LV H21 T>=7 & UNGC TT>=7 (Ti1_UNGC)",      [r for r in sub_inter_274 if np.isfinite(r["Ti1_UNGC"])], "Ti1_UNGC"),
+        ("LV UNGC TT>=7 (Ti1_UNGC)",                 [r for r in sub_ungc_303 if np.isfinite(r["Ti1_UNGC"])], "Ti1_UNGC"),
+        ("LV+F+V raw H21 T>=7 (Theta10)",            sub_all_t7_341,   "Theta10_H21"),
+        ("LV+F+V H21 T>=7 minus LV TT<=0 (Theta10)", sub_all_t7_318,   "Theta10_H21"),
+        ("LV Early-types H21 T<=0 (Theta10)",        sub_lv_etg_h21,   "Theta10_H21"),
+        ("LV Early-types UNGC TT<=0 (Theta10)",      sub_lv_etg_ungc,  "Theta10_H21"),
+        ("LV+Fornax+Virgo ALL types (Theta10)",      nuc_rows,         "Theta10_H21"),
     ]:
         yn = np.array([r["Nuc"] for r in sub_n], float)
         lmn = np.array([r["logM_hoyer"] for r in sub_n], float)
         thn = np.array([r[tcol] for r in sub_n], float)
         fl = fit_logistic(yn, lmn, thn)
-        nuc_fits[label] = fl
-        f_lo = yn[thn < 0].mean() if np.any(thn < 0) else np.nan
-        f_hi = yn[thn >= 0].mean() if np.any(thn >= 0) else np.nan
-        print(f"  {label:39s}: N={len(yn):3d}, fn={yn.mean():.3f} (<0:{f_lo:.3f}, >=0:{f_hi:.3f}) | logit g={fl['p'][2]:+.3f}+/-{fl['se'][2]:.3f} (p={fl['pval']:.2e})")
+        nuc_fits[label] = (fl, float(yn.mean()), len(yn))
+        n_lo, n_hi = int((thn < 0).sum()), int((thn >= 0).sum())
+        k_lo, k_hi = int(yn[thn < 0].sum()), int(yn[thn >= 0].sum())
+        f_lo = k_lo / n_lo if n_lo else np.nan
+        f_hi = k_hi / n_hi if n_hi else np.nan
+        print(
+            f"  {label:42s}: N={len(yn):3d}, fn={yn.mean():.3f} "
+            f"(<0:{k_lo:2d}/{n_lo:3d}={f_lo:.3f}, >=0:{k_hi:2d}/{n_hi:3d}={f_hi:.3f}) | "
+            f"logit g={fl['p'][2]:+.3f}+/-{fl['se'][2]:.3f} (p={fl['pval']:.2e})"
+        )
 
-    # Exact thinned-NB2 elasticity check: E(f_n, alpha) = (1 - (1 - f_n)^alpha) / (alpha * f_n)
-    alpha_hat = math.exp(nb_h10["p"][3])
-    f_n0 = float(np.mean([r["Nuc"] for r in lv_nuc if np.isfinite(r["TT_ungc"]) and r["TT_ungc"] >= 7.0]))
-    elast_analytic = (1.0 - (1.0 - f_n0) ** alpha_hat) / (alpha_hat * f_n0)
-    # Verify closed-form elasticity numerically via central finite difference in ln(mu)!
-    lam0 = ((1.0 - f_n0) ** (-alpha_hat) - 1.0) / alpha_hat
-    eps_fd = 1e-6
-    fn_p = 1.0 - (1.0 + alpha_hat * lam0 * math.exp(+eps_fd)) ** (-1.0 / alpha_hat)
-    fn_m = 1.0 - (1.0 + alpha_hat * lam0 * math.exp(-eps_fd)) ** (-1.0 / alpha_hat)
-    elast_fd = (special.logit(fn_p) - special.logit(fn_m)) / (2.0 * eps_fd)
-    assert abs(elast_analytic - elast_fd) < 1e-8, f"Elasticity identity mismatch: {elast_analytic} vs {elast_fd}"
-
-    g_pred = elast_analytic * nb_h10["p"][2]
-    se_pred = elast_analytic * nb_h10["se"][2]
-    ci_pred = (elast_analytic * nb_h10["ci95"][0], elast_analytic * nb_h10["ci95"][1])
-    print(f"\nThinned-NB2 elasticity check (f_n0={f_n0:.3f}, alpha={alpha_hat:.3f}): E_analytic={elast_analytic:.6f}, E_fd={elast_fd:.6f} (diff<1e-8)")
-    print(f"Predicted LV dIrr nucleation slope from GC supply (Theta10_H21): {g_pred:+.3f} +/- {se_pred:.3f}, 95%CI=[{ci_pred[0]:+.3f}, {ci_pred[1]:+.3f}]")
+    # Every nucleation-blind UNGC-cleaned LV late-type subset shows no significant gradient (all p > 0.6)
     for k in [
-        "LV+Fornax+Virgo ALL types (Theta10)",
-        "LV Early-types H21 Type<=0 (Theta10)",
-        "LV+Fornax+Virgo raw Type>=7 (Theta10)",
-        "LV UNGC-clean TT>=7 (Theta10)",
+        "LV H21 T>=7 minus TT<=0 (Theta10)",
+        "LV H21 T>=7 & UNGC TT>0 (Theta10)",
+        "LV H21 T>=7 & UNGC TT>=7 (Theta10)",
+        "LV UNGC TT>=7 [320-46+29] (Theta10)",
+        "LV UNGC TT>0 (Theta10)",
     ]:
-        obs_g = nuc_fits[k]["p"][2]
-        obs_se = nuc_fits[k]["se"][2]
-        z = (obs_g - g_pred) / math.sqrt(obs_se ** 2 + se_pred ** 2)
-        p2 = float(2.0 * stats.norm.sf(abs(z)))
-        print(f"  vs {k:39s}: obs={obs_g:+.3f}+/-{obs_se:.3f}, Z={z:+.2f}, p={p2:.4e}")
+        assert nuc_fits[k][0]["pval"] > 0.60, f"Expected null nucleation trend for {k}, got p={nuc_fits[k][0]['pval']}"
 
-    # Assert key scientific conclusions on nucleation consistency
-    z_all = (nuc_fits["LV+Fornax+Virgo ALL types (Theta10)"]["p"][2] - g_pred) / math.sqrt(
-        nuc_fits["LV+Fornax+Virgo ALL types (Theta10)"]["se"][2] ** 2 + se_pred ** 2
-    )
-    z_etg = (nuc_fits["LV Early-types H21 Type<=0 (Theta10)"]["p"][2] - g_pred) / math.sqrt(
-        nuc_fits["LV Early-types H21 Type<=0 (Theta10)"]["se"][2] ** 2 + se_pred ** 2
-    )
-    z_clean_late = abs(nuc_fits["LV UNGC-clean TT>=7 (Theta10)"]["p"][2] - g_pred) / math.sqrt(
-        nuc_fits["LV UNGC-clean TT>=7 (Theta10)"]["se"][2] ** 2 + se_pred ** 2
-    )
-    assert z_all > 3.5, f"Expected >3.5 sigma rejection vs global nucleation gradient, got {z_all}"
-    assert z_etg > 2.8, f"Expected >2.8 sigma tension vs LV ETG nucleation gradient, got {z_etg}"
-    assert z_clean_late < 1.5, f"Expected consistency with UNGC-clean LV late-type nucleation, got Z={z_clean_late}"
+    # 5C. Analytic thinned-NB2 elasticity check & GC-inspiral consistency across count choices
+    f_n0 = nuc_fits["LV H21 T>=7 minus TT<=0 (Theta10)"][1]  # 44/297 = 0.1481
+    print(f"\nThinned-NB2 elasticity & GC-inspiral test (reference f_n0={f_n0:.4f} from N=297 H21 T>=7 minus TT<=0):")
+    for clbl, nb_ref in [
+        ("Baseline ancient LG (N=77)", nb_h10),
+        ("Howell+26 A >=5Gyr LG (N=77)", nb_howA_h10),
+    ]:
+        alpha_hat = math.exp(nb_ref["p"][3])
+        elast_analytic = (1.0 - (1.0 - f_n0) ** alpha_hat) / (alpha_hat * f_n0)
+        lam0 = ((1.0 - f_n0) ** (-alpha_hat) - 1.0) / alpha_hat
+        eps_fd = 1e-6
+        fn_p = 1.0 - (1.0 + alpha_hat * lam0 * math.exp(+eps_fd)) ** (-1.0 / alpha_hat)
+        fn_m = 1.0 - (1.0 + alpha_hat * lam0 * math.exp(-eps_fd)) ** (-1.0 / alpha_hat)
+        elast_fd = (special.logit(fn_p) - special.logit(fn_m)) / (2.0 * eps_fd)
+        assert abs(elast_analytic - elast_fd) < 1e-8, f"Elasticity identity mismatch: {elast_analytic} vs {elast_fd}"
+
+        g_pred = elast_analytic * nb_ref["p"][2]
+        se_pred = elast_analytic * nb_ref["se"][2]
+        ci_pred = (elast_analytic * nb_ref["ci95"][0], elast_analytic * nb_ref["ci95"][1])
+        print(
+            f"  [{clbl}] alpha={alpha_hat:.3f}, E_analytic={elast_analytic:.6f} (E_fd={elast_fd:.6f}, diff<1e-8) -> "
+            f"g_nuc_pred={g_pred:+.3f}+/-{se_pred:.3f}, 95%CI=[{ci_pred[0]:+.3f}, {ci_pred[1]:+.3f}]"
+        )
+        for k in [
+            "LV+Fornax+Virgo ALL types (Theta10)",
+            "LV Early-types H21 T<=0 (Theta10)",
+            "LV H21 T>=7 minus TT<=0 (Theta10)",
+            "LV H21 T>=7 & UNGC TT>=7 (Theta10)",
+            "LV UNGC TT>=7 [320-46+29] (Theta10)",
+        ]:
+            obs_g = nuc_fits[k][0]["p"][2]
+            obs_se = nuc_fits[k][0]["se"][2]
+            z = (obs_g - g_pred) / math.sqrt(obs_se ** 2 + se_pred ** 2)
+            p2 = float(2.0 * stats.norm.sf(abs(z)))
+            print(f"    vs {k:40s}: obs={obs_g:+.3f}+/-{obs_se:.3f}, Z={z:+.2f}, p={p2:.4e}")
+
+        # Assert key conclusions hold under BOTH baseline AND Howell+26 A count choices!
+        z_all = (nuc_fits["LV+Fornax+Virgo ALL types (Theta10)"][0]["p"][2] - g_pred) / math.sqrt(
+            nuc_fits["LV+Fornax+Virgo ALL types (Theta10)"][0]["se"][2] ** 2 + se_pred ** 2
+        )
+        z_etg = (nuc_fits["LV Early-types H21 T<=0 (Theta10)"][0]["p"][2] - g_pred) / math.sqrt(
+            nuc_fits["LV Early-types H21 T<=0 (Theta10)"][0]["se"][2] ** 2 + se_pred ** 2
+        )
+        z_297 = abs(nuc_fits["LV H21 T>=7 minus TT<=0 (Theta10)"][0]["p"][2] - g_pred) / math.sqrt(
+            nuc_fits["LV H21 T>=7 minus TT<=0 (Theta10)"][0]["se"][2] ** 2 + se_pred ** 2
+        )
+        z_303 = abs(nuc_fits["LV UNGC TT>=7 [320-46+29] (Theta10)"][0]["p"][2] - g_pred) / math.sqrt(
+            nuc_fits["LV UNGC TT>=7 [320-46+29] (Theta10)"][0]["se"][2] ** 2 + se_pred ** 2
+        )
+        assert z_all > 3.0, f"Expected >3 sigma rejection vs global nucleation gradient under {clbl}, got Z={z_all}"
+        assert z_etg > 2.2, f"Expected >2.2 sigma tension vs LV ETG nucleation under {clbl}, got Z={z_etg}"
+        assert z_297 < 1.6 and z_303 < 1.5, f"Expected consistency with cleaned LV late-type nucleation under {clbl}"
 
     print("\nALL VERIFICATION CHECKS PASSED (exit 0).")
 

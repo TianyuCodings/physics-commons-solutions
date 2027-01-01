@@ -9,7 +9,7 @@ Dependencies: Python 3 standard library, numpy, scipy ONLY (no numba, no network
 
 import time
 import numpy as np
-from scipy import special, optimize, integrate, fft as sfft
+from scipy import special, optimize, integrate, interpolate, fft as sfft
 
 GAMMA_E = 0.5772156649015329
 
@@ -82,6 +82,9 @@ class YSYKModel:
 
     def Gamma_omega(self, x_arr, T):
         return -2.0 * np.imag(self.Sigma_R(np.asarray(x_arr) * T, T))
+
+    def Gamma_at_w(self, w_arr, T):
+        return -2.0 * np.imag(self.Sigma_R(np.asarray(w_arr), T))
 
     def Z_mats0(self, T):
         d2 = self.Delta2(T)
@@ -159,13 +162,14 @@ class YSYKModel:
 # =============================================================================
 def chambers_c4_harmonics(mu, n_phi=4096):
     thetas = np.linspace(0.0, 2.0 * np.pi, n_phi, endpoint=False)
-    r = np.full_like(thetas, np.arccos(-mu / 4.0) * 1.1)
+    r = np.full_like(thetas, np.arccos(-mu / 4.0) * 1.05)
     ct, st = np.cos(thetas), np.sin(thetas)
-    for _ in range(25):
+    for _ in range(35):
         kx, ky = r * ct, r * st
         f = -2.0 * (np.cos(kx) + np.cos(ky)) - mu
         df = 2.0 * (np.sin(kx) * ct + np.sin(ky) * st)
-        r -= f / df
+        step = f / np.where(np.abs(df) > 1e-14, df, 1e-14)
+        r = np.clip(r - step, 1e-10, np.pi * 1.41)
     kx, ky = r * ct, r * st
     vx, vy = 2.0 * np.sin(kx), 2.0 * np.sin(ky)
     dt_orb = (r**2) / (kx * vx + ky * vy)
@@ -193,6 +197,10 @@ def chambers_c4_harmonics(mu, n_phi=4096):
     return {
         "mu": mu, "n_fill": n_fill, "N0": N0, "m_cyc": m_cyc, "ms": ms, "v_m": v_m,
         "c_rho": c_rho, "sat_rho": sat_rho, "c_H": c_H, "sat_H": sat_H,
+        "M0": 0.5 * N0 * S[0],
+        "M1": 0.5 * N0 * S[1] / m_cyc,
+        "M2": 0.5 * N0 * S[2] / (m_cyc**2),
+        "M3": 0.5 * N0 * S[3] / (m_cyc**3),
     }
 
 
@@ -212,19 +220,17 @@ def hofstadter_kubo_bastin(mu, q, Gamma, nk=8, s_f=2):
     rows = np.arange(q)
     cols_p = (rows + 1) % q
     cols_m = (rows - 1) % q
-    mask = ~np.eye(q, dtype=bool)
     sxx_acc = 0.0
     sxy_acc = 0.0
 
-    def F_mat(P, Q, use_mask=False):
+    def F_mat(P, Q):
         d = P - Q
         mp = mu - P
         mq = mu - Q
-        if use_mask:
-            d_safe = np.where(mask, d, 1.0)
-            out = -1.0 / (d_safe * mp) + np.log(mq / mp) / (d_safe * d_safe)
-            return np.where(mask, out, 0.0)
-        return -1.0 / (d * mp) + np.log(mq / mp) / (d * d)
+        small = np.abs(d) < 1e-9
+        d_safe = np.where(small, 1.0, d)
+        out = -1.0 / (d_safe * mp) + np.log(mq / mp) / (d_safe * d_safe)
+        return np.where(small, -0.5 / (mp * mp), out)
 
     for kx in kxs:
         ep = np.exp(1j * kx)
@@ -248,8 +254,66 @@ def hofstadter_kubo_bastin(mu, q, Gamma, nk=8, s_f=2):
             pa_c = evals + 1j * eta
             p1, p2 = pa[:, None], pa[None, :]
             p1c, p2c = pa_c[:, None], pa_c[None, :]
-            B_mat = -F_mat(p1, p2, True) + F_mat(p1, p2c) + F_mat(p2c, p1) - F_mat(p2c, p1c, True)
+            B_mat = -F_mat(p1, p2) + F_mat(p1, p2c) + F_mat(p2c, p1) - F_mat(p2c, p1c)
             sxy_acc += np.real(np.sum((vx_e * vy_e.T) * B_mat))
+
+    return (s_f / np.pi) * weight * sxx_acc, (s_f / (2.0 * np.pi)) * weight * sxy_acc, B
+
+
+def hofstadter_kubo_bastin_finiteT(mu, T, q, Gamma, nk=4, s_f=2):
+    """Exact finite-temperature Kubo-Bastin conductivity on the 2D square-lattice Hofstadter Hamiltonian."""
+    eta = 0.5 * Gamma
+    B = 2.0 * np.pi / q
+    kxs = (np.arange(nk) + 0.5) * (2.0 * np.pi / (q * nk))
+    kys = (np.arange(nk) + 0.5) * (2.0 * np.pi / nk)
+    m_idx = np.arange(q)
+    weight = 1.0 / (q * nk * nk)
+    rows = np.arange(q)
+    cols_p = (rows + 1) % q
+    cols_m = (rows - 1) % q
+    xg, wg = np.polynomial.legendre.leggauss(40)
+    ws = 10.0 * T * xg
+    wt = 10.0 * T * wg / (4.0 * T * np.cosh(0.5 * ws / T) ** 2)
+
+    def F_mat(P, Q, E_eff):
+        d = P - Q
+        mp = E_eff - P
+        mq = E_eff - Q
+        small = np.abs(d) < 1e-8
+        d_safe = np.where(small, 1.0, d)
+        out = -1.0 / (d_safe * mp) + np.log(mq / mp) / (d_safe * d_safe)
+        return np.where(small, -0.5 / (mp * mp), out)
+
+    sxx_acc = 0.0
+    sxy_acc = 0.0
+    for kx in kxs:
+        ep = np.exp(1j * kx)
+        em = np.conj(ep)
+        H_off = np.zeros((q, q), dtype=np.complex128)
+        H_off[rows, cols_p] = -ep
+        H_off[rows, cols_m] = -em
+        vx = np.zeros((q, q), dtype=np.complex128)
+        vx[rows, cols_p] = -1j * ep
+        vx[rows, cols_m] = +1j * em
+        for ky in kys:
+            H = H_off.copy()
+            H[rows, rows] = -2.0 * np.cos(ky + B * m_idx)
+            evals, evecs = np.linalg.eigh(H)
+            vx_e = evecs.conj().T @ vx @ evecs
+            vy_diag = 2.0 * np.sin(ky + B * m_idx)
+            vy_e = evecs.conj().T @ (vy_diag[:, None] * evecs)
+            vx2 = np.abs(vx_e) ** 2
+            vxvy = vx_e * vy_e.T
+            pa = evals - 1j * eta
+            pa_c = evals + 1j * eta
+            p1, p2 = pa[:, None], pa[None, :]
+            p1c, p2c = pa_c[:, None], pa_c[None, :]
+            for w_val, w_wt in zip(ws, wt):
+                E_eff = mu + w_val
+                imG = -eta / ((E_eff - evals) ** 2 + eta**2)
+                sxx_acc += w_wt * np.sum(vx2 * (imG[:, None] * imG[None, :]))
+                B_mat = -F_mat(p1, p2, E_eff) + F_mat(p1, p2c, E_eff) + F_mat(p2c, p1, E_eff) - F_mat(p2c, p1c, E_eff)
+                sxy_acc += w_wt * np.real(np.sum(vxvy * B_mat))
 
     return (s_f / np.pi) * weight * sxx_acc, (s_f / (2.0 * np.pi)) * weight * sxy_acc, B
 
@@ -392,7 +456,7 @@ def solve_ysyk_discrete_B(T, wc, gp, ginv_c, M=4096, W=8.0, mu=4.0, Lq=4.0, s_f=
 
 
 def sdh_k1_parabolic_env(model, T, wc):
-    """Exact Guo et al. (PRB 109, 075162 (2024)) Eq. (2.49) k=1 SdH oscillation envelope."""
+    """Exact Guo et al. (PRB 109, 075162 (2024)) Eq. (2.52) k=1 SdH oscillation envelope."""
     Z = model.Z_mats0(T)
     X_est = 2.0 * np.pi**2 * T * Z / wc
     Npts = min(120001, max(4001, int(500 * max(1.0, X_est))))
@@ -406,6 +470,140 @@ def sdh_k1_parabolic_env(model, T, wc):
     s0 = np.sum(w * K) * dx
     osc = np.sum(w * K * np.cos(2.0 * np.pi * (zs - Sr) / wc) * np.exp(-2.0 * np.pi * Si / wc)) * dx
     return float(abs(2.0 * osc / s0)), float(X_est)
+
+
+def parabolic_ll_kubo_T0(mu, wc, Gamma, Nmax=400):
+    """Exact T=0 Landau-level Kubo-Bastin sigma_xx and sigma_xy (per spin) for parabolic band."""
+    eta = 0.5 * Gamma
+    ns = np.arange(Nmax)
+    En = (ns + 0.5) * wc
+    A = 2.0 * eta / ((mu - En) ** 2 + eta**2)
+    sxx = (wc**2 / (8.0 * np.pi**2)) * np.sum((ns[:-1] + 1.0) * A[:-1] * A[1:])
+
+    def F(P, Q):
+        d = P - Q
+        return -1.0 / (d * (mu - P)) + np.log((mu - Q) / (mu - P)) / (d * d)
+
+    p1 = En[:-1] - 1j * eta
+    p2 = En[1:] - 1j * eta
+    p1c, p2c = np.conj(p1), np.conj(p2)
+    B12 = -F(p1, p2) + F(p1, p2c) + F(p2c, p1) - F(p2c, p1c)
+    B21 = -F(p2, p1) + F(p2, p1c) + F(p1c, p2) - F(p1c, p2c)
+    sxy = (wc**2 / (8.0 * np.pi**2)) * np.sum((ns[:-1] + 1.0) * np.real(1j * B12 - 1j * B21))
+    return float(sxx), float(sxy)
+
+
+# =============================================================================
+# Finite-T energy-integrated square-lattice Chambers solver (Module 8)
+# =============================================================================
+class SquareLatticeFiniteTChambers:
+    """
+    Energy-integrated C4 Chambers conductivity on E(k) = -2t(cos kx + cos ky) across the
+    full band [-4t, 4t], including thermal smearing across the Van Hove energy eps = 0.
+    """
+
+    def __init__(self):
+        self.u_pts = np.concatenate([
+            np.geomspace(1e-5, 0.05, 40, endpoint=False),
+            np.linspace(0.05, 3.995, 160),
+        ])
+        self.ms = np.arange(-47, 50, 4)
+        N0_tab = np.empty(len(self.u_pts))
+        mc_tab = np.empty(len(self.u_pts))
+        v2_tab = np.empty((len(self.u_pts), len(self.ms)))
+        for i, u in enumerate(self.u_pts):
+            ch = chambers_c4_harmonics(-u, n_phi=512)
+            N0_tab[i] = ch["N0"]
+            mc_tab[i] = ch["m_cyc"]
+            v2_tab[i] = ch["v_m"] ** 2
+        log_u = np.log(self.u_pts)
+        self.f_N0 = interpolate.CubicSpline(log_u, N0_tab)
+        self.f_mc = interpolate.CubicSpline(log_u, mc_tab)
+        self.f_v2 = interpolate.CubicSpline(log_u, v2_tab, axis=0)
+        self._gx, self._gw = np.polynomial.legendre.leggauss(48)
+
+    def _thermal_quad(self, mu, T):
+        lo = max(-3.99, mu - 20.0 * T)
+        hi = min(3.99, mu + 20.0 * T)
+        segs = [(lo, 0.0), (0.0, hi)] if (lo < 0.0 < hi) else [(lo, hi)]
+        es_list, wt_list = [], []
+        for a, b in segs:
+            if b - a < 1e-14:
+                continue
+            mid, half = 0.5 * (a + b), 0.5 * (b - a)
+            es = mid + half * self._gx
+            wt = half * self._gw / (4.0 * T * np.cosh(0.5 * (es - mu) / T) ** 2)
+            es_list.append(es)
+            wt_list.append(wt)
+        return np.concatenate(es_list), np.concatenate(wt_list)
+
+    def eval_const_gamma(self, mu, T, B, Gamma, s_f=2):
+        es, wt = self._thermal_quad(mu, T)
+        lu = np.log(np.clip(np.abs(es), 1e-5, 3.995))
+        sgn = np.where(es < 0.0, -1.0, +1.0)
+        N0 = self.f_N0(lu)
+        mc = self.f_mc(lu)
+        v2 = self.f_v2(lu)
+        S0 = np.sum(v2, axis=1)
+        S1 = np.sum(self.ms[None, :] * v2, axis=1)
+        S2 = np.sum((self.ms[None, :] ** 2) * v2, axis=1)
+        S3 = np.sum((self.ms[None, :] ** 3) * v2, axis=1)
+        M0 = 0.5 * N0 * S0
+        M1 = (-sgn) * 0.5 * N0 * S1 / mc
+        M2 = 0.5 * N0 * S2 / (mc**2)
+        M3 = (-sgn) * 0.5 * N0 * S3 / (mc**3)
+        I0 = float(np.sum(wt * M0) / Gamma)
+        I1 = float(np.sum(wt * M1) / (Gamma**2))
+        I2 = float(np.sum(wt * M2) / (Gamma**3))
+        I3 = float(np.sum(wt * M3) / (Gamma**4))
+        C_rho = I2 / I0 - (I1 / I0) ** 2
+        C_H = I3 / I1 - I2 / I0
+        if B == 0.0:
+            return s_f * I0, s_f * I1, C_rho, C_H, 0.0, 0.0
+        wc_e = B / mc
+        denom = Gamma + 1j * (sgn * wc_e)[:, None] * self.ms[None, :]
+        s_cplx = 0.5 * s_f * np.sum(wt[:, None] * (N0[:, None] * v2 / denom))
+        sxx, sxy = float(np.real(s_cplx)), float(np.imag(s_cplx))
+        rxx0 = 1.0 / (s_f * I0)
+        bc0 = I0 / I1
+        rxx = sxx / (sxx**2 + sxy**2)
+        bc = B * sxx / sxy
+        return sxx, sxy, C_rho, C_H, (rxx - rxx0) / rxx0, (bc - bc0) / bc0
+
+    def eval_ysyk(self, model, mu, T, B=0.0, s_f=2):
+        es, wt = self._thermal_quad(mu, T)
+        lu = np.log(np.clip(np.abs(es), 1e-5, 3.995))
+        sgn = np.where(es < 0.0, -1.0, +1.0)
+        N0 = self.f_N0(lu)
+        mc = self.f_mc(lu)
+        v2 = self.f_v2(lu)
+        Gams = model.Gamma_at_w(es - mu, T)
+        S0 = np.sum(v2, axis=1)
+        S1 = np.sum(self.ms[None, :] * v2, axis=1)
+        S2 = np.sum((self.ms[None, :] ** 2) * v2, axis=1)
+        S3 = np.sum((self.ms[None, :] ** 3) * v2, axis=1)
+        M0 = 0.5 * N0 * S0
+        M1 = (-sgn) * 0.5 * N0 * S1 / mc
+        M2 = 0.5 * N0 * S2 / (mc**2)
+        M3 = (-sgn) * 0.5 * N0 * S3 / (mc**3)
+        I0 = float(np.sum(wt * M0 / Gams))
+        I1 = float(np.sum(wt * M1 / (Gams**2)))
+        I2 = float(np.sum(wt * M2 / (Gams**3)))
+        I3 = float(np.sum(wt * M3 / (Gams**4)))
+        C_rho = I2 / I0 - (I1 / I0) ** 2
+        C_H = I3 / I1 - I2 / I0
+        Gtr = float(1.0 / np.sum(wt / Gams))
+        if B == 0.0:
+            return I0, I1, C_rho, C_H, Gtr, 0.0, 0.0
+        wc_e = B / mc
+        denom = Gams[:, None] + 1j * (sgn * wc_e)[:, None] * self.ms[None, :]
+        s_cplx = 0.5 * s_f * np.sum(wt[:, None] * (N0[:, None] * v2 / denom))
+        sxx, sxy = float(np.real(s_cplx)), float(np.imag(s_cplx))
+        rxx0 = 1.0 / (s_f * I0)
+        bc0 = I0 / I1
+        rxx = sxx / (sxx**2 + sxy**2)
+        bc = B * sxx / sxy
+        return I0, I1, C_rho, C_H, Gtr, (rxx - rxx0) / rxx0, (bc - bc0) / bc0
 
 
 def main():
@@ -484,7 +682,6 @@ def main():
     # MODULE 3: Full nonlinear self-consistent finite-B Matsubara 2D-YSYK thermodynamics
     # -------------------------------------------------------------------------
     print("\n[MODULE 3] Full self-consistent finite-B Matsubara 2D-YSYK thermodynamics")
-    # 3a. Verify Euler-reflection Landau-level formulas against explicit LL sums
     W_t, mu_t, wc_t, N_t = 8.0, 4.0, 0.2, 1.0 / (2.0 * np.pi)
     En_t = (np.arange(int(round(W_t / wc_t))) + 0.5) * wc_t
     z_t = np.array([mu_t + 0.05j, mu_t - 0.05j, mu_t + 0.5j, mu_t + 3.0j])
@@ -496,7 +693,6 @@ def main():
     print(f"  Euler-reflection LL check: max|G_err|={G_err:.2e}, max|det_err|={det_err:.2e}")
     assert G_err < 1e-13 and det_err < 1e-13
 
-    # 3b. Full self-consistent discrete saddle point (gp=4.0, lam=0.20264, M=4096)
     gp_sc = 4.0
     a0_sc = 2.0 * np.pi * N_t**2 * gp_sc**2
     M_sc = 4096
@@ -508,7 +704,6 @@ def main():
     )
     print(f"  Self-consistent QCP (gp={gp_sc}, lam={gp_sc**2/(8*np.pi**2):.5f}, M={M_sc}): ginv_c={ginv_c:.8f}")
 
-    # Hellmann-Feynman stationarity check at T=0.018, wc=0.20
     T_hf, wc_hf, dwc = 0.018, 0.20, 1e-5
     rm = solve_ysyk_discrete_B(T_hf, wc_hf - dwc, gp_sc, ginv_c, M=M_sc)
     r0 = solve_ysyk_discrete_B(T_hf, wc_hf,       gp_sc, ginv_c, M=M_sc, Sig_init=rm["Sig"])
@@ -521,7 +716,6 @@ def main():
     print(f"  Hellmann-Feynman stationarity: dOm/dwc={dOm_full:+.8e}, partial={dOm_part:+.8e}, rel_err={hf_rel_err:.2e}")
     assert hf_rel_err < 5e-4
 
-    # Symmetric C=+1 (mu/wc=20.0) and C=-1 (mu/wc=20.5) self-consistent dS & boson-mass backreaction
     print("  Self-consistent dS vs explicit LK & boson-mass backreaction (M=4096):")
     for label, wc_sc, c_sgn in [("C=+1", 4.0 / 20.0, +1.0), ("C=-1", 4.0 / 20.5, -1.0)]:
         for T_sc in [0.036, 0.022]:
@@ -549,15 +743,13 @@ def main():
             if T_sc == 0.036:
                 assert abs(dS_full / dS_exp - 1.0) < 0.02
 
-    # Verify self-regulation (Delta2 > 0) at C=-1, T=0.010
-    r0_low = solve_ysyk_discrete_B(0.010, 0.0,       gp_sc, ginv_c, M=M_sc)
+    r0_low = solve_ysyk_discrete_B(0.010, 0.0,        gp_sc, ginv_c, M=M_sc)
     rB_low = solve_ysyk_discrete_B(0.010, 4.0 / 20.5, gp_sc, ginv_c, M=M_sc, Sig_init=r0_low["Sig"])
     Z0_l = (np.pi * 0.010 - r0_low["ImSig0"]) / (np.pi * 0.010)
     ZB_l = (np.pi * 0.010 - rB_low["ImSig0"]) / (np.pi * 0.010)
     print(f"  Self-regulation check (C=-1, T=0.010): D2(0)={r0_low['Delta2']:.4e} -> D2(B)={rB_low['Delta2']:.4e}, Z(0)={Z0_l:.3f} -> Z(B)={ZB_l:.3f}")
     assert rB_low["Delta2"] > 0.0 and ZB_l > Z0_l and rB_low["err"] < 1e-11
 
-    # 3c. Smooth O(wc^2) susceptibility thermal derivative dI/dT check (confirming T_sm ~ B^2 lnln/ln^2)
     mu_sm = 4.0
 
     def smooth_I(T, w_cut=200.0):
@@ -620,25 +812,19 @@ def main():
             f"{act_r:11.6f} {pred_r:10.6f} {rel_e:+6.2f}% | {alpha_pl:8.5f}"
         )
         assert abs(rel_e) < 4.5
-    # Verify strictly monotonic decrease of T_th,S / T_tr,rho as B -> 0
     assert all(ratios_reg1[i + 1] < ratios_reg1[i] for i in range(len(ratios_reg1) - 1))
     assert ratios_reg1[-1] / ratios_reg1[0] < 0.72
 
-    # Also verify local log-derivative criterion |d ln rho / d ln T - d ln rho0 / d ln T| = 0.05 gives same scaling
     print("  Local log-derivative criterion check (|Delta d ln rho_xx / d ln T| = 0.05 vs |Delta d ln S / d ln T| = 0.05):")
     ratios_logd = []
     for wc in [1e-3, 1e-6, 1e-9]:
         def logd_rho_diff(lT):
-            T = np.exp(lT)
             dl = 1e-3
             r_p = 1.0 + chambers_transport_deviations(model, ch02, np.exp(lT + dl), wc)[0]
             r_m = 1.0 + chambers_transport_deviations(model, ch02, np.exp(lT - dl), wc)[0]
             return abs((np.log(r_p) - np.log(r_m)) / (2.0 * dl)) - 0.05
 
-        # On cooling, |Delta d ln rho_xx / d ln T| rises from 0 at high T to a peak (~0.25) near u ~ 0.35
-        # (T ~ 0.8*wc) before returning to 0 in the saturated u >> 1 limit; bracket the high-T onset:
         T_tr_ld = float(np.exp(optimize.brentq(logd_rho_diff, np.log(wc * 0.7), np.log(wc * 1e2))))
-        # Note: Delta (d ln S / d ln T) = (C_V,osc/T)/(C_V,0/T) * (C_V,0/S_0) ~ dCV_osc_env_ratio!
         T_th_ld = float(np.exp(optimize.brentq(
             lambda lT: model.dCV_osc_env_ratio(np.exp(lT), wc) - 0.05,
             np.log(wc * 1e-3), np.log(wc * 1.0),
@@ -647,16 +833,13 @@ def main():
         print(f"    wc={wc:.0e}: T_tr(logd)={T_tr_ld:.4e}, T_th(logd)={T_th_ld:.4e}, ratio={T_th_ld/T_tr_ld:.6f}")
     assert ratios_logd[2] < ratios_logd[1] < ratios_logd[0]
 
-    # Discontinuous fraction-threshold jump at mu=-0.5t (sat_rho = 16.67%)
     print(f"  Fraction-threshold discontinuity at mu=-0.5t (sat_rho={ch05['sat_rho']*100:.2f}%):")
     wc_jmp = 1e-5
     T_tr_5pct = float(np.exp(optimize.brentq(
         lambda lT: chambers_transport_deviations(model, ch05, np.exp(lT), wc_jmp)[0] - 0.05,
         np.log(wc_jmp * 1e-4), np.log(wc_jmp * 1e2),
     )))
-    # Check k=0 MR at T = 1e-9 (deep u >> 1) stays strictly below 0.25
     dmr_sat_chk, _, _ = chambers_transport_deviations(model, ch05, 1e-9, wc_jmp)
-    # For delta = 0.25 > sat_rho = 16.67%, k=1 SdH must provide the remaining >= 0.0833 -> T_tr jumps down to SdH scale!
     T_sdh_25 = float(np.exp(optimize.brentq(
         lambda lT: sdh_k1_parabolic_env(model, np.exp(lT), wc_jmp)[0] - (0.25 - ch05["sat_rho"]),
         np.log(wc_jmp * 1e-4), np.log(wc_jmp * 0.5),
@@ -688,10 +871,9 @@ def main():
     assert ratios_lin[-1] / ratios_lin[0] < 0.60
 
     # -------------------------------------------------------------------------
-    # MODULE 6: Fine-tuned strictly isotropic parabolic band (Guo-2024 Eq. 2.49)
+    # MODULE 6: Fine-tuned strictly isotropic parabolic band (Guo-2024 Eq. 2.52)
     # -------------------------------------------------------------------------
-    print("\n[MODULE 6] Fine-tuned strictly isotropic parabolic band (v=0, QCP, Guo-2024 Eq. 2.49)")
-    # Exact variance of ln(cosh(x/2)) under -f'(x) = 1/(4 cosh^2(x/2))
+    print("\n[MODULE 6] Fine-tuned strictly isotropic parabolic band (v=0, QCP, Guo-2024 Eq. 2.52)")
     mean_lc, _ = integrate.quad(lambda x: np.log(np.cosh(0.5 * x)) / (4.0 * np.cosh(0.5 * x) ** 2), -40.0, 40.0, epsabs=1e-13, epsrel=1e-13)
     var_lc, _ = integrate.quad(lambda x: (np.log(np.cosh(0.5 * x)) - mean_lc) ** 2 / (4.0 * np.cosh(0.5 * x) ** 2), -40.0, 40.0, epsabs=1e-13, epsrel=1e-13)
     assert abs(mean_lc - (1.0 - np.log(2.0))) < 1e-12
@@ -706,7 +888,16 @@ def main():
     print(f"  Parabolic k=0 MFL MR saturation at T=[1e-2..1e-10]: {[round(s*100, 3) for s in sats_mfl]}% (all < 5%, -> 0 as T->0)")
     assert all(sats_mfl[i + 1] < sats_mfl[i] for i in range(len(sats_mfl) - 1)) and sats_mfl[0] < 0.05
 
-    # Verify Cauchy residue identity for constant-K SdH integral at wc=1e-6
+    # Verify O((Gamma/wc)^2) suppression of sigma_xy^(k=1) relative to sigma_xx^(k=1) at wc >> Gamma
+    sxx_p, sxy_p = parabolic_ll_kubo_T0(50.5 * 0.2, 0.2, 0.02)
+    sxx_t, sxy_t = parabolic_ll_kubo_T0(50.0 * 0.2, 0.2, 0.02)
+    sxx0_ll = (10.0 / (2.0 * np.pi)) * 0.02 / (0.2**2 + 0.02**2)
+    sxy0_ll = (10.0 / (2.0 * np.pi)) * 0.2 / (0.2**2 + 0.02**2)
+    dxx_ll = 0.5 * (sxx_p - sxx_t) / sxx0_ll
+    dxy_ll = 0.5 * (abs(sxy_p) - abs(sxy_t)) / sxy0_ll
+    print(f"  Parabolic LL Hall oscillation suppression at Gamma/wc=0.10: |d_xy/d_xx|={abs(dxy_ll/dxx_ll):.5f} vs (Gamma/wc)^2=0.01000")
+    assert abs(dxy_ll / dxx_ll) < 0.015
+
     T_res, wc_res = 4.4596e-8, 1e-6
     xs_r = np.linspace(-18.0, 18.0, 40001)
     dx_r = xs_r[1] - xs_r[0]
@@ -720,7 +911,6 @@ def main():
     print(f"  Cauchy residue check on SdH integral: num={r_constK:.6e}, 4*X'*exp(-X)={r_cauchy:.6e}, ratio={r_constK/r_cauchy:.6f}")
     assert abs(r_constK / r_cauchy - 1.0) < 2e-3
 
-    # SdH vs dHvA ratio on strictly parabolic band across 5 decades (delta = 0.05 > sat_MFL)
     X_sdh_an = optimize.brentq(lambda X: 4.0 * X * np.exp(-X) - delta, 2.0, 20.0)
     print(f"  Parabolic-band SdH vs dHvA (delta={delta}, asymptotic limit X*_S/X*_SdH={X_star_S/X_sdh_an:.4f}):")
     for wc in [1e-2, 1e-3, 1e-4, 1e-5, 1e-6]:
@@ -747,6 +937,111 @@ def main():
         dS_r = model_dis.dS_osc_env_ratio(T, 1e-3)
         print(f"  T={T:.0e}: dMR={dmr:+.4e}, d(BcotH)={dH:+.4e}, |dS_osc|/S0={dS_r:.4e}")
         assert abs(dmr) < 0.002 and abs(dH) < 0.003 and dS_r < 1e-60
+
+    # -------------------------------------------------------------------------
+    # MODULE 8: Field-induced departure in the square-lattice superlinear-cot(Theta_H) window
+    #           (Valentinis et al., arXiv:2511.01030; Reviewer Request #1)
+    # -------------------------------------------------------------------------
+    print("\n[MODULE 8] Field-induced departure in the square-lattice superlinear-cot(Theta_H) window")
+    # 8a. Verify exact analytical Van Hove limits M0(0)=4/pi^2, M2(0)=16/(3*pi^2) and continuous vanishing of M1, M3
+    ch_vh = chambers_c4_harmonics(-1e-3, n_phi=4096)
+    M0_ex, M2_ex = 4.0 / np.pi**2, 16.0 / (3.0 * np.pi**2)
+    print(
+        f"  Van Hove limit (eps=-1e-3t): M0={ch_vh['M0']:.6f} (4/pi^2={M0_ex:.6f}), "
+        f"M2={ch_vh['M2']:.6f} (16/(3pi^2)={M2_ex:.6f}), M1={ch_vh['M1']:.5f}, M3={ch_vh['M3']:+.5f}"
+    )
+    assert abs(ch_vh["M0"] - M0_ex) < 1e-4 and abs(ch_vh["M2"] - M2_ex) < 1e-4
+    assert abs(ch_vh["M1"]) < 2e-3 and abs(ch_vh["M3"]) < 6e-3
+
+    # 8b. Exact finite-T Hofstadter Kubo-Bastin vs all-orders finite-T Chambers inside the superlinear window
+    ft_ch = SquareLatticeFiniteTChambers()
+    mu_w, T_w, Gam_w = -0.2, 0.25, 0.25
+    sxx0_c, sxy1_c, Crho_w, CH_w, _, _ = ft_ch.eval_const_gamma(mu_w, T_w, 0.0, Gam_w)
+    # Exact B->0 finite-Gamma Kubo integrals (Valentinis et al. Sec. III.B) on dense energy grid
+    s_dense = np.linspace(0.0, 1.0, 301)[1:-1]
+    e_neg_d = -4.0 * np.sin(0.5 * np.pi * s_dense) ** 2
+    lu_d = np.log(np.clip(np.abs(e_neg_d), 1e-5, 3.995))
+    N0_d, mc_d, v2_d = ft_ch.f_N0(lu_d), ft_ch.f_mc(lu_d), ft_ch.f_v2(lu_d)
+    M0_nd = 0.5 * N0_d * np.sum(v2_d, axis=1)
+    M1_nd = 0.5 * N0_d * np.sum(ft_ch.ms[None, :] * v2_d, axis=1) / mc_d
+    e_full = np.concatenate([[-4.0], e_neg_d[::-1], [0.0], -e_neg_d, [4.0]])
+    M0_full = np.concatenate([[0.0], M0_nd[::-1], [M0_ex], M0_nd, [0.0]])
+    M1_full = np.concatenate([[0.0], M1_nd[::-1], [0.0], -M1_nd, [0.0]])
+    eta_w = 0.5 * Gam_w
+    xg40, wg40 = np.polynomial.legendre.leggauss(40)
+    ws40 = 10.0 * T_w * xg40
+    wt40 = 10.0 * T_w * wg40 / (4.0 * T_w * np.cosh(0.5 * ws40 / T_w) ** 2)
+    sxx0_k = float(sum(ww * 2.0 * np.pi * np.trapezoid(M0_full * ((eta_w / np.pi) / ((wv + mu_w - e_full) ** 2 + eta_w**2)) ** 2, e_full) for wv, ww in zip(ws40, wt40)))
+    sxy1_k = float(sum(ww * (4.0 * np.pi**2 / 3.0) * np.trapezoid(M1_full * ((eta_w / np.pi) / ((wv + mu_w - e_full) ** 2 + eta_w**2)) ** 3, e_full) for wv, ww in zip(ws40, wt40)))
+    rxx0_k, bc0_k = 1.0 / sxx0_k, sxx0_k / sxy1_k
+    print(f"  Finite-T Hofstadter Kubo-Bastin vs all-orders Chambers in superlinear window (mu={mu_w}t, T={T_w}t, Gam={Gam_w}t):")
+    print(f"    B->0 Chambers: sxx0={sxx0_c:.5f}, |sxy1|={sxy1_c:.5f}, C_rho={Crho_w:+.4f}, C_H={CH_w:+.4f}")
+    print(f"    B->0 Kubo (finite-Gam): sxx0={sxx0_k:.5f}, |sxy1|={sxy1_k:.5f}")
+    for q_w in [50, 70, 90, 110]:
+        B_w = 2.0 * np.pi / q_w
+        sxx_ch, sxy_ch, _, _, dmr_ch, dH_ch = ft_ch.eval_const_gamma(mu_w, T_w, B_w, Gam_w)
+        sxx_hf, sxy_hf, _ = hofstadter_kubo_bastin_finiteT(mu_w, T_w, q_w, Gam_w, nk=4)
+        rxx_hf = sxx_hf / (sxx_hf**2 + sxy_hf**2)
+        bc_hf = B_w * sxx_hf / abs(sxy_hf)
+        dmr_hf = (rxx_hf - rxx0_k) / rxx0_k
+        dH_hf = (bc_hf - bc0_k) / bc0_k
+        print(
+            f"    q={q_w:3d} (B={B_w:.5f}): sxx_H/sxx_C={sxx_hf/sxx_ch:.5f} | "
+            f"dMR [C={dmr_ch:+.5f}, H={dmr_hf:+.5f}] | d(BcotH) [C={dH_ch:+.5f}, H={dH_hf:+.5f}]"
+        )
+        assert abs(sxx_hf / sxx_ch - 1.0) < 0.003
+        assert abs(dmr_hf - dmr_ch) < 0.002
+        assert abs(dH_hf - dH_ch) < 0.02
+
+    # 8c. Full YSYK temperature & field scan (lam=0.10, a0=4.0, Lq=6.0, mu=-0.2t, delta=0.05)
+    model_w = YSYKModel(lam=0.10, a0=4.0, Lq=6.0)
+    print("  YSYK (lam=0.10, a0=4.0, Lq=6.0, mu=-0.2t): B->0 exponents & O(B^2) coefficients across window:")
+    print(f"    {'T/t':>7s} | {'n_rho(0)':>8s} {'n_cotH(0)':>9s} | {'C_rho*G^2':>9s} {'C_H*G^2':>9s} | {'|dH|(B=1e-3)':>12s} {'|dH|(B=1e-4)':>12s}")
+    for T_v in [0.001, 0.01, 0.02, 0.05, 0.10, 0.15, 0.20, 0.30, 0.45]:
+        I0, I1, Cr, CH, Gtr, _, _ = ft_ch.eval_ysyk(model_w, mu_w, T_v, 0.0)
+        dT = 1e-3 * T_v
+        I0p, I1p, *_ = ft_ch.eval_ysyk(model_w, mu_w, T_v + dT, 0.0)
+        I0m, I1m, *_ = ft_ch.eval_ysyk(model_w, mu_w, T_v - dT, 0.0)
+        n_rho = -(np.log(I0p) - np.log(I0m)) / (np.log(T_v + dT) - np.log(T_v - dT))
+        n_cot = (np.log(I0p / I1p) - np.log(I0m / I1m)) / (np.log(T_v + dT) - np.log(T_v - dT))
+        *_, dH3 = ft_ch.eval_ysyk(model_w, mu_w, T_v, 1e-3)
+        *_, dH4 = ft_ch.eval_ysyk(model_w, mu_w, T_v, 1e-4)
+        print(f"    {T_v:7.3f} | {n_rho:8.4f} {n_cot:9.4f} | {Cr*Gtr**2:+9.4f} {CH*Gtr**2:+9.4f} | {abs(dH3):12.3e} {abs(dH4):12.3e}")
+        if T_v >= 0.10:
+            assert n_cot > 1.08 and 1.0 < Cr * Gtr**2 < 2.0 and -3.5 < CH * Gtr**2 < -1.5
+            assert abs(abs(dH3) / abs(dH4) - 100.0) < 0.2
+
+    print("  True field-induced T_tr,H(B) (delta=0.05) exits superlinear window [0.10t, 0.45t] as B->0:")
+    mc_F = ch02["m_cyc"]
+    ratios_w = []
+    dH_win_prev = None
+    for B_v in [3e-2, 1e-2, 3e-3, 1e-3, 3e-4, 1e-4, 1e-5, 1e-6]:
+        T_tr_H = float(np.exp(optimize.brentq(
+            lambda lT: abs(ft_ch.eval_ysyk(model_w, mu_w, np.exp(lT), B_v)[6]) - delta,
+            np.log(1e-9), np.log(0.45),
+        )))
+        dT = 1e-3 * T_tr_H
+        I0p, I1p, *_ = ft_ch.eval_ysyk(model_w, mu_w, T_tr_H + dT, 0.0)
+        I0m, I1m, *_ = ft_ch.eval_ysyk(model_w, mu_w, T_tr_H - dT, 0.0)
+        n_cot_tr = (np.log(I0p / I1p) - np.log(I0m / I1m)) / (np.log(T_tr_H + dT) - np.log(T_tr_H - dT))
+        *_, dH_win = ft_ch.eval_ysyk(model_w, mu_w, 0.10, B_v)
+        wc_v = B_v / mc_F
+        T_th_S = float(np.exp(optimize.brentq(
+            lambda lT: model_w.dS_osc_env_ratio(np.exp(lT), wc_v) - delta,
+            np.log(1e-11), np.log(0.45),
+        )))
+        r_w = T_th_S / T_tr_H
+        if B_v <= 3e-3:
+            ratios_w.append(r_w)
+            assert T_tr_H < 0.5 * abs(mu_w) and n_cot_tr < 1.0 and abs(dH_win) < 0.005
+        if dH_win_prev is not None:
+            assert abs(dH_win) < dH_win_prev
+        dH_win_prev = abs(dH_win)
+        print(
+            f"    B={B_v:7.1e}: T_tr,H={T_tr_H:.4e} (T_tr,H/|mu|={T_tr_H/abs(mu_w):.4f}), "
+            f"n_cotH@T_tr={n_cot_tr:.4f}, |dH|@0.1t={abs(dH_win):.3e} | T_th,S={T_th_S:.4e}, T_th,S/T_tr,H={r_w:.5f}"
+        )
+    assert all(ratios_w[i + 1] < ratios_w[i] for i in range(len(ratios_w) - 1))
 
     elapsed = time.time() - t0
     print("\n" + "=" * 88)

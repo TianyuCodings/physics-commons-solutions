@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """
-Standalone verification script for Physics Commons problem PC-007201 (PC-7201):
+Standalone verification script for Physics Commons problem PC-007201 (PC-7201), Revision 1:
   "Can actinide multinucleon transfer compete with fusion for neutron-rich superheavy nuclei?"
 
 Dependencies: Python 3 standard library, numpy, scipy ONLY. No network, no external files.
-Runtime: ~15-25 s on a standard CPU (single-process vectorized numpy/scipy).
+Runtime: ~25-40 s on a standard CPU (single-process vectorized numpy/scipy).
 
-Provenance of embedded published data:
+Provenance of embedded published data (verified 100% against downloaded LaTeX sources):
   1. TABLE_UCM_RAW: Exact 84 rows (4 orientations x 21 partial waves) from Tables II & III of
      S. E. Ocal, O. Yilmaz, S. Ayik, A. S. Umar, Phys. Rev. C 111, 054613 (2025) [arXiv:2411.10846].
   2. TABLE_CFTH_RAW: Exact 52 rows (4 orientations x 13 partial waves) from Table I of
@@ -688,11 +688,13 @@ def getBfGeminiMacro(Z, A, J):
     return getBfSierk(Z, A, J) if Z <= 102 else getBfRLDM(Z, A, J)
 
 # =============================================================================
+
+# =============================================================================
 # PILLAR 1: DATA INTEGRITY & GEMINI++ SOURCE-CODE AUDIT
 # =============================================================================
-print("=" * 78)
+print("=" * 84)
 print("PILLAR 1: PUBLISHED TABLE INTEGRITY & GEMINI++ SOURCE-CODE AUDIT")
-print("=" * 78)
+print("=" * 84)
 
 # Verify 4 typos in 2411.10846 Tables 2 & 3
 typos_ucm = []
@@ -705,28 +707,36 @@ for t in typos_ucm:
     print(f"  {t[0]} l={t[1]:3d}: Z1={t[2]:.1f}, A1={t[3]:.1f}, Z2={t[4]:.1f}, A2={t[5]:.1f} (sumZ={t[2]+t[4]:.1f}, sumA={t[3]+t[5]:.1f})")
 assert len(typos_ucm) == 4, f"Expected 4 typos in 2411.10846 Tables 2-3, found {len(typos_ucm)}"
 
-# Verify 1 typo in OSTI 1908335 Table I: YY l=280 sNN=0.0 -> 8.4 from sAA=13.2
+# Verify 1 typo in OSTI 1908335 Table I: YY l=280 sNN=0.0 -> 8.48 (interp 8.4)
 r_yy280 = [r for r in TABLE_CFTH_RAW["YY"] if r[0] == 280][0]
 assert r_yy280[8] == 0.0
 sNN_rec = math.sqrt(r_yy280[11]**2 - r_yy280[9]**2 - 2.0 * r_yy280[10]**2)
 print(f"OSTI 1908335 Table I typo YY l=280: printed sNN=0.0; from sAA=13.2, sZZ=5.5, sNZ=6.0 => sNN={sNN_rec:.2f} (interp 8.4)")
 assert abs(sNN_rec - 8.485) < 0.05
 
-# Verify GEMINI++ FRDM95 spot checks, Z=102->103 Sierk/RLDM switch, and x>0.95 clamp bug
+# Verify GEMINI++ FRDM95 Q_gg spot checks, Z=102->103 Sierk/RLDM switch (Yrast.cpp L1229, L1287-1290),
+# and x>0.95 clamp bug (Yrast.cpp L871-874, L904-916)
 M_INIT_UCM = fExpMass[(92, 238)] + fExpMass[(96, 248)]
-Q_253Rf = M_INIT_UCM - (fExpMass[(104, 253)] + fExpMass[(84, 233)])
-Q_254Db = M_INIT_UCM - (fExpMass[(105, 254)] + fExpMass[(83, 232)])
-Q_266Rf = M_INIT_UCM - (fExpMass[(104, 266)] + fExpMass[(84, 220)])
+def Qgg_ucm(Z, A):
+    return M_INIT_UCM - (fExpMass[(Z, A)] + fExpMass[(188 - Z, 486 - A)])
+
+Q_251Cf = Qgg_ucm(98, 251); Q_252Es = Qgg_ucm(99, 252)
+Q_254Fm = Qgg_ucm(100, 254); Q_257Md = Qgg_ucm(101, 257)
+Q_253Rf = Qgg_ucm(104, 253); Q_254Db = Qgg_ucm(105, 254)
+Q_266Rf = Qgg_ucm(104, 266); Q_268Rf = Qgg_ucm(104, 268); Q_276Sg = Qgg_ucm(106, 276)
 bf_s102 = getBfSierk(102, 256, 0.0)
 bf_r102 = getBfRLDM(102, 256, 0.0)
 bf_r110_bug = getBfRLDM(110, 260, 0.0, fix_clamp_bug=False)
 bf_r110_fix = getBfRLDM(110, 260, 0.0, fix_clamp_bug=True)
-print(f"FRDM95 Q_gg: 253Rf+233Po = {Q_253Rf:.2f} MeV, 254Db+232Bi = {Q_254Db:.2f} MeV, 266Rf+220Po = {Q_266Rf:.2f} MeV")
-print(f"GEMINI++ Z=102->103 switch at (102,256): Bf_Sierk={bf_s102:.2f} vs Bf_RLDM={bf_r102:.2f} MeV (jump +{bf_r102-bf_s102:.2f} MeV)")
-print(f"GEMINI++ RLDM x>0.95 clamp bug at (110,260): buggy Bf_RLDM={bf_r110_bug:.2f} MeV vs fixed={bf_r110_fix:.2f} MeV")
-assert abs(Q_253Rf - (-46.19)) < 0.1
-assert abs(Q_254Db - (-56.92)) < 0.1
-assert abs(Q_266Rf - (-10.22)) < 0.1
+print(f"FRDM95 Q_gg (Table 4 exp peaks): 251Cf={Q_251Cf:.2f}, 252Es={Q_252Es:.2f}, 254Fm={Q_254Fm:.2f}, 257Md={Q_257Md:.2f} MeV")
+print(f"FRDM95 Q_gg (SHN channels):      253Rf={Q_253Rf:.2f}, 254Db={Q_254Db:.2f}, 266Rf={Q_266Rf:.2f}, 268Rf={Q_268Rf:.2f}, 276Sg={Q_276Sg:.2f} MeV")
+print(f"GEMINI++ Z=102->103 switch at (102,256) [Yrast.cpp L1287]: Bf_Sierk={bf_s102:.2f} vs Bf_RLDM={bf_r102:.2f} MeV (jump +{bf_r102-bf_s102:.2f} MeV)")
+print(f"GEMINI++ RLDM x>0.95 clamp bug at (110,260) [Yrast.cpp L871-916]: buggy={bf_r110_bug:.2f} vs fixed={bf_r110_fix:.2f} MeV")
+assert abs(Q_253Rf - (-46.17)) < 0.05
+assert abs(Q_254Db - (-56.93)) < 0.05
+assert abs(Q_266Rf - (-10.22)) < 0.05
+assert abs(Q_268Rf - (-7.27)) < 0.05
+assert abs(Q_276Sg - (-6.03)) < 0.05
 assert abs(bf_r102 - bf_s102 - 0.32) < 0.05
 assert bf_r110_bug > 0.40 and bf_r110_fix == 0.0
 
@@ -734,7 +744,7 @@ assert bf_r110_bug > 0.40 and bf_r110_fix == 0.0
 # DETERMINISTIC ENERGY-CONSERVING STATISTICAL EVAPORATION-FISSION ENGINE
 # =============================================================================
 K0 = 7.3; KINF = 12.0; AKAPPA = 0.00517; CKAPPA = 0.0345
-EFADE = 18.52; JFADE = 50.0; UCRIT0 = 9.0; JCRIT = 15.0
+EFADE = 18.52; JFADE = 50.0; UCRIT0 = 9.0; JCRIT = 14.0  # LevelDensity.cpp L8-17
 E_MAX = 220.0; DE = 2.0
 E_GRID = np.arange(0.0, E_MAX + DE, DE)
 NE = len(E_GRID)
@@ -742,15 +752,18 @@ Z_MIN, Z_MAX = 94, 110
 A_MIN, A_MAX = 232, 286
 
 def getU_vec(U0, pair, shell, J):
-    U = np.maximum(0.0, U0)
+    pos0 = U0 > 0.0
+    U = np.where(pos0, U0, 0.0)
     Ucrit = UCRIT0 * (1.0 - J / JCRIT)**2 if J < JCRIT else 0.0
     if Ucrit > 0.0:
         shiftP = np.where(U > Ucrit, pair, pair * (1.0 - (1.0 - U / Ucrit)**2))
     else:
         shiftP = pair
-    U = np.maximum(0.0, U + shiftP)
+    Up = U + shiftP
+    pos1 = pos0 & (Up > 0.0)
+    U = np.where(pos1, Up, 0.0)
     shiftS = shell * np.tanh(U / EFADE + J / JFADE)
-    return np.maximum(0.0, U + shiftS)
+    return np.where(pos1, np.maximum(0.0, U + shiftS), 0.0)
 
 def getLogLD_vec(A, U0, pair, shell, J, MInertia, iFission=0, af_an=1.036):
     U = getU_vec(U0, pair, shell, abs(J))
@@ -928,7 +941,8 @@ for ori, rows in TABLE_UCM_RAW.items():
     rho = np.clip(sNZi**2 / (sNNi * sZZi), -0.999, 0.999)
     interps_ucm[ori] = (Z1i, A1i - Z1i, Z2i, A2i - Z2i, TKEi, sNNi, sZZi, rho)
 
-def build_primary_ucm(ori, ps_mode="none", tke_sigma=0.0, a_tot_factor=12.0):
+
+def build_primary_ucm(ori, ps_mode="none", tke_sigma=0.0, a_tot_factor=12.0, r_scis=16.5):
     Z1v, N1v, Z2v, N2v, TKEv, sNNv, sZZv, rhov = interps_ucm[ori]
     omr2 = 1.0 - rhov**2
     norm = 1.0 / (2.0 * np.pi * sNNv * sZZv * np.sqrt(omr2))
@@ -951,19 +965,27 @@ def build_primary_ucm(ori, ps_mode="none", tke_sigma=0.0, a_tot_factor=12.0):
             C1 = (dz1**2 - 2.0 * rhov * dz1 * dn1 + dn1**2) / (2.0 * omr2)
             P1 = 0.5 * norm * np.exp(-np.minimum(700.0, C1))
             P_smf = P1 + P2
-            if tke_sigma > 0.0 and ps_mode == "tke_conv":
+
+            if tke_sigma > 0.0 and ps_mode in ("tke_conv", "tke_corr"):
                 sig_e = np.minimum(tke_sigma, 0.35 * TKELv)
                 u_pts = np.linspace(-3.0, 3.0, 13)
                 u_w = np.exp(-0.5 * u_pts**2); u_w /= np.sum(u_w)
                 hist = np.zeros(NE); tot_p = 0.0
                 for uu, uw in zip(u_pts, u_w):
-                    E_tot = TKELv + uu * sig_e + Qgg
+                    E_bar_u = np.maximum(0.5, TKELv + uu * sig_e)
+                    E_tot = E_bar_u + Qgg
                     pos = E_tot > 0.0
                     if not np.any(pos):
                         continue
-                    E_bar_u = np.maximum(0.5, TKELv + uu * sig_e)
                     dS = 2.0 * np.sqrt(a_tot * np.maximum(0.0, E_tot)) - 2.0 * np.sqrt(a_tot * E_bar_u)
-                    P_eff = np.where(pos, np.minimum(P_smf, norm * np.exp(np.clip(dS, -700.0, 0.0))), 0.0)
+                    if ps_mode == "tke_conv":
+                        P_eff = np.where(pos, np.minimum(P_smf, norm * np.exp(np.clip(dS, -700.0, 0.0))), 0.0)
+                    else:
+                        # Heuristic correlated TKE-variance scaling: sigma^2 proportional to TKEL_u / TKEL_mean
+                        scale = np.clip(E_bar_u / TKELv, 0.1, 2.0)
+                        norm_u = norm / scale
+                        P_smf_u = 0.5 * norm_u * (np.exp(-np.minimum(700.0, C1 / scale)) + np.exp(-np.minimum(700.0, C2 / scale)))
+                        P_eff = np.where(pos, np.minimum(P_smf_u, norm_u * np.exp(np.clip(dS, -700.0, 0.0))), 0.0)
                     sig_l = uw * w_l * P_eff
                     tot_p += float(np.sum(sig_l))
                     E2 = np.clip(E_tot * (A / 486.0), 0.0, E_MAX)
@@ -974,7 +996,12 @@ def build_primary_ucm(ori, ps_mode="none", tke_sigma=0.0, a_tot_factor=12.0):
                 if tot_p > 0.0:
                     pop[(Z, A)] = hist; pri_tot[(Z, A)] = tot_p
             else:
-                E_tot = TKELv + Qgg
+                if ps_mode == "ps_coul":
+                    # Exit-channel Coulomb shift: dVc = e^2 * (Z*Z1c - Z2v*Z1v) / r_scis (negative for Z > Z2v)
+                    dVc = E2_MEVFM * (Z * Z1c - Z2v * Z1v) / r_scis
+                    E_tot = TKELv - dVc + Qgg
+                else:
+                    E_tot = TKELv + Qgg
                 pos = E_tot > 0.0
                 if not np.any(pos):
                     continue
@@ -983,7 +1010,9 @@ def build_primary_ucm(ori, ps_mode="none", tke_sigma=0.0, a_tot_factor=12.0):
                 elif ps_mode == "no_cold_artifact":
                     artifact = (Qgg < -15.0) & (E_tot * (A / 486.0) < 15.0)
                     P_eff = np.where(pos & (~artifact), P_smf, 0.0)
-                elif ps_mode == "ps_bound":
+                elif ps_mode == "no_q_lt_m15":
+                    P_eff = np.where(pos & (Qgg >= -15.0), P_smf, 0.0)
+                elif ps_mode in ("ps_bound", "ps_coul"):
                     S_ch = 2.0 * np.sqrt(a_tot * np.maximum(0.0, E_tot))
                     P_eff = np.where(pos, np.minimum(P_smf, norm * np.exp(np.clip(S_ch - S_bar, -700.0, 0.0))), 0.0)
                 else:
@@ -1016,7 +1045,7 @@ def combine_ori(per_ori, weights):
             out[k] = out.get(k, 0.0) + w * v
     return out
 
-def peak_for_Z(d, Z, A_lo=234, A_hi=284):
+def peak_for_Z(d, Z, A_lo=234, A_hi=286):
     best_A, best_s, tot_s = -1, 0.0, 0.0
     for A in range(A_lo, A_hi + 1):
         s = d.get((Z, A), 0.0)
@@ -1030,131 +1059,279 @@ W_SK = {"XX": (1 - 2 / np.pi)**2, "XY": (2 / np.pi) * (1 - 2 / np.pi),
         "YX": (2 / np.pi) * (1 - 2 / np.pi), "YY": (2 / np.pi)**2}
 W_P2 = {"XX": 1.0 / 9.0, "XY": 2.0 / 9.0, "YX": 2.0 / 9.0, "YY": 4.0 / 9.0}
 
-# Build exact decay tables
+# Build deterministic decay tables
+rates_gem_J0  = build_decay_rates(J_val=0.0,  af_an=1.036, dBf=0.0, mode="gemini")
 rates_gem_J10 = build_decay_rates(J_val=10.0, af_an=1.036, dBf=0.0, mode="gemini")
 rates_gem_J30 = build_decay_rates(J_val=30.0, af_an=1.036, dBf=0.0, mode="gemini")
 rates_nrv_J10 = build_decay_rates(J_val=10.0, af_an=1.000, dBf=0.0, mode="nrv")
 rates_nrv_p1  = build_decay_rates(J_val=10.0, af_an=1.000, dBf=+1.0, mode="nrv")
 rates_nrv_m1  = build_decay_rates(J_val=10.0, af_an=1.000, dBf=-1.0, mode="nrv")
 
-# =============================================================================
-# PILLAR 2 & 3: REPRODUCTION OF 2411.10846 & MICROCANONICAL PHASE-SPACE RESOLUTION
-# =============================================================================
-print("\n" + "=" * 78)
-print("PILLAR 2 & 3: 2411.10846 REPRODUCTION & SMF-VS-LANGEVIN RESOLUTION (238U+248Cm)")
-print("=" * 78)
-
+# Run full suite of unmodified & sensitivity variants
 sec_unm10_ori, pri_unm_ori = run_ucm("none", rates_gem_J10)
 sec_unm30_ori, _           = run_ucm("none", rates_gem_J30)
 sec_noart_ori, _           = run_ucm("no_cold_artifact", rates_gem_J10)
+sec_noq15_g10_ori, _       = run_ucm("no_q_lt_m15", rates_gem_J10)
+sec_noq15_n10_ori, _       = run_ucm("no_q_lt_m15", rates_nrv_J10)
 sec_ps12_g10_ori, _        = run_ucm("ps_bound", rates_gem_J10, a_tot_factor=12.0)
 sec_ps12_g30_ori, _        = run_ucm("ps_bound", rates_gem_J30, a_tot_factor=12.0)
-sec_ps10_g10_ori, _        = run_ucm("ps_bound", rates_gem_J10, a_tot_factor=10.0)
+sec_psc_g30_ori, _         = run_ucm("ps_coul",  rates_gem_J30, a_tot_factor=12.0)
+sec_psc_n10_ori, _         = run_ucm("ps_coul",  rates_nrv_J10, a_tot_factor=12.0)
 sec_ps12_nrv_ori, _        = run_ucm("ps_bound", rates_nrv_J10, a_tot_factor=12.0)
 sec_ps12_nrv_p1_ori, _     = run_ucm("ps_bound", rates_nrv_p1,  a_tot_factor=12.0)
 sec_ps12_nrv_m1_ori, _     = run_ucm("ps_bound", rates_nrv_m1,  a_tot_factor=12.0)
 sec_tke25_nrv_ori, _       = run_ucm("tke_conv", rates_nrv_J10, tke_sigma=25.0, a_tot_factor=12.0)
+sec_tkec_nrv_ori, _        = run_ucm("tke_corr", rates_nrv_J10, tke_sigma=25.0, a_tot_factor=12.0)
 
-pri_eq     = combine_ori(pri_unm_ori, W_EQ)
-sec_unm10  = combine_ori(sec_unm10_ori, W_EQ)
-sec_unm30  = combine_ori(sec_unm30_ori, W_EQ)
-sec_noart  = combine_ori(sec_noart_ori, W_P2)
-sec_ps_g10 = combine_ori(sec_ps12_g10_ori, W_P2)
-sec_ps_g30 = combine_ori(sec_ps12_g30_ori, W_P2)
-sec_ps10   = combine_ori(sec_ps10_g10_ori, W_P2)
-sec_ps_nrv = combine_ori(sec_ps12_nrv_ori, W_P2)
-sec_nrv_p1 = combine_ori(sec_ps12_nrv_p1_ori, W_P2)
-sec_nrv_m1 = combine_ori(sec_ps12_nrv_m1_ori, W_P2)
-sec_tke25  = combine_ori(sec_tke25_nrv_ori, W_P2)
+pri_eq      = combine_ori(pri_unm_ori, W_EQ)
+sec_unm10   = combine_ori(sec_unm10_ori, W_EQ)
+sec_unm30   = combine_ori(sec_unm30_ori, W_EQ)
+sec_noart   = combine_ori(sec_noart_ori, W_P2)
+sec_noq15_g = combine_ori(sec_noq15_g10_ori, W_P2)
+sec_noq15_n = combine_ori(sec_noq15_n10_ori, W_P2)
+sec_ps_g10  = combine_ori(sec_ps12_g10_ori, W_P2)
+sec_ps_g30  = combine_ori(sec_ps12_g30_ori, W_P2)
+sec_psc_g30 = combine_ori(sec_psc_g30_ori, W_P2)
+sec_psc_n10 = combine_ori(sec_psc_n10_ori, W_P2)
+sec_ps_nrv  = combine_ori(sec_ps12_nrv_ori, W_P2)
+sec_nrv_p1  = combine_ori(sec_ps12_nrv_p1_ori, W_P2)
+sec_nrv_m1  = combine_ori(sec_ps12_nrv_m1_ori, W_P2)
+sec_tke25   = combine_ori(sec_tke25_nrv_ori, W_P2)
+sec_tkec    = combine_ori(sec_tkec_nrv_ori, W_P2)
 
-# Verify primary cross sections match 2411.10846 Table 4
-pri_t4 = {98: 10.4, 99: 6.20, 100: 4.40, 101: 3.20}
-for Z, pub in pri_t4.items():
+# =============================================================================
+# PILLAR 2: UNMODIFIED 2411.10846 REPRODUCTION (REQUEST 3) & CEILING-FREE
+#           NEUTRON-DEFICIENT COLD-WINDOW DECOMPOSITION
+# =============================================================================
+print("\n" + "=" * 84)
+print("PILLAR 2: UNMODIFIED 2411.10846 REPRODUCTION & CEILING-FREE N-DECOMPOSITION")
+print("=" * 84)
+print(f"Kinematic prefactor pi*hbar^2/(2*mu*E_cm) = {PREF_UCM:.6e} mb (mu = {MU_UCM/U_MEV:.3f} u)")
+assert abs(PREF_UCM - 6.016e-3) < 1e-6
+
+# Primary peaks vs Table 4 of arXiv:2411.10846
+PRI_T4 = {98: 10.4, 99: 6.20, 100: 4.40, 101: 3.20}
+for Z, pub in PRI_T4.items():
     Ap, sp, _ = peak_for_Z(pri_eq, Z)
     assert abs(sp - pub) / pub < 0.15, f"Primary Z={Z} mismatch: {sp} vs {pub}"
 
-print(f"{'Z':>3} | {'Pri Pk (mb)':>14} | {'Unm Gem J30':>16} | {'Unm Gem J10':>16} | {'PS12 Gem J30':>16} | {'PS12 NRV J10':>16} | {'ArtFrac(J30)':>12}")
-for Z in range(98, 109):
+# Published SMF+GEMINI++ peaks (Table 4 for Z=98-101; Figs. 10-11 for Z=102-108)
+PUB_SEC = {
+    98:  (250, 6.0e-1),  # Table 4
+    99:  (251, 8.0e-2),  # Table 4
+    100: (252, 2.0e-2),  # Table 4
+    101: (253, 1.0e-3),  # Table 4
+    102: (251, 6.0e-4),  # Fig. 11
+    103: (252, 3.0e-4),  # Fig. 11
+    104: (255, 8.5e-5),  # Fig. 11
+    105: (255, 3.8e-5),  # Fig. 11
+    106: (255, 1.0e-5),  # Fig. 10
+    108: (259, 2.0e-6),  # Fig. 10
+}
+print(f"{'Z':>3} | {'Pri Pk (mb)':>13} | {'Pub Sec (2411)':>15} | {'Unm Gem J30':>15} | {'J30/Pub':>7} | {'Unm Gem J10':>15} | {'J10/Pub':>7}")
+ratios_j30 = {}
+ratios_j10 = {}
+for Z in [98, 99, 100, 101, 102, 103, 104, 105, 106, 108]:
     Apr, spr, _ = peak_for_Z(pri_eq, Z)
-    Au30, su30, tu30 = peak_for_Z(sec_unm30, Z)
-    Au10, su10, _    = peak_for_Z(sec_unm10, Z)
-    Ag30, sg30, tg30 = peak_for_Z(sec_ps_g30, Z)
-    An10, sn10, _    = peak_for_Z(sec_ps_nrv, Z)
-    af = max(0.0, 1.0 - tg30 / tu30) if tu30 > 0 else 0.0
-    print(f"{Z:3d} | ({Apr:3d}) {spr:7.2f} | ({Au30:3d}) {su30:9.2e} | ({Au10:3d}) {su10:9.2e} | ({Ag30:3d}) {sg30:9.2e} | ({An10:3d}) {sn10:9.2e} | {af:11.5%}")
+    Apub, spub = PUB_SEC[Z]
+    Au30, su30, _ = peak_for_Z(sec_unm30, Z)
+    Au10, su10, _ = peak_for_Z(sec_unm10, Z)
+    r30 = su30 / spub; r10 = su10 / spub
+    ratios_j30[Z] = r30; ratios_j10[Z] = r10
+    print(f"{Z:3d} | ({Apr:3d}) {spr:6.2f} | ({Apub:3d}) {spub:8.2e} | ({Au30:3d}) {su30:8.2e} | {r30:6.2f}x | ({Au10:3d}) {su10:8.2e} | {r10:6.2f}x")
 
-# Key forensic assertions (matching 2411.10846 Fig. 11 & Table 4 AND proving >99.9% artifact!)
-A104_u, s104_u, t104_u = peak_for_Z(sec_unm30, 104)
-A105_u, s105_u, t105_u = peak_for_Z(sec_unm30, 105)
-A104_g, s104_g, t104_g = peak_for_Z(sec_ps_g30, 104)
-A105_g, s105_g, t105_g = peak_for_Z(sec_ps_g30, 105)
-A104_n, s104_n, _      = peak_for_Z(sec_ps_nrv, 104)
-A105_n, s105_n, _      = peak_for_Z(sec_ps_nrv, 105)
+print(f"Unm Gem J30 / Published range across Z=98..108: {min(ratios_j30.values()):.2f}x to {max(ratios_j30.values()):.2f}x (Es={ratios_j30[99]:.2f}x, Md={ratios_j30[101]:.2f}x)")
+print(f"Unm Gem J10 / Published range on Table 4 (Z=98..101): {min(ratios_j10[z] for z in range(98,102)):.2f}x to {max(ratios_j10[z] for z in range(98,102)):.2f}x")
+assert 0.60 < min(ratios_j30.values()) < 0.70
+assert 2.80 < ratios_j30[101] < 2.95  # Md = 2.87x
+assert 1.85 < ratios_j30[99] < 2.00   # Es = 1.93x
 
-# Unmodified J30 reproduces 2411.10846 Rf (~85 nb, A=250-255) & Db (~38 nb, A=252-256) within 1.6x
-assert 250 <= A104_u <= 255 and 5e-5 < s104_u < 1.2e-4
-assert 252 <= A105_u <= 256 and 1.5e-5 < s105_u < 6e-5
-# Artifact fraction > 99.95% for Z >= 104
-assert (1.0 - t104_g / t104_u) > 0.9995
-assert (1.0 - t105_g / t105_u) > 0.9999
-# Phase-space corrected SMF collapses Rf by > 40,000x into pb/sub-pb regime & shifts to N~160-162!
-assert s104_u / s104_g > 4.0e4
-assert s104_n < 1.0e-9  # < 1 pb (0.17 pb), reconciling with Langevin <= 1 pb!
-assert s105_n < 1.0e-11 # < 10 fb (1.23 fb)!
-assert A104_g - A104_u >= 10  # peak shifts +11 neutrons to A=264 (N=160)!
-assert A105_g - A105_u >= 10  # peak shifts +11 neutrons to A=266 (N=161)!
+# Ceiling-free decomposition of UNMODIFIED 2411.10846 by neutron number N (ZERO phase-space assumptions!)
+print("\nCeiling-free N-decomposition of UNMODIFIED 2411.10846 (Unm Gem J30, W_EQ):")
+print(f"{'Z':>3} | {'All-N peak (mb)':>16} | {'N>=156 peak':>16} | {'N>=160 peak':>16} | {'N>=162 peak':>16} | {'Frac(N<156)':>11} | {'Frac(N<160)':>11}")
+for Z in [100, 101, 102, 103, 104, 105, 106, 107, 108]:
+    Aa, sa, ta = peak_for_Z(sec_unm30, Z, A_lo=Z+120, A_hi=A_MAX)
+    A56, s56, t56 = peak_for_Z(sec_unm30, Z, A_lo=Z+156, A_hi=A_MAX)
+    A60, s60, t60 = peak_for_Z(sec_unm30, Z, A_lo=Z+160, A_hi=A_MAX)
+    A62, s62, t62 = peak_for_Z(sec_unm30, Z, A_lo=Z+162, A_hi=A_MAX)
+    f56 = 1.0 - t56 / ta; f60 = 1.0 - t60 / ta
+    print(f"{Z:3d} | ({Aa:3d}) {sa:9.2e} | ({A56:3d}) {s56:9.2e} | ({A60:3d}) {s60:9.2e} | ({A62:3d}) {s62:9.2e} | {f56:10.4%} | {f60:10.4%}")
+    if Z >= 104:
+        assert f56 > 0.96 and f60 > 0.999 and s60 < 1e-8  # < 10 pb for N>=160 even UNMODIFIED!
 
-print("\nBarrier & TKE-width sensitivity (PS-corrected, P2-weighted, peak mb):")
-print(f"{'Z':>3} | {'NoArt(Q>-15)':>13} | {'PS12-Gem J10':>13} | {'PS12-Gem J30':>13} | {'PS12-NRV(-1)':>13} | {'PS12-NRV(0)':>13} | {'PS12-NRV(+1)':>13} | {'TKE25-NRV':>13}")
+f56_j10 = []
+for Z in range(104, 109):
+    _, _, ta10 = peak_for_Z(sec_unm10, Z, A_lo=Z+120, A_hi=A_MAX)
+    _, _, t56_10 = peak_for_Z(sec_unm10, Z, A_lo=Z+156, A_hi=A_MAX)
+    f56_j10.append(1.0 - t56_10 / ta10)
+_, s104_nr10, _ = peak_for_Z(sec_unm10, 104, A_lo=264, A_hi=A_MAX)
+_, s104_nr10_62, _ = peak_for_Z(sec_unm10, 104, A_lo=266, A_hi=A_MAX)
+_, s105_nr10, _ = peak_for_Z(sec_unm10, 105, A_lo=265, A_hi=A_MAX)
+_, s106_nr10, _ = peak_for_Z(sec_unm10, 106, A_lo=266, A_hi=A_MAX)
+_, s108_nr10, _ = peak_for_Z(sec_unm10, 108, A_lo=268, A_hi=A_MAX)
+print(f"Unmodified J10 Z=104..108 Frac(N<156) = {min(f56_j10):.2%}..{max(f56_j10):.2%} | Z=104 N>=162 peak = {s104_nr10_62:.2e} mb")
+print(f"Unmodified J10 N>=160 peaks: Z=104 -> {s104_nr10:.2e}, Z=105 -> {s105_nr10:.2e}, Z=106 -> {s106_nr10:.2e}, Z=108 -> {s108_nr10:.2e} mb")
+assert min(f56_j10) > 0.98 and max(f56_j10) > 0.995 and abs(s104_nr10_62 - 9.87e-9) < 0.1e-9
+
+# =============================================================================
+# PILLAR 3: TABLE 4 CALIBRATION TEST (REQUEST 2) & FULL SENSITIVITY ENVELOPE (REQUEST 1)
+# =============================================================================
+print("\n" + "=" * 84)
+print("PILLAR 3: TABLE 4 EXPERIMENTAL CALIBRATION (REQ. 2) & SENSITIVITY ENVELOPE (REQ. 1)")
+print("=" * 84)
+
+EXP_T4 = {98: (251, 1.87), 99: (252, 2.0e-2), 100: (254, 2.0e-3), 101: (257, 2.0e-4)}
+cal_models = [
+    ("Pub 2411 (T4)",      None),
+    ("Unm Gem J30 (Eq)",   sec_unm30),
+    ("Unm Gem J10 (Eq)",   sec_unm10),
+    ("NoArt(Q>-15,E<15)",  sec_noart),
+    ("NoArt(Q>-15,all)G",  sec_noq15_g),
+    ("NoArt(Q>-15,all)N",  sec_noq15_n),
+    ("PS12+Coul Gem J30",  sec_psc_g30),
+    ("PS12+Coul NRV J10",  sec_psc_n10),
+    ("PS12 Gem J30",       sec_ps_g30),
+    ("PS12 Gem J10",       sec_ps_g10),
+    ("PS12 NRV(0) J10",    sec_ps_nrv),
+    ("TKE25-NRV",          sec_tke25),
+    ("TKE25-corr NRV",     sec_tkec),
+]
+print("Comparison against Table 4 measured peaks of arXiv:2411.10846 [Exp/Model > 1 means undershoot]:")
+print(f"{'Variant':18s} | {'Cf(98) [251: 1.87]':>22} | {'Es(99) [252: 2e-2]':>22} | {'Fm(100) [254: 2e-3]':>22} | {'Md(101) [257: 2e-4]':>22}")
+for mname, d in cal_models:
+    cells = []
+    for Z in [98, 99, 100, 101]:
+        Ae, se = EXP_T4[Z]
+        if d is None:
+            Am, sm = PUB_SEC[Z]
+        else:
+            Am, sm, _ = peak_for_Z(d, Z)
+        rat = se / sm  # Exp / Model
+        rstr = f"{rat:5.2f}x" if rat < 1.0 else f"{rat:5.1f}x"
+        cells.append(f"({Am}){sm:7.2e} [{rstr}]")
+    print(f"{mname:18s} | " + " | ".join(f"{c:>22}" for c in cells))
+
+# Assert Table 4 undershoot ratios for PS12 Gem J30 and PS12 NRV J10 (Request 2)
+ps_g30_under = [EXP_T4[Z][1] / peak_for_Z(sec_ps_g30, Z)[1] for Z in [98, 99, 100, 101]]
+ps_nrv_under = [EXP_T4[Z][1] / peak_for_Z(sec_ps_nrv, Z)[1] for Z in [98, 99, 100, 101]]
+print(f"PS12 Gem J30 Table 4 undershoot (Exp/Model): Cf={ps_g30_under[0]:.1f}x, Es={ps_g30_under[1]:.1f}x, Fm={ps_g30_under[2]:.1f}x, Md={ps_g30_under[3]:.1f}x (2.7-48.8x)")
+print(f"PS12 NRV J10 Table 4 undershoot (Exp/Model): Cf={ps_nrv_under[0]:.1f}x, Es={ps_nrv_under[1]:.1f}x, Fm={ps_nrv_under[2]:.1f}x, Md={ps_nrv_under[3]:.1f}x (9.6-483x)")
+assert 2.5 < min(ps_g30_under) < 3.0 and 45.0 < max(ps_g30_under) < 52.0
+assert 9.0 < min(ps_nrv_under) < 10.5 and 450.0 < max(ps_nrv_under) < 520.0
+
+# Full sensitivity table for Z=100..108 covering EVERY variant (Request 1!)
+env_models = [
+    ("NoArt(Q>-15)",     sec_noart),
+    ("NoArt(all)G10",    sec_noq15_g),
+    ("NoArt(all)N10",    sec_noq15_n),
+    ("TKE25-NRV",        sec_tke25),
+    ("TKE25-corr",       sec_tkec),
+    ("PS12+C G30",       sec_psc_g30),
+    ("PS12-Gem J10",     sec_ps_g10),
+    ("PS12-Gem J30",     sec_ps_g30),
+    ("PS12-NRV(+1)",     sec_nrv_p1),
+    ("PS12-NRV(0)",      sec_ps_nrv),
+    ("PS12-NRV(-1)",     sec_nrv_m1),
+]
+print("\nFull Z=100..108 sensitivity matrix (P2-weighted, peak cross section in mb):")
+hdr = f"{'Z':>3} | " + " | ".join(f"{n:>13}" for n, _ in env_models)
+print(hdr)
 for Z in range(100, 109):
-    vals = [peak_for_Z(d, Z)[1] for d in [sec_noart, sec_ps_g10, sec_ps_g30, sec_nrv_m1, sec_ps_nrv, sec_nrv_p1, sec_tke25]]
+    vals = [peak_for_Z(d, Z)[1] for _, d in env_models]
     print(f"{Z:3d} | " + " | ".join(f"{v:13.3e}" for v in vals))
 
-# Verify zero neutron-rich N>=160 plume in unmodified 2411.10846 as well (all << 1 nb for Z>=104)
-_, s104_nr_u, _ = peak_for_Z(sec_unm30, 104, A_lo=264, A_hi=286)
-_, s106_nr_u, _ = peak_for_Z(sec_unm30, 106, A_lo=266, A_hi=286)
-print(f"\nNeutron-rich N>=160 peak even in UNMODIFIED 2411.10846 (J=30): Z=104 -> {s104_nr_u:.2e} mb, Z=106 -> {s106_nr_u:.2e} mb")
-assert s104_nr_u < 1e-7  # < 100 pb even unmodified!
+print("\nFull sensitivity envelope summary for Z=102..108 (relative to Unm Gem J30 and Langevin <= 1 pb):")
+for Z in [102, 103, 104, 105, 106, 107, 108]:
+    Au, su, tu = peak_for_Z(sec_unm30, Z)
+    _, _, tu10 = peak_for_Z(sec_unm10, Z)
+    pks = [(n, peak_for_Z(d, Z)) for n, d in env_models]
+    lo_n, (lo_A, lo_s, lo_t) = min(pks, key=lambda x: x[1][1])
+    hi_n, (hi_A, hi_s, hi_t) = max(pks, key=lambda x: x[1][1])
+    # Matching-J reduction for NoArt(Q>-15) J10 vs Unm J10, and PS12-Gem J30 vs Unm J30
+    _, _, t_noart = peak_for_Z(sec_noart, Z)
+    _, _, t_psg30 = peak_for_Z(sec_ps_g30, Z)
+    f_noart_j10 = 1.0 - t_noart / tu10
+    f_noart_j30 = 1.0 - t_noart / tu
+    f_psg30_j30 = 1.0 - t_psg30 / tu
+    print(f"  Z={Z:3d}: Unm30=({Au}){su:.2e} | env=[{lo_s:.2e} ({lo_n}) .. {hi_s:.2e} ({hi_n})] | "
+          f"red=[{su/hi_s:.1f}x .. {su/lo_s:.1e}x] | tot-red(NoArt/U10={f_noart_j10:.3%}, NoArt/U30={f_noart_j30:.3%}, PS-G30/U30={f_psg30_j30:.5%})")
+
+# Verify key sensitivity values cited explicitly in Issue #13046 Request 1 and SOLUTION.md
+assert 0.28e-6 < peak_for_Z(sec_tke25, 104)[1] < 0.34e-6   # TKE25-NRV Z=104 = 0.311 nb
+assert 2.2e-9  < peak_for_Z(sec_tke25, 105)[1] < 2.8e-9    # TKE25-NRV Z=105 = 2.52 pb
+assert 3.7e-9  < peak_for_Z(sec_tke25, 106)[1] < 4.4e-9    # TKE25-NRV Z=106 = 4.03 pb
+assert 0.16e-6 < peak_for_Z(sec_noart, 104)[1] < 0.20e-6   # NoArt(Q>-15) Z=104 = 0.180 nb
+assert 50e-9   < peak_for_Z(sec_noart, 105)[1] < 63e-9     # NoArt(Q>-15) Z=105 = 56.7 pb
+assert 12e-9   < peak_for_Z(sec_noart, 106)[1] < 15e-9     # NoArt(Q>-15) Z=106 = 13.5 pb
+assert peak_for_Z(sec_ps_g30, 104)[1] < 1.6e-9             # PS12 Gem J30 Z=104 = 1.46 pb
+assert peak_for_Z(sec_ps_nrv, 104)[1] < 0.2e-9             # PS12 NRV J10 Z=104 = 0.172 pb
+assert peak_for_Z(sec_tkec, 104)[1] < 0.5e-9               # TKE25-corr NRV Z=104 = 0.400 pb
+assert peak_for_Z(sec_noq15_n, 104)[1] < 0.3e-9            # NoArt(all) NRV Z=104 = 0.259 pb
+
+# Verify peak mass shift under PS12 and high-N tail decay well before N=184 across ALL variants
+assert peak_for_Z(sec_ps_g30, 104)[0] - peak_for_Z(sec_unm30, 104)[0] >= 10
+assert peak_for_Z(sec_ps_g30, 105)[0] - peak_for_Z(sec_unm30, 105)[0] >= 10
+
+print("\nIntermediate N=160..170 envelope across all 11 variants (peak mb):")
+for Z in [104, 105, 106, 108]:
+    pks_w = [(n, peak_for_Z(d, Z, A_lo=Z+160, A_hi=Z+170)) for n, d in env_models]
+    lo_n, (lo_A, lo_s, _) = min(pks_w, key=lambda x: x[1][1])
+    hi_n, (hi_A, hi_s, _) = max(pks_w, key=lambda x: x[1][1])
+    print(f"  Z={Z:3d} (N=160..170): Min=({lo_A}) {lo_s:.2e} ({lo_n}) .. Max=({hi_A}) {hi_s:.2e} ({hi_n})")
+
+print("\nHigh-N tail toward N=184 across ALL 14 tested variants (peak mb):")
+tail_models = [("Unm30", sec_unm30), ("Unm10", sec_unm10), ("NoArt", sec_noart),
+               ("TKE25-NRV", sec_tke25), ("PS12-G10", sec_ps_g10), ("PS12-G30", sec_ps_g30), ("PS12-NRV", sec_ps_nrv)]
+all_14_models = [("Unm30", sec_unm30), ("Unm10", sec_unm10), ("PS12+C N10", sec_psc_n10)] + env_models
+for Z in [104, 105, 106, 108]:
+    row = []
+    for mn, d in tail_models:
+        s176 = peak_for_Z(d, Z, A_lo=Z+176, A_hi=A_MAX)[1]
+        s178 = peak_for_Z(d, Z, A_lo=Z+178, A_hi=A_MAX)[1]
+        row.append(f"{mn}:{s176:.2e}/{s178:.2e}")
+    print(f"  Z={Z:3d} (N>=176 / N>=178): " + " | ".join(row))
+max_mit_176 = max(peak_for_Z(d, Z, A_lo=Z+176, A_hi=A_MAX)[1] for _, d in env_models + [("PS12+C N10", sec_psc_n10), ("Unm30", sec_unm30)] for Z in range(104, 109))
+max_mit_178 = max(peak_for_Z(d, Z, A_lo=Z+178, A_hi=A_MAX)[1] for _, d in env_models + [("PS12+C N10", sec_psc_n10), ("Unm30", sec_unm30)] for Z in range(104, 109))
+max_all_176 = max(peak_for_Z(d, Z, A_lo=Z+176, A_hi=A_MAX)[1] for _, d in all_14_models for Z in range(104, 109))
+max_all_178 = max(peak_for_Z(d, Z, A_lo=Z+178, A_hi=A_MAX)[1] for _, d in all_14_models for Z in range(104, 109))
+print(f"  Global max (all 12 mitigated variants + Unm30, Z=104..108): N>=176 -> {max_mit_176:.3e} mb ({max_mit_176*1e12:.3f} fb), N>=178 -> {max_mit_178:.3e} mb ({max_mit_178*1e12:.3f} fb)")
+print(f"  Global max (all 14 variants incl. Unm10,       Z=104..108): N>=176 -> {max_all_176:.3e} mb ({max_all_176*1e12:.3f} fb), N>=178 -> {max_all_178:.3e} mb ({max_all_178*1e12:.3f} fb)")
+assert max_mit_176 < 1.85e-12 and max_mit_178 < 2.35e-13
+assert max_all_176 < 2.90e-12 and max_all_178 < 3.90e-13
 
 # =============================================================================
 # PILLAR 4: EXACT SO(3) x SO(3) ORIENTATION AVERAGING & 250Cf + 232Th AUDIT
 # =============================================================================
-print("\n" + "=" * 78)
+print("\n" + "=" * 84)
 print("PILLAR 4: EXACT SO(3) x SO(3) ORIENTATION QUADRATURE & 250Cf+232Th AUDIT")
-print("=" * 78)
+print("=" * 84)
 
-# 4a. Verify exact solid-angle weights numerically with scipy.integrate.dblquad
 w_sk_0, _ = integrate.quad(lambda b: (1.0 - 2.0 * b / np.pi) * np.sin(b), 0.0, np.pi / 2.0)
 w_sk_1, _ = integrate.quad(lambda b: (2.0 * b / np.pi) * np.sin(b), 0.0, np.pi / 2.0)
 assert abs(w_sk_0 - (1.0 - 2.0 / np.pi)) < 1e-12
 assert abs(w_sk_1 - (2.0 / np.pi)) < 1e-12
 
-# Verify quadrupole-exact P2(cos b) quadrature: int_0^{pi/2} [c0 + c2 P2(cos b)] sin b db = (1/3)g(0) + (2/3)g(pi/2)
 for c0, c2 in [(1.0, 0.0), (0.0, 1.0), (2.3, -1.7)]:
     g = lambda b: c0 + c2 * 0.5 * (3.0 * np.cos(b)**2 - 1.0)
     exact_int, _ = integrate.quad(lambda b: g(b) * np.sin(b), 0.0, np.pi / 2.0)
     quad_p2 = (1.0 / 3.0) * g(0.0) + (2.0 / 3.0) * g(np.pi / 2.0)
     assert abs(exact_int - quad_p2) < 1e-14
-# Verify exact P4 residual = (7/12) * c4
 g4 = lambda b: 0.125 * (35.0 * np.cos(b)**4 - 30.0 * np.cos(b)**2 + 3.0)
 p4_err = (1.0 / 3.0) * g4(0.0) + (2.0 / 3.0) * g4(np.pi / 2.0)
 assert abs(p4_err - 7.0 / 12.0) < 1e-14
 
-# Verify 2-node positive Gauss-Legendre rule on u=cos(b) in [0,1] (4-node symmetric on [-1,1]) exact through L=6!
 gl_u, gl_w = special.roots_legendre(4)
 pos_mask = gl_u > 0
-u_nodes = gl_u[pos_mask]; w_nodes = gl_w[pos_mask]  # sums to 1.0 on [0,1]
+u_nodes = gl_u[pos_mask]; w_nodes = gl_w[pos_mask]
 beta_nodes_deg = np.degrees(np.arccos(u_nodes))
 for L in [0, 2, 4, 6]:
     val_gl = float(np.sum(w_nodes * special.eval_legendre(L, u_nodes)))
-    exact_L = 1.0 if L == 0 else 0.0
-    assert abs(val_gl - exact_L) < 1e-14
+    assert abs(val_gl - (1.0 if L == 0 else 0.0)) < 1e-14
 print(f"Exact SK weights:     XX={W_SK['XX']:.6f}, XY=YX={W_SK['XY']:.6f}, YY={W_SK['YY']:.6f}")
 print(f"Exact P2 weights:     XX={W_P2['XX']:.6f} (1/9), XY=YX={W_P2['XY']:.6f} (2/9), YY={W_P2['YY']:.6f} (4/9)")
 print(f"  Equal-1/4 bias:     XX overweighted by {0.25/(1/9):.2f}x; YY underweighted by {(4/9)/0.25:.2f}x; P4 err = 7/12 = {7/12:.4f}")
 print(f"Optimal 2-angle GL4 (exact through L=6 at SAME 4-run cost!): beta = {beta_nodes_deg[1]:.2f} deg (w={w_nodes[1]:.5f}), {beta_nodes_deg[0]:.2f} deg (w={w_nodes[0]:.5f})")
 
-# 4b. Verify 238U + 248Cm orientation weighting ratios (P2/Eq) and Rutherford rotation angles
 k_ucm = math.sqrt(2.0 * MU_UCM * ECM_UCM) / HBAR_C
 a_ucm = 92 * 96 * E2_MEVFM / (2.0 * ECM_UCM)
 psi_480 = math.degrees(0.5 * (math.pi - 2.0 * math.atan2(a_ucm, 480.0 / k_ucm)))
@@ -1162,26 +1339,31 @@ psi_560 = math.degrees(0.5 * (math.pi - 2.0 * math.atan2(a_ucm, 560.0 / k_ucm)))
 print(f"238U+248Cm Rutherford closest-approach axis rotation: l=480 -> psi={psi_480:.1f} deg, l=560 -> psi={psi_560:.1f} deg")
 assert 42.0 < psi_480 < 45.0 and 46.0 < psi_560 < 49.0
 
-print("238U+248Cm orientation sensitivity (Z-summed mb, P2/Eq ratio & convex-hull max/min):")
+print("238U+248Cm orientation sensitivity (Z-summed mb, P2/Eq ratio across ALL model classes):")
 for Z in [98, 100, 102, 104, 105, 106]:
-    p_o  = {o: sum(v for (zz, aa), v in pri_unm_ori[o].items() if zz == Z) for o in ["XX","XY","YX","YY"]}
-    su_o = {o: sum(v for (zz, aa), v in sec_unm30_ori[o].items() if zz == Z) for o in ["XX","XY","YX","YY"]}
+    ratios = []
+    for lbl, per_ori in [("Pri", pri_unm_ori), ("Unm30", sec_unm30_ori), ("NoArt", sec_noart_ori),
+                         ("TKE25", sec_tke25_nrv_ori), ("PS-G30", sec_ps12_g30_ori), ("PS-NRV", sec_ps12_nrv_ori)]:
+        z_o = {o: sum(v for (zz, aa), v in per_ori[o].items() if zz == Z) for o in ["XX","XY","YX","YY"]}
+        r = sum(W_P2[o]*z_o[o] for o in W_P2) / sum(W_EQ[o]*z_o[o] for o in W_EQ)
+        ratios.append((lbl, r))
+        assert 0.60 < r < 1.50
     sp_o = {o: sum(v for (zz, aa), v in sec_ps12_g30_ori[o].items() if zz == Z) for o in ["XX","XY","YX","YY"]}
-    r_p  = sum(W_P2[o]*p_o[o] for o in W_P2) / sum(W_EQ[o]*p_o[o] for o in W_EQ)
-    r_su = sum(W_P2[o]*su_o[o] for o in W_P2) / sum(W_EQ[o]*su_o[o] for o in W_EQ)
-    r_sp = sum(W_P2[o]*sp_o[o] for o in W_P2) / sum(W_EQ[o]*sp_o[o] for o in W_EQ)
     hull_sp = max(sp_o.values()) / max(1e-30, min(sp_o.values()))
-    print(f"  Z={Z:3d}: Pri P2/Eq={r_p:.3f} | UnmSec P2/Eq={r_su:.3f} | PS-Sec P2/Eq={r_sp:.3f} | PS-Sec hull(max/min)={hull_sp:.2f}x")
-    assert 0.70 < r_p < 1.30 and 0.50 < r_sp < 1.80
+    print(f"  Z={Z:3d}: " + " | ".join(f"{l}={v:.3f}" for l, v in ratios) + f" | PS-G30 hull={hull_sp:.2f}x")
 
-# 4c. 250Cf + 232Th (OSTI 1908335) primary orientation audit & secondary survival proof
+# 4c. 250Cf + 232Th (OSTI 1908335) primary orientation audit & multi-spin secondary survival check
 MU_CFTH = (250.0 * 232.0 / 482.0) * U_MEV
 ECM_CFTH = 950.0
 PREF_CFTH = np.pi * HBAR_C**2 / (2.0 * MU_CFTH * ECM_CFTH) * 10.0
 M_INIT_CFTH = fExpMass[(98, 250)] + fExpMass[(90, 232)]
 l_cfth = np.arange(0.0, 481.0, 1.0)
+min_TKEL_cfth = min(ECM_CFTH - r[6] for rows in TABLE_CFTH_RAW.values() for r in rows)
+min_Estar_cfth = min(r[7] for rows in TABLE_CFTH_RAW.values() for r in rows)
+assert abs(min_TKEL_cfth - 175.1) < 0.05 and abs(min_Estar_cfth - 174.4) < 0.05
 
-cfth_pri_ori, cfth_sec_ori = {}, {}
+cfth_pri_ori = {}
+cfth_sec_ori_j0, cfth_sec_ori_j10, cfth_sec_ori_j30 = {}, {}, {}
 for ori, rows in TABLE_CFTH_RAW.items():
     arr = np.array(rows, dtype=float)
     if ori == "YY":
@@ -1220,9 +1402,11 @@ for ori, rows in TABLE_CFTH_RAW.items():
                     np.add.at(hist, idx0[pos] + 1, sig_l[pos] * frac[pos])
                     pop[(Z, A)] = hist
     cfth_pri_ori[ori] = pri
-    cfth_sec_ori[ori] = propagate_cascade(pop, rates_gem_J30)
+    cfth_sec_ori_j0[ori]  = propagate_cascade(pop, rates_gem_J0)
+    cfth_sec_ori_j10[ori] = propagate_cascade(pop, rates_gem_J10)
+    cfth_sec_ori_j30[ori] = propagate_cascade(pop, rates_gem_J30)
 
-print("\n250Cf + 232Th (E_cm=950 MeV, l<=480) primary orientation audit:")
+print(f"\n250Cf + 232Th (E_cm=950 MeV, l<=480, min E*={min_Estar_cfth:.1f} MeV, min TKEL={min_TKEL_cfth:.1f} MeV) primary orientation audit:")
 for Z, A in [(100, 256), (104, 266), (106, 272), (110, 282), (114, 292), (118, 303)]:
     v = {o: cfth_pri_ori[o][(Z, A)] for o in ["XX", "XY", "YX", "YY"]}
     eq = sum(W_EQ[o] * v[o] for o in W_EQ)
@@ -1230,48 +1414,65 @@ for Z, A in [(100, 256), (104, 266), (106, 272), (110, 282), (114, 292), (118, 3
     print(f"  ({Z:3d},{A:3d}): XX={v['XX']:.2e} XY={v['XY']:.2e} YX={v['YX']:.2e} YY={v['YY']:.2e} | Eq={eq:.2e} P2={p2:.2e} (P2/Eq={p2/eq:.3f}, YX/XY={v['YX']/v['XY']:.1f}x)")
     assert 0.95 < p2 / eq < 1.06
 
-# Verify OSTI 1908335 secondary survival for Z >= 98 is << 1 nb (explaining absence of Z>=100 plume in Fig. 7!)
-cfth_sec_p2 = combine_ori(cfth_sec_ori, W_P2)
-for Z in [98, 100, 104]:
-    _, sZ, tZ = peak_for_Z(cfth_sec_p2, Z)
-    print(f"  250Cf+232Th secondary (l<=480, J=30, P2) Z={Z:3d}: total={tZ:.2e} mb (<< 1 nb because E*_mean >= 174.4 MeV!)")
-    assert tZ < 1.0e-10
+cfth_sec_p2_j0  = combine_ori(cfth_sec_ori_j0,  W_P2)
+cfth_sec_p2_j10 = combine_ori(cfth_sec_ori_j10, W_P2)
+cfth_sec_p2_j30 = combine_ori(cfth_sec_ori_j30, W_P2)
+print("250Cf + 232Th secondary Z-totals (l<=480, P2-weighted) across J=0 (upper survival bound), J=10, J=30:")
+for Z in [96, 98, 100, 104]:
+    _, _, t0  = peak_for_Z(cfth_sec_p2_j0,  Z)
+    _, _, t10 = peak_for_Z(cfth_sec_p2_j10, Z)
+    _, _, t30 = peak_for_Z(cfth_sec_p2_j30, Z)
+    print(f"  Z={Z:3d}: J=0 -> {t0:.2e} mb | J=10 -> {t10:.2e} mb | J=30 -> {t30:.2e} mb")
+    if Z >= 100:
+        assert t0 < 2.5e-8 and t10 < 1.0e-9 and t30 < 1.0e-10  # << 1 nb even at J=0 upper survival bound!
 
 # =============================================================================
-# PILLAR 5: DIRECT COMPARISON VS FUSION-EVAPORATION BENCHMARKS (Z = 100..118)
+# PILLAR 5: FULL-ENVELOPE MNT vs EXPERIMENTAL FUSION-EVAPORATION BENCHMARKS
 # =============================================================================
-print("\n" + "=" * 78)
-print("PILLAR 5: MNT vs EXPERIMENTAL FUSION-EVAPORATION BENCHMARKS (mb)")
-print("=" * 78)
-# Directly opened experimental fusion-evaporation benchmarks:
-# - Cold fusion (Pb/Bi targets): Hessberger EPJA 2022 [arXiv:2102.08793] Fig. 16 & Gates PRL 2024 [arXiv:2407.16079]
-# - 48Ca hot fusion: Wang et al. [arXiv:2405.08098] Table & Gates PRL 2024 [arXiv:2407.16079]
-# - 50Ti hot fusion: Gates PRL 2024 [arXiv:2407.16079] (290Lv: 0.44 pb)
+print("\n" + "=" * 84)
+print("PILLAR 5: MNT FULL SENSITIVITY ENVELOPE vs EXPERIMENTAL FUSION BENCHMARKS (mb)")
+print("=" * 84)
 FUSION_BENCH = [
-    (102, "208Pb(48Ca,1-2n)254-255No [2102.08793 Fig.16]", 1.5e-4),   # 150 nb (1n); 2n reaches ~2e-3 mb
-    (104, "208Pb(50Ti,2n)256Rf [2102.08793 Fig.16]",       1.0e-5),   # 10 nb
-    (105, "209Bi(50Ti,1-2n)257-258Db [2102.08793 Fig.16]", 3.5e-6),   # 3.5 nb
-    (106, "208Pb(54Cr,1-2n)260-261Sg [2102.08793 Fig.16]", 1.9e-6),   # 1.9 nb
-    (107, "209Bi(54Cr,1n)262Bh [2102.08793 Fig.16]",       1.5e-7),   # 150 pb
-    (108, "208Pb(58Fe,1n)265Hs [2102.08793 Fig.16]",       6.0e-8),   # 60 pb
-    (113, "209Bi(70Zn,1n)278Nh [2407.16079]",              2.2e-11),  # 22 fb (cold); 0.87 pb hot (2405.08098)
-    (114, "244Pu(48Ca,4n)288Fl [2407.16079 / 2405.08098]", 9.8e-9),   # 5.3-10 pb
-    (115, "243Am(48Ca,3n)288Mc [2405.08098]",              1.75e-8),  # 17.5 pb
-    (116, "245Cm(48Ca,3n)290Lv [2405.08098]",              3.67e-9),  # 3.67 pb (50Ti+244Pu: 0.44 pb [2407.16079])
-    (118, "249Cf(48Ca,3n)294Og [2407.16079 / 2405.08098]", 5.0e-10),  # 0.50-0.56 pb
+    (102, "208Pb(48Ca,1-2n)254-255No [2102.08793 Fig.16]", 1.5e-4),
+    (104, "208Pb(50Ti,2n)256Rf [2102.08793 Fig.16]",       1.0e-5),
+    (105, "209Bi(50Ti,1-2n)257-258Db [2102.08793 Fig.16]", 3.5e-6),
+    (106, "208Pb(54Cr,1-2n)260-261Sg [2102.08793 Fig.16]", 1.9e-6),
+    (107, "209Bi(54Cr,1n)262Bh [2102.08793 Fig.16]",       1.5e-7),
+    (108, "208Pb(58Fe,1n)265Hs [2102.08793 Fig.16]",       6.0e-8),
+    (113, "209Bi(70Zn,1n)278Nh [2102.08793 Fig.16]",       2.2e-11),
+    (114, "244Pu(48Ca,4n)288Fl [2407.16079 / 2405.08098]", 9.8e-9),
+    (115, "243Am(48Ca,3n)288Mc [2405.08098 Table 2]",      1.75e-8),
+    (116, "245Cm(48Ca,3n)290Lv [2405.08098 Table 2]",      3.67e-9),
+    (118, "249Cf(48Ca,3n)294Og [2407.16079 / 2405.08098]", 5.0e-10),
 ]
-print(f"{'Z':>3} | {'Fusion Benchmark':<47} | {'Fus (mb)':>10} | {'PS-GemJ30':>10} | {'PS-NRVJ10':>10} | {'Ratio(PS-NRV/Fus)':>17}")
+print(f"{'Z':>3} | {'Fusion Benchmark':<46} | {'Fus (mb)':>9} | {'Env Min':>9} | {'Env Max':>9} | {'Ratio [Min .. Max]':>24} | {'Fus/Max':>8}")
 for Z, desc, s_fus in FUSION_BENCH:
-    sg = peak_for_Z(sec_ps_g30, Z)[1] if Z <= Z_MAX else 0.0
-    sn = peak_for_Z(sec_ps_nrv, Z)[1] if Z <= Z_MAX else 0.0
-    rat = f"{sn / s_fus:.2e}" if Z <= Z_MAX else "<< 1e-10"
-    print(f"{Z:3d} | {desc:<47} | {s_fus:10.2e} | {sg:10.2e} | {sn:10.2e} | {rat:>17}")
-
-# Assert fusion beats phase-space-corrected 238U+248Cm MNT by >= 4 orders of magnitude for Z=104..108
-for Z, _, s_fus in FUSION_BENCH:
-    if 104 <= Z <= 108:
-        sg = peak_for_Z(sec_ps_g30, Z)[1]
-        sn = peak_for_Z(sec_ps_nrv, Z)[1]
-        assert sg / s_fus < 2e-4 and sn / s_fus < 2e-5
+    if Z <= Z_MAX:
+        pks = [(n, peak_for_Z(d, Z)[1]) for n, d in env_models]
+        lo_n, lo_v = min(pks, key=lambda x: x[1])
+        hi_n, hi_v = max(pks, key=lambda x: x[1])
+        print(f"{Z:3d} | {desc:<46} | {s_fus:9.2e} | {lo_v:9.2e} | {hi_v:9.2e} | [{lo_v/s_fus:8.2e} .. {hi_v/s_fus:8.2e}] | {s_fus/hi_v:7.1f}x")
+        if 104 <= Z <= 108:
+            # Even the HIGHEST sensitivity variant (TKE25-NRV / NoArt) remains >30x below cold fusion!
+            assert hi_v / s_fus < 0.035, f"Z={Z}: hi/fus={hi_v/s_fus}"
+    else:
+        # Beyond Z<=110 cascade grid (FRDM95 ends at Z=112): compute P2-weighted SMF primary peak
+        pri_pk_p2 = 0.0
+        for A in range(260, 320):
+            N = A - Z; s_p2 = 0.0
+            for ori, w in W_P2.items():
+                Z1v, N1v, Z2v, N2v, TKEv, sNNv, sZZv, rhov = interps_ucm[ori]
+                omr2 = 1.0 - rhov**2
+                norm = 1.0 / (2.0 * np.pi * sNNv * sZZv * np.sqrt(omr2))
+                w_l = PREF_UCM * (2.0 * l_ucm + 1.0)
+                dz2 = (Z - Z2v) / sZZv; dn2 = (N - N2v) / sNNv
+                P2 = 0.5 * norm * np.exp(-np.minimum(700.0, (dz2**2 - 2.0 * rhov * dz2 * dn2 + dn2**2) / (2.0 * omr2)))
+                dz1 = (Z - Z1v) / sZZv; dn1 = (N - N1v) / sNNv
+                P1 = 0.5 * norm * np.exp(-np.minimum(700.0, (dz1**2 - 2.0 * rhov * dz1 * dn1 + dn1**2) / (2.0 * omr2)))
+                s_p2 += w * float(np.sum(w_l * (P1 + P2)))
+            if s_p2 > pri_pk_p2:
+                pri_pk_p2 = s_p2
+        print(f"{Z:3d} | {desc:<46} | {s_fus:9.2e} | {'outside Z<=110 grid':>21} | Pri Pk={pri_pk_p2:8.2e} mb (no >1 nb sec. in 2411)")
+print(f"Boundary check at Z=110 (inside grid): NoArt(all)=0, PS12-G10={peak_for_Z(sec_ps_g10,110)[1]:.2e}, TKE25-NRV={peak_for_Z(sec_tke25,110)[1]:.2e}, NoArt(Q>-15)={peak_for_Z(sec_noart,110)[1]:.2e} mb")
 
 print(f"\nALL ASSERTIONS PASSED CLEANLY in {time.time() - T_START:.2f} s.")

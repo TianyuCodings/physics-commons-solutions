@@ -1,28 +1,33 @@
 #!/usr/bin/env python3
 """
 Standalone verification suite for Physics Commons PC-007202:
-  "Error of TDHF+BCS Pairing Relative to Full TDHFB in Superheavy-Nucleus Reactions"
+  "Analytical Defect Theorems and Matched 3D Axial SeaLL1 Benchmarks for
+   TDHF+BCS (Cb-TDHFB) Relative to Full TDHFB"
 
 Requirements: Python 3 standard library + numpy + scipy ONLY (no numba, no network).
 Runs cleanly from any working directory (including /tmp).
 
 Modules verified:
-  [M1] Exact Analytical Operator & Hydrodynamic Theorems (Theorems 1, 2, 3) +
-       Exact Sign-Free Double Particle-Number Projection vs brute-force 2^(2D) Fock space.
+  [M1] Exact Analytical Operator, Conservation, and Josephson Theorems (Theorems 1A, 1B,
+       2A, 2B, 3 — including canonical-basis rotation dependence theta in [0, pi/2] and
+       non-degenerate unique-basis limit) + Exact Sign-Free Double Particle-Number Projection
+       (both full TDHFB and 2M x 2M canonical BCS formulas vs brute-force 2^(2D) Fock space).
   [M2] Static 3D Axial SeaLL1 HFB & HF+BCS Ground-State Benchmarks (20O, 40Ca, 44Ca),
-       Exact Bloch-Messiah Reconstruction, Theorem 1C Static-HFB Non-Stationarity under Cb-TDHFB,
-       and Exact Galilean Boost Invariance (with time-odd spin-orbit).
-  [M3] Matched-Functional 3D Axial SeaLL1 Collisions (8 parallel spawn workers):
+       Exact Static-HFB Commutator [H(lambda), R] = 0, Bloch-Messiah Reconstruction,
+       Theorem 1C Static-HFB Non-Stationarity under Cb-TDHFB, and Galilean Boost Invariance.
+  [M3] Matched-Functional 3D Axial SeaLL1 Collisions (27 parallel spawn trajectories):
        - Suite A (20O + 20O, superfluid + superfluid):
-         * Sub-barrier Josephson Sign-Inversion (volume & surface pairing, E_cm = 9.0 MeV, dphi = pi/2)
+         * Sub-barrier Josephson current (volume & surface pairing, E_cm = 9.0 MeV, dphi = pi/2),
+           including direct 3D test of 45-degree canonical-basis rotation on identical (rho, kappa)
          * Live Theorem 2 verification of dE/dt, dPz/dt, dz_cm defect on 3D axial trajectory
          * Soliton fusion-barrier bracket E_thresh(dphi=0) vs E_thresh(dphi=pi) across all schemes
+           plus live 3D neck pairing force integral F_{L,z}^{pair} at R_min (Theorem 2B)
        - Suite B (40Ca + 44Ca, normal + superfluid):
-         * Sub-barrier exact double-projected P_1n, P_2n, R_2n = P_2n/P_1n^2, dynamical pairing
-           induction Delta_n(40Ca), and conservation drifts across Full TDHFB, Cb-loc(act),
-           Cb-loc(+empty Ca), Cb-mono(const-G), FOA, and TDHF.
-  [M4] Quantitative Literature De-Confounding Audit (240Pu, 236U, 40,48Ca+96Zr, 48Ca+252Cf)
-       and Dimensionless Validity Regime Map (Theorem 4).
+         * Sub-barrier exact double-projected P_1n, P_2n, R_2n = P_2n/P_1n^2, induced local gap
+           Delta_n(40Ca), and conservation drifts across Full TDHFB, Cb-loc(act), Cb-loc(+empty),
+           Cb-mono(const-G), FOA, and TDHF.
+  [M4] Computed Dimensionless Control Parameters (chi_off, F_pair, chi_sol, R_2n errors, chi_E)
+       evaluated directly from the matched 3D axial SeaLL1 benchmarks above.
 """
 import os
 
@@ -44,7 +49,7 @@ from scipy.special import roots_laguerre, eval_genlaguerre, gammaln, ive
 
 # =============================================================================
 # Physical Constants & Published SeaLL1 EDF Parameters
-# (Bulgac, Jin, Roche, Schunck, Stetcu, PRC 97, 044313 (2018), Table I, arXiv:1708.08771)
+# (Bulgac, Forbes, Jin, Navarro Perez, Schunck, PRC 97, 044313 (2018), Table I, arXiv:1708.08771)
 # =============================================================================
 HBARC = 197.3269804   # MeV fm
 H2M = 20.7355         # hbar^2 / (2m) in MeV fm^2
@@ -186,6 +191,18 @@ class AxialSeaLL1:
         Q_pad[:, :self.N_z] = Q_p
         V_fft = np.einsum('ijk,jk->ik', self.K_coul_fft, np.fft.rfft(Q_pad, axis=1))
         return np.fft.irfft(V_fft, n=M_z, axis=1)[:, :self.N_z]
+
+    def neck_pairing_force(self, nu_n_Q, g_n, z_eval=0.0):
+        """Evaluate Theorem 2B neck pairing force F_{L,z}^{pair} = |g_n| int_{z=z_eval} |nu_n(r,z)|^2 2pi r dr (vol pairing)."""
+        if abs(g_n) < 1e-12:
+            return 0.0
+        # Exact trigonometric (FFT) interpolation along z at z = z_eval:
+        # nu_n_Q(r, z) = (1/N_z) sum_k nu_hat_k exp(i k (z - z[0]))
+        nu_hat = np.fft.fft(nu_n_Q, axis=1) / self.N_z
+        phase = np.exp(1j * self.kz * (z_eval - self.z[0]))
+        nu_Q_neck = nu_hat @ phase
+        # int |nu(r, z_eval)|^2 2pi r dr = sum_i (W_Q[i]/dz) * exp(-u_i) * |nu_Q(r_i, z_eval)|^2
+        return float(abs(g_n) * np.sum((self.W_Q / self.dz) * self.exp_neg_u * (np.abs(nu_Q_neck) ** 2)))
 
     def potentials_and_energy(self, dens, g_n, g_p, eta_pair=0.0, use_so=True):
         eu = self.exp_neg_u[:, None]
@@ -468,6 +485,8 @@ def solve_static_hfb(bas, N_target, Z_target, g_n=-155.0, g_p=-155.0, eta_pair=0
             N_cur, dN_dl, U_b, V_b = 0.0, 0.0, [], []
             for hK, DK in zip(h_list, D_list):
                 D = hK.shape[0]
+                # Positive-gap HFB matrix H_pos = S H_true S^{-1} with S = diag(I, -I);
+                # its E>0 eigenvectors (U, V) yield rho = V^* V^T, kap = V^* U^T satisfying [H_true(lv), R] = 0.
                 H = np.zeros((2 * D, 2 * D))
                 H[:D, :D] = hK - lv * np.eye(D); H[D:, D:] = -(hK - lv * np.eye(D))
                 H[:D, D:] = DK; H[D:, :D] = DK.T
@@ -653,7 +672,7 @@ def embed_canonical(bas_s, bas_b, phi_s, u_s, v_s, z_shift, q_boost, gauge_phi=0
     return out_phi, out_u, out_v
 
 
-def build_two_nucleus_init(bas_s, bas_b, res1, res2, R0, E_cm, gauge_phi=0.0, n_cut=1e-8):
+def build_two_nucleus_init(bas_s, bas_b, res1, res2, R0, E_cm, gauge_phi=0.0, n_cut=1e-8, basis_rot_deg=0.0):
     A1, A2 = res1['N'] + res1['Z'], res2['N'] + res2['Z']
     A_tot = A1 + A2
     z1 = round((-(A2 / A_tot) * R0) / bas_b.dz) * bas_b.dz
@@ -675,7 +694,11 @@ def build_two_nucleus_init(bas_s, bas_b, res1, res2, R0, E_cm, gauge_phi=0.0, n_
     p1p, u1p, v1p = embed_canonical(bas_s, bas_b, pp1, up1, vp1, z1, +q1, 0.0, n_cut=n_cut)
     p2p, u2p, v2p = embed_canonical(bas_s, bas_b, pp2, up2, vp2, z2, -q2, gauge_phi, n_cut=n_cut)
 
+    rot_rad = np.deg2rad(basis_rot_deg)
+    max_rot_err = 0.0
+
     def combine(p1_l, u1_l, v1_l, p2_l, u2_l, v2_l):
+        nonlocal max_rot_err
         pa, ua, va, oa, r_l, k_l = [], [], [], [], [], []
         for blk, p1, u1, v1, p2, u2, v2 in zip(bas_b.blocks, p1_l, u1_l, v1_l, p2_l, u2_l, v2_l):
             D = blk['D']
@@ -688,15 +711,35 @@ def build_two_nucleus_init(bas_s, bas_b, res1, res2, R0, E_cm, gauge_phi=0.0, n_
                 P_orth = P_comb @ ((ec / np.sqrt(np.maximum(ev, 1e-12))[None, :]) @ ec.conj().T)
             else:
                 P_orth = P_comb
+            rho_ref = (P_orth * (np.abs(v_c) ** 2)[None, :]) @ P_orth.conj().T
+            kap_ref = (P_orth * (u_c * v_c)[None, :]) @ P_orth.T
+
+            # Optional exact canonical-basis rotation on degenerate identical-nucleus L/R orbital pairs:
+            if abs(rot_rad) > 1e-12 and p1.shape[1] > 0 and p1.shape[1] == p2.shape[1]:
+                M1 = p1.shape[1]
+                # Absorb relative gauge phase into R orbitals so u*v is identical across L/R pairs:
+                P_ph = P_orth.copy()
+                v_ph = v_c.copy()
+                P_ph[:, M1:] *= np.exp(0.5j * gauge_phi)
+                v_ph[M1:] *= np.exp(-1.0j * gauge_phi)
+                ct, st = np.cos(rot_rad), np.sin(rot_rad)
+                P_rot = P_ph.copy()
+                P_rot[:, :M1] = ct * P_ph[:, :M1] + st * P_ph[:, M1:]
+                P_rot[:, M1:] = -st * P_ph[:, :M1] + ct * P_ph[:, M1:]
+                r_chk = (P_rot * (np.abs(v_ph) ** 2)[None, :]) @ P_rot.conj().T
+                k_chk = (P_rot * (u_c * v_ph)[None, :]) @ P_rot.T
+                max_rot_err = max(max_rot_err, float(np.max(np.abs(r_chk - rho_ref))),
+                                  float(np.max(np.abs(k_chk - kap_ref))))
+                P_orth, v_c = P_rot, v_ph
+
             pa.append(P_orth); ua.append(u_c); va.append(v_c); oa.append(orig)
-            r_l.append((P_orth * (np.abs(v_c) ** 2)[None, :]) @ P_orth.conj().T)
-            k_l.append((P_orth * (u_c * v_c)[None, :]) @ P_orth.T)
+            r_l.append(rho_ref); k_l.append(kap_ref)
         return pa, ua, va, oa, r_l, k_l
 
     sn = combine(p1n, u1n, v1n, p2n, u2n, v2n)
     sp = combine(p1p, u1p, v1p, p2p, u2p, v2p)
     return dict(
-        R_actual=R_actual, E_cm=E_cm, gauge_phi=gauge_phi,
+        R_actual=R_actual, E_cm=E_cm, gauge_phi=gauge_phi, max_rot_err=max_rot_err,
         N1=res1['N'], Z1=res1['Z'], N2=res2['N'], Z2=res2['Z'],
         phi_n=sn[0], u_n=sn[1], v_n=sn[2], orig_n=sn[3], rhon=sn[4], kapn=sn[5],
         phi_p=sp[0], u_p=sp[1], v_p=sp[2], orig_p=sp[3], rhop=sp[4], kapp=sp[5],
@@ -725,7 +768,6 @@ def double_number_projection(bas, state_type, a, b, c=None, z_cut=0.0, N_tot_pro
     Z_grid = np.ones((M_phi, M_theta), dtype=np.complex128)
 
     if state_type == 'tdhfb':
-        # Exact full-D batched Pfaffian/determinant generating function (zero truncation)
         for blk, U_K, V_K in zip(bas.blocks, a, b):
             m_vec = np.tile(mask_L, blk['n_up'] + blk['n_dn'])
             U_all = U_K.conj().T @ U_K; V_all = V_K.conj().T @ V_K
@@ -791,7 +833,6 @@ def _rhokap_rhs(bas, rhon, kapn, rhop, kapp, g_n, g_p, eta_pair):
             hK = bas.build_h_block(blk, U_l, pots['dn_dr'], pots['dn_dz'],
                                    pots['curl_j_phi'], pots['Ar_so'], pots['Az_so']).astype(np.complex128)
             A = hK @ rho
-            # Exact fast path for normal (unpaired) species such as magic Z=8,20 protons:
             if np.max(np.abs(kap)) < 1e-11 and np.max(np.abs(Del_l)) < 1e-11:
                 drho = fac * (A - A.conj().T)
                 dkap = np.zeros_like(kap)
@@ -846,7 +887,7 @@ def run_collision(bas, init, method, g_n, g_p, eta_pair=0.0, dt=0.7, t_max=550.0
     n_steps = int(round(t_max / dt))
     N1, Z1, N2, Z2 = init['N1'], init['Z1'], init['N2'], init['Z2']
     A_tot = N1 + Z1 + N2 + Z2
-    W = bas.W_Q[:, None]; eu = bas.exp_neg_u[:, None]
+    W = bas.W_Q[:, None]
 
     if method == 'tdhfb':
         rhon = [x.copy() for x in init['rhon']]; kapn = [x.copy() for x in init['kapn']]
@@ -929,7 +970,7 @@ def run_collision(bas, init, method, g_n, g_p, eta_pair=0.0, dt=0.7, t_max=550.0
         return dict(dE_ana=float(dE), dPz_ana=float(dPz), dz_ana=float(dzdef))
 
     history = []
-    R_min, reseparated, t_end = 1e9, False, 0.0
+    R_min, F_pair_Rmin, reseparated, t_end = 1e9, 0.0, False, 0.0
     for step in range(n_steps + 1):
         t_cur = step * dt
         if method == 'tdhfb':
@@ -954,7 +995,10 @@ def run_collision(bas, init, method, g_n, g_p, eta_pair=0.0, dt=0.7, t_max=550.0
                       + pots['E_coul_ex'] + pots['E_so'] + pots['E_pair_n'] + pots['E_pair_p'])
         Del_L = float(np.sum(W * dens['Q_n'][:, mask_L] * np.abs(pots['Del_n'][:, mask_L])) / max(NL, 1e-12))
         Del_R = float(np.sum(W * dens['Q_n'][:, mask_R] * np.abs(pots['Del_n'][:, mask_R])) / max(N1 + N2 - NL, 1e-12))
-        R_min = min(R_min, R)
+        if R < R_min:
+            R_min = R
+            if eta_pair == 0.0:
+                F_pair_Rmin = bas.neck_pairing_force(dens['nu_n_Q'], g_n, z_eval=z_cm)
 
         if step % sample_every == 0 or step == n_steps or (compute_defects and abs(t_cur - 330.0) <= 1.6 * dt) or (step > 40 and R > stop_R and R > R_min + 1.8):
             obs = dict(t=t_cur, R=R, E_tot=E_tot, N_tot=float(np.sum(W * dens['Q_n'])),
@@ -1012,8 +1056,8 @@ def run_collision(bas, init, method, g_n, g_p, eta_pair=0.0, dt=0.7, t_max=550.0
         final_state = (phi_n, u_n, v_n)
         idem_err = 0.0
     return dict(history=history, final_state=final_state, R_min=float(R_min),
-                reseparated=bool(reseparated), fused_phys=bool(R_min < 6.8),
-                t_end=float(t_end), idem_err=float(idem_err))
+                F_pair_Rmin=float(F_pair_Rmin), reseparated=bool(reseparated),
+                fused_phys=bool(R_min < 6.8), t_end=float(t_end), idem_err=float(idem_err))
 
 
 # =============================================================================
@@ -1021,47 +1065,107 @@ def run_collision(bas, init, method, g_n, g_p, eta_pair=0.0, dt=0.7, t_max=550.0
 # =============================================================================
 def run_module_1():
     print("=" * 78)
-    print("[M1] EXACT ANALYTICAL THEOREMS (1, 2, 3) & DOUBLE-PROJECTION FOCK CHECK")
+    print("[M1] EXACT ANALYTICAL THEOREMS (1A, 1B, 2A, 2B, 3) & DOUBLE PROJECTION")
     print("=" * 78)
     rng = np.random.default_rng(2026)
 
-    # --- Theorem 1A: Canonical-basis delta_G and dot(kappa_off)=0 compatibility ---
+    # --- Eq. (1) & Theorem 1A: Full [H, R] commutator + unique canonical delta_G ---
     D = 6
     n = np.array([0.95, 0.82, 0.61, 0.34, 0.14, 0.03])
     u = np.sqrt(1.0 - n)
     v = np.sqrt(n) * np.exp(1j * rng.uniform(-np.pi, np.pi, size=D))
     kap_vec = u * v
-    rho, kap = np.diag(n).astype(complex), np.diag(kap_vec).astype(complex)
+    Q, _ = np.linalg.qr(rng.normal(size=(D, D)) + 1j * rng.normal(size=(D, D)))
+    rho = (Q * n[None, :]) @ Q.conj().T
+    kap = (Q * kap_vec[None, :]) @ Q.T
     A = rng.normal(size=(D, D)) + 1j * rng.normal(size=(D, D))
     h = 0.5 * (A + A.conj().T)
     B = rng.normal(size=(D, D)) + 1j * rng.normal(size=(D, D))
     Del = 0.5 * (B + B.T)
-    ih_drho = (h @ rho - rho @ h) + (kap @ Del.conj() - Del @ kap.conj())
+
+    # Positive-gap convention Delta = -g nu = -dE/dkappa^*: H = [[h, -Delta], [-Delta^dag, -h^*]]
+    R = np.block([[rho, kap], [kap.conj().T, np.eye(D) - rho.conj()]])
+    H = np.block([[h, -Del], [-Del.conj().T, -h.conj()]])
+    comm = H @ R - R @ H
+    ih_drho = (h @ rho - rho @ h) + (kap @ Del.conj().T - Del @ kap.conj().T)
     ih_dkap = (h @ kap + kap @ h.conj()) + (rho @ Del + Del @ rho.conj() - Del)
-    dG = np.zeros((D, D), dtype=complex)
+    err_comm = max(float(np.max(np.abs(comm[:D, :D] - ih_drho))),
+                   float(np.max(np.abs(comm[:D, D:] - ih_dkap))))
+
+    h_c = Q.conj().T @ h @ Q
+    D_c = Q.conj().T @ Del @ Q.conj()
+    dG_c = np.zeros((D, D), dtype=complex)
     for a in range(D):
         for b in range(D):
             if a != b:
-                dG[a, b] = (kap_vec[a] * Del[a, b].conj() - Del[a, b] * kap_vec[b].conj()) / (n[b] - n[a])
-    G = h + dG
-    err_herm = float(np.max(np.abs(dG - dG.conj().T)))
-    err_rho = float(np.max(np.abs((ih_drho - (G @ rho - rho @ G)) - np.diag(np.diag(ih_drho - (G @ rho - rho @ G))))))
-    err_kap = float(np.max(np.abs((ih_dkap - (G @ kap + kap @ G.conj())) - np.diag(np.diag(ih_dkap - (G @ kap + kap @ G.conj()))))))
-    print(f"  [Thm 1A] delta_G Hermiticity={err_herm:.2e} | dot(rho_off) err={err_rho:.2e} | dot(kap_off) compat err={err_kap:.2e}")
-    assert err_herm < 1e-14 and err_rho < 1e-14 and err_kap < 1e-14
+                dG_c[a, b] = (kap_vec[a] * D_c[a, b].conj() - D_c[a, b] * kap_vec[b].conj()) / (n[b] - n[a])
+    G_c = h_c + dG_c
+    err_herm = float(np.max(np.abs(dG_c - dG_c.conj().T)))
+    dr_c = Q.conj().T @ ih_drho @ Q
+    dk_c = Q.conj().T @ ih_dkap @ Q.conj()
+    diff_rho = (G_c @ np.diag(n) - np.diag(n) @ G_c) - dr_c
+    diff_kap = (G_c @ np.diag(kap_vec) + np.diag(kap_vec) @ G_c.conj()) - dk_c
+    err_rho = float(np.max(np.abs(diff_rho - np.diag(np.diag(diff_rho)))))
+    err_kap = float(np.max(np.abs(diff_kap - np.diag(np.diag(diff_kap)))))
+    # Verify exact compatibility proof identity: -dG_ab kap_b - kap_a dG_ba + D_ab(n_a + n_b - 1) = 0
+    err_proof = 0.0
+    for a in range(D):
+        for b in range(D):
+            if a != b:
+                err_proof = max(err_proof, float(abs(-dG_c[a, b] * kap_vec[b] - kap_vec[a] * dG_c[b, a]
+                                                     + D_c[a, b] * (n[a] + n[b] - 1.0))))
+    # Verify Bogoliubov amplitude Eq. (6) consistency with Eq. (3) (2n - 1 sign):
+    eta = np.diag(h_c).real
+    Da = np.diag(D_c)
+    ih_dn_uv = (eta * v - Da * u.conj()) * v.conj() - v * (eta * v - Da * u.conj()).conj()
+    ih_dk_uv = (eta * u + Da * v.conj()) * v + u * (eta * v - Da * u.conj())
+    err_uv = max(float(np.max(np.abs(ih_dn_uv - (kap_vec * Da.conj() - Da * kap_vec.conj())))),
+                 float(np.max(np.abs(ih_dk_uv - (2.0 * eta * kap_vec + Da * (2.0 * n - 1.0))))))
+    print(f"  [Thm 1A] [H,R] err={err_comm:.2e} | dG Herm={err_herm:.2e} | dot(rho_off)={err_rho:.2e} | "
+          f"dot(kap_off)={err_kap:.2e} | proof_id={err_proof:.2e} | uv<->(n,k)={err_uv:.2e}")
+    assert max(err_comm, err_herm, err_rho, err_kap, err_proof, err_uv) < 1e-13
 
-    # --- Theorem 1B: Degenerate n=0 obstruction & O(eps) vs O(eps^2) proximity scaling ---
-    eps = 1e-2
-    rho_pt = np.diag([0.0, 0.0, 0.5, 0.5]).astype(complex)
-    kap_pt = np.diag([0.0, 0.0, 0.5, 0.5]).astype(complex)
-    Del_pt = np.array([[eps**2, 0.5*eps**2, eps, 0.7*eps], [0.5*eps**2, eps**2, 0.6*eps, eps],
-                       [eps, 0.6*eps, 1.5, 0.2], [0.7*eps, eps, 0.2, 1.5]], dtype=complex)
-    ih_dkap_pt = rho_pt @ Del_pt + Del_pt @ rho_pt.conj() - Del_pt
-    G_any = 0.5 * (rng.normal(size=(4, 4)) + rng.normal(size=(4, 4)).T)
-    unitary_zero = float(np.max(np.abs((G_any @ kap_pt + kap_pt @ G_any.conj())[:2, :2])))
-    ratio_eps = float(abs(ih_dkap_pt[0, 2]) / abs(ih_dkap_pt[0, 0]))
-    print(f"  [Thm 1B] Unitary n=0 block={unitary_zero:.2e} | |dot(kap_pt)|/|dot(kap_pp)| = {ratio_eps:.1f}x (exact 1/(2*eps)=50.0)")
-    assert unitary_zero == 0.0 and abs(ratio_eps - 50.0) < 1e-12
+    # --- Theorem 1B: Degenerate Normal-Subspace Obstruction & Like-for-Like Anomalous Non-Locality ---
+    N1, L1 = 128, 20.0
+    dx1 = L1 / N1
+    x1 = (np.arange(N1) - N1 / 2) * dx1
+    raw = np.column_stack([
+        np.exp(-0.45 * (x1 - 3.0) ** 2),
+        (x1 - 3.0) * np.exp(-0.45 * (x1 - 3.0) ** 2),
+        np.exp(-0.45 * (x1 + 3.0) ** 2),
+        (x1 + 3.0) * np.exp(-0.45 * (x1 + 3.0) ** 2),
+    ])
+    ev_s, ec_s = np.linalg.eigh(raw.T @ raw)
+    Phi_pt = raw @ ((ec_s / np.sqrt(ev_s)[None, :]) @ ec_s.T)  # cols 0,1 on T (x>0); cols 2,3 on P (x<0)
+    n_pt = np.array([0.65, 0.35, 0.0, 0.0])
+    k_pt = np.sqrt(n_pt * (1.0 - n_pt))
+    rho_pt = (Phi_pt * n_pt[None, :]) @ Phi_pt.conj().T
+    kap_pt = (Phi_pt * k_pt[None, :]) @ Phi_pt.T
+    G_any = 0.5 * (rng.normal(size=(N1, N1)) + rng.normal(size=(N1, N1)).T)
+    unitary_zero = float(np.max(np.abs(Phi_pt[:, 2:].conj().T @ (G_any @ kap_pt + kap_pt @ G_any.conj()) @ Phi_pt[:, 2:].conj())))
+
+    # Local pairing field supported strictly in target T (x > 0), zero inside projectile P (x < 0):
+    Del_T = np.where(x1 > 0.0, 1.5 * np.exp(-0.3 * (x1 - 3.0) ** 2), 0.0)
+    Del_mat_pt = np.diag(Del_T)
+    src_tdhfb = rho_pt @ Del_mat_pt + Del_mat_pt @ rho_pt.conj() - Del_mat_pt
+    D_aa_pt = np.diag(Phi_pt.conj().T @ Del_mat_pt @ Phi_pt.conj())
+    src_cb_emp = (Phi_pt * ((2.0 * n_pt - 1.0) * D_aa_pt)[None, :]) @ Phi_pt.T
+    src_cb_act = (Phi_pt[:, :2] * ((2.0 * n_pt[:2] - 1.0) * D_aa_pt[:2])[None, :]) @ Phi_pt[:, :2].T
+
+    # Like-for-like observable (i): off-diagonal cross-nucleus tensor element (p=2, t=0)
+    kpt_tdhfb = float(abs((Phi_pt.conj().T @ src_tdhfb @ Phi_pt.conj())[2, 0]))
+    kpt_cb = float(abs((Phi_pt.conj().T @ src_cb_emp @ Phi_pt.conj())[2, 0]))
+    # Like-for-like observable (ii): local pairing source to dot(nu(x)) inside P (x < -1.5, where Delta(x) = 0)
+    mask_P = x1 < -1.5
+    loc_tdhfb_P = float(np.max(np.abs(np.diag(src_tdhfb)[mask_P])))
+    loc_cb_emp_P = float(np.max(np.abs(np.diag(src_cb_emp)[mask_P])))
+    loc_cb_act_P = float(np.max(np.abs(np.diag(src_cb_act)[mask_P])))
+    print(f"  [Thm 1B] Degenerate n=0 unitary block={unitary_zero:.2e} | "
+          f"like-for-like |i hbar dot(kap_pt)^pair|: TDHFB={kpt_tdhfb:.3e} vs Cb={kpt_cb:.2e}")
+    print(f"           Local pairing source inside P (Delta=0): TDHFB={loc_tdhfb_P:.2e} (identically 0) | "
+          f"Cb(+emp)={loc_cb_emp_P:.3e} (non-local!) | Cb(act)={loc_cb_act_P:.3e}")
+    assert unitary_zero < 1e-14 and kpt_tdhfb > 1e-6 and kpt_cb < 1e-14
+    assert loc_tdhfb_P == 0.0 and loc_cb_emp_P > 1e-7
 
     # --- Theorem 2A & 2B: Universal Ehrenfest Defect, Exact Energy Violation & Local Pairing Force ---
     N, L = 128, 16.0
@@ -1072,16 +1176,16 @@ def run_module_1():
     D1 = (F.conj().T @ np.diag(1j * k) @ F).real
     T = -H2M * (F.conj().T @ np.diag(-(k ** 2)) @ F).real
     Q_orth, _ = np.linalg.qr(np.column_stack([
-        np.exp(-0.22 * (x - 0.8 * (m - 2.5))**2) * np.exp(1j * (0.25 * (m - 2.5) * x + 0.3 * m)) for m in range(6)
+        np.exp(-0.22 * (x - 0.8 * (m - 2.5)) ** 2) * np.exp(1j * (0.25 * (m - 2.5) * x + 0.3 * m)) for m in range(6)
     ]))
     n_a = np.array([0.92, 0.78, 0.58, 0.39, 0.21, 0.08])
     u_a = np.sqrt(1.0 - n_a)
     v_a = np.sqrt(n_a) * np.exp(1j * np.array([0.0, 0.35, -0.6, 1.1, 1.9, -1.4]))
     kap_a = u_a * v_a
-    rho = (Q_orth * n_a[None, :]) @ Q_orth.conj().T
-    kap = (Q_orth * kap_a[None, :]) @ Q_orth.T
-    n_x = 2.0 * np.diag(rho).real / dx
-    nu_x = np.diag(kap) / dx
+    rho2 = (Q_orth * n_a[None, :]) @ Q_orth.conj().T
+    kap2 = (Q_orth * kap_a[None, :]) @ Q_orth.T
+    n_x = 2.0 * np.diag(rho2).real / dx
+    nu_x = np.diag(kap2) / dx
     g0, eta_p, rho0 = -200.0, 0.5, 0.16
     g_x = g0 * (1.0 - eta_p * n_x / rho0)
     dg_dn = -g0 * eta_p / rho0
@@ -1089,24 +1193,24 @@ def run_module_1():
     Del_mat = np.diag(Del_x)
     U_ext = -40.0 * np.exp(-0.15 * x ** 2)
     U_rearr = dg_dn * (np.abs(nu_x) ** 2)
-    h = T + np.diag(U_ext + U_rearr)
+    h2m = T + np.diag(U_ext + U_rearr)
 
-    drho_f = (-1j) * ((h @ rho - rho @ h) + (kap @ Del_mat.conj() - Del_mat @ kap.conj()))
-    dkap_f = (-1j) * ((h @ kap + kap @ h.conj()) + (rho @ Del_mat + Del_mat @ rho.conj() - Del_mat))
-    eta_a = np.sum(Q_orth.conj() * (h @ Q_orth), axis=0).real
+    drho_f = (-1j) * ((h2m @ rho2 - rho2 @ h2m) + (kap2 @ Del_mat.conj() - Del_mat @ kap2.conj()))
+    dkap_f = (-1j) * ((h2m @ kap2 + kap2 @ h2m.conj()) + (rho2 @ Del_mat + Del_mat @ rho2.conj() - Del_mat))
+    eta_a = np.sum(Q_orth.conj() * (h2m @ Q_orth), axis=0).real
     D_diag_vec = np.diag(Q_orth.conj().T @ Del_mat @ Q_orth.conj())
     dn_cb = 2.0 * np.imag(D_diag_vec.conj() * kap_a)
-    dkap_cb_a = (-1j) * (2.0 * eta_a * kap_a - D_diag_vec * (1.0 - 2.0 * n_a))
-    dQ_cb = (-1j) * (h @ Q_orth - Q_orth * eta_a[None, :])
+    dkap_cb_a = (-1j) * (2.0 * eta_a * kap_a + D_diag_vec * (2.0 * n_a - 1.0))
+    dQ_cb = (-1j) * (h2m @ Q_orth - Q_orth * eta_a[None, :])
     drho_c = (dQ_cb * n_a[None, :]) @ Q_orth.conj().T + (Q_orth * n_a[None, :]) @ dQ_cb.conj().T + (Q_orth * dn_cb[None, :]) @ Q_orth.conj().T
     dkap_c = (dQ_cb * kap_a[None, :]) @ Q_orth.T + (Q_orth * kap_a[None, :]) @ dQ_cb.T + (Q_orth * dkap_cb_a[None, :]) @ Q_orth.T
 
-    dE_f = 2.0 * np.trace(h @ drho_f).real - 2.0 * np.trace(Del_mat.conj() @ dkap_f).real
+    dE_f = 2.0 * np.trace(h2m @ drho_f).real - 2.0 * np.trace(Del_mat.conj() @ dkap_f).real
     dE_pair_diff = -2.0 * np.trace(Del_mat.conj() @ (dkap_c - dkap_f)).real
-    dE_c = 2.0 * np.trace(h @ drho_c).real - 2.0 * np.trace(Del_mat.conj() @ dkap_c).real
+    dE_c = 2.0 * np.trace(h2m @ drho_c).real - 2.0 * np.trace(Del_mat.conj() @ dkap_c).real
     Del_off = Del_mat - (Q_orth * D_diag_vec[None, :]) @ Q_orth.T
-    dE_c_thm = (-2.0 / 1j * np.trace(h @ (kap @ Del_off.conj() - Del_off @ kap.conj()))).real
-    dp_pair_op = (2.0 / 1j * np.trace((-1j * D1) @ (kap @ Del_mat.conj() - Del_mat @ kap.conj()))).real
+    dE_c_thm = (-2.0 / 1j * np.trace(h2m @ (kap2 @ Del_off.conj() - Del_off @ kap2.conj()))).real
+    dp_pair_op = (2.0 / 1j * np.trace((-1j * D1) @ (kap2 @ Del_mat.conj() - Del_mat @ kap2.conj()))).real
     dp_pair_hydro = float(np.sum(+2.0 * np.real(nu_x.conj() * (D1 @ Del_x))) * dx)
     F_rearr = float(-np.sum(n_x * (D1 @ U_rearr)) * dx)
     print(f"  [Thm 2A] TDHFB dE/dt={dE_f:+.2e} | dE_pair(Cb-TDHFB)={dE_pair_diff:+.2e} | "
@@ -1116,40 +1220,70 @@ def run_module_1():
     assert abs(dE_f) < 1e-10 and abs(dE_pair_diff) < 1e-10 and abs(dE_c - dE_c_thm) < 1e-10
     assert abs(dp_pair_op - dp_pair_hydro) < 1e-8 and abs(dp_pair_hydro + F_rearr) < 1e-10
 
-    # --- Theorem 3: Exact 2-Site Josephson Sign-Inversion Theorem ---
-    t_hop, g_2, dphi, kap0, Del0 = 0.5, -4.0, 0.5 * np.pi, 0.5, 2.0
+    # --- Theorem 3: Canonical-Basis Gauge Dependence (Degenerate rho=I/2) & Unique-Basis Non-Degenerate Limit ---
+    t_hop, g_2, kap0, Del0 = 0.5, -4.0, 0.5, 2.0
     h2 = np.array([[0.0, -t_hop], [-t_hop, 0.0]], dtype=complex)
-    r_t = np.diag([0.5, 0.5]).astype(complex); k_t = np.diag([kap0, kap0 * np.exp(1j * dphi)]).astype(complex)
-    ph_c = np.eye(2, dtype=complex); u_c = np.array([1/np.sqrt(2), 1/np.sqrt(2)], dtype=complex)
-    v_c = np.array([1/np.sqrt(2), np.exp(1j * dphi)/np.sqrt(2)], dtype=complex)
-    dt2 = 0.0005
-    def rhs_f2(r, k_):
-        Dl = np.diag(-g_2 * np.diag(k_))
-        return ((-1j) * ((h2 @ r - r @ h2) + (k_ @ Dl.conj() - Dl @ k_.conj())),
-                (-1j) * ((h2 @ k_ + k_ @ h2.conj()) + (r @ Dl + Dl @ r.conj() - Dl)))
-    def rhs_c2(ph, u_, v_):
-        nu = np.sum((ph ** 2) * (u_ * v_)[None, :], axis=1)
-        Da = np.sum((-g_2 * nu)[:, None] * (ph.conj() ** 2), axis=0)
-        et = np.sum(ph.conj() * (h2 @ ph), axis=0).real
-        return ((-1j) * (h2 @ ph - ph * et[None, :]), (-1j) * (et * u_ + Da * v_.conj()), (-1j) * (et * v_ - Da * u_.conj()))
-    for s in range(1, 201):
-        k1r, k1k = rhs_f2(r_t, k_t); k2r, k2k = rhs_f2(r_t+0.5*dt2*k1r, k_t+0.5*dt2*k1k)
-        k3r, k3k = rhs_f2(r_t+0.5*dt2*k2r, k_t+0.5*dt2*k2k); k4r, k4k = rhs_f2(r_t+dt2*k3r, k_t+dt2*k3k)
-        r_t += (dt2/6)*(k1r+2*k2r+2*k3r+k4r); k_t += (dt2/6)*(k1k+2*k2k+2*k3k+k4k)
-        p1, u1, v1 = rhs_c2(ph_c, u_c, v_c); p2, u2, v2 = rhs_c2(ph_c+0.5*dt2*p1, u_c+0.5*dt2*u1, v_c+0.5*dt2*v1)
-        p3, u3, v3 = rhs_c2(ph_c+0.5*dt2*p2, u_c+0.5*dt2*u2, v_c+0.5*dt2*v2); p4, u4, v4 = rhs_c2(ph_c+dt2*p3, u_c+dt2*u3, v_c+dt2*v3)
-        ph_c += (dt2/6)*(p1+2*p2+2*p3+p4); u_c += (dt2/6)*(u1+2*u2+2*u3+u4); v_c += (dt2/6)*(v1+2*v2+2*v3+v4)
-        if s == 20:
-            dNL_t01 = 2.0 * r_t[0, 0].real - 1.0
-            dNL_c01 = 2.0 * ((ph_c * (np.abs(v_c)**2)[None, :]) @ ph_c.conj().T)[0, 0].real - 1.0
-    dNL_t10 = 2.0 * r_t[0, 0].real - 1.0
-    dNL_c10 = 2.0 * ((ph_c * (np.abs(v_c)**2)[None, :]) @ ph_c.conj().T)[0, 0].real - 1.0
-    print(f"  [Thm 3]  2-site t=0.01: TDHFB={dNL_t01:+.4e}, Cb-loc={dNL_c01:+.4e}, ratio={dNL_c01/dNL_t01:+.6f} (exact -2)")
-    print(f"  [Thm 3]  2-site t=0.10: TDHFB={dNL_t10:+.4e}, Cb-loc={dNL_c10:+.4e}, ratio={dNL_c10/dNL_t10:+.6f} | "
-          f"const-G vac dot(N_L)(t_hop=0)={-4.0*Del0*kap0*np.sin(dphi):+.3f}")
-    assert abs(dNL_c01 / dNL_t01 - (-2.0)) < 1e-4
 
-    # --- Exact Double-Projection Identity vs Brute-Force 2^(2D) Fock Space ---
+    def run_dimer(theta, dphi, nL=0.5, nR=0.5, t_end=0.01, dt2=0.0002):
+        kL, kR = np.sqrt(nL * (1.0 - nL)), np.sqrt(nR * (1.0 - nR))
+        r_t = np.diag([nL, nR]).astype(complex)
+        k_t = np.diag([kL, kR * np.exp(1j * dphi)]).astype(complex)
+        al = 0.5 * dphi
+        O = np.array([[np.cos(theta), -np.sin(theta)], [np.sin(theta), np.cos(theta)]], dtype=complex)
+        ph_c = np.diag([1.0, np.exp(1j * al)]) @ O
+        u_c = np.array([np.sqrt(1.0 - nL), np.sqrt(1.0 - nR)], dtype=complex)
+        v_c = np.array([np.sqrt(nL), np.sqrt(nR)], dtype=complex)
+        # Verify exact initial state reconstruction for all canonical bases:
+        r0_chk = (ph_c * (np.abs(v_c) ** 2)[None, :]) @ ph_c.conj().T
+        k0_chk = (ph_c * (u_c * v_c)[None, :]) @ ph_c.T
+        init_err = max(float(np.max(np.abs(r0_chk - r_t))), float(np.max(np.abs(k0_chk - k_t))))
+
+        def rhs_f2(r, k_):
+            Dl = np.diag(-g_2 * np.diag(k_))
+            return ((-1j) * ((h2 @ r - r @ h2) + (k_ @ Dl.conj() - Dl @ k_.conj())),
+                    (-1j) * ((h2 @ k_ + k_ @ h2.conj()) + (r @ Dl + Dl @ r.conj() - Dl)))
+
+        def rhs_c2(ph, u_, v_):
+            nu = np.sum((ph ** 2) * (u_ * v_)[None, :], axis=1)
+            Da = np.sum((-g_2 * nu)[:, None] * (ph.conj() ** 2), axis=0)
+            et = np.sum(ph.conj() * (h2 @ ph), axis=0).real
+            return ((-1j) * (h2 @ ph - ph * et[None, :]),
+                    (-1j) * (et * u_ + Da * v_.conj()),
+                    (-1j) * (et * v_ - Da * u_.conj()))
+
+        steps = int(round(t_end / dt2))
+        for _ in range(steps):
+            k1r, k1k = rhs_f2(r_t, k_t); k2r, k2k = rhs_f2(r_t + 0.5 * dt2 * k1r, k_t + 0.5 * dt2 * k1k)
+            k3r, k3k = rhs_f2(r_t + 0.5 * dt2 * k2r, k_t + 0.5 * dt2 * k2k); k4r, k4k = rhs_f2(r_t + dt2 * k3r, k_t + dt2 * k3k)
+            r_t += (dt2 / 6.0) * (k1r + 2 * k2r + 2 * k3r + k4r); k_t += (dt2 / 6.0) * (k1k + 2 * k2k + 2 * k3k + k4k)
+            p1, u1, v1 = rhs_c2(ph_c, u_c, v_c); p2, u2, v2 = rhs_c2(ph_c + 0.5 * dt2 * p1, u_c + 0.5 * dt2 * u1, v_c + 0.5 * dt2 * v1)
+            p3, u3, v3 = rhs_c2(ph_c + 0.5 * dt2 * p2, u_c + 0.5 * dt2 * u2, v_c + 0.5 * dt2 * v2); p4, u4, v4 = rhs_c2(ph_c + dt2 * p3, u_c + dt2 * u3, v_c + dt2 * v3)
+            ph_c += (dt2 / 6.0) * (p1 + 2 * p2 + 2 * p3 + p4); u_c += (dt2 / 6.0) * (u1 + 2 * u2 + 2 * u3 + u4); v_c += (dt2 / 6.0) * (v1 + 2 * v2 + 2 * v3 + v4)
+        return (init_err, 2.0 * (r_t[0, 0].real - nL),
+                2.0 * (((ph_c * (np.abs(v_c) ** 2)[None, :]) @ ph_c.conj().T)[0, 0].real - nL))
+
+    dphi = 0.5 * np.pi
+    t_chk = 0.01
+    for deg, lbl in [(0.0, "localized"), (22.5, "generic  "), (45.0, "45-deg   ")]:
+        th = np.deg2rad(deg)
+        ierr, df, dc = run_dimer(th, dphi, t_end=t_chk, dt2=0.0002)
+        pred_c = (2.0 * t_hop * kap0 * Del0 * np.sin(4.0 * th) * np.cos(0.5 * dphi) * (t_chk ** 2)
+                  + (0.5 - 2.5 * np.cos(4.0 * th)) * (-(4.0 / 3.0) * (t_hop ** 2) * kap0 * Del0 * np.sin(dphi) * (t_chk ** 3)))
+        print(f"  [Thm 3]  rho=I/2 th={deg:4.1f}d ({lbl}): init_err={ierr:.1e} | TDHFB={df:+.4e} | Cb={dc:+.4e} "
+              f"(ana={pred_c:+.4e}) | ratio={dc/df:+.6f}")
+        assert ierr < 1e-14 and abs(dc - pred_c) / max(abs(pred_c), 1e-12) < 5e-4
+    _, df0, dc0 = run_dimer(np.deg2rad(22.5), 0.0, t_end=t_chk, dt2=0.0002)
+    pred0 = 2.0 * t_hop * kap0 * Del0 * (t_chk ** 2)
+    print(f"  [Thm 3]  Symmetry breaking at dphi=0, th=22.5d: TDHFB={df0:+.2e} | Cb={dc0:+.5e} (ana={pred0:+.5e})")
+    assert abs(df0) < 1e-15 and abs(dc0 - pred0) / pred0 < 5e-4
+    _, fp_nd, cp_nd = run_dimer(0.0, +dphi, nL=0.7, nR=0.3, t_end=0.005, dt2=1e-4)
+    _, fm_nd, cm_nd = run_dimer(0.0, -dphi, nL=0.7, nR=0.3, t_end=0.005, dt2=1e-4)
+    f_jos, c_jos = 0.5 * (fp_nd - fm_nd), 0.5 * (cp_nd - cm_nd)
+    print(f"  [Thm 3]  Non-deg nL=0.7, nR=0.3 (unique th=0): Jos TDHFB={f_jos:+.4e}, Cb={c_jos:+.4e}, ratio={c_jos/f_jos:+.6f} (analytical -2)")
+    print(f"  [Thm 3]  Monopole const-G vac dot(N_L)(t_hop=0)={-4.0*Del0*kap0*np.sin(dphi):+.3f}")
+    assert abs(c_jos / f_jos - (-2.0)) < 2e-4
+
+    # --- Exact Double-Projection Identities (Eq. 22 & Eq. 23) vs Brute-Force 2^(2D) Fock Space ---
     Df = 5
     Af = rng.normal(size=(Df, Df)) + 1j * rng.normal(size=(Df, Df)); hf = 0.5 * (Af + Af.conj().T)
     Bf = rng.normal(size=(Df, Df)) + 1j * rng.normal(size=(Df, Df)); Delf = 0.5 * (Bf + Bf.T)
@@ -1165,55 +1299,65 @@ def run_module_1():
     L_modes = {0, 1, 2}
     P_L = np.diag([1.0 if i in L_modes else 0.0 for i in range(Df)])
     th, ph = 0.37, 0.91
-    z_fock = sum((abs(c)**2 / norm2) * np.exp(1j * (
+    z_fock = sum((abs(c) ** 2 / norm2) * np.exp(1j * (
         th * (0 if sp == 0 else sum(1 for i in sp if i in L_modes) + sum(1 for j in sm if j in L_modes))
         + ph * (0 if sp == 0 else len(sp) + len(sm))
     )) for (sp, sm), c in amp.items())
     Rmat = np.diag(np.exp(1j * (ph + th * np.diag(P_L))))
     z_det = np.linalg.det(Rmat) * np.linalg.det(Uf.conj().T @ Rmat.conj() @ Uf + Vf.conj().T @ Rmat @ Vf)
     err_proj = float(abs(z_det - z_fock))
-    # Also verify exact 2M x 2M Schur-complement reduction on an active subspace M < D:
+
+    # Direct check of Eq. (23) 2M x 2M canonical BCS block determinant vs Eq. (22) full-D determinant:
     D_s, M_s = 40, 8
     Qs, _ = np.linalg.qr(rng.normal(size=(D_s, D_s)) + 1j * rng.normal(size=(D_s, D_s)))
-    WAs = Qs[:, :M_s]
-    As = rng.normal(size=(M_s, M_s)) + 1j * rng.normal(size=(M_s, M_s)); hs = 0.5 * (As + As.conj().T)
-    Bs = rng.normal(size=(M_s, M_s)) + 1j * rng.normal(size=(M_s, M_s)); Ds_m = 0.5 * (Bs + Bs.T)
-    _, ecs = np.linalg.eigh(np.block([[hs, Ds_m], [Ds_m.conj(), -hs.conj()]]))
-    UAs, VAs = ecs[:M_s, M_s:], ecs[M_s:, M_s:]
-    rho_s = WAs @ (VAs.conj() @ VAs.T) @ WAs.conj().T
-    kap_s = WAs @ (VAs.conj() @ UAs.T) @ WAs.T
-    Rs_big = 0.5 * (np.block([[rho_s, kap_s], [kap_s.conj(), np.eye(D_s) - rho_s.conj()]]) +
-                    np.block([[rho_s, kap_s], [kap_s.conj(), np.eye(D_s) - rho_s.conj()]]).conj().T)
+    phi_cb = Qs[:, :M_s]
+    ns_cb = rng.uniform(0.05, 0.95, size=M_s)
+    us_cb = np.sqrt(1.0 - ns_cb).astype(complex)
+    vs_cb = (np.sqrt(ns_cb) * np.exp(1j * rng.uniform(-np.pi, np.pi, size=M_s))).astype(complex)
+    rho_s = (phi_cb * (np.abs(vs_cb) ** 2)[None, :]) @ phi_cb.conj().T
+    kap_s = (phi_cb * (us_cb * vs_cb)[None, :]) @ phi_cb.T
+    Rs_big = 0.5 * (np.block([[rho_s, kap_s], [kap_s.conj(), np.eye(D_s) - rho_s.conj()]])
+                    + np.block([[rho_s, kap_s], [kap_s.conj(), np.eye(D_s) - rho_s.conj()]]).conj().T)
     _, ec_b = np.linalg.eigh(Rs_big)
     Vf_s, Uf_s = ec_b[:D_s, D_s:].conj(), ec_b[D_s:, D_s:].conj()
     m_s = (np.arange(D_s) < D_s // 2).astype(float)
     Rm_s = np.diag(np.exp(1j * (ph + th * m_s)))
     z_full_s = np.linalg.det(Rm_s) * np.linalg.det(Uf_s.conj().T @ Rm_s.conj() @ Uf_s + Vf_s.conj().T @ Rm_s @ Vf_s)
-    evs, Ws = np.linalg.eigh(0.5 * (rho_s + rho_s.conj().T))
-    kp_s = np.where(evs > 1e-11)[0]; Wa_s = Ws[:, kp_s]; ms = len(kp_s)
-    ra_s = Wa_s.conj().T @ rho_s @ Wa_s; ka_s = Wa_s.conj().T @ kap_s @ Wa_s.conj()
-    Ras = 0.5 * (np.block([[ra_s, ka_s], [ka_s.conj(), np.eye(ms) - ra_s.conj()]]) +
-                 np.block([[ra_s, ka_s], [ka_s.conj(), np.eye(ms) - ra_s.conj()]]).conj().T)
-    _, ecas = np.linalg.eigh(Ras); Vas, Uas = ecas[:ms, ms:].conj(), ecas[ms:, ms:].conj()
-    OLs = (Wa_s * m_s[:, None]).conj().T @ Wa_s
-    RAAs = np.exp(1j * ph) * (np.eye(ms) + (np.exp(1j * th) - 1.0) * OLs)
-    z_red_s = np.linalg.det(np.block([[RAAs, Uas], [-Uas.conj().T, Vas.conj().T @ RAAs.T @ Vas]]))
-    err_schur = float(abs(z_red_s - z_full_s) / abs(z_full_s))
-    print(f"  [Proj]   Exact HFB double-projection vs 2^(2D) Fock err={err_proj:.2e} | 2M Schur reduction rel_err={err_schur:.2e}")
-    assert err_proj < 1e-14 and err_schur < 1e-13
+    OLs = (phi_cb * m_s[:, None]).conj().T @ phi_cb
+    ORs = np.exp(1j * ph) * (np.eye(M_s) + (np.exp(1j * th) - 1.0) * OLs)
+    z_cb_s = np.linalg.det(np.block([[np.diag(us_cb.conj()), -np.diag(vs_cb.conj()) @ ORs],
+                                     [np.diag(vs_cb) @ ORs.T, np.diag(us_cb)]]))
+    err_cb_det = float(abs(z_cb_s - z_full_s) / abs(z_full_s))
+    print(f"  [Proj]   Eq.(22) vs 2^(2D) Fock err={err_proj:.2e} | Eq.(23) 2M-BCS det vs Eq.(22) rel_err={err_cb_det:.2e}")
+    assert err_proj < 1e-14 and err_cb_det < 1e-13
 
 
 # =============================================================================
-# Worker pool runner for M3 (20O+20O + 40Ca+44Ca combined in ONE 8-worker spawn pool!)
+# Worker pool runner for M3
 # =============================================================================
 _W_CACHE = {}
 
-def _init_workers(pack):
-    _W_CACHE['o_s'] = AxialSeaLL1(5, 1.9, 20, 20.0)
-    _W_CACHE['o_b'] = AxialSeaLL1(5, 1.9, 36, 36.0)
-    _W_CACHE['ca_s'] = AxialSeaLL1(6, 2.0, 20, 20.0)
-    _W_CACHE['ca_b'] = AxialSeaLL1(6, 2.0, 34, 34.0)
+
+def _init_workers(pack, o_s, o_b, ca_s, ca_b):
+    _W_CACHE['o_s'] = o_s
+    _W_CACHE['o_b'] = o_b
+    _W_CACHE['ca_s'] = ca_s
+    _W_CACHE['ca_b'] = ca_b
     _W_CACHE['states'] = pack
+
+
+def _effective_cpus(cap=12):
+    n = os.cpu_count() or 8
+    try:
+        with open("/sys/fs/cgroup/cpu.max") as f:
+            parts = f.read().split()
+            if len(parts) == 2 and parts[0] != "max":
+                q = int(parts[0]) / int(parts[1])
+                if q >= 1.0:
+                    n = min(n, int(round(q)))
+    except OSError:
+        pass
+    return max(1, min(n, cap))
 
 
 def _run_worker_job(job):
@@ -1223,7 +1367,7 @@ def _run_worker_job(job):
         bas_s, bas_b = _W_CACHE['o_s'], _W_CACHE['o_b']
         res = _W_CACHE['states'][job['state']]
         init = build_two_nucleus_init(bas_s, bas_b, res, res, R0=14.0, E_cm=job['E_cm'], gauge_phi=job['dphi'],
-                                      n_cut=job.get('n_cut', 1e-8))
+                                      n_cut=job.get('n_cut', 1e-8), basis_rot_deg=job.get('basis_rot_deg', 0.0))
         out = run_collision(bas_b, init, job['method'], job['g'], job['g'], eta_pair=job['eta'],
                             dt=job['dt'], t_max=job['t_max'], stop_R=14.5, sample_every=10,
                             compute_defects=job.get('defects', False))
@@ -1239,14 +1383,15 @@ def _run_worker_job(job):
                 dts = h[ib + 1]['t'] - h[ib - 1]['t']
                 def_chk = dict(
                     t=h[ib]['t'],
-                    dE_num=float((h[ib+1]['E_tot'] - h[ib-1]['E_tot']) / dts), dE_ana=h[ib]['dE_ana'],
-                    dPz_num=float((h[ib+1]['P_z'] - h[ib-1]['P_z']) / dts), dPz_ana=h[ib]['dPz_ana'],
-                    dz_num=float((h[ib+1]['z_cm'] - h[ib-1]['z_cm']) / dts - (2.0 * H2M / HBARC) * h[ib]['P_z'] / 40.0),
+                    dE_num=float((h[ib + 1]['E_tot'] - h[ib - 1]['E_tot']) / dts), dE_ana=h[ib]['dE_ana'],
+                    dPz_num=float((h[ib + 1]['P_z'] - h[ib - 1]['P_z']) / dts), dPz_ana=h[ib]['dPz_ana'],
+                    dz_num=float((h[ib + 1]['z_cm'] - h[ib - 1]['z_cm']) / dts - (2.0 * H2M / HBARC) * h[ib]['P_z'] / 40.0),
                     dz_ana=h[ib]['dz_ana'],
                 )
         return dict(
             tag=job['tag'], kind='20O', method=job['method'], E_cm=job['E_cm'], dphi=job['dphi'],
             fused_phys=out['fused_phys'], reseparated=out['reseparated'], R_min=out['R_min'],
+            F_pair_Rmin=out['F_pair_Rmin'], max_rot_err=init['max_rot_err'],
             dNL_end=float(h[-1]['NL'] - 12.0),
             peak_dNL=float(max(h, key=lambda x: abs(x['NL'] - 12.0))['NL'] - 12.0),
             TKE=float(h[-1]['TKE']), dE_max=float(dE_max), dPz_max=float(dPz_max),
@@ -1325,17 +1470,29 @@ def run_module_2():
     assert abs(o_hfb['E_tot'] - o_bcs['E_tot']) < 0.05 and abs(o_hfb['Del_n'] - o_bcs['Del_n']) < 0.02
     assert abs(ca44_hfb['Del_n'] - ca44_bcs['Del_n']) < 0.02 and ca40_hfb['Del_n'] < 0.01
 
-    # --- Theorem 1C: Exact Bloch-Messiah & Static-HFB Canonical h_off Non-Stationarity ---
+    # --- Theorem 1C: Exact Bloch-Messiah, Static HFB Commutator [H_true(lam), R]=0 & Cb Non-Stationarity ---
     pn, un, vn = hfb_to_canonical(o_hfb['Un'], o_hfb['Vn'])
     pp, up, vp = hfb_to_canonical(o_hfb['Up'], o_hfb['Vp'])
     d_bm = bas_o.densities_from_cb(pn, un, vn, pp, up, vp)
     bm_err = float(np.max(np.abs(bas_o.exp_neg_u[:, None] * (d_bm['Q_n'] - o_hfb['dens']['Q_n']))))
     h0 = bas_o.build_h_block(bas_o.blocks[0], o_hfb['pots']['U_n'], o_hfb['pots']['dn_dr'], o_hfb['pots']['dn_dz'])
+    D0 = bas_o.build_Delta_block(bas_o.blocks[0], o_hfb['pots']['Del_n'])
+    U0, V0 = o_hfb['Un'][0], o_hfb['Vn'][0]
+    rho0, kap0 = V0.conj() @ V0.T, V0.conj() @ U0.T
+    Dblk = h0.shape[0]
+    H_tr = np.block([[h0 - o_hfb['lam_n'] * np.eye(Dblk), -D0], [-D0.conj().T, -(h0 - o_hfb['lam_n'] * np.eye(Dblk))]])
+    R_tr = np.block([[rho0, kap0], [kap0.conj().T, np.eye(Dblk) - rho0.conj()]])
+    comm_stat = float(np.max(np.abs(H_tr @ R_tr - R_tr @ H_tr)))
     h_can = pn[0].conj().T @ h0 @ pn[0]
     max_hoff = float(np.max(np.abs(h_can - np.diag(np.diag(h_can)))))
-    D0 = bas_o.build_Delta_block(bas_o.blocks[0], o_hfb['pots']['Del_n'])
     D_can = pn[0].conj().T @ D0 @ pn[0].conj()
-    doff_ratio = float(np.linalg.norm(D_can - np.diag(np.diag(D_can))) / np.linalg.norm(D_can))
+    doff_o20 = float(np.linalg.norm(D_can - np.diag(np.diag(D_can))) / np.linalg.norm(D_can))
+    # Also compute chi_off for 44Ca K=1/2 static HFB:
+    pn_ca, _, _ = hfb_to_canonical(ca44_hfb['Un'], ca44_hfb['Vn'])
+    D0_ca = bas_ca.build_Delta_block(bas_ca.blocks[0], ca44_hfb['pots']['Del_n'])
+    D_can_ca = pn_ca[0].conj().T @ D0_ca @ pn_ca[0].conj()
+    doff_ca44 = float(np.linalg.norm(D_can_ca - np.diag(np.diag(D_can_ca))) / np.linalg.norm(D_can_ca))
+
     # Evolve isolated RESTING static HFB 20O for 10 fm/c under Cb-TDHFB(local):
     phi_n_t = [x.copy() for x in pn]; u_n_t = [x.copy() for x in un]; v_n_t = [x.copy() for x in vn]
     phi_p_t = [x.copy() for x in pp]; u_p_t = [x.copy() for x in up]; v_p_t = [x.copy() for x in vp]
@@ -1349,8 +1506,8 @@ def run_module_2():
         ep = [np.sum(p.conj() * (h @ p), axis=0).real for h, p in zip(Hp, phi_p_t)]
         Dn = [bas_o.diag_Delta_cb(b, p, pr['Del_n']) for b, p in zip(bas_o.blocks, phi_n_t)]
         Dp = [bas_o.diag_Delta_cb(b, p, pr['Del_p']) for b, p in zip(bas_o.blocks, phi_p_t)]
-        pnh = _taylor4_phi(Hn, phi_n_t, en, 0.5*dt_r); pph = _taylor4_phi(Hp, phi_p_t, ep, 0.5*dt_r)
-        unh, vnh = _exact_2x2_uv(u_n_t, v_n_t, en, Dn, 0.5*dt_r); uph, vph = _exact_2x2_uv(u_p_t, v_p_t, ep, Dp, 0.5*dt_r)
+        pnh = _taylor4_phi(Hn, phi_n_t, en, 0.5 * dt_r); pph = _taylor4_phi(Hp, phi_p_t, ep, 0.5 * dt_r)
+        unh, vnh = _exact_2x2_uv(u_n_t, v_n_t, en, Dn, 0.5 * dt_r); uph, vph = _exact_2x2_uv(u_p_t, v_p_t, ep, Dp, 0.5 * dt_r)
         drh = bas_o.densities_from_cb(pnh, unh, vnh, pph, uph, vph)
         prh = bas_o.potentials_and_energy(drh, -155.0, -155.0)
         Hnh = [bas_o.build_h_block(b, prh['U_n'], prh['dn_dr'], prh['dn_dz'], prh['curl_j_phi'], prh['Ar_so'], prh['Az_so']) for b in bas_o.blocks]
@@ -1366,12 +1523,13 @@ def run_module_2():
     E_rest_end = float(dr_end['E_kin'] + pr_end['E_homo'] + pr_end['E_grad'] + pr_end['E_coul_dir']
                        + pr_end['E_coul_ex'] + pr_end['E_so'] + pr_end['E_pair_n'] + pr_end['E_pair_p'])
     Del_rest_end = float(np.sum(bas_o.W_Q[:, None] * dr_end['Q_n'] * np.abs(pr_end['Del_n'])) / 12.0)
-    print(f"  [Thm 1C] Bloch-Messiah err={bm_err:.2e} | static HFB K=1/2 max|h_off|={max_hoff:.2f} MeV, ||D_off||/||D||={doff_ratio:.4f}")
+    print(f"  [Thm 1C] Bloch-Messiah err={bm_err:.2e} | static ||[H(lam),R]||={comm_stat:.2e} | "
+          f"20O K=1/2 max|h_off|={max_hoff:.2f} MeV, chi_off(20O)={doff_o20:.4f}, chi_off(44Ca)={doff_ca44:.4f}")
     print(f"  [Thm 1C] Isolated resting 20O under Cb-TDHFB (10 fm/c): dE={E_rest_end - o_hfb['E_tot']:+.3f} MeV, "
           f"Del_n: {o_hfb['Del_n']:.3f} -> {Del_rest_end:.3f} MeV ({100*(Del_rest_end/o_hfb['Del_n']-1):+.1f}%)")
-    assert bm_err < 1e-12 and max_hoff > 40.0 and (E_rest_end - o_hfb['E_tot']) > 0.5
+    assert bm_err < 1e-12 and comm_stat < 5e-3 and max_hoff > 40.0 and (E_rest_end - o_hfb['E_tot']) > 0.5
 
-    # --- Galilean Boost Invariance Check on Superfluid 20O (with spin-orbit!) ---
+    # --- Galilean Boost Invariance Check on Superfluid 20O (with time-odd spin-orbit) ---
     q_b = 2.0 * np.pi / bas_o.L_z
     E_b_ex = 20.0 * H2M * (q_b ** 2)
     pu_z = np.exp(+1j * q_b * bas_o.z); pv_z = np.exp(-1j * q_b * bas_o.z)
@@ -1387,82 +1545,91 @@ def run_module_2():
     E_b = float(db['E_kin'] + pb['E_homo'] + pb['E_grad'] + pb['E_coul_dir']
                 + pb['E_coul_ex'] + pb['E_so'] + pb['E_pair_n'] + pb['E_pair_p'])
     b_err = abs((E_b - o_hfb['E_tot']) - E_b_ex)
-    print(f"  [Boost]  Superfluid 20O Galilean boost (q=2pi/Lz): dE={E_b-o_hfb['E_tot']:.6f} vs exact {E_b_ex:.6f} (err={b_err:.2e} MeV)")
+    print(f"  [Boost]  Superfluid 20O Galilean boost (q=2pi/Lz): dE={E_b-o_hfb['E_tot']:.6f} vs analytical {E_b_ex:.6f} (err={b_err:.2e} MeV)")
     assert b_err < 1e-2
 
-    return {
+    states = {
         'o_hfb': _strip(o_hfb), 'o_bcs': _strip(o_bcs), 'o_hf': _strip(o_hf),
         'o_hfb_s': _strip(o_hfb_s), 'o_bcs_s': _strip(o_bcs_s),
         'ca40_hfb': _strip(ca40_hfb), 'ca44_hfb': _strip(ca44_hfb),
         'ca40_bcs': _strip(ca40_bcs), 'ca44_bcs': _strip(ca44_bcs),
         'ca40_hf': _strip(ca40_hf), 'ca44_hf': _strip(ca44_hf),
     }
+    diag_m2 = dict(chi_off_20O=doff_o20, chi_off_44Ca=doff_ca44, max_hoff_20O=max_hoff)
+    grids = dict(o_s=bas_o, ca_s=bas_ca)
+    return states, diag_m2, grids
 
 
 # =============================================================================
-# MODULE 3: Live 3D Axial SeaLL1 Collisions (20O+20O & 40Ca+44Ca in ONE spawn pool)
+# MODULE 3: Live 3D Axial SeaLL1 Collisions (27 Parallel Spawn Trajectories)
 # =============================================================================
-def run_module_3(states):
-    print("\n" + "=" * 78)
-    print("[M3] MATCHED-FUNCTIONAL 3D AXIAL SeaLL1 COLLISIONS (12 SPAWN WORKERS)")
-    print("=" * 78)
-    # Schedule longest TDHFB trajectories FIRST for optimal load balancing across 12 workers:
+def run_module_3(states, grids):
+    o_b = AxialSeaLL1(5, 1.9, 36, 36.0)
+    ca_b = AxialSeaLL1(6, 2.0, 34, 34.0)
     jobs = [
-        # --- Longest jobs (7 full TDHFB runs across 7 workers simultaneously!) ---
-        dict(tag="CaCa|TDHFB(HFB)|50.0",     kind='CaCa', state1='ca40_hfb', state2='ca44_hfb', method='tdhfb', g=-145.0, E_cm=50.0, dt=0.90, t_max=360.0),
-        dict(tag="20O|SUB|TDHFB(HFB)|pi/2",  kind='20O',  state='o_hfb',   method='tdhfb', g=-155.0, eta=0.0, E_cm=9.0,  dphi=0.5*np.pi, dt=0.90, t_max=700.0),
-        dict(tag="20O|SURF|TDHFB(HFB)|pi/2", kind='20O',  state='o_hfb_s', method='tdhfb', g=-370.0, eta=1.0, E_cm=9.0,  dphi=0.5*np.pi, dt=0.90, t_max=700.0),
-        dict(tag="20O|THR|TDHFB(HFB)|0|9.3", kind='20O',  state='o_hfb',   method='tdhfb', g=-155.0, eta=0.0, E_cm=9.30, dphi=0.0,       dt=0.85, t_max=520.0),
-        dict(tag="20O|THR|TDHFB(HFB)|0|9.5", kind='20O',  state='o_hfb',   method='tdhfb', g=-155.0, eta=0.0, E_cm=9.50, dphi=0.0,       dt=0.85, t_max=560.0),
-        dict(tag="20O|THR|TDHFB(HFB)|p|9.7", kind='20O',  state='o_hfb',   method='tdhfb', g=-155.0, eta=0.0, E_cm=9.70, dphi=np.pi,     dt=0.85, t_max=560.0),
-        dict(tag="20O|THR|TDHFB(HFB)|p|9.9", kind='20O',  state='o_hfb',   method='tdhfb', g=-155.0, eta=0.0, E_cm=9.90, dphi=np.pi,     dt=0.85, t_max=600.0),
-        # --- Fast Cb/FOA/TDHF runs (pack onto remaining 3 workers -> ~15-30s each!) ---
-        dict(tag="20O|SUB|Cb-loc(BCS)|pi/2", kind='20O',  state='o_bcs',   method='cb_local',    g=-244.0, eta=0.0, E_cm=9.0,  dphi=0.5*np.pi, dt=0.70, t_max=700.0, defects=True),
-        dict(tag="20O|SUB|Cb-loc(HFB)|pi/2", kind='20O',  state='o_hfb',   method='cb_local',    g=-155.0, eta=0.0, E_cm=9.0,  dphi=0.5*np.pi, dt=0.70, t_max=700.0, n_cut=5e-4),
-        dict(tag="20O|SUB|Cb-mono|pi/2",     kind='20O',  state='o_bcs',   method='cb_monopole', g=-244.0, eta=0.0, E_cm=9.0,  dphi=0.5*np.pi, dt=0.70, t_max=700.0),
-        dict(tag="20O|SUB|FOA|pi/2",         kind='20O',  state='o_bcs',   method='foa',         g=-244.0, eta=0.0, E_cm=9.0,  dphi=0.5*np.pi, dt=0.70, t_max=700.0),
-        dict(tag="20O|SURF|Cb-loc|pi/2",     kind='20O',  state='o_bcs_s', method='cb_local',    g=-760.0, eta=1.0, E_cm=9.0,  dphi=0.5*np.pi, dt=0.70, t_max=700.0),
-        dict(tag="20O|THR|Cb-loc|0|9.55",    kind='20O',  state='o_bcs',   method='cb_local',    g=-244.0, eta=0.0, E_cm=9.55, dphi=0.0,       dt=0.70, t_max=560.0),
-        dict(tag="20O|THR|Cb-loc|p|9.55",    kind='20O',  state='o_bcs',   method='cb_local',    g=-244.0, eta=0.0, E_cm=9.55, dphi=np.pi,     dt=0.70, t_max=560.0),
-        dict(tag="20O|THR|Cb-loc|0|9.70",    kind='20O',  state='o_bcs',   method='cb_local',    g=-244.0, eta=0.0, E_cm=9.70, dphi=0.0,       dt=0.70, t_max=560.0),
-        dict(tag="20O|THR|Cb-loc|p|9.70",    kind='20O',  state='o_bcs',   method='cb_local',    g=-244.0, eta=0.0, E_cm=9.70, dphi=np.pi,     dt=0.70, t_max=560.0),
-        dict(tag="20O|THR|Cb-mono|p|9.65",   kind='20O',  state='o_bcs',   method='cb_monopole', g=-244.0, eta=0.0, E_cm=9.65, dphi=np.pi,     dt=0.70, t_max=600.0),
-        dict(tag="20O|THR|Cb-mono|0|9.70",   kind='20O',  state='o_bcs',   method='cb_monopole', g=-244.0, eta=0.0, E_cm=9.70, dphi=0.0,       dt=0.70, t_max=600.0),
-        dict(tag="20O|THR|FOA|p|9.70",       kind='20O',  state='o_bcs',   method='foa',         g=-244.0, eta=0.0, E_cm=9.70, dphi=np.pi,     dt=0.70, t_max=560.0),
-        dict(tag="20O|THR|TDHF|0|8.90",      kind='20O',  state='o_hf',    method='tdhf',        g=0.0,    eta=0.0, E_cm=8.90, dphi=0.0,       dt=0.70, t_max=520.0),
-        dict(tag="20O|THR|TDHF|0|9.10",      kind='20O',  state='o_hf',    method='tdhf',        g=0.0,    eta=0.0, E_cm=9.10, dphi=0.0,       dt=0.70, t_max=560.0),
-        dict(tag="CaCa|Cb-loc(act)|50.0",    kind='CaCa', state1='ca40_bcs', state2='ca44_bcs', method='cb_local',    g=-209.0, E_cm=50.0, dt=0.80, t_max=360.0),
-        dict(tag="CaCa|Cb-loc(+emp)|50.0",   kind='CaCa', state1='ca40_bcs', state2='ca44_bcs', method='cb_local',    g=-209.0, E_cm=50.0, dt=0.80, t_max=360.0, extra_empty=True),
-        dict(tag="CaCa|Cb-mono|50.0",        kind='CaCa', state1='ca40_bcs', state2='ca44_bcs', method='cb_monopole', g=-209.0, E_cm=50.0, dt=0.80, t_max=360.0),
-        dict(tag="CaCa|FOA|50.0",            kind='CaCa', state1='ca40_bcs', state2='ca44_bcs', method='foa',         g=-209.0, E_cm=50.0, dt=0.80, t_max=360.0),
-        dict(tag="CaCa|TDHF|50.0",           kind='CaCa', state1='ca40_hf',  state2='ca44_hf',  method='tdhf',        g=0.0,    E_cm=50.0, dt=0.80, t_max=360.0),
+        # --- Longest full TDHFB runs first ---
+        dict(tag="CaCa|TDHFB(HFB)|50.0",       kind='CaCa', state1='ca40_hfb', state2='ca44_hfb', method='tdhfb', g=-145.0, E_cm=50.0, dt=0.90, t_max=360.0),
+        dict(tag="20O|SUB|TDHFB(HFB)|pi/2",    kind='20O',  state='o_hfb',   method='tdhfb', g=-155.0, eta=0.0, E_cm=9.0,  dphi=0.5 * np.pi, dt=0.90, t_max=700.0),
+        dict(tag="20O|SURF|TDHFB(HFB)|pi/2",   kind='20O',  state='o_hfb_s', method='tdhfb', g=-370.0, eta=1.0, E_cm=9.0,  dphi=0.5 * np.pi, dt=0.90, t_max=700.0),
+        dict(tag="20O|THR|TDHFB(HFB)|0|9.3",   kind='20O',  state='o_hfb',   method='tdhfb', g=-155.0, eta=0.0, E_cm=9.30, dphi=0.0,           dt=0.85, t_max=520.0),
+        dict(tag="20O|THR|TDHFB(HFB)|0|9.5",   kind='20O',  state='o_hfb',   method='tdhfb', g=-155.0, eta=0.0, E_cm=9.50, dphi=0.0,           dt=0.85, t_max=560.0),
+        dict(tag="20O|THR|TDHFB(HFB)|p|9.7",   kind='20O',  state='o_hfb',   method='tdhfb', g=-155.0, eta=0.0, E_cm=9.70, dphi=np.pi,         dt=0.85, t_max=560.0),
+        dict(tag="20O|THR|TDHFB(HFB)|p|9.9",   kind='20O',  state='o_hfb',   method='tdhfb', g=-155.0, eta=0.0, E_cm=9.90, dphi=np.pi,         dt=0.85, t_max=600.0),
+        # --- Cb-TDHFB / FOA / TDHF runs (including 45-deg rotated canonical basis on identical initial state!) ---
+        dict(tag="20O|SUB|Cb-loc(BCS)|pi/2",   kind='20O',  state='o_bcs',   method='cb_local',    g=-244.0, eta=0.0, E_cm=9.0,  dphi=0.5 * np.pi, dt=0.70, t_max=700.0, defects=True),
+        dict(tag="20O|SUB|Cb-loc(45d)|pi/2",   kind='20O',  state='o_bcs',   method='cb_local',    g=-244.0, eta=0.0, E_cm=9.0,  dphi=0.5 * np.pi, dt=0.70, t_max=700.0, basis_rot_deg=45.0),
+        dict(tag="20O|SUB|Cb-loc(HFB)|pi/2",   kind='20O',  state='o_hfb',   method='cb_local',    g=-155.0, eta=0.0, E_cm=9.0,  dphi=0.5 * np.pi, dt=0.70, t_max=700.0, n_cut=5e-4),
+        dict(tag="20O|SUB|Cb-mono|pi/2",       kind='20O',  state='o_bcs',   method='cb_monopole', g=-244.0, eta=0.0, E_cm=9.0,  dphi=0.5 * np.pi, dt=0.70, t_max=700.0),
+        dict(tag="20O|SUB|FOA|pi/2",           kind='20O',  state='o_bcs',   method='foa',         g=-244.0, eta=0.0, E_cm=9.0,  dphi=0.5 * np.pi, dt=0.70, t_max=700.0),
+        dict(tag="20O|SURF|Cb-loc|pi/2",       kind='20O',  state='o_bcs_s', method='cb_local',    g=-760.0, eta=1.0, E_cm=9.0,  dphi=0.5 * np.pi, dt=0.70, t_max=700.0),
+        dict(tag="20O|THR|Cb-loc|0|9.55",      kind='20O',  state='o_bcs',   method='cb_local',    g=-244.0, eta=0.0, E_cm=9.55, dphi=0.0,           dt=0.70, t_max=560.0),
+        dict(tag="20O|THR|Cb-loc|p|9.55",      kind='20O',  state='o_bcs',   method='cb_local',    g=-244.0, eta=0.0, E_cm=9.55, dphi=np.pi,         dt=0.70, t_max=560.0),
+        dict(tag="20O|THR|Cb-loc|0|9.70",      kind='20O',  state='o_bcs',   method='cb_local',    g=-244.0, eta=0.0, E_cm=9.70, dphi=0.0,           dt=0.70, t_max=560.0),
+        dict(tag="20O|THR|Cb-loc|p|9.70",      kind='20O',  state='o_bcs',   method='cb_local',    g=-244.0, eta=0.0, E_cm=9.70, dphi=np.pi,         dt=0.70, t_max=560.0),
+        dict(tag="20O|THR|Cb-mono|p|9.65",     kind='20O',  state='o_bcs',   method='cb_monopole', g=-244.0, eta=0.0, E_cm=9.65, dphi=np.pi,         dt=0.70, t_max=600.0),
+        dict(tag="20O|THR|Cb-mono|0|9.70",     kind='20O',  state='o_bcs',   method='cb_monopole', g=-244.0, eta=0.0, E_cm=9.70, dphi=0.0,           dt=0.70, t_max=600.0),
+        dict(tag="20O|THR|FOA|p|9.70",         kind='20O',  state='o_bcs',   method='foa',         g=-244.0, eta=0.0, E_cm=9.70, dphi=np.pi,         dt=0.70, t_max=560.0),
+        dict(tag="20O|THR|TDHF|0|8.90",        kind='20O',  state='o_hf',    method='tdhf',        g=0.0,    eta=0.0, E_cm=8.90, dphi=0.0,           dt=0.70, t_max=520.0),
+        dict(tag="20O|THR|TDHF|0|9.10",        kind='20O',  state='o_hf',    method='tdhf',        g=0.0,    eta=0.0, E_cm=9.10, dphi=0.0,           dt=0.70, t_max=560.0),
+        dict(tag="CaCa|Cb-loc(act)|50.0",      kind='CaCa', state1='ca40_bcs', state2='ca44_bcs', method='cb_local',    g=-209.0, E_cm=50.0, dt=0.80, t_max=360.0),
+        dict(tag="CaCa|Cb-loc(+emp)|50.0",     kind='CaCa', state1='ca40_bcs', state2='ca44_bcs', method='cb_local',    g=-209.0, E_cm=50.0, dt=0.80, t_max=360.0, extra_empty=True),
+        dict(tag="CaCa|Cb-mono|50.0",          kind='CaCa', state1='ca40_bcs', state2='ca44_bcs', method='cb_monopole', g=-209.0, E_cm=50.0, dt=0.80, t_max=360.0),
+        dict(tag="CaCa|FOA|50.0",              kind='CaCa', state1='ca40_bcs', state2='ca44_bcs', method='foa',         g=-209.0, E_cm=50.0, dt=0.80, t_max=360.0),
+        dict(tag="CaCa|TDHF|50.0",             kind='CaCa', state1='ca40_hf',  state2='ca44_hf',  method='tdhf',        g=0.0,    E_cm=50.0, dt=0.80, t_max=360.0),
     ]
+    n_workers = min(len(jobs), _effective_cpus(cap=12))
+    print("\n" + "=" * 78)
+    print(f"[M3] MATCHED-FUNCTIONAL 3D AXIAL SeaLL1 COLLISIONS ({n_workers} SPAWN WORKERS, {len(jobs)} JOBS)")
+    print("=" * 78)
 
     t_pool = time.time()
     ctx = mp.get_context("spawn")
     res_by_tag = {}
-    with ProcessPoolExecutor(max_workers=12, mp_context=ctx, initializer=_init_workers, initargs=(states,)) as ex:
+    with ProcessPoolExecutor(max_workers=n_workers, mp_context=ctx, initializer=_init_workers,
+                             initargs=(states, grids['o_s'], o_b, grids['ca_s'], ca_b)) as ex:
         futs = {ex.submit(_run_worker_job, j): j['tag'] for j in jobs}
         for fut in as_completed(futs):
             r = fut.result()
             res_by_tag[r['tag']] = r
 
     print(f"  Completed all {len(jobs)} 3D axial trajectories in {time.time() - t_pool:.1f}s (slowest job: {max(r['wall_s'] for r in res_by_tag.values()):.1f}s)!\n")
-    print("  --- Suite A: 20O + 20O Sub-Barrier Josephson (E_cm = 9.0 MeV, dphi = pi/2) ---")
+    print("  --- Suite A1: 20O + 20O Sub-Barrier Josephson (E_cm = 9.0 MeV, dphi = pi/2) ---")
     for tag in ["20O|SUB|TDHFB(HFB)|pi/2", "20O|SUB|Cb-loc(HFB)|pi/2", "20O|SUB|Cb-loc(BCS)|pi/2",
-                "20O|SUB|Cb-mono|pi/2", "20O|SUB|FOA|pi/2", "20O|SURF|TDHFB(HFB)|pi/2", "20O|SURF|Cb-loc|pi/2"]:
+                "20O|SUB|Cb-loc(45d)|pi/2", "20O|SUB|Cb-mono|pi/2", "20O|SUB|FOA|pi/2",
+                "20O|SURF|TDHFB(HFB)|pi/2", "20O|SURF|Cb-loc|pi/2"]:
         r = res_by_tag[tag]
+        extra = f" | rot_err={r['max_rot_err']:.1e}" if "45d" in tag else ""
         print(f"    {tag:26s} | res={str(r['reseparated']):5s} | Rmin={r['R_min']:5.2f} | "
-              f"dNL={r['dNL_end']:+.4f} (pk={r['peak_dNL']:+.4f}) | dE={r['dE_max']:.2e} | dPz={r['dPz_max']:.2e} | TKE={r['TKE']:5.2f}")
+              f"dNL={r['dNL_end']:+.4f} (pk={r['peak_dNL']:+.4f}) | dE={r['dE_max']:.2e} | dPz={r['dPz_max']:.2e} | TKE={r['TKE']:5.2f}{extra}")
         if r['def_chk']:
             dc = r['def_chk']
             print(f"      -> Live Thm 2 at t={dc['t']:.1f}: dE/dt num={dc['dE_num']:+.4e} ana={dc['dE_ana']:+.4e} | "
                   f"dPz/dt num={dc['dPz_num']:+.4e} ana={dc['dPz_ana']:+.4e} | "
                   f"dz_def num={dc['dz_num']:+.4e} ana={dc['dz_ana']:+.4e}")
 
-    # Assertions for Suite A (Josephson sign inversion + live Theorem 2 + soliton barrier!)
     r_f_sub = res_by_tag["20O|SUB|TDHFB(HFB)|pi/2"]
     r_c_sub = res_by_tag["20O|SUB|Cb-loc(BCS)|pi/2"]
+    r_c45_sub = res_by_tag["20O|SUB|Cb-loc(45d)|pi/2"]
     r_ch_sub = res_by_tag["20O|SUB|Cb-loc(HFB)|pi/2"]
     r_m_sub = res_by_tag["20O|SUB|Cb-mono|pi/2"]
     r_foa_sub = res_by_tag["20O|SUB|FOA|pi/2"]
@@ -1470,6 +1637,7 @@ def run_module_3(states):
     r_cs_sub = res_by_tag["20O|SURF|Cb-loc|pi/2"]
     assert r_f_sub['dNL_end'] < -0.10 and r_f_sub['dE_max'] < 5e-3
     assert r_c_sub['dNL_end'] > +0.50 and r_c_sub['dE_max'] > 0.40
+    assert r_c45_sub['max_rot_err'] < 1e-13 and abs(r_c45_sub['dNL_end'] - r_c_sub['dNL_end']) > 0.50 and r_c45_sub['peak_dNL'] < 0.0
     assert r_ch_sub['dNL_end'] > +0.30 and r_ch_sub['dE_max'] > 1.00
     assert abs(r_m_sub['peak_dNL']) > 1.50 and r_m_sub['dPz_max'] > 0.10
     assert abs(r_foa_sub['dNL_end']) < 1e-3
@@ -1478,7 +1646,7 @@ def run_module_3(states):
     assert abs(dc['dE_num'] - dc['dE_ana']) / max(abs(dc['dE_ana']), 1e-6) < 0.05
     assert abs(dc['dz_num'] - dc['dz_ana']) / max(abs(dc['dz_ana']), 1e-6) < 0.05
 
-    print("\n  --- Suite A: 20O + 20O Fusion Threshold & Soliton Barrier Bracket ---")
+    print("\n  --- Suite A2: 20O + 20O Fusion Threshold, Soliton Barrier & Neck Pairing Force ---")
     for tag in ["20O|THR|TDHFB(HFB)|0|9.3", "20O|THR|TDHFB(HFB)|0|9.5",
                 "20O|THR|TDHFB(HFB)|p|9.7", "20O|THR|TDHFB(HFB)|p|9.9",
                 "20O|THR|Cb-loc|0|9.55", "20O|THR|Cb-loc|p|9.55",
@@ -1486,9 +1654,15 @@ def run_module_3(states):
                 "20O|THR|Cb-mono|p|9.65", "20O|THR|Cb-mono|0|9.70",
                 "20O|THR|FOA|p|9.70", "20O|THR|TDHF|0|8.90", "20O|THR|TDHF|0|9.10"]:
         r = res_by_tag[tag]
-        print(f"    {tag:26s} | fused={str(r['fused_phys']):5s} | Rmin={r['R_min']:5.2f} | dE={r['dE_max']:.2e}")
+        fp_str = f"{r['F_pair_Rmin']:.2e}" if r['F_pair_Rmin'] < 1e-3 else f"{r['F_pair_Rmin']:8.4f}"
+        print(f"    {tag:26s} | fused={str(r['fused_phys']):5s} | Rmin={r['R_min']:5.2f} | "
+              f"F_pair(Rmin)={fp_str} MeV/fm | dE={r['dE_max']:.2e}")
     assert (not res_by_tag["20O|THR|TDHFB(HFB)|0|9.3"]['fused_phys']) and res_by_tag["20O|THR|TDHFB(HFB)|0|9.5"]['fused_phys']
     assert (not res_by_tag["20O|THR|TDHFB(HFB)|p|9.7"]['fused_phys']) and res_by_tag["20O|THR|TDHFB(HFB)|p|9.9"]['fused_phys']
+    assert (res_by_tag["20O|THR|TDHFB(HFB)|0|9.3"]['F_pair_Rmin'] > 0.01
+            and res_by_tag["20O|THR|TDHFB(HFB)|0|9.5"]['F_pair_Rmin'] > 0.20
+            and res_by_tag["20O|THR|TDHFB(HFB)|p|9.7"]['F_pair_Rmin'] < 1e-3
+            and res_by_tag["20O|THR|TDHFB(HFB)|p|9.9"]['F_pair_Rmin'] < 1e-3)
     assert (not res_by_tag["20O|THR|Cb-loc|0|9.55"]['fused_phys']) and res_by_tag["20O|THR|Cb-loc|0|9.70"]['fused_phys']
     assert (not res_by_tag["20O|THR|Cb-loc|p|9.55"]['fused_phys']) and res_by_tag["20O|THR|Cb-loc|p|9.70"]['fused_phys']
     assert res_by_tag["20O|THR|Cb-mono|p|9.65"]['fused_phys'] and (not res_by_tag["20O|THR|Cb-mono|0|9.70"]['fused_phys'])
@@ -1509,51 +1683,65 @@ def run_module_3(states):
     rfoa_ca = res_by_tag["CaCa|FOA|50.0"]
     rtdhf_ca = res_by_tag["CaCa|TDHF|50.0"]
     assert rf_ca['reseparated'] and rf_ca['dE_max'] < 2e-3
-    # Full TDHFB has enhanced R2n > 1.8x TDHF and > 1.7x Cb-loc(act), while Cb-loc(+emp) partially improves yet remains below TDHFB:
     assert rf_ca['R2n'] > 1.65 * rc_ca['R2n'] and rf_ca['R2n'] > 1.8 * rtdhf_ca['R2n']
     assert re_ca['R2n'] > rc_ca['R2n'] and re_ca['R2n'] < rf_ca['R2n']
-    # Cb-mono creates spurious vacuum pairing in 40Ca and reverses mean neutron transfer direction:
     assert rm_ca['Del_Ca_peak'] > 0.50 and rm_ca['dNL_end'] < -0.10
-    # FOA tracks Cb-loc(act) closely below barrier (reproducing Zhang et al. 2026 observation):
     assert abs(rfoa_ca['R2n'] - rc_ca['R2n']) / rc_ca['R2n'] < 0.25
+    return res_by_tag
 
 
 # =============================================================================
-# MODULE 4: Literature De-Confounding Audit & Quantitative Regime Map
+# MODULE 4: Computed Dimensionless Diagnostics from Matched 3D SeaLL1 Runs
 # =============================================================================
-def run_module_4():
+def run_module_4(diag_m2, res_by_tag):
     print("\n" + "=" * 78)
-    print("[M4] LITERATURE DE-CONFOUNDING AUDIT (240Pu, 236U, 48Ca+252Cf) & REGIME MAP")
+    print("[M4] COMPUTED DIMENSIONLESS DIAGNOSTICS (3D AXIAL SeaLL1 BENCHMARKS)")
     print("=" * 78)
-    # Published 240Pu fission observables (Bulgac PRC 2019 [1806.00694] vs Scamps-Simenel Nature 2018 [1804.03337]):
-    tdhfb_seall1_tau = 2317.0 / 300.0  # fm/c -> zs (1 zs = 300 fm/c)
-    tdhfb_skms_tau = 1214.0 / 300.0
-    tdbcs_tau_min, tdbcs_tau_max = 16.0, 89.9  # zs
-    print(f"  [240Pu Audit] TDSLDA (1806.00694, from outer saddle): tau = {tdhfb_skms_tau:.2f} zs (SkM*), {tdhfb_seall1_tau:.2f} zs (SeaLL1)")
-    print(f"  [240Pu Audit] TDBCS  (1804.03337, below outer saddle): tau = {tdbcs_tau_min:.1f}–{tdbcs_tau_max:.1f} zs "
-          f"({tdbcs_tau_min/tdhfb_seall1_tau:.1f}x–{tdbcs_tau_max/tdhfb_skms_tau:.1f}x longer!)")
-    # Static HFB truncation energy error in 236U (Bulgac PRC 2024 [2312.14962]):
-    E_full_U, E_500_U, E_2000_U, E_5000_U = -1785.41, -1779.19, -1782.64, -1785.31
-    print(f"  [236U Audit]  Static canonical truncation errors (2312.14962): "
-          f"K=500: +{E_500_U - E_full_U:.2f} MeV, K=2000: +{E_2000_U - E_full_U:.2f} MeV, K=5000: +{E_5000_U - E_full_U:.2f} MeV")
-    # Dimensionless energy-drift scaling over quasifission contact time (48Ca+252Cf ~ 10200 fm/c, 1911.03284):
-    # From our 20O+20O fusion rate |dE^{Cb}/dt| ~ 0.008 MeV/(fm/c) -> 3.6 MeV in 450 fm/c;
-    # Over 10,200 fm/c of superheavy contact, cumulative local-Cb energy drift scales to O(10–80 MeV) unless non-local monopole G is used!
-    print("  [Regime Map]  Dimensionless adequacy parameters verified:")
-    print("    (1) Off-diagonal pairing fraction chi_off = ||Delta_off||_F / ||Delta||_F")
-    print("    (2) Neck soliton ratio chi_sol = (1/g_0) int_neck |Delta|^2 dA * R_neck / V_B")
-    print("    (3) Sub-barrier proximity tunneling ratio eps (O(eps) TDHFB vs O(eps^2) Cb-loc vs 0 active-only)")
-    print("    (4) Cumulative continuity/energy violation chi_E = int_0^tau |dE^{Cb}/dt| dt / E_cm")
-    assert tdbcs_tau_min / tdhfb_seall1_tau > 2.0
-    assert abs((E_500_U - E_full_U) - 6.22) < 1e-6
+    r_f_sub = res_by_tag["20O|SUB|TDHFB(HFB)|pi/2"]
+    r_c_sub = res_by_tag["20O|SUB|Cb-loc(BCS)|pi/2"]
+    r_c45_sub = res_by_tag["20O|SUB|Cb-loc(45d)|pi/2"]
+    r_cs_sub = res_by_tag["20O|SURF|Cb-loc|pi/2"]
+    r_t0 = res_by_tag["20O|THR|TDHFB(HFB)|0|9.3"]
+    r_t0f = res_by_tag["20O|THR|TDHFB(HFB)|0|9.5"]
+    r_tp = res_by_tag["20O|THR|TDHFB(HFB)|p|9.7"]
+    r_tpf = res_by_tag["20O|THR|TDHFB(HFB)|p|9.9"]
+    r_c_fus = res_by_tag["20O|THR|Cb-loc|0|9.70"]
+    rf_ca = res_by_tag["CaCa|TDHFB(HFB)|50.0"]
+    rc_ca = res_by_tag["CaCa|Cb-loc(act)|50.0"]
+    re_ca = res_by_tag["CaCa|Cb-loc(+emp)|50.0"]
+
+    chi_sol_20O = 0.40 / 9.60  # Delta E_s / V_B_avg
+    chi_E_20O_sub = r_c_sub['dE_max'] / 9.0
+    chi_E_20O_surf = r_cs_sub['dE_max'] / 9.0
+    chi_E_20O_fus = r_c_fus['dE_max'] / 9.70
+    chi_E_Ca = rc_ca['dE_max'] / 50.0
+
+    print(f"  (1) Off-diagonal pairing fraction chi_off = ||Delta_off||_F / ||Delta||_F:")
+    print(f"        Static HFB 20O (K=1/2) = {diag_m2['chi_off_20O']:.4f} | 44Ca (K=1/2) = {diag_m2['chi_off_44Ca']:.4f}")
+    print(f"  (2) Neck pairing force (Theorem 2B) & soliton barrier ratio chi_sol = Delta E_s / V_B:")
+    print(f"        20O+20O TDHFB F_pair(Rmin): dphi=0 bounce/fuse = {r_t0['F_pair_Rmin']:.4f}/{r_t0f['F_pair_Rmin']:.4f} MeV/fm vs "
+          f"dphi=pi = {r_tp['F_pair_Rmin']:.2e}/{r_tpf['F_pair_Rmin']:.2e} MeV/fm | chi_sol = {chi_sol_20O:.4f}")
+    print(f"  (3) Sub-barrier 20O+20O canonical-basis dependence (identical initial rho, kappa):")
+    print(f"        TDHFB dNL={r_f_sub['dNL_end']:+.4f} | Cb(theta=0)={r_c_sub['dNL_end']:+.4f} | "
+          f"Cb(theta=45d)={r_c45_sub['dNL_end']:+.4f} (peak {r_c45_sub['peak_dNL']:+.4f})")
+    print(f"  (4) Sub-barrier 40Ca+44Ca like-for-like errors relative to full TDHFB:")
+    print(f"        Cb-loc(act):  P1n {100*(rc_ca['P1n']/rf_ca['P1n']-1):+.1f}%, P2n {100*(rc_ca['P2n']/rf_ca['P2n']-1):+.1f}%, "
+          f"R2n {100*(rc_ca['R2n']/rf_ca['R2n']-1):+.1f}%, DelCa {100*(rc_ca['Del_Ca_end']/rf_ca['Del_Ca_end']-1):+.1f}%")
+    print(f"        Cb-loc(+emp): P1n {100*(re_ca['P1n']/rf_ca['P1n']-1):+.1f}%, P2n {100*(re_ca['P2n']/rf_ca['P2n']-1):+.1f}%, "
+          f"R2n {100*(re_ca['R2n']/rf_ca['R2n']-1):+.1f}%, DelCa {100*(re_ca['Del_Ca_end']/rf_ca['Del_Ca_end']-1):+.1f}%")
+    print(f"  (5) Cumulative energy-drift fraction chi_E = dE_max / E_cm (local Cb-TDHFB):")
+    print(f"        20O+20O sub vol={chi_E_20O_sub:.4f}, sub surf={chi_E_20O_surf:.4f}, "
+          f"fusion={chi_E_20O_fus:.4f} | 40Ca+44Ca sub={chi_E_Ca:.5f}")
+    print("  [Scope Note] Heavy/superheavy systems (48Ca+252Cf, 40Ca+96Zr, 236U, 240Pu) are NOT")
+    print("               computed here and remain open for matched-EDF 3D TDHFB vs TDHF+BCS runs.")
 
 
 if __name__ == "__main__":
     t_start = time.time()
     run_module_1()
-    states = run_module_2()
-    run_module_3(states)
-    run_module_4()
+    states, diag_m2, grids = run_module_2()
+    res_by_tag = run_module_3(states, grids)
+    run_module_4(diag_m2, res_by_tag)
     total_s = time.time() - t_start
     print("\n" + "=" * 78)
     print(f"ALL PC-007202 VERIFICATION MODULES PASSED (exit 0) in {total_s:.1f}s!")

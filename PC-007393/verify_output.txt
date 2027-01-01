@@ -1,6 +1,6 @@
-====================================================================================
-VERIFICATION SUITE FOR PHYSICS COMMONS PC-007393
-====================================================================================
+========================================================================================
+VERIFICATION SUITE FOR PHYSICS COMMONS PC-007393 (workers=16)
+========================================================================================
 
 [SUITE 0] Embedded Official Data Integrity: ALL 6 SHA-256 CHECKSUMS VERIFIED.
   Samana joint shape=(25, 25), fr shape=(25, 25), JSU=(15, 15, 15), K24=(20, 20, 20)
@@ -48,53 +48,105 @@ VERIFICATION SUITE FOR PHYSICS COMMONS PC-007393
       log10_Sig=+0.15: 10:1=9.88, 20:1=9.88, 95%=9.71 | dlog10L=-0.81
   -> PASS: Exact Gilman+26 baseline bounds & Pure-LOS ceiling assertions verified!
 
-[SUITE 2] PHYSICS BENCHMARKS & MULTI-PLANE PERTURBATION BUDGET
-  BMO09 TNFW vs 3D Abel quadrature: max rel err kappa=9.61e-11, M_2D=5.33e-09 (PASS)
-  DJ19+Bose16 M=10^9, z=2: rs_CDM=1.63 kpc (Fig7: 1.6), rs_WDM(8.5)=2.71 kpc (Fig7: 2.7)
-  t_inf=2.0 Gyr: d(log10 f)/d(log10 c) Du+25=0.37 vs Keeley+24=0.30 (ratio=0.79)
-  t_inf=4.0 Gyr: d(log10 f)/d(log10 c) Du+25=0.75 vs Keeley+24=0.62 (ratio=0.83)
-  t_inf=6.0 Gyr: d(log10 f)/d(log10 c) Du+25=2.19 vs Keeley+24=1.17 (ratio=0.53)
+[SUITE 2] PHYSICS BENCHMARKS & LIVE 2D FINITE-SOURCE RAY-TRACING (elapsed 0.0s)
+  2a. BMO09 TNFW vs 3D Abel quadrature: max rel err kappa=9.61e-11, M_2D=5.33e-09 (PASS)
+  2b. DJ19+Bose16 M=10^9, z=2: rs_CDM=1.63 kpc (Fig7: 1.6), rs_WDM(8.5)=2.71 kpc (Fig7: 2.7)
+  2c. t_inf=2.0 Gyr: d(log10 f)/d(log10 c) Du+25=0.37 vs Keeley+24=0.30 (ratio=0.79)
+  2c. t_inf=4.0 Gyr: d(log10 f)/d(log10 c) Du+25=0.75 vs Keeley+24=0.62 (ratio=0.83)
+  2c. t_inf=6.0 Gyr: d(log10 f)/d(log10 c) Du+25=2.19 vs Keeley+24=1.17 (ratio=0.53)
 
-  Redshift-stratum subhalo fraction (CDM, Galacticus Sigma_sub=0.15):
-    C0 (N= 4, zd=0.35, zs=0.83, Rs= 5.5pc): f_sub(var)=80.8%, f_sub(>5%)=72.2%
-    C1 (N= 7, zd=0.46, zs=1.54, Rs= 5.5pc): f_sub(var)=66.3%, f_sub(>5%)=57.6%
-    C2 (N= 5, zd=0.74, zs=1.82, Rs= 5.5pc): f_sub(var)=75.6%, f_sub(>5%)=63.1%
-    C3 (N= 7, zd=0.56, zs=2.52, Rs= 5.5pc): f_sub(var)=62.6%, f_sub(>5%)=51.7%
-    C4 (N= 3, zd=0.96, zs=2.77, Rs= 5.5pc): f_sub(var)=76.1%, f_sub(>5%)=61.2%
-    C5 (N= 2, zd=0.56, zs=3.19, Rs=50.0pc): f_sub(var)=57.3%, f_sub(>5%)=44.7%
-  28-lens mean Symphony (0.10)   : f_sub(var)=61.1%, f_sub(>5%)=47.8%, f_sub(>10%)=51.2%
-  28-lens mean Galacticus (0.15) : f_sub(var)=70.2%, f_sub(>5%)=57.9%, f_sub(>10%)=61.2%
-  28-lens mean Data peak (0.30)  : f_sub(var)=82.5%, f_sub(>5%)=73.3%, f_sub(>10%)=75.9%
-  28-lens mean Pure LOS (0.007)  : f_sub(var)=10.0%, f_sub(>5%)= 6.1%, f_sub(>10%)= 6.9%
+  2d. Direct 2D Finite-Source Surface-Brightness Ray-Tracing vs. Surrogate (zd=0.5, zs=2.0, Rs=5.5pc):
+      Case                              | var_2D    var_sur   ratio  | s5_2D   s5_sur  | s10_2D  s10_sur
+      M=10^6 fb=1.00 du24 (min)         |   0.00004   0.00004  0.962 |  0.0008  0.0015 |  0.0000  0.0000
+      M=10^6 fb=0.20 du24 (min)         |   0.00001   0.00001  1.002 |  0.0000  0.0002 |  0.0000  0.0000
+      M=10^7 fb=1.00 du24 (min)         |   0.00097   0.00093  0.962 |  0.0886  0.0811 |  0.0141  0.0099
+      M=10^7 fb=0.20 du24 (min)         |   0.00029   0.00027  0.957 |  0.0319  0.0217 |  0.0022  0.0020
+      M=10^7 fb=0.05 du24 (min)         |   0.00005   0.00005  0.985 |  0.0061  0.0030 |  0.0000  0.0000
+      M=10^8 fb=1.00 du24 (min)         |   0.01971   0.01918  0.973 |  1.2980  1.2980 |  0.4084  0.4084
+      M=10^8 fb=0.20 du24 (min)         |   0.00618   0.00596  0.965 |  0.4084  0.4084 |  0.1095  0.1468
+      M=10^8 fb=0.20 du24 (sad)         |   0.00343   0.00340  0.989 |  0.3875  0.3875 |  0.0527  0.0500
+      M=10^8 fb=0.05 du24 (min)         |   0.00127   0.00121  0.959 |  0.0886  0.0886 |  0.0319  0.0292
+      M=10^8 fb=0.05 du24 (sad)         |   0.00080   0.00079  0.994 |  0.0527  0.0500 |  0.0078  0.0057
+      M=10^8 fb=0.02 du24 (min)         |   0.00038   0.00036  0.964 |  0.0319  0.0292 |  0.0061  0.0062
+      M=10^8 fb=0.05 nfw_ (min)         |   0.00202   0.00197  0.973 |  0.0886  0.0886 |  0.0394  0.0319
+      M=10^9 fb=1.00 du24 (min)         |   0.44274   0.42370  0.957 |  6.5661  6.5661 |  5.3140  5.3140
+      M=10^9 fb=0.20 du24 (min)         |   0.13793   0.13434  0.974 |  4.8640  4.8640 |  1.9098  1.9098
+      M=10^9 fb=0.05 du24 (min)         |   0.02787   0.02701  0.969 |  1.1363  1.1363 |  0.4665  0.4665
+      M=10^9 fb=0.02 du24 (min)         |   0.00842   0.00812  0.964 |  0.4665  0.4084 |  0.1676  0.1676
+      M=10^9 fb=0.05 nfw_ (min)         |   0.05611   0.05598  0.998 |  1.1363  1.1363 |  0.6282  0.6282
+      -> PASS: Single-halo 2D finite-source ray-tracing variance agreement = 4.3% max dev (range 0.957-0.998 across M=10^7-10^9, fb=0.02-1.0, du24 & ft=1, min & sad; 0.2s)
+      Two-plane exact ray-tracing (parity-averaged min+sad, M=10^8) vs W_eff(z_l):
+        zl=0.2 (W_eff=0.235): 2-plane mean(min,sad)=0.00059 (min=0.00106, sad=0.00012) | W_eff mean=0.00042 (ratio=0.71)
+        zl=0.4 (W_eff=0.724): 2-plane mean(min,sad)=0.00520 (min=0.00731, sad=0.00310) | W_eff mean=0.00492 (ratio=0.95)
+        zl=0.8 (W_eff=0.439): 2-plane mean(min,sad)=0.00205 (min=0.00328, sad=0.00081) | W_eff mean=0.00174 (ratio=0.85)
+        zl=1.4 (W_eff=0.058): 2-plane mean(min,sad)=0.00007 (min=0.00013, sad=0.00001) | W_eff mean=0.00002 (ratio=0.27)
 
-  WDM (m_hm=10^8, Galacticus 0.15) 3-channel suppression shares:
-    Ch1: Free-streaming HMF turnover        : var=43.0%, R(>5%)=73.4%, R(>10%)=60.6%
-    Ch2: WDM c(M) suppression (eta=0)       : var=41.0%, R(>5%)=15.2%, R(>10%)=23.3%
-    Ch3: WDM extra tidal stripping (eta=1)  : var=16.0%, R(>5%)=11.4%, R(>10%)=16.1%
+  2e. Redshift-stratum subhalo fraction (CDM, Galacticus Sigma_sub=0.15):
+      C0 (N= 4, zd=0.35, zs=0.83, Rs= 5.5pc): f_sub(var)=80.8%, f_sub(>5%)=72.2%
+      C1 (N= 7, zd=0.46, zs=1.54, Rs= 5.5pc): f_sub(var)=66.3%, f_sub(>5%)=57.6%
+      C2 (N= 5, zd=0.74, zs=1.82, Rs= 5.5pc): f_sub(var)=75.6%, f_sub(>5%)=63.1%
+      C3 (N= 7, zd=0.56, zs=2.52, Rs= 5.5pc): f_sub(var)=62.6%, f_sub(>5%)=51.7%
+      C4 (N= 3, zd=0.96, zs=2.77, Rs= 5.5pc): f_sub(var)=76.1%, f_sub(>5%)=61.2%
+      C5 (N= 2, zd=0.56, zs=3.19, Rs=50.0pc): f_sub(var)=57.3%, f_sub(>5%)=44.7%
+      28-lens mean Symphony (0.10)   : f_sub(var)=61.1%, f_sub(>5%)=47.8%, f_sub(>10%)=51.2%
+      28-lens mean Galacticus (0.15) : f_sub(var)=70.2%, f_sub(>5%)=57.9%, f_sub(>10%)=61.2%
+      28-lens mean Data peak (0.30)  : f_sub(var)=82.5%, f_sub(>5%)=73.3%, f_sub(>10%)=75.9%
+      28-lens mean Pure LOS (0.007)  : f_sub(var)=10.0%, f_sub(>5%)= 6.1%, f_sub(>10%)= 6.9%
+      WDM (m_hm=10^8, Galacticus 0.15) 3-channel suppression shares:
+        Ch1: Free-streaming HMF turnover        : var=43.0%, R(>5%)=73.4%, R(>10%)=60.6%
+        Ch2: WDM c(M) suppression (eta=0)       : var=41.0%, R(>5%)=15.2%, R(>10%)=23.3%
+        Ch3: WDM extra tidal stripping (eta=1)  : var=16.0%, R(>5%)=11.4%, R(>10%)=16.1%
 
-[SUITE 3] ZERO-FREE-PARAMETER BLIND VALIDATION ON NIERENBERG+26 (arXiv:2604.05237)
+[SUITE 3A] ZERO-FREE-PARAMETER BLIND VALIDATION ON NIERENBERG+26 (arXiv:2604.05237, elapsed 2.2s)
   Nierenberg+26 Uninf: pred 10:1=8.72 (pub 8.6, diff=+0.12), 95%=8.47(tri)/8.55(cont) (pub 8.4) | med 84*DKL=0.0219
   Nierenberg+26 Gal  : pred 10:1=8.40 (pub 8.3, diff=+0.10), 95%=8.11(tri)/8.19(cont) (pub 8.1) | med 84*DKL=0.0219
   Nierenberg+26 Sym  : pred 10:1=8.29 (pub 8.2, diff=+0.09), 95%=8.03(tri)/8.11(cont) (pub 7.9) | med 84*DKL=0.0219
   -> PASS: All 6 published bounds of arXiv:2604.05237 reproduced blindly within <=0.20 dex!
 
-[SUITE 4] NAMED LITERATURE MODELS & 1D SYSTEMATIC SCANS (10:1 BF on log10 M_hm)
-  Model                  | nb8  | DKL   | Inf:Gal Inf:Sym Inf:Uni | Evo:Gal Evo:Sym | dlnZ_Gal
-  ----------------------------------------------------------------------------------------------
-  M0_Du25_baseline       | 1.00 | 0.000 |    7.37    7.21    8.64 |    7.34    7.19 |    +0.00
-  M1_Strong_depl_-0.5    | 0.30 | 0.003 |    7.29    7.25    8.22 |    7.71    7.47 |    -1.89
-  M2a_LowM_only_g+1.0    | 1.00 | 0.000 |    7.57    7.39    8.76 |    7.53    7.37 |    -0.27
-  M2b_HardCut_sub<1e8    | 1.00 | 0.000 |    7.68    7.48    8.87 |    7.64    7.46 |    -0.53
-  M2c_HardCut_sub<1e8.5  | 0.86 | 0.001 |    7.91    7.68    9.01 |    7.98    7.72 |    -1.10
-  M2d_HardCut_sub<1e9    | 0.52 | 0.006 |    8.12    7.89    9.25 |    8.47    8.22 |    -1.78
-  M3_Gannon25_baryons    | 0.66 | 0.004 |    7.47    7.32    8.57 |    7.72    7.44 |    -0.64
-  M4_c_indep_Han16       | 1.09 | 0.004 |    7.70    7.48    9.02 |    7.61    7.42 |    +0.06
-  M5_Ono25_weakWDM       | 1.07 | 0.002 |    7.55    7.36    8.84 |    7.48    7.32 |    +0.04
-  M6_Keeley24_pyHalo     | 2.76 | 0.120 |    8.52    8.05    8.83 |    7.44    7.18 |    +0.17
-  M6b_Keeley24_du24trk   | 2.76 | 0.045 |    8.34    7.77    8.76 |    7.25    7.10 |    +0.43
-  M7_Symfind_+0.25       | 1.63 | 0.005 |    7.59    7.29    8.44 |    7.23    7.11 |    +0.39
-  M8_DynFric_PromptCsp   | 0.63 | 0.007 |    7.26    7.01    8.71 |    7.58    7.25 |    -0.14
-  M9_WorstCase_Conspir   | 1.49 | 0.012 |    7.84    7.52    9.39 |    7.50    7.25 |    +0.62
+[SUITE 3B] LIVE DIRECT 7-PLANE 2D FINITE-SOURCE FORWARD-MODEL COMPARISON (elapsed 3.8s)
+  Engine self-checks: RB FFT vs exact N^4 sum max err=1.28e-04; 7-plane hybrid (32/200 2D-pix) vs 100%-pixel(25x25) med err=9.82e-04 (PASS)
+
+  CDM Sig_true=0.25 (JWST-data-like) | Baseline M0 Direct: Gal=7.19, Sym=6.85, Uninf=8.88
+  Model             | R^2    rms   | InfGal Dir/Prj(err) | EvoGal Dir/Prj(err) | InfSym Dir/Prj(err) | EvoSym Dir/Prj(err)
+  M4_eta_c=0        | 0.7262  1.95 |  7.46/ 7.57(+0.11) |  7.43/ 7.51(+0.08) |  7.22/ 7.15(-0.07) |  7.19/ 7.11(-0.08)
+  M1_delta0=-0.50   | 0.9690  0.73 |  6.49/ 6.71(+0.22) |  7.72/ 7.74(+0.02) |  6.23/ 6.52(+0.29) |  7.10/ 7.28(+0.18)
+  M2b_HardCut<1e8   | 0.9706  0.65 |  7.27/ 7.44(+0.16) |  7.28/ 7.44(+0.16) |  7.01/ 7.18(+0.17) |  7.01/ 7.18(+0.17)
+  M6_Keeley24_ft1   | 0.8747  1.14 |  8.46/ 8.58(+0.12) |  7.26/ 7.24(-0.01) |  7.78/ 7.82(+0.05) |  6.97/ 6.95(-0.02)
+  -> 025 summary across 16 non-baseline checks: median |err|=0.112 dex, max |err|=0.292 dex
+
+  CDM Sig_true=0.15 (Galacticus) | Baseline M0 Direct: Gal=7.89, Sym=7.40, Uninf=9.41
+  Model             | R^2    rms   | InfGal Dir/Prj(err) | EvoGal Dir/Prj(err) | InfSym Dir/Prj(err) | EvoSym Dir/Prj(err)
+  M4_eta_c=0        | 0.8742  1.11 |  8.12/ 8.22(+0.10) |  8.03/ 8.13(+0.11) |  7.61/ 7.67(+0.06) |  7.55/ 7.61(+0.06)
+  M1_delta0=-0.50   | 0.9161  1.00 |  7.17/ 7.15(-0.02) |  8.35/ 8.48(+0.13) |  7.03/ 6.90(-0.13) |  7.82/ 7.90(+0.08)
+  M2b_HardCut<1e8   | 0.9720  0.51 |  7.93/ 7.85(-0.07) |  7.93/ 7.86(-0.07) |  7.71/ 7.46(-0.26) |  7.71/ 7.46(-0.25)
+  M6_Keeley24_ft1   | 0.8307  1.18 |  9.32/ 9.38(+0.06) |  8.01/ 7.87(-0.14) |  8.65/ 8.63(-0.01) |  7.45/ 7.45(+0.00)
+  -> 015 summary across 16 non-baseline checks: median |err|=0.079 dex, max |err|=0.255 dex
+  -> PASS: Direct 7-plane 2D finite-source forward-model comparison validated all 4 non-baseline tidal models (27.9s)!
+
+[SUITE 4] NAMED LITERATURE & DIAGNOSTIC MODELS + 1D SCANS (elapsed 31.6s)
+  Model                  | r8   | DKL   | Inf:Gal Inf:Sym Inf:Uni | Evo:Gal Evo:Sym | dlnZ(Inf/Evo)
+  ------------------------------------------------------------------------------------------------------
+  M0_Du25_baseline       | 1.00 | 0.000 |    7.37    7.21    8.64 |    7.34    7.19 |  +0.00/ +0.00
+  M1_Strong_depl_-0.5    | 0.30 | 0.003 |    7.29    7.25    8.22 |    7.71    7.47 |  -1.89/ +0.46
+  M2a_LowM_only_g+1.0    | 1.00 | 0.000 |    7.57    7.39    8.76 |    7.53    7.37 |  -0.27/ -0.28
+  M2b_HardCut_sub<1e8    | 1.00 | 0.000 |    7.68    7.48    8.87 |    7.64    7.46 |  -0.53/ -0.53
+  M2c_HardCut_sub<1e8.5  | 0.86 | 0.001 |    7.91    7.68    9.01 |    7.98    7.72 |  -1.10/ -0.89
+  M2d_HardCut_sub<1e9    | 0.52 | 0.006 |    8.12    7.89    9.25 |    8.47    8.22 |  -1.78/ -0.92
+  M3_Gannon25_baryons    | 0.66 | 0.004 |    7.47    7.32    8.57 |    7.72    7.44 |  -0.64/ -0.06
+  M4_c_indep_Han16       | 1.09 | 0.004 |    7.70    7.48    9.02 |    7.61    7.42 |  +0.06/ -0.06
+  M5_Ono25_weakWDM       | 1.07 | 0.002 |    7.55    7.36    8.84 |    7.48    7.32 |  +0.04/ -0.06
+  M6_Keeley24_pyHalo     | 2.76 | 0.120 |    8.52    8.05    8.83 |    7.44    7.18 |  +0.17/ -0.02
+  M6b_Keeley24_du24trk   | 2.76 | 0.045 |    8.34    7.77    8.76 |    7.25    7.10 |  +0.43/ -0.04
+  M7_Symfind_+0.25       | 1.63 | 0.005 |    7.59    7.29    8.44 |    7.23    7.11 |  +0.39/ -0.14
+  M8_DynFric_PromptCsp   | 0.63 | 0.007 |    7.26    7.01    8.71 |    7.58    7.25 |  -0.14/ +0.53
+  M9_WorstCase_Conspir   | 1.49 | 0.012 |    7.84    7.52    9.39 |    7.50    7.25 |  +0.62/ +0.09
+
+  Simulation-resolved CDM bound-SHMF check (ratio to Du+25 baseline at fixed infall Sigma_sub):
+    M0 Du25 baseline  : N(10^8-10^9)/base=1.000, N(10^9-10^10)/base=1.000, N(>=10^8)/base=1.000
+    M2b cut<1e8       : N(10^8-10^9)/base=0.999, N(10^9-10^10)/base=1.000, N(>=10^8)/base=0.999
+    M2c cut<1e8.5     : N(10^8-10^9)/base=0.846, N(10^9-10^10)/base=1.000, N(>=10^8)/base=0.861
+    M2d cut<1e9       : N(10^8-10^9)/base=0.469, N(10^9-10^10)/base=1.000, N(>=10^8)/base=0.518
+    M6 Keeley24       : N(10^8-10^9)/base=2.726, N(10^9-10^10)/base=3.024, N(>=10^8)/base=2.756
 
   1D Scan delta0 (overall log10 f_bound shift):
     d0=-0.80 (nb8=0.15x): Inf[Gal=7.42, Sym=7.46] | Evo[Gal=7.93, Sym=7.65] | dlnZ=-3.84
@@ -128,7 +180,7 @@ VERIFICATION SUITE FOR PHYSICS COMMONS PC-007393
     scatter=0.7x    : Inf[Gal=7.32, Sym=7.19] | Evo[Gal=7.40, Sym=7.23]
     scatter=1.3x    : Inf[Gal=7.47, Sym=7.24] | Evo[Gal=7.31, Sym=7.16]
 
-[SUITE 5] FULL 3D HIERARCHICAL BAYESIAN MARGINALIZATION (elapsed 61.9s)
+[SUITE 5] FULL 3D HIERARCHICAL BAYESIAN MARGINALIZATION (elapsed 35.5s)
   5A Slope-Consistent 36-model grid done (med 84*DKL=0.0042, max=0.0094):
     --- JOINT ---
       [evolved] All (d0 in [-0.35,+0.3 | Gal:7.54(20:7.89,95:6.95) | Sym:7.35(20:7.68,95:6.79) | Comb:7.70(20:8.10,95:7.10) | Uninf:8.84(20:9.23,95:8.08)
@@ -170,14 +222,18 @@ VERIFICATION SUITE FOR PHYSICS COMMONS PC-007393
     5B Global-Tilt CalBox (inf)     | Gal:7.72 (lam<9.1 kpc, m1/2>5.3, m3/2>4.4 keV) | Sym:7.51 (lam<7.7 kpc, m1/2>6.1, m3/2>5.0 keV) | Comb:7.81 (lam<9.7 kpc, m1/2>5.0, m3/2>4.2 keV)
     5B Global-Tilt ExtBox (inf)     | Gal:7.77 (lam<9.4 kpc, m1/2>5.1, m3/2>4.3 keV) | Sym:7.54 (lam<7.9 kpc, m1/2>6.0, m3/2>5.0 keV) | Comb:7.84 (lam<9.9 kpc, m1/2>4.9, m3/2>4.1 keV)
 
-[SUITE 6] DIRECT SEPARABILITY: WDM vs CDM + STRONG SUBHALO DEPLETION (elapsed 185.4s)
-  True WDM m_hm=10^7.4: min 84*DKL=0.138 -> E[sig_28]=0.53sigma, N_3sig=  913 lenses [CDM cut<1e9 @ log10_Sig=-0.94]
-  True WDM m_hm=10^7.8: min 84*DKL=0.450 -> E[sig_28]=0.95sigma, N_3sig=  280 lenses [CDM cut<1e9 @ log10_Sig=-1.16]
-  True WDM m_hm=10^8.2: min 84*DKL=1.011 -> E[sig_28]=1.42sigma, N_3sig=  125 lenses [CDM cut<1e9 @ log10_Sig=-1.55]
-  True WDM m_hm=10^8.6: min 84*DKL=1.829 -> E[sig_28]=1.91sigma, N_3sig=   69 lenses [Pure CDM LOS @ log10_Sig=-4.00]
-  True WDM m_hm=10^9.0: min 84*DKL=3.104 -> E[sig_28]=2.49sigma, N_3sig=   41 lenses [Pure CDM LOS @ log10_Sig=-4.00]
+[SUITE 6] EXTENDED CONTINUOUS & NON-PARAMETRIC SEPARABILITY AUDIT (elapsed 44.4s)
+  Per-mass exact decomposition sum check: rel_diff=1.15e-15 (PASS)
+  WDM M_hm  | PureLOS        | SimCons(<1e8)   | ContHardCut [6,10.7] (M_cut*)   | Arb w(m)in[0,1] | PartStripMix   | Unbnd w>=0    
+  ----------------------------------------------------------------------------------------------------------------------------
+  10^7.4    | 1.4836 (N= 85) | 0.3213 (N=392)  | 0.1023 (0.45s, N=1232, 10^9.37) | 0.1023 (N=1232) | 0.1023 (N=1232) | 0.0924 (N=1364)
+  10^7.8    | 1.0488 (N=120) | 0.6468 (N=195)  | 0.3225 (0.80s, N= 391, 10^9.74) | 0.3225 (N= 391) | 0.3225 (N= 391) | 0.3144 (N= 401)
+  10^8.2    | 1.1407 (N=110) | 1.1156 (N=113)  | 0.8415 (1.30s, N= 150, 10^10.13) | 0.8415 (N= 150) | 0.8415 (N= 150) | 0.8352 (N= 151)
+  10^8.6    | 1.8294 (N= 69) | 1.8295 (N= 69)  | 1.7522 (1.87s, N=  72, 10^10.43) | 1.7522 (N=  72) | 1.7523 (N=  72) | 1.7467 (N=  72)
+  10^9.0    | 3.1039 (N= 41) | 3.1043 (N= 41)  | 3.1015 (2.49s, N=  41, 10^10.65) | 3.1015 (N=  41) | 3.1017 (N=  41) | 3.1015 (N=  41)
+  -> PASS: Strictly interior global minima verified across continuous hard-cut, arbitrary w(m) in [0,1], and partial-stripping mixtures!
 
-[SUITE 7] NUISANCE-PARAMETER & METRIC ROBUSTNESS AUDIT (elapsed 185.9s)
+[SUITE 7] NUISANCE-PARAMETER & METRIC ROBUSTNESS AUDIT (elapsed 47.2s)
   Baseline (mu=8, sig=0.05, R=0.25, KL, quad) | M4=7.70, M7=7.59, M6(Inf/Evo)=8.52/7.44, M2b(<1e8)=7.68
   mu0=5.0                                     | M4=7.69, M7=7.61, M6(Inf/Evo)=8.65/7.40, M2b(<1e8)=7.68
   mu0=12.0                                    | M4=7.70, M7=7.58, M6(Inf/Evo)=8.47/7.39, M2b(<1e8)=7.68
@@ -188,4 +244,4 @@ VERIFICATION SUITE FOR PHYSICS COMMONS PC-007393
   Upper=zero_above                            | M4=7.70, M7=7.59, M6(Inf/Evo)=8.50/7.44, M2b(<1e8)=7.68
   -> PASS: All nuisance/metric robustness assertions passed!
 
-ALL 8 VERIFICATION SUITES PASSED! Total runtime: 237.1s.
+ALL 9 VERIFICATION SUITES (0, 1, 2, 3A, 3B, 4, 5, 6, 7) PASSED! Total runtime: 52.0s.

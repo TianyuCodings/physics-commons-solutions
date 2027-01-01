@@ -1,13 +1,18 @@
 ==============================================================================
-[M1] EXACT ANALYTICAL THEOREMS (1, 2, 3) & DOUBLE-PROJECTION FOCK CHECK
+[M1] EXACT ANALYTICAL THEOREMS (1A, 1B, 2A, 2B, 3) & DOUBLE PROJECTION
 ==============================================================================
-  [Thm 1A] delta_G Hermiticity=0.00e+00 | dot(rho_off) err=2.48e-16 | dot(kap_off) compat err=4.00e-16
-  [Thm 1B] Unitary n=0 block=0.00e+00 | |dot(kap_pt)|/|dot(kap_pp)| = 50.0x (exact 1/(2*eps)=50.0)
+  [Thm 1A] [H,R] err=5.66e-16 | dG Herm=9.93e-16 | dot(rho_off)=8.95e-16 | dot(kap_off)=8.95e-16 | proof_id=9.16e-16 | uv<->(n,k)=4.44e-16
+  [Thm 1B] Degenerate n=0 unitary block=1.56e-16 | like-for-like |i hbar dot(kap_pt)^pair|: TDHFB=5.349e-05 vs Cb=1.47e-16
+           Local pairing source inside P (Delta=0): TDHFB=0.00e+00 (identically 0) | Cb(+emp)=3.740e-06 (non-local!) | Cb(act)=1.259e-07
   [Thm 2A] TDHFB dE/dt=+3.02e-11 | dE_pair(Cb-TDHFB)=+2.11e-11 | Cb dE/dt=+490.516236 vs Thm2A=+490.516236 (err=1.68e-11)
   [Thm 2B] Pairing force op=+8.04778435 vs +2Re[nu^* dDel/dx]=+8.04778435 (err=1.09e-09) | F_pair+F_rearr=-3.38e-14
-  [Thm 3]  2-site t=0.01: TDHFB=-3.3330e-07, Cb-loc=+6.6662e-07, ratio=-2.000040 (exact -2)
-  [Thm 3]  2-site t=0.10: TDHFB=-3.3035e-04, Cb-loc=+6.6201e-04, ratio=-2.003983 | const-G vac dot(N_L)(t_hop=0)=-4.000
-  [Proj]   Exact HFB double-projection vs 2^(2D) Fock err=3.58e-16 | 2M Schur reduction rel_err=8.37e-15
+  [Thm 3]  rho=I/2 th= 0.0d (localized): init_err=1.2e-16 | TDHFB=-3.3330e-07 | Cb=+6.6662e-07 (ana=+6.6667e-07) | ratio=-2.000040
+  [Thm 3]  rho=I/2 th=22.5d (generic  ): init_err=1.1e-16 | TDHFB=-3.3330e-07 | Cb=+7.0531e-05 (ana=+7.0544e-05) | ratio=-211.612097
+  [Thm 3]  rho=I/2 th=45.0d (45-deg   ): init_err=1.4e-16 | TDHFB=-3.3330e-07 | Cb=-9.9982e-07 (ana=-1.0000e-06) | ratio=+2.999720
+  [Thm 3]  Symmetry breaking at dphi=0, th=22.5d: TDHFB=+0.00e+00 | Cb=+9.99850e-05 (ana=+1.00000e-04)
+  [Thm 3]  Non-deg nL=0.7, nR=0.3 (unique th=0): Jos TDHFB=-3.4998e-08, Cb=+6.9993e-08, ratio=-1.999927 (analytical -2)
+  [Thm 3]  Monopole const-G vac dot(N_L)(t_hop=0)=-4.000
+  [Proj]   Eq.(22) vs 2^(2D) Fock err=2.38e-16 | Eq.(23) 2M-BCS det vs Eq.(22) rel_err=3.60e-15
 
 ==============================================================================
 [M2] STATIC 3D AXIAL SeaLL1, THEOREM 1C NON-STATIONARITY & GALILEAN BOOST
@@ -21,39 +26,40 @@
   44Ca HFB  (vol g=-145) | E= -379.19 MeV | r_p=3.419 fm | Del_n=1.218, Del_p=0.000 MeV
   40Ca BCS  (vol g=-209) | E= -339.76 MeV | r_p=3.402 fm | Del_n=0.000, Del_p=0.000 MeV
   44Ca BCS  (vol g=-209) | E= -379.25 MeV | r_p=3.421 fm | Del_n=1.228, Del_p=0.000 MeV
-  [Thm 1C] Bloch-Messiah err=1.71e-16 | static HFB K=1/2 max|h_off|=47.83 MeV, ||D_off||/||D||=0.4345
+  [Thm 1C] Bloch-Messiah err=1.71e-16 | static ||[H(lam),R]||=6.47e-04 | 20O K=1/2 max|h_off|=47.83 MeV, chi_off(20O)=0.4345, chi_off(44Ca)=0.3753
   [Thm 1C] Isolated resting 20O under Cb-TDHFB (10 fm/c): dE=+0.830 MeV, Del_n: 1.613 -> 1.249 MeV (-22.5%)
-  [Boost]  Superfluid 20O Galilean boost (q=2pi/Lz): dE=40.924788 vs exact 40.930236 (err=5.45e-03 MeV)
+  [Boost]  Superfluid 20O Galilean boost (q=2pi/Lz): dE=40.924788 vs analytical 40.930236 (err=5.45e-03 MeV)
 
 ==============================================================================
-[M3] MATCHED-FUNCTIONAL 3D AXIAL SeaLL1 COLLISIONS (12 SPAWN WORKERS)
+[M3] MATCHED-FUNCTIONAL 3D AXIAL SeaLL1 COLLISIONS (10 SPAWN WORKERS, 27 JOBS)
 ==============================================================================
-  Completed all 26 3D axial trajectories in 106.0s (slowest job: 105.3s)!
+  Completed all 27 3D axial trajectories in 107.8s (slowest job: 93.1s)!
 
-  --- Suite A: 20O + 20O Sub-Barrier Josephson (E_cm = 9.0 MeV, dphi = pi/2) ---
+  --- Suite A1: 20O + 20O Sub-Barrier Josephson (E_cm = 9.0 MeV, dphi = pi/2) ---
     20O|SUB|TDHFB(HFB)|pi/2    | res=True  | Rmin=10.14 | dNL=-0.1668 (pk=-0.1671) | dE=1.73e-03 | dPz=1.51e-02 | TKE= 8.90
     20O|SUB|Cb-loc(HFB)|pi/2   | res=False | Rmin=10.14 | dNL=+0.4787 (pk=+0.4787) | dE=1.36e+00 | dPz=2.34e-02 | TKE= 8.79
     20O|SUB|Cb-loc(BCS)|pi/2   | res=True  | Rmin=10.15 | dNL=+0.7034 (pk=+0.7109) | dE=6.23e-01 | dPz=2.46e-02 | TKE= 8.81
       -> Live Thm 2 at t=329.7: dE/dt num=+2.9197e-03 ana=+2.9254e-03 | dPz/dt num=+2.7133e-05 ana=+2.9943e-05 | dz_def num=-2.8078e-04 ana=-2.8085e-04
+    20O|SUB|Cb-loc(45d)|pi/2   | res=False | Rmin=10.12 | dNL=+0.0726 (pk=-0.0816) | dE=2.14e-01 | dPz=1.32e-02 | TKE= 8.84 | rot_err=1.1e-16
     20O|SUB|Cb-mono|pi/2       | res=True  | Rmin=10.20 | dNL=-1.9410 (pk=-2.3104) | dE=9.12e-03 | dPz=2.45e-01 | TKE= 8.99
     20O|SUB|FOA|pi/2           | res=True  | Rmin=10.15 | dNL=+0.0000 (pk=+0.0000) | dE=8.46e-01 | dPz=3.65e-09 | TKE= 8.85
     20O|SURF|TDHFB(HFB)|pi/2   | res=True  | Rmin=10.14 | dNL=-0.2841 (pk=-0.2847) | dE=8.82e-03 | dPz=1.67e-02 | TKE= 8.86
     20O|SURF|Cb-loc|pi/2       | res=True  | Rmin=10.14 | dNL=+0.2778 (pk=+0.6916) | dE=8.14e-01 | dPz=2.21e-02 | TKE= 8.83
 
-  --- Suite A: 20O + 20O Fusion Threshold & Soliton Barrier Bracket ---
-    20O|THR|TDHFB(HFB)|0|9.3   | fused=False | Rmin= 9.51 | dE=1.48e-03
-    20O|THR|TDHFB(HFB)|0|9.5   | fused=True  | Rmin= 5.13 | dE=1.50e-03
-    20O|THR|TDHFB(HFB)|p|9.7   | fused=False | Rmin= 9.34 | dE=1.56e-03
-    20O|THR|TDHFB(HFB)|p|9.9   | fused=True  | Rmin= 5.37 | dE=1.58e-03
-    20O|THR|Cb-loc|0|9.55      | fused=False | Rmin= 9.08 | dE=2.55e+00
-    20O|THR|Cb-loc|p|9.55      | fused=False | Rmin= 9.33 | dE=9.90e-01
-    20O|THR|Cb-loc|0|9.70      | fused=True  | Rmin= 4.95 | dE=3.16e+00
-    20O|THR|Cb-loc|p|9.70      | fused=True  | Rmin= 5.15 | dE=2.29e+00
-    20O|THR|Cb-mono|p|9.65     | fused=True  | Rmin= 5.33 | dE=4.50e-03
-    20O|THR|Cb-mono|0|9.70     | fused=False | Rmin= 8.21 | dE=1.16e-02
-    20O|THR|FOA|p|9.70         | fused=True  | Rmin= 5.19 | dE=3.81e+00
-    20O|THR|TDHF|0|8.90        | fused=False | Rmin=10.04 | dE=6.31e-02
-    20O|THR|TDHF|0|9.10        | fused=True  | Rmin= 5.71 | dE=6.72e-02
+  --- Suite A2: 20O + 20O Fusion Threshold, Soliton Barrier & Neck Pairing Force ---
+    20O|THR|TDHFB(HFB)|0|9.3   | fused=False | Rmin= 9.51 | F_pair(Rmin)=  0.0160 MeV/fm | dE=1.48e-03
+    20O|THR|TDHFB(HFB)|0|9.5   | fused=True  | Rmin= 5.13 | F_pair(Rmin)=  0.2934 MeV/fm | dE=1.50e-03
+    20O|THR|TDHFB(HFB)|p|9.7   | fused=False | Rmin= 9.34 | F_pair(Rmin)=8.17e-06 MeV/fm | dE=1.56e-03
+    20O|THR|TDHFB(HFB)|p|9.9   | fused=True  | Rmin= 5.37 | F_pair(Rmin)=4.91e-07 MeV/fm | dE=1.58e-03
+    20O|THR|Cb-loc|0|9.55      | fused=False | Rmin= 9.08 | F_pair(Rmin)=  0.0086 MeV/fm | dE=2.55e+00
+    20O|THR|Cb-loc|p|9.55      | fused=False | Rmin= 9.33 | F_pair(Rmin)=7.33e-06 MeV/fm | dE=9.90e-01
+    20O|THR|Cb-loc|0|9.70      | fused=True  | Rmin= 4.95 | F_pair(Rmin)=  0.1308 MeV/fm | dE=3.16e+00
+    20O|THR|Cb-loc|p|9.70      | fused=True  | Rmin= 5.15 | F_pair(Rmin)=2.22e-07 MeV/fm | dE=2.29e+00
+    20O|THR|Cb-mono|p|9.65     | fused=True  | Rmin= 5.33 | F_pair(Rmin)=2.51e-07 MeV/fm | dE=4.50e-03
+    20O|THR|Cb-mono|0|9.70     | fused=False | Rmin= 8.21 | F_pair(Rmin)=  0.0630 MeV/fm | dE=1.16e-02
+    20O|THR|FOA|p|9.70         | fused=True  | Rmin= 5.19 | F_pair(Rmin)=4.00e-07 MeV/fm | dE=3.81e+00
+    20O|THR|TDHF|0|8.90        | fused=False | Rmin=10.04 | F_pair(Rmin)=0.00e+00 MeV/fm | dE=6.31e-02
+    20O|THR|TDHF|0|9.10        | fused=True  | Rmin= 5.71 | F_pair(Rmin)=0.00e+00 MeV/fm | dE=6.72e-02
 
   --- Suite B: 40Ca (normal) + 44Ca (superfluid) at Sub-Barrier E_cm = 50.0 MeV ---
     CaCa|TDHFB(HFB)|50.0     | res=True  | Rmin=11.47 | dNL=+0.0167 | DelCa=0.0116(pk=0.0159) | P1n=0.0198 P2n=0.00039 R2n=1.01 | dE=1.21e-03
@@ -64,17 +70,22 @@
     CaCa|TDHF|50.0           | res=True  | Rmin=11.47 | dNL=+0.0335 | DelCa=0.0000(pk=0.0000) | P1n=0.0338 P2n=0.00051 R2n=0.45 | dE=5.77e-02
 
 ==============================================================================
-[M4] LITERATURE DE-CONFOUNDING AUDIT (240Pu, 236U, 48Ca+252Cf) & REGIME MAP
+[M4] COMPUTED DIMENSIONLESS DIAGNOSTICS (3D AXIAL SeaLL1 BENCHMARKS)
 ==============================================================================
-  [240Pu Audit] TDSLDA (1806.00694, from outer saddle): tau = 4.05 zs (SkM*), 7.72 zs (SeaLL1)
-  [240Pu Audit] TDBCS  (1804.03337, below outer saddle): tau = 16.0–89.9 zs (2.1x–22.2x longer!)
-  [236U Audit]  Static canonical truncation errors (2312.14962): K=500: +6.22 MeV, K=2000: +2.77 MeV, K=5000: +0.10 MeV
-  [Regime Map]  Dimensionless adequacy parameters verified:
-    (1) Off-diagonal pairing fraction chi_off = ||Delta_off||_F / ||Delta||_F
-    (2) Neck soliton ratio chi_sol = (1/g_0) int_neck |Delta|^2 dA * R_neck / V_B
-    (3) Sub-barrier proximity tunneling ratio eps (O(eps) TDHFB vs O(eps^2) Cb-loc vs 0 active-only)
-    (4) Cumulative continuity/energy violation chi_E = int_0^tau |dE^{Cb}/dt| dt / E_cm
+  (1) Off-diagonal pairing fraction chi_off = ||Delta_off||_F / ||Delta||_F:
+        Static HFB 20O (K=1/2) = 0.4345 | 44Ca (K=1/2) = 0.3753
+  (2) Neck pairing force (Theorem 2B) & soliton barrier ratio chi_sol = Delta E_s / V_B:
+        20O+20O TDHFB F_pair(Rmin): dphi=0 bounce/fuse = 0.0160/0.2934 MeV/fm vs dphi=pi = 8.17e-06/4.91e-07 MeV/fm | chi_sol = 0.0417
+  (3) Sub-barrier 20O+20O canonical-basis dependence (identical initial rho, kappa):
+        TDHFB dNL=-0.1668 | Cb(theta=0)=+0.7034 | Cb(theta=45d)=+0.0726 (peak -0.0816)
+  (4) Sub-barrier 40Ca+44Ca like-for-like errors relative to full TDHFB:
+        Cb-loc(act):  P1n +40.8%, P2n +16.9%, R2n -41.0%, DelCa -17.1%
+        Cb-loc(+emp): P1n +40.5%, P2n +57.5%, R2n -20.2%, DelCa +49.5%
+  (5) Cumulative energy-drift fraction chi_E = dE_max / E_cm (local Cb-TDHFB):
+        20O+20O sub vol=0.0692, sub surf=0.0904, fusion=0.3261 | 40Ca+44Ca sub=0.00179
+  [Scope Note] Heavy/superheavy systems (48Ca+252Cf, 40Ca+96Zr, 236U, 240Pu) are NOT
+               computed here and remain open for matched-EDF 3D TDHFB vs TDHF+BCS runs.
 
 ==============================================================================
-ALL PC-007202 VERIFICATION MODULES PASSED (exit 0) in 124.1s!
+ALL PC-007202 VERIFICATION MODULES PASSED (exit 0) in 125.8s!
 ==============================================================================

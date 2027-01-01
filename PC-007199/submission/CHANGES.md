@@ -1,0 +1,64 @@
+# Revision Summary for PC-007199 (Issue #13042)
+
+This revision addresses all three reviewer requests on Issue `#13042` (`<!-- pc-intake:revision-1 -->`) and incorporates additional precision checks from directly re-verifying all cited primary sources.
+
+---
+
+## Response to Reviewer Request 1 — Repair of Theorem A (Result item 3 & Derivation Sec. 3, item 1)
+
+**Reviewer comment:** Flipping flavors $1$ and $j$ sends $m_1 \to 0^+$ to $m_1 \to 0^-$, so evenness of $\rho_+(0^+; 0, m_2, \dots)$ in $m_j$ does not follow. For example $W = f_2\mathrm{Tr}(M^\dagger M) + \frac{C}{2}(\det M + \det M^\dagger)$ ($C > 0$) gives $\Sigma_1(m_1 = 0) = C\prod_{j\ge 2} m_j$, which is odd in each $m_j$; an added continuity or $m^2$-analyticity assumption across $m_1 = 0$ would need to be stated and compared with `arXiv:1508.02416` Sec. 5.
+
+**Changes made:**
+1. **Corrected derivation (`SOLUTION.md`, Derivation Sec. 3, item 1 & Result item 3):**
+   - Explicitly showed that the non-anomalous $SU(N_f)_A$ sign flip $V_{1j} = \mathrm{diag}(-1, 1, \dots, -1_j, \dots, 1)$ gives $\rho_+(0^+; 0^-, m_2, \dots, -m_j, \dots, m_{N_f}) = \rho_+(0^+; 0^+, m_2, \dots, m_j, \dots, m_{N_f})$ (mapping the right-hand limit $0^+$ to the left-hand limit $0^-$) and does **not** by itself force evenness in $m_j$.
+   - Analyzed the counterexample $W = f_2\mathrm{Tr}(M^\dagger M) + \frac{C}{2}(\det M + \det M^\dagger)$ ($C > 0$), where $\Sigma_1(0^\pm, m_2, \dots, m_{N_f}) = +C\prod_{j=2}^{N_f} m_j$ is continuous across $m_1 = 0$ and strictly odd in each $m_j$. Because the Banks–Casher kernel flips sign across $m_1 = 0$ ($\Sigma_1(0^\pm, m_2,\dots) = \pm\pi\rho_+(0^+; 0^\pm, m_2,\dots)$ under uniform $\lambda$-regularity), a uniformly $\lambda$-regular spectral density would match $\Sigma_1$ only via a discontinuous sign jump $\rho_+(0^+; 0^\pm, m_2, \dots) = \pm\frac{C}{\pi}\prod_{j\ge 2} m_j$ between the $\theta = 0$ and $\theta = \pi$ sectors (whereas a singular peak $\rho_{\mathrm{peak}} = \frac{C}{2}(\prod m_f)\delta_+(\lambda)$ reproduces $\Sigma_1(0^\pm)$ by violating uniform $\lambda$-regularity instead).
+   - **Repaired Theorem A:** Explicitly stated the required extra mass-regularity hypothesis—assuming $C^{N_f}$-smoothness of $W$ and uniform $\lambda$-regularity as $m_1 \to 0^\pm$, $C = 0$ follows under **either** (a) continuity of $\rho_+(0^+; m_1, m_2, \dots, m_{N_f})$ across $m_1 = 0$ (no discontinuity between the $\theta = 0$ and $\theta = \pi$ limits), **or** (b) $m_j^2$-analyticity / evenness in at least one $m_j$ ($j \ge 2$) on the $m_1 \to 0^+$ side.
+   - **Explicit comparison with Kanazawa & Yamamoto (`1508.02416`, Sec. 5, Eqs. (82)–(83)) and Aoki–Fukaya–Taniguchi (`1209.2061`):** Documented that hypothesis (b) extends their $N_f = 2$ conditional vanishing proof to arbitrary $N_f \ge 2$, while hypothesis (a) isolates the sign-jump obstruction across $m_1 = 0$. Also clarified that Theorem B works strictly at positive degenerate $N_f = 3$ masses ($\theta = 0$, positive measure) with neither $m_1 \to 0^-$ continuation nor $m^2$-analyticity of $\rho_+$, independently ruling out even the $\lambda$-regular jump density.
+2. **Numerical verification (`verify.py`, Check 5a):**
+   - Verified the counterexample $W = f_2\mathrm{Tr}(M^\dagger M) + \frac{C}{2}(\det M + \det M^\dagger)$ for $N_f = 2, 3, 4$ ($C = 0.50$, $m_{\ge 2} = (0.30[, 0.42[, 0.55]])$): via linear Richardson extrapolation, $\Sigma_1(0^+) = \Sigma_1(0^-) = +C\prod_{j\ge 2} m_j$ ($+0.150000$, $+0.063000$, $+0.034650$, to $< 10^{-9}$), strictly odd under $m_2 \to -m_2$; verified $(1,j)$ invariance and Banks–Casher matching of the $\lambda$-regular jump density ($\Delta\rho_+(0^+) = +0.09549, +0.04011, +0.02206$); verified singular sub-mass peak matching $\Sigma_1(0^\pm) = +0.06294$ vs $+0.06300$ ($N_f=3$); and confirmed that the $\lambda$-regular jump density fails Theorem B at degenerate $N_f = 3$ masses ($\Delta/m = 1.0041 \neq 4C = 2.0$, $(S-8f_2)/m = +0.9833 \to +2C = +1.0 \neq 0$).
+
+---
+
+## Response to Reviewer Request 2 — Correction of Fixed-$Q$ Formula (Result item 2 & Derivation Sec. 2, item 2)
+
+**Reviewer comment:** At finite $m_f$, the saddle-point term is $-\frac{1}{2}\ln\chi_t(m)$, whose mixed derivative vanishes only if $\chi_t$ factorizes in the masses. With the symmetry-allowed $W = C(\prod m)(1 + a\sum m^2)\cos\theta$, $N_f = 3$, it equals $-8 a^3 m_1 m_2 m_3 / (1 + a\sum m^2)^3$ per $V_4$, so strict $O(V_4^{-2})$ convergence fails.
+
+**Changes made:**
+1. **Corrected general fixed-$Q$ expansion (`SOLUTION.md`, Result item 2 & Derivation Sec. 2, item 2):**
+   - Derived the general saddle-point expansion of $W_Q(m) = V_4^{-1}\ln Z_Q(m)$ for arbitrary smooth CP-symmetric $W(m;\theta)$:
+     $$W_Q(m) = W(m;0) - \frac{1}{2 V_4}\ln\!\big(2\pi V_4 \chi_t(m)\big) - \frac{Q^2 + 3 b_2(m)}{2 V_4^2 \chi_t(m)} + O(V_4^{-3}),$$
+     giving the corrected fixed-$Q$ nonzero-mode cumulant formula at finite $m_f > 0$:
+     $$\frac{1}{V_4}\kappa_{N_f, Q}(\tilde X_1,\dots,\tilde X_{N_f}) = C(m_1,\dots,m_{N_f}) - \frac{1}{2 V_4}\frac{\partial^{N_f}\ln\chi_t(m)}{\partial m_1\cdots\partial m_{N_f}} - \frac{1}{2 V_4^2}\frac{\partial^{N_f}}{\partial m_1\cdots\partial m_{N_f}}\!\left[\frac{Q^2 + 3 b_2(m)}{\chi_t(m)}\right] + O(V_4^{-3}).$$
+   - Withdrew the claim of generic strict $O(V_4^{-2})$ convergence at finite $m_f$, stating clearly that convergence is **generically $O(V_4^{-1})$** and reduces to $O(V_4^{-2})$ **only** when $\partial_{m_1}\cdots\partial_{m_{N_f}}\ln\chi_t(m) \equiv 0$ (e.g. factorized $\chi_t(m) = C\prod_f m_f$).
+   - Explicitly derived the closed-form $O(V_4^{-1})$ shift for $W_{\mathrm{anom}} = C(\prod_{f=1}^{N_f} m_f)(1 + a\sum_{f=1}^{N_f} m_f^2)\cos\theta$,
+     $$\delta C_Q^{(1)}(m) = \frac{(-1)^{N_f}(N_f-1)!\,2^{N_f-1} a^{N_f}\prod_{f=1}^{N_f} m_f}{V_4\left(1 + a\sum_{f=1}^{N_f} m_f^2\right)^{N_f}},$$
+     reproducing $-\frac{8 a^3 m_1 m_2 m_3}{V_4(1 + a(m_1^2+m_2^2+m_3^2))^3}$ for $N_f = 3$; also derived the two-instanton $\cos(2\theta)$ shift $-\frac{2 c_2}{C V_4}\frac{1-\alpha P}{(1+\alpha P)^3}$ ($\alpha = 4 c_2/C$, $N_f = 3$), whose $V_4^{-1}$ coefficient remains nonzero ($-\frac{2 c_2}{C V_4}$) even as $m \to 0$. Noted that inter-sector differences $C_{Q_1}(m) - C_{Q_2}(m)$ remain $O(V_4^{-2})$ because the $O(V_4^{-1})$ term is $Q$-independent.
+   - Updated the subleading coefficient in Derivation Sec. 2, item 1 to the general factor $\frac{N_f-1}{2}\sum_{j=1}^{N_f}\frac{\partial\ln\chi_t}{\partial\ln m_j}$ for consistency with non-factorized $\chi_t(m)$.
+2. **Numerical verification (`verify.py`, Check 3c & Check 4):**
+   - Verified Model 1 ($W = C(\prod m_f)(1 + a\sum m_f^2)\cos\theta$, $C=0.75, a=0.65$) directly from $\ln I_{|Q|}(V_4\chi_t(m))$ for $N_f = 3, 4$ at $V_4 = 2\times 10^4, 8\times 10^4$: at $N_f = 3, V_4 = 8\times 10^4$, $C_{Q=0} - C = -1.0559\times 10^{-6}$ matches $-\frac{8a^3 m_1 m_2 m_3}{V_4(1+a\sum m^2)^3} = -1.0542\times 10^{-6}$ (rel. err. `1.65e-03`), while $C_{Q=2} - C_{Q=0} = +2.7810\times 10^{-8}$ matches the $O(V_4^{-2})$ prediction $+2.7802\times 10^{-8}$ (rel. err. `2.87e-04`).
+   - Verified Model 2 (two-instanton $W = C P\cos\theta + c_2 P^2\cos(2\theta)$, $N_f = 3, C=0.75, c_2=0.25, V_4 = 1.5\times 10^4$) via direct numerical Fourier quadrature: $C_{Q=0} - C = -3.2151\times 10^{-5}$ vs analytic $O(V_4^{-1})$ prediction $-3.1961\times 10^{-5}$ (rel. err. `5.93e-03`).
+   - Verified in Check 4 that the microscopic sum rule $V_4^{-2}\kappa_{N_f,0}(S_1) = C^2/4$ remains unaffected by both the $O(V_4)$ bulk background and the $a = 0.65$ non-factorized term in the $V_4 \to \infty$ limit (rel. err. $\le 1.39\times 10^{-4}$).
+
+---
+
+## Response to Reviewer Request 3 — Credit to Kanazawa & Yamamoto and Qualification of Novelty Claims
+
+**Reviewer comment:** Credit `arXiv:1410.3614` Sec. VI in the text (already gives the $\cos\theta$ free energy with determinant coefficient and topological moments for any $N_f \ge 2$) and `arXiv:1508.02416` Eq. (59) (already gives the $N_f = 2$ form of the microscopic sum rule). Drop or qualify "resolves" regarding the open $N_f > 2$ analogue of Kanazawa & Yamamoto's Banks–Casher-type relation (`1508.02416`, Eq. (73)), which is not derived by the finite-mass cumulant representation.
+
+**Changes made:**
+1. **Explicit credit to `1410.3614` Sec. VI (`SOLUTION.md`, Result item 1, Which open part, Derivation Sec. 1, Comparison with known results):**
+   - Explicitly credited Kanazawa & Yamamoto (`1410.3614`, Sec. VI, Eqs. (10a)–(10d), (18)–(20)) throughout the text for the general-$N_f$ ($N_f \ge 2$) $\cos\theta$ free energy $f(\theta) = F(m_i) - 2 f_A\cos\theta\prod_i m_i$ ($C = 2 f_A$), $\chi_t = C\prod_i m_i$, and all higher topological moments $\langle Q^{2k}\rangle$ (implying $\chi_{t,2k}/\chi_t \to 1$ and $b_2 \to -1/12$ without DIGA). Clearly delineated what our Sec. 1 adds beyond `1410.3614` (finite-lattice GW cumulants, multiplicative $\overline{\mathrm{MS}}$ renormalization, analyticity-free $\theta=\pi$ positivity argument $C \ge 0$, connected Carabba–Meggiolaro derivation, and mixed-channel Ward tower / non-analyticity diagnostic ratios).
+2. **Explicit credit to `1508.02416` Sec. 4.2, Eq. (59) (`SOLUTION.md`, Result item 2, Which open part, Derivation Sec. 2.3, Verification, Comparison with known results):**
+   - Explicitly credited Kanazawa & Yamamoto (`1508.02416`, Sec. 4.2, Eqs. (58)–(59)) for the $N_f = 2$ microscopic scale $(2 V_4 f_A)^{-1/2}$ and sum rule $\langle\sum'_k \lambda_k^{-4}\rangle_{Q,m=0} = (V_4 f_A)^2/(1+|Q|) = V_4^2 C^2/[4(|Q|+1)]$, presenting our roots-of-unity sum rules accurately as its $N_f \ge 3$ extension (together with $\langle S_{N_f}^2 - S_{2N_f}\rangle$ and $\kappa_{N_f,Q}(S_1)$ and strict 4D UV finiteness for $N_f \ge 3$).
+3. **Dropped "resolves" for `1508.02416` Sec. 4.3, Eq. (73) (and qualified `2510.24392`):**
+   - Removed all claims of resolving the open $N_f > 2$ problem of `1508.02416` Sec. 4.3 / Eq. (73) ($T_2(0,0) = \frac{2}{\pi^2} f_A$) from `Result`, `Which open part`, `Derivation`, and `Comparison with known results`. Explicitly listed deriving an $N_f > 2$ pointwise zero-eigenvalue Banks–Casher-type analogue of Eq. (73) under **"What remains genuinely open"**, explaining why our fixed-$Q$ identity is only a finite-mass resolvent cumulant representation (still containing lower-point self-correlations) and why Theorem B shows a sub-mass singular obstruction to the slow-variation limit whenever $C > 0$.
+   - Qualified the extension of Giordano (`2510.24392`) from "resolves" to "partially extends", noting that full degenerate-mass multi-point localization constraints for $N_f \ge 3$ remain open.
+
+---
+
+## Additional Precision Fixes Verified Against Primary Sources
+
+- **Theorem B hypothesis:** Explicitly stated the chiral-limit spectral saturation condition $S_{\pi\delta}^{(12)}(0) = 8\int_0^\infty \lambda^{-2}\rho_+(\lambda;0)\,d\lambda = 8 f_2$ (and clarified via dominated convergence why $\int_0^{\Lambda_m}\lambda^{-2}\rho_+(\lambda;0)\,d\lambda = o(m)$ at $\Lambda_m = \sqrt{m}$), closing a potential $\delta(\lambda - \sqrt{m})$ loophole.
+- **Symmetry regime classification:** Moved the Kousvos–Stergiou (`2209.02837`) $U(3)\times U(3)$ bootstrap kink ($\Delta_\Phi = 0.62 \pm 0.01$) from Regime II ($U(1)_A$-broken) to Regime III ($U(1)_A$-symmetric FP, divergence window $3 < \Delta_A < 7.14 \pm 0.03$, marginal limit $\theta_C = 4.14 \pm 0.03$).
+- **Equation-number, FRG stability-matrix & bibliography cleanup:** Replaced raw `.tex` line numbers with true published/arXiv equation numbers (`2106.10074` Eqs. (3.47) and (A.46); `2404.00554` Eq. (4) and Eqs. (17a)–(17f)); corrected Giordano `2510.24381` section reference for $b_{N_0^k}$ from `Sec. III` to **`Sec. II.D`**; noted explicitly that $\nu = -1/\omega_t$ in `Check 6` uses Fejős & Hatsuda's Papenbrock–Wetterich reduced 3-coupling stability matrix (`2404.00554`, Sec. IV) and that $\Delta_A^{\mathrm{LPA}}$ matches `2404.00554`'s Supplemental Material notebooks `Nf_5.nb` and `Nf_6.nb` identically; defined $c(\alpha_s(\mu))$ and $\mathcal{C}_{\mathrm{top}}^{(N_f)}$ on first use; corrected author initials of `2611.09150` (`J. J. Hernández Hernández`, `J. Ni`); added verified DOIs for all published papers including `2603.09977` (*Phys. Rev. Lett.* **137**, 061903 (2026), `doi:10.1103/nvtc-jw59`); split `## Sources` into 14 cleanly numbered entries matching all 14 opened arXiv papers; substantively cited `2305.10916`, `2609.21907`, and `2404.03546` in `## Comparison with known results`; removed the sandbox-local path from `## Verification`; and trimmed redundant `exact`/`proves`/`refutes` buzzwords across `SOLUTION.md`.
+- **Verification suite:** `verify.py` runs standalone from `/tmp` using only Python 3 stdlib + `numpy` + `scipy` (no network), passing all 8 verification suites in $< 1\,\mathrm{s}$ with exit code `0`.

@@ -1,9 +1,9 @@
 =========================================================================
-PC-007100 (PC-7100) VERIFICATION SUITE
+PC-007100 (PC-7100) VERIFICATION SUITE  (workers=10)
 =========================================================================
 
 [CHECK 1] Empirical Cross-Match & Astrometric Rice Broadening Audit
-  Master non-overlapping counts: CRAFT=41 (Gordon=34, Marnoch=34, James=29), DSA-110=43, CHIME Cat2=2072
+  Master non-overlapping counts: CRAFT=41 (Gordon=34, Marnoch=34, James=29), DSA-110=43, CHIME Cat2=2072, Curtin+2025 Repeaters=6 (5 clean)
   Marnoch+2026 DM'_excess vs q (N=34): Pearson r=-0.406 (p=0.0173), Spearman rho=-0.430 (p=0.0111), q<0.35=8/34 (0.235)
   Gordon+2025 CRAFT (N=34): med r_perp/r_e=0.990, <=1r_e=0.529, >2r_e=6/34
   Spearman(r_perp/r_e, sigma_loc/r_e) = +0.665 (p=1.80e-05)
@@ -16,67 +16,104 @@ PC-007100 (PC-7100) VERIFICATION SUITE
     20240304A: off/re=2.37, sig/re=0.74, q=0.64, DM_host/ex=398, tau_host_1GHz=nan ms
     20240117B: off/re=2.33, sig/re=1.29, q=0.51, DM_host/ex=362, tau_host_1GHz=nan ms
 
-[CHECK 2] Physical Near-Source Gas Ceilings (Verdi+2026 RM + Curtin+2025 Stability)
+[CHECK 2] Physical Near-Source Gas Ceilings (Verdi+2026 RM + Curtin+2025 Repeaters + Free-Free)
   DSA-110 (N=43): med DM_host=191.2, <50=1/43 (0.023), <100=5/43
   DSA-110 RM (N=37): med |RM|=174.2, q90 |RM|=1128.1 rad m^-2
   DSA-110 |B_par| (N=37): med=1.79 uG, <6 uG=32/37 (0.865), max=12.79 uG
   1 mG compact nebula ceiling (|RM|<q90): DM_mG <= 1.39 pc cm^-3
-  Expanding SNR ceiling (|dDM/dt|<=1 pc cm^-3 yr^-1): DM_SNR <= 15-50 pc cm^-3 (t_age=30-100 yr)
+  Expanding SNR analytic bound (|dDM/dt|<=1 pc cm^-3 yr^-1): DM_SNR <= 15-50 pc cm^-3 (t_age=30-100 yr)
   Quasi-static H II cloudlet (DM=28 pc cm^-3, L=10 pc): tau_ff(400 MHz) = 1.81e-04 << 1
+  Curtin+2025 Table 2 clean repeaters (N=5): max |dDM/dt|=1.00 pc cm^-3 yr^-1, max |dtau600/dt|=1.50 ms yr^-1
 
-[CHECK 3] Exact 4D CHIME Selection Horner Factorization: max rel diff = 7.09e-14
+[CHECK 3] Exact 4D CHIME Selection Horner Factorization: max rel diff = 6.54e-14
 
-[CHECK 4] Unified 4-Pillar Joint Inference (2 x 16,000 3D Ray-Traced Sightlines)
-  Mode I (NO morph labels): MAP=0.0030, lnB10=-3.01, G2(0)=58.2/39, G2(0.03)=53.8/39
-    95% UB: f_off_intr <= 0.0654, f_det_CHIME <= 0.268, f_det_CRAFT <= 0.089
-    Profile table (f_off | f_CR | f_DS | f_CH | dPost | G2/39 | CRAFT | DSA | CHIME):
-      0.000 | 0.000 | 0.000 | 0.000 |  +0.00 |  58.2 | -300.3 | -357.1 | -6700.0
-      0.003 | 0.004 | 0.004 | 0.012 |  +0.06 |  57.7 | -300.4 | -357.1 | -6699.7
-      0.007 | 0.010 | 0.010 | 0.029 |  -0.22 |  57.8 | -300.6 | -357.2 | -6699.8
-      0.012 | 0.016 | 0.017 | 0.048 |  -1.11 |  59.0 | -300.8 | -357.2 | -6700.4
-      0.020 | 0.028 | 0.029 | 0.089 |  -2.10 |  57.3 | -300.8 | -358.9 | -6699.5
-      0.030 | 0.042 | 0.043 | 0.129 |  -0.88 |  53.8 | -301.3 | -359.0 | -6697.8
-      0.045 | 0.062 | 0.063 | 0.197 |  -1.61 |  50.8 | -302.4 | -360.1 | -6696.3
-      0.065 | 0.088 | 0.091 | 0.266 |  -1.11 |  47.7 | -303.3 | -360.3 | -6694.8
-      0.095 | 0.125 | 0.127 | 0.366 |  -8.39 |  59.6 | -304.4 | -360.5 | -6700.7
-      0.140 | 0.181 | 0.185 | 0.472 | -28.09 |  94.1 | -306.4 | -361.0 | -6717.9
-      0.200 | 0.253 | 0.258 | 0.579 | -92.82 | 216.4 | -309.1 | -361.8 | -6779.1
-  Mode II strict (eps_ell_D=0.0, + CRAFT elliptical 20241027B): MAP=0.0650, lnB10=+13.09, B_CH=4.78x, B_CR=1.41x, B_DS=1.44x
-    f_off_intr      = 0.0474 (68% [0.0263,0.0638], 95% [0.0063,0.0718])
-    f_off_det_CHIME = 0.206 (68% [0.114,0.262], 95% [0.026,0.289])
-    f_off_det_CRAFT = 0.065 (95% [0.009,0.097])
-    f_off_det_DSA   = 0.067 (95% [0.009,0.099])
-  Mode II trace-SF (eps_ell_D=0.002): f_off_intr=0.0438 (95% [0.0028,0.0714]), CHIME=0.192
-  Mode IIb (+3 CHIME repeaters):      f_off_intr=0.0579 (95% [0.0244,0.0751]), CHIME=0.242
-  Best-fit physical parameters (a0 at f_off=0.000): ism_scale=1.13, ft_thin=0.13, sig_ln_ft=1.51, f_hii=0.77, dm_hii=31.5, ft_hii=42.1, log_E*=41.79, gamma_E=-0.90, beta_z=1.57
-  Best-fit physical parameters (a3 at f_off=0.030): ism_scale=1.16, ft_thin=0.12, sig_ln_ft=1.50, f_hii=0.83, dm_hii=31.4, ft_hii=41.4, log_E*=41.80, gamma_E=-0.90, beta_z=1.59
-  Regime B (strict zero near-source gas DM_HII=0): logPost=-7420.84 (dPost vs Regime A = -34.28), G2=108.0/39, ism_scale=2.30
+[CHECK 4] Converged 5-Seed Unified 4-Pillar Joint Inference (5 x 2 x 40,000 3D Sightlines)
+  Per-seed converged results (N_pool=40,000, fully independent optimizations, 32.5s):
+    seed     | G2(0) | G2(3.5%) | M-I lnB | M-I UB95 | M-II intr [95% CI]      | M-II CHIME [95% CI]   | B_CH
+    20260710 |  32.7 |     36.2 |   -3.22 |   0.0262 | 0.0158 [0.0048,0.0340] | 0.072 [0.023,0.147] | 4.93x
+           1 |  48.1 |     47.8 |   -3.01 |   0.0267 | 0.0172 [0.0048,0.0343] | 0.080 [0.024,0.162] | 5.49x
+           2 |  37.0 |     35.8 |   -3.69 |   0.0284 | 0.0193 [0.0050,0.0333] | 0.091 [0.024,0.154] | 5.32x
+           3 |  35.7 |     37.9 |   -3.46 |   0.0273 | 0.0178 [0.0041,0.0337] | 0.084 [0.019,0.157] | 5.38x
+           4 |  38.6 |     39.2 |   -3.58 |   0.0314 | 0.0211 [0.0039,0.0443] | 0.097 [0.019,0.182] | 4.80x
 
-[CHECK 5] Single-Pillar Pull & Posterior Predictive Checks (at Mode II MAP a3, f_off=0.030)
-  CRAFT_only (no morph)    : dLogL(0.03 vs 0)= -1.31, dLogL(0.095 vs 0)= -4.21, dLogL(0.20 vs 0)=  -9.10
-  DSA110_only (DM+tau+RM)  : dLogL(0.03 vs 0)= -0.46, dLogL(0.095 vs 0)= -1.65, dLogL(0.20 vs 0)=  -3.98
-  CHIME_Cat2_only          : dLogL(0.03 vs 0)= -6.77, dLogL(0.095 vs 0)=-64.78, dLogL(0.20 vs 0)=-210.15
-  Localized_only           : dLogL(0.03 vs 0)= -1.77, dLogL(0.095 vs 0)= -5.87, dLogL(0.20 vs 0)= -13.15
-  PPC CRAFT : z_med=0.25, DMh_med=168, tauH_med=1.63ms, |RM|_med=151, |B|<6uG=0.985, q<0.35=0.266, slope=-266, rp_med=0.82, rp_rice_med=1.10 (KS p=0.784)
-  PPC DSA110: z_med=0.39, DMh_med=183, tauH_med=2.51ms, |RM|_med=170, |B|<6uG=0.984, q<0.35=0.260, slope=-263, rp_med=0.83
-  PPC CHIME : z_med=0.41, DMh_med=118, tauH_med=0.10ms, |RM|_med=73, |B|<6uG=0.996, q<0.35=0.195, slope=-179, rp_med=0.99, DMex=[185,480,1130], tau>=0.5=0.426 (med=2.44ms)
+  5-Seed Ensemble Summary (mean +/- std across seeds [20260710, 1, 2, 3, 4]):
+    CHIME G2(f_off=0)  = 38.4 +/- 5.8 / 39 (range [32.7, 48.1])
+    Mode I  lnB10      = -3.39 +/- 0.27 (range [-3.69, -3.01]; pooled -3.44)
+    Mode I  95% UB     = intr <= 0.0280 +/- 0.0021 (pooled 0.0279), CHIME <= 0.128 (pooled 0.129), CRAFT <= 0.040 (pooled 0.040)
+    Mode II strict     : B_CH=5.18+/-0.30x, B_CR=1.45+/-0.04x, B_DS=1.47+/-0.04x
+      f_off_intr       = 0.0184 (seed mean 0.0182 +/- 0.0020, range [0.0158, 0.0211]; pooled 68% [0.0104,0.0266], 95% [0.0044,0.0350])
+      f_off_det_CHIME  = 0.085 (seed mean 0.085 +/- 0.010, range [0.072, 0.097]; pooled 68% [0.050,0.123], 95% [0.021,0.158])
+      f_off_det_CRAFT  = 0.027 (seed mean 0.026 +/- 0.003; pooled 95% [0.007,0.050])
+      f_off_det_DSA    = 0.027 (seed mean 0.027 +/- 0.003; pooled 95% [0.007,0.051])
+    Mode II trace-SF (eps_ell_D=0.002): pooled f_off_intr=0.0167 (95% [0.0013,0.0340]), CHIME=0.078
+    Mode IIb (+3 CHIME repeaters):      pooled f_off_intr=0.0227 (95% [0.0087,0.0430]), CHIME=0.105
 
-[CHECK 6] Chawla+2022 (2107.10858) Step-by-Step Diagnostic Ablation
-  Step 0 (Strong CGM + pulsar local gas, CHIME-only)     : f_intr=0.08, f_CHIME=0.38, dLogL=+117.4
-  Step 1 (+ Weak CGM / Ocker+2022, CHIME-only)           : f_intr=0.01, f_CHIME=0.10, dLogL=  +8.6
-  Step 2 (+ RM & stability gas ceiling, CHIME-only)      : f_intr=0.00, f_CHIME=0.00, dLogL=  +0.0
-  Step 3 (+ Localized CRAFT/DSA-110/RM, Mode I)          : lnB10=-3.01, UB95 intr<=0.065 (CHIME<=0.27)
-  Step 4 (+ Unbiased CRAFT elliptical, Mode II strict)   : intr=0.047 [0.006,0.072], CHIME=0.21 [0.03,0.29]
+  Pooled Mode I Profile Table (5-seed average at N_pool=40,000):
+    f_off | f_CR  | f_DS  | f_CH  | dPost +/- sd | G2/39
+    0.000 | 0.000 | 0.000 | 0.000 |  +0.00 +/- 0.00 |  38.4
+    0.003 | 0.004 | 0.005 | 0.015 |  -0.14 +/- 0.25 |  38.4
+    0.007 | 0.010 | 0.011 | 0.034 |  -0.65 +/- 0.58 |  39.2
+    0.012 | 0.018 | 0.018 | 0.057 |  -0.50 +/- 0.87 |  37.8
+    0.020 | 0.029 | 0.029 | 0.093 |  -0.66 +/- 0.27 |  37.0
+    0.030 | 0.043 | 0.044 | 0.138 |  -2.03 +/- 0.14 |  38.6
+    0.045 | 0.064 | 0.065 | 0.196 |  -6.14 +/- 1.12 |  45.2
+    0.065 | 0.088 | 0.090 | 0.270 |  -7.93 +/- 1.43 |  47.4
+    0.095 | 0.127 | 0.129 | 0.358 | -20.02 +/- 3.17 |  68.3
+    0.140 | 0.184 | 0.187 | 0.464 | -64.03 +/- 4.56 | 151.0
+    0.200 | 0.258 | 0.261 | 0.571 | -147.74 +/- 6.58 | 310.7
 
-[CHECK 7] Orthogonal 8-Variant Systematic Sensitivity Check (N = 2 x 10,000)
-  Static_Hosts_bz0       | G2=106.3 B_CH= 5.72x | M-I: lnB=-3.15 UB95=0.036 | M-II: intr=0.029[0.007,0.038] CH=0.15[0.04,0.18]
-  Zero_Intervening_ISM   | G2= 66.9 B_CH= 5.80x | M-I: lnB=-3.80 UB95=0.046 | M-II: intr=0.037[0.005,0.052] CH=0.18[0.03,0.24]
-  Smooth_Disk_farm0      | G2= 84.3 B_CH= 4.66x | M-I: lnB=-2.00 UB95=0.040 | M-II: intr=0.033[0.007,0.045] CH=0.14[0.03,0.18]
-  Pure_SpiralArm_farm1   | G2= 75.0 B_CH= 5.16x | M-I: lnB=-2.30 UB95=0.041 | M-II: intr=0.034[0.008,0.045] CH=0.16[0.03,0.19]
-  Compact_GC_re1.5       | G2= 60.5 B_CH= 4.67x | M-I: lnB=-4.13 UB95=0.026 | M-II: intr=0.010[0.004,0.041] CH=0.04[0.02,0.17]
-  Extended_GC_re4.0      | G2= 60.0 B_CH= 5.01x | M-I: lnB=-3.72 UB95=0.015 | M-II: intr=0.009[0.004,0.031] CH=0.04[0.02,0.13]
-  Delayed_Old_z_Evol     | G2= 69.4 B_CH=12.49x | M-I: lnB=-5.83 UB95=0.004 | M-II: intr=0.004[0.003,0.006] CH=0.05[0.04,0.07]
-  Low_MWhalo_DM20        | G2= 47.3 B_CH= 4.59x | M-I: lnB=-3.59 UB95=0.033 | M-II: intr=0.021[0.004,0.039] CH=0.09[0.02,0.16]
-  Systematic envelope (8 live variants): B_CHIME in [4.59x, 12.49x], Mode I UB95 in [0.004, 0.046], Mode II med in [0.004, 0.037] (max 97.5% <= 0.052)
+  Best-fit physical parameters (seed 20260710, a0 at f_off=0.000): ism_scale=1.07, ft_thin=0.07, sig_ln_ft=1.52, f_hii=0.83, dm_hii=33.7, ft_hii=57.1, log_E*=41.74, gamma_E=-0.91, beta_z=1.60
+  Best-fit physical parameters (seed 20260710, a35 at f_off=0.035): ism_scale=1.10, ft_thin=0.08, sig_ln_ft=1.47, f_hii=0.86, dm_hii=29.4, ft_hii=52.5, log_E*=41.72, gamma_E=-0.89, beta_z=1.57
+  Regime B (strict zero near-source gas DM_HII=0): logPost=-7418.91 (dPost vs Regime A = -43.45), G2=103.6/39, ism_scale=2.22
 
-ALL CHECKS PASSED cleanly (elapsed 124.5 s).
+  [CHECK 4b] Quantitative Repeater Temporal-Stability Likelihood ln L_rep (Curtin+2025 Table 2, N=5 clean / N=6 all)
+    Quasi-static H II (f_snr=0, L=10 pc, v_perp=100 km/s): lnL_rep(clean5)=-4.82, dlnL_rep(f_off=0.06 vs 0)=+0.0000 (flat in f_off & DM_HII)
+    Expanding SNR age sweep at fitted Regime A DM_loc=33.7 pc cm^-3 (f_snr=1.0):
+      t_SNR= 10 yr: dlnL_rep(clean5, a=2.0)= -3.85 | (clean5, a=1.5)= -3.23 | (all6, a=2.0)= -4.07
+      t_SNR= 20 yr: dlnL_rep(clean5, a=2.0)= -2.36 | (clean5, a=1.5)= -1.77 | (all6, a=2.0)= -2.57
+      t_SNR= 30 yr: dlnL_rep(clean5, a=2.0)= -1.55 | (clean5, a=1.5)= -1.06 | (all6, a=2.0)= -1.75
+      t_SNR= 50 yr: dlnL_rep(clean5, a=2.0)= -0.76 | (clean5, a=1.5)= -0.45 | (all6, a=2.0)= -0.94
+      t_SNR=100 yr: dlnL_rep(clean5, a=2.0)= -0.17 | (clean5, a=1.5)= -0.05 | (all6, a=2.0)= -0.31
+      t_SNR=200 yr: dlnL_rep(clean5, a=2.0)= +0.03 | (clean5, a=1.5)= +0.06 | (all6, a=2.0)= -0.06
+      t_SNR=500 yr: dlnL_rep(clean5, a=2.0)= +0.06 | (clean5, a=1.5)= +0.05 | (all6, a=2.0)= +0.01
+    Fixed-scattering pulsar-like SNR (DM_loc=150, ft_loc=2.89 keeping tau_loc constant, f_snr=1.0, a=2.0):
+      DM_loc=150, t_SNR= 30 yr: dlnL_rep(clean5)= -4.86 | (all6)= -5.07
+      DM_loc=150, t_SNR= 50 yr: dlnL_rep(clean5)= -4.00 | (all6)= -4.21
+      DM_loc=150, t_SNR=100 yr: dlnL_rep(clean5)= -2.66 | (all6)= -2.87
+      DM_loc=150, t_SNR=300 yr: dlnL_rep(clean5)= -0.85 | (all6)= -1.02
+    Regime C refit (forced young SNR t_SNR=20 yr + lnL_rep): dPost vs quasi-static H II = -2.31, fitted DM_loc=33.7, G2=32.6/39
+
+[CHECK 5] Single-Pillar Fixed-Nuisance Diagnostic (at converged a0) & 4-Pillar PPCs (at a15, f_off=0.020)
+  CRAFT_only (no morph)    : dLogL(0.03 vs 0)= -1.41, dLogL(0.095 vs 0)= -4.52, dLogL(0.20 vs 0)=  -9.74
+  DSA110_only (DM+tau+RM)  : dLogL(0.03 vs 0)= -0.37, dLogL(0.095 vs 0)= -1.42, dLogL(0.20 vs 0)=  -3.64
+  CHIME_Cat2_only          : dLogL(0.03 vs 0)=-12.82, dLogL(0.095 vs 0)=-90.47, dLogL(0.20 vs 0)=-264.17
+  Localized_only           : dLogL(0.03 vs 0)= -1.77, dLogL(0.095 vs 0)= -5.94, dLogL(0.20 vs 0)= -13.43
+  PPC CRAFT : z_med=0.24, DMh_med=170, tauH_med=1.70ms, |RM|_med=158, |B|<6uG=0.984, q<0.35=0.266, slope=-272, rp_med=0.80, rp_rice_med=1.07 (KS p=0.874)
+  PPC DSA110: z_med=0.38, DMh_med=185, tauH_med=2.52ms, |RM|_med=176, |B|<6uG=0.983, q<0.35=0.268, slope=-267, rp_med=0.80
+  PPC CHIME : z_med=0.39, DMh_med=124, tauH_med=0.09ms, |RM|_med=81, |B|<6uG=0.997, q<0.35=0.213, slope=-198, rp_med=0.93, DMex=[186,487,1114], tau>=0.5=0.416 (med=2.46ms)
+
+[CHECK 6] True One-Ingredient-at-a-Time Profiled Chawla+2022 (2107.10858) Ablation (N_pool=20,000)
+  (All nuisance parameters freely refitted at EVERY f_off, cross-polished)
+  Step 0a: Strong CGM + PulsarLoc(DM>=100) + bz=0        : best f_off=0.10 (f_CH=0.35), dLogL=+10.83, dPost=+10.95, G2(0)=142.7 -> 121.0
+  Step 0b: Strong CGM + FreeLoc + bz free (CHIME-only)   : best f_off=0.25 (f_CH=0.70), dLogL=+23.74, dPost=+24.53, G2(0)=119.9 ->  72.4
+  Step 1 : Weak CGM + PulsarLoc(DM>=100) + bz=0          : best f_off=0.02 (f_CH=0.16), dLogL= +0.27, dPost= +0.39, G2(0)= 95.2 ->  94.6
+  Step 2 : Weak CGM + Ceiling(DM<=50,RM<=1128) + bz=0    : best f_off=0.05 (f_CH=0.24), dLogL=+12.42, dPost=+11.94, G2(0)=106.2 ->  81.4
+  Step 3a: Weak CGM + FreeLoc + bz free (CHIME-only)     : best f_off=0.05 (f_CH=0.22), dLogL= +6.14, dPost= +6.46, G2(0)= 54.5 ->  42.2
+  Step 3b: Weak CGM + Ceiling(DM<=50,RM<=1128) + bz free : best f_off=0.02 (f_CH=0.09), dLogL= +4.05, dPost= +3.99, G2(0)= 48.3 ->  40.2
+  Step 4 : + Localized CRAFT/DSA-110/RM (Mode I, 5-seed) : lnB10=-3.44, UB95 intr<=0.028 (CHIME<=0.13)
+  Step 5 : + Unbiased CRAFT elliptical (Mode II, 5-seed) : intr=0.018 [0.004,0.035], CHIME=0.09 [0.02,0.16]  (19.0s)
+
+[CHECK 7] Orthogonal 10-Variant Live Systematic Sensitivity Check (N_pool = 16,000)
+  Static_Hosts_bz0       | G2=103.8 B_CH= 6.90x | M-I: lnB=-4.94 UB95=0.019 | M-II: intr=0.017[0.004,0.042] CH=0.10[0.02,0.24]
+  Zero_Intervening_ISM   | G2= 53.4 B_CH= 5.72x | M-I: lnB=-3.21 UB95=0.034 | M-II: intr=0.016[0.004,0.046] CH=0.08[0.02,0.21]
+  Smooth_Disk_farm0      | G2= 52.7 B_CH= 5.00x | M-I: lnB=-2.20 UB95=0.045 | M-II: intr=0.034[0.017,0.051] CH=0.15[0.08,0.22]
+  Pure_SpiralArm_farm1   | G2= 52.9 B_CH= 4.92x | M-I: lnB=-4.05 UB95=0.050 | M-II: intr=0.038[0.005,0.059] CH=0.16[0.02,0.24]
+  Compact_GC_re1.5       | G2= 55.8 B_CH= 4.97x | M-I: lnB=-1.19 UB95=0.056 | M-II: intr=0.039[0.017,0.061] CH=0.17[0.08,0.25]
+  Extended_GC_re4.0      | G2= 52.3 B_CH= 5.28x | M-I: lnB=-3.35 UB95=0.027 | M-II: intr=0.019[0.005,0.048] CH=0.09[0.02,0.21]
+  Delayed_Old_z_Evol     | G2= 53.7 B_CH=14.46x | M-I: lnB=-5.72 UB95=0.004 | M-II: intr=0.004[0.003,0.006] CH=0.05[0.04,0.07]
+  Low_MWhalo_DM20        | G2= 43.5 B_CH= 4.88x | M-I: lnB=-4.83 UB95=0.032 | M-II: intr=0.026[0.004,0.051] CH=0.12[0.02,0.22]
+  High_MWhalo_DM55       | G2= 65.7 B_CH= 5.42x | M-I: lnB=-2.56 UB95=0.054 | M-II: intr=0.039[0.007,0.060] CH=0.18[0.04,0.25]
+  TauCut_1.00ms          | G2= 58.3 B_CH= 4.72x | M-I: lnB=-0.01 UB95=0.041 | M-II: intr=0.032[0.019,0.046] CH=0.14[0.08,0.20]
+  Systematic envelope (10 live variants, 13.9s): B_CHIME in [4.72x, 14.46x], Mode I lnB10 in [-5.72, -0.01], Mode I UB95 in [0.004, 0.056], Mode II intr med in [0.004, 0.039] (max 97.5% <= 0.061), CHIME med in [0.05, 0.18]
+
+ALL CHECKS PASSED cleanly (elapsed 65.4 s).
