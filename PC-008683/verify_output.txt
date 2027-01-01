@@ -10,9 +10,13 @@ SECTION 1: PUBLISHED BASELINE CALIBRATION CROSS-CHECKS
 
 [1B] Sherwood et al. (2022) ERL 17, 064022 From-Scratch Reproduction (Model S22):
   Rejection-sampled S22 ensemble: 24949/25000 (99.80%) accepted
-  S22 ocean posterior medians: gamma = 1.454 W m^-2 K^-1 [17-83%: 0.83-2.01], c_u = 9.02, c_l = 164.7 W yr m^-2 K^-1
-  S22 EEI overshoot diagnostic (2006-2018): N = 1.177 W m^-2 [17-83%: 0.86-1.47] (dN = 1.215 vs AR6 0.79 [0.52-1.06] W m^-2)
+  S22 ocean posterior medians: gamma = 1.454 W m^-2 K^-1 [17-83%: 0.83-2.01], c_u = 9.02, c_l = 164.7 W yr m^-2 K^-1 (median c_l/gamma = 116.9 yr; ratio of medians = 113.3 yr)
+  S22 combined energy sink E_S22 = c_u*dTu/dt + c_l*dTl/dt (2006-2018): E_S22 = 1.177 W m^-2 [17-83%: 0.86-1.47] (dE = 1.215; represents N_phys + TOA pattern loss -P_eff per Sherwood 2022 Sec. 2)
   S22 preindustrial volcanic baseline T(1861-1880) = -0.069 K (rel 1850)
+  S22 2.0 C tail anatomy (COM20):
+    Overall S22 (n=24949): med gamma=1.454 W m^-2 K^-1, frac(gamma<0.67)=11.0%
+    Strong-aerosol S22 (Faer<-1.1, n=2811): med gamma=0.646, frac(gamma<0.67)=51.7%
+    S22 T_peak>2.0 C tail (n=366, 1.47%): med gamma=0.261 W m^-2 K^-1 (eff eps=gamma/0.67=0.39), frac(gamma<0.67)=87.4%, med Faer=-1.593 W m^-2, med S=4.49 K
   S22 COM20: T_peak(1850)=1.298 K [5-95%: 1.102-1.706], dT_add=0.108 K, P(>1.50)=15.13% (P>1.525=13.12%), P(>2.00)=1.47%
   S22 COM30: T_peak(1850)=1.536 K [5-95%: 1.302-2.031], dT_add=0.093 K, P(>1.50)=58.74% (P>1.525=52.77%), P(>2.00)=5.69%
   S22 COM40: T_peak(1850)=1.741 K [5-95%: 1.471-2.311], dT_add=0.083 K, P(>1.50)=92.14% (P>1.525=89.12%), P(>2.00)=17.15%
@@ -21,59 +25,97 @@ SECTION 1: PUBLISHED BASELINE CALIBRATION CROSS-CHECKS
 SECTION 2: EXACT ANALYTICAL THEORY & NUMERICAL INTEGRITY CHECKS
 ========================================================================================
 
-[2A] Exact Isomorphism, Stability & 10-yr Step-Response Over-Damping:
-  Algebraic isomorphism max |T_eff(t) - T_S22(t)| over 0-100 yr = 0.00e+00 K
-  10-yr unit-step response: physical ocean (g=0.67) = 0.484 vs S22 proxy (g=1.45) = 0.370 K/(W m^-2) (-23.4% over-damping)
-  3-state EBM positive-real stability: max Re(pole) across alpha_f in [0,4] = -1.0421e-03 yr^-1 (< 0)
+[2A] Exact Isomorphism, Combined Energy Sink Identity (Eq. 3), Stability & 10-yr Step-Response Damping:
+  Algebraic isomorphism max |X_eff(t) - X_S22(t)| over 0-100 yr = 0.00e+00 K
+  Combined energy sink Eq. (3) max |E_S22 - (N_phys - P_eff)| = 1.11e-16 W m^-2
+  10-yr unit-step response: physical ocean (g=0.67) = 0.484 vs S22 proxy (g=1.45) = 0.370 K/(W m^-2) (-23.4% damping relative to physical ocean)
+  3-state EBM positive-real stability: max Re(pole) across alpha_f in [-1.1, 4.0] (> -lam_lt) = -1.0421e-03 yr^-1 (< 0); min [Re Z(s) - (lam_lt + min(0, alpha_f))] = 0.00e+00
 
 [2B] Energy Conservation, Pattern Calibration & Timestep Convergence:
   Heat conservation (1850-2100): dH=59.184604 vs int(N dt)=59.184604 W yr m^-2 (rel err=3.12e-15)
   Timestep convergence (substeps=2 vs 16): |dT_peak| = 0.00021 K
   Historical P_ref calibration error (mixed 50/50 F1+F2+U): |P_sim - P_target| = 0.00013 W m^-2
+  COM26 CO2 drawdown interpolation spread (0-20 yr post-cutoff): max |d30_ext - d20| = 0.0253 W m^-2 (0.4/0.6 blend unc <= 0.0152 W m^-2)
 
-[2C] Analytical Sign-Flip Crossover Theory (phi_rel(t'_*) vs phi_crit):
-  Process+Paleo anchored (S: 2.95->3.31 K): phi_crit = 0.65 (baseline T_peak=1.455 K at t'=7.6 yr)
-    Unforced tau_u= 3.0 yr: dT_peak = +0.050 K (t'_pk=10.5 yr), dT(80yr) = +0.102 K
-    Unforced tau_u= 5.0 yr: dT_peak = +0.020 K (t'_pk=11.2 yr), dT(80yr) = +0.101 K
-    Unforced tau_u= 8.0 yr: dT_peak = -0.015 K (t'_pk=11.1 yr), dT(80yr) = +0.100 K
-    Unforced tau_u=12.0 yr: dT_peak = -0.045 K (t'_pk=10.1 yr), dT(80yr) = +0.097 K
-    Unforced tau_u=20.0 yr: dT_peak = -0.073 K (t'_pk= 8.5 yr), dT(80yr) = +0.088 K
-    Unforced tau_u=40.0 yr: dT_peak = -0.094 K (t'_pk= 7.3 yr), dT(80yr) = +0.049 K
-    Forced F1 tau_f= 30.0 yr: dT_peak = -0.133 K (t'_pk= 6.4 yr), dT(80yr) = +0.065 K
-    Forced F1 tau_f= 60.0 yr: dT_peak = -0.134 K (t'_pk= 5.9 yr), dT(80yr) = +0.011 K
-    Forced F1 tau_f=150.0 yr: dT_peak = -0.134 K (t'_pk= 5.7 yr), dT(80yr) = -0.063 K
-  Historical-Only unanchored (S: 3.37->4.46 K): phi_crit = 0.31 (baseline T_peak=1.560 K at t'=8.9 yr)
-    Unforced tau_u= 3.0 yr: dT_peak = +0.198 K (t'_pk=13.3 yr), dT(80yr) = +0.271 K
-    Unforced tau_u= 5.0 yr: dT_peak = +0.169 K (t'_pk=14.3 yr), dT(80yr) = +0.270 K
-    Unforced tau_u= 8.0 yr: dT_peak = +0.130 K (t'_pk=14.9 yr), dT(80yr) = +0.268 K
-    Unforced tau_u=12.0 yr: dT_peak = +0.092 K (t'_pk=14.5 yr), dT(80yr) = +0.264 K
-    Unforced tau_u=20.0 yr: dT_peak = +0.048 K (t'_pk=12.8 yr), dT(80yr) = +0.252 K
-    Unforced tau_u=40.0 yr: dT_peak = +0.011 K (t'_pk=10.8 yr), dT(80yr) = +0.203 K
-    Forced F1 tau_f= 30.0 yr: dT_peak = -0.073 K (t'_pk=80.0 yr), dT(80yr) = +0.191 K
-    Forced F1 tau_f= 60.0 yr: dT_peak = -0.087 K (t'_pk= 8.4 yr), dT(80yr) = +0.116 K
-    Forced F1 tau_f=150.0 yr: dT_peak = -0.084 K (t'_pk= 8.0 yr), dT(80yr) = +0.019 K
+[2C] Exact Green's-Function Crossover Criterion & Quasi-Steady Heuristic Error Decomposition:
+  Process+Paleo anchored (S: 2.95->3.31 K):
+    Baseline T0_peak=1.4553 K at t'_0=7.55 yr | quasi-steady phi_crit^(0)=0.648 | exact suff phi_crit(t'_0)=0.572 | a priori min phi_crit^peak=0.5720 at t'=7.70 yr | exact crossover tau_u*=6.56 yr (a priori 6.56 yr)
+    Unforced tau_u= 3.0 yr: dT_pk=+0.0500 K (t'_P=10.50, G-err=9.1e-08) | exact phi_bar=0.848 vs c_pk=0.629 | heur phi=0.970 vs c0=0.648 [err: warm=+0.082, lag=-0.122, shift=-0.063] | dT80=+0.102
+    Unforced tau_u= 5.0 yr: dT_pk=+0.0198 K (t'_P=11.15, G-err=6.2e-08) | exact phi_bar=0.738 vs c_pk=0.652 | heur phi=0.892 vs c0=0.648 [err: warm=+0.082, lag=-0.155, shift=-0.087] | dT80=+0.101
+    Unforced tau_u= 8.0 yr: dT_pk=-0.0153 K (t'_P=11.05, G-err=2.1e-07) | exact phi_bar=0.582 vs c_pk=0.648 | heur phi=0.749 vs c0=0.648 [err: warm=+0.082, lag=-0.167, shift=-0.083] | dT80=+0.100
+    Unforced tau_u=12.0 yr: dT_pk=-0.0451 K (t'_P=10.05, G-err=7.6e-07) | exact phi_bar=0.414 vs c_pk=0.614 | heur phi=0.567 vs c0=0.648 [err: warm=+0.081, lag=-0.154, shift=-0.048] | dT80=+0.097
+    Unforced tau_u=20.0 yr: dT_pk=-0.0732 K (t'_P= 8.50, G-err=1.5e-06) | exact phi_bar=0.235 vs c_pk=0.578 | heur phi=0.346 vs c0=0.648 [err: warm=+0.078, lag=-0.112, shift=-0.008] | dT80=+0.088
+    Unforced tau_u=40.0 yr: dT_pk=-0.0940 K (t'_P= 7.30, G-err=2.1e-06) | exact phi_bar=0.107 vs c_pk=0.574 | heur phi=0.167 vs c0=0.648 [err: warm=+0.074, lag=-0.060, shift=-0.001] | dT80=+0.049
+    Unforced tau_u=80.0 yr: dT_pk=-0.1037 K (t'_P= 6.70, G-err=2.3e-06) | exact phi_bar=0.050 vs c_pk=0.585 | heur phi=0.080 vs c0=0.648 [err: warm=+0.072, lag=-0.030, shift=-0.009] | dT80=-0.018
+    A priori exact criterion np.any(phi_bar > phi_crit^peak) == (dT_pk > 0): 7/7 (100.0%), |tau_u*_apriori - tau_u*_ODE|=3.89e-06 yr
+    Envelope comparative statics: tangency t'_*=11.20 yr, d(tau_u*)/d(dTb)=6.0722 yr K^-1 (FD eps=1e-4: 6.0722, rel err=2.19e-09 < 1e-6)
+    Stylized tau_u*(dTb) across 2020-2040 baseline warming (+0.000, +0.161, +0.258, +0.473 K): 6.56 -> 7.60 -> 8.30 -> 10.11 yr (tracks full Bayesian 7.11 -> 8.15 -> 8.77 -> 11.42 yr)
+    Forced F1 tau_f= 30.0 yr: dT_pk=-0.1334 K (t'_P= 6.35 yr), dT(80yr)=+0.065 K
+    Forced F1 tau_f= 60.0 yr: dT_pk=-0.1340 K (t'_P= 5.90 yr), dT(80yr)=+0.011 K
+    Forced F1 tau_f=150.0 yr: dT_pk=-0.1340 K (t'_P= 5.70 yr), dT(80yr)=-0.063 K
+  Historical-Only unanchored (S: 3.37->4.46 K):
+    Baseline T0_peak=1.5598 K at t'_0=8.85 yr | quasi-steady phi_crit^(0)=0.307 | exact suff phi_crit(t'_0)=0.106 | a priori min phi_crit^peak=0.1037 at t'=9.35 yr | exact crossover tau_u*=56.66 yr (a priori 56.66 yr)
+    Unforced tau_u= 3.0 yr: dT_pk=+0.1980 K (t'_P=13.30, G-err=1.0e-06) | exact phi_bar=0.895 vs c_pk=0.181 | heur phi=0.988 vs c0=0.307 [err: warm=+0.219, lag=-0.093, shift=-0.093] | dT80=+0.271
+    Unforced tau_u= 5.0 yr: dT_pk=+0.1689 K (t'_P=14.25, G-err=1.3e-06) | exact phi_bar=0.811 vs c_pk=0.212 | heur phi=0.942 vs c0=0.307 [err: warm=+0.219, lag=-0.131, shift=-0.125] | dT80=+0.270
+    Unforced tau_u= 8.0 yr: dT_pk=+0.1302 K (t'_P=14.85, G-err=1.2e-06) | exact phi_bar=0.691 vs c_pk=0.233 | heur phi=0.844 vs c0=0.307 [err: warm=+0.219, lag=-0.153, shift=-0.145] | dT80=+0.268
+    Unforced tau_u=12.0 yr: dT_pk=+0.0919 K (t'_P=14.45, G-err=8.9e-07) | exact phi_bar=0.544 vs c_pk=0.219 | heur phi=0.700 vs c0=0.307 [err: warm=+0.219, lag=-0.156, shift=-0.131] | dT80=+0.264
+    Unforced tau_u=20.0 yr: dT_pk=+0.0483 K (t'_P=12.75, G-err=2.4e-07) | exact phi_bar=0.340 vs c_pk=0.164 | heur phi=0.471 vs c0=0.307 [err: warm=+0.219, lag=-0.131, shift=-0.076] | dT80=+0.252
+    Unforced tau_u=40.0 yr: dT_pk=+0.0110 K (t'_P=10.85, G-err=5.0e-07) | exact phi_bar=0.160 vs c_pk=0.118 | heur phi=0.238 vs c0=0.307 [err: warm=+0.214, lag=-0.078, shift=-0.025] | dT80=+0.203
+    Unforced tau_u=80.0 yr: dT_pk=-0.0076 K (t'_P= 9.90, G-err=9.0e-07) | exact phi_bar=0.076 vs c_pk=0.106 | heur phi=0.116 vs c0=0.307 [err: warm=+0.209, lag=-0.041, shift=-0.008] | dT80=+0.122
+    A priori exact criterion np.any(phi_bar > phi_crit^peak) == (dT_pk > 0): 7/7 (100.0%), |tau_u*_apriori - tau_u*_ODE|=1.58e-03 yr
+    Envelope comparative statics: tangency t'_*=10.30 yr, d(tau_u*)/d(dTb)=330.7543 yr K^-1 (FD eps=1e-4: 330.7544, rel err=2.96e-07 < 1e-6)
+    Forced F1 tau_f= 30.0 yr: dT_pk=-0.0731 K (t'_P=80.00 yr), dT(80yr)=+0.191 K
+    Forced F1 tau_f= 60.0 yr: dT_pk=-0.0869 K (t'_P= 8.35 yr), dT(80yr)=+0.116 K
+    Forced F1 tau_f=150.0 yr: dT_pk=-0.0838 K (t'_P= 8.00 yr), dT(80yr)=+0.019 K
+  Non-exponential schedules under Process+Paleo anchored baseline (Proposition 3 Eq. 17, arbitrary continuous phi_rel):
+    Delayed sigmoid flip t_f=4yr (to 0)             : dT_pk=+0.0450 K (t'_P=11.20 yr, G-err=6.1e-07) | exact phi_bar=0.848 vs c_pk=0.654 | a priori=True  | dT80=+0.100
+    Delayed sigmoid flip t_f=8yr (to 0)             : dT_pk=-0.0054 K (t'_P=14.85 yr, G-err=8.4e-07) | exact phi_bar=0.788 vs c_pk=0.810 | a priori=False | dT80=+0.100
+    Delayed IPO overshoot t_f=8yr (to +0.30 W m^-2) : dT_pk=+0.1322 K (t'_P=17.85 yr, G-err=3.2e-06) | exact phi_bar=1.467 vs c_pk=0.941 | a priori=True  | dT80=+0.288
+    Delayed IPO overshoot t_f=15yr (to +0.30 W m^-2): dT_pk=+0.0623 K (t'_P=27.05 yr, G-err=3.4e-06) | exact phi_bar=1.499 vs c_pk=1.260 | a priori=True  | dT80=+0.283
+    Non-exponential Proposition 3 Eq. (17) summary: a priori sign match = 4/4 (100.0%), max |dT_pk - dT_pk_green| = 3.36e-06 K (< 5e-5 K)
+  Real non-exponential Sherwood et al. (2022) COM20 forcing (all 4 ZECMIP carbon trajectories, Process+Paleo):
+    Carbon 0: T0_pk=1.4894 K (t'_0=7.25 yr) | min phi_crit=0.5640 (t'=7.38 yr) | tau_u*=6.02 yr (a priori 6.02 yr) | sign match=7/7 | max G-err=1.52e-05 K
+    Carbon 1: T0_pk=1.4848 K (t'_0=7.00 yr) | min phi_crit=0.5655 (t'=7.25 yr) | tau_u*=5.82 yr (a priori 5.82 yr) | sign match=7/7 | max G-err=1.53e-05 K
+    Carbon 2: T0_pk=1.4899 K (t'_0=7.25 yr) | min phi_crit=0.5636 (t'=7.50 yr) | tau_u*=6.19 yr (a priori 6.19 yr) | sign match=7/7 | max G-err=1.51e-05 K
+    Carbon 3: T0_pk=1.4735 K (t'_0=7.12 yr) | min phi_crit=0.5681 (t'=7.25 yr) | tau_u*=5.95 yr (a priori 5.95 yr) | sign match=7/7 | max G-err=1.52e-05 K
+    Real Sherwood COM20 Proposition 3 Eq. (17) summary: a priori sign match = 28/28 (100.0%), tau_u* = (6.02, 5.82, 6.19, 5.95) yr, max |dT_pk - dT_pk_green| = 1.53e-05 K (< 5e-5 K)
+
+[2D] Proposition 4 — Exact Forced-vs.-Exogenous Dominance & Tail-Sign-Reversal Theorem (Eqs. 19-20):
+  Bulk cooling (P0=-0.45, S=3.31 K, Faer=-0.85):
+    tau= 30.0 yr (af=+0.8405): T_U^pk=1.3682 K (t'_U= 7.70) -> T_F1^pk=1.3219 K (t'_F1= 6.35), dPk=-0.0462 K | Eq19 err=1.16e-06 W m^-2, Eq20 err(t'_F1,t'_U)=(9.02e-07, 4.01e-07) K
+    tau= 60.0 yr (af=+0.6142): T_U^pk=1.3548 K (t'_U= 6.90) -> T_F1^pk=1.3213 K (t'_F1= 5.90), dPk=-0.0335 K | Eq19 err=4.91e-07 W m^-2, Eq20 err(t'_F1,t'_U)=(9.32e-07, 6.69e-07) K
+    tau=113.0 yr (af=+0.5081): T_U^pk=1.3489 K (t'_U= 6.55) -> T_F1^pk=1.3213 K (t'_F1= 5.75), dPk=-0.0276 K | Eq19 err=2.33e-07 W m^-2, Eq20 err(t'_F1,t'_U)=(8.57e-07, 6.93e-07) K
+  Strong-aer tail (P0=+0.25, S=4.50 K, Faer=-1.60):
+    tau= 60.0 yr (af=-0.3412): T_U^pk=1.9299 K (t'_U=12.15) -> T_F1^pk=2.0804 K (t'_F1=13.85), dPk=+0.1505 K | Eq19 err=6.18e-07 W m^-2, Eq20 err(t'_F1,t'_U)=(7.61e-07, 5.08e-07) K
+    tau=113.0 yr (af=-0.2823): T_U^pk=1.9385 K (t'_U=12.45) -> T_F1^pk=2.0691 K (t'_F1=14.20), dPk=+0.1307 K | Eq19 err=2.97e-07 W m^-2, Eq20 err(t'_F1,t'_U)=(6.55e-07, 4.49e-07) K
+  Proposition 4 summary across all 5 cases: max Eq19 err=1.16e-06 W m^-2 (<1e-5), max Eq20 err(t'_F1, t'_U)=(9.32e-07, 6.93e-07) K (<1e-5); opposite-sign peak dominance verified 5/5.
 
 ========================================================================================
 SECTION 3: JOINT BAYESIAN INFERENCE AT COM20 (M=30,000, PHYSICAL CMIP5/6 OCEAN)
 ========================================================================================
-  Model 0 (det, P=0)             | ESS= 10946 | Tmax(1850)=1.444 (+-0.002) | Tmax(1870)=1.546 | dTadd=0.276 | P>1.5= 38.1% (+-0.4) | P>2.0= 1.71% (+-0.17) | T2100=0.968
+  Model 0 (det, P=0)             | ESS= 10946 | Tmax(1850)=1.444 (+-0.002) | Tmax(1870)=1.546 | dTadd=0.276 | P>1.5= 38.1% (+-0.5) | P>2.0= 1.71% (+-0.12) | T2100=0.968
     Posterior: S=2.94 [17-83%: 2.42-3.70, 5-95%: 2.15-4.57] K, F_aerh=-1.04 [17-83%: -1.28 to -0.79] W m^-2
     Energy budget: dT_0618=1.019 K, N_0618=0.798 W m^-2, P_ref=+0.000 [17-83%: +0.00 to +0.00] W m^-2, T(1861-80)=-0.104 K
     Peak/2100: T_peak(1850) 5-95%=[1.201, 1.827], SD=0.199 K, y_peak med=2027.0; P_1870(>1.5)=59.2%, P_1870(>2.0)=4.59%
     Trade-off correlations: corr(S, F_aerh)=-0.722
-  Model P (det, full prior)      | ESS=  7166 | Tmax(1850)=1.372 (+-0.002) | Tmax(1870)=1.466 | dTadd=0.214 | P>1.5= 26.9% (+-0.3) | P>2.0= 1.42% (+-0.30) | T2100=1.021
+  Model P (det, full prior)      | ESS=  7166 | Tmax(1850)=1.372 (+-0.002) | Tmax(1870)=1.466 | dTadd=0.214 | P>1.5= 26.9% (+-0.5) | P>2.0= 1.42% (+-0.14) | T2100=1.021
     Posterior: S=3.31 [17-83%: 2.66-4.39, 5-95%: 2.31-5.92] K, F_aerh=-0.83 [17-83%: -1.11 to -0.56] W m^-2
     Energy budget: dT_0618=1.003 K, N_0618=0.766 W m^-2, P_ref=-0.399 [17-83%: -0.67 to -0.14] W m^-2, T(1861-80)=-0.096 K
     Peak/2100: T_peak(1850) 5-95%=[1.129, 1.772], SD=0.206 K, y_peak med=2027.0; P_1870(>1.5)=44.0%, P_1870(>2.0)=3.58%
     Trade-off correlations: corr(P_ref, F_aerh)=-0.484, corr(S, F_aerh)=-0.446, corr(P_ref, S)=-0.313
+  Calibration audit [Model P (full, M=30k)   ]: wmed|P_sim-P_targ|=3.61e-05 W m^-2 (unw med=1.47e-04), wp99=6.63e-03 (unw p95=1.38e-02, max=3.53e-01)
+  Pole audit [Model P (full, M=30k)   ]: neg alpha_f=1395/30000 (4.65%), lam_lt+alpha_f>0: 100.00% all / 100.00% neg (viol=0, min=+0.2789), min(c2*c1-c0)=4.46e-05, max Re(pole)=-1.0228e-03 yr^-1, unstable=0
 
-[3B] Apples-to-Apples Stochastic OU Decomposition (Jensen uplift vs historical pattern shift):
-  Model 0 + OU (sig=0.20)        | ESS= 10946 | Tmax(1850)=1.452 (+-0.001) | Tmax(1870)=1.555 | dTadd=0.285 | P>1.5= 40.3% (+-0.1) | P>2.0= 2.14% (+-0.21) | T2100=0.970
-  Model P + OU (sig=0.20)        | ESS=  7166 | Tmax(1850)=1.390 (+-0.001) | Tmax(1870)=1.485 | dTadd=0.234 | P>1.5= 30.5% (+-0.3) | P>2.0= 2.05% (+-0.37) | T2100=1.026
-  Model P unf + OU (sig=0.20)    | ESS=  7127 | Tmax(1850)=1.435 (+-0.001) | Tmax(1870)=1.536 | dTadd=0.273 | P>1.5= 38.5% (+-0.2) | P>2.0= 3.76% (+-0.41) | T2100=1.053
-  Model 0 + OU (sig=0.30)        | ESS= 10946 | Tmax(1850)=1.466 (+-0.000) | Tmax(1870)=1.570 | dTadd=0.299 | P>1.5= 43.3% (+-0.0) | P>2.0= 2.95% (+-0.16) | T2100=0.970
-  Model P + OU (sig=0.30)        | ESS=  7166 | Tmax(1850)=1.417 (+-0.001) | Tmax(1870)=1.512 | dTadd=0.261 | P>1.5= 35.3% (+-0.3) | P>2.0= 3.26% (+-0.17) | T2100=1.025
-  Model P unf + OU (sig=0.30)    | ESS=  7127 | Tmax(1850)=1.465 (+-0.002) | Tmax(1870)=1.567 | dTadd=0.305 | P>1.5= 43.8% (+-0.2) | P>2.0= 5.52% (+-0.45) | T2100=1.051
+[3B] Apples-to-Apples Multi-Realization Stochastic OU Decomposition (K=8, 240,000 trajectories/row, CRN):
+  Post-cutoff OU exactness check (M=500 full Model P + OU, seed=730): max|dT_peak|=4.44e-16 K, max|dT_2100|=2.22e-16 K
+  Model 0 + OU (sig=0.20)        | ESS= 10946 | Tmax(1850)=1.452 (+-0.002) | Tmax(1870)=1.555 | dTadd=0.285 | P>1.5= 40.2% (+-0.4) | P>2.0= 2.20% (+-0.11) | T2100=0.969
+  Model P + OU (sig=0.20)        | ESS=  7166 | Tmax(1850)=1.389 (+-0.002) | Tmax(1870)=1.485 | dTadd=0.234 | P>1.5= 30.6% (+-0.5) | P>2.0= 2.12% (+-0.15) | T2100=1.023
+  Model P unf + OU (sig=0.20)    | ESS=  7127 | Tmax(1850)=1.434 (+-0.003) | Tmax(1870)=1.537 | dTadd=0.276 | P>1.5= 38.7% (+-0.5) | P>2.0= 3.81% (+-0.20) | T2100=1.049
+    Paired CRN shift P(>2.0) [sig=0.20, K=8]: MP - M0 = -0.08 +- 0.17 pp (paired IS SE; cross-seed SE 0.03 pp); MP unf - M0 = +1.61 +- 0.21 pp (cross-seed SE 0.05 pp; 1.73x M0+OU)
+  Model 0 + OU (sig=0.30)        | ESS= 10946 | Tmax(1850)=1.466 (+-0.002) | Tmax(1870)=1.570 | dTadd=0.299 | P>1.5= 43.2% (+-0.4) | P>2.0= 2.94% (+-0.12) | T2100=0.970
+  Model P + OU (sig=0.30)        | ESS=  7166 | Tmax(1850)=1.416 (+-0.002) | Tmax(1870)=1.511 | dTadd=0.260 | P>1.5= 35.3% (+-0.5) | P>2.0= 2.99% (+-0.17) | T2100=1.025
+  Model P unf + OU (sig=0.30)    | ESS=  7127 | Tmax(1850)=1.462 (+-0.003) | Tmax(1870)=1.566 | dTadd=0.304 | P>1.5= 43.8% (+-0.5) | P>2.0= 5.27% (+-0.22) | T2100=1.051
+    Paired CRN shift P(>2.0) [sig=0.30, K=8]: MP - M0 = +0.05 +- 0.19 pp (paired IS SE; cross-seed SE 0.06 pp); MP unf - M0 = +2.33 +- 0.24 pp (cross-seed SE 0.05 pp; 1.79x M0+OU)
 
 ========================================================================================
 SECTION 4: CONDITIONAL MECHANISTIC REGIME SWEEP AT COM20 (vs MODEL 0 BASELINE)
@@ -83,13 +125,14 @@ SECTION 4: CONDITIONAL MECHANISTIC REGIME SWEEP AT COM20 (vs MODEL 0 BASELINE)
   Pure unforced (tau_u=10 yr)       | Tmax=1.424 (-0.020) | dTadd=0.269 | P>1.5= 36.3% ( -1.7pp) | P>2.0= 3.16% (+1.44pp) | T2100=1.056 (+0.088)
   Pure unforced (tau_u=20 yr)       | Tmax=1.390 (-0.053) | dTadd=0.233 | P>1.5= 30.6% ( -7.5pp) | P>2.0= 2.09% (+0.37pp) | T2100=1.047 (+0.078)
   Pure unforced (tau_u=40 yr)       | Tmax=1.375 (-0.069) | dTadd=0.215 | P>1.5= 27.5% (-10.5pp) | P>2.0= 1.46% (-0.25pp) | T2100=1.009 (+0.041)
-  Pure unforced + OU (15y, 0.30)    | Tmax=1.459 (+0.015) | dTadd=0.303 | P>1.5= 42.9% ( +4.8pp) | P>2.0= 5.17% (+3.45pp) | T2100=1.061 (+0.093)
+  Pure unforced + OU (15y, 0.30)    | Tmax=1.457 (+0.013) | dTadd=0.301 | P>1.5= 42.7% ( +4.6pp) | P>2.0= 5.20% (+3.48pp) | T2100=1.057 (+0.089)
   50/50 split (15y U / 60y F1)      | Tmax=1.357 (-0.087) | dTadd=0.200 | P>1.5= 24.1% (-14.0pp) | P>2.0= 0.93% (-0.78pp) | T2100=1.024 (+0.056)
   Pure forced F1 GHG (tau_f=30y)    | Tmax=1.335 (-0.109) | dTadd=0.172 | P>1.5= 20.2% (-17.8pp) | P>2.0= 0.76% (-0.96pp) | T2100=1.050 (+0.082)
   Pure forced F1 GHG (tau_f=60y)    | Tmax=1.325 (-0.119) | dTadd=0.168 | P>1.5= 18.5% (-19.6pp) | P>2.0= 0.54% (-1.17pp) | T2100=0.999 (+0.031)
   Pure forced F1 GHG (tau_f=150y)   | Tmax=1.318 (-0.126) | dTadd=0.166 | P>1.5= 17.5% (-20.6pp) | P>2.0= 0.48% (-1.24pp) | T2100=0.927 (-0.041)
   Pure forced F2 aer (tau_fa=10y)   | Tmax=1.411 (-0.033) | dTadd=0.261 | P>1.5= 34.6% ( -3.4pp) | P>2.0= 2.81% (+1.09pp) | T2100=1.037 (+0.069)
   Full prior mixture (mean-rev)     | Tmax=1.372 (-0.072) | dTadd=0.214 | P>1.5= 26.9% (-11.2pp) | P>2.0= 1.42% (-0.29pp) | T2100=1.021 (+0.053)
+  Full Bayesian COM20 pure-unforced crossovers (Process+Paleo): median T_peak tau_u* = 7.11 yr, P(>1.5 C) tau_u* = 8.48 yr
 
 ========================================================================================
 SECTION 5: DATASET SENSITIVITIES, AR6 LAND-USE ALBEDO & HISTORICAL-ONLY / ZHOU BRIDGE
@@ -105,59 +148,159 @@ SECTION 5: DATASET SENSITIVITIES, AR6 LAND-USE ALBEDO & HISTORICAL-ONLY / ZHOU B
   AR6+LU Albedo (-0.18): Model P       | S=3.43 | Faer=-0.76 | Pref=-0.36 | Tmax=1.334 | dTadd=0.187 | P>1.5= 20.9% | P>2.0= 0.67% | T2100=0.933
 
 [5B] Historical-Only Prior (Uniform ECS 1-7 K) & Constant-Forcing Bridge to Zhou (2021):
-  COM20 Hist-Only Model 0 (P=0)      | S=3.41 [17-83%: 2.41-5.03] | Faer=-1.16 | Tmax=1.547 | P>1.5= 56.3% | P>2.0= 8.69% | T2100=1.075
-  COM20 Hist-Only Model P (full)     | S=4.53 [17-83%: 3.09-6.02] | Faer=-0.94 | Tmax=1.506 | P>1.5= 51.0% | P>2.0= 3.74% | T2100=1.223
-  Const-Forcing Hist-Only (P=0)      | S=3.41 | T_eq=2.06 K [5-95%: 1.47-3.14] | T_2100=1.517 K
-  Const-Forcing Hist-Only (P!=0)     | S=4.53 | T_eq=2.94 K [5-95%: 1.78-4.38] | T_2100=1.781 K
+  COM20 Hist-Only Model 0 (P=0)      | S=3.41 [17-83%: 2.41-5.03] | Faer=-1.16 | Pref=+0.00 | Tmax=1.547 | dTadd=0.364 | P>1.5= 56.3% | P>2.0= 8.69% | T2100=1.075
+  COM20 Hist-Only Model P (full)     | S=4.53 [17-83%: 3.09-6.02] | Faer=-0.94 | Pref=-0.47 | Tmax=1.506 | dTadd=0.333 | P>1.5= 51.0% | P>2.0= 3.74% | T2100=1.223
+  Historical-Only pure-unforced posterior: S=4.52 K, Faer=-0.94, Pref=-0.470 W m^-2
+    Hist-Only Unforced (tau_u= 5.0 yr) | Tmax=1.686 (+0.139) | dTadd=0.508 | P>1.5= 73.0% (+16.6pp) | P>2.0=13.40% (+4.72pp) | T2100=1.301 (+0.226)
+    Hist-Only Unforced (tau_u=10.0 yr) | Tmax=1.623 (+0.076) | dTadd=0.442 | P>1.5= 66.5% (+10.2pp) | P>2.0= 9.23% (+0.54pp) | T2100=1.296 (+0.222)
+    Hist-Only Unforced (tau_u=20.0 yr) | Tmax=1.559 (+0.012) | dTadd=0.377 | P>1.5= 58.9% ( +2.5pp) | P>2.0= 5.60% (-3.09pp) | T2100=1.279 (+0.204)
+    Hist-Only Unforced (tau_u=40.0 yr) | Tmax=1.516 (-0.031) | dTadd=0.337 | P>1.5= 52.9% ( -3.5pp) | P>2.0= 3.67% (-5.02pp) | T2100=1.224 (+0.150)
+    Hist-Only Unforced (tau_u=80.0 yr) | Tmax=1.497 (-0.050) | dTadd=0.315 | P>1.5= 49.5% ( -6.8pp) | P>2.0= 2.86% (-5.83pp) | T2100=1.123 (+0.048)
+  Full Bayesian COM20 pure-unforced crossovers (Historical-Only): median T_peak tau_u* = 23.21 yr, P(>1.5 C) tau_u* = 26.85 yr
+  Const-Forcing Hist-Only (P=0)      | S=3.41 | T_eq(P_inf=0)=2.06 K [5-95%: 1.47-3.14] | T_2100=1.517 K
+  Const-Forcing Hist-Only (P!=0)     | S=4.53 | T_eq(P_inf=0)=2.94 K [5-95%: 1.78-4.38] (ODE fixed pt w/ const-aer P_f2: 2.87 K [5-95%: 1.75-4.22]) | T_2100=1.781 K
+
+[5C] Structural Robustness Audits (Onset Timing, Prior corr(gamma, dlam), Sub-Annual OU, ZECMIP Carbon Cycle, Likelihoods, Pattern Priors, Prior corr(lam_lt, dlam)):
+  (i) Unforced historical onset-ramp timing (Model P COM20):
+    1980-2006 (baseline)   | ESS=  7166 | Tmax=1.372 | dTadd=0.214 | P>1.5= 26.9% | P>2.0= 1.42% | T2100=1.021
+    1960-2006 (earlier)    | ESS=  7102 | Tmax=1.372 | dTadd=0.213 | P>1.5= 26.8% | P>2.0= 1.42% | T2100=1.019
+    1990-2010 (later)      | ESS=  7228 | Tmax=1.368 | dTadd=0.217 | P>1.5= 26.3% | P>2.0= 1.36% | T2100=1.021
+    1850-2012 (secular)    | ESS=  6796 | Tmax=1.367 | dTadd=0.211 | P>1.5= 25.7% | P>2.0= 1.26% | T2100=1.009
+    Onset-ramp spread: max dT_peak=0.0054 K (<= 0.01 K), max dP(>1.5)=1.22 pp (<= 2.0 pp)
+  (ii) Ocean-mixing vs pattern-effect prior co-variation corr(gamma, dlam) (Model P COM20):
+    corr(gamma, dlam)=-0.5 (emp=-0.495) | ESS=  7212 | gam=0.686 | Pref=-0.409 | Tmax=1.359 (-0.084 vs M0) | dTadd=0.205 | P>1.5= 23.0% | P>2.0= 0.82%
+    corr(gamma, dlam)=+0.0 (emp=+0.001) | ESS=  7166 | gam=0.664 | Pref=-0.399 | Tmax=1.372 (-0.072 vs M0) | dTadd=0.214 | P>1.5= 26.9% | P>2.0= 1.42%
+    corr(gamma, dlam)=+0.5 (emp=+0.497) | ESS=  7160 | gam=0.639 | Pref=-0.410 | Tmax=1.384 (-0.059 vs M0) | dTadd=0.224 | P>1.5= 29.4% | P>2.0= 1.76%
+  (iii) Sub-annual (dt=0.25 yr) vs annual (dt=1 yr, substeps=4) OU discretization (M=5,000 pure unforced, sig=0.30, K=8 coupled):
+    Annual OU (dt=1, substeps=4)     | Tmax=1.4625 K | P>1.5=44.15% | P>2.0= 5.33%
+    Quarterly OU (dt=0.25, ann max)  | Tmax=1.4635 K | P>1.5=44.25% | P>2.0= 5.39%
+    Quarterly OU (dt=0.25, qtr max)  | Tmax=1.4643 K | P>1.5=44.34% | P>2.0= 5.40%
+    Coupled annual/quarterly OU endpoint identity max|Pu_ann - Pu_qtr|=9.44e-15 W m^-2
+  (iv) ZECMIP carbon-cycle stratification (Model 0 vs Model P, COM20; zero extra ODEs):
+    Carbon 0 (dF_50yr=-1.42, dCO2_50yr=-0.64 W m^-2, n=7491): M0=1.445 -> MP=1.382 K (shift=-0.064 K, dP>1.5=-10.1 pp) | T2100: 0.937 -> 0.989 K (+0.053 K)
+    Carbon 1 (dF_50yr=-1.48, dCO2_50yr=-0.70 W m^-2, n=7491): M0=1.442 -> MP=1.368 K (shift=-0.073 K, dP>1.5=-12.7 pp) | T2100: 0.904 -> 0.953 K (+0.049 K)
+    Carbon 2 (dF_50yr=-1.32, dCO2_50yr=-0.54 W m^-2, n=7436): M0=1.450 -> MP=1.376 K (shift=-0.074 K, dP>1.5=-12.5 pp) | T2100: 1.011 -> 1.057 K (+0.046 K)
+    Carbon 3 (dF_50yr=-1.28, dCO2_50yr=-0.51 W m^-2, n=7582): M0=1.435 -> MP=1.364 K (shift=-0.071 K, dP>1.5=-9.4 pp) | T2100: 1.024 -> 1.079 K (+0.056 K)
+    ZECMIP cross-carbon-model peak-shift spread: 0.0100 K (<= 0.025 K); all 4 trajectories negative on T_peak (-0.074 to -0.064 K) and positive on T_2100 (+0.046 to +0.056 K)
+  (v) Observational-constraint & likelihood robustness audit (Model 0 vs Model P, COM20; zero extra ODEs):
+    Baseline Gaussian (T:0.10, N:0.16)   | ESS=(10946, 7166) | M0=1.444 -> MP=1.372 K (-0.072 K, dP>1.5=-11.2 pp, P>2.0:1.71->1.42%) | dT2100=+0.053 K
+    Warming-only Gaussian (no EEI)       | ESS=(12534, 8335) | M0=1.450 -> MP=1.371 K (-0.080 K, dP>1.5=-12.4 pp, P>2.0:2.13->1.38%) | dT2100=+0.043 K
+    Sherwood top-hat T[0.89,1.17]        | ESS=(10287, 6540) | M0=1.450 -> MP=1.374 K (-0.076 K, dP>1.5=-11.9 pp, P>2.0:2.04->1.39%) | dT2100=+0.047 K
+    Top-hat T + AR6 Gaussian EEI         | ESS=( 9083, 5767) | M0=1.444 -> MP=1.374 K (-0.070 K, dP>1.5=-11.0 pp, P>2.0:1.66->1.45%) | dT2100=+0.055 K
+    Broadened Gaussian (T:0.15, N:0.25)  | ESS=(16381,11549) | M0=1.447 -> MP=1.359 K (-0.088 K, dP>1.5=-13.2 pp, P>2.0:2.11->1.45%) | dT2100=+0.039 K
+    Likelihood robustness summary: all 5 specs negative on T_peak (-0.088 to -0.070 K; dP>1.5: -13.2 to -11.0 pp) and positive on T_2100 (+0.039 to +0.055 K)
+  (vi) Non-Gaussian / skewed / strictly-cooling pattern-effect prior robustness (Model P COM20; Direct CRN MC for Lognormal & Student-t5):
+    Baseline Gaussian N(0.50, 0.30^2)      | prior=0.501+-0.300 | ESS= 7166 | max_w=0.0002 | MP=1.372 K (shift=-0.072 K, dP>1.5=-11.2 pp, P>2.0=1.42%) | dT2100=+0.053 K
+    Truncated Gaussian (dlam >= 0)         | prior=0.531+-0.271 | ESS= 6687 | max_w=0.0003 | MP=1.366 K (shift=-0.078 K, dP>1.5=-12.3 pp, P>2.0=1.39%) | dT2100=+0.059 K
+    Right-skewed Lognormal (0.50, 0.30)    | prior=0.500+-0.299 | ESS= 7505 | max_w=0.0002 | MP=1.371 K (shift=-0.073 K, dP>1.5=-12.1 pp, P>2.0=1.50%) | dT2100=+0.052 K
+    Sherwood20 Student-t5 (0.50, s=0.30)   | prior=0.501+-0.385 | ESS= 6962 | max_w=0.0002 | MP=1.376 K (shift=-0.067 K, dP>1.5=-10.9 pp, P>2.0=1.34%) | dT2100=+0.049 K
+    Pattern-prior shape summary: all 4 shapes negative on T_peak (-0.078 to -0.067 K; dP>1.5: -12.3 to -10.9 pp) and positive on T_2100 (+0.049 to +0.059 K)
+  (vii) Long-term feedback vs pattern-effect prior co-variation corr(lam_lt, dlam) (Armour 2024 / Sherwood 2020 Sec. 6.3; Direct CRN MC):
+    r(lam_lt, dlam)=-0.7 (emp=-0.704) | ESS= 7982 (hi=398.4) | lam=1.195+-0.329, S=3.11 (p95=5.78, p95/med=1.86), Faer=-0.75, Pref=-0.441 | Tmax=1.321 (-0.122 K), P>1.5=14.2% (-23.9 pp), P>2.0=0.46%, dT2100=+0.008 K | OU(0.30) P>2.0: full=1.34%, unf=3.88% | tau_u*(med,P>1.5)=(2.86,3.62) yr
+    r(lam_lt, dlam)=-0.5 (emp=-0.505) | ESS= 7708 (hi=415.3) | lam=1.171+-0.320, S=3.17 (p95=5.87, p95/med=1.85), Faer=-0.78, Pref=-0.422 | Tmax=1.340 (-0.104 K), P>1.5=18.9% (-19.2 pp), P>2.0=0.65%, dT2100=+0.023 K | OU(0.30) P>2.0: full=1.75%, unf=4.23% | tau_u*(med,P>1.5)=(4.09,4.91) yr
+    r(lam_lt, dlam)=+0.0 (emp=-0.005) | ESS= 7166 (hi=418.9) | lam=1.123+-0.291, S=3.31 (p95=5.92, p95/med=1.79), Faer=-0.83, Pref=-0.399 | Tmax=1.372 (-0.072 K), P>1.5=26.9% (-11.2 pp), P>2.0=1.42%, dT2100=+0.053 K | OU(0.30) P>2.0: full=2.99%, unf=5.27% | tau_u*(med,P>1.5)=(7.11,8.48) yr
+    r(lam_lt, dlam)=+0.5 (emp=+0.499) | ESS= 6717 (hi=306.1) | lam=1.089+-0.249, S=3.41 (p95=5.51, p95/med=1.61), Faer=-0.86, Pref=-0.400 | Tmax=1.395 (-0.049 K), P>1.5=30.9% ( -7.2 pp), P>2.0=1.87%, dT2100=+0.076 K | OU(0.30) P>2.0: full=3.60%, unf=5.24% | tau_u*(med,P>1.5)=(10.92,12.43) yr
+    ECS-pattern co-variation summary (M0+OU P>2.0=2.94%): across r in [-0.7, +0.5], all 4 negative on T_peak (-0.122 to -0.049 K) and positive on T_2100 (+0.008 to +0.076 K); Armour24 r<0 monotonically widens SD(lam_lt) & S_95/S_med while deepening peak drop & cutting full+OU P>2.0 below M0+OU; unf+OU stays 1.32-1.79x M0+OU
 
 ========================================================================================
 SECTION 6: SURGICAL REPLACEMENT OF SHERWOOD 2022 (P-S20) & CUTOFF YEARS 2020-2040
 ========================================================================================
 
-[6A] P-S20 Regime Diagnostics at COM20 (preserving exact S20 marginal P(S, F_aerh)):
+[6A] P-S20 Regime Diagnostics at COM20 (preserving unreweighted S20 marginal P(S, F_aerh); OU rows K=8):
+  Tail-trimming diagnostic (P-S20 full): all draws frac(P_ref>0)=15.8% (med -0.435 W m^-2); strong-aerosol (Faer<-1.1, n=2807) frac(P_ref>0)=64.2% (med +0.122 W m^-2)
   P-S20 Full prior (mean-rev)      | N=0.764 | Pref=-0.436 | Tmax(1850)=1.329 | Tmax(1870)=1.412 | dTadd=0.144 | P>1.5= 18.4% | P>2.0= 0.67% | T2100=0.978
+  P-S20 Full prior + OU (0.30)     | N=0.764 | Pref=-0.436 | Tmax(1850)=1.367 | Tmax(1870)=1.452 | dTadd=0.184 | P>1.5= 25.8% | P>2.0= 1.34% | T2100=0.980
   P-S20 Pure unforced (tau=10y)    | N=0.757 | Pref=-0.440 | Tmax(1850)=1.381 | Tmax(1870)=1.473 | dTadd=0.197 | P>1.5= 26.0% | P>2.0= 0.72% | T2100=1.013
-  P-S20 Pure unforced + OU (15y)   | N=0.757 | Pref=-0.440 | Tmax(1850)=1.413 | Tmax(1870)=1.505 | dTadd=0.228 | P>1.5= 33.4% | P>2.0= 1.77% | T2100=1.013
+  P-S20 Pure unforced + OU (15y)   | N=0.757 | Pref=-0.440 | Tmax(1850)=1.411 | Tmax(1870)=1.504 | dTadd=0.228 | P>1.5= 33.4% | P>2.0= 1.78% | T2100=1.012
   P-S20 Pure forced F1 (tau=60y)   | N=0.760 | Pref=-0.447 | Tmax(1850)=1.288 | Tmax(1870)=1.357 | dTadd=0.102 | P>1.5= 13.9% | P>2.0= 1.34% | T2100=0.952
+  P-S20 Pure forced F1 (tau=113y)  | N=0.754 | Pref=-0.454 | Tmax(1850)=1.281 | Tmax(1870)=1.351 | dTadd=0.100 | P>1.5= 13.6% | P>2.0= 1.45% | T2100=0.897
   P-S20 Pure forced F2 aer (10y)   | N=0.804 | Pref=-0.386 | Tmax(1850)=1.377 | Tmax(1870)=1.477 | dTadd=0.192 | P>1.5= 25.3% | P>2.0= 0.72% | T2100=1.003
+  Calibration audit [P-S20 full (M=25k)    ]: med|dT_sim-dT_targ|=1.35e-07 K, p95=5.02e-05 K, clipped=0.528%
+  Pole audit [P-S20 full (M=25k)      ]: neg alpha_f=3959/25000 (15.84%), lam_lt+alpha_f>0: 99.99% all / 99.95% neg (viol=2, min=-0.1149), min(c2*c1-c0)=6.17e-05, max Re(pole)=-1.1802e-03 yr^-1, unstable=0
+  Calibration audit [P-S20 unforced (M=25k)]: med|dT_sim-dT_targ|=2.22e-16 K, p95=5.55e-16 K, clipped=0.496%
+  Calibration audit [P-S20 F1 60y (M=25k)  ]: med|dT_sim-dT_targ|=1.56e-06 K, p95=3.39e-04 K, clipped=0.868%
+  Pole audit [P-S20 F1 60y (M=25k)    ]: neg alpha_f=3959/25000 (15.84%), lam_lt+alpha_f>0: 99.91% all / 99.42% neg (viol=23, min=-0.2088), min(c2*c1-c0)=1.23e-04, max Re(pole)=-1.1803e-03 yr^-1, unstable=0
+  Calibration audit [P-S20 F1 113y (M=25k) ]: med|dT_sim-dT_targ|=1.32e-06 K, p95=3.43e-04 K, clipped=0.900%
+  Pole audit [P-S20 F1 113y (M=25k)   ]: neg alpha_f=3959/25000 (15.84%), lam_lt+alpha_f>0: 99.91% all / 99.44% neg (viol=22, min=-0.2673), min(c2*c1-c0)=5.08e-05, max Re(pole)=-1.1804e-03 yr^-1, unstable=0
+  Proposition 4 draw-by-draw audit across all M=25,000 real Sherwood P-S20 trajectories (matched tau=60 yr; max|P0_id|=0.00e+00 W m^-2):
+    Cooling (P0<0, af>0): 21041/21041 (100.00%) obey T_F1^pk<=T_U^pk (all med -0.0119 K); overshoot (n=19122): 19122/19122 (100.00%) strict < (med -0.0140 K)
+    Warming (P0>0, af<0): 3959/3959 (100.00%) obey T_F1^pk>=T_U^pk (all med +0.0189 K); overshoot (n=3947): 3947/3947 (100.00%) strict > (med +0.0191 K)
+    Matched tau=60 yr ensemble reversal (U -> F1): T_peak 1.305->1.288 K, P(>1.5) 15.8%->13.9%, P(>2.0) 0.66%->1.34% (2.04x)
 
-[6B] Multi-Cutoff Comparison (2020, 2026, 2030, 2040):
+[6B] Multi-Cutoff Comparison (2020, 2026, 2030, 2040; all OU rows K=8 CRN):
 
   --- Cutoff Year 2020 ---
     S22 (inflated g,c_l)     | Tmax(1850)=1.298 | Tmax(1870)=1.364 | dTadd=0.108 | P>1.5= 15.1% | P>2.0= 1.47% | T2100=0.947
+    P-S20 (forced F1, 60y)   | Tmax(1850)=1.288 | Tmax(1870)=1.357 | dTadd=0.102 | P>1.5= 13.9% | P>2.0= 1.34% | T2100=0.952
     P-S20 (full mean-rev)    | Tmax(1850)=1.329 | Tmax(1870)=1.412 | dTadd=0.144 | P>1.5= 18.4% | P>2.0= 0.67% | T2100=0.978
-    P-S20 (unforced+OU)      | Tmax(1850)=1.416 | Tmax(1870)=1.509 | dTadd=0.231 | P>1.5= 34.1% | P>2.0= 1.87% | T2100=1.007
+    P-S20 (full+OU 0.30)     | Tmax(1850)=1.367 | Tmax(1870)=1.452 | dTadd=0.184 | P>1.5= 25.8% | P>2.0= 1.34% | T2100=0.980
+    P-S20 (unforced+OU)      | Tmax(1850)=1.415 | Tmax(1870)=1.508 | dTadd=0.231 | P>1.5= 34.3% | P>2.0= 1.88% | T2100=1.006
     Model 0 (P=0)            | Tmax(1850)=1.444 | Tmax(1870)=1.546 | dTadd=0.276 | P>1.5= 38.1% | P>2.0= 1.71% | T2100=0.968
+    Model 0 + OU (0.30)      | Tmax(1850)=1.466 | Tmax(1870)=1.570 | dTadd=0.299 | P>1.5= 43.2% | P>2.0= 2.94% | T2100=0.970
     Model P (full mean-rev)  | Tmax(1850)=1.372 | Tmax(1870)=1.466 | dTadd=0.214 | P>1.5= 26.9% | P>2.0= 1.42% | T2100=1.021
-    Model P (full+OU 0.30)   | Tmax(1850)=1.417 | Tmax(1870)=1.512 | dTadd=0.261 | P>1.5= 35.3% | P>2.0= 3.26% | T2100=1.025
-    Model P (unforced+OU)    | Tmax(1850)=1.465 | Tmax(1870)=1.567 | dTadd=0.305 | P>1.5= 43.8% | P>2.0= 5.52% | T2100=1.051
+    Model P (full+OU 0.30)   | Tmax(1850)=1.416 | Tmax(1870)=1.511 | dTadd=0.260 | P>1.5= 35.3% | P>2.0= 2.99% | T2100=1.025
+    Model P (unforced+OU)    | Tmax(1850)=1.462 | Tmax(1870)=1.566 | dTadd=0.304 | P>1.5= 43.8% | P>2.0= 5.27% | T2100=1.051
 
   --- Cutoff Year 2026 ---
     S22 (inflated g,c_l)     | Tmax(1850)=1.446 | Tmax(1870)=1.512 | dTadd=0.098 | P>1.5= 37.7% | P>2.0= 3.37% | T2100=1.095
+    P-S20 (forced F1, 60y)   | Tmax(1850)=1.436 | Tmax(1870)=1.505 | dTadd=0.092 | P>1.5= 36.2% | P>2.0= 3.14% | T2100=1.101
     P-S20 (full mean-rev)    | Tmax(1850)=1.487 | Tmax(1870)=1.571 | dTadd=0.127 | P>1.5= 47.0% | P>2.0= 2.58% | T2100=1.135
-    P-S20 (unforced+OU)      | Tmax(1850)=1.575 | Tmax(1870)=1.669 | dTadd=0.205 | P>1.5= 64.7% | P>2.0= 6.29% | T2100=1.172
+    P-S20 (full+OU 0.30)     | Tmax(1850)=1.520 | Tmax(1870)=1.605 | dTadd=0.163 | P>1.5= 54.3% | P>2.0= 4.26% | T2100=1.138
+    P-S20 (unforced+OU)      | Tmax(1850)=1.574 | Tmax(1870)=1.668 | dTadd=0.203 | P>1.5= 64.7% | P>2.0= 6.33% | T2100=1.170
     Model 0 (P=0)            | Tmax(1850)=1.605 | Tmax(1870)=1.708 | dTadd=0.257 | P>1.5= 70.9% | P>2.0= 6.22% | T2100=1.129
+    Model 0 + OU (0.30)      | Tmax(1850)=1.626 | Tmax(1870)=1.730 | dTadd=0.276 | P>1.5= 73.3% | P>2.0= 8.96% | T2100=1.129
     Model P (full mean-rev)  | Tmax(1850)=1.536 | Tmax(1870)=1.631 | dTadd=0.196 | P>1.5= 57.4% | P>2.0= 4.92% | T2100=1.185
-    Model P (full+OU 0.30)   | Tmax(1850)=1.576 | Tmax(1870)=1.671 | dTadd=0.236 | P>1.5= 63.3% | P>2.0= 8.21% | T2100=1.192
-    Model P (unforced+OU)    | Tmax(1850)=1.629 | Tmax(1870)=1.731 | dTadd=0.275 | P>1.5= 70.7% | P>2.0=12.71% | T2100=1.224
+    Model P (full+OU 0.30)   | Tmax(1850)=1.575 | Tmax(1870)=1.670 | dTadd=0.235 | P>1.5= 63.3% | P>2.0= 8.10% | T2100=1.190
+    Model P (unforced+OU)    | Tmax(1850)=1.627 | Tmax(1870)=1.731 | dTadd=0.275 | P>1.5= 71.1% | P>2.0=12.65% | T2100=1.223
 
   --- Cutoff Year 2030 ---
     S22 (inflated g,c_l)     | Tmax(1850)=1.536 | Tmax(1870)=1.603 | dTadd=0.093 | P>1.5= 58.7% | P>2.0= 5.69% | T2100=1.188
+    P-S20 (forced F1, 60y)   | Tmax(1850)=1.526 | Tmax(1870)=1.595 | dTadd=0.087 | P>1.5= 55.8% | P>2.0= 5.06% | T2100=1.194
     P-S20 (full mean-rev)    | Tmax(1850)=1.582 | Tmax(1870)=1.666 | dTadd=0.119 | P>1.5= 68.5% | P>2.0= 5.36% | T2100=1.233
-    P-S20 (unforced+OU)      | Tmax(1850)=1.669 | Tmax(1870)=1.762 | dTadd=0.188 | P>1.5= 82.2% | P>2.0=11.71% | T2100=1.272
+    P-S20 (full+OU 0.30)     | Tmax(1850)=1.613 | Tmax(1870)=1.698 | dTadd=0.151 | P>1.5= 73.3% | P>2.0= 7.92% | T2100=1.234
+    P-S20 (unforced+OU)      | Tmax(1850)=1.670 | Tmax(1870)=1.763 | dTadd=0.188 | P>1.5= 82.0% | P>2.0=11.62% | T2100=1.271
     Model 0 (P=0)            | Tmax(1850)=1.702 | Tmax(1870)=1.805 | dTadd=0.246 | P>1.5= 85.2% | P>2.0=12.98% | T2100=1.228
+    Model 0 + OU (0.30)      | Tmax(1850)=1.722 | Tmax(1870)=1.826 | dTadd=0.264 | P>1.5= 86.1% | P>2.0=15.78% | T2100=1.228
     Model P (full mean-rev)  | Tmax(1850)=1.636 | Tmax(1870)=1.731 | dTadd=0.187 | P>1.5= 75.4% | P>2.0= 9.71% | T2100=1.287
-    Model P (full+OU 0.30)   | Tmax(1850)=1.671 | Tmax(1870)=1.766 | dTadd=0.223 | P>1.5= 78.7% | P>2.0=14.14% | T2100=1.289
-    Model P (unforced+OU)    | Tmax(1850)=1.727 | Tmax(1870)=1.831 | dTadd=0.259 | P>1.5= 84.7% | P>2.0=20.07% | T2100=1.327
+    Model P (full+OU 0.30)   | Tmax(1850)=1.671 | Tmax(1870)=1.767 | dTadd=0.223 | P>1.5= 78.5% | P>2.0=13.94% | T2100=1.292
+    Model P (unforced+OU)    | Tmax(1850)=1.727 | Tmax(1870)=1.830 | dTadd=0.258 | P>1.5= 84.6% | P>2.0=19.88% | T2100=1.328
 
   --- Cutoff Year 2040 ---
     S22 (inflated g,c_l)     | Tmax(1850)=1.741 | Tmax(1870)=1.808 | dTadd=0.083 | P>1.5= 92.1% | P>2.0=17.15% | T2100=1.415
+    P-S20 (forced F1, 60y)   | Tmax(1850)=1.730 | Tmax(1870)=1.799 | dTadd=0.078 | P>1.5= 91.1% | P>2.0=15.21% | T2100=1.420
     P-S20 (full mean-rev)    | Tmax(1850)=1.797 | Tmax(1870)=1.881 | dTadd=0.105 | P>1.5= 96.0% | P>2.0=20.88% | T2100=1.473
-    P-S20 (unforced+OU)      | Tmax(1850)=1.889 | Tmax(1870)=1.982 | dTadd=0.165 | P>1.5= 98.6% | P>2.0=34.07% | T2100=1.522
+    P-S20 (full+OU 0.30)     | Tmax(1850)=1.826 | Tmax(1870)=1.911 | dTadd=0.134 | P>1.5= 96.6% | P>2.0=25.35% | T2100=1.474
+    P-S20 (unforced+OU)      | Tmax(1850)=1.889 | Tmax(1870)=1.983 | dTadd=0.165 | P>1.5= 98.6% | P>2.0=33.84% | T2100=1.521
     Model 0 (P=0)            | Tmax(1850)=1.917 | Tmax(1870)=2.021 | dTadd=0.227 | P>1.5= 98.4% | P>2.0=37.51% | T2100=1.475
+    Model 0 + OU (0.30)      | Tmax(1850)=1.936 | Tmax(1870)=2.040 | dTadd=0.243 | P>1.5= 98.5% | P>2.0=40.61% | T2100=1.476
     Model P (full mean-rev)  | Tmax(1850)=1.859 | Tmax(1870)=1.954 | dTadd=0.169 | P>1.5= 96.4% | P>2.0=31.01% | T2100=1.537
-    Model P (full+OU 0.30)   | Tmax(1850)=1.889 | Tmax(1870)=1.985 | dTadd=0.202 | P>1.5= 96.9% | P>2.0=36.23% | T2100=1.541
-    Model P (unforced+OU)    | Tmax(1850)=1.955 | Tmax(1870)=2.061 | dTadd=0.232 | P>1.5= 98.2% | P>2.0=44.56% | T2100=1.587
+    Model P (full+OU 0.30)   | Tmax(1850)=1.892 | Tmax(1870)=1.987 | dTadd=0.202 | P>1.5= 96.9% | P>2.0=35.93% | T2100=1.542
+    Model P (unforced+OU)    | Tmax(1850)=1.953 | Tmax(1870)=2.058 | dTadd=0.232 | P>1.5= 98.2% | P>2.0=44.11% | T2100=1.588
+
+  Full Bayesian pure-unforced crossover timescales tau_u*(t_c) across cutoffs 2020-2040 (Model P vs Model 0):
+    Cutoff 2020 (M0 med=1.444 K, P>1.5= 38.1%, P>2.0= 1.71%): tau_u*(med)= 7.11 yr, tau_u*(P>1.5)= 8.48 yr (> med), tau_u*(P>2.0)=26.09 yr
+    Cutoff 2026 (M0 med=1.605 K, P>1.5= 70.9%, P>2.0= 6.22%): tau_u*(med)= 8.15 yr, tau_u*(P>1.5)= 6.51 yr (< med), tau_u*(P>2.0)=24.77 yr
+    Cutoff 2030 (M0 med=1.702 K, P>1.5= 85.2%, P>2.0=12.98%): tau_u*(med)= 8.77 yr, tau_u*(P>1.5)= 6.88 yr (< med), tau_u*(P>2.0)=19.70 yr
+    Cutoff 2040 (M0 med=1.917 K, P>1.5= 98.4%, P>2.0=37.51%): tau_u*(med)=11.42 yr, tau_u*(P>1.5)= 5.09 yr (< med), tau_u*(P>2.0)=15.18 yr
+
+  Model 0 crossing-frontier ECS & aerosol diagnostic (|T_peak - theta| <= 0.05 K; ensemble med S=2.94 K; zero extra ODEs):
+    Cutoff 2020: theta=1.5 C (n=3917): med S=3.12 K (> 2.94), E[Faer]=-1.07 W m^-2 | theta=2.0 C (n=1015): med S=5.14 K, E[Faer]=-1.47 W m^-2
+    Cutoff 2026: theta=1.5 C (n=3647): med S=2.64 K (< 2.94), E[Faer]=-0.92 W m^-2 | theta=2.0 C (n=1724): med S=4.07 K, E[Faer]=-1.33 W m^-2
+    Cutoff 2030: theta=1.5 C (n=3181): med S=2.43 K (< 2.94), E[Faer]=-0.84 W m^-2 | theta=2.0 C (n=2154): med S=3.77 K, E[Faer]=-1.24 W m^-2
+    Cutoff 2040: theta=1.5 C (n=1626): med S=2.10 K (< 2.94), E[Faer]=-0.73 W m^-2 | theta=2.0 C (n=2861): med S=3.14 K, E[Faer]=-1.08 W m^-2
+
+  Strictly-cooling historical-pattern conditioning across 2020-2040 (zero extra ODEs):
+    Sub-ensemble fractions: S22 (gamma>=0.67 <=> eps_eff=gamma/0.67>=1 <=> P_eff<=0 rel. CMIP5/6 mean gamma_0=0.67) = 89.0%, P-S20 full (P_ref<=0) = 84.2%, P-S20 F1 60y (P_ref<=0) = 84.2%
+    Cutoff 2020: S22(g>=0.67) Tmax=1.281 dTadd=0.093 P>1.5=  9.1% P>2.0= 0.21% | P-S20 full(P<=0) Tmax=1.307 dTadd=0.128 P>1.5= 13.2% P>2.0= 0.17% | P-S20 F1(P<=0) Tmax=1.260 dTadd=0.083 P>1.5=  6.7% P>2.0= 0.06%
+    Cutoff 2026: S22(g>=0.67) Tmax=1.428 dTadd=0.084 P>1.5= 31.6% P>2.0= 0.90% | P-S20 full(P<=0) Tmax=1.465 dTadd=0.112 P>1.5= 41.1% P>2.0= 1.13% | P-S20 F1(P<=0) Tmax=1.406 dTadd=0.074 P>1.5= 27.6% P>2.0= 0.43%
+    Cutoff 2030: S22(g>=0.67) Tmax=1.517 dTadd=0.079 P>1.5= 54.3% P>2.0= 2.31% | P-S20 full(P<=0) Tmax=1.559 dTadd=0.105 P>1.5= 64.2% P>2.0= 2.99% | P-S20 F1(P<=0) Tmax=1.495 dTadd=0.070 P>1.5= 48.8% P>2.0= 1.18%
+    Cutoff 2040: S22(g>=0.67) Tmax=1.718 dTadd=0.071 P>1.5= 91.2% P>2.0=11.82% | P-S20 full(P<=0) Tmax=1.774 dTadd=0.091 P>1.5= 95.3% P>2.0=16.69% | P-S20 F1(P<=0) Tmax=1.698 dTadd=0.062 P>1.5= 89.5% P>2.0= 8.79%
+
+  Apples-to-apples multi-cutoff stochastic OU shifts (Model P + OU vs Model 0 + OU, sig=0.30, K=8 CRN):
+    Cutoff 2020 (M0+OU: 1.466 K, 43.2%,  2.94%): MP+OU-M0+OU dTmax=-0.050 K, dP>1.5= -7.9+-0.5 pp, dP>2.0=+0.05+-0.19 pp | MP unf+OU-M0+OU dTmax=-0.004 K, dP>1.5=+0.5+-0.6 pp, dP>2.0=+2.33+-0.24 pp (1.79x)
+    Cutoff 2026 (M0+OU: 1.626 K, 73.3%,  8.96%): MP+OU-M0+OU dTmax=-0.050 K, dP>1.5=-10.0+-0.5 pp, dP>2.0=-0.85+-0.31 pp | MP unf+OU-M0+OU dTmax=+0.001 K, dP>1.5=-2.2+-0.5 pp, dP>2.0=+3.69+-0.37 pp (1.41x)
+    Cutoff 2030 (M0+OU: 1.722 K, 86.1%, 15.78%): MP+OU-M0+OU dTmax=-0.050 K, dP>1.5= -7.6+-0.5 pp, dP>2.0=-1.84+-0.41 pp | MP unf+OU-M0+OU dTmax=+0.005 K, dP>1.5=-1.5+-0.4 pp, dP>2.0=+4.10+-0.45 pp (1.26x)
+    Cutoff 2040 (M0+OU: 1.936 K, 98.5%, 40.61%): MP+OU-M0+OU dTmax=-0.044 K, dP>1.5= -1.6+-0.1 pp, dP>2.0=-4.68+-0.58 pp | MP unf+OU-M0+OU dTmax=+0.017 K, dP>1.5=-0.3+-0.1 pp, dP>2.0=+3.50+-0.59 pp (1.09x)
 
 ========================================================================================
 SECTION 7: VARIANCE DECOMPOSITION OF PEAK WARMING IN MODEL P (COM20, M=30,000)
@@ -175,8 +318,8 @@ SECTION 7: VARIANCE DECOMPOSITION OF PEAK WARMING IN MODEL P (COM20, M=30,000)
     Forced timescale log(tau_f)   : eta^2(T_peak) =   0.5%, eta^2(dT_add) =   0.5%
   Polynomial R^2(T_peak): full = 87.1%, without pattern-evolution = 84.4% -> incremental pattern-evolution dR^2 = 2.7%
   Polynomial R^2(dT_add): full = 94.0%, without pattern-evolution = 90.6% -> incremental pattern-evolution dR^2 = 3.3%
-  Stochastic OU variance inflation on Var(T_peak): sig=0.20 -> +15.4% (SD 0.206->0.222 K); sig=0.30 -> +34.8% (SD 0.206->0.240 K)
+  Stochastic OU variance inflation on Var(T_peak) (K=8 pooled, 240,000 trajectories): sig=0.20 -> +16.1% (SD 0.206->0.222 K); sig=0.30 -> +33.3% (SD 0.206->0.238 K)
 
 ========================================================================================
-ALL VERIFICATION ASSERTIONS PASSED IN 46.7 s (exit 0).
+ALL VERIFICATION ASSERTIONS PASSED IN 90.4 s (exit 0).
 ========================================================================================
