@@ -1,14 +1,17 @@
-==============================================================================================
-PC-004676 VERIFICATION SUITE: Singular Lane-Emden Limit, L=inf Variational Bounds,
-Non-Perturbative Screened-Yukawa Sandwiches & Nonlinear Cioranescu-Murat Homogenization
-==============================================================================================
+==================================================================================================
+PC-004676 VERIFICATION SUITE: Singular Lane-Emden Limit, Variational & Screened-Yukawa Bounds,
+and Strange-Term Homogenization for the Mean Chameleon Field
+==================================================================================================
 
-[SUITE 1] Theorem 1 & Cor. 1.1: Singular Lane-Emden Limit, Ball Constants & Identities
+[SUITE 1] Theorem 1 & Cor. 1.1: Singular Lane-Emden Limit, Ball/Slab Constants & Identities
   Ball n=1: c_n=0.693892, <psi_unit>=0.397670 (vs #12171 parab 6^(-1/(n+2))=0.550321: +26.09% ptwise, 1.81x mean)
   Ball n=2: c_n=0.807335, <psi_unit>=0.512092 (vs #12171 parab 6^(-1/(n+2))=0.638943: +26.35% ptwise, 2.00x mean)
   Ball n=3: c_n=0.876277, <psi_unit>=0.596874 (vs #12171 parab 6^(-1/(n+2))=0.698827: +25.39% ptwise, 2.14x mean)
   Ball n=4: c_n=0.920671, <psi_unit>=0.660800 (vs #12171 parab 6^(-1/(n+2))=0.741836: +24.11% ptwise, 2.23x mean)
   Ball n=6: c_n=0.971646, <psi_unit>=0.748944 (vs #12171 parab 6^(-1/(n+2))=0.799339: +21.56% ptwise, 2.34x mean)
+  Slab Euler-Beta n=1 (W_v=2.5): max=1.081896 (exact 1.081941, err=4.1e-05), mean=0.811482 (exact 0.811455, err=3.3e-05) [PASS]
+  Slab Euler-Beta n=2 (W_v=2.5): max=1.117992 (exact 1.118034, err=3.7e-05), mean=0.878123 (exact 0.878102, err=2.4e-05) [PASS]
+  Slab Euler-Beta n=4 (W_v=2.5): max=1.138395 (exact 1.138429, err=3.0e-05), mean=0.950177 (exact 0.950163, err=1.5e-05) [PASS]
   Closed-form Voronoi cap integral check: quad=0.080126716674, formula=0.080126716674 (err=1.57e-15) [PASS]
   Shell identity (N=1, R=0.1, delta=1.0): I_exact=0.7311447 >= I_Fourier=0.7311069 (tail=+3.78e-05) [PASS]
   Shell identity (N=1, R=0.1, delta=0.2): I_exact=0.6251410 >= I_Fourier=0.6249746 (tail=+1.66e-04) [PASS]
@@ -33,9 +36,10 @@ Non-Perturbative Screened-Yukawa Sandwiches & Nonlinear Cioranescu-Murat Homogen
   n=4: gamma_n^sub=0.972478 | R=0.01, lam2=1e-12: Univ_Yuk_LB=  11.5399 <= 1D-WS=  11.9101 (ratio=0.9689) [PASS]
   n=6: gamma_n^sub=0.984456 | R=0.01, lam2=1e-12: Univ_Yuk_LB=   6.8890 <= 1D-WS=   7.0746 (ratio=0.9738) [PASS]
 
-[SUITE 3] Theorem 3 & 3b: Finite-Lambda FH Exactness (R->0) & L->inf Stability
-  -- Asymptotic exactness UB/LB -> 1.000 on Uzan-Levy cubic benchmarks (n=1) --
-    R=0.001 lam2=1e-14 | 1D-WS=   12.9164 | FH=[   12.6435,    13.1872] (UB/LB=1.0430) | Best_LB=   12.6435 (UB/Best_LB=1.0430)
+[SUITE 3] Theorem 3 & 3b: Joint-Limit UB/LB -> 1, Fixed-R Plateau & L->inf Stability
+  -- Uzan-Levy cubic benchmarks (n=1, quad-certified FH bounds) --
+    R=0.001 lam2=1e-14 | 1D-WS=   12.9164 | FH=[   12.6549,    13.1755] (UB/LB=1.0411) | Best_LB=   12.6549 (UB/Best_LB=1.0411)
+    R=0.001 lam2=1e-18 | 1D-WS=       N/A | FH=[  275.7603,   280.4905] (UB/LB=1.0172) | Best_LB=  275.7603 (UB/Best_LB=1.0172)
     R=0.010 lam2=1e-06 | 1D-WS=    1.0000 | FH=[    1.0000,     1.2209] (UB/LB=1.2209) | Best_LB=    1.0000 (UB/Best_LB=1.2209)
     R=0.010 lam2=1e-08 | 1D-WS=    1.9128 | FH=[    1.6959,     2.2113] (UB/LB=1.3039) | Best_LB=    1.6959 (UB/Best_LB=1.3039)
     R=0.010 lam2=1e-10 | 1D-WS=    8.7270 | FH=[    8.3388,     9.1333] (UB/LB=1.0953) | Best_LB=    8.3388 (UB/Best_LB=1.0953)
@@ -43,10 +47,25 @@ Non-Perturbative Screened-Yukawa Sandwiches & Nonlinear Cioranescu-Murat Homogen
     R=0.050 lam2=1e-10 | 1D-WS=   54.8164 | FH=[   48.7802,    61.0809] (UB/LB=1.2522) | Best_LB=   50.0346 (UB/Best_LB=1.2208)
     R=0.100 lam2=1e-06 | 1D-WS=    5.4394 | FH=[    4.3641,     6.6200] (UB/LB=1.5169) | Best_LB=    4.9667 (UB/Best_LB=1.3329)
     R=0.100 lam2=1e-10 | 1D-WS=  116.4126 | FH=[   92.3185,   142.3733] (UB/LB=1.5422) | Best_LB=  106.6412 (UB/Best_LB=1.3351)
-    R=0.001 lam2=1e-18 | FH=[  275.2227,   281.0350] (UB/LB=1.0211)
+  -- Fixed-R=0.10 non-convergence plateau as lam2 -> 0 (n=1, confirming joint limit is necessary) --
+    R=0.10 lam2=1e-06: FH=[     4.3641,      6.6200] (UB/LB=1.5169)
+    R=0.10 lam2=1e-08: FH=[    20.0561,     30.5202] (UB/LB=1.5217)
+    R=0.10 lam2=1e-10: FH=[    92.3185,    142.3733] (UB/LB=1.5422)
+    R=0.10 lam2=1e-14: FH=[  1975.7646,   3083.7715] (UB/LB=1.5608)
+    R=0.10 lam2=1e-18: FH=[ 42498.1643,  66529.0956] (UB/LB=1.5655)
+  -- Proved joint-limit convergence UB/LB -> 1 (R -> 0, lam2 = R^5 << R^{(2n+5)/(n+1)}) --
+    n=1.0 R=1e-01 lam2=1e-05: FH=[    2.0188,     3.1886] (UB/LB=1.57946)
+    n=1.0 R=1e-02 lam2=1e-10: FH=[    8.3388,     9.1333] (UB/LB=1.09528)
+    n=1.0 R=1e-03 lam2=1e-15: FH=[   27.4406,    28.1927] (UB/LB=1.02741)
+    n=1.0 R=1e-04 lam2=1e-20: FH=[   87.6508,    88.3998] (UB/LB=1.00855)
+    n=1.5 R=1e-01 lam2=1e-05: FH=[    2.0586,     3.3180] (UB/LB=1.61174)
+    n=1.5 R=1e-02 lam2=1e-10: FH=[    8.7814,     9.4706] (UB/LB=1.07848)
+    n=1.5 R=1e-03 lam2=1e-15: FH=[   29.7525,    30.2723] (UB/LB=1.01747)
+    n=1.5 R=1e-04 lam2=1e-20: FH=[   97.8896,    98.4080] (UB/LB=1.00530)
+  Analytic proof check (n=1, R=1e-4, lam2=1e-20, L=inf HS): opt UB/LB=1.02146 <= explicit proof bound 1.37808 [PASS]
   -- Exact analytical L = infinity hard-sphere ensemble bounds (g_2(r) = 1_{r > 2R}, n=1) --
     L=inf HS (R=0.01, lam2=1e-10): FH=[   7.8959,    9.8003] | Univ_Yuk_LB=   7.8424 | Combined UB/LB=1.2412
-    L=inf HS (R=0.01, lam2=1e-14): FH=[ 170.8367,  209.8164] | Univ_Yuk_LB= 168.9494 | Combined UB/LB=1.2282
+    L=inf HS (R=0.01, lam2=1e-14): FH=[ 170.8368,  209.8164] | Univ_Yuk_LB= 168.9494 | Combined UB/LB=1.2282
     L=inf HS (R=0.08, lam2=1e-06): FH=[   3.2449,    6.3850] | Univ_Yuk_LB=   3.9170 | Combined UB/LB=1.6301
     L=inf HS (R=0.10, lam2=1e-06): FH=[   3.9648,    8.6032] | Univ_Yuk_LB=   4.9667 | Combined UB/LB=1.7322
   -- Thermodynamic-limit stability scan L=2..8 (N=8..512, R=0.08, lam2=1e-6, n=1) --
@@ -63,71 +82,88 @@ Non-Perturbative Screened-Yukawa Sandwiches & Nonlinear Cioranescu-Murat Homogen
     L=16 (N= 4096): #12171_Cor3.1_UB-1 >= 0.2646 (diverging!) | OUR Thm3b_L=inf UB-1 = 0.2734 (constant!)
     L=32 (N=32768): #12171_Cor3.1_UB-1 >= 0.3843 (diverging!) | OUR Thm3b_L=inf UB-1 = 0.2734 (constant!)
 
-Launching 42 independent 3D nonlinear periodic PDE solves across 24 workers...
-Completed all 42 3D PDE solves in 30.54s.
+Launching 42 independent 3D nonlinear periodic PDE solves + Suite 4/5 models across 48 workers...
+Completed all 42 3D PDE solves + Suite 4/5 models in 40.20s.
 
-[SUITE 4] Theorem 4: Non-Perturbative Screened-Yukawa Bounds & Hyperuniform Scaling (N=64)
-  k=0.25 Cubic64    | OUR_LB-1=7.204e-06 <= PDE-1=7.875e-06 <= OUR_UB-1=9.282e-06 | #12171_UB-1=1.781e-02 (1919.0x tighter!)
-  k=0.25 Shuffled64 | OUR_LB-1=9.914e-06 <= PDE-1=1.144e-05 <= OUR_UB-1=1.336e-05 | #12171_UB-1=2.024e-02 (1515.1x tighter!)
-  k=0.25 RSA64      | OUR_LB-1=4.245e-05 <= PDE-1=5.095e-05 <= OUR_UB-1=6.208e-05 | #12171_UB-1=3.180e-02 ( 512.2x tighter!)
-  k=0.25 Dimers64   | OUR_LB-1=7.435e-05 <= PDE-1=9.330e-05 <= OUR_UB-1=1.187e-04 | #12171_UB-1=4.076e-02 ( 343.2x tighter!)
-  k=0.45 Cubic64    | OUR_LB-1=6.186e-05 <= PDE-1=8.433e-05 <= OUR_UB-1=1.403e-04 | #12171_UB-1=5.771e-02 ( 411.4x tighter!)
-  k=0.45 Shuffled64 | OUR_LB-1=8.182e-05 <= PDE-1=1.208e-04 <= OUR_UB-1=2.041e-04 | #12171_UB-1=6.557e-02 ( 321.2x tighter!)
-  k=0.45 RSA64      | OUR_LB-1=3.119e-04 <= PDE-1=5.080e-04 <= OUR_UB-1=9.202e-04 | #12171_UB-1=1.030e-01 ( 112.0x tighter!)
-  k=0.45 Dimers64   | OUR_LB-1=5.198e-04 <= PDE-1=9.281e-04 <= OUR_UB-1=1.879e-03 | #12171_UB-1=1.320e-01 (  70.3x tighter!)
-  k=0.75 Cubic64    | OUR_LB-1=3.293e-04 <= PDE-1=6.874e-04 <= OUR_UB-1=2.297e-03 | #12171_UB-1=1.603e-01 (  69.8x tighter!)
-  k=0.75 Shuffled64 | OUR_LB-1=4.241e-04 <= PDE-1=9.533e-04 <= OUR_UB-1=3.264e-03 | #12171_UB-1=1.821e-01 (  55.8x tighter!)
-  k=0.75 RSA64      | OUR_LB-1=1.418e-03 <= PDE-1=3.504e-03 <= OUR_UB-1=1.199e-02 | #12171_UB-1=2.862e-01 (  23.9x tighter!)
-  k=0.75 Dimers64   | OUR_LB-1=2.296e-03 <= PDE-1=6.364e-03 <= OUR_UB-1=2.469e-02 | #12171_UB-1=3.668e-01 (  14.9x tighter!)
-  Non-perturbative disorder amplification proof (k=0.25): LB(RSA)/UB(Cubic) = 4.57x, LB(Dimers)/UB(Cubic) = 8.01x, LB(RSA)/UB(Shuffled-Hyperuniform) = 3.18x [PASS]
-  -- Hyperuniform scaling verification: S(k) = min(1, k^alpha) at kappa = 1e-3 (n=1) --
+[SUITE 4] Theorem 4: Screened-Yukawa Sandwiches, Remainder Bound & Hyperuniform Scaling (N=64)
+  k=0.25 Cubic64    | OUR_LB-1=7.198e-06 <= PDE-1=7.875e-06 <= OUR_UB-1=9.293e-06 | #12171_UB-1=1.788e-02 (1924.3x) | rel_rem=0.016<=0.214
+  k=0.25 Shuffled64 | OUR_LB-1=9.905e-06 <= PDE-1=1.144e-05 <= OUR_UB-1=1.337e-05 | #12171_UB-1=2.031e-02 (1518.6x) | rel_rem=0.013<=0.243
+  k=0.25 RSA64      | OUR_LB-1=4.242e-05 <= PDE-1=5.095e-05 <= OUR_UB-1=6.214e-05 | #12171_UB-1=3.187e-02 ( 512.8x) | rel_rem=0.007<=0.379
+  k=0.25 Dimers64   | OUR_LB-1=7.435e-05 <= PDE-1=9.330e-05 <= OUR_UB-1=1.187e-04 | #12171_UB-1=4.083e-02 ( 343.8x) | rel_rem=0.014<=0.490
+  k=0.45 Cubic64    | OUR_LB-1=6.171e-05 <= PDE-1=8.433e-05 <= OUR_UB-1=1.409e-04 | #12171_UB-1=5.794e-02 ( 411.3x)
+  k=0.45 Shuffled64 | OUR_LB-1=8.164e-05 <= PDE-1=1.208e-04 <= OUR_UB-1=2.049e-04 | #12171_UB-1=6.580e-02 ( 321.1x)
+  k=0.45 RSA64      | OUR_LB-1=3.114e-04 <= PDE-1=5.080e-04 <= OUR_UB-1=9.226e-04 | #12171_UB-1=1.033e-01 ( 111.9x)
+  k=0.45 Dimers64   | OUR_LB-1=5.198e-04 <= PDE-1=9.281e-04 <= OUR_UB-1=1.879e-03 | #12171_UB-1=1.323e-01 (  70.4x)
+  k=0.75 Cubic64    | OUR_LB-1=3.277e-04 <= PDE-1=6.874e-04 <= OUR_UB-1=2.316e-03 | #12171_UB-1=1.609e-01 (  69.5x)
+  k=0.75 Shuffled64 | OUR_LB-1=4.224e-04 <= PDE-1=9.533e-04 <= OUR_UB-1=3.288e-03 | #12171_UB-1=1.828e-01 (  55.6x)
+  k=0.75 RSA64      | OUR_LB-1=1.415e-03 <= PDE-1=3.504e-03 <= OUR_UB-1=1.204e-02 | #12171_UB-1=2.868e-01 (  23.8x)
+  k=0.75 Dimers64   | OUR_LB-1=2.296e-03 <= PDE-1=6.364e-03 <= OUR_UB-1=2.469e-02 | #12171_UB-1=3.674e-01 (  14.9x)
+  Non-perturbative disorder amplification (k=0.25): LB(RSA)/UB(Cubic) = 4.56x, LB(Dimers)/UB(Cubic) = 8.00x, LB(RSA)/UB(Shuffled) = 3.17x [PASS]
+  -- Theorem 4 L-dependence: Bounded-displacement Shuffled lattice (uniform) vs Poisson voids (breaks down) --
+    Shuffled L=2 (N=  8, k=0.45): wmin=-0.06228, wmax=+0.01338, (n+1)wmax=0.0268, A*=1.00527
+    Shuffled L=4 (N= 64, k=0.45): wmin=-0.06534, wmax=+0.01414, (n+1)wmax=0.0283, A*=1.00578
+    Shuffled L=6 (N=216, k=0.45): wmin=-0.06712, wmax=+0.01692, (n+1)wmax=0.0338, A*=1.00608
+    Poisson  L= 2 (N=   8, k=1.50): wmax=0.13818, (n+1)wmax=0.27636 -> 1, g(wmax)=1.0374 (A_* grows with void size)
+    Poisson  L= 4 (N=  64, k=1.50): wmax=0.21379, (n+1)wmax=0.42758 -> 1, g(wmax)=1.1079 (A_* grows with void size)
+    Poisson  L= 8 (N= 512, k=1.50): wmax=0.25179, (n+1)wmax=0.50358 -> 1, g(wmax)=1.1675 (A_* grows with void size)
+    Poisson  L=16 (N=4096, k=1.50): wmax=0.31666, (n+1)wmax=0.63333 -> 1, g(wmax)=1.3348 (A_* grows with void size)
+  -- Hyperuniform scaling of quadratic functional Q(kappa) = ((n+2)/2)E[w^2]: S(k)=min(1,k^alpha), k=1e-3 (n=1) --
     alpha=0.0 [Non-hyperuniform (k^3)]: quad=1.492081e-11, asymp=1.492078e-11 (ratio=1.00000)
     alpha=0.5 [Class III (k^3.5)     ]: quad=9.819211e-13, asymp=1.000916e-12 (ratio=0.98102)
     alpha=1.0 [Class II (k^4 ln(1/k))]: quad=1.407306e-13, asymp=1.407305e-13 (ratio=1.00000)
     alpha=2.0 [Class I (k^4)         ]: quad=3.795071e-14, asymp=3.799544e-14 (ratio=0.99882)
 
-[SUITE 5] Theorem 5: Nonlinear Cioranescu-Murat Homogenization on Macroscopic Voids & Clusters
-  Grid convergence M=96->128: Cubic64 6.3418->6.4108 (1.08%), SlabVoid64 9.3143->9.3542 (0.43%)
-  Cubic64       | PDE(96^3)=  6.3418 (pmax= 84.7) | #12171_EM=  6.3855 ( +0.69%) | OUR_NL_CM(48^3)=  6.3865 ( +0.71%, pmax= 84.2)
-  Thomas4x16    | PDE(96^3)=  8.1037 (pmax=122.4) | #12171_EM=  7.8137 ( -3.58%) | OUR_NL_CM(48^3)=  8.0504 ( -0.66%, pmax=121.7)
-  SlabVoid64    | PDE(96^3)=  9.3143 (pmax=146.2) | #12171_EM=  8.5014 ( -8.73%) | OUR_NL_CM(48^3)=  9.2519 ( -0.67%, pmax=145.3)
-  CloudVoid64   | PDE(96^3)=  8.9060 (pmax=142.7) | #12171_EM=  8.0625 ( -9.47%) | OUR_NL_CM(48^3)=  8.8578 ( -0.54%, pmax=142.2)
-  TwoClust32x2  | PDE(96^3)= 11.9141 (pmax=158.7) | #12171_EM= 11.9203 ( +0.05%) | OUR_NL_CM(48^3)= 11.6339 ( -2.35%, pmax=156.2)
-  OneClust64    | PDE(96^3)= 14.0016 (pmax=193.4) | #12171_EM= 13.8932 ( -0.77%) | OUR_NL_CM(48^3)= 13.7366 ( -1.89%, pmax=191.3)
-  Rigorous Void/Cluster LBs: SlabVoid64 Euler-Beta LB=7.4278 <= 9.3143; OneClust64 Encl-Ball LB=10.9615, Void-Env LB=6.5712 <= 14.0016 [PASS]
-  -- Exact 2nd-order macroscopic density modulation mu(X)=1+d0*cos(k0*z) (k0=0.1, d0=0.2, Var=0.02) --
-    n=1: Exact_PDE=0.004509 | OUR_Thm5=0.004422 (-1.93%) | #12171_Eq5.16=0.003322 (-26.32%)
-    n=2: Exact_PDE=0.003170 | OUR_Thm5=0.003113 (-1.82%) | #12171_Eq5.16=0.001663 (-47.56%)
-    n=4: Exact_PDE=0.001973 | OUR_Thm5=0.001939 (-1.71%) | #12171_Eq5.16=0.000666 (-66.26%)
+[SUITE 5] Theorem 5 (Proved Singular Homogenization) & Heuristic Subgrid NL-CM Benchmarks
+  -- Direct check of proved Theorem 5 singular homogenization (1D Wigner-Seitz cell, r^eps=(mu_0/4pi)eps^3): <psi^eps> -> Psi_hom (n=1,2,4,6) --
+    n=1 (Psi_hom=1.00000): eps=0.2: 0.99697 (-0.30%) | eps=0.1: 0.99928 (-0.07%) | eps=0.05: 0.99986 (-0.01%) | eps=0.02: 1.00002 (+0.00%)
+    n=2 (Psi_hom=1.00000): eps=0.2: 0.99790 (-0.21%) | eps=0.1: 0.99948 (-0.05%) | eps=0.05: 0.99990 (-0.01%) | eps=0.02: 1.00002 (+0.00%)
+    n=4 (Psi_hom=1.00000): eps=0.2: 1.00160 (+0.16%) | eps=0.1: 1.00071 (+0.07%) | eps=0.05: 1.00031 (+0.03%) | eps=0.02: 1.00011 (+0.01%)
+    n=6 (Psi_hom=1.00000): eps=0.2: 1.00720 (+0.72%) | eps=0.1: 1.00373 (+0.37%) | eps=0.05: 1.00191 (+0.19%) | eps=0.02: 1.00079 (+0.08%)
+  -- All 6 converged 3D PDE void/cluster benchmarks (N=64, L=4, R=0.12, lam2=1e-6, M=96 & M=128) --
+    Grid convergence M=96->128: Cubic64 6.3418->6.4108 (1.08%), SlabVoid64 9.3143->9.3542 (0.43%)
+    Cubic64       | PDE(96^3)=  6.3418 (pmax= 84.7) | #12171_EM=  6.3855 ( +0.69%) | Subgrid_NL_CM(48^3)=  6.3865 ( +0.71%, pmax= 84.2) | closer: #12171_EM
+    Thomas4x16    | PDE(96^3)=  8.1037 (pmax=122.4) | #12171_EM=  7.8137 ( -3.58%) | Subgrid_NL_CM(48^3)=  8.0504 ( -0.66%, pmax=121.7) | closer: NL-CM
+    SlabVoid64    | PDE(96^3)=  9.3143 (pmax=146.2) | #12171_EM=  8.5014 ( -8.73%) | Subgrid_NL_CM(48^3)=  9.2519 ( -0.67%, pmax=145.3) | closer: NL-CM
+    CloudVoid64   | PDE(96^3)=  8.9060 (pmax=142.7) | #12171_EM=  8.0625 ( -9.47%) | Subgrid_NL_CM(48^3)=  8.8578 ( -0.54%, pmax=142.2) | closer: NL-CM
+    TwoClust32x2  | PDE(96^3)= 11.9141 (pmax=158.7) | #12171_EM= 11.9203 ( +0.05%) | Subgrid_NL_CM(48^3)= 11.6339 ( -2.35%, pmax=156.2) | closer: #12171_EM
+    OneClust64    | PDE(96^3)= 14.0016 (pmax=193.4) | #12171_EM= 13.8932 ( -0.77%) | Subgrid_NL_CM(48^3)= 13.7366 ( -1.89%, pmax=191.3) | closer: #12171_EM
+    Rigorous Void/Cluster LBs: SlabVoid64 Euler-Beta LB=7.4278 <= 9.3143; OneClust64 Encl-Ball LB=10.9615, Void-Env LB=6.5712 <= 14.0016 [PASS]
+  -- Exact 2nd-order perturbation of homogenized PDE (Theorem 5 Part 2): mu(X)=kbar*(1+d0*cos(k0*z)), k0=0.1 --
+    kbar=1.0, d0=0.2, n=1: Exact_Hom_PDE=0.004509 | Thm5_Eq25=0.004422 (-1.93%) | #12171_Eq5.16=0.003322 (-26.32%)
+    kbar=1.0, d0=0.2, n=2: Exact_Hom_PDE=0.003170 | Thm5_Eq25=0.003113 (-1.82%) | #12171_Eq5.16=0.001663 (-47.56%)
+    kbar=1.0, d0=0.2, n=4: Exact_Hom_PDE=0.001973 | Thm5_Eq25=0.001939 (-1.71%) | #12171_Eq5.16=0.000666 (-66.26%)
+    kbar=3.0, d0=0.1, n=1: Exact_Hom_PDE=0.001115 | Thm5_Eq25=0.001109 (-0.48%) | #12171_Eq5.16=0.000833 (-25.30%)
+    kbar=3.0, d0=0.1, n=2: Exact_Hom_PDE=0.000784 | Thm5_Eq25=0.000780 (-0.46%) | #12171_Eq5.16=0.000416 (-46.87%)
+    kbar=3.0, d0=0.1, n=4: Exact_Hom_PDE=0.000488 | Thm5_Eq25=0.000486 (-0.43%) | #12171_Eq5.16=0.000167 (-65.84%)
 
-[SUITE 6] Head-to-Head 3D PDE Validation Against #12171 Benchmarks (N=1, N=8, N=27)
+[SUITE 6] Head-to-Head 3D PDE Validation Against #12171 (ce7670d0) Benchmarks (N=1, N=8, N=27)
   -- Suite 6a: N=1 Cubic R=0.1 Sweep (M=64, n=1) --
-    lam2=1e -2 | PDE=   1.0000 | OUR=[   1.0000,    1.0000] (UB/LB=1.000) | #12171=[   1.0000,    1.0257] (UB/LB=1.026)
-    lam2=1e -4 | PDE=   1.2803 | OUR=[   1.0842,    1.7313] (UB/LB=1.597) | #12171=[   1.1070,    2.1879] (UB/LB=1.976)
-    lam2=1e -5 | PDE=   2.5695 | OUR=[   2.3149,    3.1886] (UB/LB=1.377) | #12171=[   2.3546,    4.7120] (UB/LB=2.001)
-    lam2=1e -6 | PDE=   5.3968 | OUR=[   4.9667,    6.6200] (UB/LB=1.333) | #12171=[   5.0427,   10.1945] (UB/LB=2.022)
-    lam2=1e -8 | PDE=  24.6800 | OUR=[  22.9890,   30.5202] (UB/LB=1.328) | #12171=[  23.3120,   47.6753] (UB/LB=2.045)
-    lam2=1e-10 | PDE= 114.2952 | OUR=[ 106.6412,  142.3733] (UB/LB=1.335) | #12171=[ 108.1105,  221.2657] (UB/LB=2.047)
+    lam2=1e -2 | PDE=   1.0000 | OUR=[   1.0000,    1.0000] (UB/LB=1.000) | #12171=[   1.0000,    1.0257] (UB/LB=1.026) | OUR>=#12171, OUR_UB_tighter
+    lam2=1e -4 | PDE=   1.2803 | OUR=[   1.0842,    1.7313] (UB/LB=1.597) | #12171=[   1.1070,    2.1879] (UB/LB=1.976) | #12171_LB_higher, OUR_UB_tighter
+    lam2=1e -5 | PDE=   2.5695 | OUR=[   2.3149,    3.1886] (UB/LB=1.377) | #12171=[   2.3546,    4.7120] (UB/LB=2.001) | #12171_LB_higher, OUR_UB_tighter
+    lam2=1e -6 | PDE=   5.3968 | OUR=[   4.9667,    6.6200] (UB/LB=1.333) | #12171=[   5.0427,   10.1945] (UB/LB=2.022) | #12171_LB_higher, OUR_UB_tighter
+    lam2=1e -8 | PDE=  24.6800 | OUR=[  22.9890,   30.5202] (UB/LB=1.328) | #12171=[  23.3120,   47.6753] (UB/LB=2.045) | #12171_LB_higher, OUR_UB_tighter
+    lam2=1e-10 | PDE= 114.2952 | OUR=[ 106.6412,  142.3733] (UB/LB=1.335) | #12171=[ 108.1105,  221.2657] (UB/LB=2.047) | #12171_LB_higher, OUR_UB_tighter
   -- Suite 6b: N=8 Multi-Particle Geometries (R=0.08, L=2, lam2=1e-6, M=64, n=1 & n=2) --
-    n1_Cubic    | PDE= 4.1791 | OUR=[ 3.9253,  5.0852] (UB/LB=1.295) | #12171=[ 4.0481,  8.0638] (UB/LB=1.992)
-    n1_RSA      | PDE= 4.3482 | OUR=[ 3.9506,  5.6006] (UB/LB=1.418) | #12171=[ 3.8248,  8.4105] (UB/LB=2.199)
-    n1_Dimers   | PDE= 4.6565 | OUR=[ 4.2262,  6.8868] (UB/LB=1.630) | #12171=[ 4.3083, 10.0884] (UB/LB=2.342)
-    n1_Cluster8 | PDE= 6.1615 | OUR=[ 5.2469, 12.2161] (UB/LB=2.328) | #12171=[ 5.5234, 16.7267] (UB/LB=3.028)
-    n2_Cubic    | PDE= 3.8160 | OUR_1Cap_LB= 3.6814 (beats #12171 LB= 3.6434 by +1.04%!)
-    n2_RSA      | PDE= 3.9356 | OUR_1Cap_LB= 3.6978 (beats #12171 LB= 3.4018 by +8.70%!)
-    n2_Dimers   | PDE= 4.1370 | OUR_1Cap_LB= 3.8885 (beats #12171 LB= 3.8078 by +2.12%!)
+    n1_Cubic    | PDE= 4.1791 | OUR=[ 3.9253,  5.0852] (UB/LB=1.295) | #12171=[ 4.0481,  8.0638] (UB/LB=1.992) | #12171_LB_higher,OUR_UB_tighter
+    n1_RSA      | PDE= 4.3482 | OUR=[ 3.9506,  5.6006] (UB/LB=1.418) | #12171=[ 3.8248,  8.4105] (UB/LB=2.199) | BOTH_tighter
+    n1_Dimers   | PDE= 4.6565 | OUR=[ 4.2262,  6.8868] (UB/LB=1.630) | #12171=[ 4.3083, 10.0884] (UB/LB=2.342) | #12171_LB_higher,OUR_UB_tighter
+    n1_Cluster8 | PDE= 6.1615 | OUR=[ 5.2469, 12.2161] (UB/LB=2.328) | #12171=[ 5.5234, 16.7267] (UB/LB=3.028) | #12171_LB_higher,OUR_UB_tighter
+    n2_Cubic    | PDE= 3.8160 | OUR_1Cap_LB= 3.6814 (beats #12171 LB= 3.6434 by +1.04%; no tight L-uniform UB for n>=2)
+    n2_RSA      | PDE= 3.9356 | OUR_1Cap_LB= 3.6978 (beats #12171 LB= 3.4018 by +8.70%; no tight L-uniform UB for n>=2)
+    n2_Dimers   | PDE= 4.1370 | OUR_1Cap_LB= 3.8885 (beats #12171 LB= 3.8078 by +2.12%; no tight L-uniform UB for n>=2)
   -- Suite 6c: N=27 RSA Statistical Ensemble (R=0.10, L=3, lam2=1e-6, M=64, n=1) --
-    Cubic27 | PDE=5.2543 | OUR=[4.9777, 6.6200] (UB/LB=1.330) | #12171=[5.0440, 10.1945] (UB/LB=2.021)
-    RSA_0   | PDE=5.6362 | OUR=[5.0501, 7.9508] (UB/LB=1.574) | #12171=[4.3584, 11.4639] (UB/LB=2.630)
-    RSA_1   | PDE=5.5372 | OUR=[5.0264, 7.6329] (UB/LB=1.519) | #12171=[4.4857, 11.1546] (UB/LB=2.487)
-    RSA_2   | PDE=5.6785 | OUR=[5.0470, 8.0777] (UB/LB=1.600) | #12171=[4.3992, 11.3895] (UB/LB=2.589)
-    RSA_3   | PDE=5.5671 | OUR=[5.0554, 7.7428] (UB/LB=1.532) | #12171=[4.5053, 11.7255] (UB/LB=2.603)
-    RSA_4   | PDE=5.6786 | OUR=[5.0696, 8.0733] (UB/LB=1.593) | #12171=[4.3221, 12.1278] (UB/LB=2.806)
-    RSA_5   | PDE=5.5421 | OUR=[5.0483, 7.6673] (UB/LB=1.519) | #12171=[4.4823, 11.1763] (UB/LB=2.493)
-    RSA_6   | PDE=5.6517 | OUR=[5.0385, 8.0032] (UB/LB=1.588) | #12171=[4.5234, 11.3306] (UB/LB=2.505)
-    RSA_7   | PDE=5.5850 | OUR=[5.0462, 7.7980] (UB/LB=1.545) | #12171=[4.4675, 11.5110] (UB/LB=2.577)
+    Cubic27 | PDE=5.2543 | OUR=[4.9777, 6.6200] (UB/LB=1.330) | #12171=[5.0440, 10.1945] (UB/LB=2.021) | #12171_LB_higher,OUR_UB_tighter
+    RSA_0   | PDE=5.6362 | OUR=[5.0501, 7.9508] (UB/LB=1.574) | #12171=[4.3584, 11.4639] (UB/LB=2.630) | BOTH_tighter
+    RSA_1   | PDE=5.5372 | OUR=[5.0264, 7.6329] (UB/LB=1.519) | #12171=[4.4857, 11.1546] (UB/LB=2.487) | BOTH_tighter
+    RSA_2   | PDE=5.6785 | OUR=[5.0470, 8.0777] (UB/LB=1.600) | #12171=[4.3992, 11.3895] (UB/LB=2.589) | BOTH_tighter
+    RSA_3   | PDE=5.5671 | OUR=[5.0554, 7.7428] (UB/LB=1.532) | #12171=[4.5053, 11.7255] (UB/LB=2.603) | BOTH_tighter
+    RSA_4   | PDE=5.6786 | OUR=[5.0696, 8.0733] (UB/LB=1.593) | #12171=[4.3221, 12.1278] (UB/LB=2.806) | BOTH_tighter
+    RSA_5   | PDE=5.5421 | OUR=[5.0483, 7.6673] (UB/LB=1.519) | #12171=[4.4823, 11.1763] (UB/LB=2.493) | BOTH_tighter
+    RSA_6   | PDE=5.6517 | OUR=[5.0385, 8.0032] (UB/LB=1.588) | #12171=[4.5234, 11.3306] (UB/LB=2.505) | BOTH_tighter
+    RSA_7   | PDE=5.5850 | OUR=[5.0462, 7.7980] (UB/LB=1.545) | #12171=[4.4675, 11.5110] (UB/LB=2.577) | BOTH_tighter
   N=27 RSA summary: 8/8 strictly tighter on BOTH sides vs #12171; mean UB/LB = 1.559 (vs #12171 mean 2.586) [PASS]
 
-==============================================================================================
-ALL 6 VERIFICATION SUITES PASSED! (42 3D PDE solves, max res=4.24e-13, max cons_err=8.33e-13, wall=54.0s)
-==============================================================================================
+==================================================================================================
+ALL 6 VERIFICATION SUITES PASSED! (42 3D PDE solves, max res=4.24e-13, max cons_err=8.33e-13, wall=47.5s)
+==================================================================================================

@@ -20,7 +20,7 @@
   Stieltjes integral s=0.2: 1.0833958666 vs exact 1.0833958653 (err=1.38e-09)
   Stieltjes integral s=1.0: 0.5776391258 vs exact 0.5776391250 (err=8.51e-10)
   Stieltjes integral s=2.5: 0.2631820365 vs exact 0.2631820358 (err=6.69e-10)
-=== CHECK 5: Lee-Yi match, NEW -(8/15) s^5 ln(s) tail, large-s Riccati, & QNM pole ===
+=== CHECK 5: Lee-Yi match, -(8/15) s^5 ln(s) tail, large-s Riccati, & QNM pole ===
   s=0.01: M_eff=1.229309042496, Lee-Yi O(s^4)=1.229309042355, diff=+1.413e-10
   Logarithmic s^5 ln(s) coeff: w=0.005->0.01 gives -0.53254931, Richardson=-0.53393341 (exact -8/15 = -0.53333333)
   Large-s Riccati coeff at s=50: s^5*(M_eff(s) - 2/(3s)) = -0.49999577 (exact -0.5)
@@ -36,11 +36,27 @@
       ALD limit (m=-0.99 M_BI): s*=0.01817963 vs (3/2)m_obs=0.01854075
       Explosive limit (m=-0.01 M_BI): s*=53.93525534 vs 2/(3|m|)=53.93526012
       Exact runaway eigenmode total linearized energy E_lin = -6.77e-07 (exact 0)
-=== CHECK 8 & 9: Exact nonlinear axisymmetric TM identities, ergoregion & core-sign-change ===
+=== CHECK 8 & 9: Exact nonlinear axisymmetric TM identities, ergoregion & sign-changing core ===
   Exact nonlinear relativistic force & work-energy balance (|v|<=0.85): max err = 5.55e-17
   Rest-frame force = 0.166667 < |Q|b = 1.0 (universal maximal acceleration bound)
   Exact nonlinear metric det(G_var), det(G_pde), Schur>0, & ergoregion r < r_ergo=0.3666 (mu=0.4, G_tt>0): VERIFIED
   Sign-changing core (alpha=1.5): finite energy E/M_BI=1.341186, d_t B_phi(th*) = -1.1180/r^3 VERIFIED
   Nonlinear axisymmetric TM wave scattering (amp=0.05, T=1.6): E0=1.076297, E1=1.076297 (rel err=7.18e-07), min(A|_0)=0.5657
+=== CHECK 10 (Theorem 2B): N-charge shielded-core background, gluing identities & unshielded core ===
+  3-charge shielded-core Poincare homotopy: curl W_j=F_j err=1.28e-10, core match=1.10e-12, shell div=9.74e-06, min_eig(D^2 K)_out=0.6233
+  Exact relative-entropy identity (3000 trials): max rel err=1.56e-11 (intermediate=1.56e-11), max |(E1-E2)xH1|/H(U1|U2)=0.9999998984 <= 1
+  Boillat characteristic speeds (150 trials): max err=7.49e-08, max|lam|/c=0.9999953834 <= 1
+  Linearized dominant energy |dE x dH| / E_quad (2000 trials): max=0.9999626130 <= 1
+  Translation-stress boundary integral |int [(dq.grad)T_0].rhat dS| = 2.69e-11 (exact 0)
+  Unshielded external-field static mode u2^(0)(y)/(y^2/3) at y=200: 1.00000046 (exact 1 => A(th)=1+3 E_ext cos(th))
+=== CHECK 11 (Theorem 4.3): eps-cap sign-changing cores & O(delta^{-1/2}) Frechet obstruction ===
+  eps-cap sign-changing cores (eps=0.2, 0.1, 0.05):
+    Nonlinear rel energy H(D_eps|D_0) = [0.017642, 0.00441, 0.001103] (ratios 4.000, 4.000 -> 4)
+    Linearized norm^2 ||dD||_Hfin^2   = [0.018235, 0.004548, 0.001136] (ratios 4.009, 4.002 -> 4)
+  Linearized wave-packet focusing (E_lim=0.342330, exact m*a(R)*sqrt(delta) -> 4/3=1.333333):
+    delta=0.40: E0=0.343010, a(R)=+2.098005, m*a(R)*sqrt(delta)=1.326895 (diff=-6.44e-03)
+    delta=0.20: E0=0.342510, a(R)=+2.977408, m*a(R)*sqrt(delta)=1.331537 (diff=-1.80e-03)
+    delta=0.10: E0=0.342375, a(R)=+4.213945, m*a(R)*sqrt(delta)=1.332566 (diff=-7.67e-04)
+    delta=0.05: E0=0.342339, a(R)=+5.956129, m*a(R)*sqrt(delta)=1.331831 (diff=-1.50e-03)
 
-ALL VERIFICATION CHECKS PASSED SUCCESSFULLY in 25.96s.
+ALL VERIFICATION CHECKS PASSED SUCCESSFULLY in 28.21s.

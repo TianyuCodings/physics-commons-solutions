@@ -4,10 +4,14 @@ Self-contained verification script for Physics Commons Problem PC-004937:
 Pairing contribution of the dynamical on-site deformation potential in
 electron-doped cubic SrTiO3 (arXiv:2501.17230).
 
-Uses ONLY Python stdlib, numpy, and scipy; no network access; <= 24 threads.
-Reproduces and asserts every theorem, benchmark, density scan, Tc curve,
-kernel-vs-Z decomposition, Ward-conserving scGW cross-check, sensitivity test,
-and numerical convergence check reported in SOLUTION.md.
+Uses ONLY Python stdlib, numpy, and scipy; no network access.
+Reproduces and asserts every analytic invariant, symmetry check, literature
+benchmark, density scan, pairing-onset Tc(n) curve, kernel-vs-Z decomposition,
+Ward-conserving scGW cross-check, low-q form sensitivity test (q < 0.05 Bohr^-1),
+mode-resolved momentum-profile sensitivity bracket (on-site, Fig. 3c on LO-1
+only, LO-1 + zone-boundary q^2 on other 14 modes, LO-1+LO-2, and all-15-modes
+Fig. 3c sensitivity envelope), and numerical convergence audit reported in
+SOLUTION.md.
 """
 import os
 os.environ["OMP_NUM_THREADS"] = "1"
@@ -16,6 +20,7 @@ os.environ["MKL_NUM_THREADS"] = "1"
 os.environ["NUMEXPR_NUM_THREADS"] = "1"
 
 import time
+from functools import lru_cache
 from concurrent.futures import ProcessPoolExecutor, as_completed
 import numpy as np
 from scipy.linalg import svd
@@ -25,7 +30,7 @@ from scipy.optimize import brentq
 from scipy.sparse.linalg import eigsh, LinearOperator
 
 # =============================================================================
-# 1. PHYSICAL CONSTANTS & EXACT AB-INITIO PARAMETERS (arXiv:2501.17230)
+# 1. PHYSICAL CONSTANTS & AB-INITIO PARAMETERS (arXiv:2501.17230)
 # =============================================================================
 HA_EV = 27.211386245988
 HA_MEV = HA_EV * 1e3
@@ -34,15 +39,16 @@ BOHR_ANG = 0.529177210903
 BOHR_CM = BOHR_ANG * 1e-8
 
 # Cubic LDA SrTiO3 lattice constant from Fig. 3c (q_X = pi/a = 0.4314, q_R = 0.7472 Bohr^-1)
-A_BOHR = 7.2821                                   # a = 3.8535 Ang
-V_CELL = A_BOHR ** 3                              # 386.16 Bohr^3 = 57.22 Ang^3
-K_BZ = (6.0 * np.pi ** 2 / V_CELL) ** (1.0 / 3.0) # 0.5353 Bohr^-1 (equivalent-volume BZ sphere)
+A_BOHR = 7.2821                                    # a = 3.8535 Ang
+V_CELL = A_BOHR ** 3                               # 386.16 Bohr^3 = 57.22 Ang^3
+K_BZ = (6.0 * np.pi ** 2 / V_CELL) ** (1.0 / 3.0)  # 0.5353 Bohr^-1 (equivalent-volume BZ sphere)
 
-# Exact on-site Ti t2g Wannier interactions from arXiv:2501.17230
-U_EL_CRPA_EV = 3.436                              # Static cRPA electronic on-site repulsion (eV)
-U_PH_DEF_TOTAL_EV = -1.858                        # Static GWPT short-range deformation potential (eV)
+# On-site Ti t2g Wannier interactions from arXiv:2501.17230
+U_EL_CRPA_EV = 3.436                               # Static cRPA electronic on-site repulsion (eV)
+U_PH_DEF_TOTAL_EV = -1.858                         # Static GWPT short-range deformation potential (eV)
 
-# Exact 15 phonon branches extracted from Fig. 3b of arXiv:2501.17230 (raw sum = -1.8582 eV)
+# All 15 phonon branches extracted from vector graphics of Fig. 3b of arXiv:2501.17230
+# Raw 4-decimal sum = -1.8581 eV; modes 1-3 are acoustic (1.18%), mode 12 is LO-2 (33.94%), mode 15 is LO-1 (49.03%)
 DEF_MODES_MEV = np.array([
     9.024, 11.770, 13.957, 16.206, 20.039, 23.284, 30.327, 36.068,
     40.172, 45.072, 47.166, 61.089, 65.739, 67.596, 101.930,
@@ -55,8 +61,11 @@ DEF_MODES_EV = DEF_MODES_EV_RAW * (U_PH_DEF_TOTAL_EV / np.sum(DEF_MODES_EV_RAW))
 DEF_MODES_AU = DEF_MODES_MEV / HA_MEV
 DEF_WEIGHTS_AU = DEF_MODES_EV / HA_EV
 
-# Cubic-harmonic-averaged Bloch momentum profile f_def(q) from Fig. 3c of arXiv:2501.17230
-# Normalized so (1/V_BZ) int_{BZ} f_def(q) d^3q = 1 exactly (q^4 scaling as q -> 0)
+# Cubic-harmonic-averaged LO-1 momentum profile digitized from Fig. 3c of arXiv:2501.17230.
+# Fig. 3c reports the q-dependence of LO-1 ONLY (49.03% of U_ph,st); the remaining 14 modes
+# are not plotted vs q in arXiv:2501.17230.
+# Below the smallest digitized knot, symmetry allows g(q) ~ q (odd under inversion),
+# hence generically |g(q)|^2 ~ q^2 as q -> 0.
 FDEF_Q = np.array([
     0.00, 0.01, 0.02, 0.03, 0.05, 0.07, 0.09, 0.11, 0.13,
     0.16, 0.19, 0.22, 0.26, 0.31, 0.37, 0.44, 0.54, 0.65, 0.75,
@@ -65,9 +74,54 @@ FDEF_VAL_RAW = np.array([
     0.0000, 0.00028, 0.00280, 0.0115, 0.0603, 0.185, 0.425, 0.760, 1.135,
     1.610, 1.880, 1.960, 1.760, 1.420, 1.070, 0.800, 0.620, 0.530, 0.510,
 ])
-_qs_norm = np.linspace(0.0, K_BZ, 4000)
-_favg_bz = float(np.trapezoid(np.interp(_qs_norm, FDEF_Q, FDEF_VAL_RAW) * _qs_norm ** 2, _qs_norm) / (K_BZ ** 3 / 3.0))
-FDEF_VAL = FDEF_VAL_RAW / _favg_bz
+
+
+def _raw_lo1_profile(q_au, lowq_mode="q2_001"):
+    """Unnormalized LO-1 Fig. 3c profile with specified low-q continuation."""
+    q = np.asarray(q_au, dtype=float)
+    if lowq_mode == "zb_q2":
+        return (5.0 / 3.0) * (q / K_BZ) ** 2
+    out = np.interp(q, FDEF_Q, FDEF_VAL_RAW, left=0.0, right=FDEF_VAL_RAW[-1])
+    if lowq_mode == "q2_001":
+        # Preserves digitized Fig. 3c points down to q=0.01 Bohr^-1; symmetry-allowed q^2 for q < 0.01
+        small = (q < 0.01)
+        out = np.where(small, (FDEF_VAL_RAW[1] / (0.01 ** 2)) * q ** 2, out)
+    elif lowq_mode == "q2_005":
+        # Symmetry-allowed |g|^2 ~ q^2 continuation below q = 0.05 Bohr^-1
+        v05 = float(np.interp(0.05, FDEF_Q, FDEF_VAL_RAW))
+        small = (q < 0.05)
+        out = np.where(small, (v05 / (0.05 ** 2)) * q ** 2, out)
+    elif lowq_mode == "q4_005":
+        # Sensitivity comparison: q^4 below q = 0.05 Bohr^-1
+        v05 = float(np.interp(0.05, FDEF_Q, FDEF_VAL_RAW))
+        small = (q < 0.05)
+        out = np.where(small, (v05 / (0.05 ** 4)) * q ** 4, out)
+    elif lowq_mode == "const_005":
+        # Sensitivity upper floor: constant f(0.05) below q = 0.05 Bohr^-1
+        v05 = float(np.interp(0.05, FDEF_Q, FDEF_VAL_RAW))
+        small = (q < 0.05)
+        out = np.where(small, v05, out)
+    elif lowq_mode == "zero_005":
+        # Sensitivity lower floor: identically zero below q = 0.05 Bohr^-1
+        small = (q < 0.05)
+        out = np.where(small, 0.0, out)
+    else:
+        raise ValueError(f"Unknown lowq_mode: {lowq_mode}")
+    return out
+
+
+_QS_NORM = np.linspace(0.0, K_BZ, 8000)
+_BZ_VOL_FAC = K_BZ ** 3 / 3.0
+_PROFILE_NORMS = {
+    m: float(np.trapezoid(_raw_lo1_profile(_QS_NORM, m) * _QS_NORM ** 2, _QS_NORM) / _BZ_VOL_FAC)
+    for m in ["q2_001", "q2_005", "q4_005", "const_005", "zero_005", "zb_q2"]
+}
+
+
+def f_lo1_profile(q_au, lowq_mode="q2_001"):
+    """BZ-normalized momentum profile f(q) satisfying (1/V_BZ) int_{BZ} f(q) d^3q = 1."""
+    return _raw_lo1_profile(q_au, lowq_mode=lowq_mode) / _PROFILE_NORMS[lowq_mode]
+
 
 # Dielectric parameter sets (generalized 3-mode LST):
 # Set A: Cubic DFPT Table I of arXiv:2501.17230 (eps_inf=6.2, eps_0=409; w_TO3=9.79 meV gives exact LST=409)
@@ -119,7 +173,7 @@ def exact_cubic_bz_head_eV(eps_inf):
 
 
 def build_broadened_fig3a_spectrum():
-    """Dispersion-broadened spectral density B(Omega) matching 2501.17230 Fig. 3a & exact 15-mode static sum."""
+    """Dispersion-broadened spectral density B(Omega) matching 2501.17230 Fig. 3a & 15-mode static sum."""
     sigmas = np.array([1.5, 1.5, 1.5, 1.5, 2.0, 2.0, 2.5, 2.5, 2.5, 2.5, 2.5, 3.2, 3.0, 3.0, 4.0])
     Om_meV = np.linspace(1.0, 140.0, 2000)
     dOm = Om_meV[1] - Om_meV[0]
@@ -237,7 +291,14 @@ class ParsevalIR:
         return (0.5 * (Kf_u + Kf_1u)).T, (0.5 * (Kf_u - Kf_1u)).T
 
 
+@lru_cache(maxsize=64)
+def get_parseval_ir(beta_key, wmax_key, eps=1e-9):
+    """Cached ParsevalIR per worker process (exact reuse across same T and wmax)."""
+    return ParsevalIR(beta_key, wmax_key, eps=eps)
+
+
 def U_ph_def_matsubara(nu_au, scale=1.0, broadened_spec=None):
+    """Total q-independent on-site phonon Matsubara interaction U^{ph,S}(i*nu) in Hartree."""
     nu2 = np.asarray(nu_au, dtype=float) ** 2
     if broadened_spec is not None:
         Om_au, BW_au = broadened_spec
@@ -245,14 +306,45 @@ def U_ph_def_matsubara(nu_au, scale=1.0, broadened_spec=None):
     return scale * np.sum(DEF_WEIGHTS_AU[None, :] * (DEF_MODES_AU[None, :] ** 2) / (nu2[:, None] + DEF_MODES_AU[None, :] ** 2), axis=1)
 
 
-def f_def_profile(q_au):
-    q = np.asarray(q_au, dtype=float)
-    out = np.interp(q, FDEF_Q, FDEF_VAL, left=0.0, right=FDEF_VAL[-1])
-    small = (q < 0.01)
-    if np.any(small):
-        c4 = FDEF_VAL[1] / (0.01 ** 4)
-        out = np.where(small, c4 * q ** 4, out)
-    return out
+def U_ph_def_qnu(q_grid, nu_list, def_mode="none", lowq_mode="q2_001", def_scale=1.0, broadened_spec=None):
+    """
+    Mode-resolved short-range deformation potential U^{ph,S}(q, i*nu) in Hartree:
+      - 'none':      0
+      - 'onsite':    all 15 modes q-independent (f_nu(q) = 1, strictly on-site Wannier truncation)
+      - 'lo1_only':  Fig. 3c profile f_LO1(q) applied strictly to LO-1 (mode 15, 49.03%);
+                     remaining 14 modes (50.97%) left q-independent
+      - 'lo1_zb14':  sensitivity lower bound: Fig. 3c on LO-1; other 14 modes given a monotonic
+                     zone-boundary-weighted q^2 profile f_ZB(q) = (5/3)*(q/k_BZ)^2
+      - 'lo1_lo2':   sensitivity intermediate: Fig. 3c on LO-1 + LO-2 (82.97%); remaining 13 modes local
+      - 'all_fig3c': assumption-dependent sensitivity upper envelope: Fig. 3c applied to all 15 modes
+    """
+    Nq, Nnu = len(q_grid), len(nu_list)
+    if def_mode == "none":
+        return np.zeros((Nq, Nnu), dtype=float)
+    if def_mode == "onsite":
+        u_all = U_ph_def_matsubara(nu_list, scale=def_scale, broadened_spec=broadened_spec)
+        return np.ones((Nq, 1), dtype=float) * u_all[None, :]
+
+    nu2 = np.asarray(nu_list, dtype=float) ** 2
+    u_modes = DEF_WEIGHTS_AU[:, None] * (DEF_MODES_AU[:, None] ** 2) / (nu2[None, :] + DEF_MODES_AU[:, None] ** 2)
+    u_lo1 = u_modes[-1:, :]
+    u_other14 = np.sum(u_modes[:-1, :], axis=0, keepdims=True)
+    u_all = np.sum(u_modes, axis=0, keepdims=True)
+    f1 = f_lo1_profile(q_grid, lowq_mode=lowq_mode)[:, None]
+
+    if def_mode == "lo1_only":
+        return def_scale * (f1 * u_lo1 + np.ones((Nq, 1), dtype=float) * u_other14)
+    elif def_mode == "lo1_zb14":
+        f14 = f_lo1_profile(q_grid, lowq_mode="zb_q2")[:, None]
+        return def_scale * (f1 * u_lo1 + f14 * u_other14)
+    elif def_mode == "lo1_lo2":
+        u_lo12 = u_modes[-1:, :] + u_modes[11:12, :]
+        u_rem13 = u_all - u_lo12
+        return def_scale * (f1 * u_lo12 + np.ones((Nq, 1), dtype=float) * u_rem13)
+    elif def_mode == "all_fig3c":
+        return def_scale * (f1 * u_all)
+    else:
+        raise ValueError(f"Unknown def_mode: {def_mode}")
 
 
 def F3_set(nu_au, dset):
@@ -385,7 +477,7 @@ def build_k_grid_adaptive(kF, k_LO, k_max, T_au, m1, n_per_seg=8):
 
 
 def build_q_grid(kF, k_max):
-    q_edges = sorted(set([0.0, 1e-4 * kF, 1e-2 * kF, 0.2 * kF, 1.0 * kF, 1.8 * kF, 2.0 * kF, 2.2 * kF, 5.0 * kF, 0.15, 0.35, 2.05 * k_max]))
+    q_edges = sorted(set([0.0, 1e-4 * kF, 1e-2 * kF, 0.2 * kF, 1.0 * kF, 1.8 * kF, 2.0 * kF, 2.2 * kF, 5.0 * kF, 0.05, 0.15, 0.35, 2.05 * k_max]))
     q_clean = [0.0]
     for p in q_edges:
         if 0.0 < p <= 2.05 * k_max and p - q_clean[-1] > 1e-9:
@@ -397,7 +489,7 @@ def build_q_grid(kF, k_max):
 
 def build_Wbar_exact(k_grid, wk_grid, q_grid, nu_list, Pi1_qnu, dset,
                      gv=3, include_sr_el=True, include_long=True,
-                     def_mode="none", el_channel="symmetric", def_channel="symmetric",
+                     def_mode="none", lowq_mode="q2_001", el_channel="symmetric", def_channel="symmetric",
                      def_scale=1.0, rw_ang=0.0, use_cubic_head=False,
                      broadened_spec=None, C1_override=None):
     """Exact angular-averaged Wbar(k, p; i*nu) with analytic 1/q^2 head A_W(nu) and q->0 constant D_W(nu)."""
@@ -418,11 +510,10 @@ def build_Wbar_exact(k_grid, wk_grid, q_grid, nu_list, Pi1_qnu, dset,
         Delta_U_el_au = U_EL_CRPA_EV / HA_EV
         B = np.zeros_like(nu_list)
 
-    U_def_nu = U_ph_def_matsubara(nu_list, scale=def_scale, broadened_spec=broadened_spec) if def_mode != "none" else np.zeros_like(nu_list)
-    fq = f_def_profile(q_grid)[:, None] if def_mode == "bloch" else np.ones((len(q_grid), 1))
-
+    U_def_mat = U_ph_def_qnu(q_grid, nu_list, def_mode=def_mode, lowq_mode=lowq_mode,
+                             def_scale=def_scale, broadened_spec=broadened_spec)
     V_el = V_CELL * Delta_U_el_au
-    V_def_qnu = V_CELL * fq * U_def_nu[None, :]
+    V_def_qnu = V_CELL * U_def_mat
     if gv == 1:
         V_el_c, V_el_o = V_el, 0.0
         V_def_c, V_def_o = V_def_qnu, np.zeros_like(V_def_qnu)
@@ -505,7 +596,17 @@ def build_Wbar_exact(k_grid, wk_grid, q_grid, nu_list, Pi1_qnu, dset,
 def solve_symmetric_gap(k_grid, wt_k, w_grid, wt_w, T_au, nu_grid, Wbar_nu, G_sq, return_node=False, kF1=None):
     Nk, Nw = len(k_grid), len(w_grid)
     Nnu = len(nu_grid)
-    W_T = np.transpose(Wbar_nu, (2, 0, 1)).copy()
+    # Exact Gram-SVD compression along the smooth bosonic frequency axis (tol=1e-7 -> <1e-5 eigenvalue error even at 1e17)
+    W_mat = np.transpose(Wbar_nu, (2, 0, 1)).reshape(Nnu, Nk * Nk)
+    G_nu = W_mat @ W_mat.T
+    evals, evecs = np.linalg.eigh(G_nu)
+    order = np.argsort(evals)[::-1]
+    evals = evals[order]
+    evecs = evecs[:, order]
+    R = max(1, int(np.sum(evals > (1e-7 ** 2) * max(evals[0], 1e-30))))
+    U_nu = evecs[:, :R]
+    M_r = (U_nu.T @ W_mat).reshape(R, Nk, Nk)
+
     S = np.sqrt((k_grid[:, None] ** 2 * wt_k[:, None] / (4.0 * np.pi ** 2)) * (wt_w[None, :] * T_au) * G_sq)
 
     def interp_weights(vals):
@@ -517,21 +618,20 @@ def solve_symmetric_gap(k_grid, wt_k, w_grid, wt_w, T_au, nu_grid, Wbar_nu, G_sq
     w_sum = w_grid[:, None] + w_grid[None, :]
     id_d, td = interp_weights(w_diff)
     id_s, ts = interp_weights(w_sum)
-    C = np.zeros((Nnu, Nw, Nw), dtype=float)
-    aa = np.arange(Nw)[:, None]
-    bb = np.arange(Nw)[None, :]
-    np.add.at(C, (id_d, bb, aa), 1.0 - td)
-    np.add.at(C, (id_d + 1, bb, aa), td)
-    np.add.at(C, (id_s, bb, aa), 1.0 - ts)
-    np.add.at(C, (id_s + 1, bb, aa), ts)
-    C_flat = C.reshape(Nnu * Nw, Nw)
+    C_r = (
+        U_nu[id_d] * (1.0 - td)[..., None]
+        + U_nu[id_d + 1] * td[..., None]
+        + U_nu[id_s] * (1.0 - ts)[..., None]
+        + U_nu[id_s + 1] * ts[..., None]
+    )
+    C_r = np.transpose(C_r, (2, 1, 0)).copy()
 
     def matvec(v):
         V = v.reshape(Nk, Nw)
         X = S * V
-        Y = np.matmul(W_T, X[None, :, :])
-        Y_flat = np.transpose(Y, (1, 0, 2)).reshape(Nk, Nnu * Nw)
-        return (-(S * (Y_flat @ C_flat))).ravel()
+        Y = np.matmul(M_r, X[None, :, :])
+        Z = np.matmul(Y, C_r).sum(axis=0)
+        return (-(S * Z)).ravel()
 
     op = LinearOperator((Nk * Nw, Nk * Nw), matvec=matvec, dtype=float)
     v0 = S.ravel()
@@ -554,9 +654,9 @@ def solve_symmetric_gap(k_grid, wt_k, w_grid, wt_w, T_au, nu_grid, Wbar_nu, G_sq
 
 
 def solve_gw0_point(n_cm3, T_K, dset, gv=3, m_dos=2.1, include_sr_el=True,
-                    include_long=True, def_mode="none", el_channel="symmetric",
-                    def_channel="symmetric", def_scale=1.0, rw_ang=0.0,
-                    use_cubic_head=False, broadened_spec=None, k_cut="BZ",
+                    include_long=True, def_mode="none", lowq_mode="q2_001",
+                    el_channel="symmetric", def_channel="symmetric", def_scale=1.0,
+                    rw_ang=0.0, use_cubic_head=False, broadened_spec=None, k_cut="BZ",
                     n_per_seg=8, ir_eps=1e-9, gap_n_exact=20, gap_n_panels=14,
                     return_state=False, return_sigma=False, do_g0w0=True):
     """Full (k, i*omega_m) G0W0 + self-consistent GW0 solver."""
@@ -586,7 +686,7 @@ def solve_gw0_point(n_cm3, T_K, dset, gv=3, m_dos=2.1, include_sr_el=True,
     Wbar_gap, vbar_inf, min_den = build_Wbar_exact(
         k_grid, wt_k, q_grid, nu_gap, Pi1_gap, dset,
         gv=gv, include_sr_el=include_sr_el, include_long=include_long,
-        def_mode=def_mode, el_channel=el_channel, def_channel=def_channel,
+        def_mode=def_mode, lowq_mode=lowq_mode, el_channel=el_channel, def_channel=def_channel,
         def_scale=def_scale, rw_ang=rw_ang, use_cubic_head=use_cubic_head,
         broadened_spec=broadened_spec, C1_override=C1_gap,
     )
@@ -597,14 +697,14 @@ def solve_gw0_point(n_cm3, T_K, dset, gv=3, m_dos=2.1, include_sr_el=True,
         lam_G0W0, node_G0W0 = np.nan, np.nan
 
     wmax_au = max(2.5 * eps_max, 25.0 / HA_EV)
-    ir = ParsevalIR(beta, wmax_au, eps=ir_eps)
+    ir = get_parseval_ir(round(beta, 6), round(wmax_au, 8), ir_eps)
     Nm = len(ir.wn_F)
     Pi1_ir = lindhard_Pi1(q_grid, ir.nu_B, n_au, m1, T_au, mu0, gv=gv)
     C1_ir = -(n_au / gv) / (m1 * ir.nu_B[1:] ** 2)
     Wbar_ir, _, _ = build_Wbar_exact(
         k_grid, wt_k, q_grid, ir.nu_B, Pi1_ir, dset,
         gv=gv, include_sr_el=include_sr_el, include_long=include_long,
-        def_mode=def_mode, el_channel=el_channel, def_channel=def_channel,
+        def_mode=def_mode, lowq_mode=lowq_mode, el_channel=el_channel, def_channel=def_channel,
         def_scale=def_scale, rw_ang=rw_ang, use_cubic_head=use_cubic_head,
         broadened_spec=broadened_spec, C1_override=C1_ir,
     )
@@ -684,7 +784,7 @@ def solve_gw0_point(n_cm3, T_K, dset, gv=3, m_dos=2.1, include_sr_el=True,
 
 
 def eval_gap_from_sigma(n_cm3, T_K, dset, sigma_tuple, gv=3, m_dos=2.1, def_mode="none",
-                        el_channel="symmetric", def_channel="symmetric"):
+                        lowq_mode="q2_001", el_channel="symmetric", def_channel="symmetric"):
     """Evaluate exact linearized GW0 gap eigenvalue at T < 0.12 K (T << EF, w_TO) from converged T_ref Sigma."""
     k_ref, wn_ref, Z_ref, Sre_m_mu = sigma_tuple
     Nk_r = len(k_ref)
@@ -704,7 +804,7 @@ def eval_gap_from_sigma(n_cm3, T_K, dset, sigma_tuple, gv=3, m_dos=2.1, def_mode
     C1_gap = -(n_au / gv) / (m1 * nu_gap[1:] ** 2)
     Wbar_gap, _, _ = build_Wbar_exact(
         k_g, wt_g, q_g, nu_gap, Pi1_gap, dset,
-        gv=gv, include_sr_el=True, def_mode=def_mode,
+        gv=gv, include_sr_el=True, def_mode=def_mode, lowq_mode=lowq_mode,
         el_channel=el_channel, def_channel=def_channel, C1_override=C1_gap,
     )
     Z_w = np.array([np.interp(w_gap, wn_ref, Z_ref[i]) for i in range(Nk_r)])
@@ -716,11 +816,13 @@ def eval_gap_from_sigma(n_cm3, T_K, dset, sigma_tuple, gv=3, m_dos=2.1, def_mode
     return solve_symmetric_gap(k_g, wt_g, w_gap, wt_gap, T_au, nu_gap, Wbar_gap, G_sq)
 
 
-def find_Tc(n_cm3, dset, gv=3, m_dos=2.1, def_mode="none",
-            el_channel="symmetric", def_channel="symmetric", use_gw0=True):
+def find_Tc(n_cm3, dset, gv=3, m_dos=2.1, def_mode="none", lowq_mode="q2_001",
+            el_channel="symmetric", def_channel="symmetric", use_gw0=True, lam_1K=None):
     """Exact pairing-onset Tc where lambda(Tc) = 1. Uses direct GW0 for T >= 0.12 K and
     T_ref=0.20 K converged Sigma continuation below 0.12 K (where T << EF, w_TO)."""
     cache = {}
+    if lam_1K is not None and np.isfinite(lam_1K):
+        cache[1.0] = float(lam_1K)
     sigma_ref = [None]
     n_au = n_cm3 * BOHR_CM ** 3
     m1 = m_dos / (gv ** (2.0 / 3.0))
@@ -742,36 +844,40 @@ def find_Tc(n_cm3, dset, gv=3, m_dos=2.1, def_mode="none",
                 mu0 = solve_mu_free(n_au, m1, T_au, gv=gv)
                 Pi1_gap = lindhard_Pi1(q_g, nu_gap, n_au, m1, T_au, mu0, gv=gv)
                 C1_gap = -(n_au / gv) / (m1 * nu_gap[1:] ** 2)
-                Wbar_gap, _, _ = build_Wbar_exact(k_g, wt_g, q_g, nu_gap, Pi1_gap, dset, gv=gv, include_sr_el=True, def_mode=def_mode, el_channel=el_channel, def_channel=def_channel, C1_override=C1_gap)
+                Wbar_gap, _, _ = build_Wbar_exact(k_g, wt_g, q_g, nu_gap, Pi1_gap, dset, gv=gv, include_sr_el=True, def_mode=def_mode, lowq_mode=lowq_mode, el_channel=el_channel, def_channel=def_channel, C1_override=C1_gap)
                 G0_sq = 1.0 / (w_gap[None, :] ** 2 + (k_g[:, None] ** 2 / (2.0 * m1) - mu0) ** 2)
                 cache[key] = solve_symmetric_gap(k_g, wt_g, w_gap, wt_gap, T_au, nu_gap, Wbar_gap, G0_sq)
             elif T_K < 0.12 and 0.20 < 0.01 * EF_K:
                 if sigma_ref[0] is None:
-                    r_ref = solve_gw0_point(n_cm3, 0.20, dset, gv=gv, m_dos=m_dos, def_mode=def_mode, el_channel=el_channel, def_channel=def_channel, return_sigma=True, do_g0w0=False)
+                    r_ref = solve_gw0_point(n_cm3, 0.20, dset, gv=gv, m_dos=m_dos, def_mode=def_mode, lowq_mode=lowq_mode, el_channel=el_channel, def_channel=def_channel, return_sigma=True, do_g0w0=False)
                     sigma_ref[0] = r_ref["_sigma"]
-                cache[key] = eval_gap_from_sigma(n_cm3, T_K, dset, sigma_ref[0], gv=gv, m_dos=m_dos, def_mode=def_mode, el_channel=el_channel, def_channel=def_channel)
+                cache[key] = eval_gap_from_sigma(n_cm3, T_K, dset, sigma_ref[0], gv=gv, m_dos=m_dos, def_mode=def_mode, lowq_mode=lowq_mode, el_channel=el_channel, def_channel=def_channel)
             else:
-                r = solve_gw0_point(n_cm3, T_K, dset, gv=gv, m_dos=m_dos, def_mode=def_mode, el_channel=el_channel, def_channel=def_channel, do_g0w0=False)
+                r = solve_gw0_point(n_cm3, T_K, dset, gv=gv, m_dos=m_dos, def_mode=def_mode, lowq_mode=lowq_mode, el_channel=el_channel, def_channel=def_channel, do_g0w0=False)
                 cache[key] = r["lam_GW0"]
         return cache[key]
 
     T_cur = 1.0
     l_cur = eval_lam(T_cur)
     if l_cur >= 1.0:
-        T_lo, T_hi = T_cur, T_cur * 2.5
+        # Smart initial jump from approximate logarithmic slope d(lam)/d(ln T) ~ -0.14
+        step = float(np.clip(np.exp((l_cur - 1.0) / 0.11), 1.35, 18.0))
+        T_lo, T_hi = T_cur, T_cur * step
         while eval_lam(T_hi) > 1.0 and T_hi < 300.0:
             T_lo = T_hi
             T_hi *= 2.5
     else:
-        T_hi, T_lo = T_cur, T_cur / 3.0
+        step = float(np.clip(np.exp((1.0 - l_cur) / 0.10), 1.35, 20.0))
+        T_hi, T_lo = T_cur, max(T_cur / step, 1e-4)
         while eval_lam(T_lo) < 1.0 and T_lo > 1e-4:
             T_hi = T_lo
             T_lo /= 3.0
-    logTc = brentq(lambda lt: eval_lam(np.exp(lt)) - 1.0, np.log(T_lo), np.log(T_hi), xtol=1e-3, rtol=1e-3)
+    logTc = brentq(lambda lt: eval_lam(np.exp(lt)) - 1.0, np.log(T_lo), np.log(T_hi), xtol=1.5e-3, rtol=1.5e-3)
     return float(np.exp(logTc))
 
 
-def solve_scgw_ward(n_cm3, T_K, dset, gv=3, m_dos=2.1, include_sr_el=True, def_mode="none", k_cut="BZ"):
+def solve_scgw_ward(n_cm3, T_K, dset, gv=3, m_dos=2.1, include_sr_el=True,
+                    def_mode="none", lowq_mode="q2_001", k_cut="BZ"):
     """Ward-conserving radial-primitive scGW (updating both G and Pi_1; subtracts unphysical P0(nu>0))."""
     n_au = n_cm3 * BOHR_CM ** 3
     T_au = T_K / HA_K
@@ -791,11 +897,14 @@ def solve_scgw_ward(n_cm3, T_K, dset, gv=3, m_dos=2.1, include_sr_el=True, def_m
     n_k_fac = gv * k_grid ** 2 * wt_k / (np.pi ** 2)
     ikF = int(np.argmin(np.abs(k_grid - kF1)))
 
-    ir = ParsevalIR(beta, max(2.5 * eps_max, 25.0 / HA_EV), eps=1e-9)
+    ir = get_parseval_ir(round(beta, 6), round(max(2.5 * eps_max, 25.0 / HA_EV), 8), 1e-9)
     Nm = len(ir.wn_F)
     Pi1_0 = lindhard_Pi1(q_grid, ir.nu_B, n_au, m1, T_au, mu0, gv=gv)
     C1_0 = -(n_au / gv) / (m1 * ir.nu_B[1:] ** 2)
-    Wbar_ir, vbar_inf, _ = build_Wbar_exact(k_grid, wt_k, q_grid, ir.nu_B, Pi1_0, dset, gv=gv, include_sr_el=include_sr_el, def_mode=def_mode, C1_override=C1_0)
+    Wbar_ir, vbar_inf, _ = build_Wbar_exact(
+        k_grid, wt_k, q_grid, ir.nu_B, Pi1_0, dset, gv=gv,
+        include_sr_el=include_sr_el, def_mode=def_mode, lowq_mode=lowq_mode, C1_override=C1_0,
+    )
 
     def make_split(Wb):
         DW0 = Wb[:, :, 0] - Wb[:, :, 1]
@@ -889,14 +998,22 @@ def solve_scgw_ward(n_cm3, T_K, dset, gv=3, m_dos=2.1, include_sr_el=True, def_m
         Jo = np.zeros_like(pGo)
         Jo[1:, :] = np.cumsum(0.5 * (pGo[:-1, :] + pGo[1:, :]) * dk, axis=0)
         Pi1_h = np.zeros((len(q_grid), Nh), dtype=float)
-        for t in range(Nh):
-            je = Je[:, t]
-            jo = Jo[:, t]
-            dJe = ((1.0 - thi) * je[ihi] + thi * je[ihi + 1]) - ((1.0 - tlo) * je[ilo] + tlo * je[ilo + 1])
-            dJo = ((1.0 - thi) * jo[ihi] + thi * jo[ihi + 1]) - ((1.0 - tlo) * jo[ilo] + tlo * jo[ilo + 1])
-            integ = dJe @ (k_wt * G_eh[:, t]) - dJo @ (k_wt * G_oh[:, t])
-            Pi1_h[nz, t] = -(1.0 / (2.0 * np.pi ** 2 * q_grid[nz])) * integ[nz]
-            Pi1_h[~nz, t] = -(1.0 / (np.pi ** 2)) * np.sum(k_wt * k_grid * (G_eh[:, t] ** 2 - G_oh[:, t] ** 2))
+        # Vectorized evaluation over imaginary-time chunks (exact equivalent to scalar loop)
+        k_wt_Ge = k_wt[:, None] * G_eh
+        k_wt_Go = k_wt[:, None] * G_oh
+        Pi1_h[~nz, :] = -(1.0 / (np.pi ** 2)) * ((k_wt * k_grid) @ (G_eh ** 2 - G_oh ** 2))
+        inv_q_fac = -(1.0 / (2.0 * np.pi ** 2 * q_grid[nz]))[:, None]
+        ihi_nz, thi_nz = ihi[nz, :], thi[nz, :, None]
+        ilo_nz, tlo_nz = ilo[nz, :], tlo[nz, :, None]
+        chunk = 16
+        for t0_c in range(0, Nh, chunk):
+            t1_c = min(Nh, t0_c + chunk)
+            je_c = Je[:, t0_c:t1_c]
+            jo_c = Jo[:, t0_c:t1_c]
+            dJe = ((1.0 - thi_nz) * je_c[ihi_nz] + thi_nz * je_c[ihi_nz + 1]) - ((1.0 - tlo_nz) * je_c[ilo_nz] + tlo_nz * je_c[ilo_nz + 1])
+            dJo = ((1.0 - thi_nz) * jo_c[ihi_nz] + thi_nz * jo_c[ihi_nz + 1]) - ((1.0 - tlo_nz) * jo_c[ilo_nz] + tlo_nz * jo_c[ilo_nz + 1])
+            integ = np.einsum("qkt,kt->qt", dJe, k_wt_Ge[:, t0_c:t1_c]) - np.einsum("qkt,kt->qt", dJo, k_wt_Go[:, t0_c:t1_c])
+            Pi1_h[nz, t0_c:t1_c] = inv_q_fac * integ
         Pi1_raw = (Pi1_h @ ir.Ue_h_proj.T) @ ir.Uh_B.T
         Pi1_new = Pi1_raw.copy()
         Pi1_new[:, 1:] = np.minimum(Pi1_raw[:, 1:] - Pi1_raw[0:1, 1:], 0.0)
@@ -905,7 +1022,10 @@ def solve_scgw_ward(n_cm3, T_K, dset, gv=3, m_dos=2.1, include_sr_el=True, def_m
         Pi1_new[:iq_m, 1:] = (q_grid[:iq_m, None] ** 2) * C1_new[None, :]
         Pi1_cur = 0.7 * Pi1_cur + 0.3 * Pi1_new
         C1_cur = Pi1_cur[iq_m, 1:] / (q_grid[iq_m] ** 2)
-        Wbar_ir, _, min_den = build_Wbar_exact(k_grid, wt_k, q_grid, ir.nu_B, Pi1_cur, dset, gv=gv, include_sr_el=include_sr_el, def_mode=def_mode, C1_override=C1_cur)
+        Wbar_ir, _, min_den = build_Wbar_exact(
+            k_grid, wt_k, q_grid, ir.nu_B, Pi1_cur, dset, gv=gv,
+            include_sr_el=include_sr_el, def_mode=def_mode, lowq_mode=lowq_mode, C1_override=C1_cur,
+        )
         DeltaW0, dW_h = make_split(Wbar_ir)
         new_SHF = -(vbar_inf @ (k_fac * nk))
         X_oh = (k_fac[:, None] * G_oh).T
@@ -923,7 +1043,10 @@ def solve_scgw_ward(n_cm3, T_K, dset, gv=3, m_dos=2.1, include_sr_el=True, def_m
     nu_gap = np.concatenate([2.0 * np.pi * T_au * np.arange(0, 41, dtype=float), np.geomspace(2.0 * np.pi * T_au * 41.0, 2.05 * w_gap[-1], 80)])
     Pi1_gap = np.array([np.interp(nu_gap, ir.nu_B, Pi1_cur[i]) for i in range(len(q_grid))])
     C1_gap = Pi1_gap[iq_m, 1:] / (q_grid[iq_m] ** 2)
-    Wbar_gap, _, _ = build_Wbar_exact(k_grid, wt_k, q_grid, nu_gap, Pi1_gap, dset, gv=gv, include_sr_el=include_sr_el, def_mode=def_mode, C1_override=C1_gap)
+    Wbar_gap, _, _ = build_Wbar_exact(
+        k_grid, wt_k, q_grid, nu_gap, Pi1_gap, dset, gv=gv,
+        include_sr_el=include_sr_el, def_mode=def_mode, lowq_mode=lowq_mode, C1_override=C1_gap,
+    )
     Sre_gap = SHF[:, None] + np.array([np.interp(w_gap, ir.wn_F, Sdre[i]) for i in range(Nk)])
     Sim_gap = np.array([np.interp(w_gap, ir.wn_F, Sdim[i]) for i in range(Nk)])
     G_sq_sc = 1.0 / ((w_gap[None, :] - Sim_gap) ** 2 + (eps_k[:, None] - mu + Sre_gap) ** 2)
@@ -940,21 +1063,28 @@ def _dispatch(task):
         return key, dict(Tc=find_Tc(**kw))
     elif kind == "scgw":
         return key, solve_scgw_ward(**kw)
-    elif kind == "decomp":
-        r0 = solve_gw0_point(return_state=True, do_g0w0=False, **kw["base"])
-        r1 = solve_gw0_point(return_state=True, do_g0w0=False, **kw["with"])
-        k_g, wt_k, w_g, wt_g, T_au, nu_g, W0, G0sq, kF1 = r0["_state"]
-        _, _, _, _, _, _, W1, G1sq, _ = r1["_state"]
-        lam_G0_W1 = solve_symmetric_gap(k_g, wt_k, w_g, wt_g, T_au, nu_g, W1, G0sq)
-        lam_G1_W0 = solve_symmetric_gap(k_g, wt_k, w_g, wt_g, T_au, nu_g, W0, G1sq)
-        dlam_tot = r1["lam_GW0"] - r0["lam_GW0"]
-        dlam_kern = lam_G0_W1 - r0["lam_GW0"]
-        dlam_Z = lam_G1_W0 - r0["lam_GW0"]
-        return key, dict(
-            lam0=r0["lam_GW0"], lam1=r1["lam_GW0"], Z0=r0["Z"], Z1=r1["Z"],
-            dlam_tot=dlam_tot, dlam_kern=dlam_kern, dlam_Z=dlam_Z,
-            dlam_cross=dlam_tot - dlam_kern - dlam_Z,
-        )
+    elif kind == "s3_with_decomp":
+        # Fused Suite 3 + Suite 5 task: computes none, onsite, lo1_only, all_fig3c ONCE
+        # and immediately performs exact Kernel-vs-Z decomposition with zero redundant solves!
+        r0 = solve_gw0_point(return_state=True, do_g0w0=True, def_mode="none", **kw["common"])
+        k_g, wt_k, w_g, wt_g, T_au, nu_g, W0, G0sq, kF1 = r0.pop("_state")
+        out_gw0 = {"none": r0}
+        out_dec = {}
+        for dm in kw["modes"]:
+            r1 = solve_gw0_point(return_state=True, do_g0w0=True, def_mode=dm, **kw["common"])
+            _, _, _, _, _, _, W1, G1sq, _ = r1.pop("_state")
+            out_gw0[dm] = r1
+            lam_G0_W1 = solve_symmetric_gap(k_g, wt_k, w_g, wt_g, T_au, nu_g, W1, G0sq)
+            lam_G1_W0 = solve_symmetric_gap(k_g, wt_k, w_g, wt_g, T_au, nu_g, W0, G1sq)
+            dlam_tot = r1["lam_GW0"] - r0["lam_GW0"]
+            dlam_kern = lam_G0_W1 - r0["lam_GW0"]
+            dlam_Z = lam_G1_W0 - r0["lam_GW0"]
+            out_dec[dm] = dict(
+                lam0=r0["lam_GW0"], lam1=r1["lam_GW0"], Z0=r0["Z"], Z1=r1["Z"],
+                dlam_tot=dlam_tot, dlam_kern=dlam_kern, dlam_Z=dlam_Z,
+                dlam_cross=dlam_tot - dlam_kern - dlam_Z,
+            )
+        return key, dict(gw0=out_gw0, dec=out_dec)
     elif kind == "frozen_chk":
         r_dir = solve_gw0_point(n_cm3=1e21, T_K=0.10, dset=SET_A, gv=3, m_dos=2.1, def_mode="none", do_g0w0=False)
         r_ref = solve_gw0_point(n_cm3=1e21, T_K=0.20, dset=SET_A, gv=3, m_dos=2.1, def_mode="none", return_sigma=True, do_g0w0=False)
@@ -967,19 +1097,20 @@ def _dispatch(task):
 # =============================================================================
 def main():
     t0 = time.time()
-    print("=" * 100)
+    print("=" * 106)
     print("VERIFICATION SUITE FOR PHYSICS COMMONS PC-004937 (SrTiO3 Dynamical On-Site Deformation Potential)")
-    print("=" * 100)
+    print("=" * 106)
 
     # -------------------------------------------------------------------------
-    # SUITE 1: Exact ab-initio parameters, Real- vs Matsubara-axis, cRPA split, Pm-3m sum rule
+    # SUITE 1: Ab-initio parameters, Real- vs Matsubara-axis, cRPA split, Pm-3m odd-in-q symmetry check
     # -------------------------------------------------------------------------
-    print("\n[SUITE 1] Ab-initio 2501.17230 parameters, real- vs Matsubara-axis, cRPA decomposition, Pm-3m sum rule")
+    print("\n[SUITE 1] Ab-initio 2501.17230 parameters, real- vs Matsubara-axis, cRPA split, Pm-3m symmetry check")
     sum_raw = float(np.sum(DEF_MODES_EV_RAW))
     lo1_share = float(100.0 * DEF_MODES_EV[-1] / U_PH_DEF_TOTAL_EV)
     lo2_share = float(100.0 * DEF_MODES_EV[11] / U_PH_DEF_TOTAL_EV)
+    ac_share = float(100.0 * np.sum(DEF_MODES_EV[:3]) / U_PH_DEF_TOTAL_EV)
     assert abs(sum_raw - U_PH_DEF_TOTAL_EV) < 5e-4, f"15-mode sum mismatch: {sum_raw}"
-    assert abs(lo1_share - 49.03) < 0.05 and abs(lo2_share - 33.94) < 0.05
+    assert abs(lo1_share - 49.03) < 0.05 and abs(lo2_share - 33.94) < 0.05 and abs(ac_share - 1.18) < 0.05
 
     Om_meV, dOm, B_Om, Om_au, BW_au = build_broadened_fig3a_spectrum()
     U_st_broad = float(-2.0 * np.sum(BW_au / Om_au) * HA_EV)
@@ -1000,7 +1131,7 @@ def main():
     assert np.all(U_mat_15 >= 1.5779) and np.all(np.diff(U_mat_15) >= 0.0), "Matsubara U(i*nu) must be strictly positive and monotonic!"
     assert max_mat_diff < 0.002, f"Broadened vs 15-mode Matsubara diff too large: {max_mat_diff}"
 
-    U_cub_A, I_cub = exact_cubic_bz_head_eV(SET_A["eps_inf"])
+    U_cub_A, _ = exact_cubic_bz_head_eV(SET_A["eps_inf"])
     U_sph_A = float((2.0 * K_BZ / (np.pi * SET_A["eps_inf"])) * HA_EV)
     U_cub_B, _ = exact_cubic_bz_head_eV(SET_B["eps_inf"])
     U_sph_B = float((2.0 * K_BZ / (np.pi * SET_B["eps_inf"])) * HA_EV)
@@ -1011,11 +1142,106 @@ def main():
     eps0_B = SET_B["eps_inf"] / float(F3_set([0.0], SET_B)[0])
     assert abs(eps0_A - 409.0) < 0.5 and abs(eps0_Arnd - 324.2) < 0.5 and abs(eps0_B - 2.30e4) < 200.0
 
-    # Check BZ normalization and q^4 scaling of f_def(q)
-    qs_chk = np.linspace(0.0, K_BZ, 4000)
-    favg_chk = float(np.trapezoid(f_def_profile(qs_chk) * qs_chk ** 2, qs_chk) / (K_BZ ** 3 / 3.0))
-    assert abs(favg_chk - 1.0) < 1e-4 and f_def_profile([0.0])[0] == 0.0
-    assert abs(f_def_profile([0.005])[0] / f_def_profile([0.01])[0] - 0.0625) < 1e-6
+    # Explicit 3D Gauss-Legendre quadrature verification of Pm-3m inversion symmetry on a Ti 3d_xy orbital
+    # surrounded by the 6 inversion-related O atoms of a TiO6 octahedron at +/- (a/2) e_alpha:
+    # Verifies M^(xy)(0) = 0, M^(xy)(-q) = -M^(xy)(q), D^(xy)_xx = D^(xy)_yy != 0, D^(xy)_zz != 0,
+    # D^(xy)_{a!=b} = 0 (exact D_4h tensor), and |g^S(q)|^2 ~ q^2 as q -> 0 (NOT q^4).
+    xg_s, wg_s = roots_legendre(18)
+    L_s, r_d, kap_s = 4.5, 1.2, 0.5
+    xs_s, ws_s = L_s * xg_s, L_s * wg_s
+    Xs, Ys, Zs = np.meshgrid(xs_s, xs_s, xs_s, indexing="ij")
+    W3s = ws_s[:, None, None] * ws_s[None, :, None] * ws_s[None, None, :]
+    rho_xy = (Xs * Ys) ** 2 * np.exp(-2.0 * np.sqrt(Xs ** 2 + Ys ** 2 + Zs ** 2) / r_d)
+    rho_xy /= np.sum(W3s * rho_xy)
+    d_O = 0.5 * A_BOHR
+    O_pos = np.array([
+        [d_O, 0.0, 0.0], [-d_O, 0.0, 0.0],
+        [0.0, d_O, 0.0], [0.0, -d_O, 0.0],
+        [0.0, 0.0, d_O], [0.0, 0.0, -d_O],
+    ])
+    F_ka = np.zeros((6, 3))
+    for k_o, Rk in enumerate(O_pos):
+        dx, dy, dz = Xs - Rk[0], Ys - Rk[1], Zs - Rk[2]
+        s_o = np.sqrt(dx ** 2 + dy ** 2 + dz ** 2 + 1e-12)
+        fac_o = -(1.0 + kap_s * s_o) * np.exp(-kap_s * s_o) / (s_o ** 3)
+        F_ka[k_o, 0] = np.sum(W3s * rho_xy * dx * fac_o)
+        F_ka[k_o, 1] = np.sum(W3s * rho_xy * dy * fac_o)
+        F_ka[k_o, 2] = np.sum(W3s * rho_xy * dz * fac_o)
+    def _M_O(qv):
+        return np.exp(1j * (O_pos @ qv)) @ F_ka
+    D_ab = F_ka.T @ O_pos
+    q_dir = np.array([1.0, 2.0, 3.0]) / np.sqrt(14.0)
+    assert np.max(np.abs(_M_O(np.zeros(3)))) < 1e-14, "M(0) must vanish by inversion symmetry"
+    assert np.max(np.abs(_M_O(1e-4 * q_dir) + _M_O(-1e-4 * q_dir))) < 1e-14, "M(q) must be strictly odd in q"
+    assert abs(D_ab[0, 0] - D_ab[1, 1]) < 1e-14 and abs(D_ab[0, 0]) > 1e-2 and abs(D_ab[2, 2]) > 1e-2
+    assert np.max(np.abs(D_ab - np.diag(np.diag(D_ab)))) < 1e-14, "Off-diagonal D_{a!=b} must vanish by D_4h"
+    g_lo_1 = np.dot(q_dir, _M_O(1e-4 * q_dir))
+    g_lo_2 = np.dot(q_dir, _M_O(2e-4 * q_dir))
+    assert abs((abs(g_lo_2) ** 2 / abs(g_lo_1) ** 2) - 4.0) < 1e-5, "Symmetry-allowed scaling must be |g|^2 ~ q^2"
+    assert abs(g_lo_1 - 1j * (q_dir @ D_ab @ (1e-4 * q_dir))) / abs(g_lo_1) < 1e-6
+
+    # Gaussian Wannier form factor (r_W = 0.7 A) head and residual DeltaU_sr check
+    rw_07 = 0.7 / BOHR_ANG
+    qs_rw = np.linspace(0.0, K_BZ, 4000)
+    U_head_rw07 = float((2.0 / (np.pi * SET_A["eps_inf"])) * np.trapezoid(np.exp(-0.5 * (qs_rw * rw_07) ** 2), qs_rw) * HA_EV)
+    dU_sr_rw07 = U_EL_CRPA_EV - U_head_rw07
+
+    # Independent bare-G0 unit test of scGW radial-primitive bubble Pi1_raw vs exact Lindhard Pi1 (n=1e20, T=1 K)
+    _T_au = 1.0 / HA_K
+    _beta = 1.0 / _T_au
+    _n_au = 1e20 * (BOHR_CM ** 3)
+    _m1 = 2.1 / (3.0 ** (2.0 / 3.0))
+    _kF1 = (3.0 * np.pi ** 2 * _n_au / 3.0) ** (1.0 / 3.0)
+    _mu0 = solve_mu_free(_n_au, _m1, _T_au, gv=3)
+    _kLO = np.sqrt(2.0 * _m1 * SET_A["w_lo"][-1])
+    _kg, _wk = build_k_grid_adaptive(_kF1, _kLO, K_BZ, _T_au, _m1, n_per_seg=8)
+    _qg = build_q_grid(_kF1, K_BZ)
+    _ir = get_parseval_ir(_beta, K_BZ ** 2 / (2.0 * _m1), 1e-9)
+    _Pi_ex = lindhard_Pi1(_qg, _ir.nu_B, _n_au, _m1, _T_au, _mu0, gv=3)
+    _Geh, _Goh = ParsevalIR.eval_KF_even_odd(_ir.u_h, _beta * (_kg ** 2 / (2.0 * _m1) - _mu0))
+    _Nh = len(_ir.u_h)
+    _kext = np.concatenate([[0.0], _kg])
+    _dk = np.diff(_kext)[:, None]
+    _phi = np.minimum(_kg[None, :] + _qg[:, None], _kg[-1])
+    _plo = np.minimum(np.abs(_kg[None, :] - _qg[:, None]), _kg[-1])
+    def _prep(v):
+        ix = np.clip(np.searchsorted(_kext, v, side="right") - 1, 0, len(_kext) - 2)
+        return ix, (v - _kext[ix]) / (_kext[ix + 1] - _kext[ix])
+    _ihi, _thi = _prep(_phi)
+    _ilo, _tlo = _prep(_plo)
+    _nz = (_qg > 0)
+    _pGe = np.vstack([np.zeros((1, _Nh)), _kg[:, None] * _Geh])
+    _pGo = np.vstack([np.zeros((1, _Nh)), _kg[:, None] * _Goh])
+    _Je = np.zeros_like(_pGe); _Je[1:] = np.cumsum(0.5 * (_pGe[:-1] + _pGe[1:]) * _dk, axis=0)
+    _Jo = np.zeros_like(_pGo); _Jo[1:] = np.cumsum(0.5 * (_pGo[:-1] + _pGo[1:]) * _dk, axis=0)
+    _Pih = np.zeros((len(_qg), _Nh))
+    _kw = _kg * _wk
+    _Pih[~_nz] = -(1.0 / (np.pi ** 2)) * ((_kw * _kg) @ (_Geh ** 2 - _Goh ** 2))
+    _invq = -(1.0 / (2.0 * np.pi ** 2 * _qg[_nz]))[:, None]
+    _kwGe, _kwGo = _kw[:, None] * _Geh, _kw[:, None] * _Goh
+    for _t0 in range(0, _Nh, 16):
+        _t1 = min(_Nh, _t0 + 16)
+        _dJe = ((1.0 - _thi[_nz, :, None]) * _Je[_ihi[_nz], _t0:_t1] + _thi[_nz, :, None] * _Je[_ihi[_nz] + 1, _t0:_t1]) - \
+               ((1.0 - _tlo[_nz, :, None]) * _Je[_ilo[_nz], _t0:_t1] + _tlo[_nz, :, None] * _Je[_ilo[_nz] + 1, _t0:_t1])
+        _dJo = ((1.0 - _thi[_nz, :, None]) * _Jo[_ihi[_nz], _t0:_t1] + _thi[_nz, :, None] * _Jo[_ihi[_nz] + 1, _t0:_t1]) - \
+               ((1.0 - _tlo[_nz, :, None]) * _Jo[_ilo[_nz], _t0:_t1] + _tlo[_nz, :, None] * _Jo[_ilo[_nz] + 1, _t0:_t1])
+        _Pih[_nz, _t0:_t1] = _invq * (np.einsum("qkt,kt->qt", _dJe, _kwGe[:, _t0:_t1]) - np.einsum("qkt,kt->qt", _dJo, _kwGo[:, _t0:_t1]))
+    _Pi_raw = (_Pih @ _ir.Ue_h_proj.T) @ _ir.Uh_B.T
+    _ward_err = float(np.max(np.abs(_Pi_raw[0, 1:])))
+    _q0_err = float(abs(_Pi_raw[0, 0] - _Pi_ex[0, 0]) / abs(_Pi_ex[0, 0]))
+    _m_q2kF = (_qg > 0.05 * _kF1) & (_qg <= 2.05 * _kF1)
+    _bub_err = float(np.max(np.abs(_Pi_raw[_m_q2kF, :20] - _Pi_ex[_m_q2kF, :20]) / np.maximum(np.abs(_Pi_ex[_m_q2kF, :20]), 1e-12)))
+    assert _ward_err < 1e-11 and _q0_err < 1e-4 and _bub_err < 1e-2, f"scGW bare-G0 bubble check failed: {_ward_err}, {_q0_err}, {_bub_err}"
+
+    # Check BZ normalization and symmetry-allowed q^2 low-q scaling of f_lo1_profile
+    qs_chk = np.linspace(0.0, K_BZ, 8000)
+    favg_chk = float(np.trapezoid(f_lo1_profile(qs_chk, "q2_001") * qs_chk ** 2, qs_chk) / _BZ_VOL_FAC)
+    favg_zb = float(np.trapezoid(f_lo1_profile(qs_chk, "zb_q2") * qs_chk ** 2, qs_chk) / _BZ_VOL_FAC)
+    assert abs(favg_chk - 1.0) < 1e-5 and abs(favg_zb - 1.0) < 1e-5
+    assert f_lo1_profile([0.0], "q2_001")[0] == 0.0
+    # Verify symmetry-allowed q^2 asymptotic (ratio (0.005/0.01)^2 = 0.25, NOT q^4 = 0.0625)
+    ratio_q2 = float(f_lo1_profile([0.005], "q2_001")[0] / f_lo1_profile([0.01], "q2_001")[0])
+    assert abs(ratio_q2 - 0.25) < 1e-6, f"Expected q^2 ratio 0.25, got {ratio_q2}"
 
     # Check Parseval-IR condition numbers at T = 1 K
     ir_chk = ParsevalIR(HA_K / 1.0, 25.0 / HA_EV, eps=1e-9)
@@ -1024,111 +1250,156 @@ def main():
     cond_B = float(np.linalg.cond(np.sqrt(ir_chk.wt_B)[:, None] * ir_chk.Uh_B))
     assert cond_im < 2.1 and cond_re < 1.3 and cond_B < 1.3
 
-    print(f"  15-mode Fig. 3b sum = {sum_raw:.4f} eV (LO-1: {lo1_share:.2f}%, LO-2: {lo2_share:.2f}%)")
+    f_peak = float(np.max(f_lo1_profile(FDEF_Q, "q2_001")))
+    q_peak = float(FDEF_Q[np.argmax(f_lo1_profile(FDEF_Q, "q2_001"))])
+    print(f"  15-mode Fig. 3b sum = {sum_raw:.4f} eV (LO-1: {lo1_share:.2f}%, LO-2: {lo2_share:.2f}%, 3 acoustic: {ac_share:.2f}%)")
     print(f"  Real-axis Fig. 3a dips: {min50:.2f} eV @ {w50:.1f} meV, {min90:.2f} eV @ {w90:.1f} meV")
     print(f"  Matsubara axis strictly positive: [{U_mat_15[0]:.3f}, {U_EL_CRPA_EV:.3f}] eV; max |broad-15mode| = {max_mat_diff:.4f} eV ({100*max_mat_diff/abs(U_PH_DEF_TOTAL_EV):.2f}%)")
-    print(f"  cRPA head (eps_inf=6.2): exact cubic = {U_cub_A:.4f} eV (DeltaU_sr = {U_EL_CRPA_EV-U_cub_A:.4f} eV), sph = {U_sph_A:.4f} eV (DeltaU_sr = {U_EL_CRPA_EV-U_sph_A:.4f} eV)")
+    print(f"  cRPA head (eps_inf=6.2): exact cubic = {U_cub_A:.4f} eV (DeltaU_sr = {U_EL_CRPA_EV-U_cub_A:.4f} eV), sph = {U_sph_A:.4f} eV (DeltaU_sr = {U_EL_CRPA_EV-U_sph_A:.4f} eV), rW=0.7A sph = {U_head_rw07:.4f} eV (DeltaU_sr = {dU_sr_rw07:.4f} eV)")
     print(f"  cRPA head (eps_inf=6.16): exact cubic = {U_cub_B:.4f} eV, sph = {U_sph_B:.4f} eV")
     print(f"  LST eps_0: Set A = {eps0_A:.1f}, Set A (TO3=11) = {eps0_Arnd:.1f}, Set B = {eps0_B:.0f}")
-    print(f"  Fig. 3c f_def(q): BZ avg = {favg_chk:.5f}, peak = {float(FDEF_VAL.max()):.3f} at q = {FDEF_Q[np.argmax(FDEF_VAL)]:.2f} Bohr^-1")
+    print(f"  3D TiO6 d_xy Pm-3m check: |M(0)|={np.max(np.abs(_M_O(np.zeros(3)))):.1e}, D_xx=D_yy={D_ab[0,0]:.4f}, D_zz={D_ab[2,2]:.4f}, |g(2q)/g(q)|^2={abs(g_lo_2)**2/abs(g_lo_1)**2:.6f} (|g|^2 ~ q^2)")
+    print(f"  Fig. 3c f_LO1(q): BZ avg = {favg_chk:.5f}, peak = {f_peak:.3f} at q = {q_peak:.2f} Bohr^-1, low-q ratio f(0.005)/f(0.01) = {ratio_q2:.4f} (|g|^2 ~ q^2)")
+    print(f"  scGW bare-G0 bubble vs Lindhard (1e20, 1K): q=0 err={_q0_err:.2e}, Ward(q=0,nu>0)={_ward_err:.2e}, max err(q<=2kF)={_bub_err:.2e}")
     print(f"  Parseval-IR (T=1K): re={ir_chk.re}, ro={ir_chk.ro}, cond(im/re/B) = {cond_im:.2f}/{cond_re:.2f}/{cond_B:.2f}  [PASS]")
 
     # -------------------------------------------------------------------------
-    # DISPATCH ALL PARALLEL COMPUTATIONAL SUITES (SUITES 2-7) ACROSS 24 WORKERS
+    # DISPATCH ALL PARALLEL COMPUTATIONAL SUITES (SUITES 2-7)
+    # Phase 1: T = 1 K scans (Suites 2, 3+5 fused, 6, 7); Phase 2: Tc(n) warm-started with lam(1 K)
     # -------------------------------------------------------------------------
     broad_spec = (Om_au, BW_au)
     dens_9 = [1e17, 3e17, 1e18, 3e18, 1e19, 3e19, 1e20, 3e20, 1e21]
     dens_7 = [1e17, 1e18, 1e19, 3e19, 1e20, 3e20, 1e21]
-    dens_5 = [1e18, 1e19, 1e20, 3e20, 1e21]
     dens_6 = [1e17, 1e18, 1e19, 1e20, 3e20, 1e21]
+    dens_5 = [1e18, 1e19, 1e20, 3e20, 1e21]
 
-    tasks = []
+    tasks_p1 = []
     # Suite 2: Benchmarks against Cui et al. (2607.18757v1)
     for n in [1e16, 6.3e18, 1e20, 1e21]:
-        tasks.append(("gw0", f"bench_{n:.1e}", dict(n_cm3=n, T_K=1.0, dset=SET_B, gv=1, m_dos=2.1, include_sr_el=False, def_mode="none", k_cut="inf")))
+        tasks_p1.append(("gw0", f"bench_{n:.1e}", dict(n_cm3=n, T_K=1.0, dset=SET_B, gv=1, m_dos=2.1, include_sr_el=False, def_mode="none", k_cut="inf")))
 
-    # Suite 3: Main 3-orbital Ti t2g density scan at T = 1 K (Set A & Set B)
+    # Suite 3 + Suite 5 (fused on dens_7 to avoid redundant T=1 K solves)
     for dset in [SET_A, SET_B]:
         dk = dset["key"]
         for n in dens_9:
-            for mode in ["none", "onsite", "bloch"]:
-                tasks.append(("gw0", f"s3_{dk}_{mode}_sym_{n:.1e}", dict(n_cm3=n, T_K=1.0, dset=dset, gv=3, m_dos=2.1, def_mode=mode)))
-        for n in dens_7:
-            for mode in ["none", "onsite"]:
-                tasks.append(("gw0", f"s3_{dk}_{mode}_intra_{n:.1e}", dict(n_cm3=n, T_K=1.0, dset=dset, gv=3, m_dos=2.1, def_mode=mode, el_channel="intra_only", def_channel="intra_only")))
-
-    # Suite 4: Exact pairing-onset Tc(n) curves (GW0 3-band Set A & Set B, G0W0 3-band Set A, GW0 1-band Set B)
-    for dset in [SET_A, SET_B]:
-        dk = dset["key"]
-        for n in dens_7:
-            for mode in ["none", "onsite", "bloch"]:
-                tasks.append(("tc", f"tc_{dk}_3b_{mode}_sym_{n:.1e}", dict(n_cm3=n, dset=dset, gv=3, m_dos=2.1, def_mode=mode, use_gw0=True)))
-        for n in [1e17, 1e20, 3e20, 1e21]:
-            for mode in ["none", "onsite"]:
-                tasks.append(("tc", f"tc_{dk}_3b_{mode}_intra_{n:.1e}", dict(n_cm3=n, dset=dset, gv=3, m_dos=2.1, def_mode=mode, el_channel="intra_only", def_channel="intra_only", use_gw0=True)))
-    for n in dens_5:
-        for mode in ["none", "onsite", "bloch"]:
-            tasks.append(("tc", f"tc_G0W0_{mode}_{n:.1e}", dict(n_cm3=n, dset=SET_A, gv=3, m_dos=2.1, def_mode=mode, use_gw0=False)))
-    for n in dens_7:
-        for mode in ["none", "onsite", "bloch"]:
-            tasks.append(("tc", f"tc_1bB_{mode}_{n:.1e}", dict(n_cm3=n, dset=SET_B, gv=1, m_dos=2.1, def_mode=mode, use_gw0=True)))
-
-    # Suite 5: Exact Kernel-vs-Z Decomposition & Standalone Hubbard-Holstein
-    for dset in [SET_A, SET_B]:
-        dk = dset["key"]
-        for n in dens_7:
-            for mode in ["onsite", "bloch"]:
-                tasks.append(("decomp", f"dec_{dk}_{mode}_{n:.1e}", dict(
-                    base=dict(n_cm3=n, T_K=1.0, dset=dset, gv=3, m_dos=2.1, def_mode="none"),
-                    **{"with": dict(n_cm3=n, T_K=1.0, dset=dset, gv=3, m_dos=2.1, def_mode=mode)},
+            if n in dens_7:
+                tasks_p1.append(("s3_with_decomp", f"s3dec_{dk}_{n:.1e}", dict(
+                    common=dict(n_cm3=n, T_K=1.0, dset=dset, gv=3, m_dos=2.1),
+                    modes=["onsite", "lo1_only", "all_fig3c"],
                 )))
+            else:
+                for mode in ["none", "onsite", "lo1_only", "all_fig3c"]:
+                    tasks_p1.append(("gw0", f"s3_{dk}_{mode}_sym_{n:.1e}", dict(n_cm3=n, T_K=1.0, dset=dset, gv=3, m_dos=2.1, def_mode=mode)))
+        for n in dens_7:
+            for mode in ["none", "onsite"]:
+                tasks_p1.append(("gw0", f"s3_{dk}_{mode}_intra_{n:.1e}", dict(n_cm3=n, T_K=1.0, dset=dset, gv=3, m_dos=2.1, def_mode=mode, el_channel="intra_only", def_channel="intra_only", do_g0w0=False)))
+        for n in dens_6:
+            for mode in ["lo1_zb14", "lo1_lo2"]:
+                tasks_p1.append(("gw0", f"s3_{dk}_{mode}_sym_{n:.1e}", dict(n_cm3=n, T_K=1.0, dset=dset, gv=3, m_dos=2.1, def_mode=mode, do_g0w0=False)))
+
+    # Suite 5: Standalone Hubbard-Holstein
     for n in dens_5:
-        tasks.append(("gw0", f"hh_3b_{n:.1e}", dict(n_cm3=n, T_K=1.0, dset=SET_A, gv=3, m_dos=2.1, include_long=False, def_mode="onsite")))
-        tasks.append(("gw0", f"hh_1b_{n:.1e}", dict(n_cm3=n, T_K=1.0, dset=SET_A, gv=1, m_dos=2.1, include_long=False, def_mode="onsite")))
+        tasks_p1.append(("gw0", f"hh_3b_{n:.1e}", dict(n_cm3=n, T_K=1.0, dset=SET_A, gv=3, m_dos=2.1, include_long=False, def_mode="onsite")))
+        tasks_p1.append(("gw0", f"hh_1b_{n:.1e}", dict(n_cm3=n, T_K=1.0, dset=SET_A, gv=1, m_dos=2.1, include_long=False, def_mode="onsite")))
 
     # Suite 6: Ward-conserving scGW (Set A & Set B, 3-band, T = 1 K)
     for dset in [SET_A, SET_B]:
         dk = dset["key"]
         for n in dens_6:
-            for mode in ["none", "onsite", "bloch"]:
-                tasks.append(("scgw", f"scgw_{dk}_{mode}_{n:.1e}", dict(n_cm3=n, T_K=1.0, dset=dset, gv=3, m_dos=2.1, def_mode=mode)))
+            for mode in ["none", "onsite", "lo1_only", "all_fig3c"]:
+                tasks_p1.append(("scgw", f"scgw_{dk}_{mode}_{n:.1e}", dict(n_cm3=n, T_K=1.0, dset=dset, gv=3, m_dos=2.1, def_mode=mode)))
 
-    # Suite 7: Sensitivity & Numerical Convergence Checks
+    # Suite 7a: Low-q form sensitivity below q = 0.05 Bohr^-1 (Set A, 3-band, T = 1 K)
+    for n in dens_6:
+        for dm in ["lo1_only", "all_fig3c"]:
+            for lq in ["q2_005", "q4_005", "const_005", "zero_005"]:
+                tasks_p1.append(("gw0", f"lowq_{dm}_{lq}_{n:.1e}", dict(n_cm3=n, T_K=1.0, dset=SET_A, gv=3, m_dos=2.1, def_mode=dm, lowq_mode=lq, do_g0w0=False)))
+
+    # Suite 7b & 7c: Model sensitivities & Numerical convergence
     ml = 0.39 * (3.0 ** (2.0 / 3.0))
+    for n in [1e17] + dens_5:
+        for mode in ["none", "onsite", "lo1_only", "all_fig3c"]:
+            tasks_p1.append(("gw0", f"sens_1bB_{mode}_{n:.1e}", dict(n_cm3=n, T_K=1.0, dset=SET_B, gv=1, m_dos=2.1, def_mode=mode, do_g0w0=False)))
     for n in dens_5:
-        for mode in ["none", "onsite", "bloch"]:
-            tasks.append(("gw0", f"sens_1bB_{mode}_{n:.1e}", dict(n_cm3=n, T_K=1.0, dset=SET_B, gv=1, m_dos=2.1, def_mode=mode)))
-            tasks.append(("gw0", f"sens_light_{mode}_{n:.1e}", dict(n_cm3=n, T_K=1.0, dset=SET_A, gv=3, m_dos=ml, def_mode=mode)))
-        tasks.append(("gw0", f"sens_mix_{n:.1e}", dict(n_cm3=n, T_K=1.0, dset=SET_A, gv=3, m_dos=2.1, def_mode="onsite", el_channel="symmetric", def_channel="intra_only")))
-        tasks.append(("gw0", f"sens_083_{n:.1e}", dict(n_cm3=n, T_K=1.0, dset=SET_A, gv=3, m_dos=2.1, def_mode="onsite", def_scale=0.83)))
-        tasks.append(("gw0", f"sens_rw0_{n:.1e}", dict(n_cm3=n, T_K=1.0, dset=SET_A, gv=3, m_dos=2.1, def_mode="none", rw_ang=0.7)))
-        tasks.append(("gw0", f"sens_rw1_{n:.1e}", dict(n_cm3=n, T_K=1.0, dset=SET_A, gv=3, m_dos=2.1, def_mode="onsite", rw_ang=0.7)))
+        for mode in ["none", "onsite", "lo1_only", "all_fig3c"]:
+            tasks_p1.append(("gw0", f"sens_light_{mode}_{n:.1e}", dict(n_cm3=n, T_K=1.0, dset=SET_A, gv=3, m_dos=ml, def_mode=mode, do_g0w0=False)))
+        tasks_p1.append(("gw0", f"sens_mix_{n:.1e}", dict(n_cm3=n, T_K=1.0, dset=SET_A, gv=3, m_dos=2.1, def_mode="onsite", el_channel="symmetric", def_channel="intra_only", do_g0w0=False)))
+        tasks_p1.append(("gw0", f"sens_083_{n:.1e}", dict(n_cm3=n, T_K=1.0, dset=SET_A, gv=3, m_dos=2.1, def_mode="onsite", def_scale=0.83, do_g0w0=False)))
+        tasks_p1.append(("gw0", f"sens_rw0_{n:.1e}", dict(n_cm3=n, T_K=1.0, dset=SET_A, gv=3, m_dos=2.1, def_mode="none", rw_ang=0.7, do_g0w0=False)))
+        tasks_p1.append(("gw0", f"sens_rw1_{n:.1e}", dict(n_cm3=n, T_K=1.0, dset=SET_A, gv=3, m_dos=2.1, def_mode="onsite", rw_ang=0.7, do_g0w0=False)))
     for n in [1e18, 1e20, 1e21]:
-        tasks.append(("gw0", f"chk_broad_{n:.1e}", dict(n_cm3=n, T_K=1.0, dset=SET_A, gv=3, m_dos=2.1, def_mode="onsite", broadened_spec=broad_spec)))
-        tasks.append(("gw0", f"chk_cub0_{n:.1e}", dict(n_cm3=n, T_K=1.0, dset=SET_A, gv=3, m_dos=2.1, def_mode="none", use_cubic_head=True)))
-        tasks.append(("gw0", f"chk_cub1_{n:.1e}", dict(n_cm3=n, T_K=1.0, dset=SET_A, gv=3, m_dos=2.1, def_mode="onsite", use_cubic_head=True)))
-        tasks.append(("gw0", f"chk_to11_0_{n:.1e}", dict(n_cm3=n, T_K=1.0, dset=SET_A_RND, gv=3, m_dos=2.1, def_mode="none")))
-        tasks.append(("gw0", f"chk_to11_1_{n:.1e}", dict(n_cm3=n, T_K=1.0, dset=SET_A_RND, gv=3, m_dos=2.1, def_mode="onsite")))
-        tasks.append(("gw0", f"chk_fine0_{n:.1e}", dict(n_cm3=n, T_K=1.0, dset=SET_A, gv=3, m_dos=2.1, def_mode="none", n_per_seg=12, ir_eps=1e-10, gap_n_exact=28, gap_n_panels=18)))
-        tasks.append(("gw0", f"chk_fine1_{n:.1e}", dict(n_cm3=n, T_K=1.0, dset=SET_A, gv=3, m_dos=2.1, def_mode="onsite", n_per_seg=12, ir_eps=1e-10, gap_n_exact=28, gap_n_panels=18)))
-    tasks.append(("frozen_chk", "chk_frozen_0.1K", {}))
+        tasks_p1.append(("gw0", f"chk_broad_{n:.1e}", dict(n_cm3=n, T_K=1.0, dset=SET_A, gv=3, m_dos=2.1, def_mode="onsite", broadened_spec=broad_spec, do_g0w0=False)))
+        tasks_p1.append(("gw0", f"chk_cub0_{n:.1e}", dict(n_cm3=n, T_K=1.0, dset=SET_A, gv=3, m_dos=2.1, def_mode="none", use_cubic_head=True, do_g0w0=False)))
+        tasks_p1.append(("gw0", f"chk_cub1_{n:.1e}", dict(n_cm3=n, T_K=1.0, dset=SET_A, gv=3, m_dos=2.1, def_mode="onsite", use_cubic_head=True, do_g0w0=False)))
+        tasks_p1.append(("gw0", f"chk_to11_0_{n:.1e}", dict(n_cm3=n, T_K=1.0, dset=SET_A_RND, gv=3, m_dos=2.1, def_mode="none", do_g0w0=False)))
+        tasks_p1.append(("gw0", f"chk_to11_1_{n:.1e}", dict(n_cm3=n, T_K=1.0, dset=SET_A_RND, gv=3, m_dos=2.1, def_mode="onsite", do_g0w0=False)))
+        tasks_p1.append(("gw0", f"chk_fine0_{n:.1e}", dict(n_cm3=n, T_K=1.0, dset=SET_A, gv=3, m_dos=2.1, def_mode="none", n_per_seg=12, ir_eps=1e-10, gap_n_exact=28, gap_n_panels=18, do_g0w0=False)))
+        tasks_p1.append(("gw0", f"chk_fine1_{n:.1e}", dict(n_cm3=n, T_K=1.0, dset=SET_A, gv=3, m_dos=2.1, def_mode="onsite", n_per_seg=12, ir_eps=1e-10, gap_n_exact=28, gap_n_panels=18, do_g0w0=False)))
+    tasks_p1.append(("frozen_chk", "chk_frozen_0.1K", {}))
 
-    n_workers = min(28, os.cpu_count() or 1)
-    print(f"\nDispatching {len(tasks)} parallel verification tasks across {n_workers} workers (1 BLAS thread/worker)...", flush=True)
+    # Determine optimal worker count respecting cgroup CPU quota if present
+    cpu_avail = os.cpu_count() or 1
+    try:
+        with open("/sys/fs/cgroup/cpu.max") as fh:
+            parts = fh.read().split()
+            if parts[0] != "max":
+                cpu_avail = min(cpu_avail, max(1, int(round(int(parts[0]) / int(parts[1])))))
+    except Exception:
+        pass
+    n_workers = min(28, max(2, cpu_avail + 2))
+
     res = {}
     with ProcessPoolExecutor(max_workers=n_workers) as ex:
-        futs = [ex.submit(_dispatch, t) for t in tasks]
-        for fut in as_completed(futs):
+        print(f"\nPhase 1: Dispatching {len(tasks_p1)} T=1 K / scGW / sensitivity tasks across {n_workers} workers...", flush=True)
+        for fut in as_completed([ex.submit(_dispatch, t) for t in tasks_p1]):
+            k, v = fut.result()
+            if k.startswith("s3dec_"):
+                prefix, n_str = k.rsplit("_", 1)
+                dk = prefix[len("s3dec_"):]
+                for dm, rv in v["gw0"].items():
+                    res[f"s3_{dk}_{dm}_sym_{n_str}"] = rv
+                res[f"dec_{dk}_{n_str}"] = v["dec"]
+            else:
+                res[k] = v
+
+        # Phase 2: Exact pairing-onset Tc(n) curves warm-started with already-computed lam(1 K)
+        tasks_p2 = []
+        for dset in [SET_A, SET_B]:
+            dk = dset["key"]
+            for n in dens_7:
+                for mode in ["none", "onsite", "lo1_only", "all_fig3c"]:
+                    l1 = res[f"s3_{dk}_{mode}_sym_{n:.1e}"]["lam_GW0"]
+                    tasks_p2.append(("tc", f"tc_{dk}_3b_{mode}_sym_{n:.1e}", dict(n_cm3=n, dset=dset, gv=3, m_dos=2.1, def_mode=mode, use_gw0=True, lam_1K=l1)))
+            for n in [1e17, 1e20, 3e20, 1e21]:
+                for mode in ["none", "onsite"]:
+                    l1 = res[f"s3_{dk}_{mode}_intra_{n:.1e}"]["lam_GW0"]
+                    tasks_p2.append(("tc", f"tc_{dk}_3b_{mode}_intra_{n:.1e}", dict(n_cm3=n, dset=dset, gv=3, m_dos=2.1, def_mode=mode, el_channel="intra_only", def_channel="intra_only", use_gw0=True, lam_1K=l1)))
+            for n in [1e20, 3e20, 1e21]:
+                for mode in ["lo1_zb14", "lo1_lo2"]:
+                    l1 = res[f"s3_{dk}_{mode}_sym_{n:.1e}"]["lam_GW0"]
+                    tasks_p2.append(("tc", f"tc_{dk}_3b_{mode}_sym_{n:.1e}", dict(n_cm3=n, dset=dset, gv=3, m_dos=2.1, def_mode=mode, use_gw0=True, lam_1K=l1)))
+        for n in dens_5:
+            for mode in ["none", "onsite", "lo1_only", "all_fig3c"]:
+                l1 = res[f"s3_SetA_DFPT409_{mode}_sym_{n:.1e}"]["lam_G0W0"]
+                tasks_p2.append(("tc", f"tc_G0W0_{mode}_{n:.1e}", dict(n_cm3=n, dset=SET_A, gv=3, m_dos=2.1, def_mode=mode, use_gw0=False, lam_1K=l1)))
+        for n in [1e17, 1e19, 1e20, 3e20, 1e21]:
+            for mode in ["none", "onsite", "lo1_only", "all_fig3c"]:
+                l1 = res[f"sens_1bB_{mode}_{n:.1e}"]["lam_GW0"]
+                tasks_p2.append(("tc", f"tc_1bB_{mode}_{n:.1e}", dict(n_cm3=n, dset=SET_B, gv=1, m_dos=2.1, def_mode=mode, use_gw0=True, lam_1K=l1)))
+
+        print(f"Phase 2: Dispatching {len(tasks_p2)} warm-started Tc(n) tasks across {n_workers} workers...", flush=True)
+        for fut in as_completed([ex.submit(_dispatch, t) for t in tasks_p2]):
             k, v = fut.result()
             res[k] = v
-    print(f"All {len(tasks)} tasks completed in {time.time() - t0:.1f}s!", flush=True)
+    print(f"All {len(tasks_p1) + len(tasks_p2)} tasks completed in {time.time() - t0:.1f}s!", flush=True)
 
     # Global health audit
     for k, v in res.items():
-        if "min_nk" in v:
-            assert v["min_nk"] > -1e-5, f"Negative occupation in {k}: {v['min_nk']}"
-        if "it" in v:
-            assert v["it"] < 50, f"Unconverged GW0 in {k}: it={v['it']}"
+        if isinstance(v, dict):
+            if "min_nk" in v:
+                assert v["min_nk"] > -1e-5, f"Negative occupation in {k}: {v['min_nk']}"
+            if "it" in v:
+                assert v["it"] < 50, f"Unconverged GW0 in {k}: it={v['it']}"
 
     # -------------------------------------------------------------------------
     # PRINT & ASSERT SUITE 2: Benchmarks vs arXiv:2607.18757v1
@@ -1150,12 +1421,15 @@ def main():
     for dset in [SET_A, SET_B]:
         dk = dset["key"]
         print(f"\n  --- {dset['name']} ---")
-        print(f"  {'n (cm^-3)':>9} | {'NO DEF (G0W0/GW0, Z, w_n)':>28} | {'ONSITE sym (G0W0/GW0, d%)':>27} | {'INTRA/INTRA (NO->ONS, d%)':>27} | {'BLOCH q^4 (GW0, d%, d_RPA)':>26}")
+        print(f"  {'n (cm^-3)':>9} | {'NO DEF (G0W0/GW0, Z, w_n)':>28} | {'ONSITE sym (GW0, d%, G0W0 d%)':>29} | {'INTRA/INTRA (NO->ONS, d%)':>27} | {'LO-1 Fig3c (GW0, d%, d_RPA)':>27} | {'ALL-15 sens (GW0, d%, d_RPA)':>28}")
         for n in dens_9:
             r0 = res[f"s3_{dk}_none_sym_{n:.1e}"]
             r1 = res[f"s3_{dk}_onsite_sym_{n:.1e}"]
-            r3 = res[f"s3_{dk}_bloch_sym_{n:.1e}"]
+            r2 = res[f"s3_{dk}_lo1_only_sym_{n:.1e}"]
+            r3 = res[f"s3_{dk}_all_fig3c_sym_{n:.1e}"]
             p1 = 100.0 * (r1["lam_GW0"] / r0["lam_GW0"] - 1.0)
+            p1_g0 = 100.0 * (r1["lam_G0W0"] / r0["lam_G0W0"] - 1.0)
+            p2 = 100.0 * (r2["lam_GW0"] / r0["lam_GW0"] - 1.0)
             p3 = 100.0 * (r3["lam_GW0"] / r0["lam_GW0"] - 1.0)
             if n in dens_7:
                 ri0 = res[f"s3_{dk}_none_intra_{n:.1e}"]
@@ -1165,15 +1439,29 @@ def main():
             else:
                 intra_s = "—"
             print(f"  {n:9.1e} | {r0['lam_G0W0']:5.3f}/{r0['lam_GW0']:5.3f} (Z={r0['Z']:.2f}, {r0['node_GW0']:5.1f}) | "
-                  f"{r1['lam_G0W0']:5.3f}/{r1['lam_GW0']:5.3f} ({p1:+5.2f}%)   | "
-                  f"{intra_s:>27s} | {r3['lam_GW0']:5.3f} ({p3:+5.2f}%, d={r3['min_den']:.2f})")
-        # Assert sign reversal across the dome
+                  f"{r1['lam_GW0']:5.3f} ({p1:+6.2f}%, G0:{p1_g0:+5.2f}%)  | "
+                  f"{intra_s:>27s} | {r2['lam_GW0']:5.3f} ({p2:+6.2f}%, d={r2['min_den']:.2f}) | {r3['lam_GW0']:5.3f} ({p3:+6.2f}%, d={r3['min_den']:.2f})")
+        print(f"  --- Momentum-Profile Sensitivity Bracket for Unplotted 14 Modes ({dset['name']}, T=1 K) ---")
+        print(f"  {'n (cm^-3)':>9} | {'NO DEF':>8} | {'LO1+ZB14 (lower)':>18} | {'ONSITE (local)':>18} | {'LO1_ONLY (Fig3c)':>18} | {'LO1+LO2 (interm)':>18} | {'ALL-15 (upper)':>18}")
+        for n in dens_6:
+            b = res[f"s3_{dk}_none_sym_{n:.1e}"]["lam_GW0"]
+            def _f(m):
+                v = res[f"s3_{dk}_{m}_sym_{n:.1e}"]["lam_GW0"]
+                return f"{v:.4f} ({100*(v/b-1):+6.2f}%)"
+            print(f"  {n:9.1e} | {b:8.4f} | {_f('lo1_zb14'):>18} | {_f('onsite'):>18} | {_f('lo1_only'):>18} | {_f('lo1_lo2'):>18} | {_f('all_fig3c'):>18}")
+
+        # Assert key physical trends across the dome
         assert res[f"s3_{dk}_onsite_sym_1.0e+17"]["lam_GW0"] < res[f"s3_{dk}_none_sym_1.0e+17"]["lam_GW0"]
         assert res[f"s3_{dk}_onsite_sym_1.0e+18"]["lam_GW0"] < res[f"s3_{dk}_none_sym_1.0e+18"]["lam_GW0"]
         assert res[f"s3_{dk}_onsite_sym_1.0e+20"]["lam_GW0"] > res[f"s3_{dk}_none_sym_1.0e+20"]["lam_GW0"] * 1.025
         assert res[f"s3_{dk}_onsite_sym_1.0e+21"]["lam_GW0"] > res[f"s3_{dk}_none_sym_1.0e+21"]["lam_GW0"] * 1.12
-        assert res[f"s3_{dk}_bloch_sym_1.0e+20"]["lam_GW0"] < res[f"s3_{dk}_none_sym_1.0e+20"]["lam_GW0"]
-        assert res[f"s3_{dk}_bloch_sym_1.0e+21"]["lam_GW0"] > res[f"s3_{dk}_none_sym_1.0e+21"]["lam_GW0"] * 1.30
+        # LO-1 Fig. 3c only: dilute negative, optimal doping modestly positive (~+1%), overdoped strong (~+20%)
+        assert res[f"s3_{dk}_lo1_only_sym_1.0e+18"]["lam_GW0"] < res[f"s3_{dk}_none_sym_1.0e+18"]["lam_GW0"]
+        assert res[f"s3_{dk}_lo1_only_sym_1.0e+20"]["lam_GW0"] > res[f"s3_{dk}_none_sym_1.0e+20"]["lam_GW0"] * 1.005
+        assert res[f"s3_{dk}_lo1_only_sym_1.0e+21"]["lam_GW0"] > res[f"s3_{dk}_none_sym_1.0e+21"]["lam_GW0"] * 1.18
+        # All-15-modes sensitivity envelope: negative at 1e20, >+30% at 1e21
+        assert res[f"s3_{dk}_all_fig3c_sym_1.0e+20"]["lam_GW0"] < res[f"s3_{dk}_none_sym_1.0e+20"]["lam_GW0"]
+        assert res[f"s3_{dk}_all_fig3c_sym_1.0e+21"]["lam_GW0"] > res[f"s3_{dk}_none_sym_1.0e+21"]["lam_GW0"] * 1.30
     print("  [PASS]")
 
     # -------------------------------------------------------------------------
@@ -1183,36 +1471,45 @@ def main():
     for dset in [SET_A, SET_B]:
         dk = dset["key"]
         print(f"\n  --- 3-band GW0 Tc(n): {dset['name']} ---")
-        print(f"  {'n (cm^-3)':>9} | {'NO_sym':>8} | {'ONS_sym (ratio)':>17} | {'NO_int -> ONS_int (ratio)':>27} | {'BLOCH q^4 (ratio)':>19}")
+        print(f"  {'n (cm^-3)':>9} | {'NO_sym':>8} | {'ONS_sym (ratio)':>17} | {'INTRA (NO->ONS, ratio)':>27} | {'LO-1 Fig3c (ratio)':>20} | {'ALL-15 sens (ratio)':>20}")
         for n in dens_7:
             t0v = res[f"tc_{dk}_3b_none_sym_{n:.1e}"]["Tc"]
             t1v = res[f"tc_{dk}_3b_onsite_sym_{n:.1e}"]["Tc"]
-            t3v = res[f"tc_{dk}_3b_bloch_sym_{n:.1e}"]["Tc"]
+            t2v = res[f"tc_{dk}_3b_lo1_only_sym_{n:.1e}"]["Tc"]
+            t3v = res[f"tc_{dk}_3b_all_fig3c_sym_{n:.1e}"]["Tc"]
             if n in [1e17, 1e20, 3e20, 1e21]:
                 ti0 = res[f"tc_{dk}_3b_none_intra_{n:.1e}"]["Tc"]
                 ti1 = res[f"tc_{dk}_3b_onsite_intra_{n:.1e}"]["Tc"]
                 int_s = f"{ti0:6.4f} -> {ti1:6.4f} ({ti1/ti0:5.2f}x)"
             else:
                 int_s = "—"
-            print(f"  {n:9.1e} | {t0v:8.4f} | {t1v:8.4f} ({t1v/t0v:5.2f}x) | {int_s:>27s} | {t3v:8.4f} ({t3v/t0v:6.2f}x)")
+            print(f"  {n:9.1e} | {t0v:8.4f} | {t1v:8.4f} ({t1v/t0v:5.2f}x) | {int_s:>27s} | {t2v:8.4f} ({t2v/t0v:6.2f}x) | {t3v:8.4f} ({t3v/t0v:6.2f}x)")
+        print(f"  --- Additional Tc sensitivity bracket (LO1+ZB14 / LO1+LO2, {dset['name']}) ---")
+        for n in [1e20, 3e20, 1e21]:
+            t0v = res[f"tc_{dk}_3b_none_sym_{n:.1e}"]["Tc"]
+            tzb = res[f"tc_{dk}_3b_lo1_zb14_sym_{n:.1e}"]["Tc"]
+            t12 = res[f"tc_{dk}_3b_lo1_lo2_sym_{n:.1e}"]["Tc"]
+            print(f"    n={n:7.1e}: NO={t0v:.4f} K | LO1+ZB14={tzb:.4f} K ({tzb/t0v:5.2f}x) | LO1+LO2={t12:.4f} K ({t12/t0v:5.2f}x)")
         assert res[f"tc_{dk}_3b_onsite_sym_1.0e+17"]["Tc"] < res[f"tc_{dk}_3b_none_sym_1.0e+17"]["Tc"]
         assert res[f"tc_{dk}_3b_onsite_sym_1.0e+20"]["Tc"] > 1.25 * res[f"tc_{dk}_3b_none_sym_1.0e+20"]["Tc"]
         assert res[f"tc_{dk}_3b_onsite_sym_3.0e+20"]["Tc"] > 2.0 * res[f"tc_{dk}_3b_none_sym_3.0e+20"]["Tc"]
         assert res[f"tc_{dk}_3b_onsite_sym_1.0e+21"]["Tc"] > 10.0 * res[f"tc_{dk}_3b_none_sym_1.0e+21"]["Tc"]
+        assert res[f"tc_{dk}_3b_lo1_only_sym_1.0e+21"]["Tc"] > 20.0 * res[f"tc_{dk}_3b_none_sym_1.0e+21"]["Tc"]
 
-    print("\n  --- 3-band G0W0 Tc(n) (Set A) vs 1-band m*=2.1 GW0 Tc(n) (Set B) ---")
-    for n in dens_7:
+    print("\n  --- 3-band G0W0 Tc(n) (Set A) ---")
+    for n in dens_5:
+        g0 = res[f"tc_G0W0_none_{n:.1e}"]["Tc"]
+        g1 = res[f"tc_G0W0_onsite_{n:.1e}"]["Tc"]
+        g2 = res[f"tc_G0W0_lo1_only_{n:.1e}"]["Tc"]
+        g3 = res[f"tc_G0W0_all_fig3c_{n:.1e}"]["Tc"]
+        print(f"  n={n:7.1e}: NO={g0:6.2f} K | ONS={g1:6.2f} K ({g1/g0:4.2f}x) | LO1={g2:6.2f} K ({g2/g0:4.2f}x) | ALL15={g3:6.2f} K ({g3/g0:4.2f}x)")
+    print("  --- 1-band m*=2.1 GW0 Tc(n) (Set B) ---")
+    for n in [1e17, 1e19, 1e20, 3e20, 1e21]:
         b0 = res[f"tc_1bB_none_{n:.1e}"]["Tc"]
         b1 = res[f"tc_1bB_onsite_{n:.1e}"]["Tc"]
-        b2 = res[f"tc_1bB_bloch_{n:.1e}"]["Tc"]
-        if n in dens_5:
-            g0 = res[f"tc_G0W0_none_{n:.1e}"]["Tc"]
-            g1 = res[f"tc_G0W0_onsite_{n:.1e}"]["Tc"]
-            g2 = res[f"tc_G0W0_bloch_{n:.1e}"]["Tc"]
-            g_s = f"G0W0: {g0:6.2f} -> {g1:6.2f} ({g1/g0:4.2f}x) / {g2:6.2f} ({g2/g0:4.2f}x)"
-        else:
-            g_s = "—"
-        print(f"  n={n:7.1e} | {g_s:46s} | 1b-GW0: {b0:6.3f} -> {b1:6.3f} ({b1/b0:4.2f}x) / {b2:6.3f} ({b2/b0:5.2f}x)")
+        b2 = res[f"tc_1bB_lo1_only_{n:.1e}"]["Tc"]
+        b3 = res[f"tc_1bB_all_fig3c_{n:.1e}"]["Tc"]
+        print(f"  n={n:7.1e}: NO={b0:6.3f} K | ONS={b1:6.3f} K ({b1/b0:4.2f}x) | LO1={b2:6.3f} K ({b2/b0:5.2f}x) | ALL15={b3:6.3f} K ({b3/b0:5.2f}x)")
     print("  [PASS]")
 
     # -------------------------------------------------------------------------
@@ -1223,13 +1520,14 @@ def main():
         dk = dset["key"]
         print(f"  --- Decomposition ({dset['name']}) ---")
         for n in dens_7:
-            do = res[f"dec_{dk}_onsite_{n:.1e}"]
-            db = res[f"dec_{dk}_bloch_{n:.1e}"]
-            print(f"    n={n:7.1e} | ONSITE: dlam={do['dlam_tot']:+.4f} = kern({do['dlam_kern']:+.4f}) + Z({do['dlam_Z']:+.4f}) + x({do['dlam_cross']:+.4f}) [dZ={do['Z1']-do['Z0']:+.3f}] | "
-                  f"BLOCH: dlam={db['dlam_tot']:+.4f} = kern({db['dlam_kern']:+.4f}) + Z({db['dlam_Z']:+.4f})")
+            dg = res[f"dec_{dk}_{n:.1e}"]
+            do, dl, da = dg["onsite"], dg["lo1_only"], dg["all_fig3c"]
+            print(f"    n={n:7.1e} | ONS: dlam={do['dlam_tot']:+.4f} = k({do['dlam_kern']:+.4f})+Z({do['dlam_Z']:+.4f})+x({do['dlam_cross']:+.4f}) [dZ={do['Z1']-do['Z0']:+.3f}] | "
+                  f"LO1: {dl['dlam_tot']:+.4f}=k({dl['dlam_kern']:+.4f})+Z({dl['dlam_Z']:+.4f})+x({dl['dlam_cross']:+.4f}) | "
+                  f"ALL15: {da['dlam_tot']:+.4f}=k({da['dlam_kern']:+.4f})+Z({da['dlam_Z']:+.4f})+x({da['dlam_cross']:+.4f})")
             assert do["dlam_kern"] > 0 and do["dlam_Z"] < 0 and (do["Z1"] - do["Z0"]) > 0.03
-        # Dilute Z-cancellation assertion
-        assert res[f"dec_{dk}_onsite_1.0e+18"]["dlam_tot"] < 0 and abs(res[f"dec_{dk}_onsite_1.0e+18"]["dlam_Z"]) > res[f"dec_{dk}_onsite_1.0e+18"]["dlam_kern"]
+        d18 = res[f"dec_{dk}_1.0e+18"]["onsite"]
+        assert d18["dlam_tot"] < 0 and abs(d18["dlam_Z"]) > d18["dlam_kern"]
     print("  --- Standalone On-Site Hubbard-Holstein ONLY (U_el=3.436, U_ph=-1.858, NO long-range polar) ---")
     for n in dens_5:
         h3 = res[f"hh_3b_{n:.1e}"]
@@ -1248,38 +1546,61 @@ def main():
         for n in dens_6:
             s0 = res[f"scgw_{dk}_none_{n:.1e}"]
             s1 = res[f"scgw_{dk}_onsite_{n:.1e}"]
-            s2 = res[f"scgw_{dk}_bloch_{n:.1e}"]
+            s2 = res[f"scgw_{dk}_lo1_only_{n:.1e}"]
+            s3 = res[f"scgw_{dk}_all_fig3c_{n:.1e}"]
             p1 = 100.0 * (s1["lam_scGW"] / s0["lam_scGW"] - 1.0)
             p2 = 100.0 * (s2["lam_scGW"] / s0["lam_scGW"] - 1.0)
-            print(f"    n={n:7.1e} | NO={s0['lam_scGW']:.4f} (Z={s0['Z']:.3f}, it={s0['it_sc']:2d}, e={s0['err']:.1e}) | "
-                  f"ONS={s1['lam_scGW']:.4f} ({p1:+5.2f}%, Z={s1['Z']:.3f}) | BLOCH={s2['lam_scGW']:.4f} ({p2:+5.2f}%, d={s2['min_den']:.2f})")
-            assert s0["err"] < 1e-5 and s1["err"] < 1e-5 and s2["err"] < 1e-5
+            p3 = 100.0 * (s3["lam_scGW"] / s0["lam_scGW"] - 1.0)
+            print(f"    n={n:7.1e} | NO={s0['lam_scGW']:.4f} (Z={s0['Z']:.3f}, it={s0['it_sc']:2d}) | "
+                  f"ONS={s1['lam_scGW']:.4f} ({p1:+6.2f}%) | LO1={s2['lam_scGW']:.4f} ({p2:+6.2f}%, d={s2['min_den']:.2f}) | "
+                  f"ALL15={s3['lam_scGW']:.4f} ({p3:+6.2f}%, d={s3['min_den']:.2f})")
+            assert s0["err"] < 1e-5 and s1["err"] < 1e-5 and s2["err"] < 1e-5 and s3["err"] < 1e-5
         assert res[f"scgw_{dk}_onsite_1.0e+18"]["lam_scGW"] < res[f"scgw_{dk}_none_1.0e+18"]["lam_scGW"]
         assert res[f"scgw_{dk}_onsite_1.0e+20"]["lam_scGW"] > 1.04 * res[f"scgw_{dk}_none_1.0e+20"]["lam_scGW"]
         assert res[f"scgw_{dk}_onsite_1.0e+21"]["lam_scGW"] > 1.15 * res[f"scgw_{dk}_none_1.0e+21"]["lam_scGW"]
+        assert res[f"scgw_{dk}_lo1_only_1.0e+21"]["lam_scGW"] > 1.20 * res[f"scgw_{dk}_none_1.0e+21"]["lam_scGW"]
     print("  [PASS]")
 
     # -------------------------------------------------------------------------
-    # PRINT & ASSERT SUITE 7: Sensitivity & Convergence Audit
+    # PRINT & ASSERT SUITE 7: Low-q Sensitivity (<0.05 Bohr^-1), Model Sensitivities, Convergence
     # -------------------------------------------------------------------------
-    print("\n[SUITE 7] Sensitivities (1-band, light mass m1=0.39, mixed Kanamori, 0.83x, rW=0.7A, cubic head, TO3=11) & Convergence")
+    print("\n[SUITE 7] Low-q Form Sensitivity (<0.05 Bohr^-1), Model Sensitivities & Numerical Convergence")
+    print("  --- 7a. Insensitivity to low-q functional form below q = 0.05 Bohr^-1 (Set A, 3-band GW0, T=1 K) ---")
+    for dm, label in [("lo1_only", "LO-1 Fig. 3c only"), ("all_fig3c", "All-15 sensitivity")]:
+        print(f"    [{label}] {'n':>8} | {'q2<0.01':>9} | {'q2<0.05':>9} | {'q4<0.05':>9} | {'const<0.05':>10} | {'zero<0.05':>9} | {'q2 vs q4':>9} | {'max spread':>10}")
+        for n in dens_6:
+            v_ref = res[f"s3_SetA_DFPT409_{dm}_sym_{n:.1e}"]["lam_GW0"]
+            v_q2 = res[f"lowq_{dm}_q2_005_{n:.1e}"]["lam_GW0"]
+            v_q4 = res[f"lowq_{dm}_q4_005_{n:.1e}"]["lam_GW0"]
+            v_cn = res[f"lowq_{dm}_const_005_{n:.1e}"]["lam_GW0"]
+            v_zr = res[f"lowq_{dm}_zero_005_{n:.1e}"]["lam_GW0"]
+            vals = [v_ref, v_q2, v_q4, v_cn, v_zr]
+            q2_q4_pct = 100.0 * abs(v_q2 - v_q4) / v_q2
+            spread_pct = 100.0 * (max(vals) - min(vals)) / v_ref
+            print(f"    {'':>19} {n:8.1e} | {v_ref:9.6f} | {v_q2:9.6f} | {v_q4:9.6f} | {v_cn:10.6f} | {v_zr:9.6f} | {q2_q4_pct:8.4f}% | {spread_pct:9.4f}%")
+            assert q2_q4_pct < 0.02, f"q^2 vs q^4 below 0.05 diff too large: {q2_q4_pct}%"
+            assert spread_pct < 0.10, f"Low-q spread below 0.05 too large: {spread_pct}%"
+
+    print("  --- 7b. Model Sensitivities (1-band, m1=0.39, mixed Kanamori, 0.83x, rW=0.7A) ---")
     for n in dens_5:
         r0 = res[f"s3_SetA_DFPT409_none_sym_{n:.1e}"]["lam_GW0"]
-        r1 = res[f"s3_SetA_DFPT409_onsite_sym_{n:.1e}"]["lam_GW0"]
         b0 = res[f"sens_1bB_none_{n:.1e}"]["lam_GW0"]
         b1 = res[f"sens_1bB_onsite_{n:.1e}"]["lam_GW0"]
-        b2 = res[f"sens_1bB_bloch_{n:.1e}"]["lam_GW0"]
+        b2 = res[f"sens_1bB_lo1_only_{n:.1e}"]["lam_GW0"]
+        b3 = res[f"sens_1bB_all_fig3c_{n:.1e}"]["lam_GW0"]
         l0 = res[f"sens_light_none_{n:.1e}"]["lam_GW0"]
         l1 = res[f"sens_light_onsite_{n:.1e}"]["lam_GW0"]
-        l2 = res[f"sens_light_bloch_{n:.1e}"]["lam_GW0"]
+        l2 = res[f"sens_light_lo1_only_{n:.1e}"]["lam_GW0"]
+        l3 = res[f"sens_light_all_fig3c_{n:.1e}"]["lam_GW0"]
         mx = res[f"sens_mix_{n:.1e}"]["lam_GW0"]
         m83 = res[f"sens_083_{n:.1e}"]["lam_GW0"]
         rw0 = res[f"sens_rw0_{n:.1e}"]["lam_GW0"]
         rw1 = res[f"sens_rw1_{n:.1e}"]["lam_GW0"]
-        print(f"  n={n:7.1e} | 1b-B: {100*(b1/b0-1):+5.1f}%/{100*(b2/b0-1):+5.1f}% | "
-              f"m1=0.39: {l0:.3f}->{l1:.3f}({100*(l1/l0-1):+5.1f}%)/{l2:.3f}({100*(l2/l0-1):+5.1f}%) | "
+        print(f"  n={n:7.1e} | 1b-B (ONS/LO1/ALL15): {100*(b1/b0-1):+5.1f}%/{100*(b2/b0-1):+5.1f}%/{100*(b3/b0-1):+5.1f}% | "
+              f"m1=0.39: {100*(l1/l0-1):+5.1f}%/{100*(l2/l0-1):+5.1f}%/{100*(l3/l0-1):+5.1f}% | "
               f"mixKan: {100*(mx/r0-1):+5.1f}% | 0.83x: {100*(m83/r0-1):+5.1f}% | rW=0.7A: {100*(rw1/rw0-1):+5.1f}%")
-    print("  --- Spectral Broadening, Exact Cubic BZ Head, Table I TO3=11 meV, Grid & Frozen-Sigma Convergence ---")
+
+    print("  --- 7c. Spectral Broadening, Exact Cubic BZ Head, Table I TO3=11 meV, Grid & Frozen-Sigma Convergence ---")
     for n in [1e18, 1e20, 1e21]:
         r0 = res[f"s3_SetA_DFPT409_none_sym_{n:.1e}"]["lam_GW0"]
         r1 = res[f"s3_SetA_DFPT409_onsite_sym_{n:.1e}"]["lam_GW0"]
@@ -1301,9 +1622,9 @@ def main():
     assert fc["rel_diff"] < 1e-3
     print("  [PASS]")
 
-    print("\n" + "=" * 100)
+    print("\n" + "=" * 106)
     print(f"ALL 7 VERIFICATION SUITES PASSED SUCCESSFULLY IN {time.time() - t0:.2f}s!")
-    print("=" * 100)
+    print("=" * 106)
 
 
 if __name__ == "__main__":

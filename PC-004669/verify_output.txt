@@ -1,35 +1,42 @@
 ==============================================================================
-PC-004669 VERIFICATION: SOLAR SYMMETRON EMISSION FROM RADIATIVE ZONE & CORE
+PC-004669 REVISED VERIFICATION: SOLAR SYMMETRON EMISSION & MATTER TRANSPORT
 ==============================================================================
 
-[1] AGSS09 SOLAR BENCHMARKS & TACHOCLINE BASELINE AUDIT
-  Center (r=0.0015 Rs): T = 1334.82 eV, rho = 150.50 g/cm^3, wp = 291.72 eV, kappa_D = 9140.0 eV
-  Tachocline (r=0.70 Rs): T = 195.70 eV, rho_t = 0.1991 g/cm^3, wp = 12.01 eV
+[1] AGSS09 SOLAR BENCHMARKS, CHANNEL BREAKDOWN & LIKE-FOR-LIKE FACTORIZATION
+  Center (r=0.0015 Rs): T = 1334.82 eV, rho = 150.50 g/cm^3, wp = 291.72 eV, kappa_D = 9140.0 eV, sum(A_i X_i) = 3.1927
+  Tachocline (r=0.70 Rs): T = 195.70 eV, rho_t = 0.1991 g/cm^3, wp = 12.01 eV, sum(A_i X_i) = 2.0195
   Tachocline symmetry-breaking threshold: beta_m <= 6.911e+36 * (mu/eV)^2
   Solar axion Primakoff benchmark (AGSS09, g=1e-10 GeV^-1): L_a/L_sun = 1.7596e-03 (ref ~1.76e-3)
 
-  Unscreened normalized luminosities L_norm [W] (for g_eff = 1/M_Pl, mu = 1 meV):
-    Transverse Primakoff (full Sun):           1.1357e+07 W
-    Longitudinal Plasmon (kmax=1.0*ke):        7.7813e+05 W  (6.85% of L_PT)
-    Longitudinal Plasmon (kmax=0.5*ke):        6.3063e+04 W  (0.56% of L_PT)
-    Radiative-zone B-field (3000 T, Elwert):   2.4130e+05 W  (2.12% of L_PT)
-    Radiative-zone B-field (200 T, Elwert):    1.0724e+03 W  (0.0094% of L_PT)
-    Tachocline B-field (Couvidat 30T, Elwert): 1.8534e+00 W
-    Tachocline B-shell (30T, 0.01Rs, Elwert):  4.5561e-01 W  (Born: 3.0553e-01 W)
-    Tachocline B-shell (Banks+26 Fig. 1):      9.6209e-01 W
-    Tachocline Primakoff (0.695-0.705 Rs):     1.3496e+02 W  (ratio to B-shell Elw = 296.2x, Born = 441.7x)
-    Convective B-field (3.5 T, Elwert):        1.8047e-04 W
+  Unscreened normalized luminosities L_norm [W] (g_eff = 1/M_Pl, mu = 1 meV):
+    Deeper region (r < 0.70 Rs) Primakoff T:   1.1357e+07 W
+      Radial shares: core (<=0.25) 91.90%, inner rad (0.25-0.50) 7.91%, outer rad (0.50-0.70) 0.19%, outer (>=0.70) 0.0042%
+    Outer region (r >= 0.70 Rs) Primakoff T:   4.7405e+02 W  (thin shell [0.695,0.705]: 1.3496e+02 W)
+    Full Sun Primakoff T:                      1.1357e+07 W  (L_deep_P + L_out_P = 1.1357e+07 W)
+    Longitudinal Plasmon (kmax=0.5..1.0*ke):   6.3063e+04 .. 7.7813e+05 W (0.56% .. 6.85%)
+    Radiative-zone B-field (3000 T / 200 T):   2.4130e+05 W (2.12%) / 1.0724e+03 W (0.0094%)
+    Tachocline B-shell (30T, 0.01Rs Elw/Born): 4.5561e-01 W / 3.0553e-01 W
+    Tachocline B-shell (Banks+26 Fig. 1):      9.6209e-01 W  (Couvidat 30T: 1.8534e+00 W; Conv 3.5T: 1.8047e-04 W)
 
-  Unscreened 3% L_sun bounds (mu << 10 eV):
-    Tachocline B-shell (TFT Elwert, 30T, 0.01Rs): bg/sqrt(lam) <= 1.223e+40 (eV/mu) [log10@1meV=43.087]
-    Tachocline B-shell (Banks+26 Fig. 1):         bg/sqrt(lam) <= 8.414e+39 (eV/mu) [log10@1meV=42.925]
-    Tachocline B (Couvidat 30T, d=0.035Rs):       bg/sqrt(lam) <= 6.062e+39 (eV/mu) [log10@1meV=42.783]
-    Full Sun Primakoff T only:                    bg/sqrt(lam) <= 2.449e+36 (eV/mu) [log10@1meV=39.389]
-    Full Sun Primakoff T + B_rad(3000T):          bg/sqrt(lam) <= 2.423e+36 (eV/mu) [log10@1meV=39.384]
-    Asymptotic tightening factor (rho_* >> rho_core):
-      vs TFT Elwert tachocline shell:  5045.4x (Primakoff only: 4992.6x)
-      vs Banks+26 Fig. 1 published:    3472.0x (Primakoff only: 3435.7x)
-      vs Couvidat 30T tachocline:      2501.5x
+  EXACT MULTIPLICATIVE FACTORIZATION OF ASYMPTOTIC TIGHTENING (rho_* >> rho_core, mu << 10 eV):
+    (a) Adding Primakoff at r >= 0.70 Rs alone:
+          vs TFT Elwert tach B-shell: 32.272x  (in [0.695,0.705] shell alone: 17.240x)
+          vs Banks+26 Fig. 1:         22.208x  (in [0.695,0.705] shell alone: 11.864x)
+    (b) Pure deeper-region (r < 0.70 Rs) LIKE-WITH-LIKE gain:
+          Full (P+B3k) vs Outer (P+Bt):     156.343x  (Primakoff only: 154.782x)
+          Strictly below shell (r < 0.695): 144.313x  (Primakoff only)
+          Pure B-field only (no Primakoff): 727.75x (3000 T) / 48.53x (200 T)
+    (c) Combined product = (outer Primakoff) x (deeper region):
+          vs TFT Elwert: 32.272 x 156.343 = 5045.49x  (Primakoff only: 4992.72x)
+          vs Banks Fig1: 22.208 x 156.343 = 3472.09x  (Primakoff only: 3435.79x)
+          vs Couvidat 30T tachocline: 2501.60x
+
+  Unscreened 3% L_sun bounds (valid for solar free-streaming beta_m << 7.4e32):
+    Tachocline B-shell (Banks+26 Fig. 1):  bg/sqrt(lam) <= 8.414e+39 (eV/mu) [log10@1meV=42.925]
+    Tachocline B-shell (TFT Elwert):       bg/sqrt(lam) <= 1.223e+40 (eV/mu) [log10@1meV=43.087]
+    Outer Sun (r >= 0.70, Primakoff + Bt): bg/sqrt(lam) <= 3.789e+38 (eV/mu) [log10@1meV=41.578]
+    Full Sun Primakoff T only:             bg/sqrt(lam) <= 2.449e+36 (eV/mu) [log10@1meV=39.389]
+    Full Sun Primakoff T + B_rad(3000T):   bg/sqrt(lam) <= 2.423e+36 (eV/mu) [log10@1meV=39.384]
 
 [2] EXACT RADIAL KLEIN-GORDON ODE vs ADIABATIC PROFILE (rho_* = 10 rho_t)
   r_* = 0.4619 R_sun, scale height H_* = 0.0935 R_sun
@@ -40,124 +47,139 @@ PC-004669 VERIFICATION: SOLAR SYMMETRON EMISSION FROM RADIATIVE ZONE & CORE
     mu*R_sun= 10.0 (mu=2.84e-15 eV): u(0)=1.321e-07, u(r_*)=0.4648, l_*/H_*=1.046, L_ODE/L_ad=1.8715
     mu*R_sun= 30.0 (mu=8.51e-15 eV): u(0)=4.483e-23, u(r_*)=0.3444, l_*/H_*=0.503, L_ODE/L_ad=1.1373
     mu*R_sun=100.0 (mu=2.84e-14 eV): u(0)=1.795e-69, u(r_*)=0.2391, l_*/H_*=0.225, L_ODE/L_ad=1.0187
-  Solar inverse-Primakoff optical depth (3 keV, at 3% L_sun bound): tau_sun = 3.126e-14 << 1
 
-[3] EXACT CROSSOVER DENSITIES rho_*^crit / rho_t & TIGHTENING CURVE (mu = 1 meV)
-  A1: Deep(r<0.70) vs Tach B-shell (30T, 0.01Rs, TFT Elw)   : rho*/rho_t =  1.00058 (delta=5.842e-04), r*=0.69993 Rs
-  A1-pub: Deep(r<0.70) vs Tach B-shell (Banks+26 Fig.1)     : rho*/rho_t =  1.00123 (delta=1.232e-03), r*=0.69986 Rs
-  A1-maxB: Deep(r<0.70) vs Tach B-shell (50T, 0.05Rs, Elw)  : rho*/rho_t =  1.00803 (delta=8.031e-03), r*=0.69907 Rs
-  A1-minB: Deep(r<0.70) vs Tach B-shell (4T, 0.01Rs, Elw)   : rho*/rho_t =  1.00001 (delta=1.039e-05), r*=0.70000 Rs
-  A2: Deep(r<0.695) vs Tach B-shell (30T, 0.01Rs, Elw)      : rho*/rho_t =  1.04942 (delta=4.942e-02), r*=0.69443 Rs
-  B: Deep(r<0.70) vs ALL Outer(r>=0.70, incl. Primakoff)    : rho*/rho_t =  1.63812 (delta=6.381e-01), r*=0.64448 Rs
-  B-695: Deep(r<0.695) vs ALL Outer(r>=0.695, incl. Prim.)  : rho*/rho_t =  1.73745 (delta=7.375e-01), r*=0.63805 Rs
-  C-3k: Deep B_rad(3000T) ONLY vs Tach B-shell(30T, Elw)    : rho*/rho_t =  4.78493 (delta=3.785e+00), r*=0.53280 Rs
-  C-200: Deep B_rad(200T) ONLY vs Tach B-shell(30T, Elw)    : rho*/rho_t = 11.41347 (delta=1.041e+01), r*=0.44962 Rs
-  C-3k-C: Deep B_rad(3000T) ONLY vs Couvidat Tach B(30T)    : rho*/rho_t =  5.74987 (delta=4.750e+00), r*=0.51474 Rs
-  Analytical near-threshold prediction for A1: delta_ana = 5.847e-04 vs numerical 5.842e-04 (ratio=1.001)
+[3] CROSSOVER DENSITIES rho_*^crit / rho_t & DECOMPOSED TIGHTENING TABLE (mu = 1 meV)
+  LIKE-FOR-LIKE [Primary]: Deep(r<0.70) vs Outer(r>=0.70) [P+B] : rho*/rho_t =  1.63812 (delta=6.381e-01), r*=0.64448 Rs
+  LIKE-FOR-LIKE: Deep(r<0.695) vs Outer(r>=0.695) [P+B]         : rho*/rho_t =  1.73778 (delta=7.378e-01), r*=0.63803 Rs
+  LIKE-FOR-LIKE (B only): B_rad(3000T) vs Tach B-shell (30T Elw): rho*/rho_t =  4.78490 (delta=3.785e+00), r*=0.53280 Rs
+  LIKE-FOR-LIKE (B only): B_rad(200T) vs Tach B-shell (30T Elw) : rho*/rho_t = 11.41338 (delta=1.041e+01), r*=0.44962 Rs
+  LIKE-FOR-LIKE (B only): B_rad(3000T) vs Couvidat Tach B(30T)  : rho*/rho_t =  5.74983 (delta=4.750e+00), r*=0.51474 Rs
+  MIXED-CHANNEL: Deep(r<0.70, P+B) vs Tach B-only (30T Elw)     : rho*/rho_t =  1.00058 (delta=5.842e-04), r*=0.69993 Rs
+  MIXED-CHANNEL: Deep(r<0.70, P+B) vs Tach B-only (Banks Fig.1) : rho*/rho_t =  1.00123 (delta=1.232e-03), r*=0.69986 Rs
+  MIXED-CHANNEL: Deep(r<0.70, P+B) vs Tach B-only (50T,0.05Rs)  : rho*/rho_t =  1.00803 (delta=8.031e-03), r*=0.69907 Rs
+  MIXED-CHANNEL: Deep(r<0.70, P+B) vs Tach B-only (4T,0.01Rs)   : rho*/rho_t =  1.00001 (delta=1.039e-05), r*=0.70000 Rs
+  MIXED-CHANNEL: Deep(r<0.695, P+B) vs Tach B-only (30T Elw)    : rho*/rho_t =  1.04942 (delta=4.942e-02), r*=0.69443 Rs
+  Analytical mixed-channel check: delta_ana = 5.847e-04 vs numerical 5.842e-04
 
-  Tightening factor table vs rho_*/rho_t (mu = 1 meV):
-  rho*/rho_t   r*/Rs   L_deep_P L_deep_B3k    L_out_P   L_tach_B  F_deep/Bt   F_tot/Bt  F_tot/pub
-        1.01  0.6988  7.819e-02  3.085e-21  1.013e+02  4.511e-03       4.28     149.90     103.15
-        1.05  0.6944  1.913e+00  1.279e-18  1.155e+02  2.170e-02       9.44      73.56      50.62
-         1.1  0.6890  7.432e+00  1.493e-16  1.318e+02  4.142e-02      13.43      57.98      39.90
-         1.2  0.6792  2.834e+01  9.254e-14  1.603e+02  7.593e-02      19.34      49.85      34.31
-         1.5  0.6542  1.573e+02  2.131e-09  2.230e+02  1.519e-01      32.20      50.06      34.45
-           2  0.6228  5.370e+02  3.940e-06  2.858e+02  2.278e-01      48.56      60.11      41.36
-           3  0.5801  1.691e+03  2.761e-03  3.486e+02  3.037e-01      74.61      81.94      56.39
-           5  0.5285  4.893e+03  5.211e-01  3.988e+02  3.645e-01     115.87     120.50      82.92
-          10  0.4619  1.546e+04  4.844e+01  4.364e+02  4.100e-01     194.47     197.18     135.69
-          30  0.3626  7.247e+04  3.317e+03  4.615e+02  4.404e-01     414.83     416.09     286.34
-         100  0.2554  3.589e+05  4.145e+04  4.703e+02  4.511e-01     942.17     942.73     648.74
-         300  0.1438  1.745e+06  1.347e+05  4.728e+02  4.541e-01    2034.54    2034.80    1400.26
-         756  0.0015  5.881e+06  1.975e+05  4.736e+02  4.550e-01    3654.88    3655.03    2515.24
-       1e+03  0.0015  7.217e+06  2.082e+05  4.737e+02  4.552e-01    4038.93    4039.06    2779.51
-       1e+04  0.0015  1.094e+07  2.380e+05  4.740e+02  4.556e-01    4954.03    4954.13    3409.23
-       1e+06  0.0015  1.135e+07  2.413e+05  4.741e+02  4.556e-01    5044.48    5044.58    3471.47
+  Decomposed tightening table vs rho_*/rho_t (mu = 1 meV; F_tot = F_out x F_deep_like):
+    rho*/rt   r*/Rs     L_deep      L_out    L_tachB  F_out/Bt F_out/pub F_deep/out  F_tot/Bt F_tot/pub
+       1.01  0.6988  7.819e-02  1.013e+02  4.511e-03    149.84    103.11       1.00    149.90    103.15
+        1.1  0.6890  7.432e+00  1.318e+02  4.142e-02     56.41     38.82       1.03     57.98     39.90
+        1.5  0.6542  1.573e+02  2.232e+02  1.519e-01     38.34     26.38       1.31     50.06     34.45
+      1.638  0.6445  2.444e+02  2.444e+02  1.775e-01     37.11     25.54       1.41     52.48     36.11
+          2  0.6228  5.370e+02  2.860e+02  2.278e-01     35.43     24.38       1.70     60.11     41.36
+          5  0.5285  4.893e+03  3.991e+02  3.645e-01     33.09     22.77       3.64    120.50     82.92
+         10  0.4619  1.551e+04  4.368e+02  4.100e-01     32.64     22.46       6.04    197.19    135.69
+         30  0.3626  7.579e+04  4.619e+02  4.404e-01     32.39     22.29      12.85    416.09    286.34
+        100  0.2554  4.004e+05  4.707e+02  4.511e-01     32.31     22.23      29.18    942.73    648.75
+        300  0.1438  1.880e+06  4.732e+02  4.541e-01     32.28     22.22      63.03   2034.81   1400.27
+        756  0.0015  6.078e+06  4.740e+02  4.550e-01     32.28     22.21     113.24   3655.03   2515.24
+       1000  0.0015  7.425e+06  4.741e+02  4.552e-01     32.28     22.21     125.14   4039.06   2779.51
+      1e+04  0.0015  1.118e+07  4.745e+02  4.556e-01     32.27     22.21     153.51   4954.14   3409.23
+      1e+06  0.0015  1.159e+07  4.745e+02  4.556e-01     32.27     22.21     156.31   5044.58   3471.47
 
-[4] DIFFERENTIAL 1 AU SPECTRA (mu = 1 meV, normalized by (beta_g phi_vac / M_Pl)^2)
-  rho*/rho_t=    2.0: Primakoff peak=0.61 keV (dPhi=2.438e-09, <E>=0.82 keV, Phi=2.219e-09); B_rad(3kT) peak=0.18 keV (dPhi=3.047e-17, <E>=0.48 keV)
-  rho*/rho_t=   10.0: Primakoff peak=0.90 keV (dPhi=2.189e-08, <E>=1.20 keV, Phi=2.928e-08); B_rad(3kT) peak=0.25 keV (dPhi=1.940e-10, <E>=0.66 keV)
-    w[keV]:        0.1      0.3      0.5      1.0      2.0      3.0      5.0      8.0     12.0
-    dPhi_P:   4.09e-10 5.97e-09 1.44e-08 2.14e-08 6.10e-09 8.01e-10 7.10e-12 3.60e-15 9.62e-20
-    dPhi_B3k: 1.50e-10 1.92e-10 1.57e-10 6.32e-11 8.55e-12 1.29e-12 2.34e-14 2.82e-17 1.66e-21
-  rho*/rho_t=  100.0: Primakoff peak=1.50 keV (dPhi=1.642e-07, <E>=2.07 keV, Phi=3.861e-07); B_rad(3kT) peak=0.36 keV (dPhi=7.590e-08, <E>=0.97 keV)
-    w[keV]:        0.1      0.3      0.5      1.0      2.0      3.0      5.0      8.0     12.0
-    dPhi_P:   8.83e-10 1.65e-08 4.94e-08 1.36e-07 1.44e-07 7.09e-08 8.17e-09 1.69e-10 6.22e-13
-    dPhi_B3k: 4.87e-08 7.47e-08 7.31e-08 4.56e-08 1.21e-08 3.18e-09 2.63e-10 6.29e-12 3.22e-14
-  rho*/rho_t=  756.0: Primakoff peak=2.58 keV (dPhi=7.920e-07, <E>=3.75 keV, Phi=3.479e-06); B_rad(3kT) peak=0.44 keV (dPhi=2.338e-07, <E>=1.21 keV)
-  rho*/rho_t=1000000.0: Primakoff peak=3.00 keV (dPhi=1.244e-06, <E>=4.17 keV, Phi=6.043e-06); B_rad(3kT) peak=0.45 keV (dPhi=2.697e-07, <E>=1.25 keV)
-    w[keV]:        0.1      0.3      0.5      1.0      2.0      3.0      5.0      8.0     12.0
-    dPhi_P:   1.01e-09 2.97e-08 1.05e-07 4.23e-07 1.05e-06 1.24e-06 8.26e-07 2.15e-07 2.12e-08
-    dPhi_B3k: 1.56e-07 2.56e-07 2.68e-07 2.00e-07 7.48e-08 2.69e-08 4.16e-09 3.58e-10 1.68e-11
+[4] DIFFERENTIAL 1 AU SPECTRA (mu = 1 meV, free-streaming in Sun since beta_m <= 6.9e30 << 7.4e32)
+  rho*/rho_t=    2.0: Primakoff peak=0.61 keV (dPhi=2.438e-09, <E>=0.82 keV); B_rad(3kT) peak=0.18 keV (<E>=0.48 keV)
+  rho*/rho_t=   10.0: Primakoff peak=0.90 keV (dPhi=2.189e-08, <E>=1.20 keV); B_rad(3kT) peak=0.25 keV (<E>=0.66 keV)
+    w[keV]:        0.1      0.5      1.0      2.0      3.0      5.0      8.0
+    dPhi_P:   4.09e-10 1.44e-08 2.14e-08 6.10e-09 8.01e-10 7.10e-12 3.60e-15
+    dPhi_B3k: 1.50e-10 1.57e-10 6.32e-11 8.55e-12 1.29e-12 2.34e-14 2.82e-17
+  rho*/rho_t=  100.0: Primakoff peak=1.50 keV (dPhi=1.642e-07, <E>=2.07 keV); B_rad(3kT) peak=0.36 keV (<E>=0.97 keV)
+    w[keV]:        0.1      0.5      1.0      2.0      3.0      5.0      8.0
+    dPhi_P:   8.83e-10 4.94e-08 1.36e-07 1.44e-07 7.09e-08 8.17e-09 1.69e-10
+    dPhi_B3k: 4.87e-08 7.31e-08 4.56e-08 1.21e-08 3.18e-09 2.63e-10 6.29e-12
+  rho*/rho_t=  756.0: Primakoff peak=2.58 keV (dPhi=7.920e-07, <E>=3.75 keV); B_rad(3kT) peak=0.44 keV (<E>=1.21 keV)
+  rho*/rho_t=1000000.0: Primakoff peak=3.00 keV (dPhi=1.244e-06, <E>=4.17 keV); B_rad(3kT) peak=0.45 keV (<E>=1.25 keV)
+    w[keV]:        0.1      0.5      1.0      2.0      3.0      5.0      8.0
+    dPhi_P:   1.01e-09 1.05e-07 4.23e-07 1.05e-06 1.24e-06 8.26e-07 2.15e-07
+    dPhi_B3k: 1.56e-07 2.68e-07 2.00e-07 7.48e-08 2.69e-08 4.16e-09 3.58e-10
 
-[5] MASS DEPENDENCE, RESONANT CONVERSION & ESCAPE CUTOFF (rho_* = 1e6 rho_t)
-  Resonance cross-check (mu=100 eV, w=2 keV, r_res=0.22244): quad/ana = 0.99719
+[5] MASS DEPENDENCE, RESONANT CONVERSION & ESCAPE CUTOFF (unscreened, beta_m << 7.4e32)
+  Resonance cross-check (mu=100 eV, w=2 keV, r_res=0.22243): quad/ana = 0.99718
    mu [eV]   r_res    L_PT [W]     L_B_off   L_B_res3k  L_B_res200   bg/sl(PT)  bg/sl(tot)
-     0.001    none   1.135e+07   2.413e+05   0.000e+00   0.000e+00   2.449e+39   2.424e+39
-         1    none   1.135e+07   2.413e+05   0.000e+00   0.000e+00   2.449e+36   2.424e+36
-        10  0.6623   1.135e+07   2.498e+05   9.845e-03   4.376e-05   2.449e+35   2.423e+35
-        20  0.5175   1.135e+07   2.876e+05   2.159e+06   9.595e+03   1.225e+35   1.111e+35
-        50  0.3489   1.135e+07   1.846e+06   5.975e+08   2.655e+06   4.900e+34   6.679e+33
-       100  0.2224   1.134e+07   4.590e+06   1.331e+09   5.914e+06   2.451e+34   2.249e+33
-       150  0.1312   1.132e+07   2.325e+06   4.733e+08   2.104e+06   1.636e+34   2.493e+33
-       200  0.0350   1.129e+07   1.156e+05   1.271e+06   5.648e+03   1.228e+34   1.159e+34
-       300    none   1.120e+07   5.246e+03   0.000e+00   0.000e+00   8.221e+33   8.219e+33
-       500    none   1.091e+07   4.207e+02   0.000e+00   0.000e+00   4.997e+33   4.997e+33
-      1000    none   9.649e+06   1.419e+01   0.000e+00   0.000e+00   2.657e+33   2.657e+33
-      2000    none   6.146e+06   2.977e-01   0.000e+00   0.000e+00   1.664e+33   1.664e+33
-      5000    none   6.648e+05   3.722e-04   0.000e+00   0.000e+00   2.024e+33   2.024e+33
-     1e+04    none   5.824e+03   1.578e-07   0.000e+00   0.000e+00   1.081e+34   1.081e+34
+    0.0001    none   1.136e+07   2.413e+05   0.000e+00   0.000e+00   2.449e+40   2.423e+40
+     0.001    none   1.136e+07   2.413e+05   0.000e+00   0.000e+00   2.449e+39   2.423e+39
+         1    none   1.136e+07   2.414e+05   0.000e+00   0.000e+00   2.449e+36   2.423e+36
+        20  0.5175   1.136e+07   2.876e+05   2.159e+06   9.596e+03   1.225e+35   1.111e+35
+        50  0.3489   1.135e+07   1.847e+06   5.975e+08   2.656e+06   4.899e+34   6.679e+33
+       100  0.2224   1.134e+07   4.590e+06   1.331e+09   5.915e+06   2.451e+34   2.249e+33
+       150  0.1311   1.132e+07   2.327e+06   4.731e+08   2.103e+06   1.635e+34   2.494e+33
+       200  0.0348   1.129e+07   1.145e+05   1.236e+06   5.492e+03   1.228e+34   1.161e+34
+       500    none   1.092e+07   4.206e+02   0.000e+00   0.000e+00   4.996e+33   4.996e+33
+      1000    none   9.652e+06   1.419e+01   0.000e+00   0.000e+00   2.656e+33   2.656e+33
+      2000    none   6.148e+06   2.975e-01   0.000e+00   0.000e+00   1.664e+33   1.664e+33
+      5000    none   6.645e+05   3.718e-04   0.000e+00   0.000e+00   2.025e+33   2.025e+33
+     1e+04    none   5.811e+03   1.574e-07   0.000e+00   0.000e+00   1.083e+34   1.083e+34
+  Resonance widths dr_res (mu=20..200 eV): 1.24e-05 .. 1.29e-04 R_sun
+  Resonant mu=100 eV (3 kT) tightening: 1742.6x at-mu=100 eV (L_out=443.5 W); 1684.7x vs massless outer x 22.21x = 3.74e+04x vs 1/mu-rescaled Fig. 1
 
-[6] SN 1987A PAIR EMISSION & CRITICAL SELF-COUPLING lambda_crit(mu, beta_m)
+[6] MATTER-COUPLING SCATTERING (phi N -> phi N, COHERENT phi A -> phi A) & TRANSPORT
+  Restored-phase NR cross section: sigma(phi N -> phi N) = 7.7654e-103 * beta_m^2 cm^2
+  Broken-phase t-channel interference factors R_tot(a), R_tr(a) verified against adaptive quad (< 1e-12); min R_tr = 0.112 at a = 0.570.
+  Structure factor NR dilute MB cross-check (E=1 MeV, T=0.1 MeV): Gamma_MB / (n_B sigma_NR) = 0.99746
+  SN 1987A Raffelt core (T=30 MeV, rho=3e14 g/cm^3, R=10 km, E=90 MeV):
+    eta_p = -0.618, eta_n = +1.240; pure Pauli tr factor = 0.6636, rel CM tr = 0.8434, combined = 0.5597
+    Unit optical depth (tau=1): naive beta_m = 8.476e+28; Pauli+rel(CM,90 MeV) = 1.133e+29 (M = 7.24 TeV, m_eff = 4.97 keV << 30 MeV)
+    Sensitivity check: lab-frame (1-cos th_lab) gives 1.168e+29 (+3.1%); <E_phi>=3.83T=115 MeV gives 1.147e+29 (+1.3%)
+  1D PNS profile (T_peak=38 MeV at r=8 km):
+    Center (r=0 km) tau_tr=1:        beta_m = 1.071e+29 (M = 7.44 TeV)
+    Peak shell (r=8 km) tau_tr=1:    beta_m = 2.017e+29 (M = 5.42 TeV)
+    Stefan-Boltzmann sphere:         R_SB = 18.26 km (T_SB = 6.11 MeV), tau_tr(R_SB)=2/3 at beta_m = 1.605e+30 (M = 1.92 TeV, m_eff = 18.7 keV)
+    SN NN->NN phi phi bounds (m_eff<<T): OP08 beta_m <= 2.74e+28; Song26 [free, trap] = [8.50e+28, >=1.73e+30]; m_eff(4e36) = 29.5 MeV
+
+  Solar coherent phi A -> phi A scattering (exact 29-species AGSS09 sum A_i X_i):
+    Center (r=0.0015 Rs) tau=1:      coh beta_m = 7.384e+32 (M = 89.6 GeV, m_eff_core <= 0.284 eV); incoh = 1.205e+33
+    r=0.10 Rs (peak emiss.) tau=1:   coh beta_m = 1.229e+33
+    Tachocline (r=0.70 Rs) tau=1:    coh beta_m = 2.826e+34 (M = 14.5 GeV, m_eff_core <= 1.76 eV)
+    HB He-core coherent phi-He4 tau=1 (rho=1e4 g/cm^3, R_HB=2..3e9 cm): beta_m = 1.35e+32 .. 1.65e+32 (fiducial 2.5e9 cm: 1.47e+32)
+    rho*/rho_t=    2.0: <tau_el>=1 at beta_m = 2.594e+34; recoil therm (y_rec=1) at beta_m = 1.006e+36
+    rho*/rho_t=   10.0: <tau_el>=1 at beta_m = 1.304e+34; recoil therm (y_rec=1) at beta_m = 4.627e+35
+    rho*/rho_t=  100.0: <tau_el>=1 at beta_m = 4.539e+33; recoil therm (y_rec=1) at beta_m = 1.410e+35
+    rho*/rho_t=  756.0: <tau_el>=1 at beta_m = 1.559e+33; recoil therm (y_rec=1) at beta_m = 4.260e+34
+    rho*/rho_t=1000000.0: <tau_el>=1 at beta_m = 1.325e+33; recoil therm (y_rec=1) at beta_m = 3.555e+34
+    At previous Regime II threshold (beta_m = 4e36): tau_sun(core) = 2.93e+07, tau_sun(tach) = 2.00e+04 >> 1 (OPTICALLY THICK!)
+    Solar inverse-Primakoff optical depth (3 keV, 3% L_sun bound): tau = 3.126e-14 << 1
+    Universal conformal electron semi-Compton: L_Comp/L_PT = 2.529 * (beta_m/beta_g)^2
+
+[7] SN 1987A PAIR EMISSION & VALIDATED FREE-STREAMING lambda_crit(mu, beta_m)
   Massless gamma_T gamma_T -> phi phi check: num/ana = 1.00549, coeff = zeta(5)/(60 pi) = 5.501073e-03
-  Raffelt single-zone (T=30 MeV, rho=3e14 g/cm^3, Y_p=0.20):
-    m_g = 14.21 MeV, kappa_SN = 35.3 MeV
-    Q_gg(m_g) / Q_gg(0) = 0.9358, Q_DP / Q_gg(m_g) = 0.0947
-    Free-streaming bound: M_Pl/sqrt(bg) >= 1.853 TeV, Lambda_g >= 2.620 TeV, beta_g <= 1.728e+30
-  1D PNS profiles (m_eff=0): fiducial (T_peak=38 MeV) beta_g <= 9.587e+29; cooler (30 MeV) <= 2.760e+30
-  SN 1987A trapping (phi gamma -> phi gamma): core (8 km) beta_g = 4.764e+31; neutrinosphere (18 km) = 6.073e+33
-  Solar core pair emission (full AGSS09, L_pair < 0.03 L_sun): beta_g <= 1.235e+34 (overlaps SN trapping ceiling!)
+  Raffelt single-zone (T=30 MeV, rho=3e14 g/cm^3, Y_p=0.20, m_eff << T_SN):
+    m_g = 14.21 MeV, kappa_SN = 35.3 MeV; Q_gg(m_g)/Q_gg(0) = 0.9358, Q_DP/Q_gg = 0.0947
+    Free-streaming bound: beta_g <= 1.728e+30 (M_Pl/sqrt(bg) >= 1.853 TeV, Lambda_g >= 2.620 TeV)
+    Broken-SN consistency check: SN single-Primakoff g_eff <= 5.16e-09 GeV^-1 vs Sun 4.13e-10 GeV^-1 (12.5x weaker)
+    Broken-SN single-nucleon coupling at mu=5 keV: g_phiN(beta_m=1e28) = 8.86e-12, max over beta_m<bm_trap = 4.09e-11 (< 8e-11 Song26 OPE)
+    Solar conformal semi-Compton at beta_m=bm_trap, lambda=lambda_crit: L_Comp/L_PT = 1.09%
+  1D PNS free-streaming (m_eff<<T): fiducial (38 MeV) beta_g <= 9.587e+29; cooler (30 MeV) <= 2.760e+30
+  Photon-scattering trapping (phi gamma -> phi gamma): core beta_g = 4.764e+31; neutrinosphere = 6.073e+33
+  HB pair bound (T=8.6 keV): beta_g <= 8.857e+31; Solar core pair bound: beta_g <= 1.235e+34
+  SN-trapped outer-envelope gamma gamma -> phi phi outside r=18 km (T<=6.5 MeV): beta_g <= 2.62e+33 (HB bound takes over!)
 
-  Light unscreened critical self-coupling (mu << 10 eV, rho_* >> rho_core):
-    Raffelt SN benchmark: lambda_crit = 4.980e-13 * (mu/eV)^2  (vs Banks+26 tach: 4.219e-20 * (mu/eV)^2)
+  Light unscreened critical self-coupling (mu << 10 eV, rho_* >> rho_core, VALIDATED for beta_m << 1.1e+29):
+    Raffelt SN benchmark: lambda_crit = 4.980e-13 * (mu/eV)^2
     1D PNS range:         lambda_crit in [1.533e-13, 1.270e-12] * (mu/eV)^2
-    EFT perturbativity at lambda_crit: |Delta alpha / alpha| = 2.926e-13 << 1 (floor lambda > 4.262e-38 * (mu/eV)^2)
+    Comparison to outer-Sun (r>=0.70, P+Bt): 2.081e-17 * (mu/eV)^2 (deeper-region gain: 2.39e+04x)
+    Comparison to Banks+26 Fig.1 tach-B:     4.219e-20 * (mu/eV)^2 (combined gain: 1.18e+07x)
+    EFT perturbativity at lambda_crit: |Delta alpha/alpha| = 2.926e-13 << 1 (floor lambda > 4.262e-38 (mu/eV)^2)
+    Matter EFT perturbativity at beta_m = 1e29, lambda_crit: |Delta m_N/m_N| = 1.693e-14 << 1
 
-  2D Table of lambda_crit(mu, rho_*/rho_t) [Raffelt single-zone vs 1D PNS fiducial]:
-   mu[eV]  rho*/rt    beta_m m_SN[MeV] bg_SN(Raf) bg_SN(PNS)  bg/sl(PT) bg/sl(tot) lam_c(Raf,PT) lam_c(Raf,tot) lam_c(PNS,PT)
-    0.001        2  3.46e+30  2.74e-02   1.73e+30   9.59e+29  2.877e+41  2.877e+41     3.608e-23      3.608e-23     1.110e-23
-    0.001       10  6.91e+29  1.23e-02   1.73e+30   9.59e+29  6.547e+40  6.537e+40     6.969e-22      6.990e-22     2.145e-22
-    0.001      100  6.91e+28  3.88e-03   1.73e+30   9.59e+29  1.377e+40  1.303e+40     1.576e-20      1.758e-20     4.850e-21
-    0.001    1e+06  6.91e+24  3.88e-05   1.73e+30   9.59e+29  2.449e+39  2.424e+39     4.978e-19      5.084e-19     1.532e-19
-        1        2  3.46e+36  2.74e+01   1.80e+30   9.75e+29  2.877e+38  2.877e+38     3.931e-17      3.931e-17     1.148e-17
-        1       10  6.91e+35  1.23e+01   1.74e+30   9.62e+29  6.547e+37  6.537e+37     7.064e-16      7.085e-16     2.161e-16
-        1      100  6.91e+34  3.88e+00   1.72e+30   9.59e+29  1.377e+37  1.303e+37     1.566e-14      1.746e-14     4.854e-15
-        1    1e+06  6.91e+30  3.88e-02   1.73e+30   9.59e+29  2.449e+36  2.424e+36     4.978e-13      5.084e-13     1.532e-13
-       50        2  8.64e+39  1.37e+03        inf   6.19e+39  5.767e+36  5.767e+36           inf            inf     1.152e+06
-       50       10  1.73e+39  6.14e+02        inf   4.51e+32  1.311e+36  2.146e+35           inf            inf     1.186e-07
-       50      100  1.73e+38  1.94e+02   1.56e+31   2.33e+30  2.755e+35  1.144e+34     3.201e-09      1.855e-06     7.155e-11
-       50    1e+06  1.73e+34  1.94e+00   1.72e+30   9.59e+29  4.900e+34  6.679e+33     1.233e-09      6.636e-08     3.829e-10
-      100        2  3.46e+40  2.74e+03        inf        inf  2.903e+36  2.903e+36           inf            inf           inf
-      100       10  6.91e+39  1.23e+03        inf   1.48e+39  6.583e+35  2.321e+35           inf            inf     5.047e+06
-      100      100  6.91e+38  3.88e+02   1.48e+33   1.99e+31  1.380e+35  6.234e+33     1.146e-04      5.610e-02     2.070e-08
-      100    1e+06  6.91e+34  3.88e+00   1.72e+30   9.59e+29  2.451e+34  2.249e+33     4.938e-09      5.865e-07     1.531e-09
-      500        2  8.64e+41  1.37e+04        inf        inf  7.476e+35  7.476e+35           inf            inf           inf
-      500       10  1.73e+41  6.14e+03        inf        inf  1.520e+35  1.505e+35           inf            inf           inf
-      500      100  1.73e+40  1.94e+03        inf        inf  2.913e+34  1.444e+34           inf            inf           inf
-      500    1e+06  1.73e+36  1.94e+01   1.76e+30   9.67e+29  4.997e+33  4.997e+33     1.248e-07      1.248e-07     3.746e-08
-     1000        2  3.46e+42  2.74e+04        inf        inf  7.755e+35  7.755e+35           inf            inf           inf
-     1000       10  6.91e+41  1.23e+04        inf        inf  1.131e+35  1.130e+35           inf            inf           inf
-     1000      100  6.91e+40  3.88e+03        inf        inf  1.701e+34  1.519e+34           inf            inf           inf
-     1000    1e+06  6.91e+36  3.88e+01   1.88e+30   9.90e+29  2.657e+33  2.657e+33     5.024e-07      5.024e-07     1.389e-07
-     2000        2  1.38e+43  5.49e+04        inf        inf  3.180e+36  3.180e+36           inf            inf           inf
-     2000       10  2.76e+42  2.46e+04        inf        inf  1.885e+35  1.885e+35           inf            inf           inf
-     2000      100  2.76e+41  7.76e+03        inf        inf  1.388e+34  1.370e+34           inf            inf           inf
-     2000    1e+06  2.76e+37  7.76e+01   2.49e+30   1.10e+30  1.664e+33  1.664e+33     2.233e-06      2.233e-06     4.329e-07
-     5000        2  8.64e+43  1.37e+05        inf        inf  3.145e+39  3.145e+39           inf            inf           inf
-     5000       10  1.73e+43  6.14e+04        inf        inf  9.019e+36  9.019e+36           inf            inf           inf
-     5000      100  1.73e+42  1.94e+04        inf        inf  5.173e+34  5.168e+34           inf            inf           inf
-     5000    1e+06  1.73e+38  1.94e+02   1.56e+31   2.33e+30  2.024e+33  2.024e+33     5.927e-05      5.927e-05     1.325e-06
+  VALIDATED FREE-STREAMING lambda_crit(mu, beta_m) TABLE (all rows satisfy tau_SN < 1 and tau_Sun << 1):
+    mu[eV]    rho*/rt    beta_m  SN_ph   tau_SN  tau_Sun  bg/sl(PT) bg/sl(tot) lam_c(Raf,PT) lam_c(Raf,tot) lam_c(PNS,PT)
+    0.0001  2.000e+00  3.46e+28   rest 9.30e-02 2.19e-09  2.877e+42  2.877e+42     3.608e-25      3.608e-25     1.110e-25
+    0.0001  1.000e+01  6.91e+27   rest 3.72e-03 8.76e-11  6.547e+41  6.537e+41     6.969e-24      6.990e-24     2.145e-24
+    0.0001  1.000e+02  6.91e+26   rest 3.72e-05 8.76e-13  1.377e+41  1.303e+41     1.576e-22      1.758e-22     4.850e-23
+    0.0001  1.000e+06  6.91e+22   rest 3.72e-13 8.76e-21  2.449e+40  2.424e+40     4.978e-21      5.084e-21     1.532e-21
+     0.001  1.000e+02  6.91e+28   rest 3.72e-01 8.76e-09  1.377e+40  1.303e+40     1.576e-20      1.758e-20     4.850e-21
+     0.001  1.000e+04  6.91e+26   rest 3.72e-05 8.76e-13  2.495e+39  2.468e+39     4.798e-19      4.903e-19     1.477e-19
+     0.001  1.000e+06  6.91e+24   rest 3.72e-09 8.76e-17  2.449e+39  2.424e+39     4.978e-19      5.084e-19     1.532e-19
+         1  6.911e+08  1.00e+28   rest 7.79e-03 1.83e-10  2.449e+36  2.423e+36     4.980e-13      5.086e-13     1.533e-13
+        50  1.728e+12  1.00e+28   rest 7.79e-03 1.83e-10  4.899e+34  6.679e+33     1.245e-09      6.695e-08     3.830e-10
+       100  6.911e+12  1.00e+28   rest 7.79e-03 1.83e-10  2.451e+34  2.249e+33     4.973e-09      5.906e-07     1.530e-09
+       500  1.728e+14  1.00e+28   rest 7.79e-03 1.83e-10  4.996e+33  4.996e+33     1.197e-07      1.197e-07     3.683e-08
+      1000  6.911e+14  1.00e+28   rest 7.79e-03 1.83e-10  2.656e+33  2.656e+33     4.232e-07      4.232e-07     1.302e-07
+      2000  9.215e+14  3.00e+28   rest 7.01e-02 1.65e-09  1.664e+33  1.664e+33     1.078e-06      1.078e-06     3.318e-07
+      5000  1.728e+16  1.00e+28  brok* 7.79e-03 1.83e-10  2.025e+33  2.025e+33     7.284e-07      7.284e-07     2.242e-07
+  Max EFT shift across all Table 5 rows: |Delta alpha/alpha| <= 4.04e-09, |Delta m_N/m_N| <= 8.07e-11 << 1
 
 ==============================================================================
-ALL ASSERTIONS PASSED SUCCESSFULLY in 20.9 s.
+ALL ASSERTIONS PASSED SUCCESSFULLY in 20.2 s.
 ==============================================================================

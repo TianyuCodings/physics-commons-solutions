@@ -1,34 +1,37 @@
 #!/usr/bin/env python3
 """
 Self-contained numerical and analytical verification suite for Physics Commons PC-004676:
-  "Singular Lane-Emden Reduction, Thermodynamic-Limit-Uniform Variational Bounds,
-   Non-Perturbative Screened-Yukawa Sandwiches, and Nonlinear Cioranescu-Murat
-   Homogenization for the Mean Chameleon Field"
+  "Singular Lane-Emden Reduction, Variational & Screened-Yukawa Bounds, and
+   Strange-Term Homogenization for the Mean Chameleon Field"
 
 Dependencies: Python 3 standard library, NumPy, SciPy only (no network access).
 
 Verification suites:
-  [Suite 1] Exact Singular Lane-Emden Dirichlet Limit (Theorem 1 & Cor. 1.1):
+  [Suite 1] Singular Lane-Emden Dirichlet Reduction (Theorem 1 & Cor. 1.1):
             - Universal unit-ball Lane-Emden constants c_n and <psi_unit> (n = 1, 2, 3, 4, 6)
-            - 1D Wigner-Seitz exact limit vs. finite-lambda chameleon (n = 1, 2, 4, 6; R = 0.01..0.30)
-            - Exact closed-form Voronoi excluded-cap integral & double-averaged shell self-energy identity
+            - Corrected Euler-Beta 1D slab formula verified vs 1D Newton solves (n = 1, 2, 4)
+            - Closed-form Voronoi excluded-cap integral & double-averaged shell self-energy identity
+            - 1D Wigner-Seitz singular limit vs finite-lambda chameleon (n = 1, 2, 4, 6; R = 0.05..0.30)
   [Suite 2] All-n, L=inf-Uniform Linearized-Yukawa & Voronoi-Cap Lower Bounds (Theorem 2):
-            - Universal position-independent bound, 1-cap Voronoi-Yukawa bound, enclosing-set capacity
-              bounds, and closed-form Euler-Beta 1D Lane-Emden slab subsolution
-  [Suite 3] All-Regime Finite-Lambda Feynman-Hellmann Primal-Dual Variational Bounds (Theorem 3 & 3b):
-            - Asymptotic exactness UB/LB -> 1.000 as R -> 0 on Uzan-Levy benchmarks (R = 0.001..0.10)
-            - Thermodynamic-limit (L = 2..32, N = 8..32768) stability vs. #12171's massless-Poisson divergence
-            - Exact analytical L = infinity hard-sphere ensemble bounds
-  [Suite 4] Non-Perturbative Screened-Yukawa Two-Sided Bounds & Hyperuniform Scaling (Theorem 4):
+            - Universal dilute prefactor gamma_n^sub and 1D-WS comparison (n = 1, 2, 4, 6)
+  [Suite 3] Finite-Lambda Feynman-Hellmann Primal-Dual Variational Bounds (Theorem 3 & 3b):
+            - Fixed-R non-convergence plateau (R = 0.10, lam2 = 1e-6..1e-18)
+            - Proved joint-limit convergence UB/LB -> 1 (R -> 0, lam2 = R^5 << R^{(2n+5)/(n+1)}; n = 1, 1.5)
+            - Explicit analytic proof-bound check vs quad-certified optimized FH bounds
+            - Uzan-Levy cubic benchmarks, analytical L=inf hard-sphere bounds, L=2..8 scan & Thm 3b L=2..32 scan
+  [Suite 4] Non-Perturbative Screened-Yukawa Bounds, Relative Remainder & Hyperuniform Scaling (Theorem 4):
             - 12 independent 3D PDE solves (N=64: Cubic, Shuffled/Hyperuniform, RSA, Dimers; kappa=0.25,0.45,0.75)
-            - Continuum-verified screened-Yukawa two-sided bounds (340x-1920x tighter than #12171)
-            - First non-perturbative proof of disorder amplification + hyperuniform alpha-scaling check
-  [Suite 5] Nonlinear Cioranescu-Murat Homogenization Theory for Macroscopic Voids & Clusters (Theorem 5):
-            - Converged 3D PDE benchmarks (N=64, L=4, R=0.12, M=96 & M=128) on Cubic64, Thomas4x16,
-              SlabVoid64, CloudVoid64, TwoClust32x2, OneClust64 vs. linearized Yukawa EM and NL-CM PDE
-            - Exact second-order macroscopic density-modulation test (n = 1, 2, 4)
-  [Suite 6] Head-to-Head 3D Nonlinear PDE Validation Against Literature & #12171 Benchmarks:
-            - Periodic cubic sweep (N=1, R=0.1), N=8 geometries (n=1, 2), and N=27 RSA ensemble (8 realizations)
+            - Verification of explicit 3(n+3)||w||_inf relative remainder bound (Theorem 4 Part 2)
+            - Uniform-in-L stability for bounded-displacement perturbed lattices vs unbounded-void breakdown
+              ((n+1)*w_max -> 1, A_* -> inf) in Poisson ensembles as L grows
+            - Hyperuniform quadratic-functional scaling hierarchy (alpha = 0, 0.5, 1.0, 2.0)
+  [Suite 5] Singular Homogenization (Theorem 5) & Heuristic Subgrid NL-CM Benchmarks:
+            - Direct numerical test of proved Theorem 5 singular homogenization (n = 1, 2, 4, 6)
+            - Exact 2nd-order macroscopic density-modulation test (n = 1, 2, 4) and O(sigma^3) scaling
+            - All 6 converged 3D PDE benchmarks (N=64, L=4, R=0.12, M=96 & M=128) comparing #12171 EM
+              and heuristic 48^3 subgrid NL-CM solver transparently
+  [Suite 6] Head-to-Head 3D Nonlinear PDE Validation Against #12171 (ce7670d0) Benchmarks:
+            - Periodic cubic sweep (N=1, R=0.1), N=8 geometries (n=1, 2), and N=27 Cubic + 8 RSA realizations
 
 Usage:
     python3 verify.py [--workers W]
@@ -340,10 +343,45 @@ def solve_unit_ball_lane_emden(n: float, N: int = 800) -> Tuple[float, float]:
     return float(psi[0]), float(np.sum(psi * vols) / np.sum(vols))
 
 
+def solve_1d_slab_lane_emden(W_v: float, n: float, N: int = 1000) -> Tuple[float, float]:
+    """Solve -psi'' = psi^{-(n+1)} on (0, W_v), psi(0) = psi(W_v) = 0, via half-domain symmetry."""
+    t = np.geomspace(1e-11, 0.5 * W_v, N)
+    faces = np.unique(np.concatenate([[0.0], t, [0.5 * W_v]]))
+    M = len(faces) - 1
+    xc = 0.5 * (faces[:-1] + faces[1:])
+    dx = faces[1:] - faces[:-1]
+    cond = 1.0 / (xc[1:] - xc[:-1])
+    cond0 = 1.0 / xc[0]
+    psi_max_est = (math.sqrt(0.5 * n) * W_v / beta_fn(0.5 + 1.0 / n, 0.5)) ** (2.0 / (n + 2.0))
+    psi = psi_max_est * np.maximum(1e-4, (xc / (0.5 * W_v)) ** (2.0 / (n + 2.0)))
+    for _ in range(90):
+        flux = cond * (psi[1:] - psi[:-1])
+        div = np.zeros(M)
+        div[:-1] += flux
+        div[1:] -= flux
+        div[0] -= cond0 * psi[0]
+        res = -div - dx * (psi ** (-(n + 1.0)))
+        if float(np.max(np.abs(res / dx))) < 1e-11:
+            break
+        diag = dx * (n + 1.0) * (psi ** (-(n + 2.0)))
+        diag[:-1] += cond
+        diag[1:] += cond
+        diag[0] += cond0
+        ab = np.zeros((3, M))
+        ab[0, 1:] = -cond
+        ab[1, :] = diag
+        ab[2, :-1] = -cond
+        dpsi = solve_banded((1, 1), ab, -res)
+        neg = dpsi < 0
+        step = min(1.0, 0.85 * float(np.min(-psi[neg] / dpsi[neg]))) if np.any(neg) else 1.0
+        psi = psi + step * dpsi
+    return float(psi[-1]), float(np.sum(psi * dx) / (0.5 * W_v))
+
+
 def solve_ws_lane_emden(R: float, n: float, N: int = 900) -> Tuple[float, float, float]:
     """
-    Solve the exact parameter-free singular Lane-Emden Dirichlet problem on the
-    Wigner-Seitz annulus (R, r_WS): -Delta psi = psi^{-(n+1)}, psi(R)=0, psi'(r_WS)=0.
+    Solve the singular Lane-Emden Dirichlet problem on the Wigner-Seitz annulus (R, r_WS):
+      -Delta psi = psi^{-(n+1)}, psi(R)=0, psi'(r_WS)=0.
     Returns (<psi> over full unit-volume cell, consistent linearized-Yukawa <psi_Y>, harmonic <psi_H>).
     """
     r_ws = (3.0 / (4.0 * math.pi)) ** (1.0 / 3.0)
@@ -383,7 +421,6 @@ def solve_ws_lane_emden(R: float, n: float, N: int = 900) -> Tuple[float, float,
         psi = psi + step * dpsi
     mean_psi = float(np.sum(psi * vols))
 
-    # Consistent self-consistent linearized Yukawa subsolution on (R, r_ws):
     def res_bg(log_pbg: float) -> float:
         pbg = math.exp(log_pbg)
         m2 = (n + 1.0) * (pbg ** (-(n + 2.0)))
@@ -495,6 +532,8 @@ def build_periodic_yukawa_matrix(diffs: np.ndarray, L: float, m: float, nmax: in
     nonzero = (nx != 0) | (ny != 0) | (nz != 0)
 
     def real_pair(r: np.ndarray) -> np.ndarray:
+        if m < 1e-7:
+            return erfc(eta * r) / (4.0 * math.pi * r)
         u = eta * r - a
         v = eta * r + a
         t1 = np.where(u >= 0.0, np.exp(-(eta * r) ** 2 - a * a) * erfcx(np.maximum(0.0, u)), np.exp(-m * r) * erfc(u))
@@ -534,8 +573,56 @@ def build_periodic_yukawa_matrix(diffs: np.ndarray, L: float, m: float, nmax: in
     return G
 
 
+def fast_laplace_G0_avg(C: np.ndarray, L: float) -> float:
+    """Exact (1/N) sum_{i,j} G_0^{off/reg}(x_i - x_j) using Ewald splitting with O(N) reciprocal sum."""
+    N = C.shape[0]
+    V = L ** 3
+    eta = 3.0 / L
+    ns_r = np.arange(-2, 3)
+    NX, NY, NZ = np.meshgrid(ns_r, ns_r, ns_r, indexing="ij")
+    nx, ny, nz = NX.ravel(), NY.ravel(), NZ.ravel()
+    nz_r = (nx != 0) | (ny != 0) | (nz != 0)
+    self_term = -eta / (2.0 * (math.pi ** 1.5))
+    rn0 = L * np.sqrt(nx[nz_r] ** 2 + ny[nz_r] ** 2 + nz[nz_r] ** 2)
+    real0 = float(np.sum(erfc(eta * rn0) / (4.0 * math.pi * rn0)))
+    ns_k = np.arange(-5, 6)
+    KX, KY, KZ = np.meshgrid(ns_k, ns_k, ns_k, indexing="ij")
+    kx, ky, kz = KX.ravel(), KY.ravel(), KZ.ravel()
+    nz_k = (kx != 0) | (ky != 0) | (kz != 0)
+    kx = (2.0 * math.pi / L) * kx[nz_k]
+    ky = (2.0 * math.pi / L) * ky[nz_k]
+    kz = (2.0 * math.pi / L) * kz[nz_k]
+    k2 = kx * kx + ky * ky + kz * kz
+    rec_w = np.exp(-k2 / (4.0 * eta * eta)) / k2 / V
+    rec_tot = 0.0
+    for s in range(0, len(kx), 512):
+        e = min(len(kx), s + 512)
+        ph = kx[s:e, None] * C[None, :, 0] + ky[s:e, None] * C[None, :, 1] + kz[s:e, None] * C[None, :, 2]
+        re = np.sum(np.cos(ph), axis=1)
+        im = np.sum(np.sin(ph), axis=1)
+        rec_tot += float(np.sum((re * re + im * im) * rec_w[s:e]))
+    k0_rem = -1.0 / (4.0 * eta * eta * V)
+    ns_r1 = np.arange(-1, 2)
+    N1X, N1Y, N1Z = np.meshgrid(ns_r1, ns_r1, ns_r1, indexing="ij")
+    n1x, n1y, n1z = N1X.ravel(), N1Y.ravel(), N1Z.ravel()
+    real_pairs = 0.0
+    if N > 1:
+        iu, ju = np.triu_indices(N, k=1)
+        d = C[iu] - C[ju]
+        d -= L * np.round(d / L)
+        for s in range(0, len(iu), 16384):
+            e = min(len(iu), s + 16384)
+            rn = np.sqrt(
+                (d[s:e, 0:1] + L * n1x[None, :]) ** 2
+                + (d[s:e, 1:2] + L * n1y[None, :]) ** 2
+                + (d[s:e, 2:3] + L * n1z[None, :]) ** 2
+            )
+            real_pairs += float(np.sum(erfc(eta * rn) / (4.0 * math.pi * rn)))
+    return (N * (self_term + real0) + 2.0 * real_pairs + rec_tot + (N * N) * k0_rem) / N
+
+
 # =============================================================================
-# Section 4: Our New Rigorous Theorems (Theorems 1-5)
+# Section 4: Rigorous Theorems (Theorems 1-5) & Heuristic Subgrid Solver
 # =============================================================================
 
 def pow_m1(x: float, p: float) -> float:
@@ -544,20 +631,14 @@ def pow_m1(x: float, p: float) -> float:
 
 
 def shell_self_energy_factor(delta: float) -> float:
-    """Exact ratio of interior Coulomb self-energy of spherical shell ((1-delta)R, R) to 1/(4*pi*R)."""
-    a = 1.0 - delta
-    if delta < 1e-5:
-        return delta / 3.0 - (delta * delta) / 18.0 + (delta ** 3) / 135.0
-    v = 1.0 - a ** 3
-    return (0.2 - a ** 3 + 1.8 * (a ** 5) - a ** 6) / (v * v)
+    """Exact cancellation-free ratio of interior Coulomb self-energy of spherical shell ((1-delta)R, R) to 1/(4*pi*R), minus 1."""
+    denom = 3.0 - 3.0 * delta + delta * delta
+    return delta * (3.0 - 6.0 * delta + 4.2 * delta * delta - delta ** 3) / (denom * denom)
 
 
 def shell_r2_mean(delta: float) -> float:
-    """Exact <r^2>/R^2 averaged over uniform spherical shell ((1-delta)R, R)."""
-    a = 1.0 - delta
-    if delta < 1e-5:
-        return 1.0 - delta + (delta * delta) / 3.0
-    return 0.6 * (1.0 - a ** 5) / (1.0 - a ** 3)
+    """Exact cancellation-free <r^2>/R^2 averaged over uniform spherical shell ((1-delta)R, R)."""
+    return 0.6 * (5.0 - 10.0 * delta + 10.0 * delta * delta - 5.0 * (delta ** 3) + delta ** 4) / (3.0 - 3.0 * delta + delta * delta)
 
 
 def theorem2_yukawa_cap_lb(
@@ -566,7 +647,6 @@ def theorem2_yukawa_cap_lb(
     """
     Theorem 2 (All-n, All-lambda, L=inf-Uniform Linearized-Yukawa Subsolution Lower Bound):
       delta_phi >= max(1, f_V^{1/(n+1)} * [1 + max_{a>1} ( ((n+2)/(n+1))a - 1 ) * (1 - f_env - Cap_m/(m^2 V)) ])
-    where m(a) = sqrt((n+1)/(lam2 * a^{n+2})) and f_env >= f_V is the volume fraction of any enclosing set Omega_env.
     """
     if f_env is None:
         f_env = f_V
@@ -590,9 +670,8 @@ def theorem2_yukawa_cap_lb(
 
 def voronoi_1cap_dens(centers: Sequence[Tuple[float, float, float]], R: float, L: float, m: float) -> float:
     """
-    Exact 1-cap Voronoi-bisector capacity upper bound per unit volume (Theorem 2b):
+    Exact 1-cap Voronoi-bisector capacity upper bound per unit volume (Theorem 2 Part 3):
       Cap_m(Omega_p)/V <= n_p * [ 4*pi*R*(1 + m*R) - (1/N) sum_i (pi*R^2 / h_i) * exp(-2*m*(h_i - R)) ]
-    where h_i = (1/2) min_{j != i} |x_i - x_j|_T is the nearest-neighbor Voronoi half-space distance.
     """
     N = len(centers)
     V = L ** 3
@@ -604,7 +683,7 @@ def voronoi_1cap_dens(centers: Sequence[Tuple[float, float, float]], R: float, L
         diffs -= L * np.round(diffs / L)
         dists = np.linalg.norm(diffs, axis=2)
         np.fill_diagonal(dists, np.inf)
-        h = 0.5 * np.min(dists, axis=1)
+        h = np.minimum(0.5 * L, 0.5 * np.min(dists, axis=1))
     cap_saved = math.pi * (R * R) * np.exp(-2.0 * m * (h - R)) / h
     return (N / V) * (4.0 * math.pi * R * (1.0 + m * R) - float(np.mean(cap_saved)))
 
@@ -612,10 +691,7 @@ def voronoi_1cap_dens(centers: Sequence[Tuple[float, float, float]], R: float, L
 def theorem1_void_envelope_lb(
     centers: Sequence[Tuple[float, float, float]], R: float, lam2: float, L: float, n: float, c_n: float, M_grid: int = 48
 ) -> float:
-    """
-    Corollary 1.1 (Pointwise Empty-Space Void-Distance Envelope Lower Bound):
-      phi(x) > max(1, lam2^{-1/(n+2)} * c_n * d(x)^{2/(n+2)}) everywhere in D_vac.
-    """
+    """Corollary 1.1: Pointwise empty-space void-distance envelope lower bound."""
     N = len(centers)
     V = L ** 3
     f_V = N * (4.0 / 3.0) * math.pi * (R ** 3) / V
@@ -644,9 +720,11 @@ def theorem3_voronoi_fh_bounds(
 ) -> Tuple[float, float]:
     """
     Theorem 3 (All-Regime Finite-Lambda Feynman-Hellmann Primal-Dual Bounds, 0 < n < 2):
-      - Position-independent Voronoi-envelope primal upper bound on E_sh(0) (exact even for touching spheres & L=inf).
-      - Thin-shell dual lower bound D_sh(mu; delta) using exact double-averaged shell gradient energy I_tot(delta).
-      - Pass centers=None and G0_avg_override to evaluate exact analytical L = infinity ensemble limit directly!
+      - Position-independent Voronoi-envelope primal upper bound on E_sh(0), evaluated with
+        cancellation-free two-piece quadrature and certified via adaptive scipy.integrate.quad.
+      - Thin-shell dual lower bound D_sh(mu; delta) using exact double-averaged shell energy I_tot(delta).
+      - Pass centers=None and G0_avg_override for exact analytical L = infinity ensemble bounds
+        (exact by affineness of D_sh in I_tot and determinism of E_prim).
     """
     assert 0.0 < n < 2.0, "Feynman-Hellmann Voronoi H^1 trial requires 0 < n < 2"
     if centers is not None:
@@ -656,19 +734,22 @@ def theorem3_voronoi_fh_bounds(
         n_p = N / V
         f_V = N * (4.0 / 3.0) * math.pi * (R ** 3) / V
         C = np.array(centers, dtype=np.float64)
-        diffs = C[:, None, :] - C[None, :, :]
-        diffs -= L * np.round(diffs / L)
-        G0_mat = build_periodic_yukawa_matrix(diffs, L, 1e-8, nmax=3)
         if use_qcap:
+            diffs = C[:, None, :] - C[None, :, :]
+            diffs -= L * np.round(diffs / L)
+            G0_mat = build_periodic_yukawa_matrix(diffs, L, 1e-8, nmax=3)
             Mcap = G0_mat.copy()
             np.fill_diagonal(Mcap, 1.0 / (4.0 * math.pi * R) + G0_mat[0, 0])
             q = np.maximum(1e-3, np.linalg.solve(Mcap, np.ones(N)))
             q /= np.mean(q)
+            qmax = float(np.max(q))
+            q2_mean = float(np.mean(q * q))
+            G0_q = d3 * float(q @ (G0_mat @ q)) / N
         else:
-            q = np.ones(N)
-        qmax = float(np.max(q))
-        q2_mean = float(np.mean(q * q))
-        G0_q = d3 * float(q @ (G0_mat @ q)) / N
+            q = np.ones(1)
+            qmax = 1.0
+            q2_mean = 1.0
+            G0_q = d3 * fast_laplace_G0_avg(C, L)
     else:
         assert G0_avg_override is not None
         d3 = 1.0
@@ -689,7 +770,8 @@ def theorem3_voronoi_fh_bounds(
         )
 
     p_exp = n / (n + 1.0)
-    deltas = (1.0, 0.5, 0.2, 0.1, 0.03, 0.01, 0.003, 1e-3, 3e-4, 1e-4, 3e-5, 1e-5, 1e-6, 1e-7, 1e-8, 1e-9, 1e-10)
+    c0_scale = (4.0 * math.pi * R * lam2) ** ((n + 1.0) / (n + 2.0))
+    deltas = (1.0, 0.5, 0.2, 0.1, 0.03, 0.01, 0.003, 1e-3, 3e-4, 1e-4, 3e-5, 1e-5, 3e-6, 1e-6, 1e-7, 1e-8, 1e-9, 1e-10)
 
     def D_sh(mu: float) -> float:
         best = -1e300
@@ -698,7 +780,7 @@ def theorem3_voronoi_fh_bounds(
         for delta in deltas:
             v_d = 1.0 - (1.0 - delta) ** 3 if delta > 1e-5 else 3.0 * delta * (1.0 - delta + delta * delta / 3.0)
             It = I_tot_delta(delta)
-            c_lo = max(1e-26, -mu * (1.0 + 1e-11) if mu < 0.0 else 1e-26)
+            c_lo = max(1e-35, -mu * (1.0 + 1e-11) if mu < 0.0 else 1e-35)
             inv_vf = 1.0 / (v_d * f_V)
             if qmax * inv_vf <= 1.0:
                 c_hi = 1e10
@@ -725,7 +807,7 @@ def theorem3_voronoi_fh_bounds(
             elif f_hi >= 0.0:
                 c_star = c_hi
             else:
-                c_star = brentq(dD_dc, c_lo, c_hi, xtol=1e-22, rtol=1e-12)
+                c_star = brentq(dD_dc, c_lo, c_hi, xtol=1e-32, rtol=1e-13)
             x_core = mu + c_star
             x_sh = mu + c_star - c_star * q * inv_vf
             val = (
@@ -742,43 +824,84 @@ def theorem3_voronoi_fh_bounds(
         return best
 
     # Position-independent Voronoi-envelope primal upper bound on E_sh(0)
+    # Two-piece cancellation-free quadrature (power-graded near R, log-graded on [2R, R_cut])
     E_sh_const = ((n + 1.0) / n) * (f_V ** p_exp - f_V)
     gl_x, gl_w = np.polynomial.legendre.leggauss(64)
     s_nodes = 0.5 * (gl_x + 1.0)
     s_weights = 0.5 * gl_w
-    # Smooth change of variables u = s^3 removes r->R boundary-layer singularity for n=1
-    u_nodes = s_nodes ** 3
-    du_ds = 3.0 * (s_nodes ** 2)
+    s4 = s_nodes ** 4
+    ds4 = 4.0 * (s_nodes ** 3)
     p_sing = 2.0 / (n + 2.0)
 
-    def E_sh_voronoi(params: Sequence[float]) -> float:
-        logA, logb, logRcut = params
-        A = math.exp(logA)
-        b = math.exp(logb)
-        R_cut = R + math.exp(logRcut)
+    def eval_E_voronoi(A: float, b: float, R_cut: float, exact_quad: bool = False) -> float:
         inv_span = (1.0 / R) - (1.0 / R_cut)
-        r = 1.0 / ((1.0 / R) - inv_span * u_nodes)
-        # int_0^1 (dchi/du)^2 du for chi(u) = (u^p + b*u)/(1+b):
-        #   p^2/(2p - 1) + 2*b*p/p + b^2 = p^2/(2p - 1) + 2*b + b^2
         chi_grad_int = (p_sing * p_sing / (2.0 * p_sing - 1.0) + 2.0 * b + b * b) / ((1.0 + b) ** 2)
         K_tot = n_p * 0.5 * lam2 * (A * A) * (4.0 * math.pi / inv_span) * chi_grad_int
-        chi = (u_nodes ** p_sing + b * u_nodes) / (1.0 + b)
-        pot_excess = ((1.0 + A * chi) ** (-n) - (1.0 + A) ** (-n)) / n
-        P_shell_ex = n_p * 4.0 * math.pi * inv_span * float(np.sum(pot_excess * (r ** 4) * du_ds * s_weights))
+
+        def pot_ex_vec(r_arr: np.ndarray) -> np.ndarray:
+            one_m_u = (R * (R_cut - r_arr)) / (r_arr * (R_cut - R))
+            u_arr = np.maximum(0.0, 1.0 - one_m_u)
+            one_m_up = np.where(one_m_u < 0.5, -np.expm1(p_sing * np.log1p(-one_m_u)), 1.0 - (u_arr ** p_sing))
+            d_chi = (one_m_up + b * one_m_u) / (1.0 + b)
+            ratio = np.minimum((A * d_chi) / (1.0 + A), 1.0 - 1e-15)
+            return ((1.0 + A) ** (-n)) * np.expm1(-n * np.log1p(-ratio)) / n
+
+        def pot_ex_scalar(r_val: float) -> float:
+            one_m_u = (R * (R_cut - r_val)) / (r_val * (R_cut - R))
+            u_val = max(0.0, 1.0 - one_m_u)
+            one_m_up = -math.expm1(p_sing * math.log1p(-one_m_u)) if one_m_u < 0.5 else 1.0 - (u_val ** p_sing)
+            d_chi = (one_m_up + b * one_m_u) / (1.0 + b)
+            ratio = min((A * d_chi) / (1.0 + A), 1.0 - 1e-15)
+            return ((1.0 + A) ** (-n)) * math.expm1(-n * math.log1p(-ratio)) / n
+
+        r_mid = min(2.0 * R, R_cut)
+        if exact_quad:
+            P1, _ = quad(
+                lambda s: pot_ex_scalar(R + (r_mid - R) * (s ** 4))
+                * 4.0 * math.pi * ((R + (r_mid - R) * (s ** 4)) ** 2) * 4.0 * (r_mid - R) * (s ** 3),
+                0.0, 1.0, epsrel=1e-12, limit=200,
+            )
+            P2 = 0.0
+            if R_cut > 2.0 * R:
+                lr = math.log(R_cut / (2.0 * R))
+                P2, _ = quad(
+                    lambda t: pot_ex_scalar(2.0 * R * math.exp(lr * t))
+                    * 4.0 * math.pi * ((2.0 * R * math.exp(lr * t)) ** 3) * lr,
+                    0.0, 1.0, epsrel=1e-12, limit=200,
+                )
+            P_shell_ex = n_p * (P1 + P2)
+        else:
+            r1 = R + (r_mid - R) * s4
+            P1 = 4.0 * math.pi * (r_mid - R) * float(np.sum(pot_ex_vec(r1) * (r1 ** 2) * ds4 * s_weights))
+            P2 = 0.0
+            if R_cut > 2.0 * R:
+                lr = math.log(R_cut / (2.0 * R))
+                r2 = 2.0 * R * np.exp(lr * s_nodes)
+                P2 = 4.0 * math.pi * lr * float(np.sum(pot_ex_vec(r2) * (r2 ** 3) * s_weights))
+            P_shell_ex = n_p * (P1 + P2)
         return (1.0 - f_V) * ((1.0 + A) ** (-n)) / n + K_tot + P_shell_ex
 
     A_guess = max(0.1, ((4.0 * math.pi * R * lam2) / (1.0 - f_V)) ** (-1.0 / (n + 2.0)) - 1.0)
-    res_p = minimize(E_sh_voronoi, [math.log(A_guess), 2.5, math.log(0.6)], method="Nelder-Mead")
-    E_sh_prim = min(E_sh_const, float(res_p.fun))
+    b_guess = max(1.0, R ** (-3.0 / (n + 2.0)) - 1.0) if R < 0.5 else 5.0
+    Rcut_guess = min(0.55, max(2.0 * R, R ** 0.25))
+    res_p = minimize(
+        lambda p: eval_E_voronoi(math.exp(p[0]), math.exp(p[1]), R + math.exp(p[2]), exact_quad=False),
+        [math.log(A_guess), math.log(b_guess), math.log(max(1e-3, Rcut_guess - R))],
+        method="Nelder-Mead",
+        options={"xatol": 1e-7, "fatol": 1e-12, "maxiter": 600},
+    )
+    E_cert = eval_E_voronoi(math.exp(res_p.x[0]), math.exp(res_p.x[1]), R + math.exp(res_p.x[2]), exact_quad=True)
+    E_sh_prim = min(E_sh_const, E_cert)
 
     eta_max = f_V * (1.0 - 1e-6) / qmax
+    eta_lo = max(1e-12 * min(f_V, c0_scale), 1e-30)
     w_ub = float(minimize_scalar(
         lambda le: (E_sh_prim - D_sh(-math.exp(le))) / math.exp(le),
-        bounds=(math.log(1e-22 * f_V), math.log(eta_max)), method="bounded"
+        bounds=(math.log(eta_lo), math.log(eta_max)), method="bounded"
     ).fun)
     w_lb = float(-minimize_scalar(
         lambda lm: -(D_sh(math.exp(lm)) - E_sh_prim) / math.exp(lm),
-        bounds=(math.log(1e-22 * f_V), math.log(100.0 * f_V)), method="bounded"
+        bounds=(math.log(eta_lo), math.log(max(100.0 * f_V, 100.0 * c0_scale))), method="bounded"
     ).fun)
     return max(1.0, (1.0 + w_lb) / phi_macro), (1.0 + w_ub) / phi_macro
 
@@ -787,7 +910,6 @@ def theorem3b_unscreened_integral_ub(I_tot_1: float, eps_bg: float, n: float = 1
     """
     Theorem 3b (All-n, L=inf-Uniform Unscreened Integral Upper Bound):
       delta_phi <= inf_{eta in (0, 1)} [ ((n+1)/n)*(1 - (1-eta)^{n/(n+1)}) + I_tot_1/(2*eps_bg) ] / eta
-    where I_tot_1 = <|grad Psi_{1,1}|^2> = (1/N) sum_{k!=0} W(kR)^2 S(k) / k^2 < inf as L -> inf.
     """
     C_g = I_tot_1 / (2.0 * eps_bg)
     p = n / (n + 1.0)
@@ -799,17 +921,17 @@ def theorem3b_unscreened_integral_ub(I_tot_1: float, eps_bg: float, n: float = 1
 
 
 def theorem4_screened_yukawa_bounds(
-    centers: Sequence[Tuple[float, float, float]], R: float, lam2: float, L: float, n: float = 1.0, M: int = 64
+    centers: Sequence[Tuple[float, float, float]], R: float, lam2: float, L: float, n: float = 1.0, M: int = 64,
+    ewald_check: bool = True
 ) -> Dict[str, float]:
     """
-    Theorem 4 (Non-Perturbative Two-Sided Screened-Yukawa Bounds in the Unscreened Regime):
+    Theorem 4 (Non-Perturbative Two-Sided Screened-Yukawa Bounds & Explicit Relative Remainder):
       Let w solve (-Delta + kappa^2) w = -(kappa^2/(n+1))*(rho_hat - 1), <w>=0.
       Whenever 1 + w_min > 0 and (n+1)*w_max < 1:
         1 + w(x) <= u(x) <= A_* + w(x)   everywhere on T_L^3,
-      where A_* = max(g(w_min), g(w_max)), g(t) = (1 - (n+1)t)^{-1/(n+1)} - t = 1 + O(t^2),
-      and plugging into the exact identity (n+1)*(delta_phi - 1) = <Phi_+(u)> gives tight
-      two-sided bounds on delta_phi - 1 (340x-1920x tighter than #12171's massless bound!).
-    Also cross-checks w_min against exact continuum Ewald evaluation at all sphere centers!
+      where A_* = max(g(w_min), g(w_max)), g(t) = (1 - (n+1)t)^{-1/(n+1)} - t.
+      Moreover, whenever ||w||_inf <= 1/(8(n+2)):
+        | (delta_phi - 1) / ((n+2)/2 * <w^2>) - 1 | <= 3*(n+3)*||w||_inf.
     """
     N = len(centers)
     V = L ** 3
@@ -819,7 +941,6 @@ def theorem4_screened_yukawa_bounds(
     kappa2 = (n + 1.0) / eps_bg
     kappa = math.sqrt(kappa2)
 
-    # 1) High-resolution spectral evaluation of w on M^3 grid
     h = L / M
     freqs = np.fft.fftfreq(M, d=h) * (2.0 * math.pi)
     KX, KY, KZ = np.meshgrid(freqs, freqs, freqs, indexing="ij")
@@ -831,32 +952,39 @@ def theorem4_screened_yukawa_bounds(
     W[nz] = 3.0 * (np.sin(x[nz]) - x[nz] * np.cos(x[nz])) / (x[nz] ** 3)
     sf = np.zeros_like(k, dtype=np.complex128)
     for cx, cy, cz in centers:
-        sf += np.exp(-1j * (KX * (cx - 0.5 * h) + KY * (cy - 0.5 * h) + KZ * (cz - 0.5 * h)))
+        ex = np.exp(-1j * freqs * (cx - 0.5 * h))
+        ey = np.exp(-1j * freqs * (cy - 0.5 * h))
+        ez = np.exp(-1j * freqs * (cz - 0.5 * h))
+        sf += ex[:, None, None] * (ey[:, None] * ez[None, :])[None, :, :]
     w_hat = np.zeros_like(k, dtype=np.complex128)
     w_hat[nz] = -(kappa2 / (n + 1.0)) * (W[nz] * sf[nz] / N) / (k2[nz] + kappa2)
     w = np.fft.ifftn(w_hat).real * (M ** 3)
 
-    # 2) Exact continuum Ewald check at every sphere center (Uzan-Levy Eq. 12 + Yukawa shell theorem)
-    C = np.array(centers, dtype=np.float64)
-    diffs = C[:, None, :] - C[None, :, :]
-    diffs -= L * np.round(diffs / L)
-    Gk_mat = build_periodic_yukawa_matrix(diffs, L, kappa, nmax=3)
-    kR = kappa * R
-    Phi_kR = 3.0 * (kR * math.cosh(kR) - math.sinh(kR)) / (kR ** 3) if kR > 1e-4 else 1.0 + 0.1 * kR * kR
-    # Self-potential at center r=0 of a uniform ball of unit total charge:
-    # (3/(kappa^2 R^3)) * (1 - e^{-kR}(1+kR)) * (1/(4*pi))? Wait: check kR -> 0:
-    # 1 - (1 - kR + kR^2/2 - kR^3/6)(1 + kR) = kR^2/2 - kR^3/3 => * 3/(4*pi*kR^2*R) = 3/(8*pi*R) - kappa/(4*pi)!
-    G_self_0 = (3.0 / (4.0 * math.pi * kappa2 * (R ** 3))) * (1.0 - math.exp(-kR) * (1.0 + kR))
-    # Regular part of G_k(r) at r=0 is Gk_mat[0,0] = lim_{r->0}(tilde_G_k(r) - e^{-kr}/(4*pi*r)),
-    # Note: tilde_G_k is ZERO-mean; full G_k = tilde_G_k + 1/(kappa^2 V), so (kappa^2 * d3) * sum_j G_k - 1 = kappa^2 * d3 * sum_j tilde_G_k!
-    # For off-diagonal j!=i: ball source has multiplier Phi_kR, and averaging over B_i... at exact center x_i, no B_i average:
-    # Exact continuum w(x_i) = -(kappa^2/(n+1)) * d3 * [ G_self_0 + Phi_kR * (Gk_mat[0,0] + sum_{j!=i} Gk_mat[i,j]) ]!
-    # Wait: self regular part has factor Phi_kR for the source ball B_i too!
-    w_centers = -(kappa2 / (n + 1.0)) * d3 * (
-        G_self_0 + Phi_kR * np.sum(Gk_mat, axis=1)
-    )
-    wmin = min(float(np.min(w)), float(np.min(w_centers)))
+    wmin = float(np.min(w))
     wmax = float(np.max(w))
+    ub_12171 = float("nan")
+    if ewald_check:
+        C = np.array(centers, dtype=np.float64)
+        diffs = C[:, None, :] - C[None, :, :]
+        diffs -= L * np.round(diffs / L)
+        Gk_mat = build_periodic_yukawa_matrix(diffs, L, kappa, nmax=3)
+        kR = kappa * R
+        Phi_kR_m1 = (
+            3.0 * (kR * math.cosh(kR) - math.sinh(kR)) / (kR ** 3) - 1.0
+            if kR > 1e-3
+            else 0.1 * kR * kR + (kR ** 4) / 280.0
+        )
+        Phi_kR = 1.0 + Phi_kR_m1
+        G_self_0 = (
+            (3.0 / (4.0 * math.pi * kappa2 * (R ** 3))) * (1.0 - math.exp(-kR) * (1.0 + kR))
+            if kR > 1e-3
+            else (3.0 / (4.0 * math.pi * R)) * (0.5 - kR / 3.0 + (kR * kR) / 8.0 - (kR ** 3) / 30.0)
+        )
+        w_centers = -(kappa2 / (n + 1.0)) * d3 * (G_self_0 + Phi_kR * np.sum(Gk_mat, axis=1)) - Phi_kR_m1 / (n + 1.0)
+        wmin = min(wmin, float(np.min(w_centers)))
+        G0_mat = build_periodic_yukawa_matrix(diffs, L, 1e-8, nmax=3)
+        M_in_unif = float(np.max(d3 * (3.0 / (8.0 * math.pi * R) + np.sum(G0_mat, axis=1)) + (R * R) / 10.0))
+        ub_12171 = 1.0 + M_in_unif / eps_bg
 
     g = lambda t: (1.0 - (n + 1.0) * t) ** (-1.0 / (n + 1.0)) - t
     assert 1.0 + wmin > 0.0 and (n + 1.0) * wmax < 1.0, f"Unscreened condition failed: wmin={wmin}, wmax={wmax}"
@@ -865,15 +993,12 @@ def theorem4_screened_yukawa_bounds(
     ub_int = 1.0 + float(np.mean(np.maximum(Phi_p(1.0 + w), Phi_p(A_star + w)))) / (n + 1.0)
     lo_pt = np.where((1.0 + w <= 1.0) & (A_star + w >= 1.0), 0.0, np.minimum(Phi_p(1.0 + w), Phi_p(A_star + w)))
     lb_int = 1.0 + float(np.mean(lo_pt)) / (n + 1.0)
-    # 2nd-order S(k) prediction from same w:
     sk_pred = 1.0 + 0.5 * (n + 2.0) * float(np.mean(w * w))
-    # Also compute #12171's Cor 3.1 massless Poisson UB = 1 + max(Psi_{1,1}) / eps_bg for direct comparison!
-    G0_mat = build_periodic_yukawa_matrix(diffs, L, 1e-8, nmax=3)
-    M_in_unif = float(np.max(d3 * (3.0 / (8.0 * math.pi * R) + np.sum(G0_mat, axis=1))))
-    ub_12171 = 1.0 + M_in_unif / eps_bg
+    w_inf = max(abs(wmin), abs(wmax))
     return {
         "wmin": wmin,
         "wmax": wmax,
+        "w_inf": w_inf,
         "A_star": A_star,
         "lb_int": lb_int,
         "ub_int": ub_int,
@@ -886,9 +1011,9 @@ def solve_nl_cm_homogenized_3d(
     centers: Sequence[Tuple[float, float, float]], R: float, lam2: float, L: float, M_hom: int = 48, n: float = 1.0
 ) -> Tuple[float, float]:
     """
-    Theorem 5 (Subgrid-Renormalized Nonlinear Cioranescu-Murat Homogenization PDE Solver):
+    Heuristic/Numerical Model 5.1 (Subgrid-Renormalized Finite-Lambda NL-CM Solver):
       Solves -lam2 * Delta phi + lam2 * kappa_cap(x) * (phi - 1) = (1 - f_V) * phi^{-(n+1)} on T_L^3,
-      where each particle deposits a normalized Gaussian blob G_sigma with exact subgrid-renormalized
+      where each particle deposits a normalized Gaussian blob G_sigma with subgrid-renormalized
       capacitance weight c_renorm = [ 1/(4*pi*R) - 1/(4*pi*R_s(sigma, h)) ]^{-1}.
     """
     h = L / M_hom
@@ -954,7 +1079,7 @@ def solve_nl_cm_homogenized_3d(
 
 
 def linearized_yukawa_em_ref(centers: Sequence[Tuple[float, float, float]], R: float, lam2: float, L: float, n: float = 1.0) -> float:
-    """Reference implementation of the screened linearized-Yukawa capacitance EM (#12171 Framework 5) for direct comparison."""
+    """Reference implementation of the screened linearized-Yukawa capacitance EM (#12171 Framework 5)."""
     N = len(centers)
     V = L ** 3
     f_V = N * (4.0 / 3.0) * math.pi * (R ** 3) / V
@@ -1034,7 +1159,7 @@ def make_dimers(N: int, L: float, R: float, seed: int, sep_factor: float = 2.2) 
 
 
 def make_shuffled_cubic(L_int: int, R: float, seed: int, amp: float = 0.25) -> List[Tuple[float, float, float]]:
-    """Class I hyperuniform (S(k) ~ c*k^2) perturbed simple-cubic lattice."""
+    """Class I hyperuniform (S(k) ~ c*k^2) bounded-displacement perturbed simple-cubic lattice."""
     rng = np.random.default_rng(seed)
     L = float(L_int)
     pts: List[Tuple[float, float, float]] = []
@@ -1048,6 +1173,18 @@ def make_shuffled_cubic(L_int: int, R: float, seed: int, amp: float = 0.25) -> L
                         pts.append((float(p[0]), float(p[1]), float(p[2])))
                         break
     return pts
+
+
+def _s5_model_worker(job):
+    ctr, R, lam2, L, n = job
+    em12 = linearized_yukawa_em_ref(ctr, R, lam2, L, n=n)
+    d_cm, pmax_cm = solve_nl_cm_homogenized_3d(ctr, R, lam2, L, M_hom=48, n=n)
+    return em12, d_cm, pmax_cm
+
+
+def _s4_bound_worker(job):
+    ctr, R, lam2, L, n, M = job
+    return theorem4_screened_yukawa_bounds(ctr, R, lam2, L, n=n, M=M)
 
 
 def _pde_worker(job):
@@ -1072,19 +1209,19 @@ def _pde_worker(job):
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="PC-004676 complete verification suite")
-    parser.add_argument("--workers", type=int, default=min(24, os.cpu_count() or 4))
+    parser.add_argument("--workers", type=int, default=min(48, os.cpu_count() or 4))
     args = parser.parse_args()
 
     t_start = time.time()
-    print("=" * 94)
-    print("PC-004676 VERIFICATION SUITE: Singular Lane-Emden Limit, L=inf Variational Bounds,")
-    print("Non-Perturbative Screened-Yukawa Sandwiches & Nonlinear Cioranescu-Murat Homogenization")
-    print("=" * 94, flush=True)
+    print("=" * 98)
+    print("PC-004676 VERIFICATION SUITE: Singular Lane-Emden Limit, Variational & Screened-Yukawa Bounds,")
+    print("and Strange-Term Homogenization for the Mean Chameleon Field")
+    print("=" * 98, flush=True)
 
     # -------------------------------------------------------------------------
-    # SUITE 1: Exact Singular Lane-Emden Limit, Ball Constants & Exact Identities
+    # SUITE 1: Singular Lane-Emden Limit, Ball Constants, Slab Formula & Identities
     # -------------------------------------------------------------------------
-    print("\n[SUITE 1] Theorem 1 & Cor. 1.1: Singular Lane-Emden Limit, Ball Constants & Identities", flush=True)
+    print("\n[SUITE 1] Theorem 1 & Cor. 1.1: Singular Lane-Emden Limit, Ball/Slab Constants & Identities", flush=True)
     c_n_map: Dict[float, float] = {}
     for n_val in (1.0, 2.0, 3.0, 4.0, 6.0):
         c0, cmean = solve_unit_ball_lane_emden(n_val)
@@ -1094,6 +1231,18 @@ def main() -> int:
         print(
             f"  Ball n={n_val:.0f}: c_n={c0:.6f}, <psi_unit>={cmean:.6f} "
             f"(vs #12171 parab 6^(-1/(n+2))={c_parab:.6f}: +{100*(c0/c_parab-1):.2f}% ptwise, {cmean/(0.4*c_parab):.2f}x mean)"
+        )
+
+    # Corrected Euler-Beta slab formula verification across n = 1, 2, 4 (W_v = 2.5)
+    W_v_chk = 2.5
+    for n_val in (1.0, 2.0, 4.0):
+        max_num, mean_num = solve_1d_slab_lane_emden(W_v_chk, n_val)
+        max_ex = (math.sqrt(0.5 * n_val) * W_v_chk / beta_fn(0.5 + 1.0 / n_val, 0.5)) ** (2.0 / (n_val + 2.0))
+        mean_ex = max_ex * beta_fn(0.5 + 2.0 / n_val, 0.5) / beta_fn(0.5 + 1.0 / n_val, 0.5)
+        assert abs(max_num / max_ex - 1.0) < 5e-4 and abs(mean_num / mean_ex - 1.0) < 5e-4
+        print(
+            f"  Slab Euler-Beta n={n_val:.0f} (W_v={W_v_chk}): max={max_num:.6f} (exact {max_ex:.6f}, err={abs(max_num/max_ex-1):.1e}), "
+            f"mean={mean_num:.6f} (exact {mean_ex:.6f}, err={abs(mean_num/mean_ex-1):.1e}) [PASS]"
         )
 
     # Closed-form Voronoi excluded-cap integral identity check
@@ -1137,16 +1286,15 @@ def main() -> int:
         assert I_ex > I_four and (I_ex - I_four) / I_ex < 0.02
         print(f"  Shell identity (N={N_chk}, R={R_c}, delta={del_c}): I_exact={I_ex:.7f} >= I_Fourier={I_four:.7f} (tail={I_ex-I_four:+.2e}) [PASS]")
 
-    # Exact 1D Wigner-Seitz Singular Lane-Emden Limit vs finite-lambda (lam2=1e-12) & Linearized Yukawa Subsolution
+    # 1D Wigner-Seitz Singular Lane-Emden Limit vs finite-lambda (lam2=1e-12) & Linearized Yukawa Subsolution
     print("  -- 1D Wigner-Seitz: Exact Lane-Emden Limit vs. Finite-Lambda (1e-12) vs. Linearized-Yukawa Subsolution --")
     for n_val in (1.0, 2.0, 4.0, 6.0):
         for R_ws in (0.05, 0.10, 0.30):
-            mp, myuk, mharm = solve_ws_lane_emden(R_ws, n_val)
-            d_ws, r_ws = solve_1d_wigner_seitz(R_ws, 1e-12, n=n_val)
+            mp, myuk, _ = solve_ws_lane_emden(R_ws, n_val)
+            d_ws, _ = solve_1d_wigner_seitz(R_ws, 1e-12, n=n_val)
             f_V_ws = (4.0 / 3.0) * math.pi * (R_ws ** 3)
             d_le_lb = (f_V_ws ** (1.0 / (n_val + 1.0))) * (f_V_ws + (1e-12 ** (-1.0 / (n_val + 2.0))) * mp)
-            assert d_le_lb < d_ws, f"Theorem 1 monotone lower bound violated: {d_le_lb} >= {d_ws}"
-            assert myuk < mp, f"Theorem 2 Yukawa subsolution property violated: {myuk} >= {mp}"
+            assert d_le_lb < d_ws and myuk < mp
             err_le = 100.0 * (d_le_lb / d_ws - 1.0)
             err_yuk = 100.0 * (myuk / mp - 1.0)
             em_12171 = linearized_yukawa_em_ref([(0.5, 0.5, 0.5)], R_ws, 1e-12, 1.0, n=n_val)
@@ -1173,33 +1321,67 @@ def main() -> int:
         )
 
     # -------------------------------------------------------------------------
-    # SUITE 3 (Pre-PDE Analytic & Thermodynamic-Limit Scans)
+    # SUITE 3: Theorem 3 & 3b (Joint-Limit Sharpness, Fixed-R Plateau, L->inf Stability)
     # -------------------------------------------------------------------------
-    print("\n[SUITE 3] Theorem 3 & 3b: Finite-Lambda FH Exactness (R->0) & L->inf Stability", flush=True)
-    print("  -- Asymptotic exactness UB/LB -> 1.000 on Uzan-Levy cubic benchmarks (n=1) --")
-    for R_ul, lam_list in ((0.001, (1e-14,)), (0.01, (1e-6, 1e-8, 1e-10, 1e-14)), (0.05, (1e-10,)), (0.10, (1e-6, 1e-10))):
+    print("\n[SUITE 3] Theorem 3 & 3b: Joint-Limit UB/LB -> 1, Fixed-R Plateau & L->inf Stability", flush=True)
+    print("  -- Uzan-Levy cubic benchmarks (n=1, quad-certified FH bounds) --")
+    for R_ul, lam_list in ((0.001, (1e-14, 1e-18)), (0.01, (1e-6, 1e-8, 1e-10, 1e-14)), (0.05, (1e-10,)), (0.10, (1e-6, 1e-10))):
         for lam2 in lam_list:
-            d_ws, _ = solve_1d_wigner_seitz(R_ul, lam2, n=1.0)
             lb_fh, ub_fh = theorem3_voronoi_fh_bounds([(0.5, 0.5, 0.5)], R_ul, lam2, 1.0, n=1.0)
             lb_y = theorem2_yukawa_cap_lb((4.0 / 3.0) * math.pi * R_ul ** 3, lam2, 1.0, lambda m, R_=R_ul: 4.0 * math.pi * R_ * (1.0 + m * R_))
             lb_best = max(lb_fh, lb_y)
-            assert lb_fh <= d_ws * 1.005 and d_ws * 0.995 <= ub_fh, f"Bound issue at R={R_ul}, lam2={lam2}: {lb_fh}, {d_ws}, {ub_fh}"
+            if lam2 >= 1e-14:
+                d_ws, _ = solve_1d_wigner_seitz(R_ul, lam2, n=1.0)
+                assert lb_fh <= d_ws * 1.005 and d_ws * 0.995 <= ub_fh
+                ws_str = f"{d_ws:10.4f}"
+            else:
+                ws_str = "       N/A"
             print(
-                f"    R={R_ul:5.3f} lam2={lam2:.0e} | 1D-WS={d_ws:10.4f} | FH=[{lb_fh:10.4f}, {ub_fh:10.4f}] "
+                f"    R={R_ul:5.3f} lam2={lam2:.0e} | 1D-WS={ws_str} | FH=[{lb_fh:10.4f}, {ub_fh:10.4f}] "
                 f"(UB/LB={ub_fh/lb_fh:.4f}) | Best_LB={lb_best:10.4f} (UB/Best_LB={ub_fh/lb_best:.4f})"
             )
-    # Check UB/LB < 1.07 at R=0.01, lam2=1e-14 and < 1.05 at R=0.001, lam2=1e-14 (shattering #12171's 1.8899!)
-    lb01, ub01 = theorem3_voronoi_fh_bounds([(0.5, 0.5, 0.5)], 0.01, 1e-14, 1.0, n=1.0)
-    assert ub01 / lb01 < 1.07, f"Expected UB/LB < 1.07 at R=0.01, got {ub01/lb01}"
-    lb001, ub001 = theorem3_voronoi_fh_bounds([(0.5, 0.5, 0.5)], 0.001, 1e-14, 1.0, n=1.0)
-    assert ub001 / lb001 < 1.05, f"Expected UB/LB < 1.05 at R=0.001 lam2=1e-14, got {ub001/lb001}"
-    lb001_deep, ub001_deep = theorem3_voronoi_fh_bounds([(0.5, 0.5, 0.5)], 0.001, 1e-18, 1.0, n=1.0)
-    print(f"    R=0.001 lam2=1e-18 | FH=[{lb001_deep:10.4f}, {ub001_deep:10.4f}] (UB/LB={ub001_deep/lb001_deep:.4f})")
-    assert ub001_deep / lb001_deep < 1.025, f"Expected UB/LB < 1.025 at R=0.001 lam2=1e-18, got {ub001_deep/lb001_deep}"
+
+    print("  -- Fixed-R=0.10 non-convergence plateau as lam2 -> 0 (n=1, confirming joint limit is necessary) --")
+    fixed_R_ratios = []
+    for lam2 in (1e-6, 1e-8, 1e-10, 1e-14, 1e-18):
+        lb_fr, ub_fr = theorem3_voronoi_fh_bounds([(0.5, 0.5, 0.5)], 0.10, lam2, 1.0, n=1.0)
+        fixed_R_ratios.append(ub_fr / lb_fr)
+        print(f"    R=0.10 lam2={lam2:.0e}: FH=[{lb_fr:11.4f}, {ub_fr:11.4f}] (UB/LB={ub_fr/lb_fr:.4f})")
+    assert fixed_R_ratios[-1] > 1.50, f"Expected fixed-R plateau > 1.50, got {fixed_R_ratios[-1]}"
+
+    print("  -- Proved joint-limit convergence UB/LB -> 1 (R -> 0, lam2 = R^5 << R^{(2n+5)/(n+1)}) --")
+    for n_jl in (1.0, 1.5):
+        ratios_jl = []
+        for R_jl in (1e-1, 1e-2, 1e-3, 1e-4):
+            lam2_jl = R_jl ** 5
+            lb_jl, ub_jl = theorem3_voronoi_fh_bounds([(0.5, 0.5, 0.5)], R_jl, lam2_jl, 1.0, n=n_jl)
+            ratios_jl.append(ub_jl / lb_jl)
+            print(f"    n={n_jl:3.1f} R={R_jl:5.0e} lam2={lam2_jl:5.0e}: FH=[{lb_jl:10.4f}, {ub_jl:10.4f}] (UB/LB={ub_jl/lb_jl:.5f})")
+        assert ratios_jl[-1] < 1.01 and ratios_jl[-1] < ratios_jl[-2] < ratios_jl[-3]
+
+    # Explicit analytic proof-bound verification (Theorem 3 Part 4) at R=1e-4, lam2=1e-20, n=1, L=inf HS
+    R_an, lam2_an, n_an = 1e-4, 1e-20, 1.0
+    f_V_an = (4.0 / 3.0) * math.pi * (R_an ** 3)
+    A0_an = (4.0 * math.pi * R_an * lam2_an) ** (-1.0 / (n_an + 2.0))
+    c0_an = A0_an ** (-(n_an + 1.0))
+    R_cut_an = R_an ** 0.25
+    b_an = R_an ** (-3.0 / (n_an + 2.0)) - 1.0
+    del_an = min(1.0, 3.0 * c0_an / f_V_an)
+    kin_err_an = (1.0 / (1.0 - R_an / R_cut_an)) * (1.0 + (n_an ** 2) / ((n_an + 2.0) * (2.0 - n_an) * ((1.0 + b_an) ** 2))) - 1.0
+    pot_err_an = (64.0 * math.pi * (n_an + 2.0) / (2.0 - n_an)) * (R_an ** 3) * ((1.0 + b_an) ** n_an) + (4.0 * math.pi * (2.0 ** n_an) / 3.0) * (R_cut_an ** 3)
+    Delta_P_an = max(kin_err_an, pot_err_an)
+    G0_hs_an = -2.0 * R_an * R_an
+    Delta_I_an = shell_self_energy_factor(del_an) + 4.0 * math.pi * R_an * G0_hs_an + (4.0 * math.pi / 3.0) * (R_an ** 3) * shell_r2_mean(del_an)
+    Delta_I_pos_an = max(0.0, Delta_I_an)
+    Delta_D_an = (2.0 * (n_an + 1.0) / (n_an + 2.0)) * f_V_an + (3.0 * (n_an + 1.0) / (n_an + 2.0)) / A0_an + (n_an / (n_an + 2.0)) * Delta_I_pos_an
+    rad_an = math.sqrt(((n_an + 2.0) / n_an) * (1.0 + Delta_I_pos_an) * (Delta_P_an + Delta_D_an))
+    ratio_proof = (1.0 + Delta_I_an + rad_an) / (1.0 + Delta_I_an - rad_an)
+    lb_hs_an, ub_hs_an = theorem3_voronoi_fh_bounds(None, R_an, lam2_an, 1.0, n=n_an, G0_avg_override=G0_hs_an)
+    assert ub_hs_an / lb_hs_an <= ratio_proof
+    print(f"  Analytic proof check (n=1, R=1e-4, lam2=1e-20, L=inf HS): opt UB/LB={ub_hs_an/lb_hs_an:.5f} <= explicit proof bound {ratio_proof:.5f} [PASS]")
 
     print("  -- Exact analytical L = infinity hard-sphere ensemble bounds (g_2(r) = 1_{r > 2R}, n=1) --")
     for R_hs, lam2 in ((0.01, 1e-10), (0.01, 1e-14), (0.08, 1e-6), (0.10, 1e-6)):
-        # For dilute hard-sphere fluid g_2(r) = 1_{r>2R}, int (g_2(r)-1)/(4*pi*r) d^3r = -2*R^2!
         lb_inf, ub_inf = theorem3_voronoi_fh_bounds(None, R_hs, lam2, 1.0, n=1.0, G0_avg_override=-2.0 * R_hs * R_hs)
         lb_y_inf = theorem2_yukawa_cap_lb((4.0 / 3.0) * math.pi * R_hs ** 3, lam2, 1.0, lambda m, R_=R_hs: 4.0 * math.pi * R_ * (1.0 + m * R_))
         lb_comb = max(lb_inf, lb_y_inf)
@@ -1218,12 +1400,10 @@ def main() -> int:
         print(f"    L={L_int} (N={N_t:3d}): 1-Cap_LB={lb_1c_t:.4f}, FH_UB={ub_fh_t:.4f} (UB/LB={ub_fh_t/lb_c:.4f})")
     assert max(ratios_L) < 1.65, f"Thermodynamic-limit ratio drifted: {ratios_L}"
 
-    # Unscreened L -> inf comparison: Theorem 3b (L-independent) vs #12171 Cor 3.1 (diverging ~ sqrt(L ln L))
     print("  -- Unscreened L->inf divergence of #12171 Cor 3.1 vs L-independent Theorem 3b (R=0.08, lam2=1e-3, n=1) --")
     R_u = 0.08
     f_Vu = (4.0 / 3.0) * math.pi * (R_u ** 3)
     eps_u = 1e-3 / (f_Vu ** 1.5)
-    # Exact L=inf hard-sphere I_tot(1) = 3/(10*pi*R) - 2*R^2 + R^2/5 = 3/(10*pi*R) - 1.8*R^2
     Itot_inf = 3.0 / (10.0 * math.pi * R_u) - 1.8 * (R_u ** 2)
     ub_3b_inf = theorem3b_unscreened_integral_ub(Itot_inf, eps_u, n=1.0)
     ub_12171_L = []
@@ -1252,7 +1432,7 @@ def main() -> int:
     # -------------------------------------------------------------------------
     jobs = []
 
-    # Block A (Suite 4): Unscreened Screened-Yukawa Bounds & Hyperuniform Scaling (N=64, L=4, R=0.15, M=64)
+    # Block A (Suite 4): Unscreened Screened-Yukawa Bounds (N=64, L=4, R=0.15, M=64)
     idx_s4 = len(jobs)
     L64, R64_u = 4.0, 0.15
     f_V64_u = (4.0 / 3.0) * math.pi * (R64_u ** 3)
@@ -1266,7 +1446,7 @@ def main() -> int:
         for name, ctr in s4_configs:
             jobs.append((f"S4_k{kap:.2f}_{name}", ctr, R64_u, lam2_u, L64, 64, 1.0))
 
-    # Block B (Suite 5): Macroscopic Voids & Clusters Nonlinear Cioranescu-Murat Benchmarks (N=64, L=4, R=0.12, lam2=1e-6)
+    # Block B (Suite 5): Macroscopic Voids & Clusters (N=64, L=4, R=0.12, lam2=1e-6)
     idx_s5 = len(jobs)
     R64_v = 0.12
     sep_v = 2.2 * R64_v
@@ -1301,12 +1481,11 @@ def main() -> int:
     ]
     for name, ctr in s5_configs:
         jobs.append((f"S5_M96_{name}", ctr, R64_v, 1e-6, L64, 96, 1.0))
-    # M=128 convergence checks on Cubic64 & SlabVoid64
     idx_s5_conv = len(jobs)
     jobs.append(("S5_M128_Cubic64", cubic64_u, R64_v, 1e-6, L64, 128, 1.0))
     jobs.append(("S5_M128_SlabVoid64", slab64, R64_v, 1e-6, L64, 128, 1.0))
 
-    # Block C (Suite 6): Head-to-Head #12171 Benchmarks (N=1 sweep, N=8 n=1&2, N=27 RSA ensemble)
+    # Block C (Suite 6): Head-to-Head #12171 Benchmarks
     idx_s6_n1 = len(jobs)
     for exp_lam in (-2, -4, -5, -6, -8, -10):
         jobs.append((f"S6_N1_R0.1_1e{exp_lam}", [(0.5, 0.5, 0.5)], 0.10, 10.0 ** exp_lam, 1.0, 64, 1.0))
@@ -1336,12 +1515,29 @@ def main() -> int:
     for s in range(8):
         jobs.append((f"S6_N27_RSA_{s}", rsa27_list[s], R27, 1e-6, L27, 64, 1.0))
 
-    print(f"\nLaunching {len(jobs)} independent 3D nonlinear periodic PDE solves across {args.workers} workers...", flush=True)
+    print(f"\nLaunching {len(jobs)} independent 3D nonlinear periodic PDE solves + Suite 4/5 models across {args.workers} workers...", flush=True)
     t_pde = time.time()
+    # Schedule largest grids (M=128, M=96) first to minimize tail latency
+    order = sorted(range(len(jobs)), key=lambda idx: -jobs[idx][5])
+    ordered_jobs = [jobs[idx] for idx in order]
+    s4_bound_jobs = [
+        (ctr, R64_u, 2.0 * (f_V64_u ** 1.5) / (kap * kap), L64, 1.0, 64)
+        for kap in (0.25, 0.45, 0.75)
+        for _, ctr in s4_configs
+    ]
+    s5_model_jobs = [(ctr, R64_v, 1e-6, L64, 1.0) for _, ctr in s5_configs]
     mp_ctx = multiprocessing.get_context("spawn")
     with ProcessPoolExecutor(max_workers=args.workers, mp_context=mp_ctx) as ex:
-        results = list(ex.map(_pde_worker, jobs))
-    print(f"Completed all {len(jobs)} 3D PDE solves in {time.time() - t_pde:.2f}s.", flush=True)
+        fut_pde = [ex.submit(_pde_worker, j) for j in ordered_jobs]
+        fut_s5m = [ex.submit(_s5_model_worker, j) for j in s5_model_jobs]
+        fut_s4b = [ex.submit(_s4_bound_worker, j) for j in s4_bound_jobs]
+        ordered_res = [f.result() for f in fut_pde]
+        s5_model_res = [f.result() for f in fut_s5m]
+        s4_bound_res = [f.result() for f in fut_s4b]
+    results = [None] * len(jobs)
+    for pos, orig_idx in enumerate(order):
+        results[orig_idx] = ordered_res[pos]
+    print(f"Completed all {len(jobs)} 3D PDE solves + Suite 4/5 models in {time.time() - t_pde:.2f}s.", flush=True)
 
     max_res = max(r["res"] for r in results)
     max_cons = max(r["cons_err"] for r in results)
@@ -1349,41 +1545,75 @@ def main() -> int:
     assert max_cons < 1e-9, f"Conservation error too large: {max_cons}"
 
     # -------------------------------------------------------------------------
-    # SUITE 4: Non-Perturbative Two-Sided Screened-Yukawa Bounds & Hyperuniform Scaling
+    # SUITE 4: Theorem 4 Screened-Yukawa Bounds, Remainder Bound & L-Uniformity Limits
     # -------------------------------------------------------------------------
-    print("\n[SUITE 4] Theorem 4: Non-Perturbative Screened-Yukawa Bounds & Hyperuniform Scaling (N=64)", flush=True)
+    print("\n[SUITE 4] Theorem 4: Screened-Yukawa Sandwiches, Remainder Bound & Hyperuniform Scaling (N=64)", flush=True)
     s4_res = results[idx_s4:idx_s5]
     s4_bounds = {}
     for k_idx, kap in enumerate((0.25, 0.45, 0.75)):
-        lam2_u = 2.0 * (f_V64_u ** 1.5) / (kap * kap)
         for c_idx, (name, ctr) in enumerate(s4_configs):
             r = s4_res[4 * k_idx + c_idx]
-            b = theorem4_screened_yukawa_bounds(ctr, R64_u, lam2_u, L64, n=1.0, M=64)
+            b = s4_bound_res[4 * k_idx + c_idx]
             s4_bounds[(kap, name)] = (r["pde"] - 1.0, b)
             pde_m1 = r["pde"] - 1.0
             lb_m1 = b["lb_int"] - 1.0
             ub_m1 = b["ub_int"] - 1.0
             ub12_m1 = b["ub_12171"] - 1.0
+            sk_m1 = b["sk_pred"] - 1.0
             assert lb_m1 <= pde_m1 <= ub_m1, f"Theorem 4 bound violated on {r['tag']}: {lb_m1} <= {pde_m1} <= {ub_m1}"
             tight_fac = ub12_m1 / ub_m1
+            rem_tag = ""
+            if b["w_inf"] <= 1.0 / 24.0:
+                rel_diff = abs(pde_m1 / sk_m1 - 1.0)
+                rem_bound = 12.0 * b["w_inf"]
+                assert rel_diff <= rem_bound, f"Remainder bound violated: {rel_diff} > {rem_bound}"
+                rem_tag = f" | rel_rem={rel_diff:.3f}<={rem_bound:.3f}"
             print(
                 f"  k={kap:.2f} {name:10s} | OUR_LB-1={lb_m1:.3e} <= PDE-1={pde_m1:.3e} <= OUR_UB-1={ub_m1:.3e} "
-                f"| #12171_UB-1={ub12_m1:.3e} ({tight_fac:6.1f}x tighter!)"
+                f"| #12171_UB-1={ub12_m1:.3e} ({tight_fac:6.1f}x){rem_tag}"
             )
-    # Non-perturbative rigorous proof of disorder amplification at kappa=0.25:
+
     rsa_lb = s4_bounds[(0.25, "RSA64")][1]["lb_int"] - 1.0
     dim_lb = s4_bounds[(0.25, "Dimers64")][1]["lb_int"] - 1.0
     cub_ub = s4_bounds[(0.25, "Cubic64")][1]["ub_int"] - 1.0
     shf_ub = s4_bounds[(0.25, "Shuffled64")][1]["ub_int"] - 1.0
     assert rsa_lb > 4.5 * cub_ub and dim_lb > 8.0 * cub_ub and rsa_lb > 2.5 * shf_ub
     print(
-        f"  Non-perturbative disorder amplification proof (k=0.25): "
+        f"  Non-perturbative disorder amplification (k=0.25): "
         f"LB(RSA)/UB(Cubic) = {rsa_lb/cub_ub:.2f}x, LB(Dimers)/UB(Cubic) = {dim_lb/cub_ub:.2f}x, "
-        f"LB(RSA)/UB(Shuffled-Hyperuniform) = {rsa_lb/shf_ub:.2f}x [PASS]"
+        f"LB(RSA)/UB(Shuffled) = {rsa_lb/shf_ub:.2f}x [PASS]"
     )
 
-    # Hyperuniform exact asymptotic integral verification (alpha = 0, 0.5, 1.0, 2.0)
-    print("  -- Hyperuniform scaling verification: S(k) = min(1, k^alpha) at kappa = 1e-3 (n=1) --")
+    # Contrast L-uniformity of Theorem 4 on bounded-displacement perturbed lattice vs breakdown on Poisson voids
+    print("  -- Theorem 4 L-dependence: Bounded-displacement Shuffled lattice (uniform) vs Poisson voids (breaks down) --")
+    for L_int in (2, 4, 6):
+        pts_sh = make_shuffled_cubic(L_int, 0.15, seed=303 + L_int, amp=0.25)
+        lam2_sh = 2.0 * (f_V64_u ** 1.5) / (0.45 ** 2)
+        b_sh = theorem4_screened_yukawa_bounds(pts_sh, 0.15, lam2_sh, float(L_int), n=1.0, M=min(64, 16 * L_int), ewald_check=False)
+        print(f"    Shuffled L={L_int} (N={L_int**3:3d}, k=0.45): wmin={b_sh['wmin']:+.5f}, wmax={b_sh['wmax']:+.5f}, (n+1)wmax={2*b_sh['wmax']:.4f}, A*={b_sh['A_star']:.5f}")
+    kap_v = 1.5
+    wmax_pois = []
+    for L_int in (2, 4, 8, 16):
+        N_p = L_int ** 3
+        rng_p = np.random.default_rng(900 + L_int)
+        pts_p = rng_p.uniform(0.0, float(L_int), size=(N_p, 3))
+        M_p = min(128, max(32, 8 * L_int))
+        h_p = L_int / M_p
+        idx_p = np.floor(pts_p / h_p).astype(int) % M_p
+        rho_p = np.zeros((M_p, M_p, M_p))
+        np.add.at(rho_p, (idx_p[:, 0], idx_p[:, 1], idx_p[:, 2]), 1.0 / (h_p ** 3))
+        fr = np.fft.fftfreq(M_p, d=h_p) * (2.0 * math.pi)
+        KX, KY, KZ = np.meshgrid(fr, fr, fr, indexing="ij")
+        k2 = KX * KX + KY * KY + KZ * KZ
+        w_p = np.fft.ifftn(-(kap_v ** 2 / 2.0) * np.fft.fftn(rho_p - 1.0) / (k2 + kap_v ** 2)).real
+        wm = float(np.max(w_p))
+        wmax_pois.append(wm)
+        g_wm = (1.0 - 2.0 * wm) ** (-0.5) - wm
+        print(f"    Poisson  L={L_int:2d} (N={N_p:4d}, k=1.50): wmax={wm:.5f}, (n+1)wmax={2*wm:.5f} -> 1, g(wmax)={g_wm:.4f} (A_* grows with void size)")
+    assert wmax_pois[-1] > 2.0 * wmax_pois[0]
+
+    # Hyperuniform exact asymptotic evaluation of the quadratic functional Q(kappa) = ((n+2)/2)*E[w^2]
+    print("  -- Hyperuniform scaling of quadratic functional Q(kappa) = ((n+2)/2)E[w^2]: S(k)=min(1,k^alpha), k=1e-3 (n=1) --")
     kap_h = 1e-3
     for alpha, label in ((0.0, "Non-hyperuniform (k^3)"), (0.5, "Class III (k^3.5)"), (1.0, "Class II (k^4 ln(1/k))"), (2.0, "Class I (k^4)")):
         integrand_lo = lambda k, a=alpha: (3.0 / (16.0 * math.pi ** 2)) * (k ** (2.0 + a)) * ((kap_h * kap_h / (k * k + kap_h * kap_h)) ** 2)
@@ -1396,43 +1626,55 @@ def main() -> int:
         elif alpha == 0.5:
             I_a = (3.0 / (64.0 * math.pi)) * (1.5 / math.cos(0.25 * math.pi)) * (kap_h ** 3.5)
         elif alpha == 1.0:
-            # Exact: int_0^1 k^3/(k^2+kap^2)^2 dk = ln(1/kap) - 1/2 + O(kap^2), int_1^inf k^2/(k^2+kap^2)^2 dk = 1 + O(kap^2)
             I_a = (3.0 / (16.0 * math.pi ** 2)) * (kap_h ** 4) * (math.log(1.0 / kap_h) + 0.5)
         else:
-            # Exact: int_0^1 dk + int_1^inf k^{-2} dk = 2
             I_a = (3.0 / (16.0 * math.pi ** 2)) * (kap_h ** 4) * 2.0
         print(f"    alpha={alpha:.1f} [{label:22s}]: quad={I_q:.6e}, asymp={I_a:.6e} (ratio={I_q/I_a:.5f})")
-        assert 0.95 < I_q / I_a < 1.05, f"Hyperuniform check failed for alpha={alpha}: {I_q/I_a}"
+        assert 0.95 < I_q / I_a < 1.05
 
     # -------------------------------------------------------------------------
-    # SUITE 5: Nonlinear Cioranescu-Murat Homogenization PDE vs 3D PDE & #12171 EM
+    # SUITE 5: Theorem 5 (Proved Singular Homogenization) & Heuristic Subgrid NL-CM Benchmarks
     # -------------------------------------------------------------------------
-    print("\n[SUITE 5] Theorem 5: Nonlinear Cioranescu-Murat Homogenization on Macroscopic Voids & Clusters", flush=True)
+    print("\n[SUITE 5] Theorem 5 (Proved Singular Homogenization) & Heuristic Subgrid NL-CM Benchmarks", flush=True)
+    print("  -- Direct check of proved Theorem 5 singular homogenization (1D Wigner-Seitz cell, r^eps=(mu_0/4pi)eps^3): <psi^eps> -> Psi_hom (n=1,2,4,6) --")
+    mu0_hom = 1.0
+    for n_val in (1.0, 2.0, 4.0, 6.0):
+        psi_hom_ex = mu0_hom ** (-1.0 / (n_val + 2.0))
+        parts = []
+        last_err = 1.0
+        for eps_h in (0.2, 0.1, 0.05, 0.02):
+            R_t = (mu0_hom / (4.0 * math.pi)) * (eps_h ** 2)
+            mp_t, _, _ = solve_ws_lane_emden(R_t, n_val, N=800)
+            m_eps = (eps_h ** (2.0 / (n_val + 2.0))) * mp_t
+            last_err = 100.0 * (m_eps / psi_hom_ex - 1.0)
+            parts.append(f"eps={eps_h}: {m_eps:.5f} ({last_err:+.2f}%)")
+        print(f"    n={n_val:.0f} (Psi_hom={psi_hom_ex:.5f}): " + " | ".join(parts))
+        assert abs(last_err) < 0.2
+
+    print("  -- All 6 converged 3D PDE void/cluster benchmarks (N=64, L=4, R=0.12, lam2=1e-6, M=96 & M=128) --")
     s5_res = results[idx_s5:idx_s5_conv]
     s5_conv = results[idx_s5_conv:idx_s6_n1]
     err_conv_cub = 100.0 * abs(s5_conv[0]["pde"] - s5_res[0]["pde"]) / s5_conv[0]["pde"]
     err_conv_slb = 100.0 * abs(s5_conv[1]["pde"] - s5_res[2]["pde"]) / s5_conv[1]["pde"]
-    print(f"  Grid convergence M=96->128: Cubic64 {s5_res[0]['pde']:.4f}->{s5_conv[0]['pde']:.4f} ({err_conv_cub:.2f}%), SlabVoid64 {s5_res[2]['pde']:.4f}->{s5_conv[1]['pde']:.4f} ({err_conv_slb:.2f}%)")
+    print(f"    Grid convergence M=96->128: Cubic64 {s5_res[0]['pde']:.4f}->{s5_conv[0]['pde']:.4f} ({err_conv_cub:.2f}%), SlabVoid64 {s5_res[2]['pde']:.4f}->{s5_conv[1]['pde']:.4f} ({err_conv_slb:.2f}%)")
 
     f_V64_v = (4.0 / 3.0) * math.pi * (R64_v ** 3)
     for idx_i, (name, ctr) in enumerate(s5_configs):
         r = s5_res[idx_i]
-        em12 = linearized_yukawa_em_ref(ctr, R64_v, 1e-6, L64, n=1.0)
-        d_cm, pmax_cm = solve_nl_cm_homogenized_3d(ctr, R64_v, 1e-6, L64, M_hom=48, n=1.0)
+        em12, d_cm, pmax_cm = s5_model_res[idx_i]
         err_em = 100.0 * (em12 / r["pde"] - 1.0)
         err_cm = 100.0 * (d_cm / r["pde"] - 1.0)
+        closer = "NL-CM" if abs(err_cm) < abs(err_em) else "#12171_EM"
         print(
-            f"  {name:13s} | PDE(96^3)={r['pde']:8.4f} (pmax={r['phi_max']:5.1f}) "
-            f"| #12171_EM={em12:8.4f} ({err_em:+6.2f}%) | OUR_NL_CM(48^3)={d_cm:8.4f} ({err_cm:+6.2f}%, pmax={pmax_cm:5.1f})"
+            f"    {name:13s} | PDE(96^3)={r['pde']:8.4f} (pmax={r['phi_max']:5.1f}) "
+            f"| #12171_EM={em12:8.4f} ({err_em:+6.2f}%) | Subgrid_NL_CM(48^3)={d_cm:8.4f} ({err_cm:+6.2f}%, pmax={pmax_cm:5.1f}) | closer: {closer}"
         )
         if name in ("SlabVoid64", "CloudVoid64"):
-            assert abs(err_em) > 8.0 and abs(err_cm) < 1.5, f"Expected NL-CM >> EM on {name}"
+            assert abs(err_em) > 8.0 and abs(err_cm) < 1.5
 
-    # Verify exact enclosing-set & Euler-Beta slab lower bounds on clustered/void geometries
     W_v_slb = L64 - (0.30 + 2.0 * R64_v)
     f_env_slb = 1.0 - W_v_slb / L64
-    I0_1 = math.sqrt(0.5) * beta_fn(1.5, 0.5)
-    psi_max_slb = (0.5 * W_v_slb / I0_1) ** (2.0 / 3.0)
+    psi_max_slb = (math.sqrt(0.5) * W_v_slb / beta_fn(1.5, 0.5)) ** (2.0 / 3.0)
     psi_mean_slb = psi_max_slb * beta_fn(2.5, 0.5) / beta_fn(1.5, 0.5)
     lb_slb_beta = (f_env_slb + (W_v_slb / L64) * (1e-6 ** (-1.0 / 3.0)) * psi_mean_slb) / (f_V64_v ** (-0.5))
     R_cl64 = 1.5 * math.sqrt(3.0) * sep_v + R64_v
@@ -1440,48 +1682,50 @@ def main() -> int:
     lb_cl64 = theorem2_yukawa_cap_lb(f_V64_v, 1e-6, 1.0, lambda m: 4.0 * math.pi * R_cl64 * (1.0 + m * R_cl64) / (L64 ** 3), f_env=f_env64)
     lb_env_cl64 = theorem1_void_envelope_lb(cl64, R64_v, 1e-6, L64, 1.0, c_n_map[1.0], M_grid=48)
     assert lb_slb_beta <= s5_res[2]["pde"] and lb_cl64 <= s5_res[5]["pde"] and lb_env_cl64 <= s5_res[5]["pde"]
-    print(f"  Rigorous Void/Cluster LBs: SlabVoid64 Euler-Beta LB={lb_slb_beta:.4f} <= {s5_res[2]['pde']:.4f}; OneClust64 Encl-Ball LB={lb_cl64:.4f}, Void-Env LB={lb_env_cl64:.4f} <= {s5_res[5]['pde']:.4f} [PASS]")
+    print(f"    Rigorous Void/Cluster LBs: SlabVoid64 Euler-Beta LB={lb_slb_beta:.4f} <= {s5_res[2]['pde']:.4f}; OneClust64 Encl-Ball LB={lb_cl64:.4f}, Void-Env LB={lb_env_cl64:.4f} <= {s5_res[5]['pde']:.4f} [PASS]")
 
-    # Exact second-order macroscopic density-modulation test (n=1, 2, 4) vs #12171 Eq. (5.16)
-    print("  -- Exact 2nd-order macroscopic density modulation mu(X)=1+d0*cos(k0*z) (k0=0.1, d0=0.2, Var=0.02) --")
+    # Exact second-order macroscopic density-modulation test (Theorem 5 Part 2) for n=1, 2, 4 at kbar=1.0 and kbar=3.0
+    print("  -- Exact 2nd-order perturbation of homogenized PDE (Theorem 5 Part 2): mu(X)=kbar*(1+d0*cos(k0*z)), k0=0.1 --")
     Nz = 128
-    L_1d = 2.0 * math.pi / 0.1
+    k0_mod = 0.1
+    L_1d = 2.0 * math.pi / k0_mod
     dz = L_1d / Nz
     z_g = (np.arange(Nz) + 0.5) * dz
-    d0 = 0.2
-    mu_z = 1.0 + d0 * np.cos(0.1 * z_g)
-    var_mu = 0.5 * d0 * d0
-    for n_val in (1.0, 2.0, 4.0):
-        # Solve -psi'' + mu(z)*psi = psi^{-(n+1)} on periodic 1D domain
-        psi = mu_z ** (-1.0 / (n_val + 2.0))
-        for _ in range(30):
-            lap = (np.roll(psi, -1) + np.roll(psi, 1) - 2.0 * psi) / (dz * dz)
-            res = -lap + mu_z * psi - psi ** (-(n_val + 1.0))
-            if float(np.max(np.abs(res))) < 1e-12:
-                break
-            A = np.zeros((Nz, Nz))
-            c_d = mu_z + (n_val + 1.0) * (psi ** (-(n_val + 2.0)))
-            for i in range(Nz):
-                A[i, i] = c_d[i] + 2.0 / (dz * dz)
-                A[i, (i - 1) % Nz] = -1.0 / (dz * dz)
-                A[i, (i + 1) % Nz] = -1.0 / (dz * dz)
-            psi = psi + np.linalg.solve(A, -res)
-        exact_amp = float(np.mean(psi)) - 1.0
-        # Exact 2nd-order Theorem 5 formula: (1/(n+2)) * [ (k0^2 + ((n+3)/2)*(n+2)) / (k0^2 + n + 2)^2 ] * var_mu
-        thm5_pred = (1.0 / (n_val + 2.0)) * ((0.01 + 0.5 * (n_val + 3.0) * (n_val + 2.0)) / ((0.01 + n_val + 2.0) ** 2)) * var_mu
-        # #12171 Eq. (5.16) linear closure: (1 + var_mu/(n+1))^(1/(n+2)) - 1 ~ var_mu/((n+1)*(n+2))
-        cl12171_pred = (1.0 + var_mu / (n_val + 1.0)) ** (1.0 / (n_val + 2.0)) - 1.0
-        print(
-            f"    n={n_val:.0f}: Exact_PDE={exact_amp:.6f} | OUR_Thm5={thm5_pred:.6f} ({100*(thm5_pred/exact_amp-1):+5.2f}%) "
-            f"| #12171_Eq5.16={cl12171_pred:.6f} ({100*(cl12171_pred/exact_amp-1):+6.2f}%)"
-        )
-        assert abs(thm5_pred / exact_amp - 1.0) < 0.05
+    for kbar, d0 in ((1.0, 0.2), (3.0, 0.1)):
+        mu_z = kbar * (1.0 + d0 * np.cos(k0_mod * z_g))
+        var_mu = 0.5 * d0 * d0
+        for n_val in (1.0, 2.0, 4.0):
+            psi0 = kbar ** (-1.0 / (n_val + 2.0))
+            psi = mu_z ** (-1.0 / (n_val + 2.0))
+            for _ in range(30):
+                lap = (np.roll(psi, -1) + np.roll(psi, 1) - 2.0 * psi) / (dz * dz)
+                res = -lap + mu_z * psi - psi ** (-(n_val + 1.0))
+                if float(np.max(np.abs(res))) < 1e-12:
+                    break
+                A = np.zeros((Nz, Nz))
+                c_d = mu_z + (n_val + 1.0) * (psi ** (-(n_val + 2.0)))
+                for i in range(Nz):
+                    A[i, i] = c_d[i] + 2.0 / (dz * dz)
+                    A[i, (i - 1) % Nz] = -1.0 / (dz * dz)
+                    A[i, (i + 1) % Nz] = -1.0 / (dz * dz)
+                psi = psi + np.linalg.solve(A, -res)
+            exact_amp = float(np.mean(psi)) / psi0 - 1.0
+            thm5_pred = (
+                (1.0 / (n_val + 2.0))
+                * ((k0_mod * k0_mod + 0.5 * (n_val + 2.0) * (n_val + 3.0) * kbar) / ((k0_mod * k0_mod + (n_val + 2.0) * kbar) ** 2))
+                * kbar * var_mu
+            )
+            cl12171_pred = (1.0 + var_mu / (n_val + 1.0)) ** (1.0 / (n_val + 2.0)) - 1.0
+            print(
+                f"    kbar={kbar:.1f}, d0={d0:.1f}, n={n_val:.0f}: Exact_Hom_PDE={exact_amp:.6f} | Thm5_Eq25={thm5_pred:.6f} ({100*(thm5_pred/exact_amp-1):+5.2f}%) "
+                f"| #12171_Eq5.16={cl12171_pred:.6f} ({100*(cl12171_pred/exact_amp-1):+6.2f}%)"
+            )
+            assert abs(thm5_pred / exact_amp - 1.0) < 0.05
 
     # -------------------------------------------------------------------------
-    # SUITE 6: Head-to-Head 3D PDE Comparison Against #12171 Benchmarks
+    # SUITE 6: Head-to-Head 3D PDE Comparison Against #12171 (ce7670d0) Benchmarks
     # -------------------------------------------------------------------------
-    print("\n[SUITE 6] Head-to-Head 3D PDE Validation Against #12171 Benchmarks (N=1, N=8, N=27)", flush=True)
-    # 6a: N=1 R=0.1 sweep
+    print("\n[SUITE 6] Head-to-Head 3D PDE Validation Against #12171 (ce7670d0) Benchmarks (N=1, N=8, N=27)", flush=True)
     s6_n1 = results[idx_s6_n1:idx_s6_n8]
     ub12_s2c = {-2: 1.0257, -4: 2.1879, -5: 4.7120, -6: 10.1945, -8: 47.6753, -10: 221.2657}
     lb12_s2c = {-2: 1.0000, -4: 1.1070, -5: 2.3546, -6: 5.0427, -8: 23.3120, -10: 108.1105}
@@ -1497,14 +1741,14 @@ def main() -> int:
             b4 = theorem4_screened_yukawa_bounds([(0.5, 0.5, 0.5)], 0.10, lam2, 1.0, n=1.0, M=64)
             lb_b = max(lb_b, b4["lb_int"])
             ub_b = min(ub_b, b4["ub_int"])
-        assert lb_b <= r["pde"] <= ub_b, f"Bound violated on {r['tag']}: {lb_b} <= {r['pde']} <= {ub_b}"
-        assert ub_b < ub12_s2c[exp_lam], f"Expected tighter UB than #12171 on {r['tag']}: {ub_b} vs {ub12_s2c[exp_lam]}"
+        assert lb_b <= r["pde"] <= ub_b
+        assert ub_b < ub12_s2c[exp_lam]
+        lb_cmp = "OUR>=#12171" if lb_b >= lb12_s2c[exp_lam] else "#12171_LB_higher"
         print(
             f"    lam2=1e{exp_lam:3d} | PDE={r['pde']:9.4f} | OUR=[{lb_b:9.4f}, {ub_b:9.4f}] (UB/LB={ub_b/lb_b:.3f}) "
-            f"| #12171=[{lb12_s2c[exp_lam]:9.4f}, {ub12_s2c[exp_lam]:9.4f}] (UB/LB={ub12_s2c[exp_lam]/lb12_s2c[exp_lam]:.3f})"
+            f"| #12171=[{lb12_s2c[exp_lam]:9.4f}, {ub12_s2c[exp_lam]:9.4f}] (UB/LB={ub12_s2c[exp_lam]/lb12_s2c[exp_lam]:.3f}) | {lb_cmp}, OUR_UB_tighter"
         )
 
-    # 6b: N=8 geometries (n=1 and n=2)
     s6_n8 = results[idx_s6_n8:idx_s6_n27]
     print("  -- Suite 6b: N=8 Multi-Particle Geometries (R=0.08, L=2, lam2=1e-6, M=64, n=1 & n=2) --")
     n8_list = [
@@ -1528,13 +1772,13 @@ def main() -> int:
         if n_val < 2.0:
             lb_fh, ub_fh = theorem3_voronoi_fh_bounds(ctr, R8, 1e-6, L8, n=n_val, use_qcap=True)
             lb_b = max(lb_1c, lb_fh)
-            assert lb_b <= r["pde"] <= ub_fh
-            print(f"    {lbl:11s} | PDE={r['pde']:7.4f} | OUR=[{lb_b:7.4f}, {ub_fh:7.4f}] (UB/LB={ub_fh/lb_b:.3f}) | #12171=[{lb12:7.4f}, {ub12:7.4f}] (UB/LB={ub12/lb12:.3f})")
+            assert lb_b <= r["pde"] <= ub_fh and ub_fh < ub12
+            cmp_s = "BOTH_tighter" if lb_b > lb12 else "#12171_LB_higher,OUR_UB_tighter"
+            print(f"    {lbl:11s} | PDE={r['pde']:7.4f} | OUR=[{lb_b:7.4f}, {ub_fh:7.4f}] (UB/LB={ub_fh/lb_b:.3f}) | #12171=[{lb12:7.4f}, {ub12:7.4f}] (UB/LB={ub12/lb12:.3f}) | {cmp_s}")
         else:
-            assert lb_1c <= r["pde"] and lb_1c > lb12, f"Expected Theorem 2 to beat #12171 on {lbl}: {lb_1c} vs {lb12}"
-            print(f"    {lbl:11s} | PDE={r['pde']:7.4f} | OUR_1Cap_LB={lb_1c:7.4f} (beats #12171 LB={lb12:7.4f} by +{100*(lb_1c/lb12-1):.2f}%!)")
+            assert lb_1c <= r["pde"] and lb_1c > lb12
+            print(f"    {lbl:11s} | PDE={r['pde']:7.4f} | OUR_1Cap_LB={lb_1c:7.4f} (beats #12171 LB={lb12:7.4f} by +{100*(lb_1c/lb12-1):.2f}%; no tight L-uniform UB for n>=2)")
 
-    # 6c: N=27 RSA Ensemble (8 realizations, exact match to #12171 Suite 5)
     s6_n27 = results[idx_s6_n27:]
     print("  -- Suite 6c: N=27 RSA Statistical Ensemble (R=0.10, L=3, lam2=1e-6, M=64, n=1) --")
     lb12_27 = [4.3584, 4.4857, 4.3992, 4.5053, 4.3221, 4.4823, 4.5234, 4.4675]
@@ -1545,7 +1789,7 @@ def main() -> int:
     lb_c27_1c = theorem2_yukawa_cap_lb(f_V27, 1e-6, 1.0, lambda m: voronoi_1cap_dens(cubic27, R27, L27, m))
     lb_c27 = max(lb_c27_fh, lb_c27_1c)
     assert lb_c27 <= c27["pde"] <= ub_c27_fh
-    print(f"    Cubic27 | PDE={c27['pde']:.4f} | OUR=[{lb_c27:.4f}, {ub_c27_fh:.4f}] (UB/LB={ub_c27_fh/lb_c27:.3f}) | #12171=[5.0440, 10.1945] (UB/LB=2.021)")
+    print(f"    Cubic27 | PDE={c27['pde']:.4f} | OUR=[{lb_c27:.4f}, {ub_c27_fh:.4f}] (UB/LB={ub_c27_fh/lb_c27:.3f}) | #12171=[5.0440, 10.1945] (UB/LB=2.021) | #12171_LB_higher,OUR_UB_tighter")
     our_ratios_27 = []
     for s in range(8):
         r = s6_n27[1 + s]
@@ -1554,20 +1798,20 @@ def main() -> int:
         lb_1c_s = theorem2_yukawa_cap_lb(f_V27, 1e-6, 1.0, lambda m, p=pts: voronoi_1cap_dens(p, R27, L27, m))
         lb_s = max(lb_fh_s, lb_1c_s)
         assert lb_s <= r["pde"] <= ub_fh_s
-        assert lb_s > lb12_27[s] and ub_fh_s < ub12_27[s], f"Expected strict two-sided improvement over #12171 on RSA_{s}"
+        assert lb_s > lb12_27[s] and ub_fh_s < ub12_27[s]
         our_ratios_27.append(ub_fh_s / lb_s)
         print(
             f"    RSA_{s}   | PDE={r['pde']:.4f} | OUR=[{lb_s:.4f}, {ub_fh_s:.4f}] (UB/LB={ub_fh_s/lb_s:.3f}) "
-            f"| #12171=[{lb12_27[s]:.4f}, {ub12_27[s]:.4f}] (UB/LB={ub12_27[s]/lb12_27[s]:.3f})"
+            f"| #12171=[{lb12_27[s]:.4f}, {ub12_27[s]:.4f}] (UB/LB={ub12_27[s]/lb12_27[s]:.3f}) | BOTH_tighter"
         )
     print(f"  N=27 RSA summary: 8/8 strictly tighter on BOTH sides vs #12171; mean UB/LB = {np.mean(our_ratios_27):.3f} (vs #12171 mean 2.586) [PASS]")
 
-    print("\n" + "=" * 94)
+    print("\n" + "=" * 98)
     print(
         f"ALL 6 VERIFICATION SUITES PASSED! ({len(jobs)} 3D PDE solves, max res={max_res:.2e}, "
         f"max cons_err={max_cons:.2e}, wall={time.time() - t_start:.1f}s)"
     )
-    print("=" * 94)
+    print("=" * 98)
     return 0
 
 

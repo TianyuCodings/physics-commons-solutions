@@ -33,7 +33,15 @@ HBAR_C_FM = 0.1973269804
 ZETA3 = 1.2020569031595942
 PSI_NR2 = 1.0952 / (4.0 * np.pi)
 
-SCALE_SYST = {"jpsi007": 0.040, "gluex": 0.195, "clas12": 0.1113}
+# Per-experiment correlated normalization systematics:
+#   J/psi-007 (2207.05212): 4.0%
+#   GlueX (2304.03845): 19.5%
+#   CLAS12 (2602.22128v2 Table 1): sqrt(4.00^2 + 10.39^2 + 1.20^2)% = 11.198%
+SCALE_SYST = {
+    "jpsi007": 0.040,
+    "gluex": 0.195,
+    "clas12": float(np.sqrt(4.00**2 + 10.39**2 + 1.20**2) / 100.0),
+}
 CT18_AG0 = (0.414, 0.008)
 
 # ETMC 2026 (arXiv:2607.20337), 4-spacing continuum physical-m_pi Q^2=0, Nf=2+1+1, MSbar(2 GeV)
@@ -1068,9 +1076,338 @@ def cff_mean_var(pref, Qgg, Qgq, Qqq, d=0.40):
 
 
 # ---------------------------------------------------------------------------
-# Syamtomov (2609.33908) Exact Gottfried-Jackson SDMEs
+# Vectorized 3D NLO GPD Likelihoods & Unrestricted Global-Search Profiles
 # ---------------------------------------------------------------------------
-def _syamtomov_gj(W, mt, Ag, Bg, Gm, X=1.0, Y=-11.0/80.0):
+def gpd_chi2_grid_3d(dsub, cqv, cgv, mA_arr, C0_arr, mC_arr, mode="cff_nodet",
+                     d_cff=0.40, use_cx=True, hcut=False, aem=ALPHA_EM_GUO,
+                     Ag0=0.414, Aq0=0.586, mAq=1.477, Cq0=-0.325, mCq=0.81):
+    """Evaluate exact chi2 (with profiled experimental scale nuisances) on 3D grid (nA, nC0, nmC)."""
+    E = dsub["E"]; mt = dsub["mt"]; xi = dsub["xi"]; yo = dsub["y"]; pe = dsub["pt_err"]; ex = dsub["exp"]
+    pref = gpd_pref(E, aem)
+    img = radyushkin_im_re_ratio(xi, 1.15, 5.5, 2) if use_cx else np.zeros_like(xi)
+    imq = radyushkin_im_re_ratio(xi, 0.50, 3.2, 1) if use_cx else np.zeros_like(xi)
+    Aq = Aq0 / (1.0 + mt / mAq**2)**2
+    Cq = Cq0 / (1.0 + mt / mCq**2)**2
+    fac = 2.0 / (xi**2)
+    Sq = cqv * fac * (Aq + 1j * imq * Aq)
+    Eq = cqv * fac * (-4.0 * xi**2 * Cq)
+    c1 = 1.0 - xi**2; c2 = 1.0 + mt / (4.0 * M_N**2)
+    Qqq = c1 * np.abs(Sq)**2 - 2.0 * np.real(np.conj(Eq) * Sq) + c2 * np.abs(Eq)**2
+
+    nA, nC0, nmC = len(mA_arr), len(C0_arr), len(mC_arr)
+    out_chi2 = np.empty((nA, nC0, nmC), dtype=float)
+    out_snet_min = np.empty((nA,), dtype=float)
+    exp_masks = [(e, (ex == e), 1.0 / (SCALE_SYST[e]**2))
+                 for e in ("jpsi007", "gluex", "clas12") if np.any(ex == e)]
+
+    mC_shape = 1.0 / (1.0 + mt[None, :] / (mC_arr[:, None]**2))**3
+    Cg_grid = C0_arr[:, None, None] * mC_shape[None, :, :]
+    Eg_grid = cgv * fac[None, None, :] * (-4.0 * (xi**2)[None, None, :] * Cg_grid)
+    abs_Eg2 = Eg_grid**2
+    Re_Eg_Sq = Eg_grid * np.real(Sq)[None, None, :]
+    Re_Eg_Eq = Eg_grid * np.real(Eq)[None, None, :]
+    d2 = d_cff**2
+
+    for iA, mA in enumerate(mA_arr):
+        Ag = Ag0 / (1.0 + mt / mA**2)**2
+        Sg = cgv * fac * (Ag + 1j * img * Ag)
+        smin = float(np.min(np.real(Sg + Sq)))
+        out_snet_min[iA] = smin
+        if hcut and smin <= 0.0:
+            out_chi2[iA] = 1e12
+            continue
+        Qgg = (c1 * np.abs(Sg)**2)[None, None, :] - 2.0 * Eg_grid * np.real(Sg)[None, None, :] + c2[None, None, :] * abs_Eg2
+        Qgq = (c1 * np.real(np.conj(Sg) * Sq))[None, None, :] - (Re_Eg_Sq + np.real(np.conj(Eq) * Sg)[None, None, :]) + c2[None, None, :] * Re_Eg_Eq
+        yp = pref[None, None, :] * (Qgg + 2.0 * Qgq + Qqq[None, None, :])
+
+        if mode == "exp_only":
+            s2 = np.broadcast_to((pe**2)[None, None, :], yp.shape)
+        elif mode == "flat30":
+            s2 = np.broadcast_to((pe**2 + (0.30 * yo)**2)[None, None, :], yp.shape)
+        else:
+            vth = (pref[None, None, :]**2) * (
+                4*d2*(Qgg + Qgq)**2 + 4*d2*(Qqq[None, None, :] + Qgq)**2
+                + 2*(d2**2)*Qgg**2 + 2*(d2**2)*(Qqq[None, None, :]**2) + 4*(d2**2)*Qgq**2
+            )
+            s2 = (pe**2)[None, None, :] + vth
+
+        tot = np.zeros((nC0, nmC), dtype=float)
+        for _, m, is2 in exp_masks:
+            w = 1.0 / s2[:, :, m]
+            ym = yo[m][None, None, :]
+            ypm = yp[:, :, m]
+            sh = (np.sum(w * ym * ypm, axis=2) + is2) / (np.sum(w * ypm**2, axis=2) + is2)
+            tot += np.sum(w * (ym - sh[:, :, None] * ypm)**2, axis=2) + ((sh - 1.0)**2) * is2
+        if mode == "cff_det":
+            tot += np.sum(np.log(s2), axis=2)
+        out_chi2[iA] = tot
+    return out_chi2, out_snet_min
+
+
+def gpd_unrestricted_profile(dsub, cqv, cgv, mA_grid, mode="cff_nodet", d_cff=0.40,
+                             use_cx=True, hcut=False, aem=ALPHA_EM_GUO,
+                             Ag0=0.414, Aq0=0.586, mAq=1.477, Cq0=-0.325, mCq=0.81):
+    """Unrestricted global-search profile chi2(m_Ag) over the full mA_grid:
+    vectorized 36x36 (C0, mC) scan + multi-start Nelder-Mead continuous polish (no local-min trapping!).
+    """
+    C0_scan = np.concatenate([np.linspace(-3.5, -0.3, 25), np.linspace(-0.25, 0.0, 11)])
+    mC_scan = np.linspace(0.30, 3.50, 33)
+    chi2_3d, smin_arr = gpd_chi2_grid_3d(
+        dsub, cqv, cgv, mA_grid, C0_scan, mC_scan, mode=mode, d_cff=d_cff,
+        use_cx=use_cx, hcut=hcut, aem=aem, Ag0=Ag0, Aq0=Aq0, mAq=mAq, Cq0=Cq0, mCq=mCq
+    )
+
+    pref = gpd_pref(dsub["E"], aem)
+    img = radyushkin_im_re_ratio(dsub["xi"], 1.15, 5.5, 2) if use_cx else None
+    imq = radyushkin_im_re_ratio(dsub["xi"], 0.50, 3.2, 1) if use_cx else None
+    Aq = Aq0 / (1.0 + dsub["mt"] / mAq**2)**2
+    Cq = Cq0 / (1.0 + dsub["mt"] / mCq**2)**2
+    E_m = [(e, (dsub["exp"] == e), 1.0 / (SCALE_SYST[e]**2))
+           for e in ("jpsi007", "gluex", "clas12") if np.any(dsub["exp"] == e)]
+
+    vals = np.empty(len(mA_grid), dtype=float)
+    best_C0 = np.empty(len(mA_grid), dtype=float)
+    best_mC = np.empty(len(mA_grid), dtype=float)
+
+    for iA, mA in enumerate(mA_grid):
+        if hcut and smin_arr[iA] <= 0.0:
+            vals[iA] = 1e12; best_C0[iA] = np.nan; best_mC[iA] = np.nan
+            continue
+        Ag = Ag0 / (1.0 + dsub["mt"] / mA**2)**2
+        grid2d = chi2_3d[iA]
+        # Pick top-3 separated seeds from the exact 2D scan + a corner seed near C0 -> 0
+        flat_ord = np.argsort(grid2d.ravel())
+        seeds = []
+        for fi in flat_ord:
+            iC, im = np.unravel_index(int(fi), grid2d.shape)
+            cand = (float(C0_scan[iC]), float(mC_scan[im]))
+            if all(abs(cand[0] - s[0]) > 0.20 or abs(cand[1] - s[1]) > 0.25 for s in seeds):
+                seeds.append(cand)
+            if len(seeds) >= 3:
+                break
+
+        def f2(p2):
+            C0, mC = p2
+            if C0 < -3.5 or C0 > 0.0 or mC < 0.25 or mC > 3.5:
+                return 1e12
+            Cg = C0 / (1.0 + dsub["mt"] / mC**2)**3
+            Qgg, Qgq, Qqq, G2, _ = gpd_Q(dsub["mt"], dsub["xi"], Ag, Cg, Aq, Cq, cqv, cgv, img, imq)
+            if mode == "exp_only":
+                yp = pref * G2; s2 = dsub["pt_err"]**2
+            elif mode == "flat30":
+                yp = pref * G2; s2 = dsub["pt_err"]**2 + (0.30 * dsub["y"])**2
+            else:
+                yp, vth = cff_mean_var(pref, Qgg, Qgq, Qqq, d_cff)
+                s2 = dsub["pt_err"]**2 + vth
+            tot = 0.0
+            for _, m, is2 in E_m:
+                w = 1.0 / s2[m]; ym = dsub["y"][m]; ypm = yp[m]
+                sh = (np.sum(w * ym * ypm) + is2) / (np.sum(w * ypm**2) + is2)
+                tot += float(np.sum(w * (ym - sh * ypm)**2) + ((sh - 1.0)**2) * is2)
+            if mode == "cff_det":
+                tot += float(np.sum(np.log(s2)))
+            return tot
+
+        best_val = 1e18; best_p = seeds[0]
+        for st in seeds:
+            r = minimize(f2, st, method="Nelder-Mead", options={"xatol": 1e-4, "fatol": 1e-4, "maxiter": 600})
+            if r.fun < best_val:
+                best_val = float(r.fun); best_p = (float(r.x[0]), float(r.x[1]))
+        vals[iA] = best_val; best_C0[iA] = best_p[0]; best_mC[iA] = best_p[1]
+    return vals, best_C0, best_mC, smin_arr
+
+
+def gpd_corr_lognorm_3d(dsub, cqv, cgv, mA_arr, C0_arr, mC_arr, d_cff=0.40,
+                        n_v=65, n_u=95, u_range=4.5, v_range=4.5,
+                        Ag0=0.414, Aq0=0.586, mAq=1.477, Cq0=-0.325, mCq=0.81):
+    """Exact 2D marginalization of -2*log(L) over strictly positive correlated
+    multiplicative CFF factors (exp(eps_g), exp(eps_q)) with eps_g, eps_q ~ N(0, d_cff^2).
+
+    Uses the orthogonal 45-degree rotation:
+      u = (eps_g + eps_q)/sqrt(2) ~ N(0, d_cff^2)  [overall scale s0 = exp(sqrt(2)*u)]
+      v = (eps_q - eps_g)/sqrt(2) ~ N(0, d_cff^2)  [relative q/g ratio r = exp(sqrt(2)*v)]
+    Because s0 scales all data points uniformly, per-experiment sufficient statistics
+    (S_yy, S_yP, S_PP) yield the exact scale-profiled chi2(s0) in closed form for all n_u
+    quadrature nodes simultaneously, resolving the narrow experimental ridge to <1e-4
+    (avoiding the severe quadrature aliasing of low-order Gauss-Hermite grids).
+    """
+    E = dsub["E"]; mt = dsub["mt"]; xi = dsub["xi"]; yo = dsub["y"]; pe = dsub["pt_err"]; ex = dsub["exp"]
+    pref = gpd_pref(E, ALPHA_EM_GUO)
+    img = radyushkin_im_re_ratio(xi, 1.15, 5.5, 2)
+    imq = radyushkin_im_re_ratio(xi, 0.50, 3.2, 1)
+    Aq = Aq0 / (1.0 + mt / mAq**2)**2; Cq = Cq0 / (1.0 + mt / mCq**2)**2
+    fac = 2.0 / (xi**2)
+    Sq = cqv * fac * (Aq + 1j * imq * Aq); Eq = cqv * fac * (-4.0 * xi**2 * Cq)
+    c1 = 1.0 - xi**2; c2 = 1.0 + mt / (4.0 * M_N**2)
+    Qqq = c1 * np.abs(Sq)**2 - 2.0 * np.real(np.conj(Eq) * Sq) + c2 * np.abs(Eq)**2
+
+    dv = 2.0 * v_range * d_cff / n_v
+    v_grid = -v_range * d_cff + (np.arange(n_v) + 0.5) * dv
+    lw_v = -0.5 * (v_grid / d_cff)**2 - 0.5 * np.log(2.0 * np.pi * d_cff**2) + np.log(dv)
+    du = 2.0 * u_range * d_cff / n_u
+    u_grid = -u_range * d_cff + (np.arange(n_u) + 0.5) * du
+    lw_u = -0.5 * (u_grid / d_cff)**2 - 0.5 * np.log(2.0 * np.pi * d_cff**2) + np.log(du)
+    s0_grid = np.exp(np.sqrt(2.0) * u_grid)
+
+    exp_masks = [(e, (ex == e), 1.0 / (SCALE_SYST[e]**2))
+                 for e in ("jpsi007", "gluex", "clas12") if np.any(ex == e)]
+    inv_pe2 = 1.0 / (pe**2)
+    Syy_e = [float(np.sum(inv_pe2[m] * yo[m]**2)) for _, m, _ in exp_masks]
+
+    nA, nC0, nmC = len(mA_arr), len(C0_arr), len(mC_arr)
+    M = nC0 * nmC
+    marg_nll2 = np.empty((nA, nC0, nmC), dtype=float)
+
+    mC_shape = 1.0 / (1.0 + mt[None, :] / (mC_arr[:, None]**2))**3
+    Cg_grid = C0_arr[:, None, None] * mC_shape[None, :, :]
+    Eg_grid = cgv * fac[None, None, :] * (-4.0 * (xi**2)[None, None, :] * Cg_grid)
+    abs_Eg2 = Eg_grid**2
+    Re_Eg_Sq = Eg_grid * np.real(Sq)[None, None, :]
+    Re_Eg_Eq = Eg_grid * np.real(Eq)[None, None, :]
+    Pqq = (pref * Qqq)[None, :]
+    emv = np.exp(-np.sqrt(2.0) * v_grid)
+    epv = np.exp(+np.sqrt(2.0) * v_grid)
+    emv2 = emv**2; epv2 = epv**2
+    s0 = s0_grid[:, None]; s0_2 = s0**2
+
+    for iA, mA in enumerate(mA_arr):
+        Ag = Ag0 / (1.0 + mt / mA**2)**2
+        Sg = cgv * fac * (Ag + 1j * img * Ag)
+        Qgg = (c1 * np.abs(Sg)**2)[None, None, :] - 2.0 * Eg_grid * np.real(Sg)[None, None, :] + c2[None, None, :] * abs_Eg2
+        Qgq = (c1 * np.real(np.conj(Sg) * Sq))[None, None, :] - (Re_Eg_Sq + np.real(np.conj(Eq) * Sg)[None, None, :]) + c2[None, None, :] * Re_Eg_Eq
+        Pgg = (pref[None, None, :] * Qgg).reshape(M, -1)
+        Pgq = (pref[None, None, :] * Qgq).reshape(M, -1)
+
+        # Precompute the 8 sufficient-statistic polynomials per experiment ONCE (exact algebraic expansion
+        # of P(v) = emv*Pgg + 2*Pgq + epv*Pqq, since emv*epv = 1) -> 15x faster, exact to 1e-15!
+        poly_stats = []
+        for idx_e, (_, m, is2) in enumerate(exp_masks):
+            wm = inv_pe2[m][None, :]; ym = yo[m][None, :]
+            g = Pgg[:, m]; q = Pgq[:, m]; qq = Pqq[:, m]
+            wy = wm * ym
+            Sy_gg = np.sum(wy * g, axis=1)
+            Sy_gq = np.sum(wy * q, axis=1)
+            Sy_qq = float(np.sum(wy * qq))
+            S_gggg = np.sum(wm * g * g, axis=1)
+            S_gggq = np.sum(wm * g * q, axis=1)
+            S_mid  = np.sum(wm * (2.0 * g * qq + 4.0 * q * q), axis=1)
+            S_gqqq = np.sum(wm * q * qq, axis=1)
+            S_qqqq = float(np.sum(wm * qq * qq))
+            poly_stats.append((Syy_e[idx_e] + is2, is2, Sy_gg, Sy_gq, Sy_qq, S_gggg, S_gggq, S_mid, S_gqqq, S_qqqq))
+
+        log_sum_v = np.full(M, -np.inf, dtype=float)
+        for kv in range(n_v):
+            a = emv[kv]; b = epv[kv]; a2 = emv2[kv]; b2 = epv2[kv]
+            chi2_u = np.zeros((n_u, M), dtype=float)
+            for c0e, is2, Sy_gg, Sy_gq, Sy_qq, S_gggg, S_gggq, S_mid, S_gqqq, S_qqqq in poly_stats:
+                SyP = a * Sy_gg + 2.0 * Sy_gq + b * Sy_qq
+                SPP = a2 * S_gggg + 4.0 * a * S_gggq + S_mid + 4.0 * b * S_gqqq + b2 * S_qqqq
+                num = s0 * SyP[None, :] + is2
+                den = s0_2 * SPP[None, :] + is2
+                chi2_u += np.maximum(0.0, c0e - (num * num) / den)
+            lt_u = lw_u[:, None] - 0.5 * chi2_u
+            mu_max = np.max(lt_u, axis=0)
+            l_v = lw_v[kv] + mu_max + np.log(np.sum(np.exp(lt_u - mu_max[None, :]), axis=0))
+            log_sum_v = np.logaddexp(log_sum_v, l_v)
+        marg_nll2[iA] = (-2.0 * log_sum_v).reshape(nC0, nmC)
+    return marg_nll2
+
+
+def gpd_corr_profile_mA(dsub, cqv, cgv, mA_arr, d_cff=0.40, lognorm=False):
+    """Profile chi2(m_Ag) over (C0, mC) in [-3.5, 0] x [0.25, 3.5] and 2 global correlated
+    CFF nuisances (eps_g, eps_q) using a wide 4D seed scan + Nelder-Mead continuous polish."""
+    E = dsub["E"]; mt = dsub["mt"]; xi = dsub["xi"]; yo = dsub["y"]; pe = dsub["pt_err"]; ex = dsub["exp"]
+    pref = gpd_pref(E, ALPHA_EM_GUO)
+    img = radyushkin_im_re_ratio(xi, 1.15, 5.5, 2)
+    imq = radyushkin_im_re_ratio(xi, 0.50, 3.2, 1)
+    Aq = 0.586 / (1.0 + mt / 1.477**2)**2; Cq = -0.325 / (1.0 + mt / 0.81**2)**2
+    fac = 2.0 / (xi**2)
+    Sq = cqv * fac * (Aq + 1j * imq * Aq); Eq = cqv * fac * (-4.0 * xi**2 * Cq)
+    c1 = 1.0 - xi**2; c2 = 1.0 + mt / (4.0 * M_N**2)
+    Qqq = c1 * np.abs(Sq)**2 - 2.0 * np.real(np.conj(Eq) * Sq) + c2 * np.abs(Eq)**2
+
+    e1 = np.linspace(-1.6, 1.6, 17) if lognorm else np.linspace(-0.8, 1.6, 17)
+    eg, eq = np.meshgrid(e1, e1, indexing="ij")
+    eg_f, eq_f = eg.ravel(), eq.ravel()
+    fg = np.exp(eg_f) if lognorm else (1.0 + eg_f)
+    fq = np.exp(eq_f) if lognorm else (1.0 + eq_f)
+    pen = (eg_f**2 + eq_f**2) / (d_cff**2)
+
+    exp_masks = [(e, (ex == e), 1.0 / (SCALE_SYST[e]**2))
+                 for e in ("jpsi007", "gluex", "clas12") if np.any(ex == e)]
+    inv_pe2 = 1.0 / (pe**2)
+    C0_a = np.linspace(-3.5, 0.0, 22); mC_a = np.linspace(0.30, 3.50, 22)
+    mC_sh = 1.0 / (1.0 + mt[None, :] / (mC_a[:, None]**2))**3
+    Cg_g = C0_a[:, None, None] * mC_sh[None, :, :]
+    Eg_g = cgv * fac[None, None, :] * (-4.0 * (xi**2)[None, None, :] * Cg_g)
+    abs_Eg2 = Eg_g**2; Re_Eg_Sq = Eg_g * np.real(Sq)[None, None, :]; Re_Eg_Eq = Eg_g * np.real(Eq)[None, None, :]
+
+    prof = np.empty(len(mA_arr), dtype=float)
+    best_eps = []
+    M = len(C0_a) * len(mC_a)
+    Pqq = (pref * Qqq)[None, :]
+    for iA, mA in enumerate(mA_arr):
+        Ag = 0.414 / (1.0 + mt / mA**2)**2; Sg = cgv * fac * (Ag + 1j * img * Ag)
+        Qgg = (c1 * np.abs(Sg)**2)[None, None, :] - 2.0 * Eg_g * np.real(Sg)[None, None, :] + c2[None, None, :] * abs_Eg2
+        Qgq = (c1 * np.real(np.conj(Sg) * Sq))[None, None, :] - (Re_Eg_Sq + np.real(np.conj(Eq) * Sg)[None, None, :]) + c2[None, None, :] * Re_Eg_Eq
+        Pgg = (pref[None, None, :] * Qgg).reshape(M, -1)
+        Pgq = (pref[None, None, :] * Qgq).reshape(M, -1)
+        bval = 1e18; bseed = [0.0, 1.0, 0.0, 0.0]
+        for k in range(len(eg_f)):
+            yp = (fg[k]**2) * Pgg + 2.0 * fg[k] * fq[k] * Pgq + (fq[k]**2) * Pqq
+            tot = np.full(M, pen[k])
+            for _, m, is2 in exp_masks:
+                w = inv_pe2[m][None, :]; ym = yo[m][None, :]; ypm = yp[:, m]
+                sh = (np.sum(w * ym * ypm, axis=1) + is2) / (np.sum(w * ypm**2, axis=1) + is2)
+                tot += np.sum(w * (ym - sh[:, None] * ypm)**2, axis=1) + ((sh - 1.0)**2) * is2
+            im = int(np.argmin(tot))
+            if tot[im] < bval:
+                bval = float(tot[im])
+                iC, imC = np.unravel_index(im, (len(C0_a), len(mC_a)))
+                bseed = [float(C0_a[iC]), float(mC_a[imC]), float(eg_f[k]), float(eq_f[k])]
+
+        def f4(p):
+            C0, mC, egv, eqv = p
+            if C0 < -3.5 or C0 > 0.0 or mC < 0.25 or mC > 3.5:
+                return 1e12
+            if not lognorm and (egv <= -0.95 or eqv <= -0.95):
+                return 1e12
+            fgv = np.exp(egv) if lognorm else (1.0 + egv)
+            fqv = np.exp(eqv) if lognorm else (1.0 + eqv)
+            Cg = C0 / (1.0 + mt / mC**2)**3
+            qgg, qgq, qqq, _, _ = gpd_Q(mt, xi, Ag, Cg, Aq, Cq, cqv, cgv, img, imq)
+            yp = pref * (fgv**2 * qgg + 2.0 * fgv * fqv * qgq + fqv**2 * qqq)
+            tot = (egv**2 + eqv**2) / (d_cff**2)
+            for _, m, is2 in exp_masks:
+                w = inv_pe2[m]; ym = yo[m]; ypm = yp[m]
+                sh = (np.sum(w * ym * ypm) + is2) / (np.sum(w * ypm**2) + is2)
+                tot += float(np.sum(w * (ym - sh * ypm)**2) + ((sh - 1.0)**2) * is2)
+            return tot
+
+        r = minimize(f4, bseed, method="Nelder-Mead", options={"xatol": 1e-4, "fatol": 1e-4, "maxiter": 1200})
+        prof[iA] = float(r.fun); best_eps.append((float(r.x[2]), float(r.x[3])))
+    return prof, best_eps
+
+
+# ---------------------------------------------------------------------------
+# Syamtomov (2609.33908v3) Exact Gottfried-Jackson SDMEs (Eq. 6 & App. D.4)
+# ---------------------------------------------------------------------------
+def gamma_phi_v3(mt, Ag, Aq, Bg, Bq, Dg, Dq, M=M_N):
+    """Exact dilaton-nucleon scalar trace coupling Gamma_phi^R(t) [GeV] from 2609.33908v3 Eq. (6):
+      Theta_N(t) = M*(Ag+Aq) + (t/(4M))*[(Bg+Bq) - 3*(Dg+Dq)]
+      Gamma_phi^R(t) = (g / (2*beta_QCD)) * [Theta_N(t) - (1 + gamma_m) * sigma_N(t)]
+    with g/(2*beta_QCD) = -1.9080, gamma_m = 0.2842 (2609.33908v3 App. D.4), and dipole sigma_N(t)
+    using sigma_l(0)=43.7 MeV, sigma_s(0)=28.6 MeV (Sec. 5.1) and <r_l^2>=1.415, <r_s^2>=0.55 fm^2 (App. D.4).
+    """
+    t = -mt
+    ThetaN = M * (Ag + Aq) + (t / (4.0 * M)) * ((Bg + Bq) - 3.0 * (Dg + Dq))
+    sig_l = 0.0437 / (1.0 + mt * 1.415 / (12.0 * HBAR_C_FM**2))**2
+    sig_s = 0.0286 / (1.0 + mt * 0.550 / (12.0 * HBAR_C_FM**2))**2
+    return -1.9080 * (ThetaN - (1.0 + 0.2842) * (sig_l + sig_s))
+
+
+def syamtomov_gj_v3(W, mt, Ag, Bg, Gamma_phi, X=1.0, Y=-11.0/80.0, M=M_N, Mv=M_JPSI):
+    """Exact Gottfried-Jackson Dirac-spinor SDMEs from 2609.33908v3 App. D.4 (p_x <= 0 convention)."""
     I2 = np.eye(2, dtype=np.complex128); Z2 = np.zeros((2, 2), dtype=np.complex128)
     sx = np.array([[0, 1], [1, 0]], dtype=np.complex128)
     sy = np.array([[0, -1j], [1j, 0]], dtype=np.complex128)
@@ -1078,23 +1415,24 @@ def _syamtomov_gj(W, mt, Ag, Bg, Gm, X=1.0, Y=-11.0/80.0):
     gam = [np.block([[I2, Z2], [Z2, -I2]]), np.block([[Z2, sx], [-sx, Z2]]),
            np.block([[Z2, sy], [-sy, Z2]]), np.block([[Z2, sz], [-sz, Z2]])]
     eta = np.diag([1.0, -1.0, -1.0, -1.0])
-    s = W**2; t = -mt; M = M_N; Mv = M_JPSI
-    q0 = (Mv**2 - t) / (2.0*Mv)
+    s = W**2; t = -mt
+    q0 = (Mv**2 - t) / (2.0 * Mv)
     q = np.array([q0, 0.0, 0.0, q0]); k = np.array([Mv, 0.0, 0.0, 0.0]); Delta = q - k
-    Ep = (s + t - M**2) / (2.0*Mv); pz = Ep - (s - M**2) / (2.0*q0)
-    px = np.sqrt(Ep**2 - M**2 - pz**2)
-    p = np.array([Ep, px, 0.0, pz]); pp = p + Delta; Pbar = 0.5*(p + pp)
+    Ep = (s + t - M**2) / (2.0 * Mv); pz = Ep - (s - M**2) / (2.0 * q0)
+    px = -np.sqrt(max(0.0, Ep**2 - M**2 - pz**2))
+    p = np.array([Ep, px, 0.0, pz]); pp = p + Delta; Pbar = 0.5 * (p + pp)
+
     def u_spin(p4):
-        return np.sqrt(p4[0] + M) * np.vstack([I2, (p4[1]*sx + p4[2]*sy + p4[3]*sz)/(p4[0] + M)])
+        return np.sqrt(p4[0] + M) * np.vstack([I2, (p4[1]*sx + p4[2]*sy + p4[3]*sz) / (p4[0] + M)])
+
     u1 = u_spin(p); u2 = u_spin(pp); ubar2 = u2.conj().T @ gam[0]
-    Smat = ubar2 @ u1
-    Pbc = eta @ Pbar; Dc = eta @ Delta
-    Gc = [eta[mu, mu]*(ubar2 @ gam[mu] @ u1) for mu in range(4)]
+    Smat = ubar2 @ u1; Pbc = eta @ Pbar; Dc = eta @ Delta
+    Gc = [eta[mu, mu] * (ubar2 @ gam[mu] @ u1) for mu in range(4)]
     V = np.zeros((4, 4, 2, 2), dtype=np.complex128)
     for mu in range(4):
         for nu in range(4):
             V[mu, nu] = 0.5*(Ag + Bg)*(Gc[mu]*Pbc[nu] + Gc[nu]*Pbc[mu]) - (Bg/M)*Pbc[mu]*Pbc[nu]*Smat
-    Vtr = sum(eta[mu, mu]*V[mu, mu] for mu in range(4))
+    Vtr = sum(eta[mu, mu] * V[mu, mu] for mu in range(4))
     VTT = np.zeros_like(V)
     for mu in range(4):
         for nu in range(4):
@@ -1111,13 +1449,25 @@ def _syamtomov_gj(W, mt, Ag, Bg, Gm, X=1.0, Y=-11.0/80.0):
                   - 0.5*(np.outer(q, xs) + np.outer(xs, q))*ke - 0.5*(np.outer(k, ep) + np.outer(ep, k))*qx)
             Pitr = 2.0*(qk*ex - qx*ke)
             assert abs(Pitr - (-2.0*qk*(1.0 if lam == m else 0.0))) < 1e-9
-            T[(m, lam)] = X*np.tensordot(Pi, VTT, axes=([0, 1], [0, 1])) + Y*Pitr*Gm*Smat
-    ip = lambda A, B: 0.5*np.trace(A @ B.conj().T)
+            T[(m, lam)] = X*np.tensordot(Pi, VTT, axes=([0, 1], [0, 1])) + Y*Pitr*Gamma_phi*Smat
+    ip = lambda A, B: 0.5 * np.trace(A @ B.conj().T)
     Dcal = float(np.real(sum(ip(T[(m, l)], T[(m, l)]) for m in (+1, 0, -1) for l in (+1, -1))))
-    rho00 = float(np.real(ip(T[(0, +1)], T[(0, +1)]) + ip(T[(0, -1)], T[(0, -1)])) / Dcal)
-    sens = float(2.0*np.real(ip(T[(+1, +1)], T[(0, -1)])) / Dcal)
-    ctrl = float(2.0*np.real(ip(T[(+1, -1)], T[(0, +1)])) / Dcal)
-    return rho00, sens, ctrl
+    rho0_00 = float(np.real(ip(T[(0, +1)], T[(0, +1)]) + ip(T[(0, -1)], T[(0, -1)])) / Dcal)
+    rho0_1m1 = float(np.real(ip(T[(+1, +1)], T[(-1, +1)]) + ip(T[(+1, -1)], T[(-1, -1)])) / Dcal)
+    rho1_00 = float(np.real(ip(T[(0, +1)], T[(0, -1)]) + ip(T[(0, -1)], T[(0, +1)])) / Dcal)
+    sens = float(2.0 * np.real(ip(T[(+1, +1)], T[(0, -1)])) / Dcal)
+    ctrl = float(2.0 * np.real(ip(T[(+1, -1)], T[(0, +1)])) / Dcal)
+    # Exact Syamtomov 2609.33908v3 Eq. (14)-(15) affine relation & kinematic bound a_L^max
+    aL = rho1_00 / rho0_00
+    RFL = ctrl / rho0_00
+    h = Pbar[1] / Pbar[0]
+    pi00 = 1.0 - (q0 - Mv)**2 / t
+    RFL_pred = (q0 * h / (np.sqrt(2.0) * Mv)) * (aL - 0.5 * h**2 * pi00 * (1.0 + aL))
+    xh = h**2 * pi00
+    umin = 1.0 - xh + 4.0 * xh / (1.0 - xh)
+    aL_max = (1.0 - umin) / (1.0 + umin)
+    assert abs(RFL - RFL_pred) < 1e-10
+    return rho0_00, rho0_1m1, sens, ctrl, float(aL_max), float(RFL)
 
 
 # ---------------------------------------------------------------------------
@@ -1128,9 +1478,9 @@ def main():
     diff, tot_cs, lat = load_all_data()
     t_grid = np.array([0.0, 0.25, 0.50, 1.00, 1.50, 2.00])
 
-    print("=" * 88)
-    print("VERIFICATION SUITE FOR PC-004630 (MSbar, mu = 2 GeV)")
-    print("=" * 88)
+    print("=" * 94)
+    print("VERIFICATION SUITE FOR PC-004630 (MSbar, mu = 2 GeV) -- REVISED")
+    print("=" * 94)
 
     # =========================================================================
     # SECTION 1: 34-Bin Hackett Lattice, D'Agostini Bias, 3-Loop RG & ETMC 2026
@@ -1146,7 +1496,6 @@ def main():
     frac_rank1 = 1.0 - float(np.linalg.norm(C_ag[off34] - sigZ_ag**2 * Y34[off34]) / np.linalg.norm(C_ag[off34]))
     assert abs(eigs_ag[0] - 17.87) < 0.05 and abs(sigZ_ag - 0.0534) < 0.001
 
-    # Naive full 67x67 GLS vs D'Agostini-free multiplicative-nuisance fit
     cinv67 = np.linalg.inv(lat["AgDg_cov"])
     def c2_naive67(p):
         r = lat["AgDg"] - np.concatenate([p[0]/(1+mt_l/p[1]**2)**2, p[2]/(1+mtD_l/p[3]**2)**2])
@@ -1167,27 +1516,29 @@ def main():
     print(f"  Unbiased mult-nuisance fit:          Ag0={p_ub[0]:.4f}({e_ub[0]:.4f}), mA={p_ub[1]:.4f}({e_ub[1]:.4f}), Dg0={p_ub[2]:+.3f}({e_ub[2]:.3f}), mD={p_ub[3]:.4f}({e_ub[3]:.4f}), chi2/63={f_ub/63:.3f}")
     assert abs(p_ub[0] - 0.4973) < 0.002 and abs(p_ub[1] - 1.2613) < 0.002 and abs(bias_pct + 13.7) < 0.3
 
-    # Exact 3-loop Nf=4 -> Nf=3 ETMC matching & conservation check
     E4_mc = evolution_matrix(1.54845, mu0=2.0, nf=4, nloop=3)
     assert np.max(np.abs(E4_mc.sum(axis=0) - 1.0)) < 1e-12
     als_mc4 = alpha_s_run(1.54845, mu_ref=2.0, alpha_ref=0.305, nf=4, nloop=3)
     E3_up = evolution_matrix(2.0, mu0=1.54845, nf=3, nloop=3, alpha_ref=als_mc4, mu_ref=1.54845)
     F3_etmc = E3_up @ (E4_mc @ np.array([ETMC["Aq0"], ETMC["Ag0"]]))
-    Ag3_etmc = float(F3_etmc[1]); Ag3_etmc_err = float(np.hypot(ETMC["Ag0_err"], 0.5*ETMC["Ac0"]))
+    Ag3_etmc = float(F3_etmc[1]); Aq3_etmc = float(F3_etmc[0])
+    Ag3_etmc_err = float(np.hypot(ETMC["Ag0_err"], 0.5*ETMC["Ac0"]))
     sig_etmc_hack_nf4 = (ETMC["Ag0"] - 0.501) / np.hypot(ETMC["Ag0_err"], 0.027)
     sig_etmc_hack_nf3 = (Ag3_etmc - p_ub[0]) / np.hypot(Ag3_etmc_err, e_ub[0])
-    print(f"  ETMC 2026 cont (Nf=4 -> Nf=3): Ag0 = {ETMC['Ag0']:.3f}({ETMC['Ag0_err']:.3f}) -> {Ag3_etmc:.4f}({Ag3_etmc_err:.4f}) | vs Hackett: {sig_etmc_hack_nf4:+.2f}s (Nf=4), {sig_etmc_hack_nf3:+.2f}s (Nf=3)")
-    assert abs(sig_etmc_hack_nf4 + 2.92) < 0.05 and abs(sig_etmc_hack_nf3 + 2.58) < 0.05
+    sig_etmc_ct18_nf4 = (ETMC["Ag0"] - CT18_AG0[0]) / np.hypot(ETMC["Ag0_err"], CT18_AG0[1])
+    sig_etmc_ct18_nf3 = (Ag3_etmc - CT18_AG0[0]) / np.hypot(Ag3_etmc_err, CT18_AG0[1])
+    print(f"  ETMC 2026 cont (Nf=4 -> Nf=3): Ag0 = {ETMC['Ag0']:.3f}({ETMC['Ag0_err']:.3f}) -> {Ag3_etmc:.4f}({Ag3_etmc_err:.4f}) | vs Hackett: {sig_etmc_hack_nf4:+.2f}s (Nf=4), {sig_etmc_hack_nf3:+.2f}s (Nf=3) | vs CT18: {sig_etmc_ct18_nf4:+.2f}s (Nf=4), {sig_etmc_ct18_nf3:+.2f}s (Nf=3)")
+    assert abs(sig_etmc_hack_nf4 + 2.92) < 0.05 and abs(sig_etmc_hack_nf3 + 2.58) < 0.05 and abs(sig_etmc_ct18_nf4 + 1.17) < 0.05
 
-    # Exact O(alpha_s^3) destructive scale sensitivity check
     mc = 1.54845
     cq4, cg4, als4, _ = effective_wilson_at_mu0(mc, mu0=2.0, m_c=mc, nf=4, nloop=3)
+    cq_2g, cg_2g, _, _ = effective_wilson_at_mu0(2.0, mu0=2.0, m_c=mc, nf=4, nloop=3)
     cq3, cg3, als3, _ = effective_wilson_at_mu0(1.50, mu0=2.0, m_c=1.50, nf=3, nloop=2)
     cq_lo, cg_lo, _, _ = effective_wilson_at_mu0(mc/np.sqrt(2.0), mu0=2.0, m_c=mc, nf=4, nloop=3)
     cq_hi, cg_hi, _, _ = effective_wilson_at_mu0(2.0*mc, mu0=2.0, m_c=mc, nf=4, nloop=3)
     amp_lo = cq_lo*0.586 + cg_lo*0.414; amp_mc = cq4*0.586 + cg4*0.414; amp_hi = cq_hi*0.586 + cg_hi*0.414
     swing_dsdt = (amp_hi / amp_lo)**2
-    print(f"  NLO C_eff(2->mc): Nf=4 3-loop [{cq4:+.5f}, {cg4:+.5f}], Nf=3 2-loop [{cq3:+.5f}, {cg3:+.5f}]")
+    print(f"  NLO C_eff(2->mu_F): mc=[{cq4:+.5f}, {cg4:+.5f}], 2GeV=[{cq_2g:+.5f}, {cg_2g:+.5f}], M_Jpsi=[{cq_hi:+.5f}, {cg_hi:+.5f}] | Nf=3 2-loop=[{cq3:+.5f}, {cg3:+.5f}]")
     print(f"  O(as^3) scale swing mu_F in [mc/sqrt(2), 2 mc]: CT18 net amp {amp_lo:.5f} -> {amp_mc:.5f} -> {amp_hi:.5f} (d_sigma/dt swing = {swing_dsdt:.2f}x!)")
     assert swing_dsdt > 6.5
 
@@ -1195,11 +1546,11 @@ def main():
     # SECTION 2: First 145-Pt Differential Inversion of MB-hQCD (2607.25099) vs Fixed-j=2
     # =========================================================================
     print("\n[2] SPIN-RESUMMED MB-hQCD (2607.25099) vs FIXED-j=2 hQCD (mz19, mz22, SW-j2) ON 145 PTS")
-    # Contour invariance check
     mb_c1 = dsdt_mb_vec([10.3], [0.80], lam=8.13, NV2=5.27e-5, Ag0=0.430, kN=0.388, mS=0.630, c_B=1.65)[0]
     mb_c2 = dsdt_mb_vec([10.3], [0.80], lam=8.13, NV2=5.27e-5, Ag0=0.430, kN=0.388, mS=0.630, c_B=1.78)[0]
     assert abs(mb_c1 - mb_c2) / mb_c1 < 1e-6 and abs(mb_c1 - 1.0298824628) / 1.0298824628 < 1e-6
     print(f"  MB contour invariance verified: dsdt(10.3, 0.80) = {mb_c1:.8f} nb/GeV^2 (|c=1.65 - c=1.78| rel = {abs(mb_c1-mb_c2)/mb_c1:.2e})")
+    print(f"  CLAS12 correlated scale systematic (2602.22128v2 Table 1): {SCALE_SYST['clas12']*100:.3f}%")
 
     E_d = np.array([p["E"] for p in diff]); mt_d = np.array([p["mt"] for p in diff])
     y_d = np.array([p["y"] for p in diff]); err_d_raw = np.array([p["tot_raw"] for p in diff])
@@ -1207,7 +1558,6 @@ def main():
     E_t = np.array([p["E"] for p in tot_cs]); y_t = np.array([p["y"] for p in tot_cs])
     err_t_pt = np.array([p["pt_err"] for p in tot_cs]); exp_t = np.array([p["exp"] for p in tot_cs])
 
-    # Zero-parameter 2607.25099 Table S1 prediction on 145 diff + 28 tot
     pred_mb0 = dsdt_mb_vec(E_d, mt_d, lam=8.13, NV2=5.27e-5, Ag0=0.430, kN=0.388, mS=0.630)
     c2_mb0_raw, _ = chi2_nuis(pred_mb0, y_d, err_d_raw, exp_d, False)
     c2_mb0_nuis, _ = chi2_nuis(pred_mb0, y_d, err_d_pt, exp_d, True)
@@ -1216,7 +1566,6 @@ def main():
     print(f"  2607.25099 Tab. S1 0-param pred: chi2_diff(raw)={c2_mb0_raw:.1f}/145, chi2_diff(nuis)={c2_mb0_nuis:.1f}/145 ({c2_mb0_nuis/145:.2f}), chi2_tot={c2_tot0:.1f}/28")
     assert c2_mb0_nuis > 590.0
 
-    # Fixed-j=2 mz19 (exact CLAS12 reproduction raw + nuis + freeN) & mz22 (freeN) & SW-j2
     p19r, e19r, _, f19r, n19r = fit_hess(lambda p: chi2_nuis(dsdt_mz19(E_d, mt_d, p[0], p[1], p[2], 0.414, 7.768), y_d, err_d_raw, exp_d, False)[0],
                                          [1.70, -0.39, 1.38], [(0.5,4),(-3,0.5),(0.3,4)], 145)
     p19n, e19n, cov19n, f19n, n19n = fit_hess(lambda p: chi2_nuis(dsdt_mz19(E_d, mt_d, p[0], p[1], p[2], 0.414, 7.768), y_d, err_d_pt, exp_d, True)[0],
@@ -1225,10 +1574,7 @@ def main():
                                               [1.62, -0.45, 1.27, 8.43], [(0.5,4),(-4,0.5),(0.3,4),(2,20)], 145)
     p22f, e22f, _, f22f, n22f = fit_hess(lambda p: chi2_nuis(dsdt_mz22(E_d, mt_d, p[0], p[1], p[2], 0.414, p[3]), y_d, err_d_pt, exp_d, True)[0],
                                          [1.82, -0.42, 1.47, 2.46], [(0.5,4),(-4,0.5),(0.3,4),(0.5,10)], 145)
-    psw2, esw2, _, fsw2, nsw2 = fit_hess(lambda p: chi2_nuis(dsdt_sw_j2(E_d, mt_d, p[0], p[1], np.exp(p[2]), 0.414, 1.0), y_d, err_d_pt, exp_d, True)[0],
-                                         [0.405, 0.252, -3.0], [(0.2,0.9),(0.25,3.0),(-20,10)], 145)
 
-    # All-Spin Resummed MB-hQCD inversions: lam=8.13 (145 pts), lam=8.13 (low-|t|<=2, 97 pts), lam=8.13 + R_kin (145 pts)
     pmb, emb, _, fmb, nmb = fit_hess(lambda p: chi2_nuis(dsdt_mb_vec(E_d, mt_d, lam=8.13, NV2=np.exp(p[2]), Ag0=0.414, kN=p[0], mS=p[1]), y_d, err_d_pt, exp_d, True)[0],
                                      [0.514, 2.25, np.log(4.36e-4)], [(0.2,0.75),(0.25,2.50),(-18,-3)], 145)
     Dg0_mb = -(4*M_N**2/3)*0.414 / pmb[1]**2; Dg0_mb_e = abs(Dg0_mb)*2*emb[1]/pmb[1]
@@ -1252,77 +1598,40 @@ def main():
     print(f"  MB-hQCD (lam=8.13, 145 pts): kN={pmb[0]:.4f}({emb[0]:.4f}), mS={pmb[1]:.3f}({emb[1]:.3f}), Dg0={Dg0_mb:+.3f}({Dg0_mb_e:.3f}) | chi2/142={fmb:.1f}/142={fmb/nmb:.3f}")
     print(f"  MB-hQCD (low-|t|<=2, 97pt):  kN={pmbl[0]:.4f}({embl[0]:.4f}), mS={pmbl[1]:.3f}({embl[1]:.3f}) | chi2/94={fmbl:.1f}/94={fmbl/nmbl:.3f} (vs mz19 {f19l:.1f}/94={f19l/n19l:.3f})")
     print(f"  MB-hQCD + R_kin (145 pts):   kN={pmbk[0]:.4f}({embk[0]:.4f}), mS={pmbk[1]:.3f}({embk[1]:.3f}), Dg0={Dg0_mbk:+.3f} | chi2/142={fmbk:.1f}/142={fmbk/nmbk:.3f}")
-    # Verify exact reproduction of CLAS12 combined fit (1.700, -0.38, 1.38) and MB failure!
     assert abs(p19r[0] - 1.699) < 0.005 and abs(p19r[1] + 0.386) < 0.005 and abs(p19r[2] - 1.382) < 0.01
     assert fmb / nmb > 2.45 and f19n / n19n < 0.95 and pmb[0] > 0.50 and abs(Dg0_mb) < 0.15
 
-    # Exact Hackett 34-bin chi^2 comparison for mz19, mz22, MB-hQCD
     Ag_err_l = np.sqrt(np.diag(lat["AgDg_cov"])[:34]); Dg_err_l = np.sqrt(np.diag(lat["AgDg_cov"])[34:])
     chi2_A_shape_19 = float(np.sum(((0.501/(1+mt_l/p19n[0]**2)**3 - lat["Ag"])/Ag_err_l)**2))/34.0
+    chi2_A_shape_19f = float(np.sum(((0.501/(1+mt_l/p19f[0]**2)**3 - lat["Ag"])/Ag_err_l)**2))/34.0
     chi2_A_shape_22 = float(np.sum(((0.501/(1+mt_l/p22f[0]**2)**3 - lat["Ag"])/Ag_err_l)**2))/34.0
     chi2_A_shape_mb = float(np.sum(((softwall_Ag_j2(mt_l, 0.501, pmb[0]) - lat["Ag"])/Ag_err_l)**2))/34.0
     chi2_D_19 = float(np.sum(((4*p19n[1]/(1+mtD_l/p19n[2]**2)**3 - lat["Dg"])/Dg_err_l)**2))/33.0
+    chi2_D_19f = float(np.sum(((4*p19f[1]/(1+mtD_l/p19f[2]**2)**3 - lat["Dg"])/Dg_err_l)**2))/33.0
     chi2_D_22 = float(np.sum(((4*p22f[1]/(1+mtD_l/p22f[2]**2)**3 - lat["Dg"])/Dg_err_l)**2))/33.0
-    print(f"  Hackett 34-bin shape/Dg chi2/bin: mz19 Ag_sh={chi2_A_shape_19:.2f}, Dg={chi2_D_19:.2f} | mz22 Ag_sh={chi2_A_shape_22:.2f}, Dg={chi2_D_22:.2f} | MB Ag_sh={chi2_A_shape_mb:.2f}")
-    assert chi2_A_shape_19 < 1.2 and chi2_A_shape_22 > 5.0 and chi2_A_shape_mb > 25.0
+    print(f"  Hackett 34-bin shape/Dg chi2/bin: mz19(fixN) Ag_sh={chi2_A_shape_19:.2f}, Dg={chi2_D_19:.2f} | mz19(freeN) Ag_sh={chi2_A_shape_19f:.2f}, Dg={chi2_D_19f:.2f} | mz22(freeN) Ag_sh={chi2_A_shape_22:.2f}, Dg={chi2_D_22:.2f} | MB Ag_sh={chi2_A_shape_mb:.2f}")
+    assert chi2_A_shape_19 < 1.2 and chi2_A_shape_19f < 0.6 and chi2_A_shape_22 > 5.0 and chi2_A_shape_mb > 25.0
 
     # =========================================================================
-    # SECTION 3: NLO GPD Diagnosis (Phase-Space Contamination, CFF Amplification, Complex DD, Clean Joint Fit)
+    # SECTION 3A: NLO GPD Phase-Space Audit, CFF Amplification & UNRESTRICTED Profiles
     # =========================================================================
-    print("\n[3] NLO GPD PHASE-SPACE AUDIT, AMPLIFICATION THEOREM & CLEAN DOUBLE-CUT JOINT FITS")
+    print("\n[3A] NLO GPD PHASE-SPACE AUDIT, AMPLIFICATION THEOREM & FULL UNRESTRICTED m_Ag PROFILES")
     n56 = sum(p["xi"] > 0.45 for p in diff); n56_hi = sum(p["xi"] > 0.45 and p["mt"] > 2.5 for p in diff)
     n38 = sum(p["xi"] > 0.50 for p in diff); n38_hi = sum(p["xi"] > 0.50 and p["mt"] > 2.5 for p in diff)
     n38_t20 = sum(p["xi"] > 0.50 and p["mt"] <= 2.0 for p in diff)
     print(f"  Phase-space audit: xi>0.45 -> {n56_hi}/{n56} ({n56_hi/n56*100:.1f}%) have -t>2.5 GeV^2; xi>0.50 -> {n38_hi}/{n38} ({n38_hi/n38*100:.1f}%) have -t>2.5 GeV^2 (only {n38_t20} have -t<=2.0!)")
     assert n56 == 56 and n56_hi == 34 and n38 == 38 and n38_hi == 31 and n38_t20 == 3
 
-    # Amplification factor at -t = [0, 1, 2] GeV^2
     for tag, ag0, aq0 in [("CT18", 0.414, 0.586), ("ETMC26", ETMC["Ag0"], ETMC["Aq0"])]:
         Agv = ag0/(1+np.array([0.0,1.0,2.0])/1.262**2)**2; Aqv = aq0/(1+np.array([0.0,1.0,2.0])/1.477**2)**2
         r = np.abs(cq4*Aqv)/(cg4*Agv); amp = np.sqrt(1+r**2)/np.abs(1-r)
         print(f"  Destructive amp A_int(-t=0,1,2) [{tag:6s}]: r={np.round(r,2)} -> A_int={np.round(amp,2)}x")
 
-    # Fast profile-likelihood tests on mA_g at Hackett's 1.262 GeV
     def mk_sub(cond):
         sub = [p for p in diff if cond(p)]
         return {"n": len(sub), "E": np.array([p["E"] for p in sub]), "mt": np.array([p["mt"] for p in sub]),
                 "xi": np.array([p["xi"] for p in sub]), "y": np.array([p["y"] for p in sub]),
                 "pt_err": np.array([p["pt_err"] for p in sub]), "exp": np.array([p["exp"] for p in sub])}
-
-    def prof_sigma_1262(dsub, cqv, cgv, aem, mode, d_cff, use_cx, hcut):
-        mA_grid = np.array([0.95, 1.05, 1.15, 1.262, 1.35, 1.45, 1.55, 1.65, 1.75, 1.85, 1.95, 2.05, 2.15, 2.30, 2.45])
-        pref = gpd_pref(dsub["E"], aem)
-        img = radyushkin_im_re_ratio(dsub["xi"], 1.15, 5.5, 2) if use_cx else None
-        imq = radyushkin_im_re_ratio(dsub["xi"], 0.50, 3.2, 1) if use_cx else None
-        Aq = 0.586/(1+dsub["mt"]/1.477**2)**2; Cq = -0.325/(1+dsub["mt"]/0.81**2)**2
-        vals = []
-        for mA in mA_grid:
-            Ag = 0.414/(1+dsub["mt"]/mA**2)**2
-            def f2(p2):
-                C0, mC = p2
-                if C0 < -3.5 or C0 > 0.0 or mC < 0.25 or mC > 3.5: return 1e12
-                Cg = C0/(1+dsub["mt"]/mC**2)**3
-                Qgg, Qgq, Qqq, G2, Snet = gpd_Q(dsub["mt"], dsub["xi"], Ag, Cg, Aq, Cq, cqv, cgv, img, imq)
-                if hcut and np.any(np.real(Snet) <= 0): return 1e12
-                if mode == "flat30":
-                    yp = pref * G2; s2 = dsub["pt_err"]**2 + (0.30*dsub["y"])**2
-                    return chi2_nuis(yp, dsub["y"], np.sqrt(s2), dsub["exp"], True)[0]
-                else:
-                    yp, vth = cff_mean_var(pref, Qgg, Qgq, Qqq, d_cff)
-                    s2 = dsub["pt_err"]**2 + vth
-                    c2 = chi2_nuis(yp, dsub["y"], np.sqrt(s2), dsub["exp"], True)[0]
-                    return c2 + (float(np.sum(np.log(s2))) if mode == "cff_det" else 0.0)
-            best = 1e18
-            for st in [[-0.45, 0.90], [-0.15, 2.20], [-1.50, 0.90]]:
-                r = minimize(f2, st, method="Nelder-Mead", options={"xatol": 1e-3, "fatol": 1e-3, "maxiter": 600})
-                if r.fun < best: best = r.fun
-            vals.append(best)
-        vals = np.array(vals)
-        phys = (mA_grid >= 1.25)
-        vp = vals[phys] - np.min(vals[phys])
-        sig_phys = float(np.sqrt(max(0.0, vp[0])))  # mA_grid[phys][0] == 1.262!
-        mA_bp = float(mA_grid[phys][int(np.argmin(vp))])
-        return mA_bp, sig_phys
 
     s_48 = mk_sub(lambda p: p["xi"] > 0.45 and p["exp"] in ("gluex", "clas12"))
     s_56 = mk_sub(lambda p: p["xi"] > 0.45)
@@ -1330,40 +1639,125 @@ def main():
     s_12 = mk_sub(lambda p: p["xi"] > 0.45 and p["mt"] <= 2.0)
     s_53 = mk_sub(lambda p: p["xi"] > 0.40 and p["mt"] <= 2.0)
 
-    prof_tests = [
-        ("#10066 repro (48pt->25, flat30, real, cut)", s_48, cq3, cg3, ALPHA_EM_0,   "flat30",    0.30, False, True),
-        ("3-exp (56pt, flat30, real, cut)",            s_56, cq4, cg4, ALPHA_EM_GUO, "flat30",    0.30, False, True),
-        ("3-exp (56pt, cff40+det, Cx DD, phys)",       s_56, cq4, cg4, ALPHA_EM_GUO, "cff_det",   0.40, True,  False),
-        ("3-exp (56pt, muF=M_Jpsi, cff40_nodet, Cx)",  s_56, cq_hi, cg_hi, ALPHA_EM_GUO, "cff_nodet", 0.40, True, False),
-        ("3-exp LOW-t<=2.5 (22pt, cff40_nodet, Cx)",   s_22, cq4, cg4, ALPHA_EM_GUO, "cff_nodet", 0.40, True, False),
-        ("3-exp LOW-t<=2.5 (22pt, muF=M_Jpsi, Cx)",    s_22, cq_hi, cg_hi, ALPHA_EM_GUO, "cff_nodet", 0.40, True, False),
-        ("3-exp LOW-t<=2.0 (12pt, cff40_nodet, Cx)",   s_12, cq4, cg4, ALPHA_EM_GUO, "cff_nodet", 0.40, True, False),
-    ]
-    prof_res = {}
-    for lab, ds, cqv, cgv, aem, md, dc, cx, hc in prof_tests:
-        mb_p, sig_p = prof_sigma_1262(ds, cqv, cgv, aem, md, dc, cx, hc)
-        prof_res[lab] = (mb_p, sig_p)
-        print(f"  {lab:44s}: mA_phys={mb_p:.2f} GeV | tension @ 1.262 = {sig_p:.2f} sigma")
-    assert prof_res["#10066 repro (48pt->25, flat30, real, cut)"][1] > 4.5
-    assert prof_res["3-exp (56pt, cff40+det, Cx DD, phys)"][1] < 0.5
-    assert prof_res["3-exp LOW-t<=2.5 (22pt, cff40_nodet, Cx)"][1] < 2.4
-    assert prof_res["3-exp LOW-t<=2.5 (22pt, muF=M_Jpsi, Cx)"][1] < 2.25
-    assert prof_res["3-exp LOW-t<=2.5 (22pt, muF=M_Jpsi, Cx)"][0] <= 1.60
-    assert prof_res["3-exp LOW-t<=2.0 (12pt, cff40_nodet, Cx)"][1] < 1.4
+    mA_prof_grid = np.array([
+        0.45, 0.55, 0.65, 0.75, 0.80, 0.85, 0.875, 0.90, 0.95, 1.00, 1.05, 1.15,
+        1.262, 1.35, 1.45, 1.55, 1.65, 1.75, 1.85, 1.95, 2.05, 2.15, 2.30, 2.45, 2.70
+    ])
+    i1262 = int(np.argmin(np.abs(mA_prof_grid - 1.262)))
+    i095  = int(np.argmin(np.abs(mA_prof_grid - 0.95)))
 
-    # Clean double-cut iterative (D'Agostini-free & ln-det-bias-free!) Joint 3-exp + Hackett lattice fit
+    prof_cases = [
+        ("#10066 repro (25pt, flat30, real, cut)",       s_48, cq3,   cg3,   ALPHA_EM_0,   "flat30",    0.30, False, True,  0.414, 0.586),
+        ("56pt (xi>0.45), muF=mc, flat30, real, cut",    s_56, cq4,   cg4,   ALPHA_EM_GUO, "flat30",    0.30, False, True,  0.414, 0.586),
+        ("56pt (xi>0.45), muF=mc, cff40+det, Cx DD",     s_56, cq4,   cg4,   ALPHA_EM_GUO, "cff_det",   0.40, True,  False, 0.414, 0.586),
+        ("56pt (xi>0.45), muF=mc, cff40_nodet, Cx DD",   s_56, cq4,   cg4,   ALPHA_EM_GUO, "cff_nodet", 0.40, True,  False, 0.414, 0.586),
+        ("56pt (xi>0.45), muF=2GeV, cff40_nodet, Cx",    s_56, cq_2g, cg_2g, ALPHA_EM_GUO, "cff_nodet", 0.40, True,  False, 0.414, 0.586),
+        ("56pt (xi>0.45), muF=M_Jpsi, cff40_nodet, Cx",  s_56, cq_hi, cg_hi, ALPHA_EM_GUO, "cff_nodet", 0.40, True,  False, 0.414, 0.586),
+        ("56pt (xi>0.45), muF=M_Jpsi, cff40+det, Cx",    s_56, cq_hi, cg_hi, ALPHA_EM_GUO, "cff_det",   0.40, True,  False, 0.414, 0.586),
+        ("22pt (-t<=2.5), muF=mc, exp_only, Cx DD",      s_22, cq4,   cg4,   ALPHA_EM_GUO, "exp_only",  0.00, True,  False, 0.414, 0.586),
+        ("22pt (-t<=2.5), muF=mc, cff40_nodet, Cx DD",   s_22, cq4,   cg4,   ALPHA_EM_GUO, "cff_nodet", 0.40, True,  False, 0.414, 0.586),
+        ("22pt (-t<=2.5), muF=2GeV, cff40_nodet, Cx",    s_22, cq_2g, cg_2g, ALPHA_EM_GUO, "cff_nodet", 0.40, True,  False, 0.414, 0.586),
+        ("22pt (-t<=2.5), muF=M_Jpsi, exp_only, Cx",     s_22, cq_hi, cg_hi, ALPHA_EM_GUO, "exp_only",  0.00, True,  False, 0.414, 0.586),
+        ("22pt (-t<=2.5), muF=M_Jpsi, cff40_nodet, Cx",  s_22, cq_hi, cg_hi, ALPHA_EM_GUO, "cff_nodet", 0.40, True,  False, 0.414, 0.586),
+        ("22pt (-t<=2.5), muF=mc, cff40+det, Cx DD",     s_22, cq4,   cg4,   ALPHA_EM_GUO, "cff_det",   0.40, True,  False, 0.414, 0.586),
+        ("22pt (-t<=2.5), muF=M_Jpsi, cff40+det, Cx",    s_22, cq_hi, cg_hi, ALPHA_EM_GUO, "cff_det",   0.40, True,  False, 0.414, 0.586),
+        ("12pt (-t<=2.0), muF=mc, cff40_nodet, Cx DD",   s_12, cq4,   cg4,   ALPHA_EM_GUO, "cff_nodet", 0.40, True,  False, 0.414, 0.586),
+        ("12pt (-t<=2.0), muF=M_Jpsi, cff40_nodet, Cx",  s_12, cq_hi, cg_hi, ALPHA_EM_GUO, "cff_nodet", 0.40, True,  False, 0.414, 0.586),
+        ("53pt (xi>.4,t<=2), muF=mc, exp_only, Cx",      s_53, cq4,   cg4,   ALPHA_EM_GUO, "exp_only",  0.00, True,  False, 0.414, 0.586),
+        ("53pt (xi>.4,t<=2), muF=mc, cff40_nodet, Cx",   s_53, cq4,   cg4,   ALPHA_EM_GUO, "cff_nodet", 0.40, True,  False, 0.414, 0.586),
+        ("53pt (xi>.4,t<=2), muF=M_Jpsi, cff40_nodet",   s_53, cq_hi, cg_hi, ALPHA_EM_GUO, "cff_nodet", 0.40, True,  False, 0.414, 0.586),
+        # Anchor dependence on clean 22pt sample:
+        ("22pt, muF=mc, cff40_nodet [ETMC Ag0=0.378]",   s_22, cq4,   cg4,   ALPHA_EM_GUO, "cff_nodet", 0.40, True,  False, Ag3_etmc, 1.0 - Ag3_etmc),
+        ("22pt, muF=mc, cff40_nodet [Hackett Ag0=0.497]",s_22, cq4,   cg4,   ALPHA_EM_GUO, "cff_nodet", 0.40, True,  False, p_ub[0],  1.0 - p_ub[0]),
+        ("22pt, muF=MJ, cff40_nodet [Hackett Ag0=0.497]",s_22, cq_hi, cg_hi, ALPHA_EM_GUO, "cff_nodet", 0.40, True,  False, p_ub[0],  1.0 - p_ub[0]),
+    ]
+
+    prof_store = {}
+    print("  --- Unrestricted Profile Summary over m_Ag in [0.45, 2.70] GeV (ZERO artificial >=1.25 cut!) ---")
+    for lab, ds, cqv, cgv, aem, md, dc, cx, hc, ag0v, aq0v in prof_cases:
+        vals, bC0, bmC, smin = gpd_unrestricted_profile(
+            ds, cqv, cgv, mA_prof_grid, mode=md, d_cff=dc, use_cx=cx, hcut=hc, aem=aem, Ag0=ag0v, Aq0=aq0v
+        )
+        fmin = float(np.min(vals)); ib = int(np.argmin(vals))
+        d1262 = float(vals[i1262] - fmin); sig = float(np.sqrt(max(0.0, d1262)))
+        # Also record gluon-dominated (Re S_net > 0 everywhere) local min for physical insight
+        gdom = (smin > 0.0)
+        mA_gd = float(mA_prof_grid[gdom][int(np.argmin(vals[gdom]))]) if np.any(gdom) else np.nan
+        prof_store[lab] = (vals, bC0, bmC, smin, fmin, float(mA_prof_grid[ib]), d1262, sig)
+        print(f"  {lab:47s} | mA_min={mA_prof_grid[ib]:5.3f} | dchi2(1.262)={d1262:6.2f} ({sig:4.2f}s) | gdom_min={mA_gd:5.3f}")
+
+    # Assert Reviewer Request 1 exact numbers!
+    v_det, bC_det, bm_det, sm_det, fmin_det, mA_det, d1262_det, sig_det = prof_store["56pt (xi>0.45), muF=mc, cff40+det, Cx DD"]
+    d1262_det_ge095 = float(v_det[i1262] - np.min(v_det[i095:]))
+    v_mj_nd = prof_store["56pt (xi>0.45), muF=M_Jpsi, cff40_nodet, Cx"]
+    # Also verify that muF=M_Jpsi cff40+det runs away all the way to mA -> 0 (0.05 GeV)
+    v_mj_lo, _, _, _ = gpd_unrestricted_profile(s_56, cq_hi, cg_hi, np.array([0.05, 0.45, 1.262]), mode="cff_det", d_cff=0.40)
+    print(f"\n  [Reviewer Request 1 Check] 56pt cff40+det unrestricted min at mA={mA_det:.3f} GeV (0.875 has dchi2={v_det[6]-fmin_det:.3f}):")
+    print(f"    Unrestricted dchi2(1.262) = {d1262_det:.2f} ({sig_det:.2f}s); on original >=0.95 grid dchi2(1.262) = {d1262_det_ge095:.2f} ({np.sqrt(d1262_det_ge095):.2f}s) at 0.95 edge.")
+    print(f"    56pt muF=M_Jpsi cff40_nodet exact: dchi2(1.262) = {v_mj_nd[6]:.4f} (sqrt = {v_mj_nd[7]:.4f} -> {v_mj_nd[7]:.2f}s at 11.198% CLAS12 syst; 2.73s at 11.13%).")
+    print(f"    56pt muF=M_Jpsi cff40+det runaway check: mA=0.05 GeV drops further by {v_mj_lo[1]-v_mj_lo[0]:.2f} below 0.45 edge -> dchi2(1.262)={v_mj_lo[2]-v_mj_lo[0]:.2f} ({np.sqrt(v_mj_lo[2]-v_mj_lo[0]):.2f}s).")
+    assert 0.80 <= mA_det <= 0.90 and abs(d1262_det - 6.57) < 0.20 and abs(d1262_det_ge095 - 5.94) < 0.20
+    assert v_mj_lo[0] < v_mj_lo[1]
+    assert abs(v_mj_nd[7] - 2.725) < 0.02
+    assert abs(prof_store["22pt (-t<=2.5), muF=mc, cff40_nodet, Cx DD"][7] - 2.25) < 0.05
+    assert abs(prof_store["22pt (-t<=2.5), muF=M_Jpsi, cff40_nodet, Cx"][7] - 2.18) < 0.05
+    assert abs(prof_store["12pt (-t<=2.0), muF=mc, cff40_nodet, Cx DD"][7] - 1.21) < 0.05
+    assert abs(prof_store["53pt (xi>.4,t<=2), muF=mc, cff40_nodet, Cx"][7] - 3.03) < 0.05
+
+    # Print complete 25-point unrestricted profiles for the 4 key benchmark cases
+    print("\n  --- Complete Unrestricted Profile Curves Delta_chi2(m_Ag) for Key Cases ---")
+    hdr_cases = [
+        ("56pt cff40+det (mc)",      "56pt (xi>0.45), muF=mc, cff40+det, Cx DD"),
+        ("56pt cff40_nodet (mc)",    "56pt (xi>0.45), muF=mc, cff40_nodet, Cx DD"),
+        ("56pt cff40_nodet (M_Jpsi)","56pt (xi>0.45), muF=M_Jpsi, cff40_nodet, Cx"),
+        ("22pt cff40_nodet (mc)",    "22pt (-t<=2.5), muF=mc, cff40_nodet, Cx DD"),
+        ("22pt cff40_nodet (M_Jpsi)","22pt (-t<=2.5), muF=M_Jpsi, cff40_nodet, Cx"),
+    ]
+    print("    m_Ag  | " + " | ".join(f"{h:19s}" for h, _ in hdr_cases) + " | minReS(22,mc)")
+    for k, mAv in enumerate(mA_prof_grid):
+        cols = []
+        for _, key in hdr_cases:
+            vals, _, _, _, fmin, _, _, _ = prof_store[key]
+            dc = vals[k] - fmin
+            cols.append(f"{dc:6.2f} ({np.sqrt(max(0.0, dc)):4.2f}s)     ")
+        s22 = prof_store["22pt (-t<=2.5), muF=mc, cff40_nodet, Cx DD"][3][k]
+        print(f"   {mAv:5.3f} | " + " | ".join(cols) + f" | {s22:+7.3f}")
+
+    # Correlated global CFF(40%) profile checks (continuous 4D Nelder-Mead polish over C0, mC, eps_g, eps_q)
+    print("\n  --- Correlated Global CFF(40%) Profile Checks (2 global nuisances eps_g, eps_q, continuous polish) ---")
+    for lab, ds, cqv, cgv, ln_flag in [
+        ("22pt muF=mc   CORR-CFF Gauss (1+eps>0.05)", s_22, cq4,   cg4,   False),
+        ("22pt muF=mc   CORR-CFF LogNorm exp(eps)",   s_22, cq4,   cg4,   True),
+        ("22pt muF=MJ   CORR-CFF Gauss (1+eps>0.05)", s_22, cq_hi, cg_hi, False),
+        ("22pt muF=MJ   CORR-CFF LogNorm exp(eps)",   s_22, cq_hi, cg_hi, True),
+        ("53pt muF=mc   CORR-CFF Gauss (1+eps>0.05)", s_53, cq4,   cg4,   False),
+        ("53pt muF=mc   CORR-CFF LogNorm exp(eps)",   s_53, cq4,   cg4,   True),
+    ]:
+        p_c, be_c = gpd_corr_profile_mA(ds, cqv, cgv, mA_prof_grid, d_cff=0.40, lognorm=ln_flag)
+        fm = float(np.min(p_c)); ib = int(np.argmin(p_c))
+        d1 = float(p_c[i1262] - fm)
+        print(f"  {lab:44s} | fmin={fm:5.2f} at mA={mA_prof_grid[ib]:5.3f} (eps={be_c[ib][0]:+.2f},{be_c[ib][1]:+.2f}) | dchi2(1.262)={d1:5.2f} ({np.sqrt(max(0,d1)):.2f}s, eps={be_c[i1262][0]:+.2f},{be_c[i1262][1]:+.2f})")
+
+    # =========================================================================
+    # SECTION 3B: Audit of Withdrawn Lattice-Dominated Joint Fit & GENUINE J/psi-Only NLO GPD
+    # =========================================================================
+    print("\n[3B] LATTICE-DOMINANCE AUDIT OF WITHDRAWN JOINT FIT & GENUINE J/psi-ONLY NLO GPD DETERMINATIONS")
     var_Aq = np.diag(lat["AqDq_cov"])[:34]; var_Dq = np.diag(lat["AqDq_cov"])[34:]
-    def joint_clean(dsub, anchor_etmc=False):
-        E, mt, xi, yo, pe, ex = dsub["E"], dsub["mt"], dsub["xi"], dsub["y"], dsub["pt_err"], dsub["exp"]
-        pref = gpd_pref(E, ALPHA_EM_GUO)
-        img = radyushkin_im_re_ratio(xi, 1.15, 5.5, 2); imq = radyushkin_im_re_ratio(xi, 0.50, 3.2, 1)
+
+    # Diagnostic ablation ONLY: verify Reviewer Request 2 (0 J/psi pts vs 22-pt joint)
+    def _ablation_joint(dsub=None):
         p = np.array([0.495, 1.26, -0.45, 0.85, 0.505, 1.47, -0.28, 1.15])
-        if anchor_etmc: p[0] = 0.41; p[4] = 0.59
-        for _ in range(5):
-            Qgg, Qgq, Qqq, _, _ = gpd_Q(mt, xi, p[0]/(1+mt/p[1]**2)**2, p[2]/(1+mt/p[3]**2)**3,
-                                        p[4]/(1+mt/p[5]**2)**2, p[6]/(1+mt/p[7]**2)**3, cq4, cg4, img, imq)
-            _, vth = cff_mean_var(pref, Qgg, Qgq, Qqq, 0.40)
-            s2f = pe**2 + vth
+        n_iter = 1 if dsub is None else 5
+        if dsub is not None:
+            E, mt, xi, yo, pe, ex = dsub["E"], dsub["mt"], dsub["xi"], dsub["y"], dsub["pt_err"], dsub["exp"]
+            pref = gpd_pref(E, ALPHA_EM_GUO)
+            img = radyushkin_im_re_ratio(xi, 1.15, 5.5, 2); imq = radyushkin_im_re_ratio(xi, 0.50, 3.2, 1)
+        for _ in range(n_iter):
+            if dsub is not None:
+                Qgg, Qgq, Qqq, _, _ = gpd_Q(mt, xi, p[0]/(1+mt/p[1]**2)**2, p[2]/(1+mt/p[3]**2)**3,
+                                            p[4]/(1+mt/p[5]**2)**2, p[6]/(1+mt/p[7]**2)**3, cq4, cg4, img, imq)
+                _, vth = cff_mean_var(pref, Qgg, Qgq, Qqq, 0.40)
+                s2f = pe**2 + vth
             def obj(q):
                 Ag_m = q[0]/(1+mt_l/q[1]**2)**2; Dg_m = 4*q[2]/(1+mtD_l/q[3]**2)**3
                 Aq_m = q[4]/(1+mt_l/q[5]**2)**2; Dq_m = 4*q[6]/(1+mtD_l/q[7]**2)**3
@@ -1372,29 +1766,163 @@ def main():
                 c_lat = (float(np.sum(wA*(lat["Ag"] - zh*Ag_m)**2) + ((zh-1)/sigZ_ag)**2)
                          + float(np.sum((lat["Dg"] - Dg_m)**2/var_Dg))
                          + float(np.sum((lat["Aq"] - Aq_m)**2/var_Aq))
-                         + float(np.sum((lat["Dq"] - Dq_m)**2/var_Dq)))
-                c_msr = ((q[0] + q[4] - 1.0)/0.005)**2
-                if anchor_etmc: c_msr += ((q[0] - ETMC["Ag0"])/ETMC["Ag0_err"])**2
+                         + float(np.sum((lat["Dq"] - Dq_m)**2/var_Dq))
+                         + ((q[0] + q[4] - 1.0)/0.005)**2)
+                if dsub is None:
+                    return c_lat
                 _, _, _, G2, _ = gpd_Q(mt, xi, q[0]/(1+mt/q[1]**2)**2, q[2]/(1+mt/q[3]**2)**3,
                                        q[4]/(1+mt/q[5]**2)**2, q[6]/(1+mt/q[7]**2)**3, cq4, cg4, img, imq)
                 c_exp, _ = chi2_nuis(pref*G2, yo, np.sqrt(s2f), ex, True)
-                return c_lat + c_msr + c_exp
-            p, e, cov, f0, _ = fit_hess(obj, p, [(0.2,0.8),(0.5,3.5),(-3,0.5),(0.3,3.5),(0.2,0.8),(0.5,3.5),(-3,0.5),(0.3,3.5)], 134 + dsub["n"])
-        _, _, _, G2, _ = gpd_Q(mt, xi, p[0]/(1+mt/p[1]**2)**2, p[2]/(1+mt/p[3]**2)**3,
-                               p[4]/(1+mt/p[5]**2)**2, p[6]/(1+mt/p[7]**2)**3, cq4, cg4, img, imq)
-        c_exp, _ = chi2_nuis(pref*G2, yo, np.sqrt(s2f), ex, True)
-        return p, e, cov, c_exp, f0 - c_exp
+                return c_lat + c_exp
+            p, e, _, _, _ = fit_hess(obj, p, [(0.2,0.8),(0.5,3.5),(-3,0.5),(0.3,3.5),(0.2,0.8),(0.5,3.5),(-3,0.5),(0.3,3.5)],
+                                     134 + (0 if dsub is None else dsub["n"]))
+        return p, e
 
-    pj22, ej22, _, ce22, cl22 = joint_clean(s_22, False)
-    pj22e, ej22e, _, ce22e, cl22e = joint_clean(s_22, True)
-    pj53, ej53, _, ce53, cl53 = joint_clean(s_53, False)
-    print(f"  Joint CLEAN (xi>0.45,-t<=2.5, n=22): Ag0={pj22[0]:.3f}({ej22[0]:.3f}), mAg={pj22[1]:.3f}({ej22[1]:.3f}), Dg0={4*pj22[2]:+.3f}({4*ej22[2]:.3f}), mCg={pj22[3]:.3f}({ej22[3]:.3f}) | Dq0={4*pj22[6]:+.3f}({4*ej22[6]:.3f}) | chi2_exp={ce22:.1f}/22")
-    print(f"  Joint CLEAN (+ETMC26, n=22):         Ag0={pj22e[0]:.3f}({ej22e[0]:.3f}), mAg={pj22e[1]:.3f}({ej22e[1]:.3f}), Dg0={4*pj22e[2]:+.3f}({4*ej22e[2]:.3f}), mCg={pj22e[3]:.3f}({ej22e[3]:.3f}) | Dq0={4*pj22e[6]:+.3f}({4*ej22e[6]:.3f}) | chi2_exp={ce22e:.1f}/22")
-    print(f"  Joint CLEAN (xi>0.40,-t<=2.0, n=53): Ag0={pj53[0]:.3f}({ej53[0]:.3f}), mAg={pj53[1]:.3f}({ej53[1]:.3f}), Dg0={4*pj53[2]:+.3f}({4*ej53[2]:.3f}), mCg={pj53[3]:.3f}({ej53[3]:.3f}) | Dq0={4*pj53[6]:+.3f}({4*ej53[6]:.3f}) | chi2_exp={ce53:.1f}/53")
-    assert abs(pj22[1] - 1.269) < 0.01 and abs(4*pj22[2] + 1.93) < 0.08 and abs(4*pj22[6] + 1.00) < 0.08
+    p_lat0, e_lat0 = _ablation_joint(None)
+    p_oldj, e_oldj = _ablation_joint(s_22)
+    print(f"  [Reviewer Request 2 Audit - WITHDRAWN] Lattice-only (0 J/psi pts): mAg={p_lat0[1]:.3f}({e_lat0[1]:.3f}), Dg0={4*p_lat0[2]:+.3f}({4*e_lat0[2]:.3f})")
+    print(f"  [Reviewer Request 2 Audit - WITHDRAWN] Old 22pt joint (+lattice):  mAg={p_oldj[1]:.3f}({e_oldj[1]:.3f}), Dg0={4*p_oldj[2]:+.3f}({4*e_oldj[2]:.3f})")
+    print("  -> Confirmed lattice-dominated (shifts by only 0.008 GeV and 0.07); REPLACED below by genuine J/psi-only determinations!")
+    assert abs(p_lat0[1] - 1.261) < 0.005 and abs(4*p_lat0[2] + 1.858) < 0.01
+    assert abs(p_oldj[1] - 1.269) < 0.005 and abs(4*p_oldj[2] + 1.930) < 0.01
+
+    # Verify rotated (u,v) quadrature convergence to <1e-4 on prof_mA before running full 3D grids
+    _mA_chk = np.array([1.262, 1.45, 1.65, 1.85, 2.20])
+    _C0_chk = np.array([-2.0, -0.5, -0.2]); _mC_chk = np.array([0.60, 1.00, 1.80])
+    _q65 = gpd_corr_lognorm_3d(s_22, cq4, cg4, _mA_chk, _C0_chk, _mC_chk, n_v=65, n_u=95)
+    _q111 = gpd_corr_lognorm_3d(s_22, cq4, cg4, _mA_chk, _C0_chk, _mC_chk, n_v=111, n_u=151)
+    _qerr22 = float(np.max(np.abs((np.min(_q65, axis=(1,2)) - np.min(_q65)) - (np.min(_q111, axis=(1,2)) - np.min(_q111)))))
+    _q75_53 = gpd_corr_lognorm_3d(s_53, cq4, cg4, _mA_chk, _C0_chk, _mC_chk, n_v=75, n_u=111)
+    _q111_53 = gpd_corr_lognorm_3d(s_53, cq4, cg4, _mA_chk, _C0_chk, _mC_chk, n_v=111, n_u=151)
+    _qerr53 = float(np.max(np.abs((np.min(_q75_53, axis=(1,2)) - np.min(_q75_53)) - (np.min(_q111_53, axis=(1,2)) - np.min(_q111_53)))))
+    print(f"  [Quadrature check] Rotated (u,v) convergence vs 111x151 max |Delta prof_mA|: 22pt(65x95)={_qerr22:.2e}, 53pt(75x111)={_qerr53:.2e}")
+    assert _qerr22 < 1e-4 and _qerr53 < 1e-4
+
+    # Genuine J/psi-only NLO GPD 3D grid posteriors (ZERO Hackett gluon data in the objective!)
+    mA_3d_arr = np.sort(np.unique(np.concatenate([np.linspace(0.45, 2.75, 47), [0.875, 1.262]])))
+    C0_3d_arr = np.linspace(-2.5, 0.0, 51)     # Dg(0) in [-10, 0]
+    mC_3d_arr = np.linspace(0.35, 2.85, 51)
+
+    def _trap_w(x):
+        w = np.empty_like(x)
+        w[0] = 0.5 * (x[1] - x[0]); w[-1] = 0.5 * (x[-1] - x[-2])
+        w[1:-1] = 0.5 * (x[2:] - x[:-2])
+        return w
+
+    def analyze_jpsi_only_3d(label, nll2, Ag0=0.414, mAq=1.477, Aq0_rT=0.586, Dq0_rT=-1.30, Dq0_err=0.49, mCq_gj=0.81):
+        fmin = float(np.min(nll2))
+        idx = np.unravel_index(int(np.argmin(nll2)), nll2.shape)
+        mA_b, Dg0_b, mC_b = float(mA_3d_arr[idx[0]]), float(4.0*C0_3d_arr[idx[1]]), float(mC_3d_arr[idx[2]])
+        prof_mA = np.min(nll2, axis=(1, 2)) - fmin
+        d1262 = float(prof_mA[int(np.argmin(np.abs(mA_3d_arr - 1.262)))])
+        mA_1s = mA_3d_arr[prof_mA <= 1.0]
+
+        dmA = _trap_w(mA_3d_arr); dC0 = _trap_w(C0_3d_arr); dmC = _trap_w(mC_3d_arr)
+        w = np.exp(-0.5 * (nll2 - fmin)) * (dmA[:, None, None] * dC0[None, :, None] * dmC[None, None, :])
+        w /= np.sum(w)
+
+        mA_g3 = np.broadcast_to(mA_3d_arr[:, None, None], nll2.shape)
+        Dg0_g3 = np.broadcast_to(4.0 * C0_3d_arr[None, :, None], nll2.shape)
+        mC_g3 = np.broadcast_to(mC_3d_arr[None, None, :], nll2.shape)
+
+        def qstats(v3d):
+            v = v3d.ravel(); ww = w.ravel()
+            o = np.argsort(v); vs = v[o]; ws = np.cumsum(ww[o])
+            q16, q50, q84 = np.interp([0.158655, 0.5, 0.841345], ws, vs)
+            return float(q50), float(q16), float(q84)
+
+        qA = qstats(mA_g3); qD = qstats(Dg0_g3); qM = qstats(mC_g3)
+        Ag_med, Ag_16, Ag_84, Ag_map = [], [], [], []
+        Dg_med, Dg_16, Dg_84, Dg_map = [], [], [], []
+        for mtv in t_grid:
+            q50, q16, q84 = qstats(Ag0 / (1.0 + mtv / mA_g3**2)**2)
+            Ag_med.append(q50); Ag_16.append(q16); Ag_84.append(q84); Ag_map.append(Ag0 / (1.0 + mtv / mA_b**2)**2)
+            q50, q16, q84 = qstats(Dg0_g3 / (1.0 + mtv / mC_g3**2)**3)
+            Dg_med.append(q50); Dg_16.append(q16); Dg_84.append(q84); Dg_map.append(Dg0_b / (1.0 + mtv / mC_b**2)**3)
+
+        # Propagate posterior samples into RG-invariant D_tot(0), r_Theta and Syamtomov GJ SDMEs
+        rng = np.random.default_rng(42)
+        flat_idx = rng.choice(w.size, size=8000, p=w.ravel())
+        iA_s, iC_s, im_s = np.unravel_index(flat_idx, nll2.shape)
+        mA_s = mA_3d_arr[iA_s]; Dg0_s = 4.0 * C0_3d_arr[iC_s]; mC_s = mC_3d_arr[im_s]
+        Dq0_s = rng.normal(Dq0_rT, Dq0_err, size=8000)
+        Dtot_s = Dg0_s + Dq0_s
+        rT_s = np.sqrt(np.maximum(0.0, (6.0*(2.0*Ag0/mA_s**2 + 2.0*Aq0_rT/mAq**2) - (9.0/(2.0*M_N**2))*Dtot_s)*HBAR_C_FM**2))
+        Dtot_q = np.percentile(Dtot_s, [15.8655, 50.0, 84.1345])
+        rT_q = np.percentile(rT_s, [15.8655, 50.0, 84.1345])
+
+        # Consistent momentum sum rule Aq(0) = 1 - Ag(0) = Aq0_rT in Syamtomov Eq. (4) & (6)!
+        mt_gj = 2.0; Aq2 = Aq0_rT/(1+mt_gj/mAq**2)**2; Dq2 = Dq0_rT/(1+mt_gj/mCq_gj**2)**2
+        gp_s, r00_s, r1m1_s, sens_s, ctrl_s = [], [], [], [], []
+        for k in range(2000):
+            ag2 = Ag0/(1+mt_gj/mA_s[k]**2)**2; dg2 = Dg0_s[k]/(1+mt_gj/mC_s[k]**2)**3
+            gp = gamma_phi_v3(mt_gj, ag2, Aq2, 0.0, 0.0, dg2, Dq2)
+            r00, r1m1, sens, ctrl, _, _ = syamtomov_gj_v3(4.30, mt_gj, ag2, 0.0, gp)
+            gp_s.append(gp); r00_s.append(r00); r1m1_s.append(r1m1); sens_s.append(sens); ctrl_s.append(ctrl)
+        gj_q = {
+            "gphi": np.percentile(gp_s,   [15.8655, 50.0, 84.1345]),
+            "r00":  np.percentile(r00_s,  [15.8655, 50.0, 84.1345]),
+            "r1m1": np.percentile(r1m1_s, [15.8655, 50.0, 84.1345]),
+            "sens": np.percentile(sens_s, [15.8655, 50.0, 84.1345]),
+            "ctrl": np.percentile(ctrl_s, [15.8655, 50.0, 84.1345]),
+        }
+        print(f"\n  [J/psi-ONLY: {label}]  fmin={fmin:.2f}, dchi2(1.262)={d1262:.2f} ({np.sqrt(max(0,d1262)):.2f}s)")
+        print(f"    MAP: mA={mA_b:.3f} (prof 1s [{mA_1s[0]:.3f},{mA_1s[-1]:.3f}]), Dg0={Dg0_b:+.2f}, mC={mC_b:.3f}")
+        print(f"    Bayes med [16,84]: mA={qA[0]:.3f} [{qA[1]:.3f},{qA[2]:.3f}], Dg0={qD[0]:+.2f} [{qD[1]:+.2f},{qD[2]:+.2f}], mC={qM[0]:.3f} [{qM[1]:.3f},{qM[2]:.3f}]")
+        print(f"    Finite-t: Ag(1.0)={Ag_med[3]:.3f} [{Ag_16[3]:.3f},{Ag_84[3]:.3f}], Ag(2.0)={Ag_med[5]:.3f} [{Ag_16[5]:.3f},{Ag_84[5]:.3f}] | Dg(1.0)={Dg_med[3]:+.3f} [{Dg_16[3]:+.3f},{Dg_84[3]:+.3f}], Dg(2.0)={Dg_med[5]:+.3f} [{Dg_16[5]:+.3f},{Dg_84[5]:+.3f}]")
+        return {
+            "fmin": fmin, "d1262": d1262, "map": (mA_b, Dg0_b, mC_b), "prof_mA_1s": (float(mA_1s[0]), float(mA_1s[-1])),
+            "mA_q": qA, "Dg0_q": qD, "mC_q": qM,
+            "Ag_med": np.array(Ag_med), "Ag_16": np.array(Ag_16), "Ag_84": np.array(Ag_84), "Ag_map": np.array(Ag_map),
+            "Dg_med": np.array(Dg_med), "Dg_16": np.array(Dg_16), "Dg_84": np.array(Dg_84), "Dg_map": np.array(Dg_map),
+            "Dtot_q": Dtot_q, "rT_q": rT_q, "gj_q": gj_q,
+        }
+
+    # Evaluate primary & sensitivity J/psi-only 3D posteriors (exact converged rotated (u,v) quadrature)
+    c2_22_mc_exp, _ = gpd_chi2_grid_3d(s_22, cq4,   cg4,   mA_3d_arr, C0_3d_arr, mC_3d_arr, mode="exp_only")
+    c2_22_mc_nod, _ = gpd_chi2_grid_3d(s_22, cq4,   cg4,   mA_3d_arr, C0_3d_arr, mC_3d_arr, mode="cff_nodet", d_cff=0.40)
+    nll_22_mc_cor   = gpd_corr_lognorm_3d(s_22, cq4, cg4,  mA_3d_arr, C0_3d_arr, mC_3d_arr, d_cff=0.40, n_v=65, n_u=95)
+    nll_22_hi_cor   = gpd_corr_lognorm_3d(s_22, cq_hi, cg_hi, mA_3d_arr, C0_3d_arr, mC_3d_arr, d_cff=0.40, n_v=65, n_u=95)
+    c2_53_mc_exp, _ = gpd_chi2_grid_3d(s_53, cq4,   cg4,   mA_3d_arr, C0_3d_arr, mC_3d_arr, mode="exp_only")
+    nll_53_mc_cor   = gpd_corr_lognorm_3d(s_53, cq4, cg4,  mA_3d_arr, C0_3d_arr, mC_3d_arr, d_cff=0.40, n_v=75, n_u=111)
+    # Non-lattice quark background sensitivity test on 22pt CORR-CFF
+    nll_22_qalt     = gpd_corr_lognorm_3d(s_22, cq4, cg4,  mA_3d_arr, C0_3d_arr, mC_3d_arr, d_cff=0.40, n_v=65, n_u=95,
+                                          mAq=1.20, Cq0=-0.40, mCq=0.90)
+
+    jo_22_exp  = analyze_jpsi_only_3d("22pt (xi>0.45,-t<=2.5) muF=mc   exp_only",            c2_22_mc_exp)
+    jo_22_cor  = analyze_jpsi_only_3d("22pt (xi>0.45,-t<=2.5) muF=mc   CORR-CFF LogN(0.40)",  nll_22_mc_cor)
+    jo_22_nod  = analyze_jpsi_only_3d("22pt (xi>0.45,-t<=2.5) muF=mc   cff40_nodet",          c2_22_mc_nod)
+    jo_22_hi   = analyze_jpsi_only_3d("22pt (xi>0.45,-t<=2.5) muF=MJ   CORR-CFF LogN(0.40)",  nll_22_hi_cor)
+    jo_53_exp  = analyze_jpsi_only_3d("53pt (xi>0.40,-t<=2.0) muF=mc   exp_only",             c2_53_mc_exp)
+    jo_53_cor  = analyze_jpsi_only_3d("53pt (xi>0.40,-t<=2.0) muF=mc   CORR-CFF LogN(0.40)",  nll_53_mc_cor)
+    jo_22_qalt = analyze_jpsi_only_3d("22pt muF=mc CORR-CFF [Non-lat quark mAq=1.20,Dq=-1.6]", nll_22_qalt, mAq=1.20, Dq0_rT=-1.60, mCq_gj=0.90)
+
+    # Prior-box sensitivity check on Dg(0) ridge (re-using exact nll_22_mc_cor for [-6,0] vs [-10,0])
+    print("\n  --- Prior-Box Sensitivity Check (Dg(0) in [-6,0] vs [-10,0] vs [-16,0] on 22pt CORR-CFF) ---")
+    for b_lab, Dg_lo in [("Dg0 in [-6, 0]", -6.0), ("Dg0 in [-10, 0] (default)", -10.0), ("Dg0 in [-16, 0]", -16.0)]:
+        if Dg_lo == -10.0:
+            _nll = nll_22_mc_cor; _c0a = C0_3d_arr
+        elif Dg_lo == -6.0:
+            _msk = (4.0 * C0_3d_arr >= -6.0 - 1e-9)
+            _nll = nll_22_mc_cor[:, _msk, :]; _c0a = C0_3d_arr[_msk]
+        else:
+            _c0a = np.linspace(-4.0, 0.0, 41)
+            _nll = gpd_corr_lognorm_3d(s_22, cq4, cg4, mA_3d_arr, _c0a, mC_3d_arr, d_cff=0.40, n_v=65, n_u=95)
+        _fm = float(np.min(_nll))
+        _w = np.exp(-0.5*(_nll - _fm)) * (_trap_w(mA_3d_arr)[:,None,None]*_trap_w(_c0a)[None,:,None]*_trap_w(mC_3d_arr)[None,None,:])
+        _w /= np.sum(_w)
+        def _qs(arr3):
+            v = arr3.ravel(); o = np.argsort(v); return np.interp([0.158655, 0.5, 0.841345], np.cumsum(_w.ravel()[o]), v[o])
+        _Dg0_q = _qs(np.broadcast_to(4.0*_c0a[None,:,None], _nll.shape))
+        _Ag1_q = _qs(np.broadcast_to(0.414/(1.0 + 1.0/mA_3d_arr[:,None,None]**2)**2, _nll.shape))
+        _Dg1_q = _qs(np.broadcast_to(4.0*_c0a[None,:,None]/(1.0 + 1.0/mC_3d_arr[None,None,:]**2)**3, _nll.shape))
+        print(f"    {b_lab:26s}: Dg0={_Dg0_q[1]:+5.2f} [{_Dg0_q[0]:+6.2f},{_Dg0_q[2]:+5.2f}] | Ag(1.0)={_Ag1_q[1]:.3f} [{_Ag1_q[0]:.3f},{_Ag1_q[2]:.3f}] | Dg(1.0)={_Dg1_q[1]:+.3f} [{_Dg1_q[0]:+.3f},{_Dg1_q[2]:+.3f}]")
+
+    assert jo_22_cor["mA_q"][0] > 1.70 and jo_22_cor["d1262"] > 3.0
+    assert abs(jo_22_cor["Dg_med"][3] + 0.206) < 0.02 and abs(jo_22_cor["Dg_med"][5] + 0.060) < 0.015
 
     # =========================================================================
-    # SECTION 4: Three Independent Physical Cross-Checks
+    # SECTION 4: Three Independent Physical Cross-Checks (Using Genuine J/psi-Only NLO GPD!)
     # =========================================================================
     print("\n[4A] MODEL-INDEPENDENT 5-SLICE FIXED-t ENERGY SCALING (145 PTS, UPGRADING 2404.18776)")
     slices = [(0.55, 0.85, 0.70), (0.85, 1.15, 1.00), (1.15, 1.45, 1.30), (1.45, 1.85, 1.65), (1.85, 2.45, 2.15)]
@@ -1420,8 +1948,8 @@ def main():
         a_vals.append(ae); a_errs.append(aee)
         c2_mb5 += ((ae - amb)/aee)**2; c2_kin5 += ((ae - akin)/aee)**2; c2_19_5 += ((ae - a19)/aee)**2
         print(f"  -t in [{lo:.2f},{hi:.2f}] (n={len(sub):2d}): alpha_eff = {ae:.2f}({aee:.2f}) | MB={amb:.2f} ({(ae-amb)/aee:+.1f}s), MB+Rkin={akin:.2f}, mz19={a19:.2f}")
-    w = 1.0/np.array(a_errs)**2
-    a_mean = float(np.sum(w*np.array(a_vals))/np.sum(w)); a_err = float(1.0/np.sqrt(np.sum(w)))
+    w5 = 1.0/np.array(a_errs)**2
+    a_mean = float(np.sum(w5*np.array(a_vals))/np.sum(w5)); a_err = float(1.0/np.sqrt(np.sum(w5)))
     print(f"  Weighted mean: alpha_eff = {a_mean:.2f} +/- {a_err:.2f} | 5-slice chi2: MB={c2_mb5:.1f}, MB+Rkin={c2_kin5:.1f}, mz19={c2_19_5:.1f}")
     assert abs(a_mean - 3.58) < 0.05 and c2_mb5 > 140.0 and c2_19_5 < 8.0
 
@@ -1436,49 +1964,84 @@ def main():
         return Dtot, Dtote, rT, rTe, sD, sR
 
     sl_mb = float((softwall_Ag_j2(0.0, 0.414, pmb[0]) - softwall_Ag_j2(1e-4, 0.414, pmb[0])) / 1e-4)
-    rg_rows = [
+    rg_sym = [
         ("Hackett24_dipole",       rg_chk(0.501, 2*0.501/1.262**2, -2.57, 0.84)),
         ("hQCD_mz19_fixedN",       rg_chk(0.414, 3*0.414/p19n[0]**2, 4*p19n[1], 4*e19n[1])),
         ("hQCD_mz19_freeN",        rg_chk(0.414, 3*0.414/p19f[0]**2, 4*p19f[1], 4*e19f[1])),
         ("MB_hQCD_2607_inverted",  rg_chk(0.414, sl_mb, Dg0_mb, Dg0_mb_e)),
-        ("NLO_GPD_Joint_Clean22",  rg_chk(pj22[0], 2*pj22[0]/pj22[1]**2, 4*pj22[2], 4*ej22[2], 4*pj22[6], 4*ej22[6], pj22[4], 2*pj22[4]/pj22[5]**2)),
-        ("NLO_GPD_Joint_Clean53",  rg_chk(pj53[0], 2*pj53[0]/pj53[1]**2, 4*pj53[2], 4*ej53[2], 4*pj53[6], 4*ej53[6], pj53[4], 2*pj53[4]/pj53[5]**2)),
     ]
-    for name, (Dt, Dte, rT, rTe, sD, sR) in rg_rows:
-        print(f"  {name:24s}: Dtot(0)={Dt:+5.2f}({Dte:.2f}) [{sD:+5.2f}s] | r_Theta={rT:.3f}({rTe:.3f}) fm [{sR:+5.2f}s]")
-    assert rg_rows[3][1][4] > 3.0 and abs(rg_rows[4][1][4]) < 1.0
+    for name, (Dt, Dte, rT, rTe, sD, sR) in rg_sym:
+        print(f"  {name:34s}: Dtot(0)={Dt:+5.2f}({Dte:.2f}) [{sD:+5.2f}s] | r_Theta={rT:.3f}({rTe:.3f}) fm [{sR:+5.2f}s]")
+    # Genuine J/psi-only NLO GPD rows (asymmetric 68% credible intervals, external Hackett Dq0=-1.30(49)):
+    for name, jres in [
+        ("J/psi-only NLO GPD 22pt (CORR-CFF)", jo_22_cor),
+        ("J/psi-only NLO GPD 22pt (exp_only)", jo_22_exp),
+        ("J/psi-only NLO GPD 22pt (cff40_nd)", jo_22_nod),
+        ("J/psi-only NLO GPD 22pt (MJ, CORR)", jo_22_hi),
+        ("J/psi-only NLO GPD 53pt (CORR-CFF)", jo_53_cor),
+    ]:
+        dq = jres["Dtot_q"]; rq = jres["rT_q"]
+        # Asymmetric pull against CGL using the side facing CGL
+        d_sig = (dq[1] - CGL["Dtot0"]) / np.hypot((dq[2] - dq[1]) if dq[1] < CGL["Dtot0"] else (dq[1] - dq[0]), CGL["Dtot0_err"])
+        r_sig = (rq[1] - CGL["r_Theta"]) / np.hypot((rq[2] - rq[1]) if rq[1] < CGL["r_Theta"] else (rq[1] - rq[0]), CGL["r_Theta_err"])
+        print(f"  {name:34s}: Dtot(0)={dq[1]:+5.2f} [{dq[0]:+5.2f},{dq[2]:+5.2f}] ({d_sig:+4.2f}s) | r_Theta={rq[1]:.3f} [{rq[0]:.3f},{rq[2]:.3f}] fm ({r_sig:+4.2f}s)")
+    assert rg_sym[3][1][4] > 3.0 and (jo_22_cor["Dtot_q"][0] < CGL["Dtot0"] < jo_22_cor["Dtot_q"][2])
 
-    print("\n[4C] SYAMTOMOV (2609.33908) GJ POLARIZATION FILTER PREDICTIONS AT W=4.30 GeV, -t=2.0 GeV^2")
-    mt_gj = 2.0; Aq2 = 0.510/(1+mt_gj/1.477**2)**2; Dq2 = -1.30/(1+mt_gj/0.81**2)**2
+    print("\n[4C] CORRECTED SYAMTOMOV (2609.33908v3 Eq. 6, Sec. 5.1 & App. D.4) GJ POLARIZATION FILTER PREDICTIONS")
+    # Benchmark exact 2609.33908v3 Eq. (6), (14)-(15) & Table 7 (M=0.94, Mv=3.10 at E_gamma=8.52 GeV, -t=2.0 GeV^2)
+    W_bm = np.sqrt(0.94**2 + 2.0*0.94*8.52); mt_bm = 2.0
+    ag_bm = 0.501/(1+mt_bm/1.262**2)**2; aq_bm = 0.510/(1+mt_bm/1.477**2)**2
+    jg_bm = 0.255/(1+mt_bm/1.399**2)**2; jq_bm = 0.251/(1+mt_bm/1.620**2)**2
+    bg_bm = 2.0*jg_bm - ag_bm; bq_bm = 2.0*jq_bm - aq_bm
+    dg_bm = -2.57/(1+mt_bm/0.538**2)**2; dq_bm = -1.30/(1+mt_bm/0.810**2)**2
+    gp_bm = gamma_phi_v3(mt_bm, ag_bm, aq_bm, bg_bm, bq_bm, dg_bm, dq_bm, M=0.94)
+    r00_bm, r1m1_bm, _, _, aL_max_bm, RFL_bm = syamtomov_gj_v3(W_bm, mt_bm, ag_bm, bg_bm, gp_bm, M=0.94, Mv=3.10)
+    r00_tt, r1m1_tt, _, _, _, _ = syamtomov_gj_v3(W_bm, mt_bm, 1.0, 0.38211, 0.0, M=0.94, Mv=3.10)
+    print(f"  2609.33908v3 benchmark (E=8.52, -t=2.0, M=0.94, Mv=3.10): Gamma_phi^R={gp_bm:+.4f} GeV (pub +0.005 [-0.021,+0.053]), aL_max={aL_max_bm:.5f} (pub -0.15540), affine R_FL={RFL_bm:+.5f} verified <1e-10; dipole TT (0.3832, 0.0482) matched as ({r00_tt:.4f}, {r1m1_tt:.4f})")
+    assert abs(aL_max_bm + 0.15540) < 1e-4 and abs(gp_bm) < 0.01 and abs(r00_tt - 0.3832) < 1e-4 and abs(r1m1_tt - 0.0482) < 1e-4
+
+    print("  --- Model Comparison at W = 4.30 GeV, -t = 2.0 GeV^2 (enforcing Aq(0)=1-Ag(0) for CT18-anchored models) ---")
+    mt_gj = 2.0; Dq2 = -1.30/(1+mt_gj/0.81**2)**2
+    Aq2_H = 0.510/(1+mt_gj/1.477**2)**2      # Hackett Table S1 Aq(0)=0.510 (with Hackett Ag(0)=0.501)
+    Aq2_C = 0.586/(1+mt_gj/1.477**2)**2      # CT18 momentum sum rule Aq(0)=1-0.414=0.586 (2609.33908v3 Eq. 4)
     sdme_cases = [
-        ("Hackett_lat (Bg=0)",     0.501/(1+mt_gj/1.262**2)**2, 0.0, -2.57/(1+mt_gj/0.538**2)**2),
-        ("Hackett_lat (ETMC Bg+1s)", 0.501/(1+mt_gj/1.262**2)**2, (ETMC["Bg0"]+ETMC["Bg0_err"])/(1+mt_gj/1.262**2)**2, -2.57/(1+mt_gj/0.538**2)**2),
-        ("hQCD_mz19_fixedN",       0.414/(1+mt_gj/p19n[0]**2)**3, 0.0, 4*p19n[1]/(1+mt_gj/p19n[2]**2)**3),
-        ("NLO_GPD_Joint_Clean22",  pj22[0]/(1+mt_gj/pj22[1]**2)**2, 0.0, 4*pj22[2]/(1+mt_gj/pj22[3]**2)**3),
-        ("MB_hQCD_2607_inverted",  float(softwall_Ag_j2(mt_gj, 0.414, pmb[0])), 0.0, float(-(4*M_N**2/3)*softwall_Ag_j2(mt_gj, 0.414, pmb[0])/(mt_gj + pmb[1]**2))),
+        ("Hackett_lat (Bg=0)",        0.501/(1+mt_gj/1.262**2)**2, Aq2_H, 0.0, 0.0, -2.57/(1+mt_gj/0.538**2)**2),
+        ("Hackett_lat (ETMC Bg+1s)",  0.501/(1+mt_gj/1.262**2)**2, Aq2_H, (ETMC["Bg0"]+ETMC["Bg0_err"])/(1+mt_gj/1.262**2)**2, -(ETMC["Bg0"]+ETMC["Bg0_err"])/(1+mt_gj/1.262**2)**2, -2.57/(1+mt_gj/0.538**2)**2),
+        ("hQCD_mz19_freeN",           0.414/(1+mt_gj/p19f[0]**2)**3, Aq2_C, 0.0, 0.0, 4*p19f[1]/(1+mt_gj/p19f[2]**2)**3),
+        ("hQCD_mz19_fixedN",          0.414/(1+mt_gj/p19n[0]**2)**3, Aq2_C, 0.0, 0.0, 4*p19n[1]/(1+mt_gj/p19n[2]**2)**3),
+        ("MB_hQCD_2607_inverted",     float(softwall_Ag_j2(mt_gj, 0.414, pmb[0])), Aq2_C, 0.0, 0.0, float(-(4*M_N**2/3)*softwall_Ag_j2(mt_gj, 0.414, pmb[0])/(mt_gj + pmb[1]**2))),
     ]
     sdme_vals = {}
-    for lab, agv, bgv, dgv in sdme_cases:
-        Gm = (agv + Aq2) + (3.0*mt_gj/(4.0*M_N**2))*(dgv + Dq2)
-        r00, sens, ctrl = _syamtomov_gj(4.30, mt_gj, agv, bgv, Gm)
-        sdme_vals[lab] = (r00, sens, ctrl)
-        print(f"  {lab:26s}: rho0_00 = {r00:.4f}, (Re r1_10 - Im r2_10) = {sens:+.4f}, ctrl = {ctrl:+.4f}")
-    d_r00_Dg = abs(sdme_vals["hQCD_mz19_fixedN"][0] - sdme_vals["Hackett_lat (Bg=0)"][0])
-    d_r00_Bg = abs(sdme_vals["Hackett_lat (ETMC Bg+1s)"][0] - sdme_vals["Hackett_lat (Bg=0)"][0])
-    d_sens_Dg = abs(sdme_vals["hQCD_mz19_fixedN"][1] - sdme_vals["Hackett_lat (Bg=0)"][1])
-    d_sens_Bg = abs(sdme_vals["Hackett_lat (ETMC Bg+1s)"][1] - sdme_vals["Hackett_lat (Bg=0)"][1])
-    print(f"  Discriminant ratio |Delta_Dg / Delta_Bg(1s)|: rho0_00 = {d_r00_Dg/d_r00_Bg:.2f}x vs (Re r1_10 - Im r2_10) = {d_sens_Dg/d_sens_Bg:.1f}x cleaner!")
-    assert d_sens_Dg / d_sens_Bg > 12.0
+    for lab, agv, aqv, bgv, bqv, dgv in sdme_cases:
+        gp = gamma_phi_v3(mt_gj, agv, aqv, bgv, bqv, dgv, Dq2)
+        r00, r1m1, sens, ctrl, _, _ = syamtomov_gj_v3(4.30, mt_gj, agv, bgv, gp)
+        sdme_vals[lab] = (r00, r1m1, sens, ctrl)
+        print(f"  {lab:32s}: Gphi={gp:+.4f} | rho0_00={r00:.4f}, rho0_1m1={r1m1:+.4f}, (Re r1_10-Im r2_10)={sens:+.4f}, ctrl={ctrl:+.4f}")
+
+    for lab, jres in [
+        ("J/psi-only NLO GPD 22pt (CORR)", jo_22_cor),
+        ("J/psi-only NLO GPD 22pt (exp)",  jo_22_exp),
+        ("J/psi-only NLO GPD 22pt (nodet)",jo_22_nod),
+        ("J/psi-only NLO GPD 22pt (MJ)",   jo_22_hi),
+    ]:
+        gq = jres["gj_q"]
+        print(f"  {lab:32s}: Gphi={gq['gphi'][1]:+.4f} [{gq['gphi'][0]:+.4f},{gq['gphi'][2]:+.4f}] | rho0_00={gq['r00'][1]:.4f} [{gq['r00'][0]:.4f},{gq['r00'][2]:.4f}], rho0_1m1={gq['r1m1'][1]:+.4f} [{gq['r1m1'][0]:+.4f},{gq['r1m1'][2]:+.4f}], sens={gq['sens'][1]:+.4f} [{gq['sens'][0]:+.4f},{gq['sens'][2]:+.4f}], ctrl={gq['ctrl'][1]:+.4f} [{gq['ctrl'][0]:+.4f},{gq['ctrl'][2]:+.4f}]")
+
+    for i, nm in enumerate(["rho0_00", "rho0_1m1", "Re r1_10-Im r2_10", "Re r1_10+Im r2_10"]):
+        dDg = abs(sdme_vals["hQCD_mz19_freeN"][i] - sdme_vals["Hackett_lat (Bg=0)"][i])
+        dBg = abs(sdme_vals["Hackett_lat (ETMC Bg+1s)"][i] - sdme_vals["Hackett_lat (Bg=0)"][i])
+        print(f"  Discriminant ratio |Delta(mz19-Hackett) / Delta_Bg(1s)| [{nm:16s}]: {dDg:.4f} / {dBg:.4f} = {dDg/dBg:.2f}x")
+    d_r00_ratio = abs(sdme_vals["hQCD_mz19_freeN"][0] - sdme_vals["Hackett_lat (Bg=0)"][0]) / abs(sdme_vals["Hackett_lat (ETMC Bg+1s)"][0] - sdme_vals["Hackett_lat (Bg=0)"][0])
+    d_sens_ratio = abs(sdme_vals["hQCD_mz19_freeN"][2] - sdme_vals["Hackett_lat (Bg=0)"][2]) / abs(sdme_vals["Hackett_lat (ETMC Bg+1s)"][2] - sdme_vals["Hackett_lat (Bg=0)"][2])
+    assert d_sens_ratio > 9.0 and d_sens_ratio > 3.0 * d_r00_ratio
 
     # =========================================================================
     # SECTION 5: MASTER 5-WAY UNCERTAINTY BUDGET OVER 0 <= -t <= 2 GeV^2 (MSbar, 2 GeV)
     # =========================================================================
-    print("\n[5] MASTER 5-WAY UNCERTAINTY BUDGET OVER 0 <= -t <= 2 GeV^2 (MSbar, mu = 2 GeV)")
-    # Central curves across t_grid:
-    # (a) Unbiased Hackett dipole & z-exp2 (extrapolation spread!)
+    print("\n[5] MASTER 5-WAY UNCERTAINTY BUDGET OVER 0 <= -t <= 2 GeV^2 (MSbar, mu = 2 GeV) -- GENUINE J/psi-ONLY")
     Ag_lat_dip = p_ub[0]/(1+t_grid/p_ub[1]**2)**2
     Dg_lat_dip = p_ub[2]/(1+t_grid/p_ub[3]**2)**2
-    # Hackett tripole (D'Agostini-free)
+
     def c2_ub_trip(p):
         Ag_m = p[0]/(1+mt_l/p[1]**2)**3; Dg_m = p[2]/(1+mtD_l/p[3]**2)**3
         wA = 1.0/var_Ag_pt; iz2 = 1.0/sigZ_ag**2
@@ -1486,7 +2049,7 @@ def main():
         return float(np.sum(wA*(lat["Ag"] - zh*Ag_m)**2) + ((zh-1)/sigZ_ag)**2 + np.sum((lat["Dg"] - Dg_m)**2/var_Dg))
     p_ubt, _, _, _, _ = fit_hess(c2_ub_trip, [0.49, 1.64, -1.80, 0.85], [(0.1,0.9),(0.3,4),(-15,2),(0.2,4)], 67)
     Ag_lat_trp = p_ubt[0]/(1+t_grid/p_ubt[1]**2)**3; Dg_lat_trp = p_ubt[2]/(1+t_grid/p_ubt[3]**2)**3
-    # Hackett z-exp2 (t_cut=4*0.17^2, t0=0, D'Agostini-free via multiplicative nuisance z)
+
     t_cut = 4*0.170**2
     zv = lambda x: (np.sqrt(t_cut + x) - np.sqrt(t_cut)) / (np.sqrt(t_cut + x) + np.sqrt(t_cut))
     zA_l, zD_l, z_g = zv(mt_l), zv(mtD_l), zv(t_grid)
@@ -1499,13 +2062,13 @@ def main():
     Ag_lat_z2 = p_ubz[0] + p_ubz[1]*z_g + p_ubz[2]*z_g**2
     Dg_lat_z2 = p_ubz[3] + p_ubz[4]*z_g + p_ubz[5]*z_g**2
 
-    # Experimental reaction curves at CT18 / joint anchors:
+    # ALL reaction-model curves are strictly J/psi-only at common CT18 Ag(0)=0.414!
     Ag_19 = 0.414/(1+t_grid/p19f[0]**2)**3; Dg_19 = 4*p19f[1]/(1+t_grid/p19f[2]**2)**3
     Ag_22 = 0.414/(1+t_grid/p22f[0]**2)**3; Dg_22 = 4*p22f[1]/(1+t_grid/p22f[2]**2)**3
-    Ag_gpd = pj22[0]/(1+t_grid/pj22[1]**2)**2; Dg_gpd = 4*pj22[2]/(1+t_grid/pj22[3]**2)**3
-    Ag_gpd_e = pj22e[0]/(1+t_grid/pj22e[1]**2)**2; Dg_gpd_e = 4*pj22e[2]/(1+t_grid/pj22e[3]**2)**3
+    Ag_gpd = jo_22_cor["Ag_med"]; Ag_gpd_hw = 0.5*(jo_22_cor["Ag_84"] - jo_22_cor["Ag_16"])
+    Dg_gpd = jo_22_cor["Dg_med"]; Dg_gpd_hw = 0.5*(jo_22_cor["Dg_84"] - jo_22_cor["Dg_16"])
     Ag_mb = softwall_Ag_j2(t_grid, 0.414, pmb[0]); Dg_mb_g = -(4*M_N**2/3)*Ag_mb/(t_grid + pmb[1]**2)
-    # Propagated experimental error on mz19_freeN_nuis across t_grid
+
     def prop_trip(p, cov, Ag0_fixed=0.414):
         errA, errD = [], []
         for mtv in t_grid:
@@ -1516,34 +2079,37 @@ def main():
         return np.array(errA), np.array(errD)
     eA_exp, eD_exp = prop_trip(p19f, cov19f)
 
-    # ETMC continuum shift (24% on Ag normalization)
     lat_cont_A = np.abs(Ag_lat_dip * (Ag3_etmc / p_ub[0] - 1.0))
     lat_stat_A = np.interp(t_grid, mt_l, Ag_err_l)
     lat_stat_D = np.array([e_ub[2]] + [float(np.interp(x, mtD_l, Dg_err_l)) for x in t_grid[1:]])
-    # Extrapolation half-spread (dipole vs tripole vs z-exp2 on Hackett)
     extrap_A = 0.5*(np.maximum.reduce([Ag_lat_dip, Ag_lat_trp, Ag_lat_z2]) - np.minimum.reduce([Ag_lat_dip, Ag_lat_trp, Ag_lat_z2]))
     extrap_D = 0.5*(np.maximum.reduce([Dg_lat_dip, Dg_lat_trp, Dg_lat_z2]) - np.minimum.reduce([Dg_lat_dip, Dg_lat_trp, Dg_lat_z2]))
-    # Reaction half-spread among empirically viable models (mz19_freeN, mz22_freeN, NLO_GPD_Joint_Clean22; noting MB_hQCD separately!)
-    react_A = 0.5*(np.maximum.reduce([Ag_19, Ag_22, Ag_gpd_e]) - np.minimum.reduce([Ag_19, Ag_22, Ag_gpd_e]))
+    # Genuine J/psi-only reaction half-spread across mz19(freeN), mz22(freeN), and J/psi-only NLO GPD (22pt CORR-CFF)
+    react_A = 0.5*(np.maximum.reduce([Ag_19, Ag_22, Ag_gpd]) - np.minimum.reduce([Ag_19, Ag_22, Ag_gpd]))
     react_D = 0.5*(np.maximum.reduce([Dg_19, Dg_22, Dg_gpd]) - np.minimum.reduce([Dg_19, Dg_22, Dg_gpd]))
-    # Flavor/scheme/RG budget (~3% on Ag from Nf=3/4 & 2-vs-3-loop + charm Ac/2=0.0125)
     scheme_A = np.hypot(0.0125*(Ag_lat_dip/Ag_lat_dip[0]), 0.01*Ag_lat_dip)
     scheme_D = 0.04*np.abs(Dg_lat_dip)
 
-    print("  --- A_g(t) Budget in MSbar(2 GeV) ---")
-    print("   -t   | Lat(dip) | mz19(fN) | GPD(J22) | MB(2607) | Exp   | React | Extrap| Scheme| LatSt | LatCont")
+    print("  --- A_g(t) Budget in MSbar(2 GeV) [GPD column = genuine J/psi-only 22pt CORR-CFF med +/- half-width] ---")
+    print("   -t   | Lat(dip) | mz19(fN) | GPD(J22-only)   | MB(2607) | Exp   | React | Extrap| Scheme| LatSt | LatCont")
     for i, mtv in enumerate(t_grid):
-        print(f"  {mtv:5.2f} |  {Ag_lat_dip[i]:6.3f}  |  {Ag_19[i]:6.3f}  |  {Ag_gpd[i]:6.3f}  |  {Ag_mb[i]:6.3f}  | {eA_exp[i]:.3f} | {react_A[i]:.3f} | {extrap_A[i]:.3f} | {scheme_A[i]:.3f} | {lat_stat_A[i]:.3f} | {lat_cont_A[i]:.3f}")
+        print(f"  {mtv:5.2f} |  {Ag_lat_dip[i]:6.3f}  |  {Ag_19[i]:6.3f}  | {Ag_gpd[i]:5.3f} +/- {Ag_gpd_hw[i]:5.3f} |  {Ag_mb[i]:6.3f}  | {eA_exp[i]:.3f} | {react_A[i]:.3f} | {extrap_A[i]:.3f} | {scheme_A[i]:.3f} | {lat_stat_A[i]:.3f} | {lat_cont_A[i]:.3f}")
 
-    print("  --- D_g(t) Budget in MSbar(2 GeV) ---")
-    print("   -t   | Lat(dip) | mz19(fN) | GPD(J22) | MB(2607) | Exp   | React | Extrap| Scheme| LatSt")
+    print("\n  --- D_g(t) Budget in MSbar(2 GeV) [GPD column = genuine J/psi-only 22pt CORR-CFF med [16%, 84%]] ---")
+    print("   -t   | Lat(dip) | mz19(fN) | GPD(J22-only) [16%,84%]  | MB(2607) | Exp   | React | Extrap| Scheme| LatSt")
     for i, mtv in enumerate(t_grid):
-        print(f"  {mtv:5.2f} | {Dg_lat_dip[i]:+7.3f}  | {Dg_19[i]:+7.3f}  | {Dg_gpd[i]:+7.3f}  | {Dg_mb_g[i]:+7.3f}  | {eD_exp[i]:.3f} | {react_D[i]:.3f} | {extrap_D[i]:.3f} | {scheme_D[i]:.3f} | {lat_stat_D[i]:.3f}")
+        print(f"  {mtv:5.2f} | {Dg_lat_dip[i]:+7.3f}  | {Dg_19[i]:+7.3f}  | {Dg_gpd[i]:+6.3f} [{jo_22_cor['Dg_16'][i]:+6.3f},{jo_22_cor['Dg_84'][i]:+6.3f}] | {Dg_mb_g[i]:+7.3f}  | {eD_exp[i]:.3f} | {react_D[i]:.3f} | {extrap_D[i]:.3f} | {scheme_D[i]:.3f} | {lat_stat_D[i]:.3f}")
+
+    # Assert key revised budget conclusions:
+    # Reaction spread on A_g now rivals/exceeds LatCont at -t >= 1.0 GeV^2!
+    assert react_A[3] >= 0.040 and react_A[5] > lat_cont_A[5]
+    # Reaction spread on D_g still dominates at -t in [0.5, 2.0] GeV^2!
+    assert react_D[3] > 3.0 * eD_exp[3] and react_D[5] > 2.5 * eD_exp[5]
 
     dt = time.time() - t0
-    print("\n" + "=" * 88)
+    print("\n" + "=" * 94)
     print(f"ALL ASSERTIONS PASSED CLEANLY IN {dt:.1f}s.")
-    print("=" * 88)
+    print("=" * 94)
 
 
 if __name__ == "__main__":

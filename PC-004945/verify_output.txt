@@ -20,16 +20,16 @@ SECTION 1: CLASS 1 — SYMMETRON MODELS (Lambda_EFT = M)
           Pre-BBN  [1 MeV, 500 GeV]: max C =   98.3 at T=9.05 MeV -> A_0>=1 iff M/M_Pl >= 1.02e-02
           Post-e+e-[10 keV, 500 GeV]: max C =  355.2 at T=32.8 keV -> A_0>=1 iff M/M_Pl >= 2.82e-03
           LLR-viable M <= 1e-4 M_Pl: max A_0 = 0.0355 << 1 (strictly adiabatic at phi=0!).
-          Weak-coupling ODE check (M=1e-2 M_Pl across e+e-): max(n_k)=0.649, k_pk/H_f=199.70, k_pk/M=1.34e-42, rho_fl/rho_R=5.23e-92
+          Weak-coupling ODE check (M=1e-2 M_Pl across e+e-): max(n_k)=0.649, k_pk/H_f=199.70, k_pk/M=1.34e-42, rho_fl/rho_R=5.74e-92
   [1A-S2] Pre-BBN tachyonic threshold: mu*M > 1.94e-07 GeV^2 (T=1 MeV), > 3.41e-11 GeV^2 (T=40 keV).
           Lab benchmark M=1e+04 GeV, mu=1e-02 eV, lam=1e-10: T_c=0.000572 GeV, mu/H_c=7.02e+13, k_KZ=3.30e-16 GeV, H_c*dt_spin=1.90e-13, mu/M=1.0e-15
           Lab benchmark M=1e+06 GeV, mu=1e-03 eV, lam=1e-10: T_c=0.00481 GeV, mu/H_c=9.71e+10, k_KZ=2.77e-16 GeV, H_c*dt_spin=1.37e-10, mu/M=1.0e-18
           Lab benchmark M=1e+10 GeV, mu=1e-06 eV, lam=1e-10: T_c=0.0111 GeV, mu/H_c=1.81e+07, k_KZ=8.37e-18 GeV, H_c*dt_spin=7.38e-07, mu/M=1.0e-25
-  [1A-S3] Displaced phi_i != 0 (exact R(T) = g_* g_*S^{-4/3} Sigma(T) equilibrium perturbation mass):
+  [1A-S3] Displaced phi_i != 0 (R(T) = g_* g_*S^{-4/3} Sigma(T) equilibrium perturbation mass):
           Tachyonic threshold [EW tail      ]: quad x_tach=0.612, exp x_tach=0.679 (at T=15.13 GeV)
           Tachyonic threshold [QCD/muon tail]: quad x_tach=0.372, exp x_tach=0.386 (at T=0.01044 GeV)
           Tachyonic threshold [e+e- tail    ]: quad x_tach=0.310, exp x_tach=0.317 (at T=3.782e-05 GeV)
-          Floquet vs ODE (quad, phi_i/M=0.3, M/M_Pl=1e-03): Floquet= 22.70, ODE ln(n_k_pk)= 20.99 (k~0 drift= 5.79)
+          Floquet vs ODE (quad, phi_i/M=0.3, M/M_Pl=1e-03): Floquet= 22.70, ODE ln(n_k_pk)= 21.00 (k~0 drift= 5.79)
           Floquet vs ODE (quad, phi_i/M=0.3, M/M_Pl=3e-04): Floquet= 75.67, ODE ln(n_k_pk)= 70.53 (k~0 drift= 8.76)
           Floquet vs ODE (exp , phi_i/M=0.3, M/M_Pl=1e-03): Floquet=  9.36, ODE ln(n_k_pk)=  7.93 (k~0 drift= 3.64)
           Floquet vs ODE (exp , phi_i/M=0.3, M/M_Pl=3e-04): Floquet= 31.19, ODE ln(n_k_pk)= 27.80 (k~0 drift= 6.21)
@@ -42,13 +42,15 @@ SECTION 1: CLASS 1 — SYMMETRON MODELS (Lambda_EFT = M)
           O(1) BR [phi/M=0.5, Full QCDPT (0.40->0.04 GeV)]: quad: M/M_Pl<=7.69e-05 (A2>=1.69e+08) | exp: M/M_Pl<=2.66e-05 (A2>=1.41e+09)
           O(1) BR [phi/M=0.5, e+e- (1.5->0.07 MeV)       ]: quad: M/M_Pl<=6.56e-06 (A2>=2.32e+10) | exp: M/M_Pl<=1.67e-06 (A2>=3.60e+11)
           Large-lambda quartic threshold (M=1e-4 M_Pl, T=100 GeV, phi_i=0.1 M): lambda_crit = 8.47e-49
-  [1B]    UV-saturated symmetron: q_pk=0.66527, int q^3 K_1^2=0.04166667 (1/24), ODE vs Born max rel err=2.41e-04
+  [1B]    UV-saturated symmetron: q_pk=0.66579, int q^3 K_1^2=0.04166667 (1/24), ODE vs Born max rel err=2.41e-04
           phi_i=0.01 M_Pl hits throat at T_hit=152.8 GeV (v_hit=0.0186, Sigma=0.0160, H_hit=3.26e-14 GeV):
-          EFT cutoff violated (k_pk > M) for M < 1.34e+07 GeV (5-decade window T_hit << M < M_EFT!):
-            M=2.44e+14 GeV: A_0=1.07e+03, k_pk=4.04e-08 GeV (k_pk/M=1.66e-22), m_in/M=2.93e-25, rho_fl/K=2.00e-49
-            M=1.00e+08 GeV: A_0=2.61e+09, k_pk=2.39e+05 GeV (k_pk/M=2.39e-03), m_in/M=1.74e-12, rho_fl/K=7.02e-24
-            M=1.00e+06 GeV: A_0=2.61e+11, k_pk=2.39e+09 GeV (k_pk/M=2.39e+03), m_in/M=1.74e-08, rho_fl/K=7.02e-16
-            M=1.00e+04 GeV: A_0=2.61e+13, k_pk=2.39e+13 GeV (k_pk/M=2.39e+09), m_in/M=1.74e-04, rho_fl/K=7.02e-08
+          Thresholds: M_unit (|V''''(0)|=1) = 4.18e+07 GeV > M_EFT (k_pk=M) = 1.34e+07 GeV;
+          Global max rho_fl(k<M)/K across all M: 1.39e-20 (at M=1.18e+07 GeV, q_*=0.4573):
+            M=2.44e+14 GeV: A_0=1.07e+03, k_pk/M=1.66e-22, |V4(0)|=2.57e-41, rho(k<M)/K=2.00e-49 (uncut=2.00e-49)
+            M=1.00e+08 GeV: A_0=2.61e+09, k_pk/M=2.40e-03, |V4(0)|=5.36e-03, rho(k<M)/K=7.02e-24 (uncut=7.02e-24)
+            M=4.18e+07 GeV: A_0=6.25e+09, k_pk/M=3.27e-02, |V4(0)|=1.00e+00, rho(k<M)/K=2.29e-22 (uncut=2.29e-22)
+            M=1.00e+06 GeV: A_0=2.61e+11, k_pk/M=2.40e+03, |V4(0)|=5.36e+09, rho(k<M)/K=1.63e-22 (uncut=7.02e-16)
+            M=1.00e+04 GeV: A_0=2.61e+13, k_pk/M=2.40e+09, |V4(0)|=5.36e+21, rho(k<M)/K=1.63e-26 (uncut=7.02e-08)
   [1C]    n=4 generalized symmetron: 1 half-osc -> max(n_k)=1.140, q_pk=0.81, (rho_fl/rho_bg)/lam_eff=0.0524;
           40 half-osc (Lame resonance) -> max(n_k)=7.90e+03, q_pk=1.28, coeff=2.88e+02 (k_pk < M for T < M).
 
@@ -64,18 +66,30 @@ SECTION 2: CLASS 2 — ENVIRONMENTALLY DEPENDENT DILATON (Lambda_EFT = M_s)
           Tilted wall eps= 0.01: n_q(q=0.1,0.5,1.0) = [8.38e-03, 1.18e-04, 2.31e-06]
           Tilted wall eps= 0.05: n_q(q=0.1,0.5,1.0) = [1.42e-01, 2.66e-03, 9.91e-05]
   [2B]    Canonicalized EDDP outer kick (beta_can=1/sqrt(6)): max Delta_phi = 0.631 M_Pl (SMPE), 1.163 M_Pl (Lattice-QCD)
-          EDDP throat spectrum: q_pk=0.36731, c_D=8.0749e-03, ODE vs Born max rel err=2.62e-03
+          EDDP throat spectrum: q_pk=0.36892, c_D(inf)=8.0761e-03, q_*=0.2237 (C_*=1.9913e-02), ODE vs Born err=9.48e-04
           Impact from phi_i=0.01 M_Pl: T_hit=91.55 GeV, v_hit=0.0157, Sigma=0.0284, H_hit=1.16e-14 GeV
-            lam_s=  1.0 A2=1e 6 (M_s=2.44e+15 GeV): A_0=1.87e+02, T/M_s=3.8e-14, m_in/M_s=9.8e-28, k_pk/M_s=6.72e-26, rho_fl/K=2.67e-54
-            lam_s=  1.0 A2=1e20 (M_s=2.44e+08 GeV): A_0=1.87e+09, T/M_s=3.8e-07, m_in/M_s=9.8e-14, k_pk/M_s=6.72e-05, rho_fl/K=2.67e-26
-            lam_s=  1.0 A2=1e28 (M_s=2.44e+04 GeV): A_0=1.87e+13, T/M_s=3.8e-03, m_in/M_s=9.8e-06, k_pk/M_s=6.72e+07, rho_fl/K=2.67e-10
-            lam_s=100.0 A2=1e 6 (M_s=2.44e+15 GeV): A_0=1.87e+04, T/M_s=3.8e-14, m_in/M_s=9.8e-26, k_pk/M_s=6.72e-22, rho_fl/K=2.67e-46
-            lam_s=100.0 A2=1e20 (M_s=2.44e+08 GeV): A_0=1.87e+11, T/M_s=3.8e-07, m_in/M_s=9.8e-12, k_pk/M_s=6.72e-01, rho_fl/K=2.67e-18
-            lam_s=100.0 A2=1e28 (M_s=2.44e+04 GeV): A_0=1.87e+15, T/M_s=3.8e-03, m_in/M_s=9.8e-04, k_pk/M_s=6.72e+11, rho_fl/K=2.67e-02
-            lam_s=100.0 A2=1e30 (M_s=2.44e+03 GeV): A_0=1.87e+16, T/M_s=3.8e-02, m_in/M_s=9.8e-02, k_pk/M_s=6.72e+14, rho_fl/K=2.67e+02
-            lam_s=170.0 A2=1e30 (M_s=2.44e+03 GeV): A_0=3.17e+16, T/M_s=3.8e-02, m_in/M_s=1.7e-01, k_pk/M_s=1.94e+15, rho_fl/K=2.23e+03
-          EFT cutoff k_pk > M_s threshold (lam_s=  1.0): M_s < 9.90e+06 GeV
-          EFT cutoff k_pk > M_s threshold (lam_s=100.0): M_s < 2.13e+08 GeV
+          EFT breakdown threshold hierarchy (M_s,unit > M_s,CW > M_s,EFT) & global k < M_s upper bound:
+            lam_s=  1.0: M_s,unit=3.26e+07, M_s,CW=9.92e+06, M_s,EFT=9.92e+06 GeV | max rho(k<M_s)/K=6.34e-21 (unitarity-safe <= 8.31e-23)
+            lam_s= 10.0: M_s,unit=3.26e+08, M_s,CW=9.92e+07, M_s,EFT=4.60e+07 GeV | max rho(k<M_s)/K=1.36e-19 (unitarity-safe <= 8.31e-23)
+            lam_s=100.0: M_s,unit=3.26e+09, M_s,CW=9.92e+08, M_s,EFT=2.14e+08 GeV | max rho(k<M_s)/K=2.94e-18 (unitarity-safe <= 8.31e-23)
+            lam_s=170.0: M_s,unit=5.54e+09, M_s,CW=1.69e+09, M_s,EFT=3.04e+08 GeV | max rho(k<M_s)/K=5.97e-18 (unitarity-safe <= 8.31e-23)
+          Fixed-trajectory Born scan (explicit EFT cutoff k < M_s & k < M_eff vs uncutoff c_D m_in^4/K):
+            lam=  1.0 A2=1e 6 (M_s=2.44e+15): A_0=1.87e+02, |V4|=5.77e-48, k_pk/M_s=6.75e-26, rho(k<M_s)/K=2.67e-54, rho(k<Meff)/K=2.67e-54 [uncut=2.67e-54]
+            lam=  1.0 A2=1e20 (M_s=2.44e+08): A_0=1.87e+09, |V4|=5.77e-06, k_pk/M_s=6.75e-05, rho(k<M_s)/K=2.67e-26, rho(k<Meff)/K=2.67e-26 [uncut=2.67e-26]
+            lam=  1.0 A2=1e28 (M_s=2.44e+04): A_0=1.87e+13, |V4|=5.77e+18, k_pk/M_s=6.75e+07, rho(k<M_s)/K=1.00e-25, rho(k<Meff)/K=2.00e-25 [uncut=2.67e-10]
+            lam=100.0 A2=1e 6 (M_s=2.44e+15): A_0=1.87e+04, |V4|=5.77e-36, k_pk/M_s=6.75e-22, rho(k<M_s)/K=2.67e-46, rho(k<Meff)/K=2.67e-46 [uncut=2.67e-46]
+            lam=100.0 A2=1e20 (M_s=2.44e+08): A_0=1.87e+11, |V4|=5.77e+06, k_pk/M_s=6.75e-01, rho(k<M_s)/K=2.15e-18, rho(k<Meff)/K=1.97e-21 [uncut=2.67e-18]
+            lam=100.0 A2=1e28 (M_s=2.44e+04): A_0=1.87e+15, |V4|=5.77e+30, k_pk/M_s=6.75e+11, rho(k<M_s)/K=1.00e-25, rho(k<Meff)/K=2.00e-29 [uncut=2.67e-02]
+            lam=100.0 A2=1e30 (M_s=2.44e+03): A_0=1.87e+16, |V4|=5.77e+36, k_pk/M_s=6.75e+14, rho(k<M_s)/K=1.00e-27, rho(k<Meff)/K=2.00e-31 [uncut=2.67e+02]
+            lam=170.0 A2=1e30 (M_s=2.44e+03): A_0=3.17e+16, |V4|=1.39e+38, k_pk/M_s=1.95e+15, rho(k<M_s)/K=1.00e-27, rho(k<Meff)/K=6.92e-32 [uncut=2.23e+03]
+          Energy-conserving coupled Hartree ODE verification (exact energy & unitarity conservation):
+            [Hartree k<M_s] Near-EFT edge (A2=1e20) (M_s=2.44e+08 GeV): refl=False, E_fl/K=2.146e-18 (Born=2.147e-18), E_err=0.00e+00
+            [Hartree k<M_s] Global k<M_s peak       (M_s=1.82e+08 GeV): refl=False, E_fl/K=2.940e-18 (Born=2.940e-18), E_err=0.00e+00
+            [Hartree k<M_s, lam=100.0, M_s=2.44 TeV]: 1-loop barrier elastic refl s_min=5.334 (analytic sudden=5.332), vs_f=+1.000000, E_err=3.75e-14
+            [Hartree uncut, lam=100.0, k_max=8/t_c]: refl s_min=4.771, E_fl/K=0.9028 (<1!), k_pk/M_s=2.38e+14, E_err=5.85e-09
+            [Hartree k<M_s, lam=170.0, M_s=2.44 TeV]: 1-loop barrier elastic refl s_min=8.439 (analytic sudden=8.439), vs_f=+1.000000, E_err=6.66e-16
+            [Hartree uncut, lam=170.0, k_max=8/t_c]: refl s_min=7.507, E_fl/K=0.9951 (<1!), k_pk/M_s=4.29e+14, E_err=6.36e-09
+            [Cutoff sensitivity, lam=100, M_s=2.44 TeV]: s_min(0.1 M_s)=4.315, s_min(10 M_s)=5.915; uncutoff k_IR=8e-4/t_c -> E_fl/K=0.4934
 
 ==============================================================================
 SECTION 3: CLASS 3 — DARK ENERGY COUPLED ONLY TO DARK MATTER
@@ -91,17 +105,17 @@ SECTION 3: CLASS 3 — DARK ENERGY COUPLED ONLY TO DARK MATTER
   [3B]    Ratra-Peebles impacts: CMB-viable (beta=0.05, phi_i=5e-4) |dot_phi|=2.804 GeV^2 at T=37.00 GeV;
                                  DM-surfing (beta=10.0, phi_i=0.50) |dot_phi|=3.287e+03 GeV^2 at T=99.40 GeV.
           --- CMB-viable beta=0.05 ---
-            n=1, Lam=2.280e-06 GeV, |dot_phi|/Lam^2=5.40e+11: k_pk=1.437e+10 GeV, E_fl/K=8.24e-01, V4=7.67e+21, k_pk/Lam5=2.54e+40
-            n=2, Lam=2.305e-02 GeV, |dot_phi|/Lam^2=5.28e+03: k_pk=1.278e+03 GeV, E_fl/K=8.31e-01, V4=6.26e+07, k_pk/Lam5=1.56e+12
-            n=3, Lam=1.672e+01 GeV, |dot_phi|/Lam^2=1.00e-02: k_pk=1.065e-02 GeV, E_fl/K=5.40e-13, V4=3.37e-08, k_pk/Lam5=4.62e-14
-            n=4, Lam=2.337e+03 GeV, |dot_phi|/Lam^2=5.14e-07: k_pk=1.642e-06 GeV, E_fl/K=1.88e-28, V4=1.46e-23, k_pk/Lam5=4.12e-37
-            n=6, Lam=2.356e+06 GeV, |dot_phi|/Lam^2=5.05e-13: k_pk=2.712e-10 GeV, E_fl/K=8.35e-44, V4=9.77e-39, k_pk/Lam5=6.65e-60
+            n=1, Lam=2.280e-06 GeV, |dot_phi|/Lam^2=5.40e+11: k_pk=1.437e+10 GeV, E_fl/K=8.24e-01, V4=7.67e+21, k_pk/Lam5=2.54e+40, E_err=6.76e-09
+            n=2, Lam=2.305e-02 GeV, |dot_phi|/Lam^2=5.28e+03: k_pk=1.278e+03 GeV, E_fl/K=8.31e-01, V4=6.26e+07, k_pk/Lam5=1.56e+12, E_err=7.02e-09
+            n=3, Lam=1.672e+01 GeV, |dot_phi|/Lam^2=1.00e-02: k_pk=1.065e-02 GeV, E_fl/K=5.40e-13, V4=3.37e-08, k_pk/Lam5=4.62e-14, E_err=2.20e-10
+            n=4, Lam=2.337e+03 GeV, |dot_phi|/Lam^2=5.14e-07: k_pk=1.642e-06 GeV, E_fl/K=1.88e-28, V4=1.46e-23, k_pk/Lam5=4.12e-37, E_err=3.87e-10
+            n=6, Lam=2.356e+06 GeV, |dot_phi|/Lam^2=5.05e-13: k_pk=2.712e-10 GeV, E_fl/K=8.35e-44, V4=9.77e-39, k_pk/Lam5=6.65e-60, E_err=9.96e-10
           --- DM-surfing beta=10.0 ---
-            n=1, Lam=2.280e-06 GeV, |dot_phi|/Lam^2=6.32e+14: k_pk=1.775e+14 GeV, E_fl/K=8.24e-01, V4=9.99e+26, k_pk/Lam5=4.31e+50
-            n=2, Lam=2.305e-02 GeV, |dot_phi|/Lam^2=6.19e+06: k_pk=8.760e+06 GeV, E_fl/K=8.31e-01, V4=2.51e+12, k_pk/Lam5=2.50e+21
-            n=3, Lam=1.672e+01 GeV, |dot_phi|/Lam^2=1.18e+01: k_pk=6.523e+02 GeV, E_fl/K=8.17e-01, V4=2.34e+04, k_pk/Lam5=9.65e+04
-            n=4, Lam=2.337e+03 GeV, |dot_phi|/Lam^2=6.02e-04: k_pk=6.587e-02 GeV, E_fl/K=3.54e-16, V4=2.76e-11, k_pk/Lam5=1.07e-18
-            n=6, Lam=2.356e+06 GeV, |dot_phi|/Lam^2=5.92e-10: k_pk=3.351e-06 GeV, E_fl/K=1.42e-33, V4=1.66e-28, k_pk/Lam5=1.47e-44
+            n=1, Lam=2.280e-06 GeV, |dot_phi|/Lam^2=6.32e+14: k_pk=1.775e+14 GeV, E_fl/K=8.24e-01, V4=9.99e+26, k_pk/Lam5=4.31e+50, E_err=6.76e-09
+            n=2, Lam=2.305e-02 GeV, |dot_phi|/Lam^2=6.19e+06: k_pk=8.760e+06 GeV, E_fl/K=8.31e-01, V4=2.51e+12, k_pk/Lam5=2.50e+21, E_err=7.02e-09
+            n=3, Lam=1.672e+01 GeV, |dot_phi|/Lam^2=1.18e+01: k_pk=6.523e+02 GeV, E_fl/K=8.17e-01, V4=2.34e+04, k_pk/Lam5=9.65e+04, E_err=2.46e-08
+            n=4, Lam=2.337e+03 GeV, |dot_phi|/Lam^2=6.02e-04: k_pk=6.587e-02 GeV, E_fl/K=3.54e-16, V4=2.76e-11, k_pk/Lam5=1.07e-18, E_err=3.87e-10
+            n=6, Lam=2.356e+06 GeV, |dot_phi|/Lam^2=5.92e-10: k_pk=3.351e-06 GeV, E_fl/K=1.42e-33, V4=1.66e-28, k_pk/Lam5=1.47e-44, E_err=9.96e-10
           Weak-backreaction scaling verification E_fl/K = C_n * (|dot_phi|/Lam_n^2)^{2+8/n}:
             n=1 (exp=10.00): C_n=1.630e-05 (r=0.05/0.10 ratio=1.0000), D_n=0.3741
             n=2 (exp= 6.00): C_n=2.974e-04 (r=0.05/0.10 ratio=1.0000), D_n=0.8598
@@ -116,5 +130,5 @@ SECTION 3: CLASS 3 — DARK ENERGY COUPLED ONLY TO DARK MATTER
           Safe     beta=1.0, 100 GeV : NO IMPACT (phi_f=0.0635 M_Pl -> completely safe, no BBN bound!)
 
 ==============================================================================
-ALL VERIFICATION ASSERTIONS PASSED (runtime: 15.6 s, exit code 0)
+ALL VERIFICATION ASSERTIONS PASSED (runtime: 14.9 s, exit code 0)
 ==============================================================================
