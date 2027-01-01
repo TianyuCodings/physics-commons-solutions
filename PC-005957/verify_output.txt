@@ -1,41 +1,75 @@
-=== PC-005957 VERIFICATION SUITE ===
+=== PC-005957 VERIFICATION SUITE (REVISED) ===
 [PASS 1] 261-ring AQH lattice: N_sites=180, N_links=81, E in [-4.6749, 4.6749]J, 20 edge modes.
-         Linear cal: T_drop(kin=0.45GHz)=-9.93 dB (LUNA -10.09 dB), T_drop(0.28GHz)=-6.22 dB (Flower -6.2 dB).
+         Linear drop loss: 0.28GHz->-6.22dB (Flower A1_C3R3 -6.2dB), 0.33GHz->-7.31dB (R3D1 Santec ~-7.3dB), 0.45GHz->-9.93dB (R3D1 LUNA -10.21dB), 1.155GHz->-25.32dB (Cal-B linear tension).
          Bulk peaks reproduced: [1.54, 2.4, 2.77, 3.17]J. 1-ring ADF: Q_L=1562, P_th=1124.4W(n0)/1390.5W(ng).
-         Best single isolated eigenmode (ng=2.224): P_1m=35.36 W at E=+1.0734J.
+         Uncalibrated best single isolated eigenmode (ng=2.224): P_1m=35.36 W at E=+1.0734J.
 [PASS 2] Theorem 1 (Bendixson-Energy bound): |lam_max(H_part) - max(|u|^2-Gamma)| = 2.78e-17.
-         Universal single-site floors (ng=2.224): kin=0.30GHz: 0.06W(CW)/0.15W(5ns), kin=0.45GHz: 0.14W(CW)/0.27W(5ns), kin=0.70GHz: 0.35W(CW)/0.55W(5ns), kin=1.00GHz: 0.72W(CW)/1.01W(5ns), kin=2.00GHz: 2.99W(CW)/3.58W(5ns)
-[PASS 3] Exact 360x360 real-quadrature BdG thresholds & Theorem 1 tightness:
-         Clean_Edge_CW       @ -0.0632J: P_th= 23.09W | P_lb= 22.78W ( 98.6%) | mu= 1 | b_frac=0.806 | IPR=0.0363->0.0362
-         Clean_Edge_5ns      @ -0.0632J: P_th= 36.80W | P_lb= 36.45W ( 99.0%) | mu=15 | b_frac=0.804 | IPR=0.0363->0.0356
-         Clean_Bulk1_CW      @ -2.0556J: P_th= 12.64W | P_lb= 11.95W ( 94.5%) | mu= 8 | b_frac=0.102 | IPR=0.0121->0.0231
-         Clean_Bulk1_5ns     @ -2.0780J: P_th= 16.55W | P_lb= 16.27W ( 98.3%) | mu=11 | b_frac=0.113 | IPR=0.0104->0.0237
-         Clean_Bulk2_CW      @ +1.9670J: P_th= 13.01W | P_lb= 10.10W ( 77.6%) | mu= 6 | b_frac=0.086 | IPR=0.0223->0.0255
-         Clean_Bulk5_CW      @ +1.7542J: P_th= 22.95W | P_lb= 22.14W ( 96.5%) | mu=11 | b_frac=0.127 | IPR=0.0140->0.0166
-         Clean_BulkWin_5ns   @ +0.9865J: P_th= 43.43W | P_lb= 36.38W ( 83.8%) | mu=11 | b_frac=0.187 | IPR=0.0096->0.0110
-         ChipA1_Edge_CW      @ -0.0340J: P_th= 16.52W | P_lb= 16.32W ( 98.8%) | mu=11 | b_frac=0.808 | IPR=0.0313->0.0312
-         ChipA1_Bulk1_CW     @ -2.0460J: P_th=  6.81W | P_lb=  6.15W ( 90.4%) | mu= 8 | b_frac=0.092 | IPR=0.0124->0.0228
-         NomADF_Edge_CW      @ -0.6000J: P_th=123.29W | P_lb=119.31W ( 96.8%) | mu=33 | b_frac=0.795 | IPR=0.0956->0.1210
-         NomADF_Bulk_CW      @ -0.9140J: P_th=153.82W | P_lb=137.52W ( 89.4%) | mu=33 | b_frac=0.650 | IPR=0.0569->0.1086
-         Dis0.25_Bulk_5ns    @ +1.0050J: P_th= 19.17W | P_lb= 18.31W ( 95.5%) | mu=11 | b_frac=0.102 | IPR=0.0131->0.0234
-         Dis0.25_Edge_5ns    @ -0.1500J: P_th= 36.55W | P_lb= 36.25W ( 99.2%) | mu=15 | b_frac=0.793 | IPR=0.0340->0.0342
-         Dis0.50_Bulk_5ns    @ +1.0100J: P_th= 10.08W | P_lb=  9.31W ( 92.4%) | mu=15 | b_frac=0.180 | IPR=0.0294->0.0329
-[PASS 4] Full 180-ring x 64-mode 5 ns pulsed nonlinear cLLE verification:
-         Clean_Edge_OFF   P=  26W (dt=0.50ps): Drop=-107.8dBc ( 0t) | Thru=-108.8dBc ( 0t, mu=+29)
-         Clean_Edge_ON    P=  38W (dt=0.50ps): Drop= -33.8dBc ( 9t) | Thru= -43.5dBc ( 4t, mu=+15)
-         Clean_Bulk1_OFF  P=  16W (dt=0.50ps): Drop=-102.3dBc ( 0t) | Thru= -97.5dBc ( 0t, mu=+10)
-         Clean_Bulk1_ON   P=  25W (dt=0.50ps): Drop= -41.3dBc ( 6t) | Thru= -30.4dBc (10t, mu=+13)
-         Clean_Bulk1_dt   P=  22W (dt=0.25ps): Drop= -56.9dBc ( 0t) | Thru= -45.6dBc ( 2t, mu=-13)
-         Clean_Bulk1_s7   P=  22W (dt=0.50ps): Drop= -60.0dBc ( 0t) | Thru= -48.8dBc ( 2t, mu=-13)
-         Dis25_Bulk_OFF   P=  15W (dt=0.50ps): Drop=-105.7dBc ( 0t) | Thru=-106.7dBc ( 0t, mu= -7)
-         Dis25_Bulk_ON    P=  25W (dt=0.50ps): Drop= -30.4dBc (33t) | Thru= -28.6dBc (35t, mu=-24)
-         Dis25_Edge_OFF   P=  30W (dt=0.50ps): Drop=-106.2dBc ( 0t) | Thru=-109.6dBc ( 0t, mu= -7)
-         Kin80_Edge_OFF   P=  65W (dt=0.50ps): Drop=-110.2dBc ( 0t) | Thru=-114.2dBc ( 0t, mu=+29)
-         Kin80_Edge_ON    P=  85W (dt=0.50ps): Drop= -30.8dBc (52t) | Thru= -44.6dBc ( 4t, mu=-12)
-         Kin80_Bulk_OFF   P=  40W (dt=0.50ps): Drop=-111.0dBc ( 0t) | Thru=-112.1dBc ( 0t, mu=+29)
-         Kin80_Bulk_ON    P=  60W (dt=0.50ps): Drop= -46.4dBc ( 2t) | Thru= -29.3dBc (12t, mu=-15)
-[PASS 5] Empirical Zenodo audit (Chip R3D1_C3R3, 51x9=459 OSA+ESA points, 0.8 W/mW cal):
-         C1 (>=1 conj pair |mu|>=3, SNR>=10dB): Edge=100.0W (125mW, 15 wls, best 1547.78nm 25.6dB) | Bulk=104.0W (130mW, 2 wls, best 1547.65nm 48t/20p 34.1dB) | ratio=1.040
-         C2 (C1 + strictly 2-scan confirmed)  : Edge=100.0W | Short-Bulk=116.0W (best 1547.65nm 45t/19p 29.9dB) & Long-Bulk=116.0W (@ 1548.01nm 7t/2p 19.9dB) | ratio=1.160
-         C3 (broadband >=5 conj pairs)        : Edge=116.0W (3 wls, best 1547.75nm 37.1dB) | Bulk=104.0W (@ 1547.65nm, 48t/20p) | ratio=0.897
-         All assertions passed in 22.4 s.
+         Uncalibrated single-site floors (ng=2.224): kin=0.3GHz: 0.06W(CW)/0.15W(5ns), kin=0.45GHz: 0.14W(CW)/0.27W(5ns), kin=0.6GHz: 0.26W(CW)/0.43W(5ns), kin=1.16GHz: 0.97W(CW)/1.31W(5ns), kin=2GHz: 2.99W(CW)/3.58W(5ns)
+[PASS 3] Uncalibrated baseline & multi-channel calibrated 360x360 BdG thresholds:
+         Uncal_Edge_CW         @ -0.0632J: P_th= 23.10W | P_lb= 22.79W ( 98.6%) | mu= 1 | b_frac=0.806 | T_d=0.1024
+         Uncal_EdgeMin_5ns     @ -0.5200J: P_th= 33.35W | P_lb= 31.90W ( 95.6%) | mu=33 | b_frac=0.729 | T_d=0.1117
+         Uncal_EdgeCtr_5ns     @ -0.0632J: P_th= 36.81W | P_lb= 36.46W ( 99.0%) | mu=15 | b_frac=0.804 | T_d=0.1024
+         Uncal_BulkWinDim_5ns  @ +1.0900J: P_th= 32.14W | P_lb= 30.38W ( 94.5%) | mu=11 | b_frac=0.114 | T_d=0.0131
+         Uncal_BulkWinBri_5ns  @ +1.0700J: P_th= 37.73W | P_lb= 33.58W ( 89.0%) | mu= 8 | b_frac=0.117 | T_d=0.0274
+         Uncal_BulkWin987_5ns  @ +0.9865J: P_th= 43.44W | P_lb= 36.39W ( 83.8%) | mu=11 | b_frac=0.187 | T_d=0.0285
+         Uncal_BulkDeep_CW     @ -2.0556J: P_th= 12.64W | P_lb= 11.95W ( 94.5%) | mu= 8 | b_frac=0.102 | T_d=0.0751
+         Uncal_BulkDeep_5ns    @ -2.0700J: P_th= 15.80W | P_lb= 15.12W ( 95.7%) | mu=11 | b_frac=0.097 | T_d=0.0998
+         Uncal_ChipA1_Edge_CW  @ -0.0340J: P_th= 10.60W | P_lb= 10.42W ( 98.3%) | mu= 1 | b_frac=0.808 | T_d=0.2187
+         Uncal_ChipA1_Bulk_CW  @ -2.0460J: P_th=  6.81W | P_lb=  6.16W ( 90.4%) | mu= 8 | b_frac=0.092 | T_d=0.1259
+         Uncal_Dis25_Bulk_5ns  @ +1.0050J: P_th= 19.17W | P_lb= 18.31W ( 95.5%) | mu=11 | b_frac=0.102 | T_d=0.0336
+         Uncal_Dis25_Edge_5ns  @ -0.1500J: P_th= 36.56W | P_lb= 36.26W ( 99.2%) | mu=15 | b_frac=0.793 | T_d=0.1139
+         Uncal_Dis50_Bulk_5ns  @ +1.0100J: P_th= 10.07W | P_lb=  9.31W ( 92.4%) | mu=15 | b_frac=0.180 | T_d=0.0383
+         CalB_Edge_5ns         @ -0.5250J: P_th= 99.95W | P_lb= 96.36W ( 96.4%) | mu=33 | b_frac=0.748 | T_d=0.0045
+         CalB_BulkWin_5ns      @ -0.9000J: P_th=136.07W | P_lb=111.11W ( 81.7%) | mu=26 | b_frac=0.481 | T_d=0.0055
+         CalB_BulkDeep_5ns     @ -2.1200J: P_th= 84.97W | P_lb= 82.96W ( 97.6%) | mu=15 | b_frac=0.153 | T_d=0.0056
+         CalB_Dis25_Bulk1005   @ +1.0050J: P_th=240.72W | P_lb=180.61W ( 75.0%) | mu=15 | b_frac=0.169 | T_d=0.0005
+         CalC_Edge_raw         @ -0.3900J: P_th= 56.08W | P_lb= 54.84W ( 97.8%) | mu=15 | b_frac=0.779 | T_d=0.0538
+         CalC_BulkWin_raw      @ +1.0700J: P_th= 60.40W | P_lb= 54.68W ( 90.5%) | mu=11 | b_frac=0.120 | T_d=0.0141
+         CalC_BulkDeep_raw     @ -2.0900J: P_th= 28.39W | P_lb= 27.54W ( 97.0%) | mu=15 | b_frac=0.109 | T_d=0.0560
+         CalD1_Edge_raw        @ -0.5800J: P_th=161.19W | P_lb=156.20W ( 96.9%) | mu=40 | b_frac=0.735 | T_d=0.0001
+         CalD1_BulkWin_raw     @ -0.9000J: P_th=187.60W | P_lb=165.46W ( 88.2%) | mu=33 | b_frac=0.568 | T_d=0.0002
+         CalD1_BulkDeep_raw    @ -2.2300J: P_th=278.83W | P_lb=262.75W ( 94.2%) | mu=20 | b_frac=0.200 | T_d=0.0000
+         CalD2_Edge_raw        @ -0.5800J: P_th= 68.91W | P_lb= 66.42W ( 96.4%) | mu=26 | b_frac=0.733 | T_d=0.0994
+         CalD2_BulkWin_raw     @ +1.1500J: P_th= 85.97W | P_lb= 74.77W ( 87.0%) | mu=15 | b_frac=0.128 | T_d=0.0378
+         CalD2_BulkDeep_raw    @ -2.1600J: P_th= 78.06W | P_lb= 74.75W ( 95.8%) | mu=15 | b_frac=0.111 | T_d=0.0112
+         NomADF_Edge_CW        @ -0.6000J: P_th=123.32W | P_lb=119.34W ( 96.8%) | mu=33 | b_frac=0.795 | T_d=0.0332
+         NomADF_Bulk_CW        @ -0.9140J: P_th=153.83W | P_lb=137.53W ( 89.4%) | mu=33 | b_frac=0.650 | T_d=0.0089
+         --- Multi-channel calibration to R3D1_C3R3 Edge = 100.0 W (measured WinBulk: 104 W [C1, N=1] / 116 W [C2, N=2]) ---
+         Cal-A (global scale, edge-min)  | alpha_P=2.998 | kin=0.450GHz lam=0.40GHz | Cal_WinBulk=113.11W | Cal_DeepBulk= 47.37W (rat=0.474)
+         Cal-A (global scale, edge-ctr)  | alpha_P=2.717 | kin=0.450GHz lam=0.40GHz | Cal_WinBulk=118.01W | Cal_DeepBulk= 42.92W (rat=0.429)
+         Cal-B (kin_eff=1.155GHz, a~1)   | alpha_P=1.000 | kin=1.155GHz lam=0.40GHz | Cal_WinBulk=136.13W | Cal_DeepBulk= 85.01W (rat=0.850)
+         Cal-C (hybrid 0.60/0.65GHz)     | alpha_P=1.783 | kin=0.600GHz lam=0.65GHz | Cal_WinBulk=107.72W | Cal_DeepBulk= 50.62W (rat=0.506)
+         Cal-D1 (ADF 2.00GHz counter)    | alpha_P=0.620 | kin=2.000GHz lam=0.40GHz | Cal_WinBulk=116.39W | Cal_DeepBulk=172.99W (rat=1.730)
+         Cal-D2 (lam=2.00GHz counter)    | alpha_P=1.451 | kin=0.450GHz lam=2.00GHz | Cal_WinBulk=124.77W | Cal_DeepBulk=113.29W (rat=1.133)
+[PASS 4] Live 12-chip disorder ensemble (sigma_w = 0.25 J, seeds 25001-25012, +/-1.5% exact BdG brackets):
+         kin=0.450GHz | Uncal Edge med= 37.19W [IQR  35.23- 37.95] | Uncal Bulk med= 27.83W [IQR  24.27- 32.88, min=18.88W]
+                       | Ratio B/E med=0.738 | Bulk<Edge: 10/12 ( 83.3%) | Cal100 (a=2.689) Bulk med= 74.84W [IQR  65.27- 88.42, min=50.77W]
+         kin=1.155GHz | Uncal Edge med= 99.12W [IQR  97.97-110.09] | Uncal Bulk med=119.03W [IQR 109.73-130.05, min=82.53W]
+                       | Ratio B/E med=1.117 | Bulk<Edge:  2/12 ( 16.7%) | Cal100 (a=1.009) Bulk med=120.09W [IQR 110.70-131.20, min=83.26W]
+         kin=2.000GHz | Uncal Edge med=173.55W [IQR 164.19-216.51] | Uncal Bulk med=216.75W [IQR 193.36-238.91, min=168.43W]
+                       | Ratio B/E med=1.245 | Bulk<Edge:  4/12 ( 33.3%) | Cal100 (a=0.576) Bulk med=124.90W [IQR 111.42-137.66, min=97.05W]
+[PASS 5] Full 180-ring x 64/128-mode 5 ns pulsed nonlinear cLLE verification:
+         Uncal_Edge_OFF    P= 26.0W (dt=0.50ps, flattop): Drop=-107.8dBc ( 0t) | Thru=-108.8dBc ( 0t, mu=+29)
+         Uncal_Edge_ON     P= 38.0W (dt=0.50ps, flattop): Drop= -33.8dBc ( 9t) | Thru= -43.5dBc ( 4t, mu=+15)
+         Uncal_Bulk_OFF    P= 16.0W (dt=0.50ps, flattop): Drop=-102.3dBc ( 0t) | Thru= -97.5dBc ( 0t, mu=+10)
+         Uncal_Bulk_ON     P= 25.0W (dt=0.50ps, flattop): Drop= -41.3dBc ( 6t) | Thru= -30.4dBc (10t, mu=+13)
+         Uncal_Bulk_dt25   P= 22.0W (dt=0.25ps, flattop): Drop= -56.9dBc ( 0t) | Thru= -45.6dBc ( 2t, mu=-13)
+         Uncal_Bulk_seed7  P= 22.0W (dt=0.50ps, flattop): Drop= -60.0dBc ( 0t) | Thru= -48.8dBc ( 2t, mu=-13)
+         Uncal_Dis25_BOFF  P= 15.0W (dt=0.50ps, flattop): Drop=-105.7dBc ( 0t) | Thru=-106.7dBc ( 0t, mu= -7)
+         Uncal_Dis25_BON   P= 25.0W (dt=0.50ps, flattop): Drop= -30.4dBc (33t) | Thru= -28.6dBc (35t, mu=-24)
+         Uncal_Dis25_EOFF  P= 30.0W (dt=0.50ps, flattop): Drop=-106.2dBc ( 0t) | Thru=-109.6dBc ( 0t, mu= -7)
+         Ramp_Edge_OFF     P= 38.0W (dt=0.50ps, ramped ): Drop= -90.9dBc ( 0t) | Thru=-102.0dBc ( 0t, mu=-12)
+         Ramp_Edge_ON      P= 46.0W (dt=0.50ps, ramped ): Drop= -42.0dBc ( 8t) | Thru= -53.0dBc ( 0t, mu=+10)
+         Ramp_Bulk_OFF     P= 25.0W (dt=0.50ps, ramped ): Drop= -92.9dBc ( 0t) | Thru= -84.7dBc ( 0t, mu=-12)
+         Ramp_Bulk_ON      P= 36.0W (dt=0.50ps, ramped ): Drop= -48.6dBc ( 2t) | Thru= -36.4dBc ( 4t, mu=-14)
+         CalB_Edge_OFF     P= 95.0W (dt=0.50ps, flattop): Drop= -81.6dBc ( 0t) | Thru= -86.6dBc ( 0t, mu=-34)
+         CalB_Edge_ON      P=115.0W (dt=0.50ps, flattop): Drop= -35.3dBc (32t) | Thru= -39.4dBc ( 8t, mu=-38)
+         CalB_Bulk_OFF     P= 85.0W (dt=0.50ps, flattop): Drop=-112.3dBc ( 0t) | Thru= -93.2dBc ( 0t, mu=+15)
+         CalB_Bulk_ON      P=105.0W (dt=0.50ps, flattop): Drop= -46.3dBc ( 2t) | Thru= -26.5dBc (20t, mu=-16)
+[PASS 6] Empirical audit of Xu et al.'s Chip R3D1_C3R3 (Zenodo 15492780, scanned window 1547.60-1548.10 nm bkTel / 1548.20-1548.70 nm optical):
+         Power grid (W): 68W(th=360,N=1,240620), 84W(th=4,N=2,240620), 100W(th=8,N=2,240620), 104W(th=10,N=1,240622), 116W(th=12,N=2,240620), 124W(th=14,N=1,240622), 136W(th=16,N=2,240620), 148W(th=18,N=2,240620), 168W(th=20,N=2,240620)
+         C1 (>=1 conj pair |mu|>=3, SNR>=10dB): Edge=100.0W (N=2, 240620, 15 wls, best 1547.78nm 25.6dB) | Bulk=104.0W (SINGLE SCAN N=1, 240622, +1 step above edge, 2 wls, best 1547.65nm 48t/20p 34.1dB) | ratio=1.040
+         C2 (C1 + strictly 2-scan confirmed)  : Edge=100.0W (240620) | Short-Bulk=116.0W (240620, 1547.65nm 45t/19p 29.9dB) & Long-Bulk=116.0W (240620, 1548.01nm 7t/2p 19.9dB) | ratio=1.160
+         C3 (broadband >=5 conj pairs)        : Single-scan Bulk=104.0W (N=1) vs Edge=116.0W (ratio=0.897) | 2-scan confirmed: Bulk=116.0W (2 wls) vs Edge=116.0W (3 wls) (ratio=1.000)
+         Device comparability note: R3D1_C3R3 (Die D1, edge 100.0 W, -10.2 dB LUNA) is a distinct die from Flower et al. A1_C3R3 (Die A1, edge ~70 W, -6.2 dB, bulk 125/122 W operating power); 104 W and 116 W are reported strictly as R3D1_C3R3 scanned-window onsets, not improved bounds on A1_C3R3.
+         All assertions passed in 60.1 s.

@@ -6,8 +6,9 @@ Self-contained verification script for Physics Commons PC-5796 (PC-005796):
 Dependencies: Python 3 standard library, numpy, scipy only (zero network calls).
 Reproduces every analytical theorem, hydrodynamic benchmark, coupled 1D spherical
 (r, p_n, t) CR Fokker-Planck + two-fluid ion-neutral damped Alfven wave PDE result,
-parameter sensitivity sweep, Tatischeff et al. (2021) comparison, and grid-refinement
-convergence check reported in SOLUTION.md.
+E_rec transport ratios, E_min sensitivity sweep, integral-limit-independent spectral
+diagnostics, Voyager 1 / Tatischeff et al. (2021) Table 2 slope comparison, parameter
+sensitivity sweep, and grid-refinement convergence check reported in SOLUTION.md.
 """
 import os
 os.environ.setdefault("OMP_NUM_THREADS", "1")
@@ -19,6 +20,26 @@ from concurrent.futures import ProcessPoolExecutor
 import numpy as np
 from scipy.integrate import solve_ivp
 from scipy.special import erf, digamma
+
+def _effective_cpus():
+    """Return cgroup-aware usable CPU count without oversubscribing container quotas."""
+    n = len(os.sched_getaffinity(0)) if hasattr(os, "sched_getaffinity") else (os.cpu_count() or 1)
+    try:
+        with open("/sys/fs/cgroup/cpu.max") as f:
+            parts = f.read().split()
+            if len(parts) == 2 and parts[0] != "max":
+                q, p = int(parts[0]), int(parts[1])
+                if q > 0 and p > 0:
+                    n = min(n, max(1, q // p))
+    except OSError:
+        try:
+            with open("/sys/fs/cgroup/cpu/cpu.cfs_quota_us") as fq, open("/sys/fs/cgroup/cpu/cpu.cfs_period_us") as fp:
+                q, p = int(fq.read().strip()), int(fp.read().strip())
+                if q > 0 and p > 0:
+                    n = min(n, max(1, q // p))
+        except OSError:
+            pass
+    return max(1, n)
 
 # ==============================================================================
 # Physical Constants (CGS)
@@ -65,7 +86,7 @@ def bloch_Bprime(y):
 #           and Non-Equilibrium H Cooling & Self-Shielded Recombination
 # ==============================================================================
 def cooling_function_cie(T):
-    """Smooth solar-metallicity CIE cooling curve Lambda(T) [erg cm^3 s^-1] (Draine 2011)."""
+    """Smooth solar-metallicity CIE cooling curve Lambda(T) [erg cm^3 s^-1]."""
     T_cl = np.maximum(T, 100.0)
     logT = np.log10(T_cl)
     lam_metal = 1.1e-22 * (T_cl / 1.0e6) ** (-0.7)
@@ -78,12 +99,12 @@ def cooling_function_cie(T):
     return w_hi * lam_hi + (1.0 - w_hi) * (lam_lya + lam_fs)
 
 def alpha_B_H(T):
-    """Case-B radiative recombination coefficient for H+ [cm^3 s^-1] (Draine 2011 Eq. 14.6)."""
+    """Case-B radiative recombination coefficient for H+ [cm^3 s^-1]."""
     T4 = np.clip(T / 1.0e4, 0.01, 100.0)
     return 2.54e-13 * (T4 ** (-0.8163 - 0.0208 * np.log(T4)))
 
 def q_coll_H(T):
-    """Collisional ionization rate coefficient H0 + e -> H+ + 2e [cm^3 s^-1] (Cen 1992)."""
+    """Collisional ionization rate coefficient H0 + e -> H+ + 2e [cm^3 s^-1]."""
     T = np.maximum(T, 100.0)
     return 5.85e-11 * np.sqrt(T) / (1.0 + np.sqrt(T / 1.0e5)) * np.exp(-157809.1 / T)
 
@@ -94,7 +115,7 @@ def rankine_hugoniot(M, gamma=5.0 / 3.0):
     return r_sub, T2_T1
 
 def shock_ionizing_photon_flux(v_sh, n_H0, eta_rad=1.0):
-    """Radiative-shock LyC ionizing photon flux (Sutherland & Dopita 2017; Sarkar et al. 2021)."""
+    """Radiative-shock LyC ionizing photon flux (calibrated to Sarkar et al. 2021)."""
     v100 = v_sh / 1.0e7
     U_ion = 0.35 * (v100 ** 2.3) * 0.5 * (1.0 + np.tanh((v100 - 0.85) / 0.15))
     return eta_rad * U_ion * n_H0 * v_sh
@@ -323,7 +344,7 @@ def pn_from_E_MeVn(E_MeVn):
     return m_p * c * np.sqrt(np.maximum(0.0, (E_erg / (m_p * c**2)) * (gamma + 1.0)))
 
 def Q_brown_moak(beta, Z, use_Zeff=True):
-    """Brown & Moak (1972) / Mannheim & Schlickeiser (1994) Eq. 4.34 effective charge."""
+    """Mannheim & Schlickeiser (1994) Eq. 4.34 effective charge."""
     if not use_Zeff:
         return np.full_like(beta, float(Z), dtype=float)
     if Z == 1:
@@ -395,7 +416,7 @@ def fast_loss_rates(beta_c, gamma_c, Z, A, Q_hot6, Q_hot7, n_H, x_i, T, precomp,
     return abs_dpn_dt, n_H * frag_per_nH[None, :], Q_eff
 
 def solve_two_fluid_alfven_vec(k_grid, B, n_H, x_i, T, polish=True):
-    """Exact cubic two-fluid ion-neutral Alfven dispersion relation (Recchia et al. 2022 Eq. 5; Pinto & Galli 2008)."""
+    """Exact cubic two-fluid ion-neutral Alfven dispersion relation (Recchia et al. 2022 Eq. 4; Pinto & Galli 2008)."""
     sv_Hp_H = 0.649e-9 * (np.maximum(T, 100.0) ** 0.375)
     sv_Hp_He = 1.48e-9
     He_neut = np.where(T > 3.5e4, 0.0, 1.0)
@@ -831,7 +852,29 @@ def run_snr_cr_simulation(
         }
     return {"snr": snr, "species": results, "elapsed": time.time() - t0_wall}
 
-def compute_spectral_metrics(sp_res, which="tot_rel"):
+# ==============================================================================
+# MODULE 3: Spectral Diagnostics (Integral-Limit-Independent & E_min-Parametric)
+# ==============================================================================
+def compute_E_eff_tat(E, dE, pn, beta, spec, gamma_he, E_min_int=0.1):
+    """Exact sharp lower cutoff of the 1 GeV/n-anchored power law matching N(>=E_min_int)."""
+    i_ref = int(np.argmin(np.abs(E - 1000.0)))
+    N_tot = float(np.sum(spec[E >= E_min_int] * dE[E >= E_min_int]))
+    N_rel_norm = N_tot / max(spec[i_ref], 1e-300)
+    g_use = gamma_he if (np.isfinite(gamma_he) and gamma_he > 3.2) else 4.2
+    pl_shape = (pn**2 / beta) * ((pn / pn[i_ref]) ** (-g_use))
+    pl_spec = spec[i_ref] * (pl_shape / pl_shape[i_ref])
+    cum_pl = np.cumsum((pl_spec * dE)[::-1])[::-1]
+    if N_tot <= cum_pl[-1]:
+        E_eff = float(E[-1])
+    elif N_tot >= cum_pl[0]:
+        E_eff = float(E[0])
+    else:
+        idx_t = int(np.clip(np.searchsorted(-cum_pl, -N_tot), 1, len(E) - 1))
+        f_t = (np.log(N_tot) - np.log(cum_pl[idx_t])) / max(np.log(cum_pl[idx_t - 1]) - np.log(cum_pl[idx_t]), 1e-30)
+        E_eff = float(np.exp(np.log(E[idx_t]) + f_t * (np.log(E[idx_t - 1]) - np.log(E[idx_t]))))
+    return E_eff, N_rel_norm
+
+def compute_spectral_metrics(sp_res, which="tot_rel", E_min_int=0.1):
     E, dE, pn, beta = sp_res["E_MeVn"], sp_res["dE_bin"], sp_res["pn_c"], sp_res["beta_c"]
     spec = sp_res["dNdE_esc_cont"] if which == "esc_cont" else sp_res["dNdE_tot_rel"]
     inj = sp_res["dNdE_inj"]
@@ -845,50 +888,54 @@ def compute_spectral_metrics(sp_res, which="tot_rel"):
 
     gamma_3_30 = fit_gamma(3.0, 30.0)
     gamma_10_100 = fit_gamma(10.0, 100.0)
+    gamma_3_160 = fit_gamma(3.0, 160.0)
     gamma_he = fit_gamma(500.0, 3000.0)
-
-    # Exact Tatischeff-equivalent sharp cutoff E_eff_tat [MeV/n]
-    N_tot_esc = float(np.sum(spec[E >= 0.01] * dE[E >= 0.01]))
     g_use = gamma_he if (np.isfinite(gamma_he) and gamma_he > 3.2) else 4.2
-    pl_shape = (pn**2 / beta) * ((pn / pn[i_ref]) ** (-g_use))
-    pl_spec = spec[i_ref] * (pl_shape / pl_shape[i_ref])
-    cum_pl = np.cumsum((pl_spec * dE)[::-1])[::-1]
-    if N_tot_esc <= cum_pl[-1]:
-        E_eff_tat = float(E[-1])
-    elif N_tot_esc >= cum_pl[0]:
-        E_eff_tat = float(E[0])
-    else:
-        idx_t = int(np.clip(np.searchsorted(-cum_pl, -N_tot_esc), 1, len(E) - 1))
-        f_t = (np.log(N_tot_esc) - np.log(cum_pl[idx_t])) / max(np.log(cum_pl[idx_t - 1]) - np.log(cum_pl[idx_t]), 1e-30)
-        E_eff_tat = float(np.exp(np.log(E[idx_t]) + f_t * (np.log(E[idx_t - 1]) - np.log(E[idx_t]))))
 
-    sub = (E >= 0.02) & (E <= 1000.0) & (inj > 1e-100)
+    E_eff_tat, N_rel_norm = compute_E_eff_tat(E, dE, pn, beta, spec, gamma_he, E_min_int=E_min_int)
+
+    # Integral-limit-independent phase-space attenuation metrics on [0.01, 1000] MeV/n
+    sub = (E >= 0.01) & (E <= 1000.0) & (inj > 1e-100)
     Es = E[sub]
     f_norm = f_eff * ((pn / pn[i_ref]) ** g_use)
     fn_sub = f_norm[sub] / max(f_norm[i_ref], 1e-300)
+    i_min = int(np.argmin(fn_sub))
+    f_norm_min = float(fn_sub[i_min])
+    E_dip = float(Es[i_min])
+
     def find_fcross(thr):
+        # Strictly return np.nan if f_norm never drops below thr (no clamping artifact!)
         for idx in range(len(Es) - 1, 0, -1):
             if fn_sub[idx] >= thr and fn_sub[idx - 1] < thr:
                 frac = (thr - fn_sub[idx - 1]) / max(fn_sub[idx] - fn_sub[idx - 1], 1e-30)
                 return float(np.exp(np.log(Es[idx - 1]) + frac * (np.log(Es[idx]) - np.log(Es[idx - 1]))))
-        return float(Es[0] if fn_sub[0] >= thr else Es[-1])
+        return np.nan
 
-    E_f50, E_f10 = find_fcross(0.50), find_fcross(0.10)
-    dex_w = float(np.log10(max(E_f50, 1e-4) / max(E_f10, 1e-4)))
+    E_f50 = find_fcross(0.50)
+    E_f10 = find_fcross(0.10)
+    dex_w = float(np.log10(E_f50 / E_f10)) if (np.isfinite(E_f50) and np.isfinite(E_f10)) else np.nan
     m_lo = (E >= 0.1) & (E <= 1.0) & (spec > 1e-200)
     lo_slope = float(np.polyfit(np.log(E[m_lo]), np.log(spec[m_lo]), 1)[0]) if np.sum(m_lo) >= 3 else np.nan
     return {
-        "E_f50": E_f50, "E_f10": E_f10, "dex_w": dex_w, "E_eff_tat": E_eff_tat,
-        "gamma_3_30": gamma_3_30, "gamma_10_100": gamma_10_100, "gamma_he": gamma_he,
+        "E_f50": E_f50, "E_f10": E_f10, "dex_w": dex_w,
+        "f_norm_min": f_norm_min, "E_dip": E_dip,
+        "E_eff_tat": E_eff_tat, "N_rel_norm": N_rel_norm,
+        "gamma_3_30": gamma_3_30, "gamma_10_100": gamma_10_100,
+        "gamma_3_160": gamma_3_160, "gamma_he": gamma_he,
         "lo_slope": lo_slope, "T_1GeV": float(T_ref),
     }
+
+def fmt_opt(val, width=6, prec=2):
+    if np.isfinite(val):
+        return f"{val:{width}.{prec}f}"
+    return f"{'none':>{width}s}"
 
 def _worker(task):
     tag, snr_kwargs, sim_kwargs, keep_snaps = task
     snr = RadiativeSNR(**snr_kwargs)
     sim = run_snr_cr_simulation(snr, **sim_kwargs)
-    metrics_tot = {n: compute_spectral_metrics(sim["species"][n], "tot_rel") for n, *_ in SPECIES if n in sim["species"]}
-    metrics_esc = {n: compute_spectral_metrics(sim["species"][n], "esc_cont") for n, *_ in SPECIES if n in sim["species"]}
+    metrics_tot = {n: compute_spectral_metrics(sim["species"][n], "tot_rel", E_min_int=0.1) for n, *_ in SPECIES if n in sim["species"]}
+    metrics_esc = {n: compute_spectral_metrics(sim["species"][n], "esc_cont", E_min_int=0.1) for n, *_ in SPECIES if n in sim["species"]}
     max_cons = max(sim["species"][n]["cons_err"] for n in sim["species"])
     compact = {}
     for n in sim["species"]:
@@ -906,9 +953,9 @@ def _worker(task):
 
 def main():
     t0 = time.time()
-    print("=" * 90)
+    print("=" * 98)
     print("PC-5796 VERIFICATION SUITE: LOW-ENERGY COSMIC-RAY RELEASE FROM RADIATIVE SNRs")
-    print("=" * 90)
+    print("=" * 98)
 
     # ------------------------------------------------------------------
     # PART 1: Exact Analytical Theorems & Microphysical Operator Checks
@@ -953,7 +1000,7 @@ def main():
     assert 640.0 < S_rho[1] < 710.0 and 98.0 < S_rho[2] < 106.0 and 14.5 < S_rho[3] < 16.0
     print(f"  Stopping S/rho(H0) [MeV cm^2/g]: 0.1M={S_rho[0]:.1f}, 1M={S_rho[1]:.1f}, 10M={S_rho[2]:.1f}, 100M={S_rho[3]:.1f}; Ion/Neut(1-100M)={ion_neu[1]:.2f}x, {ion_neu[2]:.2f}x, {ion_neu[3]:.2f}x")
 
-    # Pure-cooling exact Green's function verification of Step E FV operator
+    # Pure-cooling exact Green's function verification of Step E FV operator & fill-in below E_*
     N_pt = 200
     pn_et = pn_from_E_MeVn(np.geomspace(1e-3, 1e3, N_pt + 1))
     pn_ct = np.sqrt(pn_et[:-1] * pn_et[1:])
@@ -977,31 +1024,39 @@ def main():
     m_chk = (E_ct >= 0.05) & (E_ct <= 50.0)
     max_cool_err = float(np.max(np.abs(dNdE_num[m_chk] - dNdE_ex[m_chk]) / dNdE_ex[m_chk]))
     slope_lo = float(np.polyfit(np.log(E_ct[(E_ct >= 0.05) & (E_ct <= 1.0)]), np.log(dNdE_num[(E_ct >= 0.05) & (E_ct <= 1.0)]), 1)[0])
+    # Exact analytical Green's function turnover ratios for s=1.6 (alpha=4.2)
+    q_exp = (2.0 * s_idx + 1.0) / 3.0  # 1.4
+    r_f50_ex = (2.0 ** (1.0 / q_exp) - 1.0) ** (-2.0 / 3.0)
+    r_f10_ex = (10.0 ** (1.0 / q_exp) - 1.0) ** (-2.0 / 3.0)
+    frac_below_Estar = 1.0 - 2.0 ** (-(2.0 * s_idx - 2.0) / 3.0)
     assert max_cool_err < 0.05 and abs(slope_lo - 0.50) < 0.02
     print(f"  Theorem 3 (Pure-Cooling Green's Fn): max rel err (0.05-50 MeV) = {max_cool_err*100:.2f}%, low-E slope = {slope_lo:+.3f} (exact +0.500)")
+    print(f"  Theorem 3 (Fill-in below E_*, s=1.6): E_f50/E_* = {r_f50_ex:.3f}, E_f10/E_* = {r_f10_ex:.3f}, dex = {np.log10(r_f50_ex/r_f10_ex):.2f}, frac(E<E_*) = {frac_below_Estar*100:.1f}%")
 
-    # Theorem 2 (Case-B Recombination Coulomb Barrier) across 4 radiative ISM benchmarks
+    # Theorem 2 (Shell-Recombination Electron Column Bound & Characteristic Stopping Scale E_rec)
     C_stop = (9.0 / 4.0) * sigma_T * m_e * (c ** 4) * 30.0 * np.sqrt(0.5 * m_p)
-    print("  Theorem 2 (Case-B Recombination Coulomb Barrier Sigma_rec = int n_e dt [t_tr -> x_i=0.15]):")
-    for lbl, kw in [
-        ("Fiducial (n=1.0)", dict(name="Fid", n_H0=1.0, B_0_uG=5.0, T_0=8000.0, x_i0=0.9)),
-        ("WIM (n=0.35)",     dict(name="WIM", n_H0=0.35, B_0_uG=5.0, T_0=8000.0, x_i0=0.8)),
-        ("WNM (n=0.35)",     dict(name="WNM", n_H0=0.35, B_0_uG=5.0, T_0=8000.0, x_i0=0.02)),
-        ("W44 (n=7.0)",      dict(name="W44", E_SN=1.8e51, M_ej_Msun=10.0, n_H0=7.0, B_0_uG=5.0, T_0=1000.0, x_i0=0.01, T_floor=200.0)),
+    E_rec_map = {}
+    print("  Theorem 2 (Shell-Recombination Column Bound Sigma_rec = int n_e dt [t_tr -> x_i=0.15] -> scale E_rec, NOT a release floor):")
+    for lbl, rkey, kw in [
+        ("Fiducial (n=1.0)", "Fiducial", dict(name="Fid", n_H0=1.0, B_0_uG=5.0, T_0=8000.0, x_i0=0.9)),
+        ("WIM (n=0.35)",     "WIM",      dict(name="WIM", n_H0=0.35, B_0_uG=5.0, T_0=8000.0, x_i0=0.8)),
+        ("WNM (n=0.35)",     "WNM",      dict(name="WNM", n_H0=0.35, B_0_uG=5.0, T_0=8000.0, x_i0=0.02)),
+        ("W44 (n=7.0)",      "W44",      dict(name="W44", E_SN=1.8e51, M_ej_Msun=10.0, n_H0=7.0, B_0_uG=5.0, T_0=1000.0, x_i0=0.01, T_floor=200.0)),
     ]:
         s = RadiativeSNR(**kw)
         i_tr = int(np.argmin(np.abs(s.t - s.t_tr)))
         idx_r = np.where((s.t > s.t_tr) & (s.x_i_sh <= 0.15))[0]
         i_end = int(idx_r[0]) if len(idx_r) > 0 else len(s.t) - 1
         Sig_ode = float(np.sum(0.5 * (s.n_sh[i_tr:i_end] * s.x_i_sh[i_tr:i_end] + s.n_sh[i_tr + 1:i_end + 1] * s.x_i_sh[i_tr + 1:i_end + 1]) * np.diff(s.t[i_tr:i_end + 1])))
-        Sig_floor = float(np.log(1.0 / s.x_i_sh[i_end]) / alpha_B_H(5000.0))
-        E_H_fl = float((C_stop * Sig_floor) ** (2.0 / 3.0) / MeV)
+        Sig_cb = float(np.log(1.0 / s.x_i_sh[i_end]) / alpha_B_H(5000.0))
+        E_H_cb = float((C_stop * Sig_cb) ** (2.0 / 3.0) / MeV)
         E_H_ode = float((C_stop * Sig_ode) ** (2.0 / 3.0) / MeV)
-        assert Sig_ode >= Sig_floor
-        print(f"    {lbl:17s}: t(x=0.15)={s.t[i_end]/kyr:5.1f} kyr | Sigma_ODE={Sig_ode:.2e} >= CaseB={Sig_floor:.2e} cm^-3 s -> E_rec*(H)={E_H_ode:4.1f}, O={E_H_ode*4**(2/3):5.1f}, Fe_bare={E_H_ode*(26**2/56)**(2/3):5.1f} MeV/n (floor H={E_H_fl:.1f})")
+        E_rec_map[rkey] = (E_H_ode, E_H_cb, Sig_ode, Sig_cb)
+        assert Sig_ode >= Sig_cb
+        print(f"    {lbl:17s}: t(x=0.15)={s.t[i_end]/kyr:5.1f} kyr | Sigma_ODE={Sig_ode:.2e} >= CaseB={Sig_cb:.2e} cm^-3 s -> E_rec(H)={E_H_ode:4.1f}, O={E_H_ode*4**(2/3):5.1f}, Fe_bare={E_H_ode*(26**2/56)**(2/3):5.1f} MeV/n (pure Case-B H={E_H_cb:.1f})")
 
     # ------------------------------------------------------------------
-    # PART 2-5: Parallel Coupled 7-Species PDE Benchmarks, Sensitivities & Convergence
+    # PART 2-7: Parallel Coupled 7-Species PDE Benchmarks, Sensitivities & Convergence
     # ------------------------------------------------------------------
     fid_kw = dict(name="Fiducial", n_H0=1.0, B_0_uG=5.0, T_0=8000.0, x_i0=0.9)
     wim_kw = dict(name="WIM", n_H0=0.35, B_0_uG=5.0, T_0=8000.0, x_i0=0.8)
@@ -1011,7 +1066,6 @@ def main():
     dsb_kw = dict(name="DenseSB", n_H0=0.05, B_0_uG=5.0, T_0=2.0e6, x_i0=1.0, T_floor=2.0e6)
 
     tasks = [
-        # Schedule the two 1.5x fine convergence runs first (longest-job-first)
         ("C2_Fid_Fine",          fid_kw, dict(radiative_dsa="active", N_cav=42, N_sh=54, N_up=36, N_p=150, N_t=600), False),
         ("C4_WNM_Fine",          wnm_kw, dict(radiative_dsa="active", N_cav=42, N_sh=54, N_up=36, N_p=150, N_t=600), False),
         ("B1_Fiducial_Active",   fid_kw, dict(radiative_dsa="active"), True),
@@ -1035,12 +1089,12 @@ def main():
         ("C3_WNM_Coarse",        wnm_kw, dict(radiative_dsa="active", N_cav=21, N_sh=27, N_up=18, N_p=75, N_t=300), False),
     ]
 
-    n_workers = min(21, os.cpu_count() or 1)
+    n_workers = min(21, _effective_cpus())
     with ProcessPoolExecutor(max_workers=n_workers) as ex:
         all_res = list(ex.map(_worker, tasks))
     rmap = {r["tag"]: r for r in all_res}
 
-    # Verify exact machine-precision particle conservation across ALL 21 runs (147 species PDEs!)
+    # Verify exact machine-precision particle conservation across ALL 21 runs (147 species PDEs)
     worst_cons = max(r["max_cons"] for r in all_res)
     assert worst_cons < 1e-12, f"Conservation error too large: {worst_cons}"
 
@@ -1051,26 +1105,66 @@ def main():
     print(f"  Fiducial n=1 vs Sarkar+21: R(30kyr)={b1['R_30']:.2f} pc (ref 20.0), R(130kyr)={b1['R_130']:.2f} pc (ref 29.0), N_uv={b1['N_uv_tot']:.2e} (ref 2.0e60), E_rad/E={b1['Erad_frac']:.2f}")
     print(f"  Max particle-conservation error across all 21 runs (147 species PDEs): {worst_cons:.2e} (<1e-12)")
 
-    print(f"\n[3] 7-SPECIES BENCHMARK MATRIX: E_f50, E_f10, dex(50/10), E_eff_Tat [MeV/n] & SLOPES")
+    print(f"\n[3] 7-SPECIES BENCHMARK MATRIX (E_f50, E_f10, dex, f_min, E_Tat(E_min=0.1) [MeV/n] & SLOPES)")
     for tag in ["B1_Fiducial_Active", "B2_Fiducial_Quenched", "B3_WIM_Active", "B4_WNM_Active", "B5_W44_Active", "B6_HIM_Tat21", "B7_DenseSB_n005"]:
         r = rmap[tag]
         print(f"\n  --- {tag} (rad={r['is_radiative']}, t_sf={r['t_sf_kyr']:.1f} kyr, cons={r['max_cons']:.2e}) ---")
         for lbl, md in [("tot_rel", r["metrics_tot"]), ("esc_cont", r["metrics_esc"])]:
-            print(f"  [{lbl:8s}] Spec | E_f50  | E_f10  |  dex  | E_eff_Tat | g(3-30) | g(10-100) | g_he | T(1G)")
+            print(f"  [{lbl:8s}] Spec |  E_f50 |  E_f10 |   dex | f_min@E_dip  | E_Tat(0.1) | g(3-30) | g(10-100) | g(3-160) | g_he | T(1G)")
             for sp, *_ in SPECIES:
                 m = md[sp]
-                print(f"             {sp:4s} | {m['E_f50']:6.2f} | {m['E_f10']:6.2f} | {m['dex_w']:5.2f} | {m['E_eff_tat']:9.3f} | "
-                      f"{m['gamma_3_30']:7.2f} | {m['gamma_10_100']:9.2f} | {m['gamma_he']:4.2f} | {m['T_1GeV']:5.2f}")
-            print(f"             Split: E_Tat(O)/E_Tat(H)={md['O']['E_eff_tat']/max(md['H']['E_eff_tat'],1e-6):.2f}x, E_Tat(Fe)/E_Tat(H)={md['Fe']['E_eff_tat']/max(md['H']['E_eff_tat'],1e-6):.2f}x")
+                print(f"             {sp:4s} | {fmt_opt(m['E_f50'],6,2)} | {fmt_opt(m['E_f10'],6,2)} | {fmt_opt(m['dex_w'],5,2)} | "
+                      f"{m['f_norm_min']:5.3f}@{m['E_dip']:6.3f} | {m['E_eff_tat']:10.3f} | "
+                      f"{m['gamma_3_30']:7.2f} | {m['gamma_10_100']:9.2f} | {m['gamma_3_160']:8.2f} | {m['gamma_he']:4.2f} | {m['T_1GeV']:5.2f}")
+            if tag == "B6_HIM_Tat21" and lbl == "tot_rel":
+                print("             Note: H, He have NO intrinsic 50% turnover (f_min=0.90, 1.00); E_Tat(0.1) is E_min-controlled (see [6a]).")
+            else:
+                print(f"             Split (E_min=0.1): E_Tat(O)/E_Tat(H)={md['O']['E_eff_tat']/max(md['H']['E_eff_tat'],1e-6):.2f}x, E_Tat(Fe)/E_Tat(H)={md['Fe']['E_eff_tat']/max(md['H']['E_eff_tat'],1e-6):.2f}x")
 
-    # Core scientific assertions on radiative vs superbubble regimes
+    # Core assertions on radiative vs superbubble spectral morphology
     for rtag in ["B1_Fiducial_Active", "B2_Fiducial_Quenched", "B3_WIM_Active", "B4_WNM_Active", "B5_W44_Active"]:
         mt = rmap[rtag]["metrics_tot"]
         assert mt["H"]["E_eff_tat"] > 5.0 and mt["O"]["E_eff_tat"] > 25.0 and mt["Fe"]["E_eff_tat"] > 50.0
         assert mt["Fe"]["E_eff_tat"] > 4.0 * mt["H"]["E_eff_tat"]
-        assert mt["H"]["dex_w"] > 0.50  # gradual multi-decade turnover, not sharp cutoff
-    assert rmap["B6_HIM_Tat21"]["metrics_tot"]["H"]["E_eff_tat"] < 0.05
-    assert 0.1 < rmap["B7_DenseSB_n005"]["metrics_tot"]["H"]["E_eff_tat"] < 3.0
+        assert np.isfinite(mt["H"]["dex_w"]) and mt["H"]["dex_w"] > 0.50
+    # B6_HIM: H and He genuinely have NO 50% turnover; C, O, Fe have partial Chandrasekhar dip (E_f50 finite, E_f10 none)
+    b6t = rmap["B6_HIM_Tat21"]["metrics_tot"]
+    assert np.isnan(b6t["H"]["E_f50"]) and np.isnan(b6t["He"]["E_f50"]) and b6t["H"]["f_norm_min"] > 0.85
+    assert np.isfinite(b6t["O"]["E_f50"]) and np.isfinite(b6t["Fe"]["E_f50"]) and np.isnan(b6t["Fe"]["E_f10"])
+    # B7_DenseSB_n005: ALL species have genuine E_f50 and E_f10 turnovers
+    b7t = rmap["B7_DenseSB_n005"]["metrics_tot"]
+    for sp, *_ in SPECIES:
+        assert np.isfinite(b7t[sp]["E_f50"]) and np.isfinite(b7t[sp]["E_f10"])
+    assert 0.1 < b7t["H"]["E_eff_tat"] < 3.0
+
+    # [3b] Exact Ratios to Shell-Recombination Stopping Scale E_rec (Reviewer Point 3)
+    print(f"\n[3b] EXACT TRANSPORT RATIOS TO SHELL-RECOMBINATION SCALE E_rec (NOT A FLOOR)")
+    rad_erec_runs = [
+        ("B1_Fiducial_Active",   "Fiducial"),
+        ("B2_Fiducial_Quenched", "Fiducial"),
+        ("B3_WIM_Active",        "WIM"),
+        ("B4_WNM_Active",        "WNM"),
+        ("B5_W44_Active",        "W44"),
+        ("S6_Fid_Tat21Diff",     "Fiducial"),
+    ]
+    print("  Run                  | Which    | E_rec(H) | E_f50/E_rec (H, He, O, Fe_bare)  | E_Tat(0.1)/E_rec (H, He, O, Fe_bare)")
+    for tag, rkey in rad_erec_runs:
+        E_H_ode, E_H_cb, _, _ = E_rec_map[rkey]
+        for lbl, md in [("tot_rel", rmap[tag]["metrics_tot"]), ("esc_cont", rmap[tag]["metrics_esc"])]:
+            rf50 = []
+            rtat = []
+            for sp, Z, A in [("H", 1, 1), ("He", 2, 4), ("O", 8, 16), ("Fe", 26, 56)]:
+                E_rec_sp = E_H_ode * ((Z**2 / A) ** (2.0 / 3.0))
+                rf50.append(md[sp]["E_f50"] / E_rec_sp)
+                rtat.append(md[sp]["E_eff_tat"] / E_rec_sp)
+            print(f"  {tag:20s} | {lbl:8s} | {E_H_ode:8.2f} | "
+                  f"{rf50[0]:5.2f}, {rf50[1]:5.2f}, {rf50[2]:5.2f}, {rf50[3]:5.2f}     | "
+                  f"{rtat[0]:5.2f}, {rtat[1]:5.2f}, {rtat[2]:5.2f}, {rtat[3]:5.2f}")
+    # Assert quantitatively that WIM, WNM, and S6_Fid_Tat21Diff tot_rel H lie well below E_rec
+    for tag, rkey in [("B3_WIM_Active", "WIM"), ("B4_WNM_Active", "WNM"), ("S6_Fid_Tat21Diff", "Fiducial")]:
+        E_H_ode = E_rec_map[rkey][0]
+        mh = rmap[tag]["metrics_tot"]["H"]
+        assert mh["E_f50"] / E_H_ode < 0.60 and mh["E_eff_tat"] / E_H_ode < 0.50
 
     print(f"\n[4] TIME-RESOLVED ESCAPE SPECTRUM EVOLUTION (Fiducial n=1 & WNM n=0.35)")
     for tag in ["B1_Fiducial_Active", "B4_WNM_Active"]:
@@ -1092,20 +1186,55 @@ def main():
             print(f"  {sh['t_kyr']:6.1f} | {sh['x_i_sh']:.3f} | {sh['R_sh_pc']:5.1f} | {sh['v_sh_kms']:7.1f} | "
                   f"{epk_h:6.1f} | {epk_o:6.1f} | {epk_fe:7.1f} | {sl_h:+7.2f} / {sl_o:+6.2f} | {fh[j10]:8.2e} | {fo[j10]:8.2e}")
 
-    print(f"\n[5] PHYSICAL SENSITIVITY SWEEPS [tot_rel]")
-    print("  Run                  | H E_f50 | O E_f50 | Fe E_f50 | Fe/H(f50) | H E_Tat | O E_Tat | Fe E_Tat | gO(10-100)")
+    print(f"\n[5] PHYSICAL SENSITIVITY SWEEPS [tot_rel, E_min=0.1 MeV/n]")
+    print("  Run                  | H E_f50 | O E_f50 | Fe E_f50 | Fe/H(f50) | H E_Tat | O E_Tat | Fe E_Tat | Fe f_min | gO(10-100)")
     for tag in ["B1_Fiducial_Active", "S1_Fid_BareQ", "S2_Fid_Kap1.0_Par", "S3_Fid_Kap0.05_Tan",
                 "S4_Fid_HardDSA", "S5_Fid_XiVel1", "S6_Fid_Tat21Diff", "S7_Fid_B0_3uG", "S8_Fid_B0_10uG",
                 "S9_Fid_ChiEsc025", "B6_HIM_Tat21", "S10_HIM_BareQ"]:
         mt = rmap[tag]["metrics_tot"]
-        print(f"  {tag:20s} | {mt['H']['E_f50']:7.2f} | {mt['O']['E_f50']:7.2f} | {mt['Fe']['E_f50']:8.2f} | "
-              f"{mt['Fe']['E_f50']/max(mt['H']['E_f50'],1e-4):9.2f} | {mt['H']['E_eff_tat']:7.2f} | "
-              f"{mt['O']['E_eff_tat']:7.2f} | {mt['Fe']['E_eff_tat']:8.2f} | {mt['O']['gamma_10_100']:10.2f}")
-    # Verify B0-invariance of Case-B barrier (<15% change across 3.3x B0!) and strong HIM Q_eff effect (>5x)
+        ratio_f50 = mt["Fe"]["E_f50"] / mt["H"]["E_f50"] if (np.isfinite(mt["H"]["E_f50"]) and np.isfinite(mt["Fe"]["E_f50"])) else np.nan
+        print(f"  {tag:20s} | {fmt_opt(mt['H']['E_f50'],7,2)} | {fmt_opt(mt['O']['E_f50'],7,2)} | {fmt_opt(mt['Fe']['E_f50'],8,2)} | "
+              f"{fmt_opt(ratio_f50,9,2)} | {mt['H']['E_eff_tat']:7.2f} | {mt['O']['E_eff_tat']:7.2f} | {mt['Fe']['E_eff_tat']:8.2f} | "
+              f"{mt['Fe']['f_norm_min']:8.4f} | {mt['O']['gamma_10_100']:10.2f}")
+    # Verify B0-invariance (<16% across 3.3x B0) and integral-limit-independent HIM partial-ionization shift for Fe
     assert abs(rmap["S7_Fid_B0_3uG"]["metrics_tot"]["Fe"]["E_eff_tat"] - rmap["S8_Fid_B0_10uG"]["metrics_tot"]["Fe"]["E_eff_tat"]) / rmap["B1_Fiducial_Active"]["metrics_tot"]["Fe"]["E_eff_tat"] < 0.16
-    assert rmap["S10_HIM_BareQ"]["metrics_tot"]["Fe"]["E_eff_tat"] > 5.0 * rmap["B6_HIM_Tat21"]["metrics_tot"]["Fe"]["E_eff_tat"]
+    assert rmap["S10_HIM_BareQ"]["metrics_tot"]["Fe"]["E_f50"] / rmap["B6_HIM_Tat21"]["metrics_tot"]["Fe"]["E_f50"] > 2.5
+    assert rmap["B6_HIM_Tat21"]["metrics_tot"]["Fe"]["f_norm_min"] / rmap["S10_HIM_BareQ"]["metrics_tot"]["Fe"]["f_norm_min"] > 15.0
+    assert rmap["S10_HIM_BareQ"]["metrics_tot"]["Fe"]["E_eff_tat"] / rmap["B6_HIM_Tat21"]["metrics_tot"]["Fe"]["E_eff_tat"] > 3.5
 
-    print(f"\n[6] TATISCHEFF ET AL. (2021) MODEL 3 COMPOSITE & TABLE 3 ABUNDANCE-RATIO BIAS")
+    # ------------------------------------------------------------------
+    # PART 6: E_min Sensitivity, Integral-Limit-Independent Flux Ratios,
+    #         Abundance Bias, and Honest Voyager 1 / Tat21 Table 2 Comparison
+    # ------------------------------------------------------------------
+    print(f"\n[6a] LOWER-INTEGRATION-LIMIT (E_min) SENSITIVITY OF E_eff_Tat AND B(H/Fe) [tot_rel]")
+    E_min_vals = [0.01, 0.03, 0.10, 0.30, 1.00]
+    sens_tags = ["B1_Fiducial_Active", "B2_Fiducial_Quenched", "B3_WIM_Active", "B4_WNM_Active",
+                 "B5_W44_Active", "S6_Fid_Tat21Diff", "B7_DenseSB_n005", "B6_HIM_Tat21", "S10_HIM_BareQ"]
+    emin_store = {}
+    for Emin in E_min_vals:
+        print(f"  --- E_min = {Emin:.2f} MeV/n ---")
+        emin_store[Emin] = {}
+        for tag in sens_tags:
+            cs = rmap[tag]["compact"]
+            E, dE, pn, beta = cs["H"]["E_MeVn"], cs["H"]["dE_bin"], cs["H"]["pn_c"], cs["H"]["beta_c"]
+            et, nr = {}, {}
+            for sp in ("H", "He", "O", "Fe"):
+                g_he = rmap[tag]["metrics_tot"][sp]["gamma_he"]
+                et[sp], nr[sp] = compute_E_eff_tat(E, dE, pn, beta, cs[sp]["dNdE_tot_rel"], g_he, E_min_int=Emin)
+            B_HFe = nr["H"] / nr["Fe"]
+            split_FeH = et["Fe"] / et["H"]
+            emin_store[Emin][tag] = (et["H"], et["O"], et["Fe"], split_FeH, B_HFe)
+            print(f"    {tag:20s}: E_Tat H={et['H']:6.3f}, O={et['O']:7.3f}, Fe={et['Fe']:7.3f} | Fe/H={split_FeH:6.2f}x | B(H/Fe)={B_HFe:5.2f}x")
+    # Assert radiative B1-B4 converge to <2% across E_min=0.01..0.10, while B6_HIM tracks E_min
+    for tag in ["B1_Fiducial_Active", "B2_Fiducial_Quenched", "B3_WIM_Active", "B4_WNM_Active"]:
+        h01, _, fe01, _, b01 = emin_store[0.01][tag]
+        h10, _, fe10, _, b10 = emin_store[0.10][tag]
+        assert abs(h10 - h01) / h01 < 0.01 and abs(b10 - b01) / b01 < 0.01
+    assert abs(emin_store[0.03]["B6_HIM_Tat21"][0] - 0.03) / 0.03 < 0.05
+    assert abs(emin_store[0.10]["B6_HIM_Tat21"][0] - 0.10) / 0.10 < 0.05
+    assert emin_store[0.01]["B6_HIM_Tat21"][4] > 2.5 * emin_store[0.10]["B6_HIM_Tat21"][4]
+
+    print(f"\n[6b] INTEGRAL-LIMIT-INDEPENDENT DIFFERENTIAL FLUX RATIOS R_diff(H/Fe; E) & ABUNDANCE BIAS (E_min=0.1)")
     him_c, wim_c = rmap["B6_HIM_Tat21"]["compact"], rmap["B3_WIM_Active"]["compact"]
     E, dE, pn, beta = him_c["H"]["E_MeVn"], him_c["H"]["dE_bin"], him_c["H"]["pn_c"], him_c["H"]["beta_c"]
     i1G = int(np.argmin(np.abs(E - 1000.0)))
@@ -1113,26 +1242,59 @@ def main():
     pl_norm /= pl_norm[i1G]
     N_pl_01 = float(np.sum(pl_norm[E >= 0.1] * dE[E >= 0.1]))
     N_pl_30 = float(np.sum(pl_norm[E >= 3.0] * dE[E >= 3.0]))
-    for tag in ["B1_Fiducial_Active", "B2_Fiducial_Quenched", "B3_WIM_Active", "B4_WNM_Active", "B5_W44_Active", "S6_Fid_Tat21Diff", "B6_HIM_Tat21", "B7_DenseSB_n005"]:
+    E_probes = [0.1, 0.3, 1.0, 3.0, 10.0]
+    j_probes = [int(np.argmin(np.abs(E - ep))) for ep in E_probes]
+    print(f"  Exact probe bin centers [MeV/n]: {[round(float(E[j]), 3) for j in j_probes]}")
+    print("  Run                  | R_diff(H/Fe) @ 0.1 / 0.3 / 1.0 / 3.0 / 10 MeV/n | B(H/Fe,0.1) | B(He/Fe,0.1) | B(O/Fe,0.1) | N_H(>0.1)/N_PL(0.1, 3.0)")
+    for tag in ["B1_Fiducial_Active", "B2_Fiducial_Quenched", "B3_WIM_Active", "B4_WNM_Active", "B5_W44_Active", "S6_Fid_Tat21Diff", "B7_DenseSB_n005", "B6_HIM_Tat21"]:
         cs = rmap[tag]["compact"]
-        Nr_sp = {sp: float(np.sum(cs[sp]["dNdE_tot_rel"][E >= 0.01] * dE[E >= 0.01]) / cs[sp]["dNdE_tot_rel"][i1G]) for sp in ("H", "He", "O", "Fe")}
-        print(f"  {tag:20s}: B(H/Fe)={Nr_sp['H']/Nr_sp['Fe']:5.2f}x, B(He/Fe)={Nr_sp['He']/Nr_sp['Fe']:5.2f}x, B(O/Fe)={Nr_sp['O']/Nr_sp['Fe']:5.2f}x | "
-              f"N_H/N_PL(0.1M)={Nr_sp['H']/N_pl_01:.3f}, N_H/N_PL(3.0M)={Nr_sp['H']/N_pl_30:.3f}")
+        sh_n = cs["H"]["dNdE_tot_rel"] / cs["H"]["dNdE_tot_rel"][i1G]
+        sfe_n = cs["Fe"]["dNdE_tot_rel"] / cs["Fe"]["dNdE_tot_rel"][i1G]
+        rdiffs = [float(sh_n[j] / max(sfe_n[j], 1e-30)) for j in j_probes]
+        Nr_sp = {sp: float(np.sum(cs[sp]["dNdE_tot_rel"][E >= 0.1] * dE[E >= 0.1]) / cs[sp]["dNdE_tot_rel"][i1G]) for sp in ("H", "He", "O", "Fe")}
+        note = " [E_min-ctrl]" if tag == "B6_HIM_Tat21" else ""
+        print(f"  {tag:20s} | {rdiffs[0]:5.2f} / {rdiffs[1]:5.2f} / {rdiffs[2]:5.2f} / {rdiffs[3]:5.2f} / {rdiffs[4]:5.2f}       | "
+              f"{Nr_sp['H']/Nr_sp['Fe']:10.2f}x | {Nr_sp['He']/Nr_sp['Fe']:11.2f}x | {Nr_sp['O']/Nr_sp['Fe']:10.2f}x | "
+              f"{Nr_sp['H']/N_pl_01:5.3f}, {Nr_sp['H']/N_pl_30:5.3f}{note}")
     s6m = rmap["S6_Fid_Tat21Diff"]["metrics_tot"]
-    print(f"  S6_Fid_Tat21Diff He  : E_f50={s6m['He']['E_f50']:.2f}, E_eff_Tat={s6m['He']['E_eff_tat']:.2f} MeV/n")
+    print(f"  S6_Fid_Tat21Diff He  : E_f50={s6m['He']['E_f50']:.2f}, E_eff_Tat(0.1)={s6m['He']['E_eff_tat']:.2f} MeV/n")
 
-    print("  Composite a_SB*HIM + (1-a_SB)*WIM (vs Tat21 Table 2: H=4.10+-0.03, He=3.98+0.08/-0.20, O=3.32+0.18/-0.24):")
+    print("\n[6c] HONEST COMPARISON OF LOW-ENERGY SLOPES VS. TATISCHEFF ET AL. (2021) TABLE 2")
+    print("  Tat21 Table 2 inferred source slopes (E <= E_break): H = 4.10 +- 0.03 [4.07, 4.13], He = 3.98 +0.08/-0.20 [3.78, 4.06], O = 3.32 +0.18/-0.24 [3.08, 3.50]")
+    tat_ranges = {"H": (4.07, 4.13), "He": (3.78, 4.06), "O": (3.08, 3.50)}
+    def in_1sig(gdict):
+        flags = []
+        for sp in ("H", "He", "O"):
+            lo, hi = tat_ranges[sp]
+            flags.append(f"{sp}:{'IN' if (lo <= gdict[sp] <= hi) else 'OUT'}")
+        return ",".join(flags)
+
+    for tag in ["B1_Fiducial_Active", "B3_WIM_Active", "B4_WNM_Active", "B5_W44_Active", "S6_Fid_Tat21Diff", "B7_DenseSB_n005", "B6_HIM_Tat21"]:
+        mt = rmap[tag]["metrics_tot"]
+        g330 = {sp: mt[sp]["gamma_3_30"] for sp in ("H", "He", "O", "Fe")}
+        g10100 = {sp: mt[sp]["gamma_10_100"] for sp in ("H", "He", "O")}
+        g3160 = {sp: mt[sp]["gamma_3_160"] for sp in ("H", "He", "O")}
+        print(f"  {tag:20s} | (3-30) H={g330['H']:.2f} He={g330['He']:.2f} O={g330['O']:.2f} Fe={g330['Fe']:.2f} [{in_1sig(g330)}] | "
+              f"(10-100) H={g10100['H']:.2f} He={g10100['He']:.2f} O={g10100['O']:.2f} | (3-160) H={g3160['H']:.2f} He={g3160['He']:.2f} O={g3160['O']:.2f}")
+
+    print("  Two-component composite a_SB*HIM(n=0.01) + (1-a_SB)*WIM(n=0.35):")
     for a_SB in [1.0, 0.80, 0.72, 0.50, 0.25, 0.0]:
-        og = {}
+        g330, g10100, g3160 = {}, {}, {}
         for sp_n in ("H", "He", "O", "Fe"):
             sh, sw = him_c[sp_n]["dNdE_tot_rel"], wim_c[sp_n]["dNdE_tot_rel"]
             smix = a_SB * (sh / sh[i1G]) + (1.0 - a_SB) * (sw / sw[i1G])
-            m = compute_spectral_metrics({"E_MeVn": E, "dE_bin": dE, "pn_c": pn, "beta_c": beta, "dNdE_tot_rel": smix, "dNdE_esc_cont": smix, "dNdE_inj": him_c[sp_n]["dNdE_inj"]}, "tot_rel")
-            og[sp_n] = (m["gamma_3_30"], m["gamma_10_100"], m["E_eff_tat"])
-        print(f"    a_SB={a_SB:4.2f}: g(3-30) H={og['H'][0]:.2f} He={og['He'][0]:.2f} O={og['O'][0]:.2f} Fe={og['Fe'][0]:.2f} | "
-              f"g(10-100) H={og['H'][1]:.2f} He={og['He'][1]:.2f} O={og['O'][1]:.2f} | E_Tat H={og['H'][2]:.3f} O={og['O'][2]:.3f} Fe={og['Fe'][2]:.3f}")
+            m = compute_spectral_metrics({"E_MeVn": E, "dE_bin": dE, "pn_c": pn, "beta_c": beta, "dNdE_tot_rel": smix, "dNdE_esc_cont": smix, "dNdE_inj": him_c[sp_n]["dNdE_inj"]}, "tot_rel", E_min_int=0.1)
+            g330[sp_n], g10100[sp_n], g3160[sp_n] = m["gamma_3_30"], m["gamma_10_100"], m["gamma_3_160"]
+        print(f"    a_SB={a_SB:4.2f}          | (3-30) H={g330['H']:.2f} He={g330['He']:.2f} O={g330['O']:.2f} Fe={g330['Fe']:.2f} [{in_1sig(g330)}] | "
+              f"(10-100) H={g10100['H']:.2f} He={g10100['He']:.2f} O={g10100['O']:.2f} | (3-160) H={g3160['H']:.2f} He={g3160['He']:.2f} O={g3160['O']:.2f}")
+        if a_SB in (0.72, 0.80):
+            # Explicitly verify that the composite falls outside Tat21 Table 2 1-sigma for He and O
+            assert g330["He"] > tat_ranges["He"][1] and g330["O"] > tat_ranges["O"][1]
+    # Explicitly verify that DenseSB falls below Tat21 Table 2 1-sigma for all three in 3-30 MeV/n
+    for sp in ("H", "He", "O"):
+        assert rmap["B7_DenseSB_n005"]["metrics_tot"][sp]["gamma_3_30"] < tat_ranges[sp][0]
 
-    print(f"\n[7] GRID REFINEMENT CONVERGENCE (0.75x vs 1.0x vs 1.5x in N_r, N_p, N_t)")
+    print(f"\n[7] GRID REFINEMENT CONVERGENCE (0.75x vs 1.0x vs 1.5x in N_r, N_p, N_t; E_min=0.1)")
     for lbl, ct, bt, ft in [("Fiducial Active", "C1_Fid_Coarse", "B1_Fiducial_Active", "C2_Fid_Fine"),
                              ("WNM Active",      "C3_WNM_Coarse", "B4_WNM_Active",      "C4_WNM_Fine")]:
         print(f"  --- {lbl} [tot_rel] ---")
@@ -1142,7 +1304,7 @@ def main():
             re_tat = abs(mb["E_eff_tat"] - mf["E_eff_tat"]) / max(mf["E_eff_tat"], 1e-6) * 100.0
             assert re_f50 < 10.0 and re_tat < 10.0, f"Convergence check failed for {lbl} {sp_n}"
             print(f"    {sp_n:2s}: E_f50={mc['E_f50']:6.2f}/{mb['E_f50']:6.2f}/{mf['E_f50']:6.2f} ({re_f50:4.2f}%), "
-                  f"E_Tat={mc['E_eff_tat']:6.2f}/{mb['E_eff_tat']:6.2f}/{mf['E_eff_tat']:6.2f} ({re_tat:4.2f}%), "
+                  f"E_Tat(0.1)={mc['E_eff_tat']:6.2f}/{mb['E_eff_tat']:6.2f}/{mf['E_eff_tat']:6.2f} ({re_tat:4.2f}%), "
                   f"g(10-100)={mc['gamma_10_100']:.2f}/{mb['gamma_10_100']:.2f}/{mf['gamma_10_100']:.2f}")
 
     print(f"\nALL VERIFICATION CHECKS PASSED (elapsed = {time.time() - t0:.2f} s).")

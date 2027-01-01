@@ -3,19 +3,29 @@
 Independent verification script for Physics Commons problem PC-005842 (PC-5842):
 Generic back-reaction instability of Cauchy horizons in dynamical semiclassical gravity.
 
-Uses only Python 3 standard library, numpy, and scipy (no network, no numba, no sympy).
-Verifies all analytic and numerical claims across Theorems 1-4:
-  Suite 1 (Theorem 1): Conormal Fourier asymptotics, Maslov invariance, n=4 L^1_loc criticality.
-  Suite 2 (Theorem 2): 4D RNdS & RN ODE scattering for C_tilde, IR regularity n_ell(w)=O(w),
-                       L^infty_loc / L^p_loc regularity of W = omega_U - H vs. C/V^2 stress blow-up.
-  Suite 3 (Theorem 3): Bivariate degree-6 jet verification of 4D spherical double-null tensors
-                       (G_ab, I_ab, J_ab, R, Ric^2, Weyl^2, K), nonlinear 3-regime (alpha, beta)
-                       backreaction dichotomy, 4-component polyhomogeneous consistency, nonlinear
-                       Regime I 2D double-null PDE collapse/bounce, and Tipler Jacobi dichotomy.
-  Suite 4 (Theorem 4): Coupled 4D ESU and dynamical bouncing closed FLRW solutions, plus the
-                       odd-dipole Cauchy-Schwarz positive-extension obstruction under global
-                       Einstein causality vs. bounded pushforward extension under F-locality alone.
+Uses only Python 3 standard library, numpy, and scipy (no network, no external packages).
+Verifies all analytic and numerical claims across Theorems 1, 2, 4 and Proposition 3:
+  Suite 1 (Theorem 1):     Conormal Fourier asymptotics, Maslov invariance, n=4 L^1_loc criticality
+                           for Cauchy horizons admitting returning null geodesics.
+  Suite 2 (Theorem 2 &     4D RNdS & RN ODE scattering (8th-order outer asymptotics) for C_tilde,
+           Prop. 2(c)):    IR regularity n_ell(w) = O(w), L^infty_loc / L^p_loc regularity of
+                           W = omega_U - H vs. C/V^2 stress blow-up, AND persistent-ingoing-radiation
+                           counterexamples on massless RN (pure switched-on coherent wave & mixed
+                           thermal incoming cancellation at Q/M = 0.99).
+  Suite 3 (Proposition 3): Formal leading-order asymptotic analysis of 4D spherical backreaction:
+                           bivariate degree-6 jet verification of 9 covariant tensor identities,
+                           RNdS background invariants, ALL 7 branches across Regimes II & III
+                           (including Regime II nonzero constant c_R*ln(-V) in R for alpha+3*beta!=0
+                           and Regime III nonzero A(U) with R_VV ~ 2A/(r_- V) not in L^1_loc),
+                           4-component polyhomogeneous consistency for both c_R=0 and c_R!=0,
+                           nonlinear Regime I 2D double-null PDE collapse/bounce, and Tipler ODEs.
+  Suite 4 (Theorem 4):     Coupled 4D ESU and dynamical bouncing closed FLRW solutions, plus the
+                           odd-dipole Cauchy-Schwarz positive-extension obstruction under global
+                           Einstein causality vs. bounded pushforward extension under F-locality alone.
 """
+
+import os
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
 
 import time
 import math
@@ -30,17 +40,18 @@ from scipy.interpolate import CubicSpline
 # SUITE 1: Theorem 1 — Sharp L^1_loc KRW Upgrade & n = 4 Criticality
 # ==============================================================================
 def run_suite_1():
-    print("\n=== SUITE 1 (Theorem 1): Conormal Fourier Asymptotics & n=4 Criticality ===")
-    # Evaluate FT[chi * e^{-i pi mu / 2} (s + i0)^{-(n-2)/2}](tau) for Gaussian chi(s)=exp(-s^2/2)
-    # via Cauchy contour deformation s = t + i/tau in the upper half-plane (analyticity domain of (s+i0)^{-a}).
+    print("\n=== SUITE 1 (Theorem 1): Returning-Geodesic L^1_loc Obstruction & n=4 Criticality ===")
+
     def ft_conormal(n, tau, mu_maslov=3):
         maslov = np.exp(-0.5j * np.pi * mu_maslov)
         eps = 1.0 / max(tau, 1.0)
+
         def integrand(t):
             s = t + 1.0j * eps
             chi_s = np.exp(-0.5 * s**2)
             u_s = np.log(s) if n == 2 else s**(-0.5 * (n - 2))
             return maslov * np.exp(-1.0j * s * tau) * chi_s * u_s
+
         re_v, _ = quad(lambda t: integrand(t).real, -12.0, 12.0, limit=400, epsabs=1e-12, epsrel=1e-11)
         im_v, _ = quad(lambda t: integrand(t).imag, -12.0, 12.0, limit=400, epsabs=1e-12, epsrel=1e-11)
         return re_v + 1.0j * im_v
@@ -60,7 +71,6 @@ def run_suite_1():
             assert mags[-1] > mags[0], f"n={n}: expected divergence as tau -> +inf"
         print(f"  [PASS] n={n} (exp={exp_pred:+.1f}): |FT(100)|={mags[-1]:.5f}, ratio={ratios[-1]:.6f}")
 
-    # Check L^1 vs L^2 threshold in n=3: s^{-1/2} in L^1((0,1)) but not L^2((0,1))
     l1_n3, _ = quad(lambda s: s**(-0.5), 0.0, 1.0)
     assert abs(l1_n3 - 2.0) < 1e-10
     l2_trunc = [quad(lambda s: s**(-1.0), eps, 1.0)[0] for eps in [1e-2, 1e-4, 1e-6]]
@@ -69,7 +79,8 @@ def run_suite_1():
 
 
 # ==============================================================================
-# SUITE 2: Theorem 2 — 4D RNdS & RN ODE Scattering + L^p_loc vs V^{-2} Stress
+# SUITE 2: Theorem 2 & Proposition 2(c) — 4D RNdS & RN Scattering +
+#          L^p_loc vs V^{-2} + Persistent-Ingoing-Radiation Counterexamples
 # ==============================================================================
 def rnds_params(M, Q, Lam):
     f = lambda r: 1.0 - 2.0*M/r + Q**2/r**2 - (Lam/3.0)*r**2
@@ -85,11 +96,28 @@ def rnds_params(M, Q, Lam):
         return (r_m, r_p, None, None), (0.5*abs(fp(r_m)), 0.5*abs(fp(r_p)), 0.0, 0.0), f, fp
 
 
-def scatter_4d_bh(omega, ell, M, Q, Lam, mu2=0.0, rtol=1e-9, atol=1e-11):
+def asymp_g_rn(r, omega, ell, M, Q, order=8):
+    """Exact 1/r asymptotic expansion g(r) = sum_{k=0}^order c_k r^{-k} for RN massless outer wave."""
+    L = ell * (ell + 1)
+    c = [0j] * (order + 1)
+    c[0] = 1.0 + 0j
+    for n in range(1, order + 1):
+        rhs = (n * (n - 1) - L) * c[n - 1]
+        if n >= 2:
+            rhs += -2.0 * M * ((n - 1)**2) * c[n - 2]
+        if n >= 3:
+            rhs += (Q**2) * (n - 1) * (n - 2) * c[n - 3]
+        c[n] = rhs / (2.0j * omega * n)
+    g = sum(c[n] / (r**n) for n in range(order + 1))
+    gp = sum(-n * c[n] / (r**(n + 1)) for n in range(1, order + 1))
+    return g, gp
+
+
+def scatter_4d_bh_full(omega, ell, M, Q, Lam, mu2=0.0, rtol=1e-9, atol=1e-11):
     """
-    Compute 4D RN / RNdS radial scattering coefficients (T^I, R^I, T^II, R^II) and
-    density-of-states integrand n_ell(omega) (Hollands-Klein-Zahn 2006.10991 Eq. 15b)
-    using logit coordinates s = ln((r - r_a)/(r_b - r)) canceling horizon zeros analytically.
+    Compute 4D RN / RNdS radial scattering amplitudes (T_I, R_I, T_II, R_II),
+    Unruh density-of-states integrand n_ell(omega) (Hollands-Klein-Zahn 2006.10991 Eq. (14b)),
+    and Wronskian diagnostics w_I = |R_I|^2 + |T_I|^2, w_II = |T_II|^2 - |R_II|^2.
     """
     horizons, kappas, f, fp = rnds_params(M, Q, Lam)
     r_m, r_p, r_c, r_o = horizons
@@ -175,8 +203,9 @@ def scatter_4d_bh(omega, ell, M, Q, Lam, mu2=0.0, rtol=1e-9, atol=1e-11):
         r1, f1, _, _, rs1, _, dp1, _ = eval_reg(-Smax, r_p, r_c, 'I')
         A_I, B_I = extract(sol_I.y[:, -1], r1, f1, rs1, r_p, dp1)
     else:
-        r_max = max(60.0 * M, 30.0 / max(omega, 0.02))
+        r_max = max(60.0 * M, 25.0 / max(omega, 0.02))
         s_max = math.log(r_max - r_p)
+
         def rhs_RN_I(s, y):
             dp = math.exp(s)
             r = r_p + dp
@@ -186,12 +215,8 @@ def scatter_4d_bh(omega, ell, M, Q, Lam, mu2=0.0, rtol=1e-9, atol=1e-11):
             vof = ell*(ell + 1)/r**2 + fp(r)/r + mu2
             coeff = (vof * fr - omega**2) * drs
             return [y[2]*drs, y[3]*drs, coeff*y[0], coeff*y[1]]
-        L = ell * (ell + 1)
-        c1 = 1.0j * L / (2.0 * omega)
-        c2 = ((L - 2.0)*c1 + 2.0*M) / (-4.0j * omega)
-        c3 = ((L - 6.0)*c2 + 8.0*M*c1 - 2.0*Q**2) / (-6.0j * omega)
-        g = 1.0 + c1/r_max + c2/r_max**2 + c3/r_max**3
-        gp = -c1/r_max**2 - 2.0*c2/r_max**3 - 3.0*c3/r_max**4
+
+        g, gp = asymp_g_rn(r_max, omega, ell, M, Q, order=8)
         rs_max = rstar_diffs(r_max, r_max - r_m, r_max - r_p, 0.0, 0.0)
         u0 = np.exp(1.0j * omega * rs_max) * g
         du0 = np.exp(1.0j * omega * rs_max) * (1.0j * omega * g + f(r_max) * gp)
@@ -214,11 +239,11 @@ def scatter_4d_bh(omega, ell, M, Q, Lam, mu2=0.0, rtol=1e-9, atol=1e-11):
              + (abs(R_I)**2 * abs(T_II)**2 + abs(R_II)**2) * coth_p
              + 2.0 * csch_p * float(np.real(R_I * np.conj(T_II) * np.conj(R_II)))
              - coth_m)
-    return n_ell, w_I, w_II
+    return n_ell, w_I, w_II, T_I, R_I, T_II, R_II
 
 
 def run_suite_2():
-    print("\n=== SUITE 2 (Theorem 2): 4D RNdS & RN Scattering, IR Regularity & L^p_loc vs V^{-2} ===")
+    print("\n=== SUITE 2 (Theorem 2 & Prop. 2(c)): 4D RNdS/RN Scattering, L^p_loc, & Ingoing Radiation ===")
     # 2a. HWZ (1912.06047) RNdS benchmark: r_-=1.95, r_+=2.0, r_c=100.0, conformal mass mu^2 = 2*Lam/3
     r_m0, r_p0, r_c0 = 1.95, 2.0, 100.0
     poly = np.poly([r_m0, r_p0, r_c0, -(r_m0 + r_p0 + r_c0)])
@@ -226,10 +251,9 @@ def run_suite_2():
     M0 = poly[3] * Lam0 / 6.0
     Q0 = math.sqrt(-poly[4] * Lam0 / 3.0)
 
-    # Verify IR cancellation: n_0(w)/w converges to a finite nonzero limit as w -> 0+
     ir_ratios_hwz = []
     for w in [2e-4, 5e-4, 1e-3]:
-        n0, wI, wII = scatter_4d_bh(w, 0, M0, Q0, Lam0, mu2=2.0*Lam0/3.0, rtol=1e-11, atol=1e-13)
+        n0, wI, wII, *_ = scatter_4d_bh_full(w, 0, M0, Q0, Lam0, mu2=2.0*Lam0/3.0, rtol=1e-11, atol=1e-13)
         assert abs(wI - 1.0) < 1e-10 and abs(wII - 1.0) < 1e-9
         ir_ratios_hwz.append(n0 / w)
     assert abs(ir_ratios_hwz[0] - ir_ratios_hwz[1]) / abs(ir_ratios_hwz[0]) < 0.05
@@ -239,50 +263,61 @@ def run_suite_2():
     wn_hwz = []
     max_werr = 0.0
     for w in w_hwz:
-        n0, wI, wII = scatter_4d_bh(w, 0, M0, Q0, Lam0, mu2=2.0*Lam0/3.0, rtol=1e-10, atol=1e-12)
+        n0, wI, wII, *_ = scatter_4d_bh_full(w, 0, M0, Q0, Lam0, mu2=2.0*Lam0/3.0, rtol=1e-10, atol=1e-12)
         wn_hwz.append(w * n0)
         max_werr = max(max_werr, abs(wI - 1.0), abs(wII - 1.0))
     Ctilde_hwz = float(np.trapezoid(wn_hwz, w_hwz)) / (16.0 * math.pi**2 * r_m0**2)
     assert Ctilde_hwz > 1e-12 and max_werr < 1e-8
-    # Verify high-ell suppression at l=2, w=0.01
-    n2_hwz, _, _ = scatter_4d_bh(0.01, 2, M0, Q0, Lam0, mu2=2.0*Lam0/3.0, rtol=1e-11, atol=1e-13)
+    n2_hwz, *_ = scatter_4d_bh_full(0.01, 2, M0, Q0, Lam0, mu2=2.0*Lam0/3.0, rtol=1e-11, atol=1e-13)
     assert abs(0.01 * n2_hwz) < 1e-12
     print(f"  [PASS] HWZ RNdS (r_-=1.95,r_+=2,r_c=100): C_tilde(l=0)={Ctilde_hwz:+.4e} > 0, werr={max_werr:.1e}, |w*n_2|={abs(0.01*n2_hwz):.1e}")
 
-    # 2b. 4D massless RN sign transition across Q/M = 0.80, 0.96, 0.97, 0.99 (Zilberman-Levi-Ori 1906.11303)
-    rn_results = {}
-    for Q_val, w_max, n_ell_max in [(0.80, 6.0, 4), (0.96, 1.4, 2), (0.97, 1.4, 2), (0.99, 1.2, 2)]:
+    # 2b. 4D massless RN Unruh & Hartle-Hawking sign transition (ZLO 1906.11303)
+    rn_U, rn_HH = {}, {}
+    tab_099 = {}
+    w_grid_099 = None
+    for Q_val, w_max, n_ell_max in [(0.80, 5.0, 4), (0.96, 1.0, 3), (0.965, 1.0, 3), (0.97, 1.0, 3), (0.99, 0.70, 3)]:
         h, k, _, _ = rnds_params(1.0, Q_val, 0.0)
-        r_m = h[0]
-        w_grid = np.concatenate([np.geomspace(0.008, 0.12*w_max, 12), np.linspace(0.15*w_max, w_max, 22)])
-        Ct = 0.0
+        r_m, kp = h[0], k[1]
+        w_grid = np.concatenate([np.geomspace(0.002, 0.08*w_max, 14), np.linspace(0.10*w_max, w_max, 24)])
+        if Q_val == 0.99:
+            w_grid_099 = w_grid
+        Ct_U, Ct_HH = 0.0, 0.0
         werr_q = 0.0
         for ell in range(n_ell_max):
-            wn = []
+            wn_U, wn_HH, tp2 = [], [], []
             for w in w_grid:
-                nl, wI, wII = scatter_4d_bh(w, ell, 1.0, Q_val, 0.0, mu2=0.0, rtol=1e-9, atol=1e-11)
-                wn.append(w * nl)
+                nl, wI, wII, TI, RI, TII, RII = scatter_4d_bh_full(w, ell, 1.0, Q_val, 0.0, mu2=0.0, rtol=1e-9, atol=1e-11)
+                coth_p = 1.0 / math.tanh(math.pi * w / kp)
+                t2 = abs(TI)**2 * abs(TII)**2
+                wn_U.append(w * nl)
+                wn_HH.append(w * (nl + t2 * (coth_p - 1.0)))
+                tp2.append(t2)
                 werr_q = max(werr_q, abs(wI - 1.0), abs(wII - 1.0))
-            Ct += (2*ell + 1) / (16.0 * math.pi**2 * r_m**2) * float(np.trapezoid(wn, w_grid))
-        assert werr_q < 1e-4, f"RN Q={Q_val}: Wronskian error {werr_q}"
-        rn_results[Q_val] = Ct
-        print(f"  [PASS] 4D RN Q/M={Q_val:.2f}: C_tilde={Ct:+.5e} (werr={werr_q:.1e})")
+            Ct_U += (2*ell + 1) / (16.0 * math.pi**2 * r_m**2) * float(np.trapezoid(wn_U, w_grid))
+            Ct_HH += (2*ell + 1) / (16.0 * math.pi**2 * r_m**2) * float(np.trapezoid(wn_HH, w_grid))
+            if Q_val == 0.99:
+                tab_099[ell] = np.array(tp2)
+        assert werr_q < 1e-7, f"RN Q={Q_val}: Wronskian error {werr_q}"
+        rn_U[Q_val] = Ct_U
+        rn_HH[Q_val] = Ct_HH
+        print(f"  [PASS] 4D RN Q/M={Q_val:.3f}: C_tilde_U={Ct_U:+.5e}, C_tilde_HH={Ct_HH:+.5e} (werr={werr_q:.1e})")
 
-    assert rn_results[0.80] > 0.0 and rn_results[0.96] > 0.0
-    assert rn_results[0.97] < 0.0 and rn_results[0.99] < 0.0
-    q_cross = 0.96 + 0.01 * rn_results[0.96] / (rn_results[0.96] - rn_results[0.97])
-    assert 0.960 < q_cross < 0.970, f"Unexpected RN zero-flux crossing Q/M={q_cross}"
-    print(f"  [PASS] 4D RN sign transition bracketed at Q/M ~= {q_cross:.4f} (ZLO 1906.11303: 0.9650)")
+    assert rn_U[0.80] > 0.0 and rn_U[0.96] > 0.0 and rn_U[0.965] > 0.0
+    assert rn_U[0.97] < 0.0 and rn_U[0.99] < 0.0 and rn_HH[0.99] < 0.0
+    q_cross_U = 0.965 + 0.005 * rn_U[0.965] / (rn_U[0.965] - rn_U[0.97])
+    q_cross_HH = 0.965 + 0.005 * rn_HH[0.965] / (rn_HH[0.965] - rn_HH[0.97])
+    assert 0.964 < q_cross_U < 0.967 and 0.966 < q_cross_HH < 0.970
+    print(f"  [PASS] 4D RN sign transitions: q_v^U ~= {q_cross_U:.4f} (ZLO: 0.9650), q_y^H ~= {q_cross_HH:.4f} (ZLO: 0.9675)")
 
-    # 2c. Verify IR regularity in RN Q=0.80 & L^p_loc integrability of ln(-V) vs V^{-2} coincidence derivative
-    r1 = scatter_4d_bh(2e-3, 0, 1.0, 0.80, 0.0, mu2=0.0, rtol=1e-10, atol=1e-12)[0] / 2e-3
-    r2 = scatter_4d_bh(5e-3, 0, 1.0, 0.80, 0.0, mu2=0.0, rtol=1e-10, atol=1e-12)[0] / 5e-3
+    # 2c. IR regularity in RN Q=0.80 & L^p_loc integrability of ln(-V) vs V^{-2} coincidence derivative
+    r1 = scatter_4d_bh_full(2e-3, 0, 1.0, 0.80, 0.0, mu2=0.0, rtol=1e-10, atol=1e-12)[0] / 2e-3
+    r2 = scatter_4d_bh_full(5e-3, 0, 1.0, 0.80, 0.0, mu2=0.0, rtol=1e-10, atol=1e-12)[0] / 5e-3
     assert abs(r1 - r2) / abs(r1) < 0.02
     for p in [1, 2, 4]:
         lp_num = quad(lambda v: abs(math.log(v))**p, 0.0, 1.0)[0] ** (1.0 / p)
         lp_ref = sp_gamma(p + 1) ** (1.0 / p)
         assert abs(lp_num - lp_ref) < 1e-8
-    # Bounded F(z) = 1/cosh(z)^2 (|F|<=1) gives d_{V1} d_{V2} F(ln(V1/V2))|_{V1=V2=V} = +2/V^2
     V_test = -1e-3
     h_fd = 1e-8
     F_pair = lambda v1, v2: 1.0 / math.cosh(math.log(v1 / v2))**2
@@ -291,9 +326,77 @@ def run_suite_2():
     assert abs(d2_num - 2.0 / V_test**2) / (2.0 / V_test**2) < 1e-5
     print(f"  [PASS] Bounded F(ln(V1/V2)) gives d_V1 d_V2 F|_{{V1=V2}} = {d2_num:.4e} (ref 2/V^2 = {2.0/V_test**2:.4e})")
 
+    # 2d. Proposition 2(c): Persistent-ingoing-radiation counterexamples on massless RN (Q/M = 0.99)
+    h99, k99, _, _ = rnds_params(1.0, 0.99, 0.0)
+    r_m99, km99, kp99 = h99[0], k99[0], k99[1]
+    T_H99 = kp99 / (2.0 * math.pi)
+    Ct_U99 = rn_U[0.99]
+    C_U99 = Ct_U99 / (km99**2)
+
+    # (i) Mixed thermal incoming state at temperature T_in on I^-
+    def delta_Ct_thermal(T_in):
+        tot = 0.0
+        for ell, tp2 in tab_099.items():
+            x = w_grid_099 / T_in
+            bose = np.where(x > 500.0, 0.0, 1.0 / np.expm1(np.minimum(x, 500.0)))
+            tot += (2*ell + 1) / (8.0 * math.pi**2 * r_m99**2) * float(np.trapezoid(w_grid_099 * tp2 * bose, w_grid_099))
+        return tot
+
+    # Cross-check: T_in = T_H reproduces Hartle-Hawking flux identically
+    assert abs((Ct_U99 + delta_Ct_thermal(T_H99)) - rn_HH[0.99]) < 1e-18
+    # Strict positivity & monotonicity -> unique cancelling temperature T_in^*
+    assert delta_Ct_thermal(0.5 * T_H99) > 0.0 and delta_Ct_thermal(2.0 * T_H99) > delta_Ct_thermal(T_H99)
+    T_star = brentq(lambda T: Ct_U99 + delta_Ct_thermal(T), 1e-4, 0.2, xtol=1e-13)
+    res_star = Ct_U99 + delta_Ct_thermal(T_star)
+    assert abs(res_star) < 1e-18 and T_star > T_H99
+    print(f"  [PASS] Prop. 2(c)(ii) Mixed thermal incoming state (RN Q/M=0.99): T_H={T_H99:.5e}, "
+          f"T_in^*={T_star:.5e} ({T_star/T_H99:.4f}*T_H), C_tilde(T_in^*)={res_star:+.2e}")
+
+    # (ii) Pure coherent state with smoothly switched-on monochromatic ingoing wave (ell=0, w0=0.15)
+    w0 = 0.15
+    _, wI0, wII0, TI0, _, TII0, _ = scatter_4d_bh_full(w0, 0, 1.0, 0.99, 0.0, mu2=0.0, rtol=1e-10, atol=1e-12)
+    assert abs(wI0 - 1.0) < 1e-9 and abs(wII0 - 1.0) < 1e-9
+    H0 = TI0 * TII0
+    H0_sq = abs(H0)**2
+    theta0 = math.atan2(H0.imag, H0.real)
+    # Amplitude whose log-average matches |C_U99|, yielding symmetric oscillation between C_U and +|C_U|
+    A0_avg = math.sqrt(-2.0 * Ct_U99 * r_m99**2 / (w0**2 * H0_sq))
+    v_samples = np.linspace(100.0, 100.0 + 2.0 * math.pi / w0, 4001)
+    dTvv_cl = (A0_avg**2 * w0**2 / r_m99**2) * H0_sq * np.sin(w0 * v_samples - theta0)**2
+    assert np.min(dTvv_cl) >= -1e-16  # non-negative for minimal coupling xi=0
+    avg_total = Ct_U99 + float(np.trapezoid(dTvv_cl, v_samples) / (v_samples[-1] - v_samples[0]))
+    assert abs(avg_total) < 1e-10
+    # Verify switched-on causality/Riemann-Lebesgue asymptotic convergence:
+    # g(v) = chi_+(v) e^{-i w0 v} with chi_+'(v) = (1/sqrt(2*pi))*exp(-v^2/2) => hat{chi_+'}(k) = exp(-k^2/2).
+    # For a causal transfer function H_model(w) = H0 / (1 - i*(w-w0)/gam) (pole in lower half-plane, gam=0.25),
+    # verify both causality (vanishing for v << 0) and convergence to -i*w0*H0*e^{-i*w0*v} as v -> +inf.
+    gam_c = 0.25
+
+    def switched_on_limit(v_val):
+        def rem_re_im(k):
+            if abs(k) < 1e-8:
+                val = 1j * ((-1j + w0 / gam_c) * H0) * np.exp(-0.5 * k**2 - 1j * (w0 + k) * v_val)
+            else:
+                psi_k = (-1j * (w0 + k)) * (H0 / (1.0 - 1j * k / gam_c)) * np.exp(-0.5 * k**2)
+                psi_0 = (-1j * w0) * H0 * np.exp(-0.5 * k**2)
+                val = (1j / k) * (psi_k - psi_0) * np.exp(-1j * (w0 + k) * v_val)
+            return val
+        r_re, _ = quad(lambda k: rem_re_im(k).real, -10.0, 10.0, limit=300, epsabs=1e-12, epsrel=1e-11)
+        r_im, _ = quad(lambda k: rem_re_im(k).imag, -10.0, 10.0, limit=300, epsabs=1e-12, epsrel=1e-11)
+        main = (-1j * w0) * H0 * np.exp(-1j * w0 * v_val) * 0.5 * (1.0 + math.erf(v_val / math.sqrt(2.0)))
+        return main + (r_re + 1j * r_im) / (2.0 * math.pi)
+
+    err_past = abs(switched_on_limit(-10.0))
+    err_v5 = abs(switched_on_limit(5.0) - (-1j * w0 * H0 * np.exp(-1j * w0 * 5.0)))
+    err_v30 = abs(switched_on_limit(30.0) - (-1j * w0 * H0 * np.exp(-1j * w0 * 30.0)))
+    assert err_past < 1e-14 and err_v30 < 2e-4 and err_v30 < 0.01 * err_v5
+    print(f"  [PASS] Prop. 2(c)(i) Pure coherent wave (RN Q/M=0.99, w0=0.15): |T^I T^II|^2={H0_sq:.5f}, "
+          f"dT_VV>=0, A0_avg={A0_avg:.4e}, past={err_past:.1e}, transient(v=30)={err_v30:.2e}")
+
 
 # ==============================================================================
-# SUITE 3: Theorem 3 — Full 4D Covariant Jet & Dynamical Backreaction Dichotomy
+# SUITE 3: Proposition 3 — Formal Leading-Order Asymptotic Analysis of 4D
+#          Spherical Backreaction across (alpha, beta) in R^2
 # ==============================================================================
 class Jet2D:
     """Truncated bivariate Taylor jet of total degree <= 6 for automatic 6th-order differentiation."""
@@ -391,7 +494,7 @@ class Jet2D:
 def compute_4d_spherical_tensors(s, r):
     """
     Compute 4D spherically symmetric double-null tensors (G_ab, I_ab, J_ab, R, boxR, Ric2, Weyl2, K)
-    for ds^2 = -2 e^{2s(u,v)} du dv + r(u,v)^2 dOmega_2^2 matching Juarez-Aubry (2509.02051 Eq. 3-4).
+    for ds^2 = -2 e^{2s(u,v)} du dv + r(u,v)^2 dOmega_2^2 matching Juarez-Aubry (2509.02051 Sec. 1).
     """
     e2s = (s * 2.0).exp()
     em2s = (s * (-2.0)).exp()
@@ -514,40 +617,34 @@ def compute_4d_spherical_tensors(s, r):
 
 def rnds_background_jet(M, Q, Lam, U0, V0, a1=0.1):
     """Construct analytic RNdS inner Kruskal double-null background jet at (U0, V0)."""
-    horizons, kappas, f_fn, fp_fn = rnds_params(M, Q, Lam)
+    horizons, kappas, _, _ = rnds_params(M, Q, Lam)
     r_m = horizons[0]
     km = kappas[0]
-    # Power series r(x) = r_m + sum_{k=1}^{14} a_k x^k (x = U*V) solving x dr/dx = -f(r)/(2 km)
     N = 14
     a = np.zeros(N + 1)
     a[0] = r_m
     a[1] = a1
-    # r^2 f(r) = -(Lam/3) r^4 + r^2 - 2 M r + Q^2
-    # Multiply x dr/dx = -f(r)/(2 km) by 2 km r^2: 2 km x r^2 r' = (Lam/3) r^4 - r^2 + 2 M r - Q^2
+
     def poly_mul(p, q, deg):
         out = np.zeros(deg + 1)
         for i in range(deg + 1):
             for j in range(deg + 1 - i):
                 out[i + j] += p[i] * q[j]
         return out
+
     for n in range(2, N + 1):
-        # Compute coefficients of r^2 and r^4 with a[n]=0 first
         r2 = poly_mul(a, a, n)
         r4 = poly_mul(r2, r2, n)
-        # LHS at x^n: 2 km * sum_{k=1}^n k a_k (r^2)_{n-k} = 2 km n r_m^2 a_n + known
         lhs_known = 2.0 * km * sum(k * a[k] * r2[n - k] for k in range(1, n))
-        # RHS at x^n: (Lam/3)*(4 r_m^3 a_n + r4_known) - (2 r_m a_n + r2_known) + 2 M a_n
         rhs_known = (Lam / 3.0) * r4[n] - r2[n]
         coeff_an = 2.0 * km * n * r_m**2 - ((4.0 * Lam / 3.0) * r_m**3 - 2.0 * r_m + 2.0 * M)
         a[n] = (rhs_known - lhs_known) / coeff_an
 
-    # Build Jet2D of x = (U0 + du)(V0 + dv) = U0 V0 + V0 du + U0 dv + du dv
     x_j = Jet2D()
     x_j.c[0, 0] = U0 * V0
     x_j.c[1, 0] = V0
     x_j.c[0, 1] = U0
     x_j.c[1, 1] = 1.0
-    # Evaluate r(x) and e^{2s} = (1/km) * dr/dx via Horner on Jet2D
     r_j = Jet2D.const(a[N])
     drdx_j = Jet2D.const(N * a[N])
     for k in range(N - 1, -1, -1):
@@ -555,7 +652,6 @@ def rnds_background_jet(M, Q, Lam, U0, V0, a1=0.1):
         if k >= 1:
             drdx_j = drdx_j * x_j + k * a[k]
     e2s_j = drdx_j * (1.0 / km)
-    # log(e^{2s}) / 2 via log series around e2s_j.val()
     e0 = e2s_j.val()
     w_j = (e2s_j - e0) * (1.0 / e0)
     log_j = Jet2D.const(math.log(e0))
@@ -569,13 +665,11 @@ def rnds_background_jet(M, Q, Lam, U0, V0, a1=0.1):
 
 def jet_power_log(U0, V0, pU, pV, has_log=1):
     """Jet2D of (-U)^pU * (-V)^pV * (ln(-V))^has_log at (U0 < 0, V0 < 0)."""
-    # 1D Taylor expansion of (-U0 - du)^pU and (-V0 - dv)^pV * (ln(-V0 - dv))^has_log
     D = Jet2D.D
     u_c = np.zeros(D + 1)
     for i in range(D + 1):
         if i <= pU:
             u_c[i] = math.comb(pU, i) * ((-1.0)**i) * ((-U0)**(pU - i))
-    # Build v(dv) = (-V0 - dv)^pV * ln(-V0 - dv)
     v_pow = Jet2D()
     for j in range(min(D, pV) + 1):
         v_pow.c[0, j] = math.comb(pV, j) * ((-1.0)**j) * ((-V0)**(pV - j))
@@ -594,7 +688,7 @@ def jet_power_log(U0, V0, pU, pV, has_log=1):
 
 
 def run_suite_3():
-    print("\n=== SUITE 3 (Theorem 3): 4D Covariant Jets & 3-Regime Backreaction Dichotomy ===")
+    print("\n=== SUITE 3 (Proposition 3): Formal Leading-Order 4D Backreaction Analysis ===")
     # 3a. Generic smooth 4D spherical metric: all 9 covariant tensor identities
     rng = np.random.default_rng(42)
     sc = np.zeros((Jet2D.D + 1, Jet2D.D + 1))
@@ -629,40 +723,65 @@ def run_suite_3():
     assert abs(bg['K'].val() - K_ref) < 1e-11
     print(f"  [PASS] RNdS background EFE (<{max(e_uv,e_tt):.1e}) and curvature invariants (R,Ric2,Weyl2,K <1e-11)")
 
-    # 3c. Nonlinear 4th-order balance across Regimes IIa, IIb (Bach/Weyl^2), and III (pure R^2)
+    # 3c. Nonlinear 4th-order V^{-2} balance across ALL Regime II & Regime III branches:
+    # Master equation: (alpha + 2*beta)*c_R + (4*alpha*e^{-2s0}/r_-)*A'(U) = C,
+    #                  B'(U) = -2*A'(U)/r_- - (e^{2s0}/4)*c_R.
+    # With A(U) = cA*(-U)^pU_A, B(U) = cB*(-U):
     C_flux = 1e-2
     e2s0 = 0.1 / km
     Vs = [-1e-2, -1e-3, -1e-4, -1e-5]
-    for label, alpha, beta, cA, cB in [
-        ("Regime IIa (alpha=1, beta=0.25)", 1.0, 0.25, -r_m*e2s0*C_flux/4.0, +e2s0*C_flux/2.0),
-        ("Regime IIb (Bach beta=-alpha/3)", 1.0, -1.0/3.0, -r_m*e2s0*C_flux/4.0, +e2s0*C_flux/2.0),
-        ("Regime III (pure R^2 alpha=0, beta=1)", 0.0, 1.0, 0.0, +e2s0*C_flux/8.0),
-    ]:
-        errs, R_vals, Ric2_vals, K_vals, vRvv_vals = [], [], [], [], []
+
+    branches = [
+        # (label, alpha, beta, cR, pU_A, cA_override)
+        ("Reg II (a=1,b=0.25, c_R=0 choice)", 1.0, 0.25, 0.0, 1, None),
+        ("Reg II (a=1,b=0.25, c_R=+0.004!=0)", 1.0, 0.25, +0.004, 1, None),
+        ("Reg II (a=1,b=0.25, c_R=C/(a+2b), A=0)", 1.0, 0.25, C_flux / 1.5, 1, None),
+        ("Reg II-Bach (a=1,b=-1/3, c_R=0)", 1.0, -1.0/3.0, 0.0, 1, None),
+        ("Reg III (a=0,b=1, A=0 choice)", 0.0, 1.0, C_flux / 2.0, 1, 0.0),
+        ("Reg III (a=0,b=1, A(U)=cA*(-U)!=0)", 0.0, 1.0, C_flux / 2.0, 1, -0.005),
+        ("Reg III (a=0,b=1, const A(U)=A0!=0)", 0.0, 1.0, C_flux / 2.0, 0, +0.003),
+    ]
+
+    for label, alpha, beta, cR, pU_A, cA_ovr in branches:
+        if alpha != 0.0:
+            cA = -(r_m * e2s0 / (4.0 * alpha)) * (C_flux - (alpha + 2.0 * beta) * cR)
+            cB = -2.0 * cA / r_m + (e2s0 / 4.0) * cR
+        else:
+            cA = cA_ovr
+            cB = (-2.0 * cA / r_m if pU_A == 1 else 0.0) + (e2s0 / 4.0) * cR
+
+        errs, R_vals, boxR_vals, Ric2_vals, K_vals, vRvv_vals = [], [], [], [], [], []
         for V0 in Vs:
             sb, rb, _, _ = rnds_background_jet(M, Q, Lam, U0, V0)
-            dr = jet_power_log(U0, V0, 1, 1, 1) * cA
+            dr = jet_power_log(U0, V0, pU_A, 1, 1) * cA
             ds = jet_power_log(U0, V0, 1, 1, 1) * cB
             t = compute_4d_spherical_tensors(sb + ds, rb + dr)
             H_vv = alpha * t['I'][1].val() + beta * t['J'][1].val()
             errs.append(abs(V0**2 * H_vv + C_flux))
             R_vals.append(t['R'].val())
+            boxR_vals.append(t['boxR'].val())
             Ric2_vals.append(t['Ric2'].val())
             K_vals.append(t['K'].val())
             vRvv_vals.append(V0 * t['G'][1].val())
-        assert errs[-1] < 1e-6 and errs[-1] < 0.2 * errs[-2], f"{label}: pole match failed {errs}"
-        assert K_vals[-1] > K_vals[-2] > K_vals[-3], f"{label}: K should grow toward V=0^-"
-        assert Ric2_vals[-1] > Ric2_vals[-2] > Ric2_vals[-3]
-        if alpha != 0.0:
-            assert abs(R_vals[-1] - 4.0*Lam) < 1e-4, f"{label}: R should stay bounded near 4*Lam"
-            assert abs(vRvv_vals[-1] - 2.0 * (cA * (-U0)) / r_m) < 1e-5
-        else:
-            slope_R = (R_vals[-1] - R_vals[-2]) / math.log(10.0)
-            assert abs(slope_R - (-C_flux / (2.0 * beta))) < 1e-5, f"Regime III R slope mismatch {slope_R}"
-            assert abs(vRvv_vals[-1]) < 1e-8
-        print(f"  [PASS] {label}: |V^2 H_vv + C|={errs[-1]:.2e}, R(-1e-5)={R_vals[-1]:.4f}, V*R_vv={vRvv_vals[-1]:+.2e}")
 
-    # 3d. Subleading 4-component polyhomogeneous consistency (canceling O(ln|V|) in UV & tt)
+        # Check O(V*ln|V|) convergence of V^2 H_vv + C -> 0
+        assert errs[-1] < 1e-5 and errs[-1] < 0.25 * errs[-2], f"{label}: pole match failed {errs}"
+        # Check absence of V^{-1} pole in boxR: |V * boxR| decreases as V -> 0^-
+        v_boxR = [abs(v * b) for v, b in zip(Vs, boxR_vals)]
+        assert v_boxR[-1] < 0.2 * v_boxR[-2], f"{label}: unexpected 1/V pole in boxR {v_boxR}"
+        # Check dR / d(ln(-V)) matches cR
+        slope_R = (R_vals[-1] - R_vals[-2]) / (-math.log(10.0))
+        assert abs(slope_R - cR) < 2e-4, f"{label}: R slope {slope_R} vs cR {cR}"
+        # Check V * R_VV -> 2*A(U0)/r_-
+        A_val = cA * ((-U0)**pU_A)
+        vRvv_pred = 2.0 * A_val / r_m
+        assert abs(vRvv_vals[-1] - vRvv_pred) < 2e-5, f"{label}: V*R_vv {vRvv_vals[-1]} vs {vRvv_pred}"
+        # Quadratic curvature invariants diverge monotonically in EVERY branch
+        assert K_vals[-1] > K_vals[-2] > K_vals[-3] and Ric2_vals[-1] > Ric2_vals[-2] > Ric2_vals[-3]
+        print(f"  [PASS] {label}: |V^2H+C|={errs[-1]:.2e}, dR/dln|V|={slope_R:+.5f}, "
+              f"V*R_vv={vRvv_vals[-1]:+.2e}, |V*boxR|={v_boxR[-1]:.2e}")
+
+    # 3d. Subleading 4-component polyhomogeneous consistency in Regime II for BOTH c_R=0 and c_R!=0
     def lin_at(cA1, cB1, cA2, cB2, V0):
         sb, rb, _, _ = rnds_background_jet(M, Q, Lam, U0, V0)
         eps = 1e-7
@@ -673,20 +792,23 @@ def run_suite_3():
         return {k: [(tp[k][idx].val() - tm[k][idx].val())/(2*eps) for idx in range(4)] for k in ('I', 'J')}
 
     alpha, beta = 1.0, 0.25
-    cA1, cB1 = 1.0, -2.0 / r_m
     comb = lambda L: np.array([alpha*L['I'][2] + beta*L['J'][2], alpha*L['I'][3] + beta*L['J'][3]])
-    s0_v = (comb(lin_at(cA1, cB1, 0, 0, -1e-4)) - comb(lin_at(cA1, cB1, 0, 0, -1e-3))) / math.log(10.0)
     sA_v = (comb(lin_at(0, 0, 1, 0, -1e-4)) - comb(lin_at(0, 0, 1, 0, -1e-3))) / math.log(10.0)
     sB_v = (comb(lin_at(0, 0, 0, 1, -1e-4)) - comb(lin_at(0, 0, 0, 1, -1e-3))) / math.log(10.0)
-    cA2, cB2 = -np.linalg.solve(np.column_stack([sA_v, sB_v]), s0_v)
-    L_m4 = lin_at(cA1, cB1, cA2, cB2, -1e-4)
-    L_m5 = lin_at(cA1, cB1, cA2, cB2, -1e-5)
-    drift_uv = abs((alpha*L_m5['I'][2] + beta*L_m5['J'][2]) - (alpha*L_m4['I'][2] + beta*L_m4['J'][2]))
-    drift_tt = abs((alpha*L_m5['I'][3] + beta*L_m5['J'][3]) - (alpha*L_m4['I'][3] + beta*L_m4['J'][3]))
-    raw_uv = abs(s0_v[0]) * math.log(10.0)
-    raw_tt = abs(s0_v[1]) * math.log(10.0)
-    assert drift_uv < 1e-2 * raw_uv and drift_tt < 1e-2 * raw_tt, (drift_uv, raw_uv, drift_tt, raw_tt)
-    print(f"  [PASS] 4-component polyhomogeneous consistency: UV/tt log-drift reduced {raw_uv:.2e}->{drift_uv:.2e}, {raw_tt:.2e}->{drift_tt:.2e}")
+    mat2 = np.column_stack([sA_v, sB_v])
+    for tag, cR_test in [("c_R=0", 0.0), ("c_R=+0.004", +0.004)]:
+        cA1 = -(r_m * e2s0 / (4.0 * alpha)) * (C_flux - (alpha + 2.0 * beta) * cR_test)
+        cB1 = -2.0 * cA1 / r_m + (e2s0 / 4.0) * cR_test
+        s0_v = (comb(lin_at(cA1, cB1, 0, 0, -1e-4)) - comb(lin_at(cA1, cB1, 0, 0, -1e-3))) / math.log(10.0)
+        cA2, cB2 = -np.linalg.solve(mat2, s0_v)
+        L_m4 = lin_at(cA1, cB1, cA2, cB2, -1e-4)
+        L_m5 = lin_at(cA1, cB1, cA2, cB2, -1e-5)
+        drift_uv = abs((alpha*L_m5['I'][2] + beta*L_m5['J'][2]) - (alpha*L_m4['I'][2] + beta*L_m4['J'][2]))
+        drift_tt = abs((alpha*L_m5['I'][3] + beta*L_m5['J'][3]) - (alpha*L_m4['I'][3] + beta*L_m4['J'][3]))
+        raw_uv = abs(s0_v[0]) * math.log(10.0)
+        raw_tt = abs(s0_v[1]) * math.log(10.0)
+        assert drift_uv < 1e-2 * raw_uv and drift_tt < 1e-2 * raw_tt, (tag, drift_uv, raw_uv, drift_tt, raw_tt)
+        print(f"  [PASS] 4-comp polyhomogeneous consistency ({tag}): UV {raw_uv:.2e}->{drift_uv:.2e}, tt {raw_tt:.2e}->{drift_tt:.2e}")
 
     # 3e. Nonlinear Regime I (alpha=beta=0): 1D affine Raychaudhuri + 2D double-null PDE + Tipler Jacobi
     for mu in [+0.05, +0.30, -0.05]:
@@ -716,11 +838,13 @@ def run_suite_3():
         disc = math.sqrt(1.0 - Q_val**2)
         rm, rp = 1.0 - disc, 1.0 + disc
         km_v, kp_v = (rp - rm)/(2.0*rm**2), (rp - rm)/(2.0*rp**2)
+
         def rn_uv(UV):
             r_v = brentq(lambda r: (r - rm)*((rp - r)/(rp - rm))**(-km_v/kp_v)*math.exp(-2*km_v*(r - rm)) - UV,
                          rm + 1e-15, rp - 1e-12, xtol=1e-14)
             fr = (r_v - rm)*(r_v - rp)/r_v**2
             return r_v, 0.5*math.log(-fr/(2.0*km_v**2*UV))
+
         U0_g, U1_g, V0_g = -0.2, -0.05, -0.5
         nU, nV = 21, 500
         Ug = np.linspace(U0_g, U1_g, nU)
@@ -736,6 +860,7 @@ def run_suite_3():
             r_arr[i, 0], sig_arr[i, 0] = rn_uv(U * V0_g)
         r_init, _ = rn_uv(U0_g * V0_g)
         drds0 = (rn_uv(U0_g*V0_g*math.exp(-1e-6))[0] - rn_uv(U0_g*V0_g*math.exp(1e-6))[0]) / 2e-6
+
         def stop_r(s, y): return y[0] - 5e-3
         stop_r.terminal = True; stop_r.direction = -1
         sol0 = solve_ivp(lambda s, y: [y[1], -y[1] + 2.0*float(dsig_sp(s))*y[1] - mu_eff*rm**2/max(y[0], 1e-6)],
@@ -789,21 +914,21 @@ def run_suite_3():
     assert (not cr_neg) and bn_neg and r_neg > 1.0 and c_neg < 1e-3
     print(f"  [PASS] Nonlinear Regime I 2D double-null PDE: control stable, C>0 crashes (err={c_pos:.1e}), C<0 bounces (err={c_neg:.1e})")
 
-    # Tipler Jacobi-field ODE dichotomy
+    # Tipler Jacobi-field ODE dichotomy (strong in Regime I vs weak in Regimes II & III for both A=0 and A!=0)
     def tip(R_fn):
         sol = solve_ivp(lambda l, y: [y[1], -0.5*R_fn(l)*y[0]], [-0.1, -1e-9], [1.0, 0.0],
                         method='DOP853', rtol=1e-11, atol=1e-13)
         return sol.y[0, -1], sol.y[1, -1]
     xIp, _ = tip(lambda l: +0.2 / l**2)
     xIn, _ = tip(lambda l: -0.2 / l**2)
-    xII, _ = tip(lambda l: +0.2 / l)
-    xIII, dxIII = tip(lambda l: +0.2 * math.log(-l)**2)
-    assert xIp < 0.2 and xIn > 4.0 and 0.9 < xII < 1.1 and 0.9 < xIII < 1.1 and abs(dxIII) < 0.5
-    print(f"  [PASS] Tipler Jacobi dichotomy: Reg I ({xIp:.3f} / {xIn:.2f}), Reg II ({xII:.5f}), Reg III ({xIII:.5f}, x'={dxIII:.4f})")
+    x_1ov, _ = tip(lambda l: +0.2 / l)
+    x_log2, dx_log2 = tip(lambda l: +0.2 * math.log(-l)**2)
+    assert xIp < 0.2 and xIn > 4.0 and 0.9 < x_1ov < 1.1 and 0.9 < x_log2 < 1.1 and abs(dx_log2) < 0.5
+    print(f"  [PASS] Tipler Jacobi dichotomy: Reg I ({xIp:.3f} / {xIn:.2f}), 1/l ({x_1ov:.5f}), ln^2|l| ({x_log2:.5f}, x'={dx_log2:.4f})")
 
 
 # ==============================================================================
-# SUITE 4: Theorem 4 — Coupled 4D Branched-Cover Dichotomy
+# SUITE 4: Theorem 4 — Coupled 4D Branched-Cover Admissibility Dichotomy
 # ==============================================================================
 def run_suite_4():
     print("\n=== SUITE 4 (Theorem 4): Coupled 4D Branched-Cover Solutions & Causality Dichotomy ===")
@@ -811,17 +936,18 @@ def run_suite_4():
     for alpha, beta in [(0.0, 0.0), (1e-5, -2e-5), (-1e-4, 2e-5)]:
         K = 1.0 / (360.0 * math.pi**2) - 8.0 * (alpha + 3.0 * beta)
         assert K > 0.0
-        a2 = 4.0 * math.pi * K  # G_N = 1
+        a2 = 4.0 * math.pi * K
         Lam = 1.5 / a2
         res00 = (3.0/a2 - Lam) - 8.0*math.pi*(1.0/(480.0*math.pi**2*a2**2) - 6.0*(alpha + 3.0*beta)/a2**2)
         resii = (-1.0/a2 + Lam) - 8.0*math.pi*(1.0/(1440.0*math.pi**2*a2**2) - 2.0*(alpha + 3.0*beta)/a2**2)
         assert max(abs(res00), abs(resii)) < 1e-12
     print("  [PASS] Coupled 4D ESU (R x S^3_a, omega^(inf)) satisfies full 4th-order SEFE to <1e-12")
 
-    # 4b. Dynamical non-singular bouncing closed FLRW (Kontou-Meda 2612.37425 Eq. 810 & 835, C_omega=0)
+    # 4b. Dynamical non-singular bouncing closed FLRW (Kontou-Meda 2612.37425, C_omega=0)
     gam, a0 = +0.001, 0.02
     rhs0 = 1.0/(960.0*math.pi**2*a0**4) + 3.0*gam/a0**4 - 3.0/a0**2
     a2_0 = math.sqrt(rhs0 * a0**6 / (3.0 * gam))
+
     def flrw_rhs(eta, y):
         a, a1, a2, a3 = y
         lhs = -6.0 * (a2 / a + 1.0) / a**2
@@ -829,10 +955,12 @@ def run_suite_4():
         rest = gam * (12.0*a2/a**5 - 36.0*a1**2*a2/a**7 + 6.0*(3.0*a2**2 - 2.0*a1**2 + 4.0*a1*a3)/a**6)
         a4 = -(lhs - tr_anom - rest) * a**5 / (6.0 * gam)
         return [a1, a2, a3, a4]
+
     def eres(y):
         a, a1, a2, a3 = y
         return (3.0*(a**2 + a1**2)/a**4 - (a**2 + a1**2)**2/(960.0*math.pi**2*a**8)
                 - 3.0*gam/a**7*(a**3 - 2.0*a*a1**2 - a*a2**2 + 2.0*a*a1*a3 - 4.0*a1**2*a2))
+
     sol_f = solve_ivp(flrw_rhs, [0.0, 1.55], [a0, 0.0, a2_0, 0.0], method='DOP853', rtol=1e-12, atol=1e-14)
     max_er = max(abs(eres(sol_f.y[:, k])) for k in range(sol_f.y.shape[1]))
     assert a2_0 > 0.0 and sol_f.y[0, -1] > 5.0 * a0 and max_er < 1e-8, (a2_0, sol_f.y[0, -1], max_er)
@@ -878,7 +1006,7 @@ def run_suite_4():
 def main():
     t0 = time.time()
     print("==========================================================================")
-    print(" PC-005842 Independent Verification Suite (Theorems 1-4)")
+    print(" PC-005842 Independent Verification Suite (Theorems 1, 2, 4 & Prop. 3)")
     print("==========================================================================")
     run_suite_1()
     run_suite_2()

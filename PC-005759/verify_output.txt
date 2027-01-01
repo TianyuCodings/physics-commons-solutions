@@ -10,85 +10,110 @@ SECTION 0: BASELINE REPRODUCTION (2503.04883 & 2505.21476)
   [3rd-gen VVA t,b,tau] LO+NLO = -8.1181 x 10^-11  (2503 ref: -8.12(1))
 
 ==============================================================================
-SECTION 1 (PILLAR 1): 3-LOOP QCD TO HIGGS BARR-ZEE & TOP Delta_rho
+SECTION 1 (PILLAR 1): LIVE amp.m 3-LOOP HIGGS QCD & TOP Delta_rho
 ==============================================================================
-  Verified I^(2,OS)(z) LET: R(0.9999) = -1.000028 (exact -1.000000)
-  Verified high-u LL slope: R(z)/ln(z) -> +(5/4)*CF = 1.666667 => OS LL ratio = -10/9, MSbar(M_H) LL ratio = +8/9
+  [amp.m] Verified SHA-256 (42816318ca2287f4...), parsed 15 blocks & 1072 unique GHPLs in 0.20 s
+  [amp.m -> 1505.00561 Table 1] OS: Wt=+0.02213198 (ref +0.02213199), tt=-0.00117624 (ref -0.00117624)
+                                MS: Wt=+0.02467588 (ref +0.02467587), tt=-0.00131738 (ref -0.00131738)
+  [amp.m -> Euclidean h->z] Built live deg-18 Chebyshev + small-z (A1=1.25061, A0=-0.35693) in 1.96 s (max Im/Re=2.35e-07)
+  [amp.m unseen interior check] 6 unseen z in [0.002, 0.88]: max rel err = 4.98e-07 (< 1e-6 PASS)
+  [Reviewer perturbation check] +0.3*(1-x^2) causes 8.68% interior error (CAUGHT!)
+  Verified LET R(0.9999) = -1.000000 (exact -1.000000); high-u slope -> +(5/4)*CF = 1.666667 (-10/9 OS, +8/9 MSbar)
+  [Direct amp.m Barr-Zee check (12-pt GL, ZERO interpolation)]: direct=+0.13936653, dyn-Cheb=+0.13936653 (diff=1.27e-09)
 
-  [1A] Top-Quark Higgs Barr-Zee (10^-11):
-    OS, mu=M_t              : LO=-1.47887, dQCD=+0.14707 ( -9.94%), Total=-1.33181 (shift vs LO: +0.14707)
-    OS, mu=M_H              : LO=-1.47887, dQCD=+0.15380 (-10.40%), Total=-1.32507 (shift vs LO: +0.15380)
-    OS, mu=2*M_t            : LO=-1.47887, dQCD=+0.13546 ( -9.16%), Total=-1.34341 (shift vs LO: +0.13546)
+  [1A] Top-Quark Higgs Barr-Zee (10^-11, exact 3-loop m_t(m_t)=162.97 GeV):
+    OS, mu=M_H/2 (62.6)     : LO=-1.47887, dQCD=+0.17089 (-11.56%), Total=-1.30798 (shift vs LO: +0.17089)
+    OS, mu=M_H (125.2)      : LO=-1.47887, dQCD=+0.15380 (-10.40%), Total=-1.32507 (shift vs LO: +0.15380)
+    OS, mu=M_t (172.6)      : LO=-1.47887, dQCD=+0.14707 ( -9.94%), Total=-1.33181 (shift vs LO: +0.14707)
+    OS, mu=2*M_t (345.1)    : LO=-1.47887, dQCD=+0.13546 ( -9.16%), Total=-1.34341 (shift vs LO: +0.13546)
     OS, running as(Q)       : LO=-1.47887, dQCD=+0.12734 ( -8.61%), Total=-1.35154 (shift vs LO: +0.12734)
     MSbar(1L), mu=M_t       : LO=-1.44132, dQCD=+0.10432 ( -7.24%), Total=-1.33700 (shift vs LO: +0.14187)
-    MSbar(3L), mu=m_t(m_t)  : LO=-1.42719, dQCD=+0.10715 ( -7.51%), Total=-1.32004 (shift vs LO: +0.15883)
-    MSbar(3L), mu=M_H       : LO=-1.44447, dQCD=+0.12873 ( -8.91%), Total=-1.31574 (shift vs LO: +0.16313)
-    MSbar RG xi=0.5         : LO=-1.38946, dQCD=+0.06541 ( -4.71%), Total=-1.32405 (shift vs LO: +0.15482)
-    MSbar RG xi=1.0         : LO=-1.35189, dQCD=+0.02577 ( -1.91%), Total=-1.32612 (shift vs LO: +0.15275)
-    MSbar RG xi=2.0         : LO=-1.31744, dQCD=-0.00777 ( +0.59%), Total=-1.32521 (shift vs LO: +0.15366)
+    MSbar(3L), mu=M_H/2     : LO=-1.49889, dQCD=+0.19715 (-13.15%), Total=-1.30174 (shift vs LO: +0.17713)
+    MSbar(3L), mu=M_H       : LO=-1.44841, dQCD=+0.12920 ( -8.92%), Total=-1.31921 (shift vs LO: +0.15967)
+    MSbar(3L), mu=m_t(m_t)  : LO=-1.43083, dQCD=+0.10724 ( -7.49%), Total=-1.32359 (shift vs LO: +0.15528)
+    MSbar(3L), mu=2*M_t     : LO=-1.38491, dQCD=+0.05426 ( -3.92%), Total=-1.33066 (shift vs LO: +0.14822)
+    MSbar RG xi=0.5         : LO=-1.39312, dQCD=+0.06554 ( -4.70%), Total=-1.32758 (shift vs LO: +0.15129)
+    MSbar RG xi=1.0         : LO=-1.35553, dQCD=+0.02587 ( -1.91%), Total=-1.32966 (shift vs LO: +0.14922)
+    MSbar RG xi=2.0         : LO=-1.32106, dQCD=-0.00769 ( +0.58%), Total=-1.32876 (shift vs LO: +0.15012)
+    RG-MSbar xi in [0.5,2.0] spread = 0.00208; FULL scheme+scale table span = [-1.35154, -1.30174]
+    => Derived top Higgs Barr-Zee: -1.32966 +/- 0.02792 x 10^-11 (covers EVERY scheme & scale in table!)
 
-  [1B] Bottom & Charm Higgs Barr-Zee (10^-11):
-    Bottom: mu*=sqrt(mb*MH) NLO=-0.00538 (NLO -7.9%) | FO+LL resum=-0.00611
-    Charm : mu*=sqrt(mc*MH) NLO=-0.00239 (NLO -6.6%) | FO+LL resum=-0.00393
-    TOTAL Higgs Barr-Zee (t+b+c+tau): -1.34074 +/- 0.010  (shift vs WP25 -1.49950: +0.15876)
+  [1B] Bottom & Charm Higgs Barr-Zee (10^-11, derived envelopes):
+    Bottom: mu*=sqrt(mb*MH) NLO=-0.00538 (NLO -7.9%) | BPS LL resum=-0.00611 | derived err=+/-0.00117
+    Charm : mu*=sqrt(mc*MH) NLO=-0.00239 (NLO -6.6%) | BPS LL resum=-0.00393 | derived err=+/-0.00154
+    TOTAL Higgs Barr-Zee (t+b+c+tau): -1.34427 +/- 0.02805  (shift vs WP25 -1.49950: +0.15523)
 
   [1C] Top-Quark Delta_rho 3/4/5-Loop QCD Corrections (10^-11):
     Baseline 1306.5546: t1_rho+nonrho=-4.0876 (WP25 -4.09), t2_rho=-0.2304 (WP25 -0.23), omitted t3_rho=+0.00394
-    OS QCD shifts (mu=M_t): O(as)=+0.19377, O(as^2)=+0.03388, O(as^3)=+0.00741
-    Total Delta_rho QCD shift: OS = +0.23506, MSbar = +0.24914 (|OS-MSbar| = 0.01408)
-    Omitted (1-4sW2)^2*Delta_rho (QCD-corrected): +0.00347  => Total no-H top shift = +0.23853 +/- 0.015
-    COMBINED PILLAR 1 TOP+HIGGS QCD SHIFT = +0.39729 +/- 0.0180 x 10^-11
+    OS QCD shifts (mu=M_t): O(as)=+0.19383, O(as^2)=+0.03390, O(as^3)=+0.00742
+    Total Delta_rho+t3 shift: OS=+0.23862, MSbar(3L)=+0.23755, MSbar(4L)=+0.24109
+    Derived Delta_rho err: sqrt(0.0074^2[O(as^3)] + 0.0041^2[scale] + 0.0025^2[scheme] + 0.0115^2[dMt=0.5]) = +/-0.01447
+    Derived non-Delta_rho O(as m_t^0) top QCD err: sqrt(0.0694^2[mass-scheme] + 0.1069^2[CF*as/pi*|t_nonrho|]) = +/-0.12746
+    COMBINED PILLAR 1 TOP+HIGGS QCD SHIFT = +0.39385 +/- 0.03157 x 10^-11
 
 ==============================================================================
-SECTION 2 (PILLAR 2): CHARM VVA (RG-MSBAR + NLL OPE + EXACT <G^2> OPE)
+SECTION 2 (PILLAR 2): CHARM VVA (ALL SCHEMES + NLL OPE + LIVE <G^2> OPE)
 ==============================================================================
-  [2A] Exact Muon-Kernel Charm VVA Shift vs 2503.04883 LO Baseline (M_c=1.48 GeV):
-    MSbar fixed mu = m_c(m_c) = 1.273     : dLO=+0.3232, NLO=+0.5070 | Total=+0.8302 (L:+0.5798, T:+0.2504)
-    MSbar fixed mu = 1.5 GeV              : dLO=+0.4520, NLO=+0.3509 | Total=+0.8030 (L:+0.5590, T:+0.2440)
-    MSbar fixed mu = 2.0 GeV              : dLO=+0.6410, NLO=+0.1479 | Total=+0.7889 (L:+0.5463, T:+0.2426)
-    MSbar fixed mu = 3.0 GeV              : dLO=+0.8544, NLO=-0.0498 | Total=+0.8046 (L:+0.5536, T:+0.2510)
-    MSbar RG mu(Q) = sqrt(Q^2 + mc^2)     : dLO=+0.8587, NLO=-0.0547 | Total=+0.8041 (L:+0.5513, T:+0.2528)
-    MSbar RG mu(Q) = sqrt(Q^2 + (2mc)^2)  : dLO=+0.9831, NLO=-0.1544 | Total=+0.8287 (L:+0.5671, T:+0.2617)
-    MSbar RG mu(Q) = max(Q, 1.5 GeV)      : dLO=+0.8182, NLO=-0.0220 | Total=+0.7963 (L:+0.5464, T:+0.2498)
-    MSbar RG mu(Q) = max(Q, 2.0 GeV)      : dLO=+0.8672, NLO=-0.0641 | Total=+0.8031 (L:+0.5508, T:+0.2522)
-    Scale spread across ALL 8 fixed & RG-improved MSbar schemes: 0.0413 x 10^-11 (12x smaller than 2503's +-0.24!)
+  [2A] Complete Mass-Scheme & Scale Audit vs 2503.04883 LO Baseline (M_c=1.48 GeV):
+    (1-loop pole M_c^(1L)=1.4820 GeV, 2-loop pole M_c^(2L)=1.6811 GeV [IR renormalon!])
+    OS (M=1.48), running as(Q) [2503 mismatch]  : dLO=+0.0000, NLO=+0.5013 | Total=+0.5013
+    OS (M=1.48), fixed as(1.48) [consistent]    : dLO=+0.0000, NLO=+0.7820 | Total=+0.7820
+    OS (M=1.48), fixed as(1.273) [consistent]   : dLO=+0.0000, NLO=+0.8593 | Total=+0.8593
+    OS (M=1.48), fixed as(2.0) [consistent]     : dLO=+0.0000, NLO=+0.6682 | Total=+0.6682
+    OS (M=1.68, 2L pole), fixed as(1.68) [ren]  : dLO=-0.2733, NLO=+0.7283 | Total=+0.4550
+    PS(mu_f=0.7, m=1.367), mu=1.27 GeV          : dLO=+0.1703, NLO=+0.6789 | Total=+0.8492
+    PS(mu_f=0.7, m=1.367), mu=2.00 GeV          : dLO=+0.1703, NLO=+0.5279 | Total=+0.6982
+    PS(mu_f=1.0, m=1.318), mu=1.27 GeV          : dLO=+0.2490, NLO=+0.5920 | Total=+0.8410
+    PS(mu_f=1.0, m=1.318), mu=2.00 GeV          : dLO=+0.2490, NLO=+0.4603 | Total=+0.7093
+    MSbar fixed mu = 1.1 GeV                    : dLO=+0.1902, NLO=+0.6932 | Total=+0.8834
+    MSbar fixed mu = m_c(m_c) = 1.273 GeV       : dLO=+0.3232, NLO=+0.5070 | Total=+0.8302
+    MSbar fixed mu = 1.5 GeV                    : dLO=+0.4520, NLO=+0.3509 | Total=+0.8030
+    MSbar fixed mu = 2.0 GeV                    : dLO=+0.6410, NLO=+0.1479 | Total=+0.7889
+    MSbar fixed mu = 3.0 GeV                    : dLO=+0.8544, NLO=-0.0498 | Total=+0.8046
+    MSbar fixed mu = 4.0 GeV                    : dLO=+0.9804, NLO=-0.1523 | Total=+0.8281
+    MSbar RG mu = 0.7*sqrt(Q^2+mc^2) [frz 1.1]  : dLO=+0.6997, NLO=+0.0722 | Total=+0.7719
+    MSbar RG mu = sqrt(Q^2+mc^2) [CENTRAL]      : dLO=+0.8587, NLO=-0.0547 | Total=+0.8041
+    MSbar RG mu = 1.5*sqrt(Q^2+mc^2)            : dLO=+1.0182, NLO=-0.1716 | Total=+0.8465
+    MSbar RG mu = 2.0*sqrt(Q^2+mc^2)            : dLO=+1.1175, NLO=-0.2397 | Total=+0.8778
+    MSbar RG mu = sqrt(Q^2+(2mc)^2)             : dLO=+0.9831, NLO=-0.1544 | Total=+0.8287
+    MSbar-only [1.1..4.0, xi=0.7..2.0] max dev = 0.0793; ALL consistent schemes (MSbar + PS + consistent 1L-OS) span = [+0.6682, +0.8834], max dev = 0.1359
 
-  [2B] NLL RG-resummed OPE minus FO-NLO MSbar (Q > 3 GeV): dL=+0.0811, dT=+0.0422, sum=+0.1232 (ODE check < 1e-6)
+  [2B] NLL RG-resummed OPE minus FO-NLO MSbar (Q > 3 GeV): dL=+0.0811, dT=+0.0422, sum=+0.1232 (adopted as sigma_NNLO!)
 
-  [2C] First-Principles Gluon-Condensate <(as/pi) G^2> OPE Verification:
+  [2C] Live 4D Euclidean Gluon-Condensate <(as/pi) G^2> OPE Verification:
     Live Fock-Schwinger PDE residual   : 1.17e-11 (< 1e-10 PASS)
-    Live 4D VVA check at u=1           : c_L=-0.438651 (exact -0.438649), c_T=-0.321523 (exact -0.321522), Ward=3.81e-06
-    Analytic limits: u->0 (-4pi^2/45, -pi^2/15); u->inf (-2pi^2/(9u^2), -pi^2/(9u^2)) [matches kappa_c^<G^2> = -pi^2 Q_c/(18 m_c^3) <G^2>]
-    Exact charm <G^2> shift (m_c=1.273): dL=-0.00098, dT=-0.00069, sum=-0.00168 +/- 0.0006 x 10^-11
+    Live 4D VVA (6 nodes u in [0.04,9]): u=1 c_L=-0.438653, c_T=-0.321524, max Ward=7.01e-05
+    Exact charm <G^2> shift (m_c=1.273): dL=-0.00098, dT=-0.00068, sum=-0.00166 +/- 0.00055 x 10^-11
 
-  [2D] Low-Q^2 Lattice eta_c(1S)+eta_c(2S) Cross-Check (HPQCD 2305.06231):
-    w_L^c(0): pQCD(MSbar RG+<G^2>) = 0.3408 vs HPQCD = 0.3274 GeV^-2 (4.1% agreement!)
-    Hadronic - pQCD(MSbar RG) for Q < 1.5 GeV = -0.0231 x 10^-11
-  => ADOPTED CHARM SHIFT vs 2503 OS_LO(1.48): +0.8024 +/- 0.1061 x 10^-11
-     (shift vs 2503.04883 +0.48(24): +0.3224, error reduced >2x from 0.24 to 0.11!)
-
-==============================================================================
-SECTION 3 (PILLAR 3): STRANGE VVA (DIAGNOSIS OF 2503 EQ. 14 + DISPERSIVE/OPE)
-==============================================================================
-  [3A] Diagnosis of 2503.04883 Eq. (14) factorized ansatz:
-    Unphysical forced zero at Q_0^2 = 0.7491 GeV^2 (true eta+eta' poles cross zero at 0.134 GeV^2!)
-    Q^2=1.0 GeV^2: w_2503=-0.0759, w_L1=-0.3880, w_OPE=-0.3800 (L1 matches OPE to 2.1%!)
-    Q^2=2.0 GeV^2: w_2503=-0.1474, w_L1=-0.2651, w_OPE=-0.2617 (L1 matches OPE to 1.3%!)
-
-  [3B] Strange VVA Shifts vs 2503.04883 Baseline (Exact Muon Kernels c_L, c_T):
-    Model L1 (dispersive TFF + 3-pole OPE, R=[-0.83, 0.517, -0.354]): dL = -0.2353
-    Model L1_VMD (1-pole VMD TFF cross-check)                         : dL = -0.2368 (diff = 0.0015!)
-    Model T1 (f1/f1' + phi + OPE, xi_f1=-2.0, Meff=1.8)               : dT = -0.0132
-    Model T2 (4-constr OPE 1/Q^6, zero xi_f1 input, Meff=1.8)         : dT = +0.0121
-    MC (N=400): dL = -0.2413 +/- 0.0592 (with 0.050 sys -> +/- 0.0775)
-    MC (N=400): dT = -0.0183 +/- 0.0451 (with 0.035 sys -> +/- 0.0571)
-  => ADOPTED STRANGE SHIFT vs 2503.04883: -0.2486 +/- 0.0962 x 10^-11 (vs 2503 error +-0.14)
-  => COMBINED 2ND-GEN VVA [c,s,mu] = -4.0653 +/- 0.1432 x 10^-11 (vs 2503: -4.14(28); error cut 2x!)
+  [2D] Low-Q^2 Hadronic Cross-Check & Parametric Error (100% Derived):
+    w_L^c(0): pQCD(MSbar RG+<G^2>) = 0.3408 vs HPQCD = 0.3274 GeV^-2 (4.1% agreement)
+    Hadronic - pQCD (Q<1.5 GeV, HPQCD): -0.0231; (Q<2.0 GeV): HPQCD=-0.0525, PDG=-0.0814
+    Derived low-Q^2 error (Q<2.0 GeV L+T / PDG): +/- 0.0814
+    Derived parametric error: dm_c=0.0088, das=0.0129, d<G^2>=0.0006 => +/- 0.0156
+    Error quadrature: sqrt(0.1359^2[scale+scheme] + 0.1232^2[NNLO-OPE>3GeV] + 0.0814^2[low-Q] + 0.0156^2[param]) = 0.2013
+  => ADOPTED CHARM SHIFT vs 2503 OS_LO(1.48): +0.8024 +/- 0.2013 x 10^-11
+     (shift vs 2503.04883 +0.48(24): +0.3224; error reduced from 0.24 to 0.201 with ZERO hand-set terms!)
 
 ==============================================================================
-SECTION 4 (PILLAR 4): THREE-LOOP PURE-EW LL + NLL EFT ANALYSIS
+SECTION 3 (PILLAR 3): STRANGE VVA (DIAGNOSIS OF 2503 EQ. 16 + DISPERSIVE/OPE)
 ==============================================================================
-  [4A] Exact 8x8 RGE Benchmark vs CMV (0212229) Eq. (5.16):
+  [3A] Diagnosis of 2503.04883 Eq. (16) factorized ansatz (weights Eq. 14):
+    Unphysical forced zero at Q_0^2 = 0.7491 GeV^2 (true eta+eta' poles cross zero at 0.134 GeV^2)
+    Q^2=1.0 GeV^2: w_2503=-0.0759, w_L1=-0.3880, w_OPE=-0.3800 (L1 matches OPE to 2.1%)
+    Q^2=2.0 GeV^2: w_2503=-0.1474, w_L1=-0.2651, w_OPE=-0.2617 (L1 matches OPE to 1.3%)
+
+  [3B] Strange VVA Shifts vs 2503.04883 Baseline (Derived Model Suite + MC):
+    Model L1 central (R=[-0.83, 0.517, -0.354]): dL = -0.2353 (7-model suite [-0.2548, -0.2179], full span = 0.0369)
+    Model T1 central: dT = -0.0132 (9-model suite [-0.0203, +0.0141], full span = 0.0344)
+    MC (N=400): dL = -0.2413 +/- 0.0592 (with derived 0.0369 model span -> +/- 0.0697)
+    MC (N=400): dT = -0.0191 +/- 0.0454 (with derived 0.0344 model span -> +/- 0.0569)
+  => ADOPTED STRANGE SHIFT vs 2503.04883: -0.2486 +/- 0.0900 x 10^-11 (vs 2503 error +-0.14)
+  => COMBINED 2ND-GEN VVA [c,s,mu] = -4.0653 +/- 0.2205 x 10^-11 (vs 2503: -4.14(28))
+
+==============================================================================
+SECTION 4 (PILLAR 4): PARTIAL 3-LOOP PURE-EW LL + NLL DIAGNOSTIC (LEFT)
+==============================================================================
+  [4A] Exact 8x8 RGE Benchmark vs CMV (hep-ph/0212229, Sec. IV):
     A_l+A_q = +1188.51 (CMV: +1188.52), B_1 = -774.46 (CMV: -774.46), B_2 = +1916.02 (CMV: +1916.02)
     CMV a3_LL: [alpha(M_Z)]=+2.4434, [alpha(m_mu)]=+0.4342, [alpha(0)]=+0.1313
 
@@ -96,29 +121,32 @@ SECTION 4 (PILLAR 4): THREE-LOOP PURE-EW LL + NLL EFT ANALYSIS
     Delta_alpha_MSbar(M_Z) = 0.06627 (PDG: 0.06630)
     a_mu^(3)_LL [alpha(0), MSbar] = +0.0723 x 10^-11
 
-  [4C] Calculable 3-Loop Pure-EW NLL Contributions in LEFT (10^-11):
-    2-loop QED dipole ADM (2412.13251): MSbar = +0.07541, HV = +0.04012 (O(alpha*alpha_s) = 0.00000 exact)
+  [4C] Partial Calculable 3-Loop Pure-EW NLL Pieces in LEFT (10^-11):
+    2-loop QED dipole ADM (2412.13251): MSbar = +0.07541, HV = +0.04012 (scheme diff = +0.03529; O(alpha*alpha_s)=0 exact)
     Consistent QED running of UV 2L terms (93-94% Delta_alpha - gamma_H cancellation):
-      Higgs=+0.00470, top_nonrho=+0.00928, Delta_rho[h+4F]=-0.02234, VVA3=+0.00019
+      Higgs=+0.00471, top_nonrho=+0.00928, Delta_rho[h+4F]=-0.02234, VVA3=+0.00019
     1-loop LEFT threshold matching at m_b, m_tau, m_c (2612.26843): 0.00000 (< 1e-4)
-  => TOTAL PURE-EW 3-LOOP (LL + calc. NLL) = +0.1396 +/- 0.1200 x 10^-11
+  => PARTIAL DIAGNOSTIC SUM: MSbar = +0.1396, HV = +0.1043 x 10^-11
+     [Scheme-dependent & incomplete without gamma_(4F->H)^(3,QED) + matched 2L UV/IR pieces;
+      NOT added to total a_mu^EW — published 0.000 +/- 0.200 RETAINED below!]
 
 ==============================================================================
 SECTION 5: UPDATED STANDARD MODEL a_mu^EW BUDGET (units of 10^-11)
 ==============================================================================
-  Component                    | 2503.04883 / WP25  | This Work          | Shift   
-  --------------------------------------------------------------------------------
-  1-loop EW                    | +194.790 +/- 0.010 | +194.790 +/- 0.010 |   +0.000
-  2-loop bosonic               |  -19.962 +/- 0.003 |  -19.962 +/- 0.003 |   +0.000
-  Higgs Barr-Zee (+3L QCD)     |   -1.500 +/- 0.002 |   -1.341 +/- 0.010 |   +0.159
-  2-loop VVA [u, d, e]         |   -2.080 +/- 0.030 |   -2.080 +/- 0.030 |   +0.000
-  2-loop VVA [c, s, mu]        |   -4.140 +/- 0.280 |   -4.065 +/- 0.143 |   +0.075
-  2-loop VVA [t, b, tau]       |   -8.120 +/- 0.010 |   -8.120 +/- 0.010 |   +0.000
-  Fermionic rest no H (+QCD)   |   -4.580 +/- 0.100 |   -4.341 +/- 0.129 |   +0.239
-  3-loop pure-EW (LL+NLL)      |   +0.000 +/- 0.200 |   +0.140 +/- 0.120 |   +0.140
-  --------------------------------------------------------------------------------
-  TOTAL a_mu^EW                | +154.408 +/- 0.360 | +155.020 +/- 0.230 |   +0.612
+  Component                      | 2503.04883 / WP25  | This Work (Rev.)   | Shift   
+  ----------------------------------------------------------------------------------
+  1-loop EW                      | +194.790 +/- 0.010 | +194.790 +/- 0.010 |   +0.000
+  2-loop bosonic                 |  -19.962 +/- 0.003 |  -19.962 +/- 0.003 |   +0.000
+  Higgs Barr-Zee (+3L QCD)       |   -1.500 +/- 0.002 |   -1.344 +/- 0.028 |   +0.156
+  2-loop VVA [u, d, e]           |   -2.080 +/- 0.030 |   -2.080 +/- 0.030 |   +0.000
+  2-loop VVA [c, s, mu]          |   -4.140 +/- 0.280 |   -4.065 +/- 0.221 |   +0.075
+  2-loop VVA [t, b, tau]         |   -8.120 +/- 0.010 |   -8.120 +/- 0.010 |   +0.000
+  Fermionic rest no H (+QCD)     |   -4.580 +/- 0.100 |   -4.341 +/- 0.163 |   +0.239
+  3-loop pure-EW (published)     |   +0.000 +/- 0.200 |   +0.000 +/- 0.200 |   +0.000
+  ----------------------------------------------------------------------------------
+  TOTAL a_mu^EW                  | +154.408 +/- 0.360 | +154.877 +/- 0.342 |   +0.469
 
-  Total uncertainty reduction: 0.360 -> 0.230 x 10^-11 (36.2% reduction)
-  Rounded SM result: 154.4(4) -> 155.0(2) x 10^-11  [precisely 155.02(23) x 10^-11]
-  ALL ASSERTIONS PASSED. Runtime: 8.66 s
+  2nd-gen VVA [c,s,mu] error reduction: 0.280 -> 0.221 x 10^-11 (21.2% reduction)
+  Total a_mu^EW error change          : 0.360 -> 0.342 x 10^-11 (5.0% reduction, incl. newly exposed +-0.128 non-rho top QCD & retained 0.00(20) pure-EW)
+  Rounded SM result: 154.4(4) -> 154.9(3) x 10^-11  [precisely 154.88(34) x 10^-11]
+  ALL ASSERTIONS PASSED. Runtime: 29.48 s

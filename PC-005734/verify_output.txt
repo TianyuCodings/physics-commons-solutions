@@ -11,16 +11,16 @@ PC-005734 VERIFICATION SUITE
   n=3: finite-beta integrand matches exact limit (max rel=3.19e-05), c_3=0.4082482905  [PASS]
   n=4: finite-beta integrand matches exact limit (max rel=4.23e-05), c_4=0.4136751346  [PASS]
 
-[CHECK 3] Exact 3-Loop Quenched (N_f^1) Sector for n >= 2
+[CHECK 3] Main Disproof: Exact 3-Loop Quenched (N_f^1) Sector for n >= 2
   3A: Wick (T0+T2+T4) == 16x16 Generating Functional (rel < 1e-11)  [PASS]
   3B: Exact topological crossing identity alpha_0 = S*sin(2*pi*n*u)/(2*pi*n), S in {-1,0,1}  [PASS]
   3C: Raw 8x8 integrand at beta=1e-9 matches closed-form F3_hat (rel < 5e-5)  [PASS]
-  3D: Magnetic->Electric homotopy psi=+0.85*phi strictly nonzero (min|sdet|=0.01122)  [PASS]
-  3E: Raw 8x8 2D (v1,v2) integral at beta=1e-7 matches analytic formula (rel=1.31e-06)  [PASS]
-  3F: 2D contour J(0.19) independent of psi and Re J == 2*pi*R_F (rel=1.02e-07)  [PASS]
+  3D: Magnetic->Electric homotopy psi=+0.85*phi strictly nonzero (min|sdet|=0.01122, min|det_perp|=0.05863)  [PASS]
+  3E: Raw 8x8 2D integral matches analytic formula (rel=1.31e-06) & UHP -1/y continuation (max rel=3.93e-06)  [PASS]
+  3F: 2D contour J(0.19) psi-independent, Re J == 2*pi*R_F (rel=1.02e-07), Hadamard fp pure e^(-pi/beta) (rel=1.78e-06)  [PASS]
   3G: Crossed-pairing region suppressed by O(beta^3) relative to leading O(beta^{-2})  [PASS]
 
-  3H: Exact 3-Loop Quenched Ratios R_n (Identical for Spinor & Scalar QED):
+  3H: Exact 3-Loop Quenched Ratios R_n (Identical for 4D Spinor & Scalar QED):
       n= 2: R_n = 0.994447507918 (+/-7.3e-14) | R_n^trans = 1.166243616123 | LR =    9.869604 | Exact =    9.814804
       n= 3: R_n = 1.019844440478 (+/-3.3e-14) | R_n^trans = 1.103357417128 | LR =   66.619830 | Exact =   67.941863
       n= 4: R_n = 1.027467333256 (+/-1.4e-14) | R_n^trans = 1.081895503611 | LR =  216.186489 | Exact =  222.124556
@@ -30,28 +30,28 @@ PC-005734 VERIFICATION SUITE
       n=10: R_n = 1.034548425887 (+/-1.2e-14) | R_n^trans = 1.051295684752 | LR = 6032.884621 | Exact = 6241.311288
       n->inf: R_inf = 1.0265966711 (exact Brownian-bridge overlap limit)  [PASS]
 
-[CHECK 4] Exact 2-Loop, 3-Loop, and All-Loop 1PR Sectors (N_f^2, N_f^3, N_f^L)
-  4A: Exact rational 2-loop 1PR matches Gies-Karbstein (-1/8100) & Gupta-Thalapillil Table 1 (m=0..5)  [PASS]
+[CHECK 4] Envelope-Dependent 1PR Observations (O(4), 1D, Transverse) & Weak-Field Coefficients
+  4A: Exact rational 2-loop 1PR matches Gies-Karbstein (-1/8100) & ALL 16 entries of Gupta-Thalapillil Table 3 (m=0..15)  [PASS]
   4B: Exact Borel large-order asymptotics (GT 0.1 == 14/(45*pi) = 0.09902974; 3L O(1/n) +9.5 vs +8)  [PASS]
-  4C: Exact rational 3-loop 1PR N_f^3 (k>=4) & N_f^2 (k>=3) weak-field coefficients:
+  4C: Exact rational 3-loop 1PR N_f^3 (k>=4) & N_f^2 (k>=3) weak-field coefficients (O(4); transverse == 0):
       beta^ 6: N_f^3(O4) spin=0                      scal=0                        | N_f^2(O4) spin=-4/3645                scal=-385/1492992
       beta^ 8: N_f^3(O4) spin=7/546750               scal=2401/2239488000          | N_f^2(O4) spin=-14933/6804000         scal=-116479/217728000
       beta^10: N_f^3(O4) spin=1/25515                scal=217/59719680             | N_f^2(O4) spin=-526613/71442000       scal=-9441899/5225472000
       beta^12: N_f^3(O4) spin=2146/13395375          scal=972689/62705664000       | N_f^2(O4) spin=-20276167/495093060    scal=-23014400761/2304433152000
       beta^14: N_f^3(O4) spin=91964/93767625         scal=591053873/6145155072000  | N_f^2(O4) spin=-262384054451/737482370625 scal=-65046657230063/755181947520000
       [PASS]
-  4D (Spinor, beta=0.4): exact contour Im err=3.60e-12, lin+cub identity exact  [PASS]
-  4D (Scalar, beta=0.4): exact contour Im err=1.84e-11, lin+cub identity exact  [PASS]
-  4E: Exact n=3 cubic-instanton coefficients (-3/8, -9/8 spinor; -3/32, -9/32 scalar) + O(beta) verified  [PASS]
-  4F: Exact rational O(4) leading 1PR N_f^L coefficients (L=1..7) verified:
-      L=1: c_L^O(4) = 1                | c_L^1D = 1         
-      L=2: c_L^O(4) = -1/4             | c_L^1D = -1/2      
-      L=3: c_L^O(4) = 1/6              | c_L^1D = 1/2       
-      L=4: c_L^O(4) = -11/72           | c_L^1D = -2/3      
-      L=5: c_L^O(4) = 707/4320         | c_L^1D = 25/24     
-      L=6: c_L^O(4) = -499/2592        | c_L^1D = -9/5      
-      L=7: c_L^O(4) = 525239/2177280   | c_L^1D = 2401/720  
+  4D (Spinor, beta=0.4): exact contour Im err=3.60e-12, lin+cub -(I')^2 I'' decomposition exact  [PASS]
+  4D (Scalar, beta=0.4): exact contour Im err=1.84e-11, lin+cub -(I')^2 I'' decomposition exact  [PASS]
+  4E: Envelope-dependent n=3 cubic-imaginary-part coefficients (O(4): 1/6 -> -3/8,-3/32; 1D: 1/2 -> -9/8,-9/32; trans: 0; N_f^2 ratio scaling)  [PASS]
+  4F: Exact rational leading 1PR N_f^L coefficients (L=1..7) across envelopes verified:
+      L=1: c_L^O(4) = 1                | c_L^1D = 1          | c_L^trans = 1
+      L=2: c_L^O(4) = -1/4             | c_L^1D = -1/2       | c_L^trans = 0
+      L=3: c_L^O(4) = 1/6              | c_L^1D = 1/2        | c_L^trans = 0
+      L=4: c_L^O(4) = -11/72           | c_L^1D = -2/3       | c_L^trans = 0
+      L=5: c_L^O(4) = 707/4320         | c_L^1D = 25/24      | c_L^trans = 0
+      L=6: c_L^O(4) = -499/2592        | c_L^1D = -9/5       | c_L^trans = 0
+      L=7: c_L^O(4) = 525239/2177280   | c_L^1D = 2401/720   | c_L^trans = 0
 
 ==============================================================================
-ALL VERIFICATION CHECKS PASSED SUCCESSFULLY in 1.87s!
+ALL VERIFICATION CHECKS PASSED SUCCESSFULLY in 4.23s!
 ==============================================================================

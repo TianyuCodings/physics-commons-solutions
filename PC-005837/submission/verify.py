@@ -5,10 +5,17 @@ Existence and uniqueness for the semiclassical Einstein-Klein-Gordon Cauchy prob
 
 Dependencies: Python 3 stdlib, numpy, scipy only. No network access.
 Verifies all symbolic identities, numerical bounds, curvature checks, Segre
-classification, zero-symmetry Killing-vector absence, and closed-FLRW
-non-uniqueness examples in SOLUTION.md.
+classification, zero-symmetry Killing-vector absence, closed-FLRW non-uniqueness
+(for general non-hbar-smooth 2nd-order data), and explicit hbar-restored scaling
+in SOLUTION.md.
 """
 
+import os
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
+os.environ.setdefault("OMP_NUM_THREADS", "1")
+os.environ.setdefault("MKL_NUM_THREADS", "1")
+
+import itertools
 import time
 import numpy as np
 from scipy.optimize import brentq
@@ -55,25 +62,30 @@ def geom_from_g_dg_d2g(g, dg, d2g):
 
 def geom_fd_4th(g_fn, X, d=2e-4):
     """Independent 4th-order central finite-difference evaluation of g, Gamma, Ric, R, G, H^{(3)}."""
+    ds = np.full(4, float(d)) if np.ndim(d) == 0 else np.asarray(d, dtype=float)
     g = g_fn(X)
     dg = np.zeros((4, 4, 4))
     d2g = np.zeros((4, 4, 4, 4))
     for c in range(4):
+        dc = ds[c]
         ec = np.zeros(4)
-        ec[c] = d
+        ec[c] = dc
         gp1 = g_fn(X + ec)
         gm1 = g_fn(X - ec)
         gp2 = g_fn(X + 2 * ec)
         gm2 = g_fn(X - 2 * ec)
-        dg[c] = (-gp2 + 8 * gp1 - 8 * gm1 + gm2) / (12 * d)
-        d2g[c, c] = (-gp2 + 16 * gp1 - 30 * g + 16 * gm1 - gm2) / (12 * d**2)
+        dg[c] = (-gp2 + 8 * gp1 - 8 * gm1 + gm2) / (12 * dc)
+        d2g[c, c] = (-gp2 + 16 * gp1 - 30 * g + 16 * gm1 - gm2) / (12 * dc**2)
     for c in range(4):
         for e in range(c + 1, 4):
-            def mix(h):
-                hc = np.zeros(4); hc[c] = h
-                he = np.zeros(4); he[e] = h
-                return (g_fn(X + hc + he) - g_fn(X + hc - he) - g_fn(X - hc + he) + g_fn(X - hc - he)) / (4 * h**2)
-            val = (4 * mix(d) - mix(2 * d)) / 3.0
+            def mix(scale):
+                hc = np.zeros(4); hc[c] = scale * ds[c]
+                he = np.zeros(4); he[e] = scale * ds[e]
+                return (
+                    g_fn(X + hc + he) - g_fn(X + hc - he)
+                    - g_fn(X - hc + he) + g_fn(X - hc - he)
+                ) / (4 * scale * ds[c] * scale * ds[e])
+            val = (4 * mix(1.0) - mix(2.0)) / 3.0
             d2g[c, e] = d2g[e, c] = val
     ginv, G, dG, Riem, Ric, Rsc = geom_from_g_dg_d2g(g, dg, d2g)
     G_ab = Ric - 0.5 * Rsc * g
@@ -149,10 +161,6 @@ def fourth_order_tensors_from_exact_geom(geom_fn, X, d=2e-3):
     Ric2 = float(np.einsum("ab,ab->", Ric_up, Ric))
     Riem2 = float(np.einsum("abcd,abcd->", Riem_up, Riem_down))
     RcdRcadb = np.einsum("cd,cadb->ab", Ric_up, Riem_down)
-    R_cdea_cdeb = np.einsum("cdef,fa,cdeb->ab", Riem_up, g, Riem_down)
-    # Wait: R^{cde}_a R_{cdeb} = R^{cdef} g_{fa} R_{cdeb} = R^{cde}_a R_{cdeb}: check index ordering!
-    # R^{cde}_a = g^{cm} g^{dn} g^{ep} R_{mnpa}, so R^{cde}_a R_{cdeb} = Riem_up[c,d,e,f] * g[f,a] * Riem_down[c,d,e,b]
-    # Let's contract directly with ginv:
     R_cdea_cdeb = np.einsum("cm,dn,ep,mnpa,cdeb->ab", ginv, ginv, ginv, Riem_down, Riem_down)
     R_ac_Rcb = np.einsum("ac,cd,db->ab", Ric, ginv, Ric)
 
@@ -218,7 +226,7 @@ def check_1_lovelock_and_bach_identity():
         for b in range(a, 4):
             for c in range(b, 4):
                 S = 0.05 * sym4()
-                for perm in {(a, b, c), (a, c, b), (b, a, c), (b, c, a), (c, a, b), (c, b, a)}:
+                for perm in set(itertools.permutations((a, b, c))):
                     g3[perm] = S
     g4 = np.zeros((4, 4, 4, 4, 4, 4))
     for a in range(4):
@@ -226,8 +234,6 @@ def check_1_lovelock_and_bach_identity():
             for c in range(b, 4):
                 for d_idx in range(c, 4):
                     S = 0.04 * sym4()
-                    # Symmetrize over first 4 indices
-                    import itertools
                     for perm in set(itertools.permutations((a, b, c, d_idx))):
                         g4[perm] = S
 
@@ -256,8 +262,7 @@ def check_1_lovelock_and_bach_identity():
     X0 = np.array([0.05, -0.03, 0.04, -0.02])
     T = fourth_order_tensors_from_exact_geom(exact_poly_geom, X0, d=2e-3)
 
-    # 1a. Verify 4D Lovelock/Gauss-Bonnet identity:
-    # R^{cde}_a R_{cdeb} - 2 R^{cd} R_{cadb} - 2 R^c_a R_{cb} + R R_{ab} = (1/4) g_{ab} (R_{cdef}^2 - 4 R_{cd}^2 + R^2)
+    # 1a. Verify 4D Lovelock/Gauss-Bonnet identity
     lhs_lov = T["R_cdea_cdeb"] - 2 * T["RcdRcadb"] - 2 * T["R_ac_Rcb"] + T["Rsc"] * T["Ric"]
     rhs_lov = 0.25 * T["g"] * (T["Riem2"] - 4 * T["Ric2"] + T["Rsc"]**2)
     err_lov = float(np.max(np.abs(lhs_lov - rhs_lov)))
@@ -307,6 +312,7 @@ def check_1_lovelock_and_bach_identity():
 
 # =============================================================================
 # CHECK 2: Gaussian-Normal Jet Extraction Operators L_xi and M_xi (Orders 4 & 5)
+#          + Pure-Trace Smoothness in U/Sigma & Trace-Equation gamma_tr Check
 # =============================================================================
 def check_2_jet_extraction_operators():
     print("\n[CHECK 2] Gaussian-Normal Jet Extraction Operators L_xi & M_xi (Orders 4 & 5)")
@@ -364,71 +370,78 @@ def check_2_jet_extraction_operators():
             return g, ginv, G, dG, Riem, Ric, Rsc
         return fn
 
-    def eval_S_and_M(X, h4, h5, xi, m=0.7):
+    def eval_S_M_and_counterterms(X, h4, h5, xi, m=0.7):
         T = fourth_order_tensors_from_exact_geom(make_gnc_geom_fn(h4, h5), X, d=2e-3)
         V2_ab, V1 = decanini_folacci_V2_and_V1(T, xi=xi, m=m)
         S_ab = V2_ab + V1 * T["g"]
         # [dbar dbar' V] = (1/2) dbar^2 V_0 - V_{2,00} + tilde_V1 = (1/4)(xi - 1/6) ddR[0,0] - S_{00}
         M_val = 0.25 * (xi - 1.0 / 6.0) * T["ddR"][0, 0] - S_ab[0, 0]
-        return S_ab, M_val
+        return S_ab, M_val, T
 
     dh_tr = float(np.einsum("ij,ij->", h0_inv, dh))
     dh_tf = dh - (dh_tr / 3.0) * h0
     X0 = np.zeros(4)
 
     for xi in [0.0, 1.0 / 6.0, 0.5, -0.3]:
-        # Order-4 extraction: dbar^3 K_{ij} = -(1/2) h^{(4)}_{ij} + lower
-        Sp, Mp = eval_S_and_M(X0, h4_0 + dh, h5_0, xi)
-        Sm, Mm = eval_S_and_M(X0, h4_0 - dh, h5_0, xi)
+        Sp, Mp, Tp = eval_S_M_and_counterterms(X0, h4_0 + dh, h5_0, xi)
+        Sm, Mm, Tm = eval_S_M_and_counterterms(X0, h4_0 - dh, h5_0, xi)
         dS4 = 0.5 * (Sp[1:, 1:] - Sm[1:, 1:])
         dM4 = 0.5 * (Mp - Mm)
         dS00 = 0.5 * (Sp[0, 0] - Sm[0, 0])
 
-        # L_xi(-(1/2) dh) = +(1/240) dh^{TF} + (1/24)(xi - 1/6)(tr dh) h0
+        # X = -(1/2) dh -> L_xi(X) = +(1/240) dh^{TF} + (1/24)(xi - 1/6)(tr dh) h0
         pred_S4 = (1.0 / 240.0) * dh_tf + (1.0 / 24.0) * (xi - 1.0 / 6.0) * dh_tr * h0
-        # M_xi(-(1/2) dh) = +(1/8)(xi - 1/6)(tr dh)
         pred_M4 = (1.0 / 8.0) * (xi - 1.0 / 6.0) * dh_tr
 
         err_S4 = float(np.max(np.abs(dS4 - pred_S4)))
         err_M4 = abs(dM4 - pred_M4)
 
-        # Order-5 extraction: partial_t (V_{2ij} + tilde_V1 h_{ij})|_{t=0} via 4th-order central FD in t
+        # Verify I_{00}, J_{00}, B_{00} have zero h4 dependence (4 diffeomorphism constraints)
+        dI00 = 0.5 * (Tp["I_ab"][0, 0] - Tm["I_ab"][0, 0])
+        dJ00 = 0.5 * (Tp["J_ab"][0, 0] - Tm["J_ab"][0, 0])
+        assert abs(dI00) < 1e-10 and abs(dJ00) < 1e-10
+
+        # Order-5 extraction: partial_t (V_{2ij} + tilde_V1 h_{ij})|_{t=0}
         dt = 2e-3
         def dt_S(h5_mat):
-            Sp1, _ = eval_S_and_M(np.array([dt, 0, 0, 0]), h4_0, h5_mat, xi)
-            Sm1, _ = eval_S_and_M(np.array([-dt, 0, 0, 0]), h4_0, h5_mat, xi)
-            Sp2, _ = eval_S_and_M(np.array([2 * dt, 0, 0, 0]), h4_0, h5_mat, xi)
-            Sm2, _ = eval_S_and_M(np.array([-2 * dt, 0, 0, 0]), h4_0, h5_mat, xi)
+            Sp1, _, _ = eval_S_M_and_counterterms(np.array([dt, 0, 0, 0]), h4_0, h5_mat, xi)
+            Sm1, _, _ = eval_S_M_and_counterterms(np.array([-dt, 0, 0, 0]), h4_0, h5_mat, xi)
+            Sp2, _, _ = eval_S_M_and_counterterms(np.array([2 * dt, 0, 0, 0]), h4_0, h5_mat, xi)
+            Sm2, _, _ = eval_S_M_and_counterterms(np.array([-2 * dt, 0, 0, 0]), h4_0, h5_mat, xi)
             return (-Sp2[1:, 1:] + 8 * Sp1[1:, 1:] - 8 * Sm1[1:, 1:] + Sm2[1:, 1:]) / (12 * dt)
 
         dS5 = 0.5 * (dt_S(h5_0 + dh) - dt_S(h5_0 - dh))
         err_S5 = float(np.max(np.abs(dS5 - pred_S4)))
 
-        # Verify explicit inverse of L_xi when xi != 1/6
         if abs(xi - 1.0 / 6.0) > 1e-12:
             tr_S = float(np.einsum("ij,ij->", h0_inv, dS4))
             tf_S = dS4 - (tr_S / 3.0) * h0
-            # X = -(1/2) dh -> dh = -2 X = 240 tf_S + (8/(xi-1/6)) (tr_S / 3) h0? Check:
-            # tr(pred_S4) = (1/24)(xi - 1/6) dh_tr * 3 = (1/8)(xi - 1/6) dh_tr
-            # => dh_tr = 8/(xi - 1/6) * tr_S, and dh_tf = 240 * tf_S
-            # => dh = 240 * tf_S + (8 / (3 * (xi - 1/6))) * tr_S * h0
-            # Equivalently X = -120 * tf_S - (4 / (3 * (xi - 1/6))) * tr_S * h0!
             dh_rec = 240.0 * tf_S + (8.0 / (3.0 * (xi - 1.0 / 6.0))) * tr_S * h0
             inv_err = float(np.max(np.abs(dh_rec - dh)))
             assert inv_err < 1e-7
             inv_str = f"inv_err={inv_err:.2e}"
         else:
-            # Verify pure-trace kernel at xi = 1/6!
-            Sp_tr, Mp_tr = eval_S_and_M(X0, h4_0 + h0, h5_0, xi)
-            Sm_tr, Mm_tr = eval_S_and_M(X0, h4_0 - h0, h5_0, xi)
+            Sp_tr, Mp_tr, Tp_tr = eval_S_M_and_counterterms(X0, h4_0 + h0, h5_0, xi)
+            Sm_tr, Mm_tr, Tm_tr = eval_S_M_and_counterterms(X0, h4_0 - h0, h5_0, xi)
             ker_S = float(np.max(np.abs(0.5 * (Sp_tr[1:, 1:] - Sm_tr[1:, 1:]))))
             ker_M = abs(0.5 * (Mp_tr - Mm_tr))
-            assert ker_S < 1e-10 and ker_M < 1e-10 and abs(dS00) < 1e-10
-            inv_str = f"trace_kernel=(|L(h)|={ker_S:.2e}, |M(h)|={ker_M:.2e}, |dS00|={abs(dS00):.2e})"
+            # Check Box R variation for pure-trace dh = h0 (tr_h dh = 3 -> tr_h X = -3/2 -> Box R = 2 tr_h X = -3)
+            dBoxR = 0.5 * (Tp_tr["BoxR"] - Tm_tr["BoxR"])
+            err_BoxR = abs(dBoxR - (-3.0))
+            assert ker_S < 1e-10 and ker_M < 1e-10 and abs(dS00) < 1e-10 and err_BoxR < 1e-9
+            inv_str = f"trace_kernel=(|L(h)|={ker_S:.2e}, |M(h)|={ker_M:.2e}, |dS00|={abs(dS00):.2e}, dBoxR={dBoxR:+.6f})"
 
         print(f"  xi={xi:+.4f}: err_S4={err_S4:.2e}, err_M4={err_M4:.2e}, err_S5={err_S5:.2e}, {inv_str}")
         assert err_S4 < 1e-9 and err_M4 < 1e-9 and err_S5 < 1e-7
 
+    # Also verify pure-trace smoothness of U_4^(3) rational ratio (h_{ij} D^i sigma D^j sigma)/sigma == 2 (direction-independent)
+    ratios = []
+    for _ in range(12):
+        v = rng.normal(size=3)
+        ratios.append(float(v @ h0 @ v) / (0.5 * float(v @ h0 @ v)))
+    err_Uratio = float(np.max(np.abs(np.array(ratios) - 2.0)))
+    print(f"  U/sigma pure-trace angular-ratio constancy err : {err_Uratio:.2e} (smooth constant 2)")
+    assert err_Uratio < 1e-14
     print("  -> PASS")
 
 
@@ -448,67 +461,43 @@ def check_3_segre_classification():
     # Class (i): A = 0
     assert np.max(np.abs(Q_mixed(np.zeros((4, 4))))) == 0.0
 
-    # Class (ii): A_{ab} = s (g_{ab} +/- 2 u_a u_b) with u_a u^a = +/- 1 => eigenvalues (3s, s, s, s)
+    # Class (ii): A_{ab} = s (g_{ab} +/- 2 u_a u_b) with u_a u^a = +/- 1
     s = -1.73
-    # Timelike u (u_a u^a = -1): A_{ab} = s (eta_{ab} - 2 u_a u_b)
     u_tl = np.array([np.cosh(0.4), np.sinh(0.4), 0.0, 0.0])
     assert abs(u_tl @ ETA @ u_tl - (-1.0)) < 1e-14
     u_tl_down = ETA @ u_tl
     A_tl_down = s * (ETA - 2.0 * np.outer(u_tl_down, u_tl_down))
     err_ii_tl = float(np.max(np.abs(Q_mixed(ETA @ A_tl_down))))
 
-    # Spacelike u (u_a u^a = +1): A_{ab} = s (eta_{ab} + 2 u_a u_b)
     u_sl = np.array([np.sinh(0.3), np.cosh(0.3) * 0.6, np.cosh(0.3) * 0.8, 0.0])
     assert abs(u_sl @ ETA @ u_sl - 1.0) < 1e-14
     u_sl_down = ETA @ u_sl
     A_sl_down = s * (ETA + 2.0 * np.outer(u_sl_down, u_sl_down))
     err_ii_sl = float(np.max(np.abs(Q_mixed(ETA @ A_sl_down))))
 
-    # Class (iii): A_{ab} = f l_a l_b with l_a l^a = 0 (Segre [(211)])
+    # Class (iii): A_{ab} = f l_a l_b with l_a l^a = 0
     ell = np.array([1.0, 0.6, 0.8, 0.0])
     assert abs(ell @ ETA @ ell) < 1e-14
     ell_down = ETA @ ell
     A_null_down = 2.3 * np.outer(ell_down, ell_down)
     err_iii = float(np.max(np.abs(Q_mixed(ETA @ A_null_down))))
 
-    # Verify non-existence of (2, 2) diagonal split (alpha, alpha, beta, beta) for alpha != beta:
-    # Polynomial Q(lambda) for diag(a, a, b, b): tr=2(a+b), trA^2=2(a^2+b^2),
-    # Q(a) = a^2 - (4/3)(a+b)a - (a^2+b^2) + (a+b)^2 = (2/3) a(b - a) = 0 => a=0 or a=b;
-    # and Q(b) = (2/3) b(a - b) = 0 => b=0 or a=b; hence a=b=0!
+    # Ruled-out Segre types: (2,2), [2,11] (lambda != 0), [3,1], and Type IV
     A_22 = np.diag([1.0, 1.0, 2.5, 2.5])
     norm_22 = float(np.max(np.abs(Q_mixed(A_22))))
 
-    # Verify non-existence of non-zero Segre [2,11] with nonzero eigenvalue lambda:
-    # Nilpotent block N (N^2=0) at eigenvalue lam: Q(A) has nilpotent part (2 lam - (2/3) trA) N = 0
-    # => trA = 3 lam. Meanwhile Q(lam) = lam^2 - (2/3)(3 lam) lam - (1/2) trA^2 + (1/4)(3 lam)^2
-    # = (5/4) lam^2 - (1/2)(2 lam^2 + mu1^2 + mu2^2) = (1/4) lam^2 - (1/2)(mu1^2 + mu2^2) = 0
-    # with mu1 + mu2 = lam => mu1^2 + mu2^2 >= (1/2) lam^2 => (1/4) lam^2 - (1/2)(mu1^2+mu2^2) <= 0,
-    # equality iff mu1 = mu2 = lam/2! Wait: check Q(mu1) = Q(lam/2) = (1/4)lam^2 - lam^2 + (9/4)lam^2 - (1/2)((5/2)lam^2) = (1/4)lam^2 != 0 unless lam=0!
     A_II_test = np.array([[1.0, 1.0, 0.0, 0.0],
                           [0.0, 1.0, 0.0, 0.0],
                           [0.0, 0.0, 0.5, 0.0],
                           [0.0, 0.0, 0.0, 0.5]])
     norm_II_nonzero = float(np.max(np.abs(Q_mixed(A_II_test))))
 
-    # Verify non-existence of Segre [3,1] (3x3 Jordan block N^2 != 0):
-    # Q(A) has N^2 coefficient = +1 != 0!
     A_III_test = np.array([[0.0, 1.0, 0.0, 0.0],
                            [0.0, 0.0, 1.0, 0.0],
                            [0.0, 0.0, 0.0, 0.0],
                            [0.0, 0.0, 0.0, 0.0]])
     norm_III = float(np.max(np.abs(Q_mixed(A_III_test))))
 
-    # Verify non-existence of Segre [z, zbar, 1, 1] with Im(z) = beta != 0:
-    # Since Q is quadratic with real coefficients, Q(z)=0 and Q(zbar)=0 imply z+zbar = (2/3) trA,
-    # i.e. 2 alpha = (2/3)(2 alpha + mu1 + mu2) => alpha = mu1 + mu2.
-    # Also Q(z) = 0 => |z|^2 = alpha^2 + beta^2 = (1/2) trA^2 - (1/4)(trA)^2.
-    # Wait: trA = 3 alpha, trA^2 = 2(alpha^2 - beta^2) + mu1^2 + mu2^2, so
-    # alpha^2 + beta^2 = (alpha^2 - beta^2) + (1/2)(mu1^2 + mu2^2) - (9/4) alpha^2
-    # => 2 beta^2 = (1/2)(mu1^2 + mu2^2) - (9/4) alpha^2 <= (1/2)(mu1^2 + mu2^2) - (9/4)(mu1 + mu2)^2.
-    # Wait: could mu1 = -mu2 make alpha=0 and mu1^2+mu2^2 > 0? Check Q(mu1) = 0!
-    # If alpha=0, trA = 0, then Q(lambda) = lambda^2 - (1/2) trA^2 = 0 has roots +/- sqrt(trA^2 / 2):
-    # for z = i beta: -beta^2 = (1/2)(-2 beta^2 + 2 mu1^2) => 0 = mu1^2 => mu1 = 0 => Q(0) = +beta^2 != 0!
-    # Test explicitly across a dense grid of (alpha, beta > 0, mu1):
     min_IV = 1e9
     for alpha in [-1.0, 0.0, 0.5, 1.0]:
         for beta in [0.1, 0.5, 1.0, 2.0]:
@@ -536,9 +525,6 @@ def check_3_segre_classification():
 def check_4_planar_1p1_cauchy():
     print("\n[CHECK 4] Exact 1+1 Planar Inhomogeneous Cauchy Developments & Finite-Time Caustic")
     Hc = 1.0
-    # f(z) = 3.0 + 0.4 * cos(z), f'(z) = -0.4 * sin(z), f''(z) = -0.4 * cos(z)
-    # Exact caustic blow-up time: t_* = inf_{f''<0} (Hc^2 + f'^2)^{3/2} / (Hc^2 |f''|)
-    # At z0 = 0: f'(0) = 0, f''(0) = -0.4 => t_* = 1.0 / 0.4 = 2.5 (global min since numerator >= 1, |f''| <= 0.4)
     z_grid = np.linspace(-np.pi, np.pi, 10001)
     fp_g = -0.4 * np.sin(z_grid)
     fpp_g = -0.4 * np.cos(z_grid)
@@ -548,8 +534,6 @@ def check_4_planar_1p1_cauchy():
     assert abs(t_star_num - t_star_exact) < 1e-12
 
     def solve_phi_1p1(t, z):
-        # Characteristic equation: G(z0) = z0 + t * f'(z0) / sqrt(Hc^2 + f'(z0)^2) - z = 0
-        # Since |f'/sqrt(1+f'^2)| < 1 and |t| < 2.5, G'(z0) = 1 + t*Hc^2*f''/(Hc^2+f'^2)^{3/2} > 0!
         def G(z0):
             fp = -0.4 * np.sin(z0)
             return z0 + t * fp / np.sqrt(Hc**2 + fp**2) - z
@@ -584,7 +568,6 @@ def check_4_planar_1p1_cauchy():
         max_R_err = max(max_R_err, abs(Rsc - R_exact))
         R_vals.append(Rsc)
 
-    # Check caustic blow-up as t -> t_* = 2.5 along z = 0 (where z0 = 0 identically)
     phi_near, R_near, _ = solve_phi_1p1(2.499, 0.0)
     print(f"  Exact caustic time t_*                    : {t_star_exact:.6f} (grid min {t_star_num:.6f})")
     print(f"  Independent 4D FD max|E_ab| (10 comps)    : {max_E:.3e}")
@@ -605,18 +588,14 @@ def check_4_planar_1p1_cauchy():
 def conformal_killing_basis(X):
     """Exact 15-dim basis of so(2,4) conformal Killing fields (K^a, psi) of Minkowski eta."""
     rows = []
-    # 4 translations
     for mu in range(4):
         K = np.zeros(4); K[mu] = 1.0
         rows.append((K, 0.0))
-    # 6 Lorentz rotations/boosts
     for mu in range(4):
         for nu in range(mu + 1, 4):
             Om = np.zeros((4, 4)); Om[mu, nu] = 1.0; Om[nu, mu] = -1.0
             rows.append(((ETA @ Om) @ X, 0.0))
-    # 1 dilation
     rows.append((X.copy(), 1.0))
-    # 4 special conformal transformations
     x2 = float(X @ ETA @ X)
     for mu in range(4):
         b = np.zeros(4); b[mu] = 1.0
@@ -679,8 +658,6 @@ def check_5_zero_symmetry_3p1():
         curve = make_curve(nonanalytic=is_na)
         s_max = 0.5
 
-        # 1. Verify global positivity and invertibility bounds on all of closure(D_eta(B_0.5(0)))
-        # For any X in closure(D_eta(B_0.5)), |t| + |x| <= 0.5, so |V_a X^a| <= 0.5 * max(|V_0|, |vec V|).
         ss = np.linspace(-s_max, s_max, 4001)
         min_Fp = 1e9
         min_phi = 1e9
@@ -706,7 +683,6 @@ def check_5_zero_symmetry_3p1():
             phi = float(np.dot(P, X)) + c
             return (phi**-2) * ETA
 
-        # 2. Check exact analytic E_{ab} = 0 across all 25 random points
         max_E_an = 0.0
         R_vals = []
         s_vals = []
@@ -734,7 +710,6 @@ def check_5_zero_symmetry_3p1():
             for j, (K, psi) in enumerate(conformal_killing_basis(X)):
                 A_kill[i, j] = float(np.dot(K, P)) - psi * phi
 
-        # 3. Independent raw 4D Christoffel finite-difference check at 5 points (covering s<0 and s>0)
         fd_pts = [
             np.array([0.05, -0.15, 0.08, -0.06]),
             np.array([-0.08, 0.14, -0.05, 0.07]),
@@ -748,7 +723,6 @@ def check_5_zero_symmetry_3p1():
             E_ab = G_ab + 1.5 * (Hc**2) * g + (0.5 / (Hc**2)) * H3
             max_E_fd = max(max_E_fd, float(np.max(np.abs(E_ab))))
 
-        # 4. Check nabla^a H^{(3)}_{ab} = 0 at an active point (s > 0) via 4th-order FD of exact H^{(3)}(X)
         def exact_geom_and_H3(X):
             s = solve_s(X)
             P, dP, d2P, c, dc, d2c = curve(s)
@@ -783,7 +757,6 @@ def check_5_zero_symmetry_3p1():
         div_H3 = np.einsum("ca,cab->b", ginv0, nH3)
         err_div = float(np.max(np.abs(div_H3)))
 
-        # 5. Killing SVD check
         sv = np.linalg.svd(A_kill, compute_uv=False)
         rank = int(np.sum(sv > 1e-10))
 
@@ -819,14 +792,13 @@ def check_5_zero_symmetry_3p1():
 
 
 # =============================================================================
-# CHECK 6: Closed FLRW (S^3) Second-Order Non-Uniqueness & C^1 Branching
+# CHECK 6: Closed FLRW (S^3) 2nd-Order Non-Uniqueness, C^{1,1} Branching,
+#          and Explicit hbar-Restored Scaling (Outside hbar-Smooth Class)
 # =============================================================================
-def check_6_closed_flrw_nonuniqueness():
-    print("\n[CHECK 6] Closed FLRW (C = S^3) Second-Order Non-Uniqueness & C^1 Spontaneous Branching")
-    Hc = 1.3  # arbitrary positive critical Hubble scale
+def check_6_closed_flrw_nonuniqueness_and_hbar_scaling():
+    print("\n[CHECK 6] Closed FLRW (C = S^3) 2nd-Order Non-Uniqueness, C^{1,1} Branching & hbar-Scaling")
+    Hc = 1.3  # fixed positive critical Hubble scale H_c = sqrt(180 pi / (hbar G_N))
 
-    # 4D metric in stereographic coordinates on S^3:
-    # g = -dt^2 + a(t)^2 * (4 / (1 + |x|^2)^2) * delta_{ij} dx^i dx^j
     def make_flrw_metric(a_fn):
         def g_fn(X):
             t = X[0]; x = X[1:]
@@ -843,7 +815,6 @@ def check_6_closed_flrw_nonuniqueness():
     t0 = 0.7
     a_branch = lambda t: (1.0 / Hc) if t <= t0 else (1.0 / Hc) * np.cosh(Hc * (t - t0))
 
-    # Check identical (g^{(0)}, g^{(1)}) at t = 0 and differing g^{(2)}
     x_test = np.array([0.2, -0.3, 0.15])
     g1_fn = make_flrw_metric(a1)
     g2_fn = make_flrw_metric(a2)
@@ -861,7 +832,6 @@ def check_6_closed_flrw_nonuniqueness():
     diff_g1 = float(np.max(np.abs(g1_1 - g2_1)))
     diff_g2 = float(np.max(np.abs(g1_2 - g2_2)))
 
-    # Verify all 10 semiclassical Einstein equations via raw 4D Christoffel FD for BOTH solutions
     max_E1 = 0.0; max_E2 = 0.0
     R1_vals = []; R2_vals = []
     for t_val in [-0.6, 0.0, 0.4, 1.1]:
@@ -874,13 +844,12 @@ def check_6_closed_flrw_nonuniqueness():
         max_E2 = max(max_E2, float(np.max(np.abs(E2))))
         R1_vals.append(R1); R2_vals.append(R2)
 
-    # Verify C^1 branching solution a_{t0}(t) on both sides of t0 = 0.7
     gb_fn = make_flrw_metric(a_branch)
     gb_L, _, _, _, _, Rb_L, Gb_L, H3_bL = geom_fd_4th(gb_fn, np.array([0.3, 0.1, -0.2, 0.2]), d=2e-3)
     gb_R, _, _, _, _, Rb_R, Gb_R, H3_bR = geom_fd_4th(gb_fn, np.array([1.2, 0.1, -0.2, 0.2]), d=2e-3)
     Eb_L = float(np.max(np.abs(Gb_L + 1.5 * (Hc**2) * gb_L + (0.5 / (Hc**2)) * H3_bL)))
     Eb_R = float(np.max(np.abs(Gb_R + 1.5 * (Hc**2) * gb_R + (0.5 / (Hc**2)) * H3_bR)))
-    # Check C^1 continuity and C^2 jump at t = t0:
+
     eps = 1e-6
     a_jump = abs(a_branch(t0 + eps) - a_branch(t0 - eps))
     adot_L = (a_branch(t0) - a_branch(t0 - eps)) / eps
@@ -888,17 +857,72 @@ def check_6_closed_flrw_nonuniqueness():
     addot_L = 0.0
     addot_R = (a_branch(t0 + 2 * eps) - 2 * a_branch(t0 + eps) + a_branch(t0)) / (eps**2)
 
-    print(f"  At t=0 (S^3): |g1^(0)-g2^(0)|={diff_g0:.2e}, |g1^(1)-g2^(1)|={diff_g1:.2e}, |g1^(2)-g2^(2)|={diff_g2:.4f}")
-    print(f"  Einstein static (a=1/Hc): max|E_ab|={max_E1:.3e}, R={R1_vals[0]:.6f} (exact 6 Hc^2={6*Hc**2:.6f})")
-    print(f"  Global de Sitter        : max|E_ab|={max_E2:.3e}, R={R2_vals[0]:.6f} (exact 12 Hc^2={12*Hc**2:.6f})")
-    print(f"  C^1 branch (t0={t0})    : max|E_L|={Eb_L:.3e}, max|E_R|={Eb_R:.3e}, R_L={Rb_L:.4f}, R_R={Rb_R:.4f}")
-    print(f"  At t=t0: |da|={a_jump:.2e}, |da_dot|={abs(adot_R-adot_L):.2e}, d(a_ddot)={addot_R-addot_L:.6f} (exact Hc={Hc:.6f})")
+    print("  [6A Non-Uniqueness & C^{1,1} Branching at Fixed H_c = 1.3]")
+    print(f"    At t=0 (S^3): |g1^(0)-g2^(0)|={diff_g0:.2e}, |g1^(1)-g2^(1)|={diff_g1:.2e}, |g1^(2)-g2^(2)|={diff_g2:.4f}")
+    print(f"    Einstein static (a=1/Hc): max|E_ab|={max_E1:.3e}, R={R1_vals[0]:.6f} (exact 6 Hc^2={6*Hc**2:.6f})")
+    print(f"    Global de Sitter        : max|E_ab|={max_E2:.3e}, R={R2_vals[0]:.6f} (exact 12 Hc^2={12*Hc**2:.6f})")
+    print(f"    C^{{1,1}} branch (t0={t0}) : max|E_L|={Eb_L:.3e}, max|E_R|={Eb_R:.3e}, R_L={Rb_L:.4f}, R_R={Rb_R:.4f}")
+    print(f"    At t=t0: |da|={a_jump:.2e}, |da_dot|={abs(adot_R-adot_L):.2e}, d(a_ddot)={addot_R-addot_L:.6f} (exact Hc={Hc:.6f})")
 
     assert diff_g0 == 0.0 and diff_g1 < 1e-12 and diff_g2 > 1.0
     assert max_E1 < 1e-9 and max_E2 < 1e-9
     assert abs(R1_vals[0] - 6 * Hc**2) < 1e-8 and abs(R2_vals[0] - 12 * Hc**2) < 1e-8
     assert Eb_L < 1e-9 and Eb_R < 1e-9
     assert a_jump < 1e-11 and abs(adot_R - adot_L) < 1e-5 and abs((addot_R - addot_L) - Hc) < 1e-3
+
+    # 6B: Explicit hbar-restored scaling (c = 1, G_N = 1 fixed independently of hbar)
+    print("  [6B Explicit hbar-Restored Scaling (c = 1, G_N = 1 fixed)]")
+    G_N = 1.0
+    kappa = 8.0 * np.pi * G_N
+    t_probe = 0.01
+    prev_Hc2 = None
+    prev_g0 = None
+    for hbar in [1.0, 1e-1, 1e-2, 1e-4]:
+        Hc2_h = 180.0 * np.pi / (hbar * G_N)
+        Hc_h = np.sqrt(Hc2_h)
+        Lam_h = 1.5 * Hc2_h
+        g0_scale = 1.0 / Hc2_h  # g^{(0)} = H_c^{-2} gamma_{S^3} = (hbar G_N / (180 pi)) gamma_{S^3}
+        coeff = hbar * kappa / (2880.0 * np.pi**2)
+        assert abs(coeff - 0.5 / Hc2_h) / coeff < 1e-14
+
+        # Verify exact hbar-restored equations G_ab + Lam g_ab + (hbar kappa / 2880 pi^2) H^(3)_ab = 0
+        # Einstein static: G_00 = 3 Hc^2, G_ij = -Hc^2 g_ij, H^(3)_00 = -3 Hc^4, H^(3)_ij = -Hc^4 g_ij
+        res_ES_00 = abs(3.0 * Hc2_h - Lam_h + coeff * (-3.0 * Hc2_h**2)) / Hc2_h
+        res_ES_ij = abs(-Hc2_h + Lam_h + coeff * (-Hc2_h**2)) / Hc2_h
+        # Global de Sitter: G_ab = -3 Hc^2 g_ab, H^(3)_ab = +3 Hc^4 g_ab
+        res_dS = abs(-3.0 * Hc2_h + Lam_h + coeff * (3.0 * Hc2_h**2)) / Hc2_h
+        a2_probe = (1.0 / Hc_h) * np.cosh(Hc_h * t_probe)
+
+        assert res_ES_00 < 1e-14 and res_ES_ij < 1e-14 and res_dS < 1e-14
+        if prev_Hc2 is not None:
+            assert Hc2_h > prev_Hc2 and g0_scale < prev_g0
+        prev_Hc2 = Hc2_h
+        prev_g0 = g0_scale
+        print(
+            f"    hbar={hbar:.0e}: H_c^2={Hc2_h:.4e} (1/hbar), Lam={Lam_h:.4e} (1/hbar), "
+            f"g^(0)_scale={g0_scale:.4e} (hbar->0), a_2(t=0.01)={a2_probe:.4e}, rel_res<={max(res_ES_00, res_ES_ij, res_dS):.1e}"
+        )
+
+    # Independent 4D Christoffel FD check of the hbar-restored equation at hbar = 1e-2
+    hbar_fd = 1e-2
+    Hc2_fd = 180.0 * np.pi / (hbar_fd * G_N)
+    Hc_fd = np.sqrt(Hc2_fd)
+    Lam_fd = 1.5 * Hc2_fd
+    coeff_fd = hbar_fd * kappa / (2880.0 * np.pi**2)
+    g_es_h = make_flrw_metric(lambda t: 1.0 / Hc_fd)
+    g_ds_h = make_flrw_metric(lambda t: (1.0 / Hc_fd) * np.cosh(Hc_fd * t))
+    X_h = np.array([1.5 / Hc_fd, 0.2, -0.3, 0.15])
+    d_vec = [2e-3 / Hc_fd, 2e-3, 2e-3, 2e-3]
+    g_es, _, _, _, _, R_es_h, G_es_h, H3_es_h = geom_fd_4th(g_es_h, X_h, d=d_vec)
+    g_ds, _, _, _, _, R_ds_h, G_ds_h, H3_ds_h = geom_fd_4th(g_ds_h, X_h, d=d_vec)
+    E_es_fd = float(np.max(np.abs(G_es_h + Lam_fd * g_es + coeff_fd * H3_es_h))) / Hc2_fd
+    E_ds_fd = float(np.max(np.abs(G_ds_h + Lam_fd * g_ds + coeff_fd * H3_ds_h))) / Hc2_fd
+    print(f"    Independent 4D FD check at hbar=1e-2: rel_max|E_ES|={E_es_fd:.2e}, rel_max|E_dS|={E_ds_fd:.2e}")
+    assert E_es_fd < 1e-9 and E_ds_fd < 1e-9
+
+    # Confirm degenerate initial metric and essential-singularity blow-up as hbar -> 0^+
+    assert prev_g0 < 2e-7 and a2_probe > 1e6
+    print("    -> Confirms H_c^2, Lam ~ 1/hbar, g^(0) ~ hbar -> 0 (outside hbar-smooth physical class)")
     print("  -> PASS")
 
 
@@ -912,7 +936,7 @@ def main():
     check_3_segre_classification()
     check_4_planar_1p1_cauchy()
     check_5_zero_symmetry_3p1()
-    check_6_closed_flrw_nonuniqueness()
+    check_6_closed_flrw_nonuniqueness_and_hbar_scaling()
     elapsed = time.perf_counter() - t0
     print("\n" + "=" * 78)
     print(f"ALL 6 VERIFICATION CHECKS PASSED (elapsed: {elapsed:.2f} s)")

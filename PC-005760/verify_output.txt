@@ -1,50 +1,96 @@
 ==============================================================================
-VERIFICATION SUITE FOR PC-005760
+VERIFICATION SUITE FOR PC-005760 (REVISED: ADD PRIMARY + FIXED-SLICE COMPARISON)
 ==============================================================================
 
 [1] Verifying GL(5,Z) self-duality of X_ct and smooth compact fan B_seed^{ct}...
-    PASS: Explicit GL(5,Z) isomorphism V_ct @ T == U_ct verified (|det T| = 1).
-    PASS: Smooth compact toric fan B_seed^{ct} verified: 1288 rays, 2572 unit-volume 3D cones, chi(S^2)=2, Omega=1.000000000000 * 4pi.
+    PASS: GL(5,Z) isomorphism V_ct @ T == U_ct (|det T|=1) and smooth compact fan B_seed^{ct}
+          (1288 rays, 2572 unit-volume 3D cones, chi(S^2)=2, Omega=1.000000000000*4pi).
 
 [2] Verifying Batyrev Hodge numbers, Braun-Watari h^{2,2} split, and STW for all 16 k | 1806...
-    PASS: All 16 divisors of 1806 satisfy 24 | chi and exact STW identity.
-    PASS: Exact (ord_f, ord_g) verified for X_ct (3 compactifying rays, 0 (4,6)-divisors) and X_4^{max h11}.
-    PASS: Exact Braun-Watari split verified with h^{2,2}_RM = 0 on all three maximal tips:
-          M_max:        (h22_H, h22_V, h22_RM) = (1,213,142,       502, 0)
-          X_ct:         (h22_H, h22_V, h22_RM) = (  606,822,   606,822, 0)
-          X_4^{max h11}:(h22_H, h22_V, h22_RM) = (      502, 1,213,142, 0)
+    PASS: All 16 divisors k | 1806 verified (24 | chi, exact STW to h^{1,1}_poly, h^{2,2}_RM=0 on 3 tips).
 
-[3] Verifying discrete Cauchy Mazo-Odlyzko formula vs exact DP and published counts...
-    PASS: Strict Chernoff upper bound and discrete Cauchy saddle (< 3% at Q=2, 0.3% at Q=16) verified.
-    PASS: Published benchmarks reproduced: TW15(b4) t*=-6.1823 (10^272430), TW15(b4/2) t*=-4.6136 (10^223822), W20(b4/2) t*=-3.6275 (10^194188).
-    PASS: Geometry counts: N_flp(X_4^max) >= 7.55e45766, N_K2(X_4^max) = 5.11e52730;
-          N_flp(X_ct) >= 1.32e22883 (10^22883.44), N_K2(X_ct) = 1.03e26373 (10^26373.01).
+[3] Verifying Taylor-Wang (1511.03209 Sec. 3.2 & Table 1) left-spike B_b twist tower W_1..W_19...
+    PASS: Exact 5D reflexive polytopes verified for W_1..W_11 (w_j = (1,1,84-j,516-6j,1204-14j,1806-21j)):
+          W_1 (TW Sec. 3.2): (h11,h21,h31)=(253,0,299707), chi=1,799,808, Q=74,992, Q/h31=0.2502177,
+          h11(B3)=100, exact Braun-Watari (h22_H, h22_V, h22_RM) = (1,199,372, 512, 0).
+    PASS: Smooth toric B_b-bundle realizations t_j=(84-j,492-6j) verified for all j=0..19 (matching Table 1 of 1511.03209).
 
-[4] Verifying 4D Lorentz-invariant primitive and horizontal flux counts on the 3 tips...
-    M_max         : h11(B3)=    99, N_ax^min=     0, d_H=1213144 -> 10^244245.8 (+flp: 10^244245.8) | d_LP=1213296 -> 10^244254.6 (+flp: 10^244254.6)
-    X_ct          : h11(B3)= 90959, N_ax^min= 30219, d_H= 606824 -> 10^194154.2 (+flp: 10^217037.7) | d_LP= 970988 -> 10^228469.1 (+flp: 10^251352.5)
-    X_4^{max h11} : h11(B3)=181819, N_ax^min= 60491, d_H=    504 -> 10^   933.6 (+flp: 10^ 46700.5) | d_LP= 728680 -> 10^207696.9 (+flp: 10^253463.8)
-    PASS: Horizontal flux collapse at X_4^{max h11} = 193251.5 orders of magnitude (10^194185.1 -> 10^933.6).
+[4] Verifying discrete Cauchy Mazo-Odlyzko formula vs exact DP and published benchmarks...
+    PASS: Exact DP (<3% at Q=2, <0.35% at Q=16) and published benchmarks (TW15, W20, FHMZ25) verified.
+          N_flp(X_ct)>=10^22883.44, N_K2(X_ct)=10^26373.01 | N_flp(X_4^max)>=10^45766.88, N_K2(X_4^max)=10^52730.71.
 
-[5] Verifying Sion minimax theorem, Tadpole Conjecture thresholds alpha_*, and eta_V^*...
-    Exact TC-Hard limits: alpha_max(M_max) = 0.250214, alpha_max(X_ct) = 0.500013, alpha_max(X_2) = 0.748994, alpha_max(X_4^max) = 301.
-    PASS: Sion minimax theorem verified to < 1e-6 across alpha in [1/3, 2.0] (alpha_corner = 0.315118).
-    TC-Residual M4 (M_max -> X_ct): Polytopes=0.098709, Flops=0.056345, K2=0.049477
-    TC-Residual M4 (91k -> 181.8k): Flops=2.281970, K2=1.858930, EnsIII=1.769579, Polytopes=194.69
-    TC-Hard     M4 (91k -> 181.8k): Flops=5.598480, K2=4.708767, EnsIII=4.517971, Polytopes=273.45
-    TC-Residual M3 + Polytopes:     M_max->X_ct at 0.039283, X_ct->X_4^max at 0.064137
-    Vertical suppression eta_V^* (Wang Flops): M_max wins < 0.7488, X_ct in [0.7488, 0.9561], X_4^max > 0.9561
-    Vertical suppression eta_V^* (K2 Trees  ): M_max wins < 0.6348, X_ct in [0.6348, 0.8898], X_4^max > 0.8898
-    Vertical suppression eta_V^* (Ens III   ): M_max wins < 0.6059, X_ct in [0.6059, 0.8737], X_4^max > 0.8737
+[5] Verifying flux counts on M_max, W_1, X_ct, and X_4^{max h11} (ADD primary vs Fixed-slice)...
+    M_max          (h11B=    99, N_ax^min=    0):
+      ADD  : K_H=1819440->10^272408.1 (+flp:272408.1, +K2:272408.1) | K_LP=1819592->10^272413.9 (+flp:272413.9, +K2:272413.9)
+      Fixed: d_H=1213144->10^244245.8 (+flp:244245.8, +K2:244245.8) | d_LP=1213296->10^244254.6 (+flp:244254.6, +K2:244254.6)
+    W_1 (1511)     (h11B=   100, N_ax^min=    0):
+      ADD  : K_H=1798788->10^269318.7 (+flp:269318.7, +K2:269318.7) | K_LP=1798948->10^269324.7 (+flp:269324.7, +K2:269324.7)
+      Fixed: d_H=1199374->10^241475.7 (+flp:241475.7, +K2:241475.7) | d_LP=1199534->10^241484.9 (+flp:241484.9, +K2:241484.9)
+    X_ct           (h11B= 90959, N_ax^min=30219):
+      ADD  : K_H= 910224->10^223839.1 (+flp:246722.5, +K2:250212.1) | K_LP=1274388->10^247702.7 (+flp:270586.1, +K2:274075.7)
+      Fixed: d_H= 606824->10^194154.2 (+flp:217037.7, +K2:220527.3) | d_LP= 970988->10^228469.1 (+flp:251352.5, +K2:254842.1)
+    X_4^{max h11}  (h11B=181819, N_ax^min=60491):
+      ADD  : K_H=   1008->10^  1716.9 (+flp: 47483.8, +K2: 54447.6) | K_LP= 729184->10^207747.6 (+flp:253514.5, +K2:260478.3)
+      Fixed: d_H=    504->10^   933.6 (+flp: 46700.5, +K2: 53664.3) | d_LP= 728680->10^207696.9 (+flp:253463.8, +K2:260427.6)
+    PASS: Under ADD at alpha=0, M3+Flops gives M_max(10^272413.9) > X_ct(10^270586.1) > X_4^max(10^253514.5);
+          181,819 > X_ct regime disappears across ALL geometry measures (Poly/Flops/K2/EnsIII).
+    PASS: Horizontal collapse at X_4^{max h11}: 192468.2 orders vs b4/2 (242587.2 vs b4) in ADD;
+          193251.5 orders vs b4/2 in fixed-slice.
 
-[6] Verifying winning h^{1,1}(B_3) across all 31 Fermat boundary fourfolds at benchmark alpha_TC...
-    M4+Poly (TC-Hard): a=0.00: M_max(h11B=99, 10^244246) | a=0.33: X_ct(h11B=90959, 10^194239) | a=0.44: X_ct(h11B=90959, 10^194239) | a=0.70: X_2(h11B=91010, 10^122704)
-    M4+Flop (TC-Hard): a=0.00: M_max(h11B=99, 10^244246) | a=0.33: X_ct(h11B=90959, 10^217038) | a=0.44: X_ct(h11B=90959, 10^217038) | a=0.70: X_2(h11B=91010, 10^145511)
-    M4+Flop (TC-Res) : a=0.00: M_max(h11B=99, 10^244246) | a=0.33: X_ct(h11B=90959, 10^113701) | a=0.44: X_2(h11B=91010, 10^94266) | a=0.70: X_6(h11B=91211, 10^71180)
-    M3+Poly (TC-Hard): a=0.00: M_max(h11B=99, 10^244255) | a=0.33: X_ct(h11B=90959, 10^228554) | a=0.44: X_ct(h11B=90959, 10^228554) | a=0.70: X_1806(h11B=181819, 10^207782)
-    M3+Flop (TC-Hard): a=0.00: X_1806(h11B=181819, 10^253464) | a=0.33: X_1806(h11B=181819, 10^253464) | a=0.44: X_1806(h11B=181819, 10^253464) | a=0.70: X_1806(h11B=181819, 10^253464)
-    PASS: All 14 benchmark assertions passed; TW17 Table 2 max <= 10^20234 (subdominant by > 10^100,000).
+[6] Verifying Sion minimax (HYPOTHETICAL continuous H_0 envelope) & thresholds alpha_*, eta_V^*...
+    --- ADD PRIMARY (K_H=2+2h31+h22_H, mult=6) ---
+      Sion minimax (<1e-6 verified): alpha_corner = 0.308542
+      TC-Res M4 (M_max->X_ct): Poly=0.087781, Flops=0.048316, K2=0.041993
+      TC-Res M3 + Poly:        M_max->X_ct=0.051081, X_ct->X_4^max=0.107426
+      TC-Res M3 + Flop/K2:     Flop(M->C=0.003971, C->X=0.047156) | K2(C->X=0.037714)
+      Vertical eta_V^* (a=0):  Flops: M_max wins all eta_V in [0,1]; K2: X_ct>M_max for eta_V>0.9180; EnsIII: eta_V>0.8738
+      HYPOTHETICAL H0-envelope -> X_4^max (TC-Hard): Flops=7.892722, K2=6.643850, EnsIII=6.374504, Poly=203.02
+      HYPOTHETICAL H0-envelope -> X_4^max (TC-Res) : Flops=3.136195, K2=2.546439, EnsIII=2.421184, Poly=129.66 (re-entry 296.23)
+    --- FIXED-SLICE (d_H=2+h22_H,      mult=4) ---
+      Sion minimax (<1e-6 verified): alpha_corner = 0.315118
+      TC-Res M4 (M_max->X_ct): Poly=0.098709, Flops=0.056345, K2=0.049477
+      TC-Res M3 + Poly:        M_max->X_ct=0.039283, X_ct->X_4^max=0.064137
+      Vertical eta_V^* (a=0):  Flops=[0.7488, 0.9561], K2=[0.6348, 0.8898]
+      HYPOTHETICAL H0-envelope -> X_4^max (TC-Hard): Flops=5.598480, K2=4.708767, EnsIII=4.517971, Poly=273.45
+      HYPOTHETICAL H0-envelope -> X_4^max (TC-Res) : Flops=2.281970, K2=1.858930, EnsIII=1.769579, Poly=194.69 (re-entry 287.76)
+
+[7] Verifying 50-fourfold discrete catalogue winner(alpha), mirror sensitivity, and algebraic bounds...
+    DISCLOSURE: 36 fourfolds (16 X_k, M_max, 19 TW B_b twists W_1..W_19) have exact smooth bases;
+                14 mirror fourfolds X_k^v (1 < k < 1806) use placeholder h11(B3)=round(0.6*h11).
+
+    === 50-Fourfold Discrete Winners: ADD PRIMARY ===
+      M4+Poly (TC-Hard): left-spike tower W_1..W_15 (h11B=100..114) beats X_ct up to alpha=0.2502733; X_ct dominates (0.2502733, 0.500013].
+      M4+Flop (TC-Hard): left-spike tower W_1..W_8 (h11B=100..107) beats X_ct up to alpha=0.2502431; X_ct dominates (0.2502431, 0.500013].
+      M4+K2   (TC-Hard): left-spike tower W_1..W_7 (h11B=100..106) beats X_ct up to alpha=0.2502392; X_ct dominates (0.2502392, 0.500013].
+      M3+Poly (TC-Hard): left-spike tower W_1..W_7 (h11B=100..106) beats X_ct up to alpha=0.2502392; X_ct dominates (0.2502392, 0.500013].
+      M3+Flop (TC-Hard): 0 TW twists beat X_ct; X_ct dominates (0.2502144, 0.500013].
+      M4+Poly high-alpha: a=5.5:X_42(93024,10^19894) | a=50:X_258(103902,10^5257) | a=100:X_602(121260,10^3040) | a=150:X_903(136410,10^2434) | a=200:X_1806(181819,10^1802)
+      Discrete X_k TC-Res crossings: X_ct->X_2(Poly)=0.337726, X_21->X_42(Poly)=4.387787, X_903->X_1806(Poly)=165.8629, ->X_1806(Flop)=3.199500, ->X_1806(K2)=2.488215
+      M4+Poly (TC-Hard): a=0:M_max(99,10^272408) | a=0.250216:W_1(100,10^269319) | a=0.333333:X_ct(90959,10^223924) | a=0.4375:X_ct(90959,10^223924) | a=0.7:X_2(91010,10^145876) | a=5.5:X_42(93024,10^19894)
+      M4+Flop (TC-Hard): a=0:M_max(99,10^272408) | a=0.250216:W_1(100,10^269319) | a=0.333333:X_ct(90959,10^246723) | a=0.4375:X_ct(90959,10^246723) | a=0.7:X_2(91010,10^168683) | a=5.5:X_1806(181819,10^47484)
+      M4+Flop (TC-Res) : a=0:M_max(99,10^272408) | a=0.250216:X_ct(90959,10^159020) | a=0.333333:X_ct(90959,10^122924) | a=0.4375:X_3(91060,10^103751) | a=0.7:X_6(91211,10^82064) | a=5.5:X_1806(181819,10^47480)
+      M3+Poly (TC-Hard): a=0:M_max(99,10^272414) | a=0.250216:W_1(100,10^269325) | a=0.333333:X_ct(90959,10^247788) | a=0.4375:X_ct(90959,10^247788) | a=0.7:X_1806(181819,10^207833) | a=5.5:X_1806(181819,10^207833)
+      M3+Flop (TC-Hard): a=0:M_max(99,10^272414) | a=0.250216:X_ct(90959,10^270586) | a=0.333333:X_ct(90959,10^270586) | a=0.4375:X_ct(90959,10^270586) | a=0.7:X_1806(181819,10^253514) | a=5.5:X_1806(181819,10^253514)
+      PASS: Mirror sensitivity proof (ADD PRIMARY): all 14 X_k^v stay >= 19335.9 orders below winner for ANY base h11(B3) in [1, h11-1].
+
+    === 50-Fourfold Discrete Winners: FIXED-SLICE ===
+      M4+Poly (TC-Hard): left-spike tower W_1..W_18 (h11B=100..117) beats X_ct up to alpha=0.2502881; X_ct dominates (0.2502881, 0.500013].
+      M4+Flop (TC-Hard): left-spike tower W_1..W_9 (h11B=100..108) beats X_ct up to alpha=0.2502471; X_ct dominates (0.2502471, 0.500013].
+      M4+K2   (TC-Hard): left-spike tower W_1..W_8 (h11B=100..107) beats X_ct up to alpha=0.2502431; X_ct dominates (0.2502431, 0.500013].
+      M3+Poly (TC-Hard): left-spike tower W_1..W_5 (h11B=100..104) beats X_ct up to alpha=0.2502317; X_ct dominates (0.2502317, 0.500013].
+      M4+Poly high-alpha: a=5.5:X_42(93024,10^14531) | a=50:X_258(103902,10^3649) | a=100:X_602(121260,10^2022) | a=150:X_903(136410,10^1561) | a=200:X_1806(181819,10^1019)
+      Discrete X_k TC-Res crossings: X_ct->X_2(Poly)=0.348705, X_21->X_42(Poly)=4.597194, X_903->X_1806(Poly)=174.8177, ->X_1806(Flop)=2.313984, ->X_1806(K2)=1.691014
+      M4+Poly (TC-Hard): a=0:M_max(99,10^244246) | a=0.250216:W_1(100,10^241476) | a=0.333333:X_ct(90959,10^194239) | a=0.4375:X_ct(90959,10^194239) | a=0.7:X_2(91010,10^122704) | a=5.5:X_42(93024,10^14531)
+      M4+Flop (TC-Hard): a=0:M_max(99,10^244246) | a=0.250216:W_1(100,10^241476) | a=0.333333:X_ct(90959,10^217038) | a=0.4375:X_ct(90959,10^217038) | a=0.7:X_2(91010,10^145511) | a=5.5:X_1806(181819,10^46700)
+      M4+Flop (TC-Res) : a=0:M_max(99,10^244246) | a=0.250216:X_ct(90959,10^144947) | a=0.333333:X_ct(90959,10^113701) | a=0.4375:X_2(91010,10^94266) | a=0.7:X_6(91211,10^71180) | a=5.5:X_1806(181819,10^46698)
+      M3+Poly (TC-Hard): a=0:M_max(99,10^244255) | a=0.250216:W_1(100,10^241485) | a=0.333333:X_ct(90959,10^228554) | a=0.4375:X_ct(90959,10^228554) | a=0.7:X_1806(181819,10^207782) | a=5.5:X_1806(181819,10^207782)
+      M3+Flop (TC-Hard): a=0:X_1806(181819,10^253464) | a=0.250216:X_1806(181819,10^253464) | a=0.333333:X_1806(181819,10^253464) | a=0.4375:X_1806(181819,10^253464) | a=0.7:X_1806(181819,10^253464) | a=5.5:X_1806(181819,10^253464)
+      PASS: Mirror sensitivity proof (FIXED-SLICE): all 14 X_k^v stay >= 10796.8 orders below winner for ANY base h11(B3) in [1, h11-1].
+    PASS: Unconditional bound (ALL CY4 with h11<=275, K_H<=b4): cannot beat X_ct for alpha > 0.250284 (Poly) / 0.250258 (Flop).
+    PASS: Unconditional bound (ALL CY4 with h11<=1000, K_H<=b4): cannot beat X_ct for alpha > 0.251015 (Poly) / 0.250921 (Flop).
+    PASS: Unconditional bound (ALL CY4 with h11<=5000, K_H<=b4): cannot beat X_ct for alpha > 0.255117 (Poly) / 0.254663 (Flop).
+    PASS: TW17 Table 2 max <= 10^22203 (subdominant by > 10^100,000 across all physical regimes).
 
 ==============================================================================
-ALL VERIFICATION CHECKS PASSED SUCCESSFULLY in 5.81 s.
+ALL VERIFICATION CHECKS PASSED SUCCESSFULLY in 10.40 s.
 ==============================================================================

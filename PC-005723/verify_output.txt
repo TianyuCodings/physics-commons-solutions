@@ -1,6 +1,6 @@
-==============================================================================================
-PC-005723 VERIFICATION SUITE: DIRECT ONE-LOOP BOUND-STATE QED FOR H2Se2, H2Te2, H2Po2
-==============================================================================================
+==================================================================================================
+PC-005723 VERIFICATION SUITE: HYBRID DIRECT ONE-LOOP BOUND-STATE QED FOR H2Se2, H2Te2, H2Po2
+==================================================================================================
 
 [1] ONE-LOOP SELF-ENERGY BENCHMARK: U^{91+} 1s1/2 (Z=92) vs 2501.10027 Tables 3 & 4
     Delta E^(0)_R : F = -2.155559  (2501.10027 ref: -2.15555, diff=-8.74e-06)
@@ -51,9 +51,8 @@ PC-005723 VERIFICATION SUITE: DIRECT ONE-LOOP BOUND-STATE QED FOR H2Se2, H2Te2, 
       FG_MAG  : frozen= +0.0357%  relaxed= +0.0410%  (dEs=+0.4367, dEp1=-0.2550, dEp3=+0.0419 mEh)
       U+PZ    : frozen= -0.4658%  relaxed= -0.5197%  (dEs=+1.9385, dEp1=-0.0676, dEp3=-0.2966 mEh)
       U+FG    : frozen= -2.4235%  relaxed= -2.4496%  (dEs=+1.7524, dEp1=-0.1945, dEp3=-0.1222 mEh)
-    Section [3] elapsed: 47.2s
 
-[4] DIRECT ALL-ORDERS FINITE-GAUSSIAN-NUCLEUS ONE-LOOP SE+V (10 parallel BS-QED runs: 38.8s)
+[4] DIRECT ALL-ORDERS FINITE-GAUSSIAN-NUCLEUS ONE-LOOP SE+V (unified parallel [2]-[6] pool: 58.0s)
     Se (Z=34, A= 80, R_rms=4.172 fm): n56=-0.4096%, n74=-0.4187%, Richardson bind=-0.4309% (tot=-0.5471%, R_tot=-2.3552, q0_err=9.9e-06)
     Te (Z=52, A=130, R_rms=4.805 fm): n56=-0.7102%, n74=-0.7147%, Richardson bind=-0.7208% (tot=-0.8369%, R_tot=-3.6031, q0_err=7.4e-06)
     Po (Z=84, A=209, R_rms=5.531 fm): n56=-1.4144%, n74=-1.4151%, Richardson bind=-1.4160% (tot=-1.5322%, R_tot=-6.5961, q0_err=1.8e-05)
@@ -61,38 +60,66 @@ PC-005723 VERIFICATION SUITE: DIRECT ONE-LOOP BOUND-STATE QED FOR H2Se2, H2Te2, 
     Cs (Z=55) Finite-V SE+V = -0.7658% -> +VP(+0.406%)+EnE1(+0.10%) = -0.260% (Shabaev 2005 ref: -0.27(3)%)
     Fr (Z=87) Finite-V SE+V = -1.4951% -> +VP(+1.009%)+EnE1(+0.19%) = -0.296% (Shabaev 2005 ref: -0.28(5)%)
 
-[5] ANALYTICAL KUCHIEV-FLAMBAUM MOMENT PROOF: delta_KF = -2 int V(r) [a_eff + (2/3)kr] dr
+[5] ANALYTICAL KUCHIEV-FLAMBAUM MOMENT PROOF (hep-ph/0305053 Sec. 2.1): delta_KF = -2 int V(r) [a_eff + (2/3)kr] dr
     Se (Z=34, ln(1/Za+0.5)=1.51): KF(FG_HF)=-1.473% (a-term -1.041%), KF(PZ)=-0.309% (a-term -0.079%), KF(Ueh)=+0.164% | Direct SE+V=-0.431%
     Te (Z=52, ln(1/Za+0.5)=1.14): KF(FG_HF)=-2.242% (a-term -1.689%), KF(PZ)=-0.658% (a-term -0.260%), KF(Ueh)=+0.349% | Direct SE+V=-0.721%
     Po (Z=84, ln(1/Za+0.5)=0.76): KF(FG_HF)=-3.378% (a-term -2.549%), KF(PZ)=-1.817% (a-term -0.874%), KF(Ueh)=+1.004% | Direct SE+V=-1.416%
 
-[6] 4-COMPONENT RELATIVISTIC MOLECULAR PROPAGATION (4c-Harris-LDA, exact Laerdahl 45 deg geometries)
-    Chirality check H2Se2: E(+45)=-5.2163e-15, E(-45)=+5.2163e-15 (sum=+3.8e-27), E(0)=-5.0e-29 E_h
-    --- H2Se2 (Z=34, phi=+45 deg): E_PV(4c-Harris-LDA) = -5.2163e-15 E_h ---
-      Uehling : Mol_Tot= +0.1763% | Atom_M= +0.1817% | Mol-At= -0.0054% | Pure_Cmol= -0.0043%
-      FG_MAG  : Mol_Tot= +0.2886% | Atom_M= +0.0031% | Mol-At= +0.2855% | Pure_Cmol= +0.2830%
-      U+PZ    : Mol_Tot= -0.0838% | Atom_M= -0.1351% | Mol-At= +0.0513% | Pure_Cmol= +0.0396%
-      U+FG    : Mol_Tot= -1.0940% | Atom_M= -1.4101% | Mol-At= +0.3161% | Pure_Cmol= +0.3094%
-    --- H2Te2 (Z=52, phi=+45 deg): E_PV(4c-Harris-LDA) = -6.4090e-14 E_h ---
-      Uehling : Mol_Tot= +0.3724% | Atom_M= +0.3847% | Mol-At= -0.0123% | Pure_Cmol= -0.0097%
-      FG_MAG  : Mol_Tot= +0.3111% | Atom_M= +0.0118% | Mol-At= +0.2993% | Pure_Cmol= +0.2928%
-      U+PZ    : Mol_Tot= -0.1756% | Atom_M= -0.2552% | Mol-At= +0.0796% | Pure_Cmol= +0.0611%
-      U+FG    : Mol_Tot= -1.6673% | Atom_M= -2.0024% | Mol-At= +0.3351% | Pure_Cmol= +0.3223%
-    --- H2Po2 (Z=84, phi=+45 deg): E_PV(4c-Harris-LDA) = -2.7863e-12 E_h ---
-      Uehling : Mol_Tot= +1.0081% | Atom_M= +1.0269% | Mol-At= -0.0187% | Pure_Cmol= -0.0127%
-      FG_MAG  : Mol_Tot= +0.2612% | Atom_M= +0.0479% | Mol-At= +0.2132% | Pure_Cmol= +0.1919%
-      U+PZ    : Mol_Tot= -0.3926% | Atom_M= -0.4501% | Mol-At= +0.0575% | Pure_Cmol= +0.0371%
-      U+FG    : Mol_Tot= -2.1799% | Atom_M= -2.3913% | Mol-At= +0.2114% | Pure_Cmol= +0.1883%
-    Section [6] elapsed: 12.2s
+[6] VALIDATED ALL-ELECTRON 4-COMPONENT DIRAC-KOHN-SHAM (4c-DKS-SVWN5 SCF) MOLECULAR PROPAGATION
+    Chirality check H2Se2: E(+45)=-3.16628e-15, E(-45)=+3.16628e-15 (sum=-5.2e-26), E(0)=+4.9e-28 E_h
+    --- H2Se2 (Z=34, all-e 70e, QZ N_bf=272, it=9, ed=7.5e-07, herm=5.66e-02) ---
+      no-QED E_PV = -3.16628e-15 E_h | DIRAC LDA (2107.00682 T2) = -2.91000e-15 (ratio=1.0881, +8.81%)
+      DIRAC X2Cmmf-HF (2612.21943 T4) = -2.30104e-15 (our/HF=1.3760, pub DIRAC LDA/HF=1.2646)
+      Uehling : Mol_SCF= +0.1958% | Atom_KS= +0.1819% | Mol-At= +0.0139% | Pure_Cmol= +0.0144%  (it=5)
+      FG_MAG  : Mol_SCF= +0.2223% | Atom_KS= +0.0029% | Mol-At= +0.2193% | Pure_Cmol= +0.2183%  (it=5)
+      U+PZ    : Mol_SCF= -0.3135% | Atom_KS= -0.1367% | Mol-At= -0.1768% | Pure_Cmol= -0.1822%  (it=6)
+      U+FG    : Mol_SCF= -1.3150% | Atom_KS= -1.4116% | Mol-At= +0.0965% | Pure_Cmol= +0.0934%  (it=6)
+      Scalar check: (U+FG - FG_MAG) Mol-At = -0.1228% vs U+PZ Mol-At = -0.1768% (SS21 CCSD U+PZ - AOC-DHF = -0.0484%)
+    --- H2Te2 (Z=52, all-e 106e, QZ N_bf=308, it=10, ed=4.8e-07, herm=9.54e-02) ---
+      no-QED E_PV = -4.57806e-14 E_h | DIRAC LDA (2107.00682 T2) = -4.16400e-14 (ratio=1.0994, +9.94%)
+      DIRAC X2Cmmf-HF (2612.21943 T4) = -3.40296e-14 (our/HF=1.3453, pub DIRAC LDA/HF=1.2236)
+      Uehling : Mol_SCF= +0.3907% | Atom_KS= +0.3851% | Mol-At= +0.0056% | Pure_Cmol= +0.0064%  (it=5)
+      FG_MAG  : Mol_SCF= +0.2232% | Atom_KS= +0.0115% | Mol-At= +0.2117% | Pure_Cmol= +0.2102%  (it=5)
+      U+PZ    : Mol_SCF= -0.3121% | Atom_KS= -0.2583% | Mol-At= -0.0538% | Pure_Cmol= -0.0599%  (it=6)
+      U+FG    : Mol_SCF= -1.8421% | Atom_KS= -2.0052% | Mol-At= +0.1632% | Pure_Cmol= +0.1603%  (it=6)
+      Scalar check: (U+FG - FG_MAG) Mol-At = -0.0485% vs U+PZ Mol-At = -0.0538% (SS21 CCSD U+PZ - AOC-DHF = -0.0526%)
+    --- H2Po2 (Z=84, all-e 170e, QZ N_bf=372, it=11, ed=3.2e-07, herm=1.05e-01) ---
+      no-QED E_PV = -1.38263e-12 E_h | DIRAC LDA (2107.00682 T2) = -1.30800e-12 (ratio=1.0571, +5.71%)
+      DIRAC X2Cmmf-HF (2612.21943 T4) = -1.46718e-12 (our/HF=0.9424, pub DIRAC LDA/HF=0.8915)
+      Uehling : Mol_SCF= +1.0213% | Atom_KS= +1.0288% | Mol-At= -0.0075% | Pure_Cmol= -0.0085%  (it=5)
+      FG_MAG  : Mol_SCF= +0.0894% | Atom_KS= +0.0473% | Mol-At= +0.0421% | Pure_Cmol= +0.0402%  (it=6)
+      U+PZ    : Mol_SCF= -0.4368% | Atom_KS= -0.4571% | Mol-At= +0.0203% | Pure_Cmol= +0.0249%  (it=6)
+      U+FG    : Mol_SCF= -2.3180% | Atom_KS= -2.3980% | Mol-At= +0.0800% | Pure_Cmol= +0.0850%  (it=6)
+      Scalar check: (U+FG - FG_MAG) Mol-At = +0.0379% vs U+PZ Mol-At = +0.0203% (SS21 CCSD U+PZ - AOC-DHF = +0.0097%)
+    (All 17 molecular 4c-DKS-SVWN5 SCF runs completed inside unified pool in 58.0s)
 
-==============================================================================================
-[7] MASTER BENCHMARK TABLE: DIRECT ONE-LOOP BOUND-STATE QED vs U+PZ AND U+FG
-==============================================================================================
-    (dC_mol extracted from DIRAC X2Cmmf-HF U+FG [Fabbro 2026 Table S15] minus AOC-DHF U+FG;
-     VP = relaxed AOC-DHF Uehling + WK_FG; SE+V_b = Richardson finite-Gaussian 2s-2p1/2)
-    Mol    |   VP(%)  SE+V_b(%)  dC_mol(%) |  Direct_Bind(%)  Direct_Tot(%) |  U+PZ(SS)   err_PZ(b/t) |  U+FG(SS/F)   err_FG(b/t)
-    H2Se2 |  +0.182     -0.431     +0.245 |   -0.005+/-0.05  -0.121+/-0.05 |     -0.19  -0.19/ -0.07 | -1.18/-1.14  -1.18/ -1.06
-    H2Te2 |  +0.384     -0.721     +0.130 |   -0.206+/-0.06  -0.322+/-0.06 |     -0.33  -0.12/ -0.01 | -1.89/-1.83  -1.68/ -1.57
-    H2Po2 |  +1.025     -1.416     +0.034 |   -0.358+/-0.08  -0.474+/-0.08 |     -0.51  -0.15/ -0.04 | -2.38/-2.33  -2.02/ -1.91
+==================================================================================================
+[7] CONSISTENT MOLECULAR PROPAGATION, HYBRID DIRECT-QED ESTIMATE & REVISED BENCHMARK TABLES
+==================================================================================================
 
-ALL VERIFICATION BENCHMARKS AND ASSERTIONS PASSED! Total elapsed: 98.9s
+[7A] Molecular Propagation dC_mol^QED Across Consistent Schwinger-Inclusive Methods (pp):
+    Mol   | DKS Mol-At   DKS Pure    HF-DHF CCSD(T)-DHF |  Midpoint  HalfRng  sig_mol |   FG_MAG    U+PZ*
+    H2Se2 |     +0.097     +0.093    +0.245      +0.274 |    +0.184    0.090    0.099 |   +0.219   -0.177
+    H2Te2 |     +0.163     +0.160    +0.130      +0.188 |    +0.159    0.029    0.058 |   +0.212   -0.054
+    H2Po2 |     +0.080     +0.085    +0.034      +0.124 |    +0.079    0.045    0.075 |   +0.042   +0.020
+    (*U+PZ omits Schwinger (g-2) V_MAG and is shown for diagnostic comparison only.)
+
+[7B] Hybrid Atomic-to-Molecular Uncertainty Budget (pp):
+    Mol   | Grid/k Screen Nuc/WK 2-loop  sig_At |  MolRng  LR_mod sig_Mol |    RSS Quoted
+    H2Se2 |  0.015  0.030  0.005  0.010   0.035 |   0.090   0.040   0.099 |  0.105   0.11
+    H2Te2 |  0.015  0.040  0.006  0.015   0.046 |   0.029   0.050   0.058 |  0.074   0.08
+    H2Po2 |  0.015  0.050  0.015  0.025   0.060 |   0.045   0.060   0.075 |  0.096   0.10
+
+[7C] Master Hybrid Atomic-to-Molecular Benchmark Table vs U+PZ (SS21) and U+FG (SS21 / F26):
+    Mol   |   VP(%)   SE+V_b   dC_mol |    Hyb_Bind(%)     Hyb_Tot(%) |   U+PZ   err_PZ(b/t) |  U+FG(SS/F26)   err_SS(b/t)  err_F26(b/t)
+    H2Se2 |  +0.182   -0.431   +0.184 |  -0.066+/-0.11  -0.182+/-0.11 |  -0.19  -0.12/ -0.01 |  -1.18/ -1.14  -1.11/ -1.00  -1.08/ -0.96
+    H2Te2 |  +0.384   -0.721   +0.159 |  -0.177+/-0.08  -0.294+/-0.08 |  -0.33  -0.15/ -0.04 |  -1.89/ -1.83  -1.71/ -1.60  -1.66/ -1.54
+    H2Po2 |  +1.025   -1.416   +0.079 |  -0.313+/-0.10  -0.429+/-0.10 |  -0.51  -0.20/ -0.08 |  -2.38/ -2.33  -2.07/ -1.95  -2.01/ -1.90
+
+[7D] Revised Updated E_PV Benchmark Table (Fabbro 2612.21943 Table 4 & 6 relaxed CCSD(T)+Delta_core, no Gaunt):
+    Mol    Exp |  no-QED+dCore  F26 + U+FG |  Hybrid Bind (+/-QED)   Hybrid Tot (+/-QED) |  Shift vs F26 (b / t, %)
+    H2Se2 1e-15 |       -2.2514     -2.2257 |   -2.2499 +/- 0.0025     -2.2473 +/- 0.0025   |   +1.09% /   +0.97% (+/-0.11)
+    H2Te2 1e-14 |       -3.3609     -3.2993 |   -3.3550 +/- 0.0027     -3.3510 +/- 0.0027   |   +1.69% /   +1.57% (+/-0.08)
+    H2Po2 1e-12 |       -1.2902     -1.2602 |   -1.2861 +/- 0.0013     -1.2846 +/- 0.0013   |   +2.06% /   +1.94% (+/-0.10)
+
+ALL VERIFICATION BENCHMARKS AND ASSERTIONS PASSED! Total elapsed: 58.7s
