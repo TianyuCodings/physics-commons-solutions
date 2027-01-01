@@ -2,7 +2,7 @@
 PC-6692 VERIFICATION SUITE: NEAR-THRESHOLD J/psi PHOTOPRODUCTION SDMEs & SCHC
 ================================================================================
 
-[TEST 1] Relativistic Wigner-Rotation Kinematics & Exact SCHC/TCHC Maps
+[TEST 1] Relativistic Wigner-Rotation Kinematics & SCHC/TCHC Maps
 Physical threshold (PDG 2024): W_th = 4.035172 GeV, E_gamma,th = 8.207779 GeV, -t_th = 2.230083 GeV^2
 Eg [GeV]  W [GeV]   -t_min -t_-(54.7)  -t_*(90) -t_+(125.3)   -t_max    beta
     8.21   4.0357   2.1281     2.1715    2.2313      2.2917   2.3364  0.0088
@@ -19,27 +19,32 @@ PASS: SCHC->GJ max err = 1.11e-16, TCHC->SCH max err = 1.11e-16
 [TEST 2] Direct QED Verification of 3-Angle Dilepton Distribution W_{l+l-}
 PASS: Direct QED vs analytic W_{l+l-} max err = 5.55e-17 (and direct SCH == Wigner-rotated GJ)
 
-[TEST 3] Model-Independent Positivity, S-Wave Threshold Theorem, & SCHC Bounds
-PASS: S-wave threshold theorem verified over 500 random (f12,g12,g32), max err = 3.33e-16
-PASS: Positivity & SCHC-violation bounds verified on 10,000 random amplitudes (0 violations)
+[TEST 3] S-Wave Threshold Theorem, Collinear Selection Rules, Positivity & SCHC Bounds
+PASS: S-wave threshold 27-entry selection rule & 9-SDME SCH map verified over 500 draws, max err = 3.33e-16 (max |rho1_1,-1| = max |Im rho2_1,-1| = 0.4978 > 0)
+PASS: Collinear endpoints (t_min, t_max at Eg=9.50 GeV) verified: 6 vanishing SDMEs max = 7.89e-17; off-diagonal rho1_{1,-1}, Im rho2_{1,-1} nonzero.
+PASS: Positivity & two-sided SCHC-violation bounds verified on 10,000 random amplitudes (0 violations)
 
-[TEST 4] Exact Tensor-Structure Identities: Hatta-Yang & Covariant Pomeron
+[TEST 4] Algebraic Tensor-Structure Identities: Hatta-Yang, Pomeron, Dilaton/GPD, Pseudoscalar
 PASS: Hatta-Yang GFF-independent identities max errors: r11_r01m1=3.47e-17, R_opp=2.42e-12, Re10_rat=6.86e-14, det_perp=2.24e-17, dsdt_opp=2.50e-12
-PASS: Closed-form 9-SDME Covariant Pomeron max error = 6.66e-16
+PASS: Closed-form 9-SDME Covariant Pomeron max err = 6.66e-16; Dilaton/LO-GPD max err = 5.55e-17; 0^-+ Pseudoscalar max err = 8.91e-17
 
-[TEST 5] Exact Closed-Form Threshold Formulas (E_gamma -> E_th+)
-PASS: HY threshold formula max err (24 pts) = 1.88e-08; Pomeron threshold = 0.128354 (err 8.17e-10)
-  HY2018 b=0          : kB=+0.0000, kPhi=-0.1113 -> rho0_00^GJ=0.3171, lam^GJ=+0.0370, P_sig=0.6829, max_H=0.3415
-  HY2018 b=1          : kB=+0.0000, kPhi=-0.8148 -> rho0_00^GJ=0.9466, lam^GJ=-0.9451, P_sig=0.0534, max_H=0.9466
-  HY2018 b=0 Dg=0     : kB=+0.0000, kPhi=+0.8068 -> rho0_00^GJ=0.0683, lam^GJ=+0.7442, P_sig=0.9317, max_H=0.4658
-  HY+CLAS12 b=0       : kB=+0.0000, kPhi=-0.3431 -> rho0_00^GJ=0.5494, lam^GJ=-0.4183, P_sig=0.4506, max_H=0.5494
-  HY+CLAS12 b=1       : kB=+0.0000, kPhi=-1.0738 -> rho0_00^GJ=0.5719, lam^GJ=-0.4552, P_sig=0.4281, max_H=0.5719
-  HY+Lat24 b=0        : kB=+0.2813, kPhi=+0.3977 -> rho0_00^GJ=0.2230, lam^GJ=+0.2707, P_sig=0.7770, max_H=0.3885
-  HY+Lat24 b=1        : kB=+0.2813, kPhi=-0.2061 -> rho0_00^GJ=0.6557, lam^GJ=-0.5842, P_sig=0.3443, max_H=0.6557
-  Pure TT (Bg=0)      : kB=+0.0000, kPhi=+0.0000 -> rho0_00^GJ=0.2489, lam^GJ=+0.2029, P_sig=0.7511, max_H=0.3756
-  Pure TT (Lat24 Bg)  : kB=+0.2813, kPhi=-0.0000 -> rho0_00^GJ=0.4461, lam^GJ=-0.2339, P_sig=0.5539, max_H=0.4461
+[TEST 5] Closed-Form Threshold Formulas (E_gamma -> E_th+)
+PASS: HY threshold formula max err (24 pts) = 1.88e-08 (P_sig/rho1_1m1/-Im2_1m1 err 3.54e-08); Pomeron threshold = 0.128354 (err 8.17e-10)
+  Pure Dilaton/LO GPD : (analytic)            -> rho0_00^GJ=0.0000, lam^GJ=+1.0000, P_sig=+1.0000, rho1_1m1=-Im2_1m1=+0.5000, max_H=0.5000
+  0^-+ Pseudoscalar   : (analytic)            -> rho0_00^GJ=0.0000, lam^GJ=+1.0000, P_sig=-1.0000, rho1_1m1=-Im2_1m1=-0.5000, max_H=0.5000
+  Covariant Pomeron   : (analytic)            -> rho0_00^GJ=0.1284, lam^GJ=+0.5450, P_sig=+0.8716, rho1_1m1=-Im2_1m1=+0.4358, max_H=0.4358
+  Pure S-wave 1/2^-   : (analytic)            -> rho0_00^GJ=0.3333, lam^GJ=+0.0000, P_sig=+0.0000, rho1_1m1=-Im2_1m1=+0.0000, max_H=0.3333
+  HY2018 b=0          : kB=+0.0000, kPhi=-0.1113 -> rho0_00^GJ=0.3171, lam^GJ=+0.0370, P_sig=0.6829, rho1_1m1=-Im2_1m1=+0.3415, max_H=0.3415
+  HY2018 b=1          : kB=+0.0000, kPhi=-0.8148 -> rho0_00^GJ=0.9466, lam^GJ=-0.9451, P_sig=0.0534, rho1_1m1=-Im2_1m1=+0.0267, max_H=0.9466
+  HY2018 b=0 Dg=0     : kB=+0.0000, kPhi=+0.8068 -> rho0_00^GJ=0.0683, lam^GJ=+0.7442, P_sig=0.9317, rho1_1m1=-Im2_1m1=+0.4658, max_H=0.4658
+  HY+CLAS12 b=0       : kB=+0.0000, kPhi=-0.3431 -> rho0_00^GJ=0.5494, lam^GJ=-0.4183, P_sig=0.4506, rho1_1m1=-Im2_1m1=+0.2253, max_H=0.5494
+  HY+CLAS12 b=1       : kB=+0.0000, kPhi=-1.0738 -> rho0_00^GJ=0.5719, lam^GJ=-0.4552, P_sig=0.4281, rho1_1m1=-Im2_1m1=+0.2141, max_H=0.5719
+  HY+Lat24 b=0        : kB=+0.2813, kPhi=+0.3977 -> rho0_00^GJ=0.2230, lam^GJ=+0.2707, P_sig=0.7770, rho1_1m1=-Im2_1m1=+0.3885, max_H=0.3885
+  HY+Lat24 b=1        : kB=+0.2813, kPhi=-0.2061 -> rho0_00^GJ=0.6557, lam^GJ=-0.5842, P_sig=0.3443, rho1_1m1=-Im2_1m1=+0.1721, max_H=0.6557
+  Pure TT (Bg=0)      : kB=+0.0000, kPhi=+0.0000 -> rho0_00^GJ=0.2489, lam^GJ=+0.2029, P_sig=0.7511, rho1_1m1=-Im2_1m1=+0.3756, max_H=0.3756
+  Pure TT (Lat24 Bg)  : kB=+0.2813, kPhi=-0.0000 -> rho0_00^GJ=0.4461, lam^GJ=-0.2339, P_sig=0.5539, rho1_1m1=-Im2_1m1=+0.2770, max_H=0.4461
 
-[TEST 6] Cross-Section Validation (GlueX 2304.03845 + CLAS12 2602.22128) & 2609.33908 Reproduction
+[TEST 6] Cross-Section Validation (GlueX 2304.03845 + CLAS12 2602.22128) & 2609.33908 v2/v3 Checks
   HY2018 b=0        : CLAS12 chi2/9= 0.38 | Comb chi2/27= 3.65 | Nuis chi2/26= 3.36 (pull -1.67s) | Diff48@Ntot= 6.83
   HY2018 b=1        : CLAS12 chi2/9= 0.89 | Comb chi2/27= 5.29 | Nuis chi2/26= 4.86 (pull -2.12s) | Diff48@Ntot= 7.34
   HY+CLAS12 b=0     : CLAS12 chi2/9= 0.24 | Comb chi2/27= 2.50 | Nuis chi2/26= 2.37 (pull -1.20s) | Diff48@Ntot= 3.14
@@ -47,11 +52,12 @@ PASS: HY threshold formula max err (24 pts) = 1.88e-08; Pomeron threshold = 0.12
   HY+Lat24 b=0      : CLAS12 chi2/9= 0.24 | Comb chi2/27= 1.45 | Nuis chi2/26= 1.41 (pull -0.76s) | Diff48@Ntot= 1.45
   HY+Lat24 b=1      : CLAS12 chi2/9= 0.20 | Comb chi2/27= 2.44 | Nuis chi2/26= 2.29 (pull -1.23s) | Diff48@Ntot= 1.66
   Pure TT (CLAS12)  : CLAS12 chi2/9= 0.17 | Comb chi2/27= 2.00 | Nuis chi2/26= 1.90 (pull -1.06s) | Diff48@Ntot= 2.21
-PASS: Exact reproduction of 2609.33908 Table 1 (all 8 entries matched).
+PASS: Reproduction of 2609.33908v2 Table I (all 8 entries matched).
+PASS: Cross-check with 2609.33908v3 Sec. 4 (Eg=8.52, t=-2): SCHC=(0.4443, 0.2221), Vector-current=(0.1036, 0).
   W=4.30,-t=2.95 (b=0     ): rho0_00^GJ=0.4093 (lam=-0.1618), rho0_00^H=0.1992 (lam=+0.3355), R10-I20^GJ=-0.4278
   W=4.30,-t=2.95 (b=1     ): rho0_00^GJ=0.6096 (lam=-0.5150), rho0_00^H=0.0999 (lam=+0.6368), R10-I20^GJ=-0.3260
   W=4.30,-t=2.95 (b=0,Dg=0): rho0_00^GJ=0.1739 (lam=+0.4073), rho0_00^H=0.3528 (lam=-0.0433), R10-I20^GJ=-0.3044
-PASS: Exact reversal of GJ vs SCH ordering verified at W=4.30 GeV, -t=2.95 GeV^2.
+PASS: Reversal of GJ vs SCH ordering across (b=1, b=0, b=0 Dg=0) verified at W=4.30 GeV, -t=2.95 GeV^2.
 
 [TEST 7] Full 9-SDME Predictions (GJ & SCH) and SCHC-Violation Diagnostics
 
@@ -140,10 +146,11 @@ PASS: Exact reversal of GJ vs SCH ordering verified at W=4.30 GeV, -t=2.95 GeV^2
       GJ: r00=+0.1218 Re10=+0.1363 r1m1=+0.0000 r1_11=+0.0000 r1_00=-0.0677 Re1_10=-0.1363 r1_1m1=+0.4391 Im2_10=+0.1363 Im2_1m1=-0.4391
       H : r00=+0.3161 Re10=-0.1747 r1m1=+0.0972 r1_11=+0.1223 r1_00=-0.3122 Re1_10=+0.1846 r1_1m1=+0.3168 Im2_10=-0.2623 Im2_1m1=-0.3039
 
-[TEST 8] CLAS12 21-Bin Audit (Negativity of lambda_theta^GJ under SCHC & Models)
+[TEST 8] CLAS12 21-Bin Audit (Model-Dependent Sign of lambda_theta^GJ vs Pure SCHC)
   Number of CLAS12 bins (out of 21) with lambda_theta^GJ < 0: {'SCHC': 10, 'HY18b0': 3, 'HY18b1': 10, 'CL12b0': 6, 'Lat24b0': 2, 'Pom': 0}
+  Minimum lambda_theta^GJ across the 21 bins: SCHC=-0.327, HY18b0=-0.333, HY18b1=-0.581, CL12b0=-0.559, Lat24b0=-0.168, Pom=+0.232 | Pomeron min lambda_theta^H=-0.309
 
-  Representative CLAS12 differential bins (Table IV of 2602.22128):
+  CLAS12 differential bins (Table VI of 2602.22128):
      Eg    -t   chi | SCHC_lG HY18b0_lG CL12b0_lG Lat24b0_lG  Pom_lG | HY18b0_lH CL12b0_lH Lat24b0_lH  Pom_lH
    8.95  0.90   0.0 |   1.000     0.815     0.828      0.810   0.904 |     0.815     0.828      0.810   0.904
    8.92  1.24  37.2 |   0.382     0.554     0.555      0.606   0.823 |     0.744     0.744      0.674   0.543
@@ -179,7 +186,7 @@ PASS: Exact reversal of GJ vs SCH ordering verified at W=4.30 GeV, -t=2.95 GeV^2
   10.30 |    0.570    0.400    0.476     0.480   0.769 |    0.874    0.861     0.765   0.484
   10.60 |    0.586    0.440    0.487     0.486   0.779 |    0.894    0.878     0.796   0.512
 
-[TEST 9] Lattice-QCD-2024 (2310.08484 Table S1) Parameter Uncertainty Bands (HY+Lat24 b=0)
+[TEST 9] Lattice-QCD-2024 (2310.08484 Table III / SM tab:fitparams) Parameter Uncertainty Bands (HY+Lat24 b=0)
   Eg= 8.92, -t=1.70: r00^GJ=+0.178(+0.039/-0.029), lam^GJ=+0.394(+0.084/-0.110), r00^H=+0.161(+0.011/-0.015), lam^H=+0.445(+0.046/-0.033), Psig=+0.902(+0.023/-0.030), f_flip^H=+0.179(+0.012/-0.016)
   Eg= 9.65, -t=1.60: r00^GJ=+0.186(+0.022/-0.018), lam^GJ=+0.374(+0.052/-0.061), r00^H=+0.106(+0.007/-0.010), lam^H=+0.617(+0.033/-0.022), Psig=+0.937(+0.013/-0.016), f_flip^H=+0.112(+0.007/-0.010)
   Eg= 9.64, -t=2.72: r00^GJ=+0.313(+0.048/-0.045), lam^GJ=+0.048(+0.109/-0.107), r00^H=+0.200(+0.030/-0.032), lam^H=+0.333(+0.090/-0.080), Psig=+0.856(+0.034/-0.039), f_flip^H=+0.230(+0.035/-0.037)

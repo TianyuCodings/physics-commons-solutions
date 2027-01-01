@@ -6,14 +6,22 @@ and background-Higgs-field screening on the xSM benchmark BM:xSM2 (arXiv:2510.27
 
 Dependencies: Python 3 standard library, numpy, scipy ONLY (no numba, no network, no external files).
 Reproduces every analytical identity, collision-rate table, benchmark wall speed, HTL+Higgs
-shift Delta v_w (both Method 1 leading-power AGZ sum rule and Method 2 full 5D AMY2 HTL),
-physical mechanism ablation, WallGoMatrix v1.1.0 bug shift, and spectral convergence check
-reported in SOLUTION.md.
+shift Delta v_w (both Method 1 leading-power AGZ sum rule extending Ghiglieri & Laine
+arXiv:1605.07720 Eqs. (3.17), (5.32), (5.33) and Method 2 full 5D AMY2 HTL), physical
+mechanism ablation, WallGoMatrix v1.1.0 C-symmetry bug shift, headline range & c_M sign
+check, spectral convergence check, and the lambda_hs = 0.72 baseline diagnostic
+(spatial continuum convergence M=20..60, WallGo AUTO-truncation check, and standalone
+reproduction of the WallGo v1.1.1 stale-grid warm-start bug) reported in SOLUTION.md.
 """
 import os
-os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
-os.environ.setdefault("OMP_NUM_THREADS", "1")
-os.environ.setdefault("MKL_NUM_THREADS", "1")
+for _var in (
+    "OPENBLAS_NUM_THREADS",
+    "OMP_NUM_THREADS",
+    "MKL_NUM_THREADS",
+    "VECLIB_MAXIMUM_THREADS",
+    "NUMEXPR_NUM_THREADS",
+):
+    os.environ[_var] = "1"
 
 import multiprocessing as mp
 import time
@@ -27,7 +35,9 @@ from scipy.optimize import minimize, minimize_scalar, brentq, root, root_scalar
 from scipy.sparse.linalg import gmres, LinearOperator
 
 # =============================================================================
-# 1. Analytical HTL Self-Energies & AGZ Sum Rule (arXiv:1605.07720, hep-ph/0204146)
+# 1. Analytical HTL Self-Energies & AGZ Sum Rule
+#    (arXiv:1605.07720 Eqs. (3.4), (3.17), (5.27), (5.32), (5.33), App. B;
+#     hep-ph/0204146 Eq. (17); arXiv:2505.05206 Eqs. (3.9)-(3.18))
 # =============================================================================
 def pi_T_htl(x, mD2):
     """Transverse retarded HTL self-energy Pi_T(q0/q) for spacelike |x| < 1."""
@@ -50,6 +60,9 @@ def pi_E_htl(x, mD2):
 def agz_softW_factor(gw: float, mHiggs_over_T, m_mag_over_T: float,
                      include_higgs: bool = False, mW_reg_over_T=None):
     """Leading-power broken-phase HTL + Higgs-mass dimensionless soft-W factor.
+    Applies and extends Ghiglieri & Laine (arXiv:1605.07720 Eqs. (3.17), (5.32), (5.33))
+    across the bubble wall down to h(z) = 0 via separate transverse/electric AGZ sum rules
+    (hep-ph/0204146 Eq. (17)) with magnetic screening m_mag = c_M g_w^2 T.
     Returns (I_HTL, I_const, I_T, I_E) where:
       C_a^{P,HTL}[delta f](p1, z) = (gw^2 p1 T / 8pi) * I_HTL(z) * sum_b M_{ab} delta f^b(p1, z).
     """
@@ -63,8 +76,8 @@ def agz_softW_factor(gw: float, mHiggs_over_T, m_mag_over_T: float,
     return I_T + I_E, mD2 / mW_reg2, I_T, I_E
 
 
-def gamma_htl_exact_2d(p1: float, mW: float, mD: float) -> float:
-    """Exact 2D (q0, q) HTL spectral integral (arXiv:1605.07720 Eq. (B.21)) normalized by (gw^2 p1 T / 8pi)."""
+def gamma_htl_2d(p1: float, mW: float, mD: float) -> float:
+    """Full 2D (q0, q) HTL spectral integral (arXiv:1605.07720 Eq. (5.27)) normalized by (gw^2 p1 T / 8pi)."""
     mW2 = mW * mW
     mD2 = mD * mD
     qs = np.sqrt(mW2 + mD2)
@@ -102,7 +115,7 @@ def gamma_htl_exact_2d(p1: float, mW: float, mD: float) -> float:
 
 
 # =============================================================================
-# 2. Exact xSM Effective Potential & WallGo Hydrodynamics (arXiv:2411.04970)
+# 2. On-Shell xSM Effective Potential & WallGo Hydrodynamics (arXiv:2411.04970 Eqs. (6.1)-(6.3))
 # =============================================================================
 _GL_X, _GL_W = np.polynomial.legendre.leggauss(64)
 _GL_X01 = 0.5 * (_GL_X + 1.0)
@@ -194,7 +207,7 @@ def get_integrals():
 
 
 class XSMModel:
-    """Z2-symmetric singlet extension of the SM (arXiv:2411.04970 Eq. (6.2), arXiv:2510.27691)."""
+    """Z2-symmetric singlet extension of the SM (arXiv:2411.04970 Eqs. (6.1)-(6.3), arXiv:2510.27691)."""
     def __init__(self, ms: float, lhs: float, ls: float = 1.0,
                  v0: float = 246.0, mh: float = 125.0, mW: float = 80.379,
                  mZ: float = 91.1876, mt: float = 173.0, g3: float = 1.2279920495357861,
@@ -758,8 +771,8 @@ class CollisionIntegrator:
                                 M0, M1, M2 = coeff * m0_u, coeff * m1_u, coeff * m2_u
                         else:
                             sgn = -1.0 if kind == "s2_htl" else +1.0
-                            M0_c = 0.5 * m0_u + sgn * 0.5 * t3 * AE * re_cross
-                            M1_c = 0.5 * m1_u - sgn * 0.5 * t3 * AT0 * iDT2
+                            M0_c = 0.5 * m0_u + sgn * 0.5 * t3 * AE * iDT2
+                            M1_c = 0.5 * m1_u - sgn * 0.5 * t3 * AT0 * re_cross
                             M2_c = 0.5 * m2_u
                             M_avg = coeff * np.maximum(0.0, M0_c + 0.5 * M2_c)
                             if need_ce:
@@ -1307,7 +1320,7 @@ class WallSolver:
                     mult = max(0.25, 0.5 * mult)
         return float(pressures[-1]), widths, offsets, (D00, D02, D20, D11)
 
-    def solve_vw(self, vw_guess=None, xtol=1e-4, rtol_p=0.005):
+    def solve_vw(self, vw_guess=None, xtol=1e-5, rtol_p=0.001):
         v_lte = self.hy.find_vwLTE()
         vw_hi = min(self.hy.vJ - 1e-3, v_lte if v_lte < 1.0 else self.hy.vJ - 1e-3)
         vw_lo = max(0.05, self.hy.vMin + 1e-3)
@@ -1463,8 +1476,155 @@ def _build_tensor_job(job):
     raise ValueError(kind)
 
 
+def eval_Tbar_x(x_flat: np.ndarray, M: int) -> np.ndarray:
+    """Restricted Chebyshev basis Tbar_j(x) (degrees 2..M, vanishing at x=+-1) used by WallGo."""
+    out = np.empty((x_flat.size, M - 1), dtype=float)
+    t_prev, t_curr, two_x = np.ones(x_flat.size), x_flat, 2.0 * x_flat
+    for j in range(2, M + 1):
+        t_next = two_x * t_curr - t_prev
+        out[:, j - 2] = (t_next - 1.0) if (j % 2 == 0) else (t_next - x_flat)
+        t_prev, t_curr = t_curr, t_next
+    return out
+
+
+def check_wallgo_auto_truncation(ws: WallSolver, vw: float, widths, offsets, deltas):
+    """Evaluate WallGo v1.1.1's truncationOption=AUTO spectral-tail convergence rule
+    (WallGo/boltzmann.py:386-441 & WallGo/polynomial.py:1008-1017) on the converged
+    Cardinal solution df_card without requiring the WallGo package.
+    Returns (slopes_dict, triggers_bool).
+    """
+    c1, c2, Tp, Tm, vMid, _, _ = ws.hy.find_hydro_boundaries(vw)
+    vev_lo, vev_hi = ws.th.vev_low(Tm), ws.th.vev_high(Tp)
+    ws._update_grid(widths, offsets, vMid)
+    fields, dphidz = ws.wall_profile(ws.grid.xi, vev_lo, vev_hi, widths, offsets)
+    T_prof, v_prof = ws._find_plasma_profile(c1, c2, vMid, fields, dphidz, *deltas, Tp, Tm)
+    df_card, _, _, _, _ = ws.boltz.solve(
+        np.vstack([vev_lo[None, :], fields, vev_hi[None, :]]),
+        np.concatenate([[Tm], T_prof, [Tp]]),
+        np.concatenate([[v_prof[0]], v_prof, [v_prof[-1]]]),
+        vMid,
+    )
+    inv_M_chi = np.linalg.inv(eval_Tbar_x(ws.grid.chi, ws.M))
+    c_cheb = np.einsum("ai,bj,gk,sijk->sabg", inv_M_chi, ws.grid.inv_M_rz, ws.grid.inv_M_rp, df_card)
+    cut_chi = -((ws.M - 1) // 3)
+    cut_mom = -((ws.N - 1) // 3)
+    tails = {
+        "chi": np.sum(np.abs(c_cheb), axis=(0, 2, 3))[cut_chi:],
+        "pz":  np.sum(np.abs(c_cheb), axis=(0, 1, 3))[cut_mom:],
+        "pp":  np.sum(np.abs(c_cheb), axis=(0, 1, 2))[cut_mom:],
+    }
+    slopes = {}
+    for axis_name, tail in tails.items():
+        slopes[axis_name] = float(np.polyfit(np.arange(len(tail)), np.log(np.maximum(tail, 1e-300)), 1)[0])
+    triggers = any(s >= 0.0 for s in slopes.values())
+    return slopes, triggers
+
+
+def solve_vw_wallgo_stale_grid(ws: WallSolver):
+    """Standalone reproduction of the WallGo v1.1.1 stale-grid warm-start bug
+    (src/WallGo/equationOfMotion.py lines 468, 509, 578, 909):
+      1. Evaluates wallPressure at bracket endpoints vmax=vJ and vmin=0.001.
+      2. Linearly interpolates wallParamsMin and wallParamsMax for each brentq query.
+      3. Calls _update_grid ONCE at entry to wallPressure (line 909) and freezes Grid3Scales
+         throughout all fixed-point iterations (rtol=0.1, WallGo default pressRelErrTol).
+    """
+    tn = ws.th.Tn
+
+    def hydro_bc(vw):
+        if vw <= 0.01:
+            vp = vm = vw
+            Tp = Tm = tn
+            wH = ws.th.wH(Tp)
+            return -wH * gamma_sq(vp) * vp, ws.th.pH(Tp) + wH * gamma_sq(vp) * vp**2, Tp, Tm, -vw
+        c1, c2, Tp, Tm, vMid, _, _ = ws.hy.find_hydro_boundaries(vw)
+        return c1, c2, Tp, Tm, vMid
+
+    def wp_frozen(vw, w_in, o_in, d_in=None, max_iter=15, rtol=0.1):
+        c1, c2, Tp, Tm, vMid = hydro_bc(vw)
+        vev_lo, vev_hi = ws.th.vev_low(Tm), ws.th.vev_high(Tp)
+        ws.grid.update_momentum_scale(tn)
+        widths = np.array(w_in, dtype=float)
+        offsets = np.array(o_in, dtype=float)
+        ws._update_grid(widths, offsets, vMid)  # Frozen at entry (WallGo v1.1.1 line 909)
+        n_sp, Mm1 = len(ws.particles), ws.M - 1
+        D00, D02, D20, D11 = (
+            [np.zeros((n_sp, Mm1)) for _ in range(4)]
+            if d_in is None
+            else [np.array(d, dtype=float) for d in d_in]
+        )
+        pressures, mult = [], 1.0
+        L_lo, L_hi = 0.1 / tn, 100.0 / tn
+        for it in range(max_iter):
+            widths = np.clip(widths, 1.1 * L_lo, 0.9 * L_hi)
+            offsets = np.clip(offsets, -9.0, 9.0)
+            fields, dphidz = ws.wall_profile(ws.grid.xi, vev_lo, vev_hi, widths, offsets)
+            Tp_branch = Tp + (1e-6 if vw <= 0.01 else 0.0)
+            T_prof, v_prof = ws._find_plasma_profile(c1, c2, vMid, fields, dphidz, D00, D02, D20, D11, Tp_branch, Tm)
+            T_full = np.concatenate([[Tm], T_prof, [Tp]])
+            fields_full = np.vstack([vev_lo[None, :], fields, vev_hi[None, :]])
+            v_full = np.concatenate([[v_prof[0]], v_prof, [v_prof[-1]]])
+            _, D00_n, D02_n, D20_n, D11_n = ws.boltz.solve(fields_full, T_full, v_full, vMid)
+            D00 = mult * D00_n + (1.0 - mult) * D00
+            D02 = mult * D02_n + (1.0 - mult) * D02
+            D20 = mult * D20_n + (1.0 - mult) * D20
+            D11 = mult * D11_n + (1.0 - mult) * D11
+            sol = minimize(
+                lambda x: ws._action(np.array([x[0], x[1]]), np.array([0.0, x[2]]), vev_lo, vev_hi, T_prof, D00),
+                np.array([widths[0], widths[1], offsets[1]]),
+                method="Nelder-Mead",
+                bounds=[(L_lo, L_hi), (L_lo, L_hi), (-10.0, 10.0)],
+                options={"xatol": 1e-4, "fatol": 1e-4},
+            )
+            widths = mult * np.array([sol.x[0], sol.x[1]]) + (1.0 - mult) * widths
+            offsets = mult * np.array([0.0, sol.x[2]]) + (1.0 - mult) * offsets
+            fields, dphidz = ws.wall_profile(ws.grid.xi, vev_lo, vev_hi, widths, offsets)
+            dVh, dVs = ws.model.grad_V(fields[:, 0], fields[:, 1], T_prof)
+            dVfull = np.column_stack([dVh, dVs])
+            for i, p in enumerate(ws.particles):
+                dVfull += 0.5 * p.dofs * p.dmsq_dphi_fn(fields) * D00[i, :, None]
+            P = ws.grid.integrate_chi(np.sum(dVfull * dphidz, axis=1), -ws.grid.dxi_dchi)
+            pressures.append(P)
+            if it >= 1:
+                err = abs(pressures[-1] - pressures[-2])
+                if err < max(rtol * abs(P), 1e-8) * mult:
+                    break
+                if it >= 3 and abs(pressures[-1] - pressures[-3]) < max(rtol * abs(P), 1e-8) * mult:
+                    mult *= 0.5
+        return float(pressures[-1]), widths, offsets, (D00, D02, D20, D11)
+
+    w0, o0 = np.array([5.0 / tn, 5.0 / tn]), np.array([0.0, 0.0])
+    vmax, vmin = ws.hy.vJ, 0.001
+    Pmax, wmax, omax, dmax = wp_frozen(vmax, w0, o0)
+    Pmin, wmin, omin, dmin = wp_frozen(vmin, w0, o0)
+
+    def f(vw):
+        if abs(vw - vmin) < 1e-10:
+            return Pmin
+        if abs(vw - vmax) < 1e-10:
+            return Pmax
+        frac = (vw - vmin) / (vmax - vmin)
+        wi = wmin + (wmax - wmin) * frac
+        oi = omin + (omax - omin) * frac
+        di = tuple(dm1 + (dm2 - dm1) * frac for dm1, dm2 in zip(dmin, dmax))
+        return wp_frozen(vw, wi, oi, di)[0]
+
+    vw_sol = float(brentq(f, vmin, vmax, xtol=1e-3))
+    frac = (vw_sol - vmin) / (vmax - vmin)
+    wi = wmin + (wmax - wmin) * frac
+    oi = omin + (omax - omin) * frac
+    w_thick = 0.5 * (np.max((1.0 - oi) * wi) - np.min((-1.0 - oi) * wi))
+    w_cent = 0.5 * (np.max((1.0 - oi) * wi) + np.min((-1.0 - oi) * wi)) - 0.5 * w_thick * np.log(2.0)
+    return vw_sol, float(w_thick * tn), float(w_cent * tn), wmax * tn
+
+
 def _solve_vw_job(job):
-    """Run a single wall velocity job using fork-shared models & collision tensors."""
+    """Run a single wall velocity job (or stale-grid diagnostic) using fork-shared state."""
+    if job[0] == "stale_grid":
+        _, job_id, lhs_key, p_mode, c_key, M, N = job
+        m, th, hy = _SHARED["models"][lhs_key]
+        ws = WallSolver(m, th, hy, make_xsm_particles(m, p_mode), _SHARED["tensors"][c_key], M=M, N=N)
+        vw_s, grid_wT, grid_cT, wmaxT = solve_vw_wallgo_stale_grid(ws)
+        return job_id, vw_s, (grid_wT, grid_cT, float(wmaxT[0]), float(wmaxT[1]))
     job_id, lhs_key, p_mode, c_key, mod_spec, M, N, vw_guess = job
     m, th, hy = _SHARED["models"][lhs_key]
     C_base = _SHARED["tensors"][c_key]
@@ -1492,7 +1652,7 @@ def main():
     gs = 1.2279920495357861
     gw = 2.0 * 80.379 / 246.0
     mW_reg2 = (11.0 / 12.0) * gw**2
-    n_workers = min(10, os.cpu_count() or 4)
+    n_workers = min(20, os.cpu_count() or 4)
     ctx = mp.get_context("fork") if "fork" in mp.get_all_start_methods() else mp.get_context()
 
     # Published BM:xSM2 benchmark data from arXiv:2510.27691 (doi:10.5281/zenodo.16761243, Fig2Left_xSM_BM1_OutofEq.csv)
@@ -1531,16 +1691,67 @@ def main():
     rel_amy_id = abs(lhs_sp - rhs_am) / lhs_sp
     assert rel_amy_id < 1e-14, f"AMY2 azimuthal identity mismatch: {rel_amy_id}"
 
-    # Constant-mass WallGo limit & 2D exact spectral weak-coupling limit
+    # Explicit 4x4 chiral Dirac trace check for AMY2 HTL kernels (s2_htl, u2_htl, s2u2_htl, msu_htl)
+    I2, Z2 = np.eye(2, dtype=complex), np.zeros((2, 2), dtype=complex)
+    s1 = np.array([[0, 1], [1, 0]], dtype=complex)
+    s2 = np.array([[0, -1j], [1j, 0]], dtype=complex)
+    s3 = np.array([[1, 0], [0, -1]], dtype=complex)
+    gam = [np.block([[Z2, I2], [I2, Z2]]), np.block([[Z2, s1], [-s1, Z2]]),
+           np.block([[Z2, s2], [-s2, Z2]]), np.block([[Z2, s3], [-s3, Z2]])]
+    PL = 0.5 * (np.eye(4) - 1j * gam[0] @ gam[1] @ gam[2] @ gam[3])
+    eta = np.diag([1.0, -1.0, -1.0, -1.0])
+    q_d, om_d, p1_d, p2_d, phi_d = 0.7, 0.23, 1.9, 1.4, 0.87
+    t_d = om_d**2 - q_d**2
+    c1_d, c2_d = (2 * p1_d * om_d - t_d) / (2 * p1_d * q_d), (2 * p2_d * om_d + t_d) / (2 * p2_d * q_d)
+    s1_d, s2_d = np.sqrt(1 - c1_d**2), np.sqrt(1 - c2_d**2)
+    Q_d = np.array([om_d, 0.0, 0.0, q_d])
+    P1_d = np.array([p1_d, p1_d * s1_d, 0.0, p1_d * c1_d])
+    P3_d = P1_d - Q_d
+    DE_d, DT_d = htl_denominators(q_d, om_d, mD2_H, 0.16, 0.04)
+    GE_d, GT_d = 1.0 / DE_d, 1.0 / DT_d
+    uT_d = np.array([1.0, 0.0, 0.0, 0.0]) - (om_d / t_d) * Q_d
+    PE_d = np.outer(eta @ uT_d, eta @ uT_d) / (uT_d @ eta @ uT_d)
+    PT_d = np.diag([0.0, -1.0, -1.0, 0.0])
+    D_d = PE_d * GE_d + PT_d * GT_d
+    sl = lambda P: sum((eta @ P)[m] * gam[m] for m in range(4))
+    T1_d = np.array([[np.trace(sl(P3_d) @ gam[m] @ PL @ sl(P1_d) @ gam[r] @ PL) for r in range(4)] for m in range(4)])
+    def _tr_even(ph):
+        P2 = np.array([p2_d, p2_d * s2_d * np.cos(ph), p2_d * s2_d * np.sin(ph), p2_d * c2_d])
+        P4 = P2 + Q_d
+        T2 = np.array([[np.trace(sl(P4) @ gam[m] @ PL @ sl(P2) @ gam[r] @ PL) for r in range(4)] for m in range(4)])
+        W = P2 + P4
+        return (
+            np.einsum("mr,ns,mn,rs->", T1_d, T2, D_d, D_d.conj()).real / 4.0,
+            np.einsum("mr,ns,mn,rs->", T1_d, T2.T, D_d, D_d.conj()).real / 4.0,
+            np.einsum("mr,n,s,mn,rs->", T1_d, W, W, D_d, D_d.conj()).real / 4.0,
+        )
+    tr_p, tr_m = _tr_even(phi_d), _tr_even(-phi_d)
+    M_LL_dirac, M_LLb_dirac, M_fs_dirac = [0.5 * (a + b) for a, b in zip(tr_p, tr_m)]
+    x_d, omx2_d = om_d / q_d, 1.0 - (om_d / q_d) ** 2
+    AE_d, AT0_d = omx2_d * (2 * p1_d - om_d) * (2 * p2_d + om_d), 4 * p1_d * p2_d * s1_d * s2_d
+    VE2_d, WE2_d = omx2_d * (2 * p1_d - om_d) ** 2, omx2_d * (2 * p2_d + om_d) ** 2
+    VT2_d, WT2_d = 4 * p1_d**2 * s1_d**2, 4 * p2_d**2 * s2_d**2
+    iDE2_d, iDT2_d = abs(GE_d) ** 2, abs(GT_d) ** 2
+    rec_d = (GE_d * GT_d.conjugate()).real
+    m0_d = 0.5 * AE_d**2 * iDE2_d + 0.5 * t_d * ((VE2_d + WE2_d) * iDE2_d - (VT2_d + WT2_d) * iDT2_d) + 0.5 * t_d**2 * (iDE2_d + 2.0 * iDT2_d)
+    sum_u_d = m0_d - AE_d * AT0_d * np.cos(phi_d) * rec_d + 0.5 * AT0_d**2 * np.cos(phi_d) ** 2 * iDT2_d
+    M_LL_ker = 0.5 * sum_u_d - 0.5 * t_d * AE_d * iDT2_d + 0.5 * t_d * AT0_d * np.cos(phi_d) * rec_d
+    M_LLb_ker = 0.5 * sum_u_d + 0.5 * t_d * AE_d * iDT2_d - 0.5 * t_d * AT0_d * np.cos(phi_d) * rec_d
+    M_fs_ker = 0.25 * AE_d**2 * iDE2_d + 0.25 * t_d * (WE2_d * iDE2_d - WT2_d * iDT2_d) - 0.5 * AE_d * AT0_d * np.cos(phi_d) * rec_d + 0.25 * AT0_d**2 * np.cos(phi_d) ** 2 * iDT2_d
+    dirac_err = max(abs(M_LL_ker - M_LL_dirac) / M_LL_dirac, abs(M_LLb_ker - M_LLb_dirac) / M_LLb_dirac, abs(M_fs_ker - M_fs_dirac) / M_fs_dirac)
+    assert dirac_err < 1e-13 and M_LL_ker > 0.0 and M_LLb_ker > 0.0 and M_fs_ker > 0.0, f"Dirac trace mismatch: {dirac_err}"
+
+    # Constant-mass WallGo limit & 2D spectral weak-coupling limit (arXiv:1605.07720 Eq. (5.27))
     _, I_con_noH, _, _ = agz_softW_factor(gw, 0.0, 0.5 * gw**2, include_higgs=False)
     _, I_con_H, _, _ = agz_softW_factor(gw, 0.0, 0.5 * gw**2, include_higgs=True)
     assert abs(I_con_noH - 20.0 / 11.0) < 1e-14 and abs(I_con_H - 2.0) < 1e-14
-    g2d_005 = gamma_htl_exact_2d(3.0, 0.5 * np.sqrt(11.0 / 6.0) * 0.05, np.sqrt(11.0 / 6.0) * 0.05)
-    g2d_phys = gamma_htl_exact_2d(3.0, 0.5 * np.sqrt(11.0 / 6.0) * gw, np.sqrt(11.0 / 6.0) * gw)
+    g2d_005 = gamma_htl_2d(3.0, 0.5 * np.sqrt(11.0 / 6.0) * 0.05, np.sqrt(11.0 / 6.0) * 0.05)
+    g2d_phys = gamma_htl_2d(3.0, 0.5 * np.sqrt(11.0 / 6.0) * gw, np.sqrt(11.0 / 6.0) * gw)
     ln5 = np.log(5.0)
     assert abs(g2d_005 / ln5 - 1.0) < 0.02
     print(f"  AGZ sum rule max error (IT, IE)   = {max_agz_err:.2e}  [PASS]")
     print(f"  AMY2 azimuthal identity rel diff  = {rel_amy_id:.2e}  [PASS]")
+    print(f"  4x4 chiral Dirac HTL trace err    = {dirac_err:.2e}  [PASS]")
     print(f"  WallGo const-mass factors         = {I_con_noH:.6f} (no Higgs, 20/11), {I_con_H:.6f} (with Higgs, 2.0)  [PASS]")
     print(f"  2D spectral vs AGZ (ln 5={ln5:.4f}): gw=0.05 -> {g2d_005:.4f} ({g2d_005/ln5:.4f}x), gw=0.653 -> {g2d_phys:.4f} ({g2d_phys/ln5:.4f}x) [{time.time()-t1:.2f}s]")
 
@@ -1619,7 +1830,7 @@ def main():
     asym_tb, min_eig_tb, max_eig_tb = check_smooth_detailed_balance(tensors["C_tb_ex"], 11, [6, 6, 6], [-1, -1, -1])
     assert asym_tb < 0.02 and min_eig_tb > 0.0
 
-    # 5D AMY2 HTL weak-coupling convergence & exact C-symmetry singlet decoupling
+    # 5D AMY2 HTL weak-coupling convergence & C-symmetry singlet decoupling
     c_w = inv_rz11 @ w_f @ inv_rp11.T
     b0, g0 = 7, 4
     p1_0 = float(p1_g[b0, g0])
@@ -1642,7 +1853,7 @@ def main():
         pl_vals.append(val)
     a_fit = float(-np.polyfit(np.log([0.05, 0.10, 0.20]), np.log(pl_vals), 1)[0])
     assert 1.90 < a_fit < 2.15, f"Unexpected power-law exponent: {a_fit}"
-    print(f"  Power-law scaling (gw=0.05,0.10,0.20): ratios = 1.0000, {pl_vals[1]/pl_vals[0]:.4f}, {pl_vals[2]/pl_vals[0]:.4f} -> exponent a={a_fit:.3f} (exact LP=2.00)  [PASS]")
+    print(f"  Power-law scaling (gw=0.05,0.10,0.20): ratios = 1.0000, {pl_vals[1]/pl_vals[0]:.4f}, {pl_vals[2]/pl_vals[0]:.4f} -> exponent a={a_fit:.3f} (asymptotic LP=2.00)  [PASS]")
 
     # Dimensionless soft-W rate table at p1 = 1.624 T (no Higgs, WallGo baseline I_const_LP = 20/11 = 1.8182)
     pref_0 = 2.0 * (gw**2 * p1_0 / (8.0 * np.pi)) * w_f[b0, g0]
@@ -1660,7 +1871,7 @@ def main():
         print(f"  {rW:4.2f}  | {vals['0.25'][0]:10.4f}  {vals['0.25'][1]:11.4f}  | {vals['0.5'][0]:10.4f}  {vals['0.5'][1]:11.4f} [{vals['0.5'][2]:.3f},{vals['0.5'][3]:.3f}] | {vals['1.0'][0]:10.4f}  {vals['1.0'][1]:11.4f}")
 
     print("\n" + "=" * 78)
-    print("CHECK 3: Exact BM:xSM2 Effective Potential & Hydrodynamics Validation")
+    print("CHECK 3: BM:xSM2 Effective Potential & Hydrodynamics Validation")
     print("=" * 78)
     t3 = time.time()
     models_map = {}
@@ -1679,7 +1890,7 @@ def main():
         models_map[k_lhs] = (m, th, hy)
         meta_map[k_lhs] = dict(lhs=lhs, Tc=tc, Tn=tn, alpha_n=th.alpha_n, vn_T=vn / tn, mW_T=0.5 * gw * vn / tn, vJ=hy.vJ, vwLTE=lte, row=row)
         print(f"  lhs={lhs:.2f}: Tc={tc:7.3f}, Tn={tn:7.3f}, alpha={th.alpha_n:.6f} (pub {al_pub:.6f}), vn/Tn={vn/tn:.3f}, mW/T={0.5*gw*vn/tn:.3f}, vwLTE={lte:.6f} (pub {lte_pub:.6f}) [PASS]")
-    # Verify exact LTE runaway jump at lhs=0.79 -> 0.80
+    # Verify LTE runaway jump at lhs=0.79 -> 0.80
     m79 = XSMModel(85.0, 0.79, 1.0)
     tn79 = recover_Tn(m79, 0.016418)
     lte79 = XSMHydrodynamics(XSMThermodynamics(m79, tn79, n_pts=90)).find_vwLTE()
@@ -1705,8 +1916,35 @@ def main():
         vMid, return_residual=True
     )
     assert pde_res < 1e-7 and rel_hist < 1e-3
-    print(f"  GMRES exact Cardinal PDE relative residual = {pde_res:.3e} (< 1e-7)  [PASS]")
+    print(f"  GMRES Cardinal PDE relative residual = {pde_res:.3e} (< 1e-7)  [PASS]")
     print(f"  wall_pressure history independence (vw=0.335): P_cold={P_cold:.2f}, P_warm={P_warm:.2f} (rel={rel_hist:.2e})  [PASS]")
+
+    # Check 4b part 1: WallGo AUTO spectral-tail slope rule on converged M=30, N=11 solution at lhs=0.72
+    m72, th72, hy72 = models_map["0.72"]
+    ws72_30 = WallSolver(m72, th72, hy72, make_xsm_particles(m72, "t_qcd"), tensors["C_t_qcd"], M=30, N=11)
+    vw72_30, w72_30, o72_30 = ws72_30.solve_vw(vw_guess=0.273)
+    _, w72_30, o72_30, d72_30 = ws72_30.wall_pressure(vw72_30, w72_30, o72_30)
+    auto_slopes, auto_triggers = check_wallgo_auto_truncation(ws72_30, vw72_30, w72_30, o72_30, d72_30)
+    assert not auto_triggers, f"Unexpected AUTO trigger on updated M=30 grid: {auto_slopes}"
+    print(f"  lhs=0.72 t_QCD (M=30, N=11) converged vw={vw72_30:.5f}; WallGo AUTO tail slopes: "
+          f"chi={auto_slopes['chi']:+.4f}, pz={auto_slopes['pz']:+.4f}, pp={auto_slopes['pp']:+.4f} -> triggers={auto_triggers}  [PASS]")
+    # Check shock heating T+(vJ), T-(vJ) vs Tc across all 5 BM:xSM2 points
+    shock_info = {}
+    for row in BM_XSM2:
+        k = f"{row[0]:.2f}"
+        _, _, hy_k = models_map[k]
+        _, _, Tp_k, Tm_k, _, _, _ = hy_k.find_hydro_boundaries(hy_k.vJ)
+        Tc_k = meta_map[k]["Tc"]
+        shock_info[k] = (hy_k.vJ, Tp_k, Tm_k, Tc_k)
+        if row[0] <= 0.76:
+            assert Tp_k > Tc_k and Tm_k > Tc_k
+        else:
+            assert Tm_k < Tc_k
+    print("  Shock heating at v_max=v_J across BM:xSM2 (T- > Tc for lhs<=0.76, T- < Tc for lhs>=0.78):")
+    for row in BM_XSM2:
+        k = f"{row[0]:.2f}"
+        vJ_k, Tp_k, Tm_k, Tc_k = shock_info[k]
+        print(f"    lhs={k}: vJ={vJ_k:.4f}, T+={Tp_k:6.2f} GeV, T-={Tm_k:6.2f} GeV vs Tc={Tc_k:6.2f} GeV (T- - Tc = {Tm_k - Tc_k:+5.2f} GeV)")
 
     # Share read-only state with forked workers
     _SHARED["models"] = models_map
@@ -1720,7 +1958,7 @@ def main():
     print("=" * 78)
     t5 = time.time()
 
-    # Wave 1: All baselines (27 jobs) in parallel across all 10 workers
+    # Wave 1: All M=24 baselines (27 jobs) in parallel
     wave1 = []
     for row in BM_XSM2:
         k = f"{row[0]:.2f}"
@@ -1733,15 +1971,32 @@ def main():
         wave1.append((("ab_H", k, "const"), k, "tb_ew", "C_tb_H", None, 24, 11, meta_map[k]["row"][7]))
 
     res = {}
+    stale_meta = {}
     LhT_tb = {}
     with ProcessPoolExecutor(max_workers=n_workers, mp_context=ctx) as ex:
         for job_id, vw, lh_t in ex.map(_solve_vw_job, wave1):
             res[job_id] = vw
             if job_id[0] == "base" and job_id[2] == "tb_EW_exact":
                 LhT_tb[job_id[1]] = lh_t
+    res[("conv72", "M24", "t_QCD")] = res[("base", "0.72", "t_QCD")]
+    res[("conv72", "M30", "t_QCD")] = vw72_30
 
-    # Wave 2: All AGZ, AMY2, Ablations, and Convergence jobs (96 jobs) in parallel across all 10 workers!
-    wave2 = []
+    # Wave 2: Place longest diagnostic & M=60 jobs FIRST so they overlap with fast AGZ/AMY2 jobs
+    wave2 = [
+        ("stale_grid", ("stale72", "t_EW",  "M30"), "0.72", "t_ew",  "C_t_wg",  30, 11),
+        ("stale_grid", ("stale72", "t_QCD", "M50"), "0.72", "t_qcd", "C_t_qcd", 50, 11),
+        ("stale_grid", ("stale72", "tb_EW", "M30"), "0.72", "tb_ew", "C_tb_wg", 30, 11),
+        ("stale_grid", ("stale72", "t_QCD", "M30"), "0.72", "t_qcd", "C_t_qcd", 30, 11),
+        ("stale_grid", ("stale_all", "0.74", "M30"), "0.74", "t_qcd", "C_t_qcd", 30, 11),
+        ("stale_grid", ("stale_all", "0.76", "M30"), "0.76", "t_qcd", "C_t_qcd", 30, 11),
+        ("stale_grid", ("stale_all", "0.78", "M30"), "0.78", "t_qcd", "C_t_qcd", 30, 11),
+        ("stale_grid", ("stale_all", "0.80", "M30"), "0.80", "t_qcd", "C_t_qcd", 30, 11),
+        (("conv72", "M60", "t_QCD"),       "0.72", "t_qcd", "C_t_qcd", None, 60, 11, 0.273),
+        (("conv72", "M40", "t_QCD"),       "0.72", "t_qcd", "C_t_qcd", None, 40, 11, 0.273),
+        (("conv72", "M20", "t_QCD"),       "0.72", "t_qcd", "C_t_qcd", None, 20, 11, 0.273),
+        (("conv72", "M30", "t_EW_wgBug"),  "0.72", "t_ew",  "C_t_wg",  None, 30, 11, 0.354),
+        (("conv72", "M30", "tb_EW_wgBug"), "0.72", "tb_ew", "C_tb_wg", None, 30, 11, 0.336),
+    ]
     for row in BM_XSM2:
         k = f"{row[0]:.2f}"
         vt0, vtb0 = res[("base", k, "t_EW_exact")], res[("base", k, "tb_EW_exact")]
@@ -1768,8 +2023,10 @@ def main():
     wave2.append((("conv", "M24_N9", "AGZ_0.5"), "0.74", "tb_ew", "C_tb9", ("agz", 0.5, "tb", False, "htl_higgs"), 24, 9, v74))
 
     with ProcessPoolExecutor(max_workers=n_workers, mp_context=ctx) as ex:
-        for job_id, vw, _ in ex.map(_solve_vw_job, wave2):
+        for job_id, vw, extra in ex.map(_solve_vw_job, wave2):
             res[job_id] = vw
+            if job_id[0] in ("stale72", "stale_all"):
+                stale_meta[job_id] = extra
     print(f"  Completed all {len(wave1)+len(wave2)} wall-velocity solves in {time.time()-t5:.1f}s!\n")
 
     # Print & Assert BM:xSM2 Full Results
@@ -1783,16 +2040,20 @@ def main():
         v_tbb = res[("base", k, "tb_EW_wgBug")]
         print(f"--- lhs={k} (Tn={mt['Tn']:.2f} GeV, vn/Tn={mt['vn_T']:.3f}, mW/T={mt['mW_T']:.3f}, Lh*T={LhT_tb[k]:.2f}) ---")
         print(f"  t_QCD : {v_qcd:.4f} (pub {row[3]:.4f}+-{row[4]:.4f})")
-        print(f"  t_EW  : exact={v_te:.4f}, wgBug={v_teb:.4f} (bug={v_teb-v_te:+.4f}), pub={row[5]:.4f}+-{row[6]:.4f}")
+        print(f"  t_EW  : Csym={v_te:.4f}, wgBug={v_teb:.4f} (bug={v_teb-v_te:+.4f}), pub={row[5]:.4f}+-{row[6]:.4f}")
         print(f"          AGZ [0.25/0.5/0.7/1.0]: {res[('AGZ_t',k,'0.25')]:.4f} / {res[('AGZ_t',k,'0.5')]:.4f} / {res[('AGZ_t',k,'0.7')]:.4f} / {res[('AGZ_t',k,'1.0')]:.4f} "
-              f"(d@0.5={res[('AGZ_t',k,'0.5')]-v_te:+.4f}, {(res[('AGZ_t',k,'0.5')]/v_te-1)*100:+.2f}%)")
+              f"(d@0.5={res[('AGZ_t',k,'0.5')]-v_te:+.4f}, {(res[('AGZ_t',k,'0.5')]/v_te-1)*100:+.2f}%, "
+              f"[1.0,0.25]=[{res[('AGZ_t',k,'1.0')]-v_te:+.4f}, {res[('AGZ_t',k,'0.25')]-v_te:+.4f}])")
         print(f"          AMY2[0.25/0.5/1.0]    : {res[('AMY2_t',k,'0.25')]:.4f} / {res[('AMY2_t',k,'0.5')]:.4f} / {res[('AMY2_t',k,'1.0')]:.4f} "
-              f"(d@0.5={res[('AMY2_t',k,'0.5')]-v_te:+.4f}, {(res[('AMY2_t',k,'0.5')]/v_te-1)*100:+.2f}%)")
-        print(f"  tb_EW : exact={v_tb:.4f}, wgBug={v_tbb:.4f} (bug={v_tbb-v_tb:+.4f}), pub={row[7]:.4f}+-{row[8]:.4f}")
+              f"(d@0.5={res[('AMY2_t',k,'0.5')]-v_te:+.4f}, {(res[('AMY2_t',k,'0.5')]/v_te-1)*100:+.2f}%, "
+              f"[1.0,0.25]=[{res[('AMY2_t',k,'1.0')]-v_te:+.4f}, {res[('AMY2_t',k,'0.25')]-v_te:+.4f}])")
+        print(f"  tb_EW : Csym={v_tb:.4f}, wgBug={v_tbb:.4f} (bug={v_tbb-v_tb:+.4f}), pub={row[7]:.4f}+-{row[8]:.4f}")
         print(f"          AGZ [0.25/0.5/0.7/1.0]: {res[('AGZ_tb',k,'0.25')]:.4f} / {res[('AGZ_tb',k,'0.5')]:.4f} / {res[('AGZ_tb',k,'0.7')]:.4f} / {res[('AGZ_tb',k,'1.0')]:.4f} "
-              f"(d@0.5={res[('AGZ_tb',k,'0.5')]-v_tb:+.4f}, {(res[('AGZ_tb',k,'0.5')]/v_tb-1)*100:+.2f}%)")
+              f"(d@0.5={res[('AGZ_tb',k,'0.5')]-v_tb:+.4f}, {(res[('AGZ_tb',k,'0.5')]/v_tb-1)*100:+.2f}%, "
+              f"[1.0,0.25]=[{res[('AGZ_tb',k,'1.0')]-v_tb:+.4f}, {res[('AGZ_tb',k,'0.25')]-v_tb:+.4f}])")
         print(f"          AMY2[0.25/0.5/1.0]    : {res[('AMY2_tb',k,'0.25')]:.4f} / {res[('AMY2_tb',k,'0.5')]:.4f} / {res[('AMY2_tb',k,'1.0')]:.4f} "
-              f"(d@0.5={res[('AMY2_tb',k,'0.5')]-v_tb:+.4f}, {(res[('AMY2_tb',k,'0.5')]/v_tb-1)*100:+.2f}%)")
+              f"(d@0.5={res[('AMY2_tb',k,'0.5')]-v_tb:+.4f}, {(res[('AMY2_tb',k,'0.5')]/v_tb-1)*100:+.2f}%, "
+              f"[1.0,0.25]=[{res[('AMY2_tb',k,'1.0')]-v_tb:+.4f}, {res[('AMY2_tb',k,'0.25')]-v_tb:+.4f}])")
 
         # Strict physics & benchmark assertions
         if row[0] >= 0.74:
@@ -1803,8 +2064,10 @@ def main():
         assert res[("AMY2_t", k, "0.25")] > res[("AMY2_t", k, "0.5")] > res[("AMY2_t", k, "1.0")]
         assert res[("AMY2_tb", k, "0.25")] > res[("AMY2_tb", k, "0.5")] > res[("AMY2_tb", k, "1.0")]
         assert abs((res[("AMY2_tb", k, "0.5")] - v_tb) - (res[("AGZ_tb", k, "0.5")] - v_tb)) < 0.0015
+        assert abs((res[("AMY2_t", k, "0.5")] - v_te) - (res[("AGZ_t", k, "0.5")] - v_te)) < 0.0015
         if row[0] >= 0.74:
             assert abs(res[("AGZ_tb", k, "0.5")] - v_tb) < abs(res[("AGZ_t", k, "0.5")] - v_te)
+            assert abs(res[("AMY2_tb", k, "0.5")] - v_tb) < abs(res[("AMY2_t", k, "0.5")] - v_te)
 
     # Print & Assert Ablations
     print("\n  Physical Mechanism Ablations (c_M = 0.5):")
@@ -1835,6 +2098,84 @@ def main():
     print(f"    M=24, N= 9: base={res[('conv','M24_N9','base')]:.5f}, d_AGZ={d_agz_n9:+.5f}")
     assert max(abs(d_agz_20 - d_agz_24), abs(d_agz_30 - d_agz_24), abs(d_agz_n9 - d_agz_24)) < 1e-4
     assert max(abs(d_amy_20 - d_amy_24), abs(d_amy_30 - d_amy_24)) < 1e-4
+
+    # Print & Assert lhs=0.72 Continuum Convergence & WallGo v1.1.1 Stale-Grid Bug Reproduction
+    print("\n  lhs=0.72 Baseline Diagnostic (Continuum Convergence & WallGo v1.1.1 Stale-Grid Bug):")
+    c72_vals = [res[("conv72", f"M{M_72}", "t_QCD")] for M_72 in (20, 24, 30, 40, 60)]
+    print("    t_QCD continuum convergence (N=11, updated grid): "
+          + ", ".join(f"M={M_72}:{v:.5f}" for M_72, v in zip((20, 24, 30, 40, 60), c72_vals)))
+    assert abs(c72_vals[3] - c72_vals[4]) < 2e-4 and abs(c72_vals[4] - 0.2731) < 5e-4
+    st_q30, st_q50 = res[("stale72", "t_QCD", "M30")], res[("stale72", "t_QCD", "M50")]
+    st_t30, st_tb30 = res[("stale72", "t_EW", "M30")], res[("stale72", "tb_EW", "M30")]
+    gw_q30, gc_q30, wmh_q, wms_q = stale_meta[("stale72", "t_QCD", "M30")]
+    gw_q50, gc_q50, _, _ = stale_meta[("stale72", "t_QCD", "M50")]
+    gw_t30, gc_t30, wmh_t, wms_t = stale_meta[("stale72", "t_EW", "M30")]
+    gw_tb30, gc_tb30, wmh_tb, wms_tb = stale_meta[("stale72", "tb_EW", "M30")]
+    print(f"    t_QCD  M=30: updated={res[('conv72','M30','t_QCD')]:.4f}, staleGrid={st_q30:.4f} (pub 0.2272+-0.0041), "
+          f"grid_wT={gw_q30:.2f}, grid_cT={gc_q30:+.2f}, wmaxT=[{wmh_q:.1f},{wms_q:.1f}]")
+    print(f"    t_QCD  M=50: staleGrid={st_q50:.4f} (grid_wT={gw_q50:.2f}, grid_cT={gc_q50:+.2f}) -> recovers continuum 0.2731 once M resolves the wall")
+    print(f"    t_EW   M=30: updated={res[('conv72','M30','t_EW_wgBug')]:.4f}, staleGrid={st_t30:.4f} (pub 0.3305+-0.0084), "
+          f"grid_wT={gw_t30:.2f}, grid_cT={gc_t30:+.2f}, wmaxT=[{wmh_t:.1f},{wms_t:.1f}]")
+    print(f"    tb_EW  M=30: updated={res[('conv72','M30','tb_EW_wgBug')]:.4f}, staleGrid={st_tb30:.4f} (pub 0.2994+-0.0069), "
+          f"grid_wT={gw_tb30:.2f}, grid_cT={gc_tb30:+.2f}, wmaxT=[{wmh_tb:.1f},{wms_tb:.1f}]")
+    print("    5-point t_QCD stale-grid contrast across BM:xSM2 (M=30 vs published Fig. 2 left):")
+    for row in BM_XSM2:
+        k = f"{row[0]:.2f}"
+        if k == "0.72":
+            vs, (gw_k, gc_k, wh_k, ws_k) = st_q30, (gw_q30, gc_q30, wmh_q, wms_q)
+        else:
+            vs, (gw_k, gc_k, wh_k, ws_k) = res[("stale_all", k, "M30")], stale_meta[("stale_all", k, "M30")]
+        vu = res[("base", k, "t_QCD")]
+        print(f"      lhs={k}: updated(M=24)={vu:.4f}, staleGrid(M=30)={vs:.4f} (pub {row[3]:.4f}+-{row[4]:.4f}), "
+              f"grid_wT={gw_k:5.2f}, grid_cT={gc_k:+6.2f}, wmaxT=[{wh_k:4.1f},{ws_k:4.1f}]")
+        assert abs(vs - row[3]) < max(0.002, 1.0 * row[4]), f"Stale-grid t_QCD M=30 mismatch at lhs={k}: {vs} vs {row[3]}"
+    assert st_q50 > 0.270, f"Stale-grid t_QCD M=50 failed to recover continuum: {st_q50}"
+    assert st_t30 < res[("conv72", "M30", "t_EW_wgBug")] - 0.010
+    assert st_tb30 < res[("conv72", "M30", "tb_EW_wgBug")] - 0.020
+
+    # Print & Assert Headline Range & c_M Sign-Dependence Summary (Reviewer Request 1)
+    print("\n  Headline Range & Magnetic-Screening Sign-Dependence Summary:")
+    pct_central_all = []
+    pct_by_series = {}
+    for label, sp_prefix, base_key, meth in [
+        ("tb_EW AGZ",  "AGZ_tb",  "tb_EW_exact", "AGZ"),
+        ("tb_EW AMY2", "AMY2_tb", "tb_EW_exact", "AMY2"),
+        ("t_EW  AGZ",  "AGZ_t",   "t_EW_exact",  "AGZ"),
+        ("t_EW  AMY2", "AMY2_t",  "t_EW_exact",  "AMY2"),
+    ]:
+        vals_05 = []
+        vals_full = []
+        for row in BM_XSM2:
+            k = f"{row[0]:.2f}"
+            vb = res[("base", k, base_key)]
+            p05 = (res[(sp_prefix, k, "0.5")] / vb - 1.0) * 100.0
+            vals_05.append((p05, k))
+            pct_central_all.append((p05, label, k))
+            for cm in ("0.25", "0.5", "1.0"):
+                vals_full.append(((res[(sp_prefix, k, cm)] / vb - 1.0) * 100.0, k, cm))
+        pct_by_series[label] = (vals_05, vals_full)
+        lo05, hi05 = min(vals_05), max(vals_05)
+        loF, hiF = min(vals_full), max(vals_full)
+        print(f"    {label:10s} (c_M=0.5): {lo05[0]:+.2f}% (lhs={lo05[1]}) to {hi05[0]:+.2f}% (lhs={hi05[1]}) | "
+              f"full c_M in [0.25,1.0]: {loF[0]:+.2f}% to {hiF[0]:+.2f}%")
+    lo_all, hi_all = min(pct_central_all), max(pct_central_all)
+    tb_full_all = [x[0] for x in pct_by_series["tb_EW AGZ"][1] + pct_by_series["tb_EW AMY2"][1]]
+    t_full_all = [x[0] for x in pct_by_series["t_EW  AGZ"][1] + pct_by_series["t_EW  AMY2"][1]]
+    print(f"    OVERALL central (c_M=0.5): {lo_all[0]:+.2f}% ({lo_all[1]}, lhs={lo_all[2]}) to {hi_all[0]:+.2f}% ({hi_all[1]}, lhs={hi_all[2]})")
+    print(f"    OVERALL c_M in [0.25,1.0]: tb_EW [{min(tb_full_all):+.2f}%, {max(tb_full_all):+.2f}%], "
+          f"t_EW [{min(t_full_all):+.2f}%, {max(t_full_all):+.2f}%]")
+    # Verify sign reversal across c_M at weaker transitions (0.72, 0.74) and strictly negative at stronger (0.76-0.80)
+    assert hi_all[0] > 0.0 and abs(round(hi_all[0], 2) - 0.01) < 1e-9 and abs(round(lo_all[0], 2) - (-1.52)) < 1e-9
+    for k in ("0.72", "0.74"):
+        for sp_prefix, base_key in [("AGZ_t", "t_EW_exact"), ("AMY2_t", "t_EW_exact"), ("AGZ_tb", "tb_EW_exact"), ("AMY2_tb", "tb_EW_exact")]:
+            vb = res[("base", k, base_key)]
+            assert res[(sp_prefix, k, "0.25")] > vb > res[(sp_prefix, k, "1.0")], f"Expected c_M sign flip at lhs={k}, {sp_prefix}"
+    for k in ("0.76", "0.78", "0.80"):
+        for sp_prefix, base_key in [("AGZ_t", "t_EW_exact"), ("AMY2_t", "t_EW_exact"), ("AGZ_tb", "tb_EW_exact"), ("AMY2_tb", "tb_EW_exact")]:
+            vb = res[("base", k, base_key)]
+            for cm in ("0.25", "0.5", "1.0"):
+                assert res[(sp_prefix, k, cm)] < vb, f"Expected negative shift at lhs={k}, {sp_prefix}, c_M={cm}"
+    print("    Sign dependence verified: flips sign with c_M at lhs=0.72, 0.74; strictly negative at lhs=0.76-0.80  [PASS]")
 
     print("\n" + "=" * 78)
     print(f"ALL CHECKS PASSED in {time.time() - t_total:.1f}s!")

@@ -10,65 +10,92 @@ PC-008184 (PC-8184) VERIFICATION SUITE: Dark-Exciton Trapping in Collective 1:1 
   Fig.1 L-MFE N=2500 (g_col=200.0 meV): k_Marcus=0.4682, k_LMFE=0.4449 ps^-1 (ratio=0.950, k_bare=0.1353)
 
 [CHECK 2] Theorem 1: 4-Channel Decomposition & Iso-Gap Monotonicity at Fixed E_+ = 300 meV
-  Sample: 1:1 uphill (dG-lamD=300, lamA=100, lamD=20, VDA=10, Q=100, tau_ex=1000 ps, N=1000)
+  Sample: 1:1 uphill (dG-lamD=300, lamA=100, lamD=20, VDA=10, Q=100, tau_ex=1000 ps, N=1000, F_NC=1 baseline)
 
   Bath: GOA solvent (Chem. Sci. 2025)
     Pos-det (g=150, dc=+225.0) | |X+|^2=0.20 | k+A=0.4027 k+D=5.0274e-03 k+-=2.093e-06 Gcav=39.197 | A/D=8.0092e+01 A/cav=0.01027 | Phi_A=0.01017
     Resonant(g=300, dc=   0.0) | |X+|^2=0.50 | k+A=1.0066 k+D=1.2568e-02 k+-=8.117e-07 Gcav=22.789 | A/D=8.0092e+01 A/cav=0.04417 | Phi_A=0.04228
     Neg-det (g=400, dc=-233.3) | |X+|^2=0.64 | k+A=1.2885 k+D=1.6088e-02 k+-=2.807e-07 Gcav=15.132 | A/D=8.0092e+01 A/cav=0.08515 | Phi_A=0.07839
-    Verified: A/D invariance = 1.000000; Phi_A(Neg)/Phi_A(Res)=1.854x, Phi_A(Pos)/Phi_A(Res)=0.240x
+    Verified: A/D invariance = 1.000000; Phi_A(Neg)/Phi_A(Res)=1.854x, Phi_A(Pos)/Phi_A(Res)=0.240x; g=150 peak pos-det Phi=0.01562 vs res(g=E+=370.7) Phi=0.09660 (6.18x lower)
 
   Bath: High-freq BO (Lai JCP 2024)
     Pos-det (g=150, dc=+225.0) | |X+|^2=0.20 | k+A=0.4027 k+D=7.4309e+00 k+-=2.946e-03 Gcav=39.197 | A/D=5.4186e-02 A/cav=0.01027 | Phi_A=0.00856
     Resonant(g=300, dc=   0.0) | |X+|^2=0.50 | k+A=1.0066 k+D=1.8577e+01 k+-=1.035e-03 Gcav=22.789 | A/D=5.4186e-02 A/cav=0.04417 | Phi_A=0.02378
     Neg-det (g=400, dc=-233.3) | |X+|^2=0.64 | k+A=1.2885 k+D=2.3779e+01 k+-=3.445e-04 Gcav=15.132 | A/D=5.4186e-02 A/cav=0.08515 | Phi_A=0.03223
-    Verified: A/D invariance = 1.000000; Phi_A(Neg)/Phi_A(Res)=1.355x, Phi_A(Pos)/Phi_A(Res)=0.360x
+    Verified: A/D invariance = 1.000000; Phi_A(Neg)/Phi_A(Res)=1.355x, Phi_A(Pos)/Phi_A(Res)=0.360x; g=150 peak pos-det Phi=0.01475 vs res(g=E+=374.1) Phi=0.07191 (4.88x lower)
 
   Bath: Debye-Drude (ARPC 2026)
     Pos-det (g=150, dc=+225.0) | |X+|^2=0.20 | k+A=0.4027 k+D=3.9380e+00 k+-=2.548e-03 Gcav=39.197 | A/D=1.0225e-01 A/cav=0.01027 | Phi_A=0.00925
     Resonant(g=300, dc=   0.0) | |X+|^2=0.50 | k+A=1.0066 k+D=9.8449e+00 k+-=2.515e-03 Gcav=22.789 | A/D=1.0225e-01 A/cav=0.04417 | Phi_A=0.02995
     Neg-det (g=400, dc=-233.3) | |X+|^2=0.64 | k+A=1.2885 k+D=1.2602e+01 k+-=1.674e-03 Gcav=15.132 | A/D=1.0225e-01 A/cav=0.08515 | Phi_A=0.04448
-    Verified: A/D invariance = 1.000000; Phi_A(Neg)/Phi_A(Res)=1.485x, Phi_A(Pos)/Phi_A(Res)=0.309x
+    Verified: A/D invariance = 1.000000; Phi_A(Neg)/Phi_A(Res)=1.485x, Phi_A(Pos)/Phi_A(Res)=0.309x; g=150 peak pos-det Phi=0.01486 vs res(g=E+=372.4) Phi=0.07401 (4.98x lower)
 
-[CHECK 3] Exact Non-Secular Bloch-Redfield + Lindblad (N=8) & Collective NE-FGR
+[CHECK 3] Full Non-Secular Bloch-Redfield + Lindblad (N=8) & Collective NE-FGR
   BR(N=8) GOA g=300.0 dc=  0.0: k+D=1.1008e-02 (rat=1.000000), k+-=1.0147e-04 (rat=1.000000), Gcav=22.789
   BR(N=8) GOA g=150.0 dc=225.0: k+D=4.4034e-03 (rat=1.000000), k+-=2.6159e-04 (rat=1.000000), Gcav=39.197
   BR(N=8) BO  g=300.0 dc=  0.0: k+D=1.1390e+01 (rat=1.000000), k+-=9.0595e-02 (rat=1.000000), Gcav=6.227
   BR(N=8) DL  g=300.0 dc=  0.0: k+D=8.6229e+00 (rat=1.000000), k+-=3.1433e-01 (rat=1.000000), Gcav=6.227
-  NE-FGR (BO, E+=300): k(200fs)=13.0039 vs E-FGR=13.0040 ps^-1; finite-t ratio det/res = 0.400000 (exact 2|X+|^2 = 0.400000)
+  NE-FGR (BO, E+=300): k(200fs)=13.0039 vs E-FGR=13.0040 ps^-1; finite-t ratio det/res = 0.400000 (analytic 2|X+|^2 = 0.400000)
 
-[CHECK 4] Static Disorder: Exact Faddeeva Resolvent & Detuning-Invariant Dark Photonic Sum Rule
+[CHECK 4] Static Disorder: Non-Perturbative Faddeeva Resolvent & Detuning-Invariant Dark Photonic Sum Rule
   Faddeeva pole (E+=300, sig=75=E+/4): Res E_ren=310.91 meV, G_pole=0.3880 (vs FGR 0.7665) | Det E_ren=304.64 meV, G_pole=0.2275 (vs FGR 0.3066)
   Non-perturbative level-repulsion ratio (A/D_stat)_det / (A/D_stat)_res = 0.6822 (< 1: extra 32% penalty on detuning!)
-  Arrowhead N=2000 (g=300.0, dc=   0.0, sig=5.0): exact_dark_ph=2.771559e-04 vs PT=2.776389e-04 (ratio=0.99826)
-  Arrowhead N=2000 (g=150.0, dc=   0.0, sig=5.0): exact_dark_ph=1.111402e-03 vs PT=1.110556e-03 (ratio=1.00076)
-  Arrowhead N=2000 (g=150.0, dc= 225.0, sig=5.0): exact_dark_ph=1.120327e-03 vs PT=1.110556e-03 (ratio=1.00880)
-  Arrowhead N=2000 (g=150.0, dc=-100.0, sig=5.0): exact_dark_ph=1.112927e-03 vs PT=1.110556e-03 (ratio=1.00214)
-  LP dissolution test (g=150, dc=225, E-=75, sig=20): exact_dark_ph=0.2018 vs PT=0.0178 (11.4x jump!)
+  Arrowhead N=2000 (g=300.0, dc=   0.0, sig=5.0): dark_ph=2.771559e-04 vs PT=2.776389e-04 (ratio=0.99826)
+  Arrowhead N=2000 (g=150.0, dc=   0.0, sig=5.0): dark_ph=1.111402e-03 vs PT=1.110556e-03 (ratio=1.00076)
+  Arrowhead N=2000 (g=150.0, dc= 225.0, sig=5.0): dark_ph=1.120327e-03 vs PT=1.110556e-03 (ratio=1.00880)
+  Arrowhead N=2000 (g=150.0, dc=-100.0, sig=5.0): dark_ph=1.112927e-03 vs PT=1.110556e-03 (ratio=1.00214)
+  LP dissolution test (g=150, dc=225, E-=75, sig=20): dark_ph=0.2018 vs PT=0.0178 (11.4x jump!)
+  Static-disorder vs vibrational-phonon crossover sigma_stat* (lamD=20 meV, N=1000):
+    GOA Res E+=150 | k_ph=8.9625e-02 | sig*_FGR= 34.34 (E+/s=4.37) | sig*_pole= 35.66 meV (E+/s=4.21, E_ren=154.84)
+    GOA Res E+=300 | k_ph=1.2568e-02 | sig*_FGR= 60.42 (E+/s=4.97) | sig*_pole= 62.03 meV (E+/s=4.84, E_ren=307.02)
+    GOA Det E+=300 | k_ph=5.0274e-03 | sig*_FGR= 60.42 (E+/s=4.97) | sig*_pole= 61.08 meV (E+/s=4.91, E_ren=302.81)
+    BO  Res E+=150 | k_ph=6.0264e+01 | sig*_FGR= 69.57 (E+/s=2.16) | sig*_pole= 87.77 meV (E+/s=1.71, E_ren=179.38)
+    BO  Res E+=300 | k_ph=1.8577e+01 | sig*_FGR= 99.70 (E+/s=3.01) | sig*_pole=113.10 meV (E+/s=2.65, E_ren=328.78)
+    BO  Det E+=300 | k_ph=7.4309e+00 | sig*_FGR= 99.70 (E+/s=3.01) | sig*_pole=105.14 meV (E+/s=2.85, E_ren=311.00)
+    DL  Res E+=150 | k_ph=1.8268e+01 | sig*_FGR= 54.71 (E+/s=2.74) | sig*_pole= 64.29 meV (E+/s=2.33, E_ren=168.47)
+    DL  Res E+=300 | k_ph=9.8449e+00 | sig*_FGR= 92.71 (E+/s=3.24) | sig*_pole=102.57 meV (E+/s=2.92, E_ren=323.25)
+    DL  Det E+=300 | k_ph=3.9380e+00 | sig*_FGR= 92.71 (E+/s=3.24) | sig*_pole= 96.74 meV (E+/s=3.10, E_ren=309.02)
 
-[CHECK 5] Live Non-Perturbative L-MFE Verification (Pure NumPy, NMol=200)
-  5A. Two-regime UP->D scattering (VDA=0, Q=inf, N=200, NTraj=16):
+[CHECK 5] Live Non-Perturbative L-MFE Verification (Pure NumPy)
+  5A. Two-regime UP->D scattering (VDA=0, Q=inf):
     N=200 g=150.0 dc= 0.0 lamD= 5.0 | k_LMFE=4.0993e-03 | k_cl=3.8331e-03 | k_QM=2.2316e-02 (QM/cl=5.82x) | P_D=0.0144 P_LP=0.00002
+    N=200 g=150.0 dc= 0.0 lamD=20.0 | k_LMFE=3.7284e-02 | k_cl=1.5332e-02 | k_QM=8.9266e-02 (QM/cl=5.82x) | P_D=0.0807 P_LP=0.00029
     N=400 g=150.0 dc= 0.0 lamD=50.0 | k_LMFE=2.4943e+00 | k_cl=3.8427e-02 | k_QM=2.2373e-01 (QM/cl=5.82x) | P_D=0.7625 P_LP=0.00117
     N=200 g=300.0 dc= 0.0 lamD=20.0 | k_LMFE=8.2274e-04 | k_cl=1.0783e-03 | k_QM=1.2518e-02 (QM/cl=11.61x) | P_D=0.0125 P_LP=0.00002
   5B. Lindblad-Voigt Quantum Zeno & Lorentzian-Wing Verification (lamD=0, N=200, NTraj=8):
     Barrierless g=400, Q=10 (Zeno)  | Phi_LMFE=0.006105 | Phi_Voigt=0.005910 (err=3.31%) | Phi_Marcus=0.011489 (V/M=0.512)
     Barrierless g=400, Q=30 (Zeno)  | Phi_LMFE=0.026274 | Phi_Voigt=0.026258 (err=0.06%) | Phi_Marcus=0.033692 (V/M=0.773)
     Uphill      g=150, Q=10 (Wing)  | Phi_LMFE=0.000944 | Phi_Voigt=0.000938 (err=0.65%) | Phi_Marcus=0.000028 (V/M=34.121)
-  5C. Exact Non-Condon Transition-State Factor F_NC (g=300, dc=0, lamD=20, Q=inf, N=200, NTraj=16):
-    Same-sign: kp/k0 = 0.7611 vs exact F_NC = 0.7574 | Opp-sign: km/k0 = 1.3477 vs exact F_NC = 1.3811
+  5C. Perturbative Non-Condon Factor F_NC Validity & Pole Test (lamD=20, lamA=100, dG-lamD=300, VDA=10):
+    Algebraic opposite-sign pole E+* = 100*(sqrt(5)-1) = 123.6068 meV (bare D-A crossing energy)
+    Regulating scales: 2*(lamD/lamA)^(1/4)*VDA = 13.37 meV, sig_dyn = 32.15 meV, 2|X+|E+*/sqrt(200) = 12.36 meV
+    E+=400.0 [VALID    ] denom_opp=400.00 eta_opp= 0.10 | opp: km/k0=  0.98 vs F_NC=     1.00 | same: kp/k0=0.990 vs F_NC=1.000
+    E+=300.0 [VALID    ] denom_opp=255.28 eta_opp= 0.13 | opp: km/k0=  1.35 vs F_NC=     1.38 | same: kp/k0=0.761 vs F_NC=0.757
+    E+=250.0 [VALID    ] denom_opp=182.92 eta_opp= 0.18 | opp: km/k0=  1.75 vs F_NC=     1.87 | same: kp/k0=0.653 vs F_NC=0.622
+    E+=200.0 [BREAKDOWN] denom_opp=110.56 eta_opp= 0.29 | opp: km/k0=  2.72 vs F_NC=     3.27 | same: kp/k0=0.550 vs F_NC=0.477
+    E+=150.0 [BREAKDOWN] denom_opp= 38.20 eta_opp= 0.84 | opp: km/k0=  6.21 vs F_NC=    15.42 | same: kp/k0=0.557 vs F_NC=0.328
+    E+=124.0 [BREAKDOWN] denom_opp=  0.57 eta_opp=56.50 | opp: km/k0=  8.82 vs F_NC= 47483.87 | same: kp/k0=0.717 vs F_NC=0.251
+    E+=100.0 [PAST-POLE] denom_opp=-34.16 eta_opp=  inf | opp: km/k0=  9.15 vs F_NC=     8.57 | same: kp/k0=0.757 vs F_NC=0.182
+    Steady-state UP-normalized slope at E+=124 (0.2-1.0 ps, k_Marcus=1.669e-03):
+      k_opp_ss=9.8401e-02 ps^-1 -> k_opp_ss/k_Marcus = 59.0x (strictly finite vs F_opp=47484!)
+    Pole regulators at E+=124: VDA=(1, 10, 20) meV -> km/k0 = (19.07, 8.82, 4.79); N=(50, 200) -> km/k0 = (7.45, 8.82)
   5D. Equal-Gap Detuning Penalty & CW-Pulsed Yield Equivalence in L-MFE (Q=100, N=200, NTraj=8):
     Resonant (g=300,dc=0):   Phi_pulsed=0.03178, Phi_CW=0.03049 (PA=0.1043, Nabs=3.42, rel_diff=4.0%)
     Detuned  (g=150,dc=225): Phi_pulsed=0.00778, Phi_CW=0.00752 (PA=0.0349, Nabs=4.65, rel_diff=3.3%)
     Equal-gap Det/Res yield ratio in L-MFE: pulsed=0.2449, CW=0.2467 (analytic ~0.2405)
 
-[CHECK 6] Rate-vs-Yield Decoupling, CW Recycling Paradox, Bath Comparison, Phase Maps & SR
-  6A. CW Gray-State Recycling Paradox (g=150, dc=0, lamD=20, Set II, VL=10 meV, k+D=2.0 ps^-1):
-    Q=   10.0 | k_CW=3.006e-05 ps^-1, PA(10ns)=0.2601 | Phi_CW=Phi_pulsed=2.7677e-05 (N_abs/A=3.6e+04)
-    Q=   50.0 | k_CW=1.419e-05 ps^-1, PA(10ns)=0.1349 | Phi_CW=Phi_pulsed=1.4155e-04 (N_abs/A=7.1e+03)
-    Q=  100.0 | k_CW=7.829e-06 ps^-1, PA(10ns)=0.0782 | Phi_CW=Phi_pulsed=2.8966e-04 (N_abs/A=3.5e+03)
-    Q= 1000.0 | k_CW=1.970e-06 ps^-1, PA(10ns)=0.0226 | Phi_CW=Phi_pulsed=2.9721e-03 (N_abs/A=3.4e+02)
-    Q=    inf | k_CW=1.316e-06 ps^-1, PA(10ns)=0.0162 | Phi_CW=Phi_pulsed=1.3032e-02 (N_abs/A=7.7e+01)
+[CHECK 6] Rate-vs-Yield Decoupling, Self-Consistent CW Paradox, Baths, Phase Maps & SR
+  6A. Self-Consistent CW Gray-State Recycling Paradox (g=150, dc=0, lamD=20, Set II, VL=10 meV, model QM FGR k+D=0.089625 ps^-1):
+    Optimal Q* (numerical eigenvalue) = 36.93 vs closed-form analytic Q* = 37.46 (rel_err=1.44%)
+    Q=   5.0 | k_CW=1.3800e-05 ( 1.83x) | PA(10ns)=0.1289 (0.97x) | Phi_CW=Phi_pulsed=1.3753e-05 (coll 5425.0x, N_abs/A=7.3e+04)
+    Q=  10.0 | k_CW=5.2764e-05 ( 7.01x) | PA(10ns)=0.4101 (3.09x) | Phi_CW=Phi_pulsed=2.7510e-05 (coll 2712.2x, N_abs/A=3.6e+04)
+    Q=  20.0 | k_CW=1.6183e-04 (21.50x) | PA(10ns)=0.8024 (6.04x) | Phi_CW=Phi_pulsed=5.5033e-05 (coll 1355.7x, N_abs/A=1.8e+04)
+    Q*=36.93 | k_CW=2.3738e-04 (31.54x) | PA(10ns)=0.9092 (6.84x) | Phi_CW=Phi_pulsed=1.0166e-04 (coll  734.0x, N_abs/A=9.8e+03)
+    Q=  50.0 | k_CW=2.2032e-04 (29.28x) | PA(10ns)=0.8940 (6.73x) | Phi_CW=Phi_pulsed=1.3768e-04 (coll  541.9x, N_abs/A=7.3e+03)
+    Q= 100.0 | k_CW=1.3529e-04 (17.98x) | PA(10ns)=0.7563 (5.69x) | Phi_CW=Phi_pulsed=2.7566e-04 (coll  270.7x, N_abs/A=3.6e+03)
+    Q=1000.0 | k_CW=2.1098e-05 ( 2.80x) | PA(10ns)=0.2425 (1.83x) | Phi_CW=Phi_pulsed=2.7612e-03 (coll   27.0x, N_abs/A=3.6e+02)
+    Q=   inf | k_CW=7.5252e-06 ( 1.00x) | PA(10ns)=0.1329 (1.00x) | Phi_CW=Phi_pulsed=7.4611e-02 (coll    1.0x, N_abs/A=1.3e+01)
+    Voigt low-Q cross-check: Q*_Voigt=20.94 | Peak k_CW=395.4x, Phi coll=67.7x | Q=10 k_CW=234.8x, Phi coll=80.7x
   6B. Dark->LP Drain at Q=inf (dG=150, BO W=200, tau_ex=65.8 ps, Phi_bare=0.4692):
     N=10^3: k+A/kb=131.1x, k_D->-=0.0179 ps^-1 -> Phi_A=0.3541 (< Phi_bare!)
     N=10^6: k+A/kb=131.1x, k_D->-=1.79e-05 ps^-1 -> Phi_A=0.5162 (> Phi_bare!)
@@ -82,8 +109,9 @@ PC-008184 (PC-8184) VERIFICATION SUITE: Dark-Exciton Trapping in Collective 1:1 
   6G. 2D Phase Map Thermoneutral (dG=0,   lamA=200, VDA=5) [BO, Q=366]: RegI=  0.0%, RegII(decoupled)= 37.2%, RegIII= 62.8%
   6G. 2D Phase Map Mod. uphill   (dG=150, lamA=100, VDA=10) [BO, Q=366]: RegI=  0.0%, RegII(decoupled)= 65.3%, RegIII= 34.7%
   6G. 2D Phase Map Strong uphill (dG=320, lamA=100, VDA=10) [BO, Q=366]: RegI= 74.4%, RegII(decoupled)= 25.6%, RegIII=  0.0%
+  6G. Strong-uphill Region I across Q=100..366 & 3 baths (GOA/BO/DL): 68.1%-80.2%
   6H. Fei et al. (2026) Table 1 check: UP rate=1.45x, yield=0.424 < 0.503 (Region II); LP rate=2.06x, yield=0.680 > 0.503 (Region I)
 
 ========================================================================================
-ALL CHECKS PASSED SUCCESSFULLY in 22.11 s!
+ALL CHECKS PASSED SUCCESSFULLY in 49.69 s!
 ========================================================================================

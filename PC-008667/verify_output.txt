@@ -1,6 +1,17 @@
-==============================================================================
-PC-008667 VERIFICATION SUITE: WRINGING-FILM POST-EQUILIBRATION DRIFT
-==============================================================================
+================================================================================
+PC-008667 VERIFICATION SUITE (REVISED): WRINGING-FILM POST-EQUILIBRATION DRIFT
+================================================================================
+
+[Group 0] Parameter Provenance Summary (Sourced vs Chosen/Unsourced)
+  SOURCED: SI exact (k_B, N_A, g, T_ref=293.15 K); ISO 3650 (9x30 & 9x35 mm);
+           NIST Mono 180 (w_bev=0.5 mm p.15/18, steel E=210 GPa & rho=7800 kg/m^3 p.26,
+           App. D V_i=139/139/86/40e-8 mm^2/N); NIST WebBook 293.15 K saturation
+           (water, n-heptane, n-decane, n-dodecane); Persson 2008 (alpha~2, beta~0.4*q0*h_rms).
+  CHOSEN / UNSOURCED: h_rms (3-12 nm, base 6 nm; Scen IV 8 nm), lam0=5 um, H=0.8, lam1=5 nm,
+           gamma_P=0.45, u_pl=0.45*h_rms; H_p, A_H, m_creep (0.001-0.015), chi_pl (0.5/0.8),
+           tau_creep=1 s; alpha_bev (1.0-1.5e-3), L_bl=5 mm, theta_deg (20/5 deg), D_air;
+           all mineral-oil/grease properties; humid bridge coeffs (f_br_0, f_br_eq, c_br, tau_nucl);
+           scenario initial conditions (u_init, V_init, V_nv, eta_override, t0=1 h).
 
 [Group 1] 2D Rectangular Saint-Venant Factor & Bruggeman Flow Factors
   [PASS] c_R(Square 1:1, lam=1.000): analytic=0.421731, 2D-PDE=0.421417, rel_err=7.46e-04
@@ -11,12 +22,17 @@ PC-008667 VERIFICATION SUITE: WRINGING-FILM POST-EQUILIBRATION DRIFT
   [PASS] Bruggeman phi_g(20)=0.997506 matches 1-1.0/x^2=0.997500
   [PASS] Percolation cutoff: phi_p(0)=phi_g(0)=0 at A_c=0.50
 
-[Group 2] Yang-Persson Spectral Contact Law & Lambert-W_{-1} Equilibria
+[Group 2] Yang-Persson Spectral Law, Lambert-W_{-1} Equilibria & Contact-Area Audit
   [PASS] Yang-Persson spectral integral vs exponential [0.01-25 MPa]: alpha=2.435, beta=3.4368e-03, max_rel_err=1.85e-03
   [PASS] Fixed-f_w Lambert-W_-1: u_W=17.701736 nm vs root=17.701736 nm (err=1.7e-23 m)
   [PASS] Fixed-volume Lambert-W_-1 (h_liq=5nm): u_W=17.974110 nm vs root=17.974110 nm
   [PASS] Constant-V elastocapillary sensitivity d(u)/d(ln h_liq): num=-4.5032 nm, ana=-4.5032 nm
-  [PASS] NIST baseline (h_liq=5nm): u_eq=17.97 nm, f_w=0.28, F_adh=233.1 N, A_r=2.99e-04 cm^2
+  Illustrative trace-oil state (h_liq=5 nm, chosen): u_eq=17.97 nm, f_w=0.28, F_adh=233.1 N
+  Contact-area audit vs NIST Mono 180 electrical area (~1e-5 cm^2 from R~0.003 Ohm):
+    Mechanical plastic limit A_pl = F_adh/H_p = 2.99e-04 cm^2 (29.9x LARGER than 1e-5 cm^2)
+    Persson elastic limit    A_el             = 5.59e-04 cm^2 (55.9x LARGER than 1e-5 cm^2)
+    Holm electrical spots (R=0.003 Ohm, rho_e=2.2e-7): N=1 -> 4.22e-05 cm^2, N=10 -> 4.22e-06 cm^2
+  [PASS] Discrepancy quantified transparently: A_pl=2.99e-04 cm^2 is 29.9x NIST 1e-5 cm^2 (NOT claimed consistent)
 
 [Group 3] Closed-Form Timescales at T = 293.15 K (ISO 9x30 mm Steel-Steel, h_rms=6 nm)
   Fluid              | u_eq(nm) | tau_sq(h) | tau_imb(h) | tau_evap(d) |  Lam_evap
@@ -31,16 +47,16 @@ PC-008667 VERIFICATION SUITE: WRINGING-FILM POST-EQUILIBRATION DRIFT
   heavy_oil_grease   |    12.94 |     4.317 |     52.952 | 45726328.060 |  2.54e+08
   [PASS] Heavy oil/grease squeeze-out (4.32 h at f_w=1) & non-volatility
 
-[Group 4] All Five NIST Regimes, Lyapunov Decay & Analytic Turnaround Time
-  [PASS] Regime I-a (Oil/grease squeeze-out): monotonic shrink, dL(10d)=-3.21 nm
-  [PASS] Regime I-b (Humid Kelvin-bridge + creep): monotonic shrink, dL(10d)=-2.29 nm
-  [PASS] Regime II-a (Water+oil-trace drying): monotonic grow, dL(10d)=+5.19 nm
-  [PASS] Regime II-b (Edge-oil fillet imbibition): monotonic grow, dL(10d)=+8.50 nm
-  [PASS] Regime IIIa (C12 bevel+slit SHRINK->GROW): min=-7.83 nm @0.18d -> dL(30d)=-5.25 nm
-  [PASS] Regime IIIp (Pure C12 SHRINK->GROW): min=-7.63 nm -> dL(30d)=-4.23 nm
-  [PASS] Regime IV (Over-compressed oil + creep GROW->SHRINK): peak=+0.42 nm @3.46h -> dL(15d)=+0.14 nm
+[Group 4] Illustrative Parameter-Regime Scenarios (Qualitative NIST Mono 180 Signatures)
+  [PASS] Scenario I-a [chosen eta=1 Pa*s, u0=26nm, fw0=0.25]: monotonic shrink, dL(10d)=-3.21 nm
+  [PASS] Scenario I-b [chosen RH=50%, c_br=0.002, f_br=0.002->0.025]: monotonic shrink, dL(10d)=-2.29 nm
+  [PASS] Scenario II-a [chosen water+15% oil, RH=45%, fw0=0.90]: monotonic grow, dL(10d)=+5.19 nm
+  [PASS] Scenario II-b [chosen eta=1.5 Pa*s, u0=13.5nm, Phi0=3.0]: monotonic grow, dL(10d)=+8.50 nm
+  [PASS] Scenario IIIa [chosen C12+oil, u0=22nm, Phi0~2.3]: SHRINK->GROW min=-7.83 nm @0.18d -> dL(30d)=-5.25 nm
+  [PASS] Scenario IIIp [chosen pure C12, u0=22nm, Phi0~2.3]: SHRINK->GROW min=-7.63 nm -> dL(30d)=-4.23 nm
+  [PASS] Scenario IV [chosen h_rms=8nm, eta=1.5, chi_pl=0.8, du0=-2nm]: GROW->SHRINK peak=+0.42 nm @3.46h -> dL(15d)=+0.14 nm
   [PASS] Analytic Lambert-W_-1 t_rev=3.63 h vs ODE=3.46 h (ratio=1.049)
-  [PASS] Regime V (3-phase GROW->SHRINK->GROW): peak=+2.12nm @0.13d -> trough=-1.12nm @0.56d -> dL(30d)=+1.36nm
+  [PASS] Scenario V [chosen C12+oil, eta=0.25, u0=13nm, Phi0~3.7]: 3-phase peak=+2.12nm @0.13d -> trough=-1.12nm @0.56d -> dL(30d)=+1.36nm
   [PASS] Lyapunov dOmega/dt <= 0 [I-a ]: max(dOmega)=-5.472e-07 J/m^2
   [PASS] Lyapunov dOmega/dt <= 0 [II-a]: max(dOmega)=-1.184e-06 J/m^2
   [PASS] Lyapunov dOmega/dt <= 0 [II-b]: max(dOmega)=-7.482e-06 J/m^2
@@ -54,17 +70,61 @@ PC-008667 VERIFICATION SUITE: WRINGING-FILM POST-EQUILIBRATION DRIFT
   [PASS] Variational identity A0*d(omega)/dV == (kT/v_m)ln(RH_K/RH_amb) (bevel): rel_err=9.38e-11
   [PASS] U-shaped valley u_eq(Phi) [nm]: Phi=0.2:20.82 > 0.5:16.81 > 1.0:13.36 < 2.0:21.72 < 4.0:24.15
 
-[Group 5] Time-Dependent 2D Rectangular Spatial PDE Validation (Regime IIIa, 10 d)
+[Group 5] Time-Dependent 2D Rectangular Spatial PDE Validation (Scenario IIIa, 10 d)
   [PASS] 2D spatial PDE vs reduced ODE max |u_PDE - u_ODE| = 3.308e-04 nm (< 1e-3 nm)
 
-[Group 6] Thin-Block Winkler Elastocapillary Bending PDE (a=4.5 mm & b=15 mm)
-  [PASS] 0.5 mm ultra-thin block exponential screening at d/a=0.3: |w(0)|=2.79e-04 nm (l_el=0.41 mm)
-  [PASS] 25 mm block rigid across width (a/l_el=0.58): w(0)/w_rigid=0.9847
-  [PASS] 50 mm block rigid across width (a/l_el=0.35): w(0)/w_rigid=0.9981
-  [PASS] 5 mm block width Winkler lever sign reversal during monotonic drying: w(0)=-0.084 -> +1.788 nm
-  [PASS] 9 mm block length Winkler lever sign reversal during monotonic drying: w(0)=-0.199 -> +1.807 nm
+[Group 6] Two-Way Coupled Time-Dependent 2D Nonlinear Kirchhoff Plate + ODE (9x30 mm)
+  [PASS] 2D BFS plate 1D-reduction patch test (nu=0): 1D=-0.080286 nm vs 2D=-0.080286 nm (diff=2.55e-09 nm)
+  [PASS] 2D BFS plate full-dry rigid shift patch test: w(0,0)=3.00000000 nm vs exact 3.00000000 nm
+  [6a] Day-scale two-way coupled 2D plate + ODE (n-dodecane, f_w0=0.95, 1h -> 30d):
+    Rigid ODE  | u(1h,1d,5d,30d)=(13.49,13.73,14.33,16.75) nm | dL(30d)=+3.26 nm
+    H= 0.5 mm | u(1h,1d,5d,30d)=(13.39,13.31,13.28,43.27) nm | dd(30d)=4.50 mm | 2D-dip=-0.309 nm | dL(30d)=+29.88 nm
+    H= 5.0 mm | u(1h,1d,5d,30d)=(13.33,13.20,13.09,14.02) nm | dd(30d)=2.66 mm | 2D-dip=-0.161 nm | dL(30d)=+0.70 nm
+    H= 9.0 mm | u(1h,1d,5d,30d)=(13.41,13.37,13.52,15.21) nm | dd(30d)=2.53 mm | 2D-dip=+0.000 nm | dL(30d)=+1.80 nm
+    H=25.0 mm | u(1h,1d,5d,30d)=(13.54,13.63,14.02,16.07) nm | dd(30d)=2.46 mm | 2D-dip=+0.000 nm | dL(30d)=+2.53 nm
+    H=50.0 mm | u(1h,1d,5d,30d)=(13.58,13.71,14.21,16.54) nm | dd(30d)=2.45 mm | 2D-dip=+0.000 nm | dL(30d)=+2.96 nm
+  [PASS] Monotonic convergence to rigid ODE over 30 d: dL(5,9,25,50mm)=(+0.70,+1.80,+2.53,+2.96) nm -> rigid=+3.26 nm
+  [PASS] 2D nonlinear plate negative-lever dip is sub-nm at H=5 mm (-0.161 nm) and vanishes at H=9 mm (+0.000 nm)
+  [PASS] H=0.5 mm exhibits early center screening (|dL(5d)|=0.11 nm) + accelerated dry-rim recession (dd(30d)=4.50 vs 2.46 mm)
+  [6b] 6-year coupled 2D plate + ODE vs Alvarez et al. (2018) (obs: 0.5mm ~0, 5mm +3, 9mm -3 nm/yr):
+    Water (45% RH, WebBook):
+      H= 0.5mm | dd[1y,6y]=(4.50,4.50)mm | uc[1h,1y,6y]=(9.37,43.21,43.17)nm | slope(1-6y)=-0.008 nm/yr
+      H= 5.0mm | dd[1y,6y]=(4.50,4.50)mm | uc[1h,1y,6y]=(9.33,39.67,39.63)nm | slope(1-6y)=-0.007 nm/yr
+      H= 9.0mm | dd[1y,6y]=(4.50,4.50)mm | uc[1h,1y,6y]=(9.30,38.28,38.25)nm | slope(1-6y)=-0.007 nm/yr
+      H=25.0mm | dd[1y,6y]=(4.50,4.50)mm | uc[1h,1y,6y]=(9.75,35.60,35.56)nm | slope(1-6y)=-0.007 nm/yr
+    n-Dodecane (WebBook):
+      H= 0.5mm | dd[1y,6y]=(4.50,4.50)mm | uc[1h,1y,6y]=(13.41,43.21,43.17)nm | slope(1-6y)=-0.008 nm/yr
+      H= 5.0mm | dd[1y,6y]=(4.50,4.50)mm | uc[1h,1y,6y]=(13.34,39.67,39.63)nm | slope(1-6y)=-0.007 nm/yr
+      H= 9.0mm | dd[1y,6y]=(4.50,4.50)mm | uc[1h,1y,6y]=(13.42,38.28,38.25)nm | slope(1-6y)=-0.007 nm/yr
+      H=25.0mm | dd[1y,6y]=(4.50,4.50)mm | uc[1h,1y,6y]=(13.54,35.60,35.56)nm | slope(1-6y)=-0.007 nm/yr
+    Light mineral oil (rho_v=1e-6):
+      H= 0.5mm | dd[1y,6y]=(0.23,0.48)mm | uc[1h,1y,6y]=(13.02,12.78,12.76)nm | slope(1-6y)=-0.005 nm/yr
+      H= 5.0mm | dd[1y,6y]=(0.22,0.46)mm | uc[1h,1y,6y]=(12.96,12.72,12.64)nm | slope(1-6y)=-0.016 nm/yr
+      H= 9.0mm | dd[1y,6y]=(0.22,0.45)mm | uc[1h,1y,6y]=(13.03,12.78,12.79)nm | slope(1-6y)=+0.001 nm/yr
+      H=25.0mm | dd[1y,6y]=(0.22,0.45)mm | uc[1h,1y,6y]=(13.15,12.91,13.05)nm | slope(1-6y)=+0.029 nm/yr
+    Tuned 4-yr oil (rho_v=5e-5, artificial):
+      H= 0.5mm | dd[1y,6y]=(3.74,4.50)mm | uc[1h,1y,6y]=(13.40,13.15,43.17)nm | slope(1-6y)=+4.287 nm/yr
+      H= 5.0mm | dd[1y,6y]=(2.18,4.50)mm | uc[1h,1y,6y]=(13.34,13.37,39.63)nm | slope(1-6y)=+5.757 nm/yr
+      H= 9.0mm | dd[1y,6y]=(2.10,4.50)mm | uc[1h,1y,6y]=(13.41,14.46,38.25)nm | slope(1-6y)=+5.644 nm/yr
+      H=25.0mm | dd[1y,6y]=(2.07,4.50)mm | uc[1h,1y,6y]=(13.53,15.32,35.56)nm | slope(1-6y)=+4.814 nm/yr
+    Tuned 12-yr oil (rho_v=1.5e-5, artificial):
+      H= 0.5mm | dd[1y,6y]=(1.37,4.50)mm | uc[1h,1y,6y]=(13.40,13.20,43.17)nm | slope(1-6y)=+7.152 nm/yr
+      H= 5.0mm | dd[1y,6y]=(1.09,3.21)mm | uc[1h,1y,6y]=(13.34,13.01,15.25)nm | slope(1-6y)=+0.437 nm/yr
+      H= 9.0mm | dd[1y,6y]=(1.07,3.02)mm | uc[1h,1y,6y]=(13.41,13.50,16.18)nm | slope(1-6y)=+0.537 nm/yr
+      H=25.0mm | dd[1y,6y]=(1.07,2.92)mm | uc[1h,1y,6y]=(13.53,14.05,16.98)nm | slope(1-6y)=+0.582 nm/yr
+  [PASS] Alvarez et al. falsification (published fluids): max |slope(1-6yr)|=0.0285 nm/yr (<< |3| nm/yr obs)
+  [PASS] Alvarez et al. falsification (tuned multi-yr oil): 5mm & 9mm BOTH drift positive (+0.44, +0.54 nm/yr; never opposite signs)
+  [PASS] Alvarez et al. falsification (thickness ordering): H=25 mm (+0.582 nm/yr) drifts MORE than 5-9 mm during partial drying
+  [PASS] Local perimeter h_men=u(dOmega_w) check: 30d dL=(+1.07,+1.97,+2.57) nm, 5mm dip=+0.000 nm, 6yr slopes=(+0.444,+0.524,+0.582) nm/yr
+  [PASS] 2D BFS mesh convergence (H=5 mm, 6x10 -> 8x14 -> 12x20): 30d dL=(+0.724,+0.699,+0.681) nm [rel=2.64%], dip=(-0.129,-0.161,-0.159) nm, 6yr slope=(+0.4365,+0.4431,+0.4502) nm/yr [rel=1.57%]
+  [6c] Unsourced-parameter robustness of 6-year Alvarez falsification (rho_v=1.5e-5, 6x10 BFS):
+    h_rms=3 nm   | slopes(5,9,25mm)=(-0.004,-0.002,+0.067) nm/yr | 2D-dip(5,9mm)=(-0.021,+0.000) nm
+    h_rms=12 nm  | slopes(5,9,25mm)=(+8.582,+7.543,+6.405) nm/yr | 2D-dip(5,9mm)=(+0.000,+0.000) nm
+    m_creep x3   | slopes(5,9,25mm)=(+0.363,+0.494,+0.547) nm/yr | 2D-dip(5,9mm)=(-0.125,+0.000) nm
+    theta=45 deg | slopes(5,9,25mm)=(+0.690,+0.678,+0.717) nm/yr | 2D-dip(5,9mm)=(-0.107,+0.000) nm
+  [PASS] Alvarez falsification robust across all 4 unsourced-parameter perturbations (no opposite-sign 5/9mm drift, 9mm dip=0.000 nm)
 
-[Group 7] Cross-Material, Cross-Roughness, Regime Map & Experimental Benchmarks
+[Group 7] Cross-Material, Cross-Roughness, Regime Map & Lipus et al. Sensitivity
   Pair           | E*(GPa) | u_eq,oil | tau_sq(h) | Creep10d |  DryReb
   Steel/Steel    |   114.5 |  17.22nm |      4.24 |  -0.15nm | +5.93nm
   ZrO2/ZrO2      |   114.5 |  17.41nm |      4.13 |  -0.02nm | +5.90nm
@@ -77,10 +137,12 @@ PC-008667 VERIFICATION SUITE: WRINGING-FILM POST-EQUILIBRATION DRIFT
     h_rms= 6.0 nm -> u_eq=17.22 nm, tau_sq=  4.24 h, rebound(0.9->0.2) ~ +4.51 nm
     h_rms=12.0 nm -> u_eq=44.26 nm, tau_sq=  1.18 h, rebound(0.9->0.2) ~ +9.02 nm
   [PASS] Smoother faces squeeze slower: tau_sq(3nm)=20.92h > (6nm)=4.24h > (12nm)=1.18h
-  [PASS] Lipus et al. (2022) grease (+200nm, 1h->16h): predicted dL=-13.76 nm (obs -10 nm +/- 55 nm CMC)
-  [PASS] Alvarez et al. (2018) 5-yr creep-only bound: 1->5yr=-0.0091 nm/yr, 1h->5yr=-0.0481 nm/yr (<< |3| nm/yr obs)
+  Lipus et al. (2022) Table 7 sensitivity audit (0.32 -> 0.31 um, 55 nm CMC; NOT a validation test):
+    Fixed V (9x30, eta=1 Pa*s): u_init=200 nm -> dL=-13.76 nm; u_init=300 nm -> dL=-41.67 nm (ratio=3.03x)
+    ISO 9x35 mm (25 mm blocks), u_init in [200,300] nm, eta in [0.5,5] Pa*s: dL spans [-65.71, -2.93] nm
+  [PASS] Lipus et al. non-validation confirmed: >3x sensitivity to unmeasured u_init (-13.76 vs -41.67 nm), total spread 62.8 nm
   [PASS] 2D Regime Map coexistence verified: ['G', 'G->S->G', 'S->G']
 
-==============================================================================
-ALL 48/48 CHECKS PASSED in 1.46 s.
-==============================================================================
+================================================================================
+ALL 53/53 CHECKS PASSED in 50.11 s.
+================================================================================

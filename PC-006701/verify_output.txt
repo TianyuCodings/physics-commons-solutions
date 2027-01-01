@@ -1,63 +1,85 @@
 ==============================================================================
-PILLAR 1: EXACT 2-LOOP 3D PHI^6 TRICRITICAL RG & GLOBAL INSTABILITY THEOREM
+PILLAR 1: 2-LOOP 3D PHI^6 TRICRITICAL RG & FULL 7-COUPLING GPR FLOW
 ==============================================================================
-  [OK] 2-loop SU(3)xSU(3)xP sextic beta tensor verified vs Wirtinger 3rd derivs: max rel err = 8.13e-16
-  [OK] Exact O(18) anomalous exponents: theta_u0=11/19, theta_u4=1/19, theta_xi1=1/76, theta_xi1^(1,1)=23/38
-  [OK] Exact wing log exponents sigma_wing(N)=(N-26)/(5(3N+22)): Z2=-1/5, O(2)=-6/35, O(4)=-11/85, O(18)=-2/95
-  [OK] Algebraic resultant R(y) [deg 6]: 0 real non-O(2Nf^2) rays for ALL 3 <= Nf <= 17; bifurcation at Nf+ = 17.423692 > 16.5
-  [OK] Anomalous SU(3)xSU(3) (xi_2 != 0) Sylvester resultant [deg 4]: 0 real roots
-  [OK] Gradient-flow metric G > 0: spec(G) = [  1.       1.283   36.511  153.7061], C_abc asymmetry = 0.00e+00
-  [OK] O(18) ray stability eig(J-I) = [-0.736842 -0.736842 -0.052632  1.      ] (exact: -14/19, -14/19, -1/19, +1)
-  [OK] GPR (xi_1=0, xi_2>0) runaway hits V6=0 along Phi ~ exp(i theta) I_3 (t_min=1/3): l_inst * xi2_0^(19/14) = 24.0163
+  [OK] 2-loop SU(3)^2xP sextic beta tensor vs Wirtinger 3rd derivs: max rel err = 8.13e-16
+  [OK] 2-loop O(18) tricritical exponents: theta_u0=11/19, theta_u4=1/19, theta_xi1=1/76, theta_xi1^(1,1)=23/38
+  [OK] Leading 2-loop wing log exponents sigma_wing(N)=(N-26)/(5(3N+22)): Z2=-1/5, O(2)=-6/35, O(4)=-11/85, O(18)=-2/95
+  [OK] Tricritical resultant R(y) [deg 6]: 0 real non-O(2Nf^2) rays for 3<=Nf<=17; Nf+ = 17.423692
+  [OK] Anomalous SU(3)^2 (xi_2!=0) tricritical Sylvester resultant [deg 4]: 0 real roots
+  [OK] Unique gradient metric G > 0 (null_dim=1): spec(G) = [  1.       1.283   36.511  153.7061], C_abc asym = 0.00e+00
+  [OK] O(18) tricritical eig(J-I) = [-0.736842 -0.736842 -0.052632  1.      ] (rational: -14/19, -14/19, -1/19, +1)
+  [OK] Multicritical (m2=g1=g2=0) GPR runaway along t_min=1/3: l_inst*|xi2_0/k1_0|^(19/14) = 24.0163
+  [OK] 7-coupling 3D LPA-Phi^6 FRG (a=b=0) vs 18x18 trace (3.54e-14) & Fejos 2201.07909 (6.66e-16); Tr(A2'')=5.2e-18
+  [OK] 1-loop pert. gamma_A2: beta_xi2=(2-2eps+15 u1-3 u2)xi2 (O(18) gamma=15/13 eps); d=3 UV (0.10,0.05) flips at l=2.028,
+       hits u1+u2/3=0 at l=3.706 (xi2/xi2_0: min=0.315 -> end=0.817)
+  [OK] 7-coupling FRG integer deg-6 proof (real r=-1.03878436, 0; detM=0 roots [-6.50140, -1.38432, +3.00000] inconsistent; g1=0 => b_g1=-0.2882;
+       g1=g2=0 plane unbounded below for (L2,xi2)!=(0,0)): 0 interacting real FPs with xi2!=0; 2 at xi2=0:
+       O(18) WF (m2=-0.31496, g1=0.43763): 2 rel dirs, omega_xi2=+2.7586 (IR-irrelevant)
+       Fejos C~^3_2 (m2=-0.38262, g1=0.59726, g2=-0.62042, L1=0.55319, L2=-0.62278, G3=2.13380):
+       7x7 eigs = [-1.1181, +0.3546-4.2880i, +0.3546+4.2880i, +2.4679, +7.2815, +7.9925, +18.1335] (1 rel dir, nu=0.8944; Schur 3x3: [-1.2064, +2.6853, +9.0749], nu=0.8289),
+       omega_xi2=+7.9925 (strongly IR-irrelevant), min V4=0.1836>0, min V6=0.3901>0
+  [OK] Mass-tuned 7-coupling FRG flows (all UV pos-def V4,V6 > 0; UV-basin dichotomy):
+       (i)   g2=-0.30, xi2=-10  (m2_c=-0.293666): flows to C~^3_2 (dist=0.0144), xi2 -> -6.43e-23
+       (ii)  g2=+0.05, L2=-2, xi2=-1 (m2_c=-0.420932): crosses g2=0 to C~^3_2 (dist=0.0151), xi2 -> -5.61e-25
+       (iii) g2=+0.20, L2=0, xi2=-1 (m2_c=-0.239715): misses C~^3_2 (dist=2.39), g1=0 at l=3.722 (xi2=-2.116, min V6=-0.549)
 
 ==============================================================================
-PILLAR 2: UNIFIED LATTICE TRICRITICAL-LOG & PHYSICAL-SPACING RE-ANALYSIS
+PILLAR 2: FIT-DEPENDENT LATTICE TRICRITICAL-LOG & PHYSICAL-SPACING ANALYSIS
 ==============================================================================
-  [Staggered fixed-Nf aT_c(am) LO fits (Nt=4,6,8, dof=1): MF vs exact O(2) log (m0=1)]
+  [Staggered beta_c(am) fits (O(2) c1^eff=0 threshold L_zero=0.4481 << 1):]
+    2107.12739 (mu=0) Nt=4 [N=6]: MF LO+NLO beta_tr=5.2571(0.0071), chi2/dof=0.399 (AICc=19.20) | Pure-LO log(free m0): 2.260 (AICc=24.78, L_min=0.406) | Pure-LO(m0=1): 12.018 | LO+NLO log(m0=1): 0.439 (A1=-0.061(0.112))
+    2107.12739 (mu=0) Nt=6 [N=5]: MF LO+NLO beta_tr=5.2563(0.0160), chi2/dof=0.748 (AICc=31.50) | Pure-LO log(free m0): 2.278 (AICc=34.56, L_min=0.507) | Pure-LO(m0=1): 10.245 | LO+NLO log(m0=1): 0.785 (A1=-0.325(0.228))
+    2512.15418 (mu_i) Nt=4 [N=9]: MF LO+NLO beta_tr=5.3455(0.0106), chi2/dof=0.487 (AICc=13.72) | Pure-LO log(free m0): 0.430 (AICc=13.38, L_min=0.499) | Pure-LO(m0=1): 2.760 | LO+NLO log(m0=1): 0.419 (A1=-0.486(0.127))
+    2512.15418 (mu_i) Nt=6 [N=6]: MF LO+NLO beta_tr=5.3213(0.0271), chi2/dof=0.771 (AICc=20.31) | Pure-LO log(free m0): 1.052 (AICc=21.16, L_min=0.966) | Pure-LO(m0=1): 1.908 | LO+NLO log(m0=1): 0.793 (A1=-1.203(0.437))
+  [Staggered fixed-Nf aT_c(am) 3-point LO fits (Nt=4,6,8, dof=1, m0=1): MF vs O(2)-log]
     2512.15418 (mu_i) Nf=4: MF aT_tr=+0.0834(0.0019) [chi2=  0.94]  ->  O(2)-LOG aT_tr=+0.0939(0.0016) [chi2=  0.41]
     2512.15418 (mu_i) Nf=5: MF aT_tr=+0.0640(0.0011) [chi2= 17.97]  ->  O(2)-LOG aT_tr=+0.0765(0.0010) [chi2=  0.16]
     2512.15418 (mu_i) Nf=6: MF aT_tr=+0.0516(0.0010) [chi2= 64.83]  ->  O(2)-LOG aT_tr=+0.0662(0.0009) [chi2= 15.98]
     2107.12739 (mu=0) Nf=5: MF aT_tr=+0.0504(0.0010) [chi2=314.36]  ->  O(2)-LOG aT_tr=+0.0649(0.0008) [chi2=189.30]
     2107.12739 (mu=0) Nf=6: MF aT_tr=-0.0048(0.0018) [chi2=  6.70]  ->  O(2)-LOG aT_tr=+0.0236(0.0015) [chi2=  4.76]
     2107.12739 (mu=0) Nf=7: MF aT_tr=-0.0275(0.0020) [chi2= 16.25]  ->  O(2)-LOG aT_tr=+0.0068(0.0017) [chi2= 12.64]
-  [OK] 2107.12739 Nt=4 beta(am) MF baseline reproduced: beta_tr=5.2571(0.0071), chi2/dof=0.399
-  [OK] 2512.15418 Nt=4 beta(am): pure LO O(2)-log (chi2/dof=0.430, AICc=13.38) beats MF LO+NLO (0.487, 13.72)
-  [OK] Wilson Nt=8..12 in 1/Nt^2: chi2/dof=11.73 (published 12.07) vs true a/sqrt(t0) O(a^2): chi2/dof=0.633, BIC=2.83
-       -> O(a^2) continuum mass: sqrt(t0)m_PS=0.0512(0.0082) => m_PS,E^cont = 68.9 +/- 11.2 MeV (95% CL <= 91 MeV)
-       -> Tricritical MF LO: a_tr=0.0363 fm (BIC=2.23) | Z2-LOG LO (M0=pi): a_tr=0.0465 fm (BIC=2.45)
+  [OK] Wilson Nt=8..12 in 1/Nt^2: sqrt(t0)m0=0.1242, chi2/dof=11.73 (published 12.07) vs physical a/sqrt(t0) (n=3, dof=1):
+       -> Pure O(a^2):   sqrt(t0)m=+0.0512(0.0082) => m_cont = +68.9 +/- 11.2 MeV (chi2/dof=0.633, BIC=2.83)
+       -> Linear O(a):   sqrt(t0)m=-0.2300(0.0162) => m_cont = -309.8 +/- 22.8 MeV (chi2/dof=0.482, BIC=2.68) [negative!]
+       -> Tric MF LO:    a_tr   = 0.0363 fm (chi2/dof=0.032, BIC=2.23)
+       -> Tric Z2-LOG:   a_tr   = 0.0465 fm (chi2/dof=0.255, BIC=2.45)
+       -> Nt=6..12 O(a)+O(a^2): m_cont = -89.7 +/- 95.8 MeV (chi2/dof=0.027, BIC=4.19)
   [OK] Wilson aT(a m_PS) [8..12] LO: MF aT_tr=0.04072 (chi2/dof=0.710) -> Z2-LOG aT_tr=0.04743 (chi2/dof=0.0065)
-  [OK] Falsifiable Wilson Nt=16 predictions (a=0.0878 fm): O(a^2)=219.6 MeV | Tric-MF=189.4 MeV | Tric-LOG=178.6 MeV
+  [OK] Wilson Nt=16 predictions (sqrt(t0)T_E=0.10430, a=0.0878 fm): O(a^2)=219.6 | Tric-MF=189.4 | Tric-LOG=178.6 | O(a)=170.0 MeV
 
 ==============================================================================
-PILLAR 3: 6-LOOP COMPLEX-CFT WALKING (xi_1=0) vs CUBIC-ANOMALY SCALING (xi_1>0)
+PILLAR 3: 6-LOOP COMPLEX-CFT WALKING (xi_1=0) & CUBIC-ANOMALY ESTIMATES
 ==============================================================================
-  [Exact 6-loop complex-CFT walking eigenvalue omega_walk = Delta_walk - 3]
+  [6-loop complex-CFT walking eigenvalue omega_walk = Delta_walk - 3 (Pade & PBL)]
     Nf=2: 1-loop=0.5455+0.2571i | Pade[3/2]=+0.632+0.117i, [2/3]=+0.554+0.018i | PBL(b=1) [3/2]=-0.212-0.238i (xi/xi0=2.8e+11), [2/3]=+0.087-0.257i (xi/xi0=4.1e+10)
     Nf=3: 1-loop=1.0000+1.1547i | Pade[3/2]=+0.020+0.902i, [2/3]=+0.269+1.019i | PBL(b=1) [3/2]=+0.131+0.952i (xi/xi0=7.3e+02), [2/3]=+0.281+0.942i (xi/xi0=7.9e+02)
     Nf=4: 1-loop=0.5032+1.4475i | Pade[3/2]=+0.166+1.131i, [2/3]=+0.205+1.155i | PBL(b=1) [3/2]=+0.187+1.279i (xi/xi0=1.4e+02), [2/3]=+0.211+1.165i (xi/xi0=2.2e+02)
-  [OK] Nf=3 1-loop UV walking ODE: xi_walk/xi_0 = 40.7 | 6-loop cCFT Re(eta)=0.0699, y_h=2.465
-  [OK] Walking Z2 endpoint mass (xi_1=0, m_UV=600..800 MeV): m_pi^{c,walk} ~ 0.17 .. 8.23 MeV
-  [OK] Exact Landau Z2 CEP: h_c = xi_1^3/(162*sqrt(6)*lam^2), (m_pi^c)^2 = xi_1^3/(486*lam^2*f_pi), sigma_1st verified to <1e-12
-  [Lattice bound -> Implied upper bound on xi_1(T_chi)/xi_1^vac]
-    HISQ Nt=6 (1701.03548)     (m_pi^c<= 50.0 MeV): MFA(lam=15)<=0.610, MFA(lam=20)<=0.739, 3D-RG(RRS17)<=3.65
-    Wilson O(a^2) 95% CL       (m_pi^c<= 91.0 MeV): MFA(lam=15)<=0.910, MFA(lam=20)<=1.102, 3D-RG(RRS17)<=7.49
-    Wilson cons. (2001.04398)  (m_pi^c<=110.0 MeV): MFA(lam=15)<=1.032, MFA(lam=20)<=1.251, 3D-RG(RRS17)<=9.40
-    Mobius DWF (2606.28086)    (m_pi^c<=137.0 MeV): MFA(lam=15)<=1.195, MFA(lam=20)<=1.448, 3D-RG(RRS17)<=12.23
-    Target future chiral lat.  (m_pi^c<= 15.0 MeV): MFA(lam=15)<=0.273, MFA(lam=20)<=0.331, 3D-RG(RRS17)<=0.86
+  [OK] Nf=3 Pade+PBL(b=0..5) spread: omega_walk = (0.16+/-0.14) +/- i(0.96+/-0.08),
+       Re(eta) = 0.0845+/-0.0008 (6L [2/2]; 5+6L spread 0.077+/-0.010, y_h=2.462), asym xi/xi0 = 4.3e+02..1.3e+03, 1-loop UV ODE = 40.7
+  [OK] Model-estimated walking Z2 mass (xi_1=0, m_UV=600..800 MeV): m_pi^{c,walk} ~ 0.09 .. 8.36 MeV
+  [OK] Landau mean-field Z2 CEP: h_c = xi_1^3/(162*sqrt(6)*lam^2), (m_pi^c)^2 = xi_1^3/(486*lam^2*f_pi), sigma_1st verified to <1e-12
+  [Model-dependent estimate: Published lattice bound -> implied xi_1(T_chi)/xi_1^vac]
+    HISQ Nt=6 (1701.03548)     (m_pi^c<= 50.0 MeV): MFA(lam=15)<=0.610, MFA(lam=20)<=0.739, 3D-RG-est(RRS17)<=3.65
+    Wilson cons. (2001.04398)  (m_pi^c<=110.0 MeV): MFA(lam=15)<=1.032, MFA(lam=20)<=1.251, 3D-RG-est(RRS17)<=9.40
+    Mobius DWF (2606.28086)    (m_pi^c<=137.0 MeV): MFA(lam=15)<=1.195, MFA(lam=20)<=1.448, 3D-RG-est(RRS17)<=12.23
+    Target future chiral lat.  (m_pi^c<= 15.0 MeV): MFA(lam=15)<=0.273, MFA(lam=20)<=0.331, 3D-RG-est(RRS17)<=0.86
 
 ==============================================================================
-PILLAR 4: 3-POINT CORRELATORS, EXACT GW (R=1/2) & 1-PT SPECTRAL THEOREM
+PILLAR 4: 3-POINT CORRELATORS, GW (R=1/2) IDENTITIES & 1-PT SPECTRAL THEOREM
 ==============================================================================
   [OK] All 5832 local 3-pt correlators verified in terms of 1 form factor F_3 (332 nonzero, E^146 = 1/4)
   [OK] Legendre transform verified: xi_1^IR(T) = C_Y(T) / chi_M(T)^3 (rel err < 1e-8)
-  [OK] Finite-m Hermitian (1,4,6) invariants: SSS=[0, 3m, 15m^3, +1/2], PSP=[0, 1m, 3m^3, -1/2]
-       -> Ward sum SSS+PSP = 4m W_X2 + 18m^3 W_X3 (Y_R=0); Axial proj (SSS-3*PSP)/2 = C_Y + 3m^3 W_X3 (X2=0)
-  [OK] Exact Continuum & GW (R=1/2, 5 doublers) config-by-config identities (Chi_PSP === Delta_pidel/m,
+  [OK] Finite-m Hermitian (1,4,6) invariants: d3W_SSS=[0, 3m, 15m^3, +1/2], d3W_PSP=[0, 1m, 3m^3, -1/2]
+       -> Ward sum d3W_SSS+d3W_PSP = 4m W_X2 + 18m^3 W_X3 (Y_R=0); Axial proj (d3W_SSS-3*d3W_PSP)/2 = C_Y + 3m^3 W_X3
+  [OK] Continuum & GW (R=1/2, 5 doublers) config-by-config identities (Chi_PSP === Delta_pidel/m,
        Ward diff = 8m sum lam^2 fac^2/den^3, Axial proj = n0/(2m^3) + m^3 sum fac^3/den^3): max rel err = 1.50e-15
-  [OK] General-Nf (Nf=3,4,5) GW cyclic zero-mode cancellation verified to < 1e-12 (positivity unique to Nf=3)
-  [OK] 1-pt Dirac spectral obstruction verified: beta-function integrals exact to < 1e-11;
-       ultra-IR spike at m=1e-4 gives A_nz=1.49986 (->1.5), lam_rms/m^(3/2)=0.56555 (->0.56569)
+  [OK] General-Nf (Nf=2..5) GW Ward kernel 4 L_eff R_eff^(Nf-1) sin((Nf-1)theta) verified (<1e-12; non-negative iff Nf<=3, unique to Nf=3 among Nf>=3)
+  [OK] 1-pt Dirac spectral obstruction (H-UC): closed-form J(alpha) verified to <1e-13 (J(1)=pi/32, J(inf)=pi/16);
+       C^inf counterexample rho=m^2 exp(-(lam/m^4)^2) at m=1e-2: I_W/m^8=0.443113 (->sqrt(pi)/4=0.443113),
+       A_nz/m^3=0.886227, lam_rms/m^4=0.707107, yet rho(0)/((16/pi)m^3 I_W)=4.43e+17 (violates (H-UC))
+  [OK] Power-law beta-function integrals verified to <1e-11; unconditional ultra-IR spike at m=1e-4:
+       A_nz=1.49986 (->1.5), lam_rms/m^(3/2)=0.56555 (->0.56569)
 
 ==============================================================================
-ALL PC-006701 VERIFICATION CHECKS PASSED (0 errors, 0 warnings, 0.40 s)
+ALL PC-006701 VERIFICATION CHECKS PASSED (0 errors, 0 warnings, 7.39 s)
 ==============================================================================

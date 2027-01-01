@@ -6,12 +6,17 @@ Standalone verification script for Physics Commons problem PC-006585:
 Dependencies: Python 3 standard library + numpy + scipy ONLY.
 No network access and no external files required. All published tables,
 BGL Dispersive Matrix form-factor covariance matrices, and vector-extracted
-experimental spectra/limits are embedded directly with source citations.
+experimental spectra/limits are embedded directly with verified source citations.
 """
+
+import os
+for _v in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS",
+           "VECLIB_MAXIMUM_THREADS", "NUMEXPR_NUM_THREADS"):
+    os.environ[_v] = "1"
 
 import time
 import numpy as np
-from scipy.optimize import minimize
+from scipy.optimize import minimize, minimize_scalar
 from scipy.interpolate import CubicSpline, PchipInterpolator
 from scipy.special import erf
 from scipy.stats import chi2
@@ -19,7 +24,7 @@ from scipy.stats import chi2
 T_START = time.time()
 
 # ==============================================================================
-# EMBEDDED PUBLISHED INPUTS (ALL DIRECTLY FROM PRIMARY ARXIV SOURCES)
+# EMBEDDED PUBLISHED INPUTS (DIRECTLY FROM PRIMARY ARXIV SOURCES)
 # ==============================================================================
 
 # 1. Fundamental constants (PDG 2024 / HFLAV 2024 arXiv:2411.18639)
@@ -39,16 +44,16 @@ MB_MS = 4.18                 # GeV (MSbar m_b(m_b))
 MS_MS = 0.093                # GeV (MSbar m_s)
 MB_1S = 4.75                 # GeV (1S mass, Felkl et al. 2111.04327)
 
-# HFLAV 2024 (2411.18639 prodfrac/prodfractions.tex L161, life_mix L275)
+# HFLAV 2024 (arXiv:2411.18639, PRD 113, 012008 (2026))
 R_FPM_F00 = 1.052
 SR_FPM_F00 = 0.031
 F_PM_HFLAV = R_FPM_F00 / (1.0 + R_FPM_F00)        # 0.512671
-SF_PM_HFLAV = SR_FPM_F00 / (1.0 + R_FPM_F00)**2   # 0.007366
+SF_PM_HFLAV = SR_FPM_F00 / (1.0 + R_FPM_F00)**2   # 0.007362
 F_00_HFLAV = 1.0 - F_PM_HFLAV                     # 0.487329
 TAU_RATIO_HFLAV = 1.076                           # tau(B+)/tau(B0) = 1.076 +- 0.004
 
 # 2. Ciuchini et al. (arXiv:2607.03531, July 2026) Dispersive Matrix BGL FFs
-#    Appendix A Table II (pole masses), Eq. (susceptibilities), Appendix B Tables III-VI
+#    Appendix A Table V (pole masses) & susceptibilities; Appendix B Tables VI-IX
 M_BS_0M = [5.367, 5.984]
 M_BS_1M = [5.415, 6.012]
 M_BS_1P = [5.829, 6.295]
@@ -70,7 +75,7 @@ def build_corr(upper_rows):
     return C
 
 
-# Table III (tab:BGL_BtoK): [a0_fp, a1_fp, a2_fp, a1_f0, a2_f0, a0_fT, a1_fT, a2_fT]
+# Table VI (tab:BGL_BtoK): [a0_fp, a1_fp, a2_fp, a1_f0, a2_f0, a0_fT, a1_fT, a2_fT]
 BK_MEAN = np.array([0.0304, -0.0313, -0.073, -0.451, 0.28, 0.0620, -0.012, -0.22])
 BK_STD = np.array([0.0005, 0.0084, 0.027, 0.035, 0.11, 0.0014, 0.025, 0.10])
 BK_CORR = build_corr([
@@ -85,7 +90,7 @@ BK_CORR = build_corr([
 ])
 BK_COV = np.outer(BK_STD, BK_STD) * BK_CORR
 
-# Table IV (tab:BGL_BtoKst_1, LQCD DM vector/axial)
+# Table VII (tab:BGL_BtoKst_1, LQCD DM vector/axial)
 BKS_LQCD_VA_MEAN = np.array([0.0418, -0.066, 0.00, 0.0326, -0.042, -0.01, -0.019, -0.03, -0.068, -0.02])
 BKS_LQCD_VA_STD = np.array([0.0023, 0.063, 0.23, 0.0030, 0.073, 0.23, 0.021, 0.11, 0.076, 0.24])
 BKS_LQCD_VA_CORR = build_corr([
@@ -102,7 +107,7 @@ BKS_LQCD_VA_CORR = build_corr([
 ])
 BKS_LQCD_VA_COV = np.outer(BKS_LQCD_VA_STD, BKS_LQCD_VA_STD) * BKS_LQCD_VA_CORR
 
-# Table V (tab:BGL_BtoKst_2, LQCD DM tensor)
+# Table VIII (tab:BGL_BtoKst_2, LQCD DM tensor)
 BKS_LQCD_T_MEAN = np.array([0.0202, -0.034, -0.02, -0.052, 0.00, -0.112, 0.01])
 BKS_LQCD_T_STD = np.array([0.0016, 0.040, 0.24, 0.034, 0.21, 0.059, 0.27])
 BKS_LQCD_T_CORR = build_corr([
@@ -116,7 +121,7 @@ BKS_LQCD_T_CORR = build_corr([
 ])
 BKS_LQCD_T_COV = np.outer(BKS_LQCD_T_STD, BKS_LQCD_T_STD) * BKS_LQCD_T_CORR
 
-# Table VI (tab:BGL_BtoKst_3, LQCD+LCSR DM full 17x17)
+# Table IX (tab:BGL_BtoKst_3, LQCD+LCSR DM full 17x17)
 BKS_LCSR_MEAN = np.array([
     0.0411, -0.073, 0.035, 0.0324, -0.035, -0.016, -0.015, -0.030, -0.056, -0.022,
     0.0200, -0.022, -0.043, -0.044, 0.011, -0.050, -0.023
@@ -326,7 +331,7 @@ def eval_BKs_FFs(q2, params_VA, params_T, mB=M_B0, mV=M_KST0):
 XG64, WG64 = np.polynomial.legendre.leggauss(64)
 
 
-def integrate_BK_WET(params=BK_MEAN, mB=M_BP, mP=M_KP, tauB=TAU_BP):
+def integrate_BK_WET(params=BK_MEAN, mB=M_BP, mP=M_KP):
     q2m = (mB - mP)**2
     q2 = 0.5*q2m*(XG64 + 1.0)
     dq2 = 0.5*q2m*WG64
@@ -339,7 +344,7 @@ def integrate_BK_WET(params=BK_MEAN, mB=M_BP, mP=M_KP, tauB=TAU_BP):
     return IV, IS, IT
 
 
-def integrate_BKs_WET(params_VA, params_T, mB=M_B0, mV=M_KST0, tauB=TAU_B0):
+def integrate_BKs_WET(params_VA, params_T, mB=M_B0, mV=M_KST0):
     q2m = (mB - mV)**2
     q2 = 0.5*q2m*(XG64 + 1.0)
     dq2 = 0.5*q2m*WG64
@@ -362,16 +367,13 @@ def nll_barlow2(x, x0, sp, sm):
 
 
 def poisson_profile_nll_fast(br_grid, N_obs, b0, sb, eff0, seff, N_B):
-    """Exact Poisson + Gaussian(b, eff) profile -2lnL on a dense-enough grid, shape-preserving PCHIP interpolated."""
+    """Poisson + Gaussian(b, eff) profile -2lnL on a 181-point grid, PCHIP interpolated."""
     c_grid = np.linspace(br_grid[0], br_grid[-1], 181)
     c_vals = np.zeros_like(c_grid)
     for i, br in enumerate(c_grid):
-        # Smooth bounded profile over (b, e) with e > 0.1*eff0 and lam = br*1e-5*N_B*e + b > 1e-9
         def obj(p):
-            e = p[0]
+            e, b = p[0], p[1]
             S = br*1e-5*N_B*e
-            # Optimize b analytically/smoothly using b = max(1e-9, -S + 1e-9) + exp(u) or direct b >= max(1e-9, -S+1e-9)
-            b = p[1]
             lam_v = S + b
             if lam_v <= 1e-9 or e <= 0.1*eff0:
                 return 1e8 + 1e6*(1e-9 - lam_v)**2
@@ -379,7 +381,6 @@ def poisson_profile_nll_fast(br_grid, N_obs, b0, sb, eff0, seff, N_B):
             return pois + ((b - b0)/sb)**2 + ((e - eff0)/seff)**2
         S0 = br*1e-5*N_B*eff0
         b_init = max(b0, -S0 + max(N_obs, 0.5))
-        b_lo = max(1e-6, -S0 + 1e-6)
         res = minimize(obj, [eff0, b_init], method='Nelder-Mead',
                        options={'xatol': 1e-7, 'fatol': 1e-9, 'maxiter': 800})
         c_vals[i] = res.fun
@@ -392,37 +393,37 @@ def poisson_profile_nll_fast(br_grid, N_obs, b0, sb, eff0, seff, N_B):
 def summarize_nll(grid, nll):
     n0 = nll - np.min(nll)
     im = int(np.argmin(n0))
-    xb = grid[im]
-    xlo = grid[:im+1][int(np.argmin(np.abs(n0[:im+1] - 1.0)))]
-    xhi = grid[im:][int(np.argmin(np.abs(n0[im:] - 1.0)))]
+    xb = float(grid[im])
+    xlo = float(grid[:im+1][int(np.argmin(np.abs(n0[:im+1] - 1.0)))])
+    xhi = float(grid[im:][int(np.argmin(np.abs(n0[im:] - 1.0)))])
     mpos = grid >= 0.0
     pdf = np.exp(-0.5 * np.minimum(n0[mpos], 200.0))
     cdf = np.cumsum(pdf) / np.sum(pdf)
-    ul90 = grid[mpos][min(np.searchsorted(cdf, 0.90), np.sum(mpos)-1)]
-    ul95 = grid[mpos][min(np.searchsorted(cdf, 0.95), np.sum(mpos)-1)]
+    ul90 = float(grid[mpos][min(int(np.searchsorted(cdf, 0.90)), int(np.sum(mpos)) - 1)])
+    ul95 = float(grid[mpos][min(int(np.searchsorted(cdf, 0.95)), int(np.sum(mpos)) - 1)])
     dn0 = float(np.interp(0.0, grid, n0))
-    return xb, xhi - xb, xb - xlo, ul90, ul95, np.sqrt(max(dn0, 0.0))
+    return xb, xhi - xb, xb - xlo, ul90, ul95, float(np.sqrt(max(dn0, 0.0)))
 
 
 # ==============================================================================
 # PILLAR 1: CONVENTION-MATCHED, ASYMMETRIC-LIKELIHOOD WORLD COMBINATION
 # ==============================================================================
-print("=" * 84)
+print("=" * 88)
 print("PILLAR 1: CONVENTION-MATCHED ASYMMETRIC-LIKELIHOOD WORLD COMBINATION (2026)")
-print("=" * 84)
+print("=" * 88)
 
-# Exact DM isospin ratios (combining lifetime + phase-space mass difference)
-iv_kp, _, _ = integrate_BK_WET(BK_MEAN, M_BP, M_KP, TAU_BP)
-iv_k0, _, _ = integrate_BK_WET(BK_MEAN, M_B0, M_K0, TAU_B0)
-ISO_K_DM = (TAU_BP * iv_kp) / (TAU_B0 * iv_k0)
+# DM isospin ratios (lifetime + phase-space mass differences)
+iv_kp, _, _ = integrate_BK_WET(BK_MEAN, M_BP, M_KP)
+iv_k0, _, _ = integrate_BK_WET(BK_MEAN, M_B0, M_K0)
+ISO_K_DM = float((TAU_BP * iv_kp) / (TAU_B0 * iv_k0))
 
-ivp_ksp, ivmt_ksp, ivml_ksp, _, _, _ = integrate_BKs_WET(BKS_LCSR_MEAN[:10], BKS_LCSR_MEAN[10:], M_BP, M_KSTP, TAU_BP)
-ivp_ks0, ivmt_ks0, ivml_ks0, _, _, _ = integrate_BKs_WET(BKS_LCSR_MEAN[:10], BKS_LCSR_MEAN[10:], M_B0, M_KST0, TAU_B0)
-ISO_KS_DM = (TAU_BP*(ivp_ksp + ivmt_ksp + ivml_ksp)) / (TAU_B0*(ivp_ks0 + ivmt_ks0 + ivml_ks0))
-print(f"Exact DM isospin ratios: BR(B+->K+)/BR(B0->K0) = {ISO_K_DM:.4f}, BR(B+->K*+)/BR(B0->K*0) = {ISO_KS_DM:.4f}")
+ivp_ksp, ivmt_ksp, ivml_ksp, _, _, _ = integrate_BKs_WET(BKS_LCSR_MEAN[:10], BKS_LCSR_MEAN[10:], M_BP, M_KSTP)
+ivp_ks0, ivmt_ks0, ivml_ks0, _, _, _ = integrate_BKs_WET(BKS_LCSR_MEAN[:10], BKS_LCSR_MEAN[10:], M_B0, M_KST0)
+ISO_KS_DM = float((TAU_BP*(ivp_ksp + ivmt_ksp + ivml_ksp)) / (TAU_B0*(ivp_ks0 + ivmt_ks0 + ivml_ks0)))
+print(f"DM isospin ratios: BR(B+->K+)/BR(B0->K0) = {ISO_K_DM:.4f}, BR(B+->K*+)/BR(B0->K*0) = {ISO_KS_DM:.4f}")
 assert abs(ISO_K_DM - 3.95/3.71) < 0.005
 
-# 1A. Audit of Belle II (2311.14647 Sec. IX) 5-point symmetrized weighted average
+# 1A. Audit of Belle II (2311.14647 Sec. XV, Discussion) 5-point symmetrized weighted average
 b2_5_v = np.array([0.20, 1.50, 2.94, 1.03, 2.30])
 b2_5_e = np.array([0.75, 1.29, 1.67, 0.59, 0.68])
 w5 = 1.0 / b2_5_e**2
@@ -431,12 +432,12 @@ err_b2_audit = float(1.0 / np.sqrt(np.sum(w5)))
 chi2_b2_audit = float(np.sum(((b2_5_v - mean_b2_audit) / b2_5_e)**2))
 p_dof5_pub = float(1.0 - chi2.cdf(5.6, 5))
 p_dof4_cor = float(1.0 - chi2.cdf(5.6, 4))
-print(f"\n[Audit of Belle II 2311.14647 Sec. IX]:")
+print(f"\n[Audit of Belle II 2311.14647 Sec. XV (Discussion)]:")
 print(f"  Reproduced 5-pt symm avg = ({mean_b2_audit:.2f} +- {err_b2_audit:.2f}) x 10^-5, chi2 = {chi2_b2_audit:.2f} [published: (1.3+-0.4)e-5, chi2=5.6]")
 print(f"  Published dof=5 -> p = {p_dof5_pub:.3f} (35%) | Correct dof=N-1=4 -> p = {p_dof4_cor:.3f} (23.1%)")
 assert abs(p_dof5_pub - 0.347) < 0.005 and abs(p_dof4_cor - 0.231) < 0.005
 
-# 1B. Exact V-A polarized B+ -> tau+(-> K+ nubar_tau) nu_tau cascade kinematics
+# 1B. Polarized V-A B+ -> tau+(-> K+ nubar_tau) nu_tau cascade kinematics
 E_tau = (M_BP**2 + M_TAU**2) / (2.0 * M_BP)
 p_tau = (M_BP**2 - M_TAU**2) / (2.0 * M_BP)
 gam_tau, bet_tau = E_tau / M_TAU, p_tau / E_tau
@@ -444,15 +445,14 @@ EK_st = (M_TAU**2 + M_KP**2) / (2.0 * M_TAU)
 pK_st = (M_TAU**2 - M_KP**2) / (2.0 * M_TAU)
 EK_sB03 = (M_BP**2 + M_KP**2 - 0.3*M_BP**2) / (2.0 * M_BP)
 ct_cut = (EK_sB03 / gam_tau - EK_st) / (bet_tau * pK_st)
-# Helicity conservation: tau+ has h=-1/2 (spin opposite p_tau); nubar_tau has h=+1/2 -> K+ boosted forward: dN/dcosth = (1+costh)/2
 frac_tau_sB03 = 1.0 - (1.0 + ct_cut)**2 / 4.0
-# BaBar 2013 subtracted B(B+->tau+nu)=1.65e-4 (PDG2012) vs SM 0.88e-4 (BR_LD=0.61e-6, Parrott 2207.12468)
+# BaBar 2013 subtracted B(B+->tau+nu)=1.65e-4 (PDG2012) vs SM BR_LD=0.61e-6 (Parrott et al. 2207.13371)
 N_tau_bb13_old = 471e6 * (1.65e-4 * 6.96e-3) * 9.0e-4 * frac_tau_sB03
 N_tau_bb13_sm  = 471e6 * 0.61e-6 * 9.0e-4 * frac_tau_sB03
 dN_tau_bb13 = N_tau_bb13_old - N_tau_bb13_sm
-print(f"\n[Exact V-A tau-cascade kinematics]:")
+print(f"\n[Polarized V-A tau-cascade kinematics]:")
 print(f"  Fraction in BaBar 2013 0<sB<0.3 = {frac_tau_sB03:.3f}; expected tau bkg = {N_tau_bb13_old:.2f} ev ({100*N_tau_bb13_old/2.9:.1f}% of 2.9 bkg, cf. BaBar '<15%')")
-print(f"  Over-subtraction shift (PDG12 1.65e-4 -> SM 0.61e-6): dN = {dN_tau_bb13:.3f} ev")
+print(f"  Over-subtraction shift (PDG12 1.65e-4 -> SM 0.61e-6): dN = {dN_tau_bb13:.3f} ev (dBR_BB13 = +{dN_tau_bb13/(2*F_PM_HFLAV*471e6*43.8e-5)*1e5:.3f}e-5)")
 assert 0.58 < frac_tau_sB03 < 0.62 and N_tau_bb13_old / 2.9 < 0.15
 
 # 1C. Convention-matched B+ -> K+ nunu (5 expts) & B0 -> K0 nunu (4 expts) & Isospin (9 expts)
@@ -461,31 +461,26 @@ s_old_p = 0.500 / F_PM_HFLAV
 s_old_0 = 0.500 / F_00_HFLAV
 s_b2_p = 0.516 / F_PM_HFLAV
 
-# Belle II 2024 exact Fig. 16 profile likelihood (rescaled from f+-=0.516 to HFLAV f+-=0.5127)
 cs_b2_comb = CubicSpline(FIG16_COMB_MU * 0.497 * s_b2_p, FIG16_COMB_NLL, extrapolate=True)
 nll_b2_comb = np.where(br_K <= 4.0, cs_b2_comb(br_K), cs_b2_comb(4.0) + 18.0*(br_K - 4.0)**2)
 nll_b2_comb -= np.min(nll_b2_comb)
 
-# BaBar 2010 SL (1009.1529): 0.2 +0.8/-0.7 (f+-=0.500); ABSW rewt scales eff by 0.90 (1303.7465 p.8)
 nll_bb10_kp = nll_barlow2(br_K, 0.20*s_old_p, 0.80*s_old_p, 0.70*s_old_p)
 nll_bb10_kp_absw = nll_barlow2(br_K, 0.20*s_old_p/0.9, 0.80*s_old_p/0.9, 0.70*s_old_p/0.9)
 
-# BaBar 2013 HT (1303.7465 Table IV): exact Poisson profile
 nll_bb13_kp = poisson_profile_nll_fast(br_K, 6, 2.9, np.hypot(0.6, 0.1), 43.8e-5, np.hypot(0.7, 3.0)*1e-5, 2*F_PM_HFLAV*471e6)
 nll_bb13_kp_tau = poisson_profile_nll_fast(br_K, 6, 2.9 - dN_tau_bb13, np.hypot(0.6, 0.1), 43.8e-5, np.hypot(0.7, 3.0)*1e-5, 2*F_PM_HFLAV*471e6)
 
-# Belle 2013 HT (1303.3719 Table I): N_sig = 13.3 +7.4/-6.6 +- 2.3, eps = 5.68e-4, mult syst 12%
 d_b13_kp = 2*F_PM_HFLAV*772e6 * 5.68e-4 * 1e-5
 nll_b13_kp = nll_barlow2(br_K, 13.3/d_b13_kp, np.sqrt(7.4**2+2.3**2+(0.12*13.3)**2)/d_b13_kp, np.sqrt(6.6**2+2.3**2+(0.12*13.3)**2)/d_b13_kp)
 
-# Belle 2017 SL (1702.03224 Table I, II): N_sig = 17.7 +- 9.1 +- 3.4, eps = 2.16e-3, mult syst 11.4%
 d_b17_kp = 2*F_PM_HFLAV*772e6 * 2.16e-3 * 1e-5
 nll_b17_kp = ((br_K - 17.7/d_b17_kp) / (np.sqrt(9.1**2+3.4**2+(0.114*17.7)**2)/d_b17_kp))**2
 
-# Neutral B0 -> K0 nunu (4 independent, ZERO tau-cascade), expressed on B+ equiv scale = ISO_K_DM * BR(K0)
+# Neutral B0 -> K0 nunu (4 independent, zero tau-cascade), on B+ equiv scale = ISO_K_DM * BR(K0)
 nll_bb10_k0 = nll_barlow2(br_K/ISO_K_DM, 1.7*s_old_0, 3.1*s_old_0, 2.1*s_old_0)
 nll_bb13_k0 = poisson_profile_nll_fast(br_K/ISO_K_DM, 3, 2.9, np.hypot(0.6, 0.2), 10.3e-5, np.hypot(0.2, 1.2)*1e-5, 2*F_00_HFLAV*471e6)
-d_b13_k0 = 2*F_00_HFLAV*772e6 * 0.84e-4 * 1e-5 / 2.0  # factor 1/2 for K0 -> KS
+d_b13_k0 = 2*F_00_HFLAV*772e6 * 0.84e-4 * 1e-5 / 2.0
 nll_b13_k0 = nll_barlow2(br_K/ISO_K_DM, 1.8/d_b13_k0, np.sqrt(3.3**2+1.0**2+(0.12*1.8)**2)/d_b13_k0, np.sqrt(2.4**2+1.0**2+(0.12*1.8)**2)/d_b13_k0)
 d_b17_k0 = 2*F_00_HFLAV*772e6 * 0.91e-3 * 1e-5 / 2.0
 nll_b17_k0 = ((br_K/ISO_K_DM - 0.6/d_b17_k0) / (np.sqrt(4.2**2+1.4**2+(0.115*0.6)**2)/d_b17_k0))**2
@@ -499,17 +494,17 @@ nll_K_9_adj = nll_kp_5_adj + nll_k0_4
 
 print("\n[Convention-matched B -> K nunu world averages (x10^-5, HFLAV f+-=0.5127)]:")
 for nm, arr in [
-    ("Belle II 2024 (Fig 16 exact)",    nll_b2_comb),
-    ("Pre-Belle II B+->K+ (4 expts)",   nll_kp_pre),
-    ("World B+->K+ (5 expts, base)",    nll_kp_5),
-    ("World B+->K+ (5 expts,+ABSW+tau)",nll_kp_5_adj),
-    ("World B0->K0 (4 expts, B0 scale)",nll_k0_4),
-    ("World B->K isospin (9 expts)",    nll_K_9),
-    ("World B->K isospin (+ABSW+tau)",  nll_K_9_adj),
+    ("Belle II 2024 (Fig 16 curve)",     nll_b2_comb),
+    ("Pre-Belle II B+->K+ (4 expts)",    nll_kp_pre),
+    ("World B+->K+ (5 expts, base)",     nll_kp_5),
+    ("World B+->K+ (5 expts,+ABSW+tau)", nll_kp_5_adj),
+    ("World B0->K0 (4 expts, B0 scale)", nll_k0_4),
+    ("World B->K isospin (9 expts)",     nll_K_9),
+    ("World B->K isospin (+ABSW+tau)",   nll_K_9_adj),
 ]:
     g = br_K / ISO_K_DM if "B0 scale" in nm else br_K
     xb, sp, sm, u90, u95, z0 = summarize_nll(g, arr)
-    print(f"  {nm:34s}: {xb:+.3f} +{sp:.3f}/-{sm:.3f} | 90%<{u90:.2f} | 95%<{u95:.2f} | Z0={z0:.2f}σ")
+    print(f"  {nm:34s}: {xb:+.3f} +{sp:.3f}/-{sm:.3f} | 90%<{u90:.2f} | 95%<{u95:.2f} | Z0={z0:.2f}sigma")
 
 chi2_kp5 = float(np.min(nll_kp_5))
 chi2_kp5a = float(np.min(nll_kp_5_adj))
@@ -517,9 +512,8 @@ chi2_K9 = float(np.min(nll_K_9))
 print(f"  Compatibility: 5-expt K+ chi2/dof = {chi2_kp5:.2f}/4 (p={1-chi2.cdf(chi2_kp5,4):.3f}) | +ABSW+tau: {chi2_kp5a:.2f}/4 (p={1-chi2.cdf(chi2_kp5a,4):.3f})")
 print(f"  Compatibility: 9-expt isospin K chi2/dof = {chi2_K9:.2f}/8 (p={1-chi2.cdf(chi2_K9,8):.3f})")
 
-# SM tension across all 4 benchmarks (profiling over SM theory uncertainty)
 SM_BENCH = [
-    ("Parrott/HPQCD 2022 (2207.12468)",      0.497, 0.037),
+    ("Parrott/HPQCD 2023 (2207.13371)",      0.497, 0.037),
     ("Becirevic 2023 excl Vcb (2301.06990)", 0.444, 0.030),
     ("Becirevic 2023 incl Vcb (2301.06990)", 0.494, 0.027),
     ("Ciuchini DM 2026 (2607.03531)",        0.395, 0.014),
@@ -533,14 +527,14 @@ for lbl, nll_a in [("Belle II only (2311.14647)", nll_b2_comb),
     print(f"  {lbl}:")
     for sname, sv, se in SM_BENCH:
         dn = float(np.min(n0 + ((br_K - sv) / se)**2))
-        print(f"    vs {sname:36s}: R_K = {xb/sv:.2f} +{sp/sv:.2f}/-{sm/sv:.2f}, tension = {np.sqrt(max(dn,0)):.2f}σ (Delta chi2 = {dn:.2f})")
+        print(f"    vs {sname:36s}: R_K = {xb/sv:.2f} +{sp/sv:.2f}/-{sm/sv:.2f}, tension = {np.sqrt(max(dn,0)):.2f}sigma (Delta chi2 = {dn:.2f})")
 
-# 1D. First-ever World B -> K* nunu combination INCLUDING Belle II 2026 MR2 (2511.10980)!
+# 1D. World B -> K* nunu combination including Belle II 2026 MR2 (2511.10980)
 br_Ks = np.linspace(-12.0, 20.0, 6401)
-iso_avg_Ks = F_PM_HFLAV * ISO_KS_DM + F_00_HFLAV  # 1.03455
+iso_avg_Ks = F_PM_HFLAV * ISO_KS_DM + F_00_HFLAV
 
 nll_bb13_ks0 = (poisson_profile_nll_fast(br_Ks, 7, 7.0, np.hypot(0.9, 0.5), 12.2e-5, np.hypot(0.3, 1.4)*1e-5, 2*F_00_HFLAV*471e6) +
-                poisson_profile_nll_fast(br_Ks, 2, 0.7, np.hypot(0.3, 0.05), 1.2e-5, np.hypot(0.1, 0.1)*1e-5, 2*F_00_HFLAV*471e6))
+                poisson_profile_nll_fast(br_Ks, 2, 0.7, 0.3, 1.2e-5, np.hypot(0.1, 0.1)*1e-5, 2*F_00_HFLAV*471e6))
 nll_bb13_ksp = (poisson_profile_nll_fast(br_Ks*ISO_KS_DM, 3, 2.3, np.hypot(0.5, 0.1), 4.9e-5, np.hypot(0.2, 0.4)*1e-5, 2*F_PM_HFLAV*471e6) +
                 poisson_profile_nll_fast(br_Ks*ISO_KS_DM, 3, 2.0, np.hypot(0.5, 0.1), 6.0e-5, np.hypot(0.2, 0.5)*1e-5, 2*F_PM_HFLAV*471e6))
 d_b13_ks0 = 2*F_00_HFLAV*772e6 * 1.44e-4 * 1e-5
@@ -551,7 +545,6 @@ d_b17_ks0 = 2*F_00_HFLAV*772e6 * 0.51e-3 * 1e-5
 nll_b17_ks0 = ((br_Ks - (-2.0/d_b17_ks0)) / (np.hypot(3.6, 1.8)/d_b17_ks0))**2
 d_b17_ksp = 2*F_PM_HFLAV*772e6 * 0.57e-3 * 1e-5
 nll_b17_ksp = ((br_Ks*ISO_KS_DM - 16.2/d_b17_ksp) / (np.sqrt(7.4**2+1.8**2+(0.12*16.2)**2)/d_b17_ksp))**2
-# Belle II 2026 PRL (2511.10980 Table I) MR2: [0.6, 1.0] GeV isospin avg = 3.5 +2.7/-2.5 +3.1/-2.6 x10^-5
 nll_b2_26_mr2 = nll_barlow2(br_Ks * iso_avg_Ks, 3.5, np.hypot(2.7, 3.1), np.hypot(2.5, 2.6))
 
 nll_ks_pre26 = nll_bb13_ks0 + nll_bb13_ksp + nll_b13_ks0 + nll_b13_ksp + nll_b17_ks0 + nll_b17_ksp
@@ -566,7 +559,6 @@ print(f"  WORLD + Belle II 2026 MR2 (7 modes):  {xks_all:+.3f} +{spks_all:.3f}/-
 print(f"  Charged equiv B+ -> K*+ nunu:         {xks_all*ISO_KS_DM:+.3f} +{spks_all*ISO_KS_DM:.3f}/-{smks_all*ISO_KS_DM:.3f} | 90%<{ul90_ks*ISO_KS_DM:.2f} | 95%<{ul95_ks*ISO_KS_DM:.2f}")
 print(f"  vs SM B0->K*0 (0.89+-0.07 x10^-5):    R_K* = {xks_all/0.89:.2f} +{spks_all/0.89:.2f}/-{smks_all/0.89:.2f} | 90% R_K*<{ul90_ks/0.89:.2f} | 95% R_K*<{ul95_ks/0.89:.2f}")
 
-# Pillar 1 Assertions
 xK5, spK5, smK5, _, _, z0K5 = summarize_nll(br_K, nll_kp_5)
 xK9, spK9, smK9, _, _, z0K9 = summarize_nll(br_K, nll_K_9)
 assert 1.35 < xK5 < 1.45 and 3.9 < z0K5 < 4.1
@@ -575,15 +567,13 @@ assert 1.55 < ul90_ks < 1.75 and 1.80 < ul95_ks < 2.05
 
 
 # ==============================================================================
-# PILLAR 2: CHIRALITY-EXACT MULTI-CHANNEL REFUTATION OF BELLE II 2507.12393
-#           TENSOR SOLUTION & GLOBAL WET BOUNDS (2026 DM FORM FACTORS)
+# PILLAR 2: CHIRALITY NO-CANCELLATION & DATASET-BY-DATASET WET BOUNDS
 # ==============================================================================
-print("\n" + "=" * 84)
-print("PILLAR 2: CHIRALITY-EXACT WET TENSOR NO-GO & GLOBAL WET BOUNDS (2026 DM FFs)")
-print("=" * 84)
+print("\n" + "=" * 88)
+print("PILLAR 2: CHIRALITY NO-CANCELLATION & DATASET-BY-DATASET WET TENSOR/SCALAR/VECTOR BOUNDS")
+print("=" * 88)
 
-# 2A. Exact 4D Clifford-algebra proof of zero mixed-chirality tensor contraction:
-#     (sigma^{mu nu} P_L) otimes (sigma_{mu nu} P_R) == 0 identically in 4D!
+# 2A. 4D Clifford-algebra identity: (sigma^{mu nu} P_L) otimes (sigma_{mu nu} P_R) == 0 identically
 I2 = np.eye(2, dtype=complex)
 Z2 = np.zeros((2, 2), dtype=complex)
 sx = np.array([[0, 1], [1, 0]], dtype=complex)
@@ -599,7 +589,6 @@ g5 = 1j * g0 @ g1 @ g2 @ g3
 PL = 0.5 * (np.eye(4) - g5)
 PR = 0.5 * (np.eye(4) + g5)
 sig = [[0.5j * (gam[mu] @ gam[nu] - gam[nu] @ gam[mu]) for nu in range(4)] for mu in range(4)]
-# Compute tensor product sum_{mu,nu} eta_{mu a} eta_{nu b} (sig^{mu nu} P_L) otimes (sig^{a b} P_R)
 T_LR = np.zeros((16, 16), dtype=complex)
 T_LL = np.zeros((16, 16), dtype=complex)
 for mu in range(4):
@@ -609,15 +598,14 @@ for mu in range(4):
         T_LL += sgn * np.kron(sig[mu][nu] @ PL, sig[mu][nu] @ PL)
 max_LR = float(np.max(np.abs(T_LR)))
 max_LL = float(np.max(np.abs(T_LL)))
-print(f"[Exact 4D Clifford identity]: max|(sigma^mn P_L) x (sigma_mn P_R)| = {max_LR:.2e} (identically 0), vs LL = {max_LL:.1f}")
+print(f"[4D Clifford identity]: max|(sigma^mn P_L) x (sigma_mn P_R)| = {max_LR:.2e} (identically 0), vs LL = {max_LL:.1f}")
 assert max_LR < 1e-14 and max_LL > 1.0
 
-# 2B. Verify PSD of all 4 Ciuchini (2607.03531) BGL correlation matrices + reproduce Table I & Buras (2405.06742)
+# 2B. Verify PD of all 4 Ciuchini (2607.03531) BGL correlation matrices + MC propagation
 for nm, C in [("BK", BK_CORR), ("BKs_LQCD_VA", BKS_LQCD_VA_CORR), ("BKs_LQCD_T", BKS_LQCD_T_CORR), ("BKs_LCSR", BKS_LCSR_CORR)]:
     ev = np.linalg.eigvalsh(C)
     assert ev[0] > 0.0, f"{nm} not strictly PD!"
 
-# Covariance-propagated MC (4000 draws from exact BGL covariance matrices)
 rng = np.random.default_rng(2026)
 N_MC = 4000
 
@@ -647,7 +635,6 @@ LQCD_IT = LQCD_TT + LQCD_TL
 LCSR_IV = LCSR_Vp + LCSR_VmT + LCSR_VmL
 LQCD_IV = LQCD_Vp + LQCD_VmT + LQCD_VmL
 
-# Verify Ciuchini 2607.03531 Table I reproduction (alpha_0 = 1/137.036, |V_tb V_ts*| = 0.04105, C_L^SM = -6.32)
 pref_C_Bp = 3.0 * TAU_BP * (4.0*GF/np.sqrt(2.0) * ALPHA_0/(2.0*np.pi))**2 * 0.04105**2
 pref_C_B0 = 3.0 * TAU_B0 * (4.0*GF/np.sqrt(2.0) * ALPHA_0/(2.0*np.pi))**2 * 0.04105**2
 sm_Kp_C = pref_C_Bp * BK_IV * 6.32**2
@@ -659,29 +646,21 @@ print(f"  BR_SM(B0->K*0) = ({np.mean(sm_Ks_lcsr_C)*1e6:.2f} +- {np.std(sm_Ks_lcs
 print(f"  BR_SM(B0->K*0) = ({np.mean(sm_Ks_lqcd_C)*1e6:.2f} +- {np.std(sm_Ks_lqcd_C)*1e6:.2f}) x 10^-6 [LQCD only, Table I: 9.3 +- 1.7]")
 assert abs(np.mean(sm_Kp_C)*1e6 - 3.95) < 0.05
 
-# Exact normalization-independent tensor ratio R_T = BR_T(B0->K*0) / BR_T(B+->K+)
 R_T_LCSR = (TAU_B0 * LCSR_IT) / (TAU_BP * BK_IT)
 R_T_LQCD = (TAU_B0 * LQCD_IT) / (TAU_BP * BK_IT)
-f_plus_LCSR = np.mean(LCSR_Vp / LCSR_IV)
-F_L_SM_LCSR = np.mean(LCSR_VmL / LCSR_IV)
+f_plus_LCSR = float(np.mean(LCSR_Vp / LCSR_IV))
+F_L_SM_LCSR = float(np.mean(LCSR_VmL / LCSR_IV))
 print(f"\n[Normalization-independent hadronic tensor ratio R_T = BR_T(B0->K*0) / BR_T(B+->K+)]:")
 print(f"  LQCD+LCSR DM: R_T = {np.mean(R_T_LCSR):.2f} +- {np.std(R_T_LCSR):.2f}  (5th-95th pct: [{np.percentile(R_T_LCSR,5):.2f}, {np.percentile(R_T_LCSR,95):.2f}])")
 print(f"  LQCD DM only: R_T = {np.mean(R_T_LQCD):.2f} +- {np.std(R_T_LQCD):.2f}  (5th-95th pct: [{np.percentile(R_T_LQCD,5):.2f}, {np.percentile(R_T_LQCD,95):.2f}])")
 print(f"  Vector parameters (LQCD+LCSR DM): f_+^vec = {f_plus_LCSR:.4f}, F_L^SM(K*) = {F_L_SM_LCSR:.4f}")
 assert 13.0 < np.mean(R_T_LCSR) < 14.8 and np.percentile(R_T_LCSR, 5) > 11.0
 
-# 2C. Exact Refutation of Belle II 2507.12393 / ICHEP 2026 WET Posterior Mode (11.3, 0.0, 8.2)
-#     In Belle II 2507.12393 / EOS v1.0.16 normalization (C_VL^SM = 6.6):
-#     From knunu_theory.pdf vector curves: BR_V(C=1)=1.1023e-7, BR_S(C=1)=3.1482e-7, BR_T(C=1)=4.6019e-7
-#     Equivalently pref_B2 with alpha_0=1/137.036, |V_tb V_ts*|=0.0415 matches EOS within 2% on T (4.49e-7 vs 4.60e-7);
-#     we evaluate using BOTH exact EOS-anchored DM scaling (pref_EOS = (4.6019e-7 / mean(BK_IT)) * tau_B0/tau_BP) AND Ciuchini norm!
+# 2C. Dataset 1: World B -> K* nunu (ONLY dataset excluding the ENTIRE 68% HDI [2.3, 9.6])
 pref_B2_Bp = 3.0 * TAU_BP * (4.0*GF/np.sqrt(2.0) * ALPHA_0/(2.0*np.pi))**2 * 0.0415**2
 pref_B2_B0 = 3.0 * TAU_B0 * (4.0*GF/np.sqrt(2.0) * ALPHA_0/(2.0*np.pi))**2 * 0.0415**2
-# Exact EOS-anchored B0 prefactor (matching knunu_theory.pdf tensor integral 4.6019e-7 at C_TL=1)
-cT_B0_LCSR_eos = (4.6019e-7) * R_T_LCSR
-cT_B0_LQCD_eos = (4.6019e-7) * R_T_LQCD
-cT_B0_LCSR_dm  = pref_B2_B0 * LCSR_IT
-cT_B0_LQCD_dm  = pref_B2_B0 * LQCD_IT
+cT_B0_LCSR_eos = 4.6019e-7 * R_T_LCSR
+cT_B0_LQCD_eos = 4.6019e-7 * R_T_LQCD
 
 brK_mode_eos = 1.1023e-7 * 11.3**2 + 4.6019e-7 * 8.2**2
 brKs_mode_lcsr = cT_B0_LCSR_eos * 8.2**2
@@ -689,43 +668,41 @@ brKs_mode_lqcd = cT_B0_LQCD_eos * 8.2**2
 brKs_hdi_lcsr  = cT_B0_LCSR_eos * 2.3**2
 brKs_hdi_lqcd  = cT_B0_LQCD_eos * 2.3**2
 
-print(f"\n[REFUTATION 1: World B -> K* nunu vs Belle II 2507.12393 WET mode (11.3, 0.0, 8.2)]:")
-print(f"  Belle II EOS prediction for B+->K+ at mode: BR_V={1.1023e-7*11.3**2*1e5:.2f}e-5, BR_T={4.6019e-7*8.2**2*1e5:.2f}e-5, Total={brK_mode_eos*1e5:.2f}e-5")
+print(f"\n[DATASET 1: World B -> K* nunu (7 modes incl. Belle II 2026 MR2) — ONLY dataset excluding ALL of [2.3, 9.6]]:")
+print(f"  Belle II EOS prediction for B+->K+ at mode (11.3, 0, 8.2): BR_V={1.1023e-7*11.3**2*1e5:.2f}e-5, BR_T={4.6019e-7*8.2**2*1e5:.2f}e-5, Total={brK_mode_eos*1e5:.2f}e-5")
 print(f"  BR_T(B0->K*0) at |C_TL|=8.2: ({np.mean(brKs_mode_lcsr)*1e4:.2f} +- {np.std(brKs_mode_lcsr)*1e4:.2f}) x 10^-4 [LQCD+LCSR] | ({np.mean(brKs_mode_lqcd)*1e4:.2f} +- {np.std(brKs_mode_lqcd)*1e4:.2f}) x 10^-4 [LQCD]")
-print(f"    -> {np.mean(brKs_mode_lcsr)/(ul95_ks*1e-5):.1f}x above World 95% CL (<{ul95_ks:.2f}e-5), {np.mean(brKs_mode_lcsr)/1.8e-5:.1f}x above Belle 2017 (<1.8e-5), {np.mean(brKs_mode_lcsr)/9.3e-5:.1f}x above Belle II 2026 MR2 (<9.3e-5)!")
+print(f"    -> {np.mean(brKs_mode_lcsr)/(ul95_ks*1e-5):.1f}x [LQCD+LCSR] ({np.mean(brKs_mode_lqcd)/(ul95_ks*1e-5):.1f}x [LQCD]) above World 95% CL (<{ul95_ks:.2f}e-5), {np.mean(brKs_mode_lcsr)/1.8e-5:.1f}x above Belle 2017 (<1.8e-5), {np.mean(brKs_mode_lcsr)/9.3e-5:.1f}x above Belle II 2026 MR2 (<9.3e-5)")
 print(f"  BR_T(B0->K*0) at |C_TL|=2.3 (68% HDI lower edge): ({np.mean(brKs_hdi_lcsr)*1e5:.2f} +- {np.std(brKs_hdi_lcsr)*1e5:.2f}) x 10^-5 [LQCD+LCSR] | ({np.mean(brKs_hdi_lqcd)*1e5:.2f} +- {np.std(brKs_hdi_lqcd)*1e5:.2f}) x 10^-5 [LQCD]")
 
-# Rigorous profile/marginalized 95% CL upper bound on |C_TL| from world B->K* (nll_ks_all7)
-# marginalizing over FF MC draws!
-ct_g = np.linspace(0.0, 5.0, 501)
+ct_g = np.linspace(0.0, 5.0, 2001)
 nll_ks_interp = CubicSpline(br_Ks, nll_ks_all7 - np.min(nll_ks_all7))
-# Minimum vector floor in B0->K*0 when R_K = 2.68 (world isospin K): BR_V(K*0) >= f_+^vec * R_K * 0.89e-5 = 0.40e-5 (0.40 in 10^-5)
-br_v_floor_min = 0.0
-br_v_floor_rk  = f_plus_LCSR * (xK9 / 0.497) * 0.89  # ~0.403 x 10^-5 (strict lower bound for arbitrary C_VL, C_VR matching world K!)
-for fl_lbl, fl_val in [("Zero floor (C_V=C_S=0, absolute)", br_v_floor_min),
-                       ("World-K vector floor (min over C_VR)", br_v_floor_rk),
+br_v_floor_rk = f_plus_LCSR * (xK9 / 0.497) * 0.89
+CT_BOUNDS_KS = {}
+for fl_lbl, fl_val in [("Zero floor (C_V=C_S=0)", 0.0),
+                       ("World-K vector floor", br_v_floor_rk),
                        ("SM vector baseline (0.89e-5)", 0.89)]:
-    # Marginal likelihood L(|C_TL|) = mean_mc exp(-0.5 * nll_ks(fl_val + cT_mc * ct^2 * 1e5))
-    for ff_lbl, cT_mc in [("LQCD+LCSR DM (EOS norm)", cT_B0_LCSR_eos), ("LQCD only DM (EOS norm)", cT_B0_LQCD_eos)]:
-        # Subsample 1000 MC draws for fast exact marginalization
-        cT_sub = cT_mc[:1000]
-        pred_1e5 = fl_val + np.outer(ct_g**2, cT_sub * 1e5)
-        like_mc = np.mean(np.exp(-0.5 * np.clip(nll_ks_interp(pred_1e5), 0.0, 200.0)), axis=1)
+    for ff_lbl, cT_mc in [("LQCD+LCSR DM", cT_B0_LCSR_eos), ("LQCD only DM", cT_B0_LQCD_eos)]:
+        # Marginalize over ALL N_MC=4000 correlated DM form-factor draws (chunked for low memory)
+        like_mc = np.zeros_like(ct_g)
+        for k0 in range(0, N_MC, 1000):
+            pred_1e5 = fl_val + np.outer(ct_g**2, cT_mc[k0:k0+1000] * 1e5)
+            like_mc += np.sum(np.exp(-0.5 * np.clip(nll_ks_interp(pred_1e5), 0.0, 200.0)), axis=1)
+        like_mc /= N_MC
         cdf_ct = np.cumsum(like_mc) / np.sum(like_mc)
-        # Also frequentist -2ln(L/Lmax) = 3.841 (95% CL) and 2.706 (90% CL)
         dnll_ct = -2.0 * np.log(np.maximum(like_mc / np.max(like_mc), 1e-300))
-        ct_90_freq = ct_g[np.searchsorted(dnll_ct, 2.706)]
-        ct_95_freq = ct_g[np.searchsorted(dnll_ct, 3.841)]
-        ct_95_bayes = ct_g[np.searchsorted(cdf_ct, 0.95)]
-        print(f"  Global |C_TL| bound [{fl_lbl:36s} | {ff_lbl}]: <{ct_90_freq:.2f} (90% prof), <{ct_95_freq:.2f} (95% prof), <{ct_95_bayes:.2f} (95% Bayes)")
-        if fl_val == 0.0 and "LCSR" in ff_lbl:
-            CT_BOUND_ABS_LCSR_95 = ct_95_freq
-        if fl_val == br_v_floor_rk and "LCSR" in ff_lbl:
-            CT_BOUND_VEC_LCSR_95 = ct_95_freq
+        i_min_ct = int(np.argmin(dnll_ct))
+        ct_90_freq = float(np.interp(2.706, dnll_ct[i_min_ct:], ct_g[i_min_ct:]))
+        ct_95_freq = float(np.interp(3.841, dnll_ct[i_min_ct:], ct_g[i_min_ct:]))
+        ct_95_bayes = float(np.interp(0.95, cdf_ct, ct_g))
+        dnll_23 = float(np.interp(2.3, ct_g, dnll_ct))
+        print(f"  World K* |C_TL| [{fl_lbl:28s} | {ff_lbl:12s}]: <{ct_90_freq:.2f} (90%), <{ct_95_freq:.2f} (95% prof), <{ct_95_bayes:.2f} (95% Bayes) | d(-2lnL)@2.3={dnll_23:+.2f} ({np.sqrt(max(dnll_23,0)):.2f}sigma)")
+        CT_BOUNDS_KS[(fl_lbl, ff_lbl)] = (ct_90_freq, ct_95_freq, dnll_23)
 
-assert CT_BOUND_ABS_LCSR_95 < 1.90 and CT_BOUND_VEC_LCSR_95 < 1.70
+assert CT_BOUNDS_KS[("Zero floor (C_V=C_S=0)", "LQCD+LCSR DM")][1] < 1.90
+assert CT_BOUNDS_KS[("World-K vector floor", "LQCD+LCSR DM")][1] < 1.70
+assert CT_BOUNDS_KS[("Zero floor (C_V=C_S=0)", "LQCD only DM")][1] < 2.10  # < 2.3 (rules out entire [2.3, 9.6])
 
-# 2D. REFUTATION 2: Model-independent BaBar 2013 s_B-binned B -> K* (12 bins, ZERO q^2 eff assumption)
+# 2D. Dataset 2: Model-independent BaBar 2013 s_B-binned B -> K* (12 bins; excludes 8.2, ALLOWS [2.3, 3.77])
 def asym_chi2(pred, data):
     val, ehi, elo = data[:, 2], data[:, 3], data[:, 4]
     return float(np.sum(((pred - val) / np.where(pred >= val, ehi, elo))**2))
@@ -754,16 +731,20 @@ ksp_V_b = np.array([ks_sB_bin(r[0], r[1], M_BP, M_KSTP, pref_B2_Bp)[0] for r in 
 ksp_T_b = np.array([ks_sB_bin(r[0], r[1], M_BP, M_KSTP, pref_B2_Bp)[1] for r in bb13_ksp_m])
 c2_bbks_sm = asym_chi2(ks0_V_b*6.6**2, bb13_ks0_m) + asym_chi2(ksp_V_b*6.6**2, bb13_ksp_m)
 c2_bbks_mode = asym_chi2(ks0_T_b*8.2**2, bb13_ks0_m) + asym_chi2(ksp_T_b*8.2**2, bb13_ksp_m)
-ct_s = np.linspace(0, 9, 901)
+ct_s = np.linspace(0.0, 10.0, 1001)
 c2_bbks_sc = np.array([asym_chi2(ks0_T_b*c**2, bb13_ks0_m) + asym_chi2(ksp_T_b*c**2, bb13_ksp_m) for c in ct_s])
-c2_bbks_sc -= np.min(c2_bbks_sc)
-ct_bbks_95 = float(ct_s[np.searchsorted(c2_bbks_sc, 3.841)])
-print(f"\n[REFUTATION 2: BaBar 2013 model-independent s_B-binned B->K* (12 bins, ZERO q^2 eff assumption)]:")
-print(f"  At |C_TL|=8.2 (V=S=0): chi2={c2_bbks_mode:.1f} vs SM {c2_bbks_sm:.2f} (Delta chi2={c2_bbks_mode-c2_bbks_sm:+.1f} -> {np.sqrt(c2_bbks_mode-c2_bbks_sm):.1f}σ exclusion!)")
-print(f"  95% CL upper bound from BaBar 2013 s_B K* alone: |C_TL| < {ct_bbks_95:.2f}")
-assert c2_bbks_mode - c2_bbks_sm > 100.0 and ct_bbks_95 < 4.0
+c2_bbks_sc_rel = c2_bbks_sc - np.min(c2_bbks_sc)
+c2_bbks_smv = np.array([asym_chi2(ks0_V_b*6.6**2 + ks0_T_b*c**2, bb13_ks0_m) + asym_chi2(ksp_V_b*6.6**2 + ksp_T_b*c**2, bb13_ksp_m) for c in ct_s])
+c2_bbks_smv_rel = c2_bbks_smv - np.min(c2_bbks_smv)
+ct_bbks_90 = float(ct_s[np.searchsorted(c2_bbks_sc_rel, 2.706)])
+ct_bbks_95 = float(ct_s[np.searchsorted(c2_bbks_sc_rel, 3.841)])
+ct_bbks_smv_95 = float(ct_s[np.searchsorted(c2_bbks_smv_rel, 3.841)])
+print(f"\n[DATASET 2: BaBar 2013 model-independent s_B-binned B->K* (12 bins) — excludes mode 8.2, ALLOWS [2.3, {ct_bbks_95:.2f}]]:")
+print(f"  Zero vector floor: 90% CL |C_TL|<{ct_bbks_90:.2f}, 95% CL |C_TL|<{ct_bbks_95:.2f} (SM V floor 95%<{ct_bbks_smv_95:.2f})")
+print(f"  dchi2 vs best fit: at |C_TL|=2.3 -> {c2_bbks_sc_rel[230]:+.2f} (allowed); at |C_TL|=8.2 -> {c2_bbks_sc_rel[820]:+.1f} (vs SM: {c2_bbks_mode-c2_bbks_sm:+.1f}, {np.sqrt(c2_bbks_mode-c2_bbks_sm):.1f}sigma)")
+assert c2_bbks_mode - c2_bbks_sm > 100.0 and 3.6 < ct_bbks_95 < 3.9 and c2_bbks_sc_rel[230] < 1.0
 
-# 2E. REFUTATION 3: Form-factor-independent inclusive B -> Xs nunu (Belle II 2026 PRL 2511.10980 + Fael 2512.19138)
+# 2E. Dataset 3: Form-factor-independent inclusive B -> Xs nunu (Belle II 2026 PRL <3.3e-4 at 90% CL + Fael 2512.19138)
 q2m_xs = (MB_1S - MS_MS)**2
 q2_xs = 0.5*q2m_xs*(XG64 + 1.0); dq2_xs = 0.5*q2m_xs*WG64
 L_xs = lam(MB_1S**2, MS_MS**2, q2_xs)
@@ -773,17 +754,20 @@ IS_xs = float(np.sum(fac_xs * (3*q2_xs/MB_1S**2*(MB_1S**2+MS_MS**2-q2_xs)) * dq2
 IT_xs = float(np.sum(fac_xs * 16.0*(3*q2_xs/MB_1S**2*(MB_1S**2+MS_MS**2-q2_xs) + 2*L_xs/MB_1S**2) * dq2_xs))
 r_TV_xs = IT_xs / IV_xs
 brXs_SM = 3.485e-5  # Fael et al. (2512.19138) N3LO+HQE isospin avg (3.485 +- 0.106)e-5
-brXs_T_mode_66 = brXs_SM * r_TV_xs * (8.2 / 6.6)**2
+brXs_T_mode = brXs_SM * r_TV_xs * (8.2 / 6.6)**2
+brXs_T_23   = brXs_SM * r_TV_xs * (2.3 / 6.6)**2
 ct_xs_90_K1 = 6.6 * np.sqrt(3.3e-4 / (brXs_SM * r_TV_xs))
 ct_xs_90_K07 = 6.6 * np.sqrt(3.3e-4 / (0.7 * brXs_SM * r_TV_xs))
-print(f"\n[REFUTATION 3: Form-factor-independent inclusive B -> Xs nunu (Belle II 2026 PRL <3.3e-4, Fael 2025 N3LO+HQE)]:")
-print(f"  Partonic ratio I_T/I_V = {r_TV_xs:.4f}, I_S/I_V = {IS_xs/IV_xs:.4f}")
-print(f"  At |C_TL|=8.2 (C_VL^SM=6.6): BR_T(B->Xs) = {brXs_T_mode_66*1e3:.2f}e-3 (K=1.0) | {0.7*brXs_T_mode_66*1e3:.2f}e-3 (K=0.7)")
-print(f"    -> {brXs_T_mode_66/3.3e-4:.1f}x ({0.7*brXs_T_mode_66/3.3e-4:.1f}x at K=0.7) ABOVE Belle II 2026 PRL 90% CL limit (<0.33e-3)!")
-print(f"  FF-independent 90% CL bound: |C_TL| < {ct_xs_90_K1:.2f} (K=1.0), < {ct_xs_90_K07:.2f} (conservative K=0.7)")
-assert abs(r_TV_xs - 24.0) < 0.05 and brXs_T_mode_66 > 1.2e-3 and ct_xs_90_K07 < 5.1
+ct_xs_90_sm_K1 = 6.6 * np.sqrt((3.3e-4 - brXs_SM) / (brXs_SM * r_TV_xs))
+ct_xs_90_sm_K07 = 6.6 * np.sqrt((3.3e-4 - brXs_SM) / (0.7 * brXs_SM * r_TV_xs))
+print(f"\n[DATASET 3: Form-factor-independent inclusive B -> Xs nunu (Belle II 2026 PRL <3.3e-4 90% CL) — excludes mode 8.2, ALLOWS [2.3, {ct_xs_90_K1:.2f}]]:")
+print(f"  LO partonic ratios: I_T/I_V = {r_TV_xs:.4f}, I_S/I_V = {IS_xs/IV_xs:.4f}")
+print(f"  BR_T(B->Xs) at |C_TL|=8.2: {brXs_T_mode*1e3:.2f}e-3 (K=1.0, {brXs_T_mode/3.3e-4:.1f}x UL) | {0.7*brXs_T_mode*1e3:.2f}e-3 (K=0.7, {0.7*brXs_T_mode/3.3e-4:.1f}x UL)")
+print(f"  BR_T(B->Xs) at |C_TL|=2.3: {brXs_T_23*1e4:.2f}e-4 (K=1.0) | {0.7*brXs_T_23*1e4:.2f}e-4 (K=0.7)  [both < 3.3e-4 UL, allowed!]")
+print(f"  90% CL bound (zero floor): |C_TL| < {ct_xs_90_K1:.2f} (K=1.0), < {ct_xs_90_K07:.2f} (K=0.7) | (SM V floor: < {ct_xs_90_sm_K1:.2f}, < {ct_xs_90_sm_K07:.2f})")
+assert abs(r_TV_xs - 24.0) < 0.05 and brXs_T_mode > 1.2e-3 and 4.1 < ct_xs_90_K1 < 4.2 and brXs_T_23 < 3.3e-4
 
-# 2F. REFUTATION 4: Same-channel BaBar 2013 8-bin s_B + BaBar 2010 high-sB B+ -> K+ nunu (bounds |C_SL+C_SR| & |C_TL|!)
+# 2F. Dataset 4: Same-channel BaBar K+ alone (BaBar 2013 8-bin s_B + BaBar 2010 high-s_B; excludes 8.2, ALLOWS [2.3, 7.47])
 bb13_kp_m = BABAR13_KP_SB.copy(); bb13_kp_m[:, 2:] *= s_old_p
 q2_500 = np.linspace(0.01, (M_BP - M_KP)**2 - 0.01, 500)
 dq2_500 = q2_500[1] - q2_500[0]
@@ -792,38 +776,51 @@ L_500 = lam(M_BP**2, M_KP**2, q2_500)
 dBR_V_u = L_500**1.5 * fp_500**2; dBR_V_u /= np.sum(dBR_V_u * dq2_500)
 dBR_S_u = np.sqrt(L_500) * q2_500 * f0_500**2; dBR_S_u /= np.sum(dBR_S_u * dq2_500)
 dBR_T_u = L_500**1.5 * q2_500 * fT_500**2; dBR_T_u /= np.sum(dBR_T_u * dq2_500)
-# EOS-calibrated bin integrals (units 10^-5 per |C|^2)
+q2_T_peak = float(q2_500[int(np.argmax(dBR_T_u))])
+print(f"\n[Tensor spectrum peak (DM BGL FFs)]: q^2_peak = {q2_T_peak:.2f} GeV^2")
 bV_8 = np.array([1.1023e-2 * np.sum(dBR_V_u[(q2_500>=r[0]*M_BP**2)&(q2_500<r[1]*M_BP**2)]*dq2_500) for r in bb13_kp_m])
 bS_8 = np.array([3.1482e-2 * np.sum(dBR_S_u[(q2_500>=r[0]*M_BP**2)&(q2_500<r[1]*M_BP**2)]*dq2_500) for r in bb13_kp_m])
 bT_8 = np.array([4.6019e-2 * np.sum(dBR_T_u[(q2_500>=r[0]*M_BP**2)&(q2_500<r[1]*M_BP**2)]*dq2_500) for r in bb13_kp_m])
 
-cs_scan = np.linspace(0, 16, 321)
-c2_cs_bb = np.array([min(asym_chi2(bV_8*cv**2 + bS_8*cs**2, bb13_kp_m) +
-                         ((np.sum(bV_8[4:]*cv**2 + bS_8[4:]*cs**2) - (-1.8*s_old_p))/(3.8*s_old_p))**2
-                         for cv in np.linspace(0, 14, 29)) for cs in cs_scan])
+cs_scan = np.linspace(0.0, 16.0, 321)
+c2_cs_bb = np.array([
+    minimize_scalar(
+        lambda cv: asym_chi2(bV_8*cv**2 + bS_8*cs**2, bb13_kp_m) +
+                   ((np.sum(bV_8[4:]*cv**2 + bS_8[4:]*cs**2) - (-1.8*s_old_p))/(3.8*s_old_p))**2,
+        bounds=(0.0, 16.0), method='bounded').fun
+    for cs in cs_scan
+])
 c2_cs_bb -= np.min(c2_cs_bb)
-cs_bb_90 = float(cs_scan[np.searchsorted(c2_cs_bb, 2.706)])
-cs_bb_95 = float(cs_scan[np.searchsorted(c2_cs_bb, 3.841)])
+i_cs0 = int(np.argmin(c2_cs_bb))
+cs_bb_90 = float(np.interp(2.706, c2_cs_bb[i_cs0:], cs_scan[i_cs0:]))
+cs_bb_95 = float(np.interp(3.841, c2_cs_bb[i_cs0:], cs_scan[i_cs0:]))
 
-ct_scan_kp = np.linspace(0, 10, 201)
-c2_ct_bb = np.array([min(asym_chi2(bV_8*cv**2 + bT_8*ct**2, bb13_kp_m) +
-                         ((np.sum(bV_8[4:]*cv**2 + bT_8[4:]*ct**2) - (-1.8*s_old_p))/(3.8*s_old_p))**2
-                         for cv in np.linspace(0, 14, 29)) for ct in ct_scan_kp])
+ct_scan_kp = np.linspace(0.0, 10.0, 201)
+c2_ct_bb = np.array([
+    minimize_scalar(
+        lambda cv: asym_chi2(bV_8*cv**2 + bT_8*ct**2, bb13_kp_m) +
+                   ((np.sum(bV_8[4:]*cv**2 + bT_8[4:]*ct**2) - (-1.8*s_old_p))/(3.8*s_old_p))**2,
+        bounds=(0.0, 16.0), method='bounded').fun
+    for ct in ct_scan_kp
+])
 c2_ct_bb -= np.min(c2_ct_bb)
-ct_bb_90 = float(ct_scan_kp[np.searchsorted(c2_ct_bb, 2.706)])
-ct_bb_95 = float(ct_scan_kp[np.searchsorted(c2_ct_bb, 3.841)])
-print(f"\n[REFUTATION 4: Same-channel BaBar 2013 (8 s_B bins) + BaBar 2010 high-s_B B+ -> K+ nunu]:")
+i_ct0 = int(np.argmin(c2_ct_bb))
+ct_bb_90 = float(np.interp(2.706, c2_ct_bb[i_ct0:], ct_scan_kp[i_ct0:]))
+ct_bb_95 = float(np.interp(3.841, c2_ct_bb[i_ct0:], ct_scan_kp[i_ct0:]))
+dchi2_bbkp_23 = float(np.interp(2.3, ct_scan_kp, c2_ct_bb))
+dchi2_bbkp_82 = float(np.interp(8.2, ct_scan_kp, c2_ct_bb))
+print(f"\n[DATASET 4: Same-channel BaBar K+ alone (BaBar13 8-bin s_B + BaBar10 high-s_B) — excludes mode 8.2, ALLOWS [2.3, {ct_bb_95:.2f}]]:")
 print(f"  |C_SL+C_SR| bound (profiling C_V>=0): <{cs_bb_90:.2f} (90% CL), <{cs_bb_95:.2f} (95% CL)  [vs Belle II 2507.12393 95% HDI: 15.4]")
-print(f"  |C_TL|      bound (from K+ alone!):   <{ct_bb_90:.2f} (90% CL), <{ct_bb_95:.2f} (95% CL)  [excludes mode 8.2 from K+ alone!]")
-assert cs_bb_95 < 10.5 and ct_bb_95 < 8.0
+print(f"  |C_TL|      bound (profiling C_V>=0): <{ct_bb_90:.2f} (90% CL), <{ct_bb_95:.2f} (95% CL)  | dchi2@2.3={dchi2_bbkp_23:+.2f} (allowed), dchi2@8.2={dchi2_bbkp_82:+.2f} ({np.sqrt(dchi2_bbkp_82):.2f}sigma)")
+assert cs_bb_95 < 10.5 and 7.3 < ct_bb_95 < 7.7 and dchi2_bbkp_23 < 1.0
 
-# 2G. Global (C_VL, C_VR) Vector Fit using Pillar 1 world K (9 expts) + world K* (7 expts incl. 2026 MR2) + Xs (2026)
+# 2G. Global (C_VL, C_VR) Vector Fit using Pillar 1 world K + world K* + Belle II 2026 Xs
 f_VTp = float(np.mean(LCSR_Vp / LCSR_IV))
 f_VTm = float(np.mean(LCSR_VmT / LCSR_IV))
 f_VL  = float(np.mean(LCSR_VmL / LCSR_IV))
 print(f"\n[Global WET Vector Fit (C_VL, C_VR) using Pillar 1 world K + world K* + Belle II 2026 Xs]:")
 for lbl_v, brK_sm, eK_sm, brKs_sm, eKs_sm, csm in [
-    ("HPQCD/Becirevic (4.97+-0.37, 9.0+-1.0)", 0.497, 0.037, 0.900, 0.096, 6.60),
+    ("HPQCD/Becirevic (4.97+-0.37, 9.05+-1.37)", 0.497, 0.037, 0.905, 0.137, 6.60),
     ("Ciuchini LQCD+LCSR DM (3.95+-0.14, 8.9+-0.7)", 0.395, 0.014, 0.890, 0.070, 6.32),
 ]:
     def c2_vec(cL, cR):
@@ -835,24 +832,27 @@ for lbl_v, brK_sm, eK_sm, brKs_sm, eKs_sm, csm in [
         return ((pK - xK9)/sK)**2 + ((pKs - xks_all)/sKs)**2 + ((rXs*3.485 - 8.8)/14.4)**2
     c2_sm = c2_vec(csm, 0.0)
     r_lh = minimize(lambda x: c2_vec(x[0], 0.0), [1.4*csm], method='Nelder-Mead')
-    r_2d = minimize(lambda x: c2_vec(x[0], x[1]), [0.9*csm, 0.8*csm], method='Nelder-Mead')
-    cL2, cR2 = r_2d.x
+    r_2d = minimize(lambda x: c2_vec(x[0], x[1]), [1.05*csm, 0.65*csm], method='Nelder-Mead')
+    # Canonicalize to SM-connected branch (C_VL >= C_VR >= 0; observables are symmetric under C_VL <-> C_VR)
+    cL2, cR2 = sorted([abs(float(r_2d.x[0])), abs(float(r_2d.x[1]))], reverse=True)
     FL_2d = (f_VL*(cL2 - cR2)**2) / (f_VTp*(cL2 + cR2)**2 + (f_VTm + f_VL)*(cL2 - cR2)**2)
     z_rh = np.sqrt(max(0.0, r_lh.fun - r_2d.fun))
     print(f"  [{lbl_v}]:")
     print(f"    SM chi2={c2_sm:.2f} | Pure LH (C_VR=0): chi2={r_lh.fun:.2f} (C_VL={r_lh.x[0]:.2f}, R_K=R_K*={(r_lh.x[0]/csm)**2:.2f})")
-    print(f"    General (C_VL,C_VR): chi2={r_2d.fun:.2f} at ({cL2:.2f}, {cR2:.2f}) | pref for C_VR!=0: {z_rh:.2f}σ | F_L(K*)={FL_2d:.2f} (SM={f_VL:.2f})")
+    print(f"    General (C_VL,C_VR) [SM-connected]: chi2={r_2d.fun:.2f} at ({cL2:.2f}, {cR2:.2f}) | pref for C_VR!=0: {z_rh:.2f}sigma | F_L(K*)={FL_2d:.2f} (SM={f_VL:.2f})")
 
 
 # ==============================================================================
-# PILLAR 3: UNIFIED 60-OBSERVABLE FINE-BINNED DIFFERENTIAL LIKELIHOOD (2026)
+# PILLAR 3: UNIFIED 60-OBSERVABLE FINE-BINNED SURROGATE LIKELIHOOD (2026)
 # ==============================================================================
-print("\n" + "=" * 84)
-print("PILLAR 3: UNIFIED 60-OBSERVABLE FINE-BINNED DIFFERENTIAL SPECTRUM & HYPOTHESIS TEST")
-print("=" * 84)
+print("\n" + "=" * 88)
+print("PILLAR 3: UNIFIED 60-OBSERVABLE FINE-BINNED DIFFERENTIAL SPECTRUM & MODEL COMPARISON")
+print("=" * 88)
+
 
 def merge_tail(arr):
     return np.concatenate([arr[:17], [np.sum(arr[17:])]])
+
 
 d_A = merge_tail(ITA_098_DATA); c_A = merge_tail(ITA_098_CONT)
 bp_A = merge_tail(ITA_098_BPBM); b0_A = merge_tail(ITA_098_B0B0); s_A_fit = merge_tail(ITA_098_SIG)
@@ -862,7 +862,7 @@ d_B = np.maximum(0.0, d_92 - d_A); c_B = np.maximum(0.0, c_92 - c_A)
 bp_B = np.maximum(0.0, bp_92 - bp_A); b0_B = np.maximum(0.0, b0_92 - b0_A)
 d_H = HTA_Q2_DATA.copy(); b_H = HTA_Q2_BKG.copy(); s_H_fit = HTA_Q2_SIG.copy()
 
-# Exact special-relativistic q^2 -> q^2_rec smearing kernel (Abumusabh et al. 2510.18953 Eq. (3))
+# Special-relativistic q^2 -> q^2_rec smearing kernel (Fridell et al. 2312.12507 Eqs. (3)-(5); Abumusabh et al. 2510.18953 Eq. (4))
 SQRT_S = 10.5794
 EB_STAR = 0.5 * SQRT_S
 PB_STAR = np.sqrt(EB_STAR**2 - M_BP**2)
@@ -892,13 +892,11 @@ for ib in range(12):
 eps_ita_g = np.interp(q2_500, EFF_Q2_CENTERS, ITA_EFF_PCT/100.0, left=ITA_EFF_PCT[0]/100.0, right=0.0)
 eps_hta_g = np.interp(q2_500, EFF_Q2_CENTERS, HTA_EFF_PCT/100.0, left=HTA_EFF_PCT[0]/100.0, right=0.0)
 
-# Validate zero-parameter SM template reproduction on Fig. 17 (eta>0.92)
 pred_92_raw = M_ITA @ (dBR_V_u * eps_ita_g * dq2_500)
 l1_fig17 = float(np.sum(np.abs(pred_92_raw/np.sum(pred_92_raw) - s_92_fit/np.sum(s_92_fit))))
 norm_ITA = (s_92_fit.sum() / 5.389) / (N_BP_B2 * BR_SM_HPQCD * np.sum(pred_92_raw))
 norm_HTA = (s_H_fit.sum() / 2.183) / (N_BP_B2 * BR_SM_HPQCD * np.sum(M_HTA @ (dBR_V_u * eps_hta_g * dq2_500)))
 
-# Smooth high-purity efficiency ratio r_A(q2) = eps(eta>0.98)/eps(eta>0.92) fitted to Fig. 18 SM template
 res_rA = minimize(lambda p: np.sum((N_BP_B2*BR_SM_HPQCD*norm_ITA*5.389 *
                                     (M_ITA @ (dBR_V_u*eps_ita_g*np.clip(p[0]*np.exp(-p[1]*q2_500-p[2]*q2_500**2),0,1)*dq2_500)) - s_A_fit)**2),
                   [0.40, 0.07, 0.006], method='Nelder-Mead')
@@ -942,7 +940,7 @@ def coarsen3(v):
 yA_SM, yB_SM, yH_SM = predict_yields(BR_SM_HPQCD * dBR_V_u)
 tilt_vec = (q2r_mid_18 - 5.0) / 10.0
 
-# 3A. Coarse 3-bin calibration check vs published Belle II Fig. 16!
+
 def fit_coarse3(sA, sB, sH, sdA=0.065, sh=0.055):
     dAc, cAc, bpAc, b0Ac, sAc = map(coarsen3, (d_A, c_A, bp_A, b0_A, sA))
     dBc, cBc, bpBc, b0Bc, sBc = map(coarsen3, (d_B, c_B, bp_B, b0_B, sB))
@@ -965,55 +963,91 @@ nc_c -= np.min(nc_c)
 im_c = int(np.argmin(nc_c))
 mu_c_best = mu_chk[im_c]
 z0_c = np.sqrt(nc_c[0]); zsm_c = np.sqrt(nc_c[10])
-print(f"[Coarse 3-bin calibration vs Fig. 16]: mu={mu_c_best:.2f}, Z0={z0_c:.2f}σ (Fig16: 3.46σ), Z_SM={zsm_c:.2f}σ (Fig16: 2.72σ)")
+print(f"[Coarse 3-bin calibration vs Fig. 16]: mu={mu_c_best:.2f}, Z0={z0_c:.2f}sigma (Fig16: 3.46sigma), Z_SM={zsm_c:.2f}sigma (Fig16: 2.72sigma)")
 assert abs(zsm_c - 2.72) < 0.25 and abs(z0_c - 3.46) < 0.30
 
-# 3B. Fine 48-bin Belle II analytic-gradient likelihood + external 12 observables = 60 observables total!
-f_SM_b13 = float(np.sum(dBR_V_u[(q2_500 >= 0.74) & (q2_500 <= 10.75)] * dq2_500))
+# Exact Belle 2013 (1303.3719) kinematic acceptance in B_sig rest frame: 1.6 < p_K < 2.5 GeV/c
+Q2_B13_LO = float(M_BP**2 + M_KP**2 - 2.0 * M_BP * np.hypot(2.5, M_KP))  # 1.2087 GeV^2
+Q2_B13_HI = float(M_BP**2 + M_KP**2 - 2.0 * M_BP * np.hypot(1.6, M_KP))  # 10.4354 GeV^2
+f_SM_b13 = float(np.sum(dBR_V_u[(q2_500 >= Q2_B13_LO) & (q2_500 <= Q2_B13_HI)] * dq2_500))
+
+
+def interp_belle26_ul(mX):
+    """Segment-wise Belle 2026 (2601.07104) 90% CL UL (x10^-5), never interpolating across vetoes."""
+    for v0, v1 in BELLE26_VETOES:
+        if v0 <= mX <= v1:
+            return np.inf
+    if mX < BELLE26_VETOES[0][0]:
+        seg = BELLE26_MX < BELLE26_VETOES[0][0]
+    elif mX < BELLE26_VETOES[1][0]:
+        seg = (BELLE26_MX > BELLE26_VETOES[0][1]) & (BELLE26_MX < BELLE26_VETOES[1][0])
+    else:
+        seg = BELLE26_MX > BELLE26_VETOES[1][1]
+    return float(np.interp(mX, BELLE26_MX[seg], BELLE26_UL_1E6[seg]) / 10.0)
+
+
+def _b2_nll_48_fg(p, sA, sB, sH, sdA=0.065, stilt=0.030, sh=0.055):
+    tc, tbp, tb0, dA, tilt, th, tsig = p
+    pen = (((tc-1)/0.05)**2 + ((tbp-1)/0.50)**2 + ((tb0-1)/0.50)**2 +
+           (dA/sdA)**2 + (tilt/stilt)**2 + ((th-1)/sh)**2 + ((tsig-1)/0.05)**2)
+    f_tilt = 1.0 + tilt*tilt_vec
+    f_A = (1.0 + dA)*f_tilt
+    BB_A = tbp*bp_A + tb0*b0_A
+    BB_B = tbp*bp_B + tb0*b0_B
+    eA = np.maximum(tc*c_A + f_A*BB_A + tsig*sA, 1e-9)
+    eB = np.maximum(tc*c_B + f_tilt*BB_B + tsig*sB, 1e-9)
+    eH = np.maximum(th*b_H + tsig*sH, 1e-9)
+    val = (pen + 2.0*np.sum(np.where(d_A>0, eA - d_A + d_A*np.log(np.maximum(d_A,1e-30)/eA), eA))
+               + 2.0*np.sum(np.where(d_B>0, eB - d_B + d_B*np.log(np.maximum(d_B,1e-30)/eB), eB))
+               + 2.0*np.sum(np.where(d_H>0, eH - d_H + d_H*np.log(np.maximum(d_H,1e-30)/eH), eH)))
+    gA = 2.0*(1.0 - d_A/eA); gB = 2.0*(1.0 - d_B/eB); gH = 2.0*(1.0 - d_H/eH)
+    grad = np.array([
+        2.0*(tc-1)/0.05**2 + np.sum(gA*c_A) + np.sum(gB*c_B),
+        2.0*(tbp-1)/0.50**2 + np.sum(gA*f_A*bp_A) + np.sum(gB*f_tilt*bp_B),
+        2.0*(tb0-1)/0.50**2 + np.sum(gA*f_A*b0_A) + np.sum(gB*f_tilt*b0_B),
+        2.0*dA/sdA**2 + np.sum(gA*f_tilt*BB_A),
+        2.0*tilt/stilt**2 + np.sum(gA*(1.0+dA)*tilt_vec*BB_A) + np.sum(gB*tilt_vec*BB_B),
+        2.0*(th-1)/sh**2 + np.sum(gH*b_H),
+        2.0*(tsig-1)/0.05**2 + np.sum(gA*sA) + np.sum(gB*sB) + np.sum(gH*sH),
+    ])
+    return val, grad
+
+
+# Self-check analytic gradient of b2_nll_48 against central finite differences
+_p_chk = np.array([1.02, 0.95, 1.07, -0.03, 0.02, 0.98, 1.01])
+_, _g_ana = _b2_nll_48_fg(_p_chk, 2.8*yA_SM, 2.8*yB_SM, 2.8*yH_SM)
+_g_fd = np.array([
+    (_b2_nll_48_fg(_p_chk + 1e-6*np.eye(7)[i], 2.8*yA_SM, 2.8*yB_SM, 2.8*yH_SM)[0] -
+     _b2_nll_48_fg(_p_chk - 1e-6*np.eye(7)[i], 2.8*yA_SM, 2.8*yB_SM, 2.8*yH_SM)[0]) / 2e-6
+    for i in range(7)
+])
+assert np.max(np.abs(_g_ana - _g_fd)) < 1e-5, "b2_nll_48 analytic gradient mismatch!"
 
 
 def b2_nll_48(sA, sB, sH, sdA=0.065, stilt=0.030, sh=0.055):
-    def fg(p):
-        tc, tbp, tb0, dA, tilt, th, tsig = p
-        pen = (((tc-1)/0.05)**2 + ((tbp-1)/0.50)**2 + ((tb0-1)/0.50)**2 +
-               (dA/sdA)**2 + (tilt/stilt)**2 + ((th-1)/sh)**2 + ((tsig-1)/0.05)**2)
-        f_tilt = 1.0 + tilt*tilt_vec
-        f_A = (1.0 + dA)*f_tilt
-        BB_A = tbp*bp_A + tb0*b0_A
-        BB_B = tbp*bp_B + tb0*b0_B
-        eA = np.maximum(tc*c_A + f_A*BB_A + tsig*sA, 1e-9)
-        eB = np.maximum(tc*c_B + f_tilt*BB_B + tsig*sB, 1e-9)
-        eH = np.maximum(th*b_H + tsig*sH, 1e-9)
-        val = (pen + 2.0*np.sum(np.where(d_A>0, eA - d_A + d_A*np.log(np.maximum(d_A,1e-30)/eA), eA))
-                   + 2.0*np.sum(np.where(d_B>0, eB - d_B + d_B*np.log(np.maximum(d_B,1e-30)/eB), eB))
-                   + 2.0*np.sum(np.where(d_H>0, eH - d_H + d_H*np.log(np.maximum(d_H,1e-30)/eH), eH)))
-        gA = 2.0*(1.0 - d_A/eA); gB = 2.0*(1.0 - d_B/eB); gH = 2.0*(1.0 - d_H/eH)
-        grad = np.array([
-            2.0*(tc-1)/0.05**2 + np.sum(gA*c_A) + np.sum(gB*c_B),
-            2.0*(tbp-1)/0.50**2 + np.sum(gA*f_A*bp_A) + np.sum(gB*f_tilt*bp_B),
-            2.0*(tb0-1)/0.50**2 + np.sum(gA*f_A*b0_A) + np.sum(gB*f_tilt*b0_B),
-            2.0*dA/sdA**2 + np.sum(gA*f_tilt*BB_A),
-            2.0*tilt/stilt**2 + np.sum(gA*(1.0+dA)*tilt_vec*BB_A) + np.sum(gB*tilt_vec*BB_B),
-            2.0*(th-1)/sh**2 + np.sum(gH*b_H),
-            2.0*(tsig-1)/0.05**2 + np.sum(gA*sA) + np.sum(gB*sB) + np.sum(gH*sH),
-        ])
-        return val, grad
-    res = minimize(fg, [1,1,1,0,0,1,1], jac=True, method='L-BFGS-B',
+    res = minimize(_b2_nll_48_fg, [1,1,1,0,0,1,1], args=(sA, sB, sH, sdA, stilt, sh),
+                   jac=True, method='L-BFGS-B',
                    bounds=[(0.6,1.4),(0.3,1.8),(0.3,1.8),(-0.5,0.5),(-0.5,0.5),(0.5,1.5),(0.7,1.3)],
                    options={'ftol': 1e-11, 'gtol': 1e-7})
     return float(res.fun)
 
 
-def ext_chi2_60(br8, blo, bhi, btot, bb13):
+def ext_chi2_60_parts(br8, blo, bhi, btot, bb13):
     c_bb13 = asym_chi2(br8, bb13_kp_m)
     v_lo = 0.20*s_old_p
     s_lo = (0.60 if blo >= v_lo else 0.50)*s_old_p
-    c_bb10 = ((blo - v_lo)/s_lo)**2 + ((bhi - (-1.8*s_old_p))/(3.8*s_old_p))**2
+    c_bb10_lo = ((blo - v_lo)/s_lo)**2
+    c_bb10_hi = ((bhi - (-1.8*s_old_p))/(3.8*s_old_p))**2
     c_b17 = ((btot - 1.035)/0.580)**2
     b13_eff = bb13 / f_SM_b13
     s_b13 = 1.76 if b13_eff >= 2.96 else 1.60
     c_b13 = ((b13_eff - 2.96)/s_b13)**2
-    return float(c_bb13 + c_bb10 + c_b17 + c_b13), float(c_bb13)
+    return float(c_bb13 + c_bb10_lo + c_bb10_hi + c_b17 + c_b13), float(c_bb13), float(c_bb10_lo), float(c_bb10_hi), float(c_b17), float(c_b13)
+
+
+def ext_chi2_60(br8, blo, bhi, btot, bb13):
+    tot, c13, _, _, _, _ = ext_chi2_60_parts(br8, blo, bhi, btot, bb13)
+    return tot, c13
 
 
 def ext_metrics_cont(dBR_arr):
@@ -1021,7 +1055,7 @@ def ext_metrics_cont(dBR_arr):
     blo = float(np.sum(dBR_arr[q2_500 < 0.4*M_BP**2]*dq2_500)*1e5)
     bhi = float(np.sum(dBR_arr[q2_500 >= 0.4*M_BP**2]*dq2_500)*1e5)
     btot = float(np.sum(dBR_arr*dq2_500)*1e5)
-    bb13 = float(np.sum(dBR_arr[(q2_500 >= 0.74) & (q2_500 <= 10.75)]*dq2_500)*1e5)
+    bb13 = float(np.sum(dBR_arr[(q2_500 >= Q2_B13_LO) & (q2_500 <= Q2_B13_HI)]*dq2_500)*1e5)
     return b8, blo, bhi, btot, bb13
 
 
@@ -1037,9 +1071,69 @@ def ext_metrics_2body(mX, brX_1e5, br_sm=BR_SM_HPQCD):
     else:
         bhi += brX_1e5
     btot += brX_1e5
-    if 0.74 <= q2X <= 10.75:
+    if Q2_B13_LO <= q2X <= Q2_B13_HI:
         bb13 += brX_1e5
     return b8, blo, bhi, btot, bb13
+
+
+# 3B. Exact sub-dataset decomposition of H3a & full 60-obs K+ profile on |C_TL|
+print(f"\n[Decomposition of Belle II 2507.12393 mode (C_V=11.3, C_T=8.2) across 60 K+ observables (Belle 2013 q^2 in [{Q2_B13_LO:.2f}, {Q2_B13_HI:.2f}] GeV^2)]:")
+def eval_decomp(dBR_arr):
+    yA, yB, yH = predict_yields(dBR_arr)
+    nb = b2_nll_48(yA, yB, yH, stilt=0.030)
+    ext, c13, c10l, c10h, c17, cb13 = ext_chi2_60_parts(*ext_metrics_cont(dBR_arr))
+    return dict(tot=nb+ext, B2=nb, BB13=c13, BB10lo=c10l, BB10hi=c10h, B17=c17, B13=cb13)
+
+br_V_opt = float(minimize_scalar(lambda br: eval_decomp(br*1e-5*dBR_V_u)['tot'], bounds=(0.5, 2.5), method='bounded').x)
+dec_V = eval_decomp(br_V_opt*1e-5 * dBR_V_u)
+dec_H3a = eval_decomp(11.3**2*1.1023e-7*dBR_V_u + 8.2**2*4.6019e-7*dBR_T_u)
+dec_diff = {k: dec_H3a[k] - dec_V[k] for k in dec_V}
+print(f"  H2 (WET-V {br_V_opt*10:.2f}e-6) : tot={dec_V['tot']:6.2f} | B2={dec_V['B2']:5.2f} | BB13={dec_V['BB13']:4.2f} | BB10lo={dec_V['BB10lo']:5.2f} | BB10hi={dec_V['BB10hi']:4.2f} | B17={dec_V['B17']:5.2f} | B13={dec_V['B13']:4.2f}")
+print(f"  H3a (11.3, 8.2)     : tot={dec_H3a['tot']:6.2f} | B2={dec_H3a['B2']:5.2f} | BB13={dec_H3a['BB13']:4.2f} | BB10lo={dec_H3a['BB10lo']:5.2f} | BB10hi={dec_H3a['BB10hi']:4.2f} | B17={dec_H3a['B17']:5.2f} | B13={dec_H3a['B13']:4.2f}")
+print(f"  Delta (H3a - H2)    : tot={dec_diff['tot']:+6.2f} | B2={dec_diff['B2']:+5.2f} | BB13={dec_diff['BB13']:+4.2f} | BB10lo={dec_diff['BB10lo']:+5.2f} | BB10hi={dec_diff['BB10hi']:+4.2f} | B17={dec_diff['B17']:+5.2f} | B13={dec_diff['B13']:+4.2f}")
+# 59-observable sensitivity check dropping Belle 2017's unmeasured-efficiency total rate (continuous opt)
+def eval_59(dBR_arr):
+    yA, yB, yH = predict_yields(dBR_arr)
+    nb = b2_nll_48(yA, yB, yH, stilt=0.030)
+    ext, _, _, _, c17, _ = ext_chi2_60_parts(*ext_metrics_cont(dBR_arr))
+    return nb + (ext - c17)
+
+jV_59 = float(minimize_scalar(lambda br: eval_59(br*1e-5*dBR_V_u), bounds=(0.5, 2.8), method='bounded').fun)
+jH3a_59 = eval_59(11.3**2*1.1023e-7*dBR_V_u + 8.2**2*4.6019e-7*dBR_T_u)
+def _f_h6c_59(p):
+    mx, br = p
+    if mx < 0.005 or mx > 1.8 or br < 0.05 or br > 3.5:
+        return 1e9
+    sp = np.where(q2_500>4*mx**2, L_500**1.5*np.sqrt(np.maximum(0,1-4*mx**2/q2_500))*(1+2*mx**2/q2_500)*fp_500**2, 0.0)
+    s = np.sum(sp*dq2_500)
+    return 1e9 if s <= 0 else eval_59(BR_SM_HPQCD*dBR_V_u + br*1e-5*(sp/s))
+jH6c_59 = (1e9, 0.0, 0.0)
+for m0 in [0.25, 0.45, 0.65]:
+    r59 = minimize(_f_h6c_59, [m0, 1.3], method='Nelder-Mead', options={'xatol': 1e-3, 'fatol': 1e-4})
+    if r59.fun < jH6c_59[0]:
+        jH6c_59 = (float(r59.fun), float(r59.x[0]), float(r59.x[1]))
+print(f"  59-obs sensitivity (dropping Belle 2017 flat-eff): H2={jV_59:.2f}, H3a={jH3a_59:.2f} (Delta={jH3a_59-jV_59:+.2f}), H6c={jH6c_59[0]:.2f} (Delta={jH6c_59[0]-jV_59:+.2f}, dAIC_vs_H2={(jH6c_59[0]-jV_59)+2.0:+.2f} at m={jH6c_59[1]:.2f} GeV, BR={jH6c_59[2]*10:.1f}e-6)")
+assert dec_diff['tot'] > 45.0 and dec_diff['B17'] > 34.0 and (jH3a_59 - jV_59) > 14.0
+
+# Full 60-obs K+ profile on |C_TL| (continuous profiling over C_V >= 0)
+ct_60_g = np.linspace(0.0, 9.0, 37)
+c2_60_ct = []
+for ct in ct_60_g:
+    def _obj_cv(cv):
+        dBR = cv**2*1.1023e-7*dBR_V_u + ct**2*4.6019e-7*dBR_T_u
+        yA, yB, yH = predict_yields(dBR)
+        return b2_nll_48(yA, yB, yH, stilt=0.030) + ext_chi2_60(*ext_metrics_cont(dBR))[0]
+    res_cv = minimize_scalar(_obj_cv, bounds=(0.0, 15.0), method='bounded', options={'xatol': 1e-3})
+    c2_60_ct.append(float(res_cv.fun))
+c2_60_ct = np.array(c2_60_ct)
+c2_60_ct_rel = c2_60_ct - np.min(c2_60_ct)
+i_60_0 = int(np.argmin(c2_60_ct_rel))
+ct_60_90 = float(np.interp(2.706, c2_60_ct_rel[i_60_0:], ct_60_g[i_60_0:]))
+ct_60_95 = float(np.interp(3.841, c2_60_ct_rel[i_60_0:], ct_60_g[i_60_0:]))
+d60_23 = float(np.interp(2.3, ct_60_g, c2_60_ct_rel))
+d60_82 = float(np.interp(8.2, ct_60_g, c2_60_ct_rel))
+print(f"  Full 60-obs K+ profile (C_V>=0): 90% CL |C_TL|<{ct_60_90:.2f}, 95% CL |C_TL|<{ct_60_95:.2f} | d(-2lnL)@2.3={d60_23:+.2f} (allowed), @8.2={d60_82:+.2f}")
+assert 4.1 < ct_60_90 < 4.5 and 4.6 < ct_60_95 < 5.0 and d60_23 < 1.0
 
 
 def run_60obs_suite(br_sm_val, stilt_val, tag):
@@ -1060,104 +1154,176 @@ def run_60obs_suite(br_sm_val, stilt_val, tag):
         return nb + ce, nb, ce, c13
 
     print(f"\n=== 60-OBSERVABLE JOINT FIT [{tag}: BR_SM={br_sm_val*1e6:.2f}e-6, q2-tilt={100*stilt_val:.1f}%] ===")
-    print(f"  {'Model':34s} | {'k':>1s} | {'-2lnL':>6s} | {'B2':>5s} | {'ext':>5s} | {'BB13':>4s} | {'dSM':>6s} | {'dV':>6s} | {'dAIC':>6s} | {'dBIC':>6s} | Best-fit params")
-    print("  " + "-" * 126)
+    print(f"  {'Model':36s} | {'k':>1s} | {'-2lnL':>6s} | {'B2':>5s} | {'ext':>5s} | {'BB13':>4s} | {'dSM':>6s} | {'dV':>6s} | {'dAIC':>6s} | {'dBIC':>6s} | Best-fit params")
+    print("  " + "-" * 130)
 
     def row(name, k, res_t, pstr):
         tot, nb, ce, c13 = res_t[:4]
         dsm = tot - j_SM; dv = tot - j_V
+        if abs(dsm) < 1e-6: dsm = 0.0
+        if abs(dv) < 1e-6: dv = 0.0
         daic = dsm + 2.0*k; dbic = dsm + lnN*k
-        print(f"  {name:34s} | {k:1d} | {tot:6.2f} | {nb:5.2f} | {ce:5.2f} | {c13:4.2f} | {dsm:+6.2f} | {dv:+6.2f} | {daic:+6.2f} | {dbic:+6.2f} | {pstr}")
+        print(f"  {name:36s} | {k:1d} | {tot:6.2f} | {nb:5.2f} | {ce:5.2f} | {c13:4.2f} | {dsm:+6.2f} | {dv:+6.2f} | {daic:+6.2f} | {dbic:+6.2f} | {pstr}")
         return tot, daic, dbic
 
-    # H0: SM-only
     r_SM = eval_c(br_sm_val * dBR_V_u)
     j_SM = r_SM[0]
-    # H2: WET-V (free normalization)
-    r_V = min((eval_c(br_tot*1e-5 * dBR_V_u) + (br_tot,) for br_tot in np.linspace(0.4, 2.6, 45)), key=lambda x: x[0])
+
+    # H2: Continuous 1D optimization over total vector BR
+    opt_V = minimize_scalar(lambda br: eval_c(br*1e-5 * dBR_V_u)[0], bounds=(0.4, 2.6), method='bounded', options={'xatol': 1e-4})
+    r_V = eval_c(float(opt_V.x)*1e-5 * dBR_V_u) + (float(opt_V.x),)
     j_V = r_V[0]
+    opt_V_b2 = minimize_scalar(lambda br: eval_c(br*1e-5 * dBR_V_u)[1], bounds=(0.4, 3.5), method='bounded', options={'xatol': 1e-4})
+    r_V_b2 = eval_c(float(opt_V_b2.x)*1e-5 * dBR_V_u) + (float(opt_V_b2.x),)
+
     row("H0: SM-only", 0, r_SM, f"BR={br_sm_val*1e6:.2f}e-6")
-    row("H2: Heavy WET Vector (C_VL,C_VR)", 1, r_V, f"BR={r_V[4]*10:.2f}e-6 (mu={r_V[4]*1e-5/br_sm_val:.2f})")
+    _, daic_V, dbic_V = row("H2: Heavy WET Vector (C_VL,C_VR)", 1, r_V, f"BR={r_V[4]*10:.2f}e-6 (mu={r_V[4]*1e-5/br_sm_val:.2f})")
 
-    # H3a: Belle II 2507.12393 WET mode (11.3, 0, 8.2) — K+ ONLY!
     r_H3a = eval_c(11.3**2*1.1023e-7*dBR_V_u + 8.2**2*4.6019e-7*dBR_T_u)
-    row("H3a: Belle II 2507.12393 mode(K+)", 2, r_H3a, "CV=11.3, CT=8.2 (excl BEFORE K*!)")
+    row("H3a: Belle II 2507.12393 mode(K+)", 2, r_H3a, "CV=11.3, CT=8.2 (60-obs K+)")
 
-    # H3c: K*-constrained WET V+T (|C_TL| <= 1.65)
-    r_H3c = min((eval_c(cv**2*1.1023e-7*dBR_V_u + ct**2*4.6019e-7*dBR_T_u) + (cv, ct)
-                 for cv in np.linspace(8.0, 13.0, 11) for ct in [0.0, 1.0, 1.65]), key=lambda x: x[0])
-    row("H3c: K*-constr WET V+T(|CT|<=1.65)", 2, r_H3c, f"CV={r_H3c[4]:.1f}, CT={r_H3c[5]:.2f}")
+    # H3c: Continuous bounded 2D multi-start optimization (respects exact nesting H2 subset H3c!)
+    ct_ks_bound = CT_BOUNDS_KS[("World-K vector floor", "LQCD+LCSR DM")][1]  # 1.61 at 95% CL
+    cv_init = float(np.sqrt(r_V[4]*1e-5 / 1.1023e-7))
+    r_H3c = (1e9,)
+    for ct0 in [0.0, 0.8, ct_ks_bound]:
+        res_3c = minimize(lambda p: eval_c(p[0]**2*1.1023e-7*dBR_V_u + p[1]**2*4.6019e-7*dBR_T_u)[0],
+                          [cv_init, ct0], method='L-BFGS-B', bounds=[(5.0, 15.0), (0.0, ct_ks_bound)],
+                          options={'ftol': 1e-10, 'eps': 1e-4})
+        cv_f, ct_f = float(res_3c.x[0]), float(res_3c.x[1])
+        rr = eval_c(cv_f**2*1.1023e-7*dBR_V_u + ct_f**2*4.6019e-7*dBR_T_u) + (cv_f, ct_f)
+        if rr[0] < r_H3c[0]:
+            r_H3c = rr
+    row(f"H3c: K*-constr WET V+T(|CT|<={ct_ks_bound:.2f})", 2, r_H3c, f"CV={r_H3c[4]:.2f}, CT={r_H3c[5]:.2f}")
 
-    # H4a (all mX) vs H4b (outside Belle 2026 veto & <= Belle 2026 90% CL UL)
-    r_H4a = (1e9,); r_H4b = (1e9,)
+    # H4a (in-veto narrow 2-body) & H4b (outside-veto + Belle 2026 segment-wise UL)
     prof_4a = []
-    for mX in np.linspace(1.60, 2.50, 37):
-        in_veto = any(v[0] <= mX <= v[1] for v in BELLE26_VETOES)
-        ul = 99.0 if in_veto else float(np.interp(mX, BELLE26_MX, BELLE26_UL_1E6) / 10.0)
-        best_m = (1e9,)
-        for brx in np.linspace(0.05, 1.00, 20):
-            rr = eval_2b(mX, brx)
-            if rr[0] < best_m[0]: best_m = rr + (mX, brx)
-            if rr[0] < r_H4a[0]: r_H4a = rr + (mX, brx)
-            if (not in_veto) and brx <= ul and rr[0] < r_H4b[0]: r_H4b = rr + (mX, brx, ul)
-        prof_4a.append((mX, best_m[0]))
+    r_H4a = (1e9,)
+    for mX in np.linspace(1.60, 2.50, 73):
+        opt_br = minimize_scalar(lambda br: eval_2b(mX, br)[0], bounds=(0.01, 1.20), method='bounded', options={'xatol': 1e-3})
+        rr = eval_2b(mX, float(opt_br.x)) + (float(mX), float(opt_br.x))
+        prof_4a.append((float(mX), rr[0]))
+        if rr[0] < r_H4a[0]:
+            r_H4a = rr
+    # Continuous 2D polish of H4a inside D0/D*0 veto
+    res_4a = minimize(lambda p: eval_2b(p[0], p[1])[0] if (BELLE26_VETOES[0][0] < p[0] < BELLE26_VETOES[0][1] and 0.01 < p[1] < 1.5) else 1e9,
+                      [r_H4a[4], r_H4a[5]], method='Nelder-Mead', options={'xatol': 1e-4, 'fatol': 1e-5})
+    rr_4a = eval_2b(float(res_4a.x[0]), float(res_4a.x[1])) + (float(res_4a.x[0]), float(res_4a.x[1]))
+    if rr_4a[0] < r_H4a[0]:
+        r_H4a = rr_4a
     prof_4a = np.array(prof_4a)
-    m68 = prof_4a[prof_4a[:,1] - r_H4a[0] <= 1.0, 0]
-    m95 = prof_4a[prof_4a[:,1] - r_H4a[0] <= 4.0, 0]
-    row("H4a: Narrow 2-body (in D0/D*0 veto)", 2, r_H4a, f"mX={r_H4a[4]:.3f} (95%:[{m95[0]:.2f},{m95[-1]:.2f}]), BR={r_H4a[5]*10:.2f}e-6")
+    m95 = prof_4a[prof_4a[:, 1] - r_H4a[0] <= 3.841, 0]
+
+    # H4b: dense non-vetoed scan (incl. all Belle 2026 grid points & BaBar s_B bin edges) with segment-wise UL
+    m_grid_4b = np.unique(np.concatenate([
+        np.linspace(1.50, 1.741, 25),
+        np.linspace(2.114, 2.60, 50),
+        BELLE26_MX[(BELLE26_MX >= 1.50) & (BELLE26_MX <= 2.60)],
+        [np.sqrt(0.1)*M_BP - 1e-3, np.sqrt(0.1)*M_BP + 1e-3, np.sqrt(0.2)*M_BP - 1e-3, np.sqrt(0.2)*M_BP + 1e-3],
+    ]))
+    r_H4b = (1e9,)
+    for mX in m_grid_4b:
+        ul = interp_belle26_ul(float(mX))
+        if not np.isfinite(ul):
+            continue
+        opt_br = minimize_scalar(lambda br: eval_2b(float(mX), br)[0], bounds=(0.0, ul), method='bounded', options={'xatol': 1e-4})
+        rr = eval_2b(float(mX), float(opt_br.x)) + (float(mX), float(opt_br.x), ul)
+        if rr[0] < r_H4b[0]:
+            r_H4b = rr
+    _, daic_4a, dbic_4a = row("H4a: Narrow 2-body (in D0/D*0 veto)", 2, r_H4a, f"mX={r_H4a[4]:.3f} (95%:[{m95[0]:.2f},{m95[-1]:.2f}]), BR={r_H4a[5]*10:.2f}e-6")
     row("H4b: Narrow 2-body (outside veto)", 2, r_H4b, f"mX={r_H4b[4]:.3f}, BR={r_H4b[5]*10:.2f}e-6 (UL={r_H4b[6]*10:.2f}e-6)")
 
-    # H5: Broad 2-body resonance (Breit-Wigner in q^2)
-    r_H5_best = (1e9,)
-    for Gam in [0.15, 0.30, 0.45, 0.60]:
-        r_g = (1e9,)
-        for mX in np.linspace(1.85, 2.25, 9):
-            bw = np.sqrt(L_500) / ((q2_500 - mX**2)**2 + (mX*Gam)**2)
-            bw /= np.sum(bw * dq2_500)
-            for brx in np.linspace(0.35, 1.15, 17):
-                rr = eval_c(br_sm_val*dBR_V_u + brx*1e-5*bw)
-                if rr[0] < r_g[0]: r_g = rr + (mX, Gam, brx)
-        if r_g[0] < r_H5_best[0]: r_H5_best = r_g
-        if Gam in [0.30, 0.45]:
-            row(f"H5: Broad 2-body (Gam={Gam:.2f} GeV)", 3, r_g, f"mX={r_g[4]:.2f}, Gam={r_g[5]:.2f}, BR={r_g[6]*10:.2f}e-6")
+    # H5: Continuous 2D fixed-width benchmarks (0.10, 0.30, 0.50 GeV) + continuous 3D free-width global optimum
+    def eval_bw(mX, Gam, brx):
+        bw = np.sqrt(L_500) / ((q2_500 - mX**2)**2 + (mX*Gam)**2)
+        bw /= np.sum(bw * dq2_500)
+        return eval_c(br_sm_val*dBR_V_u + brx*1e-5*bw)
 
-    # H6: 3-body massive invisible pairs
+    h5_by_gam = {}
+    for Gam in [0.10, 0.30, 0.50]:
+        def _obj_2d(p):
+            if p[0] < 1.5 or p[0] > 2.6 or p[1] < 0.05 or p[1] > 2.0:
+                return 1e9
+            return eval_bw(p[0], Gam, p[1])[0]
+        res_g = minimize(_obj_2d, [2.08, 0.75], method='Nelder-Mead', options={'xatol': 1e-4, 'fatol': 1e-5})
+        r_g = eval_bw(float(res_g.x[0]), Gam, float(res_g.x[1])) + (float(res_g.x[0]), Gam, float(res_g.x[1]))
+        h5_by_gam[Gam] = r_g
+        row(f"H5: Broad 2-body (fixed Gam={Gam:.2f})", 2, r_g, f"mX={r_g[4]:.3f}, Gam={r_g[5]:.2f}, BR={r_g[6]*10:.2f}e-6")
+
+    r_H5_best = (1e9,)
+    for g0 in [0.20, 0.42, 0.65]:
+        def _obj_3d(p):
+            if p[0] < 1.5 or p[0] > 2.6 or p[1] < 0.02 or p[1] > 2.0 or p[2] < 0.05 or p[2] > 2.0:
+                return 1e9
+            return eval_bw(p[0], p[1], p[2])[0]
+        res_5 = minimize(_obj_3d, [2.08, g0, 0.80], method='Nelder-Mead', options={'xatol': 1e-4, 'fatol': 1e-5})
+        rr5 = eval_bw(float(res_5.x[0]), float(res_5.x[1]), float(res_5.x[2])) + (float(res_5.x[0]), float(res_5.x[1]), float(res_5.x[2]))
+        if rr5[0] < r_H5_best[0]:
+            r_H5_best = rr5
+    _, daic_5, dbic_5 = row("H5: Broad 2-body (free Gam_X)", 3, r_H5_best, f"mX={r_H5_best[4]:.3f}, Gam={r_H5_best[5]:.3f}, BR={r_H5_best[6]*10:.2f}e-6")
+
+    # H6a-H6e: 3-body models (H6e includes exact f_0^2 helicity-flip term from 2111.04327 App. C / 2404.17440!)
     models_3b = [
         ("H6a: 3-body scalar-cpld scalars",  lambda m: np.where(q2_500>4*m**2, np.sqrt(L_500)*np.sqrt(np.maximum(0,1-4*m**2/q2_500))*f0_500**2, 0.0)),
         ("H6b: 3-body vector-cpld scalars",  lambda m: np.where(q2_500>4*m**2, L_500**1.5*np.maximum(0,1-4*m**2/q2_500)**1.5*fp_500**2, 0.0)),
         ("H6c: 3-body vector-cpld fermions", lambda m: np.where(q2_500>4*m**2, L_500**1.5*np.sqrt(np.maximum(0,1-4*m**2/q2_500))*(1+2*m**2/q2_500)*fp_500**2, 0.0)),
         ("H6d: 3-body scalar-cpld fermions", lambda m: np.where(q2_500>4*m**2, np.sqrt(L_500)*q2_500*np.maximum(0,1-4*m**2/q2_500)**1.5*f0_500**2, 0.0)),
-        ("H6e: 3-body single sterile nu N_R",lambda m: np.where(q2_500>m**2, L_500**1.5*(1-m**2/q2_500)**2*(1+0.5*m**2/q2_500)*fp_500**2, 0.0)),
+        ("H6e: 3-body single sterile nu N_R",lambda m: np.where(q2_500>m**2, np.sqrt(L_500)*(1-m**2/q2_500)**2*(L_500*(1+0.5*m**2/q2_500)*fp_500**2 + 1.5*(m**2/q2_500)*(M_BP**2-M_KP**2)**2*f0_500**2), 0.0)),
     ]
-    r_H6_best = (1e9,)
+    h6_res = {}
     for mnm, fsp in models_3b:
-        b6 = (1e9,)
-        ms = np.linspace(0.2, 1.4, 13) if "H6e" in mnm else np.linspace(0.1, 0.8, 15)
-        for mx in ms:
-            sp = fsp(mx)
-            if np.sum(sp*dq2_500) <= 0: continue
-            sp /= np.sum(sp*dq2_500)
-            for brx in np.linspace(0.3, 2.0, 18):
-                rr = eval_c(br_sm_val*dBR_V_u + brx*1e-5*sp)
-                if rr[0] < b6[0]: b6 = rr + (mx, brx)
-        if b6[0] < r_H6_best[0]: r_H6_best = b6
-        row(mnm, 2, b6, f"m={b6[4]:.2f} GeV, BR={b6[5]*10:.1f}e-6")
+        m_hi = 3.0 if "H6e" in mnm else 1.8
+        seeds = [0.15, 0.55, 1.00, 1.50] if "H6e" in mnm else [0.02, 0.20, 0.45, 0.70]
+        def _eval_3b(m, br):
+            sp = fsp(m); s = np.sum(sp*dq2_500)
+            if s <= 0:
+                return (1e9, 1e9, 1e9, 1e9)
+            return eval_c(br_sm_val*dBR_V_u + br*1e-5*(sp/s))
+        b6 = (1e9,); b6_b2 = (1e9,)
+        for m0 in seeds:
+            r6 = minimize(lambda p: _eval_3b(p[0], p[1])[0] if (0.001 <= p[0] <= m_hi and 0.05 <= p[1] <= 3.5) else 1e9,
+                          [m0, 1.0], method='Nelder-Mead', options={'xatol': 1e-3, 'fatol': 1e-4})
+            rr6 = _eval_3b(float(r6.x[0]), float(r6.x[1])) + (float(r6.x[0]), float(r6.x[1]))
+            if rr6[0] < b6[0]:
+                b6 = rr6
+            r6b = minimize(lambda p: _eval_3b(p[0], p[1])[1] if (0.001 <= p[0] <= m_hi and 0.05 <= p[1] <= 5.0) else 1e9,
+                           [m0, 2.5], method='Nelder-Mead', options={'xatol': 1e-3, 'fatol': 1e-4})
+            rr6b = _eval_3b(float(r6b.x[0]), float(r6b.x[1]))
+            if rr6b[1] < b6_b2[0]:
+                b6_b2 = (rr6b[1], rr6b[2], float(r6b.x[0]), float(r6b.x[1]))
+        h6_res[mnm[:3]] = (b6, b6_b2)
+        row(mnm, 2, b6, f"m={b6[4]:.2f} GeV, BR={b6[5]*10:.1f}e-6 [B2-only dV={b6_b2[0]-r_V_b2[1]:+.2f} at BR={b6_b2[3]*10:.0f}e-6]")
 
-    return j_SM, j_V, r_H3a[0], r_H3c[0], r_H4a, r_H4b, r_H5_best, r_H6_best
+    # Explicit non-discrimination summary statistics
+    dlrt_5_4a = r_H4a[0] - r_H5_best[0]
+    p_lrt_5_4a = float(1.0 - chi2.cdf(max(dlrt_5_4a, 0.0), 1))
+    print(f"\n  [Model non-discrimination diagnostics ({tag})]:")
+    print(f"    Broad H5 (free Gam, k=3) vs Narrow H4a (k=2): Delta(-2lnL)={-dlrt_5_4a:+.2f} (LRT p={p_lrt_5_4a:.3f}), DeltaAIC={daic_5-daic_4a:+.2f}, DeltaBIC={dbic_5-dbic_4a:+.2f} (BIC prefers H4a!)")
+    print(f"    Fixed-width H5 (Gam=0.50 vs Gam=0.10, both k=2): Delta(-2lnL)={h5_by_gam[0.50][0]-h5_by_gam[0.10][0]:+.2f}")
+    for k6 in ["H6b", "H6c", "H6e"]:
+        t6 = h6_res[k6][0][0]
+        print(f"    {k6} (k=2) vs H2 (k=1): -2lnL={t6:.2f} vs {j_V:.2f} (Delta={t6-j_V:+.2f}, slightly better), DeltaAIC_vs_H2={(t6-j_V)+2.0:+.2f}, DeltaBIC_vs_H2={(t6-j_V)+lnN:+.2f}")
+
+    return j_SM, j_V, r_H3a[0], r_H3c[0], r_H4a, r_H4b, r_H5_best, h6_res, daic_4a, dbic_4a, daic_5, dbic_5, p_lrt_5_4a
 
 
-# Primary run (HPQCD SM + 3% q^2 tilt) + Robustness run (Ciuchini DM SM 3.95e-6 + 3% q^2 tilt) + No-tilt check
-jSM1, jV1, j3a1, j3c1, r4a1, r4b1, r5_1, r6_1 = run_60obs_suite(4.97e-6, 0.030, "Primary: HPQCD SM")
-jSM2, jV2, _, _, r4a2, r4b2, r5_2, r6_2 = run_60obs_suite(3.95e-6, 0.030, "Robustness: Ciuchini DM SM")
+jSM1, jV1, j3a1, j3c1, r4a1, r4b1, r5_1, h6_1, daic4a1, dbic4a1, daic51, dbic51, plrt1 = run_60obs_suite(4.97e-6, 0.030, "Primary: HPQCD SM")
+jSM2, jV2, _, j3c2, r4a2, r4b2, r5_2, h6_2, daic4a2, dbic4a2, daic52, dbic52, plrt2 = run_60obs_suite(3.95e-6, 0.030, "Robustness: Ciuchini DM SM")
 
-# Pillar 3 Assertions
-assert j3a1 - jV1 > 40.0, "Belle II 2507.12393 WET mode must be excluded even on K+ alone!"
-assert abs(j3c1 - jV1) < 0.2, "K*-constrained WET V+T must give zero improvement over WET-V!"
-assert r4a1[4] > BELLE26_VETOES[0][0] and r4a1[4] < BELLE26_VETOES[0][1], "Best-fit narrow 2-body mass must lie inside D0/D*0 veto!"
-assert r4b1[0] - r4a1[0] > 6.5, "Excluding D0/D*0 veto + applying Belle 2026 UL must severely penalize narrow 2-body!"
-assert r5_1[0] < r4a1[0] and (jV1 - r5_1[0]) > 9.0, "Broad 2-body resonance must be global best fit!"
-assert (jV1 - r6_1[0]) < 1.0, "All 3-body massive pairs must fail to improve meaningfully over WET-V once BaBar+Belle are included!"
+# Pillar 3 Assertions (reflecting exact nesting & honest non-discrimination between H4a/H5 and H2/H6b,c,e)
+assert j3a1 - jV1 > 45.0, "Belle II 2507.12393 WET mode must be penalized in the 60-obs K+ fit!"
+assert j3c1 <= jV1 + 1e-4 and abs(j3c1 - jV1) < 1e-3, "K*-constrained WET V+T must respect exact nesting with WET-V!"
+assert j3c2 <= jV2 + 1e-4 and abs(j3c2 - jV2) < 1e-3, "DM: K*-constrained WET V+T must respect exact nesting with WET-V!"
+assert BELLE26_VETOES[0][0] < r4a1[4] < BELLE26_VETOES[0][1], "Best-fit narrow 2-body mass must lie inside D0/D*0 veto!"
+assert r4b1[0] - r4a1[0] > 7.0, "Excluding D0/D*0 veto + applying Belle 2026 UL must penalize narrow 2-body!"
+# Non-discrimination checks (Reviewer Request 1):
+assert abs(daic51 - daic4a1) < 2.0 and dbic4a1 < dbic51, "HPQCD: |dAIC(H5-H4a)| < 2 and BIC prefers narrow H4a!"
+assert abs(daic52 - daic4a2) < 2.0 and dbic4a2 < dbic52, "DM: |dAIC(H5-H4a)| < 2 and BIC prefers narrow H4a!"
+for k6 in ["H6b", "H6c", "H6e"]:
+    t6 = h6_1[k6][0][0]
+    assert t6 < jV1 and ((t6 - jV1) + 2.0) < 2.0, f"{k6} fits slightly better than H2 with dAIC_vs_H2 < 2!"
+assert h6_1["H6d"][0][0] - jV1 > 4.0, "Scalar-coupled fermions H6d must be disfavored!"
 
-print("\n" + "=" * 84)
+print("\n" + "=" * 88)
 print(f"ALL ASSERTIONS PASSED CLEANLY! Total runtime: {time.time() - T_START:.2f} s")
-print("=" * 84)
+print("=" * 88)

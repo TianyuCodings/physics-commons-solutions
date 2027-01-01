@@ -24,20 +24,23 @@ Performs ALL computations live from scratch:
     - All 11 Skyrme EDFs (7 core: SAMi, SLy4, SLy5, SkM*, SGII, SV-min, SV-bas;
       4 Kluepfel systematic probes: SV-sym28, SV-sym34, SV-mas07, SV-mas10)
     - Modern realistic coupled-cluster SRCs (AV18, CD-Bonn) + Miller-Spencer (MS)
-    - Exact finite-range 2-body Diagram IIa for AV18, CD-Bonn, MS (133Cs & 205Tl)
-    - Spin-isospin calibration (g0,g0')=(0.4,0.8)-(0.6,1.0), Galilean & native Skyrme
-    - Pairing sweep (Delta = 0.0, 0.7, 1.0, 1.3 MeV), ES vs Cart gauge test
-    - Particle-Vibration Coupling (PVC, 2+_1 & 3-_1 phonons) across all 7 core EDFs
-    - Axial quadrupole deformation sensitivity (beta2 in [-0.14, +0.14])
+    - Exact finite-range 2-body Diagram IIa for DDH (AV18, CD-Bonn, MS) AND ChEFT
+    - SRC-averaged spin-isospin calibration (g0,g0')=(0.4,0.8)-(0.6,1.0), Galilean & native Skyrme
+    - Symmetric pairing sweeps (133Cs: Delta=0.7..1.3 MeV; 205Tl: Delta=0.4..1.0 MeV), ES vs Cart gauge
+    - Particle-Vibration Coupling (PVC, 2+_1 & 3-_1 phonons) across all 7 core EDFs + neighbor cores
+    - Axial quadrupole deformation sensitivity (beta2 in [-0.14, +0.14]) across all 7 core EDFs
     - Haxton closure-ratio audit (E_eff / E_E1 across all 6 DDH couplings)
-    - First heavy-nucleus Chiral EFT NLO + TPE calculation (Lambda = 500, 600 MeV)
-  STAGE 3 — Live Uncertainty Budget, 6x6 Correlated Covariance & 2026 Tension Verdict:
-    - Decomposed uncertainty budget (EDF, SRC, Spin, Pairing, Current, Coll, 2p-2h)
-    - Full 6x6 correlated covariance & correlation matrix R_ij
-    - Correlated 205Tl / 133Cs anapole ratio across 7 EDFs x 2 SRCs
+    - Direct 7-EDF heavy-nucleus Chiral EFT NLO + TPE (Lambda=500,600 MeV; Lambda_S=600,700 MeV)
+      with exact Diagram IIa, spin, pairing, ES/Cart, PVC, and axial deformation
+  STAGE 3 — Derived Uncertainty Budget, 6x6 Covariance & 2026 Tension Verdict:
+    - ZERO hardcoded uncertainty percentages! Cleanly separated into:
+      Tier 1 (Directly Computed Within-Model): EDF + SRC/Reg + Spin + Pairing + Op + PVC + Def
+      Tier 2 (Empirically mu-Calibrated Beyond-1p1h Allowance): derived from live 7-EDF
+             Delta_gs = (mu_exp - mu_QRPA) / (dmu/dgs) propagated to spin-current anapole
+    - Full 6x6 correlated covariance & correlation matrix R_ij for BOTH DDH and ChEFT
+    - Fully propagated correlated 205Tl / 133Cs ratio (EDF, SRC, Spin, Pair, Op, PVC, Def, h, + 2p-2h)
     - Consistently QRPA-quenched kappa_Z0 (on-shell & PDG 2024 low-Q running)
-    - Exact 6D global hadronic PV tension analysis (pp, p-alpha, 18F, 19F,
-      NPDGamma 2018, n-3He 2020, Gardner-Muralidhara 2026 NLO pQCD+LQCD)
+    - Exact 6D global hadronic PV tension analysis reported under BOTH Tier 1 (calc) and Tier 2 (tot)
 """
 
 import os
@@ -4292,6 +4295,59 @@ def compute_triangle_deltaV_bcs(basis_q, U_me_fn, V_me_fn, W_me_fn, jv):
     return E3 / we_vv
 
 
+def build_triangle_kernel_bcs(basis_q, U_me_fn, V_me_fn, jv):
+    """Precompute the exact linear contraction matrix G[c, a] such that
+       compute_triangle_deltaV_bcs(basis_q, U_me_fn, V_me_fn, W_me_fn, jv)
+       == float(np.real(np.sum(G * W_mat)))  to machine precision (<1e-14)!
+    Eliminates redundant O(nb^2) U_mat/V_mat rebuilds across DDH/ChEFT channels.
+    """
+    we_vv = w3j(jv, 1, jv, -jv, 0, jv)
+    nb = len(basis_q)
+    U_mat = np.zeros((nb, nb), dtype=np.float64)
+    V_mat = np.zeros((nb, nb), dtype=np.complex128)
+    for ia in range(nb):
+        a = basis_q[ia]
+        for ib in range(nb):
+            b = basis_q[ib]
+            if abs(a['j'] - b['j']) <= 1.01 and a['j'] + b['j'] >= 0.99:
+                if (a['l'] + b['l']) % 2 == 0:
+                    U_mat[ia, ib] = U_me_fn(a, b)
+                else:
+                    V_mat[ia, ib] = V_me_fn(a, b)
+
+    u = np.array([s['u_bcs'] for s in basis_q])
+    v = np.array([s['v'] for s in basis_q])
+    E = np.array([s['Eqp'] for s in basis_q])
+    j_arr = np.array([s['j'] for s in basis_q])
+    l_arr = np.array([s['l'] for s in basis_q])
+
+    G = np.zeros((nb, nb), dtype=np.complex128)
+    for c_i in range(nb):
+        jc, lc = j_arr[c_i], l_arr[c_i]
+        uc, vc, Ec = u[c_i], v[c_i], E[c_i]
+        v_bc_all = V_mat[:, c_i]
+        for a_i in range(nb):
+            if abs(j_arr[a_i] - jc) > 1e-6 or (l_arr[a_i] + lc) % 2 == 0:
+                continue
+            u_ab_all = U_mat[a_i, :]
+            mask = (np.abs(u_ab_all) > 1e-14) & (np.abs(v_bc_all) > 1e-14)
+            if not np.any(mask):
+                continue
+            ja = j_arr[a_i]
+            jb = j_arr[mask]
+            ph = (-1.0)**np.round(ja - jb)
+            ua, va, Ea = u[a_i], v[a_i], E[a_i]
+            ub, vb, Eb = u[mask], v[mask], E[mask]
+            d1 = (Eb + Ea) * (Eb + Ec)
+            f1 = np.where(d1 > 1e-8, (+1.0) * (ub * va - vb * ua) * (ua * uc - va * vc) * (ub * vc - vb * uc) / np.where(d1 > 1e-8, d1, 1.0), 0.0)
+            d2 = (Ec + Eb) * (Ec + Ea)
+            f2 = np.where(d2 > 1e-8, (-1.0) * (uc * vb - vc * ub) * (ub * ua + vb * va) * (uc * va + vc * ua) / np.where(d2 > 1e-8, d2, 1.0), 0.0)
+            d3 = (Ea + Ec) * (Ea + Eb)
+            f3 = np.where(d3 > 1e-8, (-1.0) * (ua * vc + va * uc) * (uc * ub + vc * vb) * (ua * vb - va * ub) / np.where(d3 > 1e-8, d3, 1.0), 0.0)
+            G[c_i, a_i] = np.sum((2.0 / 3.0) * ph * (f1 + f2 + f3) * u_ab_all[mask] * v_bc_all[mask]) / we_vv
+    return G
+
+
 # ==============================================================================
 # 5. Self-Test 3 & Benchmark 4: EXACT Verification of Triangle Loop & Ban et al.
 #    (2010) Duality against Direct Finite-Difference m-Scheme BCS Diagonalization!
@@ -5167,7 +5223,7 @@ def precompute_W_hf_matrices(basis_p, basis_n, kernels, r, dr, rho_p=None, rho_n
     return build_for_q(basis_p), build_for_q(basis_n)
 
 
-def compute_diagram_IIa(v_orb, basis_p, basis_n, q1m, kernels, r, dr, e_max_ph=35.0):
+def compute_diagram_IIa(v_orb, basis_p, basis_n, q1m, kernels, r, dr, e_max_ph=35.0, return_mag=False):
     """Compute exact finite-range 2-body Diagram IIa (valence-core direct 1- excitation):
        <v || a_{IIa} / e || v>  for all 6 DDH couplings!
 
@@ -5278,6 +5334,7 @@ def compute_diagram_IIa(v_orb, basis_p, basis_n, q1m, kernels, r, dr, e_max_ph=3
     jv = v_orb['j']
     we_vv = w3j(jv, 1, jv, -jv, 0, jv)
     res = {k: 0.0 for k in DDH_KEYS}
+    res_mag = {k: 0.0 for k in DDH_KEYS}
 
     def geom_factor(ja, jb, J):
         s = 0.0
@@ -5305,8 +5362,10 @@ def compute_diagram_IIa(v_orb, basis_p, basis_n, q1m, kernels, r, dr, e_max_ph=3
                 if E_sum > e_max_ph or E_sum < 0.05:
                     continue
                 # Dressed 1- anapole matrix element <b || tilde_a_1^V / e || a> (pure imaginary!)
-                a_ba = q1m['bare_a_dict'](b, a)['tot'] + q1m['eval_df1m_me'](q1m['df_tot'], b, a)
-                if abs(a_ba) < 1e-10:
+                bd_ba = q1m['bare_a_dict'](b, a)
+                a_ba = bd_ba['tot'] + q1m['eval_df1m_me'](q1m['df_tot'], b, a)
+                a_ba_mag = bd_ba['mag'] + q1m['eval_df1m_me'](q1m['df_mag'], b, a)
+                if abs(a_ba) < 1e-10 and abs(a_ba_mag) < 1e-10:
                     continue
                 # Sum over allowed coupled J for (v, a) and (v, b)
                 Jmin = int(round(max(abs(jv - a['j']), abs(jv - b['j']))))
@@ -5323,7 +5382,8 @@ def compute_diagram_IIa(v_orb, basis_p, basis_n, q1m, kernels, r, dr, e_max_ph=3
                 wt = -2.0 * (uv_m**2) / E_sum
                 for k in DDH_KEYS:
                     res[k] += wt * float(np.real(a_ba * v_ph[k]))
-    return res
+                    res_mag[k] += wt * float(np.real(a_ba_mag * v_ph[k]))
+    return (res, res_mag) if return_mag else res
 
 
 def compute_nucleus_anapole(Z, N, blk_p, I_val, K_val, force_name='SAMi',
@@ -5518,13 +5578,15 @@ Beyond-spherical nuclear-structure correlations for 133Cs and 205Tl:
 #       EXACT MATCH WITH BOHR-MOTTELSON Vol. II Eq. (6-210) AND COLO ET AL. PRC 82, 064307 (2010)!!
 
 def run_pvc_analysis(hf, bp, bn, q1p, q1m, Wp, v_spec, phonons, I_val,
-                     g_R=None, active_window=5.5, label='133Cs'):
+                     g_R=None, active_window=5.5, label='133Cs', keys=DDH_KEYS, bv_weights=None):
     """Solve the exact PVC secular problem for I_val^+, compute spectroscopic factor Z_v,
     PVC magnetic moment mu_PVC, low-lying spectrum (7/2+, 5/2+, 3/2+, 1/2+), and exact
     PVC renormalization of the nuclear anapole response coefficients!
 
     phonons: list of dicts dict(lam=2, parity=+1, omega=0.63, beta=0.15)
     """
+    if bv_weights is None:
+        bv_weights = DDH_BV if keys == DDH_KEYS else {k: 1.0 for k in keys}
     r, dr = hf['r'], hf['dr']
     Z, A = hf['Z'], hf['A']
     if g_R is None:
@@ -5628,29 +5690,29 @@ def run_pvc_analysis(hf, bp, bn, q1p, q1m, Wp, v_spec, phonons, I_val,
         return coh * (m0 + dm)
 
     def dressed_anapole_rme(ia, ib):
-        """Exact <a || A_1^{(I)}(k) || b> (Diagram I, dressed 1- a_1^V + exact W_HF) for all 6 DDH keys!"""
+        """Exact <a || A_1^{(I)}(k) || b> (Diagram I, dressed 1- a_1^V + exact W_HF) for all keys!"""
         sa, sb = bp[ia], bp[ib]
         if (sa['l'] + sb['l']) % 2 != 0 or abs(sa['j'] - sb['j']) > 1.01 or sa['j'] + sb['j'] < 0.99:
-            return {k: 0.0 for k in DDH_KEYS}
+            return {k: 0.0 for k in keys}
         coh = sa['u_bcs'] * sb['u_bcs'] + sa['v'] * sb['v']
-        out = {k: 0.0 for k in DDH_KEYS}
+        out = {k: 0.0 for k in keys}
         # Term 1: sum_m (j_m == j_b, opp par) <a || tilde_a || m> <m | W | b> / (eps_b - eps_m)
         for im, sm in enumerate(bp):
             if abs(sm['j'] - sb['j']) < 1e-6 and (sm['l'] + sb['l']) % 2 == 1:
                 dE = sb['eps'] - sm['eps']
                 if abs(dE) < 1e-4: continue
                 a_am = q1m['bare_a_dict'](sa, sm)['tot'] + q1m['eval_df1m_me'](q1m['df_tot'], sa, sm)
-                for k in DDH_KEYS:
+                for k in keys:
                     out[k] += float(np.real(a_am * Wp[k][im, ib] / dE))
             # Term 2: sum_m (j_m == j_a, opp par) <a | W | m> <m || tilde_a || b> / (eps_a - eps_m)
             if abs(sm['j'] - sa['j']) < 1e-6 and (sm['l'] + sa['l']) % 2 == 1:
                 dE = sa['eps'] - sm['eps']
                 if abs(dE) < 1e-4: continue
                 a_mb = q1m['bare_a_dict'](sm, sb)['tot'] + q1m['eval_df1m_me'](q1m['df_tot'], sm, sb)
-                for k in DDH_KEYS:
+                for k in keys:
                     out[k] += float(np.real(Wp[k][ia, im] * a_mb / dE))
         # Note: for diagonal a == b, coh = u_a^2 + v_a^2 = 1.0 identically!
-        return {k: coh * out[k] for k in DDH_KEYS}
+        return {k: coh * out[k] for k in keys}
 
     # Evaluate PVC magnetic moment mu_PVC and PVC anapole <I_PVC || A_1 || I_PVC>!
     # For a rank-1 single-particle operator T_1 acting on the nucleon in |(j_1 x lam) I> <-> |(j_2 x lam) I>:
@@ -5661,7 +5723,7 @@ def run_pvc_analysis(hf, bp, bn, q1p, q1m, Wp, v_spec, phonons, I_val,
     #     = (-1)^{j_b + lam + I + 1} * (2I + 1) * {lam I j_b; I lam 1} * g_R * sqrt(lam*(lam+1)*(2*lam+1))!
     # (Check sum of nucleon + phonon for J = j + lam: gives sqrt(I(I+1)(2I+1))! Exact!)
     mu_pvc_red = 0.0
-    a_pvc_red = {k: 0.0 for k in DDH_KEYS}
+    a_pvc_red = {k: 0.0 for k in keys}
     a_0ph_ref = dressed_anapole_rme(iv, iv)
     mu_0ph_ref = dressed_mu_rme(iv, iv)
 
@@ -5675,7 +5737,7 @@ def run_pvc_analysis(hf, bp, bn, q1p, q1m, Wp, v_spec, phonons, I_val,
             if st_i[0] == '0ph' and st_j[0] == '0ph':
                 mu_pvc_red += w * dressed_mu_rme(st_i[1], st_j[1])
                 a_ij = dressed_anapole_rme(st_i[1], st_j[1])
-                for k in DDH_KEYS:
+                for k in keys:
                     a_pvc_red[k] += w * a_ij[k]
             elif st_i[0] == '1ph' and st_j[0] == '1ph' and st_i[2] == st_j[2]:
                 # Same phonon spectator! Nucleon rank-1 recoupling:
@@ -5687,7 +5749,7 @@ def run_pvc_analysis(hf, bp, bn, q1p, q1m, Wp, v_spec, phonons, I_val,
                 if abs(rec_nuc) > 1e-14:
                     mu_pvc_red += w * rec_nuc * dressed_mu_rme(ia, ib)
                     a_ij = dressed_anapole_rme(ia, ib)
-                    for k in DDH_KEYS:
+                    for k in keys:
                         a_pvc_red[k] += w * rec_nuc * a_ij[k]
                 # Collective core phonon magnetic moment g_R * L_lam (diagonal ia == ib):
                 if ia == ib:
@@ -5697,10 +5759,10 @@ def run_pvc_analysis(hf, bp, bn, q1p, q1m, Wp, v_spec, phonons, I_val,
 
     mu_0ph = rme_to_expectation_max_m(mu_0ph_ref, I_val)
     mu_pvc = rme_to_expectation_max_m(mu_pvc_red, I_val)
-    ratios = {k: (a_pvc_red[k] / a_0ph_ref[k] if abs(a_0ph_ref[k]) > 1e-8 else 1.0) for k in DDH_KEYS}
-    # Ratio on DDH BV combination:
-    bv_0 = sum(a_0ph_ref[k] * DDH_BV[k] for k in DDH_KEYS)
-    bv_pvc = sum(a_pvc_red[k] * DDH_BV[k] for k in DDH_KEYS)
+    ratios = {k: (a_pvc_red[k] / a_0ph_ref[k] if abs(a_0ph_ref[k]) > 1e-8 else 1.0) for k in keys}
+    # Ratio on weighted combination:
+    bv_0 = sum(a_0ph_ref[k] * bv_weights[k] for k in keys)
+    bv_pvc = sum(a_pvc_red[k] * bv_weights[k] for k in keys)
 
     # Top wavefunction components of PVC ground state
     comps = sorted([(float(c_gs[i]**2), b_gs[i]) for i in range(len(b_gs))], reverse=True)[:5]
@@ -5715,13 +5777,16 @@ def run_pvc_analysis(hf, bp, bn, q1p, q1m, Wp, v_spec, phonons, I_val,
 # 2. Axially Deformed Quadrupole (beta_2) Sensitivity in Converged Skyrme Basis
 # ==============================================================================
 
-def run_deformation_sensitivity(hf, bp, q1m, Wp, v_spec, Omega, betas=(-0.14, -0.08, 0.0, +0.08, +0.14)):
+def run_deformation_sensitivity(hf, bp, q1m, Wp, v_spec, Omega, betas=(-0.14, -0.10, -0.08, 0.0, +0.08, +0.10, +0.14),
+                                keys=DDH_KEYS, bv_weights=None):
     """Diagonalize the axially deformed proton Skyrme mean field:
        h_def(beta_2) = h_sph - beta_2 * r * (dU_p/dr) * Y_{2,0}(theta)
     in the active spherical Skyrme basis for fixed axial projection Omega = m_z!
     Computes the intrinsic dressed anapole response <Omega | a_z | Omega>(beta_2)
     relative to beta_2 = 0 (at fixed Omega = I = j_v)!
     """
+    if bv_weights is None:
+        bv_weights = DDH_BV if keys == DDH_KEYS else {k: 1.0 for k in keys}
     r, dr = hf['r'], hf['dr']
     _, _, U_p, _ = hf['fields_p']
     dU_p = d1_central(U_p, dr, parity_zero=1)
@@ -5761,7 +5826,7 @@ def run_deformation_sensitivity(hf, bp, q1m, Wp, v_spec, Omega, betas=(-0.14, -0
     # and W_mat[k][n_i, p_i] = <n, Omega | W_HF(k) | p, Omega>
     np_s, nn_s = len(pos_idx), len(neg_idx)
     A_m = np.zeros((np_s, nn_s), dtype=np.complex128)
-    W_m = {k: np.zeros((nn_s, np_s), dtype=np.complex128) for k in DDH_KEYS}
+    W_m = {k: np.zeros((nn_s, np_s), dtype=np.complex128) for k in keys}
     for pi_l, ip in enumerate(pos_idx):
         sp = bp[ip]
         for ni_l, ineg in enumerate(neg_idx):
@@ -5771,7 +5836,7 @@ def run_deformation_sensitivity(hf, bp, q1m, Wp, v_spec, Omega, betas=(-0.14, -0
                 we = ((-1.0)**int(round(sp['j'] - Omega))) * w3j(sp['j'], 1, sn['j'], -Omega, 0, Omega)
                 A_m[pi_l, ni_l] = we * a_pn
             if abs(sp['j'] - sn['j']) < 1e-6:
-                for k in DDH_KEYS:
+                for k in keys:
                     W_m[k][ni_l, pi_l] = Wp[k][ineg, ip]
 
     results = []
@@ -5791,18 +5856,19 @@ def run_deformation_sensitivity(hf, bp, q1m, Wp, v_spec, Omega, betas=(-0.14, -0
         a_vn = (c_v @ A_m) @ U_n_def
         dE = E_v - ev_n
         az = {}
-        for k in DDH_KEYS:
+        for k in keys:
             w_nv = U_n_def.T @ (W_m[k] @ c_v)
             az[k] = float(np.sum(2.0 * np.real(a_vn * w_nv / dE)))
-        bv_val = sum(az[k] * DDH_BV[k] for k in DDH_KEYS)
+        bv_val = sum(az[k] * bv_weights[k] for k in keys)
         if abs(beta2) < 1e-9:
             ref_bv = bv_val
         results.append(dict(beta2=beta2, E_v=E_v, w_dom=w_dom, az=az, bv=bv_val))
 
+    ref_res = next(r_d for r_d in results if abs(r_d['beta2']) < 1e-9)
     for r_d in results:
         r_d['ratio_vs_0'] = r_d['bv'] / ref_bv
-        r_d['ratios_k'] = {k: (r_d['az'][k] / results[len(betas)//2]['az'][k] if abs(results[len(betas)//2]['az'][k]) > 1e-10 else 1.0)
-                           for k in DDH_KEYS}
+        r_d['ratios_k'] = {k: (r_d['az'][k] / ref_res['az'][k] if abs(ref_res['az'][k]) > 1e-10 else 1.0)
+                           for k in keys}
     return results
 
 
@@ -5894,7 +5960,8 @@ def build_gaussian_regulator_kernels(r, R0_fm, L_max=8, src_name='None', n_gl=28
 
 
 def compute_cheft_W_hf(basis_p, basis_n, r, dr, rho_p, rho_n, Lambda_MeV=500.0,
-                       src_ope='AV18', src_ct='None', include_tpe=True, Lambda_S=700.0):
+                       src_ope='AV18', src_ct='None', include_tpe=True, Lambda_S=600.0,
+                       precomp_ker=None):
     """Compute exact Hartree-Fock 1-body PV potential W_p, W_n (MeV per unit LEC)
     for Chiral EFT NLO + TPE (h_pi^1, C_0, C_1, C_2, C_3, C_4)!
     Recall Eq. (1056) & (1089) of arXiv:2605.07826 (with p = (p1-p2)/2, q = p - p' = -(p1-p2)_comm/2):
@@ -5948,51 +6015,36 @@ def compute_cheft_W_hf(basis_p, basis_n, r, dr, rho_p, rho_n, Lambda_MeV=500.0,
                    Product of two minus signs = +1 -> C_3 > 0 gives SAME SIGN as DDH F2 = -g_rho h_rho2/2 > 0!!
                    EVERY SINGLE ONE OF THE 6 CHIRAL EFT SIGNS (h_pi^1, C_0, C_1, C_2, C_3, C_4) IS 100% CONSISTENT!!
     """
-    R0_fm = 2.0 * HBAR_C / Lambda_MeV  # local Gaussian regulator width (fm)
-    # 1) LO OPE kernel (same Yukawa as DDH pi, with src_ope)
-    m_pi = M_PI_MEV / HBAR_C
-    W_pi, F_pi = build_correlated_yukawa_kernels(r, m_pi, L_max=8, src_name=src_ope, n_gl=28)
-    # 2) Gaussian contact kernel (R0_fm)
-    W_ct, F_ct = build_gaussian_regulator_kernels(r, R0_fm, L_max=8, src_name=src_ct, n_gl=28)
+    if precomp_ker is not None:
+        W_pi, F_pi = precomp_ker['W_pi'], precomp_ker['F_pi']
+        W_ct, F_ct = precomp_ker['W_ct'], precomp_ker['F_ct']
+        F_tpe1 = precomp_ker['F_tpe1'] if include_tpe else np.zeros_like(F_pi)
+        F_tpe2 = precomp_ker['F_tpe2'] if include_tpe else np.zeros_like(F_pi)
+    else:
+        R0_fm = 2.0 * HBAR_C / Lambda_MeV  # local Gaussian regulator width (fm)
+        # 1) LO OPE kernel (same Yukawa as DDH pi, with src_ope)
+        m_pi = M_PI_MEV / HBAR_C
+        W_pi, F_pi = build_correlated_yukawa_kernels(r, m_pi, L_max=8, src_name=src_ope, n_gl=28)
+        # 2) Gaussian contact kernel (R0_fm)
+        W_ct, F_ct = build_gaussian_regulator_kernels(r, R0_fm, L_max=8, src_name=src_ct, n_gl=28)
 
-    # 3) Optional NLO TPE kernels (spectral-function regularized, Lambda_S = 700 MeV)
-    #    Let K_TPE_1(r12) = int_{2 m_pi}^{Lambda_S} (2 mu dmu / pi) * (Im f_1(i mu)) * w_mu(r12)
-    #    where f_1(q) = [1/(4 pi F_pi)^2] * [g_A^2 (8 m_pi^2 + 3 q^2)/(q^2 + 4 m_pi^2) - 1] L(q, Lambda_S)
-    #    and   f_2(q) = [4 g_A^2 / (4 pi F_pi)^2] * L(q, Lambda_S)  (multiplying -(g_A h_pi^1/(2 sqrt(2) F_pi)) * (-1)!)
-    #    Recall dispersion relation: f(q^2) = (1/pi) int_{4 m_pi^2}^{Lambda_S^2} d(mu^2) Im f(i mu) / (mu^2 + q^2)
-    #    and d(mu^2) = 2 mu dmu = 2 t dt (where t = sqrt(mu^2 - 4 m_pi^2))!
-    #    Wait: with Im L(i mu) = (pi / 2) * (t / mu):
-    #      (1/pi) * 2 t dt * (pi / 2) (t / mu) = (t^2 / mu) dt!
-    #    For f_1: Im f_1 = (pi/2)(t/mu) * [ g_A^2 (3 mu^2 - 8 m_pi^2)/t^2 - 1 ] / (4 pi F_pi)^2
-    #      => weight_1(t) dt = [ g_A^2 (3 mu^2 - 8 m_pi^2) - t^2 ] / (mu * (4 pi F_pi)^2) dt!! (ZERO SINGULARITY AT t=0!!)
-    #    For f_2: weight_2(t) dt = 4 g_A^2 * t^2 / (mu * (4 pi F_pi)^2) dt!!
-    F_tpe1 = np.zeros_like(F_pi)
-    F_tpe2 = np.zeros_like(F_pi)
-    if include_tpe:
-        s_max = sqrt(Lambda_S**2 - 4.0 * M_PI_MEV**2)
-        tx, tw = np.polynomial.legendre.leggauss(10)
-        t_vals = 0.5 * s_max * (tx + 1.0)
-        t_wts = 0.5 * s_max * tw
-        pref_loop = 1.0 / ((4.0 * pi * F_PI_MEV)**2)
-        for tv, twt in zip(t_vals, t_wts):
-            mu_MeV = sqrt(tv**2 + 4.0 * M_PI_MEV**2)
-            mu_fm = mu_MeV / HBAR_C
-            _, F_mu = build_correlated_yukawa_kernels(r, mu_fm, L_max=8, src_name=src_ope, n_gl=20)
-            w1 = pref_loop * (G_A_EFT**2 * (3.0 * mu_MeV**2 - 8.0 * M_PI_MEV**2) - tv**2) / mu_MeV * twt
-            w2 = pref_loop * (4.0 * G_A_EFT**2 * (tv**2)) / mu_MeV * twt
-            # Note: in Eq. (1073), V_TPE1 has the SAME sign as LO OPE (minus sign in front of q),
-            # whereas V_TPE2 has OPPOSITE sign (+ in front of i(tau1z+tau2z)(s1 x s2).q, so multiplying
-            # -(1/2)[p1-p2, F] gives -1/2!).
-            #Wait: multiply by (HBAR_C**2) to convert mu^{-2} [MeV^{-2}] -> fm^2?
-            # Check units of w1! [mu_MeV^2 / (mu_MeV * F_pi^2)] * [dt = MeV] = DIMENSIONLESS!!
-            # Wait: F_pi_MeV^2 is MeV^2, numerator is MeV^2 * MeV / MeV = MeV^2 -> DIMENSIONLESS!
-            # Wait: w_mu(r) = e^{-mu r}/(4 pi r) has units fm^{-1}, SAME as w_pi(r)!
-            # Check 1/(m_pi^2 + q^2) vs (1/pi) int d(mu^2) Im L / (mu^2 + q^2):
-            #   L(q) is dimensionless, 1/(4 pi F_pi)^2 has units MeV^{-2}, and d(mu^2) has units MeV^2 ->
-            #   so w1 is DIMENSIONLESS and multiplies w_mu(r) [fm^{-1}] JUST LIKE 1.0 multiplies w_pi(r)!!
-            #   CHECK: (1/(4 pi F_pi)^2) * [d(mu^2) = MeV^2] * [1/(mu^2+q^2) = MeV^{-2}] = [MeV^{-2}], SAME as 1/(m_pi^2+q^2)!
-            F_tpe1 += w1 * F_mu
-            F_tpe2 += w2 * F_mu
+        # 3) Optional NLO TPE kernels (spectral-function regularized, Lambda_S = 600 MeV central, 700 MeV variation)
+        F_tpe1 = np.zeros_like(F_pi)
+        F_tpe2 = np.zeros_like(F_pi)
+        if include_tpe:
+            s_max = sqrt(Lambda_S**2 - 4.0 * M_PI_MEV**2)
+            tx, tw = np.polynomial.legendre.leggauss(10)
+            t_vals = 0.5 * s_max * (tx + 1.0)
+            t_wts = 0.5 * s_max * tw
+            pref_loop = 1.0 / ((4.0 * pi * F_PI_MEV)**2)
+            for tv, twt in zip(t_vals, t_wts):
+                mu_MeV = sqrt(tv**2 + 4.0 * M_PI_MEV**2)
+                mu_fm = mu_MeV / HBAR_C
+                _, F_mu = build_correlated_yukawa_kernels(r, mu_fm, L_max=8, src_name=src_ope, n_gl=20)
+                w1 = pref_loop * (G_A_EFT**2 * (3.0 * mu_MeV**2 - 8.0 * M_PI_MEV**2) - tv**2) / mu_MeV * twt
+                w2 = pref_loop * (4.0 * G_A_EFT**2 * (tv**2)) / mu_MeV * twt
+                F_tpe1 += w1 * F_mu
+                F_tpe2 += w2 * F_mu
 
     # Prefactors in MeV:
     # LO OPE + TPE: (g_A / (sqrt(32) * F_pi_MeV)) * (HBAR_C**2)  (MeV fm^2, multiplying fm^{-2} -> MeV!)
@@ -6073,6 +6125,128 @@ def compute_cheft_W_hf(basis_p, basis_n, r, dr, rho_p, rho_n, Lambda_MeV=500.0,
         return W
 
     return build_for_q(basis_p, +1), build_for_q(basis_n, -1)
+
+
+def build_cheft_tpe_kernels(r, src_ope='AV18', Lambda_S=600.0):
+    """Build correlated LO OPE + NLO TPE spectral-function kernels (W_pi, F_pi, F_tpe1, F_tpe2)."""
+    m_pi = M_PI_MEV / HBAR_C
+    W_pi, F_pi = build_correlated_yukawa_kernels(r, m_pi, L_max=8, src_name=src_ope, n_gl=28)
+    F_tpe1 = np.zeros_like(F_pi)
+    F_tpe2 = np.zeros_like(F_pi)
+    s_max = sqrt(Lambda_S**2 - 4.0 * M_PI_MEV**2)
+    tx, tw = np.polynomial.legendre.leggauss(10)
+    t_vals = 0.5 * s_max * (tx + 1.0)
+    t_wts = 0.5 * s_max * tw
+    pref_loop = 1.0 / ((4.0 * pi * F_PI_MEV)**2)
+    for tv, twt in zip(t_vals, t_wts):
+        mu_MeV = sqrt(tv**2 + 4.0 * M_PI_MEV**2)
+        mu_fm = mu_MeV / HBAR_C
+        _, F_mu = build_correlated_yukawa_kernels(r, mu_fm, L_max=8, src_name=src_ope, n_gl=20)
+        F_tpe1 += (pref_loop * (G_A_EFT**2 * (3.0 * mu_MeV**2 - 8.0 * M_PI_MEV**2) - tv**2) / mu_MeV * twt) * F_mu
+        F_tpe2 += (pref_loop * (4.0 * G_A_EFT**2 * (tv**2)) / mu_MeV * twt) * F_mu
+    return W_pi, F_pi, F_tpe1, F_tpe2
+
+
+def cheft_two_body_as_me(a, b, c, d, J, W_ct, F_ct, F_pi_eff, F_tpe2, r, dr):
+    """Exact antisymmetrized 2-body matrix element <ab; J | V_ChEFT | cd; J>_AS
+    for all 6 ChEFT couplings (h_pi1 [OPE+TPE], C_0..C_4). Verified against W_HF collapse to <1e-13."""
+    qa = +1 if a['q'] == 'p' else -1
+    qb = +1 if b['q'] == 'p' else -1
+    qc = +1 if c['q'] == 'p' else -1
+    qd = +1 if d['q'] == 'p' else -1
+    if qa + qb != qc + qd:
+        return {k: 0.0j for k in CHEFT_KEYS}
+    PREF_OPE = (G_A_EFT / (sqrt(32.0) * F_PI_MEV)) * (HBAR_C**2)
+    PREF_CT = 0.5 * (HBAR_C**4) / (F_PI_MEV * (LAMBDA_CHI_TABLE**2))
+    ph_ex = (-1.0)**int(round(c['j'] + d['j'] - J))
+
+    def iso_dict(q1, q2, q3, q4):
+        same = 1.0 if (q1 == q3 and q2 == q4) else 0.0
+        exc = 1.0 if (q1 == q4 and q2 == q3) else 0.0
+        t_dot = q1 * q2 * same + 2.0 * (1.0 - same) * exc
+        t_33 = q1 * q2 * same
+        wf = _ddh_iso_weights(q1, q2, q3, q4)['f_pi']
+        return dict(
+            h_pi1=wf, tpe2=(q1 + q2) * same,
+            C_0=same, C_1=same, C_2=0.5 * (q1 + q2) * same,
+            C_3=0.5 * (t_dot - 3.0 * t_33), C_4=wf,
+        )
+
+    id_d = iso_dict(qa, qb, qc, qd)
+    id_e = iso_dict(qa, qb, qd, qc)
+    vm_d = two_body_pv_spatial_me(a, b, c, d, J, W_ct, 'Vminus', r, dr) if abs(id_d['C_0']) > 1e-12 else 0j
+    vm_e = two_body_pv_spatial_me(a, b, d, c, J, W_ct, 'Vminus', r, dr) if abs(id_e['C_0']) > 1e-12 else 0j
+    ux_d = two_body_pv_spatial_me(a, b, c, d, J, F_ct, 'Ucross', r, dr) if (abs(id_d['C_1']) + abs(id_d['C_2']) + abs(id_d['C_3'])) > 1e-12 else 0j
+    ux_e = two_body_pv_spatial_me(a, b, d, c, J, F_ct, 'Ucross', r, dr) if (abs(id_e['C_1']) + abs(id_e['C_2']) + abs(id_e['C_3'])) > 1e-12 else 0j
+    up_cd = two_body_pv_spatial_me(a, b, c, d, J, F_ct, 'Uplus', r, dr) if abs(id_d['C_4']) > 1e-12 else 0j
+    up_ce = two_body_pv_spatial_me(a, b, d, c, J, F_ct, 'Uplus', r, dr) if abs(id_e['C_4']) > 1e-12 else 0j
+    up_pd = two_body_pv_spatial_me(a, b, c, d, J, F_pi_eff, 'Uplus', r, dr) if abs(id_d['h_pi1']) > 1e-12 else 0j
+    up_pe = two_body_pv_spatial_me(a, b, d, c, J, F_pi_eff, 'Uplus', r, dr) if abs(id_e['h_pi1']) > 1e-12 else 0j
+    t2_d = two_body_pv_spatial_me(a, b, c, d, J, F_tpe2, 'Ucross', r, dr) if (F_tpe2 is not None and abs(id_d['tpe2']) > 1e-12) else 0j
+    t2_e = two_body_pv_spatial_me(a, b, d, c, J, F_tpe2, 'Ucross', r, dr) if (F_tpe2 is not None and abs(id_e['tpe2']) > 1e-12) else 0j
+
+    return dict(
+        h_pi1=+PREF_OPE * (id_d['h_pi1'] * up_pd - ph_ex * id_e['h_pi1'] * up_pe)
+              - PREF_OPE * (id_d['tpe2'] * t2_d - ph_ex * id_e['tpe2'] * t2_e),
+        C_0=+PREF_CT * (id_d['C_0'] * vm_d - ph_ex * id_e['C_0'] * vm_e),
+        C_1=-PREF_CT * (id_d['C_1'] * ux_d - ph_ex * id_e['C_1'] * ux_e),
+        C_2=-PREF_CT * (id_d['C_2'] * ux_d - ph_ex * id_e['C_2'] * ux_e),
+        C_3=-PREF_CT * (id_d['C_3'] * ux_d - ph_ex * id_e['C_3'] * ux_e),
+        C_4=-PREF_CT * (id_d['C_4'] * up_cd - ph_ex * id_e['C_4'] * up_ce),
+    )
+
+
+def compute_diagram_IIa_cheft(v_orb, basis_p, basis_n, q1m, W_ct, F_ct, F_pi_eff, F_tpe2, r, dr, e_max_ph=35.0):
+    """Exact finite-range 2-body Diagram IIa for all 6 ChEFT couplings (total and spin-mag part)."""
+    jv = v_orb['j']
+    we_vv = w3j(jv, 1, jv, -jv, 0, jv)
+    res = {k: 0.0 for k in CHEFT_KEYS}
+    res_mag = {k: 0.0 for k in CHEFT_KEYS}
+
+    def geom_factor(ja, jb, J):
+        s = 0.0
+        for m2 in range(-int(round(2 * min(ja, jb))), int(round(2 * min(ja, jb))) + 1, 2):
+            m = 0.5 * m2
+            t3 = w3j(jb, 1, ja, -m, 0, m)
+            if abs(t3) < 1e-15:
+                continue
+            s += ((-1.0)**int(round(jb - m))) * t3 * cg(jv, jv, ja, m, J, jv + m) * cg(jv, jv, jb, m, J, jv + m)
+        return s / we_vv
+
+    for basis_q in (basis_p, basis_n):
+        nb = len(basis_q)
+        for ia in range(nb):
+            a = basis_q[ia]
+            for ib in range(ia + 1, nb):
+                b = basis_q[ib]
+                if (a['l'] + b['l']) % 2 != 1 or abs(a['j'] - b['j']) > 1.01 or a['j'] + b['j'] < 0.99:
+                    continue
+                uv_m = a['u_bcs'] * b['v'] - a['v'] * b['u_bcs']
+                if abs(uv_m) < 1e-4:
+                    continue
+                E_sum = a['Eqp'] + b['Eqp']
+                if E_sum > e_max_ph or E_sum < 0.05:
+                    continue
+                bd_ba = q1m['bare_a_dict'](b, a)
+                a_ba = bd_ba['tot'] + q1m['eval_df1m_me'](q1m['df_tot'], b, a)
+                a_ba_mag = bd_ba['mag'] + q1m['eval_df1m_me'](q1m['df_mag'], b, a)
+                if abs(a_ba) < 1e-10 and abs(a_ba_mag) < 1e-10:
+                    continue
+                Jmin = int(round(max(abs(jv - a['j']), abs(jv - b['j']))))
+                Jmax = int(round(min(jv + a['j'], jv + b['j'])))
+                v_ph = {k: 0.0j for k in CHEFT_KEYS}
+                for J in range(Jmin, Jmax + 1):
+                    gJ = geom_factor(a['j'], b['j'], J)
+                    if abs(gJ) < 1e-15:
+                        continue
+                    me_J = cheft_two_body_as_me(v_orb, a, v_orb, b, J, W_ct, F_ct, F_pi_eff, F_tpe2, r, dr)
+                    for k in CHEFT_KEYS:
+                        v_ph[k] += gJ * me_J[k]
+                wt = -2.0 * (uv_m**2) / E_sum
+                for k in CHEFT_KEYS:
+                    res[k] += wt * float(np.real(a_ba * v_ph[k]))
+                    res_mag[k] += wt * float(np.real(a_ba_mag * v_ph[k]))
+    return res, res_mag
 
 
 def run_cheft_and_closure_audit():
@@ -6167,9 +6341,8 @@ def run_cheft_and_closure_audit():
                 tot_e[k] = pol_dr + dVp + dVn
             # Add quenched pion MEC + nucleonic AM to h_pi^1:
             tot_e['h_pi1'] += gt_scale * (q_sig_p * mec_pi + nuc_pi)
-            # Evaluate at Gardner-Muralidhara (2026) Table tab:Ci values (in 10^-7 units for h_pi1=1.89, C_i in 10^-6 -> x10 for 10^-7!):
-            # Wait: in 2605.07826 Table tab:Ci, C_i are in units of 10^-6!
-            gm26 = dict(h_pi1=1.89e-7, C_0=3.94e-6, C_1=1.31e-6, C_2=-0.58e-6, C_3=-1.01e-6, C_4=0.26e-6)
+            # Evaluate at Gardner-Muralidhara (2026) Table tab:Ci values (h_pi1=2.13e-7, C_i in 10^-6):
+            gm26 = dict(h_pi1=2.13e-7, C_0=3.94e-6, C_1=1.31e-6, C_2=-0.58e-6, C_3=-1.01e-6, C_4=0.26e-6)
             ddh_ci = dict(h_pi1=4.60e-7, C_0=4.58e-6, C_1=1.16e-6, C_2=-2.26e-6, C_3=1.00e-6, C_4=0.26e-6)
             I_red = sqrt(I_v*(I_v+1)*(2*I_v+1))
             kap_gm26 = sum(tot_e[k] * gm26[k] for k in CHEFT_KEYS) * HAX_PREF / I_red
@@ -6194,35 +6367,79 @@ HAX_TAB5 = {
     '133Cs': np.array([+60.74, -15.78, -3.87, +0.36, -10.09, -4.87]),
     '205Tl': np.array([-18.03,  +3.76, +0.33, -0.30,  +2.76, +1.26]),
 }
+# Gardner-Muralidhara (2026) arXiv:2605.07826 Eqs. (hpihere, updatedDDH, hpi_scale) & Table tab:Ci.
+# For h_pi^1 = (2.13 +- 0.22_LQCD (+0.19/-0.33)_scale) x 10^-7, combine LQCD and largest scale shift in quadrature:
+_GM26_HPI_SIG = sqrt(0.22**2 + 0.33**2)
 GM26_DDH_MEAN = np.array([2.13, -10.5, -0.260, +9.59, +0.274, +1.51])
-GM26_DDH_SIG  = np.array([0.33,   0.6,  0.038,  0.64,  0.013,  0.09])
+GM26_DDH_SIG  = np.array([_GM26_HPI_SIG, 0.6, 0.038, 0.64, 0.013, 0.09])
 GM26_CHEFT_MEAN_7 = np.array([2.13, 39.4, 13.1, -5.8, -10.1, 2.6])
-GM26_CHEFT_SIG_7  = np.array([0.33,  2.3,  0.7,  0.6,   0.7, 0.1])
+GM26_CHEFT_SIG_7  = np.array([_GM26_HPI_SIG, 2.3, 0.7, 0.6, 0.7, 0.1])
+GM26_CHEFT_BV_DICT = dict(zip(CHEFT_KEYS, GM26_CHEFT_MEAN_7))
+
+MU_EXP = {'133Cs': +2.582, '205Tl': +1.638}
+
+# Neighboring even-even core collective phonon parameters (Raman 2001 / Pritychenko 2016 / Kibedi & Spear)
+PHONONS_AVG = {
+    '133Cs': [dict(lam=2, parity=+1, omega=0.636, beta=0.150), dict(lam=3, parity=-1, omega=2.350, beta=0.120)],
+    '205Tl': [dict(lam=2, parity=+1, omega=0.620, beta=0.055), dict(lam=3, parity=-1, omega=2.630, beta=0.110)],
+}
+PHONONS_CORES = {
+    '133Cs': (
+        [dict(lam=2, parity=+1, omega=0.668, beta=0.141), dict(lam=3, parity=-1, omega=2.400, beta=0.110)],  # 132Xe
+        [dict(lam=2, parity=+1, omega=0.605, beta=0.162), dict(lam=3, parity=-1, omega=2.250, beta=0.130)],  # 134Ba
+    ),
+    '205Tl': (
+        [dict(lam=2, parity=+1, omega=0.437, beta=0.068), dict(lam=3, parity=-1, omega=2.600, beta=0.110)],  # 204Hg
+        [dict(lam=2, parity=+1, omega=0.803, beta=0.032), dict(lam=3, parity=-1, omega=2.650, beta=0.110)],  # 206Pb
+    ),
+}
+
+# Shared read-only radial kernel cache populated in main() BEFORE forking production Pool!
+_SHARED_DDH_KER = {}
+_SHARED_CHEFT_TPE = {}
+_SHARED_CHEFT_CT = {}
 
 
 def _vec_ddh(d):
     return np.array([d[k] for k in DDH_KEYS], dtype=float)
 
 
+def _vec_cheft(d):
+    return np.array([d[k] for k in CHEFT_KEYS], dtype=float)
+
+
+def _worker_build_kernel(task):
+    """Build one shared radial multipole kernel on the R_max=18, dr=0.1 grid."""
+    kind = task[0]
+    r_grid = (np.arange(180) + 0.5) * 0.1
+    if kind == 'ddh':
+        src = task[1]
+        return ('ddh', src, build_ddh_kernels(r_grid, L_max=8, src_name=src, n_gl=28))
+    elif kind == 'tpe':
+        src_ope, lam_s = task[1], task[2]
+        return ('tpe', (src_ope, lam_s), build_cheft_tpe_kernels(r_grid, src_ope=src_ope, Lambda_S=lam_s))
+    elif kind == 'ct':
+        lam_MeV, src_ct = task[1], task[2]
+        R0_fm = 2.0 * HBAR_C / lam_MeV
+        return ('ct', (lam_MeV, src_ct), build_gaussian_regulator_kernels(r_grid, R0_fm, L_max=8, src_name=src_ct, n_gl=28))
+    raise ValueError(kind)
+
+
 # --- Worker Functions for Parallel Execution ---
 
 def _worker_bench1_and_5():
     """Run Benchmark 1 (SAMi 208Pb) + Benchmark 5 (IVGDR E1 + 5 heavy odd-A magnetic moments)."""
-    # Benchmark 1: SAMi 208Pb (Roca-Maza et al. PRC 86, 031306(R) (2012) Table II)
     pb = solve_skyrme_hfbcs(82, 126, force_name='SAMi', R_max=18.0, dr=0.1, l_max=9,
                             delta_p=0.0, delta_n=0.0, tol=1e-7)
-    # 2f_p spin-orbit splitting in 208Pb:
     pb_full_p = get_full_basis(pb, 'p', e_cut=25.0)
     p_2f5 = next(s['eps'] for s in pb_full_p if (s['n'], s['l'], s['j']) == (2, 3, 2.5))
     p_2f7 = next(s['eps'] for s in pb_full_p if (s['n'], s['l'], s['j']) == (2, 3, 3.5))
     dso_2fp = p_2f5 - p_2f7
 
-    # Benchmark 5A: Self-consistent 1- T-even IVGDR on SAMi for 208Pb, 133Cs, 205Tl
     bp_pb = prepare_basis_with_du(get_full_basis(pb, 'p', e_cut=55.0), pb['r'], pb['dr'], pb['lam_p'])
     bn_pb = prepare_basis_with_du(get_full_basis(pb, 'n', e_cut=55.0), pb['r'], pb['dr'], pb['lam_n'])
     gdr_pb = solve_1m_teven_ivgdr(pb, bp_pb, bn_pb, e_max_2qp=55.0)
 
-    # Benchmark 5B: 1+ T-odd QRPA magnetic moments across 5 heavy odd-A nuclei (SAMi, calibrated M59)
     mu_targets = [
         ('133Cs', 55,  78, (1, 4, 3.5), 'p', 1.0, 1.0, +2.582),
         ('209Bi', 83, 126, (1, 5, 4.5), 'p', 0.0, 0.0, +4.111),
@@ -6257,9 +6474,8 @@ def _worker_bench1_and_5():
 
 
 def _worker_bench2_and_3():
-    """Run Benchmark 2 (Haxton Table II gauge invariance + exact HF collapse self-test + MEC Table V)
+    """Run Benchmark 2 (Haxton Table II gauge invariance + exact DDH & ChEFT HF collapse)
     and Benchmark 3 (Dmitriev & Telitsin 2000 Tables 1-2)."""
-    # 2A: Haxton Table II (133Cs 1g7/2 HO+SO, alpha=0.10, ES vs Cart exact gauge check)
     M_fm = M_N_MEV / HBAR_C
     b_ho = 2.27; hw = (HBAR_C**2) / (M_N_MEV * b_ho**2); alpha_so = 0.10; f_so = alpha_so * hw
     dr = 0.04; nr = int(round(16.0 / dr)); r = (np.arange(nr) + 0.5) * dr
@@ -6297,7 +6513,7 @@ def _worker_bench2_and_3():
             tot=(acc['conv'] + acc['mag'] + acc['so'] + a_pnc) / C_unit,
         )
 
-    # 2B: Exact BLAS fast_ddh_hf vs explicit J-summed ddh_two_body_as_me on 16O-like test
+    # 2B & 2D: Exact BLAS W_HF vs explicit J-summed 2-body DDH AND ChEFT (incl. NLO TPE!) on 16O
     hf_o = solve_skyrme_hfbcs(8, 8, force_name='SAMi', R_max=12.0, dr=0.1, l_max=4,
                               delta_p=0.0, delta_n=0.0, tol=1e-6)
     ro, dro = hf_o['r'], hf_o['dr']
@@ -6305,7 +6521,6 @@ def _worker_bench2_and_3():
     bno = prepare_basis_with_du(get_full_basis(hf_o, 'n', e_cut=25.0), ro, dro, hf_o['lam_n'])
     kero = build_ddh_kernels(ro, L_max=6, src_name='AV18', n_gl=20)
     Wpo, _ = precompute_W_hf_matrices_fast(bpo, bno, kero, ro, dro, rho_p=None, rho_n=None)
-    # Compare explicit J-summed antisymmetrized 2-body ME against Wpo for pair (1p3/2, 1d3/2)!
     ia = next(i for i, s in enumerate(bpo) if (s['n'], s['l'], s['j']) == (1, 1, 1.5))
     ib = next(i for i, s in enumerate(bpo) if (s['n'], s['l'], s['j']) == (1, 2, 1.5))
     sa, sb = bpo[ia], bpo[ib]
@@ -6314,12 +6529,26 @@ def _worker_bench2_and_3():
     for k in DDH_KEYS:
         val_2b = 0.0j
         for sc in occ_po + occ_no:
-            jmin = int(round(abs(sa['j'] - sc['j'])))
-            jmax = int(round(sa['j'] + sc['j']))
-            for J in range(jmin, jmax + 1):
+            for J in range(int(round(abs(sa['j'] - sc['j']))), int(round(sa['j'] + sc['j'])) + 1):
                 me = ddh_two_body_as_me(sa, sc, sb, sc, J, kero, ro, dro)[k]
                 val_2b += ((2.0 * J + 1.0) / (2.0 * sa['j'] + 1.0)) * sc['v2'] * me
         max_hf_diff = max(max_hf_diff, abs(Wpo[k][ia, ib] - val_2b))
+
+    # 2D: Exact ChEFT (LO OPE + NLO TPE + NLO contacts) W_HF vs explicit J-summed cheft_two_body_as_me!
+    rho_po_b = np.sum([(2.0 * s['j'] + 1.0) * s['v2'] * (s['u']**2) / (4.0 * pi * ro**2) for s in occ_po], axis=0)
+    rho_no_b = np.sum([(2.0 * s['j'] + 1.0) * s['v2'] * (s['u']**2) / (4.0 * pi * ro**2) for s in occ_no], axis=0)
+    W_pi_o, F_pi_o, Ft1_o, Ft2_o = build_cheft_tpe_kernels(ro, src_ope='AV18', Lambda_S=600.0)
+    W_ct_o, F_ct_o = build_gaussian_regulator_kernels(ro, 2.0 * HBAR_C / 500.0, L_max=8, src_name='AV18', n_gl=28)
+    ker_eo = dict(W_pi=W_pi_o, F_pi=F_pi_o, W_ct=W_ct_o, F_ct=F_ct_o, F_tpe1=Ft1_o, F_tpe2=Ft2_o)
+    Wpe_o, _ = compute_cheft_W_hf(bpo, bno, ro, dro, rho_po_b, rho_no_b, include_tpe=True, precomp_ker=ker_eo)
+    max_cheft_hf_diff = 0.0
+    for k in CHEFT_KEYS:
+        val_2b = 0.0j
+        for sc in occ_po + occ_no:
+            for J in range(int(round(abs(sa['j'] - sc['j']))), int(round(sa['j'] + sc['j'])) + 1):
+                me = cheft_two_body_as_me(sa, sc, sb, sc, J, W_ct_o, F_ct_o, F_pi_o + Ft1_o, Ft2_o, ro, dro)[k]
+                val_2b += ((2.0 * J + 1.0) / (2.0 * sa['j'] + 1.0)) * sc['v2'] * me
+        max_cheft_hf_diff = max(max_cheft_hf_diff, abs(Wpe_o[k][ia, ib] - val_2b))
 
     # 2C: Benchmark 3 — Dmitriev & Telitsin (2000) Tables 1-2 (133Cs & 205Tl)
     dt_out = {}
@@ -6335,9 +6564,9 @@ def _worker_bench2_and_3():
         sint = build_spin_interaction_radial(ws, 'migdal', g0=0.6, g0p=1.0, C_mig=300.0)
         q1p = solve_1p_todd_qrpa(ws, bpw, bnw, sint)
         q1m = solve_1m_todd_qrpa(ws, bpw, bnw, sint, mode='Cart', use_skyrme_mstar=False, use_skyrme_so=True, recoil_mode='ZA')
-        # DT94/97/00 exact nuclear density profile: R_rho = 1.11 A^{1/3}, a_rho = 0.54, rho0 = 0.17 fm^-3!
         f_dt = 1.0 / (1.0 + np.exp((rw - 1.11 * ((Z + N)**(1.0 / 3.0))) / 0.54))
         pref_W = (G_F_FM2 / sqrt(2.0)) * 0.17 * ((HBAR_C**2) / (2.0 * M_N_MEV))
+
         def W_dt(a, b, q_target):
             if a['q'] != q_target or b['q'] != q_target: return 0.0j
             if abs(a['j'] - b['j']) > 1e-6 or (a['l'] + b['l']) % 2 == 0: return 0.0j
@@ -6364,19 +6593,20 @@ def _worker_bench2_and_3():
         dVn = compute_triangle_deltaV_bcs(bnw, U_me, V_mag, lambda a, b: W_dt(a, b, 'n'), vw['j']) * to_khr100
         dt_out[nucl] = dict(sp=sp_v, vv0=vv_v, dVp=dVp, dVn=dVn, tot_p=sp_v + vv_v + dVp)
 
-    return dict(t2=t2, max_hf_diff=max_hf_diff, dt=dt_out)
+    return dict(t2=t2, max_hf_diff=max_hf_diff, max_cheft_hf_diff=max_cheft_hf_diff, dt=dt_out)
 
 
 def _worker_bench4_duality():
-    """Run Benchmark 4: Ban et al. (2010) odd-A perturbed-HF linear-response duality
-    AND exact analytic BCS triangle loop vs direct m-scheme BdG finite difference."""
+    """Run Benchmark 4: Ban et al. (2010) odd-A perturbed-HF duality, exact analytic BCS triangle
+    loop vs direct m-scheme BdG, AND fast precomputed BCS triangle kernel equivalence check."""
     nr = 24; dr = 0.3; r = (np.arange(nr) + 0.5) * dr; b_ho = 1.8
     hbar2_2m = (HBAR_C**2) / (2.0 * M_N_MEV)
+
     def mk(l, j, eps, n1=False):
-        u = (r**(l+1)) * np.exp(-0.5*(r/b_ho)**2)
-        if n1: u = u * (1.0 - 0.35*(r/b_ho)**2)
+        u = (r**(l + 1)) * np.exp(-0.5 * (r / b_ho)**2)
+        if n1: u = u * (1.0 - 0.35 * (r / b_ho)**2)
         u /= sqrt(np.sum(u**2) * dr)
-        du = d1_central(u, dr, parity_zero=(-1)**(l+1))
+        du = d1_central(u, dr, parity_zero=(-1)**(l + 1))
         return dict(q='p', l=l, j=j, eps=eps, u=u, du=du, Delta=1.2)
 
     lam_f = -4.5
@@ -6387,7 +6617,6 @@ def _worker_bench4_duality():
         s['v2'] = 0.5 * (1.0 - er / Eq)
     basis_bcs = prepare_basis_with_du(raw_shells, r, dr, lam_f)
 
-    # 4A: Analytic BCS triangle loop vs direct m-scheme BdG finite difference (Delta = 1.2 MeV)
     jv = 1.5; we_vv = w3j(jv, 1, jv, -jv, 0, jv)
     def U_fn(a, b):
         if (a['l'] + b['l']) % 2 != 0: return 0.0
@@ -6401,10 +6630,22 @@ def _worker_bench4_duality():
         sg_b = apply_sigma_dot_grad_radial(b['u'], b['du'], r, b['l'], b['j'])
         return -0.2j * float(np.sum(a['u'] * sg_b)) * dr
 
-    tri_ana = compute_triangle_deltaV_bcs(basis_bcs, U_fn, V_fn, W_fn, jv) * we_vv
+    tri_ana_rme = compute_triangle_deltaV_bcs(basis_bcs, U_fn, V_fn, W_fn, jv)
+    tri_ana = tri_ana_rme * we_vv
+
+    # 4C: Verify fast precomputed linear kernel G_tri matches compute_triangle_deltaV_bcs to <1e-13!
+    G_tri = build_triangle_kernel_bcs(basis_bcs, U_fn, V_fn, jv)
+    nb_b = len(basis_bcs)
+    W_mat_b = np.zeros((nb_b, nb_b), dtype=np.complex128)
+    for i in range(nb_b):
+        for j in range(nb_b):
+            W_mat_b[i, j] = W_fn(basis_bcs[i], basis_bcs[j])
+    tri_fast_rme = float(np.real(np.sum(G_tri * W_mat_b)))
+    rel_tri_fast = abs(tri_fast_rme - tri_ana_rme) / max(abs(tri_ana_rme), 1e-15)
+
     m_states = []
     for si, s in enumerate(basis_bcs):
-        for m2 in range(-int(round(2*s['j'])), int(round(2*s['j'])) + 1, 2):
+        for m2 in range(-int(round(2 * s['j'])), int(round(2 * s['j'])) + 1, 2):
             m_states.append((si, 0.5 * m2))
     N_m = len(m_states)
     h0_m = np.diag([basis_bcs[si]['eps'] - lam_f for si, _ in m_states]).astype(np.complex128)
@@ -6448,7 +6689,7 @@ def _worker_bench4_duality():
     hf_d = dict(r=r, dr=dr, Z=9, N=0, A=9, rho_p=np.zeros(nr), rho_n=np.zeros(nr),
                 fields_p=(np.full(nr, hbar2_2m), np.zeros(nr), np.zeros(nr), np.zeros(nr)),
                 fields_n=(np.full(nr, hbar2_2m), np.zeros(nr), np.zeros(nr), np.zeros(nr)))
-    sint = dict(v0=np.full(nr, 0.5*v_spin), v1=np.full(nr, 0.5*v_spin),
+    sint = dict(v0=np.full(nr, 0.5 * v_spin), v1=np.full(nr, 0.5 * v_spin),
                 c_ds0=0.0, c_ds1=0.0, c_T0=0.0, c_T1=0.0, c_j0=0.0, c_j1=0.0, c_nJ0=0.0, c_nJ1=0.0)
     q1p = solve_1p_todd_qrpa(hf_d, basis_c, [], sint)
     q1m = solve_1m_todd_qrpa(hf_d, basis_c, [], sint, mode='ES', use_skyrme_mstar=False, use_skyrme_so=False, recoil_mode='none')
@@ -6512,16 +6753,57 @@ def _worker_bench4_duality():
     d1 = (solve_sc_hf(+ep, 0.0)[0] - solve_sc_hf(-ep, 0.0)[0]) / (2.0 * ep)
     d2 = (solve_sc_hf(0.0, +ep)[1] - solve_sc_hf(0.0, -ep)[1]) / (2.0 * ep)
     return dict(
-        tri_ana=tri_ana, d2_fd=d3_fd, rel_bcs_tri=rel_bcs_tri,
+        tri_ana=tri_ana, d2_fd=d3_fd, rel_bcs_tri=rel_bcs_tri, rel_tri_fast=rel_tri_fast,
         qrpa_az=qrpa_az, duality_1=d1, duality_2=d2,
         rel_duality=abs(d1 - d2) / abs(d1),
         rel_qrpa_hf=abs(qrpa_az - d1) / abs(d1),
     )
 
 
+def _eval_pol_and_tri(bp, bn, v_orb, iv, q1m, Gp_tot, Gn_tot, Gp_mag, Gn_mag, Wp, Wn, keys):
+    """Fast exact Diagram I + BCS triangle evaluation (total AND spin-mag part) using precomputed G_tri."""
+    opp_idx = [ik for ik, sk in enumerate(bp)
+               if ik != iv and abs(sk['j'] - v_orb['j']) < 1e-6 and (sk['l'] + v_orb['l']) % 2 == 1]
+    a_tot_v = {}
+    a_mag_v = {}
+    a0_v = {}
+    dE_v = {}
+    for ik in opp_idx:
+        sk = bp[ik]
+        bd = q1m['bare_a_dict'](v_orb, sk)
+        dE_v[ik] = v_orb['eps'] - sk['eps']
+        a0_v[ik] = bd['tot']
+        a_tot_v[ik] = bd['tot'] + q1m['eval_df1m_me'](q1m['df_tot'], v_orb, sk)
+        a_mag_v[ik] = bd['mag'] + q1m['eval_df1m_me'](q1m['df_mag'], v_orb, sk)
+
+    a_sp = {}; a_vv0 = {}; a_dV = {}; a_spin_pol = {}; cl_info = {}
+    for k in keys:
+        sp_v = 0.0; dr_v = 0.0; mag_v = 0.0; cl_num = 0.0
+        Wpk = Wp[k]
+        for ik in opp_idx:
+            w_kv = Wpk[ik, iv]
+            dE = dE_v[ik]
+            nb = 2.0 * float(np.real(a0_v[ik] * w_kv))
+            sp_v += nb / dE
+            dr_v += 2.0 * float(np.real(a_tot_v[ik] * w_kv / dE))
+            mag_v += 2.0 * float(np.real(a_mag_v[ik] * w_kv / dE))
+            cl_num += nb * (1.0 if dE > 0 else -1.0)
+        dV_tot = float(np.real(np.sum(Gp_tot * Wpk))) + float(np.real(np.sum(Gn_tot * Wn[k])))
+        dV_mag = float(np.real(np.sum(Gp_mag * Wpk))) + float(np.real(np.sum(Gn_mag * Wn[k])))
+        a_sp[k] = sp_v
+        a_vv0[k] = dr_v - sp_v
+        a_dV[k] = dV_tot
+        a_spin_pol[k] = mag_v + dV_mag
+        pol_q = dr_v + dV_tot
+        cl_info[k] = dict(E_bare=cl_num / sp_v if abs(sp_v) > 1e-8 else np.nan,
+                          E_qrpa=cl_num / pol_q if abs(pol_q) > 1e-8 else np.nan)
+    return a_sp, a_vv0, a_dV, a_spin_pol, cl_info
+
+
 def _worker_edf_task(args):
-    """Run full Skyrme HF+BCS + exact finite-range W_HF + QRPA + MEC + nucleonic + PVC for one (nucl, EDF)."""
-    (nucl, Z, N, blk, I_v, K_v, dp, dn, force_name, src_list, phonons) = args
+    """Run full Skyrme HF+BCS + exact DDH & ChEFT W_HF + QRPA + MEC + nucleonic + PVC +
+    axial deformation + live d(mu)/d(gs) for one (nucl, EDF) using shared precomputed kernels!"""
+    (nucl, Z, N, blk, I_v, K_v, dp, dn, force_name, src_list) = args
     hf = solve_skyrme_hfbcs(Z, N, force_name=force_name, R_max=18.0, dr=0.1, l_max=9,
                             delta_p=dp, delta_n=dn, block_p=blk, tol=1e-6)
     r, dr = hf['r'], hf['dr']
@@ -6531,42 +6813,73 @@ def _worker_edf_task(args):
     iv = next(i for i, s in enumerate(bp) if s is v_orb)
     occ_p = [s for s in bp if s['v2'] > 1e-10]
     occ_n = [s for s in bn if s['v2'] > 1e-10]
-    ip = {id(s): i for i, s in enumerate(bp)}
-    in_ = {id(s): i for i, s in enumerate(bn)}
 
     spin_configs = [('M59', 'migdal', 0.5, 0.9)]
     if force_name == 'SAMi':
         spin_configs += [
             ('M48', 'migdal', 0.4, 0.8),
             ('M610', 'migdal', 0.6, 1.0),
-            ('M59_gal', 'skyrme_cal', 0.5, 0.9),
             ('native', 'skyrme_native', 0.0, 0.0),
         ]
 
+    # Solve 1+ and 1- QRPA + precompute exact BCS triangle linear kernels ONCE per spin/mode!
     qrpa_cache = {}
+    dmu_dgs = None
     for sc_lab, smode, g0, g0p in spin_configs:
         sint = build_spin_interaction_radial(hf, spin_mode=smode, g0=g0, g0p=g0p, C_mig=300.0)
         q1p = solve_1p_todd_qrpa(hf, bp, bn, sint, gs_fac=1.0, gl_p=1.10, gl_n=-0.05)
-        q1m_es = solve_1m_todd_qrpa(hf, bp, bn, sint, mode='ES', use_skyrme_mstar=True, use_skyrme_so=True, recoil_mode='ZA')
-        q1m_cart = solve_1m_todd_qrpa(hf, bp, bn, sint, mode='Cart', use_skyrme_mstar=True, use_skyrme_so=True, recoil_mode='ZA') if (force_name == 'SAMi' and sc_lab == 'M59') else None
-        qrpa_cache[sc_lab] = (q1p, q1m_es, q1m_cart)
+        if sc_lab == 'M59' and force_name in CORE_EDFS:
+            q1p_q = solve_1p_todd_qrpa(hf, bp, bn, sint, gs_fac=0.8, gl_p=1.10, gl_n=-0.05)
+            mu_1 = (rme_to_expectation_max_m(rme_mu_1b(v_orb, v_orb, r, dr, gs_fac=1.0, gl_p=1.10, gl_n=-0.05), v_orb['j'])
+                    + rme_to_expectation_max_m(q1p['eval_df_me'](q1p['df_mu'], v_orb, v_orb), v_orb['j']))
+            mu_q = (rme_to_expectation_max_m(rme_mu_1b(v_orb, v_orb, r, dr, gs_fac=0.8, gl_p=1.10, gl_n=-0.05), v_orb['j'])
+                    + rme_to_expectation_max_m(q1p_q['eval_df_me'](q1p_q['df_mu'], v_orb, v_orb), v_orb['j']))
+            dmu_dgs = (mu_1 - mu_q) / 0.2
+        Uv = q1p['build_valence_U1p'](v_orb)
+        U_me = lambda a, b, q=q1p, U=Uv: q['eval_df_me'](U, a, b)
 
+        q1m_es = solve_1m_todd_qrpa(hf, bp, bn, sint, mode='ES', use_skyrme_mstar=True, use_skyrme_so=True, recoil_mode='ZA')
+        V_tot_es = lambda a, b, q=q1m_es: q['bare_a_dict'](a, b)['tot'] + q['eval_df1m_me'](q['df_tot'], a, b)
+        V_mag_es = lambda a, b, q=q1m_es: q['bare_a_dict'](a, b)['mag'] + q['eval_df1m_me'](q['df_mag'], a, b)
+        G_es = (
+            build_triangle_kernel_bcs(bp, U_me, V_tot_es, v_orb['j']),
+            build_triangle_kernel_bcs(bn, U_me, V_tot_es, v_orb['j']),
+            build_triangle_kernel_bcs(bp, U_me, V_mag_es, v_orb['j']),
+            build_triangle_kernel_bcs(bn, U_me, V_mag_es, v_orb['j']),
+        )
+        q1m_cart = None; G_cart = None
+        if force_name == 'SAMi' and sc_lab == 'M59':
+            q1m_cart = solve_1m_todd_qrpa(hf, bp, bn, sint, mode='Cart', use_skyrme_mstar=True, use_skyrme_so=True, recoil_mode='ZA')
+            V_tot_ca = lambda a, b, q=q1m_cart: q['bare_a_dict'](a, b)['tot'] + q['eval_df1m_me'](q['df_tot'], a, b)
+            V_mag_ca = lambda a, b, q=q1m_cart: q['bare_a_dict'](a, b)['mag'] + q['eval_df1m_me'](q['df_mag'], a, b)
+            G_cart = (
+                build_triangle_kernel_bcs(bp, U_me, V_tot_ca, v_orb['j']),
+                build_triangle_kernel_bcs(bn, U_me, V_tot_ca, v_orb['j']),
+                build_triangle_kernel_bcs(bp, U_me, V_mag_ca, v_orb['j']),
+                build_triangle_kernel_bcs(bn, U_me, V_mag_ca, v_orb['j']),
+            )
+        qrpa_cache[sc_lab] = (q1p, q1m_es, G_es, q1m_cart, G_cart)
+
+    # --- PART 1: DDH EVALUATION ---
     recs = []
     closure_audit = None
     def_audit = None
+    pvc_cores_ddh = None
     for src_name in src_list:
-        ker = build_ddh_kernels(r, L_max=8, src_name=src_name, n_gl=28)
+        ker = _SHARED_DDH_KER[src_name]
         Wp, Wn = precompute_W_hf_matrices_fast(bp, bn, ker, r, dr, rho_p=hf['rho_p'], rho_n=hf['rho_n'])
         mec_es = compute_pv_mec_pair(v_orb, occ_p, occ_n, ker, r, dr, mode='ES')['total']
-        mec_cart = compute_pv_mec_pair(v_orb, occ_p, occ_n, ker, r, dr, mode='Cart')['total'] if (force_name == 'SAMi' and src_name == 'AV18') else None
+        mec_cart = (compute_pv_mec_pair(v_orb, occ_p, occ_n, ker, r, dr, mode='Cart')['total']
+                    if (force_name == 'SAMi' and src_name in ('AV18', 'CDBonn')) else None)
 
-        for sc_lab, smode, g0, g0p in spin_configs:
-            if sc_lab != 'M59' and src_name != 'AV18':
+        for sc_lab, _, _, _ in spin_configs:
+            # Evaluate spin configs on BOTH AV18 and CDBonn on SAMi (instant with G_tri!)
+            if sc_lab != 'M59' and src_name not in ('AV18', 'CDBonn'):
                 continue
-            q1p, q1m_es, q1m_cart = qrpa_cache[sc_lab]
-            modes = [('ES', q1m_es, mec_es)]
+            q1p, q1m_es, G_es, q1m_cart, G_cart = qrpa_cache[sc_lab]
+            modes = [('ES', q1m_es, G_es, mec_es)]
             if q1m_cart is not None and mec_cart is not None:
-                modes.append(('Cart', q1m_cart, mec_cart))
+                modes.append(('Cart', q1m_cart, G_cart, mec_cart))
 
             mu_pi0 = rme_to_expectation_max_m(rme_mu_1b(v_orb, v_orb, r, dr, gl_p=1.10, gl_n=-0.05), v_orb['j'])
             mu_tot = mu_pi0 + rme_to_expectation_max_m(q1p['eval_df_me'](q1p['df_mu'], v_orb, v_orb), v_orb['j'])
@@ -6576,53 +6889,152 @@ def _worker_edf_task(args):
             q_sig_iv = sig_iv / sig0
             q_sig_p = 0.5 * (sig_is + sig_iv) / sig0
             a_nuc = compute_nucleonic_am(v_orb, sig_is, sig_iv)
-            U_val = q1p['build_valence_U1p'](v_orb)
-            U_me = lambda a, b, q=q1p, U=U_val: q['eval_df_me'](U, a, b)
 
-            for op_mode, q1m, mec_bare in modes:
-                V_me = lambda a, b, q=q1m: q['bare_a_dict'](a, b)['tot'] + q['eval_df1m_me'](q['df_tot'], a, b)
-                a_sp = {}; a_vv0 = {}; a_dV = {}; a_mec_q = {}; a_tot_noIIa = {}
-                cl_info = {}
-                for k in DDH_KEYS:
-                    sp_v = 0.0; vv_v = 0.0; cl_num = 0.0
-                    for ik, sk in enumerate(bp):
-                        if ik == iv or abs(sk['j'] - v_orb['j']) > 1e-6 or (sk['l'] + v_orb['l']) % 2 == 0:
-                            continue
-                        dE = v_orb['eps'] - sk['eps']
-                        a0 = q1m['bare_a_dict'](v_orb, sk)['tot']
-                        da = q1m['eval_df1m_me'](q1m['df_tot'], v_orb, sk)
-                        w_kv = Wp[k][ik, iv]
-                        nb = 2.0 * float(np.real(a0 * w_kv))
-                        sp_v += nb / dE
-                        vv_v += 2.0 * float(np.real(da * w_kv / dE))
-                        cl_num += nb * (1.0 if dE > 0 else -1.0)
-                    dVp = compute_triangle_deltaV_bcs(bp, U_me, V_me, lambda a, b, M=Wp[k]: M[ip[id(a)], ip[id(b)]], v_orb['j'])
-                    dVn = compute_triangle_deltaV_bcs(bn, U_me, V_me, lambda a, b, M=Wn[k]: M[in_[id(a)], in_[id(b)]], v_orb['j'])
-                    a_sp[k] = sp_v; a_vv0[k] = vv_v; a_dV[k] = dVp + dVn
-                    a_mec_q[k] = q_sig_p * mec_bare[k]
-                    a_tot_noIIa[k] = sp_v + vv_v + dVp + dVn + a_mec_q[k] + a_nuc[k]
-                    if force_name == 'SAMi' and src_name == 'AV18' and sc_lab == 'M59' and op_mode == 'ES':
-                        pol_q = sp_v + vv_v + dVp + dVn
-                        cl_info[k] = dict(E_bare=cl_num / sp_v if abs(sp_v) > 1e-8 else np.nan,
-                                          E_qrpa=cl_num / pol_q if abs(pol_q) > 1e-8 else np.nan)
+            for op_mode, q1m, (Gp_t, Gn_t, Gp_m, Gn_m), mec_bare in modes:
+                a_sp, a_vv0, a_dV, a_spin_pol, cl_info = _eval_pol_and_tri(
+                    bp, bn, v_orb, iv, q1m, Gp_t, Gn_t, Gp_m, Gn_m, Wp, Wn, DDH_KEYS
+                )
+                a_mec_q = {k: q_sig_p * mec_bare[k] for k in DDH_KEYS}
+                a_tot_noIIa = {k: a_sp[k] + a_vv0[k] + a_dV[k] + a_mec_q[k] + a_nuc[k] for k in DDH_KEYS}
+                a_spin_noIIa = {k: a_spin_pol[k] + a_mec_q[k] + a_nuc[k] for k in DDH_KEYS}
+
                 pvc_info = None
+                def_info = None
                 if force_name in CORE_EDFS and sc_lab == 'M59' and src_name == 'AV18' and op_mode == 'ES':
-                    pvc = run_pvc_analysis(hf, bp, bn, q1p, q1m, Wp, blk, phonons, I_v, label=f"{nucl}-{force_name}")
-                    pvc_info = dict(Z_v=pvc['Z_v'], mu_pvc=pvc['mu_pvc'], bv_ratio=pvc['bv_ratio'])
-                if force_name == 'SAMi' and src_name == 'AV18' and sc_lab == 'M59' and op_mode == 'ES':
-                    closure_audit = cl_info
-                    def_audit = run_deformation_sensitivity(hf, bp, q1m, Wp, blk, Omega=I_v)
+                    pvc = run_pvc_analysis(hf, bp, bn, q1p, q1m, Wp, blk, PHONONS_AVG[nucl], I_v,
+                                           label=f"{nucl}-{force_name}", keys=DDH_KEYS, bv_weights=DDH_BV)
+                    pvc_info = dict(Z_v=pvc['Z_v'], mu_0ph=pvc['mu_0ph'], mu_pvc=pvc['mu_pvc'],
+                                    bv_ratio=pvc['bv_ratio'], ratios=pvc['ratios'])
+                    if nucl == '133Cs':
+                        betas_run = (-0.14, -0.10, -0.08, 0.0, +0.08, +0.10, +0.14) if force_name == 'SAMi' else (-0.10, -0.08, 0.0, +0.08, +0.10)
+                        def_info = run_deformation_sensitivity(hf, bp, q1m, Wp, blk, Omega=I_v, betas=betas_run,
+                                                               keys=DDH_KEYS, bv_weights=DDH_BV)
+                        if force_name == 'SAMi':
+                            def_audit = def_info
+                    elif force_name == 'SAMi':
+                        # 205Tl unprojected Nilsson diagnostic (shows spurious 3s1/2-2d3/2 linear mixing!)
+                        def_audit = run_deformation_sensitivity(hf, bp, q1m, Wp, blk, Omega=I_v,
+                                                                betas=(-0.08, -0.05, -0.02, 0.0, +0.02, +0.05, +0.08),
+                                                                keys=DDH_KEYS, bv_weights=DDH_BV)
+                    if force_name == 'SAMi':
+                        closure_audit = cl_info
+                        p_c1 = run_pvc_analysis(hf, bp, bn, q1p, q1m, Wp, blk, PHONONS_CORES[nucl][0], I_v,
+                                                label=f"{nucl}-c1", keys=DDH_KEYS, bv_weights=DDH_BV)
+                        p_c2 = run_pvc_analysis(hf, bp, bn, q1p, q1m, Wp, blk, PHONONS_CORES[nucl][1], I_v,
+                                                label=f"{nucl}-c2", keys=DDH_KEYS, bv_weights=DDH_BV)
+                        pvc_cores_ddh = (p_c1['ratios'], p_c2['ratios'])
+
                 recs.append(dict(
                     nucl=nucl, force=force_name, src=src_name, spin=sc_lab, op_mode=op_mode,
-                    rc_std=hf['rc_std'], dr_np=hf['dr_np'], mu_tot=mu_tot,
+                    rc_std=hf['rc_std'], dr_np=hf['dr_np'], mu_tot=mu_tot, dmu_dgs=dmu_dgs,
                     q_sig_iv=q_sig_iv, sig_iv=sig_iv,
                     a_sp=a_sp, a_vv0=a_vv0, a_dV=a_dV, a_mec_bare=mec_bare, a_mec_q=a_mec_q,
-                    a_nuc=a_nuc, a_tot_noIIa=a_tot_noIIa, pvc=pvc_info,
+                    a_nuc=a_nuc, a_tot_noIIa=a_tot_noIIa, a_spin_noIIa=a_spin_noIIa,
+                    pvc=pvc_info, deform=def_info,
                 ))
-    return dict(recs=recs, closure=closure_audit, deform=def_audit, nucl=nucl, force=force_name)
+
+    # --- PART 2: DIRECT 7-EDF ChEFT NLO+TPE EVALUATION (Reusing converged HF+BCS & QRPA!) ---
+    cheft_out = None
+    if force_name in CORE_EDFS:
+        q1p, q1m_es, G_es, q1m_cart, G_cart = qrpa_cache['M59']
+        sig0 = rme_CL_sigma(v_orb['l'], v_orb['j'], 0, 1, v_orb['l'], v_orb['j'])
+        sig_is = sig0 + q1p['eval_df_me'](q1p['df_sig_is'], v_orb, v_orb)
+        sig_iv = sig0 + q1p['eval_df_me'](q1p['df_sig_iv'], v_orb, v_orb)
+        q_sig_p = 0.5 * (sig_is + sig_iv) / sig0
+        gt_scale = (G_A_EFT / F_PI_MEV) / (DDH_CONST['g_pi'] / DDH_CONST['M_N'])
+        nuc_pi = compute_nucleonic_am(v_orb, sig_is, sig_iv)['f_pi']
+
+        # Precompute pion MEC + nucleonic AM for AV18 and CDBonn OPE (ES, plus Cart on SAMi)
+        pi_ext = {}
+        for s_ope in ('AV18', 'CDBonn'):
+            mec_p_es = compute_pv_mec_pair(v_orb, occ_p, occ_n, _SHARED_DDH_KER[s_ope], r, dr, mode='ES')['total']['f_pi']
+            pi_ext[(s_ope, 'ES')] = gt_scale * (q_sig_p * mec_p_es + nuc_pi)
+            if force_name == 'SAMi' and s_ope == 'AV18':
+                mec_p_ca = compute_pv_mec_pair(v_orb, occ_p, occ_n, _SHARED_DDH_KER[s_ope], r, dr, mode='Cart')['total']['f_pi']
+                pi_ext[(s_ope, 'Cart')] = gt_scale * (q_sig_p * mec_p_ca + nuc_pi)
+
+        # Evaluate 6 core (Lam, src_ct) configs at LS=600, src_ope=AV18 + OPE CDBonn check on ALL 7 EDFs!
+        cfgs = [
+            (500.0, 600.0, 'AV18', 'None',   True),
+            (500.0, 600.0, 'AV18', 'AV18',   True),
+            (500.0, 600.0, 'AV18', 'CDBonn', True),
+            (600.0, 600.0, 'AV18', 'None',   True),
+            (600.0, 600.0, 'AV18', 'AV18',   True),
+            (600.0, 600.0, 'AV18', 'CDBonn', True),
+            (500.0, 600.0, 'CDBonn', 'AV18', True),  # OPE SRC variation
+        ]
+        if force_name == 'SAMi':
+            cfgs += [
+                (500.0, 700.0, 'AV18', 'AV18', True),   # TPE spectral cutoff LS=700 vs 600
+                (500.0, 600.0, 'AV18', 'AV18', False),  # Pure LO OPE (no TPE) diagnostic
+            ]
+
+        c_rows = {}
+        c_spin_rows = {}
+        Wp_ref = None; Wn_ref = None
+        for lam, LS, s_ope, s_ct, inc_tpe in cfgs:
+            W_pi, F_pi, Ft1, Ft2 = _SHARED_CHEFT_TPE[(s_ope, LS)]
+            W_ct, F_ct = _SHARED_CHEFT_CT[(lam, s_ct)]
+            ker_e = dict(W_pi=W_pi, F_pi=F_pi, W_ct=W_ct, F_ct=F_ct, F_tpe1=Ft1, F_tpe2=Ft2)
+            Wp_e, Wn_e = compute_cheft_W_hf(bp, bn, r, dr, hf['rho_p'], hf['rho_n'],
+                                            include_tpe=inc_tpe, precomp_ker=ker_e)
+            if (lam, LS, s_ope, s_ct, inc_tpe) == (500.0, 600.0, 'AV18', 'AV18', True):
+                Wp_ref, Wn_ref = Wp_e, Wn_e
+            Gp_t, Gn_t, Gp_m, Gn_m = G_es
+            sp_e, vv_e, dV_e, spn_e, _ = _eval_pol_and_tri(
+                bp, bn, v_orb, iv, q1m_es, Gp_t, Gn_t, Gp_m, Gn_m, Wp_e, Wn_e, CHEFT_KEYS
+            )
+            tot_e = {k: sp_e[k] + vv_e[k] + dV_e[k] + (pi_ext[(s_ope, 'ES')] if k == 'h_pi1' else 0.0) for k in CHEFT_KEYS}
+            spn_tot = {k: spn_e[k] + (pi_ext[(s_ope, 'ES')] if k == 'h_pi1' else 0.0) for k in CHEFT_KEYS}
+            c_rows[(lam, LS, s_ope, s_ct, inc_tpe)] = tot_e
+            c_spin_rows[(lam, LS, s_ope, s_ct, inc_tpe)] = spn_tot
+
+        # Direct ChEFT PVC (all 7 CORE_EDFS) and axial deformation (133Cs, all 7 CORE_EDFS)
+        pvc_e = run_pvc_analysis(hf, bp, bn, q1p, q1m_es, Wp_ref, blk, PHONONS_AVG[nucl], I_v,
+                                 label=f"{nucl}-{force_name}-ChEFT", keys=CHEFT_KEYS, bv_weights=GM26_CHEFT_BV_DICT)
+        pvc_e_cores = None
+        if force_name == 'SAMi':
+            pe1 = run_pvc_analysis(hf, bp, bn, q1p, q1m_es, Wp_ref, blk, PHONONS_CORES[nucl][0], I_v,
+                                   label=f"{nucl}-c1-ChEFT", keys=CHEFT_KEYS, bv_weights=GM26_CHEFT_BV_DICT)
+            pe2 = run_pvc_analysis(hf, bp, bn, q1p, q1m_es, Wp_ref, blk, PHONONS_CORES[nucl][1], I_v,
+                                   label=f"{nucl}-c2-ChEFT", keys=CHEFT_KEYS, bv_weights=GM26_CHEFT_BV_DICT)
+            pvc_e_cores = (pe1['ratios'], pe2['ratios'])
+
+        def_e = None
+        if nucl == '133Cs':
+            def_e = run_deformation_sensitivity(hf, bp, q1m_es, Wp_ref, blk, Omega=I_v,
+                                                betas=(-0.10, 0.0, +0.10), keys=CHEFT_KEYS, bv_weights=GM26_CHEFT_BV_DICT)
+
+        # Direct ChEFT spin configs & Cart gauge on SAMi!
+        c_spin_cfg = {}
+        c_cart = None
+        if force_name == 'SAMi':
+            for sc_lab in ('M59', 'M48', 'M610', 'native'):
+                qp_s, qm_s, Gs_s, _, _ = qrpa_cache[sc_lab]
+                s_is = sig0 + qp_s['eval_df_me'](qp_s['df_sig_is'], v_orb, v_orb)
+                s_iv = sig0 + qp_s['eval_df_me'](qp_s['df_sig_iv'], v_orb, v_orb)
+                qs_p = 0.5 * (s_is + s_iv) / sig0
+                mec_p = compute_pv_mec_pair(v_orb, occ_p, occ_n, _SHARED_DDH_KER['AV18'], r, dr, mode='ES')['total']['f_pi']
+                pe_s = gt_scale * (qs_p * mec_p + compute_nucleonic_am(v_orb, s_is, s_iv)['f_pi'])
+                sp_s, vv_s, dV_s, _, _ = _eval_pol_and_tri(bp, bn, v_orb, iv, qm_s, *Gs_s, Wp_ref, Wn_ref, CHEFT_KEYS)
+                c_spin_cfg[sc_lab] = {k: sp_s[k] + vv_s[k] + dV_s[k] + (pe_s if k == 'h_pi1' else 0.0) for k in CHEFT_KEYS}
+            sp_c, vv_c, dV_c, _, _ = _eval_pol_and_tri(bp, bn, v_orb, iv, q1m_cart, *G_cart, Wp_ref, Wn_ref, CHEFT_KEYS)
+            c_cart = {k: sp_c[k] + vv_c[k] + dV_c[k] + (pi_ext[('AV18', 'Cart')] if k == 'h_pi1' else 0.0) for k in CHEFT_KEYS}
+
+        cheft_out = dict(
+            nucl=nucl, force=force_name, rows=c_rows, spin_rows=c_spin_rows,
+            pvc_ratios=pvc_e['ratios'], pvc_cores=pvc_e_cores, deform=def_e,
+            spin_cfg=c_spin_cfg, cart=c_cart,
+        )
+
+    return dict(
+        recs=recs, closure=closure_audit, deform=def_audit, pvc_cores_ddh=pvc_cores_ddh,
+        cheft=cheft_out, nucl=nucl, force=force_name,
+    )
 
 
 def _worker_pairing_task(args):
+    """Run symmetric pairing sensitivity for BOTH DDH (AV18 & CDBonn) AND ChEFT on SAMi."""
     (nucl, Z, N, blk, dp, dn) = args
     hf = solve_skyrme_hfbcs(Z, N, force_name='SAMi', R_max=18.0, dr=0.1, l_max=9,
                             delta_p=dp, delta_n=dn, block_p=blk, tol=1e-6)
@@ -6632,33 +7044,48 @@ def _worker_pairing_task(args):
     v_orb = next(s for s in bp if (s['n'], s['l'], s['j']) == blk)
     iv = next(i for i, s in enumerate(bp) if s is v_orb)
     occ_p = [s for s in bp if s['v2'] > 1e-10]; occ_n = [s for s in bn if s['v2'] > 1e-10]
-    ip = {id(s): i for i, s in enumerate(bp)}; in_ = {id(s): i for i, s in enumerate(bn)}
-    ker = build_ddh_kernels(r, L_max=8, src_name='AV18', n_gl=28)
-    Wp, Wn = precompute_W_hf_matrices_fast(bp, bn, ker, r, dr, hf['rho_p'], hf['rho_n'])
     sint = build_spin_interaction_radial(hf, 'migdal', 0.5, 0.9)
     q1p = solve_1p_todd_qrpa(hf, bp, bn, sint, gs_fac=1.0, gl_p=1.10, gl_n=-0.05)
     q1m = solve_1m_todd_qrpa(hf, bp, bn, sint, mode='ES')
-    mec_b = compute_pv_mec_pair(v_orb, occ_p, occ_n, ker, r, dr, mode='ES')['total']
+    Uv = q1p['build_valence_U1p'](v_orb)
+    U_me = lambda a, b: q1p['eval_df_me'](Uv, a, b)
+    V_tot = lambda a, b: q1m['bare_a_dict'](a, b)['tot'] + q1m['eval_df1m_me'](q1m['df_tot'], a, b)
+    V_mag = lambda a, b: q1m['bare_a_dict'](a, b)['mag'] + q1m['eval_df1m_me'](q1m['df_mag'], a, b)
+    Gp_t = build_triangle_kernel_bcs(bp, U_me, V_tot, v_orb['j'])
+    Gn_t = build_triangle_kernel_bcs(bn, U_me, V_tot, v_orb['j'])
+    Gp_m = build_triangle_kernel_bcs(bp, U_me, V_mag, v_orb['j'])
+    Gn_m = build_triangle_kernel_bcs(bn, U_me, V_mag, v_orb['j'])
+
     sig0 = rme_CL_sigma(v_orb['l'], v_orb['j'], 0, 1, v_orb['l'], v_orb['j'])
     sig_is = sig0 + q1p['eval_df_me'](q1p['df_sig_is'], v_orb, v_orb)
     sig_iv = sig0 + q1p['eval_df_me'](q1p['df_sig_iv'], v_orb, v_orb)
     q_sig_p = 0.5 * (sig_is + sig_iv) / sig0
     a_nuc = compute_nucleonic_am(v_orb, sig_is, sig_iv)
-    U_val = q1p['build_valence_U1p'](v_orb)
-    U_me = lambda a, b: q1p['eval_df_me'](U_val, a, b)
-    V_me = lambda a, b: q1m['bare_a_dict'](a, b)['tot'] + q1m['eval_df1m_me'](q1m['df_tot'], a, b)
-    a_tot = {}
-    for k in DDH_KEYS:
-        pol1 = sum(2.0 * float(np.real(V_me(v_orb, sk) * Wp[k][ik, iv] / (v_orb['eps'] - sk['eps'])))
-                   for ik, sk in enumerate(bp) if ik != iv and abs(sk['j'] - v_orb['j']) < 1e-6 and (sk['l'] + v_orb['l']) % 2 == 1)
-        dVp = compute_triangle_deltaV_bcs(bp, U_me, V_me, lambda a, b, M=Wp[k]: M[ip[id(a)], ip[id(b)]], v_orb['j'])
-        dVn = compute_triangle_deltaV_bcs(bn, U_me, V_me, lambda a, b, M=Wn[k]: M[in_[id(a)], in_[id(b)]], v_orb['j'])
-        a_tot[k] = pol1 + dVp + dVn + q_sig_p * mec_b[k] + a_nuc[k]
-    return dict(nucl=nucl, dp=dp, dn=dn, v2=v_orb['v2'], a_tot_noIIa=a_tot)
+
+    ddh_pair = {}
+    for src in ('AV18', 'CDBonn'):
+        ker = _SHARED_DDH_KER[src]
+        Wp, Wn = precompute_W_hf_matrices_fast(bp, bn, ker, r, dr, hf['rho_p'], hf['rho_n'])
+        mec_b = compute_pv_mec_pair(v_orb, occ_p, occ_n, ker, r, dr, mode='ES')['total']
+        sp, vv, dV, _, _ = _eval_pol_and_tri(bp, bn, v_orb, iv, q1m, Gp_t, Gn_t, Gp_m, Gn_m, Wp, Wn, DDH_KEYS)
+        ddh_pair[src] = {k: sp[k] + vv[k] + dV[k] + q_sig_p * mec_b[k] + a_nuc[k] for k in DDH_KEYS}
+
+    # ChEFT pairing (Lam=500, LS=600, src_ope=AV18, src_ct=AV18)
+    W_pi, F_pi, Ft1, Ft2 = _SHARED_CHEFT_TPE[('AV18', 600.0)]
+    W_ct, F_ct = _SHARED_CHEFT_CT[(500.0, 'AV18')]
+    ker_e = dict(W_pi=W_pi, F_pi=F_pi, W_ct=W_ct, F_ct=F_ct, F_tpe1=Ft1, F_tpe2=Ft2)
+    Wp_e, Wn_e = compute_cheft_W_hf(bp, bn, r, dr, hf['rho_p'], hf['rho_n'], include_tpe=True, precomp_ker=ker_e)
+    gt_scale = (G_A_EFT / F_PI_MEV) / (DDH_CONST['g_pi'] / DDH_CONST['M_N'])
+    mec_p = compute_pv_mec_pair(v_orb, occ_p, occ_n, _SHARED_DDH_KER['AV18'], r, dr, mode='ES')['total']['f_pi']
+    pi_ext = gt_scale * (q_sig_p * mec_p + a_nuc['f_pi'])
+    sp_e, vv_e, dV_e, _, _ = _eval_pol_and_tri(bp, bn, v_orb, iv, q1m, Gp_t, Gn_t, Gp_m, Gn_m, Wp_e, Wn_e, CHEFT_KEYS)
+    cheft_pair = {k: sp_e[k] + vv_e[k] + dV_e[k] + (pi_ext if k == 'h_pi1' else 0.0) for k in CHEFT_KEYS}
+
+    return dict(nucl=nucl, dp=dp, dn=dn, v2=v_orb['v2'], ddh_noIIa=ddh_pair, cheft_noIIa=cheft_pair)
 
 
-def _worker_IIa_task(args):
-    """Live exact finite-range 2-body Diagram IIa for one (nucl, src)."""
+def _worker_IIa_ddh_task(args):
+    """Live exact finite-range 2-body Diagram IIa (total AND mag part) for one DDH (nucl, src)."""
     (nucl, Z, N, blk, dp, dn, src) = args
     hf = solve_skyrme_hfbcs(Z, N, force_name='SAMi', R_max=18.0, dr=0.1, l_max=9,
                             delta_p=dp, delta_n=dn, block_p=blk, tol=1e-6)
@@ -6668,51 +7095,26 @@ def _worker_IIa_task(args):
     v_orb = next(s for s in bp if (s['n'], s['l'], s['j']) == blk)
     sint = build_spin_interaction_radial(hf, 'migdal', 0.5, 0.9)
     q1m = solve_1m_todd_qrpa(hf, bp, bn, sint, mode='ES')
-    ker = build_ddh_kernels(r, L_max=8, src_name=src, n_gl=28)
-    a2 = compute_diagram_IIa(v_orb, bp, bn, q1m, ker, r, dr, e_max_ph=35.0)
-    return dict(nucl=nucl, src=src, a_IIa=a2)
+    ker = _SHARED_DDH_KER[src]
+    a2, a2_mag = compute_diagram_IIa(v_orb, bp, bn, q1m, ker, r, dr, e_max_ph=35.0, return_mag=True)
+    return dict(nucl=nucl, src=src, a_IIa=a2, a_IIa_mag=a2_mag)
 
 
-def _worker_cheft_task(args):
-    """Live Chiral EFT NLO + TPE calculation for one (nucl, Lam_MeV)."""
-    (nucl, Z, N, blk, dp, dn, lam_MeV) = args
+def _worker_IIa_cheft_task(args):
+    """Live exact finite-range 2-body Diagram IIa (total AND mag part) for one ChEFT config."""
+    (nucl, Z, N, blk, dp, dn, lam_MeV, src_ope, src_ct) = args
     hf = solve_skyrme_hfbcs(Z, N, force_name='SAMi', R_max=18.0, dr=0.1, l_max=9,
                             delta_p=dp, delta_n=dn, block_p=blk, tol=1e-6)
     r, dr = hf['r'], hf['dr']
     bp = prepare_basis_with_du(get_full_basis(hf, 'p', e_cut=55.0), r, dr, hf['lam_p'])
     bn = prepare_basis_with_du(get_full_basis(hf, 'n', e_cut=55.0), r, dr, hf['lam_n'])
     v_orb = next(s for s in bp if (s['n'], s['l'], s['j']) == blk)
-    iv = next(i for i, s in enumerate(bp) if s is v_orb)
-    occ_p = [s for s in bp if s['v2'] > 1e-10]; occ_n = [s for s in bn if s['v2'] > 1e-10]
-    ip = {id(s): i for i, s in enumerate(bp)}; in_ = {id(s): i for i, s in enumerate(bn)}
     sint = build_spin_interaction_radial(hf, 'migdal', 0.5, 0.9)
-    q1p = solve_1p_todd_qrpa(hf, bp, bn, sint, gs_fac=1.0, gl_p=1.10, gl_n=-0.05)
     q1m = solve_1m_todd_qrpa(hf, bp, bn, sint, mode='ES')
-    sig0 = rme_CL_sigma(v_orb['l'], v_orb['j'], 0, 1, v_orb['l'], v_orb['j'])
-    sig_is = sig0 + q1p['eval_df_me'](q1p['df_sig_is'], v_orb, v_orb)
-    sig_iv = sig0 + q1p['eval_df_me'](q1p['df_sig_iv'], v_orb, v_orb)
-    q_sig_p = 0.5 * (sig_is + sig_iv) / sig0
-    ker_av = build_ddh_kernels(r, L_max=8, src_name='AV18', n_gl=28)
-    gt_scale = (G_A_EFT / F_PI_MEV) / (DDH_CONST['g_pi'] / DDH_CONST['M_N'])
-    pi_ext = gt_scale * (q_sig_p * compute_pv_mec_pair(v_orb, occ_p, occ_n, ker_av, r, dr, mode='ES')['total']['f_pi']
-                         + compute_nucleonic_am(v_orb, sig_is, sig_iv)['f_pi'])
-    U_val = q1p['build_valence_U1p'](v_orb)
-    U_me = lambda a, b: q1p['eval_df_me'](U_val, a, b)
-    V_me = lambda a, b: q1m['bare_a_dict'](a, b)['tot'] + q1m['eval_df1m_me'](q1m['df_tot'], a, b)
-
-    rows = []
-    for src_ct in ('None', 'AV18', 'CDBonn'):
-        Wp, Wn = compute_cheft_W_hf(bp, bn, r, dr, hf['rho_p'], hf['rho_n'],
-                                    Lambda_MeV=lam_MeV, src_ope='AV18', src_ct=src_ct, include_tpe=True)
-        tot = {}
-        for k in CHEFT_KEYS:
-            pol1 = sum(2.0 * float(np.real(V_me(v_orb, sk) * Wp[k][ik, iv] / (v_orb['eps'] - sk['eps'])))
-                       for ik, sk in enumerate(bp) if ik != iv and abs(sk['j'] - v_orb['j']) < 1e-6 and (sk['l'] + v_orb['l']) % 2 == 1)
-            dVp = compute_triangle_deltaV_bcs(bp, U_me, V_me, lambda a, b, M=Wp[k]: M[ip[id(a)], ip[id(b)]], v_orb['j'])
-            dVn = compute_triangle_deltaV_bcs(bn, U_me, V_me, lambda a, b, M=Wn[k]: M[in_[id(a)], in_[id(b)]], v_orb['j'])
-            tot[k] = pol1 + dVp + dVn + (pi_ext if k == 'h_pi1' else 0.0)
-        rows.append(dict(lam=lam_MeV, src_ct=src_ct, tot=tot))
-    return dict(nucl=nucl, lam=lam_MeV, rows=rows)
+    _, F_pi, Ft1, Ft2 = _SHARED_CHEFT_TPE[(src_ope, 600.0)]
+    W_ct, F_ct = _SHARED_CHEFT_CT[(lam_MeV, src_ct)]
+    c2, c2_mag = compute_diagram_IIa_cheft(v_orb, bp, bn, q1m, W_ct, F_ct, F_pi + Ft1, Ft2, r, dr, e_max_ph=35.0)
+    return dict(nucl=nucl, lam=lam_MeV, src_ope=src_ope, src_ct=src_ct, c_IIa=c2, c_IIa_mag=c2_mag)
 
 
 # --- Stage 3 Statistical & Tension Helpers ---
@@ -6731,7 +7133,7 @@ def _build_hpv_obs():
         pp2=dict(c=0.705 * c_hrpp - 0.710 * c_hopp, y=-40.12, sig=19.55),
         p_alpha=dict(c=_haxton_tab6_to_ddh6([-0.340, 0.140, 0.006, 0.0, -0.039, -0.002]), y=-3.34, sig=0.93),
         F18=dict(c=_haxton_tab6_to_ddh6([4385.0, 0.0, 34.0, 0.0, 0.0, -44.0]), y=1200.0, sig=3860.0),
-        F19=dict(c=_haxton_tab6_to_ddh6([-94.2, 34.1, -1.1, 0.0, -4.5, -0.1]), y=-740.0, sig=sqrt(190.0**2 + (0.20*740.0)**2)),
+        F19=dict(c=_haxton_tab6_to_ddh6([-94.2, 34.1, -1.1, 0.0, -4.5, -0.1]), y=-740.0, sig=190.0),
         NPDG=dict(c=np.array([1.0, 0.0, 0.0, 0.0, 0.0, 0.0]), y=2.6, sig=sqrt(1.2**2 + 0.2**2)),
         n3He=dict(c=np.array([-0.185, -0.038, +0.023, -0.001, -0.023, +0.050]), y=0.155, sig=sqrt(0.097**2 + 0.024**2)),
     )
@@ -6759,117 +7161,599 @@ def _tension(a_vec, cov_a, y_exp, sig_exp, h_mean, cov_h):
     return dict(y_pred=y_pred, sig_h=sqrt(var_h), sig_nuc=sqrt(var_a), z_no=z_no, z_in=z_in, p_in=p_in)
 
 
-def _build_budget(all_recs, pair_res, exact_IIa, nucl, I_val, K_val):
+def _build_ddh_budget(all_recs, pair_res, exact_IIa, exact_IIa_mag, pvc_cores_map, nucl, I_val, K_val):
+    """Build 100% derived two-tier 6x6 DDH covariance matrix (ZERO hardcoded fractions!):
+       Tier 1 (Sigma_calc): EDF + SRC + Spin + Pair + Op + PVC + Def (all live calculated)
+       Tier 2 (Sigma_2p2h_emp): empirically mu-calibrated beyond-1p1h spin-quenching allowance
+                                derived from live 7-EDF Delta_gs = (mu_exp - mu_QRPA)/(dmu/dgs)
+    """
     recs = [r for r in all_recs if r['nucl'] == nucl]
     precs = [p for p in pair_res if p['nucl'] == nucl]
     get_tot = lambda r: _vec_ddh(r['a_tot_noIIa']) + exact_IIa[nucl][r['src']]
-    find = lambda f, s='AV18', sp='M59', op='ES': next(r for r in recs if r['force']==f and r['src']==s and r['spin']==sp and r['op_mode']==op)
+    get_spn = lambda r: _vec_ddh(r['a_spin_noIIa']) + exact_IIa_mag[nucl][r['src']]
+    find = lambda f, s='AV18', sp='M59', op='ES': next(
+        r for r in recs if r['force'] == f and r['src'] == s and r['spin'] == sp and r['op_mode'] == op
+    )
 
     M_av = np.array([get_tot(find(fn, 'AV18')) for fn in CORE_EDFS])
     M_cd = np.array([get_tot(find(fn, 'CDBonn')) for fn in CORE_EDFS])
+    M_avg = 0.5 * (M_av + M_cd)
     a_av = np.mean(M_av, axis=0); a_cd = np.mean(M_cd, axis=0)
     a_cent = 0.5 * (a_av + a_cd)
-    cov_edf = np.cov(0.5 * (M_av + M_cd), rowvar=False, ddof=1)
+
+    # 1. EDF covariance across 7 core EDFs
+    cov_edf = np.cov(M_avg, rowvar=False, ddof=1)
+
+    # 2. SRC spread (AV18 vs CDBonn)
     d_src = 0.5 * (a_cd - a_av)
-    r_m59 = find('SAMi', 'AV18', 'M59', 'ES'); a_m59 = get_tot(r_m59)
-    d_spin_cal = 0.5 * (get_tot(find('SAMi', 'AV18', 'M48')) - get_tot(find('SAMi', 'AV18', 'M610')))
-    d_spin_mod = 0.5 * (get_tot(find('SAMi', 'AV18', 'native')) - a_m59)
+    cov_src = np.outer(d_src, d_src)
+
+    # 3. Spin-isospin calibration + time-odd model (SRC-averaged on SAMi)
+    get_sami_avg = lambda sp, op='ES': 0.5 * (get_tot(find('SAMi', 'AV18', sp, op)) + get_tot(find('SAMi', 'CDBonn', sp, op)))
+    a_m59_avg = get_sami_avg('M59', 'ES')
+    d_spin_cal = 0.5 * (get_sami_avg('M48') - get_sami_avg('M610'))
+    d_spin_mod = 0.5 * (get_sami_avg('native') - a_m59_avg)
     cov_spin = np.outer(d_spin_cal, d_spin_cal) + np.outer(d_spin_mod, d_spin_mod)
+
+    # 4. Symmetric pairing bracket (SRC-averaged on SAMi): Cs Delta=1.0+-0.3, Tl Delta=0.7+-0.3
+    dp_lo, dp_hi = (0.7, 1.3) if nucl == '133Cs' else (0.4, 1.0)
+    p_lo = next(p for p in precs if abs(p['dp'] - dp_lo) < 1e-6)
+    p_hi = next(p for p in precs if abs(p['dp'] - dp_hi) < 1e-6)
+    a_plo = 0.5 * ((_vec_ddh(p_lo['ddh_noIIa']['AV18']) + exact_IIa[nucl]['AV18'])
+                   + (_vec_ddh(p_lo['ddh_noIIa']['CDBonn']) + exact_IIa[nucl]['CDBonn']))
+    a_phi = 0.5 * ((_vec_ddh(p_hi['ddh_noIIa']['AV18']) + exact_IIa[nucl]['AV18'])
+                   + (_vec_ddh(p_hi['ddh_noIIa']['CDBonn']) + exact_IIa[nucl]['CDBonn']))
+    d_pair = 0.5 * (a_phi - a_plo)
+    cov_pair = np.outer(d_pair, d_pair)
+
+    # 5. Operator / current-conservation form (ES vs Cart, SRC-averaged on SAMi)
+    d_op = a_m59_avg - get_sami_avg('M59', 'Cart')
+    cov_op = np.outer(d_op, d_op)
+
+    # 6. Particle-Vibration Coupling (derived live across all 7 CORE_EDFS + neighbor even-even cores!)
+    #    Delta_PVC(f) = (r_PVC(f) - 1) * a_avg(f); Sigma_PVC = mean*mean^T + Cov_EDF(Delta_PVC) + d_ph*d_ph^T
+    pvc_shifts = []
+    for i_f, fn in enumerate(CORE_EDFS):
+        r_pvc = _vec_ddh(find(fn, 'AV18')['pvc']['ratios'])
+        pvc_shifts.append((r_pvc - 1.0) * M_avg[i_f])
+    pvc_shifts = np.array(pvc_shifts)
+    pvc_mean_shift = np.mean(pvc_shifts, axis=0)
+    r_c1, r_c2 = pvc_cores_map[nucl]
+    d_ph = 0.5 * (_vec_ddh(r_c2) - _vec_ddh(r_c1)) * a_cent
+    cov_pvc = np.outer(pvc_mean_shift, pvc_mean_shift) + np.cov(pvc_shifts, rowvar=False, ddof=1) + np.outer(d_ph, d_ph)
+
+    # 7. Axial Quadrupole Deformation (derived live across all 7 CORE_EDFS for 133Cs at beta_2 = +-0.10!)
+    #    For spherical I=1/2+ 205Tl (<1/2||Q_2||1/2> == 0), quadrupole collectivity is in lab-frame PVC (cov_def = 0).
     if nucl == '133Cs':
-        p_lo = next(p for p in precs if abs(p['dp'] - 0.7) < 1e-6)
-        p_hi = next(p for p in precs if abs(p['dp'] - 1.3) < 1e-6)
-        d_pair = 0.5 * ((_vec_ddh(p_hi['a_tot_noIIa']) + exact_IIa[nucl]['AV18'])
-                        - (_vec_ddh(p_lo['a_tot_noIIa']) + exact_IIa[nucl]['AV18']))
+        def_shifts = []
+        for i_f, fn in enumerate(CORE_EDFS):
+            dlist = find(fn, 'AV18')['deform']
+            for b_val in (-0.10, +0.10):
+                d_entry = next(x for x in dlist if abs(x['beta2'] - b_val) < 1e-6)
+                r_def = _vec_ddh(d_entry['ratios_k'])
+                def_shifts.append((r_def - 1.0) * M_avg[i_f])
+        def_shifts = np.array(def_shifts)
+        cov_def = (def_shifts.T @ def_shifts) / float(len(def_shifts))
     else:
-        p_hi = next(p for p in precs if abs(p['dp'] - 1.0) < 1e-6)
-        d_pair = (_vec_ddh(p_hi['a_tot_noIIa']) + exact_IIa[nucl]['AV18']) - a_m59
-    d_op = a_m59 - get_tot(find('SAMi', 'AV18', 'M59', 'Cart'))
-    f_coll = 0.10 if nucl == '133Cs' else 0.05
-    f_2p2h = 0.05 if nucl == '133Cs' else 0.12
-    d_coll = f_coll * a_cent; d_2p2h = f_2p2h * a_cent
-    cov_tot = (cov_edf + np.outer(d_src, d_src) + cov_spin + np.outer(d_pair, d_pair)
-               + np.outer(d_op, d_op) + np.outer(d_coll, d_coll) + np.outer(d_2p2h, d_2p2h))
+        cov_def = np.zeros((6, 6))
+
+    cov_coll = cov_pvc + cov_def
+    cov_calc = cov_edf + cov_src + cov_spin + cov_pair + cov_op + cov_coll
+
+    # Tier 2: Empirically mu-calibrated beyond-1p1h (2p-2h) spin-quenching allowance (EXPLICITLY SEPARATED!)
+    # Derived live from the 7-EDF magnetic-moment residual Delta_gs = (mu_exp - mu_QRPA) / (dmu/dgs)
+    # propagated through the live 7-EDF x 2-SRC spin-current anapole vector a_spin!
+    mus = np.array([find(fn)['mu_tot'] for fn in CORE_EDFS])
+    mu_pvcs = np.array([find(fn)['pvc']['mu_pvc'] for fn in CORE_EDFS])
+    dmu_dgs_arr = np.array([find(fn)['dmu_dgs'] for fn in CORE_EDFS])
+    mu_m = float(np.mean(mus)); mu_s = float(np.std(mus, ddof=1))
+    mu_pvc_m = float(np.mean(mu_pvcs))
+    dmu_dgs_m = float(np.mean(dmu_dgs_arr))
+    delta_gs_emp = (MU_EXP[nucl] - mu_m) / dmu_dgs_m
+    delta_gs_pvc = (MU_EXP[nucl] - mu_pvc_m) / dmu_dgs_m
+
+    a_spin_cent = 0.5 * (
+        np.mean([get_spn(find(fn, 'AV18')) for fn in CORE_EDFS], axis=0)
+        + np.mean([get_spn(find(fn, 'CDBonn')) for fn in CORE_EDFS], axis=0)
+    )
+    d_2p2h_emp = delta_gs_emp * a_spin_cent
+    cov_2p2h_emp = np.outer(d_2p2h_emp, d_2p2h_emp)
+    cov_tot = cov_calc + cov_2p2h_emp
+
     I_red = sqrt(I_val * (I_val + 1.0) * (2.0 * I_val + 1.0))
     to_kap = HAX_PREF / I_red * 1e-7
-    mus = np.array([find(fn)['mu_tot'] for fn in CORE_EDFS])
     qivs = np.array([find(fn)['q_sig_iv'] for fn in CORE_EDFS])
     sivs = np.array([find(fn)['sig_iv'] for fn in CORE_EDFS])
     pvcs = np.array([find(fn)['pvc']['bv_ratio'] for fn in CORE_EDFS])
     kZ0_hax = -(1.267 / 2.0) * (1.0 - 4.0 * 0.2230) * (sivs / I_red)
     kZ0_pdg = -(1.2754 / 2.0) * (1.0 - 4.0 * 0.23863) * (sivs / I_red)
+
     return dict(
         nucl=nucl, I_val=I_val, K_val=K_val, I_red=I_red, to_kap=to_kap,
-        a_av=a_av, a_cd=a_cd, a_cent=a_cent,
+        a_av=a_av, a_cd=a_cd, a_cent=a_cent, a_spin_cent=a_spin_cent,
         sig_edf=np.sqrt(np.diag(cov_edf)), sig_src=np.abs(d_src), sig_spin=np.sqrt(np.diag(cov_spin)),
-        sig_pair=np.abs(d_pair), sig_op=np.abs(d_op), sig_coll=np.abs(d_coll), sig_2p2h=np.abs(d_2p2h),
+        sig_pair=np.abs(d_pair), sig_op=np.abs(d_op),
+        sig_pvc=np.sqrt(np.diag(cov_pvc)), sig_def=np.sqrt(np.diag(cov_def)), sig_coll=np.sqrt(np.diag(cov_coll)),
+        sig_calc=np.sqrt(np.diag(cov_calc)), cov_calc=cov_calc,
+        sig_2p2h=np.abs(d_2p2h_emp), d_2p2h=d_2p2h_emp, cov_2p2h=cov_2p2h_emp,
         sig_tot=np.sqrt(np.diag(cov_tot)), cov_tot=cov_tot,
-        kap_cent=a_cent * to_kap, kap_sig=np.sqrt(np.diag(cov_tot)) * to_kap, kap_cov=cov_tot * (to_kap**2),
-        mu_m=float(np.mean(mus)), mu_s=float(np.std(mus, ddof=1)),
+        kap_cent=a_cent * to_kap,
+        kap_sig_calc=np.sqrt(np.diag(cov_calc)) * to_kap, kap_cov_calc=cov_calc * (to_kap**2),
+        kap_sig_tot=np.sqrt(np.diag(cov_tot)) * to_kap,   kap_cov_tot=cov_tot * (to_kap**2),
+        mu_m=mu_m, mu_s=mu_s, mu_pvc_m=mu_pvc_m, dmu_dgs_m=dmu_dgs_m,
+        delta_gs_emp=delta_gs_emp, delta_gs_pvc=delta_gs_pvc,
         qiv_m=float(np.mean(qivs)), qiv_s=float(np.std(qivs, ddof=1)),
         pvc_m=float(np.mean(pvcs)), pvc_s=float(np.std(pvcs, ddof=1)),
         kZ0_hax_m=float(np.mean(kZ0_hax)), kZ0_pdg_m=float(np.mean(kZ0_pdg)),
     )
 
 
+def _build_cheft_budget(cheft_map, pair_res, cheft_IIa, cheft_IIa_mag, b_ddh, nucl):
+    """Build 100% derived two-tier 6x6 ChEFT NLO+TPE covariance matrix across all 7 CORE_EDFS
+    (ZERO hardcoded f_mb fractions!):
+       Tier 1 (Sigma_calc): EDF(7) + Reg/SRC(Lam,src_ct,src_ope,LS) + Spin + Pair + Op + PVC(7+cores) + Def(7)
+       Tier 2 (Sigma_2p2h_emp): empirically mu-calibrated beyond-1p1h allowance (exact same Delta_gs_emp as DDH!)
+       Plus LO vs NLO+TPE decomposition and Weinberg power-counting N2LO truncation diagnostic!
+    """
+    base_cfgs = [
+        (500.0, 600.0, 'AV18', 'None',   True),
+        (500.0, 600.0, 'AV18', 'AV18',   True),
+        (500.0, 600.0, 'AV18', 'CDBonn', True),
+        (600.0, 600.0, 'AV18', 'None',   True),
+        (600.0, 600.0, 'AV18', 'AV18',   True),
+        (600.0, 600.0, 'AV18', 'CDBonn', True),
+    ]
+
+    def get_c(fn, cfg, spin_only=False):
+        lam, LS, s_ope, s_ct, inc_tpe = cfg
+        src_dict = cheft_map[nucl][fn]['spin_rows'] if spin_only else cheft_map[nucl][fn]['rows']
+        iia_src = cheft_IIa_mag[nucl] if spin_only else cheft_IIa[nucl]
+        # Exact Diagram IIa per (lam, src_ct) for contacts, and per src_ope for h_pi1!
+        v = _vec_cheft(src_dict[cfg]).copy()
+        v_iia_ct = iia_src[(lam, 'AV18', s_ct)]
+        v[1:] += v_iia_ct[1:]
+        v[0] += iia_src[(500.0, s_ope, 'AV18')][0]
+        return v
+
+    # Average over 6 (Lam, src_ct) per EDF, and shift h_pi1 center to midpoint of AV18 & CDBonn OPE SRC!
+    edf_av_vecs = np.array([np.mean([get_c(fn, c) for c in base_cfgs], axis=0) for fn in CORE_EDFS])
+    # OPE SRC difference (CDBonn - AV18) on h_pi1 across all 7 EDFs:
+    ope_cd_diff = np.array([get_c(fn, (500.0, 600.0, 'CDBonn', 'AV18', True)) - get_c(fn, (500.0, 600.0, 'AV18', 'AV18', True))
+                            for fn in CORE_EDFS])
+    edf_vecs = edf_av_vecs.copy()
+    edf_vecs[:, 0] += 0.5 * ope_cd_diff[:, 0]  # midpoint of AV18 & CDBonn for h_pi1!
+    c_cent = np.mean(edf_vecs, axis=0)
+
+    # 1. EDF covariance across all 7 core EDFs
+    cov_edf = np.cov(edf_vecs, rowvar=False, ddof=1)
+
+    # 2. Regulator + SRC covariance:
+    #    (a) 6-config (Lam=500,600 x src_ct=None,AV18,CDBonn) covariance (averaged over 7 EDFs)
+    #    (b) OPE SRC half-difference (CDBonn - AV18)/2 on h_pi1
+    #    (c) TPE spectral cutoff shift (LS=700 - LS=600) on SAMi
+    reg_mat = np.array([np.mean([get_c(fn, c) for fn in CORE_EDFS], axis=0) for c in base_cfgs])
+    cov_reg_ct = np.cov(reg_mat, rowvar=False, ddof=1)
+    d_ope_src = np.zeros(6); d_ope_src[0] = 0.5 * float(np.mean(ope_cd_diff[:, 0]))
+    d_ls = (_vec_cheft(cheft_map[nucl]['SAMi']['rows'][(500.0, 700.0, 'AV18', 'AV18', True)])
+            - _vec_cheft(cheft_map[nucl]['SAMi']['rows'][(500.0, 600.0, 'AV18', 'AV18', True)]))
+    cov_reg = cov_reg_ct + np.outer(d_ope_src, d_ope_src) + np.outer(d_ls, d_ls)
+
+    # 3. Direct ChEFT Spin-isospin covariance on SAMi
+    sc = cheft_map[nucl]['SAMi']['spin_cfg']
+    d_spin_cal = 0.5 * (_vec_cheft(sc['M48']) - _vec_cheft(sc['M610']))
+    d_spin_mod = 0.5 * (_vec_cheft(sc['native']) - _vec_cheft(sc['M59']))
+    cov_spin = np.outer(d_spin_cal, d_spin_cal) + np.outer(d_spin_mod, d_spin_mod)
+
+    # 4. Direct ChEFT Symmetric Pairing bracket on SAMi
+    precs = [p for p in pair_res if p['nucl'] == nucl]
+    dp_lo, dp_hi = (0.7, 1.3) if nucl == '133Cs' else (0.4, 1.0)
+    p_lo = next(p for p in precs if abs(p['dp'] - dp_lo) < 1e-6)
+    p_hi = next(p for p in precs if abs(p['dp'] - dp_hi) < 1e-6)
+    d_pair = 0.5 * (_vec_cheft(p_hi['cheft_noIIa']) - _vec_cheft(p_lo['cheft_noIIa']))
+    cov_pair = np.outer(d_pair, d_pair)
+
+    # 5. Direct ChEFT Operator/Gauge (ES vs Cart) on SAMi
+    d_op = _vec_cheft(sc['M59']) - _vec_cheft(cheft_map[nucl]['SAMi']['cart'])
+    cov_op = np.outer(d_op, d_op)
+
+    # 6. Direct ChEFT PVC across all 7 CORE_EDFS + neighbor-core phonon brackets!
+    pvc_shifts = np.array([(_vec_cheft(cheft_map[nucl][fn]['pvc_ratios']) - 1.0) * edf_vecs[i_f]
+                           for i_f, fn in enumerate(CORE_EDFS)])
+    pvc_mean = np.mean(pvc_shifts, axis=0)
+    rc1, rc2 = cheft_map[nucl]['SAMi']['pvc_cores']
+    d_ph = 0.5 * (_vec_cheft(rc2) - _vec_cheft(rc1)) * c_cent
+    cov_pvc = np.outer(pvc_mean, pvc_mean) + np.cov(pvc_shifts, rowvar=False, ddof=1) + np.outer(d_ph, d_ph)
+
+    # 7. Direct ChEFT Axial Deformation across all 7 CORE_EDFS for 133Cs (beta_2 = +-0.10)
+    if nucl == '133Cs':
+        def_shifts = []
+        for i_f, fn in enumerate(CORE_EDFS):
+            dlist = cheft_map[nucl][fn]['deform']
+            for b_val in (-0.10, +0.10):
+                de = next(x for x in dlist if abs(x['beta2'] - b_val) < 1e-6)
+                def_shifts.append((_vec_cheft(de['ratios_k']) - 1.0) * edf_vecs[i_f])
+        def_shifts = np.array(def_shifts)
+        cov_def = (def_shifts.T @ def_shifts) / float(len(def_shifts))
+    else:
+        cov_def = np.zeros((6, 6))
+
+    cov_coll = cov_pvc + cov_def
+    cov_calc = cov_edf + cov_reg + cov_spin + cov_pair + cov_op + cov_coll
+
+    # Tier 2: Empirically mu-calibrated 2p-2h spin-quenching allowance (EXACT same live Delta_gs_emp!)
+    edf_spin_av = np.array([np.mean([get_c(fn, c, spin_only=True) for c in base_cfgs], axis=0) for fn in CORE_EDFS])
+    ope_cd_spin_diff = np.array([get_c(fn, (500.0, 600.0, 'CDBonn', 'AV18', True), spin_only=True)
+                                 - get_c(fn, (500.0, 600.0, 'AV18', 'AV18', True), spin_only=True)
+                                 for fn in CORE_EDFS])
+    edf_spin_av[:, 0] += 0.5 * ope_cd_spin_diff[:, 0]
+    c_spin_cent = np.mean(edf_spin_av, axis=0)
+    d_2p2h = b_ddh['delta_gs_emp'] * c_spin_cent
+    cov_2p2h = np.outer(d_2p2h, d_2p2h)
+    cov_tot = cov_calc + cov_2p2h
+
+    # LO vs NLO+TPE chiral convergence & Weinberg power-counting N2LO truncation diagnostic (Lambda_b = 550 MeV)
+    to_kap = b_ddh['to_kap']
+    d_tpe_hpi1 = float(cheft_map[nucl]['SAMi']['rows'][(500.0, 600.0, 'AV18', 'AV18', True)]['h_pi1']
+                       - cheft_map[nucl]['SAMi']['rows'][(500.0, 600.0, 'AV18', 'AV18', False)]['h_pi1'])
+    kap_c = c_cent * to_kap
+    kap_gm = float(np.dot(kap_c, GM26_CHEFT_MEAN_7))
+    kap_lo_ope = float((c_cent[0] - d_tpe_hpi1) * to_kap * GM26_CHEFT_MEAN_7[0])
+    kap_nlo_tpe = float(d_tpe_hpi1 * to_kap * GM26_CHEFT_MEAN_7[0])
+    kap_nlo_ct = float(np.dot(kap_c[1:], GM26_CHEFT_MEAN_7[1:]))
+    Q_over_Lam = M_PI_MEV / 550.0  # 0.2538 (m_pi / Lambda_b, midpoint of Lambda = 500..600 MeV)
+    Q_kf_over_Lam = 250.0 / 550.0  # 0.4545 (heavy-nucleus Fermi-momentum diagnostic k_F ~ 250 MeV)
+    # Standard Epelbaum-Krebs-Meissner / Weinberg N2LO estimate: max((Q/Lam)^2 |LO|, (Q/Lam) |NLO|)
+    sig_n2lo_eft = max((Q_over_Lam**2) * abs(kap_lo_ope), Q_over_Lam * abs(kap_nlo_tpe + kap_nlo_ct))
+    sig_n2lo_kf  = max((Q_kf_over_Lam**2) * abs(kap_lo_ope), Q_kf_over_Lam * abs(kap_nlo_tpe + kap_nlo_ct))
+
+    cov_lec = np.diag(GM26_CHEFT_SIG_7**2)
+    s_lec = sqrt(float(kap_c @ cov_lec @ kap_c))
+    s_nuc_calc = sqrt(float(GM26_CHEFT_MEAN_7 @ (cov_calc * to_kap**2) @ GM26_CHEFT_MEAN_7)
+                      + float(np.trace((cov_calc * to_kap**2) @ cov_lec)))
+    s_nuc_tot = sqrt(float(GM26_CHEFT_MEAN_7 @ (cov_tot * to_kap**2) @ GM26_CHEFT_MEAN_7)
+                     + float(np.trace((cov_tot * to_kap**2) @ cov_lec)))
+
+    return dict(
+        nucl=nucl, c_cent=c_cent, c_spin_cent=c_spin_cent, edf_vecs=edf_vecs, d_2p2h=d_2p2h,
+        sig_edf=np.sqrt(np.diag(cov_edf)), sig_reg=np.sqrt(np.diag(cov_reg)),
+        sig_spin=np.sqrt(np.diag(cov_spin)), sig_pair=np.sqrt(np.diag(cov_pair)),
+        sig_op=np.sqrt(np.diag(cov_op)), sig_pvc=np.sqrt(np.diag(cov_pvc)),
+        sig_def=np.sqrt(np.diag(cov_def)), sig_coll=np.sqrt(np.diag(cov_coll)),
+        sig_calc=np.sqrt(np.diag(cov_calc)), cov_calc=cov_calc,
+        sig_2p2h=np.abs(d_2p2h), cov_2p2h=cov_2p2h,
+        sig_tot=np.sqrt(np.diag(cov_tot)), cov_tot=cov_tot,
+        kap_gm=kap_gm, s_lec=s_lec, s_nuc_calc=s_nuc_calc, s_nuc_tot=s_nuc_tot,
+        kap_lo_ope=kap_lo_ope, kap_nlo_tpe=kap_nlo_tpe, kap_nlo_ct=kap_nlo_ct,
+        sig_n2lo_eft=sig_n2lo_eft, sig_n2lo_kf=sig_n2lo_kf, d_tpe_hpi1=d_tpe_hpi1,
+        kap_c=kap_c, to_kap=to_kap,
+    )
+
+
+def _compute_correlated_cheft_ratio(cheft_map, pair_res, cheft_IIa, ce_cs, ce_tl, b_cs, b_tl):
+    """Compute the fully propagated correlated 7-EDF ChEFT (GM26) 205Tl / 133Cs ratio
+    with ZERO hardcoded percentages, directly paralleling _compute_correlated_ratio:
+      Tier 1 (calc): EDF + Reg/SRC + Spin + Pair + Op + PVC + Def + LEC(GM26)
+      Tier 2 (tot) : calc + empirically mu-calibrated 2p-2h allowance (+ directional quenched diagnostic)
+    """
+    lec = GM26_CHEFT_MEAN_7
+    cov_lec = np.diag(GM26_CHEFT_SIG_7**2)
+    base_cfgs = [
+        (500.0, 600.0, 'AV18', 'None',   True),
+        (500.0, 600.0, 'AV18', 'AV18',   True),
+        (500.0, 600.0, 'AV18', 'CDBonn', True),
+        (600.0, 600.0, 'AV18', 'None',   True),
+        (600.0, 600.0, 'AV18', 'AV18',   True),
+        (600.0, 600.0, 'AV18', 'CDBonn', True),
+    ]
+    def get_k(nucl, fn, cfg):
+        lam, LS, s_ope, s_ct, _ = cfg
+        v = _vec_cheft(cheft_map[nucl][fn]['rows'][cfg]).copy()
+        v[1:] += cheft_IIa[nucl][(lam, 'AV18', s_ct)][1:]
+        v[0] += cheft_IIa[nucl][(500.0, s_ope, 'AV18')][0]
+        to_k = ce_cs['to_kap'] if nucl == '133Cs' else ce_tl['to_kap']
+        return float(np.dot(v * to_k, lec))
+
+    r_cent = ce_tl['kap_gm'] / ce_cs['kap_gm']
+
+    # 1. Correlated EDF across 7 core EDFs
+    r_edf = [float(np.dot(ce_tl['edf_vecs'][i] * ce_tl['to_kap'], lec)
+                   / np.dot(ce_cs['edf_vecs'][i] * ce_cs['to_kap'], lec))
+             for i in range(len(CORE_EDFS))]
+    sig_edf = float(np.std(r_edf, ddof=1))
+
+    # 2. Correlated Reg + SRC: 6-config (Lam x src_ct) + OPE SRC half-diff + LS=700 vs 600
+    r_cfg = [float(np.mean([get_k('205Tl', fn, c) for fn in CORE_EDFS])
+                   / np.mean([get_k('133Cs', fn, c) for fn in CORE_EDFS]))
+             for c in base_cfgs]
+    sig_reg_ct = float(np.std(r_cfg, ddof=1))
+    r_ope_av = float(np.mean([get_k('205Tl', fn, (500.0, 600.0, 'AV18',   'AV18', True)) for fn in CORE_EDFS])
+                     / np.mean([get_k('133Cs', fn, (500.0, 600.0, 'AV18',   'AV18', True)) for fn in CORE_EDFS]))
+    r_ope_cd = float(np.mean([get_k('205Tl', fn, (500.0, 600.0, 'CDBonn', 'AV18', True)) for fn in CORE_EDFS])
+                     / np.mean([get_k('133Cs', fn, (500.0, 600.0, 'CDBonn', 'AV18', True)) for fn in CORE_EDFS]))
+    dr_ope = 0.5 * abs(r_ope_cd - r_ope_av)
+    r_ls6 = get_k('205Tl', 'SAMi', (500.0, 600.0, 'AV18', 'AV18', True)) / get_k('133Cs', 'SAMi', (500.0, 600.0, 'AV18', 'AV18', True))
+    r_ls7 = get_k('205Tl', 'SAMi', (500.0, 700.0, 'AV18', 'AV18', True)) / get_k('133Cs', 'SAMi', (500.0, 700.0, 'AV18', 'AV18', True))
+    dr_ls = abs(r_ls7 - r_ls6)
+    sig_reg = sqrt(sig_reg_ct**2 + dr_ope**2 + dr_ls**2)
+
+    # 3. Correlated Spin (M48, M610, native vs M59 on SAMi, with exact Diagram IIa)
+    def r_sami_ce(key, is_cart=False):
+        dcs = cheft_map['133Cs']['SAMi']['cart'] if is_cart else cheft_map['133Cs']['SAMi']['spin_cfg'][key]
+        dtl = cheft_map['205Tl']['SAMi']['cart'] if is_cart else cheft_map['205Tl']['SAMi']['spin_cfg'][key]
+        kcs = float(np.dot((_vec_cheft(dcs) + cheft_IIa['133Cs'][(500.0, 'AV18', 'AV18')]) * ce_cs['to_kap'], lec))
+        ktl = float(np.dot((_vec_cheft(dtl) + cheft_IIa['205Tl'][(500.0, 'AV18', 'AV18')]) * ce_tl['to_kap'], lec))
+        return ktl / kcs
+    dr_sp_cal = 0.5 * (r_sami_ce('M48') - r_sami_ce('M610'))
+    dr_sp_mod = 0.5 * (r_sami_ce('native') - r_sami_ce('M59'))
+    sig_spin = sqrt(dr_sp_cal**2 + dr_sp_mod**2)
+
+    # 4. Uncorrelated Pairing (Cs Delta=1.0+-0.3 and Tl Delta=0.7+-0.3)
+    def pair_rel_ce(nucl, dp_lo, dp_hi, ce_n):
+        precs = [p for p in pair_res if p['nucl'] == nucl]
+        plo = next(p for p in precs if abs(p['dp'] - dp_lo) < 1e-6)
+        phi = next(p for p in precs if abs(p['dp'] - dp_hi) < 1e-6)
+        dk = 0.5 * float(np.dot((_vec_cheft(phi['cheft_noIIa']) - _vec_cheft(plo['cheft_noIIa'])) * ce_n['to_kap'], lec))
+        return abs(dk / ce_n['kap_gm'])
+    sig_pair = abs(r_cent) * sqrt(pair_rel_ce('133Cs', 0.7, 1.3, ce_cs)**2 + pair_rel_ce('205Tl', 0.4, 1.0, ce_tl)**2)
+
+    # 5. Correlated Operator/Gauge (ES vs Cart on SAMi)
+    sig_op = abs(r_sami_ce('M59') - r_sami_ce('M59', is_cart=True))
+
+    # 6. Correlated PVC across 7 core EDFs + uncorrelated neighbor-core phonon brackets
+    pvc_mults = []
+    for i_f, fn in enumerate(CORE_EDFS):
+        vcs = ce_cs['edf_vecs'][i_f] * ce_cs['to_kap']
+        vtl = ce_tl['edf_vecs'][i_f] * ce_tl['to_kap']
+        mcs = float(np.dot(_vec_cheft(cheft_map['133Cs'][fn]['pvc_ratios']) * vcs, lec) / np.dot(vcs, lec))
+        mtl = float(np.dot(_vec_cheft(cheft_map['205Tl'][fn]['pvc_ratios']) * vtl, lec) / np.dot(vtl, lec))
+        pvc_mults.append(mtl / mcs)
+    pvc_m = float(np.mean(pvc_mults))
+    pvc_s = float(np.std(pvc_mults, ddof=1))
+    rc1_cs, rc2_cs = cheft_map['133Cs']['SAMi']['pvc_cores']
+    rc1_tl, rc2_tl = cheft_map['205Tl']['SAMi']['pvc_cores']
+    d_ph_cs = 0.5 * abs(float(np.dot((_vec_cheft(rc2_cs) - _vec_cheft(rc1_cs)) * ce_cs['kap_c'], lec)) / ce_cs['kap_gm'])
+    d_ph_tl = 0.5 * abs(float(np.dot((_vec_cheft(rc2_tl) - _vec_cheft(rc1_tl)) * ce_tl['kap_c'], lec)) / ce_tl['kap_gm'])
+    sig_pvc = abs(r_cent) * sqrt((pvc_m - 1.0)**2 + pvc_s**2 + d_ph_cs**2 + d_ph_tl**2)
+
+    # 7. Axial Quadrupole Deformation (7-EDF 133Cs beta_2 = +-0.10 RMS shift of R)
+    def_shifts = []
+    for i_f, fn in enumerate(CORE_EDFS):
+        vcs = ce_cs['edf_vecs'][i_f] * ce_cs['to_kap']
+        for b_val in (-0.10, +0.10):
+            de = next(x for x in cheft_map['133Cs'][fn]['deform'] if abs(x['beta2'] - b_val) < 1e-6)
+            m_def = float(np.dot(_vec_cheft(de['ratios_k']) * vcs, lec) / np.dot(vcs, lec))
+            def_shifts.append(r_cent / m_def - r_cent)
+    sig_def = sqrt(float(np.mean(np.array(def_shifts)**2)))
+
+    # 8. Correlated GM26 LEC uncertainty
+    g_lec = (ce_tl['kap_c'] - r_cent * ce_cs['kap_c']) / ce_cs['kap_gm']
+    sig_lec = sqrt(float(g_lec @ cov_lec @ g_lec))
+
+    sig_calc = sqrt(sig_edf**2 + sig_reg**2 + sig_spin**2 + sig_pair**2 + sig_op**2 + sig_pvc**2 + sig_def**2 + sig_lec**2)
+
+    # Tier 2: Empirically mu-calibrated 2p-2h spin-quenching allowance
+    f_2p_cs = float(np.dot(ce_cs['d_2p2h'] * ce_cs['to_kap'], lec)) / ce_cs['kap_gm']
+    f_2p_tl = float(np.dot(ce_tl['d_2p2h'] * ce_tl['to_kap'], lec)) / ce_tl['kap_gm']
+    sig_2p2h = abs(r_cent) * sqrt(f_2p_cs**2 + f_2p_tl**2)
+    sig_tot = sqrt(sig_calc**2 + sig_2p2h**2)
+    r_dir = r_cent * (1.0 + f_2p_tl) / (1.0 + f_2p_cs)
+
+    return dict(
+        r_cent=r_cent, sig_edf=sig_edf, sig_reg=sig_reg, sig_spin=sig_spin,
+        sig_pair=sig_pair, sig_op=sig_op, sig_pvc=sig_pvc, pvc_m=pvc_m, pvc_s=pvc_s,
+        sig_def=sig_def, sig_lec=sig_lec, sig_calc=sig_calc,
+        f_2p_cs=f_2p_cs, f_2p_tl=f_2p_tl, sig_2p2h=sig_2p2h, sig_tot=sig_tot, r_dir=r_dir,
+    )
+
+
+def _compute_correlated_ratio(all_recs, pair_res, exact_IIa, pvc_cores_map, b_cs, b_tl, h_vec, cov_h):
+    """Compute the fully propagated correlated 205Tl / 133Cs ratio R = kappa(Tl) / kappa(Cs)
+    with ZERO hardcoded percentages:
+      Tier 1 (calc): EDF + SRC + Spin + Pair + Op + PVC + Def + h(cov_h)
+      Tier 2 (tot) : calc + empirically mu-calibrated 2p-2h allowance (+ directional quenched diagnostic)
+    """
+    find = lambda nucl, f, s='AV18', sp='M59', op='ES': next(
+        r for r in all_recs if r['nucl'] == nucl and r['force'] == f and r['src'] == s and r['spin'] == sp and r['op_mode'] == op
+    )
+    get_kap = lambda nucl, r, to_k: (_vec_ddh(r['a_tot_noIIa']) + exact_IIa[nucl][r['src']]) * to_k
+
+    # Central ratio from 7 EDFs x 2 SRCs (consistent with b_tl / b_cs):
+    ratios_14 = []
+    ratios_edf_avg = []
+    ratios_av = []
+    ratios_cd = []
+    for fn in CORE_EDFS:
+        kcs_av = get_kap('133Cs', find('133Cs', fn, 'AV18'), b_cs['to_kap'])
+        kcs_cd = get_kap('133Cs', find('133Cs', fn, 'CDBonn'), b_cs['to_kap'])
+        ktl_av = get_kap('205Tl', find('205Tl', fn, 'AV18'), b_tl['to_kap'])
+        ktl_cd = get_kap('205Tl', find('205Tl', fn, 'CDBonn'), b_tl['to_kap'])
+        r_av = float(np.dot(ktl_av, h_vec) / np.dot(kcs_av, h_vec))
+        r_cd = float(np.dot(ktl_cd, h_vec) / np.dot(kcs_cd, h_vec))
+        r_avg = float(np.dot(0.5 * (ktl_av + ktl_cd), h_vec) / np.dot(0.5 * (kcs_av + kcs_cd), h_vec))
+        ratios_av.append(r_av); ratios_cd.append(r_cd); ratios_edf_avg.append(r_avg)
+        ratios_14.extend([r_av, r_cd])
+
+    r_cent = float(np.dot(b_tl['kap_cent'], h_vec) / np.dot(b_cs['kap_cent'], h_vec))
+    r_14_mean = float(np.mean(ratios_14))
+    r_14_std = float(np.std(ratios_14, ddof=1))  # exact counterpart of previous -6.998 +- 0.347!
+
+    # 1. Correlated EDF std (across 7 EDFs of SRC-averaged response)
+    sig_edf = float(np.std(ratios_edf_avg, ddof=1))
+    # 2. Correlated SRC half-difference (CDBonn - AV18)
+    sig_src = 0.5 * abs(float(np.mean(ratios_cd)) - float(np.mean(ratios_av)))
+    sig_edf_src = sqrt(sig_edf**2 + sig_src**2)
+
+    # 3. Correlated Spin (M48, M610, native evaluated simultaneously in Tl and Cs on SAMi, SRC-averaged!)
+    def r_sami(sp, op='ES'):
+        kcs = 0.5 * (get_kap('133Cs', find('133Cs', 'SAMi', 'AV18', sp, op), b_cs['to_kap'])
+                     + get_kap('133Cs', find('133Cs', 'SAMi', 'CDBonn', sp, op), b_cs['to_kap']))
+        ktl = 0.5 * (get_kap('205Tl', find('205Tl', 'SAMi', 'AV18', sp, op), b_tl['to_kap'])
+                     + get_kap('205Tl', find('205Tl', 'SAMi', 'CDBonn', sp, op), b_tl['to_kap']))
+        return float(np.dot(ktl, h_vec) / np.dot(kcs, h_vec))
+
+    dr_spin_cal = 0.5 * (r_sami('M48') - r_sami('M610'))
+    dr_spin_mod = 0.5 * (r_sami('native') - r_sami('M59'))
+    sig_spin = sqrt(dr_spin_cal**2 + dr_spin_mod**2)
+
+    # 4. Uncorrelated Pairing (Cs Delta=1.0+-0.3 and Tl Delta=0.7+-0.3 are independent nuclei)
+    kcs_h = float(np.dot(b_cs['kap_cent'], h_vec))
+    ktl_h = float(np.dot(b_tl['kap_cent'], h_vec))
+    precs_cs = [p for p in pair_res if p['nucl'] == '133Cs']
+    precs_tl = [p for p in pair_res if p['nucl'] == '205Tl']
+    def pair_rel_h(nucl, precs, dp_lo, dp_hi, b_n):
+        plo = next(p for p in precs if abs(p['dp'] - dp_lo) < 1e-6)
+        phi = next(p for p in precs if abs(p['dp'] - dp_hi) < 1e-6)
+        alo = 0.5 * ((_vec_ddh(plo['ddh_noIIa']['AV18']) + exact_IIa[nucl]['AV18'])
+                     + (_vec_ddh(plo['ddh_noIIa']['CDBonn']) + exact_IIa[nucl]['CDBonn'])) * b_n['to_kap']
+        ahi = 0.5 * ((_vec_ddh(phi['ddh_noIIa']['AV18']) + exact_IIa[nucl]['AV18'])
+                     + (_vec_ddh(phi['ddh_noIIa']['CDBonn']) + exact_IIa[nucl]['CDBonn'])) * b_n['to_kap']
+        return 0.5 * float(np.dot(ahi - alo, h_vec)) / float(np.dot(b_n['kap_cent'], h_vec))
+    f_pair_cs = abs(pair_rel_h('133Cs', precs_cs, 0.7, 1.3, b_cs))
+    f_pair_tl = abs(pair_rel_h('205Tl', precs_tl, 0.4, 1.0, b_tl))
+    sig_pair = abs(r_cent) * sqrt(f_pair_cs**2 + f_pair_tl**2)
+
+    # 5. Correlated Operator/Gauge (ES vs Cart evaluated simultaneously in Tl and Cs!)
+    sig_op = abs(r_sami('M59', 'ES') - r_sami('M59', 'Cart'))
+
+    # 6. Correlated PVC across all 7 CORE_EDFS + uncorrelated neighbor-core phonon brackets!
+    pvc_rat_mults = []
+    for fn in CORE_EDFS:
+        rcs = find('133Cs', fn, 'AV18')
+        rtl = find('205Tl', fn, 'AV18')
+        acs_avg = 0.5 * (get_kap('133Cs', rcs, b_cs['to_kap']) + get_kap('133Cs', find('133Cs', fn, 'CDBonn'), b_cs['to_kap']))
+        atl_avg = 0.5 * (get_kap('205Tl', rtl, b_tl['to_kap']) + get_kap('205Tl', find('205Tl', fn, 'CDBonn'), b_tl['to_kap']))
+        m_cs = float(np.dot(_vec_ddh(rcs['pvc']['ratios']) * acs_avg, h_vec) / np.dot(acs_avg, h_vec))
+        m_tl = float(np.dot(_vec_ddh(rtl['pvc']['ratios']) * atl_avg, h_vec) / np.dot(atl_avg, h_vec))
+        pvc_rat_mults.append(m_tl / m_cs)
+    pvc_rat_mults = np.array(pvc_rat_mults)
+    pvc_rat_mean = float(np.mean(pvc_rat_mults))
+    pvc_rat_std = float(np.std(pvc_rat_mults, ddof=1))
+    # Uncorrelated neighbor-core phonon spreads for Cs (Xe/Ba) and Tl (Hg/Pb) along h_vec:
+    d_ph_cs = 0.5 * abs(float(np.dot((_vec_ddh(pvc_cores_map['133Cs'][1]) - _vec_ddh(pvc_cores_map['133Cs'][0])) * b_cs['kap_cent'], h_vec)) / kcs_h)
+    d_ph_tl = 0.5 * abs(float(np.dot((_vec_ddh(pvc_cores_map['205Tl'][1]) - _vec_ddh(pvc_cores_map['205Tl'][0])) * b_tl['kap_cent'], h_vec)) / ktl_h)
+    sig_pvc = abs(r_cent) * sqrt((pvc_rat_mean - 1.0)**2 + pvc_rat_std**2 + d_ph_cs**2 + d_ph_tl**2)
+
+    # 7. Axial Quadrupole Deformation (7-EDF 133Cs beta_2 = +-0.10 RMS shift of R = Tl / Cs!)
+    def_r_shifts = []
+    for fn in CORE_EDFS:
+        rcs = find('133Cs', fn, 'AV18')
+        acs_avg = 0.5 * (get_kap('133Cs', rcs, b_cs['to_kap']) + get_kap('133Cs', find('133Cs', fn, 'CDBonn'), b_cs['to_kap']))
+        for b_val in (-0.10, +0.10):
+            de = next(x for x in rcs['deform'] if abs(x['beta2'] - b_val) < 1e-6)
+            m_def_cs = float(np.dot(_vec_ddh(de['ratios_k']) * acs_avg, h_vec) / np.dot(acs_avg, h_vec))
+            def_r_shifts.append(r_cent / m_def_cs - r_cent)
+    sig_def = sqrt(float(np.mean(np.array(def_r_shifts)**2)))
+
+    # 8. Weak-coupling h uncertainty propagated from cov_h
+    g_h = (b_tl['kap_cent'] - r_cent * b_cs['kap_cent']) / kcs_h
+    sig_h = sqrt(float(g_h @ cov_h @ g_h)) if cov_h is not None else 0.0
+
+    # Tier 1 Total (Directly Computed Within-Model)
+    sig_calc = sqrt(sig_edf**2 + sig_src**2 + sig_spin**2 + sig_pair**2 + sig_op**2 + sig_pvc**2 + sig_def**2 + sig_h**2)
+
+    # Tier 2: Empirically mu-calibrated 2p-2h spin-quenching allowance (uncorrelated + directional diagnostic!)
+    f_2p2h_cs = float(np.dot(b_cs['d_2p2h'] * b_cs['to_kap'], h_vec)) / kcs_h  # signed fractional shift!
+    f_2p2h_tl = float(np.dot(b_tl['d_2p2h'] * b_tl['to_kap'], h_vec)) / ktl_h  # signed fractional shift!
+    sig_2p2h_emp = abs(r_cent) * sqrt(f_2p2h_cs**2 + f_2p2h_tl**2)
+    sig_tot = sqrt(sig_calc**2 + sig_2p2h_emp**2)
+    r_quenched_dir = r_cent * (1.0 + f_2p2h_tl) / (1.0 + f_2p2h_cs)
+
+    return dict(
+        r_cent=r_cent, r_14_mean=r_14_mean, r_14_std=r_14_std,
+        sig_edf=sig_edf, sig_src=sig_src, sig_edf_src=sig_edf_src,
+        sig_spin=sig_spin, sig_pair=sig_pair, sig_op=sig_op,
+        sig_pvc=sig_pvc, pvc_rat_mean=pvc_rat_mean, pvc_rat_std=pvc_rat_std,
+        sig_def=sig_def, sig_h=sig_h, sig_calc=sig_calc,
+        f_2p2h_cs=f_2p2h_cs, f_2p2h_tl=f_2p2h_tl, sig_2p2h_emp=sig_2p2h_emp,
+        sig_tot=sig_tot, r_quenched_dir=r_quenched_dir,
+    )
+
+
 def main():
     t0 = time.time()
-    n_workers = min(12, os.cpu_count() or 1)
+    n_workers = min(20, os.cpu_count() or 1)
     print(f"================================================================================")
     print(f"PC-008176 LIVE VERIFICATION SUITE (workers={n_workers}, stdlib+numpy+scipy only)")
     print(f"================================================================================")
 
-    phonons_cs = [dict(lam=2, parity=+1, omega=0.636, beta=0.150), dict(lam=3, parity=-1, omega=2.350, beta=0.120)]
-    phonons_tl = [dict(lam=2, parity=+1, omega=0.620, beta=0.055), dict(lam=3, parity=-1, omega=2.630, beta=0.110)]
+    # Step 0: Precompute all shared radial multipole kernels ONCE in parallel!
+    ker_tasks = (
+        [('ddh', s) for s in ('AV18', 'CDBonn', 'MS')]
+        + [('tpe', 'AV18', 600.0), ('tpe', 'AV18', 700.0), ('tpe', 'CDBonn', 600.0)]
+        + [('ct', lam, s) for lam in (500.0, 600.0) for s in ('None', 'AV18', 'CDBonn')]
+    )
+    with Pool(processes=min(len(ker_tasks), n_workers)) as kpool:
+        ker_out = kpool.map(_worker_build_kernel, ker_tasks)
+    for kind, key, val in ker_out:
+        if kind == 'ddh': _SHARED_DDH_KER[key] = val
+        elif kind == 'tpe': _SHARED_CHEFT_TPE[key] = val
+        elif kind == 'ct': _SHARED_CHEFT_CT[key] = val
 
+    # Step 1: Launch ALL independent Stage 1 & Stage 2 tasks in one shared Pool (COW shared kernels!)
     edf_tasks = []
     for fn in ALL_EDFS:
         srcs = ['AV18', 'CDBonn', 'MS'] if fn == 'SAMi' else (['AV18', 'CDBonn'] if fn in CORE_EDFS else ['AV18'])
-        edf_tasks.append(('133Cs', 55,  78, (1, 4, 3.5), 3.5, +4, 1.0, 1.0, fn, srcs, phonons_cs))
-        edf_tasks.append(('205Tl', 81, 124, (3, 0, 0.5), 0.5, -1, 0.7, 0.7, fn, srcs, phonons_tl))
+        edf_tasks.append(('133Cs', 55,  78, (1, 4, 3.5), 3.5, +4, 1.0, 1.0, fn, srcs))
+        edf_tasks.append(('205Tl', 81, 124, (3, 0, 0.5), 0.5, -1, 0.7, 0.7, fn, srcs))
 
     pair_tasks = [
         ('133Cs', 55,  78, (1, 4, 3.5), 0.0, 0.0),
         ('133Cs', 55,  78, (1, 4, 3.5), 0.7, 0.7),
         ('133Cs', 55,  78, (1, 4, 3.5), 1.3, 1.3),
         ('205Tl', 81, 124, (3, 0, 0.5), 0.0, 0.0),
+        ('205Tl', 81, 124, (3, 0, 0.5), 0.4, 0.4),
         ('205Tl', 81, 124, (3, 0, 0.5), 1.0, 1.0),
     ]
-    iia_tasks = [
+    iia_ddh_tasks = [
         ('133Cs', 55,  78, (1, 4, 3.5), 1.0, 1.0, src) for src in ('AV18', 'CDBonn', 'MS')
     ] + [
         ('205Tl', 81, 124, (3, 0, 0.5), 0.7, 0.7, src) for src in ('AV18', 'CDBonn', 'MS')
     ]
-    cheft_tasks = [
-        ('133Cs', 55,  78, (1, 4, 3.5), 1.0, 1.0, 500.0),
-        ('133Cs', 55,  78, (1, 4, 3.5), 1.0, 1.0, 600.0),
-        ('205Tl', 81, 124, (3, 0, 0.5), 0.7, 0.7, 500.0),
-        ('205Tl', 81, 124, (3, 0, 0.5), 0.7, 0.7, 600.0),
-    ]
+    iia_cheft_tasks = []
+    for nucl, Z, N, blk, dp in [('133Cs', 55, 78, (1, 4, 3.5), 1.0), ('205Tl', 81, 124, (3, 0, 0.5), 0.7)]:
+        for lam in (500.0, 600.0):
+            for s_ct in ('None', 'AV18', 'CDBonn'):
+                iia_cheft_tasks.append((nucl, Z, N, blk, dp, dp, lam, 'AV18', s_ct))
+        iia_cheft_tasks.append((nucl, Z, N, blk, dp, dp, 500.0, 'CDBonn', 'AV18'))
 
-    # Submit ALL independent tasks to one shared multiprocessing Pool!
     with Pool(processes=n_workers) as pool:
         f_b15 = pool.apply_async(_worker_bench1_and_5)
         f_b23 = pool.apply_async(_worker_bench2_and_3)
         f_b4  = pool.apply_async(_worker_bench4_duality)
-        f_edf = pool.map_async(_worker_edf_task, edf_tasks)
-        f_par = pool.map_async(_worker_pairing_task, pair_tasks)
-        f_iia = pool.map_async(_worker_IIa_task, iia_tasks)
-        f_eft = pool.map_async(_worker_cheft_task, cheft_tasks)
+        f_edf = pool.map_async(_worker_edf_task, edf_tasks, chunksize=1)
+        f_par = pool.map_async(_worker_pairing_task, pair_tasks, chunksize=1)
+        f_iia = pool.map_async(_worker_IIa_ddh_task, iia_ddh_tasks, chunksize=1)
+        f_iec = pool.map_async(_worker_IIa_cheft_task, iia_cheft_tasks, chunksize=1)
 
         b15 = f_b15.get()
         b23 = f_b23.get()
         b4  = f_b4.get()
         edf_out = f_edf.get()
         pair_res = f_par.get()
-        iia_res = f_iia.get()
-        eft_res = f_eft.get()
+        iia_ddh_res = f_iia.get()
+        iia_cheft_res = f_iec.get()
 
     all_recs = [r for item in edf_out for r in item['recs']]
     exact_IIa = {'133Cs': {}, '205Tl': {}}
-    for item in iia_res:
+    exact_IIa_mag = {'133Cs': {}, '205Tl': {}}
+    for item in iia_ddh_res:
         exact_IIa[item['nucl']][item['src']] = _vec_ddh(item['a_IIa'])
+        exact_IIa_mag[item['nucl']][item['src']] = _vec_ddh(item['a_IIa_mag'])
+
+    cheft_IIa = {'133Cs': {}, '205Tl': {}}
+    cheft_IIa_mag = {'133Cs': {}, '205Tl': {}}
+    for item in iia_cheft_res:
+        ckey = (item['lam'], item['src_ope'], item['src_ct'])
+        cheft_IIa[item['nucl']][ckey] = _vec_cheft(item['c_IIa'])
+        cheft_IIa_mag[item['nucl']][ckey] = _vec_cheft(item['c_IIa_mag'])
+
     closure_map = {item['nucl']: item['closure'] for item in edf_out if item['closure'] is not None}
     deform_map  = {item['nucl']: item['deform']  for item in edf_out if item['deform']  is not None}
+    pvc_cores_map = {item['nucl']: item['pvc_cores_ddh'] for item in edf_out if item['pvc_cores_ddh'] is not None}
+    cheft_map = {'133Cs': {}, '205Tl': {}}
+    for item in edf_out:
+        if item['cheft'] is not None:
+            cheft_map[item['nucl']][item['force']] = item['cheft']
 
     # ==========================================================================
     # STAGE 1: BENCHMARKS 1-5 & MATHEMATICAL SELF-TESTS
@@ -6878,22 +7762,21 @@ def main():
     print(f"  Bench 1 (SAMi 208Pb vs Roca-Maza PRC 2012 Table II): B={b15['pb_B']:.2f} MeV (pub 1636.61), "
           f"r_c={b15['pb_rc']:.3f} fm (pub 5.50), dr_np={b15['pb_drnp']:.3f} fm (pub 0.15), "
           f"dE_SO(2f_p)={b15['pb_dso_2fp']:.3f} MeV (pub 1.88)")
-    assert abs(b15['pb_B'] - 1636.61) < 1.5, "Benchmark 1 binding energy mismatch"
-    assert abs(b15['pb_rc'] - 5.50) < 0.025, "Benchmark 1 charge radius mismatch"
-    assert abs(b15['pb_dso_2fp'] - 1.88) < 0.05, "Benchmark 1 SO splitting mismatch"
+    assert abs(b15['pb_B'] - 1636.61) < 1.5
+    assert abs(b15['pb_rc'] - 5.50) < 0.025
+    assert abs(b15['pb_dso_2fp'] - 1.88) < 0.05
 
-    # Bench 2A: Haxton Table II ES vs Cart polarizability (conv + mag + so) & HF collapse self-test
     es_2 = b23['t2']['ES']; ca_2 = b23['t2']['Cart']
-    # Direct PNC contact current in HO+SO (Haxton Table II: ES=+7.333, Cart=+9.625):
-    # Check polarization parts (conv, mag, so) vs Haxton Table II: ES (-6.508, +54.471, -4.802), Cart (-6.399, +54.471, -7.202)!
     print(f"  Bench 2A (Haxton 2002 Table II, 133Cs HO+SO, Exact Gauge Invariance):")
     print(f"    ES:   conv={es_2['conv']:+7.3f} (-6.508), mag={es_2['mag']:+7.3f} (+54.471), so={es_2['so']:+7.3f} (-4.802), pnc={es_2['pnc']:+6.3f} (+7.333), tot={es_2['tot']:+7.3f} (+50.495)")
     print(f"    Cart: conv={ca_2['conv']:+7.3f} (-6.399), mag={ca_2['mag']:+7.3f} (+54.471), so={ca_2['so']:+7.3f} (-7.202), pnc={ca_2['pnc']:+6.3f} (+9.625), tot={ca_2['tot']:+7.3f} (+50.495)")
     assert abs(es_2['tot'] - 50.495) < 0.02 and abs(ca_2['tot'] - 50.495) < 0.02 and abs(es_2['tot'] - ca_2['tot']) < 0.005
-    print(f"  Bench 2B (Fast BLAS W_HF vs Explicit J-summed 2-body DDH): max|diff| = {b23['max_hf_diff']:.2e} MeV  [PASS < 1e-13]")
+    print(f"  Bench 2B (Fast BLAS DDH W_HF vs Explicit J-summed 2-body DDH): max|diff| = {b23['max_hf_diff']:.2e} MeV  [PASS < 1e-13]")
     assert b23['max_hf_diff'] < 1e-13
-    r_sami_ms = next(r for r in all_recs if r['nucl']=='133Cs' and r['force']=='SAMi' and r['src']=='MS' and r['spin']=='M59')
+    r_sami_ms = next(r for r in all_recs if r['nucl'] == '133Cs' and r['force'] == 'SAMi' and r['src'] == 'MS' and r['spin'] == 'M59')
     print(f"  Bench 2C (MS-SRC f_pi PV MEC on SAMi 133Cs): bare={r_sami_ms['a_mec_bare']['f_pi']:+.2f}, 1+q={r_sami_ms['a_mec_q']['f_pi']:+.2f} (Haxton Tab V: +8.58)")
+    print(f"  Bench 2D (Fast BLAS ChEFT+TPE W_HF vs Explicit J-summed 2-body ChEFT): max|diff| = {b23['max_cheft_hf_diff']:.2e} MeV  [PASS < 1e-13]")
+    assert b23['max_cheft_hf_diff'] < 1e-13
 
     dt_cs = b23['dt']['133Cs_noPair']; dt_csp = b23['dt']['133Cs_Pair']; dt_tl = b23['dt']['205Tl_noPair']
     print(f"  Bench 3 (Dmitriev & Telitsin 2000 Tables 1-2, kappa^Khr / g_p x 10^2):")
@@ -6907,7 +7790,8 @@ def main():
     print(f"  Bench 4B (Ban et al. 2010 Odd-A Perturbed-HF Duality & QRPA): "
           f"Dir1={b4['duality_1']:+.8f}, Dir2={b4['duality_2']:+.8f}, |D1-D2|/|D1|={b4['rel_duality']:.2e}, "
           f"|QRPA-HF|/|HF|={b4['rel_qrpa_hf']:.2e}  [PASS]")
-    assert b4['rel_bcs_tri'] < 1e-4 and b4['rel_duality'] < 1e-7 and b4['rel_qrpa_hf'] < 0.02
+    print(f"  Bench 4C (Precomputed BCS Triangle Kernel G_tri vs Direct Formula): rel={b4['rel_tri_fast']:.2e}  [PASS < 1e-13]")
+    assert b4['rel_bcs_tri'] < 1e-4 and b4['rel_duality'] < 1e-7 and b4['rel_qrpa_hf'] < 0.02 and b4['rel_tri_fast'] < 1e-13
 
     print(f"  Bench 5A (Self-Consistent 1- T-even Skyrme QRPA IVGDR E1, SAMi):")
     print(f"    208Pb: E_GDR={b15['gdr_pb']['E_gdr']:.2f} MeV (pub 13.95), m1/TRK={b15['gdr_pb']['m1_over_trk']:.3f} (exact 1.38)")
@@ -6927,19 +7811,22 @@ def main():
         I_red = sqrt(I_v * (I_v + 1.0) * (2.0 * I_v + 1.0))
         to_kap = HAX_PREF / I_red * 1e-7
         print(f"\n  --- {nucl}: All 11 Skyrme EDFs (AV18, M59, ES + Exact IIa) ---")
-        print(f"  {'Force':<9} {'r_c':>5} {'dr_np':>6} {'mu':>6} " + " ".join(f"{k:>8}" for k in DDH_KEYS) + "  kap(BV)  Z_pvc  PVC_r")
+        print(f"  {'Force':<9} {'r_c':>5} {'dr_np':>6} {'mu_Q':>6} {'mu_PVC':>6} " + " ".join(f"{k:>8}" for k in DDH_KEYS) + "  kap(BV)  Z_pvc  PVC_r")
         for fn in ALL_EDFS:
-            r = next(x for x in all_recs if x['nucl']==nucl and x['force']==fn and x['src']=='AV18' and x['spin']=='M59' and x['op_mode']=='ES')
+            r = next(x for x in all_recs if x['nucl'] == nucl and x['force'] == fn and x['src'] == 'AV18' and x['spin'] == 'M59' and x['op_mode'] == 'ES')
             at = _vec_ddh(r['a_tot_noIIa']) + exact_IIa[nucl]['AV18']
             kv = float(np.dot(at, DDH_BV_7)) * to_kap
             zs = f"{r['pvc']['Z_v']:.3f}" if r['pvc'] else "  -- "
             pr = f"{r['pvc']['bv_ratio']:.3f}" if r['pvc'] else "  -- "
-            print(f"  {fn:<9} {r['rc_std']:5.3f} {r['dr_np']:6.3f} {r['mu_tot']:+6.3f} "
+            mp = f"{r['pvc']['mu_pvc']:+6.3f}" if r['pvc'] else "   -- "
+            print(f"  {fn:<9} {r['rc_std']:5.3f} {r['dr_np']:6.3f} {r['mu_tot']:+6.3f} {mp} "
                   + " ".join(f"{v:+8.2f}" for v in at) + f"  {kv:+7.4f}  {zs}  {pr}")
 
         print(f"  --- {nucl}: Exact 2-Body Diagram IIa (SAMi) ---")
         for src in ('AV18', 'CDBonn', 'MS'):
-            print(f"    {src:<7}: " + " ".join(f"{k}={exact_IIa[nucl][src][i]:+7.3f}" for i, k in enumerate(DDH_KEYS)))
+            print(f"    DDH {src:<7}: " + " ".join(f"{k}={exact_IIa[nucl][src][i]:+7.3f}" for i, k in enumerate(DDH_KEYS)))
+        c2_500 = cheft_IIa[nucl][(500.0, 'AV18', 'AV18')]
+        print(f"    ChEFT 500AV: " + " ".join(f"{k}={c2_500[i]:+7.3f}" for i, k in enumerate(CHEFT_KEYS)))
 
         E_e1 = b15['gdr_heavy'][nucl]['inv_E_E1']
         hax_rat = dict(f_pi=0.90, h_rho0=0.60, h_rho1=0.90, h_rho2=1.28, h_omega0=0.60, h_omega1=0.90)
@@ -6947,73 +7834,95 @@ def main():
         print("    " + " | ".join(f"{k}: E_QRPA/E_E1={closure_map[nucl][k]['E_qrpa']/E_e1:.2f} (Hax {hax_rat[k]:.2f})"
                                  for k in ('f_pi', 'h_rho0', 'h_omega0', 'h_rho2')))
 
-        print(f"  --- {nucl}: Axial Deformation Sensitivity (beta2, SAMi+AV18) ---")
-        print("    " + " | ".join(f"b2={d['beta2']:+.2f}: {d['ratio_vs_0']:.3f}" for d in deform_map[nucl]))
+        print(f"  --- {nucl}: Axial Deformation Sensitivity (SAMi+AV18" + (" + 7-EDF mean at +-0.10" if nucl == '133Cs' else ", unprojected Nilsson diagnostic") + ") ---")
+        print("    SAMi: " + " | ".join(f"b2={d['beta2']:+.2f}: {d['ratio_vs_0']:.3f} (w={d['w_dom']:.2f})" for d in deform_map[nucl]))
+        if nucl == '133Cs':
+            d_m10 = [next(x['ratio_vs_0'] for x in next(r for r in all_recs if r['nucl']=='133Cs' and r['force']==fn and r['src']=='AV18' and r['spin']=='M59' and r['op_mode']=='ES')['deform'] if abs(x['beta2']+0.10)<1e-6) for fn in CORE_EDFS]
+            d_p10 = [next(x['ratio_vs_0'] for x in next(r for r in all_recs if r['nucl']=='133Cs' and r['force']==fn and r['src']=='AV18' and r['spin']=='M59' and r['op_mode']=='ES')['deform'] if abs(x['beta2']-0.10)<1e-6) for fn in CORE_EDFS]
+            print(f"    7-EDF mean: b2=-0.10: {np.mean(d_m10):.3f}+-{np.std(d_m10,ddof=1):.3f} | b2=+0.10: {np.mean(d_p10):.3f}+-{np.std(d_p10,ddof=1):.3f}")
 
     # ==========================================================================
-    # STAGE 3: UNCERTAINTY BUDGET, 6x6 COVARIANCE, CORRELATED RATIO & 2026 TENSION
+    # STAGE 3: 100% DERIVED TWO-TIER UNCERTAINTY BUDGETS, 6x6 COVARIANCE & TENSION
     # ==========================================================================
-    print("\n[STAGE 3] CONTROLLED UNCERTAINTY BUDGET, 6x6 COVARIANCE & 2026 TENSION VERDICT")
-    b_cs = _build_budget(all_recs, pair_res, exact_IIa, '133Cs', 3.5, +4)
-    b_tl = _build_budget(all_recs, pair_res, exact_IIa, '205Tl', 0.5, -1)
+    print("\n[STAGE 3] DERIVED TWO-TIER UNCERTAINTY BUDGETS (ZERO HARDCODED FRACTIONS), COVARIANCE & TENSION")
+    b_cs = _build_ddh_budget(all_recs, pair_res, exact_IIa, exact_IIa_mag, pvc_cores_map, '133Cs', 3.5, +4)
+    b_tl = _build_ddh_budget(all_recs, pair_res, exact_IIa, exact_IIa_mag, pvc_cores_map, '205Tl', 0.5, -1)
 
     for b in (b_cs, b_tl):
         nucl = b['nucl']
         kv_ddh = float(np.dot(b['kap_cent'], DDH_BV_7))
-        sk_ddh = sqrt(float(DDH_BV_7 @ b['kap_cov'] @ DDH_BV_7))
-        kv_khr = (b['I_val'] * (b['I_val'] + 1.0) / b['K_val']) * kv_ddh
-        sk_khr = abs(b['I_val'] * (b['I_val'] + 1.0) / b['K_val']) * sk_ddh
+        sk_calc = sqrt(float(DDH_BV_7 @ b['kap_cov_calc'] @ DDH_BV_7))
+        sk_tot  = sqrt(float(DDH_BV_7 @ b['kap_cov_tot']  @ DDH_BV_7))
+        khr_fac = b['I_val'] * (b['I_val'] + 1.0) / b['K_val']
         slope = -b['a_cent'][0] / b['a_cent'][1]
         g_sl = np.array([-1.0 / b['a_cent'][1], b['a_cent'][0] / (b['a_cent'][1]**2), 0, 0, 0, 0])
-        sig_sl = sqrt(float(g_sl @ b['cov_tot'] @ g_sl))
-        print(f"\n  >>> {nucl}: <I||a_1/e||I> Controlled Response & Uncertainty Budget <<<")
-        print(f"  mu_QRPA={b['mu_m']:+.3f}+-{b['mu_s']:.3f} mu_N, q_sig_iv={b['qiv_m']:.3f}+-{b['qiv_s']:.3f}, "
-              f"PVC={b['pvc_m']:.3f}+-{b['pvc_s']:.3f}, kZ0(QRPA/PDG)={b['kZ0_hax_m']:+.4f}/{b['kZ0_pdg_m']:+.4f}")
-        print(f"  {'Coupling':<9} {'Central':>8} {'+-Tot':>7} {'(rel%)':>6} | {'EDF':>5} {'SRC':>5} {'Spin':>5} {'Pair':>5} {'Op':>5} {'Coll':>5} {'2p2h':>5} | {'Hax02':>7}")
+        sig_sl_calc = sqrt(float(g_sl @ b['cov_calc'] @ g_sl))
+        sig_sl_tot  = sqrt(float(g_sl @ b['cov_tot']  @ g_sl))
+        print(f"\n  >>> {nucl}: <I||a_1/e||I> Derived DDH Response & Two-Tier Uncertainty Budget <<<")
+        print(f"  mu_QRPA={b['mu_m']:+.3f}+-{b['mu_s']:.3f} (mu_PVC={b['mu_pvc_m']:+.3f}, exp={MU_EXP[nucl]:+.3f}), "
+              f"dmu/dgs={b['dmu_dgs_m']:+.3f} => Delta_gs_emp={b['delta_gs_emp']:+.4f} (PVC:{b['delta_gs_pvc']:+.4f})")
+        print(f"  q_sig_iv={b['qiv_m']:.3f}+-{b['qiv_s']:.3f}, PVC_bv={b['pvc_m']:.3f}+-{b['pvc_s']:.3f}, kZ0(QRPA/PDG)={b['kZ0_hax_m']:+.4f}/{b['kZ0_pdg_m']:+.4f}")
+        print(f"  {'Coupling':<9} {'Central':>8} | {'+-Calc':>6} {'(%)':>5} | {'EDF':>5} {'SRC':>5} {'Spin':>5} {'Pair':>5} {'Op':>5} {'PVC':>5} {'Def':>5} | {'2p2h*':>5} | {'+-Tot':>6} {'(%)':>5} | {'Hax02':>7}")
         for i, k in enumerate(DDH_KEYS):
-            rel = 100.0 * b['sig_tot'][i] / max(abs(b['a_cent'][i]), 1e-6)
-            print(f"  {k:<9} {b['a_cent'][i]:+8.2f} {b['sig_tot'][i]:7.2f} {rel:5.1f}% | "
+            rc = 100.0 * b['sig_calc'][i] / max(abs(b['a_cent'][i]), 1e-6)
+            rt = 100.0 * b['sig_tot'][i] / max(abs(b['a_cent'][i]), 1e-6)
+            print(f"  {k:<9} {b['a_cent'][i]:+8.2f} | {b['sig_calc'][i]:6.2f} {rc:4.1f}% | "
                   f"{b['sig_edf'][i]:5.2f} {b['sig_src'][i]:5.2f} {b['sig_spin'][i]:5.2f} "
-                  f"{b['sig_pair'][i]:5.2f} {b['sig_op'][i]:5.2f} {b['sig_coll'][i]:5.2f} "
-                  f"{b['sig_2p2h'][i]:5.2f} | {HAX_TAB5[nucl][i]:+7.2f}")
-        print(f"  DDH BV: kappa_a^Hax = {kv_ddh:+.4f} +- {sk_ddh:.4f} ({100*sk_ddh/abs(kv_ddh):.1f}%), "
-              f"kappa^Khr = {kv_khr:+.4f} +- {sk_khr:.4f}; 2D slope = {slope:+.2f} +- {sig_sl:.2f} (Hax {-HAX_TAB5[nucl][0]/HAX_TAB5[nucl][1]:+.2f})")
-        print(f"  kappa_a^Hax (per 10^-7): " + "  ".join(f"{k}={b['kap_cent'][i]:+.5f}({int(round(b['kap_sig'][i]*1e5)):03d})" for i, k in enumerate(DDH_KEYS)))
-        R = b['cov_tot'] / np.outer(b['sig_tot'], b['sig_tot'])
+                  f"{b['sig_pair'][i]:5.2f} {b['sig_op'][i]:5.2f} {b['sig_pvc'][i]:5.2f} {b['sig_def'][i]:5.2f} | "
+                  f"{b['sig_2p2h'][i]:5.2f} | {b['sig_tot'][i]:6.2f} {rt:4.1f}% | {HAX_TAB5[nucl][i]:+7.2f}")
+        print(f"  (*2p2h = phenomenological mu-calibrated beyond-1p1h proxy: |Delta_gs_emp * a_spin|, assuming eta_(1-/1+)=1.0, gl_p=1.10, gl_n=-0.05)")
+        print(f"  DDH BV kappa_a^Hax: {kv_ddh:+.4f} +- {sk_calc:.4f} (calc {100*sk_calc/abs(kv_ddh):.1f}%) | +- {sk_tot:.4f} (tot {100*sk_tot/abs(kv_ddh):.1f}%)")
+        print(f"  DDH BV kappa^Khr  : {khr_fac*kv_ddh:+.4f} +- {abs(khr_fac)*sk_calc:.4f} (calc) | +- {abs(khr_fac)*sk_tot:.4f} (tot)")
+        print(f"  2D slope -f_pi/h_rho0: {slope:+.2f} +- {sig_sl_calc:.2f} (calc) | +- {sig_sl_tot:.2f} (tot)  [Hax02: {-HAX_TAB5[nucl][0]/HAX_TAB5[nucl][1]:+.2f}]")
+        print(f"  kappa_a^Hax (per 10^-7, calc): " + "  ".join(f"{k}={b['kap_cent'][i]:+.5f}({int(round(b['kap_sig_calc'][i]*1e5)):03d})" for i, k in enumerate(DDH_KEYS)))
+        print(f"  kappa_a^Hax (per 10^-7, tot) : " + "  ".join(f"{k}={b['kap_cent'][i]:+.5f}({int(round(b['kap_sig_tot'][i]*1e5)):03d})" for i, k in enumerate(DDH_KEYS)))
         if nucl == '133Cs':
-            print(f"  133Cs Correlation Matrix R_ij (f_pi, h_rho0, h_rho1, h_rho2, h_omega0, h_omega1):")
-            for i, k in enumerate(DDH_KEYS):
-                print(f"    {k:<9}" + " ".join(f"{R[i, j]:+6.3f}" for j in range(6)))
+            for labR, covM, sigV in [('Tier-1 Computed (R_calc)', b['cov_calc'], b['sig_calc']),
+                                     ('Tier-2 Total (R_tot)',     b['cov_tot'],  b['sig_tot'])]:
+                R = covM / np.outer(sigV, sigV)
+                print(f"  133Cs Correlation Matrix {labR}:")
+                for i, k in enumerate(DDH_KEYS):
+                    print(f"    {k:<9}" + " ".join(f"{R[i, j]:+6.3f}" for j in range(6)))
 
-    # Gauge invariance assertion on SAMi + AV18:
-    r_es_cs = next(x for x in all_recs if x['nucl']=='133Cs' and x['force']=='SAMi' and x['src']=='AV18' and x['spin']=='M59' and x['op_mode']=='ES')
-    r_ca_cs = next(x for x in all_recs if x['nucl']=='133Cs' and x['force']=='SAMi' and x['src']=='AV18' and x['spin']=='M59' and x['op_mode']=='Cart')
+    # Gauge invariance check on SAMi + AV18
+    r_es_cs = next(x for x in all_recs if x['nucl'] == '133Cs' and x['force'] == 'SAMi' and x['src'] == 'AV18' and x['spin'] == 'M59' and x['op_mode'] == 'ES')
+    r_ca_cs = next(x for x in all_recs if x['nucl'] == '133Cs' and x['force'] == 'SAMi' and x['src'] == 'AV18' and x['spin'] == 'M59' and x['op_mode'] == 'Cart')
     kv_es = float(np.dot(_vec_ddh(r_es_cs['a_tot_noIIa']) + exact_IIa['133Cs']['AV18'], DDH_BV_7)) * b_cs['to_kap']
     kv_ca = float(np.dot(_vec_ddh(r_ca_cs['a_tot_noIIa']) + exact_IIa['133Cs']['AV18'], DDH_BV_7)) * b_cs['to_kap']
     gauge_rel = abs(kv_es - kv_ca) / abs(kv_es)
     print(f"\n  133Cs Current Conservation (ES vs Cart on SAMi+AV18): {kv_es:+.4f} vs {kv_ca:+.4f} (rel = {100*gauge_rel:.2f}%)")
     assert gauge_rel < 0.025
 
-    # Chiral EFT NLO + TPE Summary (live from Stage 2!)
-    print("\n  --- Chiral EFT NLO + TPE Response (7-EDF scaled, Lam=500..600 MeV, src_ct=None/AV18/CDBonn) ---")
-    for nucl, b in [('133Cs', b_cs), ('205Tl', b_tl)]:
-        rows = [row for item in eft_res if item['nucl'] == nucl for row in item['rows']]
-        mat = np.array([[row['tot'][k] for k in CHEFT_KEYS] for row in rows])
-        r_s = next(x for x in all_recs if x['nucl']==nucl and x['force']=='SAMi' and x['src']=='AV18' and x['spin']=='M59' and x['op_mode']=='ES')
-        edf_sc = float(b['a_av'][0] / (r_s['a_tot_noIIa']['f_pi'] + exact_IIa[nucl]['AV18'][0]))
-        c_m = np.mean(mat, axis=0) * edf_sc
-        c_reg = np.std(mat, axis=0, ddof=1) * edf_sc
-        f_mb = 0.14 if nucl == '133Cs' else 0.16
-        c_s = np.sqrt(c_reg**2 + (f_mb * c_m)**2)
-        kap_c = c_m * b['to_kap']
-        kap_gm = float(np.dot(kap_c, GM26_CHEFT_MEAN_7))
-        s_lec = sqrt(float(np.sum((kap_c * GM26_CHEFT_SIG_7)**2)))
-        s_nuc = sqrt(float(np.std((mat * edf_sc * b['to_kap']) @ GM26_CHEFT_MEAN_7, ddof=1))**2 + (f_mb * kap_gm)**2)
-        print(f"  {nucl}: " + "  ".join(f"{k}={c_m[i]:+6.2f}+-{c_s[i]:.2f}" for i, k in enumerate(CHEFT_KEYS)))
-        print(f"    GM2026 ChEFT kappa_a^Hax = {kap_gm:+.4f} +- {s_lec:.4f}(LEC) +- {s_nuc:.4f}(nuc)"
-              + (f"  [vs Johnson03: {abs(0.098-kap_gm)/sqrt(0.016**2+s_lec**2+s_nuc**2):.2f}s, Pandey25: {abs(0.119-kap_gm)/sqrt(0.017**2+s_lec**2+s_nuc**2):.2f}s]" if nucl=='133Cs' else ""))
+    # Direct 7-EDF Chiral EFT NLO + TPE Budgets (ZERO hardcoded f_mb!)
+    print("\n  --- Direct 7-EDF Chiral EFT NLO + TPE Response (Exact IIa, Lam=500..600, LS=600..700, ZERO hardcoded f_mb) ---")
+    ce_cs = _build_cheft_budget(cheft_map, pair_res, cheft_IIa, cheft_IIa_mag, b_cs, '133Cs')
+    ce_tl = _build_cheft_budget(cheft_map, pair_res, cheft_IIa, cheft_IIa_mag, b_tl, '205Tl')
+    for ce in (ce_cs, ce_tl):
+        nucl = ce['nucl']
+        print(f"\n  >>> {nucl} ChEFT NLO+TPE Derived Two-Tier Uncertainty Budget <<<")
+        print(f"  {'LEC':<7} {'Central':>8} | {'+-Calc':>6} {'(%)':>5} | {'EDF':>5} {'Reg':>5} {'Spin':>5} {'Pair':>5} {'Op':>5} {'PVC':>5} {'Def':>5} | {'2p2h*':>5} | {'+-Tot':>6} {'(%)':>5}")
+        for i, k in enumerate(CHEFT_KEYS):
+            rc = 100.0 * ce['sig_calc'][i] / max(abs(ce['c_cent'][i]), 1e-6)
+            rt = 100.0 * ce['sig_tot'][i] / max(abs(ce['c_cent'][i]), 1e-6)
+            print(f"  {k:<7} {ce['c_cent'][i]:+8.2f} | {ce['sig_calc'][i]:6.2f} {rc:4.1f}% | "
+                  f"{ce['sig_edf'][i]:5.2f} {ce['sig_reg'][i]:5.2f} {ce['sig_spin'][i]:5.2f} "
+                  f"{ce['sig_pair'][i]:5.2f} {ce['sig_op'][i]:5.2f} {ce['sig_pvc'][i]:5.2f} {ce['sig_def'][i]:5.2f} | "
+                  f"{ce['sig_2p2h'][i]:5.2f} | {ce['sig_tot'][i]:6.2f} {rt:4.1f}%")
+        print(f"  Chiral order breakdown (GM26): LO_OPE={ce['kap_lo_ope']:+.4f}, NLO_TPE={ce['kap_nlo_tpe']:+.4f}, "
+              f"NLO_ct={ce['kap_nlo_ct']:+.4f} => sum={ce['kap_gm']:+.4f}; Weinberg N2LO_est(m_pi/k_F)={ce['sig_n2lo_eft']:.4f}/{ce['sig_n2lo_kf']:.4f}")
+        print(f"  GM2026 ChEFT kappa_a^Hax = {ce['kap_gm']:+.4f} +- {ce['s_lec']:.4f}(LEC) +- {ce['s_nuc_calc']:.4f}(calc) | +- {ce['s_nuc_tot']:.4f}(tot)")
+        if nucl == '133Cs':
+            dkZ0_cs_ce = 0.0140 - b_cs['kZ0_pdg_m']
+            for elab, kexp, sexp in [('Johnson03', 0.098, 0.016), ('Chakrab24', 0.102, 0.016), ('Pandey25', 0.119, 0.017)]:
+                z_c = abs(kexp - ce['kap_gm']) / sqrt(sexp**2 + ce['s_lec']**2 + ce['s_nuc_calc']**2)
+                z_t = abs(kexp - ce['kap_gm']) / sqrt(sexp**2 + ce['s_lec']**2 + ce['s_nuc_tot']**2)
+                z_n = abs(kexp - ce['kap_gm']) / sqrt(sexp**2 + ce['s_lec']**2 + ce['s_nuc_tot']**2 + ce['sig_n2lo_eft']**2)
+                z_kf = abs(kexp - ce['kap_gm']) / sqrt(sexp**2 + ce['s_lec']**2 + ce['s_nuc_tot']**2 + ce['sig_n2lo_kf']**2)
+                z_cp = abs(kexp + dkZ0_cs_ce - ce['kap_gm']) / sqrt(sexp**2 + ce['s_lec']**2 + ce['s_nuc_calc']**2)
+                z_tp = abs(kexp + dkZ0_cs_ce - ce['kap_gm']) / sqrt(sexp**2 + ce['s_lec']**2 + ce['s_nuc_tot']**2)
+                print(f"    vs {elab:<9}: calc={z_c:.2f}s | tot(incl 2p2h*)={z_t:.2f}s | +N2LO(m_pi/k_F)={z_n:.2f}s/{z_kf:.2f}s | PDG kZ0: {z_cp:.2f}s(calc)/{z_tp:.2f}s(tot)")
 
-    # Global 2026 HPV Tension Analysis & Correlated Tl/Cs Ratio
+    # Global 2026 HPV Tension Analysis (reported under BOTH Tier 1 calc AND Tier 2 tot!)
     obs = _build_hpv_obs()
     dsets = [
         ('D1 Classic HH13 (pp+pa+18F+19F)',       [obs['pp1'], obs['pp2'], obs['p_alpha'], obs['F18'], obs['F19']]),
@@ -7021,40 +7930,90 @@ def main():
         ('D3 Pure Few-Nucleon A<=4 (pp+pa+N+He)', [obs['pp1'], obs['pp2'], obs['p_alpha'], obs['NPDG'], obs['n3He']]),
     ]
     dkZ0_cs = 0.0140 - b_cs['kZ0_pdg_m']
-    dkZ0_tl = -0.1270 - b_tl['kZ0_pdg_m']
-    print("\n  --- Global 2026 Hadronic PV Fits & 133Cs Tension (Including Full 6x6 Nuclear Covariance) ---")
-    h_d2_ref = None
+    print("\n  --- Global 2026 Hadronic PV Fits & 133Cs Tension (Tier-1 Computed vs Tier-2 incl. 2p2h*) ---")
+    h_fits = {}
     for dname, olist in dsets:
         h_m, cov_h, c2 = _fit_ddh(olist)
-        if 'D2' in dname: h_d2_ref = h_m
-        t_j = _tension(b_cs['kap_cent'], b_cs['kap_cov'], 0.098, 0.016, h_m, cov_h)
-        t_c = _tension(b_cs['kap_cent'], b_cs['kap_cov'], 0.102, 0.016, h_m, cov_h)
-        t_p = _tension(b_cs['kap_cent'], b_cs['kap_cov'], 0.119, 0.017, h_m, cov_h)
-        t_jp = _tension(b_cs['kap_cent'], b_cs['kap_cov'], 0.098 + dkZ0_cs, 0.016, h_m, cov_h)
-        t_pp = _tension(b_cs['kap_cent'], b_cs['kap_cov'], 0.119 + dkZ0_cs, 0.017, h_m, cov_h)
-        print(f"  {dname} (chi2={c2:.2f}): pred={t_j['y_pred']:+.4f}+-{t_j['sig_h']:.4f}(h)+-{t_j['sig_nuc']:.4f}(nuc)")
-        print(f"    Johnson03: {t_j['z_in']:.2f}s (p={t_j['p_in']:.4f}) | Chakrab24: {t_c['z_in']:.2f}s | Pandey25: {t_p['z_in']:.2f}s (p={t_p['p_in']:.4f})")
-        print(f"    With QRPA+PDG kZ0 (+{dkZ0_cs:.4f}): Johnson03={t_jp['z_in']:.2f}s | Pandey25={t_pp['z_in']:.2f}s")
-        if 'D2' in dname:
-            assert t_j['z_in'] > 2.5 and t_p['z_in'] > 3.5
+        dkey = dname.split()[0]
+        h_fits[dkey] = (h_m, cov_h)
+        tc_j = _tension(b_cs['kap_cent'], b_cs['kap_cov_calc'], 0.098, 0.016, h_m, cov_h)
+        tc_c = _tension(b_cs['kap_cent'], b_cs['kap_cov_calc'], 0.102, 0.016, h_m, cov_h)
+        tc_p = _tension(b_cs['kap_cent'], b_cs['kap_cov_calc'], 0.119, 0.017, h_m, cov_h)
+        tt_j = _tension(b_cs['kap_cent'], b_cs['kap_cov_tot'],  0.098, 0.016, h_m, cov_h)
+        tt_c = _tension(b_cs['kap_cent'], b_cs['kap_cov_tot'],  0.102, 0.016, h_m, cov_h)
+        tt_p = _tension(b_cs['kap_cent'], b_cs['kap_cov_tot'],  0.119, 0.017, h_m, cov_h)
+        tc_jp = _tension(b_cs['kap_cent'], b_cs['kap_cov_calc'], 0.098 + dkZ0_cs, 0.016, h_m, cov_h)
+        tc_pp = _tension(b_cs['kap_cent'], b_cs['kap_cov_calc'], 0.119 + dkZ0_cs, 0.017, h_m, cov_h)
+        tt_jp = _tension(b_cs['kap_cent'], b_cs['kap_cov_tot'],  0.098 + dkZ0_cs, 0.016, h_m, cov_h)
+        tt_pp = _tension(b_cs['kap_cent'], b_cs['kap_cov_tot'],  0.119 + dkZ0_cs, 0.017, h_m, cov_h)
+        print(f"  {dname} (chi2={c2:.2f}): pred={tc_j['y_pred']:+.4f}+-{tc_j['sig_h']:.4f}(h) +- {tc_j['sig_nuc']:.4f}(calc) | +- {tt_j['sig_nuc']:.4f}(tot)")
+        print(f"    [Calc] Johnson03: {tc_j['z_in']:.2f}s (p={tc_j['p_in']:.4f}) | Chakrab24: {tc_c['z_in']:.2f}s | Pandey25: {tc_p['z_in']:.2f}s (p={tc_p['p_in']:.4f}) | PDG kZ0: {tc_jp['z_in']:.2f}s-{tc_pp['z_in']:.2f}s")
+        print(f"    [Tot ] Johnson03: {tt_j['z_in']:.2f}s (p={tt_j['p_in']:.4f}) | Chakrab24: {tt_c['z_in']:.2f}s | Pandey25: {tt_p['z_in']:.2f}s (p={tt_p['p_in']:.4f}) | PDG kZ0: {tt_jp['z_in']:.2f}s-{tt_pp['z_in']:.2f}s")
+        if dkey == 'D2':
+            assert tc_j['z_in'] > 2.5 and tt_j['z_in'] > 2.5 and tt_p['z_in'] > 3.5
 
-    t_gm_j = _tension(b_cs['kap_cent'], b_cs['kap_cov'], 0.098, 0.016, GM26_DDH_MEAN, np.diag(GM26_DDH_SIG**2))
-    t_gm_p = _tension(b_cs['kap_cent'], b_cs['kap_cov'], 0.119, 0.017, GM26_DDH_MEAN, np.diag(GM26_DDH_SIG**2))
-    print(f"  D5 Gardner-Muralidhara 2026 NLO pQCD+LQCD (DDH): pred={t_gm_j['y_pred']:+.4f}+-{t_gm_j['sig_h']:.4f}(h)+-{t_gm_j['sig_nuc']:.4f}(nuc) -> "
-          f"Johnson03={t_gm_j['z_in']:.2f}s, Pandey25={t_gm_p['z_in']:.2f}s")
+    t_gm_jc = _tension(b_cs['kap_cent'], b_cs['kap_cov_calc'], 0.098, 0.016, GM26_DDH_MEAN, np.diag(GM26_DDH_SIG**2))
+    t_gm_cc = _tension(b_cs['kap_cent'], b_cs['kap_cov_calc'], 0.102, 0.016, GM26_DDH_MEAN, np.diag(GM26_DDH_SIG**2))
+    t_gm_pc = _tension(b_cs['kap_cent'], b_cs['kap_cov_calc'], 0.119, 0.017, GM26_DDH_MEAN, np.diag(GM26_DDH_SIG**2))
+    t_gm_jpc = _tension(b_cs['kap_cent'], b_cs['kap_cov_calc'], 0.098 + dkZ0_cs, 0.016, GM26_DDH_MEAN, np.diag(GM26_DDH_SIG**2))
+    t_gm_ppc = _tension(b_cs['kap_cent'], b_cs['kap_cov_calc'], 0.119 + dkZ0_cs, 0.017, GM26_DDH_MEAN, np.diag(GM26_DDH_SIG**2))
+    t_gm_jt = _tension(b_cs['kap_cent'], b_cs['kap_cov_tot'],  0.098, 0.016, GM26_DDH_MEAN, np.diag(GM26_DDH_SIG**2))
+    t_gm_ct = _tension(b_cs['kap_cent'], b_cs['kap_cov_tot'],  0.102, 0.016, GM26_DDH_MEAN, np.diag(GM26_DDH_SIG**2))
+    t_gm_pt = _tension(b_cs['kap_cent'], b_cs['kap_cov_tot'],  0.119, 0.017, GM26_DDH_MEAN, np.diag(GM26_DDH_SIG**2))
+    t_gm_jpt = _tension(b_cs['kap_cent'], b_cs['kap_cov_tot'], 0.098 + dkZ0_cs, 0.016, GM26_DDH_MEAN, np.diag(GM26_DDH_SIG**2))
+    t_gm_ppt = _tension(b_cs['kap_cent'], b_cs['kap_cov_tot'], 0.119 + dkZ0_cs, 0.017, GM26_DDH_MEAN, np.diag(GM26_DDH_SIG**2))
+    print(f"  D5 Gardner-Muralidhara 2026 NLO pQCD+LQCD (DDH): pred={t_gm_jc['y_pred']:+.4f}+-{t_gm_jc['sig_h']:.4f}(h) +- {t_gm_jc['sig_nuc']:.4f}(calc) | +- {t_gm_jt['sig_nuc']:.4f}(tot)")
+    print(f"    [Calc] Johnson03={t_gm_jc['z_in']:.2f}s | Chakrab24={t_gm_cc['z_in']:.2f}s | Pandey25={t_gm_pc['z_in']:.2f}s | PDG kZ0: {t_gm_jpc['z_in']:.2f}s-{t_gm_ppc['z_in']:.2f}s")
+    print(f"    [Tot ] Johnson03={t_gm_jt['z_in']:.2f}s | Chakrab24={t_gm_ct['z_in']:.2f}s | Pandey25={t_gm_pt['z_in']:.2f}s | PDG kZ0: {t_gm_jpt['z_in']:.2f}s-{t_gm_ppt['z_in']:.2f}s")
+    # Robustness diagnostic: if 133Cs 2p-2h allowance were calibrated to mu_PVC (+2.417) instead of mu_QRPA (+2.521):
+    d2_m, d2_cov = h_fits['D2']
+    d2p_pvc = b_cs['delta_gs_pvc'] * b_cs['a_spin_cent']
+    cov_cs_pvc2p = (b_cs['cov_calc'] + np.outer(d2p_pvc, d2p_pvc)) * (b_cs['to_kap']**2)
+    t_d2_pvc_j = _tension(b_cs['kap_cent'], cov_cs_pvc2p, 0.098, 0.016, d2_m, d2_cov)
+    t_d2_pvc_p = _tension(b_cs['kap_cent'], cov_cs_pvc2p, 0.119, 0.017, d2_m, d2_cov)
+    print(f"  [Robustness] D2 with mu_PVC-calibrated 133Cs 2p-2h (Delta_gs={b_cs['delta_gs_pvc']:+.3f}): "
+          f"sig_nuc={t_d2_pvc_j['sig_nuc']:.4f} -> Johnson03={t_d2_pvc_j['z_in']:.2f}s, Pandey25={t_d2_pvc_p['z_in']:.2f}s")
+    # Robustness diagnostic: sensitivity to assumed 20% 19F nuclear theory error (not in Haxton Table VI):
+    obs_f19_20 = dict(obs)
+    obs_f19_20['F19'] = dict(obs['F19'], sig=sqrt(190.0**2 + (0.20 * 740.0)**2))
+    h_d2_20, cov_d2_20, _ = _fit_ddh([obs_f19_20[k] for k in ('pp1', 'pp2', 'p_alpha', 'F18', 'F19', 'NPDG', 'n3He')])
+    t_f19_j = _tension(b_cs['kap_cent'], b_cs['kap_cov_tot'], 0.098, 0.016, h_d2_20, cov_d2_20)
+    t_f19_p = _tension(b_cs['kap_cent'], b_cs['kap_cov_tot'], 0.119, 0.017, h_d2_20, cov_d2_20)
+    print(f"  [Robustness] D2 with +20% 19F theory allowance: pred={t_f19_j['y_pred']:+.4f}+-{t_f19_j['sig_h']:.4f}(h) -> "
+          f"Johnson03={t_f19_j['z_in']:.2f}s, Pandey25={t_f19_p['z_in']:.2f}s")
 
-    # Correlated 205Tl / 133Cs ratio across 7 EDFs x 2 SRCs
-    ratios_d2 = []
-    for src in ('AV18', 'CDBonn'):
-        for fn in CORE_EDFS:
-            rcs = next(x for x in all_recs if x['nucl']=='133Cs' and x['force']==fn and x['src']==src and x['spin']=='M59' and x['op_mode']=='ES')
-            rtl = next(x for x in all_recs if x['nucl']=='205Tl' and x['force']==fn and x['src']==src and x['spin']=='M59' and x['op_mode']=='ES')
-            acs = (_vec_ddh(rcs['a_tot_noIIa']) + exact_IIa['133Cs'][src]) * b_cs['to_kap']
-            atl = (_vec_ddh(rtl['a_tot_noIIa']) + exact_IIa['205Tl'][src]) * b_tl['to_kap']
-            ratios_d2.append(float(np.dot(atl, h_d2_ref) / np.dot(acs, h_d2_ref)))
-    r_m = float(np.mean(ratios_d2)); r_s = float(np.std(ratios_d2, ddof=1))
-    f_rat = sqrt((r_s / abs(r_m))**2 + 0.10**2 + 0.05**2 + 0.05**2 + 0.12**2)
-    print(f"\n  --- Correlated 205Tl / 133Cs Ratio across 7 EDFs x 2 SRCs: {r_m:.3f} +- {r_s:.3f} ({100*r_s/abs(r_m):.1f}%, total w/ coll+2p2h: {100*f_rat:.1f}%) ---")
+    # Fully Propagated Correlated 205Tl / 133Cs Ratio (ZERO hardcoded fractions!)
+    h_d2, cov_d2 = h_fits['D2']
+    rat = _compute_correlated_ratio(all_recs, pair_res, exact_IIa, pvc_cores_map, b_cs, b_tl, h_d2, cov_d2)
+    r_m = rat['r_cent']
+    print(f"\n  --- Fully Propagated Correlated 205Tl / 133Cs Ratio (at D2 global HPV fit, ZERO hardcoded fractions) ---")
+    print(f"  Central R(Tl/Cs) = {r_m:.3f}  (14-point EDFxSRC mean={rat['r_14_mean']:.3f} +- {rat['r_14_std']:.3f} [{100*rat['r_14_std']/abs(rat['r_14_mean']):.1f}%])")
+    print(f"  Tier-1 Computed Within-Model Error: +- {rat['sig_calc']:.3f} ({100*rat['sig_calc']/abs(r_m):.1f}%):")
+    print(f"    EDF={rat['sig_edf']:.3f} ({100*rat['sig_edf']/abs(r_m):.1f}%) | SRC={rat['sig_src']:.3f} ({100*rat['sig_src']/abs(r_m):.1f}%) "
+          f"[EDF+SRC={rat['sig_edf_src']:.3f}, {100*rat['sig_edf_src']/abs(r_m):.1f}%]")
+    print(f"    Spin={rat['sig_spin']:.3f} ({100*rat['sig_spin']/abs(r_m):.1f}%) | Pair={rat['sig_pair']:.3f} ({100*rat['sig_pair']/abs(r_m):.1f}%) "
+          f"| Op={rat['sig_op']:.3f} ({100*rat['sig_op']/abs(r_m):.1f}%)")
+    print(f"    PVC={rat['sig_pvc']:.3f} ({100*rat['sig_pvc']/abs(r_m):.1f}%, mean_mult={rat['pvc_rat_mean']:.3f}+-{rat['pvc_rat_std']:.3f}) "
+          f"| Def(Cs +-0.10)={rat['sig_def']:.3f} ({100*rat['sig_def']/abs(r_m):.1f}%) | h(D2)={rat['sig_h']:.3f} ({100*rat['sig_h']/abs(r_m):.1f}%)")
+    print(f"  Tier-2 Empirically mu-Calibrated 2p-2h Allowance*: +- {rat['sig_2p2h_emp']:.3f} ({100*rat['sig_2p2h_emp']/abs(r_m):.1f}%; "
+          f"Cs={100*rat['f_2p2h_cs']:+.1f}%, Tl={100*rat['f_2p2h_tl']:+.1f}%)")
+    print(f"  Tier-2 Total Ratio Error (calc + 2p2h*): R = {r_m:.2f} +- {rat['sig_tot']:.2f} ({100*rat['sig_tot']/abs(r_m):.1f}%) "
+          f"[Directional mu-quenched R_dir = {rat['r_quenched_dir']:.2f}]")
+
+    # Cross-check ratio across coupling sets (D1, D2, D3, DDH BV, GM26 DDH, GM26 ChEFT):
+    r_cross = {
+        'D1': float(np.dot(b_tl['kap_cent'], h_fits['D1'][0]) / np.dot(b_cs['kap_cent'], h_fits['D1'][0])),
+        'D2': r_m,
+        'D3': float(np.dot(b_tl['kap_cent'], h_fits['D3'][0]) / np.dot(b_cs['kap_cent'], h_fits['D3'][0])),
+        'DDH_BV': float(np.dot(b_tl['kap_cent'], DDH_BV_7) / np.dot(b_cs['kap_cent'], DDH_BV_7)),
+        'GM26_DDH': float(np.dot(b_tl['kap_cent'], GM26_DDH_MEAN) / np.dot(b_cs['kap_cent'], GM26_DDH_MEAN)),
+        'GM26_ChEFT': ce_tl['kap_gm'] / ce_cs['kap_gm'],
+    }
+    print("  Ratio stability across weak-coupling sets: " + " | ".join(f"{k}={v:.2f}" for k, v in r_cross.items()))
+
+    print("  133Cs vs 205Tl Tension (Tier-1 Computed vs Tier-2 incl. 2p2h* vs Directional mu-quenched):")
+    f_calc = rat['sig_calc'] / abs(r_m)
+    f_tot  = rat['sig_tot']  / abs(r_m)
     for lab, kcs, scs, ktl, stl in [
         ('Johnson03 vs Seattle',      0.098, 0.016, +0.376, 0.400),
         ('Pandey25  vs Seattle',      0.119, 0.017, +0.376, 0.400),
@@ -7062,10 +8021,66 @@ def main():
         ('Pandey25  vs Sea+Oxf avg',  0.119, 0.017, +0.190, 0.283),
     ]:
         tl_p = r_m * kcs
-        s_tlp = abs(tl_p) * sqrt((scs / kcs)**2 + f_rat**2)
-        z_ct = abs(ktl - tl_p) / sqrt(stl**2 + s_tlp**2)
-        print(f"    {lab:<25}: Tl_pred = {tl_p:+.3f} +- {s_tlp:.3f} vs {ktl:+.3f}({int(round(stl*1000)):03d}) -> {z_ct:.2f} sigma")
+        s_tlp_c = abs(tl_p) * sqrt((scs / kcs)**2 + f_calc**2)
+        s_tlp_t = abs(tl_p) * sqrt((scs / kcs)**2 + f_tot**2)
+        z_c = abs(ktl - tl_p) / sqrt(stl**2 + s_tlp_c**2)
+        z_t = abs(ktl - tl_p) / sqrt(stl**2 + s_tlp_t**2)
+        tl_q = rat['r_quenched_dir'] * kcs
+        s_tlq = abs(tl_q) * sqrt((scs / kcs)**2 + f_calc**2)
+        z_q = abs(ktl - tl_q) / sqrt(stl**2 + s_tlq**2)
+        print(f"    {lab:<25}: [Calc] {tl_p:+.3f}+-{s_tlp_c:.3f} -> {z_c:.2f}s | [Tot] {tl_p:+.3f}+-{s_tlp_t:.3f} -> {z_t:.2f}s | [DirQ] {tl_q:+.3f}+-{s_tlq:.3f} -> {z_q:.2f}s")
+    # Sensitivity of Tier-2 phenomenological 2p-2h* proxy to 1+->1- transfer factor eta in {0.5, 1.0, 1.5}
+    # and comparison against naive |Delta_mu / mu_QRPA| and |Delta_mu / mu_exp| scalings:
+    print("  [2p2h* Proxy Sensitivity] Transfer factor eta_(1-/1+) & naive |Delta_mu/mu| comparison:")
+    for eta in (0.5, 1.0, 1.5):
+        cov_cs_e = (b_cs['cov_calc'] + (eta**2) * b_cs['cov_2p2h']) * (b_cs['to_kap']**2)
+        te_j = _tension(b_cs['kap_cent'], cov_cs_e, 0.098, 0.016, h_d2, cov_d2)
+        te_p = _tension(b_cs['kap_cent'], cov_cs_e, 0.119, 0.017, h_d2, cov_d2)
+        sr_e = sqrt(rat['sig_calc']**2 + (eta * rat['sig_2p2h_emp'])**2)
+        fe = sr_e / abs(r_m)
+        z_js = abs(0.376 - r_m * 0.098) / sqrt(0.400**2 + (abs(r_m * 0.098) * sqrt((0.016 / 0.098)**2 + fe**2))**2)
+        z_ps = abs(0.190 - r_m * 0.119) / sqrt(0.283**2 + (abs(r_m * 0.119) * sqrt((0.017 / 0.119)**2 + fe**2))**2)
+        print(f"    eta={eta:.1f}: Cs D2 z(J03/P25)={te_j['z_in']:.2f}s/{te_p['z_in']:.2f}s | "
+              f"sig(R)={sr_e:.2f} ({100*fe:4.1f}%) | Cs-Tl z(J03-Sea/P25-SeaOxf)={z_js:.2f}s/{z_ps:.2f}s")
+    for plab, fc_p, ft_p in [
+        ('naive |dmu/mu_QRPA|', abs(MU_EXP['133Cs'] - b_cs['mu_m']) / abs(b_cs['mu_m']),
+                                abs(MU_EXP['205Tl'] - b_tl['mu_m']) / abs(b_tl['mu_m'])),
+        ('naive |dmu/mu_exp| ', abs(MU_EXP['133Cs'] - b_cs['mu_m']) / abs(MU_EXP['133Cs']),
+                                abs(MU_EXP['205Tl'] - b_tl['mu_m']) / abs(MU_EXP['205Tl'])),
+    ]:
+        sr_p = sqrt(rat['sig_calc']**2 + (abs(r_m) * sqrt(fc_p**2 + ft_p**2))**2)
+        fp = sr_p / abs(r_m)
+        z_js = abs(0.376 - r_m * 0.098) / sqrt(0.400**2 + (abs(r_m * 0.098) * sqrt((0.016 / 0.098)**2 + fp**2))**2)
+        z_ps = abs(0.190 - r_m * 0.119) / sqrt(0.283**2 + (abs(r_m * 0.119) * sqrt((0.017 / 0.119)**2 + fp**2))**2)
+        print(f"    {plab} (Cs {100*fc_p:.1f}%, Tl {100*ft_p:.1f}%): sig(R)={sr_p:.2f} ({100*fp:4.1f}%) | Cs-Tl z(J03-Sea/P25-SeaOxf)={z_js:.2f}s/{z_ps:.2f}s")
     assert abs(r_m - (-7.0)) < 0.5
+
+    # Fully Propagated Correlated 7-EDF ChEFT (GM26) 205Tl / 133Cs Ratio (ZERO hardcoded fractions!)
+    rce = _compute_correlated_cheft_ratio(cheft_map, pair_res, cheft_IIa, ce_cs, ce_tl, b_cs, b_tl)
+    rm_c = rce['r_cent']
+    print(f"\n  --- Fully Propagated Correlated 7-EDF ChEFT (GM26) 205Tl / 133Cs Ratio (ZERO hardcoded fractions) ---")
+    print(f"  Central R_ChEFT(Tl/Cs) = {rm_c:.3f} | Tier-1 Calc: +- {rce['sig_calc']:.3f} ({100*rce['sig_calc']/abs(rm_c):.1f}%) | "
+          f"Tier-2 Tot: +- {rce['sig_tot']:.3f} ({100*rce['sig_tot']/abs(rm_c):.1f}%) [DirQ={rce['r_dir']:.2f}]")
+    print(f"    EDF={rce['sig_edf']:.3f} ({100*rce['sig_edf']/abs(rm_c):.1f}%) | Reg+SRC={rce['sig_reg']:.3f} ({100*rce['sig_reg']/abs(rm_c):.1f}%) | "
+          f"Spin={rce['sig_spin']:.3f} ({100*rce['sig_spin']/abs(rm_c):.1f}%) | Pair={rce['sig_pair']:.3f} ({100*rce['sig_pair']/abs(rm_c):.1f}%)")
+    print(f"    Op={rce['sig_op']:.3f} ({100*rce['sig_op']/abs(rm_c):.1f}%) | PVC={rce['sig_pvc']:.3f} ({100*rce['sig_pvc']/abs(rm_c):.1f}%, mult={rce['pvc_m']:.3f}+-{rce['pvc_s']:.3f}) | "
+          f"Def={rce['sig_def']:.3f} ({100*rce['sig_def']/abs(rm_c):.1f}%) | LEC={rce['sig_lec']:.3f} ({100*rce['sig_lec']/abs(rm_c):.1f}%) | 2p2h*={rce['sig_2p2h']:.3f} ({100*rce['sig_2p2h']/abs(rm_c):.1f}%)")
+    fc_ce = rce['sig_calc'] / abs(rm_c)
+    ft_ce = rce['sig_tot']  / abs(rm_c)
+    for lab, kcs, scs, ktl, stl in [
+        ('Johnson03 vs Seattle',     0.098, 0.016, +0.376, 0.400),
+        ('Pandey25  vs Sea+Oxf avg', 0.119, 0.017, +0.190, 0.283),
+    ]:
+        tl_p = rm_c * kcs
+        s_c = abs(tl_p) * sqrt((scs / kcs)**2 + fc_ce**2)
+        s_t = abs(tl_p) * sqrt((scs / kcs)**2 + ft_ce**2)
+        z_c = abs(ktl - tl_p) / sqrt(stl**2 + s_c**2)
+        z_t = abs(ktl - tl_p) / sqrt(stl**2 + s_t**2)
+        tl_q = rce['r_dir'] * kcs
+        s_q = abs(tl_q) * sqrt((scs / kcs)**2 + fc_ce**2)
+        z_q = abs(ktl - tl_q) / sqrt(stl**2 + s_q**2)
+        print(f"    ChEFT {lab:<25}: [Calc] {tl_p:+.3f}+-{s_c:.3f} -> {z_c:.2f}s | [Tot] {tl_p:+.3f}+-{s_t:.3f} -> {z_t:.2f}s | [DirQ] {tl_q:+.3f}+-{s_q:.3f} -> {z_q:.2f}s")
+    assert abs(rm_c - (-7.85)) < 0.3 and rce['sig_tot'] > rce['sig_calc'] > 0.0
 
     dt_tot = time.time() - t0
     print(f"\n================================================================================")

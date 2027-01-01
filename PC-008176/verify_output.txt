@@ -1,5 +1,5 @@
 ================================================================================
-PC-008176 LIVE VERIFICATION SUITE (workers=12, stdlib+numpy+scipy only)
+PC-008176 LIVE VERIFICATION SUITE (workers=20, stdlib+numpy+scipy only)
 ================================================================================
 
 [STAGE 1] BENCHMARKS 1-5 & MATHEMATICAL SELF-TESTS
@@ -7,14 +7,16 @@ PC-008176 LIVE VERIFICATION SUITE (workers=12, stdlib+numpy+scipy only)
   Bench 2A (Haxton 2002 Table II, 133Cs HO+SO, Exact Gauge Invariance):
     ES:   conv= -6.509 (-6.508), mag=+54.477 (+54.471), so= -4.802 (-4.802), pnc=+7.333 (+7.333), tot=+50.499 (+50.495)
     Cart: conv= -6.399 (-6.399), mag=+54.477 (+54.471), so= -7.203 (-7.202), pnc=+9.625 (+9.625), tot=+50.500 (+50.495)
-  Bench 2B (Fast BLAS W_HF vs Explicit J-summed 2-body DDH): max|diff| = 3.55e-15 MeV  [PASS < 1e-13]
+  Bench 2B (Fast BLAS DDH W_HF vs Explicit J-summed 2-body DDH): max|diff| = 3.55e-15 MeV  [PASS < 1e-13]
   Bench 2C (MS-SRC f_pi PV MEC on SAMi 133Cs): bare=+9.40, 1+q=+7.98 (Haxton Tab V: +8.58)
+  Bench 2D (Fast BLAS ChEFT+TPE W_HF vs Explicit J-summed 2-body ChEFT): max|diff| = 3.55e-15 MeV  [PASS < 1e-13]
   Bench 3 (Dmitriev & Telitsin 2000 Tables 1-2, kappa^Khr / g_p x 10^2):
     133Cs (no pair): s.p.=+6.73 (+7.0), V-V0=-3.47 (-3.5), dVp=+1.27 (+1.2), dVn=+0.25 (+0.24), Tot_p=+4.53 (+4.7)
     133Cs (pair):    V-V0=-3.34 (-3.5), dVp=+1.34 (+1.9), dVn=+0.22 (+0.17)
     205Tl (no pair): s.p.=+10.27 (+10.8), V-V0=-5.30 (-5.7), dVp=+2.77 (+3.1), Tot_p=+7.74 (+8.2)
   Bench 4A (Analytic BCS Triangle Loop vs Direct m-scheme BdG, Delta=1.2 MeV): ana=-0.0571265, BdG=-0.0571270, rel=8.35e-06  [PASS < 1e-4]
   Bench 4B (Ban et al. 2010 Odd-A Perturbed-HF Duality & QRPA): Dir1=+0.32089472, Dir2=+0.32089472, |D1-D2|/|D1|=3.18e-11, |QRPA-HF|/|HF|=1.12e-02  [PASS]
+  Bench 4C (Precomputed BCS Triangle Kernel G_tri vs Direct Formula): rel=0.00e+00  [PASS < 1e-13]
   Bench 5A (Self-Consistent 1- T-even Skyrme QRPA IVGDR E1, SAMi):
     208Pb: E_GDR=13.79 MeV (pub 13.95), m1/TRK=1.377 (exact 1.38)
     133Cs: <1/E>_E1^-1=16.08 MeV (exp 15.8); 205Tl: <1/E>_E1^-1=13.96 MeV (exp 14.5)
@@ -24,108 +26,175 @@ PC-008176 LIVE VERIFICATION SUITE (workers=12, stdlib+numpy+scipy only)
 [STAGE 2] LIVE 11-EDF x MULTI-SRC, EXACT IIa, CLOSURE AUDIT, BEYOND-SPHERICAL & ChEFT
 
   --- 133Cs: All 11 Skyrme EDFs (AV18, M59, ES + Exact IIa) ---
-  Force       r_c  dr_np     mu     f_pi   h_rho0   h_rho1   h_rho2 h_omega0 h_omega1  kap(BV)  Z_pvc  PVC_r
-  SAMi      4.822  0.131 +2.444   +46.75   -12.71    -3.49    +0.13    -9.25    -8.89  +0.0435  0.918  0.996
-  SLy4      4.820  0.140 +2.511   +44.26   -12.33    -3.42    +0.10    -8.95    -8.58  +0.0417  0.798  1.024
-  SLy5      4.812  0.143 +2.513   +44.08   -12.30    -3.41    +0.10    -8.94    -8.56  +0.0415  0.797  1.026
-  SkM*      4.808  0.146 +2.564   +43.17   -12.41    -3.40    +0.08    -8.98    -8.49  +0.0412  0.743  1.019
-  SGII      4.811  0.117 +2.474   +46.97   -13.16    -3.56    +0.14    -9.50    -9.04  +0.0443  0.918  1.015
-  SV-min    4.799  0.155 +2.587   +48.84   -14.51    -3.91    +0.15   -10.10    -9.49  +0.0471  0.804  1.014
-  SV-bas    4.801  0.139 +2.550   +47.06   -13.72    -3.68    +0.13    -9.73    -9.14  +0.0451  0.834  1.015
-  SV-sym28  4.803  0.112 +2.544   +47.29   -13.76    -3.66    +0.15    -9.76    -9.16  +0.0453    --     -- 
-  SV-sym34  4.798  0.194 +2.558   +46.57   -13.63    -3.70    +0.09    -9.68    -9.07  +0.0448    --     -- 
-  SV-mas07  4.808  0.149 +2.472   +44.06   -12.16    -3.35    +0.10    -8.94    -8.54  +0.0413    --     -- 
-  SV-mas10  4.799  0.141 +2.581   +48.22   -14.36    -3.81    +0.14   -10.06    -9.37  +0.0466    --     -- 
+  Force       r_c  dr_np   mu_Q mu_PVC     f_pi   h_rho0   h_rho1   h_rho2 h_omega0 h_omega1  kap(BV)  Z_pvc  PVC_r
+  SAMi      4.822  0.131 +2.444 +2.372   +46.75   -12.71    -3.49    +0.13    -9.25    -8.89  +0.0435  0.918  0.996
+  SLy4      4.820  0.140 +2.511 +2.392   +44.26   -12.33    -3.42    +0.10    -8.95    -8.58  +0.0417  0.798  1.024
+  SLy5      4.812  0.143 +2.513 +2.391   +44.08   -12.30    -3.41    +0.10    -8.94    -8.56  +0.0415  0.797  1.026
+  SkM*      4.808  0.146 +2.564 +2.431   +43.17   -12.41    -3.40    +0.08    -8.98    -8.49  +0.0412  0.743  1.019
+  SGII      4.811  0.117 +2.474 +2.398   +46.97   -13.16    -3.56    +0.14    -9.50    -9.04  +0.0443  0.918  1.015
+  SV-min    4.799  0.155 +2.587 +2.479   +48.84   -14.51    -3.91    +0.15   -10.10    -9.49  +0.0471  0.804  1.014
+  SV-bas    4.801  0.139 +2.550 +2.453   +47.06   -13.72    -3.68    +0.13    -9.73    -9.14  +0.0451  0.834  1.015
+  SV-sym28  4.803  0.112 +2.544    --    +47.29   -13.76    -3.66    +0.15    -9.76    -9.16  +0.0453    --     -- 
+  SV-sym34  4.798  0.194 +2.558    --    +46.57   -13.63    -3.70    +0.09    -9.68    -9.07  +0.0448    --     -- 
+  SV-mas07  4.808  0.149 +2.472    --    +44.06   -12.16    -3.35    +0.10    -8.94    -8.54  +0.0413    --     -- 
+  SV-mas10  4.799  0.141 +2.581    --    +48.22   -14.36    -3.81    +0.14   -10.06    -9.37  +0.0466    --     -- 
   --- 133Cs: Exact 2-Body Diagram IIa (SAMi) ---
-    AV18   : f_pi= -2.657 h_rho0= +0.207 h_rho1= -1.088 h_rho2= -0.697 h_omega0= -0.657 h_omega1= -1.017
-    CDBonn : f_pi= -2.769 h_rho0= +0.203 h_rho1= -1.592 h_rho2= -1.023 h_omega0= -0.956 h_omega1= -1.574
-    MS     : f_pi= -2.364 h_rho0= +0.139 h_rho1= -0.642 h_rho2= -0.410 h_omega0= -0.388 h_omega1= -0.587
+    DDH AV18   : f_pi= -2.657 h_rho0= +0.207 h_rho1= -1.088 h_rho2= -0.697 h_omega0= -0.657 h_omega1= -1.017
+    DDH CDBonn : f_pi= -2.769 h_rho0= +0.203 h_rho1= -1.592 h_rho2= -1.023 h_omega0= -0.956 h_omega1= -1.574
+    DDH MS     : f_pi= -2.364 h_rho0= +0.139 h_rho1= -0.642 h_rho2= -0.410 h_omega0= -0.388 h_omega1= -0.587
+    ChEFT 500AV: h_pi1= -3.853 C_0= +0.128 C_1= -0.769 C_2= -0.632 C_3= +0.962 C_4= +0.324
   --- 133Cs: Haxton Closure Audit (E_E1 = 16.08 MeV) ---
     f_pi: E_QRPA/E_E1=1.31 (Hax 0.90) | h_rho0: E_QRPA/E_E1=1.21 (Hax 0.60) | h_omega0: E_QRPA/E_E1=1.17 (Hax 0.60) | h_rho2: E_QRPA/E_E1=1.30 (Hax 1.28)
-  --- 133Cs: Axial Deformation Sensitivity (beta2, SAMi+AV18) ---
-    b2=-0.14: 0.765 | b2=-0.08: 0.899 | b2=+0.00: 1.000 | b2=+0.08: 1.027 | b2=+0.14: 1.005
+  --- 133Cs: Axial Deformation Sensitivity (SAMi+AV18 + 7-EDF mean at +-0.10) ---
+    SAMi: b2=-0.14: 0.765 (w=0.98) | b2=-0.10: 0.860 (w=0.99) | b2=-0.08: 0.899 (w=0.99) | b2=+0.00: 1.000 (w=1.00) | b2=+0.08: 1.027 (w=1.00) | b2=+0.10: 1.024 (w=1.00) | b2=+0.14: 1.005 (w=0.99)
+    7-EDF mean: b2=-0.10: 0.905+-0.024 | b2=+0.10: 0.998+-0.016
 
   --- 205Tl: All 11 Skyrme EDFs (AV18, M59, ES + Exact IIa) ---
-  Force       r_c  dr_np     mu     f_pi   h_rho0   h_rho1   h_rho2 h_omega0 h_omega1  kap(BV)  Z_pvc  PVC_r
-  SAMi      5.505  0.147 +2.156   -31.24    +9.39    +1.57    -0.68    +6.19    +5.33  -0.2704  0.905  0.975
-  SLy4      5.501  0.161 +2.247   -33.45    +9.88    +1.72    -0.72    +6.48    +5.72  -0.2872  0.897  0.968
-  SLy5      5.492  0.163 +2.247   -33.28    +9.89    +1.71    -0.72    +6.49    +5.69  -0.2866  0.895  0.967
-  SkM*      5.494  0.168 +2.252   -34.26   +10.38    +1.77    -0.73    +6.78    +5.84  -0.2976  0.887  0.964
-  SGII      5.498  0.134 +2.206   -34.25   +10.40    +1.77    -0.75    +6.75    +5.86  -0.2977  0.915  0.977
-  SV-min    5.486  0.172 +2.189   -39.15   +12.49    +2.18    -0.82    +7.89    +6.73  -0.3480  0.900  0.985
-  SV-bas    5.484  0.156 +2.200   -35.99   +11.37    +1.91    -0.77    +7.31    +6.18  -0.3186  0.898  0.970
-  SV-sym28  5.482  0.119 +2.199   -36.14   +11.43    +1.89    -0.79    +7.33    +6.21  -0.3199    --     -- 
-  SV-sym34  5.487  0.227 +2.198   -35.48   +11.24    +1.92    -0.71    +7.27    +6.08  -0.3150    --     -- 
-  SV-mas07  5.489  0.170 +2.228   -31.90    +9.51    +1.62    -0.69    +6.31    +5.48  -0.2753    --     -- 
-  SV-mas10  5.483  0.154 +2.188   -37.82   +12.23    +2.04    -0.80    +7.77    +6.48  -0.3383    --     -- 
+  Force       r_c  dr_np   mu_Q mu_PVC     f_pi   h_rho0   h_rho1   h_rho2 h_omega0 h_omega1  kap(BV)  Z_pvc  PVC_r
+  SAMi      5.505  0.147 +2.156 +2.120   -31.24    +9.39    +1.57    -0.68    +6.19    +5.33  -0.2704  0.905  0.975
+  SLy4      5.501  0.161 +2.247 +2.191   -33.45    +9.88    +1.72    -0.72    +6.48    +5.72  -0.2872  0.897  0.968
+  SLy5      5.492  0.163 +2.247 +2.189   -33.28    +9.89    +1.71    -0.72    +6.49    +5.69  -0.2866  0.895  0.967
+  SkM*      5.494  0.168 +2.252 +2.178   -34.26   +10.38    +1.77    -0.73    +6.78    +5.84  -0.2976  0.887  0.964
+  SGII      5.498  0.134 +2.206 +2.166   -34.25   +10.40    +1.77    -0.75    +6.75    +5.86  -0.2977  0.915  0.977
+  SV-min    5.486  0.172 +2.189 +2.147   -39.15   +12.49    +2.18    -0.82    +7.89    +6.73  -0.3480  0.900  0.985
+  SV-bas    5.484  0.156 +2.200 +2.138   -35.99   +11.37    +1.91    -0.77    +7.31    +6.18  -0.3186  0.898  0.970
+  SV-sym28  5.482  0.119 +2.199    --    -36.14   +11.43    +1.89    -0.79    +7.33    +6.21  -0.3199    --     -- 
+  SV-sym34  5.487  0.227 +2.198    --    -35.48   +11.24    +1.92    -0.71    +7.27    +6.08  -0.3150    --     -- 
+  SV-mas07  5.489  0.170 +2.228    --    -31.90    +9.51    +1.62    -0.69    +6.31    +5.48  -0.2753    --     -- 
+  SV-mas10  5.483  0.154 +2.188    --    -37.82   +12.23    +2.04    -0.80    +7.77    +6.48  -0.3383    --     -- 
   --- 205Tl: Exact 2-Body Diagram IIa (SAMi) ---
-    AV18   : f_pi= +2.630 h_rho0= -0.353 h_rho1= +0.284 h_rho2= +0.154 h_omega0= +0.172 h_omega1= +0.092
-    CDBonn : f_pi= +2.785 h_rho0= -0.455 h_rho1= +0.434 h_rho2= +0.232 h_omega0= +0.241 h_omega1= +0.130
-    MS     : f_pi= +2.264 h_rho0= -0.226 h_rho1= +0.161 h_rho2= +0.087 h_omega0= +0.103 h_omega1= +0.053
+    DDH AV18   : f_pi= +2.630 h_rho0= -0.353 h_rho1= +0.284 h_rho2= +0.154 h_omega0= +0.172 h_omega1= +0.092
+    DDH CDBonn : f_pi= +2.785 h_rho0= -0.455 h_rho1= +0.434 h_rho2= +0.232 h_omega0= +0.241 h_omega1= +0.130
+    DDH MS     : f_pi= +2.264 h_rho0= -0.226 h_rho1= +0.161 h_rho2= +0.087 h_omega0= +0.103 h_omega1= +0.053
+    ChEFT 500AV: h_pi1= +3.006 C_0= +0.006 C_1= +0.234 C_2= +0.116 C_3= -0.182 C_4= -0.371
   --- 205Tl: Haxton Closure Audit (E_E1 = 13.96 MeV) ---
     f_pi: E_QRPA/E_E1=1.22 (Hax 0.90) | h_rho0: E_QRPA/E_E1=1.12 (Hax 0.60) | h_omega0: E_QRPA/E_E1=1.07 (Hax 0.60) | h_rho2: E_QRPA/E_E1=1.27 (Hax 1.28)
-  --- 205Tl: Axial Deformation Sensitivity (beta2, SAMi+AV18) ---
-    b2=-0.14: 0.985 | b2=-0.08: 0.150 | b2=+0.00: 1.000 | b2=+0.08: 1.291 | b2=+0.14: 1.181
+  --- 205Tl: Axial Deformation Sensitivity (SAMi+AV18, unprojected Nilsson diagnostic) ---
+    SAMi: b2=-0.08: 0.150 (w=0.53) | b2=-0.05: 0.212 (w=0.66) | b2=-0.02: 0.568 (w=0.90) | b2=+0.00: 1.000 (w=1.00) | b2=+0.02: 1.217 (w=0.95) | b2=+0.05: 1.290 (w=0.86) | b2=+0.08: 1.291 (w=0.80)
 
-[STAGE 3] CONTROLLED UNCERTAINTY BUDGET, 6x6 COVARIANCE & 2026 TENSION VERDICT
+[STAGE 3] DERIVED TWO-TIER UNCERTAINTY BUDGETS (ZERO HARDCODED FRACTIONS), COVARIANCE & TENSION
 
-  >>> 133Cs: <I||a_1/e||I> Controlled Response & Uncertainty Budget <<<
-  mu_QRPA=+2.521+-0.051 mu_N, q_sig_iv=0.755+-0.029, PVC=1.016+-0.010, kZ0(QRPA/PDG)=+0.0115/+0.0049
-  Coupling   Central   +-Tot (rel%) |   EDF   SRC  Spin  Pair    Op  Coll  2p2h |   Hax02
-  f_pi        +47.52    6.75  14.2% |  2.13  1.64  3.04  0.70  0.62  4.75  2.38 |  +60.74
-  h_rho0      -16.02    3.78  23.6% |  1.02  3.01  0.62  0.22  0.77  1.60  0.80 |  -15.78
-  h_rho1       -4.47    1.14  25.5% |  0.22  0.91  0.35  0.05  0.21  0.45  0.22 |   -3.87
-  h_rho2       +0.09    0.07  81.3% |  0.03  0.03  0.06  0.01  0.02  0.01  0.00 |   +0.36
-  h_omega0    -12.15    3.19  26.3% |  0.58  2.80  0.32  0.13  0.17  1.22  0.61 |  -10.09
-  h_omega1    -11.57    3.09  26.7% |  0.47  2.69  0.59  0.12  0.17  1.16  0.58 |   -4.87
-  DDH BV: kappa_a^Hax = +0.0492 +- 0.0087 (17.7%), kappa^Khr = +0.1936 +- 0.0342; 2D slope = +2.97 +- 0.51 (Hax +3.85)
-  kappa_a^Hax (per 10^-7): f_pi=+0.00535(076)  h_rho0=-0.00180(043)  h_rho1=-0.00050(013)  h_rho2=+0.00001(001)  h_omega0=-0.00137(036)  h_omega1=-0.00130(035)
-  133Cs Correlation Matrix R_ij (f_pi, h_rho0, h_rho1, h_rho2, h_omega0, h_omega1):
-    f_pi     +1.000 -0.697 -0.717 +0.473 -0.651 -0.684
-    h_rho0   -0.697 +1.000 +0.975 -0.027 +0.956 +0.949
-    h_rho1   -0.717 +0.975 +1.000 -0.111 +0.938 +0.959
-    h_rho2   +0.473 -0.027 -0.111 +1.000 +0.154 +0.078
-    h_omega0 -0.651 +0.956 +0.938 +0.154 +1.000 +0.991
-    h_omega1 -0.684 +0.949 +0.959 +0.078 +0.991 +1.000
+  >>> 133Cs: <I||a_1/e||I> Derived DDH Response & Two-Tier Uncertainty Budget <<<
+  mu_QRPA=+2.521+-0.051 (mu_PVC=+2.417, exp=+2.582), dmu/dgs=-1.671 => Delta_gs_emp=-0.0368 (PVC:-0.0989)
+  q_sig_iv=0.755+-0.029, PVC_bv=1.016+-0.010, kZ0(QRPA/PDG)=+0.0115/+0.0049
+  Coupling   Central | +-Calc   (%) |   EDF   SRC  Spin  Pair    Op   PVC   Def | 2p2h* |  +-Tot   (%) |   Hax02
+  f_pi        +47.52 |   5.39 11.3% |  2.13  1.64  3.15  0.73  0.64  0.74  3.22 |  2.39 |   5.89 12.4% |  +60.74
+  h_rho0      -16.02 |   3.61 22.5% |  1.02  3.01  0.75  0.27  0.93  0.34  1.15 |  0.79 |   3.69 23.1% |  -15.78
+  h_rho1       -4.47 |   1.11 24.9% |  0.22  0.91  0.42  0.06  0.25  0.08  0.32 |  0.18 |   1.13 25.2% |   -3.87
+  h_rho2       +0.09 |   0.09 92.7% |  0.03  0.03  0.07  0.01  0.02  0.00  0.01 |  0.03 |   0.09 98.5% |   +0.36
+  h_omega0    -12.15 |   3.05 25.1% |  0.58  2.80  0.42  0.16  0.23  0.27  0.88 |  0.54 |   3.10 25.5% |  -10.09
+  h_omega1    -11.57 |   2.98 25.8% |  0.47  2.69  0.77  0.15  0.23  0.26  0.84 |  0.51 |   3.02 26.1% |   -4.87
+  (*2p2h = phenomenological mu-calibrated beyond-1p1h proxy: |Delta_gs_emp * a_spin|, assuming eta_(1-/1+)=1.0, gl_p=1.10, gl_n=-0.05)
+  DDH BV kappa_a^Hax: +0.0492 +- 0.0077 (calc 15.7%) | +- 0.0081 (tot 16.4%)
+  DDH BV kappa^Khr  : +0.1936 +- 0.0304 (calc) | +- 0.0318 (tot)
+  2D slope -f_pi/h_rho0: +2.97 +- 0.52 (calc) | +- 0.52 (tot)  [Hax02: +3.85]
+  kappa_a^Hax (per 10^-7, calc): f_pi=+0.00535(061)  h_rho0=-0.00180(041)  h_rho1=-0.00050(013)  h_rho2=+0.00001(001)  h_omega0=-0.00137(034)  h_omega1=-0.00130(034)
+  kappa_a^Hax (per 10^-7, tot) : f_pi=+0.00535(066)  h_rho0=-0.00180(042)  h_rho1=-0.00050(013)  h_rho2=+0.00001(001)  h_omega0=-0.00137(035)  h_omega1=-0.00130(034)
+  133Cs Correlation Matrix Tier-1 Computed (R_calc):
+    f_pi     +1.000 -0.649 -0.700 +0.548 -0.620 -0.681
+    h_rho0   -0.649 +1.000 +0.964 -0.067 +0.933 +0.923
+    h_rho1   -0.700 +0.964 +1.000 -0.189 +0.905 +0.939
+    h_rho2   +0.548 -0.067 -0.189 +1.000 +0.141 +0.027
+    h_omega0 -0.620 +0.933 +0.905 +0.141 +1.000 +0.985
+    h_omega1 -0.681 +0.923 +0.939 +0.027 +0.985 +1.000
+  133Cs Correlation Matrix Tier-2 Total (R_tot):
+    f_pi     +1.000 -0.666 -0.697 +0.608 -0.628 -0.682
+    h_rho0   -0.666 +1.000 +0.964 -0.134 +0.935 +0.924
+    h_rho1   -0.697 +0.964 +1.000 -0.230 +0.907 +0.941
+    h_rho2   +0.608 -0.134 -0.230 +1.000 +0.073 -0.032
+    h_omega0 -0.628 +0.935 +0.907 +0.073 +1.000 +0.985
+    h_omega1 -0.682 +0.924 +0.941 -0.032 +0.985 +1.000
 
-  >>> 205Tl: <I||a_1/e||I> Controlled Response & Uncertainty Budget <<<
-  mu_QRPA=+2.214+-0.036 mu_N, q_sig_iv=0.734+-0.016, PVC=0.972+-0.007, kZ0(QRPA/PDG)=-0.1004/-0.0426
-  Coupling   Central   +-Tot (rel%) |   EDF   SRC  Spin  Pair    Op  Coll  2p2h |   Hax02
-  f_pi        -35.83    5.98  16.7% |  2.59  1.31  1.62  1.20  1.25  1.79  4.30 |  -18.03
-  h_rho0      +13.03    3.48  26.7% |  1.29  2.49  0.42  0.34  1.04  0.65  1.56 |   +3.76
-  h_rho1       +2.34    0.75  32.1% |  0.23  0.53  0.23  0.06  0.28  0.12  0.28 |   +0.33
-  h_rho2       -0.86    0.19  21.6% |  0.05  0.12  0.04  0.03  0.05  0.04  0.10 |   -0.30
-  h_omega0     +8.91    2.54  28.5% |  0.75  2.07  0.24  0.21  0.44  0.45  1.07 |   +2.76
-  h_omega1     +7.71    2.21  28.7% |  0.57  1.80  0.34  0.19  0.40  0.39  0.92 |   +1.26
-  DDH BV: kappa_a^Hax = -0.3414 +- 0.0687 (20.1%), kappa^Khr = +0.2560 +- 0.0515; 2D slope = +2.75 +- 0.54 (Hax +4.80)
-  kappa_a^Hax (per 10^-7): f_pi=-0.03695(616)  h_rho0=+0.01344(359)  h_rho1=+0.00241(077)  h_rho2=-0.00089(019)  h_omega0=+0.00919(262)  h_omega1=+0.00795(228)
+  >>> 205Tl: <I||a_1/e||I> Derived DDH Response & Two-Tier Uncertainty Budget <<<
+  mu_QRPA=+2.214+-0.036 (mu_PVC=+2.161, exp=+1.638), dmu/dgs=+2.095 => Delta_gs_emp=-0.2749 (PVC:-0.2498)
+  q_sig_iv=0.734+-0.016, PVC_bv=0.972+-0.007, kZ0(QRPA/PDG)=-0.1004/-0.0426
+  Coupling   Central | +-Calc   (%) |   EDF   SRC  Spin  Pair    Op   PVC   Def | 2p2h* |  +-Tot   (%) |   Hax02
+  f_pi        -35.83 |   3.90 10.9% |  2.59  1.31  1.69  1.09  1.30  1.02  0.00 | 14.12 |  14.64 40.9% |  -18.03
+  h_rho0      +13.03 |   3.17 24.4% |  1.29  2.49  0.52  0.39  1.29  0.38  0.00 |  5.16 |   6.06 46.5% |   +3.76
+  h_rho1       +2.34 |   0.74 31.5% |  0.23  0.53  0.27  0.06  0.34  0.06  0.00 |  0.86 |   1.13 48.5% |   +0.33
+  h_rho2       -0.86 |   0.16 18.4% |  0.05  0.12  0.05  0.03  0.06  0.03  0.00 |  0.40 |   0.43 49.9% |   -0.30
+  h_omega0     +8.91 |   2.32 26.0% |  0.75  2.07  0.31  0.25  0.57  0.25  0.00 |  3.20 |   3.95 44.4% |   +2.76
+  h_omega1     +7.71 |   2.03 26.4% |  0.57  1.80  0.44  0.21  0.52  0.22  0.00 |  2.81 |   3.47 45.0% |   +1.26
+  (*2p2h = phenomenological mu-calibrated beyond-1p1h proxy: |Delta_gs_emp * a_spin|, assuming eta_(1-/1+)=1.0, gl_p=1.10, gl_n=-0.05)
+  DDH BV kappa_a^Hax: -0.3414 +- 0.0539 (calc 15.8%) | +- 0.1439 (tot 42.1%)
+  DDH BV kappa^Khr  : +0.2560 +- 0.0404 (calc) | +- 0.1079 (tot)
+  2D slope -f_pi/h_rho0: +2.75 +- 0.58 (calc) | +- 0.58 (tot)  [Hax02: +4.80]
+  kappa_a^Hax (per 10^-7, calc): f_pi=-0.03695(402)  h_rho0=+0.01344(327)  h_rho1=+0.00241(076)  h_rho2=-0.00089(016)  h_omega0=+0.00919(239)  h_omega1=+0.00795(209)
+  kappa_a^Hax (per 10^-7, tot) : f_pi=-0.03695(1510)  h_rho0=+0.01344(625)  h_rho1=+0.00241(117)  h_rho2=-0.00089(044)  h_omega0=+0.00919(408)  h_omega1=+0.00795(358)
 
   133Cs Current Conservation (ES vs Cart on SAMi+AV18): +0.0435 vs +0.0429 (rel = 1.36%)
 
-  --- Chiral EFT NLO + TPE Response (7-EDF scaled, Lam=500..600 MeV, src_ct=None/AV18/CDBonn) ---
-  133Cs: h_pi1=+47.71+-6.68  C_0= +8.43+-1.53  C_1= -2.89+-0.44  C_2= -2.59+-0.39  C_3= -0.67+-0.11  C_4= -6.68+-1.02
-    GM2026 ChEFT kappa_a^Hax = +0.0450 +- 0.0028(LEC) +- 0.0076(nuc)  [vs Johnson03: 2.95s, Pandey25: 3.92s]
-  205Tl: h_pi1=-37.52+-6.00  C_0= -7.44+-1.46  C_1= +2.27+-0.39  C_2= +1.90+-0.32  C_3= +0.86+-0.16  C_4= +5.75+-1.00
-    GM2026 ChEFT kappa_a^Hax = -0.3589 +- 0.0219(LEC) +- 0.0669(nuc)
+  --- Direct 7-EDF Chiral EFT NLO + TPE Response (Exact IIa, Lam=500..600, LS=600..700, ZERO hardcoded f_mb) ---
 
-  --- Global 2026 Hadronic PV Fits & 133Cs Tension (Including Full 6x6 Nuclear Covariance) ---
-  D1 Classic HH13 (pp+pa+18F+19F) (chi2=1.20): pred=+0.0410+-0.0055(h)+-0.0097(nuc)
-    Johnson03: 2.92s (p=0.0034) | Chakrab24: 3.13s | Pandey25: 3.84s (p=0.0001)
-    With QRPA+PDG kZ0 (+0.0091): Johnson03=3.39s | Pandey25=4.29s
-  D2 Full 2026 HPV (D1+NPDG+n3He) (chi2=8.90): pred=+0.0438+-0.0052(h)+-0.0092(nuc)
-    Johnson03: 2.83s (p=0.0047) | Chakrab24: 3.04s | Pandey25: 3.76s (p=0.0002)
-    With QRPA+PDG kZ0 (+0.0091): Johnson03=3.30s | Pandey25=4.21s
-  D3 Pure Few-Nucleon A<=4 (pp+pa+N+He) (chi2=2.07): pred=+0.0527+-0.0065(h)+-0.0106(nuc)
-    Johnson03: 2.23s (p=0.0256) | Chakrab24: 2.43s | Pandey25: 3.14s (p=0.0017)
-    With QRPA+PDG kZ0 (+0.0091): Johnson03=2.68s | Pandey25=3.58s
-  D5 Gardner-Muralidhara 2026 NLO pQCD+LQCD (DDH): pred=+0.0282+-0.0021(h)+-0.0052(nuc) -> Johnson03=4.12s, Pandey25=5.07s
+  >>> 133Cs ChEFT NLO+TPE Derived Two-Tier Uncertainty Budget <<<
+  LEC      Central | +-Calc   (%) |   EDF   Reg  Spin  Pair    Op   PVC   Def | 2p2h* |  +-Tot   (%)
+  h_pi1     +45.65 |   5.15 11.3% |  2.11  1.55  2.97  0.70  0.53  0.73  3.09 |  2.36 |   5.67 12.4%
+  C_0        +8.94 |   1.42 15.9% |  0.54  1.02  0.33  0.13  0.30  0.22  0.64 |  0.42 |   1.48 16.6%
+  C_1        -3.80 |   0.44 11.7% |  0.18  0.22  0.12  0.05  0.15  0.06  0.27 |  0.16 |   0.47 12.4%
+  C_2        -3.30 |   0.43 13.2% |  0.14  0.19  0.23  0.04  0.14  0.05  0.23 |  0.14 |   0.46 13.8%
+  C_3        +0.31 |   0.09 27.4% |  0.03  0.01  0.06  0.01  0.04  0.01  0.02 |  0.02 |   0.09 28.2%
+  C_4        -6.52 |   0.98 15.0% |  0.36  0.42  0.51  0.11  0.37  0.13  0.46 |  0.35 |   1.04 15.9%
+  Chiral order breakdown (GM26): LO_OPE=+0.0107, NLO_TPE=+0.0003, NLO_ct=+0.0339 => sum=+0.0449; Weinberg N2LO_est(m_pi/k_F)=0.0087/0.0155
+  GM2026 ChEFT kappa_a^Hax = +0.0449 +- 0.0031(LEC) +- 0.0067(calc) | +- 0.0070(tot)
+    vs Johnson03: calc=3.02s | tot(incl 2p2h*)=2.99s | +N2LO(m_pi/k_F)=2.69s/2.25s | PDG kZ0: 3.54s(calc)/3.51s(tot)
+    vs Chakrab24: calc=3.24s | tot(incl 2p2h*)=3.22s | +N2LO(m_pi/k_F)=2.89s/2.42s | PDG kZ0: 3.76s(calc)/3.73s(tot)
+    vs Pandey25 : calc=4.00s | tot(incl 2p2h*)=3.97s | +N2LO(m_pi/k_F)=3.60s/3.05s | PDG kZ0: 4.49s(calc)/4.46s(tot)
 
-  --- Correlated 205Tl / 133Cs Ratio across 7 EDFs x 2 SRCs: -6.998 +- 0.347 (5.0%, total w/ coll+2p2h: 17.8%) ---
-    Johnson03 vs Seattle     : Tl_pred = -0.686 +- 0.166 vs +0.376(400) -> 2.45 sigma
-    Pandey25  vs Seattle     : Tl_pred = -0.833 +- 0.190 vs +0.376(400) -> 2.73 sigma
-    Johnson03 vs Sea+Oxf avg : Tl_pred = -0.686 +- 0.166 vs +0.190(283) -> 2.67 sigma
-    Pandey25  vs Sea+Oxf avg : Tl_pred = -0.833 +- 0.190 vs +0.190(283) -> 3.00 sigma
+  >>> 205Tl ChEFT NLO+TPE Derived Two-Tier Uncertainty Budget <<<
+  LEC      Central | +-Calc   (%) |   EDF   Reg  Spin  Pair    Op   PVC   Def | 2p2h* |  +-Tot   (%)
+  h_pi1     -35.54 |   3.79 10.7% |  2.61  1.33  1.59  1.05  1.06  1.02  0.00 | 14.20 |  14.70 41.4%
+  C_0        -7.48 |   1.24 16.6% |  0.69  0.85  0.24  0.20  0.45  0.22  0.00 |  2.78 |   3.04 40.6%
+  C_1        +2.55 |   0.34 13.2% |  0.22  0.16  0.09  0.07  0.15  0.07  0.00 |  0.90 |   0.96 37.7%
+  C_2        +2.06 |   0.30 14.6% |  0.16  0.13  0.13  0.06  0.16  0.06  0.00 |  0.74 |   0.80 38.8%
+  C_3        +0.64 |   0.14 21.1% |  0.06  0.05  0.05  0.02  0.10  0.02  0.00 |  0.37 |   0.39 61.0%
+  C_4        +5.38 |   0.86 16.0% |  0.47  0.37  0.30  0.15  0.50  0.16  0.00 |  2.22 |   2.38 44.2%
+  Chiral order breakdown (GM26): LO_OPE=-0.0754, NLO_TPE=-0.0027, NLO_ct=-0.2741 => sum=-0.3522; Weinberg N2LO_est(m_pi/k_F)=0.0702/0.1258
+  GM2026 ChEFT kappa_a^Hax = -0.3522 +- 0.0231(LEC) +- 0.0521(calc) | +- 0.1442(tot)
+
+  --- Global 2026 Hadronic PV Fits & 133Cs Tension (Tier-1 Computed vs Tier-2 incl. 2p2h*) ---
+  D1 Classic HH13 (pp+pa+18F+19F) (chi2=1.22): pred=+0.0408+-0.0052(h) +- 0.0092(calc) | +- 0.0094(tot)
+    [Calc] Johnson03: 2.98s (p=0.0029) | Chakrab24: 3.19s | Pandey25: 3.91s (p=0.0001) | PDG kZ0: 3.46s-4.36s
+    [Tot ] Johnson03: 2.97s (p=0.0030) | Chakrab24: 3.17s | Pandey25: 3.89s (p=0.0001) | PDG kZ0: 3.44s-4.34s
+  D2 Full 2026 HPV (D1+NPDG+n3He) (chi2=8.91): pred=+0.0436+-0.0049(h) +- 0.0085(calc) | +- 0.0088(tot)
+    [Calc] Johnson03: 2.90s (p=0.0038) | Chakrab24: 3.11s | Pandey25: 3.84s (p=0.0001) | PDG kZ0: 3.38s-4.31s
+    [Tot ] Johnson03: 2.88s (p=0.0040) | Chakrab24: 3.09s | Pandey25: 3.82s (p=0.0001) | PDG kZ0: 3.36s-4.28s
+  D3 Pure Few-Nucleon A<=4 (pp+pa+N+He) (chi2=2.07): pred=+0.0527+-0.0065(h) +- 0.0098(calc) | +- 0.0101(tot)
+    [Calc] Johnson03: 2.28s (p=0.0227) | Chakrab24: 2.48s | Pandey25: 3.21s (p=0.0013) | PDG kZ0: 2.74s-3.65s
+    [Tot ] Johnson03: 2.26s (p=0.0238) | Chakrab24: 2.46s | Pandey25: 3.18s (p=0.0015) | PDG kZ0: 2.72s-3.62s
+  D5 Gardner-Muralidhara 2026 NLO pQCD+LQCD (DDH): pred=+0.0282+-0.0024(h) +- 0.0047(calc) | +- 0.0049(tot)
+    [Calc] Johnson03=4.14s | Chakrab24=4.38s | Pandey25=5.10s | PDG kZ0: 4.68s-5.61s
+    [Tot ] Johnson03=4.13s | Chakrab24=4.36s | Pandey25=5.08s | PDG kZ0: 4.67s-5.60s
+  [Robustness] D2 with mu_PVC-calibrated 133Cs 2p-2h (Delta_gs=-0.099): sig_nuc=0.0102 -> Johnson03=2.77s, Pandey25=3.69s
+  [Robustness] D2 with +20% 19F theory allowance: pred=+0.0438+-0.0052(h) -> Johnson03=2.86s, Pandey25=3.79s
+
+  --- Fully Propagated Correlated 205Tl / 133Cs Ratio (at D2 global HPV fit, ZERO hardcoded fractions) ---
+  Central R(Tl/Cs) = -7.005  (14-point EDFxSRC mean=-6.995 +- 0.347 [5.0%])
+  Tier-1 Computed Within-Model Error: +- 0.822 (11.7%):
+    EDF=0.359 (5.1%) | SRC=0.023 (0.3%) [EDF+SRC=0.360, 5.1%]
+    Spin=0.177 (2.5%) | Pair=0.235 (3.4%) | Op=0.139 (2.0%)
+    PVC=0.329 (4.7%, mean_mult=0.956+-0.015) | Def(Cs +-0.10)=0.561 (8.0%) | h(D2)=0.129 (1.8%)
+  Tier-2 Empirically mu-Calibrated 2p-2h Allowance*: +- 2.744 (39.2%; Cs=-4.8%, Tl=-38.9%)
+  Tier-2 Total Ratio Error (calc + 2p2h*): R = -7.01 +- 2.86 (40.9%) [Directional mu-quenched R_dir = -4.50]
+  Ratio stability across weak-coupling sets: D1=-7.24 | D2=-7.01 | D3=-7.08 | DDH_BV=-6.94 | GM26_DDH=-7.60 | GM26_ChEFT=-7.85
+  133Cs vs 205Tl Tension (Tier-1 Computed vs Tier-2 incl. 2p2h* vs Directional mu-quenched):
+    Johnson03 vs Seattle     : [Calc] -0.687+-0.138 -> 2.51s | [Tot] -0.687+-0.302 -> 2.12s | [DirQ] -0.441+-0.089 -> 1.99s
+    Pandey25  vs Seattle     : [Calc] -0.834+-0.154 -> 2.82s | [Tot] -0.834+-0.361 -> 2.24s | [DirQ] -0.535+-0.099 -> 2.21s
+    Johnson03 vs Sea+Oxf avg : [Calc] -0.687+-0.138 -> 2.78s | [Tot] -0.687+-0.302 -> 2.12s | [DirQ] -0.441+-0.089 -> 2.13s
+    Pandey25  vs Sea+Oxf avg : [Calc] -0.834+-0.154 -> 3.18s | [Tot] -0.834+-0.361 -> 2.23s | [DirQ] -0.535+-0.099 -> 2.42s
+  [2p2h* Proxy Sensitivity] Transfer factor eta_(1-/1+) & naive |Delta_mu/mu| comparison:
+    eta=0.5: Cs D2 z(J03/P25)=2.89s/3.83s | sig(R)=1.60 (22.8%) | Cs-Tl z(J03-Sea/P25-SeaOxf)=2.39s/2.83s
+    eta=1.0: Cs D2 z(J03/P25)=2.88s/3.82s | sig(R)=2.86 (40.9%) | Cs-Tl z(J03-Sea/P25-SeaOxf)=2.12s/2.23s
+    eta=1.5: Cs D2 z(J03/P25)=2.86s/3.79s | sig(R)=4.20 (59.9%) | Cs-Tl z(J03-Sea/P25-SeaOxf)=1.82s/1.75s
+    naive |dmu/mu_QRPA| (Cs 2.4%, Tl 26.0%): sig(R)=2.01 (28.6%) | Cs-Tl z(J03-Sea/P25-SeaOxf)=2.31s/2.63s
+    naive |dmu/mu_exp|  (Cs 2.4%, Tl 35.2%): sig(R)=2.60 (37.1%) | Cs-Tl z(J03-Sea/P25-SeaOxf)=2.18s/2.35s
+
+  --- Fully Propagated Correlated 7-EDF ChEFT (GM26) 205Tl / 133Cs Ratio (ZERO hardcoded fractions) ---
+  Central R_ChEFT(Tl/Cs) = -7.852 | Tier-1 Calc: +- 0.908 (11.6%) | Tier-2 Tot: +- 3.149 (40.1%) [DirQ=-5.11]
+    EDF=0.367 (4.7%) | Reg+SRC=0.041 (0.5%) | Spin=0.201 (2.6%) | Pair=0.243 (3.1%)
+    Op=0.177 (2.3%) | PVC=0.396 (5.0%, mult=0.952+-0.015) | Def=0.631 (8.0%) | LEC=0.040 (0.5%) | 2p2h*=3.015 (38.4%)
+    ChEFT Johnson03 vs Seattle     : [Calc] -0.769+-0.154 -> 2.67s | [Tot] -0.769+-0.333 -> 2.20s | [DirQ] -0.501+-0.100 -> 2.13s
+    ChEFT Pandey25  vs Sea+Oxf avg : [Calc] -0.934+-0.172 -> 3.40s | [Tot] -0.934+-0.398 -> 2.30s | [DirQ] -0.608+-0.112 -> 2.62s
 
 ================================================================================
-ALL VERIFICATION CHECKS PASSED (exit 0) in 47.5 s!
+ALL VERIFICATION CHECKS PASSED (exit 0) in 80.7 s!
 ================================================================================

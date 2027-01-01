@@ -3,78 +3,131 @@ PILLAR 1: DSB+BSE REPRODUCTION OF arXiv:2606.04821 & EXACT PH DUALITY THEOREM
 ==============================================================================
   PH duality (mu=-1.44, d=+0.14 <-> +1.44, -0.14): |dDelta|=5.6e-17, |dn|=2.8e-17, |dmup|=0.0e+00, |dlam|=1.8e-15
   PH duality (mu=+0.00, d=+0.10 <-> -0.00, -0.10): |dDelta|=5.6e-17, |dn|=1.1e-16, |dmup|=8.9e-16, |dlam|=3.3e-15
+  2606.04821 Fig.1(a) (J=0.5, U=7) d=-0.07: Tc=0.3*T_BSE=0.01434 (lam=1.0001, Delta=0.3744)
   2606.04821 Fig.1(a) (J=0.5, U=7) d=-0.05: Tc=0.3*T_BSE=0.01447 (lam=1.0001, Delta=0.3840)
+  2606.04821 Fig.1(a) (J=0.5, U=7) d=-0.03: Tc=0.3*T_BSE=0.01426 (lam=1.0002, Delta=0.3943)
   2606.04821 Fig.1(a) (J=0.5, U=7) d=+0.00: Tc=0.3*T_BSE=0.01169 (lam=1.0001, Delta=0.4122)
   2606.04821 Fig.1(a) (J=0.5, U=7) d=+0.04: Tc=0.3*T_BSE=0.00000 (lam=0.5237, Delta=0.4136)
+  2606.04821 Fig.1(a) (J=0.5, U=7) d=+0.14: Tc=0.3*T_BSE=0.01167 (lam=1.0003, Delta=0.3635)
+  2606.04821 Fig.1(a) (J=0.5, U=7) d=+0.18: Tc=0.3*T_BSE=0.01270 (lam=0.9989, Delta=0.3406)
   2606.04821 Fig.1(a) (J=0.5, U=7) d=+0.20: Tc=0.3*T_BSE=0.01263 (lam=0.9991, Delta=0.3295)
-  Reproduced peaks: Tc^(e,max)=0.01447 (pub 0.01406), Tc^(h,max)=0.01263 (pub 0.01234), ratio=1.1457 (pub 1.139; rel diff 0.59%)
+  Reproduced DSB peaks: Tc^(e,max)=0.01447 (at d=-0.05; pub 0.01406), Tc^(h,max)=0.01270 (at d=+0.18; pub 0.01234), ratio=1.1391 (pub 1.1394; rel diff 0.02%)
   [PASS] Pillar 1 verified [10.9s]
 
 ==============================================================================
 PILLAR 2: ANALYTICAL O(V^2) VBS SHIFT & CONTINUUM LOGARITHMIC BCS TAIL THEOREM
 ==============================================================================
-  VBS shift Asymptotic perturbative (V=0.1, U=20, J=0.5): ana d=+0.000222 (nchi2=0.000245, nzeta2=0.000024) | DSB(d=d_ana): nchi=0.000245, nzeta=0.000024, mup=9.9780 (U/2=10.0)
-  VBS shift 2606.04821 Fig1b (V=0.5, U=20, J=0.3)       : ana d=+0.005821 (nchi2=0.006444, nzeta2=0.000623) | DSB(d=d_ana): nchi=0.006590, nzeta=0.000769, mup=9.6429 (U/2=10.0)
-  VBS shift 2606.04821 baseline (V=0.5, U=7, J=0.5)     : ana d=+0.025203 (nchi2=0.028501, nzeta2=0.003299) | DSB(d=d_ana): nchi=0.029667, nzeta=0.004464, mup=2.8715 (U/2=3.5)
-  VBS shift PH-symmetric NN (V=0.5, U=7, J=0.5, mu=0)   : ana d=+0.000000 (nchi2=0.021260, nzeta2=0.021260) | DSB(d=d_ana): nchi=0.022871, nzeta=0.022871, mup=3.5000 (U/2=3.5)
-  VBS shift 15 GPa DFT n_c0=0.60 (V=0.5, U=7, J=0.5)    : ana d=+0.023323 (nchi2=0.031986, nzeta2=0.008663) | DSB(d=d_ana): nchi=0.035076, nzeta=0.011753, mup=2.7657 (U/2=3.5)
-  VBS continuum-k T=0.0160: lam_BSE=0.41421, K(0,0)=1.10616, -ImSc(w0)/w0=0.16737
-  VBS continuum-k T=0.0080: lam_BSE=0.48739, K(0,0)=1.10490, -ImSc(w0)/w0=0.16861
-  VBS continuum-k T=0.0040: lam_BSE=0.55970, K(0,0)=1.10462, -ImSc(w0)/w0=0.16863
-  VBS continuum-k T=0.0020: lam_BSE=0.63479, K(0,0)=1.08943, -ImSc(w0)/w0=0.17289
-  Theorem 2 check: d(lam)/dln(1/T) = 0.10832 vs analytical K(0,0)*tilde_rho_4(0) = 0.10958
-  Extrapolated bare (U_c=0) BCS tail inside VBS: T_BSE ~ 6.87e-05t (0.3*T_BSE ~ 2.06e-05t)
-  [PASS] Pillar 2 verified [18.5s]
+  VBS shift Asymptotic perturbative (V=0.1, U=20, J=0.5): ana d=+0.000222 (nchi2=0.000245, nzeta2=0.000024) | DSB: nchi=0.000245, nzeta=0.000024, mup=9.9780
+  VBS shift 2606.04821 Fig1b (V=0.5, U=20, J=0.3)       : ana d=+0.005821 (nchi2=0.006444, nzeta2=0.000623) | DSB: nchi=0.006590, nzeta=0.000769, mup=9.6429
+  VBS shift 2606.04821 baseline (V=0.5, U=7, J=0.5)     : ana d=+0.025203 (nchi2=0.028501, nzeta2=0.003299) | DSB: nchi=0.029667, nzeta=0.004464, mup=2.8715
+  VBS shift PH-symmetric NN (V=0.5, U=7, J=0.5, mu=0)   : ana d=+0.000000 (nchi2=0.021260, nzeta2=0.021260) | DSB: nchi=0.022871, nzeta=0.022871, mup=3.5000
+  VBS shift 15 GPa DFT n_c0=0.60 (V=0.5, U=7, J=0.5)    : ana d=+0.023321 (nchi2=0.031985, nzeta2=0.008664) | DSB: nchi=0.035074, nzeta=0.011753, mup=2.7658
+  VBS continuum-k T=0.0160 (M=1024): lam_BSE=0.41421, K(0,0)=1.10616, -ImSc(w0)/w0=0.16737
+  VBS continuum-k T=0.0080 (M=1024): lam_BSE=0.48739, K(0,0)=1.10490, -ImSc(w0)/w0=0.16861
+  VBS continuum-k T=0.0040 (M=2048): lam_BSE=0.55970, K(0,0)=1.10462, -ImSc(w0)/w0=0.16863
+  VBS continuum-k T=0.0020 (M=4096): lam_BSE=0.63359, K(0,0)=1.10411, -ImSc(w0)/w0=0.16861
+  Theorem 2 check: d(lam)/dln(1/T) = 0.10660 vs analytical K(0,0)*tilde_rho_4(0) = 0.11000
+  Extrapolated bare (U_c=0) BCS tail inside VBS: T_BSE ~ 6.43e-05t (0.3*T_BSE ~ 1.93e-05t)
+  [PASS] Pillar 2 verified [18.2s]
 
 ==============================================================================
-PILLAR 3: DSB SENSITIVITY TO 15 GPa DFT DISPERSION, J_eff(delta_d), & J_c(U)
+PILLAR 3: DSB SENSITIVITY TO 15 GPa DFT DISPERSION, J_eff(delta_d), & J_c(U=7)
 ==============================================================================
-  15 GPa DFT c-band (tp=-0.1572, tpp=0.1116, n_c0=0.60): mu=-1.1831, E_VHS(pi,0)=+0.1081t (vs NN +1.4400t)
-  15 GPa DFT (J=0.5, U=7): Tc(-0.05)=0.01510, Tc(+0.04, VBS)=0.01331 (GAP CLOSED!), Tc(+0.10)=0.01441, ratio=1.0476
-  Baseline + J_eff=0.5(1-|d|)^2: Tc(-0.03)=0.01379, Tc(+0.14)=0.01013, ratio=1.3620 (boosted from 1.145!)
-  Continuum-k J_c(U=7, T=0.003): NN lam(J=0.22)=1.1396 > 1 > lam(J=0.30)=0.9158 (Jc=0.264); 15GPa DFT lam(J=1.40)=1.1215 > 1 (Jc > 1.40, >5.3x larger!)
-  [PASS] Pillar 3 verified [31.2s]
+  15 GPa DFT n_c0=0.50 (mu=-1.4084, E_VHS=+0.3335t): Tc_e_max=0.01506 (d=-0.05), Tc(+0.04)=0.01054 (GAP CLOSED!), Tc_h_max=0.01388 (d=+0.14), ratio=1.0850
+  15 GPa DFT n_c0=0.60 (mu=-1.1831, E_VHS=+0.1081t): Tc_e_max=0.01510 (d=-0.05), Tc(+0.04)=0.01331 (GAP CLOSED!), Tc_h_max=0.01449 (d=+0.12), ratio=1.0416
+  15 GPa DFT n_c0=0.75 (mu=-0.9668, E_VHS=-0.1081t): Tc_e_max=0.01506 (d=-0.07), Tc(+0.04)=0.01425 (GAP CLOSED!), Tc_h_max=0.01482 (d=+0.10), ratio=1.0161
+  Baseline NN + J_eff=0.5(1-|d|)^2: Tc(-0.03)=0.01379, Tc(+0.16)=0.01031, ratio=1.3378 (boosted from 1.139!)
+  Continuum-k J_c(U=7, T=0.003): NN lam(J=0.22)=1.1396 > lam(0.264)=1.0013 > 1 > lam(0.266)=0.9959 > lam(0.30)=0.9158 (Jc=0.2645); 15GPa DFT lam(J=1.40)=1.1215 > 1 (Jc > 1.40, >5.29x larger!)
+  [PASS] Pillar 3 verified [42.4s]
 
 ==============================================================================
-PILLAR 4: ED-CDMFT UNIT TESTS & EXACT MANY-BODY PH DUALITY
+PILLAR 4: ED-CDMFT UNIT TESTS (2-ORB DIMER & 4-ORB KANAMORI) & PH DUALITY
 ==============================================================================
-  Non-interacting Nambu G_imp max err: 2.61e-13
-  Atomic dimer Model A (J=0.5, tp=0)    : gap_ED=0.50000000, exact=0.50000000, err=0.00e+00
-  Atomic dimer Model B (tp=0.9354, U=7) : gap_ED=0.46862697, exact=0.46862697, err=4.44e-16
-  Interacting Lanczos vs full Lehmann (Model A (J=0.5)): max err=8.87e-13
-  Interacting Lanczos vs full Lehmann (Model B (tp=0.9354)): max err=6.10e-13
-  Many-body ED-CDMFT PH duality (mu_c=0): mu_d=1.5 (d=+0.0932, |phi_d|=0.05002) <-> mu_d=5.5 (d=-0.0932, |phi_d|=0.05002); mu_d=3.5 (d=-0.0000, |phi_d|=0.03317, VBS closed!)
-  [PASS] Pillar 4 verified [40.8s]
+  4A. Non-interacting 2-orb Nambu G_imp max err: 2.61e-13
+  4B. Atomic dimer Model A (J=0.5, tp=0)    : gap_ED=0.50000000, exact=0.50000000, err=0.00e+00
+  4B. Atomic dimer Model B (tp=0.9354, U=7) : gap_ED=0.46862697, exact=0.46862697, err=4.44e-16
+  4C. Interacting Lanczos vs full Lehmann (Model A (J=0.5)): max err=8.87e-13 (normal D=0 err=8.20e-13)
+  4C. Interacting Lanczos vs full Lehmann (Model B (tp=0.9354)): max err=6.10e-13 (normal D=0 err=2.39e-12)
+  4C. Full Lehmann T=0.068 (nt_window=3, cut=1e-10 vs ALL 4096 states, cut=1e-12): max err=6.11e-09
+  4D. Many-body ED-CDMFT PH duality (mu_c=0): mu_d=1.5 (d=+0.0932, |phi_d|=0.05001) <-> mu_d=5.5 (d=-0.0932, |phi_d|=0.05001); mu_d=3.5 (d=-0.0000, |phi_d|=0.03317, VBS closed!)
+  4E. 4-orb Kanamori multiplets (^3A2=2.8, ^1E=5.6, ^1A1=8.4) err=5.33e-15; SU(2)xSO(2) comm err=3.55e-15; non-int 4-orb Nambu G_imp err=4.18e-13
+  4F. Decoupled-layer Hubbard control (U=7, t_perp=0, J=0, V=0): n_b=1 spurious |Phi_spm|=0.07241 (cost=8.82) vs n_b=2 artifact-free |Phi_spm|=0.000000 (cost=2.18)
+  [PASS] Pillar 4 verified [46.6s]
 
 ==============================================================================
-PILLAR 5: NON-PERTURBATIVE ED-CDMFT ACROSS MODELS A, B, AND C (+ DIAGNOSTICS)
+PILLAR 5: NON-PERTURBATIVE ED-CDMFT ACROSS MODELS A, B, C (J_H=0) & D (J_H>0)
 ==============================================================================
-  --- 5A. Model A (t-V-J-U, U=7, J=0.5 vs J=0.25, V=0.5, mu_c=-1.44, n_b=3) ---
-    mu_d= 0.5 | d_d=+0.1379 | |phi_d|=0.02524 |phi_on|=0.00000 |phi_c|=0.02159 S1S2=-0.5245
-    mu_d= 2.5 | d_d=+0.0401 | |phi_d|=0.00001 |phi_on|=0.00000 |phi_c|=0.00003 S1S2=-0.6710
-    mu_d= 4.5 | d_d=+0.0024 | |phi_d|=0.02024 |phi_on|=0.00000 |phi_c|=0.04473 S1S2=-0.6527
-    mu_d= 5.0 | d_d=-0.0251 | |phi_d|=0.03971 |phi_on|=0.00000 |phi_c|=0.06458 S1S2=-0.5914
-    mu_d= 5.5 | d_d=-0.0711 | |phi_d|=0.05895 |phi_on|=0.00000 |phi_c|=0.06361 S1S2=-0.5116
-    Model A J=0.25 at VBS center (mu_d=2.4, d_d=+0.0456): |phi_d|=0.00490 > 0 (DOMES MERGED!)
-    Model A finite-T Lehmann (n_b=2): at T=0.015 mu_d=0.5 |phi_d|=0.02156 (nb=3: 0.02524); at T=0.065: h-peak |phi_d|=0.00159 (normal!) vs e-dome |phi_d|=0.02962 (still SC -> Tc^e > 0.065 > Tc^h!)
+  --- 5A-1. Model A Dense Doping Scans (t-V-J-U, U=7, J=0.5, mu_c=-1.44, n_b=3, T=0.015) ---
+    [Hole] mu_d= 0.50 | d_d=+0.13789 | |Phi_d|=0.02519 |Phi_c|=0.02155 |Phi_on|=0.0e+00 S1S2=-0.5246 it=40
+    [Hole] mu_d= 0.25 | d_d=+0.19362 | |Phi_d|=0.06365 |Phi_c|=0.03335 |Phi_on|=6.9e-18 S1S2=-0.4369 it=31
+    [Hole] mu_d= 0.18 | d_d=+0.23165 | |Phi_d|=0.08592 |Phi_c|=0.03689 |Phi_on|=6.9e-18 S1S2=-0.3802 it=29
+    [Hole] mu_d= 0.14 | d_d=+0.26875 | |Phi_d|=0.10020 |Phi_c|=0.03763 |Phi_on|=0.0e+00 S1S2=-0.3269 it=30
+    [Hole] mu_d= 0.10 | d_d=+0.32290 | |Phi_d|=0.10827 |Phi_c|=0.03559 |Phi_on|=6.9e-18 S1S2=-0.2516 it=34
+    [Hole] mu_d= 0.04 | d_d=+0.40864 | |Phi_d|=0.09313 |Phi_c|=0.02758 |Phi_on|=0.0e+00 S1S2=-0.1403 it=35
+    [Hole] mu_d= 0.00 | d_d=+0.44826 | |Phi_d|=0.07507 |Phi_c|=0.02234 |Phi_on|=6.9e-18 S1S2=-0.0956 it=31
+    [VBS ] mu_d= 1.40 | d_d=+0.07258 | |Phi_d|=0.00001 |Phi_c|=0.00002 S1S2=-0.6270 it=48
+    [VBS ] mu_d= 2.50 | d_d=+0.04014 | |Phi_d|=0.00001 |Phi_c|=0.00001 S1S2=-0.6710 it=28
+    [VBS ] mu_d= 3.40 | d_d=+0.02495 | |Phi_d|=0.00001 |Phi_c|=0.00003 S1S2=-0.6843 it=48
+    [Elec] mu_d= 4.50 | d_d=+0.00235 | |Phi_d|=0.02025 |Phi_c|=0.04476 |Phi_on|=0.0e+00 S1S2=-0.6527 it=27
+    [Elec] mu_d= 5.00 | d_d=-0.02511 | |Phi_d|=0.03973 |Phi_c|=0.06459 |Phi_on|=0.0e+00 S1S2=-0.5914 it=19
+    [Elec] mu_d= 5.20 | d_d=-0.04093 | |Phi_d|=0.04729 |Phi_c|=0.06617 |Phi_on|=1.0e-17 S1S2=-0.5613 it=14
+    [Elec] mu_d= 5.50 | d_d=-0.07109 | |Phi_d|=0.05897 |Phi_c|=0.06362 |Phi_on|=6.9e-18 S1S2=-0.5116 it=14
+    [Elec] mu_d= 6.00 | d_d=-0.14779 | |Phi_d|=0.08286 |Phi_c|=0.05072 |Phi_on|=2.1e-17 S1S2=-0.4119 it=17
+    [Elec] mu_d= 6.60 | d_d=-0.36237 | |Phi_d|=0.13347 |Phi_c|=0.02579 |Phi_on|=4.2e-17 S1S2=-0.2154 it=16
+    [Elec] mu_d= 6.69 | d_d=-0.44043 | |Phi_d|=0.13890 |Phi_c|=0.02040 |Phi_on|=1.4e-17 S1S2=-0.1570 it=12
+    [Elec] mu_d= 6.80 | d_d=-0.59843 | |Phi_d|=0.08287 |Phi_c|=0.00845 |Phi_on|=0.0e+00 S1S2=-0.0416 it=26
+    Model A (n_b=3, T=0.015) DENSE PEAK RATIOS: |Phi_c|^(e,max)/|Phi_c|^(h,max) = 0.06617/0.03763 = 1.7586; |Phi_d|^(e,max)/|Phi_d|^(h,max) = 0.13890/0.10827 = 1.2829
+    Model A n_b=2 vs n_b=3 check (T=0.015): mu_d=0.14 |Phi_c|=0.03836 (n_b=3: 0.03763), mu_d=5.20 |Phi_c|=0.06710 (n_b=3: 0.06617), n_b=2 ratio=1.7492
+    Model A J=0.25 at VBS center (mu_d=2.4, d_d=+0.0456): |Phi_d|=0.00488 > 0 (MERGED!)
 
-  --- 5B. Model B (actual Eq. (1), coherent t_perp=0.9354, 4tp^2/U=0.5, J=0, n_b=3) --- [178.1s]
-    mu_d= 1.0 | d_d=+0.1182 | |phi_d|=0.00002 |phi_c|=0.00003 S1S2=-0.5117
-    mu_d= 2.5 | d_d=+0.0462 | |phi_d|=0.00001 |phi_c|=0.00002 S1S2=-0.6079
-    mu_d= 4.5 | d_d=-0.0369 | |phi_d|=0.00002 |phi_c|=0.00002 S1S2=-0.5189
-    mu_d= 5.0 | d_d=-0.0760 | |phi_d|=0.00003 |phi_c|=0.00001 S1S2=-0.4667
+  --- 5A-2. Model A Converged Finite-T Tc(delta_d) Across BOTH Domes (n_b=2 Full Lehmann, nt_window=3) --- [77.6s]
+    [Hole] mu_d=0.00 (d_d=+0.4457): Tc = 0.04548 (bracket [0.04506, 0.04560])
+    [Hole] mu_d=0.10 (d_d=+0.3308): Tc = 0.06247 (bracket [0.06217, 0.06255])
+    [Hole] mu_d=0.16 (d_d=+0.2446): Tc = 0.06597 (bracket [0.06568, 0.06598])
+    [Hole] mu_d=0.19 (d_d=+0.2162): Tc = 0.06528 (bracket [0.06494, 0.06529])
+    [Hole] mu_d=0.50 (d_d=+0.1337): Tc = 0.04114 (bracket [0.04067, 0.04114])
+    [Elec] mu_d=4.60 (d_d=+0.0030): Tc = 0.04953 (bracket [0.04900, 0.04953])
+    [Elec] mu_d=5.30 (d_d=-0.0460): Tc = 0.06909 (bracket [0.06867, 0.06914])
+    [Elec] mu_d=5.75 (d_d=-0.1033): Tc = 0.07173 (bracket [0.07134, 0.07176])
+    [Elec] mu_d=6.30 (d_d=-0.2322): Tc = 0.06633 (bracket [0.06601, 0.06636])
+    Model A Finite-T Peaks (n_b=2 full Lehmann): Tc^(h,max)=0.06597 (d_d=+0.2446), Tc^(e,max)=0.07173 (d_d=-0.1033), ratio = 1.0873
+    Direct stability check: T=0.065 hole peak (mu_d=0.16, d_d=+0.2431): seed grows (r=1.0133>1), converged |Phi_d|=0.02841 (it=10, diff=9.7e-05)
+    Direct stability check: T=0.068 hole peak (mu_d=0.16, d_d=+0.2491): seed decays (r=0.9728<1); elec peak (mu_d=5.75, d_d=-0.1026): seed grows (r=1.0473>1), converged |Phi_d|=0.03722 (it=50, diff=9.4e-05)
 
-  --- 5C. Model C (2508.04554, n_b=3): Full scan, reversed peak hierarchy & diagnostics --- [191.2s]
-    mu_d= 1.8 | d_d=+0.0880 (n_d=0.9120) | |phi_d|=0.02293 |phi_c|=0.03115 S1S2=-0.4258 | A_gam(M)=0.8831 A_del(G)=0.0322
-    mu_d= 2.2 | d_d=+0.0578 (n_d=0.9422) | |phi_d|=0.01652 |phi_c|=0.03251 S1S2=-0.4867 | A_gam(M)=0.6252 A_del(G)=0.0165
-    mu_d= 3.5 | d_d=+0.0021 (n_d=0.9979) | |phi_d|=0.00527 |phi_c|=0.00941 S1S2=-0.5046 | A_gam(M)=0.0684 A_del(G)=0.0339
-    mu_d= 4.0 | d_d=-0.0212 (n_d=1.0212) | |phi_d|=0.00488 |phi_c|=0.00686 S1S2=-0.4858 | A_gam(M)=0.0556 A_del(G)=0.0702
-    mu_d= 5.0 | d_d=-0.0908 (n_d=1.0908) | |phi_d|=0.01354 |phi_c|=0.00731 S1S2=-0.3999 | A_gam(M)=0.0579 A_del(G)=1.4842
-    mu_d= 5.5 | d_d=-0.1771 (n_d=1.1771) | |phi_d|=0.00001 |phi_c|=0.00000 S1S2=-0.2775 | A_gam(M)=0.2003 A_del(G)=0.1724
-    Model C peak ratios (e-dome / h-dome): |phi_d| ratio = 0.5904 < 1, |phi_c| ratio = 0.2249 < 1 (REVERSED vs 2606.04821!)
-    Model C-DFT15GPa (tp=1.311, J_H=0): hole (d=+0.0912) |phi_d|=0.00244, elec (d=-0.0628) |phi_d|=0.00000 (e-dome quenched!)
-  [PASS] Pillar 5 verified [206.9s]
+  --- 5B. Model B (coherent t_perp=0.9354 vs 0.60, J=0, t_z=0, n_b=3, T=0.015) --- [133.1s]
+    t_perp=0.9354 mu_d= 1.0 | d_d=+0.1182 | |Phi_d|=0.00002 |Phi_c|=0.00003 S1S2=-0.5117
+    t_perp=0.9354 mu_d= 2.5 | d_d=+0.0462 | |Phi_d|=0.00001 |Phi_c|=0.00002 S1S2=-0.6079
+    t_perp=0.9354 mu_d= 4.5 | d_d=-0.0369 | |Phi_d|=0.00002 |Phi_c|=0.00002 S1S2=-0.5189
+    t_perp=0.9354 mu_d= 5.0 | d_d=-0.0760 | |Phi_d|=0.00002 |Phi_c|=0.00001 S1S2=-0.4667
+    t_perp=0.6000 mu_d= 1.0 | d_d=+0.1266 | |Phi_d|=0.01623 |Phi_c|=0.01905 (SC restored!)
+    t_perp=0.6000 mu_d= 4.5 | d_d=-0.0364 | |Phi_d|=0.00805 |Phi_c|=0.00961 (SC restored!)
+
+  --- 5C. Model C (J_H=0 SC II-only dispersive model, n_b=3, T=0 Lanczos, T_grid=0.015) --- [150.5s]
+    mu_d=1.75 | d_d=+0.0935 (n_d=0.9065) | |Phi_d|=0.02301 |Phi_c|=0.02926 S1S2=-0.4122 | A_gam(M)=0.874 A_del(G)=0.038
+    mu_d=1.80 | d_d=+0.0880 (n_d=0.9120) | |Phi_d|=0.02293 |Phi_c|=0.03115 S1S2=-0.4258 | A_gam(M)=0.883 A_del(G)=0.032
+    mu_d=2.00 | d_d=+0.0708 (n_d=0.9292) | |Phi_d|=0.02021 |Phi_c|=0.03406 S1S2=-0.4632 | A_gam(M)=0.808 A_del(G)=0.021
+    mu_d=3.60 | d_d=-0.0019 (n_d=1.0019) | |Phi_d|=0.00513 |Phi_c|=0.00892 S1S2=-0.5036 | A_gam(M)=0.061 A_del(G)=0.038
+    mu_d=4.00 | d_d=-0.0212 (n_d=1.0212) | |Phi_d|=0.00487 |Phi_c|=0.00686 S1S2=-0.4858 | A_gam(M)=0.056 A_del(G)=0.070
+    mu_d=4.65 | d_d=-0.0541 (n_d=1.0541) | |Phi_d|=0.00001 |Phi_c|=0.00001 S1S2=-0.4609 | A_gam(M)=0.030 A_del(G)=1.017
+    mu_d=4.95 | d_d=-0.0822 (n_d=1.0822) | |Phi_d|=0.01231 |Phi_c|=0.00751 S1S2=-0.4169 | A_gam(M)=0.044 A_del(G)=1.812
+    mu_d=5.00 | d_d=-0.0908 (n_d=1.0908) | |Phi_d|=0.01354 |Phi_c|=0.00731 S1S2=-0.3999 | A_gam(M)=0.058 A_del(G)=1.484
+    mu_d=5.30 | d_d=-0.1449 (n_d=1.1449) | |Phi_d|=0.00001 |Phi_c|=0.00000 S1S2=-0.3143 | A_gam(M)=0.195 A_del(G)=0.415
+    Model C (J_H=0) low-T order-parameter ratios: |Phi_d| e/h = 0.5884 < 1, |Phi_c| e/h = 0.2204 < 1
+    Model C-DFT15GPa (t_perp=1.311, n_c0=0.60, J_H=0): hole (d=+0.0991) |Phi_d|=0.01127 |Phi_c|=0.01539 (it=47, diff=4.2e-05); elec [d=-0.0661: 0.00000, d=-0.0823: 0.00000, d=-0.1335: 0.00000] (e-dome quenched!)
+
+  --- 5D. Model D (1x4-orb Kanamori-Hubbard, V=0, t_z=0 SC I limit, n_bx=2, n_bz=0) --- [181.7s]
+    [Null J_H=0, U'=0   ] tp=0.8000 (dST=0.3484, d_z=+0.0000, n_x=0.6007): |Phi_x|=0.00000 |Phi_x_on|=2.1e-25 |Phi_z|=0.00000 S1S2_x=-0.0000 S1S2_z=-0.7161 it=26 diff=6.4e-05 cost=2.14
+    [Null J_H=0, U'=7   ] tp=0.8000 (dST=0.3484, d_z=+0.0000, n_x=0.6010): |Phi_x|=0.00000 |Phi_x_on|=1.4e-25 |Phi_z|=0.00000 S1S2_x=-0.0000 S1S2_z=-0.5921 it=24 diff=5.1e-05 cost=2.09
+    [SC I J_H=0.10U     ] tp=0.8000 (dST=0.3484, d_z=+0.0004, n_x=0.5985): |Phi_x|=0.01425 |Phi_x_on|=1.7e-18 |Phi_z|=0.00000 S1S2_x=-0.0317 S1S2_z=-0.6141 it=50 diff=9.1e-05 cost=1.81
+    [SC I J_H=0.15U     ] tp=0.8000 (dST=0.3484, d_z=+0.0004, n_x=0.5997): |Phi_x|=0.02014 |Phi_x_on|=3.5e-18 |Phi_z|=0.00000 S1S2_x=-0.0549 S1S2_z=-0.5822 it=40 diff=8.5e-05 cost=1.45
+    [SC I J_H=0.20U     ] tp=0.8000 (dST=0.3484, d_z=+0.0003, n_x=0.6001): |Phi_x|=0.02330 |Phi_x_on|=6.9e-18 |Phi_z|=0.00000 S1S2_x=-0.0712 S1S2_z=-0.5589 it=40 diff=9.8e-05 cost=1.26
+    [SC I J_H=0.20U s01 ] tp=0.8000 (dST=0.3484, d_z=+0.0003, n_x=0.6003): |Phi_x|=0.02331 |Phi_x_on|=0.0e+00 |Phi_z|=0.00000 S1S2_x=-0.0713 S1S2_z=-0.5588 it=39 diff=9.0e-05 cost=1.26
+    [SC I J_H=0.30U     ] tp=0.8000 (dST=0.3484, d_z=+0.0003, n_x=0.6005): |Phi_x|=0.02632 |Phi_x_on|=3.5e-18 |Phi_z|=0.00000 S1S2_x=-0.0914 S1S2_z=-0.5298 it=42 diff=9.0e-05 cost=1.08
+    [SC I tp=0.60       ] tp=0.6000 (dST=0.2000, d_z=+0.0002, n_x=0.5998): |Phi_x|=0.01923 |Phi_x_on|=3.5e-18 |Phi_z|=0.00000 S1S2_x=-0.0736 S1S2_z=-0.5503 it=41 diff=9.0e-05 cost=1.40
+    [SC I tp=1.311 DFT  ] tp=1.3106 (dST=0.8727, d_z=+0.0007, n_x=0.6003): |Phi_x|=0.02894 |Phi_x_on|=1.7e-18 |Phi_z|=0.00000 S1S2_x=-0.0617 S1S2_z=-0.5670 it=40 diff=9.1e-05 cost=1.13
+    Model D SC I summary: J_H=0 -> 0.00000; J_H=0.10U..0.30U -> 0.01425..0.02632; t_perp=0.60..1.311 -> 0.01923..0.02894 (ENHANCED, opposite to J_H=0 SC II!)
+  [PASS] Pillar 5 verified [200.5s]
 
 ==============================================================================
-ALL VERIFICATION CHECKS PASSED SUCCESSFULLY in 206.9 s!
+ALL VERIFICATION CHECKS PASSED SUCCESSFULLY in 200.5 s!
 ==============================================================================

@@ -10,6 +10,11 @@ All numerical inputs are verified directly from opened 2024-2026 primary sources
 (PDG 2026 Review chapters, FLAG 2024 arXiv:2411.04268, HFLAV 2024 arXiv:2411.18639,
 CKMfitter Summer 2025, and 2025-2026 experimental/theory arXiv papers cited inline).
 """
+import os
+for _var in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS",
+             "NUMEXPR_NUM_THREADS", "VECLIB_MAXIMUM_THREADS"):
+    os.environ[_var] = "1"
+
 import math
 import time
 import numpy as np
@@ -130,13 +135,13 @@ def predict_B_taunu(V, fBp_GeV):
 
 
 def predict_Bs_mumu(V, fBs_MeV, Mt_pole=MT_POLE, alpha_s=ALPHA_S, tau_H_s=TAU_BSH, eta_BBS=0.995):
-    """Time-integrated SM B(B_s -> mu+ mu-) (Czaja & Misiak 2024 arXiv:2407.03810 Eqs. 632-644)."""
+    """Time-integrated SM B(B_s -> mu+ mu-) (Czaja & Misiak 2024 arXiv:2407.03810 Eqs. 23-25)."""
     Rs = (fBs_MeV / 227.7)**2 * (abs(np.conj(V[2, 2]) * V[2, 1]) / (0.0424 * 0.980))**2 * (tau_H_s / 1.615)
     return 3.65e-9 * (Mt_pole / 173.1)**3.06 * (alpha_s / 0.1184)**(-0.18) * Rs * eta_BBS
 
 
 def predict_K_pinunu(V, Xt=1.481, Pc0=0.404, kappa_p0=5.173e-11, delta_EM=-0.003):
-    """SM B(K+ -> pi+ nu nubar) (Buras et al. arXiv:1503.02693 Eqs. 361-368; Dery arXiv:2607.13136)."""
+    """SM B(K+ -> pi+ nu nubar) (Buras et al. arXiv:1503.02693 Sec. 2; Dery arXiv:2607.13136)."""
     lam = abs(V[0, 1])
     lam_t = np.conj(V[2, 1]) * V[2, 0]
     lam_c = np.conj(V[1, 1]) * V[1, 0]
@@ -337,8 +342,15 @@ def run_suite_1_benchmarks():
 # =============================================================================
 # SECTION 3: UNIFIED LATE-2026 GLOBAL CKM FIT ENGINE
 # =============================================================================
-def get_nuisance_spec(lattice_set='FLAG24', ld_qed_charm=True):
-    """Return 20 correlated/uncorrelated hadronic & SM theory nuisance specs."""
+def get_nuisance_spec(lattice_set='FLAG24', ld_qed_charm=True, charm_ff_set=None):
+    """Return 20 correlated/uncorrelated hadronic & SM theory nuisance specs.
+
+    Our baseline adopts the FLAG 2024 Nf=2+1+1 averages f_+^{DK}(0)=0.7430(27)
+    and f_+^{Dpi}(0)=0.6296(50) (arXiv:2411.04268, Table 29 / Summary Table 1)
+    as our own lattice choice. Setting charm_ff_set='FNALMILC22' switches to
+    Fermilab Lattice / MILC 2022 f_+^{DK}(0)=0.7452(31) and f_+^{Dpi}(0)=0.6300(51)
+    (arXiv:2212.12648), which are the lattice values used by BESIII (2601.21196, 2607.23945).
+    """
     if lattice_set == 'FLAG24':
         # FLAG 2024 (arXiv:2411.04268, Nf=2+1+1) + Gorbahn-Jager-Kvedaraite 2025 (arXiv:2411.19861)
         fBs_sB, efBs_sB, sfBs_sB, tfBs_sB = 0.2561, 0.0057, 0.0020, 0.0053
@@ -379,6 +391,11 @@ def get_nuisance_spec(lattice_set='FLAG24', ld_qed_charm=True):
         rxi = 0.0105 / 1.2160
         rho_bb = (r1**2 + r2**2 - rxi**2) / (2.0 * r1 * r2)
 
+    if charm_ff_set == 'FNALMILC22':
+        # Fermilab Lattice & MILC 2022 (arXiv:2212.12648) used in BESIII 2601.21196 & 2607.23945
+        fDK, efDK, sfDK, tfDK = 0.7452, 0.0031, 0.0018, 0.0025
+        fDpi, efDpi, sfDpi, tfDpi = 0.6300, 0.0051, 0.0031, 0.0040
+
     e_qed = 0.010 if ld_qed_charm else 0.0005
     names = [
         'fKpi', 'fKfpi', 'fDK', 'fDpi', 'etaEW_DK', 'etaEW_Dpi',
@@ -417,6 +434,7 @@ def build_model(
     gamma_mode='LHCb2026',
     alpha_mode='BelleII2026',
     lattice_set='FLAG24',
+    charm_ff_set=None,
     include_tau=False,
     include_BKnunu=False,
     subset='ALL',        # 'ALL', 'TREE_NO_LAM', 'LOOP_NO_LAM'
@@ -425,7 +443,7 @@ def build_model(
     rfit=False,
 ):
     ld_qed = (charm_mode != 'Full2026_noLDQED')
-    names, nu_mean, nu_sig, nu_stat, nu_th, rho_bb = get_nuisance_spec(lattice_set, ld_qed)
+    names, nu_mean, nu_sig, nu_stat, nu_th, rho_bb = get_nuisance_spec(lattice_set, ld_qed, charm_ff_set=charm_ff_set)
     if charm_mode == 'RawBESIII_noEtaEW':
         nu_mean[4] = 1.0
         nu_mean[5] = 1.0
@@ -470,32 +488,35 @@ def build_model(
         elif vud_mode == 'Wu_EM':
             # Wu et al. Dec 2026 VS-IMSRG 1.8/2.0 EM (arXiv:2612.03502)
             add('Vud_0+', abs(V[0, 0]), 0.97305, 0.00080, sector='tree_12')
-        add('Vud_n', abs(V[0, 0]), 0.97403, 0.00042, sector='tree_12')    # best tau_n + PERKEO III (2611.18830 / PDG Ch.67)
-        add('Vud_pi', abs(V[0, 0]), 0.97346, 0.00283, sector='tree_12')   # PIBETA (2611.18830)
-        add('Kl3', abs(V[0, 1]) * nu[0], 0.21656, 0.00035, sector='tree_12')  # PDG 2026 Ch. 67 Eq. (67.14)
+        add('Vud_n', abs(V[0, 0]), 0.97403, 0.00042, sector='tree_12')    # best tau_n + PERKEO III (arXiv:2611.18830)
+        add('Vud_pi', abs(V[0, 0]), 0.97346, 0.00283, sector='tree_12')   # PIBETA (arXiv:2611.18830)
+        add('Kl3', abs(V[0, 1]) * nu[0], 0.21656, 0.00035, sector='tree_12')  # PDG 2026 Ch. 67 Eq. (67.11)
         add('Kmu2', (abs(V[0, 1]) / abs(V[0, 0])) * nu[1], kmu2_val, kmu2_err, sector='tree_12')
         if include_tau:
-            add('Vus_tau', abs(V[0, 1]), 0.2208, 0.0014, sector='tree_12')  # HFLAV 2024 arXiv:2411.18639 Ch. 10
+            add('Vus_tau', abs(V[0, 1]), 0.2208, 0.0014, sector='tree_12')  # HFLAV 2024 arXiv:2411.18639 / PDG 2026 Ch. 12
 
         # --- SECOND ROW (sector='tree_12') ---
+        # Following FLAG 2024 (arXiv:2411.04268 Eqs. 144 & 148) and Kitahara et al. (arXiv:2511.22383 Table 1 & Fig. 12),
+        # we model the BESIII 2026 products as eta_EW * f_+(0) * |V_{cq}| with eta_EW=1.009 +/- 0.010 (1% LD-QED),
+        # using our chosen FLAG 2024 f_+(0) inputs in A1 (and FNAL/MILC 22 in sensitivity check A10c).
         add('DKlnu', nu[4] * nu[2] * abs(V[1, 1]), 0.7183, 0.0016, sector='tree_12')   # BESIII Jan 2026 arXiv:2601.21196
         add('Dpilnu', nu[5] * nu[3] * abs(V[1, 0]), 0.1425, 0.0006, sector='tree_12')  # BESIII Jul 2026 arXiv:2607.23945
         if charm_mode == 'PDG_Sirlin_Ds':
             add('Ds_lnu', abs(V[1, 1]), 0.9764, 0.0100, sector='tree_12')              # PDG 2026 Ch. 71 Eq. (71.24)
         else:
-            add('Ds_lnu', abs(V[1, 1]), 0.991, 0.007, sector='tree_12')                # Kitahara Nov 2025 arXiv:2511.22383
+            add('Ds_lnu', abs(V[1, 1]), 0.991, 0.007, sector='tree_12')                # Kitahara Nov 2025 arXiv:2511.22383 Eq. (4.24)
         add('Dp_lnu', abs(V[1, 0]), 0.2223, 0.0030, sector='tree_12')                  # PDG 2026 Ch. 71 Eq. (71.24)
-        add('Vcd_nuN', abs(V[1, 0]), 0.230, 0.011, sector='tree_12')                   # PDG 2026 Ch. 12 Eq. (12.12)
+        add('Vcd_nuN', abs(V[1, 0]), 0.230, 0.011, sector='tree_12')                   # PDG 2026 Ch. 12 Sec. 12.2.3
 
         # --- THIRD-ROW TREE (sector='tree_3') ---
         if vcb_mode == 'PDG_scaled':
-            # PDG 2026 Ch. 12 Eq. (12.14) & Ch. 75 scaled incl+excl
-            add('Vcb_B', abs(V[1, 2]), 0.0408, 0.0012, 0.0012, 0.0005, 0.0011, sector='tree_3')
+            # PDG 2026 Ch. 12 Eq. (12.11) & Ch. 75 Eq. (75.3) scaled incl+excl: (40.7 +/- 1.3)e-3
+            add('Vcb_B', abs(V[1, 2]), 0.0407, 0.0013, 0.0013, 0.0005, 0.0012, sector='tree_3')
         elif vcb_mode == 'Incl2026':
             # Fael, Milutin, Prim, Vos Sept 2026 unified HQE (arXiv:2609.28752)
             add('Vcb_B', abs(V[1, 2]), 0.04232, 0.00030, 0.00030, 0.00028, 0.00010, sector='tree_3')
         elif vcb_mode == 'Excl2026':
-            # PDG 2026 Ch. 75 / FLAG 2024 exclusive average
+            # PDG 2026 Ch. 75 Eq. (75.20) exclusive average
             add('Vcb_B', abs(V[1, 2]), 0.03950, 0.00050, 0.00050, 0.00030, 0.00040, sector='tree_3')
         elif vcb_mode == 'Both_unscaled':
             add('Vcb_incl', abs(V[1, 2]), 0.04232, 0.00030, sector='tree_3')
@@ -504,7 +525,7 @@ def build_model(
         add('Vcb_CMS', abs(V[1, 2]), 0.0459, 0.0078, 0.0090, sector='tree_3')          # CMS Oct 2026 arXiv:2611.01274
 
         if vub_mode == 'PDG_comb':
-            # PDG 2026 Ch. 12 Eq. (12.14) combined incl+excl
+            # PDG 2026 Ch. 12 Eq. (12.12) & Ch. 75 Eq. (75.31) combined incl+excl
             add('Vub_B', abs(V[0, 2]), 0.00389, 0.00016, 0.00016, 0.00008, 0.00014, sector='tree_3')
         elif vub_mode == 'Both_unscaled':
             # Incl (PDG + Belle II Dec 2025 arXiv:2512.08056): 4.03(16)e-3; Excl (PDG 2026): 3.75(20)e-3
@@ -622,6 +643,9 @@ def run_suite_2_pillar_a(alpha_upd):
         ("A10b. Charm ablation: Raw BESIII omitting eta_EW=1.009",
          dict(vud_mode='EFT2026', vcb_mode='PDG_scaled', vub_mode='PDG_comb', charm_mode='RawBESIII_noEtaEW',
               gamma_mode='LHCb2026', alpha_mode='BelleII2026', lattice_set='FLAG24')),
+        ("A10c. Charm lattice sensitivity: FNAL/MILC22 f+(0)=0.7452,0.6300",
+         dict(vud_mode='EFT2026', vcb_mode='PDG_scaled', vub_mode='PDG_comb', charm_mode='Full2026',
+              gamma_mode='LHCb2026', alpha_mode='BelleII2026', lattice_set='FLAG24', charm_ff_set='FNALMILC22')),
     ]
 
     results = {}
@@ -862,7 +886,14 @@ def run_suite_3_pillar_b(alpha_res, a_results):
         p1 = float(chi2_dist.sf(r1.fun, nd1))
         print(f"  Cluster {lbl:<50}: chi2={r1.fun:.2f}/{nd1} (p={p1:.4f}, {norm.isf(p1/2):.2f}s), lam={r1.x:.5f}")
 
-    # Cluster 2: Second-row charm radiative-correction discovery
+    # Cluster 2: Second-row charm radiative-correction & lattice sensitivity
+    # (Following FLAG 2024 arXiv:2411.04268 Eqs. 144 & 148 and Kitahara et al. arXiv:2511.22383 Table 1 & Fig. 12)
+    vcs_besiii_pub = 0.7183 / 0.7452
+    evcs_besiii_pub = vcs_besiii_pub * math.hypot(0.0016 / 0.7183, 0.0031 / 0.7452)
+    vcd_besiii_pub = 0.1425 / 0.6300
+    evcd_besiii_pub = vcd_besiii_pub * math.hypot(0.0006 / 0.1425, 0.0051 / 0.6300)
+    assert abs(vcs_besiii_pub - 0.9639) < 0.0001 and abs(vcd_besiii_pub - 0.2262) < 0.0001
+
     vcs_sl_ew = 0.7183 / (1.009 * 0.7430)
     evcs_sl_noq = vcs_sl_ew * math.hypot(0.0016 / 0.7183, 0.0027 / 0.7430)
     evcs_sl_q = math.hypot(evcs_sl_noq, 0.010 * vcs_sl_ew)
@@ -871,9 +902,26 @@ def run_suite_3_pillar_b(alpha_res, a_results):
     t_noq = (0.991 - vcs_sl_ew) / math.hypot(0.007, evcs_sl_noq)
     t_q = (0.991 - vcs_sl_ew) / math.hypot(0.007, evcs_sl_q)
     t_old = (0.9764 - vcs_sl_raw) / math.hypot(0.0100, evcs_sl_raw)
-    print(f"  Cluster 2 (Charm): |Vcs|(BESIII26+etaEW)={vcs_sl_ew:.4f}+/-{evcs_sl_noq:.4f}(exp+lat)+/-{0.010*vcs_sl_ew:.4f}(1% QED)")
-    print(f"    Tension vs Kitahara25 Ds(0.991(7)): {t_noq:.2f}s (no LD-QED), {t_q:.2f}s (+1% LD-QED) vs {t_old:.2f}s (old Sirlin/raw)")
-    assert t_noq > 4.0 and 2.5 < t_q < 2.8
+
+    # Sensitivity with BESIII's FNAL/MILC 22 f_+^{DK}(0)=0.7452(31) and Kitahara's NDR eta_EW=1.0068
+    vcs_fm_ew = 0.7183 / (1.009 * 0.7452)
+    evcs_fm_noq = vcs_fm_ew * math.hypot(0.0016 / 0.7183, 0.0031 / 0.7452)
+    evcs_fm_q = math.hypot(evcs_fm_noq, 0.010 * vcs_fm_ew)
+    t_fm_noq = (0.991 - vcs_fm_ew) / math.hypot(0.007, evcs_fm_noq)
+    t_fm_q = (0.991 - vcs_fm_ew) / math.hypot(0.007, evcs_fm_q)
+
+    vcs_flag_ndr = 0.7183 / (1.0068 * 0.7430)
+    t_flag_ndr_noq = (0.991 - vcs_flag_ndr) / math.hypot(0.007, evcs_sl_noq)
+    t_flag_ndr_q = (0.991 - vcs_flag_ndr) / math.hypot(0.007, evcs_sl_q)
+    vcs_fm_ndr = 0.7183 / (1.0068 * 0.7452)
+    t_fm_ndr_noq = (0.991 - vcs_fm_ndr) / math.hypot(0.007, evcs_fm_noq)
+    t_fm_ndr_q = (0.991 - vcs_fm_ndr) / math.hypot(0.007, evcs_fm_q)
+
+    print(f"  Cluster 2 (Charm): BESIII published (FNAL/MILC22, no eta_EW): |Vcs|={vcs_besiii_pub:.4f}+/-{evcs_besiii_pub:.4f} (2601.21196: 0.9639), |Vcd|={vcd_besiii_pub:.4f}+/-{evcd_besiii_pub:.4f} (2607.23945: 0.2262)")
+    print(f"    Our FLAG24 choice (0.7430) + eta_EW=1.009:  |Vcs|={vcs_sl_ew:.4f}+/-{evcs_sl_noq:.4f}(exp+lat)+/-{0.010*vcs_sl_ew:.4f}(1% QED) | vs Ds(0.991(7)): {t_noq:.2f}s (no LD-QED), {t_q:.2f}s (+1% LD-QED) [old Sirlin/raw: {t_old:.2f}s]")
+    print(f"    FNAL/MILC22 choice (0.7452) + eta_EW=1.009: |Vcs|={vcs_fm_ew:.4f}+/-{evcs_fm_noq:.4f}(exp+lat)+/-{0.010*vcs_fm_ew:.4f}(1% QED) | vs Ds(0.991(7)): {t_fm_noq:.2f}s (no LD-QED), {t_fm_q:.2f}s (+1% LD-QED)")
+    print(f"    NDR eta_EW=1.0068 (2511.22383): FLAG24 |Vcs|={vcs_flag_ndr:.4f} ({t_flag_ndr_noq:.2f}s / {t_flag_ndr_q:.2f}s) | FNAL/MILC22 |Vcs|={vcs_fm_ndr:.4f} ({t_fm_ndr_noq:.2f}s / {t_fm_ndr_q:.2f}s)")
+    assert t_noq > 4.0 and 2.5 < t_q < 2.8 and t_fm_noq > 4.2 and 2.7 < t_fm_q < 3.0
 
     # Cluster 3: Indirect |Vcb| (without B->Xc/D*lnu) vs direct
     for lset in ('FLAG24', 'CKMfitterS25'):
@@ -942,7 +990,7 @@ def run_suite_4_pillar_d(alpha_upd, a1):
             c2 += ((abs(V[1, 0]) - 0.2223) / 0.0030)**2
             c2 += ((abs(V[1, 0]) - 0.230) / 0.011)**2
             if vcb_mode == 'PDG_scaled':
-                c2 += ((abs(V[1, 2]) - 0.0408) / 0.0012)**2
+                c2 += ((abs(V[1, 2]) - 0.0407) / 0.0013)**2
             elif vcb_mode == 'Incl2026':
                 c2 += ((abs(V[1, 2]) - 0.04232) / 0.00030)**2
             elif vcb_mode == 'Excl2026':
@@ -1040,7 +1088,7 @@ def run_suite_4_pillar_d(alpha_upd, a1):
             c2 += ((nu[4] * nu[2] * abs(V[1, 1]) - 0.7183) / 0.0016)**2 + ((nu[5] * nu[3] * abs(V[1, 0]) - 0.1425) / 0.0006)**2
             c2 += ((abs(V[1, 1]) - 0.991) / 0.007)**2 + ((abs(V[1, 0]) - 0.2223) / 0.0030)**2 + ((abs(V[1, 0]) - 0.230) / 0.011)**2
             if vcb_mode == 'PDG_scaled':
-                c2 += ((abs(V[1, 2]) - 0.0408) / 0.0012)**2
+                c2 += ((abs(V[1, 2]) - 0.0407) / 0.0013)**2
             elif vcb_mode == 'Incl2026':
                 c2 += ((abs(V[1, 2]) - 0.04232) / 0.00030)**2
             elif vcb_mode == 'Excl2026':
@@ -1155,7 +1203,7 @@ def run_suite_5_pillar_c(alpha_upd, a1, d_out):
     # --- C1: Model-independent row & column unitarity deviations ---
     print("\n[C1. Model-Independent Row & Column Unitarity Deviations (Late-2026)]")
     vub, evub = 0.00389, 0.00016
-    vcb_pdg, evcb_pdg = 0.0408, 0.0012
+    vcb_pdg, evcb_pdg = 0.0407, 0.0013
     vus_kl3 = 0.21656 / 0.9698
     evus_kl3 = vus_kl3 * math.hypot(0.00035 / 0.21656, 0.0017 / 0.9698)
     R_kmu2 = 0.27599 / 1.1934
@@ -1192,13 +1240,15 @@ def run_suite_5_pillar_c(alpha_upd, a1, d_out):
     evcd_comb = 1.0 / math.sqrt(wc1 + wc2)
 
     for lbl, vcd_, evcd_, vcs_, evcs_ in [
-        ("Row 2 SL (eta_EW + 1% LD-QED)",         vcd_sl_ew, evcd_sl_q,   vcs_sl_ew, evcs_sl_q),
-        ("Row 2 SL (eta_EW, NO LD-QED)",          vcd_sl_ew, evcd_sl_noq, vcs_sl_ew, evcs_sl_noq),
-        ("Row 2 Leptonic (Kitahara QED Ds + D+)", vcd_lep,   evcd_lep,    vcs_lep,   evcs_lep),
-        (f"Row 2 Combined (PDG S={S_cs:.2f})",    vcd_comb,  evcd_comb,   vcs_comb,  evcs_comb_pdg),
+        ("Row 2 SL (FLAG24 + eta_EW + 1% LD-QED)",   vcd_sl_ew, evcd_sl_q,   vcs_sl_ew, evcs_sl_q),
+        ("Row 2 SL (FLAG24 + eta_EW, NO LD-QED)",    vcd_sl_ew, evcd_sl_noq, vcs_sl_ew, evcs_sl_noq),
+        ("Row 2 SL (FNAL/MILC22 + eta_EW + 1% QED)", 0.1425/(1.009*0.6300), math.hypot((0.1425/(1.009*0.6300))*math.hypot(0.0006/0.1425, 0.0051/0.6300), 0.010*(0.1425/(1.009*0.6300))), 0.7183/(1.009*0.7452), math.hypot((0.7183/(1.009*0.7452))*math.hypot(0.0016/0.7183, 0.0031/0.7452), 0.010*(0.7183/(1.009*0.7452)))),
+        ("Row 2 SL (FNAL/MILC22 + eta_EW, NO QED)",  0.1425/(1.009*0.6300), (0.1425/(1.009*0.6300))*math.hypot(0.0006/0.1425, 0.0051/0.6300), 0.7183/(1.009*0.7452), (0.7183/(1.009*0.7452))*math.hypot(0.0016/0.7183, 0.0031/0.7452)),
+        ("Row 2 Leptonic (Kitahara QED Ds + D+)",    vcd_lep,   evcd_lep,    vcs_lep,   evcs_lep),
+        (f"Row 2 Combined (PDG S={S_cs:.2f})",       vcd_comb,  evcd_comb,   vcs_comb,  evcs_comb_pdg),
     ]:
         d2, s2, z2 = delta_row([vcd_, vcs_, vcb_pdg], [evcd_, evcs_, evcb_pdg])
-        print(f"  {lbl:<40}: Delta_2 = {d2:+.4f} +/- {s2:.4f} ({z2:+.2f}s)")
+        print(f"  {lbl:<44}: Delta_2 = {d2:+.4f} +/- {s2:.4f} ({z2:+.2f}s)")
 
     vtd_fit, vts_fit = abs(V_a1[2, 0]), abs(V_a1[2, 1])
     for lbl, vals, errs in [
@@ -1240,7 +1290,7 @@ def run_suite_5_pillar_c(alpha_upd, a1, d_out):
 
             vcb_eff, vub_eff, vtb_eff = a * abs(V[1, 2]), a * abs(V[0, 2]), a * abs(V[2, 2])
             if vcb_mode == 'PDG_scaled':
-                c2 += ((vcb_eff - 0.0408) / 0.0012)**2
+                c2 += ((vcb_eff - 0.0407) / 0.0013)**2
             elif vcb_mode == 'Incl2026':
                 c2 += ((vcb_eff - 0.04232) / 0.00030)**2
             elif vcb_mode == 'Excl2026':
@@ -1328,10 +1378,16 @@ def run_suite_5_pillar_c(alpha_upd, a1, d_out):
         return pref * (sL**2) * (sL**2 * xU - (1.0 + cL2) * xt + 2.0 * cL2 * (xt * xU / (xU - xt)) * math.log(xU / xt))
 
     def delta_S_U(sL, M_U, is_top=False):
+        """Exact 1-loop Lavoura-Silva (PRD 47, 2046 (1993)) Delta S for a top-partner U-singlet."""
         if not is_top:
             return 0.0
         xU, xt = (M_U / MW)**2, (MT_POLE / MW)**2
-        return (3.0 / (6.0 * math.pi)) * (sL**2) * ((2.0 / 3.0) * math.log(xU / xt) - 5.0 / 6.0) * (1.0 - sL**2)
+        cL2 = 1.0 - sL**2
+        chi_plus = (
+            (5.0 * (xU**2 + xt**2) - 22.0 * xU * xt) / (9.0 * (xU - xt)**2)
+            + (3.0 * xU * xt * (xU + xt) - xU**3 - xt**3) / (3.0 * (xU - xt)**3) * math.log(xU / xt)
+        )
+        return (3.0 / (6.0 * math.pi)) * (sL**2) * (-(1.0 / 3.0) * math.log(xU / xt) - 3.0 * cL2 * chi_plus)
 
     def delta_T_D(sL, M_D, is_b=False):
         xD, xt = (M_D / MW)**2, (MT_POLE / MW)**2
@@ -1427,7 +1483,8 @@ def run_suite_5_pillar_c(alpha_upd, a1, d_out):
 
     # --- C3b: Off-diagonal tree-level Z-FCNC bounds & hyperbolic alignment ---
     print("\n[C3b. Off-Diagonal Tree-Level Z-FCNC Bounds & Hyperbolic Alignment (Late-2026)]")
-    K_Z = math.pi * SW2_MSBAR / (2.0 * ALPHA_MZ)
+    # Exact tree-level Z-exchange matching (g_Z^2 / M_Z^2 = 4*sqrt(2)*G_F; matching 2603.20047 & 1503.02693):
+    K_Z = math.pi * SW2_MSBAR / ALPHA_MZ
     lam_t_a1 = np.conj(V_a1[2, 1]) * V_a1[2, 0]
     lam_c_a1 = np.conj(V_a1[1, 1]) * V_a1[1, 0]
     lam_a1 = abs(V_a1[0, 1])
@@ -1439,16 +1496,16 @@ def run_suite_5_pillar_c(alpha_upd, a1, d_out):
         eff_im = lam_t_a1.imag * 1.481 + K_Z * imX
         return kappa_p * ((eff_im / lam_a1**5)**2 + ((lam_c_a1.real / lam_a1) * Pc_a1 + eff_re / lam_a1**5)**2)
 
-    re_grid = np.linspace(-3e-5, 3e-5, 6001)
+    re_grid = np.linspace(-1.5e-5, 1.5e-5, 6001)
     c2_re = np.array([asym_res(kpnn_Xsd(rx, 0.0), 9.6e-11, 1.9e-11, 1.8e-11)**2 for rx in re_grid])
-    ok_re = re_grid[(c2_re - c2_re.min() <= 3.841) & (np.abs(re_grid) < 1.5e-5)]
-    im_grid = np.linspace(-3e-5, 3e-5, 6001)
+    ok_re = re_grid[(c2_re - c2_re.min() <= 3.841) & (np.abs(re_grid) < 7.5e-6)]
+    im_grid = np.linspace(-1.5e-5, 1.5e-5, 6001)
     c2_im = np.array([asym_res(kpnn_Xsd(0.0, ix), 9.6e-11, 1.9e-11, 1.8e-11)**2 for ix in im_grid])
     ok_im = im_grid[c2_im - c2_im.min() <= 3.841]
 
-    # Exact Pillar D1 95% CL bounds fed into tree-Z eps_K and Delta m_{d,s} bounds!
+    # Exact Pillar D1 95% CL bounds fed into tree-Z eps_K and Delta m_{d,s} bounds (matching 2603.20047)!
     d1 = d_out['df2']['D1']
-    c_eps_Z = 0.94 * (GF / (12.0 * DM_K)) * 0.78 * (0.1557**2) * M_K0 * 0.7627
+    c_eps_Z = 0.94 * (GF / (6.0 * DM_K)) * 0.78 * (0.1557**2) * M_K0 * 0.7627
     im_xsd2_lim = d1['hk95'] * 2.228e-3 / c_eps_Z
     xsd_eps_maxph = math.sqrt(im_xsd2_lim)
     # Pure first-row/second-row D-singlet |V_u4| or |V_c4|: X^d_sd = V_ud*V_us * |V_u4|^2 => |V_u4| < sqrt(|X^d_sd|_max / (0.974*0.2245))
@@ -1463,12 +1520,12 @@ def run_suite_5_pillar_c(alpha_upd, a1, d_out):
     xsb_fac = (vtb_vts * 0.98) / K_Z
     xsb_lo, xsb_hi = (1.0 - r_hi) * xsb_fac, (1.0 - r_lo) * xsb_fac
 
-    rat_fac_B = (2.0 * math.pi * SW2_MSBAR / (ALPHA_MZ * S0((162.8 / MW)**2))) * (0.80 / 0.5510)
+    rat_fac_B = (4.0 * math.pi * SW2_MSBAR / (ALPHA_MZ * S0((162.8 / MW)**2))) * (0.80 / 0.5510)
     xdb_95 = vtd_vtb * math.sqrt(d1['hd95'] / rat_fac_B)
     xsb_mix_95 = vtb_vts * math.sqrt(d1['hs95'] / rat_fac_B)
 
     gamma_D = HBAR_GEV_PS / TAU_D0
-    c_xD_Z = (GF / (3.0 * math.sqrt(2.0))) * 0.78 * M_D0 * (0.2126**2) * 0.75 / gamma_D
+    c_xD_Z = (2.0 * GF / (3.0 * math.sqrt(2.0))) * 0.78 * M_D0 * (0.2126**2) * 0.75 / gamma_D
     xuc_1x, xuc_2x = math.sqrt(0.00407 / c_xD_Z), math.sqrt(2.0 * 0.00407 / c_xD_Z)
     v4d_pure_col = math.sqrt(xuc_1x / (abs(V_a1[0, 0]) * abs(V_a1[1, 0])))
 
@@ -1479,7 +1536,7 @@ def run_suite_5_pillar_c(alpha_upd, a1, d_out):
     print(f"  Delta m_d (|Dd-1|<{d1['hd95']:.3f}): |X^d_db| < {xdb_95:.2e} | Delta m_s (|Ds-1|<{d1['hs95']:.3f}): |X^d_sb| < {xsb_mix_95:.2e}")
     print(f"  HFLAV 2024 x_D=0.407%: |X^u_uc| = |phi_u phi_c*| < {xuc_1x:.2e} (<=x_D) / < {xuc_2x:.2e} (<=2x_D)")
     print(f"    -> Pure 1st-col U-singlet |V_4d| < {v4d_pure_col:.4f}; if |phi_u|=0.031 -> |phi_c| < {xuc_1x/0.031:.2e} (|Delta_2| < {(xuc_1x/0.031)**2:.2e})")
-    assert vu4_pure_row < 0.005 and xuc_1x < 2.5e-4
+    assert vu4_pure_row < 0.0035 and xuc_1x < 1.7e-4
 
 
 # =============================================================================

@@ -1,46 +1,76 @@
 #!/usr/bin/env python3
 """
-Independent verification script for PC-006695:
+Independent verification script for PC-006695 (revision addressing Issue #12978):
 "Conformal manifold of theta_B-dependent universality classes and exact marginality
  of baryon density in massless hot QCD"
 
 Verifies every analytical identity, matrix, eigenvalue, integral, and numerical value
-claimed in SOLUTION.md using only Python stdlib + numpy + scipy (no network).
+claimed in SOLUTION.md and CHANGES.md using only Python stdlib + numpy + scipy (no network).
 
 Sections:
-  1. Exact 1-loop 4-derivative (s=2) singlet scalar anomalous dimension matrix in
-     (2+eps)D SU(N_f) PCM:
-       (a) Method 1: Covariant background-field Schwinger-DeWitt heat kernel (N_f = 2..6, d_ext=2 & 4)
-       (b) Cross-check on O(N) NLSM (N = 3, 4, 5, 6, 10, 100)
-       (c) Method 2: Direct momentum-space 1-loop 4-point Feynman diagrams in unconstrained
-           exponential Goldstone coordinates U = exp(i g pi) (N_f = 2, 3, 4)
-       (d) Exact closed-form eigenoperators, Cayley-Hamilton reductions, and merger dimensions d_m(N_f)
-       (e) Exact 1-loop 6-derivative (s=3) pure-L^6 singlet scalar spectrum (N_f = 2..6)
-  2. Exact non-perturbative Anomaly-OPE holonomy sum rule for SU(N_f)_{theta_B}:
-       (a) Conservation and Bose symmetry of parity-odd <J_mu J_nu O_Delta>
-       (b) Exact analytic star-triangle formula C(Delta) & A(Delta) -> A(3) = 2 pi^4 / 3
-           verified against numerical quadrature for Delta in (2.1, 2.99)
-       (c) Independent physical verification via exact 4D AdS_4 axion-Maxwell Witten diagram
-           (I_raw = -3 pi^2 / 8, confirming d(kappa)/d(theta_B) = -(8 pi^5 / 3) c_{J_L J_L O_B}^{odd})
+  1. One-loop all-s pure-L^{2s} singlet scalar spectrum and high-gradient breakdown
+     in the (2+eps)D SU(N_f) PCM:
+       (a) s=2 (4-derivative): Method 1 (covariant background-field Schwinger-DeWitt heat kernel,
+           d_ext=2 & 4, term-by-term Ia/Ib/III_M/III_F) == Method 2 (direct 1-loop 4-point
+           momentum-space Feynman diagrams in exponential coordinates U=exp(i g pi), N_f=2,3,4)
+           == closed-form C(N_f) for N_f=2..6.
+       (b) Closed-form s=2 left eigenoperators, SU(3) Cayley-Hamilton decoupling, and
+           O(N) NLSM cross-check (N=3,4,5,6,10).
+       (c) d=2 operator identity C_hat = (1/4)(J_A^2 - s N_f) (machine precision for N_f=2..6)
+           and Casimir C_2(s*theta) = s N_f + s(s-1) on rank-1 nilpotent highest-weight
+           polynomials (tr(M A))^s for N_f=2..6, s=2..6.
+       (d) Complete 6-derivative (s=3) pure-L^6 spectrum in d=2 for N_f=2..6, cleanly separating
+           the G_3D-singlet (C,S,R)=(+,+,+) sector (ranks 2,5,8,9,10) from the single (C,S,R)=(-,+,-)
+           2D pseudoscalar operator (gamma_1 = +1 for N_f >= 3), plus general-d evanescent invariance
+           checks on both O(N) NLSM (computed directly from the d-dim heat kernel, N=4,5,6,10) and
+           SU(3) PCM (3 evanescent s=3 operators).
+       (e) Complete (C,S,R)=(+,+,+) pure-L^{2s} heat-kernel spectra for s=2..6 (4..12 derivatives)
+           at N_f=2 (O(4), reproducing Wegner / Castilla-Chakravarty eigenvalues) and N_f=3
+           (complete Procesi bases of ranks 3,5,10,15,28, cross-checked against Freudenthal
+           decomposition of Sym^s(8)).
+       (f) Direct heat-kernel verification of the closed (s+1)-dimensional Cartan generating
+           subspace H_s from det(I - x A - y B - w A B)^{-1} for ALL N_f=2..6 and s=2..6:
+           reality, (C,S,R)=(+,+,+) invariance, closure under C_hat, spectrum
+           {s - k - k(k-1)/N_f}, lowest eigenvalue gamma_{1,min}^{(2s)} = -s(s-1)/N_f,
+           and naive one-loop marginality crossings d_m^{(s)}(N_f) -> 2^+ as s -> infinity.
+  2. Non-perturbative Anomaly-OPE holonomy sum rule for SU(N_f)_{theta_B}:
+       (a) Conservation and Bose symmetry of parity-odd <J_mu J_nu O_Delta>.
+       (b) Analytic star-triangle formula C(Delta) & A(Delta) -> A(3) = 2 pi^4 / 3
+           verified against both star-triangle decomposition and numerical quadrature for Delta in (2.2, 2.8).
+       (c) Independent physical verification via 4D AdS_4 axion-Maxwell Witten diagram
+           (I_raw/pi^2 = -3/8, confirming d(kappa)/d(theta_B) = -(8 pi^5 / 3) c_{J_L J_L O_B}^{odd}).
   3. Explicit d = 3 two-loop conformal perturbation theory exact-marginality sum rule:
-       (a) Exact constant A^(3) = 9 pi / 4 (and reproduction of d = 4 A^(4) from arXiv:1709.01749)
-       (b) Exact 3D conformal blocks verified against 3D Casimir PDE and free 3D scalar correlators
-       (c) Exact 3D integrated blocks G_{Delta, l}^{(3)} verified via 3D Delta=3 GFF sum rule
-           and exact pole residue lim_{Delta->3} (Delta - 3) G_{Delta, 0}^{(3)} = 4 pi
-       (d) Asymptotic d = 3 OPE tail scale Delta_*^(3) (and reproduction of d = 4 Delta_*^(4) ~ 16.3)
-  4. Exact algebraic no-go for Delta_0 <= 6 Skyrme 3-form multiplet recombination partners in
-     SU(N_f) PCM (N_f = 2, 3, 4, 5): exact 5x6 descendant reduction matrix including div(K_1).
+       (a) Constant A^(3) = 9 pi / 8 + 9 pi / 8 = 9 pi / 4 (and reproduction of d = 4 A^(4) from arXiv:1709.01749).
+       (b) 3D conformal blocks verified against 3D Casimir PDE and free 3D scalar correlator.
+       (c) 3D integrated blocks G_{Delta, l}^{(3)} verified via 3D Delta=3 GFF sum rule,
+           pole residue lim_{Delta->3} (Delta - 3) G_{Delta, 0}^{(3)} = 4 pi, and alternating
+           signs up to spin l = 10.
+       (d) Heuristic asymptotic OPE tail scale estimates Delta_*^(3) (and d=4 reproduction ~ 16.3),
+           explicitly framed as heuristic asymptotic estimates per arXiv:1709.01749 Eq. (2.25).
+  4. Algebraic no-go for Delta_0 <= 6 Skyrme 3-form multiplet recombination partners in
+     SU(N_f) PCM (N_f = 2, 3, 4, 5): 5x6 descendant reduction matrix including div(K_1).
   5. Sharp N_f = 2 quantitative tests:
-       (a) Exact all-N 2-loop (4-eps)D anomalous dimension of B_tilde^{(N)} in O(N) Wilson-Fisher
-           (verified via exact Feynman-parameter simplex identity, N=2 conservation, and N=3 benchmark
-            -15/484 from arXiv:2507.12518 Eq. (15)), yielding N=4: Delta = 7 - 2 eps - (1/12) eps^2
-       (b) 5-loop (2+eps)D SU(2)_0 == O(4) NLSM series from arXiv:2612.12675, exact reproduction of
-           arXiv:2603.09977 Tables II & V, and 5-loop Pade-Borel resummation.
+       (a) All-N 2-loop (4-eps)D anomalous dimension of B_tilde^{(N)} in O(N) Wilson-Fisher
+           (verified via Feynman-parameter simplex identity, N=2 conservation, and N=3 benchmark
+            -15/484 from arXiv:2507.12518 Eq. (15)), yielding N=4: Delta = 7 - 2 eps - (1/12) eps^2.
+       (b) 5-loop (2+eps)D SU(2)_0 == O(4) NLSM series from arXiv:2612.12675 Eqs. (4.1)-(4.2),
+           reproduction of arXiv:2603.09977 Supplemental Table I, and 4-/5-loop Pade-Borel analysis.
 """
+
+import os
+
+for _blas_var in (
+    "OPENBLAS_NUM_THREADS",
+    "OMP_NUM_THREADS",
+    "MKL_NUM_THREADS",
+    "VECLIB_MAXIMUM_THREADS",
+    "NUMEXPR_NUM_THREADS",
+):
+    os.environ[_blas_var] = "1"
 
 import time
 from fractions import Fraction
-from itertools import permutations
+from itertools import combinations_with_replacement, permutations
 import numpy as np
 from scipy import integrate
 from scipy.optimize import brentq
@@ -82,16 +112,16 @@ def su_n_generators(N):
 
 
 # ==============================================================================
-# SECTION 1: 4-DERIVATIVE & 6-DERIVATIVE SINGLET SCALARS IN (2+eps)D SU(N_f) PCM
+# SECTION 1: ALL-s PURE-L^{2s} SINGLET SCALARS IN (2+eps)D SU(N_f) PCM
 # ==============================================================================
 
 def C_exact_4deriv(N):
     """Exact closed-form 4x4 1-loop matrix C(N_f) for {O1, O2, O3, O4} (N_f >= 4)."""
     return np.array([
-        [0.0,     0.0,    1.0,  -1.0],
-        [N / 4.0, -N / 2.0, 0.5, -0.5],
-        [3.0 / 8.0, -0.25, 0.0, -N / 8.0],
-        [0.25,    -0.5,   0.0,  -N / 4.0],
+        [0.0,       0.0,    1.0,  -1.0],
+        [N / 4.0,  -N / 2.0, 0.5, -0.5],
+        [3.0 / 8.0, -0.25,  0.0,  -N / 8.0],
+        [0.25,     -0.5,    0.0,  -N / 4.0],
     ])
 
 
@@ -483,7 +513,6 @@ def C_method2_feynman_pcm(N):
             cols = rng.integers(0, dim, size=4)
             T = tree_O(ps, cols)
         Trees[s] = T
-        # Combine tadpole + bubble + 2*delta_pi (+N/6) + g_0^4 (-N/2) => -(N/3) * tree
         Loops[s] = tadpole_O(ps, cols) + bubble_O(ps, cols) - (N / 3.0) * T
 
     idx = [0, 1] if N == 2 else ([0, 1, 3] if N == 3 else [0, 1, 2, 3])
@@ -493,12 +522,166 @@ def C_method2_feynman_pcm(N):
     return C_T.T.real
 
 
+def apply_C_d2_batch(eval_batch_fn, L_vec, f, N, s_deg):
+    """Exact evaluation of the d=2 heat-kernel contraction operator C_hat on any homogeneous
+    degree-(s,s) pure-L^{2s} operator vector via exact polynomial interpolation along K's eigenbasis."""
+    dim = N * N - 1
+    c0 = eval_batch_fn(L_vec[None, :, :])[0]
+    calL = np.einsum("abc,mc->mab", f, L_vec)
+    M = 0.25 * np.einsum("mac,mcb->ab", calL, calL)
+    F = -0.25 * (
+        np.einsum("mac,ncb->mnab", calL, calL)
+        - np.einsum("nac,mcb->mnab", calL, calL)
+    )
+    K = (
+        0.125 * np.einsum("map,nbp->manb", calL, calL)
+        - 0.25 * np.einsum("mn,ab->manb", np.eye(2), M)
+        + 0.25 * np.einsum("mnab->manb", F)
+    ).reshape(2 * dim, 2 * dim)
+    ev, vecs = np.linalg.eigh(K)
+    ts = np.linspace(0.3, 1.2, s_deg)
+    V = np.column_stack([ts**(2 * k) for k in range(1, s_deg + 1)])
+    w_c2 = np.linalg.inv(V)[0]
+    us = vecs.T.reshape(2 * dim, 2, dim)
+    L_plus = L_vec[None, None, :, :] + ts[None, :, None, None] * us[:, None, :, :]
+    L_minus = L_vec[None, None, :, :] - ts[None, :, None, None] * us[:, None, :, :]
+    all_L = np.concatenate([L_plus.reshape(-1, 2, dim), L_minus.reshape(-1, 2, dim)], axis=0)
+    vals = eval_batch_fn(all_L)
+    n_half = 2 * dim * s_deg
+    v_plus = vals[:n_half].reshape(2 * dim, s_deg, -1)
+    v_minus = vals[n_half:].reshape(2 * dim, s_deg, -1)
+    ev_s = 0.5 * (v_plus + v_minus) - c0[None, None, :]
+    d2 = 2.0 * np.einsum("t,kto->ko", w_c2, ev_s)
+    return -(0.5 * s_deg * N) * c0 + np.einsum("k,ko->o", ev, d2)
+
+
+def eval_cartan_batch(L_vecs, gens, s_deg):
+    """Vectorized evaluation of Q_{s,r}(A, B) = [x^r y^r w^{s-r}] det(I - x A - y B - w A B)^{-1}
+    spanning the exact closed (s+1)-dimensional Cartan subspace H_s (r = 0..s)."""
+    B_sz = L_vecs.shape[0]
+    N = gens.shape[1]
+    L = 1j * np.einsum("bma,aij->bmij", L_vecs, gens)
+    A = L[:, 0] - 1j * L[:, 1]
+    B = L[:, 0] + 1j * L[:, 1]
+    AB = A @ B
+    I_N = np.broadcast_to(np.eye(N, dtype=complex), (B_sz, N, N))
+    W = {(0, 0, 0): I_N}
+    p = {}
+    for k in range(1, 2 * s_deg + 1):
+        for dw in range(min(k, s_deg) + 1):
+            for dx in range(min(k - dw, s_deg - dw) + 1):
+                dy = k - dw - dx
+                if dy < 0 or dy > s_deg - dw:
+                    continue
+                M = np.zeros((B_sz, N, N), dtype=complex)
+                if dx > 0 and (dx - 1, dy, dw) in W:
+                    M += A @ W[(dx - 1, dy, dw)]
+                if dy > 0 and (dx, dy - 1, dw) in W:
+                    M += B @ W[(dx, dy - 1, dw)]
+                if dw > 0 and (dx, dy, dw - 1) in W:
+                    M += AB @ W[(dx, dy, dw - 1)]
+                W[(dx, dy, dw)] = M
+                p[(dx, dy, dw)] = np.trace(M, axis1=1, axis2=2) / k
+    H = {(0, 0, 0): np.ones(B_sz, dtype=complex)}
+    for k in range(1, 2 * s_deg + 1):
+        for dw in range(min(k, s_deg) + 1):
+            for dx in range(min(k - dw, s_deg - dw) + 1):
+                dy = k - dw - dx
+                if dy < 0 or dy > s_deg - dw:
+                    continue
+                acc = np.zeros(B_sz, dtype=complex)
+                for (a, b, c), pv in p.items():
+                    if a <= dx and b <= dy and c <= dw and (dx - a, dy - b, dw - c) in H:
+                        acc += (a + b + c) * pv * H[(dx - a, dy - b, dw - c)]
+                H[(dx, dy, dw)] = acc / k
+    return np.stack([H[(r, r, s_deg - r)] for r in range(s_deg + 1)], axis=-1)
+
+
+def decompose_sym_adj_su3(s_deg):
+    """Exact decomposition of Sym^s(8) for SU(3) via Freudenthal weight multiplicities."""
+    ws = []
+    for i in range(3):
+        for j in range(3):
+            if i != j:
+                v = [0, 0, 0]
+                v[i] = 1
+                v[j] = -1
+                ws.append(tuple(v))
+    ws.extend([(0, 0, 0), (0, 0, 0)])
+    mult = {}
+    for comb in combinations_with_replacement(range(len(ws)), s_deg):
+        w = tuple(sum(ws[c][k] for c in comb) for k in range(3))
+        mult[w] = mult.get(w, 0) + 1
+
+    pos_roots = [(1, -1, 0), (0, 1, -1), (1, 0, -1)]
+    rho = (1, 0, -1)
+
+    def ip(x, y):
+        return x[0] * y[0] + x[1] * y[1] + x[2] * y[2]
+
+    def irrep_weights(p, q):
+        w_hw = ((2 * p + q) // 3, (-p + q) // 3, (-p - 2 * q) // 3)
+        c_hw = ip((w_hw[0] + 1, w_hw[1], w_hw[2] - 1), (w_hw[0] + 1, w_hw[1], w_hw[2] - 1))
+        wmult = {w_hw: 1}
+        by_level = {0: {w_hw}}
+        for lvl in range(1, 2 * (p + q) + 1):
+            cands = set()
+            for w in by_level[lvl - 1]:
+                for r in [(1, -1, 0), (0, 1, -1)]:
+                    wn = (w[0] - r[0], w[1] - r[1], w[2] - r[2])
+                    sw = sorted(wn, reverse=True)
+                    if sw[0] <= w_hw[0] and sw[0] + sw[1] <= w_hw[0] + w_hw[1]:
+                        cands.add(wn)
+            if not cands:
+                break
+            by_level[lvl] = cands
+            for w in cands:
+                wr = (w[0] + rho[0], w[1] + rho[1], w[2] + rho[2])
+                denom = c_hw - ip(wr, wr)
+                if denom == 0:
+                    wmult[w] = 1
+                    continue
+                num = 0
+                for a in pos_roots:
+                    k = 1
+                    while True:
+                        wp = (w[0] + k * a[0], w[1] + k * a[1], w[2] + k * a[2])
+                        if wp in wmult:
+                            num += 2 * wmult[wp] * ip(wp, a)
+                            k += 1
+                        else:
+                            break
+                assert num % denom == 0
+                m = num // denom
+                if m > 0:
+                    wmult[w] = m
+        return wmult
+
+    rem = dict(mult)
+    irreps = {}
+    while rem:
+        doms = [w for w, m in rem.items() if m > 0 and w[0] >= w[1] >= w[2]]
+        if not doms:
+            assert all(m == 0 for m in rem.values())
+            break
+        hw = max(doms, key=lambda w: (w[0] - w[2], w[0]))
+        m_hw = rem[hw]
+        p, q = hw[0] - hw[1], hw[1] - hw[2]
+        irreps[(p, q)] = m_hw
+        for w, mw in irrep_weights(p, q).items():
+            rem[w] = rem.get(w, 0) - m_hw * mw
+            assert rem[w] >= 0
+            if rem[w] == 0:
+                del rem[w]
+    return irreps
+
+
 def verify_section1():
     print("=" * 72)
-    print("SECTION 1: 4-Derivative & 6-Derivative Singlet Scalars in (2+eps)D SU(N_f) PCM")
+    print("SECTION 1: All-s Pure-L^{2s} Singlet Scalars in (2+eps)D SU(N_f) PCM")
     print("=" * 72)
 
-    # 1a. Verify Method 1 == Analytic formula C_exact(N_f) for N_f = 2..6 (d_ext=2 & 4)
+    # 1a. Verify s=2 (4-deriv): Method 1 == Method 2 == Analytic C(N_f) for N_f = 2..6
     C_N2_exact = np.array([[1.0, -1.0], [1.0, -1.5]])
     C_N3_exact = np.array([[0.25, 0.5, -1.5], [0.875, -1.25, -0.75], [0.25, -0.5, -0.75]])
 
@@ -509,20 +692,19 @@ def verify_section1():
         C_ref = C_N2_exact if N == 2 else (C_N3_exact if N == 3 else C_exact_4deriv(N))
         assert np.allclose(C1_d2, C_ref, atol=1e-10)
         if N >= 4:
-            # Verify exact term-by-term heat-kernel decomposition (Ia, Ib, III_M, III_F)
             Ia_ref = 0.5 * N * np.eye(4)
             Ib_ref = -float(N) * np.eye(4)
             IIIM_ref = np.array([
-                [N / 2.0,  0.0,   0.5,      -0.5],
-                [N / 4.0,  0.0,   0.75,     -0.75],
-                [3.0 / 8.0, -0.25, 3.0 * N / 8.0, 0.0],
-                [0.25,     -0.5,  N / 4.0,  0.0],
+                [N / 2.0,   0.0,   0.5,             -0.5],
+                [N / 4.0,   0.0,   0.75,            -0.75],
+                [3.0 / 8.0, -0.25, 3.0 * N / 8.0,   0.0],
+                [0.25,      -0.5,  N / 4.0,         0.0],
             ])
             IIIF_ref = np.array([
-                [0.0, 0.0, 0.5,      -0.5],
-                [0.0, 0.0, -0.25,    +0.25],
-                [0.0, 0.0, N / 8.0,  -N / 8.0],
-                [0.0, 0.0, -N / 4.0, +N / 4.0],
+                [0.0, 0.0, 0.5,       -0.5],
+                [0.0, 0.0, -0.25,     +0.25],
+                [0.0, 0.0, N / 8.0,   -N / 8.0],
+                [0.0, 0.0, -N / 4.0,  +N / 4.0],
             ])
             assert np.allclose(parts_d2[0], Ia_ref, atol=1e-10)
             assert np.allclose(parts_d2[1], Ib_ref, atol=1e-10)
@@ -540,11 +722,10 @@ def verify_section1():
              np.array([-2.0 / N, 2.0 / N, 1.0, 2.0]))
         )
         assert np.allclose(gamma1, expected_g, atol=1e-12)
-        dm = 4.0 - 4.0 / (N + 2.0)
-        print(f"  N_f={N}: Method1(d=2,4) & {'Method2 & ' if N<=4 else ''}Analytic match (<1e-10) | "
-              f"gamma_1={np.round(gamma1, 4)} | d_m^(1-loop)={dm:.4f}")
+        print(f"  s=2 N_f={N}: Method1(d=2,4) & {'Method2 & ' if N <= 4 else ''}Analytic match (<1e-10) | "
+              f"gamma_1={np.round(gamma1, 4)}")
 
-    # 1b. Verify exact closed-form eigenoperators for all N_f >= 4
+    # 1b. Exact closed-form s=2 left eigenoperators + Cayley-Hamilton + O(N) cross-check
     for N in [4, 5, 6, 10, 50]:
         C = C_exact_4deriv(N)
         v4 = np.array([-0.5, 1.0, 0.0, 0.0])
@@ -555,12 +736,9 @@ def verify_section1():
         assert np.allclose(v3 @ C, (-N / 4.0) * v3)
         assert np.allclose(v2 @ C, (-0.5) * v2)
         assert np.allclose(v1 @ C, (+0.5) * v1)
-    # Check Cayley-Hamilton null vector at N_f=3 is exact eigenoperator for C=-1/2
     v_CH = np.array([-0.25, -0.5, 1.0, 0.5])
     assert np.allclose(v_CH @ C_exact_4deriv(3), -0.5 * v_CH)
-    print("  All 4 closed-form eigenoperators + SU(3) Cayley-Hamilton null vector verified.")
 
-    # 1c. Cross-check Method 1 on O(N) NLSM (N = 3, 4, 5, 6, 10)
     rng = np.random.default_rng(123)
     for N in [3, 4, 5, 6, 10]:
         dim = N - 1
@@ -581,73 +759,396 @@ def verify_section1():
         C_on = np.linalg.lstsq(Os, Res, rcond=None)[0].T
         g_on = np.sort(-(1.0 / (N - 2.0)) * np.linalg.eigvals(C_on).real)
         assert np.allclose(g_on, np.array([-2.0 / (N - 2.0), 2.0]), atol=1e-11)
-    print("  O(N) NLSM cross-check (N=3,4,5,6,10) verified exact: gamma_1 = {-2/(N-2), +2}.")
+    print("  s=2 closed-form eigenoperators, SU(3) CH null vector, and O(N) NLSM check verified.")
 
-    # 1d. 6-derivative (s=3) pure-L^6 singlet scalar spectrum for N_f = 2..6
-    def eval_s3(L_vec, gens):
-        L = 1j * np.einsum("ma,aij->mij", L_vec, gens)
-        A = L[0] - 1j * L[1]
-        B = L[0] + 1j * L[1]
+    # 1c. Exact d=2 operator identity C_hat = (1/4)(J_A^2 - s N_f) and C_2(s*theta) = s N_f + s(s-1)
+    J_tr = np.array([[1.0, 1.0], [-1j, 1j]])
+    max_k_err = 0.0
+    max_c2_err = 0.0
+    for N in [2, 3, 4, 5, 6]:
+        gens, f = su_n_generators(N)
+        dim = N * N - 1
+        rng_c = np.random.default_rng(42 + N)
+        Lv = rng_c.normal(size=(2, dim))
+        calL = np.einsum("abc,mc->mab", f, Lv)
+        M = 0.25 * np.einsum("mac,mcb->ab", calL, calL)
+        F = -0.25 * (np.einsum("mac,ncb->mnab", calL, calL) - np.einsum("nac,mcb->mnab", calL, calL))
+        K = (
+            0.125 * np.einsum("map,nbp->manb", calL, calL)
+            - 0.25 * np.einsum("mn,ab->manb", np.eye(2), M)
+            + 0.25 * np.einsum("mnab->manb", F)
+        )
+        K_AB = np.einsum("mp,nq,manb->paqb", J_tr, J_tr, K)
+        calA = np.einsum("abc,c->ab", f, Lv[0] - 1j * Lv[1])
+        calB = np.einsum("abc,c->ab", f, Lv[0] + 1j * Lv[1])
+        err_k = max(
+            np.max(np.abs(K_AB[0, :, 0, :] - 0.125 * (calA @ calA.T))),
+            np.max(np.abs(K_AB[1, :, 1, :] - 0.125 * (calB @ calB.T))),
+            np.max(np.abs(K_AB[0, :, 1, :] - 0.25 * (calA @ calB.T))),
+            np.max(np.abs(K_AB[1, :, 0, :] - 0.25 * (calB @ calA.T))),
+        )
+        max_k_err = max(max_k_err, err_k)
+
+        # Verify C_2(A)[(tr(M_nil A))^s] = (s N_f + s(s-1)) (tr(M_nil A))^s for s=2..6
+        L = 1j * np.einsum("ma,aij->mij", Lv, gens)
+        A0 = L[0] - 1j * L[1]
+        u = rng_c.normal(size=N) + 1j * rng_c.normal(size=N)
+        v = rng_c.normal(size=N) + 1j * rng_c.normal(size=N)
+        v = v - (np.dot(v, u) / np.dot(u.conj(), u)) * u.conj()
+        M_nil = np.outer(u, v)
+        val0 = np.trace(M_nil @ A0)
+        t1 = sum((np.trace(M_nil @ (Tc @ A0 - A0 @ Tc)))**2 for Tc in gens)
+        t2 = sum(np.trace(M_nil @ (Tc @ (Tc @ A0 - A0 @ Tc) - (Tc @ A0 - A0 @ Tc) @ Tc)) for Tc in gens)
+        for s_deg in [2, 3, 4, 5, 6]:
+            c2_val = (s_deg * (s_deg - 1) * val0**(s_deg - 2) * t1 + s_deg * val0**(s_deg - 1) * t2) / (val0**s_deg)
+            max_c2_err = max(max_c2_err, abs(c2_val - (s_deg * N + s_deg * (s_deg - 1))))
+    assert max_k_err < 1e-14 and max_c2_err < 1e-12
+    print(f"  Exact operator identity C_hat=(J_A^2 - s N_f)/4 (err={max_k_err:.1e}) & "
+          f"C_2(s*theta)=s N_f+s(s-1) for N_f=2..6, s=2..6 (err={max_c2_err:.1e}).")
+
+    # 1d. Complete s=3 (6-deriv) pure-L^6 G_3D-singlet (C+,S+,R+) spectrum for N_f = 2..6
+    def eval_s3_batch(L_vecs, gens):
+        L = 1j * np.einsum("bma,aij->bmij", L_vecs, gens)
+        A = L[:, 0] - 1j * L[:, 1]
+        B = L[:, 0] + 1j * L[:, 1]
         A2, B2, AB, BA = A @ A, B @ B, A @ B, B @ A
         A3, B3 = A2 @ A, B2 @ B
-        tAB, tA2, tB2, tA3, tB3 = np.trace(AB), np.trace(A2), np.trace(B2), np.trace(A3), np.trace(B3)
-        return np.array([
+        tr = lambda X: np.trace(X, axis1=1, axis2=2)
+        tAB, tA2, tB2, tA3, tB3 = tr(AB), tr(A2), tr(B2), tr(A3), tr(B3)
+        ops_even = np.stack([
             (tAB**3).real,
             (tA2 * tB2 * tAB).real,
             (tA3 * tB3).real,
-            (np.trace(A2 @ B) * np.trace(A @ B2)).real,
-            (tA2 * np.trace(B3 @ A) + tB2 * np.trace(A3 @ B)).real,
-            (tAB * np.trace(A2 @ B2)).real,
-            (tAB * np.trace(AB @ AB)).real,
-            np.trace(A3 @ B3).real,
-            np.trace(A2 @ B @ A @ B2).real,
-            (np.trace(A2 @ B2 @ AB) + np.trace(B2 @ A2 @ BA)).real,
-            np.trace(AB @ AB @ AB).real,
-        ])
+            (tr(A2 @ B) * tr(A @ B2)).real,
+            (tA2 * tr(B3 @ A) + tB2 * tr(A3 @ B)).real,
+            (tAB * tr(A2 @ B2)).real,
+            (tAB * tr(AB @ AB)).real,
+            tr(A3 @ B3).real,
+            (tr(A2 @ B @ A @ B2) + tr(B2 @ A @ B @ A2)).real,
+            (tr(A2 @ B2 @ AB) + tr(B2 @ A2 @ BA)).real,
+            tr(AB @ AB @ AB).real,
+        ], axis=-1)
+        op_odd = (tr(A2 @ B @ A @ B2) - tr(B2 @ A @ B @ A2)).real[:, None]
+        return ops_even, op_odd
 
-    ts = np.array([0.5, 1.0, 1.5])
-    w_c2 = np.linalg.inv(np.column_stack([ts**2, ts**4, ts**6]))[0]
-    expected_s3 = {
+    expected_s3_even = {
         2: [-3.0, 2.0],
-        3: [-2.0, 1.0 / 3.0, 1.0, 1.0, 2.0, 3.0],
-        4: [-1.5, 0.0, 0.5, 1.0, 1.0, 2.0, 2.0, 2.0, 3.0],
-        5: [-1.2, 0.0, 0.6, 1.0, 1.0, 1.4, 2.0, 2.0, 2.0, 3.0],
-        6: [-1.0, 0.0, 2.0 / 3.0, 1.0, 1.0, 1.0, 4.0 / 3.0, 2.0, 2.0, 2.0, 3.0],
+        3: [-2.0, 1.0 / 3.0, 1.0, 2.0, 3.0],
+        4: [-1.5, 0.0, 0.5, 1.0, 2.0, 2.0, 2.0, 3.0],
+        5: [-1.2, 0.0, 0.6, 1.0, 1.4, 2.0, 2.0, 2.0, 3.0],
+        6: [-1.0, 0.0, 2.0 / 3.0, 1.0, 1.0, 4.0 / 3.0, 2.0, 2.0, 2.0, 3.0],
     }
     for N in [2, 3, 4, 5, 6]:
         gens, f = su_n_generators(N)
         dim = N * N - 1
         rng_s3 = np.random.default_rng(77 + N)
-        ns = 20
-        Os = np.zeros((ns, 11))
-        Res = np.zeros((ns, 11))
-        for s_idx in range(ns):
-            L_vec = rng_s3.normal(size=(2, dim))
-            c0 = eval_s3(L_vec, gens)
-            Os[s_idx] = c0
-            calL = np.einsum("abc,mc->mab", f, L_vec)
-            M = 0.25 * np.einsum("mac,mcb->ab", calL, calL)
-            F = -0.25 * (np.einsum("mac,ncb->mnab", calL, calL) - np.einsum("nac,mcb->mnab", calL, calL))
-            K = (
-                0.125 * np.einsum("map,nbp->manb", calL, calL)
-                - 0.25 * np.einsum("mn,ab->manb", np.eye(2), M)
-                + 0.25 * np.einsum("mnab->manb", F)
-            ).reshape(2 * dim, 2 * dim)
-            ev, vecs = np.linalg.eigh(K)
-            acc = -(1.5 * N) * c0
-            for k in range(2 * dim):
-                u = vecs[:, k].reshape(2, dim)
-                ev_s = np.array([0.5 * (eval_s3(L_vec + t * u, gens) + eval_s3(L_vec - t * u, gens)) - c0 for t in ts])
-                acc += ev[k] * 2.0 * (w_c2 @ ev_s)
-            Res[s_idx] = acc
-        _, sv, vt = np.linalg.svd(Os)
-        rank = int(np.sum(sv > 1e-8 * sv[0]))
-        Vr = vt[:rank]
-        C_s3 = np.linalg.lstsq(Os @ Vr.T, Res @ Vr.T, rcond=None)[0].T
-        g_s3 = np.sort(-(4.0 / N) * np.linalg.eigvals(C_s3).real)
-        assert rank == len(expected_s3[N])
-        assert np.allclose(g_s3, expected_s3[N], atol=1e-6)
-        print(f"  s=3 (6-deriv) N_f={N}: rank={rank}/11, gamma_1_min={g_s3[0]:.4f} (=-6/N_f), all planar >= 0.")
+        ns = 16
+        Oe = np.zeros((ns, 11))
+        Re = np.zeros((ns, 11))
+        Oo = np.zeros((ns, 1))
+        Ro = np.zeros((ns, 1))
+        for i in range(ns):
+            Lv = rng_s3.normal(size=(2, dim))
+            Oe[i], Oo[i] = eval_s3_batch(Lv[None, :, :], gens)
+            Re[i] = apply_C_d2_batch(lambda lvs, g=gens: eval_s3_batch(lvs, g)[0], Lv, f, N, 3)
+            Ro[i] = apply_C_d2_batch(lambda lvs, g=gens: eval_s3_batch(lvs, g)[1], Lv, f, N, 3)
+        _, sv, vt = np.linalg.svd(Oe)
+        rk = int(np.sum(sv > 1e-8 * sv[0]))
+        Vr = vt[:rk]
+        Ce = np.linalg.lstsq(Oe @ Vr.T, Re @ Vr.T, rcond=None)[0].T
+        ge = np.sort(-(4.0 / N) * np.linalg.eigvals(Ce).real)
+        assert rk == len(expected_s3_even[N]) and np.allclose(ge, expected_s3_even[N], atol=1e-7)
+        if N >= 3:
+            co = np.linalg.lstsq(Oo, Ro, rcond=None)[0][0, 0]
+            assert abs(-(4.0 / N) * co - 1.0) < 1e-7
+        else:
+            assert np.linalg.norm(Oo) < 1e-12
+    print("  s=3 (6-deriv) (C+,S+,R+) ranks {2,5,8,9,10} for N_f=2..6 verified (+1 (C-,S+,R-) op at gamma_1=+1 for N_f>=3).")
+
+    # General-d evanescent invariance check:
+    # (i) Direct d-dimensional O(N) NLSM s=3 heat-kernel calculation (basis: t1^3, t1*t2, t3; N >= 4)
+    #     with d_loop = 2 in the 1/eps pole residue (at N=3, rank(G) <= 2 so E_6 == 0 identically).
+    for N in [4, 5, 6, 10]:
+        dim_on = N - 1
+        rng_ev = np.random.default_rng(88 + N)
+        ns_ev = 20
+        Os_ev = np.zeros((ns_ev, 3))
+        Res_ev = np.zeros((ns_ev, 3))
+        d_loop_on = 2.0
+        for idx_s in range(ns_ev):
+            v = rng_ev.normal(size=(3, dim_on))
+            G_m = v @ v.T
+            G2_m = G_m @ G_m
+            t1, t2, t3 = np.trace(G_m), np.trace(G2_m), np.trace(G2_m @ G_m)
+            Os_ev[idx_s] = [t1**3, t1 * t2, t3]
+            # Exact d-dimensional O(N) heat-kernel contraction evaluated at d = d_loop_on = 2 (1/eps pole):
+            # Term1+Term2: -(N-2)*s*O + ((N-2)/d)*t1*(dO/dG_{mm})
+            # Term3: 2*(d^2O/(dG_{mp}dG_{nq}))*[-(1/d)*delta_{mn}*(-t1*G_{pq}+G^2_{pq}) + 0.5*(G_{pm}G_{nq}-G_{pn}G_{mq})]
+            r1 = (12.0 / d_loop_on + 6.0) * (t1**3 - t1 * t2)
+            r2 = (
+                -3.0 * (N - 2) * t1 * t2
+                + (N - 2) / d_loop_on * t1 * (d_loop_on * t2 + 2.0 * t1**2)
+                - (2.0 / d_loop_on) * (4.0 * (-t1 * t2 + t3) + (d_loop_on + 1.0) * t1 * (-t1**2 + t2))
+                + (-t1**3 + 5.0 * t1 * t2 - 4.0 * t3)
+            )
+            r3 = (
+                -3.0 * (N - 2) * t3
+                + 3.0 * (N - 2) / d_loop_on * t1 * t2
+                - (3.0 / d_loop_on) * ((d_loop_on + 2.0) * (-t1 * t2 + t3) + t1 * (-t1**2 + t2))
+                + 3.0 * (t3 - t1 * t2)
+            )
+            Res_ev[idx_s] = [r1, r2, r3]
+        C3_on = np.linalg.lstsq(Os_ev, Res_ev, rcond=None)[0].T
+        C3_on_ref = np.array([
+            [12.0, -12.0, 0.0],
+            [float(N), 10.0 - 2.0 * N, -8.0],
+            [1.5, 1.5 * N - 1.5, 3.0 - 3.0 * N],
+        ])
+        assert np.allclose(C3_on, C3_on_ref, atol=1e-11)
+        v_ev = np.array([0.5, -1.5, 1.0])
+        assert np.allclose(v_ev @ C3_on, (15.0 - 3.0 * N) * v_ev, atol=1e-11)
+        g_on3 = np.sort(-np.linalg.eigvals(C3_on).real / (N - 2.0))
+        assert np.allclose(g_on3, np.sort([-6.0 / (N - 2.0), 3.0 - 9.0 / (N - 2.0), 2.0]), atol=1e-11)
+
+    # (ii) Direct SU(3) s=3 evanescent invariance check in d_ext=3 (rank_d3=8 vs rank_d2=5 => 3 evanescent ops)
+    def eval_Od_s3_batch(L_vecs, gens):
+        L = 1j * np.einsum("bma,aij->bmij", L_vecs, gens)
+        tr2 = np.einsum("bmij,bnji->bmn", L, L).real
+        t1 = np.einsum("bmm->b", tr2)
+        T1 = t1**3
+        T2 = t1 * np.einsum("bmn,bmn->b", tr2, tr2)
+        T3 = np.einsum("bmn,bnr,brm->b", tr2, tr2, tr2)
+        B_m = np.einsum("bmik,bmkj->bij", L, L)
+        tr3 = np.einsum("bmij,bnjk,brki->bmnr", L, L, L)
+        D1 = np.einsum("bmmn,bnrr->b", tr3, tr3).real
+        D2 = np.einsum("bmnr,bmnr->b", tr3, tr3).real
+        D3 = np.einsum("bmnr,bmrn->b", tr3, tr3).real
+        E1 = t1 * np.einsum("bij,bji->b", B_m, B_m).real
+        E2 = t1 * np.einsum("bmij,bnjk,bmkl,bnli->b", L, L, L, L).real
+        E3 = np.einsum("bmn,bmik,bnkj,bji->b", tr2, L, L, B_m).real
+        E4 = np.einsum("bmn,bmij,brjk,bnkl,brli->b", tr2, L, L, L, L).real
+        S1 = np.einsum("bij,bjk,bki->b", B_m, B_m, B_m).real
+        S2 = np.einsum("bij,bmjk,bnkl,bmlq,bnqi->b", B_m, L, L, L, L).real
+        S3 = np.einsum("bmij,bjk,bmkl,bli->b", L, B_m, L, B_m).real
+        S4 = np.einsum("bmij,bnjk,bmkl,brlq,bnqp,brpi->b", L, L, L, L, L, L).real
+        S5 = np.einsum("bmij,bnjk,brkl,bmlq,bnqp,brpi->b", L, L, L, L, L, L).real
+        return np.stack([T1, T2, T3, D1, D2, D3, E1, E2, E3, E4, S1, S2, S3, S4, S5], axis=-1)
+
+    gens3_ev, f3_ev = su_n_generators(3)
+    rng_ev3 = np.random.default_rng(143)
+    L2_ev = np.zeros((30, 3, 8))
+    L2_ev[:, :2, :] = rng_ev3.normal(size=(30, 2, 8))
+    L3_ev = rng_ev3.normal(size=(30, 3, 8))
+    M2_ev = eval_Od_s3_batch(L2_ev, gens3_ev)
+    M3_ev = eval_Od_s3_batch(L3_ev, gens3_ev)
+    _, sv3_ev, vt3_ev = np.linalg.svd(M3_ev)
+    rk3_ev = int(np.sum(sv3_ev > 1e-8 * sv3_ev[0]))
+    B3_ev = vt3_ev[:rk3_ev]
+    _, sv2_ev, vt2_ev = np.linalg.svd(M2_ev @ B3_ev.T)
+    rk2_ev = int(np.sum(sv2_ev > 1e-8 * sv2_ev[0]))
+    assert rk2_ev == 5 and rk3_ev == 8
+    evan_basis = vt2_ev[rk2_ev:] @ B3_ev  # (3, 15) exact evanescent operators in SU(3)
+    assert np.max(np.abs(M2_ev @ evan_basis.T)) < 1e-11
+    assert np.min(np.linalg.svd(M3_ev @ evan_basis.T, compute_uv=False)) > 1.0
+    # Verify explicitly at L_3 = 0 that calL[2] == 0 and F[2,:] == 0 (so Ia and III_F only differentiate L_1, L_2),
+    # while the perpendicular d^2 E / (dL_3^a dL_3^b) M^{ab} piece is nonzero (multiplied by d - 2 = eps in dim reg).
+    Lv0_ev = np.zeros((3, 8))
+    Lv0_ev[:2, :] = rng_ev3.normal(size=(2, 8))
+    calL_ev = np.einsum("abc,mc->mab", f3_ev, Lv0_ev)
+    M_ev = 0.25 * np.einsum("mac,mcb->ab", calL_ev, calL_ev)
+    F_ev = -0.25 * (np.einsum("mac,ncb->mnab", calL_ev, calL_ev) - np.einsum("nac,mcb->mnab", calL_ev, calL_ev))
+    assert np.max(np.abs(calL_ev[2])) == 0.0 and np.max(np.abs(F_ev[2])) == 0.0
+    evM, vecM = np.linalg.eigh(M_ev)
+    ts_ev = np.array([0.4, 0.8, 1.2])
+    w_c2_ev = np.linalg.inv(np.column_stack([ts_ev**2, ts_ev**4, ts_ev**6]))[0]
+    perp_L = np.zeros((8 * 3, 3, 8))
+    for k_ev in range(8):
+        for j_ev, t_ev in enumerate(ts_ev):
+            perp_L[k_ev * 3 + j_ev, :2, :] = Lv0_ev[:2, :]
+            perp_L[k_ev * 3 + j_ev, 2, :] = t_ev * vecM[:, k_ev]
+    vals_perp = (eval_Od_s3_batch(perp_L, gens3_ev) @ evan_basis.T).reshape(8, 3, 3)
+    d2_perp = 2.0 * np.einsum("t,kto->ko", w_c2_ev, vals_perp)
+    perp_IIIM = -0.25 * np.einsum("k,ko->o", evM, d2_perp)
+    assert np.min(np.abs(perp_IIIM)) > 1e-2  # nonzero perpendicular contraction, suppressed by (d-2)=eps in dim reg
+    c_ev_d2 = apply_C_d2_batch(
+        lambda lvs: eval_Od_s3_batch(np.pad(lvs, ((0, 0), (0, 1), (0, 0))), gens3_ev) @ evan_basis.T,
+        Lv0_ev[:2, :], f3_ev, 3, 3
+    )
+    assert np.max(np.abs(c_ev_d2)) / np.max(np.abs(M3_ev @ evan_basis.T)) < 1e-11
+    print("  General-d evanescent checks: O(N) s=3 (N=4,5,6,10) E_6 left eigenoperator gamma_1=3-9/(N-2) & SU(3) s=3 (3 evanescent ops) verified.")
+
+    # 1e. Complete (C+,S+,R+) pure-L^{2s} spectra for s=2..6 at N_f=2 (O(4)) and N_f=3 (SU(3))
+    gens2, f2 = su_n_generators(2)
+    for s_deg in [2, 3, 4, 5, 6]:
+        nb = s_deg // 2 + 1
+        def eval_n2_batch(L_vecs, sd=s_deg):
+            L = 1j * np.einsum("bma,aij->bmij", L_vecs, gens2)
+            A = L[:, 0] - 1j * L[:, 1]
+            B = L[:, 0] + 1j * L[:, 1]
+            H = np.trace(A @ B, axis1=1, axis2=2).real
+            AB2 = (np.trace(A @ A, axis1=1, axis2=2) * np.trace(B @ B, axis1=1, axis2=2)).real
+            return np.stack([H**(sd - 2 * k) * (AB2**k) for k in range(sd // 2 + 1)], axis=-1)
+        rng_n2 = np.random.default_rng(200 + s_deg)
+        ns = nb + 6
+        Os = np.zeros((ns, nb))
+        Res = np.zeros((ns, nb))
+        for i in range(ns):
+            Lv = rng_n2.normal(size=(2, 3))
+            Os[i] = eval_n2_batch(Lv[None, :, :])[0]
+            Res[i] = apply_C_d2_batch(eval_n2_batch, Lv, f2, 2, s_deg)
+        C_T = np.linalg.lstsq(Os, Res, rcond=None)[0]
+        assert np.max(np.abs(Os @ C_T - Res)) / np.max(np.abs(Res)) < 1e-11
+        g1 = np.sort(-2.0 * np.linalg.eigvals(C_T.T).real)
+        pred = np.sort([s_deg - j * (j + 1) / 2.0 for j in range(s_deg, -1, -2)])
+        assert np.allclose(g1, pred, atol=1e-7)
+        dm = Fraction(2) + Fraction(2 * (s_deg - 1) * 2, 2 + s_deg * (s_deg - 1))
+        print(f"  N_f=2 full pure-L^{2*s_deg:2d} (s={s_deg}): rank={nb}, gamma_1={np.round(g1, 4)}, "
+              f"naive 1-loop d_m={dm} ({float(dm):.4f})")
+
+    # Complete Procesi (C+,S+,R+) basis for N_f=3, s=2..6, cross-checked against Freudenthal Sym^s(8)
+    gens3, f3 = su_n_generators(3)
+    degs_n3 = [(2, 0), (1, 1), (0, 2), (3, 0), (2, 1), (1, 2), (0, 3), (2, 2)]
+    swap_n3 = [2, 1, 0, 6, 5, 4, 3, 7]
+    for s_deg in [2, 3, 4, 5, 6]:
+        mons = []
+        def rec(idx, dA, dB, exps):
+            if dA == s_deg and dB == s_deg:
+                mons.append(tuple(exps + [0] * (8 - len(exps))))
+                return
+            if idx == 8:
+                return
+            a, b = degs_n3[idx]
+            max_k = min((s_deg - dA) // a if a > 0 else 99, (s_deg - dB) // b if b > 0 else 99)
+            for k in range(max_k + 1):
+                rec(idx + 1, dA + k * a, dB + k * b, exps + [k])
+        rec(0, 0, 0, [])
+        pairs = []
+        seen = set()
+        for m in mons:
+            ms = tuple(m[swap_n3[i]] for i in range(8))
+            key = min(m, ms)
+            if key not in seen:
+                seen.add(key)
+                pairs.append((m, ms))
+
+        def eval_n3_batch(L_vecs, prs=pairs):
+            L = 1j * np.einsum("bma,aij->bmij", L_vecs, gens3)
+            A = L[:, 0] - 1j * L[:, 1]
+            B = L[:, 0] + 1j * L[:, 1]
+            A2, B2 = A @ A, B @ B
+            tr = lambda X: np.trace(X, axis1=1, axis2=2)
+            gs = [tr(A2), tr(A @ B), tr(B2), tr(A2 @ A), tr(A2 @ B), tr(A @ B2), tr(B2 @ B), tr(A2 @ B2)]
+            cols_out = []
+            for m, ms in prs:
+                v1 = np.ones(L_vecs.shape[0], dtype=complex)
+                v2 = np.ones(L_vecs.shape[0], dtype=complex)
+                for j in range(8):
+                    if m[j]:
+                        v1 *= gs[j]**m[j]
+                    if ms[j]:
+                        v2 *= gs[j]**ms[j]
+                cols_out.append((0.5 * (v1 + v2)).real)
+            return np.stack(cols_out, axis=-1)
+
+        rng_n3 = np.random.default_rng(300 + s_deg)
+        M_test = eval_n3_batch(rng_n3.normal(size=(len(pairs) + 12, 2, 8)))
+        _, sv, vt = np.linalg.svd(M_test)
+        rk = int(np.sum(sv > 1e-8 * sv[0]))
+        Vr = vt[:rk]
+        ns = rk + 6
+        Os = np.zeros((ns, rk))
+        Res = np.zeros((ns, rk))
+        for i in range(ns):
+            Lv = rng_n3.normal(size=(2, 8))
+            Os[i] = eval_n3_batch(Lv[None, :, :])[0] @ Vr.T
+            Res[i] = apply_C_d2_batch(eval_n3_batch, Lv, f3, 3, s_deg) @ Vr.T
+        C_T = np.linalg.lstsq(Os, Res, rcond=None)[0]
+        assert np.max(np.abs(Os @ C_T - Res)) / np.max(np.abs(Res)) < 1e-11
+        g1 = np.sort(-(4.0 / 3.0) * np.linalg.eigvals(C_T.T).real)
+
+        # Cross-check EVERY eigenvalue and multiplicity against exact Freudenthal Sym^s(8) decomposition
+        irreps = decompose_sym_adj_su3(s_deg)
+        pred_g = []
+        for (p, q), m in irreps.items():
+            c2 = (p * p + p * q + q * q + 3 * p + 3 * q) / 3.0
+            ev_g = s_deg - c2 / 3.0
+            if p == q:
+                pred_g.extend([ev_g] * (m * (m + 1) // 2))
+            elif p > q:
+                pred_g.extend([ev_g] * (m * m))
+        pred_g = np.sort(pred_g)
+        assert rk == len(pred_g) and np.allclose(g1, pred_g, atol=1e-6)
+        dm = Fraction(2) + Fraction(2 * (s_deg - 1) * 3, 3 + s_deg * (s_deg - 1))
+        n_neg = int(np.sum(g1 < -1e-6))
+        print(f"  N_f=3 full pure-L^{2*s_deg:2d} (s={s_deg}): rank={rk:2d}, #neg={n_neg}, "
+              f"gamma_1_min={g1[0]:+.4f} (-{s_deg*(s_deg-1)}/3), naive 1-loop d_m={dm} ({float(dm):.4f})")
+
+    # 1f. Closed Cartan generating subspace H_s for ALL N_f = 2..6, s = 2..6
+    max_sym_err = 0.0
+    max_fit_err = 0.0
+    max_eig_err = 0.0
+    for N in [2, 3, 4, 5, 6]:
+        gens, f = su_n_generators(N)
+        dim = N * N - 1
+        # Check exact reality and (C,S,R)=(+,+,+) invariance of Q_{s,r}
+        rng_sym = np.random.default_rng(500 + N)
+        Lv0 = rng_sym.normal(size=(2, dim))
+        L0 = 1j * np.einsum("ma,aij->mij", Lv0, gens)
+        LT = np.swapaxes(L0, 1, 2)
+        LvC = (-2j * np.einsum("mij,aji->ma", LT, gens)).real
+        LvR = Lv0.copy()
+        LvR[1] = -LvR[1]
+        LvS = -Lv0
+        for s_deg in [2, 3, 4, 5, 6]:
+            qs = eval_cartan_batch(np.stack([Lv0, LvC, LvR, LvS], axis=0), gens, s_deg)
+            scale = np.max(np.abs(qs[0]))
+            max_sym_err = max(
+                max_sym_err,
+                np.max(np.abs(qs[0].imag)) / scale,
+                np.max(np.abs(qs[0] - qs[1])) / scale,
+                np.max(np.abs(qs[0] - qs[2])) / scale,
+                np.max(np.abs(qs[0] - qs[3])) / scale,
+            )
+            # Heat-kernel closure & exact spectrum check on H_s
+            rng_h = np.random.default_rng(1000 + 20 * N + s_deg)
+            ns = s_deg + 6
+            Os = np.zeros((ns, s_deg + 1))
+            Res = np.zeros((ns, s_deg + 1))
+            fn = lambda lvs, g=gens, sd=s_deg: eval_cartan_batch(lvs, g, sd).real
+            for i in range(ns):
+                Lv = rng_h.normal(size=(2, dim))
+                Os[i] = fn(Lv[None, :, :])[0]
+                Res[i] = apply_C_d2_batch(fn, Lv, f, N, s_deg)
+            _, sv, vt = np.linalg.svd(Os)
+            rk = int(np.sum(sv > 1e-8 * sv[0]))
+            Vr = vt[:rk]
+            C_T = np.linalg.lstsq(Os @ Vr.T, Res @ Vr.T, rcond=None)[0]
+            rel_err = np.max(np.abs((Os @ Vr.T) @ C_T - (Res @ Vr.T))) / np.max(np.abs(Res @ Vr.T))
+            g1 = np.sort(-(4.0 / N) * np.linalg.eigvals(C_T.T).real)
+            ks = range(s_deg, -1, -2) if N == 2 else range(s_deg + 1)
+            pred = np.sort([s_deg - k - k * (k - 1) / float(N) for k in ks])
+            eig_err = np.max(np.abs(g1 - pred))
+            max_fit_err = max(max_fit_err, rel_err)
+            max_eig_err = max(max_eig_err, eig_err)
+            assert rel_err < 1e-11 and eig_err < 1e-6
+    assert max_sym_err < 1e-14
+    print(f"  Cartan subspace H_s (all 25 pairs N_f=2..6, s=2..6): (C+,S+,R+) & reality err={max_sym_err:.1e}, "
+          f"closure err={max_fit_err:.1e}, eig err={max_eig_err:.1e} (gamma_1_min = -s(s-1)/N_f).")
+
+    # Verify naive 1-loop d_m^{(s)}(N_f) table for N_f=4..6, s=2..6 and first s with d_m^{(s)} < 3
+    for N in [4, 5, 6]:
+        entries = []
+        for s_deg in [2, 3, 4, 5, 6]:
+            g_min = Fraction(-s_deg * (s_deg - 1), N)
+            dm = Fraction(2) + Fraction(2 * (s_deg - 1) * N, N + s_deg * (s_deg - 1))
+            entries.append(f"s={s_deg}:({g_min}, d_m={dm}={float(dm):.3f})")
+        print(f"  N_f={N} naive 1-loop (gamma_1_min, d_m): " + ", ".join(entries))
+    first_below3 = []
+    for N in [2, 3, 4, 5, 6]:
+        s_hit = next(s for s in range(2, 30) if 2 + Fraction(2 * (s - 1) * N, N + s * (s - 1)) < 3)
+        dm_hit = 2 + Fraction(2 * (s_hit - 1) * N, N + s_hit * (s_hit - 1))
+        first_below3.append(f"N_f={N}: s={s_hit} (d_m={dm_hit}={float(dm_hit):.4f})")
+    print("  First s with naive 1-loop d_m^{(s)} < 3: " + "; ".join(first_below3) + ".")
 
 
 # ==============================================================================
@@ -656,10 +1157,9 @@ def verify_section1():
 
 def verify_section2():
     print("\n" + "=" * 72)
-    print("SECTION 2: Exact Non-Perturbative Anomaly-OPE Holonomy Sum Rule")
+    print("SECTION 2: Non-Perturbative Anomaly-OPE Holonomy Sum Rule")
     print("=" * 72)
 
-    # 2a. Conservation & Bose symmetry of parity-odd <J_mu(x1) J_nu(x2) O_Delta(x3)>
     eps3 = np.zeros((3, 3, 3))
     for p in permutations(range(3)):
         inv = sum(1 for i in range(3) for j in range(i + 1, 3) if p[i] > p[j])
@@ -685,7 +1185,6 @@ def verify_section2():
         assert np.allclose(T_odd(x1, x2, x3, D), T_odd(x2, x1, x3, D).T, atol=1e-14)
     print("  Parity-odd <J_mu J_nu O_Delta> conservation & Bose symmetry verified for general Delta.")
 
-    # 2b. Verify analytic star-triangle C(Delta) & A(Delta) against numerical radial integral
     def C_analytic(D):
         return (
             np.pi**1.5
@@ -700,7 +1199,6 @@ def verify_section2():
         return C_analytic(D) * (np.pi**1.5 * 2.0**(3.0 - D) / D) * gamma((3.0 - D) / 2.0) / gamma(D / 2.0)
 
     def C_numeric(D):
-        # Exact binomial coefficients for s_k(alpha) = 2/(2k+1)! * prod_{j=1}^{2k} (alpha - j)
         def s_coeffs(alpha, K=8):
             cs = [2.0]
             prod = 1.0
@@ -711,7 +1209,6 @@ def verify_section2():
 
         s1 = s_coeffs(3.0 - D)
         s2 = s_coeffs(1.0 - D)
-        # Difference coefficients d_k for t1 - t2 = sum_{k>=1} d_k t^{2k+1} (k=0 cancels identically)
         d_diff = [s1[k] - s2[k] + s2[k - 1] for k in range(1, len(s1))]
 
         def f_comb(t):
@@ -735,20 +1232,35 @@ def verify_section2():
             return np.pi * ((t**(-D)) * (t1 - t2) + (t**(2 * D - 5)) * (t1 + t2))
 
         val1, _ = integrate.quad(f_comb, 0.0, 0.5, epsabs=1e-12, epsrel=1e-12, limit=200)
-        # Substitute u = 1 - t on [0.5, 1] to handle the integrable (1-t)^(2-D) endpoint smoothly
         val2, _ = integrate.quad(lambda s: 2.0 * s * f_comb(1.0 - s * s), 0.0, np.sqrt(0.5),
                                  epsabs=1e-12, epsrel=1e-12, limit=200)
         return val1 + val2
 
+    # Verify T_{01}^{(Delta)}(e_3, 0, y) == (|y|^2 - y.e_3) / (|y|^{Delta+1} |e_3 - y|^{Delta+1})
+    # and the exact 3D star-triangle identity C(Delta) = J((D-1)/2, (D+1)/2) - 1/2 J((D+1)/2, (D+1)/2).
+    def star_tri_3d(a, b):
+        return (
+            np.pi**1.5 * gamma(1.5 - a) * gamma(1.5 - b) * gamma(a + b - 1.5)
+            / (gamma(a) * gamma(b) * gamma(3.0 - a - b))
+        )
+
+    e3_pt = np.array([0.0, 0.0, 1.0])
+    zero_pt = np.zeros(3)
+    y_test = np.array([0.41, -0.73, 0.29])
     for D in [2.2, 2.5, 2.8]:
+        t01_val = T_odd(e3_pt, zero_pt, y_test, D)[0, 1]
+        integrand_val = (np.dot(y_test, y_test) - y_test[2]) / (
+            np.linalg.norm(y_test)**(D + 1.0) * np.linalg.norm(e3_pt - y_test)**(D + 1.0)
+        )
+        assert abs(t01_val - integrand_val) < 1e-14
+        st_val = star_tri_3d(0.5 * (D - 1.0), 0.5 * (D + 1.0)) - 0.5 * star_tri_3d(0.5 * (D + 1.0), 0.5 * (D + 1.0))
         ca, cn = C_analytic(D), C_numeric(D)
-        assert abs(ca - cn) < 1e-11, f"C({D}) mismatch: {ca} vs {cn}"
+        assert abs(st_val - ca) < 1e-13 and abs(ca - cn) < 1e-11, f"C({D}) mismatch: {st_val} vs {ca} vs {cn}"
     A3_lim = A_analytic(3.0 - 1e-9)
     A3_exact = 2.0 * np.pi**4 / 3.0
     assert abs(A3_lim - A3_exact) < 1e-6
     print(f"  Star-triangle A(Delta->3) = {A3_lim:.10f} == 2*pi^4/3 = {A3_exact:.10f} (exact).")
 
-    # 2c. Independent check via 4D AdS_4 axion-Maxwell Witten diagram!
     def F_vec(X, n):
         R2 = np.sum(X**2, axis=0)
         R4, R6 = R2**2, R2**3
@@ -783,7 +1295,6 @@ def verify_section2():
         contr += (-1.0 if inv % 2 else 1.0) * F1[p[0], p[1]] * F2[p[2], p[3]]
     I_raw = 4.0 * np.pi * np.sum(W0 * W1 * W2 * R * (Z**3) * contr)
     c_JJO_ads = I_raw / (2.0 * np.pi**8)
-    # Exact prediction from d(kappa)/d(theta) = -(8 pi^5 / 3) c_JJO = +1/(2 pi):
     c_JJO_pred = -3.0 / (16.0 * np.pi**6)
     ratio = c_JJO_ads / c_JJO_pred
     assert abs(ratio - 1.0) < 2e-6, f"AdS4 ratio mismatch: {ratio}"
@@ -833,7 +1344,6 @@ def verify_section3():
             coeffs[n] = v_n
         return j_list, coeffs
 
-    # Build quadrature grid on fundamental domain D_+ = {|z|<1, Re(z)<1/2, Im(z)>0}
     nr1, nr2, nu = 50, 40, 36
     xs1, ws1 = np.polynomial.legendre.leggauss(nr1)
     t1, wt1 = 0.5 * (xs1 + 1.0), 0.5 * ws1
@@ -864,14 +1374,18 @@ def verify_section3():
     eta_g = rho_g.real / r_rho
     P_cache = {j: eval_legendre(j, eta_g) for j in range(0, 36, 2)}
 
-    # 3a. Verify A^(3) = 9 pi / 4 and A^(4) = pi/24 * (9 sqrt(3) + 16 pi)
+    # 3a. Verify int_D d^3x = int_D d^3x/|1-x|^6 = 9 pi / 8 => A^(3) = 9 pi / 4, and d = 4 A^(4) from arXiv:1709.01749
+    V3_exact = 9.0 * np.pi / 8.0
+    V3_vol = np.sum(W3)
+    V3_inv = np.sum(W3 / R_1mz**6)
+    assert abs(V3_vol - V3_exact) < 1e-12 and abs(V3_inv - V3_exact) < 1e-11
     A3_exact = 9.0 * np.pi / 4.0
-    A3_num = np.sum(W3 * (1.0 / R_1mz**6 + 1.0))
+    A3_num = V3_vol + V3_inv
     assert abs(A3_num - A3_exact) < 1e-11
     A4_exact = np.pi / 24.0 * (9.0 * np.sqrt(3.0) + 16.0 * np.pi)
     A4_num = np.sum(W4 * (1.0 / R_1mz**8 + 1.0))
     assert abs(A4_num - A4_exact) < 5e-4
-    print(f"  Exact A^(3) = 9*pi/4 = {A3_exact:.10f} (grid diff = {abs(A3_num - A3_exact):.2e}).")
+    print(f"  A^(3) = 9*pi/8 + 9*pi/8 = 9*pi/4 = {A3_exact:.10f} (grid diff = {abs(A3_num - A3_exact):.2e}).")
 
     def G_int_3d(Delta, l, Nmax=18):
         j_list, coeffs = build_3d_block_coeffs(Delta, l, Nmax)
@@ -903,11 +1417,6 @@ def verify_section3():
         g_val = (R_z**Delta) * (r_ratio**Delta) * (P_cache[l] + higher)
         return np.sum(W3 * g_val / (R_z**6))
 
-    # 3b. Verify 3D conformal block normalization against free 3D scalar correlators (<phi^4>, <phi^2^4>)
-    # Exact free 3D scalar 4-point functions at cross-ratios z in D_+:
-    #   <phi phi phi phi>: G_free(z) = 1 + |z| + |z|/|1-z|; coeff of g_{3,2} is C_{phi phi T}^2 = 1/4.
-    #   <phi^2 phi^2 phi^2 phi^2>: G_free2(z) = 1 + |z|^2 + |z|^2/|1-z|^2 + 4|z| + 4|z|/|1-z| + 4|z|^2/|1-z|;
-    #     coeff of g_{3,2} is C_{phi^2 phi^2 T}^2 = 1 (and Ward identity gives C_{O O T}^2 = Delta_O^2 / (C_T / C_{T,free})).
     z_test = 0.25 + 0.15j
 
     def eval_block_pt(Delta, l, z_pt, Nmax=18):
@@ -924,7 +1433,6 @@ def verify_section3():
             rp *= rr_p**2
         return (r_p**Delta) * (abs(ratio_p)**Delta) * val
 
-    # Exact check of 3D Casimir PDE D_2 g_{Delta, l} = C_{Delta, l} g_{Delta, l} at z0:
     def check_casimir_pde(Delta, l, z0=0.22 + 0.17j, h=1e-5):
         def g_fn(z):
             return eval_block_pt(Delta, l, z, Nmax=20)
@@ -955,7 +1463,6 @@ def verify_section3():
     check_casimir_pde(3.0, 2)
     check_casimir_pde(5.0, 4)
 
-    # 3c. Verify exact 3D GFF (Delta=3) sum rule & free 3D scalar <phi^4> normalization
     def gff_c2(D_phi, n, l):
         nu_d = 0.5
         num = 2.0 * (poch(D_phi - nu_d, n)**2) * (poch(D_phi, l + n)**2)
@@ -984,7 +1491,6 @@ def verify_section3():
     assert abs(s_gff - A3_exact) / A3_exact < 2e-6
     print(f"  3D GFF (Delta=3) sum rule check: {s_gff:.8f} vs 9*pi/4 = {A3_exact:.8f} (rel err {abs(s_gff-A3_exact)/A3_exact:.2e}).")
 
-    # 3c. Verify pole residue = 4*pi and key integrated blocks
     res_m = (2.999 - 3.0) * G_int_3d(2.999, 0)
     res_p = (3.001 - 3.0) * G_int_3d(3.001, 0)
     assert abs(0.5 * (res_m + res_p) - 4.0 * np.pi) < 1e-4
@@ -995,20 +1501,31 @@ def verify_section3():
     G_40 = G_int_3d(4.0, 0)
     G_54 = G_int_3d(5.0, 4)
     assert G_T < 0 and G_E_166 < 0 and G_40 > 0 and G_54 > 0
+    # Verify alternating sign (-1)^{l/2} for spins l = 2, 4, 6, 8, 10
+    spin_signs = {}
+    for l_sp in [2, 4, 6, 8, 10]:
+        val_ub = G_int_3d(l_sp + 1.0, l_sp, Nmax=16)
+        val_hi = G_int_3d(l_sp + 3.0, l_sp, Nmax=16)
+        expected_sgn = 1 if (l_sp // 2) % 2 == 0 else -1
+        assert val_ub * expected_sgn > 0 and val_hi * expected_sgn > 0
+        spin_signs[l_sp] = val_ub
     print(f"  Pole residue lim(D-3)G_{{D,0}} = {0.5*(res_m+res_p):.6f} (exact 4*pi = {4*np.pi:.6f}).")
     print(f"  Key blocks: G_{{1.66,0}}={G_E_166:.4f}, G_{{1.76,0}}={G_E_176:.4f}, G_{{1.94,0}}={G_E_194:.4f}, "
           f"G_{{3,2}}={G_T:.6f}, G_{{4,0}}={G_40:.4f}, G_{{5,4}}={G_54:.6f}.")
+    print(f"  Spin alternating-sign check (Delta=l+1): "
+          + ", ".join(f"G_{{{l+1},{l}}}={spin_signs[l]:+.5f}" for l in [2, 4, 6, 8, 10]) + ".")
 
-    # 3d. Asymptotic tail scale Delta_*^(3) & d=4 reproduction (+ T_munu shift)
+    # 3d. Heuristic asymptotic OPE tail scale estimates Delta_*^(3) (not rigorous upper bounds)
     Ds4 = brentq(lambda Ds: np.sum(W4 / R_z**8 * (2.0**16 * Ds**16 / gamma(17.0)) * r_rho**Ds) - A4_exact, 10.0, 25.0)
     Ds3 = brentq(lambda Ds: np.sum(W3 / R_z**6 * (2.0**12 * Ds**12 / gamma(13.0)) * r_rho**Ds) - A3_exact, 8.0, 25.0)
     assert abs(Ds4 - 16.258) < 0.05
     assert abs(Ds3 - 9.849) < 0.01
-    print(f"  Asymptotic OPE tail scales: d=4 Delta_* = {Ds4:.3f} (arXiv:1709.01749: 16.3), d=3 Delta_* = {Ds3:.3f}.")
-    for label, ct_ratio in [("O(4) (N_f=2)", 3.8), ("SU(3) (N_f=3)", 8.0), ("SU(4) (N_f=4)", 15.0)]:
+    print(f"  Heuristic asymptotic OPE tail scale estimates: d=4 Delta_* ~ {Ds4:.3f} (arXiv:1709.01749: 16.3), "
+          f"d=3 Delta_* ~ {Ds3:.3f}.")
+    for label, ct_ratio in [("O(4) benchmark (N_f=2)", 3.8), ("SU(3) benchmark (N_f=3)", 8.0), ("SU(4) benchmark (N_f=4)", 15.0)]:
         rhs_T = A3_exact + (9.0 / ct_ratio) * abs(G_T)
         ds_T = brentq(lambda Ds: np.sum(W3 / R_z**6 * (2.0**12 * Ds**12 / gamma(13.0)) * r_rho**Ds) - rhs_T, 7.0, 25.0)
-        print(f"    With T_munu (C_T/C_{{T,free}}={ct_ratio:.1f}, {label}): Delta_*^(3) <= {ds_T:.3f}")
+        print(f"    With T_munu (C_T/C_{{T,free}}={ct_ratio:.1f}, {label}): heuristic estimate Delta_*^(3) ~ {ds_T:.3f}")
 
 
 # ==============================================================================
@@ -1104,7 +1621,6 @@ def verify_section5():
     print("SECTION 5: Sharp N_f = 2 Quantitative Tests (O(4) WF & 5-Loop SU(2)_0)")
     print("=" * 72)
 
-    # 5a. Exact 2-loop (4-eps)D anomalous dimension of B_tilde^{(N)} in O(N) WF
     for N in [2, 3, 4, 5]:
         I = np.eye(N)
         S = np.einsum("ab,cd->abcd", I, I) + np.einsum("ac,bd->abcd", I, I) + np.einsum("ad,bc->abcd", I, I)
@@ -1116,7 +1632,6 @@ def verify_section5():
         assert np.allclose(A_anti, C_op * P_anti)
         assert abs(C_sun - 3 * (N + 2)) < 1e-12 and abs(C_op - (N + 2)) < 1e-12
 
-    # Verify exact Feynman-parameter integral pole = +1/(2 eps)
     def G_fn(a, b, d):
         return gamma(a + b - d / 2) * gamma(d / 2 - a) * gamma(d / 2 - b) / (gamma(a) * gamma(b) * gamma(d - a - b))
 
@@ -1130,17 +1645,15 @@ def verify_section5():
     pole_coeff = eps_t * pref * val_simplex
     assert abs(pole_coeff - 0.5) < 1e-4
 
-    # Verify exact formula Delta(eps) = (2N-1) - (N/2) eps - N(N-2)(N+2)/(4(N+8)^2) eps^2
     c2_N2 = Fraction(-2 * 0 * 4, 4 * 10**2)
     c2_N3 = Fraction(-3 * 1 * 5, 4 * 11**2)
     c2_N4 = Fraction(-4 * 2 * 6, 4 * 12**2)
     assert c2_N2 == Fraction(0)
-    assert c2_N3 == Fraction(-15, 484)  # Exact match to arXiv:2507.12518
+    assert c2_N3 == Fraction(-15, 484)
     assert c2_N4 == Fraction(-1, 12)
     print(f"  2-loop O(N) WF B_tilde^(N): simplex pole={pole_coeff:+.6f} (+1/2); "
-          f"N=2: {c2_N2}, N=3: {c2_N3} (matches 2507.12518), N=4: {c2_N4} => Delta_B4(d=3) = {float(5 + c2_N4):.6f}.")
+          f"N=2: {c2_N2}, N=3: {c2_N3} (matches 2507.12518 Eq. (15)), N=4: {c2_N4} => Delta_B4(d=3) = {float(5 + c2_N4):.6f}.")
 
-    # 5b. 5-loop (2+eps)D SU(2)_0 == O(4) NLSM from arXiv:2612.12675 Eqs. (4.1)-(4.2)
     z3 = zeta(3)
     pi4 = np.pi**4
 
@@ -1195,7 +1708,6 @@ def verify_section5():
     ]
     DU = sum(cs[k] * series_pow(g, k, 5) for k in range(1, 6))
 
-    # Check exact analytic expressions for all orders 0..5
     DE_exact = np.array([
         2.0, 0.0, -0.5, -0.25,
         -(5.0 / 16.0 + 9.0 * z3 / 16.0),
@@ -1209,7 +1721,6 @@ def verify_section5():
     assert np.allclose(DE, DE_exact, atol=1e-13)
     assert np.allclose(DU, DU_exact, atol=1e-13)
 
-    # Pade-Borel resummation (reproducing 2603.09977 + computing 5-loop)
     def pade(c, m, n):
         if n == 0:
             return c[:m + 1].copy(), np.array([1.0])
@@ -1242,7 +1753,6 @@ def verify_section5():
         im_v, _ = integrate.quad(lambda t: f(t).imag, 0.0, np.inf, epsabs=1e-11, epsrel=1e-11, limit=200)
         return re_v, abs(im_v), roots
 
-    # Reproduce 2603.09977 4-loop DE & 3-loop DU
     r31, i31, _ = pb_eval(DE[:5], 3, 1)
     r22, i22, _ = pb_eval(DE[:5], 2, 2)
     r13, i13, _ = pb_eval(DE[:5], 1, 3)
@@ -1250,7 +1760,6 @@ def verify_section5():
     assert abs(r22 - 1.94) < 0.01 and abs(i22 - 0.56) < 0.01
     assert abs(r13 - 1.76) < 0.01 and abs(i13 - 0.01) < 0.01
 
-    # 5-loop near-diagonal & off-diagonal PB
     DE_32 = pb_eval(DE, 3, 2)
     DE_23 = pb_eval(DE, 2, 3)
     DU_31_4 = pb_eval(DU[:5], 3, 1)
@@ -1262,11 +1771,26 @@ def verify_section5():
     DU_14 = pb_eval(DU, 1, 4)
     assert abs(DE_32[0] - 1.9516) < 1e-3 and abs(DE_23[0] - 1.9556) < 1e-3
     assert abs(DU_32[0] - 0.5602) < 1e-3 and abs(DU_23[0] - 0.6074) < 1e-3
-    assert DU_41[0] < 0.5 and DU_14[0] < 0.5  # Below 3D unitarity bound!
-    print(f"  5-loop SU(2)_0 DE: [3/2]={DE_32[0]:.4f}+-{DE_32[1]:.4f}, [2/3]={DE_23[0]:.4f}+-{DE_23[1]:.4f}")
-    print(f"  4-loop SU(2)_0 DU: [3/1]={DU_31_4[0]:.4f}, [2/2]={DU_22_4[0]:.4f}, [1/3]={DU_13_4[0]:.4f}")
-    print(f"  5-loop SU(2)_0 DU: [4/1]={DU_41[0]:.4f}, [3/2]={DU_32[0]:.4f}+-{DU_32[1]:.4f}, "
-          f"[2/3]={DU_23[0]:.4f}+-{DU_23[1]:.4f}, [1/4]={DU_14[0]:.4f}")
+    assert DU_41[0] < 0.5 and DU_14[0] < 0.5
+
+    def pos_poles(roots):
+        return sorted([float(r.real) for r in roots if abs(r.imag) < 1e-8 and r.real > 0])
+
+    assert len(pos_poles(DU_31_4[2])) == 0 and len(pos_poles(DU_22_4[2])) == 0 and len(pos_poles(DU_13_4[2])) == 0
+    p_DE32 = pos_poles(DE_32[2])[0]
+    p_DE23 = pos_poles(DE_23[2])[0]
+    p_DU32 = pos_poles(DU_32[2])[0]
+    p_DU23_all = pos_poles(DU_23[2])
+    assert len(p_DU23_all) == 2
+    assert abs(p_DE32 - 2.012) < 1e-3 and abs(p_DE23 - 2.023) < 1e-3
+    assert abs(p_DU32 - 0.885) < 1e-3 and abs(p_DU23_all[0] - 1.336) < 1e-3 and abs(p_DU23_all[1] - 9.814) < 1e-3
+    print(f"  4-loop SU(2)_0 DE (reproducing 2603.09977 Supp. Table I): "
+          f"[3/1]={r31:.2f}+-{i31:.2f}, [2/2]={r22:.2f}+-{i22:.2f}, [1/3]={r13:.2f}+-{i13:.2f}")
+    print(f"  5-loop SU(2)_0 DE: [3/2]={DE_32[0]:.4f}+-{DE_32[1]:.4f} (pole {p_DE32:.3f}), "
+          f"[2/3]={DE_23[0]:.4f}+-{DE_23[1]:.4f} (pole {p_DE23:.3f})")
+    print(f"  4-loop SU(2)_0 DU (pole-free on R+): [3/1]={DU_31_4[0]:.4f}, [2/2]={DU_22_4[0]:.4f}, [1/3]={DU_13_4[0]:.4f}")
+    print(f"  5-loop SU(2)_0 DU: [4/1]={DU_41[0]:.4f}, [3/2]={DU_32[0]:.4f}+-{DU_32[1]:.4f} (pole {p_DU32:.3f}), "
+          f"[2/3]={DU_23[0]:.4f}+-{DU_23[1]:.4f} (poles {p_DU23_all[0]:.3f}, {p_DU23_all[1]:.3f}), [1/4]={DU_14[0]:.4f}")
 
 
 if __name__ == "__main__":

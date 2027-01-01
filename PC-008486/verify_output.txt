@@ -1,13 +1,13 @@
-==============================================================================
+====================================================================================
 SECTION 1: Ginot et al. (2018) Fig. 2b & 2d Baseline Verification (Phi=0.09)
-==============================================================================
+====================================================================================
   Fig. 2d OLS fits: kA = 0.5089 s^-1 (pub: 0.50 +/- 0.005), kF = 0.5187 s^-1 (pub: 0.52 +/- 0.005)
   Fig. 2d RMS relative residuals vs Eq. (5): A_N = 17.3% (13.0% for N>=4), F_N = 14.7% (Ginot stated ~10%)
   Fig. 2b vs Eq. (6) (63 pts, N=3..66): RMS log10 residual = 0.1046 dex, max/envelope = 0.95
 
-==============================================================================
+====================================================================================
 SECTION 2: Finite-tau_s Aliasing vs Matrix-Log Deconvolution (Phi=0.09, tau_s=0.05s)
-==============================================================================
+====================================================================================
   Pure monomer exp(Q_mono*tau_s) [reflect] CSD(N=3..60): |dN|=1: 96.62%, |dN|=2: 3.28%, |dN|>=3: 0.099%
   Pure monomer exp(Q_mono*tau_s) [N0=20  ]             : |dN|=1: 94.55%, |dN|=2: 5.25%, |dN|>=3: 0.200%
   Pure monomer exp(Q_mono*tau_s) [absorb ] CSD(N=3..60): |dN|=1: 96.61%, |dN|=2: 3.29%, |dN|>=3: 0.099%
@@ -15,18 +15,27 @@ SECTION 2: Finite-tau_s Aliasing vs Matrix-Log Deconvolution (Phi=0.09, tau_s=0.
   Heatmap alignment check (N0=3..30): median(off_sum / (1 - P_2e)) = 1.0023
 
   Matrix-log Deconvolution [Method A (Fig 2e diag)]:
-    Q_raw off-diag range: [-0.0108, 4.8354] s^-1, recon max|expm(Q_pos*tau)-P|=5.83e-04
+    P min eig=0.5681 (real>0), Q_raw off-diag range: [-0.0108, 4.8354] s^-1, neg_mass=0.077%, recon max|expm(Q_pos*tau)-P|=5.83e-04
     RAW 1-frame (N0=3..30): |dN|=1: 72.46%, |dN|=2: 15.61%, |dN|>=3: 11.93%  (Ginot 2x-doublet mono = 89.68%)
     DECONVOLVED (N0=3..30): |dN|=1: 74.93%, |dN|=2: 14.29%, |dN|>=3: 10.78%  (aliasing removed: d2=+1.32 pp, d3+=+1.15 pp)
     MASS-FLUX   (N0=3..30): |dN|=1: 50.08%, |dN|=2: 19.10%, |dN|>=3: 30.82%  (|dN|>=3 vs |dN|=1 only: 38.10%)
     At N0=20 RAW / DECV   : |dN|=1: 68.57%/73.29%, |dN|=2: 13.36%/11.14%, |dN|>=3: 18.06%/15.57%
 
   Matrix-log Deconvolution [Method B (raw colorbar)]:
-    Q_raw off-diag range: [-0.0063, 2.4083] s^-1, recon max|expm(Q_pos*tau)-P|=4.16e-04
+    P min eig=0.6254 (real>0), Q_raw off-diag range: [-0.0063, 2.4083] s^-1, neg_mass=0.071%, recon max|expm(Q_pos*tau)-P|=4.16e-04
     RAW 1-frame (N0=3..30): |dN|=1: 72.41%, |dN|=2: 15.63%, |dN|>=3: 11.96%  (Ginot 2x-doublet mono = 89.66%)
     DECONVOLVED (N0=3..30): |dN|=1: 74.90%, |dN|=2: 14.30%, |dN|>=3: 10.80%  (aliasing removed: d2=+1.33 pp, d3+=+1.16 pp)
     MASS-FLUX   (N0=3..30): |dN|=1: 50.02%, |dN|=2: 19.11%, |dN|>=3: 30.87%  (|dN|>=3 vs |dN|=1 only: 38.16%)
     At N0=20 RAW / DECV   : |dN|=1: 68.57%/73.35%, |dN|=2: 13.36%/11.11%, |dN|>=3: 18.06%/15.54%
+
+  Matrix-log Deconvolution [Method C (33x33 absorbing overflow N>=35)]:
+    Q_raw off-diag range: [-0.0132, 2.9110] s^-1, recon max|expm-P|=6.02e-04
+    DECONVOLVED (N0=3..30): |dN|=1: 74.89%, |dN|=2: 14.31%, |dN|>=3: 10.80% | MASS-FLUX |dN|>=3: 30.87%
+
+  Deconvolution boundary sensitivity (Method A):
+    N0=3..25: |dN|=1: 75.01%, |dN|=2: 14.42%, |dN|>=3: 10.58%
+    N0=3..28: |dN|=1: 74.97%, |dN|=2: 14.29%, |dN|>=3: 10.74%
+    N0=3..30: |dN|=1: 74.93%, |dN|=2: 14.29%, |dN|>=3: 10.78%
 
   Fig. 2e excess exit rate Delta_Gamma(N0) = -(1/dt)*ln(P_exp/P_Skellam) across dt=1,2,3,5*tau_s:
     N0= 5: dt=1,2,3,5 -> [-0.09, -0.11, -0.12, -0.12] => mean = -0.11 s^-1 (mono_tot=2.03 s^-1)
@@ -38,9 +47,13 @@ SECTION 2: Finite-tau_s Aliasing vs Matrix-Log Deconvolution (Phi=0.09, tau_s=0.
     N0=50: dt=1,2,3,5 -> [1.9, 1.79, 1.87, 1.8] => mean = +1.84 s^-1 (mono_tot=7.14 s^-1)
     N0=55: dt=1,2,3,5 -> [1.31, 1.03, 1.06, 1.51] => mean = +1.23 s^-1 (mono_tot=7.50 s^-1)
 
-==============================================================================
+  Matrix-log digitization/sampling-noise bootstrap (Method A, 100 trials):
+     5% rel off-diag + 0.5% diag noise: |dN|>=3 ev = 10.78+-0.16% (95% CI [10.49, 11.04]%) | mass = 30.82+-0.30%
+    10% rel off-diag + 0.5% diag noise: |dN|>=3 ev = 10.82+-0.19% (95% CI [10.46, 11.14]%) | mass = 30.91+-0.36%
+
+====================================================================================
 SECTION 3: Parameter-Free 2D Ballistic Kernel K_ball(N,M) & Detailed-Balance Test
-==============================================================================
+====================================================================================
   N0=20 merger spectrum (M=+3..+10, 0 shape params): RMS log10 residual = 0.125 dex
   Zero-parameter DB skew test Frag(-M)/Merg(+M) at N0=20:
     M=3: obs=1.43, DB(Fig2b)=1.54, DB(Eq6)=1.39
@@ -49,16 +62,16 @@ SECTION 3: Parameter-Free 2D Ballistic Kernel K_ball(N,M) & Detailed-Balance Tes
     M=6: obs=2.22, DB(Fig2b)=2.16, DB(Eq6)=2.10
   N0=8..28 merger-to-monomer prefactor: 0.0827 +/- 0.0114 (CV=13.8%)
 
-==============================================================================
-SECTION 4: Physical Sticking Efficiencies & Full Binary Smoluchowski Suite (Nmax=200)
-==============================================================================
-  Bare 2D ballistic prefactors (a=1.60 um, v0=8.6 um/s): mono=28.90, bi=25.61 um^2/s
-    theta_cl0=0.45: s1(Fig2d)=1.10, s1(true |dN|=1)=0.75, s_cl=1.59, eta=s_cl/s1(true)=2.13
-    theta_cl0=0.55: s1(Fig2d)=1.34, s1(true |dN|=1)=0.91, s_cl=1.30, eta=s_cl/s1(true)=1.43
-    theta_cl0=0.65: s1(Fig2d)=1.71, s1(true |dN|=1)=1.16, s_cl=1.10, eta=s_cl/s1(true)=0.94
-    theta_cl0=0.72: s1(Fig2d)=2.13, s1(true |dN|=1)=1.45, s_cl=0.99, eta=s_cl/s1(true)=0.68
+====================================================================================
+SECTION 4: Sticking Efficiencies & Core 8-Scenario Smoluchowski Suite (Nmax=200)
+====================================================================================
+  Bare 2D ballistic prefactors (a=1.60 um, v0=8.6 um/s): mono=28.90, bi=25.61 um^2/s (deconv true |dN|=1 factor d1/(d1+2*d2)=0.7238)
+    theta_cl0=0.45: s1(Fig2d)=1.10, s1(true |dN|=1)=0.79, s_cl=1.59, eta=s_cl/s1(true)=2.00
+    theta_cl0=0.55: s1(Fig2d)=1.34, s1(true |dN|=1)=0.97, s_cl=1.30, eta=s_cl/s1(true)=1.34
+    theta_cl0=0.65: s1(Fig2d)=1.71, s1(true |dN|=1)=1.24, s_cl=1.10, eta=s_cl/s1(true)=0.89
+    theta_cl0=0.72: s1(Fig2d)=2.13, s1(true |dN|=1)=1.54, s_cl=0.99, eta=s_cl/s1(true)=0.64
 
-  --- M0_dilute_DB (theta_cl0=0.65, alpha_cl=1.76, {'lam_act': 0.0, 'shat_frac': 0.0, 'beta_arr': 2.0}) ---
+  --- M0_dilute_DB (theta_cl0=0.65, alpha_cl=1.76, {'lam_act': 0.0}) ---
    Phi |  Psi  | th_cl | kap15  | f_ev  | f_mass| <N>  | t_c(s)| exc60| exc100| tail | res_n | id_err | prod_e
   0.05 | 0.000 | 0.432 | 0.8670 |  8.4% | 24.3% |  4.8 |  0.67 | 0.00 |  0.00 | 0.000| 1e-17 | 2e-16  | 4e-15
   0.07 | 0.000 | 0.563 | 0.9328 | 10.0% | 29.9% |  5.9 |  0.53 | 0.00 |  0.00 | 0.000| 2e-18 | 1e-16  | 6e-15
@@ -71,9 +84,9 @@ SECTION 4: Physical Sticking Efficiencies & Full Binary Smoluchowski Suite (Nmax
   0.23 | 0.000 | 0.858 | 0.9987 | 11.4% | 41.9% | 16.7 |  0.30 | 0.00 |  0.00 | 0.011| 9e-18 | 4e-16  | 3e-14
   0.26 | 0.000 | 0.874 | 1.0008 | 11.4% | 42.7% | 18.5 |  0.28 | 0.00 |  0.00 | 0.014| 2e-18 | 2e-16  | 6e-15
   0.30 | 0.000 | 0.890 | 1.0029 | 11.4% | 43.5% | 20.9 |  0.26 | 0.00 |  0.00 | 0.018| 3e-17 | 2e-15  | 9e-14
-    => Breakdown thresholds: Phi*_env60 = nan, Phi*_env100 = nan, Phi*_sup(kap15=1) = 0.249
+    => Conditional thresholds (Nmax=200): Phi*_env60 = none, Phi*_env100 = none, Phi*_sup(kap15=1) = 0.249
 
-  --- M1_SPT_DB (theta_cl0=0.65, alpha_cl=1.76, {'lam_act': 0.0, 'shat_frac': 0.0, 'beta_arr': 2.0}) ---
+  --- M1_SPT_DB (theta_cl0=0.65, alpha_cl=1.76, {'lam_act': 0.0}) ---
    Phi |  Psi  | th_cl | kap15  | f_ev  | f_mass| <N>  | t_c(s)| exc60| exc100| tail | res_n | id_err | prod_e
   0.05 | 0.065 | 0.397 | 0.8375 |  7.8% | 22.5% |  4.5 |  0.73 | 0.16 |  0.16 | 0.000| 4e-18 | 3e-16  | 9e-13
   0.07 | 0.099 | 0.546 | 0.9243 |  9.8% | 29.2% |  5.7 |  0.55 | 0.07 |  0.07 | 0.000| 9e-18 | 4e-16  | 3e-14
@@ -86,9 +99,9 @@ SECTION 4: Physical Sticking Efficiencies & Full Binary Smoluchowski Suite (Nmax
   0.23 | 0.388 | 0.902 | 1.0039 | 11.2% | 44.4% | 24.8 |  0.25 | 0.21 |  0.23 | 0.032| 3e-18 | 3e-16  | 4e-14
   0.26 | 0.442 | 0.921 | 1.0066 | 11.1% | 45.5% | 30.0 |  0.22 | 0.24 |  0.26 | 0.042| 3e-18 | 3e-16  | 3e-14
   0.30 | 0.515 | 0.941 | 1.0096 | 10.9% | 46.9% | 38.0 |  0.19 | 0.26 |  0.30 | 0.054| 6e-18 | 5e-16  | 6e-14
-    => Breakdown thresholds: Phi*_env60 = nan, Phi*_env100 = nan, Phi*_sup(kap15=1) = 0.196
+    => Conditional thresholds (Nmax=200): Phi*_env60 = none, Phi*_env100 = none, Phi*_sup(kap15=1) = 0.196
 
-  --- M2_dilute_nonDB (theta_cl0=0.65, alpha_cl=1.76, {'lam_act': 0.25, 'shat_frac': 0.0, 'beta_arr': 2.0}) ---
+  --- M2_dilute_nonDB (theta_cl0=0.65, alpha_cl=1.76, {'lam_act': 0.25}) ---
    Phi |  Psi  | th_cl | kap15  | f_ev  | f_mass| <N>  | t_c(s)| exc60| exc100| tail | res_n | id_err | prod_e
   0.05 | 0.000 | 0.435 | 0.8630 |  8.0% | 23.7% |  4.8 |  0.66 | 0.77 |  0.77 | 0.000| 5e-17 | 6e-16  | 3e-14
   0.07 | 0.000 | 0.565 | 0.9305 |  9.9% | 29.7% |  5.9 |  0.53 | 0.77 |  0.77 | 0.000| 5e-18 | 4e-16  | 2e-12
@@ -101,9 +114,9 @@ SECTION 4: Physical Sticking Efficiencies & Full Binary Smoluchowski Suite (Nmax
   0.23 | 0.000 | 0.855 | 1.0171 | 13.3% | 45.6% | 14.1 |  0.30 | 0.92 |  1.07 | 0.002| 1e-17 | 3e-16  | 2e-14
   0.26 | 0.000 | 0.871 | 1.0205 | 13.5% | 46.8% | 15.5 |  0.28 | 0.96 |  1.09 | 0.003| 1e-17 | 1e-15  | 7e-14
   0.30 | 0.000 | 0.888 | 1.0239 | 13.7% | 48.1% | 17.3 |  0.27 | 1.01 |  1.13 | 0.004| 2e-18 | 5e-16  | 2e-14
-    => Breakdown thresholds: Phi*_env60 = 0.288, Phi*_env100 = 0.184, Phi*_sup(kap15=1) = 0.147
+    => Conditional thresholds (Nmax=200): Phi*_env60 = 0.288, Phi*_env100 = 0.184, Phi*_sup(kap15=1) = 0.147
 
-  --- M3_SPT_active_frac (theta_cl0=0.65, alpha_cl=1.76, {'lam_act': 0.25, 'shat_frac': 0.0, 'beta_arr': 2.0}) ---
+  --- M3_SPT_active_frac (theta_cl0=0.65, alpha_cl=1.76, {'lam_act': 0.25}) ---
    Phi |  Psi  | th_cl | kap15  | f_ev  | f_mass| <N>  | t_c(s)| exc60| exc100| tail | res_n | id_err | prod_e
   0.05 | 0.065 | 0.400 | 0.8336 |  7.4% | 21.8% |  4.6 |  0.72 | 0.89 |  0.89 | 0.000| 6e-18 | 2e-16  | 2e-14
   0.07 | 0.099 | 0.548 | 0.9214 |  9.6% | 28.9% |  5.7 |  0.55 | 0.82 |  0.82 | 0.000| 2e-17 | 6e-16  | 2e-12
@@ -116,9 +129,9 @@ SECTION 4: Physical Sticking Efficiencies & Full Binary Smoluchowski Suite (Nmax
   0.23 | 0.387 | 0.900 | 1.0289 | 13.8% | 49.7% | 20.4 |  0.25 | 1.43 |  1.52 | 0.011| 2e-17 | 9e-16  | 2e-13
   0.26 | 0.442 | 0.920 | 1.0331 | 14.1% | 51.5% | 24.4 |  0.23 | 1.55 |  1.61 | 0.017| 1e-17 | 1e-15  | 7e-14
   0.30 | 0.514 | 0.940 | 1.0371 | 14.5% | 53.5% | 30.4 |  0.20 | 1.67 |  1.70 | 0.026| 2e-17 | 2e-15  | 1e-13
-    => Breakdown thresholds: Phi*_env60 = 0.148, Phi*_env100 = 0.128, Phi*_sup(kap15=1) = 0.129
+    => Conditional thresholds (Nmax=200): Phi*_env60 = 0.148, Phi*_env100 = 0.128, Phi*_sup(kap15=1) = 0.129
 
-  --- M4_SPT_coll_shatter (theta_cl0=0.65, alpha_cl=1.76, {'lam_act': 0.0, 'shat_frac': 0.35, 'beta_arr': 2.0}) ---
+  --- M4_SPT_coll_shatter (theta_cl0=0.65, alpha_cl=1.76, {'shat_frac': 0.35}) ---
    Phi |  Psi  | th_cl | kap15  | f_ev  | f_mass| <N>  | t_c(s)| exc60| exc100| tail | res_n | id_err | prod_e
   0.05 | 0.065 | 0.402 | 0.8304 |  7.3% | 21.4% |  4.7 |  0.72 | 1.70 |  1.70 | 0.000| 8e-18 | 3e-16  | 2e-13
   0.07 | 0.099 | 0.550 | 0.9175 |  9.4% | 28.5% |  5.9 |  0.55 | 0.85 |  0.85 | 0.000| 2e-17 | 4e-16  | 5e-13
@@ -131,9 +144,9 @@ SECTION 4: Physical Sticking Efficiencies & Full Binary Smoluchowski Suite (Nmax
   0.23 | 0.387 | 0.900 | 1.0301 | 12.9% | 45.9% | 22.6 |  0.25 | 1.80 |  1.80 | 0.031| 3e-18 | 2e-16  | 8e-15
   0.26 | 0.442 | 0.919 | 1.0375 | 13.2% | 47.6% | 26.6 |  0.23 | 2.09 |  2.09 | 0.040| 1e-17 | 2e-15  | 2e-13
   0.30 | 0.514 | 0.939 | 1.0470 | 13.8% | 49.9% | 32.6 |  0.20 | 2.48 |  2.48 | 0.053| 2e-17 | 2e-15  | 2e-13
-    => Breakdown thresholds: Phi*_env60 = 0.153, Phi*_env100 = 0.153, Phi*_sup(kap15=1) = 0.140
+    => Conditional thresholds (Nmax=200): Phi*_env60 = 0.153, Phi*_env100 = 0.153, Phi*_sup(kap15=1) = 0.140
 
-  --- M5_SPT_size_arrest (theta_cl0=0.65, alpha_cl=1.76, {'lam_act': 0.12, 'shat_frac': 0.0, 'beta_arr': 2.0}) ---
+  --- M5_SPT_size_arrest (theta_cl0=0.65, alpha_cl=1.76, {'lam_act': 0.12, 'beta_arr': 2.0}) ---
    Phi |  Psi  | th_cl | kap15  | f_ev  | f_mass| <N>  | t_c(s)| exc60| exc100| tail | res_n | id_err | prod_e
   0.05 | 0.065 | 0.399 | 0.8340 |  7.5% | 21.9% |  4.6 |  0.72 | 0.80 |  0.80 | 0.000| 2e-17 | 2e-16  | 2e-14
   0.07 | 0.099 | 0.548 | 0.9202 |  9.6% | 28.8% |  5.8 |  0.55 | 0.70 |  0.70 | 0.000| 2e-17 | 1e-15  | 3e-12
@@ -146,67 +159,157 @@ SECTION 4: Physical Sticking Efficiencies & Full Binary Smoluchowski Suite (Nmax
   0.23 | 0.387 | 0.899 | 1.0486 | 15.9% | 54.9% | 17.7 |  0.25 | 2.05 |  2.48 | 0.001| 2e-17 | 1e-15  | 7e-14
   0.26 | 0.442 | 0.919 | 1.0585 | 17.1% | 58.3% | 20.3 |  0.23 | 2.44 |  2.78 | 0.001| 1e-17 | 8e-16  | 4e-14
   0.30 | 0.514 | 0.939 | 1.0697 | 18.8% | 62.4% | 24.0 |  0.21 | 2.94 |  3.16 | 0.002| 3e-18 | 3e-16  | 9e-15
-    => Breakdown thresholds: Phi*_env60 = 0.138, Phi*_env100 = 0.120, Phi*_sup(kap15=1) = 0.128
+    => Conditional thresholds (Nmax=200): Phi*_env60 = 0.138, Phi*_env100 = 0.120, Phi*_sup(kap15=1) = 0.128
 
-  --- Finite-Nmax Convergence Verification (Nmax=200 vs Nmax=320) ---
-    M3_SPT_active_frac  Phi=0.09: kap15(200/320)=0.9639/0.9639, f_ev=10.9%/10.9%, tail320=0.0000, C_mono/C_3(N=250)=0.0000 vs C_true/C_3=0.0000
-    M3_SPT_active_frac  Phi=0.13: kap15(200/320)=1.0006/1.0005, f_ev=12.3%/12.3%, tail320=0.0000, C_mono/C_3(N=250)=0.0037 vs C_true/C_3=0.0000
-    M3_SPT_active_frac  Phi=0.17: kap15(200/320)=1.0163/1.0157, f_ev=13.1%/13.0%, tail320=0.0005, C_mono/C_3(N=250)=0.1894 vs C_true/C_3=0.0001
-    M3_SPT_active_frac  Phi=0.23: kap15(200/320)=1.0289/1.0276, f_ev=13.8%/13.8%, tail320=0.0036, C_mono/C_3(N=250)=4.6109 vs C_true/C_3=0.0007
-    M5_SPT_size_arrest  Phi=0.09: kap15(200/320)=0.9619/0.9619, f_ev=10.8%/10.8%, tail320=0.0000, C_mono/C_3(N=250)=0.0000 vs C_true/C_3=0.0000
-    M5_SPT_size_arrest  Phi=0.13: kap15(200/320)=1.0019/1.0019, f_ev=12.4%/12.4%, tail320=0.0000, C_mono/C_3(N=250)=0.0052 vs C_true/C_3=0.0000
-    M5_SPT_size_arrest  Phi=0.17: kap15(200/320)=1.0244/1.0244, f_ev=13.7%/13.7%, tail320=0.0000, C_mono/C_3(N=250)=1.7004 vs C_true/C_3=0.0000
-    M5_SPT_size_arrest  Phi=0.23: kap15(200/320)=1.0486/1.0499, f_ev=15.9%/16.0%, tail320=0.0000, C_mono/C_3(N=250)=1178.6600 vs C_true/C_3=0.0000
+  --- M5_SPT_sym_split (theta_cl0=0.65, alpha_cl=1.76, {'lam_act': 0.12, 'beta_arr': 2.0}) ---
+   Phi |  Psi  | th_cl | kap15  | f_ev  | f_mass| <N>  | t_c(s)| exc60| exc100| tail | res_n | id_err | prod_e
+  0.05 | 0.065 | 0.399 | 0.8346 |  7.5% | 22.0% |  4.6 |  0.72 | 0.70 |  0.70 | 0.000| 9e-18 | 1e-16  | 1e-14
+  0.07 | 0.099 | 0.548 | 0.9214 |  9.6% | 29.1% |  5.7 |  0.55 | 0.69 |  0.69 | 0.000| 5e-18 | 5e-16  | 6e-13
+  0.09 | 0.134 | 0.650 | 0.9630 | 10.9% | 34.3% |  7.0 |  0.46 | 0.74 |  0.74 | 0.000| 6e-18 | 6e-16  | 3e-13
+  0.11 | 0.170 | 0.721 | 0.9858 | 11.7% | 38.7% |  8.4 |  0.40 | 1.03 |  1.03 | 0.000| 1e-17 | 3e-16  | 4e-14
+  0.13 | 0.206 | 0.772 | 0.9997 | 12.3% | 42.6% |  9.9 |  0.36 | 1.15 |  1.31 | 0.000| 5e-18 | 3e-16  | 4e-14
+  0.15 | 0.242 | 0.811 | 1.0089 | 12.9% | 46.2% | 11.4 |  0.32 | 1.11 |  1.53 | 0.000| 4e-18 | 8e-16  | 5e-14
+  0.17 | 0.279 | 0.841 | 1.0152 | 13.3% | 49.7% | 12.9 |  0.30 | 1.27 |  1.67 | 0.000| 3e-17 | 1e-15  | 6e-14
+  0.20 | 0.333 | 0.876 | 1.0212 | 14.0% | 54.7% | 15.4 |  0.27 | 1.53 |  1.79 | 0.000| 1e-17 | 4e-16  | 3e-14
+  0.23 | 0.388 | 0.902 | 1.0246 | 14.7% | 59.5% | 18.0 |  0.24 | 1.80 |  1.80 | 0.000| 1e-17 | 4e-16  | 3e-14
+  0.26 | 0.442 | 0.922 | 1.0264 | 15.5% | 64.1% | 20.9 |  0.22 | 2.10 |  2.10 | 0.000| 2e-17 | 6e-16  | 7e-14
+  0.30 | 0.515 | 0.942 | 1.0267 | 16.5% | 69.9% | 25.4 |  0.19 | 2.53 |  2.53 | 0.001| 1e-17 | 2e-15  | 6e-14
+    => Conditional thresholds (Nmax=200): Phi*_env60 = 0.108, Phi*_env100 = 0.108, Phi*_sup(kap15=1) = 0.131
 
-==============================================================================
-SECTION 5: Finite-tau_s Aliasing Growth & Analytical Strict-Size-Arrest Upper Bound
-==============================================================================
-  Aliasing evolution in M3_SPT_active_frac (tau_s = 0.05 s):
-    Phi=0.09: true_Q_3+=10.93%, raw_P_3+=11.66% (excess=+0.73 pp), mono_d2=3.27%, mono_d3+=0.10%, kap15(true/aliased)=0.9639/0.9517
-    Phi=0.15: true_Q_3+=12.56%, raw_P_3+=13.81% (excess=+1.25 pp), mono_d2=4.27%, mono_d3+=0.17%, kap15(true/aliased)=1.0097/1.0009
-    Phi=0.23: true_Q_3+=13.35%, raw_P_3+=14.88% (excess=+1.53 pp), mono_d2=4.72%, mono_d3+=0.21%, kap15(true/aliased)=1.0289/1.0219
-    Phi=0.30: true_Q_3+=13.86%, raw_P_3+=15.52% (excess=+1.66 pp), mono_d2=4.88%, mono_d3+=0.23%, kap15(true/aliased)=1.0371/1.0311
-  Aliasing evolution in M4_SPT_coll_shatter (tau_s = 0.05 s):
-    Phi=0.09: true_Q_3+=10.66%, raw_P_3+=11.41% (excess=+0.75 pp), mono_d2=3.37%, mono_d3+=0.11%, kap15(true/aliased)=0.9596/0.9485
-    Phi=0.15: true_Q_3+=12.20%, raw_P_3+=13.36% (excess=+1.16 pp), mono_d2=4.14%, mono_d3+=0.17%, kap15(true/aliased)=1.0050/0.9963
-    Phi=0.23: true_Q_3+=13.50%, raw_P_3+=14.92% (excess=+1.42 pp), mono_d2=4.51%, mono_d3+=0.20%, kap15(true/aliased)=1.0301/1.0222
-    Phi=0.30: true_Q_3+=14.96%, raw_P_3+=16.57% (excess=+1.61 pp), mono_d2=4.66%, mono_d3+=0.21%, kap15(true/aliased)=1.0470/1.0391
-  Aliasing evolution in M5_SPT_size_arrest (tau_s = 0.05 s):
-    Phi=0.09: true_Q_3+=10.79%, raw_P_3+=11.53% (excess=+0.73 pp), mono_d2=3.32%, mono_d3+=0.10%, kap15(true/aliased)=0.9619/0.9506
-    Phi=0.15: true_Q_3+=12.76%, raw_P_3+=14.08% (excess=+1.33 pp), mono_d2=4.43%, mono_d3+=0.19%, kap15(true/aliased)=1.0142/1.0071
-    Phi=0.23: true_Q_3+=14.37%, raw_P_3+=16.15% (excess=+1.78 pp), mono_d2=5.06%, mono_d3+=0.24%, kap15(true/aliased)=1.0486/1.0451
-    Phi=0.30: true_Q_3+=15.81%, raw_P_3+=17.82% (excess=+2.01 pp), mono_d2=5.20%, mono_d3+=0.26%, kap15(true/aliased)=1.0697/1.0693
+  --- M6_SPT_thresh (theta_cl0=0.65, alpha_cl=1.76, {'lam_act': 0.05, 'N_thr': 40.0}) ---
+   Phi |  Psi  | th_cl | kap15  | f_ev  | f_mass| <N>  | t_c(s)| exc60| exc100| tail | res_n | id_err | prod_e
+  0.05 | 0.065 | 0.398 | 0.8356 |  7.6% | 22.2% |  4.6 |  0.72 | 0.56 |  0.56 | 0.000| 7e-18 | 2e-16  | 2e-14
+  0.07 | 0.099 | 0.548 | 0.9207 |  9.6% | 28.8% |  5.8 |  0.55 | 0.47 |  0.47 | 0.000| 3e-17 | 3e-16  | 6e-13
+  0.09 | 0.135 | 0.651 | 0.9592 | 10.6% | 33.3% |  7.3 |  0.46 | 0.34 |  0.34 | 0.000| 4e-17 | 1e-15  | 4e-13
+  0.11 | 0.170 | 0.722 | 0.9810 | 11.3% | 37.0% |  8.9 |  0.40 | 0.22 |  0.30 | 0.000| 1e-17 | 3e-16  | 5e-14
+  0.13 | 0.206 | 0.773 | 0.9962 | 11.9% | 40.3% | 10.5 |  0.36 | 0.28 |  0.81 | 0.000| 6e-18 | 6e-16  | 7e-14
+  0.15 | 0.242 | 0.811 | 1.0087 | 12.6% | 43.4% | 12.0 |  0.33 | 0.52 |  1.26 | 0.000| 2e-17 | 8e-16  | 6e-14
+  0.17 | 0.279 | 0.840 | 1.0198 | 13.3% | 46.5% | 13.5 |  0.30 | 0.80 |  1.70 | 0.000| 1e-17 | 2e-16  | 2e-14
+  0.20 | 0.333 | 0.874 | 1.0352 | 14.5% | 51.1% | 15.6 |  0.27 | 1.29 |  2.17 | 0.000| 1e-17 | 9e-16  | 1e-13
+  0.23 | 0.387 | 0.899 | 1.0497 | 15.9% | 55.6% | 17.6 |  0.25 | 1.84 |  2.60 | 0.000| 1e-17 | 1e-15  | 4e-14
+  0.26 | 0.442 | 0.919 | 1.0636 | 17.6% | 59.8% | 19.6 |  0.23 | 2.43 |  3.05 | 0.000| 9e-18 | 4e-16  | 2e-14
+  0.30 | 0.514 | 0.939 | 1.0809 | 20.3% | 65.2% | 22.3 |  0.21 | 3.25 |  3.65 | 0.000| 5e-18 | 1e-15  | 1e-13
+    => Conditional thresholds (Nmax=200): Phi*_env60 = 0.182, Phi*_env100 = 0.139, Phi*_sup(kap15=1) = 0.136
 
-  Analytical Strict-Size-Arrest Upper Bound (constant <N>=N_arr, SPT crowding + vapor saturation):
-    N_arr= 7.2: Phi=0.09: f_ev=10.8% (f_mass=28.1%) | Phi=0.13: f_ev=18.6% (f_mass=42.5%) | Phi=0.17: f_ev=27.5% (f_mass=55.1%) | Phi=0.20: f_ev=34.4% (f_mass=63.0%) | Phi=0.25: f_ev=46.4% (f_mass=73.7%) | Phi=0.30: f_ev=58.6% (f_mass=82.1%)
-    N_arr=10.0: Phi=0.09: f_ev= 6.9% (f_mass=24.9%) | Phi=0.13: f_ev=12.2% (f_mass=38.5%) | Phi=0.17: f_ev=18.8% (f_mass=51.0%) | Phi=0.20: f_ev=24.2% (f_mass=59.0%) | Phi=0.25: f_ev=34.5% (f_mass=70.4%) | Phi=0.30: f_ev=46.3% (f_mass=79.5%)
+  Eq. (11) factor breakdown in M1_SPT_DB (why f_multi^ev peaks at 11.3% and dips to 10.9%):
+    Phi=0.09: f_ev=10.78%, n_cl/C1=0.255, <N>=7.3, <sqrt(N-2)>=1.94, K_bar=3.082, gb/gm=1.049, K*(gb/gm)*(n/C1)/<sn2>=0.4247 (Eq11/act=1.0000)
+    Phi=0.15: f_ev=11.33%, n_cl/C1=0.319, <N>=13.6, <sqrt(N-2)>=2.59, K_bar=3.365, gb/gm=1.078, K*(gb/gm)*(n/C1)/<sn2>=0.4471 (Eq11/act=0.9957)
+    Phi=0.20: f_ev=11.25%, n_cl/C1=0.352, <N>=20.2, <sqrt(N-2)>=3.12, K_bar=3.567, gb/gm=1.101, K*(gb/gm)*(n/C1)/<sn2>=0.4420 (Eq11/act=0.9920)
+    Phi=0.30: f_ev=10.91%, n_cl/C1=0.422, <N>=38.0, <sqrt(N-2)>=4.42, K_bar=3.832, gb/gm=1.157, K*(gb/gm)*(n/C1)/<sn2>=0.4231 (Eq11/act=0.9830)
 
-==============================================================================
-SECTION 6: 16-Case Parameter Sensitivity Sweep for Breakdown Bounds Phi*
-==============================================================================
-  Case                                  | exc(0.09) | Phi*_env60 | Phi*_env100 | Phi*_sup | f_ev(0.20) | f_mass(0.20)
-  M3 baseline (th=0.65, a=1.76, l=0.25) |   0.77    |    0.151   |    0.129    |  0.129   |   13.5%    |    47.5%
-  M3 th0=0.45                           |   0.77    |    0.143   |    0.123    |  0.121   |   13.8%    |    49.6%
-  M3 th0=0.55                           |   0.77    |    0.148   |    0.126    |  0.125   |   13.6%    |    48.5%
-  M3 th0=0.72                           |   0.77    |    0.153   |    0.131    |  0.132   |   13.4%    |    47.0%
-  M3 alpha=1.64 (a_eff=1.34 um)         |   0.77    |    0.152   |    0.130    |  0.130   |   13.4%    |    47.2%
-  M3 alpha=2.33 (a_cl=1.60 um)          |   0.76    |    0.147   |    0.128    |  0.126   |   13.7%    |    49.2%
-  M3 lam_act=0.15                       |   0.46    |    0.238   |    0.216    |  0.137   |   12.8%    |    46.0%
-  M3 lam_act=0.35                       |   1.08    |    0.090   |    0.090    |  0.126   |   14.1%    |    48.8%
-  M2 dilute (no SPT, lam=0.25)          |   0.76    |      nan   |    0.192    |  0.147   |   13.0%    |    44.1%
-  M4 shat=0.25 (th=0.65, a=1.76)        |   0.22    |    0.181   |    0.181    |  0.143   |   12.3%    |    43.9%
-  M4 shat=0.35 (th=0.65, a=1.76)        |   0.29    |    0.149   |    0.149    |  0.136   |   12.8%    |    44.5%
-  M4 shat=0.50 (th=0.65, a=1.76)        |   0.40    |    0.127   |    0.127    |  0.128   |   13.7%    |    45.7%
-  M5 arrest (lam=0.12, beta=2.0)        |   0.59    |    0.137   |    0.120    |  0.127   |   14.7%    |    50.8%
-  M5 arrest (lam=0.12, b=2.0, th=0.55)  |   0.59    |    0.134   |    0.117    |  0.124   |   15.1%    |    52.4%
-  M5 arrest (lam=0.12, b=2.0, a=2.33)   |   0.58    |    0.133   |    0.117    |  0.124   |   15.4%    |    53.5%
-  M5 strong (lam=0.10, beta=2.5)        |   0.54    |    0.147   |    0.123    |  0.129   |   14.8%    |    51.2%
-  => Across all 16 non-DB sensitivity cases: Phi*_sup in [0.121, 0.147] (median 0.128)
+  Predicted surviving-lineage binary exit rate Gamma_bi(N0) at Phi=0.09 (s^-1):
+  (Compare with Fig. 2e Delta_Gamma: +0.30 at N0=20, +0.55 at 30, +0.78 at 40, +1.84..2.03 at 45..50)
+    M0_dilute_DB        : N0=(10,20,30,40,45,50) -> [0.52, 0.64, 0.72, 0.78, 0.81, 0.84]
+    M1_SPT_DB           : N0=(10,20,30,40,45,50) -> [0.52, 0.65, 0.73, 0.8, 0.82, 0.85]
+    M3_SPT_active_frac  : N0=(10,20,30,40,45,50) -> [0.5, 0.71, 0.85, 0.98, 1.03, 1.08]
+    M4_SPT_coll_shatter : N0=(10,20,30,40,45,50) -> [0.5, 0.62, 0.7, 0.77, 0.8, 0.82]
+    M5_SPT_size_arrest  : N0=(10,20,30,40,45,50) -> [0.49, 0.65, 0.8, 0.96, 1.05, 1.14]
+    M6_SPT_thresh       : N0=(10,20,30,40,45,50) -> [0.5, 0.63, 0.71, 0.77, 0.82, 0.89]
 
-==============================================================================
-SECTION 7: Geometric Persistent-Triangle Crowding & Phase-Boundary Comparison
-==============================================================================
-  Geometric crowding diagnostics (M3_SPT_active_frac):
+====================================================================================
+SECTION 5: Conditional Scenario Sweeps Across Breakup Kernels & Strengths (Nmax=200)
+====================================================================================
+  Scenario                       |exc09|exc30| env60 |env100 |  sup  | f_ev(0.15/0.20/0.30) | f_mass(0.15/0.20/0.30)|tail30
+  M0 dilute DB (lam=0.00)        |0.00 |0.00 |  none |  none | 0.249 | 11.4/11.5/11.4%      | 38.6/40.9/43.5%       |0.018
+  M1 SPT DB (lam=0.00)           |0.00 |0.26 |  none |  none | 0.196 | 11.3/11.3/10.9%      | 40.1/43.0/46.9%       |0.054
+  M2 dilute nonDB lam=0.05       |0.15 |0.27 |  none |  none | 0.196 | 11.7/11.9/12.0%      | 39.2/41.7/44.7%       |0.014
+  M2 dilute nonDB lam=0.10       |0.30 |0.50 |  none |  none | 0.172 | 11.9/12.2/12.5%      | 39.7/42.5/45.7%       |0.010
+  M2 dilute nonDB lam=0.15       |0.46 |0.70 |  none |  none | 0.160 | 12.1/12.5/12.9%      | 40.1/43.1/46.6%       |0.008
+  M2 dilute nonDB lam=0.25       |0.76 |1.01 | 0.288 | 0.184 | 0.147 | 12.4/13.0/13.7%      | 40.8/44.1/48.1%       |0.004
+  M3 SPT frac lam=0.02           |0.06 |0.41 |  none |  none | 0.180 | 11.5/11.5/11.3%      | 40.4/43.5/47.5%       |0.051
+  M3 SPT frac lam=0.05           |0.15 |0.62 |  none |  none | 0.163 | 11.7/11.8/11.8%      | 40.9/44.2/48.5%       |0.046
+  M3 SPT frac lam=0.10           |0.30 |0.93 |  none |  none | 0.147 | 12.0/12.3/12.5%      | 41.5/45.2/49.9%       |0.039
+  M3 SPT frac lam=0.15           |0.46 |1.21 | 0.217 | 0.196 | 0.139 | 12.3/12.7/13.2%      | 42.1/46.1/51.3%       |0.034
+  M3 SPT frac lam=0.20           |0.61 |1.45 | 0.173 | 0.147 | 0.133 | 12.5/13.1/13.9%      | 42.7/46.9/52.5%       |0.030
+  M3 SPT frac lam=0.25           |0.77 |1.67 | 0.148 | 0.128 | 0.129 | 12.7/13.5/14.5%      | 43.1/47.7/53.5%       |0.026
+  M3 SPT frac lam=0.30           |0.92 |1.86 | 0.129 | 0.119 | 0.127 | 12.9/13.8/15.0%      | 43.5/48.3/54.5%       |0.023
+  M3 SPT frac lam=0.35 [exc09>1] |1.08 |2.03 | 0.090 | 0.090 | 0.126 | 13.1/14.1/15.5%      | 43.9/48.9/55.5%       |0.020
+  M4 SPT shatter f_sh=0.05       |0.04 |0.50 |  none |  none | 0.181 | 11.4/11.4/11.2%      | 40.1/43.1/47.1%       |0.054
+  M4 SPT shatter f_sh=0.10       |0.09 |0.77 |  none |  none | 0.169 | 11.5/11.6/11.5%      | 40.2/43.2/47.4%       |0.054
+  M4 SPT shatter f_sh=0.15       |0.13 |1.06 | 0.284 | 0.284 | 0.160 | 11.6/11.7/11.9%      | 40.2/43.4/47.7%       |0.054
+  M4 SPT shatter f_sh=0.25       |0.22 |1.71 | 0.190 | 0.190 | 0.148 | 11.8/12.1/12.8%      | 40.4/43.7/48.6%       |0.054
+  M4 SPT shatter f_sh=0.35       |0.29 |2.48 | 0.153 | 0.153 | 0.140 | 12.0/12.6/13.8%      | 40.6/44.1/49.9%       |0.053
+  M4 SPT shatter f_sh=0.50       |0.40 |3.92 | 0.129 | 0.129 | 0.131 | 12.4/13.4/15.9%      | 40.9/45.1/52.6%       |0.049
+  M5 SPT arrest lam=0.02, b=2.0  |0.11 |1.19 | 0.251 | 0.239 | 0.147 | 12.0/12.5/13.4%      | 41.7/46.2/52.4%       |0.019
+  M5 SPT arrest lam=0.05, b=2.0  |0.24 |2.03 | 0.178 | 0.146 | 0.135 | 12.5/13.5/15.8%      | 42.9/48.6/57.1%       |0.007
+  M5 SPT arrest lam=0.12, b=2.0  |0.59 |2.94 | 0.138 | 0.120 | 0.128 | 13.0/14.8/18.8%      | 44.2/51.2/62.4%       |0.002
+  M5 SPT arrest lam=0.10, b=2.5  |0.54 |3.18 | 0.149 | 0.123 | 0.129 | 13.0/14.8/19.8%      | 44.2/51.5/64.2%       |0.001
+  M5 SPT arrest lam=0.05, b=3.0  |0.28 |2.93 | 0.171 | 0.137 | 0.133 | 12.7/14.3/18.7%      | 43.5/50.5/62.5%       |0.001
+  M5_sym split lam=0.05, b=2.0   |0.40 |1.51 | 0.229 | 0.139 | 0.137 | 12.4/13.2/14.6%      | 44.8/52.5/66.0%       |0.003
+  M5_sym split lam=0.12, b=2.0   |0.74 |2.53 | 0.108 | 0.108 | 0.131 | 12.9/14.0/16.5%      | 46.2/54.7/69.9%       |0.001
+  M6_thr N_thr=40, lam=0.05      |0.34 |3.25 | 0.182 | 0.139 | 0.136 | 12.6/14.5/20.3%      | 43.4/51.1/65.2%       |0.000
+  M6_thr N_thr=60, lam=0.02      |0.13 |3.00 | 0.186 | 0.158 | 0.141 | 12.3/13.8/18.6%      | 42.7/49.7/62.6%       |0.001
+
+  Actual scenario spread across all 28 Ginot-consistent (exc09 <= 1.0) Smoluchowski scenarios (Nmax=200):
+    f_multi^ev   : Phi=0.15: [11.3%, 13.0%] | Phi=0.20: [11.3%, 14.8%] | Phi=0.30: [10.9%, 20.3%]
+    f_multi^mass : Phi=0.15: [38.6%, 46.2%] | Phi=0.20: [40.9%, 54.7%] | Phi=0.30: [43.5%, 69.9%]
+    (Note: scenario spread only -- NOT claimed as mathematical upper/lower bounds.)
+
+  Secondary sensitivity to theta_cl0 and alpha_cl (fixed M3 lam=0.25 and M5 lam=0.12, Nmax=200):
+    M3 (lam=0.25) th0=0.45      : exc09=0.77, Phi*_env60=0.139, Phi*_env100=0.122, Phi*_sup=0.121, f_ev(0.20)=13.8%, f_mass(0.20)=49.8%
+    M3 (lam=0.25) th0=0.55      : exc09=0.77, Phi*_env60=0.144, Phi*_env100=0.126, Phi*_sup=0.125, f_ev(0.20)=13.6%, f_mass(0.20)=48.6%
+    M3 (lam=0.25) th0=0.72      : exc09=0.77, Phi*_env60=0.150, Phi*_env100=0.130, Phi*_sup=0.132, f_ev(0.20)=13.4%, f_mass(0.20)=47.1%
+    M3 (lam=0.25) alpha=1.64    : exc09=0.77, Phi*_env60=0.149, Phi*_env100=0.129, Phi*_sup=0.130, f_ev(0.20)=13.4%, f_mass(0.20)=47.3%
+    M3 (lam=0.25) alpha=2.33    : exc09=0.76, Phi*_env60=0.143, Phi*_env100=0.127, Phi*_sup=0.126, f_ev(0.20)=13.7%, f_mass(0.20)=49.3%
+    M5 (lam=0.12) th0=0.55      : exc09=0.59, Phi*_env60=0.135, Phi*_env100=0.117, Phi*_sup=0.124, f_ev(0.20)=15.2%, f_mass(0.20)=52.8%
+    M5 (lam=0.12) alpha=2.33    : exc09=0.59, Phi*_env60=0.134, Phi*_env100=0.118, Phi*_sup=0.124, f_ev(0.20)=15.6%, f_mass(0.20)=54.1%
+
+  Cross-check M3 (lam=0.15) cutoff dependence: Phi*_env60(Nmax=160) = 0.238 vs (Nmax=200) = 0.217
+
+====================================================================================
+SECTION 6: Finite-Nmax Convergence Audit (Nmax=200 vs Nmax=320)
+====================================================================================
+  Separating genuine cutoff-independent supercritical arrest from finite-Nmax pileup:
+  Scenario               | env60(200/320) | sup(200/320)   | tail320(0.20/0.30) | f_ev320(0.30) | f_mass320(0.30)
+  M0 dilute DB             |   none/none   |  0.249/none   |   0.0022 / 0.0077  |     11.3%     |      43.6%
+  M1 SPT DB                |   none/none   |  0.196/0.252  |   0.0112 / 0.0312  |     10.7%     |      47.0%
+  M2 dilute lam=0.25       |  0.288/0.261  |  0.147/0.148  |   0.0001 / 0.0008  |     13.7%     |      48.2%
+  M3 SPT frac lam=0.02     |   none/none   |  0.180/0.207  |   0.0094 / 0.0282  |     11.1%     |      47.7%
+  M3 SPT frac lam=0.05     |   none/none   |  0.163/0.174  |   0.0073 / 0.0244  |     11.6%     |      48.7%
+  M3 SPT frac lam=0.10     |   none/0.283  |  0.147/0.150  |   0.0049 / 0.0194  |     12.4%     |      50.2%
+  M3 SPT frac lam=0.15     |  0.217/0.201  |  0.139/0.140  |   0.0034 / 0.0157  |     13.2%     |      51.6%
+  M3 SPT frac lam=0.25     |  0.148/0.145  |  0.129/0.129  |   0.0016 / 0.0107  |     14.5%     |      53.9%
+    -> M3 divergence check at Phi=0.23 (Nmax=320): C_mono(250)/C_3 = 4.61 vs C_true(250)/C_3 = 0.0007
+  M4 SPT shat=0.25         |  0.190/0.210  |  0.148/0.158  |   0.0115 / 0.0318  |     12.1%     |      47.7%
+  M4 SPT shat=0.35         |  0.153/0.162  |  0.140/0.146  |   0.0115 / 0.0316  |     12.8%     |      48.4%
+  M5 SPT arrest lam=0.12   |  0.138/0.138  |  0.128/0.128  |   0.0000 / 0.0001  |     19.6%     |      64.3%
+    -> M5 divergence check at Phi=0.23 (Nmax=320): C_mono(250)/C_3 = 1178.66 vs C_true(250)/C_3 = 0.0000
+  M5_sym split lam=0.12    |  0.108/0.109  |  0.131/0.131  |   0.0000 / 0.0000  |     16.6%     |      70.4%
+  M6_thr N_thr=40 lam=0.05 |  0.182/0.182  |  0.136/0.136  |   0.0000 / 0.0000  |     20.8%     |      66.4%
+
+====================================================================================
+SECTION 7: Finite-tau_s Aliasing Evolution (Ma=140) & Geometric Crowding Diagnostics
+====================================================================================
+  Aliasing evolution in M3_SPT_active_frac (tau_s = 0.05 s, Ma=140):
+    Phi=0.09: true_Q_3+=10.94%, raw_P_3+=11.67% (excess=+0.73 pp), mono_d2=3.28%, mono_d3+=0.10%, kap15(true/aliased)=0.9639/0.9517, max_exit60*tau=0.45
+    Phi=0.15: true_Q_3+=12.69%, raw_P_3+=14.11% (excess=+1.41 pp), mono_d2=4.59%, mono_d3+=0.21%, kap15(true/aliased)=1.0097/1.0009, max_exit60*tau=0.47
+    Phi=0.23: true_Q_3+=13.62%, raw_P_3+=15.67% (excess=+2.05 pp), mono_d2=5.68%, mono_d3+=0.34%, kap15(true/aliased)=1.0289/1.0219, max_exit60*tau=0.48
+    Phi=0.30: true_Q_3+=14.18%, raw_P_3+=16.67% (excess=+2.49 pp), mono_d2=6.37%, mono_d3+=0.43%, kap15(true/aliased)=1.0371/1.0311, max_exit60*tau=0.48
+  Aliasing evolution in M4_SPT_coll_shatter (tau_s = 0.05 s, Ma=140):
+    Phi=0.09: true_Q_3+=10.66%, raw_P_3+=11.43% (excess=+0.77 pp), mono_d2=3.43%, mono_d3+=0.12%, kap15(true/aliased)=0.9596/0.9485, max_exit60*tau=0.44
+    Phi=0.15: true_Q_3+=12.10%, raw_P_3+=13.51% (excess=+1.42 pp), mono_d2=4.70%, mono_d3+=0.24%, kap15(true/aliased)=1.0050/0.9963, max_exit60*tau=0.45
+    Phi=0.23: true_Q_3+=13.19%, raw_P_3+=15.18% (excess=+1.99 pp), mono_d2=5.66%, mono_d3+=0.35%, kap15(true/aliased)=1.0301/1.0222, max_exit60*tau=0.47
+    Phi=0.30: true_Q_3+=14.41%, raw_P_3+=16.87% (excess=+2.46 pp), mono_d2=6.27%, mono_d3+=0.43%, kap15(true/aliased)=1.0470/1.0391, max_exit60*tau=0.48
+  Aliasing evolution in M5_SPT_size_arrest (tau_s = 0.05 s, Ma=140):
+    Phi=0.09: true_Q_3+=10.80%, raw_P_3+=11.54% (excess=+0.73 pp), mono_d2=3.32%, mono_d3+=0.10%, kap15(true/aliased)=0.9619/0.9506, max_exit60*tau=0.46
+    Phi=0.15: true_Q_3+=13.03%, raw_P_3+=14.44% (excess=+1.41 pp), mono_d2=4.58%, mono_d3+=0.20%, kap15(true/aliased)=1.0142/1.0071, max_exit60*tau=0.48
+    Phi=0.23: true_Q_3+=15.52%, raw_P_3+=17.75% (excess=+2.23 pp), mono_d2=5.76%, mono_d3+=0.34%, kap15(true/aliased)=1.0486/1.0451, max_exit60*tau=0.50
+    Phi=0.30: true_Q_3+=17.76%, raw_P_3+=20.69% (excess=+2.92 pp), mono_d2=6.51%, mono_d3+=0.44%, kap15(true/aliased)=1.0697/1.0693, max_exit60*tau=0.51
+
+  Experimental frame-interval design table (raw <10% aliasing vs matrix-log de-aliasing, Ma=140):
+  [M3_SPT_active_frac]
+    Phi=0.09: Q3+=10.94%, P3+(20fps)=11.67% ( +6.7% rel) | dt_10%= 71.9 ms (f_min=13.9 fps) | dt_cond=110.6 ms | logm_err(50/100ms)=5.5e-14/2.7e-15
+    Phi=0.15: Q3+=12.69%, P3+(20fps)=14.11% (+11.1% rel) | dt_10%= 45.2 ms (f_min=22.1 fps) | dt_cond=106.6 ms | logm_err(50/100ms)=5.7e-14/3.0e-14
+    Phi=0.20: Q3+=13.34%, P3+(20fps)=15.18% (+13.8% rel) | dt_10%= 37.0 ms (f_min=27.0 fps) | dt_cond=105.2 ms | logm_err(50/100ms)=2.5e-14/1.0e-14
+    Phi=0.30: Q3+=14.18%, P3+(20fps)=16.67% (+17.6% rel) | dt_10%= 29.5 ms (f_min=33.9 fps) | dt_cond=103.4 ms | logm_err(50/100ms)=9.7e-15/4.4e-15
+  [M5_SPT_size_arrest]
+    Phi=0.09: Q3+=10.80%, P3+(20fps)=11.54% ( +6.8% rel) | dt_10%= 70.6 ms (f_min=14.2 fps) | dt_cond=108.7 ms | logm_err(50/100ms)=3.7e-14/2.2e-14
+    Phi=0.15: Q3+=13.03%, P3+(20fps)=14.44% (+10.8% rel) | dt_10%= 46.4 ms (f_min=21.6 fps) | dt_cond=104.3 ms | logm_err(50/100ms)=1.8e-14/2.3e-14
+    Phi=0.20: Q3+=14.59%, P3+(20fps)=16.52% (+13.2% rel) | dt_10%= 38.4 ms (f_min=26.0 fps) | dt_cond=102.0 ms | logm_err(50/100ms)=3.3e-14/2.4e-15
+    Phi=0.30: Q3+=17.76%, P3+(20fps)=20.69% (+16.5% rel) | dt_10%= 31.0 ms (f_min=32.2 fps) | dt_cond= 97.8 ms | logm_err(50/100ms)=2.9e-15/5.3e-15
+
+  Geometric crowding diagnostics (M3_SPT_active_frac and M5_SPT_size_arrest):
+  [M3_SPT_active_frac]
     Phi=0.05: Psi(1.39)=0.065, Psi(1.60)=0.077, L_cc=29.5 um, gap18=22.5 um, gap15=23.4 um, v_cl*tau_p=1.91 um
     Phi=0.09: Psi(1.39)=0.134, Psi(1.60)=0.168, L_cc=21.4 um, gap18=13.1 um, gap15=14.2 um, v_cl*tau_p=1.71 um
     Phi=0.13: Psi(1.39)=0.206, Psi(1.60)=0.264, L_cc=19.6 um, gap18=10.1 um, gap15=11.3 um, v_cl*tau_p=1.60 um
@@ -214,7 +317,7 @@ SECTION 7: Geometric Persistent-Triangle Crowding & Phase-Boundary Comparison
     Phi=0.20: Psi(1.39)=0.333, Psi(1.60)=0.433, L_cc=19.2 um, gap18= 7.8 um, gap15= 9.3 um, v_cl*tau_p=1.47 um
     Phi=0.26: Psi(1.39)=0.442, Psi(1.60)=0.579, L_cc=19.7 um, gap18= 6.5 um, gap15= 8.2 um, v_cl*tau_p=1.38 um
     Phi=0.30: Psi(1.39)=0.514, Psi(1.60)=0.676, L_cc=20.3 um, gap18= 5.6 um, gap15= 7.6 um, v_cl*tau_p=1.32 um
-  Geometric crowding diagnostics (M5_SPT_size_arrest):
+  [M5_SPT_size_arrest]
     Phi=0.05: Psi(1.39)=0.065, Psi(1.60)=0.077, L_cc=29.5 um, gap18=22.5 um, gap15=23.5 um, v_cl*tau_p=1.91 um
     Phi=0.09: Psi(1.39)=0.134, Psi(1.60)=0.168, L_cc=21.5 um, gap18=13.2 um, gap15=14.3 um, v_cl*tau_p=1.71 um
     Phi=0.13: Psi(1.39)=0.206, Psi(1.60)=0.264, L_cc=19.5 um, gap18=10.0 um, gap15=11.2 um, v_cl*tau_p=1.59 um
@@ -222,13 +325,19 @@ SECTION 7: Geometric Persistent-Triangle Crowding & Phase-Boundary Comparison
     Phi=0.20: Psi(1.39)=0.333, Psi(1.60)=0.433, L_cc=18.3 um, gap18= 7.0 um, gap15= 8.5 um, v_cl*tau_p=1.45 um
     Phi=0.26: Psi(1.39)=0.442, Psi(1.60)=0.578, L_cc=18.0 um, gap18= 5.3 um, gap15= 7.0 um, v_cl*tau_p=1.37 um
     Phi=0.30: Psi(1.39)=0.514, Psi(1.60)=0.676, L_cc=18.0 um, gap18= 4.5 um, gap15= 6.3 um, v_cl*tau_p=1.33 um
-  2D continuum disk-halo percolation (r_halo=d_cut/2=1.7 um, eta_c=0.676): Phi_perc,geom = 0.283
-  Phase-boundary summary:
-    Dynamic-clustering onset Phi_on : 0.03-0.05 (Theurkauff 2012: 0.03; Ginot 2015: ~0.05; Raman 2026: 0.025-0.04; Fadda 2023: 0.05-0.10)
-    Monomer-ME breakdown Phi*_sup   : 0.12-0.15 (supercritical kappa_eff=1 across all 16 non-DB models; Phi*_env ~ 0.12-0.19)
-    Phoretic CMIPS onset (Fadda 23) : 0.13-0.22 (at Pe=21-30; comparable to or slightly above Phi*)
-    Au-Pt dense/solid arrest Phi_end: 0.35-0.50 (Theurkauff 2012: 0.50; Ginot 2015 PRX: nominal Phi_max=0.47, EOS min Z at 0.20-0.28)
 
-==============================================================================
-ALL VERIFICATION CHECKS PASSED (runtime: 17.77 s)
-==============================================================================
+  2D continuum disk-halo percolation (r_halo=d_cut/2=1.7 um, eta_c=0.676): Phi_perc,geom = 0.283
+  Conditional phase-boundary comparison summary:
+    Dynamic-clustering onset Phi_on       : 0.03-0.05 (Theurkauff 2012: 0.03; Ginot 2015: ~0.05; Raman 2026 SiO2-Pt: ~0.025-0.04)
+    Ginot et al. (2018) measured window   : 0.05-0.10
+    Monomer-ME breakdown (CONDITIONAL)    :
+      - Moderate/strong non-DB breakup    : Phi*_sup ~ 0.12-0.16, Phi*_env60 ~ 0.11-0.21 (M3 lam>=0.20, M4 f_sh>=0.25, M5, M5_sym, M6_thr)
+      - Weak non-DB breakup               : Phi*_sup ~ 0.14-0.21, Phi*_env60 ~ 0.20-0.29 or >0.30 (M2, M3 lam<=0.15, M4 f_sh<=0.15)
+      - Dilute/SPT detailed balance (M0,M1): no envelope breakdown up to Phi=0.30 (no true supercritical arrest)
+    Phoretic CMIPS onset (Fadda et al. 23): 0.12-0.22 (for Pe=21-30)
+    Geometric Delaunay halo percolation   : ~0.283 (d_cut=3.4 um, a_col=1.1 um)
+    Au-Pt dense/solid arrest Phi_end      : 0.35-0.50 (Theurkauff 2012: 0.50; Ginot 2015 PRX: nominal Phi_max=0.47)
+
+====================================================================================
+ALL VERIFICATION CHECKS PASSED (runtime: 90.86 s)
+====================================================================================

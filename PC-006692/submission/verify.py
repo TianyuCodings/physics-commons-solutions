@@ -1,21 +1,32 @@
 #!/usr/bin/env python3
 """
 Verification script for Physics Commons problem PC-6692 (PC-006692):
-Spin-density matrix elements, longitudinal polarization fraction, and s-channel
-helicity conservation tests in near-threshold exclusive J/psi photoproduction
-(gamma p -> J/psi p, E_gamma in [8.21, 10.6] GeV).
+Model-independent bounds, threshold and collinear selection rules, and
+spin-density matrix elements (GJ & SCH frames) for near-threshold exclusive
+J/psi photoproduction (gamma p -> J/psi p, E_gamma in [8.21, 10.6] GeV).
 
 Uses only Python standard library, numpy, and scipy. No network access.
 Exits with status 0 iff all analytic identities, frame-rotation checks,
-QED decay-distribution checks, positivity/SCHC bounds, and literature
-reproductions pass within strict tolerances.
+QED decay-distribution checks, collinear/threshold selection rules,
+positivity/SCHC bounds, and literature reproductions pass within strict tolerances.
 """
+import os
+
+for _var in (
+    "OPENBLAS_NUM_THREADS",
+    "OMP_NUM_THREADS",
+    "MKL_NUM_THREADS",
+    "VECLIB_MAXIMUM_THREADS",
+    "NUMEXPR_NUM_THREADS",
+):
+    os.environ[_var] = "1"
+
 import sys
 import numpy as np
 from scipy.optimize import minimize
 
 # ==============================================================================
-# 0. Physical Constants & Exact Dirac / Metric Conventions
+# 0. Physical Constants & Dirac / Metric Conventions
 # ==============================================================================
 # PDG 2024 masses (GeV); Hatta-Yang (2018) / Syamtomov (2026) use rounded (0.94, 3.10)
 M_PDG = 0.938272088
@@ -86,9 +97,10 @@ def t_limits(E_gamma, M=M_PDG, Mpsi=MPSI_PDG):
 
 
 def kinematics(E_gamma, t, M=M_PDG, Mpsi=MPSI_PDG, clamp_t=False):
-    """Exact 2->2 kinematics in CM, SCH (J/psi rest), and GJ (J/psi rest) frames.
+    """2->2 kinematics in CM, SCH (J/psi rest), and GJ (J/psi rest) frames.
 
-    Frame conventions (Schilling-Seyboth-Wolf 1970 / Mathieu et al. 1802.09403):
+    Frame conventions (Schilling-Seyboth-Wolf 1970, reproduced in Mathieu et al.
+    1802.09403 App. A-B and Syamtomov 2609.33908v3 Sec. 4 & App. C):
       - Reaction plane is xz with common normal +y = (p_cm x p'_cm)/|...| = (q_cm x k_cm)/|...|.
       - SCH rest frame: k_H = (Mpsi, 0, 0, 0), +z_H = -p'_hat_H (CM J/psi flight direction),
         q_H = q_0 (-sin chi, 0, cos chi) with q_0 = (Mpsi^2 - t)/(2 Mpsi), chi in [0, pi].
@@ -113,8 +125,10 @@ def kinematics(E_gamma, t, M=M_PDG, Mpsi=MPSI_PDG, clamp_t=False):
     t_max = Mpsi**2 - 2.0 * q_cm * (E_psi_cm + k_cm)
     if clamp_t:
         t = min(t_min - 1e-10, max(t_max + 1e-10, t))
-    if k_cm == 0.0:
+    if k_cm == 0.0 or abs(t - t_min) <= 1e-14 * max(1.0, abs(t_min)):
         cos_th_s, sin_th_s = 1.0, 0.0
+    elif abs(t - t_max) <= 1e-14 * max(1.0, abs(t_max)):
+        cos_th_s, sin_th_s = -1.0, 0.0
     else:
         cos_th_s = float(np.clip((t - Mpsi**2 + 2.0 * q_cm * E_psi_cm) / (2.0 * q_cm * k_cm), -1.0, 1.0))
         sin_th_s = float(np.sqrt(max(0.0, 1.0 - cos_th_s**2)))
@@ -208,7 +222,7 @@ def pol_vectors_H(chi):
 
 
 # ==============================================================================
-# 1. Published Covariant Amplitudes & GFF Parameter Sets
+# 1. Evaluated Covariant Exchange Amplitudes & GFF Parameter Sets
 # ==============================================================================
 def build_Pi(q, k, eps_vec, xi_conj):
     qk = dot(q, k)
@@ -224,7 +238,7 @@ def build_Pi(q, k, eps_vec, xi_conj):
 
 
 def dirac_HY(q, k, p, pp, eps_vec, xi_conj, gff, X=1.0, Y=-11.0 / 80.0, M=M_PDG):
-    """Hatta-Yang (1808.02163) / Syamtomov (2609.33908) graviton+dilaton Dirac matrix."""
+    """Hatta-Yang (1808.02163 Eqs. 65-67) / Syamtomov (2609.33908) graviton+dilaton Dirac matrix."""
     Pi, Pi_tr = build_Pi(q, k, eps_vec, xi_conj)
     Pbar = 0.5 * (p + pp)
     Delta = pp - p
@@ -242,18 +256,23 @@ def dirac_HY(q, k, p, pp, eps_vec, xi_conj, gff, X=1.0, Y=-11.0 / 80.0, M=M_PDG)
 
 
 def dirac_pomeron(q, k, p, pp, eps_vec, xi_conj):
-    """Covariant Donnachie-Landshoff / Tang-Roberts (2510.08845) / Mathieu (1802.09403) Pomeron."""
+    """Minimal covariant vector-current Pomeron (1802.09403 Eq. C9, 2008.01001 Eq. 22, 2510.08845 Sec. 2.3)."""
     return slash(q) * dot(xi_conj, eps_vec) - dot(xi_conj, q) * slash(eps_vec)
 
 
 def dirac_pseudoscalar(q, k, p, pp, eps_vec, xi_conj):
-    """Elementary 0^{-+} pseudoscalar exchange (Mathieu 1802.09403 Eq. C2)."""
+    """Elementary 0^{-+} pseudoscalar exchange (Mathieu et al. 1802.09403 Eq. C1)."""
     s = np.einsum('abcd,a,b,c,d->', EPS4, eps_vec, xi_conj, q, k)
     return 1j * s * GAMMA5
 
 
+def dirac_lo_gpd(q, k, p, pp, eps_vec, xi_conj):
+    """Leading-order GPD scalar-like photon-meson contraction xi^* . eps (Guo-Ji-Liu 2103.11506 Sec. VI.A)."""
+    return dot(xi_conj, eps_vec) * I4
+
+
 def gff_HY2018(t, b=0.0, Dg_zero=False, M=M_HY):
-    """Original Hatta-Yang (2018, 1808.02163) & Syamtomov (2026, 2609.33908) parameter set."""
+    """Original Hatta-Yang (2018, 1808.02163) & Syamtomov (2609.33908v2) parameter set."""
     Lam2 = 0.71
     Ag0, Aq0 = 0.43, 0.57
     nf, gam_m, g2b = 3.0, 0.20, -2.20
@@ -269,7 +288,7 @@ def gff_HY2018(t, b=0.0, Dg_zero=False, M=M_HY):
 
 
 def gff_CLAS12(t, b=0.0, M=M_PDG):
-    """CLAS12-2026 Combined Holographic-QCD tripole GFFs (2602.22128 Table II) with Lattice-2024 quark GFFs."""
+    """CLAS12-2026 Combined Holographic-QCD tripole GFFs (2602.22128 Table III) with Lattice-2024 quark GFFs."""
     Ag0, mA, Cg0, mC = 0.414, 1.70, -0.38, 1.38
     Ag = Ag0 / (1.0 - t / mA**2)**3
     Cg = Cg0 / (1.0 - t / mC**2)**3
@@ -283,7 +302,7 @@ def gff_CLAS12(t, b=0.0, M=M_PDG):
 
 
 def gff_Lat24(t, b=0.0, M=M_PDG):
-    """Hackett-Pefkou-Shanahan Lattice QCD 2024 dipole GFFs (2310.08484 Table S1, mu=2 GeV MS-bar)."""
+    """Hackett-Pefkou-Shanahan Lattice QCD 2024 dipole GFFs (2310.08484 Table III / SM tab:fitparams, mu=2 GeV MS-bar)."""
     Ag = 0.501 / (1.0 - t / 1.262**2)**2
     Aq = 0.510 / (1.0 - t / 1.477**2)**2
     Jg = 0.255 / (1.0 - t / 1.399**2)**2
@@ -305,7 +324,7 @@ def gff_Lat24(t, b=0.0, M=M_PDG):
 def compute_sdmes_direct(kin, amp_fn, verify_direct_H=False):
     """Compute D and (rho^0, rho^1, rho^2) in GJ and SCH frames.
     When verify_direct_H=True, computes SCH independently from explicit 4-vector
-    polarization tensors and asserts exact equality with d^1(-chi) rho^GJ d^1(-chi)^T.
+    polarization tensors and asserts agreement with d^1(-chi) rho^GJ d^1(-chi)^T.
     """
     ms = [+1, 0, -1]
 
@@ -386,7 +405,7 @@ def schc_bounds(sdH):
 
 
 # ==============================================================================
-# Published GlueX (2304.03845) & CLAS12 (2602.22128) Data Tables
+# Published GlueX (2304.03845 App. A) & CLAS12 (2602.22128 Tables V & VI) Data
 # ==============================================================================
 GLUEX_TOT = [
     (8.20, 8.38, 0.043, 0.012, 0.027), (8.38, 8.56, 0.136, 0.022, 0.026),
@@ -447,7 +466,7 @@ def main():
     # --------------------------------------------------------------------------
     # TEST 1: Kinematics, Wigner rotation chi(E_gamma, t), and SCHC -> GJ / TCHC -> SCH maps
     # --------------------------------------------------------------------------
-    print("\n[TEST 1] Relativistic Wigner-Rotation Kinematics & Exact SCHC/TCHC Maps")
+    print("\n[TEST 1] Relativistic Wigner-Rotation Kinematics & SCHC/TCHC Maps")
     print(f"Physical threshold (PDG 2024): W_th = {M_PDG + MPSI_PDG:.6f} GeV, "
           f"E_gamma,th = {EG_TH_PDG:.6f} GeV, -t_th = {-T_TH_PDG:.6f} GeV^2")
     print(f"{'Eg [GeV]':>8} {'W [GeV]':>8} {'-t_min':>8} {'-t_-(54.7)':>10} {'-t_*(90)':>9} "
@@ -466,14 +485,14 @@ def main():
             )
 
         t_m, t_p = solve_t(+1.0 / np.sqrt(3.0)), solve_t(-1.0 / np.sqrt(3.0))
-        assert abs(kinematics(Eg, tmin - 1e-12)['chi']) < 1e-4
-        assert abs(kinematics(Eg, tmax + 1e-12)['chi'] - np.pi) < 1e-4
+        assert abs(kinematics(Eg, tmin)['chi']) < 1e-12
+        assert abs(kinematics(Eg, tmax)['chi'] - np.pi) < 1e-12
         assert abs(kinematics(Eg, t_m)['cos_chi'] - 1.0 / np.sqrt(3.0)) < 1e-11
         assert abs(kinematics(Eg, t_star)['cos_chi']) < 1e-11
         assert abs(kinematics(Eg, t_p)['cos_chi'] + 1.0 / np.sqrt(3.0)) < 1e-11
         print(f"{Eg:8.2f} {W:8.4f} {-tmin:8.4f} {-t_m:10.4f} {-t_star:9.4f} {-t_p:11.4f} {-tmax:8.4f} {beta:7.4f}")
 
-    # Verify exact SCHC -> GJ and TCHC -> SCH 9-SDME analytic maps
+    # Verify SCHC -> GJ and TCHC -> SCH 9-SDME analytic maps
     max_schc_err = max_tchc_err = 0.0
     for chi in np.linspace(0.0, np.pi, 31):
         s, c = np.sin(chi), np.cos(chi)
@@ -556,15 +575,11 @@ def main():
     print(f"PASS: Direct QED vs analytic W_{{l+l-}} max err = {max_w_err:.2e} (and direct SCH == Wigner-rotated GJ)")
 
     # --------------------------------------------------------------------------
-    # TEST 3: Model-Independent Positivity, S-Wave Threshold Theorem, & SCHC Bounds
+    # TEST 3: Model-Independent Positivity, S-Wave Threshold & Collinear Selection
+    #         Rules, and Two-Sided SCHC Bounds
     # --------------------------------------------------------------------------
-    print("\n[TEST 3] Model-Independent Positivity, S-Wave Threshold Theorem, & SCHC Bounds")
-    # 3a: S-wave threshold theorem via explicit Clebsch-Gordan (J=1/2^-, J=3/2^-) amplitudes
-    # Basis: (s'_z = +1/2, -1/2) rows, (s_z = +1/2, -1/2) cols for T_{m, +1}
-    # J_z = +3/2: m=+1, s'=+1/2, s=+1/2 -> g32
-    # J_z = +1/2: m=+1, s'=-1/2, s=-1/2 -> sqrt(2/3) f12 + sqrt(1/3) g12 = h1
-    #             m=0,  s'=+1/2, s=-1/2 -> -sqrt(1/3) f12 + sqrt(2/3) g12 = l0
-    #             m=-1 -> 0 identically (F_+ = 0)
+    print("\n[TEST 3] S-Wave Threshold Theorem, Collinear Selection Rules, Positivity & SCHC Bounds")
+
     def parity_partner(T, m_minus_lam):
         sgn = 1.0 if (m_minus_lam % 2 == 0) else -1.0
         return sgn * np.array([[T[1, 1], -T[1, 0]], [-T[0, 1], T[0, 0]]], dtype=complex)
@@ -588,9 +603,14 @@ def main():
         f2 = float(np.real(2.0 * ip2(Fp, Fp))) / D
         return (r0 / D, r1 / D, r2 / D), (f0, f1, f2)
 
-    # Check S-wave threshold identities for 500 random (f12, g12, g32)
+    # 3a: S-wave threshold selection rules (m - m' = lambda - lambda') across 500 random (f12, g12, g32)
+    # Vanishing GJ matrix entries: all off-diagonal entries of rho^0 (Re rho^0_10, rho^0_{1,-1});
+    # all diagonal and |m-m'|=1 entries of rho^1 and rho^2 (rho^1_11, rho^1_00, Re rho^1_10, Im rho^2_10).
+    # Generally NONZERO GJ entries: diagonal rho^0_00 (and rho^0_{11}=rho^0_{-1,-1}=(1-rho^0_00)/2),
+    # and off-diagonal double-flip entries rho^1_{1,-1} = -Im rho^2_{1,-1} = P_sigma / 2.
     max_swave_err = 0.0
-    xg, wg = np.polynomial.legendre.leggauss(16)  # cos(theta_s) in [-1, 1]
+    max_nonzero_offdiag = 0.0
+    xg, wg = np.polynomial.legendre.leggauss(16)
     for _ in range(500):
         f12, g12, g32 = rng.normal(size=3) + 1j * rng.normal(size=3)
         h1 = np.sqrt(2.0 / 3.0) * f12 + np.sqrt(1.0 / 3.0) * g12
@@ -602,34 +622,73 @@ def main():
         g_sw = s9(rhoG_sw)
         r00_ex = abs(l0)**2 / (abs(g32)**2 + abs(h1)**2 + abs(l0)**2)
         Psig_ex = 2.0 * np.real(g32 * np.conj(h1)) / (abs(g32)**2 + abs(h1)**2 + abs(l0)**2)
+        r0_ex = np.diag([0.5 * (1.0 - r00_ex), r00_ex, 0.5 * (1.0 - r00_ex)]).astype(complex)
+        r1_ex = np.array([[0.0, 0.0, 0.5 * Psig_ex], [0.0, 0.0, 0.0], [0.5 * Psig_ex, 0.0, 0.0]], dtype=complex)
+        r2_ex = np.array([[0.0, 0.0, -0.5j * Psig_ex], [0.0, 0.0, 0.0], [0.5j * Psig_ex, 0.0, 0.0]], dtype=complex)
         max_swave_err = max(
             max_swave_err,
-            abs(g_sw['rho0_00'] - r00_ex),
-            abs(2.0 * g_sw['rho1_1m1'] - Psig_ex),
-            abs(-2.0 * g_sw['Im_rho2_1m1'] - Psig_ex),
-            abs(g_sw['Re_rho0_10']), abs(g_sw['rho0_1m1']), abs(g_sw['rho1_11']),
-            abs(g_sw['rho1_00']), abs(g_sw['Re_rho1_10']), abs(g_sw['Im_rho2_10']),
+            float(np.max(np.abs(rhoG_sw[0] - r0_ex))),
+            float(np.max(np.abs(rhoG_sw[1] - r1_ex))),
+            float(np.max(np.abs(rhoG_sw[2] - r2_ex))),
         )
+        max_nonzero_offdiag = max(max_nonzero_offdiag, abs(g_sw['rho1_1m1']), abs(g_sw['Im_rho2_1m1']))
         assert abs(Psig_ex) <= 1.0 - r00_ex + 1e-12
-        # Verify solid-angle average <rho0_00^H>_{cos theta_s} == 1/3 identically!
+        # Verify solid-angle average <rho0_00^H>_{cos theta_s} == 1/3 and all 9 SCH SDMEs at threshold
         avg_H = 0.0
-        max_H = 0.0
         for wi, cth_s in zip(wg, xg):
-            th_s = np.arccos(cth_s)
+            th_s = float(np.arccos(cth_s))
+            sth_s = float(np.sin(th_s))
             d1 = d1_matrix(th_s)
-            r0H_sw = d1.T @ rhoG_sw[0] @ d1
-            val = float(np.real(r0H_sw[1, 1]))
-            assert abs(val - (r00_ex * cth_s**2 + 0.5 * (1.0 - r00_ex) * (1.0 - cth_s**2))) < 1e-13
-            avg_H += 0.5 * wi * val
-            max_H = max(max_H, val)
+            rhoH_sw = tuple(d1.T @ r @ d1 for r in rhoG_sw)
+            h_sw = s9(rhoH_sw)
+            pred_H_th = {
+                'rho0_00': r00_ex * cth_s**2 + 0.5 * (1.0 - r00_ex) * sth_s**2,
+                'Re_rho0_10': (3.0 * r00_ex - 1.0) / (2.0 * np.sqrt(2.0)) * sth_s * cth_s,
+                'rho0_1m1': (1.0 - 3.0 * r00_ex) / 4.0 * sth_s**2,
+                'rho1_11': 0.25 * Psig_ex * sth_s**2,
+                'rho1_00': -0.5 * Psig_ex * sth_s**2,
+                'Re_rho1_10': +(Psig_ex / (2.0 * np.sqrt(2.0))) * sth_s * cth_s,
+                'rho1_1m1': 0.25 * Psig_ex * (1.0 + cth_s**2),
+                'Im_rho2_10': -(Psig_ex / (2.0 * np.sqrt(2.0))) * sth_s,
+                'Im_rho2_1m1': -0.5 * Psig_ex * cth_s,
+            }
+            for k in pred_H_th:
+                max_swave_err = max(max_swave_err, abs(h_sw[k] - pred_H_th[k]))
+            avg_H += 0.5 * wi * h_sw['rho0_00']
         max_swave_err = max(max_swave_err, abs(avg_H - 1.0 / 3.0))
         assert max(r00_ex, 0.5 * (1.0 - r00_ex)) >= 1.0 / 3.0 - 1e-14
-    assert max_swave_err < 1e-13
-    # Pure J=1/2^- (f12=1, g12=g32=0) -> rho0_00^GJ = 1/3, P_sig = 0
-    # Pure J=3/2^- (f12=0, r = g32/g12) -> rho0_00^GJ = 2/(3(1+|r|^2)) in [0, 2/3], P_sig in [-1/sqrt(3), +1/sqrt(3)]
-    print(f"PASS: S-wave threshold theorem verified over 500 random (f12,g12,g32), max err = {max_swave_err:.2e}")
+    assert max_swave_err < 1e-13 and max_nonzero_offdiag > 0.45
+    print(f"PASS: S-wave threshold 27-entry selection rule & 9-SDME SCH map verified over 500 draws, "
+          f"max err = {max_swave_err:.2e} (max |rho1_1,-1| = max |Im rho2_1,-1| = {max_nonzero_offdiag:.4f} > 0)")
 
-    # 3b: Positivity & two-sided SCHC bounds on 10,000 random parity-conserving amplitudes
+    # 3b: Exact collinear endpoints t = t_min (chi=0) and t = t_max (chi=pi) above threshold
+    Eg_col = 9.50
+    tmin_c, tmax_c = t_limits(Eg_col)
+    max_col_vanish = 0.0
+    for ep_lbl, tval, sgn_Im2H in [("t_min", tmin_c, -1.0), ("t_max", tmax_c, +1.0)]:
+        kin_c = kinematics(Eg_col, tval)
+        for mname, fn in [
+            ("HY+Lat24 b=0", lambda q, k, p, pp, e, x: dirac_HY(q, k, p, pp, e, x, gff_Lat24(kin_c['t'], b=0.0), M=M_PDG)),
+            ("Pomeron", dirac_pomeron),
+            ("Pseudoscalar", dirac_pseudoscalar),
+        ]:
+            _, rG_c, rH_c, _, _ = compute_sdmes_direct(kin_c, fn, verify_direct_H=True)
+            g_c, h_c = s9(rG_c), s9(rH_c)
+            vanish_keys = ['Re_rho0_10', 'rho0_1m1', 'rho1_11', 'rho1_00', 'Re_rho1_10', 'Im_rho2_10']
+            for k in vanish_keys:
+                max_col_vanish = max(max_col_vanish, abs(g_c[k]), abs(h_c[k]))
+            Psig_c = 2.0 * g_c['rho1_1m1']
+            assert abs(g_c['Im_rho2_1m1'] + 0.5 * Psig_c) < 1e-12
+            assert abs(h_c['rho1_1m1'] - 0.5 * Psig_c) < 1e-12
+            assert abs(h_c['Im_rho2_1m1'] - sgn_Im2H * 0.5 * Psig_c) < 1e-12
+            assert abs(Psig_c) <= 1.0 - g_c['rho0_00'] + 1e-12
+            # Verify off-diagonal rho1_{1,-1} and Im rho2_{1,-1} are genuinely nonzero here
+            assert abs(g_c['rho1_1m1']) > 0.05
+    assert max_col_vanish < 1e-11
+    print(f"PASS: Collinear endpoints (t_min, t_max at Eg={Eg_col:.2f} GeV) verified: "
+          f"6 vanishing SDMEs max = {max_col_vanish:.2e}; off-diagonal rho1_{{1,-1}}, Im rho2_{{1,-1}} nonzero.")
+
+    # 3c: Positivity & two-sided SCHC bounds on 10,000 random parity-conserving amplitudes
     violations = 0
     for _ in range(10000):
         Hp = rng.normal(size=(2, 2)) + 1j * rng.normal(size=(2, 2))
@@ -652,14 +711,17 @@ def main():
         if not ok:
             violations += 1
     assert violations == 0
-    print(f"PASS: Positivity & SCHC-violation bounds verified on 10,000 random amplitudes (0 violations)")
+    print("PASS: Positivity & two-sided SCHC-violation bounds verified on 10,000 random amplitudes (0 violations)")
 
     # --------------------------------------------------------------------------
-    # TEST 4: Exact Algebraic Tensor-Structure Identities (Hatta-Yang & Pomeron)
+    # TEST 4: Algebraic Tensor-Structure Identities (Hatta-Yang, Pomeron,
+    #         Pure Dilaton / LO GPD, Elementary 0^{-+} Pseudoscalar)
     # --------------------------------------------------------------------------
-    print("\n[TEST 4] Exact Tensor-Structure Identities: Hatta-Yang & Covariant Pomeron")
+    print("\n[TEST 4] Algebraic Tensor-Structure Identities: Hatta-Yang, Pomeron, Dilaton/GPD, Pseudoscalar")
     errs_HY = {'r11_r01m1': 0.0, 'R_opp': 0.0, 'Re10_rat': 0.0, 'det_perp': 0.0, 'dsdt_opp': 0.0}
     err_pom_all = 0.0
+    err_ps_all = 0.0
+    err_dil_all = 0.0
     for Eg in [8.25, 8.60, 9.00, 9.50, 10.00, 10.60]:
         tmin, tmax = t_limits(Eg)
         s = M_PDG**2 + 2.0 * M_PDG * Eg
@@ -688,7 +750,7 @@ def main():
                 errs_HY['Re10_rat'] = max(errs_HY['Re10_rat'], abs((g['Re_rho0_10'] + g['Re_rho1_10']) / (g['rho0_00'] + g['rho1_00']) - rat10_ex))
                 errs_HY['det_perp'] = max(errs_HY['det_perp'], abs(np.linalg.det(rhoG[0] + rhoG[1])), abs(np.linalg.det(rhoH[0] + rhoH[1])))
 
-                # Exact opposite-parity differential cross section (Theorem B1):
+                # Opposite-parity differential cross section (Hatta-Yang 1808.02163 Eq. 72):
                 dsdt_full = (ALPHA_EM / (8.0 * (s - M_PDG**2)**2)) * D
                 dsdt_opp_num = 0.5 * (1.0 - Psig) * dsdt_full
                 dsdt_opp_ex = (ALPHA_EM * X**2 / (512.0 * (s - M_PDG**2)**2)) * (Ag + Bg)**2 * (-t) * (
@@ -696,7 +758,7 @@ def main():
                 )
                 errs_HY['dsdt_opp'] = max(errs_HY['dsdt_opp'], abs(dsdt_opp_num / dsdt_opp_ex - 1.0))
 
-            # Exact closed-form 9-SDME Covariant Pomeron solution
+            # Closed-form 9-SDME Covariant Pomeron solution
             _, rhoG_p, _, _, _ = compute_sdmes_direct(kin, dirac_pomeron, verify_direct_H=True)
             gp = s9(rhoG_p)
             A_p = (s - M_PDG**2) * (M_PDG**2 - u)
@@ -713,22 +775,50 @@ def main():
             for k in pred_p:
                 err_pom_all = max(err_pom_all, abs(gp[k] - pred_p[k]))
 
+            # Pure dilaton (X=0, Y=1) / LO GPD (xi^* . eps) -> pure TCHC with P_sigma = +1
+            _, rhoG_dil, _, _, _ = compute_sdmes_direct(
+                kin, lambda q, k, p, pp, e, x: dirac_HY(q, k, p, pp, e, x, dict(Ag=0.0, Bg=0.0, Gamma_phi=1.0), X=0.0, Y=1.0, M=M_PDG),
+                verify_direct_H=True,
+            )
+            _, rhoG_gpd, _, _, _ = compute_sdmes_direct(kin, dirac_lo_gpd, verify_direct_H=True)
+            gd, ggpd = s9(rhoG_dil), s9(rhoG_gpd)
+            pred_tchc_pos = {
+                'rho0_00': 0.0, 'Re_rho0_10': 0.0, 'rho0_1m1': 0.0,
+                'rho1_11': 0.0, 'rho1_00': 0.0, 'Re_rho1_10': 0.0,
+                'rho1_1m1': +0.5, 'Im_rho2_10': 0.0, 'Im_rho2_1m1': -0.5,
+            }
+            for k in pred_tchc_pos:
+                err_dil_all = max(err_dil_all, abs(gd[k] - pred_tchc_pos[k]), abs(ggpd[k] - pred_tchc_pos[k]))
+
+            # Elementary 0^{-+} pseudoscalar exchange (1802.09403 Eq. C1) -> pure TCHC with P_sigma = -1
+            _, rhoG_ps, _, _, _ = compute_sdmes_direct(kin, dirac_pseudoscalar, verify_direct_H=True)
+            gps = s9(rhoG_ps)
+            pred_tchc_neg = {
+                'rho0_00': 0.0, 'Re_rho0_10': 0.0, 'rho0_1m1': 0.0,
+                'rho1_11': 0.0, 'rho1_00': 0.0, 'Re_rho1_10': 0.0,
+                'rho1_1m1': -0.5, 'Im_rho2_10': 0.0, 'Im_rho2_1m1': +0.5,
+            }
+            for k in pred_tchc_neg:
+                err_ps_all = max(err_ps_all, abs(gps[k] - pred_tchc_neg[k]))
+
     for k, v in errs_HY.items():
         assert v < 1e-10, f"HY identity {k} failed: {v}"
-    assert err_pom_all < 1e-13
+    assert err_pom_all < 1e-13 and err_dil_all < 1e-13 and err_ps_all < 1e-13
     print("PASS: Hatta-Yang GFF-independent identities max errors:",
           ", ".join(f"{k}={v:.2e}" for k, v in errs_HY.items()))
-    print(f"PASS: Closed-form 9-SDME Covariant Pomeron max error = {err_pom_all:.2e}")
+    print(f"PASS: Closed-form 9-SDME Covariant Pomeron max err = {err_pom_all:.2e}; "
+          f"Dilaton/LO-GPD max err = {err_dil_all:.2e}; 0^-+ Pseudoscalar max err = {err_ps_all:.2e}")
 
     # --------------------------------------------------------------------------
-    # TEST 5: Exact Closed-Form Threshold Limits (Hatta-Yang & Pomeron)
+    # TEST 5: Closed-Form Threshold Limits (Hatta-Yang & Pomeron)
     # --------------------------------------------------------------------------
-    print("\n[TEST 5] Exact Closed-Form Threshold Formulas (E_gamma -> E_th+)")
+    print("\n[TEST 5] Closed-Form Threshold Formulas (E_gamma -> E_th+)")
     r = M_PDG / MPSI_PDG
     Eg_eps = EG_TH_PDG + 1e-8
     tmin_e, tmax_e = t_limits(Eg_eps)
     kin_th = kinematics(Eg_eps, 0.5 * (tmin_e + tmax_e))
     max_hy_th_err = 0.0
+    max_hy_psig_err = 0.0
     for kB in [-0.5, 0.0, 0.2813, 0.5, 1.0, 1.57905]:
         for kPhi in [-0.71677, -0.3431, 0.0, 0.3977]:
             gff_t = dict(Ag=1.0, Bg=kB, Gamma_phi=kPhi * M_PDG)
@@ -740,12 +830,32 @@ def main():
             denB = (4.0 * r * (r + 1.0) - kB + 24.0 * r**2 * kPhi)**2
             ex = numA / (numA + denB)
             max_hy_th_err = max(max_hy_th_err, abs(num - ex))
+            psig_ex = 1.0 - ex
+            r1_1m1 = float(np.real(rhoG_t[1][0, 2]))
+            r1_00 = float(np.real(rhoG_t[1][1, 1]))
+            im2_1m1 = float(np.imag(rhoG_t[2][0, 2]))
+            psig_num = 2.0 * r1_1m1 - r1_00
+            max_hy_psig_err = max(
+                max_hy_psig_err,
+                abs(psig_num - psig_ex),
+                abs(2.0 * r1_1m1 - psig_ex),
+                abs(-2.0 * im2_1m1 - psig_ex),
+            )
     _, rhoG_pt, _, _, _ = compute_sdmes_direct(kin_th, dirac_pomeron)
     pom_th_ex = 1.0 / (4.0 * (1.0 + r)**2 + 1.0)
     pom_th_err = abs(float(np.real(rhoG_pt[0][1, 1])) - pom_th_ex)
-    assert max_hy_th_err < 1e-6 and pom_th_err < 1e-6
-    print(f"PASS: HY threshold formula max err (24 pts) = {max_hy_th_err:.2e}; "
+    assert max_hy_th_err < 1e-6 and max_hy_psig_err < 1e-6 and pom_th_err < 1e-6
+    print(f"PASS: HY threshold formula max err (24 pts) = {max_hy_th_err:.2e} (P_sig/rho1_1m1/-Im2_1m1 err {max_hy_psig_err:.2e}); "
           f"Pomeron threshold = {pom_th_ex:.6f} (err {pom_th_err:.2e})")
+    for lbl_a, r00_a, Psig_a in [
+        ("Pure Dilaton/LO GPD", 0.0, +1.0),
+        ("0^-+ Pseudoscalar", 0.0, -1.0),
+        ("Covariant Pomeron", pom_th_ex, 1.0 - pom_th_ex),
+        ("Pure S-wave 1/2^-", 1.0 / 3.0, 0.0),
+    ]:
+        print(f"  {lbl_a:<20}: (analytic)            -> rho0_00^GJ={r00_a:.4f}, "
+              f"lam^GJ={lam_theta(r00_a):+.4f}, P_sig={Psig_a:+.4f}, rho1_1m1=-Im2_1m1={0.5*Psig_a:+.4f}, "
+              f"max_H={max(r00_a, 0.5*(1.0 - r00_a)):.4f}")
     for label, gff_v, Yv in [
         ("HY2018 b=0", gff_HY2018(T_TH_PDG, b=0.0, M=M_PDG), -11.0 / 80.0),
         ("HY2018 b=1", gff_HY2018(T_TH_PDG, b=1.0, M=M_PDG), -11.0 / 80.0),
@@ -762,13 +872,15 @@ def main():
         numA = 9.0 * r**2 * (1.0 + kB)**2
         denB = (4.0 * r * (r + 1.0) - kB + 24.0 * r**2 * kPhi)**2
         r00 = numA / (numA + denB)
+        Psig = 1.0 - r00
         print(f"  {label:<20}: kB={kB:+.4f}, kPhi={kPhi:+.4f} -> rho0_00^GJ={r00:.4f}, "
-              f"lam^GJ={lam_theta(r00):+.4f}, P_sig={1.0 - r00:.4f}, max_H={max(r00, 0.5*(1-r00)):.4f}")
+              f"lam^GJ={lam_theta(r00):+.4f}, P_sig={Psig:.4f}, rho1_1m1=-Im2_1m1={0.5*Psig:+.4f}, "
+              f"max_H={max(r00, 0.5*(1-r00)):.4f}")
 
     # --------------------------------------------------------------------------
-    # TEST 6: Reproduction of Syamtomov (2609.33908) Table 1 & Fig. 1 + Lattice-2024 Improvement
+    # TEST 6: Cross-Section Validation & Syamtomov (2609.33908 v2 & v3) Benchmarks
     # --------------------------------------------------------------------------
-    print("\n[TEST 6] Cross-Section Validation (GlueX 2304.03845 + CLAS12 2602.22128) & 2609.33908 Reproduction")
+    print("\n[TEST 6] Cross-Section Validation (GlueX 2304.03845 + CLAS12 2602.22128) & 2609.33908 v2/v3 Checks")
 
     def dsdt_sh(Eg, t, gff_fn, Y=-11.0 / 80.0, M=M_HY, Mpsi=MPSI_HY):
         kin = kinematics(Eg, t, M=M, Mpsi=Mpsi, clamp_t=True)
@@ -826,7 +938,7 @@ def main():
         print(f"  {name:<18}: CLAS12 chi2/9={chi2_C/9:5.2f} | Comb chi2/27={chi2_tot/27:5.2f} "
               f"| Nuis chi2/26={chi2_n/26:5.2f} (pull {pull:+.2f}s) | Diff48@Ntot={chi2_d_nt/48:5.2f}")
 
-    # Assert exact reproduction of Syamtomov (2609.33908) Table 1
+    # Assert reproduction of Syamtomov (2609.33908v2) Table I
     assert abs(fit_results["HY2018 b=0"][0] - 0.38) < 0.01
     assert abs(fit_results["HY2018 b=1"][0] - 0.89) < 0.01
     assert abs(fit_results["HY2018 b=0"][1] - 3.65) < 0.01
@@ -835,9 +947,20 @@ def main():
     assert abs(fit_results["HY2018 b=1"][2] - 4.86) < 0.01
     assert abs(fit_results["HY2018 b=0"][3] - (-1.67)) < 0.02
     assert abs(fit_results["HY2018 b=1"][3] - (-2.12)) < 0.02
-    print("PASS: Exact reproduction of 2609.33908 Table 1 (all 8 entries matched).")
+    print("PASS: Reproduction of 2609.33908v2 Table I (all 8 entries matched).")
 
-    # Verify GJ vs SCH ordering reversal at W=4.30 GeV (2609.33908 Fig. 1 kinematics)
+    # Cross-check concurrent work Syamtomov (2609.33908v3) Sec. 4 benchmark at Eg=8.52 GeV, t=-2 GeV^2
+    kin_v3 = kinematics(8.52, -2.0, M=M_HY, Mpsi=MPSI_HY)
+    r00_v3_schc = 0.5 * kin_v3['sin_chi']**2
+    r1m1_v3_schc = 0.25 * kin_v3['sin_chi']**2
+    _, rG_v3_p, _, _, _ = compute_sdmes_direct(kin_v3, dirac_pomeron)
+    gp_v3 = s9(rG_v3_p)
+    assert abs(r00_v3_schc - 0.4443) < 1e-4 and abs(r1m1_v3_schc - 0.2221) < 1e-4
+    assert abs(gp_v3['rho0_00'] - 0.1036) < 1e-4 and abs(gp_v3['rho0_1m1']) < 1e-14
+    print(f"PASS: Cross-check with 2609.33908v3 Sec. 4 (Eg=8.52, t=-2): "
+          f"SCHC=({r00_v3_schc:.4f}, {r1m1_v3_schc:.4f}), Vector-current=({gp_v3['rho0_00']:.4f}, 0).")
+
+    # Verify GJ vs SCH ordering reversal at W=4.30 GeV (2609.33908v2 Fig. 2 kinematics)
     W43 = 4.30
     Eg43 = (W43**2 - M_HY**2) / (2.0 * M_HY)
     kin43 = kinematics(Eg43, -2.95, M=M_HY, Mpsi=MPSI_HY)
@@ -853,10 +976,10 @@ def main():
               f"rho0_00^H={h['rho0_00']:.4f} (lam={lam_theta(h['rho0_00']):+.4f}), R10-I20^GJ={g['Re_rho1_10']-g['Im_rho2_10']:+.4f}")
     assert vals43["b=1"][0] > vals43["b=0"][0] > vals43["b=0,Dg=0"][0]
     assert vals43["b=1"][1] < vals43["b=0"][1] < vals43["b=0,Dg=0"][1]
-    print("PASS: Exact reversal of GJ vs SCH ordering verified at W=4.30 GeV, -t=2.95 GeV^2.")
+    print("PASS: Reversal of GJ vs SCH ordering across (b=1, b=0, b=0 Dg=0) verified at W=4.30 GeV, -t=2.95 GeV^2.")
 
     # --------------------------------------------------------------------------
-    # TEST 7: Complete 9-SDME Tables (GJ & SCH), SCHC Diagnostics, & Lattice Uncertainty Bands
+    # TEST 7: Complete 9-SDME Tables (GJ & SCH), SCHC Diagnostics
     # --------------------------------------------------------------------------
     print("\n[TEST 7] Full 9-SDME Predictions (GJ & SCH) and SCHC-Violation Diagnostics")
     for Eg, mt in [(8.50, 1.60), (9.37, 1.50), (9.37, 2.83), (10.30, 1.00), (10.30, 2.36)]:
@@ -889,14 +1012,17 @@ def main():
                   f"r1_1m1={h['rho1_1m1']:+.4f} Im2_10={h['Im_rho2_10']:+.4f} Im2_1m1={h['Im_rho2_1m1']:+.4f}")
 
     # --------------------------------------------------------------------------
-    # TEST 8: CLAS12 21-Bin Evaluation & t-Integrated <lambda_theta(E_gamma)>
+    # TEST 8: CLAS12 21-Bin Audit & t-Integrated <lambda_theta(E_gamma)>
     # --------------------------------------------------------------------------
-    print("\n[TEST 8] CLAS12 21-Bin Audit (Negativity of lambda_theta^GJ under SCHC & Models)")
+    print("\n[TEST 8] CLAS12 21-Bin Audit (Model-Dependent Sign of lambda_theta^GJ vs Pure SCHC)")
     neg_counts = {'SCHC': 0, 'HY18b0': 0, 'HY18b1': 0, 'CL12b0': 0, 'Lat24b0': 0, 'Pom': 0}
+    min_lamG = {k: +1.0 for k in neg_counts}
+    min_lamH_pom = +1.0
     for _, _, mt, eg, _, _, _ in CLAS12_DIFF:
         kin = kinematics(eg, -mt, clamp_t=True)
-        r00_schc = 0.5 * kin['sin_chi']**2
-        if lam_theta(r00_schc) < 0.0:
+        l_schc = lam_theta(0.5 * kin['sin_chi']**2)
+        min_lamG['SCHC'] = min(min_lamG['SCHC'], l_schc)
+        if l_schc < 0.0:
             neg_counts['SCHC'] += 1
         for tag, fn in [
             ('HY18b0', lambda q, k, p, pp, e, x: dirac_HY(q, k, p, pp, e, x, gff_HY2018(kin['t'], b=0.0, M=M_PDG), M=M_PDG)),
@@ -905,14 +1031,21 @@ def main():
             ('Lat24b0', lambda q, k, p, pp, e, x: dirac_HY(q, k, p, pp, e, x, gff_Lat24(kin['t'], b=0.0), M=M_PDG)),
             ('Pom', dirac_pomeron),
         ]:
-            _, rG, _, _, _ = compute_sdmes_direct(kin, fn)
-            if lam_theta(float(np.real(rG[0][1, 1]))) < 0.0:
+            _, rG, rH, _, _ = compute_sdmes_direct(kin, fn)
+            lG = lam_theta(float(np.real(rG[0][1, 1])))
+            min_lamG[tag] = min(min_lamG[tag], lG)
+            if lG < 0.0:
                 neg_counts[tag] += 1
-    assert neg_counts['SCHC'] == 10
+            if tag == 'Pom':
+                min_lamH_pom = min(min_lamH_pom, lam_theta(float(np.real(rH[0][1, 1]))))
+    assert neg_counts == {'SCHC': 10, 'HY18b0': 3, 'HY18b1': 10, 'CL12b0': 6, 'Lat24b0': 2, 'Pom': 0}
     print("  Number of CLAS12 bins (out of 21) with lambda_theta^GJ < 0:", neg_counts)
+    print("  Minimum lambda_theta^GJ across the 21 bins:",
+          ", ".join(f"{k}={v:+.3f}" for k, v in min_lamG.items()),
+          f"| Pomeron min lambda_theta^H={min_lamH_pom:+.3f}")
 
     # Print full 21-bin CLAS12 lambda_theta table & t-integrated <lambda_theta(E_gamma)>
-    print("\n  Representative CLAS12 differential bins (Table IV of 2602.22128):")
+    print("\n  CLAS12 differential bins (Table VI of 2602.22128):")
     print(f"  {'Eg':>5} {'-t':>5} {'chi':>5} | {'SCHC_lG':>7} {'HY18b0_lG':>9} {'CL12b0_lG':>9} {'Lat24b0_lG':>10} {'Pom_lG':>7} | {'HY18b0_lH':>9} {'CL12b0_lH':>9} {'Lat24b0_lH':>10} {'Pom_lH':>7}")
     for _, _, mt, eg, _, _, _ in CLAS12_DIFF:
         kin = kinematics(eg, -mt, clamp_t=True)
@@ -952,8 +1085,10 @@ def main():
             res_t[tag] = (lam_theta(nG / den), lam_theta(nH / den))
         print(f"  {Eg:5.2f} | {res_t['HY0'][0]:8.3f} {res_t['HY1'][0]:8.3f} {res_t['CL0'][0]:8.3f} {res_t['LA0'][0]:9.3f} {res_t['POM'][0]:7.3f} | {res_t['HY0'][1]:8.3f} {res_t['CL0'][1]:8.3f} {res_t['LA0'][1]:9.3f} {res_t['POM'][1]:7.3f}")
 
-    # Lattice-2024 uncertainty propagation (500 MC draws, fixed seed)
-    print("\n[TEST 9] Lattice-QCD-2024 (2310.08484 Table S1) Parameter Uncertainty Bands (HY+Lat24 b=0)")
+    # --------------------------------------------------------------------------
+    # TEST 9: Lattice-2024 Parameter Uncertainty Propagation (500 MC draws, fixed seed)
+    # --------------------------------------------------------------------------
+    print("\n[TEST 9] Lattice-QCD-2024 (2310.08484 Table III / SM tab:fitparams) Parameter Uncertainty Bands (HY+Lat24 b=0)")
     rng_lat = np.random.default_rng(2026)
     for Eg, mt in [(8.92, 1.70), (9.65, 1.60), (9.64, 2.72), (10.25, 2.36)]:
         kin = kinematics(Eg, -mt)

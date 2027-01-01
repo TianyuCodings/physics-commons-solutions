@@ -46,43 +46,90 @@ SUITE 2: INTERNAL AUDIT OF MMVH (2026) BCS ALGORITHM, EQ. (49), EQ. (51), EQ. (5
      PTA (860 cm^-1, 298.15 K): forbidden gap (0.5238, 1.0000); Thomas(55)=0.667 is INSIDE gap!
      Fig.2 (850 cm^-1, 300 K, |d0|=3): forbidden gap (0.5162, 1), Om_crit=65.07 cm^-1 (> 55!)
      Eq. (49) ln(1-X) pole: Om_R^exp = 80.02 cm^-1 (Fig.2 params) / 81.25 cm^-1 (PTA 860)
+     Unthresholded Eq. (46) linear RMSE: best=0.0453, Fig.2 (|d0|=3)=0.0496
      Best Eq. (52) WITH threshold enforced: |d0|=2.125 cm^-1, RMSE=0.0967
 
-[2D] MMVH Eq. (51) at exact resonance wc=w0=860 cm^-1 (sigma=16.56 cm^-1):
-     k/k0 at Om=[25.0, 55.0, 97.0, 200.0, 400.0]: [0.93764, 0.80002, 0.59231, 0.22628, 0.02054]
-     Effective exponent p in -ln(k/k0) ~ Om^p: [1.5761, 1.5038, 1.4412, 1.3867] -> exact 4/3 = 1.3333
-     Laplace check at Om=400: exact=2.053576e-02, Laplace=2.069819e-02, ratio=0.9922
+[2D] MMVH Eq. (51) at exact resonance wc=w0=860 cm^-1 (sigma=16.56 cm^-1, alpha*sigma=0.03996):
+     Crossover scales: Om_sad=190.9, Om_asym=675.3, Om_log=23899.0 cm^-1
+     Exact local exponent crossings: p_loc=4/3 at Om=592.4 cm^-1; p_loc=1 at Om=27685.4 cm^-1
+     Band |p_loc - 4/3| <= 10% ([1.200, 1.467]): Om in [105.1, 4191.6] cm^-1
+     Om (cm^-1) |     u+ |  -ln(k/k0) | p_loc(ex) | 4/(3+u+) |  Lap2_err | Sym43_err(ln) | frac(x<0)
+             10 |  0.006 |      0.014 |   1.69906 |  1.33085 |  1.37e-01 |      9.13e+00 |    0.4999
+             55 |  0.017 |      0.223 |   1.53395 |  1.32563 |  8.49e-02 |      3.66e-01 |    0.4983
+             97 |  0.025 |      0.524 |   1.47455 |  1.32212 |  6.10e-02 |      1.13e-01 |    0.4948
+            150 |  0.034 |      0.987 |   1.43403 |  1.31838 |  4.40e-02 |      4.39e-02 |    0.4877
+            300 |  0.054 |      2.618 |   1.38250 |  1.30976 |  2.30e-02 |      8.04e-03 |    0.4508
+            400 |  0.065 |      3.886 |   1.36371 |  1.30489 |  1.69e-02 |      2.03e-03 |    0.4131
+            600 |  0.086 |      6.714 |   1.33213 |  1.29633 |  1.06e-02 |      7.07e-03 |    0.3120
+           1000 |  0.120 |     13.064 |   1.27094 |  1.28195 |  5.66e-03 |      3.35e-02 |    0.0999
+           2000 |  0.190 |     30.948 |   1.23144 |  1.25380 |  2.30e-03 |      1.06e-01 |    0.0001
+          10000 |  0.540 |    210.203 |   1.12709 |  1.13006 |  2.34e-04 |      3.98e-01 |    0.0000
+          30000 |  1.043 |    674.643 |   0.98854 |  0.98938 |  2.69e-05 |      8.85e-01 |    0.0000
+         100000 |  1.946 |   1991.256 |   0.80850 |  0.80875 |  1.46e-05 |      2.18e+00 |    0.0000
+        1000000 |  4.608 |   9022.076 |   0.52569 |  0.52573 |  1.59e-05 |      1.41e+01 |    0.0000
+       10000000 |  8.025 |  24635.763 |   0.36279 |  0.36280 |  1.15e-05 |      1.18e+02 |    0.0000
+      100000000 | 11.820 |  50570.108 |   0.26990 |  0.26991 |  8.67e-06 |      1.25e+03 |    0.0000
+     Asymptotic subleading check (Om=1e10, u+=19.95): logI-logLap=+5.672e-06 vs (a*s)^2/(12u+)=+6.670e-06 (ratio=0.850)
+     Closed-form Lambert-W check (Om=1e7): rel err on -ln(k/k0) = 1.558e-03
      PASSED Suite 2.
 
 ==============================================================================
-SUITE 3: EXACT SHERMAN-MORRISON BRIGHT-DARK THEOREM & 1/N DILUTION (VYH 2025)
+SUITE 3: EXACT SHERMAN-MORRISON BRIGHT-DARK THEOREM & DILUTION REGIMES (VYH 2025/2026)
 ==============================================================================
 [3A] Exact (N+1)x(N+1) resolvent vs Sherman-Morrison (N=100, f_B=0.000108): max err = 2.842e-14
 
-[3B] Finite-N isotropic dilution identity E[f_bright] = 1/N (40,000 trials each):
+[3B] Independent C_j and unpolarized u_j: exact finite-N identity E[f_bright] = 1/N (40,000 trials):
      N= 10, uniform C_j=1 : E[f_B]=0.09947 +/- 0.00064 (exact 1/N=0.10000)
      N= 10, local C=e_1   : E[f_B]=0.10000 +/- 0.00045 (exact 1/N=0.10000)
-     N= 10, dipolar 1/j^3 : E[f_B]=0.10001 +/- 0.00046 (exact 1/N=0.10000)
+     N= 10, power 1/j^3   : E[f_B]=0.10001 +/- 0.00046 (exact 1/N=0.10000)
      N= 50, uniform C_j=1 : E[f_B]=0.01992 +/- 0.00014 (exact 1/N=0.02000)
      N= 50, local C=e_1   : E[f_B]=0.01989 +/- 0.00009 (exact 1/N=0.02000)
-     N= 50, dipolar 1/j^3 : E[f_B]=0.01994 +/- 0.00009 (exact 1/N=0.02000)
+     N= 50, power 1/j^3   : E[f_B]=0.01994 +/- 0.00009 (exact 1/N=0.02000)
      N=200, uniform C_j=1 : E[f_B]=0.00496 +/- 0.00003 (exact 1/N=0.00500)
      N=200, local C=e_1   : E[f_B]=0.00496 +/- 0.00002 (exact 1/N=0.00500)
-     N=200, dipolar 1/j^3 : E[f_B]=0.00496 +/- 0.00002 (exact 1/N=0.00500)
+     N=200, power 1/j^3   : E[f_B]=0.00496 +/- 0.00002 (exact 1/N=0.00500)
 
-[3C] Inhomogeneous frequency disorder w_j ~ N(860, 16.56^2) + isotropic dipoles:
+[3C] Correlated dipole model C_j = d_j.a, u_j = d_j.e (d_j ~ Unif(S^2)): NO 1/N dilution!
+     Fixed angle theta (N=50, 50,000 trials): E[f_B|theta] = cos^2 + 3*sin^2*(1-2*cos^2)/(5N):
+       theta= 0.0 deg: E[f_B]=1.00000 +/- 0.00000 | analytic=1.00000 (limit cos^2=1.00000)
+       theta=30.0 deg: E[f_B]=0.74854 +/- 0.00022 | analytic=0.74850 (limit cos^2=0.75000)
+       theta=45.0 deg: E[f_B]=0.50045 +/- 0.00035 | analytic=0.50000 (limit cos^2=0.50000)
+       theta=60.0 deg: E[f_B]=0.25475 +/- 0.00036 | analytic=0.25450 (limit cos^2=0.25000)
+       theta=90.0 deg: E[f_B]=0.01222 +/- 0.00008 | analytic=0.01200 (limit cos^2=0.00000)
+     Isotropic reactant axis a ~ Unif(S^2) (control variate cos^2, 30,000 trials): E[f_B] = 1/3 + 6/(25N):
+       N= 20: E[f_B]=0.346932 +/- 0.000563 | 1/3+6/(25N)=0.345333 (limit 1/3=0.333333)
+       N= 50: E[f_B]=0.338020 +/- 0.000350 | 1/3+6/(25N)=0.338133 (limit 1/3=0.333333)
+       N=100: E[f_B]=0.335695 +/- 0.000246 | 1/3+6/(25N)=0.335733 (limit 1/3=0.333333)
+       N=200: E[f_B]=0.334601 +/- 0.000173 | 1/3+6/(25N)=0.334533 (limit 1/3=0.333333)
+
+[3D] Aligned-dipole 3D lattice Z^3 \ {0} scaling (positive r^-3 vs r^-6 vs signed dipolar):
+     3D Epstein zeta Z_3(6) = 8.401924, asymptotic coeff (4*pi/3)^2/Z_3(6) = 2.0883
+     R= 5, N=    514: N_eff(r^-3)=  68.69 (N_eff/ln^2N=1.7628), f_B=1.336e-01 | N_eff(r^-6)=11.290 | N_eff(signed)=3.7e-33
+     R=10, N=   4168: N_eff(r^-3)= 127.61 (N_eff/ln^2N=1.8368), f_B=3.062e-02 | N_eff(r^-6)=11.371 | N_eff(signed)=1.5e-32
+     R=20, N=  33400: N_eff(r^-3)= 204.54 (N_eff/ln^2N=1.8852), f_B=6.124e-03 | N_eff(r^-6)=11.380 | N_eff(signed)=1.9e-32
+     R=30, N= 113080: N_eff(r^-3)= 258.04 (N_eff/ln^2N=1.9059), f_B=2.282e-03 | N_eff(r^-6)=11.381 | N_eff(signed)=3.6e-32
+     R=45, N= 381914: N_eff(r^-3)= 317.64 (N_eff/ln^2N=1.9228), f_B=8.317e-04 | N_eff(r^-6)=11.382 | N_eff(signed)=5.1e-32
+     R=60, N= 904088: N_eff(r^-3)= 363.58 (N_eff/ln^2N=1.9330), f_B=4.021e-04 | N_eff(r^-6)=11.382 | N_eff(signed)=9.9e-32
+     Linear fit d(sqrt(N_eff))/d(ln N) = 1.44496 vs exact (4pi/3)/sqrt(Z_3(6)) = 1.44510
+     Physical 3D dipole-tensor slab (H=8, R_perp=80, N=341376): sum(v_x)=3.525 -> 4pi/3=4.189, coh_ratio=(sum v_x)^2/sum||v||^2=0.7394 -> 1.0442
+     Slab correlated-dipole MC (H=6, R_perp=40, N=65324, 300 trials): E[N*f_B]=1.191 +/- 0.079 => E[f_B]=O(1/N)
+
+[3E] Inhomogeneous frequency disorder w_j ~ N(860, 16.56^2) + independent isotropic dipoles:
      N= 20: mean (1 - J_cav/J_0) = 0.02771 +/- 0.00503 (1/N = 0.05000)
      N=100: mean (1 - J_cav/J_0) = 0.00566 +/- 0.00136 (1/N = 0.01000)
      N=500: mean (1 - J_cav/J_0) = 0.00131 +/- 0.00048 (1/N = 0.00200)
      PASSED Suite 3.
 
 ==============================================================================
-SUITE 4: EXACT ASYMPTOTICS (1/Om^2 vs 1/Om^4) & TWO-POINT BOUND OF VYH
+SUITE 4: ON-RESONANCE ASYMPTOTICS (1/Om^2 vs 1/Om^4) & TWO-POINT BOUND OF VYH
 ==============================================================================
-[4A] Gaussian A_0 asymptotic I_G(Om) ~ w0*[kappa/Om^2 + gm*(4*s^2+kappa^2)/Om^4]:
-     gm=39.0, kap=28.00 (Om_x=   51.2 cm^-1): slope[100,150]=-2.289 | Om=600 ratio exact/asym=1.00129
-     gm=39.0, kap= 1.00 (Om_x=  207.0 cm^-1): slope[100,150]=-4.532 | Om=600 ratio exact/asym=1.00974
-     gm=39.0, kap= 0.01 (Om_x= 2068.6 cm^-1): slope[100,150]=-5.085 | Om=600 ratio exact/asym=1.02144
+[4A] Gaussian A_0 asymptotic I_G(Om) ~ w0*[kappa/Om^2 + (4*(gm+2*kap)*s^2 - gm*kap^2)/Om^4]:
+     gm=39.0, kap=28.00 (Om_x=   51.3 cm^-1): slope[100,150]=-2.289 | Om=600 ratio exact/asym=1.00126
+     gm=39.0, kap=10.00 (Om_x=   78.0 cm^-1): slope[100,150]=-2.962 | Om=600 ratio exact/asym=1.00240
+     gm=39.0, kap= 1.00 (Om_x=  212.0 cm^-1): slope[100,150]=-4.532 | Om=600 ratio exact/asym=1.00447
+     gm=39.0, kap= 0.01 (Om_x= 2069.1 cm^-1): slope[100,150]=-5.085 | Om=600 ratio exact/asym=1.02096
+     gm=10.0, kap=28.00 (Om_x=   48.0 cm^-1): slope[100,150]=-2.497 | Om=600 ratio exact/asym=1.00128
+     RWA c4 check (w0=1e6): x=0 gives -30575.2 vs -gm*kap^2=-30576.0; Gauss(gm=10,kap=28) gives 64585.5 vs 64573.2
 
 [4B] Lorentzian A_0 asymptotic I_L(Om) ~ w0*(kappa + 2*g0)/Om^2 (g0 = 19.5 cm^-1):
      kap=28.00: Om=400 exact=3.503182e-01, asym=3.601250e-01, ratio=0.97277
@@ -101,12 +148,11 @@ SUITE 5: PUBLISHED PTA DATA RE-ANALYSIS & DETUNING-TOLERANCE DIAGNOSTIC
      VG: Exact PTA-Gauss VYH      | RMSE=0.0509 | logRMSE=11.16% [11.33%] | BIC(10%)=  9.26 | pars=[0.030539]
      CU: Unthresh exp(-a*Om^2)    | RMSE=0.0456 | logRMSE=12.50% [12.51%] | BIC(10%)= 11.17 | pars=[0.000163]
      C52: MMVH Eq.52 (enforced)   | RMSE=0.1414 | logRMSE=20.40% [20.55%] | BIC(10%)= 26.77 | pars=[2.771, 62.793624]
-     S43: On-res exp(-a*Om^4/3)   | RMSE=0.0661 | logRMSE=13.47% [13.89%] | BIC(10%)= 12.68 | pars=[0.00317]
+     S43: Interm exp(-a*Om^4/3)   | RMSE=0.0661 | logRMSE=13.47% [13.89%] | BIC(10%)= 12.68 | pars=[0.00317]
      VL: c0+(1-c0)/(1+b*Om^2)     | RMSE=0.0672 | logRMSE=13.78% [14.43%] | BIC(10%)= 14.98 | pars=[0.0, 0.000314]
      M3: Linear dG exp(-a*Om)     | RMSE=0.0859 | logRMSE=17.48% [18.13%] | BIC(10%)= 20.12 | pars=[0.013808]
 
-[5B] Out-of-sample extrapolation from Thomas (2020) to higher-splitting benchmarks:
-     RSC Adv 2026 (3M FSR)  (Om=110.2, obs=0.1961): P2=0.1709, VG=0.1848, Cond=0.1382, VL=0.2077
+[5B] Out-of-sample extrapolation from Thomas (2020) to opened Thomas (2016) benchmark:
      Thomas 2016 (3.37M)    (Om=114.0, obs=0.1818): P2=0.1597, VG=0.1733, Cond=0.1202, VL=0.1968
 
 [5C] Detuning tolerance at Om_R^exp = 97 cm^-1 (for <= 5% / <= 10% rate error):
@@ -116,9 +162,9 @@ SUITE 5: PUBLISHED PTA DATA RE-ANALYSIS & DETUNING-TOLERANCE DIAGNOSTIC
      PASSED Suite 5.
 
 ==============================================================================
-SUITE 6: EXACT MINIMAX EXPERIMENTAL-DESIGN & SEPARABILITY BOUNDS
+SUITE 6: MINIMAX EXPERIMENTAL-DESIGN & SEPARABILITY BOUNDS
 ==============================================================================
-[6A] Exact minimax GLRT SNR (Delta chi at sigma_ln_k = 10%):
+[6A] Minimax GLRT SNR (Delta chi at sigma_ln_k = 10%):
      Thomas 2020 [55,97] M=6    | VG vs CT= 1.75 | P2 vs CT= 1.56 | CT vs P2= 1.60 | CT vs VL= 3.02 | Thresh vs Unth=0.00
      Published [55,115] M=8     | VG vs CT= 3.78 | P2 vs CT= 3.11 | CT vs P2= 3.52 | CT vs VL= 6.33 | Thresh vs Unth=0.00
      Published [55,115] M=10    | VG vs CT= 4.14 | P2 vs CT= 3.39 | CT vs P2= 3.80 | CT vs VL= 6.91 | Thresh vs Unth=0.00
@@ -136,8 +182,16 @@ SUITE 6: EXACT MINIMAX EXPERIMENTAL-DESIGN & SEPARABILITY BOUNDS
      floor c0 = 0.05 -> 5-sigma requires Om_max >= 166 cm^-1
      floor c0 = 0.10 -> 5-sigma requires Om_max >= 112 cm^-1
      floor c0 = 0.15 -> 5-sigma requires Om_max >= 96 cm^-1
+
+[6D] Detuning-jitter nuisance propagation (delta ~ N(0, sig_d^2), M=10, sig_ln_k=10%):
+     sig_d= 0.0 cm^-1 | bias(150)=+0.00%, std_det(150)= 0.00% | c0_app(true 0)=0.0000 | 5s VG-vs-CT Om_max=123 cm^-1
+     sig_d= 2.0 cm^-1 | bias(150)=+0.08%, std_det(150)= 0.41% | c0_app(true 0)=0.0002 | 5s VG-vs-CT Om_max=123 cm^-1
+     sig_d= 5.0 cm^-1 | bias(150)=+0.50%, std_det(150)= 1.21% | c0_app(true 0)=0.0012 | 5s VG-vs-CT Om_max=124 cm^-1
+     sig_d=10.0 cm^-1 | bias(150)=+1.96%, std_det(150)= 3.30% | c0_app(true 0)=0.0047 | 5s VG-vs-CT Om_max=130 cm^-1
+     sig_d=15.0 cm^-1 | bias(150)=+4.32%, std_det(150)= 6.31% | c0_app(true 0)=0.0101 | 5s VG-vs-CT Om_max=142 cm^-1
+     sig_d=20.0 cm^-1 | bias(150)=+7.45%, std_det(150)= 9.95% | c0_app(true 0)=0.0171 | 5s VG-vs-CT Om_max=156 cm^-1
      PASSED Suite 6.
 
 ==============================================================================
-ALL 6 VERIFICATION SUITES PASSED (runtime: 7.80 s)
+ALL 6 VERIFICATION SUITES PASSED (runtime: 35.10 s)
 ==============================================================================

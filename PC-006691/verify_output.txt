@@ -1,5 +1,5 @@
 ================================================================================
-SECTION 1: EXACT MATHEMATICAL, DISPERSION & S-MATRIX UNITARITY IDENTITIES
+SECTION 1: MATHEMATICAL, DISPERSION & S-MATRIX UNITARITY IDENTITIES
 ================================================================================
   CM dispersion J/psi p     : rel_err(Re G_below)=2.25e-11, rel_err(Im G_above - rho)=1.24e-13
   CM dispersion Lam_c D0bar : rel_err(Re G_below)=2.79e-11, rel_err(Im G_above - rho)=1.47e-13
@@ -8,84 +8,216 @@ SECTION 1: EXACT MATHEMATICAL, DISPERSION & S-MATRIX UNITARITY IDENTITIES
   3-ch CDD Pole Unitarity (across P_c(4312)): max|Im F - T* rho F| = 3.84e-14
 
 ================================================================================
-SECTION 2: VERIFICATION OF PUBLISHED BENCHMARKS (J/psi-007, CLAS12, Syamtomov, JPAC)
+SECTION 2: VERIFICATION OF PUBLISHED BENCHMARKS (J/psi-007, CLAS12 Table III, Syamtomov, JPAC)
 ================================================================================
-  [Benchmark 1a] J/psi-007 97-pt MZ19: mA=1.578, C0=-0.483, mC=1.092, chi2/94=0.883 (Pub: 1.575, -0.45, 1.12, 0.925)
-  [Benchmark 1b] World 145-pt MZ19   : mA=1.698, C0=-0.386, mC=1.381, chi2/142=0.984 (CLAS12 Table II: 1.70, -0.38, 1.38, 1.05)
-  [Benchmark 2a] LO GPD GlueX+007 85p: mA=2.084, C0=-1.194, mC=0.914, red_chi2=1.404 (Pub: 2.07, -1.21, 0.91, 1.42)
-  [Benchmark 2b] LO GPD World 101p   : mA=2.083, C0=-1.268, mC=0.896, red_chi2=1.290 (CLAS12 Table II: 2.08, -1.32, 0.88, 1.37)
-  [Benchmark 3]  Syamtomov 38-pt NLO : chi2_prof=25.0599 (Pub 2609.14027: 25.0150)
-  [Benchmark 4]  JPAC 3C-R (--+) pole: M=4211.32 MeV, Gamma=47.61 MeV (Pub 2305.01449: 4211, 48 MeV)
+  [Benchmark 1a] J/psi-007 97-pt MZ19    : mA=1.578, C0=-0.483, mC=1.092, chi2/94=0.883 (Pub 2207.05212 Tab. 1: 1.575, -0.45, 1.12, 0.925)
+  [Benchmark 1b] Diff-145 MZ19 (no scale): mA=1.698, C0=-0.386, mC=1.381, chi2/142=0.984 (CLAS12 2602.22128 Tab. III: 1.70, -0.38, 1.38, 1.05)
+  [Benchmark 2a] LO GPD GlueX+007 85p    : mA=2.084, C0=-1.194, mC=0.914, red_chi2=1.404 (Pub 2305.06992: 2.07, -1.21, 0.91, 1.42)
+  [Benchmark 2b] LO GPD Combined 101p    : mA=2.083, C0=-1.268, mC=0.896, red_chi2=1.290 (CLAS12 2602.22128 Tab. III: 2.08, -1.32, 0.88, 1.37)
+  [Benchmark 3]  Syamtomov 38-pt NLO     : chi2_prof=25.0599 (Pub 2609.14027: 25.0150)
+  [Benchmark 4]  JPAC 3C-R (--+) pole    : M=4211.32 MeV, Gamma=47.61 MeV (Pub 2305.01449: 4211, 48 MeV)
 
 ================================================================================
-SECTION 3: OPEN-CHARM DISCONTINUITY BOUNDS, zeta_th, & GFF SYSTEMATIC BUDGETS
+SECTION 3: NON-OVERLAPPING HEADLINE FITS, MATCHED-CL BUDGETS, & DATASET SENSITIVITY
 ================================================================================
-  [Holo Pre-CLAS12 Full (142 pts)]:
-    Smooth : chi2=151.47/139, mA=1.639+-0.031, C0=-0.400+-0.040, mC=1.283+-0.080, rm=0.719+-0.022, rs=1.015+-0.040
-    OC Best: chi2=143.46 (dchi2=8.01), mA=1.578, C0=-0.473, mC=1.106, rm=0.765, rs=1.092, g=(-2.27,+1.37), D=(68.4,29.2), sigOC(10)=(1.88,0.48) nb
-    90% CL zeta_th in [0.862, 0.995] (best 0.958)
-    68% CL GFF env: mA=[1.553,1.612], C0=[-0.533,-0.414], mC=[1.020,1.222], rm=[0.732,0.795], rs=[1.033,1.147]
-    95% CL OC env : D2<=120.1, D3<=50.6, eps(10)<=(0.460,0.234)
-    95% CL GFF env: mA=[1.540,1.634], C0=[-0.586,-0.386], mC=[0.966,1.297], rm=[0.716,0.819], rs=[1.006,1.193]
-  [Holo Post-CLAS12 Full (173 pts)]:
-    Smooth : chi2=165.01/170, mA=1.656+-0.030, C0=-0.384+-0.036, mC=1.322+-0.078, rm=0.708+-0.020, rs=0.997+-0.037
-    OC Best: chi2=157.15 (dchi2=7.86), mA=1.596, C0=-0.448, mC=1.142, rm=0.750, rs=1.066, g=(-2.18,+1.32), D=(64.2,27.6), sigOC(10)=(1.74,0.44) nb
-    90% CL zeta_th in [0.862, 0.992] (best 0.960)
-    68% CL GFF env: mA=[1.564,1.628], C0=[-0.514,-0.395], mC=[1.035,1.261], rm=[0.720,0.785], rs=[1.012,1.130]
-    95% CL OC env : D2<=117.0, D3<=49.9, eps(10)<=(0.452,0.231)
-    95% CL GFF env: mA=[1.549,1.655], C0=[-0.572,-0.368], mC=[0.974,1.341], rm=[0.704,0.811], rs=[0.986,1.179]
-  [Holo Post-CLAS12 Diff-Only (145 pts)]:
+    Subthreshold cancellation ratio -Re(G2)/Re(G3) at s_th1 = -0.723584 (rounds to -0.724)
+
+  [Diff-145 (Non-Overlapping Diff-Only, Headline A)] (N=145):
     Smooth : chi2=132.40/142, mA=1.673+-0.034, C0=-0.371+-0.033, mC=1.380+-0.089, rm=0.699+-0.019, rs=0.982+-0.034
-    OC Best: chi2=123.09 (dchi2=9.32), mA=1.582, C0=-0.475, mC=1.096, rm=0.765, rs=1.093, g=(-2.72,+1.99), D=(86.8,40.9), sigOC(10)=(2.68,1.01) nb
-    90% CL zeta_th in [0.730, 0.995] (best 0.997)
-    68% CL GFF env: mA=[1.550,1.614], C0=[-0.553,-0.410], mC=[1.003,1.215], rm=[0.730,0.801], rs=[1.029,1.162]
-    95% CL OC env : D2<=154.7, D3<=67.7, eps(10)<=(0.519,0.323)
-    95% CL GFF env: mA=[1.537,1.711], C0=[-0.610,-0.365], mC=[0.950,1.431], rm=[0.688,0.827], rs=[0.970,1.210]
-  [Holo Post-CLAS12 Non-Overlap (125 pts)]:
+    OC Best: chi2=123.09 (dchi2=9.32), mA=1.582, C0=-0.475, mC=1.096, rm=0.765, rs=1.093, gam=(-2.72,+1.99), D=(86.8,40.9)
+    Exp breakdown of dchi2=9.32: GlueX=+9.34, J/psi-007=+1.33, CLAS12=-1.36
+    90% CL zeta_th: [0.728, 1.000] (best=0.997)
+    95% CL OC disc: D2<=171.5, D3<=71.8, eps(10)<=(0.550,0.345), Unitarity LB<=(0.488,0.192) nb
+    68% CL OC-shift env (dchi2<=2.30):
+      mA=[1.550,1.626] (hw=0.038, 1.18xC12, 1.10xsm); C0=[-0.553,-0.407] (hw=0.073, 2.42xC12, 2.23xsm); mC=[1.004,1.239] (hw=0.117, 1.30xC12, 1.32xsm)
+      rm=[0.726,0.801] (hw=0.038, 1.88xC12, 1.97xsm); rs=[1.024,1.162] (hw=0.069, 2.30xC12, 2.01xsm)
+    95% CL OC-shift env (dchi2<=5.99):
+      mA=[1.537,1.711] (hw=0.087, 1.39xC12, 1.30xsm); C0=[-0.624,-0.360] (hw=0.132, 2.25xC12, 2.06xsm); mC=[0.932,1.437] (hw=0.253, 1.43xC12, 1.45xsm)
+      rm=[0.686,0.834] (hw=0.074, 1.89xC12, 1.98xsm); rs=[0.966,1.223] (hw=0.129, 2.19xC12, 1.91xsm)
+    1D Profile-Likelihood Total (Stat+OC) Intervals on Diff-145 (multi-start global; matched CL vs CLAS12 Tab. III/IV & same-set smooth):
+      mA: 68%=[1.544,1.625] hw=0.041 (1.27xC12, 1.19xsm) | 95%=[1.511,1.705] hw=0.097 (1.55xC12, 1.44xsm)
+      C0: 68%=[-0.607,-0.395] hw=0.106 (3.53xC12, 3.25xsm) | 95%=[-0.826,-0.343] hw=0.241 (4.10xC12, 3.77xsm)
+      mC: 68%=[0.963,1.235] hw=0.136 (1.51xC12, 1.52xsm) | 95%=[0.841,1.398] hw=0.278 (1.58xC12, 1.59xsm)
+      rm: 68%=[0.723,0.824] hw=0.051 (2.54xC12, 2.66xsm) | 95%=[0.690,0.911] hw=0.110 (2.82xC12, 2.96xsm)
+      rs: 68%=[1.015,1.207] hw=0.096 (3.21xC12, 2.80xsm) | 95%=[0.961,1.374] hw=0.207 (3.51xC12, 3.07xsm)
+
+  [NonOverlap-125 (Non-Overlapping Fine-E Tot+007, Head B)] (N=125):
     Smooth : chi2=115.86/122, mA=1.606+-0.043, C0=-0.460+-0.082, mC=1.143+-0.122, rm=0.753+-0.040, rs=1.075+-0.076
-    OC Best: chi2=115.56 (dchi2=0.29), mA=1.619, C0=-0.458, mC=1.156, rm=0.749, rs=1.071, g=(-0.50,+0.46), D=(13.2,9.8), sigOC(10)=(0.11,0.05) nb
-    90% CL zeta_th in [0.765, 1.000] (best 0.985)
-    68% CL GFF env: mA=[1.580,1.660], C0=[-0.542,-0.403], mC=[1.040,1.275], rm=[0.719,0.788], rs=[1.020,1.147]
-    95% CL OC env : D2<=93.7, D3<=50.8, eps(10)<=(0.392,0.234)
-    95% CL GFF env: mA=[1.544,1.705], C0=[-0.620,-0.366], mC=[0.969,1.409], rm=[0.694,0.822], rs=[0.980,1.212]
-  [HAL QCD Elastic FSI a=+0.30 fm, r0=1.5 fm]: no-OC chi2=164.18 (mA=1.682, C0=-0.388, mC=1.312) | +OC chi2=161.35 (mA=1.601, C0=-0.460, mC=1.128)
-  [LO GPD 101 pts]:
+    OC Best: chi2=115.56 (dchi2=0.29), mA=1.619, C0=-0.458, mC=1.156, rm=0.749, rs=1.071, gam=(-0.50,+0.46), D=(13.2,9.8)
+    90% CL zeta_th: [0.765, 1.000] (best=0.985)
+    95% CL OC disc: D2<=102.6, D3<=50.8, eps(10)<=(0.422,0.234), Unitarity LB<=(0.285,0.085) nb
+    68% CL OC-shift env (dchi2<=2.30):
+      mA=[1.572,1.669] (hw=0.049, 1.52xC12, 1.12xsm); C0=[-0.553,-0.394] (hw=0.079, 2.64xC12, 0.97xsm); mC=[1.027,1.308] (hw=0.141, 1.57xC12, 1.15xsm)
+      rm=[0.712,0.795] (hw=0.041, 2.06xC12, 1.02xsm); rs=[1.009,1.157] (hw=0.074, 2.46xC12, 0.97xsm)
+    95% CL OC-shift env (dchi2<=5.99):
+      mA=[1.536,1.713] (hw=0.089, 1.41xC12, 1.04xsm); C0=[-0.621,-0.362] (hw=0.129, 2.19xC12, 0.81xsm); mC=[0.965,1.441] (hw=0.238, 1.35xC12, 1.00xsm)
+      rm=[0.689,0.823] (hw=0.067, 1.70xC12, 0.85xsm); rs=[0.973,1.213] (hw=0.120, 2.04xC12, 0.80xsm)
+    1D Profile-Likelihood Total (Stat+OC) Intervals on NonOverlap-125 (multi-start global; matched CL vs CLAS12 Tab. III/IV & same-set smooth):
+      mA: 68%=[1.567,1.675] hw=0.054 (1.70xC12, 1.25xsm) | 95%=[1.516,1.734] hw=0.109 (1.74xC12, 1.28xsm)
+      C0: 68%=[-0.588,-0.381] hw=0.104 (3.46xC12, 1.27xsm) | 95%=[-0.830,-0.329] hw=0.250 (4.26xC12, 1.56xsm)
+      mC: 68%=[0.998,1.316] hw=0.159 (1.76xC12, 1.30xsm) | 95%=[0.849,1.469] hw=0.310 (1.76xC12, 1.30xsm)
+      rm: 68%=[0.708,0.810] hw=0.051 (2.56xC12, 1.27xsm) | 95%=[0.679,0.908] hw=0.114 (2.92xC12, 1.45xsm)
+      rs: 68%=[0.996,1.188] hw=0.096 (3.20xC12, 1.26xsm) | 95%=[0.943,1.374] hw=0.215 (3.66xC12, 1.44xsm)
+
+  [Pre-CLAS12 Diff-124 (Non-Overlapping)] (N=124):
+    Smooth : chi2=123.96/121, mA=1.665+-0.035, C0=-0.376+-0.034, mC=1.371+-0.090, rm=0.703+-0.020, rs=0.988+-0.035
+    OC Best: chi2=113.07 (dchi2=10.89), mA=1.568, C0=-0.493, mC=1.073, rm=0.775, rs=1.110, gam=(-3.01,+2.30), D=(102.4,47.2)
+    90% CL zeta_th: [0.726, 1.000] (best=0.982)
+    95% CL OC disc: D2<=219.1, D3<=80.7, eps(10)<=(0.619,0.395), Unitarity LB<=(0.608,0.247) nb
+    68% CL OC-shift env (dchi2<=2.30):
+      mA=[1.539,1.609] (hw=0.035, 1.09xC12, 0.99xsm); C0=[-0.577,-0.423] (hw=0.077, 2.57xC12, 2.28xsm); mC=[0.974,1.203] (hw=0.115, 1.27xC12, 1.28xsm)
+      rm=[0.737,0.814] (hw=0.039, 1.94xC12, 1.99xsm); rs=[1.042,1.185] (hw=0.071, 2.38xC12, 2.03xsm)
+    95% CL OC-shift env (dchi2<=5.99):
+      mA=[1.521,1.691] (hw=0.085, 1.36xC12, 1.24xsm); C0=[-0.640,-0.373] (hw=0.133, 2.27xC12, 2.01xsm); mC=[0.915,1.391] (hw=0.238, 1.35xC12, 1.35xsm)
+      rm=[0.696,0.844] (hw=0.074, 1.89xC12, 1.94xsm); rs=[0.981,1.238] (hw=0.129, 2.19xC12, 1.86xsm)
+
+  [Pre-CLAS12 NonOverlap-115 (Non-Overlapping)] (N=115):
+    Smooth : chi2=107.50/112, mA=1.577+-0.043, C0=-0.503+-0.108, mC=1.071+-0.127, rm=0.777+-0.050, rs=1.117+-0.096
+    OC Best: chi2=107.38 (dchi2=0.12), mA=1.606, C0=-0.463, mC=1.142, rm=0.754, rs=1.078, gam=(+0.01,-0.05), D=(1.6,2.7)
+    90% CL zeta_th: [0.741, 1.000] (best=0.994)
+    95% CL OC disc: D2<=84.8, D3<=59.6, eps(10)<=(0.410,0.252), Unitarity LB<=(0.233,0.088) nb
+    68% CL OC-shift env (dchi2<=2.30):
+      mA=[1.561,1.661] (hw=0.050, 1.57xC12, 1.18xsm); C0=[-0.559,-0.393] (hw=0.083, 2.77xC12, 0.77xsm); mC=[1.015,1.316] (hw=0.151, 1.67xC12, 1.19xsm)
+      rm=[0.712,0.800] (hw=0.044, 2.20xC12, 0.88xsm); rs=[1.006,1.163] (hw=0.079, 2.62xC12, 0.82xsm)
+    95% CL OC-shift env (dchi2<=5.99):
+      mA=[1.524,1.704] (hw=0.090, 1.44xC12, 1.08xsm); C0=[-0.637,-0.363] (hw=0.137, 2.33xC12, 0.65xsm); mC=[0.951,1.443] (hw=0.246, 1.40xC12, 0.99xsm)
+      rm=[0.690,0.832] (hw=0.071, 1.81xC12, 0.72xsm); rs=[0.973,1.228] (hw=0.127, 2.17xC12, 0.68xsm)
+
+  [HalfWt-173 (Overlap Variance-Inflated 2x Diagnostic)] (N=173):
+    Smooth : chi2=125.63/170, mA=1.646+-0.038, C0=-0.396+-0.046, mC=1.289+-0.103, rm=0.716+-0.025, rs=1.010+-0.047
+    OC Best: chi2=121.48 (dchi2=4.15), mA=1.594, C0=-0.462, mC=1.125, rm=0.756, rs=1.079, gam=(-2.13,+1.36), D=(62.4,28.4)
+    90% CL zeta_th: [0.742, 1.000] (best=0.972)
+    95% CL OC disc: D2<=138.0, D3<=63.4, eps(10)<=(0.487,0.300), Unitarity LB<=(0.380,0.144) nb
+    68% CL OC-shift env (dchi2<=2.30):
+      mA=[1.554,1.648] (hw=0.047, 1.46xC12, 1.24xsm); C0=[-0.548,-0.396] (hw=0.076, 2.54xC12, 1.65xsm); mC=[1.001,1.285] (hw=0.142, 1.57xC12, 1.38xsm)
+      rm=[0.716,0.801] (hw=0.042, 2.10xC12, 1.66xsm); rs=[1.010,1.159] (hw=0.074, 2.47xC12, 1.59xsm)
+    95% CL OC-shift env (dchi2<=5.99):
+      mA=[1.536,1.701] (hw=0.083, 1.32xC12, 1.11xsm); C0=[-0.615,-0.365] (hw=0.125, 2.13xC12, 1.39xsm); mC=[0.951,1.399] (hw=0.224, 1.27xC12, 1.11xsm)
+      rm=[0.694,0.828] (hw=0.067, 1.71xC12, 1.35xsm); rs=[0.978,1.214] (hw=0.118, 2.01xC12, 1.29xsm)
+
+  [Overlap-173 (Legacy Double-Counted Sensitivity ONLY)] (N=173):
+    Smooth : chi2=165.01/170, mA=1.656+-0.030, C0=-0.384+-0.036, mC=1.322+-0.078, rm=0.708+-0.020, rs=0.997+-0.037
+    OC Best: chi2=157.15 (dchi2=7.86), mA=1.596, C0=-0.448, mC=1.142, rm=0.750, rs=1.066, gam=(-2.18,+1.32), D=(64.2,27.6)
+    90% CL zeta_th: [0.851, 1.000] (best=0.960)
+    95% CL OC disc: D2<=117.0, D3<=54.1, eps(10)<=(0.452,0.253), Unitarity LB<=(0.330,0.103) nb
+    68% CL OC-shift env (dchi2<=2.30):
+      mA=[1.564,1.628] (hw=0.032, 1.00xC12, 1.05xsm); C0=[-0.514,-0.394] (hw=0.060, 2.00xC12, 1.67xsm); mC=[1.035,1.260] (hw=0.113, 1.25xC12, 1.44xsm)
+      rm=[0.720,0.785] (hw=0.033, 1.63xC12, 1.66xsm); rs=[1.012,1.129] (hw=0.059, 1.95xC12, 1.60xsm)
+    95% CL OC-shift env (dchi2<=5.99):
+      mA=[1.549,1.666] (hw=0.059, 0.93xC12, 0.99xsm); C0=[-0.574,-0.368] (hw=0.103, 1.75xC12, 1.46xsm); mC=[0.973,1.354] (hw=0.190, 1.08xC12, 1.24xsm)
+      rm=[0.702,0.812] (hw=0.055, 1.40xC12, 1.42xsm); rs=[0.985,1.180] (hw=0.097, 1.65xC12, 1.35xsm)
+
+  [Form Factor Envelopes A_g(t), C_g(t) vs Pefkou et al. 2022 Lattice QCD Table IV (A_g(0)=0.429(39) pub / 0.414 CT18)]:
+    Dataset: Diff-145
+      -t=0.0: A_g Lat(0.429/0.414)=0.4290/0.4140, sm=0.4140, 95%=[0.4140,0.4140] | C_g Lat=-0.4830, sm=-0.3711, 95%=[-0.6243,-0.3602]
+      -t=0.5: A_g Lat(0.429/0.414)=0.2574/0.2484, sm=0.2529, 95%=[0.2327,0.2580] | C_g Lat=-0.1629, sm=-0.1844, 95%=[-0.1905,-0.1561]
+      -t=1.0: A_g Lat(0.429/0.414)=0.1663/0.1605, sm=0.1656, 95%=[0.1435,0.1714] | C_g Lat=-0.0735, sm=-0.1046, 95%=[-0.1109,-0.0625]
+      -t=2.0: A_g Lat(0.429/0.414)=0.0811/0.0782, sm=0.0821, 95%=[0.0657,0.0868] | C_g Lat=-0.0233, sm=-0.0431, 95%=[-0.0473,-0.0173]
+      -t=3.0: A_g Lat(0.429/0.414)=0.0454/0.0438, sm=0.0466, 95%=[0.0354,0.0499] | C_g Lat=-0.0102, sm=-0.0217, 95%=[-0.0244,-0.0070]
+    Dataset: NonOverlap-125
+      -t=0.0: A_g Lat(0.429/0.414)=0.4290/0.4140, sm=0.4140, 95%=[0.4140,0.4140] | C_g Lat=-0.4830, sm=-0.4598, 95%=[-0.6206,-0.3625]
+      -t=0.5: A_g Lat(0.429/0.414)=0.2574/0.2484, sm=0.2432, 95%=[0.2326,0.2583] | C_g Lat=-0.1629, sm=-0.1739, 95%=[-0.1931,-0.1573]
+      -t=1.0: A_g Lat(0.429/0.414)=0.1663/0.1605, sm=0.1549, 95%=[0.1435,0.1718] | C_g Lat=-0.0735, sm=-0.0835, 95%=[-0.1134,-0.0663]
+      -t=2.0: A_g Lat(0.429/0.414)=0.0811/0.0782, sm=0.0739, 95%=[0.0657,0.0871] | C_g Lat=-0.0233, sm=-0.0283, 95%=[-0.0488,-0.0191]
+      -t=3.0: A_g Lat(0.429/0.414)=0.0454/0.0438, sm=0.0409, 95%=[0.0353,0.0501] | C_g Lat=-0.0102, sm=-0.0128, 95%=[-0.0253,-0.0079]
+
+  [HAL QCD 2410.22755 Table 3 Elastic J/psi p FSI Check]:
+    Diff-145       4S_3/2 (a0=0.30, reff=3.25 fm): no-OC chi2=132.65 (mA=1.684, C0=-0.376, mC=1.369, |dC0|=0.0046) | +OC chi2=125.71 (mA=1.586, C0=-0.474, mC=1.104, |dC0|=0.0015)
+    Diff-145       2S_1/2 (a0=0.38, reff=2.66 fm): no-OC chi2=132.34 (mA=1.685, C0=-0.377, mC=1.361, |dC0|=0.0062) | +OC chi2=126.30 (mA=1.587, C0=-0.476, mC=1.102, |dC0|=0.0003)
+    NonOverlap-125 4S_3/2 (a0=0.30, reff=3.25 fm): no-OC chi2=115.63 (mA=1.616, C0=-0.471, mC=1.129, |dC0|=0.0114) | +OC chi2=115.43 (mA=1.631, C0=-0.461, mC=1.157, |dC0|=0.0031)
+    NonOverlap-125 2S_1/2 (a0=0.38, reff=2.66 fm): no-OC chi2=115.61 (mA=1.618, C0=-0.477, mC=1.120, |dC0|=0.0176) | +OC chi2=115.42 (mA=1.633, C0=-0.464, mC=1.152, |dC0|=0.0063)
+    Max HAL QCD |dC_g(0)| across both non-overlapping sets = 0.0176 <= 0.018  [PASS]
+
+  [LO GPD xi>0.4 (101 diff-only non-overlapping pts)]:
     Smooth  : chi2=126.44/98, mA=2.081, C0=-1.199, mC=0.908, rm=0.965, rs=1.571
-    Branch A: chi2=91.62 (dchi2=34.82), mA=2.558, C0=-0.373, mC=1.883, rm=0.589, rs=0.908, g=(+6.09,-5.41), sigOC(10)=(13.09,7.66) nb
-    Branch B: chi2=97.26 (dchi2=29.18), mA=2.000, C0=-1.314, mC=0.863, rm=1.009, rs=1.644, g=(-1.75,-0.68), sigOC(10)=(1.10,0.12) nb
-  [NLO GPD 38 pts (Lattice quark fixed)]: Smooth chi2=37.70 (C0=-2.208) -> +Unitary OC chi2=24.91 (dchi2=12.79, mAg=2.522, Cg0=-0.299, mCg=2.175) [beats Syamtomov 6p runaway 25.06!]
-  [Form Factor Envelope A_g(t), C_g(t) (Holo 173 vs Pefkou 2022 Lattice)]:
-    -t=0.0: A_g Lat=0.4140, Holo sm=0.4140, 95%=[0.4140,0.4140] | C_g Lat=-0.4830, Holo sm=-0.3840, 95%=[-0.5715,-0.3679]
-    -t=0.5: A_g Lat=0.2484, Holo sm=0.2506, 95%=[0.2346,0.2503] | C_g Lat=-0.1629, Holo sm=-0.1805, 95%=[-0.1801,-0.1577]
-    -t=1.0: A_g Lat=0.1605, Holo sm=0.1630, 95%=[0.1456,0.1627] | C_g Lat=-0.0735, Holo sm=-0.0988, 95%=[-0.0992,-0.0659]
-    -t=2.0: A_g Lat=0.0782, Holo sm=0.0801, 95%=[0.0672,0.0799] | C_g Lat=-0.0233, Holo sm=-0.0389, 95%=[-0.0396,-0.0190]
-    -t=3.0: A_g Lat=0.0438, Holo sm=0.0451, 95%=[0.0363,0.0450] | C_g Lat=-0.0102, Holo sm=-0.0192, 95%=[-0.0197,-0.0079]
-  [CLAS12 Deuteron 11-pt Joint Isospin Fit]: R_n/p=1.044+-0.201(uc)+-0.226(+10%eff), chi2=0.87/8 -> 95% CL [0.60, 1.49] => |Re(M_I=1/M_I=0)|<=0.127
+    Branch A: chi2=91.62 (dchi2=34.82), mA=2.558, C0=-0.373, mC=1.883, rm=0.589, rs=0.908, gam=(+6.09,-5.41), eps10=(1.142,0.737), LB10=(0.980,0.408) nb
+    Branch B: chi2=97.26 (dchi2=29.18), mA=2.000, C0=-1.314, mC=0.863, rm=1.009, rs=1.644, gam=(-1.75,-0.68), eps10=(0.239,0.067), LB10=(0.082,0.006) nb
+
+  [NLO GPD xi>0.5 (38 diff-only pts, GYZ 2501.10532 Tab. I Lattice quark GFFs 1.50,-0.27,1.18, C_g(0)<0)]:
+    Smooth chi2=37.30 (mAg=2.095, Cg0=-1.805, mCg=0.848)
+    +OC moderate branch: chi2=25.68 (dchi2=11.62, mAg=2.614, Cg0=-0.273, mCg=2.234, gam=(+5.35,-4.80); vs Syamtomov 6p runaway 25.06)
+    +OC deep interior  : chi2=20.40 (dchi2=16.90, mAg=1.214, Cg0=-1.064, mCg=1.295, gam=(+7.71,-8.07))
+
+  [CLAS12 Deuteron 11-pt Joint Isospin Fit]: R_n/p=1.044+-0.200(uc)+-0.104(10%rel.eff.) = 1.044+-0.225(tot), chi2=0.87/8 -> 95% CL [0.60, 1.49] => |Re(M_I=1/M_I=0)|<=0.126
 
 ================================================================================
-SECTION 4: VMD-FREE UNITARY P_c POLE-RESIDUE UPPER BOUNDS vs INTERFERENCE PHASE
+SECTION 4: K_{1k} = g COUPLING-DEGENERACY SCAN (NON-IDENTIFIABILITY OF sigma_OC)
 ================================================================================
-  Pc(4312)+  (M=4.3119, G=  9.8 MeV): Constr |r_P|<2.574e-04 (0.64 keV, BR<0.17%) | Destr |r_P|<3.691e-03 ( 9.18 keV, BR<2.38%, sig_pk<1.018 nb) | Ratio=14.34x | GFF mA=[1.577,1.670], C0=[-0.422,-0.373], mC=[1.126,1.365]
-  Pc(4440)+  (M=4.4403, G= 20.6 MeV): Constr |r_P|<5.104e-04 (1.35 keV, BR<0.18%) | Destr |r_P|<2.663e-03 ( 7.04 keV, BR<0.95%, sig_pk<0.127 nb) | Ratio=5.22x | GFF mA=[1.617,1.671], C0=[-0.403,-0.362], mC=[1.225,1.377]
-  Pc(4457)+  (M=4.4573, G=  6.4 MeV): Constr |r_P|<3.926e-04 (1.04 keV, BR<0.46%) | Destr |r_P|<1.811e-03 ( 4.82 keV, BR<2.11%, sig_pk<0.611 nb) | Ratio=4.61x | GFF mA=[1.624,1.674], C0=[-0.395,-0.361], mC=[1.249,1.391]
-  Pc(4380)+  (M=4.3800, G=205.0 MeV): Constr |r_P|<1.830e-03 (4.72 keV, BR<0.06%) | Destr |r_P|<1.020e-02 (26.33 keV, BR<0.34%, sig_pk<0.018 nb) | Ratio=5.57x | GFF mA=[1.559,1.686], C0=[-0.458,-0.361], mC=[1.115,1.439]
-  Pc(4211)   (M=4.2113, G= 47.6 MeV): Constr |r_P|<8.700e-04 (1.99 keV, BR<0.10%) | Destr |r_P|<7.167e-03 (16.36 keV, BR<0.78%, sig_pk<0.144 nb) | Ratio=8.24x | GFF mA=[1.610,1.698], C0=[-0.455,-0.359], mC=[1.145,1.420]
+  Dataset: Diff-145
+    g= 5.0: chi2=123.992, mA=1.566, C0=-0.498, mC=1.059, gam=(-2.41,+1.87), zeta_th=0.982, eps10=(0.325,0.178), sigOC(10)=(33.54,14.24) nb [Unitarity LB=(0.167,0.050) nb]
+    g=10.0: chi2=123.794, mA=1.569, C0=-0.493, mC=1.066, gam=(-2.48,+1.89), zeta_th=0.985, eps10=(0.332,0.180), sigOC(10)=( 8.88, 3.65) nb [Unitarity LB=(0.174,0.051) nb]
+    g=20.0: chi2=123.086, mA=1.582, C0=-0.475, mC=1.096, gam=(-2.72,+1.99), zeta_th=0.997, eps10=(0.358,0.185), sigOC(10)=( 2.68, 1.01) nb [Unitarity LB=(0.201,0.054) nb]
+    g=40.0: chi2=121.579, mA=1.645, C0=-0.422, mC=1.225, gam=(-3.39,+2.35), zeta_th=0.984, eps10=(0.416,0.211), sigOC(10)=( 1.05, 0.38) nb [Unitarity LB=(0.263,0.068) nb]
+    g=60.0: chi2=123.893, mA=1.758, C0=-0.389, mC=1.404, gam=(-4.08,+3.01), zeta_th=0.991, eps10=(0.456,0.263), sigOC(10)=( 0.70, 0.32) nb [Unitarity LB=(0.296,0.098) nb]
+  Dataset: NonOverlap-125
+    g= 5.0: chi2=115.622, mA=1.594, C0=-0.487, mC=1.098, gam=(-0.40,+0.41), zeta_th=0.982, eps10=(0.056,0.040), sigOC(10)=( 0.95, 0.68) nb [Unitarity LB=(0.005,0.002) nb]
+    g=10.0: chi2=115.603, mA=1.599, C0=-0.481, mC=1.110, gam=(-0.42,+0.42), zeta_th=0.983, eps10=(0.059,0.040), sigOC(10)=( 0.27, 0.18) nb [Unitarity LB=(0.005,0.002) nb]
+    g=20.0: chi2=115.564, mA=1.619, C0=-0.458, mC=1.156, gam=(-0.50,+0.46), zeta_th=0.985, eps10=(0.074,0.043), sigOC(10)=( 0.11, 0.05) nb [Unitarity LB=(0.008,0.003) nb]
+    g=40.0: chi2=115.800, mA=1.702, C0=-0.401, mC=1.332, gam=(-0.81,+0.49), zeta_th=0.985, eps10=(0.132,0.064), sigOC(10)=( 0.10, 0.03) nb [Unitarity LB=(0.025,0.006) nb]
+    g=60.0: chi2=116.737, mA=1.836, C0=-0.364, mC=1.588, gam=(-1.39,+0.29), zeta_th=0.886, eps10=(0.210,0.104), sigOC(10)=( 0.14, 0.05) nb [Unitarity LB=(0.059,0.014) nb]
+  Dataset: Overlap-173
+    g= 5.0: chi2=157.649, mA=1.575, C0=-0.476, mC=1.088, gam=(-1.95,+1.26), zeta_th=0.978, eps10=(0.262,0.121), sigOC(10)=(21.87, 6.52) nb [Unitarity LB=(0.109,0.023) nb]
+    g=10.0: chi2=157.528, mA=1.579, C0=-0.470, mC=1.099, gam=(-2.00,+1.27), zeta_th=0.974, eps10=(0.268,0.121), sigOC(10)=( 5.78, 1.66) nb [Unitarity LB=(0.114,0.023) nb]
+    g=20.0: chi2=157.147, mA=1.596, C0=-0.448, mC=1.142, gam=(-2.18,+1.32), zeta_th=0.960, eps10=(0.288,0.123), sigOC(10)=( 1.74, 0.44) nb [Unitarity LB=(0.130,0.024) nb]
+    g=40.0: chi2=156.946, mA=1.674, C0=-0.393, mC=1.311, gam=(-2.65,+1.43), zeta_th=0.926, eps10=(0.329,0.135), sigOC(10)=( 0.66, 0.16) nb [Unitarity LB=(0.164,0.028) nb]
+    g=60.0: chi2=161.323, mA=1.804, C0=-0.370, mC=1.521, gam=(-3.07,+1.74), zeta_th=0.924, eps10=(0.355,0.175), sigOC(10)=( 0.42, 0.14) nb [Unitarity LB=(0.178,0.043) nb]
 
 ================================================================================
-SECTION 5: 12-HELICITY PHASE-SENSITIVE OBSERVABLES & DEGENERACY BREAKING
+SECTION 5: VMD-FREE UNITARY P_c POLE-RESIDUE BOUNDS ACROSS DATASETS
 ================================================================================
-  Exact 12-helicity parity, SCHC limits, & spin-coherence sum rule verified: kappa(1/2-)=0.577350, kappa(3/2-)=0.816497, sum^2=1.000000000000
-  Holo OC (8.93, 1.5/2.5) : rho0_00=0.0040/0.0151, T=+0.0808/+0.1524, Im_r310=-0.0230/-0.0391, A_LL=+0.0428
-  GPD Branch A (8.93/9.35): rho0_00(8.93,2.5)=0.2369 [tense w/ GlueX SCHC!], T(8.93,1.5)=-0.3569, T(9.35,1.5)=-0.4542, A_LL(8.93,1.5)=-0.2463
-  GPD Branch B (8.93/9.35): rho0_00(8.93,1.5)=0.0024, T(8.93,1.5)=+0.0778, T(9.35,1.5)=+0.0999 [55% T swing vs Branch A!]
-  P_c(4312) peak (eta=0.80, phi=+45 vs +135): dsig/dsig0=0.826 (identical!), T=-0.2917 vs +0.2917, Im_r310=+0.0830 vs -0.0830
-  Kinematic map (E= 8.71, |t|=1.40, xi=0.507): Holo |dF/M|=0.070 (dsig/sig=-0.136) | GPD-A |dF/M|=0.592 (dsig/sig=+1.228)
-  Kinematic map (E= 8.93, |t|=3.00, xi=0.602): Holo |dF/M|=0.242 (dsig/sig=-0.204) | GPD-A |dF/M|=1.055 (dsig/sig=+1.075)
-  Kinematic map (E= 9.86, |t|=0.80, xi=0.390): Holo |dF/M|=0.060 (dsig/sig=+0.014) | GPD-A |dF/M|=0.097 (dsig/sig=-0.060)
-  Kinematic map (E=10.82, |t|=0.60, xi=0.335): Holo |dF/M|=0.045 (dsig/sig=+0.004) | GPD-A |dF/M|=0.043 (dsig/sig=-0.048)
-  Stat-mix (1/3,2/3) check: A_LL=-1.87e-16 (cancels), while T=+0.0677 & Im_r310=-0.0239 survive!
-  [Phase Reduction Holo smooth, sig=0.050]: C0 width 0.204->0.092 (-55.0%), rm width 0.108->0.056 (-47.5%)
-  [Phase Reduction Holo smooth, sig=0.025]: C0 width 0.204->0.055 (-73.2%), rm width 0.108->0.034 (-68.0%)
-  [Phase Reduction Holo OC,     sig=0.050]: C0 width 0.204->0.121 (-40.4%), rm width 0.108->0.065 (-39.6%)
 
-ALL VERIFICATION CHECKS & ASSERTIONS PASSED IN 17.11 s.
+  Dataset: NonOverlap-125 (smooth chi2=115.86, mA=1.606, C0=-0.460, mC=1.143)
+    [CDD pole Pc(4312)+ ] sheet=(-1, -1, -1): M_pole=4311.83 MeV (dM=-0.068), Gamma_pole=9.85 MeV (dG=+0.050)
+    Pc(4312)+ : Constr |r_P|<3.340e-04 ( 0.83 keV, BR<0.22%) | Destr |r_P|<4.551e-03 (11.32 keV, BR<2.93%, spk<1.548 nb) | Rat=13.63x | GFF mA=[1.515,1.626], C0=[-0.687,-0.431], mC=[0.860,1.216]
+    [CDD pole Pc(4440)+ ] sheet=(-1, -1, -1): M_pole=4440.14 MeV (dM=-0.155), Gamma_pole=20.76 MeV (dG=+0.163)
+    Pc(4440)+ : Constr |r_P|<7.211e-04 ( 1.91 keV, BR<0.26%) | Destr |r_P|<2.163e-03 ( 5.72 keV, BR<0.77%, spk<0.084 nb) | Rat= 3.00x | GFF mA=[1.556,1.624], C0=[-0.565,-0.419], mC=[0.993,1.209]
+    [CDD pole Pc(4457)+ ] sheet=(-1, -1, -1): M_pole=4457.29 MeV (dM=-0.014), Gamma_pole=6.42 MeV (dG=+0.015)
+    Pc(4457)+ : Constr |r_P|<5.785e-04 ( 1.54 keV, BR<0.67%) | Destr |r_P|<1.599e-03 ( 4.25 keV, BR<1.86%, spk<0.476 nb) | Rat= 2.76x | GFF mA=[1.567,1.625], C0=[-0.528,-0.410], mC=[1.029,1.226]
+    [CDD pole Pc(4380)+ ] sheet=(-1, -1, -1): M_pole=4355.74 MeV (dM=-24.258), Gamma_pole=223.52 MeV (dG=+18.516)
+    Pc(4380)+ : Constr |r_P|<3.876e-03 (10.00 keV, BR<0.13%) | Destr |r_P|<8.515e-03 (21.98 keV, BR<0.29%, spk<0.013 nb) | Rat= 2.20x | GFF mA=[1.529,1.652], C0=[-0.712,-0.405], mC=[0.887,1.282]
+    [CDD pole Pc(4211)  ] sheet=(-1, -1, 1): M_pole=4206.39 MeV (dM=-4.914), Gamma_pole=48.86 MeV (dG=+1.256)
+    Pc(4211)  : Constr |r_P|<8.196e-04 ( 1.87 keV, BR<0.09%) | Destr |r_P|<1.760e-02 (40.18 keV, BR<1.93%, spk<0.871 nb) | Rat=21.47x | GFF mA=[1.553,1.676], C0=[-0.670,-0.376], mC=[0.898,1.353]
+
+  Dataset: Diff-145 (smooth chi2=132.40, mA=1.673, C0=-0.371, mC=1.380)
+    Pc(4312)+ : Constr |r_P|<3.046e-04 ( 0.76 keV, BR<0.20%) | Destr |r_P|<3.752e-03 ( 9.33 keV, BR<2.42%, spk<1.052 nb) | Rat=12.32x | GFF mA=[1.583,1.692], C0=[-0.395,-0.359], mC=[1.180,1.454]
+    Pc(4440)+ : Constr |r_P|<7.193e-04 ( 1.90 keV, BR<0.26%) | Destr |r_P|<2.817e-03 ( 7.45 keV, BR<1.00%, spk<0.142 nb) | Rat= 3.92x | GFF mA=[1.631,1.700], C0=[-0.381,-0.347], mC=[1.298,1.480]
+    Pc(4457)+ : Constr |r_P|<5.048e-04 ( 1.34 keV, BR<0.59%) | Destr |r_P|<2.122e-03 ( 5.64 keV, BR<2.47%, spk<0.839 nb) | Rat= 4.20x | GFF mA=[1.641,1.698], C0=[-0.377,-0.347], mC=[1.318,1.477]
+    Pc(4380)+ : Constr |r_P|<1.790e-03 ( 4.62 keV, BR<0.06%) | Destr |r_P|<1.166e-02 (30.09 keV, BR<0.39%, spk<0.024 nb) | Rat= 6.51x | GFF mA=[1.557,1.731], C0=[-0.440,-0.343], mC=[1.123,1.571]
+    Pc(4211)  : Constr |r_P|<1.209e-03 ( 2.76 keV, BR<0.13%) | Destr |r_P|<1.146e-02 (26.16 keV, BR<1.25%, spk<0.369 nb) | Rat= 9.48x | GFF mA=[1.527,1.703], C0=[-0.547,-0.349], mC=[0.974,1.496]
+
+  Dataset: HalfWt-173 (smooth chi2=125.63, mA=1.646, C0=-0.396, mC=1.289)
+    Pc(4312)+ : Constr |r_P|<3.196e-04 ( 0.80 keV, BR<0.21%) | Destr |r_P|<3.919e-03 ( 9.75 keV, BR<2.53%, spk<1.148 nb) | Rat=12.26x
+    Pc(4440)+ : Constr |r_P|<7.993e-04 ( 2.11 keV, BR<0.28%) | Destr |r_P|<2.409e-03 ( 6.37 keV, BR<0.86%, spk<0.104 nb) | Rat= 3.01x
+    Pc(4457)+ : Constr |r_P|<5.492e-04 ( 1.46 keV, BR<0.64%) | Destr |r_P|<1.869e-03 ( 4.97 keV, BR<2.17%, spk<0.651 nb) | Rat= 3.40x
+    Pc(4380)+ : Constr |r_P|<2.754e-03 ( 7.11 keV, BR<0.09%) | Destr |r_P|<9.852e-03 (25.43 keV, BR<0.33%, spk<0.017 nb) | Rat= 3.58x
+    Pc(4211)  : Constr |r_P|<1.275e-03 ( 2.91 keV, BR<0.14%) | Destr |r_P|<7.643e-03 (17.45 keV, BR<0.84%, spk<0.164 nb) | Rat= 6.00x
+
+  Dataset: Overlap-173 (smooth chi2=165.01, mA=1.656, C0=-0.384, mC=1.322)
+    Pc(4312)+ : Constr |r_P|<2.574e-04 ( 0.64 keV, BR<0.17%) | Destr |r_P|<3.691e-03 ( 9.18 keV, BR<2.38%, spk<1.018 nb) | Rat=14.34x
+    Pc(4440)+ : Constr |r_P|<5.098e-04 ( 1.35 keV, BR<0.18%) | Destr |r_P|<2.663e-03 ( 7.04 keV, BR<0.95%, spk<0.127 nb) | Rat= 5.22x
+    Pc(4457)+ : Constr |r_P|<3.919e-04 ( 1.04 keV, BR<0.46%) | Destr |r_P|<1.817e-03 ( 4.83 keV, BR<2.11%, spk<0.615 nb) | Rat= 4.64x
+    Pc(4380)+ : Constr |r_P|<1.817e-03 ( 4.69 keV, BR<0.06%) | Destr |r_P|<1.021e-02 (26.35 keV, BR<0.34%, spk<0.019 nb) | Rat= 5.62x
+    Pc(4211)  : Constr |r_P|<8.688e-04 ( 1.98 keV, BR<0.10%) | Destr |r_P|<7.167e-03 (16.36 keV, BR<0.78%, spk<0.144 nb) | Rat= 8.25x
+
+================================================================================
+SECTION 6: 12-HELICITY PHASE-SENSITIVE OBSERVABLES & NON-OVERLAPPING WIDTH REDUCTION
+================================================================================
+  12-helicity parity, SCHC limits, & spin-coherence sum rule: kappa(1/2-)=0.577350, kappa(3/2-)=0.816497, sum^2=1.000000000000
+  Holo Diff-145 OC (8.93, 1.5/2.5): rho0_00=0.0071/0.0264, T=+0.1021/+0.1876, Im_r310=-0.0291/-0.0481, A_LL=+0.0654
+  Holo NO-125   OC (8.93, 1.5/2.5): rho0_00=0.0004/0.0014, T=+0.0206/+0.0397, Im_r310=-0.0059/-0.0102, A_LL=+0.0180
+  GPD Branch A (8.93/9.35)        : rho0_00(8.93,2.5)=0.2369, T(8.93,1.5)=-0.3569, T(9.35,1.5)=-0.4542, A_LL(8.93,1.5)=-0.2463
+  GPD Branch B (8.93/9.35)        : rho0_00(8.93,1.5)=0.0024, T(8.93,1.5)=+0.0778, T(9.35,1.5)=+0.0999 (0.554 T swing vs Branch A)
+  Coherent stat-spin (sqrt(1/3),sqrt(2/3)) Diff-145: A_LL=+0.00e+00, T=+0.0869, Im_r310=-0.0307
+  P_c(4312) peak (W=4.3119, |t|=1.50, eta_P=0.80, phi=+45 vs +135): dsig/dsig0=0.826, T=-0.2914 vs +0.2914, Im_r310=+0.0829 vs -0.0829
+  Kinematic map (E= 8.71, |t|=1.40, xi=0.507): Holo-145 |dF/M|=0.109 (dsig/sig=-0.206) | GPD-A |dF/M|=0.592 (dsig/sig=+1.228)
+  Kinematic map (E= 8.93, |t|=3.00, xi=0.602): Holo-145 |dF/M|=0.320 (dsig/sig=-0.297) | GPD-A |dF/M|=1.055 (dsig/sig=+1.075)
+  Kinematic map (E= 9.86, |t|=0.80, xi=0.390): Holo-145 |dF/M|=0.064 (dsig/sig=+0.019) | GPD-A |dF/M|=0.097 (dsig/sig=-0.060)
+  Kinematic map (E=10.82, |t|=0.60, xi=0.335): Holo-145 |dF/M|=0.044 (dsig/sig=+0.005) | GPD-A |dF/M|=0.043 (dsig/sig=-0.048)
+  [Phase Reduction Diff-145      , Truth=Smooth, sig=0.050]: C0 width 0.264->0.100 (-62.1%), rm width 0.148->0.060 (-59.6%) [n95=318]
+  [Phase Reduction Diff-145      , Truth=Smooth, sig=0.025]: C0 width 0.264->0.037 (-86.0%), rm width 0.148->0.025 (-82.9%) [n95=86]
+  [Phase Reduction Diff-145      , Truth=OCbest, sig=0.050]: C0 width 0.264->0.162 (-38.8%), rm width 0.148->0.081 (-45.4%) [n95=181]
+  [Phase Reduction NonOverlap-125, Truth=Smooth, sig=0.050]: C0 width 0.258->0.156 (-39.5%), rm width 0.134->0.081 (-39.2%) [n95=302]
+  [Phase Reduction NonOverlap-125, Truth=Smooth, sig=0.025]: C0 width 0.258->0.086 (-66.5%), rm width 0.134->0.046 (-65.5%) [n95=94]
+  [Phase Reduction NonOverlap-125, Truth=OCbest, sig=0.050]: C0 width 0.258->0.167 (-35.3%), rm width 0.134->0.083 (-38.1%) [n95=297]
+
+ALL VERIFICATION CHECKS & ASSERTIONS PASSED IN 66.74 s.

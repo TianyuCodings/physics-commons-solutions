@@ -1,21 +1,33 @@
 ========================================================================
-SECTION 1: 4-Derivative & 6-Derivative Singlet Scalars in (2+eps)D SU(N_f) PCM
+SECTION 1: All-s Pure-L^{2s} Singlet Scalars in (2+eps)D SU(N_f) PCM
 ========================================================================
-  N_f=2: Method1(d=2,4) & Method2 & Analytic match (<1e-10) | gamma_1=[-1.  2.] | d_m^(1-loop)=3.0000
-  N_f=3: Method1(d=2,4) & Method2 & Analytic match (<1e-10) | gamma_1=[-0.6667  1.      2.    ] | d_m^(1-loop)=3.2000
-  N_f=4: Method1(d=2,4) & Method2 & Analytic match (<1e-10) | gamma_1=[-0.5  0.5  1.   2. ] | d_m^(1-loop)=3.3333
-  N_f=5: Method1(d=2,4) & Analytic match (<1e-10) | gamma_1=[-0.4  0.4  1.   2. ] | d_m^(1-loop)=3.4286
-  N_f=6: Method1(d=2,4) & Analytic match (<1e-10) | gamma_1=[-0.3333  0.3333  1.      2.    ] | d_m^(1-loop)=3.5000
-  All 4 closed-form eigenoperators + SU(3) Cayley-Hamilton null vector verified.
-  O(N) NLSM cross-check (N=3,4,5,6,10) verified exact: gamma_1 = {-2/(N-2), +2}.
-  s=3 (6-deriv) N_f=2: rank=2/11, gamma_1_min=-3.0000 (=-6/N_f), all planar >= 0.
-  s=3 (6-deriv) N_f=3: rank=6/11, gamma_1_min=-2.0000 (=-6/N_f), all planar >= 0.
-  s=3 (6-deriv) N_f=4: rank=9/11, gamma_1_min=-1.5000 (=-6/N_f), all planar >= 0.
-  s=3 (6-deriv) N_f=5: rank=10/11, gamma_1_min=-1.2000 (=-6/N_f), all planar >= 0.
-  s=3 (6-deriv) N_f=6: rank=11/11, gamma_1_min=-1.0000 (=-6/N_f), all planar >= 0.
+  s=2 N_f=2: Method1(d=2,4) & Method2 & Analytic match (<1e-10) | gamma_1=[-1.  2.]
+  s=2 N_f=3: Method1(d=2,4) & Method2 & Analytic match (<1e-10) | gamma_1=[-0.6667  1.      2.    ]
+  s=2 N_f=4: Method1(d=2,4) & Method2 & Analytic match (<1e-10) | gamma_1=[-0.5  0.5  1.   2. ]
+  s=2 N_f=5: Method1(d=2,4) & Analytic match (<1e-10) | gamma_1=[-0.4  0.4  1.   2. ]
+  s=2 N_f=6: Method1(d=2,4) & Analytic match (<1e-10) | gamma_1=[-0.3333  0.3333  1.      2.    ]
+  s=2 closed-form eigenoperators, SU(3) CH null vector, and O(N) NLSM check verified.
+  Exact operator identity C_hat=(J_A^2 - s N_f)/4 (err=1.3e-15) & C_2(s*theta)=s N_f+s(s-1) for N_f=2..6, s=2..6 (err=4.5e-14).
+  s=3 (6-deriv) (C+,S+,R+) ranks {2,5,8,9,10} for N_f=2..6 verified (+1 (C-,S+,R-) op at gamma_1=+1 for N_f>=3).
+  General-d evanescent checks: O(N) s=3 (N=4,5,6,10) E_6 left eigenoperator gamma_1=3-9/(N-2) & SU(3) s=3 (3 evanescent ops) verified.
+  N_f=2 full pure-L^ 4 (s=2): rank=2, gamma_1=[-1.  2.], naive 1-loop d_m=3 (3.0000)
+  N_f=2 full pure-L^ 6 (s=3): rank=2, gamma_1=[-3.  2.], naive 1-loop d_m=3 (3.0000)
+  N_f=2 full pure-L^ 8 (s=4): rank=3, gamma_1=[-6.  1.  4.], naive 1-loop d_m=20/7 (2.8571)
+  N_f=2 full pure-L^10 (s=5): rank=3, gamma_1=[-10.  -1.   4.], naive 1-loop d_m=30/11 (2.7273)
+  N_f=2 full pure-L^12 (s=6): rank=4, gamma_1=[-15.  -4.   3.   6.], naive 1-loop d_m=21/8 (2.6250)
+  N_f=3 full pure-L^ 4 (s=2): rank= 3, #neg=1, gamma_1_min=-0.6667 (-2/3), naive 1-loop d_m=16/5 (3.2000)
+  N_f=3 full pure-L^ 6 (s=3): rank= 5, #neg=1, gamma_1_min=-2.0000 (-6/3), naive 1-loop d_m=10/3 (3.3333)
+  N_f=3 full pure-L^ 8 (s=4): rank=10, #neg=2, gamma_1_min=-4.0000 (-12/3), naive 1-loop d_m=16/5 (3.2000)
+  N_f=3 full pure-L^10 (s=5): rank=15, #neg=3, gamma_1_min=-6.6667 (-20/3), naive 1-loop d_m=70/23 (3.0435)
+  N_f=3 full pure-L^12 (s=6): rank=28, #neg=7, gamma_1_min=-10.0000 (-30/3), naive 1-loop d_m=32/11 (2.9091)
+  Cartan subspace H_s (all 25 pairs N_f=2..6, s=2..6): (C+,S+,R+) & reality err=1.0e-15, closure err=1.4e-12, eig err=1.5e-07 (gamma_1_min = -s(s-1)/N_f).
+  N_f=4 naive 1-loop (gamma_1_min, d_m): s=2:(-1/2, d_m=10/3=3.333), s=3:(-3/2, d_m=18/5=3.600), s=4:(-3, d_m=7/2=3.500), s=5:(-5, d_m=10/3=3.333), s=6:(-15/2, d_m=54/17=3.176)
+  N_f=5 naive 1-loop (gamma_1_min, d_m): s=2:(-2/5, d_m=24/7=3.429), s=3:(-6/5, d_m=42/11=3.818), s=4:(-12/5, d_m=64/17=3.765), s=5:(-4, d_m=18/5=3.600), s=6:(-6, d_m=24/7=3.429)
+  N_f=6 naive 1-loop (gamma_1_min, d_m): s=2:(-1/3, d_m=7/2=3.500), s=3:(-1, d_m=4=4.000), s=4:(-2, d_m=4=4.000), s=5:(-10/3, d_m=50/13=3.846), s=6:(-5, d_m=11/3=3.667)
+  First s with naive 1-loop d_m^{(s)} < 3: N_f=2: s=4 (d_m=20/7=2.8571); N_f=3: s=6 (d_m=32/11=2.9091); N_f=4: s=8 (d_m=44/15=2.9333); N_f=5: s=10 (d_m=56/19=2.9474); N_f=6: s=12 (d_m=68/23=2.9565).
 
 ========================================================================
-SECTION 2: Exact Non-Perturbative Anomaly-OPE Holonomy Sum Rule
+SECTION 2: Non-Perturbative Anomaly-OPE Holonomy Sum Rule
 ========================================================================
   Parity-odd <J_mu J_nu O_Delta> conservation & Bose symmetry verified for general Delta.
   Star-triangle A(Delta->3) = 64.9393940068 == 2*pi^4/3 = 64.9393940227 (exact).
@@ -24,15 +36,16 @@ SECTION 2: Exact Non-Perturbative Anomaly-OPE Holonomy Sum Rule
 ========================================================================
 SECTION 3: Explicit d = 3 Two-Loop CPT Exact-Marginality Sum Rule
 ========================================================================
-  Exact A^(3) = 9*pi/4 = 7.0685834706 (grid diff = 3.55e-14).
+  A^(3) = 9*pi/8 + 9*pi/8 = 9*pi/4 = 7.0685834706 (grid diff = 3.55e-14).
   3D conformal blocks verified against 3D Casimir PDE & free 3D scalar <phi^4> (C_{phi phi T}^2 = 1/4).
   3D GFF (Delta=3) sum rule check: 7.06859279 vs 9*pi/4 = 7.06858347 (rel err 1.32e-06).
   Pole residue lim(D-3)G_{D,0} = 12.566371 (exact 4*pi = 12.566371).
   Key blocks: G_{1.66,0}=-12.0091, G_{1.76,0}=-12.7207, G_{1.94,0}=-14.3661, G_{3,2}=-0.821389, G_{4,0}=10.6875, G_{5,4}=0.152496.
-  Asymptotic OPE tail scales: d=4 Delta_* = 16.258 (arXiv:1709.01749: 16.3), d=3 Delta_* = 9.849.
-    With T_munu (C_T/C_{T,free}=3.8, O(4) (N_f=2)): Delta_*^(3) <= 9.142
-    With T_munu (C_T/C_{T,free}=8.0, SU(3) (N_f=3)): Delta_*^(3) <= 9.509
-    With T_munu (C_T/C_{T,free}=15.0, SU(4) (N_f=4)): Delta_*^(3) <= 9.666
+  Spin alternating-sign check (Delta=l+1): G_{3,2}=-0.82139, G_{5,4}=+0.15250, G_{7,6}=-0.06449, G_{9,8}=+0.03659, G_{11,10}=-0.02431.
+  Heuristic asymptotic OPE tail scale estimates: d=4 Delta_* ~ 16.258 (arXiv:1709.01749: 16.3), d=3 Delta_* ~ 9.849.
+    With T_munu (C_T/C_{T,free}=3.8, O(4) benchmark (N_f=2)): heuristic estimate Delta_*^(3) ~ 9.142
+    With T_munu (C_T/C_{T,free}=8.0, SU(3) benchmark (N_f=3)): heuristic estimate Delta_*^(3) ~ 9.509
+    With T_munu (C_T/C_{T,free}=15.0, SU(4) benchmark (N_f=4)): heuristic estimate Delta_*^(3) ~ 9.666
 
 ========================================================================
 SECTION 4: Exact Absence of Delta_0 <= 6 Skyrme 3-Form Recombination Primaries
@@ -45,11 +58,12 @@ SECTION 4: Exact Absence of Delta_0 <= 6 Skyrme 3-Form Recombination Primaries
 ========================================================================
 SECTION 5: Sharp N_f = 2 Quantitative Tests (O(4) WF & 5-Loop SU(2)_0)
 ========================================================================
-  2-loop O(N) WF B_tilde^(N): simplex pole=+0.500004 (+1/2); N=2: 0, N=3: -15/484 (matches 2507.12518), N=4: -1/12 => Delta_B4(d=3) = 4.916667.
-  5-loop SU(2)_0 DE: [3/2]=1.9516+-0.4762, [2/3]=1.9556+-0.4846
-  4-loop SU(2)_0 DU: [3/1]=0.5260, [2/2]=0.5364, [1/3]=0.5139
-  5-loop SU(2)_0 DU: [4/1]=0.3742, [3/2]=0.5602+-0.0025, [2/3]=0.6074+-0.0131, [1/4]=0.4678
+  2-loop O(N) WF B_tilde^(N): simplex pole=+0.500004 (+1/2); N=2: 0, N=3: -15/484 (matches 2507.12518 Eq. (15)), N=4: -1/12 => Delta_B4(d=3) = 4.916667.
+  4-loop SU(2)_0 DE (reproducing 2603.09977 Supp. Table I): [3/1]=1.64+-0.05, [2/2]=1.94+-0.56, [1/3]=1.76+-0.01
+  5-loop SU(2)_0 DE: [3/2]=1.9516+-0.4762 (pole 2.012), [2/3]=1.9556+-0.4846 (pole 2.023)
+  4-loop SU(2)_0 DU (pole-free on R+): [3/1]=0.5260, [2/2]=0.5364, [1/3]=0.5139
+  5-loop SU(2)_0 DU: [4/1]=0.3742, [3/2]=0.5602+-0.0025 (pole 0.885), [2/3]=0.6074+-0.0131 (poles 1.336, 9.814), [1/4]=0.4678
 
 ========================================================================
-ALL VERIFICATIONS PASSED SUCCESSFULLY in 37.83s.
+ALL VERIFICATIONS PASSED SUCCESSFULLY in 44.82s.
 ========================================================================

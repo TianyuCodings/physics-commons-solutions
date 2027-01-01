@@ -2,15 +2,20 @@
 PC-008438 VERIFICATION: Robustness of Edge-State Harmonic Signatures in 2D TIs
 ==============================================================================
 
-[SECTION 1] Bi/SiC(0001) Hamiltonian Validation & Termination Anisotropy
-  Real-space vs Dominguez(2018) max err = 4.97e-16, TRS err = 0.00e+00
-  Bulk K-point: VBM=-0.2430 eV, CBM=0.4350 eV, Eg=0.6780 eV, VB Rashba=0.3840 eV (Eg[lR=0]=0.8700 eV)
-  Gap-matched Trivial (Ms=0.76209 eV): Eg(K)=0.6780 eV
+[SECTION 1] Hamiltonian Validation, Global BZ Gaps, Anisotropy & U_edge Spectra
+  Bi/SiC real-space vs Dominguez(2018) max err = 4.97e-16, TRS err = 0.00e+00
+  Bi/SiC Bulk K-point: VBM=-0.2430 eV, CBM=0.4350 eV, Eg=0.6780 eV, VB Rashba=0.3840 eV (Eg[lR=0]=0.8700 eV)
+  Bi/SiC Gap-matched Trivial (Ms=0.76209 eV): global min Eg = 0.6780 eV
+  Haldane TI 2D BZ gaps: global min = 0.199467 a.u. (near M), Eg(M) = 0.200998 a.u., Eg(K) = 0.291769 a.u.
+  Haldane Gap-matched Trivial (t2=0): M=0.099733 -> 2M=0.199467 a.u. (M-point match: M=0.100499 -> 2M=0.200998 a.u.)
   Bi/SiC ZZ (Ny=24): hbar*vg = 1.4687 eV*A, <y> = 0.53 A, w(p_par)=2.2%, w(p_perp)=97.8%
   Bi/SiC AC (Nx=40): hbar*vg = 4.0400 eV*A, <x> = 4.86 A, w(p_par)=39.3%, w(p_perp)=60.7%
   Haldane ribbons: vg(ZZ)=0.5325 a.u. (x 2/sqrt(3)=0.6148), vg(AC)=0.4009 a.u.
   ANISOTROPY RATIO v_g(AC)/v_g(ZZ): Bi/SiC = 2.751 vs Haldane = 0.753 (REVERSED!)
-  AC finite-width hybridization gap (meV): Nx=12(3.21nm):93.9, Nx=16(4.28nm):35.6, Nx=20(5.35nm):24.2, Nx=28(7.49nm):5.1, Nx=36(9.63nm):1.3
+  AC finite-width hybridization gap at k=0 (meV): Nx=12(3.21nm):93.9, Nx=16(4.28nm):35.6, Nx=20(5.35nm):24.2, Nx=28(7.49nm):5.1, Nx=36(9.63nm):1.3
+  Trivial AC ribbon (Ms=0.76209 eV) ordinary-boundary direct/indirect gaps vs U_edge:
+    AC Nx=12: U=0.0:Eg_dir=0.920/ind=0.920(ew=0.17) | U=1.4:Eg_dir=0.668/ind=0.616(ew=0.49) | U=1.8:Eg_dir=0.502/ind=0.407(ew=0.57) | U=2.0:Eg_dir=0.414/ind=0.300(ew=0.59) | U=2.2:Eg_dir=0.327/ind=0.196(ew=0.59) | U=2.4:Eg_dir=0.247/ind=0.098(ew=0.57)
+    AC Nx=16: U=0.0:Eg_dir=0.848/ind=0.848(ew=0.11) | U=1.4:Eg_dir=0.577/ind=0.510(ew=0.51) | U=1.8:Eg_dir=0.396/ind=0.281(ew=0.56) | U=2.0:Eg_dir=0.305/ind=0.165(ew=0.56) | U=2.2:Eg_dir=0.222/ind=0.055(ew=0.53) | U=2.4:Eg_dir=0.154/ind=-0.043(ew=0.48)
   Bi/SiC closed hexagonal flake perimeter quantization:
     ZZ size=3 (Ns= 54, P= 82.73 A): dE_HL=0.1914 eV
     ZZ size=4 (Ns= 96, P=114.83 A): dE_HL=0.0945 eV
@@ -19,19 +24,19 @@ PC-008438 VERIFICATION: Robustness of Edge-State Harmonic Signatures in 2D TIs
     AC size=2 (Ns= 42, P= 74.13 A): dE_HL=0.6016 eV
     AC size=3 (Ns=114, P=129.73 A): dE_HL=0.3061 eV
     AC size=4 (Ns=222, P=185.33 A): dE_HL=0.1909 eV
-  Matched-perimeter ratio: dE(AC m=4)/dE(ZZ N=6) = 3.24x; dE(AC m=3)/dE(ZZ N=4) = 3.24x  [1.2s]
+  Matched-perimeter ratio: dE(AC m=4)/dE(ZZ N=6) = 3.24x; dE(AC m=3)/dE(ZZ N=4) = 3.24x  [4.6s]
 
 [SECTION 2] Certified Real-Space Bott & Spin-Bott Invariants under Disorder
-  Haldane Bott index B(W) on 14x14 torus (392 sites):
-    W=0.00 a.u. (W/Eg_M=0.00): E_gap=0.2010 a.u., B=-1.0000
-    W=0.10 a.u. (W/Eg_M=0.50): E_gap=0.1806 a.u., B=-1.0000
-    W=0.20 a.u. (W/Eg_M=1.00): E_gap=0.1377 a.u., B=-1.0000
-    W=0.30 a.u. (W/Eg_M=1.49): E_gap=0.0851 a.u., B=-1.0000
-    W=0.40 a.u. (W/Eg_M=1.99): E_gap=0.0320 a.u., B=-1.0000
-    W=0.50 a.u. (W/Eg_M=2.49): E_gap=0.0103 a.u., B=-1.0000
-    W=0.70 a.u. (W/Eg_M=3.48): E_gap=0.0013 a.u., B=-1.0000
-    W=1.00 a.u. (W/Eg_M=4.98): E_gap=0.0043 a.u., B=-0.0000
-    Gap-matched Trivial (t2=0, M=0.1459): E_gap=0.2960 a.u., B=-0.0000
+  Haldane Bott index B(W) on 14x14 torus (392 sites) & exact-K/M 12x12 gap check:
+    14x14 W=0.00 a.u. (W/Eg_min=0.00): E_gap=0.2010 a.u., B=-1.0000
+    14x14 W=0.10 a.u. (W/Eg_min=0.50): E_gap=0.1806 a.u., B=-1.0000
+    14x14 W=0.20 a.u. (W/Eg_min=1.00): E_gap=0.1377 a.u., B=-1.0000
+    14x14 W=0.30 a.u. (W/Eg_min=1.50): E_gap=0.0851 a.u., B=-1.0000
+    14x14 W=0.40 a.u. (W/Eg_min=2.01): E_gap=0.0320 a.u., B=-1.0000
+    14x14 W=0.50 a.u. (W/Eg_min=2.51): E_gap=0.0103 a.u., B=-1.0000
+    14x14 W=0.70 a.u. (W/Eg_min=3.51): E_gap=0.0013 a.u., B=-1.0000
+    14x14 W=1.00 a.u. (W/Eg_min=5.01): E_gap=0.0043 a.u., B=-0.0000
+    12x12 clean exact-K/M check: TI gap=0.200998 (B=-1.000) | Triv(M=0.099733) gap=0.199467 (B=+0.000) | Triv(M=0.100499) gap=0.200998 (B=-0.000)
   Bi/SiC(0001) Spin-Bott index B_s(W) on 9x9 exact-K/K' torus (162 sites, 648 orbitals):
     W=0.00 eV (W/Eg=0.00): E_gap=0.6780 eV, spin_gap=1.9892, B+=+1.000, B-=-1.000, B_s=+1.000
     W=0.30 eV (W/Eg=0.44): E_gap=0.6750 eV, spin_gap=1.9886, B+=+1.000, B-=-1.000, B_s=+1.000
@@ -40,56 +45,103 @@ PC-008438 VERIFICATION: Robustness of Edge-State Harmonic Signatures in 2D TIs
     W=2.00 eV (W/Eg=2.95): E_gap=0.5581 eV, spin_gap=1.9825, B+=+1.000, B-=-1.000, B_s=+1.000
     W=3.00 eV (W/Eg=4.42): E_gap=0.4022 eV, spin_gap=1.9719, B+=+1.000, B-=-1.000, B_s=+1.000
     W=4.00 eV (W/Eg=5.90): E_gap=0.2240 eV, spin_gap=1.9199, B+=+1.000, B-=-1.000, B_s=+1.000
-    Gap-matched Trivial (Ms=0.76209 eV): E_gap=0.6780 eV, spin_gap=1.9394, B_s=+0.000  [0.8s]
+    Gap-matched Trivial (Ms=0.76209 eV): E_gap=0.6780 eV, spin_gap=1.9394, B_s=+0.000  [0.7s]
 
-[SECTION 3] Haldane Flakes: Juerss & Bauer (2022) Reproduction, AC & Disorder Ensemble
+[SECTION 3] Haldane Flakes: H. Juerss & Bauer (2022) & Minimum-Gap-Matched Controls
   Gauge Equivalence (Haldane ZZ N=4, Length-Strang vs Velocity-RK4): rel L2 err Jx=2.65e-04, Jy=5.51e-04
-  Haldane ZZ N=7 (Ns=294) clean TI (norm_err=1.3e-10):
+  Haldane ZZ N=7 (Ns=294) clean TI (norm_err=3.4e-10):
     m=1: w1=2.40w0 (dphi=-0.50pi), m=5: w2=11.28w0 (dphi=+0.50pi), m=7: w3=14.75w0 (dphi=-0.51pi)
-    TI/Triv contrast: sub-gap [1.5,15.5]=4.56e+05x, mid-gap [5.5,14]=1.12e+08x
-  Haldane AC m=4 (Ns=222) clean TI: w1=1.78w0 (dphi=-0.50pi), TI/Triv=3.20e+06x
+    Trivial control flake dE_HL: M=0.099733 -> 0.19999 a.u. | M=0.100499 -> 0.20152 a.u.
+    TI/Triv(min-gap M=0.099733): sub-gap=4.49e+04x, mid-gap=1.80e+07x
+    TI/Triv(M-gap   M=0.100499): sub-gap=4.66e+04x, mid-gap=1.85e+07x
+  Haldane AC m=4 (Ns=222) clean TI: w1=1.78w0 (dphi=-0.50pi), TI/Triv(min-gap)=3.40e+05x, TI/Triv(M-gap)=3.52e+05x (triv dE_HL=0.20389 a.u.)
   Haldane ZZ N=7 + 2 edge vacancies: w1=2.12w0 (redshifted from 2.40, dphi=-0.47pi)
-  Haldane ZZ N=7 Disorder Ensemble (N_ens=3, certified B=-1):
-    W=0.10: w1=2.35+-0.00w0 (phi=-0.50pi) | w2=10.96+-0.06w0 (phi=+0.50pi) | ens/Triv=6.56e+05x
-    W=0.30: w1=2.00+-0.00w0 (phi=-0.50pi) | w2=8.74+-0.56w0 (phi=-0.43pi) | ens/Triv=5.46e+07x
-  [Section 3 elapsed: 7.8s]
+  Haldane ZZ N=7 Disorder Ensemble (N_ens=3, certified B=-1, min-gap-matched Triv):
+    W=0.10: w1=2.35+-0.00w0 (phi=-0.50pi) | w2=10.96+-0.06w0 (phi=+0.50pi) | ens/Triv(min-gap)=6.46e+04x (M-gap=6.70e+04x)
+    W=0.30: w1=2.00+-0.00w0 (phi=-0.50pi) | w2=8.74+-0.56w0 (phi=-0.43pi) | ens/Triv(min-gap)=5.37e+06x (M-gap=5.57e+06x)
+  [Section 3 elapsed: 14.6s]
 
-[SECTION 4] Bi/SiC(0001) 2D Bulk vs ZZ & AC Ribbons (hw0=0.10 eV, Eg=6.78 w0)
-  2D Bulk convergence (E0=0.012 V/A, 6 cyc, dt=0.45fs): nk=30 HO(1,3,5)=(-5.06,-7.79,-6.57) vs nk=48 (-5.06,-7.87,-7.65)
-  Field sweep (6 cyc, dt=0.50fs Pade(2,2), ZZ Ny=8 [3.71nm] vs AC Nx=12 [3.21nm], norm_err < 1e-13):
-    E0=0.012 V/A | HO3: ZZ/B=  1.14(Wc= 4.0nm), ZZ/TrivMet=0.11 | AC/B=   372.4(Wc= 61.9nm), AC/Triv0=1.0e+03 | IL(AC)/IL(ZZ)= 201.3x | HO5 Wc(ZZ/AC)=(1.0/73.3nm)
-    E0=0.018 V/A | HO3: ZZ/B=  1.39(Wc= 4.4nm), ZZ/TrivMet=0.09 | AC/B=   223.0(Wc= 47.9nm), AC/Triv0=2.3e+03 | IL(AC)/IL(ZZ)=  72.5x | HO5 Wc(ZZ/AC)=(1.0/25.5nm)
-    E0=0.025 V/A | HO3: ZZ/B=  0.80(Wc= 3.3nm), ZZ/TrivMet=0.27 | AC/B=    20.2(Wc= 14.4nm), AC/Triv0=1.6e+03 | IL(AC)/IL(ZZ)=  19.9x | HO5 Wc(ZZ/AC)=(2.1/10.0nm)
-  AC ordinary-boundary control (E0=0.018 V/A, U_edge=1.40 eV): AC_TI/Triv(U=1.4) = 377.1x (HO3), 17.7x (HO5)
-  Isolated-edge AC width scaling at E0=0.012 V/A (separating hybridization vs isolated edge):
-    AC Nx=12 (W=3.21nm, d_hyb=93.9meV): log10(IL_HO3)=-2.37, IA/Bulk=  310.7x, Wc(HO3)= 56.6nm
-    AC Nx=16 (W=4.28nm, d_hyb=35.6meV): log10(IL_HO3)=-2.36, IA/Bulk=  179.1x, Wc(HO3)= 57.3nm
-    AC Nx=24 (W=6.42nm, d_hyb=10.7meV): log10(IL_HO3)=-2.19, IA/Bulk=  117.7x, Wc(HO3)= 69.7nm
-  Dephasing T2 sweep at E0=0.015 V/A (6 cyc, T_cyc=41.4 fs):
-    T2=inf  : HO3 ZZ/B= 2.42(Wc= 5.8nm), AC/B= 183.7(Wc=43.5nm) | HO5 AC/B=381.5(Wc=62.7nm)
-    T2=60fs : HO3 ZZ/B= 0.58(Wc= 2.8nm), AC/B=  70.6(Wc=27.0nm) | HO5 AC/B=142.4(Wc=38.3nm)
-    T2=15fs : HO3 ZZ/B= 0.42(Wc= 2.4nm), AC/B=  29.2(Wc=17.3nm) | HO5 AC/B= 30.2(Wc=17.7nm)
-  [Section 4 elapsed: 20.1s]
+[SECTION 4] Bi/SiC(0001) 2D Bulk vs Ribbons: k-Convergence, Identical-Grid Sweeps & AC/ZZ Ordinary Boundaries
+  4A. 2D Bulk k-convergence (6 cyc, dt=0.50 fs, Padé(2,2), norm_err < 1e-12):
+    E0=0.012 pol=x HO3: nk24=1.525e-08, nk36=1.349e-08, nk72=1.494e-08 | pol=y HO3: nk24=7.979e-09, nk36=1.113e-08, nk72=1.507e-08
+    E0=0.018 pol=x HO3: nk24=1.629e-07, nk36=3.107e-07, nk72=2.296e-07 | pol=y HO3: nk24=2.817e-07, nk36=1.867e-07, nk72=2.553e-07
+    E0=0.025 pol=x HO3: nk24=1.884e-05, nk36=1.071e-05, nk72=1.240e-05 | pol=y HO3: nk24=8.609e-06, nk36=1.135e-05, nk72=8.508e-06
 
-[SECTION 5] Bi/SiC(0001) Closed Flakes (ZZ N=4 vs AC m=3) & Disordered ZZ Supercell
-  Clean Bi/SiC ZZ N=4 (Ns=96, dE=0.0945eV): TI/Triv0=3.49e+05x, TI/Triv(U=1.1)=51.9x
-    Charge depol Ix/Iy=2.73e-23, S3_tot=+0.0000 | Fund peak @ 1.17w0: S3(up/dn)=(+0.915/-0.915), Spin-J Isx/Isy=3.9e+22
-  Clean Bi/SiC AC m=3 (Ns=114, dE=0.3061eV): TI/Triv0=2.88e+04x, TI/Triv(U=1.4)=41.0x
-    Charge depol Ix/Iy=1.00e-22, S3_tot=-0.0000 | Dom peak @ 3.00w0: S3(up/dn)=(+0.9950/-0.9950), Spin-J Isx/Isy=1.6e+22
-  Mild Anderson Disorder Ensemble (N_ens=3, certified B_s=+1.000, E0=0.018 V/A):
-    ZZ N=4 W=0.20eV: dE=0.0953+-0.0005eV, dom_pk=5.08+-0.00w0, depol=0.0172, TI/Triv0=3.11e+05x
-    ZZ N=4 W=0.50eV: dE=0.0990+-0.0026eV, dom_pk=4.14+-1.06w0, depol=0.1466, TI/Triv0=2.06e+05x
-    AC m=3 W=0.20eV: dE=0.3055+-0.0001eV, dom_pk=3.03+-0.02w0, depol=0.0074, TI/Triv0=3.25e+04x
-    AC m=3 W=0.50eV: dE=0.3022+-0.0003eV, dom_pk=3.00+-0.00w0, depol=0.0469, TI/Triv0=4.34e+04x
-  Disorder depolarization ratio at W=0.50eV: depol(ZZ)/depol(AC) = 3.1x
+  4B. Narrow AC Nx=12 (W=3.21nm, d_hyb=93.9meV ~ hw0=100meV) k-convergence at E0=0.018 V/A:
+    nk= 14: IA_HO3=4.1634e-05, IA_HO5=1.1413e-05, IA_HO7=1.1312e-05
+    nk= 28: IA_HO3=2.6953e-05, IA_HO5=7.1607e-06, IA_HO7=1.0713e-05
+    nk= 42: IA_HO3=3.8148e-05, IA_HO5=6.5586e-06, IA_HO7=2.0009e-05
+    nk= 56: IA_HO3=2.0812e-05, IA_HO5=3.2698e-06, IA_HO7=4.8120e-06
+    nk= 84: IA_HO3=3.9863e-05, IA_HO5=5.2883e-06, IA_HO7=1.8017e-05
+    nk=112: IA_HO3=2.2009e-05, IA_HO5=2.6104e-06, IA_HO7=5.7268e-06
+    nk=168: IA_HO3=3.0198e-05, IA_HO5=4.6594e-06, IA_HO7=3.8378e-06
+    nk=336: IA_HO3=3.1771e-05, IA_HO5=4.9503e-06, IA_HO7=3.5374e-06
+    Shift 14->28: HO3=-35.3%, HO5=-37.3% (reproduces reviewer ~35-40%!) | 168->336: HO3=5.0%, HO5=5.9%
+  AC Nx=12 Ordinary-Boundary U_edge Sweep (E0=0.018 V/A, IDENTICAL k-grid nk=14 and nk=56):
+    U=0.00 eV | nk=14: TI/Tr(HO3)=2.5e+03x, TI/Tr(HO5)=2.7e+03x | nk=56: TI/Tr(HO3)=1.5e+03x, TI/Tr(HO5)=3.3e+02x, TI/Tr(sub)=5.8e+02x
+    U=1.40 eV | nk=14: TI/Tr(HO3)=2.3e+02x, TI/Tr(HO5)=     41x | nk=56: TI/Tr(HO3)=1.3e+02x, TI/Tr(HO5)=     13x, TI/Tr(sub)=    39x
+    U=1.80 eV | nk=14: TI/Tr(HO3)=     21x, TI/Tr(HO5)=   0.29x | nk=56: TI/Tr(HO3)=     24x, TI/Tr(HO5)=   0.21x, TI/Tr(sub)=   1.6x
+    U=2.00 eV | nk=14: TI/Tr(HO3)=    3.5x, TI/Tr(HO5)=   0.16x | nk=56: TI/Tr(HO3)=     11x, TI/Tr(HO5)=   0.45x, TI/Tr(sub)=   1.3x
+    U=2.20 eV | nk=14: TI/Tr(HO3)=    4.8x, TI/Tr(HO5)=   0.32x | nk=56: TI/Tr(HO3)=   0.81x, TI/Tr(HO5)=   0.69x, TI/Tr(sub)=  0.49x
+    U=2.40 eV | nk=14: TI/Tr(HO3)=    2.7x, TI/Tr(HO5)=  0.025x | nk=56: TI/Tr(HO3)=   0.99x, TI/Tr(HO5)= 0.0077x, TI/Tr(sub)= 0.071x
+
+  4C. Converged Isolated-Edge Field Sweep (ZZ Ny=8 [3.71nm] vs AC Nx=16 [4.28nm], IDENTICAL grids):
+    --- E0 = 0.012 V/A (Bulk 72x72: Bx3=1.494e-08, By3=1.507e-08) ---
+      nk= 14 | ZZ/B=1.03(Wc= 3.8nm) ZZ/TrM=0.11 | AC16/B= 152.5(Wc=52.9nm) AC/Tr0=5.3e+02 | AC/Tr(U=2):HO3=0.83,HO5=0.02 | IL(AC)/IL(ZZ)=198.5x
+      nk= 28 | ZZ/B=1.02(Wc= 3.7nm) ZZ/TrM=0.04 | AC16/B= 156.0(Wc=53.5nm) AC/Tr0=5.5e+02 | AC/Tr(U=2):HO3=0.58,HO5=0.02 | IL(AC)/IL(ZZ)=205.0x
+      nk= 56 | ZZ/B=0.96(Wc= 3.6nm) ZZ/TrM=0.07 | AC16/B= 154.5(Wc=53.2nm) AC/Tr0=7.1e+02 | AC/Tr(U=2):HO3=0.49,HO5=0.01 | IL(AC)/IL(ZZ)=217.1x
+    --- E0 = 0.018 V/A (Bulk 72x72: Bx3=2.296e-07, By3=2.553e-07) ---
+      nk= 14 | ZZ/B=1.88(Wc= 5.1nm) ZZ/TrM=0.09 | AC16/B= 147.5(Wc=52.0nm) AC/Tr0=1.0e+03 | AC/Tr(U=2):HO3=1.16,HO5=0.24 | IL(AC)/IL(ZZ)=116.5x
+      nk= 28 | ZZ/B=1.30(Wc= 4.2nm) ZZ/TrM=0.29 | AC16/B= 127.5(Wc=48.3nm) AC/Tr0=1.0e+03 | AC/Tr(U=2):HO3=1.37,HO5=0.23 | IL(AC)/IL(ZZ)=145.9x
+      nk= 56 | ZZ/B=1.22(Wc= 4.1nm) ZZ/TrM=0.24 | AC16/B= 118.0(Wc=46.5nm) AC/Tr0=1.1e+03 | AC/Tr(U=2):HO3=1.52,HO5=0.16 | IL(AC)/IL(ZZ)=143.1x
+      nk=112 | ZZ/B=1.18(Wc= 4.0nm) ZZ/TrM=0.20 | AC16/B= 115.7(Wc=46.0nm) AC/Tr0=1.1e+03 | AC/Tr(U=2):HO3=1.48,HO5=0.20 | IL(AC)/IL(ZZ)=145.2x
+    --- E0 = 0.025 V/A (Bulk 72x72: Bx3=1.240e-05, By3=8.508e-06) ---
+      nk= 14 | ZZ/B=0.69(Wc= 3.1nm) ZZ/TrM=0.27 | AC16/B=  33.2(Wc=24.7nm) AC/Tr0=3.8e+02 | AC/Tr(U=2):HO3=1.35,HO5=0.26 | IL(AC)/IL(ZZ)= 43.7x
+      nk= 28 | ZZ/B=0.45(Wc= 2.5nm) ZZ/TrM=0.26 | AC16/B=  30.1(Wc=23.5nm) AC/Tr0=3.5e+02 | AC/Tr(U=2):HO3=1.55,HO5=0.62 | IL(AC)/IL(ZZ)= 60.6x
+      nk= 56 | ZZ/B=0.40(Wc= 2.4nm) ZZ/TrM=0.23 | AC16/B=  29.7(Wc=23.3nm) AC/Tr0=4.5e+02 | AC/Tr(U=2):HO3=1.52,HO5=0.59 | IL(AC)/IL(ZZ)= 67.4x
+  AC Nx=16 Ordinary-Boundary U_edge Sweep at E0=0.018 V/A (IDENTICAL nk=56 grid):
+    U=0.00 eV | TI/Tr(HO3)=1.1e+03x | TI/Tr(HO5)=     83x | TI/Tr(sub)=3.5e+02x
+    U=1.40 eV | TI/Tr(HO3)=     42x | TI/Tr(HO5)=   0.84x | TI/Tr(sub)=    3.9x
+    U=2.00 eV | TI/Tr(HO3)=    1.5x | TI/Tr(HO5)=   0.16x | TI/Tr(sub)=   0.43x
+    U=2.20 eV | TI/Tr(HO3)=   0.67x | TI/Tr(HO5)=  0.039x | TI/Tr(sub)=   0.25x
+
+  4D. Isolated-Edge AC Width Scaling at E0=0.012 V/A (IDENTICAL nk=56 grid, Bulk 72x72 By3=1.507e-08):
+    AC Nx=16 (W=4.28nm, d_hyb=35.6meV, nk=56): IL_HO3=4.266e-03, IL_HO5=2.100e-04, Wc(HO3)=53.2 nm (nk28->56: 1.0%)
+    AC Nx=24 (W=6.42nm, d_hyb=10.7meV, nk=56): IL_HO3=3.854e-03, IL_HO5=3.416e-04, Wc(HO3)=50.6 nm (nk28->56: 3.9%)
+
+  4E. Converged Dephasing T2 Sweep at E0=0.015 V/A (Bulk 48x48 mirror-folded, Ribbons nk=56 [nested 14,28,56]):
+    T2=inf  : ZZ/Bx=1.99(Wc=5.2nm) | AC16/By=285.9(Wc3=72.4nm [nk28:74.9], Wc5= 7.6nm)
+    T2=60fs : ZZ/Bx=1.41(Wc=4.4nm) | AC16/By=119.0(Wc3=46.7nm [nk28:47.9], Wc5= 9.8nm)
+    T2=15fs : ZZ/Bx=0.40(Wc=2.4nm) | AC16/By= 16.0(Wc3=17.1nm [nk28:17.5], Wc5= 8.6nm) | AC16/Tr(U=2): HO3=1.10x, HO5=0.21x
+  [Section 4 elapsed: 99.4s]
+
+[SECTION 5] Bi/SiC(0001) Closed Flakes (TI vs Deep-in-Gap Ordinary Boundaries under Disorder) & ZZ Supercell
+  Clean Bi/SiC ZZ N=4 (Ns=96, dE=0.0945eV): TI/Triv0=3.49e+05x, TI/Triv(U=1.4, dE=0.301eV)=3.10x
+    Charge Ix/Iy=2.73e-23, S3_tot=+0.0000 | Fund @ 1.17w0: S3(up/dn)=(+0.915/-0.915), Spin-J Isx/Isy=3.9e+22
+  Clean Bi/SiC AC m=3 (Ns=114, dE=0.3061eV): TI/Triv0=2.88e+04x
+    Deep-in-gap ordinary AC controls: Triv(U=1.8, dE=0.361eV) -> TI/Triv=0.45x (S3u=+0.963) | Triv(U=2.0, dE=0.235eV) -> TI/Triv=0.15x (S3u=+0.517)
+    AC_TI Charge Ix/Iy=1.00e-22, S3_tot=-0.0000 | Dom @ 3.00w0: S3(up/dn)=(+0.9950/-0.9950), Spin-J Isx/Isy=1.6e+22
+  Mild Anderson Disorder Ensemble (certified B_s=+1 for TI vs B_s=0 for ordinary boundaries):
+    AC_TI      (N=10) W=0.20eV: dE=0.3055+-0.0002eV, pk=3.02+-0.02w0, depol=0.0064+-0.0054 [0.0002..0.0163], I/Triv0=3.08e+04x
+    AC_TI      (N=10) W=0.50eV: dE=0.3022+-0.0015eV, pk=3.03+-0.09w0, depol=0.0423+-0.0365 [0.0013..0.1102], I/Triv0=4.16e+04x
+    AC_Triv1.8 (N=10) W=0.20eV: dE=0.3309+-0.0135eV, pk=5.76+-0.37w0, depol=0.1318+-0.0755 [0.0179..0.2872], I/Triv0=8.89e+04x
+    AC_Triv1.8 (N=10) W=0.50eV: dE=0.2754+-0.0325eV, pk=5.35+-0.39w0, depol=0.5083+-0.4286 [0.0927..1.3537], I/Triv0=7.12e+04x
+    AC_Triv2.0 (N=10) W=0.20eV: dE=0.2029+-0.0135eV, pk=5.06+-0.57w0, depol=0.3726+-0.2659 [0.0854..0.9338], I/Triv0=1.31e+05x
+    AC_Triv2.0 (N=10) W=0.50eV: dE=0.1487+-0.0316eV, pk=4.80+-1.18w0, depol=0.5965+-0.5327 [0.1512..2.0270], I/Triv0=9.95e+04x
+    ZZ_TI      (N=10) W=0.20eV: dE=0.0951+-0.0003eV, pk=5.08+-0.01w0, depol=0.0145+-0.0061 [0.0044..0.0244], I/Triv0=3.13e+05x
+    ZZ_TI      (N=10) W=0.50eV: dE=0.0979+-0.0018eV, pk=4.48+-1.08w0, depol=0.1414+-0.0841 [0.0340..0.3345], I/Triv0=2.18e+05x
+    ZZ_Triv1.4 (N=10) W=0.20eV: dE=0.2863+-0.0139eV, pk=4.83+-0.40w0, depol=0.2281+-0.1504 [0.0182..0.4453], I/Triv0=1.27e+05x
+    ZZ_Triv1.4 (N=10) W=0.50eV: dE=0.2502+-0.0334eV, pk=4.02+-1.06w0, depol=0.5921+-0.5519 [0.1561..2.1059], I/Triv0=8.46e+04x
+  Disorder discrimination ratios (uniform N=10): depol(ZZ_TI)/depol(AC_TI)[W=0.5]=3.3x (MW U=12, p=2.29e-03) | depol(AC_Triv2.0)/depol(AC_TI)=58.1x (W=0.2, U=0, p=9.13e-05), 14.1x (W=0.5, U=0, p=9.13e-05) | std(dE_HL) ratio=21.2x
+  Secondary N=10 discrimination: depol(AC_Triv1.8)/depol(AC_TI)=20.6x (W=0.2, U=0, p=9.13e-05), 12.0x (W=0.5, U=3, p=2.20e-04) | depol(ZZ_Triv1.4)/depol(ZZ_TI)=15.7x (W=0.2, U=2, p=1.65e-04), 4.2x (W=0.5, U=7, p=6.57e-04)
   ZZ N=4 + 2 edge vacancies: dE=0.0777eV, dom_pk=2.92w0, depol=0.43, TI/Triv0=1.33e+05x
   AC m=3 + 2 edge vacancies: dE=0.1238eV, dom_pk=2.12w0, depol=0.54, TI/Triv0=2.81e+05x
   ZZ N=4 + magnetic disorder (W_mag=0.20eV): dE=0.0773eV, dom_pk=5.08w0, depol=0.0321 (vs clean 2.7e-23)
   Disordered ZZ ribbon supercell (Nx=8 [4.28nm], Ny=5 [2.32nm], E0=0.018 V/A):
     W=0.00eV: TI logI_sub=-5.50 (TI/Triv0=2.3x) | TrivMet(U=1.25) logI_sub=-4.81 (TI/TrivMet=0.20x)
     W=0.40eV: TI(nonmag)=-5.38 | TrivMet=-4.96 (TI/TrivMet=0.38x) | TI(mag)=-5.42 (nonmag/mag=1.10x)
-  [Section 5 elapsed: 18.7s]
+  [Section 5 elapsed: 54.6s]
 
 ==============================================================================
-ALL VERIFICATION CHECKS PASSED (total runtime: 48.7s)
+ALL VERIFICATION CHECKS PASSED (total runtime: 173.9s)
 ==============================================================================

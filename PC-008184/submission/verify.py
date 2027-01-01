@@ -4,7 +4,7 @@ Verification suite for Physics Commons PC-008184 (PC-8184):
 Dark-exciton trapping in polariton-mediated electron transfer.
 
 Dependencies: Python 3 standard library, numpy, scipy ONLY. No network calls.
-Runtime target: < 90 seconds on standard CPU (capped to <= 4 BLAS/OMP threads).
+Runtime target: < 120 seconds on standard CPU (capped to <= 4 BLAS/OMP threads).
 """
 import os
 os.environ["OMP_NUM_THREADS"] = "4"
@@ -12,15 +12,15 @@ os.environ["OPENBLAS_NUM_THREADS"] = "4"
 os.environ["MKL_NUM_THREADS"] = "4"
 os.environ["NUMEXPR_NUM_THREADS"] = "4"
 
-import sys
 import time
 import numpy as np
+from scipy.integrate import trapezoid
 from scipy.linalg import expm
-from scipy.optimize import curve_fit, root
+from scipy.optimize import brentq, curve_fit, minimize_scalar, root
 from scipy.special import wofz
 
 # =============================================================================
-# 0. Exact Published Physical Constants (Koessler et al., Chem. Sci. 16, 11644, 2025)
+# 0. Published Physical Constants (Koessler et al., Chem. Sci. 16, 11644, 2025)
 # =============================================================================
 EV_AU = 0.0367493036
 MEV_AU = 0.0000367493036
@@ -99,12 +99,30 @@ def marcus_rate(VDA, dG, lam, kBT=KBT_MEV):
     )
 
 
+def f_nc_pert(E_plus, dG_minus_lamD, lamD, lamA, sign_RD=+1.0, VDA=10.0, X2=0.5, N=200):
+    """
+    Perturbative off-resonant (stationary-phase / superexchange) Non-Condon factor F_NC(E_+)
+    together with its energy denominator (E_+ - dE_{D,j}^*) and validity parameter eta_NC.
+    Valid ONLY when denom > 0, eta_NC << 1, and E_+ >= 5 * sigma_dyn.
+    """
+    r = np.sqrt(lamD / lamA) if lamD > 0.0 else 0.0
+    dE_vert = dG_minus_lamD - E_plus + lamA
+    denom = E_plus + sign_RD * r * dE_vert
+    F_val = (E_plus / denom)**2 if abs(denom) > 1e-12 else np.inf
+    sig_dyn = np.sqrt(2.0 * lamD * KBT_MEV)
+    gap_vda = 2.0 * (r**0.5) * VDA if r > 0.0 else 0.0
+    split_N = 2.0 * np.sqrt(X2) * E_plus / np.sqrt(N)
+    reg_scale = max(gap_vda, sig_dyn, split_N)
+    eta_nc = reg_scale / denom if denom > 0.0 else np.inf
+    return F_val, denom, eta_nc, (gap_vda, sig_dyn, split_N)
+
+
 def kappa_from_Q(Q, wc_meV):
     return 0.0 if np.isinf(Q) else (wc_meV / Q) / HBAR_MEV_PS
 
 
 def k_up_to_A_voigt(g_col, delta_c, VDA, dG_minus_lamD, lamA, Gamma_tot_ps, N_SR=1):
-    """Exact Lindblad-Voigt cavity-broadened UP->A rate (ps^-1)."""
+    """Lindblad-Voigt cavity-broadened UP->A rate (ps^-1, all orders in Gamma_+, O(VDA^2))."""
     _, E_plus, _, X2, _ = tc_params(g_col, delta_c)
     dE_vert = dG_minus_lamD - E_plus + lamA
     z = (dE_vert + 0.5j * HBAR_MEV_PS * Gamma_tot_ps) / (2.0 * np.sqrt(lamA * KBT_MEV))
@@ -117,11 +135,14 @@ def solve_4channel(
     N=1000, bath_type="GOA", bath_kw=None, sigma_stat=0.0,
     bath_geom="independent", N_SR=1, orient_3D=False, include_gray_loss=True
 ):
-    """Unified exact 4-channel kinetic master equation for {|+>, |->, |D>, |A>, |G,0>}."""
+    """Unified 4-channel kinetic master equation for {|+>, |->, |D>, |A>, |G,0>}."""
     if bath_kw is None:
         bath_kw = {}
     g_eff = g_col / np.sqrt(3.0) if orient_3D else g_col
+    # Lai et al., JCP 164, 024103 (2026) Eqs. (47a-c): Delta N_tilde = 9/5 in 3D isotropic orientation
     N_dark_fac = ((N - 9.0 / 5.0) / N) if orient_3D else ((N - 1.0) / N)
+    N_from_D_fac = N_dark_fac / (N - 1.0)
+    N_pm_fac = ((9.0 / 5.0) / N) if orient_3D else (1.0 / N)
 
     Omega_R, E_plus, E_minus, X2, C2 = tc_params(g_eff, delta_c)
     wc_meV = 3000.0 + delta_c
@@ -154,9 +175,9 @@ def solve_4channel(
     k_DA = k_bare  # localized disordered dark states (N_deloc ~ 1)
 
     J_p = float(J_bath_meV(E_plus, lamD, bath_type, **bath_kw))
-    k_pD_ph = N_dark_fac * (2.0 * X2 / HBAR_MEV_PS) * J_p / (1.0 - np.exp(-E_plus / KBT_MEV))
+    k_pD_ph = N_dark_fac * (2.0 * X2 / HBAR_MEV_PS) * J_p / (-np.expm1(-E_plus / KBT_MEV))
     k_pD_cl = N_dark_fac * (2.0 * X2 / HBAR_MEV_PS) * J_p * (KBT_MEV / E_plus)
-    k_Dp = (1.0 / N) * (2.0 * X2 / HBAR_MEV_PS) * J_p / (np.exp(E_plus / KBT_MEV) - 1.0)
+    k_Dp = N_from_D_fac * (2.0 * X2 / HBAR_MEV_PS) * J_p / np.expm1(E_plus / KBT_MEV)
 
     if sigma_stat > 0.0:
         rho_p = np.exp(-0.5 * (E_plus / sigma_stat)**2) / (np.sqrt(2.0 * np.pi) * sigma_stat)
@@ -166,12 +187,18 @@ def solve_4channel(
     k_pD = k_pD_ph + k_pD_stat
 
     J_R = float(J_bath_meV(Omega_R, lamD, bath_type, **bath_kw))
-    k_pm = (2.0 * X2 * C2 / (N * HBAR_MEV_PS)) * J_R / (1.0 - np.exp(-Omega_R / KBT_MEV))
-    k_mp = (2.0 * X2 * C2 / (N * HBAR_MEV_PS)) * J_R / (np.exp(Omega_R / KBT_MEV) - 1.0)
+    k_pm = N_pm_fac * (2.0 * X2 * C2 / HBAR_MEV_PS) * J_R / (-np.expm1(-Omega_R / KBT_MEV))
+    k_mp = N_pm_fac * (2.0 * X2 * C2 / HBAR_MEV_PS) * J_R / np.expm1(Omega_R / KBT_MEV)
 
     J_m = float(J_bath_meV(E_minus, lamD, bath_type, **bath_kw))
-    k_Dm = (1.0 / N) * (2.0 * C2 / HBAR_MEV_PS) * J_m / (1.0 - np.exp(-E_minus / KBT_MEV))
-    k_mD = N_dark_fac * (2.0 * C2 / HBAR_MEV_PS) * J_m / (np.exp(E_minus / KBT_MEV) - 1.0)
+    k_Dm = N_from_D_fac * (2.0 * C2 / HBAR_MEV_PS) * J_m / (-np.expm1(-E_minus / KBT_MEV))
+    k_mD = N_dark_fac * (2.0 * C2 / HBAR_MEV_PS) * J_m / np.expm1(E_minus / KBT_MEV)
+
+    # Verify phonon detailed balance for both aligned and 3D-isotropic orientational ensembles
+    if lamD > 0.0 and k_pD_ph > 0.0 and k_Dp > 0.0 and k_mD > 0.0 and k_Dm > 0.0 and k_pm > 0.0 and k_mp > 0.0:
+        assert abs((k_pD_ph / ((N - 1.0) * k_Dp)) * np.exp(-E_plus / KBT_MEV) - 1.0) < 1e-10
+        assert abs((k_mD / ((N - 1.0) * k_Dm)) * np.exp(E_minus / KBT_MEV) - 1.0) < 1e-10
+        assert abs((k_pm / k_mp) * np.exp(-Omega_R / KBT_MEV) - 1.0) < 1e-10
 
     Gamma_p_cav = C2 * kappa_ps
     Gamma_p_ex = X2 * Gamma_ex_ps
@@ -211,7 +238,7 @@ def solve_4channel(
         "k_bare": k_bare, "Phi_bare": Phi_bare,
         "k_pA": k_pA, "k_pD": k_pD, "k_pD_ph": k_pD_ph, "k_pD_cl": k_pD_cl, "k_pD_stat": k_pD_stat,
         "k_pm": k_pm, "k_Dm": k_Dm, "Gamma_p_cav": Gamma_p_cav, "Gamma_p_ex": Gamma_p_ex,
-        "Gamma_D_cav": Gamma_D_cav, "Phi_tot": Phi_tot, "Phi_direct": Phi_direct,
+        "Gamma_D_cav": Gamma_D_cav, "f_ph_D": f_ph_D, "Phi_tot": Phi_tot, "Phi_direct": Phi_direct,
         "Phi_via_D": Phi_via_D, "Phi_via_LP": Phi_via_LP, "Phi_cav": Phi_cav,
         "A_over_D": k_pA / max(k_pD, 1e-300),
         "A_over_cav": k_pA / max(Gamma_p_cav, 1e-300),
@@ -220,8 +247,53 @@ def solve_4channel(
     }
 
 
+def solve_cw_3state(Qv, g_col=150.0, delta_c=0.0, VDA=10.0, dG_mlamD=300.0, lamA=100.0,
+                    lamD=20.0, Gamma_ex=1e-4, VL=10.0, N=1000, use_voigt=False):
+    """
+    Self-consistent 3-state CW kinetic model {|G,0>, |+>, |D>} using the model's own
+    golden-rule UP->D rate k_pD from solve_4channel (no ad-hoc hardcoded rates).
+    """
+    r = solve_4channel(g_col, delta_c, VDA, dG_mlamD, lamA, lamD, Qv, Gamma_ex,
+                       N=N, bath_type="GOA", bath_geom="koessler_fixed_dGmlamD")
+    k_pD = r["k_pD"]
+    Gp = r["Gamma_p_cav"] + r["Gamma_p_ex"]
+    GD = r["Gamma_D_cav"] + Gamma_ex
+    k_pA = k_up_to_A_voigt(g_col, delta_c, VDA, dG_mlamD, lamA, Gp + k_pD) if use_voigt else r["k_pA"]
+    k_DA = r["k_bare"]
+    V_eff = np.sqrt(r["C2"]) * (VL / HBAR_MEV_PS)
+    G_deph = 0.5 * (Gp + k_pA + k_pD)
+    Rp = (2.0 * V_eff**2) / G_deph
+
+    W = np.array([
+        [-Rp, Gp + Rp, GD],
+        [Rp, -(Rp + Gp + k_pA + k_pD), 0.0],
+        [0.0, k_pD, -(GD + k_DA)]
+    ], dtype=float)
+    k_cw = float(np.min(-np.real(np.linalg.eigvals(W))))
+    PA_10ns = 1.0 - float(np.sum(expm(W * 10000.0) @ np.array([1.0, 0.0, 0.0])))
+
+    # Closed-form solution of -W @ tau = [1, 0, 0] (avoids ill-conditioning at Q=inf)
+    tau_p = 1.0 / (k_pA + k_DA * k_pD / (GD + k_DA))
+    tau_D = (k_pD / (GD + k_DA)) * tau_p
+    tau_0 = (1.0 + (Gp + k_pA + k_pD) / Rp) * tau_p
+    k_mfpt = 1.0 / (tau_0 + tau_p + tau_D)
+    k_mfpt_formula = (k_pA + k_DA * k_pD / (GD + k_DA)) / (
+        2.0 + (Gp + k_pA + k_pD)**2 / (4.0 * V_eff**2) + k_pD / (GD + k_DA)
+    )
+    assert abs(k_mfpt - k_mfpt_formula) / k_mfpt < 1e-12
+    N_abs = 1.0 + Gp * tau_p + GD * tau_D
+    Phi_cw = 1.0 / N_abs
+    Phi_pu = (k_pA + k_pD * (k_DA / (k_DA + GD))) / (k_pA + k_pD + Gp)
+    assert abs(Phi_cw - Phi_pu) / Phi_pu < 1e-14
+
+    return {
+        "Q": Qv, "k_cw": k_cw, "k_mfpt": k_mfpt, "PA_10ns": PA_10ns, "Phi_cw": Phi_cw,
+        "N_abs": N_abs, "k_pD": k_pD, "k_pA": k_pA, "f_ph_D": r["f_ph_D"], "C2": r["C2"]
+    }
+
+
 # =============================================================================
-# 2. Fast Vectorized Pure-NumPy L-MFE Propagator (Exact Koessler Chem. Sci. 2025)
+# 2. Fast Vectorized Pure-NumPy L-MFE Propagator (Koessler Chem. Sci. 2025)
 # =============================================================================
 
 def run_lmfe_fast(
@@ -401,10 +473,10 @@ def run_lmfe_fast(
 
 
 # =============================================================================
-# 3. Auxiliary Exact Solvers (Faddeeva Pole, O(N) Arrowhead, Bloch-Redfield, NE-FGR)
+# 3. Auxiliary Reference Solvers (Faddeeva Pole, O(N) Arrowhead, Bloch-Redfield, NE-FGR)
 # =============================================================================
 
-def exact_tc_pole_gauss(g_col, delta_c, sigma_stat):
+def tc_pole_gauss(g_col, delta_c, sigma_stat):
     _, E_p0, _, _, _ = tc_params(g_col, delta_c)
     def eq(xy):
         z = xy[0] + 1j * xy[1]
@@ -417,7 +489,7 @@ def exact_tc_pole_gauss(g_col, delta_c, sigma_stat):
 
 
 def arrowhead_dark_photonic_weight(g_col, delta_c, sigma_stat, N=2000, n_real=150, seed=123):
-    """Exact O(N) Newton secular solver for UP and LP photonic residues Z_+ and Z_-."""
+    """O(N) Newton secular solver for UP and LP photonic residues Z_+ and Z_-."""
     rng = np.random.default_rng(seed)
     gc = g_col / np.sqrt(N)
     g2 = gc**2
@@ -554,11 +626,7 @@ def main():
     # CHECK 2: Theorem 1 — Hopfield-Cancellation & Iso-Gap Monotonicity (All 3 Baths)
     # -------------------------------------------------------------------------
     print("\n[CHECK 2] Theorem 1: 4-Channel Decomposition & Iso-Gap Monotonicity at Fixed E_+ = 300 meV")
-    print("  Sample: 1:1 uphill (dG-lamD=300, lamA=100, lamD=20, VDA=10, Q=100, tau_ex=1000 ps, N=1000)")
-    # Three exact points on the iso-gap curve E_+ = 300.0 meV:
-    #   (a) Positive detuning: g=150, dc=+225.00 -> |X+|^2=0.2000, |C+|^2=0.8000, E-=75.0
-    #   (b) Resonant coupling: g=300, dc=   0.00 -> |X+|^2=0.5000, |C+|^2=0.5000, E-=300.0
-    #   (c) Negative detuning: g=400, dc=-233.33 -> |X+|^2=0.6400, |C+|^2=0.3600, E-=533.3
+    print("  Sample: 1:1 uphill (dG-lamD=300, lamA=100, lamD=20, VDA=10, Q=100, tau_ex=1000 ps, N=1000, F_NC=1 baseline)")
     iso_pts = [
         ("Pos-det (g=150, dc=+225.0)", 150.0, +225.0),
         ("Resonant(g=300, dc=   0.0)", 300.0, 0.0),
@@ -577,21 +645,30 @@ def main():
             assert abs(r["E_plus"] - 300.0) < 1e-10
             rs.append(r)
             print(f"    {tag} | |X+|^2={r['X2']:.2f} | k+A={r['k_pA']:.4f} k+D={r['k_pD']:.4e} k+-={r['k_pm']:.3e} Gcav={r['Gamma_p_cav']:6.3f} | A/D={r['A_over_D']:.4e} A/cav={r['A_over_cav']:.5f} | Phi_A={r['Phi_tot']:.5f}")
-        # Assert exact Hopfield cancellation on A/D across ALL 3 points!
         assert abs(rs[0]["A_over_D"] / rs[1]["A_over_D"] - 1.0) < 1e-12
         assert abs(rs[2]["A_over_D"] / rs[1]["A_over_D"] - 1.0) < 1e-12
-        # Assert exact (g/E+)^2 * (wc_res/wc) scaling on A/cav!
         assert abs(rs[0]["A_over_cav"] / rs[1]["A_over_cav"] - (150.0 / 300.0)**2 * (3000.0 / 3225.0)) < 1e-12
         assert abs(rs[2]["A_over_cav"] / rs[1]["A_over_cav"] - (400.0 / 300.0)**2 * (3000.0 / (3000.0 - 700.0 / 3.0))) < 1e-12
-        # Assert strict iso-gap monotonicity: Neg-det > Resonant > Pos-det on BOTH k+A and Phi_A!
         assert rs[2]["k_pA"] > rs[1]["k_pA"] > rs[0]["k_pA"]
         assert rs[2]["Phi_tot"] > rs[1]["Phi_tot"] > rs[0]["Phi_tot"]
-        print(f"    Verified: A/D invariance = 1.000000; Phi_A(Neg)/Phi_A(Res)={rs[2]['Phi_tot']/rs[1]['Phi_tot']:.3f}x, Phi_A(Pos)/Phi_A(Res)={rs[0]['Phi_tot']/rs[1]['Phi_tot']:.3f}x")
+        # Hardware-capped g=150 peak positive-detuning yield vs resonant g=E+ at same E+
+        dcs_scan = np.linspace(0.0, 500.0, 251)
+        best_pos = max(
+            (solve_4channel(150.0, dc, 10.0, 300.0, 100.0, 20.0, 100.0, 1e-3,
+                            N=1000, bath_type=btype, bath_kw=bkw, bath_geom="koessler_fixed_dGmlamD")
+             for dc in dcs_scan),
+            key=lambda x: x["Phi_tot"]
+        )
+        res_same_ep = solve_4channel(best_pos["E_plus"], 0.0, 10.0, 300.0, 100.0, 20.0, 100.0, 1e-3,
+                                     N=1000, bath_type=btype, bath_kw=bkw, bath_geom="koessler_fixed_dGmlamD")
+        peak_pen = res_same_ep["Phi_tot"] / best_pos["Phi_tot"]
+        assert peak_pen > 4.5
+        print(f"    Verified: A/D invariance = 1.000000; Phi_A(Neg)/Phi_A(Res)={rs[2]['Phi_tot']/rs[1]['Phi_tot']:.3f}x, Phi_A(Pos)/Phi_A(Res)={rs[0]['Phi_tot']/rs[1]['Phi_tot']:.3f}x; g=150 peak pos-det Phi={best_pos['Phi_tot']:.5f} vs res(g=E+={best_pos['E_plus']:.1f}) Phi={res_same_ep['Phi_tot']:.5f} ({peak_pen:.2f}x lower)")
 
     # -------------------------------------------------------------------------
-    # CHECK 3: Full Non-Secular Quantum Bloch-Redfield + Lindblad (N=8) & Corrected NE-FGR
+    # CHECK 3: Full Non-Secular Quantum Bloch-Redfield + Lindblad (N=8) & Collective NE-FGR
     # -------------------------------------------------------------------------
-    print("\n[CHECK 3] Exact Non-Secular Bloch-Redfield + Lindblad (N=8) & Collective NE-FGR")
+    print("\n[CHECK 3] Full Non-Secular Bloch-Redfield + Lindblad (N=8) & Collective NE-FGR")
     for btype, bkw, g, dc, lamD, Qv in [
         ("GOA", {}, 300.0, 0.0, 20.0, 100.0),
         ("GOA", {}, 150.0, 225.0, 20.0, 100.0),
@@ -606,7 +683,6 @@ def main():
         assert abs(kl_br / r["Gamma_p_cav"] - 1.0) < 1e-6
         print(f"  BR(N=8) {btype:3s} g={g:5.1f} dc={dc:5.1f}: k+D={kD_br:.4e} (rat=1.000000), k+-={kLP_br:.4e} (rat=1.000000), Gcav={kl_br:.3f}")
 
-    # Corrected NE-FGR convergence & finite-time Hopfield cancellation
     t_ne = np.array([0.01, 0.02, 0.05, 0.20])
     kt_res = nefgr_up_to_D(t_ne, 300.0, 0.0, 14.0, "BO", {"Omega_meV": 185.0, "eta_meV": 100.0}, N=1000)
     kt_det = nefgr_up_to_D(t_ne, 150.0, 225.0, 14.0, "BO", {"Omega_meV": 185.0, "eta_meV": 100.0}, N=1000)
@@ -614,48 +690,76 @@ def main():
                           bath_type="BO", bath_kw={"Omega_meV": 185.0, "eta_meV": 100.0}, bath_geom="koessler_fixed_dGmlamD")
     assert abs(kt_res[-1] / r_ne["k_pD"] - 1.0) < 1e-3
     assert np.allclose(kt_det / kt_res, 0.4, rtol=1e-12)
-    print(f"  NE-FGR (BO, E+=300): k(200fs)={kt_res[-1]:.4f} vs E-FGR={r_ne['k_pD']:.4f} ps^-1; finite-t ratio det/res = {kt_det[0]/kt_res[0]:.6f} (exact 2|X+|^2 = 0.400000)")
+    print(f"  NE-FGR (BO, E+=300): k(200fs)={kt_res[-1]:.4f} vs E-FGR={r_ne['k_pD']:.4f} ps^-1; finite-t ratio det/res = {kt_det[0]/kt_res[0]:.6f} (analytic 2|X+|^2 = 0.400000)")
 
     # -------------------------------------------------------------------------
     # CHECK 4: Static Disorder Faddeeva Pole, Level-Repulsion Extra Penalty, & O(N) Dark Photonic Sum Rule
     # -------------------------------------------------------------------------
-    print("\n[CHECK 4] Static Disorder: Exact Faddeeva Resolvent & Detuning-Invariant Dark Photonic Sum Rule")
-    # 4A: Non-perturbative level repulsion at sigma = 75 meV = E_+/4
-    E_res_ren, G_res_pole = exact_tc_pole_gauss(300.0, 0.0, 75.0)
-    E_det_ren, G_det_pole = exact_tc_pole_gauss(150.0, 225.0, 75.0)
+    print("\n[CHECK 4] Static Disorder: Non-Perturbative Faddeeva Resolvent & Detuning-Invariant Dark Photonic Sum Rule")
+    E_res_ren, G_res_pole = tc_pole_gauss(300.0, 0.0, 75.0)
+    E_det_ren, G_det_pole = tc_pole_gauss(150.0, 225.0, 75.0)
     rho_300 = np.exp(-0.5 * (300.0 / 75.0)**2) / (np.sqrt(2.0 * np.pi) * 75.0)
     G_res_fgr = (2.0 * np.pi / HBAR_MEV_PS) * 0.5 * 300.0**2 * rho_300
     G_det_fgr = (2.0 * np.pi / HBAR_MEV_PS) * 0.2 * 300.0**2 * rho_300
-    # Ratio (k+A/Gamma_pole)_det / (k+A/Gamma_pole)_res = (0.4) / (G_det_pole / G_res_pole) < 1!
     extra_penalty = 0.4 / (G_det_pole / G_res_pole)
     print(f"  Faddeeva pole (E+=300, sig=75=E+/4): Res E_ren={E_res_ren:.2f} meV, G_pole={G_res_pole:.4f} (vs FGR {G_res_fgr:.4f}) | Det E_ren={E_det_ren:.2f} meV, G_pole={G_det_pole:.4f} (vs FGR {G_det_fgr:.4f})")
     print(f"  Non-perturbative level-repulsion ratio (A/D_stat)_det / (A/D_stat)_res = {extra_penalty:.4f} (< 1: extra 32% penalty on detuning!)")
     assert E_res_ren > E_det_ren > 300.0
     assert extra_penalty < 0.72
 
-    # 4B: Exact O(N) Arrowhead verification of detuning-invariant sum rule sum_{D}|c_{k,0}|^2 = ((N-1)/N)*(sig/g)^2
     for g, dc, sig, tol in [(300.0, 0.0, 5.0, 0.02), (150.0, 0.0, 5.0, 0.02), (150.0, 225.0, 5.0, 0.02), (150.0, -100.0, 5.0, 0.02)]:
         dph = arrowhead_dark_photonic_weight(g, dc, sig, N=2000, n_real=150)
         pt = (1999.0 / 2000.0) * (sig / g)**2
-        print(f"  Arrowhead N=2000 (g={g:5.1f}, dc={dc:6.1f}, sig={sig:.1f}): exact_dark_ph={dph:.6e} vs PT={pt:.6e} (ratio={dph/pt:.5f})")
+        print(f"  Arrowhead N=2000 (g={g:5.1f}, dc={dc:6.1f}, sig={sig:.1f}): dark_ph={dph:.6e} vs PT={pt:.6e} (ratio={dph/pt:.5f})")
         assert abs(dph / pt - 1.0) < tol
-    # LP dissolution into dark band at positive detuning (g=150, dc=225 -> E-=75 meV, sig=20 meV)
     dph_diss = arrowhead_dark_photonic_weight(150.0, 225.0, 20.0, N=2000, n_real=100)
     pt_diss = (1999.0 / 2000.0) * (20.0 / 150.0)**2
-    print(f"  LP dissolution test (g=150, dc=225, E-=75, sig=20): exact_dark_ph={dph_diss:.4f} vs PT={pt_diss:.4f} ({dph_diss/pt_diss:.1f}x jump!)")
+    print(f"  LP dissolution test (g=150, dc=225, E-=75, sig=20): dark_ph={dph_diss:.4f} vs PT={pt_diss:.4f} ({dph_diss/pt_diss:.1f}x jump!)")
     assert dph_diss > 5.0 * pt_diss
 
+    # Static-disorder vs vibrational-phonon crossover sigma_stat* (Gamma_+->D^stat = k_+->D^ph)
+    print("  Static-disorder vs vibrational-phonon crossover sigma_stat* (lamD=20 meV, N=1000):")
+    sig_pole_map = {}
+    for bname, bkw in [
+        ("GOA", {}),
+        ("BO", {"Omega_meV": 185.0, "eta_meV": 100.0}),
+        ("DL", {"gamma_meV": 50.0}),
+    ]:
+        res_pair = {}
+        for label, g_c, dc_c in [("Res E+=150", 150.0, 0.0), ("Res E+=300", 300.0, 0.0), ("Det E+=300", 150.0, 225.0)]:
+            r_ph = solve_4channel(g_c, dc_c, 10.0, 300.0, 100.0, 20.0, np.inf, 0.0, N=1000, bath_type=bname, bath_kw=bkw)
+            k_ph = r_ph["k_pD_ph"]
+            Ep_c = r_ph["E_plus"]
+            X2_c = r_ph["X2"]
+            s_fgr = brentq(
+                lambda s: (2.0 * np.pi / HBAR_MEV_PS) * X2_c * Ep_c**2 * np.exp(-0.5 * (Ep_c / s)**2) / (np.sqrt(2.0 * np.pi) * s) - k_ph,
+                0.15 * Ep_c, 0.65 * Ep_c, xtol=1e-10
+            )
+            s_pole = brentq(
+                lambda s: tc_pole_gauss(g_c, dc_c, s)[1] - k_ph,
+                0.15 * Ep_c, 0.65 * Ep_c, xtol=1e-10
+            )
+            E_ren_c, _ = tc_pole_gauss(g_c, dc_c, s_pole)
+            res_pair[label] = (s_fgr, s_pole, E_ren_c)
+            sig_pole_map[(bname, label)] = s_pole
+            print(f"    {bname:3s} {label:10s} | k_ph={k_ph:10.4e} | sig*_FGR={s_fgr:6.2f} (E+/s={Ep_c/s_fgr:4.2f}) | sig*_pole={s_pole:6.2f} meV (E+/s={Ep_c/s_pole:4.2f}, E_ren={E_ren_c:.2f})")
+        assert abs(res_pair["Res E+=300"][0] - res_pair["Det E+=300"][0]) < 1e-8
+        assert res_pair["Res E+=300"][1] > res_pair["Det E+=300"][1] > res_pair["Res E+=300"][0]
+    for lbl in ("Res E+=150", "Res E+=300"):
+        assert sig_pole_map[("GOA", lbl)] < sig_pole_map[("DL", lbl)] < sig_pole_map[("BO", lbl)]
+
     # -------------------------------------------------------------------------
-    # CHECK 5: Live Non-Perturbative L-MFE Verification of Theorems 1, 3, 4, 5!
+    # CHECK 5: Live Non-Perturbative L-MFE Verification
     # -------------------------------------------------------------------------
-    print("\n[CHECK 5] Live Non-Perturbative L-MFE Verification (Pure NumPy, NMol=200)")
+    print("\n[CHECK 5] Live Non-Perturbative L-MFE Verification (Pure NumPy)")
 
     # 5A: Two-regime dark scattering + Classical vs Quantum spontaneous emission deficit
-    print("  5A. Two-regime UP->D scattering (VDA=0, Q=inf, N=200, NTraj=16):")
+    print("  5A. Two-regime UP->D scattering (VDA=0, Q=inf):")
     lmfe_dark_cases = [
-        (150.0, 0.0, 5.0, 0.45, 200, 16),   # large E+/sig=9.3 -> classical FGR regime (k_QM is 5.8x higher)
-        (150.0, 0.0, 50.0, 0.40, 400, 8),   # small E+/sig=2.95 -> non-perturbative quasi-static regime!
-        (300.0, 0.0, 20.0, 0.50, 200, 16),  # large E+/sig=9.3 -> classical FGR regime (k_QM is 11.6x higher)
+        (150.0, 0.0, 5.0, 0.45, 200, 16),   # E+/sig=9.3 -> classical FGR regime
+        (150.0, 0.0, 20.0, 0.50, 200, 16),  # E+/sig=4.67 -> crossover (CHECK 6A benchmark)
+        (150.0, 0.0, 50.0, 0.40, 400, 8),   # E+/sig=2.95 -> non-perturbative quasi-static regime
+        (300.0, 0.0, 20.0, 0.50, 200, 16),  # E+/sig=9.3 -> classical FGR regime
     ]
     k_effs_5a = []
     for g, dc, lamD, tmax, nm, ntr in lmfe_dark_cases:
@@ -668,13 +772,13 @@ def main():
         qm_over_cl = r_th["k_pD_ph"] / r_th["k_pD_cl"]
         k_effs_5a.append((k_lmfe, r_th["k_pD_cl"], r_th["k_pD_ph"], res["P_LP"][-1]))
         print(f"    N={nm:3d} g={g:5.1f} dc={dc:4.1f} lamD={lamD:4.1f} | k_LMFE={k_lmfe:.4e} | k_cl={r_th['k_pD_cl']:.4e} | k_QM={r_th['k_pD_ph']:.4e} (QM/cl={qm_over_cl:.2f}x) | P_D={res['P_D'][-1]:.4f} P_LP={res['P_LP'][-1]:.5f}")
-    # Assert: large-gap L-MFE tracks k_cl (within 2x) & is far below k_QM; small-gap L-MFE >> k_QM & >> k_cl; P_LP < 2e-3
     assert 0.7 <= k_effs_5a[0][0] / k_effs_5a[0][1] <= 1.8 and k_effs_5a[0][0] < 0.4 * k_effs_5a[0][2]
-    assert k_effs_5a[1][0] > 5.0 * k_effs_5a[1][2] and k_effs_5a[1][0] > 30.0 * k_effs_5a[1][1]
-    assert 0.7 <= k_effs_5a[2][0] / k_effs_5a[2][1] <= 1.8 and k_effs_5a[2][0] < 0.25 * k_effs_5a[2][2]
+    assert k_effs_5a[1][0] < 0.2  # g=150, lamD=20 live L-MFE (~0.037 ps^-1), below quantum FGR (~0.089 ps^-1)
+    assert k_effs_5a[2][0] > 5.0 * k_effs_5a[2][2] and k_effs_5a[2][0] > 30.0 * k_effs_5a[2][1]
+    assert 0.7 <= k_effs_5a[3][0] / k_effs_5a[3][1] <= 1.8 and k_effs_5a[3][0] < 0.25 * k_effs_5a[3][2]
     assert all(x[3] < 2e-3 for x in k_effs_5a)
 
-    # 5B: Exact Lindblad-Voigt Quantum Zeno (barrierless g=400) & Lorentzian Wing (uphill g=150)
+    # 5B: Lindblad-Voigt Quantum Zeno (barrierless g=400) & Lorentzian Wing (uphill g=150)
     print("  5B. Lindblad-Voigt Quantum Zeno & Lorentzian-Wing Verification (lamD=0, N=200, NTraj=8):")
     for tag, g, Qv, tmax, tol in [
         ("Barrierless g=400, Q=10 (Zeno) ", 400.0, 10.0, 0.12, 0.08),
@@ -692,24 +796,67 @@ def main():
         print(f"    {tag} | Phi_LMFE={phi_l:.6f} | Phi_Voigt={phi_v:.6f} (err={rel_err*100:.2f}%) | Phi_Marcus={phi_m:.6f} (V/M={k_v/k_m:.3f})")
         assert rel_err < tol
 
-    # 5C: Exact Non-Condon Transition-State Factor F_NC (same-sign vs opposite-sign shared bath)
-    print("  5C. Exact Non-Condon Transition-State Factor F_NC (g=300, dc=0, lamD=20, Q=inf, N=200, NTraj=16):")
-    r0 = run_lmfe_fast(NMol=200, NTraj=16, total_time_ps=0.25, lamD_meV=0.0, lamA_meV=100.0, VDA_meV=10.0,
-                       dG_minus_lamD_meV=300.0, g_col_meV=300.0, delta_c_meV=0.0, Q=np.inf, seed=909)
-    rp = run_lmfe_fast(NMol=200, NTraj=16, total_time_ps=0.25, lamD_meV=20.0, lamA_meV=100.0, VDA_meV=10.0,
-                       dG_minus_lamD_meV=300.0, g_col_meV=300.0, delta_c_meV=0.0, Q=np.inf, sign_RD=+1.0, seed=909)
-    rm = run_lmfe_fast(NMol=200, NTraj=16, total_time_ps=0.25, lamD_meV=20.0, lamA_meV=100.0, VDA_meV=10.0,
-                       dG_minus_lamD_meV=300.0, g_col_meV=300.0, delta_c_meV=0.0, Q=np.inf, sign_RD=-1.0, seed=909)
-    k0_nc = -np.log(1.0 - r0["P_A"][-1]) / 0.25
-    kp_nc = -np.log(1.0 - rp["P_A"][-1]) / 0.25
-    km_nc = -np.log(1.0 - rm["P_A"][-1]) / 0.25
-    F_same = (300.0 / (300.0 + 100.0 * np.sqrt(20.0 / 100.0)))**2
-    F_opp = (300.0 / (300.0 - 100.0 * np.sqrt(20.0 / 100.0)))**2
-    print(f"    Same-sign: kp/k0 = {kp_nc/k0_nc:.4f} vs exact F_NC = {F_same:.4f} | Opp-sign: km/k0 = {km_nc/k0_nc:.4f} vs exact F_NC = {F_opp:.4f}")
-    assert abs((kp_nc / k0_nc) / F_same - 1.0) < 0.05
-    assert abs((km_nc / k0_nc) / F_opp - 1.0) < 0.05
+    # 5C: Perturbative Non-Condon Factor F_NC — Validity Condition & Pole Breakdown Test (Request 1)
+    r_nc = np.sqrt(20.0 / 100.0)
+    E_pole = r_nc * 400.0 / (1.0 + r_nc)  # 100*(sqrt(5)-1) = 123.6068 meV
+    sig_dyn_20 = np.sqrt(2.0 * 20.0 * KBT_MEV)
+    gap_vda_20 = 2.0 * (r_nc**0.5) * 10.0
+    print(f"  5C. Perturbative Non-Condon Factor F_NC Validity & Pole Test (lamD=20, lamA=100, dG-lamD=300, VDA=10):")
+    print(f"    Algebraic opposite-sign pole E+* = 100*(sqrt(5)-1) = {E_pole:.4f} meV (bare D-A crossing energy)")
+    print(f"    Regulating scales: 2*(lamD/lamA)^(1/4)*VDA = {gap_vda_20:.2f} meV, sig_dyn = {sig_dyn_20:.2f} meV, 2|X+|E+*/sqrt(200) = {2*np.sqrt(0.5)*E_pole/np.sqrt(200):.2f} meV")
+    nc_scan = {}
+    for E_p, ntr_nc in [(400.0, 16), (300.0, 16), (250.0, 12), (200.0, 12), (150.0, 12), (124.0, 16), (100.0, 12)]:
+        r0 = run_lmfe_fast(NMol=200, NTraj=ntr_nc, total_time_ps=0.25, lamD_meV=0.0, lamA_meV=100.0, VDA_meV=10.0,
+                           dG_minus_lamD_meV=300.0, g_col_meV=E_p, delta_c_meV=0.0, Q=np.inf, seed=909)
+        rp = run_lmfe_fast(NMol=200, NTraj=ntr_nc, total_time_ps=0.25, lamD_meV=20.0, lamA_meV=100.0, VDA_meV=10.0,
+                           dG_minus_lamD_meV=300.0, g_col_meV=E_p, delta_c_meV=0.0, Q=np.inf, sign_RD=+1.0, seed=909)
+        rm = run_lmfe_fast(NMol=200, NTraj=ntr_nc, total_time_ps=0.25, lamD_meV=20.0, lamA_meV=100.0, VDA_meV=10.0,
+                           dG_minus_lamD_meV=300.0, g_col_meV=E_p, delta_c_meV=0.0, Q=np.inf, sign_RD=-1.0, seed=909)
+        k0_nc = -np.log(1.0 - r0["P_A"][-1]) / 0.25
+        kp_nc = -np.log(1.0 - rp["P_A"][-1]) / 0.25
+        km_nc = -np.log(1.0 - rm["P_A"][-1]) / 0.25
+        F_same, denom_same, eta_same, _ = f_nc_pert(E_p, 300.0, 20.0, 100.0, +1.0, 10.0, 0.5, 200)
+        F_opp, denom_opp, eta_opp, _ = f_nc_pert(E_p, 300.0, 20.0, 100.0, -1.0, 10.0, 0.5, 200)
+        nc_scan[E_p] = (kp_nc / k0_nc, F_same, km_nc / k0_nc, F_opp, eta_opp)
+        regime = "VALID" if (denom_opp > 0 and eta_opp < 0.25 and E_p >= 5.0 * sig_dyn_20) else ("BREAKDOWN" if denom_opp > 0 else "PAST-POLE")
+        print(f"    E+={E_p:5.1f} [{regime:9s}] denom_opp={denom_opp:6.2f} eta_opp={eta_opp:5.2f} | opp: km/k0={km_nc/k0_nc:6.2f} vs F_NC={F_opp:9.2f} | same: kp/k0={kp_nc/k0_nc:5.3f} vs F_NC={F_same:5.3f}")
+    # Assert accuracy in valid regime (E+ >= 250, eta_NC <= 0.18) and finite L-MFE vs diverging F_NC at E+=124
+    assert abs(nc_scan[400.0][0] / nc_scan[400.0][1] - 1.0) < 0.05 and abs(nc_scan[400.0][2] / nc_scan[400.0][3] - 1.0) < 0.05
+    assert abs(nc_scan[300.0][0] / nc_scan[300.0][1] - 1.0) < 0.05 and abs(nc_scan[300.0][2] / nc_scan[300.0][3] - 1.0) < 0.05
+    assert abs(nc_scan[250.0][2] / nc_scan[250.0][3] - 1.0) < 0.08
+    assert nc_scan[124.0][3] > 1e4 and 6.0 <= nc_scan[124.0][2] <= 12.0  # F_NC diverges (~4.75e4), L-MFE stays ~8.8
 
-    # 5D: Equal-Gap Detuning Penalty & CW-Pulsed Yield Equivalence directly in L-MFE (Q=100, lamD=0 & 20)
+    # Steady-state UP-normalized slope for opposite-sign at E+=124 meV (t in [0.2, 1.0] ps, removing t=0 virtual admixture)
+    res_ss = run_lmfe_fast(NMol=200, NTraj=16, total_time_ps=1.0, dtN_fs=0.125, EStep=2,
+                           lamD_meV=20.0, lamA_meV=100.0, VDA_meV=10.0, dG_minus_lamD_meV=300.0,
+                           g_col_meV=124.0, delta_c_meV=0.0, Q=np.inf, sign_RD=-1.0, seed=909, n_print=25)
+    t_ss, pa_ss, pup_ss = res_ss["t_ps"], res_ss["P_A"], res_ss["P_UP"]
+    m_ss = t_ss >= 0.2
+    int_up_ss = np.array([trapezoid(pup_ss[m_ss][:i + 1], t_ss[m_ss][:i + 1]) for i in range(int(np.sum(m_ss)))])
+    k_opp_ss = float(np.polyfit(int_up_ss, pa_ss[m_ss] - pa_ss[m_ss][0], 1)[0])
+    kM_124 = 0.5 * marcus_rate(10.0, 300.0 - 124.0, 100.0)
+    print(f"    Steady-state UP-normalized slope at E+=124 (0.2-1.0 ps, k_Marcus={kM_124:.3e}):")
+    print(f"      k_opp_ss={k_opp_ss:.4e} ps^-1 -> k_opp_ss/k_Marcus = {k_opp_ss/kM_124:.1f}x (strictly finite vs F_opp=47484!)")
+    assert 15.0 < k_opp_ss / kM_124 < 90.0
+
+    # Regulator checks at E+=124 meV: VDA avoided-crossing gap & finite-N splitting (reusing VDA=10, N=200 above)
+    vda_ratios = {}
+    vda_ratios[10.0] = nc_scan[124.0][2]
+    for VDA_t in [1.0, 20.0]:
+        r0v = run_lmfe_fast(NMol=200, NTraj=8, total_time_ps=0.25, lamD_meV=0.0, lamA_meV=100.0, VDA_meV=VDA_t,
+                            dG_minus_lamD_meV=300.0, g_col_meV=124.0, delta_c_meV=0.0, Q=np.inf, seed=909)
+        rmv = run_lmfe_fast(NMol=200, NTraj=8, total_time_ps=0.25, lamD_meV=20.0, lamA_meV=100.0, VDA_meV=VDA_t,
+                            dG_minus_lamD_meV=300.0, g_col_meV=124.0, delta_c_meV=0.0, Q=np.inf, sign_RD=-1.0, seed=909)
+        vda_ratios[VDA_t] = (-np.log(1.0 - rmv["P_A"][-1])) / (-np.log(1.0 - r0v["P_A"][-1]))
+    r0n = run_lmfe_fast(NMol=50, NTraj=32, total_time_ps=0.25, lamD_meV=0.0, lamA_meV=100.0, VDA_meV=10.0,
+                        dG_minus_lamD_meV=300.0, g_col_meV=124.0, delta_c_meV=0.0, Q=np.inf, seed=909)
+    rmn = run_lmfe_fast(NMol=50, NTraj=32, total_time_ps=0.25, lamD_meV=20.0, lamA_meV=100.0, VDA_meV=10.0,
+                        dG_minus_lamD_meV=300.0, g_col_meV=124.0, delta_c_meV=0.0, Q=np.inf, sign_RD=-1.0, seed=909)
+    rat_N50 = (-np.log(1.0 - rmn["P_A"][-1])) / (-np.log(1.0 - r0n["P_A"][-1]))
+    print(f"    Pole regulators at E+=124: VDA=(1, 10, 20) meV -> km/k0 = ({vda_ratios[1.0]:.2f}, {vda_ratios[10.0]:.2f}, {vda_ratios[20.0]:.2f}); N=(50, 200) -> km/k0 = ({rat_N50:.2f}, {vda_ratios[10.0]:.2f})")
+    assert vda_ratios[1.0] > vda_ratios[10.0] > vda_ratios[20.0] and rat_N50 < vda_ratios[10.0]
+
+    # 5D: Equal-Gap Detuning Penalty & CW-Pulsed Yield Equivalence directly in L-MFE
     print("  5D. Equal-Gap Detuning Penalty & CW-Pulsed Yield Equivalence in L-MFE (Q=100, N=200, NTraj=8):")
     r_rp = run_lmfe_fast(NMol=200, NTraj=8, total_time_ps=0.25, lamD_meV=20.0, lamA_meV=100.0, VDA_meV=10.0,
                          dG_minus_lamD_meV=300.0, g_col_meV=300.0, delta_c_meV=0.0, Q=100.0, VL_meV=0.0, init_state="UP", seed=404)
@@ -733,34 +880,42 @@ def main():
     assert 0.21 <= phi_dp / phi_rp <= 0.28
 
     # -------------------------------------------------------------------------
-    # CHECK 6: Theorem 2 & 3 — Rate-Yield Decoupling, Dark->LP Drain, CW Gray-State Paradox,
-    #          3-Bath Gap Scans, 2D Phase Maps, 1:1 vs Super-Reaction, 3D Disorder, & Fei 2026
+    # CHECK 6: Theorems 2 & 3 — Self-Consistent Non-Monotonic CW Recycling Paradox,
+    #          Dark->LP Drain, 3-Bath Scans, Phase Maps, Super-Reaction, 3D Disorder & Fei 2026
     # -------------------------------------------------------------------------
-    print("\n[CHECK 6] Rate-vs-Yield Decoupling, CW Recycling Paradox, Bath Comparison, Phase Maps & SR")
+    print("\n[CHECK 6] Rate-vs-Yield Decoupling, Self-Consistent CW Paradox, Baths, Phase Maps & SR")
 
-    # 6A: Exact CW-Pulsed Equivalence & Gray-State Recycling Paradox (Koessler Fig. 4b,d)
-    print("  6A. CW Gray-State Recycling Paradox (g=150, dc=0, lamD=20, Set II, VL=10 meV, k+D=2.0 ps^-1):")
-    cw_rows = []
-    for Qv in [10.0, 50.0, 100.0, 1000.0, np.inf]:
-        r = solve_4channel(150.0, 0.0, 10.0, 300.0, 100.0, 20.0, Qv, 1e-4, N=1000, bath_type="GOA", bath_geom="koessler_fixed_dGmlamD")
-        k_pA, k_pD, k_DA = r["k_pA"], 2.0, r["k_bare"]
-        Gp, GD = r["Gamma_p_cav"] + r["Gamma_p_ex"], r["Gamma_D_cav"] + 1e-4
-        V_eff = np.sqrt(r["C2"]) * (10.0 / HBAR_MEV_PS)
-        G_deph = 0.5 * (Gp + k_pA + k_pD)
-        Rp = (2.0 * V_eff**2) / G_deph
-        W = np.array([[-Rp, Gp + Rp, GD], [Rp, -(Rp + Gp + k_pA + k_pD), 0.0], [0.0, k_pD, -(GD + k_DA)]])
-        k_cw = float(np.min(-np.real(np.linalg.eigvals(W))))
-        PA_10ns = 1.0 - float(np.sum(expm(W * 10000.0) @ np.array([1.0, 0.0, 0.0])))
-        tau = -np.linalg.solve(W, np.array([1.0, 0.0, 0.0]))
-        N_abs = 1.0 + Gp * tau[1] + GD * tau[2]
-        Phi_cw = 1.0 / N_abs
-        Phi_pu = (k_pA + k_pD * (k_DA / (k_DA + GD))) / (k_pA + k_pD + Gp)
-        assert abs(Phi_cw - Phi_pu) / Phi_pu < 1e-10
-        cw_rows.append((Qv, k_cw, PA_10ns, Phi_cw, N_abs))
-        print(f"    Q={Qv:7.1f} | k_CW={k_cw:.3e} ps^-1, PA(10ns)={PA_10ns:.4f} | Phi_CW=Phi_pulsed={Phi_cw:.4e} (N_abs/A={N_abs:.1e})")
-    # Assert opposite monotonicity: Q=10 has HIGHER k_CW & PA(10ns) than Q=inf, yet >400x LOWER Phi_CW!
-    assert cw_rows[0][1] > 20.0 * cw_rows[-1][1]
-    assert cw_rows[0][3] < cw_rows[-1][3] / 400.0
+    # 6A: Self-Consistent Theorem 3 — Model's Own Golden-Rule k+D & Non-Monotonic k_CW(Q) (Request 2)
+    cw_inf = solve_cw_3state(np.inf)
+    opt_q = minimize_scalar(lambda lq: -solve_cw_3state(10.0**lq)["k_cw"], bounds=(0.5, 4.0), method="bounded")
+    Q_star = 10.0**opt_q.x
+    wc_ps = 3000.0 / HBAR_MEV_PS
+    Vl_ps = 10.0 / HBAR_MEV_PS
+    Q_star_an = wc_ps * (cw_inf["C2"] * cw_inf["f_ph_D"] / (2.0 * Vl_ps**2 * cw_inf["k_pD"]))**(1.0 / 3.0)
+    print(f"  6A. Self-Consistent CW Gray-State Recycling Paradox (g=150, dc=0, lamD=20, Set II, VL=10 meV, model QM FGR k+D={cw_inf['k_pD']:.6f} ps^-1):")
+    print(f"    Optimal Q* (numerical eigenvalue) = {Q_star:.2f} vs closed-form analytic Q* = {Q_star_an:.2f} (rel_err={abs(Q_star-Q_star_an)/Q_star*100:.2f}%)")
+    cw_map = {}
+    for Qv in [5.0, 10.0, 20.0, Q_star, 50.0, 100.0, 1000.0, np.inf]:
+        d = solve_cw_3state(Qv)
+        cw_map[Qv] = d
+        tag_q = f"Q*={Q_star:5.2f}" if Qv == Q_star else f"Q={Qv:6.1f}"
+        print(f"    {tag_q} | k_CW={d['k_cw']:.4e} ({d['k_cw']/cw_inf['k_cw']:5.2f}x) | PA(10ns)={d['PA_10ns']:.4f} ({d['PA_10ns']/cw_inf['PA_10ns']:4.2f}x) | Phi_CW=Phi_pulsed={d['Phi_cw']:.4e} (coll {cw_inf['Phi_cw']/d['Phi_cw']:6.1f}x, N_abs/A={d['N_abs']:.1e})")
+    # Assert analytic Q* match, STRICT non-monotonicity of k_CW(Q), and STRICT monotonicity of Phi_CW(Q)
+    assert abs(Q_star - Q_star_an) / Q_star < 0.02
+    assert cw_map[Q_star]["k_cw"] > cw_map[10.0]["k_cw"] > cw_map[np.inf]["k_cw"]
+    assert cw_map[Q_star]["k_cw"] > cw_map[50.0]["k_cw"] > cw_map[100.0]["k_cw"] > cw_map[1000.0]["k_cw"] > cw_map[np.inf]["k_cw"]
+    assert cw_map[5.0]["Phi_cw"] < cw_map[10.0]["Phi_cw"] < cw_map[Q_star]["Phi_cw"] < cw_map[100.0]["Phi_cw"] < cw_map[1000.0]["Phi_cw"] < cw_map[np.inf]["Phi_cw"]
+    assert cw_map[Q_star]["k_cw"] / cw_inf["k_cw"] > 30.0 and cw_inf["Phi_cw"] / cw_map[Q_star]["Phi_cw"] > 700.0
+    assert cw_inf["Phi_cw"] / cw_map[10.0]["Phi_cw"] > 2700.0
+
+    # Lindblad-Voigt refinement of 6A (low-Q Lorentzian-wing broadening)
+    opt_qv = minimize_scalar(lambda lq: -solve_cw_3state(10.0**lq, use_voigt=True)["k_cw"], bounds=(0.5, 4.0), method="bounded")
+    Q_star_v = 10.0**opt_qv.x
+    cv_inf = solve_cw_3state(np.inf, use_voigt=True)
+    cv_pk = solve_cw_3state(Q_star_v, use_voigt=True)
+    cv_10 = solve_cw_3state(10.0, use_voigt=True)
+    print(f"    Voigt low-Q cross-check: Q*_Voigt={Q_star_v:.2f} | Peak k_CW={cv_pk['k_cw']/cv_inf['k_cw']:.1f}x, Phi coll={cv_inf['Phi_cw']/cv_pk['Phi_cw']:.1f}x | Q=10 k_CW={cv_10['k_cw']/cv_inf['k_cw']:.1f}x, Phi coll={cv_inf['Phi_cw']/cv_10['Phi_cw']:.1f}x")
+    assert cv_pk["k_cw"] > cv_10["k_cw"] > cv_inf["k_cw"] and cv_10["Phi_cw"] < cv_pk["Phi_cw"] < cv_inf["Phi_cw"]
 
     # 6B: Finite-N Dark->LP Yield Drain (even at Q=inf!) vs N=10^6
     Gamma_ex_lai = 0.01 / HBAR_MEV_PS  # 0.01519 ps^-1 (Lai JCP 2026)
@@ -836,11 +991,23 @@ def main():
                     c3 += 1
         tot = c1 + c2 + c3
         print(f"  6G. 2D Phase Map {tag} [BO, Q=366]: RegI={100*c1/tot:5.1f}%, RegII(decoupled)={100*c2/tot:5.1f}%, RegIII={100*c3/tot:5.1f}%")
+    reg1_3bath = []
+    for Qv_s in [100.0, 366.0]:
+        for btype_s, bkw_s in [("GOA", {}), ("BO", {"Omega_meV": 185.0, "eta_meV": 100.0}), ("DL", {"gamma_meV": 50.0})]:
+            c1_s = sum(
+                1 for g in gs for dc in dcs
+                for r in (solve_4channel(g, dc, 10.0, 320.0, 100.0, 20.0, Qv_s, 1e-3, N=1000,
+                                         bath_type=btype_s, bath_kw=bkw_s, bath_geom="independent"),)
+                if r["k_pA"] > r["k_bare"] and r["Phi_tot"] > r["Phi_bare"]
+            )
+            reg1_3bath.append(100.0 * c1_s / (len(gs) * len(dcs)))
+    print(f"  6G. Strong-uphill Region I across Q=100..366 & 3 baths (GOA/BO/DL): {min(reg1_3bath):.1f}%-{max(reg1_3bath):.1f}%")
+    assert 68.0 <= min(reg1_3bath) <= 68.5 and 80.0 <= max(reg1_3bath) <= 80.5
 
     # 6H: Fei et al. (JPCL 17, 790, 2026) Table 1 Region II vs Region I check
     k2_b, k3_b = 0.0305, 0.0301
     k2_u, k3_u = 0.0442, 0.0600
-    k2_l, k3_l = 0.0628, 0.0296
+    k2_l, k3_l = 0.0628, 0.0295  # Table 1 value (0.0295 +- 0.0042)
     assert (k2_u / k2_b > 1.0) and (k2_u / (k2_u + k3_u) < k2_b / (k2_b + k3_b))
     assert (k2_l / k2_b > 1.0) and (k2_l / (k2_l + k3_l) > k2_b / (k2_b + k3_b))
     print(f"  6H. Fei et al. (2026) Table 1 check: UP rate={k2_u/k2_b:.2f}x, yield={k2_u/(k2_u+k3_u):.3f} < {k2_b/(k2_b+k3_b):.3f} (Region II); LP rate={k2_l/k2_b:.2f}x, yield={k2_l/(k2_l+k3_l):.3f} > {k2_b/(k2_b+k3_b):.3f} (Region I)")

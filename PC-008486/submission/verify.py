@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """
-Self-contained verification script for Physics Commons problem PC-008486:
+Self-contained verification script for Physics Commons problem PC-008486 (PC-8486):
 "Density limits of the monomer-exchange approximation for dynamic Au-Pt Janus clusters"
 
-Dependencies: Python standard library, numpy, scipy ONLY (no network, no external files).
+Dependencies: Python 3 standard library, numpy, scipy ONLY (no network, no external files).
 
 Provenance of embedded experimental data:
   All digitized arrays below were extracted directly from the vector graphics stream
@@ -12,19 +12,29 @@ Provenance of embedded experimental data:
   postprint of Ginot et al., Nature Communications 9, 696 (2018)
   [DOI: 10.1038/s41467-017-02625-7; HAL: hal-02178336; PMC5814572], at area fraction
   Phi_0 = 0.09, isolated swimmer speed v_0 = 8.6 um/s, and frame interval tau_s = 0.05 s.
+
+Revision note (addressing issue #13083 review):
+  - Replaces prior narrow sensitivity bounds with full conditional model-scenario sweeps
+    across breakup kernels (M0, M1, M2, M3, M4, M5, M5_sym, M6_thresh) and breakup strengths
+    (lam_act = 0.00..0.35, shat_frac = 0.05..0.50), reporting actual scenario spreads for
+    f_multi^ev, f_multi^mass, Phi*_sup, Phi*_env60, and Phi*_env100 with NO claim of bounds.
+  - Removes the prior heuristic fixed-cluster-size (N_arr = 7.2) formula with
+    hand-set factors (1.04, 0.45); all high-density scenarios are converged machine-precision
+    steady states of the full binary Smoluchowski master equation.
+  - Verifies finite-Nmax convergence (Nmax = 200 vs 320, plus Nmax = 160 cross-check)
+    distinguishing cutoff-independent supercritical arrest from finite-cutoff pileup.
 """
 
 import time
 import numpy as np
 from scipy.linalg import expm, logm
-from scipy.optimize import root
+from scipy.optimize import brentq, root
 from scipy.special import iv
 
 # ==============================================================================
 # EMBEDDED EXPERIMENTAL DATA (Ginot et al., Nat. Commun. 9, 696, 2018, Fig. 2)
 # ==============================================================================
 
-# Published physical constants (Ginot 2018 Methods & Eqs. 5, 8, 9; Ginot 2015 PRX)
 A_COL  = 1.1                              # um, SEM colloid radius (Ginot 2018 Methods)
 A_EOS  = 1.39                             # um, effective dense radius (Ginot 2015 PRX: 1.34-1.44 um)
 A_CL18 = 1.6                              # um, center-to-center half-spacing inside clusters (Ginot 2018 Eq. 9)
@@ -85,7 +95,11 @@ FIG2D_FN = [
 ]
 
 # Fig. 2c inset: Conditional size-change histogram at N_0=20, Delta t = tau_s = 0.05 s (%)
-FIG2C_INSET_N20_PCT = {-9: 0.2843, -8: 0.7075, -7: 0.4942, -6: 1.4158, -5: 1.5582, -4: 2.5487, -3: 3.7531, -2: 6.6542, -1: 34.8895, 1: 33.2624, 2: 6.5103, 3: 2.6182, 4: 1.3449, 5: 1.1329, 6: 0.638, 7: 0.7075, 8: 0.424, 9: 0.212, 10: 0.1418}
+FIG2C_INSET_N20_PCT = {
+    -9: 0.2843, -8: 0.7075, -7: 0.4942, -6: 1.4158, -5: 1.5582, -4: 2.5487, -3: 3.7531,
+    -2: 6.6542, -1: 34.8895, 1: 33.2624, 2: 6.5103, 3: 2.6182, 4: 1.3449, 5: 1.1329,
+     6: 0.638,   7: 0.7075,  8: 0.424,   9: 0.212,  10: 0.1418
+}
 
 # Fig. 2e: Size persistence probability P(N_0|N_0, Delta t) for Delta t = 1, 2, 3, 5 * tau_s
 FIG2E_PERSISTENCE = {
@@ -132,7 +146,7 @@ FIG2E_PERSISTENCE = {
 }
 
 # Fig. 2c heatmap (/Im6, obj 331): Unoccluded 32x32 raw decoded transition submatrix P_raw(N1|N0, tau_s)
-# Rows N0 = 3..34 (index 0..31), Columns N1 = 3..34 (index 0..31); exact colorbar LUT col=443.
+# Rows N0 = 3..34 (index 0..31), Columns N1 = 3..34 (index 0..31); colorbar LUT col=443.
 FIG2C_P_RAW_32 = np.array([
     [1, 0.020027, 0.003663, 0.000838, 0.000282, 0.000169, 6.2e-05, 4.4e-05, 2.5e-05, 2.5e-05, 2e-05, 1.3e-05, 5e-06, 2e-05, 1.6e-05, 8e-06, 0, 2e-06, 5e-06, 2e-06, 2e-06, 0, 5e-06, 8e-06, 0, 0, 0, 2e-06, 2e-06, 2e-06, 5e-06, 2e-06],
     [0.038023, 0.937903, 0.023509, 0.005737, 0.001929, 0.000401, 0.00018, 5.7e-05, 2e-05, 0, 5e-06, 1e-05, 5e-06, 5e-06, 0, 1e-05, 5e-06, 0, 0, 0, 5e-06, 0, 5e-06, 0, 5e-06, 0, 0, 0, 0, 0, 0, 0],
@@ -168,20 +182,20 @@ FIG2C_P_RAW_32 = np.array([
     [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.000923, 0.000923, 0.002338, 0.001868, 0.001868, 0.00312, 0.002338, 0.004888, 0.003547, 0.008429, 0.021353, 0.093291, 0.749394],
 ], dtype=float)
 
+
 # ==============================================================================
 # SECTION 1: VERIFICATION OF GINOT ET AL. (2018) FIG. 2b & 2d DATA VS EQS. (5)-(6)
 # ==============================================================================
 
 def verify_ginot_baseline():
-    print("=" * 78)
+    print("=" * 84)
     print("SECTION 1: Ginot et al. (2018) Fig. 2b & 2d Baseline Verification (Phi=0.09)")
-    print("=" * 78)
+    print("=" * 84)
     nA = np.array([x[0] for x in FIG2D_C1_AN], dtype=float)
     vA = np.array([x[1] for x in FIG2D_C1_AN], dtype=float)
     nF = np.array([x[0] for x in FIG2D_FN], dtype=float)
     vF = np.array([x[1] for x in FIG2D_FN], dtype=float)
 
-    # OLS fits to Eq. (5): C1*A_N = kA * sqrt(N - 2), F_N = kF * sqrt(N)
     sA = np.sqrt(nA - 2.0)
     sF = np.sqrt(nF)
     kA_ols = float(np.dot(vA, sA) / np.dot(sA, sA))
@@ -190,12 +204,10 @@ def verify_ginot_baseline():
     rel_rms_A_ge4 = float(np.sqrt(np.mean(((vA[nA >= 4] - KA0 * sA[nA >= 4]) / (KA0 * sA[nA >= 4]))**2)))
     rel_rms_F = float(np.sqrt(np.mean(((vF - KF0 * sF) / (KF0 * sF))**2)))
 
-    # Fig. 2b vs Eq. (6): C_N / C_3 = kappa^(N-3) / sqrt(N(N-1)(N-2)/6)
     nC = np.array([x[0] for x in FIG2B_CSD], dtype=float)
     vC = np.array([x[1] for x in FIG2B_CSD], dtype=float)
     eq6 = (KAPPA0**(nC - 3.0)) / np.sqrt(nC * (nC - 1.0) * (nC - 2.0) / 6.0)
     rms_log10_2b = float(np.sqrt(np.mean((np.log10(vC / eq6))**2)))
-    # Check Ginot's +/-2% kappa envelope combined in quadrature with 10% point error
     env = np.sqrt((0.02 * (nC - 3.0))**2 + 0.10**2)
     max_exc_2b = float(np.max(np.abs(np.log(vC / eq6)) / env))
 
@@ -211,11 +223,10 @@ def verify_ginot_baseline():
 # ==============================================================================
 
 def verify_aliasing_and_deconvolution():
-    print("\n" + "=" * 78)
+    print("\n" + "=" * 84)
     print("SECTION 2: Finite-tau_s Aliasing vs Matrix-Log Deconvolution (Phi=0.09, tau_s=0.05s)")
-    print("=" * 78)
+    print("=" * 84)
 
-    # 2a. Pure monomer birth-death chain exp(Q_mono * tau_s) on N=3..60 (reflecting & absorbing-surviving)
     for bc in ("reflect", "absorb"):
         Mm = 58
         ns = np.arange(3, 61, dtype=float)
@@ -262,21 +273,18 @@ def verify_aliasing_and_deconvolution():
             print(f"  Pure monomer exp(Q_mono*tau_s) [N0=20  ]             : |dN|=1: {100*p1_20/pt_20:.2f}%, |dN|=2: {100*p2_20/pt_20:.2f}%, |dN|>=3: {100*p3_20/pt_20:.3f}%")
             assert 0.030 < f2 / ft < 0.036 and f3 / ft < 0.0015
 
-    # 2b. Verify heatmap alignment against Fig. 2e (N0=3..34) & Fig. 2c inset (N0=20)
     Msub = 32
     ratios = []
     for i in range(Msub):
         N0 = i + 3
         off_s = float(np.sum(FIG2C_P_RAW_32[i, :]) - FIG2C_P_RAW_32[i, i])
         exit_2e = 1.0 - FIG2E_PERSISTENCE[1][N0]
-        if N0 <= 30:  # zero leakage beyond N1=34
+        if N0 <= 30:
             ratios.append(off_s / exit_2e)
     med_rat = float(np.median(ratios))
     print(f"\n  Heatmap alignment check (N0=3..30): median(off_sum / (1 - P_2e)) = {med_rat:.4f}")
     assert abs(med_rat - 1.0) < 0.02
 
-    # Build stochastic submatrix P_sub_A (exact Fig. 2e diagonal, off-diagonals rescaled)
-    # and P_sub_B (raw colorbar off-diagonals directly)
     P_sub_A = np.zeros((Msub, Msub))
     P_sub_B = np.zeros((Msub, Msub))
     for i in range(Msub):
@@ -295,11 +303,17 @@ def verify_aliasing_and_deconvolution():
     w30 /= np.sum(w30)
 
     Q_out = {}
+    f_true_mono_A = None
     for label, P_mat in [("Method A (Fig 2e diag)", P_sub_A), ("Method B (raw colorbar)", P_sub_B)]:
-        Q_raw = np.real(logm(P_mat)) / TAU_S
+        eig_P = np.linalg.eigvals(P_mat)
+        assert float(np.min(eig_P.real)) > 0.5 and float(np.max(np.abs(eig_P.imag))) < 1e-12
+        L_mat = logm(P_mat)
+        assert float(np.max(np.abs(L_mat.imag))) < 1e-12
+        Q_raw = np.real(L_mat) / TAU_S
         off = ~np.eye(Msub, dtype=bool)
         min_neg = float(np.min(Q_raw[off]))
         max_pos = float(np.max(Q_raw[off]))
+        neg_mass_frac = float(-np.sum(Q_raw[off][Q_raw[off] < 0.0]) / np.sum(Q_raw[off][Q_raw[off] > 0.0]))
         Q_pos = Q_raw.copy()
         Q_pos[off] = np.maximum(Q_pos[off], 0.0)
         np.fill_diagonal(Q_pos, 0.0)
@@ -320,6 +334,8 @@ def verify_aliasing_and_deconvolution():
                 else:
                     r3 += w30[i] * pij; d3 += w30[i] * qij; m3 += dn * w30[i] * qij
         rt, dt, mt = r1 + r2 + r3, d1 + d2 + d3, m1 + m2 + m3
+        if label.startswith("Method A"):
+            f_true_mono_A = float(d1 / (d1 + 2.0 * d2))
         ginot_90 = (r1 + 2.0 * r2) / (rt + r2)
         i20 = 17
         r20 = [sum(P_mat[i20, j] for j in range(Msub) if abs(j - i20) == 1),
@@ -329,14 +345,69 @@ def verify_aliasing_and_deconvolution():
                sum(Q_pos[i20, j] for j in range(Msub) if abs(j - i20) == 2),
                sum(Q_pos[i20, j] for j in range(Msub) if abs(j - i20) >= 3)]
         print(f"\n  Matrix-log Deconvolution [{label}]:")
-        print(f"    Q_raw off-diag range: [{min_neg:.4f}, {max_pos:.4f}] s^-1, recon max|expm(Q_pos*tau)-P|={recon_err:.2e}")
+        print(f"    P min eig={float(np.min(eig_P.real)):.4f} (real>0), Q_raw off-diag range: [{min_neg:.4f}, {max_pos:.4f}] s^-1, neg_mass={100*neg_mass_frac:.3f}%, recon max|expm(Q_pos*tau)-P|={recon_err:.2e}")
         print(f"    RAW 1-frame (N0=3..30): |dN|=1: {100*r1/rt:.2f}%, |dN|=2: {100*r2/rt:.2f}%, |dN|>=3: {100*r3/rt:.2f}%  (Ginot 2x-doublet mono = {100*ginot_90:.2f}%)")
         print(f"    DECONVOLVED (N0=3..30): |dN|=1: {100*d1/dt:.2f}%, |dN|=2: {100*d2/dt:.2f}%, |dN|>=3: {100*d3/dt:.2f}%  (aliasing removed: d2={100*(r2/rt-d2/dt):+.2f} pp, d3+={100*(r3/rt-d3/dt):+.2f} pp)")
         print(f"    MASS-FLUX   (N0=3..30): |dN|=1: {100*m1/mt:.2f}%, |dN|=2: {100*m2/mt:.2f}%, |dN|>=3: {100*m3/mt:.2f}%  (|dN|>=3 vs |dN|=1 only: {100*m3/(m1+m3):.2f}%)")
         print(f"    At N0=20 RAW / DECV   : |dN|=1: {100*r20[0]/sum(r20):.2f}%/{100*q20[0]/sum(q20):.2f}%, |dN|=2: {100*r20[1]/sum(r20):.2f}%/{100*q20[1]/sum(q20):.2f}%, |dN|>=3: {100*r20[2]/sum(r20):.2f}%/{100*q20[2]/sum(q20):.2f}%")
-        assert recon_err < 1e-3 and abs(ginot_90 - 0.897) < 0.005
+        assert recon_err < 1e-3 and neg_mass_frac < 1e-3 and abs(ginot_90 - 0.897) < 0.005
 
-    # 2c. Fig. 2e dt-independent excess exit rate Delta_Gamma(N0)
+    # Method C: 33x33 absorbing overflow state (N>=35) avoiding row N0=34 boundary rescaling
+    P_sub_C = np.zeros((Msub + 1, Msub + 1))
+    P_sub_C[Msub, Msub] = 1.0
+    for i in range(Msub):
+        N0 = i + 3
+        row = FIG2C_P_RAW_32[i, :].copy()
+        row[i] = 0.0
+        s_off = float(np.sum(row))
+        p_diag = FIG2E_PERSISTENCE[1][N0]
+        if s_off + p_diag > 1.0:
+            row = row * ((1.0 - p_diag) / s_off)
+            p_over = 0.0
+        else:
+            p_over = 1.0 - p_diag - s_off
+        P_sub_C[i, :Msub] = row
+        P_sub_C[i, i] = p_diag
+        P_sub_C[i, Msub] = p_over
+    L_C = logm(P_sub_C)
+    assert float(np.max(np.abs(L_C.imag))) < 1e-12
+    Q_C_raw = np.real(L_C) / TAU_S
+    off_C = ~np.eye(Msub + 1, dtype=bool)
+    Q_C_pos = Q_C_raw.copy()
+    Q_C_pos[off_C] = np.maximum(Q_C_pos[off_C], 0.0)
+    np.fill_diagonal(Q_C_pos, 0.0)
+    np.fill_diagonal(Q_C_pos, -np.sum(Q_C_pos, axis=1))
+    recon_C = float(np.max(np.abs(expm(Q_C_pos * TAU_S) - P_sub_C)))
+    d1c = d2c = d3c = m1c = m2c = m3c = 0.0
+    for i in range(28):
+        for j in range(Msub):
+            if i == j: continue
+            dn = abs(j - i); qij = Q_C_pos[i, j]
+            if dn == 1: d1c += w30[i] * qij; m1c += w30[i] * qij
+            elif dn == 2: d2c += w30[i] * qij; m2c += 2.0 * w30[i] * qij
+            else: d3c += w30[i] * qij; m3c += dn * w30[i] * qij
+    dtc, mtc = d1c + d2c + d3c, m1c + m2c + m3c
+    print(f"\n  Matrix-log Deconvolution [Method C (33x33 absorbing overflow N>=35)]:")
+    print(f"    Q_raw off-diag range: [{float(np.min(Q_C_raw[off_C])):.4f}, {float(np.max(Q_C_raw[off_C])):.4f}] s^-1, recon max|expm-P|={recon_C:.2e}")
+    print(f"    DECONVOLVED (N0=3..30): |dN|=1: {100*d1c/dtc:.2f}%, |dN|=2: {100*d2c/dtc:.2f}%, |dN|>=3: {100*d3c/dtc:.2f}% | MASS-FLUX |dN|>=3: {100*m3c/mtc:.2f}%")
+    assert recon_C < 1e-3 and abs(d3c / dtc - 0.1078) < 0.001
+
+    # Boundary-truncation sensitivity check (N0=3..25, 3..28, 3..30)
+    Q_A = Q_out["Method A (Fig 2e diag)"]
+    print("\n  Deconvolution boundary sensitivity (Method A):")
+    for N_hi in [25, 28, 30]:
+        w = np.array([csd_map[N] for N in range(3, N_hi + 1)], dtype=float); w /= np.sum(w)
+        d1 = d2 = d3 = 0.0
+        for i in range(N_hi - 2):
+            for j in range(Msub):
+                if i == j: continue
+                dn = abs(j - i)
+                if dn == 1: d1 += w[i] * Q_A[i, j]
+                elif dn == 2: d2 += w[i] * Q_A[i, j]
+                else: d3 += w[i] * Q_A[i, j]
+        dt = d1 + d2 + d3
+        print(f"    N0=3..{N_hi}: |dN|=1: {100*d1/dt:.2f}%, |dN|=2: {100*d2/dt:.2f}%, |dN|>=3: {100*d3/dt:.2f}%")
+
     print("\n  Fig. 2e excess exit rate Delta_Gamma(N0) = -(1/dt)*ln(P_exp/P_Skellam) across dt=1,2,3,5*tau_s:")
     for N0 in [5, 10, 20, 30, 40, 45, 50, 55]:
         lam0, mu0 = KA0 * np.sqrt(N0 - 2.0), KF0 * np.sqrt(N0)
@@ -348,7 +419,40 @@ def verify_aliasing_and_deconvolution():
             vals.append(-(1.0 / dt) * np.log(p_ex / p_sk))
         print(f"    N0={N0:2d}: dt=1,2,3,5 -> {[round(float(v), 2) for v in vals]} => mean = {float(np.mean(vals)):+.2f} s^-1 (mono_tot={lam0+mu0:.2f} s^-1)")
 
-    return Q_out["Method A (Fig 2e diag)"]
+    # Digitization/sampling-noise bootstrap sensitivity for matrix-log deconvolution (Method A, 100 trials)
+    rng_bs = np.random.default_rng(42)
+    print("\n  Matrix-log digitization/sampling-noise bootstrap (Method A, 100 trials):")
+    for noise_rel in (0.05, 0.10):
+        ev3_bs, mf3_bs = [], []
+        for _ in range(100):
+            P_pert = np.zeros((Msub, Msub))
+            for i in range(Msub):
+                N0 = i + 3
+                row = FIG2C_P_RAW_32[i, :].copy()
+                row[i] = 0.0
+                row = row * np.clip(1.0 + rng_bs.normal(0.0, noise_rel, size=Msub), 0.1, 3.0)
+                p_diag = float(np.clip(FIG2E_PERSISTENCE[1][N0] + rng_bs.normal(0.0, 0.005), 0.55, 0.99))
+                P_pert[i, :] = row * ((1.0 - p_diag) / max(float(np.sum(row)), 1e-12))
+                P_pert[i, i] = p_diag
+            Q_b = np.real(logm(P_pert)) / TAU_S
+            Q_b[off] = np.maximum(Q_b[off], 0.0)
+            b1 = b2 = b3 = bm1 = bm2 = bm3 = 0.0
+            for i in range(28):
+                for j in range(Msub):
+                    if i == j: continue
+                    dn = abs(j - i); qij = Q_b[i, j]
+                    if dn == 1: b1 += w30[i] * qij; bm1 += w30[i] * qij
+                    elif dn == 2: b2 += w30[i] * qij; bm2 += 2.0 * w30[i] * qij
+                    else: b3 += w30[i] * qij; bm3 += dn * w30[i] * qij
+            ev3_bs.append(100.0 * b3 / (b1 + b2 + b3))
+            mf3_bs.append(100.0 * bm3 / (bm1 + bm2 + bm3))
+        ev3_arr, mf3_arr = np.array(ev3_bs), np.array(mf3_bs)
+        print(f"    {100*noise_rel:2.0f}% rel off-diag + 0.5% diag noise: |dN|>=3 ev = {ev3_arr.mean():.2f}+-{ev3_arr.std():.2f}% "
+              f"(95% CI [{np.percentile(ev3_arr, 2.5):.2f}, {np.percentile(ev3_arr, 97.5):.2f}]%) | "
+              f"mass = {mf3_arr.mean():.2f}+-{mf3_arr.std():.2f}%")
+        assert 10.4 < ev3_arr.mean() < 11.3 and ev3_arr.std() < 0.5 and mf3_arr.std() < 0.8
+
+    return Q_A, f_true_mono_A
 
 
 # ==============================================================================
@@ -364,9 +468,9 @@ def build_K_ball(Nmax):
     return np.sqrt(I + J) * (1.0 / np.sqrt(I) + 1.0 / np.sqrt(J))
 
 def verify_ballistic_kernel(Q_A):
-    print("\n" + "=" * 78)
+    print("\n" + "=" * 84)
     print("SECTION 3: Parameter-Free 2D Ballistic Kernel K_ball(N,M) & Detailed-Balance Test")
-    print("=" * 78)
+    print("=" * 84)
     csd_map = dict(FIG2B_CSD)
     Ms = np.arange(3, 11)
     obs_m = np.array([FIG2C_INSET_N20_PCT[int(M)] for M in Ms])
@@ -377,7 +481,6 @@ def verify_ballistic_kernel(Q_A):
     print(f"  N0=20 merger spectrum (M=+3..+10, 0 shape params): RMS log10 residual = {rms_dex:.3f} dex")
     assert rms_dex < 0.15
 
-    # Zero-parameter detailed-balance skew test Frag(-M)/Merg(+M) at N0=20
     print("  Zero-parameter DB skew test Frag(-M)/Merg(+M) at N0=20:")
     eq6 = lambda n: (KAPPA0**(n - 3.0)) / np.sqrt(n * (n - 1.0) * (n - 2.0) / 6.0)
     for M in [3, 4, 5, 6]:
@@ -386,7 +489,6 @@ def verify_ballistic_kernel(Q_A):
         db_6  = (K_ball_scalar(20.0 - M, M) / K_ball_scalar(20.0, M)) * (eq6(20 - M) / eq6(20))
         print(f"    M={M}: obs={obs_r:.2f}, DB(Fig2b)={db_2b:.2f}, DB(Eq6)={db_6:.2f}")
 
-    # Size-scaling across N0=8..28 in deconvolved Q_A
     prefs = []
     for N0 in range(8, 29, 2):
         i = N0 - 3
@@ -400,7 +502,7 @@ def verify_ballistic_kernel(Q_A):
 
 
 # ==============================================================================
-# SECTION 4: FULL BINARY SMOLUCHOWSKI SOLVER (EXACT ANALYTICAL JACOBIAN)
+# SECTION 4: FULL BINARY SMOLUCHOWSKI SOLVER (ANALYTICAL JACOBIAN)
 # ==============================================================================
 
 def compute_spt(C, C1, ns, Rn, vi, vj, alpha_cl, use_spt=True):
@@ -429,7 +531,7 @@ def compute_g_full(C, C1, Rn, Psi, use_spt=True):
     return inv1 + (Rn[:, None] * Rn[None, :] / (Rn[:, None] + Rn[None, :])) * perim
 
 def build_model(model_name, theta_cl0=0.65, alpha_cl=1.76, target_f_multi0=0.1078,
-                lam_act=0.25, beta_arr=2.0, shat_frac=0.50, Nmax=200):
+                lam_act=0.25, beta_arr=2.0, shat_frac=0.35, N_thr=40.0, Nmax=200):
     M = Nmax - 2
     ns = np.arange(3, Nmax + 1, dtype=float)
     K_ball = build_K_ball(Nmax)
@@ -443,7 +545,7 @@ def build_model(model_name, theta_cl0=0.65, alpha_cl=1.76, target_f_multi0=0.107
     use_spt = model_name not in ('M0_dilute_DB', 'M2_dilute_nonDB')
     c_shat = 0.0
 
-    # Exact SPT-consistent monomer-only steady state C_0 at Phi_0 = 0.09
+    # SPT-consistent monomer-only steady state C_0 at Phi_0 = 0.09
     C1_0 = (1.0 - theta_cl0) * N_TOT0
     rel = (KAPPA0**(ns - 3.0)) / np.sqrt(ns * (ns - 1.0) * (ns - 2.0) / 6.0)
     C_0 = ((theta_cl0 * N_TOT0) / np.dot(ns, rel)) * rel
@@ -468,22 +570,19 @@ def build_model(model_name, theta_cl0=0.65, alpha_cl=1.76, target_f_multi0=0.107
     raw_merge0 = 0.5 * np.sum(g_bi0_v * K_ball[vi, vj] * C_0[vi] * C_0[vj])
     a_cl = target_rate_m / raw_merge0
 
-    # Exact DB kernel at Phi_0 (R_ij(Phi_0) == 0 to machine precision)
+    # Detailed-balance kernel at Phi_0 (R_ij(Phi_0) == 0 to machine precision)
     F_DB = np.zeros((M, M))
     F_DB[vi, vj] = a_cl * g_bi0_v * K_ball[vi, vj] * C_0[vi] * C_0[vj] / C_0[vs]
 
     ni, nj = ns[vi], ns[vj]
-    raw_frac = ((ni + nj)**0.75) * np.exp(-1.5 * np.sqrt(np.minimum(ni, nj)))
-    F_frac = np.zeros((M, M))
-    F_frac[vi, vj] = (target_rate_m / (0.5 * np.sum(raw_frac * C_0[vs]))) * raw_frac
-
-    raw_arr = ((ni + nj)**beta_arr) * np.exp(-1.5 * np.sqrt(np.minimum(ni, nj)))
-    F_arr = np.zeros((M, M))
-    F_arr[vi, vj] = (target_rate_m / (0.5 * np.sum(raw_arr * C_0[vs]))) * raw_arr
+    s = ni + nj
 
     if model_name in ('M0_dilute_DB', 'M1_SPT_DB'):
         F_mat = F_DB
     elif model_name in ('M2_dilute_nonDB', 'M3_SPT_active_frac'):
+        raw_frac = (s**0.75) * np.exp(-1.5 * np.sqrt(np.minimum(ni, nj)))
+        F_frac = np.zeros((M, M))
+        F_frac[vi, vj] = (target_rate_m / (0.5 * np.sum(raw_frac * C_0[vs]))) * raw_frac
         F_mat = (1.0 - lam_act) * F_DB + lam_act * F_frac
     elif model_name == 'M4_SPT_coll_shatter':
         F_mat = (1.0 - shat_frac) * F_DB
@@ -492,7 +591,21 @@ def build_model(model_name, theta_cl0=0.65, alpha_cl=1.76, target_f_multi0=0.107
         tot_shat0 = np.dot(coll_rate0[3:], C_0[3:])
         c_shat = (shat_frac * target_rate_m) / tot_shat0
     elif model_name == 'M5_SPT_size_arrest':
+        raw_arr = (s**beta_arr) * np.exp(-1.5 * np.sqrt(np.minimum(ni, nj)))
+        F_arr = np.zeros((M, M))
+        F_arr[vi, vj] = (target_rate_m / (0.5 * np.sum(raw_arr * C_0[vs]))) * raw_arr
         F_mat = (1.0 - lam_act) * F_DB + lam_act * F_arr
+    elif model_name == 'M5_SPT_sym_split':
+        n_pairs = np.maximum(s - 5.0, 1.0)
+        raw_sym = (s**beta_arr) / n_pairs
+        F_sym = np.zeros((M, M))
+        F_sym[vi, vj] = (target_rate_m / (0.5 * np.sum(raw_sym * C_0[vs]))) * raw_sym
+        F_mat = (1.0 - lam_act) * F_DB + lam_act * F_sym
+    elif model_name == 'M6_SPT_thresh':
+        raw_thr = (np.maximum(s - N_thr, 0.0)**2) * np.exp(-1.5 * np.sqrt(np.minimum(ni, nj)))
+        F_thr = np.zeros((M, M))
+        F_thr[vi, vj] = (target_rate_m / (0.5 * np.sum(raw_thr * C_0[vs]))) * raw_thr
+        F_mat = (1.0 - lam_act) * F_DB + lam_act * F_thr
     else:
         raise ValueError(model_name)
 
@@ -502,7 +615,7 @@ def build_model(model_name, theta_cl0=0.65, alpha_cl=1.76, target_f_multi0=0.107
         'use_spt': use_spt, 'alpha_cl': alpha_cl, 'c_shat': c_shat
     }
 
-def solve_smol(Phi, params, C_init=None, Nmax=200, check_aliasing=False):
+def solve_smol(Phi, params, C_init=None, Nmax=200, check_aliasing=False, Ma_alias=140):
     M = Nmax - 2
     ns = np.arange(3, Nmax + 1, dtype=float)
     n_tot = Phi / (np.pi * A_COL**2)
@@ -627,7 +740,6 @@ def solve_smol(Phi, params, C_init=None, Nmax=200, check_aliasing=False):
         np.add.at(dC, vs, 0.5 * R_v)
         np.add.at(dC, vi, -R_v)
 
-        # Analytical Jacobian J[p, q] = d(dC_p)/d(C_q)
         J = np.zeros((M, M))
         idx = np.arange(M)
         J[0, 0] -= F3
@@ -691,7 +803,6 @@ def solve_smol(Phi, params, C_init=None, Nmax=200, check_aliasing=False):
     else:
         C = C_init.copy()
 
-    # Fast adaptive relaxation (calling cheap rhs_only!) + exact linear-coord hybr with analytical Jacobian
     for step in range(150):
         dC = rhs_only(C)
         if np.max(np.abs(dC)) < 1e-4 * n_tot and step >= 15:
@@ -708,7 +819,6 @@ def solve_smol(Phi, params, C_init=None, Nmax=200, check_aliasing=False):
         C = np.maximum(res.x, 0.0)
     res_norm = float(np.max(np.abs(rhs_only(C))) / max(n_tot, 1e-12))
 
-    # If still not converged to 1e-11, do deeper relaxation + Newton polish
     if res_norm > 1e-11:
         for step in range(2500):
             dC = rhs_only(C)
@@ -725,9 +835,9 @@ def solve_smol(Phi, params, C_init=None, Nmax=200, check_aliasing=False):
             C = np.maximum(res2.x, 0.0)
         res_norm = float(np.max(np.abs(rhs_only(C))) / max(n_tot, 1e-12))
 
-    # Observables & Exact Continuity-Flux Identity verification
     mass_cl = np.dot(ns, C)
     C1 = n_tot - mass_cl
+    assert C1 > 0.0 and abs(C1 + mass_cl - n_tot) / n_tot < 1e-12
     theta_cl = mass_cl / n_tot
     g_mono, g_bi_v, g_nuc, Psi = compute_spt(C, C1, ns, Rn, vi, vj, alpha_cl, use_spt)
 
@@ -747,7 +857,6 @@ def solve_smol(Phi, params, C_init=None, Nmax=200, check_aliasing=False):
         F_eff_v = F_v
     R_v = A_v * C[vi] * C[vj] - F_eff_v * C[vs]
 
-    # Exact Continuity-Flux Identity: J_m^mono + J_m^bi == 0
     J_mono = r_up[:-1] * C[:-1] - r_dn[1:] * C[1:]
     dC_bi = np.zeros(M)
     np.add.at(dC_bi, vs, 0.5 * R_v)
@@ -755,8 +864,6 @@ def solve_smol(Phi, params, C_init=None, Nmax=200, check_aliasing=False):
     J_bi = np.cumsum(dC_bi[::-1])[::-1][1:]
     id_err = float(np.max(np.abs(J_mono + J_bi)) / max(np.max(np.abs(r_up[:-1] * C[:-1])), 1e-30))
 
-    # Verify explicit product formula C_true(N)/C_3 = (C_mono(N)/C_3) * prod_{m=3}^{N-1}(1 + J_m^bi / (C1 A_m C_m))
-    # over all observable cluster sizes (C_N / C_3 >= 1e-4, avoiding underflow division in machine-zero tail)
     obs_idx = np.where((ns <= 60) & (C / C[0] >= 1e-4))[0]
     k_max = int(obs_idx[-1]) if len(obs_idx) > 1 else 1
     prod_factors = np.cumprod(1.0 + J_bi[:k_max] / (r_up[:k_max] * C[:k_max]))
@@ -775,6 +882,15 @@ def solve_smol(Phi, params, C_init=None, Nmax=200, check_aliasing=False):
     mass_frag  = float(0.5 * np.sum(dM_v * F_eff_v * C[vs]))
     f_multi_mass = (mass_merge + mass_frag) / (rate_mono + mass_merge + mass_frag)
 
+    # Surviving-lineage binary exit rate per cluster size N0 (for Fig. 2e diagnostic)
+    exit_bi = np.zeros(M)
+    mask_m0 = vj <= vi
+    w_m0 = np.where(vi[mask_m0] == vj[mask_m0], 0.5, 1.0)
+    np.add.at(exit_bi, vi[mask_m0], w_m0 * A_v[mask_m0] * C[vj[mask_m0]])
+    mask_f0 = vi >= vj
+    w_f0 = np.where(vi[mask_f0] == vj[mask_f0], 0.5, 1.0)
+    np.add.at(exit_bi, vs[mask_f0], w_f0 * F_eff_v[mask_f0])
+
     rel_true = C / C[0]
     rel_mono = C_mono / C_mono[0]
     obs_60 = (ns <= 60) & (rel_true >= 1e-3)
@@ -787,9 +903,16 @@ def solve_smol(Phi, params, C_init=None, Nmax=200, check_aliasing=False):
     env100 = np.sqrt((0.02 * (ns[obs_100] - 3.0))**2 + 0.10**2)
     max_exceed_ext = float(np.max(np.abs(lr100) / env100))
 
+    # Eq. (11) decomposition diagnostics
+    mean_sqrtN = float(np.dot(sqrt_n, C) / np.sum(C))
+    mean_sqrtNm2 = float(np.dot(sqrt_nm2, C) / np.sum(C))
+    K_bar = float(np.sum(K_v * C[vi] * C[vj]) / (np.sum(C)**2))
+    mean_gm = float(np.dot(g_mono * sqrt_nm2, C) / np.dot(sqrt_nm2, C))
+    mean_gb = float(np.sum(g_bi_v * K_v * C[vi] * C[vj]) / np.sum(K_v * C[vi] * C[vj]))
+
     alias_info = {}
     if check_aliasing:
-        Ma = min(M, 78)  # N=3..80
+        Ma = min(M, Ma_alias)
         Q_m = np.zeros((Ma, Ma))
         for k in range(Ma - 1):
             Q_m[k, k + 1] = r_up[k]
@@ -808,31 +931,31 @@ def solve_smol(Phi, params, C_init=None, Nmax=200, check_aliasing=False):
         np.fill_diagonal(Q_f, -np.sum(Q_f, axis=1))
         P_f = expm(Q_f * TAU_S)
         w_c = C[:Ma] / np.sum(C[:Ma])
+        idx_a = np.arange(Ma)
+        diff_a = np.abs(idx_a[:, None] - idx_a[None, :])
+        m1_mask = diff_a == 1
+        m2_mask = diff_a == 2
+        m3_mask = diff_a >= 3
 
         def ev_fracs(Mat):
-            f1 = f2 = f3 = 0.0
-            for i in range(Ma):
-                for j in range(Ma):
-                    if i == j: continue
-                    d = abs(j - i)
-                    val = w_c[i] * Mat[i, j]
-                    if d == 1: f1 += val
-                    elif d == 2: f2 += val
-                    else: f3 += val
+            W = w_c[:, None] * Mat
+            f1 = float(np.sum(W[m1_mask]))
+            f2 = float(np.sum(W[m2_mask]))
+            f3 = float(np.sum(W[m3_mask]))
             tot = f1 + f2 + f3
             return f1 / tot, f2 / tot, f3 / tot
 
         _, m2, m3 = ev_fracs(P_m)
         _, r2, r3 = ev_fracs(P_f)
         _, _, t3  = ev_fracs(Q_f)
-        # Also check Ginot's aliased Fig. 2d protocol kappa_meas = (P(+1)+2P(+2)) / (P(-1)+2P(-2)) * sqrt(15/13) at N=15
         i15 = 12
         rp_al = P_f[i15, i15 + 1] + 2.0 * P_f[i15, i15 + 2]
         rm_al = P_f[i15, i15 - 1] + 2.0 * P_f[i15, i15 - 2]
         kap15_al = float((rp_al / rm_al) * np.sqrt(15.0 / 13.0))
         alias_info = {
-            'mono_d2': m2, 'mono_d3p': m3, 'raw_d3p': r3, 'true_d3p': t3,
-            'kap15_aliased': kap15_al, 'max_exit_tau60': float(np.max(-np.diag(Q_f[:58])) * TAU_S)
+            'Ma': Ma, 'mono_d2': m2, 'mono_d3p': m3, 'raw_d3p': r3, 'true_d3p': t3,
+            'kap15_aliased': kap15_al, 'max_exit_tau60': float(np.max(-np.diag(Q_f[:58])) * TAU_S),
+            'Q_f': Q_f, 'w_c': w_c
         }
 
     mean_Gamma = (rate_mono + rate_merge_1 + rate_frag_1) / np.sum(C)
@@ -842,50 +965,58 @@ def solve_smol(Phi, params, C_init=None, Nmax=200, check_aliasing=False):
         'f_multi_ev': f_multi_ev, 'f_multi_mass': f_multi_mass,
         'max_exceed': max_exceed, 'max_exceed_ext': max_exceed_ext,
         'mean_N': float(np.dot(ns, C) / np.sum(C)),
+        'mean_sqrtN': mean_sqrtN, 'mean_sqrtNm2': mean_sqrtNm2,
+        'K_bar': K_bar, 'gb_over_gm': mean_gb / mean_gm,
         'tc_mean': float(1.0 / mean_Gamma),
         'tail_frac': float(np.sum(ns[-5:] * C[-5:]) / max(mass_cl, 1e-30)),
         'res_norm': res_norm, 'id_err': id_err, 'prod_err': prod_err,
-        'C': C, 'C_mono': C_mono, 'alias': alias_info
+        'exit_bi': exit_bi, 'C': C, 'C_mono': C_mono, 'alias': alias_info
     }
 
 def interp_cross(phis, out_dict, key, thresh=1.0):
+    if out_dict[phis[0]][key] >= thresh:
+        return phis[0]
     for a, b in zip(phis[:-1], phis[1:]):
         va, vb = out_dict[a][key], out_dict[b][key]
         if va < thresh <= vb:
             return a + (b - a) * (thresh - va) / (vb - va)
-    return np.nan if out_dict[phis[-1]][key] < thresh else phis[0]
+    return np.nan
+
+def fmt_phi(val):
+    return "  none" if np.isnan(val) else f"{val:6.3f}"
 
 
 # ==============================================================================
 # SECTIONS 4-7 EXECUTION
 # ==============================================================================
 
-def verify_smoluchowski_suite():
-    print("\n" + "=" * 78)
-    print("SECTION 4: Physical Sticking Efficiencies & Full Binary Smoluchowski Suite (Nmax=200)")
-    print("=" * 78)
+def verify_core_smoluchowski_scenarios(f_true_mono):
+    print("\n" + "=" * 84)
+    print("SECTION 4: Sticking Efficiencies & Core 8-Scenario Smoluchowski Suite (Nmax=200)")
+    print("=" * 84)
 
-    # Physical sticking/capture efficiencies s_1 and s_cl at Phi0=0.09
     pref_mono = 2.0 * (A_CL18 / np.sqrt(PHI_CL)) * V0
     pref_bi   = np.sqrt(np.pi / PHI_CL) * A_CL18 * V0
-    print(f"  Bare 2D ballistic prefactors (a={A_CL18:.2f} um, v0={V0:.1f} um/s): mono={pref_mono:.2f}, bi={pref_bi:.2f} um^2/s")
+    print(f"  Bare 2D ballistic prefactors (a={A_CL18:.2f} um, v0={V0:.1f} um/s): mono={pref_mono:.2f}, bi={pref_bi:.2f} um^2/s (deconv true |dN|=1 factor d1/(d1+2*d2)={f_true_mono:.4f})")
     for th0 in [0.45, 0.55, 0.65, 0.72]:
         p = build_model('M3_SPT_active_frac', theta_cl0=th0, alpha_cl=1.76, Nmax=150)
         s1_fig2d = p['a0'] / pref_mono
-        s1_true  = 0.68 * s1_fig2d  # accounting for Ginot's 2*P(+2) doublet inclusion
+        s1_true  = f_true_mono * s1_fig2d
         s_cl     = p['a_cl'] / pref_bi
         print(f"    theta_cl0={th0:.2f}: s1(Fig2d)={s1_fig2d:.2f}, s1(true |dN|=1)={s1_true:.2f}, s_cl={s_cl:.2f}, eta=s_cl/s1(true)={s_cl/s1_true:.2f}")
 
-    # Full 6-model sweep
     Nmax = 200
     Phis = [0.05, 0.07, 0.09, 0.11, 0.13, 0.15, 0.17, 0.20, 0.23, 0.26, 0.30]
+    phis_hi = [x for x in Phis if x >= 0.09]
     model_specs = [
-        ("M0_dilute_DB",        dict(lam_act=0.0,  shat_frac=0.0,  beta_arr=2.0)),
-        ("M1_SPT_DB",           dict(lam_act=0.0,  shat_frac=0.0,  beta_arr=2.0)),
-        ("M2_dilute_nonDB",     dict(lam_act=0.25, shat_frac=0.0,  beta_arr=2.0)),
-        ("M3_SPT_active_frac",  dict(lam_act=0.25, shat_frac=0.0,  beta_arr=2.0)),
-        ("M4_SPT_coll_shatter", dict(lam_act=0.0,  shat_frac=0.35, beta_arr=2.0)),
-        ("M5_SPT_size_arrest",  dict(lam_act=0.12, shat_frac=0.0,  beta_arr=2.0)),
+        ("M0_dilute_DB",        dict(lam_act=0.0)),
+        ("M1_SPT_DB",           dict(lam_act=0.0)),
+        ("M2_dilute_nonDB",     dict(lam_act=0.25)),
+        ("M3_SPT_active_frac",  dict(lam_act=0.25)),
+        ("M4_SPT_coll_shatter", dict(shat_frac=0.35)),
+        ("M5_SPT_size_arrest",  dict(lam_act=0.12, beta_arr=2.0)),
+        ("M5_SPT_sym_split",    dict(lam_act=0.12, beta_arr=2.0)),
+        ("M6_SPT_thresh",       dict(lam_act=0.05, N_thr=40.0)),
     ]
     all_out = {}
     for mname, kw in model_specs:
@@ -895,8 +1026,8 @@ def verify_smoluchowski_suite():
         C_prev = None
         out_m = {}
         for Phi in Phis:
-            do_al = Phi in (0.09, 0.15, 0.23, 0.30)
-            o = solve_smol(Phi, p, C_init=C_prev, Nmax=Nmax, check_aliasing=do_al)
+            do_al = (mname in ("M3_SPT_active_frac", "M4_SPT_coll_shatter", "M5_SPT_size_arrest")) and (Phi in (0.09, 0.15, 0.20, 0.23, 0.30))
+            o = solve_smol(Phi, p, C_init=C_prev, Nmax=Nmax, check_aliasing=do_al, Ma_alias=140)
             C_prev = o['C']
             out_m[Phi] = o
             print(f"  {Phi:4.2f} | {o['Psi']:5.3f} | {o['theta_cl']:5.3f} | {o['kappa_15']:6.4f} | {o['f_multi_ev']*100:4.1f}% | {o['f_multi_mass']*100:4.1f}% | {o['mean_N']:4.1f} | {o['tc_mean']:5.2f} | {o['max_exceed']:4.2f} | {o['max_exceed_ext']:5.2f} | {o['tail_frac']:.3f}| {o['res_norm']:.0e} | {o['id_err']:.0e}  | {o['prod_err']:.0e}")
@@ -904,130 +1035,237 @@ def verify_smoluchowski_suite():
             assert o['id_err']   < 1e-12, f"Identity error in {mname} @ {Phi}: {o['id_err']}"
             assert o['prod_err'] < 1e-11, f"Product error in {mname} @ {Phi}: {o['prod_err']}"
         all_out[mname] = out_m
-        # Theorem 1 check for M0
-        if mname == "M0_dilute_DB":
-            assert all(out_m[x]['max_exceed'] < 1e-10 for x in Phis)
-        # Summary thresholds above 0.09
-        phis_hi = [x for x in Phis if x >= 0.09]
         pe60  = interp_cross(phis_hi, out_m, 'max_exceed', 1.0)
         pe100 = interp_cross(phis_hi, out_m, 'max_exceed_ext', 1.0)
         psup  = interp_cross(phis_hi, out_m, 'kappa_15', 1.0)
-        print(f"    => Breakdown thresholds: Phi*_env60 = {pe60:.3f}, Phi*_env100 = {pe100:.3f}, Phi*_sup(kap15=1) = {psup:.3f}")
+        print(f"    => Conditional thresholds (Nmax=200): Phi*_env60 = {fmt_phi(pe60).strip()}, Phi*_env100 = {fmt_phi(pe100).strip()}, Phi*_sup(kap15=1) = {fmt_phi(psup).strip()}")
 
-    # Nmax=200 vs 320 convergence check for M3 and M5 (proving supercritical kappa>1 is cutoff-independent!)
-    print("\n  --- Finite-Nmax Convergence Verification (Nmax=200 vs Nmax=320) ---")
-    for mname, kw in [("M3_SPT_active_frac", dict(lam_act=0.25)), ("M5_SPT_size_arrest", dict(lam_act=0.12, beta_arr=2.0))]:
-        p320 = build_model(mname, theta_cl0=0.65, alpha_cl=1.76, Nmax=320, **kw)
-        C_prev = None
-        for Phi in [0.09, 0.13, 0.17, 0.23]:
-            o320 = solve_smol(Phi, p320, C_init=C_prev, Nmax=320)
-            C_prev = o320['C']
-            o200 = all_out[mname][Phi]
-            print(f"    {mname:19s} Phi={Phi:4.2f}: kap15(200/320)={o200['kappa_15']:.4f}/{o320['kappa_15']:.4f}, f_ev={o200['f_multi_ev']*100:.1f}%/{o320['f_multi_ev']*100:.1f}%, tail320={o320['tail_frac']:.4f}, C_mono/C_3(N=250)={o320['C_mono'][247]/o320['C_mono'][0]:.4f} vs C_true/C_3={o320['C'][247]/o320['C'][0]:.4f}")
-            if Phi <= 0.17:
-                assert abs(o200['kappa_15'] - o320['kappa_15']) < 0.002 and o320['tail_frac'] < 0.001
+    # Explicit checks of reviewer-verified facts in core suite
+    assert all(all_out["M0_dilute_DB"][x]['max_exceed'] < 1e-10 for x in Phis)
+    assert all(all_out["M1_SPT_DB"][x]['max_exceed'] < 0.30 for x in Phis)
+    assert abs(all_out["M1_SPT_DB"][0.15]['f_multi_ev'] - 0.113) < 0.002
+    assert abs(all_out["M1_SPT_DB"][0.20]['f_multi_ev'] - 0.113) < 0.002
+    assert abs(all_out["M1_SPT_DB"][0.30]['f_multi_ev'] - 0.109) < 0.002
+    assert all_out["M1_SPT_DB"][0.30]['f_multi_mass'] < 0.50
+    assert all_out["M2_dilute_nonDB"][0.30]['f_multi_mass'] < 0.50
+    assert all_out["M4_SPT_coll_shatter"][0.30]['f_multi_mass'] < 0.50
+
+    # Eq. (11) factor breakdown in M1_SPT_DB explaining why f_multi^ev stays flat / slightly decreases
+    p_m1 = build_model("M1_SPT_DB", theta_cl0=0.65, alpha_cl=1.76, Nmax=Nmax, lam_act=0.0)
+    print("\n  Eq. (11) factor breakdown in M1_SPT_DB (why f_multi^ev peaks at 11.3% and dips to 10.9%):")
+    for Phi in [0.09, 0.15, 0.20, 0.30]:
+        o = all_out["M1_SPT_DB"][Phi]
+        fac = o['K_bar'] * o['gb_over_gm'] * (o['n_cl'] / o['C1']) / o['mean_sqrtNm2']
+        eq11_r = (p_m1['a_cl'] / (2.0 * p_m1['a0'])) * fac
+        act_r = o['f_multi_ev'] / (1.0 - o['f_multi_ev'])
+        print(f"    Phi={Phi:.2f}: f_ev={100*o['f_multi_ev']:.2f}%, n_cl/C1={o['n_cl']/o['C1']:.3f}, <N>={o['mean_N']:.1f}, <sqrt(N-2)>={o['mean_sqrtNm2']:.2f}, K_bar={o['K_bar']:.3f}, gb/gm={o['gb_over_gm']:.3f}, K*(gb/gm)*(n/C1)/<sn2>={fac:.4f} (Eq11/act={eq11_r/act_r:.4f})")
+        assert abs(eq11_r / act_r - 1.0) < 0.02
+
+    # Diagnostic: predicted binary exit rates Gamma_bi(N0) at Phi=0.09 across models
+    print("\n  Predicted surviving-lineage binary exit rate Gamma_bi(N0) at Phi=0.09 (s^-1):")
+    print("  (Compare with Fig. 2e Delta_Gamma: +0.30 at N0=20, +0.55 at 30, +0.78 at 40, +1.84..2.03 at 45..50)")
+    for mname in ["M0_dilute_DB", "M1_SPT_DB", "M3_SPT_active_frac", "M4_SPT_coll_shatter", "M5_SPT_size_arrest", "M6_SPT_thresh"]:
+        eb = all_out[mname][0.09]['exit_bi']
+        vals = [round(float(eb[N0 - 3]), 2) for N0 in [10, 20, 30, 40, 45, 50]]
+        print(f"    {mname:20s}: N0=(10,20,30,40,45,50) -> {vals}")
 
     return all_out
 
-def verify_aliasing_scaling_and_upper_bound(all_out):
-    print("\n" + "=" * 78)
-    print("SECTION 5: Finite-tau_s Aliasing Growth & Analytical Strict-Size-Arrest Upper Bound")
-    print("=" * 78)
+
+def verify_conditional_kernel_and_strength_sweeps():
+    print("\n" + "=" * 84)
+    print("SECTION 5: Conditional Scenario Sweeps Across Breakup Kernels & Strengths (Nmax=200)")
+    print("=" * 84)
+    phis = [0.09, 0.11, 0.13, 0.15, 0.17, 0.20, 0.23, 0.26, 0.30]
+
+    # 5a. Full breakup-strength sweep (M3, M2, M4, M5, M5_sym, M6_exp) at Nmax=200
+    cases = [
+        ("M0 dilute DB (lam=0.00)",        "M0_dilute_DB",        0.65, 1.76, dict(lam_act=0.00)),
+        ("M1 SPT DB (lam=0.00)",           "M1_SPT_DB",           0.65, 1.76, dict(lam_act=0.00)),
+        ("M2 dilute nonDB lam=0.05",       "M2_dilute_nonDB",     0.65, 1.76, dict(lam_act=0.05)),
+        ("M2 dilute nonDB lam=0.10",       "M2_dilute_nonDB",     0.65, 1.76, dict(lam_act=0.10)),
+        ("M2 dilute nonDB lam=0.15",       "M2_dilute_nonDB",     0.65, 1.76, dict(lam_act=0.15)),
+        ("M2 dilute nonDB lam=0.25",       "M2_dilute_nonDB",     0.65, 1.76, dict(lam_act=0.25)),
+        ("M3 SPT frac lam=0.02",           "M3_SPT_active_frac",  0.65, 1.76, dict(lam_act=0.02)),
+        ("M3 SPT frac lam=0.05",           "M3_SPT_active_frac",  0.65, 1.76, dict(lam_act=0.05)),
+        ("M3 SPT frac lam=0.10",           "M3_SPT_active_frac",  0.65, 1.76, dict(lam_act=0.10)),
+        ("M3 SPT frac lam=0.15",           "M3_SPT_active_frac",  0.65, 1.76, dict(lam_act=0.15)),
+        ("M3 SPT frac lam=0.20",           "M3_SPT_active_frac",  0.65, 1.76, dict(lam_act=0.20)),
+        ("M3 SPT frac lam=0.25",           "M3_SPT_active_frac",  0.65, 1.76, dict(lam_act=0.25)),
+        ("M3 SPT frac lam=0.30",           "M3_SPT_active_frac",  0.65, 1.76, dict(lam_act=0.30)),
+        ("M3 SPT frac lam=0.35 [exc09>1]", "M3_SPT_active_frac",  0.65, 1.76, dict(lam_act=0.35)),
+        ("M4 SPT shatter f_sh=0.05",       "M4_SPT_coll_shatter", 0.65, 1.76, dict(shat_frac=0.05)),
+        ("M4 SPT shatter f_sh=0.10",       "M4_SPT_coll_shatter", 0.65, 1.76, dict(shat_frac=0.10)),
+        ("M4 SPT shatter f_sh=0.15",       "M4_SPT_coll_shatter", 0.65, 1.76, dict(shat_frac=0.15)),
+        ("M4 SPT shatter f_sh=0.25",       "M4_SPT_coll_shatter", 0.65, 1.76, dict(shat_frac=0.25)),
+        ("M4 SPT shatter f_sh=0.35",       "M4_SPT_coll_shatter", 0.65, 1.76, dict(shat_frac=0.35)),
+        ("M4 SPT shatter f_sh=0.50",       "M4_SPT_coll_shatter", 0.65, 1.76, dict(shat_frac=0.50)),
+        ("M5 SPT arrest lam=0.02, b=2.0",  "M5_SPT_size_arrest",  0.65, 1.76, dict(lam_act=0.02, beta_arr=2.0)),
+        ("M5 SPT arrest lam=0.05, b=2.0",  "M5_SPT_size_arrest",  0.65, 1.76, dict(lam_act=0.05, beta_arr=2.0)),
+        ("M5 SPT arrest lam=0.12, b=2.0",  "M5_SPT_size_arrest",  0.65, 1.76, dict(lam_act=0.12, beta_arr=2.0)),
+        ("M5 SPT arrest lam=0.10, b=2.5",  "M5_SPT_size_arrest",  0.65, 1.76, dict(lam_act=0.10, beta_arr=2.5)),
+        ("M5 SPT arrest lam=0.05, b=3.0",  "M5_SPT_size_arrest",  0.65, 1.76, dict(lam_act=0.05, beta_arr=3.0)),
+        ("M5_sym split lam=0.05, b=2.0",   "M5_SPT_sym_split",    0.65, 1.76, dict(lam_act=0.05, beta_arr=2.0)),
+        ("M5_sym split lam=0.12, b=2.0",   "M5_SPT_sym_split",    0.65, 1.76, dict(lam_act=0.12, beta_arr=2.0)),
+        ("M6_thr N_thr=40, lam=0.05",      "M6_SPT_thresh",       0.65, 1.76, dict(lam_act=0.05, N_thr=40.0)),
+        ("M6_thr N_thr=60, lam=0.02",      "M6_SPT_thresh",       0.65, 1.76, dict(lam_act=0.02, N_thr=60.0)),
+    ]
+
+    print("  Scenario                       |exc09|exc30| env60 |env100 |  sup  | f_ev(0.15/0.20/0.30) | f_mass(0.15/0.20/0.30)|tail30")
+    fev_15, fev_20, fev_30 = [], [], []
+    fms_15, fms_20, fms_30 = [], [], []
+    sweep_res = {}
+    for lbl, mn, th, acl, kw in cases:
+        p = build_model(mn, theta_cl0=th, alpha_cl=acl, Nmax=200, **kw)
+        C_prev = None; out = {}
+        for Phi in phis:
+            o = solve_smol(Phi, p, C_init=C_prev, Nmax=200)
+            C_prev = o['C']; out[Phi] = o
+        pe60 = interp_cross(phis, out, 'max_exceed', 1.0)
+        pe100 = interp_cross(phis, out, 'max_exceed_ext', 1.0)
+        psup = interp_cross(phis, out, 'kappa_15', 1.0)
+        sweep_res[lbl] = (out, pe60, pe100, psup)
+        # Collect spread over all scenarios consistent with Ginot Fig. 2b (exc09 <= 1.0)
+        if out[0.09]['max_exceed'] <= 1.0:
+            fev_15.append(out[0.15]['f_multi_ev']); fev_20.append(out[0.20]['f_multi_ev']); fev_30.append(out[0.30]['f_multi_ev'])
+            fms_15.append(out[0.15]['f_multi_mass']); fms_20.append(out[0.20]['f_multi_mass']); fms_30.append(out[0.30]['f_multi_mass'])
+        fev_s = f"{100*out[0.15]['f_multi_ev']:4.1f}/{100*out[0.20]['f_multi_ev']:4.1f}/{100*out[0.30]['f_multi_ev']:4.1f}%"
+        fms_s = f"{100*out[0.15]['f_multi_mass']:4.1f}/{100*out[0.20]['f_multi_mass']:4.1f}/{100*out[0.30]['f_multi_mass']:4.1f}%"
+        print(f"  {lbl:30s} |{out[0.09]['max_exceed']:4.2f} |{out[0.30]['max_exceed']:4.2f} |{fmt_phi(pe60)} |{fmt_phi(pe100)} |{fmt_phi(psup)} | {fev_s:20s} | {fms_s:21s} |{out[0.30]['tail_frac']:.3f}")
+
+    # Verify reviewer-noted M3(0.05), M3(0.10), M2(0.25) diagnostics at Nmax=200
+    assert np.isnan(sweep_res["M3 SPT frac lam=0.05"][1])
+    assert np.isnan(sweep_res["M3 SPT frac lam=0.10"][1])
+    assert abs(sweep_res["M3 SPT frac lam=0.05"][3] - 0.163) < 0.005
+    assert abs(sweep_res["M3 SPT frac lam=0.10"][3] - 0.147) < 0.005
+    assert abs(sweep_res["M2 dilute nonDB lam=0.25"][1] - 0.288) < 0.005
+
+    print("\n  Actual scenario spread across all 28 Ginot-consistent (exc09 <= 1.0) Smoluchowski scenarios (Nmax=200):")
+    print(f"    f_multi^ev   : Phi=0.15: [{100*min(fev_15):.1f}%, {100*max(fev_15):.1f}%] | Phi=0.20: [{100*min(fev_20):.1f}%, {100*max(fev_20):.1f}%] | Phi=0.30: [{100*min(fev_30):.1f}%, {100*max(fev_30):.1f}%]")
+    print(f"    f_multi^mass : Phi=0.15: [{100*min(fms_15):.1f}%, {100*max(fms_15):.1f}%] | Phi=0.20: [{100*min(fms_20):.1f}%, {100*max(fms_20):.1f}%] | Phi=0.30: [{100*min(fms_30):.1f}%, {100*max(fms_30):.1f}%]")
+    print("    (Note: scenario spread only -- NOT claimed as mathematical upper/lower bounds.)")
+
+    # 5b. Secondary sensitivity to unmeasured theta_cl0 and alpha_cl (plus Nmax=160 check for M3 lam=0.15)
+    print("\n  Secondary sensitivity to theta_cl0 and alpha_cl (fixed M3 lam=0.25 and M5 lam=0.12, Nmax=200):")
+    sec_cases = [
+        ("M3 (lam=0.25) th0=0.45",        "M3_SPT_active_frac", 0.45, 1.76, dict(lam_act=0.25)),
+        ("M3 (lam=0.25) th0=0.55",        "M3_SPT_active_frac", 0.55, 1.76, dict(lam_act=0.25)),
+        ("M3 (lam=0.25) th0=0.72",        "M3_SPT_active_frac", 0.72, 1.76, dict(lam_act=0.25)),
+        ("M3 (lam=0.25) alpha=1.64",      "M3_SPT_active_frac", 0.65, 1.64, dict(lam_act=0.25)),
+        ("M3 (lam=0.25) alpha=2.33",      "M3_SPT_active_frac", 0.65, 2.33, dict(lam_act=0.25)),
+        ("M5 (lam=0.12) th0=0.55",        "M5_SPT_size_arrest", 0.55, 1.76, dict(lam_act=0.12, beta_arr=2.0)),
+        ("M5 (lam=0.12) alpha=2.33",      "M5_SPT_size_arrest", 0.65, 2.33, dict(lam_act=0.12, beta_arr=2.0)),
+    ]
+    for lbl, mn, th, acl, kw in sec_cases:
+        p = build_model(mn, theta_cl0=th, alpha_cl=acl, Nmax=200, **kw)
+        C_prev = None; out = {}
+        for Phi in phis:
+            o = solve_smol(Phi, p, C_init=C_prev, Nmax=200)
+            C_prev = o['C']; out[Phi] = o
+        pe60 = interp_cross(phis, out, 'max_exceed', 1.0)
+        pe100 = interp_cross(phis, out, 'max_exceed_ext', 1.0)
+        psup = interp_cross(phis, out, 'kappa_15', 1.0)
+        print(f"    {lbl:28s}: exc09={out[0.09]['max_exceed']:.2f}, Phi*_env60={fmt_phi(pe60).strip()}, Phi*_env100={fmt_phi(pe100).strip()}, Phi*_sup={fmt_phi(psup).strip()}, f_ev(0.20)={100*out[0.20]['f_multi_ev']:.1f}%, f_mass(0.20)={100*out[0.20]['f_multi_mass']:.1f}%")
+
+    # Explicit cross-check reproducing prior Nmax=160 value for M3 lam=0.15 (0.238)
+    p160 = build_model("M3_SPT_active_frac", theta_cl0=0.65, alpha_cl=1.76, lam_act=0.15, Nmax=160)
+    C_prev = None; out160 = {}
+    for Phi in [0.09, 0.11, 0.13, 0.15, 0.17, 0.20, 0.23, 0.26]:
+        o = solve_smol(Phi, p160, C_init=C_prev, Nmax=160)
+        C_prev = o['C']; out160[Phi] = o
+    pe60_160 = interp_cross([0.09, 0.11, 0.13, 0.15, 0.17, 0.20, 0.23, 0.26], out160, 'max_exceed', 1.0)
+    print(f"\n  Cross-check M3 (lam=0.15) cutoff dependence: Phi*_env60(Nmax=160) = {pe60_160:.3f} vs (Nmax=200) = {sweep_res['M3 SPT frac lam=0.15'][1]:.3f}")
+    assert abs(pe60_160 - 0.238) < 0.003
+
+
+def verify_finite_nmax_convergence(all_out):
+    print("\n" + "=" * 84)
+    print("SECTION 6: Finite-Nmax Convergence Audit (Nmax=200 vs Nmax=320)")
+    print("=" * 84)
+    print("  Separating genuine cutoff-independent supercritical arrest from finite-Nmax pileup:")
+    phis = [0.09, 0.11, 0.13, 0.15, 0.17, 0.20, 0.23, 0.26, 0.30]
+    conv_specs = [
+        ("M0 dilute DB",            "M0_dilute_DB",        dict(lam_act=0.00)),
+        ("M1 SPT DB",               "M1_SPT_DB",           dict(lam_act=0.00)),
+        ("M2 dilute lam=0.25",      "M2_dilute_nonDB",     dict(lam_act=0.25)),
+        ("M3 SPT frac lam=0.02",    "M3_SPT_active_frac",  dict(lam_act=0.02)),
+        ("M3 SPT frac lam=0.05",    "M3_SPT_active_frac",  dict(lam_act=0.05)),
+        ("M3 SPT frac lam=0.10",    "M3_SPT_active_frac",  dict(lam_act=0.10)),
+        ("M3 SPT frac lam=0.15",    "M3_SPT_active_frac",  dict(lam_act=0.15)),
+        ("M3 SPT frac lam=0.25",    "M3_SPT_active_frac",  dict(lam_act=0.25)),
+        ("M4 SPT shat=0.25",        "M4_SPT_coll_shatter", dict(shat_frac=0.25)),
+        ("M4 SPT shat=0.35",        "M4_SPT_coll_shatter", dict(shat_frac=0.35)),
+        ("M5 SPT arrest lam=0.12",  "M5_SPT_size_arrest",  dict(lam_act=0.12, beta_arr=2.0)),
+        ("M5_sym split lam=0.12",   "M5_SPT_sym_split",    dict(lam_act=0.12, beta_arr=2.0)),
+        ("M6_thr N_thr=40 lam=0.05","M6_SPT_thresh",       dict(lam_act=0.05, N_thr=40.0)),
+    ]
+    print("  Scenario               | env60(200/320) | sup(200/320)   | tail320(0.20/0.30) | f_ev320(0.30) | f_mass320(0.30)")
+    for lbl, mn, kw in conv_specs:
+        p2 = build_model(mn, theta_cl0=0.65, alpha_cl=1.76, Nmax=200, **kw)
+        p3 = build_model(mn, theta_cl0=0.65, alpha_cl=1.76, Nmax=320, **kw)
+        o2, o3 = {}, {}
+        c2 = c3 = None
+        for Phi in phis:
+            r2 = solve_smol(Phi, p2, C_init=c2, Nmax=200); c2 = r2['C']; o2[Phi] = r2
+            r3 = solve_smol(Phi, p3, C_init=c3, Nmax=320); c3 = r3['C']; o3[Phi] = r3
+        e2, e3 = interp_cross(phis, o2, 'max_exceed', 1.0), interp_cross(phis, o3, 'max_exceed', 1.0)
+        s2, s3 = interp_cross(phis, o2, 'kappa_15', 1.0), interp_cross(phis, o3, 'kappa_15', 1.0)
+        print(f"  {lbl:24s} | {fmt_phi(e2).strip():>6s}/{fmt_phi(e3).strip():<6s} | {fmt_phi(s2).strip():>6s}/{fmt_phi(s3).strip():<6s} |   {o3[0.20]['tail_frac']:.4f} / {o3[0.30]['tail_frac']:.4f}  |     {100*o3[0.30]['f_multi_ev']:4.1f}%     |      {100*o3[0.30]['f_multi_mass']:4.1f}%")
+        if lbl in ("M3 SPT frac lam=0.25", "M5 SPT arrest lam=0.12", "M5_sym split lam=0.12", "M6_thr N_thr=40 lam=0.05"):
+            assert abs(s2 - s3) < 0.002
+            if lbl == "M5 SPT arrest lam=0.12":
+                print(f"    -> M5 divergence check at Phi=0.23 (Nmax=320): C_mono(250)/C_3 = {o3[0.23]['C_mono'][247]/o3[0.23]['C_mono'][0]:.2f} vs C_true(250)/C_3 = {o3[0.23]['C'][247]/o3[0.23]['C'][0]:.4f}")
+            if lbl == "M3 SPT frac lam=0.25":
+                print(f"    -> M3 divergence check at Phi=0.23 (Nmax=320): C_mono(250)/C_3 = {o3[0.23]['C_mono'][247]/o3[0.23]['C_mono'][0]:.2f} vs C_true(250)/C_3 = {o3[0.23]['C'][247]/o3[0.23]['C'][0]:.4f}")
+        if lbl == "M0 dilute DB":
+            assert np.isnan(s3)  # finite-Nmax artifact vanishes at Nmax=320!
+
+
+def verify_aliasing_and_geometry(all_out):
+    print("\n" + "=" * 84)
+    print("SECTION 7: Finite-tau_s Aliasing Evolution (Ma=140) & Geometric Crowding Diagnostics")
+    print("=" * 84)
     for mname in ["M3_SPT_active_frac", "M4_SPT_coll_shatter", "M5_SPT_size_arrest"]:
-        print(f"  Aliasing evolution in {mname} (tau_s = 0.05 s):")
+        print(f"  Aliasing evolution in {mname} (tau_s = 0.05 s, Ma=140):")
         for Phi in [0.09, 0.15, 0.23, 0.30]:
             o = all_out[mname][Phi]
             al = o['alias']
-            print(f"    Phi={Phi:4.2f}: true_Q_3+={al['true_d3p']*100:5.2f}%, raw_P_3+={al['raw_d3p']*100:5.2f}% (excess={100*(al['raw_d3p']-al['true_d3p']):+5.2f} pp), mono_d2={al['mono_d2']*100:4.2f}%, mono_d3+={al['mono_d3p']*100:4.2f}%, kap15(true/aliased)={o['kappa_15']:.4f}/{al['kap15_aliased']:.4f}")
+            print(f"    Phi={Phi:4.2f}: true_Q_3+={al['true_d3p']*100:5.2f}%, raw_P_3+={al['raw_d3p']*100:5.2f}% (excess={100*(al['raw_d3p']-al['true_d3p']):+5.2f} pp), mono_d2={al['mono_d2']*100:4.2f}%, mono_d3+={al['mono_d3p']*100:4.2f}%, kap15(true/aliased)={o['kappa_15']:.4f}/{al['kap15_aliased']:.4f}, max_exit60*tau={al['max_exit_tau60']:.2f}")
 
-    # Analytical strict-size-arrest upper bound (N_arr = 7.2 fixed at Phi0=0.09)
-    print("\n  Analytical Strict-Size-Arrest Upper Bound (constant <N>=N_arr, SPT crowding + vapor saturation):")
-    alpha_cl = 1.76
-    for N_arr in [7.2, 10.0]:
-        R_arr = A_COL * np.sqrt(alpha_cl * N_arr)
-        def spt_r(Phi_in, th_cl):
-            Psi = alpha_cl * Phi_in * th_cl + Phi_in * (1.0 - th_cl)
-            inv1 = 1.0 / (1.0 - min(Psi, 0.85))
-            n_tot = Phi_in / (np.pi * A_COL**2)
-            n_cl = n_tot * th_cl / N_arr
-            C1 = n_tot * (1.0 - th_cl)
-            zeta1 = R_arr * n_cl + A_COL * C1
-            perim = np.pi * zeta1 * inv1**2
-            gm = inv1 + (R_arr * A_COL / (R_arr + A_COL)) * perim
-            gb = inv1 + (0.5 * R_arr) * perim
-            return gm, gb, Psi
-        gm0, gb0, _ = spt_r(0.09, 0.65)
-        Phi1_0 = 0.09 * 0.35
-        rho0 = 0.1078 / (1.0 - 0.1078)
-        items = []
-        for Phi in [0.09, 0.13, 0.17, 0.20, 0.25, 0.30]:
-            th = 0.65
-            for _ in range(30):
-                gm, gb, _ = spt_r(Phi, th)
-                Phi1 = min(Phi * 0.99, Phi1_0 * (gm0 / gm) * (1.04 if Phi > 0.09 else 1.0))
-                th = max(0.01, 1.0 - Phi1 / Phi)
-            gm, gb, _ = spt_r(Phi, th)
-            rho = rho0 * ((gb / gm) / (gb0 / gm0)) * ((Phi * th / N_arr) / (0.09 * 0.65 / 7.2)) * (Phi1_0 / (Phi * (1.0 - th))) * np.sqrt(7.2 / N_arr)
-            f_ev = rho / (1.0 + rho)
-            rho_m = rho * (0.45 * N_arr)
-            f_ms = rho_m / (1.0 + rho_m)
-            items.append(f"Phi={Phi:.2f}: f_ev={100*f_ev:4.1f}% (f_mass={100*f_ms:4.1f}%)")
-        print(f"    N_arr={N_arr:4.1f}: " + " | ".join(items))
+    # Frame-interval design table: minimum fps for <10% raw aliasing vs matrix-log recovery
+    print("\n  Experimental frame-interval design table (raw <10% aliasing vs matrix-log de-aliasing, Ma=140):")
+    for mname in ["M3_SPT_active_frac", "M5_SPT_size_arrest"]:
+        print(f"  [{mname}]")
+        prev_dt10 = 1.0
+        for Phi in [0.09, 0.15, 0.20, 0.30]:
+            al = all_out[mname][Phi]['alias']
+            Q_f, w_c, Ma = al['Q_f'], al['w_c'], al['Ma']
+            idx_a = np.arange(Ma)
+            diff_a = np.abs(idx_a[:, None] - idx_a[None, :])
+            m1_m, m2_m, m3_m = (diff_a == 1), (diff_a == 2), (diff_a >= 3)
+            def _f3(Mat):
+                W = w_c[:, None] * Mat
+                return float(np.sum(W[m3_m]) / (np.sum(W[m1_m]) + np.sum(W[m2_m]) + np.sum(W[m3_m])))
+            t3 = al['true_d3p']
+            r05 = al['raw_d3p']
+            rel05 = (r05 - t3) / t3
+            dt_10 = brentq(lambda dt: (_f3(expm(Q_f * dt)) - t3) / t3 - 0.10, 1e-4, 0.5, xtol=1e-6)
+            dt_cond = 1.0 / float(np.max(-np.diag(Q_f[:58])))
+            err05 = abs(_f3(np.real(logm(expm(Q_f * 0.05))) / 0.05) - t3)
+            err10 = abs(_f3(np.real(logm(expm(Q_f * 0.10))) / 0.10) - t3)
+            assert err05 < 1e-11 and err10 < 1e-11 and dt_10 < prev_dt10
+            prev_dt10 = dt_10
+            print(f"    Phi={Phi:4.2f}: Q3+={100*t3:5.2f}%, P3+(20fps)={100*r05:5.2f}% ({100*rel05:+5.1f}% rel) | dt_10%={dt_10*1e3:5.1f} ms (f_min={1.0/dt_10:4.1f} fps) | dt_cond={dt_cond*1e3:5.1f} ms | logm_err(50/100ms)={err05:.1e}/{err10:.1e}")
 
-def verify_sensitivity_sweep():
-    print("\n" + "=" * 78)
-    print("SECTION 6: 16-Case Parameter Sensitivity Sweep for Breakdown Bounds Phi*")
-    print("=" * 78)
-    cases = [
-        ("M3 baseline (th=0.65, a=1.76, l=0.25)", "M3_SPT_active_frac",  0.65, 1.76, 0.25, 2.0, 0.00),
-        ("M3 th0=0.45",                           "M3_SPT_active_frac",  0.45, 1.76, 0.25, 2.0, 0.00),
-        ("M3 th0=0.55",                           "M3_SPT_active_frac",  0.55, 1.76, 0.25, 2.0, 0.00),
-        ("M3 th0=0.72",                           "M3_SPT_active_frac",  0.72, 1.76, 0.25, 2.0, 0.00),
-        ("M3 alpha=1.64 (a_eff=1.34 um)",         "M3_SPT_active_frac",  0.65, 1.64, 0.25, 2.0, 0.00),
-        ("M3 alpha=2.33 (a_cl=1.60 um)",          "M3_SPT_active_frac",  0.65, 2.33, 0.25, 2.0, 0.00),
-        ("M3 lam_act=0.15",                       "M3_SPT_active_frac",  0.65, 1.76, 0.15, 2.0, 0.00),
-        ("M3 lam_act=0.35",                       "M3_SPT_active_frac",  0.65, 1.76, 0.35, 2.0, 0.00),
-        ("M2 dilute (no SPT, lam=0.25)",          "M2_dilute_nonDB",     0.65, 1.76, 0.25, 2.0, 0.00),
-        ("M4 shat=0.25 (th=0.65, a=1.76)",        "M4_SPT_coll_shatter", 0.65, 1.76, 0.00, 2.0, 0.25),
-        ("M4 shat=0.35 (th=0.65, a=1.76)",        "M4_SPT_coll_shatter", 0.65, 1.76, 0.00, 2.0, 0.35),
-        ("M4 shat=0.50 (th=0.65, a=1.76)",        "M4_SPT_coll_shatter", 0.65, 1.76, 0.00, 2.0, 0.50),
-        ("M5 arrest (lam=0.12, beta=2.0)",        "M5_SPT_size_arrest",  0.65, 1.76, 0.12, 2.0, 0.00),
-        ("M5 arrest (lam=0.12, b=2.0, th=0.55)",  "M5_SPT_size_arrest",  0.55, 1.76, 0.12, 2.0, 0.00),
-        ("M5 arrest (lam=0.12, b=2.0, a=2.33)",   "M5_SPT_size_arrest",  0.65, 2.33, 0.12, 2.0, 0.00),
-        ("M5 strong (lam=0.10, beta=2.5)",        "M5_SPT_size_arrest",  0.65, 1.76, 0.10, 2.5, 0.00),
-    ]
-    phis = [0.09, 0.11, 0.13, 0.15, 0.17, 0.20, 0.23, 0.26]
-    print("  Case                                  | exc(0.09) | Phi*_env60 | Phi*_env100 | Phi*_sup | f_ev(0.20) | f_mass(0.20)")
-    sup_vals = []
-    for lbl, mn, th, acl, lm, bt, sh in cases:
-        p = build_model(mn, theta_cl0=th, alpha_cl=acl, lam_act=lm, beta_arr=bt, shat_frac=sh, Nmax=160)
-        C_prev = None
-        out = {}
-        for Phi in phis:
-            o = solve_smol(Phi, p, C_init=C_prev, Nmax=160)
-            C_prev = o['C']
-            out[Phi] = o
-        pe60  = interp_cross(phis, out, 'max_exceed', 1.0)
-        pe100 = interp_cross(phis, out, 'max_exceed_ext', 1.0)
-        psup  = interp_cross(phis, out, 'kappa_15', 1.0)
-        sup_vals.append(psup)
-        print(f"  {lbl:37s} |   {out[0.09]['max_exceed']:4.2f}    |    {pe60:5.3f}   |    {pe100:5.3f}    |  {psup:5.3f}   |   {out[0.20]['f_multi_ev']*100:4.1f}%    |    {out[0.20]['f_multi_mass']*100:4.1f}%")
-    print(f"  => Across all 16 non-DB sensitivity cases: Phi*_sup in [{min(sup_vals):.3f}, {max(sup_vals):.3f}] (median {np.median(sup_vals):.3f})")
-    assert 0.115 < min(sup_vals) and max(sup_vals) < 0.155
-
-def verify_geometric_crowding_and_phase_comparison(all_out):
-    print("\n" + "=" * 78)
-    print("SECTION 7: Geometric Persistent-Triangle Crowding & Phase-Boundary Comparison")
-    print("=" * 78)
     ns = np.arange(3, 201, dtype=float)
     Rn_18 = A_CL18 * np.sqrt(ns / PHI_CL)
     Rn_15 = A_EOS  * np.sqrt(ns / PHI_CL)
+    print("\n  Geometric crowding diagnostics (M3_SPT_active_frac and M5_SPT_size_arrest):")
     for mname in ["M3_SPT_active_frac", "M5_SPT_size_arrest"]:
-        print(f"  Geometric crowding diagnostics ({mname}):")
+        print(f"  [{mname}]")
         for Phi in [0.05, 0.09, 0.13, 0.17, 0.20, 0.26, 0.30]:
             o = all_out[mname][Phi]
-            C = o['C']
-            n_cl = o['n_cl']
+            C = o['C']; n_cl = o['n_cl']
             mean_R18 = float(np.dot(Rn_18, C) / n_cl)
             mean_R15 = float(np.dot(Rn_15, C) / n_cl)
             L_cc = 1.0 / np.sqrt(n_cl)
@@ -1036,27 +1274,34 @@ def verify_geometric_crowding_and_phase_comparison(all_out):
             Psi_18 = (A_CL18**2 / (A_COL**2 * PHI_CL)) * (Phi * o['theta_cl']) + Phi * (1.0 - o['theta_cl'])
             v_cl_tp = 0.5 * np.sqrt(np.pi) * V0 * float(np.dot(ns**(-0.5), C) / n_cl) * TAU_P
             print(f"    Phi={Phi:4.2f}: Psi(1.39)={o['Psi']:.3f}, Psi(1.60)={Psi_18:.3f}, L_cc={L_cc:4.1f} um, gap18={gap_18:4.1f} um, gap15={gap_15:4.1f} um, v_cl*tau_p={v_cl_tp:.2f} um")
-    # Halo percolation check: Delaunay edge cutoff d_cut = 3.4 um => halo radius 1.7 um => Psi_halo = (1.7/1.1)^2 * Phi = 2.388*Phi
+
     phi_halo_perc = 0.676 / ((0.5 * D_CUT / A_COL)**2)
-    print(f"  2D continuum disk-halo percolation (r_halo=d_cut/2=1.7 um, eta_c=0.676): Phi_perc,geom = {phi_halo_perc:.3f}")
-    print("  Phase-boundary summary:")
-    print("    Dynamic-clustering onset Phi_on : 0.03-0.05 (Theurkauff 2012: 0.03; Ginot 2015: ~0.05; Raman 2026: 0.025-0.04; Fadda 2023: 0.05-0.10)")
-    print("    Monomer-ME breakdown Phi*_sup   : 0.12-0.15 (supercritical kappa_eff=1 across all 16 non-DB models; Phi*_env ~ 0.12-0.19)")
-    print("    Phoretic CMIPS onset (Fadda 23) : 0.13-0.22 (at Pe=21-30; comparable to or slightly above Phi*)")
-    print("    Au-Pt dense/solid arrest Phi_end: 0.35-0.50 (Theurkauff 2012: 0.50; Ginot 2015 PRX: nominal Phi_max=0.47, EOS min Z at 0.20-0.28)")
+    print(f"\n  2D continuum disk-halo percolation (r_halo=d_cut/2=1.7 um, eta_c=0.676): Phi_perc,geom = {phi_halo_perc:.3f}")
+    print("  Conditional phase-boundary comparison summary:")
+    print("    Dynamic-clustering onset Phi_on       : 0.03-0.05 (Theurkauff 2012: 0.03; Ginot 2015: ~0.05; Raman 2026 SiO2-Pt: ~0.025-0.04)")
+    print("    Ginot et al. (2018) measured window   : 0.05-0.10")
+    print("    Monomer-ME breakdown (CONDITIONAL)    :")
+    print("      - Moderate/strong non-DB breakup    : Phi*_sup ~ 0.12-0.16, Phi*_env60 ~ 0.11-0.21 (M3 lam>=0.20, M4 f_sh>=0.25, M5, M5_sym, M6_thr)")
+    print("      - Weak non-DB breakup               : Phi*_sup ~ 0.14-0.21, Phi*_env60 ~ 0.20-0.29 or >0.30 (M2, M3 lam<=0.15, M4 f_sh<=0.15)")
+    print("      - Dilute/SPT detailed balance (M0,M1): no envelope breakdown up to Phi=0.30 (no true supercritical arrest)")
+    print("    Phoretic CMIPS onset (Fadda et al. 23): 0.12-0.22 (for Pe=21-30)")
+    print("    Geometric Delaunay halo percolation   : ~0.283 (d_cut=3.4 um, a_col=1.1 um)")
+    print("    Au-Pt dense/solid arrest Phi_end      : 0.35-0.50 (Theurkauff 2012: 0.50; Ginot 2015 PRX: nominal Phi_max=0.47)")
+
 
 def main():
     t0 = time.time()
     verify_ginot_baseline()
-    Q_A = verify_aliasing_and_deconvolution()
+    Q_A, f_true_mono = verify_aliasing_and_deconvolution()
     verify_ballistic_kernel(Q_A)
-    all_out = verify_smoluchowski_suite()
-    verify_aliasing_scaling_and_upper_bound(all_out)
-    verify_sensitivity_sweep()
-    verify_geometric_crowding_and_phase_comparison(all_out)
-    print("\n" + "=" * 78)
+    all_out = verify_core_smoluchowski_scenarios(f_true_mono)
+    verify_conditional_kernel_and_strength_sweeps()
+    verify_finite_nmax_convergence(all_out)
+    verify_aliasing_and_geometry(all_out)
+    print("\n" + "=" * 84)
     print(f"ALL VERIFICATION CHECKS PASSED (runtime: {time.time() - t0:.2f} s)")
-    print("=" * 78)
+    print("=" * 84)
+
 
 if __name__ == '__main__':
     main()
