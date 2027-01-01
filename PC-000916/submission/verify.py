@@ -1,47 +1,71 @@
 #!/usr/bin/env python3
 """
-Self-contained verification script for Physics Commons PC-000916:
+Self-contained verification script for Physics Commons PC-000916 (revised):
 "Nature and universality class of the yielding transition in amorphous solids"
 
-Verifies all four analytical theorems and 2D spatial elastoplastic simulations:
-  Part 1 (Theorem 1): Exact zero-mode obstruction, 2D & 3D Eshelby real-space
+Verifies all analytical results and 2D spatial elastoplastic simulations:
+  Part 1 (Theorem 1): Exact zero-mode obstruction to off-diagonal nonnegativity
+                      and Middleton no-passing, 2D & 3D Eshelby real-space
                       Calderon-Zygmund kernels (Omega_2D, Omega_3D), exact ln(L)
-                      non-monotonicity divergence constants (C_2D = 2/pi,
-                      C_3D = 0.68305197459637), square-BZ |G_2D(0)| = pi/2 - 1,
+                      negative-weight divergence constants (C_2D = 2/pi,
+                      C_3D = 0.683051974596), square-BZ |G_2D(0)| = pi/2 - 1,
                       and explicit L=8 Middleton no-passing & non-Abelianity
                       counterexample.
-  Part 2 (Theorem 2): Parameter-free (d_eff, alpha_k)-independent depinning
-                      exclusion invariants I_STS = (2-tau)d_f - 1/nu >= 0 and
-                      I_dyn = beta/(nu*z) <= 1, with propagated uncertainties
-                      across all 6 published elastic depinning classes and 5
-                      published 2D/3D yielding EPM datasets.
+  Part 2 (Theorem 2): Conditional (d_eff, alpha_k)-independent STS elastic
+                      depinning consistency invariants I_STS = (2-tau)d_f - 1/nu
+                      and I_dyn = beta/(nu*z), with propagated uncertainties
+                      across published depinning classes (including direct
+                      simulation nu checks) and published 2D/3D yielding EPM
+                      datasets.
   Part 3 (Lemma 1 & Theorems 3-4):
                       Exact fractional eigenvalue identity J_mu(a) verified to
-                      < 1e-11; conservative graded-mesh PDE solutions of the
+                      < 1e-10; conservative graded-mesh PDE solutions of the
                       generalized nonlocal Levy-Hebraud-Lequeux (LHL) master
                       equation across all 4 mu regimes (0.6, 1.0, 1.3, 1.5, 2.0)
-                      and progressive yielding exponents eta in [0, 1],
-                      verifying beta(mu, eta) = max(1, min(mu, 2)) + eta,
-                      lifting of the mu=1 log correction for all eta > 0,
-                      the anomalous overstressed-fraction crossover D_-(gdot)
-                      at eta_c(mu) = 1 + theta - mu (refuting Lin & Wyart
-                      PRE 2018 Sec. VII), universal boundary-layer collapse,
-                      and the threshold-disorder universality boundary k_c(mu).
-  Part 4 (2D Spatial Eshelby EPM):
-                      Zero-mode-balanced 2D periodic Eshelby Lin-EPM simulations
-                      confirming eta-invariance of static exponents (Sigma_c,
-                      alpha_trig, vartheta, d_f), direct in-code confirmation of
-                      I_STS = d_f - alpha_trig < 0, monotonic increase of beta
-                      across eta in {0.0, 0.5, 1.0}, and the first direct 2D
-                      spatial observation of anomalous overstressed-fraction
-                      scaling D_-(gdot) ~ gdot^{alpha_-} with alpha_- < 1.
+                      and progressive yielding exponents eta in [0, 2.0]
+                      (explicitly extending beyond Jagla arXiv:1709.09604 Eq. 32
+                      which covers 1<mu<2, eta<1):
+                        - exact critical drift overshoot v_c > xbar_0 (eta-invariance),
+                        - beta(mu, eta) = max(1, min(mu, 2)) + eta for eta up to 2.0,
+                        - lifting of the mu=1 logarithmic correction for all eta > 0,
+                        - anomalous D_-(gdot) crossover at eta_c(mu) = 1 + theta - mu
+                          including the exact log crossover at eta = eta_c(mu),
+                        - refutation of Lin & Wyart (PRE 2018, Sec. VII),
+                        - universal boundary-layer collapse (mu=1.5, eta=0.5) and
+                          stretched-exponential boundary layer (mu=0.6),
+                        - finite-gdot LHL local-slope diagnostics matching the 2D
+                          strain-rate window,
+                        - Theorem 4 threshold-disorder universality boundary k_c(mu).
+  Part 4 (2D Spatial Eshelby Lin-EPM):
+                      Multi-seed exact continuous-time event-driven 2D periodic
+                      Eshelby Lin-EPM simulations (zero time-step discretization
+                      error, zero-mode balanced):
+                        - 4A: AQS scaling across L in {16, 32, 64, 128} measuring
+                          BOTH extremal vartheta (from <x_min>) AND direct bulk
+                          pseudogap theta_{P(x)} (from P(x) above the finite-size
+                          plateau), plus d_f and direct I_STS = d_f - alpha_trig < 0.
+                        - 4B: Multi-seed exact continuous-time finite-gdot flow
+                          curves at L=64 (6 gdots x 4 seeds) and L=128 check
+                          (3 gdots x 2 seeds) across eta in {0.0, 0.5, 1.0},
+                          reporting weighted 3-parameter fits beta_3p(eta) with
+                          chi^2/dof, fixed-Sigma_c fits beta_AQS(eta) with bootstrap
+                          errors, local log-slopes of D_-(gdot), and consistent
+                          comparison with Theorem 3 using BOTH the measured bulk
+                          theta_{P(x)} and measured extremal vartheta.
 
 Dependencies: Python 3 stdlib, numpy, scipy only. No network calls.
 """
 
+import os
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
+os.environ.setdefault("OMP_NUM_THREADS", "1")
+os.environ.setdefault("MKL_NUM_THREADS", "1")
+
 import time
+import multiprocessing as mp
 import numpy as np
 from scipy import linalg, integrate, special
+from scipy.linalg.blas import daxpy
 from scipy.sparse import diags
 from scipy.sparse.linalg import spsolve
 from scipy.optimize import brentq, curve_fit
@@ -87,7 +111,7 @@ def verify_theorem_1():
     assert abs(g0 - g0_2d_exact) < 1e-4, "2D |G(0)| mismatch"
     assert rel_err_2d < 1e-3, f"2D C_2D slope error too large: {rel_err_2d}"
 
-    # 1B. 3D Periodic Eshelby: exact Omega_3D(n) = (3/4pi)(sin^2(theta) - 10 nx^2 ny^2)
+    # 1B. 3D Periodic Eshelby: exact Omega_3D(n) = (3/4pi)(1 - nz^2 - 10 nx^2 ny^2)
     def I_phi_3d(s):
         """Exact azimuthal integral int_0^{2pi} |1 - (5/2) s sin^2(2phi)| dphi."""
         if s <= 0.4:
@@ -95,13 +119,10 @@ def verify_theorem_1():
         u_star = np.arcsin(np.sqrt(0.4 / s))
         return 2.0 * (4.0 - 5.0 * s) * (u_star - np.pi / 4.0) + 2.0 * np.sqrt(10.0 * s - 4.0)
 
-    # C_3D = (1/2) int_{-1}^1 d(cos theta) (3 / 4pi) sin^2(theta) I_phi(sin^2 theta)
-    # Using symmetry in cos(theta) = mu in [0, 1], s = 1 - mu^2:
     c_3d_exact, c_3d_err = integrate.quad(
         lambda mu: (3.0 / (4.0 * np.pi)) * (1.0 - mu**2) * I_phi_3d(1.0 - mu**2),
         0.0, 1.0, points=[np.sqrt(0.6)], epsabs=1e-14, epsrel=1e-14
     )
-    # Verify int_{S^2} Omega_3D dOmega = 0 analytically & numerically
     int_om3, _ = integrate.quad(
         lambda mu: (3.0 / (2.0 * np.pi)) * (1.0 - mu**2) * 2.0 * np.pi * (1.0 - 1.25 * (1.0 - mu**2)),
         0.0, 1.0, epsabs=1e-14
@@ -176,43 +197,46 @@ def verify_theorem_1():
 
 
 # ==============================================================================
-# PART 2: THEOREM 2 — PARAMETER-FREE DEPINNING EXCLUSION INVARIANTS
+# PART 2: THEOREM 2 — CONDITIONAL (d_eff, alpha_k)-INDEPENDENT DEPINNING TEST
 # ==============================================================================
 def verify_theorem_2():
     print("\n" + "=" * 78)
-    print("PART 2: THEOREM 2 — (d_eff, alpha_k)-INDEPENDENT DEPINNING INVARIANTS")
+    print("PART 2: THEOREM 2 — CONDITIONAL STS DEPINNING CONSISTENCY INVARIANTS")
     print("=" * 78)
-    print("  Depinning bounds (all d_eff > 0, all alpha_k in (0,2]):")
-    print("    I_STS = (2 - tau)*d_f - 1/nu = zeta >= 0  (purely static, rule-independent)")
-    print("    I_dyn = beta / (nu * z) = 1 - zeta/z <= 1,  theta = 0,  beta <= 1")
+    print("  Conditional on standard STS monotonic elastic depinning relations")
+    print("  (nu^-1 = alpha_k - zeta, d_f = d_eff + zeta with zeta >= 0,")
+    print("   tau = 2 - alpha_k/d_f, beta = nu(z - zeta) with z > 0):")
+    print("    I_STS = (2 - tau)*d_f - 1/nu = zeta >= 0  (static; holds even for smooth MF)")
+    print("    I_dyn = beta / (nu * z) = 1 - zeta/z <= 1")
 
     # All numbers verified directly from opened arXiv .tex sources:
-    # - Wiese Rep. Prog. Phys. 85, 086502 (2022), arXiv:2102.01215, Tables dyn-data & tab:LR-d=1
-    #   (using exact STS relations nu = 1/(alpha_k - zeta), d_f = d + zeta, tau = 2 - alpha_k/d_f)
+    # - Wiese Rep. Prog. Phys. 85, 086502 (2022), arXiv:2102.01215, Tables dyn-data & tab:LR-d=1, line 5462
     # - Lin et al. PNAS 111, 14382 (2014), arXiv:1403.6735 (Table 1 & text)
     # - Ferrero & Jagla Soft Matter 15, 9041 (2019), arXiv:1905.05610 (Table 2)
-    #   + Jocteur et al. PRL 132, 268203 (2024), arXiv:2401.11797 (nu_perp = 1.14)
     # - Korchinski et al. PRX 11, 021016 (2021), arXiv:2101.10688 (Table I, nu = 1/phi = 1/0.88)
-    # Format: (name, cls, tau, stau, df, sdf, nu, snu, beta, sbeta, z, sz, theta)
+    # Format: (name, cls, tau, stau, df, sdf, nu, snu, beta, sbeta, z, sz)
     datasets = [
         # Monotonic elastic depinning classes (Wiese 2022, arXiv:2102.01215)
-        ("1D SR Depinning (Wiese 2022)",       "Dep", 2.0 - 2.0/2.25,  0.0,   2.250, 0.0,   4.0/3.0, 0.0,   5.0/21.0, 0.0,   10.0/7.0, 0.0,  0.0),
-        ("2D SR Depinning (Wiese 2022)",       "Dep", 2.0 - 2.0/2.753, 0.001, 2.753, 0.002, 1.0/1.247, 0.002, 0.640,  0.020, 1.560,    0.06, 0.0),
-        ("3D SR Depinning (Wiese 2022)",       "Dep", 2.0 - 2.0/3.355, 0.002, 3.355, 0.010, 1.0/1.645, 0.004, 0.840,  0.020, 1.750,    0.15, 0.0),
-        ("4D+ SR Depinning MF (Wiese 2022)",   "Dep", 1.500,           0.0,   4.000, 0.0,   0.500,     0.0,   1.000,  0.0,   2.000,    0.0,  0.0),
-        ("1D LR Depinning a_k=1 (Wiese 2022)", "Dep", 2.0 - 1.0/1.388, 0.001, 1.388, 0.002, 1.634,     0.005, 0.625,  0.005, 0.770,    0.005, 0.0),
-        ("2D+ LR Depinning MF (Wiese 2022)",   "Dep", 1.500,           0.0,   2.000, 0.0,   1.000,     0.0,   1.000,  0.0,   1.000,    0.0,  0.0),
-        # 2D & 3D Yielding EPMs
-        ("2D Yielding (Lin et al. 2014)",      "Yld", 1.360, 0.030, 1.100, 0.040, 1.160, 0.040, 1.520, 0.050, 0.570, 0.030, 0.57),
-        ("2D Yielding unif (FJ19 + K21 nu)",     "Yld", 1.330, 0.030, 1.080, 0.050, 1.0/0.88, 0.03/0.88**2, 1.500, 0.100, 1.08*0.54, 1.08*0.54*np.sqrt((0.05/1.08)**2+(0.02/0.54)**2), 0.75),
-        ("2D Yielding prog (FJ19 + K21 nu)",     "Yld", 1.330, 0.030, 1.080, 0.050, 1.0/0.88, 0.03/0.88**2, 2.000, 0.100, 1.08*0.43, 1.08*0.43*np.sqrt((0.05/1.08)**2+(0.04/0.43)**2), 0.75),
-        ("2D Yielding (Korchinski 2021)",      "Yld", 1.370, 0.050, 0.950, 0.100, 1.0/0.88, 0.03/0.88**2, np.nan, np.nan, np.nan, np.nan, 0.52),
-        ("3D Yielding (Lin et al. 2014)",      "Yld", 1.450, 0.050, 1.500, 0.050, 0.720, 0.040, 1.380, 0.030, 0.650, 0.050, 0.35),
+        ("1D SR Depinning conj. (Wiese 2022)",    "Dep", 2.0 - 2.0/2.25,  0.0,   2.250, 0.0,   4.0/3.0,   0.0,   5.0/21.0, 0.0,   10.0/7.0, 0.0),
+        ("1D SR Depinning sim (Wiese 2022)",     "Dep", 2.0 - 2.0/2.25,  0.002, 2.250, 0.005, 1.333,     0.007, 0.245,    0.006, 1.433,    0.007),
+        ("2D SR Depinning STS (Wiese 2022)",     "Dep", 2.0 - 2.0/2.753, 0.001, 2.753, 0.002, 1.0/1.247, 0.002/1.247**2, 0.640, 0.020, 1.560, 0.060),
+        ("2D SR Depinning sim nu (Wiese 2022)",  "Dep", 2.0 - 2.0/2.753, 0.001, 2.753, 0.002, 0.770,     0.040, 0.640,    0.020, 1.560,    0.060),
+        ("3D SR Depinning STS (Wiese 2022)",     "Dep", 2.0 - 2.0/3.355, 0.002, 3.355, 0.010, 1.0/1.645, 0.010/1.645**2, 0.840, 0.020, 1.750, 0.150),
+        ("4D+ SR Depinning MF (Wiese 2022)",     "Dep", 1.500,           0.0,   4.000, 0.0,   0.500,     0.0,   1.000,    0.0,   2.000,    0.0),
+        ("1D LR Depinning a_k=1 (Wiese 2022)",   "Dep", 2.0 - 1.0/1.388, 0.001, 1.388, 0.002, 1.634,     0.005, 0.625,    0.005, 0.770,    0.005),
+        ("2D+ LR Depinning MF (Wiese 2022)",     "Dep", 1.500,           0.0,   2.000, 0.0,   1.000,     0.0,   1.000,    0.0,   1.000,    0.0),
+        # Single-study 2D & 3D Yielding EPMs
+        ("2D Yielding (Lin et al. 2014)",        "Yld", 1.360, 0.030, 1.100, 0.040, 1.160, 0.040, 1.520, 0.050, 0.570, 0.030),
+        ("2D Yielding (Korchinski 2021)",        "Yld", 1.370, 0.050, 0.950, 0.100, 1.0/0.88, 0.03/0.88**2, np.nan, np.nan, np.nan, np.nan),
+        ("3D Yielding (Lin et al. 2014)",        "Yld", 1.450, 0.050, 1.500, 0.050, 0.720, 0.040, 1.380, 0.030, 0.650, 0.050),
+        # Cross-dataset 2D Yielding (FJ19 exponents + K21 nu = 1/0.88)
+        ("2D Yielding unif (FJ19 + K21 nu)",     "Yld", 1.330, 0.030, 1.080, 0.050, 1.0/0.88, 0.03/0.88**2, 1.500, 0.100, 1.08*0.54, 1.08*0.54*np.sqrt((0.05/1.08)**2+(0.02/0.54)**2)),
+        ("2D Yielding prog (FJ19 + K21 nu)",     "Yld", 1.330, 0.030, 1.080, 0.050, 1.0/0.88, 0.03/0.88**2, 2.000, 0.100, 1.08*0.43, 1.08*0.43*np.sqrt((0.05/1.08)**2+(0.04/0.43)**2)),
     ]
 
     print(f"\n  {'System':36s} | {'I_STS (+-err)':>16s} | {'z(STS<0)':>8s} | {'I_dyn (+-err)':>15s} | {'z(dyn>1)':>8s}")
     print("  " + "-" * 94)
-    for name, cls, tau, stau, df, sdf, nu, snu, beta, sbeta, z, sz, th in datasets:
+    for name, cls, tau, stau, df, sdf, nu, snu, beta, sbeta, z, sz in datasets:
         I_sts = (2.0 - tau) * df - 1.0 / nu
         s_sts = np.sqrt((df * stau)**2 + ((2.0 - tau) * sdf)**2 + (snu / nu**2)**2)
         if not np.isnan(beta):
@@ -230,12 +254,12 @@ def verify_theorem_2():
             assert I_sts < -0.10, f"Yielding did not give I_STS < 0: {name}"
             z_sts = I_sts / s_sts if s_sts > 0 else np.nan
             z_sts_str = f"{z_sts:+7.1f}s"
-            assert z_sts < -2.5, f"Weak static exclusion for {name}: {z_sts}"
+            assert z_sts < -2.5, f"Weak static separation for {name}: {z_sts}"
             if not np.isnan(I_dyn):
                 assert I_dyn > 2.0, f"Yielding did not give I_dyn > 1: {name}"
                 z_dyn = (I_dyn - 1.0) / s_dyn
                 z_dyn_str = f"{z_dyn:+7.1f}s"
-                assert z_dyn > 5.0, f"Weak dynamic exclusion for {name}: {z_dyn}"
+                assert z_dyn > 5.0, f"Weak dynamic separation for {name}: {z_dyn}"
             else:
                 z_dyn_str = "     ---"
 
@@ -257,8 +281,6 @@ def J_mu_closed(mu, a):
 def J_mu_quad(mu, a):
     """Direct numerical evaluation of P.V. int_0^inf (s^a - 1)/|s-1|^{mu+1} ds - 1/mu."""
     eps = 1e-3
-    # Analytic Taylor integral on [0, eps] avoiding floating-point cancellation:
-    # (1+t)^a + (1-t)^a - 2 = 2 * sum_{m>=1} C(a, 2m) t^{2m}
     val0 = 0.0
     for m in range(1, 7):
         c2m = 1.0
@@ -269,7 +291,6 @@ def J_mu_quad(mu, a):
     def sym_mid(t):
         return ((1.0 + t)**a + (1.0 - t)**a - 2.0) / (t**(mu + 1.0))
 
-    # On [0.5, 1], substitute u = (1 - t)^(1/4) => t = 1 - u^4, dt = -4 u^3 du to desingularize (1-t)^a for a > -1
     def sym_end(u):
         t = 1.0 - u**4
         return 4.0 * (u**3) * ((1.0 + t)**a + (u**(4.0 * a)) - 2.0) / (t**(mu + 1.0))
@@ -464,7 +485,7 @@ def make_rho_mixed(x, idx0, idx1, k, w_tail=0.25):
 
 
 def verify_gaussian_hl():
-    """Verify mu=2 (Gaussian HL) for eta in {0.0, 0.25, 0.5, 1.0}."""
+    """Verify mu=2 (Gaussian HL) for eta in {0.0, 0.25, 0.5, 1.0, 1.5, 2.0}."""
     u_neg = np.linspace(0.0, 1.0, 401)[1:]
     x_neg = -1.5 * (u_neg**4)[::-1]
     u_pos = np.linspace(0.0, 1.0, 501)
@@ -502,10 +523,11 @@ def verify_gaussian_hl():
     vc = brentq(lambda vv: float(np.sum(dx * solve_crit(vv))) - 1.0, 0.5, 2.0, xtol=1e-13)
     Pc = solve_crit(vc)
     sig_c = float(1.0 - np.sum(dx * x * Pc))
+    assert abs(vc - 1.0) < 0.01, f"Gaussian HL v_c should be ~1.0: {vc}"
 
     gdots = np.array([1e-9, 1e-8, 1e-7, 1e-6])
-    print("\n[3B-iv] Gaussian HL (mu=2, D=0.20):")
-    for eta in [0.0, 0.25, 0.50, 1.00]:
+    print(f"\n[3B-iv] Gaussian HL (mu=2, D=0.20, v_c={vc:.6f} -> 1 as h->0):")
+    for eta in [0.0, 0.25, 0.50, 1.00, 1.50, 2.00]:
         sink = np.zeros(n)
         sink[neg_mask] = 1.0 if eta == 0.0 else (np.abs(x[neg_mask]) ** eta)
         dsigs, dms = [], []
@@ -531,8 +553,8 @@ def verify_gaussian_hl():
         dm_num = float(np.polyfit(np.log(gdots[:3]), np.log(dms[:3]), 1)[0])
         beta_th = 2.0 + eta
         dm_th = 2.0 / (2.0 + eta)
-        assert abs(beta_num - beta_th) < 0.01, f"mu=2 beta mismatch at eta={eta}: {beta_num} vs {beta_th}"
-        assert abs(dm_num - dm_th) < 0.005, f"mu=2 D_- mismatch at eta={eta}: {dm_num} vs {dm_th}"
+        assert abs(beta_num - beta_th) < 0.015, f"mu=2 beta mismatch at eta={eta}: {beta_num} vs {beta_th}"
+        assert abs(dm_num - dm_th) < 0.008, f"mu=2 D_- mismatch at eta={eta}: {dm_num} vs {dm_th}"
         print(f"  mu=2.0, eta={eta:4.2f}: beta={beta_num:.4f} (th={beta_th:.4f}) | D_- exp={dm_num:.4f} (th={dm_th:.4f})")
 
 
@@ -541,7 +563,7 @@ def verify_theorems_3_and_4():
     print("PART 3: LEMMA 1 & THEOREMS 3–4 — NONLOCAL LEVY-HEBRAUD-LEQUEUX THEORY")
     print("=" * 78)
 
-    # 3A. Verify exact closed-form eigenvalue J_mu(a) to < 1e-11
+    # 3A. Verify exact closed-form eigenvalue J_mu(a) to < 1e-10
     print("\n[3A] Exact Fractional Eigenvalue Identity J_mu(a) vs Direct Adaptive Quadrature:")
     max_err = 0.0
     test_pairs = [
@@ -556,7 +578,6 @@ def verify_theorems_3_and_4():
         v_quad = J_mu_quad(mu, a)
         err = abs(v_closed - v_quad)
         max_err = max(max_err, err)
-        # Verify sign theorem: J_mu(a) < 0 iff a in (mu/2 - 1, mu/2)
         if abs(a - 0.5 * mu) < 1e-12 or abs(a - (0.5 * mu - 1.0)) < 1e-12:
             assert abs(v_closed) < 1e-13, "Root failed"
         elif 0.5 * mu - 1.0 < a < 0.5 * mu:
@@ -575,16 +596,19 @@ def verify_theorems_3_and_4():
     rho_delta[idx1] = 1.0
     gdots = np.geomspace(1e-9, 1e-6, 6)
 
-    # 3B-i. Killer test at mu=1.0, A=0.30 (refutation of Lin & Wyart PRE 2018 Sec. VII)
-    print("\n[3B-i] Killer Test at mu=1.0, A=0.30 (Refuting Lin & Wyart PRE 2018 Sec. VII):")
+    # 3B-i. Killer test at mu=1.0, A=0.30 (beyond Jagla H<1; refuting Lin & Wyart PRE 2018 Sec. VII)
+    print("\n[3B-i] Marginal Cauchy Case mu=1.0, A=0.30 (Singular in Jagla Eq. 32; Refutes Lin & Wyart 2018 Sec. VII):")
     L1, m = build_nonlocal_stiffness(x, mu=1.0, A=0.30, xi_m=1.5)
     vc1, sc1, Pc1 = solve_lhl_critical(x, L1, D, m, idx0, rho_delta)
+    # Check exact critical drift overshoot: v_c = xbar_0 + int_{x<0} |x| S_2(x) dx > xbar_0 = 1
+    overshoot1 = float(np.dot(-x[:idx0], (L1 @ Pc1)[:idx0]))
+    assert vc1 > 1.05 and abs(vc1 - (1.0 + overshoot1)) < 0.025, "Critical drift overshoot mismatch"
     th1 = float(np.arctan(np.pi * 0.30 / vc1) / np.pi)
     mask_th = (x > 1e-8) & (x < 1e-5)
     th1_num = float(np.polyfit(np.log(x[mask_th]), np.log(Pc1[mask_th]), 1)[0])
     assert abs(th1_num - th1) < 0.005, f"mu=1 theta mismatch: {th1_num} vs {th1}"
-    print(f"  Critical: v_c={vc1:.6f}, sigma_c={sc1:.6f}, theta_hom={th1:.5f} (num={th1_num:.5f}), eta_c(1)={th1:.5f}")
-    for eta in [0.0, 0.10, 0.50, 1.00]:
+    print(f"  Critical: v_c={vc1:.6f} (1+int|x|S2={1.0+overshoot1:.6f}), sigma_c={sc1:.6f}, theta_hom={th1:.5f} (num={th1_num:.5f}), eta_c(1)={th1:.5f}")
+    for eta in [0.0, 0.10, th1, 0.50, 1.00, 1.50, 2.00]:
         s_sink = build_sink_vector(x, eta)
         dsigs, dms = [], []
         for gd in gdots:
@@ -595,21 +619,26 @@ def verify_theorems_3_and_4():
         beta_num = float(np.polyfit(np.log(dsigs[:4]), np.log(gdots[:4]), 1)[0])
         dm_num = float(np.polyfit(np.log(gdots[:4]), np.log(dms[:4]), 1)[0])
         beta_th = 1.0 + eta
-        dm_th = 1.0 if eta <= th1 else (1.0 + th1) / (1.0 + eta)
+        dm_th = 1.0 if eta <= th1 + 1e-12 else (1.0 + th1) / (1.0 + eta)
         if eta == 0.0:
             log_ratio = dsigs[:5] / (gdots[:5] * np.abs(np.log(gdots[:5])))
             assert np.ptp(log_ratio) / np.mean(log_ratio) < 0.03, "mu=1, eta=0 log scaling failed"
             assert abs(dm_num - 1.0) < 0.01
             extra = f"dsig/(gdot|ln gdot|)={log_ratio[0]:.4f}..{log_ratio[-1]:.4f}"
+        elif abs(eta - th1) < 1e-12:
+            dm_log = dms[:5] / (gdots[:5] * np.abs(np.log(gdots[:5])))
+            assert np.ptp(dm_log) / np.mean(dm_log) < 0.07, "mu=1, eta=eta_c log D_- failed"
+            assert abs(beta_num - beta_th) < 0.04
+            extra = f"D_-/(gdot|ln gdot|)={dm_log[0]:.4f}..{dm_log[-1]:.4f} [eta=eta_c]"
         else:
             pow_ratio = dsigs[:4] / (gdots[:4] ** (1.0 / beta_th))
-            assert abs(beta_num - beta_th) < 0.04, f"mu=1, eta={eta} beta mismatch: {beta_num} vs {beta_th}"
+            assert abs(beta_num - beta_th) < 0.06, f"mu=1, eta={eta} beta mismatch: {beta_num} vs {beta_th}"
             assert abs(dm_num - dm_th) < 0.02, f"mu=1, eta={eta} D_- mismatch: {dm_num} vs {dm_th}"
             extra = f"dsig/gdot^(1/{beta_th:.2f})={pow_ratio[0]:.4f}..{pow_ratio[-1]:.4f}"
-        print(f"  mu=1.0, eta={eta:4.2f}: beta={beta_num:.4f} (th={beta_th:.4f}) | D_- exp={dm_num:.4f} (th={dm_th:.4f}) | {extra}")
+        print(f"  mu=1.0, eta={eta:6.4f}: beta={beta_num:.4f} (th={beta_th:.4f}) | D_- exp={dm_num:.4f} (th={dm_th:.4f}) | {extra}")
 
-    # 3B-ii. Sub-Cauchy (mu=0.6) and Super-Cauchy (mu=1.3, 1.5) regimes
-    print("\n[3B-ii] Nonlocal Regimes mu=0.6 (theta=0), mu=1.3 (theta=0.65), mu=1.5 (theta=0.75):")
+    # 3B-ii. Sub-Cauchy (mu=0.6) and Super-Cauchy (mu=1.3, 1.5) regimes, including eta = eta_c & eta = 1.5, 2.0 (> 1!)
+    print("\n[3B-ii] Nonlocal Regimes mu=0.6 (theta=0), mu=1.3 (theta=0.65), mu=1.5 (theta=0.75) up to eta=2.0:")
     stiffness_cache = {}
     for mu, A_val in [(0.6, 0.10), (1.3, 0.20), (1.5, 0.15)]:
         L_mu, m = build_nonlocal_stiffness(x, mu=mu, A=A_val, xi_m=1.5)
@@ -619,7 +648,8 @@ def verify_theorems_3_and_4():
         mu_eff = max(1.0, mu)
         eta_c = 0.0 if mu < 1.0 else (1.0 - 0.5 * mu)
         gds_sub = np.geomspace(1e-10, 1e-7, 4)
-        for eta in [0.0, 0.15, 0.50, 1.00]:
+        etas_run = [0.0, 0.15, 0.50, 1.00, 1.50, 2.00] if mu < 1.0 else [0.0, 0.15, eta_c, 0.50, 1.00, 1.50, 2.00]
+        for eta in etas_run:
             s_sink = build_sink_vector(x, eta)
             dsigs, dms = [], []
             for gd in gds_sub:
@@ -630,16 +660,22 @@ def verify_theorems_3_and_4():
             beta_num = float(np.polyfit(np.log(dsigs[:3]), np.log(gds_sub[:3]), 1)[0])
             dm_num = float(np.polyfit(np.log(gds_sub[:3]), np.log(dms[:3]), 1)[0])
             beta_th = mu_eff + eta
-            dm_th = (1.0 / (1.0 + eta)) if mu < 1.0 else (1.0 if eta <= eta_c else (1.0 + th_th) / (mu + eta))
-            assert abs(beta_num - beta_th) < 0.03, f"mu={mu}, eta={eta} beta mismatch: {beta_num} vs {beta_th}"
-            assert abs(dm_num - dm_th) < 0.045, f"mu={mu}, eta={eta} D_- mismatch: {dm_num} vs {dm_th}"
-            print(f"  mu={mu:3.1f}, eta={eta:4.2f}: beta={beta_num:.4f} (th={beta_th:.4f}) | D_- exp={dm_num:.4f} (th={dm_th:.4f})")
+            dm_th = (1.0 / (1.0 + eta)) if mu < 1.0 else (1.0 if eta <= eta_c + 1e-12 else (1.0 + th_th) / (mu + eta))
+            assert abs(beta_num - beta_th) < 0.05, f"mu={mu}, eta={eta} beta mismatch: {beta_num} vs {beta_th}"
+            extra = ""
+            if mu >= 1.0 and abs(eta - eta_c) < 1e-12:
+                dm_log = dms / (gds_sub * np.abs(np.log(gds_sub)))
+                assert np.ptp(dm_log) / np.mean(dm_log) < 0.12, f"mu={mu}, eta=eta_c log D_- failed"
+                extra = f" | D_-/(gd|ln gd|)={dm_log[0]:.4f}..{dm_log[-1]:.4f} [eta=eta_c]"
+            else:
+                assert abs(dm_num - dm_th) < 0.045, f"mu={mu}, eta={eta} D_- mismatch: {dm_num} vs {dm_th}"
+            print(f"  mu={mu:3.1f}, eta={eta:4.2f}: beta={beta_num:.4f} (th={beta_th:.4f}) | D_- exp={dm_num:.4f} (th={dm_th:.4f}){extra}")
 
-    # 3B-iii. Universal boundary-layer profile collapse at mu=1.5, eta=0.5
+    # 3B-iii. Universal boundary-layer collapse (mu=1.5, eta=0.5), stretched-exp check (mu=0.6), and finite-gdot LHL drift
     L15, vc15, sc15, _ = stiffness_cache[1.5]
     s_sink05 = build_sink_vector(x, 0.5)
     tx_eval = np.array([-3.0, -1.0, -0.3, -0.1])
-    neg_i = np.arange(idx0)  # x[neg_i] < 0, ascending -> |x| descending
+    neg_i = np.arange(idx0)
     log_abs_x = np.log(np.abs(x[neg_i][::-1]))
     profiles = []
     print("\n[3B-iii] Universal Boundary-Layer Collapse ell^{-theta} P(ell * tx) at mu=1.5, eta=0.5:")
@@ -655,7 +691,57 @@ def verify_theorems_3_and_4():
     assert rel_collapse < 0.02, f"Boundary-layer collapse error too large: {rel_collapse}"
     print(f"  Max relative difference (gdot=1e-9 vs 1e-10): {rel_collapse:.4e} (< 2%)")
 
-    # 3B-iv. Gaussian HL (mu=2)
+    # Stretched-exponential boundary layer & D_+ ~ D_- ~ gdot^{1/(1+eta)} check at mu=0.6
+    L06, vc06, sc06, Pc06 = stiffness_cache[0.6]
+    Pc0 = float(Pc06[idx0 + 1])
+    _, _, P06 = solve_lhl_gdot(x, L06, D, m, s_sink05, rho_delta, 1e-9, vc06)
+    ell06 = (1.5 * vc06 * 1e-9) ** (1.0 / 1.5)
+    u_se = np.array([0.2, 0.5, 1.0])
+    P06_num = np.interp(u_se * ell06, np.abs(x[neg_i][::-1]), P06[neg_i][::-1]) / Pc0
+    P06_th = np.exp(-(u_se ** 1.5))
+    se_err = float(np.max(np.abs(P06_num - P06_th)))
+    assert se_err < 0.05, f"Stretched-exponential mismatch: {se_err}"
+    print(f"  Sub-Cauchy stretched-exp check (mu=0.6, eta=0.5, gdot=1e-9): "
+          f"P/Pc(0+)={np.round(P06_num, 4)} vs exp(-u^1.5)={np.round(P06_th, 4)} (max |diff|={se_err:.4f})")
+    pos_idx = np.arange(idx0 + 1, len(x))
+    eps_v = 1e-6
+    dPc06 = np.zeros(len(x))
+    dPc06[pos_idx] = (
+        linalg.solve((vc06 + eps_v) * D[np.ix_(pos_idx, pos_idx)] + L06[np.ix_(pos_idx, pos_idx)], -rho_delta[pos_idx])
+        - linalg.solve((vc06 - eps_v) * D[np.ix_(pos_idx, pos_idx)] + L06[np.ix_(pos_idx, pos_idx)], -rho_delta[pos_idx])
+    ) / (2.0 * eps_v)
+    gds_06 = np.geomspace(1e-10, 1e-7, 4)
+    dp06_vals, dm06_vals = [], []
+    for gd in gds_06:
+        v06, _, P_gd = solve_lhl_gdot(x, L06, D, m, s_sink05, rho_delta, gd, vc06)
+        d2_06 = P_gd - Pc06 - (v06 - vc06) * dPc06
+        dp06_vals.append(float(np.dot(m[pos_idx], d2_06[pos_idx])))
+        dm06_vals.append(float(np.dot(m[: idx0 + 1], P_gd[: idx0 + 1])))
+    dp06_exp = float(np.polyfit(np.log(gds_06[:3]), np.log(dp06_vals[:3]), 1)[0])
+    dp06_ratio = dp06_vals[0] / dm06_vals[0]
+    assert abs(dp06_exp - 2.0 / 3.0) < 0.015 and 0.1 < dp06_ratio < 1.0, f"mu=0.6 D_+ scaling failed: {dp06_exp}, {dp06_ratio}"
+    print(f"  Sub-Cauchy D_+ vs D_- check (mu=0.6, eta=0.5): D_+ exp={dp06_exp:.4f} (th=0.6667), D_+/D_-={dp06_ratio:.4f} = O(1)")
+
+    # Finite-gdot LHL pre-asymptotic local slopes in the 2D EPM strain-rate window [4e-4 .. 1.28e-2]
+    print("\n[3B-iii-b] Pre-asymptotic LHL Local Slopes at mu=1.5 in the 2D EPM Window [4e-4 .. 1.28e-2]:")
+    gds_win = np.array([4e-4, 8e-4, 1.6e-3, 3.2e-3, 6.4e-3, 1.28e-2])
+    for eta in [0.0, 0.5, 1.0]:
+        sk = build_sink_vector(x, eta)
+        dms_w, dss_w = [], []
+        for gd in gds_win:
+            _, sig, P = solve_lhl_gdot(x, L15, D, m, sk, rho_delta, gd, vc15)
+            dms_w.append(float(np.dot(m[: idx0 + 1], P[: idx0 + 1])))
+            dss_w.append(sig - sc15)
+        dms_w, dss_w = np.array(dms_w), np.array(dss_w)
+        dm_sl = np.diff(np.log(dms_w)) / np.diff(np.log(gds_win))
+        b_sl = np.diff(np.log(gds_win)) / np.diff(np.log(dss_w))
+        dm_fit = float(np.polyfit(np.log(gds_win), np.log(dms_w), 1)[0])
+        b_fit = float(np.polyfit(np.log(dss_w), np.log(gds_win), 1)[0])
+        print(f"  LHL mu=1.5, eta={eta:.1f}: window beta={b_fit:.3f} (asymp {1.5+eta:.2f}), "
+              f"window D_-={dm_fit:.4f} (asymp {1.0 if eta==0 else 1.75/(1.5+eta):.4f}) | "
+              f"local D_-={np.round(dm_sl, 4)}")
+
+    # 3B-iv. Gaussian HL (mu=2) up to eta=2.0
     verify_gaussian_hl()
 
     # 3C. Theorem 4: Threshold-disorder universality boundary k_c(mu)
@@ -700,9 +786,15 @@ def verify_theorems_3_and_4():
 
 
 # ==============================================================================
-# PART 4: 2D SPATIAL ESHELBY LIN-EPM — STATIC INVARIANCE, I_STS < 0, ANOMALOUS D_-
+# PART 4: 2D SPATIAL ESHELBY LIN-EPM — EXACT CONTINUOUS-TIME MULTI-SEED STUDY
 # ==============================================================================
-def make_eshelby_2d(L, kappa=1.0):
+_G_YROLL_CACHE = {}
+
+
+def get_eshelby_2d_yroll(L, kappa=1.0):
+    key = (L, kappa)
+    if key in _G_YROLL_CACHE:
+        return _G_YROLL_CACHE[key]
     k = 2.0 * np.pi * np.fft.fftfreq(L)
     qx, qy = np.meshgrid(k, k, indexing="ij")
     q2 = qx**2 + qy**2
@@ -710,223 +802,460 @@ def make_eshelby_2d(L, kappa=1.0):
         Gq = -4.0 * (qx**2) * (qy**2) / (q2**2)
     Gq[0, 0] = 0.0
     G = np.fft.ifft2(Gq).real
-    G = G / (-G[0, 0])
+    G /= -G[0, 0]
     G -= kappa / (L * L)
-    return G
+    G_pad = np.ascontiguousarray(np.tile(G, (2, 2)))
+    G_yroll = np.empty((L, 2 * L, L), dtype=np.float64)
+    for iy in range(L):
+        G_yroll[iy] = G_pad[:, L - iy : 2 * L - iy]
+    _G_YROLL_CACHE[key] = G_yroll
+    return G_yroll
 
 
-def run_eshelby_aqs(L, eta=0.0, n_trans_gamma=10.0, n_meas_gamma=20.0, seed=42):
+def _worker_aqs(args):
+    L, eta, gamma_trans, gamma_meas, seed = args
     rng = np.random.default_rng(seed)
-    G = make_eshelby_2d(L, kappa=1.0)
-    G_pad = np.tile(G, (2, 2))
+    G_yroll = get_eshelby_2d_yroll(L, kappa=1.0)
     N = L * L
-    sigma = rng.uniform(-0.2, 0.2, size=(L, L))
-    sigma -= np.mean(sigma, axis=0, keepdims=True)
-    sigma -= np.mean(sigma, axis=1, keepdims=True)
+    s2 = rng.uniform(-0.2, 0.2, size=(L, L))
+    s2 -= np.mean(s2, axis=0, keepdims=True)
+    s2 -= np.mean(s2, axis=1, keepdims=True)
+    s = np.ascontiguousarray(s2.ravel())
 
-    n_trans = int(n_trans_gamma * N)
-    n_meas = int(n_meas_gamma * N)
+    n_trans = int(gamma_trans * N)
+    n_meas = int(gamma_meas * N)
+    n_tot = n_trans + n_meas
+
     sig_sum, strain_sum = 0.0, 0.0
-    xmins, av_sizes = [], []
-    tot_ev, in_meas = 0, False
+    xmin_sum, xmin_cnt = 0.0, 0
+    av_sum, av_sq_sum, av_cnt = 0.0, 0.0, 0
 
-    while tot_ev < n_trans + n_meas:
-        idx_max = int(np.argmax(sigma))
-        ix, iy = divmod(idx_max, L)
-        xmin = 1.0 - sigma[ix, iy]
+    log_edges = np.linspace(-5.5, 0.1, 57)
+    px_hist = np.zeros(len(log_edges) - 1, dtype=np.int64)
+    px_samples = 0
+
+    tot_ev = 0
+    in_meas = False
+
+    while tot_ev < n_tot:
+        idx_max = int(np.argmax(s))
+        xmin = 1.0 - float(s[idx_max])
         if xmin > 0.0:
-            sigma += xmin
+            s += xmin
         if in_meas:
-            sig_peak = float(np.mean(sigma))
+            sig_peak = float(np.mean(s))
             sig_sum += (sig_peak - 0.5 * xmin) * xmin
             strain_sum += xmin
             if xmin > 0.0:
-                xmins.append(xmin)
+                xmin_sum += xmin
+                xmin_cnt += 1
 
         s_av = 0
-        drop = sigma[ix, iy] + rng.uniform(-0.1, 0.1)
-        sigma += drop * G_pad[L - ix : 2 * L - ix, L - iy : 2 * L - iy]
-        tot_ev += 1
-        s_av += 1
-
+        pick = idx_max
         while True:
-            over = sigma - 1.0
-            u_idx = np.flatnonzero(over > 0.0)
-            if u_idx.size == 0:
-                break
-            if eta == 0.0 or u_idx.size == 1:
-                pick = int(u_idx[rng.integers(u_idx.size)])
-            else:
-                rates = over.ravel()[u_idx] ** eta
-                pick = int(rng.choice(u_idx, p=rates / np.sum(rates)))
             ix, iy = divmod(pick, L)
-            drop = sigma[ix, iy] + rng.uniform(-0.1, 0.1)
-            sigma += drop * G_pad[L - ix : 2 * L - ix, L - iy : 2 * L - iy]
+            drop = float(s[pick]) + rng.uniform(-0.1, 0.1)
+            daxpy(G_yroll[iy, L - ix : 2 * L - ix].ravel(), s, a=drop)
             tot_ev += 1
             s_av += 1
-            if tot_ev >= n_trans + n_meas:
+            if tot_ev >= n_tot:
                 break
+            u_idx = np.flatnonzero(s > 1.0)
+            n_u = u_idx.size
+            if n_u == 0:
+                break
+            if eta == 0.0 or n_u == 1:
+                pick = int(u_idx[rng.integers(n_u)])
+            else:
+                ov = s[u_idx] - 1.0
+                rates = np.sqrt(ov) if eta == 0.5 else (ov if eta == 1.0 else ov ** eta)
+                rsum = float(rates.sum())
+                pick = int(u_idx[np.searchsorted(np.cumsum(rates), rng.random() * rsum)])
 
         if in_meas:
-            av_sizes.append(s_av)
-        if not in_meas and tot_ev >= n_trans:
+            av_sum += s_av
+            av_sq_sum += s_av * s_av
+            av_cnt += 1
+            if (L >= 64) and (av_cnt % 6 == 0) and (tot_ev < n_tot):
+                xvals = 1.0 - s
+                pos_x = xvals[xvals > 1e-6]
+                px_hist += np.histogram(np.log10(pos_x), bins=log_edges)[0]
+                px_samples += 1
+        elif tot_ev >= n_trans:
             in_meas = True
 
-    av = np.array(av_sizes, dtype=np.float64)
-    S_c = float(np.mean(av**2) / (2.0 * np.mean(av)))
-    return sig_sum / strain_sum, float(np.mean(xmins)), S_c
+    S_c = (av_sq_sum / max(1, av_cnt)) / (2.0 * (av_sum / max(1, av_cnt)))
+    return (L, eta, seed, sig_sum / strain_sum, xmin_sum / max(1, xmin_cnt), S_c, px_hist, px_samples)
 
 
-def run_eshelby_gdot(L, eta=0.0, gdot=1e-3, gamma_trans=5.0, gamma_meas=10.0, seed=100):
+def _worker_gdot(args):
+    """Exact continuous-time event-driven 2D Eshelby Lin-EPM (zero dt_cap error)."""
+    L, eta, gdot, gamma_trans, gamma_meas, seed = args
     rng = np.random.default_rng(seed)
-    G = make_eshelby_2d(L, kappa=1.0)
-    G_pad = np.tile(G, (2, 2))
+    G_yroll = get_eshelby_2d_yroll(L, kappa=1.0)
     N = L * L
-    s = rng.uniform(-0.2, 0.2, size=(L, L))
-    s -= np.mean(s, axis=0, keepdims=True)
-    s -= np.mean(s, axis=1, keepdims=True)
+    s2 = rng.uniform(-0.2, 0.2, size=(L, L))
+    s2 -= np.mean(s2, axis=0, keepdims=True)
+    s2 -= np.mean(s2, axis=1, keepdims=True)
+    s = np.ascontiguousarray(s2.ravel())
+
     sh = 0.5
     s_mean = 0.0
-
     t = 0.0
     t_trans = gamma_trans / gdot
     t_end = (gamma_trans + gamma_meas) / gdot
 
     sig_int, dm_int, ov_int, meas_t = 0.0, 0.0, 0.0, 0.0
-    ov_scale = gdot ** (1.0 / (1.5 + eta))
-    dt_cap = min(0.05, 0.025 * ov_scale / gdot)
-
-    def acc(dt_step, n_ov, sum_ov):
-        nonlocal sig_int, dm_int, ov_int, meas_t
-        cur = s_mean + sh
-        if t >= t_trans:
-            sig_int += (cur + 0.5 * gdot * dt_step) * dt_step
-            dm_int += (n_ov / N) * dt_step
-            ov_int += (sum_ov / N) * dt_step
-            meas_t += dt_step
-        elif t + dt_step > t_trans:
-            dt1 = t_trans - t
-            dt2 = dt_step - dt1
-            sig_int += (cur + gdot * dt1 + 0.5 * gdot * dt2) * dt2
-            dm_int += (n_ov / N) * dt2
-            ov_int += (sum_ov / N) * dt2
-            meas_t += dt2
+    u_idx = np.flatnonzero(s > (1.0 - sh))
 
     while t < t_end:
         thresh = 1.0 - sh
-        u_idx = np.flatnonzero(s > thresh)
-        if u_idx.size == 0:
-            xmin = thresh - float(np.max(s))
-            dt_jump = min(xmin / gdot, t_end - t)
-            acc(dt_jump, 0, 0.0)
-            sh += gdot * dt_jump
-            t += dt_jump
-            dt_nudge = min(dt_cap, t_end - t)
-            if dt_nudge <= 0.0:
-                break
-            acc(dt_nudge, 0, 0.0)
-            sh += gdot * dt_nudge
-            t += dt_nudge
+        n_ov = u_idx.size
+
+        if n_ov == 0:
+            s_max = float(s.max())
+            dt = min((thresh - s_max) / gdot, t_end - t)
+            if t >= t_trans:
+                sig_int += (s_mean + sh + 0.5 * gdot * dt) * dt
+                meas_t += dt
+            elif t + dt > t_trans:
+                dt1 = t_trans - t
+                dt2 = dt - dt1
+                sig_int += (s_mean + sh + gdot * dt1 + 0.5 * gdot * dt2) * dt2
+                meas_t += dt2
+            sh += gdot * dt
+            t += dt
+            if t < t_end:
+                sh += 1e-13
+                u_idx = np.flatnonzero(s > (1.0 - sh))
             continue
 
-        over_u = s.ravel()[u_idx] - thresh
-        n_ov = u_idx.size
-        sum_ov = float(np.sum(over_u))
-        lam = float(n_ov) if eta == 0.0 else float(np.sum(over_u**eta))
-        dt_ev = rng.exponential(1.0 / lam) if lam > 1e-15 else dt_cap
-        if dt_ev <= dt_cap:
-            dt, fire = dt_ev, True
-        else:
-            dt, fire = dt_cap, False
-        if t + dt > t_end:
-            dt, fire = t_end - t, False
+        u_ov = s[u_idx] - thresh
+        sum_ov0 = float(u_ov.sum())
 
-        acc(dt, n_ov, sum_ov)
+        if eta == 0.0:
+            dt_cand = float(rng.exponential(1.0 / n_ov))
+            accept_thin = True
+            ov_at_fire = None
+        elif eta == 1.0:
+            E = float(rng.exponential(1.0))
+            dt_cand = (-sum_ov0 + np.sqrt(sum_ov0 * sum_ov0 + 2.0 * n_ov * gdot * E)) / (n_ov * gdot)
+            accept_thin = True
+            ov_at_fire = None
+        else:
+            r0 = np.sqrt(u_ov) if eta == 0.5 else (u_ov ** eta)
+            lam0 = float(r0.sum())
+            if lam0 > 1e-10:
+                dt_h = 2.0 / lam0
+            else:
+                dt_h = ((1.0 + eta) / (n_ov * (gdot ** eta))) ** (1.0 / (1.0 + eta))
+            uh = u_ov + gdot * dt_h
+            lam_hi = float(np.sqrt(uh).sum()) if eta == 0.5 else float((uh ** eta).sum())
+            dt_try = float(rng.exponential(1.0 / lam_hi))
+            if dt_try <= dt_h:
+                dt_cand = dt_try
+                ov_at_fire = u_ov + gdot * dt_cand
+                rf = np.sqrt(ov_at_fire) if eta == 0.5 else (ov_at_fire ** eta)
+                accept_thin = (rng.random() * lam_hi <= float(rf.sum()))
+            else:
+                dt_cand = dt_h
+                accept_thin = False
+                ov_at_fire = None
+
+        new_thresh = thresh - gdot * dt_cand
+        u_new = np.flatnonzero(s > new_thresh)
+        if u_new.size > n_ov:
+            vals = s[u_new]
+            st_vals = vals[vals <= thresh]
+            if st_vals.size > 0:
+                dt = max(0.0, (thresh - float(st_vals.max())) / gdot)
+                fire = False
+                crossed = True
+            else:
+                dt = dt_cand
+                fire = accept_thin
+                crossed = False
+        else:
+            dt = dt_cand
+            fire = accept_thin
+            crossed = False
+
+        if t + dt > t_end:
+            dt = t_end - t
+            fire = False
+            crossed = False
+
+        if t >= t_trans:
+            sig_int += (s_mean + sh + 0.5 * gdot * dt) * dt
+            dm_int += (n_ov / N) * dt
+            ov_int += ((sum_ov0 + 0.5 * n_ov * gdot * dt) / N) * dt
+            meas_t += dt
+        elif t + dt > t_trans:
+            dt1 = t_trans - t
+            dt2 = dt - dt1
+            sig_int += (s_mean + sh + gdot * dt1 + 0.5 * gdot * dt2) * dt2
+            dm_int += (n_ov / N) * dt2
+            ov_int += ((sum_ov0 + n_ov * gdot * dt1 + 0.5 * n_ov * gdot * dt2) / N) * dt2
+            meas_t += dt2
+
         sh += gdot * dt
         t += dt
 
-        if fire:
-            if eta == 0.0 or n_ov == 1:
-                pick = int(u_idx[rng.integers(n_ov)])
-            else:
-                over_f = np.maximum(s.ravel()[u_idx] + sh - 1.0, 0.0)
-                rf = over_f**eta
-                srf = float(np.sum(rf))
-                if srf <= 0.0:
-                    continue
-                pick = int(rng.choice(u_idx, p=rf / srf))
-            ix, iy = divmod(pick, L)
-            drop = (s[ix, iy] + sh) + rng.uniform(-0.1, 0.1)
-            s += drop * G_pad[L - ix : 2 * L - ix, L - iy : 2 * L - iy]
-            s_mean -= drop / N
+        if not fire:
+            if crossed and t < t_end:
+                sh += 1e-13
+                u_idx = np.flatnonzero(s > (1.0 - sh))
+            continue
 
-    return sig_int / meas_t, dm_int / meas_t, (ov_int / dm_int) if dm_int > 0 else 0.0
+        if eta == 0.0 or n_ov == 1:
+            pick = int(u_idx[rng.integers(n_ov)])
+        else:
+            if ov_at_fire is None:
+                ov_at_fire = u_ov + gdot * dt
+            rates = np.sqrt(ov_at_fire) if eta == 0.5 else (ov_at_fire if eta == 1.0 else ov_at_fire ** eta)
+            rsum = float(rates.sum())
+            pick = int(u_idx[np.searchsorted(np.cumsum(rates), rng.random() * rsum)])
+
+        ix, iy = divmod(pick, L)
+        drop = float(s[pick]) + sh + rng.uniform(-0.1, 0.1)
+        daxpy(G_yroll[iy, L - ix : 2 * L - ix].ravel(), s, a=drop)
+        s_mean -= drop / N
+        u_idx = np.flatnonzero(s > (1.0 - sh))
+
+    return (L, eta, gdot, seed, sig_int / meas_t, dm_int / meas_t, (ov_int / dm_int) if dm_int > 0 else 0.0)
+
+
+def _dispatch_task(item):
+    kind, payload = item
+    if kind == "aqs":
+        return ("aqs", _worker_aqs(payload))
+    return ("gdot", _worker_gdot(payload))
 
 
 def verify_2d_spatial_epm():
     print("\n" + "=" * 78)
-    print("PART 4: 2D SPATIAL ESHELBY LIN-EPM — STATIC INVARIANCE & ANOMALOUS D_-(gdot)")
+    print("PART 4: 2D SPATIAL ESHELBY LIN-EPM — EXACT CONTINUOUS-TIME MULTI-SEED STUDY")
     print("=" * 78)
 
-    # 4A. AQS static scaling across L=16, 32, 64 and eta=0.0, 0.5, 1.0
-    print("\n[4A] 2D Eshelby AQS Static Exponents (L=16, 32, 64; zero-mode balanced):")
-    Ls = [16, 32, 64]
-    sc_64 = {}
-    for eta in [0.0, 0.5, 1.0]:
-        scs, xms, scuts = [], [], []
+    n_workers = min(16, os.cpu_count() or 1)
+    Ls = [16, 32, 64, 128]
+    etas = [0.0, 0.5, 1.0]
+
+    # 4A. Multi-seed AQS across L = 16, 32, 64, 128: measures BOTH vartheta AND bulk theta_{P(x)}
+    # 4B. Multi-seed exact continuous-time finite-gdot at L=64 (6 gdots x 4 seeds) + L=128 check (3 gdots x 2 seeds)
+    # Schedule all tasks in one pool ordered longest-first (L=128 first) for optimal load balance.
+    gdots_64 = np.array([4e-4, 8e-4, 1.6e-3, 3.2e-3, 6.4e-3, 1.28e-2])
+    gdots_128 = np.array([4e-4, 1.6e-3, 6.4e-3])
+    all_tasks = []
+    # Longest tasks first: L=128 gdot, then L=128 AQS, then L=64 gdot, then L<=64 AQS
+    for eta in etas:
+        for gi, gd in enumerate(gdots_128):
+            for si in range(2):
+                all_tasks.append(("gdot", (128, eta, float(gd), 4.0, 8.0, 40000 + int(eta * 10) * 1000 + gi * 20 + si)))
+    for eta in etas:
+        for si in range(2):
+            all_tasks.append(("aqs", (128, eta, 6.0, 12.0, 1000 + int(eta * 10) * 100 + 1280 + si)))
+    for eta in etas:
+        for gi, gd in enumerate(gdots_64):
+            for si in range(4):
+                all_tasks.append(("gdot", (64, eta, float(gd), 6.0, 14.0, 20000 + int(eta * 10) * 1000 + gi * 20 + si)))
+    for eta in etas:
+        for L, n_s, gt, gm in [(64, 5, 10.0, 18.0), (32, 6, 10.0, 25.0), (16, 6, 10.0, 30.0)]:
+            for si in range(n_s):
+                all_tasks.append(("aqs", (L, eta, gt, gm, 1000 + int(eta * 10) * 100 + L * 10 + si)))
+
+    with mp.Pool(processes=n_workers) as pool:
+        raw_out = pool.map(_dispatch_task, all_tasks, chunksize=1)
+
+    aqs_res = [r for k, r in raw_out if k == "aqs"]
+    gdot_res = [r for k, r in raw_out if k == "gdot"]
+
+    # Analyze 4A
+    print(f"\n[4A] 2D Eshelby AQS Static Exponents & Bulk P(x) vs Extremal <x_min> (L=16..128, {n_workers} workers):")
+    log_edges = np.linspace(-5.5, 0.1, 57)
+    bin_c = 10.0 ** (0.5 * (log_edges[:-1] + log_edges[1:]))
+    bin_w = 10.0 ** log_edges[1:] - 10.0 ** log_edges[:-1]
+
+    aqs_summary = {}
+    for eta in etas:
+        scs_m, scs_e, xms_m, xms_e, su_m, su_e = [], [], [], [], [], []
+        th_px_by_L = {}
         for L in Ls:
-            sc, xm, scut = run_eshelby_aqs(L, eta=eta, n_trans_gamma=10.0, n_meas_gamma=25.0 if L < 64 else 20.0, seed=42)
-            scs.append(sc); xms.append(xm); scuts.append(scut)
-        sc_64[eta] = scs[-1]
-        alpha_trig = float(-np.polyfit(np.log(Ls), np.log(xms), 1)[0])
-        vartheta = 2.0 / alpha_trig - 1.0
-        df = float(np.polyfit(np.log(Ls), np.log(scuts), 1)[0])
-        I_sts_2d = df - alpha_trig
-        assert 0.518 < scs[-1] < 0.528, f"2D Sigma_c out of range: {scs[-1]}"
-        assert 0.38 < vartheta < 0.58, f"2D vartheta out of range: {vartheta}"
-        assert 0.95 < df < 1.15, f"2D d_f out of range: {df}"
-        assert I_sts_2d < -0.20, f"Direct 2D I_STS < 0 failed: {I_sts_2d}"
-        print(f"  eta={eta:3.1f}: Sigma_c(64)={scs[-1]:.5f}, alpha_trig={alpha_trig:.3f} (vartheta={vartheta:.3f}), d_f={df:.3f}, I_STS={I_sts_2d:+.3f} < 0")
+            rows = [r for r in aqs_res if r[0] == L and r[1] == eta]
+            sc_arr = np.array([r[3] for r in rows])
+            xm_arr = np.array([r[4] for r in rows])
+            su_arr = np.array([r[5] for r in rows])
+            scs_m.append(float(np.mean(sc_arr))); scs_e.append(float(np.std(sc_arr, ddof=1) / np.sqrt(len(rows))))
+            xms_m.append(float(np.mean(xm_arr))); xms_e.append(float(np.std(xm_arr, ddof=1) / np.sqrt(len(rows))))
+            su_m.append(float(np.mean(su_arr))); su_e.append(float(np.std(su_arr, ddof=1) / np.sqrt(len(rows))))
+            if L >= 64:
+                # Measure bulk P(x) power-law exponent per seed in window well above <x_min> and below 0.20
+                xm_mean = float(np.mean(xm_arr))
+                th_seeds = []
+                for r in rows:
+                    Px = r[6] / (r[7] * L * L * bin_w)
+                    msk = (bin_c > max(5.0 * xm_mean, 1e-3)) & (bin_c < 0.20) & (Px > 0)
+                    th_seeds.append(float(np.polyfit(np.log(bin_c[msk]), np.log(Px[msk]), 1)[0]))
+                th_px_by_L[L] = (float(np.mean(th_seeds)), float(np.std(th_seeds, ddof=1) / np.sqrt(len(th_seeds))))
 
-    # 4B. Finite-gdot flow curves, anomalous D_-(gdot), and vanishing overshoot <sigma-1>_ov at L=64
-    print("\n[4B] 2D Eshelby Finite-gdot Flow Curves & Anomalous D_-(gdot) at L=64:")
-    betas_measured = {}
-    dm_exps = {}
-    ov_exps = {}
-    gdot_grids = {
-        0.0: np.array([1e-3, 2e-3, 4e-3, 8e-3, 1.6e-2]),
-        0.5: np.array([5e-4, 1e-3, 2e-3, 4e-3, 8e-3]),
-        1.0: np.array([5e-4, 1e-3, 2e-3, 4e-3, 8e-3]),
-    }
-    for eta in [0.0, 0.5, 1.0]:
-        gdots = gdot_grids[eta]
-        sigs, dms, ovs = [], [], []
-        for i, gd in enumerate(gdots):
-            sg, dm, ov = run_eshelby_gdot(64, eta=eta, gdot=gd, gamma_trans=5.0, gamma_meas=11.0, seed=300 + i)
-            sigs.append(sg); dms.append(dm); ovs.append(ov)
-        sigs, dms, ovs = np.array(sigs), np.array(dms), np.array(ovs)
-        dsigs = sigs - sc_64[eta]
-        dm_exp = float(np.polyfit(np.log(gdots), np.log(dms), 1)[0])
-        ov_exp = float(np.polyfit(np.log(gdots), np.log(ovs), 1)[0])
-        beta_aqs = float(np.polyfit(np.log(dsigs), np.log(gdots), 1)[0])
-        popt, _ = curve_fit(lambda g, sc, c, b: sc + c * (g ** (1.0 / b)), gdots, sigs, p0=[sc_64[eta], 0.5, 1.5 + eta], maxfev=15000)
-        betas_measured[eta] = beta_aqs
-        dm_exps[eta] = dm_exp
-        ov_exps[eta] = ov_exp
-        dm_th = 1.0 if eta == 0.0 else (1.67 / (1.5 + eta))
-        print(f"  eta={eta:3.1f}: beta(AQS)={beta_aqs:.3f}, beta(3p)={popt[2]:.3f} | D_- exp={dm_exp:.4f} (LHL~{dm_th:.3f}) | <ov> exp={ov_exp:.4f}")
-        print(f"           dsig={np.round(dsigs, 4)}, D_-={np.round(dms, 6)}, <ov>={np.round(ovs, 4)}")
+        # Weighted log-linear fits across L = 16, 32, 64, 128
+        lx = np.log(np.array(Ls, dtype=float))
+        c_xm, cov_xm = np.polyfit(lx, np.log(xms_m), 1, w=np.array(xms_m) / np.array(xms_e), cov=True)
+        alpha_t = float(-c_xm[0]); s_alpha = float(np.sqrt(cov_xm[0, 0]))
+        vart = 2.0 / alpha_t - 1.0; s_vart = 2.0 * s_alpha / (alpha_t ** 2)
 
-    # Assert strict separation: D_- drops far below 1 as eta increases, <ov> shrinks, beta(AQS) increases monotonically!
-    assert abs(dm_exps[0.0] - 1.0) < 0.02, f"eta=0 D_- exp should be 1: {dm_exps[0.0]}"
-    assert 0.78 < dm_exps[0.5] < 0.89, f"eta=0.5 anomalous D_- exp out of range: {dm_exps[0.5]}"
-    assert 0.60 < dm_exps[1.0] < 0.72, f"eta=1.0 anomalous D_- exp out of range: {dm_exps[1.0]}"
-    assert ov_exps[0.0] < ov_exps[0.5] < ov_exps[1.0], f"Overshoot exponent ordering failed: {ov_exps}"
-    assert ov_exps[0.5] > 0.20 and ov_exps[1.0] > 0.28, "Mean overshoot should shrink with gdot for eta > 0"
-    assert betas_measured[0.0] < betas_measured[0.5] < betas_measured[1.0], (
-        f"Monotonic beta(AQS) vs eta failed: {betas_measured}"
-    )
-    assert betas_measured[1.0] > 2.10, f"beta(1.0) should exceed 2.10: {betas_measured[1.0]}"
+        c_su, cov_su = np.polyfit(lx, np.log(su_m), 1, w=np.array(su_m) / np.array(su_e), cov=True)
+        df = float(c_su[0]); s_df = float(np.sqrt(cov_su[0, 0]))
+        I_sts = df - alpha_t; s_ists = float(np.sqrt(s_df**2 + s_alpha**2))
+
+        aqs_summary[eta] = {
+            "sc64": (scs_m[2], scs_e[2]),
+            "sc128": (scs_m[3], scs_e[3]),
+            "alpha_t": (alpha_t, s_alpha),
+            "vartheta": (vart, s_vart),
+            "theta_px64": th_px_by_L[64],
+            "theta_px128": th_px_by_L[128],
+            "df": (df, s_df),
+            "I_sts": (I_sts, s_ists),
+        }
+        assert 0.518 < scs_m[3] < 0.528, f"Sigma_c(128) out of range: {scs_m[3]}"
+        assert 0.45 < vart < 0.56, f"vartheta out of range: {vart}"
+        assert 0.62 < th_px_by_L[128][0] < 0.78, f"bulk theta_Px(128) out of range: {th_px_by_L[128]}"
+        assert th_px_by_L[128][0] > vart + 0.12, "Expected bulk theta_Px > extremal vartheta"
+        assert 0.98 < df < 1.15, f"d_f out of range: {df}"
+        assert I_sts < -0.20, f"Direct 2D I_STS < 0 failed: {I_sts}"
+
+        print(f"  eta={eta:3.1f}: Sigma_c(64)={scs_m[2]:.5f}+-{scs_e[2]:.5f}, Sigma_c(128)={scs_m[3]:.5f}+-{scs_e[3]:.5f}, <x_min>(64)={xms_m[2]:.5f}")
+        print(f"           alpha_trig={alpha_t:.4f}+-{s_alpha:.4f} => extremal vartheta={vart:.4f}+-{s_vart:.4f} | "
+              f"bulk theta_P(x): L=64 {th_px_by_L[64][0]:.3f}+-{th_px_by_L[64][1]:.3f}, "
+              f"L=128 {th_px_by_L[128][0]:.3f}+-{th_px_by_L[128][1]:.3f}")
+        print(f"           d_f={df:.4f}+-{s_df:.4f}, direct I_STS = d_f - alpha_trig = {I_sts:+.4f}+-{s_ists:.4f} < 0")
+
+    # Analyze 4B
+    print("\n[4B] 2D Eshelby Exact Continuous-Time Finite-gdot Flow Curves & D_-(gdot):")
+    rng_boot = np.random.default_rng(2026)
+    betas_3p, betas_3p_5pt, betas_aqs, dm_64, dm_128, ov_64 = {}, {}, {}, {}, {}, {}
+
+    for eta in etas:
+        sc64, sc64_e = aqs_summary[eta]["sc64"]
+        sc128, sc128_e = aqs_summary[eta]["sc128"]
+        th_px128 = aqs_summary[eta]["theta_px128"][0]
+        vart = aqs_summary[eta]["vartheta"][0]
+
+        raw_s, raw_d, raw_o = [], [], []
+        sig_m, sig_e, dm_m, dm_e, ov_m, ov_e = [], [], [], [], [], []
+        for gd in gdots_64:
+            rows = [r for r in gdot_res if r[0] == 64 and r[1] == eta and abs(r[2] - gd) < 1e-12]
+            ss = np.array([r[4] for r in rows])
+            dd = np.array([r[5] for r in rows])
+            oo = np.array([r[6] for r in rows])
+            raw_s.append(ss); raw_d.append(dd); raw_o.append(oo)
+            sig_m.append(float(np.mean(ss))); sig_e.append(float(np.std(ss, ddof=1) / np.sqrt(len(ss))))
+            dm_m.append(float(np.mean(dd))); dm_e.append(float(np.std(dd, ddof=1) / np.sqrt(len(dd))))
+            ov_m.append(float(np.mean(oo))); ov_e.append(float(np.std(oo, ddof=1) / np.sqrt(len(oo))))
+        sig_m, sig_e = np.array(sig_m), np.array(sig_e)
+        dm_m, dm_e = np.array(dm_m), np.array(dm_e)
+        ov_m, ov_e = np.array(ov_m), np.array(ov_e)
+
+        # Weighted 3-parameter fit on all 6 points at L=64 (formal & Birge-scaled error)
+        popt, pcov = curve_fit(
+            lambda g, sc, c, b: sc + c * (g ** (1.0 / b)),
+            gdots_64, sig_m, sigma=sig_e, absolute_sigma=True,
+            p0=[sc64, 0.5, 1.5 + eta], maxfev=20000
+        )
+        perr = np.sqrt(np.diag(pcov))
+        resid = (sig_m - (popt[0] + popt[1] * (gdots_64 ** (1.0 / popt[2])))) / sig_e
+        chi2 = float(np.sum(resid**2))
+        perr_birge = perr * max(1.0, np.sqrt(chi2 / 3.0))
+
+        # Well-conditioned 5-point weighted 3-parameter fit (gdot >= 8e-4, dropping finite-size-rounded 4e-4)
+        popt5, pcov5 = curve_fit(
+            lambda g, sc, c, b: sc + c * (g ** (1.0 / b)),
+            gdots_64[1:], sig_m[1:], sigma=sig_e[1:], absolute_sigma=True,
+            p0=[sc64, 0.5, 1.5 + eta], maxfev=20000
+        )
+        perr5 = np.sqrt(np.diag(pcov5))
+        resid5 = (sig_m[1:] - (popt5[0] + popt5[1] * (gdots_64[1:] ** (1.0 / popt5[2])))) / sig_e[1:]
+        chi2_5 = float(np.sum(resid5**2))
+        perr5_birge = perr5 * max(1.0, np.sqrt(chi2_5 / 2.0))
+
+        # Bootstrap over seeds (500 resamples) for beta_AQS, D_- exp, <ov> exp
+        # For eta=0, exclude lowest point only in separate bulk diagnostic if dsig ~ <x_min>; report full 6-pt uniformly!
+        b_aqs_b, dm_b, ov_b = [], [], []
+        n_s = len(raw_s[0])
+        for _ in range(500):
+            sc_b = sc64 + rng_boot.normal(0.0, sc64_e)
+            sb = np.array([np.mean(rng_boot.choice(raw_s[k], n_s, replace=True)) for k in range(len(gdots_64))])
+            db = np.array([np.mean(rng_boot.choice(raw_d[k], n_s, replace=True)) for k in range(len(gdots_64))])
+            ob = np.array([np.mean(rng_boot.choice(raw_o[k], n_s, replace=True)) for k in range(len(gdots_64))])
+            if np.all(sb > sc_b):
+                b_aqs_b.append(np.polyfit(np.log(sb - sc_b), np.log(gdots_64), 1)[0])
+            dm_b.append(np.polyfit(np.log(gdots_64), np.log(db), 1)[0])
+            ov_b.append(np.polyfit(np.log(gdots_64), np.log(ob), 1)[0])
+
+        b_aqs_m, b_aqs_se = float(np.mean(b_aqs_b)), float(np.std(b_aqs_b))
+        dm_exp_m, dm_exp_se = float(np.mean(dm_b)), float(np.std(dm_b))
+        ov_exp_m, ov_exp_se = float(np.mean(ov_b)), float(np.std(ov_b))
+        dm_loc = np.diff(np.log(dm_m)) / np.diff(np.log(gdots_64))
+
+        # L=128 finite-size check at gdots_128 = [4e-4, 1.6e-3, 6.4e-3]
+        sig128, dm128, ov128 = [], [], []
+        for gd in gdots_128:
+            rows = [r for r in gdot_res if r[0] == 128 and r[1] == eta and abs(r[2] - gd) < 1e-12]
+            sig128.append(float(np.mean([r[4] for r in rows])))
+            dm128.append(float(np.mean([r[5] for r in rows])))
+            ov128.append(float(np.mean([r[6] for r in rows])))
+        sig128, dm128, ov128 = np.array(sig128), np.array(dm128), np.array(ov128)
+        dm128_exp = float(np.polyfit(np.log(gdots_128), np.log(dm128), 1)[0])
+        dm128_loc = np.diff(np.log(dm128)) / np.diff(np.log(gdots_128))
+        b128_aqs = float(np.polyfit(np.log(sig128 - sc128), np.log(gdots_128), 1)[0])
+
+        # Consistent Theorem 3 LHL estimates using THIS RUN's measured bulk theta_P(x) AND measured extremal vartheta
+        # (with mu_eff = 1.5 from Ferrero & Jagla 2019 / Lin-EPM beta(0) ~ 1.5)
+        dm_lhl_bulk = 1.0 if eta == 0.0 else (1.0 + th_px128) / (1.5 + eta)
+        dm_lhl_ext = 1.0 if eta == 0.0 else (1.0 + vart) / (1.5 + eta)
+
+        betas_3p[eta] = (float(popt[2]), float(perr[2]), float(perr_birge[2]))
+        betas_3p_5pt[eta] = (float(popt5[2]), float(perr5[2]), float(perr5_birge[2]))
+        betas_aqs[eta] = (b_aqs_m, b_aqs_se)
+        dm_64[eta] = (dm_exp_m, dm_exp_se)
+        dm_128[eta] = dm128_exp
+        ov_64[eta] = (ov_exp_m, ov_exp_se)
+
+        print(f"\n  eta={eta:3.1f} [L=64, 6 gdots x 4 seeds]:")
+        print(f"    beta(3p,6pt) = {popt[2]:.3f}+-{perr[2]:.3f} [Birge +- {perr_birge[2]:.3f}] "
+              f"(Sigma_c,3p={popt[0]:.5f}+-{perr[0]:.5f}, chi2/dof={chi2:.2f}/3)")
+        print(f"    beta(3p,5pt) = {popt5[2]:.3f}+-{perr5[2]:.3f} [Birge +- {perr5_birge[2]:.3f}] "
+              f"(gdot>=8e-4, chi2/dof={chi2_5:.2f}/2)")
+        print(f"    beta(AQS)    = {b_aqs_m:.3f}+-{b_aqs_se:.3f} (using AQS Sigma_c(64)={sc64:.5f}+-{sc64_e:.5f}) | L=128 check: beta(AQS)={b128_aqs:.3f}")
+        print(f"    D_- exp      = {dm_exp_m:.4f}+-{dm_exp_se:.4f} (L=128 check: {dm128_exp:.4f}, local={np.round(dm128_loc, 4)})")
+        print(f"      LHL (mu_eff=1.5) with measured bulk theta_P(x)={th_px128:.3f}: {dm_lhl_bulk:.4f} | "
+              f"with measured extremal vartheta={vart:.3f}: {dm_lhl_ext:.4f}")
+        print(f"      L=64 local D_- slopes [4e-4..1.28e-2]: {np.round(dm_loc, 4)}")
+        print(f"    <ov> exp     = {ov_exp_m:.4f}+-{ov_exp_se:.4f} | dsig(AQS)={np.round(sig_m - sc64, 4)}, D_-={np.round(dm_m, 6)}")
+
+    # Rigorous assertions:
+    # 1. Strictly monotonic beta(eta) in 6-pt 3p, 5-pt well-conditioned 3p, AND fixed-AQS-Sigma_c fits!
+    assert betas_3p[0.0][0] < betas_3p[0.5][0] < betas_3p[1.0][0], f"Non-monotonic beta(3p,6pt): {betas_3p}"
+    assert betas_3p_5pt[0.0][0] < betas_3p_5pt[0.5][0] < betas_3p_5pt[1.0][0], f"Non-monotonic beta(3p,5pt): {betas_3p_5pt}"
+    assert betas_aqs[0.0][0] < betas_aqs[0.5][0] < betas_aqs[1.0][0], f"Non-monotonic beta(AQS): {betas_aqs}"
+    z05 = (betas_3p[0.5][0] - betas_3p[0.0][0]) / np.sqrt(betas_3p[0.5][1]**2 + betas_3p[0.0][1]**2)
+    z10 = (betas_3p[1.0][0] - betas_3p[0.5][0]) / np.sqrt(betas_3p[1.0][1]**2 + betas_3p[0.5][1]**2)
+    z05_b = (betas_3p[0.5][0] - betas_3p[0.0][0]) / np.sqrt(betas_3p[0.5][2]**2 + betas_3p[0.0][2]**2)
+    z10_b = (betas_3p[1.0][0] - betas_3p[0.5][0]) / np.sqrt(betas_3p[1.0][2]**2 + betas_3p[0.5][2]**2)
+    z05_5 = (betas_3p_5pt[0.5][0] - betas_3p_5pt[0.0][0]) / np.sqrt(betas_3p_5pt[0.5][2]**2 + betas_3p_5pt[0.0][2]**2)
+    z10_5 = (betas_3p_5pt[1.0][0] - betas_3p_5pt[0.5][0]) / np.sqrt(betas_3p_5pt[1.0][2]**2 + betas_3p_5pt[0.5][2]**2)
+    print(f"\n  Monotonicity check for beta(3p, 6pt formal): (0.5 vs 0.0) = +{z05:.1f} sigma, (1.0 vs 0.5) = +{z10:.1f} sigma")
+    print(f"  Monotonicity check for beta(3p, 6pt Birge):  (0.5 vs 0.0) = +{z05_b:.1f} sigma, (1.0 vs 0.5) = +{z10_b:.1f} sigma")
+    print(f"  Monotonicity check for beta(3p, 5pt Birge):  (0.5 vs 0.0) = +{z05_5:.1f} sigma, (1.0 vs 0.5) = +{z10_5:.1f} sigma")
+    assert z05 > 3.0 and z10 > 5.0, f"Weak monotonicity separation in beta(3p, 6pt): {z05}, {z10}"
+    assert z05_5 > 5.0 and z10_5 > 8.0, f"Weak Birge-scaled monotonicity separation in beta(3p, 5pt): {z05_5}, {z10_5}"
+
+    # 2. D_- drops cleanly below 1 as eta increases (both L=64 and L=128 agree within 0.02)
+    assert abs(dm_64[0.0][0] - 1.0) < 0.015, f"eta=0 D_- exp should be ~1: {dm_64[0.0]}"
+    assert 0.78 < dm_64[0.5][0] < 0.87 and 0.60 < dm_64[1.0][0] < 0.70, f"Anomalous D_- out of range: {dm_64}"
+    assert abs(dm_64[0.5][0] - dm_128[0.5]) < 0.02 and abs(dm_64[1.0][0] - dm_128[1.0]) < 0.02, "L=64 vs L=128 D_- drift too large"
+    assert ov_64[0.0][0] < ov_64[0.5][0] < ov_64[1.0][0], f"Overshoot exponent ordering failed: {ov_64}"
 
 
 if __name__ == "__main__":

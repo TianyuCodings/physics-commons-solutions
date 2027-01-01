@@ -1,15 +1,21 @@
 =========================================================================
 1. DATA PROVENANCE & EXACT-COMPONENT DUAL-HRT PAIRING
 =========================================================================
-File: LPE_Cp_040803.TXT (disk (LPE_Cp_040803.TXT)) | SHA-1=291cdb300dd08155a364b25d9b51dc1dd5fdece0 [OK]
+File: LPE_Cp_040803.TXT | SHA-1=291cdb300dd08155a364b25d9b51dc1dd5fdece0 [OK]
 Rows: total=1723, Lipa window 5e-10<|t|<1e-2: N=1720 (T<Tl: 1345, T>Tl: 375)
 Paired pulses: 793 (1586/1720 = 92.2%), singletons: 134
-Singleton marking -13 uK 2nd-HRT nulling: row 119 at dT = -11.53901 uK
+Singleton near -13 uK nulling: 0-based row 119 at dT = -11.53901 uK (sig/Cp = 0.01280%)
+Segment 1 (30 pairs): 29/30 in [-28.9, +30.0] nK (1 outlier pair (60,61) at +216.3 nK), slope=+0.19 ppm
+Segment 2 (22 pairs): LP unambiguous slope=-34.6 ppm, end pair (118,117) at -15.54 uK: Tn-Tq=-7.389 nK
 
 =========================================================================
 2. TEMPERATURE-COLUMN CALIBRATION PROOF & 4 RECONSTRUCTED SWEEPS (A-D)
 =========================================================================
-Noise-ratio separation (sig_n/sig_q): Track A [1.091,1.149], Track B [1.078,1.145], Track C [1.198,1.286] (100% disjoint!)
+Non-Cp noise-ratio telemetry (rel sig_n/sig_q):
+  Track A (7) : [1.091, 1.149], med=1.107
+  Track B (9) : [1.078, 1.145], med=1.130
+  Track C (5) : [1.198, 1.286], med=1.241 (100% disjoint from A & B)
+  Track D (10): [1.053, 1.310], med=1.102 (first 4 pairs [1.257, 1.310], last 6 [1.053, 1.118])
 Joint B+C+D (N=24): d(Tn-Tq)/dT = -0.09051% +/- 0.00179% (t = -50.6 sigma, rms = 30.5 pK)
 Time-drift rejection (B+C+D): rss_T=0.02234 vs rss_k=0.49502 nK^2, dBIC(T vs k) = -80.7, F(k|T) = 2.05
 Per-track joint (T + pulse-index k) decomposition:
@@ -21,76 +27,173 @@ Seg-3 T-column quadratic (Seg3+B+C+D, 30 pairs): delta(T) = (+0.09483+/-0.00672)
 Seg-3 T-column quadratic (Seg3+B+D,   25 pairs): delta(T) = (+0.09492+/-0.00762)% + (+0.01088+/-0.00121)%/uK * T [excl Track C]
 
 =========================================================================
-3. NONPARAMETRIC TRACK C vs TRACKS A+B TEST (ZERO CRITICAL-EXPONENT MODEL)
+3. THEORY-INDEPENDENT SENSOR-ID AUDIT (NEGATIVE RESULT: lambda UNIDENTIFIED)
 =========================================================================
-Track A+B internal fit (16 pts, 13 dof): HRT-q chi2=12.25, HRT-n chi2=11.59
-Track C vs A+B: HRT-q = +0.1477+/-0.0389% (+3.80s), HRT-n = +0.1909+/-0.0472% (+4.05s)
-Track C pair chi2 (r=0.000): null=39.74 -> dT_C=-17.18 nK: chi2=3.71 (Z=6.00s)
-Track C pair chi2 (r=0.695): null=26.07 -> dT_C=-16.85 nK: chi2=4.80 (Z=4.61s)
-Track C pair chi2 (r=0.695): null=26.07 -> scale=+0.1569%: chi2=9.31 (Z=4.09s)
+Row 119 (-11.539 uK) eff sigma_T = 0.238 nK vs Seg-3 HP pairs: HRT-q [0.200, 0.226] nK, HRT-n [0.212, 0.241] nK (indecisive)
+Local continuity [-100, -3.5] uK (Seg2+Seg3, Np=18, r=0.80):
+  deg=2: chi2(lam=0.0)= 34.64, lam=0.5= 32.49, lam=1.0= 31.53 (dchi2[0-1]=+3.11)
+  deg=3: chi2(lam=0.0)= 33.62, lam=0.5= 32.37, lam=1.0= 31.44 (dchi2[0-1]=+2.18)
+  deg=4: chi2(lam=0.0)= 32.01, lam=0.5= 31.21, lam=1.0= 30.65 (dchi2[0-1]=+1.36)
+Local continuity [-100, -0.1] uK (Seg2+Seg3+A+B, Np=34, r=0.75):
+  deg=2: chi2(lam=0.0)= 77.39, lam=0.5= 73.35, lam=1.0= 71.18 (dchi2[0-1]=+6.21)
+  deg=3: chi2(lam=0.0)= 77.32, lam=0.5= 73.35, lam=1.0= 71.16 (dchi2[0-1]=+6.16)
+  deg=4: chi2(lam=0.0)= 70.39, lam=0.5= 69.57, lam=1.0= 69.58 (dchi2[0-1]=+0.82)
+Local continuity [-709, -0.1] uK (Seg2+Seg3+A-D, Np=59, r=0.75):
+  deg=2: chi2(lam=0.0)=120.91, lam=0.5=118.70, lam=1.0=121.13 (dchi2[0-1]=-0.22)
+  deg=3: chi2(lam=0.0)=120.53, lam=0.5=118.57, lam=1.0=119.30 (dchi2[0-1]=+1.23)
+  deg=4: chi2(lam=0.0)=120.52, lam=0.5=118.31, lam=1.0=118.05 (dchi2[0-1]=+2.47)
+Above-Tl [+92 nK, +13 uK) pairs: Np=14, min sig_q/Cp=0.656% (~7-40x larger than 0.095% slope; cannot separate lambda=0 vs 1)
 
 =========================================================================
 4. ZERO-PARAMETER Cp VALIDATION & SCALE-DEPENDENT CORRELATION r_MLE(t)
 =========================================================================
-  [      0,        10) nK (Np=336): RAW vu=1.563 vv=1.060 r=0.192 | T-QUAD vu=1.564 vv=1.058 r=0.193 (Var(v) drop=1.00x)
-  [     10,        40) nK (Np=302): RAW vu=1.877 vv=1.125 r=0.250 | T-QUAD vu=1.885 vv=1.123 r=0.253 (Var(v) drop=1.00x)
-  [     40,       218) nK (Np= 74): RAW vu=2.189 vv=0.516 r=0.618 | T-QUAD vu=2.188 vv=0.498 r=0.630 (Var(v) drop=1.04x)
-  [    218,      2177) nK (Np= 23): RAW vu=2.006 vv=1.394 r=0.180 | T-QUAD vu=2.026 vv=0.365 r=0.695 (Var(v) drop=3.83x)
-  [   2177,     13000) nK (Np=  6): RAW vu=3.745 vv=0.945 r=0.597 | T-QUAD vu=3.560 vv=0.408 r=0.795 (Var(v) drop=2.32x)
-  [  13000,    709000) nK (Np= 22): RAW vu=1.049 vv=0.135 r=0.772 | T-QUAD vu=1.220 vv=0.135 r=0.800 (Var(v) drop=1.00x)
-  [ 709000, 1000000000) nK (Np= 30): RAW vu=1.736 vv=0.688 r=0.433 | T-QUAD vu=1.757 vv=0.687 r=0.438 (Var(v) drop=1.00x)
+  [      0,        10) nK (Np=336): RAW vu=1.563 vv=1.060 r=0.192 | T-QUAD(1) vu=1.564 vv=1.058 r=0.193 (Var(v) drop=1.00x)
+  [     10,        40) nK (Np=302): RAW vu=1.877 vv=1.125 r=0.250 | T-QUAD(1) vu=1.885 vv=1.123 r=0.253 (Var(v) drop=1.00x)
+  [     40,       218) nK (Np= 74): RAW vu=2.189 vv=0.516 r=0.618 | T-QUAD(1) vu=2.188 vv=0.498 r=0.630 (Var(v) drop=1.04x)
+  [    218,      2177) nK (Np= 23): RAW vu=2.006 vv=1.394 r=0.180 | T-QUAD(1) vu=2.026 vv=0.364 r=0.695 (Var(v) drop=3.83x)
+  [   2177,     13000) nK (Np=  6): RAW vu=3.745 vv=0.945 r=0.597 | T-QUAD(1) vu=3.564 vv=0.410 r=0.794 (Var(v) drop=2.31x)
+  [  13000,    709000) nK (Np= 22): RAW vu=1.049 vv=0.135 r=0.772 | T-QUAD(1) vu=1.220 vv=0.135 r=0.800 (Var(v) drop=1.00x)
+  [ 709000, 1000000000) nK (Np= 30): RAW vu=1.736 vv=0.688 r=0.433 | T-QUAD(1) vu=1.757 vv=0.687 r=0.438 (Var(v) drop=1.00x)
+  r_MLE sensitivity across lambda: lam=0.0 [0.191, 0.247, 0.629, 0.704, 0.835, 0.744, 0.429] | lam=0.5 [0.192, 0.25, 0.629, 0.697, 0.81, 0.77, 0.432]
 
 =========================================================================
-5. BENCHMARK REPRODUCTION (LIPA 2003 & LIU 2026) + FULL S1/S2/S3 MATRIX
+5. NONPARAMETRIC 4-TRACK INTER-RUN TEST (S3)
+=========================================================================
+Conditional Track C vs fixed A+B poly (16 pts, 13 dof: q=12.25, n=11.59):
+  HRT-q = +0.1477+/-0.0389% (+3.80s), HRT-n = +0.1909+/-0.0472% (+4.05s)
+  r=0.000: chi2 39.74 -> 3.71 at dT_C=-17.18 nK (Z=6.00s)
+  r=0.695: chi2 26.07 -> 4.80 at dT_C=-16.85 nK (Z=4.61s) | scale +0.1569%: 9.31
+Simultaneous 4-track joint quadratic (exact per-pair r_clean, full poly covariance):
+  RAW (sep q/n, 56 dof): null=51.96 | Z=(A:2.02, B:1.91, C:3.72, D:0.53)s | dT_C=-15.97 nK | +A,D on C: dchi2=1.44 (2 dof)
+  S2  (shared,  59 dof): null=62.38 | Z=(A:2.01, B:1.82, C:3.59, D:0.58)s | dT_C=-15.39 nK | +A,D on C: dchi2=1.57 (2 dof)
+  [Check scalar r=0.695: null=63.81, Z_C=3.57s]
+
+=========================================================================
+6. BENCHMARKS + FULL SIDE-BY-SIDE lambda x TRACK-OFFSET MATRIX
 =========================================================================
   Lipa M0 baseline (r=0)                       | b=1.426 | a=-0.01263(24) | Z_CB=11.01 Z_MC=10.61
-  Raw M1 dchi2(CB-free, b=1): total=+34.13 | Track C (10 rows)=+21.71 (63.6%!) | Tracks A+B HRT-q=-18.38 (favors XY!)
-  0a. Liu M1 LS (raw, r=0)                     | b=1.422 | a=-0.01171(75) | Z_CB=4.58(4.27) Z_MC=4.46 | A+/A-=1.0486 P=4.155 Lf= +521
-  0b. Liu M1 MAP nat (raw, r=0)                | b=1.422 | a=-0.01181(64) | Z_CB=4.94(4.54) Z_MC=4.76 | A+/A-=1.0480 P=4.063 Lf= -909
-  0c. Liu M1 MAP L~50 (raw, r=0)               | b=1.422 | a=-0.01290(41) | Z_CB=6.20(4.86) Z_MC=5.93 | A+/A-=1.0525 P=4.070 Lf=   +1
-  1a. S1 only: Raw + r_raw (MAP nat)           | b=1.422 | a=-0.01170(72) | Z_CB=4.31(4.05) Z_MC=4.16 | A+/A-=1.0479 P=4.089 Lf= -992
-  1b. S1 only: 927-pulse BLUE raw (MAP nat)    | b=1.450 | a=-0.01169(73) | Z_CB=4.28(4.03) Z_MC=4.13 | A+/A-=1.0478 P=4.089 Lf= -994
-  2a. S1+S3: Raw + r_raw + dT_C (MAP nat)      | b=1.415 | a=-0.01238(73) | Z_CB=2.85(2.73) Z_MC=2.70 | A+/A-=1.0507 P=4.093 Lf= -851
-  3a. S1+S2(lam=0.5): T-quad + r_clean         | b=1.407 | a=-0.01171(76) | Z_CB=3.96(3.76) Z_MC=3.82 | A+/A-=1.0477 P=4.077 Lf= -979
-  3b. S1+S2(lam=1.0): T-quad + r_clean         | b=1.408 | a=-0.01278(72) | Z_CB=2.10(2.04) Z_MC=1.97 | A+/A-=1.0522 P=4.082 Lf= -837
-  3c. S1+S2(lam=1.0): 927-pulse BLUE           | b=1.435 | a=-0.01277(73) | Z_CB=2.10(2.03) Z_MC=1.96 | A+/A-=1.0521 P=4.083 Lf= -839
-  4a. S1+S2(0.0)+S3(dT_C) (MAP nat)            | b=1.403 | a=-0.01120(82) | Z_CB=4.45(4.23) Z_MC=4.32 | A+/A-=1.0457 P=4.076 Lf=-1019
-  4b. S1+S2(0.5)+S3(dT_C) (MAP nat)            | b=1.402 | a=-0.01231(77) | Z_CB=2.70(2.60) Z_MC=2.56 | A+/A-=1.0502 P=4.081 Lf= -858
-  4c. S1+S2(1.0)+S3(dT_C) (MAP nat)            | b=1.405 | a=-0.01483(61) | Z_CB=0.71(0.63) Z_MC=0.55 | A+/A-=1.0607 P=4.096 Lf= +335
-  4d. S2(1.0)+S3(dT_C) at r=0 (MAP nat)        | b=1.399 | a=-0.01465(49) | Z_CB=1.23(1.05) Z_MC=1.03 | A+/A-=1.0598 P=4.080 Lf= +310
-  4e. S1+S2(1.0)+S3(drop C, N=1710) MAP nat    | b=1.407 | a=-0.01489(61) | Z_CB=0.60(0.54) Z_MC=0.44 | A+/A-=1.0610 P=4.096 Lf= +340
-  4f. S1+S2(1.0)+S3(drop C) LS (no priors!)    | b=1.405 | a=-0.01392(99) | Z_CB=1.35(1.29) Z_MC=1.26 | A+/A-=1.0590 P=4.241 Lf= -528
-  4g. Symmetric 4-track (A,B,C,D) + S2(1.0)    | b=1.403 | a=-0.01206(104) | Z_CB=2.00(1.97) Z_MC=1.93 | A+/A-=1.0492 P=4.078 Lf= -957
-  4h. S1+S2(1.0)+S3(Track-C scale epsC)        | b=1.405 | a=-0.01485(61) | Z_CB=0.67(0.60) Z_MC=0.51 | A+/A-=1.0608 P=4.095 Lf= +336
-  4i. Cal Seg3+B+D only (excl C) + dT_C        | b=1.405 | a=-0.01483(61) | Z_CB=0.71(0.63) Z_MC=0.55 | A+/A-=1.0607 P=4.096 Lf= +335
-  4j. Cal -1 sigma error band + dT_C           | b=1.406 | a=-0.01479(61) | Z_CB=0.77(0.69) Z_MC=0.61 | A+/A-=1.0606 P=4.095 Lf= +331
-  4k. Cal +1 sigma error band + dT_C           | b=1.402 | a=-0.01486(60) | Z_CB=0.64(0.58) Z_MC=0.48 | A+/A-=1.0609 P=4.096 Lf= +338
-  5a. S1+S2(1.0)+S3(dT_C), pole-free 200       | b=1.406 | a=-0.01436(54) | Z_CB=1.63(1.43) Z_MC=1.45 | A+/A-=1.0598 P=4.163 Lf= +230
-  5b. S1+S2(1.0)+S3(dT_C), Liu L~50            | b=1.405 | a=-0.01400(49) | Z_CB=2.76(2.30) Z_MC=2.54 | A+/A-=1.0573 P=4.091 Lf=   +6
-  5c. S1+S2(1.0)+S3(dT_C) + omega_2, L~50      | b=1.404 | a=-0.01466(57) | Z_CB=1.04(0.92) Z_MC=0.87 | A+/A-=1.0600 P=4.095 Lf=   -2
-  5d. Drop [20,76) nK + S1+S2(1)+S3, L~50      | b=1.421 | a=-0.01418(49) | Z_CB=2.35(1.97) Z_MC=2.14 | A+/A-=1.0581 P=4.098 Lf=   +7
-  5e. Drop 27 HP pulses + S1+S2(1)+S3, L~50    | b=1.405 | a=-0.01454(63) | Z_CB=1.15(1.03) Z_MC=0.99 | A+/A-=1.0595 P=4.094 Lf=   +3
-  6a. Pathology check: Raw uniform r=0.7       | b=2.165 | a=-0.01234(85) | Z_CB=2.13(2.09) Z_MC=2.01 | A+/A-=1.0510 P=4.132 Lf= -862
-  4-track shifts at alpha_CB: A=+2.1+/-4.5 nK, B=+0.7+/-3.6 nK, C=-14.3+/-4.2 nK, D=-4.7+/-8.9 nK
-  L~50 breakdown: data dchi2_eff=+1.27 (all 1720 pts!) vs prior penalty=+6.36
-  dT_C(4c MAP nat): free=-13.39 nK, CB=-14.37 nK
-  epsC(4h scale):   free=+0.1449%, CB=+0.1555%
-  Free-alpha chi2_tot(lambda, b=1, free dT_C): lam=0.0:2398.17, lam=0.5:2396.69, lam=1.0:2399.59
+  Raw M1 dchi2(CB-free, b=1): total=+34.13 | Track C (10 rows)=+21.71 (63.6%) | Tracks A+B HRT-q=-18.38 (favors XY)
+  0a. Liu M1 LS (raw, r=0, dTl~1nK)            | b=1.422 | a=-0.01171(075) | Z_CB=4.58(4.27) Z_MC=4.46 | A+/A-=1.0486 P=4.155 Lf= +521
+  0a'. Pure zero-prior LS (raw, r=0, no dTl)   | b=1.422 | a=-0.01172(076) | Z_CB=4.55(4.25) Z_MC=4.43 | A+/A-=1.0487 P=4.154 Lf= +521
+  0b. Liu M1 MAP nat (raw, r=0)                | b=1.422 | a=-0.01181(064) | Z_CB=4.94(4.54) Z_MC=4.76 | A+/A-=1.0480 P=4.063 Lf= -909
+  0c. Liu M1 MAP L~50 (raw, r=0)               | b=1.422 | a=-0.01290(041) | Z_CB=6.20(4.86) Z_MC=5.93 | A+/A-=1.0525 P=4.070 Lf=   +1
+  1a. S1 only: Raw + r_raw (MAP nat)           | b=1.422 | a=-0.01170(072) | Z_CB=4.31(4.05) Z_MC=4.16 | A+/A-=1.0479 P=4.089 Lf= -992
+  1b. S1 only: 927-pulse BLUE raw (MAP nat)    | b=1.450 | a=-0.01169(073) | Z_CB=4.28(4.03) Z_MC=4.13 | A+/A-=1.0478 P=4.089 Lf= -994
+  2a. S1+S3: Raw + r_raw + dT_C (MAP nat)      | b=1.415 | a=-0.01238(073) | Z_CB=2.85(2.73) Z_MC=2.70 | A+/A-=1.0507 P=4.093 Lf= -851
+  M(0.0) 0-offset (S1+S2 only)                 | b=1.408 | a=-0.01054(080) | Z_CB=5.72(5.37) Z_MC=5.57 | A+/A-=1.0429 P=4.072 Lf=-1177
+  M(0.0) Track-C-only (dT_C)                   | b=1.403 | a=-0.01120(082) | Z_CB=4.45(4.23) Z_MC=4.32 | A+/A-=1.0457 P=4.076 Lf=-1019
+  M(0.0) Track-C+D (dT_C, dT_D)                | b=1.404 | a=-0.01122(082) | Z_CB=4.39(4.18) Z_MC=4.26 | A+/A-=1.0457 P=4.077 Lf=-1015
+  M(0.0) Symmetric 4-track (A,B,C,D)           | b=1.403 | a=-0.00993(119) | Z_CB=4.22(4.10) Z_MC=4.12 | A+/A-=1.0404 P=4.069 Lf=-1317
+  M(0.0) Symmetric 4-track EB (tau=8nK)        | b=1.403 | a=-0.01014(104) | Z_CB=4.64(4.48) Z_MC=4.53 | A+/A-=1.0413 P=4.070 Lf=-1265
+  M(0.5) 0-offset (S1+S2 only)                 | b=1.407 | a=-0.01171(076) | Z_CB=3.96(3.75) Z_MC=3.82 | A+/A-=1.0477 P=4.077 Lf= -979
+  M(0.5) Track-C-only (dT_C)                   | b=1.402 | a=-0.01231(077) | Z_CB=2.70(2.60) Z_MC=2.56 | A+/A-=1.0502 P=4.081 Lf= -858
+  M(0.5) Track-C+D (dT_C, dT_D)                | b=1.403 | a=-0.01233(078) | Z_CB=2.63(2.54) Z_MC=2.50 | A+/A-=1.0503 P=4.082 Lf= -853
+  M(0.5) Symmetric 4-track (A,B,C,D)           | b=1.402 | a=-0.01107(111) | Z_CB=3.11(3.04) Z_MC=3.03 | A+/A-=1.0451 P=4.074 Lf=-1106
+  M(0.5) Symmetric 4-track EB (tau=8nK)        | b=1.402 | a=-0.01129(098) | Z_CB=3.37(3.26) Z_MC=3.26 | A+/A-=1.0460 P=4.075 Lf=-1061
+  M(1.0) 0-offset (S1+S2 only)                 | b=1.408 | a=-0.01278(072) | Z_CB=2.10(2.04) Z_MC=1.97 | A+/A-=1.0522 P=4.082 Lf= -837
+  M(1.0) Track-C-only (dT_C)                   | b=1.405 | a=-0.01483(061) | Z_CB=0.71(0.63) Z_MC=0.55 | A+/A-=1.0607 P=4.096 Lf= +335
+  M(1.0) Track-C+D (dT_C, dT_D)                | b=1.405 | a=-0.01485(061) | Z_CB=0.66(0.59) Z_MC=0.50 | A+/A-=1.0608 P=4.096 Lf= +338
+  M(1.0) Symmetric 4-track (A,B,C,D)           | b=1.403 | a=-0.01206(104) | Z_CB=2.00(1.96) Z_MC=1.93 | A+/A-=1.0492 P=4.078 Lf= -957
+  M(1.0) Symmetric 4-track EB (tau=8nK)        | b=1.403 | a=-0.01230(092) | Z_CB=2.05(2.01) Z_MC=1.96 | A+/A-=1.0502 P=4.080 Lf= -913
+  S(1.0) dT_A alone (MAP nat)                  | b=1.407 | a=-0.01236(079) | Z_CB=2.64(2.55) Z_MC=2.52 | A+/A-=1.0504 P=4.080 Lf= -910
+  S(1.0) dT_B alone (MAP nat)                  | b=1.407 | a=-0.01218(083) | Z_CB=2.75(2.65) Z_MC=2.63 | A+/A-=1.0497 P=4.079 Lf= -938
+  S(1.0) dT_D alone (MAP nat)                  | b=1.409 | a=-0.01279(073) | Z_CB=2.05(1.99) Z_MC=1.92 | A+/A-=1.0522 P=4.083 Lf= -834
+  S(1.0) 0-offset 927-pulse BLUE (MAP nat)     | b=1.435 | a=-0.01277(073) | Z_CB=2.09(2.03) Z_MC=1.96 | A+/A-=1.0521 P=4.083 Lf= -839
+  S(1.0) dT_C at r=0 (MAP nat)                 | b=1.399 | a=-0.01465(049) | Z_CB=1.23(1.05) Z_MC=1.03 | A+/A-=1.0598 P=4.080 Lf= +310
+  S(1.0) drop 10 Track-C rows (MAP nat)        | b=1.407 | a=-0.01489(061) | Z_CB=0.60(0.53) Z_MC=0.44 | A+/A-=1.0610 P=4.096 Lf= +340
+  S(1.0) Track-C scale epsC (MAP nat)          | b=1.405 | a=-0.01485(061) | Z_CB=0.67(0.60) Z_MC=0.51 | A+/A-=1.0608 P=4.095 Lf= +336
+  S(1.0) Cal Seg3+B+D (excl C) + dT_C          | b=1.405 | a=-0.01483(061) | Z_CB=0.71(0.63) Z_MC=0.54 | A+/A-=1.0607 P=4.096 Lf= +335
+  S(1.0) Cal -1 sigma + dT_C                   | b=1.406 | a=-0.01479(061) | Z_CB=0.77(0.69) Z_MC=0.61 | A+/A-=1.0606 P=4.095 Lf= +331
+  S(1.0) Cal +1 sigma + dT_C                   | b=1.402 | a=-0.01486(060) | Z_CB=0.64(0.57) Z_MC=0.48 | A+/A-=1.0609 P=4.096 Lf= +338
+  S(1.0) +T>0 S2 applied + dT_C                | b=1.404 | a=-0.01483(061) | Z_CB=0.71(0.63) Z_MC=0.55 | A+/A-=1.0608 P=4.100 Lf= +335
+  PF200(0.0) 0-offset                          | b=1.416 | a=-0.01226(053) | Z_CB=5.85(5.04) Z_MC=5.66 | A+/A-=1.0509 P=4.154 Lf=  +46
+  PF200(0.0) dT_C alone                        | b=1.409 | a=-0.01272(055) | Z_CB=4.74(4.14) Z_MC=4.57 | A+/A-=1.0529 P=4.156 Lf=  +83
+  PF200(0.0) Symmetric 4-track                 | b=1.411 | a=-0.01246(070) | Z_CB=4.16(3.80) Z_MC=4.02 | A+/A-=1.0518 P=4.155 Lf=  +63
+  PF200(0.5) 0-offset                          | b=1.413 | a=-0.01309(052) | Z_CB=4.22(3.64) Z_MC=4.03 | A+/A-=1.0544 P=4.158 Lf= +105
+  PF200(0.5) dT_C alone                        | b=1.406 | a=-0.01353(054) | Z_CB=3.20(2.79) Z_MC=3.02 | A+/A-=1.0563 P=4.160 Lf= +149
+  PF200(0.5) Symmetric 4-track                 | b=1.408 | a=-0.01309(069) | Z_CB=3.19(2.92) Z_MC=3.05 | A+/A-=1.0544 P=4.158 Lf= +106
+  PF200(1.0) 0-offset                          | b=1.413 | a=-0.01392(052) | Z_CB=2.57(2.22) Z_MC=2.39 | A+/A-=1.0579 P=4.161 Lf= +179
+  PF200(1.0) dT_C alone                        | b=1.406 | a=-0.01436(054) | Z_CB=1.63(1.43) Z_MC=1.45 | A+/A-=1.0598 P=4.163 Lf= +230
+  PF200(1.0) Symmetric 4-track                 | b=1.407 | a=-0.01372(069) | Z_CB=2.23(2.04) Z_MC=2.09 | A+/A-=1.0571 P=4.161 Lf= +159
+  LS(0.0) 0-offset (no RG priors)              | b=1.406 | a=-0.01013(091) | Z_CB=5.40(5.15) Z_MC=5.30 | A+/A-=1.0433 P=4.272 Lf= +576
+  LS(0.0) dT_C alone (no RG priors)            | b=1.402 | a=-0.01098(099) | Z_CB=4.31(4.12) Z_MC=4.22 | A+/A-=1.0469 P=4.270 Lf=-1144
+  LS(0.0) 4-track (no RG priors)               | b=1.401 | a=-0.00917(136) | Z_CB=4.36(4.26) Z_MC=4.29 | A+/A-=1.0392 P=4.278 Lf= +601
+  LS(0.5) 0-offset (no RG priors)              | b=1.406 | a=-0.01150(092) | Z_CB=3.95(3.76) Z_MC=3.91 | A+/A-=1.0490 P=4.257 Lf= +548
+  LS(0.5) dT_C alone (no RG priors)            | b=1.401 | a=-0.01241(099) | Z_CB=2.89(2.77) Z_MC=2.86 | A+/A-=1.0528 P=4.256 Lf= -834
+  LS(0.5) 4-track (no RG priors)               | b=1.401 | a=-0.01053(137) | Z_CB=3.35(3.28) Z_MC=3.29 | A+/A-=1.0449 P=4.262 Lf= +577
+  LS(1.0) 0-offset (no RG priors)              | b=1.408 | a=-0.01288(093) | Z_CB=2.53(2.41) Z_MC=2.36 | A+/A-=1.0547 P=4.244 Lf= +515
+  LS(1.0) dT_C alone (no RG priors)            | b=1.403 | a=-0.01383(098) | Z_CB=1.53(1.45) Z_MC=1.35 | A+/A-=1.0587 P=4.243 Lf= -545
+  LS(1.0) 4-track (no RG priors)               | b=1.402 | a=-0.01189(139) | Z_CB=2.41(2.35) Z_MC=2.29 | A+/A-=1.0505 P=4.249 Lf= +549
+  LS(1.0) drop Track C (no RG priors)          | b=1.405 | a=-0.01392(099) | Z_CB=1.35(1.29) Z_MC=1.26 | A+/A-=1.0590 P=4.241 Lf= -528
+  5b. S1+S2(1.0)+S3(dT_C), Liu L~50            | b=1.405 | a=-0.01400(049) | Z_CB=2.76(2.30) Z_MC=2.54 | A+/A-=1.0573 P=4.091 Lf=   +6
+  5c. S1+S2(1.0)+S3(dT_C)+omega_2(1.21), L~50  | b=1.404 | a=-0.01473(060) | Z_CB=0.88(0.79) Z_MC=0.72 | A+/A-=1.0603 P=4.095 Lf=   -1
+  5d. Drop [20,76) nK + S1+S2(1)+S3, L~50      | b=1.421 | a=-0.01418(049) | Z_CB=2.35(1.97) Z_MC=2.14 | A+/A-=1.0581 P=4.098 Lf=   +7
+  5e. Drop 27 HP pulses + S1+S2(1)+S3, L~50    | b=1.405 | a=-0.01454(063) | Z_CB=1.15(1.03) Z_MC=0.99 | A+/A-=1.0595 P=4.094 Lf=   +3
+  6a. Pathology check: Raw uniform r=0.7       | b=2.165 | a=-0.01234(085) | Z_CB=2.13(2.09) Z_MC=2.01 | A+/A-=1.0510 P=4.132 Lf= -862
+  4-track offsets at lam=1.0:
+    free pos-branch  (a=-0.01206, chi2=1706.84): A=+9.2+/-5.3, B=+7.8+/-4.6, C=-8.0+/-4.9, D=-0.5+/-9.2 nK
+    free neg-branch  (a=-0.01427, chi2=1709.32): A=+5.1+/-5.2, B=+3.8+/-4.5, C=-11.6+/-4.8, D=-3.0+/-9.1 nK
+    fixed alpha_CB   (a=-0.01525, chi2=1710.83): A=+2.1+/-4.5, B=+0.7+/-3.6, C=-14.3+/-4.2, D=-4.7+/-8.9 nK
+  Exact CB (-0.015262) vs rounded (-0.01525) [0-offset]: 2.119s vs 2.101s (diff=+0.017s)
+  Exact CB (-0.015262) vs rounded (-0.01525) [dT_C    ]: 0.726s vs 0.706s (diff=+0.020s)
+  Exact CB (-0.015262) vs rounded (-0.01525) [4-track ]: 2.008s vs 1.999s (diff=+0.010s)
+  L~50 breakdown: data dchi2_eff=+1.27 vs prior penalty=+6.36
+  Free-alpha chi2_tot(lambda, b=1):
+    0-offset: lam=0.0:2407.34, lam=0.5:2406.12, lam=1.0:2409.20 (diff 1-0=+1.86)
+    dT_C    : lam=0.0:2398.16, lam=0.5:2396.70, lam=1.0:2399.63 (diff 1-0=+1.47)
+    4-track : lam=0.0:2393.96, lam=0.5:2391.70, lam=1.0:2393.43 (diff 1-0=-0.53)
 
 =========================================================================
-6. EXACT 1D PROFILE-INTEGRATED BAYES FACTORS ln B (BOTH e<0, e>0 BRANCHES)
+7. EXACT 1D BIMODAL-SAFE BAYES FACTORS (26-pt [-0.022,-0.002], EXACT NORM)
 =========================================================================
-  0. Liu raw (r=0, MAP nat)                  | post_alpha=-0.01209+/-0.00073 | lnB(CB)= -9.07 | lnB(MC)= -8.19
-  1. S1+S2(1.0) (no dT_C, MAP nat)           | post_alpha=-0.01339+/-0.00092 | lnB(CB)= +0.22 | lnB(MC)= +0.49
-  2. S1+S2(0.5)+S3(dT_C) (MAP nat)           | post_alpha=-0.01285+/-0.00099 | lnB(CB)= -1.05 | lnB(MC)= -0.70
-  3. S1+S2(1.0)+S3(dT_C) (MAP nat)           | post_alpha=-0.01429+/-0.00097 | lnB(CB)= +1.96 | lnB(MC)= +2.05
-  4. S1+S2(1.0)+S3(dT_C) (pole-free 200)     | post_alpha=-0.01439+/-0.00053 | lnB(CB)= +1.40 | lnB(MC)= +1.67
-  5. S1+S2(1.0)+S3(dT_C) (Liu L~50)          | post_alpha=-0.01404+/-0.00046 | lnB(CB)= -0.71 | lnB(MC)= -0.15
+  Liu raw (r=0, Birge MAP nat)      | post_a=-0.01212+/-0.00073 | lnB_CB= -8.88 | lnB_MC= -8.00
+  --- BIRGE-SCALED (within-lambda) ---
+    0-offset    lam=0.0 | post_a=-0.01093+/-0.00088 | lnB_CB=-12.87 | lnB_MC=-12.05
+    0-offset    lam=0.5 | post_a=-0.01217+/-0.00089 | lnB_CB= -4.80 | lnB_MC= -4.25
+    0-offset    lam=1.0 | post_a=-0.01346+/-0.00091 | lnB_CB= +0.28 | lnB_MC= +0.55
+    dT_C alone  lam=0.0 | post_a=-0.01161+/-0.00091 | lnB_CB= -6.74 | lnB_MC= -6.14
+    dT_C alone  lam=0.5 | post_a=-0.01296+/-0.00094 | lnB_CB= -1.05 | lnB_MC= -0.70
+    dT_C alone  lam=1.0 | post_a=-0.01434+/-0.00092 | lnB_CB= +1.95 | lnB_MC= +2.05
+    4-track     lam=0.0 | post_a=-0.01048+/-0.00124 | lnB_CB= -5.68 | lnB_MC= -5.30
+    4-track     lam=0.5 | post_a=-0.01172+/-0.00127 | lnB_CB= -2.03 | lnB_MC= -1.77
+    4-track     lam=1.0 | post_a=-0.01292+/-0.00129 | lnB_CB= +0.41 | lnB_MC= +0.55
+  --- UNSCALED b=1 (self-consistent cross-lambda, incl. data Jacobian) ---
+    0-offset    lam=0.0 | post_a=-0.01071+/-0.00072 | lnB_CB=-19.10 | lnB_MC=-17.99
+    0-offset    lam=0.5 | post_a=-0.01199+/-0.00075 | lnB_CB= -7.77 | lnB_MC= -7.02
+    0-offset    lam=1.0 | post_a=-0.01331+/-0.00081 | lnB_CB= -0.52 | lnB_MC= -0.15
+    >>> MIX(0,1) 0-offset    : w=(0.510,0.490) | a=-0.01199+/-0.00151 (lam-var=74.2%) | lnB_CB= -1.23 | lnB_MC= -0.86
+    dT_C alone  lam=0.0 | post_a=-0.01145+/-0.00076 | lnB_CB=-10.49 | lnB_MC= -9.67
+    dT_C alone  lam=0.5 | post_a=-0.01279+/-0.00083 | lnB_CB= -2.36 | lnB_MC= -1.88
+    dT_C alone  lam=1.0 | post_a=-0.01427+/-0.00086 | lnB_CB= +1.91 | lnB_MC= +2.04
+    >>> MIX(0,1) dT_C alone  : w=(0.385,0.615) | a=-0.01319+/-0.00160 (lam-var=73.6%) | lnB_CB= +1.42 | lnB_MC= +1.56
+    4-track     lam=0.0 | post_a=-0.01022+/-0.00107 | lnB_CB= -9.15 | lnB_MC= -8.62
+    4-track     lam=0.5 | post_a=-0.01144+/-0.00107 | lnB_CB= -3.85 | lnB_MC= -3.49
+    4-track     lam=1.0 | post_a=-0.01266+/-0.00113 | lnB_CB= -0.27 | lnB_MC= -0.07
+    >>> MIX(0,1) 4-track     : w=(0.263,0.737) | a=-0.01202+/-0.00155 (lam-var=48.0%) | lnB_CB= -0.57 | lnB_MC= -0.38
+  --- POLE-FREE 200 UNSCALED b=1 MIXTURES (exact A1/A2 Jacobian) ---
+    PF 0-offset  : lam=0 lnB_CB=-19.86, lam=1 lnB_CB= -1.16
+    >>> MIX(0,1) PF 0-offset : w=(0.179,0.821) | a=-0.01367+/-0.00079 (lam-var=69.3%) | lnB_CB= -1.35 | lnB_MC= -0.77
+    PF dT_C alone: lam=0 lnB_CB=-11.85, lam=1 lnB_CB= +1.37
+    >>> MIX(0,1) PF dT_C alone: w=(0.278,0.722) | a=-0.01397+/-0.00091 (lam-var=72.2%) | lnB_CB= +1.05 | lnB_MC= +1.37
+    PF 4-track   : lam=0 lnB_CB= -8.71, lam=1 lnB_CB= -0.38
+    >>> MIX(0,1) PF 4-track  : w=(0.090,0.910) | a=-0.01367+/-0.00071 (lam-var=29.0%) | lnB_CB= -0.47 | lnB_MC= -0.10
+  Pole-free 200 (lam=1, dT_C, Birge)| post_a=-0.01433+/-0.00053 | lnB_CB= +1.21 | lnB_MC= +1.50
+  Liu L~50      (lam=1, dT_C, Birge)| post_a=-0.01404+/-0.00045 | lnB_CB= -0.71 | lnB_MC= -0.15
 
 =========================================================================
-7. MONTE CARLO INJECTION-RECOVERY VALIDATION (TRUE alpha = -0.01525)
+8. POST-SELECTION CALIBRATION & INJECTION-RECOVERY MONTE CARLO
 =========================================================================
-  Naive Liu M1 (r=0, uncorrected, N_MC=10): mean alpha=-0.01316+/-0.00098 (bias=+0.00209), mean Z_CB=3.38s (max=5.64s)
-  Corrected S1+S2(1)+S3(dTC) (N_MC=10):     mean alpha=-0.01517+/-0.00068 (bias=+0.00008), mean Z_CB=0.82s (max=2.70s)
+  Blind 4-track NP MC (N=2000, noise b=1.000): P(maxZ>=3.0)=0.0100, P(maxZ>=obs 3.59)=0.0005, 95th=2.42, 99th=3.00
+  Blind 4-track NP MC (N=2000, noise b=1.405): P(maxZ>=3.0)=0.0375, P(maxZ>=obs 3.59)=0.0075, 95th=2.87, 99th=3.42
+  Adversarial null (true a=-0.01270, 0 offsets, N=60):
+    0-offset: mean a=-0.01284+/-0.00090, mean Z_CB=2.64s | 4-track: mean Z_CB=1.69s
+    Blind rule R(Z>3.0): trig=1/60 (1.7%), mean Z_CB=2.62s (mean shift=+0.02s)
+    Worst-case cherry-pick min_j Z_CB: mean=2.02s (mean drop=0.62s, 95th=1.10s, max drop=1.31s)
+  Injection-recovery (true a=-0.01525 + S1+S2(1)+S3, N=60):
+    Naive Liu M1 (r=0, raw):   mean a=-0.01319+/-0.00095 (bias=+0.00206), mean Z_CB=3.25s
+    S1+S2(1) 0-offset:         mean a=-0.01446+/-0.00090 (bias=+0.00079), mean Z_CB=1.12s
+    S1+S2(1) Blind R(Z>3.0):   trig=39/60 (A/B/C/D=[1, 3, 35, 0]), mean a=-0.01496+/-0.00085, mean Z_CB=0.93s
+    S1+S2(1)+dT_C (oracle):    mean a=-0.01524+/-0.00054 (bias=+0.00001), mean Z_CB=0.76s
+    S1+S2(1)+4-track (symm):   mean a=-0.01516+/-0.00087 (bias=+0.00009), mean Z_CB=0.77s
 
-ALL ASSERTIONS PASSED in 34.1 s.
+ALL ASSERTIONS PASSED in 39.3 s.

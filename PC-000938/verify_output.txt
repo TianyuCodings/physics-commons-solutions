@@ -1,17 +1,48 @@
-Running PC-938 rigorous verification suite...
-  [PASS] Suite 1A: Key Lemma 1 exact complexity lower bound (300 multi-layer trials)
-  [PASS] Suite 1B/1C: Top-Down Forest Extraction, Case 4 O-atom ov-segment disjointness, & inductive constant bounds (350+ trials, d=2..5, m=1..149)
-  [PASS] Suite 1D: Two-stage macro/single-layer Case 3 exact cancellation (300 trials)
-  [PASS] Suite 1E: Proposition 4 DHM Option-1 quadratic adversary verified (L=2..8, L=8 ratio <= 1.111e-19)
-  [PASS] Suite 2A/2B: Exact Young 4/3 optimization & Split-4/3-Weight binary-tree bound (ZERO L^(n/2) loss; C0=2.000, C1=4.793)
-  [PASS] Suite 2C: Adaptive dispersive nonuniform time-layering grid (gamma=1, 1.5, 2, 3)
-  [PASS] Suite 3: Complete coupled parameter closure for Theorems 1, 2, 3 & hydrodynamic limits:
-         d=2: kappa(d)=1.218e-04, c2_disp(gamma=d)=4.222e-05, rate_C13=2046.4, rate_C*=5.99
-         d=3: kappa(d)=7.330e-05, c2_disp(gamma=d)=4.027e-05, rate_C13=3403.7, rate_C*=6.80
-         d=4: kappa(d)=5.024e-05, c2_disp(gamma=d)=3.482e-05, rate_C13=4969.2, rate_C*=7.38
-         d=5: kappa(d)=3.708e-05, c2_disp(gamma=d)=2.984e-05, rate_C13=6734.8, rate_C*=7.82
-  [PASS] Suite 4: Direct 2D/3D hard-sphere elastic-collision Loschmidt activity check:
-         d=2: eps=1e-02 -> 1e-03: ||E_2||=1.00e-01 -> 3.16e-02, ||Delta f_1||=2.00e+01 -> 6.32e+01 (diverges as eps^-0.5)
-         d=3: eps=1e-02 -> 1e-03: ||E_2||=1.00e-02 -> 1.00e-03, ||Delta f_1||=2.00e+02 -> 2.00e+03 (diverges as eps^-1.0)
 
-ALL VERIFICATION CHECKS PASSED in 0.63s.
+==============================================================================
+SUITE 1: EXHAUSTIVE L-INDEPENDENCE AUDIT OF C2^loc..C5^loc & TIER II CLOSURE
+==============================================================================
+  [PASS] d=2 (ups=3^-3): ALL 18 exact Tier I inequalities (2 prop.alg_2connup + 16 C2^loc..C5^loc) EXACT (fractions.Fraction, ZERO L-dep); log10(C2..C5) = (23.40, 31.48, 39.09, 40.56)
+  [PASS] d=3 (ups=3^-4): ALL 18 exact Tier I inequalities (2 prop.alg_2connup + 16 C2^loc..C5^loc) EXACT (fractions.Fraction, ZERO L-dep); log10(C2..C5) = (26.92, 36.55, 45.59, 47.19)
+  [PASS] d=4 (ups=3^-5): ALL 18 exact Tier I inequalities (2 prop.alg_2connup + 16 C2^loc..C5^loc) EXACT (fractions.Fraction, ZERO L-dep); log10(C2..C5) = (30.38, 41.55, 52.02, 53.71)
+  [PASS] d=5 (ups=3^-6): ALL 18 exact Tier I inequalities (2 prop.alg_2connup + 16 C2^loc..C5^loc) EXACT (fractions.Fraction, ZERO L-dep); log10(C2..C5) = (33.82, 46.49, 58.39, 60.17)
+  [PASS] d=2 (Gamma=20): Prop. 12.5 C_deg* & Tier II (C10*..C14*) verified for L=2..200 (+ Sec. 15 enlarged (L+1, 2Gamma)); (log C14*)/L at L=200 = 2655.63 -> c_comb = 2654.29
+  [PASS] d=3 (Gamma=30): Prop. 12.5 C_deg* & Tier II (C10*..C14*) verified for L=2..200 (+ Sec. 15 enlarged (L+1, 2Gamma)); (log C14*)/L at L=200 = 4463.46 -> c_comb = 4461.92
+  [PASS] d=4 (Gamma=40): Prop. 12.5 C_deg* & Tier II (C10*..C14*) verified for L=2..200 (+ Sec. 15 enlarged (L+1, 2Gamma)); (log C14*)/L at L=200 = 6641.11 -> c_comb = 6639.36
+  [PASS] d=5 (Gamma=50): Prop. 12.5 C_deg* & Tier II (C10*..C14*) verified for L=2..200 (+ Sec. 15 enlarged (L+1, 2Gamma)); (log C14*)/L at L=200 = 9184.32 -> c_comb = 9182.37
+
+==============================================================================
+SUITE 2: COMBINATORIAL THEOREMS (KEY LEMMA 1, THEOREM A, LEMMA 2, PROP. 3)
+==============================================================================
+  [PASS] Suite 2A (Key Lemma 1): 300/300 random multi-layer molecules verified (max rho/RHS = 0.350 <= 1.000)
+  [PASS] Suite 2B/2C (Theorem A): 350/350 forest extractions, 234 Case 4 peelings + O-atom ov-segment disjointness, 38 deg-2 cleanup simulations (100% u->r survival), & exact Tier I A_m induction verified for d=2..5, m=1..200
+  [PASS] Suite 2D (Lemma 2 two-stage Case 3): 300/300 trials verified with sharpened maximal-i pigeonhole
+  [PASS] Suite 2E (Proposition 3): True DHM Option 1 monotonicity verified for K in {4,5,7,10} (r=ceil(K/2)), L=2..8 (at L=8, K=10: exp=27, rho'''/rho = 1.342e-19, d2(log) = -1.609438); full multi-layer G_adv(4,4) (253 atoms, 334 edges) & G_adv(3,5) (95 atoms, 124 edges) + Theorem A harvest verified (b_D=16, h_M=1)
+
+==============================================================================
+SUITE 3: ANALYTIC BOUNDS (LEMMA 3 SPLIT-4/3-WEIGHT & LEMMA 4 ON R^d)
+==============================================================================
+  [PASS] Suite 3A: Exact Young 4/3 supremum verified (<1e-10 rel err); C0 = 2.000, C1 = 0.5*zeta(10/9) = 4.793
+  [PASS] Suite 3B (Lemma 3 Split-4/3-Weight): 240/240 elastic binary trees verified for L in {10, 100, 1000} (ZERO L^(n/2) loss)
+  [PASS] Suite 3C (Lemma 4): Fixed beta'_ell = 3beta/2 - beta*ell/(2L) schedule (uniform 2beta - beta'_ell >= beta/2), cube sums, & tail dominance verified
+
+==============================================================================
+SUITE 4: COUPLED LOG-SPACE PARAMETER CLOSURE (THEOREMS 1 & 2, COROLLARY 1.1)
+==============================================================================
+  [PASS] d=2 (rep Gamma=20): c_comb_err=4970.3, kappa=5.024e-05, L=40: log(C* C13* log|log eps|)/log|log eps| = 0.257 < 0.30 (vs DHM quadratic ratio = 3.75 > 1 FAIL)
+  [PASS] d=3 (rep Gamma=30): c_comb_err=8528.9, kappa=2.929e-05, L=40: log(C* C13* log|log eps|)/log|log eps| = 0.256 < 0.30 (vs DHM quadratic ratio = 3.82 > 1 FAIL)
+  [PASS] d=4 (rep Gamma=40): c_comb_err=12828.8, kappa=1.948e-05, L=40: log(C* C13* log|log eps|)/log|log eps| = 0.256 < 0.30 (vs DHM quadratic ratio = 3.85 > 1 FAIL)
+  [PASS] d=5 (rep Gamma=50): c_comb_err=17860.7, kappa=1.399e-05, L=40: log(C* C13* log|log eps|)/log|log eps| = 0.256 < 0.30 (vs DHM quadratic ratio = 3.88 > 1 FAIL)
+  [PASS] Toric Sec. 4.2 long-bond threshold eps* = exp(-|log eps|^{1/2}) verified: C* log|log eps| << |log eps|^{1/2} (all d=2..5)
+  [PASS] Corollary 1.1: Knudsen lower bound squared from (log|log eps|)^(-1/4) to (log|log eps|)^(-1/2)
+
+==============================================================================
+SUITE 5: PHYSICAL OBSTRUCTIONS (LOSCHMIDT ACTIVITY & REQUEST 1 CHECK)
+==============================================================================
+  [PASS] Suite 5A (Loschmidt d=2): 4000 exact elastic collisions verified; ||Delta f_1||_L1 grows from 20.0 (eps=1e-2) to 63.2 (eps=1e-3) -> inf
+  [PASS] Suite 5A (Loschmidt d=3): 4000 exact elastic collisions verified; ||Delta f_1||_L1 grows from 200.0 (eps=1e-2) to 2000.0 (eps=1e-3) -> inf
+  [PASS] Suite 5B (Request 1 Obstruction): For d=3, beta=0.5, A=1.0, gamma=2.0: moment-conservation fails for all t > t_* = 25.18 (eps-independent), and exact Duhamel floor exp(-2*pi^2) = 2.675e-09 > 0 fails for all t > 1.81e+05
+
+==============================================================================
+ALL 5 VERIFICATION SUITES PASSED SUCCESSFULLY in 0.28s (exit 0)
+==============================================================================

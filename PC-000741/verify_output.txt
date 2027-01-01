@@ -1,23 +1,23 @@
-==============================================================================
+====================================================================================
 SECTION 1: 1-LOOP KERNEL CALCULUS, SELF-ENERGY SHIFT & DP BENCHMARK
-==============================================================================
+====================================================================================
   4D Hessian finite-difference max error: 3.27e-08 (PASS)
-  Shifted vs unshifted 1-loop self-energy max diff: 5.55e-17 (PASS)
-  1-loop DP recovery (eps=0.01): g*=0.003333, z-2=-0.000833 (-eps/12), nu_perp-0.5=+0.000626 (+eps/16), beta-1=-0.001670 (-eps/6) (PASS)
+  Shifted vs unshifted 1-loop self-energy max diff: 5.55e-17 (derivative-free unshifted: 5.55e-17) (PASS)
+  1-loop DP recovery (eps=0.01): g*=0.003333, eta=-0.001667 (-eps/6), z-2=-0.000833 (-eps/12), nu_perp-0.5=+0.000626 (+eps/16), beta-1=-0.001669 (-eps/6) (PASS)
 
-==============================================================================
-SECTION 2: EXACT CLOSED-FORM INTEGRALS, INSTABILITY & CAUCHY-SCHWARZ NO-GO
-==============================================================================
+====================================================================================
+SECTION 2: CLOSED-FORM 1-LOOP INTEGRALS, INSTABILITY & CAUCHY-SCHWARZ NO-GO
+====================================================================================
   All 5 closed-form 4D integrals verified over s in [0.01, 10]: max rel err = 6.09e-13 (PASS)
-  Exact identities: I0*I2 - I1^2 = 1/[s(s+1)^4] > 0; J_par - s^2*J_perp = -16*s^2/[3*(s+1)^3] < 0 (PASS)
+  Identities: I0*I2 - I1^2 = 1/[s(s+1)^4] > 0; J_par - s^2*J_perp = -16*s^2/[3*(s+1)^3] < 0 (PASS)
   DP fixed-point eigenvalues for all s > 0: y_g = -eps, y_w = +eps/3 (PASS)
   Shift invariance under K -> K + c (c in {-0.5, 0, 0.5, 1}): y_w = +eps/3 & det invariant (PASS)
-  Constant-kernel K=c redundancy check: G = g + c*w recovers exact DP beta function (PASS)
-  Symmetric (2,2) at d=4 and physical 2D (1,1) massive CS: det > 0 and ds/dl < 0 verified (PASS)
+  Constant-kernel K=c redundancy check: G = g + c*w recovers DP beta function (PASS)
+  Symmetric (2,2) d=4 & full 2D (1,1) massive CS (det=1/[2s(s+1)^2] > 0, J_par-s^2*J_perp=-4s^2/(s+1)^2 < 0) (PASS)
 
-==============================================================================
+====================================================================================
 SECTION 3: 1-LOOP IR RG FLOW TRAJECTORIES & FINITE-SCALE RUNAWAY (eps=1)
-==============================================================================
+====================================================================================
   Near DP (g0=1/3, w0=0.01, s0=1):
     g=0 crossing at l_cross = 11.3250 (w=0.4176, s=0.9478, g+w=+0.4176 > 0)
     blowup at l_* = 15.8316, s_* = 0.6245 (< s0=1.0), -3g(l_*-l)/s = 1.00000, w/(-g)^(2/3) = 3.0419 (PASS)
@@ -28,61 +28,183 @@ SECTION 3: 1-LOOP IR RG FLOW TRAJECTORIES & FINITE-SCALE RUNAWAY (eps=1)
     g=0 crossing at l_cross = 0.5025 (w=0.5293, s=0.9893, g+w=+0.5293 > 0)
     blowup at l_* = 4.8910, s_* = 0.6502 (< s0=1.0), -3g(l_*-l)/s = 1.00000, w/(-g)^(2/3) = 3.1200 (PASS)
 
-==============================================================================
-SECTION 4: QUANTITATIVE HYDRODYNAMIC PARAMETER AUDIT (PRIMARY SOURCES)
-==============================================================================
-  Depth-averaged parabolic advection speed: c_adv = 0.8000 U_cl (= 4/5)
-  Viscous-Darcy crossover length: ell_visc = 2*pi/sqrt(3) h = 3.63 h
-  pPf Re= 700 (Shimizu & Manneville (2019) ): gamma0=0.00429, tau_D=233.3 h/U_cl, ell_Darcy=  0.0 h
-  pPf Re= 700 (Tao, Eckhardt & Xiong (2018)): gamma0=0.00429, tau_D=233.3 h/U_cl, ell_Darcy= 52.8 h
-  pPf Re= 655 (Xu & Song (2022)            ): gamma0=0.00458, tau_D=218.3 h/U_cl, ell_Darcy= 64.5 h
-  pPf Re= 700 (Zhang & Tao (2023)          ): gamma0=0.00429, tau_D=233.3 h/U_cl, ell_Darcy= 97.8 h
-  Shimizu & Manneville (2019) C_f plateau = 0.010552; at Re=1200 (Re_b=1012): C_f_lam=0.008893, excess=+18.6%
-  Wu & Song (2026) Re=650: tau=5896.4 h/U_cl, |d ln tau / d ln Re| = 88.86
-  Wu & Song (2026) Re=670: tau=90789.6 h/U_cl, |d ln tau / d ln Re| = 91.60
-  Pipe isolated crossing (Lemoult 2024 SI): Re_x = 2038.40, tau_x = 2.510e+07 D/U
-  Pipe isolated crossing (Avila 2011/2023): Re_x = 2036.67, tau_x = 1.830e+07 D/U
-  Pipe 0.05% DP critical window above Re_c=2040.22: delta_Re = 1.02
+====================================================================================
+SECTION 4: HYDRODYNAMIC AUDIT & SANO-TAMAI (2016) SCALE COMPARISON
+====================================================================================
+  [4a] Depth-averaged parabolic constants: c_adv = 0.8000 U_cl (=4/5), ell_visc = 3.63 h
+       pPf Re= 700 (Shimizu & Manneville (2019) ): tau_D=233.3 h/U_cl, ell_Darcy=  0.0 h
+       pPf Re= 700 (Tao, Eckhardt & Xiong (2018)): tau_D=233.3 h/U_cl, ell_Darcy= 52.8 h
+       pPf Re= 655 (Xu & Song (2022)            ): tau_D=218.3 h/U_cl, ell_Darcy= 64.5 h
+       pPf Re= 700 (Zhang & Tao (2023)          ): tau_D=233.3 h/U_cl, ell_Darcy= 97.8 h
+  [4b] Shimizu & Manneville (2019) C_f plateau = 0.010552 (+18.6% vs lam 0.008893 at Re=1200)
+       Wu & Song (2026) Re=650: tau=5896.4 h/U_cl, |d ln tau / d ln Re| = 88.86
+       Wu & Song (2026) Re=670: tau=90789.6 h/U_cl, |d ln tau / d ln Re| = 91.60
+  [4c] Pipe benchmarks: Lemoult 2024 SI Re_x=2038.40 (tau_x=2.510e+07), Avila 2011/2023 Re_x=2036.67 (tau_x=1.830e+07), 0.05% window=1.02
 
-==============================================================================
-SECTION 5: NON-PERTURBATIVE (2+1)D SPDE VERIFICATION (D=0.25, u4=0.05)
-==============================================================================
+  [4d] Sano & Tamai (2016) channel geometry, sidewall screening & RG crossover scales:
+       Geometry: L_x = 2352.0 h, L_z = 360.0 h (central strip 180.0 h), Re_c = 830, tau_D = 276.67 h/U_cl
+       Station x/h=1280.0: t_obs = 1505.9--1600.0 h/U_cl (5.44-- 5.78 tau_D)
+       Station x/h=1880.0: t_obs = 2211.8--2350.0 h/U_cl (7.99-- 8.49 tau_D)
+       Station x/h=2096.0: t_obs = 2465.9--2620.0 h/U_cl (8.91-- 9.47 tau_D)
+       Station x/h=2352.0: t_obs = 2767.1--2940.0 h/U_cl (10.00--10.63 tau_D)
+       Sidewall dipole screening: ell_wall = L_z/pi = 114.59 h (off-center), L_z/(2*pi) = 57.30 h (centerline)
+       Darcy-Brinkman no-slip layer: delta_B = h/sqrt(3) = 0.577 h, k1 shift = +0.32% (ell_wall_B = 114.22 h)
+       dx=100.0 h: U_wall/U_free = 0.7806 (centerline), 0.7461 (z=Lz/4)
+       dx=200.0 h: U_wall/U_free = 0.3951 (centerline), 0.6057 (z=Lz/4)
+       dx=360.0 h: U_wall/U_free = 0.0740 (centerline), 0.4292 (z=Lz/4)
+       1-loop RG crossover (ell_0=60 h, tau_0=tau_D=276.7 h/U_cl, z_DP=1.766):
+       w0/g*=0.10 | eps=2 (y_w=2/3): l_c=3.9058, xi_c=2981.3 h, tau_c=2.7e+05 | eps=1 (y_w=1/3): xi_c=148139.7 h, tau_c=2.7e+08
+       w0/g*=0.20 | eps=2 (y_w=2/3): l_c=2.9331, xi_c=1127.1 h, tau_c=4.9e+04 | eps=1 (y_w=1/3): xi_c= 21172.6 h, tau_c=8.7e+06
+       w0/g*=0.30 | eps=2 (y_w=2/3): l_c=2.3885, xi_c= 653.8 h, tau_c=1.9e+04 | eps=1 (y_w=1/3): xi_c=  7124.7 h, tau_c=1.3e+06
+       w0/g*=0.50 | eps=2 (y_w=2/3): l_c=1.7418, xi_c= 342.5 h, tau_c=6.0e+03 | eps=1 (y_w=1/3): xi_c=  1954.6 h, tau_c=1.3e+05
+       w0/g*=1.00 | eps=2 (y_w=2/3): l_c=0.9741, xi_c= 158.9 h, tau_c=1.5e+03 | eps=1 (y_w=1/3): xi_c=   421.0 h, tau_c=8.6e+03
+
+====================================================================================
+SECTION 5: NON-PERTURBATIVE (2+1)D SPDE VERIFICATION (D=0.25, u4=0.05, sigma=1.5)
+====================================================================================
 
   [5a] Deterministic (sigma=0) control: neutral_dip (lam=6, u1=0.1, L=64)
-    a=-0.20, dt=0.050 | <rho>=0.000019 (MF=0.000000, err=1.87e-05) | spatial_std=4.47e-07
-    a=+1.00, dt=0.050 | <rho>=0.316856 (MF=0.320920, err=4.06e-03) | spatial_std=2.11e-03
-    a=+2.00, dt=0.005 | <rho>=0.636983 (MF=0.638584, err=1.60e-03) | spatial_std=2.31e-03
+       a=-0.20, dt=0.050 | <rho>=0.000019 (MF=0.000000, err=1.87e-05) | std=4.47e-07
+       a=+1.00, dt=0.050 | <rho>=0.316856 (MF=0.320920, err=4.06e-03) | std=2.11e-03
+       a=+2.00, dt=0.005 | <rho>=0.636983 (MF=0.638584, err=1.60e-03) | std=2.31e-03
 
-  [5b] Controls (sigma=1.5, L=64, dt=0.05): pure_dp vs quad_pcf
-    pure_dp   a=2.15 | hi=0.0000 (Px/Pz=0.00) | lo=0.0000 (Px/Pz=0.00)
-    pure_dp   a=2.35 | hi=0.0004 (Px/Pz=1.18) | lo=0.0000 (Px/Pz=0.00)
-    pure_dp   a=2.55 | hi=0.0632 (Px/Pz=0.86) | lo=0.0398 (Px/Pz=2.23)
-    pure_dp   a=2.75 | hi=0.2204 (Px/Pz=0.84) | lo=0.2248 (Px/Pz=0.76)
-    quad_pcf  a=2.50 | hi=0.0000 (Px/Pz=0.00) | lo=0.0000 (Px/Pz=0.00)
-    quad_pcf  a=2.90 | hi=0.0671 (Px/Pz=0.92) | lo=0.0645 (Px/Pz=0.55)
-    quad_pcf  a=3.30 | hi=0.4076 (Px/Pz=1.26) | lo=0.4021 (Px/Pz=1.17)
+  Running 117 batches (781 independent SPDE trajectories) on 16 worker(s)...
+  SPDE ensemble completed in 93.26s
 
-  [5c] Neutral Dipolar LSF (K(0)=0.5, lam=6, u1=0.1, sigma=1.5): hysteresis, dt & L scaling
-    L= 64, dt=0.050, a=1.75 | hi=0.0000+/-0.0000 (Px/Pz=    0.0) | lo=0.0000+/-0.0000 (Px/Pz=    0.0)
-    L= 64, dt=0.050, a=1.95 | hi=0.2963+/-0.0085 (Px/Pz= 3988.0) | lo=0.0000+/-0.0000 (Px/Pz=    0.0)
-    L= 64, dt=0.050, a=2.05 | hi=0.3277+/-0.0071 (Px/Pz= 4825.6) | lo=0.0000+/-0.0000 (Px/Pz=    0.0)
-      Real-space band snapshot (L=64, a=2.05): active_frac=0.1924, std_x=0.7089 (min=0.0000, max=2.4609), std_z=0.0210, std_x/std_z=33.7
-    L= 64, dt=0.025, a=1.95 | hi=0.3048+/-0.0076 (Px/Pz= 4604.9) | lo=0.0000+/-0.0000 (Px/Pz=    0.0)
-    L=128, dt=0.050, a=1.95 | hi=0.2806+/-0.0061 (Px/Pz=19260.3) | lo=0.0000+/-0.0000 (Px/Pz=    0.0)
-    L=128, dt=0.050, a=2.15 | hi=0.3522+/-0.0033 (Px/Pz=23782.0) | lo=0.3471+/-0.0037 (Px/Pz=25361.0)
+  [5b] Multi-seed isotropic controls (L=64, t=200, B=6 seeds each):
+       pure_dp   a=2.40 | hi:  0/6 <rho>_s=0.0000 (Px/Pz=0.00) | lo03:  0/6 <rho>_s=0.0000 (Px/Pz=0.00)
+       pure_dp   a=2.65 | hi:  6/6 <rho>_s=0.1309 (Px/Pz=1.07) | lo03:  6/6 <rho>_s=0.1362 (Px/Pz=1.04)
+       pure_dp   a=2.80 | hi:  6/6 <rho>_s=0.2524 (Px/Pz=1.00) | lo03:  6/6 <rho>_s=0.2559 (Px/Pz=0.99)
+       quad_pcf  a=2.70 | hi:  0/6 <rho>_s=0.0000 (Px/Pz=0.00) | lo03:  0/6 <rho>_s=0.0000 (Px/Pz=0.00)
+       quad_pcf  a=2.90 | hi:  6/6 <rho>_s=0.0486 (Px/Pz=1.06) | lo03:  6/6 <rho>_s=0.0563 (Px/Pz=1.01)
+       quad_pcf  a=3.10 | hi:  6/6 <rho>_s=0.2666 (Px/Pz=1.02) | lo03:  6/6 <rho>_s=0.2649 (Px/Pz=1.13)
 
-  [5d] CPG Dipolar LSF (K(0)=1.0, lam=6, u1=0.1, sigma=1.5): L=64 & L=128
-    L= 64, a=2.05 | hi=0.0002+/-0.0005 (Px/Pz=    1.2) | lo=0.0000+/-0.0000 (Px/Pz=    0.0)
-    L= 64, a=2.25 | hi=0.1917+/-0.0065 (Px/Pz= 2496.6) | lo=0.0539+/-0.0273 (Px/Pz=   18.5)
-    L=128, a=2.05 | hi=0.0393+/-0.0122 (Px/Pz=   12.6) | lo=0.0007+/-0.0006 (Px/Pz=    1.2)
-    L=128, a=2.25 | hi=0.1760+/-0.0105 (Px/Pz= 6676.1) | lo=0.1858+/-0.0059 (Px/Pz=13412.2)
+  [5c] CMF Dipolar LSF (K(0)=0.0): L-independent discontinuous transition & hysteresis:
+       band L= 32 a=1.00 | surv= 0/ 6 | <rho>_s=0.0000 | Ft=0.0000 | peak=0.00 | Px/Pz=    0.0
+       band L= 32 a=1.10 | surv= 6/ 6 | <rho>_s=2.7825 | Ft=1.0000 | peak=3.35 | Px/Pz=   38.0
+       band L= 32 a=1.40 | surv= 6/ 6 | <rho>_s=3.6256 | Ft=1.0000 | peak=4.14 | Px/Pz=   40.0
+       band L= 64 a=1.00 | surv= 0/ 6 | <rho>_s=0.0000 | Ft=0.0000 | peak=0.00 | Px/Pz=    0.0
+       band L= 64 a=1.10 | surv= 6/ 6 | <rho>_s=2.2127 | Ft=0.8602 | peak=3.20 | Px/Pz= 3932.6
+       band L= 64 a=1.40 | surv= 6/ 6 | <rho>_s=3.6226 | Ft=1.0000 | peak=4.04 | Px/Pz=   39.6
+       band L=128 a=1.00 | surv= 2/ 4 | <rho>_s=0.0866 | Ft=0.0673 | peak=2.12 | Px/Pz= 3800.4
+       band L=128 a=1.10 | surv= 4/ 4 | <rho>_s=1.0912 | Ft=0.4244 | peak=3.07 | Px/Pz=38720.7
+       band L=128 a=1.40 | surv= 4/ 4 | <rho>_s=3.5976 | Ft=0.9979 | peak=3.95 | Px/Pz=  787.6
+       nuc  L= 64 a=1.80 | hi: 10/10 <rho>_s=4.4411 (Ft=1.00) | lo03:  0/10 <rho>_s=0.0000
+       nuc  L= 64 a=2.05 | hi: 10/10 <rho>_s=4.8682 (Ft=1.00) | lo03:  8/10 <rho>_s=4.8715
 
-  [5e] Crossover scan in lambda at fixed mean-field u_eff = u1 + 0.5*lam = 3.1 (L=64, a=2.35)
-    lam=0.0, u1=3.1 | hi=0.0027 (Px/Pz=   0.4) | lo=0.0023 (Px/Pz=   0.8)
-    lam=2.0, u1=2.1 | hi=0.0030 (Px/Pz=   0.7) | lo=0.0000 (Px/Pz=   0.0)
-    lam=4.0, u1=1.1 | hi=0.0723 (Px/Pz=  20.3) | lo=0.0042 (Px/Pz=   1.1)
-    lam=6.0, u1=0.1 | hi=0.4162 (Px/Pz=5923.9) | lo=0.4142 (Px/Pz=5328.5)
+  [5d] Global-feedback band branch FSS (K(0)=0.5 & 1.0) & asymptotic lam*K(0)/L collapse:
+       --- neutral_dip (K(0)=0.5) ---
+       L= 32 a=1.55 | surv= 0/ 8 | <rho>_s=0.0000 (M= 0.00) | Ft=0.0000 | pk=0.00 | a_eff=1.550 | Px/Pz=    0.0
+       L= 32 a=1.65 | surv= 5/ 8 | <rho>_s=0.1847 (M= 5.91) | Ft=0.1983 | pk=1.77 | a_eff=1.096 | Px/Pz=  432.4
+       L= 32 a=1.95 | surv= 8/ 8 | <rho>_s=0.2903 (M= 9.29) | Ft=0.2407 | pk=2.24 | a_eff=1.079 | Px/Pz=  821.6
+       L= 64 a=1.35 | surv= 0/ 6 | <rho>_s=0.0000 (M= 0.00) | Ft=0.0000 | pk=0.00 | a_eff=1.350 | Px/Pz=    0.0
+       L= 64 a=1.40 | surv= 5/ 6 | <rho>_s=0.1133 (M= 7.25) | Ft=0.1090 | pk=1.88 | a_eff=1.060 | Px/Pz= 1176.5
+       L= 64 a=1.45 | surv= 6/ 6 | <rho>_s=0.1315 (M= 8.42) | Ft=0.1147 | pk=2.09 | a_eff=1.056 | Px/Pz= 1577.9
+       L= 64 a=1.75 | surv= 6/ 6 | <rho>_s=0.2314 (M=14.81) | Ft=0.1585 | pk=2.43 | a_eff=1.056 | Px/Pz= 3313.6
+       L= 64 a=1.95 | surv= 6/ 6 | <rho>_s=0.2955 (M=18.91) | Ft=0.1864 | pk=2.55 | a_eff=1.063 | Px/Pz= 4315.7
+       L=128 a=1.20 | surv= 0/ 4 | <rho>_s=0.0000 (M= 0.00) | Ft=0.0000 | pk=0.00 | a_eff=1.200 | Px/Pz=    0.0
+       L=128 a=1.25 | surv= 4/ 4 | <rho>_s=0.0729 (M= 9.34) | Ft=0.0609 | pk=2.08 | a_eff=1.031 | Px/Pz= 2631.1
+       L=128 a=1.40 | surv= 4/ 4 | <rho>_s=0.1218 (M=15.59) | Ft=0.0814 | pk=2.39 | a_eff=1.035 | Px/Pz= 6471.6
+       L=128 a=1.95 | surv= 4/ 4 | <rho>_s=0.2950 (M=37.76) | Ft=0.1535 | pk=2.61 | a_eff=1.065 | Px/Pz=21395.0
+       L=256 a=1.10 | surv= 0/ 2 | <rho>_s=0.0000 (M= 0.00) | Ft=0.0000 | pk=0.00 | a_eff=1.100 | Px/Pz=    0.0
+       L=256 a=1.15 | surv= 2/ 2 | <rho>_s=0.0433 (M=11.07) | Ft=0.0333 | pk=2.20 | a_eff=1.020 | Px/Pz= 4389.7
+       --- cpg_dip (K(0)=1.0) ---
+       L= 32 a=2.10 | surv= 7/ 8 | <rho>_s=0.1534 (M= 4.91) | Ft=0.1836 | pk=1.53 | a_eff=1.180 | Px/Pz=  290.3
+       L= 32 a=2.25 | surv= 8/ 8 | <rho>_s=0.1847 (M= 5.91) | Ft=0.1957 | pk=1.75 | a_eff=1.142 | Px/Pz=  407.7
+       L= 64 a=1.60 | surv= 3/ 6 | <rho>_s=0.0759 (M= 4.86) | Ft=0.0912 | pk=1.46 | a_eff=1.145 | Px/Pz=  484.4
+       L= 64 a=1.65 | surv= 5/ 6 | <rho>_s=0.0900 (M= 5.76) | Ft=0.0973 | pk=1.67 | a_eff=1.110 | Px/Pz=  711.5
+       L= 64 a=1.75 | surv= 6/ 6 | <rho>_s=0.1107 (M= 7.08) | Ft=0.1068 | pk=1.88 | a_eff=1.086 | Px/Pz= 1146.4
+       L= 64 a=2.05 | surv= 6/ 6 | <rho>_s=0.1621 (M=10.38) | Ft=0.1282 | pk=2.23 | a_eff=1.077 | Px/Pz= 2065.5
+       L= 64 a=2.25 | surv= 6/ 6 | <rho>_s=0.1928 (M=12.34) | Ft=0.1400 | pk=2.41 | a_eff=1.093 | Px/Pz= 2749.2
+       L=128 a=1.35 | surv= 0/ 4 | <rho>_s=0.0000 (M= 0.00) | Ft=0.0000 | pk=0.00 | a_eff=1.350 | Px/Pz=    0.0
+       L=128 a=1.40 | surv= 3/ 4 | <rho>_s=0.0558 (M= 7.15) | Ft=0.0540 | pk=1.80 | a_eff=1.065 | Px/Pz= 1393.8
+       L=128 a=1.45 | surv= 4/ 4 | <rho>_s=0.0666 (M= 8.53) | Ft=0.0582 | pk=2.02 | a_eff=1.050 | Px/Pz= 2205.5
+       L=128 a=1.75 | surv= 4/ 4 | <rho>_s=0.1167 (M=14.93) | Ft=0.0792 | pk=2.39 | a_eff=1.050 | Px/Pz= 6092.4
+       L=128 a=1.95 | surv= 4/ 4 | <rho>_s=0.1469 (M=18.80) | Ft=0.0920 | pk=2.49 | a_eff=1.069 | Px/Pz= 8650.3
+       L=256 a=1.20 | surv= 0/ 2 | <rho>_s=0.0000 (M= 0.00) | Ft=0.0000 | pk=0.00 | a_eff=1.200 | Px/Pz=    0.0
+       L=256 a=1.25 | surv= 2/ 2 | <rho>_s=0.0355 (M= 9.08) | Ft=0.0302 | pk=2.04 | a_eff=1.037 | Px/Pz= 2772.9
+       L=256 a=1.40 | surv= 2/ 2 | <rho>_s=0.0611 (M=15.64) | Ft=0.0410 | pk=2.34 | a_eff=1.033 | Px/Pz= 8120.0
+       Collapse check: neutral_dip(L=64, a=1.45) M=8.42 vs cpg_dip(L=128, a=1.45) M=8.53 (rel diff=1.37%, PASS)
+       Collapse check: neutral_dip(L=64, a=1.75) M=14.81 vs cpg_dip(L=128, a=1.75) M=14.93 (rel diff=0.84%, PASS)
+       Collapse check: neutral_dip(L=64, a=1.95) M=18.91 vs cpg_dip(L=128, a=1.95) M=18.80 (rel diff=0.59%, PASS)
+       Collapse check: neutral_dip(L=128, a=1.25) M=9.34 vs cpg_dip(L=256, a=1.25) M=9.08 (rel diff=2.69%, PASS)
+       Collapse check: neutral_dip(L=128, a=1.40) M=15.59 vs cpg_dip(L=256, a=1.40) M=15.64 (rel diff=0.34%, PASS)
+       Min band <rho>(L=32->256): neutral_dip [0.1847, 0.1133, 0.0729, 0.0433]; cpg_dip [0.1534, 0.09, 0.0558, 0.0355] (monotonic ~1/L -> 0, PASS)
 
-==============================================================================
-ALL VERIFICATIONS PASSED SUCCESSFULLY in 32.25s
-==============================================================================
+  [5e] Spontaneous nucleation & survival FSS (uniform hi, lo03, lo05; t=200):
+       --- cpg_dip (K(0)=1.0) ---
+       L= 32 a=2.05 hi   | surv= 0/12 (P=0.00) | <rho>_s=0.0000 | <rho>_all=0.0000 | Px/Pz=    0.0
+       L= 32 a=2.05 lo03 | surv= 0/12 (P=0.00) | <rho>_s=0.0000 | <rho>_all=0.0000 | Px/Pz=    0.0
+       L= 32 a=2.25 hi   | surv= 9/12 (P=0.75) | <rho>_s=0.1877 | <rho>_all=0.1408 | Px/Pz=  427.1
+       L= 32 a=2.25 lo03 | surv= 5/12 (P=0.42) | <rho>_s=0.1868 | <rho>_all=0.0779 | Px/Pz=  463.1
+       L= 64 a=1.95 hi   | surv= 0/12 (P=0.00) | <rho>_s=0.0000 | <rho>_all=0.0000 | Px/Pz=    0.0
+       L= 64 a=1.95 lo03 | surv= 0/12 (P=0.00) | <rho>_s=0.0000 | <rho>_all=0.0000 | Px/Pz=    0.0
+       L= 64 a=2.05 hi   | surv= 2/12 (P=0.17) | <rho>_s=0.1636 | <rho>_all=0.0273 | Px/Pz= 2186.8
+       L= 64 a=2.05 lo03 | surv= 0/12 (P=0.00) | <rho>_s=0.0000 | <rho>_all=0.0000 | Px/Pz=    0.0
+       L= 64 a=2.05 lo05 | surv= 2/12 (P=0.17) | <rho>_s=0.1619 | <rho>_all=0.0270 | Px/Pz= 2104.1
+       L= 64 a=2.15 hi   | surv= 9/12 (P=0.75) | <rho>_s=0.1769 | <rho>_all=0.1327 | Px/Pz= 2500.0
+       L= 64 a=2.15 lo03 | surv= 8/12 (P=0.67) | <rho>_s=0.1771 | <rho>_all=0.1181 | Px/Pz= 2568.4
+       L= 64 a=2.15 lo05 | surv= 7/12 (P=0.58) | <rho>_s=0.1769 | <rho>_all=0.1032 | Px/Pz= 2398.7
+       L= 64 a=2.25 hi   | surv=12/12 (P=1.00) | <rho>_s=0.1932 | <rho>_all=0.1932 | Px/Pz= 2755.3
+       L= 64 a=2.25 lo03 | surv=12/12 (P=1.00) | <rho>_s=0.1934 | <rho>_all=0.1934 | Px/Pz= 2866.0
+       L=128 a=2.05 hi   | surv= 7/ 8 (P=0.88) | <rho>_s=0.1620 | <rho>_all=0.1418 | Px/Pz=10094.0
+       L=128 a=2.05 lo03 | surv= 1/ 8 (P=0.12) | <rho>_s=0.1630 | <rho>_all=0.0204 | Px/Pz= 9306.7
+       L=128 a=2.05 lo05 | surv= 5/ 8 (P=0.62) | <rho>_s=0.1624 | <rho>_all=0.1015 | Px/Pz=10006.1
+       L=128 a=2.25 hi   | surv= 6/ 6 (P=1.00) | <rho>_s=0.1932 | <rho>_all=0.1932 | Px/Pz=12885.3
+       L=128 a=2.25 lo03 | surv= 6/ 6 (P=1.00) | <rho>_s=0.1934 | <rho>_all=0.1934 | Px/Pz=13380.5
+       L=256 a=2.05 lo03 | surv= 2/ 3 (P=0.67) | <rho>_s=0.1505 | <rho>_all=0.1003 | Px/Pz= 9075.3
+       --- neutral_dip (K(0)=0.5) ---
+       L= 32 a=1.95 hi   | surv= 8/12 (P=0.67) | <rho>_s=0.2906 | <rho>_all=0.1937 | Px/Pz=  783.4
+       L= 32 a=1.95 lo03 | surv= 0/12 (P=0.00) | <rho>_s=0.0000 | <rho>_all=0.0000 | Px/Pz=    0.0
+       L= 32 a=2.05 hi   | surv=10/12 (P=0.83) | <rho>_s=0.3229 | <rho>_all=0.2691 | Px/Pz=  884.7
+       L= 32 a=2.05 lo03 | surv= 2/12 (P=0.17) | <rho>_s=0.3208 | <rho>_all=0.0535 | Px/Pz=  797.4
+       L= 64 a=1.95 hi   | surv= 9/12 (P=0.75) | <rho>_s=0.2941 | <rho>_all=0.2206 | Px/Pz= 4723.5
+       L= 64 a=1.95 lo03 | surv= 0/12 (P=0.00) | <rho>_s=0.0000 | <rho>_all=0.0000 | Px/Pz=    0.0
+       L= 64 a=1.95 lo05 | surv= 0/12 (P=0.00) | <rho>_s=0.0000 | <rho>_all=0.0000 | Px/Pz=    0.0
+       L= 64 a=2.05 hi   | surv=12/12 (P=1.00) | <rho>_s=0.3250 | <rho>_all=0.3250 | Px/Pz= 4829.3
+       L= 64 a=2.05 lo03 | surv= 3/12 (P=0.25) | <rho>_s=0.3237 | <rho>_all=0.0809 | Px/Pz= 5352.4
+       L= 64 a=2.05 lo05 | surv= 6/12 (P=0.50) | <rho>_s=0.3265 | <rho>_all=0.1632 | Px/Pz= 4590.4
+       L=128 a=1.95 hi   | surv= 8/ 8 (P=1.00) | <rho>_s=0.2940 | <rho>_all=0.2940 | Px/Pz=18867.0
+       L=128 a=1.95 lo03 | surv= 0/ 8 (P=0.00) | <rho>_s=0.0000 | <rho>_all=0.0000 | Px/Pz=    0.0
+       L=128 a=2.05 hi   | surv= 8/ 8 (P=1.00) | <rho>_s=0.3246 | <rho>_all=0.3246 | Px/Pz=18802.9
+       L=128 a=2.05 lo03 | surv= 8/ 8 (P=1.00) | <rho>_s=0.3255 | <rho>_all=0.3255 | Px/Pz=20958.9
+       L=256 a=1.95 lo05 | surv= 3/ 4 (P=0.75) | <rho>_s=0.2485 | <rho>_all=0.1864 | Px/Pz=96408.4
+
+  [5f] Long-time stability to t = 1000 (20,000 steps, L=64, B=4 seeds):
+       cmf_dip     a=1.05 band | surv(100,300,500,1000)=[4, 4, 4, 4]/4 | <rho>_s=2.5664 | Ft=1.0000 | a_eff=1.050
+       cmf_dip     a=1.80 hi   | surv(100,300,500,1000)=[4, 4, 4, 4]/4 | <rho>_s=4.4467 | Ft=1.0000 | a_eff=1.800
+       cmf_dip     a=1.80 lo03 | surv(100,300,500,1000)=[0, 0, 0, 0]/4 | <rho>_s=0.0000 | Ft=0.0000 | a_eff=1.800
+       neutral_dip a=1.45 band | surv(100,300,500,1000)=[4, 4, 4, 4]/4 | <rho>_s=0.1339 | Ft=0.1176 | a_eff=1.048
+       neutral_dip a=1.95 band | surv(100,300,500,1000)=[4, 4, 4, 4]/4 | <rho>_s=0.2964 | Ft=0.1848 | a_eff=1.061
+       cpg_dip     a=1.75 band | surv(100,300,500,1000)=[4, 4, 4, 4]/4 | <rho>_s=0.1107 | Ft=0.1068 | a_eff=1.086
+       cpg_dip     a=2.05 band | surv(100,300,500,1000)=[4, 4, 4, 4]/4 | <rho>_s=0.1615 | Ft=0.1279 | a_eff=1.081
+       cpg_dip     a=2.25 lo03 | surv(100,300,500,1000)=[4, 4, 4, 4]/4 | <rho>_s=0.1932 | Ft=0.1409 | a_eff=1.091
+
+  [5g] Finite-length band segment (patch nucleus, L=128, t=180, B=4) & dt=0.025 convergence:
+       patch neutral_dip a=1.95 lz=16 (lz/L=0.125) | surv=1/4 | <rho>_s=0.2924 | Px/Pz=19311.3
+       patch neutral_dip a=1.95 lz=32 (lz/L=0.250) | surv=4/4 | <rho>_s=0.2934 | Px/Pz=19296.7
+       patch cpg_dip     a=2.05 lz=16 (lz/L=0.125) | surv=3/4 | <rho>_s=0.1626 | Px/Pz=11300.9
+       patch cpg_dip     a=2.05 lz=32 (lz/L=0.250) | surv=4/4 | <rho>_s=0.1632 | Px/Pz=10675.5
+       patch cmf_dip     a=1.50 lz=32 (lz/L=0.250) | surv=0/4 | <rho>_s=0.0000 | Px/Pz=    0.0
+       patch cmf_dip     a=1.50 lz=96 (lz/L=0.750) | surv=4/4 | <rho>_s=3.7993 | Px/Pz= 3135.3
+       dt=0.025 cmf_dip     L=64 a=1.10 band | surv=4/4 | <rho>_s=2.6435 | Ft=0.9632 | a_eff=1.100
+       dt=0.025 neutral_dip L=64 a=1.75 band | surv=4/4 | <rho>_s=0.2450 | Ft=0.1660 | a_eff=1.015
+       dt=0.025 cpg_dip     L=64 a=2.05 band | surv=4/4 | <rho>_s=0.1709 | Ft=0.1342 | a_eff=1.025
+
+  [5h] Discretization sensitivity: dt=0.0125, continuum Fourier kernel, and dx=0.5 spatial refinement:
+       dt=0.0125 neutral_dip L=64 a=1.75 band | surv=4/4 | <rho>_s=0.2532 | pk=2.42 | a_eff=0.990 | Px/Pz=3028.1
+       dt=0.0125 cpg_dip     L=64 a=2.05 band | surv=4/4 | <rho>_s=0.1745 | pk=2.24 | a_eff=1.003 | Px/Pz=2058.0
+       cont_q    cmf_dip     L=64 a=1.40 band | surv=4/4 | <rho>_s=3.6252 (vs lat 3.6226, diff=0.07%) | a_eff=1.400
+       cont_q    neutral_dip L=64 a=1.75 band | surv=4/4 | <rho>_s=0.2354 (vs lat 0.2314, diff=1.74%) | a_eff=1.044
+       cont_q    cpg_dip     L=64 a=2.05 band | surv=4/4 | <rho>_s=0.1630 (vs lat 0.1621, diff=0.56%) | a_eff=1.072
+       dx=0.5    pure_dp     L=32 (N= 64) a=4.00 hi   | surv=4/4 | <rho>_s=0.1218 | Ft=0.2381 | Px/Pz=   0.9
+       dx=0.5    cmf_dip     L=32 (N= 64) a=2.50 band | surv=4/4 | <rho>_s=4.5090 | Ft=1.0000 | pk=5.17
+       dx=0.5    neutral_dip L=64 (N=128) a=3.00 band | surv=4/4 | <rho>_s=0.3046 | pk=3.26 | a_eff=2.086 | Px/Pz=6302.1
+       dx=0.5    neutral_dip L=64 (N=128) a=3.50 band | surv=4/4 | <rho>_s=0.4568 | pk=3.43 | a_eff=2.130 | Px/Pz=8521.4
+       dx=0.5    cpg_dip     L=64 (N=128) a=3.50 band | surv=4/4 | <rho>_s=0.2291 | pk=3.12 | a_eff=2.126 | Px/Pz=3960.7
+       dx=0.5    cpg_dip     L=64 (N=128) a=4.00 band | surv=4/4 | <rho>_s=0.3015 | pk=3.29 | a_eff=2.191 | Px/Pz=5778.1
+       dx=0.5 Maxwell scaling at a=3.50: <rho>(neutral)/<rho>(cpg) = 1.994 (theory 2.000, PASS)
+
+====================================================================================
+ALL VERIFICATIONS PASSED SUCCESSFULLY in 94.80s
+====================================================================================

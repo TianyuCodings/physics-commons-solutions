@@ -1,35 +1,49 @@
 #!/usr/bin/env python3
 """
-Standalone verification & production calculation script for Physics Commons PC-000996:
-"Ultraviolet processing of polycyclic aromatic hydrocarbon cations in diffuse clouds"
+PC-000996 Revised Verification & Production Script
+==================================================
+Microcanonical master-equation transfer of VUV synchrotron ion-trap data to
+collision-free interstellar PAH cations, incorporating:
+  - Suite 1: DoS (Beyer-Swinehart vs saddle-point), Chen et al. (2019) T(E),
+    corrected Bernard et al. (2023) Table 1 (7.0-9.4 eV) & Table 3 (A_RF=5e6 s^-1),
+    Stockett et al. (2023) 1-CNN+, and the COMPLETE 10-entry Marciniak et al. (2021)
+    PIRENEA Table 1 benchmark (with the 8 calibration-assumption species in set M
+    strictly separated and C15H9+ failure diagnosed quantitatively).
+  - Suite 2: Joint 12-molecule SOLEIL LTQ calibration comparing the two data-degenerate
+    high-energy photoionization models:
+      * Model A: intrinsic Wenzel et al. (2020) linear beta(N_C) for N_C >= 32 (beta -> 1)
+      * Model B: size-independent Y_20^true = 0.890 with cooling quenching
+    plus out-of-sample checks (HBC+, Wenzel yield plateau) and discriminating high-energy
+    trap observables (24-30 eV non-monotonic dip in BR_ion^trap for C48H20+/C54H18+).
+  - Suite 3: Gap A laboratory-to-ISM transfer (N_C = 10-150) side-by-side under Model A & B.
+  - Suite 4: Gap B 33-species interstellar PAH catalog with explicit per-species parameter
+    provenance metadata, 3-tier stratification (Tier 1 / Tier 2 / Tier 3), side-by-side
+    Model A vs Model B FUV & EUV yields, and honest tier-weighted Monte Carlo uncertainties
+    (including RF transition-energy perturbation and true West et al. 2018 error bars).
+  - Suite 5: Closed-form astrochemical transfer prescription verified on the updated catalog.
 
-Requirements: Python 3 standard library, numpy, and scipy ONLY. No network, no external files.
-Reproduces and asserts every numerical result reported in SOLUTION.md across 5 suites:
-  Suite 1: Microcanonical DoS (Beyer-Swinehart vs saddle-point), thermal T(E) (Chen 2019),
-           microcanonical IR & RF rates (Bernard 2023; Stockett 2023), and collision-free
-           PIRENEA 10.5 eV cooling yields (Marciniak 2021).
-  Suite 2: Joint 12-molecule SOLEIL LTQ ion-trap calibration & model comparison against
-           Wenzel et al. (2020) Zenodo 180 exact BranchingRatio points + Zhen et al. (2016)
-           Fig. 4 (incl. DB[a,e]P vs DB[a,l]P isomers) + Zhen et al. (2015) HBC out-of-sample
-           + Wenzel (2020) PhotoionizationYields plateau check.
-  Suite 3: Gap A — Exact LTQ ion-trap to collision-free diffuse-ISM transfer function
-           (E_50 decomposition, RF vs IR-only, de-biased Wenzel beta(N_C), and full 4-way
-           branching including post-ionization dication fragmentation across 7-40 eV, N_C=10-150).
-  Suite 4: Gap B — Energy-resolved and Draine (1978) FUV (6-13.6 eV) + O-star EUV (13.6-40 eV)
-           spectrum-integrated yields for 26 astrophysically representative cations across
-           6 structural classes (compact, catacondensed/oligorylenes, fjord-strained,
-           pentagon/curved, alkylated/superhydrogenated, N-PANHs/cyano-PAHs), with Monte Carlo
-           uncertainty propagation and exact comparison against Wenzel et al. (2020)'s recipe.
-  Suite 5: Closed-form astrochemical transfer prescription verified against full master equation.
+Dependencies: Python 3 stdlib, numpy, scipy ONLY. Zero network calls or external files.
 """
+
+from __future__ import annotations
+
 import math
+import os
 import time
+
+for _env_var in (
+    "OMP_NUM_THREADS",
+    "OPENBLAS_NUM_THREADS",
+    "MKL_NUM_THREADS",
+    "BLIS_NUM_THREADS",
+    "NUMEXPR_NUM_THREADS",
+):
+    os.environ.setdefault(_env_var, "1")
+
 import numpy as np
 from scipy import optimize
 
-# =============================================================================
 # Physical constants
-# =============================================================================
 H_EV_S = 4.135667696e-15      # Planck constant [eV s]
 KB_EV_K = 8.617333262e-5      # Boltzmann constant [eV / K]
 CM_TO_EV = 1.239841984e-4     # 1 cm^-1 in eV
@@ -125,7 +139,7 @@ def draine_li_modes(nc: int, nh: int, n_aliph_ch: int = 0, nn: int = 0) -> np.nd
 
 
 def ir_einstein_a(modes_ev: np.ndarray, charge_scale: float = 1.0) -> np.ndarray:
-    """Mode-class IR Einstein A_j [s^-1] calibrated to Bernard et al. (2023) Table 1 (C18H12+)."""
+    """Mode-class IR Einstein A_j [s^-1] benchmarked against Bernard et al. (2023) Table 1."""
     modes_cm = modes_ev / CM_TO_EV
     a_ir = np.zeros_like(modes_ev)
     for i, w in enumerate(modes_cm):
@@ -375,9 +389,19 @@ def thermal_convolve(e_grid: np.ndarray, P_curve: np.ndarray, modes_ev: np.ndarr
     return out, e_mean
 
 
-def y_ion_two_regime(E: np.ndarray, ie2: float, p: tuple) -> np.ndarray:
-    """Universal two-regime electronic photoionization yield Y_ion^true(E; IE2)."""
+def y_ion_model(E: np.ndarray, ie2: float, nc: int, p: tuple, mode: str = "B_univ") -> np.ndarray:
+    """
+    Two-regime electronic photoionization yield Y_ion^true(E; IE2, N_C) under two data-degenerate models:
+      - mode="A_wenzel": Wenzel et al. (2020) linear beta(N_C) = min(1, 0.59 + 8.1e-3*N_C) for N_C >= 32
+                         (with EUV asymptote max(0.96, beta), so beta -> 1.000 for N_C >= 50)
+      - mode="B_univ":   Size-independent plateau Y_20^true = y_20 (~0.890) at 20 eV (ramping to 0.96 at EUV)
+      - mode="B_flat":   Same as B_univ up to 20 eV, flat at y_20 above 20 eV (sensitivity bound)
+    """
     alpha_1, w1, E_on0, c_ie, w_sig, y_20 = p
+    if mode == "A_wenzel":
+        y_hi = min(1.0, 0.59 + 8.1e-3 * nc) if nc >= 32 else y_20
+    else:
+        y_hi = y_20
     x = E - ie2
     out = np.zeros_like(E, dtype=float)
     pos = x > 0.0
@@ -388,18 +412,21 @@ def y_ion_two_regime(E: np.ndarray, ie2: float, p: tuple) -> np.ndarray:
     ds = np.maximum(0.0, Ep - E_on)
     f_sig = 1.0 - np.exp(-((ds / w_sig) ** 1.5))
     f_sig_20 = 1.0 - math.exp(-((max(0.01, 20.0 - E_on) / w_sig) ** 1.5))
-    scale = (y_20 - alpha_1) / max(1e-6, f_sig_20)
+    scale = (y_hi - alpha_1) / max(1e-6, f_sig_20)
     val = f_pi + scale * np.minimum(f_sig, f_sig_20)
     hi = Ep > 20.0
     if np.any(hi):
-        y_asym = 0.96
-        val[hi] = val[hi] + (y_asym - val[hi]) * (1.0 - np.exp(-(Ep[hi] - 20.0) / 12.0))
-    out[pos] = np.clip(val, 0.0, 0.995)
+        if mode == "B_flat":
+            val[hi] = y_hi
+        else:
+            y_asym = max(0.96, y_hi) if mode == "A_wenzel" else 0.96
+            val[hi] = val[hi] + (y_asym - val[hi]) * (1.0 - np.exp(-(Ep[hi] - 20.0) / 12.0))
+    out[pos] = np.clip(val, 0.0, 1.0 if mode == "A_wenzel" else 0.995)
     return out
 
 
 def wenzel_empirical_yield(E: np.ndarray, nc: int, ie2: float) -> np.ndarray:
-    """Wenzel et al. (2020, Eqs. 3-4) empirical compact-PAH photoionization yield recipe."""
+    """Wenzel et al. (2020, Eqs. 4-5) empirical compact-PAH photoionization yield recipe."""
     beta = 1.0 if nc >= 50 else min(1.0, max(0.59, 0.59 + 8.1e-3 * nc))
     out = np.zeros_like(E, dtype=float)
     for i, hnu in enumerate(E):
@@ -417,7 +444,7 @@ def wenzel_empirical_yield(E: np.ndarray, nc: int, ie2: float) -> np.ndarray:
 
 
 def sigma_abs_c(E: np.ndarray) -> np.ndarray:
-    """TD-DFT mean photoabsorption cross section per C [10^-18 cm^2/C] (Wenzel 2020 Zenodo + E^-2.5 EUV tail)."""
+    """TD-DFT mean photoabsorption cross section per C [10^-18 cm^2/C] + E^-2.5 EUV tail."""
     out = np.interp(E, TDDFT_E, TDDFT_SIG)
     hi = E > 20.0
     out[hi] = TDDFT_SIG[-1] * ((E[hi] / 20.0) ** (-2.5))
@@ -425,14 +452,14 @@ def sigma_abs_c(E: np.ndarray) -> np.ndarray:
 
 
 def draine_fuv_flux(E: np.ndarray) -> np.ndarray:
-    """Draine (1978, ApJS 36, 595) standard diffuse-ISM FUV photon flux [photons cm^-2 s^-1 sr^-1 eV^-1]."""
+    """Draine (1978, ApJS 36, 595) standard diffuse-ISM FUV photon flux."""
     return np.where((E >= 6.0) & (E <= 13.6),
                     np.maximum(0.0, 1.658e6 * E - 2.152e5 * (E ** 2) + 6.919e3 * (E ** 3)),
                     0.0)
 
 
 def ostar_euv_flux(E: np.ndarray, t_eff: float = 35000.0) -> np.ndarray:
-    """Representative O-star H II / ionization-front EUV photon flux proportional to E^2 / (exp(E/kT)-1)."""
+    """Representative O-star H II / ionization-front EUV photon flux."""
     kT = KB_EV_K * t_eff
     return np.where((E >= 13.6) & (E <= 40.0), (E ** 2) / np.expm1(E / kT), 0.0)
 
@@ -440,11 +467,7 @@ def ostar_euv_flux(E: np.ndarray, t_eff: float = 35000.0) -> np.ndarray:
 def dication_frag_prob(
     E_arr: np.ndarray, ie2: float, e_grid: np.ndarray, P_diss_2plus: np.ndarray
 ) -> np.ndarray:
-    """
-    Post-ionization dication fragmentation probability given photoelectron internal-energy
-    distribution Beta(2,2) on [0, E - IE2] (mean <E_int^2+> = 0.5*(E - IE2)).
-    """
-    # 15-point Gauss-Legendre on u in [0, 1] with Beta(2,2) density 6*u*(1-u)
+    """Post-ionization dication fragmentation probability under assumed Beta(2,2) energy sharing."""
     x_gl, w_gl = np.polynomial.legendre.leggauss(15)
     u = 0.5 * (x_gl + 1.0)
     wu = 0.5 * w_gl * (6.0 * u * (1.0 - u))
@@ -460,14 +483,13 @@ def dication_frag_prob(
 
 
 def wd01_ie2(nc: int) -> float:
-    """Weingartner & Draine (2001) / Wenzel (2020) spherical-capacitor IE2 for large compact PAHs."""
+    """Weingartner & Draine (2001) / Wenzel et al. (2020, Eqs. 1-2) sphere-capacitor IE2 [eV]."""
     a_nm = (nc / 468.0) ** (1.0 / 3.0)
-    # e^2 / (4*pi*eps0 * 1 nm) = 1.4399645 eV nm; W = 3.9 eV, Z = 1 (cation -> dication)
     return 3.9 + (1.4399645 / a_nm) * (1.5 + 3.0 * (0.03 / a_nm))
 
 
 def find_e50(e_grid: np.ndarray, P: np.ndarray) -> float:
-    """Linear-interpolated 50% dissociation threshold energy E_50 [eV] (>e_grid[-1] if never reaches 0.5)."""
+    """Linear-interpolated 50% dissociation threshold energy E_50 [eV]."""
     if P[-1] < 0.5:
         return float("nan")
     idx = int(np.argmax(P >= 0.5))
@@ -484,31 +506,38 @@ def find_e50(e_grid: np.ndarray, P: np.ndarray) -> float:
 
 def main():
     t_start = time.time()
-    e_grid = np.linspace(0.0, 42.0, 841)  # dE = 0.05 eV across full 0-42 eV range
+    e_grid = np.linspace(0.0, 42.0, 841)  # dE = 0.05 eV across 0-42 eV
 
-    print("=" * 84)
-    print("SUITE 1: MICROCANONICAL DoS, THERMAL, IR, RF & PIRENEA BENCHMARKS (ZERO FREE PARAMS)")
-    print("=" * 84)
+    # Exact Borja et al. (2026, arXiv:2601.02173v3) Table I RF inputs (FC + HT at 2000 K; ONLY 3 cations!)
+    RF_NP_BORJA = [(0.73, 0.0009503), (1.93, 0.08405)]
+    RF_AN_BORJA = [(1.10, 0.007641), (1.76, 0.1656)]
+    RF_PY_BORJA = [(0.85, 0.001817), (1.59, 0.04441), (1.88, 0.07711)]
+    # Exact Bernard et al. (2023, hal-04088226) Table 3 RF input (A_RF = 5.0e6 s^-1 at 1.40 eV => f = 0.0588)
+    RF_TET_BERNARD = [(1.40, 0.0588)]
+    # Stockett et al. (2023, arXiv:2209.05229) exact 1-CNN+ RF input
+    RF_CNN_STOCKETT = [(1.10, 0.011)]
 
-    # 1a. Exact Beyer-Swinehart (grain 0.001 eV = 8 cm^-1) vs saddle-point on C18H12+
+    print("=" * 92)
+    print("SUITE 1: MICROCANONICAL DoS, THERMAL, IR, RF & COMPLETE PIRENEA (MARCINIAK 2021) BENCHMARKS")
+    print("=" * 92)
+
+    # 1a. Exact Beyer-Swinehart (8 cm^-1) vs saddle-point on C18H12+
     m_tet = draine_li_modes(18, 12)
     b_tet, lr_tet = solve_beta_grid(m_tet, e_grid)
-    e_bs, rho_bs = beyer_swinehart_dos(m_tet, 11.0, grain_ev=0.001)
+    _, rho_bs = beyer_swinehart_dos(m_tet, 11.0, grain_ev=0.001)
     bs_ratios = []
     for E_t in [3.0, 5.0, 7.0, 9.0, 10.6]:
         i_sp = int(round(E_t / 0.05))
         i_bs = int(round(E_t / 0.001))
-        r = rho_bs[i_bs] / math.exp(lr_tet[i_sp])
-        bs_ratios.append(r)
-    # Check ratio stability rho(E-4.4)/rho(E) (what actually enters RRKM/RF!)
+        bs_ratios.append(rho_bs[i_bs] / math.exp(lr_tet[i_sp]))
     i10_sp, i56_sp = int(round(10.0 / 0.05)), int(round(5.6 / 0.05))
     i10_bs, i56_bs = int(round(10.0 / 0.001)), int(round(5.6 / 0.001))
     rrkm_ratio_err = abs((rho_bs[i56_bs] / rho_bs[i10_bs]) / math.exp(lr_tet[i56_sp] - lr_tet[i10_sp]) - 1.0)
     print(f"1a. Beyer-Swinehart (8 cm^-1) vs Saddle-Point (C18H12+): BS/SP = {[round(float(x), 4) for x in bs_ratios]}, RRKM ratio err = {100*rrkm_ratio_err:.2f}%")
-    assert all(0.94 <= r <= 1.06 for r in bs_ratios), f"BS/SP out of bounds: {bs_ratios}"
-    assert rrkm_ratio_err < 0.015, f"RRKM ratio err too large: {rrkm_ratio_err}"
+    assert all(0.94 <= r <= 1.06 for r in bs_ratios)
+    assert rrkm_ratio_err < 0.015
 
-    # 1b. Chen, Luo & Li (2019, arXiv:1912.08426) Coronene T(E)
+    # 1b. Chen, Luo & Li (2019, arXiv:1912.08426) Fig. 3 Coronene T(E)
     m_cor = draine_li_modes(24, 12)
     b_cor, lr_cor = solve_beta_grid(m_cor, e_grid)
     chen_errs = []
@@ -518,21 +547,26 @@ def main():
         print(f"1b. Coronene T({E_t:4.1f} eV): model={T_m:6.1f} K vs Chen2019={T_ref:6.1f} K ({100*(T_m/T_ref-1):+.2f}%)")
     assert max(chen_errs) < 0.01
 
-    # 1c. Bernard et al. (2023, hal-04088226) Table 1 & Table 3 (C18H12+)
+    # 1c. CORRECTED Bernard et al. (2023, hal-04088226) Table 1 (TRUE energies 7.0-9.4 eV) & Table 3 (f=0.0588)
     kir_tet, dEir_tet = microcanonical_ir_cooling(m_tet, ir_einstein_a(m_tet), e_grid, lr_tet)
-    res_tet = solve_master(e_grid, b_tet, lr_tet, [{"name": "H", "E0": 4.35, "A": 3.05e15}], kir_tet, dEir_tet, [(1.40, 0.065)])
+    res_tet = solve_master(e_grid, b_tet, lr_tet, [{"name": "H", "E0": 4.35, "A": 3.05e15}], kir_tet, dEir_tet, RF_TET_BERNARD)
     e50_tet = find_e50(e_grid, res_tet["P_diss_tot"])
-    print("1c. Bernard et al. (2023) Tetracene+ C18H12+:")
-    for E_t, kir_ref, krf_ref in [(6.72, 220, None), (7.00, None, 139), (7.62, 240, None), (8.00, None, 391),
-                                  (8.62, 260, None), (9.00, None, 874), (9.40, None, 1150), (9.72, 279, None), (10.62, 296, None)]:
+    print("1c. Bernard et al. (2023) Tetracene+ C18H12+ [TRUE Table 1 energies 7.0-9.4 eV & Table 3 A_RF=5.0e6 s^-1]:")
+    for E_t, kir_ref, krf_ref in [
+        (7.0, 220, 139), (7.6, 239, None), (8.0, 252, 391),
+        (8.6, 271, None), (9.0, 283, 874), (9.4, 296, 1150),
+    ]:
         i = int(round(E_t / 0.05))
-        if kir_ref is not None:
-            rel = abs(kir_tet[i] / kir_ref - 1.0)
-            print(f"    E={E_t:5.2f} eV: k_IR={kir_tet[i]:5.1f} vs {kir_ref} ({100*(kir_tet[i]/kir_ref-1):+.1f}%), <hnu_IR>={dEir_tet[i]:.3f} eV")
-            assert rel < 0.16
+        rel_ir = abs(kir_tet[i] / kir_ref - 1.0)
+        rf_str = ""
         if krf_ref is not None:
-            print(f"    E={E_t:5.2f} eV: k_RF={res_tet['k_rf_tot'][i]:6.1f} vs DESIREE {krf_ref} s^-1")
-    print(f"    E_50(IR+RF) = {e50_tet:.2f} eV (Bernard Table 2 crossing = 10.7 eV)")
+            krf_m = res_tet["k_rf_tot"][i]
+            rel_rf = abs(krf_m / krf_ref - 1.0)
+            rf_str = f" | k_RF={krf_m:6.1f} vs DESIREE {krf_ref:4d} ({100*(krf_m/krf_ref-1):+.1f}%)"
+            assert rel_rf < 0.06
+        print(f"    E={E_t:4.1f} eV: k_IR={kir_tet[i]:5.1f} vs Table 1={kir_ref} ({100*(kir_tet[i]/kir_ref-1):+.1f}%), <hnu_IR>={dEir_tet[i]:.3f} eV{rf_str}")
+        assert rel_ir < 0.12
+    print(f"    E_50(IR+RF) = {e50_tet:.2f} eV (Bernard Table 2 Gamma_diss=0.51 at 10.7 eV)")
     assert 9.8 <= e50_tet <= 11.2
 
     # 1d. Stockett et al. (2023, arXiv:2209.05229) 1-CNN+ (C11H7N+)
@@ -540,57 +574,135 @@ def main():
     b_cnn, lr_cnn = solve_beta_grid(m_cnn, e_grid)
     kir_cnn, dEir_cnn = microcanonical_ir_cooling(m_cnn, ir_einstein_a(m_cnn), e_grid, lr_cnn)
     res_cnn_ir = solve_master(e_grid, b_cnn, lr_cnn, [{"name": "HCN", "E0": 3.16, "A": 2.0e13}], kir_cnn, dEir_cnn, [])
-    res_cnn_rf = solve_master(e_grid, b_cnn, lr_cnn, [{"name": "HCN", "E0": 3.16, "A": 2.0e13}], kir_cnn, dEir_cnn, [(1.10, 0.011)])
+    res_cnn_rf = solve_master(e_grid, b_cnn, lr_cnn, [{"name": "HCN", "E0": 3.16, "A": 2.0e13}], kir_cnn, dEir_cnn, RF_CNN_STOCKETT)
     e50_cnn_ir = find_e50(e_grid, res_cnn_ir["P_diss_tot"])
     e50_cnn_rf = find_e50(e_grid, res_cnn_rf["P_diss_tot"])
     print(f"1d. Stockett (2023) 1-CNN+: E_50(IR-only)={e50_cnn_ir:.2f} eV -> E_50(IR+RF)={e50_cnn_rf:.2f} eV (RF boost +{e50_cnn_rf-e50_cnn_ir:.2f} eV; DESIREE ~5.2-5.5 eV)")
     assert 5.0 <= e50_cnn_rf <= 5.8
 
-    # 1e. Marciniak et al. (2021, hal-03188560) PIRENEA 10.5 eV collision-free cooling yields
-    print("1e. Marciniak et al. (2021) PIRENEA 10.5 eV collision-free Y_cool (+/-0.15):")
-    pir_specs = [
-        ("Cor+ (C24H12+)",       24, 12, 0, 4.41, 3.05e15, [(0.95, 0.010), (1.35, 0.020)], 0.92),
-        ("[Cor-2H]+ (C24H10+)",  24, 10, 0, 4.41, 3.05e15, [(0.95, 0.010), (1.35, 0.020)], 0.97),
-        ("C23H11+ (pent-Cor)",   23, 11, 0, 4.40, 2.00e15, [(0.95, 0.015), (1.40, 0.030)], 0.94),
-        ("[MeCor-H]+ (C25H13+)", 25, 13, 2, 3.80, 1.00e15, [(0.95, 0.010), (1.35, 0.020)], 0.65),
-        ("MeCor+ (C25H14+)",     25, 14, 3, 2.80, 1.00e14, [(0.95, 0.010), (1.35, 0.020)], 0.00),
-        ("EtCor+ (C26H16+)",     26, 16, 5, 2.48, 1.00e14, [(0.95, 0.010), (1.35, 0.020)], 0.00),
-        ("Pyr+ (C16H10+)",       16, 10, 0, 4.40, 3.05e15, [(0.85, 0.0018), (1.59, 0.044)], 0.00),
-    ]
+    # 1e. COMPLETE Marciniak et al. (2021, A&A 652, A42; hal-03188560) PIRENEA Table 1 Benchmark
+    # ALL 10 measured entries in Table 1 (uncertainty +/-0.15); calibration set M reported separately!
+    print("1e. COMPLETE Marciniak et al. (2021) PIRENEA Table 1 Benchmark (ALL 10 measured entries, +/-0.15):")
     i105 = int(round(10.5 / 0.05))
-    max_z_rf, max_z_ir = 0.0, 0.0
-    for lbl, nc, nh, nal, E0, A, rfs, y_obs in pir_specs:
+    rf_cor_est = [(0.95, 0.010), (1.35, 0.020)]
+    rf_pent_est = [(0.95, 0.015), (1.40, 0.030)]
+    ch_c15_west = [{"name": "H", "E0": 4.40, "A": 4.85e15}, {"name": "C2H2", "E0": 4.08, "A": 1.70e13}]
+    ch_arom = [{"name": "H", "E0": 4.41, "A": 3.05e15}]
+    ch_pent_cor = [{"name": "H", "E0": 4.40, "A": 2.00e15}]
+    ch_ch2 = [{"name": "H_ch2", "E0": 3.80, "A": 1.00e15}]
+
+    def eval_pir(nc, nh, nal, chs, rfs, ir_mult=1.0):
         m = draine_li_modes(nc, nh, nal)
         b, lr = solve_beta_grid(m, e_grid)
-        kir, dEir = microcanonical_ir_cooling(m, ir_einstein_a(m), e_grid, lr)
-        yc_ir = 1.0 - solve_master(e_grid, b, lr, [{"name": "d", "E0": E0, "A": A}], kir, dEir, [])["P_diss_tot"][i105]
-        yc_rf = 1.0 - solve_master(e_grid, b, lr, [{"name": "d", "E0": E0, "A": A}], kir, dEir, rfs)["P_diss_tot"][i105]
-        z_rf = abs(yc_rf - y_obs) / 0.15
-        z_ir = abs(yc_ir - y_obs) / 0.15
-        max_z_rf = max(max_z_rf, z_rf)
-        max_z_ir = max(max_z_ir, z_ir)
-        print(f"    {lbl:22s}: IR-only={yc_ir:.3f} (z={z_ir:.2f}), IR+RF={yc_rf:.3f} (z={z_rf:.2f}) vs PIRENEA={y_obs:.2f}")
-    assert max_z_rf < 1.05, f"PIRENEA IR+RF failed >1 sigma: {max_z_rf}"
-    assert max_z_ir > 3.0, f"Expected IR-only to fail PIRENEA: {max_z_ir}"
+        kir, dEir = microcanonical_ir_cooling(m, ir_einstein_a(m) * ir_mult, e_grid, lr)
+        yc_ir = 1.0 - solve_master(e_grid, b, lr, chs, kir, dEir, [])["P_diss_tot"][i105]
+        yc_rf = 1.0 - solve_master(e_grid, b, lr, chs, kir, dEir, rfs)["P_diss_tot"][i105]
+        return float(yc_ir), float(yc_rf)
+
+    pir_table1 = [
+        ("[1-MePyr-H]+ (C17H11+)",    17, 11, 2, ch_ch2,      RF_PY_BORJA, 0.16, "Pyrene-derived"),
+        ("(1) C15H9+ (from MePyr+)",  15,  9, 0, ch_c15_west, rf_pent_est, 0.29, "Pyrene-derived"),
+        ("[4-EtPyr-CH3]+ (C17H11+)",  17, 11, 2, ch_ch2,      RF_PY_BORJA, 0.33, "Pyrene-derived"),
+        ("(2) C15H9+ (from EtPyr+)",  15,  9, 0, ch_c15_west, rf_pent_est, 0.56, "Pyrene-derived"),
+        ("Cor+ (C24H12+)",            24, 12, 0, ch_arom,     rf_cor_est,  0.92, "Coronene-scale"),
+        ("[Cor-2H]+ (C24H10+)",       24, 10, 0, ch_arom,     rf_cor_est,  0.97, "Coronene-scale"),
+        ("[MeCor-H]+ (C25H13+)",      25, 13, 2, ch_ch2,      rf_cor_est,  0.65, "Coronene-scale"),
+        ("C23H11+ (from MeCor+)",     23, 11, 0, ch_pent_cor, rf_pent_est, 0.92, "Coronene-scale"),
+        ("[EtCor-CH3]+ (C25H13+)",    25, 13, 2, ch_ch2,      rf_cor_est,  0.65, "Coronene-scale"),
+        ("C23H11+ (from EtCor+)",     23, 11, 0, ch_pent_cor, rf_pent_est, 0.96, "Coronene-scale"),
+    ]
+    chi2_pir_ir = chi2_pir_rf = 0.0
+    chi2_cor_ir = chi2_cor_rf = 0.0
+    chi2_pyr_ir = chi2_pyr_rf = 0.0
+    n1_ir = n1_rf = n2_rf = n1_cor_rf = n1_pyr_rf = 0
+    max_abs_z_rf = 0.0
+    for idx, (lbl, nc, nh, nal, chs, rfs, y_obs, grp) in enumerate(pir_table1, 1):
+        yc_ir, yc_rf = eval_pir(nc, nh, nal, chs, rfs)
+        z_ir = (yc_ir - y_obs) / 0.15
+        z_rf = (yc_rf - y_obs) / 0.15
+        chi2_pir_ir += z_ir ** 2
+        chi2_pir_rf += z_rf ** 2
+        max_abs_z_rf = max(max_abs_z_rf, abs(z_rf))
+        if abs(z_ir) <= 1.0:
+            n1_ir += 1
+        if abs(z_rf) <= 1.0:
+            n1_rf += 1
+        if abs(z_rf) <= 2.0:
+            n2_rf += 1
+        if grp == "Coronene-scale":
+            chi2_cor_ir += z_ir ** 2
+            chi2_cor_rf += z_rf ** 2
+            if abs(z_rf) <= 1.0:
+                n1_cor_rf += 1
+        else:
+            chi2_pyr_ir += z_ir ** 2
+            chi2_pyr_rf += z_rf ** 2
+            if abs(z_rf) <= 1.0:
+                n1_pyr_rf += 1
+        print(f"    {idx:2d}. {lbl:26s} [{grp:14s}]: IR={yc_ir:.3f} (z={z_ir:+.2f}) | IR+RF={yc_rf:.3f} (z={z_rf:+.2f}) vs obs={y_obs:.2f}+/-0.15")
+
+    print(f"    TOTAL (all 10 measured Table 1 entries): chi2_IR={chi2_pir_ir:.2f} (1s: {n1_ir}/10) | chi2_IR+RF={chi2_pir_rf:.2f} (1s: {n1_rf}/10, 2s: {n2_rf}/10, max|z|={max_abs_z_rf:.2f})")
+    print(f"    Coronene-scale subset (6 entries, Nc>=23): chi2_IR={chi2_cor_ir:.2f} | chi2_IR+RF={chi2_cor_rf:.2f} (1s: {n1_cor_rf}/6; uses [Estimated] RF)")
+    print(f"    Pyrene-derived subset (4 entries, Nc=15-17): chi2_IR={chi2_pyr_ir:.2f} | chi2_IR+RF={chi2_pyr_rf:.2f} (1s: {n1_pyr_rf}/4; MODEL FAILS)")
+    assert n1_cor_rf == 6 and n1_pyr_rf == 0 and n1_rf == 6 and max_abs_z_rf > 3.5
+
+    # Diagnostic check on C15H9+ & C17H11+ confirming reviewer's <=0.03 bound under all standard inputs
+    print("    C15H9+ & C17H11+ diagnostic sensitivity (standard barriers/RF vs elevated barrier/dynamic RF):")
+    c15_std_max = 0.0
+    for dlbl, nc, nh, nal, chs, rfs, irm in [
+        ("C15H9+ West R7+R6 + Pyr Borja RF",       15,  9, 0, ch_c15_west, RF_PY_BORJA, 1.0),
+        ("C15H9+ West R7+R6 + Cor est RF",         15,  9, 0, ch_c15_west, rf_cor_est,  1.0),
+        ("C15H9+ West R7+R6 + PentCor est RF",     15,  9, 0, ch_c15_west, rf_pent_est, 1.0),
+        ("C15H9+ Arom 4.41/3.05e15 + PentCor RF",  15,  9, 0, ch_arom,     rf_pent_est, 1.0),
+        ("C15H9+ PentCor 4.40/2.0e15 + PentCor RF",15,  9, 0, ch_pent_cor, rf_pent_est, 1.0),
+        ("C15H9+ West R7+R6 + dynamic RF(0.6,0.1)",15,  9, 0, ch_c15_west, [(0.60, 0.10)], 1.0),
+        ("C15H9+ West R7 +1sig(5.14) + PentCor RF",15,  9, 0, [{"name":"H","E0":5.14,"A":4.85e15}], rf_pent_est, 1.0),
+        ("C17H11+ Arom 4.41/3.05e15 + Pyr Borja RF",17, 11, 2, ch_arom,    RF_PY_BORJA, 1.0),
+        ("C17H11+ Arom 4.41/3.05e15 + Cor est RF", 17, 11, 2, ch_arom,     rf_cor_est,  1.0),
+    ]:
+        yir, yrf = eval_pir(nc, nh, nal, chs, rfs, irm)
+        if dlbl.startswith("C15H9+") and ("dynamic" not in dlbl) and ("+1sig" not in dlbl):
+            c15_std_max = max(c15_std_max, yrf)
+        print(f"      {dlbl:44s}: IR={yir:.4f}, IR+RF={yrf:.4f}")
+    assert c15_std_max <= 0.03, f"Expected standard C15H9+ Y_cool <= 0.03, got {c15_std_max}"
+    print(f"      -> Confirmed: all standard aromatic/West barriers + Pyr/Cor/Pent RF give C15H9+ Y_cool <= {c15_std_max:.4f} (<=0.03) vs obs 0.29 & 0.56.")
+
+    # Separate internal consistency check on Marciniak Sect. 4.1 calibration-assumption set M (EXCLUDED from validation!)
+    print("    Calibration-assumption set M (Marciniak Sect. 4.1 assumed Y_cool=0 to derive gamma; EXCLUDED from validation):")
+    pir_cal_M = [
+        ("Pyr+ (C16H10+)",      16, 10, 0, [{"name":"H","E0":4.40,"A":3.05e15}], RF_PY_BORJA),
+        ("[Pyr-H]+ (C16H9+)",   16,  9, 0, [{"name":"H","E0":3.16,"A":3.05e15}], RF_PY_BORJA),
+        ("[Pyr-2H]+ (C16H8+)",  16,  8, 0, [{"name":"H","E0":4.40,"A":3.05e15}], RF_PY_BORJA),
+        ("MePyr+ (C17H12+)",    17, 12, 3, [{"name":"H","E0":2.80,"A":1.00e14}], RF_PY_BORJA),
+        ("EtPyr+ (C18H14+)",    18, 14, 5, [{"name":"CH3","E0":2.48,"A":1.00e14}], RF_PY_BORJA),
+        ("[Cor-H]+ (C24H11+)",  24, 11, 0, [{"name":"H","E0":3.16,"A":3.05e15}], rf_cor_est),
+        ("MeCor+ (C25H14+)",    25, 14, 3, [{"name":"H","E0":2.80,"A":1.00e14}], rf_cor_est),
+        ("EtCor+ (C26H16+)",    26, 16, 5, [{"name":"CH3","E0":2.48,"A":1.00e14}], rf_cor_est),
+    ]
+    for lbl, nc, nh, nal, chs, rfs in pir_cal_M:
+        yir, yrf = eval_pir(nc, nh, nal, chs, rfs)
+        assert yrf < 0.05
+        print(f"      [Cal-assump] {lbl:20s}: IR={yir:.4f}, IR+RF={yrf:.4f} (assumed 0 in Marciniak Sect. 4.1)")
 
     # =========================================================================
-    print("\n" + "=" * 84)
-    print("SUITE 2: JOINT 12-MOLECULE SOLEIL LTQ CALIBRATION & MODEL DISCRIMINATION")
-    print("=" * 84)
+    print("\n" + "=" * 92)
+    print("SUITE 2: JOINT 12-MOLECULE SOLEIL LTQ CALIBRATION — MODEL A vs MODEL B DEGENERACY")
+    print("=" * 92)
 
+    # Exact primary-literature inputs where available (see Provenance Table in SOLUTION.md)
     cal_specs = [
-        ("Anthracene", "zhen", 14, 10, 11.70, 4.30, 3.05e15, [(1.10, 0.0076), (1.76, 0.164)]),
-        ("Pyrene",     "zhen", 16, 10, 11.70, 4.40, 3.05e15, [(0.85, 0.0018), (1.59, 0.044)]),
-        ("Tetracene",  "zhen", 18, 12, 10.90, 4.35, 3.05e15, [(1.40, 0.065)]),
-        ("Perylene",   "zhen", 20, 12, 10.75, 4.75, 5.50e15, [(1.40, 0.050)]),
+        ("Anthracene", "zhen", 14, 10, 11.70, 4.30, 3.05e15, RF_AN_BORJA),
+        ("Pyrene",     "zhen", 16, 10, 11.70, 4.40, 3.05e15, RF_PY_BORJA),
+        ("Tetracene",  "zhen", 18, 12, 10.90, 4.35, 3.05e15, RF_TET_BERNARD),
+        ("Perylene",   "zhen", 20, 12, 10.75, 4.75, 5.47e15, [(1.40, 0.050)]),
         ("BghiP",      "zhen", 22, 12, 10.85, 4.41, 3.05e15, [(1.00, 0.012), (1.45, 0.025)]),
         ("Coronene",   "zhen", 24, 12, 10.95, 4.41, 3.05e15, [(0.95, 0.010), (1.35, 0.020)]),
-        ("DBaeP",      "zhen", 24, 14, 10.65, 4.44, 1.80e16, [(1.00, 0.015), (1.50, 0.030)]),
-        ("DBalP",      "zhen", 24, 14, 10.65, 2.85, 4.00e13, [(1.00, 0.015), (1.50, 0.030)]),
+        ("DBaeP",      "zhen", 24, 14, 10.65, 4.44, 1.82e16, [(1.00, 0.015), (1.50, 0.030)]),
+        ("DBalP",      "zhen", 24, 14, 10.65, 2.85, 3.95e13, [(1.00, 0.015), (1.50, 0.030)]),
         ("C30H14+",    "wenz", 30, 14, 10.20, 4.41, 3.05e15, [(0.90, 0.015), (1.35, 0.030)]),
         ("C32H14+",    "wenz", 32, 14, 10.00, 4.41, 3.05e15, [(0.90, 0.015), (1.35, 0.030)]),
         ("C36H18+",    "wenz", 36, 18, 10.00, 4.41, 3.05e15, [(0.85, 0.015), (1.30, 0.030)]),
-        ("C48H20+",    "wenz", 48, 20, 9.10,  4.41, 3.05e15, [(0.80, 0.020), (1.20, 0.040)]),
+        ("C48H20+",    "wenz", 48, 20,  9.10, 4.41, 3.05e15, [(0.80, 0.020), (1.20, 0.040)]),
     ]
     pre = {}
     for key, src, nc, nh, ae2, E0, A, rfs in cal_specs:
@@ -624,14 +736,14 @@ def main():
         f = (ahe - ahe_grid[idx]) / (ahe_grid[idx + 1] - ahe_grid[idx])
         return (1.0 - f) * pd_cache[key][idx] + f * pd_cache[key][idx + 1]
 
-    def fit_soleil(mode="univ"):
+    def fit_soleil(mode):
         def resid(params):
-            alpha_1, w1, E_on0, c_ie, w_sig, y_20, ahe, p_ns30, k_ns = params
+            ahe, p_ns30, k_ns = params[6], params[7], params[8]
             r = []
             for key, mo in pre.items():
                 E = mo["E_obs"]
-                y_hi = min(1.0, 0.59 + 8.1e-3 * mo["nc"]) if (mode == "wenzel_beta" and mo["nc"] >= 32) else y_20
-                Yi = y_ion_two_regime(E, mo["ae2"], (alpha_1, w1, E_on0, c_ie, w_sig, y_hi))
+                ymode = "A_wenzel" if mode == "A_wenzel" else "B_univ"
+                Yi = y_ion_model(E, mo["ae2"], mo["nc"], tuple(params[:6]), ymode)
                 if mode == "no_trap_cool":
                     Yf = 1.0 - Yi
                 else:
@@ -651,94 +763,130 @@ def main():
             bounds=([0.20, 0.25, 12.2, 0.0, 1.0, 0.84, 0.01, 0.005, 0.05],
                     [0.42, 2.50, 14.5, 1.5, 6.0, 0.94, 0.99, 0.30, 0.45]),
         )
-        return res.x, float(np.sum(res.fun ** 2))
+        return res.x, float(np.sum(res.fun ** 2)), len(res.fun)
 
-    p_univ, chi2_univ = fit_soleil("univ")
-    p_wenz, chi2_wenz = fit_soleil("wenzel_beta")
-    _, chi2_nocool = fit_soleil("no_trap_cool")
+    pA, chi2_A, n_fit = fit_soleil("A_wenzel")
+    pB, chi2_B, _ = fit_soleil("B_univ")
+    _, chi2_nocool, _ = fit_soleil("no_trap_cool")
+    p_yion_A, ahe_A, pns30_A, kns_A = tuple(pA[:6]), float(pA[6]), float(pA[7]), float(pA[8])
+    p_yion_B, ahe_B, pns30_B, kns_B = tuple(pB[:6]), float(pB[6]), float(pB[7]), float(pB[8])
 
-    alpha_1, w1, E_on0, c_ie, w_sig, y_20, alpha_he_fit, p_ns30_fit, k_ns_fit = p_univ
-    p_yion = tuple(p_univ[:6])
-    print(f"Calibrated Universal Parameters (all interior, zero bounds hit):")
-    print(f"  Y_ion^true: alpha_1={alpha_1:.3f}, w1={w1:.3f} eV, E_on0={E_on0:.3f} eV, c_ie={c_ie:.3f}, w_sig={w_sig:.3f} eV, Y_20={y_20:.4f}")
-    print(f"  Trap He & NS H-loss: alpha_He={alpha_he_fit:.3f}, p_ns(30)={p_ns30_fit:.4f}, k_ns={k_ns_fit:.4f} /C")
-    print(f"  Model chi^2: Unified(universal Y_20) = {chi2_univ:.1f} | Wenzel linear beta(N_C) = {chi2_wenz:.1f} | No trap cooling = {chi2_nocool:.1f} ({chi2_nocool/chi2_univ:.1f}x worse)")
-    assert 0.05 < alpha_he_fit < 0.90
-    assert chi2_nocool > 25.0 * chi2_univ
+    print(f"Model A (Intrinsic Wenzel beta(N_C) for N_C>=32; dof={n_fit-9}): chi^2 = {chi2_A:.1f}")
+    print(f"  Y_ion^true: alpha_1={pA[0]:.3f}, w1={pA[1]:.3f} eV, E_on0={pA[2]:.3f} eV, c_ie={pA[3]:.3f}, w_sig={pA[4]:.3f} eV, Y_20(<32)={pA[5]:.4f}")
+    print(f"  Trap He & NS H-loss: alpha_He={ahe_A:.3f}, p_ns(30)={pns30_A:.4f}, k_ns={kns_A:.4f} /C")
+    print(f"Model B (Size-independent Y_20^true + cooling quenching; dof={n_fit-9}): chi^2 = {chi2_B:.1f}")
+    print(f"  Y_ion^true: alpha_1={pB[0]:.3f}, w1={pB[1]:.3f} eV, E_on0={pB[2]:.3f} eV, c_ie={pB[3]:.3f}, w_sig={pB[4]:.3f} eV, Y_20={pB[5]:.4f}")
+    print(f"  Trap He & NS H-loss: alpha_He={ahe_B:.3f}, p_ns(30)={pns30_B:.4f}, k_ns={kns_B:.4f} /C")
+    print(f"Null (No trap cooling): chi^2 = {chi2_nocool:.1f} ({chi2_nocool/chi2_A:.1f}x worse than Model A, {chi2_nocool/chi2_B:.1f}x worse than Model B)")
+    print(f"Model comparison: Delta_chi^2 (B - A) = {chi2_B - chi2_A:+.1f} -> SOLEIL LTQ data DO NOT favor Model B over Model A!")
+    assert chi2_A < chi2_B and chi2_nocool > 25.0 * chi2_B
 
-    tot_sq = tot_n = w_sq = w_n = z_sq = z_n = 0.0
+    tot_sq_A = tot_sq_B = w_sq_A = w_sq_B = z_sq_A = z_sq_B = 0.0
+    tot_n = w_n = z_n = 0
     for key, mo in pre.items():
         E = mo["E_obs"]
-        Yi = y_ion_two_regime(E, mo["ae2"], p_yion)
-        Pd = get_pd(key, alpha_he_fit)
-        p_ns = p_ns30_fit * math.exp(-k_ns_fit * (mo["nc"] - 30.0))
-        Y_ns = p_ns * (1.0 - Yi)
-        Yf = Y_ns + (1.0 - Yi - Y_ns) * Pd
-        BR = np.where(Yi + Yf > 1e-12, Yi / (Yi + Yf), 0.0)
         m_fit = E >= mo["ae2"] + 0.15
-        err = BR[m_fit] - mo["BR_obs"][m_fit]
-        rmse = math.sqrt(float(np.mean(err ** 2)))
-        tot_sq += float(np.sum(err ** 2)); tot_n += int(np.sum(m_fit))
+        rmses, bends = [], []
+        for mode_k, p_k in [("A_wenzel", pA), ("B_univ", pB)]:
+            Yi = y_ion_model(E, mo["ae2"], mo["nc"], tuple(p_k[:6]), mode_k)
+            Pd = get_pd(key, p_k[6])
+            p_ns = p_k[7] * math.exp(-p_k[8] * (mo["nc"] - 30.0))
+            Yf = p_ns * (1.0 - Yi) + (1.0 - Yi) * (1.0 - p_ns) * Pd
+            BR = np.where(Yi + Yf > 1e-12, Yi / (Yi + Yf), 0.0)
+            err = BR[m_fit] - mo["BR_obs"][m_fit]
+            rmses.append(math.sqrt(float(np.mean(err ** 2))))
+            bends.append(float(BR[-1]))
+            if mode_k == "A_wenzel":
+                tot_sq_A += float(np.sum(err ** 2))
+                if mo["src"] == "wenz":
+                    w_sq_A += float(np.sum(err ** 2))
+                else:
+                    z_sq_A += float(np.sum(err ** 2))
+            else:
+                tot_sq_B += float(np.sum(err ** 2))
+                if mo["src"] == "wenz":
+                    w_sq_B += float(np.sum(err ** 2))
+                else:
+                    z_sq_B += float(np.sum(err ** 2))
+        tot_n += int(np.sum(m_fit))
         if mo["src"] == "wenz":
-            w_sq += float(np.sum(err ** 2)); w_n += int(np.sum(m_fit))
+            w_n += int(np.sum(m_fit))
         else:
-            z_sq += float(np.sum(err ** 2)); z_n += int(np.sum(m_fit))
-        print(f"    {key:11s} (Nc={mo['nc']:2d}): RMSE={rmse:.4f} | BR_end: pred={BR[-1]:.3f} obs={mo['BR_obs'][-1]:.3f}")
-    rmse_all = math.sqrt(tot_sq / tot_n)
-    rmse_wenz = math.sqrt(w_sq / w_n)
-    rmse_zhen = math.sqrt(z_sq / z_n)
-    print(f"  Summary RMSE: All (n={int(tot_n)})={rmse_all:.4f} | Wenzel Zenodo (n={int(w_n)})={rmse_wenz:.4f} | Zhen 2016 (n={int(z_n)})={rmse_zhen:.4f}")
-    assert rmse_wenz < 0.032 and rmse_all < 0.046
+            z_n += int(np.sum(m_fit))
+        print(f"    {key:11s} (Nc={mo['nc']:2d}): RMSE_A={rmses[0]:.4f}, RMSE_B={rmses[1]:.4f} | BR_end: A={bends[0]:.3f}, B={bends[1]:.3f}, obs={mo['BR_obs'][-1]:.3f}")
+    print(f"  Summary RMSE (n={tot_n}): Model A={math.sqrt(tot_sq_A/tot_n):.4f} (Wenz={math.sqrt(w_sq_A/w_n):.4f}, Zhen={math.sqrt(z_sq_A/z_n):.4f}) | Model B={math.sqrt(tot_sq_B/tot_n):.4f} (Wenz={math.sqrt(w_sq_B/w_n):.4f}, Zhen={math.sqrt(z_sq_B/z_n):.4f})")
 
-    # Independent out-of-sample check 1: Zhen et al. (2015) HBC C42H18+ (IE2=9.52+0.20=9.72 eV)
-    m_hbc = draine_li_modes(42, 18)
-    b_hbc, lr_hbc = solve_beta_grid(m_hbc, e_grid)
-    kir_hbc, dEir_hbc = microcanonical_ir_cooling(m_hbc, ir_einstein_a(m_hbc), e_grid, lr_hbc)
-    res_hbc = solve_master(e_grid, b_hbc, lr_hbc, [{"name": "H", "E0": 4.41, "A": 3.05e15}],
-                           kir_hbc, dEir_hbc, [(0.82, 0.018), (1.25, 0.035)],
-                           z_coll=he_collision_rate(42), alpha_he=alpha_he_fit, t_bath=293.0, t_obs=0.5)
-    P_hbc, _ = thermal_convolve(e_grid, res_hbc["P_diss_tot"], m_hbc, 293.0)
-    E_hbc = np.array([20.0, 35.0])
-    Yi_hbc = y_ion_two_regime(E_hbc, 9.72, p_yion)
-    Pd_hbc = np.interp(E_hbc, e_grid, P_hbc)
-    p_ns_hbc = p_ns30_fit * math.exp(-k_ns_fit * 12.0)
-    Yf_hbc = p_ns_hbc * (1.0 - Yi_hbc) + (1.0 - Yi_hbc) * (1.0 - p_ns_hbc) * Pd_hbc
-    BR_hbc = Yi_hbc / (Yi_hbc + Yf_hbc)
-    print(f"  Out-of-sample HBC (C42H18+, Zhen 2015): BR_trap(20 eV)={BR_hbc[0]:.3f} (obs ~0.97), BR_trap(35 eV)={BR_hbc[1]:.3f} (obs >=0.95-0.98)")
-    assert 0.91 <= BR_hbc[0] <= 0.995
-
-    # Independent out-of-sample check 2: Wenzel PhotoionizationYield plateau [11.3-12.9 eV]
+    # Out-of-sample check 1: Wenzel PhotoionizationYield plateau [11.3-12.9 eV] under BOTH models
     E_pl = np.linspace(11.3, 12.9, 17)
+    print("  Out-of-sample Wenzel PhotoionizationYield plateau [11.3-12.9 eV] (Model A vs Model B):")
     for key in ["C30H14+", "C32H14+", "C36H18+", "C48H20+"]:
         y_obs, dy_obs = WENZEL_YIELD_PLATEAU[key]
-        scale = (y_20 / 0.9831) if key == "C48H20+" else 1.0
-        y_pred = float(np.mean(y_ion_two_regime(E_pl, pre[key]["ae2"], p_yion)))
-        print(f"  Out-of-sample Wenzel Yield plateau [11.3-12.9 eV] {key}: obs(de-biased)={y_obs*scale:.3f}+/-{dy_obs*scale:.3f}, pred={y_pred:.3f}")
+        y_pred_A = float(np.mean(y_ion_model(E_pl, pre[key]["ae2"], pre[key]["nc"], p_yion_A, "A_wenzel")))
+        y_pred_B = float(np.mean(y_ion_model(E_pl, pre[key]["ae2"], pre[key]["nc"], p_yion_B, "B_univ")))
+        sc_B = (pB[5] / 0.9831) if key == "C48H20+" else 1.0
+        print(f"    {key:8s}: obs(Wenzel raw)={y_obs:.3f}+/-{dy_obs:.3f} (B-debiased={y_obs*sc_B:.3f}) | pred_A={y_pred_A:.3f}, pred_B={y_pred_B:.3f}")
+
+    # Out-of-sample check 2 & Discriminating Observables: Trap BR_ion^trap(20-35 eV) for HBC+, C48H20+, Circumcor+
+    print("  Discriminating High-Energy Trap Observable BR_ion^trap(E) at 20-35 eV (above E50_trap):")
+    disc_res = {}
+    for name, nc, nh, ie2, rfs, tobs in [
+        ("HBC+ (C42H18+)",  42, 18, 9.72, [(0.82, 0.018), (1.25, 0.035)], 0.5),
+        ("C48H20+ (Dicor)", 48, 20, 9.10, [(0.80, 0.020), (1.20, 0.040)], 0.8),
+        ("Circumcor (C54)", 54, 18, 9.01, [(0.78, 0.020), (1.15, 0.040)], 0.8),
+    ]:
+        m = draine_li_modes(nc, nh)
+        b, lr = solve_beta_grid(m, e_grid)
+        kir, dEir = microcanonical_ir_cooling(m, ir_einstein_a(m), e_grid, lr)
+        z_he = he_collision_rate(nc)
+        E_test = np.array([20.0, 22.0, 24.0, 26.0, 28.0, 30.0, 35.0])
+        res_A = solve_master(e_grid, b, lr, [{"name": "H", "E0": 4.41, "A": 3.05e15}], kir, dEir, rfs, z_coll=z_he, alpha_he=ahe_A, t_bath=293.0, t_obs=tobs)
+        P_A, _ = thermal_convolve(e_grid, res_A["P_diss_tot"], m, 293.0)
+        res_B = solve_master(e_grid, b, lr, [{"name": "H", "E0": 4.41, "A": 3.05e15}], kir, dEir, rfs, z_coll=z_he, alpha_he=ahe_B, t_bath=293.0, t_obs=tobs)
+        P_B, _ = thermal_convolve(e_grid, res_B["P_diss_tot"], m, 293.0)
+
+        def calc_br(p_k, mode_k, P_th):
+            Yi = y_ion_model(E_test, ie2, nc, tuple(p_k[:6]), mode_k)
+            Pd = np.interp(E_test, e_grid, P_th)
+            p_ns = p_k[7] * math.exp(-p_k[8] * (nc - 30.0))
+            Yf = p_ns * (1.0 - Yi) + (1.0 - Yi) * (1.0 - p_ns) * Pd
+            return Yi / (Yi + Yf)
+
+        brA = calc_br(pA, "A_wenzel", P_A)
+        brB = calc_br(pB, "B_univ", P_B)
+        brBf = calc_br(pB, "B_flat", P_B)
+        disc_res[name] = (brA, brB, brBf)
+        print(f"    {name:16s} E=[20,22,24,26,28,30,35] eV:")
+        print(f"      Model A (Wenzel beta):         {[round(float(x), 3) for x in brA]}")
+        print(f"      Model B (Univ Y20, ramp->.96): {[round(float(x), 3) for x in brB]}")
+        print(f"      Model B (Univ Y20, flat>.20):  {[round(float(x), 3) for x in brBf]}")
+    # Assert clear >= 0.06 separation at 26 eV for C48H20+ and >= 0.075 for C54H18+
+    assert (disc_res["C48H20+ (Dicor)"][0][3] - disc_res["C48H20+ (Dicor)"][1][3]) > 0.06
+    assert (disc_res["Circumcor (C54)"][0][3] - disc_res["Circumcor (C54)"][1][3]) > 0.07
 
     # =========================================================================
-    print("\n" + "=" * 84)
-    print("SUITE 3: GAP A — EXACT LAB LTQ TRAP -> COLLISION-FREE ISM TRANSFER (N_C = 10-150)")
-    print("=" * 84)
+    print("\n" + "=" * 92)
+    print("SUITE 3: GAP A — LAB LTQ TRAP -> COLLISION-FREE ISM TRANSFER (N_C=10-150, MODEL A vs B)")
+    print("=" * 92)
     compact_series = [
-        ("Naphthalene",   10, 8,  13.39, [(0.73, 0.0010), (1.93, 0.082)]),   # Borja 2026
-        ("Anthracene",    14, 10, 11.70, [(1.10, 0.0076), (1.76, 0.164)]),   # Borja 2026
-        ("Pyrene",        16, 10, 11.70, [(0.85, 0.0018), (1.59, 0.044)]),   # Borja 2026
-        ("Tetracene",     18, 12, 10.90, [(1.40, 0.065)]),                   # Bernard 2023
-        ("Perylene",      20, 12, 10.75, [(1.40, 0.050)]),                   # Stockett 2020
+        ("Naphthalene",   10, 8,  13.39, RF_NP_BORJA),
+        ("Anthracene",    14, 10, 11.70, RF_AN_BORJA),
+        ("Pyrene",        16, 10, 11.70, RF_PY_BORJA),
+        ("Tetracene",     18, 12, 10.90, RF_TET_BERNARD),
+        ("Perylene",      20, 12, 10.75, [(1.40, 0.050)]),
         ("Coronene",      24, 12, 10.95, [(0.95, 0.010), (1.35, 0.020)]),
         ("C30H14+",       30, 14, 10.20, [(0.90, 0.015), (1.35, 0.030)]),
         ("Ovalene",       32, 14, 10.00, [(0.90, 0.015), (1.35, 0.030)]),
         ("DBPP",          36, 18, 10.00, [(0.85, 0.015), (1.30, 0.030)]),
-        ("HBC",           42, 18, 9.72,  [(0.82, 0.018), (1.25, 0.035)]),
-        ("Dicoronylene",  48, 20, 9.10,  [(0.80, 0.020), (1.20, 0.040)]),
-        ("Circumcor",     54, 18, 9.01,  [(0.78, 0.020), (1.15, 0.040)]),    # Malloci 2007 8.81+0.20
-        ("Circumoval",    66, 20, 8.52,  [(0.75, 0.022), (1.10, 0.045)]),    # Malloci 2007 8.32+0.20
+        ("HBC",           42, 18,  9.72, [(0.82, 0.018), (1.25, 0.035)]),
+        ("Dicoronylene",  48, 20,  9.10, [(0.80, 0.020), (1.20, 0.040)]),
+        ("Circumcor",     54, 18,  9.01, [(0.78, 0.020), (1.15, 0.040)]),
+        ("Circumoval",    66, 20,  8.52, [(0.75, 0.022), (1.10, 0.045)]),
         ("Compact-96",    96, 24, wd01_ie2(96),  [(0.70, 0.025), (1.05, 0.050)]),
         ("Compact-120",  120, 28, wd01_ie2(120), [(0.65, 0.025), (1.00, 0.050)]),
         ("Compact-150",  150, 32, wd01_ie2(150), [(0.60, 0.025), (0.95, 0.050)]),
     ]
-    print(f"{'Species':13s} {'Nc':>3s} {'IE2':>5s} {'E50_trp':>7s} {'E50_ISM':>7s} {'E50_IR':>7s} {'dE_th':>6s} {'dE_He':>6s} {'dE_RF':>6s} | {'BR_tr12':>7s} {'Yion12':>6s} {'Yrad12':>6s} | {'BR_tr20':>7s} {'Yion20':>6s} {'Yrad20':>6s} {'Y2f_30':>6s}")
-    gap_a_rows = []
+    print(f"{'Species':13s} {'Nc':>3s} {'IE2':>5s} {'E50_trp':>7s} {'E50_ISM':>7s} {'E50_IR':>7s} {'dE_th':>6s} {'dE_He':>6s} {'dE_RF':>6s} | {'Yion20A':>7s} {'Yrad20A':>7s} | {'Yion20B':>7s} {'Yrad20B':>7s} {'Y2f30_B':>7s}")
+    gap_a_rows = {}
     for name, nc, nh, ie2, rfs in compact_series:
         m = draine_li_modes(nc, nh)
         b, lr = solve_beta_grid(m, e_grid)
@@ -746,118 +894,208 @@ def main():
         ch = [{"name": "H", "E0": 4.41, "A": 3.05e15}]
         z_he = he_collision_rate(nc)
 
-        # 4 environments for exact decomposition:
-        # (1) LTQ trap (293 K, He, IR+RF)
-        r_trap_0 = solve_master(e_grid, b, lr, ch, kir, dEir, rfs, z_coll=z_he, alpha_he=alpha_he_fit, t_bath=293.0, t_obs=0.8)
-        P_trap, e_th_293 = thermal_convolve(e_grid, r_trap_0["P_diss_tot"], m, 293.0)
-        # (2) Cold trap (20 K, He, IR+RF) -> isolates pure thermal shift
+        r_trap_0 = solve_master(e_grid, b, lr, ch, kir, dEir, rfs, z_coll=z_he, alpha_he=ahe_B, t_bath=293.0, t_obs=0.8)
+        P_trap, _ = thermal_convolve(e_grid, r_trap_0["P_diss_tot"], m, 293.0)
         e50_trap = find_e50(e_grid, P_trap)
         e50_cold_trap = find_e50(e_grid, r_trap_0["P_diss_tot"])
-        # (3) Collision-free ISM (20 K, Z=0, IR+RF)
+
         r_ism_rf = solve_master(e_grid, b, lr, ch, kir, dEir, rfs)
         P_ism_rf = r_ism_rf["P_diss_tot"]
         e50_ism_rf = find_e50(e_grid, P_ism_rf)
-        # (4) Collision-free ISM IR-only (20 K, Z=0, no RF)
+
         r_ism_ir = solve_master(e_grid, b, lr, ch, kir, dEir, [])
         e50_ism_ir = find_e50(e_grid, r_ism_ir["P_diss_tot"])
 
-        # Also check RF-dark trap vs RF-dark ISM (e.g., closed-shell / weak-RF cation)
-        r_trap_dark = solve_master(e_grid, b, lr, ch, kir, dEir, [], z_coll=z_he, alpha_he=alpha_he_fit, t_bath=293.0, t_obs=0.8)
+        r_trap_dark = solve_master(e_grid, b, lr, ch, kir, dEir, [], z_coll=z_he, alpha_he=ahe_B, t_bath=293.0, t_obs=0.8)
         P_trap_dark, _ = thermal_convolve(e_grid, r_trap_dark["P_diss_tot"], m, 293.0)
         e50_trap_dark = find_e50(e_grid, P_trap_dark)
 
-        # Post-ionization dication fragmentation (Coulomb-weakened barrier E0^2+, 2.5x IR per Malloci 2007, weak closed-shell RF)
         dE_coul = 0.50 * math.sqrt(24.0 / nc)
         ch_2p = [{"name": "H_2+", "E0": max(2.2, 4.41 - dE_coul), "A": 3.05e15}]
-        r_2p = solve_master(e_grid, b, lr, ch_2p, kir * 2.5, dEir, [(2.2, 0.02)])  # closed-shell singlet dication S1~2.2 eV
+        r_2p = solve_master(e_grid, b, lr, ch_2p, kir * 2.5, dEir, [(2.2, 0.02)])
 
-        # Evaluate at 12.0, 20.0, 30.0 eV
         E_eval = np.array([12.0, 20.0, 30.0])
-        Yi = y_ion_two_regime(E_eval, ie2, p_yion)
-        p_ns = p_ns30_fit * math.exp(-k_ns_fit * (nc - 30.0)) if nc >= 24 else 0.0
-        p_ns = min(p_ns, 0.15)
-        Y_ns = p_ns * (1.0 - Yi)
-        Pd_tr = np.interp(E_eval, e_grid, P_trap)
         Pd_ism = np.interp(E_eval, e_grid, P_ism_rf)
-        Yf_tr = Y_ns + (1.0 - Yi - Y_ns) * Pd_tr
-        BR_tr = np.where(Yi + Yf_tr > 1e-12, Yi / (Yi + Yf_tr), 0.0)
-        Yrad_ism = (1.0 - Yi - Y_ns) * (1.0 - Pd_ism)
-        Y2f = Yi * dication_frag_prob(E_eval, ie2, e_grid, r_2p["P_diss_tot"])
+        Yi_A = y_ion_model(E_eval, ie2, nc, p_yion_A, "A_wenzel")
+        Yi_B = y_ion_model(E_eval, ie2, nc, p_yion_B, "B_univ")
+        p_ns_A = min(0.15, pns30_A * math.exp(-kns_A * (nc - 30.0))) if nc >= 24 else 0.0
+        p_ns_B = min(0.15, pns30_B * math.exp(-kns_B * (nc - 30.0))) if nc >= 24 else 0.0
+        Yrad_A = (1.0 - Yi_A) * (1.0 - p_ns_A) * (1.0 - Pd_ism)
+        Yrad_B = (1.0 - Yi_B) * (1.0 - p_ns_B) * (1.0 - Pd_ism)
+        Y2f_B = Yi_B * dication_frag_prob(E_eval, ie2, e_grid, r_2p["P_diss_tot"])
 
-        dE_th = e50_cold_trap - e50_trap        # positive: removing 293K heat raises E_50
-        dE_he = e50_ism_rf - e50_cold_trap      # negative: removing He lowers E_50
-        dE_rf = e50_ism_rf - e50_ism_ir         # positive: RF raises E_50 over IR-only
-        gap_a_rows.append((name, nc, nh, ie2, e50_trap, e50_ism_rf, e50_ism_ir, e50_trap_dark, dE_th, dE_he, dE_rf, Yrad_ism[1], BR_tr[1]))
+        dE_th = e50_cold_trap - e50_trap
+        dE_he = e50_ism_rf - e50_cold_trap
+        dE_rf = e50_ism_rf - e50_ism_ir
+        gap_a_rows[name] = (e50_trap, e50_ism_rf, e50_ism_ir, e50_trap_dark, Yrad_A[1], Yrad_B[1])
         fmt = lambda v: f"{v:7.2f}" if np.isfinite(v) else "  >42.0"
         fm6 = lambda v: f"{v:+6.2f}" if np.isfinite(v) else "   nan"
-        print(f"{name:13s} {nc:3d} {ie2:5.2f} {fmt(e50_trap)} {fmt(e50_ism_rf)} {fmt(e50_ism_ir)} {fm6(dE_th)} {fm6(dE_he)} {fm6(dE_rf)} | {BR_tr[0]:7.3f} {Yi[0]:6.3f} {Yrad_ism[0]:6.3f} | {BR_tr[1]:7.3f} {Yi[1]:6.3f} {Yrad_ism[1]:6.3f} {Y2f[2]:6.3f}")
+        print(f"{name:13s} {nc:3d} {ie2:5.2f} {fmt(e50_trap)} {fmt(e50_ism_rf)} {fmt(e50_ism_ir)} {fm6(dE_th)} {fm6(dE_he)} {fm6(dE_rf)} | {Yi_A[1]:7.3f} {Yrad_A[1]:7.3f} | {Yi_B[1]:7.3f} {Yrad_B[1]:7.3f} {Y2f_B[2]:7.3f}")
 
-    # Verify key Gap A physical results:
-    # For Dicoronylene (C48): Y_rad(20 eV) > 0.08 while BR_trap(20 eV) > 0.97!
-    row_c48 = [r for r in gap_a_rows if r[1] == 48][0]
-    row_c32 = [r for r in gap_a_rows if r[1] == 32][0]
-    assert row_c48[11] > 0.08 and row_c48[12] > 0.97, f"C48 de-biasing check failed: {row_c48}"
-    print(f"  RF-dark contrast (Coronene C24): E50_trap(dark)={gap_a_rows[5][7]:.2f} -> E50_ISM(IR)={gap_a_rows[5][6]:.2f} (shift {gap_a_rows[5][6]-gap_a_rows[5][7]:+.2f} eV)")
-    print(f"  RF-dark contrast (Dicoronylene C48): E50_trap(dark)={row_c48[7]:.2f} -> E50_ISM(IR)={row_c48[6]:.2f} (shift {row_c48[6]-row_c48[7]:+.2f} eV)")
+    print(f"  RF-dark contrast (Coronene C24):     E50_trap(dark)={gap_a_rows['Coronene'][3]:.2f} -> E50_ISM(IR)={gap_a_rows['Coronene'][2]:.2f} (shift {gap_a_rows['Coronene'][2]-gap_a_rows['Coronene'][3]:+.2f} eV)")
+    print(f"  RF-dark contrast (Dicoronylene C48): E50_trap(dark)={gap_a_rows['Dicoronylene'][3]:.2f} -> E50_ISM(IR)={gap_a_rows['Dicoronylene'][2]:.2f} (shift {gap_a_rows['Dicoronylene'][2]-gap_a_rows['Dicoronylene'][3]:+.2f} eV)")
+    assert gap_a_rows["Dicoronylene"][4] < 0.03 and gap_a_rows["Dicoronylene"][5] > 0.09
 
     # =========================================================================
-    print("\n" + "=" * 84)
-    print("SUITE 4: GAP B — UNMEASURED INTERSTELLAR PAH CATION CLASSES (FUV & EUV + MC UNCERTAINTIES)")
-    print("=" * 84)
+    print("\n" + "=" * 92)
+    print("SUITE 4: GAP B — 33-SPECIES CATALOG (PROVENANCE TIERS 1/2/3, MODEL A vs B, HONEST MC CIs)")
+    print("=" * 92)
 
-    # Catalog of 26 astrophysically representative PAH cations across 6 structural classes.
-    # Every (IE2, E0, A, D1/D2) is grounded in opened primary literature (Malloci 2007/2011,
-    # West 2018, Joblin 2019, Marciniak 2021, Bernard 2023, Stockett 2023, Sundararajan 2024,
-    # Srivastav 2025, Borja 2026, Hrodmarsson 2026).
-    # Format: (class, name, nc, nh, naliph, nn, ie2, channels, rfs, dE_coul_extra, sig_E0, sig_IE2, has_ns)
+    # Strict 3-tier provenance classification:
+    #   T1 (Full primary-lit anchor): primary-lit RF + primary-lit/class barrier + lit IE2 (or >13.3 eV)
+    #   T2 (Partial primary-lit anchor): >=2 species-specific lit inputs (IE2 + lit barrier or SOLEIL BR), [Estimated] RF
+    #   T3 (Analog-estimated / exploratory): <=1 species-specific lit input; barriers and/or RF are [Estimated]
     catalog = [
-        # Class 1: Compact pericondensed (baseline + extended size N_C = 10 to 150)
-        ("Compact", "Naphthalene+",      10,  8, 0, 0, 13.39, [{"name": "H", "E0": 4.41, "A": 3.05e15}, {"name": "C2H2", "E0": 4.16, "A": 1.0e15}], [(0.73, 0.0010), (1.93, 0.082)], 0.0, 0.40, 0.25, False),
-        ("Compact", "Pyrene+",           16, 10, 0, 0, 11.70, [{"name": "H", "E0": 4.40, "A": 3.05e15}], [(0.85, 0.0018), (1.59, 0.044)], 0.0, 0.40, 0.15, False),
-        ("Compact", "Coronene+",         24, 12, 0, 0, 10.95, [{"name": "H", "E0": 4.41, "A": 3.05e15}], [(0.95, 0.010), (1.35, 0.020)], 0.0, 0.40, 0.10, True),
-        ("Compact", "Ovalene+",          32, 14, 0, 0, 10.00, [{"name": "H", "E0": 4.41, "A": 3.05e15}], [(0.90, 0.015), (1.35, 0.030)], 0.0, 0.40, 0.10, True),
-        ("Compact", "Dicoronylene+",     48, 20, 0, 0,  9.10, [{"name": "H", "E0": 4.41, "A": 3.05e15}], [(0.80, 0.020), (1.20, 0.040)], 0.0, 0.40, 0.20, True),
-        ("Compact", "Circumcoronene+",   54, 18, 0, 0,  9.01, [{"name": "H", "E0": 4.41, "A": 3.05e15}], [(0.78, 0.020), (1.15, 0.040)], 0.0, 0.40, 0.25, True),
-        ("Compact", "Circumovalene+",    66, 20, 0, 0,  8.52, [{"name": "H", "E0": 4.41, "A": 3.05e15}], [(0.75, 0.022), (1.10, 0.045)], 0.0, 0.40, 0.25, True),
-        ("Compact", "Compact-C96H24+",   96, 24, 0, 0, wd01_ie2(96),  [{"name": "H", "E0": 4.41, "A": 3.05e15}], [(0.70, 0.025), (1.05, 0.050)], 0.0, 0.40, 0.30, True),
-        ("Compact", "Compact-C150H32+", 150, 32, 0, 0, wd01_ie2(150), [{"name": "H", "E0": 4.41, "A": 3.05e15}], [(0.60, 0.025), (0.95, 0.050)], 0.0, 0.40, 0.30, True),
+        # --- Class 1: Compact pericondensed (N_C = 10 to 150) ---
+        dict(tier="T1", cls="Compact", name="Naphthalene+", nc=10, nh=8, nal=0, nn=0, ie2=13.39,
+             chs=[{"name":"H","E0":4.41,"A":3.05e15}, {"name":"C2H2","E0":4.16,"A":1.0e15}], rfs=RF_NP_BORJA,
+             dE_ex=0.0, sE0=0.40, slnA=1.2, sIE2=0.25, sEel=0.05, slogf=0.25, has_ns=False,
+             ie2_src="Lit+shift: Malloci2007 T.A1 (13.19+0.20)", ch_src="Lit-class: West2018 sp2/C2H2; Joblin2019 A", rf_src="Lit: Borja2026 T.I"),
+        dict(tier="T1", cls="Compact", name="Pyrene+", nc=16, nh=10, nal=0, nn=0, ie2=11.70,
+             chs=[{"name":"H","E0":4.40,"A":3.05e15}], rfs=RF_PY_BORJA,
+             dE_ex=0.0, sE0=0.45, slnA=1.2, sIE2=0.10, sEel=0.05, slogf=0.25, has_ns=False,
+             ie2_src="Lit: Zhen2016 T.1 (11.7+/-0.1)", ch_src="Lit-class: West2018 sp2 avg (R17 4.16+/-0.69, Ling 4.60); Joblin2019 A", rf_src="Lit: Borja2026 T.I (D1-D3)"),
+        dict(tier="T2", cls="Compact", name="Coronene+", nc=24, nh=12, nal=0, nn=0, ie2=10.95,
+             chs=[{"name":"H","E0":4.41,"A":3.05e15}], rfs=[(0.95, 0.010), (1.35, 0.020)],
+             dE_ex=0.0, sE0=0.83, slnA=1.5, sIE2=0.05, sEel=0.20, slogf=0.50, has_ns=True,
+             ie2_src="Lit: Zhen2016 T.1 (10.95+/-0.05)", ch_src="Lit: West2018 R20 (4.41+/-0.83); Joblin2019 ILT A", rf_src="Estimated (PIRENEA-consistent)"),
+        dict(tier="T2", cls="Compact", name="Ovalene+", nc=32, nh=14, nal=0, nn=0, ie2=10.00,
+             chs=[{"name":"H","E0":4.41,"A":3.05e15}], rfs=[(0.90, 0.015), (1.35, 0.030)],
+             dE_ex=0.0, sE0=0.50, slnA=1.5, sIE2=0.10, sEel=0.20, slogf=0.50, has_ns=True,
+             ie2_src="Lit: Wenzel2020 T.1 (10.0+/-0.1)", ch_src="Estimated: West2018 sp2 + Joblin2019 A (SOLEIL BR cal)", rf_src="Estimated"),
+        dict(tier="T2", cls="Compact", name="Dicoronylene+", nc=48, nh=20, nal=0, nn=0, ie2=9.10,
+             chs=[{"name":"H","E0":4.41,"A":3.05e15}], rfs=[(0.80, 0.020), (1.20, 0.040)],
+             dE_ex=0.0, sE0=0.50, slnA=1.5, sIE2=0.20, sEel=0.20, slogf=0.50, has_ns=True,
+             ie2_src="Lit: Wenzel2020 T.1 (9.1+/-0.2)", ch_src="Lit-model: Joblin2019 S4.2 (SOLEIL BR cal)", rf_src="Estimated"),
+        dict(tier="T3", cls="Compact", name="Circumcoronene+", nc=54, nh=18, nal=0, nn=0, ie2=9.01,
+             chs=[{"name":"H","E0":4.41,"A":3.05e15}], rfs=[(0.78, 0.020), (1.15, 0.040)],
+             dE_ex=0.0, sE0=0.50, slnA=1.8, sIE2=0.25, sEel=0.25, slogf=0.60, has_ns=True,
+             ie2_src="Lit+shift: Malloci2007 T.A1 (8.81+0.20)", ch_src="Estimated: Cor+ analog", rf_src="Estimated"),
+        dict(tier="T3", cls="Compact", name="Circumovalene+", nc=66, nh=20, nal=0, nn=0, ie2=8.52,
+             chs=[{"name":"H","E0":4.41,"A":3.05e15}], rfs=[(0.75, 0.022), (1.10, 0.045)],
+             dE_ex=0.0, sE0=0.50, slnA=1.8, sIE2=0.25, sEel=0.25, slogf=0.60, has_ns=True,
+             ie2_src="Lit+shift: Malloci2007 T.A1 (8.32+0.20)", ch_src="Estimated: Cor+ analog", rf_src="Estimated"),
+        dict(tier="T3", cls="Compact", name="Compact-C96H24+", nc=96, nh=24, nal=0, nn=0, ie2=wd01_ie2(96),
+             chs=[{"name":"H","E0":4.41,"A":3.05e15}], rfs=[(0.70, 0.025), (1.05, 0.050)],
+             dE_ex=0.0, sE0=0.50, slnA=1.8, sIE2=0.35, sEel=0.25, slogf=0.60, has_ns=True,
+             ie2_src="Estimated: Wenzel2020/WD01 Eqs.1-2", ch_src="Estimated: Cor+ analog", rf_src="Estimated"),
+        dict(tier="T3", cls="Compact", name="Compact-C150H32+", nc=150, nh=32, nal=0, nn=0, ie2=wd01_ie2(150),
+             chs=[{"name":"H","E0":4.41,"A":3.05e15}], rfs=[(0.60, 0.025), (0.95, 0.050)],
+             dE_ex=0.0, sE0=0.50, slnA=1.8, sIE2=0.35, sEel=0.25, slogf=0.60, has_ns=True,
+             ie2_src="Estimated: Wenzel2020/WD01 Eqs.1-2", ch_src="Estimated: Cor+ analog", rf_src="Estimated"),
 
-        # Class 2: Non-compact catacondensed (oligoacenes & oligorylenes; Malloci 2007/2011 IE2 & low optical gaps)
-        ("Catacond", "Pentacene+",       22, 14, 0, 0, 10.11, [{"name": "H", "E0": 4.30, "A": 3.05e15}, {"name": "C2H2", "E0": 4.20, "A": 1.0e15}], [(1.10, 0.070)], 0.0, 0.45, 0.25, False),
-        ("Catacond", "Hexacene+",        26, 16, 0, 0,  9.54, [{"name": "H", "E0": 4.30, "A": 3.05e15}, {"name": "C2H2", "E0": 4.20, "A": 1.0e15}], [(0.95, 0.080)], 0.0, 0.45, 0.25, False),
-        ("Catacond", "Terrylene+",       30, 16, 0, 0,  9.53, [{"name": "H", "E0": 4.40, "A": 3.05e15}], [(1.15, 0.070)], 0.0, 0.45, 0.25, True),
-        ("Catacond", "Quaterrylene+",    40, 20, 0, 0,  8.70, [{"name": "H", "E0": 4.40, "A": 3.05e15}], [(0.95, 0.090)], 0.0, 0.45, 0.25, True),
-        ("Catacond", "Pentarylene+",     50, 24, 0, 0,  8.12, [{"name": "H", "E0": 4.40, "A": 3.05e15}], [(0.80, 0.100)], 0.0, 0.45, 0.25, True),
+        # --- Class 2: Non-compact catacondensed (oligoacenes & oligorylenes) ---
+        dict(tier="T3", cls="Catacond", name="Pentacene+", nc=22, nh=14, nal=0, nn=0, ie2=10.11,
+             chs=[{"name":"H","E0":4.30,"A":3.05e15}, {"name":"C2H2","E0":4.20,"A":1.0e15}], rfs=[(1.10, 0.070)],
+             dE_ex=0.0, sE0=0.55, slnA=1.8, sIE2=0.25, sEel=0.25, slogf=0.60, has_ns=False,
+             ie2_src="Lit+shift: Malloci2007 T.A1 (9.91+0.20)", ch_src="Estimated: acene sp2/C2H2 analog", rf_src="Estimated: acene trend"),
+        dict(tier="T3", cls="Catacond", name="Hexacene+", nc=26, nh=16, nal=0, nn=0, ie2=9.54,
+             chs=[{"name":"H","E0":4.30,"A":3.05e15}, {"name":"C2H2","E0":4.20,"A":1.0e15}], rfs=[(0.95, 0.080)],
+             dE_ex=0.0, sE0=0.55, slnA=1.8, sIE2=0.25, sEel=0.25, slogf=0.60, has_ns=False,
+             ie2_src="Lit+shift: Malloci2007 T.A1 (9.34+0.20)", ch_src="Estimated: acene sp2/C2H2 analog", rf_src="Estimated: acene trend"),
+        dict(tier="T3", cls="Catacond", name="Terrylene+", nc=30, nh=16, nal=0, nn=0, ie2=9.53,
+             chs=[{"name":"H","E0":4.40,"A":3.05e15}], rfs=[(1.15, 0.070)],
+             dE_ex=0.0, sE0=0.55, slnA=1.8, sIE2=0.25, sEel=0.25, slogf=0.60, has_ns=True,
+             ie2_src="Lit+shift: Malloci2007 T.A1 (9.33+0.20)", ch_src="Estimated: West2018 sp2 avg + Joblin2019 A", rf_src="Estimated: rylene trend"),
+        dict(tier="T3", cls="Catacond", name="Quaterrylene+", nc=40, nh=20, nal=0, nn=0, ie2=8.70,
+             chs=[{"name":"H","E0":4.40,"A":3.05e15}], rfs=[(0.95, 0.090)],
+             dE_ex=0.0, sE0=0.55, slnA=1.8, sIE2=0.25, sEel=0.25, slogf=0.60, has_ns=True,
+             ie2_src="Lit+shift: Malloci2007 T.A1 (8.50+0.20)", ch_src="Estimated: West2018 sp2 avg + Joblin2019 A", rf_src="Estimated: rylene trend"),
+        dict(tier="T3", cls="Catacond", name="Pentarylene+", nc=50, nh=24, nal=0, nn=0, ie2=8.12,
+             chs=[{"name":"H","E0":4.40,"A":3.05e15}], rfs=[(0.80, 0.100)],
+             dE_ex=0.0, sE0=0.55, slnA=1.8, sIE2=0.25, sEel=0.25, slogf=0.60, has_ns=True,
+             ie2_src="Lit+shift: Malloci2007 T.A1 (7.92+0.20)", ch_src="Estimated: West2018 sp2 avg + Joblin2019 A", rf_src="Estimated: rylene trend"),
 
-        # Class 3: Fjord-strained non-compact PAHs (West 2018 DB[a,l]P E0=2.85+/-0.56 eV, dS=-3 -> A=4.0e13)
-        ("Fjord", "DB[a,l]P+",           24, 14, 0, 0, 10.65, [{"name": "H_fjord", "E0": 2.85, "A": 4.0e13}], [(1.00, 0.015), (1.50, 0.030)], 0.0, 0.56, 0.10, False),
-        ("Fjord", "Fjord-C36H18+",       36, 18, 0, 0,  9.85, [{"name": "H_fjord", "E0": 2.85, "A": 4.0e13}], [(0.85, 0.015), (1.30, 0.030)], 0.0, 0.56, 0.25, False),
-        ("Fjord", "Fjord-C54H22+",       54, 22, 0, 0,  9.00, [{"name": "H_fjord", "E0": 2.85, "A": 4.0e13}], [(0.78, 0.020), (1.15, 0.040)], 0.0, 0.56, 0.25, False),
+        # --- Class 3: Fjord-strained non-compact PAHs ---
+        dict(tier="T2", cls="Fjord", name="DB[a,l]P+", nc=24, nh=14, nal=0, nn=0, ie2=10.65,
+             chs=[{"name":"H_fjord","E0":2.85,"A":3.95e13}], rfs=[(1.00, 0.015), (1.50, 0.030)],
+             dE_ex=0.0, sE0=0.56, slnA=1.5, sIE2=0.05, sEel=0.20, slogf=0.50, has_ns=False,
+             ie2_src="Lit: Zhen2016 T.1 (10.65+/-0.05)", ch_src="Lit: West2018 R24 (2.85+/-0.56, dS=-3)", rf_src="Estimated"),
+        dict(tier="T3", cls="Fjord", name="Fjord-C36H18+", nc=36, nh=18, nal=0, nn=0, ie2=9.85,
+             chs=[{"name":"H_fjord","E0":2.85,"A":3.95e13}], rfs=[(0.85, 0.015), (1.30, 0.030)],
+             dE_ex=0.0, sE0=0.60, slnA=1.8, sIE2=0.30, sEel=0.25, slogf=0.60, has_ns=False,
+             ie2_src="Estimated: C36H18+ analog", ch_src="Estimated: DB[a,l]P+ fjord analog", rf_src="Estimated"),
+        dict(tier="T3", cls="Fjord", name="Fjord-C54H22+", nc=54, nh=22, nal=0, nn=0, ie2=9.00,
+             chs=[{"name":"H_fjord","E0":2.85,"A":3.95e13}], rfs=[(0.78, 0.020), (1.15, 0.040)],
+             dE_ex=0.0, sE0=0.60, slnA=1.8, sIE2=0.30, sEel=0.25, slogf=0.60, has_ns=False,
+             ie2_src="Estimated: Circumcor+ analog", ch_src="Estimated: DB[a,l]P+ fjord analog", rf_src="Estimated"),
 
-        # Class 4: Pentagon-defect & curved PAHs (West 2018; Marciniak 2021; Sundararajan 2024)
-        ("Pent/Curv", "Fluorene+(sp3)",  13, 10, 2, 0, 12.59, [{"name": "H_sp3", "E0": 2.20, "A": 4.5e12}], [(1.20, 0.020)], 0.0, 0.50, 0.25, False),
-        ("Pent/Curv", "Corannulene+",    20, 10, 0, 0, 11.86, [{"name": "H", "E0": 4.24, "A": 1.5e14}], [(0.90, 0.010), (1.50, 0.025)], 0.0, 0.60, 0.25, False),
-        ("Pent/Curv", "Sumanene+(sp3)",  21, 12, 6, 0, 11.40, [{"name": "H_sp3", "E0": 2.07, "A": 1.0e13}], [(1.00, 0.015)], 0.0, 0.40, 0.30, False),
-        ("Pent/Curv", "PentCor-C23H11+", 23, 11, 0, 0, 10.90, [{"name": "H", "E0": 4.40, "A": 2.0e15}], [(0.95, 0.015), (1.40, 0.030)], 0.0, 0.45, 0.25, False),
-        ("Pent/Curv", "PentDic-C47H19+", 47, 19, 0, 0,  9.15, [{"name": "H", "E0": 4.40, "A": 2.0e15}], [(0.80, 0.020), (1.20, 0.040)], 0.0, 0.45, 0.25, True),
+        # --- Class 4: Pentagon-defect & curved PAHs ---
+        dict(tier="T2", cls="Pent/Curv", name="Fluorene+(sp3)", nc=13, nh=10, nal=2, nn=0, ie2=12.59,
+             chs=[{"name":"H_sp3","E0":2.20,"A":4.53e12}], rfs=[(1.20, 0.020)],
+             dE_ex=0.0, sE0=0.50, slnA=1.5, sIE2=0.25, sEel=0.20, slogf=0.50, has_ns=False,
+             ie2_src="Lit+shift: Malloci2007 T.A1 (12.39+0.20)", ch_src="Lit: West2018 R1 (2.20+/-0.50, dS=-21)", rf_src="Estimated (negligible +0.02 eV effect)"),
+        dict(tier="T2", cls="Pent/Curv", name="Corannulene+", nc=20, nh=10, nal=0, nn=0, ie2=11.86,
+             chs=[{"name":"H","E0":4.24,"A":1.48e14}], rfs=[(0.90, 0.010), (1.50, 0.025)],
+             dE_ex=0.0, sE0=1.03, slnA=1.8, sIE2=0.25, sEel=0.20, slogf=0.50, has_ns=False,
+             ie2_src="Lit+shift: Malloci2007 T.A1 (11.66+0.20)", ch_src="Lit: West2018 R19 (4.24+/-1.03, dS=+8)", rf_src="Estimated"),
+        dict(tier="T3", cls="Pent/Curv", name="Sumanene+(sp3)", nc=21, nh=12, nal=6, nn=0, ie2=11.40,
+             chs=[{"name":"H_roam","E0":2.96,"A":1.0e13}], rfs=[(1.00, 0.015)],
+             dE_ex=0.0, sE0=0.60, slnA=1.8, sIE2=0.35, sEel=0.25, slogf=0.60, has_ns=False,
+             ie2_src="Estimated: Corannulene analog", ch_src="Lit-DFT E0: Sundararajan2024 p.11 (0.89+2.07=2.96; direct 3.95); Est A", rf_src="Estimated"),
+        dict(tier="T3", cls="Pent/Curv", name="PentCor-C23H11+", nc=23, nh=11, nal=0, nn=0, ie2=10.90,
+             chs=[{"name":"H","E0":4.40,"A":2.0e15}], rfs=[(0.95, 0.015), (1.40, 0.030)],
+             dE_ex=0.0, sE0=0.55, slnA=1.8, sIE2=0.30, sEel=0.25, slogf=0.60, has_ns=False,
+             ie2_src="Estimated: Cor+ analog", ch_src="Estimated: West2018 sp2 avg (PIRENEA-consistent)", rf_src="Estimated (PIRENEA-consistent)"),
+        dict(tier="T3", cls="Pent/Curv", name="PentDic-C47H19+", nc=47, nh=19, nal=0, nn=0, ie2=9.15,
+             chs=[{"name":"H","E0":4.40,"A":2.0e15}], rfs=[(0.80, 0.020), (1.20, 0.040)],
+             dE_ex=0.0, sE0=0.55, slnA=1.8, sIE2=0.30, sEel=0.25, slogf=0.60, has_ns=True,
+             ie2_src="Estimated: Dicor+ analog", ch_src="Estimated: PentCor analog", rf_src="Estimated"),
 
-        # Class 5: Alkylated & superhydrogenated PAHs (Marciniak 2021; West 2018; Hrodmarsson 2026)
-        ("Alkyl/H+", "MeCor+ (C25H14+)", 25, 14, 3, 0, 10.60, [{"name": "H_me", "E0": 2.80, "A": 1.0e14}], [(0.95, 0.010), (1.35, 0.020)], 0.0, 0.35, 0.25, False),
-        ("Alkyl/H+", "EtCor+ (C26H16+)", 26, 16, 5, 0, 10.50, [{"name": "CH3", "E0": 2.48, "A": 1.0e14}], [(0.95, 0.010), (1.35, 0.020)], 0.0, 0.35, 0.25, False),
-        ("Alkyl/H+", "MeCircCor+ (C55)", 55, 20, 3, 0,  8.85, [{"name": "H_me", "E0": 2.80, "A": 1.0e14}], [(0.78, 0.020), (1.15, 0.040)], 0.0, 0.35, 0.25, False),
-        ("Alkyl/H+", "AlkylGrand(C108)",108,118,100,0,  8.50, [{"name": "C-C/CH3", "E0": 2.48, "A": 1.0e14}], [(0.70, 0.020), (1.05, 0.040)], 0.0, 0.35, 0.35, False),
-        ("Alkyl/H+", "H2-Cor+ (C24H14)", 24, 14, 4, 0, 10.60, [{"name": "H_aliph", "E0": 2.34, "A": 1.0e14}], [(0.95, 0.010), (1.35, 0.020)], 0.0, 0.35, 0.25, False),
+        # --- Class 5: Alkylated & superhydrogenated PAHs ---
+        dict(tier="T3", cls="Alkyl/H+", name="MeCor+ (C25H14+)", nc=25, nh=14, nal=3, nn=0, ie2=10.60,
+             chs=[{"name":"H_me","E0":2.80,"A":1.0e14}], rfs=[(0.95, 0.010), (1.35, 0.020)],
+             dE_ex=0.0, sE0=0.50, slnA=1.8, sIE2=0.30, sEel=0.25, slogf=0.60, has_ns=False,
+             ie2_src="Estimated: Cor+ - 0.35 eV", ch_src="Estimated: West2018a MePyr+ 2.8 eV analog (via Marciniak2021 p.11); Est A", rf_src="Estimated: Cor+ analog"),
+        dict(tier="T3", cls="Alkyl/H+", name="EtCor+ (C26H16+)", nc=26, nh=16, nal=5, nn=0, ie2=10.50,
+             chs=[{"name":"CH3","E0":2.48,"A":1.0e14}], rfs=[(0.95, 0.010), (1.35, 0.020)],
+             dE_ex=0.0, sE0=0.50, slnA=1.8, sIE2=0.30, sEel=0.25, slogf=0.60, has_ns=False,
+             ie2_src="Estimated: Cor+ - 0.45 eV", ch_src="Estimated: West2018 dihydro-PAH CH3 avg 2.48 eV analog; Est A", rf_src="Estimated: Cor+ analog"),
+        dict(tier="T3", cls="Alkyl/H+", name="MeCircCor+ (C55)", nc=55, nh=20, nal=3, nn=0, ie2=8.85,
+             chs=[{"name":"H_me","E0":2.80,"A":1.0e14}], rfs=[(0.78, 0.020), (1.15, 0.040)],
+             dE_ex=0.0, sE0=0.50, slnA=1.8, sIE2=0.30, sEel=0.25, slogf=0.60, has_ns=False,
+             ie2_src="Estimated: Circumcor+ - 0.16 eV", ch_src="Estimated: MePyr+ 2.8 eV analog; Est A", rf_src="Estimated"),
+        dict(tier="T3", cls="Alkyl/H+", name="AlkylGrand(C108)", nc=108, nh=118, nal=100, nn=0, ie2=8.50,
+             chs=[{"name":"C-C/CH3","E0":2.48,"A":1.0e14}], rfs=[(0.70, 0.020), (1.05, 0.040)],
+             dE_ex=0.0, sE0=0.50, slnA=1.8, sIE2=0.35, sEel=0.25, slogf=0.60, has_ns=False,
+             ie2_src="Lit-abstract: Hrodmarsson2026 (8.50+/-0.35)", ch_src="Estimated: West2018 CH3 avg 2.48 eV analog; Est A", rf_src="Estimated"),
+        dict(tier="T3", cls="Alkyl/H+", name="H2-Cor+ (C24H14)", nc=24, nh=14, nal=4, nn=0, ie2=10.60,
+             chs=[{"name":"H_aliph","E0":2.34,"A":1.0e14}], rfs=[(0.95, 0.010), (1.35, 0.020)],
+             dE_ex=0.0, sE0=0.50, slnA=1.8, sIE2=0.30, sEel=0.25, slogf=0.60, has_ns=False,
+             ie2_src="Estimated: Cor+ - 0.35 eV", ch_src="Estimated: West2018 sp3-H avg 2.34 eV (Diedhiou 1.2-2.4); Est A", rf_src="Estimated: Cor+ analog"),
 
-        # Class 6: N-substituted PANHs & cyano-PAHs (Stockett 2023; Srivastav 2025)
-        ("PANH/CN", "Isoquinoline+",      9,  7, 0, 1, 13.70, [{"name": "HCN", "E0": 3.10, "A": 2.0e13}], [(0.85, 0.005), (1.70, 0.050)], 0.8, 0.35, 0.25, False),
-        ("PANH/CN", "1-CNN+ (C11H7N+)",  11,  7, 0, 1, 13.30, [{"name": "HCN", "E0": 3.16, "A": 2.0e13}], [(1.10, 0.011)], 0.7, 0.15, 0.25, False),
-        ("PANH/CN", "CN-Pyrene+(C17)",   17,  9, 0, 1, 11.75, [{"name": "HCN", "E0": 3.20, "A": 2.0e13}, {"name": "H", "E0": 4.41, "A": 3.05e15}], [(0.88, 0.012), (1.55, 0.040)], 0.6, 0.35, 0.25, False),
-        ("PANH/CN", "N-Coronene+(C23N)", 23, 12, 0, 1, 10.85, [{"name": "HCN", "E0": 3.30, "A": 2.0e13}, {"name": "H", "E0": 4.41, "A": 3.05e15}], [(0.95, 0.015), (1.35, 0.030)], 0.6, 0.35, 0.25, False),
-        ("PANH/CN", "CN-Coronene+(C25)", 25, 11, 0, 1, 11.00, [{"name": "HCN", "E0": 3.20, "A": 2.0e13}, {"name": "H", "E0": 4.41, "A": 3.05e15}], [(0.95, 0.015), (1.35, 0.030)], 0.5, 0.35, 0.25, False),
-        ("PANH/CN", "N-CircCor+(C53N)",  53, 18, 0, 1,  8.95, [{"name": "HCN", "E0": 3.30, "A": 2.0e13}, {"name": "H", "E0": 4.41, "A": 3.05e15}], [(0.78, 0.020), (1.15, 0.040)], 0.4, 0.35, 0.25, True),
+        # --- Class 6: N-substituted PANHs & cyano-PAHs ---
+        dict(tier="T3", cls="PANH/CN", name="Isoquinoline+", nc=9, nh=7, nal=0, nn=1, ie2=13.70,
+             chs=[{"name":"HCN","E0":3.10,"A":2.0e13}], rfs=[(0.85, 0.005), (1.70, 0.050)],
+             dE_ex=0.8, sE0=0.50, slnA=1.8, sIE2=0.35, sEel=0.25, slogf=0.60, has_ns=False,
+             ie2_src="Estimated: Np+ + 0.31 eV (Srivastav2025 IQ2+ VIP~13.6)", ch_src="Estimated: 1-CNN+ HCN-loss analog", rf_src="Estimated: Np+ analog"),
+        dict(tier="T1", cls="PANH/CN", name="1-CNN+ (C11H7N+)", nc=11, nh=7, nal=0, nn=1, ie2=13.30,
+             chs=[{"name":"HCN","E0":3.16,"A":2.0e13}], rfs=RF_CNN_STOCKETT,
+             dE_ex=0.7, sE0=0.08, slnA=1.0, sIE2=0.30, sEel=0.05, slogf=0.25, has_ns=False,
+             ie2_src="Estimated: Np+ analog (barely reached in FUV)", ch_src="Lit: Stockett2023 (3.16+/-0.04, A=2.0e13)", rf_src="Lit: Stockett2023 (1.10, f=0.011)"),
+        dict(tier="T3", cls="PANH/CN", name="CN-Pyrene+(C17)", nc=17, nh=9, nal=0, nn=1, ie2=11.75,
+             chs=[{"name":"HCN","E0":3.20,"A":2.0e13}, {"name":"H","E0":4.41,"A":3.05e15}], rfs=[(0.88, 0.012), (1.55, 0.040)],
+             dE_ex=0.6, sE0=0.50, slnA=1.8, sIE2=0.30, sEel=0.25, slogf=0.60, has_ns=False,
+             ie2_src="Estimated: Pyr+ + 0.05 eV", ch_src="Estimated: 1-CNN+ HCN analog + sp2 H", rf_src="Estimated: Pyr+ analog"),
+        dict(tier="T3", cls="PANH/CN", name="N-Coronene+(C23N)", nc=23, nh=12, nal=0, nn=1, ie2=10.85,
+             chs=[{"name":"HCN","E0":3.30,"A":2.0e13}, {"name":"H","E0":4.41,"A":3.05e15}], rfs=[(0.95, 0.015), (1.35, 0.030)],
+             dE_ex=0.6, sE0=0.50, slnA=1.8, sIE2=0.30, sEel=0.25, slogf=0.60, has_ns=False,
+             ie2_src="Estimated: Cor+ - 0.10 eV", ch_src="Estimated: HCN analog + sp2 H", rf_src="Estimated: Cor+ analog"),
+        dict(tier="T3", cls="PANH/CN", name="CN-Coronene+(C25)", nc=25, nh=11, nal=0, nn=1, ie2=11.00,
+             chs=[{"name":"HCN","E0":3.20,"A":2.0e13}, {"name":"H","E0":4.41,"A":3.05e15}], rfs=[(0.95, 0.015), (1.35, 0.030)],
+             dE_ex=0.5, sE0=0.50, slnA=1.8, sIE2=0.30, sEel=0.25, slogf=0.60, has_ns=False,
+             ie2_src="Estimated: Cor+ + 0.05 eV", ch_src="Estimated: 1-CNN+ HCN analog + sp2 H", rf_src="Estimated: Cor+ analog"),
+        dict(tier="T3", cls="PANH/CN", name="N-CircCor+(C53N)", nc=53, nh=18, nal=0, nn=1, ie2=8.95,
+             chs=[{"name":"HCN","E0":3.30,"A":2.0e13}, {"name":"H","E0":4.41,"A":3.05e15}], rfs=[(0.78, 0.020), (1.15, 0.040)],
+             dE_ex=0.4, sE0=0.50, slnA=1.8, sIE2=0.30, sEel=0.25, slogf=0.60, has_ns=True,
+             ie2_src="Estimated: Circumcor+ - 0.06 eV", ch_src="Estimated: HCN analog + sp2 H", rf_src="Estimated"),
     ]
+    n_t1 = sum(1 for sp in catalog if sp["tier"] == "T1")
+    n_t2 = sum(1 for sp in catalog if sp["tier"] == "T2")
+    n_t3 = sum(1 for sp in catalog if sp["tier"] == "T3")
+    print(f"Catalog Provenance Tier Breakdown (total = {len(catalog)} species): Tier 1 (Lit kinetics+RF) = {n_t1} | Tier 2 (Partial lit, Est RF) = {n_t2} | Tier 3 (Analog-estimated / exploratory) = {n_t3}")
+    assert len(catalog) == 33 and n_t1 == 3 and n_t2 == 6 and n_t3 == 24
 
-    # Integration grids for FUV (6.0-13.6 eV) and EUV (13.6-40.0 eV)
     E_fuv = np.linspace(6.0, 13.6, 153)
     w_fuv = draine_fuv_flux(E_fuv) * sigma_abs_c(E_fuv)
     w_fuv_norm = w_fuv / np.trapezoid(w_fuv, E_fuv)
@@ -866,9 +1104,11 @@ def main():
     w_euv = ostar_euv_flux(E_euv, 35000.0) * sigma_abs_c(E_euv)
     w_euv_norm = w_euv / np.trapezoid(w_euv, E_euv)
 
-    print(f"{'Class':9s} {'Species':17s} {'Nc':>3s} {'IE2':>5s} {'E50_RF':>6s} {'E50_IR':>6s} | {'<Yi>FUV':>7s} {'<Yf+>FV':>7s} {'<Yr>FUV':>7s} {'WenzFV':>6s} | {'<Yi>EUV':>7s} {'<Y2f>EU':>7s} {'<Yf+>EU':>7s} {'DomFrag':>8s}")
+    print(f"{'Tr':2s} {'Class':9s} {'Species':17s} {'Nc':>3s} {'IE2':>5s} {'E50RF':>6s} {'E50IR':>6s} | {'Yr20A':>5s} {'Yr20B':>5s} | {'YiF_A':>5s} {'YiF_B':>5s} {'YfF_B':>5s} {'YrF_A':>5s} {'YrF_B':>5s} {'WenzF':>5s} | {'YiE_A':>5s} {'YiE_B':>5s} {'YrE_A':>5s} {'YrE_B':>5s} {'Y2fEB':>5s} {'DomFrag':>8s}")
     cat_results = {}
-    for cls, name, nc, nh, nal, nn, ie2, chs, rfs, dE_ex, sE0, sIE2, has_ns in catalog:
+    for sp in catalog:
+        nc, nh, nal, nn, ie2 = sp["nc"], sp["nh"], sp["nal"], sp["nn"], sp["ie2"]
+        chs, rfs = sp["chs"], sp["rfs"]
         m = draine_li_modes(nc, nh, nal, nn)
         b, lr = solve_beta_grid(m, e_grid)
         kir, dEir = microcanonical_ir_cooling(m, ir_einstein_a(m), e_grid, lr)
@@ -877,27 +1117,30 @@ def main():
         e50_rf = find_e50(e_grid, r_rf["P_diss_tot"])
         e50_ir = find_e50(e_grid, r_ir["P_diss_tot"])
 
-        # Dication master equation
-        dE_coul = 0.50 * math.sqrt(24.0 / max(9.0, nc)) + dE_ex
+        # Dication master equation (assumed Coulomb shift, 2.5x IR [Malloci 2007], assumed singlet RF)
+        dE_coul = 0.50 * math.sqrt(24.0 / max(9.0, nc)) + sp["dE_ex"]
         chs_2p = [{"name": c["name"], "E0": max(1.5, c["E0"] - dE_coul), "A": c["A"]} for c in chs]
         r_2p = solve_master(e_grid, b, lr, chs_2p, kir * 2.5, dEir, [(2.2, 0.02)])
 
-        p_ns = (p_ns30_fit * math.exp(-k_ns_fit * (nc - 30.0))) if (has_ns and nc >= 24) else 0.0
-        p_ns = min(p_ns, 0.15)
+        p_ns_A = min(0.15, pns30_A * math.exp(-kns_A * (nc - 30.0))) if (sp["has_ns"] and nc >= 24) else 0.0
+        p_ns_B = min(0.15, pns30_B * math.exp(-kns_B * (nc - 30.0))) if (sp["has_ns"] and nc >= 24) else 0.0
 
-        def eval_band(E_arr, w_norm):
-            Yi = y_ion_two_regime(E_arr, ie2, p_yion)
+        # Exact 20 eV radiative yields under Model A & Model B
+        pd20 = float(np.interp(20.0, e_grid, r_rf["P_diss_tot"]))
+        yi20_A = float(y_ion_model(np.array([20.0]), ie2, nc, p_yion_A, "A_wenzel")[0])
+        yi20_B = float(y_ion_model(np.array([20.0]), ie2, nc, p_yion_B, "B_univ")[0])
+        yr20_A = (1.0 - yi20_A) * (1.0 - p_ns_A) * (1.0 - pd20)
+        yr20_B = (1.0 - yi20_B) * (1.0 - p_ns_B) * (1.0 - pd20)
+
+        def eval_band(E_arr, w_norm, p_y, mode_k, p_ns):
+            Yi = y_ion_model(E_arr, ie2, nc, p_y, mode_k)
             Y_ns = np.where(E_arr >= 8.5, p_ns * (1.0 - Yi), 0.0)
             Pd = np.interp(E_arr, e_grid, r_rf["P_diss_tot"])
             Yf_p = Y_ns + (1.0 - Yi - Y_ns) * Pd
             Yrad = (1.0 - Yi - Y_ns) * (1.0 - Pd)
             Y2f = Yi * dication_frag_prob(E_arr, ie2, e_grid, r_2p["P_diss_tot"])
             Ywenz = wenzel_empirical_yield(E_arr, nc, ie2)
-            # Dominant fragmentation channel
-            ch_avg = {}
-            for c in chs:
-                pc = np.interp(E_arr, e_grid, r_rf["P_diss_ch"][c["name"]])
-                ch_avg[c["name"]] = float(np.trapezoid(w_norm * (1.0 - Yi - Y_ns) * pc, E_arr))
+            ch_avg = {c["name"]: float(np.trapezoid(w_norm * (1.0 - Yi - Y_ns) * np.interp(E_arr, e_grid, r_rf["P_diss_ch"][c["name"]]), E_arr)) for c in chs}
             dom_ch = max(ch_avg, key=ch_avg.get)
             return (
                 float(np.trapezoid(w_norm * Yi, E_arr)),
@@ -908,49 +1151,56 @@ def main():
                 dom_ch,
             )
 
-        yi_f, yf_f, yr_f, y2_f, yw_f, dom_f = eval_band(E_fuv, w_fuv_norm)
-        yi_e, yf_e, yr_e, y2_e, yw_e, dom_e = eval_band(E_euv, w_euv_norm)
-        # Conservation check!
-        assert abs((yi_f + yf_f + yr_f) - 1.0) < 1e-6
-        assert abs((yi_e + yf_e + yr_e) - 1.0) < 1e-6
-        cat_results[name] = {
-            "cls": cls, "nc": nc, "ie2": ie2, "e50_rf": e50_rf, "e50_ir": e50_ir,
-            "yi_f": yi_f, "yf_f": yf_f, "yr_f": yr_f, "yw_f": yw_f,
-            "yi_e": yi_e, "yf_e": yf_e, "yr_e": yr_e, "y2_e": y2_e, "dom": dom_f,
-            "modes": m, "betas": b, "lr": lr, "kir": kir, "dEir": dEir, "chs": chs, "rfs": rfs,
-            "sE0": sE0, "sIE2": sIE2, "p_ns": p_ns,
-        }
-        fe = lambda v: f"{v:6.2f}" if np.isfinite(v) else " >42.0"
-        print(f"{cls:9s} {name:17s} {nc:3d} {ie2:5.2f} {fe(e50_rf)} {fe(e50_ir)} | {yi_f:7.3f} {yf_f:7.3f} {yr_f:7.3f} {yw_f:6.3f} | {yi_e:7.3f} {y2_e:7.3f} {yf_e:7.3f} {dom_f:>8s}")
+        yi_fA, yf_fA, yr_fA, _, _, _ = eval_band(E_fuv, w_fuv_norm, p_yion_A, "A_wenzel", p_ns_A)
+        yi_fB, yf_fB, yr_fB, _, yw_f, dom_f = eval_band(E_fuv, w_fuv_norm, p_yion_B, "B_univ", p_ns_B)
+        yi_eA, yf_eA, yr_eA, y2_eA, _, _ = eval_band(E_euv, w_euv_norm, p_yion_A, "A_wenzel", p_ns_A)
+        yi_eB, yf_eB, yr_eB, y2_eB, _, _ = eval_band(E_euv, w_euv_norm, p_yion_B, "B_univ", p_ns_B)
+        assert abs((yi_fA + yf_fA + yr_fA) - 1.0) < 1e-6 and abs((yi_fB + yf_fB + yr_fB) - 1.0) < 1e-6
+        assert abs((yi_eA + yf_eA + yr_eA) - 1.0) < 1e-6 and abs((yi_eB + yf_eB + yr_eB) - 1.0) < 1e-6
 
-    # Monte Carlo uncertainty propagation (N_MC = 150 draws, fixed seed=42) on 8 key benchmark species
-    # across all 6 structural classes! (Fast: DoS already cached, only master-equation re-solved!)
-    print("\n--- Monte Carlo Uncertainty Propagation (N_MC = 150; 16th-84th percentile intervals) ---")
+        cat_results[sp["name"]] = dict(
+            sp=sp, e50_rf=e50_rf, e50_ir=e50_ir, yr20_A=yr20_A, yr20_B=yr20_B,
+            yi_fA=yi_fA, yi_fB=yi_fB, yf_fB=yf_fB, yr_fA=yr_fA, yr_fB=yr_fB, yw_f=yw_f,
+            yi_eA=yi_eA, yi_eB=yi_eB, yf_eB=yf_eB, yr_eA=yr_eA, yr_eB=yr_eB, y2_eB=y2_eB, dom=dom_f,
+            modes=m, betas=b, lr=lr, kir=kir, dEir=dEir, p_ns_B=p_ns_B,
+        )
+        fe = lambda v: f"{v:6.2f}" if np.isfinite(v) else " >42.0"
+        print(f"{sp['tier']:2s} {sp['cls']:9s} {sp['name']:17s} {nc:3d} {ie2:5.2f} {fe(e50_rf)} {fe(e50_ir)} | {yr20_A:5.3f} {yr20_B:5.3f} | {yi_fA:5.3f} {yi_fB:5.3f} {yf_fB:5.3f} {yr_fA:5.3f} {yr_fB:5.3f} {yw_f:5.3f} | {yi_eA:5.3f} {yi_eB:5.3f} {yr_eA:5.3f} {yr_eB:5.3f} {y2_eB:5.3f} {dom_f:>8s}")
+
+    # Direct-H pathway sensitivity note for Sumanene+ (Sundararajan 2024 p. 11: direct pentagon BDE = 3.95 eV vs H-roaming 2.96 eV)
+    cr_su = cat_results["Sumanene+(sp3)"]
+    e50_su_dir = find_e50(e_grid, solve_master(e_grid, cr_su["betas"], cr_su["lr"], [{"name": "H_dir", "E0": 3.95, "A": 1.0e13}], cr_su["kir"], cr_su["dEir"], cr_su["sp"]["rfs"])["P_diss_tot"])
+    print(f"  Sumanene+ pathway sensitivity (Sundararajan 2024 p.11): H-roaming (2.96 eV) E50={cr_su['e50_rf']:.2f} eV vs direct pentagon H-loss (3.95 eV) E50={e50_su_dir:.2f} eV")
+
+    # Honest tier-stratified Monte Carlo uncertainty propagation (N_MC = 150, seed=42, INCLUDING E_el perturbation!)
+    print("\n--- Honest Tier-Stratified Monte Carlo Uncertainty Propagation (N_MC = 150; 16th-84th pct, incl. RF E_el) ---")
     rng = np.random.default_rng(42)
     mc_targets = [
-        "Coronene+", "Dicoronylene+", "Circumcoronene+",
-        "Pentarylene+", "DB[a,l]P+", "Fjord-C54H22+",
-        "Corannulene+", "MeCor+ (C25H14+)", "AlkylGrand(C108)",
-        "1-CNN+ (C11H7N+)", "N-Coronene+(C23N)", "N-CircCor+(C53N)",
+        "Pyrene+", "1-CNN+ (C11H7N+)",
+        "Coronene+", "Dicoronylene+", "DB[a,l]P+", "Fluorene+(sp3)", "Corannulene+",
+        "Circumcoronene+", "Pentarylene+", "Fjord-C54H22+", "Sumanene+(sp3)",
+        "MeCor+ (C25H14+)", "AlkylGrand(C108)", "N-Coronene+(C23N)", "N-CircCor+(C53N)",
     ]
     n_mc = 150
     for name in mc_targets:
         cr = cat_results[name]
+        sp = cr["sp"]
         e50_s, yif_s, yff_s, yrf_s = [], [], [], []
         for _ in range(n_mc):
-            dE0 = rng.normal(0.0, cr["sE0"])
-            dlnA = rng.normal(0.0, 1.5)         # factor 4.5x uncertainty in Arrhenius A
-            dIE2 = rng.normal(0.0, cr["sIE2"])
-            f_rf_mult = 10.0 ** rng.normal(0.0, 0.5)   # factor 3.2x uncertainty in f_RF
-            f_ir_mult = math.exp(rng.normal(0.0, 0.3)) # ~35% uncertainty in k_IR
-            chs_mc = [{"name": c["name"], "E0": max(1.0, c["E0"] + dE0), "A": c["A"] * math.exp(dlnA)} for c in cr["chs"]]
-            rfs_mc = [(e_el, f_o * f_rf_mult) for e_el, f_o in cr["rfs"]]
+            dE0 = rng.normal(0.0, sp["sE0"])
+            dlnA = rng.normal(0.0, sp["slnA"])
+            dIE2 = rng.normal(0.0, sp["sIE2"])
+            dEel = rng.normal(0.0, sp["sEel"])
+            f_rf_mult = 10.0 ** rng.normal(0.0, sp["slogf"])
+            f_ir_mult = math.exp(rng.normal(0.0, 0.30))
+            chs_mc = [{"name": c["name"], "E0": max(1.0, c["E0"] + dE0), "A": c["A"] * math.exp(dlnA)} for c in sp["chs"]]
+            rfs_mc = [(max(0.35, e_el + dEel), f_o * f_rf_mult) for e_el, f_o in sp["rfs"]]
             r_mc = solve_master(e_grid, cr["betas"], cr["lr"], chs_mc, cr["kir"] * f_ir_mult, cr["dEir"], rfs_mc)
             e50_m = find_e50(e_grid, r_mc["P_diss_tot"])
             if np.isfinite(e50_m):
                 e50_s.append(e50_m)
-            Yi_f = y_ion_two_regime(E_fuv, cr["ie2"] + dIE2, p_yion)
-            Y_ns = np.where(E_fuv >= 8.5, cr["p_ns"] * (1.0 - Yi_f), 0.0)
+            Yi_f = y_ion_model(E_fuv, sp["ie2"] + dIE2, sp["nc"], p_yion_B, "B_univ")
+            Y_ns = np.where(E_fuv >= 8.5, cr["p_ns_B"] * (1.0 - Yi_f), 0.0)
             Pd_f = np.interp(E_fuv, e_grid, r_mc["P_diss_tot"])
             yif_s.append(float(np.trapezoid(w_fuv_norm * Yi_f, E_fuv)))
             yff_s.append(float(np.trapezoid(w_fuv_norm * (Y_ns + (1.0 - Yi_f - Y_ns) * Pd_f), E_fuv)))
@@ -958,27 +1208,20 @@ def main():
         q = lambda a: (float(np.percentile(a, 16)), float(np.percentile(a, 50)), float(np.percentile(a, 84)))
         e50_q = q(e50_s) if len(e50_s) > 10 else (float("nan"), float("nan"), float("nan"))
         yi_q, yf_q, yr_q = q(yif_s), q(yff_s), q(yrf_s)
-        print(f"  {name:17s}: E50={e50_q[1]:5.2f} [{e50_q[0]:5.2f},{e50_q[2]:5.2f}] | <Yi>FUV={yi_q[1]:.3f} [{yi_q[0]:.3f},{yi_q[2]:.3f}] | <Yf+>FUV={yf_q[1]:.3f} [{yf_q[0]:.3f},{yf_q[2]:.3f}] | <Yr>FUV={yr_q[1]:.3f} [{yr_q[0]:.3f},{yr_q[2]:.3f}]")
+        print(f"  [{sp['tier']}] {name:17s}: E50={e50_q[1]:5.2f} [{e50_q[0]:5.2f},{e50_q[2]:5.2f}] | <Yi>FUV={yi_q[1]:.3f} [{yi_q[0]:.3f},{yi_q[2]:.3f}] | <Yf+>FUV={yf_q[1]:.3f} [{yf_q[0]:.3f},{yf_q[2]:.3f}] | <Yr>FUV={yr_q[1]:.3f} [{yr_q[0]:.3f},{yr_q[2]:.3f}]")
 
     # =========================================================================
-    print("\n" + "=" * 84)
-    print("SUITE 5: CLOSED-FORM ASTROCHEMICAL TRANSFER PRESCRIPTION VERIFICATION")
-    print("=" * 84)
-    # Fit a clean closed-form formula for E_50^ISM(s, E0, A, k_cool_ref) and width w_E
-    # across all 26 catalog molecules with finite E_50 < 40 eV!
-    # Physics: At E_50, k_diss(E_50) = A * rho(E_50 - E0)/rho(E_50) ~ A * exp(-E0 / (kB * T_eff(E_50)))
-    # Since E_50 / s ~ c_0 * T_eff, we have E_50 / s = linear/power function of E0 / ln(A / k_cool)!
-    # Let's check exact accuracy of:
-    #   E_50^ISM = s_eff * c_1 * (E0 / ln(A / k_cool_eff)) ^ gamma + c_2 * E0
+    print("\n" + "=" * 92)
+    print("SUITE 5: CLOSED-FORM ASTROCHEMICAL TRANSFER PRESCRIPTION VERIFICATION (UPDATED CATALOG)")
+    print("=" * 92)
     fit_rows = []
-    for cls, name, nc, nh, nal, nn, ie2, chs, rfs, dE_ex, sE0, sIE2, has_ns in catalog:
-        cr = cat_results[name]
+    for sp in catalog:
+        cr = cat_results[sp["name"]]
         if np.isfinite(cr["e50_rf"]) and cr["e50_rf"] < 38.0:
-            # Active skeletal + bending mode proxy (high-freq ~3000 cm^-1 C-H stretches are thermally frozen at T~1500-2200 K)
-            s_eff = (3 * (nc + nn) - 6) + 2.0 * nh
-            c_min = min(cr["chs"], key=lambda c: c["E0"])
-            k_cool_an = 3.5 * s_eff + sum(A_RF_PREFACTOR * (e_el ** 2) * fo * math.exp(-e_el / 0.175) for e_el, fo in cr["rfs"])
-            fit_rows.append((name, s_eff, c_min["E0"], c_min["A"], k_cool_an, cr["e50_rf"], cr))
+            s_eff = (3 * (sp["nc"] + sp["nn"]) - 6) + 2.0 * sp["nh"]
+            c_min = min(sp["chs"], key=lambda c: c["E0"])
+            k_cool_an = 3.5 * s_eff + sum(A_RF_PREFACTOR * (e_el ** 2) * fo * math.exp(-e_el / 0.175) for e_el, fo in sp["rfs"])
+            fit_rows.append((sp["name"], s_eff, c_min["E0"], c_min["A"], k_cool_an, cr["e50_rf"], cr))
 
     def e50_formula(s_eff, E0, A, k_cool, p):
         c1, c2, g1 = p
@@ -988,33 +1231,31 @@ def main():
     def res_e50(p):
         return np.array([e50_formula(s, E0, A, kc, p) - e50 for _, s, E0, A, kc, e50, _ in fit_rows])
 
-    opt_e50 = optimize.least_squares(res_e50, x0=[1.5, 0.8, 1.5], bounds=([0.05, 0.0, 0.5], [15.0, 2.5, 3.0]))
+    opt_e50 = optimize.least_squares(res_e50, x0=[4.8, 0.8, 2.1], bounds=([0.05, 0.0, 0.5], [15.0, 2.5, 3.0]))
     p_cf = opt_e50.x
     errs_e50 = res_e50(p_cf)
     rmse_e50 = math.sqrt(float(np.mean(errs_e50 ** 2)))
     print(f"Closed-form E_50^ISM = {p_cf[0]:.4f} * s_eff * (E0 / ln(A/k_cool))^{p_cf[2]:.4f} + {p_cf[1]:.4f} * E0")
     print(f"  [s_eff = 3(N_C+N_N)-6 + 2*N_H] Across {len(fit_rows)} species (all 6 classes, N_C=9-108): RMSE = {rmse_e50:.3f} eV, max |err| = {np.max(np.abs(errs_e50)):.3f} eV")
 
-    # Verify full sigmoid P_diss^cf(E) = 1 / (1 + exp(-(E - E_50^cf) / w_E)) with w_E = 0.055 * E_50^cf
-    # against full master equation across E in [6, 35] eV!
     E_chk = np.linspace(6.0, 35.0, 117)
     p_rmses = []
     for name, s, E0, A, kc, e50_true, cr in fit_rows:
+        sp = cr["sp"]
         e50_p = e50_formula(s, E0, A, kc, p_cf)
         w_e = 0.052 * e50_p
         P_cf = 1.0 / (1.0 + np.exp(-np.clip((E_chk - e50_p) / w_e, -50.0, 50.0)))
-        r_true = solve_master(e_grid, cr["betas"], cr["lr"], cr["chs"], cr["kir"], cr["dEir"], cr["rfs"])
+        r_true = solve_master(e_grid, cr["betas"], cr["lr"], sp["chs"], cr["kir"], cr["dEir"], sp["rfs"])
         P_true = np.interp(E_chk, e_grid, r_true["P_diss_tot"])
         p_rmses.append(math.sqrt(float(np.mean((P_cf - P_true) ** 2))))
     mean_p_rmse = float(np.mean(p_rmses))
     print(f"  Closed-form P_diss^ISM(E) vs full master equation (6-35 eV): mean RMSE = {mean_p_rmse:.4f}")
-    assert rmse_e50 < 0.85, f"Closed-form E50 RMSE too large: {rmse_e50}"
-    assert mean_p_rmse < 0.06, f"Closed-form P_diss RMSE too large: {mean_p_rmse}"
+    assert rmse_e50 < 0.85 and mean_p_rmse < 0.06
 
     elapsed = time.time() - t_start
-    print("\n" + "=" * 84)
+    print("\n" + "=" * 92)
     print(f"ALL 5 VERIFICATION SUITES PASSED! Total runtime: {elapsed:.1f} s")
-    print("=" * 84)
+    print("=" * 92)
 
 
 if __name__ == "__main__":

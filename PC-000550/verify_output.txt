@@ -1,50 +1,94 @@
 ==============================================================================
-PART 1: THEOREM 1a & 1b (THERMODYNAMIC INDISTINGUISHABILITY & CROSSOVER)
+PART 1: THEOREM 1a (REPAIRED FOR ALL T_min > T_K) & THEOREM 1b
 ==============================================================================
 
---- Theorem 1a: Constructive C^infty T_K=0 completions matching S & H(0) ---
-  EB (Beasley 2019)    : eps1=1.7004e-03, eps2=3.4233e+00, |dS|=6.94e-18, |dH|=8.88e-16, M_dim=1240.96 >= LB=22.29
-  EB (Ramos 2011)      : eps1=5.1530e-03, eps2=3.3690e+00, |dS|=0.00e+00, |dH|=4.44e-16, M_dim=723.99 >= LB=12.96
-  TL (Leon-Gut. 2016)  : eps1=2.9535e-03, eps2=3.3997e+00, |dS|=3.12e-17, |dH|=3.55e-15, M_dim=947.14 >= LB=17.00
-  TNB (Royall Table 1) : eps1=5.9096e-02, eps2=3.0999e+00, |dS|=1.11e-16, |dH|=0.00e+00, M_dim=229.28 >= LB= 4.10
-  IMC (Royall Table 1) : eps1=1.2307e-01, eps2=2.9560e+00, |dS|=1.11e-16, |dH|=1.42e-14, M_dim=165.53 >= LB= 2.96
-  ECH (Royall Table 1) : eps1=1.8908e-01, eps2=2.8547e+00, |dS|=5.55e-17, |dH|=3.55e-15, M_dim=137.76 >= LB= 2.47
+--- 1A. Reviewer Counterexample Check (Previous Fixed 1e-4 Weight) ---
+  Old fixed 1e-4 at Richert-Angell Tmin/TK=100: Tbar_w1=36.1546 (> TK=1), eps1=+9.3484e+04, eps2=-2.8972 (< 0), min(c_p)=-1.1863 (< 0) [CONFIRMED BUG]
 
---- Theorem 1b: Variational Crossover Scale T_x & Slope Lower Bound ---
-Material                 Tg    TK   Tmin   thK thK_SW sc/scg r=sc/cp  Tx_RA   dTx  M_dim dT_rmp
-EB (Beasley 2019)     115.7 101.0 103.30 0.844  0.534  0.175  0.0228 100.97  2.33  22.29   4.63
-EB (Ramos 2011)       116.0 101.0 105.00 0.733  0.535  0.295  0.0396 100.92  4.08  12.96   8.10
-TL (Leon-Gut. 2016)   117.0 108.0 111.24 0.640  0.520  0.379  0.0300 107.95  3.29  17.00   6.54
-TNB (Royall Table 1)  345.0 270.0 306.00 0.520  0.561  0.541  0.1333 267.80 38.20   4.10  74.66
-IMC (Royall Table 1)  315.0 240.0 286.00 0.387  0.568  0.676  0.1917 236.12 49.88   2.96  96.48
-ECH (Royall Table 1)  101.0  76.0  94.00 0.280  0.571  0.774  0.2368  74.18 19.82   2.47  38.02
+--- 1B. Repaired Theorem 1a Across Extreme Ratios (Tmin/TK = 1.0001 to 10^6) & Adversarial Curves ---
+  Richert-Angell Tmin/TK=    1.0001: delta=1.56e-02, Tbar_w1=0.3689<1, eps1=3.171e-08>0, eps2=3.500e+00>0, min(c_p)=3.22e-20>0, rel|dS|=6.8e-16
+  Richert-Angell Tmin/TK=    1.0010: delta=1.56e-02, Tbar_w1=0.3689<1, eps1=3.166e-06>0, eps2=3.496e+00>0, min(c_p)=3.22e-18>0, rel|dS|=0.0e+00
+  Richert-Angell Tmin/TK=    1.1000: delta=1.42e-02, Tbar_w1=0.3700<1, eps1=2.666e-02>0, eps2=3.186e+00>0, min(c_p)=2.70e-14>0, rel|dS|=0.0e+00
+  Richert-Angell Tmin/TK=   10.0000: delta=1.56e-03, Tbar_w1=0.3716<1, eps1=4.372e+00>0, eps2=5.065e-01>0, min(c_p)=4.37e-12>0, rel|dS|=0.0e+00
+  Richert-Angell Tmin/TK=  100.0000: delta=1.56e-04, Tbar_w1=0.3692<1, eps1=7.019e+00>0, eps2=8.379e-02>0, min(c_p)=7.02e-12>0, rel|dS|=1.1e-16
+  Richert-Angell Tmin/TK=10000.0000: delta=1.56e-06, Tbar_w1=0.3686<1, eps1=7.774e+00>0, eps2=1.711e-03>0, min(c_p)=6.83e-14>0, rel|dS|=2.2e-16
+  Richert-Angell Tmin/TK=1000000.0000: delta=1.56e-08, Tbar_w1=0.3685<1, eps1=7.790e+00>0, eps2=2.631e-05>0, min(c_p)=6.85e-20>0, rel|dS|=4.4e-16
+  Adversarial [Exp-growth exp(10(T-1))  ]: eps1=3.444e+02>0, eps2=3.172e+04>0, min(c_p)=3.45e-10>0, rel|dS|=0.0e+00
+  Adversarial [Exp-decay exp(-10(T-1))  ]: eps1=2.635e-01>0, eps2=1.919e-01>0, min(c_p)=2.64e-13>0, rel|dS|=0.0e+00
+  Adversarial [Oscillatory 1+0.9sin(12u)]: eps1=1.342e+00>0, eps2=2.874e+00>0, min(c_p)=1.34e-12>0, rel|dS|=1.5e-16
+  Adversarial [Spike near Tmin          ]: eps1=2.046e-01>0, eps2=4.176e+01>0, min(c_p)=2.05e-13>0, rel|dS|=7.9e-16
+  Adversarial [Spike near TK            ]: eps1=5.294e+00>0, eps2=3.405e+00>0, min(c_p)=5.30e-12>0, rel|dS|=1.3e-16
+  Adversarial [Integrable (T-1)^(-1/2)  ]: eps1=3.533e+00>0, eps2=4.500e+00>0, min(c_p)=3.54e-12>0, rel|dS|=0.0e+00
+  Verified strict positivity (eps1>0, eps2>0, c_p>0) for all 3 EOS families across Tmin/TK in [1.0001, 10^6] and 6 adversarial curves.
 
-  EB gap Tmin-TK = 2.30 K vs Beasley 90-116 K 2.5% Cp shift (-0.7 K);
+--- 1C. Theorem 1a (Repaired) & Theorem 1b Across 6 PVD Benchmarks (Table 1) ---
+Material                 Tg    TK   Tmin   thK thK_SW r=sc/cp  Tx_RA   dTx  M_dim dT_rmp      |dS|      |dH|
+EB (Beasley 2019)     115.7 101.0 103.30 0.844  0.534  0.0228 100.97  2.33  22.29   4.63  0.00e+00  0.00e+00
+EB (Ramos 2011)       116.0 101.0 105.00 0.733  0.535  0.0396 100.92  4.08  12.96   8.10  6.94e-18  0.00e+00
+TL (Beasley p.226)    117.0 108.0 111.24 0.640  0.520  0.0300 107.95  3.29  17.00   6.54  6.94e-18  2.26e-14
+TNB (Royall Table 1)  345.0 270.0 306.00 0.520  0.561  0.1333 267.80 38.20   4.10  74.66  0.00e+00  0.00e+00
+IMC (Royall Table 1)  315.0 240.0 286.00 0.387  0.568  0.1917 236.12 49.88   2.96  96.48  5.55e-17  7.82e-14
+ECH (Royall Table 1)  101.0  76.0  94.00 0.280  0.571  0.2368  74.18 19.82   2.47  38.02  5.55e-17  0.00e+00
+
+  Theorem 1b sharpness check (EB): C^1 mollified ramp attains M_moll / M* = 1.000000 (within 0.02% of bound).
+  EB gap Tmin-TK = 2.30 K vs Beasley (2019 p.141) 90-116 K 2.5% Cp shift (-0.7 K);
   extending 2.5% shift to 50 K (30 K) scales log-integral by 3.32x (5.33x) -> -2.32 K (-3.73 K).
-  IMC Debye stiffening (1407.6371 Table 1): c_D(USG-2)/c_D(conv) = 36.9/49.4 = 0.7470 (-25.3%).
+  IMC Debye stiffening (1407.6371 Table 1): c_D(USG-2)/c_D(conv) = 36.9/49.4 = 0.7470 (-25.3%); USG-1 = 46.4/49.4 = 0.9393 (-6.1%).
+
+--- 1D. Theorem 1b: Full 6-Glass-Former Vibrational-Baseline Sensitivity (Delta T_K in {0, -1, -2, -3} K) ---
+Material               dTK TK_eff  r=sc/cp  dTx(K)   M_dim  dT_rmp    dM/M0  |dlnM/dTK|_0
+EB (Beasley 2019)       +0  101.0   0.0228    2.33   22.29    4.63    +0.0%       0.445/K
+EB (Beasley 2019)       -1  100.0   0.0330    3.35   15.49    6.67   -30.5%              
+EB (Beasley 2019)       -2   99.0   0.0434    4.39   11.85    8.72   -46.8%              
+EB (Beasley 2019)       -3   98.0   0.0541    5.44    9.58   10.78   -57.0%              
+EB (Ramos 2011)         +0  101.0   0.0396    4.08   12.96    8.10    +0.0%       0.260/K
+EB (Ramos 2011)         -1  100.0   0.0500    5.12   10.34   10.16   -20.2%              
+EB (Ramos 2011)         -2   99.0   0.0606    6.17    8.59   12.22   -33.7%              
+EB (Ramos 2011)         -3   98.0   0.0714    7.24    7.34   14.30   -43.4%              
+TL (Beasley p.226)      +0  108.0   0.0300    3.29   17.00    6.54    +0.0%       0.318/K
+TL (Beasley p.226)      -1  107.0   0.0396    4.32   12.96    8.59   -23.8%              
+TL (Beasley p.226)      -2  106.0   0.0494    5.37   10.45   10.64   -38.5%              
+TL (Beasley p.226)      -3  105.0   0.0594    6.42    8.75   12.71   -48.5%              
+TNB (Royall Table 1)    +0  270.0   0.1333   38.20    4.10   74.66    +0.0%       0.031/K
+TNB (Royall Table 1)    -1  269.0   0.1375   39.32    3.98   76.80    -2.8%              
+TNB (Royall Table 1)    -2  268.0   0.1418   40.45    3.88   78.95    -5.4%              
+TNB (Royall Table 1)    -3  267.0   0.1461   41.59    3.77   81.10    -7.9%              
+IMC (Royall Table 1)    +0  240.0   0.1917   49.88    2.96   96.48    +0.0%       0.026/K
+IMC (Royall Table 1)    -1  239.0   0.1967   51.06    2.90   98.66    -2.2%              
+IMC (Royall Table 1)    -2  238.0   0.2017   52.24    2.84  100.84    -4.3%              
+IMC (Royall Table 1)    -3  237.0   0.2068   53.42    2.78  103.02    -6.4%              
+ECH (Royall Table 1)    +0   76.0   0.2368   19.82    2.47   38.02    +0.0%       0.069/K
+ECH (Royall Table 1)    -1   75.0   0.2533   21.04    2.34   40.22    -5.5%              
+ECH (Royall Table 1)    -2   74.0   0.2703   22.26    2.22   42.42   -10.4%              
+ECH (Royall Table 1)    -3   73.0   0.2877   23.50    2.11   44.63   -14.8%              
+  Confirmed: baseline shifts Delta T_K in {-1, -2, -3} K erode M_dim most severely (43-57%) precisely on the tightest near-TK PVD benchmarks (EB, TL).
 
 ==============================================================================
-PART 2: THEOREM 2 (AM-GM DOMINANCE & SUBSURFACE-PTS PVD HORIZON)
+PART 2: CONDITIONAL PROPOSITION 2 (PROFILE A WITHDRAWN; CONDITIONAL B HORIZON)
 ==============================================================================
-  Verified exact AM-GM dominance tau_A(z,T) >= tau_B(z,T) across all (z/lambda_s, tau_b/tau_s).
 
---- PVD Equilibration Horizon across 6 Glass Formers (theta=3/2, r_xi=1.0) ---
-Mat     Tg    TK   Exp  SW08 | B(0.02) B(1e-3) B(1e-5) | A(0.02) A(1e-5) | Surf(1e-5) log10_tb(TK)
-EB   115.7 101.0 103.3 107.9 |  101.65  101.39  101.23 |  115.53  111.90 |      72.70         47.5
-TL   117.0 108.0 111.2 112.3 |  108.30  108.20  108.12 |  116.87  113.84 |      73.56         17.6
-TNB  345.0 270.0 306.0 302.9 |  284.10  276.88  272.63 |  343.53  330.35 |     239.12        251.5
-IMC  315.0 240.0 286.0 272.4 |  274.36  265.67  254.31 |  313.51  300.23 |     247.06        232.5
-ECH  101.0  76.0  94.0  86.7 |   79.66   77.71   76.70 |  100.74   95.00 |      63.46         53.9
-OTP  246.0 225.0 230.0 235.0 |  225.69  225.46  225.28 |  245.46  239.09 |     154.09         20.2
+--- 2A. Experimental Falsification & Withdrawal of Profile A at z = xi_PTS(T) ---
+  Profile A on EB at 0.02 nm/s (theta=3/2): r_xi=1.0 -> 115.53 K (+12.23 K vs Beasley 103.3 K), r_xi=0.5 -> 112.46 K [FALSIFIED & WITHDRAWN]
+  Confirmed: Profile A at z=xi_PTS(T) (r_xi=1) is falsified by >5 K across all 6 experimental materials.
 
---- EB Detailed Horizon & Exact Analytical Asymptotic Check ---
-  EB B-prof th=1.5 r_xi=0.5: gd=2->101.95K, 0.02->101.24K, 1e-5->101.08K (GAG0.6:101.08K) | asymp=101.08K
-  EB B-prof th=1.5 r_xi=1.0: gd=2->103.18K, 0.02->101.65K, 1e-5->101.23K (GAG0.6:101.23K) | asymp=101.23K
-  EB B-prof th=2.0 r_xi=0.5: gd=2->103.01K, 0.02->101.87K, 1e-5->101.43K (GAG0.6:101.43K) | asymp=101.44K
-  EB B-prof th=2.0 r_xi=1.0: gd=2->104.51K, 0.02->102.69K, 1e-5->101.86K (GAG0.6:101.86K) | asymp=101.87K
+--- 2B. Conditional Proposition 2 (Profile B, Hypotheses H1-H3) vs Bare Surface Criterion (Table 2) ---
+Mat     Tg    TK   Exp  SW08 | B1.5(.02) B1.5(1e-3) B1.5(1e-5) | B2(.02) B2(1e-5) | Surf(.02) Surf(1e-5) log10_tb(TK)
+EB   115.7 101.0 103.3 107.9 |    101.65     101.39     101.23 |  102.69   101.86 |     85.00      72.70         47.5
+TL   117.0 108.0 111.2 112.3 |    108.30     108.20     108.12 |  108.89   108.49 |     86.02      73.56         17.6
+TNB  345.0 270.0 306.0 302.9 |    284.10     276.88     272.63 |  288.17   276.81 |    270.83     239.12        251.5
+IMC  315.0 240.0 286.0 272.4 |    274.36     265.67     254.31 |  275.42   257.09 |    269.36     247.06        268.1
+ECH  101.0  76.0  94.0  86.7 |     79.66      77.71      76.70 |   81.19    77.97 |     74.20      63.46         53.9
+OTP  246.0 225.0 230.0 235.0 |    225.69     225.46     225.28 |  227.07   226.15 |    179.98     154.09         20.2
+
+--- 2C. EB Rate-Dependence vs Beasley (2019 Ch. 4) & Asymptotic / Rigorous Strict Lower-Bound Check ---
+  EB B-prof th=1.5 r_xi=0.5: gd=2.1->101.97K, 2.0->101.95K, 0.7->101.62K, 0.07->101.31K, 0.02->101.24K, 1e-5->101.08K (GAG0.6:101.08K) | asymp=101.08K, strict_lb=101.05K
+  EB B-prof th=1.5 r_xi=1.0: gd=2.1->103.21K, 2.0->103.18K, 0.7->102.55K, 0.07->101.84K, 0.02->101.65K, 1e-5->101.23K (GAG0.6:101.23K) | asymp=101.23K, strict_lb=101.14K
+  EB B-prof th=2.0 r_xi=0.5: gd=2.1->103.04K, 2.0->103.01K, 0.7->102.57K, 0.07->102.04K, 0.02->101.87K, 1e-5->101.43K (GAG0.6:101.43K) | asymp=101.44K, strict_lb=101.32K
+  EB B-prof th=2.0 r_xi=1.0: gd=2.1->104.55K, 2.0->104.51K, 0.7->103.87K, 0.07->102.99K, 0.02->102.69K, 1e-5->101.86K (GAG0.6:101.86K) | asymp=101.87K, strict_lb=101.64K
+  Verified robustness of T_PVD^min(1e-5 nm/s) > T_K across Es/Tg in [20, 50] and enhancement 10^6-10^10.
 
 ==============================================================================
-PART 3: AUDIT FINDING 4 (JUNG ET AL. PNAS 2026 ZENODO 21774618 FIG. 2b)
+PART 3: AUDIT FINDING 4 (JUNG ET AL. arXiv:2507.03590 ZENODO 21774618 FIG. 2b)
 ==============================================================================
   conf_entropy_N704.py line-67 typo: +(2/11)*ln(11/3) = +0.236233
   + s_mix Stirling shift (+0.009520) + Z_id Stirling shift (+0.005962) = +0.251716 TOTAL
@@ -54,37 +98,87 @@ PART 3: AUDIT FINDING 4 (JUNG ET AL. PNAS 2026 ZENODO 21774618 FIG. 2b)
   N=704 quad fit intercept at T=0: published_buggy=0.3535 -> corrected=0.1018
 
 ==============================================================================
-PART 4: THEOREM 3 -- EXACT THERMODYNAMIC SAMPLE-COMPLEXITY CEILING
+PART 4: THEOREM 3 (EXACT FREE-ENERGY BOUND vs AMEY & MACHTA 2103.13837 EQS. 32-33)
 ==============================================================================
 
---- 4A. Direct Validation on Jung et al. PNAS 2026 Zenodo Dataset (2D KA) ---
-  N=44 (T0=0.122, Ns=2.0e+04): d_PA(s_c)=0.05563 (N*d= 2.45, Ns*P= 1730.0) | d_gs(beta-int)=0.04130 vs direct=0.04054 (N*d= 1.82, Ns*P_gs=3248.9) | d_svib=+0.0447
-  N=77 (T0=0.111, Ns=7.8e+05): d_PA(s_c)=0.08869 (N*d= 6.83, Ns*P=  843.6) | d_gs(beta-int)=0.14154 vs direct=0.14007 (N*d=10.90, Ns*P_gs=  14.4) | d_svib=+0.0993
-  N=176 (T0=0.116, s_c_exact=0.4501): shape_77=0.3121 -> d_PA~0.1405, N*d_PA=  24.7, req N_ind(M=10)=10^11.7 (FAILS!)
-  N=704 (T0=0.125, s_c_exact=0.5211): shape_77=0.3121 -> d_PA~0.1627, N*d_PA= 114.5, req N_ind(M=10)=10^50.7 (FAILS!)
+--- 4A. Exact Random Energy Model (REM) Benchmark (Theorem 3a & Corollary 3c) ---
+  REM T0=(1+0.06)*TK -> TK: d_PA=d_2=0.002221 vs AM s_c(T0)=0.076249 | exact ratio (T0+TK)/(T0-TK)=34.33x
+  REM T0=(1+0.20)*TK -> TK: d_PA=d_2=0.019254 vs AM s_c(T0)=0.211795 | exact ratio (T0+TK)/(T0-TK)=11.00x
+  REM T0=(1+0.50)*TK -> TK: d_PA=d_2=0.077016 vs AM s_c(T0)=0.385082 | exact ratio (T0+TK)/(T0-TK)=5.00x
+  REM Liq->Liq (2b1-b0<bK): d_PA=0.031828, d_2=0.063656 (d_2/d_PA=2.0000), AM -Ds_c=0.180360 (5.67x)
+  REM Liq->Cross (b2>bK)  : d_PA=0.094669, d_2=0.149701 (d_2/d_PA=1.5813), AM -Ds_c=0.350832 (3.71x)
+  REM Liq->TK (T1=TK)     : d_PA=0.173287, d_2=0.173287 (d_2/d_PA=1.0000), AM -Ds_c=0.519860 (3.00x)
+  REM Liq->Glass (T1<TK)  : d_PA=0.173287, d_2=0.173287 (d_2/d_PA=1.0000), AM -Ds_c=0.519860 (3.00x)
 
---- 4B. Exact 3D Sample-Complexity Ceiling & Constructive Target T0* ---
+--- 4A2. Adversarial Finite-Ensemble Tests (Non-Gaussian, Soft-Deep Counterexample, NVT HS) ---
+  [Skewed exp (het G)     ] P0=5.51e-02, P1=1.000 | -lnP0/N=0.14492, d2_fam=0.18505<=d2_RW=1.63588 | sc_max=0.11467<=sc_ex=0.14492, svib=-0.00000, AM=0.39908
+  [Bimodal 2-cluster      ] P0=7.72e-02, P1=1.000 | -lnP0/N=0.12808, d2_fam=0.16234<=d2_RW=1.44427 | sc_max=0.12418<=sc_ex=0.12808, svib=-0.00000, AM=0.35599
+  [Heavy-tail Student-t3  ] P0=6.10e-02, P1=1.000 | -lnP0/N=0.13983, d2_fam=0.13983<=d2_RW=1.97415 | sc_max=0.13983<=sc_ex=0.13983, svib=-0.00000, AM=0.40844
+  [Stiff deep (dsvib>0)   ] P0=4.15e-03, P1=1.000 | -lnP0/N=0.27427, d2_fam=0.30853<=d2_RW=1.59047 | sc_max=0.18754<=sc_ex=0.19144, svib=+0.08283, AM=0.36854
+  [Soft deep (dsvib<0 ADV)] P0=2.70e-01, P1=1.000 | -lnP0/N=0.06545, d2_fam=0.06545<=d2_RW=1.72619 | sc_max=0.11055<=sc_ex=0.11055, svib=-0.04509, AM=0.33700
+  Confirmed: full identity holds to <1e-10 on all adversarial ensembles; dropping Delta s_vib requires int Delta s_vib >= 0.
+  [NVT HS free-volume     ] P0=3.12e-01, P1=1.000 | -lnP0/N=0.05820 == -lnP1/N+int(Z_eq-Z_G)/phi=0.05820 | AM -Delta Sc=0.26767 (4.60x larger)
+
+--- 4A3. Direct Seeded 20-Step Systematic PA Simulation on Gaussian REM (Tier 1: Exact 2^N; Tier 2: N=16..64 & Collapse N=80) ---
+  [Tier 1: Quenched disorder-averaged (5 inst) exact 2^N REM + 20-step systematic PA, R=50000]
+    N=16 Liq->Liq  : dKL=0.0311, dPA=0.0282, d2=0.0521 (d2/dKL=1.68, W=0.0521, PA=0.0792) | AM=0.1819 | P0_gm=5.91e-01/5.92e-01 (10.9x AM, R*AM=2.7e+03) | Neff_gm: PA=14090, W=21740, th=21725 | P1=0.900, |df|=2.4e-04
+    N=16 Liq->Cross: dKL=0.0705, dPA=0.0681, d2=0.0980 (d2/dKL=1.39, W=0.0981, PA=0.1233) | AM=0.2907 | P0_gm=3.16e-01/3.17e-01 (33.1x AM, R*AM=4.8e+02) | Neff_gm: PA= 6959, W=10398, th=10421 | P1=0.900, |df|=4.0e-04
+    N=16 Liq->Glass: dKL=0.1723, dPA=0.1766, d2=0.1820 (d2/dKL=1.06, W=0.1820, PA=0.1862) | AM=0.4729 | P0_gm=5.87e-02/5.85e-02 (113.1x AM, R*AM=2.6e+01) | Neff_gm: PA= 2542, W= 2719, th= 2718 | P1=0.953, |df|=1.6e-04
+    N=20 Liq->Liq  : dKL=0.0275, dPA=0.0243, d2=0.0479 (d2/dKL=1.74, W=0.0479, PA=0.0688) | AM=0.1611 | P0_gm=5.71e-01/5.71e-01 (14.3x AM, R*AM=2.0e+03) | Neff_gm: PA=12618, W=19200, th=19185 | P1=0.900, |df|=2.2e-04
+    N=20 Liq->Cross: dKL=0.0662, dPA=0.0577, d2=0.0970 (d2/dKL=1.47, W=0.0970, PA=0.1154) | AM=0.2674 | P0_gm=2.96e-01/2.97e-01 (62.4x AM, R*AM=2.4e+02) | Neff_gm: PA= 4974, W= 7190, th= 7182 | P1=0.899, |df|=4.3e-04
+    N=20 Liq->Glass: dKL=0.1835, dPA=0.1881, d2=0.1934 (d2/dKL=1.05, W=0.1934, PA=0.1959) | AM=0.4769 | P0_gm=2.29e-02/2.28e-02 (316.8x AM, R*AM=3.6e+00) | Neff_gm: PA=  994, W= 1046, th= 1044 | P1=0.934, |df|=4.1e-04
+  [Cross-check N=20 (5 inst, 1.5TK->0.5TK): full 2^20 mean d2=0.0971 vs Renyi-tail+bulk=0.0929]
+  [Tier 2: Quenched disorder-averaged (10 inst) large-N REM (exact Renyi tail L=8000 + bulk), 20-step PA, T0=1.3*TK->0.5*TK, R=50000]
+    Asymptotic (N->inf): d_PA = d_2 = 0.03691, AM s_c(T0) = 0.28300 (ratio 7.67x)
+    N=16: dPA=0.0729+/-0.0051 (emp 0.0730) | d2=0.0868+/-0.0068 (W 0.0868, PA 0.1100) | P0_gm=3.07e-01/3.07e-01 (2.8e+01x AM, R*AM=5.4e+02) | Neff_gm: PA= 8606, W=12475, th=12475 | P1=0.966, |df|=1.0e-04
+    N=24: dPA=0.0625+/-0.0043 (emp 0.0626) | d2=0.0782+/-0.0063 (W 0.0783, PA 0.0901) | P0_gm=2.19e-01/2.20e-01 (2.0e+02x AM, R*AM=5.6e+01) | Neff_gm: PA= 5756, W= 7632, th= 7645 | P1=0.961, |df|=7.7e-05
+    N=32: dPA=0.0562+/-0.0033 (emp 0.0563) | d2=0.0604+/-0.0045 (W 0.0605, PA 0.0663) | P0_gm=1.64e-01/1.64e-01 (1.4e+03x AM, R*AM=5.8e+00) | Neff_gm: PA= 6002, W= 7225, th= 7233 | P1=0.975, |df|=1.1e-04
+    N=48: dPA=0.0481+/-0.0041 (emp 0.0482) | d2=0.0521+/-0.0052 (W 0.0522, PA 0.0541) | P0_gm=9.72e-02/9.79e-02 (7.8e+04x AM, R*AM=6.3e-02) | Neff_gm: PA= 3730, W= 4078, th= 4102 | P1=0.961, |df|=1.6e-04
+    N=64: dPA=0.0527+/-0.0017 (emp 0.0528) | d2=0.0565+/-0.0021 (W 0.0566, PA 0.0573) | P0_gm=3.36e-02/3.38e-02 (2.5e+06x AM, R*AM=6.8e-04) | Neff_gm: PA= 1274, W= 1335, th= 1342 | P1=0.963, |df|=1.4e-04
+  [Collapse check (5 inst) N=80, T0=2.0*TK->0.5*TK, R=50000]: mean dPA=0.1727 (Nmax(M=1)=62.6), d2=0.1831, mean R*P0=0.055 -> total hits=0/5 runs (TV>=0.95), mean f_PA-f_ex=+0.0316 [CONFIRMED COLLAPSE]
+
+--- 4B. Direct Validation on Jung et al. (arXiv:2507.03590) Zenodo Dataset (2D KA) ---
+  N=44 (T0=0.122, Ns=2.0e+04):
+    Thm3 d_PA(s_c)=0.05563 (N*d= 2.45, Ns*P= 1730.0) | d_gs^harm(beta-int)=0.04130 vs direct=0.04054 (N*d= 1.82, Ns*P_gs=3248.9) | d_svib(T0)=+0.0447
+    Harmonic-proxy decomposition: int(s_c)/T0=0.05563 + int(d_svib_harm)/T0=+0.00822 + int(s_anh_eq)/T0=-0.02353 = 0.04032 (vs direct 0.04054)
+    Amey-Machta Eq.33 s_c(T0)=0.24310 (4.37x larger -> N*s_c=10.70, exp(N*s_c)=4.42e+04, Ns*P_AM=4.53e-01; overestimates R by 3.82e+03x)
+  N=77 (T0=0.111, Ns=7.8e+05):
+    Thm3 d_PA(s_c)=0.08869 (N*d= 6.83, Ns*P=  843.6) | d_gs^harm(beta-int)=0.14154 vs direct=0.14007 (N*d=10.90, Ns*P_gs=  14.4) | d_svib(T0)=+0.0993
+    Harmonic-proxy decomposition: int(s_c)/T0=0.08869 + int(d_svib_harm)/T0=+0.06763 + int(s_anh_eq)/T0=-0.01624 = 0.14009 (vs direct 0.14007)
+    Amey-Machta Eq.33 s_c(T0)=0.28414 (3.20x larger -> N*s_c=21.88, exp(N*s_c)=3.18e+09, Ns*P_AM=2.46e-04; overestimates R by 3.43e+06x)
+
+--- 4B2. Corollary 3c Single-Step RW vs Stepwise PA Decomposition on Jung et al. Zenodo Dataset ---
+  N=44 (0.122->0.057): d2_RW=0.37842 (Neff_RW=1.17e-03) = d2_vib=0.32629 (1.72e+06x) + d2_fam=0.05212 (N*d2_fam= 2.29, Neff_fam= 2018.3)
+  N=44 (0.122->0.025): d2_RW=1.02415 (Neff_RW=5.38e-16) = d2_vib=0.97737 (4.75e+18x) + d2_fam=0.04679 (N*d2_fam= 2.06, Neff_fam= 2552.7)
+  N=44 (0.122->0.003): d2_RW=2.99900 (Neff_RW=9.85e-54) = d2_vib=2.95589 (3.05e+56x) + d2_fam=0.04311 (N*d2_fam= 1.90, Neff_fam= 3001.3)
+  N=77 (0.111->0.057): d2_RW=0.31812 (Neff_RW=1.80e-05) = d2_vib=0.26656 (8.20e+08x) + d2_fam=0.05156 (N*d2_fam= 3.97, Neff_fam=14719.7)
+  N=77 (0.111->0.025): d2_RW=0.97544 (Neff_RW=1.87e-27) = d2_vib=0.90507 (1.85e+30x) + d2_fam=0.07037 (N*d2_fam= 5.42, Neff_fam= 3459.7)
+  N=77 (0.111->0.003): d2_RW=3.03546 (Neff_RW=2.42e-96) = d2_vib=2.89331 (5.68e+96x) + d2_fam=0.14215 (N*d2_fam=10.95, Neff_fam=   13.8)
+  N=176 (T0=0.116, s_c_corr=0.4501): shape_77=0.3121 -> d_PA~0.1405, N*d_PA=  24.7, req N_ind(M=10)=10^11.7 [bracket eta_44=0.2288..0.50: 10^8.9..10^18.2; AM Eq.33 10^35.4]
+  N=704 (T0=0.125, s_c_corr=0.5211): shape_77=0.3121 -> d_PA~0.1627, N*d_PA= 114.5, req N_ind(M=10)=10^50.7 [bracket eta_44=0.2288..0.50: 10^37.5..10^80.7; AM Eq.33 10^160.3]
+
+--- 4C. 3D Sample-Complexity Ceiling (Theorem 3 vs Amey-Machta Eq. 33) & Target T0* ---
   HS3D  (Tg=0.0300, TK=0.0251, g_npt=0.1926):
-    Swap T0=0.02660 (+ 5.96%>TK): d_PA=0.00607 -> Nmax(M=100)=1516.5, log10_Nind(N=1000)=  4.6
-    Tg   Tg=0.02996 (+19.36%>TK): d_PA=0.05075 -> Nmax(M=100)= 181.5
-    MD Tmct=0.04260 (+69.72%>TK): d_PA=0.31909 -> Nmax(M=100)=  28.9, log10_Nind(N=1000)=140.6
+    Swap T0=0.02660 (+ 5.96%>TK): d_PA=0.00607 -> Nmax=1516.5 (vs AM s_c=0.17728, Nmax_AM=52.0, ratio=29.19x), log10_Nind(N=1000)=  4.6
+    Tg   Tg=0.02996 (+19.36%>TK): d_PA=0.05075 -> Nmax= 181.5
+    MD Tmct=0.04260 (+69.72%>TK): d_PA=0.31909 -> Nmax=  28.9 (vs AM Nmax_AM= 8.8), log10_Nind(N=1000)=140.6
     Target T0*(N=1000, M=100, Nind=1e6): 0.02697 (+7.44%>TK) | 0.5x FP: 0.02782 (+10.84%)
   SSV3D (Tg=0.0671, TK=0.0386, g_npt=0.0000):
-    Swap T0=0.05550 (+43.78%>TK): d_PA=0.07657 -> Nmax(M=100)= 120.3, log10_Nind(N=1000)= 35.3
-    Tg   Tg=0.06714 (+73.94%>TK): d_PA=0.15603 -> Nmax(M=100)=  59.0
-    MD Tmct=0.10400 (+169.43%>TK): d_PA=0.37003 -> Nmax(M=100)=  24.9, log10_Nind(N=1000)=162.7
+    Swap T0=0.05550 (+43.78%>TK): d_PA=0.07657 -> Nmax= 120.3 (vs AM s_c=0.44535, Nmax_AM=20.7, ratio= 5.82x), log10_Nind(N=1000)= 35.3
+    Tg   Tg=0.06714 (+73.94%>TK): d_PA=0.15603 -> Nmax=  59.0
+    MD Tmct=0.10400 (+169.43%>TK): d_PA=0.37003 -> Nmax=  24.9 (vs AM Nmax_AM=10.7), log10_Nind(N=1000)=162.7
     Target T0*(N=1000, M=100, Nind=1e6): 0.04333 (+12.25%>TK) | 0.5x FP: 0.04559 (+18.10%)
   SSP3D (Tg=0.4208, TK=0.2902, g_npt=0.0000):
-    Swap T0=0.37000 (+27.50%>TK): d_PA=0.05006 -> Nmax(M=100)= 184.0, log10_Nind(N=1000)= 23.7
-    Tg   Tg=0.42083 (+45.01%>TK): d_PA=0.10472 -> Nmax(M=100)=  88.0
-    MD Tmct=0.55600 (+91.59%>TK): d_PA=0.24824 -> Nmax(M=100)=  37.1, log10_Nind(N=1000)=109.8
+    Swap T0=0.37000 (+27.50%>TK): d_PA=0.05006 -> Nmax= 184.0 (vs AM s_c=0.41909, Nmax_AM=22.0, ratio= 8.37x), log10_Nind(N=1000)= 23.7
+    Tg   Tg=0.42083 (+45.01%>TK): d_PA=0.10472 -> Nmax=  88.0
+    MD Tmct=0.55600 (+91.59%>TK): d_PA=0.24824 -> Nmax=  37.1 (vs AM Nmax_AM=11.9), log10_Nind(N=1000)=109.8
     Target T0*(N=1000, M=100, Nind=1e6): 0.32007 (+10.29%>TK) | 0.5x FP: 0.33418 (+15.16%)
   HS3D ZK=45 sensitivity (1704.08257): d_PA^NPT=0.03212 -> Nmax(M=100)=286.7 (< 350)
 
---- 4C. Molecular Ethylbenzene Bead-Scale Ceiling (s_c(Tg) = 0.82 k_B/bead) ---
-  Beasley PVD 103.3 K     : d_PA/s_c(Tg)=0.00197, d_PA=0.00161, N_bead_max(1e6, M=100)= 5714.4
-  Ramos PVD 105.0 K       : d_PA/s_c(Tg)=0.00579, d_PA=0.00474, N_bead_max(1e6, M=100)= 1941.5
-  T_g 115.7 K             : d_PA/s_c(Tg)=0.06640, d_PA=0.05445, N_bead_max(1e6, M=100)=  169.2
-  T_mct ~ 1.2 Tg 138.8 K  : d_PA/s_c(Tg)=0.32270, d_PA=0.26461, N_bead_max(1e6, M=100)=   34.8
+--- 4D. Molecular Ethylbenzene Bead-Scale Ceiling (s_c(Tg) = 0.82 k_B/bead) ---
+  Beasley PVD 103.3 K     : d_PA=0.00161 -> N_bead_max= 5714.4 (vs AM s_c=0.14370, N_AM=  64.1)
+  Ramos PVD 105.0 K       : d_PA=0.00474 -> N_bead_max= 1941.5 (vs AM s_c=0.24587, N_AM=  37.5)
+  T_g 115.7 K             : d_PA=0.05445 -> N_bead_max=  169.2 (vs AM s_c=0.82000, N_AM=  11.2)
+  T_mct ~ 1.2 Tg 138.8 K  : d_PA=0.26461 -> N_bead_max=   34.8 (vs AM s_c=1.75765, N_AM=   5.2)
 
-ALL ASSERTIONS PASSED in 2.00 s.
+ALL ASSERTIONS PASSED in 4.74 s.

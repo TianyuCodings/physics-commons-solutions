@@ -1,45 +1,55 @@
-=== Test 1: Exact Horizon-Regularization, Phase-Cancellation & Phi^{[-1]} Identities ===
-  max |L_R2(P_tilde f)/P_tilde - L_reg f| = 3.845e-12
-  max relative |h_rho(l)/P_tilde - |d|^(s-1/2+2ia)| = 1.101e-13
-  max |Phi^{[-1]} global identity residual| = 7.944e-15
-  Lucietti-Reall s=-1, m=0, ell=1 horizon coeff q0 = 0.000e+00
+=== Test 1: Exact Regularization, Phase-Cancellation, Phi^{[+/-1]} & Horizon Recurrence ===
+  max |L_R2(P_tilde f)/P_tilde - L_reg f|       = 8.022e-13
+  max rel |h_rho(l)/P_tilde - |d|^(s-1/2+2ia)|  = 8.712e-14
+  max |corrected global Phi^{[-1]} residual|   = 7.105e-15
+  max |Phi^{[-1]} vs 2 T_bar + O(Delta) err|   = 2.220e-16
+  max |sqrt(2) T(alpha) - (d_x - (r+ic)/Sig)Psi| = 1.246e-10
+  max |n-th order horizon recurrence residual|  = 1.137e-13
+  Lucietti-Reall s=-1, m=0, ell=1 coeff q0      = 0.000e+00
   [PASS] Test 1 passed.
 
-=== Test 2: Exact Ingoing Kerr-Star Frame & Middle-Component Sphere Identity ===
-  max frame orthonormality error (down to r=M) = 5.759e-15
-  max sphere-tangent decomposition error       = 4.441e-16
-  max F(d_th, d_ph) pullback residual          = 1.776e-15
-  max (-*F)(d_th, d_ph) pullback residual      = 4.441e-16
-  max |<W> - 1| across r in [M, 11M]           = 0.000e+00
-  horizon average I_{M,M}/(4pi) = 0.57079633 (exact pi/2-1 = 0.57079633, err=0.00e+00)
+=== Test 2: Ingoing Frame, Commutators near H^+ & Middle-Component Sphere Identity ===
+  max frame orthonormality error (down to r=M)  = 5.759e-15
+  max sphere-tangent decomposition error        = 4.441e-16
+  max F / (-*F) pullback residual               = 1.776e-15
+  max |g(nabla_e4 e1, e2)| (parallelism)        = 2.670e-10
+  max |[e4, eA]_{e3}| (exact vanishing!)       = 9.422e-12
+  max |[e4, e3]_{e3}| / (r-M) (zero surf grav) = 1.72177
+  max |<W> - 1| across r in [M, 11M]            = 0.000e+00
   [PASS] Test 2 passed.
 
-=== Test 3: Spin-Asymmetric Left-Arm Transfer, |d|^(s-1/2) & x-Independent d_alpha ===
-  s=+1: max |f_+(0)/(|d|^(1/2) A_L) - 1|       = 0.0000 (across m=0..32, |d|=1e-5..1e-1)
-  s=-1: max |f_-(0)/(sqrt(C)|d|^(-3/2) A_L)-1/4| = 0.0000 (across m=0..32, |d|=1e-5..1e-1)
-  Phi^{[-1]}: max |Phi(0)/(sqrt(C)|d|^(-1/2) A_L)-1/2| = 0.0000
-  x-independence of |d_alpha R_reg| / (x0^(1/2) * 2T/|d0|) as x -> 0:
-    x = x0/ 2.0: ratio = 1.004663
-    x = x0/ 4.0: ratio = 1.006618
-    x = x0/ 8.0: ratio = 1.007595
-    x = x0/16.0: ratio = 1.008083
+=== Test 3: Spin-Asymmetric Transfer, x-Independent d_alpha & Two-Sided E^1_loc Bounds ===
+  s=+1: max |f_+(0)/(|d|^(1/2) A_L) - 1|             = 0.0000
+  s=-1: max |f_-(0)/(sqrt(C)|d|^(-3/2) A_L) - 1/2|   = 0.0000
+  Phi^{[-1]}: max |Phi(0)/(sqrt(C)|d|^(-1/2) A_L) - sqrt(2)/2| = 0.0000
+  x-independence of |d_alpha R_+1| ratio (x0/2..x0/16): [1.004663, 1.006618, 1.007595, 1.008083]
+  sup_{0<x<=1} x^(1/2)(1+|log x|)^3 = 17.730360 (exact 216 e^(-5/2) = 17.730360)
+  max rel err of int_0^1 (1+ux)^(-2) dx = (1+u)^(-1): 3.084e-13
   [PASS] Test 3 passed.
 
-=== Test 4: Zero-Frequency Regularity Lemma (m != 0, alpha -> 0^+/-, NO |alpha|^{-j} blowup) ===
-  (m=1, ell=1, s=+1): |K(3e-4)|=0.39920, |K(+3e-4)-K(-3e-4)|=2.360e-03, |dK/da(2e-3)|=3.8664, |dK/da(5e-4)|=3.9160, |d1(+5e-4)-d1(-5e-4)|=4.919e-02, |d2K/da2(2e-3)|=48.192, |d2K/da2(5e-4)|=48.980
-  (m=1, ell=1, s=-1): |K(3e-4)|=0.07233, |K(+3e-4)-K(-3e-4)|=1.226e-04, |dK/da(2e-3)|=0.2013, |dK/da(5e-4)|=0.2035, |d1(+5e-4)-d1(-5e-4)|=1.479e-03, |d2K/da2(2e-3)|=1.466, |d2K/da2(5e-4)|=1.476
-  (m=2, ell=2, s=+1): |K(3e-4)|=0.18064, |K(+3e-4)-K(-3e-4)|=8.641e-04, |dK/da(2e-3)|=1.4218, |dK/da(5e-4)|=1.4356, |d1(+5e-4)-d1(-5e-4)|=1.374e-02, |d2K/da2(2e-3)|=13.529, |d2K/da2(5e-4)|=13.762
-  (m=4, ell=4, s=+1): |K(3e-4)|=0.05697, |K(+3e-4)-K(-3e-4)|=2.393e-04, |dK/da(2e-3)|=0.3948, |dK/da(5e-4)|=0.3979, |d1(+5e-4)-d1(-5e-4)|=3.152e-03, |d2K/da2(2e-3)|=3.122, |d2K/da2(5e-4)|=3.245
-  Verified forbidden-interval lower bound lambda - k_r^2 > (4/3)^2 => 2g = 8/3 > 2.
+=== Test 4: Repaired Zero-Frequency Regularity (ell>=2 g=9/4 & ell=1 mu=3/2) & Dyadic Sums ===
+  ell >= 2 forbidden-interval poly lb - (9/4)^2 = 1.17248 + 4.99506*k + 0.99976*k^2 > 0 (k=ell-2>=0)
+  Exact ell=1 closed-form R/L model max rel residual = 4.502e-16, min |q_-|/(|q_+|+|q_-|) = 0.99740, min |r_+|/(|r_+|+|r_-|) = 0.99740
+  ell=1, m=+/-1 Grönwall perturbation ||W||_L1 / (3/2) <= 0.02101 < 0.03
+  (m=1, ell=1, s=+1, a=+2e-5) R=64..1024: R^(3/2)|K|=0.87026, R^(1/2)|K'|=0.87478, R^(-1/2)|K''|=0.87581
+  (m=1, ell=1, s=-1, a=+2e-5) R=64..1024: R^(3/2)|K|=0.15745, R^(1/2)|K'|=0.15698, R^(-1/2)|K''|=0.15640
+  Dyadic R-sum max u^(3/2) * S_{ell=1,m=+/-1} = 3.88552 (<= 5.0)
+  Dyadic R-sum u^(3/2) * S_{ell>=2,g=9/4} / C_ge2 across u=1e2..1e10: [9e-05, 0.00908, 0.08349, 0.17654, 0.17048] (all <= 1.0, decays as u^-1/2!)
+  Dyadic R-sum max u^(3/2) * S_{m=0,g=4/3}    = 896.88211 (<= 1000)
+  Old g=4/3 (m!=0) sum * u^(4/3) across u=1e2..1e10: [1.9356, 3.1657, 3.3107, 3.1912, 3.2478] (confirms u^(-4/3) obstruction)
   [PASS] Test 4 passed.
 
-=== Test 5: Generalized Cutout Fourier Decay Rates, 2-Row Det & W_37 Arithmetic ===
-  t^(3/2) |I_plus(t)|  at t=[50.0, 200.0, 800.0, 3200.0]: [1.10743, 0.89937, 0.88336, 0.88599] (exact sqrt(pi)/2 = 0.88623)
-  t^(1/2) |I_minus(t)| at t=[50.0, 200.0, 800.0, 3200.0]: [1.78575, 1.77289, 1.77246, 1.77245] (exact sqrt(pi)   = 1.77245)
-  t^(1/2)/(1+log t)^3 |I_log(t)| at t=[50.0, 200.0, 800.0, 3200.0]: [6.90114, 5.15667, 4.24761, 3.70291] (decreasing toward sqrt(pi)=1.77245)
-  Verified horizon-source radial integrals J_core <= 5 u^{-3/2} log(2+u), J_arm <= 2 u^{-2} log(2+u).
-  2-row determinant min |D_*| = 1.363137 > 0, max relative identity error = 3.66e-16
-  Verified exact B-exponent and W_37(f) derivative count arithmetic.
+=== Test 5: Cutout Fourier Rates, 2-Row Determinant & Complete W_37 / B-Exponent Budget ===
+  t^(3/2)|I_plus(3200)|  = 0.88599 (exact 0.88623)
+  t^(1/2)|I_minus(3200)| = 1.77245 (exact 1.77245)
+  2-row det min |D_*|    = 1.363137 > 0, max id err = 3.66e-16
+  All 14 B-exponent budgets <= 25 <= 26 (W_37 closes with margin >= 1).
   [PASS] Test 5 passed.
 
-ALL 5 VERIFICATION SUITES PASSED in 25.69s.
+=== Test 6: Horizon Null-Generator Transport Induction & Lucietti-Reall Conservation ===
+  s=+1 transport ratios at tau=1e4: n=2 2.9701 (exact 3.0000), n=3 1.9703 (exact 2.0000)
+  s=-1 (ell=3) ratios at tau=1e4:   n=1 1.6669 (exact 1.6667), n=2 1.0002 (exact 1.0000)
+  Lucietti-Reall A_0 S10 = (9/4) S10 err = 2.59e-05, exact d_v-factorization err = 1.79e-15
+  [PASS] Test 6 passed.
+
+ALL 6 VERIFICATION SUITES PASSED in 13.50s.

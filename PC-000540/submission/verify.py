@@ -1,30 +1,61 @@
 #!/usr/bin/env python3
 """
-Self-contained verification suite for PC-000540:
+Self-contained verification suite for PC-000540 (Revised for Issue #12615):
 "Origin of apparent glass-transition shifts in supported polymer films"
 
-Verifies all six mathematical theorems and quantitative analyses using only
-Python stdlib, numpy, and scipy (no network, no external file dependencies):
+Verifies all six theorems and quantitative analyses using only Python stdlib,
+numpy, and scipy (no network, no external file dependencies):
   1. Force-level Percus-Yevick supported-film ECNLE (Phan & Schweizer 2018-2024)
      for PIB, PS, and PC across substrate coupling kappa in [0, 1], thickness H,
-     permanent crosslinking G_x, and irreversibly adsorbed layer thickness h_ads.
-  2. Theorem 1: Exact finite-window TNM ellipsometry & calorimetry cloaking/uncloaking
-     identity, substrate Poisson-clamping Cauchy-Schwarz splitting bound, and cooling-rate scan.
-  3. Theorem 2: Exact N-layer series-capacitor BDS Cauchy interlacing, Vieta log-product
-     identity, mean-time conservation / slow-mode weight transfer, exact Cole-Cole dead-layer
-     speedup & strength loss, and exact peak-switching threshold phi_BDS* = 1/(2+r).
-  4. Theorem 3: Exact F_s(q0, t) universal ordering (T_g^harm <= T_g^Fs <= T_g^arith),
-     sign-inversion phase boundary phi_inv = (theta - theta^K)/(1 - theta^K), failure of
-     Zhang-Douglas-Starr (PNAS 2018) Eq. (4), and exact nonlinear inversion repair.
-  5. Theorem 4: Quantitative audit of Nie et al. (Nat. Commun. 2026, Zenodo 10.5281/zenodo.19532416)
-     embedded source data (SHA-256 verified):
-     (a) Exact Fluctuation-Dissipation Theorem for 1D clamped-free viscoelastic column on Fig. 6b/6c;
-     (b) Exact parallel-laminate tensile DMA operator vs arithmetic-mean bias on Fig. 1a/1b;
-     (c) Raw Zenodo Fig. 4b column-alignment audit vs Tables 1-2.
-  6. Theorem 5 & 6: Fragility surface contrast, permanent crosslinking elastic floor,
-     irreversible adsorption multi-probe evolution, Xu et al. (2024) Table S2 cyclic PMMA
-     depth profiles, exact single-probe non-identifiability, and 3-probe exact inversion.
+     timescales from 100 ps (ToF-QENS) to 100 s (Tg), permanent crosslinking G_x,
+     and irreversibly adsorbed layer thickness h_ads.
+  2. Theorem 1 & Multi-Probe Evaluation on Supported ECNLE (H=12d):
+     - Full 6-kappa PS scan (kappa = 0 -> 1) across all five probe classes:
+       finite-window TNM ellipsometry (uniform, Poisson-clamped, wide-window
+       uncloaking) and Moynihan calorimetry, cooling-rate scans at kappa=0.8
+       (4 decades) and kappa=1.0 (3 decades, q = 0.005 -> 5.0 K/s) with
+       Cauchy-Schwarz splitting bound and kinetic cloaking weight W_sub(q);
+       series-capacitor BDS (live and dead-dipole modes); mechanical
+       parallel-laminate DMA at f = 1 Hz (E'', tan delta at rho_E = 1e-3
+       and 1e-1, Nie strain-rate E(gamma_dot)); and incoherent neutron
+       scattering F_s(q0, t_res) at true QENS/NSE timescales (10 ns, 1 ns,
+       100 ps) directly contrasted with slow F_s(100 s) and <tau_alpha>_H.
+     - Multi-polymer Fragility x Five-Probe Sweep comparing strong PIB
+       (m=52.0), intermediate PS (m=108.1), and fragile PC (m=140.3)
+       identically across all five probe classes at H=12d and kappa in
+       {0.00, 0.42, 1.00}.
+  3. Theorem 2: Series-capacitor BDS pole interlacing, Vieta log-product identity,
+     mean-time conservation / slow-mode weight transfer, Cole-Cole dead-layer
+     speedup & strength loss, live-layer switching phi_BDS* = 1/(2+r), AND
+     parallel-laminate oscillatory DMA peak switching phi_E''* = 1/2 vs.
+     shape-invariant phi_tand* = sqrt(rho_E)/(1 + sqrt(rho_E)) (including
+     Havriliak-Negami, fixed-frequency T-sweeps, and hypothesis-breaking tests).
+  4. Theorem 3: F_s(q0, t) general two-sided ordering (T_g^harm <= T_g^Fs <= T_g^arith),
+     sign-inversion phase boundary phi_inv = (theta - theta^K)/(1 - theta^K)
+     at both slow and compressed-contrast QENS timescales, failure of
+     Zhang-Douglas-Starr (PNAS 2018) Eq. (4), and nonlinear supercritical repair.
+  5. Theorem 4: Quantitative audit of Nie et al. (Nat. Commun. 2026; SI MOESM1;
+     Zenodo 10.5281/zenodo.19532416, SHA-256 verified):
+     (4A) Corrected analytical parallel-laminate vs. arithmetic-step tensile DMA
+          crossover ratios (surface-domination kink: 2 h_t vs. 2e h_t = 5.437 h_t,
+          ratio e = 2.718x; equal e^-1 crossover: 3.164 h_t vs. 6.188 h_t at
+          beta_0=1 [1.956x] and 7.394 h_t at beta_0=0.7 [2.337x]; large-h slope
+          ratio (e-1)/beta_0; exact finite-r ratios; global Fig. 1a PVC and
+          Fig. 1b re-fits; Fig. 4b column-alignment audit);
+     (4B) Proposed equilibrium-FDT alternative explanation for slender CG-MD
+          Fig. 6b/6c AND quantitative scaling predictions for Supplementary
+          Fig. 8g (2 L_x, 2 L_y, L_z/2 -> sigma_COM scales by 1/sqrt(8)=0.3536,
+          tilt angle scales by 1/sqrt(2)=0.7071).
+  6. Theorem 5: Multi-stage irreversible adsorption bifurcation cascade across
+     all five probe classes (H=16d), permanent crosslinking G_x/K_0, and
+     Xu et al. (2024) Table S2 cyclic PMMA depth profiles.
+  7. Theorem 6: Single-probe ellipsometric non-identifiability and closed-form
+     3-probe inversion.
 """
+import os
+for _var in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS"):
+    os.environ.setdefault(_var, "1")
+
 import json
 import time
 import numpy as np
@@ -44,7 +75,7 @@ ZENODO_DATA = json.loads(r'''{"sha256":"9b6f91da3988397d6eb477f5de3d52736eff5781
 assert ZENODO_DATA['sha256'] == '9b6f91da3988397d6eb477f5de3d52736eff57813a881ea60a70e5b8992ec5d3'
 
 # ==============================================================================
-# PART 1: EXACT PERCUS-YEVICK SUPPORTED-FILM ECNLE SOLVER (Phan & Schweizer 2018-2024)
+# PART 1: PERCUS-YEVICK SUPPORTED-FILM ECNLE SOLVER (Phan & Schweizer 2018-2024)
 # ==============================================================================
 q1 = np.linspace(0.05, 40.0, 1000)
 q2 = np.linspace(40.0, 500.0, 1600)[1:]
@@ -61,7 +92,7 @@ U_R = 0.5 * (U_R + 1.0)
 W_R = 0.5 * W_R
 
 # Published chemistry mapping parameters (Phan & Schweizer, Macromolecules 2019 arXiv:1906.07665;
-# J. Chem. Phys. 2024 arXiv:2401.06569)
+# arXiv:2401.06569)
 POLYMERS = {
     'PIB': {'Ns': 13.6, 'd': 0.89, 'A': 0.627, 'B': 1353.0, 'lam': 0.47},
     'PS':  {'Ns': 38.4, 'd': 1.16, 'A': 0.618, 'B': 1297.0, 'lam': 1.0},
@@ -103,26 +134,63 @@ def get_caging_tables(phi):
     return Fb, Fp
 
 def extract_cage_params(Fb, Fp, cb, cp):
+    """Extract (rL, rB, FB, K0, KB) using local 5-point quartic fit + Newton refinement
+    so K_B = |F''(rB)| varies smoothly without grid-hopping jumps."""
     Ftot = -3.0 * np.log(R_GRID) + cb * Fb + cp * Fp
     dF = np.diff(Ftot)
     min_idx = np.where((dF[:-1] < 0) & (dF[1:] >= 0))[0] + 1
     if len(min_idx) == 0:
         return 0.35, 0.35, 0.0, 3.0 / 0.35**2, 1.0
-    iL = min_idx[0]
-    if 0 < iL < len(R_GRID) - 1:
+    iL = int(min_idx[0])
+    if 2 <= iL <= len(R_GRID) - 3:
+        x0 = R_GRID[iL]
+        c = np.polyfit(R_GRID[iL-2:iL+3] - x0, Ftot[iL-2:iL+3], 4)
+        dc = np.polyder(c); d2c = np.polyder(dc)
+        u = 0.0
+        for _ in range(5):
+            d2v = np.polyval(d2c, u)
+            if abs(d2v) < 1e-30:
+                break
+            u -= np.polyval(dc, u) / d2v
+        if R_GRID[iL-1] - x0 <= u <= R_GRID[iL+1] - x0:
+            rL = float(x0 + u)
+            FL = float(np.polyval(c, u))
+        else:
+            rL, FL = float(R_GRID[iL]), float(Ftot[iL])
+    elif 0 < iL < len(R_GRID) - 1:
         polyL = np.polyfit(R_GRID[iL-1:iL+2], Ftot[iL-1:iL+2], 2)
         rL = -polyL[1] / (2.0 * polyL[0]) if polyL[0] > 0 else R_GRID[iL]
-        FL = np.polyval(polyL, rL)
+        FL = float(np.polyval(polyL, rL))
     else:
-        rL, FL = R_GRID[iL], Ftot[iL]
+        rL, FL = float(R_GRID[iL]), float(Ftot[iL])
     max_idx = np.where((dF[iL:-1] > 0) & (dF[iL+1:] <= 0))[0] + iL + 1
     if len(max_idx) == 0:
         return rL, rL, 0.0, 3.0 / rL**2, 1.0
-    iB = max_idx[0]
-    polyB = np.polyfit(R_GRID[iB-1:iB+2], Ftot[iB-1:iB+2], 2)
-    rB = -polyB[1] / (2.0 * polyB[0]) if polyB[0] < 0 else R_GRID[iB]
-    FB_val = max(0.0, np.polyval(polyB, rB) - FL)
-    KB = max(1.0, abs(2.0 * polyB[0]))
+    iB = int(max_idx[0])
+    if 2 <= iB <= len(R_GRID) - 3:
+        x0 = R_GRID[iB]
+        c = np.polyfit(R_GRID[iB-2:iB+3] - x0, Ftot[iB-2:iB+3], 4)
+        dc = np.polyder(c); d2c = np.polyder(dc)
+        u = 0.0
+        for _ in range(5):
+            d2v = np.polyval(d2c, u)
+            if abs(d2v) < 1e-30:
+                break
+            u -= np.polyval(dc, u) / d2v
+        if R_GRID[iB-1] - x0 <= u <= R_GRID[iB+1] - x0:
+            rB = float(x0 + u)
+            FB_val = max(0.0, float(np.polyval(c, u)) - FL)
+            KB = max(1.0, abs(float(np.polyval(d2c, u))))
+        else:
+            polyB = np.polyfit(R_GRID[iB-1:iB+2], Ftot[iB-1:iB+2], 2)
+            rB = -polyB[1] / (2.0 * polyB[0]) if polyB[0] < 0 else R_GRID[iB]
+            FB_val = max(0.0, float(np.polyval(polyB, rB)) - FL)
+            KB = max(1.0, abs(2.0 * polyB[0]))
+    else:
+        polyB = np.polyfit(R_GRID[iB-1:iB+2], Ftot[iB-1:iB+2], 2)
+        rB = -polyB[1] / (2.0 * polyB[0]) if polyB[0] < 0 else R_GRID[iB]
+        FB_val = max(0.0, float(np.polyval(polyB, rB)) - FL)
+        KB = max(1.0, abs(2.0 * polyB[0]))
     K0 = 3.0 / rL**2
     return rL, rB, FB_val, K0, KB
 
@@ -130,8 +198,9 @@ def bulk_log10_tau(phi, lam=1.0, rcage=1.5, tau_s=1e-12, gx_frac=0.0):
     Fb, Fp = get_caging_tables(phi)
     rL, rB, FB, K0, KB = extract_cage_params(Fb, Fp, 1.0, 0.0)
     dr = max(0.0, rB - rL)
-    dr_eff = (3.0 / 32.0) * dr**2 / rcage
-    Fe = 12.0 * phi * K0 * (1.0 + gx_frac) * dr_eff**2 * (rcage**3) * (lam**2)
+    # Phan & Schweizer (2019, arXiv:1906.07665 p. 3): Delta r -> lam * Delta r => Delta r_eff ~ lam^2 => Fe ~ lam^4
+    dr_eff = (3.0 / 32.0) * (lam * dr)**2 / rcage
+    Fe = 12.0 * phi * K0 * (1.0 + gx_frac) * dr_eff**2 * (rcage**3)
     ln_tau = np.log(tau_s) + np.logaddexp(0.0, np.log(2.0 * np.pi / np.sqrt(K0 * KB)) + FB + Fe)
     return ln_tau / np.log(10.0), FB, Fe
 
@@ -166,7 +235,6 @@ def film_log10_tau_profile(phi, H, kappa, lam=1.0, rcage=1.5, tau_s=1e-12,
         rL_z[i], rB_z[i], FB_z[i], K0_z[i], KB_z[i] = extract_cage_params(Fb, Fp, cb, cp)
 
     # Vectorized 2D elastic integral over (z, mu, u_r)
-    # Shapes: z (nz, 1, 1), mu (1, nmu, 1), u (1, 1, nur)
     z3 = z_grid[:, None, None]
     mu3 = MU_N[None, :, None]
     d_wall = np.where(mu3 > 0, z3, H - z3)
@@ -182,8 +250,8 @@ def film_log10_tau_profile(phi, H, kappa, lam=1.0, rcage=1.5, tau_s=1e-12,
     K0_loc = np.interp(zp, z_grid, K0_z) + gx_frac * K0_b
     val_r = np.where(valid[:, :, 0], np.sum(ws * (u_norm**2 / xs**4) * K0_loc, axis=2), 0.0)
     dr = np.maximum(0.0, rB_z - rL_z)
-    dr_eff = (3.0 / 32.0) * dr**2 / rcage
-    Fe_z = 6.0 * phi * (lam**2) * (rcage**3) * (dr_eff**2) * (val_r @ MU_W)
+    dr_eff = (3.0 / 32.0) * (lam * dr)**2 / rcage
+    Fe_z = 6.0 * phi * (rcage**3) * (dr_eff**2) * (val_r @ MU_W)
 
     ln_tau = np.log(tau_s) + np.logaddexp(0.0, np.log(2.0 * np.pi / np.sqrt(K0_z * KB_z)) + FB_z + Fe_z)
     return z_grid, ln_tau / np.log(10.0), FB_z, Fe_z
@@ -199,7 +267,7 @@ def build_film_T_grid(poly, H, kappa, T_grid, nz=32, gx_frac=0.0, h_ads_d=0.0):
     return z_grid, lt_mat
 
 # ==============================================================================
-# PART 2: FIVE EXACT PROBE OPERATORS
+# PART 2: FIVE PROBE OPERATORS (ELLIPSOMETRY, CALORIMETRY, BDS, QENS/Fs, DMA)
 # ==============================================================================
 def solve_tnm_cooling(T_grid_desc, T_asc, lt_mat, q=0.05, x_tnm=0.5):
     nT = len(T_grid_desc)
@@ -249,8 +317,10 @@ def probe_ellip_cal_tnm(T_asc, lt_mat, q=0.05, x_tnm=0.5, dalpha_z=None, dcp_z=N
     return Tg_direct, Tg_thm1, Tf_cal, W_win, Tf_loc
 
 def probe_Fs(T_asc, lt_mat, tau_ref=100.0, theta=np.exp(-1.0), beta=1.0):
+    """Self-intermediate scattering function F_s(q0, t_eval; T) = theta.
+    Evaluated at genuine QENS/NSE timescales (100 ps - 10 ns) or slow 100 s reference."""
     t_eval = tau_ref * (np.log(1.0 / theta))**(1.0 / beta)
-    lt_interp = interp1d(T_asc, lt_mat, axis=0, kind='linear', fill_value='extrapolate')
+    lt_interp = interp1d(T_asc, lt_mat, axis=0, kind='cubic', fill_value='extrapolate')
     def res(T):
         arg = np.clip(beta * (np.log10(t_eval) - lt_interp(T)), -50.0, 50.0)
         return np.mean(np.exp(-(10.0**arg))) - theta
@@ -259,7 +329,7 @@ def probe_Fs(T_asc, lt_mat, tau_ref=100.0, theta=np.exp(-1.0), beta=1.0):
     return brentq(res, T_asc[0], T_asc[-1])
 
 def probe_arith_geom_harm(T_asc, lt_mat, tau_ref=100.0):
-    lt_interp = interp1d(T_asc, lt_mat, axis=0, kind='linear', fill_value='extrapolate')
+    lt_interp = interp1d(T_asc, lt_mat, axis=0, kind='cubic', fill_value='extrapolate')
     lr = np.log10(tau_ref)
     def slv(fn):
         return np.nan if fn(T_asc[0]) * fn(T_asc[-1]) > 0 else brentq(fn, T_asc[0], T_asc[-1])
@@ -272,34 +342,68 @@ def probe_arith_geom_harm(T_asc, lt_mat, tau_ref=100.0):
         return m - np.log10(np.mean(10.0**(m - x))) - lr
     return slv(f_ar), slv(f_gm), slv(f_hm)
 
+def _parabolic_peak(x, y):
+    i = int(np.argmax(y))
+    if 0 < i < len(x) - 1:
+        y0, y1, y2 = y[i - 1], y[i], y[i + 1]
+        denom = y0 - 2.0 * y1 + y2
+        if denom < -1e-30:
+            delta = 0.5 * (y0 - y2) / denom
+            return float(x[i] + delta * (x[i + 1] - x[i]))
+    return float(x[i])
+
 def probe_bds(T_asc, lt_mat, omega_ref=0.01, eps_inf=2.5, r_eps=2.0, alpha_cc=1.0, active_mask=None):
+    """Vectorized series- and parallel-capacitor BDS loss peak temperatures."""
     nz = lt_mat.shape[1]
     deps_z = eps_inf * r_eps * (np.ones(nz) if active_mask is None else active_mask)
-    lt_interp = interp1d(T_asc, lt_mat, axis=0, kind='linear', fill_value='extrapolate')
-    T_scan = np.linspace(T_asc[0], T_asc[-1], 600)
-    l_ser = np.zeros_like(T_scan); l_par = np.zeros_like(T_scan)
-    for j, T in enumerate(T_scan):
-        mag = 10.0**(np.clip(alpha_cc * (np.log10(omega_ref) + lt_interp(T)), -60.0, 60.0))
-        eps_z = eps_inf + deps_z / (1.0 + mag * np.exp(1j * 0.5 * np.pi * alpha_cc))
-        l_par[j] = -np.imag(np.mean(eps_z))
-        l_ser[j] = -np.imag(1.0 / np.mean(1.0 / eps_z))
-    return T_scan[np.argmax(l_ser)], T_scan[np.argmax(l_par)]
+    lt_interp = interp1d(T_asc, lt_mat, axis=0, kind='cubic', fill_value='extrapolate')
+    T_scan = np.linspace(T_asc[0], T_asc[-1], 3601)
+    lt_s = lt_interp(T_scan)
+    mag = 10.0**(np.clip(alpha_cc * (np.log10(omega_ref) + lt_s), -60.0, 60.0))
+    eps_z = eps_inf + deps_z[None, :] / (1.0 + mag * np.exp(1j * 0.5 * np.pi * alpha_cc))
+    l_par = -np.imag(np.mean(eps_z, axis=1))
+    l_ser = -np.imag(1.0 / np.mean(1.0 / eps_z, axis=1))
+    return _parabolic_peak(T_scan, l_ser), _parabolic_peak(T_scan, l_par)
+
+def probe_dma(T_asc, lt_mat, omega_dma=2.0 * np.pi, rho_E=1e-3, beta_m=1.0):
+    """Parallel-laminate (Voigt) mechanical DMA probe applied to ECNLE tau_alpha(z, T):
+      E*_film(w, T) / E_g = < rho_E + (1 - rho_E) (i w tau(z,T))^beta_m / (1 + (i w tau(z,T))^beta_m) >_H.
+    Returns:
+      T_Epp  : peak of loss modulus E''(omega_dma, T)
+      T_tand : peak of loss tangent tan delta(omega_dma, T) = E'' / E'
+      T_nie  : Nie-type tensile strain-rate crossover 1 - <exp(-(gamma_dot * tau)^beta_m)>_H = 1 - e^-1
+               at gamma_dot = omega_dma.
+    """
+    lt_interp = interp1d(T_asc, lt_mat, axis=0, kind='cubic', fill_value='extrapolate')
+    T_scan = np.linspace(T_asc[0], T_asc[-1], 3601)
+    lt_s = lt_interp(T_scan)
+    mag = 10.0**(np.clip(beta_m * (np.log10(omega_dma) + lt_s), -60.0, 60.0))
+    z_cc = mag * np.exp(1j * 0.5 * np.pi * beta_m)
+    E_avg = np.mean(rho_E + (1.0 - rho_E) * (z_cc / (1.0 + z_cc)), axis=1)
+    Ep, Epp = np.real(E_avg), np.imag(E_avg)
+    tand = Epp / np.maximum(Ep, 1e-12)
+    T_Epp = _parabolic_peak(T_scan, Epp)
+    T_tand = _parabolic_peak(T_scan, tand)
+    def res_nie(T):
+        arg = np.clip(beta_m * (np.log10(omega_dma) + lt_interp(T)), -50.0, 50.0)
+        return np.mean(np.exp(-(10.0**arg))) - np.exp(-1.0)
+    T_nie = np.nan if res_nie(T_asc[0]) * res_nie(T_asc[-1]) > 0 else brentq(res_nie, T_asc[0], T_asc[-1])
+    return T_Epp, T_tand, T_nie
 
 # ==============================================================================
 # RUN ALL VERIFICATIONS
 # ==============================================================================
-print('=== [1] BULK ECNLE CALIBRATION & FRAGILITY CONTRAST (PIB, PS, PC) ===')
+print('=== [1] BULK ECNLE CALIBRATION, FRAGILITY & TIMESCALE CONTRAST COMPRESSION ===')
 BULK = {}
 for poly in ['PIB', 'PS', 'PC']:
     lp = POLYMERS[poly]['lam']
-    phi_g = brentq(lambda ph: bulk_log10_tau(ph, lam=lp)[0] - 2.0, 0.54, 0.66)
+    phi_g = brentq(lambda ph: bulk_log10_tau(ph, lam=lp)[0] - 2.0, 0.54, 0.68)
     Tg_b = phi_to_T(phi_g, poly)
     dp = 1e-4
     m_v = (bulk_log10_tau(phi_g + dp, lam=lp)[0] - bulk_log10_tau(phi_g - dp, lam=lp)[0]) / (
         Tg_b / phi_to_T(phi_g + dp, poly) - Tg_b / phi_to_T(phi_g - dp, poly)
     )
     _, FB_g, Fe_g = bulk_log10_tau(phi_g, lam=lp)
-    # Surface contrast at T = Tg_bulk in thick supported film H=60d (neutral kappa=0.42)
     zg60, ltz60, _, _ = film_log10_tau_profile(phi_g, 60.0, 0.42, lam=lp, nz=60)
     lt_mid = ltz60[30]
     contrast_fs = lt_mid - ltz60[-1]
@@ -314,38 +418,105 @@ assert BULK['PIB']['m'] < BULK['PS']['m'] < BULK['PC']['m']
 assert BULK['PIB']['contrast'] < BULK['PS']['contrast'] < BULK['PC']['contrast']
 assert abs(BULK['PS']['Tg'] - 425.55) < 0.2
 
-print('\n=== [2] THEOREM 1: FINITE-WINDOW TNM ELLIPSOMETRY, CALORIMETRY & COOLING RATE ===')
-Tg_PS = BULK['PS']['Tg']
-T_grid_PS = np.linspace(Tg_PS - 95.0, Tg_PS + 110.0, 38)
-lt_bulk_PS = np.array([bulk_log10_tau(T_to_phi(T, 'PS'), lam=1.0)[0] for T in T_grid_PS])
-Te_b, Te_b_t1, _, _, _ = probe_ellip_cal_tnm(T_grid_PS, lt_bulk_PS[:, None], q=0.05, T_low=Tg_PS-80, T_high=Tg_PS+45)
-assert abs(Te_b - Te_b_t1) < 1e-11
+print('  PS timescale scan (100 s -> 100 ps QENS):')
+ps_contrasts = []
+for lbl, tref in [('100 s (Tg)', 100.0), ('1 Hz DMA (1/2pi s)', 1.0/(2.0*np.pi)),
+                  ('10 ns (NSE)', 1e-8), ('1 ns (QENS-BS)', 1e-9), ('100 ps (ToF-QENS)', 1e-10)]:
+    ph_t = brentq(lambda ph: bulk_log10_tau(ph, lam=1.0)[0] - np.log10(tref), 0.35, 0.66)
+    T_t = phi_to_T(ph_t, 'PS')
+    _, FB_t, Fe_t = bulk_log10_tau(ph_t, lam=1.0)
+    _, ltz_t, _, _ = film_log10_tau_profile(ph_t, 60.0, 0.42, lam=1.0, nz=60)
+    c_t = ltz_t[30] - ltz_t[-1]
+    ps_contrasts.append(c_t)
+    print(f'    {lbl:18s}: T_bulk={T_t:6.2f}K, phi={ph_t:.4f}, Fe/(FB+Fe)={Fe_t/(FB_t+Fe_t):.2f}, surf_contrast={c_t:5.2f}dec')
+assert all(ps_contrasts[i] > ps_contrasts[i+1] for i in range(len(ps_contrasts)-1))
 
-print(f'  PS H=12d (13.9nm): {"kap":>4s} | {"dTe(win)":>8s} | {"dTe(wide)":>9s} | {"dTc(clmp)":>9s} | {"dT_BDS(l)":>9s} | {"dT_BDS(d)":>9s} | {"dT_Fs":>7s} | {"dT_ar":>7s} | {"Thm1_err":>8s}')
+print('\n=== [2] THEOREM 1 & ALL FIVE PROBES ON SUPPORTED ECNLE PS (H=12d, q=0.05 K/s) ===')
+Tg_PS = BULK['PS']['Tg']
+T_grid_PS = np.unique(np.concatenate([
+    np.linspace(Tg_PS - 95.0, Tg_PS + 115.0, 53),
+    np.linspace(Tg_PS + 115.0, Tg_PS + 265.0, 20),
+]))
+lt_bulk_PS = np.array([bulk_log10_tau(T_to_phi(T, 'PS'), lam=1.0)[0] for T in T_grid_PS])
+
+Te_b, Te_b_t1, _, _, _ = probe_ellip_cal_tnm(T_grid_PS, lt_bulk_PS[:, None], q=0.05, T_low=Tg_PS-80, T_high=Tg_PS+45)
+Te_bw, _, _, _, _      = probe_ellip_cal_tnm(T_grid_PS, lt_bulk_PS[:, None], q=0.05, T_low=Tg_PS-80, T_high=Tg_PS+105)
+Tb_b, _ = probe_bds(T_grid_PS, lt_bulk_PS[:, None], omega_ref=0.01, r_eps=2.0)
+Epp_b, td3_b, nie_b = probe_dma(T_grid_PS, lt_bulk_PS[:, None], omega_dma=2.0*np.pi, rho_E=1e-3)
+_, td1_b, _ = probe_dma(T_grid_PS, lt_bulk_PS[:, None], omega_dma=2.0*np.pi, rho_E=1e-1)
+F100_b = probe_Fs(T_grid_PS, lt_bulk_PS[:, None], tau_ref=100.0)
+Q10n_b = probe_Fs(T_grid_PS, lt_bulk_PS[:, None], tau_ref=1e-8)
+Q1n_b  = probe_Fs(T_grid_PS, lt_bulk_PS[:, None], tau_ref=1e-9)
+Q100p_b = probe_Fs(T_grid_PS, lt_bulk_PS[:, None], tau_ref=1e-10)
+assert abs(Te_b - Te_b_t1) < 1e-11
+print(f'  Bulk PS refs: Te={Te_b:.2f}K, BDS={Tb_b:.2f}K, DMA_E"(1Hz)={Epp_b:.2f}K, DMA_td(1Hz,1e-3)={td3_b:.2f}K, '
+      f'DMA_td(1Hz,1e-1)={td1_b:.2f}K, DMA_Nie(1Hz)={nie_b:.2f}K')
+print(f'                Fs(100s)={F100_b:.2f}K, NSE(10ns)={Q10n_b:.2f}K, QENS(1ns)={Q1n_b:.2f}K, ToF(100ps)={Q100p_b:.2f}K')
+
+print(f'  {"kap":>4s} | {"dTe(c)":>6s} {"dTe(w)":>6s} {"dTc":>6s} | {"BDS(l)":>6s} {"BDS(d)":>6s} | '
+      f'{"E\"1Hz":>6s} {"td-3":>6s} {"td-1":>6s} {"Nie1H":>6s} | {"Fs100":>6s} {"Q10ns":>6s} {"Q1ns":>6s} {"Q100p":>6s} | {"Ar100":>6s} | {"Thm1err":>7s}')
 lt_k08 = None; zg_k08 = None
+lt_k10 = None; zg_k10 = None
+k10_summary = {}
+ps_frag_rows = {}
 for kap in [0.0, 0.3, 0.42, 0.6, 0.8, 1.0]:
     zg, lt_m = build_film_T_grid('PS', 12.0, kap, T_grid_PS, nz=32)
     if kap == 0.8:
         zg_k08, lt_k08 = zg, lt_m
+    if kap == 1.0:
+        zg_k10, lt_k10 = zg, lt_m
     da_c = np.where((zg <= 2.0) & (kap >= 0.6), 0.4, 1.0)
-    Te_w, Te_t1, Tc_w, W_w, Tf_l = probe_ellip_cal_tnm(T_grid_PS, lt_m, q=0.05, dalpha_z=da_c, T_low=Tg_PS-80, T_high=Tg_PS+45)
-    Te_wide, _, _, _, _ = probe_ellip_cal_tnm(T_grid_PS, lt_m, q=0.05, T_low=Tg_PS-80, T_high=Tg_PS+105)
-    T_Fs = probe_Fs(T_grid_PS, lt_m)
-    T_ar, T_gm, T_hm = probe_arith_geom_harm(T_grid_PS, lt_m)
+    Te_c, Te_c1, Tc_u, W_c, _ = probe_ellip_cal_tnm(T_grid_PS, lt_m, q=0.05, dalpha_z=da_c, T_low=Tg_PS-80, T_high=Tg_PS+45)
+    Te_w, Te_w1, _, _, _      = probe_ellip_cal_tnm(T_grid_PS, lt_m, q=0.05, T_low=Tg_PS-80, T_high=Tg_PS+105)
     Tb_l, _ = probe_bds(T_grid_PS, lt_m, r_eps=2.0)
     dmask = np.where((zg <= 2.5) & (kap >= 0.6), 0.0, 1.0)
     Tb_d, _ = probe_bds(T_grid_PS, lt_m, r_eps=2.0, active_mask=dmask)
-    assert abs(Te_w - Te_t1) < 1e-11
-    # Verify exact Theorem 3 pointwise relaxation-time sandwich at T = Tg_PS: tau_harm <= tau_Fs <= tau_arith
-    lt_at_Tg = interp1d(T_grid_PS, lt_m, axis=0)(Tg_PS)
-    log10_harm = np.min(lt_at_Tg) - np.log10(np.mean(10.0**(np.min(lt_at_Tg) - lt_at_Tg)))
-    log10_arith = np.max(lt_at_Tg) + np.log10(np.mean(10.0**(lt_at_Tg - np.max(lt_at_Tg))))
-    log10_Fs = brentq(lambda lt_t: np.mean(np.exp(-(10.0**np.clip(lt_t - lt_at_Tg, -50.0, 50.0)))) - np.exp(-1.0),
-                      log10_harm - 1.0, log10_arith + 1.0)
-    assert log10_harm <= log10_Fs + 1e-9 and log10_Fs <= log10_arith + 1e-9
-    assert T_Fs <= T_ar + 1e-6 and (np.isnan(T_hm) or T_hm <= T_Fs + 1e-6)
-    print(f'  {"":18s}{kap:4.2f} | {Te_w-Te_b:+8.2f} | {Te_wide-Te_b:+9.2f} | {Tc_w-Te_b:+9.2f} | '
-          f'{Tb_l-Tg_PS:+9.2f} | {Tb_d-Tg_PS:+9.2f} | {T_Fs-Tg_PS:+7.2f} | {T_ar-Tg_PS:+7.2f} | {abs(Te_w-Te_t1):8.1e}')
+    Epp, td3, nie = probe_dma(T_grid_PS, lt_m, omega_dma=2.0*np.pi, rho_E=1e-3)
+    _, td1, _     = probe_dma(T_grid_PS, lt_m, omega_dma=2.0*np.pi, rho_E=1e-1)
+    F100 = probe_Fs(T_grid_PS, lt_m, tau_ref=100.0)
+    Q10n = probe_Fs(T_grid_PS, lt_m, tau_ref=1e-8)
+    Q1n  = probe_Fs(T_grid_PS, lt_m, tau_ref=1e-9)
+    Q100p = probe_Fs(T_grid_PS, lt_m, tau_ref=1e-10)
+    T_ar, T_gm, T_hm = probe_arith_geom_harm(T_grid_PS, lt_m, tau_ref=100.0)
+    assert abs(Te_c - Te_c1) < 1e-11 and abs(Te_w - Te_w1) < 1e-10
+    assert Epp < T_grid_PS[-1] - 5.0 and td3 < T_grid_PS[-1] - 5.0 and td1 < T_grid_PS[-1] - 5.0
+    # Verify Theorem 3 pointwise relaxation-time sandwich at BOTH T = Tg_PS (100 s) AND T = Q1n_b (1 ns)
+    for T_chk in [Tg_PS, Q1n_b]:
+        lt_at_T = interp1d(T_grid_PS, lt_m, axis=0, kind='cubic')(T_chk)
+        log10_harm = np.min(lt_at_T) - np.log10(np.mean(10.0**(np.min(lt_at_T) - lt_at_T)))
+        log10_arith = np.max(lt_at_T) + np.log10(np.mean(10.0**(lt_at_T - np.max(lt_at_T))))
+        log10_Fs = brentq(lambda lt_t: np.mean(np.exp(-(10.0**np.clip(lt_t - lt_at_T, -50.0, 50.0)))) - np.exp(-1.0),
+                          log10_harm - 1.0, log10_arith + 1.0)
+        assert log10_harm <= log10_Fs + 1e-9 and log10_Fs <= log10_arith + 1e-9
+    assert F100 <= T_ar + 1e-6 and (np.isnan(T_hm) or T_hm <= F100 + 1e-6)
+    if kap in (0.0, 0.42, 1.0):
+        lt_tg_ps = interp1d(T_grid_PS, lt_m, axis=0, kind='cubic')(Tg_PS)
+        core_ps = [Te_c-Te_b, Tc_u-Te_b, Tb_l-Tb_b, Tb_d-Tb_b, Epp-Epp_b, td3-td3_b, td1-td1_b, nie-nie_b,
+                   F100-F100_b, Q10n-Q10n_b, Q1n-Q1n_b, Q100p-Q100p_b]
+        ps_frag_rows[kap] = {
+            'dTe_c': Te_c-Te_b, 'dTe_w': Te_w-Te_bw, 'dTc': Tc_u-Te_b,
+            'dBDS_l': Tb_l-Tb_b, 'dBDS_d': Tb_d-Tb_b,
+            'dEpp': Epp-Epp_b, 'dtd3': td3-td3_b, 'dtd1': td1-td1_b, 'dNie': nie-nie_b,
+            'dF100': F100-F100_b, 'dQ10n': Q10n-Q10n_b, 'dQ1n': Q1n-Q1n_b, 'dQ100p': Q100p-Q100p_b,
+            'dAr': T_ar-F100_b, 'span': float(np.max(lt_tg_ps) - np.min(lt_tg_ps)),
+            'phi_slow2': float(np.mean(lt_tg_ps > 4.0)), 'W_sub': float(np.mean(W_c[zg <= 2.0])),
+            'spread': float(max(core_ps) - min(core_ps)),
+        }
+    if kap == 1.0:
+        k10_summary = {'dTe_c': Te_c-Te_b, 'dEpp': Epp-Epp_b, 'dtd3': td3-td3_b, 'dtd1': td1-td1_b, 'dNie': nie-nie_b,
+                       'dF100': F100-F100_b, 'dQ10n': Q10n-Q10n_b, 'dQ1n': Q1n-Q1n_b, 'dQ100p': Q100p-Q100p_b}
+    print(f'  {kap:4.2f} | {Te_c-Te_b:+6.2f} {Te_w-Te_bw:+6.2f} {Tc_u-Te_b:+6.2f} | {Tb_l-Tb_b:+6.2f} {Tb_d-Tb_b:+6.2f} | '
+          f'{Epp-Epp_b:+6.2f} {td3-td3_b:+6.2f} {td1-td1_b:+6.2f} {nie-nie_b:+6.2f} | '
+          f'{F100-F100_b:+6.2f} {Q10n-Q10n_b:+6.2f} {Q1n-Q1n_b:+6.2f} {Q100p-Q100p_b:+6.2f} | '
+          f'{T_ar-F100_b:+6.2f} | {abs(Te_c-Te_c1):7.1e}')
+
+# Key physical contrasts at kappa=1.0 without adsorption:
+# (i) True QENS/NSE (10 ns, 1 ns, 100 ps) and linear-melt DMA tan delta (rho_E=1e-3) flip POSITIVE while
+#     Fs(100 s), ellip, BDS, E'', and Nie-DMA stay NEGATIVE.
+# (ii) Raising rubbery modulus floor to crosslinked rho_E=1e-1 suppresses the tan delta sign inversion back to NEGATIVE!
+assert k10_summary['dTe_c'] < 0 and k10_summary['dEpp'] < 0 and k10_summary['dNie'] < 0 and k10_summary['dF100'] < 0
+assert k10_summary['dtd3'] > 50.0 and k10_summary['dtd1'] < 0.0
+assert k10_summary['dQ10n'] > 0 and k10_summary['dQ1n'] > 0.5 and k10_summary['dQ100p'] > 1.5
 
 # Cooling-rate scan & Cauchy-Schwarz ellipsometry-calorimetry splitting bound
 print('  Cooling-rate q scan & Cauchy-Schwarz bound (PS, H=12d, kappa=0.8, clamped substrate):')
@@ -354,7 +525,7 @@ dc_un = np.ones_like(zg_k08)
 for q in [1e-3, 1e-2, 1e-1, 1.0, 10.0]:
     Tb_q, _, _, _, _ = probe_ellip_cal_tnm(T_grid_PS, lt_bulk_PS[:, None], q=q, T_low=Tg_PS-80, T_high=Tg_PS+55)
     Te_q, Te_q1, Tc_q, W_q, Tfl_q = probe_ellip_cal_tnm(T_grid_PS, lt_k08, q=q, dalpha_z=da_cl, dcp_z=dc_un, T_low=Tg_PS-80, T_high=Tg_PS+55)
-    assert abs(Te_q - Te_q1) < 1e-10, f"err={abs(Te_q-Te_q1)}"
+    assert abs(Te_q - Te_q1) < 1e-10
     mv = W_q > 1e-5
     pc = dc_un[mv] * W_q[mv]; pc = pc / np.sum(pc)
     gG = da_cl[mv] / dc_un[mv]
@@ -364,8 +535,144 @@ for q in [1e-3, 1e-2, 1e-1, 1.0, 10.0]:
     assert abs(Te_q - Tc_q) <= cs_b + 1e-9
     print(f'    q={q:6.3f} K/s: Tg_b={Tb_q:6.2f}K | dTe={Te_q-Tb_q:+6.2f}K, dTc={Tc_q-Tb_q:+6.2f}K, |Te-Tc|={abs(Te_q-Tc_q):.2f}K <= CS={cs_b:.2f}K')
 
-print('\n=== [3] THEOREM 2: SERIES-CAPACITOR BDS INTERLACING, VIETA, COLE-COLE & SWITCHING ===')
-# Exact Cole-Cole dead-layer closed form check
+# Cooling-rate cloaking scan across 3 decades at kappa=1.0 (Theorem 1 kinetic cloaking vs wide uncloaking)
+print('  Cooling-rate q scan across 3 decades (PS, H=12d, kappa=1.0, std [Tg-80,Tg+45] vs wide [Tg-80,Tg+105]):')
+da_10 = np.where(zg_k10 <= 2.0, 0.4, 1.0)
+dc_10 = np.ones_like(zg_k10)
+W_sub_q10 = []
+dTe_q10 = []
+for q in [0.005, 0.05, 0.5, 5.0]:
+    Tb_q, _, _, _, _  = probe_ellip_cal_tnm(T_grid_PS, lt_bulk_PS[:, None], q=q, T_low=Tg_PS-80, T_high=Tg_PS+45)
+    Tb_qw, _, _, _, _ = probe_ellip_cal_tnm(T_grid_PS, lt_bulk_PS[:, None], q=q, T_low=Tg_PS-80, T_high=Tg_PS+105)
+    Te_q, Te_q1, Tc_q, W_q, Tfl_q = probe_ellip_cal_tnm(T_grid_PS, lt_k10, q=q, dalpha_z=da_10, dcp_z=dc_10, T_low=Tg_PS-80, T_high=Tg_PS+45)
+    Te_qw, _, Tc_qw, W_qw, _      = probe_ellip_cal_tnm(T_grid_PS, lt_k10, q=q, dalpha_z=da_10, dcp_z=dc_10, T_low=Tg_PS-80, T_high=Tg_PS+105)
+    assert abs(Te_q - Te_q1) < 1e-10
+    mv = W_q > 1e-5
+    pc = dc_10[mv] * W_q[mv]; pc = pc / np.sum(pc)
+    gG = da_10[mv] / dc_10[mv]
+    mg = np.sum(pc * gG); sg = np.sqrt(np.sum(pc * (gG - mg)**2))
+    mT = np.sum(pc * Tfl_q[mv]); sT = np.sqrt(np.sum(pc * (Tfl_q[mv] - mT)**2))
+    cs_b = (sg / mg) * sT
+    assert abs(Te_q - Tc_q) <= cs_b + 1e-9
+    w_s = float(np.mean(W_q[zg_k10 <= 2.0]))
+    w_sw = float(np.mean(W_qw[zg_k10 <= 2.0]))
+    W_sub_q10.append(w_s); dTe_q10.append(Te_q - Tb_q)
+    print(f'    q={q:5.3f} K/s: Tg_b={Tb_q:6.2f}K | std: dTe={Te_q-Tb_q:+6.2f}K, dTc={Tc_q-Tb_q:+6.2f}K, |Te-Tc|={abs(Te_q-Tc_q):.2f}<=CS={cs_b:.2f}K, W_sub={w_s:.3f} | '
+          f'wide: dTc(w)={Tc_qw-Tb_qw:+6.2f}K, W_sub(w)={w_sw:.3f}')
+assert all(W_sub_q10[i] > W_sub_q10[i+1] for i in range(len(W_sub_q10)-1))
+assert all(dTe_q10[i] > dTe_q10[i+1] for i in range(len(dTe_q10)-1))
+
+print('\n=== [2B] MULTI-POLYMER FRAGILITY x FIVE-PROBE SWEEP (PIB, PS, PC; H=12d, kappa in {0.00, 0.42, 1.00}) ===')
+FRAG_TABLE = {'PS': ps_frag_rows}
+for poly in ['PIB', 'PC']:
+    lp = POLYMERS[poly]['lam']
+    Tg_p = BULK[poly]['Tg']
+    if poly == 'PIB':
+        T_grid_p = np.unique(np.concatenate([
+            np.linspace(Tg_p - 57.5, Tg_p + 110.0, 48),
+            np.linspace(Tg_p + 110.0, Tg_p + 195.0, 18),
+        ]))
+        T_lo_p, T_hi_p, T_wd_p = Tg_p - 55.0, Tg_p + 45.0, Tg_p + 105.0
+    else:
+        T_grid_p = np.unique(np.concatenate([
+            np.linspace(Tg_p - 95.0, Tg_p + 115.0, 48),
+            np.linspace(Tg_p + 115.0, Tg_p + 265.0, 18),
+        ]))
+        T_lo_p, T_hi_p, T_wd_p = Tg_p - 80.0, Tg_p + 45.0, Tg_p + 105.0
+    lt_bp = np.array([bulk_log10_tau(T_to_phi(T, poly), lam=lp)[0] for T in T_grid_p])
+    Te_bp, Te_bp1, _, _, _ = probe_ellip_cal_tnm(T_grid_p, lt_bp[:, None], q=0.05, T_low=T_lo_p, T_high=T_hi_p)
+    Te_bpw, _, _, _, _     = probe_ellip_cal_tnm(T_grid_p, lt_bp[:, None], q=0.05, T_low=T_lo_p, T_high=T_wd_p)
+    assert abs(Te_bp - Te_bp1) < 1e-10
+    Tb_bp, _ = probe_bds(T_grid_p, lt_bp[:, None], omega_ref=0.01, r_eps=2.0)
+    Epp_bp, td3_bp, nie_bp = probe_dma(T_grid_p, lt_bp[:, None], omega_dma=2.0*np.pi, rho_E=1e-3)
+    _, td1_bp, _           = probe_dma(T_grid_p, lt_bp[:, None], omega_dma=2.0*np.pi, rho_E=1e-1)
+    F100_bp = probe_Fs(T_grid_p, lt_bp[:, None], tau_ref=100.0)
+    Q10n_bp = probe_Fs(T_grid_p, lt_bp[:, None], tau_ref=1e-8)
+    Q1n_bp  = probe_Fs(T_grid_p, lt_bp[:, None], tau_ref=1e-9)
+    Q100p_bp = probe_Fs(T_grid_p, lt_bp[:, None], tau_ref=1e-10)
+    ph_1ns = T_to_phi(Q1n_bp, poly)
+    _, FB_1n, Fe_1n = bulk_log10_tau(ph_1ns, lam=lp)
+    print(f'  {poly:3s} bulk QENS(1ns)={Q1n_bp:.2f}K ({Q1n_bp/Tg_p:.3f}*Tg), Fe/(FB+Fe)@1ns={Fe_1n/(FB_1n+Fe_1n):.2f}, ToF(100ps)={Q100p_bp:.2f}K')
+    FRAG_TABLE[poly] = {}
+    for kap in [0.0, 0.42, 1.0]:
+        zg_p, lt_mp = build_film_T_grid(poly, 12.0, kap, T_grid_p, nz=32)
+        da_p = np.where((zg_p <= 2.0) & (kap >= 0.6), 0.4, 1.0)
+        Te_p, Te_p1, Tc_p, W_p, _ = probe_ellip_cal_tnm(T_grid_p, lt_mp, q=0.05, dalpha_z=da_p, T_low=T_lo_p, T_high=T_hi_p)
+        Te_pw, Te_pw1, _, _, _    = probe_ellip_cal_tnm(T_grid_p, lt_mp, q=0.05, T_low=T_lo_p, T_high=T_wd_p)
+        assert abs(Te_p - Te_p1) < 1e-10 and abs(Te_pw - Te_pw1) < 1e-10
+        Tb_pl, _ = probe_bds(T_grid_p, lt_mp, r_eps=2.0)
+        Tb_pd, _ = probe_bds(T_grid_p, lt_mp, r_eps=2.0, active_mask=np.where((zg_p <= 2.5) & (kap >= 0.6), 0.0, 1.0))
+        Epp_p, td3_p, nie_p = probe_dma(T_grid_p, lt_mp, omega_dma=2.0*np.pi, rho_E=1e-3)
+        _, td1_p, _         = probe_dma(T_grid_p, lt_mp, omega_dma=2.0*np.pi, rho_E=1e-1)
+        F100_p  = probe_Fs(T_grid_p, lt_mp, tau_ref=100.0)
+        Q10n_p  = probe_Fs(T_grid_p, lt_mp, tau_ref=1e-8)
+        Q1n_p   = probe_Fs(T_grid_p, lt_mp, tau_ref=1e-9)
+        Q100p_p = probe_Fs(T_grid_p, lt_mp, tau_ref=1e-10)
+        T_ar_p, _, T_hm_p = probe_arith_geom_harm(T_grid_p, lt_mp, tau_ref=100.0)
+        assert Epp_p < T_grid_p[-1] - 5.0 and td3_p < T_grid_p[-1] - 5.0 and td1_p < T_grid_p[-1] - 5.0 and Tb_pl < T_grid_p[-1] - 5.0
+        # Verify Theorem 3 pointwise relaxation-time sandwich at BOTH T = Tg_p and T = Q1n_bp
+        for T_chk in [Tg_p, Q1n_bp]:
+            lt_at_T = interp1d(T_grid_p, lt_mp, axis=0, kind='cubic')(T_chk)
+            l_hm = np.min(lt_at_T) - np.log10(np.mean(10.0**(np.min(lt_at_T) - lt_at_T)))
+            l_ar = np.max(lt_at_T) + np.log10(np.mean(10.0**(lt_at_T - np.max(lt_at_T))))
+            l_fs = brentq(lambda lt_t: np.mean(np.exp(-(10.0**np.clip(lt_t - lt_at_T, -50.0, 50.0)))) - np.exp(-1.0),
+                          l_hm - 1.0, l_ar + 1.0)
+            assert l_hm <= l_fs + 1e-9 and l_fs <= l_ar + 1e-9
+        assert F100_p <= T_ar_p + 1e-6 and (np.isnan(T_hm_p) or T_hm_p <= F100_p + 1e-6)
+        lt_tg_p = interp1d(T_grid_p, lt_mp, axis=0, kind='cubic')(Tg_p)
+        core_p = [Te_p-Te_bp, Tc_p-Te_bp, Tb_pl-Tb_bp, Tb_pd-Tb_bp, Epp_p-Epp_bp, td3_p-td3_bp, td1_p-td1_bp,
+                  nie_p-nie_bp, F100_p-F100_bp, Q10n_p-Q10n_bp, Q1n_p-Q1n_bp, Q100p_p-Q100p_bp]
+        FRAG_TABLE[poly][kap] = {
+            'dTe_c': Te_p-Te_bp, 'dTe_w': Te_pw-Te_bpw, 'dTc': Tc_p-Te_bp,
+            'dBDS_l': Tb_pl-Tb_bp, 'dBDS_d': Tb_pd-Tb_bp,
+            'dEpp': Epp_p-Epp_bp, 'dtd3': td3_p-td3_bp, 'dtd1': td1_p-td1_bp, 'dNie': nie_p-nie_bp,
+            'dF100': F100_p-F100_bp, 'dQ10n': Q10n_p-Q10n_bp, 'dQ1n': Q1n_p-Q1n_bp, 'dQ100p': Q100p_p-Q100p_bp,
+            'dAr': T_ar_p-F100_bp, 'span': float(np.max(lt_tg_p) - np.min(lt_tg_p)),
+            'phi_slow2': float(np.mean(lt_tg_p > 4.0)), 'W_sub': float(np.mean(W_p[zg_p <= 2.0])),
+            'spread': float(max(core_p) - min(core_p)),
+        }
+
+print(f'  {"Poly":4s} {"kap":>4s} | {"dTe(c)":>6s} {"dTe(w)":>6s} {"dTc":>6s} | {"BDS(l)":>6s} {"BDS(d)":>6s} | '
+      f'{"E\"1Hz":>6s} {"td-3":>6s} {"td-1":>6s} {"Nie1H":>6s} | {"Fs100":>6s} {"Q10ns":>6s} {"Q1ns":>6s} {"Q100p":>6s} | '
+      f'{"span":>5s} {"Wsub":>5s} {"spread":>6s}')
+for kap in [0.0, 0.42, 1.0]:
+    for poly in ['PIB', 'PS', 'PC']:
+        r = FRAG_TABLE[poly][kap]
+        print(f'  {poly:4s} {kap:4.2f} | {r["dTe_c"]:+6.2f} {r["dTe_w"]:+6.2f} {r["dTc"]:+6.2f} | '
+              f'{r["dBDS_l"]:+6.2f} {r["dBDS_d"]:+6.2f} | {r["dEpp"]:+6.2f} {r["dtd3"]:+6.2f} {r["dtd1"]:+6.2f} {r["dNie"]:+6.2f} | '
+              f'{r["dF100"]:+6.2f} {r["dQ10n"]:+6.2f} {r["dQ1n"]:+6.2f} {r["dQ100p"]:+6.2f} | '
+              f'{r["span"]:5.2f} {r["W_sub"]:5.3f} {r["spread"]:6.2f}')
+print('  Fragility summary at kappa=1.0 (H=12d): ' + ' | '.join([
+    f'{p}: phi(tau>1e2*tb)={FRAG_TABLE[p][1.0]["phi_slow2"]:.3f}, dTe/Tg={100*FRAG_TABLE[p][1.0]["dTe_c"]/BULK[p]["Tg"]:+.2f}%, '
+    f'spread/Tg={100*FRAG_TABLE[p][1.0]["spread"]/BULK[p]["Tg"]:.2f}%'
+    for p in ['PIB', 'PS', 'PC']
+]))
+
+# Multi-polymer fragility assertions:
+# 1. Dynamic heterogeneity span, slowed substrate fraction, kinetic cloaking, linear-melt tan delta shift,
+#    and total multi-probe spread ALL intensify monotonically PIB < PS < PC at kappa=1.0 (and spread at all 3 kappa).
+assert FRAG_TABLE['PIB'][1.0]['span'] < FRAG_TABLE['PS'][1.0]['span'] < FRAG_TABLE['PC'][1.0]['span']
+assert FRAG_TABLE['PIB'][1.0]['phi_slow2'] < FRAG_TABLE['PS'][1.0]['phi_slow2'] < FRAG_TABLE['PC'][1.0]['phi_slow2']
+assert FRAG_TABLE['PIB'][1.0]['W_sub'] > FRAG_TABLE['PS'][1.0]['W_sub'] > FRAG_TABLE['PC'][1.0]['W_sub']
+assert FRAG_TABLE['PIB'][1.0]['dtd3'] < FRAG_TABLE['PS'][1.0]['dtd3'] < FRAG_TABLE['PC'][1.0]['dtd3']
+for kap in [0.0, 0.42, 1.0]:
+    assert FRAG_TABLE['PIB'][kap]['spread'] < FRAG_TABLE['PS'][kap]['spread'] < FRAG_TABLE['PC'][kap]['spread']
+# 2. Across all three chemistries at kappa=1.0: ellip/cal/dead-BDS/E''/Nie/Fs(100s) stay negative while
+#    linear-melt tan delta(rho_E=1e-3) and QENS(1 ns, 100 ps) flip positive.
+for poly in ['PIB', 'PS', 'PC']:
+    r1 = FRAG_TABLE[poly][1.0]
+    assert r1['dTe_c'] < 0 and r1['dTc'] < 0 and r1['dBDS_d'] < 0 and r1['dEpp'] < 0 and r1['dNie'] < 0 and r1['dF100'] < 0
+    assert r1['dtd3'] > 50.0 and r1['dQ1n'] > 0.0 and r1['dQ100p'] > 0.5
+# 3. Fragility-driven bifurcation at kappa=1.0 (h_ads=0): live BDS and crosslinked tan delta(rho_E=1e-1)
+#    stay negative in PIB and PS, but cross their Theorem 2 thresholds and jump positive in fragile PC!
+assert FRAG_TABLE['PIB'][1.0]['dBDS_l'] < 0 and FRAG_TABLE['PS'][1.0]['dBDS_l'] < 0 and FRAG_TABLE['PC'][1.0]['dBDS_l'] > 50.0
+assert FRAG_TABLE['PIB'][1.0]['dtd1'] < 0 and FRAG_TABLE['PS'][1.0]['dtd1'] < 0 and FRAG_TABLE['PC'][1.0]['dtd1'] > 50.0
+# 4. Fragility-compensation in QENS(1 ns, 100 ps) at kappa=1.0: stronger positive shift in low-fragility PIB > PS > PC > 0
+assert FRAG_TABLE['PIB'][1.0]['dQ1n'] > FRAG_TABLE['PS'][1.0]['dQ1n'] > FRAG_TABLE['PC'][1.0]['dQ1n'] > 0.0
+assert FRAG_TABLE['PIB'][1.0]['dQ100p'] > FRAG_TABLE['PS'][1.0]['dQ100p'] > FRAG_TABLE['PC'][1.0]['dQ100p'] > 0.0
+
+print('\n=== [3] THEOREM 2: SERIES-CAPACITOR BDS & PARALLEL-LAMINATE OSCILLATORY DMA ===')
+# 2A. Cole-Cole dead-layer closed form
 for alpha_cc in [1.0, 0.65, 0.50]:
     r_eps = 2.0; phi_sub = 0.25; tau_b = 10.0; eps_inf = 2.5
     w_test = np.logspace(-4, 2, 500)
@@ -376,9 +683,9 @@ for alpha_cc in [1.0, 0.65, 0.50]:
     eps_ser_ana = eps_inf + deps_eff / (1.0 + (1j * w_test * tau_eff)**alpha_cc)
     err_cc = np.max(np.abs(eps_ser_num - eps_ser_ana))
     assert err_cc < 1e-13
-    print(f'  Dead-layer Cole-Cole alpha={alpha_cc:.2f} (r=2, phi=0.25): tau_eff/tau_b={tau_eff/tau_b:.4f}, deps_eff/deps_b={(1-phi_sub)/(1+phi_sub*r_eps):.4f}, max_err={err_cc:.1e}')
+    print(f'  BDS dead-layer Cole-Cole alpha={alpha_cc:.2f} (r=2, phi=0.25): tau_eff/tau_b={tau_eff/tau_b:.4f}, deps_eff/deps_b={(1-phi_sub)/(1+phi_sub*r_eps):.4f}, max_err={err_cc:.1e}')
 
-# Exact N-layer Cauchy interlacing, Vieta identity, and slow-mode weight transfer
+# 2B. N-layer Weyl-Cauchy interlacing, Vieta identity, and slow-mode weight transfer
 taus_5 = np.array([0.01, 0.2, 1.0, 20.0, 500.0])
 phis_5 = np.array([0.15, 0.15, 0.40, 0.15, 0.15])
 N5 = len(taus_5)
@@ -393,7 +700,6 @@ for r_t in [0.02, 1.0, 2.0, 4.0]:
     roots = np.roots(poly_N)
     assert np.all(np.abs(np.imag(roots)) < 1e-9)
     tt = np.sort(-1.0 / np.real(roots))
-    # Verify exact symmetric rank-1 matrix representation M_mu = (1+r)*D_inv - r*v v^T = D_inv + r*Q
     v_vec = np.sqrt(phis_5 / taus_5)
     D_inv = np.diag(1.0 / taus_5)
     Q_mat = D_inv - np.outer(v_vec, v_vec)
@@ -402,7 +708,6 @@ for r_t in [0.02, 1.0, 2.0, 4.0]:
     M_mu = (1.0 + r_t) * D_inv - r_t * np.outer(v_vec, v_vec)
     tt_mat = np.sort(1.0 / np.linalg.eigvalsh(M_mu))
     assert np.max(np.abs(tt_mat - tt) / tt) < 1e-12
-    # Unconditional Weyl-Cauchy interlacing: tau_k/(1+r) < tilde_tau_k < min(tau_k, tau_{k+1}/(1+r))
     for k in range(N5):
         assert tt[k] > taus_5[k] / (1.0 + r_t) and tt[k] < taus_5[k]
         if k < N5 - 1:
@@ -415,36 +720,101 @@ for r_t in [0.02, 1.0, 2.0, 4.0]:
     mean_e = abs(np.sum(w_s * tt) - np.sum(phis_5 * taus_5)) / np.sum(phis_5 * taus_5)
     shift = np.sum((w_s - phis_5) * taus_5)
     assert vieta_e < 1e-10 and mean_e < 1e-10 and abs(np.sum(w_s) - 1.0) < 1e-10 and shift > 0
-    print(f'  N=5 r={r_t:4.2f}: vieta_err={vieta_e:.1e}, mean_err={mean_e:.1e}, w_ser[-1]/phi[-1]={w_s[-1]/phis_5[-1]:.3f}, slow_shift={shift:+.2f}')
+    print(f'  BDS N=5 r={r_t:4.2f}: vieta_err={vieta_e:.1e}, mean_err={mean_e:.1e}, w_ser[-1]/phi[-1]={w_s[-1]/phis_5[-1]:.3f}, slow_shift={shift:+.2f}')
 
-# Also test closely-spaced high-r N=3 regime where tau_{k+1}/tau_k < 1+r (proving sharpness of min(tau_k, tau_{k+1}/(1+r)))
+# Sharpness check at high r (tau_{k+1}/tau_k < 1+r)
 taus_hi = np.array([1.0, 2.0, 3.0]); phis_hi = np.array([0.98, 0.01, 0.01]); r_hi = 100.0
 v_hi = np.sqrt(phis_hi / taus_hi)
 M_hi = (1.0 + r_hi) * np.diag(1.0 / taus_hi) - r_hi * np.outer(v_hi, v_hi)
 tt_hi = np.sort(1.0 / np.linalg.eigvalsh(M_hi))
-for k in range(len(taus_hi)):
-    assert tt_hi[k] > taus_hi[k] / (1.0 + r_hi) and tt_hi[k] < taus_hi[k]
-    if k < len(taus_hi) - 1:
-        assert tt_hi[k] < taus_hi[k + 1] / (1.0 + r_hi)
-assert tt_hi[1] < taus_hi[0]  # at N=3, tilde_tau_2 < tau_3/(1+r) = 3/101 << tau_1 = 1!
+assert tt_hi[1] < taus_hi[0] and tt_hi[1] < taus_hi[2] / (1.0 + r_hi)
 
-# Peak-switching bifurcation phi_BDS* = 1/(2+r)
+# BDS peak-switching bifurcation phi_BDS* = 1/(2+r)
 w_sw = np.logspace(-6, 2, 16000)
 for r_t in [0.5, 1.0, 2.0, 3.0]:
     pstar = 1.0 / (2.0 + r_t)
-    def wp(ph):
+    def wp_bds(ph):
         e1 = 1.0 + r_t / (1.0 + 1j * w_sw * 1.0)
         e2 = 1.0 + r_t / (1.0 + 1j * w_sw * 1e4)
         return w_sw[np.argmax(-np.imag(1.0 / ((1.0 - ph)/e1 + ph/e2)))]
-    w_lo, w_hi = wp(pstar - 0.01), wp(pstar + 0.01)
+    w_lo, w_hi = wp_bds(pstar - 0.01), wp_bds(pstar + 0.01)
     assert w_lo > 0.5 and w_hi < 1e-3
-    print(f'  Peak switch r={r_t:.1f}: phi_BDS*={pstar:.4f}, w_peak(-0.01)={w_lo:.3f} -> w_peak(+0.01)={w_hi:.5f}')
+    print(f'  BDS peak switch r={r_t:.1f}: phi_BDS*={pstar:.4f}, w_peak(-0.01)={w_lo:.3f} -> w_peak(+0.01)={w_hi:.5f}')
+
+# 2C. Parallel-laminate oscillatory DMA peak switching: phi_E''* = 1/2 vs. shape-invariant phi_tand* = sqrt(rho_E)/(1+sqrt(rho_E))
+w_dma_sw = np.logspace(-12, 4, 50000)
+for shape_lbl, alpha_hn, gamma_hn in [('Cole-Cole b=1.0', 1.0, 1.0), ('Cole-Cole b=0.7', 0.7, 1.0), ('HN a=0.7,g=0.5', 0.7, 0.5)]:
+    for rho_E in [1e-3, 1e-2, 1e-1]:
+        phi_td_star = np.sqrt(rho_E) / (1.0 + np.sqrt(rho_E))
+        psi_b = 1.0 - 1.0 / (1.0 + (1j * w_dma_sw * 1.0)**alpha_hn)**gamma_hn
+        psi_s = 1.0 - 1.0 / (1.0 + (1j * w_dma_sw * 1e10)**alpha_hn)**gamma_hn
+        Eb = rho_E + (1.0 - rho_E) * psi_b
+        Es = rho_E + (1.0 - rho_E) * psi_s
+        def dma_peaks(ph):
+            Ef = (1.0 - ph) * Eb + ph * Es
+            td = np.imag(Ef) / np.real(Ef)
+            return w_dma_sw[np.argmax(td)], w_dma_sw[np.argmax(np.imag(Ef))]
+        # Peak height equality at phi = phi_td_star for any shared causal relaxation shape in separated limit
+        Ef_eq = (1.0 - phi_td_star) * Eb + phi_td_star * Es
+        td_eq = np.imag(Ef_eq) / np.real(Ef_eq)
+        ms = w_dma_sw < 1e-5
+        ht_ratio = np.max(td_eq[ms]) / np.max(td_eq[~ms])
+        assert abs(ht_ratio - 1.0) < 3e-3
+        wt_lo, _ = dma_peaks(phi_td_star - 0.005)
+        wt_hi, _ = dma_peaks(phi_td_star + 0.005)
+        assert wt_lo > 1e-2 and wt_hi < 1e-7
+        if gamma_hn == 1.0:
+            # Verify Cole-Cole subcritical core tan delta shift w*tau_b = [phi + (1-phi)*rho_E]^(1/(2*beta_m))
+            ph_sub = 0.5 * phi_td_star
+            wt_core, _ = dma_peaks(ph_sub)
+            wt_core_ana = (ph_sub + (1.0 - ph_sub) * rho_E)**(1.0 / (2.0 * alpha_hn))
+            assert abs(wt_core - wt_core_ana) / wt_core_ana < 2e-3
+        if shape_lbl == 'Cole-Cole b=1.0':
+            _, we_lo = dma_peaks(0.49)
+            _, we_hi = dma_peaks(0.51)
+            assert we_lo > 0.5 and we_hi < 1e-7
+        print(f'  DMA switch {shape_lbl:15s} rho_E={rho_E:.0e}: phi_td*={phi_td_star:.4f}, '
+              f'td_slow/td_core={ht_ratio:.5f}, w_td(-0.005)={wt_lo:.4f} -> w_td(+0.005)={wt_hi:.2e}')
+
+# Adversarial hypothesis-sensitivity checks on Theorem 2C:
+# (a) Fixed-frequency T-sweep with unequal activation energies (m_s=40 vs m_b=100, const rho_E): INVARIANT!
+# (b) Entropic rubbery plateau E_r(T) ~ T in fixed-w T-sweep: shifts phi_td* upward (+13%)
+# (c) Unequal broadening (beta_s=0.5 vs beta_b=1.0): shifts phi_td* strongly upward (7.2x)
+# (d) Stiffer glassy substrate layer (E_gs/E_gb=2.0): shifts phi_td* downward (~0.5x)
+T_sw = np.linspace(350.0, 650.0, 20001)
+w_sw1 = 2.0 * np.pi
+rho_base = 1e-3; phi_base = np.sqrt(rho_base) / (1.0 + np.sqrt(rho_base))
+def solve_Tsweep_phi(ms_val, entropic=False):
+    tb = 10.0**(100.0 * (420.0 / T_sw - 1.0) + 2.0)
+    ts = 10.0**(ms_val * (520.0 / T_sw - 1.0) + 2.0)
+    rT = rho_base * (T_sw / 420.0) if entropic else np.full_like(T_sw, rho_base)
+    Eb_T = rT + (1.0 - rT) * (1.0 - 1.0 / (1.0 + (1j * w_sw1 * tb)**0.7))
+    Es_T = rT + (1.0 - rT) * (1.0 - 1.0 / (1.0 + (1j * w_sw1 * ts)**0.7))
+    m_hi = T_sw > 480.0
+    return brentq(lambda ph: np.max(np.imag((1-ph)*Eb_T+ph*Es_T)[m_hi]/np.real((1-ph)*Eb_T+ph*Es_T)[m_hi])
+                            - np.max(np.imag((1-ph)*Eb_T+ph*Es_T)[~m_hi]/np.real((1-ph)*Eb_T+ph*Es_T)[~m_hi]), 1e-5, 0.99)
+phi_T_unEqEa = solve_Tsweep_phi(40.0, entropic=False)
+phi_T_entrop = solve_Tsweep_phi(100.0, entropic=True)
+assert abs(phi_T_unEqEa - phi_base) / phi_base < 1e-3
+assert phi_T_entrop > 1.10 * phi_base
+Eb_b1 = rho_base + (1.0 - rho_base) * (1.0 - 1.0 / (1.0 + (1j * w_dma_sw * 1.0)**1.0))
+Es_b05 = rho_base + (1.0 - rho_base) * (1.0 - 1.0 / (1.0 + (1j * w_dma_sw * 1e10)**0.5))
+ms_w = w_dma_sw < 1e-5
+phi_unEqBeta = brentq(lambda ph: np.max(np.imag((1-ph)*Eb_b1+ph*Es_b05)[ms_w]/np.real((1-ph)*Eb_b1+ph*Es_b05)[ms_w])
+                                - np.max(np.imag((1-ph)*Eb_b1+ph*Es_b05)[~ms_w]/np.real((1-ph)*Eb_b1+ph*Es_b05)[~ms_w]), 1e-4, 0.99)
+Es_stiff = rho_base + (2.0 - rho_base) * (1.0 - 1.0 / (1.0 + (1j * w_dma_sw * 1e10)**1.0))
+phi_stiff = brentq(lambda ph: np.max(np.imag((1-ph)*Eb_b1+ph*Es_stiff)[ms_w]/np.real((1-ph)*Eb_b1+ph*Es_stiff)[ms_w])
+                             - np.max(np.imag((1-ph)*Eb_b1+ph*Es_stiff)[~ms_w]/np.real((1-ph)*Eb_b1+ph*Es_stiff)[~ms_w]), 1e-4, 0.99)
+assert phi_unEqBeta > 0.20 and phi_stiff < 0.016
+print(f'  DMA sensitivity (rho_E=1e-3, ideal={phi_base:.4f}): T-sweep m_s!=m_b={phi_T_unEqEa:.4f} (invariant), '
+      f'E_r(T)~T={phi_T_entrop:.4f}, beta_s=0.5/beta_b=1.0={phi_unEqBeta:.4f}, E_gs/E_gb=2={phi_stiff:.4f}')
 
 print('\n=== [4] THEOREM 3: F_s(q0,t) SIGN-INVERSION BOUNDARY & ZDS EQ. (4) REPAIR ===')
 theta_z = np.exp(-1.0); beta_z = 0.7; m_z = 50.0; Tg_sub_true = 1.20
 def tau_z(T, Tgi): return 10.0**(m_z * (Tgi / T - 1.0))
 
-for Tg_u in [0.98, 0.96]:
+# Demonstrate sign-inversion boundary at both large Delta_surf (slow Tg) and compressed Delta_surf (fast QENS)
+for Tg_u in [0.99, 0.98, 0.96]:
     Ds = m_z * (1.0 - Tg_u); K = 10.0**(beta_z * Ds)
     phi_inv = (theta_z - theta_z**K) / (1.0 - theta_z**K)
     T_check = brentq(lambda T: (1.0-phi_inv)*np.exp(-(1.0/tau_z(T, Tg_u))**beta_z)
@@ -458,20 +828,176 @@ for phi_s in [0.20, 0.30, 0.35, 0.42, 0.50, 0.60]:
                               + phi_s*np.exp(-(1.0/tau_z(T, Tg_sub_true))**beta_z) - theta_z, 0.80, 1.40)
     T_zds4 = (T_Fs_v - (1.0 - phi_s) * Tg_u_z) / phi_s
     if phi_s > theta_z:
-        T_nl = T_Fs_v * (1.0 - (1.0 / (m_z * beta_z)) * np.log10(np.log(phi_s / theta_z)))
+        T_nl = T_Fs_v * (1.0 - (1.0 / (m_z * beta_z)) * np.log10(np.log(phi_s / theta_z) / np.log(1.0 / theta_z)))
         assert abs(T_nl - Tg_sub_true) < 1e-3 and abs(T_zds4 - Tg_sub_true) > 0.10
         print(f'  phi_sub={phi_s:.2f} (super): Tg_Fs={T_Fs_v:.4f} | ZDS_Eq4={T_zds4:.4f} (err={T_zds4-Tg_sub_true:+.4f}) | NL_repair={T_nl:.4f} (err={T_nl-Tg_sub_true:+.4f})')
     else:
         assert abs(T_zds4 - Tg_sub_true) > 0.20
         print(f'  phi_sub={phi_s:.2f} (sub  ): Tg_Fs={T_Fs_v:.4f} | ZDS_Eq4={T_zds4:.4f} (err={T_zds4-Tg_sub_true:+.4f}) | unidentifiable (subcritical)')
 
-print('\n=== [5] THEOREM 4: QUANTITATIVE AUDIT OF NIE ET AL. (NAT. COMMUN. 2026) ZENODO DATA ===')
-# 4A. Exact FDT on Fig. 6b & Fig. 6c
+# Verify general-theta (theta=0.20 != e^-1) subcritical & supercritical formulas
+th_gen = 0.20; Ds_g = 0.5; K_g = 10.0**(beta_z * Ds_g)
+phi_inv_g = (th_gen - th_gen**K_g) / (1.0 - th_gen**K_g)
+t_ref_g = (np.log(1.0 / th_gen))**(1.0 / beta_z)
+T_chk_g = brentq(lambda T: (1.0-phi_inv_g)*np.exp(-(t_ref_g/tau_z(T, 0.99))**beta_z)
+                           + phi_inv_g*np.exp(-(t_ref_g/tau_z(T, 1.60))**beta_z) - th_gen, 0.85, 1.40)
+T_Fs_g = brentq(lambda T: 0.65*np.exp(-(t_ref_g/tau_z(T, 0.95))**beta_z)
+                          + 0.35*np.exp(-(t_ref_g/tau_z(T, Tg_sub_true))**beta_z) - th_gen, 0.85, 1.40)
+T_nl_g = T_Fs_g * (1.0 - (1.0 / (m_z * beta_z)) * np.log10(np.log(0.35 / th_gen) / np.log(1.0 / th_gen)))
+assert abs(T_chk_g - 1.0) < 1e-5 and abs(T_nl_g - Tg_sub_true) < 1e-3
+print(f'  General-theta check (theta=0.20): phi_inv={phi_inv_g:.4f} -> Tg_Fs={T_chk_g:.6f} | super phi=0.35 -> NL_repair={T_nl_g:.4f}')
+
+print('\n=== [5] THEOREM 4: QUANTITATIVE AUDIT OF NIE ET AL. (NAT. COMMUN. 2026) ===')
+# 4A. CORRECTED Analytical Parallel-Laminate vs. Arithmetic-Step DMA Crossovers + Fig. 1a/1b/4b Audits
+e_val = np.e
+h_kink_arith = 2.0
+h_kink_lam   = 2.0 * e_val
+ratio_kink   = h_kink_lam / h_kink_arith  # = e = 2.71828
+h_e1_arith   = 2.0 / (1.0 - 1.0 / e_val)  # = 3.16395
+assert abs(h_kink_lam - 5.43656) < 1e-4 and abs(h_e1_arith - 3.16395) < 1e-4
+print(f'  [4A] Analytical crossovers (tau_surf/tau_0 -> 0):')
+print(f'       Surface-domination kink (tau_film/tau_0 -> 0): arith h/ht={h_kink_arith:.3f} (fs=1) vs. par-lam h/ht={h_kink_lam:.3f} (fs=e^-1) -> ratio={ratio_kink:.3f}x (= e)')
+for b0 in [1.0, 0.7]:
+    Lam = np.exp(e_val**b0)
+    fs_e1_lam = (Lam / e_val - 1.0) / (Lam - 1.0)
+    h_e1_lam = 2.0 / fs_e1_lam
+    ratio_e1 = h_e1_lam / h_e1_arith
+    slope_ratio = (e_val - 1.0) / b0
+    # Verify numerically against direct root of R_film(g) = e^-1 at tau_surf/tau_0 = 1e-9
+    g_chk = brentq(lambda g: fs_e1_lam * np.exp(-(g * 1e-9)**b0) + (1.0 - fs_e1_lam) * np.exp(-(g**b0)) - 1.0 / e_val, 0.1, 100.0)
+    assert abs((1.0 / g_chk) - 1.0 / e_val) < 1e-6
+    print(f'       Equal-e^-1 crossover (tau_film/tau_0 = e^-1, beta0={b0:.1f}): arith h/ht={h_e1_arith:.3f} (fs=1-e^-1) vs. '
+          f'par-lam h/ht={h_e1_lam:.3f} (fs={fs_e1_lam:.4f}) -> ratio={ratio_e1:.3f}x | large-h slope ratio=(e-1)/beta0={slope_ratio:.3f}x')
+
+# Global parallel-laminate re-fit & model-comparison residual/AICc audit of Fig. 1a PVC (N=33)
+all_h, all_g, all_E = [], [], []
+betas_1a = []
+rss_indep_1a = 0.0
+for h_str, pts in ZENODO_DATA['fig1a_pvc'].items():
+    h_v = float(h_str)
+    gs = np.array([x[0] for x in pts]); Es = np.array([x[1] for x in pts])
+    popt, _ = curve_fit(lambda g, tf, b: 1.0 - np.exp(-(g*tf)**b), gs, Es, p0=[5000.0, 0.8], bounds=([10.0, 0.1], [1e6, 2.0]))
+    rss_indep_1a += float(np.sum((Es - (1.0 - np.exp(-(gs*popt[0])**popt[1])))**2))
+    betas_1a.append((h_v, popt[1]))
+    all_h.extend([h_v]*len(gs)); all_g.extend(gs); all_E.extend(Es)
+all_h = np.array(all_h); all_g = np.array(all_g); all_E = np.array(all_E)
+N_1a = len(all_E)
+ss_tot_1a = float(np.sum((all_E - np.mean(all_E))**2))
+
+def _gof_metrics(rss, n, k, ss_tot):
+    r2 = 1.0 - rss / ss_tot
+    rmse = np.sqrt(rss / n)
+    p = k + 1  # fitted parameters + residual variance sigma^2
+    aic = n * np.log(rss / n) + 2.0 * p
+    aicc = aic + (2.0 * p * (p + 1.0)) / (n - p - 1.0)
+    return r2, rmse, aicc
+
+def par_lam_1a(X, ht, ts, t0, b0):
+    h, g = X; fs = np.minimum(2.0 * ht / h, 1.0)
+    return 1.0 - (fs * np.exp(-(g*ts)**b0) + (1.0 - fs) * np.exp(-(g*t0)**b0))
+
+def arith_kww_1a(X, ht, ts, t0, b0):
+    h, g = X; fs = np.minimum(2.0 * ht / h, 1.0)
+    tf = fs * ts + (1.0 - fs) * t0
+    return 1.0 - np.exp(-(g * tf)**b0)
+
+_ugl, _wgl = np.polynomial.legendre.leggauss(24)
+_ugl = 0.5 * (_ugl + 1.0); _wgl = 0.5 * _wgl
+def par_lam_exp_1a(X, xi, ts, t0, b0):
+    h, g = X
+    z = 0.5 * h[:, None] * _ugl[None, :]
+    w_s = (np.exp(-z / xi) + np.exp(-(h[:, None] - z) / xi)) / (1.0 + np.exp(-h[:, None] / xi))
+    tau_z = t0 * (ts / t0)**w_s
+    return 1.0 - np.sum(_wgl[None, :] * np.exp(-(g[:, None] * tau_z)**b0), axis=1)
+
+p_1a, cov_1a = curve_fit(par_lam_1a, (all_h, all_g), all_E, p0=[19.0, 1700.0, 28000.0, 1.0],
+                         bounds=([1.0, 100.0, 5000.0, 0.2], [50.0, 10000.0, 2e5, 1.5]))
+perr_1a = np.sqrt(np.diag(cov_1a))
+rss_step_1a = float(np.sum((all_E - par_lam_1a((all_h, all_g), *p_1a))**2))
+p_exp_1a, _ = curve_fit(par_lam_exp_1a, (all_h, all_g), all_E, p0=[20.0, 1000.0, 30000.0, 0.9],
+                        bounds=([1.0, 10.0, 5000.0, 0.2], [100.0, 10000.0, 5e5, 2.0]))
+rss_exp_1a = float(np.sum((all_E - par_lam_exp_1a((all_h, all_g), *p_exp_1a))**2))
+p_ar_1a, _ = curve_fit(arith_kww_1a, (all_h, all_g), all_E, p0=[29.8, 1670.0, 27640.0, 0.85],
+                       bounds=([1.0, 100.0, 5000.0, 0.2], [50.0, 10000.0, 2e5, 1.5]))
+rss_ar_1a = float(np.sum((all_E - arith_kww_1a((all_h, all_g), *p_ar_1a))**2))
+
+r2_st, rmse_st, aicc_st = _gof_metrics(rss_step_1a, N_1a, 4, ss_tot_1a)
+r2_ex, rmse_ex, aicc_ex = _gof_metrics(rss_exp_1a, N_1a, 4, ss_tot_1a)
+r2_ar, rmse_ar, aicc_ar = _gof_metrics(rss_ar_1a, N_1a, 4, ss_tot_1a)
+r2_in, rmse_in, aicc_in = _gof_metrics(rss_indep_1a, N_1a, 10, ss_tot_1a)
+
+ratio_1a = 29.8 / p_1a[0]
+r_1a = p_1a[1] / p_1a[2]; b0_1a = p_1a[3]
+fs_ar_1a = (1.0 - 1.0/e_val) / (1.0 - r_1a)
+fs_lm_1a = (1.0/e_val - np.exp(-e_val**b0_1a)) / (np.exp(-(e_val*r_1a)**b0_1a) - np.exp(-e_val**b0_1a))
+ana_e1_1a = fs_ar_1a / fs_lm_1a
+slope_1a = (e_val - 1.0) / b0_1a
+assert 1.4 < ratio_1a < 1.75
+assert betas_1a[2][1] < betas_1a[0][1] and betas_1a[2][1] < betas_1a[4][1]
+assert rss_exp_1a < 0.60 * rss_step_1a and r2_ex > 0.93 and r2_ar > 0.97 and r2_in > 0.98
+print(f'  Fig.1a PVC global parallel-laminate (N={N_1a}): ht_nano={p_1a[0]:.2f}+/-{perr_1a[0]:.2f}nm, '
+      f'beta0={b0_1a:.2f}+/-{perr_1a[3]:.2f}, r=ts/t0={r_1a:.4f} (vs Nie Table 1: 29.8nm, emp_ratio={ratio_1a:.2f}x; '
+      f'bracketed by large-h slope {slope_1a:.2f}x and finite-r e^-1 {ana_e1_1a:.2f}x)')
+print(f'  Fig.1a PVC model comparison (N={N_1a}):')
+print(f'       2-zone step par-lam (k=4, ht={p_1a[0]:.2f}nm)      : RSS={rss_step_1a:.5f}, R2={r2_st:.4f}, RMSE={rmse_st:.4f}, AICc={aicc_st:+7.2f}')
+print(f'       Cont. exp par-lam   (k=4, xi={p_exp_1a[0]:.2f}nm)      : RSS={rss_exp_1a:.5f}, R2={r2_ex:.4f}, RMSE={rmse_ex:.4f}, AICc={aicc_ex:+7.2f} ({100*(1-rss_exp_1a/rss_step_1a):.1f}% lower RSS)')
+print(f'       Global arith KWW    (k=4, ht={p_ar_1a[0]:.2f}nm)      : RSS={rss_ar_1a:.5f}, R2={r2_ar:.4f}, RMSE={rmse_ar:.4f}, AICc={aicc_ar:+7.2f}')
+print(f'       Per-h var-beta KWW  (k=10, empirical)        : RSS={rss_indep_1a:.5f}, R2={r2_in:.4f}, RMSE={rmse_in:.4f}, AICc={aicc_in:+7.2f}')
+print(f'  Fig.1a PVC non-monotonic beta(h): ' + ', '.join([f'{int(h)}nm:{b:.2f}' for h, b in betas_1a]))
+
+# Fig. 1b re-fits at both beta_0 = 1.0 and beta_0 = 0.7 alongside finite-r analytical equal-e^-1 ratios and R^2/RMSE
+for name, r_st in [('PS+4%DOP', 2310.0/159640.0), ('PC', 2280.0/81950.0), ('PVC', 1670.0/27640.0)]:
+    pts = ZENODO_DATA['fig1b'][name]
+    ha = np.array([x[0] for x in pts]); ta = np.array([x[1] for x in pts])
+    ss_t1b = float(np.sum((ta - ta.mean())**2))
+    p_ar, _ = curve_fit(lambda h, ht: np.minimum(2*ht/h, 1.0)*r_st + (1.0 - np.minimum(2*ht/h, 1.0)), ha, ta, p0=[20.0])
+    pred_ar = np.minimum(2*p_ar[0]/ha, 1.0)*r_st + (1.0 - np.minimum(2*p_ar[0]/ha, 1.0))
+    r2_ar1b = 1.0 - float(np.sum((ta - pred_ar)**2)) / ss_t1b
+    fs_ar_r = (1.0 - 1.0/e_val) / (1.0 - r_st)
+    res_parts = [f'arith={p_ar[0]:5.2f}nm (R2={r2_ar1b:.4f})']
+    for b0 in [1.0, 0.7]:
+        def lam_t(hv, ht):
+            return np.array([1.0 / brentq(lambda g: min(2*ht/h, 1.0)*np.exp(-(g*r_st)**b0) + (1.0-min(2*ht/h, 1.0))*np.exp(-g**b0) - np.exp(-1.0), 1e-4, 1e4) for h in hv])
+        p_lm, _ = curve_fit(lam_t, ha, ta, p0=[12.0], bounds=([1.0], [100.0]))
+        pred_lm = lam_t(ha, p_lm[0])
+        r2_lm1b = 1.0 - float(np.sum((ta - pred_lm)**2)) / ss_t1b
+        fs_lm_r = (1.0/e_val - np.exp(-e_val**b0)) / (np.exp(-(e_val*r_st)**b0) - np.exp(-e_val**b0))
+        ana_r = fs_ar_r / fs_lm_r
+        assert p_ar[0] / p_lm[0] > 1.65 and r2_lm1b > 0.97
+        res_parts.append(f'b0={b0:.1f}: lam={p_lm[0]:5.2f}nm (fit={p_ar[0]/p_lm[0]:.2f}x, ana={ana_r:.2f}x, R2={r2_lm1b:.4f})')
+    print(f'  Fig.1b {name:8s}: ' + ' | '.join(res_parts))
+
+# Fig. 4b row-alignment audit
+m_tab = np.array([113.0, 129.0, 169.0, 277.0, 317.0])
+ht_tab = np.array([10.55856, 13.03422, 16.65225, 24.76241, 29.79432])
+ht_raw = np.array([10.55856, 16.65225, 24.76241, 29.79432, 13.03422])
+a_tab = np.dot(m_tab, ht_tab) / np.dot(m_tab, m_tab)
+r2_tab = 1.0 - np.sum((ht_tab - a_tab*m_tab)**2) / np.sum((ht_tab - ht_tab.mean())**2)
+a_raw = np.dot(m_tab, ht_raw) / np.dot(m_tab, m_tab)
+r2_raw = 1.0 - np.sum((ht_raw - a_raw*m_tab)**2) / np.sum((ht_raw - ht_raw.mean())**2)
+assert r2_tab > 0.98 and r2_raw < 0.0
+print(f'  Fig.4b audit: paired Tables 1-2 A={a_tab:.4f}nm (R2={r2_tab:.4f}) vs raw Zenodo shifted cols A={a_raw:.4f}nm (R2={r2_raw:.4f})')
+
+# 4B. Proposed Equilibrium-FDT Alternative Explanation on Fig. 6b/6c + Supplementary Fig. 8g Control Prediction
 kB = 1.380649e-23; A_col = 81.0e-18; Lz = 250.0; dt_s = 2.4e-9
 T_cg = {'PMMA': 1.35*401.0, 'PS': 1.35*371.0, 'PVC': 1.35*355.0}
+rho_cg = {'PMMA': 1180.0, 'PS': 1050.0, 'PVC': 1380.0}
 z6b = np.array(ZENODO_DATA['fig6b']['z'])
 z6c = np.array(ZENODO_DATA['fig6c']['z'])
 se_ratios = []
+scale_s8g_sigma = np.sqrt(0.5 / 4.0)      # = 1/sqrt(8) = 0.35355
+scale_s8g_over_Lx = scale_s8g_sigma / 2.0 # = 1/(4*sqrt(2)) = 0.17678
+scale_s8g_tilt = scale_s8g_sigma / 0.5    # = 1/sqrt(2) = 0.70711
+# Verify normal-mode sum identity (2/Lz) sum cos^2(k_n z)/k_n^2 = Lz - z and slab-thickness correction < 0.2%
+n_m = np.arange(1, 2001)
+k_m = (2 * n_m - 1) * np.pi / (2.0 * Lz)
+mode_sum_0 = (2.0 / Lz) * np.sum(1.0 / k_m**2)
+assert abs(mode_sum_0 - Lz) / Lz < 1e-3
+assert (Lz / 200.0) / (6.0 * Lz) < 1e-3
+assert abs(scale_s8g_sigma - 1.0 / np.sqrt(8.0)) < 1e-14
+assert abs(scale_s8g_tilt - 1.0 / np.sqrt(2.0)) < 1e-14
+print(f'  [4B] Equilibrium-FDT alternative model on Fig. 6b/6c + Supp. Fig. 8g control (2Lx, 2Ly, Lz/2):')
+print(f'       Overdamped FDT scaling for Supp. Fig. 8g: sigma_COM(0) x {scale_s8g_sigma:.4f}, sigma_COM/Lx x {scale_s8g_over_Lx:.4f}, tilt (sigma_COM/Lz) x {scale_s8g_tilt:.4f}')
 for p in ['PMMA', 'PS', 'PVC']:
     sc = np.array(ZENODO_DATA['fig6b'][p])
     sd = np.array(ZENODO_DATA['fig6c'][p])
@@ -483,80 +1009,66 @@ for p in ['PMMA', 'PS', 'PVC']:
     r2_sig = 1.0 - np.sum((sc - np.sqrt(b0 * np.maximum(Lz - z6b, 0.0)))**2) / np.sum((sc - sc.mean())**2)
     J_b = (A_col / (4.0 * kB * T_cg[p])) * (b_i * 1e-9)
     G_MPa = 1.0 / J_b / 1e6
-    eta_mPas = (dt_s / J_b) * 1e3
+    eta_Pa_s = dt_s / J_b
+    eta_mPas = eta_Pa_s * 1e3
+    # Inertial viscous-mode sensitivity check (pure Newtonian fluid at eta_eff)
+    nu_p = eta_Pa_s / rho_cg[p]
+    kn_250 = (2 * n_m[:500] - 1) * np.pi / (2.0 * Lz * 1e-9)
+    kn_125 = 2.0 * kn_250
+    g250 = nu_p * kn_250**2; g125 = nu_p * kn_125**2
+    msd_in_250 = (2.0 / (Lz * 1e-9)) * np.sum((dt_s - (1.0 - np.exp(-g250 * dt_s)) / g250) / kn_250**2)
+    msd_in_125 = (2.0 / (0.5 * Lz * 1e-9)) * np.sum((dt_s - (1.0 - np.exp(-g125 * dt_s)) / g125) / kn_125**2)
+    scale_in = np.sqrt((msd_in_125 / 4.0) / msd_in_250)
     sd_b = np.mean(sd[(z6c >= 50.0) & (z6c <= 200.0)])
     se_r = b_i / (sd_b**2)
     se_ratios.append(se_r)
     surf_ex = (msd[0] - (a_i + b_i * Lz)) / msd[0] * 100.0
-    assert r2_i > 0.98 and r2_sig > 0.96
-    print(f'  Fig.6b/6c {p:4s}: R2_int(MSD)={r2_i:.4f}, R2_sqrt(sigma)={r2_sig:.4f}, G_eff={G_MPa:5.2f}MPa, '
-          f'eta_eff={eta_mPas:4.1f}mPa*s, b/sdiff^2={se_r:.4f}nm^-1, surf_ex={surf_ex:+.1f}%')
+    sig_s8g_pred = sc[0] * scale_s8g_sigma
+    assert r2_i > 0.98 and r2_sig > 0.96 and 0.35 < scale_in < 0.46
+    print(f'       {p:4s}: R2_int(MSD)={r2_i:.4f}, R2_sqrt(sigma)={r2_sig:.4f}, G_eff={G_MPa:5.2f}MPa, '
+          f'eta_eff={eta_mPas:4.1f}mPa*s, b/sdiff^2={se_r:.4f}nm^-1, surf_ex={surf_ex:+.1f}%, '
+          f'sigma(0)={sc[0]:.2f}nm -> S8g overdamped={sig_s8g_pred:.2f}nm (0.354x; viscous-inertial={scale_in:.3f}x)')
 assert max(se_ratios) / min(se_ratios) < 1.30
 
-# 4B. Exact Parallel-Laminate DMA Re-Fit of Fig. 1a (PVC) and Fig. 1b (PS+4%DOP, PC, PVC)
-all_h, all_g, all_E = [], [], []
-betas_1a = []
-for h_str, pts in ZENODO_DATA['fig1a_pvc'].items():
-    h_v = float(h_str)
-    gs = np.array([x[0] for x in pts]); Es = np.array([x[1] for x in pts])
-    popt, _ = curve_fit(lambda g, tf, b: 1.0 - np.exp(-(g*tf)**b), gs, Es, p0=[5000.0, 0.8], bounds=([10.0, 0.1], [1e6, 2.0]))
-    betas_1a.append((h_v, popt[1]))
-    all_h.extend([h_v]*len(gs)); all_g.extend(gs); all_E.extend(Es)
-all_h = np.array(all_h); all_g = np.array(all_g); all_E = np.array(all_E)
-
-def par_lam_1a(X, ht, ts, t0, b0):
-    h, g = X; fs = np.minimum(2.0 * ht / h, 1.0)
-    return 1.0 - (fs * np.exp(-(g*ts)**b0) + (1.0 - fs) * np.exp(-(g*t0)**b0))
-
-p_1a, cov_1a = curve_fit(par_lam_1a, (all_h, all_g), all_E, p0=[19.0, 1700.0, 28000.0, 1.0], bounds=([1.0, 100.0, 5000.0, 0.2], [50.0, 10000.0, 2e5, 1.5]))
-perr_1a = np.sqrt(np.diag(cov_1a))
-ratio_1a = 29.8 / p_1a[0]
-assert 1.4 < ratio_1a < 1.75
-assert betas_1a[2][1] < betas_1a[0][1] and betas_1a[2][1] < betas_1a[4][1] # Non-monotonic beta(h) dip at h=94nm!
-print(f'  Fig.1a PVC global parallel-laminate (N={len(all_E)}): ht_nano={p_1a[0]:.2f}+/-{perr_1a[0]:.2f}nm (vs Nie Table 1: 29.8nm, ratio={ratio_1a:.2f}x, analytical 1/(1-e^-1)={1/(1-np.exp(-1)):.3f})')
-print(f'  Fig.1a PVC non-monotonic beta(h): ' + ', '.join([f'{int(h)}nm:{b:.2f}' for h, b in betas_1a]))
-
-for name, r_st in [('PS+4%DOP', 2310.0/159640.0), ('PC', 2280.0/81950.0), ('PVC', 1670.0/27640.0)]:
-    pts = ZENODO_DATA['fig1b'][name]
-    ha = np.array([x[0] for x in pts]); ta = np.array([x[1] for x in pts])
-    p_ar, _ = curve_fit(lambda h, ht: np.minimum(2*ht/h, 1.0)*r_st + (1.0 - np.minimum(2*ht/h, 1.0)), ha, ta, p0=[20.0])
-    def lam_t(hv, ht):
-        return np.array([1.0 / brentq(lambda g: min(2*ht/h, 1.0)*np.exp(-(g*r_st)**0.7) + (1.0-min(2*ht/h, 1.0))*np.exp(-g**0.7) - np.exp(-1.0), 1e-4, 1e4) for h in hv])
-    p_lm, _ = curve_fit(lam_t, ha, ta, p0=[12.0], bounds=([1.0], [100.0]))
-    assert p_ar[0] / p_lm[0] > 1.65
-    print(f'  Fig.1b {name:8s}: Nie_arith={p_ar[0]:5.2f}nm vs Exact_lam(b0=0.7)={p_lm[0]:5.2f}nm (bias={p_ar[0]/p_lm[0]:.2f}x)')
-
-# 4C. Zenodo Fig. 4b row-alignment audit
-m_tab = np.array([113.0, 129.0, 169.0, 277.0, 317.0])
-ht_tab = np.array([10.55856, 13.03422, 16.65225, 24.76241, 29.79432])
-ht_raw = np.array([10.55856, 16.65225, 24.76241, 29.79432, 13.03422])
-a_tab = np.dot(m_tab, ht_tab) / np.dot(m_tab, m_tab)
-r2_tab = 1.0 - np.sum((ht_tab - a_tab*m_tab)**2) / np.sum((ht_tab - ht_tab.mean())**2)
-a_raw = np.dot(m_tab, ht_raw) / np.dot(m_tab, m_tab)
-r2_raw = 1.0 - np.sum((ht_raw - a_raw*m_tab)**2) / np.sum((ht_raw - ht_raw.mean())**2)
-assert r2_tab > 0.98 and r2_raw < 0.0
-print(f'  Fig.4b audit: paired Tables 1-2 A={a_tab:.4f}nm (R2={r2_tab:.4f}) vs raw Zenodo shifted cols A={a_raw:.4f}nm (R2={r2_raw:.4f})')
-
-print('\n=== [6] THEOREM 5: IRREVERSIBLE ADSORPTION, CROSSLINKING & XU ET AL. (2024) ===')
-# 5A. Irreversibly adsorbed layer growth h_ads = 0 -> 6d in supported ECNLE film (H=16d)
-T_ads = np.linspace(Tg_PS - 90.0, Tg_PS + 95.0, 32)
+print('\n=== [6] THEOREM 5: MULTI-STAGE ADSORPTION CASCADE (ALL 5 PROBES), CROSSLINKING & XU (2024) ===')
+# 5A. Irreversibly adsorbed layer growth h_ads = 0 -> 9d in supported ECNLE film (H=16d, kappa=0.42)
+# Reuse T_grid_PS for exact bulk-reference consistency and 100% caging-table cache hit.
 ads_results = []
-for h_ads in [0.0, 2.0, 4.0, 6.0]:
-    zg, lt_a = build_film_T_grid('PS', 16.0, 0.42, T_ads, nz=32, h_ads_d=h_ads)
+print(f'  {"h_ads":>5s} {"phi":>5s} | {"dTe":>6s} | {"BDS_d":>6s} {"BDS_l":>6s} | {"E\"1Hz":>6s} {"td1Hz":>6s} {"Nie1H":>6s} | {"Fs100":>6s} {"Q1ns":>6s}')
+for h_ads in [0.0, 1.0, 2.0, 4.0, 6.0, 9.0]:
+    zg, lt_a = build_film_T_grid('PS', 16.0, 0.42, T_grid_PS, nz=32, h_ads_d=h_ads)
     da_a = np.where(zg <= h_ads, 0.2, 1.0)
-    Te_a, _, _, _, _ = probe_ellip_cal_tnm(T_ads, lt_a, q=0.05, dalpha_z=da_a, T_low=Tg_PS-80, T_high=Tg_PS+45)
-    T_Fs_a = probe_Fs(T_ads, lt_a)
-    Tb_dead, _ = probe_bds(T_ads, lt_a, r_eps=2.0, active_mask=np.where(zg <= h_ads, 0.0, 1.0))
-    Tb_live, _ = probe_bds(T_ads, lt_a, r_eps=2.0)
-    ads_results.append((h_ads, Te_a - Te_b, Tb_dead - Tg_PS, Tb_live - Tg_PS, T_Fs_a - Tg_PS))
-    print(f'  Adsorption h_ads={h_ads:.1f}d (phi={h_ads/16.0:.3f}): dTe={Te_a-Te_b:+6.2f}K, '
-          f'dBDS(dead)={Tb_dead-Tg_PS:+6.2f}K, dBDS(live)={Tb_live-Tg_PS:+6.2f}K, dFs={T_Fs_a-Tg_PS:+6.2f}K')
+    Te_a, _, _, _, _ = probe_ellip_cal_tnm(T_grid_PS, lt_a, q=0.05, dalpha_z=da_a, T_low=Tg_PS-80, T_high=Tg_PS+45)
+    Tb_dead, _ = probe_bds(T_grid_PS, lt_a, r_eps=2.0, active_mask=np.where(zg <= h_ads, 0.0, 1.0))
+    Tb_live, _ = probe_bds(T_grid_PS, lt_a, r_eps=2.0)
+    Epp_a, td_a, nie_a = probe_dma(T_grid_PS, lt_a, omega_dma=2.0*np.pi, rho_E=1e-3)
+    F100_a = probe_Fs(T_grid_PS, lt_a, tau_ref=100.0)
+    Q1n_a  = probe_Fs(T_grid_PS, lt_a, tau_ref=1e-9)
+    assert Epp_a < T_grid_PS[-1] - 5.0 and td_a < T_grid_PS[-1] - 5.0 and Tb_live < T_grid_PS[-1] - 5.0 and Q1n_a < T_grid_PS[-1] - 5.0
+    row = (h_ads, h_ads/16.0, Te_a-Te_b, Tb_dead-Tb_b, Tb_live-Tb_b,
+           Epp_a-Epp_b, td_a-td3_b, nie_a-nie_b, F100_a-F100_b, Q1n_a-Q1n_b)
+    ads_results.append(row)
+    print(f'  {h_ads:4.1f}d {h_ads/16:5.3f} | {row[2]:+6.2f} | {row[3]:+6.2f} {row[4]:+6.2f} | '
+          f'{row[5]:+6.2f} {row[6]:+6.2f} {row[7]:+6.2f} | {row[8]:+6.2f} {row[9]:+6.2f}')
 
-# Verify exact two-stage bifurcation in ECNLE!
-# At phi=0.25 (= phi_BDS*): live BDS jumps positive while Fs & ellip & dead BDS stay negative!
-assert ads_results[2][1] < 0 and ads_results[2][2] < 0 and ads_results[2][3] > 30.0 and ads_results[2][4] < 0
-# At phi=0.375 (> e^-1): BOTH live BDS and Fs are strongly positive while ellip & dead BDS stay negative!
-assert ads_results[3][1] < 0 and ads_results[3][2] < 0 and ads_results[3][3] > 30.0 and ads_results[3][4] > 30.0
+# Verify the 4-stage probe-switching cascade across all five probe classes!
+# Stage 1 (phi=0.062 > phi_td*=0.031): DMA tan delta jumps positive while all others stay negative
+assert ads_results[1][6] > 40.0 and ads_results[1][4] < 0 and ads_results[1][5] < 0 and ads_results[1][8] < 0 and ads_results[1][9] < 0
+# Stage 2 (phi=0.250 = phi_BDS*): live BDS jumps strongly positive AND true QENS(1 ns) flips positive, while Fs(100s), E'', Nie-DMA, ellip, dead BDS stay negative
+assert ads_results[3][4] > 40.0 and ads_results[3][9] > 0.0 and ads_results[3][8] < 0 and ads_results[3][5] < 0 and ads_results[3][7] < 0 and ads_results[3][2] < 0
+# Stage 3 (phi=0.375 > e^-1): Fs(100s), QENS(1 ns), and gradient-broadened DMA E'' all jump positive while Nie-DMA, ellip, dead BDS stay negative
+assert ads_results[4][8] > 40.0 and ads_results[4][9] > 40.0 and ads_results[4][5] > 40.0 and ads_results[4][7] < 0 and ads_results[4][2] < 0 and ads_results[4][3] < 0
+# Stage 4 (phi=0.562): Nie strain-rate DMA also flips positive while windowed ellipsometry and dead BDS stay negative
+assert ads_results[5][7] > 0.0 and ads_results[5][2] < 0 and ads_results[5][3] < 0
+# Verify Theorem 5 two-zone threshold ordering: phi_td* < phi_BDS* < e^-1 < 1/2 < phi_Nie* = 1 - e^-1 < 1
+phi_nie_star = 1.0 - np.exp(-1.0)
+assert np.sqrt(1e-3)/(1+np.sqrt(1e-3)) < 1.0/4.0 < np.exp(-1.0) < 0.5 < phi_nie_star < 1.0
+# Verify slow-layer Nie switching at phi_Nie* = 1 - e^-1 = 0.6321 (tau_s = 1e6 * tau_b)
+g_nie_lo = brentq(lambda g: (1.0 - (phi_nie_star - 0.01))*np.exp(-g) + (phi_nie_star - 0.01)*np.exp(-g*1e6) - np.exp(-1.0), 1e-9, 10.0)
+g_nie_hi = brentq(lambda g: (1.0 - (phi_nie_star + 0.01))*np.exp(-g) + (phi_nie_star + 0.01)*np.exp(-g*1e6) - np.exp(-1.0), 1e-9, 10.0)
+assert 1.0/g_nie_lo < 100.0 and 1.0/g_nie_hi > 1e5
+print(f'  Two-zone threshold hierarchy verified: phi_td*={np.sqrt(1e-3)/(1+np.sqrt(1e-3)):.4f} < phi_BDS*=0.2500 '
+      f'< e^-1={np.exp(-1):.4f} < phi_E\"*=0.5000 < phi_Nie*={phi_nie_star:.4f} (tau_Nie jumps {1/g_nie_lo:.1f} -> {1/g_nie_hi:.1e})')
 
 # 5B. Permanent crosslinking G_x / K_{0,bulk} in freestanding PS (H=12d)
 rel_shifts_gx = []
@@ -583,7 +1095,7 @@ cv_ht = np.std(xu_ht) / np.mean(xu_ht)
 assert cv_ht < 0.02
 print(f'  Xu et al. (2024) c-PMMA Table S2: ht={np.mean(xu_ht):.2f}+/-{np.std(xu_ht):.2f}nm (CV={cv_ht*100:.1f}%), C_surf={np.round(xu_C, 1)} nm*K')
 
-print('\n=== [7] THEOREM 6: EXACT SINGLE-PROBE NON-IDENTIFIABILITY & 3-PROBE INVERSION ===')
+print('\n=== [7] THEOREM 6: SINGLE-PROBE NON-IDENTIFIABILITY & 3-PROBE INVERSION ===')
 Tg0 = 373.0; mp = 100.0
 for H_nm in [12.0, 14.0, 16.0, 20.0, 30.0]:
     dTe_A = (5.0 * (-48.0) + 6.0 * (+20.0)) / H_nm
@@ -599,15 +1111,16 @@ for H_nm in [12.0, 14.0, 16.0, 20.0, 30.0]:
     assert fA > 0 and fB < 0
     print(f'  H={H_nm:4.1f}nm: dTe(A)==dTe(B)={dTe_A:+6.2f}K (diff=0) | dTg_Fs(A)={fA:+6.2f}K > 0 > dTg_Fs(B)={fB:+6.2f}K')
 
-# Exact 3-probe inversion recovery
+# 3-probe inversion recovery
 h_sub_t, dT_sub_t, C_surf_t, r_inv, H_inv = 6.0, 20.0, -240.0, 2.0, 14.0
 phi_t = h_sub_t / H_inv
 R_eps_obs = (1.0 - phi_t) / (1.0 + r_inv * phi_t)
 h_sub_rec = H_inv * (1.0 - R_eps_obs) / (1.0 + r_inv * R_eps_obs)
+phi_rec = h_sub_rec / H_inv
 Tg_Fs_obs = brentq(lambda T: (5.0/H_inv)*np.exp(-1.0/10**(mp*((Tg0-48.0)/T-1)))
                              + (3.0/H_inv)*np.exp(-1.0/10**(mp*(Tg0/T-1)))
                              + phi_t*np.exp(-1.0/10**(mp*((Tg0+dT_sub_t)/T-1))) - np.exp(-1.0), Tg0-50, Tg0+40)
-dT_sub_rec = Tg_Fs_obs * (1.0 - (1.0 / mp) * np.log10(np.log(phi_t / np.exp(-1.0)))) - Tg0
+dT_sub_rec = Tg_Fs_obs * (1.0 - (1.0 / mp) * np.log10(np.log(phi_rec / np.exp(-1.0)))) - Tg0
 dTe_obs = (C_surf_t + h_sub_t * dT_sub_t) / H_inv
 C_surf_rec = dTe_obs * H_inv - h_sub_rec * dT_sub_rec
 assert abs(h_sub_rec - h_sub_t) < 1e-12

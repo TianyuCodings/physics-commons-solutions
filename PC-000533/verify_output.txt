@@ -1,27 +1,53 @@
-Running PC-000533 verification suite (workers=24)...
+Running PC-000533 verification suite (workers=64)...
 
-=== MODULE 1: Exact 1-Loop RFIM Integral & LPA-FRG Mapping (d_u = 7/2) ===
+=== MODULE 1: Compressible Eshelby Kernel, 1-Loop Integrals (d_u = 7/2), Zero-p Map & Finite-p Breakdown ===
+  First-principles Navier check of compressible G^E(q) (d=2,3; lam/mu=0,1,10): max_err=4.44e-16
   1-sector I3 (d=2, kappa=1.0, r=1e-04): num=9.947184e+03, exact=9.947184e+03, ratio=1.000000
   1-sector I3 (d=2, kappa=0.5, r=1e-04): num=1.406744e+04, exact=1.406744e+04, ratio=1.000000
   1-sector I3 (d=3, kappa=1.0, r=1e-04): num=4.973592e-01, exact=4.973592e-01, ratio=1.000000
   1-sector I3 (d=3, kappa=0.5, r=1e-04): num=7.033721e-01, exact=7.033721e-01, ratio=1.000000
   Full 2-sector I3 (d=2, r=1e-4) / (2*I3_1sec) = 1.000050
   Full 2-sector I3 (d=3, r=1e-4) / (2*I3_1sec) = 1.003220
-  LPA-FRG mapping d=2 -> D_eff=3: I_n^(esh)/I_n^(iso) for n=3,4,5 = [1.0, 1.0, 1.0]
-  LPA-FRG mapping d=3 -> D_eff=5: I_n^(esh)/I_n^(iso) for n=3,4,5 = [3.141593, 3.141593, 3.141593]
+  Zero-p 1-sector map d=2 -> D_eff^(0)=3: I_n^(esh)/I_n^(iso) for n=3,4,5 = [1.0, 1.0, 1.0]
+  Zero-p 1-sector map d=3 -> D_eff^(0)=5: I_n^(esh)/I_n^(iso) for n=3,4,5 = [3.141593, 3.141593, 3.141593]
+  Finite-p breakdown (d=2, r=c=g_E=1, kappa=1/4, p along soft axis vs isotropic D=3):
+    p=0.05: J_esh(p)/J_esh(0)=0.993672 vs J_iso(p)/J_iso(0)=0.999375 (diff=-0.005704)
+    p=0.10: J_esh(p)/J_esh(0)=0.979989 vs J_iso(p)/J_iso(0)=0.997506 (diff=-0.017517)
+    p=0.25: J_esh(p)/J_esh(0)=0.920148 vs J_iso(p)/J_iso(0)=0.984615 (diff=-0.064468)
+    p=0.50: J_esh(p)/J_esh(0)=0.817381 vs J_iso(p)/J_iso(0)=0.941176 (diff=-0.123796)
+  Exact d=2 small-p non-analytic asymptote: 1 - J_esh(p)/J_esh(0) ~ (3/4)*p^2*(ln(4/p) - 1), C_2_exact=0.2897208:
+    p=1.0e-04: (1-J/J0)/p^2=7.1974760, minus (3/4)ln(1/p)=0.2897207 (exact 0.2897208)
+    p=1.0e-03: (1-J/J0)/p^2=5.4705321, minus (3/4)ln(1/p)=0.2897156 (exact 0.2897208)
+    p=1.0e-02: (1-J/J0)/p^2=3.7432621, minus (3/4)ln(1/p)=0.2893845 (exact 0.2897208)
+  Exact small-p curvature ratio C_ratio(d) = (4d-5)/(d-2):
+    d=3   (D=5): C_ratio(p=1e-4)=6.999527 vs exact 7.000000 | at p=0.50: J_esh/J0=0.908393 vs J_iso5/J0=0.979915 (diff=-0.071521)
+    d=7/2 (D=6): C_ratio(p=1e-3)=5.999894 vs exact 6.000000
+  2-loop perturbative anomalous dimensions (eps = 2*(d_c - d), vs isotropic eta = etabar = +1/54*eps^2 = +0.018519*eps^2):
+    m=2 dipolar pure (d=3-eps/2, analytic): eta_perp = +4/243*eps^2 = +0.016461*eps^2
+    m=2 dipolar RFIM (d=4-eps/2)          : eta_perp = +0.013542*eps^2, etabar_perp = +0.008834*eps^2 (etabar-eta = -0.004708*eps^2)
+    m=1 elastic pure (d=5/2-eps/2)        : B2/A1^2=-0.072629 => eta_perp = -0.005380*eps^2 (-0.290515 * eps^2/54)
+    m=1 Eshelby RFIM (d=7/2-eps/2)        : B2_RF/A1^2=-0.307656, B2_Del/A1^2=+0.733090 (mom-space +0.733243)
+    m=1 Eshelby RFIM (d=7/2-eps/2)        : eta_perp = -0.017092*eps^2 (-0.922967 * eps^2/54), etabar_perp = -0.047760*eps^2, etabar-eta = -0.030668*eps^2
+    3D FFT sunrise sign check (py=0.436): m=1 pure dS2=+1.294e-04 (>0), m=1 RF dS2=+1.849e-06 (>0), m=2 dip dS2=-3.734e-05 (<0)
+  Algebraic check: D_eff(d=3/2) = 2 - eta_perp/4; at d=2 with D=3 RFIM (eta=0.5153, etabar=1.0280): D_eff=2.7424, D_eff-4+etabar=-0.2296 < 0
 
 === MODULE 2: Exact Lenticular vs Rectangular & |q_par|^1 Wall Energies ===
+  2D L=1024 BZ normalization I_2d=0.636619 vs exact 2/pi=0.636620 (ratio=0.999998)
   2D L=1024 Ly=20 Lx= 80 | E_rect/Ly^2=3.4888 (2*ln=2.7726) | E_lent/Ly^2=3.0961 vs exact=3.1583 (ratio=0.9803)
   2D L=1024 Ly=20 Lx=160 | E_rect/Ly^2=4.6661 (2*ln=4.1589) | E_lent/Ly^2=3.8275 vs exact=3.8991 (ratio=0.9816)
   2D L=1024 Ly=20 Lx=240 | E_rect/Ly^2=5.2893 (2*ln=4.9698) | E_lent/Ly^2=4.0789 vs exact=4.2048 (ratio=0.9701)
-  2D |q_par|^1 domain-wall E_wall/(L A^2 q0 / I2) for k=1..4: [0.962, 0.9631, 0.9442, 0.925]
-  3D L=64 penny (Ly=6, Lpar=32): E_lat=2810.57, E_cont=2961.71, ratio=0.9490
+  2D |q_par|^1 domain-wall E_wall/(L A^2 q0 / I2) for k=1..4: [0.9620, 0.9631, 0.9442, 0.9250]
+  3D L=64 penny (Ly=6, Lpar=32, r=0.1875): E_lat=2810.57, E_cont(exact finite-r)=2961.71, ratio=0.9490 (A3(r)/A3_asym=0.6984)
 
-=== MODULE 3: Exact Slab-Field Theorem (Strain vs Stress Control) ===
-  d=2 (L=64, w=10): max_err interior=8.88e-16, boundary=1.33e-15, exterior=9.99e-16
-  d=3 (L=24, w=6): max_err interior=8.88e-16, boundary=4.44e-16, exterior=8.88e-16
+=== MODULE 3: Exact Lattice Slab-Field, Hamiltonian & Local-Field Identities ===
+  d=2 (L=64, w=10, lam=1.00, nn_z=0.00): slab_err(int=8.88e-16, bdy=1.33e-15, adj=2.22e-16, ext=9.99e-16) | rand_err(dH=6.59e-14, dh=2.08e-16)
+  d=2 (L=64, w=10, lam=0.50, nn_z=0.00): slab_err(int=8.88e-16, bdy=8.88e-16, adj=2.78e-16, ext=7.22e-16) | rand_err(dH=4.43e-14, dh=2.34e-16)
+  d=2 (L=64, w= 1, lam=0.50, nn_z=0.00): slab_err(int=0.00e+00, bdy=0.00e+00, adj=1.11e-16, ext=7.63e-17) | rand_err(dH=4.30e-14, dh=2.26e-16)
+  d=3 (L=24, w= 6, lam=1.00, nn_z=0.00): slab_err(int=8.88e-16, bdy=4.44e-16, adj=4.44e-16, ext=8.88e-16) | rand_err(dH=1.55e-13, dh=7.98e-17)
+  d=3 (L=24, w= 6, lam=0.50, nn_z=0.00): slab_err(int=1.78e-15, bdy=1.33e-15, adj=8.33e-16, ext=8.88e-16) | rand_err(dH=1.56e-13, dh=1.93e-16)
+  d=3 (L=16, w= 4, lam=0.50, nn_z=0.20): slab_err(int=8.88e-16, bdy=0.00e+00, adj=5.55e-17, ext=4.44e-16) | rand_err(dH=3.31e-14, dh=2.22e-16)
 
-=== MODULE 4: Sharp c=0 vs c>0 Dichotomy (d_l=3/2 vs d_l^band=3) ===
+=== MODULE 4: Sharp c=0 vs c>0 Dichotomy in 2D and 3D Eshelby-RFIM ===
   2D c=0 L= 16: R_c(L)=0.414, R_c/(ln(L)/sqrt(L))=0.597
   2D c=0 L= 32: R_c(L)=0.286, R_c/(ln(L)/sqrt(L))=0.467
   2D c=0 L= 64: R_c(L)=0.258, R_c/(ln(L)/sqrt(L))=0.496
@@ -30,33 +56,44 @@ Running PC-000533 verification suite (workers=24)...
   2D c>0 L= 64 R=0.70: <dmb>=0.907, chi_b= 4.76, w_ratio=L<dm>/<dmb>=7.87
   2D c>0 L=128 R=0.70: <dmb>=0.883, chi_b=12.18, w_ratio=L<dm>/<dmb>=12.86
   2D c>0 band-width scaling exponent (L=32..128): w ~ L^0.588 (sublinear < 0.75)
-  3D c=0 L=12: <dmb>@R=0.30=1.728 (ordered!), chi_b@R=0.40= 16.76
-  3D c=0 L=16: <dmb>@R=0.30=1.823 (ordered!), chi_b@R=0.40= 34.63
-  3D c=0 L=20: <dmb>@R=0.30=1.866 (ordered!), chi_b@R=0.40= 53.52
+  3D c=0 L=12: R_c(pk)=0.418 (boot 0.429+/-0.020), max(chi_b)= 21.8, <dmb>@(0.28,0.36,0.40,0.44,0.52)=(1.795,1.606,1.313,1.144,0.617)
+  3D c=0 L=16: R_c(pk)=0.433 (boot 0.432+/-0.007), max(chi_b)= 40.7, <dmb>@(0.28,0.36,0.40,0.44,0.52)=(1.833,1.635,1.341,1.012,0.450)
+  3D c=0 L=20: R_c(pk)=0.412 (boot 0.415+/-0.012), max(chi_b)= 58.8, <dmb>@(0.28,0.36,0.40,0.44,0.52)=(1.875,1.693,1.320,0.896,0.312)
 
 === MODULE 5: Anisotropic Critical Structure Factor S_ava(q_perp, q_par) ===
-  2D strain L=128 R=0.92 | ny=12 q_perp=0.5890 S(q_perp,0)=  1.017 dq_int=0.1309 dq_int/q_perp^2=0.377
-  2D strain L=128 R=0.92 | ny=16 q_perp=0.7854 S(q_perp,0)=  0.435 dq_int=0.2223 dq_int/q_perp^2=0.360
-  2D strain L=128 R=0.92 | ny=20 q_perp=0.9817 S(q_perp,0)=  0.219 dq_int=0.3534 dq_int/q_perp^2=0.367
-  2D strain L=128 R=0.92 | ny=24 q_perp=1.1781 S(q_perp,0)=  0.132 dq_int=0.4815 dq_int/q_perp^2=0.347
-  2D strain L=128 R=0.92 | ny=28 q_perp=1.3744 S(q_perp,0)=  0.092 dq_int=0.5580 dq_int/q_perp^2=0.295
-  2D strain RESOLVED FIT (ny=12..28): zeta(int)=1.760, zeta(HWHM)=2.579 (theory 1.74-2.0, iso=1.0), S~q_perp^(-2.855)
+  2D strain L=128 R=0.92 | ny=12 q_perp=0.5890 S(q_perp,0)=  1.017 dq_int=0.1309 dq_HWHM=0.0407 dq_int/q_perp^2=0.377
+  2D strain L=128 R=0.92 | ny=16 q_perp=0.7854 S(q_perp,0)=  0.435 dq_int=0.2223 dq_HWHM=0.0662 dq_int/q_perp^2=0.360
+  2D strain L=128 R=0.92 | ny=20 q_perp=0.9817 S(q_perp,0)=  0.219 dq_int=0.3534 dq_HWHM=0.1500 dq_int/q_perp^2=0.367
+  2D strain L=128 R=0.92 | ny=24 q_perp=1.1781 S(q_perp,0)=  0.132 dq_int=0.4815 dq_HWHM=0.2566 dq_int/q_perp^2=0.347
+  2D strain L=128 R=0.92 | ny=28 q_perp=1.3744 S(q_perp,0)=  0.092 dq_int=0.5580 dq_HWHM=0.2735 dq_int/q_perp^2=0.295
+  2D strain FIT (7 pts, ny=12,14,16,18,20,24,28): zeta(int)=1.760, zeta(HWHM)=2.579, S~q_perp^(-2.855)
+  2D local slopes (ny=12->16->20->24->28): int=[1.840, 2.077, 1.696, 0.956], HWHM=[1.693, 3.665, 2.945, 0.415]
   2D strain G_ava(r=64): G_par=+0.2204 vs G_perp=-0.0250
-  3D stress L=24 R=1.48 | ny=4 q_y=1.0472 dqx=0.1796 dqz=0.4003 dqz/dqx=2.229 (theory 2.000)
-  3D stress L=24 R=1.48 | ny=5 q_y=1.3090 dqx=0.2422 dqz=0.4871 dqz/dqx=2.011 (theory 2.000)
-  3D stress L=24 R=1.48 | ny=6 q_y=1.5708 dqx=0.4226 dqz=1.0554 dqz/dqx=2.497 (theory 2.000)
+  2D strain L=64 lam=1 R=0.92 (same q_perp, ny=6..14): zeta(int)=1.312, zeta(HWHM)=1.247, loc_int=[0.751, 1.159, 1.943, 1.793] | G_par(32)=+0.2215 vs G_perp(32)=-0.0357
+  2D stress L=64 lam=0 R=0.92 (same q_perp, ny=6..14): zeta(int)=1.450, zeta(HWHM)=1.673, loc_int=[0.898, 2.930, -0.025, 1.841] | G_par(32)=+0.3414 vs G_perp(32)=-0.1188
+  3D stress L=24 R=1.48 | ny=4 q_y=1.0472 dqx=0.1796 dqz=0.4003 dqz/dqx=2.229 (bare 2*sqrt(kappa)=2.000)
+  3D stress L=24 R=1.48 | ny=5 q_y=1.3090 dqx=0.2422 dqz=0.4871 dqz/dqx=2.011 (bare 2*sqrt(kappa)=2.000)
+  3D stress L=24 R=1.48 | ny=6 q_y=1.5708 dqx=0.4226 dqz=1.0554 dqz/dqx=2.497 (bare 2*sqrt(kappa)=2.000)
+  3D stress mean dqz/dqx (ny=4..6) = 2.246 (bare 2*sqrt(kappa)=2.000)
   3D stress G_ava(r=12): G_x=+0.1233, G_z=+0.1358, G_y=-0.0733
 
-=== MODULE 6: 3D Overshoot R_o, Stress R_c^stress, and lambda-Scaling Collapse ===
-  3D strain L=20 R=1.25: overshoot=0.11690
-  3D strain L=20 R=1.35: overshoot=0.07091
-  3D strain L=20 R=1.40: overshoot=0.03666
-  3D strain L=20 R=1.45: overshoot=0.00029
-  3D strain L=20 R=1.50: overshoot=0.00000
-  3D strain L=20 R=1.60: overshoot=0.00000
-  3D stress (lam=0) L=12: <dm>@1.30=1.339, chi_m@1.40= 169.8, chi_m@1.48= 123.4, <dm>@1.65=0.354
-  3D stress (lam=0) L=16: <dm>@1.30=1.487, chi_m@1.40= 390.5, chi_m@1.48= 191.7, <dm>@1.65=0.274
-  3D stress (lam=0) L=20: <dm>@1.30=1.485, chi_m@1.40= 656.3, chi_m@1.48= 357.0, <dm>@1.65=0.209
+=== MODULE 6: 3D Overshoot R_o, Stress FSS, lambda-Scaling & Uniaxial Control ===
+  3D strain L=20 R=1.25: overshoot=0.11690 (boot 0.12456+/-0.00730)
+  3D strain L=20 R=1.35: overshoot=0.07091 (boot 0.07308+/-0.00627)
+  3D strain L=20 R=1.40: overshoot=0.03666 (boot 0.04115+/-0.00570)
+  3D strain L=20 R=1.45: overshoot=0.00029 (boot 0.00543+/-0.00603)
+  3D strain L=20 R=1.50: overshoot=0.00000 (boot 0.00212+/-0.00459)
+  3D strain L=20 R=1.60: overshoot=0.00000 (boot 0.00001+/-0.00028)
+  3D stress FSS L=12 (ns=144): R_pk(chi_m)=1.367 (boot 1.367+/-0.012, max chi_m= 202.0) | R_pk(chi_b)=1.395 (boot 1.395+/-0.021) | <dm>@(1.36,1.44,1.56)=(1.080,0.853,0.520)
+  3D stress FSS L=16 (ns= 96): R_pk(chi_m)=1.395 (boot 1.394+/-0.008, max chi_m= 490.4) | R_pk(chi_b)=1.404 (boot 1.405+/-0.016) | <dm>@(1.36,1.44,1.56)=(1.221,0.821,0.425)
+  3D stress FSS L=20 (ns= 64): R_pk(chi_m)=1.378 (boot 1.387+/-0.018, max chi_m= 728.0) | R_pk(chi_b)=1.446 (boot 1.422+/-0.040) | <dm>@(1.36,1.44,1.56)=(1.234,0.871,0.372)
+  3D stress FSS L=24 (ns= 48): R_pk(chi_m)=1.418 (boot 1.422+/-0.015, max chi_m=1212.3) | R_pk(chi_b)=1.470 (boot 1.458+/-0.032) | <dm>@(1.36,1.44,1.56)=(1.387,0.826,0.354)
+  3D stress FSS extrapolations R_pk(chi_m, L) = R_c^stress(inf) - a * L^(-1/nu):
+    1/nu=0.81: point-fit=1.468+/-0.034 (chi2/2dof=1.21) | boot-mean-fit=1.479+/-0.034 (chi2/2dof=0.70) | joint-boot SE=0.031
+    1/nu=1.00: point-fit=1.453+/-0.027 (chi2/2dof=1.19) | boot-mean-fit=1.463+/-0.027 (chi2/2dof=0.70) | joint-boot SE=0.025
+    1/nu=1.20: point-fit=1.443+/-0.023 (chi2/2dof=1.18) | boot-mean-fit=1.451+/-0.023 (chi2/2dof=0.71) | joint-boot SE=0.021
+    1/nu=1.60: point-fit=1.430+/-0.018 (chi2/2dof=1.17) | boot-mean-fit=1.436+/-0.018 (chi2/2dof=0.74) | joint-boot SE=0.017
+    chi_b check (1/nu=1.00, point-fit): R_c^stress(inf) = 1.515 +/- 0.055 (chi2/2dof=0.65)
   3D lam-scaling L=12 lam=0.5000 (L/lam= 24.0): R_c(pk)=0.900, R(<dmb>=0.7)=1.042
   3D lam-scaling L=12 lam=0.2500 (L/lam= 48.0): R_c(pk)=1.056, R(<dmb>=0.7)=1.188
   3D lam-scaling L=12 lam=0.1250 (L/lam= 96.0): R_c(pk)=1.173, R(<dmb>=0.7)=1.272
@@ -67,17 +104,26 @@ Running PC-000533 verification suite (workers=24)...
   3D lam-scaling L=20 lam=0.5000 (L/lam= 40.0): R_c(pk)=1.073, R(<dmb>=0.7)=1.140
   3D lam-scaling L=20 lam=0.2500 (L/lam= 80.0): R_c(pk)=1.218, R(<dmb>=0.7)=1.239
   3D lam-scaling L=20 lam=0.1250 (L/lam=160.0): R_c(pk)=1.304, R(<dmb>=0.7)=1.330
-  3D lambda-scaling FIT (R_o=1.455):
-    from chi_b peak : slope=-0.6036 => nu_eff=1.657 (theory gamma+nu_perp=1.844), R^2=0.9435
+  3D lambda-scaling FIT (anchored to R_o=1.455):
+    from chi_b peak : slope=-0.6036 => nu_eff=1.657, R^2=0.9435
     from <dmb>=0.70 : slope=-0.6963 => nu_eff=1.436, R^2=0.9735
-  Rossi et al. 3D Fig.S9b anchored to R_o=1.44: slope=-0.4535 (nu_eff=2.205), R^2=0.9994
+  Vector-extracted Rossi et al. 3D Fig.S9b anchored to R_o=1.44: slope=-0.4554 (nu_eff=2.196), R^2=0.9997
+  3D Uniaxial vs Biaxial control (identical G_max=2.520 and leading S_Y small-angle form -(4kx^2+kz^2)/ky^2):
+    BIAXIAL  L=12 lam=1.00 (Gmax=2.520, I3=0.6695): R_c(pk)=0.624 (boot 0.634+/-0.053), max(chi_b)= 17.6, @R=0.65: <dmb_y>=0.713 vs <dmb_x>=0.608
+    BIAXIAL  L=16 lam=1.00 (Gmax=2.520, I3=0.6700): R_c(pk)=0.743 (boot 0.740+/-0.049), max(chi_b)= 27.8, @R=0.75: <dmb_y>=0.689 vs <dmb_x>=0.699
+    BIAXIAL  L=12 lam=0.25 (Gmax=2.520, I3=0.6695): R_c(pk)=1.068 (boot 1.070+/-0.011), max(chi_b)= 16.3, @R=1.15: <dmb_y>=0.609 vs <dmb_x>=0.523
+    BIAXIAL  L=16 lam=0.25 (Gmax=2.520, I3=0.6700): R_c(pk)=1.193 (boot 1.193+/-0.005), max(chi_b)= 26.0, @R=1.20: <dmb_y>=0.564 vs <dmb_x>=0.547
+    UNIAXIAL L=12 lam=1.00 (Gmax=2.520, I3=0.7874): R_c(pk)=0.513 (boot 0.497+/-0.038), max(chi_b)= 22.8, @R=0.65: <dmb_y>=0.920 vs <dmb_x>=0.161
+    UNIAXIAL L=16 lam=1.00 (Gmax=2.520, I3=0.7879): R_c(pk)=0.655 (boot 0.678+/-0.070), max(chi_b)= 39.1, @R=0.75: <dmb_y>=1.135 vs <dmb_x>=0.155
+    UNIAXIAL L=12 lam=0.25 (Gmax=2.520, I3=0.7874): R_c(pk)=1.158 (boot 1.168+/-0.053), max(chi_b)= 10.7, @R=1.15: <dmb_y>=0.970 vs <dmb_x>=0.338
+    UNIAXIAL L=16 lam=0.25 (Gmax=2.520, I3=0.7879): R_c(pk)=1.226 (boot 1.227+/-0.045), max(chi_b)= 15.0, @R=1.20: <dmb_y>=0.983 vs <dmb_x>=0.265
 
 === MODULE 7: 2D Lattice EPM (Rossi PRL 2022, c=0): Multi-Yield vs Single-Yield & lambda-Scaling ===
   2D EPM c=0 L=32: Multi-yield <dnb>@(0.10,0.15,0.20)=(0.951,0.838,0.661) | Single-yield=(0.920,0.743,0.580)
   2D EPM c=0 L=64: Multi-yield <dnb>@(0.10,0.15,0.20)=(0.948,0.801,0.580) | Single-yield=(0.896,0.670,0.364)
-  2D EPM L=32 lam=1.000: R_c=0.200, <dnb>@R=0.32=0.386
-  2D EPM L=32 lam=0.500: R_c=0.313, <dnb>@R=0.32=0.509
-  2D EPM L=32 lam=0.250: R_c=0.309, <dnb>@R=0.32=0.546
-  2D EPM L=32 lam=0.125: R_c=0.288, <dnb>@R=0.32=0.626
+  2D EPM L=32 lam=1.000: R_c(chi_b)=0.204, R(<dnb>=0.50)=0.244, <dnb>@R=0.32=0.386
+  2D EPM L=32 lam=0.500: R_c(chi_b)=0.313, R(<dnb>=0.50)=0.324, <dnb>@R=0.32=0.509
+  2D EPM L=32 lam=0.250: R_c(chi_b)=0.309, R(<dnb>=0.50)=0.358, <dnb>@R=0.32=0.546
+  2D EPM L=32 lam=0.125: R_c(chi_b)=0.288, R(<dnb>=0.50)=0.390, <dnb>@R=0.32=0.626
 
-ALL PC-000533 VERIFICATION ASSERTIONS PASSED in 98.1s!
+ALL PC-000533 VERIFICATION ASSERTIONS PASSED in 80.2s!

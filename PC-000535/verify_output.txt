@@ -1,34 +1,44 @@
-==============================================================================
-PC-000535 STANDALONE VERIFICATION SUITE
-==============================================================================
+================================================================================
+PC-000535 STANDALONE VERIFICATION SUITE (REVISION 3)
+================================================================================
 
---- SECTION 1: Pillar 1 Exact Arbitrary-Concentration Enskog-Darcy Theory ---
+--- SECTION 1: Pillar 1 Arbitrary-Concentration Enskog-Darcy & kappa_1 Closures ---
   [PASS #01] Non-singular 3-susceptibility decomposition identity exact to 0.00e+00
-  [PASS #02] Exact x1->0 reduction to Garzo (2008/2012) tracer formula (max diff = 7.36e-06)
-  [PASS #03] Monodisperse invariance Lambda = -6.12e-12 (with g*=-2, Pi_g*=-3)
-  [PASS #04] Exact dilute undriven reduction to Brey et al. (PRL 2005) cubic & sign (max diff = 1.89e-09)
-  [PASS #05] Gas-fluidized (Psi_g=-1) crossover exact at rho_1/rho_2 = kappa1*phi (k1=1: +3350/-3312; k1=3/2: +4116/-4047)
+  [PASS #02] Wide-range kappa_1/kappa_2 stress test (210 pts, w in [0.01,100]): mom err AJ=2.2e-16, Br=5.6e-16; mono=4.000000/4.000000; finite-w intruder (phi=0.2,w=2): AJ=2.0000, Br=2.9530 (sqrt(k2)/R1=0.2569); Mobius (phi=0.55,w=50): AJ=1.0003, Br=1.5060 (sqrt(k2)/R1=0.00133); dilute rel diff=7.39e-04; close-pack Br(2/3-)=1.5000/1.5000, AJ(1-)=1.0000/1.0000
+  [PASS #03] Identical-species invariance with DEFAULT closures (phi=0.25, x1=0.3, g*=-2, Pi_g*=-3): AJ-Stokes Lambda=-6.12e-12, Brinkman Lambda=-6.12e-12 (fixes old kappa1=1.0 bug which gave Lambda=+3.2143)
+  [PASS #04] Polydisperse LBM drag benchmark (HVK05/BHK07/YS09): mom err HVK=2.2e-16, BHK(Eq.1b)=3.3e-16 (raw BHK violates by up to +0.0983; mono +0.0512 at phi=0.2, +0.0320 at phi=0.5); vs YS09/GGG23 tracer (42 states phi=0.1-0.4, w=1.5-4): Brinkman mean=3.74% (max 10.04%; phi>=0.20 mean=2.59%) vs HVK05 8.80%, BHK07 14.55%, AJ-Stokes 36.13%; dense-bed [Stokes,Brinkman] bracketing (phi=0.40-0.55): HVK05 142/144 (98.6%), BHK07 138/144 (95.8%; 108/108=100% for phi>=0.45, Brinkman-vs-BHK mean 3.62%); Mobius w=50 large-intruder breakdown: BHK07=3.476 (raw 3.635) vs Brinkman 1.5060, HVK05 1.0164; phi=0.20 M_c: YS09=[2.46, 4.905, 13.786], HVK05=[2.475, 4.8, 12.6], BHK07=[2.61, 5.377, 16.065]
+  [PASS #05] Exact x1->0 reduction to Garzo & Vega Reyes (PRE 2012 Eqs. 7, 11-14) tracer formula (max diff = 7.36e-06)
+  [PASS #06] Exact dilute undriven reduction to Brey et al. (PRL 2005) cubic & sign (max diff = 1.89e-09)
+  [PASS #07] Gas-fluidized (Psi_g=-1, phi=0.5, w=2) crossover exact at rho_1/rho_2 = kappa_1*phi: AJ-Stokes (k1=1.2500, M_c=5.000: +3801/-3747); Brinkman (k1=1.7385, M_c=6.954: +4310/-4230)
 
---- SECTION 2: Pillar 1 Benchmarks on HQL (2001) & Schroter (2006) ---
-  [PASS #06] HQL (2001) MD phase diagram (phi=0.45): Arbitrary-Conc Enskog = 25/25 (2D), 8/8 (3D) = 33/33 (100.0%) vs Tracer Garzo = 23/25, 7/8 = 30/33 (90.9%)
-  [PASS #07] Schroter (2006) Table II T_L/T_S: pred=[1.49, 2.56, 8.72] vs MD=[1.3+/-0.1, 2.9+/-0.6, 8.9+/-3.8]
-  [PASS #08] Schroter Fig 8 zero-param test: finite-x1 suppresses |G_baro| by 13.6x at phi=0.52 (-0.0312 vs tracer -0.4248), expanding BNE window |g*_c| from 7.30 (tracer) to 18.39 (arb-conc; at g*=-10: +0.26 BNE vs -1.15 RBNE); Fig 8: 80 Hz=+1.16/dL (BNE), 15 Hz=-6.66/dL (RBNE)
-  [PASS #09] Schroter Fig 11 periodic-BC: G_baro<0 for all w=1.5,2,3 (phi=0.10: [-0.653, -1.056, -1.105]; phi=0.20: [-0.441, -0.643, -0.526], non-monotonic weakening at w=3 matching p_per=0.268,0.271,0.382)
-  [PASS #10] Schroter Fig 13 V_L/V_S trend: |G_baro| decreases monotonically with V_L/V_S: [-0.877, -0.553, -0.42, -0.346, -0.312]
+--- SECTION 2: Actual Gomez Gonzalez & Garzo (2023) Eq. (100) Comparison ---
+  [PASS #08] GGG (2023) Eq. (100) audit (phi=0.2, Tex*=0.1, |g*|->inf): mono Lambda=-8.38e-10; alpha=1.0 agrees with dry Garzo to 0.0001% (M_c=[1.991, 3.595, 9.235]); alpha=0.8 M_c=[1.976, 3.542, 9.039] shifts by [0.2, -1.2, -2.8]% vs undriven dry Garzo [1.972, 3.585, 9.302] (GGG Fig. 14 ref) and by [-5.9, -9.9, -15.5]% vs stochastically driven dry Garzo [2.1, 3.931, 10.691]
+  [PASS #09] Macroscopic dP_g/dz effect absent in GGG (2023): fluidization (Psi_g=-1, phi=0.2, a=0.8) shifts M_c to [1.875, 3.2, 7.8] (AJ-Stokes) / [2.409, 4.725, 12.974] (Brinkman); downward seepage (Psi_g=+5, phi=0.1, rho_r=0.05, w=2) flips BNE->RBNE (GGG23=+20592, dry=+21170 -> Pillar 1=-20095)
 
---- SECTION 3: Pillar 2 Compressible Darcy-Knudsen-Boyle PDE (Mobius 2004) ---
-  [PASS #11] Zero-param 101 kPa PDE kinematics: t_flight=76.00 ms (obs ~70 ms), dPb_min=-2034.4 Pa => a_light=-2.77g (Mobius Fig 4a obs: -2.85g)
-  [PASS #12] Analytical peak-sinking pressure P_peak = sqrt(P_w * P_II) = 2.42 kPa (P_w=1.147 kPa, tau_II=27.45 ms, P_II=5.12 kPa; Mobius obs peak: 2.7 kPa)
-  [PASS #13] Compressible Part-II impulse attenuation at hs=5.5 cm: 13.7% at 27 kPa, 84.1% at 2.7 kPa
-  [PASS #14] Non-monotonic smooth-cell sinking peak at P=2.7 kPa: hc(0.049)/D = 101:0.95 < 27:1.05 < 2.7:1.20 > 0.67:0.60 > 0.13:0.15
-  [PASS #15] Mobius Fig 3 54-pt MAE: Compressible PDE=0.134D (smooth 0.160D, rough 0.067D) < Incompressible Darcy=0.227D < Dry/Stokes-only=0.378D
-  [PASS #16] Mobius 594-state phase classification: Compressible PDE=558/594 (93.9%) > Incompressible=535/594 (90.1%) > Dry=492/594 (82.8%)
+--- SECTION 3: Pillar 1 Benchmarks on HQL (2001) & Schroter (2006) ---
+  [PASS #10] HQL (2001) 33 MD points (parity check): HQL y=x^(1/(D-1))=33/33 (100.0%), Jenkins-Yoon=33/33 (100.0%), Present Arb-Conc Enskog=33/33 (100.0% across phi=0.30-0.45; phi=0.20:30/33, phi=0.50:32/33) vs Tracer Garzo=30/33 (90.9% at phi=0.45)
+  [PASS #11] Schroter (2006) Table II T_L/T_S: pred=[1.49, 2.56, 8.72] vs MD=[1.3+/-0.1, 2.9+/-0.6, 8.9+/-3.8]
+  [PASS #12] Schroter Fig. 9 (gran_temp.ps) zero-param test: finite-x1 suppresses |G_baro| by 13.6x at phi=0.52 (-0.0312 vs tracer -0.4248), expanding |g*_c| from 7.30 to 18.39 (at g*=-10: +0.26 BNE vs -1.15 RBNE); Fig. 9: 80 Hz mid=+1.11/dL (z=2: arb +0.38 BNE vs tracer -5.33 RBNE), 15 Hz=-6.68/dL (RBNE)
+  [PASS #13] Schroter Fig. 11 periodic-BC: G_baro<0 for all w=1.5,2,3 (phi=0.10: [-0.653, -1.056, -1.105]; phi=0.20: [-0.441, -0.643, -0.526], non-monotonic weakening at w=3 matching p_per=0.268,0.271,0.382)
+  [PASS #14] Schroter Fig. 13 V_L/V_S trend: |G_baro| decreases monotonically with V_L/V_S: [-0.877, -0.553, -0.42, -0.346, -0.312]
 
---- SECTION 4: Pillar 3 Cross-Experiment Dimensionless Regime Boundaries ---
-  [PASS #17] Zero-parameter Air-vs-Dry boundary Pi_air = min(Pi_w, Psi_0) >= 0.5 separates 9/9 (100%) landmark experiments
-  [PASS #18] Schroter 15 Hz A=3.25 d_L zero-param inelastic flight height = 11.15 d_L (gran_temp.ps MD: 10.9-13.8 d_L)
-  [PASS #19] Schroter Fig 11/12 convective-to-Enskog ratio dv/|G_baro| increases monotonically w=1.5,2,3: [1.21, 3.7, 4.36] (explaining rigid-wall RBNE->BNE flip at w=3 while periodic stays RBNE)
+--- SECTION 4: Pillar 2 Compressible Darcy-Knudsen-Boyle PDE (Mobius 2004/2005) ---
+  [PASS #15] Zero-param 101 kPa PDE kinematics: t_flight=76.00 ms (obs ~70 ms), dPb_min=-2034.4 Pa (|dPb|/P_w=1.7744) => a_light=-2.77g (obs: -2.85g PRL Fig. 4a, -2.75g PRE Fig. 13a/14)
+  [PASS #16] Analytical peak P_peak=sqrt(P_w*P_II)=2.42 kPa (P_w=1.147, tau_II=27.45 ms, P_II=5.12 kPa; obs 2.7 kPa); Part-II attenuation: 13.7% (27 kPa), 84.1% (2.7 kPa)
+  [PASS #17] PDE numerical verification: discrete gas mass err=6.55e-12 across 0.13-101 kPa; grid/dt refinement (40->80, dt/2) max diff: t_fl=0.050 ms, dPb_min=0.046%, I1(55)=0.06%, I2(55)=0.39%
+  [PASS #18] Independent Fig. 2 endpoint derivation (Delta_H=30 mm, |dPb_101|/P_w=1.7744): smooth (0.462 mm, 3.16) [exact EPS: (0.4695 mm, 3.262)], rough (3.000 mm, 2.03) [exact EPS: (2.9183 mm, 2.014)]
+  [PASS #19] Fig. 2 & permeability sensitivity audit (55 pts / 48 plotted): nominal=0.132D (48-pt 0.147D); exact EPS=0.132D (sm 0.161, rg 0.059); 2-eq w/ 0.13kPa=0.131D (sm 0.160, rg 0.059; 48-pt 0.148D); exp-int=0.149D (sm 0.189, rg 0.050); local-k(Pg)=0.131D (48-pt 0.147D), no-Klinkenberg 48-pt=0.147D; measured 27kPa override (obs 174.6 vs ansatz 429.0 taps)=0.165D (sm 0.208, rg 0.059; 48-pt 0.184D; peak preserved 1.20>0.80D); smooth-only fit (0.80ms, 105mm) OOS rough=0.066D
+  [PASS #20] Full PRL Fig. 2 intermediate-pressure validation (zero intermediate fit): rough 5-pt (101,47,13,6.7,0.13 kPa) nominal rel err=[-2.0, 16.7, 50.9, 83.2, 14.3]% (MRE=33.4%, 2-eq EPS=31.7%); smooth 4-pt (101,40[PRE],27,0.13 kPa) rel err=[-1.3, 71.0, 142.5, 28.8]% (3-pt PRL MRE=57.5% / 2-eq 48.5%, 4-pt=60.9% / 2-eq 54.7%); Part-II |I2(55)| 2-endpoint diagnostic cuts rough MRE 31.7%->8.8% ([0.0, 13.1, 18.5, 12.5, 0.0]%) while smooth 27 kPa remains +119.5% (3-pt MRE 39.8%)
+  [PASS #21] All-PRL-Fig.2 calibration sensitivity on Fig. 3 (48-pt / 55-pt MAE): OLS-T sm=(0.602mm,2.91) rg=(4.545mm,2.56) [Fig.2 MRE sm=35.3%,rg=23.1%] => fixed 0.168D/0.148D (92.2%/93.2%, pk=True), re-adapted(1.10ms,85mm) 0.141D/0.126D (94.1%/94.7%, pk=True); Log-T sm=(0.565mm,2.38) rg=(3.416mm,1.66) [Fig.2 MRE sm=31.1%,rg=18.7%] => fixed 0.181D/0.160D (91.5%/92.6%, pk=True), re-adapted(1.20ms,95mm) 0.140D/0.125D (94.1%/94.7%, pk=True); Rel-T sm=(0.532mm,1.57) rg=(3.372mm,1.44) [Fig.2 MRE sm=23.9%,rg=17.4%] => fixed 0.214D/0.188D (89.8%/91.1%, pk=False), re-adapted(1.40ms,65mm) 0.138D/0.127D (94.1%/94.7%, pk=True)
+  [PASS #22] Smooth-applied-to-rough cross-test: 55-pt rough MAE jumps 0.063D -> 0.502D (overall 0.132D -> 0.260D); 48-plotted rough MAE jumps 0.077D -> 0.603D (overall 0.147D -> 0.289D), showing wall-specific convective inputs are essential
+  [PASS #23] Non-monotonic smooth-cell peak at 2.7 kPa: hc(0.049)/D = 101:0.95 < 27:1.05 < 2.7:1.20 > 0.67:0.60 > 0.13:0.15
+  [PASS #24] Mobius Fig. 3 vs Internal Ablations — 48 plotted markers (528 states): PDE=0.147D (sm 0.173, rg 0.077; 493/528=93.4%) < Incomp Ablation=0.191D (sm 0.233, rg 0.077; 484/528=91.7%) < Null (hc=D)=0.425D (sm 0.526, rg 0.154; 426/528=80.7%); 55 pts incl. 7 caption 0.13 kPa pts (605 states): PDE=0.132D (sm 0.160, rg 0.063; 569/605=94.0%) < Incomp=0.223D (sm 0.275, rg 0.094; 546/605=90.2%) < Null=0.371D (sm 0.472, rg 0.125; 503/605=83.1%)
 
-==============================================================================
-ALL 19/19 VERIFICATION ASSERTIONS PASSED in 0.52 s!
-==============================================================================
+--- SECTION 5: Pillar 3 Cross-Experiment Dimensionless Regime Boundaries ---
+  [PASS #25] Zero-parameter Air-vs-Dry Pi_air=min(Pi_w, Psi_0) >= 0.5 separates 9/9 (100%) landmark regimes; Mobius PRE 2005 Fig. 9 glass (0.25,0.5,1,2 mm) Pi_air=[7.53, 1.88, 0.47, 0.12] (2 mm tapioca crossover=0.25)
+  [PASS #26] Schroter 15 Hz A=3.25 d_L zero-param e_bed=0 bouncing-ball (Fig. 9 frame, z=0 lowest plate): z_to=3.71, dz_ball=11.15, z_apex=14.86 d_L; steady-state <z_base>=9.78 d_L (<z_COM>~10.78 d_L vs Fig. 9 MD COM arrows 10.90/13.80 d_L)
+  [PASS #27] Schroter Fig. 8/11/12 convective-to-Enskog ratio dv/|G_baro| increases monotonically w=1.5,2,3: [1.21, 3.7, 4.36] (explaining rigid-wall RBNE->BNE flip at w=3 while periodic stays RBNE)
+
+================================================================================
+ALL 27/27 VERIFICATION ASSERTIONS PASSED in 2.17 s!
+================================================================================

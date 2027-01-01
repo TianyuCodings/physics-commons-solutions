@@ -1,37 +1,76 @@
-=== [1] BULK ECNLE CALIBRATION & FRAGILITY CONTRAST (PIB, PS, PC) ===
-  PIB: Tg=246.88K, phi_g=0.6427, m= 70.9, Fe/(FB+Fe)=0.43, surf_contrast=10.44dec, z(-0.5dec)=7.57nm
-  PS : Tg=425.55K, phi_g=0.6151, m=108.2, Fe/(FB+Fe)=0.62, surf_contrast=11.98dec, z(-0.5dec)=11.02nm
-  PC : Tg=399.28K, phi_g=0.6020, m=122.4, Fe/(FB+Fe)=0.69, surf_contrast=12.48dec, z(-0.5dec)=9.88nm
+=== [1] BULK ECNLE CALIBRATION, FRAGILITY & TIMESCALE CONTRAST COMPRESSION ===
+  PIB: Tg=216.81K, phi_g=0.6646, m= 52.0, Fe/(FB+Fe)=0.23, surf_contrast= 8.91dec, z(-0.5dec)=5.79nm
+  PS : Tg=425.58K, phi_g=0.6151, m=108.1, Fe/(FB+Fe)=0.62, surf_contrast=11.98dec, z(-0.5dec)=11.02nm
+  PC : Tg=423.94K, phi_g=0.5889, m=140.3, Fe/(FB+Fe)=0.75, surf_contrast=12.83dec, z(-0.5dec)=10.92nm
+  PS timescale scan (100 s -> 100 ps QENS):
+    100 s (Tg)        : T_bulk=425.58K, phi=0.6151, Fe/(FB+Fe)=0.62, surf_contrast=11.98dec
+    1 Hz DMA (1/2pi s): T_bulk=437.88K, phi=0.6092, Fe/(FB+Fe)=0.58, surf_contrast= 9.76dec
+    10 ns (NSE)       : T_bulk=493.98K, phi=0.5828, Fe/(FB+Fe)=0.38, surf_contrast= 3.73dec
+    1 ns (QENS-BS)    : T_bulk=509.02K, phi=0.5758, Fe/(FB+Fe)=0.33, surf_contrast= 2.82dec
+    100 ps (ToF-QENS) : T_bulk=529.07K, phi=0.5667, Fe/(FB+Fe)=0.27, surf_contrast= 1.89dec
 
-=== [2] THEOREM 1: FINITE-WINDOW TNM ELLIPSOMETRY, CALORIMETRY & COOLING RATE ===
-  PS H=12d (13.9nm):  kap | dTe(win) | dTe(wide) | dTc(clmp) | dT_BDS(l) | dT_BDS(d) |   dT_Fs |   dT_ar | Thm1_err
-                    0.00 |   -30.30 |    -30.30 |    -30.30 |    -15.94 |    -15.94 |  -21.44 |  -16.93 |  2.3e-13
-                    0.30 |   -24.40 |    -24.40 |    -24.40 |    -13.89 |    -13.89 |  -17.17 |  -14.53 |  5.7e-14
-                    0.42 |   -20.47 |    -20.47 |    -20.47 |    -12.18 |    -12.18 |  -13.88 |  -12.76 |  1.7e-13
-                    0.60 |   -17.41 |    -14.92 |    -14.92 |     -8.76 |     -9.10 |   -8.84 |  +10.88 |  5.7e-14
-                    0.80 |   -15.09 |     -9.08 |    -12.51 |     -8.41 |     -8.41 |   -5.99 |  +43.69 |  1.1e-13
-                    1.00 |   -13.81 |     -3.52 |    -12.53 |     -8.07 |     -8.07 |   -3.12 |  +74.47 |  0.0e+00
+=== [2] THEOREM 1 & ALL FIVE PROBES ON SUPPORTED ECNLE PS (H=12d, q=0.05 K/s) ===
+  Bulk PS refs: Te=424.67K, BDS=425.58K, DMA_E"(1Hz)=437.88K, DMA_td(1Hz,1e-3)=445.80K, DMA_td(1Hz,1e-1)=440.39K, DMA_Nie(1Hz)=437.88K
+                Fs(100s)=425.58K, NSE(10ns)=493.98K, QENS(1ns)=509.02K, ToF(100ps)=529.07K
+   kap | dTe(c) dTe(w)    dTc | BDS(l) BDS(d) |  E"1Hz   td-3   td-1  Nie1H |  Fs100  Q10ns   Q1ns  Q100p |  Ar100 | Thm1err
+  0.00 | -30.29 -30.28 -30.29 | -16.00 -16.00 | -15.18 -15.73 -15.67 -37.24 | -21.49 -23.00 -23.65 -24.72 | -16.96 | 5.7e-14
+  0.30 | -24.40 -24.39 -24.40 | -13.85 -13.85 | -13.11 -13.37 -13.40 -24.53 | -17.18 -17.23 -17.41 -17.77 | -14.61 | 1.1e-13
+  0.42 | -20.47 -20.46 -20.47 | -12.31 -12.31 | -11.67 -11.46 -11.65 -15.62 | -13.95 -11.86 -11.74 -11.78 | -12.81 | 0.0e+00
+  0.60 | -17.41 -14.91 -14.92 |  -8.70  -9.31 |  -8.41 +17.83  -8.50 -14.54 |  -8.91  -6.46  -5.99  -5.47 | +10.85 | 1.1e-13
+  0.80 | -15.08  -9.07 -12.50 |  -8.32  -8.33 |  -8.18 +53.15  -8.44 -14.07 |  -6.00  -2.92  -2.21  -1.25 | +43.67 | 1.1e-13
+  1.00 | -13.81  -3.51 -12.52 |  -8.01  -8.01 |  -8.06 +86.03  -8.28 -13.61 |  -3.19  +0.19  +1.01  +2.20 | +74.40 | 0.0e+00
   Cooling-rate q scan & Cauchy-Schwarz bound (PS, H=12d, kappa=0.8, clamped substrate):
-    q= 0.001 K/s: Tg_b=418.57K | dTe=-14.35K, dTc= -8.69K, |Te-Tc|=5.66K <= CS=7.81K
-    q= 0.010 K/s: Tg_b=422.08K | dTe=-15.37K, dTc=-10.15K, |Te-Tc|=5.22K <= CS=7.51K
-    q= 0.100 K/s: Tg_b=425.81K | dTe=-16.07K, dTc=-11.26K, |Te-Tc|=4.81K <= CS=7.24K
-    q= 1.000 K/s: Tg_b=429.79K | dTe=-16.50K, dTc=-12.04K, |Te-Tc|=4.46K <= CS=6.96K
-    q=10.000 K/s: Tg_b=434.08K | dTe=-17.16K, dTc=-13.29K, |Te-Tc|=3.88K <= CS=6.53K
+    q= 0.001 K/s: Tg_b=418.60K | dTe=-14.35K, dTc= -8.69K, |Te-Tc|=5.66K <= CS=7.81K
+    q= 0.010 K/s: Tg_b=422.09K | dTe=-15.37K, dTc=-10.14K, |Te-Tc|=5.22K <= CS=7.51K
+    q= 0.100 K/s: Tg_b=425.81K | dTe=-16.05K, dTc=-11.24K, |Te-Tc|=4.81K <= CS=7.24K
+    q= 1.000 K/s: Tg_b=429.80K | dTe=-16.49K, dTc=-12.03K, |Te-Tc|=4.46K <= CS=6.96K
+    q=10.000 K/s: Tg_b=434.08K | dTe=-17.15K, dTc=-13.28K, |Te-Tc|=3.88K <= CS=6.53K
+  Cooling-rate q scan across 3 decades (PS, H=12d, kappa=1.0, std [Tg-80,Tg+45] vs wide [Tg-80,Tg+105]):
+    q=0.005 K/s: Tg_b=421.02K | std: dTe=-12.96K, dTc=-11.03K, |Te-Tc|=1.93<=CS=3.84K, W_sub=0.386 | wide: dTc(w)= -3.28K, W_sub(w)=1.000
+    q=0.050 K/s: Tg_b=424.67K | std: dTe=-13.81K, dTc=-12.52K, |Te-Tc|=1.29<=CS=3.20K, W_sub=0.272 | wide: dTc(w)= -3.51K, W_sub(w)=0.999
+    q=0.500 K/s: Tg_b=428.57K | std: dTe=-14.38K, dTc=-13.64K, |Te-Tc|=0.74<=CS=2.51K, W_sub=0.167 | wide: dTc(w)= -3.62K, W_sub(w)=0.991
+    q=5.000 K/s: Tg_b=432.76K | std: dTe=-15.16K, dTc=-15.09K, |Te-Tc|=0.07<=CS=1.23K, W_sub=0.041 | wide: dTc(w)= -4.74K, W_sub(w)=0.918
 
-=== [3] THEOREM 2: SERIES-CAPACITOR BDS INTERLACING, VIETA, COLE-COLE & SWITCHING ===
-  Dead-layer Cole-Cole alpha=1.00 (r=2, phi=0.25): tau_eff/tau_b=0.6667, deps_eff/deps_b=0.5000, max_err=1.8e-15
-  Dead-layer Cole-Cole alpha=0.65 (r=2, phi=0.25): tau_eff/tau_b=0.5359, deps_eff/deps_b=0.5000, max_err=1.8e-15
-  Dead-layer Cole-Cole alpha=0.50 (r=2, phi=0.25): tau_eff/tau_b=0.4444, deps_eff/deps_b=0.5000, max_err=1.8e-15
-  N=5 r=0.02: vieta_err=1.8e-15, mean_err=8.2e-14, w_ser[-1]/phi[-1]=1.017, slow_shift=+1.33
-  N=5 r=1.00: vieta_err=0.0e+00, mean_err=5.1e-15, w_ser[-1]/phi[-1]=1.758, slow_shift=+57.88
-  N=5 r=2.00: vieta_err=1.3e-15, mean_err=3.6e-16, w_ser[-1]/phi[-1]=2.346, slow_shift=+102.29
-  N=5 r=4.00: vieta_err=1.3e-15, mean_err=2.0e-15, w_ser[-1]/phi[-1]=3.193, slow_shift=+165.64
-  Peak switch r=0.5: phi_BDS*=0.4000, w_peak(-0.01)=1.195 -> w_peak(+0.01)=0.00012
-  Peak switch r=1.0: phi_BDS*=0.3333, w_peak(-0.01)=1.322 -> w_peak(+0.01)=0.00015
-  Peak switch r=2.0: phi_BDS*=0.2500, w_peak(-0.01)=1.480 -> w_peak(+0.01)=0.00020
-  Peak switch r=3.0: phi_BDS*=0.2000, w_peak(-0.01)=1.570 -> w_peak(+0.01)=0.00025
+=== [2B] MULTI-POLYMER FRAGILITY x FIVE-PROBE SWEEP (PIB, PS, PC; H=12d, kappa in {0.00, 0.42, 1.00}) ===
+  PIB bulk QENS(1ns)=313.13K (1.444*Tg), Fe/(FB+Fe)@1ns=0.05, ToF(100ps)=335.93K
+  PC  bulk QENS(1ns)=487.28K (1.149*Tg), Fe/(FB+Fe)@1ns=0.52, ToF(100ps)=502.20K
+  Poly  kap | dTe(c) dTe(w)    dTc | BDS(l) BDS(d) |  E"1Hz   td-3   td-1  Nie1H |  Fs100  Q10ns   Q1ns  Q100p |  span  Wsub spread
+  PIB  0.00 | -16.98 -16.97 -16.98 |  -7.74  -7.74 |  -7.09  -7.49  -7.44 -18.40 | -10.79 -13.20 -14.14 -15.57 |  9.40 0.741  11.31
+  PS   0.00 | -30.29 -30.28 -30.29 | -16.00 -16.00 | -15.18 -15.73 -15.67 -37.24 | -21.49 -23.00 -23.65 -24.72 | 10.41 0.560  22.06
+  PC   0.00 | -29.56 -29.56 -29.56 | -14.69 -14.69 | -14.14 -14.74 -14.61 -36.66 | -20.07 -22.32 -23.12 -24.30 | 10.16 0.587  22.52
+  PIB  0.42 | -11.02 -11.01 -11.02 |  -5.72  -5.72 |  -5.15  -5.02  -5.16  -7.65 |  -6.84  -6.03  -6.22  -6.64 |  9.74 1.000   6.00
+  PS   0.42 | -20.47 -20.46 -20.47 | -12.31 -12.31 | -11.67 -11.46 -11.65 -15.62 | -13.95 -11.86 -11.74 -11.78 | 11.08 1.000   9.01
+  PC   0.42 | -18.66 -18.65 -18.66 | -10.18 -10.18 |  -9.41  -8.96  -9.57 -14.30 | -11.10 -11.16 -11.43 -11.88 | 11.67 1.000   9.70
+  PIB  1.00 |  -7.84  -3.85  -7.41 |  -3.27  -3.28 |  -2.75 +56.68  -3.41  -5.43 |  -0.76  +2.54  +3.16  +3.93 | 24.28 0.598  64.53
+  PS   1.00 | -13.81  -3.51 -12.52 |  -8.01  -8.01 |  -8.06 +86.03  -8.28 -13.61 |  -3.19  +0.19  +1.01  +2.20 | 40.24 0.272  99.84
+  PC   1.00 | -12.64  -1.53 -11.58 | +86.70  -7.13 |  -7.57 +91.07 +91.24 -12.98 |  -1.47  -0.10  +0.20  +0.73 | 58.90 0.208 104.22
+  Fragility summary at kappa=1.0 (H=12d): PIB: phi(tau>1e2*tb)=0.219, dTe/Tg=-3.62%, spread/Tg=29.76% | PS: phi(tau>1e2*tb)=0.250, dTe/Tg=-3.24%, spread/Tg=23.46% | PC: phi(tau>1e2*tb)=0.281, dTe/Tg=-2.98%, spread/Tg=24.58%
+
+=== [3] THEOREM 2: SERIES-CAPACITOR BDS & PARALLEL-LAMINATE OSCILLATORY DMA ===
+  BDS dead-layer Cole-Cole alpha=1.00 (r=2, phi=0.25): tau_eff/tau_b=0.6667, deps_eff/deps_b=0.5000, max_err=1.8e-15
+  BDS dead-layer Cole-Cole alpha=0.65 (r=2, phi=0.25): tau_eff/tau_b=0.5359, deps_eff/deps_b=0.5000, max_err=1.8e-15
+  BDS dead-layer Cole-Cole alpha=0.50 (r=2, phi=0.25): tau_eff/tau_b=0.4444, deps_eff/deps_b=0.5000, max_err=1.8e-15
+  BDS N=5 r=0.02: vieta_err=1.8e-15, mean_err=8.2e-14, w_ser[-1]/phi[-1]=1.017, slow_shift=+1.33
+  BDS N=5 r=1.00: vieta_err=0.0e+00, mean_err=5.1e-15, w_ser[-1]/phi[-1]=1.758, slow_shift=+57.88
+  BDS N=5 r=2.00: vieta_err=1.3e-15, mean_err=3.6e-16, w_ser[-1]/phi[-1]=2.346, slow_shift=+102.29
+  BDS N=5 r=4.00: vieta_err=1.3e-15, mean_err=2.0e-15, w_ser[-1]/phi[-1]=3.193, slow_shift=+165.64
+  BDS peak switch r=0.5: phi_BDS*=0.4000, w_peak(-0.01)=1.195 -> w_peak(+0.01)=0.00012
+  BDS peak switch r=1.0: phi_BDS*=0.3333, w_peak(-0.01)=1.322 -> w_peak(+0.01)=0.00015
+  BDS peak switch r=2.0: phi_BDS*=0.2500, w_peak(-0.01)=1.480 -> w_peak(+0.01)=0.00020
+  BDS peak switch r=3.0: phi_BDS*=0.2000, w_peak(-0.01)=1.570 -> w_peak(+0.01)=0.00025
+  DMA switch Cole-Cole b=1.0 rho_E=1e-03: phi_td*=0.0307, td_slow/td_core=1.00000, w_td(-0.005)=0.1632 -> w_td(+0.005)=1.65e-11
+  DMA switch Cole-Cole b=1.0 rho_E=1e-02: phi_td*=0.0909, td_slow/td_core=1.00000, w_td(-0.005)=0.3082 -> w_td(+0.005)=3.09e-11
+  DMA switch Cole-Cole b=1.0 rho_E=1e-01: phi_td*=0.2403, td_slow/td_core=1.00000, w_td(-0.005)=0.5582 -> w_td(+0.005)=5.58e-11
+  DMA switch Cole-Cole b=0.7 rho_E=1e-03: phi_td*=0.0307, td_slow/td_core=1.00000, w_td(-0.005)=0.0750 -> w_td(+0.005)=7.64e-12
+  DMA switch Cole-Cole b=0.7 rho_E=1e-02: phi_td*=0.0909, td_slow/td_core=1.00000, w_td(-0.005)=0.1862 -> w_td(+0.005)=1.87e-11
+  DMA switch Cole-Cole b=0.7 rho_E=1e-01: phi_td*=0.2403, td_slow/td_core=1.00000, w_td(-0.005)=0.4348 -> w_td(+0.005)=4.35e-11
+  DMA switch HN a=0.7,g=0.5  rho_E=1e-03: phi_td*=0.0307, td_slow/td_core=0.99977, w_td(-0.005)=0.1557 -> w_td(+0.005)=1.59e-11
+  DMA switch HN a=0.7,g=0.5  rho_E=1e-02: phi_td*=0.0909, td_slow/td_core=0.99972, w_td(-0.005)=0.3974 -> w_td(+0.005)=3.98e-11
+  DMA switch HN a=0.7,g=0.5  rho_E=1e-01: phi_td*=0.2403, td_slow/td_core=0.99963, w_td(-0.005)=0.9758 -> w_td(+0.005)=9.77e-11
+  DMA sensitivity (rho_E=1e-3, ideal=0.0307): T-sweep m_s!=m_b=0.0307 (invariant), E_r(T)~T=0.0348, beta_s=0.5/beta_b=1.0=0.2221, E_gs/E_gb=2=0.0154
 
 === [4] THEOREM 3: F_s(q0,t) SIGN-INVERSION BOUNDARY & ZDS EQ. (4) REPAIR ===
+  Sign-inversion boundary (Tg_unb=0.99, Delta_surf=0.5dec): phi_inv=0.2925 -> Tg_Fs=1.000000
   Sign-inversion boundary (Tg_unb=0.98, Delta_surf=1.0dec): phi_inv=0.3636 -> Tg_Fs=1.000000
   Sign-inversion boundary (Tg_unb=0.96, Delta_surf=2.0dec): phi_inv=0.3679 -> Tg_Fs=1.000000
   phi_sub=0.20 (sub  ): Tg_Fs=0.9553 | ZDS_Eq4=0.9764 (err=-0.2236) | unidentifiable (subcritical)
@@ -40,29 +79,45 @@
   phi_sub=0.42 (super): Tg_Fs=1.1706 | ZDS_Eq4=1.4753 (err=+0.2753) | NL_repair=1.2000 (err=-0.0000)
   phi_sub=0.50 (super): Tg_Fs=1.1827 | ZDS_Eq4=1.4153 (err=+0.2153) | NL_repair=1.2000 (err=+0.0000)
   phi_sub=0.60 (super): Tg_Fs=1.1894 | ZDS_Eq4=1.3491 (err=+0.1491) | NL_repair=1.2000 (err=+0.0000)
+  General-theta check (theta=0.20): phi_inv=0.1776 -> Tg_Fs=1.000000 | super phi=0.35 -> NL_repair=1.2000
 
-=== [5] THEOREM 4: QUANTITATIVE AUDIT OF NIE ET AL. (NAT. COMMUN. 2026) ZENODO DATA ===
-  Fig.6b/6c PMMA: R2_int(MSD)=0.9819, R2_sqrt(sigma)=0.9650, G_eff=24.86MPa, eta_eff=59.7mPa*s, b/sdiff^2=0.0199nm^-1, surf_ex=+9.0%
-  Fig.6b/6c PS  : R2_int(MSD)=0.9991, R2_sqrt(sigma)=0.9871, G_eff=13.02MPa, eta_eff=31.2mPa*s, b/sdiff^2=0.0241nm^-1, surf_ex=+6.8%
-  Fig.6b/6c PVC : R2_int(MSD)=0.9897, R2_sqrt(sigma)=0.9875, G_eff= 7.80MPa, eta_eff=18.7mPa*s, b/sdiff^2=0.0246nm^-1, surf_ex=+10.1%
-  Fig.1a PVC global parallel-laminate (N=33): ht_nano=19.65+/-2.91nm (vs Nie Table 1: 29.8nm, ratio=1.52x, analytical 1/(1-e^-1)=1.582)
+=== [5] THEOREM 4: QUANTITATIVE AUDIT OF NIE ET AL. (NAT. COMMUN. 2026) ===
+  [4A] Analytical crossovers (tau_surf/tau_0 -> 0):
+       Surface-domination kink (tau_film/tau_0 -> 0): arith h/ht=2.000 (fs=1) vs. par-lam h/ht=5.437 (fs=e^-1) -> ratio=2.718x (= e)
+       Equal-e^-1 crossover (tau_film/tau_0 = e^-1, beta0=1.0): arith h/ht=3.164 (fs=1-e^-1) vs. par-lam h/ht=6.188 (fs=0.3232) -> ratio=1.956x | large-h slope ratio=(e-1)/beta0=1.718x
+       Equal-e^-1 crossover (tau_film/tau_0 = e^-1, beta0=0.7): arith h/ht=3.164 (fs=1-e^-1) vs. par-lam h/ht=7.394 (fs=0.2705) -> ratio=2.337x | large-h slope ratio=(e-1)/beta0=2.455x
+  Fig.1a PVC global parallel-laminate (N=33): ht_nano=19.65+/-2.91nm, beta0=1.18+/-0.31, r=ts/t0=0.0666 (vs Nie Table 1: 29.8nm, emp_ratio=1.52x; bracketed by large-h slope 1.46x and finite-r e^-1 1.72x)
+  Fig.1a PVC model comparison (N=33):
+       2-zone step par-lam (k=4, ht=19.65nm)      : RSS=0.18628, R2=0.8922, RMSE=0.0751, AICc=-158.62
+       Cont. exp par-lam   (k=4, xi=19.75nm)      : RSS=0.10645, R2=0.9384, RMSE=0.0568, AICc=-177.08 (42.9% lower RSS)
+       Global arith KWW    (k=4, ht=29.87nm)      : RSS=0.03800, R2=0.9780, RMSE=0.0339, AICc=-211.08
+       Per-h var-beta KWW  (k=10, empirical)        : RSS=0.02855, R2=0.9835, RMSE=0.0294, AICc=-198.16
   Fig.1a PVC non-monotonic beta(h): 41nm:1.18, 65nm:0.88, 94nm:0.73, 133nm:0.79, 189nm:0.87
-  Fig.1b PS+4%DOP: Nie_arith=13.27nm vs Exact_lam(b0=0.7)= 6.29nm (bias=2.11x)
-  Fig.1b PC      : Nie_arith=24.94nm vs Exact_lam(b0=0.7)=12.60nm (bias=1.98x)
-  Fig.1b PVC     : Nie_arith=29.81nm vs Exact_lam(b0=0.7)=17.44nm (bias=1.71x)
+  Fig.1b PS+4%DOP: arith=13.27nm (R2=0.9834) | b0=1.0: lam= 6.65nm (fit=1.99x, ana=1.90x, R2=0.9747) | b0=0.7: lam= 6.29nm (fit=2.11x, ana=2.10x, R2=0.9843)
+  Fig.1b PC      : arith=24.94nm (R2=0.9941) | b0=1.0: lam=13.08nm (fit=1.91x, ana=1.85x, R2=0.9887) | b0=0.7: lam=12.60nm (fit=1.98x, ana=1.98x, R2=0.9928)
+  Fig.1b PVC     : arith=29.81nm (R2=0.9986) | b0=1.0: lam=17.64nm (fit=1.69x, ana=1.74x, R2=0.9967) | b0=0.7: lam=17.44nm (fit=1.71x, ana=1.78x, R2=0.9702)
   Fig.4b audit: paired Tables 1-2 A=0.0935nm (R2=0.9886) vs raw Zenodo shifted cols A=0.0847nm (R2=-0.4267)
+  [4B] Equilibrium-FDT alternative model on Fig. 6b/6c + Supp. Fig. 8g control (2Lx, 2Ly, Lz/2):
+       Overdamped FDT scaling for Supp. Fig. 8g: sigma_COM(0) x 0.3536, sigma_COM/Lx x 0.1768, tilt (sigma_COM/Lz) x 0.7071
+       PMMA: R2_int(MSD)=0.9819, R2_sqrt(sigma)=0.9650, G_eff=24.86MPa, eta_eff=59.7mPa*s, b/sdiff^2=0.0199nm^-1, surf_ex=+9.0%, sigma(0)=2.16nm -> S8g overdamped=0.76nm (0.354x; viscous-inertial=0.380x)
+       PS  : R2_int(MSD)=0.9991, R2_sqrt(sigma)=0.9871, G_eff=13.02MPa, eta_eff=31.2mPa*s, b/sdiff^2=0.0241nm^-1, surf_ex=+6.8%, sigma(0)=2.74nm -> S8g overdamped=0.97nm (0.354x; viscous-inertial=0.400x)
+       PVC : R2_int(MSD)=0.9897, R2_sqrt(sigma)=0.9875, G_eff= 7.80MPa, eta_eff=18.7mPa*s, b/sdiff^2=0.0246nm^-1, surf_ex=+10.1%, sigma(0)=3.49nm -> S8g overdamped=1.24nm (0.354x; viscous-inertial=0.444x)
 
-=== [6] THEOREM 5: IRREVERSIBLE ADSORPTION, CROSSLINKING & XU ET AL. (2024) ===
-  Adsorption h_ads=0.0d (phi=0.000): dTe=-15.67K, dBDS(dead)= -8.77K, dBDS(live)= -8.77K, dFs=-10.36K
-  Adsorption h_ads=2.0d (phi=0.125): dTe=-14.25K, dBDS(dead)= -8.46K, dBDS(live)= -8.46K, dFs= -7.47K
-  Adsorption h_ads=4.0d (phi=0.250): dTe=-14.46K, dBDS(dead)= -8.77K, dBDS(live)=+69.37K, dFs= -3.50K
-  Adsorption h_ads=6.0d (phi=0.375): dTe=-15.60K, dBDS(dead)= -9.39K, dBDS(live)=+74.92K, dFs=+58.62K
-  Crosslinking G_x/K0=0.00: Tg_bulk=425.55K, dTe(12d)=-25.39K (-5.97%)
-  Crosslinking G_x/K0=0.25: Tg_bulk=434.31K, dTe(12d)=-25.10K (-5.78%)
-  Crosslinking G_x/K0=0.50: Tg_bulk=441.55K, dTe(12d)=-24.91K (-5.64%)
+=== [6] THEOREM 5: MULTI-STAGE ADSORPTION CASCADE (ALL 5 PROBES), CROSSLINKING & XU (2024) ===
+  h_ads   phi |    dTe |  BDS_d  BDS_l |  E"1Hz  td1Hz  Nie1H |  Fs100   Q1ns
+   0.0d 0.000 | -15.67 |  -8.97  -8.97 |  -8.59  -8.46 -11.54 | -10.43  -8.76
+   1.0d 0.062 | -14.72 |  -8.67  -8.67 |  -7.64 +61.14  -9.77 |  -8.53  -6.69
+   2.0d 0.125 | -14.25 |  -8.60  -8.60 |  -7.38 +67.09  -9.51 |  -7.51  -4.68
+   4.0d 0.250 | -14.46 |  -8.77 +69.23 |  -7.47 +74.42  -9.18 |  -3.59  +0.99
+   6.0d 0.375 | -15.60 |  -9.54 +74.95 | +79.16 +80.09  -8.23 | +58.59 +65.99
+   9.0d 0.562 | -19.32 | -11.70 +79.21 | +82.96 +84.26  +3.98 | +74.27 +91.93
+  Two-zone threshold hierarchy verified: phi_td*=0.0307 < phi_BDS*=0.2500 < e^-1=0.3679 < phi_E"*=0.5000 < phi_Nie*=0.6321 (tau_Nie jumps 37.3 -> 2.4e+05)
+  Crosslinking G_x/K0=0.00: Tg_bulk=425.58K, dTe(12d)=-25.38K (-5.96%)
+  Crosslinking G_x/K0=0.25: Tg_bulk=434.35K, dTe(12d)=-25.10K (-5.78%)
+  Crosslinking G_x/K0=0.50: Tg_bulk=441.56K, dTe(12d)=-24.92K (-5.64%)
   Xu et al. (2024) c-PMMA Table S2: ht=7.75+/-0.11nm (CV=1.4%), C_surf=[-150.5 -144.9 -119.7  -86.9] nm*K
 
-=== [7] THEOREM 6: EXACT SINGLE-PROBE NON-IDENTIFIABILITY & 3-PROBE INVERSION ===
+=== [7] THEOREM 6: SINGLE-PROBE NON-IDENTIFIABILITY & 3-PROBE INVERSION ===
   H=12.0nm: dTe(A)==dTe(B)=-10.00K (diff=0) | dTg_Fs(A)=+17.99K > 0 > dTg_Fs(B)= -1.25K
   H=14.0nm: dTe(A)==dTe(B)= -8.57K (diff=0) | dTg_Fs(A)=+16.82K > 0 > dTg_Fs(B)= -0.94K
   H=16.0nm: dTe(A)==dTe(B)= -7.50K (diff=0) | dTg_Fs(A)=+13.36K > 0 > dTg_Fs(B)= -0.76K
@@ -70,4 +125,4 @@
   H=30.0nm: dTe(A)==dTe(B)= -4.00K (diff=0) | dTg_Fs(A)= +0.46K > 0 > dTg_Fs(B)= -0.33K
   3-probe inversion: h_sub=6.000000nm (err=8.9e-16), dT_sub=+20.0000K (err=5.7e-14), C_surf=-240.0000nm*K (err=3.4e-13)
 
-ALL ASSERTIONS PASSED in 46.55s.
+ALL ASSERTIONS PASSED in 17.34s.

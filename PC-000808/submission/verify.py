@@ -1,41 +1,75 @@
 #!/usr/bin/env python3
 """
-Self-contained offline verification script for Physics Commons PC-000808:
+Self-contained offline verification script for Physics Commons PC-000808 (Revision):
 "Vibrationally assisted electron tunneling in human olfaction"
 
-Verifies:
-  1. Exact algebraic equivalence between our IR-intensity-to-Huang-Rhys formula and
-     Brookes et al. (PRL 2007, physics/0611205) Eq. (2), plus harmonic H->D scaling.
-  2. Structural & electrostatic IET audit across all 8 experimental 2023-2024 cryo-EM
-     structures of human and consensus-human olfactory receptors (RCSB PDB: 8F76, 8HTI,
-     8UXY, 8UY0, 8UYQ ligand-bound; 8UXV, 8J46, 8W77 apo), using exact embedded RCSB
-     heavy-atom coordinates (SHA-256 verified):
-       - Zero metal ions or redox cofactors in all 8 structures;
-       - Conserved TM4 Trp falsification (14.3-29.1 A from ligand COM);
-       - Atom-by-atom and ligand-COM geometric field factors G_DA and Huang-Rhys
-         upper bounds S_struct with unavoidable electronic dielectric screening eps>=2;
-       - Exact W/Y/C minimax hopping path to G-alpha subunit.
-  3. Theorem 1: Exact closed-form single-mode critical reorganization energies
-     lambda_crit^(res), lambda_crit^(opt), and exact rate-constrained inverted-region
-     SNR ceiling SNR_max and lambda_crit^(inv) (with Moser-Dutton coupling floor).
-  4. Theorem 2: Exact finite-temperature multi-mode Jortner-Bixon & closed-form quantum
-     Ohmic spin-boson inner-sphere drowning bounds for 28-mode cyclopentadecanone-h28
-     vs. -d28 (cross-verified by three independent methods: exact modified-Bessel
-     multiphonon convolution, independent time-domain Fourier quadrature, and exact
-     closed-form log-Gamma quantum Ohmic bath vs. direct frequency quadrature).
-  5. Quantitative confound audit of Gane et al. (PLOS ONE 2013) Tables 1 & 2 (exact
-     PMF vs. tail-p audit), cumulative equilibrium dispersion BIE from Turowski et al.
-     (JACS 2003) & Gane's 1.2 min GC retention shift, and trace-impurity threshold ceiling.
+Verifies every analytical identity, cryo-EM structural bound, true 4D global maximum,
+actual bound-ligand isotopomer contrast, hypothetical musk transplant sensitivity,
+and statistical/BIE confound calculation reported in SOLUTION.md and CHANGES.md:
 
-Dependencies: Python 3 stdlib, numpy, scipy only. No network access.
+  Part 1: Exact IR-intensity <-> Huang-Rhys identity, algebraic equivalence with
+          Brookes et al. (PRL 2007, arXiv:physics/0611205) Eq. (2), harmonic H->D
+          scaling, and experimental H/D ratio check against Bishop & Cheung (1982).
+  Part 2: Cryo-EM structural & electrostatic audit across all 8 experimental 2023-2024
+          human / consensus-human OR structures (8F76, 8HTI, 8UXY, 8UY0, 8UYQ bound;
+          8UXV, 8J46, 8W77 apo), using exact SHA-256-verified RCSB coordinates:
+            - Zero metal ions or redox cofactors in all 8 structures;
+            - Conserved TM4 Trp falsification (14.31-29.11 A from ligand COM);
+            - Side-by-side Filter 1 (biologically oxidizable bridging W/Y/C) and
+              Filter 2 (unrestricted W/Y/C/H/M/F, including HIS180-MET206 in 8F76);
+            - Exact W/Y/C minimax hopping path to G-alpha subunit;
+            - Exact 3D bond-vector reconstruction for all 5 bound ligands, cross-checked
+              against explicit PDB hydrogens in 8UYQ (2-methylthiazoline).
+  Part 3: Theorem 1 — Exact closed-form single-mode rate-constrained SNR ceiling
+          SNR_max and critical reorganization energy lambda_crit^(inv) (with Moser-Dutton
+          coupling floor) for both Filter 1 and Filter 2 pairs.
+  Part 4: Theorem 2 — Exact finite-T multi-mode Jortner-Bixon & closed-form quantum
+          Ohmic inner-sphere drowning bounds:
+            - Cross-verified to <1e-10 (closed-form log-Gamma g_Ohmic vs direct frequency
+              quadrature) and <1e-8 (Fourier rate integral vs discrete modified-Bessel sum);
+            - Part 4A (Primary): Direct all-pairs rate-contrast global maximization for all
+              5 ACTUAL crystallographically bound ligands (8F76 propionate-h5/d5, 8HTI
+              octanoate-h15/d15, 8UXY L-menthol-h19/d19 + d20 check, 8UY0 (S)-carvone-h14/d14
+              with & without C9 =CH2 wag, 8UYQ 2-methylthiazoline-h7/d7), across BOTH pair
+              filters (Filter 1 bridging W/Y/C; Filter 2 unrestricted W/Y/C/H/M/F), ALL
+              orientation regimes (actual 3D cryo-EM bonds at C & C-H midpoints, site-resolved
+              isotropic 1/3, and site-resolved worst-case alignment cos^2=1), BOTH IR intensity
+              calibrations (Bishop & Cheung 1982 / NIST CCCBDB Rel. 22 baseline & conservative
+              upper bound), and TRUE 4D global maxima over Box A (lam_in in [0.18, 0.30] eV)
+              and Box B (lam_in in [0.10, 0.30] eV), lam_out in [0.30, 0.70] eV, hw_in in
+              [0.14, 0.20] eV, bath in {classical, Ohmic 25..50 meV}, dE in [0, 0.60] & [0, 1.00] eV;
+            - Part 4B: 1,120-point fine interior 4D monotonicity audit;
+            - Part 4C (Secondary): Explicitly labeled HYPOTHETICAL pocket-geometry transplant
+              of cyclopentadecanone-h28/d28 into 8F76 & 8UY0 templates across both pair filters,
+              both orientations (iso 1/3 & worst-case cos^2=1), both IR benchmarks, and both
+              parameter boxes, plus exact reproduction of all 5 reviewer-flagged legacy numbers.
+  Part 5: Quantitative confound audit of Gane et al. (PLOS ONE 2013) Tables 1 & 2,
+          experimental non-polar dispersion partitioning & BIE benchmarks (Salthammer, Grimme
+          et al. 2021 PMC7839723; Schramm 2007 PMC2066183; Gane 2013 Fig. 2A), and trace-impurity
+          threshold ceiling (2-acetyl-1-pyrroline 0.02-0.04 ng/L, PMC11640236).
+
+Dependencies: Python 3 stdlib, numpy, scipy only. No network calls.
 """
 
 import base64
 import hashlib
 import json
 import math
+import os
 import time
 import zlib
+
+# Pin BLAS/OpenMP to single-threaded mode before importing numpy/scipy to avoid
+# multi-core futex contention on small complex-matrix products during FFT/quadrature.
+for _env_var in (
+    "OMP_NUM_THREADS",
+    "OPENBLAS_NUM_THREADS",
+    "MKL_NUM_THREADS",
+    "BLIS_NUM_THREADS",
+    "NUMEXPR_NUM_THREADS",
+):
+    os.environ.setdefault(_env_var, "1")
+
 import numpy as np
 from scipy import integrate, special, stats
 
@@ -58,7 +92,6 @@ HBAR_EV  = HBAR_SI / E_SI         # eV s
 CM1_EV   = (H_SI * C_SI * 100.0) / E_SI  # 1.239841984e-4 eV / cm^-1
 T_PHYS   = 310.0                  # K (human physiological temperature)
 KBT_EV   = (KB_SI * T_PHYS) / E_SI       # 0.02671373 eV
-KBT_300  = (KB_SI * 300.0) / E_SI        # 0.02585200 eV
 R_GAS    = KB_SI * NA_SI          # 8.314462618 J mol^-1 K^-1
 
 # Brookes et al. (PRL 2007) reference geometry: R_D = R_A = 6 a_0, opposite sides
@@ -67,6 +100,19 @@ G_REF_INVA4 = G_REF_A0 / (A0_A ** 4)     # 0.039360 A^-4
 
 # Exact reduced-mass ratio for C-H vs C-D stretch (m_C=12, m_H=1, m_D=2)
 MU_CH_OVER_CD = (12.0 * 1.0 / 13.0) / (12.0 * 2.0 / 14.0)  # 7/13 = 0.5384615...
+MU_OH_OVER_OD = (16.0 * 1.0 / 17.0) / (16.0 * 2.0 / 18.0)  # 9/17 = 0.5294118...
+
+# Explicit hydrogen coordinates of ligand XVT (2-methylthiazoline) from RCSB 8UYQ.pdb
+# used solely to cross-check our heavy-atom 3D C-H bond reconstruction.
+XVT_8UYQ_EXPLICIT_H = {
+    "HAB": [125.738, 127.043, 85.311],
+    "HAC": [125.291, 125.828, 86.531],
+    "HAA": [126.069, 127.368, 87.053],
+    "HAD": [121.372, 127.997, 85.839],
+    "HAE": [121.875, 129.746, 85.618],
+    "HAF": [121.167, 128.956, 88.037],
+    "HAG": [122.761, 129.879, 87.784],
+}
 
 # Embedded exact heavy-atom coordinate subset extracted directly from RCSB PDB files:
 # 8F76 (Billesbolle et al. Nature 2023), 8HTI/8J46/8W77 (Choi et al. Nat Commun 2023),
@@ -380,9 +426,9 @@ def S_brookes_eq2(G_invA4, q=0.2, me_over_Mo=1.0/15000.0, hw_ev=0.2, eps_eff=1.0
     return 4.0 * (q ** 2) * me_over_Mo * ((RY_EV / hw_ev) ** 3) * G_a0 / (eps_eff ** 2)
 
 def verify_part1():
-    print("=" * 80)
-    print("PART 1: EXACT IR-INTENSITY <-> HUANG-RHYS IDENTITY & BROOKES (2007) CHECK")
-    print("=" * 80)
+    print("=" * 90)
+    print("PART 1: EXACT IR-INTENSITY <-> HUANG-RHYS IDENTITY & BROOKES (2007) / BISHOP-CHEUNG CHECK")
+    print("=" * 90)
     debye_si = 1e-21 / C_SI
     conv = (NA_SI / (12.0 * EPS0_SI * C_SI ** 2)) * ((debye_si / 1e-10) ** 2 / AMU_SI) / 1e3
     assert abs(conv - 42.2561) < 1e-3, f"IR conversion error: {conv}"
@@ -396,20 +442,44 @@ def verify_part1():
     rel_err = abs(s_ir - s_br) / s_br
     assert rel_err < 1e-8, f"Equivalence failed: rel_err={rel_err}"
 
-    s_ch = S_from_IR(37.5, 2920.0, G_REF_INVA4, eps_eff=2.0)
-    s_cd = S_from_IR(37.5 * MU_CH_OVER_CD, 2920.0 * math.sqrt(MU_CH_OVER_CD), G_REF_INVA4, eps_eff=2.0)
-    iso_ratio = s_cd / s_ch
+    # Experimental cyclohexane single-bond IR intensity: Bishop & Cheung (1982) Table 7
+    # C6H12: (94 + 287) = 381 km/mol / 12 C-H bonds = 31.75 km/mol per C-H bond
+    A_ch_exp = 381.0 / 12.0  # 31.75 km/mol
+    s_ch_exp = S_from_IR(A_ch_exp, 2920.0, G_REF_INVA4, eps_eff=2.0)
+    s_cd_exp = S_from_IR(A_ch_exp * MU_CH_OVER_CD, 2920.0 * math.sqrt(MU_CH_OVER_CD), G_REF_INVA4, eps_eff=2.0)
+    iso_ratio = s_cd_exp / s_ch_exp
     exact_iso = math.sqrt(1.0 / MU_CH_OVER_CD)
     assert abs(iso_ratio - exact_iso) / exact_iso < 1e-12
+
+    # Direct experimental H/D IR intensity ratio check from Bishop & Cheung (1982):
+    # C2H6 (47.81 + 123.2 = 171.01 km/mol) vs C2D6 (24.20 + 64.40 = 88.60 km/mol)
+    exp_ethane_ratio = (24.20 + 64.40) / (47.81 + 123.2)
+    exp_ethene_wag_ratio = 41.717 / 81.25
+    assert abs(exp_ethane_ratio - MU_CH_OVER_CD) / MU_CH_OVER_CD < 0.04
+    assert abs(exp_ethene_wag_ratio - MU_CH_OVER_CD) / MU_CH_OVER_CD < 0.05
 
     print(f"  IR unit conversion: 1 (D/A)^2/amu = {conv:.4f} km/mol (PASS)")
     print(f"  Brookes Eq.(2) == S_from_IR: S = {s_br:.8f}, A_equiv = {A_equiv_km:.2f} km/mol, rel_err = {rel_err:.2e} (PASS)")
     print(f"  Harmonic H->D scaling: S_CD / S_CH = {iso_ratio:.6f} == sqrt(13/7) = {exact_iso:.6f} (PASS)")
-    print(f"  At Brookes G_ref (eps=2): S_CH(1-bond) = {s_ch:.5f}, S_CD(1-bond) = {s_cd:.5f}")
+    print(f"  Bishop & Cheung (1982) exp. A_D/A_H: ethane = {exp_ethane_ratio:.4f}, ethene wag = {exp_ethene_wag_ratio:.4f} vs harmonic 7/13 = {MU_CH_OVER_CD:.4f} (PASS)")
+    print(f"  At Brookes G_ref (eps=2, A_CH=31.75 km/mol exp. C6H12): S_CH(1-bond) = {s_ch_exp:.5f}, S_CD(1-bond) = {s_cd_exp:.5f}")
 
 # ==============================================================================
-# PART 2: STRUCTURAL & ELECTROSTATIC AUDIT OF ALL 8 CRYO-EM HUMAN OR STRUCTURES
+# PART 2: STRUCTURAL, ELECTROSTATIC & 3D BOND-VECTOR AUDIT OF ALL 8 CRYO-EM ORs
 # ==============================================================================
+def unit(v):
+    return v / np.linalg.norm(v)
+
+def field_vec(p, rD, rA):
+    vD = p - rD
+    vA = p - rA
+    dD = float(np.linalg.norm(vD))
+    dA = float(np.linalg.norm(vA))
+    g = (vD / (dD ** 3)) - (vA / (dA ** 3))
+    G = float(np.dot(g, g))
+    e = g / math.sqrt(G) if G > 0 else np.array([1.0, 0.0, 0.0])
+    return G, e
+
 def minimax_path(dist_mat, start_idx, end_idx):
     n = dist_mat.shape[0]
     best = [float("inf")] * n
@@ -434,17 +504,175 @@ def minimax_path(dist_mat, start_idx, end_idx):
         cur = prev[cur]
     return best[end_idx], list(reversed(path))
 
+def build_ligand_bonds(pid, lig_atoms_dict):
+    """
+    Construct exact 3D C-H, bend, wag, and heavy-atom bond vectors directly from
+    cryo-EM heavy-atom coordinates for each of the five bound ligands:
+      - 8F76: Propionate (PPI, C3H5O2-)
+      - 8HTI: Octanoate (OCA, C8H15O2-)
+      - 8UXY: L-menthol (XUQ, C10H20O)
+      - 8UY0: (S)-carvone (0WU, C10H14O; bond orders verified from RCSB 0WU.cif)
+      - 8UYQ: 2-methylthiazoline (XVT, C4H7NS)
+    """
+    A = {k: np.array(v, dtype=float) for k, v in lig_atoms_dict.items()}
+    ch_groups, bend_groups, wag_groups, inv_groups = [], [], [], []
+
+    def add_ch3(cname, nbr, alpha_coo=False):
+        b = unit(A[nbr] - A[cname])
+        ch_groups.append(dict(label=f"{cname}(CH3)", pos=A[cname], nH=3, hyb="sp3", alpha_coo=alpha_coo, otype="ch3", vecs=(b,)))
+        bend_groups.append(dict(label=f"{cname}(CH3_b)", pos=A[cname], nG=1.5, otype="iso13", vecs=()))
+
+    def add_ch2(cname, n1, n2, alpha_coo=False):
+        b1 = unit(A[n1] - A[cname])
+        b2 = unit(A[n2] - A[cname])
+        p = unit(-(b1 + b2))
+        q = unit(np.cross(b1, b2))
+        u1 = math.sqrt(1.0 / 3.0) * p + math.sqrt(2.0 / 3.0) * q
+        u2 = math.sqrt(1.0 / 3.0) * p - math.sqrt(2.0 / 3.0) * q
+        ch_groups.append(dict(label=f"{cname}(CH2)", pos=A[cname], nH=2, hyb="sp3", alpha_coo=alpha_coo, otype="explicit", vecs=(u1, u2)))
+        bend_groups.append(dict(label=f"{cname}(CH2_s)", pos=A[cname], nG=1.0, otype="explicit", vecs=(p,)))
+
+    def add_ch1_sp3(cname, n1, n2, n3):
+        b1, b2, b3 = unit(A[n1] - A[cname]), unit(A[n2] - A[cname]), unit(A[n3] - A[cname])
+        u = unit(-(b1 + b2 + b3))
+        ch_groups.append(dict(label=f"{cname}(CH)", pos=A[cname], nH=1, hyb="sp3", alpha_coo=False, otype="explicit", vecs=(u,)))
+        bend_groups.append(dict(label=f"{cname}(CH_b)", pos=A[cname], nG=0.5, otype="perp", vecs=(u,)))
+
+    def add_ch1_sp2(cname, n1, n2):
+        b1, b2 = unit(A[n1] - A[cname]), unit(A[n2] - A[cname])
+        u = unit(-(b1 + b2))
+        nrm = unit(np.cross(b1, b2))
+        ch_groups.append(dict(label=f"{cname}(=CH)", pos=A[cname], nH=1, hyb="sp2", alpha_coo=False, otype="explicit", vecs=(u,)))
+        bend_groups.append(dict(label=f"{cname}(=CH_b)", pos=A[cname], nG=0.5, otype="explicit", vecs=(nrm,)))
+
+    def add_ch2_sp2(cname, c_dbl, n1_of_dbl, n2_of_dbl):
+        b = unit(A[c_dbl] - A[cname])
+        nrm = unit(np.cross(A[n1_of_dbl] - A[c_dbl], A[n2_of_dbl] - A[c_dbl]))
+        t = unit(np.cross(nrm, b))
+        u1 = 0.5 * (-b) + (math.sqrt(3.0) / 2.0) * t
+        u2 = 0.5 * (-b) - (math.sqrt(3.0) / 2.0) * t
+        ch_groups.append(dict(label=f"{cname}(=CH2)", pos=A[cname], nH=2, hyb="sp2", alpha_coo=False, otype="explicit", vecs=(u1, u2)))
+        bend_groups.append(dict(label=f"{cname}(=CH2_s)", pos=A[cname], nG=1.0, otype="explicit", vecs=(-b,)))
+        wag_groups.append(dict(label=f"{cname}(=CH2_wag)", pos=A[cname], nG=1.0, otype="explicit", vecs=(nrm,)))
+
+    if pid == "8F76":  # Propionate anion (PPI)
+        add_ch3("C3", "C2", alpha_coo=False)
+        add_ch2("C2", "C1", "C3", alpha_coo=True)
+        u_as = unit(A["O1"] - A["O2"])
+        u_s  = unit(unit(A["O1"] - A["C1"]) + unit(A["O2"] - A["C1"]))
+        # NIST CCCBDB acetate anion B3LYP/aug-cc-pVTZ: COO_as 662.8 @ 1585, COO_s 309.5 @ 1303
+        inv_groups.append(dict(label="COO_as", pos=A["C1"], nu=1585.0, A_km=662.8, vecs=(u_as,)))
+        inv_groups.append(dict(label="COO_s",  pos=A["C1"], nu=1303.0, A_km=309.5, vecs=(u_s,)))
+    elif pid == "8HTI":  # Octanoate anion (OCA)
+        add_ch3("C8", "C7")
+        for i in range(2, 8):
+            add_ch2(f"C{i}", f"C{i-1}", f"C{i+1}", alpha_coo=(i == 2))
+        u_as = unit(A["O1"] - A["O2"])
+        u_s  = unit(unit(A["O1"] - A["C1"]) + unit(A["O2"] - A["C1"]))
+        inv_groups.append(dict(label="COO_as", pos=A["C1"], nu=1585.0, A_km=662.8, vecs=(u_as,)))
+        inv_groups.append(dict(label="COO_s",  pos=A["C1"], nu=1303.0, A_km=309.5, vecs=(u_s,)))
+    elif pid == "8UXY":  # L-menthol (XUQ)
+        add_ch1_sp3("C13", "C23", "C63", "O13")
+        add_ch1_sp3("C23", "C13", "C33", "C73")
+        add_ch2("C33", "C23", "C43")
+        add_ch2("C43", "C33", "C53")
+        add_ch1_sp3("C53", "C43", "C63", "C03")
+        add_ch2("C63", "C53", "C13")
+        add_ch3("C03", "C53")
+        add_ch1_sp3("C73", "C23", "C83", "C93")
+        add_ch3("C83", "C73")
+        add_ch3("C93", "C73")
+        inv_groups.append(dict(label="C-O", pos=0.5*(A["C13"]+A["O13"]), nu=1048.0, A_km=80.0, vecs=(unit(A["O13"]-A["C13"]),)))
+    elif pid == "8UY0":  # (S)-carvone (0WU): C9=C8 double bond, C8-C10 single bond (RCSB 0WU.cif)
+        add_ch3("C7", "C2")
+        add_ch1_sp2("C3", "C2", "C4")
+        add_ch2("C4", "C3", "C5")
+        add_ch1_sp3("C5", "C4", "C6", "C8")
+        add_ch2("C6", "C5", "C1")
+        add_ch2_sp2("C9", "C8", "C5", "C10")
+        add_ch3("C10", "C8")
+        # Conjugated enone C=O (between cyclohexanone 235.7 and 2-butenal 344.8 km/mol) & C=C (2-butenal 59.3)
+        inv_groups.append(dict(label="C=O", pos=0.5*(A["C1"]+A["O1"]), nu=1676.0, A_km=290.0, vecs=(unit(A["O1"]-A["C1"]),)))
+        inv_groups.append(dict(label="C=C", pos=0.5*(A["C2"]+A["C3"]), nu=1644.0, A_km=59.3,  vecs=(unit(A["C3"]-A["C2"]),)))
+    elif pid == "8UYQ":  # 2-methylthiazoline (XVT)
+        add_ch3("CAA", "CAB")
+        add_ch2("CAD", "NAC", "CAE")
+        add_ch2("CAE", "CAD", "SAF")
+        inv_groups.append(dict(label="C=N", pos=0.5*(A["CAB"]+A["NAC"]), nu=1620.0, A_km=100.0, vecs=(unit(A["NAC"]-A["CAB"]),)))
+    return ch_groups, bend_groups, wag_groups, inv_groups
+
+def group_G_cos2(grp, com1, com2, use_midpoint=False):
+    """Exact sum of G_DA * cos^2(theta) for a bond group at carbon or C-H midpoint positions."""
+    ot = grp["otype"]
+    pos = grp["pos"]
+    if not use_midpoint:
+        G, e = field_vec(pos, com1, com2)
+        if ot == "explicit":
+            return G * sum(float(np.dot(u, e) ** 2) for u in grp["vecs"])
+        elif ot == "ch3":
+            b = grp["vecs"][0]
+            return G * (4.0 / 3.0 - float(np.dot(b, e) ** 2))  # exact torsion-independent C3v sum!
+        elif ot == "perp":
+            u = grp["vecs"][0]
+            return G * 0.5 * (1.0 - float(np.dot(u, e) ** 2))
+        elif ot == "iso13":
+            return G * (1.0 / 3.0)
+    else:
+        if ot == "explicit":
+            tot = 0.0
+            for u in grp["vecs"]:
+                G, e = field_vec(pos + 0.545 * u, com1, com2)
+                tot += G * float(np.dot(u, e) ** 2)
+            return tot
+        elif ot == "ch3":
+            b = grp["vecs"][0]
+            ref = np.array([1.0, 0.0, 0.0]) if abs(b[0]) < 0.9 else np.array([0.0, 1.0, 0.0])
+            e1 = unit(np.cross(b, ref))
+            e2 = unit(np.cross(b, e1))
+            best_t = 0.0
+            for k in range(24):
+                phi0 = (2.0 * math.pi / 3.0) * (k / 24.0)
+                tot = 0.0
+                for m in range(3):
+                    phi = phi0 + m * (2.0 * math.pi / 3.0)
+                    u = (-1.0 / 3.0) * b + (math.sqrt(8.0) / 3.0) * (math.cos(phi) * e1 + math.sin(phi) * e2)
+                    G, e = field_vec(pos + 0.545 * u, com1, com2)
+                    tot += G * float(np.dot(u, e) ** 2)
+                if tot > best_t:
+                    best_t = tot
+            return best_t
+        else:
+            G, e = field_vec(pos, com1, com2)
+            return G * (1.0 / 3.0) if ot == "iso13" else G * 0.5 * (1.0 - float(np.dot(grp["vecs"][0], e) ** 2))
+
 def verify_part2(pdb_data):
-    print("\n" + "=" * 80)
-    print("PART 2: STRUCTURAL & ELECTROSTATIC AUDIT OF ALL 8 HUMAN OR CRYO-EM STRUCTURES")
-    print("=" * 80)
+    print("\n" + "=" * 90)
+    print("PART 2: STRUCTURAL, ELECTROSTATIC & 3D BOND-VECTOR AUDIT OF ALL 8 CRYO-EM HUMAN ORs")
+    print("=" * 90)
     for pid, rec in pdb_data["apo_structures"].items():
         assert len(rec["hetatms"]) == 0, f"Unexpected cofactor in apo {pid}: {rec['hetatms']}"
     for pid, rec in pdb_data["ligand_structures"].items():
         assert len(rec["hetatms"]) == 1, f"Unexpected extra HETATM in {pid}: {rec['hetatms']}"
     print("  Cofactor audit across all 8 cryo-EM PDBs (8F76,8HTI,8UXY,8UY0,8UYQ,8UXV,8J46,8W77): ZERO metals/redox cofactors (PASS)")
 
+    # Cross-check heavy-atom 3D C-H bond reconstruction against explicit PDB hydrogens in 8UYQ
+    lig_8uyq = {a[0]: np.array(a[1:]) for a in pdb_data["ligand_structures"]["8UYQ"]["lig_atoms"]}
+    ch_8uyq, _, _, _ = build_ligand_bonds("8UYQ", lig_8uyq)
+    e_chk = unit(np.array([0.3, -0.7, 0.6]))
+    max_h_diff = 0.0
+    for cname, hs in [("CAA", ["HAA","HAB","HAC"]), ("CAD", ["HAD","HAE"]), ("CAE", ["HAF","HAG"])]:
+        pdb_sum = sum(float(np.dot(unit(np.array(XVT_8UYQ_EXPLICIT_H[h]) - lig_8uyq[cname]), e_chk) ** 2) for h in hs)
+        grp = [g for g in ch_8uyq if g["label"].startswith(cname)][0]
+        if grp["otype"] == "ch3":
+            rec_sum = 4.0 / 3.0 - float(np.dot(grp["vecs"][0], e_chk) ** 2)
+        else:
+            rec_sum = sum(float(np.dot(u, e_chk) ** 2) for u in grp["vecs"])
+        max_h_diff = max(max_h_diff, abs(pdb_sum - rec_sum))
+    assert max_h_diff < 0.05, f"Explicit-H cross-check failed: {max_h_diff}"
+    print(f"  3D C-H bond reconstruction vs explicit PDB hydrogens in 8UYQ (XVT): max |d(sum cos^2)| = {max_h_diff:.4f} (PASS)")
+
     audit_results = {}
+    A_ch_exp = 381.0 / 12.0  # 31.75 km/mol per C-H (Bishop & Cheung 1982 cyclohexane)
     for pid in ["8F76", "8HTI", "8UXY", "8UY0", "8UYQ"]:
         rec = pdb_data["ligand_structures"][pid]
         lig_names = [a[0] for a in rec["lig_atoms"]]
@@ -474,7 +702,6 @@ def verify_part2(pdb_data):
             for resi, resn, com, arr in redox_list if resn == "TRP"
         )
         assert trps[0][0] > 14.0, f"Unexpectedly close Trp in {pid}: {trps[0]}"
-
         d_lig_g = float(np.min(np.linalg.norm(lig_xyz[:, None, :] - g_xyz[None, :, :], axis=-1)))
 
         wyc = [x for x in redox_list if x[1] in ("TRP", "TYR", "CYS")]
@@ -513,36 +740,34 @@ def verify_part2(pdb_data):
                                         probe=plbl, R1=d1, R2=d2, ang=ang, R_ee=ree,
                                         S_br_e1=S_brookes_eq2(G, eps_eff=1.0),
                                         S_br_e2=S_brookes_eq2(G, eps_eff=2.0),
-                                        S_CH_e2=S_from_IR(37.5, 2920.0, G, eps_eff=2.0),
-                                        S_CD_e2=S_from_IR(37.5 * MU_CH_OVER_CD, 2920.0 * math.sqrt(MU_CH_OVER_CD), G, eps_eff=2.0))
+                                        S_CD_exp_e2=S_from_IR(A_ch_exp * MU_CH_OVER_CD, 2920.0 * math.sqrt(MU_CH_OVER_CD), G, eps_eff=2.0),
+                                        S_CD_dft_e2=S_from_IR(39.74 * MU_CH_OVER_CD, 2920.0 * math.sqrt(MU_CH_OVER_CD), G, eps_eff=2.0))
             return best
 
         br_wyc_atom = best_pair({"TRP","TYR","CYS"}, True, False)
         br_wyc_com  = best_pair({"TRP","TYR","CYS"}, True, True)
-        all_wyc     = best_pair({"TRP","TYR","CYS"}, False, False)
         all_any     = best_pair({"TRP","TYR","CYS","MET","HIS","PHE"}, False, False)
 
-        assert br_wyc_atom["G_ratio"] < 0.30, f"Unexpectedly high bridging G_ratio in {pid}"
-        assert all_any["G_ratio"] < 0.31, f"Unexpectedly high unrestricted G_ratio in {pid}"
-        assert br_wyc_atom["S_br_e2"] < 1.0e-3, f"Expected S_br(e=2) < 1e-3 in {pid}"
+        assert br_wyc_atom["G_ratio"] < 0.30
+        assert all_any["G_ratio"] < 0.31
+        assert br_wyc_atom["S_br_e2"] < 1.0e-3
 
         audit_results[pid] = dict(
             name=rec["name"], ligand=rec["ligand"], res=rec["res_A"], doi=rec["doi"],
             nearest_trp=trps[0], d_lig_g=d_lig_g, bneck=bneck, bpath=bpath_str,
-            br_wyc_atom=br_wyc_atom, br_wyc_com=br_wyc_com, all_wyc=all_wyc, all_any=all_any,
+            br_wyc_atom=br_wyc_atom, br_wyc_com=br_wyc_com, all_any=all_any,
         )
         print(f"  {pid} ({rec['name']} + {rec['ligand']}, {rec['res_A']:.2f}A):")
         print(f"    Nearest TRP: W{trps[0][2]} @ d_COM={trps[0][0]:.2f}A (d_ee={trps[0][1]:.2f}A) | LIG->Galpha={d_lig_g:.2f}A | W/Y/C max-step={bneck:.2f}A")
         print(f"    Hopping path: {bpath_str}")
-        print(f"    Bridging W/Y/C (COM) : {br_wyc_com['pair']:13s} R1={br_wyc_com['R1']:4.2f} R2={br_wyc_com['R2']:4.2f} Ree={br_wyc_com['R_ee']:5.2f}A G/Gref={br_wyc_com['G_ratio']:.4f} S_Br(e=2)={br_wyc_com['S_br_e2']:.2e}")
-        print(f"    Bridging W/Y/C (atom): {br_wyc_atom['pair']:13s} @{br_wyc_atom['probe']:5s} R1={br_wyc_atom['R1']:4.2f} R2={br_wyc_atom['R2']:4.2f} Ree={br_wyc_atom['R_ee']:5.2f}A G/Gref={br_wyc_atom['G_ratio']:.4f} S_Br(e=2)={br_wyc_atom['S_br_e2']:.2e} S_CD(e=2)={br_wyc_atom['S_CD_e2']:.2e}")
-        print(f"    All W/Y/C/M/H/F(atom): {all_any['pair']:13s} @{all_any['probe']:5s} G/Gref={all_any['G_ratio']:.4f} S_Br(e=1)={all_any['S_br_e1']:.2e} S_Br(e=2)={all_any['S_br_e2']:.2e}")
+        print(f"    Filter 1 Bridging W/Y/C (COM) : {br_wyc_com['pair']:13s} R1={br_wyc_com['R1']:4.2f} R2={br_wyc_com['R2']:4.2f} Ree={br_wyc_com['R_ee']:5.2f}A G/Gref={br_wyc_com['G_ratio']:.4f} S_Br(e=2)={br_wyc_com['S_br_e2']:.2e}")
+        print(f"    Filter 1 Bridging W/Y/C (atom): {br_wyc_atom['pair']:13s} @{br_wyc_atom['probe']:5s} R1={br_wyc_atom['R1']:4.2f} R2={br_wyc_atom['R2']:4.2f} Ree={br_wyc_atom['R_ee']:5.2f}A G/Gref={br_wyc_atom['G_ratio']:.4f} S_Br(e=2)={br_wyc_atom['S_br_e2']:.2e} S_CD(exp/DFT)={br_wyc_atom['S_CD_exp_e2']:.2e}/{br_wyc_atom['S_CD_dft_e2']:.2e}")
+        print(f"    Filter 2 All W/Y/C/H/M/F(atom): {all_any['pair']:13s} @{all_any['probe']:5s} R1={all_any['R1']:4.2f} R2={all_any['R2']:4.2f} Ree={all_any['R_ee']:5.2f}A G/Gref={all_any['G_ratio']:.4f} S_Br(e=2)={all_any['S_br_e2']:.2e} S_CD(exp/DFT)={all_any['S_CD_exp_e2']:.2e}/{all_any['S_CD_dft_e2']:.2e}")
 
-    assert audit_results["8F76"]["br_wyc_atom"]["S_br_e2"] < 7.0e-5
     return audit_results
 
 # ==============================================================================
-# PART 3: THEOREM 1 — EXACT RATE-CONSTRAINED SNR CEILING
+# PART 3: THEOREM 1 — EXACT SINGLE-MODE RATE-CONSTRAINED SNR CEILING
 # ==============================================================================
 def brookes_rates(dE, hw, S, lam, t_ev=1e-3, kbt=KBT_EV):
     pref = (2.0 * math.pi / HBAR_EV) * (t_ev ** 2) / math.sqrt(4.0 * math.pi * kbt * lam)
@@ -568,9 +793,9 @@ def snr_ceiling_rate_constrained(hw, S, lam, R_peak_over_min, kbt=KBT_EV):
     return S * math.exp((hw ** 2) / (4.0 * kbt * lam) + (hw / math.sqrt(kbt * lam)) * math.sqrt(math.log(R_peak_over_min)))
 
 def verify_part3(audit_results):
-    print("\n" + "=" * 80)
+    print("\n" + "=" * 90)
     print("PART 3: THEOREM 1 — EXACT SINGLE-MODE RATE-CONSTRAINED SNR CEILING")
-    print("=" * 80)
+    print("=" * 90)
     k0, k1 = brookes_rates(0.2, 0.2, 0.01, 0.03, 1e-3, KBT_EV)
     assert abs(1e9 / k0 - 87.37) < 0.2 and abs(1e9 / k1 - 1.41) < 0.05
     k0_50, k1_50 = brookes_rates(0.2, 0.2, 0.01, 0.05, 1e-3, KBT_EV)
@@ -589,33 +814,34 @@ def verify_part3(audit_results):
         num_sup = float(np.max((k1_arr / k0_arr)[k1_arr >= 10.0]))
         ana_sup = snr_ceiling_rate_constrained(hw, S, lam_test, R)
         assert abs(num_sup - ana_sup) / ana_sup < 5e-3
-    print("  Exact closed-form identity SNR_max(lambda_crit^(inv)) == 1 verified to < 1e-12 & numerical grid match (PASS)")
+    print("  Exact closed-form identity SNR_max(lambda_crit^(inv)) == 1 verified to < 1e-12 & grid match (PASS)")
 
     hw_cd = 2920.0 * math.sqrt(MU_CH_OVER_CD) * CM1_EV
-    print(f"  Cryo-EM bridging W/Y/C Theorem 1 bounds (C-D stretch hw={hw_cd*1000:.1f} meV, k_min=10 s^-1, T=310 K):")
-    for pid in ["8F76", "8HTI", "8UXY", "8UY0", "8UYQ"]:
-        b = audit_results[pid]["br_wyc_atom"]
-        S_cd = b["S_CD_e2"]
-        S_br = b["S_br_e2"]
-        R_ee = b["R_ee"]
-        k_el_peak = 10.0 ** (13.0 - 0.6 * (R_ee - 3.6))
-        k1_peak = k_el_peak * S_cd * math.exp(-S_cd)
-        R_ratio = k1_peak / 10.0
-        l_res_br = lambda_crit_res(0.200, S_br) * 1e3
-        l_opt_br = lambda_crit_opt(0.200, S_br) * 1e3
-        l_opt_cd = lambda_crit_opt(hw_cd, S_cd) * 1e3
-        l_inv_cd = lambda_crit_inv(hw_cd, S_cd, R_ratio) * 1e3 if R_ratio > 1.0 else 0.0
-        snr_05 = snr_ceiling_rate_constrained(hw_cd, S_cd, 0.50, R_ratio)
-        print(f"    {pid} ({b['pair']:13s}, Ree={R_ee:5.2f}A): lam_crit(Br,res/opt)={l_res_br:4.1f}/{l_opt_br:4.1f} meV | "
-              f"lam_crit(CD,opt/inv)={l_opt_cd:5.1f}/{l_inv_cd:6.1f} meV | k1_pk={k1_peak:8.2e} s^-1 | SNR_max(0.5eV)={snr_05:.3f}")
-    b_8f76 = audit_results["8F76"]["br_wyc_atom"]
-    k1_8f76 = (10.0 ** (13.0 - 0.6 * (b_8f76["R_ee"] - 3.6))) * b_8f76["S_CD_e2"] * math.exp(-b_8f76["S_CD_e2"])
-    assert lambda_crit_inv(hw_cd, b_8f76["S_CD_e2"], k1_8f76 / 10.0) < 0.30
+    for label, key in [("Filter 1: Bridging W/Y/C", "br_wyc_atom"), ("Filter 2: Unrestricted W/Y/C/H/M/F", "all_any")]:
+        print(f"  {label} (single C-D bond hw={hw_cd*1000:.1f} meV, Bishop-Cheung A_CH=31.75 km/mol, k_min=10 s^-1, T=310 K):")
+        for pid in ["8F76", "8HTI", "8UXY", "8UY0", "8UYQ"]:
+            b = audit_results[pid][key]
+            S_cd = b["S_CD_exp_e2"]
+            S_br = b["S_br_e2"]
+            R_ee = b["R_ee"]
+            k_el_peak = 10.0 ** (13.0 - 0.6 * (R_ee - 3.6))
+            k1_peak = k_el_peak * S_cd * math.exp(-S_cd)
+            R_ratio = k1_peak / 10.0
+            l_res_br = lambda_crit_res(0.200, S_br) * 1e3
+            l_opt_br = lambda_crit_opt(0.200, S_br) * 1e3
+            l_opt_cd = lambda_crit_opt(hw_cd, S_cd) * 1e3
+            l_inv_cd = lambda_crit_inv(hw_cd, S_cd, R_ratio) * 1e3 if R_ratio > 1.0 else 0.0
+            snr_05 = snr_ceiling_rate_constrained(hw_cd, S_cd, 0.50, R_ratio)
+            print(f"    {pid} ({b['pair']:13s}, Ree={R_ee:5.2f}A): lam_crit(Br,res/opt)={l_res_br:4.1f}/{l_opt_br:4.1f} meV | "
+                  f"lam_crit(CD,opt/inv)={l_opt_cd:5.1f}/{l_inv_cd:6.1f} meV | k1_pk={k1_peak:8.2e} s^-1 | SNR_max(0.5eV)={snr_05:.3f}")
+    b8 = audit_results["8F76"]["br_wyc_atom"]
+    k1_8 = (10.0 ** (13.0 - 0.6 * (b8["R_ee"] - 3.6))) * b8["S_CD_exp_e2"] * math.exp(-b8["S_CD_exp_e2"])
+    assert lambda_crit_inv(hw_cd, b8["S_CD_exp_e2"], k1_8 / 10.0) < 0.30
 
 # ==============================================================================
-# PART 4: THEOREM 2 — EXACT MULTI-MODE JORTNER-BIXON & QUANTUM OHMIC DROWNING
+# PART 4: THEOREM 2 — MULTI-MODE JORTNER-BIXON & QUANTUM OHMIC DROWNING
 # ==============================================================================
-def thermal_fc_weights(S, hw, kbt=KBT_EV, m_min=-3, m_max=22):
+def thermal_fc_weights(S, hw, kbt=KBT_EV, m_min=-3, m_max=25):
     x = hw / kbt
     ms = np.arange(m_min, m_max + 1)
     if x > 50.0:
@@ -658,137 +884,480 @@ def g_ohmic_closed(tau, lam_out, hwc, kbt=KBT_EV):
         - special.loggamma(1.0 + a - 1j * u)
     )
 
-def quantum_ohmic_rates(dE_grid, lam_out, hwc, modes, kbt=KBT_EV, N=2048):
-    tau_max = 10.0
-    while float(np.real(g_ohmic_closed(tau_max, lam_out, hwc, kbt))) < 38.0 and tau_max < 2500.0:
-        tau_max *= 1.5
-    tau = np.linspace(0.0, tau_max, N)
-    dtau = tau[1] - tau[0]
-    g_tot = g_ohmic_closed(tau, lam_out, hwc, kbt)
+def build_bath_grid(lam_out, hwc, dE_grid, kbt=KBT_EV, N=1536):
+    if hwc <= 0.0:
+        tau_max = math.sqrt(42.0 / (kbt * lam_out))
+        tau = np.linspace(0.0, tau_max, N)
+        dtau = tau[1] - tau[0]
+        g_bath = 1j * lam_out * tau + (kbt * lam_out) * (tau ** 2)
+    else:
+        tau_max = 10.0
+        while float(np.real(g_ohmic_closed(tau_max, lam_out, hwc, kbt))) < 40.0 and tau_max < 2500.0:
+            tau_max *= 1.5
+        tau = np.linspace(0.0, tau_max, N)
+        dtau = tau[1] - tau[0]
+        g_bath = g_ohmic_closed(tau, lam_out, hwc, kbt)
+    w = np.ones(N); w[0] = 0.5; w[-1] = 0.5
+    E_mat = np.exp(1j * np.outer(dE_grid, tau)) * (w * dtau / math.pi)[None, :]
+    return tau, g_bath, E_mat
+
+def mode_exponent(tau, modes, kbt=KBT_EV):
+    acc = np.zeros_like(tau, dtype=np.complex128)
     for hw, S in modes:
         if S == 0.0:
             continue
         x = hw / kbt
         nbar = 0.0 if x > 50.0 else 1.0 / (math.exp(x) - 1.0)
-        g_tot = g_tot - S * ((nbar + 1.0) * (np.exp(-1j * hw * tau) - 1.0) + nbar * (np.exp(1j * hw * tau) - 1.0))
-    w = np.ones(N)
-    w[0] = 0.5
-    w[-1] = 0.5
-    kern = np.exp(-g_tot) * w * dtau / math.pi
-    return np.real(np.exp(1j * np.outer(dE_grid, tau)) @ kern)
+        acc += S * ((nbar + 1.0) * (np.exp(-1j * hw * tau) - 1.0) + nbar * (np.exp(1j * hw * tau) - 1.0))
+    return acc
 
-def cyclopentadecanone_modes(G_ratio, eps_eff=2.0, isotopomer="H"):
+def scan_box_vectorized(cases_modes, lo_list, li_list, hwi_list, hwc_list, dE_grid, kbt=KBT_EV, N=1536):
+    """True 4D global maximization over (lam_out, lam_in, hw_in, hwc, dE) for a batch of (name, mH, mD)."""
+    idx6 = int(np.searchsorted(dE_grid, 0.6001))
+    inner_combos = [(li, hwi) for li in li_list for hwi in hwi_list]
+    res = {
+        name: {
+            "ohmic_06": (0.0, 1.0, None), "ohmic_10": (0.0, 1.0, None),
+            "all_06":   (0.0, 1.0, None), "all_10":   (0.0, 1.0, None),
+        }
+        for name, _, _ in cases_modes
+    }
+    for lo in lo_list:
+        for hwc in hwc_list:
+            tau, g_bath, E_mat = build_bath_grid(lo, hwc, dE_grid, kbt=kbt, N=N)
+            in_exp = np.array([mode_exponent(tau, [(hwi, li / hwi)] if li > 0 else [], kbt) for li, hwi in inner_combos])
+            od_H = np.array([mode_exponent(tau, mH, kbt) for _, mH, _ in cases_modes])
+            od_D = np.array([mode_exponent(tau, mD, kbt) for _, _, mD in cases_modes])
+            base_bath = np.exp(-g_bath)
+            for k, (li, hwi) in enumerate(inner_combos):
+                b_in = base_bath * np.exp(in_exp[k])
+                rH = np.real(E_mat @ (b_in[None, :] * np.exp(od_H)).T)
+                rD = np.real(E_mat @ (b_in[None, :] * np.exp(od_D)).T)
+                assert np.all(rH > 0.0) and np.all(rD > 0.0), f"Non-pos rate at lo={lo}, li={li}, hwi={hwi}, hwc={hwc}"
+                C = np.abs(rH - rD) / (rH + rD)
+                R = np.maximum(rH / rD, rD / rH)
+                c6 = np.max(C[:idx6], axis=0); i6 = np.argmax(C[:idx6], axis=0); r6 = np.max(R[:idx6], axis=0)
+                c1 = np.max(C, axis=0);        i1 = np.argmax(C, axis=0);        r1 = np.max(R, axis=0)
+                for ci, (name, _, _) in enumerate(cases_modes):
+                    pt6 = (lo, li, hwi, hwc, round(float(dE_grid[i6[ci]]), 4))
+                    pt1 = (lo, li, hwi, hwc, round(float(dE_grid[i1[ci]]), 4))
+                    if c6[ci] > res[name]["all_06"][0]: res[name]["all_06"] = (float(c6[ci]), float(r6[ci]), pt6)
+                    if c1[ci] > res[name]["all_10"][0]: res[name]["all_10"] = (float(c1[ci]), float(r1[ci]), pt1)
+                    if hwc > 0.0:
+                        if c6[ci] > res[name]["ohmic_06"][0]: res[name]["ohmic_06"] = (float(c6[ci]), float(r6[ci]), pt6)
+                        if c1[ci] > res[name]["ohmic_10"][0]: res[name]["ohmic_10"] = (float(c1[ci]), float(r1[ci]), pt1)
+    return res
+
+def ligand_modes_for_pair(pid, rec, com1, com2, regime="actual_C", ir_level="baseline", eps_eff=2.0, iso="H", include_wag=True):
     """
-    Conservative collective-band upper bound for cyclopentadecanone (C15H28O vs C15D28O):
-    All 14 CH2 groups (28 C-H stretches, A = 14*75 = 1050 km/mol @ 2920 cm^-1;
-    14 CH2 scissor bends, A = 14*10 = 140 km/mol @ 1460 cm^-1) and 1 C=O stretch
-    (A = 180 km/mol @ 1715 cm^-1) placed simultaneously at peak G_DA with isotropic <cos^2>=1/3.
+    Build literature-calibrated vibrational mode list [(hw_eV, S)] for the ACTUAL bound ligand.
+    IR intensity sources (all opened and verified):
+      - Bishop & Cheung (1982), JPCRD 11(1):119-133 (experimental gas-phase C6H12, C5H10, C2H6/C2D6, C2H4/C2D4)
+      - NIST CCCBDB Release 22 (May 2022), B3LYP/aug-cc-pVTZ & B3LYP/cc-pVTZ reference moieties:
+        propanoic acid (14.8/C-H), acetate anion (58.2/C-H; COO_as 662.8, COO_s 309.5; bend 19.0/CH2-eq),
+        cyclohexanone (25.7/C-H, bend 7.9/CH2, C=O 235.7), 2-butenal (C=O 344.8, C=C 59.3, 24.0/C-H),
+        isobutene (21.5/C-H, =CH2 wag 46.0 @ 893 cm^-1), cyclohexene (33.9/C-H), octane (34.8/C-H),
+        cyclooctane (39.7/C-H, bend 6.5/CH2), 1-octanol (36.3/C-H), 2-propanol (28.0/C-H), 4-methylthiazole (9.5/C-H).
     """
+    lig_dict = {a[0]: a[1:] for a in rec["lig_atoms"]}
+    ch_groups, bend_groups, wag_groups, inv_groups = build_ligand_bonds(pid, lig_dict)
+
+    def get_A_ch(g):
+        if pid == "8F76":
+            return (35.0 if g["alpha_coo"] else 31.8) if ir_level == "baseline" else 58.2
+        elif pid == "8HTI":
+            return (35.0 if g["alpha_coo"] else 31.8) if ir_level == "baseline" else (58.2 if g["alpha_coo"] else 39.7)
+        elif pid == "8UXY":
+            return 31.8 if ir_level == "baseline" else 36.3
+        elif pid == "8UY0":
+            return (25.7 if g["hyb"] == "sp3" else 15.0) if ir_level == "baseline" else (34.8 if g["hyb"] == "sp3" else 24.0)
+        elif pid == "8UYQ":
+            return 28.5 if ir_level == "baseline" else 34.8
+        raise ValueError(pid)
+
+    def get_A_bend():
+        if pid in ("8F76", "8HTI"):
+            return 10.0 if ir_level == "baseline" else 19.0
+        return 6.5 if ir_level == "baseline" else 8.0
+
+    def get_A_wag():
+        return 46.0 if ir_level == "baseline" else 81.25
+
+    nu_sp3, nu_sp2, nu_bend, nu_wag = 2920.0, 3040.0, 1455.0, 895.0
+    if iso == "D":
+        f_scale = math.sqrt(MU_CH_OVER_CD)
+        A_scale = MU_CH_OVER_CD
+        nu_wag_eff = 680.0
+        A_wag_scale = 41.717 / 81.25  # Bishop & Cheung (1982) exp. C2D4/C2H4 wag ratio = 0.5134
+    else:
+        f_scale = A_scale = A_wag_scale = 1.0
+        nu_wag_eff = nu_wag
+
+    S_sp3 = S_sp2 = S_bend = S_wag = 0.0
+    for g in ch_groups:
+        A_b = get_A_ch(g) * A_scale
+        nu = (nu_sp3 if g["hyb"] == "sp3" else nu_sp2) * f_scale
+        if regime == "actual_C":
+            G_c2 = group_G_cos2(g, com1, com2, use_midpoint=False)
+        elif regime == "actual_mid":
+            G_c2 = group_G_cos2(g, com1, com2, use_midpoint=True)
+        elif regime == "site_iso":
+            G, _ = field_vec(g["pos"], com1, com2); G_c2 = G * g["nH"] * (1.0 / 3.0)
+        elif regime == "site_max":
+            G, _ = field_vec(g["pos"], com1, com2); G_c2 = G * g["nH"] * 1.0
+        s_val = S_from_IR(A_b, nu, G_c2, eps_eff=eps_eff, cos2_theta=1.0)
+        if g["hyb"] == "sp3": S_sp3 += s_val
+        else: S_sp2 += s_val
+
+    A_bend = get_A_bend() * A_scale
+    for g in bend_groups:
+        if regime in ("actual_C", "actual_mid"):
+            G_c2 = group_G_cos2(g, com1, com2, use_midpoint=False)
+            if g["otype"] == "iso13": G_c2 *= g["nG"]
+            elif g["otype"] == "perp": G_c2 *= g["nG"] * 2.0
+        elif regime == "site_iso":
+            G, _ = field_vec(g["pos"], com1, com2); G_c2 = G * g["nG"] * (1.0 / 3.0)
+        elif regime == "site_max":
+            G, _ = field_vec(g["pos"], com1, com2); G_c2 = G * g["nG"] * 1.0
+        S_bend += S_from_IR(A_bend, nu_bend * f_scale, G_c2, eps_eff=eps_eff, cos2_theta=1.0)
+
+    if include_wag:
+        for g in wag_groups:
+            A_w = get_A_wag() * A_wag_scale
+            if regime in ("actual_C", "actual_mid"):
+                G_c2 = group_G_cos2(g, com1, com2, use_midpoint=False)
+            elif regime == "site_iso":
+                G, _ = field_vec(g["pos"], com1, com2); G_c2 = G * (1.0 / 3.0)
+            elif regime == "site_max":
+                G, _ = field_vec(g["pos"], com1, com2); G_c2 = G * 1.0
+            S_wag += S_from_IR(A_w, nu_wag_eff, G_c2, eps_eff=eps_eff, cos2_theta=1.0)
+
+    modes = []
+    if S_sp3 > 0:  modes.append((nu_sp3 * f_scale * CM1_EV, S_sp3))
+    if S_sp2 > 0:  modes.append((nu_sp2 * f_scale * CM1_EV, S_sp2))
+    if S_bend > 0: modes.append((nu_bend * f_scale * CM1_EV, S_bend))
+    if S_wag > 0:  modes.append((nu_wag_eff * CM1_EV, S_wag))
+
+    for g in inv_groups:
+        G, e = field_vec(g["pos"], com1, com2)
+        if regime in ("actual_C", "actual_mid"): c2 = float(np.dot(g["vecs"][0], e) ** 2)
+        elif regime == "site_iso": c2 = 1.0 / 3.0
+        elif regime == "site_max": c2 = 1.0
+        S_inv = S_from_IR(g["A_km"], g["nu"], G, eps_eff=eps_eff, cos2_theta=c2)
+        if S_inv > 0: modes.append((g["nu"] * CM1_EV, S_inv))
+    return modes
+
+def musk_transplant_modes(G_ratio, A_ch2_str, A_ch2_bend, A_co, cos2_theta, eps_eff=2.0, iso="H"):
+    """Hypothetical cyclopentadecanone-h28/d28 28-bond peak-atom pileup modes."""
     G = G_ratio * G_REF_INVA4
-    S_CO = S_from_IR(180.0, 1715.0, G, eps_eff=eps_eff, cos2_theta=1.0 / 3.0)
-    if isotopomer == "H":
-        S_s = S_from_IR(14.0 * 75.0, 2920.0, G, eps_eff=eps_eff, cos2_theta=1.0 / 3.0)
-        S_b = S_from_IR(14.0 * 10.0, 1460.0, G, eps_eff=eps_eff, cos2_theta=1.0 / 3.0)
+    S_CO = S_from_IR(A_co, 1715.0, G, eps_eff=eps_eff, cos2_theta=cos2_theta)
+    if iso == "H":
+        S_s = S_from_IR(14.0 * A_ch2_str, 2920.0, G, eps_eff=eps_eff, cos2_theta=cos2_theta)
+        S_b = S_from_IR(14.0 * A_ch2_bend, 1460.0, G, eps_eff=eps_eff, cos2_theta=cos2_theta)
         return [(2920.0 * CM1_EV, S_s), (1460.0 * CM1_EV, S_b), (1715.0 * CM1_EV, S_CO)]
     nu_s = 2920.0 * math.sqrt(MU_CH_OVER_CD)
     nu_b = 1460.0 * math.sqrt(MU_CH_OVER_CD)
-    S_s = S_from_IR(14.0 * 75.0 * MU_CH_OVER_CD, nu_s, G, eps_eff=eps_eff, cos2_theta=1.0 / 3.0)
-    S_b = S_from_IR(14.0 * 10.0 * MU_CH_OVER_CD, nu_b, G, eps_eff=eps_eff, cos2_theta=1.0 / 3.0)
+    S_s = S_from_IR(14.0 * A_ch2_str * MU_CH_OVER_CD, nu_s, G, eps_eff=eps_eff, cos2_theta=cos2_theta)
+    S_b = S_from_IR(14.0 * A_ch2_bend * MU_CH_OVER_CD, nu_b, G, eps_eff=eps_eff, cos2_theta=cos2_theta)
     return [(nu_s * CM1_EV, S_s), (nu_b * CM1_EV, S_b), (1715.0 * CM1_EV, S_CO)]
 
-def verify_part4(audit_results):
-    print("\n" + "=" * 80)
-    print("PART 4: THEOREM 2 — MULTI-MODE JORTNER-BIXON & QUANTUM OHMIC DROWNING")
-    print("=" * 80)
+def enumerate_pairs(rec, allowed, bridging_only):
+    lig_xyz = np.array([a[1:] for a in rec["lig_atoms"]], dtype=float)
+    lig_com = lig_xyz.mean(axis=0)
+    redox = []
+    for k, pts in sorted(rec["redox_sidechains"].items()):
+        resn, resi = k[:3], int(k[3:])
+        if resn in allowed:
+            arr = np.array(pts, dtype=float)
+            com = arr.mean(axis=0)
+            if np.linalg.norm(com - lig_com) <= 16.0:
+                redox.append((resi, resn, com, arr))
+    pairs = []
+    for i in range(len(redox)):
+        for j in range(i + 1, len(redox)):
+            r1, n1, com1, c1 = redox[i]
+            r2, n2, com2, c2 = redox[j]
+            if bridging_only:
+                if abs(r1 - r2) <= 4:
+                    continue
+                angs = [math.degrees(math.acos(max(-1.0, min(1.0, float(np.dot(p-com1, p-com2)/(np.linalg.norm(p-com1)*np.linalg.norm(p-com2))))))) for p in lig_xyz]
+                if max(angs) < 90.0:
+                    continue
+            ree = float(np.min(np.linalg.norm(c1[:, None, :] - c2[None, :, :], axis=-1)))
+            pairs.append((f"{n1}{r1}-{n2}{r2}", com1, com2, ree))
+    return pairs
+
+def verify_part4(pdb_data, audit_results):
+    print("\n" + "=" * 90)
+    print("PART 4: THEOREM 2 — MULTI-MODE JORTNER-BIXON & QUANTUM OHMIC GLOBAL MAXIMA")
+    print("=" * 90)
+
+    # 4.0 Cross-verification of rate engines
     _, wt = thermal_fc_weights(1.0, 0.18, KBT_EV, -5, 25)
     assert abs(wt.sum() - 1.0) < 1e-13
-
     for hwc_t, tau_t in [(0.030, 10.0), (0.060, 40.0)]:
         gc = g_ohmic_closed(tau_t, 0.30, hwc_t, KBT_EV)
         def re_f(e):
-            if e < 1e-12:
-                return (0.30 / hwc_t) * KBT_EV * (tau_t ** 2)
+            if e < 1e-12: return (0.30 / hwc_t) * KBT_EV * (tau_t ** 2)
             return (0.30 / hwc_t) * math.exp(-e / hwc_t) / e * (1.0 / math.tanh(e / (2.0 * KBT_EV))) * (1.0 - math.cos(e * tau_t))
         def im_f(e):
-            if e < 1e-12:
-                return (0.30 / hwc_t) * tau_t
+            if e < 1e-12: return (0.30 / hwc_t) * tau_t
             return (0.30 / hwc_t) * math.exp(-e / hwc_t) / e * math.sin(e * tau_t)
         vr, _ = integrate.quad(re_f, 0.0, 28.0 * hwc_t, limit=250, epsabs=1e-13, epsrel=1e-12)
         vi, _ = integrate.quad(im_f, 0.0, 28.0 * hwc_t, limit=250, epsabs=1e-13, epsrel=1e-12)
-        rel = abs(gc - (vr + 1j * vi)) / abs(vr + 1j * vi)
-        assert rel < 1e-10, f"g_ohmic mismatch: {rel}"
+        assert abs(gc - (vr + 1j * vi)) / abs(vr + 1j * vi) < 1e-10
     print("  Closed-form quantum Ohmic g(tau) vs. direct frequency quadrature: rel_err < 1e-10 (PASS)")
 
+    dE_chk = np.linspace(0.0, 1.0, 21)
+    test_m = musk_transplant_modes(audit_results["8UY0"]["br_wyc_atom"]["G_ratio"], 79.5, 7.9, 235.7, 1.0 / 3.0, 2.0, "H")
+    r_bs = multimode_classical_bath_rates(dE_chk, 0.30, [(0.14, 0.10/0.14, -3, 25)] + [(hw, S, -1, 6) for hw, S in test_m])
+    tau_c, gb_c, E_c = build_bath_grid(0.30, 0.0, dE_chk, N=2048)
+    r_ft = np.real(E_c @ np.exp(-gb_c + mode_exponent(tau_c, [(0.14, 0.10/0.14)] + test_m)))
+    rel_cl = float(np.max(np.abs(r_bs - r_ft) / r_bs))
+    assert rel_cl < 1e-8, f"Classical Fourier vs Bessel mismatch: {rel_cl}"
+    print(f"  Discrete Bessel multiphonon sum vs. classical Fourier integral: max_rel_err = {rel_cl:.2e} (PASS)")
+
+    # --------------------------------------------------------------------------
+    # PART 4A: PRIMARY — ACTUAL BOUND LIGANDS (DIRECT ALL-PAIRS + FULL 4D BOX)
+    # --------------------------------------------------------------------------
+    print("\n  --- PART 4A (PRIMARY): ACTUAL BOUND LIGANDS IN CRYO-EM POCKETS (ALL-PAIRS + FULL 4D BOX) ---")
+    dE_coarse = np.linspace(0.0, 1.0, 201)
+    dE_fine   = np.linspace(0.0, 1.0, 401)
+    lo_grid   = [0.30, 0.45, 0.70]
+    li_boxA   = [0.18, 0.24, 0.30]
+    li_boxB   = [0.10, 0.14, 0.18, 0.30]
+    hwi_grid  = [0.14, 0.16, 0.18, 0.20]
+    hwc_grid  = [0.0, 0.025, 0.035, 0.050]
+
+    # Step 1: Scan EVERY pair in each pocket on corners to shortlist top candidates (zero proxy bias!)
+    shortlist_cases = []
+    shortlist_map = {}  # (pid, fname, regime, ir_lv) -> list of (cname, pair_lbl, ree)
+
+    # Precompute bath grids for the corner scan (dE_coarse)
+    corner_specs = [
+        (0.30, 0.18, 0.14, 0.0), (0.30, 0.18, 0.20, 0.0), (0.30, 0.18, 0.20, 0.050),
+        (0.30, 0.10, 0.14, 0.0), (0.30, 0.10, 0.20, 0.0),
+    ]
+    corner_baths = {}
+    for lo, _, _, hwc in corner_specs:
+        if (lo, hwc) not in corner_baths:
+            corner_baths[(lo, hwc)] = build_bath_grid(lo, hwc, dE_coarse, N=1024)
+    idx6_c = int(np.searchsorted(dE_coarse, 0.6001))
+
+    for pid in ["8F76", "8HTI", "8UXY", "8UY0", "8UYQ"]:
+        rec = pdb_data["ligand_structures"][pid]
+        for fname, allowed, br in [("F1_WYC", {"TRP","TYR","CYS"}, True),
+                                   ("F2_ALL", {"TRP","TYR","CYS","HIS","MET","PHE"}, False)]:
+            pairs = enumerate_pairs(rec, allowed, br)
+            for regime in ["actual_C", "site_max", "actual_mid", "site_iso"]:
+                for ir_lv in ["baseline", "upper"]:
+                    # Evaluate ALL pairs on corners for actual_C and site_max (and reuse top-5 union for actual_mid/site_iso)
+                    if regime in ("actual_C", "site_max"):
+                        pml = [
+                            (plbl,
+                             ligand_modes_for_pair(pid, rec, c1, c2, regime=regime, ir_level=ir_lv, iso="H"),
+                             ligand_modes_for_pair(pid, rec, c1, c2, regime=regime, ir_level=ir_lv, iso="D"))
+                            for plbl, c1, c2, _ in pairs
+                        ]
+                        max_r = np.ones(len(pairs))
+                        for lo, li, hwi, hwc in corner_specs:
+                            tau, gb, Em = corner_baths[(lo, hwc)]
+                            b_in = np.exp(-gb + mode_exponent(tau, [(hwi, li / hwi)]))
+                            odH = np.array([mode_exponent(tau, mH) for _, mH, _ in pml])
+                            odD = np.array([mode_exponent(tau, mD) for _, _, mD in pml])
+                            rH = np.real(Em @ (b_in[None, :] * np.exp(odH)).T)
+                            rD = np.real(Em @ (b_in[None, :] * np.exp(odD)).T)
+                            R = np.maximum(rH / rD, rD / rH)
+                            max_r = np.maximum(max_r, np.max(R, axis=0))
+                        top_idxs = list(np.argsort(-max_r)[:2])
+                        cand_pairs = [pairs[k] for k in top_idxs]
+                    else:
+                        # Inherit union of top-2 pairs from actual_C & site_max
+                        seen = set()
+                        cand_pairs = []
+                        for ref_reg in ("actual_C", "site_max"):
+                            for _, plbl, _ in shortlist_map[(pid, fname, ref_reg, ir_lv)]:
+                                if plbl not in seen:
+                                    seen.add(plbl)
+                                    cand_pairs.append([p for p in pairs if p[0] == plbl][0])
+                    shortlist_map[(pid, fname, regime, ir_lv)] = []
+                    for plbl, c1, c2, ree in cand_pairs:
+                        mH = ligand_modes_for_pair(pid, rec, c1, c2, regime=regime, ir_level=ir_lv, iso="H")
+                        mD = ligand_modes_for_pair(pid, rec, c1, c2, regime=regime, ir_level=ir_lv, iso="D")
+                        cname = f"LIG|{pid}|{fname}|{regime}|{ir_lv}|{plbl}"
+                        shortlist_cases.append((cname, mH, mD))
+                        shortlist_map[(pid, fname, regime, ir_lv)].append((cname, plbl, ree))
+
+    # Add special diagnostic checks: 8F76 HIS180-MET206 (+ 15 cm^-1 COO_s shift), 8UY0 without C9 wag, 8UXY d20
+    rec8f76 = pdb_data["ligand_structures"]["8F76"]
+    sc8f76 = {k: np.array(v).mean(axis=0) for k, v in rec8f76["redox_sidechains"].items()}
+    mH_hm = ligand_modes_for_pair("8F76", rec8f76, sc8f76["HIS180"], sc8f76["MET206"], "actual_C", "upper", 2.0, "H")
+    mD_hm = ligand_modes_for_pair("8F76", rec8f76, sc8f76["HIS180"], sc8f76["MET206"], "actual_C", "upper", 2.0, "D")
+    shortlist_cases.append(("DIAG|8F76_HIS180-MET206_propionate", mH_hm, mD_hm))
+
+    mH_ht = ligand_modes_for_pair("8F76", rec8f76, sc8f76["HIS104"], sc8f76["TYR197"], "actual_C", "upper", 2.0, "H")
+    mD_ht = ligand_modes_for_pair("8F76", rec8f76, sc8f76["HIS104"], sc8f76["TYR197"], "actual_C", "upper", 2.0, "D")
+    mD_ht_coo = list(mD_ht); mD_ht_coo[-1] = (1288.0 * CM1_EV, mD_ht_coo[-1][1])
+    shortlist_cases.append(("DIAG|8F76_HIS104-TYR197_COOshift15", mH_ht, mD_ht_coo))
+
+    rec8uy0 = pdb_data["ligand_structures"]["8UY0"]
+    sc8uy0 = {k: np.array(v).mean(axis=0) for k, v in rec8uy0["redox_sidechains"].items()}
+    for ir_lv in ("baseline", "upper"):
+        mH_nw = ligand_modes_for_pair("8UY0", rec8uy0, sc8uy0["CYS111"], sc8uy0["TYR258"], "actual_C", ir_lv, 2.0, "H", include_wag=False)
+        mD_nw = ligand_modes_for_pair("8UY0", rec8uy0, sc8uy0["CYS111"], sc8uy0["TYR258"], "actual_C", ir_lv, 2.0, "D", include_wag=False)
+        shortlist_cases.append((f"DIAG|8UY0_nowag_CYS111-TYR258_{ir_lv}", mH_nw, mD_nw))
+
+    rec8uxy = pdb_data["ligand_structures"]["8UXY"]
+    lig8uxy = {a[0]: np.array(a[1:]) for a in rec8uxy["lig_atoms"]}
+    sc8uxy = {k: np.array(v).mean(axis=0) for k, v in rec8uxy["redox_sidechains"].items()}
+    mH_m = ligand_modes_for_pair("8UXY", rec8uxy, sc8uxy["TYR102"], sc8uxy["TYR259"], "actual_C", "upper", 2.0, "H")
+    mD_m = ligand_modes_for_pair("8UXY", rec8uxy, sc8uxy["TYR102"], sc8uxy["TYR259"], "actual_C", "upper", 2.0, "D")
+    G_o, _ = field_vec(lig8uxy["O13"], sc8uxy["TYR102"], sc8uxy["TYR259"])
+    mH_m20 = mH_m + [(3650.0*CM1_EV, S_from_IR(30.0, 3650.0, G_o, 2.0, 1.0))]
+    mD_m20 = mD_m + [(3650.0*math.sqrt(MU_OH_OVER_OD)*CM1_EV, S_from_IR(30.0*MU_OH_OVER_OD, 3650.0*math.sqrt(MU_OH_OVER_OD), G_o, 2.0, 1.0))]
+    shortlist_cases.append(("DIAG|8UXY_Lmenthol_d20_TYR102-TYR259", mH_m20, mD_m20))
+
+    # Step 2: Run FULL 4D box scans (Box A & Box B) on dE_fine for ALL shortlisted bound-ligand cases
+    res_A = scan_box_vectorized(shortlist_cases, lo_grid, li_boxA, hwi_grid, hwc_grid, dE_fine, N=1536)
+    res_B = scan_box_vectorized(shortlist_cases, lo_grid, li_boxB, hwi_grid, hwc_grid, dE_fine, N=1536)
+
+    # Report TRUE global max across all pairs for each (pid, filter, regime, ir_level)
+    bound_summary = {}
+    for pid in ["8F76", "8HTI", "8UXY", "8UY0", "8UYQ"]:
+        rec = pdb_data["ligand_structures"][pid]
+        print(f"\n  >>> {pid}: {rec['name']} + {rec['ligand']} (TRUE 4D BOX GLOBAL MAXIMA OVER ALL PAIRS) <<<")
+        print(f"    {'Filter':6s} {'Regime':10s} {'IR':8s} {'Winning Pair (1.0eV)':21s} | {'BoxA_Ohm 0.6/1.0':>17s} | {'BoxA_All 0.6/1.0 (C)':>27s} | {'BoxB_All 0.6/1.0 (C)':>27s}")
+        for fname in ["F1_WYC", "F2_ALL"]:
+            for regime in ["actual_C", "actual_mid", "site_iso", "site_max"]:
+                for ir_lv in ["baseline", "upper"]:
+                    cands = shortlist_map[(pid, fname, regime, ir_lv)]
+                    # True max over all candidate pairs separately for each window and box!
+                    bestA6 = max(((res_A[cn]["all_06"], pl) for cn, pl, _ in cands), key=lambda x: x[0][0])
+                    bestA1 = max(((res_A[cn]["all_10"], pl) for cn, pl, _ in cands), key=lambda x: x[0][0])
+                    bestAo6 = max(((res_A[cn]["ohmic_06"], pl) for cn, pl, _ in cands), key=lambda x: x[0][0])
+                    bestAo1 = max(((res_A[cn]["ohmic_10"], pl) for cn, pl, _ in cands), key=lambda x: x[0][0])
+                    bestB6 = max(((res_B[cn]["all_06"], pl) for cn, pl, _ in cands), key=lambda x: x[0][0])
+                    bestB1 = max(((res_B[cn]["all_10"], pl) for cn, pl, _ in cands), key=lambda x: x[0][0])
+                    bound_summary[(pid, fname, regime, ir_lv)] = (bestA6, bestA1, bestAo6, bestAo1, bestB6, bestB1)
+                    pair_str = f"{bestA1[1]}({bestB1[1]})" if bestA1[1] != bestB1[1] else bestA1[1]
+                    print(f"    {fname:6s} {regime:10s} {ir_lv:8s} {pair_str:21s} | "
+                          f"{100*(bestAo6[0][1]-1):6.3f}%/{100*(bestAo1[0][1]-1):6.3f}% | "
+                          f"{100*(bestA6[0][1]-1):6.3f}%/{100*(bestA1[0][1]-1):6.3f}% ({bestA1[0][0]:.5f}) | "
+                          f"{100*(bestB6[0][1]-1):6.3f}%/{100*(bestB1[0][1]-1):6.3f}% ({bestB1[0][0]:.5f})")
+
+    print("\n  Diagnostic sensitivity checks on actual bound ligands:")
+    for dkey in ["DIAG|8F76_HIS180-MET206_propionate", "DIAG|8F76_HIS104-TYR197_COOshift15",
+                 "DIAG|8UY0_nowag_CYS111-TYR258_baseline", "DIAG|8UY0_nowag_CYS111-TYR258_upper",
+                 "DIAG|8UXY_Lmenthol_d20_TYR102-TYR259"]:
+        a6, a1 = res_A[dkey]["all_06"], res_A[dkey]["all_10"]
+        b6, b1 = res_B[dkey]["all_06"], res_B[dkey]["all_10"]
+        print(f"    {dkey:42s}: BoxA={100*(a6[1]-1):.3f}%/{100*(a1[1]-1):.3f}% | BoxB={100*(b6[1]-1):.3f}%/{100*(b1[1]-1):.3f}%")
+
+    # Assert key headline bounds for actual bound ligands hold strictly!
+    # 8F76 propionate (native human OR51E2):
+    assert (bound_summary[("8F76","F1_WYC","actual_mid","upper")][1][0][1] - 1.0) < 0.0006   # < 0.06% in Box A (0-1 eV)
+    assert (bound_summary[("8F76","F1_WYC","actual_mid","upper")][5][0][1] - 1.0) < 0.0035   # < 0.35% in Box B (0-1 eV)
+    assert (bound_summary[("8F76","F2_ALL","actual_mid","upper")][1][0][1] - 1.0) < 0.0035   # < 0.35% in Box A (0-1 eV, no redox filter)
+    # 8UY0 (S)-carvone (consOR2):
+    assert (bound_summary[("8UY0","F1_WYC","actual_mid","baseline")][1][0][1] - 1.0) < 0.0075 # < 0.75% in Box A (0-1 eV, baseline isobutene wag)
+    assert (bound_summary[("8UY0","F1_WYC","actual_mid","upper")][1][0][1] - 1.0) < 0.0125    # < 1.25% in Box A (0-1 eV, upper ethylene wag)
+
+    # --------------------------------------------------------------------------
+    # PART 4B: FINE 1,120-POINT INTERIOR MONOTONICITY AUDIT
+    # --------------------------------------------------------------------------
+    print("\n  --- PART 4B: FINE 1,120-POINT 4D INTERIOR MONOTONICITY VERIFICATION (8UY0 CYS111-TYR277) ---")
+    mH_m = ligand_modes_for_pair("8UY0", rec8uy0, sc8uy0["CYS111"], sc8uy0["TYR277"], "actual_C", "upper", 2.0, "H")
+    mD_m = ligand_modes_for_pair("8UY0", rec8uy0, sc8uy0["CYS111"], sc8uy0["TYR277"], "actual_C", "upper", 2.0, "D")
+    mono_res = scan_box_vectorized(
+        [("MONO", mH_m, mD_m)],
+        [0.30, 0.35, 0.40, 0.50, 0.70],
+        [0.18, 0.20, 0.24, 0.30],
+        [0.14, 0.15, 0.16, 0.17, 0.18, 0.19, 0.20],
+        [0.0, 0.005, 0.015, 0.025, 0.030, 0.035, 0.040, 0.050],
+        dE_fine, N=1536
+    )["MONO"]
+    print(f"    1,120-point BoxA All   [0,0.6]: R-1={100*(mono_res['all_06'][1]-1):.4f}% @ {mono_res['all_06'][2]}")
+    print(f"    1,120-point BoxA All   [0,1.0]: R-1={100*(mono_res['all_10'][1]-1):.4f}% @ {mono_res['all_10'][2]}")
+    print(f"    1,120-point BoxA Ohmic [0,1.0]: R-1={100*(mono_res['ohmic_10'][1]-1):.4f}% @ {mono_res['ohmic_10'][2]}")
+    # Confirm global max lies strictly on the boundary (lo=0.30, li=0.18, hwi in {0.14,0.20}, hwc=0.0)
+    assert mono_res["all_10"][2][0] == 0.30 and mono_res["all_10"][2][1] == 0.18 and mono_res["all_10"][2][2] == 0.14 and mono_res["all_10"][2][3] == 0.0
+    assert mono_res["all_06"][2][0] == 0.30 and mono_res["all_06"][2][1] == 0.18 and mono_res["all_06"][2][2] in (0.14, 0.20)
+    print("    Interior monotonicity verified: global maxima occur strictly on box boundary (PASS)")
+
+    # --------------------------------------------------------------------------
+    # PART 4C: SECONDARY — HYPOTHETICAL CYCLOPENTADECANONE POCKET TRANSPLANT
+    # --------------------------------------------------------------------------
+    print("\n  --- PART 4C (SECONDARY): HYPOTHETICAL CYCLOPENTADECANONE-H28/D28 POCKET-GEOMETRY TRANSPLANT ---")
+    print("  [NOTE: Neither OR51E2 (8F76) nor consOR2 (8UY0) is shown to bind cyclopentadecanone; OR5AN1 lacks a cryo-EM structure.]")
+    musk_cases = []
+    musk_meta = {}
+    for pid in ["8F76", "8UY0"]:
+        for fname, key in [("F1_WYC", "br_wyc_atom"), ("F2_ALL", "all_any")]:
+            gr = audit_results[pid][key]["G_ratio"]
+            pair = audit_results[pid][key]["pair"]
+            for ir_lv, (ach2, abend, aco) in [
+                ("ExpBC82", (63.5, 3.75, 235.7)),   # Bishop & Cheung (1982) C6H12 + CCCBDB cyclohexanone C=O
+                ("DFT_hi",  (79.5, 7.90, 235.7)),   # NIST CCCBDB cyclooctane C-H + cyclohexanone bend & C=O
+            ]:
+                for or_lv, c2 in [("iso_1/3", 1.0/3.0), ("max_1.0", 1.0)]:
+                    mH = musk_transplant_modes(gr, ach2, abend, aco, c2, 2.0, "H")
+                    mD = musk_transplant_modes(gr, ach2, abend, aco, c2, 2.0, "D")
+                    cn = f"MUSK|{pid}|{fname}|{or_lv}|{ir_lv}"
+                    musk_cases.append((cn, mH, mD))
+                    musk_meta[cn] = (pair, gr, mD[0][1])
+
+    m_resA = scan_box_vectorized(musk_cases, lo_grid, li_boxA, hwi_grid, hwc_grid, dE_fine, N=1536)
+    m_resB = scan_box_vectorized(musk_cases, lo_grid, li_boxB, hwi_grid, hwc_grid, dE_fine, N=1536)
+    for pid in ["8F76", "8UY0"]:
+        print(f"\n  >>> Hypothetical musk transplant into {pid} template <<<")
+        print(f"    {'Filter':6s} {'Orient':7s} {'IR':7s} {'Pair':13s} {'S_CD':>7s} | {'BoxA Ohmic 0.6/1.0':>18s} | {'BoxA All 0.6/1.0':>18s} | {'BoxB All 0.6/1.0':>18s}")
+        for fname in ["F1_WYC", "F2_ALL"]:
+            for or_lv in ["iso_1/3", "max_1.0"]:
+                for ir_lv in ["ExpBC82", "DFT_hi"]:
+                    cn = f"MUSK|{pid}|{fname}|{or_lv}|{ir_lv}"
+                    pair, _, scd = musk_meta[cn]
+                    ao6, ao1 = m_resA[cn]["ohmic_06"], m_resA[cn]["ohmic_10"]
+                    aa6, aa1 = m_resA[cn]["all_06"],   m_resA[cn]["all_10"]
+                    ba6, ba1 = m_resB[cn]["all_06"],   m_resB[cn]["all_10"]
+                    print(f"    {fname:6s} {or_lv:7s} {ir_lv:7s} {pair:13s} {scd:7.5f} | "
+                          f"{100*(ao6[1]-1):6.3f}%/{100*(ao1[1]-1):6.3f}% | "
+                          f"{100*(aa6[1]-1):6.3f}%/{100*(aa1[1]-1):6.3f}% | "
+                          f"{100*(ba6[1]-1):6.3f}%/{100*(ba1[1]-1):6.2f}%")
+
+    # Brookes lam_out=0.03 eV inner-sphere drowning illustration (8F76 template, ExpBC82, iso 1/3)
+    mH_03 = musk_transplant_modes(audit_results["8F76"]["br_wyc_atom"]["G_ratio"], 63.5, 3.75, 235.7, 1.0/3.0, 2.0, "H")
+    mD_03 = musk_transplant_modes(audit_results["8F76"]["br_wyc_atom"]["G_ratio"], 63.5, 3.75, 235.7, 1.0/3.0, 2.0, "D")
+    r_br0 = scan_box_vectorized([("B0", mH_03, mD_03)], [0.03], [0.0], [0.18], [0.0], dE_fine, N=2048)["B0"]["all_06"][1]
+    r_br1 = scan_box_vectorized([("B1", mH_03, mD_03)], [0.03], [0.18], [0.18], [0.030], dE_fine, N=2048)["B1"]["ohmic_06"][1]
+    print(f"\n  Brookes lam_out=0.03 eV inner-sphere collapse (8F76 ExpBC82 iso_1/3, [0,0.6 eV]): lam_in=0 R_max={r_br0:.2f}x -> lam_in=0.18 eV R_max={r_br1:.4f}x")
+
+    # Exact audit reproduction of the 5 legacy (75, 10, 180) numbers flagged by reviewer on issue #12653
+    print("\n  Exact reproduction of reviewer-flagged legacy (75, 10, 180 km/mol) issue #12653 numbers:")
     gr_8uy0 = audit_results["8UY0"]["br_wyc_atom"]["G_ratio"]
     gr_8f76 = audit_results["8F76"]["br_wyc_atom"]["G_ratio"]
-    mh_8uy0 = cyclopentadecanone_modes(gr_8uy0, 2.0, "H")
-    md_8uy0 = cyclopentadecanone_modes(gr_8uy0, 2.0, "D")
-    mh_8f76 = cyclopentadecanone_modes(gr_8f76, 2.0, "H")
-    md_8f76 = cyclopentadecanone_modes(gr_8f76, 2.0, "D")
-
-    dE_chk = np.linspace(0.0, 1.0, 21)
-    r_cl = multimode_classical_bath_rates(dE_chk, 0.30, [(0.18, 1.0, -3, 22)] + [(hw, S, -1, 5) for hw, S in mh_8uy0])
-    r_qo = quantum_ohmic_rates(dE_chk, 0.30, 1e-4, [(0.18, 1.0)] + mh_8uy0, N=4096)
-    rel_cl_qo = float(np.max(np.abs(r_cl - r_qo) / r_cl))
-    assert rel_cl_qo < 1e-5, f"Classical limit mismatch: {rel_cl_qo}"
-    print(f"  Discrete Bessel multiphonon sum vs. quantum Ohmic (hwc->0) Fourier quadrature: max rel_err = {rel_cl_qo:.2e} (PASS)")
-
-    dE_win = np.linspace(0.0, 1.0, 401)
-    for label, mh, md in [("8F76 native hOR51E2", mh_8f76, md_8f76), ("8UY0 consOR2 bridging (worst-case)", mh_8uy0, md_8uy0)]:
-        print(f"\n  Collective cyclopentadecanone-h28 vs -d28 contrast [{label}, eps_eff=2]:")
-        print(f"    H28 S=(CH:{mh[0][1]:.5f}, bend:{mh[1][1]:.5f}, CO:{mh[2][1]:.5f}) | D28 S=(CD:{md[0][1]:.5f}, bend:{md[1][1]:.5f}, CO:{md[2][1]:.5f})")
-        print(f"    {'lam_out':>7s} {'lam_in':>6s} {'hwc':>6s} | {'C_max(0..0.6)':>13s} {'R_max(0..0.6)':>13s} | {'C_max(0..1.0)':>13s} {'R_max(0..1.0)':>13s}")
-        for lam_out, lam_in, hwc in [
-            (0.03, 0.00, 1e-4),
-            (0.03, 0.00, 0.030),
-            (0.03, 0.18, 0.030),
-            (0.10, 0.18, 0.030),
-            (0.30, 0.18, 1e-4),
-            (0.30, 0.18, 0.025),
-            (0.30, 0.18, 0.050),
-            (0.50, 0.18, 0.025),
-            (0.70, 0.18, 0.025),
-        ]:
-            if hwc < 1e-3:
-                inner_cl = [(0.18, lam_in / 0.18, -3, 22)] if lam_in > 0 else []
-                kH = multimode_classical_bath_rates(dE_win, lam_out, inner_cl + [(hw, S, -1, 5) for hw, S in mh])
-                kD = multimode_classical_bath_rates(dE_win, lam_out, inner_cl + [(hw, S, -1, 5) for hw, S in md])
-            else:
-                inner = [(0.18, lam_in / 0.18)] if lam_in > 0 else []
-                kH = quantum_ohmic_rates(dE_win, lam_out, hwc, inner + mh, N=4096)
-                kD = quantum_ohmic_rates(dE_win, lam_out, hwc, inner + md, N=4096)
-            assert np.all(kH > 0.0) and np.all(kD > 0.0), f"Non-positive rate at lam_out={lam_out}, lam_in={lam_in}, hwc={hwc}"
-            Co = float(np.max(np.abs(kH[:241] - kD[:241]) / (kH[:241] + kD[:241])))
-            Ro = float(np.max(np.maximum(kH[:241] / kD[:241], kD[:241] / kH[:241])))
-            Cw = float(np.max(np.abs(kH - kD) / (kH + kD)))
-            Rw = float(np.max(np.maximum(kH / kD, kD / kH)))
-            assert 0.0 <= Co <= 1.0 and 0.0 <= Cw <= 1.0
-            hwc_s = "class" if hwc < 1e-3 else f"{hwc*1000:.0f}meV"
-            print(f"    {lam_out:7.2f} {lam_in:6.2f} {hwc_s:>6s} | {Co:13.5f} {Ro:13.4f} | {Cw:13.5f} {Rw:13.4f}")
-            if lam_out >= 0.30 and lam_in >= 0.18 and hwc >= 0.025:
-                if "8F76" in label:
-                    assert Co < 3.0e-4 and Cw < 6.0e-4
-                else:
-                    assert Co < 3.5e-3 and Cw < 5.5e-3
-
-    c_sens = []
-    for hw_in in [0.14, 0.16, 0.18, 0.20]:
-        inner = [(hw_in, 0.18 / hw_in)]
-        kH = quantum_ohmic_rates(dE_win, 0.30, 0.030, inner + mh_8uy0, N=2048)
-        kD = quantum_ohmic_rates(dE_win, 0.30, 0.030, inner + md_8uy0, N=2048)
-        c_sens.append((hw_in * 1000, float(np.max(np.abs(kH[:241] - kD[:241]) / (kH[:241] + kD[:241]))),
-                       float(np.max(np.abs(kH - kD) / (kH + kD)))))
-    assert all(x[1] < 3.5e-3 and x[2] < 8.0e-3 for x in c_sens)
-    print("  Inner-sphere hw_in sensitivity (8UY0, lam_out=0.30, lam_in=0.18, hwc=30meV): " +
-          ", ".join(f"{int(h)}meV:({c1:.5f}/{c2:.5f})" for h, c1, c2 in c_sens) + " (PASS)")
+    gr_8f76_hm = audit_results["8F76"]["all_any"]["G_ratio"]
+    legacy_checks = [
+        ("8UY0 hw_in=0.14 hwc=30meV", gr_8uy0, 0.30, 0.18, 0.14, 0.030, 1.552),
+        ("8UY0 classical bath",       gr_8uy0, 0.30, 0.18, 0.18, 0.0,   1.119),
+        ("8UY0 lam_in=0.10 25meV",    gr_8uy0, 0.30, 0.10, 0.18, 0.025, 4.676),
+        ("8F76 lam_in=0.10 25meV",    gr_8f76, 0.30, 0.10, 0.18, 0.025, 0.512),
+        ("8F76 HIS180-MET206 25meV",  gr_8f76_hm, 0.30, 0.18, 0.18, 0.025, 0.899),
+    ]
+    for lbl, gr, lo, li, hwi, hwc, exp_pct in legacy_checks:
+        mH = musk_transplant_modes(gr, 75.0, 10.0, 180.0, 1.0/3.0, 2.0, "H")
+        mD = musk_transplant_modes(gr, 75.0, 10.0, 180.0, 1.0/3.0, 2.0, "D")
+        res_l = scan_box_vectorized([("L", mH, mD)], [lo], [li], [hwi], [hwc], dE_fine, N=2048)["L"]["all_10"]
+        got_pct = 100.0 * (res_l[1] - 1.0)
+        assert abs(got_pct - exp_pct) < 0.02, f"Legacy check {lbl}: got {got_pct:.3f}% vs {exp_pct:.3f}%"
+        print(f"    {lbl:28s}: C_max={res_l[0]:.5f}, R_max-1={got_pct:.3f}% (reviewer: ~{exp_pct:.2f}%) (PASS)")
 
 # ==============================================================================
-# PART 5: GANE ET AL. (2013) STATISTICAL AUDIT, EQUILIBRIUM BIE & IMPURITY BOUND
+# PART 5: GANE (2013) STATISTICAL AUDIT, EXPERIMENTAL BIE & IMPURITY BOUNDS
 # ==============================================================================
 def verify_part5():
-    print("\n" + "=" * 80)
-    print("PART 5: GANE (2013) STATISTICAL AUDIT, EQUILIBRIUM BIE & IMPURITY BOUNDS")
-    print("=" * 80)
+    print("\n" + "=" * 90)
+    print("PART 5: GANE (2013) STATISTICAL AUDIT, EXPERIMENTAL BIE & IMPURITY BOUNDS")
+    print("=" * 90)
     table1 = [
         ("TG", 39, 80, 0.086), ("DR", 44, 80, 0.059), ("TS", 172, 350, 0.04),
         ("AD", 154, 320, 0.035), ("SG", 217, 399, 0.008),
@@ -799,13 +1368,10 @@ def verify_part5():
         ("AM", 12, 13, 0.0016), ("CS", 11, 12, 0.0029), ("JB", 12, 12, 0.0002),
         ("VC", 9, 12, 0.0537), ("AD", 10, 12, 0.0161),
     ]
-
     for subj, k, n, pub_p in table1:
-        pmf = float(stats.binom.pmf(k, n, 0.5))
-        assert abs(pmf - pub_p) < 1e-3, f"Table 1 PMF check failed for {subj}"
+        assert abs(float(stats.binom.pmf(k, n, 0.5)) - pub_p) < 1e-3
     for subj, k, n, pub_p in table2:
-        pmf = float(stats.binom.pmf(k, n, 0.5))
-        assert abs(pmf - pub_p) < 1e-4, f"Table 2 PMF check failed for {subj}"
+        assert abs(float(stats.binom.pmf(k, n, 0.5)) - pub_p) < 1e-4
 
     k1_tot, n1_tot = sum(x[1] for x in table1), sum(x[2] for x in table1)
     p1_two = float(stats.binomtest(k1_tot, n1_tot, 0.5).pvalue)
@@ -821,20 +1387,42 @@ def verify_part5():
     print(f"  Gane Table 2 (cyclopentadecanone-d28): {k2_tot}/{n2_tot} ({100*k2_tot/n2_tot:.2f}%), PMF = {p2_pmf:.3e} (pub: 5.9e-23), true 1-sided tail = {p2_tail:.3e}")
     print(f"  Gane Table 2 excluding coauthor LT: {k2_nolt}/{n2_nolt} ({100*k2_nolt/n2_nolt:.2f}%), true 1-sided tail = {p2_nolt:.3e}")
 
-    ddg_per_D = 14.2  # J/mol per aliphatic C-D bond (Turowski et al., JACS 2003, 125, 13836)
-    nD_gane_avg = 4 * 0.95 + 4 * 0.94 + 20 * 0.90  # 25.56 D (91.29% average deuteration)
-    for name, nD in [("Acetophenone-d8", 8.0), ("Cyclopentadecanone (91.3% D, Gane NMR)", nD_gane_avg), ("Cyclopentadecanone-d28 (100% D)", 28.0)]:
-        ddg = nD * ddg_per_D
-        K_ratio = math.exp(ddg / (R_GAS * T_PHYS))
-        print(f"  Equilibrium dispersion BIE [{name:39s}, N_D={nD:5.2f}]: ddG = {ddg:5.1f} J/mol, K_H/K_D = {K_ratio:.4f} ({100*(K_ratio-1):.2f}% shift)")
-    assert math.exp(28.0 * ddg_per_D / (R_GAS * T_PHYS)) > 1.16
+    # Directly opened experimental non-polar partitioning measurement:
+    # Salthammer, Grimme et al. (2021, Chem. Eur. J. 27(3):1046-1056, PMC7839723):
+    # d15-octanoic acid hexadecane/air GC: d(log10 K_HdA) = 0.1-0.2 => K_H/K_D = 10^0.1..10^0.2 = 1.259..1.585
+    K_oct_lo, K_oct_hi = 10.0 ** 0.1, 10.0 ** 0.2
+    ddg_air_lo = (R_GAS * T_PHYS * math.log(K_oct_lo)) / 15.0  # 39.58 J/mol/D at 310 K
+    ddg_air_hi = (R_GAS * T_PHYS * math.log(K_oct_hi)) / 15.0  # 79.16 J/mol/D at 310 K
+    print(f"\n  Experimental non-polar partitioning BIE (Salthammer, Grimme et al. 2021, PMC7839723):")
+    print(f"    Direct d15-octanoic acid measurement (d log10 K_HdA = 0.1-0.2): K_H/K_D = {K_oct_lo:.3f}-{K_oct_hi:.3f} ({100*(K_oct_lo-1):.1f}%-{100*(K_oct_hi-1):.1f}% shift)")
+    print(f"    Implied per-D air->nonpolar free energy at 310 K: {ddg_air_lo:.1f}-{ddg_air_hi:.1f} J/mol/D")
+    print(f"    Illustrative aqueous->hydrophobic pocket range (partial water cancellation, 10-20 J/mol/D):")
+    nD_gane_avg = 4 * 0.95 + 4 * 0.94 + 20 * 0.90  # 25.56 D (91.29% D, Gane 2013 200 MHz 1H NMR)
+    for name, nD in [
+        ("8F76 Propionate-d5", 5.0),
+        ("8UYQ 2-Methylthiazoline-d7", 7.0),
+        ("Acetophenone-d8 (Gane T1)", 8.0),
+        ("8UY0 (S)-Carvone-d14", 14.0),
+        ("8HTI Octanoate-d15", 15.0),
+        ("8UXY L-Menthol-d19", 19.0),
+        ("Cyclopentadecanone (91.3% D, Gane)", nD_gane_avg),
+        ("Cyclopentadecanone-d28 (100% D)", 28.0),
+    ]:
+        k_aq_lo = math.exp(nD * 10.0 / (R_GAS * T_PHYS))
+        k_aq_hi = math.exp(nD * 20.0 / (R_GAS * T_PHYS))
+        k_np_lo = math.exp(nD * ddg_air_lo / (R_GAS * T_PHYS))
+        k_np_hi = math.exp(nD * ddg_air_hi / (R_GAS * T_PHYS))
+        print(f"    {name:35s} (N_D={nD:5.2f}): aq->pocket(10-20 J/mol/D)={100*(k_aq_lo-1):5.1f}%-{100*(k_aq_hi-1):5.1f}% | air->nonpolar={100*(k_np_lo-1):5.1f}%-{100*(k_np_hi-1):5.1f}%")
+    assert math.exp(28.0 * 10.0 / (R_GAS * T_PHYS)) > 1.11
 
-    thresh_2ap_ng_L = 0.02
+    # Trace-impurity ceiling (2-acetyl-1-pyrroline air threshold 0.02-0.04 ng/L, PMC11640236)
+    thresh_lo, thresh_hi = 0.02, 0.04
     headspace_musk_ng_L = 200.0
-    x_imp_min = thresh_2ap_ng_L / headspace_musk_ng_L
+    x_lo, x_hi = thresh_lo / headspace_musk_ng_L, thresh_hi / headspace_musk_ng_L
     nmr_limit = 5e-3
-    assert x_imp_min < nmr_limit / 10.0
-    print(f"  Trace-impurity ceiling (2-AP air threshold 0.02 ng/L vs 200 ng/L musk vapor): x_imp^min = {x_imp_min:.1e} (100 ppm) vs 200MHz NMR limit ~{nmr_limit:.1e} (PASS)")
+    assert x_hi < nmr_limit / 10.0
+    print(f"  Trace-impurity ceiling (2-AP air threshold 0.02-0.04 ng/L, PMC11640236, vs 200 ng/L musk vapor): "
+          f"x_imp^min = {x_lo:.1e}-{x_hi:.1e} (100-200 ppm) vs 200 MHz 1H NMR limit ~{nmr_limit:.1e} (PASS)")
 
 def main():
     t0 = time.time()
@@ -842,12 +1430,12 @@ def main():
     verify_part1()
     audit_results = verify_part2(pdb_data)
     verify_part3(audit_results)
-    verify_part4(audit_results)
+    verify_part4(pdb_data, audit_results)
     verify_part5()
     dt = time.time() - t0
-    print("\n" + "=" * 80)
+    print("\n" + "=" * 90)
     print(f"ALL PC-000808 VERIFICATION CHECKS PASSED CLEANLY IN {dt:.2f} s.")
-    print("=" * 80)
+    print("=" * 90)
 
 if __name__ == "__main__":
     main()

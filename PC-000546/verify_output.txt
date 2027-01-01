@@ -13,17 +13,74 @@ PILLAR 1: Theorem 1 (6-Term Bregman No-Go) & Corollary 1a (Transverse Curl)
     For |P_par0|=0.10 e/nm^2: Pi_perp(0)=-0.19073 MPa, Pi_perp(3A)=-0.03390 MPa (FD err=5.5e-12), Pi_perp(10A)=-3.260e-05 MPa (atten=5851x)
 
 ==============================================================================
-PILLAR 2: Exterior Decay Bounds, Nonlinear Screening Shortening & Quartz Wall
+PILLAR 2: Exterior Multipole/Envelope Bounds, Nonlinear Screening & Quartz Wall
 ==============================================================================
-  [2a] 3D spherical multipole kap_eff/kap and planar-DA upper bound (R=2.4 um, lam_D=96 nm):
-    x= 500 nm (r=5300 nm): l=[0,1,2,5,10] -> 1.000000, 1.000322, 1.000966, 1.004823, 1.017577 | DA max lam_2 = 97.77 nm
-    x=1000 nm (r=5800 nm): l=[0,1,2,5,10] -> 1.000000, 1.000269, 1.000808, 1.004035, 1.014719 | DA max lam_2 = 97.62 nm
-    x=2000 nm (r=6800 nm): l=[0,1,2,5,10] -> 1.000000, 1.000197, 1.000589, 1.002944, 1.010754 | DA max lam_2 = 97.37 nm
-    x=4000 nm (r=8800 nm): l=[0,1,2,5,10] -> 1.000000, 1.000118, 1.000353, 1.001764, 1.006455 | DA max lam_2 = 97.06 nm
-  [2b] Pointwise 3D spherical nonlinear screening-shortening (phi_0=4, kap=1):
-    linear_pb: R= 0.2: min=1.00000000, at_R=1.3436 | R= 1.0: min=1.00000000, at_R=1.6326 | R=10.0: min=1.00000000, at_R=1.7904
-    becker   : R= 0.2: min=1.00000000, at_R=7.2130 | R= 1.0: min=1.00000000, at_R=4.9441 | R=10.0: min=1.00000000, at_R=4.5422
-    langevin : R= 0.2: min=1.00000000, at_R=8.5593 | R= 1.0: min=1.00000000, at_R=6.0847 | R=10.0: min=1.00000000, at_R=5.5302
+  [2a-i] Single-multipole / same-sign kap_eff/kap and single-mode DA bound (R=2.4 um, lam_D=96 nm):
+    x= 500 nm (r=5300 nm): l=[0,1,2,5,10] -> 1.000000, 1.000322, 1.000966, 1.004823, 1.017577 | same-sign=1.000298 | single-mode DA lam_2=97.77 nm
+    x=1000 nm (r=5800 nm): l=[0,1,2,5,10] -> 1.000000, 1.000269, 1.000808, 1.004035, 1.014719 | same-sign=1.000248 | single-mode DA lam_2=97.62 nm
+    x=2000 nm (r=6800 nm): l=[0,1,2,5,10] -> 1.000000, 1.000197, 1.000589, 1.002944, 1.010754 | same-sign=1.000180 | single-mode DA lam_2=97.37 nm
+    x=4000 nm (r=8800 nm): l=[0,1,2,5,10] -> 1.000000, 1.000118, 1.000353, 1.001764, 1.006455 | same-sign=1.000108 | single-mode DA lam_2=97.06 nm
+  [2a-i counterexample] Mixed-sign phi = k0(x) - 0.6 k1(x) cos(theta) at theta=0:
+    k_loc/kap (< 1 for all x > 1.5; exact 2/3=0.6667 at x=3): x= 1.6:-8.3750 | x= 2.0:-0.5000 | x= 2.5:+0.4000 | x= 3.0:+0.6667 | x= 5.0:+0.9143 | x=10.0:+0.9824
+  [2a-ii] Adversarial 3D two-sphere verification of All-Multipole Slab-Parseval Envelope:
+    Opposite monopoles (R=25, d=5; sharp limit)  : Fz=-7.4647e-25, bound=8.2792e-25, |Fz|/bound=0.90162
+    Identical monopoles (R=25, d=5; repulsive)   : Fz=+7.4627e-25, bound=8.3724e-25, |Fz|/bound=0.89134
+    Reviewer mixed-sign [1,-0.6] opp (R=25,d=5)  : Fz=-1.1297e-25, bound=2.1835e-24, |Fz|/bound=0.05174
+    Multi-mode patchy [1,-0.9,0.5,-0.3] opp      : Fz=-2.5005e-11, bound=7.5609e-09, |Fz|/bound=0.00331
+    Facing pure dipoles [0,1]&[0,-1] (R=25,d=5)  : Fz=-7.7468e-25, bound=8.9548e-25, |Fz|/bound=0.86510
+    Adversarial well pair [-1,+0.8]/[+1,+0.8] (R=0.5): Fz(4)=+3.476e-04>0 -> Fz(5)=-1.053e-03<0, -d/dd ln|Fz(5)|=0.3153<1, |Fz|/bound=0.00115
+    3D non-axisym (m!=0) slab-Parseval check (R=3,d=1.5): Fz_real=+2.86744e-03, Parseval rel=8.72e-09, |Fz|/bound=0.00291
+    Maximum-principle sum-of-2-monopoles check (+1/+1, R=25,d=5): |phi(0)|/(Phi_max f1)=1.9888 > 1, |phi(0)|/(Phi_max(f1+f2))=0.9944 <= 1
+  [2a-ii halo bound] Wang et al. RoPP 2026 Fig. 2A (R=2.4 um, eps_w=77) all-multipole ceiling & L_s_min:
+    10 uM  (lamD=96 nm) [|w|=5.2 kBT at x_min=700 nm, kap_2^-1=1021 nm]:
+      x=2.0 um (|U_fit|=1.177 kBT): psi= 1:U0=1.48e-06,Ls>= 641nm | psi= 2:U0=5.91e-06,Ls>= 575nm | psi= 4:U0=2.36e-05,Ls>= 510nm | psi= 6:U0=5.32e-05,Ls>= 472nm | psi=10:U0=1.48e-04,Ls>= 423nm
+      x=3.0 um (|U_fit|=0.385 kBT): psi= 1:U0=4.42e-11,Ls>=1081nm | psi= 2:U0=1.77e-10,Ls>=1015nm | psi= 4:U0=7.07e-10,Ls>= 950nm | psi= 6:U0=1.59e-09,Ls>= 911nm | psi=10:U0=4.42e-09,Ls>= 863nm
+      x=4.0 um (|U_fit|=0.128 kBT): psi= 1:U0=1.32e-15,Ls>=1522nm | psi= 2:U0=5.29e-15,Ls>=1457nm | psi= 4:U0=2.12e-14,Ls>=1391nm | psi= 6:U0=4.76e-14,Ls>=1352nm | psi=10:U0=1.32e-13,Ls>=1304nm
+    50 uM  (lamD=43 nm) [|w|=4.7 kBT at x_min=400 nm, kap_2^-1=889 nm]:
+      x=2.0 um (|U_fit|=0.594 kBT): psi= 1:U0=1.04e-17,Ls>= 823nm | psi= 2:U0=4.16e-17,Ls>= 794nm | psi= 4:U0=1.67e-16,Ls>= 764nm | psi= 6:U0=3.75e-16,Ls>= 747nm | psi=10:U0=1.04e-15,Ls>= 725nm
+      x=3.0 um (|U_fit|=0.168 kBT): psi= 1:U0=8.27e-28,Ls>=1293nm | psi= 2:U0=3.31e-27,Ls>=1264nm | psi= 4:U0=1.32e-26,Ls>=1234nm | psi= 6:U0=2.98e-26,Ls>=1217nm | psi=10:U0=8.27e-26,Ls>=1195nm
+      x=4.0 um (|U_fit|=0.048 kBT): psi= 1:U0=6.57e-38,Ls>=1764nm | psi= 2:U0=2.63e-37,Ls>=1734nm | psi= 4:U0=1.05e-36,Ls>=1704nm | psi= 6:U0=2.37e-36,Ls>=1687nm | psi=10:U0=6.57e-36,Ls>=1665nm
+    110 uM (lamD=29 nm) [|w|=3.9 kBT at x_min=300 nm, kap_2^-1=766 nm]:
+      x=2.0 um (|U_fit|=0.318 kBT): psi= 1:U0=1.84e-27,Ls>= 871nm | psi= 2:U0=7.38e-27,Ls>= 851nm | psi= 4:U0=2.95e-26,Ls>= 831nm | psi= 6:U0=6.64e-26,Ls>= 820nm | psi=10:U0=1.84e-25,Ls>= 805nm
+      x=3.0 um (|U_fit|=0.075 kBT): psi= 1:U0=1.95e-42,Ls>=1349nm | psi= 2:U0=7.80e-42,Ls>=1329nm | psi= 4:U0=3.12e-41,Ls>=1309nm | psi= 6:U0=7.02e-41,Ls>=1297nm | psi=10:U0=1.95e-40,Ls>=1282nm
+      x=4.0 um (|U_fit|=0.018 kBT): psi= 1:U0=2.06e-57,Ls>=1826nm | psi= 2:U0=8.25e-57,Ls>=1806nm | psi= 4:U0=3.30e-56,Ls>=1786nm | psi= 6:U0=7.43e-56,Ls>=1774nm | psi=10:U0=2.06e-55,Ls>=1760nm
+  [2a-iii] Corollary 2a-iii: Exact Nonlinear Symmetric-1:1 PB Extension (nabla^2 psi = kap^2 sinh(psi)):
+    Scalar ingredients: t_*=1.19967864, max_{t>=s}(t/cosh t - s/sinh s)=-1.113e-14 < 0 | I0=14*zeta(3)=16.82879664 (quad err=3.6e-15), I1=5.19270206
+    1D BVP 1D opp -6/+6 (d=1, Case 1)      : F= -51.8543, min(g''-4g-4|F|)=-3.51e-11>=0, |F|/bnd=0.78225
+    1D BVP 1D sym +6/+6 (d=1, Case 2A)     : F= +12.7016, min(y''-y)=+1.04e+01, min(yy''-y'^2-2F)=+1.98e+01, F/bnd=0.19161
+    1D BVP 1D asym +4/+3 (d=0.3, Case 2B)  : F=  +8.0790, min(y''-y)=+7.02e+00, min(yy''-y'^2-2F)=+1.19e+01, F/bnd=0.02930
+    Bispherical LPB benchmark (R=5,d=2): +1/+1=+3.46132 (ex +3.46327) | +1/-1=-4.29256 (ex -4.28770)
+    Bispherical NLPB conv +4/+4 (rep): F_th vs F_mid rel err 3.23e-02 -> 1.42e-02 -> 7.97e-03 (F_mid=+33.8973)
+    Bispherical NLPB conv +4/-4 (att): F_th vs F_mid rel err 3.85e-02 -> 1.72e-02 -> 9.73e-03 (F_mid=-50.8710)
+    NLPB +2/+2 (R=5, d=2, bare SiO2)    : Fz/C0=+1.202e+01 | psi_m=1.03(Xi=1.09) | max|psi|/u=0.9914,/v=0.9885 | /2aii=0.4101, /GC=0.0479
+    NLPB +2/-2 (R=5, d=2, opp SiO2)     : Fz/C0=-1.596e+01 | psi_m=0.00(Xi=1.00) | max|psi|/u=0.9913,/v=0.9884 | /2aii=0.5443, /GC=0.0636
+    NLPB +8/+8 (R=5, d=0.4, strong NL)  : Fz/C0=+5.514e+02 | psi_m=5.14(Xi=6.37) | max|psi|/u=0.9707,/v=0.9987 | /2aii=0.0159, /GC=0.0315
+    NLPB +8/-8 (R=5, d=0.4, strong att) : Fz/C0=-2.692e+03 | psi_m=0.00(Xi=1.00) | max|psi|/u=0.9707,/v=0.9987 | /2aii=0.0778, /GC=0.1538
+    NLPB +8/-8 (R=5, d=2, high-psi sat) : Fz/C0=-9.796e+01 | psi_m=0.00(Xi=1.00) | max|psi|/u=0.9748,/v=0.9989 | /2aii=0.2088, /GC=0.3901
+    NLPB +8/+1 (R=5, d=2, asym)         : Fz/C0=+1.175e+01 | psi_m=1.45(Xi=1.19) | max|psi|/u=0.9748,/v=0.9989 | /2aii=0.0250, /GC=0.0468
+    NLPB patchy opp (psi=6, R=5, d=2)   : Fz/C0=-2.521e-01 | psi_m=0.00(Xi=1.00) | max|psi|/u=0.8522,/v=0.9924 | /2aii=0.0005, /GC=0.0010
+    NLPB patchy mix (psi=6, R=5, d=2)   : Fz/C0=+9.301e+00 | psi_m=1.38(Xi=1.17) | max|psi|/u=0.9383,/v=0.9956 | /2aii=0.0352, /GC=0.0370
+  [2a-iii halo bound] Wang et al. RoPP 2026: midplane Xi-1 (L_s=0, psi=2) & universal NLPB (psi_max=inf) ceiling & L_s_min:
+    10 uM  (lamD=96 nm) [mid(2um): psi<=8.45e-05, Xi-1=5.95e-10]: x=2um:U0(inf)=5.03e-05,Ls>= 474nm | x=3um:U0(inf)=1.51e-09,Ls>= 914nm | x=4um:U0(inf)=4.51e-14,Ls>=1355nm
+    50 uM  (lamD=43 nm) [mid(2um): psi<=2.24e-10, Xi-1=4.19e-21]: x=2um:U0(inf)=3.52e-16,Ls>= 748nm | x=3um:U0(inf)=2.80e-26,Ls>=1218nm | x=4um:U0(inf)=2.22e-36,Ls>=1689nm
+    110 uM (lamD=29 nm) [mid(2um): psi<=2.99e-15, Xi-1=7.43e-31]: x=2um:U0(inf)=6.23e-26,Ls>= 821nm | x=3um:U0(inf)=6.59e-41,Ls>=1298nm | x=4um:U0(inf)=6.97e-56,Ls>=1775nm
+  [2b-valid] Pointwise 3D spherical screening-shortening where sgn(phi)*sum(z_i^3 c_i) <= 0 (phi_0=4, kap_D=1):
+    1:1 linear_pb  : R= 0.2: min=1.00000000, at_R=1.3436 | R= 1.0: min=1.00000000, at_R=1.6326 | R=10.0: min=1.00000000, at_R=1.7904
+    1:1 becker     : R= 0.2: min=1.00000000, at_R=7.2130 | R= 1.0: min=1.00000000, at_R=4.9441 | R=10.0: min=1.00000000, at_R=4.5422
+    1:1 langevin   : R= 0.2: min=1.00000000, at_R=8.5593 | R= 1.0: min=1.00000000, at_R=6.0847 | R=10.0: min=1.00000000, at_R=5.5302
+    1:2 ctr-div pb : R= 0.2: min=1.00000000, at_R=5.8419 | R= 1.0: min=1.00000000, at_R=7.3827 | R=10.0: min=1.00000000, at_R=7.8250
+    1:2 ctr-div bk : R= 0.2: min=1.00000000, at_R=21.8766 | R= 1.0: min=1.00000000, at_R=22.4534 | R=10.0: min=1.00000000, at_R=22.6917
+  [2b-asym counterexample] Co-ion-dominant asymmetric salts (z_co > z_ctr, phi > 0):
+    2:1 (div co-ion): f/(eps kD^2 phi) min alpha_min=0.841434 (at psi=0.7164, <1 on (0,1.5408)), sqrt(alpha_min)=0.917297
+      Planar first integral: k_pl(psi=1)/kD=0.925905, min=0.925846 (at psi=0.9705, max lam_eff/lam_D=1.08009, <1 on (0,2.0668))
+      3D spherical linear-diel min w/kD (all < 1 and >= sqrt(alpha_min)): (phi0=1,R= 0.5):0.94087 | (phi0=1,R= 2.0):0.93092 | (phi0=1,R=10.0):0.92702
+                                                                         (phi0=4,R= 0.5):0.93394 | (phi0=4,R= 2.0):0.92941 | (phi0=4,R=10.0):0.92690
+      3D spherical Becker sat (gam=2, phi0=4, R=2.0): min w/kD=0.996555 < 1 (at_R=3.8187)
+    3:1 (triv co-ion): f/(eps kD^2 phi) min alpha_min=0.664554 (at psi=0.8984, <1 on (0,2.1536)), sqrt(alpha_min)=0.815202
+      Planar first integral: k_pl(psi=1)/kD=0.837121, min=0.832316 (at psi=1.2461, max lam_eff/lam_D=1.20147, <1 on (0,2.8968))
+      3D spherical linear-diel min w/kD (all < 1 and >= sqrt(alpha_min)): (phi0=1,R= 0.5):0.87698 | (phi0=1,R= 2.0):0.85183 | (phi0=1,R=10.0):0.84063
+                                                                         (phi0=4,R= 0.5):0.85180 | (phi0=4,R= 2.0):0.84060 | (phi0=4,R=10.0):0.83473
+    [2b-lemma multi-salt] z=[+3,+1,-1,-2], c=[1,6,1,4]: sum(z^3 c)=0.0, sum(z^5 c)=+120.0 => min f/(eps kD^2 phi) = 1.000000 (psi>0), 1.000000 (psi<0) >= 1 globally
   [2c] Quartz-substrate (eps_sub=3.8) bound at x=1.0 um (R=2.4 um, rho_SiO2=1960 kg/m^3, |psi_s|=2):
     F_grav=0.5470 pN, F_el(0)=565.54 pN => equilibrium levitation h_lev=666.3 nm
     h_w= 50.0 nm: U_loc=5.584e-02 kBT (asymp=5.207e-02, ratio=1.0723), U_NL(0.5nm)=5.584e-02, U_NL(10nm)=5.448e-02
@@ -34,7 +91,7 @@ PILLAR 2: Exterior Decay Bounds, Nonlinear Screening Shortening & Quartz Wall
 ==============================================================================
 PILLAR 3: Becker PRL 2025 Overscreening Failure Anatomy & Real-Water MGRFT
 ==============================================================================
-  [3A] Overscreening band: q in (0.246088, 4.255127) A^-1, q_0=3.013857 A^-1 (lam_0=2.0848 A)
+  [3A] Overscreening band: q in (0.246088, 4.255127) A^-1, q_0=3.013857 A^-1 (lam_0=2.0848 A), point-ion c_cryst(0)=0.02530 M
        EXACT mode-switching radius: a_* = 1.089620 A (q_low=0.75716 <-> q_high=2.92441 A^-1, c_cryst(1:1)=0.69843 M)
        Bulk overscreening MGRFT crystallization c_cryst & thermodynamic spinodal c_spin:
          a=1.5A (q_c=0.6032, G_os(0)=-96.820<0): 1:1 c_spin=0.03711M < c_cryst=0.8113M | 2:1 c_spin=0.00611M < c_cryst=0.2704M | 3:1 c_spin=0.00199M < c_cryst=0.1352M
@@ -72,28 +129,28 @@ PILLAR 3: Becker PRL 2025 Overscreening Failure Anatomy & Real-Water MGRFT
 PILLAR 4: Microscopic Incompressible Bent 3-Site SPC/E Water + Mobile Ions DFT
 ==============================================================================
   [4a] Neutral-wall potential drop (phi_wall - phi_mid) at H=12 A, sig=0 (ZERO ad-hoc wall potential):
-    incompressible=False: c=0.0001M:+29.572 mV | c=0.0100M:+29.339 mV | c=0.1000M:+27.489 mV
-    incompressible=True : c=0.0001M:-21.549 mV | c=0.0100M:-21.001 mV | c=0.1000M:-17.133 mV
+    incompressible=False: c=0.0001M:+29.599 mV | c=0.0100M:+29.366 mV | c=0.1000M:+27.516 mV
+    incompressible=True : c=0.0001M:-21.444 mV | c=0.0100M:-20.899 mV | c=0.1000M:-17.049 mV
   [4b] Grid convergence & thermodynamic vs Irving-Kirkwood stress check (H=3.0A, sig=-0.10, c=0.1M):
-    (nw=20,nm=40,Nth=12): Pi_th=+0.1011, Pi_IK=+0.1001 MPa, diff=9.54e-04, res=8.8e-15
-    (nw=32,nm=64,Nth=16): Pi_th=+0.4234, Pi_IK=+0.4410 MPa, diff=1.76e-02, res=5.7e-15
-    (nw=48,nm=96,Nth=20): Pi_th=+0.4309, Pi_IK=+0.4259 MPa, diff=4.95e-03, res=3.9e-15
+    (nw=20,nm=40,Nth=16,Ng= 6): Pi_th=+0.3870, Pi_IK=+0.4525 MPa, diff=6.55e-02, res=9.7e-15
+    (nw=32,nm=64,Nth=20,Ng= 8): Pi_th=+0.4874, Pi_IK=+0.4666 MPa, diff=2.08e-02, res=6.3e-15
+    (nw=48,nm=96,Nth=24,Ng=10): Pi_th=+0.4698, Pi_IK=+0.4648 MPa, diff=4.99e-03, res=4.4e-15
   [4c] Alcohol-inverted dipole control (H=2.5A, c=0.1M):
-    Water:    Pi(-0.10)=-0.4556 MPa, Pi(+0.10)=+0.7464 MPa
-    Inverted: Pi(+0.10)=-0.4556 MPa, Pi(-0.10)=+0.7464 MPa | antisym err=0.00e+00
+    Water:    Pi(-0.10)=-0.4691 MPa, Pi(+0.10)=+0.7104 MPa
+    Inverted: Pi(+0.10)=-0.4691 MPa, Pi(-0.10)=+0.7104 MPa | antisym err=0.00e+00
   [4d] Separation scan Pi_IK(H) [MPa] & dOmega(H) [kBT/nm^2 vs H=12A] at c_b=0.1M (incompressible SPC/E):
-    sig=+0.00:  2.1A: -3.40(-0.016) |  2.2A: -2.78(-0.005) |  2.5A: -0.74(+0.005) |  2.8A: +0.25(+0.006) |  3.0A: +0.20(+0.005)
-               3.5A: +0.17(+0.002) |  4.0A: +0.01(+0.002) |  5.0A: +0.01(+0.001) |  7.0A: +0.01(+0.000) | 10.0A: +0.01(-0.001)
-    sig=-0.10:  2.1A: -2.29(+0.023) |  2.2A: -1.98(+0.031) |  2.5A: -0.40(+0.037) |  2.8A: +0.50(+0.037) |  3.0A: +0.47(+0.034)
-               3.5A: +0.45(+0.028) |  4.0A: +0.27(+0.024) |  5.0A: +0.22(+0.018) |  7.0A: +0.15(+0.009) | 10.0A: +0.08(+0.001)
-    sig=+0.10:  2.1A: -1.18(+0.132) |  2.2A: -0.97(+0.135) |  2.5A: +0.81(+0.136) |  2.8A: +1.68(+0.128) |  3.0A: +1.59(+0.118)
-               3.5A: +1.37(+0.100) |  4.0A: +1.04(+0.086) |  5.0A: +0.77(+0.064) |  7.0A: +0.47(+0.034) | 10.0A: +0.24(+0.009)
-    sig=-0.30:  2.1A: +0.96(+0.191) |  2.2A: +0.63(+0.189) |  2.5A: +1.20(+0.182) |  2.8A: +1.89(+0.173) |  3.0A: +1.86(+0.162)
-               3.5A: +1.69(+0.140) |  4.0A: +1.37(+0.122) |  5.0A: +1.09(+0.092) |  7.0A: +0.71(+0.050) | 10.0A: +0.38(+0.012)
-    sig=+0.30:  2.1A: +4.46(+0.422) |  2.2A: +3.24(+0.408) |  2.5A: +3.87(+0.387) |  2.8A: +4.41(+0.362) |  3.0A: +4.28(+0.336)
-               3.5A: +3.67(+0.288) |  4.0A: +3.05(+0.248) |  5.0A: +2.24(+0.184) |  7.0A: +1.34(+0.099) | 10.0A: +0.68(+0.029)
-    Peak barrier ratio (+0.10 vs -0.10 e/nm^2): 0.1357 / 0.0375 = 3.62x
+    sig=+0.00:  2.1A: -3.52(-0.017) |  2.2A: -2.63(-0.005) |  2.5A: -0.83(+0.005) |  2.8A: +0.25(+0.006) |  3.0A: +0.19(+0.004)
+               3.5A: +0.19(+0.002) |  4.0A: +0.00(+0.001) |  5.0A: +0.03(+0.001) |  7.0A: +0.02(-0.000) | 10.0A: +0.01(-0.001)
+    sig=-0.10:  2.1A: -2.41(+0.023) |  2.2A: -1.81(+0.031) |  2.5A: -0.47(+0.037) |  2.8A: +0.50(+0.037) |  3.0A: +0.46(+0.034)
+               3.5A: +0.46(+0.028) |  4.0A: +0.27(+0.024) |  5.0A: +0.23(+0.018) |  7.0A: +0.15(+0.009) | 10.0A: +0.08(+0.001)
+    sig=+0.10:  2.1A: -1.26(+0.131) |  2.2A: -0.86(+0.135) |  2.5A: +0.71(+0.135) |  2.8A: +1.68(+0.127) |  3.0A: +1.58(+0.117)
+               3.5A: +1.38(+0.099) |  4.0A: +1.02(+0.085) |  5.0A: +0.79(+0.063) |  7.0A: +0.47(+0.034) | 10.0A: +0.24(+0.009)
+    sig=-0.30:  2.1A: +0.84(+0.192) |  2.2A: +0.81(+0.189) |  2.5A: +1.17(+0.182) |  2.8A: +1.88(+0.173) |  3.0A: +1.85(+0.162)
+               3.5A: +1.70(+0.139) |  4.0A: +1.40(+0.122) |  5.0A: +1.10(+0.092) |  7.0A: +0.70(+0.050) | 10.0A: +0.38(+0.012)
+    sig=+0.30:  2.1A: +4.43(+0.421) |  2.2A: +3.29(+0.408) |  2.5A: +3.76(+0.387) |  2.8A: +4.43(+0.362) |  3.0A: +4.26(+0.335)
+               3.5A: +3.68(+0.288) |  4.0A: +3.01(+0.247) |  5.0A: +2.26(+0.184) |  7.0A: +1.35(+0.099) | 10.0A: +0.69(+0.028)
+    Peak barrier ratio (+0.10 vs -0.10 e/nm^2): 0.1353 / 0.0372 = 3.64x
 
 ==============================================================================
-ALL PC-000546 VERIFICATION CHECKS & ASSERTIONS PASSED in 57.65 s
+ALL PC-000546 VERIFICATION CHECKS & ASSERTIONS PASSED in 76.08 s
 ==============================================================================

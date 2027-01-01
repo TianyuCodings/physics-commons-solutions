@@ -4,7 +4,7 @@ Self-contained numerical verification script for Physics Commons PC-000546 (PC-5
   "When do like-charged surfaces and colloids attract in water?"
 
 Dependencies: Python 3 standard library, numpy, scipy ONLY. No network calls.
-No external file dependencies (100% self-contained). Expected runtime: ~60-90 s.
+No external file dependencies (100% self-contained). Expected runtime: ~60-110 s.
 """
 
 import math
@@ -15,7 +15,7 @@ from scipy.linalg import solve, solve_banded
 from scipy.optimize import brentq, minimize_scalar
 from scipy.sparse import csr_matrix
 from scipy.sparse.linalg import spsolve
-from scipy.special import erfcx, j0, jn_zeros
+from scipy.special import erfcx, j0, jn_zeros, kv, lpmv, zeta
 
 # ==============================================================================
 # Global Physical Constants (SI exact CODATA 2018 values)
@@ -341,7 +341,6 @@ def run_pillar1():
         print(f"    6 Bregman terms [ion, E_el, W_sat, kl, E_sub, line_reg] = [{', '.join(f'{x:.5f}' for x in p)}]")
     assert rels[2] < rels[1] < rels[0] and rels[2] < 1.0e-3
 
-    # Sign-asymmetry & control checks (positive colloid charge +0.8, no regulation, linear gam=0):
     for label, kw in [
         ("cationic sig_c=+0.8 (reg, gam=0.5)", dict(sig_c=+0.8, reg_sub=True, gam=0.5)),
         ("anionic  sig_c=-0.8 (no reg, gam=0)", dict(sig_c=-0.8, reg_sub=False, gam=0.0)),
@@ -354,20 +353,13 @@ def run_pillar1():
         print(f"  Control [{label:35s}]: F_th={F_th:+.6f}, F_Br={r0['F_Br']:+.6f}, rel={rel:.2e}")
         assert F_th > 0.0 and r0['F_Br'] > 0.0 and rel < 1.0e-2
 
-    # Corollary 1a: Exact Transverse-Curl Stiffness Breakdown (Becker et al. PRL 2025 water)
-    # Free energy for parallel polarization P_x(z) with P_x(0)=P_x(h)=P_par0:
-    #   Omega_perp(h) = (1/(2 eps0)) int_0^h [ K P_x^2 + kappa_t (P_x')^2 ] dz
-    #   Euler-Lagrange: P_x'' = P_x / lambda_t^2, lambda_t = sqrt(kappa_t / K)
-    #   Solution: P_x(z) = P_par0 * cosh((z - h/2)/lambda_t) / cosh(h/(2 lambda_t))
-    #   Exact energy: Omega_perp(h) = (K lambda_t / eps0) P_par0^2 tanh(h/(2 lambda_t))
-    #   Exact disjoining pressure: Pi_perp(h) = -dOmega_perp/dh = -(K/(2 eps0)) P_par0^2 sech^2(h/(2 lambda_t)) < 0!
+    # Corollary 1a: Exact Transverse-Curl Stiffness Breakdown (Becker et al. PRL 2025 Eq. 2)
     K_w = 1.0 / 76.0
     kappa_t_A2 = 0.013  # Becker et al. PRL 2025 Fig. 1 caption
     lam_t_A = np.sqrt(kappa_t_A2 / K_w)
     P_par0_SI = 0.10 * E_SI * 1e18  # 0.10 e/nm^2 in C/m^2
     Pi_contact_MPa = -(K_w / (2.0 * EPS0_SI)) * (P_par0_SI**2) * 1e-6
 
-    # Independent finite-difference variational verification of Pi_perp(h) at h=3 A:
     def omega_perp_MPa_A(h_A):
         return (K_w * lam_t_A / EPS0_SI) * (P_par0_SI**2) * np.tanh(h_A / (2.0 * lam_t_A)) * 1e-6
     dh_t = 1e-5
@@ -381,15 +373,66 @@ def run_pillar1():
 
 
 # ==============================================================================
-# PILLAR 2: Theorem 2a (3D Multipole & Surface-Halo Exterior Bound),
-# Theorem 2b (Nonlinear Screening-Shortening Comparison Principle),
-# Corollary 2c (Local & Nonlocal Quartz-Substrate Bound)
+# PILLAR 2:
+#   - Theorem 2a-i (Single/Same-Sign 3D Multipole Inequality + Mixed-Sign Counterexample)
+#   - Theorem 2a-ii (All-Multipole Slab-Parseval & Maximum-Principle Exterior Envelope + L_s_min)
+#   - Corollary 2a-iii (Exact Nonlinear Symmetric-PB Extension: Zero-Penalty + psi_max=inf Ceiling)
+#   - Theorem 2b (Qualified Nonlinear Screening-Shortening Comparison + Asymmetric PB Counterexample)
+#   - Corollary 2c (Local & Nonlocal Lorentzian Quartz-Substrate Bound)
 # ==============================================================================
+def _sph_k(ell, z):
+    return np.sqrt(np.pi / (2.0 * z)) * kv(ell + 0.5, z)
+
+def _sph_kp(ell, z):
+    return -_sph_k(ell + 1, z) + (ell / z) * _sph_k(ell, z)
+
+def _legP(ell, c):
+    if ell == 0: return np.ones_like(c)
+    if ell == 1: return c
+    if ell == 2: return 0.5 * (3.0 * c**2 - 1.0)
+    if ell == 3: return 0.5 * (5.0 * c**3 - 3.0 * c)
+    raise ValueError(f"Unsupported Legendre order ell={ell}")
+
+def _legPp(ell, c):
+    if ell == 0: return np.zeros_like(c)
+    if ell == 1: return np.ones_like(c)
+    if ell == 2: return 3.0 * c
+    if ell == 3: return 0.5 * (15.0 * c**2 - 3.0)
+    raise ValueError(f"Unsupported Legendre order ell={ell}")
+
+def _eval_two_sphere_field(rho, z, R, delta, a_coeffs, b_coeffs, kap=1.0):
+    """Exact axisymmetric solution of (nabla^2 - kap^2) phi = 0 outside two spheres of radius R."""
+    z1 = -(R + 0.5 * delta)
+    z2 = +(R + 0.5 * delta)
+    dz1 = z - z1; r1 = np.sqrt(rho**2 + dz1**2); c1 = dz1 / r1
+    dz2 = z2 - z; r2 = np.sqrt(rho**2 + dz2**2); c2 = dz2 / r2
+    phi = np.zeros_like(r1, dtype=float)
+    drho = np.zeros_like(r1, dtype=float)
+    dz = np.zeros_like(r1, dtype=float)
+    for ell, al in enumerate(a_coeffs):
+        if al == 0.0: continue
+        kl = _sph_k(ell, kap * r1); klp = kap * _sph_kp(ell, kap * r1)
+        Pl = _legP(ell, c1); Plp = _legPp(ell, c1)
+        phi += al * kl * Pl
+        drho += al * (klp * (rho / r1) * Pl + kl * Plp * (-c1 * rho / r1**2))
+        dz   += al * (klp * (dz1 / r1) * Pl + kl * Plp * (rho**2 / r1**3))
+    for ell, bl in enumerate(b_coeffs):
+        if bl == 0.0: continue
+        kl = _sph_k(ell, kap * r2); klp = kap * _sph_kp(ell, kap * r2)
+        Pl = _legP(ell, c2); Plp = _legPp(ell, c2)
+        phi += bl * kl * Pl
+        drho += bl * (klp * (rho / r2) * Pl + kl * Plp * (-c2 * rho / r2**2))
+        dz   += bl * (klp * (-c2) * Pl + kl * Plp * (-rho**2 / r2**3))
+    return phi, drho, dz
+
 def run_pillar2():
     print("\n" + "=" * 78)
-    print("PILLAR 2: Exterior Decay Bounds, Nonlinear Screening Shortening & Quartz Wall")
+    print("PILLAR 2: Exterior Multipole/Envelope Bounds, Nonlinear Screening & Quartz Wall")
     print("=" * 78)
-    # 2a: Exact 3D spherical multipole decay inequality
+
+    # ------------------------------------------------------------------
+    # [2a-i] Single/Same-Sign 3D Multipole Inequality & Mixed-Sign Counterexample
+    # ------------------------------------------------------------------
     def mult_ratio(ell, kr):
         num = den = 0.0
         for j in range(ell + 1):
@@ -401,20 +444,474 @@ def run_pillar2():
         return 1.0 + (num / den) / kr
 
     R_nm = 2400.0; lam_D = 96.0; kap = 1.0 / lam_D  # Wang et al. RoPP 2026 SiO2 10 uM
-    print("  [2a] 3D spherical multipole kap_eff/kap and planar-DA upper bound (R=2.4 um, lam_D=96 nm):")
+    print("  [2a-i] Single-multipole / same-sign kap_eff/kap and single-mode DA bound (R=2.4 um, lam_D=96 nm):")
     for x_nm in [500.0, 1000.0, 2000.0, 4000.0]:
         r_nm = 2.0 * R_nm + x_nm
         kr = kap * r_nm
         ratios = [mult_ratio(ell, kr) for ell in [0, 1, 2, 5, 10]]
         assert ratios[0] == 1.0 and all(ratios[i] > 1.0 for i in range(1, len(ratios)))
+        # Same-sign superposition check: phi = k0(x) + 0.6 k1(x) + 0.4 k2(x) at theta=0
+        dx_s = 1e-5
+        def rphi_same(xv):
+            return xv * (_sph_k(0, xv) + 0.6 * _sph_k(1, xv) + 0.4 * _sph_k(2, xv))
+        k_same = -(np.log(rphi_same(kr + dx_s)) - np.log(rphi_same(kr - dx_s))) / (2.0 * dx_s)
+        assert k_same > 1.0
         lam_da = 1.0 / (kap - 1.0 / r_nm)
         assert lam_da < 98.0
         print(f"    x={x_nm:4.0f} nm (r={r_nm:4.0f} nm): l=[0,1,2,5,10] -> "
-              + ", ".join(f"{v:.6f}" for v in ratios) + f" | DA max lam_2 = {lam_da:.2f} nm")
+              + ", ".join(f"{v:.6f}" for v in ratios) + f" | same-sign={k_same:.6f} | single-mode DA lam_2={lam_da:.2f} nm")
 
-    # 2b: Pointwise Nonlinear Screening-Shortening Comparison Principle (3D spherical BVP)
+    # Reviewer counterexample for mixed-sign superpositions:
+    # phi(r, theta) = k_0(kap r) - 0.6 k_1(kap r) cos(theta) at theta = 0, x = kap r:
+    # r*phi proportional to exp(-x)*(0.4 - 0.6/x), local decay rate = kap*[1 - 0.6/(x*(0.4x - 0.6))] < kap for all x > 1.5!
+    print("  [2a-i counterexample] Mixed-sign phi = k0(x) - 0.6 k1(x) cos(theta) at theta=0:")
+    def rphi_ce(x):
+        return x * (_sph_k(0, x) - 0.6 * _sph_k(1, x))
+    def k_ce_analytic(x):
+        return 1.0 - 0.6 / (x * (0.4 * x - 0.6))
+    ce_parts = []
+    for x_val in [1.6, 2.0, 2.5, 3.0, 5.0, 10.0]:
+        dx_c = 1e-6
+        k_fd = -(np.log(rphi_ce(x_val + dx_c)) - np.log(rphi_ce(x_val - dx_c))) / (2.0 * dx_c)
+        k_an = k_ce_analytic(x_val)
+        assert abs(k_fd - k_an) < 1e-8 and k_an < 1.0
+        if x_val == 3.0:
+            assert abs(k_an - 2.0 / 3.0) < 1e-12
+        ce_parts.append(f"x={x_val:4.1f}:{k_an:+.4f}")
+    print("    k_loc/kap (< 1 for all x > 1.5; exact 2/3=0.6667 at x=3): " + " | ".join(ce_parts))
+
+    # ------------------------------------------------------------------
+    # [2a-ii] NEW Theorem 2a-ii: All-Multipole Slab-Parseval & Maximum-Principle Envelope
+    # ------------------------------------------------------------------
+    print("  [2a-ii] Adversarial 3D two-sphere verification of All-Multipole Slab-Parseval Envelope:")
+    def check_2sphere(label, R, delta, a_c, b_c):
+        th = np.linspace(0.0, np.pi, 400)
+        z1 = -(R + 0.5 * delta); z2 = +(R + 0.5 * delta)
+        p1, _, _ = _eval_two_sphere_field(R * np.sin(th), z1 + R * np.cos(th), R, delta, a_c, b_c, 1.0)
+        p2, _, _ = _eval_two_sphere_field(R * np.sin(th), z2 - R * np.cos(th), R, delta, a_c, b_c, 1.0)
+        Phi_max = float(max(np.max(np.abs(p1)), np.max(np.abs(p2))))
+        def ig(rho):
+            p, pr, pz = _eval_two_sphere_field(np.array([rho]), np.array([0.0]), R, delta, a_c, b_c, 1.0)
+            return np.pi * rho * (pr[0]**2 + p[0]**2 - pz[0]**2)
+        Fz, _ = quad(ig, 0.0, np.inf, epsabs=1e-14, epsrel=1e-10, limit=200)
+        q = np.exp(-delta)
+        F_bound = 2.0 * np.pi * R * (Phi_max**2) * q * ((1.0 + q)**2) / ((1.0 - q)**2)
+        assert abs(Fz) < F_bound, f"Envelope violated: |Fz|={abs(Fz)} >= {F_bound}"
+        return Fz, F_bound, abs(Fz) / F_bound
+
+    for label, R, delta, a_c, b_c in [
+        ("Opposite monopoles (R=25, d=5; sharp limit)", 25.0, 5.0, [1.0], [-1.0]),
+        ("Identical monopoles (R=25, d=5; repulsive)",  25.0, 5.0, [1.0], [+1.0]),
+        ("Reviewer mixed-sign [1,-0.6] opp (R=25,d=5)", 25.0, 5.0, [1.0, -0.6], [-1.0, +0.6]),
+        ("Multi-mode patchy [1,-0.9,0.5,-0.3] opp",     10.0, 2.0, [1.0, -0.9, 0.5, -0.3], [-1.0, 0.9, -0.5, 0.3]),
+        ("Facing pure dipoles [0,1]&[0,-1] (R=25,d=5)", 25.0, 5.0, [0.0, 1.0], [0.0, -1.0]),
+    ]:
+        Fz, Fb, rat = check_2sphere(label, R, delta, a_c, b_c)
+        if "sharp limit" in label:
+            assert 0.89 < rat < 0.92
+        print(f"    {label:45s}: Fz={Fz:+.4e}, bound={Fb:.4e}, |Fz|/bound={rat:.5f}")
+
+    # Adversarial sign-flipping attractive-well patchy pair where -d/dd ln|Fz| < kap!
+    R_w = 0.5; a_w = [-1.0, +0.8]; b_w = [+1.0, +0.8]
+    dd_w = 1e-4
+    Fz_4, Fb_4, rat_4 = check_2sphere("well d=4", R_w, 4.0, a_w, b_w)
+    Fz_5, Fb_5, rat_5 = check_2sphere("well d=5", R_w, 5.0, a_w, b_w)
+    Fz_5p, _, _ = check_2sphere("well d=5+", R_w, 5.0 + dd_w, a_w, b_w)
+    Fz_5m, _, _ = check_2sphere("well d=5-", R_w, 5.0 - dd_w, a_w, b_w)
+    k_loc_well5 = -(np.log(abs(Fz_5p)) - np.log(abs(Fz_5m))) / (2.0 * dd_w)
+    assert Fz_4 > 0.0 and Fz_5 < 0.0 and 0.0 < k_loc_well5 < 0.4 and rat_5 < 0.01
+    print(f"    Adversarial well pair [-1,+0.8]/[+1,+0.8] (R=0.5): Fz(4)={Fz_4:+.3e}>0 -> Fz(5)={Fz_5:+.3e}<0, "
+          f"-d/dd ln|Fz(5)|={k_loc_well5:.4f}<1, |Fz|/bound={rat_5:.5f}")
+
+    # Full 3D non-axisymmetric (m != 0) mixed-sign multipole & direct 2D FFT Slab-Parseval identity check
+    def _eval_3d_nonaxisym(x, y, z, z0, modes, kap=1.0):
+        dz = z - z0; r = np.sqrt(x**2 + y**2 + dz**2)
+        c = np.clip(dz / r, -1.0, 1.0); az = np.arctan2(y, x)
+        val = np.zeros_like(r, dtype=float)
+        for (ell, m, cc, cs) in modes:
+            val += _sph_k(ell, kap * r) * lpmv(m, ell, c) * (cc * np.cos(m * az) + cs * np.sin(m * az))
+        return val
+    R_3d, d_3d = 3.0, 1.5
+    z1_3d, z2_3d = -(R_3d + 0.5 * d_3d), +(R_3d + 0.5 * d_3d)
+    m1_3d = [(0,0,1.0,0.0), (1,0,-0.7,0.0), (1,1,0.8,-0.4), (2,1,-0.5,0.6), (2,2,0.3,-0.2), (3,2,-0.15,0.1)]
+    m2_3d = [(0,0,-0.9,0.0), (1,0,0.5,0.0), (1,1,-0.7,0.5), (2,1,0.4,-0.3), (2,2,-0.25,0.15), (3,3,0.1,-0.05)]
+    def _phi_3d(x, y, z):
+        return _eval_3d_nonaxisym(x, y, z, z1_3d, m1_3d) + _eval_3d_nonaxisym(x, y, z, z2_3d, m2_3d)
+    th3 = np.linspace(1e-4, np.pi - 1e-4, 60); az3 = np.linspace(0.0, 2.0 * np.pi, 60, endpoint=False)
+    TH3, AZ3 = np.meshgrid(th3, az3)
+    p1_3d = _phi_3d(R_3d*np.sin(TH3)*np.cos(AZ3), R_3d*np.sin(TH3)*np.sin(AZ3), z1_3d + R_3d*np.cos(TH3))
+    p2_3d = _phi_3d(R_3d*np.sin(TH3)*np.cos(AZ3), R_3d*np.sin(TH3)*np.sin(AZ3), z2_3d + R_3d*np.cos(TH3))
+    Pmax_3d = float(max(np.max(np.abs(p1_3d)), np.max(np.abs(p2_3d))))
+    L_fft, N_fft = 24.0, 192; dx_f = L_fft / N_fft
+    xf = (np.arange(N_fft) - N_fft // 2) * dx_f
+    Xf, Yf = np.meshgrid(xf, xf, indexing='ij')
+    ef = 1e-5
+    p0f = _phi_3d(Xf, Yf, 0.0)
+    pxf = (_phi_3d(Xf + ef, Yf, 0.0) - _phi_3d(Xf - ef, Yf, 0.0)) / (2.0 * ef)
+    pyf = (_phi_3d(Xf, Yf + ef, 0.0) - _phi_3d(Xf, Yf - ef, 0.0)) / (2.0 * ef)
+    pzf = (_phi_3d(Xf, Yf, +ef) - _phi_3d(Xf, Yf, -ef)) / (2.0 * ef)
+    Fz_3d_real = float(0.5 * np.sum(pxf**2 + pyf**2 + p0f**2 - pzf**2) * dx_f**2)
+    hpf = np.fft.fft2(_phi_3d(Xf, Yf, +0.5 * d_3d)) * dx_f**2
+    hmf = np.fft.fft2(_phi_3d(Xf, Yf, -0.5 * d_3d)) * dx_f**2
+    kf = 2.0 * np.pi * np.fft.fftfreq(N_fft, d=dx_f)
+    KXf, KYf = np.meshgrid(kf, kf, indexing='ij')
+    gamf = np.sqrt(KXf**2 + KYf**2 + 1.0); sf = 0.5 * gamf * d_3d; dkf = 2.0 * np.pi / L_fft
+    Fz_3d_pars = float((1.0 / 8.0) * np.sum(gamf**2 * (np.abs(hpf + hmf)**2 / np.cosh(sf)**2 - np.abs(hpf - hmf)**2 / np.sinh(sf)**2)) * (dkf / (2.0 * np.pi))**2)
+    q3d = np.exp(-d_3d)
+    Fb_3d = 2.0 * np.pi * R_3d * (Pmax_3d**2) * q3d * ((1.0 + q3d)**2) / ((1.0 - q3d)**2)
+    rel_pars_3d = abs(Fz_3d_real - Fz_3d_pars) / abs(Fz_3d_real)
+    assert rel_pars_3d < 1e-6 and abs(Fz_3d_real) < Fb_3d
+    print(f"    3D non-axisym (m!=0) slab-Parseval check (R=3,d=1.5): Fz_real={Fz_3d_real:+.5e}, "
+          f"Parseval rel={rel_pars_3d:.2e}, |Fz|/bound={abs(Fz_3d_real)/Fb_3d:.5f}")
+
+    # Maximum-principle two-monopole check: identical +1/+1 spheres reach |phi|/max(f1,f2) -> 2 at midplane, proving sum (f1+f2) is required!
+    R_mp, d_mp = 25.0, 5.0
+    z1_mp, z2_mp = -(R_mp + 0.5 * d_mp), +(R_mp + 0.5 * d_mp)
+    p_s1, _, _ = _eval_two_sphere_field(np.array([0.0]), np.array([z1_mp + R_mp]), R_mp, d_mp, [1.0], [1.0], 1.0)
+    p_mid, _, _ = _eval_two_sphere_field(np.array([0.0]), np.array([0.0]), R_mp, d_mp, [1.0], [1.0], 1.0)
+    f1_mid = (R_mp / (R_mp + 0.5 * d_mp)) * np.exp(-0.5 * d_mp)
+    ratio_1mono = float(abs(p_mid[0]) / (abs(p_s1[0]) * f1_mid))
+    ratio_2mono = float(abs(p_mid[0]) / (abs(p_s1[0]) * 2.0 * f1_mid))
+    assert ratio_1mono > 1.98 and ratio_2mono <= 1.0
+    print(f"    Maximum-principle sum-of-2-monopoles check (+1/+1, R=25,d=5): |phi(0)|/(Phi_max f1)={ratio_1mono:.4f} > 1, "
+          f"|phi(0)|/(Phi_max(f1+f2))={ratio_2mono:.4f} <= 1")
+
+    # Quantitative Wang et al. RoPP 2026 all-multipole amplitude ceiling & rigorous L_s_min table
+    kBT_298, lB_vac_298, _, _, _ = thermal_units(298.15)
+    eps_w = 77.0; eps_inf_w = 5.0; eps_sub = 3.8
+    lB_nm = (lB_vac_298 / eps_w) / 10.0  # 0.72787 nm
+
+    def G_env(q):
+        """Cancellation-free evaluation of G_env(q) = q + 4q/(1-q) + 4 ln(1-q) = q + sum_{n>=2} 4(n-1)/n q^n."""
+        if q < 1e-3:
+            s = q
+            qn = q * q
+            for n in range(2, 12):
+                s += (4.0 * (n - 1.0) / n) * qn
+                qn *= q
+            return s
+        return q + 4.0 * q / (1.0 - q) + 4.0 * np.log1p(-q)
+
+    # Verify G_env cancellation-free accuracy against asymptotic q + 2 q^2 at small q
+    assert abs(G_env(1e-26) / 1e-26 - 1.0) < 1e-15
+
+    def U_env_kBT(x_nm, Ls_nm, R_val_nm, lamD_nm, psi_max):
+        R_halo = R_val_nm + Ls_nm
+        delta = x_nm - 2.0 * Ls_nm
+        if delta <= 0.0:
+            return np.inf
+        q = np.exp(-delta / lamD_nm)
+        return (R_halo / (2.0 * lB_nm)) * (psi_max**2) * G_env(q)
+
+    print("  [2a-ii halo bound] Wang et al. RoPP 2026 Fig. 2A (R=2.4 um, eps_w=77) all-multipole ceiling & L_s_min:")
+    for label, lamD_c, x_min, w_kBT, lam2 in [
+        ("10 uM  (lamD=96 nm)", 96.0, 700.0, 5.2, 1021.0),
+        ("50 uM  (lamD=43 nm)", 43.0, 400.0, 4.7,  889.0),
+        ("110 uM (lamD=29 nm)", 29.0, 300.0, 3.9,  766.0),
+    ]:
+        print(f"    {label} [|w|={w_kBT} kBT at x_min={x_min:.0f} nm, kap_2^-1={lam2:.0f} nm]:")
+        for x_nm in [2000.0, 3000.0, 4000.0]:
+            U_fit = w_kBT * ((4800.0 + x_min) / (4800.0 + x_nm)) * np.exp(-(x_nm - x_min) / lam2)
+            parts = []
+            for pm in [1.0, 2.0, 4.0, 6.0, 10.0]:
+                U0 = U_env_kBT(x_nm, 0.0, 2400.0, lamD_c, pm)
+                assert U0 < U_fit
+                Ls_min = brentq(lambda Ls: U_env_kBT(x_nm, Ls, 2400.0, lamD_c, pm) - U_fit,
+                                0.0, 0.5 * x_nm - 1e-6, xtol=1e-6)
+                parts.append(f"psi={pm:2.0f}:U0={U0:.2e},Ls>={Ls_min:4.0f}nm")
+            print(f"      x={x_nm/1000:.1f} um (|U_fit|={U_fit:.3f} kBT): " + " | ".join(parts))
+
+    # ------------------------------------------------------------------
+    # [2a-iii] Corollary 2a-iii: Exact Nonlinear Symmetric-PB Extension of Theorem 2a-ii
+    #          (Zero-Penalty Finite-psi_max Envelope + Universal psi_max=inf Gouy-Chapman Ceiling)
+    # ------------------------------------------------------------------
+    print("  [2a-iii] Corollary 2a-iii: Exact Nonlinear Symmetric-1:1 PB Extension (nabla^2 psi = kap^2 sinh(psi)):")
+    t_star = brentq(lambda t: t * np.tanh(t) - 1.0, 0.5, 2.0, xtol=1e-14)
+    s_grid = np.geomspace(1e-4, 12.0, 300)
+    t_opt = np.maximum(s_grid, t_star)
+    max_diff_ts = float(np.max(t_opt / np.cosh(t_opt) - s_grid / np.sinh(s_grid)))
+    assert max_diff_ts < 0.0
+    I0_gc_q, _ = quad(lambda u: 8.0 * (np.log(u)**2) / (1.0 - u**2), 0.0, 1.0, epsrel=1e-13, epsabs=1e-15)
+    I1_gc, _ = quad(lambda u: 8.0 * np.log((1.0 + u) / (1.0 - u)) * (np.log(u)**2) / (1.0 - u**2),
+                    0.0, 1.0, epsrel=1e-13, epsabs=1e-15)
+    I0_gc = float(14.0 * zeta(3))
+    assert abs(I0_gc_q - I0_gc) < 1e-12
+    print(f"    Scalar ingredients: t_*={t_star:.8f}, max_{{t>=s}}(t/cosh t - s/sinh s)={max_diff_ts:.3e} < 0 | "
+          f"I0=14*zeta(3)={I0_gc:.8f} (quad err={abs(I0_gc_q-I0_gc):.1e}), I1={I1_gc:.8f}")
+
+    # Direct 1D nonlinear-PB BVP check of the three slab differential inequalities (Case 1, Case 2A, Case 2B)
+    for label, pL, pR, d1 in [
+        ("1D opp -6/+6 (d=1, Case 1)",     -6.0, +6.0, 1.0),
+        ("1D sym +6/+6 (d=1, Case 2A)",    +6.0, +6.0, 1.0),
+        ("1D asym +4/+3 (d=0.3, Case 2B)", +4.0, +3.0, 0.3),
+    ]:
+        zg = np.linspace(-0.5 * d1, 0.5 * d1, 200)
+        y0 = np.vstack([pL + (pR - pL) * (zg + 0.5 * d1) / d1, np.full_like(zg, (pR - pL) / d1)])
+        sol = solve_bvp(lambda z, y: np.vstack([y[1], np.sinh(y[0])]),
+                        lambda ya, yb: np.array([ya[0] - pL, yb[0] - pR]), zg, y0, tol=1e-9, max_nodes=10000)
+        assert sol.success
+        ps = sol.y[0]; dp = sol.y[1]
+        F1 = (np.cosh(ps) - 1.0) - 0.5 * dp**2
+        Fv = float(np.mean(F1))
+        assert float(np.max(F1) - np.min(F1)) / max(1.0, abs(Fv)) < 1e-8
+        g_v = ps**2; g2_v = 2.0 * (dp**2 + ps * np.sinh(ps))
+        F_bnd1 = (pL**2 + pR**2) / (4.0 * np.sinh(0.5 * d1)**2)
+        if Fv <= 0.0:
+            margin = float(np.min(g2_v - 4.0 * g_v - 4.0 * abs(Fv)))
+            assert margin >= -1e-7 and abs(Fv) < F_bnd1
+            print(f"    1D BVP {label:32s}: F={Fv:+9.4f}, min(g''-4g-4|F|)={margin:+.2e}>=0, |F|/bnd={abs(Fv)/F_bnd1:.5f}")
+        else:
+            y_v = np.abs(ps); yp_v = np.sign(ps) * dp; y2_v = np.abs(np.sinh(ps))
+            m1 = float(np.min(y2_v - y_v))
+            m2 = float(np.min(y_v * y2_v - yp_v**2 - 2.0 * Fv))
+            assert m1 >= -1e-7 and m2 >= -1e-7 and Fv < F_bnd1
+            is_mono = bool(np.all(yp_v <= 1e-9) or np.all(yp_v >= -1e-9))
+            if "2B" in label: assert is_mono
+            if "2A" in label: assert not is_mono
+            print(f"    1D BVP {label:32s}: F={Fv:+9.4f}, min(y''-y)={m1:+.2e}, min(yy''-y'^2-2F)={m2:+.2e}, F/bnd={Fv/F_bnd1:.5f}")
+
+    # Bispherical 2D axisymmetric Q1-FEM solver for 3D two-sphere nonlinear symmetric PB
+    def solve_bisph_pb(R_s, d_s, bc1_fn, bc2_fn, nonlinear=True, N_eta=48, N_xi=64, kap_s=1.0, beta_eta=2.0, u_init=None):
+        dc = R_s + 0.5 * d_s
+        a_f = np.sqrt(dc**2 - R_s**2)
+        eta0 = np.arccosh(dc / R_s)
+        Nh = N_eta // 2
+        s_e = np.linspace(0.0, 1.0, Nh + 1)
+        eta_pos = eta0 * (np.tanh(beta_eta * s_e) / np.tanh(beta_eta)) if beta_eta > 0.0 else eta0 * s_e
+        eta = np.concatenate([-eta_pos[:0:-1], eta_pos])
+        s_x = np.linspace(0.0, 1.0, N_xi + 1)
+        xi_min = 1e-4
+        xi = xi_min + (np.pi - xi_min) * (0.5 * (1.0 - np.cos(np.pi * s_x)))
+
+        Ne = len(eta); Nx = len(xi); ie_mid = Nh
+        is_dir = np.zeros((Ne, Nx), dtype=bool)
+        is_dir[0, :] = True; is_dir[Ne - 1, :] = True; is_dir[ie_mid, 0] = True
+
+        z_s1 = a_f * np.sinh(-eta0) / (np.cosh(eta0) - np.cos(xi))
+        cos_th1 = np.clip((z_s1 + dc) / R_s, -1.0, 1.0)
+        z_s2 = a_f * np.sinh(+eta0) / (np.cosh(eta0) - np.cos(xi))
+        cos_th2 = np.clip((dc - z_s2) / R_s, -1.0, 1.0)
+
+        psi_full = np.zeros((Ne, Nx))
+        psi_full[0, :] = bc1_fn(cos_th1)
+        psi_full[Ne - 1, :] = bc2_fn(cos_th2)
+
+        dof = np.full((Ne, Nx), -1, dtype=int)
+        mask_free = ~is_dir
+        n_dof = int(np.sum(mask_free))
+        dof[mask_free] = np.arange(n_dof)
+
+        gp = np.array([-1.0 / np.sqrt(3.0), 1.0 / np.sqrt(3.0)])
+        N_gp = np.zeros((4, 4)); dN_e = np.zeros((4, 4)); dN_x = np.zeros((4, 4))
+        ge_arr = np.zeros(4); gx_arr = np.zeros(4); gi = 0
+        for ge in gp:
+            for gx in gp:
+                ge_arr[gi] = ge; gx_arr[gi] = gx
+                N_gp[gi] = 0.25 * np.array([(1-ge)*(1-gx), (1+ge)*(1-gx), (1-ge)*(1+gx), (1+ge)*(1+gx)])
+                dN_e[gi] = 0.25 * np.array([-(1-gx), +(1-gx), -(1+gx), +(1+gx)])
+                dN_x[gi] = 0.25 * np.array([-(1-ge), -(1+ge), +(1-ge), +(1+ge)])
+                gi += 1
+
+        IE, IX = np.meshgrid(np.arange(Ne - 1), np.arange(Nx - 1), indexing='ij')
+        IE = IE.ravel(); IX = IX.ravel(); n_el = len(IE)
+        de = eta[IE + 1] - eta[IE]; dx = xi[IX + 1] - xi[IX]
+        em = 0.5 * (eta[IE] + eta[IE + 1]); xm = 0.5 * (xi[IX] + xi[IX + 1])
+
+        el_flat = np.column_stack([IE*Nx+IX, (IE+1)*Nx+IX, IE*Nx+(IX+1), (IE+1)*Nx+(IX+1)])
+        dof_flat = dof.ravel(); el_dof = dof_flat[el_flat]
+
+        eta_g = em[:, None] + 0.5 * de[:, None] * ge_arr[None, :]
+        xi_g  = xm[:, None] + 0.5 * dx[:, None] * gx_arr[None, :]
+        denom_g = np.cosh(eta_g) - np.cos(xi_g); sin_g = np.sin(xi_g)
+        jac = 0.25 * de[:, None] * dx[:, None]
+        w_grad = jac * (a_f * sin_g / denom_g)
+        w_mass = jac * (kap_s**2 * a_f**3 * sin_g / (denom_g**3))
+
+        K_el = (np.einsum('eg,ga,gb->eab', w_grad * (2.0 / de[:, None])**2, dN_e, dN_e) +
+                np.einsum('eg,ga,gb->eab', w_grad * (2.0 / dx[:, None])**2, dN_x, dN_x))
+        ia = np.broadcast_to(el_dof[:, :, None], (n_el, 4, 4))
+        ib = np.broadcast_to(el_dof[:, None, :], (n_el, 4, 4))
+        m_ab = (ia >= 0) & (ib >= 0); rows_sp = ia[m_ab]; cols_sp = ib[m_ab]
+        m_a = el_dof >= 0; dof_a = el_dof[m_a]
+
+        psi_vec = psi_full.ravel().copy()
+        u = np.zeros(n_dof) if u_init is None else u_init.copy()
+
+        def eval_sys(u_cur):
+            pv = psi_vec.copy()
+            pv[dof_flat >= 0] = u_cur
+            pe = pv[el_flat]; pg = pe @ N_gp.T
+            g_lin = np.einsum('eab,eb->ea', K_el, pe)
+            E_lin = 0.5 * float(np.sum(pe * g_lin))
+            if nonlinear:
+                pg_c = np.clip(pg, -30.0, 30.0)
+                E_ion = float(np.sum(w_mass * (np.cosh(pg_c) - 1.0)))
+                r_ion = w_mass * np.sinh(pg_c)
+                c_ion = w_mass * np.cosh(pg_c)
+            else:
+                E_ion = float(np.sum(w_mass * 0.5 * pg**2))
+                r_ion = w_mass * pg
+                c_ion = w_mass
+            g_el = g_lin + (r_ion @ N_gp)
+            grad = np.zeros(n_dof); np.add.at(grad, dof_a, g_el[m_a])
+            H_el = K_el + np.einsum('eg,ga,gb->eab', c_ion, N_gp, N_gp)
+            H = csr_matrix((H_el[m_ab], (rows_sp, cols_sp)), shape=(n_dof, n_dof))
+            return E_lin + E_ion, grad, H, pv
+
+        for _ in range(30):
+            E_val, g, H, pv = eval_sys(u)
+            if np.max(np.abs(g)) < 1e-12:
+                break
+            du = spsolve(H, -g)
+            m_du = float(np.max(np.abs(du)))
+            step = min(1.0, 4.0 / m_du) if m_du > 4.0 else 1.0
+            while step > 1e-4:
+                En, _, _, _ = eval_sys(u + step * du)
+                if En <= E_val + 1e-14:
+                    u = u + step * du
+                    break
+                step *= 0.5
+            else:
+                u = u + step * du
+        E_val, g, _, pv = eval_sys(u)
+        psi_2d = pv.reshape((Ne, Nx))
+
+        ETA, XI = np.meshgrid(eta, xi, indexing='ij')
+        denom_n = np.cosh(ETA) - np.cos(XI)
+        rho_n = a_f * np.sin(XI) / denom_n; z_n = a_f * np.sinh(ETA) / denom_n
+        r1_n = np.sqrt(rho_n**2 + (z_n + dc)**2); r2_n = np.sqrt(rho_n**2 + (z_n - dc)**2)
+        c_test = np.linspace(-1.0, 1.0, 500)
+        pmax = float(max(np.max(np.abs(bc1_fn(c_test))), np.max(np.abs(bc2_fn(c_test)))))
+        u_lin = pmax * ((R_s / r1_n) * np.exp(-kap_s * (r1_n - R_s)) + (R_s / r2_n) * np.exp(-kap_s * (r2_n - R_s)))
+        gam_bc = np.tanh(0.25 * pmax)
+        v_gc = (4.0 * np.arctanh(np.clip(gam_bc * np.exp(-kap_s * (r1_n - R_s)), 0.0, 1.0 - 1e-15)) +
+                4.0 * np.arctanh(np.clip(gam_bc * np.exp(-kap_s * (r2_n - R_s)), 0.0, 1.0 - 1e-15)))
+        m_lin = u_lin[1:-1, :] > 1e-5; m_gc = v_gc[1:-1, :] > 1e-5
+        max_rat_lin = float(np.max(np.abs(psi_2d[1:-1, :])[m_lin] / u_lin[1:-1, :][m_lin]))
+        max_rat_gc  = float(np.max(np.abs(psi_2d[1:-1, :])[m_gc]  / v_gc[1:-1, :][m_gc]))
+
+        deta = eta[ie_mid + 1] - eta[ie_mid]
+        p0 = psi_2d[ie_mid, :]
+        p_eta = (psi_2d[ie_mid + 1, :] - psi_2d[ie_mid - 1, :]) / (2.0 * deta)
+        Fz_C0 = 0.0
+        for ix in range(Nx - 1):
+            dxi = xi[ix + 1] - xi[ix]
+            dp_dxi = (p0[ix + 1] - p0[ix]) / dxi
+            for xg in gp:
+                t = 0.5 * (1.0 + xg)
+                x_q = xi[ix] + t * dxi
+                p_q = (1.0 - t) * p0[ix] + t * p0[ix + 1]
+                pe_q = (1.0 - t) * p_eta[ix] + t * p_eta[ix + 1]
+                omc = 1.0 - np.cos(x_q); s_q = np.sin(x_q)
+                ion_q = (np.cosh(p_q) - 1.0) if nonlinear else 0.5 * p_q**2
+                ig = s_q * (dp_dxi**2 - pe_q**2) + 2.0 * (kap_s**2) * (a_f**2) * (s_q / (omc**2)) * ion_q
+                Fz_C0 += np.pi * 0.5 * dxi * ig
+        psi_mid_max = float(np.max(np.abs(p0)))
+        Xi_mid = (2.0 * (np.cosh(psi_mid_max) - 1.0) / (psi_mid_max**2)) if psi_mid_max > 1e-10 else 1.0
+        return dict(Fz_C0=float(Fz_C0), E=float(2.0 * np.pi * E_val), res=float(np.max(np.abs(g))),
+                    psi_mid_max=psi_mid_max, Xi_mid=Xi_mid, max_rat_lin=max_rat_lin, max_rat_gc=max_rat_gc,
+                    pmax=pmax, u=u)
+
+    # Linear-PB bispherical benchmark vs exact multipole solutions (+3.46327 and -4.28770 at R=5, d=2)
+    r_lp_r = solve_bisph_pb(5.0, 2.0, lambda c: np.ones_like(c), lambda c: +np.ones_like(c),
+                            nonlinear=False, N_eta=56, N_xi=72, beta_eta=0.0)
+    r_lp_a = solve_bisph_pb(5.0, 2.0, lambda c: np.ones_like(c), lambda c: -np.ones_like(c),
+                            nonlinear=False, N_eta=56, N_xi=72, beta_eta=0.0)
+    assert abs(r_lp_r['Fz_C0'] - 3.46327) / 3.46327 < 2e-3 and abs(r_lp_a['Fz_C0'] + 4.28770) / 4.28770 < 2e-3
+    print(f"    Bispherical LPB benchmark (R=5,d=2): +1/+1={r_lp_r['Fz_C0']:+.5f} (ex +3.46327) | "
+          f"+1/-1={r_lp_a['Fz_C0']:+.5f} (ex -4.28770)")
+
+    # Grid convergence & thermodynamic-vs-midplane force consistency on NLPB +4/+4 and +4/-4
+    for label, s2 in [("+4/+4 (rep)", +1.0), ("+4/-4 (att)", -1.0)]:
+        b1 = lambda c: 4.0 * np.ones_like(c); b2 = lambda c, s=s2: s * 4.0 * np.ones_like(c)
+        rels = []
+        for ne, nx in [(32, 48), (48, 64), (64, 88)]:
+            r0 = solve_bisph_pb(5.0, 2.0, b1, b2, nonlinear=True, N_eta=ne, N_xi=nx, beta_eta=2.5)
+            rp = solve_bisph_pb(5.0, 2.002, b1, b2, nonlinear=True, N_eta=ne, N_xi=nx, beta_eta=2.5, u_init=r0['u'])
+            rm = solve_bisph_pb(5.0, 1.998, b1, b2, nonlinear=True, N_eta=ne, N_xi=nx, beta_eta=2.5, u_init=r0['u'])
+            Fth = (rp['E'] - rm['E']) / 0.004
+            rels.append(abs(Fth - r0['Fz_C0']) / abs(r0['Fz_C0']))
+        assert rels[2] < rels[1] < rels[0] and rels[2] < 1.2e-2
+        print(f"    Bispherical NLPB conv {label}: F_th vs F_mid rel err {rels[0]:.2e} -> {rels[1]:.2e} -> {rels[2]:.2e} "
+              f"(F_mid={r0['Fz_C0']:+.4f})")
+
+    # Suite of 8 nonlinear-PB 3D two-sphere tests (uniform, strongly nonlinear short-gap, asymmetric, patchy)
+    nlpb_cases = [
+        ("NLPB +2/+2 (R=5, d=2, bare SiO2)",    5.0, 2.0, lambda c: 2.0*np.ones_like(c),  lambda c: +2.0*np.ones_like(c), 1.5),
+        ("NLPB +2/-2 (R=5, d=2, opp SiO2)",     5.0, 2.0, lambda c: 2.0*np.ones_like(c),  lambda c: -2.0*np.ones_like(c), 1.5),
+        ("NLPB +8/+8 (R=5, d=0.4, strong NL)",  5.0, 0.4, lambda c: 8.0*np.ones_like(c),  lambda c: +8.0*np.ones_like(c), 3.0),
+        ("NLPB +8/-8 (R=5, d=0.4, strong att)", 5.0, 0.4, lambda c: 8.0*np.ones_like(c),  lambda c: -8.0*np.ones_like(c), 3.0),
+        ("NLPB +8/-8 (R=5, d=2, high-psi sat)", 5.0, 2.0, lambda c: 8.0*np.ones_like(c),  lambda c: -8.0*np.ones_like(c), 3.0),
+        ("NLPB +8/+1 (R=5, d=2, asym)",         5.0, 2.0, lambda c: 8.0*np.ones_like(c),  lambda c: +1.0*np.ones_like(c), 3.0),
+        ("NLPB patchy opp (psi=6, R=5, d=2)",   5.0, 2.0, lambda c: 6.0*(0.3-0.7*c+0.4*(3.0*c**2-1.0)/2.0),
+                                                          lambda c: -6.0*(0.3-0.7*c+0.4*(3.0*c**2-1.0)/2.0), 2.5),
+        ("NLPB patchy mix (psi=6, R=5, d=2)",   5.0, 2.0, lambda c: 6.0*(-0.4+0.6*c),     lambda c: 6.0*(0.2+0.8*c), 2.5),
+    ]
+    for label, R_c, d_c, b1, b2, beta in nlpb_cases:
+        r = solve_bisph_pb(R_c, d_c, b1, b2, nonlinear=True, N_eta=48, N_xi=64, beta_eta=beta)
+        q_c = np.exp(-d_c)
+        F_2aii = 2.0 * np.pi * R_c * (r['pmax']**2) * q_c * ((1.0 + q_c)**2) / ((1.0 - q_c)**2)
+        n1_c = np.sqrt(2.0 * I0_gc + 2.0 * I1_gc / R_c)
+        n2_c = 4.0 * np.arctanh(q_c) * np.sqrt(1.0 + d_c / R_c + 0.5 / R_c)
+        F_GC = 2.0 * np.pi * R_c * (q_c / ((1.0 - q_c)**2)) * ((n1_c + n2_c)**2)
+        assert r['res'] < 1e-11
+        assert r['max_rat_lin'] < 1.0 and r['max_rat_gc'] < 1.0
+        assert abs(r['Fz_C0']) < F_2aii and abs(r['Fz_C0']) < F_GC
+        print(f"    {label:36s}: Fz/C0={r['Fz_C0']:+10.3e} | psi_m={r['psi_mid_max']:.2f}(Xi={r['Xi_mid']:4.2f}) | "
+              f"max|psi|/u={r['max_rat_lin']:.4f},/v={r['max_rat_gc']:.4f} | /2aii={abs(r['Fz_C0'])/F_2aii:.4f}, /GC={abs(r['Fz_C0'])/F_GC:.4f}")
+
+    # Universal psi_max = inf nonlinear-PB ceiling & L_s_min table for Wang et al. RoPP 2026 Fig. 2A
+    gl32_x, gl32_w = np.polynomial.legendre.leggauss(32)
+    gl32_t = 0.5 * (gl32_x + 1.0); gl32_wt = 0.5 * gl32_w
+    gl32_u = gl32_t**2; gl32_du = 2.0 * gl32_t * gl32_wt; gl32_mlogu = -2.0 * np.log(gl32_t)
+
+    def U_GC_inf_kBT(x_nm, Ls_nm, R_val_nm, lamD_nm):
+        R_halo = R_val_nm + Ls_nm
+        delta = x_nm - 2.0 * Ls_nm
+        if delta <= 0.0:
+            return np.inf
+        kap_v = 1.0 / lamD_nm; kd = kap_v * delta; kR = kap_v * R_halo; q_v = np.exp(-kd)
+        qu = q_v * gl32_u
+        A0 = np.sqrt(2.0 * I0_gc + 2.0 * I1_gc / kR)
+        bracket = A0 + 4.0 * np.arctanh(qu) * np.sqrt(1.0 + (kd + gl32_mlogu + 0.5) / kR)
+        integ = float(np.sum(gl32_du * (bracket**2) / ((1.0 - qu)**2)))
+        return (R_halo / (2.0 * lB_nm)) * q_v * integ
+
+    # Cross-check 32-pt Gauss-Legendre U_GC_inf against adaptive scipy.integrate.quad
+    u_gl_chk = U_GC_inf_kBT(2000.0, 400.0, 2400.0, 96.0)
+    R_chk, d_chk, kap_chk = 2800.0, 1200.0, 1.0 / 96.0
+    q_chk = np.exp(-kap_chk * d_chk); A0_chk = np.sqrt(2.0 * I0_gc + 2.0 * I1_gc / (kap_chk * R_chk))
+    val_q_chk, _ = quad(lambda t: 2.0*t*((A0_chk + 4.0*np.arctanh(q_chk*t*t)*np.sqrt(1.0+(kap_chk*d_chk - 2.0*np.log(t) + 0.5)/(kap_chk*R_chk)))**2)/((1.0 - q_chk*t*t)**2),
+                        0.0, 1.0, epsrel=1e-13, epsabs=1e-15)
+    assert abs(u_gl_chk - (R_chk / (2.0 * lB_nm)) * q_chk * val_q_chk) / u_gl_chk < 1e-12
+
+    print("  [2a-iii halo bound] Wang et al. RoPP 2026: midplane Xi-1 (L_s=0, psi=2) & universal NLPB (psi_max=inf) ceiling & L_s_min:")
+    for label, lamD_c, x_min, w_kBT, lam2 in [
+        ("10 uM  (lamD=96 nm)", 96.0, 700.0, 5.2, 1021.0),
+        ("50 uM  (lamD=43 nm)", 43.0, 400.0, 4.7,  889.0),
+        ("110 uM (lamD=29 nm)", 29.0, 300.0, 3.9,  766.0),
+    ]:
+        pm_2um = 2.0 * 2.0 * (2400.0 / (2400.0 + 1000.0)) * np.exp(-1000.0 / lamD_c)
+        xi_m1_2um = (pm_2um**2) / 12.0 + (pm_2um**4) / 360.0
+        row_gc = []
+        for x_nm in [2000.0, 3000.0, 4000.0]:
+            U_fit = w_kBT * ((4800.0 + x_min) / (4800.0 + x_nm)) * np.exp(-(x_nm - x_min) / lam2)
+            U0_gc = U_GC_inf_kBT(x_nm, 0.0, 2400.0, lamD_c)
+            Ls_gc = brentq(lambda Ls: U_GC_inf_kBT(x_nm, Ls, 2400.0, lamD_c) - U_fit, 0.0, 0.5 * x_nm - 1e-4, xtol=1e-6)
+            Ls_lpb6 = brentq(lambda Ls: U_env_kBT(x_nm, Ls, 2400.0, lamD_c, 6.0) - U_fit, 0.0, 0.5 * x_nm - 1e-6, xtol=1e-6)
+            assert U0_gc < U_fit and Ls_gc > Ls_lpb6
+            row_gc.append(f"x={x_nm/1000:.0f}um:U0(inf)={U0_gc:.2e},Ls>={Ls_gc:4.0f}nm")
+        print(f"    {label} [mid(2um): psi<={pm_2um:.2e}, Xi-1={xi_m1_2um:.2e}]: " + " | ".join(row_gc))
+
+    # ------------------------------------------------------------------
+    # [2b] Qualified Nonlinear Screening-Shortening Comparison + Asymmetric PB Counterexample
+    # ------------------------------------------------------------------
     eps_inf = 0.1; chi0 = 0.9; K_d = 1.0 / chi0
-    def solve_sph_nl(R_val, model, sat_param, phi0=4.0, kap_val=1.0):
+    def solve_sph_nl(R_val, model, sat_param, zp=1, zm=1, phi0=4.0, kap_val=1.0):
+        """
+        Solve 3D spherical nonlinear PB with concave dielectric saturation for binary zp:zm salt
+        at phi > 0 (so zm is counterion valence, zp is co-ion valence; kap_D = kap_val).
+        """
         def D_dD(E):
             Ea = np.abs(E)
             if model == 'becker':
@@ -432,12 +929,13 @@ def run_pillar2():
                 return eps_inf * E + chi0 * (3.0 / sat_param) * L * np.sign(E), eps_inf + chi0 * 3.0 * dL
             return E, np.ones_like(E)
 
-        R_max = R_val + 12.0 / kap_val
-        r_g = np.linspace(R_val, R_max, 300)
+        R_max = R_val + 14.0 / kap_val
+        r_g = np.linspace(R_val, R_max, 400)
         def ode(r, y):
             ph, E = y
             D, dD = D_dD(E)
-            return np.vstack([-E, -(kap_val**2 * np.sinh(ph) + (2.0 / r) * D) / dD])
+            f_val = kap_val**2 * (np.exp(zm * ph) - np.exp(-zp * ph)) / (zp + zm)
+            return np.vstack([-E, -(f_val + (2.0 / r) * D) / dD])
         def bc(ya, yb):
             return np.array([ya[0] - phi0, yb[1] - (kap_val + 1.0 / R_max) * yb[0]])
         y0 = np.vstack([phi0*(R_val/r_g)*np.exp(-kap_val*(r_g-R_val)),
@@ -447,22 +945,71 @@ def run_pillar2():
         k_eff = sol.y[1] / sol.y[0] - 1.0 / sol.x
         return float(np.min(k_eff)), float(k_eff[0]), float(k_eff[-1])
 
-    print("  [2b] Pointwise 3D spherical nonlinear screening-shortening (phi_0=4, kap=1):")
-    for model, sp in [('linear_pb', 0.0), ('becker', 2.0), ('langevin', 2.0)]:
+    print("  [2b-valid] Pointwise 3D spherical screening-shortening where sgn(phi)*sum(z_i^3 c_i) <= 0 (phi_0=4, kap_D=1):")
+    for label, model, sp, zp, zm in [
+        ("1:1 linear_pb", 'linear_pb', 0.0, 1, 1),
+        ("1:1 becker",    'becker',    2.0, 1, 1),
+        ("1:1 langevin",  'langevin',  2.0, 1, 1),
+        ("1:2 ctr-div pb",'linear_pb', 0.0, 1, 2),
+        ("1:2 ctr-div bk",'becker',    2.0, 1, 2),
+    ]:
         row = []
         for R_val in [0.2, 1.0, 10.0]:
-            kmin, kR, kfar = solve_sph_nl(R_val, model, sp)
+            kmin, kR, _ = solve_sph_nl(R_val, model, sp, zp=zp, zm=zm, phi0=4.0)
             assert kmin >= 1.0 - 1e-7 and kR > 1.3
             row.append(f"R={R_val:4.1f}: min={kmin:.8f}, at_R={kR:.4f}")
-        print(f"    {model:9s}: " + " | ".join(row))
+        print(f"    {label:15s}: " + " | ".join(row))
 
-    # 2c: Exact local & nonlocal Lorentzian quartz-substrate reflection integral
-    # Parameters from opened sources:
-    #   eps_w = 77.0 (Becker PRL 2025), eps_sub = 3.8 (fused silica, PMC12943498 / doi:10.3390/mi17020219),
-    #   rho_SiO2 = 1960 kg/m^3 (Bangs Laboratories TechNote 101, p. 2), R = 2.4 um, lam_D = 96 nm (Wang RoPP 2026)
-    kBT_298, lB_vac_298, _, _, _ = thermal_units(298.15)
-    eps_w = 77.0; eps_inf_w = 5.0; eps_sub = 3.8
-    lB_nm = (lB_vac_298 / eps_w) / 10.0  # ~0.727 nm
+    # Reviewer counterexample & exact universal Riccati lower bound for co-ion-dominant asymmetric salts:
+    print("  [2b-asym counterexample] Co-ion-dominant asymmetric salts (z_co > z_ctr, phi > 0):")
+    def k_pl_ratio(psi, zp, zm):
+        val = (2.0 / (zp + zm)) * ((np.exp(zm * psi) - 1.0) / zm + (np.exp(-zp * psi) - 1.0) / zp)
+        return np.sqrt(val) / psi
+    def f_ratio(psi, zp, zm):
+        return (np.exp(zm * psi) - np.exp(-zp * psi)) / ((zp + zm) * psi)
+
+    for (zp, zm, name) in [(2, 1, "2:1 (div co-ion)"), (3, 1, "3:1 (triv co-ion)")]:
+        rf = minimize_scalar(lambda p: f_ratio(p, zp, zm), bounds=(1e-4, 5.0), method='bounded', options={'xatol': 1e-12})
+        rp = minimize_scalar(lambda p: k_pl_ratio(p, zp, zm), bounds=(1e-4, 5.0), method='bounded', options={'xatol': 1e-12})
+        alpha_min = float(rf.fun); sq_a = np.sqrt(alpha_min)
+        psi_f0 = brentq(lambda p: f_ratio(p, zp, zm) - 1.0, 0.1, 10.0, xtol=1e-12)
+        psi_p0 = brentq(lambda p: k_pl_ratio(p, zp, zm) - 1.0, 0.1, 10.0, xtol=1e-12)
+        kpl_1 = k_pl_ratio(1.0, zp, zm)
+        if zp == 2:
+            assert abs(kpl_1 - 0.925905) < 1e-5
+        print(f"    {name}: f/(eps kD^2 phi) min alpha_min={alpha_min:.6f} (at psi={rf.x:.4f}, <1 on (0,{psi_f0:.4f})), "
+              f"sqrt(alpha_min)={sq_a:.6f}")
+        print(f"      Planar first integral: k_pl(psi=1)/kD={kpl_1:.6f}, min={rp.fun:.6f} (at psi={rp.x:.4f}, "
+              f"max lam_eff/lam_D={1.0/rp.fun:.5f}, <1 on (0,{psi_p0:.4f}))")
+        sph_parts = []
+        for phi0 in [1.0, 4.0]:
+            for R_val in [0.5, 2.0, 10.0]:
+                wmin, wR, _ = solve_sph_nl(R_val, 'linear_pb', 0.0, zp=zp, zm=zm, phi0=phi0)
+                assert sq_a - 1e-6 <= wmin < 1.0, f"Expected sqrt(alpha_min) <= wmin < 1, got {wmin}"
+                sph_parts.append(f"(phi0={phi0:.0f},R={R_val:4.1f}):{wmin:.5f}")
+        print("      3D spherical linear-diel min w/kD (all < 1 and >= sqrt(alpha_min)): " + " | ".join(sph_parts[:3]))
+        print("                                                                         " + " | ".join(sph_parts[3:]))
+        if zp == 2:
+            wmin_bk, wR_bk, _ = solve_sph_nl(2.0, 'becker', 2.0, zp=2, zm=1, phi0=4.0)
+            assert sq_a <= wmin_bk < 1.0
+            print(f"      3D spherical Becker sat (gam=2, phi0=4, R=2.0): min w/kD={wmin_bk:.6f} < 1 (at_R={wR_bk:.4f})")
+
+    # Adversarial multi-component mixed-salt check of the global PB Lemma (h'''(psi) > 0 beats higher odd moments!):
+    # z = [+3, +1, -1, -2], c = [1, 6, 1, 4] has sum z_i c_i = 0, sum z_i^3 c_i = 0 EXACTLY, yet sum z_i^5 c_i = +120 != 0!
+    psis_mc = np.geomspace(1e-6, 10.0, 1000)
+    zs_mc = np.array([+3.0, +1.0, -1.0, -2.0]); cs_mc = np.array([1.0, 6.0, 1.0, 4.0])
+    m2_mc = float(np.sum(zs_mc**2 * cs_mc))
+    m3_mc = float(np.sum(zs_mc**3 * cs_mc))
+    m5_mc = float(np.sum(zs_mc**5 * cs_mc))
+    r_mc_p = -np.sum(zs_mc[:, None] * cs_mc[:, None] * np.exp(-zs_mc[:, None] * psis_mc[None, :]), axis=0) / (m2_mc * psis_mc)
+    r_mc_m = -np.sum(zs_mc[:, None] * cs_mc[:, None] * np.exp(+zs_mc[:, None] * psis_mc[None, :]), axis=0) / (-m2_mc * psis_mc)
+    assert abs(m3_mc) < 1e-12 and abs(m5_mc - 120.0) < 1e-12 and np.min(r_mc_p) >= 1.0 - 1e-10 and np.min(r_mc_m) >= 1.0 - 1e-10
+    print(f"    [2b-lemma multi-salt] z=[+3,+1,-1,-2], c=[1,6,1,4]: sum(z^3 c)={m3_mc:.1f}, sum(z^5 c)={m5_mc:+.1f} => "
+          f"min f/(eps kD^2 phi) = {np.min(r_mc_p):.6f} (psi>0), {np.min(r_mc_m):.6f} (psi<0) >= 1 globally")
+
+    # ------------------------------------------------------------------
+    # [2c] Exact local & nonlocal Lorentzian quartz-substrate reflection integral
+    # ------------------------------------------------------------------
     psi_s = 2.0  # |zeta| ~ 51 mV (Wang et al. RoPP 2026 Fig. 2 caption: ~ -50 mV)
     rho_SiO2 = 1960.0; rho_w = 997.0; g_acc = 9.81
     R_m = 2.4e-6
@@ -522,8 +1069,8 @@ def run_pillar2():
     for hw in [50.0, 100.0, 200.0, h_lev_nm]:
         U_loc, U_as = U_sub_local(1000.0, hw)
         U_nl05, _ = U_sub_nonlocal(1000.0, hw, 0.5)
-        U_nl10, E10 = U_sub_nonlocal(1000.0, hw, 10.0)
-        assert U_loc > 0.0 and U_nl05 > 0.0 and U_nl10 > 0.0  # Strictly repulsive!
+        U_nl10, _ = U_sub_nonlocal(1000.0, hw, 10.0)
+        assert U_loc > 0.0 and U_nl05 > 0.0 and U_nl10 > 0.0
         if hw == 50.0:
             assert U_loc < 0.06
         if hw > 600.0:
@@ -595,11 +1142,9 @@ def solve_becker_2plate(h_A, c_M, sig_e_nm2, sigp_e_nm2, P0_e_nm2=0.5, N=80, ini
         J[M:2*M, :M] = D1; J[M:2*M, M:2*M] = np.diag(K_w + 6.0 * gam_s * p**2)
         J[M:2*M, 2*M:] = -kl_w * np.eye(M) + al_w * D2
         J[2*M:, M:2*M] = -D2; J[2*M:, 2*M:] = np.eye(M)
-        # Wall z=0 (idx 0): -phi'+p = sig_s, p = -sigp_s, p'=0 (clamped)
         R1[0] = -phi1[0] + p[0] - sig_s; J[0, :] = 0.0; J[0, :M] = -D1[0, :]; J[0, M] = 1.0
         R2[0] = p[0] + sigp_s;           J[M, :] = 0.0; J[M, M] = 1.0
         R3[0] = p1[0];                   J[2*M, :] = 0.0; J[2*M, M:2*M] = D1[0, :]
-        # Midplane z=L (idx N): phi'=0, p=0, q=0
         R1[N] = phi1[N]; J[N, :] = 0.0; J[N, :M] = D1[N, :]
         R2[N] = p[N];    J[2*M-1, :] = 0.0; J[2*M-1, 2*M-1] = 1.0
         R3[N] = q[N];    J[3*M-1, :] = 0.0; J[3*M-1, 3*M-1] = 1.0
@@ -631,7 +1176,6 @@ def solve_becker_2plate(h_A, c_M, sig_e_nm2, sigp_e_nm2, P0_e_nm2=0.5, N=80, ini
     integrand = (-0.5 * phi1**2 + p * phi1 - k02 * (np.cosh(phi) - 1.0)
                  + 0.5 * (K_w * p**2 + gam_s * p**4 + kl_w * p1**2 + al_w * q**2))
     Omega = 2.0 * eps0_A * (np.dot(w, integrand) + sig_s * phi[0])  # kBT / A^2
-    # Exact Ostrogradsky-Beltrami midplane stress at z=L (idx N: p=0, phi'=0, q=0):
     Pi_OB_MPa = eps0_A * (k02 * (np.cosh(phi[N]) - 1.0) + 0.5 * kl_w * p1[N]**2 - al_w * p1[N] * q1[N]) * to_MPa
     I_max_M = c_M * float(np.max(np.cosh(phi)))
     return dict(Omega=Omega, Pi_OB=Pi_OB_MPa, res=res, c_max_M=I_max_M, u=u, z=z, phi=phi, P=p*eps0_A*100.0)
@@ -826,7 +1370,7 @@ def run_pillar3():
     _, _, eps0_A, to_MPa, _ = thermal_units(300.0)
     K_w = 1.0 / 76.0; kl_w = -0.218; al_w = 0.012; dK_c = 0.0028
 
-    # 3A: Bulk overscreening band, mode-switching jump a_*, negative bare self-energy & spinodal
+    # 3A: Bulk overscreening band, point-ion c_cryst(0), mode-switching jump a_*, negative bare self-energy & spinodal
     r_p = (-kl_w + np.sqrt(kl_w**2 - 4*al_w*K_w)) / (2*al_w)
     r_m = (-kl_w - np.sqrt(kl_w**2 - 4*al_w*K_w)) / (2*al_w)
     q_lo, q_hi = np.sqrt(r_m), np.sqrt(r_p)
@@ -840,14 +1384,17 @@ def run_pillar3():
         rH = minimize_scalar(f_cryst, bounds=(1.8, q_hi - 1e-4), args=(a,), method='bounded', options={'xatol': 1e-12})
         return rL.x, rL.fun, rH.x, rH.fun
 
+    res0 = minimize_scalar(f_cryst, bounds=(q_lo + 1e-4, q_hi - 1e-4), args=(0.0,), method='bounded', options={'xatol': 1e-12})
+    c_cryst_0 = (eps0_A * res0.fun) / (2.0 * NA_A3)
+    assert abs(c_cryst_0 - 0.02530) < 1e-4
+
     a_star = brentq(lambda a: min_branches(a)[1] - min_branches(a)[3], 0.9, 1.3, xtol=1e-12)
     qL_s, fL_s, qH_s, _ = min_branches(a_star)
     c11_star = (eps0_A * fL_s) / (2.0 * NA_A3)
     assert abs(a_star - 1.089620) < 1e-5 and qH_s / qL_s > 3.8
-    print(f"  [3A] Overscreening band: q in ({q_lo:.6f}, {q_hi:.6f}) A^-1, q_0={q0:.6f} A^-1 (lam_0={lam0:.4f} A)")
+    print(f"  [3A] Overscreening band: q in ({q_lo:.6f}, {q_hi:.6f}) A^-1, q_0={q0:.6f} A^-1 (lam_0={lam0:.4f} A), point-ion c_cryst(0)={c_cryst_0:.5f} M")
     print(f"       EXACT mode-switching radius: a_* = {a_star:.6f} A (q_low={qL_s:.5f} <-> q_high={qH_s:.5f} A^-1, c_cryst(1:1)={c11_star:.5f} M)")
 
-    # Bulk MGRFT spinodal & negative bare self-energy G_os(0) in overscreening water
     def G_os_bulk(twoI, a_A):
         def integ(q):
             el = 1.0 + 1.0 / (K_w + kl_w * q**2 + al_w * q**4)
@@ -867,7 +1414,6 @@ def run_pillar3():
         spin_str = []
         for (zc, za) in [(1,1), (2,1), (3,1)]:
             c_cryst = twoI_cryst / (zc * (zc + za) * NA_A3)
-            # Find spinodal where d(mu_salt)/d(ln c) = 0 below c_cryst!
             nu_p, nu_m = 1.0, zc / za
             efac = 0.5 * (nu_p * zc**2 + nu_m * za**2)
             def dmu_dlnc(c_M):
@@ -889,7 +1435,7 @@ def run_pillar3():
             spin_str.append(f"{zc}:{za} c_spin={c_spin:.5f}M < c_cryst={c_cryst:.4f}M")
         print(f"         a={a_A:.1f}A (q_c={qmin:.4f}, G_os(0)={G0:+.3f}<0): " + " | ".join(spin_str))
 
-    # 3B: Confined 2-plate nonlinear Becker PRL 2025 water (thermo vs Ostrogradsky-Beltrami + crystallization)
+    # 3B: Confined 2-plate nonlinear Becker PRL 2025 water
     h_chk = 10.0; dh_chk = 1e-4
     r0 = solve_becker_2plate(h_chk, 1e-3, -0.02, -0.05, P0_e_nm2=0.5, N=80)
     rp = solve_becker_2plate(h_chk + dh_chk, 1e-3, -0.02, -0.05, P0_e_nm2=0.5, N=80, init=r0['u'])
@@ -899,7 +1445,7 @@ def run_pillar3():
     print(f"  [3B] Confined Becker PRL 2025 water (h=10A, 1mM, sig=-0.02, sig_p=-0.05, P0=0.5):")
     print(f"       Pi_thermo={Pi_th_b:+.8f} MPa, Pi_OB={r0['Pi_OB']:+.8f} MPa, rel={rel_ob:.2e}, res={r0['res']:.1e}")
     assert rel_ob < 1e-7 and r0['res'] < 1e-9
-    # Interfacial crystallization continuation at h=20 A, 1 mM, sig_p=0
+
     init_u = None
     cryst_rows = []
     for sig in [-0.010, -0.020, -0.030, -0.040, -0.045, -0.050]:
@@ -911,16 +1457,15 @@ def run_pillar3():
             assert rb['Pi_OB'] < -0.05 and rb['c_max_M'] > 0.18
     print("       Interfacial crystallization (h=20A, 1mM, sig_p=0): " + " | ".join(cryst_rows[:3]))
     print("                                                         " + " | ".join(cryst_rows[3:]))
-    # Neutral vs charged free-energy minimum at 1 mM, sig_p=-0.05 e/nm^2:
+
     r_n30 = solve_becker_2plate(30.0, 1e-3, 0.0, -0.05, P0_e_nm2=0.5, N=80)
     r_n52 = solve_becker_2plate(5.2,  1e-3, 0.0, -0.05, P0_e_nm2=0.5, N=80)
-    dOm_n = (r_n52['Omega'] - r_n30['Omega']) * 100.0  # kBT/nm^2
+    dOm_n = (r_n52['Omega'] - r_n30['Omega']) * 100.0
     assert dOm_n < -0.003
     print(f"       Neutral polarized plates (sig=0, sig_p=-0.05, 1mM): dOmega(5.2A - 30A) = {dOm_n:+.5f} kBT/nm^2")
 
     # 3C: Stabilized Real-Water (eps_w=77) Becker Dielectric-Decrement MGRFT
     print("  [3C] Stabilized Real-Water (eps_w=77, T=300K) Becker Dielectric-Decrement MGRFT (dK_c=0.0028 M^-1):")
-    # 1) Bulk spinodal-free proof up to 2.0 M (using exact variational chemical potential!)
     for (zc, za, a_A) in [(1,1,1.5), (1,1,2.0), (2,1,1.5), (2,1,2.0), (3,1,2.0)]:
         v = (4.0 / 3.0) * np.pi * (a_A**3)
         nu_p, nu_m = 1.0, zc / za
@@ -945,14 +1490,12 @@ def run_pillar3():
         assert min_d > 0.0, f"Bulk instability for {zc}:{za} a={a_A}"
     print("       Bulk stability check: ALL (1:1, 2:1 at a>=1.5A; 3:1 at a=2.0A) strictly spinodal-free up to 2.0 M at eps_w=77!")
 
-    # 2) Agrawal-Wang 2306.10137 Fig. 2a benchmark (eps=78.5, T=298.15K, a=2.0A, sig=-0.15 C/m^2, c_b=0.1M)
     aw_11, _ = mgrft_P_MPa(8.0, sigma_Cm2=-0.15, cb_M=0.1, zp=1, zm=1, a_A=2.0, eps_w=78.5, dK_c=0.0, T=298.15)
     aw_21, _ = mgrft_P_MPa(10.0, sigma_Cm2=-0.15, cb_M=0.1, zp=2, zm=1, a_A=2.0, eps_w=78.5, dK_c=0.0, T=298.15)
     aw_31, _ = mgrft_P_MPa(7.0, sigma_Cm2=-0.15, cb_M=0.1, zp=3, zm=1, a_A=2.0, eps_w=78.5, dK_c=0.0, T=298.15)
     assert aw_11 > 10.0 and aw_21 < -0.8 and aw_31 < -4.0
     print(f"       Agrawal-Wang Fig2a benchmark (eps=78.5): 1:1(8A)={aw_11:+.3f}, 2:1(10A)={aw_21:+.3f}, 3:1(7A)={aw_31:+.3f} MPa")
 
-    # 3) Zero-charge bulk check & grid convergence for Becker-dec
     P_zero, _ = mgrft_P_MPa(20.0, sigma_Cm2=0.0, cb_M=0.1, zp=2, zm=1, a_A=2.0, eps_w=77.0, dK_c=dK_c, T=300.0)
     assert abs(P_zero) < 1e-2
     P_g1, _ = mgrft_P_MPa(6.0, sigma_Cm2=-0.15, cb_M=0.1, zp=2, zm=1, a_A=2.0, eps_w=77.0, dK_c=dK_c, T=300.0, N_s=10, N_m=64)
@@ -960,7 +1503,6 @@ def run_pillar3():
     assert abs(P_g2 - P_g1) / abs(P_g2) < 0.02
     print(f"       Controls: P(sig=0,20A)={P_zero:+.5f} MPa | Grid conv (2:1,6A): (10,64)={P_g1:+.4f} vs (14,96)={P_g2:+.4f} MPa")
 
-    # 4) Full Real-Water (eps_w=77, T=300K) Const-77 vs Becker-dec table (a=2.0A, sig=-0.15 C/m^2, c_b=0.1M)
     for zp in [1, 2, 3]:
         print(f"       --- Real-Water {zp}:1 (eps_w=77, a=2.0A, sig=-0.15 C/m^2, c_b=0.1M) ---")
         for h in [6.0, 7.0, 8.0, 10.0, 12.0]:
@@ -968,9 +1510,9 @@ def run_pillar3():
             Pd, id_ = mgrft_P_MPa(h, sigma_Cm2=-0.15, cb_M=0.1, zp=zp, zm=1, a_A=2.0, eps_w=77.0, dK_c=dK_c, T=300.0)
             assert ic['conv_err'] < 1e-8 and id_['conv_err'] < 1e-7
             if zp == 1:
-                assert Pc > 0.0 and Pd > 0.0  # 1:1 strictly repulsive!
+                assert Pc > 0.0 and Pd > 0.0
             if zp == 2 and h == 6.0:
-                assert Pc > 5.0 and Pd < -3.0  # Dramatic sign flip & ~3.8x amplification!
+                assert Pc > 5.0 and Pd < -3.0
             if zp == 3 and h == 6.0:
                 assert Pd < -12.0 and Pd < 3.0 * Pc
             print(f"         h={h:4.1f}A | const-77: {Pc:+8.3f} MPa | Becker-dec: {Pd:+8.3f} MPa (eps_min={id_['eps_min']:4.1f}, err={id_['conv_err']:.0e})")
@@ -995,40 +1537,57 @@ def _allowed_theta_left(d_L, C, c_a, s_a):
         ints.append((max(0.0, t2), np.pi))
     return ints
 
-def solve_bent_spce(H_A, c_M, sig_e_nm2, N_wall=32, N_mid=64, Nth=16, Ng=8,
+def solve_bent_spce(H_A, c_M, sig_e_nm2, N_wall=32, N_mid=64, Nth=20, Ng=8,
                     incompressible=True, invert_charges=False):
     """
-    Breakpoint-aligned, exact-angular-bound planar DFT of rigid bent 3-site SPC/E water
+    Breakpoint-aligned, branch-point-resolved planar DFT of rigid bent 3-site SPC/E water
     (r_OH=1.0 A, theta_HOH=109.47 deg, q_O=-0.8476e, q_H=+0.4238e, n_w=0.03333 A^-3)
     with local steric incompressibility and mobile 1:1 ions.
+    Resolves BOTH the spatial breakpoint z = c_a*r_OH and the sqrt(gamma_* - gamma)
+    branch point at R(gamma_*) = d_L for c_a < d_L < 1 via gamma = gamma_* - t^2.
     """
     _, _, eps0_A, to_MPa, mV_per_kBT = thermal_units(300.0)
     r_OH = 1.0
-    c_a = 1.0 / np.sqrt(3.0)     # cos(109.4712 deg / 2) = 1/sqrt(3)
-    s_a = np.sqrt(2.0 / 3.0)     # sin(109.4712 deg / 2) = sqrt(2/3)
+    c_a = 1.0 / np.sqrt(3.0)
+    s_a = np.sqrt(2.0 / 3.0)
     q_O = +0.8476 if invert_charges else -0.8476
     q_H = -0.4238 if invert_charges else +0.4238
     n_w0 = 0.03333; v0 = 1.0 / n_w0
 
+    n1 = N_wall // 2; n2 = N_wall - n1
     z = np.concatenate([
-        np.linspace(0.0, r_OH, N_wall + 1)[:-1],
+        np.linspace(0.0, c_a * r_OH, n1 + 1)[:-1],
+        np.linspace(c_a * r_OH, r_OH, n2 + 1)[:-1],
         np.linspace(r_OH, H_A - r_OH, N_mid + 1)[:-1],
-        np.linspace(H_A - r_OH, H_A, N_wall + 1),
+        np.linspace(H_A - r_OH, H_A - c_a * r_OH, n2 + 1)[:-1],
+        np.linspace(H_A - c_a * r_OH, H_A, n1 + 1),
     ])
     Nz = len(z) - 1; dz = np.diff(z); zc = 0.5 * (z[:-1] + z[1:])
     g_raw, gw_raw = np.polynomial.legendre.leggauss(Ng)
-    C_nodes = np.cos(0.25 * np.pi * (g_raw + 1.0))
-    g_w = 0.5 * gw_raw
     th_raw, thw_raw = np.polynomial.legendre.leggauss(Nth)
+
+    def _gamma_quad(d_near):
+        if c_a < d_near < 1.0:
+            C_star = np.sqrt((d_near**2 - c_a**2) / (s_a**2))
+            g_star = np.arccos(np.clip(C_star, 0.0, 1.0))
+            t_max = np.sqrt(g_star)
+            t_nodes = 0.5 * t_max * (g_raw + 1.0)
+            g1 = g_star - t_nodes**2
+            w1 = (2.0 / np.pi) * (2.0 * t_nodes) * (0.5 * t_max * gw_raw)
+            g2 = 0.5 * (0.5 * np.pi - g_star) * (g_raw + 1.0) + g_star
+            w2 = (2.0 / np.pi) * 0.5 * (0.5 * np.pi - g_star) * gw_raw
+            return np.cos(np.concatenate([g1, g2])), np.concatenate([w1, w2])
+        return np.cos(0.25 * np.pi * (g_raw + 1.0)), 0.5 * gw_raw
 
     cell_dzH1, cell_dzH2, cell_W = [], [], []
     cell_i1, cell_f10, cell_f11 = [], [], []
     cell_i2, cell_f20, cell_f21 = [], [], []
     for c_idx in range(Nz):
         z0 = zc[c_idx]; dL = z0 / r_OH; dR = (H_A - z0) / r_OH
+        d_near = dL if dL < 1.0 + 1e-12 else (dR if dR < 1.0 + 1e-12 else 2.0)
+        Cs, Wgs = _gamma_quad(d_near)
         h1s, h2s, ws = [], [], []
-        for ig in range(Ng):
-            Cg, wg = C_nodes[ig], g_w[ig]
+        for Cg, wg in zip(Cs, Wgs):
             if dL < 1.0 + 1e-12:
                 ints = _allowed_theta_left(dL, Cg, c_a, s_a)
             elif dR < 1.0 + 1e-12:
@@ -1083,7 +1642,6 @@ def solve_bent_spce(H_A, c_M, sig_e_nm2, N_wall=32, N_mid=64, Nth=16, Ng=8,
                 Om -= (dz[c] / v0) * np.log(D)
                 fac_w = (dz[c] / v0) * (w_w / D)
                 fac_i = (dz[c] / v0) * (2.0 * x_ion / D)
-                # Build linear charge-operator vector a_k = d(D)/d(phi_k) / D
                 a = np.zeros(Nz + 1)
                 a[c] += 0.5 * (-q_O * w_w * Iw + 2.0 * x_ion * sh) / D
                 a[c+1] += 0.5 * (-q_O * w_w * Iw + 2.0 * x_ion * sh) / D
@@ -1092,9 +1650,7 @@ def solve_bent_spce(H_A, c_M, sig_e_nm2, N_wall=32, N_mid=64, Nth=16, Ng=8,
                 np.add.at(a, i2, (-q_H * w_w / D) * eU * f20)
                 np.add.at(a, i2 + 1, (-q_H * w_w / D) * eU * f21)
                 g -= (dz[c] / v0) * a
-                # Second derivative: -(dz/v0) * [ (d2D/dphi dphi)/D - outer(a, a) ]
                 H_mat += (dz[c] / v0) * np.outer(a, a)
-                # Ion diagonal second derivative:
                 ion2 = fac_i * ch * 0.25
                 H_mat[c, c] -= ion2; H_mat[c, c+1] -= ion2
                 H_mat[c+1, c] -= ion2; H_mat[c+1, c+1] -= ion2
@@ -1111,12 +1667,9 @@ def solve_bent_spce(H_A, c_M, sig_e_nm2, N_wall=32, N_mid=64, Nth=16, Ng=8,
                 np.add.at(g, i1, q_H * w_m * f10); np.add.at(g, i1 + 1, q_H * w_m * f11)
                 np.add.at(g, i2, q_H * w_m * f20); np.add.at(g, i2 + 1, q_H * w_m * f21)
 
-            # Molecular second-moment Hessian contribution -sum_m w_m * outer(s_m, s_m):
-            # Vectorized scatter over the 6 sparse stencil entries per orientation (O: c,c+1; H1: i1,i1+1; H2: i2,i2+1)
             idx6 = np.column_stack([np.full(len(W), c), np.full(len(W), c+1), i1, i1+1, i2, i2+1])
             val6 = np.column_stack([np.full(len(W), 0.5*q_O), np.full(len(W), 0.5*q_O),
                                     q_H*f10, q_H*f11, q_H*f20, q_H*f21])
-            # Accumulate -sum_m w_m * val6[m,a] * val6[m,b] into H_mat
             for a_i in range(6):
                 ia = idx6[:, a_i]; wa = w_m * val6[:, a_i]
                 for b_i in range(6):
@@ -1140,35 +1693,38 @@ def solve_bent_spce(H_A, c_M, sig_e_nm2, N_wall=32, N_mid=64, Nth=16, Ng=8,
             phi = phi + step * dp
     Om, g, _ = eval_all(phi)
 
-    # Exact Irving-Kirkwood midplane mechanical stress at zm = H_A / 2:
     zm = 0.5 * H_A; dphi_dz = np.diff(phi) / dz; phi_O = 0.5 * (phi[:-1] + phi[1:])
-    cm_idx = Nz // 2
-    z1m = zm + cell_dzH1[cm_idx]; z2m = zm + cell_dzH2[cm_idx]; Wm = cell_W[cm_idx]
-    i1m = np.clip(np.searchsorted(z, z1m, side='right') - 1, 0, Nz - 1)
-    f11m = (z1m - z[i1m]) / dz[i1m]
-    i2m = np.clip(np.searchsorted(z, z2m, side='right') - 1, 0, Nz - 1)
-    f21m = (z2m - z[i2m]) / dz[i2m]
-    phi_m = phi[cm_idx]
-    Um = q_O * phi_m + q_H * ((1 - f11m)*phi[i1m] + f11m*phi[i1m+1]) + q_H * ((1 - f21m)*phi[i2m] + f21m*phi[i2m+1])
-    Iwm = float(np.sum(np.exp(-Um) * Wm))
+    cm_idx = Nz // 2; phi_m = phi[cm_idx]
+    # Fine vectorized post-processing angular grid to suppress step-function aliasing in Pi_bond
+    Nu_ik, Ng_ik = 96, 48
+    u_ik = np.linspace(-1.0 + 1.0 / Nu_ik, 1.0 - 1.0 / Nu_ik, Nu_ik)
+    s_ik = np.sqrt(1.0 - u_ik**2)
+    C_ik = np.cos(np.linspace(0.5 / Ng_ik, 1.0 - 0.5 / Ng_ik, Ng_ik) * (0.5 * np.pi))
+    H1_ik = r_OH * (c_a * u_ik[:, None] + s_a * s_ik[:, None] * C_ik[None, :])
+    H2_ik = r_OH * (c_a * u_ik[:, None] - s_a * s_ik[:, None] * C_ik[None, :])
+    w_ik = 1.0 / (Nu_ik * Ng_ik)
+    p1m = np.interp(zm + H1_ik, z, phi); p2m = np.interp(zm + H2_ik, z, phi)
+    Iwm = float(np.sum(np.exp(-(q_O * phi_m + q_H * p1m + q_H * p2m))) * w_ik)
     Pi_id = (1.0 / v0) * np.log(w_w * Iwm + 2.0 * x_ion * np.cosh(phi_m)) if incompressible else (n_w0*(Iwm - 1.0) + 2.0*c_b*(np.cosh(phi_m) - 1.0))
     Pi_bond = 0.0
     for c in range(Nz):
-        if abs(zc[c] - zm) > r_OH + dz[c]:
+        z0 = zc[c]
+        if abs(z0 - zm) >= r_OH:
             continue
-        i1, f10, f11 = cell_i1[c], cell_f10[c], cell_f11[c]
-        i2, f20, f21 = cell_i2[c], cell_f20[c], cell_f21[c]
-        W = cell_W[c]
-        U = q_O * phi_O[c] + q_H * (f10*phi[i1] + f11*phi[i1+1]) + q_H * (f20*phi[i2] + f21*phi[i2+1])
-        eU = np.exp(-U) * W
-        w_dens = (w_w / (v0 * (w_w * np.sum(eU) + 2.0 * x_ion * np.cosh(phi_O[c])))) * eU if incompressible else n_w0 * eU
-        z1c = zc[c] + cell_dzH1[c]; z2c = zc[c] + cell_dzH2[c]
-        c1 = (zc[c] - zm) * (z1c - zm) < 0.0
-        c2 = (zc[c] - zm) * (z2c - zm) < 0.0
+        z1c = z0 + H1_ik; z2c = z0 + H2_ik
+        alw = (z1c >= 0.0) & (z1c <= H_A) & (z2c >= 0.0) & (z2c <= H_A)
+        z1a = z1c[alw]; z2a = z2c[alw]
+        p1 = np.interp(z1a, z, phi); p2 = np.interp(z2a, z, phi)
+        eU = np.exp(-(q_O * phi_O[c] + q_H * p1 + q_H * p2)) * w_ik
+        w_dens = (w_w / (v0 * (w_w * float(np.sum(eU)) + 2.0 * x_ion * np.cosh(phi_O[c])))) * eU if incompressible else n_w0 * eU
+        c1 = (z0 - zm) * (z1a - zm) < 0.0
+        c2 = (z0 - zm) * (z2a - zm) < 0.0
         if np.any(c1):
-            Pi_bond += dz[c] * float(np.sum(w_dens[c1] * np.sign(z1c[c1] - zc[c]) * q_H * dphi_dz[i1[c1]]))
+            i1 = np.clip(np.searchsorted(z, z1a[c1], side='right') - 1, 0, Nz - 1)
+            Pi_bond += dz[c] * float(np.sum(w_dens[c1] * np.sign(z1a[c1] - z0) * q_H * dphi_dz[i1]))
         if np.any(c2):
-            Pi_bond += dz[c] * float(np.sum(w_dens[c2] * np.sign(z2c[c2] - zc[c]) * q_H * dphi_dz[i2[c2]]))
+            i2 = np.clip(np.searchsorted(z, z2a[c2], side='right') - 1, 0, Nz - 1)
+            Pi_bond += dz[c] * float(np.sum(w_dens[c2] * np.sign(z2a[c2] - z0) * q_H * dphi_dz[i2]))
     return dict(Omega=Om, Pi_IK=float((Pi_id + Pi_bond) * to_MPa), res=float(np.max(np.abs(g))),
                 phi_w_mV=float(phi[0] * mV_per_kBT), phi_m_mV=float(phi_m * mV_per_kBT), to_MPa=to_MPa)
 
@@ -1176,54 +1732,50 @@ def run_pillar4():
     print("\n" + "=" * 78)
     print("PILLAR 4: Microscopic Incompressible Bent 3-Site SPC/E Water + Mobile Ions DFT")
     print("=" * 78)
-    # 1) Steric-incompressibility neutral-wall potential sign flip (zero ad-hoc wall potential!)
     print("  [4a] Neutral-wall potential drop (phi_wall - phi_mid) at H=12 A, sig=0 (ZERO ad-hoc wall potential):")
     for inc in [False, True]:
         vals = []
         for cb in [1e-4, 1e-2, 0.1]:
-            r = solve_bent_spce(12.0, cb, 0.0, N_wall=32, N_mid=96, Nth=16, Ng=8, incompressible=inc)
+            r = solve_bent_spce(12.0, cb, 0.0, N_wall=32, N_mid=96, Nth=20, Ng=8, incompressible=inc)
             assert r['res'] < 1e-11
             dphi = r['phi_w_mV'] - r['phi_m_mV']
             if not inc:
-                assert dphi > +25.0   # Ideal gas gives WRONG sign (> +25 mV)!
+                assert dphi > +25.0
             else:
-                assert dphi < -16.0   # Incompressibility FLIPS sign to real-water negative!
+                assert dphi < -16.0
             vals.append(f"c={cb:6.4f}M:{dphi:+.3f} mV")
         print(f"    incompressible={str(inc):5s}: " + " | ".join(vals))
 
-    # 2) Thermo vs Irving-Kirkwood stress check + grid convergence
     print("  [4b] Grid convergence & thermodynamic vs Irving-Kirkwood stress check (H=3.0A, sig=-0.10, c=0.1M):")
     diffs = []
-    for (nw, nm, nth, ng) in [(20, 40, 12, 6), (32, 64, 16, 8), (48, 96, 20, 10)]:
+    for (nw, nm, nth, ng) in [(20, 40, 16, 6), (32, 64, 20, 8), (48, 96, 24, 10)]:
         r0 = solve_bent_spce(3.0, 0.1, -0.10, N_wall=nw, N_mid=nm, Nth=nth, Ng=ng)
         rp = solve_bent_spce(3.002, 0.1, -0.10, N_wall=nw, N_mid=nm, Nth=nth, Ng=ng)
         rm = solve_bent_spce(2.998, 0.1, -0.10, N_wall=nw, N_mid=nm, Nth=nth, Ng=ng)
         P_th = -(rp['Omega'] - rm['Omega']) / 0.004 * r0['to_MPa']
         diff = abs(P_th - r0['Pi_IK']); diffs.append(diff)
-        print(f"    (nw={nw:2d},nm={nm:2d},Nth={nth:2d}): Pi_th={P_th:+.4f}, Pi_IK={r0['Pi_IK']:+.4f} MPa, diff={diff:.2e}, res={r0['res']:.1e}")
-    assert diffs[-1] < 0.02
+        print(f"    (nw={nw:2d},nm={nm:2d},Nth={nth:2d},Ng={ng:2d}): Pi_th={P_th:+.4f}, Pi_IK={r0['Pi_IK']:+.4f} MPa, diff={diff:.2e}, res={r0['res']:.1e}")
+    assert diffs[-1] < 0.01 and diffs[-1] < diffs[1] < diffs[0]
 
-    # 3) Exact alcohol-inverted dipole antisymmetry control
-    r_wm = solve_bent_spce(2.5, 0.1, -0.10, N_wall=32, N_mid=48, Nth=16, Ng=8, invert_charges=False)
-    r_wp = solve_bent_spce(2.5, 0.1, +0.10, N_wall=32, N_mid=48, Nth=16, Ng=8, invert_charges=False)
-    r_ip = solve_bent_spce(2.5, 0.1, +0.10, N_wall=32, N_mid=48, Nth=16, Ng=8, invert_charges=True)
-    r_im = solve_bent_spce(2.5, 0.1, -0.10, N_wall=32, N_mid=48, Nth=16, Ng=8, invert_charges=True)
+    r_wm = solve_bent_spce(2.5, 0.1, -0.10, N_wall=32, N_mid=48, Nth=20, Ng=8, invert_charges=False)
+    r_wp = solve_bent_spce(2.5, 0.1, +0.10, N_wall=32, N_mid=48, Nth=20, Ng=8, invert_charges=False)
+    r_ip = solve_bent_spce(2.5, 0.1, +0.10, N_wall=32, N_mid=48, Nth=20, Ng=8, invert_charges=True)
+    r_im = solve_bent_spce(2.5, 0.1, -0.10, N_wall=32, N_mid=48, Nth=20, Ng=8, invert_charges=True)
     anti_err = max(abs(r_wm['Pi_IK'] - r_ip['Pi_IK']), abs(r_wp['Pi_IK'] - r_im['Pi_IK']))
     assert r_wm['Pi_IK'] < -0.3 and r_wp['Pi_IK'] > +0.6 and anti_err < 1e-12
-    print(f"  [4c] Alcohol-inverted dipole control (H=2.5A, c=0.1M):")
+    print("  [4c] Alcohol-inverted dipole control (H=2.5A, c=0.1M):")
     print(f"    Water:    Pi(-0.10)={r_wm['Pi_IK']:+.4f} MPa, Pi(+0.10)={r_wp['Pi_IK']:+.4f} MPa")
     print(f"    Inverted: Pi(+0.10)={r_ip['Pi_IK']:+.4f} MPa, Pi(-0.10)={r_im['Pi_IK']:+.4f} MPa | antisym err={anti_err:.2e}")
 
-    # 4) Full separation scan Pi_IK(H) & dOmega(H) (kBT/nm^2) at c_b = 0.1 M
     print("  [4d] Separation scan Pi_IK(H) [MPa] & dOmega(H) [kBT/nm^2 vs H=12A] at c_b=0.1M (incompressible SPC/E):")
     Hs = [2.1, 2.25, 2.5, 2.75, 3.0, 3.5, 4.0, 5.0, 7.0, 10.0]
     barriers = {}
     for sig in [0.0, -0.10, +0.10, -0.30, +0.30]:
-        r_ref = solve_bent_spce(12.0, 0.1, sig, N_wall=32, N_mid=96, Nth=16, Ng=8)
+        r_ref = solve_bent_spce(12.0, 0.1, sig, N_wall=32, N_mid=96, Nth=20, Ng=8)
         rows = []; dOms = []; Ps = []
         for H in Hs:
-            nm = max(40, int(round(8 * (H - 2.0))) * 2)
-            r = solve_bent_spce(H, 0.1, sig, N_wall=32, N_mid=nm, Nth=16, Ng=8)
+            nm = max(48, int(round(8 * (H - 2.0))) * 2)
+            r = solve_bent_spce(H, 0.1, sig, N_wall=32, N_mid=nm, Nth=20, Ng=8)
             dOm = (r['Omega'] - r_ref['Omega']) * 100.0
             dOms.append(dOm); Ps.append(r['Pi_IK'])
             rows.append(f"{H:4.1f}A:{r['Pi_IK']:+6.2f}({dOm:+.3f})")
@@ -1231,9 +1783,9 @@ def run_pillar4():
         if sig == 0.0:
             assert min(Ps) < -3.0 and min(dOms) < -0.01
         if abs(sig) == 0.30:
-            assert all(p > 0.0 for p in Ps)  # Strictly repulsive for |sig| >= 0.30 e/nm^2!
+            assert all(p > 0.0 for p in Ps)
         print(f"    sig={sig:+.2f}: " + " | ".join(rows[:5]))
-        print(f"              " + " | ".join(rows[5:]))
+        print("              " + " | ".join(rows[5:]))
     assert barriers[+0.10] / barriers[-0.10] > 3.5
     print(f"    Peak barrier ratio (+0.10 vs -0.10 e/nm^2): {barriers[+0.10]:.4f} / {barriers[-0.10]:.4f} = {barriers[+0.10]/barriers[-0.10]:.2f}x")
 

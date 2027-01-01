@@ -1,139 +1,184 @@
-====================================================================================
-SUITE 1: MICROCANONICAL DoS, THERMAL, IR, RF & PIRENEA BENCHMARKS (ZERO FREE PARAMS)
-====================================================================================
+============================================================================================
+SUITE 1: MICROCANONICAL DoS, THERMAL, IR, RF & COMPLETE PIRENEA (MARCINIAK 2021) BENCHMARKS
+============================================================================================
 1a. Beyer-Swinehart (8 cm^-1) vs Saddle-Point (C18H12+): BS/SP = [1.0143, 1.0147, 1.0143, 1.0138, 1.0133], RRKM ratio err = 0.11%
 1b. Coronene T(13.2 eV): model=2200.7 K vs Chen2019=2200.0 K (+0.03%)
 1b. Coronene T(20.0 eV): model=3013.5 K vs Chen2019=3000.0 K (+0.45%)
 1b. Coronene T(28.5 eV): model=4007.9 K vs Chen2019=4000.0 K (+0.20%)
-1c. Bernard et al. (2023) Tetracene+ C18H12+:
-    E= 6.72 eV: k_IR=188.1 vs 220 (-14.5%), <hnu_IR>=0.152 eV
-    E= 7.00 eV: k_RF= 159.4 vs DESIREE 139 s^-1
-    E= 7.62 eV: k_IR=216.1 vs 240 (-10.0%), <hnu_IR>=0.154 eV
-    E= 8.00 eV: k_RF= 420.3 vs DESIREE 391 s^-1
-    E= 8.62 eV: k_IR=247.2 vs 260 (-4.9%), <hnu_IR>=0.156 eV
-    E= 9.00 eV: k_RF= 926.8 vs DESIREE 874 s^-1
-    E= 9.40 eV: k_RF=1223.3 vs DESIREE 1150 s^-1
-    E= 9.72 eV: k_IR=281.6 vs 279 (+0.9%), <hnu_IR>=0.158 eV
-    E=10.62 eV: k_IR=309.8 vs 296 (+4.7%), <hnu_IR>=0.160 eV
-    E_50(IR+RF) = 10.13 eV (Bernard Table 2 crossing = 10.7 eV)
+1c. Bernard et al. (2023) Tetracene+ C18H12+ [TRUE Table 1 energies 7.0-9.4 eV & Table 3 A_RF=5.0e6 s^-1]:
+    E= 7.0 eV: k_IR=197.4 vs Table 1=220 (-10.3%), <hnu_IR>=0.153 eV | k_RF= 144.2 vs DESIREE  139 (+3.7%)
+    E= 7.6 eV: k_IR=216.1 vs Table 1=239 (-9.6%), <hnu_IR>=0.154 eV
+    E= 8.0 eV: k_IR=228.5 vs Table 1=252 (-9.3%), <hnu_IR>=0.155 eV | k_RF= 380.2 vs DESIREE  391 (-2.8%)
+    E= 8.6 eV: k_IR=247.2 vs Table 1=271 (-8.8%), <hnu_IR>=0.156 eV
+    E= 9.0 eV: k_IR=259.7 vs Table 1=283 (-8.2%), <hnu_IR>=0.157 eV | k_RF= 838.4 vs DESIREE  874 (-4.1%)
+    E= 9.4 eV: k_IR=272.2 vs Table 1=296 (-8.0%), <hnu_IR>=0.158 eV | k_RF=1106.6 vs DESIREE 1150 (-3.8%)
+    E_50(IR+RF) = 10.08 eV (Bernard Table 2 Gamma_diss=0.51 at 10.7 eV)
 1d. Stockett (2023) 1-CNN+: E_50(IR-only)=4.92 eV -> E_50(IR+RF)=5.35 eV (RF boost +0.43 eV; DESIREE ~5.2-5.5 eV)
-1e. Marciniak et al. (2021) PIRENEA 10.5 eV collision-free Y_cool (+/-0.15):
-    Cor+ (C24H12+)        : IR-only=0.725 (z=1.30), IR+RF=0.973 (z=0.36) vs PIRENEA=0.92
-    [Cor-2H]+ (C24H10+)   : IR-only=0.417 (z=3.69), IR+RF=0.941 (z=0.19) vs PIRENEA=0.97
-    C23H11+ (pent-Cor)    : IR-only=0.462 (z=3.19), IR+RF=0.963 (z=0.16) vs PIRENEA=0.94
-    [MeCor-H]+ (C25H13+)  : IR-only=0.004 (z=4.31), IR+RF=0.513 (z=0.91) vs PIRENEA=0.65
-    MeCor+ (C25H14+)      : IR-only=0.000 (z=0.00), IR+RF=0.000 (z=0.00) vs PIRENEA=0.00
-    EtCor+ (C26H16+)      : IR-only=0.000 (z=0.00), IR+RF=0.000 (z=0.00) vs PIRENEA=0.00
-    Pyr+ (C16H10+)        : IR-only=0.000 (z=0.00), IR+RF=0.022 (z=0.14) vs PIRENEA=0.00
+1e. COMPLETE Marciniak et al. (2021) PIRENEA Table 1 Benchmark (ALL 10 measured entries, +/-0.15):
+     1. [1-MePyr-H]+ (C17H11+)     [Pyrene-derived]: IR=0.000 (z=-1.07) | IR+RF=0.000 (z=-1.06) vs obs=0.16+/-0.15
+     2. (1) C15H9+ (from MePyr+)   [Pyrene-derived]: IR=0.000 (z=-1.93) | IR+RF=0.005 (z=-1.90) vs obs=0.29+/-0.15
+     3. [4-EtPyr-CH3]+ (C17H11+)   [Pyrene-derived]: IR=0.000 (z=-2.20) | IR+RF=0.000 (z=-2.20) vs obs=0.33+/-0.15
+     4. (2) C15H9+ (from EtPyr+)   [Pyrene-derived]: IR=0.000 (z=-3.73) | IR+RF=0.005 (z=-3.70) vs obs=0.56+/-0.15
+     5. Cor+ (C24H12+)             [Coronene-scale]: IR=0.725 (z=-1.30) | IR+RF=0.973 (z=+0.36) vs obs=0.92+/-0.15
+     6. [Cor-2H]+ (C24H10+)        [Coronene-scale]: IR=0.417 (z=-3.69) | IR+RF=0.941 (z=-0.19) vs obs=0.97+/-0.15
+     7. [MeCor-H]+ (C25H13+)       [Coronene-scale]: IR=0.004 (z=-4.31) | IR+RF=0.513 (z=-0.91) vs obs=0.65+/-0.15
+     8. C23H11+ (from MeCor+)      [Coronene-scale]: IR=0.462 (z=-3.05) | IR+RF=0.963 (z=+0.29) vs obs=0.92+/-0.15
+     9. [EtCor-CH3]+ (C25H13+)     [Coronene-scale]: IR=0.004 (z=-4.31) | IR+RF=0.513 (z=-0.91) vs obs=0.65+/-0.15
+    10. C23H11+ (from EtCor+)      [Coronene-scale]: IR=0.462 (z=-3.32) | IR+RF=0.963 (z=+0.02) vs obs=0.96+/-0.15
+    TOTAL (all 10 measured Table 1 entries): chi2_IR=96.45 (1s: 0/10) | chi2_IR+RF=25.13 (1s: 6/10, 2s: 8/10, max|z|=3.70)
+    Coronene-scale subset (6 entries, Nc>=23): chi2_IR=72.80 | chi2_IR+RF=1.90 (1s: 6/6; uses [Estimated] RF)
+    Pyrene-derived subset (4 entries, Nc=15-17): chi2_IR=23.65 | chi2_IR+RF=23.23 (1s: 0/4; MODEL FAILS)
+    C15H9+ & C17H11+ diagnostic sensitivity (standard barriers/RF vs elevated barrier/dynamic RF):
+      C15H9+ West R7+R6 + Pyr Borja RF            : IR=0.0000, IR+RF=0.0034
+      C15H9+ West R7+R6 + Cor est RF              : IR=0.0000, IR+RF=0.0027
+      C15H9+ West R7+R6 + PentCor est RF          : IR=0.0000, IR+RF=0.0054
+      C15H9+ Arom 4.41/3.05e15 + PentCor RF       : IR=0.0000, IR+RF=0.0151
+      C15H9+ PentCor 4.40/2.0e15 + PentCor RF     : IR=0.0000, IR+RF=0.0268
+      C15H9+ West R7+R6 + dynamic RF(0.6,0.1)     : IR=0.0000, IR+RF=0.0817
+      C15H9+ West R7 +1sig(5.14) + PentCor RF     : IR=0.0002, IR+RF=0.8210
+      C17H11+ Arom 4.41/3.05e15 + Pyr Borja RF    : IR=0.0000, IR+RF=0.1250
+      C17H11+ Arom 4.41/3.05e15 + Cor est RF      : IR=0.0000, IR+RF=0.2017
+      -> Confirmed: all standard aromatic/West barriers + Pyr/Cor/Pent RF give C15H9+ Y_cool <= 0.0268 (<=0.03) vs obs 0.29 & 0.56.
+    Calibration-assumption set M (Marciniak Sect. 4.1 assumed Y_cool=0 to derive gamma; EXCLUDED from validation):
+      [Cal-assump] Pyr+ (C16H10+)      : IR=0.0000, IR+RF=0.0370 (assumed 0 in Marciniak Sect. 4.1)
+      [Cal-assump] [Pyr-H]+ (C16H9+)   : IR=0.0000, IR+RF=0.0000 (assumed 0 in Marciniak Sect. 4.1)
+      [Cal-assump] [Pyr-2H]+ (C16H8+)  : IR=0.0000, IR+RF=0.0102 (assumed 0 in Marciniak Sect. 4.1)
+      [Cal-assump] MePyr+ (C17H12+)    : IR=0.0000, IR+RF=0.0000 (assumed 0 in Marciniak Sect. 4.1)
+      [Cal-assump] EtPyr+ (C18H14+)    : IR=0.0000, IR+RF=0.0000 (assumed 0 in Marciniak Sect. 4.1)
+      [Cal-assump] [Cor-H]+ (C24H11+)  : IR=0.0000, IR+RF=0.0000 (assumed 0 in Marciniak Sect. 4.1)
+      [Cal-assump] MeCor+ (C25H14+)    : IR=0.0000, IR+RF=0.0000 (assumed 0 in Marciniak Sect. 4.1)
+      [Cal-assump] EtCor+ (C26H16+)    : IR=0.0000, IR+RF=0.0000 (assumed 0 in Marciniak Sect. 4.1)
 
-====================================================================================
-SUITE 2: JOINT 12-MOLECULE SOLEIL LTQ CALIBRATION & MODEL DISCRIMINATION
-====================================================================================
-Calibrated Universal Parameters (all interior, zero bounds hit):
-  Y_ion^true: alpha_1=0.262, w1=0.567 eV, E_on0=12.747 eV, c_ie=0.771, w_sig=3.119 eV, Y_20=0.8899
-  Trap He & NS H-loss: alpha_He=0.310, p_ns(30)=0.0744, k_ns=0.2196 /C
-  Model chi^2: Unified(universal Y_20) = 937.6 | Wenzel linear beta(N_C) = 931.6 | No trap cooling = 30043.2 (32.0x worse)
-    Anthracene  (Nc=14): RMSE=0.0532 | BR_end: pred=0.890 obs=0.880
-    Pyrene      (Nc=16): RMSE=0.0419 | BR_end: pred=0.890 obs=0.870
-    Tetracene   (Nc=18): RMSE=0.0438 | BR_end: pred=0.890 obs=0.920
-    Perylene    (Nc=20): RMSE=0.0870 | BR_end: pred=0.890 obs=0.880
-    BghiP       (Nc=22): RMSE=0.0573 | BR_end: pred=0.890 obs=0.870
-    Coronene    (Nc=24): RMSE=0.0477 | BR_end: pred=0.890 obs=0.845
-    DBaeP       (Nc=24): RMSE=0.0399 | BR_end: pred=0.890 obs=0.900
-    DBalP       (Nc=24): RMSE=0.0412 | BR_end: pred=0.890 obs=0.900
-    C30H14+     (Nc=30): RMSE=0.0235 | BR_end: pred=0.727 obs=0.682
-    C32H14+     (Nc=32): RMSE=0.0252 | BR_end: pred=0.890 obs=0.873
-    C36H18+     (Nc=36): RMSE=0.0426 | BR_end: pred=0.893 obs=0.884
-    C48H20+     (Nc=48): RMSE=0.0079 | BR_end: pred=0.992 obs=0.983
-  Summary RMSE: All (n=355)=0.0425 | Wenzel Zenodo (n=178)=0.0290 | Zhen 2016 (n=177)=0.0527
-  Out-of-sample HBC (C42H18+, Zhen 2015): BR_trap(20 eV)=0.943 (obs ~0.97), BR_trap(35 eV)=0.940 (obs >=0.95-0.98)
-  Out-of-sample Wenzel Yield plateau [11.3-12.9 eV] C30H14+: obs(de-biased)=0.307+/-0.073, pred=0.259
-  Out-of-sample Wenzel Yield plateau [11.3-12.9 eV] C32H14+: obs(de-biased)=0.389+/-0.093, pred=0.266
-  Out-of-sample Wenzel Yield plateau [11.3-12.9 eV] C36H18+: obs(de-biased)=0.284+/-0.069, pred=0.266
-  Out-of-sample Wenzel Yield plateau [11.3-12.9 eV] C48H20+: obs(de-biased)=0.300+/-0.071, pred=0.308
+============================================================================================
+SUITE 2: JOINT 12-MOLECULE SOLEIL LTQ CALIBRATION — MODEL A vs MODEL B DEGENERACY
+============================================================================================
+Model A (Intrinsic Wenzel beta(N_C) for N_C>=32; dof=346): chi^2 = 931.6
+  Y_ion^true: alpha_1=0.261, w1=0.562 eV, E_on0=12.742 eV, c_ie=0.814, w_sig=3.118 eV, Y_20(<32)=0.8958
+  Trap He & NS H-loss: alpha_He=0.329, p_ns(30)=0.0749, k_ns=0.2215 /C
+Model B (Size-independent Y_20^true + cooling quenching; dof=346): chi^2 = 937.6
+  Y_ion^true: alpha_1=0.262, w1=0.567 eV, E_on0=12.747 eV, c_ie=0.770, w_sig=3.118 eV, Y_20=0.8899
+  Trap He & NS H-loss: alpha_He=0.310, p_ns(30)=0.0744, k_ns=0.2197 /C
+Null (No trap cooling): chi^2 = 30043.2 (32.2x worse than Model A, 32.0x worse than Model B)
+Model comparison: Delta_chi^2 (B - A) = +6.0 -> SOLEIL LTQ data DO NOT favor Model B over Model A!
+    Anthracene  (Nc=14): RMSE_A=0.0527, RMSE_B=0.0533 | BR_end: A=0.896, B=0.890, obs=0.880
+    Pyrene      (Nc=16): RMSE_A=0.0416, RMSE_B=0.0419 | BR_end: A=0.896, B=0.890, obs=0.870
+    Tetracene   (Nc=18): RMSE_A=0.0419, RMSE_B=0.0438 | BR_end: A=0.896, B=0.890, obs=0.920
+    Perylene    (Nc=20): RMSE_A=0.0868, RMSE_B=0.0870 | BR_end: A=0.896, B=0.890, obs=0.880
+    BghiP       (Nc=22): RMSE_A=0.0579, RMSE_B=0.0573 | BR_end: A=0.896, B=0.890, obs=0.870
+    Coronene    (Nc=24): RMSE_A=0.0489, RMSE_B=0.0477 | BR_end: A=0.896, B=0.890, obs=0.845
+    DBaeP       (Nc=24): RMSE_A=0.0387, RMSE_B=0.0399 | BR_end: A=0.896, B=0.890, obs=0.900
+    DBalP       (Nc=24): RMSE_A=0.0401, RMSE_B=0.0411 | BR_end: A=0.896, B=0.890, obs=0.900
+    C30H14+     (Nc=30): RMSE_A=0.0238, RMSE_B=0.0235 | BR_end: A=0.734, B=0.727, obs=0.682
+    C32H14+     (Nc=32): RMSE_A=0.0256, RMSE_B=0.0252 | BR_end: A=0.849, B=0.890, obs=0.873
+    C36H18+     (Nc=36): RMSE_A=0.0421, RMSE_B=0.0426 | BR_end: A=0.885, B=0.893, obs=0.884
+    C48H20+     (Nc=48): RMSE_A=0.0087, RMSE_B=0.0079 | BR_end: A=0.999, B=0.992, obs=0.983
+  Summary RMSE (n=355): Model A=0.0423 (Wenz=0.0289, Zhen=0.0524) | Model B=0.0425 (Wenz=0.0290, Zhen=0.0527)
+  Out-of-sample Wenzel PhotoionizationYield plateau [11.3-12.9 eV] (Model A vs Model B):
+    C30H14+ : obs(Wenzel raw)=0.307+/-0.073 (B-debiased=0.307) | pred_A=0.259, pred_B=0.259
+    C32H14+ : obs(Wenzel raw)=0.389+/-0.093 (B-debiased=0.389) | pred_A=0.266, pred_B=0.266
+    C36H18+ : obs(Wenzel raw)=0.284+/-0.069 (B-debiased=0.284) | pred_A=0.266, pred_B=0.266
+    C48H20+ : obs(Wenzel raw)=0.332+/-0.078 (B-debiased=0.300) | pred_A=0.321, pred_B=0.308
+  Discriminating High-Energy Trap Observable BR_ion^trap(E) at 20-35 eV (above E50_trap):
+    HBC+ (C42H18+)   E=[20,22,24,26,28,30,35] eV:
+      Model A (Wenzel beta):         [0.965, 0.938, 0.939, 0.942, 0.945, 0.947, 0.951]
+      Model B (Univ Y20, ramp->.96): [0.943, 0.905, 0.91, 0.918, 0.924, 0.93, 0.94]
+      Model B (Univ Y20, flat>.20):  [0.943, 0.895, 0.89, 0.89, 0.89, 0.89, 0.89]
+    C48H20+ (Dicor)  E=[20,22,24,26,28,30,35] eV:
+      Model A (Wenzel beta):         [0.999, 0.993, 0.982, 0.979, 0.979, 0.979, 0.979]
+      Model B (Univ Y20, ramp->.96): [0.992, 0.963, 0.922, 0.918, 0.924, 0.93, 0.94]
+      Model B (Univ Y20, flat>.20):  [0.992, 0.959, 0.905, 0.89, 0.89, 0.89, 0.89]
+    Circumcor (C54)  E=[20,22,24,26,28,30,35] eV:
+      Model A (Wenzel beta):         [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0]
+      Model B (Univ Y20, ramp->.96): [0.998, 0.988, 0.955, 0.925, 0.924, 0.93, 0.94]
+      Model B (Univ Y20, flat>.20):  [0.998, 0.986, 0.945, 0.899, 0.89, 0.89, 0.89]
 
-====================================================================================
-SUITE 3: GAP A — EXACT LAB LTQ TRAP -> COLLISION-FREE ISM TRANSFER (N_C = 10-150)
-====================================================================================
-Species        Nc   IE2 E50_trp E50_ISM  E50_IR  dE_th  dE_He  dE_RF | BR_tr12 Yion12 Yrad12 | BR_tr20 Yion20 Yrad20 Y2f_30
-Naphthalene    10 13.39    7.01    6.75    6.27  +0.11  -0.38  +0.48 |   0.000  0.000  0.000 |   0.890  0.890  0.000  0.738
-Anthracene     14 11.70    8.83    8.69    7.71  +0.17  -0.30  +0.99 |   0.093  0.093  0.000 |   0.890  0.890  0.000  0.669
-Pyrene         16 11.70    9.38    9.05    8.24  +0.19  -0.52  +0.81 |   0.093  0.093  0.000 |   0.890  0.890  0.000  0.659
-Tetracene      18 10.90   10.58   10.37    9.17  +0.22  -0.42  +1.20 |   0.243  0.237  0.022 |   0.890  0.890  0.000  0.582
-Perylene       20 10.75   11.17   10.83    9.72  +0.24  -0.58  +1.11 |   0.268  0.246  0.066 |   0.890  0.890  0.000  0.546
-Coronene       24 10.95   12.53   12.29   10.81  +0.29  -0.53  +1.48 |   0.457  0.233  0.412 |   0.890  0.890  0.000  0.478
-C30H14+        30 10.20   15.06   14.91   12.85  +0.37  -0.52  +2.06 |   0.817  0.259  0.681 |   0.890  0.890  0.000  0.373
-Ovalene        32 10.00   15.70   15.52   13.40  +0.39  -0.57  +2.12 |   0.877  0.260  0.702 |   0.890  0.890  0.000  0.332
-DBPP           36 10.00   17.99   17.79   15.31  +0.45  -0.64  +2.49 |   0.946  0.260  0.725 |   0.893  0.890  0.003  0.219
-HBC            42  9.72   20.05   19.94   16.96  +0.52  -0.64  +2.97 |   0.985  0.261  0.735 |   0.943  0.890  0.053  0.140
-Dicoronylene   48  9.10   22.58   22.51   19.02  +0.60  -0.67  +3.49 |   0.996  0.283  0.716 |   0.992  0.890  0.102  0.073
-Circumcor      54  9.01   24.10   24.06   20.27  +0.67  -0.71  +3.79 |   0.999  0.290  0.710 |   0.998  0.890  0.108  0.036
-Circumoval     66  8.52   28.61   28.61   23.99  +0.82  -0.81  +4.61 |   1.000  0.336  0.664 |   1.000  0.890  0.110  0.002
-Compact-96     96  7.94   39.45   39.45   33.11  +1.19  -1.19  +6.35 |   1.000  0.400  0.600 |   1.000  0.890  0.110  0.000
-Compact-120   120  7.62   >42.0   >42.0   40.57    nan    nan    nan |   1.000  0.436  0.564 |   1.000  0.890  0.110  0.000
-Compact-150   150  7.33   >42.0   >42.0   >42.0    nan    nan    nan |   1.000  0.470  0.530 |   1.000  0.890  0.110  0.000
-  RF-dark contrast (Coronene C24): E50_trap(dark)=12.27 -> E50_ISM(IR)=10.81 (shift -1.47 eV)
+============================================================================================
+SUITE 3: GAP A — LAB LTQ TRAP -> COLLISION-FREE ISM TRANSFER (N_C=10-150, MODEL A vs B)
+============================================================================================
+Species        Nc   IE2 E50_trp E50_ISM  E50_IR  dE_th  dE_He  dE_RF | Yion20A Yrad20A | Yion20B Yrad20B Y2f30_B
+Naphthalene    10 13.39    7.01    6.75    6.27  +0.11  -0.38  +0.47 |   0.896   0.000 |   0.890   0.000   0.738
+Anthracene     14 11.70    8.83    8.69    7.71  +0.17  -0.30  +0.99 |   0.896   0.000 |   0.890   0.000   0.669
+Pyrene         16 11.70    9.41    9.14    8.24  +0.19  -0.46  +0.90 |   0.896   0.000 |   0.890   0.000   0.659
+Tetracene      18 10.90   10.56   10.32    9.17  +0.22  -0.45  +1.15 |   0.896   0.000 |   0.890   0.000   0.582
+Perylene       20 10.75   11.17   10.83    9.72  +0.24  -0.58  +1.11 |   0.896   0.000 |   0.890   0.000   0.546
+Coronene       24 10.95   12.53   12.29   10.81  +0.29  -0.53  +1.48 |   0.896   0.000 |   0.890   0.000   0.478
+C30H14+        30 10.20   15.06   14.91   12.85  +0.37  -0.52  +2.06 |   0.896   0.000 |   0.890   0.000   0.373
+Ovalene        32 10.00   15.70   15.52   13.40  +0.39  -0.57  +2.12 |   0.849   0.000 |   0.890   0.000   0.332
+DBPP           36 10.00   17.99   17.79   15.31  +0.45  -0.64  +2.49 |   0.882   0.003 |   0.890   0.003   0.219
+HBC            42  9.72   20.05   19.94   16.96  +0.52  -0.64  +2.97 |   0.930   0.033 |   0.890   0.053   0.140
+Dicoronylene   48  9.10   22.58   22.51   19.02  +0.60  -0.67  +3.49 |   0.979   0.020 |   0.890   0.102   0.073
+Circumcor      54  9.01   24.10   24.06   20.27  +0.67  -0.71  +3.79 |   1.000   0.000 |   0.890   0.108   0.036
+Circumoval     66  8.52   28.61   28.61   23.99  +0.82  -0.82  +4.61 |   1.000   0.000 |   0.890   0.110   0.002
+Compact-96     96  7.94   39.45   39.45   33.11  +1.19  -1.19  +6.35 |   1.000   0.000 |   0.890   0.110   0.000
+Compact-120   120  7.62   >42.0   >42.0   40.57    nan    nan    nan |   1.000   0.000 |   0.890   0.110   0.000
+Compact-150   150  7.33   >42.0   >42.0   >42.0    nan    nan    nan |   1.000   0.000 |   0.890   0.110   0.000
+  RF-dark contrast (Coronene C24):     E50_trap(dark)=12.27 -> E50_ISM(IR)=10.81 (shift -1.47 eV)
   RF-dark contrast (Dicoronylene C48): E50_trap(dark)=21.74 -> E50_ISM(IR)=19.02 (shift -2.72 eV)
 
-====================================================================================
-SUITE 4: GAP B — UNMEASURED INTERSTELLAR PAH CATION CLASSES (FUV & EUV + MC UNCERTAINTIES)
-====================================================================================
-Class     Species            Nc   IE2 E50_RF E50_IR | <Yi>FUV <Yf+>FV <Yr>FUV WenzFV | <Yi>EUV <Y2f>EU <Yf+>EU  DomFrag
-Compact   Naphthalene+       10 13.39   6.38   5.96 |   0.000   0.843   0.157  0.004 |   0.503   0.067   0.497     C2H2
-Compact   Pyrene+            16 11.70   9.02   8.21 |   0.030   0.468   0.501  0.059 |   0.620   0.040   0.380        H
-Compact   Coronene+          24 10.95  12.29  10.81 |   0.059   0.156   0.785  0.087 |   0.670   0.016   0.328        H
-Compact   Ovalene+           32 10.00  15.52  13.40 |   0.095   0.024   0.881  0.104 |   0.727   0.007   0.139        H
-Compact   Dicoronylene+      48  9.10  22.51  19.02 |   0.130   0.001   0.869  0.118 |   0.773   0.001   0.007        H
-Compact   Circumcoronene+    54  9.01  24.06  20.27 |   0.134   0.000   0.865  0.120 |   0.777   0.001   0.004        H
-Compact   Circumovalene+     66  8.52  28.61  23.99 |   0.158   0.000   0.842  0.127 |   0.797   0.000   0.001        H
-Compact   Compact-C96H24+    96  7.94  39.45  33.11 |   0.189   0.000   0.811  0.136 |   0.817   0.000   0.000        H
-Compact   Compact-C150H32+  150  7.33  >42.0  >42.0 |   0.224   0.000   0.776  0.145 |   0.834   0.000   0.000        H
-Catacond  Pentacene+         22 10.11  11.92  10.07 |   0.091   0.122   0.787  0.101 |   0.721   0.031   0.278        H
-Catacond  Hexacene+          26  9.54  14.01  11.46 |   0.112   0.013   0.875  0.110 |   0.752   0.020   0.201        H
-Catacond  Terrylene+         30  9.53  15.58  13.21 |   0.112   0.035   0.853  0.111 |   0.752   0.009   0.129        H
-Catacond  Quaterrylene+      40  8.70  20.60  16.76 |   0.149   0.003   0.847  0.124 |   0.790   0.003   0.015        H
-Catacond  Pentarylene+       50  8.12  25.51  20.31 |   0.179   0.000   0.821  0.133 |   0.811   0.001   0.002        H
-Fjord     DB[a,l]P+          24 10.65   7.47   7.03 |   0.071   0.586   0.343  0.092 |   0.689   0.119   0.311  H_fjord
-Fjord     Fjord-C36H18+      36  9.85  10.57   9.62 |   0.100   0.251   0.648  0.106 |   0.736   0.049   0.264  H_fjord
-Fjord     Fjord-C54H22+      54  9.00  14.98  13.28 |   0.135   0.007   0.858  0.120 |   0.777   0.013   0.137  H_fjord
-Pent/Curv Fluorene+(sp3)     13 12.59   3.45   3.43 |   0.008   0.992   0.000  0.024 |   0.562   0.320   0.438    H_sp3
-Pent/Curv Corannulene+       20 11.86  11.60   9.84 |   0.025   0.183   0.791  0.050 |   0.609   0.018   0.390        H
-Pent/Curv Sumanene+(sp3)     21 11.40   4.02   3.99 |   0.041   0.959   0.000  0.072 |   0.640   0.354   0.360    H_sp3
-Pent/Curv PentCor-C23H11+    23 10.90  12.16  10.46 |   0.061   0.107   0.832  0.088 |   0.673   0.019   0.325        H
-Pent/Curv PentDic-C47H19+    47  9.15  22.38  18.80 |   0.128   0.001   0.871  0.117 |   0.770   0.001   0.007        H
-Alkyl/H+  MeCor+ (C25H14+)   25 10.60   6.98   6.70 |   0.073   0.651   0.276  0.093 |   0.692   0.138   0.308     H_me
-Alkyl/H+  EtCor+ (C26H16+)   26 10.50   5.89   5.80 |   0.077   0.872   0.051  0.095 |   0.698   0.219   0.302      CH3
-Alkyl/H+  MeCircCor+ (C55)   55  8.85  13.54  12.24 |   0.142   0.027   0.831  0.122 |   0.783   0.021   0.190     H_me
-Alkyl/H+  AlkylGrand(C108)  108  8.50  25.64  24.48 |   0.159   0.000   0.841  0.128 |   0.797   0.000   0.002  C-C/CH3
-Alkyl/H+  H2-Cor+ (C24H14)   24 10.60   4.95   4.90 |   0.073   0.926   0.001  0.093 |   0.692   0.304   0.308  H_aliph
-PANH/CN   Isoquinoline+       9 13.70   4.86   4.40 |   0.000   0.999   0.001  0.000 |   0.474   0.276   0.526      HCN
-PANH/CN   1-CNN+ (C11H7N+)   11 13.30   5.35   4.92 |   0.001   0.988   0.012  0.006 |   0.511   0.248   0.489      HCN
-PANH/CN   CN-Pyrene+(C17)    17 11.75   7.60   6.59 |   0.029   0.615   0.356  0.056 |   0.617   0.220   0.383      HCN
-PANH/CN   N-Coronene+(C23N)  23 10.85  10.12   8.73 |   0.063   0.324   0.613  0.089 |   0.676   0.147   0.324      HCN
-PANH/CN   CN-Coronene+(C25)  25 11.00   9.88   8.63 |   0.057   0.355   0.588  0.086 |   0.667   0.123   0.333      HCN
-PANH/CN   N-CircCor+(C53N)   53  8.95  19.87  16.61 |   0.137   0.000   0.863  0.121 |   0.779   0.011   0.021      HCN
+============================================================================================
+SUITE 4: GAP B — 33-SPECIES CATALOG (PROVENANCE TIERS 1/2/3, MODEL A vs B, HONEST MC CIs)
+============================================================================================
+Catalog Provenance Tier Breakdown (total = 33 species): Tier 1 (Lit kinetics+RF) = 3 | Tier 2 (Partial lit, Est RF) = 6 | Tier 3 (Analog-estimated / exploratory) = 24
+Tr Class     Species            Nc   IE2  E50RF  E50IR | Yr20A Yr20B | YiF_A YiF_B YfF_B YrF_A YrF_B WenzF | YiE_A YiE_B YrE_A YrE_B Y2fEB  DomFrag
+T1 Compact   Naphthalene+       10 13.39   6.37   5.96 | 0.000 0.000 | 0.000 0.000 0.844 0.156 0.156 0.004 | 0.497 0.503 0.000 0.000 0.067     C2H2
+T1 Compact   Pyrene+            16 11.70   9.10   8.21 | 0.000 0.000 | 0.030 0.030 0.458 0.511 0.511 0.059 | 0.619 0.620 0.000 0.000 0.040        H
+T2 Compact   Coronene+          24 10.95  12.29  10.81 | 0.000 0.000 | 0.059 0.059 0.156 0.785 0.785 0.087 | 0.672 0.670 0.002 0.002 0.016        H
+T2 Compact   Ovalene+           32 10.00  15.52  13.40 | 0.000 0.000 | 0.095 0.095 0.024 0.881 0.881 0.104 | 0.700 0.727 0.139 0.133 0.007        H
+T2 Compact   Dicoronylene+      48  9.10  22.51  19.02 | 0.020 0.102 | 0.134 0.130 0.001 0.865 0.869 0.118 | 0.847 0.773 0.151 0.221 0.001        H
+T3 Compact   Circumcoronene+    54  9.01  24.06  20.27 | 0.000 0.108 | 0.139 0.134 0.000 0.861 0.865 0.120 | 0.869 0.777 0.131 0.220 0.001        H
+T3 Compact   Circumovalene+     66  8.52  28.61  23.99 | 0.000 0.110 | 0.167 0.158 0.000 0.833 0.842 0.127 | 0.893 0.797 0.107 0.203 0.000        H
+T3 Compact   Compact-C96H24+    96  7.94  39.45  33.11 | 0.000 0.110 | 0.203 0.189 0.000 0.797 0.811 0.136 | 0.918 0.817 0.082 0.183 0.000        H
+T3 Compact   Compact-C150H32+  150  7.33  >42.0  >42.0 | 0.000 0.110 | 0.244 0.224 0.000 0.756 0.776 0.145 | 0.938 0.834 0.062 0.166 0.000        H
+T3 Catacond  Pentacene+         22 10.11  11.92  10.07 | 0.000 0.000 | 0.091 0.091 0.122 0.787 0.787 0.101 | 0.727 0.721 0.001 0.001 0.031        H
+T3 Catacond  Hexacene+          26  9.54  14.01  11.46 | 0.000 0.000 | 0.113 0.112 0.013 0.875 0.875 0.110 | 0.759 0.752 0.046 0.047 0.020        H
+T3 Catacond  Terrylene+         30  9.53  15.58  13.21 | 0.000 0.000 | 0.113 0.112 0.035 0.852 0.853 0.111 | 0.760 0.752 0.116 0.118 0.009        H
+T3 Catacond  Quaterrylene+      40  8.70  20.60  16.76 | 0.056 0.072 | 0.153 0.149 0.003 0.844 0.847 0.124 | 0.814 0.790 0.174 0.195 0.003        H
+T3 Catacond  Pentarylene+       50  8.12  25.51  20.31 | 0.005 0.109 | 0.190 0.179 0.000 0.809 0.821 0.133 | 0.906 0.811 0.094 0.187 0.001        H
+T2 Fjord     DB[a,l]P+          24 10.65   7.48   7.03 | 0.000 0.000 | 0.071 0.071 0.586 0.343 0.343 0.092 | 0.692 0.689 0.000 0.000 0.119  H_fjord
+T3 Fjord     Fjord-C36H18+      36  9.85  10.57   9.62 | 0.000 0.000 | 0.101 0.100 0.250 0.649 0.649 0.106 | 0.732 0.736 0.000 0.000 0.048  H_fjord
+T3 Fjord     Fjord-C54H22+      54  9.00  15.00  13.29 | 0.000 0.000 | 0.140 0.135 0.007 0.854 0.858 0.120 | 0.870 0.777 0.067 0.087 0.013  H_fjord
+T2 Pent/Curv Fluorene+(sp3)     13 12.59   3.45   3.43 | 0.000 0.000 | 0.008 0.008 0.992 0.000 0.000 0.024 | 0.557 0.562 0.000 0.000 0.320    H_sp3
+T2 Pent/Curv Corannulene+       20 11.86  11.61   9.85 | 0.000 0.000 | 0.025 0.025 0.182 0.792 0.792 0.050 | 0.608 0.609 0.001 0.001 0.018        H
+T3 Pent/Curv Sumanene+(sp3)     21 11.40   7.74   7.00 | 0.000 0.000 | 0.041 0.041 0.589 0.370 0.370 0.072 | 0.640 0.640 0.000 0.000 0.093   H_roam
+T3 Pent/Curv PentCor-C23H11+    23 10.90  12.16  10.46 | 0.000 0.000 | 0.061 0.061 0.107 0.832 0.832 0.088 | 0.676 0.673 0.002 0.002 0.019        H
+T3 Pent/Curv PentDic-C47H19+    47  9.15  22.38  18.80 | 0.027 0.101 | 0.131 0.128 0.001 0.868 0.871 0.117 | 0.838 0.770 0.160 0.222 0.001        H
+T3 Alkyl/H+  MeCor+ (C25H14+)   25 10.60   6.98   6.70 | 0.000 0.000 | 0.073 0.073 0.651 0.276 0.276 0.093 | 0.696 0.692 0.000 0.000 0.138     H_me
+T3 Alkyl/H+  EtCor+ (C26H16+)   26 10.50   5.89   5.80 | 0.000 0.000 | 0.077 0.077 0.872 0.051 0.051 0.095 | 0.702 0.698 0.000 0.000 0.219      CH3
+T3 Alkyl/H+  MeCircCor+ (C55)   55  8.85  13.54  12.24 | 0.000 0.000 | 0.148 0.142 0.027 0.826 0.831 0.122 | 0.878 0.783 0.022 0.027 0.021     H_me
+T3 Alkyl/H+  AlkylGrand(C108)  108  8.50  25.64  24.48 | 0.000 0.108 | 0.168 0.159 0.000 0.832 0.841 0.128 | 0.894 0.797 0.106 0.200 0.000  C-C/CH3
+T3 Alkyl/H+  H2-Cor+ (C24H14)   24 10.60   4.95   4.90 | 0.000 0.000 | 0.073 0.073 0.926 0.001 0.001 0.093 | 0.696 0.692 0.000 0.000 0.304  H_aliph
+T3 PANH/CN   Isoquinoline+       9 13.70   4.86   4.40 | 0.000 0.000 | 0.000 0.000 0.999 0.001 0.001 0.000 | 0.468 0.474 0.000 0.000 0.276      HCN
+T1 PANH/CN   1-CNN+ (C11H7N+)   11 13.30   5.35   4.92 | 0.000 0.000 | 0.001 0.001 0.988 0.012 0.012 0.006 | 0.505 0.511 0.000 0.000 0.248      HCN
+T3 PANH/CN   CN-Pyrene+(C17)    17 11.75   7.60   6.59 | 0.000 0.000 | 0.029 0.029 0.615 0.356 0.356 0.056 | 0.615 0.617 0.000 0.000 0.220      HCN
+T3 PANH/CN   N-Coronene+(C23N)  23 10.85  10.12   8.73 | 0.000 0.000 | 0.063 0.063 0.324 0.613 0.613 0.089 | 0.679 0.676 0.000 0.000 0.147      HCN
+T3 PANH/CN   CN-Coronene+(C25)  25 11.00   9.88   8.63 | 0.000 0.000 | 0.057 0.057 0.355 0.588 0.588 0.086 | 0.669 0.667 0.000 0.000 0.123      HCN
+T3 PANH/CN   N-CircCor+(C53N)   53  8.95  19.87  16.61 | 0.000 0.052 | 0.142 0.137 0.000 0.857 0.863 0.121 | 0.872 0.779 0.125 0.200 0.011      HCN
+  Sumanene+ pathway sensitivity (Sundararajan 2024 p.11): H-roaming (2.96 eV) E50=7.74 eV vs direct pentagon H-loss (3.95 eV) E50=12.80 eV
 
---- Monte Carlo Uncertainty Propagation (N_MC = 150; 16th-84th percentile intervals) ---
-  Coronene+        : E50=12.00 [10.45,14.06] | <Yi>FUV=0.059 [0.054,0.063] | <Yf+>FUV=0.173 [0.083,0.324] | <Yr>FUV=0.764 [0.617,0.856]
-  Dicoronylene+    : E50=22.72 [18.85,27.38] | <Yi>FUV=0.131 [0.124,0.140] | <Yf+>FUV=0.001 [0.001,0.001] | <Yr>FUV=0.868 [0.860,0.875]
-  Circumcoronene+  : E50=24.12 [19.40,27.57] | <Yi>FUV=0.134 [0.124,0.148] | <Yf+>FUV=0.000 [0.000,0.000] | <Yr>FUV=0.865 [0.852,0.876]
-  Pentarylene+     : E50=24.40 [19.39,30.07] | <Yi>FUV=0.178 [0.164,0.188] | <Yf+>FUV=0.000 [0.000,0.000] | <Yr>FUV=0.821 [0.811,0.836]
-  DB[a,l]P+        : E50= 7.63 [ 5.02,11.19] | <Yi>FUV=0.071 [0.067,0.075] | <Yf+>FUV=0.568 [0.205,0.926] | <Yr>FUV=0.362 [0.001,0.723]
-  Fjord-C54H22+    : E50=15.06 [ 9.89,19.62] | <Yi>FUV=0.135 [0.128,0.147] | <Yf+>FUV=0.008 [0.000,0.292] | <Yr>FUV=0.852 [0.569,0.868]
-  Corannulene+     : E50=11.91 [ 8.84,14.86] | <Yi>FUV=0.025 [0.019,0.033] | <Yf+>FUV=0.147 [0.009,0.497] | <Yr>FUV=0.826 [0.482,0.964]
-  MeCor+ (C25H14+) : E50= 7.43 [ 5.60, 9.39] | <Yi>FUV=0.073 [0.062,0.081] | <Yf+>FUV=0.592 [0.378,0.905] | <Yr>FUV=0.340 [0.010,0.536]
-  AlkylGrand(C108) : E50=25.08 [18.13,34.01] | <Yi>FUV=0.162 [0.146,0.179] | <Yf+>FUV=0.000 [0.000,0.000] | <Yr>FUV=0.837 [0.819,0.854]
-  1-CNN+ (C11H7N+) : E50= 5.33 [ 4.78, 6.01] | <Yi>FUV=0.001 [0.000,0.002] | <Yf+>FUV=0.990 [0.914,0.999] | <Yr>FUV=0.010 [0.000,0.085]
-  N-Coronene+(C23N): E50= 9.56 [ 7.64,12.26] | <Yi>FUV=0.063 [0.054,0.074] | <Yf+>FUV=0.387 [0.109,0.572] | <Yr>FUV=0.555 [0.361,0.837]
-  N-CircCor+(C53N) : E50=19.59 [15.55,24.33] | <Yi>FUV=0.139 [0.125,0.152] | <Yf+>FUV=0.000 [0.000,0.004] | <Yr>FUV=0.859 [0.843,0.871]
+--- Honest Tier-Stratified Monte Carlo Uncertainty Propagation (N_MC = 150; 16th-84th pct, incl. RF E_el) ---
+  [T1] Pyrene+          : E50= 9.01 [ 7.38,10.66] | <Yi>FUV=0.030 [0.028,0.033] | <Yf+>FUV=0.468 [0.291,0.630] | <Yr>FUV=0.503 [0.340,0.679]
+  [T1] 1-CNN+ (C11H7N+) : E50= 5.29 [ 4.98, 5.71] | <Yi>FUV=0.001 [0.000,0.003] | <Yf+>FUV=0.989 [0.958,0.997] | <Yr>FUV=0.009 [0.002,0.042]
+  [T2] Coronene+        : E50=12.57 [ 8.68,16.04] | <Yi>FUV=0.059 [0.057,0.061] | <Yf+>FUV=0.139 [0.075,0.481] | <Yr>FUV=0.803 [0.460,0.865]
+  [T2] Dicoronylene+    : E50=22.70 [18.93,27.49] | <Yi>FUV=0.131 [0.122,0.140] | <Yf+>FUV=0.001 [0.001,0.001] | <Yr>FUV=0.869 [0.859,0.878]
+  [T2] DB[a,l]P+        : E50= 7.46 [ 5.48,10.82] | <Yi>FUV=0.071 [0.070,0.073] | <Yf+>FUV=0.586 [0.243,0.918] | <Yr>FUV=0.344 [0.010,0.687]
+  [T2] Fluorene+(sp3)   : E50= 3.59 [ 2.44, 4.94] | <Yi>FUV=0.008 [0.004,0.013] | <Yf+>FUV=0.991 [0.982,0.995] | <Yr>FUV=0.000 [0.000,0.004]
+  [T2] Corannulene+     : E50=12.72 [ 8.42,16.92] | <Yi>FUV=0.025 [0.019,0.032] | <Yf+>FUV=0.077 [0.000,0.537] | <Yr>FUV=0.898 [0.443,0.973]
+  [T3] Circumcoronene+  : E50=23.86 [19.80,29.36] | <Yi>FUV=0.134 [0.121,0.144] | <Yf+>FUV=0.000 [0.000,0.000] | <Yr>FUV=0.865 [0.856,0.879]
+  [T3] Pentarylene+     : E50=25.27 [19.98,32.42] | <Yi>FUV=0.181 [0.168,0.193] | <Yf+>FUV=0.000 [0.000,0.000] | <Yr>FUV=0.818 [0.806,0.831]
+  [T3] Fjord-C54H22+    : E50=16.06 [ 9.14,21.49] | <Yi>FUV=0.137 [0.122,0.152] | <Yf+>FUV=0.002 [0.000,0.353] | <Yr>FUV=0.849 [0.499,0.869]
+  [T3] Sumanene+(sp3)   : E50= 7.46 [ 5.51,10.82] | <Yi>FUV=0.042 [0.030,0.057] | <Yf+>FUV=0.615 [0.276,0.935] | <Yr>FUV=0.340 [0.014,0.693]
+  [T3] MeCor+ (C25H14+) : E50= 7.06 [ 4.70, 9.71] | <Yi>FUV=0.073 [0.061,0.084] | <Yf+>FUV=0.632 [0.365,0.923] | <Yr>FUV=0.291 [0.000,0.569]
+  [T3] AlkylGrand(C108) : E50=22.94 [13.56,33.30] | <Yi>FUV=0.161 [0.143,0.176] | <Yf+>FUV=0.000 [0.000,0.022] | <Yr>FUV=0.833 [0.804,0.853]
+  [T3] N-Coronene+(C23N): E50= 9.71 [ 7.36,13.09] | <Yi>FUV=0.067 [0.055,0.076] | <Yf+>FUV=0.360 [0.052,0.607] | <Yr>FUV=0.569 [0.328,0.884]
+  [T3] N-CircCor+(C53N) : E50=20.43 [14.71,26.54] | <Yi>FUV=0.137 [0.125,0.152] | <Yf+>FUV=0.000 [0.000,0.007] | <Yr>FUV=0.858 [0.837,0.873]
 
-====================================================================================
-SUITE 5: CLOSED-FORM ASTROCHEMICAL TRANSFER PRESCRIPTION VERIFICATION
-====================================================================================
-Closed-form E_50^ISM = 4.8790 * s_eff * (E0 / ln(A/k_cool))^2.1340 + 0.7877 * E0
-  [s_eff = 3(N_C+N_N)-6 + 2*N_H] Across 31 species (all 6 classes, N_C=9-108): RMSE = 0.233 eV, max |err| = 0.589 eV
-  Closed-form P_diss^ISM(E) vs full master equation (6-35 eV): mean RMSE = 0.0196
+============================================================================================
+SUITE 5: CLOSED-FORM ASTROCHEMICAL TRANSFER PRESCRIPTION VERIFICATION (UPDATED CATALOG)
+============================================================================================
+Closed-form E_50^ISM = 4.8623 * s_eff * (E0 / ln(A/k_cool))^2.1324 + 0.7898 * E0
+  [s_eff = 3(N_C+N_N)-6 + 2*N_H] Across 31 species (all 6 classes, N_C=9-108): RMSE = 0.231 eV, max |err| = 0.591 eV
+  Closed-form P_diss^ISM(E) vs full master equation (6-35 eV): mean RMSE = 0.0195
 
-====================================================================================
-ALL 5 VERIFICATION SUITES PASSED! Total runtime: 57.1 s
-====================================================================================
+============================================================================================
+ALL 5 VERIFICATION SUITES PASSED! Total runtime: 73.0 s
+============================================================================================

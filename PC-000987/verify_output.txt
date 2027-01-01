@@ -1,59 +1,66 @@
-==============================================================================
-PC-000987 VERIFICATION SUITE — Refined de Sitter Swampland Conjecture
-==============================================================================
+====================================================================================
+PC-000987 VERIFICATION SUITE — Refined de Sitter Swampland Conjecture (Revised)
+====================================================================================
 
-[SUITE 1] Off-Shell Covariant Hessian Lifting Lemma (Theorem 1A)
-  PASS: 60 curved off-shell 5D points verified; max|Gamma^K_ij|=0.00e+00, max|H_ortho_sub - d2V_sub|=0.00e+00
+[SUITE 1] Off-Shell Covariant Lifting (Thm 1A) & Axion-Gradient Absorption (Thm 1D)
+  PASS: 60 curved off-shell 5D points verified; max|Gamma^K_ij|=0.00e+00, max|H_ortho_sub - d2V_sub|=0.00e+00; Theorem 1D absorption verified on 1000 random trials.
 
 [SUITE 2] Universal Orientifold-Free Theorem, 2407.16781 Correction & O_p Identity
   Benchmark Sol 14 (2403.07065 Eq.3.1): F^2/R4=66.19 > 3 => d^2_tau V/V = +63.19 > 0 (MN residual=1.14e-07)
-  Benchmark Sol 29 (2403.07065 Eq.3.8): F^2/R4=71.68 > 3 => d^2_tau V/V = +68.68 > 0 (MN residual=3.18e-07)
+  Benchmark Sol 29 (2403.07065 Eq.3.5): F^2/R4=71.68 > 3 => d^2_tau V/V = +68.68 > 0 (MN residual=3.18e-07)
   PASS: Universal off-shell identity (d=3..7), exact factor-of-4 correction to 2407.16781, and O_p identity verified.
 
-[SUITE 3] Sharp Quantitative Upgrade of Valeixo Bento & Montero (2510.18945) — All RFMs
-  M-th 11->4: eta_max(0)=-60/7 (-8.571429), c_*=1.457789 [EXACT]
-  M-th 11->5: eta_max(0)=-10 (-10.000000), c_*=1.571348 [EXACT]
-  M-th 11->6: eta_max(0)=-63/5 (-12.600000), c_*=1.760904 [EXACT]
-  M-th 11->7: eta_max(0)=-84/5 (-16.800000), c_*=2.030591 [EXACT]
-  Benchmark 2609.16169 (dS4 x T^7/Z_8): eta_V=-107.67 << -60/7=-8.5714; w_G4=6.00, w_Cas=5.00 exact match!
-  RFM IIA (with F6):     eta_max(0) = -4.000000, c_bal = 0.762974, c_* = 0.942809 [EXACT]
-  RFM IIA (no F6):       eta_max(0) = 4 - 4*sqrt(7) = -6.583005, c_bal = 1.048332, c_* = 1.247137 [EXACT]
-  RFM IIA (F0=F6=0):     eta_max(0) = (4-4*sqrt(43))/3 = -7.409918, c_bal = 1.133734, c_* = 1.338555 [EXACT]
-  RFM IIB (unfrozen):    eta_max(0) = (8-8*sqrt(13))/3 = -6.948137, c_bal = 1.086598, c_* = 1.288137 [EXACT]
-  RFM IIB (SL2Z-frozen): eta_max(0) = -16/3 = -5.333333, c_bal = 0.904111, c_* = 1.088662 [EXACT]
-  RFM D=9 Max (F5,FI):   eta_max(0) = 6 - 6*sqrt(29/5) = -8.449913, c_bal = 1.234218, c_* = 1.445364 [EXACT]
-  16Q RFM D=7->4:      NO dS CRIT | c_min = 2.309401, c_* = 2.708013 [EXACT]
-  16Q RFM D=8->4:      NO dS CRIT | c_min = 2.000000, c_* = 2.449490 [EXACT]
-  16Q RFM D=9->4:      NO dS CRIT | c_min = 1.788854, c_* = 2.280351 [EXACT]
-  16Q RFM D=10->4:      NO dS CRIT | c_min = 1.632993, c_* = 2.160247 [EXACT]
+[SUITE 3] Sharp Quantitative RFM Classification (2510.18945) — Including Axion-Generated Fluxes
+  M-th 11->4: eta_max(0)=-60/7 (-8.571429), c_bal=1.245893, c_*=1.457789 [G7^eff=0 locus (and global w/C3 axions!)]
+  M-th 11->5: eta_max(0)=-10 (-10.000000), c_bal=1.357965, c_*=1.571348 [global (no G7 in d>=5)]
+  M-th 11->6: eta_max(0)=-63/5 (-12.600000), c_bal=1.544985, c_*=1.760904 [global (no G7 in d>=5)]
+  M-th 11->7: eta_max(0)=-84/5 (-16.800000), c_bal=1.811623, c_*=2.030591 [global (no G7 in d>=5)]
+  M-th 11->4 (uncoupled radial G7, w7=20): V=1, g_R=0, H_RR = +2.857143 > 0 [Radial-only requires G7^eff=0]
+  M-th 11->4 (FULL w/G7^eff & C3 axions): |nabla_th V|^2=8*V4*V7 err=9.96e-11; sharp bound c<=3.6458 max_ex=-5.750e-01 (50k MC=+0.000e+00); global B=26/sqrt(14) PASS!
+  Benchmark 2609.16169 (dS4 x T^7/Z_8): eta_V=-107.67 << -60/7=-8.5714; w_G4=6.00, w_Cas=5.00 match!
+  RFM IIA (radial uncoupled F6^eff):     eta_max(0) = -4.000000, c_bal = 0.762974, c_* = 0.942809 [EXACT]
+  RFM IIA (full w/F6^eff & axions):      eta_max(0) = 4-4*sqrt(7) = -6.583005, c_bal=1.048332, c_*=1.247137 [abs c<=2.7389, D6 in [0.4354,0.4881]]
+  RFM IIA massless (F0=0, full w/axion): eta_max(0) = (4-4*sqrt(43))/3 = -7.409918, c_bal=1.133734, c_*=1.338555 [abs c<=2.7375, D6 in [0.5044,0.5200]]
+  IIA massive curved 6D    (83 pts w/B2,C1,C3 + 15 H3=0 pts): Schur viol=-4.36e-03, max_ex=-1.496e+00 [PASS]
+  IIA massless curved 6D   (57 pts w/B2,C1,C3 + 15 H3=0 pts): Schur viol=-2.28e-04, max_ex=-2.360e+00 [PASS]
+  RFM IIB (unfrozen):                    eta_max(0) = (8-8*sqrt(13))/3 = -6.948137, c_bal=1.086598, c_*=1.288137 [EXACT]
+  RFM IIB (SL2Z-frozen, p=1,3,5):        eta_max(0) = -16/3 = -5.333333, c_bal=0.904111, c_*=1.088662 [EXACT]
+  RFM IIB (SL2Z-frozen, F1=0):           eta_max(0) = -8 = -8.000000, c_bal=1.191278, c_*=1.399708 [EXACT]
+  RFM D=9 Max (F5^eff,FI locus):         eta_max(0) = 6-6*sqrt(29/5) = -8.449913, c_bal=1.234218, c_*=1.445364 [EXACT]
+  RFM D=9 Max (F5^eff=0 locus):          eta_max(0) = -36/5 = -7.200000, c_bal=1.108024, c_*=1.309555 [EXACT]
+  16Q RFM D=7->4:                      NO dS CRIT | c_min=2.309401, c_*=2.708013 [EXACT]
+  16Q RFM D=8->4:                      NO dS CRIT | c_min=2.000000, c_*=2.449490 [EXACT]
+  16Q RFM D=9->4:                      NO dS CRIT | c_min=1.788854, c_*=2.280351 [EXACT]
+  16Q RFM D=10->4:                      NO dS CRIT | c_min=1.632993, c_*=2.160247 [EXACT]
 
-[SUITE 4] Scherk-Schwarz Products, M-Theory Products & Non-SUSY 10d Strings (Theorem 4)
-  SS Y^2xT^4 IIA(with F0): eta_max(0) = -17.124612, ev2=-2.000, c_bal=1.541396, c_*=1.746849 [EXACT]
-  SS Y^2xT^4 IIB         : eta_max(0) = -18.973666, ev2=-2.000, c_bal=1.613968, c_*=1.830118 [EXACT]
-  SS Y^2xT^4 IIA(F0=0)   : eta_max(0) = -21.248288, ev2=-2.000, c_bal=1.679548, c_*=1.886524 [EXACT]
-  SS Y^3xT^3 IIA(with F0): eta_max(0) = -28.000000, ev2=-2.000, c_bal=1.627927, c_*=1.748601 [EXACT]
-  SS Y^3xT^3 IIB         : eta_max(0) = -31.877776, ev2=-2.000, c_bal=1.710956, c_*=1.836515 [EXACT]
-  SS Y^3xT^3 IIA(F0=0)   : eta_max(0) = -36.544442, ev2=-2.000, c_bal=1.809097, c_*=1.937536 [EXACT]
-  SS Y^4xT^2 (IIA/IIB):  NO dS CRIT | c_min = 8/sqrt(22) = 1.705606 [EXACT]
-  M-th Y^2xF_5:          eta_max(0) = -126/5 (-25.200000), c_bal=1.884894, c_*=2.176033 [EXACT]
-  M-th Y^3xF_4:          eta_max(0) =    -42 (-42.000000), c_bal=2.023064, c_*=2.193702 [EXACT]
-  M-th Y^4xF_3:          NO dS CRIT | c_min = 8*sqrt(2)/5 = 2.262742 [EXACT]
-  Non-SUSY 10d (R6>0):   O(16)xO(16) c_min=sqrt(7/2)=1.870829, 0'B c_min=2*sqrt(6/7)=1.851640, USp(32) c_min=3/sqrt(2)=2.121320 [EXACT]
+[SUITE 4] Scherk-Schwarz Products, M-Theory Products (WITH G7^eff!) & Non-SUSY Strings (Thm 4)
+  SS Y^2xT^4 IIA(with F0,F6): eta_max(0) = -17.124612, ev2=-2.000, c_bal=1.541396, c_*=1.746849 [EXACT]
+  SS Y^2xT^4 IIB            : eta_max(0) = -18.973666, ev2=-2.000, c_bal=1.613968, c_*=1.830118 [EXACT]
+  SS Y^2xT^4 IIA(F0=0,w/F6) : eta_max(0) = -21.248288, ev2=-2.000, c_bal=1.679548, c_*=1.886524 [EXACT]
+  SS Y^3xT^3 IIA(with F0,F6): eta_max(0) = -28.000000, ev2=-2.000, c_bal=1.627927, c_*=1.748601 [EXACT]
+  SS Y^3xT^3 IIB            : eta_max(0) = -31.877776, ev2=-2.000, c_bal=1.710956, c_*=1.836515 [EXACT]
+  SS Y^3xT^3 IIA(F0=0,w/F6) : eta_max(0) = -36.544442, ev2=-2.000, c_bal=1.809097, c_*=1.937536 [EXACT]
+  SS Y^4xT^2 (IIA/IIB, w/F6):  NO dS CRIT | c_min = 8/sqrt(22) = 1.705606 [EXACT]
+  M-th Y^2xF_5 (WITH G7^eff):  eta_max(0) = -126/5 (-25.200000), q(G7)-eta0=-118/5 (-23.6<0), c_bal=1.884894, c_*=2.176033 [EXACT RADIAL]
+  M-th Y^3xF_4 (WITH G7^eff):  eta_max(0) =    -42 (-42.000000), q(G7)-eta0=-226/5 (-45.2<0), c_bal=2.023064, c_*=2.193702 [EXACT RADIAL]
+  M-th Y^4xF_3 (WITH G7^eff):  NO dS CRIT | c_min = 8*sqrt(2)/5 = 2.262742 (v.k_G7=3.676955) [EXACT RADIAL]
+  Non-SUSY 10d (R6>0):         O(16)xO(16) c_min=1.870829, 0'B c_min=2.121320, USp(32) c_min=2.121320 [EXACT]
 
 [SUITE 5] Classical Type II O_p Dichotomy & Double/Triple-Midpoint Obstruction (Theorem 5)
-  Minimal-flux O_4: eta_max(0) = -70/19 = -3.684211, c_* = 0.946292 [EXACT]
-  Minimal-flux O_5: eta_max(0) = -24/7 = -3.428571, c_* = 0.916324 [EXACT]
-  Minimal-flux O_6: eta_max(0) = -42/13 = -3.230769, c_* = 0.891668 [EXACT]
-  Obstruction O_4 (M=1000): 2D lmin=+814.9 (BI slack=+830.9) | 3D lmin=+259.5 (BI slack=+426.6)
-  Obstruction O_5 (M=1000): 2D lmin=+522.5 (BI slack=+831.1) | 3D lmin=+249.7 (BI slack=+426.8)
-  Obstruction O_6 (M=1000): 2D lmin=+352.8 (BI slack=+831.3) | 3D lmin=+232.4 (BI slack=+427.0)
+  Minimal-flux O_4 (F_{q>2}^eff=0): eta_max(0) = -70/19 = -3.684211, c_bal = 0.752907, c_* = 0.946292 [EXACT]
+  Minimal-flux O_5 (F_{q>1}^eff=0): eta_max(0) = -24/7 = -3.428571, c_bal = 0.723074, c_* = 0.916324 [EXACT]
+  Minimal-flux O_6 (F_{q>0}^eff=0): eta_max(0) = -42/13 = -3.230769, c_bal = 0.698804, c_* = 0.891668 [EXACT]
+  Obstruction O_4 (M=1000): 2D lmin=+814.9 (true BI slack=+0.997) | 3D lmin=+522.5 (true BI slack=+827.3, lam=0.4995)
+  Obstruction O_5 (M=1000): 2D lmin=+522.5 (true BI slack=+0.996) | 3D lmin=+395.4 (true BI slack=+827.2, lam=0.4994)
+  Obstruction O_6 (M=1000): 2D lmin=+352.8 (true BI slack=+0.994) | 3D lmin=+295.0 (true BI slack=+827.0, lam=0.4993)
 
-[SUITE 6] Independent Cutting-Plane SDP Cross-Check of Concave Pareto Frontier
-  RFM IIB (unfrozen)  : eta(0)=-6.948137, eta(c*/2)=-3.473352, eta(c*-1e-3)=-0.00539 < 0 < eta(c*+2e-3)=0.01078 [VERIFIED]
-  RFM IIA (no F6)     : eta(0)=-6.583005, eta(c*/2)=-3.289947, eta(c*-1e-3)=-0.00527 < 0 < eta(c*+2e-3)=0.01054 [VERIFIED]
-  RFM D=9 Max         : eta(0)=-8.449913, eta(c*/2)=-4.224674, eta(c*-1e-3)=-0.00584 < 0 < eta(c*+2e-3)=0.01169 [VERIFIED]
-  SS Y^3xT^3 IIA(F0)  : eta(0)=-28.000000, eta(c*/2)=-13.100377, eta(c*-1e-3)=-0.01348 < 0 < eta(c*+2e-3)=0.02694 [VERIFIED]
+[SUITE 6] Independent Cutting-Plane SDP Cross-Check of Concave Pareto Frontiers
+  RFM IIB (unfrozen)      : eta(0)=-6.948137, eta(c*/2)=-3.473352, eta(c*-1e-3)=-0.00539 < 0 < eta(c*+2e-3)=0.01078 [VERIFIED]
+  RFM IIA (F6^eff=0)      : eta(0)=-6.583005, eta(c*/2)=-3.289947, eta(c*-1e-3)=-0.00527 < 0 < eta(c*+2e-3)=0.01054 [VERIFIED]
+  RFM D=9 Max (F5,FI)     : eta(0)=-8.449913, eta(c*/2)=-4.224674, eta(c*-1e-3)=-0.00584 < 0 < eta(c*+2e-3)=0.01169 [VERIFIED]
+  M-th Y^2xF_5 (w/G7^eff) : eta(0)=-25.200000, eta(c*/2)=-9.462335, eta(c*-1e-3)=-0.00608 < 0 < eta(c*+2e-3)=0.01215 [VERIFIED]
+  SS Y^3xT^3 IIA(F0,F6)   : eta(0)=-28.000000, eta(c*/2)=-13.100377, eta(c*-1e-3)=-0.01348 < 0 < eta(c*+2e-3)=0.02694 [VERIFIED]
 
-==============================================================================
-ALL 6 VERIFICATION SUITES PASSED (0 failures) in 5.00 s.
-==============================================================================
+====================================================================================
+ALL 6 VERIFICATION SUITES PASSED (0 failures) in 6.93 s.
+====================================================================================

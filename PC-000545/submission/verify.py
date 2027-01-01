@@ -20,8 +20,8 @@ import numpy as np
 from scipy.fft import dst
 from scipy.integrate import quad
 from scipy.interpolate import PchipInterpolator
-from scipy.optimize import curve_fit, minimize_scalar
-from scipy.special import ellipk, erf
+from scipy.optimize import brentq, curve_fit, minimize_scalar, root
+from scipy.special import ellipk, ellipkm1, erf, i0
 
 T_START = time.perf_counter()
 
@@ -1026,24 +1026,32 @@ def load_embedded_zenodo():
     return json.loads(raw.decode("utf-8"))
 
 
+
 # =============================================================================
-# PILLAR 1: MODEL-INDEPENDENT BULK EQUILIBRIUM BOUNDS (SL0 + SL2 + POSITIVITY)
+# PILLAR 1: BULK EQUILIBRIUM CHARGE-STRUCTURE BOUNDS (SL0 + SL2 + POSITIVITY)
+# Separates:
+#   (a) Unconditional identities (2x2 Sherman-Morrison ionic SL2, unconditional
+#       variational bound, Lee et al. PRL 2017 Eq. 5 SL2 violation factor);
+#   (b) Constructive proof that SL0 + SL2 + 0 <= S_ZZ(k) <= 1 do NOT supply
+#       R_SR(k) <= a^4 k^4, and that long decay lengths with small spectral
+#       weight remain allowed;
+#   (c) Conditional numerical ceilings under R_SR(k) <= M_4 k^4 with full
+#       sensitivity sweep across M_4/a^4 in {0, 0.0155, 1, 10, 100, 1000};
+#   (d) Model-specific free-ion depletion conductivity check (Corollary 1d).
 # =============================================================================
 def run_pillar_1():
     print("=" * 78)
-    print("PILLAR 1: EXACT MODEL-INDEPENDENT STILLINGER-LOVETT + POSITIVITY BOUNDS")
+    print("PILLAR 1: BULK EQUILIBRIUM BOUNDS — UNCONDITIONAL VS. CONDITIONAL (M_4)")
     print("=" * 78)
 
     # -------------------------------------------------------------------------
-    # 1.1 Exact 2x2 Sherman-Morrison Ionic SL2 Theorem (explicit solvent + pairing)
+    # 1.1 Unconditional 2x2 Sherman-Morrison Ionic SL2 Identity
     # -------------------------------------------------------------------------
     rng = np.random.default_rng(20260545)
     eps0 = 1.0
     max_err_tot = 0.0
     max_err_ion = 0.0
     for _ in range(25):
-        # A0 > 0 spans 5 orders of magnitude (down to 1e-4 for 99.99% ion pairing);
-        # A2 (inter-ionic pair polarizability), B2 (ion-solvent cross coupling), C2 > 0 (solvent)
         A0 = 10.0 ** rng.uniform(-4.0, 1.0)
         A2 = rng.uniform(-0.5, 50.0)
         B2 = rng.uniform(-5.0, 5.0)
@@ -1055,13 +1063,14 @@ def run_pillar_1():
         chi = chi_tilde @ np.linalg.inv(np.eye(2) + v0 * np.ones((2, 2)) @ chi_tilde)
         max_err_tot = max(max_err_tot, abs(np.sum(chi) / k**2 - eps0) / eps0)
         max_err_ion = max(max_err_ion, abs(chi[0, 0] / k**2 - (eps0 + C2)) / (eps0 + C2))
-    print(f"[1.1] 2x2 Sherman-Morrison ionic SL2 check (25 random A0,A2,B2,C2 trials, k=1e-6):")
+    print("[1.1] Unconditional 2x2 Sherman-Morrison ionic SL2 check (25 random trials, k=1e-6):")
     print(f"      max rel err chi_tot/k^2 vs eps0      = {max_err_tot:.3e}")
     print(f"      max rel err chi_11/k^2  vs eps0 + C2 = {max_err_ion:.3e}")
     assert max_err_tot < 1e-6 and max_err_ion < 1e-6
 
     # -------------------------------------------------------------------------
-    # 1.2 Theorem 1 Extremal Sharpness & Dumbbell-Pair + Free-Ion RPA Witness
+    # 1.2 Theorem 1 Conditional Sharpness Witness & Constructive Counterexample
+    #     Showing SL0 + SL2 + 0 <= S_ZZ(k) <= 1 Do NOT Supply R_SR <= a^4 k^4
     # -------------------------------------------------------------------------
     lam_D_ex, lam_s_ex, a_ex = 0.0602, 8.0, 0.38  # Neat [C2mim][NTf2] scale (nm)
     ks_ex = 1.0 / lam_s_ex
@@ -1076,29 +1085,98 @@ def run_pillar_1():
     alg_resid = np.max(np.abs(S_ext - S_closed))
     min_S = np.min(S_ext)
     k_at_min = k_grid[np.argmin(S_ext)]
-    # Perturb w_s upward by 0.1% -> must violate S_ZZ(k) >= 0
     w_over = 1.001 * w_max_ex
     S_over = (w_over * k_grid**2 / (k_grid**2 + ks_ex**2)
               + (lam_D_ex**2 - w_over * lam_s_ex**2) * k_grid**2
               + M4_ex * k_grid**4)
-    print(f"\n[1.2] Theorem 1 Sharpness Witness (lam_D={lam_D_ex} nm, lam_s={lam_s_ex} nm, M4=a^4, a={a_ex} nm):")
-    print(f"      w_max = {w_max_ex:.6e}, k_* = {k_star_ex:.5f} nm^-1 (k_* a = {k_star_ex*a_ex:.4f})")
+    print(f"\n[1.2] Conditional Theorem 1 Sharpness & Sum-Rule Counterexample (lam_D={lam_D_ex} nm, lam_s={lam_s_ex} nm, a={a_ex} nm):")
+    print(f"      Conditional witness (M4=a^4): w_max = {w_max_ex:.6e}, k_* = {k_star_ex:.5f} nm^-1 (k_* a = {k_star_ex*a_ex:.4f})")
     print(f"      algebraic identity max|S_ext - S_closed| = {alg_resid:.3e}")
     print(f"      min S_ext(k) = {min_S:.3e} at k = {k_at_min:.5f} nm^-1; for 1.001*w_max: min = {np.min(S_over):.3e} < 0")
     assert alg_resid < 1e-12 and min_S >= -1e-15 and abs(k_at_min - k_star_ex) < 1e-4
     assert np.min(S_over) < 0.0
 
-    # Exact dumbbell-pair + free-ion RPA witness
+    # Constructive counterexample family: S(k) = k^2(lam_D^2 + lam_s^2 lam_2^4 k^4) / [(1+lam_s^2 k^2)(1+lam_2^2 k^2)^2]
+    # Satisfies SL0, SL2, 0 <= S(k) < 1 for all real k (when lam_s >= lam_D), S(infty) = 1,
+    # and integrable real-space L^1(R^3) h_ZZ(r) with exact 0th/2nd moments, yet yields O(1) pole weight w_s
+    # when a second compensating mesoscopic mode exists (lam_2 ~ lam_s), violating R_SR <= a^4 k^4!
+    print("      Constructive sum-rule counterexample (0 <= S_ZZ(k) < 1, SL0, SL2, S(inf)=1, L^1 h_ZZ(r), compensating mode lam_2):")
+    k_log = np.logspace(-6, 3, 20000)
+    for ratio in [0.25, 0.50, 0.70, 0.80]:
+        lam_2 = ratio * lam_s_ex
+        w_s_ce = (lam_D_ex**2 / lam_s_ex**2 + ratio**4) / (1.0 - ratio**2) ** 2
+        S_ce = (k_log**2 * (lam_D_ex**2 + lam_s_ex**2 * lam_2**4 * k_log**4)) / (
+            (1.0 + lam_s_ex**2 * k_log**2) * (1.0 + lam_2**2 * k_log**2) ** 2
+        )
+        sl2_ce_err = abs(S_ce[0] / k_log[0] ** 2 - lam_D_ex**2) / lam_D_ex**2
+        S_sr_ce = S_ce - w_s_ce * k_log**2 / (k_log**2 + ks_ex**2)
+        c2_sr_ce = lam_D_ex**2 - w_s_ce * lam_s_ex**2
+        R_sr_ce = S_sr_ce - c2_sr_ce * k_log**2
+        # Exact analytical c4_SR = sup_{k>0} R_SR(k)/k^4 = w_s lam_s^4 - lam_D^2(lam_s^2 + 2 lam_2^2)
+        c4_sr_exact = w_s_ce * lam_s_ex**4 - lam_D_ex**2 * (lam_s_ex**2 + 2.0 * lam_2**2)
+        M4_ce_a4 = c4_sr_exact / (a_ex**4)
+        M4_ce_num = float(np.max(R_sr_ce[k_log > 1e-4] / k_log[k_log > 1e-4] ** 4)) / (a_ex**4)
+        # Exact real-space partial fractions: S_ce(k) - 1 = p1/(k^2+1/lam_s^2) + p2/(k^2+1/lam_2^2) + p3/(k^2+1/lam_2^2)^2
+        p1 = -w_s_ce / lam_s_ex**2
+        p2 = -(1.0 / lam_s_ex**2 + 2.0 / lam_2**2) - p1
+        p3 = (-1.0 - p1 * lam_s_ex**2 - p2 * lam_2**2) / lam_2**4
+        pf_err = float(np.max(np.abs((S_ce - 1.0) - (p1 / (k_log**2 + 1.0 / lam_s_ex**2)
+                                                     + p2 / (k_log**2 + 1.0 / lam_2**2)
+                                                     + p3 / (k_log**2 + 1.0 / lam_2**2) ** 2))))
+        mom0_err = abs((p1 * lam_s_ex**2 + p2 * lam_2**2 + p3 * lam_2**4) + 1.0)
+        mom2_err = abs(-(p1 * lam_s_ex**4 + p2 * lam_2**4 + 2.0 * p3 * lam_2**6) - lam_D_ex**2) / lam_D_ex**2
+        print(f"        lam_2/lam_s={ratio:.2f} (lam_2={lam_2:.2f} nm): w_s={w_s_ce:6.4f}, "
+              f"S in [{S_ce.min():.1e}, {S_ce.max():.4f}], SL2_err={sl2_ce_err:.1e}, c4_SR/a^4={M4_ce_a4:.2e}, pf_err={pf_err:.1e}")
+        assert S_ce.min() >= 0.0 and S_ce.max() <= 1.0 + 1e-12 and sl2_ce_err < 1e-8
+        assert abs(M4_ce_num - M4_ce_a4) / M4_ce_a4 < 1e-3 and pf_err < 1e-12 and mom0_err < 1e-12 and mom2_err < 1e-10
+        if ratio >= 0.70:
+            assert w_s_ce > 0.9 and M4_ce_a4 > 1e5
+
+    # Adversarial complex-conjugate (oscillatory) short-range pole stress test above the Kirkwood line:
+    # Verifies Theorem 1 holds without any real-pole / positive-spectral-measure assumption on S_ZZ^SR(k),
+    # and shows sharp molecular Bragg peaks (w0 ~ pi/a) produce M_4 ~ a^4/pi^4 ~ 0.012 a^4 << a^4.
+    print("      Adversarial oscillatory (complex-conjugate) short-range pole test (k = +-w0 +- i*a0 + monotonic pole lam_s):")
+    k_osc = np.logspace(-6, 3, 50000)
+    u_osc = k_osc**2
+    for w0_a, a0_a in [(np.pi, 1.0), (np.pi, 0.3), (np.pi, 0.1), (1.0, 0.5), (0.5, 0.2)]:
+        w0, a0 = w0_a / a_ex, a0_a / a_ex
+        P0 = (w0**2 + a0**2) ** 2
+        c2_num = lam_s_ex**2 / P0
+        b1_min = -2.0 * np.sqrt(lam_D_ex**2 * c2_num)  # extremal non-negative numerator maximizing w_s
+        u0 = -ks_ex**2
+        w_s_osc = ((lam_D_ex**2 + b1_min * u0 + c2_num * u0**2) / lam_s_ex**2) / (
+            ((u0 - w0**2 + a0**2) ** 2 + 4.0 * w0**2 * a0**2) / P0
+        )
+        den_osc = ((u_osc - w0**2 + a0**2) ** 2 + 4.0 * w0**2 * a0**2) / P0
+        S_osc = u_osc * (lam_D_ex**2 + b1_min * u_osc + c2_num * u_osc**2) / ((1.0 + lam_s_ex**2 * u_osc) * den_osc)
+        R_sr_osc = (S_osc - w_s_osc * u_osc / (u_osc + ks_ex**2)) - (lam_D_ex**2 - w_s_osc * lam_s_ex**2) * u_osc
+        m_osc = (k_osc > 1e-4) & (k_osc <= 1.0 / a_ex)
+        M4_osc = max(0.0, float(np.max(R_sr_osc[m_osc] / k_osc[m_osc] ** 4)))
+        w_max_osc = (lam_D_ex / lam_s_ex + np.sqrt(M4_osc) / lam_s_ex**2) ** 2
+        print(f"        w0*a={w0_a:4.2f}, a0*a={a0_a:4.2f}: S_peak={S_osc.max():6.2f}, "
+              f"w_s={w_s_osc:.4e} <= w_max(M4)={w_max_osc:.4e} (ratio={w_s_osc/w_max_osc:.4f}), M4(k<=1/a)/a^4={M4_osc/a_ex**4:.3e}")
+        assert S_osc.min() >= -1e-15 and w_s_osc <= w_max_osc * (1.0 + 1e-9)
+        if abs(w0_a - np.pi) < 1e-6:
+            assert M4_osc / a_ex**4 < 0.015
+
+    # Small-weight long-range poles remain strictly allowed even at M_4 = 0 (dumbbell-pair RPA witness)
     for alpha_f, eps_tilde in [(1e-3, 1.0), (1e-3, 1.5), (1e-4, 2.0)]:
         lam_eff = lam_D_ex * np.sqrt(eps_tilde / alpha_f)
         w_s_rpa = alpha_f / (eps_tilde**2)
         bound_0 = (lam_D_ex / lam_eff) ** 2
         assert abs(w_s_rpa - bound_0 / eps_tilde) < 1e-15
         assert w_s_rpa <= bound_0 + 1e-15
-    print("      Dumbbell-pair + free-ion RPA exact saturation verified: w_s = (lam_D/lam_eff)^2 / tilde_eps <= (lam_D/lam_eff)^2.")
+    print("      Small-weight long-range admissibility verified (M4=0): dumbbell-pair RPA attains w_s=(lam_D/lam_eff)^2/tilde_eps <= (lam_D/lam_eff)^2 for arbitrary lam_eff.")
 
     # -------------------------------------------------------------------------
-    # 1.3 Exact Analytical Waisman-Lebowitz MSA & Converged 3D OZ+HNC for M_4
+    # 1.3 Microscopic Calibration of M_4 Across the Kirkwood Line:
+    #     (a) Analytical Waisman-Lebowitz MSA (exact Kirkwood point, global M_4
+    #         over both k <= 1/a and all k > 0, leading poles lam_MSA/a);
+    #     (b) 5 original HNC reference points + systematic 20-state 3D RPM
+    #         OZ+HNC phase-diagram scan across eta in [0.05, 0.40], Gamma in
+    #         [1, 15] (below & deep above Kirkwood line, SL0 & SL2 < 1e-4,
+    #         positivity, M_4(k <= 1/a) & global M_4(all k > 0), exact
+    #         complex-plane leading pole lam_HNC/a verified on real-space tails).
     # -------------------------------------------------------------------------
     def msa_rpm_Szz(k_arr, a, lam_D):
         x = a / lam_D
@@ -1121,23 +1199,83 @@ def run_pillar_1():
             res[~small] = (x**2 / yl) * (J0 - 2.0 * B * J1 + B**2 * J2)
         return 1.0 / (1.0 + (x**2) / (y**2) - res)
 
-    print(f"\n[1.3] Exact Waisman-Lebowitz MSA & Converged 3D OZ+HNC Remainder M_4 (k <= 1/a):")
-    print(f"      MSA: {'x=a/lamD':>8} {'SL2_err':>10} {'c4/a^4':>12} {'M4(k<=1/a)/a^4':>15}")
-    msa_M4_max = 0.0
-    for x in [0.5, 1.0, 2.0, 3.0, 5.0, 8.0, 10.0]:
+    def msa_c4_exact(x):
+        B = (1.0 + x - np.sqrt(1.0 + 2.0 * x)) / x
+        rho_c0 = x**2 * (0.5 - 2.0 * B / 3.0 + B**2 / 4.0)
+        return -(1.0 - rho_c0) / (x**4)
+
+    def msa_D_complex(z, x):
+        B = (1.0 + x - np.sqrt(1.0 + 2.0 * x)) / x
+        s, c = np.sin(z), np.cos(z)
+        J0 = (1.0 - c) / z
+        J1 = (s - z * c) / z**2
+        J2 = (2.0 * z * s - (z**2 - 2.0) * c - 2.0) / z**3
+        return 1.0 + (x**2) / (z**2) - (x**2 / z) * (J0 - 2.0 * B * J1 + B**2 * J2)
+
+    def find_msa_leading_pole(x):
+        a_grid = np.linspace(0.05, 6.0, 600)
+        vals = np.array([float(np.real(msa_D_complex(1j * a, x))) for a in a_grid])
+        roots_im = []
+        for i in range(len(a_grid) - 1):
+            if vals[i] * vals[i + 1] <= 0:
+                roots_im.append(brentq(lambda a: float(np.real(msa_D_complex(1j * a, x))), a_grid[i], a_grid[i + 1]))
+        if roots_im:
+            return min(roots_im), 0.0, "monotonic"
+        best = None
+        for w0 in (0.8, 2.0, 3.2, 4.2):
+            for a0 in (0.5, 1.5, 2.5):
+                sol = root(lambda u: [float(np.real(msa_D_complex(u[0] + 1j * u[1], x))),
+                                      float(np.imag(msa_D_complex(u[0] + 1j * u[1], x)))], [w0, a0])
+                if sol.success and sol.x[1] > 1e-4 and abs(sol.x[0]) > 1e-4:
+                    if abs(msa_D_complex(sol.x[0] + 1j * sol.x[1], x)) < 1e-10:
+                        cand = (float(sol.x[1]), abs(float(sol.x[0])))
+                        if best is None or cand[0] < best[0]:
+                            best = cand
+        return best[0], best[1], "oscillatory"
+
+    sol_k_msa = root(
+        lambda u: [float(np.real(msa_D_complex(1j * u[0], u[1]))),
+                   float(np.real(msa_D_complex(1j * (u[0] + 1e-6), u[1])
+                                 - msa_D_complex(1j * (u[0] - 1e-6), u[1]))) / 2e-6],
+        [2.33, 1.23],
+    )
+    x_K_msa = float(sol_k_msa.x[1])
+    lam_K_msa = 1.0 / float(sol_k_msa.x[0])
+    x_c4_zero_msa = brentq(msa_c4_exact, 1.2, 2.5)
+    res_c4_peak = minimize_scalar(lambda x: -msa_c4_exact(x), bounds=(1.8, 4.0), method="bounded")
+    x_msa_peak = float(res_c4_peak.x)
+    c4_msa_peak = float(-res_c4_peak.fun)
+
+    print("\n[1.3] Microscopic Calibration of M_4 Across the Kirkwood Line (Analytical MSA & 3D RPM OZ+HNC):")
+    print(f"      Exact MSA Kirkwood point: x_K = {x_K_msa:.5f} (lam_K/a = {lam_K_msa:.4f}); "
+          f"c4 sign flip at x = {x_c4_zero_msa:.4f}; continuous global peak M4/a^4 = {c4_msa_peak:.6f} at x = {x_msa_peak:.4f}")
+    print(f"      MSA: {'x=a/lamD':>8} {'SL2_err':>9} {'c4/a^4':>11} {'M4(k<=1)/a4':>12} {'M4(all k)/a4':>13} {'regime':>11} {'lam_MSA/a':>10} {'w_MSA*a':>8}")
+    k_msa_1 = np.linspace(1e-3, 1.0, 4000)
+    k_msa_all = np.concatenate([k_msa_1, np.linspace(1.005, 40.0, 4000)])
+    msa_ref_M4_max = 0.0
+    msa_global_M4_max = 0.0
+    for x in [0.5, 1.0, 1.2, 1.3, 2.0, x_msa_peak, 3.0, 5.0, 8.0, 10.0, 12.0]:
         lam_D_u = 1.0 / x
         k0 = 1e-4
         sl2_err = abs(msa_rpm_Szz(np.array([k0]), 1.0, lam_D_u)[0] / k0**2 - lam_D_u**2) / lam_D_u**2
-        B = (1.0 + x - np.sqrt(1.0 + 2.0 * x)) / x
-        rho_c0 = x**2 * (0.5 - 2.0 * B / 3.0 + B**2 / 4.0)
-        c4_ex = -(1.0 - rho_c0) * lam_D_u**4
-        ks = np.linspace(1e-3, 1.0, 10000)
-        S_scan = msa_rpm_Szz(ks, 1.0, lam_D_u)
-        M4_val = max(0.0, float(np.max((S_scan - lam_D_u**2 * ks**2) / ks**4)))
-        msa_M4_max = max(msa_M4_max, M4_val)
-        print(f"           {x:8.2f} {sl2_err:10.2e} {c4_ex:12.4e} {M4_val:15.4e}")
-        assert sl2_err < 1e-6 and np.all(S_scan > 0)
-    assert msa_M4_max < 0.016
+        c4_ex = msa_c4_exact(x)
+        S_all = msa_rpm_Szz(k_msa_all, 1.0, lam_D_u)
+        R4_all = (S_all - lam_D_u**2 * k_msa_all**2) / k_msa_all**4
+        M4_1 = max(0.0, c4_ex, float(np.max(R4_all[:len(k_msa_1)])))
+        M4_all = max(0.0, c4_ex, float(np.max(R4_all)))
+        alpha_m, omega_m, reg_m = find_msa_leading_pole(x)
+        if x in (0.5, 1.0, 2.0, 3.0, 5.0, 8.0, 10.0):
+            msa_ref_M4_max = max(msa_ref_M4_max, M4_1)
+        msa_global_M4_max = max(msa_global_M4_max, M4_all)
+        print(f"           {x:8.2f} {sl2_err:9.2e} {c4_ex:11.3e} {M4_1:12.4e} {M4_all:13.4e} {reg_m:>11} {1.0/alpha_m:10.4f} {omega_m:8.3f}")
+        assert sl2_err < 1e-6 and np.all(S_all > 0)
+    # Continuous scan over x in [0.5, 20] confirming global ceiling M4_MSA(all k)/a^4 <= 0.01673
+    for x_chk in np.linspace(0.5, 20.0, 79):
+        lam_D_u = 1.0 / x_chk
+        S_u = msa_rpm_Szz(k_msa_all, 1.0, lam_D_u)
+        msa_global_M4_max = max(msa_global_M4_max, msa_c4_exact(x_chk),
+                                float(np.max((S_u - lam_D_u**2 * k_msa_all**2) / k_msa_all**4)))
+    assert abs(x_K_msa - 1.22874) < 1e-4 and msa_ref_M4_max < 0.016 and abs(msa_global_M4_max - 0.016723) < 1e-5
 
     def solve_hnc_rpm(rho_star, lB_star, N=2048, r_max=32.0, tol=1e-9, max_iter=800):
         dr = r_max / N
@@ -1152,7 +1290,7 @@ def run_pillar_1():
         def k2r(fk): return (dk / (4.0 * np.pi**2 * r)) * dst(k * fk, type=1)
         gN_S = np.zeros_like(r)
         gZ_S = np.zeros_like(r)
-        for it in range(max_iter):
+        for _ in range(max_iter):
             h_pp = np.where(hard, -1.0, np.exp(np.clip(-uS_r + gN_S + gZ_S, -50.0, 20.0)) - 1.0)
             h_pm = np.where(hard, -1.0, np.exp(np.clip(+uS_r + gN_S - gZ_S, -50.0, 20.0)) - 1.0)
             c_N = 0.5 * (h_pp + h_pm) - gN_S
@@ -1169,7 +1307,8 @@ def run_pillar_1():
                 return k, 1.0 / (1.0 - rho_star * cZ_k)
         raise RuntimeError("HNC did not converge")
 
-    print(f"      HNC: {'State':<18} {'a/lamD':>7} {'SL2_err':>10} {'c4_HNC/a^4':>12} {'M4(k<=1/a)/a^4':>15} {'S_peak':>7}")
+    print(f"\n      HNC Reference States (N=2048, r_max=32a):")
+    print(f"           {'State':<18} {'a/lamD':>7} {'SL2_err':>10} {'c4_HNC/a^4':>12} {'M4(k<=1/a)/a^4':>15} {'S_peak':>7}")
     hnc_M4_max = 0.0
     for label, rho_s, lB_s in [
         ("1M NaCl-like",     0.032, 2.38),
@@ -1192,77 +1331,299 @@ def run_pillar_1():
     assert hnc_M4_max < 0.014
 
     # -------------------------------------------------------------------------
-    # 1.4 Corollaries 1a, 1b, 1c, 1d for Real Experimental Electrolytes
-    #     Using exact published parameters from Smith/Lee/Perkin (2016-17),
-    #     Baker et al. (2026), Tilger et al. (2026), Cross et al. (2026).
+    # 1.3b Systematic 20-State 3D RPM OZ+HNC Phase-Diagram Scan Across the
+    #      Kirkwood Line: eta = (pi/6) rho_tot a^3 in [0.05, 0.40], Gamma = lB/a in [1, 15]
+    #      Uses exact r=a trapezoidal midpoint averaging (eliminates O(dr) core-radius shift ->
+    #      SL0_r ~ 1e-10 and SL2_r, SL2_k < 5e-5) + Ng/Anderson acceleration + exact
+    #      complex-plane Evans/Cats pole extraction cross-checked on real-space tails.
+    # -------------------------------------------------------------------------
+    def solve_hnc_rpm_phase(rho_star, Gamma, N=2560, r_max=40.0, tol=1e-10, max_iter=300, init=None):
+        dr = r_max / N
+        r = np.arange(1, N) * dr
+        dk = np.pi / r_max
+        k = np.arange(1, N) * dk
+        idx_1 = int(round(1.0 / dr)) - 1
+        assert abs(r[idx_1] - 1.0) < 1e-12
+        alpha_ew = 1.08
+        uL_k = (4.0 * np.pi * Gamma / k**2) * np.exp(-k**2 / (4.0 * alpha_ew**2))
+        uL_r = (Gamma / r) * erf(alpha_ew * r)
+        uS_r = (Gamma / r) * (1.0 - erf(alpha_ew * r))
+
+        def r2k(fr):
+            return (2.0 * np.pi * dr / k) * dst(r * fr, type=1)
+
+        def k2r(fk):
+            return (dk / (4.0 * np.pi**2 * r)) * dst(k * fk, type=1)
+
+        gN_S, gZ_S = (np.zeros_like(r), np.zeros_like(r)) if init is None else (init[0].copy(), init[1].copy())
+        m_hist = 8
+        X_hist, F_hist = [], []
+        eta_loc = np.pi * rho_star / 6.0
+        beta_mix = 0.30 if eta_loc <= 0.20 else (0.15 if eta_loc <= 0.30 else 0.10)
+        x_vec = np.concatenate([gN_S, gZ_S])
+
+        for it in range(max_iter):
+            gN_in, gZ_in = x_vec[:N - 1], x_vec[N - 1:]
+            h_pp_out = np.exp(np.clip(-uS_r + gN_in + gZ_in, -60.0, 25.0)) - 1.0
+            h_pm_out = np.exp(np.clip(+uS_r + gN_in - gZ_in, -60.0, 25.0)) - 1.0
+            h_pp = np.where(r > 1.0 + 1e-12, h_pp_out, -1.0)
+            h_pm = np.where(r > 1.0 + 1e-12, h_pm_out, -1.0)
+            h_pp[idx_1] = 0.5 * (-1.0 + h_pp_out[idx_1])
+            h_pm[idx_1] = 0.5 * (-1.0 + h_pm_out[idx_1])
+            c_N = 0.5 * (h_pp + h_pm) - gN_in
+            c_Z_S = 0.5 * (h_pp - h_pm) - gZ_in
+            cN_k = r2k(c_N)
+            cZS_k = r2k(c_Z_S)
+            cZ_k = cZS_k - uL_k
+            denom_N = 1.0 - rho_star * cN_k
+            denom_Z = 1.0 - rho_star * cZ_k
+            if np.any(denom_N <= 1e-7) or np.any(denom_Z <= 1e-7):
+                X_hist.clear()
+                F_hist.clear()
+                beta_mix *= 0.5
+                x_vec = 0.5 * x_vec
+                continue
+            gN_out = k2r(rho_star * cN_k**2 / denom_N)
+            gZ_out = k2r(cZ_k / denom_Z - cZS_k)
+            f_vec = np.concatenate([gN_out - gN_in, gZ_out - gZ_in])
+            err = float(np.max(np.abs(f_vec)))
+            if err < tol:
+                h_Z = 0.5 * (h_pp - h_pm)
+                h_Z_1p = 0.5 * (h_pp_out[idx_1] - h_pm_out[idx_1])
+                c_Z_sr = c_Z_S - uL_r + (Gamma / r)
+                c_Z_sr_1m = (-gZ_in[idx_1]) - uL_r[idx_1] + Gamma
+                c_Z_sr_1p = (h_Z_1p - gZ_in[idx_1]) - uL_r[idx_1] + Gamma
+                return {
+                    "r": r, "dr": dr, "idx_1": idx_1, "k": k, "S_ZZ": 1.0 / denom_Z,
+                    "h_Z": h_Z, "c_Z_sr": c_Z_sr, "c_Z_sr_1m": c_Z_sr_1m, "c_Z_sr_1p": c_Z_sr_1p,
+                    "gN_S": gN_in, "gZ_S": gZ_in, "iters": it + 1, "err": err,
+                }
+            X_hist.append(x_vec.copy())
+            F_hist.append(f_vec.copy())
+            if len(X_hist) > m_hist + 1:
+                X_hist.pop(0)
+                F_hist.pop(0)
+            if it < 3 or len(X_hist) < 2:
+                x_vec = x_vec + beta_mix * f_vec
+            else:
+                m = len(X_hist) - 1
+                dF = np.column_stack([F_hist[j + 1] - F_hist[j] for j in range(m)])
+                dX = np.column_stack([X_hist[j + 1] - X_hist[j] for j in range(m)])
+                gam, *_ = np.linalg.lstsq(dF, F_hist[-1], rcond=1e-12)
+                x_aa = (X_hist[-1] - dX @ gam) + beta_mix * (F_hist[-1] - dF @ gam)
+                step_norm = float(np.max(np.abs(x_aa - x_vec)))
+                if not np.isfinite(step_norm) or step_norm > max(3.0, 10.0 * err):
+                    X_hist.clear()
+                    F_hist.clear()
+                    x_vec = x_vec + beta_mix * f_vec
+                else:
+                    x_vec = x_aa
+        raise RuntimeError(f"HNC phase solver did not converge for rho*={rho_star:.4f}, Gamma={Gamma:.2f}")
+
+    def find_hnc_leading_pole(res, rho_star, Gamma):
+        r, dr, idx_1 = res["r"], res["dr"], res["idx_1"]
+        m_cut = r <= 14.0
+        rc, csc = r[m_cut], res["c_Z_sr"][m_cut]
+        r_in = np.append(rc[:idx_1], 1.0)
+        c_in = np.append(csc[:idx_1], res["c_Z_sr_1m"])
+        w_in = np.full_like(r_in, dr)
+        w_in[-1] = 0.5 * dr
+        r_out = np.concatenate([[1.0], rc[idx_1 + 1:]])
+        c_out = np.concatenate([[res["c_Z_sr_1p"]], csc[idx_1 + 1:]])
+        w_out = np.full_like(r_out, dr)
+        w_out[0] = 0.5 * dr
+        w_out[-1] = 0.5 * dr
+
+        def D_hnc(z):
+            int_in = np.sum(w_in * r_in * c_in * np.sin(z * r_in))
+            int_out = np.sum(w_out * r_out * c_out * np.sin(z * r_out))
+            cZ_k = (4.0 * np.pi / z) * (int_in + int_out) - 4.0 * np.pi * Gamma / (z**2)
+            return 1.0 - rho_star * cZ_k
+
+        a_grid = np.linspace(0.05, 3.8, 250)
+        vals = np.array([float(np.real(D_hnc(1j * a))) for a in a_grid])
+        roots_im = []
+        for i in range(len(a_grid) - 1):
+            if np.isfinite(vals[i]) and np.isfinite(vals[i + 1]) and vals[i] * vals[i + 1] <= 0:
+                roots_im.append(brentq(lambda a: float(np.real(D_hnc(1j * a))), a_grid[i], a_grid[i + 1]))
+
+        best_c = None
+        k_peak = float(res["k"][np.argmax(res["S_ZZ"])])
+        for w0 in (max(0.5, k_peak), 1.5, 3.0):
+            for a0 in (0.4, 1.0, 2.0):
+                sol = root(lambda u: [float(np.real(D_hnc(u[0] + 1j * u[1]))),
+                                      float(np.imag(D_hnc(u[0] + 1j * u[1])))], [w0, a0])
+                if sol.success and 0.05 < sol.x[1] < 4.5 and abs(sol.x[0]) > 1e-3:
+                    if abs(D_hnc(sol.x[0] + 1j * sol.x[1])) < 1e-9:
+                        cand = (float(sol.x[1]), abs(float(sol.x[0])))
+                        if best_c is None or cand[0] < best_c[0]:
+                            best_c = cand
+
+        a_im = min(roots_im) if roots_im else np.inf
+        a_cx = best_c[0] if best_c is not None else np.inf
+        if a_im <= a_cx:
+            return a_im, 0.0, "monotonic"
+        return best_c[0], best_c[1], "oscillatory"
+
+    # 20 converged 3D RPM OZ+HNC states spanning eta in [0.05, 0.40] and Gamma in [1, 15]
+    # (Note: eta=0.05, Gamma=15 enters the RPM gas-liquid spinodal / HNC no-solution dome near T_c* ~ 0.05-0.07)
+    hnc_phase_grid = [
+        (0.05, 1.00), (0.05, 1.25), (0.05, 2.00), (0.05, 4.00), (0.05, 8.00),
+        (0.10, 1.00), (0.10, 3.00), (0.10, 8.00), (0.10, 15.00),
+        (0.20, 1.00), (0.20, 4.00), (0.20, 8.00), (0.20, 15.00),
+        (0.30, 1.00), (0.30, 8.00), (0.30, 15.00),
+        (0.40, 1.00), (0.40, 4.00), (0.40, 8.00), (0.40, 15.00),
+    ]
+    print("\n[1.3b] Systematic 20-State 3D RPM OZ+HNC Phase-Diagram Scan Across the Kirkwood Line (N=2560, r_max=40a):")
+    print(f"       {'eta':>5} {'Gamma':>6} {'a/lamD':>6} {'SL0_r':>9} {'SL2_k':>9} {'SL2_r':>9} "
+          f"{'M4(k<=1)/a4':>11} {'M4(all)/a4':>11} {'S_pk':>5} {'regime':>11} {'lam/a':>6} {'w*a':>5} {'tail_fit':>8}")
+    init_cache = {}
+    phase_M4_1_max = 0.0
+    phase_M4_all_max = 0.0
+    phase_lam_max = 0.0
+    phase_sl0_max = 0.0
+    phase_sl2_max = 0.0
+    n_mono, n_osc = 0, 0
+    for eta_p, Gam_p in hnc_phase_grid:
+        rho_s = 6.0 * eta_p / np.pi
+        x_p = np.sqrt(24.0 * eta_p * Gam_p)
+        lam_D_u = 1.0 / x_p
+        init_guess = None
+        best_d = np.inf
+        for (pe, pg), st in init_cache.items():
+            d_st = 4.0 * abs(pe - eta_p) + abs(np.log(pg / Gam_p))
+            if d_st < best_d:
+                best_d, init_guess = d_st, st
+        res_p = solve_hnc_rpm_phase(rho_s, Gam_p, N=2560, r_max=40.0, tol=1e-10, max_iter=300, init=init_guess)
+        init_cache[(eta_p, Gam_p)] = (res_p["gN_S"], res_p["gZ_S"])
+        k_p, S_p, r_p, dr_p, hZ_p = res_p["k"], res_p["S_ZZ"], res_p["r"], res_p["dr"], res_p["h_Z"]
+        sl0_r = abs(1.0 + rho_s * np.sum(dr_p * 4.0 * np.pi * r_p**2 * hZ_p))
+        m2_r = -(rho_s / 6.0) * np.sum(dr_p * 4.0 * np.pi * r_p**4 * hZ_p)
+        sl2_r = abs(m2_r - lam_D_u**2) / lam_D_u**2
+        poly_p = np.polyfit(k_p[:6]**2, S_p[:6] / k_p[:6]**2, 2)
+        sl2_k = abs(poly_p[2] - lam_D_u**2) / lam_D_u**2
+        c4_p = float(poly_p[1])
+        R4_p = (S_p - lam_D_u**2 * k_p**2) / k_p**4
+        M4_1_p = max(0.0, c4_p, float(np.max(R4_p[k_p <= 1.0])))
+        M4_all_p = max(0.0, c4_p, float(np.max(R4_p)))
+        alpha_p, omega_p, reg_p = find_hnc_leading_pole(res_p, rho_s, Gam_p)
+        lam_a_p = 1.0 / alpha_p
+        # Cross-check exact complex pole directly against converged real-space r*h_Z(r) on [4a, 9a]
+        mt_p = (r_p >= 4.0) & (r_p <= 9.0)
+        rt_p, yt_p = r_p[mt_p], r_p[mt_p] * hZ_p[mt_p]
+        X_tail = (np.exp(-alpha_p * rt_p)[:, None] if omega_p == 0.0
+                  else np.column_stack([np.exp(-alpha_p * rt_p) * np.cos(omega_p * rt_p),
+                                        np.exp(-alpha_p * rt_p) * np.sin(omega_p * rt_p)]))
+        coef_t, *_ = np.linalg.lstsq(X_tail, yt_p, rcond=None)
+        tail_rel = float(np.linalg.norm(yt_p - X_tail @ coef_t) / max(np.linalg.norm(yt_p), 1e-15))
+        if reg_p == "monotonic":
+            n_mono += 1
+        else:
+            n_osc += 1
+        phase_M4_1_max = max(phase_M4_1_max, M4_1_p)
+        phase_M4_all_max = max(phase_M4_all_max, M4_all_p)
+        phase_lam_max = max(phase_lam_max, lam_a_p)
+        phase_sl0_max = max(phase_sl0_max, sl0_r)
+        phase_sl2_max = max(phase_sl2_max, sl2_k, sl2_r)
+        print(f"       {eta_p:5.2f} {Gam_p:6.2f} {x_p:6.2f} {sl0_r:9.2e} {sl2_k:9.2e} {sl2_r:9.2e} "
+              f"{M4_1_p:11.3e} {M4_all_p:11.3e} {float(np.max(S_p)):5.2f} {reg_p:>11} {lam_a_p:6.3f} {omega_p:5.2f} {tail_rel:8.2e}")
+        assert sl0_r < 1e-7 and sl2_k < 1e-4 and sl2_r < 1e-4 and np.all(S_p > 0)
+        assert M4_1_p < 0.015 and M4_all_p < 0.015 and lam_a_p < 2.0 and tail_rel < 0.05
+    print(f"       Summary (20 states: {n_mono} monotonic below Kirkwood, {n_osc} oscillatory above Kirkwood):")
+    print(f"         max SL0_r = {phase_sl0_max:.2e}, max SL2(k,r) = {phase_sl2_max:.2e} (< 1e-4), S_ZZ(k) > 0 everywhere")
+    print(f"         max M4_HNC(k<=1/a)/a^4 = {phase_M4_1_max:.5f}, max M4_HNC(all k > 0)/a^4 = {phase_M4_all_max:.5f} (<< 1, vs MSA global max {msa_global_M4_max:.5f})")
+    print(f"         max lam_HNC/a = {phase_lam_max:.3f} (at a/lam_D = 12.00, oscillatory w*a = 4.23; NO p=3 scaling, which gives lam/a ~ 144)")
+    assert n_mono == 2 and n_osc == 18 and phase_M4_all_max < 0.014 and phase_lam_max < 1.6
+
+    # -------------------------------------------------------------------------
+    # 1.4 Unconditional Lee Eq. (5) SL2 Violation vs. Conditional Ceilings
+    #     under R_SR(k) <= M_4 k^4 (Sensitivity across M_4/a^4 = 0 .. 1000)
     # -------------------------------------------------------------------------
     e_C = 1.602176634e-19
     eps0_SI = 8.8541878128e-12
     kB_SI = 1.380649e-23
     NA = 6.02214076e23
-    T = 298.15
 
-    # Ion diameters d follow Smith/Lee/Perkin (2016 p. 9, 2017): bare mean ion diameter
-    # for alkali halides (~0.28 nm NaCl, ~0.26 nm LiCl) and (c_pair^-1/3)/2 for pure ILs (~0.38 nm).
-    # Sensitivity also evaluated at M4 = 100 a^4 (6500x larger than MSA/HNC!).
+    # 1.0 M LaCl3 uses Tilger et al. (arXiv:2603.08326v2) actual experimental conditions:
+    # T = 30 C (303.15 K), eps_r(1 M) = 62.45, a = 0.2842 nm, lam = 5.00 nm (lam_D of I_free=0.003 M; Fig. 2a open circle ~5.25 nm).
     systems = [
-        # (name, c_M, zp, zm, eps_sol, a_nm, lam_exp_nm)
-        ("2.0 M NaCl (aq)",       2.0, 1, 1, 58.0, 0.28, 1.10),
-        ("3.0 M NaCl (aq)",       3.0, 1, 1, 52.0, 0.28, 1.70),
-        ("4.9 M NaCl (aq)",       4.9, 1, 1, 42.0, 0.28, 3.20),
-        ("7.0 M LiCl (aq)",       7.0, 1, 1, 35.0, 0.26, 6.20),
-        ("1.0 M LaCl3 (aq)",      1.0, 3, 1, 60.0, 0.36, 5.50),
-        ("Neat [C2mim][NTf2]",    3.9, 1, 1, 12.0, 0.38, 8.00),
-        ("Neat [C4mim][PF6]",     4.8, 1, 1, 11.4, 0.35, 4.00),
+        # (name, c_M, zp, zm, eps_sol, T_K, a_nm, lam_exp_nm)
+        ("2.0 M NaCl (aq)",         2.0, 1, 1, 58.00, 298.15, 0.2800, 1.10),
+        ("3.0 M NaCl (aq)",         3.0, 1, 1, 52.00, 298.15, 0.2800, 1.70),
+        ("4.9 M NaCl (aq)",         4.9, 1, 1, 42.00, 298.15, 0.2800, 3.20),
+        ("7.0 M LiCl (aq)",         7.0, 1, 1, 35.00, 298.15, 0.2600, 6.20),
+        ("1.0 M LaCl3 (aq, 30C)",   1.0, 3, 1, 62.45, 303.15, 0.2842, 5.00),
+        ("Neat [C2mim][NTf2]",      3.9, 1, 1, 12.00, 298.15, 0.3800, 8.00),
+        ("Neat [C4mim][PF6]",       4.8, 1, 1, 11.40, 298.15, 0.3500, 4.00),
     ]
-    print(f"\n[1.4] Corollaries 1a-1c (Conservative M4 = a^4; MSA/HNC give M4 <= 0.0155 a^4):")
-    print(f"      {'System':<20} {'lamD':>6} {'lamS':>5} {'a/lamD':>6} {'SL2_viol':>10} {'w_max(a4)':>10} {'alpha_max':>9} {'|du|(kBT)':>10} {'u_Lee':>8} {'A_s(A)':>10} {'w_max(100a4)':>12}")
-    for name, c_M, zp, zm, eps_sol, a_nm, lam_s in systems:
+    print("\n[1.4] Unconditional Lee Eq. (5) SL2 Violation & Conditional Ceilings (Assuming R_SR(k) <= M_4 k^4):")
+    print(f"      {'System':<22} {'lamD':>6} {'lamS':>5} {'a/lamD':>6} {'SL2_viol':>10} {'w(0)':>10} {'w(a^4)':>10} {'alpha(a^4)':>10} {'|du|(a^4)':>10} {'u_Lee':>8} {'A_s(a^4,A)':>11}")
+    sens_rows = []
+    for name, c_M, zp, zm, eps_sol, T_K, a_nm, lam_s in systems:
         c_nm3 = c_M * NA * 1e-24
+        rho_tot = c_nm3 * (zm + zp)
         I_Z = c_nm3 * (zm * zp**2 + zp * zm**2)
-        lB_nm = (e_C**2 / (4.0 * np.pi * eps0_SI * eps_sol * kB_SI * T)) * 1e9
+        z2_avg = I_Z / rho_tot  # <z^2> = z_+ z_- (= 1 for 1:1 salts, 3 for LaCl3)
+        lB_nm = (e_C**2 / (4.0 * np.pi * eps0_SI * eps_sol * kB_SI * T_K)) * 1e9
         lam_D = 1.0 / np.sqrt(4.0 * np.pi * lB_nm * I_Z)
         x = a_nm / lam_D
         u = a_nm / lam_s
         sl2_viol = (lam_s / lam_D) ** 2 * (1.0 + u**2 * (3.0 + u) / (6.0 * (1.0 + u)))
-        w_max = (lam_D / lam_s + a_nm**2 / lam_s**2) ** 2
-        w_max_100 = (lam_D / lam_s + 10.0 * a_nm**2 / lam_s**2) ** 2
-        alpha_max = w_max * (lam_s / lam_D) ** 2
-        du_max = (lB_nm / (2.0 * lam_s)) * w_max
-        u_lee = lB_nm / (2.0 * (lam_s + a_nm))
-        A_s_A = (w_max / (4.0 * np.pi * I_Z * lam_s**2)) * 10.0
-        print(f"      {name:<20} {lam_D:6.3f} {lam_s:5.2f} {x:6.2f} {sl2_viol:10.1f} {w_max:10.3e} {alpha_max:9.3f} {du_max:10.5f} {u_lee:8.4f} {A_s_A:10.3e} {w_max_100:12.3e}")
-        # Key assertions on universal bounds
+        w_0 = (lam_D / lam_s) ** 2
+        w_a4 = (lam_D / lam_s + a_nm**2 / lam_s**2) ** 2
+        alpha_a4 = w_a4 * (lam_s / lam_D) ** 2
+        du_a4 = z2_avg * (lB_nm / (2.0 * lam_s)) * w_a4
+        u_lee = z2_avg * lB_nm / (2.0 * (lam_s + a_nm))
+        A_s_A = (w_a4 / (4.0 * np.pi * I_Z * lam_s**2)) * 10.0
+        print(f"      {name:<22} {lam_D:6.3f} {lam_s:5.2f} {x:6.2f} {sl2_viol:10.1f} {w_0:10.3e} {w_a4:10.3e} {alpha_a4:10.3f} {du_a4:10.5f} {u_lee:8.4f} {A_s_A:11.3e}")
+        w_sens = {C4: (lam_D / lam_s + np.sqrt(C4) * a_nm**2 / lam_s**2) ** 2 for C4 in [0.0, 0.0167, 1.0, 10.0, 100.0, 1000.0]}
+        sens_rows.append((name, w_sens))
         if "4.9 M NaCl" in name:
-            assert sl2_viol > 1000.0 and w_max < 2e-3 and du_max / u_lee < 0.005
+            assert sl2_viol > 1000.0 and w_a4 < 2e-3 and du_a4 / u_lee < 0.005
         if "7.0 M LiCl" in name:
             assert sl2_viol > 6000.0 and A_s_A < 1e-6
+        if "1.0 M LaCl3" in name:
+            assert abs(lam_D - 0.1117) < 5e-4 and abs(sl2_viol - 2007.0) < 1.0 and abs(z2_avg - 3.0) < 1e-12
         if "[C2mim][NTf2]" in name:
-            assert sl2_viol > 17000.0 and w_max < 1e-4 and w_max_100 < 1e-3
+            assert sl2_viol > 17000.0 and w_a4 < 1e-4
 
-    # Corollary 1d: Bulk conductivity / free-ion double-dilemma check (opened sources only)
-    # 3 M NaCl: lam_D = 0.1429 nm, Smith lam_S = 1.7 nm -> alpha_req = (0.1429/1.7)^2 = 7.06e-3 vs Avni exp kappa/kappa_0 ~ 0.51 (>72x!)
-    lB_3M = (e_C**2 / (4.0 * np.pi * eps0_SI * 52.0 * kB_SI * T)) * 1e9
+    print("\n      Conditional sensitivity of w_max to C_4 = M_4 / a^4 (showing how ceilings relax if M_4 >> a^4):")
+    print(f"      {'System':<22} {'C4=0':>10} {'C4=0.0167':>10} {'C4=1':>10} {'C4=10':>10} {'C4=100':>10} {'C4=1000':>10}")
+    for name, ws in sens_rows:
+        print(f"      {name:<22} {ws[0.0]:10.3e} {ws[0.0167]:10.3e} {ws[1.0]:10.3e} {ws[10.0]:10.3e} {ws[100.0]:10.3e} {ws[1000.0]:10.3e}")
+
+    # -------------------------------------------------------------------------
+    # 1.5 Model-Specific Free-Ion Depletion Check (Corollary 1d)
+    #     Applies ONLY to the free-ion depletion / dumbbell-pair RPA model,
+    #     NOT to a general long-range pole of smaller spectral weight!
+    # -------------------------------------------------------------------------
+    T_std = 298.15
+    lB_3M = (e_C**2 / (4.0 * np.pi * eps0_SI * 52.0 * kB_SI * T_std)) * 1e9
     lamD_3M = 1.0 / np.sqrt(4.0 * np.pi * lB_3M * (2 * 3.0 * NA * 1e-24))
     alpha_req_3M = (lamD_3M / 1.70) ** 2
-    # Neat [C2mim][NTf2]: lam_D = 0.0602 nm, lam_S = 8.0 nm -> alpha_req = 5.67e-5 vs Feng et al. (2019) >= 0.15 (>2600x!)
-    lB_IL = (e_C**2 / (4.0 * np.pi * eps0_SI * 12.0 * kB_SI * T)) * 1e9
+    lB_IL = (e_C**2 / (4.0 * np.pi * eps0_SI * 12.0 * kB_SI * T_std)) * 1e9
     lamD_IL = 1.0 / np.sqrt(4.0 * np.pi * lB_IL * (2 * 3.9 * NA * 1e-24))
     alpha_req_IL = (lamD_IL / 8.0) ** 2
     lam_15pct = lamD_IL / np.sqrt(0.15)
-    print(f"\n[1.5] Corollary 1d (Bulk Conductivity / Free-Ion Double Dilemma):")
-    print(f"      3.0 M NaCl: alpha_free_req = {alpha_req_3M:.4e} vs Avni et al. (2022) exp kappa/kappa_0 ~ 0.51 ({0.51/alpha_req_3M:.1f}x discrepancy)")
-    print(f"      Neat IL:    alpha_free_req = {alpha_req_IL:.4e} vs Feng et al. (2019) >= 0.15 ({0.15/alpha_req_IL:.0f}x discrepancy; 15% free -> lam={lam_15pct:.3f} nm)")
-    print(f"      1.0 M LaCl3 (Tilger App. C): I_free/I = 0.003/6.0 = 5.00e-4 (0.05%) vs Avni (2022) Lambda/Lambda_0 ~ 0.63 at 0.07 M.")
+    print("\n[1.5] Model-Specific Corollary 1d (Free-Ion Depletion / Dumbbell-Pair RPA Model Only):")
+    print("      NOTE: Does NOT follow from Theorem 1 for a general bulk pole of smaller weight w_s.")
+    print(f"      3.0 M NaCl: alpha_free_req = {alpha_req_3M:.4e} vs Avni et al. (2022) exp kappa/kappa_0 ~ 0.51 ({0.51/alpha_req_3M:.1f}x mismatch)")
+    print(f"      Neat IL:    alpha_free_req = {alpha_req_IL:.4e} vs Feng et al. (2019) >= 0.15 ({0.15/alpha_req_IL:.0f}x mismatch; 15% free -> lam={lam_15pct:.3f} nm)")
+    print("      1.0 M LaCl3: Tilger et al. (2026) Appendix C I_free=0.003 M (0.05% of I=6.0 M) refers to a surface-induced")
+    print("                   confined structured film, consistent with bulk LaCl3 remaining dissociated (Avni 2022: Lambda/Lambda_0 ~ 0.63 at 0.07 M).")
     assert 0.51 / alpha_req_3M > 70.0 and 0.15 / alpha_req_IL > 2500.0
 
 
 # =============================================================================
-# PILLAR 2: DIRECT FORENSIC REANALYSIS OF CROSS ET AL. (PNAS 2026) ZENODO DATA
+# PILLAR 2: RAW-DATA AUDIT OF CROSS ET AL. (PNAS 2026) ZENODO DATASET
+# Credits Cross et al. for slow-driving fade, large-D reversibility, short-range
+# quasi-static screening, and caution on 4.0 / 2.5 nm fits; presents Fig. 2
+# no-slip offset analysis as compatibility with +/-0.5 nm uncertainty (with both
+# out-of-sample far-field checks and explicit disclosure of in-sample b_eff).
 # =============================================================================
 def run_pillar_2(data):
     print("\n" + "=" * 78)
-    print("PILLAR 2: FORENSIC REANALYSIS OF CROSS ET AL. (PNAS 2026) RAW ZENODO DATA")
+    print("PILLAR 2: RAW-DATA AUDIT OF CROSS ET AL. (PNAS 2026) ZENODO DATASET")
     print("=" * 78)
     print(f"Zenodo DOI: {data['zenodo_doi']} | Fig1 xlsx SHA-256: {data['fig1_xlsx_sha256'][:16]}...")
 
@@ -1271,7 +1632,6 @@ def run_pillar_2(data):
     # -------------------------------------------------------------------------
     R = 3.3e-3
     eta = 0.157
-    C_hydro = 6.0 * np.pi * 0.157 * 3.3  # 9.765955 (mN/m)/(nm/s)*nm
 
     d2a_3      = np.array(data["txt"]["Fig2/FIG2A_FR_3.txt"]["rows"])
     d2a_06     = np.array(data["txt"]["Fig2/FIG2A_FR0_6.txt"]["rows"])
@@ -1282,8 +1642,6 @@ def run_pillar_2(data):
     d2a_fit0015= np.array(data["txt"]["Fig2/Fig2A_fit_exp_0_015nms.txt"]["rows"])
     s2a_3      = np.array(data["txt"]["SI/FigS2A_3nms.txt"]["rows"])
     s2b_06     = np.array(data["txt"]["SI/FigS2B_0_6nms.txt"]["rows"])
-    s3_3       = np.array(data["txt"]["SI/FIGS3_3nms.txt"]["rows"])
-    s3_06      = np.array(data["txt"]["SI/FIGS3_0_6nms.txt"]["rows"])
     s2_ehd     = np.array(data["txt"]["SI/FIGS2AB_elastoHydro.txt"]["rows"])
 
     def exp_lam(arr):
@@ -1295,18 +1653,19 @@ def run_pillar_2(data):
     lam_dep_0015, A_dep_0015 = exp_lam(d2a_fit0015)
     ratio_lam = lam_dep_3 / lam_dep_06
     ratio_sqrtv = np.sqrt(3.0 / 0.6)
-    print(f"\n[2A.1] Audit of Cross et al. Fig. 2 Deposited Fits & Hydrodynamic Baselines:")
+    print("\n[2A.1] Audit of Cross et al. Fig. 2 Deposited Fits vs. Published Text:")
     print(f"       Deposited fits: 3.0 nm/s -> lam={lam_dep_3:.4f} nm (text: 4.0+/-0.5); "
-          f"0.6 nm/s -> lam={lam_dep_06:.4f} nm (text: 2.5+/-0.5!); 0.015 nm/s -> lam={lam_dep_0015:.4f} nm (text: 0.50+/-0.05)")
-    print(f"       Analytical scaling ratio sqrt(v1/v2) = {ratio_sqrtv:.4f} vs deposited lam_3/lam_0.6 = {ratio_lam:.4f} ({abs(ratio_lam-ratio_sqrtv)/ratio_sqrtv:.2%} diff!)")
+          f"0.6 nm/s -> lam={lam_dep_06:.4f} nm (text: 2.5+/-0.5); 0.015 nm/s -> lam={lam_dep_0015:.4f} nm (text: 0.50+/-0.05)")
+    print(f"       Analytical power-law mismatch ratio sqrt(v1/v2) = {ratio_sqrtv:.4f} vs deposited lam_3/lam_0.6 = {ratio_lam:.4f} ({abs(ratio_lam-ratio_sqrtv)/ratio_sqrtv:.2%} diff)")
     assert abs(lam_dep_3 - 3.9848) < 1e-3 and abs(lam_dep_06 - 1.8668) < 1e-3 and abs(lam_dep_0015 - 0.4500) < 1e-3
 
-    # Exact b_dep extraction and point-by-point b_eff(D) inversion
+    # Exact b_dep extraction, out-of-sample far-field check, uncertainty sweep, and in-sample inversion
     b_deps = {}
     v_insts = {}
-    for label, d2a, s2, d_res, cD, cinv, band, win, far in [
-        ("3.0 nm/s", d2a_3,  s2a_3,  d2b_3,  0, 2, (11.9, 17.3), (11.5, 40.0), (25.0, 100.0)),
-        ("0.6 nm/s", d2a_06, s2b_06, d2c_06, 1, 3, (8.2,  12.0), (8.0,  23.0), (25.0, 100.0)),
+    b_far_3 = None
+    for label, d2a, s2, d_res, cD, cinv, band, win, far, b_text in [
+        ("3.0 nm/s", d2a_3,  s2a_3,  d2b_3,  0, 2, (11.9, 17.3), (11.5, 40.0), (25.0, 100.0), 7.8000),
+        ("0.6 nm/s", d2a_06, s2b_06, d2c_06, 1, 3, (8.2,  12.0), (8.0,  23.0), (25.0, 100.0), 6.5000),
     ]:
         m_i, c_i = np.polyfit(s2[:, cD], s2[:, cinv], 1)
         C_dep = 1.0 / m_i
@@ -1315,47 +1674,109 @@ def run_pillar_2(data):
         FR, D_a, st_FR = d2a[:, 0], d2a[:, 1], d2a[:, 2]
         v_inst = st_FR * (D_a - b_dep) / C_dep
         v_insts[label] = v_inst
-        # Verify Fig2B/2C residual == FR - st_FR to machine precision
         diffs = [abs(d_res[i, 0] - (FR[np.argmin(np.abs(D_a - d_res[i, 1]))] - st_FR[np.argmin(np.abs(D_a - d_res[i, 1]))]))
                  for i in range(len(d_res))]
         assert max(diffs) < 1e-12
-        # Point-by-point b_eff(D) in peak positive-residual band
+
+        # Cross-check extracted v_inst directly against SI/FIGS3 (stokes_FR / stokes_S3)
+        s3_key = "SI/FIGS3_3nms.txt" if "3.0" in label else "SI/FIGS3_0_6nms.txt"
+        s3_arr = np.array(data["txt"][s3_key]["rows"])
+        v_s3_diffs = [abs(v_inst[i] - st_FR[i] / s3_arr[j, 2])
+                      for i in range(len(D_a))
+                      for j in [int(np.argmin(np.abs(s3_arr[:, 1] - D_a[i])))]
+                      if abs(s3_arr[j, 1] - D_a[i]) < 1e-6]
+        assert len(v_s3_diffs) > 200 and max(v_s3_diffs) < 1e-6
+
+        # In-sample point-by-point inversion on peak band
         m_band = (D_a >= band[0]) & (D_a <= band[1])
         b_eff = D_a - C_dep * v_inst / FR
         b_mean, b_std = float(np.mean(b_eff[m_band])), float(np.std(b_eff[m_band]))
-        # Residual collapse on positive-residual window using shifted b_shift
-        b_shift = 8.1725 if "3.0" in label else 6.5000
+
+        # Non-circular out-of-sample far-field NLS fit of b on D in [20, 100] nm (outside residual band)
+        m_oos = (D_a >= 20.0) & (D_a <= 100.0)
+        res_oos = minimize_scalar(lambda b: float(np.sum((FR[m_oos] - C_dep * v_inst[m_oos] / (D_a[m_oos] - b)) ** 2)),
+                                  bounds=(b_dep - 2.0, b_dep + 2.0), method="bounded")
+        b_oos = float(res_oos.x)
+        J_oos = C_dep * v_inst[m_oos] / (D_a[m_oos] - b_oos) ** 2
+        se_oos = float(np.sqrt((res_oos.fun / (np.sum(m_oos) - 1)) / np.sum(J_oos**2)))
+
+        # Free-baseline sensitivity check on [20, 100] nm (FR = C*v/(D-b) + c0) to disclose offset coupling
+        def loss_oos_c0(b):
+            pred = C_dep * v_inst[m_oos] / (D_a[m_oos] - b)
+            return float(np.sum((FR[m_oos] - pred - np.mean(FR[m_oos] - pred)) ** 2))
+        res_oos_c0 = minimize_scalar(loss_oos_c0, bounds=(b_dep - 2.0, b_dep + 2.0), method="bounded")
+        b_oos_c0 = float(res_oos_c0.x)
+        c0_oos = float(np.mean(FR[m_oos] - C_dep * v_inst[m_oos] / (D_a[m_oos] - b_oos_c0)))
+        J_mat = np.column_stack([C_dep * v_inst[m_oos] / (D_a[m_oos] - b_oos_c0) ** 2, np.ones(np.sum(m_oos))])
+        se_oos_c0 = float(np.sqrt(((res_oos_c0.fun / (np.sum(m_oos) - 2)) * np.linalg.inv(J_mat.T @ J_mat))[0, 0]))
+
         m_win = (D_a >= win[0]) & (D_a <= win[1])
         m_far = (D_a >= far[0]) & (D_a <= far[1])
         r_orig = FR[m_win] - st_FR[m_win]
-        r_new  = FR[m_win] - C_dep * v_inst[m_win] / (D_a[m_win] - b_shift)
-        r_far_orig = FR[m_far] - st_FR[m_far]
-        r_far_new  = FR[m_far] - C_dep * v_inst[m_far] / (D_a[m_far] - b_shift)
-        # Also evaluate exact local decay length of mismatch Delta(F/R) at band midpoint
+
+        b_ref_shift = 8.1725 if "3.0" in label else 6.5000
         D_mid = float(np.mean(D_a[m_band]))
-        # d(ln v_inst)/dD across band
         dlnv_dD = float(np.polyfit(D_a[m_band], np.log(v_inst[m_band]), 1)[0])
-        lam_alg = 1.0 / (1.0 / (D_mid - b_dep) + 1.0 / (D_mid - b_shift) - dlnv_dD)
-        # Check negative plunge below band
-        if "3.0" in label:
-            j_plunge = np.argmin(np.abs(D_a - 8.14))
-        else:
-            j_plunge = np.argmin(np.abs(D_a - 6.34))
+        lam_alg = 1.0 / (1.0 / (D_mid - b_dep) + 1.0 / (D_mid - b_ref_shift) - dlnv_dD)
+
+        j_plunge = np.argmin(np.abs(D_a - (8.14 if "3.0" in label else 6.34)))
         plunge_val = FR[j_plunge] - st_FR[j_plunge]
-        print(f"\n[2A.2] Hydrodynamic Inversion — {label}:")
-        print(f"       b_dep = {b_dep:.6f} nm, C_dep = {C_dep:.6f}; peak band [{band[0]},{band[1]}] nm (N={np.sum(m_band)}): b_eff = {b_mean:.4f} +/- {b_std:.4f} nm")
-        print(f"       Exact local decay length of delta_b={b_shift-b_dep:+.3f} nm mismatch at D_mid={D_mid:.2f} nm: lam_alg = {lam_alg:.3f} nm")
-        print(f"       Window [{win[0]},{win[1]}] nm (N={np.sum(m_win)}): orig >0.03 mN/m: {np.sum(r_orig>0.03)}/{np.sum(m_win)} (max={np.max(r_orig):+.4f}, RMS={np.sqrt(np.mean(r_orig**2)):.4f})")
-        print(f"       With b={b_shift:.4f} nm (db={b_shift-b_dep:+.4f} nm): >0.03 mN/m: {np.sum(r_new>0.03)}/{np.sum(m_win)} (max={np.max(r_new):+.4f}, RMS={np.sqrt(np.mean(r_new**2)):.4f})")
-        print(f"       Far-field [{far[0]},{far[1]}] nm RMS: orig={np.sqrt(np.mean(r_far_orig**2)):.4f} -> shifted={np.sqrt(np.mean(r_far_new**2)):.4f} mN/m")
-        print(f"       Rigid-Reynolds negative cliff at D={D_a[j_plunge]:.2f} nm: FR-st = {plunge_val:+.2f} mN/m")
+
+        print(f"\n[2A.2] No-Slip Plane Sensitivity & Compatibility — {label} (text b = {b_text:.1f} +/- 0.5 nm):")
+        print(f"       b_dep = {b_dep:.6f} nm, C_dep = {C_dep:.6f} (v_inst vs FIGS3 max err {max(v_s3_diffs):.1e}); in-sample [{band[0]},{band[1]}] nm (N={np.sum(m_band)}): b_eff = {b_mean:.4f} +/- {b_std:.4f} nm")
+        print(f"       Out-of-sample far-field [20,100] nm (N={np.sum(m_oos)}): zero-offset b_far = {b_oos:.4f} +/- {se_oos:.4f} nm | free-offset b_far(c0) = {b_oos_c0:.4f} +/- {se_oos_c0:.4f} nm (c0={c0_oos:+.4f} mN/m)")
+        print(f"       Analytical local decay length of delta_b={b_ref_shift-b_dep:+.3f} nm mismatch at D_mid={D_mid:.2f} nm: lam_alg = {lam_alg:.3f} nm")
+
+        # Report full +/-0.5 nm uncertainty envelope (both positive and negative excursions beyond +/-0.03 mN/m)
         if "3.0" in label:
+            b_far_3 = b_oos
+            test_bs = [
+                ("b_text-0.5=7.300", 7.3000),
+                ("b_text    =7.800", 7.8000),
+                ("b_dep     =8.000", 8.0000),
+                ("b_far(OOS)=8.124", b_oos),
+                ("b_in(IS)  =8.173", b_mean),
+                ("b_text+0.5=8.300", 8.3000),
+            ]
+        else:
+            test_bs = [
+                ("b_text-0.5=6.000", 6.0000),
+                ("b_dep     =6.267", b_dep),
+                ("b_text    =6.500", 6.5000),
+                ("b_text+0.5=7.000", 7.0000),
+            ]
+        print(f"       Envelope on [{win[0]},{win[1]}] nm (N={np.sum(m_win)}):")
+        for tag, bv in test_bs:
+            rv = FR[m_win] - C_dep * v_inst[m_win] / (D_a[m_win] - bv)
+            print(f"         {tag} (db_dep={bv-b_dep:+.3f}, db_txt={bv-b_text:+.3f}): "
+                  f">+0.03: {int(np.sum(rv>0.03)):2d}/{np.sum(m_win)}, <-0.03: {int(np.sum(rv<-0.03)):2d}/{np.sum(m_win)}, "
+                  f"min={np.min(rv):+.4f}, max={np.max(rv):+.4f}, RMS={np.sqrt(np.mean(rv**2)):.4f}")
+        if "0.6" in label:
+            # Also report the clean intermediate band [8.8, 12.0] nm (above EHD flattening onset and below noisy tail)
+            m_mid = (D_a >= 8.8) & (D_a <= 12.0)
+            r_mid_dep = FR[m_mid] - st_FR[m_mid]
+            r_mid_txt = FR[m_mid] - C_dep * v_inst[m_mid] / (D_a[m_mid] - 6.5000)
+            print(f"       Intermediate band [8.8,12.0] nm (N={np.sum(m_mid)}, above EHD onset): "
+                  f"b_dep -> >+0.03={int(np.sum(r_mid_dep>0.03))}/{np.sum(m_mid)} (RMS={np.sqrt(np.mean(r_mid_dep**2)):.4f}) | "
+                  f"b_text=6.500 -> >+0.03={int(np.sum(r_mid_txt>0.03))}/{np.sum(m_mid)}, <-0.03={int(np.sum(r_mid_txt<-0.03))}/{np.sum(m_mid)} "
+                  f"(range [{r_mid_txt.min():+.4f},{r_mid_txt.max():+.4f}], RMS={np.sqrt(np.mean(r_mid_txt**2)):.4f})")
+            assert np.sum(r_mid_txt > 0.03) == 0 and np.sum(r_mid_txt < -0.03) == 0
+        r_far_orig = FR[m_far] - st_FR[m_far]
+        r_far_new  = FR[m_far] - C_dep * v_inst[m_far] / (D_a[m_far] - b_ref_shift)
+        print(f"       Far-field [{far[0]},{far[1]}] nm: mean(FR-st)={np.mean(r_far_orig):+.4f}, RMS orig={np.sqrt(np.mean(r_far_orig**2)):.4f} -> b_ref={np.sqrt(np.mean(r_far_new**2)):.4f} mN/m")
+        print(f"       Rigid-Reynolds negative cliff at D={D_a[j_plunge]:.2f} nm: FR-st = {plunge_val:+.2f} mN/m")
+
+        if "3.0" in label:
+            r_oos = FR[m_win] - C_dep * v_inst[m_win] / (D_a[m_win] - b_oos)
+            r_is  = FR[m_win] - C_dep * v_inst[m_win] / (D_a[m_win] - b_mean)
             assert abs(b_dep - 8.0) < 1e-5 and abs(b_mean - 8.1725) < 5e-3
-            assert np.sum(r_new > 0.03) <= 1 and np.max(r_new) < 0.04
+            assert abs(b_oos - 8.1241) < 1e-3 and np.sum(r_oos > 0.03) == 1
+            assert np.sum(r_is > 0.03) == 0 and np.max(r_is) < 0.02
             assert plunge_val < -45.0
         else:
+            r_txt = FR[m_win] - C_dep * v_inst[m_win] / (D_a[m_win] - 6.5000)
             assert abs(b_dep - 6.2670) < 1e-3 and abs(b_mean - 6.4958) < 5e-3
-            assert np.sum(r_orig > 0.03) == 22 and np.sum(r_new > 0.03) <= 2
+            assert np.sum(r_orig > 0.03) == 22 and np.sum(r_txt > 0.03) <= 2
             assert plunge_val < -20.0
 
     # -------------------------------------------------------------------------
@@ -1388,20 +1809,19 @@ def run_pillar_2(data):
     def lub_matrix(h):
         return -U_int @ (((12.0 * eta) / (r_grid * h**3))[:, None] * C_int)
 
-    # Validate Boussinesq (Hertz) and Reynolds matrix
     a_h = 20e-6
     w_hertz = M_bouss @ np.where(r_grid < a_h, np.sqrt(np.maximum(0.0, 1.0 - (r_grid / a_h) ** 2)), 0.0)
     assert abs(w_hertz[0] - np.pi * a_h / 2.0) / (np.pi * a_h / 2.0) < 1e-2
     p_rig = lub_matrix(20e-9 + r_grid**2 / (2.0 * R)) @ (-np.ones(N_r))
     assert abs((np.sum(area * p_rig) / R) - (6.0 * np.pi * eta * R / 20e-9)) / (6.0 * np.pi * eta * R / 20e-9) < 5e-3
 
-    # Equilibrium 0.015 nm/s disjoining pressure parameters
     lam_eq = lam_dep_0015 * 1e-9
     Pi0_eq = (A_dep_0015 * 1e-3) / (2.0 * np.pi * lam_eq)
 
-    def run_dc_ehd(D_nm, v_nms, b0_nm, E_star_Pa):
+    def run_dc_ehd(D_nm, v_nms, b0_nm, E_star_Pa, return_w0=False):
         w = np.zeros(N_r)
         FR_out = np.zeros(len(D_nm))
+        w0_out = np.zeros(len(D_nm))
         for idx in range(len(D_nm)):
             D_m = D_nm[idx] * 1e-9
             h0 = D_m - b0_nm * 1e-9
@@ -1411,6 +1831,7 @@ def run_pillar_2(data):
                 p = lub_matrix(h) @ (-v_m * np.ones(N_r))
                 w = (1.0 / E_star_Pa) * (M_bouss @ p)
                 FR_out[idx] = (np.sum(area * p) / R) * 1e3
+                w0_out[idx] = w[0] * 1e9
                 continue
             dD = (D_nm[idx - 1] - D_nm[idx]) * 1e-9
             dt = max(dD / max(0.5 * (v_nms[idx - 1] + v_nms[idx]) * 1e-9, 1e-12), 1e-6)
@@ -1442,7 +1863,8 @@ def run_pillar_2(data):
                 w_s = wc
             w = w_s
             FR_out[idx] = (np.sum(area * p_tot) / R) * 1e3
-        return FR_out
+            w0_out[idx] = w[0] * 1e9
+        return (FR_out, w0_out) if return_w0 else FR_out
 
     m3 = (d2a_3[:, 1] <= 60.0) & (d2a_3[:, 1] >= 8.0)
     D3, FR3, st3 = d2a_3[m3, 1], d2a_3[m3, 0], d2a_3[m3, 2]
@@ -1451,31 +1873,41 @@ def run_pillar_2(data):
     D06, FR06, st06 = d2a_06[m06, 1], d2a_06[m06, 0], d2a_06[m06, 2]
     v06 = v_insts["0.6 nm/s"][m06]
 
-    print(f"\n[2A.3] Full Time-Dependent Axisymmetric Boussinesq-Reynolds EHD (with eq. 0.015 nm/s force):")
+    Re_lub = 2.0 * 1360.0 * 3.5e-9 * R / eta
+    assert Re_lub < 1e-6
+    print(f"\n[2A.3] Full Time-Dependent Axisymmetric Boussinesq-Reynolds EHD (Re_lub={Re_lub:.2e} << 1; with eq. 0.015 nm/s force):")
     w3_eval = (D3 >= 9.0) & (D3 <= 40.0)
     w06_eval = (D06 >= 7.0) & (D06 <= 23.0)
     j814 = np.argmin(np.abs(D3 - 8.14))
     j669 = np.argmin(np.abs(D06 - 6.69))
-    print(f"       Rigid-Stokes (Cross b_dep): 3.0(D>=9) RMS={np.sqrt(np.mean((FR3[w3_eval]-st3[w3_eval])**2)):.4f}, "
+    print(f"       Rigid-Stokes (Cross b_dep=8.000/6.267): 3.0(D>=9) RMS={np.sqrt(np.mean((FR3[w3_eval]-st3[w3_eval])**2)):.4f}, "
           f"D=8.14: {FR3[j814]:.2f} vs {st3[j814]:.2f} (err={FR3[j814]-st3[j814]:+.2f}) | "
           f"0.6(D>=7) RMS={np.sqrt(np.mean((FR06[w06_eval]-st06[w06_eval])**2)):.4f}, D=6.69: {FR06[j669]:.2f} vs {st06[j669]:.2f}")
-    for E_GPa in [33.3, 15.0, 10.0]:
-        p3 = run_dc_ehd(D3, v3, 8.20, E_GPa * 1e9)
-        p06 = run_dc_ehd(D06, v06, 6.50, E_GPa * 1e9)
-        rms3 = float(np.sqrt(np.mean((FR3[w3_eval] - p3[w3_eval]) ** 2)))
-        rms06 = float(np.sqrt(np.mean((FR06[w06_eval] - p06[w06_eval]) ** 2)))
-        print(f"       DC EHD E*={E_GPa:4.1f} GPa (b=8.20/6.50): 3.0(D>=9) RMS={rms3:.4f}, "
-              f"D=8.14: {FR3[j814]:.2f} vs {p3[j814]:.2f} (err={FR3[j814]-p3[j814]:+.2f}) | "
-              f"0.6(D>=7) RMS={rms06:.4f}, D=6.69: {FR06[j669]:.2f} vs {p06[j669]:.2f}")
-        if E_GPa == 33.3:
-            # Pure borosilicate elasticity alone eliminates >85% of the -50 mN/m rigid-Stokes blowup!
-            assert abs(FR3[j814] - p3[j814]) < 8.0
-        if E_GPa == 15.0:
-            assert rms3 < 0.09 and rms06 < 0.12
-        if E_GPa == 10.0:
-            assert rms06 < 0.07
+    # Evaluate EHD at unshifted b_dep, out-of-sample/text b_far/6.50, and in-sample/text 8.173/6.50
+    ehd_w0_cross = {}
+    for b3_run, b06_run, btag in [
+        (8.0000, 6.2670, "b_dep=8.00/6.27"),
+        (b_far_3, 6.5000, f"b_far/txt={b_far_3:.2f}/6.50"),
+        (8.1725, 6.5000, "b_in/txt=8.17/6.50"),
+    ]:
+        for E_GPa in [33.3, 15.0, 10.0]:
+            p3, w0_3 = run_dc_ehd(D3, v3, b3_run, E_GPa * 1e9, return_w0=True)
+            p06 = run_dc_ehd(D06, v06, b06_run, E_GPa * 1e9)
+            if b3_run == 8.0000 and E_GPa in (33.3, 15.0):
+                ehd_w0_cross[E_GPa] = float(w0_3[j814])
+            rms3 = float(np.sqrt(np.mean((FR3[w3_eval] - p3[w3_eval]) ** 2)))
+            rms06 = float(np.sqrt(np.mean((FR06[w06_eval] - p06[w06_eval]) ** 2)))
+            print(f"       DC EHD E*={E_GPa:4.1f} GPa ({btag:<19s}): 3.0(D>=9) RMS={rms3:.4f}, "
+                  f"D=8.14 err={FR3[j814]-p3[j814]:+.2f} (w0={w0_3[j814]:.3f} nm) | 0.6(D>=7) RMS={rms06:.4f}, D=6.69 err={FR06[j669]-p06[j669]:+.2f}")
+            if b3_run == 8.0000 and E_GPa == 33.3:
+                assert abs(FR3[j814] - p3[j814]) < 4.0 and w0_3[j814] > 0.35  # >92% cliff relief via ~0.41 nm EHD flattening!
+            if abs(b3_run - b_far_3) < 1e-4 and E_GPa == 15.0:
+                assert rms3 < 0.08
+            if abs(b3_run - 8.1725) < 1e-4 and E_GPa == 15.0:
+                assert rms3 < 0.07
+            if b06_run == 6.5000 and E_GPa == 10.0:
+                assert rms06 < 0.07
 
-    # Also verify SI/FIGS2AB_elastoHydro.txt agrees with measured R_on_alpha to <2% RMS
     invZ_i3 = np.interp(s2a_3[:, 0], s2_ehd[:, 0], s2_ehd[:, 1])
     m_eh3 = (s2a_3[:, 0] >= 10.0) & (s2a_3[:, 0] <= 100.0)
     rel_eh3 = np.sqrt(np.mean((s2a_3[m_eh3, 1] - invZ_i3[m_eh3]) ** 2)) / np.mean(s2a_3[m_eh3, 1])
@@ -1484,8 +1916,9 @@ def run_pillar_2(data):
 
     # -------------------------------------------------------------------------
     # PART 2B: Fig. 1 ([C2mim][NTf2], stepwise crossed-cylinder mica SFA)
+    # Quantifies Cross et al.'s observed large-D reversibility and slow-driving fade.
     # -------------------------------------------------------------------------
-    print(f"\n[2B] Even-Odd (Approach/Retraction) Decomposition — Cross et al. Fig. 1 ([C2mim][NTf2]):")
+    print("\n[2B] Even-Odd (Approach/Retraction) Work Decomposition — Cross et al. Fig. 1 ([C2mim][NTf2]):")
 
     def sort_unique(arr):
         D, F = arr[:, 0], arr[:, 1]
@@ -1507,12 +1940,10 @@ def run_pillar_2(data):
         arr_in, arr_out = np.array(f1[k_in]), np.array(f1[k_out])
         uDin, uFin = sort_unique(arr_in)
         uDout, uFout = sort_unique(arr_out)
-        # Far-field baseline check (D >= 39 nm)
         m_bl_in = uDin >= 39.0
         m_bl_out = uDout >= 39.0
         bl_in = float(np.mean(uFin[m_bl_in])) if np.any(m_bl_in) else np.nan
         bl_out = float(np.mean(uFout[m_bl_out])) if np.any(m_bl_out) else np.nan
-        # Linear & PCHIP even-odd work integrals over [10.5, 38.0] nm
         fin_l = np.interp(D_common, uDin, uFin)
         fout_l = np.interp(D_common, uDout, uFout)
         fin_p = PchipInterpolator(uDin, uFin)(D_common)
@@ -1526,7 +1957,6 @@ def run_pillar_2(data):
         i20 = np.argmin(np.abs(D_common - 20.0))
         W_summary[speed.split()[0]] = (W_in_l, W_out_l)
 
-        # Log-linear & NLS exponential fits + AIC model comparison (for high/fast/mod)
         fit_info = ""
         if "vslow" not in speed:
             for tag, uD, uF in [("in", uDin, uFin), ("out", uDout, uFout)]:
@@ -1546,7 +1976,6 @@ def run_pillar_2(data):
                              f"lam_nls={p_exp[1]:5.2f} nm, A0={p_exp[0]:.3f} mN/m | dAIC(1/(D-b))={dAIC_rey:+6.1f}, dAIC(lin)={dAIC_lin:+6.1f}")
                 assert r2_log > 0.99 and dAIC_rey > 3.0 and dAIC_lin > 30.0
         else:
-            # Extract jump-out slope K/R in vslow_out
             jumps = []
             for k in range(len(arr_out) - 1):
                 dD = arr_out[k + 1, 0] - arr_out[k, 0]
@@ -1560,37 +1989,44 @@ def run_pillar_2(data):
             assert abs(KR_j - 2.922e4) < 500.0
 
         ratio_W = W_out_l / W_in_l
+        ratio_Wp = W_out_p / W_in_p
         print(f"       {speed}: W_in={W_in_l:.4f} (PCHIP {W_in_p:.4f}), W_out={W_out_l:.4f} (PCHIP {W_out_p:.4f}), "
-              f"W_out/W_in={ratio_W:.4f} | F_sym(20)={F_sym[i20]:+.4f}, F_anti(20)={F_anti[i20]:+.4f} | bl_in={bl_in:+.4f}, bl_out={bl_out:+.4f}" + fit_info)
+              f"W_out/W_in={ratio_W:.4f} (PCHIP {ratio_Wp:.4f}) | F_sym(20)={F_sym[i20]:+.4f}, F_anti(20)={F_anti[i20]:+.4f} | bl_in={bl_in:+.4f}, bl_out={bl_out:+.4f}" + fit_info)
 
-    # Assert key even-odd symmetry & 10-hour collapse findings
     assert 1.10 < W_summary["high"][1] / W_summary["high"][0] < 1.12
     assert 0.90 < W_summary["fast"][1] / W_summary["fast"][0] < 0.92
     assert 0.94 < W_summary["mod"][1] / W_summary["mod"][0] < 0.97
-    assert W_summary["vslow"][0] / W_summary["fast"][0] < 0.01  # >99% collapse at 10 h!
-    # Newtonian squeeze-film drag benchmark at high speed (eta=37 mPa.s, R=15 mm, v=0.27 nm/s, D=20 nm)
+    assert W_summary["vslow"][0] / W_summary["fast"][0] < 0.01
     F_hyd_15_b0 = 6.0 * np.pi * 0.037 * 15.0 * 0.27 / 20.0
     F_hyd_15_b42 = 6.0 * np.pi * 0.037 * 15.0 * 0.27 / (20.0 - 4.2)
-    print(f"\n       Newtonian squeeze-film drag benchmark at D=20 nm (R=15 mm, eta=37 mPa.s, v=0.27 nm/s):")
-    print(f"         b=0 nm -> F_hyd/R = +/-{F_hyd_15_b0:.4f} mN/m; b=4.2 nm -> F_hyd/R = +/-{F_hyd_15_b42:.4f} mN/m")
-    print(f"         Measured high-speed F_anti(20 nm) = -0.0088 mN/m (OPPOSITE sign and >16x smaller!)")
-    # Quantitative reconciliation with Lhermerout & Perkin (2018): 2*pi*A = 1.38 +/- 0.13 mN/m, lam = 8.0 +/- 0.5 nm
+    F_hyd_10_b0 = 6.0 * np.pi * 0.037 * 10.0 * 0.27 / 20.0
+    F_hyd_10_b42 = 6.0 * np.pi * 0.037 * 10.0 * 0.27 / (20.0 - 4.2)
+    print("\n       Continuous-approach Newtonian squeeze-film drag benchmark at D=20 nm (eta=37 mPa.s, v=0.27 nm/s):")
+    print(f"         R=15 mm: b=0 -> +/-{F_hyd_15_b0:.4f}, b=4.2 nm -> +/-{F_hyd_15_b42:.4f} mN/m | R=10 mm: b=0 -> +/-{F_hyd_10_b0:.4f}, b=4.2 nm -> +/-{F_hyd_10_b42:.4f} mN/m")
+    print("         Measured high-speed F_anti(20 nm) = -0.0088 mN/m (OPPOSITE sign and >10x-16x smaller!)")
     A_LP = 2.0 * np.pi * 0.22
     print(f"       Reconciliation with Lhermerout & Perkin (2018): 2*pi*A = {A_LP:.3f} mN/m, lam = 8.0+/-0.5 nm "
-          f"vs Cross Fig. 1 fast_in (A0=1.330 mN/m, lam_nls=7.90 nm) — agreement within 4%!")
+          "vs Cross Fig. 1 fast_in (A0=1.330 mN/m, lam_nls=7.90 nm) — agreement within 4%.")
+    return ehd_w0_cross
 
 
 # =============================================================================
-# PILLAR 3: EXACT SPHERE-PLANE DERJAGUIN CURVATURE SCALING & LATERAL BOUNDS
+# PILLAR 3: SPHERE-PLANE CURVATURE SCALING SUPPORTING TILGER ET AL. (2026)
+# Quantitative corroboration of Tilger et al.'s surface-induced confinement
+# interpretation (ruling out geometric Derjaguin attenuation of a bulk mode),
+# lateral-confinement threshold brackets, Poiseuille wall shear rates, and
+# Hertz/JKR + non-contact Boussinesq elastic flattening check vs. mm-scale SFA.
 # =============================================================================
-def run_pillar_3():
+def run_pillar_3(ehd_w0_cross=None):
     print("\n" + "=" * 78)
-    print("PILLAR 3: EXACT SPHERE-PLANE CURVATURE SCALING & LATERAL CONFINEMENT BOUNDS")
+    print("PILLAR 3: SPHERE-PLANE CURVATURE SCALING SUPPORTING TILGER ET AL. (2026)")
     print("=" * 78)
 
-    lam_La = 5.5e-9
+    # Tilger et al. (arXiv:2603.08326v2) at 1.0 M LaCl3 (30 C, eps_r=62.45):
+    # I_free = 0.003 M -> lam_D(I_free) = 4.995 nm ~ 5.0 nm; Fig. 2(a) plots ~3.73 nm (pure DLVO) and ~5.25 nm (extended fit).
+    lam_La = 5.0e-9
     R1, R2 = 2.1e-6, 8.5e-6
-    print("[3.1] Exact Surface-Element Integration (SEI) & Pairwise Yukawa Sphere-Plane Forces (lam=5.5 nm):")
+    print("[3.1] Exact Surface-Element Integration (SEI) & Pairwise Yukawa Sphere-Plane Forces (lam=5.0 nm):")
     for label, Rm in [
         ("Kumar et al. 2022 (R=250 nm)",     250e-9),
         ("Tilger et al. 2026 (R1=2.1 um)",   R1),
@@ -1604,33 +2040,35 @@ def run_pillar_3():
         q2 = quad(lambda t: (1.0 - t / alpha) * np.exp(-t), 60.0, alpha)[0] if alpha > 60.0 else 0.0
         sei_num = q1 + q2
         sei_exact = 1.0 - (1.0 / alpha) * (1.0 - np.exp(-alpha))
+        sei_full = 1.0 - (1.0 / alpha) + (1.0 + 1.0 / alpha) * np.exp(-2.0 * alpha)
         yuk_exact = 1.0 - np.exp(-2.0 * alpha)
-        assert abs(sei_num - sei_exact) < 1e-12
+        assert abs(sei_num - sei_exact) < 1e-12 and abs(sei_full - sei_exact) < 1e-15
         print(f"      {label:<34s}: lam/R={1/alpha:.5e} | SEI F/(2piRW)={sei_exact:.6f} | Yukawa={yuk_exact:.8f}")
 
-    sei_1 = 1.0 - (lam_La / R1) * (1.0 - np.exp(-R1 / lam_La))
-    sei_2 = 1.0 - (lam_La / R2) * (1.0 - np.exp(-R2 / lam_La))
-    rel_diff_12 = abs(sei_2 - sei_1) / sei_2
-    assert rel_diff_12 < 0.0020  # strictly < 0.20%!
-    # Kumar 2022 at 5 M NaCl (Smith lam=3.2 nm and 1.3 nm)
+    print("      Tilger R1=2.1 um vs R2=8.5 um bulk SEI difference across fit range (supporting surface-induced origin):")
+    for lam_nm in [3.73, 5.00, 5.25, 5.50]:
+        lm = lam_nm * 1e-9
+        s1 = 1.0 - (lm / R1) * (1.0 - np.exp(-R1 / lm))
+        s2 = 1.0 - (lm / R2) * (1.0 - np.exp(-R2 / lm))
+        rd = abs(s2 - s1) / s2
+        print(f"        lam={lam_nm:4.2f} nm: SEI(2.1um)={s1:.6f}, SEI(8.5um)={s2:.6f}, rel_diff={rd*100:.4f}% (< 0.20%)")
+        assert rd < 0.0020
+
     sei_Ku_32 = 1.0 - (3.2e-9 / 250e-9) * (1.0 - np.exp(-250.0 / 3.2))
     sei_Ku_13 = 1.0 - (1.3e-9 / 250e-9) * (1.0 - np.exp(-250.0 / 1.3))
-    print(f"      Tilger R1=2.1 um vs R2=8.5 um max bulk SEI difference in F/R: {rel_diff_12*100:.4f}% (< 0.20%!)")
     print(f"      Kumar R=250 nm bulk SEI retention: {sei_Ku_32*100:.2f}% (lam=3.2 nm, 5M NaCl), {sei_Ku_13*100:.2f}% (lam=1.3 nm)")
     assert sei_Ku_32 > 0.985 and sei_Ku_13 > 0.994
 
-    # Lateral confinement radius r_eff(R, h) = sqrt(2 R h) and peak Poiseuille shear rate
     r1_h5, r2_h5 = np.sqrt(2 * R1 * 5e-9) * 1e9, np.sqrt(2 * R2 * 5e-9) * 1e9
     r1_h10, r2_h10 = np.sqrt(2 * R1 * 10e-9) * 1e9, np.sqrt(2 * R2 * 10e-9) * 1e9
     rKu_h5, rKu_h10 = np.sqrt(2 * 250e-9 * 5e-9) * 1e9, np.sqrt(2 * 250e-9 * 10e-9) * 1e9
-    print(f"\n[3.2] Lateral Confinement Threshold Bounds r_eff = sqrt(2 R h):")
+    print("\n[3.2] Lateral Confinement Threshold Bounds r_eff = sqrt(2 R h) (quantifying Tilger et al.'s confinement-size requirement):")
     print(f"      At h=5 nm : Kumar={rKu_h5:.1f} nm | Tilger R1={r1_h5:.1f} nm (NO) < r_crit < Tilger R2={r2_h5:.1f} nm (YES)")
     print(f"      At h=10 nm: Kumar={rKu_h10:.1f} nm | Tilger R1={r1_h10:.1f} nm (NO) < r_crit < Tilger R2={r2_h10:.1f} nm (YES) | "
           f"Cross dSFA={np.sqrt(2*3.3e-3*10e-9)*1e6:.2f} um | Lhermerout={np.sqrt(2*8.85e-3*10e-9)*1e6:.1f} um | Cross SFA={np.sqrt(2*15e-3*10e-9)*1e6:.1f} um")
     assert 204.0 < r1_h10 < 206.0 and 411.0 < r2_h10 < 413.0
 
-    # Hydrodynamic force & max Poiseuille wall shear rate at D = 10 nm and 5 nm for Tilger vs SFA
-    print(f"\n[3.3] Squeeze-Film Hydrodynamic Force & Peak Wall Shear Rate gamma_dot_max = (9*sqrt(3)/16)*(v/D)*sqrt(2R/D):")
+    print("\n[3.3] Squeeze-Film Hydrodynamic Force & Peak Wall Shear Rate gamma_dot_max = (9*sqrt(3)/16)*(v/D)*sqrt(2R/D):")
     for label, eta_s, Rm, v_nms in [
         ("Kumar 2022 (5M NaCl, 60 nm/s)",       0.0015, 250e-9,  60.0),
         ("Tilger 2026 (R1=2.1um, 30 nm/s)",     0.0016, 2.1e-6,  30.0),
@@ -1647,12 +2085,94 @@ def run_pillar_3():
         gd5  = (9.0 * np.sqrt(3.0) / 16.0) * (v_ms / 5e-9) * np.sqrt(2.0 * Rm / 5e-9)
         print(f"      {label:<34s}: F_hyd(10nm)/R={Fh10:8.5f} mN/m | gdot_max(10nm)={gd10:7.1f} s^-1 | gdot_max(5nm)={gd5:7.1f} s^-1")
 
+    # -------------------------------------------------------------------------
+    # [3.4] Elastic Contact (Hertz / JKR) & Non-Contact Boussinesq Flattening Check
+    #       Confirming rigid sphere-plane geometry in Tilger et al.'s silica CP-AFM
+    #       in sharp contrast to mm-scale borosilicate/mica dSFA & SFA.
+    # -------------------------------------------------------------------------
+    E_sil = 72.0e9
+    nu_sil = 0.17
+    E_star_sil = E_sil / (2.0 * (1.0 - nu_sil**2))  # 37.071 GPa (symmetric silica-quartz; crystal quartz is stiffer)
+    H_tilg = 2.25e-21  # Tilger et al. SM Hamaker constant for silica-1M LaCl3-quartz
+    D0_vdw = 0.165e-9
+    W_adh_tilg = H_tilg / (12.0 * np.pi * D0_vdw**2)  # 2.192 mJ/m^2
+
+    # Exact dimensionless Boussinesq profile check for exponential disjoining pressure
+    # Pi(r) = [(F/R)/(2*pi*lam)] exp(-r^2/(2*R*lam)):
+    # w_Bouss(r) = w_Bouss(0) * exp(-r^2/(4*R*lam)) * I_0(r^2/(4*R*lam)), w_Bouss(0) = [(F/R)/E*] sqrt(R/(2*pi*lam)),
+    # giving exact apex curvature flattening eps_flat = |w''(0)| / (1/R) = w_Bouss(0) / (2*lam).
+    def w_dimless_bouss(x):
+        def f_in(t):
+            u = x * (1.0 - t * t)
+            m1 = ((u - x) / (u + x)) ** 2
+            return (4.0 / (np.pi**1.5)) * (u / (u + x)) * ellipkm1(m1) * np.exp(-u * u) * (2.0 * x * t)
+        def f_out(t):
+            u = x + t * t
+            m1 = ((u - x) / (u + x)) ** 2
+            return (4.0 / (np.pi**1.5)) * (u / (u + x)) * ellipkm1(m1) * np.exp(-u * u) * (2.0 * t)
+        q1, _ = quad(f_in, 0.0, 1.0, epsabs=1e-13, epsrel=1e-12)
+        q2, _ = quad(f_out, 0.0, 4.0, epsabs=1e-13, epsrel=1e-12)
+        return q1 + q2
+
+    bouss_prof_err = max(
+        abs(w_dimless_bouss(x) - np.exp(-0.5 * x**2) * i0(0.5 * x**2))
+        for x in (0.05, 0.5, 1.0)
+    )
+    assert bouss_prof_err < 1e-13
+
+    print(f"\n[3.4] Elastic Contact (Hertz / JKR) & Non-Contact Boussinesq Flattening Check (Silica E=72 GPa, nu=0.17 => E*={E_star_sil/1e9:.2f} GPa):")
+    print(f"      Exact Boussinesq profile w(r)/w(0) = exp(-x^2/2) I_0(x^2/2) quadrature check (x=r/sqrt(2Rlam)): max err = {bouss_prof_err:.2e}")
+    print(f"      {'Geometry & Regime':<40s} {'F/R (mN/m)':>10} {'F (nN)':>10} {'a_Hertz(nm)':>11} {'d_Hertz(nm)':>11} {'w_Bouss(nm)':>11} {'eps_flat':>10}")
+    for tag, R_m, E_use, FR_mNm, lam_use in [
+        ("Tilger CP-AFM R1=2.1 um (tail low)",     R1,      E_star_sil, 0.04,             lam_La),
+        ("Tilger CP-AFM R1=2.1 um (tail high)",    R1,      E_star_sil, 1.00,             lam_La),
+        ("Tilger CP-AFM R2=8.5 um (tail low)",     R2,      E_star_sil, 0.04,             lam_La),
+        ("Tilger CP-AFM R2=8.5 um (tail mid)",     R2,      E_star_sil, 0.50,             lam_La),
+        ("Tilger CP-AFM R2=8.5 um (tail high)",    R2,      E_star_sil, 1.00,             lam_La),
+        ("Tilger CP-AFM R2=8.5 um (120 nN setpt)", R2,      E_star_sil, (120e-9 / R2) * 1e3, lam_La),
+        ("Cross dSFA R=3.3 mm (E*=33.3 GPa, 1)",   3.3e-3,  33.3e9,     1.00,                lam_La),
+        ("Cross dSFA R=3.3 mm (D=8.14 nm meas.)",  3.3e-3,  33.3e9,     13.17,               lam_La),
+        ("Mica SFA R=10 mm (bulk E*=33.3 GPa)",    10.0e-3, 33.3e9,     10.00,            lam_La),
+        ("Mica SFA R=10 mm (glue E*=2.0 GPa)",     10.0e-3, 2.0e9,      10.00,            lam_La),
+    ]:
+        FR_Nm = FR_mNm * 1e-3
+        F_N = FR_Nm * R_m
+        a_h = (3.0 * F_N * R_m / (4.0 * E_use)) ** (1.0 / 3.0)
+        d_h = a_h**2 / R_m
+        w_b = (FR_Nm / E_use) * np.sqrt(R_m / (2.0 * np.pi * lam_use))
+        eps_fl = w_b / (2.0 * lam_use)
+        print(f"      {tag:<40s} {FR_mNm:10.3f} {F_N*1e9:10.3f} {a_h*1e9:11.2f} {d_h*1e9:11.5f} {w_b*1e9:11.5f} {eps_fl:10.2e}")
+        if "R1=2.1 um (tail high)" in tag:
+            assert d_h * 1e9 < 0.01 and w_b * 1e9 < 0.0003
+        if "R2=8.5 um (tail mid)" in tag:
+            assert d_h * 1e9 < 0.01 and w_b * 1e9 < 0.0003
+        if "R2=8.5 um (tail high)" in tag:
+            assert d_h * 1e9 < 0.016 and w_b * 1e9 < 0.0005 and eps_fl < 5e-5
+        if "120 nN setpt" in tag:
+            assert d_h * 1e9 < 0.09
+
+    # JKR zero-load contact benchmark (relevant only in hard adhesive contact h -> 0, absent in repulsive tail h >= 5 nm)
+    for tag_j, R_m in [("Tilger R1=2.1 um", R1), ("Tilger R2=8.5 um", R2)]:
+        a0_jkr = (9.0 * np.pi * R_m**2 * W_adh_tilg / (2.0 * E_star_sil)) ** (1.0 / 3.0)
+        d0_jkr = a0_jkr**2 / (3.0 * R_m)
+        F_po = 1.5 * np.pi * R_m * W_adh_tilg
+        print(f"      JKR contact check ({tag_j}, H=2.25e-21 J => W_adh={W_adh_tilg*1e3:.3f} mJ/m^2): "
+              f"F_pulloff={F_po*1e9:.2f} nN, a0={a0_jkr*1e9:.2f} nm, d_JKR(F=0)={d0_jkr*1e9:.4f} nm (contact only)")
+        assert d0_jkr * 1e9 < 0.07
+
+    if ehd_w0_cross:
+        w_tilg_1 = ((1.0e-3 / E_star_sil) * np.sqrt(R2 / (2.0 * np.pi * lam_La))) * 1e9
+        print(f"      Direct EHD contrast: Cross et al. Fig. 2 (R=3.3 mm, D=8.14 nm, 3.0 nm/s) central EHD flattening "
+              f"w_EHD(0) = {ehd_w0_cross[33.3]:.3f} nm (E*=33.3 GPa) / {ehd_w0_cross[15.0]:.3f} nm (E*=15 GPa) — "
+              f"{ehd_w0_cross[33.3]/w_tilg_1:.0f}x-{ehd_w0_cross[15.0]/w_tilg_1:.0f}x larger than Tilger's non-contact w_Bouss(0) = {w_tilg_1:.5f} nm!")
+        assert ehd_w0_cross[33.3] / w_tilg_1 > 900.0
+
 
 if __name__ == "__main__":
     data = load_embedded_zenodo()
     run_pillar_1()
-    run_pillar_2(data)
-    run_pillar_3()
+    ehd_w0_cross = run_pillar_2(data)
+    run_pillar_3(ehd_w0_cross)
     elapsed = time.perf_counter() - T_START
     print("\n" + "=" * 78)
     print(f"ALL ASSERTIONS PASSED! Total runtime: {elapsed:.2f} s")

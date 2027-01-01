@@ -1,102 +1,237 @@
-================================================================================
-PART 1: EXACT IR-INTENSITY <-> HUANG-RHYS IDENTITY & BROOKES (2007) CHECK
-================================================================================
+==========================================================================================
+PART 1: EXACT IR-INTENSITY <-> HUANG-RHYS IDENTITY & BROOKES (2007) / BISHOP-CHEUNG CHECK
+==========================================================================================
   IR unit conversion: 1 (D/A)^2/amu = 42.2561 km/mol (PASS)
   Brookes Eq.(2) == S_from_IR: S = 0.01036468, A_equiv = 4.74 km/mol, rel_err = 1.23e-09 (PASS)
   Harmonic H->D scaling: S_CD / S_CH = 1.362770 == sqrt(13/7) = 1.362770 (PASS)
-  At Brookes G_ref (eps=2): S_CH(1-bond) = 0.00346, S_CD(1-bond) = 0.00471
+  Bishop & Cheung (1982) exp. A_D/A_H: ethane = 0.5181, ethene wag = 0.5134 vs harmonic 7/13 = 0.5385 (PASS)
+  At Brookes G_ref (eps=2, A_CH=31.75 km/mol exp. C6H12): S_CH(1-bond) = 0.00293, S_CD(1-bond) = 0.00399
 
-================================================================================
-PART 2: STRUCTURAL & ELECTROSTATIC AUDIT OF ALL 8 HUMAN OR CRYO-EM STRUCTURES
-================================================================================
+==========================================================================================
+PART 2: STRUCTURAL, ELECTROSTATIC & 3D BOND-VECTOR AUDIT OF ALL 8 CRYO-EM HUMAN ORs
+==========================================================================================
   Cofactor audit across all 8 cryo-EM PDBs (8F76,8HTI,8UXY,8UY0,8UYQ,8UXV,8J46,8W77): ZERO metals/redox cofactors (PASS)
+  3D C-H bond reconstruction vs explicit PDB hydrogens in 8UYQ (XVT): max |d(sum cos^2)| = 0.0355 (PASS)
   8F76 (hOR51E2 (Class I, native) + Propionate, 3.10A):
     Nearest TRP: W85 @ d_COM=29.11A (d_ee=28.20A) | LIG->Galpha=29.38A | W/Y/C max-step=8.05A
     Hopping path: LIG(7.4A) -> TYR279(7.6A) -> TYR251(8.0A) -> TYR291(7.3A) -> G-alpha
-    Bridging W/Y/C (COM) : TYR197-TYR279 R1=7.81 R2=9.79 Ree=13.39A G/Gref=0.0157 S_Br(e=2)=4.06e-05
-    Bridging W/Y/C (atom): TYR197-TYR279 @C3    R1=6.80 R2=9.73 Ree=13.39A G/Gref=0.0255 S_Br(e=2)=6.62e-05 S_CD(e=2)=1.20e-04
-    All W/Y/C/M/H/F(atom): HIS180-MET206 @O1    G/Gref=0.2485 S_Br(e=1)=2.58e-03 S_Br(e=2)=6.44e-04
+    Filter 1 Bridging W/Y/C (COM) : TYR197-TYR279 R1=7.81 R2=9.79 Ree=13.39A G/Gref=0.0157 S_Br(e=2)=4.06e-05
+    Filter 1 Bridging W/Y/C (atom): TYR197-TYR279 @C3    R1=6.80 R2=9.73 Ree=13.39A G/Gref=0.0255 S_Br(e=2)=6.62e-05 S_CD(exp/DFT)=1.02e-04/1.27e-04
+    Filter 2 All W/Y/C/H/M/F(atom): HIS180-MET206 @O1    R1=3.32 R2=9.37 Ree=11.26A G/Gref=0.2485 S_Br(e=2)=6.44e-04 S_CD(exp/DFT)=9.91e-04/1.24e-03
   8HTI (hOR52cs (Class I, cons.) + Octanoate, 2.97A):
     Nearest TRP: W88 @ d_COM=28.67A (d_ee=27.86A) | LIG->Galpha=24.30A | W/Y/C max-step=9.30A
     Hopping path: LIG(7.3A) -> TYR254(9.3A) -> TYR220(6.2A) -> G-alpha
-    Bridging W/Y/C (COM) : TYR200-TYR282 R1=9.53 R2=9.31 Ree=16.08A G/Gref=0.0128 S_Br(e=2)=3.32e-05
-    Bridging W/Y/C (atom): TYR200-TYR282 @C4-C5 R1=9.53 R2=9.25 Ree=16.08A G/Gref=0.0130 S_Br(e=2)=3.38e-05 S_CD(e=2)=6.14e-05
-    All W/Y/C/M/H/F(atom): PHE161-PHE261 @C2    G/Gref=0.2337 S_Br(e=1)=2.42e-03 S_Br(e=2)=6.06e-04
+    Filter 1 Bridging W/Y/C (COM) : TYR200-TYR282 R1=9.53 R2=9.31 Ree=16.08A G/Gref=0.0128 S_Br(e=2)=3.32e-05
+    Filter 1 Bridging W/Y/C (atom): TYR200-TYR282 @C4-C5 R1=9.53 R2=9.25 Ree=16.08A G/Gref=0.0130 S_Br(e=2)=3.38e-05 S_CD(exp/DFT)=5.20e-05/6.51e-05
+    Filter 2 All W/Y/C/H/M/F(atom): PHE161-PHE261 @C2    R1=6.16 R2=3.74 Ree= 8.11A G/Gref=0.2337 S_Br(e=2)=6.06e-04 S_CD(exp/DFT)=9.32e-04/1.17e-03
   8UXY (consOR1 (Class II, cons.) + L-menthol, 3.30A):
     Nearest TRP: W149 @ d_COM=17.77A (d_ee=13.65A) | LIG->Galpha=24.56A | W/Y/C max-step=7.94A
     Hopping path: LIG(7.9A) -> TYR252(7.8A) -> TYR289(5.0A) -> TYR218(6.8A) -> G-alpha
-    Bridging W/Y/C (COM) : TYR252-TYR259 R1=10.41 R2=5.22 Ree=10.32A G/Gref=0.0411 S_Br(e=2)=1.07e-04
-    Bridging W/Y/C (atom): TYR102-TYR259 @C33   R1=12.78 R2=3.96 Ree=13.34A G/Gref=0.1176 S_Br(e=2)=3.05e-04 S_CD(e=2)=5.54e-04
-    All W/Y/C/M/H/F(atom): HIS155-TYR259 @C33   G/Gref=0.1732 S_Br(e=1)=1.80e-03 S_Br(e=2)=4.49e-04
+    Filter 1 Bridging W/Y/C (COM) : TYR252-TYR259 R1=10.41 R2=5.22 Ree=10.32A G/Gref=0.0411 S_Br(e=2)=1.07e-04
+    Filter 1 Bridging W/Y/C (atom): TYR102-TYR259 @C33   R1=12.78 R2=3.96 Ree=13.34A G/Gref=0.1176 S_Br(e=2)=3.05e-04 S_CD(exp/DFT)=4.69e-04/5.87e-04
+    Filter 2 All W/Y/C/H/M/F(atom): HIS155-TYR259 @C33   R1=7.00 R2=3.96 Ree= 9.42A G/Gref=0.1732 S_Br(e=2)=4.49e-04 S_CD(exp/DFT)=6.91e-04/8.65e-04
   8UY0 (consOR2 (Class II, cons.) + S-carvone, 3.20A):
     Nearest TRP: W148 @ d_COM=14.67A (d_ee=12.92A) | LIG->Galpha=23.15A | W/Y/C max-step=7.55A
     Hopping path: LIG(3.9A) -> CYS111(4.7A) -> TYR251(7.6A) -> TYR289(5.2A) -> TYR217(6.6A) -> G-alpha
-    Bridging W/Y/C (COM) : CYS111-TYR258 R1=5.19 R2=5.35 Ree= 9.03A G/Gref=0.1166 S_Br(e=2)=3.02e-04
-    Bridging W/Y/C (atom): CYS201-TYR258 @C7    R1=3.61 R2=5.44 Ree= 8.32A G/Gref=0.2783 S_Br(e=2)=7.21e-04 S_CD(e=2)=1.31e-03
-    All W/Y/C/M/H/F(atom): CYS201-CYS202 @C7    G/Gref=0.3038 S_Br(e=1)=3.15e-03 S_Br(e=2)=7.87e-04
+    Filter 1 Bridging W/Y/C (COM) : CYS111-TYR258 R1=5.19 R2=5.35 Ree= 9.03A G/Gref=0.1166 S_Br(e=2)=3.02e-04
+    Filter 1 Bridging W/Y/C (atom): CYS201-TYR258 @C7    R1=3.61 R2=5.44 Ree= 8.32A G/Gref=0.2783 S_Br(e=2)=7.21e-04 S_CD(exp/DFT)=1.11e-03/1.39e-03
+    Filter 2 All W/Y/C/H/M/F(atom): CYS201-CYS202 @C7    R1=3.61 R2=3.79 Ree= 5.54A G/Gref=0.3038 S_Br(e=2)=7.87e-04 S_CD(exp/DFT)=1.21e-03/1.52e-03
   8UYQ (consOR4 (Class II, cons.) + 2-methylthiazoline, 3.50A):
     Nearest TRP: W148 @ d_COM=14.31A (d_ee=12.11A) | LIG->Galpha=26.22A | W/Y/C max-step=12.52A
     Hopping path: LIG(3.5A) -> TYR72(12.5A) -> TYR286(10.0A) -> G-alpha
-    Bridging W/Y/C (COM) : TYR257-TYR72  R1=5.24 R2=6.44 Ree= 6.95A G/Gref=0.0742 S_Br(e=2)=1.92e-04
-    Bridging W/Y/C (atom): TYR257-TYR72  @CAA   R1=5.32 R2=5.11 Ree= 6.95A G/Gref=0.1357 S_Br(e=2)=3.52e-04 S_CD(e=2)=6.39e-04
-    All W/Y/C/M/H/F(atom): HIS104-MET111 @CAE   G/Gref=0.2375 S_Br(e=1)=2.46e-03 S_Br(e=2)=6.16e-04
+    Filter 1 Bridging W/Y/C (COM) : TYR257-TYR72  R1=5.24 R2=6.44 Ree= 6.95A G/Gref=0.0742 S_Br(e=2)=1.92e-04
+    Filter 1 Bridging W/Y/C (atom): TYR257-TYR72  @CAA   R1=5.32 R2=5.11 Ree= 6.95A G/Gref=0.1357 S_Br(e=2)=3.52e-04 S_CD(exp/DFT)=5.41e-04/6.78e-04
+    Filter 2 All W/Y/C/H/M/F(atom): HIS104-MET111 @CAE   R1=5.76 R2=3.84 Ree= 8.74A G/Gref=0.2375 S_Br(e=2)=6.16e-04 S_CD(exp/DFT)=9.47e-04/1.19e-03
 
-================================================================================
+==========================================================================================
 PART 3: THEOREM 1 — EXACT SINGLE-MODE RATE-CONSTRAINED SNR CEILING
-================================================================================
+==========================================================================================
   Brookes (2007) T=310K benchmark: tau_T0=87.37 ns, tau_T1=1.41 ns, SNR=62.14; at lam=50meV SNR=0.422 < 1 (PASS)
-  Exact closed-form identity SNR_max(lambda_crit^(inv)) == 1 verified to < 1e-12 & numerical grid match (PASS)
-  Cryo-EM bridging W/Y/C Theorem 1 bounds (C-D stretch hw=265.7 meV, k_min=10 s^-1, T=310 K):
-    8F76 (TYR197-TYR279, Ree=13.39A): lam_crit(Br,res/opt)=28.0/38.9 meV | lam_crit(CD,opt/inv)= 73.2/ 292.8 meV | k1_pk=1.61e+03 s^-1 | SNR_max(0.5eV)=0.080
-    8HTI (TYR200-TYR282, Ree=16.08A): lam_crit(Br,res/opt)=26.7/36.4 meV | lam_crit(CD,opt/inv)= 68.1/ 115.3 meV | k1_pk=1.99e+01 s^-1 | SNR_max(0.5eV)=0.002
-    8UXY (TYR102-TYR259, Ree=13.34A): lam_crit(Br,res/opt)=31.6/46.2 meV | lam_crit(CD,opt/inv)= 88.1/ 473.8 meV | k1_pk=7.97e+03 s^-1 | SNR_max(0.5eV)=0.790
-    8UY0 (CYS201-TYR258, Ree= 8.32A): lam_crit(Br,res/opt)=34.1/51.7 meV | lam_crit(CD,opt/inv)= 99.5/1057.7 meV | k1_pk=1.93e+07 s^-1 | SNR_max(0.5eV)=30.839
-    8UYQ (TYR257-TYR72 , Ree= 6.95A): lam_crit(Br,res/opt)=32.0/47.1 meV | lam_crit(CD,opt/inv)= 89.8/ 935.3 meV | k1_pk=6.27e+07 s^-1 | SNR_max(0.5eV)=21.323
+  Exact closed-form identity SNR_max(lambda_crit^(inv)) == 1 verified to < 1e-12 & grid match (PASS)
+  Filter 1: Bridging W/Y/C (single C-D bond hw=265.7 meV, Bishop-Cheung A_CH=31.75 km/mol, k_min=10 s^-1, T=310 K):
+    8F76 (TYR197-TYR279, Ree=13.39A): lam_crit(Br,res/opt)=28.0/38.9 meV | lam_crit(CD,opt/inv)= 71.9/ 278.8 meV | k1_pk=1.36e+03 s^-1 | SNR_max(0.5eV)=0.062
+    8HTI (TYR200-TYR282, Ree=16.08A): lam_crit(Br,res/opt)=26.7/36.4 meV | lam_crit(CD,opt/inv)= 67.0/ 105.7 meV | k1_pk=1.69e+01 s^-1 | SNR_max(0.5eV)=0.001
+    8UXY (TYR102-TYR259, Ree=13.34A): lam_crit(Br,res/opt)=31.6/46.2 meV | lam_crit(CD,opt/inv)= 86.2/ 448.8 meV | k1_pk=6.75e+03 s^-1 | SNR_max(0.5eV)=0.621
+    8UY0 (CYS201-TYR258, Ree= 8.32A): lam_crit(Br,res/opt)=34.1/51.7 meV | lam_crit(CD,opt/inv)= 97.1/1001.3 meV | k1_pk=1.63e+07 s^-1 | SNR_max(0.5eV)=24.828
+    8UYQ (TYR257-TYR72 , Ree= 6.95A): lam_crit(Br,res/opt)=32.0/47.1 meV | lam_crit(CD,opt/inv)= 87.8/ 890.1 meV | k1_pk=5.31e+07 s^-1 | SNR_max(0.5eV)=17.200
+  Filter 2: Unrestricted W/Y/C/H/M/F (single C-D bond hw=265.7 meV, Bishop-Cheung A_CH=31.75 km/mol, k_min=10 s^-1, T=310 K):
+    8F76 (HIS180-MET206, Ree=11.26A): lam_crit(Br,res/opt)=33.8/50.9 meV | lam_crit(CD,opt/inv)= 95.5/ 737.8 meV | k1_pk=2.50e+05 s^-1 | SNR_max(0.5eV)=5.579
+    8HTI (PHE161-PHE261, Ree= 8.11A): lam_crit(Br,res/opt)=33.6/50.5 meV | lam_crit(CD,opt/inv)= 94.7/ 962.6 meV | k1_pk=1.84e+07 s^-1 | SNR_max(0.5eV)=21.602
+    8UXY (HIS155-TYR259, Ree= 9.42A): lam_crit(Br,res/opt)=32.7/48.6 meV | lam_crit(CD,opt/inv)= 90.8/ 785.2 meV | k1_pk=2.23e+06 s^-1 | SNR_max(0.5eV)=8.244
+    8UY0 (CYS201-CYS202, Ree= 5.54A): lam_crit(Br,res/opt)=34.4/52.4 meV | lam_crit(CD,opt/inv)= 98.3/1257.2 meV | k1_pk=8.31e+08 s^-1 | SNR_max(0.5eV)=83.191
+    8UYQ (HIS104-MET111, Ree= 8.74A): lam_crit(Br,res/opt)=33.6/50.6 meV | lam_crit(CD,opt/inv)= 94.9/ 919.2 meV | k1_pk=7.76e+06 s^-1 | SNR_max(0.5eV)=16.848
 
-================================================================================
-PART 4: THEOREM 2 — MULTI-MODE JORTNER-BIXON & QUANTUM OHMIC DROWNING
-================================================================================
+==========================================================================================
+PART 4: THEOREM 2 — MULTI-MODE JORTNER-BIXON & QUANTUM OHMIC GLOBAL MAXIMA
+==========================================================================================
   Closed-form quantum Ohmic g(tau) vs. direct frequency quadrature: rel_err < 1e-10 (PASS)
-  Discrete Bessel multiphonon sum vs. quantum Ohmic (hwc->0) Fourier quadrature: max rel_err = 2.34e-06 (PASS)
+  Discrete Bessel multiphonon sum vs. classical Fourier integral: max_rel_err = 1.06e-09 (PASS)
 
-  Collective cyclopentadecanone-h28 vs -d28 contrast [8F76 native hOR51E2, eps_eff=2]:
-    H28 S=(CH:0.00082, bend:0.00088, CO:0.00070) | D28 S=(CD:0.00112, bend:0.00120, CO:0.00070)
-    lam_out lam_in    hwc | C_max(0..0.6) R_max(0..0.6) | C_max(0..1.0) R_max(0..1.0)
-       0.03   0.00  class |       0.98296      116.3860 |       0.99629      537.4477
-       0.03   0.00  30meV |       0.85101       12.4238 |       0.98250      113.2824
-       0.03   0.18  30meV |       0.00983        1.0198 |       0.01573        1.0320
-       0.10   0.18  30meV |       0.00058        1.0012 |       0.00316        1.0063
-       0.30   0.18  class |       0.00027        1.0005 |       0.00059        1.0012
-       0.30   0.18  25meV |       0.00027        1.0005 |       0.00052        1.0010
-       0.30   0.18  50meV |       0.00027        1.0005 |       0.00040        1.0008
-       0.50   0.18  25meV |       0.00026        1.0005 |       0.00026        1.0005
-       0.70   0.18  25meV |       0.00025        1.0005 |       0.00025        1.0005
+  --- PART 4A (PRIMARY): ACTUAL BOUND LIGANDS IN CRYO-EM POCKETS (ALL-PAIRS + FULL 4D BOX) ---
 
-  Collective cyclopentadecanone-h28 vs -d28 contrast [8UY0 consOR2 bridging (worst-case), eps_eff=2]:
-    H28 S=(CH:0.00898, bend:0.00958, CO:0.00760) | D28 S=(CD:0.01224, bend:0.01305, CO:0.00760)
-    lam_out lam_in    hwc | C_max(0..0.6) R_max(0..0.6) | C_max(0..1.0) R_max(0..1.0)
-       0.03   0.00  class |       0.91090       21.4471 |       0.96681       59.2644
-       0.03   0.00  30meV |       0.78513        8.3080 |       0.94403       34.7347
-       0.03   0.18  30meV |       0.09212        1.2029 |       0.12751        1.2923
-       0.10   0.18  30meV |       0.00613        1.0123 |       0.02980        1.0614
-       0.30   0.18  class |       0.00291        1.0058 |       0.00556        1.0112
-       0.30   0.18  25meV |       0.00293        1.0059 |       0.00493        1.0099
-       0.30   0.18  50meV |       0.00297        1.0060 |       0.00379        1.0076
-       0.50   0.18  25meV |       0.00282        1.0057 |       0.00282        1.0057
-       0.70   0.18  25meV |       0.00276        1.0055 |       0.00276        1.0055
-  Inner-sphere hw_in sensitivity (8UY0, lam_out=0.30, lam_in=0.18, hwc=30meV): 140meV:(0.00292/0.00770), 160meV:(0.00293/0.00594), 180meV:(0.00294/0.00471), 200meV:(0.00294/0.00379) (PASS)
+  >>> 8F76: hOR51E2 (Class I, native) + Propionate (TRUE 4D BOX GLOBAL MAXIMA OVER ALL PAIRS) <<<
+    Filter Regime     IR       Winning Pair (1.0eV)  |  BoxA_Ohm 0.6/1.0 |        BoxA_All 0.6/1.0 (C) |        BoxB_All 0.6/1.0 (C)
+    F1_WYC actual_C   baseline TYR197-TYR279         |  0.009%/ 0.026% |  0.009%/ 0.030% (0.00015) |  0.012%/ 0.173% (0.00086)
+    F1_WYC actual_C   upper    TYR197-TYR279         |  0.017%/ 0.046% |  0.017%/ 0.054% (0.00027) |  0.022%/ 0.308% (0.00154)
+    F1_WYC actual_mid baseline TYR197-TYR279         |  0.009%/ 0.027% |  0.009%/ 0.032% (0.00016) |  0.013%/ 0.182% (0.00091)
+    F1_WYC actual_mid upper    TYR197-TYR279         |  0.017%/ 0.048% |  0.017%/ 0.057% (0.00028) |  0.023%/ 0.324% (0.00162)
+    F1_WYC site_iso   baseline TYR197-TYR279         |  0.008%/ 0.025% |  0.008%/ 0.030% (0.00015) |  0.013%/ 0.179% (0.00089)
+    F1_WYC site_iso   upper    TYR197-TYR279         |  0.015%/ 0.045% |  0.015%/ 0.054% (0.00027) |  0.023%/ 0.319% (0.00159)
+    F1_WYC site_max   baseline TYR197-TYR279         |  0.024%/ 0.073% |  0.024%/ 0.087% (0.00043) |  0.039%/ 0.512% (0.00255)
+    F1_WYC site_max   upper    TYR197-TYR279         |  0.044%/ 0.131% |  0.044%/ 0.156% (0.00078) |  0.069%/ 0.909% (0.00452)
+    F2_ALL actual_C   baseline HIS104-TYR197         |  0.064%/ 0.158% |  0.064%/ 0.187% (0.00093) |  0.081%/ 1.030% (0.00512)
+    F2_ALL actual_C   upper    HIS104-TYR197         |  0.118%/ 0.283% |  0.118%/ 0.333% (0.00166) |  0.144%/ 1.804% (0.00894)
+    F2_ALL actual_mid baseline HIS104-TYR197         |  0.062%/ 0.161% |  0.062%/ 0.189% (0.00095) |  0.076%/ 1.047% (0.00521)
+    F2_ALL actual_mid upper    HIS104-TYR197         |  0.115%/ 0.287% |  0.115%/ 0.337% (0.00168) |  0.135%/ 1.834% (0.00908)
+    F2_ALL site_iso   baseline HIS104-TYR197         |  0.047%/ 0.137% |  0.047%/ 0.162% (0.00081) |  0.074%/ 0.951% (0.00473)
+    F2_ALL site_iso   upper    HIS104-TYR197         |  0.085%/ 0.242% |  0.085%/ 0.287% (0.00143) |  0.130%/ 1.659% (0.00823)
+    F2_ALL site_max   baseline HIS104-TYR197         |  0.136%/ 0.367% |  0.136%/ 0.433% (0.00216) |  0.210%/ 2.409% (0.01190)
+    F2_ALL site_max   upper    HIS104-TYR197         |  0.248%/ 0.641% |  0.248%/ 0.755% (0.00376) |  0.369%/ 4.100% (0.02009)
 
-================================================================================
-PART 5: GANE (2013) STATISTICAL AUDIT, EQUILIBRIUM BIE & IMPURITY BOUNDS
-================================================================================
+  >>> 8HTI: hOR52cs (Class I, cons.) + Octanoate (TRUE 4D BOX GLOBAL MAXIMA OVER ALL PAIRS) <<<
+    Filter Regime     IR       Winning Pair (1.0eV)  |  BoxA_Ohm 0.6/1.0 |        BoxA_All 0.6/1.0 (C) |        BoxB_All 0.6/1.0 (C)
+    F1_WYC actual_C   baseline TYR200-TYR282         |  0.016%/ 0.049% |  0.016%/ 0.059% (0.00029) |  0.026%/ 0.349% (0.00174)
+    F1_WYC actual_C   upper    TYR200-TYR282         |  0.026%/ 0.071% |  0.026%/ 0.084% (0.00042) |  0.035%/ 0.481% (0.00240)
+    F1_WYC actual_mid baseline TYR200-TYR282         |  0.016%/ 0.050% |  0.016%/ 0.059% (0.00029) |  0.026%/ 0.351% (0.00175)
+    F1_WYC actual_mid upper    TYR200-TYR282         |  0.026%/ 0.071% |  0.026%/ 0.085% (0.00042) |  0.035%/ 0.483% (0.00241)
+    F1_WYC site_iso   baseline TYR200-TYR282         |  0.012%/ 0.036% |  0.012%/ 0.043% (0.00021) |  0.019%/ 0.257% (0.00129)
+    F1_WYC site_iso   upper    TYR200-TYR282         |  0.018%/ 0.052% |  0.018%/ 0.062% (0.00031) |  0.025%/ 0.355% (0.00177)
+    F1_WYC site_max   baseline TYR200-TYR282         |  0.035%/ 0.106% |  0.035%/ 0.126% (0.00063) |  0.056%/ 0.746% (0.00372)
+    F1_WYC site_max   upper    TYR200-TYR282         |  0.055%/ 0.153% |  0.055%/ 0.181% (0.00090) |  0.076%/ 1.026% (0.00510)
+    F2_ALL actual_C   baseline PHE161-PHE261(HIS107-PHE261) |  0.194%/ 0.416% |  0.194%/ 0.486% (0.00243) |  0.209%/ 2.555% (0.01261)
+    F2_ALL actual_C   upper    PHE161-PHE261(HIS107-PHE261) |  0.336%/ 0.647% |  0.336%/ 0.753% (0.00375) |  0.336%/ 3.726% (0.01829)
+    F2_ALL actual_mid baseline PHE161-PHE261(HIS107-PHE261) |  0.197%/ 0.428% |  0.197%/ 0.501% (0.00250) |  0.217%/ 2.691% (0.01328)
+    F2_ALL actual_mid upper    PHE161-PHE261(HIS107-PHE261) |  0.339%/ 0.659% |  0.339%/ 0.768% (0.00382) |  0.340%/ 3.839% (0.01883)
+    F2_ALL site_iso   baseline PHE161-PHE261         |  0.111%/ 0.311% |  0.111%/ 0.367% (0.00183) |  0.173%/ 2.075% (0.01027)
+    F2_ALL site_iso   upper    PHE161-PHE261         |  0.181%/ 0.461% |  0.181%/ 0.543% (0.00271) |  0.247%/ 2.951% (0.01454)
+    F2_ALL site_max   baseline HIS107-PHE261         |  0.332%/ 0.736% |  0.332%/ 0.865% (0.00431) |  0.474%/ 4.622% (0.02259)
+    F2_ALL site_max   upper    HIS107-PHE261         |  0.544%/ 1.072% |  0.544%/ 1.255% (0.00623) |  0.676%/ 6.377% (0.03090)
+
+  >>> 8UXY: consOR1 (Class II, cons.) + L-menthol (TRUE 4D BOX GLOBAL MAXIMA OVER ALL PAIRS) <<<
+    Filter Regime     IR       Winning Pair (1.0eV)  |  BoxA_Ohm 0.6/1.0 |        BoxA_All 0.6/1.0 (C) |        BoxB_All 0.6/1.0 (C)
+    F1_WYC actual_C   baseline TYR102-TYR259         |  0.057%/ 0.193% |  0.057%/ 0.229% (0.00115) |  0.104%/ 1.403% (0.00697)
+    F1_WYC actual_C   upper    TYR102-TYR259         |  0.067%/ 0.223% |  0.067%/ 0.265% (0.00132) |  0.120%/ 1.607% (0.00797)
+    F1_WYC actual_mid baseline TYR102-TYR259         |  0.058%/ 0.197% |  0.058%/ 0.235% (0.00117) |  0.107%/ 1.439% (0.00714)
+    F1_WYC actual_mid upper    TYR102-TYR259         |  0.069%/ 0.228% |  0.069%/ 0.271% (0.00135) |  0.123%/ 1.648% (0.00817)
+    F1_WYC site_iso   baseline TYR102-TYR259         |  0.046%/ 0.159% |  0.046%/ 0.190% (0.00095) |  0.087%/ 1.171% (0.00582)
+    F1_WYC site_iso   upper    TYR102-TYR259         |  0.054%/ 0.184% |  0.054%/ 0.219% (0.00109) |  0.100%/ 1.341% (0.00666)
+    F1_WYC site_max   baseline TYR102-TYR259         |  0.138%/ 0.465% |  0.138%/ 0.553% (0.00276) |  0.258%/ 3.347% (0.01646)
+    F1_WYC site_max   upper    TYR102-TYR259         |  0.162%/ 0.535% |  0.162%/ 0.636% (0.00317) |  0.296%/ 3.810% (0.01869)
+    F2_ALL actual_C   baseline HIS155-TYR259         |  0.120%/ 0.394% |  0.120%/ 0.468% (0.00234) |  0.216%/ 2.821% (0.01391)
+    F2_ALL actual_C   upper    HIS155-TYR259         |  0.141%/ 0.454% |  0.141%/ 0.539% (0.00269) |  0.248%/ 3.218% (0.01583)
+    F2_ALL actual_mid baseline HIS155-TYR259         |  0.121%/ 0.401% |  0.121%/ 0.476% (0.00238) |  0.220%/ 2.872% (0.01416)
+    F2_ALL actual_mid upper    HIS155-TYR259         |  0.143%/ 0.462% |  0.143%/ 0.548% (0.00273) |  0.253%/ 3.276% (0.01611)
+    F2_ALL site_iso   baseline HIS155-TYR259         |  0.091%/ 0.309% |  0.091%/ 0.367% (0.00183) |  0.170%/ 2.244% (0.01110)
+    F2_ALL site_iso   upper    HIS155-TYR259         |  0.107%/ 0.356% |  0.107%/ 0.423% (0.00211) |  0.195%/ 2.563% (0.01265)
+    F2_ALL site_max   baseline HIS155-TYR259         |  0.272%/ 0.872% |  0.272%/ 1.035% (0.00515) |  0.501%/ 6.073% (0.02947)
+    F2_ALL site_max   upper    HIS155-TYR259         |  0.321%/ 0.998% |  0.321%/ 1.183% (0.00588) |  0.574%/ 6.854% (0.03314)
+
+  >>> 8UY0: consOR2 (Class II, cons.) + S-carvone (TRUE 4D BOX GLOBAL MAXIMA OVER ALL PAIRS) <<<
+    Filter Regime     IR       Winning Pair (1.0eV)  |  BoxA_Ohm 0.6/1.0 |        BoxA_All 0.6/1.0 (C) |        BoxB_All 0.6/1.0 (C)
+    F1_WYC actual_C   baseline CYS111-TYR277(CYS111-TYR258) |  0.104%/ 0.649% |  0.108%/ 0.721% (0.00359) |  0.126%/ 2.352% (0.01162)
+    F1_WYC actual_C   upper    CYS111-TYR277         |  0.187%/ 1.077% |  0.194%/ 1.192% (0.00593) |  0.223%/ 3.592% (0.01764)
+    F1_WYC actual_mid baseline CYS111-TYR277         |  0.102%/ 0.662% |  0.106%/ 0.738% (0.00367) |  0.125%/ 2.410% (0.01191)
+    F1_WYC actual_mid upper    CYS111-TYR277         |  0.184%/ 1.096% |  0.191%/ 1.215% (0.00604) |  0.221%/ 3.749% (0.01840)
+    F1_WYC site_iso   baseline CYS111-TYR103         |  0.084%/ 0.446% |  0.084%/ 0.506% (0.00252) |  0.084%/ 2.043% (0.01011)
+    F1_WYC site_iso   upper    CYS111-TYR103         |  0.119%/ 0.701% |  0.119%/ 0.786% (0.00392) |  0.133%/ 2.991% (0.01473)
+    F1_WYC site_max   baseline CYS111-TYR103         |  0.252%/ 1.267% |  0.252%/ 1.432% (0.00711) |  0.253%/ 5.558% (0.02704)
+    F1_WYC site_max   upper    CYS111-TYR103         |  0.355%/ 1.945% |  0.355%/ 2.183% (0.01080) |  0.357%/ 7.888% (0.03794)
+    F2_ALL actual_C   baseline CYS111-TYR277(CYS111-TYR258) |  0.104%/ 0.649% |  0.108%/ 0.721% (0.00359) |  0.126%/ 2.352% (0.01162)
+    F2_ALL actual_C   upper    CYS111-TYR277         |  0.187%/ 1.077% |  0.194%/ 1.192% (0.00593) |  0.223%/ 3.592% (0.01764)
+    F2_ALL actual_mid baseline CYS111-TYR277         |  0.102%/ 0.662% |  0.106%/ 0.738% (0.00367) |  0.125%/ 2.410% (0.01191)
+    F2_ALL actual_mid upper    CYS111-TYR277         |  0.184%/ 1.096% |  0.191%/ 1.215% (0.00604) |  0.221%/ 3.749% (0.01840)
+    F2_ALL site_iso   baseline CYS111-TYR103         |  0.084%/ 0.446% |  0.084%/ 0.506% (0.00252) |  0.084%/ 2.043% (0.01011)
+    F2_ALL site_iso   upper    CYS111-TYR103         |  0.119%/ 0.701% |  0.119%/ 0.786% (0.00392) |  0.133%/ 2.991% (0.01473)
+    F2_ALL site_max   baseline CYS111-TYR103         |  0.252%/ 1.267% |  0.252%/ 1.432% (0.00711) |  0.253%/ 5.558% (0.02704)
+    F2_ALL site_max   upper    CYS111-TYR103         |  0.355%/ 1.945% |  0.355%/ 2.183% (0.01080) |  0.357%/ 7.888% (0.03794)
+
+  >>> 8UYQ: consOR4 (Class II, cons.) + 2-methylthiazoline (TRUE 4D BOX GLOBAL MAXIMA OVER ALL PAIRS) <<<
+    Filter Regime     IR       Winning Pair (1.0eV)  |  BoxA_Ohm 0.6/1.0 |        BoxA_All 0.6/1.0 (C) |        BoxB_All 0.6/1.0 (C)
+    F1_WYC actual_C   baseline TYR257-TYR72          |  0.030%/ 0.108% |  0.031%/ 0.128% (0.00064) |  0.061%/ 0.800% (0.00398)
+    F1_WYC actual_C   upper    TYR257-TYR72          |  0.036%/ 0.131% |  0.038%/ 0.157% (0.00078) |  0.074%/ 0.974% (0.00485)
+    F1_WYC actual_mid baseline CYS253-TYR72          |  0.032%/ 0.118% |  0.034%/ 0.141% (0.00071) |  0.068%/ 0.904% (0.00450)
+    F1_WYC actual_mid upper    CYS253-TYR72          |  0.039%/ 0.144% |  0.041%/ 0.172% (0.00086) |  0.083%/ 1.100% (0.00547)
+    F1_WYC site_iso   baseline TYR257-TYR72          |  0.031%/ 0.105% |  0.031%/ 0.124% (0.00062) |  0.056%/ 0.760% (0.00379)
+    F1_WYC site_iso   upper    TYR257-TYR72          |  0.038%/ 0.128% |  0.038%/ 0.152% (0.00076) |  0.069%/ 0.926% (0.00461)
+    F1_WYC site_max   baseline TYR257-TYR72          |  0.093%/ 0.303% |  0.093%/ 0.360% (0.00180) |  0.167%/ 2.149% (0.01063)
+    F1_WYC site_max   upper    TYR257-TYR72          |  0.114%/ 0.369% |  0.114%/ 0.438% (0.00218) |  0.204%/ 2.602% (0.01284)
+    F2_ALL actual_C   baseline CYS253-HIS104         |  0.053%/ 0.190% |  0.054%/ 0.226% (0.00113) |  0.106%/ 1.407% (0.00699)
+    F2_ALL actual_C   upper    CYS253-HIS104         |  0.065%/ 0.231% |  0.066%/ 0.275% (0.00137) |  0.129%/ 1.709% (0.00847)
+    F2_ALL actual_mid baseline CYS253-HIS104         |  0.059%/ 0.190% |  0.059%/ 0.226% (0.00113) |  0.106%/ 1.409% (0.00699)
+    F2_ALL actual_mid upper    CYS253-HIS104         |  0.072%/ 0.231% |  0.072%/ 0.276% (0.00138) |  0.129%/ 1.711% (0.00848)
+    F2_ALL site_iso   baseline HIS104-MET111         |  0.053%/ 0.177% |  0.053%/ 0.211% (0.00105) |  0.096%/ 1.282% (0.00637)
+    F2_ALL site_iso   upper    HIS104-MET111         |  0.065%/ 0.216% |  0.065%/ 0.257% (0.00128) |  0.117%/ 1.559% (0.00773)
+    F2_ALL site_max   baseline HIS104-MET111         |  0.159%/ 0.507% |  0.159%/ 0.602% (0.00300) |  0.284%/ 3.540% (0.01739)
+    F2_ALL site_max   upper    HIS104-MET111         |  0.195%/ 0.615% |  0.195%/ 0.729% (0.00363) |  0.346%/ 4.260% (0.02086)
+
+  Diagnostic sensitivity checks on actual bound ligands:
+    DIAG|8F76_HIS180-MET206_propionate        : BoxA=0.061%/0.219% | BoxB=0.115%/1.260%
+    DIAG|8F76_HIS104-TYR197_COOshift15        : BoxA=0.113%/0.368% | BoxB=0.127%/1.893%
+    DIAG|8UY0_nowag_CYS111-TYR258_baseline    : BoxA=0.077%/0.282% | BoxB=0.124%/1.681%
+    DIAG|8UY0_nowag_CYS111-TYR258_upper       : BoxA=0.101%/0.379% | BoxB=0.171%/2.281%
+    DIAG|8UXY_Lmenthol_d20_TYR102-TYR259      : BoxA=0.068%/0.268% | BoxB=0.122%/1.643%
+
+  --- PART 4B: FINE 1,120-POINT 4D INTERIOR MONOTONICITY VERIFICATION (8UY0 CYS111-TYR277) ---
+    1,120-point BoxA All   [0,0.6]: R-1=0.1937% @ (0.3, 0.18, 0.2, 0.0, 0.3325)
+    1,120-point BoxA All   [0,1.0]: R-1=1.1922% @ (0.3, 0.18, 0.14, 0.0, 1.0)
+    1,120-point BoxA Ohmic [0,1.0]: R-1=1.1868% @ (0.3, 0.18, 0.14, 0.005, 1.0)
+    Interior monotonicity verified: global maxima occur strictly on box boundary (PASS)
+
+  --- PART 4C (SECONDARY): HYPOTHETICAL CYCLOPENTADECANONE-H28/D28 POCKET-GEOMETRY TRANSPLANT ---
+  [NOTE: Neither OR51E2 (8F76) nor consOR2 (8UY0) is shown to bind cyclopentadecanone; OR5AN1 lacks a cryo-EM structure.]
+
+  >>> Hypothetical musk transplant into 8F76 template <<<
+    Filter Orient  IR      Pair             S_CD | BoxA Ohmic 0.6/1.0 |   BoxA All 0.6/1.0 |   BoxB All 0.6/1.0
+    F1_WYC iso_1/3 ExpBC82 TYR197-TYR279 0.00095 |  0.036%/ 0.134% |  0.038%/ 0.159% |  0.076%/  1.01%
+    F1_WYC iso_1/3 DFT_hi  TYR197-TYR279 0.00119 |  0.051%/ 0.178% |  0.051%/ 0.212% |  0.098%/  1.31%
+    F1_WYC max_1.0 ExpBC82 TYR197-TYR279 0.00285 |  0.108%/ 0.389% |  0.113%/ 0.464% |  0.227%/  2.88%
+    F1_WYC max_1.0 DFT_hi  TYR197-TYR279 0.00357 |  0.154%/ 0.516% |  0.154%/ 0.613% |  0.290%/  3.68%
+    F2_ALL iso_1/3 ExpBC82 HIS180-MET206 0.00925 |  0.343%/ 1.146% |  0.360%/ 1.359% |  0.715%/  7.87%
+    F2_ALL iso_1/3 DFT_hi  HIS180-MET206 0.01158 |  0.500%/ 1.490% |  0.500%/ 1.760% |  0.910%/  9.71%
+    F2_ALL max_1.0 ExpBC82 HIS180-MET206 0.02775 |  1.014%/ 2.627% |  1.019%/ 3.081% |  1.981%/ 15.39%
+    F2_ALL max_1.0 DFT_hi  HIS180-MET206 0.03474 |  1.507%/ 3.232% |  1.507%/ 3.768% |  2.481%/ 17.72%
+
+  >>> Hypothetical musk transplant into 8UY0 template <<<
+    Filter Orient  IR      Pair             S_CD | BoxA Ohmic 0.6/1.0 |   BoxA All 0.6/1.0 |   BoxB All 0.6/1.0
+    F1_WYC iso_1/3 ExpBC82 CYS201-TYR258 0.01036 |  0.383%/ 1.263% |  0.402%/ 1.496% |  0.797%/  8.56%
+    F1_WYC iso_1/3 DFT_hi  CYS201-TYR258 0.01297 |  0.560%/ 1.636% |  0.560%/ 1.930% |  1.013%/ 10.52%
+    F1_WYC max_1.0 ExpBC82 CYS201-TYR258 0.03108 |  1.136%/ 2.807% |  1.136%/ 3.286% |  2.187%/ 16.09%
+    F1_WYC max_1.0 DFT_hi  CYS201-TYR258 0.03891 |  1.689%/ 3.420% |  1.689%/ 3.980% |  2.733%/ 18.34%
+    F2_ALL iso_1/3 ExpBC82 CYS201-CYS202 0.01131 |  0.417%/ 1.359% |  0.437%/ 1.609% |  0.866%/  9.13%
+    F2_ALL iso_1/3 DFT_hi  CYS201-CYS202 0.01416 |  0.611%/ 1.756% |  0.611%/ 2.070% |  1.101%/ 11.16%
+    F2_ALL max_1.0 ExpBC82 CYS201-CYS202 0.03393 |  1.241%/ 2.944% |  1.241%/ 3.441% |  2.360%/ 16.59%
+    F2_ALL max_1.0 DFT_hi  CYS201-CYS202 0.04248 |  1.845%/ 3.557% |  1.845%/ 4.133% |  2.942%/ 18.75%
+
+  Brookes lam_out=0.03 eV inner-sphere collapse (8F76 ExpBC82 iso_1/3, [0,0.6 eV]): lam_in=0 R_max=142.94x -> lam_in=0.18 eV R_max=1.0141x
+
+  Exact reproduction of reviewer-flagged legacy (75, 10, 180 km/mol) issue #12653 numbers:
+    8UY0 hw_in=0.14 hwc=30meV   : C_max=0.00770, R_max-1=1.552% (reviewer: ~1.55%) (PASS)
+    8UY0 classical bath         : C_max=0.00556, R_max-1=1.119% (reviewer: ~1.12%) (PASS)
+    8UY0 lam_in=0.10 25meV      : C_max=0.02285, R_max-1=4.676% (reviewer: ~4.68%) (PASS)
+    8F76 lam_in=0.10 25meV      : C_max=0.00255, R_max-1=0.512% (reviewer: ~0.51%) (PASS)
+    8F76 HIS180-MET206 25meV    : C_max=0.00447, R_max-1=0.899% (reviewer: ~0.90%) (PASS)
+
+==========================================================================================
+PART 5: GANE (2013) STATISTICAL AUDIT, EXPERIMENTAL BIE & IMPURITY BOUNDS
+==========================================================================================
   Gane Table 1 (acetophenone-d8): 626/1229 (50.94%), two-sided p = 0.5303 (null; all 5 reported p = exact PMF)
   Gane Table 2 (cyclopentadecanone-d28): 119/132 (90.15%), PMF = 5.917e-23 (pub: 5.9e-23), true 1-sided tail = 6.628e-23
   Gane Table 2 excluding coauthor LT: 107/120 (89.17%), true 1-sided tail = 7.479e-20
-  Equilibrium dispersion BIE [Acetophenone-d8                        , N_D= 8.00]: ddG = 113.6 J/mol, K_H/K_D = 1.0451 (4.51% shift)
-  Equilibrium dispersion BIE [Cyclopentadecanone (91.3% D, Gane NMR) , N_D=25.56]: ddG = 363.0 J/mol, K_H/K_D = 1.1512 (15.12% shift)
-  Equilibrium dispersion BIE [Cyclopentadecanone-d28 (100% D)        , N_D=28.00]: ddG = 397.6 J/mol, K_H/K_D = 1.1668 (16.68% shift)
-  Trace-impurity ceiling (2-AP air threshold 0.02 ng/L vs 200 ng/L musk vapor): x_imp^min = 1.0e-04 (100 ppm) vs 200MHz NMR limit ~5.0e-03 (PASS)
 
-================================================================================
-ALL PC-000808 VERIFICATION CHECKS PASSED CLEANLY IN 6.96 s.
-================================================================================
+  Experimental non-polar partitioning BIE (Salthammer, Grimme et al. 2021, PMC7839723):
+    Direct d15-octanoic acid measurement (d log10 K_HdA = 0.1-0.2): K_H/K_D = 1.259-1.585 (25.9%-58.5% shift)
+    Implied per-D air->nonpolar free energy at 310 K: 39.6-79.1 J/mol/D
+    Illustrative aqueous->hydrophobic pocket range (partial water cancellation, 10-20 J/mol/D):
+    8F76 Propionate-d5                  (N_D= 5.00): aq->pocket(10-20 J/mol/D)=  2.0%-  4.0% | air->nonpolar=  8.0%- 16.6%
+    8UYQ 2-Methylthiazoline-d7          (N_D= 7.00): aq->pocket(10-20 J/mol/D)=  2.8%-  5.6% | air->nonpolar= 11.3%- 24.0%
+    Acetophenone-d8 (Gane T1)           (N_D= 8.00): aq->pocket(10-20 J/mol/D)=  3.2%-  6.4% | air->nonpolar= 13.1%- 27.8%
+    8UY0 (S)-Carvone-d14                (N_D=14.00): aq->pocket(10-20 J/mol/D)=  5.6%- 11.5% | air->nonpolar= 24.0%- 53.7%
+    8HTI Octanoate-d15                  (N_D=15.00): aq->pocket(10-20 J/mol/D)=  6.0%- 12.3% | air->nonpolar= 25.9%- 58.5%
+    8UXY L-Menthol-d19                  (N_D=19.00): aq->pocket(10-20 J/mol/D)=  7.7%- 15.9% | air->nonpolar= 33.9%- 79.2%
+    Cyclopentadecanone (91.3% D, Gane)  (N_D=25.56): aq->pocket(10-20 J/mol/D)= 10.4%- 21.9% | air->nonpolar= 48.0%-119.2%
+    Cyclopentadecanone-d28 (100% D)     (N_D=28.00): aq->pocket(10-20 J/mol/D)= 11.5%- 24.3% | air->nonpolar= 53.7%-136.2%
+  Trace-impurity ceiling (2-AP air threshold 0.02-0.04 ng/L, PMC11640236, vs 200 ng/L musk vapor): x_imp^min = 1.0e-04-2.0e-04 (100-200 ppm) vs 200 MHz 1H NMR limit ~5.0e-03 (PASS)
+
+==========================================================================================
+ALL PC-000808 VERIFICATION CHECKS PASSED CLEANLY IN 40.21 s.
+==========================================================================================

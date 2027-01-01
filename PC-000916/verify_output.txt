@@ -32,25 +32,29 @@ PART 1: THEOREM 1 — ESHELBY NON-MONOTONICITY & MIDDLETON OBSTRUCTION
   SR-Picard (G00=-1, NN=+0.5, NNN=-0.25): G_-/|G(0)| = 1.0000 = O(1) vs 2D Eshelby L=512: 6.150
 
 ==============================================================================
-PART 2: THEOREM 2 — (d_eff, alpha_k)-INDEPENDENT DEPINNING INVARIANTS
+PART 2: THEOREM 2 — CONDITIONAL STS DEPINNING CONSISTENCY INVARIANTS
 ==============================================================================
-  Depinning bounds (all d_eff > 0, all alpha_k in (0,2]):
-    I_STS = (2 - tau)*d_f - 1/nu = zeta >= 0  (purely static, rule-independent)
-    I_dyn = beta / (nu * z) = 1 - zeta/z <= 1,  theta = 0,  beta <= 1
+  Conditional on standard STS monotonic elastic depinning relations
+  (nu^-1 = alpha_k - zeta, d_f = d_eff + zeta with zeta >= 0,
+   tau = 2 - alpha_k/d_f, beta = nu(z - zeta) with z > 0):
+    I_STS = (2 - tau)*d_f - 1/nu = zeta >= 0  (static; holds even for smooth MF)
+    I_dyn = beta / (nu * z) = 1 - zeta/z <= 1
 
   System                               |    I_STS (+-err) | z(STS<0) |   I_dyn (+-err) | z(dyn>1)
   ----------------------------------------------------------------------------------------------
-  1D SR Depinning (Wiese 2022)         | +1.2500+-0.0000 |     [ok] |    0.125+-0.000 |     [ok]
-  2D SR Depinning (Wiese 2022)         | +0.7530+-0.0044 |     [ok] |    0.512+-0.025 |     [ok]
-  3D SR Depinning (Wiese 2022)         | +0.3550+-0.0141 |     [ok] |    0.790+-0.070 |     [ok]
+  1D SR Depinning conj. (Wiese 2022)   | +1.2500+-0.0000 |     [ok] |    0.125+-0.000 |     [ok]
+  1D SR Depinning sim (Wiese 2022)     | +1.2498+-0.0075 |     [ok] |    0.128+-0.003 |     [ok]
+  2D SR Depinning STS (Wiese 2022)     | +0.7530+-0.0037 |     [ok] |    0.512+-0.025 |     [ok]
+  2D SR Depinning sim nu (Wiese 2022)  | +0.7013+-0.0675 |     [ok] |    0.533+-0.038 |     [ok]
+  3D SR Depinning STS (Wiese 2022)     | +0.3550+-0.0134 |     [ok] |    0.790+-0.070 |     [ok]
   4D+ SR Depinning MF (Wiese 2022)     | +0.0000+-0.0000 |     [ok] |    1.000+-0.000 |     [ok]
   1D LR Depinning a_k=1 (Wiese 2022)   | +0.3880+-0.0027 |     [ok] |    0.497+-0.005 |     [ok]
   2D+ LR Depinning MF (Wiese 2022)     | +0.0000+-0.0000 |     [ok] |    1.000+-0.000 |     [ok]
   2D Yielding (Lin et al. 2014)        | -0.1581+-0.0513 |    -3.1s |    2.299+-0.163 |    +8.0s
-  2D Yielding unif (FJ19 + K21 nu)     | -0.1564+-0.0554 |    -2.8s |    2.263+-0.216 |    +5.8s
-  2D Yielding prog (FJ19 + K21 nu)     | -0.1564+-0.0554 |    -2.8s |    3.790+-0.456 |    +6.1s
   2D Yielding (Korchinski 2021)        | -0.2815+-0.0844 |    -3.3s |       ---       |      ---
   3D Yielding (Lin et al. 2014)        | -0.5639+-0.1111 |    -5.1s |    2.949+-0.287 |    +6.8s
+  2D Yielding unif (FJ19 + K21 nu)     | -0.1564+-0.0554 |    -2.8s |    2.263+-0.216 |    +5.8s
+  2D Yielding prog (FJ19 + K21 nu)     | -0.1564+-0.0554 |    -2.8s |    3.790+-0.456 |    +6.1s
 
 ==============================================================================
 PART 3: LEMMA 1 & THEOREMS 3–4 — NONLOCAL LEVY-HEBRAUD-LEQUEUX THEORY
@@ -59,38 +63,58 @@ PART 3: LEMMA 1 & THEOREMS 3–4 — NONLOCAL LEVY-HEBRAUD-LEQUEUX THEORY
 [3A] Exact Fractional Eigenvalue Identity J_mu(a) vs Direct Adaptive Quadrature:
   Verified across 15 (mu, a) pairs including roots a=mu/2, mu/2-1 and mu=1 limit: max |err| = 2.22e-12
 
-[3B-i] Killer Test at mu=1.0, A=0.30 (Refuting Lin & Wyart PRE 2018 Sec. VII):
-  Critical: v_c=1.107931, sigma_c=0.187341, theta_hom=0.22437 (num=0.22067), eta_c(1)=0.22437
-  mu=1.0, eta=0.00: beta=1.0560 (th=1.0000) | D_- exp=1.0000 (th=1.0000) | dsig/(gdot|ln gdot|)=0.3201..0.3231
-  mu=1.0, eta=0.10: beta=1.1329 (th=1.1000) | D_- exp=0.9919 (th=1.0000) | dsig/gdot^(1/1.10)=3.5626..3.1927
-  mu=1.0, eta=0.50: beta=1.5270 (th=1.5000) | D_- exp=0.8098 (th=0.8162) | dsig/gdot^(1/1.50)=1.7689..1.6845
-  mu=1.0, eta=1.00: beta=2.0355 (th=2.0000) | D_- exp=0.6100 (th=0.6122) | dsig/gdot^(1/2.00)=1.4225..1.3720
+[3B-i] Marginal Cauchy Case mu=1.0, A=0.30 (Singular in Jagla Eq. 32; Refutes Lin & Wyart 2018 Sec. VII):
+  Critical: v_c=1.107931 (1+int|x|S2=1.123662), sigma_c=0.187341, theta_hom=0.22437 (num=0.22067), eta_c(1)=0.22437
+  mu=1.0, eta=0.0000: beta=1.0560 (th=1.0000) | D_- exp=1.0000 (th=1.0000) | dsig/(gdot|ln gdot|)=0.3201..0.3231
+  mu=1.0, eta=0.1000: beta=1.1329 (th=1.1000) | D_- exp=0.9919 (th=1.0000) | dsig/gdot^(1/1.10)=3.5626..3.1927
+  mu=1.0, eta=0.2244: beta=1.2499 (th=1.2244) | D_- exp=0.9541 (th=1.0000) | D_-/(gdot|ln gdot|)=0.2689..0.2822 [eta=eta_c]
+  mu=1.0, eta=0.5000: beta=1.5270 (th=1.5000) | D_- exp=0.8098 (th=0.8162) | dsig/gdot^(1/1.50)=1.7689..1.6845
+  mu=1.0, eta=1.0000: beta=2.0355 (th=2.0000) | D_- exp=0.6100 (th=0.6122) | dsig/gdot^(1/2.00)=1.4225..1.3720
+  mu=1.0, eta=1.5000: beta=2.5445 (th=2.5000) | D_- exp=0.4882 (th=0.4897) | dsig/gdot^(1/2.50)=1.2787..1.2421
+  mu=1.0, eta=2.0000: beta=3.0539 (th=3.0000) | D_- exp=0.4070 (th=0.4081) | dsig/gdot^(1/3.00)=1.1921..1.1634
 
-[3B-ii] Nonlocal Regimes mu=0.6 (theta=0), mu=1.3 (theta=0.65), mu=1.5 (theta=0.75):
+[3B-ii] Nonlocal Regimes mu=0.6 (theta=0), mu=1.3 (theta=0.65), mu=1.5 (theta=0.75) up to eta=2.0:
   mu=0.6, eta=0.00: beta=1.0070 (th=1.0000) | D_- exp=0.9928 (th=1.0000)
   mu=0.6, eta=0.15: beta=1.1446 (th=1.1500) | D_- exp=0.8734 (th=0.8696)
   mu=0.6, eta=0.50: beta=1.4979 (th=1.5000) | D_- exp=0.6680 (th=0.6667)
   mu=0.6, eta=1.00: beta=1.9982 (th=2.0000) | D_- exp=0.5016 (th=0.5000)
+  mu=0.6, eta=1.50: beta=2.4982 (th=2.5000) | D_- exp=0.4023 (th=0.4000)
+  mu=0.6, eta=2.00: beta=2.9980 (th=3.0000) | D_- exp=0.3361 (th=0.3333)
   mu=1.3, eta=0.00: beta=1.3093 (th=1.3000) | D_- exp=1.0000 (th=1.0000)
   mu=1.3, eta=0.15: beta=1.4603 (th=1.4500) | D_- exp=0.9916 (th=1.0000)
+  mu=1.3, eta=0.35: beta=1.6626 (th=1.6500) | D_- exp=0.9401 (th=1.0000) | D_-/(gd|ln gd|)=0.6521..0.5995 [eta=eta_c]
   mu=1.3, eta=0.50: beta=1.8145 (th=1.8000) | D_- exp=0.8797 (th=0.9167)
   mu=1.3, eta=1.00: beta=2.3220 (th=2.3000) | D_- exp=0.6929 (th=0.7174)
+  mu=1.3, eta=1.50: beta=2.8313 (th=2.8000) | D_- exp=0.5632 (th=0.5893)
+  mu=1.3, eta=2.00: beta=3.3425 (th=3.3000) | D_- exp=0.4715 (th=0.5000)
   mu=1.5, eta=0.00: beta=1.5083 (th=1.5000) | D_- exp=1.0000 (th=1.0000)
   mu=1.5, eta=0.15: beta=1.6594 (th=1.6500) | D_- exp=0.9822 (th=1.0000)
+  mu=1.5, eta=0.25: beta=1.7602 (th=1.7500) | D_- exp=0.9547 (th=1.0000) | D_-/(gd|ln gd|)=0.3118..0.3201 [eta=eta_c]
   mu=1.5, eta=0.50: beta=2.0122 (th=2.0000) | D_- exp=0.8596 (th=0.8750)
   mu=1.5, eta=1.00: beta=2.5174 (th=2.5000) | D_- exp=0.6912 (th=0.7000)
+  mu=1.5, eta=1.50: beta=3.0249 (th=3.0000) | D_- exp=0.5735 (th=0.5833)
+  mu=1.5, eta=2.00: beta=3.5358 (th=3.5000) | D_- exp=0.4881 (th=0.5000)
 
 [3B-iii] Universal Boundary-Layer Collapse ell^{-theta} P(ell * tx) at mu=1.5, eta=0.5:
   gdot=1e-08, ell=1.00e-04: Phi([-3.  -1.  -0.3 -0.1]) = [0.18047 1.0228  2.36011 2.99574]
   gdot=1e-09, ell=3.16e-05: Phi([-3.  -1.  -0.3 -0.1]) = [0.18489 1.03282 2.3827  3.02375]
   gdot=1e-10, ell=1.00e-05: Phi([-3.  -1.  -0.3 -0.1]) = [0.18807 1.04409 2.40291 3.04405]
   Max relative difference (gdot=1e-9 vs 1e-10): 1.6888e-02 (< 2%)
+  Sub-Cauchy stretched-exp check (mu=0.6, eta=0.5, gdot=1e-9): P/Pc(0+)=[0.902  0.6692 0.3401] vs exp(-u^1.5)=[0.9144 0.7022 0.3679] (max |diff|=0.0330)
+  Sub-Cauchy D_+ vs D_- check (mu=0.6, eta=0.5): D_+ exp=0.6661 (th=0.6667), D_+/D_-=0.3427 = O(1)
 
-[3B-iv] Gaussian HL (mu=2, D=0.20):
+[3B-iii-b] Pre-asymptotic LHL Local Slopes at mu=1.5 in the 2D EPM Window [4e-4 .. 1.28e-2]:
+  LHL mu=1.5, eta=0.0: window beta=1.450 (asymp 1.50), window D_-=1.0000 (asymp 1.0000) | local D_-=[1. 1. 1. 1. 1.]
+  LHL mu=1.5, eta=0.5: window beta=1.910 (asymp 2.00), window D_-=0.7884 (asymp 0.8750) | local D_-=[0.8041 0.7974 0.7896 0.7803 0.7691]
+  LHL mu=1.5, eta=1.0: window beta=2.390 (asymp 2.50), window D_-=0.6164 (asymp 0.7000) | local D_-=[0.6365 0.6282 0.6182 0.606  0.5908]
+
+[3B-iv] Gaussian HL (mu=2, D=0.20, v_c=1.003688 -> 1 as h->0):
   mu=2.0, eta=0.00: beta=1.9986 (th=2.0000) | D_- exp=1.0000 (th=1.0000)
   mu=2.0, eta=0.25: beta=2.2488 (th=2.2500) | D_- exp=0.8888 (th=0.8889)
   mu=2.0, eta=0.50: beta=2.4981 (th=2.5000) | D_- exp=0.7998 (th=0.8000)
   mu=2.0, eta=1.00: beta=2.9952 (th=3.0000) | D_- exp=0.6659 (th=0.6667)
+  mu=2.0, eta=1.50: beta=3.4909 (th=3.5000) | D_- exp=0.5695 (th=0.5714)
+  mu=2.0, eta=2.00: beta=3.9868 (th=4.0000) | D_- exp=0.4963 (th=0.5000)
 
 [3C] Theorem 4 — Threshold-Disorder Universality Boundary k_c(mu):
   Case mu=1.3 (exact k_c = 1 - mu/2 = 0.3500):
@@ -105,22 +129,53 @@ PART 3: LEMMA 1 & THEOREMS 3–4 — NONLOCAL LEVY-HEBRAUD-LEQUEUX THEORY
     k=1.00 (k_c=0.2537): theta=0.2494(th=0.2537) | eta=0.0: beta=1.0552(th=1.0000) | eta=0.5: beta=1.5277(th=1.5000)
 
 ==============================================================================
-PART 4: 2D SPATIAL ESHELBY LIN-EPM — STATIC INVARIANCE & ANOMALOUS D_-(gdot)
+PART 4: 2D SPATIAL ESHELBY LIN-EPM — EXACT CONTINUOUS-TIME MULTI-SEED STUDY
 ==============================================================================
 
-[4A] 2D Eshelby AQS Static Exponents (L=16, 32, 64; zero-mode balanced):
-  eta=0.0: Sigma_c(64)=0.52227, alpha_trig=1.354 (vartheta=0.477), d_f=1.038, I_STS=-0.316 < 0
-  eta=0.5: Sigma_c(64)=0.52393, alpha_trig=1.343 (vartheta=0.490), d_f=1.048, I_STS=-0.295 < 0
-  eta=1.0: Sigma_c(64)=0.52458, alpha_trig=1.382 (vartheta=0.447), d_f=1.015, I_STS=-0.368 < 0
+[4A] 2D Eshelby AQS Static Exponents & Bulk P(x) vs Extremal <x_min> (L=16..128, 16 workers):
+  eta=0.0: Sigma_c(64)=0.52233+-0.00006, Sigma_c(128)=0.52141+-0.00004, <x_min>(64)=0.00326
+           alpha_trig=1.3297+-0.0038 => extremal vartheta=0.5041+-0.0043 | bulk theta_P(x): L=64 0.735+-0.002, L=128 0.696+-0.003
+           d_f=1.0944+-0.0176, direct I_STS = d_f - alpha_trig = -0.2353+-0.0180 < 0
+  eta=0.5: Sigma_c(64)=0.52374+-0.00010, Sigma_c(128)=0.52277+-0.00001, <x_min>(64)=0.00315
+           alpha_trig=1.3423+-0.0041 => extremal vartheta=0.4900+-0.0045 | bulk theta_P(x): L=64 0.722+-0.003, L=128 0.687+-0.003
+           d_f=1.0397+-0.0172, direct I_STS = d_f - alpha_trig = -0.3026+-0.0177 < 0
+  eta=1.0: Sigma_c(64)=0.52467+-0.00010, Sigma_c(128)=0.52363+-0.00005, <x_min>(64)=0.00311
+           alpha_trig=1.3446+-0.0086 => extremal vartheta=0.4874+-0.0095 | bulk theta_P(x): L=64 0.716+-0.003, L=128 0.677+-0.005
+           d_f=1.0203+-0.0143, direct I_STS = d_f - alpha_trig = -0.3243+-0.0166 < 0
 
-[4B] 2D Eshelby Finite-gdot Flow Curves & Anomalous D_-(gdot) at L=64:
-  eta=0.0: beta(AQS)=1.588, beta(3p)=1.725 | D_- exp=0.9922 (LHL~1.000) | <ov> exp=0.1346
-           dsig=[0.0024 0.0037 0.0061 0.009  0.0139], D_-=[0.000946 0.001916 0.003794 0.007495 0.014903], <ov>=[0.0494 0.0526 0.0565 0.0625 0.0723]
-  eta=0.5: beta(AQS)=1.802, beta(3p)=1.613 | D_- exp=0.8290 (LHL~0.835) | <ov> exp=0.2696
-           dsig=[0.0065 0.009  0.0137 0.0199 0.03  ], D_-=[0.003162 0.005716 0.01019  0.017978 0.031539], <ov>=[0.0326 0.038  0.0454 0.0553 0.0688]
-  eta=1.0: beta(AQS)=2.212, beta(3p)=2.141 | D_- exp=0.6517 (LHL~0.668) | <ov> exp=0.3259
-           dsig=[0.0177 0.0239 0.0331 0.0448 0.0619], D_-=[0.012339 0.020076 0.031213 0.049351 0.075313], <ov>=[0.0373 0.0458 0.0576 0.0719 0.0921]
+[4B] 2D Eshelby Exact Continuous-Time Finite-gdot Flow Curves & D_-(gdot):
+
+  eta=0.0 [L=64, 6 gdots x 4 seeds]:
+    beta(3p,6pt) = 1.531+-0.054 [Birge +- 0.125] (Sigma_c,3p=0.52194+-0.00018, chi2/dof=16.11/3)
+    beta(3p,5pt) = 1.377+-0.059 [Birge +- 0.059] (gdot>=8e-4, chi2/dof=1.59/2)
+    beta(AQS)    = 1.250+-0.061 (using AQS Sigma_c(64)=0.52233+-0.00006) | L=128 check: beta(AQS)=1.527
+    D_- exp      = 0.9943+-0.0008 (L=128 check: 0.9959, local=[0.995  0.9967])
+      LHL (mu_eff=1.5) with measured bulk theta_P(x)=0.696: 1.0000 | with measured extremal vartheta=0.504: 1.0000
+      L=64 local D_- slopes [4e-4..1.28e-2]: [0.9991 0.9997 0.9883 0.9973 0.9871]
+    <ov> exp     = 0.1051+-0.0011 | dsig(AQS)=[0.0007 0.0019 0.003  0.0049 0.0076 0.0126], D_-=[0.000382 0.000764 0.001527 0.00303  0.006049 0.01199 ]
+
+  eta=0.5 [L=64, 6 gdots x 4 seeds]:
+    beta(3p,6pt) = 1.782+-0.021 [Birge +- 0.021] (Sigma_c,3p=0.52388+-0.00022, chi2/dof=1.74/3)
+    beta(3p,5pt) = 1.771+-0.033 [Birge +- 0.033] (gdot>=8e-4, chi2/dof=1.54/2)
+    beta(AQS)    = 1.801+-0.017 (using AQS Sigma_c(64)=0.52374+-0.00010) | L=128 check: beta(AQS)=2.001
+    D_- exp      = 0.8226+-0.0008 (L=128 check: 0.8360, local=[0.8436 0.8284])
+      LHL (mu_eff=1.5) with measured bulk theta_P(x)=0.687: 0.8433 | with measured extremal vartheta=0.490: 0.7450
+      L=64 local D_- slopes [4e-4..1.28e-2]: [0.8439 0.8468 0.8273 0.8062 0.7797]
+    <ov> exp     = 0.2791+-0.0008 | dsig(AQS)=[0.0056 0.0084 0.0122 0.0179 0.0262 0.0388], D_-=[0.002623 0.004709 0.008469 0.015027 0.026277 0.045113]
+
+  eta=1.0 [L=64, 6 gdots x 4 seeds]:
+    beta(3p,6pt) = 2.208+-0.022 [Birge +- 0.027] (Sigma_c,3p=0.52477+-0.00039, chi2/dof=4.55/3)
+    beta(3p,5pt) = 2.179+-0.028 [Birge +- 0.029] (gdot>=8e-4, chi2/dof=2.04/2)
+    beta(AQS)    = 2.210+-0.010 (using AQS Sigma_c(64)=0.52467+-0.00010) | L=128 check: beta(AQS)=2.293
+    D_- exp      = 0.6454+-0.0005 (L=128 check: 0.6586, local=[0.6734 0.6437])
+      LHL (mu_eff=1.5) with measured bulk theta_P(x)=0.677: 0.6708 | with measured extremal vartheta=0.487: 0.5950
+      L=64 local D_- slopes [4e-4..1.28e-2]: [0.6893 0.6745 0.6431 0.6228 0.5954]
+    <ov> exp     = 0.3288+-0.0006 | dsig(AQS)=[0.0158 0.0219 0.0297 0.0406 0.0558 0.0762], D_-=[0.010565 0.017035 0.027189 0.042461 0.065386 0.098792]
+
+  Monotonicity check for beta(3p, 6pt formal): (0.5 vs 0.0) = +4.4 sigma, (1.0 vs 0.5) = +14.1 sigma
+  Monotonicity check for beta(3p, 6pt Birge):  (0.5 vs 0.0) = +2.0 sigma, (1.0 vs 0.5) = +12.4 sigma
+  Monotonicity check for beta(3p, 5pt Birge):  (0.5 vs 0.0) = +5.9 sigma, (1.0 vs 0.5) = +9.4 sigma
 
 ==============================================================================
-ALL ASSERTIONS PASSED CLEANLY IN 78.59 s.
+ALL ASSERTIONS PASSED CLEANLY IN 47.45 s.
 ==============================================================================
