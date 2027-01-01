@@ -1,73 +1,164 @@
-====================================================================================
-SECTION 1: THEOREM 1 — BIVARIATE SPECTRAL CO-SEGREGATION & WAGIH-SCHUH Pd(H)
-====================================================================================
-[PASS] Theorem 1 sharp limit vs direct quad: max |err(R_H)|=1.11e-16, max |err(dE/sig)|=2.22e-16
+========================================================================================
+SECTION 1: THEOREM 1 — BIVARIATE SPECTRAL CO-SEGREGATION & PRIMARY DFT X-H CORRELATIONS
+========================================================================================
+Primary-sourced Mai et al. (2026, arXiv:2605.01181) DFT interstitial X-H correlations (6 bcc-Fe CSL GBs):
+  rho(B-H, GB_int) = +0.2208 (N = 535 shared interstitial starting sites)
+  rho(P-H, GB_int) = +0.2394 (N = 489 shared interstitial starting sites)
+  rho(S-H, GB_int) = +0.2603 (N = 472 shared interstitial starting sites)
+  rho(C-H, GB_int) = +0.4901 (N = 532 shared interstitial starting sites)
+  rho(O-H, GB_int) = +0.4930 (N = 518 shared interstitial starting sites)
+  rho(N-H, GB_int) = +0.5775 (N = 531 shared interstitial starting sites)
+  All-21-pair GB_int mean r = +0.4648 | C-N = +0.7303 | P-S = +0.7559
+  DFT GB_int spectral widths: sigma_H = 0.1533 eV (N=545; unique-site 07_df = 0.1162 eV), sigma_C = 0.5271 eV (N=532)
+[PASS] Theorem 1 sharp limit vs direct quad: max |err(R_H)|=2.22e-16, max |err(dE/sig)|=4.44e-16
 [PASS] Plackett monotonicity identity dR_H/drho = -phi_2(zX,zH;rho)/Phi(zH) < 0 verified to < 1e-8
 
-Table 1: Nonlinear steric capacity R_H and apparent shift Delta E_trap^eff / sigma_H at theta_H^(0) = 0.20:
-  thX    rho  R_H(sharp)  dE/sig(sh)   R_H(FD)  R_H(prob)  dE/sig(FD)
- 0.10  -0.50      0.9869     +0.0030    0.9804     0.9826     +0.0083
- 0.10  +0.00      0.9000     -0.0000    0.9000     0.9016     -0.0000
- 0.10  +0.37      0.7906     -0.0339    0.8056     0.8046     -0.0470
- 0.10  +0.78      0.6139     -0.1505    0.6606     0.6535     -0.1896
- 0.10  +0.90      0.5435     -0.2279    0.6056     0.5958     -0.2735
- 0.20  -0.50      0.9578     +0.0087    0.9434     0.9479     +0.0209
- 0.20  +0.00      0.8000     -0.0000    0.8000     0.8018     +0.0000
- 0.20  +0.37      0.6345     -0.0523    0.6567     0.6536     -0.0755
- 0.20  +0.78      0.3723     -0.2076    0.4442     0.4313     -0.2895
- 0.20  +0.90      0.2503     -0.3069    0.3595     0.3413     -0.4231
- 0.35  -0.50      0.8873     +0.0215    0.8615     0.8686     +0.0452
- 0.35  +0.00      0.6500     -0.0000    0.6500     0.6511     +0.0000
- 0.35  +0.37      0.4447     -0.0742    0.4710     0.4657     -0.1117
- 0.35  +0.78      0.1630     -0.2613    0.2352     0.2200     -0.4095
- 0.35  +0.90      0.0598     -0.3693    0.1528     0.1335     -0.6072
-[PASS] Finite-T probit renormalization matches exact 2D GH within max diff 0.0193
+Table 1: Theorem 1 evaluation at illustrative theta_H^(0)=0.20, tau_X=0.15, tau_H=0.25:
+  thX Source / Regime                     rho  R_H(sh)  dE/s(sh)  R_H(FD)  R_H(pb)  dE/s(FD)
+ 0.10 C-H (Mai26 DFT int)             +0.4901   0.7464   -0.0556   0.7684   0.7660   -0.0750
+ 0.10 N-H (Mai26 DFT int)             +0.5775   0.7108   -0.0765   0.7388   0.7353   -0.1011
+ 0.10 Scan: uncorrelated (illus.)     +0.0000   0.9000   -0.0000   0.9000   0.9016   -0.0000
+ 0.10 Scan: 2611.32701 DFT mean       +0.5600   0.7182   -0.0719   0.7449   0.7416   -0.0954
+ 0.10 Scan: 2611.32701 MLIP mean      +0.7800   0.6139   -0.1505   0.6606   0.6535   -0.1896
+ 0.20 B-H (Mai26 DFT int)             +0.2208   0.7065   -0.0248   0.7185   0.7176   -0.0368
+ 0.20 P-H (Mai26 DFT int)             +0.2394   0.6979   -0.0277   0.7111   0.7100   -0.0409
+ 0.20 S-H (Mai26 DFT int)             +0.2603   0.6882   -0.0311   0.7027   0.7013   -0.0458
+ 0.20 C-H (Mai26 DFT int)             +0.4901   0.5699   -0.0827   0.6022   0.5969   -0.1177
+ 0.20 O-H (Mai26 DFT int)             +0.4930   0.5683   -0.0836   0.6008   0.5954   -0.1188
+ 0.20 N-H (Mai26 DFT int)             +0.5775   0.5180   -0.1110   0.5591   0.5520   -0.1566
+ 0.20 Scan: anti-corr (illus.)        -0.5000   0.9578   +0.0087   0.9434   0.9479   +0.0209
+ 0.20 Scan: uncorrelated (illus.)     +0.0000   0.8000   -0.0000   0.8000   0.8018   +0.0000
+ 0.20 Scan: 2611.32701 DFT mean       +0.5600   0.5288   -0.1049   0.5680   0.5612   -0.1482
+ 0.20 Scan: 2611.32701 MLIP mean      +0.7800   0.3723   -0.2076   0.4442   0.4313   -0.2895
+ 0.20 Scan: upper bound (C-N value)   +0.9000   0.2503   -0.3069   0.3595   0.3413   -0.4231
+ 0.35 C-H (Mai26 DFT int)             +0.4901   0.3704   -0.1132   0.4073   0.3995   -0.1705
+ 0.35 N-H (Mai26 DFT int)             +0.5775   0.3128   -0.1482   0.3585   0.3488   -0.2242
+ 0.35 Scan: uncorrelated (illus.)     +0.0000   0.6500   -0.0000   0.6500   0.6511   +0.0000
+ 0.35 Scan: 2611.32701 DFT mean       +0.5600   0.3246   -0.1407   0.3684   0.3591   -0.2126
+ 0.35 Scan: 2611.32701 MLIP mean      +0.7800   0.1630   -0.2613   0.2352   0.2200   -0.4095
 
-Wagih-Schuh (2304.07343) bimodal Pd(H) polycrystal under 25% semi-OCT blocking:
-  T=600K, Xtot=5.00%: clean Xgb=15.822%, E_trap=12.03 kJ/mol | rho=0: dE=-0.42 | rho=0.85: dE=-3.87 kJ/mol (Xc 1.3347%->2.3630%)
-  T=300K, Xtot=1.00%: clean Xgb= 3.919%, E_trap=16.99 kJ/mol | rho=0: dE=-0.47 | rho=0.85: dE=-5.65 kJ/mol (Xc 0.0114%->0.0688%)
-  T=300K, Xtot=0.10%: clean Xgb= 0.393%, E_trap=19.62 kJ/mol | rho=0: dE=-0.24 | rho=0.85: dE=-7.33 kJ/mol (Xc 0.0006%->0.0051%)
-[PASS] Bimodal Pd(H) correlated vs uncorrelated semi-OCT blocking verified (31x larger E_trap shift at 300 K, 0.10%)
+Thermal-width sensitivity (Mai26 DFT widths tau_C(873K)=0.1427, tau_H(300K)=0.1686, thC=0.20, rho_CH=0.4901):
+  R_H(FD) = 0.5901 (vs 0.6022 at illus. widths), dE/sig = -0.0990 (-0.0152 eV)
+[PASS] Primary DFT X-H evaluations & parametric scan verified (probit max diff 0.0193; at rho=0.56, R_H(FD)=0.5680)
 
-====================================================================================
-SECTION 2: THEOREM 2 — SITE-SELECTIVE NQE-SOLUTE AMPLIFICATION (ITO 2026)
-====================================================================================
+Table 1B (Direct Empirical 547-Site Mai 2026 DFT Steric Blocking vs. Bivariate Gaussian Theorem 1, thX=thH0=0.20):
+ Pair    N     r_P     r_S  skewX |  RH_emp  RH_Gau    diff |   dE_emp   dE_Gau | RH_873/300    dE_eV
+  B-H  535 +0.2208 +0.1595  +0.60 |  0.8249  0.7185 +0.1064 |  +0.0012  -0.0368 |     0.8532  -0.0003
+  C-H  532 +0.4901 +0.5419  -0.06 |  0.6134  0.6022 +0.0112 |  -0.0397  -0.1177 |     0.5943  -0.0041
+  N-H  531 +0.5775 +0.5287  +0.55 |  0.5209  0.5591 -0.0383 |  -0.0779  -0.1566 |     0.5127  -0.0062
+  O-H  518 +0.4930 +0.5312  +0.99 |  0.6115  0.6008 +0.0107 |  -0.0177  -0.1188 |     0.6082  -0.0014
+  P-H  489 +0.2394 +0.2506  +1.15 |  0.6177  0.7111 -0.0934 |  -0.1101  -0.0409 |     0.5787  -0.0178
+  S-H  472 +0.2603 +0.3258  +0.96 |  0.6830  0.7027 -0.0197 |  -0.0465  -0.0458 |     0.6729  -0.0074
+[PASS] Direct 547-site empirical DFT validation of Theorem 1 verified (C/N/O/S R_H within 0.011-0.038; B-H vs P-H lower-tail copula split quantified)
+
+Illustrative parametric scan on Wagih-Schuh (2304.07343) bimodal Pd(H) polycrystal
+(blocked fraction and rho_oct are user-chosen scan inputs, not sourced from 2304.07343):
+  T=600K, Xtot=5.00% (clean: Xc=1.3347%, Xgb=15.822%, E_trap=12.03 kJ/mol):
+    block=10% | rho=0.00: dE=-0.15 (Xc=1.4862%) | rho=0.50: dE=-1.00 (Xc=1.6212%) | rho=0.75: dE=-1.70 (Xc=1.7088%) | rho=0.85: dE=-2.05 (Xc=1.7482%)
+    block=25% | rho=0.00: dE=-0.42 (Xc=1.7763%) | rho=0.50: dE=-2.04 (Xc=2.0813%) | rho=0.75: dE=-3.27 (Xc=2.2751%) | rho=0.85: dE=-3.87 (Xc=2.3630%)
+  T=300K, Xtot=1.00% (clean: Xc=0.0114%, Xgb=3.919%, E_trap=16.99 kJ/mol):
+    block=10% | rho=0.00: dE=-0.17 (Xc=0.0133%) | rho=0.50: dE=-1.35 (Xc=0.0187%) | rho=0.75: dE=-2.65 (Xc=0.0251%) | rho=0.85: dE=-3.42 (Xc=0.0291%)
+    block=25% | rho=0.00: dE=-0.47 (Xc=0.0174%) | rho=0.50: dE=-2.56 (Xc=0.0335%) | rho=0.75: dE=-4.54 (Xc=0.0543%) | rho=0.85: dE=-5.65 (Xc=0.0688%)
+  T=300K, Xtot=0.10% (clean: Xc=0.0006%, Xgb=0.393%, E_trap=19.62 kJ/mol):
+    block=10% | rho=0.00: dE=-0.08 (Xc=0.0007%) | rho=0.50: dE=-1.66 (Xc=0.0011%) | rho=0.75: dE=-3.72 (Xc=0.0017%) | rho=0.85: dE=-4.96 (Xc=0.0021%)
+    block=25% | rho=0.00: dE=-0.24 (Xc=0.0009%) | rho=0.50: dE=-2.86 (Xc=0.0019%) | rho=0.75: dE=-5.72 (Xc=0.0036%) | rho=0.85: dE=-7.33 (Xc=0.0051%)
+[PASS] Illustrative bimodal Pd(H) parametric scan verified
+
+========================================================================================
+SECTION 2: THEOREM 2 — NQE AMPLIFICATION & JOINT SHIFT-VS-AREAL-DENSITY AUDIT (ITO 2026)
+========================================================================================
 Ito 2026 harmonic dE_Q: TET=0.024, OCT=0.059, large-OCT=0.071 eV => ddE_Q = 0.035..0.047 eV
 Quantum OCT/TET Boltzmann amplification Lambda_Q(300 K) = 3.87x .. 6.16x (GCMC boost = 2.50x)
-OCT-blocking sensitivity amplification ratio (at f_OCT^cl=0.50): 1.59x .. 1.72x (dilute limit: 3.87x .. 6.16x)
 Trace C (10 wt ppm = 46.49 appm, Erhart-Grabke -76 kJ/mol): theta_C = 0.621 (873K), 0.810 (800K), 0.956 (700K)
-Two-mode OCT fraction (f_cl=0.50): 0.795->0.595 (873K, Lam=3.87) | 0.860->0.539 (800K, Lam=6.16)
-  => Quantum-surplus-only lower bound: -0.0070 to -0.0151 eV (full OCT evacuation: -0.035 to -0.047 eV)
-  => Exact Theorem 1 spectral shift at thC=0.621, rho=0.78, thH0=0.20: R_H=0.0536, dE_trap/sigma_H = -0.6186
-[PASS] Section 2 NQE-solute amplification and trace-C shift verified
 
-====================================================================================
-SECTION 3: THEOREMS 3-5 — THREE-CHANNEL DECOMPOSITION & FAST-VS-SLOW KL LAW
-====================================================================================
+Two-mode sensitivity scan over illustrative classical OCT fraction f_OCT^cl:
+  f_OCT^cl=0.10: sens ratio = 3.01x..4.06x | dE_Q(873K) = -0.0056..-0.0094 eV | dE_Q(800K) = -0.0079..-0.0137 eV
+  f_OCT^cl=0.25: sens ratio = 2.25x..2.69x | dE_Q(873K) = -0.0082..-0.0110 eV | dE_Q(800K) = -0.0128..-0.0184 eV
+  f_OCT^cl=0.50: sens ratio = 1.59x..1.72x | dE_Q(873K) = -0.0070..-0.0075 eV | dE_Q(800K) = -0.0130..-0.0151 eV
+  f_OCT^cl=0.75: sens ratio = 1.23x..1.26x | dE_Q(873K) = -0.0037..-0.0035 eV | dE_Q(800K) = -0.0081..-0.0080 eV
+
+Joint Shift (eV) vs Areal-Density Trade-Off (exp: Gamma_H = 2.3-2.9 nm^-2, E_trap ~ 0.45 eV; NQC-PACE Mid = 2.40 nm^-2, ~0.48 eV):
+  [A] Fixed bulk mu_H (illus. thH0=0.20, tauC=0.15, tauH=0.25; Gamma_H = R_H * 2.40 nm^-2):
+    thC=0.100, rho=0.490 (Mai26 C-H int ): R_H=0.7684 => Gamma=1.844 nm^-2 | dE/s=-0.0750 => -0.0115 eV (sig=0.153), -0.0087 eV (sig=0.116)
+    thC=0.100, rho=0.560 (2611 DFT mean ): R_H=0.7449 => Gamma=1.788 nm^-2 | dE/s=-0.0954 => -0.0146 eV (sig=0.153), -0.0111 eV (sig=0.116)
+    thC=0.100, rho=0.780 (2611 MLIP mean): R_H=0.6606 => Gamma=1.585 nm^-2 | dE/s=-0.1896 => -0.0291 eV (sig=0.153), -0.0220 eV (sig=0.116)
+    thC=0.200, rho=0.490 (Mai26 C-H int ): R_H=0.6022 => Gamma=1.445 nm^-2 | dE/s=-0.1177 => -0.0180 eV (sig=0.153), -0.0137 eV (sig=0.116)
+    thC=0.200, rho=0.560 (2611 DFT mean ): R_H=0.5680 => Gamma=1.363 nm^-2 | dE/s=-0.1482 => -0.0227 eV (sig=0.153), -0.0172 eV (sig=0.116)
+    thC=0.200, rho=0.780 (2611 MLIP mean): R_H=0.4442 => Gamma=1.066 nm^-2 | dE/s=-0.2895 => -0.0444 eV (sig=0.153), -0.0336 eV (sig=0.116)
+    thC=0.350, rho=0.490 (Mai26 C-H int ): R_H=0.4073 => Gamma=0.977 nm^-2 | dE/s=-0.1705 => -0.0261 eV (sig=0.153), -0.0198 eV (sig=0.116)
+    thC=0.350, rho=0.560 (2611 DFT mean ): R_H=0.3684 => Gamma=0.884 nm^-2 | dE/s=-0.2126 => -0.0326 eV (sig=0.153), -0.0247 eV (sig=0.116)
+    thC=0.350, rho=0.780 (2611 MLIP mean): R_H=0.2352 => Gamma=0.564 nm^-2 | dE/s=-0.4095 => -0.0628 eV (sig=0.153), -0.0476 eV (sig=0.116)
+    thC=0.621, rho=0.490 (Mai26 C-H int ): R_H=0.1620 => Gamma=0.389 nm^-2 | dE/s=-0.2619 => -0.0402 eV (sig=0.153), -0.0304 eV (sig=0.116)
+    thC=0.621, rho=0.560 (2611 DFT mean ): R_H=0.1337 => Gamma=0.321 nm^-2 | dE/s=-0.3231 => -0.0495 eV (sig=0.153), -0.0375 eV (sig=0.116)
+    thC=0.621, rho=0.780 (2611 MLIP mean): R_H=0.0536 => Gamma=0.129 nm^-2 | dE/s=-0.6186 => -0.0948 eV (sig=0.153), -0.0719 eV (sig=0.116)
+  [B] Matched areal density (hold theta_H = 0.20 so Gamma_H remains 2.40 nm^-2 by raising mu_H):
+    thC=0.100, rho=0.490 (Mai26 C-H int ): dmu/s=+0.197 (cH x3.2e+00) | dE/s=-0.1990 => -0.0305 eV (sig=0.153), -0.0231 eV (sig=0.116)
+    thC=0.200, rho=0.490 (Mai26 C-H int ): dmu/s=+0.376 (cH x9.3e+00) | dE/s=-0.3520 => -0.0540 eV (sig=0.153), -0.0409 eV (sig=0.116)
+    thC=0.350, rho=0.490 (Mai26 C-H int ): dmu/s=+0.667 (cH x5.2e+01) | dE/s=-0.5821 => -0.0892 eV (sig=0.153), -0.0676 eV (sig=0.116)
+    thC=0.621, rho=0.490 (Mai26 C-H int ): dmu/s=+1.464 (cH x5.9e+03) | dE/s=-1.1273 => -0.1728 eV (sig=0.153), -0.1310 eV (sig=0.116)
+    thC=0.621, rho=0.560 (2611 DFT mean ): dmu/s=+1.528 (cH x8.6e+03) | dE/s=-1.2164 => -0.1865 eV (sig=0.153), -0.1413 eV (sig=0.116)
+    thC=0.621, rho=0.780 (2611 MLIP mean): dmu/s=+1.723 (cH x2.7e+04) | dE/s=-1.5233 => -0.2336 eV (sig=0.153), -0.1770 eV (sig=0.116)
+[PASS] Section 2 NQE amplification and joint shift-vs-areal-density trade-off verified
+
+========================================================================================
+SECTION 3: THEOREMS 3-5 — REVISED SCHULER 2019 P-H AUDIT (PH4 EXCLUDED, 18 STABLE SITES)
+========================================================================================
 [PASS] Zero-GB-H slow-fracture collapse: theta_GB=2.76e-08, dW_fast=-0.000000 eV, dW_slow=-0.450000 eV, kBT*KL=0.450000 eV
 
-Table 2: Schuler et al. (2019, arXiv:1903.08406) exact DFT+ZPE P+H fast vs slow fracture audit:
- T(K)  cH(appm)   N_H0   N_HP  dW_fast0  dW_fastP      Ch2      Ch3  dW_slow0  dW_slowP   KL_gap  Flip?
-  300    0.0001  0.952  0.800   -0.2951   -0.2911  +0.0470  -0.0431   -0.3087   -0.3862   0.0950    YES
-  300    0.0100  0.999  0.998   -0.3098   -0.3630  +0.0006  -0.0538   -0.3100   -0.3919   0.0289     no
-  300    1.0000  1.000  1.000   -0.3100   -0.3639  +0.0000  -0.0539   -0.3100   -0.3919   0.0281     no
-  300   10.0000  1.000  1.000   -0.3100   -0.3639  +0.0000  -0.0539   -0.3100   -0.3919   0.0280     no
-  450    0.0100  0.340  0.126   -0.1054   -0.0448  +0.0665  -0.0059   -0.2682   -0.2995   0.2547    YES
-  450    1.0000  0.981  0.935   -0.3041   -0.3336  +0.0143  -0.0438   -0.3093   -0.3773   0.0437     no
-  450   10.0000  0.998  0.993   -0.3094   -0.3544  +0.0015  -0.0465   -0.3099   -0.3797   0.0253     no
-  600    1.0000  0.454  0.217   -0.1407   -0.0765  +0.0736  -0.0094   -0.2693   -0.2925   0.2160    YES
-  600   10.0000  0.893  0.734   -0.2767   -0.2594  +0.0491  -0.0317   -0.3041   -0.3555   0.0961    YES
-[PASS] Exact 3-channel & many-body KL identities (<1e-13); 300 K 1 appm H-embrittlement amplified +17.4% (fast) / +26.4% (slow)
+Table 3A (Model A — Saturated 1-H-per-P-cluster, 18 stable sites without PH4, 18-site clean ref):
+ T(K)  cH(appm)    NH0    NHP     dWf0     dWfP     ddWf      Ch2      Ch3     dWs0     dWsP     ddWs   kT*KL  Flip
+  300    0.0001  0.944  0.800  -0.2927  -0.2911  +0.0016  +0.0447  -0.0431  -0.3085  -0.3862  -0.0776  0.0950   YES
+  300    0.0100  0.999  0.998  -0.3098  -0.3630  -0.0532  +0.0006  -0.0538  -0.3100  -0.3919  -0.0819  0.0289    no
+  300    1.0000  1.000  1.000  -0.3100  -0.3639  -0.0539  +0.0000  -0.0539  -0.3100  -0.3919  -0.0819  0.0281    no
+  300   10.0000  1.000  1.000  -0.3100  -0.3639  -0.0539  +0.0000  -0.0539  -0.3100  -0.3919  -0.0819  0.0280    no
+  450    0.0100  0.306  0.126  -0.0949  -0.0448  +0.0501  +0.0560  -0.0059  -0.2641  -0.2995  -0.0353  0.2547   YES
+  450    1.0000  0.978  0.935  -0.3031  -0.3336  -0.0305  +0.0133  -0.0438  -0.3091  -0.3773  -0.0682  0.0437    no
+  450   10.0000  0.998  0.993  -0.3093  -0.3544  -0.0451  +0.0014  -0.0465  -0.3099  -0.3797  -0.0697  0.0253    no
+  600    1.0000  0.416  0.216  -0.1290  -0.0765  +0.0525  +0.0619  -0.0094  -0.2648  -0.2925  -0.0276  0.2160   YES
+  600   10.0000  0.877  0.734  -0.2719  -0.2593  +0.0125  +0.0442  -0.0317  -0.3032  -0.3555  -0.0523  0.0962   YES
+[PASS] Model A (18-site saturated 1-H): all 4 sign reversals survive removing PH4; 300 K 1 appm = +17.38% (fast) / +26.43% (slow)
 
-====================================================================================
+Table 3B (Model B — Multi-H independent-site lattice gas, 0..18 H, J_HH=0, 18 stable sites without PH4):
+ T(K)  cH(appm)    NH0    NHP     dWf0     dWfP     ddWf      Ch2      Ch3     dWs0     dWsP     ddWs   kT*KL  Flip
+  300    0.0001   8.72   2.85  -2.7045  -1.0215  +1.6830  +1.8199  -0.1369  -5.2430  -3.9870  +1.2560  2.9654    no
+  300    0.0100  17.81  11.62  -5.5213  -4.0114  +1.5099  +1.9185  -0.4086  -5.5751  -5.1323  +0.4427  1.1210    no
+  300    0.5000  18.00  13.82  -5.5788  -4.6662  +0.9126  +1.2959  -0.3833  -5.5799  -5.6951  -0.1152  1.0290   YES
+  300    1.0000  18.00  14.79  -5.5794  -4.9500  +0.6294  +0.9933  -0.3639  -5.5800  -5.7616  -0.1816  0.8115   YES
+  300    5.0000  18.00  16.88  -5.5799  -5.5557  +0.0242  +0.3465  -0.3223  -5.5800  -5.8480  -0.2680  0.2923   YES
+  300   10.0000  18.00  17.38  -5.5799  -5.7012  -0.1213  +0.1910  -0.3123  -5.5800  -5.8632  -0.2832  0.1620    no
+  300  500.0000  18.00  17.99  -5.5800  -5.8760  -0.2960  +0.0042  -0.3003  -5.5800  -5.8796  -0.2996  0.0036    no
+  450    0.0100   0.43   0.14  -0.1336  -0.0505  +0.0830  +0.0896  -0.0066  -2.9843  -2.0776  +0.9067  2.0271    no
+  450    1.0000  12.79   6.38  -3.9636  -2.2309  +1.7327  +1.9844  -0.2517  -5.3413  -4.3719  +0.9694  2.1410    no
+  450   10.0000  17.29  11.28  -5.3614  -3.8829  +1.4785  +1.8654  -0.3869  -5.5521  -5.1346  +0.4175  1.2517    no
+  450  100.0000  17.93  13.90  -5.5573  -4.6854  +0.8719  +1.2489  -0.3769  -5.5772  -5.6213  -0.0442  0.9359   YES
+  600    0.0100   0.01   0.00  -0.0022  -0.0010  +0.0012  +0.0014  -0.0001  -0.1370  -0.1453  -0.0083  0.1444   YES
+  600    1.0000   0.69   0.27  -0.2125  -0.0952  +0.1173  +0.1289  -0.0116  -2.5954  -1.8388  +0.7566  1.7436    no
+  600   10.0000   5.11   2.23  -1.5826  -0.7837  +0.7989  +0.8908  -0.0919  -4.4131  -3.3032  +1.1099  2.5195    no
+[PASS] Model B (18-site multi-H, 2^18 microstates): 300 K 1 appm SIGN REVERSAL (-11.28% fast vs +3.26% slow, KL=0.8115 eV); 10 appm = +2.17% / +5.08%; saturation asymptote = +5.38% (-0.30 eV)
+[PASS] Schuler Table 2 0.01 eV rounding sensitivity confirmed: all headline sign reversals survive both column conventions
+
+Table 3C (Exact finite-N_max & pair-repulsion J_HH bridge between Model A & Model B at 300 K, 1.0 appm):
+  Hard cap N_max= 1 (J_HH=0):   NH  1.00-> 1.00 | ddWf= -0.0539 | ddWs= -0.0819 | kT*KL=0.0281 | both worsen
+  Hard cap N_max= 2 (J_HH=0):   NH  2.00-> 2.00 | ddWf= -0.1030 | ddWs= -0.1572 | kT*KL=0.0543 | both worsen
+  Hard cap N_max= 4 (J_HH=0):   NH  4.00-> 4.00 | ddWf= -0.1878 | ddWs= -0.2585 | kT*KL=0.0708 | both worsen
+  Hard cap N_max= 6 (J_HH=0):   NH  6.00-> 6.00 | ddWf= -0.2580 | ddWs= -0.3111 | kT*KL=0.0531 | both worsen
+  Hard cap N_max=12 (J_HH=0):   NH 12.00->12.00 | ddWf= -0.4176 | ddWs= -0.4194 | kT*KL=0.0019 | both worsen
+  Hard cap N_max=18 (J_HH=0):   NH 18.00->14.79 | ddWf= +0.6294 | ddWs= -0.1816 | kT*KL=0.8115 | SIGN FLIP
+  Pair rep J_HH=0.02 eV:        NH 11.59-> 9.27 | ddWf= +0.3688 | ddWs= +0.8115 | kT*KL=0.9427 | both mitig
+  Pair rep J_HH=0.04 eV:        NH  6.73-> 5.72 | ddWf= +0.0655 | ddWs= -0.0053 | kT*KL=1.1234 | SIGN FLIP
+  Pair rep J_HH=0.06 eV:        NH  4.85-> 4.20 | ddWf= +0.0071 | ddWs= -0.1372 | kT*KL=0.8714 | SIGN FLIP
+  Pair rep J_HH=0.10 eV:        NH  3.20-> 2.88 | ddWf= -0.0411 | ddWs= -0.1801 | kT*KL=0.5946 | both worsen
+  Pair rep J_HH=0.25 eV:        NH  1.83-> 1.53 | ddWf= +0.0146 | ddWs= -0.1684 | kT*KL=0.3202 | SIGN FLIP
+[PASS] Exact interacting N_max/J_HH bridge verified (many-body KL exact to <1e-11 eV for all interacting states)
+
+========================================================================================
 SECTION 4: CROSS-HOST DIRECT-DFT NON-ADDITIVE CO-SEGREGATION AUDIT
-====================================================================================
-Yuasa 2015 (alpha-Fe S3(111) Cr+H): Delta_eta_CrH = -0.30 eV/at (3.0x intrinsic Cr)
-Guzman 2024 (alpha-Fe S5(310) V+H, theta_H=1.33): loss 60% -> 35.0% (+5.5 GPa, 41.7% H-loss recovered)
-Guzman 2024 (alpha-Fe S5(310) Cr+H, theta_H=1.33): loss 60% -> 13.8% (+9.8 GPa, 77.0% H-loss recovered)
-Guzman 2024 (alpha-Fe S5(310) Mn+H, theta_H=1.33): loss 60% -> 12.1% (+10.1 GPa, 79.8% H-loss recovered)
+========================================================================================
+Azocar Guzman & Janisch 2024 (alpha-Fe S5(310) V+H, theta_H=1.33): loss 60% -> 35.0% (+5.5 GPa, 41.7% H-loss recovered)
+Azocar Guzman & Janisch 2024 (alpha-Fe S5(310) Cr+H, theta_H=1.33): loss 60% -> 13.8% (+9.8 GPa, 77.0% H-loss recovered)
+Azocar Guzman & Janisch 2024 (alpha-Fe S5(310) Mn+H, theta_H=1.33): loss 60% -> 12.1% (+10.1 GPa, 79.8% H-loss recovered)
 
-Table 3: alpha-U Sigma3(1-11) (PMC13126107) exact non-additive fracture energy (clean=3.292, H=3.098 J/m^2):
+Table 4: alpha-U Sigma3(1-11) (PMC13126107) exact non-additive fracture energy (clean=3.292, H=3.098 J/m^2):
  El     dW_X    dW_XH      Add  NonAdd_Ch3  ICOHP_YH
   C   -0.269   -0.446   -0.463      +0.017    -0.155
   N   -0.412   -0.471   -0.606      +0.135    -0.196
@@ -77,32 +168,33 @@ Table 3: alpha-U Sigma3(1-11) (PMC13126107) exact non-additive fracture energy (
   S   -0.967   -1.404   -1.161      -0.243    -0.314
 [PASS] alpha-U non-additive Ch3 correlates with covalent ICOHP(Y-H) at r = +0.7916; Si+H is 2.83x super-additive
 
-====================================================================================
+========================================================================================
 SECTION 5: 20-ELEMENT MAI 2025 DFT AUDIT (955 SITES) & 4-FCC-HOST CHEMOMECHANICS
-====================================================================================
- El  N    Emin   Estd  r(E,Vu)  dVrel%  F90(800K)   RW_wc   RA_wc  minRW6  minRA6  6/6?  Split?
- Re 47  -0.346  0.143   -0.734    +3.2       7.09   1.178   1.057   1.118   1.003   6/6   agree
-  W 45  -0.463  0.197   -0.811    +5.0      19.49   1.182   1.056   1.087   1.023   6/6   agree
- Mo 54  -0.534  0.196   -0.790    +5.3      17.75   1.129   1.039   1.078   1.004   6/6   agree
- Nb 45  -1.054  0.341   -0.818   +11.3     177.77   1.054   0.999   1.017   0.974   2/6   SPLIT
- Ti 45  -0.736  0.234   -0.799    +6.6      32.16   1.029   0.989   1.004   0.973   0/6   SPLIT
-  V 45  -0.180  0.072   -0.713    +1.1       2.58   1.061   1.001   1.036   0.989   3/6   agree
- Cr 54  -0.306  0.095   -0.211    +0.0       1.45   1.051   1.002   1.023   0.986   2/6   agree
- Mn 54  -0.607  0.226   -0.287    -0.2       3.34   1.008   0.994   0.986   0.973   3/6   SPLIT
- Co 45  -0.190  0.077   +0.765    -0.5       0.34   1.024   0.985   1.007   0.977   0/6   SPLIT
- Ni 54  -0.550  0.156   +0.009    +1.0       0.97   1.002   0.961   0.979   0.926   0/6   SPLIT
- Al 47  -0.593  0.172   -0.632    +3.9       7.56   0.975   0.957   0.954   0.938   0/6   agree
- Si 45  -0.841  0.245   +0.331    -0.8       0.22   0.999   1.002   0.971   0.966   1/6   SPLIT
- Cu 54  -0.754  0.229   -0.363    +2.9       4.70   0.936   0.938   0.908   0.910   0/6   agree
- Zn 45  -0.680  0.223   -0.509    +4.8       8.23   0.912   0.934   0.888   0.907   0/6   agree
- Zr 45  -1.846  0.560   -0.675   +20.8    1132.47   0.964   0.934   0.900   0.907   0/6   agree
- As 47  -0.965  0.304   -0.053    +3.3       1.35   0.828   0.950   0.740   0.903   0/6   agree
- Sn 45  -1.358  0.414   -0.707   +16.3     230.87   0.836   0.913   0.761   0.874   0/6   agree
- Sb 45  -1.269  0.377   -0.683   +14.7     120.10   0.785   0.915   0.690   0.859   0/6   agree
- Pb 47  -1.876  0.585   -0.574   +24.5     517.38   0.741   0.879   0.644   0.851   0/6   agree
- Bi 47  -1.937  0.604   -0.597   +25.9     812.34   0.695   0.873   0.576   0.849   0/6   agree
+========================================================================================
+ El  N    Emin   Estd  r(E,Vu)  dVrel%    F90_G   F90_emp   th10 10/all  RW_wc  RA_wc minRW6 minRA6 6/6? Split?
+ Re 47  -0.346  0.143   -0.734    +3.2     7.09     29.54  0.348   5.19  1.178  1.057  1.118  1.003  6/6  agree
+  W 45  -0.463  0.197   -0.811    +5.0    19.49    132.36  0.712   5.01  1.182  1.056  1.087  1.023  6/6  agree
+ Mo 54  -0.534  0.196   -0.790    +5.3    17.75     96.71  0.730   4.23  1.129  1.039  1.078  1.004  6/6  agree
+ Nb 45  -1.054  0.341   -0.818   +11.3   177.77   5821.11  0.999   2.73  1.054  0.999  1.017  0.974  2/6  SPLIT
+ Ti 45  -0.736  0.234   -0.799    +6.6    32.16    279.42  0.923   3.58  1.029  0.989  1.004  0.973  0/6  SPLIT
+  V 45  -0.180  0.072   -0.713    +1.1     2.58      4.07  0.051   2.54  1.061  1.001  1.036  0.989  3/6  agree
+ Cr 54  -0.306  0.095   -0.211    +0.0     1.45      2.06  0.052   1.28  1.051  1.002  1.023  0.986  2/6  agree
+ Mn 54  -0.607  0.226   -0.287    -0.2     3.34      5.81  0.468   1.60  1.008  0.994  0.986  0.973  3/6  SPLIT
+ Co 45  -0.190  0.077   +0.765    -0.5     0.34      0.11  0.003   0.13  1.024  0.985  1.007  0.977  0/6  SPLIT
+ Ni 54  -0.550  0.156   +0.009    +1.0     0.97      0.83  0.142   0.71  1.002  0.961  0.979  0.926  0/6  SPLIT
+ Al 47  -0.593  0.172   -0.632    +3.9     7.56     37.79  0.882   2.61  0.975  0.957  0.954  0.938  0/6  agree
+ Si 45  -0.841  0.245   +0.331    -0.8     0.22      0.07  0.131   0.47  0.999  1.002  0.971  0.966  1/6  SPLIT
+ Cu 54  -0.754  0.229   -0.363    +2.9     4.70      9.68  0.778   1.84  0.936  0.938  0.908  0.910  0/6  agree
+ Zn 45  -0.680  0.223   -0.509    +4.8     8.23     37.36  0.974   1.96  0.912  0.934  0.888  0.907  0/6  agree
+ Zr 45  -1.846  0.560   -0.675   +20.8  1132.47  43000.10  1.000   1.47  0.964  0.934  0.900  0.907  0/6  agree
+ As 47  -0.965  0.304   -0.053    +3.3     1.35      1.34  0.616   1.41  0.828  0.950  0.740  0.903  0/6  agree
+ Sn 45  -1.358  0.414   -0.707   +16.3   230.87   9868.13  1.000   1.45  0.836  0.913  0.761  0.874  0/6  agree
+ Sb 45  -1.269  0.377   -0.683   +14.7   120.10   3949.74  1.000   1.60  0.785  0.915  0.690  0.859  0/6  agree
+ Pb 47  -1.876  0.585   -0.574   +24.5   517.38  24119.23  1.000   1.23  0.741  0.879  0.644  0.851  0/6  agree
+ Bi 47  -1.937  0.604   -0.597   +25.9   812.34  62277.47  1.000   1.26  0.695  0.873  0.576  0.849  0/6  agree
 [PASS] Only 3/20 substitutional metals pass 6/6 dual-metric strengthening: ['Re', 'W', 'Mo']
 [PASS] 6/20 substitutional metals split sign between RGS and DDEC6-ANSBO: ['Nb', 'Ti', 'Mn', 'Co', 'Ni', 'Si']
+[PASS] Direct empirical top-decile self-focusing validation (955 sites): r(ln F90_G, ln F90_emp)=0.9977, Spearman=0.9970; Re/W/Mo reach 34.8%/71.2%/73.0% top-decile coverage (5.19x/5.01x/4.23x GB mean); Zr/Sn/Sb/Pb/Bi saturate to 100.0%
 
 Table 5: 4-FCC-Host chemomechanical H-trapping sensitivity B*Omega_p (Zhou et al. 2016 Table I):
 Host              B(GPa)  Om_p(A3)  B*Om_p(eV)  dE_el(10%)  Eseg_CTP(10%)  Eseg_PBP(25%)
@@ -112,6 +204,6 @@ Pd (FCC)           168.0      2.19       2.296      -0.230         -0.010       
 Cu (FCC)           137.0      2.54       2.172      -0.217         -0.107         -0.273
 [PASS] 4-FCC-host B*Omega_p hierarchy verified (gamma-Fe is 1.42x Cu, 1.25x Ni)
 
-====================================================================================
-ALL ASSERTIONS PASSED SUCCESSFULLY in 0.11 s.
-====================================================================================
+========================================================================================
+ALL ASSERTIONS PASSED SUCCESSFULLY in 0.19 s.
+========================================================================================

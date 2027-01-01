@@ -4,27 +4,34 @@ Verification script for PC-003393 (PC-3393):
   "Weak sphaleron bias from a non-equilibrium fermion momentum distribution"
 
 Dependencies: Python 3 stdlib, numpy, scipy only. No network calls.
-Runtime: ~60-120 seconds.
+Runtime: ~60-90 seconds.
 
 Verifies all analytical identities, limits, and computational predictions reported in SOLUTION.md:
   1. Exact equilibrium recovery (linear & finite-mu), SM washout rate, crossover momentum,
      Lorentz invariance between plasma and boosted wall frames, and wall-frame decomposition.
-  2. 1-loop Schwinger-Keldysh parity-odd self-energy Pi_{R,-}^{ij} vs unexpanded finite-K/p
-     integral, Ward identity, quasistatic (1) vs homogeneous (1/3) limits, anisotropic J_ell,
+  2. Direct 4x4 chiral-Dirac trace and 1-loop Schwinger-Keldysh sign verification (simultaneously
+     reproducing parity-even Debye mass Pi_R^{00} = +m_D^2 L(w) and parity-odd Pi_{R,-}^{12} =
+     +(i g^2 mu / 8pi^2) k F(w)), anisotropic Pi_{R,-}^{mu nu} vs unexpanded finite-K/p integral,
+     Ward identity, antisymmetry (and verification of antisymmetry breaking in Kumar-Bhatt-Kaw
+     arXiv:1405.2865 Eq. (20)), quasistatic (1) vs homogeneous (1/3) limits, anisotropic J_ell,
      1-loop Keldysh noise Pi_{K,-}^{ij} (FDT & O(g^2) suppression), periodic Fokker-Planck
      verification of <dot N_CS> = -(mu_eff/2T) Gamma_d, and SO(3) cancellation for ell >= 1.
   3. Equal-density contrast ratios, zero-density nonzero-yield perturbation, and exact
      extended-fluid coupling vectors v_std_{[m,r]} vs v_sph_{[m,r]}.
-  4. Exact algebraic identity between Dorsch-Huber-Konstandin (2106.06547 Eq. B.36) scattering
-     matrix and 3D isotropic Fokker-Planck Galerkin operator; particle-number conservation and D*T.
+  4. Exact algebraic identity between Dorsch-Huber-Konstandin (arXiv:2106.06547, Appendix B.3,
+     Eq. (67)) scattering matrix and 3D isotropic Fokker-Planck Galerkin operator; particle-number
+     conservation and D*T.
   5. Converged 2D momentum-space (p, mu) CPV Boltzmann predictions across v_w in [0.05, 0.90]:
      grid convergence, full quark & lepton scans with IR thermal-mass sensitivity, momentum
-     profiles chi_0(p)/mu_std, wall-width & dim5/dim6 sensitivity, Fokker-Planck vs BGK, and
-     a coupled 5-species top-bottom-light-quark-Higgs EWBG network.
+     profiles chi_0(p)/mu_std, wall-width & dim5/dim6 sensitivity, Fokker-Planck vs BGK,
+     coupled 5-species top-bottom-light-quark-Higgs EWBG network, and explicit assertions locking
+     every restated per-species / per-model signed shift range and network-to-quark ratio.
 """
+import itertools
 import time
 import numpy as np
 from scipy import linalg, special, integrate
+from scipy.sparse.linalg import LinearOperator, gmres
 
 
 # =============================================================================
@@ -136,7 +143,7 @@ def verify_section1():
         MW = mu_w[None, :]
         denom = gw * (1.0 + vw * MW)
         p_pl = PW * denom
-        # Pure angular wall-frame dipole: delta_f = 2 w(p_pl) (mu_w + v_w)
+        # Pure angular wall-frame dipole: delta_f = 2 w(p_pl) (mu_w - c_shift)
         W_jac = (dpw[:, None] * w_mu[None, :]) * (PW**2) * 2.0 * w_FD(p_pl)
         c_shift = np.sum(W_jac * MW) / np.sum(W_jac)
         df_vel = 2.0 * w_FD(p_pl) * (MW - c_shift)
@@ -166,17 +173,87 @@ def verify_section2():
     print("SECTION 2: 1-LOOP SCHWINGER-KELDYSH Pi_{R,-}, Pi_{K,-}, LANGEVIN & SO(3)")
     print("=" * 80)
 
-    # 2a. Exact 1-loop Schwinger-Keldysh parity-odd self-energy Pi_{R,-}^{mu nu}(K)
-    # Leading-K/p formula: Pi_{R,-}^{mu nu}(K) = -(i g^2 / 8pi^2) K^2 eps^{mu nu alpha beta} K_alpha I_beta
-    # Unexpanded formula:  Pi_{R,-}^{mu nu}(K) = +(i g^2) K^2 eps^{mu nu alpha beta} K_alpha int d^3p/(2pi)^3 delta_f(p) v_beta / (K^4 - 4 p^2 (v.K)^2)
-    # (shown for a single LH Weyl fundamental doublet, T_F = 1/2).
-    import itertools
     EPS4 = np.zeros((4, 4, 4, 4))
     for perm in itertools.permutations(range(4)):
         inv = sum(1 for i in range(4) for j in range(i + 1, 4) if perm[i] > perm[j])
         EPS4[perm] = 1.0 if inv % 2 == 0 else -1.0
 
-    # Test strong Romatschke-Strickland anisotropy xi = 1.5 at oblique angle th_k = 0.7 rad
+    # 2a-i. Direct 4x4 Weyl-representation Dirac trace & simultaneous Debye + CME sign check
+    I2 = np.eye(2, dtype=complex); Z2 = np.zeros((2, 2), dtype=complex)
+    sx = np.array([[0, 1], [1, 0]], dtype=complex)
+    sy = np.array([[0, -1j], [1j, 0]], dtype=complex)
+    sz = np.array([[1, 0], [0, -1]], dtype=complex)
+    sig = [I2, sx, sy, sz]; sigbar = [I2, -sx, -sy, -sz]
+    gam = [np.block([[Z2, sig[m]], [sigbar[m], Z2]]) for m in range(4)]
+    g5 = 1j * gam[0] @ gam[1] @ gam[2] @ gam[3]
+    PL = 0.5 * (np.eye(4) - g5)
+    eta = np.diag([1.0, -1.0, -1.0, -1.0])
+
+    P_test = np.array([1.7, 0.3, -0.5, 0.8])
+    K_test = np.array([0.4, -0.2, 0.6, -0.1])
+    P_dn = eta @ P_test; K_dn_t = eta @ K_test
+    Psl = sum(P_dn[a] * gam[a] for a in range(4))
+    Ksl = sum(K_dn_t[a] * gam[a] for a in range(4))
+    max_trace_err = 0.0
+    for mu in range(4):
+        for nu in range(4):
+            tr_odd = (np.trace(gam[mu] @ PL @ Psl @ gam[nu] @ PL @ (Psl - Ksl))
+                      - 0.5 * np.trace(gam[mu] @ Psl @ gam[nu] @ (Psl - Ksl)))
+            rhs_odd = -2j * np.einsum('ab,a,b->', EPS4[mu, nu], P_dn, K_dn_t)
+            max_trace_err = max(max_trace_err, abs(tr_odd - rhs_odd))
+    assert max_trace_err < 1e-14, f"Dirac trace sign mismatch: {max_trace_err}"
+
+    # Direct 1-loop Keldysh integration with S_K = +2pi P_slash delta(P^2)[theta(p0)(1-2fL) + theta(-p0)(1-2fbL)]
+    # verifying BOTH Pi_R^{00} = +m_D^2 L(w) and Pi_{R,-}^{12} = +(i g^2 mu / 8pi^2) k F(w) simultaneously
+    k_dir = 1e-4
+    om_dir = 0.2j * k_dir
+    mu_dir = 0.05
+    xp_d, wp_d = np.polynomial.legendre.leggauss(64)
+    tp_d = 0.5 * (xp_d + 1.0); pg_d = -4.0 * np.log(1.0 - tp_d); wpg_d = (4.0 / (1.0 - tp_d)) * (0.5 * wp_d)
+    xm_d, wm_d = np.polynomial.legendre.leggauss(192)
+    P_m = pg_d[:, None]; C_m = xm_d[None, :]
+    meas_d = (wpg_d[:, None] * wm_d[None, :]) * P_m / (8.0 * np.pi**2)
+    fL_d = special.expit(-(P_m - mu_dir))
+    fbL_d = special.expit(-(P_m + mu_dir))
+    K2_d = om_dir**2 - k_dir**2
+    # p0 = +p branch: P.K = p*(om - k c); p0 = -p branch: P.K = p*(-om - k c)
+    PK_p = P_m * (om_dir - k_dir * C_m)
+    PK_m = P_m * (-om_dir - k_dir * C_m)
+    # Exact traces: Tr[gam^0 PL (P+K) gam^0 PL P]_even = 2(2 p0(p0+k0) - (P+K).P) = 2(p0^2 + p0 k0 + p^2 + p k c)
+    #               Tr[gam^1 PL (P+K) gam^2 PL P]_odd  = -2i eps^{12ab} P_a K_b = -2i(p0(-k) - (-p c)(om))
+    #               (and identical for Tr[gam^1 PL P gam^2 PL (P-K)]_odd!)
+    pref_d = -0.5j * 0.5  # -(i g^2 / 2) T_F with g=1, T_F=1/2
+    tr00_R_p = 2.0 * (2.0 * P_m * (P_m + om_dir) - PK_p)
+    tr00_A_p = 2.0 * (2.0 * P_m * (P_m - om_dir) + PK_p)
+    tr00_R_m = 2.0 * (2.0 * (-P_m) * (-P_m + om_dir) - PK_m)
+    tr00_A_m = 2.0 * (2.0 * (-P_m) * (-P_m - om_dir) + PK_m)
+    Pi00_dir = pref_d * np.sum(meas_d * (
+        (-2.0 * fL_d) * (tr00_R_p * (1j / (2.0 * PK_p + K2_d)) + tr00_A_p * (1j / (-2.0 * PK_p + K2_d)))
+        + (-2.0 * fbL_d) * (tr00_R_m * (1j / (2.0 * PK_m + K2_d)) + tr00_A_m * (1j / (-2.0 * PK_m + K2_d)))
+    ))
+    tr12_p = -2j * (P_m * (-k_dir) - (-P_m * C_m) * om_dir)
+    tr12_m = -2j * ((-P_m) * (-k_dir) - (-P_m * C_m) * om_dir)
+    Pi12_dir = pref_d * np.sum(meas_d * (
+        (-2.0 * fL_d) * tr12_p * (1j / (2.0 * PK_p + K2_d) + 1j / (-2.0 * PK_p + K2_d))
+        + (-2.0 * fbL_d) * tr12_m * (1j / (2.0 * PK_m + K2_d) + 1j / (-2.0 * PK_m + K2_d))
+    ))
+    w_d = om_dir / k_dir
+    L_d = 1.0 - 0.5 * w_d * (np.log(w_d + 1.0) - np.log(w_d - 1.0))
+    F_d = (1.0 - w_d**2) * L_d
+    Pi00_ex = (1.0 / 12.0 + mu_dir**2 / (4.0 * np.pi**2)) * L_d
+    Pi12_ex = (1j * mu_dir / (8.0 * np.pi**2)) * k_dir * F_d
+    r00 = (Pi00_dir / Pi00_ex).real
+    r12 = (Pi12_dir / Pi12_ex).real
+    print(f"  Direct 4x4 chiral-Dirac Keldysh sign check (max|tr err|={max_trace_err:.2e}):")
+    print(f"    Pi_R^00 / (+m_D^2 L(w)) = {r00:+.8f} | Pi_{{R,-}}^12 / (+(i g^2 mu/8pi^2) k F(w)) = {r12:+.8f}")
+    assert abs(r00 - 1.0) < 1e-5, f"Debye mass sign/value mismatch: {r00}"
+    assert abs(r12 - 1.0) < 1e-4, f"CME self-energy sign/value mismatch: {r12}"
+
+    # 2a-ii. Exact 1-loop Schwinger-Keldysh parity-odd self-energy Pi_{R,-}^{mu nu}(K)
+    # Leading-K/p formula: Pi_{R,-}^{mu nu}(K) = +(i g^2 / 8pi^2) K^2 eps^{mu nu alpha beta} K_alpha I_beta
+    # Unexpanded formula:  Pi_{R,-}^{mu nu}(K) = -(i g^2 T_F) K^2 eps^{mu nu alpha beta} K_alpha
+    #                      * int d^3p/(2pi)^3 delta_f(p) v_beta / (K^4 - 4 p^2 (v.K)^2)
+    # (shown for a single LH Weyl fundamental doublet, T_F = 1/2, normalized by g^2 / (8 pi^2)).
     mu_rs = 0.2
     xi_rs = 1.5
     th_k = 0.7
@@ -188,7 +265,6 @@ def verify_section2():
     vy = s_th[:, None] * np.sin(ph)[None, :]
     vz = u[:, None] * np.ones_like(ph)[None, :]
     g_RS = mu_rs / np.sqrt(1.0 + xi_rs * vz**2)
-    # Use exponential map on Gauss-Legendre for p so small p ~ k_s is resolved accurately
     xp, wp = np.polynomial.legendre.leggauss(96)
     tp_p = 0.5 * (xp + 1.0)
     pg = -2.5 * np.log(1.0 - tp_p)
@@ -211,9 +287,8 @@ def verify_section2():
             np.sum(w_ang * g_RS * (-vy) / vdotK**2),
             np.sum(w_ang * g_RS * (-vz) / vdotK**2),
         ])
-        Pi4_QFT = -1j * K2 * np.einsum('mnab,a,b->mn', EPS4, K_dn, I_beta)
+        Pi4_QFT = +1j * K2 * np.einsum('mnab,a,b->mn', EPS4, K_dn, I_beta)
 
-        # Unexpanded 1-loop integral at finite k_s = 1e-3 * T
         scale = 1e-3 / k_r
         K2_s = K2 * scale**2
         K_dn_s = K_dn * scale
@@ -225,7 +300,7 @@ def verify_section2():
             np.sum(w_ang * R_ang * (-vy)),
             np.sum(w_ang * R_ang * (-vz)),
         ])
-        Pi4_exact = (1j * K2_s * np.einsum('mnab,a,b->mn', EPS4, K_dn_s, I_beta_ex)) / scale
+        Pi4_exact = (-1j * K2_s * np.einsum('mnab,a,b->mn', EPS4, K_dn_s, I_beta_ex)) / scale
 
         diff_pi = np.max(np.abs(Pi4_QFT - Pi4_exact))
         ward_err = np.max(np.abs(K_dn @ Pi4_QFT))
@@ -236,10 +311,30 @@ def verify_section2():
         assert ward_err < 1e-14
         assert anti_err < 1e-14
 
+    # 2a-iii. Verify antisymmetry breaking in Kumar, Bhatt, Kaw (arXiv:1405.2865, Eq. (20)) for oblique k
+    eps3 = np.zeros((3, 3, 3))
+    eps3[0, 1, 2] = eps3[1, 2, 0] = eps3[2, 0, 1] = 1.0
+    eps3[0, 2, 1] = eps3[2, 1, 0] = eps3[1, 0, 2] = -1.0
+    kvec_kbk = np.array([np.sin(th_k), 0.0, np.cos(th_k)])
+    om_kbk = 0.4 + 0.05j
+    v_kbk = np.stack([vx, vy, vz], axis=-1)
+    vdotk_kbk = om_kbk - np.tensordot(v_kbk, kvec_kbk, axes=([-1], [0]))
+    den_xi = (1.0 + xi_rs * vz**2)**1.5
+    vt_kbk = v_kbk.copy(); vt_kbk[..., 2] += xi_rs * vz
+    Pi_kbk = np.zeros((3, 3), dtype=complex)
+    for i in range(3):
+        for m in range(3):
+            t1 = 1j * np.einsum('jl,...j,l->...', eps3[:, :, m], v_kbk, kvec_kbk) * v_kbk[..., i] * (om_kbk + xi_rs * vz * kvec_kbk[2]) / (vdotk_kbk * den_xi)
+            t2 = 1j * np.einsum('l,l->', eps3[i, m, :], kvec_kbk) * np.sum(vt_kbk * v_kbk, axis=-1) / den_xi
+            t3 = -1j * np.einsum('jl,...j,l->...', eps3[i, :, :], v_kbk, kvec_kbk) * (vt_kbk[..., m] + v_kbk[..., m] * np.tensordot(vt_kbk, kvec_kbk, axes=([-1], [0])) / vdotk_kbk) / den_xi
+            Pi_kbk[i, m] = np.sum(w_ang * (t1 + t2 + t3))
+    kbk_asym = np.max(np.abs(Pi_kbk + Pi_kbk.T)) / np.max(np.abs(Pi_kbk))
+    print(f"  KBK (1405.2865 Eq. 20) oblique-k antisymmetry violation: max|Pi+Pi^T|/max|Pi| = {kbk_asym:.4f} (> 0)")
+    assert kbk_asym > 0.15
+
     # 2b. Isotropic order-of-limits check: F(w) = (1 - w^2)[1 - (w/2) ln((w+1)/(w-1))]
     def Pi_iso_factor(w):
         if abs(w) > 10.0:
-            # Stable for large |w|: ln((w+1)/(w-1)) = 2*atanh(1/w) = 2/w + 2/(3 w^3) + 2/(5 w^5) + ...
             ln_term = np.log1p(2.0 / (w - 1.0))
         else:
             ln_term = np.log(w + 1.0) - np.log(w - 1.0)
@@ -274,7 +369,7 @@ def verify_section2():
         print(f"    ell={ell}: J_ell = {j_num.real:+.8f}{j_num.imag:+.8f}i (exact {j_ex.real:+.8f}{j_ex.imag:+.8f}i, |err|={abs(j_num-j_ex):.2e})")
         assert abs(j_num - j_ex) < 1e-10
 
-    # 2b. 1-loop Landau-cut Keldysh noise Pi_{K,-}^{ij}: FDT in eq, FDT violation out of eq, O(g^2) suppression
+    # 2d. 1-loop Landau-cut Keldysh noise Pi_{K,-}^{ij}: FDT in eq, FDT violation out of eq, O(g^2) suppression
     k_t = 1e-3
     w_t = 1e-6
     mu_eq = 1e-4
@@ -305,7 +400,7 @@ def verify_section2():
     print(f"  Noise/friction power counting at g_W={gW}: sigma_c/T = {sigma_c:.3f}, "
           f"(delta_gamma/sigma_c)/(mu_eff/T) = {ratio_noise:.4e} (O(g_W^2) suppressed)")
 
-    # 2c. Spectral Fokker-Planck verification of <dot N_CS> = -(mu_eff / 2T) Gamma_d
+    # 2e. Spectral Fokker-Planck verification of <dot N_CS> = -(mu_eff / 2T) Gamma_d
     N_grid = 64
     q = np.linspace(0.0, 1.0, N_grid, endpoint=False)
     dq = 1.0 / N_grid
@@ -331,13 +426,10 @@ def verify_section2():
           f"<dot N_CS>={J_stat:.8e}, pred={pred_J:.8e}, rel err={rel_err_fp:.2e}")
     assert rel_err_fp < 1e-5
 
-    # 2d. SO(3) tensor contraction on S^2 verifying ell >= 1 vanish identically
+    # 2f. SO(3) tensor contraction on S^2 verifying ell >= 1 vanish identically
     mu_k, w_k = np.polynomial.legendre.leggauss(24)
     phi_k = np.linspace(0.0, 2.0 * np.pi, 24, endpoint=False)
     w_phi = 2.0 * np.pi / 24.0
-    eps3 = np.zeros((3, 3, 3))
-    eps3[0, 1, 2] = eps3[1, 2, 0] = eps3[2, 0, 1] = 1.0
-    eps3[0, 2, 1] = eps3[2, 1, 0] = eps3[1, 0, 2] = -1.0
     C_T, C_L, C_H = 1.7, 0.9, 2.3
     max_aniso = 0.0
     for ell in range(6):
@@ -346,8 +438,8 @@ def verify_section2():
         for im, mk in enumerate(mu_k):
             st = np.sqrt(1.0 - mk**2)
             Pl = np.polynomial.legendre.legval(mk, c_leg)
-            for ph in phi_k:
-                kh = np.array([st * np.cos(ph), st * np.sin(ph), mk])
+            for ph_v in phi_k:
+                kh = np.array([st * np.cos(ph_v), st * np.sin(ph_v), mk])
                 Cmat = C_T * (np.eye(3) - np.outer(kh, kh)) + C_L * np.outer(kh, kh) + 1j * C_H * np.einsum('ijl,l->ij', eps3, kh)
                 Kmat = 1j * np.einsum('ijl,l->ij', eps3, kh) * Pl
                 tot += (w_k[im] * w_phi / (4.0 * np.pi)) * np.sum(Cmat * Kmat)
@@ -395,7 +487,7 @@ def verify_section3():
 
 
 # =============================================================================
-# SECTION 4: Algebraic Identity (Dorsch Eq. B.36 == 3D Fokker-Planck) & D*T
+# SECTION 4: Algebraic Identity (Dorsch App. B.3, Eq. (67) == 3D Fokker-Planck) & D*T
 # =============================================================================
 def build_p_fem(N_p=20, p_max=20.0):
     """Piecewise-linear (P1) FEM on graded radial mesh p_k = p_max * (k/(N_p-1))^1.8."""
@@ -538,21 +630,17 @@ def build_2d_system(N_p, L_ang, vw, species='quark', Gamma_inel=None, p_max=20.0
 
 def verify_section4():
     print("\n" + "=" * 80)
-    print("SECTION 4: ALGEBRAIC IDENTITY (DORSCH EQ. B.36 == 3D FOKKER-PLANCK) & D*T")
+    print("SECTION 4: ALGEBRAIC IDENTITY (DORSCH APP. B.3 EQ. 67 == 3D FP) & D*T")
     print("=" * 80)
-    # Compare Dorsch 2106.06547 Eq. (B.36) in basis phi_{m,r}(p) = p^m p_z^r = p^{m+r} mu^r (for m+r <= 4)
-    # against direct 3D Fokker-Planck bilinear form:
+    # Compare Dorsch-Huber-Konstandin (arXiv:2106.06547, Appendix B.3, Eq. (67)) in basis
+    # phi_{m,r}(p) = p^m p_z^r = p^{m+r} mu^r (for m+r <= 4) against the direct 3D Fokker-Planck
+    # bilinear form:
     #   B_FP(phi_a, phi_b) = (1/2) int_0^inf dp p^2 w(p) int_{-1}^1 dmu (grad_p phi_a . grad_p phi_b)
-    # Note: in spherical coordinates, grad_p(p^k mu^r) . grad_p(p^{k'} mu^{r'})
-    #   = k k' p^{k+k'-2} mu^{r+r'} + r r' p^{k+k'-2} (1 - mu^2) mu^{r+r'-2}
-    # Integrating (1/2) int_{-1}^1 dmu:
-    #   for even r+r': k k' / (r+r'+1) + r r' * [1/(r+r'-1) - 1/(r+r'+1)] = (k k' - r r')/(r+r'+1) + r r'/(r+r'-1)!
-    # Compare directly to Dorsch Eq. (B.36):
-    #   I_Dorsch = c^f_{m+n+r+s} * [ (m n + m s + n r)/(r+s+1) + (r s)/(r+s-1) - (r s)/(r+s+1)? ]
-    #   Wait: Dorsch Eq. (B.36) literally writes:
-    #     gamma_scatt^{m,n,r,s} = c^f_{m+n+r+s} * [ (m n + m s + n r)/(r+s+1) + (2 r s)/((r+s+1)(r+s-1)) ]
-    #   Check algebra: (m+r)(n+s) - r s = m n + m s + n r, and r s [1/(r+s-1) - 1/(r+s+1)] = 2 r s / ((r+s-1)(r+s+1))!
-    #   Wait: let's verify numerically via 2D quadrature of grad_p phi_a . grad_p phi_b vs Dorsch Eq. (B.36)!
+    # In spherical coordinates, with k = m+r and k' = n+s,
+    #   grad_p(p^k mu^r) . grad_p(p^{k'} mu^s) = k k' p^{k+k'-2} mu^{r+s} + r s p^{k+k'-2} (1 - mu^2) mu^{r+s-2},
+    # whose angular average for even r+s equals
+    #   (k k' - r s)/(r+s+1) + r s/(r+s-1) = (m n + m s + n r)/(r+s+1) + r s/(r+s-1),
+    # identical term-by-term to Eq. (67) of arXiv:2106.06547.
     basis = [(m, r) for tot in range(5) for r in range(tot + 1) for m in [tot - r]]
     nb = len(basis)
     G_dorsch = np.zeros((nb, nb))
@@ -566,7 +654,6 @@ def verify_section4():
 
     for ia, (m, r) in enumerate(basis):
         ka = m + r
-        # d/dp (p^ka mu^r) and (1/p) d/dtheta (p^ka mu^r) = -p^{ka-1} r mu^{r-1} sin(theta)
         dr_a = (ka * P**(ka - 1) * M**r) if ka > 0 else np.zeros_like(P * M)
         dth_a = (r * P**(ka - 1) * (M**(r - 1)) * np.sqrt(1.0 - M**2)) if r > 0 else np.zeros_like(P * M)
         for ib, (n, s) in enumerate(basis):
@@ -617,19 +704,19 @@ def project_semiclassical_source_2d_batch(nodes, L_ang, vw, m_arr, dm2_arr, d_m2
         Ptilde[l] = np.sqrt(2 * l + 1.0) * np.polynomial.legendre.legval(mug, c)
 
     xg, wg = np.polynomial.legendre.leggauss(6)
-    t = 0.5 * (xg + 1.0)   # (6,)
-    wt = 0.5 * wg          # (6,)
+    t = 0.5 * (xg + 1.0)
+    wt = 0.5 * wg
 
-    p0 = nodes[:-1, None]                          # (N_p-1, 1)
-    hl = (nodes[1:] - nodes[:-1])[:, None]         # (N_p-1, 1)
-    p_all = (p0 + hl * t[None, :]).ravel()         # (M,) where M = 6*(N_p-1)
-    wp_all = (hl * wt[None, :]).ravel()            # (M,)
+    p0 = nodes[:-1, None]
+    hl = (nodes[1:] - nodes[:-1])[:, None]
+    p_all = (p0 + hl * t[None, :]).ravel()
+    wp_all = (hl * wt[None, :]).ravel()
     n_e = N_p - 1
-    pp = p_all[:, None]                            # (M, 1)
-    mu = mug[None, :]                              # (1, n_mu_q)
-    p_perp2 = pp**2 * (1.0 - mu**2)                # (M, n_mu_q)
-    phi0_w = (1.0 - t)                             # (6,)
-    phi1_w = t                                     # (6,)
+    pp = p_all[:, None]
+    mu = mug[None, :]
+    p_perp2 = pp**2 * (1.0 - mu**2)
+    phi0_w = (1.0 - t)
+    phi1_w = t
 
     S_grid = np.zeros((n_z, L_ang * N_p))
     for iz in range(n_z):
@@ -650,8 +737,7 @@ def project_semiclassical_source_2d_batch(nodes, L_ang, vw, m_arr, dm2_arr, d_m2
         term2 = -(dm2_arr[iz] * m2thp_arr[iz] / (4.0 * Ew**4)) * (fp[:, None] - gw * Ew * fpp[:, None])
         Ew_Sh = -vw * gw * Ew * sh_gpar * (term1 + term2)
 
-        kern = 0.5 * (p_all**2 * wp_all / E_pl)[:, None] * wmu[None, :] * Ew_Sh  # (M, n_mu_q)
-        # Contract over mu via single BLAS GEMM: (L_ang, M) -> reshape (L_ang, n_e, 6)
+        kern = 0.5 * (p_all**2 * wp_all / E_pl)[:, None] * wmu[None, :] * Ew_Sh
         proj = (Ptilde @ kern.T).reshape(L_ang, n_e, 6)
         S_out = np.zeros((L_ang, N_p))
         S_out[:, :-1] += proj @ phi0_w
@@ -725,7 +811,6 @@ def _exp_trapezoidal_total(evals, evecs, f_eig, z, Lw, vn):
     w_simp *= (h / 3.0) * np.exp(-37.0 * 0.5 * vn * (1.0 - np.tanh(z / Lw)))
 
     c_tot = np.zeros(nb, dtype=complex)
-    # Forward sweep for decaying rightward modes Re(lam) < 0
     if len(neg) > 0:
         lam_n = evals[neg]
         ex_n, p1_n, p2_n = _phi12(lam_n * h)
@@ -737,11 +822,9 @@ def _exp_trapezoidal_total(evals, evecs, f_eig, z, Lw, vn):
         for j in range(M):
             cn = ex_n * cn - (w0_n * fn[j] + w1_n * fn[j + 1])
             acc += w_simp[j + 1] * cn
-        # Add exact analytic tail on [z_max, +inf) where f_sph -> 1 and S -> 0
         acc += cn * (-1.0 / lam_n)
         c_tot[neg] = acc
 
-    # Backward sweep for decaying leftward modes Re(lam) > 0
     if len(pos) > 0:
         lam_p = evals[pos]
         ex_p, p1_p, p2_p = _phi12(-lam_p * h)
@@ -797,7 +880,7 @@ def solve_2d_wall(N_p=20, L_ang=14, vw=0.2, species='quark', Lw=5.0, Gamma_inel=
 
 
 def solve_coupled_top_network_variants(vw, N_p=12, L_ang=8, Lw=5.0):
-    """Coupled 5-species (t_L, t_R, b_L, q_light_L, H) 2D network evaluated for all 4 Yukawa/SS variants
+    """Coupled 5-species (t_L, t_R, b_L, q_light_L, H) 2D network evaluated for all 4 Yukawa/SS variants,
     reusing the exact same projected semiclassical source S_1(z) for speed."""
     nodes, Mp, Kp, Hp, Ap_diag, ap_vec, v_std_p, v_sph_p = build_p_fem(N_p, p_max=20.0)
     kappa_q, kappa_ann_q = get_collision_rates('quark')
@@ -837,7 +920,6 @@ def solve_coupled_top_network_variants(vw, N_p=12, L_ang=8, Lw=5.0):
         A_tot[sl, sl] = A_sp
         G_base[sl, sl] = G_el_q if s < 4 else G_el_H
 
-    # Precompute 1/p Yukawa radial matrix once
     Mp_1op = np.zeros((N_p, N_p))
     xg, wg = np.polynomial.legendre.leggauss(6)
     t = 0.5 * (xg + 1.0); wt = 0.5 * wg
@@ -856,7 +938,6 @@ def solve_coupled_top_network_variants(vw, N_p=12, L_ang=8, Lw=5.0):
     Mp_l0 = np.zeros((nb1, nb1)); Mp_l0[:N_p, :N_p] = Mp
     Mp_full = np.kron(I_ang, Mp)
 
-    # Precompute source S_grid and A_tot^{-1} S_grid ONCE per vw on uniform grid z_grid!
     y_t = 0.7; m_th = 0.49
     M_z = 140
     z_max = 6.0 * Lw
@@ -865,7 +946,7 @@ def solve_coupled_top_network_variants(vw, N_p=12, L_ang=8, Lw=5.0):
     s1_grid = project_semiclassical_source_2d_batch(
         nodes, L_ang, vw, np.sqrt(m2_z + m_th**2), m2p, d_m2thp_dz, m2thp, n_mu_q=96
     )
-    f1 = linalg.solve(A_sp, s1_grid.T)  # (nb1, M_z+1)
+    f1 = linalg.solve(A_sp, s1_grid.T)
     f_grid = np.zeros((nb, M_z + 1))
     f_grid[0:nb1, :] = +f1
     f_grid[nb1:2 * nb1, :] = -f1
@@ -891,13 +972,11 @@ def solve_coupled_top_network_variants(vw, N_p=12, L_ang=8, Lw=5.0):
                 slc = slice(sc * nb1, (sc + 1) * nb1)
                 G_mat[slr, slc] += rate * (cr * cc) * M
 
-    # Add common W, hf, h, eps_B terms to G_base
     add_mat(G_base, Gamma_W, [1, 0, -1, 0, 0], [1, 0, -1, 0, 0], Mp_full)
     add_rank1(G_base, Gamma_hf, [1, -1, 0, 0, 0], [1, -1, 0, 0, 0], v_std_1, v_std_1)
     add_rank1(G_base, Gamma_h, [0, 0, 0, 0, 1], [0, 0, 0, 0, 1], v_std_1, v_std_1)
     add_rank1(G_base, eps_B, [1, 1, 1, -1, 0], [1, 1, 1, -1, 0], v_std_1, v_std_1)
 
-    # Precompute A_sp^{-1} once so we solve standard eig(A_tot^{-1} G_tot) — 2x faster than generalized eig(G, A)!
     A_sp_inv = linalg.inv(A_sp)
     A_tot_inv = np.zeros((nb, nb))
     for s in range(n_sp):
@@ -925,7 +1004,7 @@ def solve_coupled_top_network_variants(vw, N_p=12, L_ang=8, Lw=5.0):
         add_rank1(G_tot, Gamma_ss, [1, -1, 1, 1, 0], [1, -1, 1, 9, 0], v_ss, v_ss)
 
         evals, evecs = linalg.eig(A_tot_inv @ G_tot)
-        f_eig = linalg.solve(evecs, f_grid).T  # (M_z+1, nb)
+        f_eig = linalg.solve(evecs, f_grid).T
         Q_tot = _exp_trapezoidal_total(evals, evecs, f_eig, z_grid, Lw, vn)
         y_std = [float(v_std_1 @ Q_tot[s * nb1:(s + 1) * nb1]) for s in range(5)]
         y_sph = [float(v_sph_1 @ Q_tot[s * nb1:(s + 1) * nb1]) for s in range(5)]
@@ -934,6 +1013,338 @@ def solve_coupled_top_network_variants(vw, N_p=12, L_ang=8, Lw=5.0):
         B3_rel = abs(y_std[0] + y_std[1] + y_std[2] - y_std[3]) / max(abs(Y_BL_std), 1e-30)
         results[key] = ((Y_BL_sph - Y_BL_std) / Y_BL_std, B3_rel)
     return results
+
+
+def solve_coupled_top_network_zdep(vw, N_p=12, L_ang=8, Lw=5.0, M_z=140,
+                                   Gamma_hf0=1.0e-3, Gamma_h0=1.0e-3, mode='zdep', eps_reg=1.0e-7):
+    """Exact step-matched Green's function + exponentially-localized rank-2 Lippmann-Schwinger
+    solver for the coupled 5-species 2D EWBG network with z-dependent broken-phase damping:
+      Gamma_hf(z) = Gamma_hf0 * alpha(z),   Gamma_h(z) = Gamma_h0 * alpha(z),
+    where alpha(z) = (h(z)/v_n)^2 = 0.25*(1 - tanh(z/Lw))^2 for mode='zdep' (vanishing in the
+    symmetric phase z -> +inf and approaching 1 in the broken phase z -> -inf), and alpha(z) = 1
+    for mode='const' (exact cross-check against solve_coupled_top_network_variants)."""
+    nodes, Mp, Kp, Hp, Ap_diag, ap_vec, v_std_p, v_sph_p = build_p_fem(N_p, p_max=20.0)
+    kappa_q, kappa_ann_q = get_collision_rates('quark')
+    kappa_H, kappa_ann_H = kappa_q / 4.5, kappa_ann_q / 4.5
+
+    gw = 1.0 / np.sqrt(1.0 - vw**2)
+    I_ang = np.eye(L_ang)
+    Mu_ang = np.zeros((L_ang, L_ang))
+    for l in range(L_ang - 1):
+        c = (l + 1.0) / np.sqrt((2 * l + 1.0) * (2 * l + 3.0))
+        Mu_ang[l, l + 1] = c
+        Mu_ang[l + 1, l] = c
+    A_sp = np.kron(gw * (vw * I_ang - Mu_ang), Mp)
+    nb1 = N_p * L_ang
+    c2f = c_fermion(2)
+    c2t = np.sum(ap_vec)
+
+    def make_elastic(ks, ka):
+        G = np.zeros((nb1, nb1))
+        for l in range(L_ang):
+            sl = slice(l * N_p, (l + 1) * N_p)
+            Gl = ks * (Kp + l * (l + 1.0) * Hp)
+            Gl += ka * (c2t * Ap_diag - np.outer(ap_vec, ap_vec)) if l == 0 else ka * (c2t * Ap_diag)
+            G[sl, sl] = Gl
+        return G
+
+    G_el_q = make_elastic(kappa_q, kappa_ann_q)
+    G_el_H = make_elastic(kappa_H, kappa_ann_H)
+    n_sp = 5
+    nb = n_sp * nb1
+    G_sym = np.zeros((nb, nb))
+    for s in range(n_sp):
+        sl = slice(s * nb1, (s + 1) * nb1)
+        G_sym[sl, sl] = G_el_q if s < 4 else G_el_H
+
+    v_std_1 = np.zeros(nb1); v_std_1[:N_p] = v_std_p
+    v_sph_1 = np.zeros(nb1); v_sph_1[:N_p] = v_sph_p
+    Mp_full = np.kron(I_ang, Mp)
+
+    def add_rank1(G_mat, rate, cr_list, cc_list, vr, vc):
+        for sr, cr in enumerate(cr_list):
+            if cr == 0.0: continue
+            slr = slice(sr * nb1, (sr + 1) * nb1)
+            for sc, cc in enumerate(cc_list):
+                if cc == 0.0: continue
+                slc = slice(sc * nb1, (sc + 1) * nb1)
+                G_mat[slr, slc] += rate * c2f * (cr * cc) * np.outer(vr, vc)
+
+    def add_mat(G_mat, rate, cr_list, cc_list, M):
+        for sr, cr in enumerate(cr_list):
+            if cr == 0.0: continue
+            slr = slice(sr * nb1, (sr + 1) * nb1)
+            for sc, cc in enumerate(cc_list):
+                if cc == 0.0: continue
+                slc = slice(sc * nb1, (sc + 1) * nb1)
+                G_mat[slr, slc] += rate * (cr * cc) * M
+
+    Gamma_y = 4.2e-3; Gamma_ss = 2.7e-4; Gamma_W = 5.0e-3; eps_B = 1.0e-7
+    add_mat(G_sym, Gamma_W, [1, 0, -1, 0, 0], [1, 0, -1, 0, 0], Mp_full)
+    add_rank1(G_sym, eps_B, [1, 1, 1, -1, 0], [1, 1, 1, -1, 0], v_std_1, v_std_1)
+    add_rank1(G_sym, Gamma_y, [1, -1, 0, 0, 0.75], [1, -1, 0, 0, 1], v_std_1, v_std_1)
+    add_rank1(G_sym, Gamma_y, [0, -1, 1, 0, 0.75], [0, -1, 1, 0, 1], v_std_1, v_std_1)
+    add_rank1(G_sym, Gamma_ss, [1, -1, 1, 1, 0], [1, -1, 1, 9, 0], v_std_1, v_std_1)
+
+    G_L = G_sym.copy()
+    G_R = G_sym.copy()
+    add_rank1(G_L, Gamma_hf0, [1, -1, 0, 0, 0], [1, -1, 0, 0, 0], v_std_1, v_std_1)
+    add_rank1(G_L, Gamma_h0,  [0, 0, 0, 0, 1],  [0, 0, 0, 0, 1],  v_std_1, v_std_1)
+    if mode == 'const':
+        G_R = G_L.copy()
+    else:
+        add_rank1(G_R, eps_reg, [1, -1, 0, 0, 0], [1, -1, 0, 0, 0], v_std_1, v_std_1)
+        add_rank1(G_R, eps_reg, [0, 0, 0, 0, 1],  [0, 0, 0, 0, 1],  v_std_1, v_std_1)
+
+    A_sp_inv = linalg.inv(A_sp)
+    A_tot_inv = np.zeros((nb, nb))
+    for s in range(n_sp):
+        sl = slice(s * nb1, (s + 1) * nb1)
+        A_tot_inv[sl, sl] = A_sp_inv
+
+    evL, VL = linalg.eig(A_tot_inv @ G_L)
+    evR, VR = (evL, VL) if mode == 'const' else linalg.eig(A_tot_inv @ G_R)
+    negL, posL = np.where(evL.real < 0.0)[0], np.where(evL.real >= 0.0)[0]
+    negR, posR = np.where(evR.real < 0.0)[0], np.where(evR.real >= 0.0)[0]
+    assert len(posL) + len(negR) == nb
+
+    lu_match = linalg.lu_factor(np.hstack([VL[:, posL], -VR[:, negR]]))
+    VL_inv = linalg.inv(VL)
+    VR_inv = VL_inv if mode == 'const' else linalg.inv(VR)
+
+    z_max = 6.0 * Lw
+    z = np.linspace(-z_max, z_max, M_z + 1)
+    h = z[1] - z[0]
+    j0 = M_z // 2
+    y_t = 0.7; m_th = 0.49
+    vn, m2_z, m2p, m2thp, d_m2thp_dz = wall_profile(z, Lw, y_t, model='dim5')
+    s1_grid = project_semiclassical_source_2d_batch(
+        nodes, L_ang, vw, np.sqrt(m2_z + m_th**2), m2p, d_m2thp_dz, m2thp, n_mu_q=96
+    )
+    f1 = linalg.solve(A_sp, s1_grid.T)
+    f_grid = np.zeros((nb, M_z + 1))
+    f_grid[0:nb1, :] = +f1
+    f_grid[nb1:2 * nb1, :] = -f1
+
+    exL_n, p1L_n, p2L_n = _phi12(evL[negL] * h);  w0L_n, w1L_n = h * (p1L_n - p2L_n), h * p2L_n
+    exL_p, p1L_p, p2L_p = _phi12(-evL[posL] * h); w0L_p, w1L_p = h * (p1L_p - p2L_p), h * p2L_p
+    exR_n, p1R_n, p2R_n = _phi12(evR[negR] * h);  w0R_n, w1R_n = h * (p1R_n - p2R_n), h * p2R_n
+    exR_p, p1R_p, p2R_p = _phi12(-evR[posR] * h); w0R_p, w1R_p = h * (p1R_p - p2R_p), h * p2R_p
+    E_Lpos = np.exp(z[:j0 + 1, None] * evL[posL][None, :])
+    E_Rneg = np.exp(z[j0:, None] * evR[negR][None, :])
+
+    def apply_LR(fL_mat, fR_mat):
+        fLe = (VL_inv @ fL_mat).T
+        cLn = np.zeros((j0 + 1, len(negL)), dtype=complex)
+        for j in range(j0):
+            cLn[j + 1] = exL_n * cLn[j] - (w0L_n * fLe[j, negL] + w1L_n * fLe[j + 1, negL])
+        cLp = np.zeros((j0 + 1, len(posL)), dtype=complex)
+        for j in range(j0 - 1, -1, -1):
+            cLp[j] = exL_p * cLp[j + 1] + (w0L_p * fLe[j + 1, posL] + w1L_p * fLe[j, posL])
+        nr = M_z - j0
+        fRe = (VR_inv @ fR_mat).T
+        cRn = np.zeros((nr + 1, len(negR)), dtype=complex)
+        for j in range(nr):
+            cRn[j + 1] = exR_n * cRn[j] - (w0R_n * fRe[j, negR] + w1R_n * fRe[j + 1, negR])
+        cRp = np.zeros((nr + 1, len(posR)), dtype=complex)
+        for j in range(nr - 1, -1, -1):
+            cRp[j] = exR_p * cRp[j + 1] + (w0R_p * fRe[j + 1, posR] + w1R_p * fRe[j, posR])
+        wL0 = VL[:, negL] @ cLn[j0] + VL[:, posL] @ cLp[j0]
+        wR0 = VR[:, negR] @ cRn[0] + VR[:, posR] @ cRp[0]
+        c_hom = linalg.lu_solve(lu_match, wR0 - wL0)
+        cLp += E_Lpos * c_hom[:len(posL)][None, :]
+        cRn += E_Rneg * c_hom[len(posL):][None, :]
+        W_out = np.empty((nb, M_z + 1), dtype=float)
+        W_out[:, :j0] = (VL[:, negL] @ cLn.T + VL[:, posL] @ cLp.T)[:, :j0].real
+        W_out[:, j0:] = (VR[:, negR] @ cRn.T + VR[:, posR] @ cRp.T).real
+        return W_out, cRn[-1]
+
+    W, cRn_end = apply_LR(f_grid[:, :j0 + 1], f_grid[:, j0:])
+    if mode == 'zdep':
+        v_hf = np.zeros(nb); v_hf[0:nb1] = v_std_1; v_hf[nb1:2 * nb1] = -v_std_1
+        v_h = np.zeros(nb); v_h[4 * nb1:5 * nb1] = v_std_1
+        b1 = A_tot_inv @ ((Gamma_hf0 - eps_reg) * c2f * v_hf)
+        b2 = A_tot_inv @ ((Gamma_h0 - eps_reg) * c2f * v_h)
+        az = 0.25 * (1.0 - np.tanh(z / Lw))**2
+        daL = az[:j0 + 1] - 1.0
+        daR = az[j0:]
+        u0 = np.concatenate([v_hf @ W, v_h @ W])
+
+        def matvec(u_vec):
+            u1, u2 = u_vec[:M_z + 1], u_vec[M_z + 1:]
+            Wp, _ = apply_LR(np.outer(b1, daL * u1[:j0 + 1]) + np.outer(b2, daL * u2[:j0 + 1]),
+                             np.outer(b1, daR * u1[j0:]) + np.outer(b2, daR * u2[j0:]))
+            return u_vec + np.concatenate([v_hf @ Wp, v_h @ Wp])
+
+        u_sol, info = gmres(LinearOperator((2 * (M_z + 1), 2 * (M_z + 1)), matvec=matvec),
+                            u0, rtol=1e-11, atol=1e-14, maxiter=40)
+        assert info == 0, f"Rank-2 Lippmann-Schwinger GMRES failed: {info}"
+        u1s, u2s = u_sol[:M_z + 1], u_sol[M_z + 1:]
+        W, cRn_end = apply_LR(
+            f_grid[:, :j0 + 1] - (np.outer(b1, daL * u1s[:j0 + 1]) + np.outer(b2, daL * u2s[:j0 + 1])),
+            f_grid[:, j0:] - (np.outer(b1, daR * u1s[j0:]) + np.outer(b2, daR * u2s[j0:])),
+        )
+
+    w_simp = np.ones(M_z + 1)
+    w_simp[1:M_z:2] = 4.0
+    w_simp[2:M_z - 1:2] = 2.0
+    w_simp *= (h / 3.0) * np.exp(-37.0 * 0.5 * vn * (1.0 - np.tanh(z / Lw)))
+    Q_tot = W @ w_simp + (VR[:, negR] @ (cRn_end * (-1.0 / evR[negR]))).real
+    y_std = [float(v_std_1 @ Q_tot[s * nb1:(s + 1) * nb1]) for s in range(5)]
+    y_sph = [float(v_sph_1 @ Q_tot[s * nb1:(s + 1) * nb1]) for s in range(5)]
+    Y_BL_std = y_std[0] + y_std[2] + 4.0 * y_std[3]
+    Y_BL_sph = y_sph[0] + y_sph[2] + 4.0 * y_sph[3]
+    B3_rel = abs(y_std[0] + y_std[1] + y_std[2] - y_std[3]) / max(abs(Y_BL_std), 1e-30)
+    return (Y_BL_sph - Y_BL_std) / Y_BL_std, B3_rel, Y_BL_std
+
+
+def solve_coupled_top_network_ll2to2(vw, N_p=12, L_ang=8, Lw=5.0, include_ell_gt0=True, eps_B=1.0e-7):
+    """Coupled 5-species 2D EWBG network with the EXACT leading-log 2->2 SM top-Yukawa
+    soft-fermion-exchange collision operator (covering all three crossings t_L+g <-> t_R+Hbar,
+    t_L+H <-> t_R+g, t_L+t_Rbar <-> g+Hbar, and the b_L doublet partner):
+      B_y^LL = (Gamma_y c_2^f / (2 c_tilde^2)) sum_{qL in {tL,bL}} int dp dp' w_tilde(p) w_tilde(p')
+               * ( [chi_qL(p) + chi_H(p) - chi_tR(p')]^2 + [chi_qL(p') + chi_H(p) - chi_tR(p)]^2 ),
+    where w_tilde(p) = p / (2 sinh(p)) yields the exact gamma_y(p) ~ (1/p) coth(p/2) rate,
+    satisfies H-theorem PSD, exact chemical equilibrium, and exact baryon-current conservation."""
+    nodes, Mp, Kp, Hp, Ap_diag, ap_vec, v_std_p, v_sph_p = build_p_fem(N_p, p_max=20.0)
+    kappa_q, kappa_ann_q = get_collision_rates('quark')
+    kappa_H, kappa_ann_H = kappa_q / 4.5, kappa_ann_q / 4.5
+
+    gw = 1.0 / np.sqrt(1.0 - vw**2)
+    I_ang = np.eye(L_ang)
+    Mu_ang = np.zeros((L_ang, L_ang))
+    for l in range(L_ang - 1):
+        c = (l + 1.0) / np.sqrt((2 * l + 1.0) * (2 * l + 3.0))
+        Mu_ang[l, l + 1] = c
+        Mu_ang[l + 1, l] = c
+    A_sp = np.kron(gw * (vw * I_ang - Mu_ang), Mp)
+    nb1 = N_p * L_ang
+    c2f = c_fermion(2)
+    c2t = float(np.sum(ap_vec))
+
+    def make_elastic(ks, ka):
+        G = np.zeros((nb1, nb1))
+        for l in range(L_ang):
+            sl = slice(l * N_p, (l + 1) * N_p)
+            Gl = ks * (Kp + l * (l + 1.0) * Hp)
+            Gl += ka * (c2t * Ap_diag - np.outer(ap_vec, ap_vec)) if l == 0 else ka * (c2t * Ap_diag)
+            G[sl, sl] = Gl
+        return G
+
+    nb = 5 * nb1
+    G_tot = np.zeros((nb, nb))
+    for s in range(5):
+        sl = slice(s * nb1, (s + 1) * nb1)
+        G_tot[sl, sl] = make_elastic(kappa_q, kappa_ann_q) if s < 4 else make_elastic(kappa_H, kappa_ann_H)
+
+    v_std_1 = np.zeros(nb1); v_std_1[:N_p] = v_std_p
+    v_sph_1 = np.zeros(nb1); v_sph_1[:N_p] = v_sph_p
+    Mp_full = np.kron(I_ang, Mp)
+
+    def add_rank1(G_mat, rate, cr_list, cc_list, vr, vc):
+        for sr, cr in enumerate(cr_list):
+            if cr == 0.0: continue
+            slr = slice(sr * nb1, (sr + 1) * nb1)
+            for sc, cc in enumerate(cc_list):
+                if cc == 0.0: continue
+                slc = slice(sc * nb1, (sc + 1) * nb1)
+                G_mat[slr, slc] += rate * c2f * (cr * cc) * np.outer(vr, vc)
+
+    def add_mat(G_mat, rate, cr_list, cc_list, M):
+        for sr, cr in enumerate(cr_list):
+            if cr == 0.0: continue
+            slr = slice(sr * nb1, (sr + 1) * nb1)
+            for sc, cc in enumerate(cc_list):
+                if cc == 0.0: continue
+                slc = slice(sc * nb1, (sc + 1) * nb1)
+                G_mat[slr, slc] += rate * (cr * cc) * M
+
+    Gamma_y = 4.2e-3; Gamma_ss = 2.7e-4; Gamma_W = 5.0e-3
+    Gamma_hf = 1.0e-3; Gamma_h = 1.0e-3
+    add_mat(G_tot, Gamma_W, [1, 0, -1, 0, 0], [1, 0, -1, 0, 0], Mp_full)
+    add_rank1(G_tot, Gamma_hf, [1, -1, 0, 0, 0], [1, -1, 0, 0, 0], v_std_1, v_std_1)
+    add_rank1(G_tot, Gamma_h, [0, 0, 0, 0, 1], [0, 0, 0, 0, 1], v_std_1, v_std_1)
+    add_rank1(G_tot, eps_B, [1, 1, 1, -1, 0], [1, 1, 1, -1, 0], v_std_1, v_std_1)
+    add_rank1(G_tot, Gamma_ss, [1, -1, 1, 1, 0], [1, -1, 1, 9, 0], v_std_1, v_std_1)
+
+    norm_ll = Gamma_y * c2f / (c2t**2)
+    D_mat = c2t * Ap_diag
+    R1_mat = np.outer(ap_vec, ap_vec)
+    D_blk = np.zeros((nb1, nb1))
+    R1_blk = np.zeros((nb1, nb1))
+    R1_blk[:N_p, :N_p] = R1_mat
+    if include_ell_gt0:
+        for l in range(L_ang):
+            sl = slice(l * N_p, (l + 1) * N_p)
+            D_blk[sl, sl] = D_mat
+    else:
+        D_blk[:N_p, :N_p] = D_mat
+
+    G_y_only = np.zeros((nb, nb))
+    for qL in (0, 2):
+        s_qL = slice(qL * nb1, (qL + 1) * nb1)
+        s_tR = slice(1 * nb1, 2 * nb1)
+        s_H  = slice(4 * nb1, 5 * nb1)
+        M_qH = 0.5 * (D_blk + R1_blk)
+        G_y_only[s_qL, s_qL] += norm_ll * D_blk
+        G_y_only[s_tR, s_tR] += norm_ll * D_blk
+        G_y_only[s_H,  s_H]  += 0.75 * norm_ll * D_blk
+        G_y_only[s_qL, s_tR] -= norm_ll * R1_blk
+        G_y_only[s_tR, s_qL] -= norm_ll * R1_blk
+        G_y_only[s_qL, s_H]  += norm_ll * M_qH
+        G_y_only[s_H,  s_qL] += 0.75 * norm_ll * M_qH
+        G_y_only[s_tR, s_H]  -= norm_ll * M_qH
+        G_y_only[s_H,  s_tR] -= 0.75 * norm_ll * M_qH
+    G_tot += G_y_only
+
+    # Verify PSD, chemical equilibrium, and microscopic baryon conservation on G_y_only
+    M_qH_0 = 0.5 * (D_mat + R1_mat)
+    B3_sym = norm_ll * np.block([
+        [ D_mat,   -R1_mat,  M_qH_0],
+        [-R1_mat,   D_mat,  -M_qH_0],
+        [ M_qH_0,  -M_qH_0,  D_mat],
+    ])
+    min_eig_y = float(linalg.eigvalsh(0.5 * (B3_sym + B3_sym.T))[0])
+    ones_p = np.ones(N_p)
+    eq_res = max(
+        float(linalg.norm(B3_sym @ np.concatenate([ones_p, ones_p, np.zeros(N_p)]))),
+        float(linalg.norm(B3_sym @ np.concatenate([ones_p, np.zeros(N_p), -ones_p]))),
+    )
+    ones_l0 = np.zeros(nb1); ones_l0[:N_p] = 1.0
+    b3_left = np.zeros(nb)
+    b3_left[0:nb1] = +ones_l0; b3_left[nb1:2 * nb1] = +ones_l0
+    b3_left[2 * nb1:3 * nb1] = +ones_l0; b3_left[3 * nb1:4 * nb1] = -ones_l0
+    b3_op_err = float(linalg.norm(b3_left @ G_y_only))
+
+    A_sp_inv = linalg.inv(A_sp)
+    A_tot_inv = np.zeros((nb, nb))
+    for s in range(5):
+        sl = slice(s * nb1, (s + 1) * nb1)
+        A_tot_inv[sl, sl] = A_sp_inv
+
+    y_t = 0.7; m_th = 0.49; M_z = 140; z_max = 6.0 * Lw
+    z_grid = np.linspace(-z_max, z_max, M_z + 1)
+    vn, m2_z, m2p, m2thp, d_m2thp_dz = wall_profile(z_grid, Lw, y_t, model='dim5')
+    s1_grid = project_semiclassical_source_2d_batch(
+        nodes, L_ang, vw, np.sqrt(m2_z + m_th**2), m2p, d_m2thp_dz, m2thp, n_mu_q=96
+    )
+    f1 = linalg.solve(A_sp, s1_grid.T)
+    f_grid = np.zeros((nb, M_z + 1))
+    f_grid[0:nb1, :] = +f1
+    f_grid[nb1:2 * nb1, :] = -f1
+
+    evals, evecs = linalg.eig(A_tot_inv @ G_tot)
+    f_eig = linalg.solve(evecs, f_grid).T
+    Q_tot = _exp_trapezoidal_total(evals, evecs, f_eig, z_grid, Lw, vn)
+    y_std = [float(v_std_1 @ Q_tot[s * nb1:(s + 1) * nb1]) for s in range(5)]
+    y_sph = [float(v_sph_1 @ Q_tot[s * nb1:(s + 1) * nb1]) for s in range(5)]
+    Y_BL_std = y_std[0] + y_std[2] + 4.0 * y_std[3]
+    Y_BL_sph = y_sph[0] + y_sph[2] + 4.0 * y_sph[3]
+    flux_vec = ones_l0 @ A_sp
+    J_B3 = float(flux_vec @ (Q_tot[0:nb1] + Q_tot[nb1:2 * nb1] + Q_tot[2 * nb1:3 * nb1] - Q_tot[3 * nb1:4 * nb1]))
+    J_BL = float(flux_vec @ (Q_tot[0:nb1] + Q_tot[2 * nb1:3 * nb1] + 4.0 * Q_tot[3 * nb1:4 * nb1]))
+    n_B3 = y_std[0] + y_std[1] + y_std[2] - y_std[3]
+    return (Y_BL_sph - Y_BL_std) / Y_BL_std, n_B3 / Y_BL_std, J_B3 / J_BL, min_eig_y, eq_res, b3_op_err
 
 
 def verify_section5():
@@ -960,11 +1371,13 @@ def verify_section5():
     print("\n--- 5b. Full v_w scan at (Np=20, L=14), dim5, Lw*T=5 (with IR m_th band) ---")
     p_sample = np.array([0.0, 0.3, 0.7, 1.2, 1.8138, 2.5, 4.0, 6.5, 10.0])
     profiles = {'quark': {}, 'lepton': {}}
+    scan_rd = {'quark': {}, 'lepton': {}}
     for sp in ['quark', 'lepton']:
         print(f"  SPECIES: {sp.upper()}")
         print(f"    {'v_w':>5s} | {'Y_std':>12s} | {'Y_sph (1/p^2)':>13s} | {'Delta_eta/eta':>13s} | {'IR-reg (m_th)':>13s}")
         for vw in [0.05, 0.10, 0.20, 0.30, 0.40, 0.50, 0.60, 0.70, 0.80, 0.90]:
             ys, yp, rd, rd_ir, nodes, q0 = solve_2d_wall(20, 14, vw, species=sp, Lw=5.0)
+            scan_rd[sp][vw] = rd
             print(f"    {vw:5.2f} | {ys:+12.4e} | {yp:+13.4e} | {rd*100:+12.2f}% | {rd_ir*100:+12.2f}%")
             if vw in (0.05, 0.20, 0.50, 0.70):
                 profiles[sp][vw] = (rd, np.interp(p_sample, nodes, q0 / ys))
@@ -977,7 +1390,7 @@ def verify_section5():
             s = " ".join([f"p={pv:.2g}:{val:+.2f}" for pv, val in zip(p_sample, prof)])
             print(f"    v_w={vw:.2f} (rd={rd*100:+6.2f}%): {s}")
 
-    # 5d. Model/wall-width sensitivity & exact 3D Fokker-Planck vs BGK (reusing eigendecomposition per (sp, vw, coll_mode)!)
+    # 5d. Model/wall-width sensitivity & exact 3D Fokker-Planck vs BGK
     print("\n--- 5d. Sensitivity (Lw*T, dim5 vs dim6, FP vs BGK) at (Np=18, L=12) ---")
     for sp in ['quark', 'lepton']:
         print(f"  {sp.upper()}:")
@@ -1005,14 +1418,109 @@ def verify_section5():
     # 5e. Coupled 5-species top-bottom-light-quark-Higgs EWBG network
     print("\n--- 5e. Coupled 5-species top-bottom-light-Higgs 2D network (Np=12, L=8, dim5, Lw=5) ---")
     print(f"    {'v_w':>5s} | {'Therm Yukawa':>13s} | {'Mom-Pres Yuk':>13s} | {'1/p Yukawa':>11s} | {'1/p^2 SS':>10s} | {'|B3|/|BL|':>10s}")
-    for vw in [0.05, 0.10, 0.20, 0.30, 0.40, 0.50, 0.60, 0.70]:
+    net_vws = [0.05, 0.10, 0.20, 0.30, 0.40, 0.50, 0.60, 0.70]
+    net_rd = {}
+    for vw in net_vws:
         res = solve_coupled_top_network_variants(vw)
         rd_th, b3 = res['therm']
         rd_mp, _  = res['mp']
         rd_1p, _  = res['1p']
         rd_ss, _  = res['ss']
+        net_rd[vw] = {'therm': rd_th, 'mp': rd_mp, '1p': rd_1p, 'ss': rd_ss}
         print(f"    {vw:5.2f} | {rd_th*100:+12.2f}% | {rd_mp*100:+12.2f}% | {rd_1p*100:+10.2f}% | {rd_ss*100:+9.2f}% | {b3:10.2e}")
         assert b3 < 1e-10, f"Baryon number conservation violated at vw={vw}: {b3}"
+
+    # 5f. Per-species / per-model signed summary over v_w in [0.20, 0.60] & exact network/quark ratios
+    print("\n--- 5f. Cross-model comparison & exact network-to-quark ratios (dim5, Lw*T=5) ---")
+    print(f"    {'v_w':>4s} | {'Quark':>8s} | {'Lepton':>8s} | {'5-sp range (4 var.)':>20s} | {'net/quark ratio range':>22s}")
+    for vw in net_vws:
+        rq = scan_rd['quark'][vw]
+        rl = scan_rd['lepton'][vw]
+        nvals = [net_rd[vw][k] for k in ('therm', 'mp', '1p', 'ss')]
+        n_lo, n_hi = min(nvals), max(nvals)
+        ratios = [nv / rq for nv in nvals]
+        r_lo, r_hi = min(ratios), max(ratios)
+        print(f"    {vw:4.2f} | {rq*100:+7.2f}% | {rl*100:+7.2f}% | "
+              f"{n_hi*100:+7.2f}% to {n_lo*100:+7.2f}% | {r_lo:+8.2f}x to {r_hi:+8.2f}x")
+
+    # Lock every restated per-species / per-model signed range over v_w in [0.20, 0.60]
+    vw_mid = [0.20, 0.30, 0.40, 0.50, 0.60]
+    q_mid = [scan_rd['quark'][v] * 100.0 for v in vw_mid]
+    l_mid = [scan_rd['lepton'][v] * 100.0 for v in vw_mid]
+    net_mid = [net_rd[v][k] * 100.0 for v in vw_mid for k in ('therm', 'mp', '1p', 'ss')]
+
+    print("\n  Locked signed ranges over v_w in [0.20, 0.60]:")
+    print(f"    Single-species quark : {q_mid[0]:+.2f}% (v_w=0.20) to {q_mid[-1]:+.2f}% (v_w=0.60)")
+    print(f"    Single-species lepton: {l_mid[0]:+.2f}% (v_w=0.20), peak {max(l_mid):+.2f}% (v_w=0.30), to {l_mid[-1]:+.2f}% (v_w=0.60)")
+    print(f"    5-species network    : {max(net_mid):+.2f}% (v_w=0.20, mom.-pres.) to {min(net_mid):+.2f}% (v_w=0.60, therm.)")
+
+    # Explicit assertions enforcing 100% consistency between verify.py, SOLUTION.md, and CHANGES.md
+    assert abs(scan_rd['quark'][0.20] * 100.0 - 0.44) < 0.02
+    assert abs(scan_rd['quark'][0.60] * 100.0 - (-29.99)) < 0.02
+    assert abs(scan_rd['lepton'][0.20] * 100.0 - 26.01) < 0.02
+    assert abs(scan_rd['lepton'][0.30] * 100.0 - 26.16) < 0.02
+    assert abs(scan_rd['lepton'][0.60] * 100.0 - 2.45) < 0.02
+    assert abs(max(net_mid) - (-4.69)) < 0.02
+    assert abs(min(net_mid) - (-90.39)) < 0.02
+
+    # Sign-flip & magnitude assertions at v_w = 0.20 and exact suppression ratios for v_w in [0.30, 0.70]
+    assert scan_rd['quark'][0.20] > 0.0 and all(net_rd[0.20][k] < 0.0 for k in ('therm', 'mp', '1p', 'ss'))
+    # At v_w = 0.20 and 0.30, all 4 network shifts are smaller in magnitude than the single-species lepton enhancement
+    for vw_lt in (0.20, 0.30):
+        assert all(abs(net_rd[vw_lt][k]) < abs(scan_rd['lepton'][vw_lt]) for k in ('therm', 'mp', '1p', 'ss'))
+    # For v_w >= 0.40, all 4 network shifts exceed the single-species lepton shift in magnitude
+    for vw_gt in (0.40, 0.50, 0.60, 0.70):
+        assert all(abs(net_rd[vw_gt][k]) > abs(scan_rd['lepton'][vw_gt]) for k in ('therm', 'mp', '1p', 'ss'))
+    # Check exact network-to-quark suppression ratio bands for v_w = 0.30..0.70
+    expected_ratio_bands = {
+        0.30: (3.87, 6.72),
+        0.40: (2.85, 3.94),
+        0.50: (2.45, 3.38),
+        0.60: (2.07, 3.01),
+        0.70: (1.62, 2.61),
+    }
+    for vw, (rmin_exp, rmax_exp) in expected_ratio_bands.items():
+        ratios = [net_rd[vw][k] / scan_rd['quark'][vw] for k in ('therm', 'mp', '1p', 'ss')]
+        assert abs(min(ratios) - rmin_exp) < 0.02, f"min ratio mismatch at vw={vw}: {min(ratios)} vs {rmin_exp}"
+        assert abs(max(ratios) - rmax_exp) < 0.02, f"max ratio mismatch at vw={vw}: {max(ratios)} vs {rmax_exp}"
+
+    # 5g. Exact z-dependent broken-phase damping profile check (rank-2 Lippmann-Schwinger solver)
+    print("\n--- 5g. Exact z-dependent broken-phase damping check (Gamma_hf,h(z) = Gamma_0*(h(z)/v_n)^2) ---")
+    rd_chk, b3_chk, _ = solve_coupled_top_network_zdep(0.40, mode='const')
+    assert abs(rd_chk - net_rd[0.40]['therm']) < 1e-11 and b3_chk < 1e-10
+    print(f"  Step-matched solver const-profile check at v_w=0.40: |diff|={abs(rd_chk - net_rd[0.40]['therm']):.2e}, |B3|/|BL|={b3_chk:.2e}")
+    print(f"    {'v_w':>4s} | {'Const (1e-3)':>13s} | {'z-dep (1e-3,1e-3)':>22s} | {'z-dep (5e-3,2e-3)':>22s} | {'|B3|/|BL|':>10s}")
+    zdep_res = {}
+    for vw in [0.20, 0.40, 0.60]:
+        _, _, Yc = solve_coupled_top_network_zdep(vw, Gamma_hf0=1e-3, Gamma_h0=1e-3, mode='const')
+        rd_z1, b3_z1, Yz1 = solve_coupled_top_network_zdep(vw, Gamma_hf0=1e-3, Gamma_h0=1e-3, mode='zdep')
+        rd_z5, b3_z5, Yz5 = solve_coupled_top_network_zdep(vw, Gamma_hf0=5e-3, Gamma_h0=2e-3, mode='zdep')
+        assert b3_z1 < 1e-9 and b3_z5 < 1e-9
+        zdep_res[vw] = (rd_z1, rd_z5)
+        print(f"    {vw:4.2f} | {net_rd[vw]['therm']*100:+12.2f}% | "
+              f"{rd_z1*100:+8.2f}% (Y/Yc={Yz1/Yc:.2f}) | {rd_z5*100:+8.2f}% (Y/Yc={Yz5/Yc:.2f}) | {max(b3_z1, b3_z5):10.2e}")
+    rd_z1_e8, _, _ = solve_coupled_top_network_zdep(0.40, Gamma_hf0=1e-3, Gamma_h0=1e-3, mode='zdep', eps_reg=1e-8)
+    assert abs(rd_z1_e8 - zdep_res[0.40][0]) < 1e-4
+    print(f"  Symmetric-phase regulator invariance (eps_reg=1e-7 vs 1e-8 at v_w=0.40): |diff|={abs(rd_z1_e8 - zdep_res[0.40][0])*100:.4f} pp")
+
+    # 5h. Exact leading-log 2->2 SM top-Yukawa collision operator (soft-fermion exchange)
+    print("\n--- 5h. Exact leading-log 2->2 SM top-Yukawa operator (gamma_y(p) ~ (1/p) coth(p/2)) ---")
+    print(f"    {'v_w':>4s} | {'LL 2->2 (all l)':>15s} | {'LL 2->2 (l=0)':>13s} | {'n_B3/Y_BL':>10s} | {'J_B3/J_BL':>10s}")
+    ll_res = {}
+    for vw in [0.20, 0.40, 0.60]:
+        rd_all, nb_all, jb_all, meig, eqr, b3op = solve_coupled_top_network_ll2to2(vw, include_ell_gt0=True, eps_B=1e-7)
+        rd_l0, nb_l0, jb_l0, _, _, _ = solve_coupled_top_network_ll2to2(vw, include_ell_gt0=False, eps_B=1e-7)
+        assert meig > -1e-15 and eqr < 1e-15 and b3op < 1e-16
+        ll_res[vw] = (rd_all, nb_all, jb_all, rd_l0)
+        print(f"    {vw:4.2f} | {rd_all*100:+14.2f}% | {rd_l0*100:+12.2f}% | {nb_all:+10.4f} | {jb_all:+10.2e}")
+    rd_e9, nb_e9, jb_e9, _, _, _ = solve_coupled_top_network_ll2to2(0.40, include_ell_gt0=True, eps_B=1e-9)
+    assert abs(rd_e9 - ll_res[0.40][0]) < 1e-5
+    assert abs(nb_e9 - ll_res[0.40][1]) < 1e-4
+    assert abs(jb_e9 / ll_res[0.40][2] - 0.01) < 1e-3
+    print(f"  Operator audit: min_eig(B_y)={meig:+.2e} (PSD), equil_res={eqr:.2e}, ||b3_left @ G_y||={b3op:.2e}")
+    print(f"  Baryon-current conservation check (eps_B=1e-7 -> 1e-9 at v_w=0.40): "
+          f"J_B3/J_BL={ll_res[0.40][2]:.2e} -> {jb_e9:.2e} (ratio={jb_e9/ll_res[0.40][2]:.4f}), "
+          f"dipole n_B3/Y_BL={ll_res[0.40][1]:+.4f} -> {nb_e9:+.4f} (invariant)")
 
 
 if __name__ == "__main__":

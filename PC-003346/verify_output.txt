@@ -2,13 +2,34 @@
 PC-3346 VERIFICATION: ITO SHIELDS OVER ION-TRAP OPTICAL APERTURES
 ==============================================================================
 
-[1] BROADBAND OPTICAL CALIBRATION & UNIVERSAL LOSSLESS-AR UPPER BOUND
+[1] BROADBAND OPTICAL CALIBRATION, T_AR_MAX BOUND & ENZ DENSITY BOUNDS
   [PASS] T_AR_max = Y0 / Re(alpha * beta*) verified against 2D optimization (<1e-10) and lossless limit (1.00000000000000).
-  [PASS] Annealed ITO vs Minenkov 2024 (313-1689 nm): max|dn|=0.0039, max|dk|=0.0056, R_sq(110nm)=15.07 Ohm/sq (spec ~15).
-  Low-T IBS ITO calibration (rho=6.00e-06 Ohm*m vs Jansson ~6.0e-6 Ohm*m, BK7 n=1.5356 @ 370nm):
+  [PASS] Annealed ITO vs Minenkov 2024 (313-1689 nm): max|dn|=0.0039, max|dk|=0.0056, R_sq(110nm)=15.07 Ohm/sq (spec ~15), lam_ENZ=1260.4 nm (raw table 1260.4 nm).
+  Low-T IBS ITO calibration (rho=6.00e-06 Ohm*m vs Jansson ~6.0e-6 Ohm*m, lam_ENZ=2195.0 nm, BK7 n=1.5356 @ 370nm):
     d= 30.0nm: R_sq=200.1 (exp 210), T_bare=0.667 (exp 0.635), A=0.064 (Fig.2b 0.070), T_ARmax=0.884
     d= 51.0nm: R_sq=117.7 (exp 115), T_bare=0.653 (exp 0.661), A=0.093 (Fig.2b 0.097), T_ARmax=0.857
     d=111.0nm: R_sq= 54.1 (exp  57), T_bare=0.549 (exp 0.615), A=0.203 (Fig.2b 0.223), T_ARmax=0.682
+
+  Exact ENZ wavelength lam_ENZ(n_e) where Re[eps_ITO(lam_ENZ)] = 0 (m* = 0.35 m_e):
+    n_e (cm^-3) | Ann lam_ENZ (nm)  R(20/51nm) | IBS lam_ENZ (nm)  R(20/51nm)
+     1.0000e+20 |      4029.0 nm  802.3/314.6 |      4313.0 nm  1050.8/412.1
+     2.0000e+20 |      2798.1 nm  401.1/157.3 |      2943.6 nm  525.4/206.0
+     3.0000e+20 |      2272.4 nm  267.4/104.9 |      2377.7 nm  350.3/137.4
+     3.5000e+20 |      2100.9 nm  229.2/ 89.9 |      2195.0 nm  300.2/117.7
+     3.8567e+20 |      2000.0 nm  208.0/ 81.6 |      2087.8 nm  272.5/106.8
+     4.1929e+20 |      1917.1 nm  191.3/ 75.0 |      2000.0 nm  250.6/ 98.3
+     5.0000e+20 |      1754.2 nm  160.5/ 62.9 |      1827.8 nm  210.2/ 82.4
+     6.0000e+20 |      1600.5 nm  133.7/ 52.4 |      1666.0 nm  175.1/ 68.7
+     9.6800e+20 |      1260.4 nm   82.9/ 32.5 |      1309.4 nm  108.5/ 42.6
+  [PASS] At n_e=6.0e20 cm^-3: lam_ENZ = 1600.5 nm (annealed) and 1666.0 nm (IBS) [< 2000 nm].
+  Exact upper bound for lam_ENZ > 2000 nm (m*=0.35 m_e): n_e < 3.857e+20 cm^-3 (annealed), n_e < 4.193e+20 cm^-3 (IBS).
+  Exact upper bound for lam_ENZ > 1762 nm (Ba+ IR line): n_e < 4.956e+20 cm^-3 (annealed), n_e < 5.373e+20 cm^-3 (IBS).
+  Sensitivity of n_e^max(lam_ENZ = 2000 nm) to m* (0.30..0.40 m_e) and mu (20..50 cm^2/Vs):
+    annealed: m*=(0.30/0.35/0.40)m_e -> (3.33e+20/3.86e+20/4.39e+20) cm^-3 | mu=(20/30/40/50) -> (4.05e+20/3.91e+20/3.85e+20/3.83e+20) cm^-3
+    ibs_lowT: m*=(0.30/0.35/0.40)m_e -> (3.63e+20/4.19e+20/4.76e+20) cm^-3 | mu=(20/30/40/50) -> (4.35e+20/4.19e+20/4.13e+20/4.11e+20) cm^-3
+  Corrected lam_ENZ > 2000 nm window (d in [15, 51] nm, n_e >= 2.0e20 cm^-3):
+    annealed (n_e in [2.0, 3.85]e20): R_sq=[81.7, 534.8] Ohm/sq | T_ARmax(370-1762nm)=[93.7%, 99.6%] | T_ARmax(370-2000nm)=[92.0%, 99.6%]
+    ibs_lowT (n_e in [2.0, 4.19]e20): R_sq=[98.3, 700.5] Ohm/sq | T_ARmax(370-1762nm)=[82.8%, 99.4%] | T_ARmax(370-2000nm)=[82.8%, 99.4%]
 
   Broadband T_bare / T_ARmax on SiO2 (0 deg) for d=20nm, 50nm, 110nm:
     lam(nm) | Ann20(83O)  Ann50(33O)  Ann110(15O) | IBS20(300O) IBS51(118O) IBS111(54O)
@@ -23,28 +44,30 @@ PC-3346 VERIFICATION: ITO SHIELDS OVER ION-TRAP OPTICAL APERTURES
       935.0 | 0.951/0.980 0.932/0.953 0.901/0.911 | 0.947/0.988 0.894/0.973 0.806/0.956
      1092.0 | 0.946/0.974 0.916/0.938 0.855/0.872 | 0.951/0.986 0.913/0.967 0.838/0.942
      1762.0 | 0.897/0.938 0.745/0.852 0.428/0.683 | 0.943/0.970 0.908/0.926 0.847/0.854
+     2000.0 | 0.874/0.922 0.678/0.818 0.330/0.620 | 0.937/0.962 0.890/0.908 0.804/0.816
   Oblique 45 deg T_ARmax (TE s / TM p) for 50nm Annealed vs 51nm IBS:
      370.0nm: Ann50(s/p)=0.949/0.963 | IBS51(s/p)=0.822/0.862
      422.0nm: Ann50(s/p)=0.963/0.974 | IBS51(s/p)=0.913/0.938
      729.0nm: Ann50(s/p)=0.957/0.973 | IBS51(s/p)=0.967/0.980
     1092.0nm: Ann50(s/p)=0.915/0.912 | IBS51(s/p)=0.954/0.973
     1762.0nm: Ann50(s/p)=0.803/0.880 | IBS51(s/p)=0.899/0.922
+    2000.0nm: Ann50(s/p)=0.760/0.857 | IBS51(s/p)=0.874/0.857
 
 [2] MULTILAYER FLUCTUATIONAL ELECTRODYNAMICS (4-LAYER RETARDED vs THIN-SHEET)
   Reference stack: h=50um, t_ox=10um, d_ITO=50nm, f=1MHz, T=300K (eps_r=3.9, tand=1.3e-3)
     R_sq= 1.00e+01: S_par(full)=1.3184e-12 | ITO=1.318e-12, SiO2=2.212e-20 | ratio/bare=3.507e-04 | err=8.69e-06
     R_sq= 1.15e+02: S_par(full)=1.5162e-11 | ITO=1.516e-11, SiO2=2.326e-18 | ratio/bare=4.033e-03 | err=1.06e-06
     R_sq= 1.00e+03: S_par(full)=1.3182e-10 | ITO=1.318e-10, SiO2=1.361e-16 | ratio/bare=3.506e-02 | err=5.64e-07
-    R_sq= 2.85e+04: S_par(full)=3.7409e-09 | ITO=3.741e-09, SiO2=6.198e-14 | ratio/bare=9.950e-01 | err=4.97e-07
+    R_sq= 2.86e+04: S_par(full)=3.7540e-09 | ITO=3.754e-09, SiO2=6.237e-14 | ratio/bare=9.985e-01 | err=4.97e-07
     R_sq= 1.00e+06: S_par(full)=1.1823e-07 | ITO=1.182e-07, SiO2=2.349e-11 | ratio/bare=3.145e+01 | err=2.02e-06
     R_sq= 1.00e+07: S_par(full)=7.0781e-07 | ITO=7.074e-07, SiO2=4.964e-10 | ratio/bare=1.883e+02 | err=6.62e-05
-    R_sq= 6.20e+07: S_par(full)=1.1844e-06 | ITO=1.183e-06, SiO2=2.214e-09 | ratio/bare=3.150e+02 | err=5.52e-04
+    R_sq= 5.25e+07: S_par(full)=1.1918e-06 | ITO=1.190e-06, SiO2=2.019e-09 | ratio/bare=3.170e+02 | err=4.67e-04
     R_sq= 1.00e+08: S_par(full)=1.0842e-06 | ITO=1.082e-06, SiO2=2.743e-09 | ratio/bare=2.884e+02 | err=8.58e-04
     R_sq= 1.00e+10: S_par(full)=2.6504e-08 | ITO=2.117e-08, SiO2=3.759e-09 | ratio/bare=7.050e+00 | err=5.96e-02
     R_sq=   bare  : S_par(full)=3.7597e-09 | ITO=0.000e+00, SiO2=3.760e-09 | ratio/bare=1.000e+00 | err=1.70e-08
   [PASS] Retarded 4-layer Maxwell agrees with thin-sheet theorem to <1e-5 for R_sq <= 1e6 Ohm/sq.
-  Infinite-sheet break-even R_sq_break = 2.85e+04 Ohm/sq; resonant peak at R_sq_peak = 5.08e+07 Ohm/sq (S_peak/S_bare = 317.1x!).
-  Screening crossover frequency at R_sq=115 Ohm/sq (h=50um, t_ox=10um): f_scr = 38.95 GHz (92 dB screening at 1 MHz).
+  Infinite-sheet break-even R_sq_break = 2.864e+04 Ohm/sq (good-shield approx 2.852e+04); continuous peak at R_sq_peak = 5.247e+07 Ohm/sq (S_peak/S_bare = 317.1x!).
+  Screening crossover at R_sq=115 Ohm/sq: f_scr = 38.95 GHz (92.1 dB at 1 MHz; 77.3-94.9 dB across R_sq = 700-82 Ohm/sq).
 
 [3] FINITE GROUNDED-RIM CIRCULAR ITO DISK JOHNSON-NYQUIST THEOREM
     a/h=0.10: F_perp=9.80296e-05 (1/F=10201.0x), F_par=3.65784e-07 (1/F=2733856.7x)
@@ -56,6 +79,11 @@ PC-3346 VERIFICATION: ITO SHIELDS OVER ION-TRAP OPTICAL APERTURES
     a/h=5.00: F_perp=9.24556e-01 (1/F=    1.1x), F_par=7.91727e-01 (1/F=      1.3x)
   [PASS] Closed-form F_perp(u) and F_par(u) match quadrature to max rel err = 2.57e-12.
   Contact-resistance amplification at a=15um, h=50um: S_perp^contact / S_perp^sheet = 23.06 * (R_c / R_sq).
+  [PASS] Square-vs-equal-area-disk Saint-Venant limit (L/h=1e-3): perp=0.88326, off-ctr par=0.88327 (exact P(sq)/P(disk)=0.88327), ctr par=0.91602.
+  Exact 2D spectral square patch [-L/2,L/2]^2 vs equal-area disk (a_eq = L/sqrt(pi)):
+    Niffenegger 20x20um (h=55um): S_sq/S_disk(a_eq) = perp 0.88431, ctr-par 0.91190, off-par(u0=0.5) 0.88421 (<1, disk conservative)
+    Knollmann   30x30um (h=50um): S_sq/S_disk(a_eq) = perp 0.88657, ctr-par 0.90671, off-par(u0=0.5) 0.88644 (<1, disk conservative)
+    Large       50x50um (h=50um): S_sq/S_disk(a_eq) = perp 0.89432, ctr-par 0.89999, off-par(u0=0.5) 0.89506 (<1, disk conservative)
 
 [4] AXISYMMETRIC TFSF FEM: VALIDATION, FINITE APERTURES & ANNULAR RIM GAPS
   [PASS] Infinite-plane FEM vs retarded Sommerfeld: par err=0.023%, perp err=0.030%.
@@ -71,23 +99,53 @@ PC-3346 VERIFICATION: ITO SHIELDS OVER ION-TRAP OPTICAL APERTURES
     gap=2.0um: S_par=2.988e-12 ( 8.06% bare), S_perp=3.138e-11 ( 2.40% bare;  99.2 q/s Ca+ @ 6.5K)
     gap=5.0um: S_par=1.494e-11 (40.27% bare), S_perp=2.025e-10 (15.46% bare; 639.8 q/s Ca+ @ 6.5K)
 
-[5] 3D SLIT FEM: KNOLLMANN (2505.01412) SPLIT-ITO GAP & NIFFENEGGER (2001.05052) AUDIT
-  Knollmann split-ITO central gap (h=50um, t_ox=10um, 88Sr+, 1MHz):
+[5] 3D SLIT FEM: KNOLLMANN PARAMETRIC SPLIT-GAP BOUND & NIFFENEGGER PARAMETRIC AUDIT
+  5a. Knollmann et al. (2505.01412) parametric central split-ITO gap bound
+      (published: 88Sr+, h=50um, t_ox=10um; parametric g at nominal f=1MHz, T=6.5K & 300K):
     g= 1.0um | 6.5K ndot_Sr+(x,y,z)=( 0.00,   2.11,   5.78) q/s | 300K ndot_Sr+(y,z)=(  97.5,   266.7) q/s
     g= 2.0um | 6.5K ndot_Sr+(x,y,z)=( 0.00,   9.75,  26.66) q/s | 300K ndot_Sr+(y,z)=( 449.8,  1230.5) q/s
-    g= 5.0um | 6.5K ndot_Sr+(x,y,z)=( 0.14,  67.22, 184.07) q/s | 300K ndot_Sr+(y,z)=(3102.5,  8495.7) q/s
-    g=10.0um | 6.5K ndot_Sr+(x,y,z)=( 2.33, 267.78, 734.02) q/s | 300K ndot_Sr+(y,z)=(12359.2, 33877.9) q/s
-    -> Max split-ITO gap for ndot_z <= 4 q/s (88Sr+, 1MHz): g_max(6.5K)=0.83 um, g_max(300K)=0.12 um.
+    g= 5.0um | 6.5K ndot_Sr+(x,y,z)=( 0.14,  67.22, 184.07) q/s | 300K ndot_Sr+(y,z)=(3102.6,  8495.7) q/s
+    g=10.0um | 6.5K ndot_Sr+(x,y,z)=( 2.33, 267.78, 734.02) q/s | 300K ndot_Sr+(y,z)=(12359.3, 33878.0) q/s
+    -> Max central split-ITO gap for ndot_z <= 4 q/s (88Sr+, 1MHz): g_max(6.5K)=0.83 um, g_max(300K)=0.12 um.
 
-  Niffenegger (2001.05052) Audit (88Sr+, h=55um, 1.4MHz, 6.5K, meas=640+/-200 q/s, S_E=1.35e-11):
-    20nm ITO JN (R_sq=300): single disk par=0.00085 q/s, perp=0.1095 q/s; infinite sheet par=33.57 q/s
-    4 electrode gaps (g= 5um, tand=1.3e-3): axial y=20.4 q/s, normal z=32.8 q/s
-    4 electrode gaps (g=10um, tand=1.3e-3): axial y=71.4 q/s, normal z=105.2 q/s
-    (For PECVD SiO2 with tand=5e-3..1e-2, 5-10um gaps yield ~80-545 q/s axial!)
+  5b. Niffenegger et al. (2001.05052) Parametric & Illustrative Audit
+      Published: 88Sr+, h=55um, t_ox=10um PECVD SiO2, four 20x20um^2 apertures (a_eff=11.28um),
+      d_ITO=20nm, T=7.0K, f_y=1.4MHz, ndot_y(meas)=640+/-200 q/s (S_E=1.35e-11 V^2 m^-2 Hz^-1).
+      Unstated in 2001.05052 text (scanned parametrically): R_sq, gap positions (x_in, x_out), gap width g, PECVD tan(delta).
+      (i) ITO Johnson-Nyquist sensitivity to unstated R_sq at T=7.0K (6.5K values = 0.929x):
+        R_sq=  83 Ohm/sq (rho@20nm=1.66e-06 Ohm*m): disk_par=0.00025, disk_off_peak=0.0065, disk_perp=0.0326, inf_par= 10.00 q/s
+        R_sq= 300 Ohm/sq (rho@20nm=6.00e-06 Ohm*m): disk_par=0.00091, disk_off_peak=0.0236, disk_perp=0.1179, inf_par= 36.15 q/s
+        R_sq= 500 Ohm/sq (rho@20nm=1.00e-05 Ohm*m): disk_par=0.00152, disk_off_peak=0.0393, disk_perp=0.1966, inf_par= 60.25 q/s
+        R_sq=1000 Ohm/sq (rho@20nm=2.00e-05 Ohm*m): disk_par=0.00304, disk_off_peak=0.0787, disk_perp=0.3931, inf_par=120.49 q/s
+        R_sq=3000 Ohm/sq (rho@20nm=6.00e-05 Ohm*m): disk_par=0.00912, disk_off_peak=0.2361, disk_perp=1.1794, inf_par=361.48 q/s
+        -> Reaching 640 q/s axial thermally at 7.0K requires infinite-sheet R_sq=5312 Ohm/sq or contact R_c=3.24e+05 Ohm.
+      (ii) Illustrative 4-gap dielectric-loss scan vs inner gap position x_in (g=5um, w_RF=60um -> x_out=x_in+65um):
+           [T=7.0K (and T=6.5K in brackets) at fused-silica tand=1.3e-3; PECVD tand=1e-2 is 7.69x]:
+        x_in=  20um, x_out=   85um, g=5um | y(ax)=28.59 [26.55] q/s, z=53.95 q/s | y@tand=1e-2: 219.9 q/s
+        x_in=  25um, x_out=   90um, g=5um | y(ax)=22.41 [20.81] q/s, z=35.61 q/s | y@tand=1e-2: 172.4 q/s
+        x_in=  35um, x_out=  100um, g=5um | y(ax)=12.94 [12.02] q/s, z=13.12 q/s | y@tand=1e-2:  99.5 q/s
+        x_in=  45um, x_out=  110um, g=5um | y(ax)= 6.99 [ 6.49] q/s, z= 3.93 q/s | y@tand=1e-2:  53.8 q/s
+        x_in=  50um, x_out=  115um, g=5um | y(ax)= 5.09 [ 4.73] q/s, z= 2.04 q/s | y@tand=1e-2:  39.2 q/s
+        x_in=  55um, x_out=  120um, g=5um | y(ax)= 3.70 [ 3.44] q/s, z= 1.06 q/s | y@tand=1e-2:  28.5 q/s
+        x_in=  65um, x_out=  130um, g=5um | y(ax)= 1.97 [ 1.83] q/s, z= 0.40 q/s | y@tand=1e-2:  15.2 q/s
+        x_in=  75um, x_out=  140um, g=5um | y(ax)= 1.07 [ 1.00] q/s, z= 0.31 q/s | y@tand=1e-2:   8.2 q/s
+      (iii) Illustrative 4-gap width scan g in {3, 5, 10} um at 3 representative layouts (T=7.0K [6.5K]):
+        Close-in (prior layout) (x_in=25, x_out=115, g= 3.0um): y= 7.96 [ 7.39], z= 13.28 q/s (tand=1.3e-3) | y@tand=5e-3..1e-2:  30.6.. 61.2 q/s
+        Close-in (prior layout) (x_in=25, x_out=115, g= 5.0um): y=21.96 [20.39], z= 35.36 q/s (tand=1.3e-3) | y@tand=5e-3..1e-2:  84.5..168.9 q/s
+        Close-in (prior layout) (x_in=25, x_out=115, g=10.0um): y=76.93 [71.44], z=113.25 q/s (tand=1.3e-3) | y@tand=5e-3..1e-2: 295.9..591.8 q/s
+        Intermediate            (x_in=40, x_out=100, g= 3.0um): y= 3.53 [ 3.28], z=  2.85 q/s (tand=1.3e-3) | y@tand=5e-3..1e-2:  13.6.. 27.2 q/s
+        Intermediate            (x_in=40, x_out=100, g= 5.0um): y= 9.53 [ 8.85], z=  7.28 q/s (tand=1.3e-3) | y@tand=5e-3..1e-2:  36.6.. 73.3 q/s
+        Intermediate            (x_in=40, x_out=100, g=10.0um): y=32.79 [30.45], z= 21.92 q/s (tand=1.3e-3) | y@tand=5e-3..1e-2: 126.1..252.2 q/s
+        Wide-center             (x_in=55, x_out=120, g= 3.0um): y= 1.36 [ 1.26], z=  0.41 q/s (tand=1.3e-3) | y@tand=5e-3..1e-2:   5.2.. 10.4 q/s
+        Wide-center             (x_in=55, x_out=120, g= 5.0um): y= 3.70 [ 3.44], z=  1.06 q/s (tand=1.3e-3) | y@tand=5e-3..1e-2:  14.2.. 28.5 q/s
+        Wide-center             (x_in=55, x_out=120, g=10.0um): y=12.64 [11.74], z=  3.21 q/s (tand=1.3e-3) | y@tand=5e-3..1e-2:  48.6.. 97.3 q/s
+      [PASS] Inner-pair gaps account for 95.7% of total 4-gap axial noise (at x_in=40, x_out=100um, g=5um),
+             matching R_gap^-7 = (x_gap^2 + h^2)^(-7/2) scaling and dropping below 5 q/s for x_in >= 50-55um.
 
 [6] PHOTOCHARGING SCREENING, RC/RF PHASE LAG & CHARGED-GAP FRINGING
   [PASS] Closed-form photocharging Ez verified vs quadrature (rel err=2.15e-15).
     a=15.0um, h= 50.0um, R_sq=1.2e+02: Vmax(100nA)=9.15e-07V, Ez=7.55e-04V/m | tau_RC=1.54e-14s, dphi(16/50MHz)=1.55e-06/4.85e-06 rad
+    a=15.0um, h= 50.0um, R_sq=7.0e+02: Vmax(100nA)=5.57e-06V, Ez=4.60e-03V/m | tau_RC=9.40e-14s, dphi(16/50MHz)=9.45e-06/2.95e-05 rad
     a=15.0um, h= 50.0um, R_sq=1.0e+03: Vmax(100nA)=7.96e-06V, Ez=6.57e-03V/m | tau_RC=1.34e-13s, dphi(16/50MHz)=1.35e-05/4.22e-05 rad
     a=15.0um, h= 50.0um, R_sq=1.0e+04: Vmax(100nA)=7.96e-05V, Ez=6.57e-02V/m | tau_RC=1.34e-12s, dphi(16/50MHz)=1.35e-04/4.22e-04 rad
     a=45.1um, h=100.0um, R_sq=2.0e+06: Vmax(100nA)=1.59e-02V, Ez=1.34e+01V/m | tau_RC=2.43e-09s, dphi(16/50MHz)=2.44e-01/7.63e-01 rad
@@ -115,7 +173,7 @@ PC-3346 VERIFICATION: ITO SHIELDS OVER ION-TRAP OPTICAL APERTURES
 [8] COUPLED PARETO FEASIBILITY WINDOWS (ALL 4 BUDGETS SIMULTANEOUSLY)
   Budgets: T >= 80% at ALL species wavelengths; ndot_perp <= 4 q/s (eps_h<=1e-4, tau_g=50us, 1MHz);
            dphi_RF(16MHz) <= 1e-3 rad; Ez_photo(100nA) <= 1 V/m. Aperture a=15um, t_ox=10um.
-  Max allowed R_sq (Ohm/sq) from ITO Johnson-Nyquist budget (ndot_perp <= 4 q/s [<= 40 q/s]):
+  Max allowed R_sq (Ohm/sq) from ITO Johnson-Nyquist budget (ndot_perp <= 4 q/s):
     h= 30um, T=300.0K | Ca40:disk<=    0.9 (inf<=  0.0) | Sr88:disk<=    2.1 (inf<=  0.1) | Ba137:disk<=    3.2 (inf<=  0.1) | Yb171:disk<=    4.0 (inf<=  0.2)
     h= 30um, T=  6.5K | Ca40:disk<=   43.2 (inf<=  1.7) | Sr88:disk<=   95.0 (inf<=  3.8) | Ba137:disk<=  147.9 (inf<=  5.9) | Yb171:disk<=  184.7 (inf<=  7.4)
     h= 50um, T=300.0K | Ca40:disk<=   15.2 (inf<=  0.1) | Sr88:disk<=   33.5 (inf<=  0.2) | Ba137:disk<=   52.2 (inf<=  0.4) | Yb171:disk<=   65.2 (inf<=  0.4)
@@ -125,30 +183,40 @@ PC-3346 VERIFICATION: ITO SHIELDS OVER ION-TRAP OPTICAL APERTURES
 
   Optical + Electrical Joint Feasibility Summary (h=50um, a=15um, 1MHz, T_min>=80%):
   -- Film class: annealed (mu=38.9 cm^2/Vs) --
-    Yb171 [300K-disk, R<=  65.2]: PASS (max T_AR= 97.6%, max T_bare= 88.8%; viable d=[19,120]nm, R=[10,65] Ohm/sq)
-    Yb171 [6.5K-disk, R<=3009.7]: PASS (max T_AR= 98.1%, max T_bare= 89.1%; viable d=[15,120]nm, R=[10,1070] Ohm/sq)
-    Yb171 [300K-full, R<=   0.4]: FAIL (no viable point in d=[15,120]nm, ne=[1e20,1.3e21])
-    Ca40  [300K-disk, R<=  15.2]: PASS (max T_AR= 92.4%, max T_bare= 90.3%; viable d=[82,120]nm, R=[10,15] Ohm/sq)
-    Ca40  [6.5K-disk, R<= 703.6]: PASS (max T_AR= 98.5%, max T_bare= 90.8%; viable d=[15,120]nm, R=[10,699] Ohm/sq)
-    Ca40  [300K-full, R<=   0.1]: FAIL (no viable point in d=[15,120]nm, ne=[1e20,1.3e21])
-    Sr88  [300K-disk, R<=  33.5]: PASS (max T_AR= 94.3%, max T_bare= 86.4%; viable d=[37,120]nm, R=[10,34] Ohm/sq)
-    Sr88  [6.5K-disk, R<=1547.8]: PASS (max T_AR= 98.8%, max T_bare= 92.0%; viable d=[15,120]nm, R=[10,1070] Ohm/sq)
-    Ba137 [300K-disk, R<=  52.2]: PASS (max T_AR= 90.8%, max T_bare= 84.6%; viable d=[24,120]nm, R=[24,52] Ohm/sq)
-    Ba137 [6.5K-disk, R<=2410.6]: PASS (max T_AR= 99.3%, max T_bare= 93.3%; viable d=[15,120]nm, R=[24,1070] Ohm/sq)
-    Be9   [300K-disk, R<=   3.4]: FAIL (no viable point in d=[15,120]nm, ne=[1e20,1.3e21])
-    Be9   [6.5K-disk, R<= 158.7]: PASS (max T_AR= 95.3%, max T_bare= 84.5%; viable d=[15,104]nm, R=[12,158] Ohm/sq)
+    Yb171 [300K-disk, R<=  65.2]: PASS (max T_AR= 97.6%, max T_bare= 88.8%; viable d=[19,120]nm, R=[10.3,65.2] Ohm/sq)
+    Yb171 [6.5K-disk, R<=3009.7]: PASS (max T_AR= 98.1%, max T_bare= 89.1%; viable d=[15,120]nm, R=[10.3,1069.7] Ohm/sq)
+    Yb171 [6.5K-full, R<=  20.5]: PASS (max T_AR= 92.9%, max T_bare= 88.8%; viable d=[62,120]nm, R=[10.3,20.4] Ohm/sq)
+    Yb171 [300K-full, R<=   0.4]: FAIL (best T_AR=  0.0% in d=[15,120]nm, ne=[1e20,1.3e21])
+    Ca40  [300K-disk, R<=  15.2]: PASS (max T_AR= 92.4%, max T_bare= 90.3%; viable d=[82,120]nm, R=[10.3,15.2] Ohm/sq)
+    Ca40  [6.5K-disk, R<= 703.6]: PASS (max T_AR= 98.5%, max T_bare= 90.8%; viable d=[15,120]nm, R=[10.3,699.1] Ohm/sq)
+    Ca40  [6.5K-full, R<=   4.8]: FAIL (best T_AR=  0.0% in d=[15,120]nm, ne=[1e20,1.3e21])
+    Ca40  [300K-full, R<=   0.1]: FAIL (best T_AR=  0.0% in d=[15,120]nm, ne=[1e20,1.3e21])
+    Sr88  [300K-disk, R<=  33.5]: PASS (max T_AR= 94.3%, max T_bare= 86.4%; viable d=[37,120]nm, R=[10.3,33.5] Ohm/sq)
+    Sr88  [6.5K-disk, R<=1547.8]: PASS (max T_AR= 98.8%, max T_bare= 92.0%; viable d=[15,120]nm, R=[10.3,1069.7] Ohm/sq)
+    Sr88  [6.5K-full, R<=  10.6]: PASS (max T_AR= 80.1%, max T_bare= 69.2%; viable d=[120,120]nm, R=[10.3,10.3] Ohm/sq)
+    Ba137 [300K-disk, R<=  52.2]: PASS (max T_AR= 90.8%, max T_bare= 84.6%; viable d=[24,120]nm, R=[24.1,52.2] Ohm/sq)
+    Ba137 [6.5K-disk, R<=2410.6]: PASS (max T_AR= 99.3%, max T_bare= 93.3%; viable d=[15,120]nm, R=[24.1,1069.7] Ohm/sq)
+    Ba137 [6.5K-full, R<=  16.4]: FAIL (best T_AR= 70.7% in d=[15,120]nm, ne=[1e20,1.3e21])
+    Be9   [300K-disk, R<=   3.4]: FAIL (best T_AR=  0.0% in d=[15,120]nm, ne=[1e20,1.3e21])
+    Be9   [6.5K-disk, R<= 158.7]: PASS (max T_AR= 95.3%, max T_bare= 84.5%; viable d=[15,104]nm, R=[11.9,158.2] Ohm/sq)
+    Be9   [6.5K-full, R<=   1.1]: FAIL (best T_AR=  0.0% in d=[15,120]nm, ne=[1e20,1.3e21])
   -- Film class: ibs_lowT (mu=29.7 cm^2/Vs) --
-    Yb171 [300K-disk, R<=  65.2]: PASS (max T_AR= 93.7%, max T_bare= 82.7%; viable d=[25,104]nm, R=[16,65] Ohm/sq)
-    Yb171 [6.5K-disk, R<=3009.7]: PASS (max T_AR= 95.6%, max T_bare= 85.0%; viable d=[15,104]nm, R=[16,1401] Ohm/sq)
-    Yb171 [300K-full, R<=   0.4]: FAIL (no viable point in d=[15,120]nm, ne=[1e20,1.3e21])
-    Ca40  [300K-disk, R<=  15.2]: PASS (max T_AR= 85.1%, max T_bare= 78.4%; viable d=[109,120]nm, R=[13,15] Ohm/sq)
-    Ca40  [6.5K-disk, R<= 703.6]: PASS (max T_AR= 96.8%, max T_bare= 87.9%; viable d=[15,120]nm, R=[13,701] Ohm/sq)
-    Ca40  [300K-full, R<=   0.1]: FAIL (no viable point in d=[15,120]nm, ne=[1e20,1.3e21])
-    Sr88  [300K-disk, R<=  33.5]: PASS (max T_AR= 90.2%, max T_bare= 83.1%; viable d=[49,120]nm, R=[16,34] Ohm/sq)
-    Sr88  [6.5K-disk, R<=1547.8]: PASS (max T_AR= 97.4%, max T_bare= 89.7%; viable d=[15,120]nm, R=[16,1401] Ohm/sq)
-    Ba137 [300K-disk, R<=  52.2]: PASS (max T_AR= 84.8%, max T_bare= 83.0%; viable d=[32,120]nm, R=[39,52] Ohm/sq)
-    Ba137 [6.5K-disk, R<=2410.6]: PASS (max T_AR= 98.3%, max T_bare= 91.9%; viable d=[15,120]nm, R=[39,1401] Ohm/sq)
-    Be9   [300K-disk, R<=   3.4]: FAIL (no viable point in d=[15,120]nm, ne=[1e20,1.3e21])
-    Be9   [6.5K-disk, R<= 158.7]: PASS (max T_AR= 84.1%, max T_bare= 69.0%; viable d=[15,23]nm, R=[70,133] Ohm/sq)
+    Yb171 [300K-disk, R<=  65.2]: PASS (max T_AR= 93.7%, max T_bare= 82.7%; viable d=[25,104]nm, R=[15.5,65.1] Ohm/sq)
+    Yb171 [6.5K-disk, R<=3009.7]: PASS (max T_AR= 95.6%, max T_bare= 85.0%; viable d=[15,104]nm, R=[15.5,1401.0] Ohm/sq)
+    Yb171 [6.5K-full, R<=  20.5]: PASS (max T_AR= 85.4%, max T_bare= 82.7%; viable d=[82,104]nm, R=[15.5,20.1] Ohm/sq)
+    Yb171 [300K-full, R<=   0.4]: FAIL (best T_AR=  0.0% in d=[15,120]nm, ne=[1e20,1.3e21])
+    Ca40  [300K-disk, R<=  15.2]: PASS (max T_AR= 85.1%, max T_bare= 78.4%; viable d=[109,120]nm, R=[13.5,15.0] Ohm/sq)
+    Ca40  [6.5K-disk, R<= 703.6]: PASS (max T_AR= 96.8%, max T_bare= 87.9%; viable d=[15,120]nm, R=[13.5,701.2] Ohm/sq)
+    Ca40  [6.5K-full, R<=   4.8]: FAIL (best T_AR=  0.0% in d=[15,120]nm, ne=[1e20,1.3e21])
+    Ca40  [300K-full, R<=   0.1]: FAIL (best T_AR=  0.0% in d=[15,120]nm, ne=[1e20,1.3e21])
+    Sr88  [300K-disk, R<=  33.5]: PASS (max T_AR= 90.2%, max T_bare= 83.1%; viable d=[49,120]nm, R=[15.8,33.5] Ohm/sq)
+    Sr88  [6.5K-disk, R<=1547.8]: PASS (max T_AR= 97.4%, max T_bare= 89.7%; viable d=[15,120]nm, R=[15.8,1401.0] Ohm/sq)
+    Sr88  [6.5K-full, R<=  10.6]: FAIL (best T_AR=  0.0% in d=[15,120]nm, ne=[1e20,1.3e21])
+    Ba137 [300K-disk, R<=  52.2]: PASS (max T_AR= 84.8%, max T_bare= 83.0%; viable d=[32,120]nm, R=[39.4,52.2] Ohm/sq)
+    Ba137 [6.5K-disk, R<=2410.6]: PASS (max T_AR= 98.3%, max T_bare= 91.9%; viable d=[15,120]nm, R=[39.4,1401.0] Ohm/sq)
+    Ba137 [6.5K-full, R<=  16.4]: FAIL (best T_AR= 56.5% in d=[15,120]nm, ne=[1e20,1.3e21])
+    Be9   [300K-disk, R<=   3.4]: FAIL (best T_AR=  0.0% in d=[15,120]nm, ne=[1e20,1.3e21])
+    Be9   [6.5K-disk, R<= 158.7]: PASS (max T_AR= 84.1%, max T_bare= 69.0%; viable d=[15,23]nm, R=[70.4,132.9] Ohm/sq)
+    Be9   [6.5K-full, R<=   1.1]: FAIL (best T_AR=  0.0% in d=[15,120]nm, ne=[1e20,1.3e21])
 
-ALL ASSERTIONS PASSED. Total runtime: 4.61 s
+ALL ASSERTIONS PASSED. Total runtime: 14.94 s

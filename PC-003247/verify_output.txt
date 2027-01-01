@@ -1,3 +1,9 @@
+==============================================================================
+DATASET INTEGRITY CHECK (SHA-256 & REPRODUCIBILITY METADATA)
+==============================================================================
+  OK pillar_a_dmft.json   (   5492 B) sha256=9718fae52399f2f5... gen=pillar_a_dmft_highstat.py
+  OK pillar_c_bd.json     ( 319278 B) sha256=69804057e12f2fb4... gen=pillar_c_equilibrated_bd.py
+  OK pillar_d_s4.json     (  77879 B) sha256=74d52f0eb9b570a5... gen=pillar_d_s4_inversion_c3.py
 
 ==============================================================================
 PILLAR A: Exact d -> inf Cavity Kernel, Ito-Poisson 1/4 Theorem & Nonlinear DMFT
@@ -22,26 +28,27 @@ PILLAR A: Exact d -> inf Cavity Kernel, Ito-Poisson 1/4 Theorem & Nonlinear DMFT
    SQS eps=1000.0: D_inf=0.347915, M_eb/M_bb=0.497968, M_ee/M_bb=0.248044, eps*C_ee=0.2078
    SQS eps=5000.0: D_inf=0.320191, M_eb/M_bb=0.498966, M_ee/M_bb=0.248983, eps*C_ee=0.2455
 5. Exact 1D Smoluchowski PDE check (universal t >> t_coll -> 1/2, 1/4 vs shape-dependent t=0):
-   SLS (eps=100) : t=0 ee/bb=0.3338 (exact 0.3333) | t=0.25 eb/bb=0.50143, ee/bb=0.25143
-   SQS (eps=500) : t=0 ee/bb=0.1983 (exact 0.1925) | t=0.25 eb/bb=0.50756, ee/bb=0.25761
+   SLS (eps=100)     : t=0 ee/bb=0.3338 (exact 0.3333) | t=0.25 eb/bb=0.50143, ee/bb=0.25143
+   SQS (eps=500)     : t=0 ee/bb=0.1983 (exact 0.1925) | t=0.25 eb/bb=0.50756, ee/bb=0.25761
    Exp-trunc (eps=40): t=0 ee/bb=0.2249 (exact 0.2222) | t=0.25 eb/bb=0.50284, ee/bb=0.25284
-6. LIVE pure-NumPy nonlinear DMFT (6.3s):
+6. LIVE pure-NumPy nonlinear DMFT (1.8s):
    HS (phi_hat=4.5, dt=0.025, 6k traj): M(4.0)=1.2729
    SQS (phi_hat=3.5, eps=100, dt=0.005, 6k traj): M_eb/M_bb[0.2,0.5]=0.4779, M_ee/M_bb=0.2429, t=0=0.2070
-7. High-stat FDT HS DMFT (phi_hat=1..5.5, dt=0.01, 96k traj) & fine SQS (dt=0.0025, eps=100):
-   phi_hat=1.0: M(5)=0.0217, D(5)=3.2619, GLE=3.65e-06 | [0.01,5] Om/ex=0.8944, mct/ex=0.7493, mct/off=3.351 | [0.01,1.44] Om/ex=0.7748, mct/ex=0.6915, mct/off=3.570 | inst mct/off: 0.01:2.33 -> pk:4.44@0.83 -> t=5:1.57
-   phi_hat=2.0: M(5)=0.1078, D(5)=2.0563, GLE=2.53e-05 | [0.01,5] Om/ex=0.7019, mct/ex=0.6612, mct/off=3.768 | [0.01,1.44] Om/ex=0.5811, mct/ex=0.6232, mct/off=4.290 | inst mct/off: 0.01:2.52 -> pk:5.37@0.63 -> t=5:2.01
-   phi_hat=3.0: M(5)=0.3599, D(5)=1.2594, GLE=7.36e-05 | [0.01,5] Om/ex=0.4947, mct/ex=0.5793, mct/off=4.685 | [0.01,1.44] Om/ex=0.4277, mct/ex=0.5655, mct/off=5.289 | inst mct/off: 0.01:2.72 -> pk:6.73@0.69 -> t=5:3.05
-   phi_hat=4.0: M(5)=0.9066, D(5)=0.7578, GLE=1.36e-04 | [0.01,5] Om/ex=0.3292, mct/ex=0.5125, mct/off=6.228 | [0.01,1.44] Om/ex=0.3129, mct/ex=0.5184, mct/off=6.628 | inst mct/off: 0.01:2.93 -> pk:8.77@0.64 -> t=5:4.87
-   phi_hat=4.5: M(5)=1.3337, D(5)=0.5896, GLE=1.70e-04 | [0.01,5] Om/ex=0.2677, mct/ex=0.4868, mct/off=7.275 | [0.01,1.44] Om/ex=0.2682, mct/ex=0.5000, mct/off=7.456 | inst mct/off: 0.01:3.05 -> pk:10.13@0.63 -> t=5:6.21
-   phi_hat=5.5: M(5)=2.5068, D(5)=0.3634, GLE=2.32e-04 | [0.01,5] Om/ex=0.1789, mct/ex=0.4482, mct/off=10.020 | [0.01,1.44] Om/ex=0.1984, mct/ex=0.4683, mct/off=9.443 | inst mct/off: 0.01:3.31 -> pk:13.25@0.77 -> t=5:9.48
-   SQS fine (phi_hat=3.5, eps=100, dt=0.0025): M_eb/M_bb(1)=0.50834, M_ee/M_bb(1)=0.25233, Koff/KOm(k=1,1)=0.24963, Db_err=3.18e-04
-   SQS fine (phi_hat=4.5, eps=100, dt=0.0025): M_eb/M_bb(1)=0.49788, M_ee/M_bb(1)=0.24825, Koff/KOm(k=1,1)=0.25132, Db_err=4.84e-04
+7. High-stat FDT HS DMFT (data/pillar_a_dmft.json: dt=0.01, 96k traj, seeds 8101..8106):
+   phi_hat=1.0 (seed=8101): M(5)=0.0219, D(5)=3.2601, GLE=1.43e-06 | [0.01,5] Om/ex=0.9099, mct/ex=0.7478, mct/off=3.287 | [0.01,1.44] Om/ex=0.7936, mct/ex=0.6897, mct/off=3.477 | inst: 1.57 -> pk:4.43@0.79 -> t=5:1.56
+   phi_hat=2.0 (seed=8102): M(5)=0.1163, D(5)=2.0503, GLE=2.00e-06 | [0.01,5] Om/ex=0.7108, mct/ex=0.6577, mct/off=3.701 | [0.01,1.44] Om/ex=0.5948, mct/ex=0.6199, mct/off=4.168 | inst: 1.66 -> pk:5.31@0.66 -> t=5:1.96
+   phi_hat=3.0 (seed=8103): M(5)=0.3624, D(5)=1.2535, GLE=2.37e-06 | [0.01,5] Om/ex=0.4995, mct/ex=0.5756, mct/off=4.610 | [0.01,1.44] Om/ex=0.4381, mct/ex=0.5616, mct/off=5.127 | inst: 1.75 -> pk:6.75@0.59 -> t=5:3.06
+   phi_hat=4.0 (seed=8104): M(5)=0.9197, D(5)=0.7558, GLE=2.61e-06 | [0.01,5] Om/ex=0.3328, mct/ex=0.5102, mct/off=6.132 | [0.01,1.44] Om/ex=0.3217, mct/ex=0.5161, mct/off=6.417 | inst: 1.84 -> pk:8.68@0.69 -> t=5:4.84
+   phi_hat=4.5 (seed=8105): M(5)=1.3362, D(5)=0.5909, GLE=2.69e-06 | [0.01,5] Om/ex=0.2717, mct/ex=0.4862, mct/off=7.158 | [0.01,1.44] Om/ex=0.2769, mct/ex=0.4981, mct/off=7.195 | inst: 1.89 -> pk:9.88@0.73 -> t=5:6.09
+   phi_hat=5.5 (seed=8106): M(5)=2.5302, D(5)=0.3617, GLE=2.81e-06 | [0.01,5] Om/ex=0.1808, mct/ex=0.4454, mct/off=9.852 | [0.01,1.44] Om/ex=0.2053, mct/ex=0.4658, mct/off=9.075 | inst: 1.98 -> pk:13.05@0.83 -> t=5:9.72
+   Fine SQS DMFT (eps=100, dt=0.0025, 160k traj, seeds 8201..8202):
+   phi_hat=3.5 (seed=8201): M_eb/M_bb(1)=0.49390, M_ee/M_bb(1)=0.24684, Koff/KOm(k=1,1)=0.25481, int_Koff/KOm=0.26772, Db_err=3.21e-04
+   phi_hat=4.5 (seed=8202): M_eb/M_bb(1)=0.49112, M_ee/M_bb(1)=0.24451, Koff/KOm(k=1,1)=0.26642, int_Koff/KOm=0.27023, Db_err=4.94e-04
 
 ==============================================================================
-PILLAR B: Exact Arbitrary-d Contact Theorem, Cang Match & Two-Scale Crossover
+PILLAR B: Arbitrary-d Contact Theorem, Exact Finite-Cage Crossings (Point 3)
 ==============================================================================
-1. Exact Cang (2608.06797) B_k^HS identity check: max|A_3 - (1-j0+2j2)|=6.00e-15, |B_ours-B_cang|/B=3.69e-15
+1. Exact Cang (2608.06797) B_k^HS identity: max|A_3-(1-j0+2j2)|=6.00e-15, |B_ours-B_cang|/B=3.69e-15
    Small-k conservation A_d(y)/(3y^2/(2(d+2))) across d=2..20 @ y=0.01: max_err=6.94e-06
 2. LIVE 3D exact PY short-time contact theorem (phi=0.4754, g_PY=4.4974, exact g/2=2.2487):
    Brownian t=1.0e-03: K_mct/asym=0.86160, K_mct/K_ex_asym=1.93748
@@ -53,94 +60,147 @@ PILLAR B: Exact Arbitrary-d Contact Theorem, Cang Match & Two-Scale Crossover
    Newtonian t=2.0e-03: t*K_mct=13.7929, asym=13.8363, ratio=0.99687
    Newtonian t=5.0e-04: t*K_mct=13.8255, asym=13.8363, ratio=0.99922
 3. LIVE alias-free d = 3, 4, 5 HNC short-time check (t = 2e-5):
-   d=3 HNC (phi=0.45, g=6.0356): high-q RMS(c/g*c_Mayer)=0.99982, K_mct(2e-5)/asym=0.87406
-   d=4 HNC (phi=0.30, g=4.8528): high-q RMS(c/g*c_Mayer)=1.00015, K_mct(2e-5)/asym=0.88279
-   d=5 HNC (phi=0.20, g=4.3151): high-q RMS(c/g*c_Mayer)=1.00013, K_mct(2e-5)/asym=0.89971
-4. LIVE 3D PY benchmark & Continuous d = 3..18 HNC 4-Theory Arrest Decomposition:
-   3D PY (vs Cang 2611.11806: 0.518/0.523/0.516): MZ=0.5185, KW=0.5234, GMCT=0.4088, MCT=0.5176
-   d= 3 HNC: phi_hat_MZ=1.485 (g=12.113, S_k1=3.446) | KW/MZ=0.9827, GMCT/MZ=0.8053, MCT/MZ=0.9442
-   d= 4 HNC: phi_hat_MZ=1.597 (g=9.615, S_k1=2.774) | KW/MZ=0.9842, GMCT/MZ=0.7961, MCT/MZ=0.9509
-   d= 5 HNC: phi_hat_MZ=1.741 (g=7.733, S_k1=2.322) | KW/MZ=0.9912, GMCT/MZ=0.7947, MCT/MZ=0.9671
-   d= 6 HNC: phi_hat_MZ=1.900 (g=6.370, S_k1=2.001) | KW/MZ=1.0031, GMCT/MZ=0.7980, MCT/MZ=0.9895
-   d= 7 HNC: phi_hat_MZ=2.067 (g=5.359, S_k1=1.780) | KW/MZ=1.0191, GMCT/MZ=0.8049, MCT/MZ=1.0171
-   d= 8 HNC: phi_hat_MZ=2.236 (g=4.592, S_k1=1.615) | KW/MZ=1.0384, GMCT/MZ=0.8148, MCT/MZ=1.0493
-   d=10 HNC: phi_hat_MZ=2.569 (g=3.531, S_k1=1.397) | KW/MZ=1.0845, GMCT/MZ=0.8416, MCT/MZ=1.1224
-   d=12 HNC: phi_hat_MZ=2.884 (g=2.851, S_k1=1.265) | KW/MZ=1.1372, GMCT/MZ=0.8758, MCT/MZ=1.2064
-   d=15 HNC: phi_hat_MZ=3.307 (g=2.217, S_k1=1.151) | KW/MZ=1.2226, GMCT/MZ=0.9370, MCT/MZ=1.3552
-   d=18 HNC: phi_hat_MZ=3.663 (g=1.834, S_k1=1.089) | KW/MZ=1.3096, GMCT/MZ=1.0065, MCT/MZ=1.5308
+   d=3 HNC (phi=0.45, g=6.0356): high-q RMS(c/g*c_Mayer)=0.99976, K_mct(2e-5)/asym=0.87406
+   d=4 HNC (phi=0.30, g=4.8528): high-q RMS(c/g*c_Mayer)=1.00008, K_mct(2e-5)/asym=0.88279
+   d=5 HNC (phi=0.20, g=4.3151): high-q RMS(c/g*c_Mayer)=1.00006, K_mct(2e-5)/asym=0.89972
+4. LIVE 3D PY benchmark, Exact Finite-Cage Decomposition & Continuous-d Crossings (Point 3):
+   Flat step-wall benchmark: R_flat = int G^2 / int(G^2/Phi) = 0.312329 -> g0* = 3.2018 (!= 2)
+   3D PY (vs Cang 2611.11806: 0.518/0.523/0.516): MZ=0.5185, KW=0.5234, GMCT=0.4088, MCT=0.5174
+   HNC exact finite-cage decomposition (d = 3..24):
+     d= 3: phi_hat_MZ=1.485, g@MZ=12.092, S_k1=3.480 | KW/MZ=0.9826, GM/MZ=0.8054, MCT/MZ=0.9442 | <qA>=0.9842, <1/S>=1.7969 (lo:+0.964, hi:-0.167), I_GM*/I_MZ=2.4854
+     d= 4: phi_hat_MZ=1.597, g@MZ= 9.614, S_k1=2.774 | KW/MZ=0.9842, GM/MZ=0.7961, MCT/MZ=0.9509 | <qA>=0.9831, <1/S>=1.7286 (lo:+0.826, hi:-0.097), I_GM*/I_MZ=2.2095
+     d= 5: phi_hat_MZ=1.741, g@MZ= 7.734, S_k1=2.317 | KW/MZ=0.9911, GM/MZ=0.7947, MCT/MZ=0.9670 | <qA>=0.9721, <1/S>=1.6568 (lo:+0.737, hi:-0.081), I_GM*/I_MZ=1.9881
+     d= 6: phi_hat_MZ=1.900, g@MZ= 6.370, S_k1=2.003 | KW/MZ=1.0031, GM/MZ=0.7980, MCT/MZ=0.9892 | <qA>=0.9524, <1/S>=1.6018 (lo:+0.686, hi:-0.084), I_GM*/I_MZ=1.8207
+     d= 7: phi_hat_MZ=2.067, g@MZ= 5.359, S_k1=1.779 | KW/MZ=1.0191, GM/MZ=0.8049, MCT/MZ=1.0169 | <qA>=0.9269, <1/S>=1.5597 (lo:+0.620, hi:-0.061), I_GM*/I_MZ=1.6880
+     d= 8: phi_hat_MZ=2.236, g@MZ= 4.592, S_k1=1.615 | KW/MZ=1.0384, GM/MZ=0.8148, MCT/MZ=1.0490 | <qA>=0.8986, <1/S>=1.5261 (lo:+0.583, hi:-0.056), I_GM*/I_MZ=1.5782
+     d=10: phi_hat_MZ=2.569, g@MZ= 3.531, S_k1=1.398 | KW/MZ=1.0845, GM/MZ=0.8416, MCT/MZ=1.1216 | <qA>=0.8406, <1/S>=1.4744 (lo:+0.516, hi:-0.041), I_GM*/I_MZ=1.4033
+     d=12: phi_hat_MZ=2.884, g@MZ= 2.851, S_k1=1.265 | KW/MZ=1.1372, GM/MZ=0.8758, MCT/MZ=1.2057 | <qA>=0.7872, <1/S>=1.4335 (lo:+0.465, hi:-0.032), I_GM*/I_MZ=1.2672
+     d=14: phi_hat_MZ=3.174, g@MZ= 2.392, S_k1=1.182 | KW/MZ=1.1937, GM/MZ=0.9156, MCT/MZ=   --- | <qA>=0.7410, <1/S>=1.3975 (lo:+0.419, hi:-0.021), I_GM*/I_MZ=1.1572
+     d=15: phi_hat_MZ=3.307, g@MZ= 2.217, S_k1=1.151 | KW/MZ=1.2226, GM/MZ=0.9371, MCT/MZ=1.3556 | <qA>=0.7206, <1/S>=1.3805 (lo:+0.399, hi:-0.019), I_GM*/I_MZ=1.1097
+     d=16: phi_hat_MZ=3.433, g@MZ= 2.069, S_k1=1.127 | KW/MZ=1.2518, GM/MZ=0.9595, MCT/MZ=   --- | <qA>=0.7021, <1/S>=1.3640 (lo:+0.379, hi:-0.015), I_GM*/I_MZ=1.0664
+     d=17: phi_hat_MZ=3.552, g@MZ= 1.943, S_k1=1.106 | KW/MZ=1.2808, GM/MZ=0.9827, MCT/MZ=   --- | <qA>=0.6851, <1/S>=1.3477 (lo:+0.361, hi:-0.013), I_GM*/I_MZ=1.0268
+     d=18: phi_hat_MZ=3.663, g@MZ= 1.834, S_k1=1.089 | KW/MZ=1.3097, GM/MZ=1.0065, MCT/MZ=1.5316 | <qA>=0.6698, <1/S>=1.3318 (lo:+0.343, hi:-0.011), I_GM*/I_MZ=0.9905
+     d=19: phi_hat_MZ=3.766, g@MZ= 1.740, S_k1=1.074 | KW/MZ=1.3381, GM/MZ=1.0309, MCT/MZ=   --- | <qA>=0.6559, <1/S>=1.3161 (lo:+0.325, hi:-0.009), I_GM*/I_MZ=0.9572
+     d=20: phi_hat_MZ=3.862, g@MZ= 1.658, S_k1=1.063 | KW/MZ=1.3660, GM/MZ=1.0557, MCT/MZ=   --- | <qA>=0.6433, <1/S>=1.3007 (lo:+0.309, hi:-0.008), I_GM*/I_MZ=0.9266
+     d=22: phi_hat_MZ=4.033, g@MZ= 1.524, S_k1=1.044 | KW/MZ=1.4195, GM/MZ=1.1063, MCT/MZ=   --- | <qA>=0.6217, <1/S>=1.2707 (lo:+0.276, hi:-0.005), I_GM*/I_MZ=0.8724
+     d=24: phi_hat_MZ=4.177, g@MZ= 1.420, S_k1=1.031 | KW/MZ=1.4693, GM/MZ=1.1574, MCT/MZ=   --- | <qA>=0.6043, <1/S>=1.2419 (lo:+0.246, hi:-0.004), I_GM*/I_MZ=0.8264
+   PY exact finite-cage decomposition (d = 3, 6, 10, 14..20):
+     d= 3: phi_hat_MZ=1.383, g@MZ= 5.432, KW/MZ=1.0094, GM/MZ=0.7884 | <qA>=0.9355, <1/S>=2.1930 (lo:+1.379, hi:-0.186)
+     d= 6: phi_hat_MZ=1.771, g@MZ= 3.891, KW/MZ=1.0260, GM/MZ=0.7664 | <qA>=0.9149, <1/S>=1.9490 (lo:+1.046, hi:-0.097)
+     d=10: phi_hat_MZ=2.462, g@MZ= 2.710, KW/MZ=1.0892, GM/MZ=0.7974 | <qA>=0.8301, <1/S>=1.6934 (lo:+0.749, hi:-0.056)
+     d=14: phi_hat_MZ=3.101, g@MZ= 2.065, KW/MZ=1.1868, GM/MZ=0.8708 | <qA>=0.7413, <1/S>=1.5188 (lo:+0.547, hi:-0.028)
+     d=15: phi_hat_MZ=3.243, g@MZ= 1.952, KW/MZ=1.2141, GM/MZ=0.8935 | <qA>=0.7219, <1/S>=1.4842 (lo:+0.506, hi:-0.022)
+     d=16: phi_hat_MZ=3.376, g@MZ= 1.853, KW/MZ=1.2421, GM/MZ=0.9173 | <qA>=0.7039, <1/S>=1.4523 (lo:+0.470, hi:-0.017)
+     d=17: phi_hat_MZ=3.501, g@MZ= 1.766, KW/MZ=1.2703, GM/MZ=0.9422 | <qA>=0.6874, <1/S>=1.4227 (lo:+0.437, hi:-0.015)
+     d=18: phi_hat_MZ=3.618, g@MZ= 1.689, KW/MZ=1.2986, GM/MZ=0.9680 | <qA>=0.6722, <1/S>=1.3953 (lo:+0.408, hi:-0.013)
+     d=19: phi_hat_MZ=3.727, g@MZ= 1.620, KW/MZ=1.3267, GM/MZ=0.9944 | <qA>=0.6583, <1/S>=1.3697 (lo:+0.381, hi:-0.011)
+     d=20: phi_hat_MZ=3.827, g@MZ= 1.559, KW/MZ=1.3545, GM/MZ=1.0214 | <qA>=0.6457, <1/S>=1.3458 (lo:+0.355, hi:-0.009)
+   EXACT continuous-d crossings (proving g=2 and phi_GMCT=phi_MZ do NOT coincide):
+     HNC: phi_KW=phi_MZ at d=5.7757 (g@MZ=6.640) | g@MZ=2 at d=16.5281 (GM/MZ=0.9716) | g@GM=2 at d=16.2779
+     HNC: phi_GMCT=phi_MZ at d=17.7296 (g@MZ=1.8619, <qA>=0.6738, <1/S>=1.3361, cage_fac=1.1108)
+     PY : g@MZ=2 at d=14.5588 | phi_GMCT=phi_MZ at d=19.2092 (g@MZ=1.6068, delta_d=4.6504)
 5. LIVE g(sigma+) along phi_d^asym = 4.8068*d*2^{-d} (HNC vs exact virial-3):
    d=10: g_HNC(1+)=7.5308, g_vir3(1+)=4.9350, S(k1)=2.0008
-   d=15: g_HNC(1+)=2.7609, g_vir3(1+)=3.4947, S(k1)=1.2281
+   d=15: g_HNC(1+)=2.7610, g_vir3(1+)=3.4947, S(k1)=1.2281
    d=18: g_HNC(1+)=2.0551, g_vir3(1+)=2.8162, S(k1)=1.1173
    d=20: g_HNC(1+)=1.7867, g_vir3(1+)=2.4534, S(k1)=1.0780
    d=22: g_HNC(1+)=1.6010, g_vir3(1+)=2.1550, S(k1)=1.0526
    d=24: g_HNC(1+)=1.4670, g_vir3(1+)=1.9128, S(k1)=1.0361
    d=26: g_HNC(1+)=1.3673, g_vir3(1+)=1.7181, S(k1)=1.0249
    LIVE true self van Hove G_{s,inf}(r) negative radial probability mass (d = 6, 8, 12, 18):
-   d= 6: fs(k_max)=3.50e-05, min(P)/max(P)=-0.099, neg_prob_mass=-0.0819
-   d= 8: fs(k_max)=5.02e-06, min(P)/max(P)=-0.218, neg_prob_mass=-0.1964
-   d=12: fs(k_max)=1.05e-07, min(P)/max(P)=-0.530, neg_prob_mass=-0.6131
-   d=18: fs(k_max)=7.23e-15, min(P)/max(P)=-1.114, neg_prob_mass=-2.0531
+   d= 6: fs(k_max)=3.39e-05, min(P)/max(P)=-0.099, neg_prob_mass=-0.0817
+   d= 8: fs(k_max)=4.83e-06, min(P)/max(P)=-0.218, neg_prob_mass=-0.1960
+   d=12: fs(k_max)=9.78e-08, min(P)/max(P)=-0.529, neg_prob_mass=-0.6104
+   d=18: fs(k_max)=7.76e-15, min(P)/max(P)=-1.115, neg_prob_mass=-2.0797
 
 ==============================================================================
-PILLAR C: Live 3D Parseval Check & 84-Run Equilibrated BD Suite Audit
+PILLAR C: Live Parseval, Live Pure-NumPy BD & 84-Run Equilibrated Suite Audit
 ==============================================================================
-1. LIVE 3D Parseval identity (Eq. 8-9): |A_real|=2.893627, |A_recip|=2.893714, rel_err=4.64e-05
-2. Exp C1 — Direct 3D Equilibrium g(sigma+)=2 Sign-Flip Verification (40 runs, 4 seeds/pt):
+1. LIVE 3D Parseval identity: |A_real|=2.893627, |A_recip|=2.893714, rel_err=4.64e-05
+2. LIVE pure-NumPy BD check (pillar_c_equilibrated_bd.py, 0.22s): 3D WCA-24 phi=0.3, U/N=0.0277, Z=2.097
+3. Exp C1 — Direct 3D Equilibrium g(sigma+)=2 Sign-Flip Scan (40 runs, N=512, 4 seeds/pt):
    [3D WCA-24]
-     phi=0.1400: g=1.50±0.02 | t^<=0.06: off/Om= 0.50, mct/off=1.35±0.06 (exact 2/g=1.33) | ens mct/ex(0.36)=1.16
-     phi=0.2200: g=1.86±0.03 | t^<=0.06: off/Om= 0.70, mct/off=1.11±0.04 (exact 2/g=1.07) | ens mct/ex(0.36)=0.78
-     phi=0.3000: g=2.31±0.02 | t^<=0.06: off/Om= 1.09, mct/off=0.96±0.04 (exact 2/g=0.86) | ens mct/ex(0.36)=1.08
-     phi=0.3800: g=3.04±0.03 | t^<=0.06: off/Om= 1.72, mct/off=0.79±0.02 (exact 2/g=0.66) | ens mct/ex(0.36)=1.41
-     phi=0.4754: g=4.34±0.02 | t^<=0.06: off/Om= 3.36, mct/off=0.64±0.02 (exact 2/g=0.46) | ens mct/ex(0.36)=1.53
+     phi=0.1400 (seeds=1001..1004): g=1.400±0.022 | t^<=0.06: off/Om= 0.46, ens mct/off=1.38 (seed 1.39±0.05, 2/g=1.43) | ens mct/ex(0.36)=0.75
+     phi=0.2200 (seeds=1011..1014): g=1.754±0.012 | t^<=0.06: off/Om= 0.69, ens mct/off=1.14 (seed 1.15±0.07, 2/g=1.14) | ens mct/ex(0.36)=0.82
+     phi=0.3000 (seeds=1021..1024): g=2.293±0.020 | t^<=0.06: off/Om= 1.18, ens mct/off=0.89 (seed 0.90±0.07, 2/g=0.87) | ens mct/ex(0.36)=0.93
+     phi=0.3800 (seeds=1031..1034): g=2.962±0.023 | t^<=0.06: off/Om= 1.82, ens mct/off=0.76 (seed 0.77±0.04, 2/g=0.68) | ens mct/ex(0.36)=1.51
+     phi=0.4754 (seeds=1041..1044): g=4.250±0.017 | t^<=0.06: off/Om= 3.48, ens mct/off=0.63 (seed 0.63±0.02, 2/g=0.47) | ens mct/ex(0.36)=2.05
    [3D Exact HS]
-     phi=0.1400: g=1.51±0.05 | t^<=0.06: off/Om=  ---, mct/off=1.30±0.04 (exact 2/g=1.33) | ens mct/ex(0.36)=0.71
-     phi=0.2200: g=1.88±0.02 | t^<=0.06: off/Om=  ---, mct/off=1.09±0.06 (exact 2/g=1.07) | ens mct/ex(0.36)=0.74
-     phi=0.3000: g=2.55±0.02 | t^<=0.06: off/Om=  ---, mct/off=0.87±0.02 (exact 2/g=0.78) | ens mct/ex(0.36)=1.05
-     phi=0.3800: g=3.40±0.03 | t^<=0.06: off/Om=  ---, mct/off=0.73±0.03 (exact 2/g=0.59) | ens mct/ex(0.36)=1.60
-     phi=0.4754: g=5.30±0.03 | t^<=0.06: off/Om=  ---, mct/off=0.57±0.01 (exact 2/g=0.38) | ens mct/ex(0.36)=1.33
-3. Exp C2a — #9951 Reviewer #2 Equilibration Audit (d=5, 6 WCA-18, t_eq=0.05 vs 2.00):
-   d=5 short005 -> eq200: U/N 1.055->0.991, Z 17.90->16.96, g 3.481->3.391, mct/off(1.44) 1.77->1.48, mct/ex(1.44) 1.67->1.32
-   d=6 short005 -> eq200: U/N 1.676->1.524, Z 23.28->21.44, g 3.269->3.151, mct/off(1.44) 2.03->1.80, mct/ex(1.44) 1.16->1.01
-4. Exp C2b — True t_w-Verified Equilibrium Dimensional Evolution (d=3..6, WCA-6d & Exact HS):
+     phi=0.1400 (seeds=1101..1104): g=1.468±0.031 | t^<=0.06: off/Om=  ---, ens mct/off=1.34 (seed 1.42±0.11, 2/g=1.36) | ens mct/ex(0.36)=0.84
+     phi=0.2200 (seeds=1111..1114): g=1.793±0.015 | t^<=0.06: off/Om=  ---, ens mct/off=1.20 (seed 1.28±0.04, 2/g=1.12) | ens mct/ex(0.36)=1.05
+     phi=0.3000 (seeds=1121..1124): g=2.470±0.021 | t^<=0.06: off/Om=  ---, ens mct/off=0.95 (seed 1.03±0.05, 2/g=0.81) | ens mct/ex(0.36)=1.04
+     phi=0.3800 (seeds=1131..1134): g=3.385±0.021 | t^<=0.06: off/Om=  ---, ens mct/off=0.86 (seed 0.99±0.11, 2/g=0.59) | ens mct/ex(0.36)=1.45
+     phi=0.4754 (seeds=1141..1144): g=5.235±0.028 | t^<=0.06: off/Om=  ---, ens mct/off=0.70 (seed 0.83±0.07, 2/g=0.38) | ens mct/ex(0.36)=1.57
+4. Exp C2a — #9951 Reviewer #2 Equilibration Audit (d=5, 6 WCA-18, t_eq=0.05 vs 2.00, 12 runs):
+   d=5 short005 -> eq200: U/N 1.052->1.001, Z 17.84->17.12, g 3.445->3.393, ens mct/off(1.44) 1.14->1.36
+   d=6 short005 -> eq200: U/N 1.613->1.524, Z 22.53->21.45, g 3.230->3.170, ens mct/off(1.44) 1.72->1.50
+5. Exp C2b — True t_w-Verified Equilibrium Dimensional Evolution (d=3..6, 32 runs):
    [Dimension-Scaled WCA-6d (n=6d)]
-     d=3 (n=18): g=4.138±0.019 (t_w 0.05->0.8: 4.68->4.14) | K0=2.15, off/Om(0.06)=3.30 | 1.44: Om/ex=0.50, off/Om=3.13, mct/off=1.01±0.09, ens mct/ex=1.55 | R_par=3.28, R_perp=0.886
-     d=4 (n=24): g=3.941±0.020 (t_w 0.05->1.0: 4.13->3.82) | K0=1.57, off/Om(0.06)=2.70 | 1.44: Om/ex=0.51, off/Om=2.52, mct/off=1.15±0.03, ens mct/ex=1.49 | R_par=2.05, R_perp=0.959
-     d=5 (n=30): g=3.758±0.016 (t_w 0.05->1.5: 3.93->3.72) | K0=1.39, off/Om(0.06)=2.42 | 1.44: Om/ex=0.29, off/Om=2.35, mct/off=1.77±0.07, ens mct/ex=1.22 | R_par=1.57, R_perp=0.983
-     d=6 (n=36): g=3.616±0.021 (t_w 0.05->2.0: 4.03->3.60) | K0=1.24, off/Om(0.06)=2.04 | 1.44: Om/ex=0.30, off/Om=1.84, mct/off=2.02±0.16, ens mct/ex=1.10 | R_par=1.32, R_perp=0.991
+     d=3 (n=18, seeds=3001..3004): g=4.116±0.015 | K0=2.98, off/Om(0.06)=3.45, mct/off(0.06)=0.60±0.03 | 1.44: Om/ex=0.50, off/Om=2.99, ens mct/off=1.03 (seed 1.08±0.15), ens mct/ex=1.55 | R_par=3.31, R_perp=0.835
+     d=4 (n=24, seeds=3011..3014): g=3.865±0.003 | K0=2.63, off/Om(0.06)=3.12, mct/off(0.06)=0.64±0.03 | 1.44: Om/ex=0.40, off/Om=3.50, ens mct/off=1.06 (seed 1.17±0.18), ens mct/ex=1.48 | R_par=2.03, R_perp=0.944
+     d=5 (n=30, seeds=3021..3024): g=3.712±0.023 | K0=2.28, off/Om(0.06)=2.86, mct/off(0.06)=0.70±0.01 | 1.44: Om/ex=0.39, off/Om=1.96, ens mct/off=1.73 (seed 1.77±0.15), ens mct/ex=1.31 | R_par=1.56, R_perp=0.964
+     d=6 (n=36, seeds=3031..3034): g=3.597±0.018 | K0=2.18, off/Om(0.06)=2.73, mct/off(0.06)=0.71±0.02 | 1.44: Om/ex=0.37, off/Om=2.17, ens mct/off=1.40 (seed 1.41±0.07), ens mct/ex=1.12 | R_par=1.34, R_perp=0.983
    [Exact Brownian HS]
-     d=3 (n= 0): g=5.193±0.027 (t_w 0.05->0.8: 5.99->5.10) | K0= ---, off/Om(0.06)= --- | 1.44: Om/ex= ---, off/Om= ---, mct/off=0.73±0.02, ens mct/ex=1.73 | R_par=2.98, R_perp=0.899
-     d=4 (n= 0): g=4.770±0.020 (t_w 0.05->1.0: 5.71->4.67) | K0= ---, off/Om(0.06)= --- | 1.44: Om/ex= ---, off/Om= ---, mct/off=1.12±0.12, ens mct/ex=1.64 | R_par=1.88, R_perp=0.956
-     d=5 (n= 0): g=4.442±0.024 (t_w 0.05->1.5: 5.14->4.46) | K0= ---, off/Om(0.06)= --- | 1.44: Om/ex= ---, off/Om= ---, mct/off=1.40±0.09, ens mct/ex=1.49 | R_par=1.47, R_perp=0.981
-     d=6 (n= 0): g=4.162±0.014 (t_w 0.05->2.0: 5.29->4.14) | K0= ---, off/Om(0.06)= --- | 1.44: Om/ex= ---, off/Om= ---, mct/off=1.69±0.12, ens mct/ex=1.42 | R_par=1.25, R_perp=0.988
-   Full waiting-time t_w convergence check at d=6 (C2a WCA-18, C2b WCA-36, C2b Exact HS):
-     C2a_d6_wca18_eq200 : t_w=0.05:(U=1.80,Z=24.8,g=3.36), t_w=0.20:(U=1.53,Z=21.5,g=3.18), t_w=0.50:(U=1.52,Z=21.4,g=3.19), t_w=1.00:(U=1.59,Z=22.2,g=3.17), t_w=1.50:(U=1.52,Z=21.4,g=3.22), t_w=2.00:(U=1.48,Z=21.0,g=3.20)
-     C2b_d6_wca6d       : t_w=0.05:(U=0.88,Z=24.8,g=4.03), t_w=0.20:(U=0.78,Z=22.1,g=3.66), t_w=0.50:(U=0.75,Z=21.4,g=3.65), t_w=1.00:(U=0.73,Z=20.8,g=3.58), t_w=1.50:(U=0.75,Z=21.2,g=3.55), t_w=2.00:(U=0.75,Z=21.2,g=3.60)
-     C2b_d6_hs          : t_w=0.05:(U=0.00,Z=0.0,g=5.29), t_w=0.20:(U=0.00,Z=0.0,g=4.63), t_w=0.50:(U=0.00,Z=0.0,g=4.26), t_w=1.00:(U=0.00,Z=0.0,g=4.21), t_w=1.50:(U=0.00,Z=0.0,g=4.10), t_w=2.00:(U=0.00,Z=0.0,g=4.14)
+     d=3 (n= 0, seeds=3101..3104): g=5.145±0.025 | K0= ---, off/Om(0.06)= ---, mct/off(0.06)=0.76±0.06 | 1.44: Om/ex= ---, off/Om= ---, ens mct/off=0.80 (seed 0.93±0.18), ens mct/ex=1.65 | R_par=3.23, R_perp=0.886
+     d=4 (n= 0, seeds=3111..3114): g=4.676±0.043 | K0= ---, off/Om(0.06)= ---, mct/off(0.06)=0.81±0.04 | 1.44: Om/ex= ---, off/Om= ---, ens mct/off=1.51 (seed 1.93±0.53), ens mct/ex=1.68 | R_par=2.07, R_perp=0.947
+     d=5 (n= 0, seeds=3121..3124): g=4.412±0.028 | K0= ---, off/Om(0.06)= ---, mct/off(0.06)=0.88±0.04 | 1.44: Om/ex= ---, off/Om= ---, ens mct/off=1.49 (seed 1.58±0.11), ens mct/ex=1.40 | R_par=1.58, R_perp=0.979
+     d=6 (n= 0, seeds=3131..3134): g=4.135±0.020 | K0= ---, off/Om(0.06)= ---, mct/off(0.06)=0.76±0.02 | 1.44: Om/ex= ---, off/Om= ---, ens mct/off=1.87 (seed 2.10±0.37), ens mct/ex=0.96 | R_par=1.29, R_perp=0.984
+   Full waiting-time t_w convergence log at d=6:
+     C2a_d6_wca18_eq200 : t_w=0.05:(U=1.74,Z=24.1,g=3.39), t_w=0.20:(U=1.51,Z=21.3,g=3.23), t_w=0.50:(U=1.53,Z=21.6,g=3.23), t_w=1.00:(U=1.55,Z=21.8,g=3.20), t_w=1.50:(U=1.52,Z=21.3,g=3.17), t_w=2.00:(U=1.50,Z=21.2,g=3.20)
+     C2b_d6_wca6d       : t_w=0.05:(U=0.89,Z=24.8,g=3.88), t_w=0.20:(U=0.78,Z=22.0,g=3.70), t_w=0.50:(U=0.78,Z=21.9,g=3.61), t_w=1.00:(U=0.78,Z=21.9,g=3.63), t_w=1.50:(U=0.74,Z=21.0,g=3.56), t_w=2.00:(U=0.78,Z=22.1,g=3.61)
+     C2b_d6_hs          : t_w=0.05:(U=0.00,Z=0.0,g=4.91), t_w=0.20:(U=0.00,Z=0.0,g=4.38), t_w=0.50:(U=0.00,Z=0.0,g=4.20), t_w=1.00:(U=0.00,Z=0.0,g=4.17), t_w=1.50:(U=0.00,Z=0.0,g=4.13), t_w=2.00:(U=0.00,Z=0.0,g=4.20)
 
 ==============================================================================
-PILLAR D: Direct 3D Static (S^(4))^-1 Inversion & Pihlajamaa (2023) Reconciliation
+PILLAR D: 3D (S^(4))^-1 q_c-Convergence (10..64+inf), Nullspace & c^(3) (Point 2)
 ==============================================================================
-   3D WCA-6 q_c=10.0 (Mb=23, cond=1015.2, corr(w_c3,w_conv)=0.9918):
-     t=0.000: K_Om=309.15 | K_ex_proj=105.88 (CV=106.75) | K_diag+c3= 89.17 (0.84x) | K_diag_conv= 83.29 | K_exStat_diagDyn=746.59
-     t=0.010: K_Om= 13.33 | K_ex_proj= 30.31 | K_diag+c3= 29.47 (0.97x) | K_diag_conv= 30.25 (1.03x) | K_exStat_diagDyn=483.57 (15.96x)
-   3D WCA-6 q_c=14.0 (Mb=41, cond=1078.0, corr(w_c3,w_conv)=0.9906):
-     t=0.000: K_Om=309.15 | K_ex_proj=141.95 (CV=142.58) | K_diag+c3=185.86 (1.31x) | K_diag_conv=178.01 | K_exStat_diagDyn=315.88
-     t=0.010: K_Om= 13.33 | K_ex_proj= 32.43 | K_diag+c3= 45.63 (1.41x) | K_diag_conv= 46.29 (1.01x) | K_exStat_diagDyn=155.67 (4.80x)
-   3D WCA-6 q_c=18.0 (Mb=36, cond= 567.1, corr(w_c3,w_conv)=0.9855):
-     t=0.000: K_Om=309.15 | K_ex_proj=159.57 (CV=159.97) | K_diag+c3=228.92 (1.43x) | K_diag_conv=205.16 | K_exStat_diagDyn=240.52
-     t=0.010: K_Om= 13.33 | K_ex_proj= 23.16 | K_diag+c3= 43.34 (1.87x) | K_diag_conv= 41.43 (0.96x) | K_exStat_diagDyn= 82.17 (3.55x)
-     t=0.025: K_Om=  5.35 | K_ex_proj= 12.48 | K_diag+c3= 22.36 (1.79x) | K_diag_conv= 21.25 (0.95x) | K_exStat_diagDyn= 43.00 (3.45x)
-   3D WCA-18 (phi_eff=0.4754) q_c=14.0 (Mb=41, cond=689.0, corr=0.9808):
-     t=0.000: K_Om=831.06 | K_ex_proj=155.47 (CV=143.10) | K_diag+c3=158.12 | K_exStat_diagDyn=472.49
-     t=0.010: K_Om=  5.27 | K_ex_proj= 40.07 | K_diag+c3= 43.66 | K_exStat_diagDyn=196.97 (4.92x)
-   Orthogonalized vs Unorthogonalized Reconciliation (3D WCA-6, q_c=18, vs Pihlajamaa 2023 Fig. 2):
-     t=0.000: K_Om=308.83 | K_unorth=420.88 | K_orth=289.75 | K_singlet=131.13 | K_mct=221.15
-     t=0.001: K_Om=125.23 | K_unorth=308.88 | K_orth=196.98 | K_singlet=128.46 | K_mct=173.68
-     t=0.003: K_Om= 47.75 | K_unorth=204.58 | K_orth=114.63 | K_singlet=125.32 | K_mct=126.63
-     t=0.010: K_Om= 17.77 | K_unorth=102.05 | K_orth= 44.26 | K_singlet=116.42 | K_mct= 68.88
-     t=0.025: K_Om=  8.10 | K_unorth= 70.07 | K_orth= 22.78 | K_singlet=104.87 | K_mct= 35.46
+1. LIVE pure-NumPy (S^(4))^-1 check (pillar_d_s4_inversion_c3.py, 2.86s): K_Om(0)=334.31, K_proj(0, qc=14)=223.43 (66.8% <= 100%)
+
+2. [3D WCA-6 (rho=0.95, T=1.0, Pihlajamaa 2023 benchmark)] N=256, seeds=7100..7139 (7200 samples), U/N=1.4332, Z=13.145 (RY 12.801), S(k1)=2.773 (RY 2.812), S_Bragg(444)=2.13
+   Exact q_c=inf Parseval: K_Om=304.67 (t=0), 121.96 (0.001), 53.37 (0.003), 18.87 (0.010), 7.89 (0.025)
+   Exact q_c=inf RY orth : K_off=861.63 (2.828x), 408.71 (0.001), 194.99 (0.003), 60.60 (3.211x @ 0.010), 27.73 (3.512x @ 0.025)
+   Exact q_c=inf q!=0,k  : K_unorth_noz(0)=903.79 = K_orth(861.63) + K_sing(42.16) [err=1.1e-13] | t=0.001:466.06, 0.003:265.28, 0.010:147.26 (orth:60.60, sing:37.64, cross:49.02), 0.025:112.30 (orth:27.73, sing:34.08, cross:50.50)
+   Exact q_c=inf full A  : K_unorth(0)=1060.22 = K_orth(861.63) + K_sing(198.59) [q0_amp=4.563, al_full=8.462, al_noz=3.899]
+   1D radial-shell (S^(4))^-1 convergence (dq=0.5 vs dq=1.0, unclipped collective pair-force subspace):
+     qc=10 (M= 19, cond= 150.1): K_exP(0)=216.27 ( 71.0%, CV=215.70, dq1=181.29) | K_exP(0.01)=33.10 | K_dcRY(0)= 204.80 (cSim: 186.71, 0.01:52.34, sing0:  0.7) | K_exS_dD(0): dq1=2000.4->dq0.5=2338.5 (0.01: 989.7->1116.6)
+     qc=14 (M= 27, cond= 658.5): K_exP(0)=250.98 ( 82.4%, CV=250.62, dq1=200.58) | K_exP(0.01)=28.15 | K_dcRY(0)= 279.17 (cSim: 248.06, 0.01:48.66, sing0:  4.0) | K_exS_dD(0): dq1=1076.3->dq0.5=3483.6 (0.01: 448.0->1529.0)
+     qc=18 (M= 35, cond=1002.8): K_exP(0)=265.93 ( 87.3%, CV=265.62, dq1=222.83) | K_exP(0.01)=25.91 | K_dcRY(0)= 382.75 (cSim: 351.80, 0.01:54.39, sing0: 11.0) | K_exS_dD(0): dq1= 863.0->dq0.5=2860.1 (0.01: 296.8->969.8)
+     qc=24 (M= 47, cond=2049.8): K_exP(0)=276.13 ( 90.6%, CV=275.76, dq1=238.44) | K_exP(0.01)=22.69 | K_dcRY(0)= 552.18 (cSim: 498.01, 0.01:60.35, sing0: 22.6) | K_exS_dD(0): dq1= 635.0->dq0.5=1277.3 (0.01: 174.4->459.2)
+     qc=32 (M= 63, cond=4052.2): K_exP(0)=280.48 ( 92.1%, CV=280.09, dq1=246.23) | K_exP(0.01)=21.89 | K_dcRY(0)= 746.51 (cSim: 673.72, 0.01:63.34, sing0: 35.4) | K_exS_dD(0): dq1= 401.5->dq0.5=1106.0 (0.01: 118.3->344.8)
+     qc=42 (M= 83, cond=7390.0): K_exP(0)=283.83 ( 93.2%, CV=283.43, dq1=250.37) | K_exP(0.01)=21.69 | K_dcRY(0)= 832.88 (cSim: 748.85, 0.01:63.35, sing0: 40.0) | K_exS_dD(0): dq1= 371.2->dq0.5= 896.8 (0.01: 102.9->259.8)
+     qc=52 (M=103, cond=11445.5): K_exP(0)=285.57 ( 93.7%, CV=285.11, dq1=252.88) | K_exP(0.01)=21.49 | K_dcRY(0)= 852.86 (cSim: 766.40, 0.01:62.86, sing0: 40.7) | K_exS_dD(0): dq1= 363.8->dq0.5= 759.3 (0.01:  99.6->233.8)
+     qc=64 (M=127, cond=17916.8): K_exP(0)=286.33 ( 94.0%, CV=285.82, dq1=253.92) | K_exP(0.01)=21.30 | K_dcRY(0)= 855.17 (cSim: 767.91, 0.01:62.28, sing0: 40.7) | K_exS_dD(0): dq1= 354.9->dq0.5= 727.5 (0.01:  95.7->220.4)
+   Summary [wca6] @ qc=64: Richardson dq^2->0 K_exP(0)=297.14 (97.5% of K_Om), K_dcRY(52->64) drift=0.27%, K_exS_dD dq(1.0->0.5) jump=2.05x (t=0) / 2.30x (t=0.010) [NON-CONVERGENT!]
+   2D (q_min, q_max) bin-width sensitivity & low-q c^(3) isolation [wca6]:
+     10.0_std   (Mb= 16, cond=2400.8, corr(w_c3,w_conv)=0.9956): K_exP(0)= 89.82 (CV= 89.11), K_exP(0.01)=26.66 | K_dc3/K_dc(0)=1.210, (0.01)=1.126 | K_exS_dD(0.01)= 353.9
+     14.0_std   (Mb= 27, cond=5710.7, corr(w_c3,w_conv)=0.9955): K_exP(0)=123.33 (CV=122.30), K_exP(0.01)=27.15 | K_dc3/K_dc(0)=1.227, (0.01)=1.205 | K_exS_dD(0.01)=  92.6
+     18.0_std   (Mb= 37, cond=9927.3, corr(w_c3,w_conv)=0.9955): K_exP(0)=153.64 (CV=152.35), K_exP(0.01)=24.75 | K_dc3/K_dc(0)=1.177, (0.01)=1.143 | K_exS_dD(0.01)=  81.4
+     18.0_fine  (Mb= 68, cond=11811.0, corr(w_c3,w_conv)=0.9922): K_exP(0)=186.78 (CV=184.41), K_exP(0.01)=28.85 | K_dc3/K_dc(0)=1.156, (0.01)=1.147 | K_exS_dD(0.01)= 182.2
+     24.0_std   (Mb= 46, cond=26657.2, corr(w_c3,w_conv)=0.9955): K_exP(0)=167.88 (CV=166.80), K_exP(0.01)=23.76 | K_dc3/K_dc(0)=1.179, (0.01)=1.134 | K_exS_dD(0.01)=  67.1
+     32.0_std   (Mb= 58, cond=62991.1, corr(w_c3,w_conv)=0.9955): K_exP(0)=183.18 (CV=182.01), K_exP(0.01)=21.78 | K_dc3/K_dc(0)=1.164, (0.01)=1.131 | K_exS_dD(0.01)=  59.4
+     32.0_fine  (Mb=108, cond=100711.0, corr(w_c3,w_conv)=0.9922): K_exP(0)=223.50 (CV=221.34), K_exP(0.01)=21.91 | K_dc3/K_dc(0)=1.143, (0.01)=1.135 | K_exS_dD(0.01)= 101.9
+
+2. [3D WCA-18 (phi_eff=0.4754, T=1.0, steep core)] N=256, seeds=7200..7219 (2880 samples), U/N=0.3717, Z=10.962 (RY 10.524), S(k1)=2.649 (RY 2.631), S_Bragg(444)=2.27
+   Exact q_c=inf Parseval: K_Om=819.48 (t=0), 97.60 (0.001), 26.62 (0.003), 24.05 (0.010), 4.32 (0.025)
+   Exact q_c=inf RY orth : K_off=2465.22 (3.008x), 415.19 (0.001), 119.41 (0.003), 66.40 (2.761x @ 0.010), 35.58 (8.238x @ 0.025)
+   Exact q_c=inf q!=0,k  : K_unorth_noz(0)=2514.67 = K_orth(2465.22) + K_sing(49.45) [err=4.5e-13] | t=0.001:482.47, 0.003:200.00, 0.010:159.63 (orth:66.40, sing:44.46, cross:48.77), 0.025:127.81 (orth:35.58, sing:40.36, cross:51.87)
+   Exact q_c=inf full A  : K_unorth(0)=2662.13 = K_orth(2465.22) + K_sing(196.91) [q0_amp=4.301, al_full=8.622, al_noz=4.321]
+   1D radial-shell (S^(4))^-1 convergence (dq=0.5 vs dq=1.0, unclipped collective pair-force subspace):
+     qc=10 (M= 19, cond= 159.4): K_exP(0)=238.53 ( 29.1%, CV=232.36, dq1=181.72) | K_exP(0.01)=44.79 | K_dcRY(0)= 167.34 (cSim: 157.56, 0.01:51.19, sing0:  0.5) | K_exS_dD(0): dq1=2847.5->dq0.5=3845.7 (0.01: 1425.7->1843.9)
+     qc=14 (M= 27, cond= 612.7): K_exP(0)=325.69 ( 39.7%, CV=317.20, dq1=226.58) | K_exP(0.01)=44.78 | K_dcRY(0)= 218.16 (cSim: 201.11, 0.01:45.11, sing0:  2.6) | K_exS_dD(0): dq1=1621.4->dq0.5=8889.1 (0.01: 628.5->3902.4)
+     qc=18 (M= 35, cond= 968.2): K_exP(0)=378.29 ( 46.2%, CV=368.15, dq1=270.03) | K_exP(0.01)=40.34 | K_dcRY(0)= 312.85 (cSim: 301.51, 0.01:50.03, sing0:  7.8) | K_exS_dD(0): dq1=1496.2->dq0.5=10868.3 (0.01: 449.2->3383.2)
+     qc=24 (M= 47, cond=2056.0): K_exP(0)=463.36 ( 56.5%, CV=451.59, dq1=335.97) | K_exP(0.01)=37.64 | K_dcRY(0)= 487.43 (cSim: 475.37, 0.01:50.62, sing0: 15.3) | K_exS_dD(0): dq1=1491.4->dq0.5=7389.9 (0.01: 281.6->1668.0)
+     qc=32 (M= 63, cond=4305.2): K_exP(0)=541.45 ( 66.1%, CV=532.09, dq1=425.57) | K_exP(0.01)=37.36 | K_dcRY(0)= 808.70 (cSim: 802.57, 0.01:57.52, sing0: 25.4) | K_exS_dD(0): dq1=1266.6->dq0.5=4767.3 (0.01: 166.8->894.6)
+     qc=42 (M= 83, cond=7982.5): K_exP(0)=626.37 ( 76.4%, CV=617.99, dq1=500.01) | K_exP(0.01)=37.36 | K_dcRY(0)=1098.83 (cSim:1115.10, 0.01:63.01, sing0: 30.2) | K_exS_dD(0): dq1=1474.7->dq0.5=3476.7 (0.01: 141.1->477.9)
+     qc=52 (M=103, cond=12973.3): K_exP(0)=677.02 ( 82.6%, CV=669.26, dq1=553.98) | K_exP(0.01)=29.18 | K_dcRY(0)=1386.95 (cSim:1442.48, 0.01:75.37, sing0: 36.5) | K_exS_dD(0): dq1=1328.1->dq0.5=2816.5 (0.01: 106.9->366.5)
+     qc=64 (M=127, cond=20925.6): K_exP(0)=708.16 ( 86.4%, CV=700.03, dq1=597.99) | K_exP(0.01)=26.89 | K_dcRY(0)=1730.99 (cSim:1807.38, 0.01:95.61, sing0: 41.6) | K_exS_dD(0): dq1=1103.1->dq0.5=2382.8 (0.01:  90.0->300.6)
+     qc=80 (M=159, cond=34753.8): K_exP(0)=730.63 ( 89.2%, CV=722.12, dq1=628.20) | K_exP(0.01)=29.97 | K_dcRY(0)=2067.85 (cSim:2166.70, 0.01:81.01, sing0: 47.5) | K_exS_dD(0): dq1= 957.2->dq0.5=1959.9 (0.01:  81.2->217.1)
+     qc=96 (M=191, cond=50826.0): K_exP(0)=740.79 ( 90.4%, CV=732.19, dq1=644.60) | K_exP(0.01)=29.58 | K_dcRY(0)=2266.56 (cSim:2420.70, 0.01:74.08, sing0: 50.5) | K_exS_dD(0): dq1= 910.2->dq0.5=1803.8 (0.01:  72.6->176.4)
+   Summary [wca18] @ qc=96: Richardson dq^2->0 K_exP(0)=772.85 (94.3% of K_Om), K_dcRY(80->96) drift=8.77%, K_exS_dD dq(1.0->0.5) jump=1.98x (t=0) / 2.43x (t=0.010) [NON-CONVERGENT!]
+   2D (q_min, q_max) bin-width sensitivity & low-q c^(3) isolation [wca18]:
+     14.0_std   (Mb= 26, cond=3321.2, corr(w_c3,w_conv)=0.9895): K_exP(0)=130.09 (CV=121.80), K_exP(0.01)=36.15 | K_dc3/K_dc(0)=1.194, (0.01)=1.129 | K_exS_dD(0.01)= 144.4
+     18.0_std   (Mb= 36, cond=6488.7, corr(w_c3,w_conv)=0.9893): K_exP(0)=168.47 (CV=157.16), K_exP(0.01)=31.97 | K_dc3/K_dc(0)=1.167, (0.01)=1.123 | K_exS_dD(0.01)= 139.6
+     18.0_fine  (Mb= 70, cond=99276.7, corr(w_c3,w_conv)=0.9710): K_exP(0)=232.08 (CV=216.51), K_exP(0.01)=40.52 | K_dc3/K_dc(0)=1.351, (0.01)=1.351 | K_exS_dD(0.01)= 327.6
 
 ==============================================================================
-ALL PC-3247 CHECKS PASSED IN 84.6s (EXIT 0)!
+ALL PC-3247 CHECKS PASSED IN 104.2s (EXIT 0)!
 ==============================================================================

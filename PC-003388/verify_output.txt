@@ -13,10 +13,16 @@ PART 1: REPRODUCTION OF LO & NLO CHPT BENCHMARKS (arXiv:2303.13206)
   Part 1 passed in 0.00s.
 
 ========================================================================================
-PART 2: WEINBERG CONSISTENCY & MASTER TWO-LOOP RG THEOREM (BCE hep-ph/9907333)
+PART 2: WEINBERG CONSISTENCY, 2->2 l_3^r RESOLUTION & MASTER TWO-LOOP RG THEOREM
 ========================================================================================
   [OK] All 26 pure-pion BCE operators satisfy sum_j gamma_{ij}^(L) gamma_j == 2 gamma_i^(2) EXACTLY.
-  [OK] All 8 published NNLO SU(2) observables (F_pi/F, M_pi^2, b_1..b_6) match 100% EXACTLY! (0.00s)
+  [OK] Exact d=4-2*eps 2->2 O(l_3) proof (sigma == exp, 1PI UV poles cancel to 0):
+       E_{b1,3} = +6, E_{b2,3} = -10.
+  [OK] Exact Fraction reduction of Bijnens & Lu (arXiv:1102.0172 App. B.1) at n=2 (all 4 SU(2) redundancy checks OK):
+       E_{b1,3}=6, E_{b2,3}=-10, A_{b1,1}=-49/27, A_{b2,1}=-95/54 (all E_1..E_4 & A_1 in b_1..b_6 verified).
+  [OK] Master RG Theorem verified on all 8 NNLO SU(2) observables (b_1, b_2 exact: A1 = -49/27, -95/54).
+  [OK] hep-ph/9707291 App. D differs ONLY by RG-invariant Delta A = x_2^3*kap*(l_3^r + L/4)*(9 - 8s)
+       (Delta E_3=(+9,-8), Delta A_1=(+9/4,-2) => Delta a_0^0=+0.00019, Delta a_0^2=-0.00007). (0.01s)
 
 ========================================================================================
 PART 3: NNLO TREE-LEVEL c_i^r, l_j^r*l_k^r, DOUBLE-LOGS & LEC DECOMPOSITION
@@ -28,96 +34,84 @@ PART 3: NNLO TREE-LEVEL c_i^r, l_j^r*l_k^r, DOUBLE-LOGS & LEC DECOMPOSITION
   K2: 3 BCE zero-checks OK | A2=    3402 | B=['-14895', '-38889/2', '0', '2160'] | dC_g1=-12973/8
   KA: 3 BCE zero-checks OK | A2=     435 | B=['-3573/2', '-6165/4', '18', '-54'] | dC_g1=187/8
   KB: 3 BCE zero-checks OK | A2=  3087/4 | B=['-4887', '-3159', '0', '324'] | dC_g1=225/8
-  Part 3 passed in 23.67s.
+  Part 3 passed in 10.69s.
 
 ========================================================================================
 PART 4: EXACT NNLO RFT BULL'S-HEAD SUBTRACTION & SUBTHRESHOLD-RHO INTEGRALS
 ========================================================================================
-  [OK] NLO Re D^BH verified vs 2303.13206 Eq.(4.37): diff=(+5.53e-12, +5.27e-10)
-  Basis mid[1 ]: D0=-0.2587331183, D1=-0.4475576679, fam1-fam2=(+0.0e+00, -6.4e-12)
-  Basis mid[Q ]: D0=-0.1471325816, D1=-0.6468404742, fam1-fam2=(+0.0e+00, +2.3e-14)
-  Basis mid[Q2]: D0=+0.0285664260, D1=-0.0725000732, fam1-fam2=(+0.0e+00, +6.4e-15)
-  Basis mid[d ]: D0=+0.0113791909, D1=+0.0639088735, fam1-fam2=(+0.0e+00, +9.7e-16)
+  [OK] NLO Re D^BH verified vs 2303.13206 Eq.(4.31): diff=(+3.44e-14, -2.03e-12)
+  Basis mid[1 ]: D0=-0.2587331183, D1=-0.4475576677, fam1-fam2=(+0.0e+00, +5.5e-12)
+  Basis mid[Q ]: D0=-0.1471325816, D1=-0.6468404742, fam1-fam2=(+0.0e+00, -2.3e-14)
+  Basis mid[Q2]: D0=+0.0285664260, D1=-0.0725000732, fam1-fam2=(+0.0e+00, -1.5e-15)
+  Basis mid[d ]: D0=+0.0113791909, D1=+0.0639088735, fam1-fam2=(+0.0e+00, +6.5e-16)
   l1 : -Re D0 = +25.7524334 ( +4066.661*kap, d= -28.751*kap) | -Re D1 = +84.1035798 (+13281.105*kap, d=-161.473*kap)
   l2 : -Re D0 = +27.5881711 ( +4356.549*kap, d= -14.375*kap) | -Re D1 = +109.7829254 (+17336.225*kap, d= -80.737*kap)
   l3 : -Re D0 =  +5.4589187 (  +862.038*kap, d=  -0.000*kap) | -Re D1 =  +9.0841602 ( +1434.513*kap, d=  -0.000*kap)
   l4 : -Re D0 =  -6.6359794 ( -1047.912*kap, d=  -0.000*kap) | -Re D1 = -20.8948634 ( -3299.585*kap, d=  -0.000*kap)
   L  : -Re D0 =  -5.4874202 (  -866.539*kap, d=  +9.584*kap) | -Re D1 = -27.4456683 ( -4334.046*kap, d= +53.824*kap)
-  [OK] l_4 == 6*(-Re D^NLO) & exact BH mu-invariance verified (diff=(+8.88e-16, +3.55e-15)).
-  Smooth subthreshold-rho RFT (-T^(2) + S{D^LO rho K^LO}+h.c.):
-    K_0: +0.01487149 (+370.846*kap^2) | K_1: +0.01146089 (+285.797*kap^2)
-  Part 4 passed in 12.46s.
+  [OK] l_4 == 6*(-Re D^NLO) & exact BH mu-invariance verified (diff=(+8.88e-16, -3.55e-15)).
+  Smooth subthreshold-rho RFT (exact analytic I_rho(0)=7.0784654e-05, I_rho'(0)=9.0260901e-05):
+    K_0 (-T^(2) + S{D^LO rho K^LO}+h.c.): +0.01487149 (+370.846*kap^2 = +190.635 + 180.211)
+    K_1 (-T^(2) only, strictly C^1):       +0.03268241 (+814.992*kap^2)
+    [OK] Verified O(Delta*ln Delta) IR divergence of S{D^LO rho K^LO}+h.c.: +97.9446*kap^2 vs exact +97.9452*kap^2 (folded into c_{1,2L}^fin).
+  Part 4 passed in 0.03s.
 
 ========================================================================================
 PART 5: 5D DIM-REG 6-PION 1-LOOP L_4 x L_2 ENGINE (sigma + Weinberg cross-check)
 ========================================================================================
-  [OK] 2-pt & 4-pt NNLO 1-loop l_1, l_2 poles+finite & l_3 poles match BCEGS to <1e-8 (W==S); l_3 fin = (+6, -10) (W==S).
-  [OK] Pointwise Weinberg == sigma across all 9 channels at ep=(0.0736, 0.1764): max rel diff = 4.67e-11
-  UV pole LO  : K0=  +18.00000 (exact    +18.0), K1=  +27.00000 (exact    +27.0)
-  UV pole NLO : K0= -111.00000 (exact   -111.0), K1= -384.00000 (exact   -384.0)
-  UV pole l1  : K0=+1200.00000 (exact  +1200.0), K1=+7542.00000 (exact  +7542.0)
-  UV pole l2  : K0= +816.00000 (exact   +816.0), K1=+8301.00002 (exact  +8301.0)
-  UV pole l3  : K0= +312.00000 (exact   +312.0), K1= +996.00001 (exact   +996.0)
-  NLO fin bench: K0= +39.00003 (exact +39.0), K1= +324.0319 (exact +324.05, rel=5.59e-05)
-  [OK] Exact 1/ep bull's-head threshold residue ratios (l1,l2,l3)/NLO = (-24, -24, -6) verified to <1e-5!
-  Extracted E_M3 (K_0): l1=-847.9997 (-848), l2=+128.0005 (+128), l3=-276.0001 (-276), l4=+234.0  -> A1_M3 = -647.6667 (-1943/3)
-  Extracted E_M3 (K_1): l1= -7441.08, l2= -5132.74, l3= -1397.63, l4=+1944.3 -> A1_M3 = -1013.280
-  Part 5 passed in 83.71s.
+  [OK] 2-pt & 4-pt NNLO 1-loop l_1, l_2, l_3 poles & finite parts match exact d=4-2*eps (Part 2) & arXiv:1102.0172 to <1e-8 (W==S; l_3 fin = (+6, -10)).
+  [OK] Pointwise Weinberg == sigma across all 9 channels at ep=(0.0903,0.1355): full=1.99e-11, even=2.80e-11
+  UV pole LO  : K0=  +18.0000000 (exact    +18.0), K1=   +27.000000 (exact    +27.0)
+  UV pole NLO : K0= -111.0000000 (exact   -111.0), K1=  -384.000002 (exact   -384.0)
+  UV pole l1  : K0=+1199.9999999 (exact  +1200.0), K1= +7541.999959 (exact  +7542.0)
+  UV pole l2  : K0= +816.0000000 (exact   +816.0), K1= +8300.999995 (exact  +8301.0)
+  UV pole l3  : K0= +312.0000001 (exact   +312.0), K1=  +996.000058 (exact   +996.0)
+  NLO fin bench: K0= +39.00000000 (exact +39), K1= +324.0499986 (exact +6481/20=+324.05, rel=4.40e-09)
+  [OK] Exact 1/ep bull's-head threshold residue ratios (l1,l2,l3)/NLO = (-24, -24, -6) verified to <1e-6!
+  Extracted E_M3 (K_0): l1= -848.0000001 (-848), l2=+128.0000000 (+128), l3=-275.9999999 (-276), l4=+234 -> A1_M3=-647.666667 (-1943/3)
+  Extracted E_M3 (K_1): l1= -7440.800054 (-37204/5=-7440.8), l2= -5132.200006 (-25661/5=-5132.2),
+                        l3= -1397.699926 (-13977/10=-1397.7), l4=+19443/10=+1944.3 -> A1_M3=-1013.525000 (-40541/40)
+  Part 5 passed in 14.20s.
 
 ========================================================================================
-PART 6: COMPLETE NNLO ASSEMBLY, RG INVARIANCE, LECs & LATTICE PHENOMENOLOGY
+PART 6: PARTIAL NNLO ASSEMBLY, RG INVARIANCE & PUBLISHED O(p^6) LEC EVALUATION
 ========================================================================================
-  K_0 totals: A2=-64.0, A1_M3=-647.667, A1_BH=-866.539, A1_TOT=-1514.205
-  K_1 totals: A2=+843.5, A1_M3=-1013.280, A1_BH=-4334.046, A1_TOT=-5347.326
+  K_0 log coeffs: A2=-64.0, A1_M3=-647.667, A1_BH=-866.539, A1_TOT=-1514.205
+  K_1 log coeffs: A2=+843.5, A1_M3=-1013.525, A1_BH=-4334.046, A1_TOT=-5347.571
   [OK] RG mu-invariance K_0 ( 500.0 vs 770 MeV): |dM3|=0.00e+00, |dBH|=0.00e+00
   [OK] RG mu-invariance K_0 (1000.0 vs 770 MeV): |dM3|=4.55e-13, |dBH|=0.00e+00
-  [OK] RG mu-invariance K_1 ( 500.0 vs 770 MeV): |dM3|=4.55e-13, |dBH|=2.27e-13
-  [OK] RG mu-invariance K_1 (1000.0 vs 770 MeV): |dM3|=4.55e-13, |dBH|=2.84e-13
+  [OK] RG mu-invariance K_1 ( 500.0 vs 770 MeV): |dM3|=9.09e-13, |dBH|=1.71e-13
+  [OK] RG mu-invariance K_1 (1000.0 vs 770 MeV): |dM3|=4.55e-13, |dBH|=0.00e+00
+  New 6-pion LEC inputs (10^-6): X_61=-1.37, c_25=+15.05 (res=+20.23, x4_K=-5.17), X_62=+10.94, X_63=-5.00, X_64=-5.20
   K_0^(c)(0.77): Set A = +0.1425 +/- 0.1154(2pi) +/- 0.0442(6pi) = +0.1425 +/- 0.1235 | Set B = +0.0777
   K_1^(c)(0.77): Set A = +0.4807 +/- 0.2975(2pi) +/- 0.1266(6pi) = +0.4807 +/- 0.3233 | Set B = +0.3446
 
---- K_0 NNLO BREAKDOWN & LATTICE COMPARISON (mu = 0.77 GeV) ---
-Ensemble     Mpi   M/F |      LO      NLO |  c_i(A)    l*l    L2+lL    1L_M3      BH    rho |   NNLO_A  +-LEC   +-2L |    TOT_A |NN/N| |    TOT_B    TOT_0 |     Lattice
-Phys       139.6 1.514 |   +94.5    -31.9 |    +3.9   +0.2     -3.9     +3.2    +1.2   +0.4 |     +5.1    3.6    1.7 |    +67.7   0.16 |    +65.9    +63.8 |     ---    
-E250(CLS)  129.5 1.493 |   +89.4    -30.5 |    +3.5   +0.2     -3.7     +3.0    +1.2   +0.4 |     +4.6    3.2    1.5 |    +63.4   0.15 |    +61.8    +59.9 |   -160(280)
-D200(CLS)  201.5 2.208 |  +427.7   -247.2 |   +80.4   +3.8    -59.6    +55.0   +10.5   +8.4 |    +98.5   72.7   34.3 |   +279.0   0.40 |   +242.4   +198.5 |   -100(190)
-N200(CLS)  282.8 2.964 | +1389.3  -1124.3 |  +848.7  +40.2   -449.6   +475.9   -29.7  +88.6 |   +974.0  756.2  361.7 |  +1239.0   0.87 |   +853.3   +390.3 |   +500(160)
-N203(CLS)  345.8 3.433 | +2500.2  -2251.2 | +2748.6 +130.1  -1131.6  +1339.6  -366.2 +286.9 |  +3007.4 2432.0 1171.5 |  +3256.4   1.34 |  +2007.5   +507.8 |   +650(210)
-cA2.09(ET) 134.0 1.445 |   +78.5    -24.7 |    +2.7   +0.1     -2.8     +2.3    +0.9   +0.3 |     +3.5    2.5    1.2 |    +57.4   0.14 |    +56.1    +54.7 |     +0(800)
-cA2.30(ET) 242.0 2.411 |  +608.4   -368.9 |  +162.8   +7.7   -101.7   +100.5    +6.7  +17.0 |   +192.9  145.9   69.4 |   +432.5   0.52 |   +358.5   +269.7 | +1800(3800)
-cA2.60(ET) 340.0 3.161 | +1796.6  -1395.1 | +1419.4  +67.2   -598.1   +700.5  -177.4 +148.2 |  +1559.7 1256.6  605.0 |  +1961.3   1.12 |  +1316.4   +541.9 | +4500(1500)
-  CLS chi2 (4 ens): LO+NLO=8.60, TOT_A(w/th err)=5.77, TOT_0=4.01 | Light-2 TOT_A(w/th err)=4.04
-  1-param CLS fit: C_0(0.77) = +0.0084 +/- 0.0101 (chi2/dof=3.31/3) vs Set A = +0.1425 +/- 0.1377
+--- K_0 COMPUTED PARTIAL NNLO PIECES AT mu = 0.77 GeV (c_{0,2L}^fin UNCOMPUTED) ---
+Point        Mpi   M/F |      LO      NLO |  c_i(A) +-c(A)  c_i(B) |    l*l    L2+lL    1L_M3      BH    rho | (M/F)^8*k^2
+Phys       139.6 1.514 |   +94.5    -31.9 |    +3.9    3.4    +2.1 |   +0.2     -3.9     +3.2    +1.2   +0.4 |    0.001106
+E250(CLS)  129.5 1.493 |   +89.4    -30.5 |    +3.5    3.0    +1.9 |   +0.2     -3.7     +3.0    +1.2   +0.4 |    0.000988
+D200(CLS)  201.5 2.208 |  +427.7   -247.2 |   +80.4   69.7   +43.9 |   +3.8    -59.6    +55.0   +10.5   +8.4 |    0.022638
+N200(CLS)  282.8 2.964 | +1389.3  -1124.3 |  +848.7  735.9  +463.1 |  +40.2   -449.6   +475.9   -29.7  +88.6 |    0.238883
+N203(CLS)  345.8 3.433 | +2500.2  -2251.2 | +2748.6 2383.5 +1499.7 | +130.1  -1131.6  +1339.6  -366.2 +286.9 |    0.773661
+cA2.09(ET) 134.0 1.445 |   +78.5    -24.7 |    +2.7    2.4    +1.5 |   +0.1     -2.8     +2.3    +0.9   +0.3 |    0.000764
+cA2.30(ET) 242.0 2.411 |  +608.4   -368.9 |  +162.8  141.2   +88.8 |   +7.7   -101.7   +100.5    +6.7  +17.0 |    0.045817
+cA2.60(ET) 340.0 3.161 | +1796.6  -1395.1 | +1419.4 1230.8  +774.5 |  +67.2   -598.1   +700.5  -177.4 +148.2 |    0.399518
+  Note: Full K_0^NNLO = (sum of computed pieces above) + (M_pi/F_pi)^8 * kappa^2 * c_{0,2L}^fin.
 
---- K_1 NNLO BREAKDOWN & LATTICE COMPARISON (mu = 0.77 GeV) ---
-Ensemble     Mpi   M/F |      LO      NLO |  c_i(A)    l*l    L2+lL    1L_M3      BH    rho |   NNLO_A  +-LEC   +-2L |    TOT_A |NN/N| |    TOT_B    TOT_0 |     Lattice
-Phys       139.6 1.514 |  +141.8   -108.8 |   +13.3   +0.1     -2.4     +8.6   +10.6   +0.3 |    +30.4   10.1    5.9 |    +63.4   0.28 |    +59.6    +50.1 |     ---    
-E250(CLS)  129.5 1.493 |  +134.0   -104.1 |   +11.8   +0.1     -1.8     +7.8   +10.1   +0.3 |    +28.3    9.1    5.3 |    +58.3   0.27 |    +54.9    +46.5 |   +290(220)
-D200(CLS)  201.5 2.208 |  +641.5   -840.4 |  +271.4   +1.9    -76.7   +158.2  +145.2   +6.5 |   +506.5  199.3  121.1 |   +307.6   0.60 |   +230.8    +36.2 |    +10(210)
-N200(CLS)  282.8 2.964 | +2083.9  -3803.1 | +2863.5  +19.9   -878.3  +1505.8  +830.9  +68.3 |  +4410.0 2035.3 1277.4 |  +2690.8   1.16 |  +1880.0   -172.6 |  -1040(330)
-N203(CLS)  345.8 3.433 | +3750.2  -7579.0 | +9273.8  +64.5  -2693.6  +4561.2 +1341.1 +221.1 | +12768.1 6485.1 4137.0 |  +8939.3   1.68 |  +6313.4   -334.5 |  -2100(470)
-cA2.09(ET) 134.0 1.445 |  +117.8    -84.2 |    +9.2   +0.1     -1.5     +6.0    +7.6   +0.2 |    +21.5    7.0    4.1 |    +55.1   0.25 |    +52.5    +45.9 |   -200(500)
-cA2.30(ET) 242.0 2.411 |  +912.6  -1251.0 |  +549.2   +3.8   -166.8   +303.3  +221.2  +13.1 |   +923.8  396.0  245.0 |   +585.4   0.74 |   +429.9    +36.2 | -4300(3800)
-cA2.60(ET) 340.0 3.161 | +2695.0  -4698.9 | +4789.0  +33.3  -1401.7  +2369.1  +751.1 +114.2 |  +6655.0 3353.2 2136.4 |  +4651.0   1.42 |  +3295.0   -138.0 | -6200(1800)
-  CLS chi2 (4 ens): LO+NLO=20.15, TOT_A(w/th err)=6.67, TOT_0=22.26 | Light-2 TOT_A(w/th err)=2.06
-  1-param CLS fit: C_1(0.77) = -0.1000 +/- 0.0223 (chi2/dof=2.07/3) vs Set A = +0.4807 +/- 0.3880
+--- K_1 COMPUTED PARTIAL NNLO PIECES AT mu = 0.77 GeV (c_{1,2L}^fin UNCOMPUTED) ---
+Point        Mpi   M/F |      LO      NLO |  c_i(A) +-c(A)  c_i(B) |    l*l    L2+lL    1L_M3      BH    rho | (M/F)^8*k^2
+Phys       139.6 1.514 |  +141.8   -108.8 |   +13.3    8.9    +9.5 |   +0.1     -2.4     +8.6   +10.6   +0.9 |    0.001106
+E250(CLS)  129.5 1.493 |  +134.0   -104.1 |   +11.8    8.0    +8.5 |   +0.1     -1.8     +7.8   +10.1   +0.8 |    0.000988
+D200(CLS)  201.5 2.208 |  +641.5   -840.4 |  +271.4  182.5  +194.5 |   +1.9    -76.7   +158.3  +145.2  +18.4 |    0.022638
+N200(CLS)  282.8 2.964 | +2083.9  -3803.1 | +2863.5 1926.1 +2052.7 |  +19.9   -878.3  +1505.9  +830.9 +194.7 |    0.238883
+N203(CLS)  345.8 3.433 | +3750.2  -7579.0 | +9273.8 6237.9 +6647.9 |  +64.5  -2693.6  +4561.5 +1341.1 +630.5 |    0.773661
+cA2.09(ET) 134.0 1.445 |  +117.8    -84.2 |    +9.2    6.2    +6.6 |   +0.1     -1.5     +6.0    +7.6   +0.6 |    0.000764
+cA2.30(ET) 242.0 2.411 |  +912.6  -1251.0 |  +549.2  369.4  +393.7 |   +3.8   -166.8   +303.3  +221.2  +37.3 |    0.045817
+cA2.60(ET) 340.0 3.161 | +2695.0  -4698.9 | +4789.0 3221.3 +3433.0 |  +33.3  -1401.7  +2369.3  +751.1 +325.6 |    0.399518
+  Note: Full K_1^NNLO = (sum of computed pieces above) + (M_pi/F_pi)^8 * kappa^2 * c_{1,2L}^fin.
 
-  Convergence crossing M_pi^crit (|NNLO|=|NLO|, chiral F_0=86.46 MeV, F_pi(M_phys)=92.20 MeV):
-    K_0 [Set A]: M_pi^crit = 318.6 MeV (M_pi/F_pi = 3.061)
-    K_0 [Set B]: M_pi^crit = 403.4 MeV (M_pi/F_pi = 3.698)
-    K_0 [c_i=0]: |NNLO| < |NLO| throughout [120, 500] MeV
-    K_1 [Set A]: M_pi^crit = 280.0 MeV (M_pi/F_pi = 2.757)
-    K_1 [Set B]: M_pi^crit = 312.6 MeV (M_pi/F_pi = 3.015)
-    K_1 [c_i=0]: |NNLO| < |NLO| throughout [120, 500] MeV
-
-  Sensitivity to E_{X,3}^{M3} (shift dK for +100 shift in E_{X,3} with consistent dA1 = +25):
-    Phys : dK per +100 in E_{X,3} = -0.0849
-    D200 : dK per +100 in E_{X,3} = -1.3218
-    N200 : dK per +100 in E_{X,3} = -9.9016
-    N203 : dK per +100 in E_{X,3} = -24.2819
-
-  Part 6 passed in 1.91s.
+  Part 6 passed in 0.00s.
 
 ========================================================================================
-ALL 6 VERIFICATION PARTS PASSED SUCCESSFULLY! Total runtime: 121.77s
+ALL 6 VERIFICATION PARTS PASSED SUCCESSFULLY! Total runtime: 24.93s
 ========================================================================================

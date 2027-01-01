@@ -21,8 +21,11 @@ SECTION 1: EQUILIBRIUM RECOVERY, LORENTZ INVARIANCE & WALL-FRAME DECOMPOSITION
 ================================================================================
 SECTION 2: 1-LOOP SCHWINGER-KELDYSH Pi_{R,-}, Pi_{K,-}, LANGEVIN & SO(3)
 ================================================================================
+  Direct 4x4 chiral-Dirac Keldysh sign check (max|tr err|=4.44e-16):
+    Pi_R^00 / (+m_D^2 L(w)) = +0.99999999 | Pi_{R,-}^12 / (+(i g^2 mu/8pi^2) k F(w)) = +1.00000119
   Anisotropic RS (xi=1.5, w/k=0.0, th_k=0.7): max|Pi_HTL - Pi_unexp(k=1e-3)|=2.08e-04, Ward=6.94e-18, Antisym=0.00e+00
   Anisotropic RS (xi=1.5, w/k=0.4, th_k=0.7): max|Pi_HTL - Pi_unexp(k=1e-3)|=7.28e-05, Ward=6.44e-18, Antisym=0.00e+00
+  KBK (1405.2865 Eq. 20) oblique-k antisymmetry violation: max|Pi+Pi^T|/max|Pi| = 0.2102 (> 0)
   Isotropic order-of-limits F(omega/k): quasistatic (w<<k) = 1.0000000000 (exact 1), homogeneous (k<<w) = 0.3333331775 (exact 1/3)
   Anisotropic static eigenvalues J_ell(0 + i0^+):
     ell=0: J_ell = +1.00000000+0.00000000i (exact +1.00000000+0.00000000i, |err|=0.00e+00)
@@ -60,7 +63,7 @@ SECTION 3: EQUAL-DENSITY CONTRASTS & EXTENDED FLUID COUPLING VECTORS
     [1,2]  |   23.63912 |    3.60617 |      0.152551
 
 ================================================================================
-SECTION 4: ALGEBRAIC IDENTITY (DORSCH EQ. B.36 == 3D FOKKER-PLANCK) & D*T
+SECTION 4: ALGEBRAIC IDENTITY (DORSCH APP. B.3 EQ. 67 == 3D FP) & D*T
 ================================================================================
   15x15 scattering matrix (N=4): max|G_Dorsch - G_FP_quad| = 4.31e-09 (rel = 6.70e-15)
   2D FEM (quark ): ||G_el * 1|| = 1.28e-16,  D * T = 4.4257
@@ -141,6 +144,38 @@ SECTION 5: CONVERGED 2D MOMENTUM-SPACE BOLTZMANN PREDICTIONS (v_w in [0.05, 0.90
      0.60 |       -90.39% |       -61.98% |     -64.08% |    -84.07% |   7.78e-13
      0.70 |      -122.68% |       -80.59% |     -76.38% |   -116.30% |   2.47e-12
 
+--- 5f. Cross-model comparison & exact network-to-quark ratios (dim5, Lw*T=5) ---
+     v_w |    Quark |   Lepton |  5-sp range (4 var.) |  net/quark ratio range
+    0.05 |   +2.98% |  +16.35% |   +1.46% to   -3.99% |    -1.34x to    +0.49x
+    0.10 |   +2.45% |  +20.59% |   -0.25% to   -5.80% |    -2.37x to    -0.10x
+    0.20 |   +0.44% |  +26.01% |   -4.69% to  -12.00% |   -27.55x to   -10.77x
+    0.30 |   -3.40% |  +26.16% |  -13.18% to  -22.88% |    +3.87x to    +6.72x
+    0.40 |   -9.52% |  +21.96% |  -27.16% to  -37.47% |    +2.85x to    +3.94x
+    0.50 |  -18.21% |  +14.05% |  -44.69% to  -61.57% |    +2.45x to    +3.38x
+    0.60 |  -29.99% |   +2.45% |  -61.98% to  -90.39% |    +2.07x to    +3.01x
+    0.70 |  -47.03% |  -13.42% |  -76.38% to -122.68% |    +1.62x to    +2.61x
+
+  Locked signed ranges over v_w in [0.20, 0.60]:
+    Single-species quark : +0.44% (v_w=0.20) to -29.99% (v_w=0.60)
+    Single-species lepton: +26.01% (v_w=0.20), peak +26.16% (v_w=0.30), to +2.45% (v_w=0.60)
+    5-species network    : -4.69% (v_w=0.20, mom.-pres.) to -90.39% (v_w=0.60, therm.)
+
+--- 5g. Exact z-dependent broken-phase damping check (Gamma_hf,h(z) = Gamma_0*(h(z)/v_n)^2) ---
+  Step-matched solver const-profile check at v_w=0.40: |diff|=5.35e-13, |B3|/|BL|=9.81e-12
+     v_w |  Const (1e-3) |      z-dep (1e-3,1e-3) |      z-dep (5e-3,2e-3) |  |B3|/|BL|
+    0.20 |        -5.74% |    -6.54% (Y/Yc=0.84) |    -5.35% (Y/Yc=1.36) |   6.10e-11
+    0.40 |       -35.60% |   -51.95% (Y/Yc=0.67) |   -30.53% (Y/Yc=1.32) |   1.30e-11
+    0.60 |       -90.39% |  -114.98% (Y/Yc=0.77) |   -82.21% (Y/Yc=1.17) |   4.82e-12
+  Symmetric-phase regulator invariance (eps_reg=1e-7 vs 1e-8 at v_w=0.40): |diff|=0.0029 pp
+
+--- 5h. Exact leading-log 2->2 SM top-Yukawa operator (gamma_y(p) ~ (1/p) coth(p/2)) ---
+     v_w | LL 2->2 (all l) | LL 2->2 (l=0) |  n_B3/Y_BL |  J_B3/J_BL
+    0.20 |         -15.62% |       -18.31% |    +0.0890 |  +4.06e-06
+    0.40 |         -36.60% |       -44.65% |    +0.0823 |  +1.26e-06
+    0.60 |         -60.57% |       -68.98% |    +0.0671 |  +6.00e-07
+  Operator audit: min_eig(B_y)=+5.32e-20 (PSD), equil_res=8.07e-19, ||b3_left @ G_y||=1.77e-18
+  Baryon-current conservation check (eps_B=1e-7 -> 1e-9 at v_w=0.40): J_B3/J_BL=1.26e-06 -> 1.26e-08 (ratio=0.0100), dipole n_B3/Y_BL=+0.0823 -> +0.0823 (invariant)
+
 ================================================================================
-ALL CHECKS PASSED SUCCESSFULLY in 55.2 s.
+ALL CHECKS PASSED SUCCESSFULLY in 94.2 s.
 ================================================================================

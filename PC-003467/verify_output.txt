@@ -1,19 +1,26 @@
 [Check 1 & 2a] Exact nonlinear 4D vacuum NP system & master Teukolsky identities on Lorentz-rotated extremal Kerr (M=1.0, M=2.3)
   M=1.0: max_comm=1.31e-10, max_ricci=9.64e-11, max_bianchi=4.86e-12, rel(T_-2-N4)=1.82e-10, rel(T_+2-N0)=1.55e-10
   M=2.3: max_comm=1.12e-10, max_ricci=6.17e-10, max_bianchi=1.05e-11, rel(T_-2-N4)=2.90e-10, rel(T_+2-N0)=3.06e-09
+  Class-I rotation law |eps' - (eps + conj(a)*kappa)| = 1.74e-13
 [Check 2b & 3] Exact nonlinear Teukolsky identities & Psi_3===0 reduction on STRICTLY PETROV TYPE I vacuum Kasner (-2/7, 3/7, 6/7)
   Kasner Petrov Type I: |Ric|=5.55e-17, |I^3-27J^2|=5.786e-07, rel(T_-2-N4)=4.42e-09
   Psi_3===0 homogeneous reduction on Petrov Type I: |Psi_3|=8.02e-19, |Psi_4|=7.7413e-02, rel_hom_res=1.94e-09
-[Check 4] Exact nonlinear horizon-geodesic Kerr gauge identities on large (eps=0.15) non-axisymmetric perturbation
-  |E(eps=0) - E_HH|(off)  = 8.88e-16  (exact off-horizon HH reduction!)
+[Check 4] Exact nonlinear horizon-geodesic Kerr gauge (U(1)-equivariant Lowdin tetrad), Im(eps) law, pole smoothness & dT_-2 signs (eps=0.15)
+  |E(eps=0) - E_HH|(off)  = 8.88e-16  (exact off-horizon HH reduction)
+  max |all 12 exact EK spin coeffs| (M=1.7) = 1.11e-12
   |ell(H+) - ell_HH(H+)|  = 3.68e-16
-  |m^r(H+)|               = 1.08e-16
-  |nu(off-horizon)|       = 1.06e-17
-  |kappa(H+)|             = 3.57e-16
-  |Re(epsilon)(H+)|       = 1.13e-15
-  |Im(epsilon)(d_v h=0)|  = 6.79e-15
-  |d_r(ell^r)(H+)|        = 2.33e-12  (EXACTLY ZERO!)
-  d_r^2(ell^r)(H+)        = +2.2923099717, predicted = +2.2923099717 (diff=8.09e-11)
+  |m^r(H+)|               = 1.09e-16
+  |nu(off-horizon)|       = 3.87e-18
+  |kappa(H+)|             = 3.50e-16
+  |Re(epsilon)(H+)|       = 2.97e-13
+  |Im(epsilon)(d_v h=0)|  = 2.50e-14
+  Im(eps) closed-form err = 1.27e-13 (O(eps^2) ratio 0.15/0.015 = 1.02632)
+  U(1) pole smoothness    = 1.02e-05 (at th=1e-5 for smooth m=2 perturbation)
+  |4M^2 d_v log sqrt(det g) + 2 rho|(H+) = 1.23e-13
+  |eps_rot - (eps^(0) + (i/2) D theta_s)| = 2.04e-13
+  Exact sign +(rho - 4i Im eps) in F & d_r F: err1=7.36e-13, err2=1.37e-11
+  |d_r(ell^r)(H+)|        = 3.68e-12  (identically zero)
+  d_r^2(ell^r)(H+)        = +2.3211930318, predicted = +2.3211930321 (diff=3.50e-10)
 [Check 5] Exact M-scaling (M=2.3) of -2*Sigma*(r-iM cos th)^4 T_{-2}^{EK} === L_{LR} and S^2 identities for I_0^{NL}, J_0^{NL}
   M=2.3, r=2.30: (-2*Sigma*(r-iM cos th)^4 T_-2) / L_LR = 1.0000000090+2.55e-08j
   M=2.3, r=2.65: (-2*Sigma*(r-iM cos th)^4 T_-2) / L_LR = 0.9999999976-2.25e-08j
@@ -21,17 +28,37 @@
   Exact S^2 identity 2 (J_0): |res| = 4.02e-14
 [Check 6] Exact covariant Weyl derivative identities (nu === 0) on Petrov Type I Kasner & sharp lower-bound constants
   |nu|=7.22e-13, rel(nabla_n C)=1.00e-12, rel(nabla_n^2 C)=2.59e-10
+  Affine n_tilde=2*Sig*n: |2Re(gamma)-Delta(Sig)/Sig|=6.73e-12, rel(nabla_ntilde^2 C)=2.57e-10 / 2.59e-10
+  Hypersurface-orthogonal ingoing null normal Lbar' on EK (M=1.7): max err = 2.22e-16
   ||_-2 Y_20||_L2 = 1.000000000000, ||_-2 Y_20||_L1 = 3.236043187593 (exact sqrt(10pi/3)=3.236043187593)
   max ||(1-i cos th)^4/(1+cos^2 th)^2| - 1| = 2.22e-16, L^inf factor (3/2)*sqrt(3/(10pi)) = 0.4635290424
-[Check 7] Exact Level 1->2 KLS/Czimek identity B(chi_H)=0 & full nonlinear horizon ODE evolution
-  Max |beta(chi_H)_+ + 3/(z-i)^3| = 2.00e-11, Max |B(chi_H)_+| = 2.99e-10  (exact KLS/Czimek kernel!)
-  ODE p=0.60, eps=0.01: |I_inf-I_0|/eps^2=6.5785, (J(V)/V)/(-6 I_inf)=0.952347-0.016968j
-  ODE p=0.60, eps=0.05: |I_inf-I_0|/eps^2=6.5759, (J(V)/V)/(-6 I_inf)=0.955752-0.015432j
-  ODE p=0.75, eps=0.01: |I_inf-I_0|/eps^2=3.0308, (J(V)/V)/(-6 I_inf)=0.983796-0.005926j
-  ODE p=0.75, eps=0.05: |I_inf-I_0|/eps^2=3.0290, (J(V)/V)/(-6 I_inf)=0.984874-0.006208j
-  ODE p=1.20, eps=0.01: |I_inf-I_0|/eps^2=1.0901, (J(V)/V)/(-6 I_inf)=0.998382-0.000582j
-  ODE p=1.20, eps=0.05: |I_inf-I_0|/eps^2=1.0893, (J(V)/V)/(-6 I_inf)=0.998435-0.000613j
-  ODE p=2.00, eps=0.01: |I_inf-I_0|/eps^2=0.5087, (J(V)/V)/(-6 I_inf)=0.999622-0.000132j
-  ODE p=2.00, eps=0.05: |I_inf-I_0|/eps^2=0.5084, (J(V)/V)/(-6 I_inf)=0.999628-0.000136j
+[Check 7] Exact Level 1->2 KLS/Czimek identity B(chi_H)=0 & nonlinear horizon ODEs (role of (H3))
+  Max |beta(chi_H)_+ + 3/(z-i)^3| = 2.00e-11, Max |B(chi_H)_+| = 2.99e-10  (exact KLS/Czimek kernel)
+  ODE (H3) p=0.60, eps=0.01: |I_inf-I_0|/eps^2=6.5807, (J(V)/V)/(-6 I_inf)=0.952348-0.016969j
+  ODE (H3) p=0.60, eps=0.05: |I_inf-I_0|/eps^2=6.5867, (J(V)/V)/(-6 I_inf)=0.955764-0.015454j
+  ODE (H3) p=0.75, eps=0.01: |I_inf-I_0|/eps^2=3.0326, (J(V)/V)/(-6 I_inf)=0.983796-0.005926j
+  ODE (H3) p=0.75, eps=0.05: |I_inf-I_0|/eps^2=3.0377, (J(V)/V)/(-6 I_inf)=0.984877-0.006215j
+  ODE (H3) p=1.20, eps=0.01: |I_inf-I_0|/eps^2=1.0912, (J(V)/V)/(-6 I_inf)=0.998382-0.000582j
+  ODE (H3) p=1.20, eps=0.05: |I_inf-I_0|/eps^2=1.0947, (J(V)/V)/(-6 I_inf)=0.998435-0.000613j
+  ODE (H3) p=2.00, eps=0.01: |I_inf-I_0|/eps^2=0.5094, (J(V)/V)/(-6 I_inf)=0.999622-0.000132j
+  ODE (H3) p=2.00, eps=0.05: |I_inf-I_0|/eps^2=0.5117, (J(V)/V)/(-6 I_inf)=0.999628-0.000136j
+  Necessity of (H3): B(eps) = (I_lin/rho_int)/eps = O(1/eps) cancels I_0=eps*I_lin exactly (|I_inf|=0.0e+00)
+[Check 8] CGZ (1606.08505) & GZ (1711.00855) spheroidal weights, Jacobi cross-check & axisymmetric (m=0) NHEK sharpness
+  CGZ (1606.08505) benchmark s=0, l=m=2: K=6.85516257, Q=-0.89483743, 2*Im(h)=1.8919169 (Fig. 1: 1.8919169)
+  Spin-flip max err = 0.00e+00, independent Jacobi Sturm-Liouville cross-check max err = 1.07e-13
+  s=-2, l=2, m=0: K= 6.000000, Q= +6.250000 (axisym (ext) ), HH psi_4 ~ v^{-2.000000}
+  s=-2, l=2, m=1: K= 5.432832, Q= +3.682832 (supplementary), HH psi_4 ~ v^{-0.419071}
+  s=-2, l=2, m=2: K= 3.543690, Q= -4.206310 (principal    ), HH psi_4 ~ v^{+1.500000}
+  s=-2, l=3, m=0: K=12.000000, Q=+12.250000 (axisym (ext) ), HH psi_4 ~ v^{-3.000000}
+  s=-2, l=3, m=2: K=11.251191, Q= +3.501191 (supplementary), HH psi_4 ~ v^{-0.371147}
+  s=-2, l=3, m=3: K= 9.945722, Q= -7.804278 (principal    ), HH psi_4 ~ v^{+1.500000}
+  s=-2, l=4, m=3: K=19.642780, Q= +1.892780 (supplementary), HH psi_4 ~ v^{+0.124216}
+  s=-2, l=4, m=4: K=19.042371, Q=-12.707629 (principal    ), HH psi_4 ~ v^{+1.500000}
+  Axisym (m=0, l=2, M=2.3) NHEK exact solution: PDE res=3.31e-24, L^2 sharpness |slope/(-3I_0/(8M^4)) - 1|=9.62e-17, ext-data ODE res=8.27e-25
+  General NHEK characteristic asymptotics: hp |v*psi(v,0)+I0/5| rel=3.53e-05, ext |v^2*psi(v,0)+(4M^2)^2 W0'(0)/30| rel=6.05e-05
+  2D (v,x) Linear NHEK PDE (N=48, V=150): max|W-W_ex|=1.72e-11, |I0(V)-I0(0)|=0.00e+00, d_x^2 psi rel err=2.39e-10
+  2D (v,x) Nonlinear PDE eps=0.02 (N=48, V=300): |I_inf-I_0|/eps^2=1.03939, (d_x^2 psi/V)/(-3 I_inf/(8M^4))=1.011632+0.000016j
+  2D (v,x) Nonlinear PDE eps=0.05 (N=48, V=300): |I_inf-I_0|/eps^2=1.06001, (d_x^2 psi/V)/(-3 I_inf/(8M^4))=1.011447+0.000039j
+  2D PDE spectral convergence N=48 vs N=56 (eps=0.05): rel diff d_x^2 psi=8.34e-07
 
-ALL 7 VERIFICATION SUITES PASSED CLEANLY in 16.80s.
+ALL 8 VERIFICATION SUITES PASSED CLEANLY in 22.07s.

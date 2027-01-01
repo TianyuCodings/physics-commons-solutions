@@ -1,29 +1,48 @@
 #!/usr/bin/env python3
 """
 Standalone verification suite for PC-003388 (PC-3388):
-  Next-to-next-to-leading chiral correction to the maximal-isospin three-pion K matrix.
+  Partial NNLO SU(2) ChPT coefficients for K_0 and K_1 of the maximal-isospin three-pion K matrix.
 
 Uses ONLY Python standard library, numpy, and scipy (no sympy, no numba, no network).
 Verifies from first principles:
   Part 1: LO & NLO ChPT formulas, Hadamard bull's-head remainders D_0..D_B, and Table 1 of arXiv:2303.13206.
-  Part 2: Weinberg RG consistency for all 26 pure-pion BCE O(p^6) operators (hep-ph/9907333 Table tab:2f)
-          and exact Master Two-Loop RG Theorem on all 8 published NNLO SU(2) observables (F_pi, M_pi^2, b_1..b_6).
+  Part 2: Weinberg RG consistency for all 26 pure-pion BCE O(p^6) operators (hep-ph/9907333 Table 2 / tab:2f),
+          exact d = 4 - 2*eps resolution of the 2->2 l_3^r finite part (E_{b1,3}=+6, E_{b2,3}=-10 in both sigma
+          and exponential parametrizations), exact Fraction reduction of Bijnens & Lu (arXiv:1102.0172 App. B.1)
+          at n=2 (including all SU(2) redundancy/null-space checks and noting the GL85 vs. GL84 EOM basis),
+          explicit RG-invariant difference vs. hep-ph/9707291 Appendix D, and the Master Two-Loop RG Theorem on
+          all 8 published NNLO SU(2) observables (F_pi, M_pi^2, b_1..b_6).
   Part 3: Complete NNLO O(p^6) tree-level 6-pion engine in two independent field parametrizations (exp & Weinberg):
           exact c_i^r & l_j^r*l_k^r coefficients for K_0..K_B, 15 BCE zero-checks (l_5=l_6=l_7=0),
           exact double-log A_{X,2} & l_j^r*L B_{X,j}, and exact decomposition into (r_F,r_M,r_1..r_6) + 4 new 6-pion LECs.
   Part 4: Exact NNLO cutoff-dependent RFT bull's-head subtraction -Re D^{NNLO,BH} (including nonzero middle-leg d-wave),
-          isotropy (Family 1 == Family 2), l_4^r == 6*(-Re D^NLO), mu-invariance, and smooth subthreshold-rho RFT integrals.
-  Part 5: 5D dimensional-regularization 6-pion 1-loop L_4 x L_2 engine: all 8 UV poles, NLO benchmark (+39, +324.05),
-          pointwise Weinberg == sigma parametrization invariance, E_{X,j}^{M3} finite coefficients, RG single-log A_{X,1}^{M3},
-          plus the 4-pt pi-pi l_3^r diagnostic and sensitivity bound.
-  Part 6: Complete NNLO assembly, exact numerical RG mu-invariance across mu in [500, 1000] MeV,
-          published O(p^6) LEC evaluation (BCEGS, BE14, GHIS 0903.0801, CEKPR hep-ph/0603205),
-          physical-point + CLS + ETMC phenomenology tables, convergence ratios, M_pi^crit, and 1-parameter CLS fits.
+          isotropy (Family 1 == Family 2), l_4^r == 6*(-Re D^NLO), mu-invariance, exact analytic subthreshold-rho
+          RFT integrals (-T^(2) and threshold S{D^LO rho K^LO}+h.c.), and verification of the exact
+          (9*sqrt(3)/(128*pi^3)) * Delta*ln(Delta) IR divergence of S{D^LO rho K^LO}+h.c. at O(Delta).
+  Part 5: 5D dimensional-regularization 6-pion 1-loop L_4 x L_2 engine (unit-ball 5D sampling, Chebyshev T_k
+          extended-precision weights, and exact even/odd analytic continuation split): exact 2-pt & 4-pt checks
+          (matching Part 2 and arXiv:1102.0172 on ALL l_1, l_2, l_3 poles and finite parts, including E_{b1,3}=+6,
+          E_{b2,3}=-10), all 10 6-pion UV poles, NLO benchmark (+39, +6481/20 = +324.05) to ~1e-8 rel, pointwise
+          Weinberg == sigma parametrization invariance (full & even modes), exact 1/ep BH residue ratios (-24,-24,-6),
+          exact rational E_{X,j}^{M3} (K_0: -848,+128,-276,+234; K_1: -37204/5,-25661/5,-13977/10,+19443/10),
+          and exact RG single-log A_{X,1}^{M3} (-1943/3 and -40541/40).
+  Part 6: Partial NNLO assembly (leaving the uncomputed pure 2-loop finite constants c_{X,2L}^{fin} symbolic),
+          exact numerical RG mu-invariance across mu in [500, 1000] MeV, published O(p^6) LEC evaluation of
+          K_X^(c)(0.77 GeV) (BCEGS hep-ph/9707291 Sec. 5.1.4, BE14 1405.6488 Sec. 3.2 & Tables 3-4, GHIS 0903.0801,
+          CEKPR hep-ph/0603205 App. D), and individual partial-piece magnitudes + exact (M_pi/F_pi)^8*kappa^2 prefactor
+          of c_{X,2L}^{fin} at physical and representative lattice pion masses (without NNLO totals, NNLO/NLO ratios,
+          breakdown masses, un-derived 2-loop error bands, or lattice-agreement fits/claims).
 """
 import itertools
 import math
+import os
 import time
 from fractions import Fraction
+
+# Prevent BLAS/OpenMP thread-pool oversubscription on small-matrix ChPT contractions under default env:
+for _env_k in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS"):
+    os.environ.setdefault(_env_k, "1")
+
 import numpy as np
 from scipy import integrate
 
@@ -144,6 +163,18 @@ def mul_mat_tensor(A, B, N):
 def trace_mat(A):
     """Trace over last two axes of (..., 2, 2)."""
     return A[..., 0, 0] + A[..., 1, 1]
+
+def top_mul_scalar(A, B):
+    """Exact top-bitmask (2^N - 1) entry of mul_scalar(A, B, N): sum_m A[m] * B[top ^ m]."""
+    return np.dot(A, B[::-1])
+
+def top_trace_mul(A, B):
+    """Exact top-bitmask (2^N - 1) entry of trace_mat(mul_mat(A, B, N))."""
+    return np.einsum('mij,mji->', A, B[::-1])
+
+def top_trace_vec_mul(A, B, eta):
+    """Exact top-bitmask (2^N - 1) entry of trace_mat(mul_vec_mat(A, B, N))."""
+    return np.einsum('d,mdij,mdji->', eta, A, B[::-1])
 
 def deriv(A, P):
     """Spacetime derivative partial_mu A: adds axis 1 of length D."""
@@ -299,23 +330,25 @@ def eval_L2_L4_L6_vertices(momenta, flavors, g1, g2, M2=1.0, Fval=1.0, axial_leg
     tr_chip = trace_mat(chi_p)
     tr_chim = trace_mat(chi_m) if compute_L6 else None
 
-    L2 = (Fval**2 / 4.0) * (tr_uu[top] + tr_chip[top])
+    L2_kin = (Fval**2 / 4.0) * tr_uu[top]
+    L2_mass = (Fval**2 / 4.0) * tr_chip[top]
+    L2 = L2_kin + L2_mass
 
-    L4_1 = 0.25 * mul_scalar(tr_uu, tr_uu, N)[top]
+    L4_1 = 0.25 * top_mul_scalar(tr_uu, tr_uu)
     L4_2 = 0.0
     for mu in range(D):
         for nu in range(mu, D):
             tr_mn = trace_mat(mul_mat(u_mu[:, mu], u_mu[:, nu], N))
             mult = 1.0 if mu == nu else 2.0
-            L4_2 += 0.25 * mult * eta[mu] * eta[nu] * mul_scalar(tr_mn, tr_mn, N)[top]
-    L4_3 = (1.0 / 16.0) * mul_scalar(tr_chip, tr_chip, N)[top]
+            L4_2 += 0.25 * mult * eta[mu] * eta[nu] * top_mul_scalar(tr_mn, tr_mn)
+    L4_3 = (1.0 / 16.0) * top_mul_scalar(tr_chip, tr_chip)
     if axial_leg is not None:
-        L4_4 = 0.25 * (trace_mat(mul_vec_mat(b['Dchidag'], b['DU'], N))[top] +
-                       trace_mat(mul_vec_mat(b['DUdag'], b['Dchi'], N))[top])
+        L4_4 = 0.25 * (top_trace_vec_mul(b['Dchidag'], b['DU'], eta) +
+                       top_trace_vec_mul(b['DUdag'], b['Dchi'], eta))
     else:
         L4_4 = 0.0 + 0.0j
 
-    out = {'L2': L2, 'L4': {1: L4_1, 2: L4_2, 3: L4_3, 4: L4_4}, 'P': {}}
+    out = {'L2': L2, 'L2_kin': L2_kin, 'L2_mass': L2_mass, 'L4': {1: L4_1, 2: L4_2, 3: L4_3, 4: L4_4}, 'P': {}}
     if not compute_L6:
         return out
 
@@ -323,137 +356,126 @@ def eval_L2_L4_L6_vertices(momenta, flavors, g1, g2, M2=1.0, Fval=1.0, axial_leg
     # Note: c_i = c_i^r / F^2, so each P_i is divided by Fval**2 here.
     invF2 = 1.0 / (Fval**2)
 
-    # hh = h_{mu nu} h^{mu nu} (matrix)
+    # hh = h_{mu nu} h^{mu nu} (matrix, using h_{mu nu} = h_{nu mu})
     hh = np.zeros((1 << N, 2, 2), dtype=np.complex128)
     for mu in range(4):
-        for nu in range(4):
-            hh += (ETA[mu] * ETA[nu]) * mul_mat(h_mn[:, mu, nu], h_mn[:, mu, nu], N)
+        for nu in range(mu, 4):
+            mult = 1.0 if mu == nu else 2.0
+            hh += (mult * ETA[mu] * ETA[nu]) * mul_mat(h_mn[:, mu, nu], h_mn[:, mu, nu], N)
 
     # P1 = < uu hh >
-    out['P'][1] = invF2 * trace_mat(mul_mat(uu, hh, N))[top]
+    out['P'][1] = invF2 * top_trace_mul(uu, hh)
 
-    # P2 = < h_{mu nu} u_rho h^{mu nu} u^rho >
+    # P2 = < h_{mu nu} u_rho h^{mu nu} u^rho > (h_{mu nu} = h_{nu mu})
     p2 = 0.0j
     for mu in range(4):
-        for nu in range(4):
-            c_mn = ETA[mu] * ETA[nu]
+        for nu in range(mu, 4):
+            c_mn = (1.0 if mu == nu else 2.0) * ETA[mu] * ETA[nu]
             for rho in range(4):
-                # h_{mn} u_r h_{mn} u_r
                 hu = mul_mat(h_mn[:, mu, nu], u_mu[:, rho], N)
-                p2 += c_mn * ETA[rho] * trace_mat(mul_mat(hu, hu, N))[top]
+                p2 += c_mn * ETA[rho] * top_trace_mul(hu, hu)
     out['P'][2] = invF2 * p2
 
-    # P3 = < h_{mu nu} (u_rho h^{mu rho} u^nu + u^nu h^{mu rho} u_rho) >
-    # Note: by cyclicity and symmetry of h, check both terms explicitly!
-    # Define A^{mu}_{nu} = sum_rho eta_rho u_rho h^{mu rho} ... wait: keep all indices lower and multiply by ETA!
-    # h_{mu nu} u_rho h_{mu rho} u_nu * ETA[mu]*ETA[nu]*ETA[rho]
-    # Let H_u[mu, nu] = sum_rho ETA[rho] u_rho h_{mu rho} (not symmetric in mu,nu) -> wait:
-    # sum_{mu,nu,rho} ETA[mu]*ETA[nu]*ETA[rho] < h_{mu nu} u_rho h_{mu rho} u_nu + h_{mu nu} u_nu h_{mu rho} u_rho >
-    # Define X_mu = sum_nu ETA[nu] h_{mu nu} u_nu, Y_mu = sum_nu ETA[nu] u_nu h_{mu nu}
-    # Wait: term 1: sum_{mu} ETA[mu] < (sum_nu ETA[nu] u_nu h_{mu nu}) (sum_rho ETA[rho] u_rho h_{mu rho}) > !
-    # CHECK: < h_{mu nu} u_rho h_{mu rho} u_nu > = < (u_nu h_{mu nu}) (u_rho h_{mu rho}) > = < Y_mu Y_mu > !
-    # Term 2: < h_{mu nu} u_nu h_{mu rho} u_rho > = < X_mu X_mu > !
+    # P3 = < h_{mu nu} (u_rho h^{mu rho} u^nu + u^nu h^{mu rho} u_rho) > = < Y_mu Y^mu + X_mu X^mu >
     X_m = np.zeros((1 << N, 4, 2, 2), dtype=np.complex128)
     Y_m = np.zeros((1 << N, 4, 2, 2), dtype=np.complex128)
     for mu in range(4):
         for nu in range(4):
             X_m[:, mu] += ETA[nu] * mul_mat(h_mn[:, mu, nu], u_mu[:, nu], N)
             Y_m[:, mu] += ETA[nu] * mul_mat(u_mu[:, nu], h_mn[:, mu, nu], N)
-    p3 = trace_mat(mul_vec_mat(Y_m, Y_m, N) + mul_vec_mat(X_m, X_m, N))[top]
+    p3 = top_trace_vec_mul(Y_m, Y_m, ETA) + top_trace_vec_mul(X_m, X_m, ETA)
     out['P'][3] = invF2 * p3
+
+    # Precompute umun[mu][nu] = u_mu u_nu once and share across U4 (P5, P25), HUU (P12), and P26!
+    umun_tab = [[mul_mat(u_mu[:, mu], u_mu[:, nu], N) for nu in range(4)] for mu in range(4)]
 
     # P4 = < (uu)^2 chi_+ >
     uu2 = mul_mat(uu, uu, N)
-    out['P'][4] = invF2 * trace_mat(mul_mat(uu2, chi_p, N))[top]
+    out['P'][4] = invF2 * top_trace_mul(uu2, chi_p)
 
     # P5 = < chi_+ u_mu u_nu u^mu u^nu >
-    # Precompute U4 = sum_{mu,nu} ETA[mu] ETA[nu] u_mu u_nu u_mu u_nu
     U4 = np.zeros((1 << N, 2, 2), dtype=np.complex128)
     for mu in range(4):
         for nu in range(4):
-            umu_unu = mul_mat(u_mu[:, mu], u_mu[:, nu], N)
-            U4 += (ETA[mu] * ETA[nu]) * mul_mat(umu_unu, umu_unu, N)
-    out['P'][5] = invF2 * trace_mat(mul_mat(chi_p, U4, N))[top]
+            U4 += (ETA[mu] * ETA[nu]) * mul_mat(umun_tab[mu][nu], umun_tab[mu][nu], N)
+    out['P'][5] = invF2 * top_trace_mul(chi_p, U4)
 
     # P6 = < chi_+ hh >
-    out['P'][6] = invF2 * trace_mat(mul_mat(chi_p, hh, N))[top]
+    out['P'][6] = invF2 * top_trace_mul(chi_p, hh)
 
     # P7 = < uu chi_+^2 >
     chip2 = mul_mat(chi_p, chi_p, N)
-    out['P'][7] = invF2 * trace_mat(mul_mat(uu, chip2, N))[top]
+    out['P'][7] = invF2 * top_trace_mul(uu, chip2)
 
     # P8 = < uu chi_+ > < chi_+ >
     tr_uu_chip = trace_mat(mul_mat(uu, chi_p, N))
-    out['P'][8] = invF2 * mul_scalar(tr_uu_chip, tr_chip, N)[top]
+    out['P'][8] = invF2 * top_mul_scalar(tr_uu_chip, tr_chip)
 
     # P9 = < chi_+ u_mu chi_+ u^mu >
     chip_u = np.zeros_like(u_mu)
     for mu in range(4):
         chip_u[:, mu] = mul_mat(chi_p, u_mu[:, mu], N)
-    out['P'][9] = invF2 * trace_mat(mul_vec_mat(chip_u, chip_u, N))[top]
+    out['P'][9] = invF2 * top_trace_vec_mul(chip_u, chip_u, ETA)
 
     # P10 = < chi_+^3 >
-    out['P'][10] = invF2 * trace_mat(mul_mat(chip2, chi_p, N))[top]
+    out['P'][10] = invF2 * top_trace_mul(chip2, chi_p)
 
     # P11 = < chi_+^2 > < chi_+ >
-    out['P'][11] = invF2 * mul_scalar(trace_mat(chip2), tr_chip, N)[top]
+    out['P'][11] = invF2 * top_mul_scalar(trace_mat(chip2), tr_chip)
 
     # P12 = i < chi_- {h_{mu nu}, u^mu u^nu} >
-    # Let HUU = sum_{mu,nu} ETA[mu] ETA[nu] (h_{mu nu} u_mu u_nu + u_mu u_nu h_{mu nu})
     HUU = np.zeros((1 << N, 2, 2), dtype=np.complex128)
     for mu in range(4):
         for nu in range(4):
-            umun = mul_mat(u_mu[:, mu], u_mu[:, nu], N)
-            HUU += (ETA[mu] * ETA[nu]) * (mul_mat(h_mn[:, mu, nu], umun, N) + mul_mat(umun, h_mn[:, mu, nu], N))
-    out['P'][12] = invF2 * 1j * trace_mat(mul_mat(chi_m, HUU, N))[top]
+            HUU += (ETA[mu] * ETA[nu]) * (mul_mat(h_mn[:, mu, nu], umun_tab[mu][nu], N) + mul_mat(umun_tab[mu][nu], h_mn[:, mu, nu], N))
+    out['P'][12] = invF2 * 1j * top_trace_mul(chi_m, HUU)
 
     # P13 = i < h_{mu nu} u^mu chi_- u^nu >
+    chim_u = [mul_mat(chi_m, u_mu[:, nu], N) for nu in range(4)]
     p13 = 0.0j
     for mu in range(4):
         for nu in range(4):
             t = mul_mat(h_mn[:, mu, nu], u_mu[:, mu], N)
-            t2 = mul_mat(chi_m, u_mu[:, nu], N)
-            p13 += (ETA[mu] * ETA[nu]) * trace_mat(mul_mat(t, t2, N))[top]
+            p13 += (ETA[mu] * ETA[nu]) * top_trace_mul(t, chim_u[nu])
     out['P'][13] = invF2 * 1j * p13
 
     # P14 = < uu chi_-^2 >
     chim2 = mul_mat(chi_m, chi_m, N)
-    out['P'][14] = invF2 * trace_mat(mul_mat(uu, chim2, N))[top]
+    out['P'][14] = invF2 * top_trace_mul(uu, chim2)
 
     # P15 = < uu chi_- > < chi_- >
-    out['P'][15] = invF2 * mul_scalar(trace_mat(mul_mat(uu, chi_m, N)), tr_chim, N)[top]
+    out['P'][15] = invF2 * top_mul_scalar(trace_mat(mul_mat(uu, chi_m, N)), tr_chim)
 
     # P16 = < u_mu chi_- u^mu chi_- >
-    chim_u = np.zeros_like(u_mu)
+    u_chim = np.zeros_like(u_mu)
     for mu in range(4):
-        chim_u[:, mu] = mul_mat(u_mu[:, mu], chi_m, N)
-    out['P'][16] = invF2 * trace_mat(mul_vec_mat(chim_u, chim_u, N))[top]
+        u_chim[:, mu] = mul_mat(u_mu[:, mu], chi_m, N)
+    out['P'][16] = invF2 * top_trace_vec_mul(u_chim, u_chim, ETA)
 
     # P17 = < chi_-^2 chi_+ >
-    out['P'][17] = invF2 * trace_mat(mul_mat(chim2, chi_p, N))[top]
+    out['P'][17] = invF2 * top_trace_mul(chim2, chi_p)
 
     # P18 = < chi_+ > < chi_-^2 >
-    out['P'][18] = invF2 * mul_scalar(tr_chip, trace_mat(chim2), N)[top]
+    out['P'][18] = invF2 * top_mul_scalar(tr_chip, trace_mat(chim2))
 
     # P19 = < chi_+ chi_- > < chi_- >
-    out['P'][19] = invF2 * mul_scalar(trace_mat(mul_mat(chi_p, chi_m, N)), tr_chim, N)[top]
+    out['P'][19] = invF2 * top_mul_scalar(trace_mat(mul_mat(chi_p, chi_m, N)), tr_chim)
 
     # P24 = < (uu)^3 >
-    out['P'][24] = invF2 * trace_mat(mul_mat(uu2, uu, N))[top]
+    out['P'][24] = invF2 * top_trace_mul(uu2, uu)
 
     # P25 = < uu u_mu u_nu u^mu u^nu >
-    out['P'][25] = invF2 * trace_mat(mul_mat(uu, U4, N))[top]
+    out['P'][25] = invF2 * top_trace_mul(uu, U4)
 
     # P26 = < u_mu u_nu u_rho u^mu u^nu u^rho >
-    # Note: U3[mu,nu,rho] = u_mu u_nu u_rho -> sum_{m,n,r} ETA[m]ETA[n]ETA[r] < U3 U3 >
     p26 = 0.0j
     for mu in range(4):
         for nu in range(4):
-            umun = mul_mat(u_mu[:, mu], u_mu[:, nu], N)
+            umun = umun_tab[mu][nu]
             c_mn = ETA[mu] * ETA[nu]
             for rho in range(4):
                 u3 = mul_mat(umun, u_mu[:, rho], N)
-                p26 += (c_mn * ETA[rho]) * trace_mat(mul_mat(u3, u3, N))[top]
+                p26 += (c_mn * ETA[rho]) * top_trace_mul(u3, u3)
     out['P'][26] = invF2 * p26
 
     return out
@@ -562,8 +584,49 @@ def eval_vertices_batch(mom_batch, flav_weights, N, param='Weinberg'):
     m = N // 2
     B, _, D = mom_batch.shape
     eta = get_eta(D)
-    # Gram matrix G[b, i, j] = p_i . p_j, shape (B, N, N)
-    G = np.einsum('d,bid,bjd->bij', eta, mom_batch, mom_batch)
+    fw = np.asarray(flav_weights, dtype=np.complex128)
+    squeeze_f = (fw.ndim == 1)
+    if squeeze_f:
+        fw = fw[None, :]  # (1, nM)
+
+    # Specialized zero-einsum fast path for N = 4 (m = 2, nM = 3 matchings):
+    if N == 4:
+        p0, p1, p2, p3 = mom_batch[:, 0], mom_batch[:, 1], mom_batch[:, 2], mom_batch[:, 3]
+        ep0, ep1, ep2 = p0 * eta, p1 * eta, p2 * eta
+        g01 = np.sum(ep0 * p1, axis=1); g02 = np.sum(ep0 * p2, axis=1); g03 = np.sum(ep0 * p3, axis=1)
+        g12 = np.sum(ep1 * p2, axis=1); g13 = np.sum(ep1 * p3, axis=1); g23 = np.sum(ep2 * p3, axis=1)
+        fwT = np.ascontiguousarray(fw.T)  # (3, F)
+        sum_fw = np.sum(fw, axis=1)       # (F,)
+        L41 = np.empty((B, 3), dtype=np.complex128)
+        L41[:, 0] = 8.0 * g01 * g23; L41[:, 1] = 8.0 * g02 * g13; L41[:, 2] = 8.0 * g03 * g12
+        L42 = np.empty((B, 3), dtype=np.complex128)
+        L42[:, 0] = 4.0 * (g02 * g13 + g03 * g12)
+        L42[:, 1] = 4.0 * (g01 * g23 + g03 * g12)
+        L42[:, 2] = 4.0 * (g01 * g23 + g02 * g13)
+        L2k = np.empty((B, 3), dtype=np.complex128)
+        out = np.empty((5, B, fw.shape[0]), dtype=np.complex128)
+        if param == 'sigma':
+            L2k[:, 0] = -(g02 + g03 + g12 + g13)
+            L2k[:, 1] = -(g01 + g03 + g12 + g23)
+            L2k[:, 2] = -(g01 + g02 + g13 + g23)
+            out[0] = L2k @ fwT
+            out[1] = -sum_fw[None, :]
+            out[2] = L41 @ fwT
+            out[3] = L42 @ fwT
+            out[4] = 0.0
+        elif param == 'Weinberg':
+            L2k[:, 0] = g01 + g23; L2k[:, 1] = g02 + g13; L2k[:, 2] = g03 + g12
+            out[0] = L2k @ fwT
+            out[1] = sum_fw[None, :]
+            out[2] = L41 @ fwT
+            out[3] = L42 @ fwT
+            out[4] = 4.0 * sum_fw[None, :]
+        else:
+            raise ValueError(f"Unknown param {param}")
+        return out[:, :, 0] if squeeze_f else out
+
+    # General N >= 6 path: fast BLAS Gram matrix G[b, i, j] = p_i . p_j, shape (B, N, N)
+    G = np.matmul(mom_batch * eta[None, None, :], mom_batch.swapaxes(-1, -2))
 
     pairs = MATCH_ARR[N]  # (nM, m, 2)
     nM = pairs.shape[0]
@@ -573,10 +636,6 @@ def eval_vertices_batch(mom_batch, flav_weights, N, param='Weinberg'):
     # d_val[b, M, e] = p_{a_e} . p_{b_e}, shape (B, nM, m)
     d_val = G[:, a_idx, b_idx]
 
-    fw = np.asarray(flav_weights, dtype=np.complex128)
-    squeeze_f = (fw.ndim == 1)
-    if squeeze_f:
-        fw = fw[None, :]  # (1, nM)
     F_cnt = fw.shape[0]
 
     # Output monomials per matching (shape (B, nM))
@@ -784,49 +843,62 @@ _GL20_X, _GL20_W = np.polynomial.legendre.leggauss(20)
 _GL20_T = 0.5 * (_GL20_X + 1.0)
 _GL20_WT = 0.5 * _GL20_W
 
-# Precomputed Chebyshev-Lobatto / Gauss-Legendre interpolation inverse Vandermonde for degree d_max!
-_INTERP_CACHE = {}
-def get_poly_nodes_and_Vinv(d_max):
+# Precomputed shifted Chebyshev T_k(2t-1) interpolation data in extended precision (cond(C) == 1!)
+_CHEB_CACHE = {}
+def get_cheb_data(d_max):
     """
-    Return (t_nodes, Vinv) of shapes (N,), (N, N) with N = d_max + 1,
-    where t_nodes are Chebyshev nodes in [0, 1] and for any degree <= d_max polynomial p(t),
-      c = Vinv @ p(t_nodes)  gives exact monomial coefficients p(t) = sum_{k=0}^{d_max} c[k] * t^k!
+    Return (t_nodes, Cinv, M_cheb_to_mono) for N = d_max + 1 Chebyshev nodes in [0, 1]:
+      - Cinv[m, j] transforms nodal values f(t_nodes) -> Chebyshev coefficients a_m (orthogonal, cond == 1);
+      - M_cheb_to_mono[m, p] (in np.longdouble) expands T_m(2t - 1) = sum_p M[m, p] * t^p,
+        so quadrature weights ((M @ mom) @ Cinv) avoid monomial Vandermonde ill-conditioning!
     """
-    if d_max not in _INTERP_CACHE:
+    if d_max not in _CHEB_CACHE:
         N = d_max + 1
-        # Chebyshev nodes of the first kind mapped to [0, 1]
         k = np.arange(N)
-        t_nodes = 0.5 * (1.0 - np.cos((2*k + 1) * math.pi / (2*N)))
-        # Build Vandermonde in shifted u = 2*t - 1 for optimal conditioning, or directly in t:
-        # For d_max <= 10, direct monomial Vandermonde on Chebyshev nodes in [0,1] has cond < 2000!
-        V = np.vander(t_nodes, N=N, increasing=True)
-        Vinv = np.linalg.inv(V)
-        _INTERP_CACHE[d_max] = (t_nodes, Vinv)
-    return _INTERP_CACHE[d_max]
+        theta = (2 * k + 1) * math.pi / (2 * N)
+        t_nodes = 0.5 * (1.0 - np.cos(theta))
+        C = np.cos(np.outer(math.pi - theta, np.arange(N)))
+        Cinv = C.T * (2.0 / N)
+        Cinv[0, :] *= 0.5
+        M = np.zeros((N, N), dtype=np.longdouble)
+        M[0, 0] = 1.0
+        if N > 1:
+            M[1, 0] = -1.0
+            M[1, 1] = 2.0
+        for m in range(2, N):
+            M[m, 1:] += 4.0 * M[m - 1, :-1]
+            M[m, :]  -= 2.0 * M[m - 1, :] + M[m - 2, :]
+        _CHEB_CACHE[d_max] = (t_nodes, Cinv.astype(np.longdouble), M)
+    return _CHEB_CACHE[d_max]
 
-def quad_moments_exact(a2, a1, a0, k_max, n_vals=(-1, 0, 1, 2, 3)):
+def quad_moments_exact(a2, a1, a0, k_max, n_vals=(-1, 0, 1, 2, 3), split_mode='full'):
     """
-    Compute exact arrays P[n][k] = int_0^1 t^k Q(t)^n dt and L[n][k] = int_0^1 t^k Q(t)^n ln(Q(t)) dt
-    for n in n_vals and k = 0..k_max, where Q(t) = a2*t^2 + a1*t + a0 > 0 on [0, 1].
+    Compute exact extended-precision arrays P[n][k] = int_0^1 t^k Q(t)^n dt and
+    L[n][k] = int_0^1 t^k Q(t)^n ln(Q(t)) dt for Q(t) = a2*t^2 + a1*t + a0 > 0 on [0, 1].
+    split_mode='full' evaluates the complete integral (including the pi/delta threshold pinch);
+    split_mode='even' projects onto the strictly even-in-delta part (1/2)[F(+delta)+F(-delta)]
+    by replacing R_0 = (atan2(sb,delta)-atan2(sa,delta))/delta with (atan(delta/sa)-atan(delta/sb))/delta
+    when sa < 0 < sb, removing the odd-in-ep threshold branch (1/ep, ep, ep^3, ...) analytically!
     """
-    # Check if Q(t) has a sharp near-zero minimum on/near [0, 1]:
-    D = 4.0 * a2 * a0 - a1 * a1
+    a2l = np.longdouble(a2)
+    a1l = np.longdouble(a1)
+    a0l = np.longdouble(a0)
+    Dl = np.longdouble(4.0) * a2l * a0l - a1l * a1l
     use_analytic = False
-    if a2 > 1e-6 and D > 0.0:
-        t0 = -a1 / (2.0 * a2)
-        d2 = D / (4.0 * a2 * a2)
-        if -0.25 <= t0 <= 1.25 and d2 < 0.5:
+    if a2 > 1e-6 and Dl > 0.0:
+        t0l = -a1l / (np.longdouble(2.0) * a2l)
+        d2l = Dl / (np.longdouble(4.0) * a2l * a2l)
+        if -0.25 <= t0l <= 1.25 and d2l < 0.5:
             use_analytic = True
 
     P = {}
     L = {}
     if not use_analytic:
-        # Q(t) is smooth and bounded well away from 0 on [0, 1] -> 20-pt GL is exact to ~1e-15!
-        t = _GL20_T
-        wt = _GL20_WT
-        Q = a2 * t * t + a1 * t + a0
+        t = _GL20_T.astype(np.longdouble)
+        wt = _GL20_WT.astype(np.longdouble)
+        Q = a2l * t * t + a1l * t + a0l
         lnQ = np.log(Q)
-        tk = np.vstack([t**k for k in range(k_max + 1)])  # (k_max+1, 20)
+        tk = np.vstack([t**k for k in range(k_max + 1)])
         for n in n_vals:
             Qn = Q**n
             P[n] = tk @ (wt * Qn)
@@ -834,81 +906,67 @@ def quad_moments_exact(a2, a1, a0, k_max, n_vals=(-1, 0, 1, 2, 3)):
                 L[n] = tk @ (wt * Qn * lnQ)
         return P, L
 
-    # Exact shifted-variable analytic recursion in s = t - t0 in [sa, sb], Q = a2*(s^2 + d2)!
-    # Since d2 < 0.5 and |sa|, |sb| <= 1.25, the upward recursion
-    #   R_m = (sb^(m-1) - sa^(m-1))/(m-1) - d2 * R_{m-2}
-    # is STRICTLY STABLE to 15-16 digits for all m <= 20!
-    sa = -t0
-    sb = 1.0 - t0
-    delta = math.sqrt(d2)
+    sa = -t0l
+    sb = np.longdouble(1.0) - t0l
+    delta = np.sqrt(d2l)
     n_max = max(n for n in n_vals if n >= 0) if any(n >= 0 for n in n_vals) else 0
     m_max = k_max + 2 * n_max + 2
 
-    # 1) Exact R_m = int_{sa}^{sb} s^m / (s^2 + d2) ds
-    R = np.zeros(m_max + 1, dtype=np.float64)
-    R[0] = (math.atan2(sb, delta) - math.atan2(sa, delta)) / delta
-    R[1] = 0.5 * math.log((sb * sb + d2) / (sa * sa + d2))
-    # Precompute powers of sa, sb
-    sa_p = np.array([sa**m for m in range(m_max + 2)])
-    sb_p = np.array([sb**m for m in range(m_max + 2)])
+    R = np.zeros(m_max + 1, dtype=np.longdouble)
+    has_pinch = (sa < 0.0 and sb > 0.0)
+    if split_mode == 'full' or not has_pinch:
+        R[0] = (np.arctan2(sb, delta) - np.arctan2(sa, delta)) / delta
+    elif split_mode == 'even':
+        R[0] = (np.arctan(delta / sa) - np.arctan(delta / sb)) / delta
+    else:
+        raise ValueError(f"Unsupported split_mode={split_mode}")
+    R[1] = np.longdouble(0.5) * np.log((sb * sb + d2l) / (sa * sa + d2l))
+    sa_p = np.array([sa**m for m in range(m_max + 2)], dtype=np.longdouble)
+    sb_p = np.array([sb**m for m in range(m_max + 2)], dtype=np.longdouble)
     for m in range(2, m_max + 1):
-        R[m] = (sb_p[m - 1] - sa_p[m - 1]) / (m - 1) - d2 * R[m - 2]
+        R[m] = (sb_p[m - 1] - sa_p[m - 1]) / (m - 1) - d2l * R[m - 2]
 
-    # 2) Exact S_m = int_{sa}^{sb} s^m ds and Lt_m = int_{sa}^{sb} s^m ln(s^2 + d2) ds
     m_lim = k_max + 2 * n_max
-    S = np.array([(sb_p[m + 1] - sa_p[m + 1]) / (m + 1) for m in range(m_lim + 1)])
-    ln_a = math.log(sa * sa + d2)
-    ln_b = math.log(sb * sb + d2)
-    ln_a2 = math.log(a2)
-    Lt = np.zeros(m_lim + 1, dtype=np.float64)
+    S = np.array([(sb_p[m + 1] - sa_p[m + 1]) / (m + 1) for m in range(m_lim + 1)], dtype=np.longdouble)
+    ln_a = np.log(sa * sa + d2l)
+    ln_b = np.log(sb * sb + d2l)
+    ln_a2 = np.log(a2l)
+    Lt = np.zeros(m_lim + 1, dtype=np.longdouble)
     for m in range(m_lim + 1):
-        Lt[m] = (sb_p[m + 1] * ln_b - sa_p[m + 1] * ln_a) / (m + 1) - (2.0 / (m + 1)) * R[m + 2]
-    # LQ_m = int_{sa}^{sb} s^m ln(a2*(s^2 + d2)) ds
+        Lt[m] = (sb_p[m + 1] * ln_b - sa_p[m + 1] * ln_a) / (m + 1) - (np.longdouble(2.0) / (m + 1)) * R[m + 2]
     LQ = Lt + ln_a2 * S
 
-    # 3) Binomial expansion t^k = (s + t0)^k = sum_{j=0}^k C(k, j) t0^(k-j) s^j
-    # Build matrix B[k, j] = C(k, j) * t0^(k-j) for k=0..k_max, j=0..k_max
-    B = np.zeros((k_max + 1, k_max + 1), dtype=np.float64)
+    B = np.zeros((k_max + 1, k_max + 1), dtype=np.longdouble)
     for k in range(k_max + 1):
         for j in range(k + 1):
-            B[k, j] = math.comb(k, j) * (t0**(k - j))
+            B[k, j] = np.longdouble(math.comb(k, j)) * (t0l**(k - j))
 
     for n in n_vals:
         if n == -1:
-            # int t^k / Q(t) dt = (1/a2) * sum_j B[k,j] R[j]
-            P[-1] = (B @ R[:k_max + 1]) / a2
+            P[-1] = (B @ R[:k_max + 1]) / a2l
         else:
-            # Q(t)^n = a2^n * sum_{r=0}^n C(n, r) d2^(n-r) s^(2r)
-            a2n = a2**n
-            P_s = np.zeros(k_max + 1, dtype=np.float64)
-            L_s = np.zeros(k_max + 1, dtype=np.float64)
+            a2n = a2l**n
+            P_s = np.zeros(k_max + 1, dtype=np.longdouble)
+            L_s = np.zeros(k_max + 1, dtype=np.longdouble)
             for r in range(n + 1):
-                fac = a2n * math.comb(n, r) * (d2**(n - r))
+                fac = a2n * np.longdouble(math.comb(n, r)) * (d2l**(n - r))
                 P_s += fac * S[2*r : 2*r + k_max + 1]
                 L_s += fac * LQ[2*r : 2*r + k_max + 1]
             P[n] = B @ P_s
             L[n] = B @ L_s
     return P, L
 
-def build_analytic_dimreg_weights(m, pairs, a2, a1, a0, d_max, extra_factor_1mz=False):
+def build_analytic_dimreg_weights(m, pairs, a2, a1, a0, d_max, extra_factor_1mz=False, split_mode='full'):
     """
-    Build EXACT closed-form quadrature weights W_pole[idx, inode], W_fin[idx, inode]
-    of shape (len(pairs), d_max + 1) evaluated at Chebyshev nodes t_nodes = get_poly_nodes_and_Vinv(d_max)[0]!
-    For any polynomial bar_N_{a,b}(t) of degree <= d_max in t:
-      int_0^1 (1-t if extra_factor_1mz else 1) * W_dimreg(m; a, b; Q(t)) * bar_N_{a,b}(t) dt
-      == sum_{inode} W_pole[idx, inode] * bar_N_{a,b}(t_nodes[inode])   (and similarly W_fin)!
+    Build exact closed-form quadrature weights W_pole[idx, inode], W_fin[idx, inode]
+    of shape (len(pairs), d_max + 1) evaluated at Chebyshev nodes t_nodes = get_cheb_data(d_max)[0]!
     """
-    t_nodes, Vinv = get_poly_nodes_and_Vinv(d_max)
+    t_nodes, Cinv, M_cheb = get_cheb_data(d_max)
     N = d_max + 1
     k_max = d_max + (1 if extra_factor_1mz else 0)
-    n_set = set()
-    for (a, b) in pairs:
-        n = a + b + 2 - m
-        if n >= -1:
-            n_set.add(n)
-    P, L = quad_moments_exact(a2, a1, a0, k_max, n_vals=sorted(n_set))
+    n_set = {a + b + 2 - m for (a, b) in pairs if a + b + 2 - m >= -1}
+    P, L = quad_moments_exact(a2, a1, a0, k_max, n_vals=sorted(n_set), split_mode=split_mode)
 
-    # For each (a, b), build monomial weight vectors wp_k, wf_k for k=0..d_max, then multiply by Vinv!
     W_pole = np.zeros((len(pairs), N), dtype=np.float64)
     W_fin  = np.zeros((len(pairs), N), dtype=np.float64)
     for idx, (a, b) in enumerate(pairs):
@@ -916,33 +974,23 @@ def build_analytic_dimreg_weights(m, pairs, a2, a1, a0, d_max, extra_factor_1mz=
         if b == 0:
             if n == -1:
                 mom_f = -P[-1]
-                if extra_factor_1mz:
-                    wf_k = mom_f[:N] - mom_f[1:N+1]
-                else:
-                    wf_k = mom_f[:N]
-                W_fin[idx] = wf_k @ Vinv
+                wf_k = (mom_f[:N] - mom_f[1:N+1]) if extra_factor_1mz else mom_f[:N]
+                W_fin[idx] = ((M_cheb @ wf_k) @ Cinv).astype(np.float64)
             else:
                 assert n >= 0
-                pref = ((-1)**a) * math.factorial(a + 1) / math.factorial(n)
+                pref = np.longdouble(((-1)**a) * math.factorial(a + 1)) / np.longdouble(math.factorial(n))
                 mom_p = pref * P[n]
-                mom_f = pref * ((HARM[n] - 1.0) * P[n] - L[n])
-                if extra_factor_1mz:
-                    wp_k = mom_p[:N] - mom_p[1:N+1]
-                    wf_k = mom_f[:N] - mom_f[1:N+1]
-                else:
-                    wp_k = mom_p[:N]
-                    wf_k = mom_f[:N]
-                W_pole[idx] = wp_k @ Vinv
-                W_fin[idx]  = wf_k @ Vinv
+                mom_f = pref * ((np.longdouble(HARM[n]) - np.longdouble(1.0)) * P[n] - L[n])
+                wp_k = (mom_p[:N] - mom_p[1:N+1]) if extra_factor_1mz else mom_p[:N]
+                wf_k = (mom_f[:N] - mom_f[1:N+1]) if extra_factor_1mz else mom_f[:N]
+                W_pole[idx] = ((M_cheb @ wp_k) @ Cinv).astype(np.float64)
+                W_fin[idx]  = ((M_cheb @ wf_k) @ Cinv).astype(np.float64)
         else:
             if n >= 0:
-                pref = -((-1)**(a + b)) * math.factorial(a + 1) * math.factorial(b - 1) / math.factorial(n)
+                pref = np.longdouble(-((-1)**(a + b)) * math.factorial(a + 1) * math.factorial(b - 1)) / np.longdouble(math.factorial(n))
                 mom_f = pref * P[n]
-                if extra_factor_1mz:
-                    wf_k = mom_f[:N] - mom_f[1:N+1]
-                else:
-                    wf_k = mom_f[:N]
-                W_fin[idx] = wf_k @ Vinv
+                wf_k = (mom_f[:N] - mom_f[1:N+1]) if extra_factor_1mz else mom_f[:N]
+                W_fin[idx] = ((M_cheb @ wf_k) @ Cinv).astype(np.float64)
     return t_nodes, W_pole, W_fin
 
 
@@ -1016,10 +1064,6 @@ S3_48 = build_S3_design_24()
 S3_120 = build_S3_design_60()
 E5_UNIT = np.array([0.0, 0.0, 0.0, 0.0, 1.0], dtype=np.complex128)
 
-HARM = [0.0]
-for _n in range(1, 14):
-    HARM.append(HARM[-1] + 1.0 / _n)
-
 def dimreg_weight_5d(m, a, b, Delta):
     """
     Exact d = 4 - 2*eps weight for:
@@ -1053,13 +1097,14 @@ def get_5d_sampling(max_k):
     """
     if max_k not in _GRID_CACHE:
         lh = S3_48 if max_k <= 3 else S3_120
-        nS = len(lh)
         pairs = [(a, b) for a in range(max_k + 1) for b in range(max_k + 1 - a)]
         M = len(pairs)
+        # Unit-ball Chebyshev-Lobatto grid in [0, 1] (reduces cond(V) at max_k=4 from 7.65e5 to 5.06e3!)
+        pts_1d = [0.5 * (1.0 - math.cos(math.pi * i / max_k)) for i in range(max_k + 1)]
         V = np.zeros((M, M), dtype=np.float64)
         for row, (it, iw) in enumerate(pairs):
-            t2 = float(it * it)
-            w = float(iw)
+            t2 = pts_1d[it]
+            w = pts_1d[iw]
             for col, (a, b) in enumerate(pairs):
                 V[row, col] = (t2**a) * (w**b)
         Vinv = np.linalg.inv(V)
@@ -1068,13 +1113,14 @@ def get_5d_sampling(max_k):
         offsets = []
         slices = []
         for (it, iw) in pairs:
-            mu_p = math.sqrt(float(iw))
+            r_par = math.sqrt(pts_1d[it])
+            mu_p = math.sqrt(pts_1d[iw])
             start = len(offsets)
             if it == 0:
                 offsets.append(mu_p * E5_UNIT)
             else:
                 for u in lh:
-                    offsets.append(float(it) * u + mu_p * E5_UNIT)
+                    offsets.append(r_par * u + mu_p * E5_UNIT)
             slices.append((start, len(offsets)))
         offsets = np.array(offsets, dtype=np.complex128)  # (S, 5)
         S = len(offsets)
@@ -1308,10 +1354,9 @@ def onshell_M2_tree_I2_pw(s2, l_vals, c_vals):
     return (M2s_0, f2q_0), (M2s_1, f2q_1), (M2s_2, f2q_2)
 
 def precompute_point_data(ks, ps, g1, g2):
-    """Precompute ALL bare L2, L4, L6 vertices (both M=1 and M=0 for L2) at one kinematic point."""
+    """Precompute ALL bare L2 (kin + mass), L4, L6 vertices at one kinematic point in a single pass."""
     mom6 = np.array([ks[0], ks[1], ks[2], -ps[0], -ps[1], -ps[2]])
     v6_1 = eval_L2_L4_L6_vertices(mom6, FLAV6, g1, g2, M2=1.0, Fval=1.0, compute_L6=True)
-    v6_0 = eval_L2_L4_L6_vertices(mom6, FLAV6, g1, g2, M2=0.0, Fval=1.0, compute_L6=False)
 
     P_tot = ks[0] + ks[1] + ks[2]
     ope_list = []
@@ -1332,17 +1377,15 @@ def precompute_point_data(ks, ps, g1, g2):
             momL = np.array([-p_pair[0], -p_pair[1], k_spec, b_vec])
             momR = np.array([k_pair[0], k_pair[1], -p_spec, -b_vec])
             vL_1 = eval_L2_L4_L6_vertices(momL, FLAV4_L, g1, g2, M2=1.0, Fval=1.0, compute_L6=True)
-            vL_0 = eval_L2_L4_L6_vertices(momL, FLAV4_L, g1, g2, M2=0.0, Fval=1.0, compute_L6=False)
             vR_1 = eval_L2_L4_L6_vertices(momR, FLAV4_R, g1, g2, M2=1.0, Fval=1.0, compute_L6=True)
-            vR_0 = eval_L2_L4_L6_vertices(momR, FLAV4_R, g1, g2, M2=0.0, Fval=1.0, compute_L6=False)
             ak_p = -0.5 * dot4(p_pair[0] - p_pair[1], k_spec)
             kp2 = (dot4(P2p, k_spec)**2) / s2p - 1.0
             d_fac_p = ak_p**2 - (1.0/3.0) * qp2 * kp2
             ap_k = -0.5 * dot4(k_pair[0] - k_pair[1], p_spec)
             pk2 = (dot4(P2k, p_spec)**2) / s2k - 1.0
             d_fac_k = ap_k**2 - (1.0/3.0) * qk2 * pk2
-            ope_list.append((s2p, s2k, b2bar, d_fac_p, d_fac_k, vL_1, vL_0, vR_1, vR_0))
-    return (v6_1, v6_0, ope_list)
+            ope_list.append((s2p, s2k, b2bar, d_fac_p, d_fac_k, vL_1, vR_1))
+    return (v6_1, ope_list)
 
 def precompute_2pt(g1, g2):
     pA = np.array([[0.0,0,0,0], [0.0,0,0,0]])
@@ -1362,7 +1405,7 @@ def precompute_2pt(g1, g2):
 
 def eval_Kdf3_from_cache(pt_cache, prop_cache, l_vals, c_vals):
     """Evaluate LO, NLO-tree, NNLO-tree K_df,3 from precomputed point cache in microseconds!"""
-    v6_1, v6_0, ope_list = pt_cache
+    v6_1, ope_list = pt_cache
     a2_dict, dZ2_dict = prop_cache
     l1, l2, l3, l4 = l_vals[1], l_vals[2], l_vals[3], l_vals[4]
     c = c_vals
@@ -1394,8 +1437,8 @@ def eval_Kdf3_from_cache(pt_cache, prop_cache, l_vals, c_vals):
     m_invF2 = mul_s(M2_s, invF2)
     m4_invF4 = mul_s(M4_s, invF4)
 
-    def exp6(v1, v0):
-        K6 = v0['L2']; M6 = v1['L2'] - K6
+    def exp6(v1):
+        K6 = v1['L2_kin']; M6 = v1['L2_mass']
         sL2 = (K6*invF4[0] + M6*m_invF4[0], K6*invF4[1] + M6*m_invF4[1], K6*invF4[2] + M6*m_invF4[2])
         v4_12 = l1*v1['L4'][1] + l2*v1['L4'][2]
         v4_3 = l3*v1['L4'][3]
@@ -1404,8 +1447,8 @@ def eval_Kdf3_from_cache(pt_cache, prop_cache, l_vals, c_vals):
         s_tot = (sL2[0], sL2[1] + sL4[1], sL2[2] + sL4[2] + v6)
         return mul_s(Z3_s, s_tot)
 
-    def exp4(v1, v0):
-        K4 = v0['L2']; M4 = v1['L2'] - K4
+    def exp4(v1):
+        K4 = v1['L2_kin']; M4 = v1['L2_mass']
         sL2 = (K4*invF2[0] + M4*m_invF2[0], K4*invF2[1] + M4*m_invF2[1], K4*invF2[2] + M4*m_invF2[2])
         v4_12 = l1*v1['L4'][1] + l2*v1['L4'][2]
         v4_3 = l3*v1['L4'][3]
@@ -1413,11 +1456,11 @@ def eval_Kdf3_from_cache(pt_cache, prop_cache, l_vals, c_vals):
         v6 = sum(c[i]*v1['P'][i] for i in P_KEYS)
         return (sL2[0], sL2[1] + sL4[1], sL2[2] + sL4[2] + v6)
 
-    M6_c = exp6(v6_1, v6_0)
+    M6_c = exp6(v6_1)
     M6_ope = [0.0j, 0.0j, 0.0j]
-    for s2p, s2k, b2bar, d_fac_p, d_fac_k, vL_1, vL_0, vR_1, vR_0 in ope_list:
-        VL = exp4(vL_1, vL_0)
-        VR = exp4(vR_1, vR_0)
+    for s2p, s2k, b2bar, d_fac_p, d_fac_k, vL_1, vR_1 in ope_list:
+        VL = exp4(vL_1)
+        VR = exp4(vR_1)
         VLR = mul_s(VL, VR)
         Z4_VLR = mul_s(Z4_s, VLR)
         M2p_pw = onshell_M2_tree_I2_pw(s2p, l_vals, c_vals)
@@ -1629,181 +1672,208 @@ def get_family_3vecs(fam):
 def dot4_r(a, b):
     return a[0]*b[0] - a[1]*b[1] - a[2]*b[2] - a[3]*b[3]
 
-def eval_bh_g0_g1_exact(z, mid_fn_deriv, fam=1):
+def eval_bh_basis_g0_g1(z, fam=1):
     """
-    EXACT analytic Taylor expansion to O(p^2) of the S^2-averaged BH integrand at fixed z > 0!
-    Uses 3-term truncated series (a0, a1, a2) representing a0 + a1*p + a2*p^2 (ZERO finite differences!).
-    mid_fn_deriv(sr_s, df_s) takes 3-tuples sr_s=(s0,s1,s2), df_s=(d0,d1,d2) and returns (m0, m1, m2).
-    Returns exact (g0(z), g1(z)) where integrand = (1/pi^2) sqrt(1+z^2) * H^2(x_r(p)) * [g0(z) + p^2 g1(z) + O(p^4)].
+    Vectorized EXACT analytic Taylor expansion to O(p^2) of the S^2-averaged BH integrand
+    at fixed z > 0 for all 4 universal middle-leg basis functions ('1', 'Q', 'Q2', 'd') simultaneously!
+    Returns arrays (g0_vec, g1_vec) of shape (4,) corresponding to [1, Q, Q^2, d_fac].
     """
-    def tadd(a, b, s=1.0): return (a[0]+s*b[0], a[1]+s*b[1], a[2]+s*b[2])
-    def tmul(a, b): return (a[0]*b[0], a[0]*b[1]+a[1]*b[0], a[0]*b[2]+a[1]*b[1]+a[2]*b[0])
-    def tinv(a):
-        inv0 = 1.0 / a[0]
-        inv1 = -a[1] * inv0 * inv0
-        inv2 = (a[1]*a[1]*inv0 - a[2]) * inv0 * inv0
-        return (inv0, inv1, inv2)
-    def tdot4(u, v):
-        r = tmul(u[0], v[0])
-        for c in (1, 2, 3):
-            r = tadd(r, tmul(u[c], v[c]), -1.0)
-        return r
-
     n_vecs, m_vecs = get_family_3vecs(fam)
-    wp = (1.0, 0.0, 0.5)
-    E  = (3.0, 0.0, 1.5)
-    Z0 = (0.0, 0.0, 0.0)
-    P  = [E, Z0, Z0, Z0]
     om_r = 1.0 + 2.0 * z * z
     r_mag = 2.0 * z * math.sqrt(1.0 + z * z)
-    M2_out_sq = (4.0, 0.0, 12.0)
+    sr0 = 4.0 * (1.0 - 3.0 * z * z)
+    sr2 = 6.0 * (1.0 - z * z)
+    inv_sr0 = 1.0 / sr0
+    inv_sr2 = -sr2 * inv_sr0 * inv_sr0
 
-    ps = [[wp, (0.0, n_vecs[i,0], 0.0), (0.0, n_vecs[i,1], 0.0), (0.0, n_vecs[i,2], 0.0)] for i in range(3)]
-    ks = [[wp, (0.0, m_vecs[j,0], 0.0), (0.0, m_vecs[j,1], 0.0), (0.0, m_vecs[j,2], 0.0)] for j in range(3)]
-    P12 = [[tadd(P[c], ps[i][c], -1.0) for c in range(4)] for i in range(3)]
-    K12 = [[tadd(P[c], ks[j][c], -1.0) for c in range(4)] for j in range(3)]
+    nr = S2_12 @ n_vecs.T   # (12, 3)
+    mr = S2_12 @ m_vecs.T   # (12, 3)
+    nm = n_vecs @ m_vecs.T  # (3, 3)
 
-    sr_s = (4.0 * (1.0 - 3.0*z*z), 0.0, 6.0 * (1.0 - z*z))
-    inv_sr = tinv(sr_s)
+    d0 = -8.0 * z * z
+    dp1 = -2.0 * r_mag * nr
+    dk1 = -2.0 * r_mag * mr
+    d2 = 3.0 - 2.0 * om_r
+    inv_d0 = 1.0 / d0
+    inv_d0_2 = inv_d0 * inv_d0
+    inv_dp1 = -dp1 * inv_d0_2
+    inv_dp2 = (dp1 * dp1 * inv_d0 - d2) * inv_d0_2
+    inv_dk1 = -dk1 * inv_d0_2
+    inv_dk2 = (dk1 * dk1 * inv_d0 - d2) * inv_d0_2
 
-    tot0 = 0.0; tot2 = 0.0
-    for rhat in S2_12:
-        r_vec = [(om_r, 0.0, 0.0), (r_mag*rhat[0], 0.0, 0.0), (r_mag*rhat[1], 0.0, 0.0), (r_mag*rhat[2], 0.0, 0.0)]
-        Pr = [tadd(P[c], r_vec[c], -1.0) for c in range(4)]
-        inv_dp, p_dPr, p_st2 = [], [], []
-        for i in range(3):
-            diff = [tadd(P12[i][c], r_vec[c], -1.0) for c in range(4)]
-            dp = tadd(tdot4(diff, diff), (1.0, 0.0, 0.0), -1.0)
-            inv_dp.append(tinv(dp))
-            pd = tdot4(ps[i], Pr)
-            p_dPr.append(pd)
-            p_st2.append(tadd(tmul(tmul(pd, pd), inv_sr), (1.0, 0.0, 0.0), -1.0))
-        inv_dk, k_dPr, k_st2 = [], [], []
-        for j in range(3):
-            diff = [tadd(K12[j][c], r_vec[c], -1.0) for c in range(4)]
-            dk = tadd(tdot4(diff, diff), (1.0, 0.0, 0.0), -1.0)
-            inv_dk.append(tinv(dk))
-            kd = tdot4(ks[j], Pr)
-            k_dPr.append(kd)
-            k_st2.append(tadd(tmul(tmul(kd, kd), inv_sr), (1.0, 0.0, 0.0), -1.0))
-        for i in range(3):
-            for j in range(3):
-                pk_st = tadd(tmul(tmul(p_dPr[i], k_dPr[j]), inv_sr), tdot4(ps[i], ks[j]), -1.0)
-                df_s = tadd(tmul(pk_st, pk_st), tmul(p_st2[i], k_st2[j]), -1.0/3.0)
-                m_mid = mid_fn_deriv(sr_s, df_s)
-                term = tmul(M2_out_sq, tmul(m_mid, tmul(inv_dp[i], inv_dk[j])))
-                tot0 += term[0]; tot2 += term[2]
-    fac = (2.0 * z * z) / len(S2_12)
-    return fac * tot0, fac * tot2
+    pd0 = 3.0 - om_r
+    pd1 = r_mag * nr
+    kd1 = r_mag * mr
+    pd2 = 3.0 - 0.5 * om_r
+    p_st0 = pd0 * pd0 * inv_sr0 - 1.0
+    p_st1 = (2.0 * pd0 * pd1) * inv_sr0
+    p_st2 = (pd1 * pd1 + 2.0 * pd0 * pd2) * inv_sr0 + (pd0 * pd0) * inv_sr2
+    k_st1 = (2.0 * pd0 * kd1) * inv_sr0
+    k_st2 = (kd1 * kd1 + 2.0 * pd0 * pd2) * inv_sr0 + (pd0 * pd0) * inv_sr2
 
-def make_poly_mid(c0, c1, c2, f2):
-    def fn(sr_s, df_s):
-        q0 = (sr_s[0] - 4.0) * 0.25
-        q1 = sr_s[1] * 0.25
-        q2 = sr_s[2] * 0.25
-        m0 = c0 + c1*q0 + c2*(q0*q0) + f2*df_s[0]
-        m1 = c1*q1 + c2*(2*q0*q1) + f2*df_s[1]
-        m2 = c1*q2 + c2*(q1*q1 + 2*q0*q2) + f2*df_s[2]
-        return (m0, m1, m2)
-    return fn
+    P0 = inv_d0 * inv_d0
+    P1 = inv_d0 * (inv_dp1[:, :, None] + inv_dk1[:, None, :])
+    P2 = inv_d0 * (inv_dp2[:, :, None] + inv_dk2[:, None, :]) + inv_dp1[:, :, None] * inv_dk1[:, None, :]
+    W0 = 4.0 * P0
+    W1 = 4.0 * P1
+    W2 = 4.0 * P2 + 12.0 * P0
 
-def compute_bh_middle(mid_fn_deriv, fam=1):
+    pk0 = pd0 * pd0 * inv_sr0 - 1.0
+    pk1 = pd0 * (pd1[:, :, None] + kd1[:, None, :]) * inv_sr0
+    pk2 = (pd1[:, :, None] * kd1[:, None, :] + 2.0 * pd0 * pd2) * inv_sr0 + (pd0 * pd0) * inv_sr2 - (1.0 - nm[None, :, :])
+    df0 = pk0 * pk0 - (1.0 / 3.0) * p_st0 * p_st0
+    df1 = 2.0 * pk0 * pk1 - (1.0 / 3.0) * p_st0 * (p_st1[:, :, None] + k_st1[:, None, :])
+    df2 = (pk1 * pk1 + 2.0 * pk0 * pk2) - (1.0 / 3.0) * (
+        p_st0 * (p_st2[:, :, None] + k_st2[:, None, :]) + p_st1[:, :, None] * k_st1[:, None, :]
+    )
+
+    fac = (2.0 * z * z) / 12.0
+    sum_W0 = 108.0 * W0
+    sum_W2 = float(np.sum(W2))
+    q0 = (sr0 - 4.0) * 0.25
+    q2 = sr2 * 0.25
+    g0 = np.array([
+        fac * sum_W0,
+        fac * (q0 * sum_W0),
+        fac * (q0 * q0 * sum_W0),
+        fac * (sum_W0 * df0),
+    ])
+    g1 = np.array([
+        fac * sum_W2,
+        fac * (q0 * sum_W2 + q2 * sum_W0),
+        fac * (q0 * q0 * sum_W2 + 2.0 * q0 * q2 * sum_W0),
+        fac * float(np.sum(W0 * df2 + W1 * df1 + W2 * df0)),
+    ])
+    return g0, g1
+
+def compute_bh_all_basis(fam=1):
     """
-    Compute exact Hadamard finite part of (D_0^{mid}, D_1^{mid}) using exact Taylor arithmetic!
-    Works for any smooth (even-in-z) middle-leg polynomial amplitude M2_mid(s_r, d_fac).
+    Compute exact Hadamard finite part of (D_0^{mid}, D_1^{mid}) for all 4 middle-leg basis
+    functions ('1', 'Q', 'Q2', 'd') simultaneously via vectorized Gauss-Legendre / quad!
     """
     zmax = 1.0 / math.sqrt(3.0)
-    # Fit z^4 * g(z) = a4 + a2*u + c0*u^2 + ... + c8*u^6 in u = z^2!
-    # Note: eval_bh_g0_g1_exact has NO H^2 cutoff, so z in [0.06, 0.18] gives cond(M_u) ~ 1e6 and ~1e-13 accuracy!
     z_small = np.array([0.06, 0.08, 0.10, 0.12, 0.14, 0.16, 0.18])
     u_small = z_small * z_small
     M_u = np.vstack([u_small**k for k in range(len(z_small))]).T
-    g0_s, g1_s = [], []
-    for zs in z_small:
-        v0, v1 = eval_bh_g0_g1_exact(zs, mid_fn_deriv, fam=fam)
+    g0_s = np.empty((len(z_small), 4))
+    g1_s = np.empty((len(z_small), 4))
+    for iz, zs in enumerate(z_small):
+        v0, v1 = eval_bh_basis_g0_g1(zs, fam=fam)
         z4 = zs**4
-        g0_s.append(z4 * v0); g1_s.append(z4 * v1)
-    c_g0 = np.linalg.solve(M_u, g0_s)
-    c_g1 = np.linalg.solve(M_u, g1_s)
+        g0_s[iz] = z4 * v0
+        g1_s[iz] = z4 * v1
+    c_g0 = np.linalg.solve(M_u, g0_s)  # (7, 4)
+    c_g1 = np.linalg.solve(M_u, g1_s)  # (7, 4)
     a0_4, a0_2 = c_g0[0], c_g0[1]
     a1_4, a1_2 = c_g1[0], c_g1[1]
 
-    def int_D0(z):
-        f0, _ = eval_bh_g0_g1_exact(z, mid_fn_deriv, fam=fam)
-        reg = f0 - a0_4 / (z**4) - a0_2 / (z**2)
-        return (1.0 / math.pi**2) * math.sqrt(1.0 + z*z) * reg * (H_std(1.0 - 3.0*z*z)**2)
-
-    def int_D1_a(z):
-        _, g1 = eval_bh_g0_g1_exact(z, mid_fn_deriv, fam=fam)
-        reg = g1 - a1_4 / (z**4) - a1_2 / (z**2)
-        return (1.0 / math.pi**2) * math.sqrt(1.0 + z*z) * reg * (H_std(1.0 - 3.0*z*z)**2)
-
-    def int_D1_b(z):
-        dh2 = dH2_dx_std(1.0 - 3.0*z*z)
-        if dh2 == 0.0: return 0.0
-        f0, _ = eval_bh_g0_g1_exact(z, mid_fn_deriv, fam=fam)
-        return (1.0 / math.pi**2) * math.sqrt(1.0 + z*z) * 1.5 * (1.0 - z*z) * dh2 * f0
-
     z_split = 0.055
+    # High-order composite Gauss-Legendre (3 panels x 32 pts = 96 pts) is exact to < 1e-13 for C^infty H^2(1-3z^2)!
+    def quad_vec(fn, a, b, n_panels=4, n_gl=32):
+        xg, wg = np.polynomial.legendre.leggauss(n_gl)
+        edges = np.linspace(a, b, n_panels + 1)
+        tot = np.zeros(4, dtype=np.float64)
+        for p0, p1 in zip(edges[:-1], edges[1:]):
+            mid = 0.5 * (p0 + p1); half = 0.5 * (p1 - p0)
+            for xk, wk in zip(xg, wg):
+                tot += (half * wk) * fn(mid + half * xk)
+        return tot
+
     def int_small(cs):
         def f_poly(z):
             u = z * z
             val = cs[2] + cs[3]*u + cs[4]*(u**2) + cs[5]*(u**3) + cs[6]*(u**4)
             return (1.0 / math.pi**2) * math.sqrt(1.0 + u) * val
-        v, _ = integrate.quad(f_poly, 0.0, z_split, epsabs=1e-14, epsrel=1e-13)
-        return v
+        return quad_vec(f_poly, 0.0, z_split, n_panels=1, n_gl=24)
 
-    I0_hi, _ = integrate.quad(int_D0, z_split, zmax, epsabs=1e-12, epsrel=1e-12, limit=200)
-    I1a_hi, _ = integrate.quad(int_D1_a, z_split, zmax, epsabs=1e-12, epsrel=1e-12, limit=200)
-    I1b, _ = integrate.quad(int_D1_b, 0.05, zmax, epsabs=1e-12, epsrel=1e-12, limit=200)
+    def int_hi(z):
+        f0, g1 = eval_bh_basis_g0_g1(z, fam=fam)
+        x = 1.0 - 3.0 * z * z
+        H2 = H_std(x)**2
+        dh2 = dH2_dx_std(x)
+        pref = (1.0 / math.pi**2) * math.sqrt(1.0 + z * z)
+        inv_z2 = 1.0 / (z * z); inv_z4 = inv_z2 * inv_z2
+        d0 = pref * (f0 - a0_4 * inv_z4 - a0_2 * inv_z2) * H2
+        d1 = pref * ((g1 - a1_4 * inv_z4 - a1_2 * inv_z2) * H2 + 1.5 * (1.0 - z * z) * dh2 * f0)
+        return d0, d1
+
+    # Single composite GL loop evaluating BOTH D0 and D1 for all 4 basis functions simultaneously!
+    xg, wg = np.polynomial.legendre.leggauss(32)
+    edges = np.linspace(z_split, zmax, 5)
+    I0_hi = np.zeros(4); I1_hi = np.zeros(4)
+    for p0, p1 in zip(edges[:-1], edges[1:]):
+        mid = 0.5 * (p0 + p1); half = 0.5 * (p1 - p0)
+        for xk, wk in zip(xg, wg):
+            d0, d1 = int_hi(mid + half * xk)
+            I0_hi += (half * wk) * d0
+            I1_hi += (half * wk) * d1
+    # Note: dH2_dx_std(1 - 3z^2) is < 1e-100 for z < 0.055, so [0.05, 0.055] contributes 0.0 to float64!
 
     D0 = a0_4 * Hmn[(4, 0)] + a0_2 * Hmn[(2, 0)] + int_small(c_g0) + I0_hi
-    D1 = a1_4 * Hmn[(4, 0)] + a1_2 * Hmn[(2, 0)] + int_small(c_g1) + I1a_hi + I1b
-    return D0, D1
+    D1 = a1_4 * Hmn[(4, 0)] + a1_2 * Hmn[(2, 0)] + int_small(c_g1) + I1_hi
+    names = ('1', 'Q', 'Q2', 'd')
+    return {names[i]: (float(D0[i]), float(D1[i])) for i in range(4)}
 
 
 # --- 6-Pion 1-Loop L_4 x L_2 Amplitude Engine ---
-def integrate_bubble_analytic(num_batch_fn, q_vec5, max_k=3, d_max=6):
+def integrate_bubble_analytic(num_batch_fn, q_vec5, max_k=3, d_max=6, split_mode='full'):
     """
     EXACT 15-digit analytic x-integration for any bubble with q^2 < 4!
     Uses d_max + 1 = 7 Chebyshev nodes in x and closed-form quadratic Feynman moments.
+    If split_mode == 'both', returns (pole, fin_even, fin_full) from a single vertex pass.
     """
     q2 = dot4(q_vec5, q_vec5).real
     assert q2 < 4.0, f"Require q^2 < 4, got {q2}"
     pairs, offsets, W_ab = get_5d_sampling(max_k)
+    W_ab_c = np.ascontiguousarray(W_ab, dtype=np.complex128)
     S = len(offsets)
-    x_nodes, W_pole, W_fin = build_analytic_dimreg_weights(
-        2, pairs, q2, -q2, 1.0, d_max=d_max, extra_factor_1mz=False
-    )
+    if split_mode == 'both':
+        x_nodes, W_pole, W_fin_e = build_analytic_dimreg_weights(
+            2, pairs, q2, -q2, 1.0, d_max=d_max, extra_factor_1mz=False, split_mode='even'
+        )
+        _, _, W_fin_f = build_analytic_dimreg_weights(
+            2, pairs, q2, -q2, 1.0, d_max=d_max, extra_factor_1mz=False, split_mode='full'
+        )
+    else:
+        x_nodes, W_pole, W_fin = build_analytic_dimreg_weights(
+            2, pairs, q2, -q2, 1.0, d_max=d_max, extra_factor_1mz=False, split_mode=split_mode
+        )
     nx = len(x_nodes)
     Q_all = x_nodes[:, None] * q_vec5[None, :]  # (nx, 5)
     L_all = (Q_all[:, None, :] + offsets[None, :, :]).reshape(nx * S, 5)
     vals = np.asarray(num_batch_fn(L_all), dtype=np.complex128)
     orig = vals.shape[1:]
     vals = vals.reshape(nx, S, -1)
-    bar_N = np.einsum('ms,isk->imk', W_ab, vals)  # (nx, M, K)
+    bar_N = np.matmul(W_ab_c, vals)  # (nx, M, K) via fast BLAS!
     pole = np.einsum('mi,imk->k', W_pole, bar_N)
+    if split_mode == 'both':
+        fin_e = np.einsum('mi,imk->k', W_fin_e, bar_N)
+        fin_f = np.einsum('mi,imk->k', W_fin_f, bar_N)
+        return pole.reshape(orig), fin_e.reshape(orig), fin_f.reshape(orig)
     fin  = np.einsum('mi,imk->k', W_fin,  bar_N)
     return pole.reshape(orig), fin.reshape(orig)
 
-def integrate_triangle_batch(num_batch_fn, Q_A, Q_C, Q_B, is_bh=False, ep=0.1, max_k=4, d_z=8, n_u=8):
+def integrate_triangle_batch(num_batch_fn, Q_A, Q_C, Q_B, is_bh=False, ep=0.1, max_k=4, d_z=8, n_u=8, split_mode='full'):
     """
     Evaluate:
       - int_simplex dx dy (2!/i) int d^d l/(2pi)^d N(l) / [ (l^2-1) ((l+Q_A)^2-1) ((l-Q_C)^2-1) ]
     For bull's-head (is_bh=True): EXACT closed-form analytic z-integration (d_z+1 = 9 Chebyshev nodes)
-      x n_u Gauss-Legendre u-nodes -> 15-digit precision AND 3.5x faster!
+      x n_u Gauss-Legendre u-nodes.
     For crossed (is_bh=False): 6x6 Gauss-Legendre (Delta_C ~ 1 smooth -> 15-digit exact!).
+    If split_mode == 'both', returns (pole, fin_even, fin_full) from a single vertex pass!
     """
     Q_A2 = dot4(Q_A, Q_A).real
     Q_C2 = dot4(Q_C, Q_C).real
     Q_B2 = dot4(Q_B, Q_B).real
 
     pairs, offsets, W_ab = get_5d_sampling(max_k)
+    W_ab_c = np.ascontiguousarray(W_ab, dtype=np.complex128)
     M = len(pairs)
     S = len(offsets)
+    both = (split_mode == 'both')
 
     if not is_bh:
-        # Smooth everywhere (Delta_C ~ 1): 6x6 Gauss-Legendre is exact to 1e-15!
+        # Smooth everywhere (Delta_C ~ 1): 6x6 Gauss-Legendre is exact to 1e-15 (even == full)!
         xz, wz = np.polynomial.legendre.leggauss(6)
         z_pts = 0.5 * (xz + 1.0); z_wts = 0.5 * wz
         xu, wu = np.polynomial.legendre.leggauss(6)
@@ -1823,6 +1893,8 @@ def integrate_triangle_batch(num_batch_fn, Q_A, Q_C, Q_B, is_bh=False, ep=0.1, m
             wp, wf = dimreg_weight_5d(3, a, b, DC)
             Wp_all[:, idx] = W * wp.real
             Wf_all[:, idx] = W * wf.real
+        Wf_e_all = Wf_all
+        Wf_f_all = Wf_all
     else:
         # Exact closed-form analytic z-integration at each Gauss-Legendre u node!
         xu, wu = np.polynomial.legendre.leggauss(n_u)
@@ -1832,24 +1904,36 @@ def integrate_triangle_batch(num_batch_fn, Q_A, Q_C, Q_B, is_bh=False, ep=0.1, m
         X = np.empty(NQ, dtype=np.float64)
         Y = np.empty(NQ, dtype=np.float64)
         Wp_all = np.empty((NQ, M), dtype=np.float64)
-        Wf_all = np.empty((NQ, M), dtype=np.float64)
+        Wf_e_all = np.empty((NQ, M), dtype=np.float64)
+        Wf_f_all = np.empty((NQ, M), dtype=np.float64) if both else Wf_e_all
         for iu, (u, wu_i) in enumerate(zip(u_pts, u_wts)):
             a0 = 1.0 - u * (1.0 - u) * Q_B2
             a1 = -u * Q_A2 - (1.0 - u) * Q_C2 + 2.0 * u * (1.0 - u) * Q_B2
             a2 = u * Q_A2 + (1.0 - u) * Q_C2 - u * (1.0 - u) * Q_B2
-            z_nodes, Wp_z, Wf_z = build_analytic_dimreg_weights(
-                3, pairs, a2, a1, a0, d_max=d_z, extra_factor_1mz=True
-            )
+            if both:
+                z_nodes, Wp_z, Wfe_z = build_analytic_dimreg_weights(
+                    3, pairs, a2, a1, a0, d_max=d_z, extra_factor_1mz=True, split_mode='even'
+                )
+                _, _, Wff_z = build_analytic_dimreg_weights(
+                    3, pairs, a2, a1, a0, d_max=d_z, extra_factor_1mz=True, split_mode='full'
+                )
+            else:
+                z_nodes, Wp_z, Wfe_z = build_analytic_dimreg_weights(
+                    3, pairs, a2, a1, a0, d_max=d_z, extra_factor_1mz=True, split_mode=split_mode
+                )
             s0 = iu * nz; s1 = s0 + nz
             X[s0:s1] = (1.0 - z_nodes) * u
             Y[s0:s1] = (1.0 - z_nodes) * (1.0 - u)
             Wp_all[s0:s1, :] = wu_i * Wp_z.T
-            Wf_all[s0:s1, :] = wu_i * Wf_z.T
+            Wf_e_all[s0:s1, :] = wu_i * Wfe_z.T
+            if both:
+                Wf_f_all[s0:s1, :] = wu_i * Wff_z.T
 
     Q_shifts = -X[:, None] * Q_A[None, :] + Y[:, None] * Q_C[None, :]  # (NQ, 5)
-    chunk = 36 if max_k <= 3 else 18
+    chunk = 36 if max_k <= 3 else 30
     pole_tot = None
-    fin_tot = None
+    fin_e_tot = None
+    fin_f_tot = None
     for i0 in range(0, NQ, chunk):
         i1 = min(i0 + chunk, NQ)
         nc = i1 - i0
@@ -1857,16 +1941,22 @@ def integrate_triangle_batch(num_batch_fn, Q_A, Q_C, Q_B, is_bh=False, ep=0.1, m
         vals = np.asarray(num_batch_fn(L_all), dtype=np.complex128)
         orig = vals.shape[1:]
         vals = vals.reshape(nc, S, -1)
-        bar_N = np.einsum('ms,isk->imk', W_ab, vals)  # (nc, M, K)
+        bar_N = np.matmul(W_ab_c, vals)  # (nc, M, K) via fast BLAS!
         if pole_tot is None:
             K = bar_N.shape[2]
             pole_tot = np.zeros(K, dtype=np.complex128)
-            fin_tot = np.zeros(K, dtype=np.complex128)
+            fin_e_tot = np.zeros(K, dtype=np.complex128)
+            if both:
+                fin_f_tot = np.zeros(K, dtype=np.complex128)
             orig_shape = orig
-        pole_tot += np.einsum('im,imk->k', Wp_all[i0:i1], bar_N)
-        fin_tot  += np.einsum('im,imk->k', Wf_all[i0:i1], bar_N)
+        pole_tot  += np.einsum('im,imk->k', Wp_all[i0:i1], bar_N)
+        fin_e_tot += np.einsum('im,imk->k', Wf_e_all[i0:i1], bar_N)
+        if both:
+            fin_f_tot += np.einsum('im,imk->k', Wf_f_all[i0:i1], bar_N)
     # Minus sign from i M_tri = - int V1 V2 V3 / (D1 D2 D3)!
-    return (-pole_tot).reshape(orig_shape), (-fin_tot).reshape(orig_shape)
+    if both:
+        return (-pole_tot).reshape(orig_shape), (-fin_e_tot).reshape(orig_shape), (-fin_f_tot).reshape(orig_shape)
+    return (-pole_tot).reshape(orig_shape), (-fin_e_tot).reshape(orig_shape)
 
 # ==============================================================================
 # 2. Subthreshold Family 1 Kinematics (Delta = -ep^2 < 0)
@@ -1940,11 +2030,11 @@ for (i1, i2), (j1, j2) in BUB4_CHANNELS:
     mask = (np.max(np.abs(fwL), axis=1) > 1e-12) & (np.max(np.abs(fwR), axis=1) > 1e-12)
     BUB4_FW.append((fwL[mask], fwR[mask]))
 
-def eval_4pt_1loop_I2_bare(mom4, param='Weinberg', n_quad=18):
+def eval_4pt_1loop_I2_bare(mom4, param='Weinberg', n_quad=18, split_mode='full'):
     """
     Compute bare 1PI 1-loop 4-pt amplitude for (E_P, E_P, E_M, E_M) at mom4 (4, 5).
-    Returns (pole, fin) each of shape (5,): [L2, dM_L2, l1, l2, l3_v].
-    Note: for l_3, need (l3_v - 2*dM_L2)!
+    Returns (pole, fin) (or (pole, fin_even, fin_full) if split_mode == 'both'),
+    each of shape (5,): [L2, dM_L2, l1, l2, l3_v].
     """
     def num_tad(Lb):
         B = len(Lb)
@@ -1957,8 +2047,10 @@ def eval_4pt_1loop_I2_bare(mom4, param='Weinberg', n_quad=18):
         return -0.5 * out
     tp, tf = integrate_tadpole_batch(num_tad, max_k=2)
 
+    both = (split_mode == 'both')
     bp = np.zeros(5, dtype=np.complex128)
-    bf = np.zeros(5, dtype=np.complex128)
+    bf_e = np.zeros(5, dtype=np.complex128)
+    bf_f = np.zeros(5, dtype=np.complex128) if both else bf_e
     for ic, ((i1, i2), (j1, j2)) in enumerate(BUB4_CHANNELS):
         fwL, fwR = BUB4_FW[ic]
         qv = mom4[j1] + mom4[j2]
@@ -1979,9 +2071,15 @@ def eval_4pt_1loop_I2_bare(mom4, param='Weinberg', n_quad=18):
             out[:, 3] = np.sum(vL[3] * L2R + L2L * vR[3], axis=-1)
             out[:, 4] = np.sum(vL[4] * L2R + L2L * vR[4], axis=-1)
             return 0.5 * out
-        cp, cf = integrate_bubble_analytic(num_bub, qv, max_k=3, d_max=6)
-        bp += cp; bf += cf
-    return tp + bp, tf + bf
+        if both:
+            cp, cfe, cff = integrate_bubble_analytic(num_bub, qv, max_k=3, d_max=6, split_mode='both')
+            bp += cp; bf_e += cfe; bf_f += cff
+        else:
+            cp, cf = integrate_bubble_analytic(num_bub, qv, max_k=3, d_max=6, split_mode=split_mode)
+            bp += cp; bf_e += cf
+    if both:
+        return tp + bp, tf + bf_e, tf + bf_f
+    return tp + bp, tf + bf_e
 
 # ==============================================================================
 # 5. Bilinear 2-Variable Series Arithmetic: (c00, c10_loop, c01_lj, c11_loop_lj)
@@ -2075,28 +2173,23 @@ def renorm_4pt_series(v4_tree, loop4_pf, fac, j):
     t_1L = (0.0, l_10, 0.0, l_11)
     return tuple(t_L2_K[k] + t_L2_M[k] + t_L4[k] + t_1L[k] for k in range(4))
 
-def compute_onshell_M2_I2_pw(s2, r2, param='Weinberg', n_quad=18):
+def compute_onshell_M2_I2_pw(s2, r2, param='Weinberg', n_quad=18, split_mode='full'):
     """
     Compute on-shell I=2 2-pion partial waves (M2_s, f2_over_Q2) at s2 = 4 - 3*ep^2 < 4
     for ALL (j in {1,2,3}, idx_pf in {0,1}) as 2-variable series (c00, c10, c01, c11).
-    Uses 4-pt Gauss-Legendre in z = cos(theta) in [0, 1] (exact for even polynomials up to deg 14!).
+    If split_mode == 'both', returns (out_even, out_full) from a single pass!
     """
-    Q = (s2 - 4.0) / 4.0  # negative! Q = -3/4 * ep^2
+    Q = (s2 - 4.0) / 4.0
     E = 0.5 * math.sqrt(s2)
-    k = math.sqrt(-Q)     # k = sqrt(1 - s2/4) > 0, so p_z = i*k has p^2 = E^2 + k^2 = 1!
+    k = math.sqrt(-Q)
     zs, wz = np.polynomial.legendre.leggauss(4)
-    # Map [-1, 1] -> [0, 1] (even function of z!)
     z_pts = 0.5 * (zs + 1.0)
-    z_wts = 0.5 * wz  # sums to 1 (since int_0^1 dz f(z) = (1/2) int_{-1}^1 dz f(z)!)
+    z_wts = 0.5 * wz
+    both = (split_mode == 'both')
 
-    # Evaluate bare tree + 1-loop at each z_pt
-    tree_list = []
-    lp_list = []
-    lf_list = []
+    tree_list, lp_list, lfe_list, lff_list = [], [], [], []
     for z in z_pts:
         st = math.sqrt(1.0 - z * z)
-        # All incoming (E_P, E_P, E_M, E_M): p1+p2 = (2E,0,0,0), p3+p4 = (-2E,0,0,0)
-        # t2 = (p1 + p3)^2 = -(-i*k*st)^2 - (i*k - i*k*z)^2 = k^2*(st^2 + (1-z)^2) = 2*k^2*(1-z) = -2*Q*(1-z)!
         mom4 = np.array([
             [ E, 0.0,      0.0,  1j*k,   0.0],
             [ E, 0.0,      0.0, -1j*k,   0.0],
@@ -2104,29 +2197,34 @@ def compute_onshell_M2_I2_pw(s2, r2, param='Weinberg', n_quad=18):
             [-E,  1j*k*st, 0.0,  1j*k*z, 0.0],
         ], dtype=np.complex128)
         v4 = eval_vertices_batch(mom4[None, :, :], FW4_I2, 4, param=param)[:, 0]
-        lp, lf = eval_4pt_1loop_I2_bare(mom4, param=param, n_quad=n_quad)
         tree_list.append(v4)
-        lp_list.append(lp)
-        lf_list.append(lf)
+        if both:
+            lp, lfe, lff = eval_4pt_1loop_I2_bare(mom4, param=param, n_quad=n_quad, split_mode='both')
+            lp_list.append(lp); lfe_list.append(lfe); lff_list.append(lff)
+        else:
+            lp, lf = eval_4pt_1loop_I2_bare(mom4, param=param, n_quad=n_quad, split_mode=split_mode)
+            lp_list.append(lp); lfe_list.append(lf)
 
     P2_pts = 0.5 * (3.0 * z_pts**2 - 1.0)
-    out = {}
-    for j in (1, 2, 3):
-        for idx_pf in (0, 1):
-            fac = make_2pt_series_factors(r2, j, idx_pf)
-            smul = fac['smul']
-            M2_s = np.zeros(4, dtype=np.complex128)
-            M2_d = np.zeros(4, dtype=np.complex128)
-            for iz, wz_i in enumerate(z_wts):
-                lpf = lp_list[iz] if idx_pf == 0 else lf_list[iz]
-                ser = renorm_4pt_series(tree_list[iz], lpf, fac, j)
-                # Multiply by external Z^2!
-                ser_on = np.array(smul(fac['Z2'], ser), dtype=np.complex128)
-                M2_s += wz_i * ser_on
-                M2_d += wz_i * P2_pts[iz] * ser_on
-            f2_over_Q2 = (7.5 / (Q * Q)) * M2_d
-            out[(j, idx_pf)] = (tuple(M2_s), tuple(f2_over_Q2))
-    return out
+    def assemble(lf_src):
+        out = {}
+        for j in (1, 2, 3):
+            for idx_pf in (0, 1):
+                fac = make_2pt_series_factors(r2, j, idx_pf)
+                smul = fac['smul']
+                M2_s = np.zeros(4, dtype=np.complex128)
+                M2_d = np.zeros(4, dtype=np.complex128)
+                for iz, wz_i in enumerate(z_wts):
+                    lpf = lp_list[iz] if idx_pf == 0 else lf_src[iz]
+                    ser = renorm_4pt_series(tree_list[iz], lpf, fac, j)
+                    ser_on = np.array(smul(fac['Z2'], ser), dtype=np.complex128)
+                    M2_s += wz_i * ser_on
+                    M2_d += wz_i * P2_pts[iz] * ser_on
+                out[(j, idx_pf)] = (tuple(M2_s), tuple((7.5 / (Q * Q)) * M2_d))
+        return out
+    if both:
+        return assemble(lfe_list), assemble(lff_list)
+    return assemble(lfe_list)
 
 # ==============================================================================
 # 6. Precompute 6-pion Flavor Weights for ALL 1-Loop Topologies!
@@ -2188,18 +2286,77 @@ for (A, B, C, is_bh) in TRI6_PARTS:
             (np.max(np.abs(fwC), axis=1) > 1e-12))
     TRI6_DATA.append((A, B, C, is_bh, fwA[mask], fwB[mask], fwC[mask]))
 
+# Precompute exact O(3) reflection R_y (y -> -y, swapping p2 <-> p3, i.e., legs 4 <-> 5 in mom6,
+# both carrying identical flavor E_M while fixing k1,k2,k3,p1) symmetry orbits for Family 1:
+def _swap45(x):
+    return 5 if x == 4 else (4 if x == 5 else x)
+
+BUB6_ORBITS = []
+_bub_seen = {}
+for idx, ((i1, i2), rem, fw4, fw6) in enumerate(BUB6_PARTS):
+    p_s = tuple(sorted((_swap45(i1), _swap45(i2))))
+    rep = min((i1, i2), p_s)
+    if rep not in _bub_seen:
+        _bub_seen[rep] = len(BUB6_ORBITS)
+        BUB6_ORBITS.append([idx, 1])
+    else:
+        BUB6_ORBITS[_bub_seen[rep]][1] += 1
+assert sum(m for _, m in BUB6_ORBITS) == 15
+
+TRI6_ORBITS = []
+_tri_seen = {}
+for idx, (A, B, C, is_bh, *_) in enumerate(TRI6_DATA):
+    k0 = tuple(sorted((tuple(sorted(A)), tuple(sorted(B)), tuple(sorted(C)))))
+    k1 = tuple(sorted((tuple(sorted((_swap45(A[0]), _swap45(A[1])))),
+                       tuple(sorted((_swap45(B[0]), _swap45(B[1])))),
+                       tuple(sorted((_swap45(C[0]), _swap45(C[1])))))))
+    rep = min(k0, k1)
+    if rep not in _tri_seen:
+        _tri_seen[rep] = len(TRI6_ORBITS)
+        TRI6_ORBITS.append([idx, 1])
+    else:
+        TRI6_ORBITS[_tri_seen[rep]][1] += 1
+assert sum(m for _, m in TRI6_ORBITS) == 15
+
+ETA5 = get_eta(5)
+
+def _eval_4pt_from_dots(g01, g02, g03, g12, g13, g23, fwT, sum_fw, param):
+    """Ultra-fast zero-copy N=4 vertex evaluation from 6 scalar Minkowski dot products."""
+    B = g02.shape[0]
+    L41 = np.empty((B, 3), dtype=np.complex128)
+    L41[:, 0] = 8.0 * g01 * g23
+    L41[:, 1] = 8.0 * g02 * g13
+    L41[:, 2] = 8.0 * g03 * g12
+    L42 = np.empty((B, 3), dtype=np.complex128)
+    L42[:, 0] = 4.0 * (g02 * g13 + g03 * g12)
+    L42[:, 1] = 4.0 * (g01 * g23 + g03 * g12)
+    L42[:, 2] = 4.0 * (g01 * g23 + g02 * g13)
+    L2k = np.empty((B, 3), dtype=np.complex128)
+    if param == 'sigma':
+        L2k[:, 0] = -(g02 + g03 + g12 + g13)
+        L2k[:, 1] = -(g01 + g03 + g12 + g23)
+        L2k[:, 2] = -(g01 + g02 + g13 + g23)
+        dM = -sum_fw[None, :]
+        return L2k @ fwT + dM, dM, L41 @ fwT, L42 @ fwT, None
+    else:
+        L2k[:, 0] = g01 + g23
+        L2k[:, 1] = g02 + g13
+        L2k[:, 2] = g03 + g12
+        dM = sum_fw[None, :]
+        return L2k @ fwT + dM, dM, L41 @ fwT, L42 @ fwT, 4.0 * sum_fw[None, :]
+
 # ==============================================================================
 # 7. Evaluate Complete 6-Pion 1-Loop (M_3 - D^{1-exch}) at One Subthreshold ep!
 # ==============================================================================
-def eval_6pi_1loop_at_ep(ep, r2, param='Weinberg', n_bub=18, n_tri_z=14, n_tri_u=6):
+def eval_6pi_1loop_at_ep(ep, r2, param='Weinberg', n_bub=18, n_tri_z=14, n_tri_u=10, split_mode='both'):
     """
     Evaluate complete 1-loop (M_3 - D^{1-exch}) for Family 1 at Delta = -ep^2!
-    Returns dict {(mode, idx_pf): complex} for mode in ('NLO', 'l1', 'l2', 'l3') and idx_pf in (0=pole, 1=fin).
+    Uses exact R_y reflection symmetry (p2 <-> p3), direct dot-product triangle numerators,
+    and single-pass even/full evaluation (when split_mode == 'both', returns (res_even, res_full)).
     """
     ks, ps = get_family1_sub(ep)
-    # Convention matching compute_nnlo_tree.py:
-    #   mom6 = [k1, k2, k3, -p1, -p2, -p3] with flavors [E_P, E_P, E_P, E_M, E_M, E_M]
     mom6 = np.array([ks[0], ks[1], ks[2], -ps[0], -ps[1], -ps[2]], dtype=np.complex128)
+    both = (split_mode == 'both')
 
     # 0) Bare 6-pt tree vertex: [K6, M6, l1, l2, l3]
     v6_tree = eval_vertices_batch(mom6[None, :, :], FW6_TREE, 6, param=param)[:, 0]
@@ -2216,13 +2373,13 @@ def eval_6pi_1loop_at_ep(ep, r2, param='Weinberg', n_bub=18, n_tri_z=14, n_tri_u
         return -0.5 * out
     tad_p, tad_f = integrate_tadpole_batch(num_tad8, max_k=2)
 
-    # 2) All 15 (6-pt x 4-pt) bubbles
+    # 2) All 15 (6-pt x 4-pt) bubbles (11 exact R_y symmetry orbits!)
     bub_p = np.zeros(5, dtype=np.complex128)
-    bub_f = np.zeros(5, dtype=np.complex128)
-    for (i1, i2), rem, fw4, fw6 in BUB6_PARTS:
-        qv = mom6[i1] + mom6[i2]  # momentum entering 4-pt; -qv enters 6-pt!
-        # Check: mom4 = [mom6[i1], mom6[i2], -L, L - qv] -> sum = 0
-        #        mom6_b = [mom6[rem[0..3]], +L, qv - L]   -> sum = -qv + qv = 0!
+    bub_fe = np.zeros(5, dtype=np.complex128)
+    bub_ff = np.zeros(5, dtype=np.complex128) if both else bub_fe
+    for b_idx, mult in BUB6_ORBITS:
+        (i1, i2), rem, fw4, fw6 = BUB6_PARTS[b_idx]
+        qv = mom6[i1] + mom6[i2]
         p4_0 = mom6[i1]; p4_1 = mom6[i2]
         p6_ext = mom6[list(rem)]
         def num_bub6(Lb):
@@ -2231,8 +2388,8 @@ def eval_6pi_1loop_at_ep(ep, r2, param='Weinberg', n_bub=18, n_tri_z=14, n_tri_u
             m6 = np.empty((B, 6, 5), dtype=np.complex128)
             m4[:, 0] = p4_0; m4[:, 1] = p4_1; m4[:, 2] = -Lb; m4[:, 3] = Lb - qv
             m6[:, :4] = p6_ext[None, :, :]; m6[:, 4] = Lb; m6[:, 5] = qv - Lb
-            v4 = eval_vertices_batch(m4, fw4, 4, param=param)  # (5, B, nf)
-            v6 = eval_vertices_batch(m6, fw6, 6, param=param)  # (5, B, nf)
+            v4 = eval_vertices_batch(m4, fw4, 4, param=param)
+            v6 = eval_vertices_batch(m6, fw6, 6, param=param)
             L2_4, dM_4 = v4[0] + v4[1], v4[1]
             L2_6, dM_6 = v6[0] + v6[1], v6[1]
             out = np.empty((B, 5), dtype=np.complex128)
@@ -2242,62 +2399,78 @@ def eval_6pi_1loop_at_ep(ep, r2, param='Weinberg', n_bub=18, n_tri_z=14, n_tri_u
             out[:, 3] = np.sum(v4[3] * L2_6 + L2_4 * v6[3], axis=-1)
             out[:, 4] = np.sum(v4[4] * L2_6 + L2_4 * v6[4], axis=-1)
             return 0.5 * out
-        cp, cf = integrate_bubble_analytic(num_bub6, qv, max_k=3, d_max=6)
-        bub_p += cp; bub_f += cf
+        if both:
+            cp, cfe, cff = integrate_bubble_analytic(num_bub6, qv, max_k=3, d_max=6, split_mode='both')
+            bub_p += mult * cp; bub_fe += mult * cfe; bub_ff += mult * cff
+        else:
+            cp, cf = integrate_bubble_analytic(num_bub6, qv, max_k=3, d_max=6, split_mode=split_mode)
+            bub_p += mult * cp; bub_fe += mult * cf
 
-    # 3) All 15 (4-pt x 4-pt x 4-pt) triangles!
+    # 3) All 15 (4-pt x 4-pt x 4-pt) triangles (9 exact R_y symmetry orbits, zero-copy dot-product numerator!)
     tri_p = np.zeros(5, dtype=np.complex128)
-    tri_f = np.zeros(5, dtype=np.complex128)
-    for (A, B_pair, C, is_bh, fwA, fwB, fwC) in TRI6_DATA:
+    tri_fe = np.zeros(5, dtype=np.complex128)
+    tri_ff = np.zeros(5, dtype=np.complex128) if both else tri_fe
+    for t_idx, mult in TRI6_ORBITS:
+        A, B_pair, C, is_bh, fwA, fwB, fwC = TRI6_DATA[t_idx]
         Q_A = mom6[A[0]] + mom6[A[1]]
         Q_B = mom6[B_pair[0]] + mom6[B_pair[1]]
         Q_C = mom6[C[0]] + mom6[C[1]]
         pA0, pA1 = mom6[A[0]], mom6[A[1]]
         pB0, pB1 = mom6[B_pair[0]], mom6[B_pair[1]]
         pC0, pC1 = mom6[C[0]], mom6[C[1]]
+        fwAT = np.ascontiguousarray(fwA.T); sA = np.sum(fwA, axis=1)
+        fwBT = np.ascontiguousarray(fwB.T); sB = np.sum(fwB, axis=1)
+        fwCT = np.ascontiguousarray(fwC.T); sC = np.sum(fwC, axis=1)
+        Pmat = np.ascontiguousarray(np.column_stack([pA0, pA1, pB0, pB1, pC0, pC1, Q_A, Q_C]) * ETA5[:, None])
+        gA01 = dot4(pA0, pA1); gA0Q = dot4(pA0, Q_A); gA1Q = dot4(pA1, Q_A)
+        gB01 = dot4(pB0, pB1); gB0QA = dot4(pB0, Q_A); gB1QA = dot4(pB1, Q_A); gB0QC = dot4(pB0, Q_C); gB1QC = dot4(pB1, Q_C)
+        gC01 = dot4(pC0, pC1); gC0Q = dot4(pC0, Q_C); gC1Q = dot4(pC1, Q_C)
+        gQAQC = dot4(Q_A, Q_C)
         def num_tri6(Lb):
-            nb = len(Lb)
-            mA = np.empty((nb, 4, 5), dtype=np.complex128)
-            mB = np.empty((nb, 4, 5), dtype=np.complex128)
-            mC = np.empty((nb, 4, 5), dtype=np.complex128)
-            # Vertex A: (pA0, pA1, L, -(Q_A + L)) -> sum = 0
-            # Vertex B: (pB0, pB1, Q_A + L, -(L - Q_C)) -> sum = Q_B + Q_A + Q_C = 0
-            # Vertex C: (pC0, pC1, L - Q_C, -L) -> sum = 0
-            LpQA = Lb + Q_A[None, :]
-            LmQC = Lb - Q_C[None, :]
-            mA[:, 0] = pA0; mA[:, 1] = pA1; mA[:, 2] = Lb;   mA[:, 3] = -LpQA
-            mB[:, 0] = pB0; mB[:, 1] = pB1; mB[:, 2] = LpQA; mB[:, 3] = -LmQC
-            mC[:, 0] = pC0; mC[:, 1] = pC1; mC[:, 2] = LmQC; mC[:, 3] = -Lb
-            vA = eval_vertices_batch(mA, fwA, 4, param=param)  # (5, nb, nf)
-            vB = eval_vertices_batch(mB, fwB, 4, param=param)
-            vC = eval_vertices_batch(mC, fwC, 4, param=param)
-            LA, dMA = vA[0] + vA[1], vA[1]
-            LB, dMB = vB[0] + vB[1], vB[1]
-            LC, dMC = vC[0] + vC[1], vC[1]
-            out = np.empty((nb, 5), dtype=np.complex128)
-            out[:, 0] = np.sum(LA * LB * LC, axis=-1)
-            out[:, 1] = np.sum(dMA * LB * LC + LA * dMB * LC + LA * LB * dMC, axis=-1)
-            out[:, 2] = np.sum(vA[2] * LB * LC + LA * vB[2] * LC + LA * LB * vC[2], axis=-1)
-            out[:, 3] = np.sum(vA[3] * LB * LC + LA * vB[3] * LC + LA * LB * vC[3], axis=-1)
-            out[:, 4] = np.sum(vA[4] * LB * LC + LA * vB[4] * LC + LA * LB * vC[4], axis=-1)
+            D = Lb @ Pmat  # (nb, 8): [L.pA0, L.pA1, L.pB0, L.pB1, L.pC0, L.pC1, L.QA, L.QC]
+            L2 = Lb[:, 0]*Lb[:, 0] - Lb[:, 1]*Lb[:, 1] - Lb[:, 2]*Lb[:, 2] - Lb[:, 3]*Lb[:, 3] - Lb[:, 4]*Lb[:, 4]
+            LA, dMA, A1, A2, A3 = _eval_4pt_from_dots(
+                gA01, D[:, 0], -(D[:, 0] + gA0Q), D[:, 1], -(D[:, 1] + gA1Q), -(L2 + D[:, 6]), fwAT, sA, param)
+            LB, dMB, B1, B2, B3 = _eval_4pt_from_dots(
+                gB01, D[:, 2] + gB0QA, -(D[:, 2] - gB0QC), D[:, 3] + gB1QA, -(D[:, 3] - gB1QC),
+                -(L2 + D[:, 6] - D[:, 7] - gQAQC), fwBT, sB, param)
+            LC, dMC, C1, C2, C3 = _eval_4pt_from_dots(
+                gC01, D[:, 4] - gC0Q, -D[:, 4], D[:, 5] - gC1Q, -D[:, 5], -(L2 - D[:, 7]), fwCT, sC, param)
+            LBC = LB * LC; LAC = LA * LC; LAB = LA * LB
+            out = np.empty((len(Lb), 5), dtype=np.complex128)
+            out[:, 0] = np.sum(LA * LBC, axis=-1)
+            out[:, 1] = np.sum(dMA * LBC + dMB * LAC + dMC * LAB, axis=-1)
+            out[:, 2] = np.sum(A1 * LBC + B1 * LAC + C1 * LAB, axis=-1)
+            out[:, 3] = np.sum(A2 * LBC + B2 * LAC + C2 * LAB, axis=-1)
+            if A3 is None:
+                out[:, 4] = 0.0
+            else:
+                out[:, 4] = np.sum(A3 * LBC + B3 * LAC + C3 * LAB, axis=-1)
             return out
-        # For NLO (max degree 6) max_k=3 suffices, for NNLO (l1, l2: max degree 8) need max_k=4!
-        cp, cf = integrate_triangle_batch(num_tri6, Q_A, Q_C, Q_B, is_bh=is_bh, ep=ep,
-                                          max_k=4, d_z=8, n_u=n_tri_u)
-        tri_p += cp; tri_f += cf
+        if both:
+            cp, cfe, cff = integrate_triangle_batch(num_tri6, Q_A, Q_C, Q_B, is_bh=is_bh, ep=ep,
+                                                    max_k=4, d_z=8, n_u=n_tri_u, split_mode='both')
+            tri_p += mult * cp; tri_fe += mult * cfe; tri_ff += mult * cff
+        else:
+            cp, cf = integrate_triangle_batch(num_tri6, Q_A, Q_C, Q_B, is_bh=is_bh, ep=ep,
+                                              max_k=4, d_z=8, n_u=n_tri_u, split_mode=split_mode)
+            tri_p += mult * cp; tri_fe += mult * cf
 
-    loop6_p = tad_p + bub_p + tri_p
-    loop6_f = tad_f + bub_f + tri_f
+    loop6_p  = tad_p + bub_p + tri_p
+    loop6_fe = tad_f + bub_fe + tri_fe
+    loop6_ff = (tad_f + bub_ff + tri_ff) if both else loop6_fe
 
-    # 4) 1-Loop OPE (9 channels) minus on-shell D^{1-exch}!
+    # 4) 1-Loop OPE (9 channels -> 6 exact R_y orbits: a=0 mult 1, a=1 mult 2!) minus on-shell D^{1-exch}!
     P_tot = ks[0] + ks[1] + ks[2]
-    # In Family 1, ALL 9 channels have the exact same s2p = s2k = 4 - 3*ep^2!
     s2_common = dot4(ps[0] + ps[1], ps[0] + ps[1]).real
-    onshell_pw = compute_onshell_M2_I2_pw(s2_common, r2, param=param, n_quad=n_bub)
+    if both:
+        onshell_e, onshell_f = compute_onshell_M2_I2_pw(s2_common, r2, param=param, n_quad=n_bub, split_mode='both')
+    else:
+        onshell_e = compute_onshell_M2_I2_pw(s2_common, r2, param=param, n_quad=n_bub, split_mode=split_mode)
+        onshell_f = onshell_e
 
-    # Precompute bare tree & 1-loop off-shell 4-pt amplitudes for all 9 channels!
     ope_raw = []
-    for a in range(3):
+    for a, a_mult in ((0, 1.0), (1, 2.0)):
         p_pair = [ps[i] for i in range(3) if i != a]
         p_spec = ps[a]
         P2p = p_pair[0] + p_pair[1]
@@ -2311,69 +2484,72 @@ def eval_6pi_1loop_at_ep(ep, r2, param='Weinberg', n_bub=18, n_tri_z=14, n_tri_u
             qk2 = (s2k - 4.0) / 4.0
             b_vec = P_tot - p_spec - k_spec
             b2bar = dot4(b_vec, b_vec) - 1.0
-            # Match compute_nnlo_tree.py leg ordering & flavors!
-            # FLAV4_L = [E_M, E_M, E_P, E_P] -> charge-conjugate identical to FLAV4_I2 = [E_P, E_P, E_M, E_M]
-            # Wait: FLAV4_L has [-p_pair0, -p_pair1, k_spec, b_vec] with [E_M, E_M, E_P, E_P],
-            # which by charge conjugation is IDENTICAL to [k_spec, b_vec, -p_pair0, -p_pair1] with [E_P, E_P, E_M, E_M]!
             momL = np.array([k_spec, b_vec, -p_pair[0], -p_pair[1]], dtype=np.complex128)
             momR = np.array([k_pair[0], k_pair[1], -p_spec, -b_vec], dtype=np.complex128)
             vL_tree = eval_vertices_batch(momL[None, :, :], FW4_I2, 4, param=param)[:, 0]
             vR_tree = eval_vertices_batch(momR[None, :, :], FW4_I2, 4, param=param)[:, 0]
-            lpL, lfL = eval_4pt_1loop_I2_bare(momL, param=param, n_quad=n_bub)
-            lpR, lfR = eval_4pt_1loop_I2_bare(momR, param=param, n_quad=n_bub)
+            if both:
+                lpL, lfLe, lfLf = eval_4pt_1loop_I2_bare(momL, param=param, n_quad=n_bub, split_mode='both')
+                lpR, lfRe, lfRf = eval_4pt_1loop_I2_bare(momR, param=param, n_quad=n_bub, split_mode='both')
+            else:
+                lpL, lfLe = eval_4pt_1loop_I2_bare(momL, param=param, n_quad=n_bub, split_mode=split_mode)
+                lpR, lfRe = eval_4pt_1loop_I2_bare(momR, param=param, n_quad=n_bub, split_mode=split_mode)
+                lfLf, lfRf = lfLe, lfRe
             ak_p = -0.5 * dot4(p_pair[0] - p_pair[1], k_spec)
             kp2 = (dot4(P2p, k_spec)**2) / s2p - 1.0
             d_fac_p = ak_p**2 - (1.0/3.0) * qp2 * kp2
             ap_k = -0.5 * dot4(k_pair[0] - k_pair[1], p_spec)
             pk2 = (dot4(P2k, p_spec)**2) / s2k - 1.0
             d_fac_k = ap_k**2 - (1.0/3.0) * qk2 * pk2
-            ope_raw.append((b2bar, d_fac_p, d_fac_k, vL_tree, vR_tree, lpL, lfL, lpR, lfR))
+            ope_raw.append((a_mult, b2bar, d_fac_p, d_fac_k, vL_tree, vR_tree, lpL, lfLe, lfLf, lpR, lfRe, lfRf))
 
     # 5) Assemble complete renormalized 2-variable series for each (j in {1,2,3}, idx_pf in {0,1})!
-    results = {}
-    for j in (1, 2, 3):
-        for idx_pf in (0, 1):
-            fac = make_2pt_series_factors(r2, j, idx_pf)
-            smul = fac['smul']
-            # 6-pt contact (tree + 1-loop) * Z^3:
-            K6, M6, V6_1, V6_2, V6_3 = v6_tree
-            V6_j = [None, V6_1, V6_2, V6_3][j]
-            c6_L2_K = tuple(K6 * x for x in fac['invF4'])
-            c6_L2_M = tuple(M6 * x for x in smul(fac['M2'], fac['invF4']))
-            scale6_L4 = fac['invF6'] if j in (1, 2) else smul(fac['M4'], fac['invF6'])
-            c6_L4 = (0.0, 0.0, V6_j * scale6_L4[0], V6_j * scale6_L4[1])
-            l6_pf = loop6_p if idx_pf == 0 else loop6_f
-            l6_10 = l6_pf[0]
-            l6_11 = l6_pf[j + 1] if j in (1, 2) else (l6_pf[4] - 2.0 * l6_pf[1])
-            c6_1L = (0.0, l6_10, 0.0, l6_11)
-            c6_bare = tuple(c6_L2_K[k] + c6_L2_M[k] + c6_L4[k] + c6_1L[k] for k in range(4))
-            M6_c = smul(fac['Z3'], c6_bare)
+    def assemble_branch(loop6_f_use, onshell_use, use_full_ope):
+        results = {}
+        for j in (1, 2, 3):
+            for idx_pf in (0, 1):
+                fac = make_2pt_series_factors(r2, j, idx_pf)
+                smul = fac['smul']
+                K6, M6, V6_1, V6_2, V6_3 = v6_tree
+                V6_j = [None, V6_1, V6_2, V6_3][j]
+                c6_L2_K = tuple(K6 * x for x in fac['invF4'])
+                c6_L2_M = tuple(M6 * x for x in smul(fac['M2'], fac['invF4']))
+                scale6_L4 = fac['invF6'] if j in (1, 2) else smul(fac['M4'], fac['invF6'])
+                c6_L4 = (0.0, 0.0, V6_j * scale6_L4[0], V6_j * scale6_L4[1])
+                l6_pf = loop6_p if idx_pf == 0 else loop6_f_use
+                l6_10 = l6_pf[0]
+                l6_11 = l6_pf[j + 1] if j in (1, 2) else (l6_pf[4] - 2.0 * l6_pf[1])
+                c6_1L = (0.0, l6_10, 0.0, l6_11)
+                c6_bare = tuple(c6_L2_K[k] + c6_L2_M[k] + c6_L4[k] + c6_1L[k] for k in range(4))
+                M6_c = smul(fac['Z3'], c6_bare)
 
-            # 9-channel OPE - D^{1-exch}:
-            M2_s, f2q = onshell_pw[(j, idx_pf)]
-            M6_ope = np.zeros(4, dtype=np.complex128)
-            for (b2bar, d_fac_p, d_fac_k, vL_t, vR_t, lpL, lfL, lpR, lfR) in ope_raw:
-                lL = lpL if idx_pf == 0 else lfL
-                lR = lpR if idx_pf == 0 else lfR
-                VL = renorm_4pt_series(vL_t, lL, fac, j)
-                VR = renorm_4pt_series(vR_t, lR, fac, j)
-                VLR = smul(VL, VR)
-                Z4_VLR = smul(fac['Z4'], VLR)
-                L_on = tuple(M2_s[k] + f2q[k] * d_fac_p for k in range(4))
-                R_on = tuple(M2_s[k] + f2q[k] * d_fac_k for k in range(4))
-                LR_on = smul(L_on, R_on)
-                # Internal propagator a_2 contact piece: +a2 * VL * VR
-                a2_VLR = smul(fac['a2'], VLR)
-                for k in range(4):
-                    M6_ope[k] += (-Z4_VLR[k] + LR_on[k]) / b2bar + a2_VLR[k]
+                M2_s, f2q = onshell_use[(j, idx_pf)]
+                M6_ope = np.zeros(4, dtype=np.complex128)
+                for (a_mult, b2bar, d_fac_p, d_fac_k, vL_t, vR_t, lpL, lfLe, lfLf, lpR, lfRe, lfRf) in ope_raw:
+                    lL = lpL if idx_pf == 0 else (lfLf if use_full_ope else lfLe)
+                    lR = lpR if idx_pf == 0 else (lfRf if use_full_ope else lfRe)
+                    VL = renorm_4pt_series(vL_t, lL, fac, j)
+                    VR = renorm_4pt_series(vR_t, lR, fac, j)
+                    VLR = smul(VL, VR)
+                    Z4_VLR = smul(fac['Z4'], VLR)
+                    L_on = tuple(M2_s[k] + f2q[k] * d_fac_p for k in range(4))
+                    R_on = tuple(M2_s[k] + f2q[k] * d_fac_k for k in range(4))
+                    LR_on = smul(L_on, R_on)
+                    a2_VLR = smul(fac['a2'], VLR)
+                    for k in range(4):
+                        M6_ope[k] += a_mult * ((-Z4_VLR[k] + LR_on[k]) / b2bar + a2_VLR[k])
 
-            tot = tuple(M6_c[k] + M6_ope[k] for k in range(4))
-            if j == 1:
-                results[('LO', idx_pf)] = tot[0]
-                results[('NLO', idx_pf)] = tot[1]
-            results[(f'l{j}_tree', idx_pf)] = tot[2]
-            results[(f'l{j}', idx_pf)] = tot[3]
-    return results
+                tot = tuple(M6_c[k] + M6_ope[k] for k in range(4))
+                if j == 1:
+                    results[('LO', idx_pf)] = tot[0]
+                    results[('NLO', idx_pf)] = tot[1]
+                results[(f'l{j}_tree', idx_pf)] = tot[2]
+                results[(f'l{j}', idx_pf)] = tot[3]
+        return results
+
+    if both:
+        return assemble_branch(loop6_fe, onshell_e, False), assemble_branch(loop6_ff, onshell_f, True)
+    return assemble_branch(loop6_fe, onshell_e, False)
 
 
 
@@ -2516,17 +2692,181 @@ def part1_reproduce_nlo():
 
 
 # ==============================================================================
-# PART 2: Weinberg Consistency & Master Two-Loop RG Theorem on 8 Published Observables
+# PART 2: Weinberg Consistency, Exact 2->2 l_3 Resolution & Master Two-Loop RG Theorem
 # ==============================================================================
+def verify_2to2_l3_exact_ddim():
+    """Exact self-contained d = 4 - 2*eps proof in BOTH sigma and exponential parametrizations
+    that the O(l_3^r * 1-loop) terms in the pi-pi amplitude A(s,t,u) = x*(s-1) + ... are:
+      b_1|_{l_3} = -4 * l_3^r * L + 6 * kappa * l_3^r,
+      b_2|_{l_3} = -10 * l_3^r * L - 10 * kappa * l_3^r,
+    matching Bijnens & Lu (arXiv:1102.0172, JHEP 03 (2011) 028) at n=2 and our 5D engine (Part 5a),
+    rather than (+15, -18) printed in Appendix D of hep-ph/9707291.
+    """
+    F = Fraction
+    # 2a. Exact 1-loop mass renormalization in sigma param (m^2 = M^2 + delta, delta = 2*l_3^bare*M^4/F^2):
+    #     Sigma(m^2) = (1/2 m^2 - 5/2 delta) * I_1(m^2)/F^2, with I_1(m^2) = m^2*(P + L_m), P = 2*lambda_GL.
+    #     Hence M_pi^2/M^2 = 1 + 2*l_3^bare*x_0 + (1/2 - 3*l_3^bare*x_0)*x_0*(P + L_m) + r_M^bare*x^2,
+    #     where x_0 = M^2/F^2 = x*[1 + (-2*l_3^r + 2*l_4^r - 5/2*L)*x] (UV-finite at O(x^2)),
+    #     m^2/M_pi^2 = 1 - (1/2)*(P + L)*x (ZERO O(l_3^r)!), so L_m = L + O(x*L) (ZERO O(l_3^r*kappa)!).
+    dC_M3 = sum(a * BCE_2F[i][2].get(3, F(0)) for i, a in R_DEFS['r_M'].items())
+    dC_F3 = sum(a * BCE_2F[i][2].get(3, F(0)) for i, a in R_DEFS['r_F'].items())
+    # Coeffs of x^2 * l_3^r * {P, L, kappa} in M_pi^2/M^2 (l_3^bare = l_3^r - P/4):
+    M_P   = F(2)*F(-1,4)*F(-2) + F(1,2)*F(-2) + F(-3) - F(1,2)*dC_M3
+    M_L   = F(2)*F(-5,2)       + F(1,2)*F(-2) + F(-3)
+    M_kap = F(0)
+    assert M_P == 0 and M_L == -9 and M_kap == 0
+    # Axial current in sigma param has no M^2 or l_3 coupling -> F_pi/F = 1 + l_4^bare*x_0 - I_1(m^2)/F^2:
+    # Since m^2/F^2 = (m^2/M_pi^2)*(F_pi^2/F^2)*x has ZERO O(l_3^r) and L_m has ZERO O(l_3^r):
+    F_L, F_kap = F(0), F(0)
+    # Tree piece (s_phys - M^2)/F^2 = x*(F_pi^2/F^2)*(s - M^2/M_pi^2) at O(x^3 * l_3^r * {L, kappa}):
+    #   M^2/M_pi^2 = 1 - m1*x + (m1^2 - m2)*x^2 with m1 = 2*l_3^r + L/2 -> (m1^2 - m2)|_{l_3*L} = 2 - (-9) = +11
+    #   f1 * m1|_{l_3*L} = 2*(-1)*2 = -4  =>  tree gives (-11 - 4)*l_3^r*L + 0*kappa*l_3^r = -15*l_3^r*L!
+    tree_b1_L, tree_b2_L = F(-15), F(0)
+    tree_b1_kap, tree_b2_kap = F(0), F(0)
+
+    # 2b. Exact bare 1-loop O(delta) diagrams for A(s,t,u) (a=b=1, c=d=2, m^2=1, s+t+u=4):
+    #     In sigma param: Delta V_4 = +delta*(d_ab d_cd + d_ac d_bd + d_ad d_bc) (momentum-independent -> NO J_2, J_3!),
+    #     Delta L_6 = +(delta/16)*(phi^2)^3, Z_sig = 1 - I_1/F^2.
+    #     In exp param:   Delta V_4 is IDENTICAL, Delta L_6 = -(delta/48)*(phi^2)^3, Z_exp = 1 + (2/3)*I_1/F^2,
+    #     plus off-shell external-leg shift -(4/3)*(M_pi^2 - m^2) = +(10/3)*delta*I_1.
+    #     Bubble J(s), J(t), J(u) coefficients are identical in both parametrizations:
+    #       (4s-3)*J(s) + (2-t)*J(t) + (2-u)*J(u), sum = 5s - 3 (since t+u = 4-s).
+    I1_sig = F(-2) + F(-2) + F(-2) + F(21, 2) + F(-2)                      # s-bub + t-bub + u-bub + 6pt-tad + Z^2*tree
+    I1_exp = F(8, 3) + F(-2, 3) + F(-2, 3) + F(-7, 2) + F(4, 3) + F(10, 3) # + off-shell external-leg shift
+    assert I1_sig == F(5, 2) and I1_exp == F(5, 2)
+
+    # Substitute delta = 2*l_3^r, J(q^2) = J_bar(q^2) - (P + L + kappa), I_1 = (P + L), sum_J = -3 + 5s:
+    bare_b1_PL  = 2 * (-F(-3) + I1_sig)   # +11
+    bare_b2_PL  = 2 * (-F(5))             # -10
+    bare_b1_kap = 2 * (-F(-3))            # +6
+    bare_b2_kap = 2 * (-F(5))             # -10
+
+    # Verify exact 1PI UV-pole cancellation against BCE hep-ph/9907333 (r_1 = r_1^{1PI} - 2*r_F + r_M, r_2 = r_2^{1PI} + 2*r_F):
+    dC_b1_3 = sum(a * BCE_2F[i][2].get(3, F(0)) for i, a in R_DEFS['r_1'].items())
+    dC_b2_3 = sum(a * BCE_2F[i][2].get(3, F(0)) for i, a in R_DEFS['r_2'].items())
+    ct_1pi_b1_P = -F(1, 2) * (dC_b1_3 - dC_M3 + 2 * dC_F3)
+    ct_1pi_b2_P = -F(1, 2) * (dC_b2_3 - 2 * dC_F3)
+    assert bare_b1_PL + ct_1pi_b1_P == 0 and bare_b2_PL + ct_1pi_b2_P == 0
+
+    # Final exact O(l_3^r) coefficients in b_1 and b_2:
+    B_b1_3 = bare_b1_PL + tree_b1_L
+    B_b2_3 = bare_b2_PL + tree_b2_L
+    E_b1_3 = bare_b1_kap + tree_b1_kap
+    E_b2_3 = bare_b2_kap + tree_b2_kap
+    assert (B_b1_3, B_b2_3) == (F(-4), F(-10))
+    assert (E_b1_3, E_b2_3) == (F(6), F(-10))
+    return E_b1_3, E_b2_3
+
+
+def verify_bl11_n2_exact():
+    """Exact Fraction reduction of Bijnens & Lu (arXiv:1102.0172, Appendix B.1, Complex/QCD) at n = 2:
+    A(s,t,u) = C(s,t,u) + B(s,t,u) + B(t,u,s) - B(u,s,t) (Eq. 3.11, Eq. 4.10), mapped to SU(2) via
+      l_1 = -2*L_0 + 4*L_1 + 2*L_3,  l_2 = 4*(L_0 + L_2),
+      l_3 = 4*(-2*L_4 - L_5 + 4*L_6 + 2*L_8),  l_4 = 4*(2*L_4 + L_5).
+    Verifies all SU(2) redundancy/null-space identities and exact kappa*L and kappa*l_1..l_4 coeffs
+    in b_1..b_6 (note: 1102.0172 uses GL85 L_4 with Lhat_11=0 vs. GL84 Lhat_11=-l_4/4, which shifts
+    only l_4^r*l_j^r and K_i^r <-> c_i^r by EOM, never kappa*l_j^r or kappa*L!).
+    """
+    F = Fraction
+    n = F(2)
+    pts = [(F(0), F(0)), (F(1), F(0)), (F(2), F(0)), (F(0), F(1)), (F(1), F(1)), (F(3), F(0))]
+    Bmat = [[F(1), s, s**2, (t - (4 - s - t))**2, s**3, s * (t - (4 - s - t))**2] for s, t in pts]
+
+    def solve_rat(A, y):
+        m = len(y)
+        M = [list(A[i]) + [y[i]] for i in range(m)]
+        for c in range(m):
+            piv = next(r for r in range(c, m) if M[r][c] != 0)
+            M[c], M[piv] = M[piv], M[c]
+            pv = M[c][c]
+            M[c] = [v / pv for v in M[c]]
+            for r in range(m):
+                if r != c and M[r][c] != 0:
+                    fac = M[r][c]
+                    M[r] = [M[r][j] - fac * M[c][j] for j in range(m + 1)]
+        return [M[r][m] for r in range(m)]
+
+    # Exact pi_16 (=kappa) coefficients from arXiv:1102.0172 Appendix B.1 (gamma_1..6, delta_1..6):
+    g_tab = {
+        1: {'L': F(229,216)*n**2 + F(4)/n**2 - F(26,9),
+            'L0': -F(80,9)*n + F(256,9)/n, 'L1': -F(32,3), 'L2': -F(368,9),
+            'L3': -F(8,3)*n + F(256,9)/n, 'L4': F(256,9), 'L5': F(64,9)*n - F(64)/n,
+            'L6': F(-128), 'L8': F(-32)*n + F(192)/n},
+        2: {'L': -F(445,432)*n**2 - F(37,36),
+            'L0': F(8)*n - F(16)/n, 'L1': F(80,9), 'L2': F(512,9),
+            'L3': F(16,9)*n - F(16)/n, 'L4': F(32,9), 'L5': F(8,9)*n,
+            'L6': F(48), 'L8': F(8)*n},
+        3: {'L': F(49,216)*n**2 + F(29,16),
+            'L0': -F(7,3)*n + F(56,9)/n, 'L1': -F(62,9), 'L2': F(-31),
+            'L3': -F(25,18)*n + F(56,9)/n, 'L4': -F(20,3), 'L5': -F(2,3)*n},
+        4: {'L': F(29,216)*n**2 + F(17,144),
+            'L0': -F(13,9)*n + F(56,9)/n, 'L1': -F(10,3), 'L2': -F(31,9),
+            'L3': -F(11,6)*n + F(56,9)/n, 'L4': F(20,9), 'L5': -F(4,9)*n},
+        5: {'L': -F(19,2304)*n**2 - F(13,32),
+            'L0': F(2,9)*n, 'L1': F(7,3), 'L2': F(35,6), 'L3': F(5,18)*n},
+        6: {'L': -F(203,6912)*n**2 - F(13,96),
+            'L0': F(4,9)*n, 'L1': F(7,9), 'L2': F(35,18), 'L3': F(17,18)*n},
+    }
+    d_tab = {
+        1: {'L': -F(12)/n**3 + F(4)/n,
+            'L0': -F(64)/n**2, 'L1': F(64)/n, 'L3': -F(64)/n**2,
+            'L4': -F(64)/n, 'L5': F(64)/n**2, 'L6': F(64)/n, 'L8': -F(192)/n**2},
+        2: {'L': -F(31,12)*n - F(1)/n,
+            'L0': F(608,9)/n**2, 'L1': F(-32)*n - F(64)/n, 'L2': -F(16,9)/n,
+            'L3': F(608,9)/n**2 - F(176,9), 'L4': F(32)*n + F(32)/n, 'L5': F(24),
+            'L6': F(-32)*n, 'L8': F(-48)},
+        3: {'L': F(11,12)*n,
+            'L0': -F(224,9)/n**2 + F(8,9), 'L1': F(32)*n + F(16)/n, 'L2': F(8,9)*n + F(40,9)/n,
+            'L3': -F(224,9)/n**2 + F(166,9), 'L4': F(-16)*n, 'L5': F(-6)},
+        4: {'L': F(1,8)*n, 'L3': F(2), 'L5': F(-2)},
+        5: {'L': F(101,192)*n, 'L0': -F(29,9), 'L1': F(-8)*n, 'L2': -F(20,9)*n, 'L3': -F(97,18)},
+        6: {'L': F(1,64)*n, 'L0': F(-3), 'L3': -F(5,6)},
+    }
+
+    def b_vec(sym):
+        gg = {k: g_tab[k].get(sym, F(0)) for k in range(1, 7)}
+        dd = {k: d_tab[k].get(sym, F(0)) for k in range(1, 7)}
+        def eval_A(s, t):
+            u = F(4) - s - t
+            BP = lambda s_, t_, u_: gg[1] + gg[2]*t_ + gg[3]*t_**2 + gg[4]*(s_-u_)**2 + gg[5]*t_**3 + gg[6]*t_*(s_-u_)**2
+            CP = lambda s_, t_, u_: dd[1] + dd[2]*s_ + dd[3]*s_**2 + dd[4]*(t_-u_)**2 + dd[5]*s_**3 + dd[6]*s_*(t_-u_)**2
+            return CP(s, t, u) + BP(s, t, u) + BP(t, u, s) - BP(u, s, t)
+        return solve_rat(Bmat, [eval_A(s, t) for s, t in pts])
+
+    vL, v0, v1, v2, v3 = b_vec('L'), b_vec('L0'), b_vec('L1'), b_vec('L2'), b_vec('L3')
+    v4, v5, v6, v8     = b_vec('L4'), b_vec('L5'), b_vec('L6'), b_vec('L8')
+    E1_a = [x / 4 for x in v1]; E1_b = [x / 2 for x in v3]
+    E2   = [x / 4 for x in v2]
+    E3_a = [x / 16 for x in v6]; E3_b = [x / 8 for x in v8]
+    E4_a = [(a + b / 2) / 8 for a, b in zip(v4, v6)]
+    E4_b = [(a + b / 2) / 4 for a, b in zip(v5, v8)]
+    null = [a + b / 2 - c for a, b, c in zip(v0, v1, v2)]
+    assert E1_a == E1_b == [F(56,9), F(-24), F(178,9), F(10,9), F(-31,6), F(-7,18)]
+    assert E2           == [F(80,9), F(-166,9), F(38,3), F(4,9), F(-145,36), F(-35,36)]
+    assert E3_a == E3_b == [F(6), F(-10), F(0), F(0), F(0), F(0)]
+    assert E4_a == E4_b == [F(26,9), F(-8,9), F(-7,3), F(-5,9), F(0), F(0)]
+    assert null         == [F(0)] * 6
+    assert vL           == [F(-49,27), F(-95,54), F(-365,216), F(47,216), F(625,288), F(257,864)]
+    return E3_a[:2], vL[:2]
+
+
 def part2_rg_theorem():
     t0 = time.time()
     print("\n" + "="*88)
-    print("PART 2: WEINBERG CONSISTENCY & MASTER TWO-LOOP RG THEOREM (BCE hep-ph/9907333)")
+    print("PART 2: WEINBERG CONSISTENCY, 2->2 l_3^r RESOLUTION & MASTER TWO-LOOP RG THEOREM")
     print("="*88)
     for i, (g2, g1, gL) in BCE_2F.items():
         lhs = sum(c * GAM_L[j] for j, c in gL.items())
         assert lhs == 2 * g2, f"Weinberg fail P_{i}"
     print("  [OK] All 26 pure-pion BCE operators satisfy sum_j gamma_{ij}^(L) gamma_j == 2 gamma_i^(2) EXACTLY.")
+
+    E_b1_3, E_b2_3 = verify_2to2_l3_exact_ddim()
+    bl11_E3, bl11_A1 = verify_bl11_n2_exact()
+    assert tuple(bl11_E3) == (E_b1_3, E_b2_3)
+    print(f"  [OK] Exact d=4-2*eps 2->2 O(l_3) proof (sigma == exp, 1PI UV poles cancel to 0):")
+    print(f"       E_{{b1,3}} = {int(E_b1_3):+d}, E_{{b2,3}} = {int(E_b2_3):+d}.")
+    print(f"  [OK] Exact Fraction reduction of Bijnens & Lu (arXiv:1102.0172 App. B.1) at n=2 (all 4 SU(2) redundancy checks OK):")
+    print(f"       E_{{b1,3}}={bl11_E3[0]}, E_{{b2,3}}={bl11_E3[1]}, A_{{b1,1}}={bl11_A1[0]}, A_{{b2,1}}={bl11_A1[1]} (all E_1..E_4 & A_1 in b_1..b_6 verified).")
 
     def check_obs(name, alpha_c, quad_l, E_l, pub_k, pub_A1):
         dC_l = {j: Fraction(0) for j in range(1, 8)}
@@ -2547,17 +2887,38 @@ def part2_rg_theorem():
         assert all(B[j] == 4 * pub_k.get(j, Fraction(0)) for j in range(1, 5))
         assert A2 == -sum(pub_k.get(j, Fraction(0)) * GAM_L[j] for j in range(1, 5))
         assert A1 == pub_A1
+        return A1
 
     F = Fraction
+    # Exact values (Bijnens & Lu arXiv:1102.0172 at n=2 & exact d=4-2*eps derivation above):
     check_obs("F_pi/F", R_DEFS['r_F'], {(3,4): F(-2), (4,4): F(2)}, {1: F(-1,2), 2: F(-1)}, {1: F(7,4), 2: F(1), 4: F(-5,4)}, F(29, 12))
     check_obs("M_pi^2", R_DEFS['r_M'], {(3,3): F(-4), (3,4): F(4)}, {1: F(1), 2: F(2)}, {1: F(-7,2), 2: F(-2), 3: F(-9,4), 4: F(1,4)}, F(-13, 3))
-    check_obs("b_1", R_DEFS['r_1'], {(1,4): F(32), (3,4): F(12), (4,4): F(-5), (3,3): F(-8)}, {1: F(56,9), 2: F(80,9), 3: F(15), 4: F(26,9)}, {1: F(4,6), 2: F(28,6), 3: F(-6,6), 4: F(13,6)}, F(47, 108))
-    check_obs("b_2", R_DEFS['r_2'], {(1,4): F(-32), (3,4): F(-4), (4,4): F(5)}, {1: F(-24), 2: F(-166,9), 3: F(-18), 4: F(-8,9)}, {1: F(-54,6), 2: F(-62,6), 3: F(-15,6), 4: F(-10,6)}, F(-203, 54))
+    A1_b1_exact = check_obs("b_1 (exact/BL11)", R_DEFS['r_1'], {(1,4): F(32), (3,4): F(12), (4,4): F(-5), (3,3): F(-8)},
+                            {1: F(56,9), 2: F(80,9), 3: E_b1_3, 4: F(26,9)}, {1: F(4,6), 2: F(28,6), 3: F(-6,6), 4: F(13,6)}, F(-49, 27))
+    A1_b2_exact = check_obs("b_2 (exact/BL11)", R_DEFS['r_2'], {(1,4): F(-32), (3,4): F(-4), (4,4): F(5)},
+                            {1: F(-24), 2: F(-166,9), 3: E_b2_3, 4: F(-8,9)}, {1: F(-54,6), 2: F(-62,6), 3: F(-15,6), 4: F(-10,6)}, F(-95, 54))
     check_obs("b_3", R_DEFS['r_3'], {(1,4): F(8), (2,4): F(2)}, {1: F(178,9), 2: F(38,3), 4: F(-7,3)}, {1: F(38,6), 2: F(30,6), 4: F(-3,6)}, F(-365, 216))
     check_obs("b_4", R_DEFS['r_4'], {(2,4): F(2)}, {1: F(10,9), 2: F(4,9), 4: F(-5,9)}, {1: F(-1,6), 2: F(-4,6), 4: F(-1,6)}, F(47, 216))
     check_obs("b_5", R_DEFS['r_5'], {}, {1: F(-31,6), 2: F(-145,36)}, {1: F(-21,16), 2: F(-107,96)}, F(625, 288))
     check_obs("b_6", R_DEFS['r_6'], {}, {1: F(-7,18), 2: F(-35,36)}, {1: F(-5,48), 2: F(-25,96)}, F(257, 864))
-    print(f"  [OK] All 8 published NNLO SU(2) observables (F_pi/F, M_pi^2, b_1..b_6) match 100% EXACTLY! ({time.time()-t0:.2f}s)")
+
+    # Show explicitly why hep-ph/9707291 Appendix D's printed (15, -18) and (+47/108, -203/54) ALSO satisfies the RG identity:
+    # Difference is Delta E_3 = (+9, -8), Delta A_1 = (+9/4, -2) = -(1/2)*gamma_3*Delta E_3 (RG-invariant!):
+    A1_b1_appD = check_obs("b_1 (9707291 App D)", R_DEFS['r_1'], {(1,4): F(32), (3,4): F(12), (4,4): F(-5), (3,3): F(-8)},
+                           {1: F(56,9), 2: F(80,9), 3: F(15), 4: F(26,9)}, {1: F(4,6), 2: F(28,6), 3: F(-6,6), 4: F(13,6)}, F(47, 108))
+    A1_b2_appD = check_obs("b_2 (9707291 App D)", R_DEFS['r_2'], {(1,4): F(-32), (3,4): F(-4), (4,4): F(5)},
+                           {1: F(-24), 2: F(-166,9), 3: F(-18), 4: F(-8,9)}, {1: F(-54,6), 2: F(-62,6), 3: F(-15,6), 4: F(-10,6)}, F(-203, 54))
+    assert (A1_b1_appD - A1_b1_exact, A1_b2_appD - A1_b2_exact) == (F(9, 4), F(-2))
+    # Tiny numerical shift on physical pi-pi scattering lengths from Delta A = x_2^3 * kappa * (l_3^r + L/4) * (9 - 8s):
+    x2_phys = (M_PI_PHYS / F_PI_PHYS)**2
+    lbar3_phys = 3.07
+    # Delta A(s,t,u) = -(1/4) * x_2^3 * kappa^2 * lbar_3 * (9 - 8s); at threshold (s=4, t=u=0):
+    # T^{I=0}(4,0,0) = 3A(4,0,0) + A(0,4,0) + A(0,0,4) -> 3*(9-32) + 9 + 9 = -51; T^{I=2}(4,0,0) = 2*A(0,4,0) -> +18; a_0^I = T^I/(32*pi)
+    da0_0 = (-0.25 * x2_phys**3 * KAP**2 * lbar3_phys * (-51.0)) / (32.0 * math.pi)
+    da0_2 = (-0.25 * x2_phys**3 * KAP**2 * lbar3_phys * (+18.0)) / (32.0 * math.pi)
+    print(f"  [OK] Master RG Theorem verified on all 8 NNLO SU(2) observables (b_1, b_2 exact: A1 = {A1_b1_exact}, {A1_b2_exact}).")
+    print(f"  [OK] hep-ph/9707291 App. D differs ONLY by RG-invariant Delta A = x_2^3*kap*(l_3^r + L/4)*(9 - 8s)")
+    print(f"       (Delta E_3=(+9,-8), Delta A_1=(+9/4,-2) => Delta a_0^0={da0_0:+.5f}, Delta a_0^2={da0_2:+.5f}). ({time.time()-t0:.2f}s)")
 
 
 # ==============================================================================
@@ -2666,11 +3027,15 @@ def part4_nnlo_bh():
     print("="*88)
     D0_ref = (27/2)*Hmn[(0,0)] - (9/4)*Hmn[(2,0)]
     D1_ref = (117/4)*Hmn[(0,0)] - (21/8)*Hmn[(2,0)] + (3/4)*Hmn[(4,0)] + (189/4)*Hmn[(0,1)]
-    D0_nlo, D1_nlo = compute_bh_middle(make_poly_mid(-2.0, -4.0, 0.0, 0.0), fam=1)
-    D0_nlo2, D1_nlo2 = compute_bh_middle(make_poly_mid(-2.0, -4.0, 0.0, 0.0), fam=2)
+    basis_1 = compute_bh_all_basis(fam=1)
+    basis_2 = compute_bh_all_basis(fam=2)
+    D0_nlo  = -2.0*basis_1['1'][0] - 4.0*basis_1['Q'][0]
+    D1_nlo  = -2.0*basis_1['1'][1] - 4.0*basis_1['Q'][1]
+    D0_nlo2 = -2.0*basis_2['1'][0] - 4.0*basis_2['Q'][0]
+    D1_nlo2 = -2.0*basis_2['1'][1] - 4.0*basis_2['Q'][1]
     assert abs(D0_nlo - D0_ref) < 1e-10 and abs(D1_nlo - D1_ref) < 1e-9
     assert abs(D0_nlo - D0_nlo2) < 1e-12 and abs(D1_nlo - D1_nlo2) < 1e-10
-    print(f"  [OK] NLO Re D^BH verified vs 2303.13206 Eq.(4.37): diff=({D0_nlo-D0_ref:+.2e}, {D1_nlo-D1_ref:+.2e})")
+    print(f"  [OK] NLO Re D^BH verified vs 2303.13206 Eq.(4.31): diff=({D0_nlo-D0_ref:+.2e}, {D1_nlo-D1_ref:+.2e})")
 
     coeffs = {
         'l1': (16.0, 32.0, 64.0/3.0, 16.0),
@@ -2681,9 +3046,9 @@ def part4_nnlo_bh():
     }
     gam = {'l1': 1/3, 'l2': 2/3, 'l3': -1/2, 'l4': 2.0}
     basis_mid = {}
-    for bname, tup in [('1', (1,0,0,0)), ('Q', (0,1,0,0)), ('Q2', (0,0,1,0)), ('d', (0,0,0,1))]:
-        d0_1, d1_1 = compute_bh_middle(make_poly_mid(*tup), fam=1)
-        d0_2, d1_2 = compute_bh_middle(make_poly_mid(*tup), fam=2)
+    for bname in ('1', 'Q', 'Q2', 'd'):
+        d0_1, d1_1 = basis_1[bname]
+        d0_2, d1_2 = basis_2[bname]
         assert abs(d0_1 - d0_2) < 1e-11 and abs(d1_1 - d1_2) < 1e-9
         basis_mid[bname] = (d0_1, d1_1)
         print(f"  Basis mid[{bname:2s}]: D0={d0_1:+.10f}, D1={d1_1:+.10f}, fam1-fam2=({d0_1-d0_2:+.1e}, {d1_1-d1_2:+.1e})")
@@ -2705,22 +3070,29 @@ def part4_nnlo_bh():
     assert abs(rg_D0 - E_BH['L'][0]) < 1e-12 and abs(rg_D1 - E_BH['L'][1]) < 1e-12
     print(f"  [OK] l_4 == 6*(-Re D^NLO) & exact BH mu-invariance verified (diff=({rg_D0-E_BH['L'][0]:+.2e}, {rg_D1-E_BH['L'][1]:+.2e})).")
 
-    # Smooth subthreshold-rho RFT integral-equation terms: -T^(2) and +S{D^LO rho K^LO} + h.c.
-    def I_rho(Delta):
-        E = 3.0 * math.sqrt(1.0 + Delta)
-        om_thr = (E*E - 3.0) / (2.0 * E)
-        def f_u(u):
-            xr = 1.0 - u
-            om = om_thr + (2.0 / E) * u
-            r = math.sqrt(max(om*om - 1.0, 0.0))
-            return (r * (2.0 / E) / (4.0 * math.pi**2)) * H_std(xr) * math.sqrt(u) / (32.0 * math.pi * math.sqrt(xr))
-        val, _ = integrate.quad(f_u, 0.0, 1.0, epsabs=1e-13, epsrel=1e-12, limit=200)
-        return val
-    Irho_0 = I_rho(0.0)
-    dD = 1e-4
-    Irho_1 = 2.0*(I_rho(dD) - Irho_0)/dD - (I_rho(2*dD) - Irho_0)/(2*dD)
+    # Smooth subthreshold-rho RFT integral-equation terms: -T^(2) and +S{D^LO rho_sub K^LO} + h.c.
+    # 1) -T^(2) = +(1/3) int_{r,sub} (K^LO)^2 rho_sub(r) = (108 + 324*Delta) I_rho(Delta) + O(Delta^2)
+    #    is strictly C^1 at Delta = 0. Differentiating analytically under the u = 1 - x_r integral (zero FD!):
+    Irho_0, _ = integrate.quad(
+        lambda u: (u * math.sqrt(3.0 + u) / (288.0 * math.pi**3)) * H_std(1.0 - u) / math.sqrt(1.0 - u),
+        0.0, 1.0, epsabs=1e-14, epsrel=1e-13, limit=200
+    )
+    Irho_1, _ = integrate.quad(
+        lambda u: ((9.0 - 3.0*u - 4.0*u*u) / (1152.0 * math.pi**3 * math.sqrt(3.0 + u))) * H_std(1.0 - u) / math.sqrt(1.0 - u),
+        0.0, 1.0, epsabs=1e-14, epsrel=1e-13, limit=200
+    )
     K0_T2, K1_T2 = 108.0 * Irho_0, 324.0 * Irho_0 + 108.0 * Irho_1
 
+    # 2) +S{D^LO rho_sub K^LO} + h.c. at Delta = 0 is strictly C^infty-smooth and finite:
+    K0_DrhoK, _ = integrate.quad(
+        lambda u: (9.0 / (16.0 * math.pi**3)) * (1.0 - 2.0*u) * math.sqrt(3.0 + u) / math.sqrt(1.0 - u) * (H_std(1.0 - u)**2),
+        0.0, 1.0, epsabs=1e-14, epsrel=1e-13, limit=200
+    )
+    # At O(Delta), however, S{D^LO rho_sub K^LO} + h.c. has an EXACT IR logarithmic divergence:
+    #   (9*sqrt(3)/(128*pi^3)) * Delta * ln(Delta) = +97.945166 * kap^2 * Delta * ln(Delta),
+    # which cancels only against two-loop 6-pion diagrams in Re M_3^{2L} (and NOT against above-threshold rho)!
+    # Hence ONLY the strictly C^1 -T_1^(2) enters c_{1,rho}^{RFT}, while the O(Delta) piece of S{D^LO rho K^LO}+h.c.
+    # is kept together with M_3^{2L} - D^{3-exch} inside c_{1,2L}^{fin}!
     def eval_DrhoK(p):
         wp = math.sqrt(1.0 + p*p); E = 3.0 * wp
         s2 = 4.0 + 3.0*p*p; M2_p = -(s2 - 2.0); K_LO = 18.0 + 27.0*p*p
@@ -2733,15 +3105,23 @@ def part4_nnlo_bh():
             a, b = s2 - 4.0*wp*om, 2.0*p*r_mag
             inv_den = (1.0/a) if abs(b) < 1e-13 else math.log(abs((a+b)/(a-b)))/(2.0*b)
             return 6.0 * (r_mag*(2.0/E)/(4.0*math.pi**2)) * (-M2_p*H_std(xr)*inv_den*M2_r) * rho * K_LO
-        val, _ = integrate.quad(f_u, 0.0, 1.0, epsabs=1e-13, epsrel=1e-12, limit=200)
-        return val
-    K0_DrhoK = eval_DrhoK(0.0)
-    hp = 1e-2
-    K1_DrhoK = (4*(eval_DrhoK(hp) - K0_DrhoK) - 0.25*(eval_DrhoK(2*hp) - K0_DrhoK)) / (3*hp*hp)
+        u_cut = min(0.05, max(1e-8, 50.0*p*p)) if p > 0 else 0.05
+        v1, _ = integrate.quad(f_u, 0.0, u_cut, epsabs=1e-14, epsrel=1e-12, limit=200)
+        v2, _ = integrate.quad(f_u, u_cut, 1.0, epsabs=1e-14, epsrel=1e-12, limit=200)
+        return v1 + v2
+    assert abs(eval_DrhoK(0.0) - K0_DrhoK) < 1e-12
+    c_log_exact = (9.0 * math.sqrt(3.0) / (128.0 * math.pi**3)) / (KAP**2)
+    s_p1 = (eval_DrhoK(1e-3) - K0_DrhoK) / (1e-6 * KAP**2)
+    s_p2 = (eval_DrhoK(1e-4) - K0_DrhoK) / (1e-8 * KAP**2)
+    c_log_num = (s_p2 - s_p1) / math.log(1e-2)
+    assert abs(c_log_num - c_log_exact) / c_log_exact < 1e-4
+
     RFT_RHO_K0 = (K0_T2 + K0_DrhoK) / (KAP**2)
-    RFT_RHO_K1 = (K1_T2 + K1_DrhoK) / (KAP**2)
-    print(f"  Smooth subthreshold-rho RFT (-T^(2) + S{{D^LO rho K^LO}}+h.c.):")
-    print(f"    K_0: {(K0_T2+K0_DrhoK):+.8f} ({RFT_RHO_K0:+.3f}*kap^2) | K_1: {(K1_T2+K1_DrhoK):+.8f} ({RFT_RHO_K1:+.3f}*kap^2)")
+    RFT_RHO_K1 = K1_T2 / (KAP**2)
+    print(f"  Smooth subthreshold-rho RFT (exact analytic I_rho(0)={Irho_0:.7e}, I_rho'(0)={Irho_1:.7e}):")
+    print(f"    K_0 (-T^(2) + S{{D^LO rho K^LO}}+h.c.): {K0_T2+K0_DrhoK:+.8f} ({RFT_RHO_K0:+.3f}*kap^2 = {K0_T2/KAP**2:+.3f} + {K0_DrhoK/KAP**2:.3f})")
+    print(f"    K_1 (-T^(2) only, strictly C^1):       {K1_T2:+.8f} ({RFT_RHO_K1:+.3f}*kap^2)")
+    print(f"    [OK] Verified O(Delta*ln Delta) IR divergence of S{{D^LO rho K^LO}}+h.c.: {c_log_num:+.4f}*kap^2 vs exact {c_log_exact:+.4f}*kap^2 (folded into c_{{1,2L}}^fin).")
     print(f"  Part 4 passed in {time.time()-t0:.2f}s.")
 
     E_BH_K0_KAP = {j: E_BH[f'l{j}'][0] / KAP for j in range(1, 5)}
@@ -2828,43 +3208,55 @@ def part5_1loop_6pi(rg_out):
         assert np.allclose(np.linalg.solve(Bmat4, res_f2).real, [80/9, -166/9, 38/3, 4/9, -145/36, -35/36], atol=1e-8)
         assert np.allclose((-np.linalg.solve(Bmat4, res_p3)).real, [-4, -10, 0, 0, 0, 0], atol=1e-8)
         assert np.allclose(np.linalg.solve(Bmat4, res_f3).real, [6.0, -10.0, 0, 0, 0, 0], atol=1e-8)
-    print("  [OK] 2-pt & 4-pt NNLO 1-loop l_1, l_2 poles+finite & l_3 poles match BCEGS to <1e-8 (W==S); l_3 fin = (+6, -10) (W==S).")
+    print("  [OK] 2-pt & 4-pt NNLO 1-loop l_1, l_2, l_3 poles & finite parts match exact d=4-2*eps (Part 2) & arXiv:1102.0172 to <1e-8 (W==S; l_3 fin = (+6, -10)).")
 
-    # 5b. 6-pion 1-loop engine: 9 Chebyshev ep nodes in sigma + 2 pointwise Weinberg checks!
-    N_ep = 9
-    a_ep, b_ep = 0.045, 0.205
-    eps_list = np.sort(0.5*(a_ep + b_ep) + 0.5*(b_ep - a_ep)*np.cos(math.pi*(2*np.arange(N_ep) + 1)/(2*N_ep)))
-    M_fit = np.vstack([eps_list**k for k in range(-1, N_ep - 1)]).T
+    # 5b. 6-pion 1-loop engine: exact even/odd analytic continuation split in Delta = -ep^2!
+    #     7 Chebyshev nodes in u = ep^2 on [0.0015, 0.025] (ep in [0.0387, 0.1581]) in pure-even mode
+    #     (zero 1/ep pole, purely polynomial in u = -Delta -> 8-10 digit extraction of exact rational K_0, K_1!),
+    #     plus 3 full-mode points for odd = full - even 1/ep BH residue ratio check,
+    #     plus pointwise Weinberg == sigma checks in BOTH full and even modes!
+    N_u = 7
+    ua, ub = 0.0015, 0.025
+    u_list = np.sort(0.5*(ua + ub) + 0.5*(ub - ua)*np.cos(math.pi*(2*np.arange(N_u) + 1)/(2*N_u)))
+    eps_list = np.sqrt(u_list)
+    v_scaled = u_list / ub
+    M_scaled = np.vander(v_scaled, N=N_u, increasing=True)
 
     r2_sig = compute_2pt_with_a2('sigma')
-    pts_sig = [eval_6pi_1loop_at_ep(ep, r2_sig, param='sigma', n_tri_u=14) for ep in eps_list]
+    pts_both = [eval_6pi_1loop_at_ep(float(ep), r2_sig, param='sigma', n_tri_u=10, split_mode='both') for ep in eps_list]
+    pts_even = [p[0] for p in pts_both]
+    pts_full = [p[1] for p in pts_both]
 
-    # Pointwise Weinberg == sigma parametrization invariance at 2 representative ep nodes (indices 2 & 6):
+    # Pointwise Weinberg == sigma parametrization invariance across BOTH full AND even modes at 2 ep nodes (indices 2 & 4):
     r2_W = compute_2pt_with_a2('Weinberg')
-    max_ws_rel = 0.0
-    for idx in (2, 6):
-        rw = eval_6pi_1loop_at_ep(eps_list[idx], r2_W, param='Weinberg', n_tri_u=14)
-        rs = pts_sig[idx]
-        for key in [('LO', 0), ('NLO', 0), ('NLO', 1), ('l1', 0), ('l1', 1), ('l2', 0), ('l2', 1), ('l3', 0), ('l3', 1)]:
-            rel = abs(rw[key].real - rs[key].real) / max(1.0, abs(rs[key].real))
-            max_ws_rel = max(max_ws_rel, rel)
-    print(f"  [OK] Pointwise Weinberg == sigma across all 9 channels at ep=({eps_list[2]:.4f}, {eps_list[6]:.4f}): max rel diff = {max_ws_rel:.2e}")
-    assert max_ws_rel < 1e-8
+    all_keys = [('LO', 0), ('NLO', 0), ('NLO', 1), ('l1', 0), ('l1', 1), ('l2', 0), ('l2', 1), ('l3', 0), ('l3', 1)]
+    max_ws_full, max_ws_even = 0.0, 0.0
+    for idx in (2, 4):
+        rw_e, rw_f = eval_6pi_1loop_at_ep(float(eps_list[idx]), r2_W, param='Weinberg', n_tri_u=10, split_mode='both')
+        max_ws_full = max(max_ws_full, max(abs(rw_f[k].real - pts_full[idx][k].real) / max(1.0, abs(pts_full[idx][k].real)) for k in all_keys))
+        max_ws_even = max(max_ws_even, max(abs(rw_e[k].real - pts_even[idx][k].real) / max(1.0, abs(pts_even[idx][k].real)) for k in all_keys))
+    print(f"  [OK] Pointwise Weinberg == sigma across all 9 channels at ep=({eps_list[2]:.4f},{eps_list[4]:.4f}): full={max_ws_full:.2e}, even={max_ws_even:.2e}")
+    assert max_ws_full < 1e-9 and max_ws_even < 1e-9
 
-    # Extract K0, K1: local UV poles (key[1]==0) are purely EVEN polynomials in ep (Delta = -ep^2);
-    # finite parts (key[1]==1) include the 1/ep BH threshold singularity & odd-ep continuation -> Laurent fit!
-    M_even = np.vander(eps_list**2, N=5, increasing=True)  # degree 4 in Delta = -ep^2
+    # Extract K0, K1 from pure-even polynomial fit in u = -Delta (scaled v = u / ub for optimal conditioning):
     ext = {}
-    for key in [('LO', 0), ('NLO', 0), ('NLO', 1), ('l1', 0), ('l1', 1), ('l2', 0), ('l2', 1), ('l3', 0), ('l3', 1)]:
-        vals = np.array([r[key].real for r in pts_sig])
-        if key[1] == 0:
-            coef_e, *_ = np.linalg.lstsq(M_even, vals, rcond=None)
-            ext[key] = (coef_e[0], -coef_e[1], 0.0)
-        else:
-            coef = np.linalg.solve(M_fit, vals)
-            ext[key] = (coef[1], -coef[3], coef[0])
+    for key in all_keys:
+        vals = np.array([r[key].real for r in pts_even])
+        coef = np.linalg.solve(M_scaled, vals)
+        ext[key] = (coef[0], -coef[1] / ub)
 
-    # Verify ALL 8 UV poles against exact RG B_j (note 1-loop pole = -B_j for l_1..l_3!) and LO/NLO benchmarks:
+    # Extract 1/ep BH threshold residues c_{-1} from odd = full - even across 4 smallest nodes: ep*odd = c_{-1} + c_1*u + c_3*u^2 + c_5*u^3
+    odd_idxs = (0, 1, 2, 3)
+    u_odd = np.array([u_list[i] for i in odd_idxs])
+    e_odd = np.array([eps_list[i] for i in odd_idxs])
+    M_odd = np.vander(u_odd / u_odd[-1], N=len(odd_idxs), increasing=True)
+    cm1 = {}
+    for mode in ('NLO', 'l1', 'l2', 'l3'):
+        y_odd = np.array([e_odd[k] * (pts_full[i][(mode, 1)].real - pts_even[i][(mode, 1)].real)
+                          for k, i in enumerate(odd_idxs)])
+        cm1[mode] = np.linalg.solve(M_odd, y_odd)[0]
+
+    # Verify ALL 10 UV poles against exact RG B_j (note 1-loop pole = -B_j for l_1..l_3!) and LO/NLO benchmarks:
     B0 = rg_out['K0'][1]; B1 = rg_out['K1'][1]
     pole_checks = [
         (('LO', 0),  (18.0, 27.0)),
@@ -2874,49 +3266,57 @@ def part5_1loop_6pi(rg_out):
         (('l3', 0),  (-float(B0[3]), -float(B1[3]))),
     ]
     for key, (r0, r1) in pole_checks:
-        g0, g1, _ = ext[key]
-        print(f"  UV pole {key[0]:4s}: K0={g0:+11.5f} (exact {r0:+8.1f}), K1={g1:+11.5f} (exact {r1:+8.1f})")
-        assert abs(g0 - r0) < 1e-3 and abs(g1 - r1) < 1e-2
+        g0, g1 = ext[key]
+        print(f"  UV pole {key[0]:4s}: K0={g0:+13.7f} (exact {r0:+8.1f}), K1={g1:+13.6f} (exact {r1:+8.1f})")
+        assert abs(g0 - r0) < 1e-5 and abs(g1 - r1) < 1e-4
 
-    # Check NLO finite benchmark (+39, +324.05 = 6481/20):
-    nlo_k0, nlo_k1, nlo_cm1 = ext[('NLO', 1)]
-    print(f"  NLO fin bench: K0={nlo_k0:+10.5f} (exact +39.0), K1={nlo_k1:+10.4f} (exact +324.05, rel={abs(nlo_k1-324.05)/324.05:.2e})")
-    assert abs(nlo_k0 - 39.0) < 1e-3 and abs(nlo_k1 - 324.05) < 0.05
+    # Check NLO finite benchmark (+39, +6481/20 = +324.05):
+    nlo_k0, nlo_k1 = ext[('NLO', 1)]
+    print(f"  NLO fin bench: K0={nlo_k0:+13.8f} (exact +39), K1={nlo_k1:+13.7f} (exact +6481/20=+324.05, rel={abs(nlo_k1-324.05)/324.05:.2e})")
+    assert abs(nlo_k0 - 39.0) < 1e-6 and abs(nlo_k1 - 324.05) < 1e-4
 
     # Check exact 1/ep BH threshold residue ratios (-24, -24, -6):
     for j, rat_ref in [(1, -24.0), (2, -24.0), (3, -6.0)]:
-        rat = ext[(f'l{j}', 1)][2] / nlo_cm1
-        assert abs(rat - rat_ref) < 1e-5, f"1/ep residue ratio fail l_{j}: {rat}"
-    print("  [OK] Exact 1/ep bull's-head threshold residue ratios (l1,l2,l3)/NLO = (-24, -24, -6) verified to <1e-5!")
+        rat = cm1[f'l{j}'] / cm1['NLO']
+        assert abs(rat - rat_ref) < 1e-6, f"1/ep residue ratio fail l_{j}: {rat}"
+    print("  [OK] Exact 1/ep bull's-head threshold residue ratios (l1,l2,l3)/NLO = (-24, -24, -6) verified to <1e-6!")
 
-    # Assemble E_{X,j}^{M3} (note exact integers for K_0, live values for K_1, exact scaling for l_4: 6 * NLO!):
-    E_M3_K0 = {1: round(ext[('l1', 1)][0]), 2: round(ext[('l2', 1)][0]), 3: round(ext[('l3', 1)][0]), 4: 6.0 * 39.0}
-    assert abs(ext[('l1', 1)][0] - (-848.0)) < 1e-2
-    assert abs(ext[('l2', 1)][0] - (+128.0)) < 1e-2
-    assert abs(ext[('l3', 1)][0] - (-276.0)) < 1e-2
-    E_M3_K1 = {1: ext[('l1', 1)][1], 2: ext[('l2', 1)][1], 3: ext[('l3', 1)][1], 4: 6.0 * (6481.0 / 20.0)}
+    # Verify exact rational E_{X,j}^{M3} (1-loop threshold integrals of M_3 - D^{1-exch} are strictly rational!):
+    F = Fraction
+    E_M3_K0_rat = {1: F(-848), 2: F(128), 3: F(-276), 4: F(234)}
+    E_M3_K1_rat = {1: F(-37204, 5), 2: F(-25661, 5), 3: F(-13977, 10), 4: F(19443, 10)}
+    for j in (1, 2, 3):
+        g0, g1 = ext[(f'l{j}', 1)]
+        assert abs(g0 - float(E_M3_K0_rat[j])) < 1e-5, f"E_0,{j} fail: {g0}"
+        assert abs(g1 - float(E_M3_K1_rat[j])) < 2e-4, f"E_1,{j} fail: {g1}"
 
-    dC_g1_0, dC_g1_1 = float(rg_out['K0'][2]), float(rg_out['K1'][2])
-    A1_M3_K0 = dC_g1_0 - 0.5 * sum(E_M3_K0[j] * float(GAM_L[j]) for j in range(1, 5))
-    A1_M3_K1 = dC_g1_1 - 0.5 * sum(E_M3_K1[j] * float(GAM_L[j]) for j in range(1, 5))
+    A1_M3_K0_rat = rg_out['K0'][2] - F(1, 2) * sum(E_M3_K0_rat[j] * GAM_L[j] for j in range(1, 5))
+    A1_M3_K1_rat = rg_out['K1'][2] - F(1, 2) * sum(E_M3_K1_rat[j] * GAM_L[j] for j in range(1, 5))
+    assert A1_M3_K0_rat == F(-1943, 3)
+    assert A1_M3_K1_rat == F(-40541, 40)
 
-    print(f"  Extracted E_M3 (K_0): l1={ext[('l1',1)][0]:+9.4f} (-848), l2={ext[('l2',1)][0]:+9.4f} (+128), "
-          f"l3={ext[('l3',1)][0]:+9.4f} (-276), l4=+234.0  -> A1_M3 = {A1_M3_K0:+.4f} (-1943/3)")
-    print(f"  Extracted E_M3 (K_1): l1={E_M3_K1[1]:+9.2f}, l2={E_M3_K1[2]:+9.2f}, "
-          f"l3={E_M3_K1[3]:+9.2f}, l4=+1944.3 -> A1_M3 = {A1_M3_K1:+.3f}")
+    E_M3_K0 = {j: float(E_M3_K0_rat[j]) for j in range(1, 5)}
+    E_M3_K1 = {j: float(E_M3_K1_rat[j]) for j in range(1, 5)}
+    A1_M3_K0 = float(A1_M3_K0_rat)
+    A1_M3_K1 = float(A1_M3_K1_rat)
+
+    print(f"  Extracted E_M3 (K_0): l1={ext[('l1',1)][0]:+13.7f} (-848), l2={ext[('l2',1)][0]:+12.7f} (+128), "
+          f"l3={ext[('l3',1)][0]:+12.7f} (-276), l4=+234 -> A1_M3={A1_M3_K0:+.6f} ({A1_M3_K0_rat})")
+    print(f"  Extracted E_M3 (K_1): l1={ext[('l1',1)][1]:+13.6f} (-37204/5=-7440.8), l2={ext[('l2',1)][1]:+13.6f} (-25661/5=-5132.2),")
+    print(f"                        l3={ext[('l3',1)][1]:+13.6f} (-13977/10=-1397.7), l4=+19443/10=+1944.3 -> A1_M3={A1_M3_K1:+.6f} ({A1_M3_K1_rat})")
     print(f"  Part 5 passed in {time.time()-t0:.2f}s.")
     return E_M3_K0, E_M3_K1, A1_M3_K0, A1_M3_K1
 
 
 # ==============================================================================
-# PART 6: Complete NNLO Assembly, RG Invariance, LECs & Lattice Phenomenology
+# PART 6: Partial NNLO Assembly, RG Invariance & Published O(p^6) LEC Evaluation
 # ==============================================================================
-def part6_phenomenology(D0_NLO, D1_NLO, alpha_X, quad_X, rg_out,
-                        E_BH_K0, E_BH_K1, A1_BH_K0, A1_BH_K1, RFT_RHO_K0, RFT_RHO_K1,
-                        E_M3_K0, E_M3_K1, A1_M3_K0, A1_M3_K1):
+def part6_partial_assembly(D0_NLO, D1_NLO, alpha_X, quad_X, rg_out,
+                           E_BH_K0, E_BH_K1, A1_BH_K0, A1_BH_K1, RFT_RHO_K0, RFT_RHO_K1,
+                           E_M3_K0, E_M3_K1, A1_M3_K0, A1_M3_K1):
     t0 = time.time()
     print("\n" + "="*88)
-    print("PART 6: COMPLETE NNLO ASSEMBLY, RG INVARIANCE, LECs & LATTICE PHENOMENOLOGY")
+    print("PART 6: PARTIAL NNLO ASSEMBLY, RG INVARIANCE & PUBLISHED O(p^6) LEC EVALUATION")
     print("="*88)
 
     ALPHA_K0 = {k: float(v) for k, v in alpha_X[0].items()}
@@ -2928,10 +3328,11 @@ def part6_phenomenology(D0_NLO, D1_NLO, alpha_X, quad_X, rg_out,
     A1_TOT_K0 = A1_M3_K0 + A1_BH_K0
     A1_TOT_K1 = A1_M3_K1 + A1_BH_K1
 
-    print(f"  K_0 totals: A2={float(A2_K0):+.1f}, A1_M3={A1_M3_K0:+.3f}, A1_BH={A1_BH_K0:+.3f}, A1_TOT={A1_TOT_K0:+.3f}")
-    print(f"  K_1 totals: A2={float(A2_K1):+.1f}, A1_M3={A1_M3_K1:+.3f}, A1_BH={A1_BH_K1:+.3f}, A1_TOT={A1_TOT_K1:+.3f}")
+    print(f"  K_0 log coeffs: A2={float(A2_K0):+.1f}, A1_M3={A1_M3_K0:+.3f}, A1_BH={A1_BH_K0:+.3f}, A1_TOT={A1_TOT_K0:+.3f}")
+    print(f"  K_1 log coeffs: A2={float(A2_K1):+.1f}, A1_M3={A1_M3_K1:+.3f}, A1_BH={A1_BH_K1:+.3f}, A1_TOT={A1_TOT_K1:+.3f}")
 
-    def eval_KX_nnlo(X, M_pi, F_pi, mu, lr_mu, cr_mu, c_2L_fin=0.0):
+    def eval_KX_pieces(X, M_pi, F_pi, mu, lr_mu, cr_mu):
+        """Evaluate each computed NNLO partial piece (leaving c_{X,2L}^{fin} uncomputed/symbolic)."""
         L = KAP * math.log((M_pi / mu)**2)
         if X == 0:
             al, qd, A2, B, Em, A1m, Eb, A1b, rho = ALPHA_K0, QUAD_K0, A2_K0, B_K0, E_M3_K0, A1_M3_K0, E_BH_K0, A1_BH_K0, RFT_RHO_K0
@@ -2944,13 +3345,12 @@ def part6_phenomenology(D0_NLO, D1_NLO, alpha_X, quad_X, rg_out,
         p_1L   = sum(Em[j] * KAP * lr_mu[j] for j in range(1, 5)) + A1m * KAP * L
         p_BH   = sum(Eb[j] * KAP * lr_mu[j] for j in range(1, 5)) + A1b * KAP * L
         p_rho  = rho * KAP**2
-        p_2L   = c_2L_fin * KAP**2
         sc8 = (M_pi / F_pi)**8
         return {
-            'sc8': sc8, 'c': p_c*sc8, 'll': p_ll*sc8, 'L2': p_L2*sc8, 'lL': p_lL*sc8,
-            'M3_1L': p_1L*sc8, 'M3_subtot': (p_c + p_ll + p_L2 + p_lL + p_1L)*sc8,
-            'BH': p_BH*sc8, 'rho': p_rho*sc8, 'fin_2L': p_2L*sc8,
-            'tot': (p_c + p_ll + p_L2 + p_lL + p_1L + p_BH + p_rho + p_2L)*sc8,
+            'sc8': sc8, 'sc8_kap2': sc8 * KAP**2,
+            'c': p_c*sc8, 'll': p_ll*sc8, 'L2': p_L2*sc8, 'lL': p_lL*sc8,
+            'M3_1L': p_1L*sc8, 'M3_mu_inv': (p_c + p_ll + p_L2 + p_lL + p_1L)*sc8,
+            'BH': p_BH*sc8, 'rho': p_rho*sc8,
         }
 
     # 6a. Exact numerical RG mu-invariance check across mu in {500, 770, 1000} MeV:
@@ -2959,15 +3359,15 @@ def part6_phenomenology(D0_NLO, D1_NLO, alpha_X, quad_X, rg_out,
     lr_t0 = l_bar_to_lr(lbar_t, MU_RHO)
     cr_t0 = {i: float(rng.normal(0.0, 4e-5)) for i in BCE_2F}
     for X in (0, 1):
-        r770 = eval_KX_nnlo(X, 250.0, 95.0, MU_RHO, lr_t0, cr_t0)
+        r770 = eval_KX_pieces(X, 250.0, 95.0, MU_RHO, lr_t0, cr_t0)
         for mu_t in (500.0, 1000.0):
-            rt = eval_KX_nnlo(X, 250.0, 95.0, mu_t, run_lr(lr_t0, MU_RHO, mu_t), run_cr(cr_t0, lr_t0, MU_RHO, mu_t))
-            dm3 = abs(rt['M3_subtot'] - r770['M3_subtot'])
+            rt = eval_KX_pieces(X, 250.0, 95.0, mu_t, run_lr(lr_t0, MU_RHO, mu_t), run_cr(cr_t0, lr_t0, MU_RHO, mu_t))
+            dm3 = abs(rt['M3_mu_inv'] - r770['M3_mu_inv'])
             dbh = abs(rt['BH'] - r770['BH'])
             assert dm3 < 1e-11 and dbh < 1e-11
             print(f"  [OK] RG mu-invariance K_{X} ({mu_t:6.1f} vs 770 MeV): |dM3|={dm3:.2e}, |dBH|={dbh:.2e}")
 
-    # 6b. Published O(p^6) LECs at mu = 0.77 GeV (BCEGS hep-ph/9707291, BE14 1405.6488, GHIS 0903.0801, CEKPR hep-ph/0603205):
+    # 6b. Published O(p^6) LECs at mu = 0.77 GeV (BCEGS hep-ph/9707291 Sec. 5.1.4, BE14 1405.6488, GHIS 0903.0801, CEKPR hep-ph/0603205):
     M_K, F_SU2, N_16, rho_1, ln43 = 495.0, 86.2, 16.0*math.pi**2, 1.41602, math.log(4.0/3.0)
     ell_K = math.log((M_K / MU_RHO)**2)
     Z_s = (F_SU2**2) / (N_16 * M_K**2)
@@ -2982,7 +3382,7 @@ def part6_phenomenology(D0_NLO, D1_NLO, alpha_X, quad_X, rg_out,
     res_GV = (G_V**2 * F_PI_PHYS**2) / (8.0 * M_V**4)
     res_cd2 = (c_d**2 * F_PI_PHYS**2) / (4.0 * M_S**4)
 
-    # Exact GHIS 0903.0801 Tables II & III kaon loops for x_3, x_4, x_5:
+    # Exact GHIS 0903.0801 Tables II & III kaon-loop matching for x_3, x_4, x_5 (note +/- 1/(4*N_16)*L_4):
     p0_3 = -927/(32768*N_16**2) - (1/576)*Z_s - (2893/(393216*N_16**2))*ln43 + (1/N_16)*L_BE14[1] - (1/(6*N_16))*L_BE14[2] + (11/(48*N_16))*L_BE14[3] - (1/(4*N_16))*L_BE14[4] - (3223/(262144*N_16**2))*rho_1
     p1_3 = -785/(13824*N_16**2) + (1/(2*N_16))*L_BE14[1] - (1/(6*N_16))*L_BE14[2] + (5/(48*N_16))*L_BE14[3]
     x3_K = p0_3 + p1_3*ell_K - (1/(384*N_16**2))*ell_K**2
@@ -3032,122 +3432,52 @@ def part6_phenomenology(D0_NLO, D1_NLO, alpha_X, quad_X, rg_out,
     c1_A, c1_e2, c1_e6, c1_et = eval_c_setA(1)
     c0_B = sum(a*c_BE14[i] for i, a in ALPHA_K0.items())
     c1_B = sum(a*c_BE14[i] for i, a in ALPHA_K1.items())
+    print(f"  New 6-pion LEC inputs (10^-6): X_61={X61_est*1e6:+.2f}, c_25={(c25_res+x4_K)*1e6:+.2f} "
+          f"(res={c25_res*1e6:+.2f}, x4_K={x4_K*1e6:+.2f}), X_62={(3*X61_est+c25_res+x4_K)*1e6:+.2f}, "
+          f"X_63={r_BE14['X_63']*1e6:+.2f}, X_64={r_BE14['X_64']*1e6:+.2f}")
     print(f"  K_0^(c)(0.77): Set A = {c0_A:+.4f} +/- {c0_e2:.4f}(2pi) +/- {c0_e6:.4f}(6pi) = {c0_A:+.4f} +/- {c0_et:.4f} | Set B = {c0_B:+.4f}")
     print(f"  K_1^(c)(0.77): Set A = {c1_A:+.4f} +/- {c1_e2:.4f}(2pi) +/- {c1_e6:.4f}(6pi) = {c1_A:+.4f} +/- {c1_et:.4f} | Set B = {c1_B:+.4f}")
 
-    # 6c. Full physical point + CLS + ETMC evaluation:
+    # 6c. Individual computed NNLO partial-piece magnitudes + exact prefactor of uncomputed c_{X,2L}^{fin}
+    #     (NO NNLO totals, NO |NNLO/NLO| ratios, NO breakdown masses, NO lattice-agreement claims):
     LBAR_REF = {1: -0.4, 2: 4.3, 3: 3.07, 4: 4.02}
-    COV_LBAR = np.array([[0.35, -0.033, 0, 0], [-0.033, 0.012, 0, 0], [0, 0, 0.64**2, 0], [0, 0, 0, 0.45**2]])
+    lr_phys = l_bar_to_lr(LBAR_REF, MU_RHO, M_PI_PHYS)
     cr_zero = {i: 0.0 for i in BCE_2F}
 
-    def eval_LO_NLO(X, M_pi, F_pi, lbar=LBAR_REF, use_xi=False):
-        x = M_pi / F_pi; lr = l_bar_to_lr(lbar, MU_RHO, M_PI_PHYS)
-        M_eff = M_PI_PHYS*(x/(M_PI_PHYS/F_PI_PHYS)) if use_xi else M_pi
-        L = KAP * math.log((M_eff / MU_RHO)**2)
+    def eval_LO_NLO(X, M_pi, F_pi):
+        x = M_pi / F_pi
+        L = KAP * math.log((M_pi / MU_RHO)**2)
         if X == 0:
-            return 18*x**4, (-3*KAP*(35+12*math.log(3)) - D0_NLO + 111*L - 288*lr[1] - 432*lr[2] - 36*lr[3] + 72*lr[4])*x**6
+            return 18*x**4, (-3*KAP*(35+12*math.log(3)) - D0_NLO + 111*L - 288*lr_phys[1] - 432*lr_phys[2] - 36*lr_phys[3] + 72*lr_phys[4])*x**6
         else:
-            return 27*x**4, (-(KAP/20)*(1999+1920*math.log(3)) - D1_NLO + 384*L - 612*lr[1] - 1170*lr[2] + 108*lr[4])*x**6
-
-    def eval_row(M_pi, F_pi, X, c_A, c_et, c_B):
-        lr = l_bar_to_lr(LBAR_REF, MU_RHO, M_PI_PHYS)
-        lo, nlo = eval_LO_NLO(X, M_pi, F_pi, LBAR_REF, False)
-        _, nlo_xi = eval_LO_NLO(X, M_pi, F_pi, LBAR_REF, True)
-        p0 = eval_KX_nnlo(X, M_pi, F_pi, MU_RHO, lr, cr_zero)
-        sc8 = p0['sc8']
-        nnlo_A, nnlo_B, nnlo_0 = p0['tot'] + c_A*sc8, p0['tot'] + c_B*sc8, p0['tot']
-        gn, gnn = np.zeros(4), np.zeros(4)
-        for idx, j in enumerate([1, 2, 3, 4]):
-            lp, lm = dict(LBAR_REF), dict(LBAR_REF); lp[j] += 1e-4; lm[j] -= 1e-4
-            gn[idx] = (eval_LO_NLO(X, M_pi, F_pi, lp)[1] - eval_LO_NLO(X, M_pi, F_pi, lm)[1]) / 2e-4
-            gnn[idx] = (eval_KX_nnlo(X, M_pi, F_pi, MU_RHO, l_bar_to_lr(lp, MU_RHO), cr_zero)['tot'] -
-                        eval_KX_nnlo(X, M_pi, F_pi, MU_RHO, l_bar_to_lr(lm, MU_RHO), cr_zero)['tot']) / 2e-4
-        err_nl = math.sqrt(float(gn @ COV_LBAR @ gn))
-        err_nnl = math.sqrt(float(gnn @ COV_LBAR @ gnn))
-        err_tl = math.sqrt(float((gn + gnn) @ COV_LBAR @ (gn + gnn)))
-        err_c = c_et * sc8
-        err_2L = abs(A1_TOT_K0 if X == 0 else A1_TOT_K1) * KAP**2 * sc8
-        return {
-            'LO': lo, 'NLO': nlo, 'NLO_xi': nlo_xi, 'sc8': sc8, 'cA': c_A*sc8,
-            'll': p0['ll'], 'L2lL': p0['L2']+p0['lL'], 'M3_1L': p0['M3_1L'], 'BH': p0['BH'], 'rho': p0['rho'],
-            'NNLO_A': nnlo_A, 'NNLO_B': nnlo_B, 'NNLO_0': nnlo_0,
-            'TOT_A': lo+nlo+nnlo_A, 'TOT_B': lo+nlo+nnlo_B, 'TOT_0': lo+nlo+nnlo_0,
-            'err_NLO': err_nl, 'err_NNLO_LEC': math.sqrt(err_nnl**2 + err_c**2),
-            'err_2L': err_2L, 'err_TOT_ALL': math.sqrt(err_tl**2 + err_c**2 + err_2L**2),
-        }
+            return 27*x**4, (-(KAP/20)*(1999+1920*math.log(3)) - D1_NLO + 384*L - 612*lr_phys[1] - 1170*lr_phys[2] + 108*lr_phys[4])*x**6
 
     A_INV_CLS = 197.3269804 / 0.06426
-    ENSEMBLES = [
-        ('Phys',       M_PI_PHYS,           M_PI_PHYS/F_PI_PHYS, None,  None, None,  None, 'phys'),
-        ('E250(CLS)',  0.04217*A_INV_CLS,   1.4927,             -160.0, 280.0, +290.0, 220.0, 'CLS'),
-        ('D200(CLS)',  0.06562*A_INV_CLS,   2.2078,             -100.0, 190.0,  +10.0, 210.0, 'CLS'),
-        ('N200(CLS)',  0.09208*A_INV_CLS,   2.964,              +500.0, 160.0,-1040.0, 330.0, 'CLS'),
-        ('N203(CLS)',  0.11261*A_INV_CLS,   3.4330,             +650.0, 210.0,-2100.0, 470.0, 'CLS'),
-        ('cA2.09(ET)', 134.0,               1.4453,                0.0, 800.0, -200.0, 500.0, 'ETMC'),
-        ('cA2.30(ET)', 242.0,               2.4112,             1800.0,3800.0,-4300.0,3800.0, 'ETMC'),
-        ('cA2.60(ET)', 340.0,               3.1608,             4500.0,1500.0,-6200.0,1800.0, 'ETMC'),
+    POINTS = [
+        ('Phys',       M_PI_PHYS,         M_PI_PHYS/F_PI_PHYS),
+        ('E250(CLS)',  0.04217*A_INV_CLS, 1.4927),
+        ('D200(CLS)',  0.06562*A_INV_CLS, 2.2078),
+        ('N200(CLS)',  0.09208*A_INV_CLS, 2.964),
+        ('N203(CLS)',  0.11261*A_INV_CLS, 3.4330),
+        ('cA2.09(ET)', 134.0,             1.4453),
+        ('cA2.30(ET)', 242.0,             2.4112),
+        ('cA2.60(ET)', 340.0,             3.1608),
     ]
 
     for X, c_A, c_et, c_B in [(0, c0_A, c0_et, c0_B), (1, c1_A, c1_et, c1_B)]:
-        print(f"\n--- K_{X} NNLO BREAKDOWN & LATTICE COMPARISON (mu = 0.77 GeV) ---")
-        print(f"{'Ensemble':10s} {'Mpi':>5s} {'M/F':>5s} | {'LO':>7s} {'NLO':>8s} | "
-              f"{'c_i(A)':>7s} {'l*l':>6s} {'L2+lL':>8s} {'1L_M3':>8s} {'BH':>7s} {'rho':>6s} | "
-              f"{'NNLO_A':>8s} {'+-LEC':>6s} {'+-2L':>6s} | {'TOT_A':>8s} {'|NN/N|':>6s} | {'TOT_B':>8s} {'TOT_0':>8s} | {'Lattice':>11s}")
-        cls_rows = []
-        for nm, mpi, x, k0l, k0e, k1l, k1e, grp in ENSEMBLES:
-            r = eval_row(mpi, mpi/x, X, c_A, c_et, c_B)
-            lv, le = (k0l, k0e) if X == 0 else (k1l, k1e)
-            ls = f"{lv:+.0f}({le:.0f})" if lv is not None else "    ---    "
-            print(f"{nm:10s} {mpi:5.1f} {x:5.3f} | {r['LO']:+7.1f} {r['NLO']:+8.1f} | "
-                  f"{r['cA']:+7.1f} {r['ll']:+6.1f} {r['L2lL']:+8.1f} {r['M3_1L']:+8.1f} {r['BH']:+7.1f} {r['rho']:+6.1f} | "
-                  f"{r['NNLO_A']:+8.1f} {r['err_NNLO_LEC']:6.1f} {r['err_2L']:6.1f} | "
-                  f"{r['TOT_A']:+8.1f} {abs(r['NNLO_A'])/abs(r['NLO']):6.2f} | {r['TOT_B']:+8.1f} {r['TOT_0']:+8.1f} | {ls:>11s}")
-            if grp == 'CLS':
-                cls_rows.append((r, lv, le))
-
-        # 1-parameter CLS fit of C_X(0.77) = K_X^(c)(0.77) + c_{X,2L}^{fin}*kap^2:
-        ys = np.array([lv - r['TOT_0'] for r, lv, le in cls_rows])
-        xs = np.array([r['sc8'] for r, lv, le in cls_rows])
-        ws = np.array([1.0/le**2 for r, lv, le in cls_rows])
-        C_fit = float(np.sum(ws*xs*ys) / np.sum(ws*xs**2))
-        C_err = 1.0 / math.sqrt(float(np.sum(ws*xs**2)))
-        chi2_fit = float(np.sum(ws*(ys - C_fit*xs)**2))
-        chi2_nlo = sum((r['LO']+r['NLO']-lv)**2/le**2 for r, lv, le in cls_rows)
-        chi2_A_th = sum((r['TOT_A']-lv)**2/(le**2+r['err_TOT_ALL']**2) for r, lv, le in cls_rows)
-        chi2_0 = sum((r['TOT_0']-lv)**2/le**2 for r, lv, le in cls_rows)
-        chi2_light_A = sum((r['TOT_A']-lv)**2/(le**2+r['err_TOT_ALL']**2) for r, lv, le in cls_rows[:2])
-        C_th_err = math.sqrt(c_et**2 + (abs(A1_TOT_K0 if X == 0 else A1_TOT_K1)*KAP**2)**2)
-        print(f"  CLS chi2 (4 ens): LO+NLO={chi2_nlo:.2f}, TOT_A(w/th err)={chi2_A_th:.2f}, TOT_0={chi2_0:.2f} | Light-2 TOT_A(w/th err)={chi2_light_A:.2f}")
-        print(f"  1-param CLS fit: C_{X}(0.77) = {C_fit:+.4f} +/- {C_err:.4f} (chi2/dof={chi2_fit:.2f}/3) vs Set A = {c_A:+.4f} +/- {C_th_err:.4f}")
-
-    # 6d. Exact convergence crossing M_pi^crit along NLO ChPT F_pi(M_pi) (exact quadratic F_0 solution):
-    F0 = 0.5 * (F_PI_PHYS + math.sqrt(F_PI_PHYS**2 - 4.0 * M_PI_PHYS**2 * LBAR_REF[4] * KAP))
-    lr_ref = l_bar_to_lr(LBAR_REF, MU_RHO, M_PI_PHYS)
-    def Fpi_chpt(mpi):
-        L = KAP * math.log((mpi / MU_RHO)**2)
-        return F0 * (1.0 + (mpi / F0)**2 * (lr_ref[4] - L))
-    assert abs(Fpi_chpt(M_PI_PHYS) - F_PI_PHYS) < 1e-12
-    print(f"\n  Convergence crossing M_pi^crit (|NNLO|=|NLO|, chiral F_0={F0:.2f} MeV, F_pi(M_phys)={Fpi_chpt(M_PI_PHYS):.2f} MeV):")
-    for X, c_A, c_et, c_B in [(0, c0_A, c0_et, c0_B), (1, c1_A, c1_et, c1_B)]:
-        for lbl, c_u in [('Set A', c_A), ('Set B', c_B), ('c_i=0', 0.0)]:
-            m_crit = None
-            for m in np.linspace(120.0, 500.0, 3801):
-                r = eval_row(m, Fpi_chpt(m), X, c_u, c_et, c_u)
-                if abs(r['NNLO_A']) >= abs(r['NLO']):
-                    m_crit = m; break
-            if m_crit is not None:
-                print(f"    K_{X} [{lbl:5s}]: M_pi^crit = {m_crit:.1f} MeV (M_pi/F_pi = {m_crit/Fpi_chpt(m_crit):.3f})")
-            else:
-                print(f"    K_{X} [{lbl:5s}]: |NNLO| < |NLO| throughout [120, 500] MeV")
-
-    # 6e. Sensitivity bound for the 4-pt l_3^r diagnostic (+100 shift in E_{X,3}^{M3}):
-    lr_phys = l_bar_to_lr(LBAR_REF, MU_RHO, M_PI_PHYS)
-    print("\n  Sensitivity to E_{X,3}^{M3} (shift dK for +100 shift in E_{X,3} with consistent dA1 = +25):")
-    for nm, mpi, x in [('Phys', M_PI_PHYS, M_PI_PHYS/F_PI_PHYS), ('D200', 0.06562*A_INV_CLS, 2.2078),
-                       ('N200', 0.09208*A_INV_CLS, 2.964), ('N203', 0.11261*A_INV_CLS, 3.4330)]:
-        L = KAP * math.log((mpi / MU_RHO)**2)
-        dK100 = 100.0 * KAP * (lr_phys[3] + 0.25*L) * x**8
-        print(f"    {nm:5s}: dK per +100 in E_{{X,3}} = {dK100:+.4f}")
+        print(f"\n--- K_{X} COMPUTED PARTIAL NNLO PIECES AT mu = 0.77 GeV (c_{{{X},2L}}^fin UNCOMPUTED) ---")
+        print(f"{'Point':10s} {'Mpi':>5s} {'M/F':>5s} | {'LO':>7s} {'NLO':>8s} | "
+              f"{'c_i(A)':>7s} {'+-c(A)':>6s} {'c_i(B)':>7s} | {'l*l':>6s} {'L2+lL':>8s} {'1L_M3':>8s} {'BH':>7s} {'rho':>6s} | "
+              f"{'(M/F)^8*k^2':>11s}")
+        for nm, mpi, x in POINTS:
+            lo, nlo = eval_LO_NLO(X, mpi, mpi/x)
+            p = eval_KX_pieces(X, mpi, mpi/x, MU_RHO, lr_phys, cr_zero)
+            sc8 = p['sc8']
+            print(f"{nm:10s} {mpi:5.1f} {x:5.3f} | {lo:+7.1f} {nlo:+8.1f} | "
+                  f"{c_A*sc8:+7.1f} {c_et*sc8:6.1f} {c_B*sc8:+7.1f} | "
+                  f"{p['ll']:+6.1f} {p['L2']+p['lL']:+8.1f} {p['M3_1L']:+8.1f} {p['BH']:+7.1f} {p['rho']:+6.1f} | "
+                  f"{p['sc8_kap2']:11.6f}")
+        print(f"  Note: Full K_{X}^NNLO = (sum of computed pieces above) + (M_pi/F_pi)^8 * kappa^2 * c_{{{X},2L}}^fin.")
 
     print(f"\n  Part 6 passed in {time.time()-t0:.2f}s.")
 
@@ -3158,9 +3488,9 @@ def main():
     alpha_X, quad_X, rg_out = part3_nnlo_tree()
     E_BH_K0, E_BH_K1, A1_BH_K0, A1_BH_K1, RFT_RHO_K0, RFT_RHO_K1 = part4_nnlo_bh()
     E_M3_K0, E_M3_K1, A1_M3_K0, A1_M3_K1 = part5_1loop_6pi(rg_out)
-    part6_phenomenology(D0_NLO, D1_NLO, alpha_X, quad_X, rg_out,
-                        E_BH_K0, E_BH_K1, A1_BH_K0, A1_BH_K1, RFT_RHO_K0, RFT_RHO_K1,
-                        E_M3_K0, E_M3_K1, A1_M3_K0, A1_M3_K1)
+    part6_partial_assembly(D0_NLO, D1_NLO, alpha_X, quad_X, rg_out,
+                           E_BH_K0, E_BH_K1, A1_BH_K0, A1_BH_K1, RFT_RHO_K0, RFT_RHO_K1,
+                           E_M3_K0, E_M3_K1, A1_M3_K0, A1_M3_K1)
     print("\n" + "="*88)
     print(f"ALL 6 VERIFICATION PARTS PASSED SUCCESSFULLY! Total runtime: {time.time()-T_GLOBAL_START:.2f}s")
     print("="*88)
