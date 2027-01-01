@@ -1,20 +1,28 @@
 #!/usr/bin/env python3
 """
-Independent, self-contained verification script for PC-003478:
-Exact E_{6(6)}(Z) automorphic structure and two-loop Exceptional Field Theory (ExFT)
-analysis of partial^{12} R^4 (sigma_2^3 R^4 and sigma_3^2 R^4) in D = 5 maximal supergravity.
+Independent, self-contained verification script for PC-003478 (revised):
+E_{6(6)}(Z) zero-eigenvalue automorphic classification and two-loop Exceptional Field
+Theory (ExFT) analysis of partial^{12} R^4 (sigma_2^3 R^4 and sigma_3^2 R^4) in D = 5
+maximal supergravity.
 
-Uses only Python standard library, numpy, and scipy. Runs in < 3 seconds.
-Exits with status 0 iff every mathematical identity and numerical claim passes.
+Uses only Python standard library, numpy, and scipy. Zero network calls.
+Runs in < 5 seconds and exits with status 0 iff every check passes.
 """
 
+import cmath
 import math
 import time
 from collections import Counter, deque
 from fractions import Fraction
 
 import numpy as np
-from scipy.special import gamma as sp_gamma, zeta as sp_zeta
+from scipy.special import (
+    beta as sp_beta,
+    digamma as sp_psi,
+    gamma as sp_gamma,
+    loggamma as sp_loggamma,
+    zeta as sp_zeta,
+)
 
 
 def inv_matrix_frac(M):
@@ -60,8 +68,39 @@ def positive_roots(A):
 
 
 def xi_num(n):
-    """Completed Riemann zeta function xi(n) = pi^{-n/2} Gamma(n/2) zeta(n) for integer n >= 2."""
+    """Completed Riemann zeta function xi(n) = pi^{-n/2} Gamma(n/2) zeta(n) for real n > 1."""
     return (math.pi ** (-n / 2.0)) * float(sp_gamma(n / 2.0)) * float(sp_zeta(n))
+
+
+def cgamma(z):
+    return complex(np.exp(sp_loggamma(complex(z))))
+
+
+def czeta(s):
+    """Complex Riemann zeta via Euler-Maclaurin (N=20, 7 Bernoulli terms) + reflection."""
+    s = complex(s)
+    if s.real < 0.5:
+        return (
+            (2.0 ** s)
+            * (math.pi ** (s - 1.0))
+            * cmath.sin(math.pi * s / 2.0)
+            * cgamma(1.0 - s)
+            * czeta(1.0 - s)
+        )
+    N = 20
+    tot = sum(n ** (-s) for n in range(1, N))
+    tot += (N ** (1.0 - s)) / (s - 1.0) + 0.5 * (N ** (-s))
+    B = [1.0 / 6.0, -1.0 / 30.0, 1.0 / 42.0, -1.0 / 30.0, 5.0 / 66.0, -691.0 / 2730.0, 7.0 / 6.0]
+    term = s * (N ** (-s - 1.0))
+    for k, Bk in enumerate(B, 1):
+        tot += (Bk / math.factorial(2 * k)) * term
+        term *= (s + 2 * k - 1) * (s + 2 * k) / (N * N)
+    return tot
+
+
+def xi_c(z):
+    z = complex(z)
+    return (math.pi ** (-z / 2.0)) * cgamma(z / 2.0) * czeta(z)
 
 
 class Lin:
@@ -116,7 +155,7 @@ def canon_lin_xi(z):
 
 
 # ==============================================================================
-# SECTION 1: E_6 AND D_5 ROOT SYSTEMS, WEYL COSETS, AND LANGLANDS ENGINE
+# SECTION 1: E_6, D_5, AND D_4 ROOT SYSTEMS, WEYL COSETS, AND LANGLANDS ENGINE
 # ==============================================================================
 
 # Bourbaki E_6 numbering: 1 - 3 - 4 - 5 - 6 with 2 attached to 4
@@ -138,16 +177,27 @@ A_D5 = [
     [ 0,  0, -1,  0,  2],
 ]
 
+# D_4 = SO(4,4) for D=6 three-loop precedent check (arXiv:1506.00657 Eq. (4.17))
+A_D4 = [
+    [ 2, -1,  0,  0],
+    [-1,  2, -1, -1],
+    [ 0, -1,  2,  0],
+    [ 0, -1,  0,  2],
+]
+
 G_E6 = inv_matrix_frac(A_E6)
 G_D5 = inv_matrix_frac(A_D5)
+G_D4 = inv_matrix_frac(A_D4)
 RHO_E6 = [sum(G_E6[i][j] for j in range(6)) for i in range(6)]
 RHO_D5 = [sum(G_D5[i][j] for j in range(5)) for i in range(5)]
+RHO_D4 = [sum(G_D4[i][j] for j in range(4)) for i in range(4)]
 POS_E6 = positive_roots(A_E6)
 POS_D5 = positive_roots(A_D5)
+POS_D4 = positive_roots(A_D4)
 
 
 def laplace_eig_E6(s_vec):
-    """Exact Laplace eigenvalue 2<s, s> - 2<s, rho> on E_{6(6)} / USp(8)."""
+    """Laplace eigenvalue 2<s, s> - 2<s, rho> on E_{6(6)} / USp(8)."""
     s = [Fraction(x) for x in s_vec]
     q = sum(s[i] * s[j] * G_E6[i][j] for i in range(6) for j in range(6))
     l = sum(s[i] * RHO_E6[i] for i in range(6))
@@ -155,7 +205,7 @@ def laplace_eig_E6(s_vec):
 
 
 def laplace_eig_D5(s_vec):
-    """Exact Laplace eigenvalue 2<s, s> - 2<s, rho> on SO(5,5) / (SO(5)xSO(5))."""
+    """Laplace eigenvalue 2<s, s> - 2<s, rho> on SO(5,5) / (SO(5)xSO(5))."""
     s = [Fraction(x) for x in s_vec]
     q = sum(s[i] * s[j] * G_D5[i][j] for i in range(5) for j in range(5))
     l = sum(s[i] * RHO_D5[i] for i in range(5))
@@ -209,7 +259,7 @@ def minimal_coset_reps(A, p):
 
 
 def langlands_ct_E6(s_lin, active_nodes, target_p):
-    """Exact symbolic Langlands constant term of E^{E_6}(s_lin) on maximal parabolic P_{target_p}."""
+    """Symbolic Langlands constant term of E^{E_6}(s_lin) on maximal parabolic P_{target_p}."""
     lam = tuple(2 * s_lin[i] - Lin(1) for i in range(6))
     reps = minimal_coset_reps(A_E6, target_p)
     inactive = [j for j in range(6) if j not in active_nodes]
@@ -251,7 +301,7 @@ def langlands_ct_E6(s_lin, active_nodes, target_p):
 
 
 def exact_constant_residue(pos_r, p, s_star):
-    """Exact simple-pole residue R_p = lim_{eps->0} eps * M(w_max, 2(s*+eps)Lambda_p - rho)."""
+    """Simple-pole residue R_p = lim_{eps->0} eps * M(w_max, 2(s*+eps)Lambda_p - rho)."""
     cnum, cden = Counter(), Counter()
     for alpha in pos_r:
         if alpha[p] == 0:
@@ -349,7 +399,7 @@ def poly_pow(p, n):
 
 
 def apply_delta_tau(poly):
-    """Exact action of Delta_tau = tau_2^2 (d^2/dtau_1^2 + d^2/dtau_2^2) on sum c_{a,b} tau_2^a T_1^b."""
+    """Action of Delta_tau = tau_2^2 (d^2/dtau_1^2 + d^2/dtau_2^2) on sum c_{a,b} tau_2^a T_1^b."""
     bulk, delta = {}, {}
 
     def add(d, k, v):
@@ -374,7 +424,7 @@ def apply_delta_tau(poly):
 
 
 def build_B30():
-    """Modular integrand B_{(3,0)}(tau) for sigma_2^3 R^4 (arXiv:0807.0389 eq. (B.34))."""
+    """Modular integrand B_{(3,0)}(tau) for sigma_2^3 R^4 (arXiv:0807.0389 Eq. (A.30))."""
     p = {}
 
     def terms(a, coeffs, ts=0):
@@ -395,7 +445,7 @@ def build_B30():
 
 
 def build_B02():
-    """Modular integrand B_{(0,2)}(tau) for sigma_3^2 R^4 (arXiv:0807.0389 eq. (B.35))."""
+    """Modular integrand B_{(0,2)}(tau) for sigma_3^2 R^4 (arXiv:0807.0389 Eq. (A.31))."""
     p = {}
 
     def terms(a, coeffs, ts=0):
@@ -416,7 +466,7 @@ def build_B02():
 
 
 def express_in_Omega(B_tau, k):
-    """Exact inversion from B_tau(tau_2, T_1) to symmetric homogeneous Omega polynomial in (e1, e2, e3/e2)."""
+    """Inversion from B_tau(tau_2, T_1) to symmetric homogeneous Omega polynomial in (e1, e2, e3/e2)."""
     X_tau = {(1, 0): Fraction(1), (-1, 0): Fraction(1), (-1, 1): Fraction(-1)}
     Y_tau = {(-1, 1): Fraction(1), (-3, 2): Fraction(-1)}
     mons = [
@@ -451,7 +501,7 @@ def express_in_Omega(B_tau, k):
 
 
 def spectral_decompose(B):
-    """First-principles Lagrange spectral projection onto r in {0, 2, 4, 6, 8, 10, 12}."""
+    """Lagrange spectral projection onto r in {0, 2, 4, 6, 8, 10, 12}."""
     rs = [0, 2, 4, 6, 8, 10, 12]
     eigs = [r * (r + 1) for r in rs]
     cur = dict(B)
@@ -490,9 +540,7 @@ def spectral_decompose(B):
 
 
 def verify_omega_operator_numerical(phi_dict, k, s_expected):
-    """Independent exact 2nd-order Taylor (jet) check of d/dOmega^{ij} (2 Omega^{ik} Omega^{jl} d_{kl} - k Omega^{ij}) Phi = s(s-1) Phi."""
-    # Exact multivariate rational function evaluation + exact gradient & Hessian using 2nd-order dual numbers (jets)!
-    # A jet is (val, g_a, g_b, g_c, H_aa, H_ab, H_ac, H_bb, H_bc, H_cc)
+    """2nd-order Taylor (jet) check of d/dOmega^{ij} (2 Omega^{ik} Omega^{jl} d_{kl} - k Omega^{ij}) Phi = s(s-1) Phi."""
     def j_const(v):
         return np.array([v, 0, 0, 0, 0, 0, 0, 0, 0, 0], dtype=float)
 
@@ -505,7 +553,6 @@ def verify_omega_operator_numerical(phi_dict, k, s_expected):
     def j_mul(x, y):
         v = x[0] * y[0]
         g = x[0] * y[1:4] + y[0] * x[1:4]
-        # Hessian entries: aa, ab, ac, bb, bc, cc
         idx = [(0, 0), (0, 1), (0, 2), (1, 1), (1, 2), (2, 2)]
         H = np.array([
             x[0] * y[4 + m] + y[0] * x[4 + m] + x[1 + i] * y[1 + j] + x[1 + j] * y[1 + i]
@@ -552,11 +599,6 @@ def verify_omega_operator_numerical(phi_dict, k, s_expected):
     fa, fb, fc = jt[1], jt[2], jt[3]
     faa, fab, fac, fbb, fbc, fcc = jt[4], jt[5], jt[6], jt[7], jt[8], jt[9]
 
-    # Exact expansion of divV = d/dOmega^{ij} (2 Omega^{ik} Omega^{jl} d_{kl} f - k Omega^{ij} f):
-    # Using d/dOmega^{11}=d_a, d/dOmega^{22}=d_b, d/dOmega^{12}=0.5*d_c, divV = d_a V11 + d_b V22 + d_c V12:
-    # V11 = 2*(a^2 fa + a c fc + c^2 fb) - k a f
-    # V22 = 2*(c^2 fa + b c fc + b^2 fb) - k b f
-    # V12 = 2*(a c fa + (a b + c^2)/2 fc + b c fb) - k c f
     dV11_da = 2 * (2 * a0 * fa + a0 * a0 * faa + c0 * fc + a0 * c0 * fac + c0 * c0 * fab) - k * (f0 + a0 * fa)
     dV22_db = 2 * (c0 * c0 * fab + c0 * fc + b0 * c0 * fbc + 2 * b0 * fb + b0 * b0 * fbb) - k * (f0 + b0 * fb)
     dV12_dc = 2 * (
@@ -566,7 +608,6 @@ def verify_omega_operator_numerical(phi_dict, k, s_expected):
     eig = divV / f0
     assert abs(eig - s_expected * (s_expected - 1)) < 1e-10, f"Expected {s_expected*(s_expected-1)}, got {eig}"
 
-    # Also verify exact boundary flux J_3(L1=2, L2=3, L3=0+) = V12|_{c=0} = a b fc|_{c=0}
     jt_bdy = eval_jet(2.0, 3.0, 0.0)
     J3_exact_jet = 2.0 * 3.0 * jt_bdy[3]
     c400 = phi_dict.get((4, 0, 0), Fraction(0))
@@ -576,10 +617,127 @@ def verify_omega_operator_numerical(phi_dict, k, s_expected):
     A1 = c301 - 4 * c400
     A2 = 3 * A1 + (c111 - 2 * c210)
     J3_formula = float(A1) * 6.0 * (8.0 + 27.0) + float(A2) * 36.0 * 5.0
-    assert abs(J3_exact_jet - J3_formula) < 1e-10 * max(1.0, abs(J3_formula)), (
-        f"J3 mismatch: {J3_exact_jet} vs {J3_formula}"
-    )
+    assert abs(J3_exact_jet - J3_formula) < 1e-10 * max(1.0, abs(J3_formula))
     return A1, A2
+
+
+# ==============================================================================
+# SECTION 3: COMPLETE OPPOSITE-CHARGE WEIGHTS, SIMPLEX QUADRATURE, AND EXCLUDED SECTOR
+# ==============================================================================
+
+def opp_weights_exact(phi_s, f_r, g_r, d_val):
+    """
+    Exact rational opposite-charge weights (relative to 12 C pi^5 B((d-1)/2, (d+1)/2) xi(2d) E_{alpha_d, d}):
+      - w_J3:    from L1 L2 (d_{L3} - d_{L1} - d_{L2}) Phi|_{L3=0}
+      - w_extra: from +2 g(Gamma1, Gamma2) L1 L2 Phi(L1, L2, 0)
+      - w_full:  w_J3 + w_extra
+    """
+    d = Fraction(d_val)
+    c400 = phi_s.get((4, 0, 0), Fraction(0))
+    c210 = phi_s.get((2, 1, 0), Fraction(0))
+    c020 = phi_s.get((0, 2, 0), Fraction(0))
+    w_J3 = ((d + 1) / (d - 3)) * f_r + (f_r + g_r)
+    w_extra = (
+        2 * c400 * ((d + 3) * (d + 1) / (2 * (d - 3)))
+        + 2 * (4 * c400 + c210) * ((d + 1) / 2)
+        + (6 * c400 + 2 * c210 + c020) * ((d - 1) / 2)
+    )
+    return w_J3, w_extra, w_J3 + w_extra
+
+
+def opp_weight_deriv_exact(phi_s, f_r, g_r, d_val=6):
+    """Exact rational d(W_full)/dd at d = d_val."""
+    d = Fraction(d_val)
+    c400 = phi_s.get((4, 0, 0), Fraction(0))
+    c210 = phi_s.get((2, 1, 0), Fraction(0))
+    c020 = phi_s.get((0, 2, 0), Fraction(0))
+    return (
+        Fraction(-4, (d - 3) ** 2) * f_r
+        + 2 * c400 * Fraction(d * d - 6 * d - 15, 2 * (d - 3) ** 2)
+        + 2 * (4 * c400 + c210) * Fraction(1, 2)
+        + (6 * c400 + 2 * c210 + c020) * Fraction(1, 2)
+    )
+
+
+def opp_weight_float(phi_s, f_r, g_r, d):
+    c400 = float(phi_s.get((4, 0, 0), 0))
+    c210 = float(phi_s.get((2, 1, 0), 0))
+    c020 = float(phi_s.get((0, 2, 0), 0))
+    w_J3 = ((d + 1.0) / (d - 3.0)) * float(f_r) + float(f_r + g_r)
+    w_extra = (
+        2 * c400 * ((d + 3.0) * (d + 1.0) / (2.0 * (d - 3.0)))
+        + 2 * (4 * c400 + c210) * ((d + 1.0) / 2.0)
+        + (6 * c400 + 2 * c210 + c020) * ((d - 1.0) / 2.0)
+    )
+    return w_J3 + w_extra
+
+
+def exact_J_excl(phi_dict, d):
+    """Analytic continuation of int_0^1 dx int_0^infty dy (x(1-x)+y)^{(d-7)/2} Phi(x, 1-x, y)."""
+    tot = 0.0
+    for (a, b, c), coeff in phi_dict.items():
+        for j in range(a + 1):
+            binom = math.comb(a, j)
+            P = (d - 5.0) / 2.0 + b + c + j
+            Q = c + j + 1.0
+            R = (5.0 - d) / 2.0 - b - j
+            int_x = float(sp_gamma(P + 1.0)) ** 2 / float(sp_gamma(2.0 * P + 2.0))
+            int_t = float(sp_gamma(Q)) * float(sp_gamma(R)) / float(sp_gamma(Q + R))
+            tot += float(coeff) * binom * int_x * int_t
+    return tot
+
+
+def K_deg_simplex_num(phi_dict, C_pq, d, k_deg, Mmax=15, Nquad=36):
+    """Direct 2D Gauss-Legendre simplex integration of the IR-safe collinear (rank-1) orbit."""
+    u_pts, u_wts = np.polynomial.legendre.leggauss(Nquad)
+    u_pts = 0.5 * (u_pts + 1.0)
+    u_wts = 0.5 * u_wts
+    v_pts, v_wts = np.polynomial.legendre.leggauss(Nquad)
+    v_pts = 0.5 * (v_pts + 1.0)
+    v_wts = 0.5 * v_wts
+    U, V = np.meshgrid(u_pts, v_pts, indexing="ij")
+    W = np.outer(u_wts, v_wts) * (1.0 - U)
+    X1, X2, X3 = U, (1.0 - U) * V, (1.0 - U) * (1.0 - V)
+    E2 = X1 * X2 + X2 * X3 + X3 * X1
+    X = (X1 * X2 * X3) / E2
+    Phi_val = np.zeros_like(X1)
+    for (a, b, c), coeff in phi_dict.items():
+        Phi_val += float(coeff) * (E2 ** b) * (X ** c)
+    integrand_base = W * (E2 ** ((d - 7.0) / 2.0)) * Phi_val
+    pow_d = d - 4 + k_deg
+    total = 0.0
+    for m1 in range(-Mmax, Mmax + 1):
+        if m1 == 0:
+            continue
+        for m2 in range(-Mmax, Mmax + 1):
+            if m2 == 0 or m1 + m2 == 0:
+                continue
+            denom = (X1 * (m1 ** 2) + X2 * (m2 ** 2) + X3 * ((m1 + m2) ** 2)) ** pow_d
+            total += float(np.sum(integrand_base / denom))
+    return float(C_pq) * (math.pi ** (5 - d)) * float(sp_gamma(pow_d)) * total
+
+
+def K_RS(s, s1, s2):
+    """Exact Rankin-Selberg spectral kernel multiplying E_{[s]}(u) in Zagier's expansion."""
+    S = s1 + s2
+    return (
+        xi_c(s + S - 1) * xi_c(s - S + 1) * xi_c(s + s1 - s2) * xi_c(s - s1 + s2)
+    ) / (xi_c(2 - 2 * s) * xi_c(2 * s1) * xi_c(2 * s2))
+
+
+def M_w16_E6(S_val, s_val):
+    """Constant-character Gindikin-Karpelevich factor M(w_16, lambda(S, s)) of E^{E6}_{(S-s)/2 L5 + s L6}."""
+    return (
+        xi_c(2 * s_val - 1)
+        * xi_c(S_val + s_val - 6)
+        * xi_c(S_val + s_val - 8)
+        * xi_c(2 * S_val - 11)
+    ) / (
+        xi_c(2 * s_val)
+        * xi_c(S_val + s_val - 1)
+        * xi_c(S_val + s_val - 3)
+        * xi_c(2 * S_val - 6)
+    )
 
 
 def main():
@@ -590,21 +748,24 @@ def main():
     # ------------------------------------------------------------------
     assert len(POS_E6) == 36
     assert len(POS_D5) == 20
+    assert len(POS_D4) == 12
     assert [len(minimal_coset_reps(A_E6, p)) for p in range(6)] == [27, 72, 216, 720, 216, 27]
     s_star_E6 = [RHO_E6[i] / G_E6[i][i] for i in range(6)]
     s_star_D5 = [RHO_D5[i] / G_D5[i][i] for i in range(5)]
+    s_star_D4 = [RHO_D4[i] / G_D4[i][i] for i in range(4)]
     assert s_star_E6 == [Fraction(6), Fraction(11, 2), Fraction(9, 2), Fraction(7, 2), Fraction(9, 2), Fraction(6)]
     assert s_star_D5 == [Fraction(4), Fraction(7, 2), Fraction(3), Fraction(4), Fraction(4)]
-    # Verify 1506.00657 eigenvalues
+    assert s_star_D4 == [Fraction(3), Fraction(5, 2), Fraction(3), Fraction(3)]
+    # Verify arXiv:1506.00657 eigenvalues
     assert laplace_eig_E6([0, Fraction(9, 2), 0, 0, 0, 0]) == -18
     assert laplace_eig_E6([0, 0, 0, 0, 0, Fraction(9, 2)]) == -18
     assert laplace_eig_E6([0, 0, 0, 0, 3, 0]) == -30
-    print("[PASS] Check 1: E_6 and D_5 root systems, coset counts [27,72,216,720,216,27], and zero-eigenvalue points.")
+    print("[PASS] Check 1: E_6, D_5, D_4 root systems, coset counts [27,72,216,720,216,27], and zero-eigenvalue points.")
 
     # ------------------------------------------------------------------
-    # CHECK 2: Exact classification of all 6 zero-eigenvalue E_{6(6)} series
-    #          across P_1 (string), P_6 (D=5->6), and P_2 (M-theory T^6)
-    #          + exact constant residues and Laplace-anomaly / log(g_5) locking
+    # CHECK 2: Theorem 1 — Complete classification of all 6 zero-eigenvalue
+    #          E_{6(6)} series across P_1, P_2, P_6 + locking identity
+    #          + transparent structural properties (NO uniqueness claim!)
     # ------------------------------------------------------------------
     e6_to_d5 = {6: 0, 5: 1, 4: 2, 3: 3, 2: 4}
     expected_P1_genera = {
@@ -618,7 +779,11 @@ def main():
     expected_P2_max_exp = [Fraction(6), Fraction(11), Fraction(9), Fraction(21, 2), Fraction(9), Fraction(6)]
     expected_log_frac = [Fraction(1, 2), Fraction(6, 11), Fraction(8, 15), Fraction(4, 7), Fraction(2, 3), Fraction(1)]
 
-    unique_candidates = []
+    nonneg_h_nodes = []
+    pure_int_h_nodes = []
+    bounded_V6_nodes = []
+    zero_d5_anom_nodes = []
+
     for node in range(6):
         s0 = s_star_E6[node]
         assert laplace_eig_E6([s0 if i == node else 0 for i in range(6)]) == 0
@@ -631,11 +796,22 @@ def main():
         res_P1 = langlands_ct_E6(s_lin, {node}, target_p=0)
         genera = sorted(Fraction(6) - Fraction(2, 3) * (r["exp"].a + r["exp"].b * s0) for r in res_P1)
         assert genera == expected_P1_genera[node]
+        if all(h >= 0 for h in genera):
+            nonneg_h_nodes.append(node + 1)
+        if all(h >= 0 and h.denominator == 1 for h in genera):
+            pure_int_h_nodes.append(node + 1)
 
         # P_2 (M-theory T^6)
         res_P2 = langlands_ct_E6(s_lin, {node}, target_p=1)
         max_exp_P2 = max(r["exp"].a + r["exp"].b * s0 for r in res_P2)
         assert max_exp_P2 == expected_P2_max_exp[node]
+        if max_exp_P2 <= 6:
+            bounded_V6_nodes.append(node + 1)
+            # Also verify the leading V_6^6 term has a non-trivial SL(6) Levi (NOT a moduli-independent constant!)
+            lead_P2 = [r for r in res_P2 if r["exp"].a + r["exp"].b * s0 == 6]
+            assert len(lead_P2) == 1
+            lead_levi = {k: v.a + v.b * s0 for k, v in lead_P2[0]["levi_s"].items() if v.a + v.b * s0 != 0}
+            assert len(lead_levi) == 1 and list(lead_levi.values()) == [Fraction(6)]
 
         # Locking identity: 6 * kappa_log + Delta^{D5} F_6 == Delta^{E6} E_hat == 2 <Lambda_i, rho> R_i
         h6_terms = [r for r in res_P1 if r["exp"].a + r["exp"].b * s0 == 0]
@@ -646,13 +822,13 @@ def main():
         levi_nz = {k: v for k, v in r6["levi_s"].items() if v.a + v.b * s0 != 0}
         if not levi_nz:
             d5_anom_fac = Fraction(0)
+            zero_d5_anom_nodes.append(node + 1)
         else:
             k_e6, s_lev_lin = next(iter(levi_nz.items()))
             d5_idx = e6_to_d5[k_e6]
             s_lev0 = s_lev_lin.a + s_lev_lin.b * s0
             assert s_lev0 == s_star_D5[d5_idx]
             d5_anom_fac = 2 * RHO_D5[d5_idx] * s_lev_lin.b
-            # Independent numerical cross-check of residue via Levi factorization
             p_d5, pref_d5, xn_d5, xd_d5 = exact_constant_residue(POS_D5, d5_idx, s_lev0)
             assert p_d5 == 1
             M6 = 1.0
@@ -666,16 +842,24 @@ def main():
         assert 6 * klog_fac + d5_anom_fac == c_anom_fac
         assert (6 * klog_fac) / c_anom_fac == expected_log_frac[node]
 
-        if all(h >= 0 for h in genera) and max_exp_P2 <= 6 and d5_anom_fac == 0:
-            unique_candidates.append(node + 1)
-
-    assert unique_candidates == [6], f"Expected unique Node 6, got {unique_candidates}"
-    print("[PASS] Check 2: All 6 zero-eigenvalue E_{6(6)} series classified across P_1/P_2/P_6; locking identity verified; E_{6 Lambda_6} unique.")
+    # Transparent audit of the three criteria (Request 3):
+    assert nonneg_h_nodes == [2, 5, 6]       # Nodes 2, 5, 6 all have h >= 0
+    assert pure_int_h_nodes == []            # NO node has purely non-negative integer genera!
+    assert bounded_V6_nodes == [1, 6]        # Nodes 1 and 6 have max P_2 exp = 6
+    assert zero_d5_anom_nodes == [6]         # Only node 6 has trivial D_5 Levi at h = 6
+    # Verify D=6, L=3, nabla^6 R^4 counterexample to Delta^{Levi} F = 0 (arXiv:1506.00657 Eq. (4.17)):
+    # In D=6: Delta^{D5}(5 zeta(3) log g_s) = 20 zeta(3), Delta^{D4}(F_3) = 20 zeta(3), total = 40 zeta(3) (50% in D4 Levi!).
+    p_d4, pref_d4, xn_d4, xd_d4 = exact_constant_residue(POS_D4, 0, Fraction(3))
+    assert p_d4 == 1
+    R_d4 = eval_xi_ratio(pref_d4, xn_d4, xd_d4)
+    # 2 * <Lambda_1, rho_D4> = 2 * 3 = 6; two copies (spinor + vector) * (4 zeta(6)/27) * 6 * R_d4 / (20 zeta(3)) == 1!
+    anom_D4_1506 = 2 * (4.0 * float(sp_zeta(6)) / 27.0) * (2 * float(RHO_D4[0]) * R_d4)
+    assert abs(anom_D4_1506 - 20.0 * float(sp_zeta(3))) / (20.0 * float(sp_zeta(3))) < 1e-13
+    print("[PASS] Check 2: All 6 zero-eigenvalue E_{6(6)} series classified; locking identity & D=6 L=3 Levi-anomaly counterexample verified.")
 
     # ------------------------------------------------------------------
-    # CHECK 3: First-principles spectral decomposition of B_(3,0) and B_(0,2),
-    #          exact Omega polynomials Phi_(3,0)(Omega) and Phi_(0,2)(Omega),
-    #          and exact boundary-flux verification
+    # CHECK 3: Theorem 2 — Exact Omega polynomials, 14 eigenfunctions,
+    #          J_3 boundary flux, and COMPLETE opposite-charge boundary term
     # ------------------------------------------------------------------
     B30 = build_B30()
     B02 = build_B02()
@@ -693,97 +877,301 @@ def main():
         (2, 0, 2): 210, (0, 1, 2): -289,
         (1, 0, 3): 76, (0, 0, 4): -494,
     }
-    # Verify Phi_(3,0) - Phi_(0,2) = O((e3/e2)^2) (identical c=0 and c=1 terms!)
     for (a, b, c) in set(Phi30.keys()) | set(Phi02.keys()):
         if c <= 1:
             assert Phi30.get((a, b, c), 0) == Phi02.get((a, b, c), 0)
 
     bs30, fs30, gs30 = spectral_decompose(B30)
     bs02, fs02, gs02 = spectral_decompose(B02)
-
-    # Verify b^0 constants (catching 0807.0389 eq. (B.43) typo 12264/715 -> 2716/165)
     assert bs30[0][(0, 0)] == Fraction(12264, 715)
     assert bs02[0][(0, 0)] == Fraction(2716, 165)
-
-    # Verify universal boundary sum rules
     assert sum(fs30.values()) == 270 and sum(fs02.values()) == 270
     assert sum(fs30[r] + gs30[r] for r in fs30) == 420
     assert sum(fs02[r] + gs02[r] for r in fs02) == 420
-    # Verify D=9 (d=2) genus-2 log cancellation sum rule
-    assert sum((fs30[r] + gs30[r]) / (r * (r + 1) - 2) for r in fs30) == 0
-    assert sum((fs02[r] + gs02[r]) / (r * (r + 1) - 2) for r in fs02) == 0
 
-    # Verify all 14 Omega eigenfunctions numerically against the projective SL(2) operator & J_3 flux formula!
-    for label, bs, fs, gs in [("(3,0)", bs30, fs30, gs30), ("(0,2)", bs02, fs02, gs02)]:
+    phis30, phis02 = {}, {}
+    for phis, bs, fs, gs in [(phis30, bs30, fs30, gs30), (phis02, bs02, fs02, gs02)]:
         for r in [0, 2, 4, 6, 8, 10, 12]:
             s = r + 1
             phi_s = express_in_Omega(bs[r], 4)
+            phis[r] = phi_s
             A1, A2 = verify_omega_operator_numerical(phi_s, 4, s)
             assert A1 == -fs[r] and A2 == -(fs[r] + gs[r])
-    print("[PASS] Check 3: All 14 Omega eigenfunctions Phi^(s)_(3,0), Phi^(s)_(0,2), sum rules, and exact J_3 boundary fluxes verified.")
+
+    # Direct simplex-quadrature verification of COMPLETE opposite-charge term (including +2 g12 Phi|_{L3=0})!
+    # At d = 9 (smooth integrand E_2^{+1}, fast lattice convergence |m|^{-18}), check all 12 non-resonant eigenfunctions:
+    C_30 = Fraction(1, 42525)
+    C_02 = Fraction(4, 127575)
+    d_q = 9
+    B_dq = float(sp_beta((d_q - 1) / 2.0, (d_q + 1) / 2.0))
+    for phis, fs, gs, C_pq in [(phis30, fs30, gs30, C_30), (phis02, fs02, gs02, C_02)]:
+        for r in [0, 2, 4, 6, 10, 12]:  # s = 9 resonates at d = 9
+            s = r + 1
+            val_num = K_deg_simplex_num(phis[r], C_pq, d=d_q, k_deg=4, Mmax=12, Nquad=28)
+            _, _, wF = opp_weights_exact(phis[r], fs[r], gs[r], d_q)
+            rhs_col = (
+                -24.0 * float(C_pq) * (math.pi ** 5) * (
+                    float(fs[r]) * xi_num(d_q - 3) * xi_num(d_q + 3)
+                    + float(fs[r] + gs[r]) * xi_num(d_q - 1) * xi_num(d_q + 1)
+                )
+                + 12.0 * float(C_pq) * (math.pi ** 5) * B_dq * float(wF) * xi_num(2 * d_q)
+            )
+            val_an = rhs_col / (d_q * (d_q - 1) - s * (s - 1))
+            assert abs(val_an - val_num) / abs(val_num) < 1e-5
+    # Also verify nabla^6 R^4 (k=1) corrected opposite-charge prefactor (8d/3) pi^2 B((d-3)/2,(d-3)/2) at d = 9:
+    phi_01 = {(1, 0, 0): Fraction(1), (0, 0, 1): Fraction(-5)}
+    val_num_01 = K_deg_simplex_num(phi_01, Fraction(2, 9), d=9, k_deg=1, Mmax=15, Nquad=28)
+    rhs_01 = -16.0 * (math.pi ** 2) * (xi_num(6) ** 2) + (8.0 * 9.0 / 3.0) * (math.pi ** 2) * float(sp_beta(3.0, 3.0)) * xi_num(12)
+    val_an_01 = rhs_01 / (9.0 * (9.0 - 7.0))
+    assert abs(val_an_01 - val_num_01) / abs(val_num_01) < 1e-5
+    print("[PASS] Check 3: All 14 Omega eigenfunctions, J_3 fluxes, and complete opposite-charge term (verified by simplex quadrature) passed.")
 
     # ------------------------------------------------------------------
-    # CHECK 4: Exact D=5 (d=6) spectral exclusion, all-d diagonal resonance
-    #          identity, opposite-charge pole sums, and homogeneous 2-loop ExFT check
+    # CHECK 4: Theorem 3 — All-d diagonal resonance, D=5 spectral exclusion,
+    #          homogeneous 2-loop ExFT check, and generic-s residue to E_{((6-s)/2)L2}
     # ------------------------------------------------------------------
-    # Exact all-d identity: Delta^{E_d}(E_{alpha_d, d}) - lambda_4(d, s) == (d - s)(d + s - 1)
     for d in [3, 4, 5, 6, 7, 8]:
         lam_diag = Fraction(d * (6 - d) * (d + 5), 9 - d)
         for s in [1, 3, 5, 6, 7, 9, 11, 13]:
             lam_4 = Fraction(3 * d * (13 - 3 * d), 9 - d) + s * (s - 1)
             assert lam_diag - lam_4 == (d - s) * (d + s - 1)
-    # In D=5 (d=6), all 7 odd-s eigenvalues are strictly non-zero
+    # Verify fixed-E_6 dimensional-regularization eigenvalue at d = 6 + 2*eps:
+    # Delta^{E6} E^{E6}_{((6+2*eps-s)/2) L5 + s L6} = (s(s-1) - 30) + 10*eps + (20/3)*eps^2
+    # (and two-parameter resonance identity Delta^{E_{d0}} E_{d L_{d0}} - lam_4(d0; d, s) == (d-s)(d+s-1)).
+    for d0 in [3, 4, 5, 6, 7, 8]:
+        for d in [Fraction(6), Fraction(61, 10), Fraction(13, 2)]:
+            lam_diag_2p = Fraction(2 * (10 - d0), 9 - d0) * d * d - Fraction(-d0 * d0 + 19 * d0 - 30, 9 - d0) * d
+            for s in [1, 3, 5, 6, 7, 9, 11, 13]:
+                lam_4_2p = d * (d - 3) + Fraction(2 * d * d - (23 * d0 - d0 * d0 - 66) * d, 9 - d0) + s * (s - 1)
+                assert lam_diag_2p - lam_4_2p == (d - s) * (d + s - 1)
+    for s in [1, 3, 5, 7, 9, 11, 13]:
+        for eps_q in [Fraction(0), Fraction(1, 7), Fraction(1, 3)]:
+            ev_hom = laplace_eig_E6([0, 0, 0, 0, (6 + 2 * eps_q - s) / 2, s])
+            assert ev_hom == (s * (s - 1) - 30) + 10 * eps_q + Fraction(20, 3) * eps_q * eps_q
+            mu_e = Fraction(8, 3) * (6 + 2 * eps_q) * (2 * eps_q)
+            assert mu_e - ev_hom == (6 + 2 * eps_q) * (5 + 2 * eps_q) - s * (s - 1)
+
     odd_eigs_D5 = [-30 + s * (s - 1) for s in [1, 3, 5, 7, 9, 11, 13]]
     assert odd_eigs_D5 == [-30, -24, -10, 12, 42, 80, 126]
     assert 0 not in odd_eigs_D5
 
-    # Verify exact D=5 opposite-charge weighted sums
-    sf30 = sum(fs30[r] / (r * (r + 1) - 30) for r in fs30)
-    sfg30 = sum((fs30[r] + gs30[r]) / (r * (r + 1) - 30) for r in fs30)
-    sf02 = sum(fs02[r] / (r * (r + 1) - 30) for r in fs02)
-    sfg02 = sum((fs02[r] + gs02[r]) / (r * (r + 1) - 30) for r in fs02)
-    assert sf30 == Fraction(183, 35) and sfg30 == Fraction(107, 10)
-    assert sf02 == Fraction(1373, 140) and sfg02 == Fraction(1753, 60)
-
-    w30 = 7 * sf30 + 3 * sfg30
-    w02 = 7 * sf02 + 3 * sfg02
-    assert w30 == Fraction(687, 10) and w02 == Fraction(1563, 10)
-
-    C_30 = Fraction(1, 42525)
-    C_02 = Fraction(4, 127575)
-    shift_30 = -Fraction(3, 64) * C_30 * w30
-    shift_02 = -Fraction(3, 64) * C_02 * w02
-    assert shift_30 == Fraction(-229, 3024000)
-    assert shift_02 == Fraction(-521, 2268000)
-    assert shift_02 / shift_30 == Fraction(2084, 687)
-
-    # Verify all 7 homogeneous 2-loop ExFT Eisenstein series E_{((6-s)/2) Lambda_5 + s Lambda_6}
-    # produce NO moduli-independent genus-6 log(g_5) term!
     for s_val in [1, 3, 5, 7, 9, 11, 13]:
         s_lin = [Lin(0), Lin(0), Lin(0), Lin(0), Lin(Fraction(6 - s_val, 2), 1), Lin(s_val, 0)]
         res = langlands_ct_E6(s_lin, {4, 5}, target_p=0)
         for r in res:
             h0 = Fraction(6) - Fraction(2, 3) * r["exp"].a
             if h0 == 6:
-                assert s_val == 7, f"Unexpected h=6 term at s={s_val}"
+                assert s_val == 7
                 levi_vals = {k: v.a for k, v in r["levi_s"].items() if v.a != 0}
                 assert levi_vals == {2: Fraction(5), 6: Fraction(-1, 2)}
-                # Check D5 Levi eigenvalue == +12 != 0 (cannot have constant residue!)
-                d5_vec = [Fraction(-1, 2), 0, 0, 0, Fraction(5)]
-                assert laplace_eig_D5(d5_vec) == 12
-                # Check M(w, lambda) has no eps pole at h=6
+                assert laplace_eig_D5([Fraction(-1, 2), 0, 0, 0, Fraction(5)]) == 12
                 p_eps = sum(cnt for z, cnt in r["num"].items() if z.b != 0 and z.a in (0, 1)) - sum(
                     cnt for z, cnt in r["den"].items() if z.b != 0 and z.a in (0, 1)
                 )
                 assert p_eps == 0
-    print("[PASS] Check 4: Spectral/resonance exclusion, D=5 opposite-charge sums (-229/3024000, -521/2268000; ratio 2084/687), and 2-loop ExFT genus-6 exclusion verified.")
+
+    # Verify residue of E^{E6}_{((6-s)/2+eps)L5 + s L6} at eps -> 0 is proportional to E^{E6}_{((6-s)/2) L2}
+    # (which has NO h=6 / constant term for odd s in {1,3,5,7,9,11,13}):
+    s_gen = Fraction(17, 10)
+    ct_gen = langlands_ct_E6([Lin(0), Lin(0), Lin(0), Lin(0), Lin((6 - s_gen) / 2, 1), Lin(s_gen, 0)], {4, 5}, target_p=0)
+    ct_L2_gen = langlands_ct_E6([Lin(0), Lin((6 - s_gen) / 2, 0), Lin(0), Lin(0), Lin(0), Lin(0)], {1}, target_p=0)
+    len16 = next(r for r in ct_gen if r["len"] == 16)
+    len0_L2 = next(r for r in ct_L2_gen if r["len"] == 0)
+    assert len16["exp"].a == len0_L2["exp"].a
+    assert len16["levi_s"][2].a == len0_L2["levi_s"][2].a
+    assert laplace_eig_E6([0, (6 - s_gen) / 2, 0, 0, 0, 0]) == -30 + s_gen * (s_gen - 1)
+    print("[PASS] Check 4: All-d resonance identity, D=5 odd-s exclusion, homogeneous 2-loop ExFT check, and E_{((6-s)/2)L2} residue verified.")
 
     # ------------------------------------------------------------------
-    # CHECK 5: Independent calibration against published 1506.00657 & 1510.07859
-    #          (P_1 constant terms of E_{s Lambda_2}, E_{s Lambda_6}; P_6 decompactification;
-    #           universal J_3 boundary formula across nabla^6 R^4, nabla^8 R^4, nabla^10 R^4)
+    # CHECK 5: Theorem 4 (Revised — Request 1):
+    #          Full Laurent expansion at d = 6 + 2*eps (including exact finite
+    #          constants solving the Poisson equations), Rankin-Selberg cancellation
+    #          of constant 1/eps pole in S_A and S_B, and exact identity
+    #          I^{excl, mu=0} + delta E^{opp, full} == 0!
     # ------------------------------------------------------------------
-    # 5a) 1506.00657 eqs (773) and (783): P_1 constant terms of E_{s Lambda_2} and E_{s Lambda_6}
+    # 5a) Compare old (incomplete J_3-only) vs complete opposite-charge rational shifts at d = 6:
+    sf30 = sum(fs30[r] / (r * (r + 1) - 30) for r in fs30)
+    sfg30 = sum((fs30[r] + gs30[r]) / (r * (r + 1) - 30) for r in fs30)
+    sf02 = sum(fs02[r] / (r * (r + 1) - 30) for r in fs02)
+    sfg02 = sum((fs02[r] + gs02[r]) / (r * (r + 1) - 30) for r in fs02)
+    assert sf30 == Fraction(183, 35) and sfg30 == Fraction(107, 10)
+    assert sf02 == Fraction(1373, 140) and sfg02 == Fraction(1753, 60)
+    shift_old_30 = -Fraction(3, 64) * C_30 * (7 * sf30 + 3 * sfg30)
+    shift_old_02 = -Fraction(3, 64) * C_02 * (7 * sf02 + 3 * sfg02)
+    assert shift_old_30 == Fraction(-229, 3024000) and shift_old_02 == Fraction(-521, 2268000)
+
+    # Complete weights at d = 6 (W_full = W_J3 + W_extra):
+    dlogB_dd_6 = -2.0 * math.log(2.0) + 7.0 / 12.0
+    assert abs(dlogB_dd_6 - (0.5 * float(sp_psi(2.5)) + 0.5 * float(sp_psi(3.5)) - float(sp_psi(6.0)))) < 1e-14
+    z12 = float(sp_zeta(12))
+    dz12 = -sum(math.log(n) * (n ** (-12)) for n in range(2, 200))
+    dlogxi2d_dd_6 = 2.0 * (-0.5 * math.log(math.pi) + 0.5 * float(sp_psi(6.0)) + dz12 / z12)
+    R6_val = xi_num(4) / (2.0 * xi_num(9) * xi_num(12))
+    xi12_val = xi_num(12)
+
+    expected_full = {
+        "(3,0)": (Fraction(301, 15), Fraction(5029, 560), Fraction(1369, 1575),
+                  Fraction(-43, 648000), Fraction(-5029, 10584000), Fraction(-55319, 169344000), Fraction(-1369, 476280000)),
+        "(0,2)": (Fraction(7609, 90), Fraction(89989, 7560), Fraction(19571, 9450),
+                  Fraction(-1087, 2916000), Fraction(-89989, 107163000), Fraction(-989879, 1714608000), Fraction(-19571, 2143260000)),
+    }
+    c_full_map = {}
+    for label, phis, fs, gs, C_pq in [("(3,0)", phis30, fs30, gs30, C_30), ("(0,2)", phis02, fs02, gs02, C_02)]:
+        sW1, sW2, sdW1 = Fraction(0), Fraction(0), Fraction(0)
+        for r in [0, 2, 4, 6, 8, 10, 12]:
+            s = r + 1
+            lam = Fraction(s * (s - 1) - 30)
+            _, _, wF = opp_weights_exact(phis[r], fs[r], gs[r], 6)
+            dW = opp_weight_deriv_exact(phis[r], fs[r], gs[r], 6)
+            sW1 += wF / lam
+            sW2 += wF / (lam * lam)
+            sdW1 += dW / lam
+        c_opp = -Fraction(9, 64) * C_pq * sW1
+        c_fixed6 = -Fraction(9, 4) * C_pq * sW2
+        c_11 = -11 * Fraction(9, 64) * C_pq * sW2
+        c_dW = -Fraction(9, 64) * C_pq * sdW1
+        assert (sW1, sW2, sdW1, c_opp, c_fixed6, c_11, c_dW) == expected_full[label]
+        c_full_map[label] = c_opp
+
+        # Check full fixed-E_6 dim-reg Laurent O(eps^0) constant shift C_Laurent against BOTH:
+        #   (i) central finite difference of the dimensionally-regularized Poisson solution, and
+        #  (ii) central finite difference of -I^{excl, mu=0}(6 + 2*eps) (proving O(eps^0) cancellation!).
+        C_laurent_an = (float(c_11) + float(c_dW) + float(c_opp) * (dlogB_dd_6 + dlogxi2d_dd_6)) * (math.pi ** 6) * xi12_val * R6_val
+
+        def eval_pole_piece(eps):
+            d = 6.0 + 2.0 * eps
+            mu = (8.0 / 3.0) * d * (2.0 * eps)
+            # Fixed-E_6 dim-reg eigenvalue: lam_4(d_0=6; d=6+2*eps, s) = (5/3)d^2 - 15 d + s(s-1) = (s(s-1)-30) + 10*eps + (20/3)*eps^2
+            lam_base = (5.0 / 3.0) * d * d - 15.0 * d
+            xi2d = (math.pi ** (-d)) * float(sp_gamma(d)) * float(sp_zeta(2.0 * d))
+            B_d = float(sp_beta((d - 1.0) / 2.0, (d + 1.0) / 2.0))
+            tot = 0.0
+            for r in [0, 2, 4, 6, 8, 10, 12]:
+                s = r + 1
+                Ws = opp_weight_float(phis[r], fs[r], gs[r], d)
+                tot += (12.0 * float(C_pq) * (math.pi ** 5) * B_d * Ws * xi2d) / (mu - (lam_base + s * (s - 1)))
+            return tot * (R6_val / (2.0 * eps))
+
+        def eval_neg_excl_pole_piece(eps):
+            d = 6.0 + 2.0 * eps
+            xi2d = (math.pi ** (-d)) * float(sp_gamma(d)) * float(sp_zeta(2.0 * d))
+            tot = sum(6.0 * float(C_pq) * (math.pi ** 5) * exact_J_excl(phis[r], d) * xi2d for r in [0, 2, 4, 6, 8, 10, 12])
+            return -tot * (R6_val / (2.0 * eps))
+
+        e_t = 1e-6
+        C_laurent_fd = 0.5 * (eval_pole_piece(e_t) + eval_pole_piece(-e_t))
+        C_excl_fd = 0.5 * (eval_neg_excl_pole_piece(e_t) + eval_neg_excl_pole_piece(-e_t))
+        assert abs(C_laurent_an - C_laurent_fd) / abs(C_laurent_an) < 1e-9
+        assert abs(C_laurent_an - C_excl_fd) / abs(C_laurent_an) < 1e-9
+
+        # Also check that the pole residue matches c_opp * pi^6 * xi(12) * R_6 / 2 = c_opp * pi^8 / (360 * xi(9)):
+        pole_res_an = float(c_opp) * (math.pi ** 6) * xi12_val * R6_val / 2.0
+        pole_res_alt = float(c_opp) * (math.pi ** 8) / (360.0 * xi_num(9))
+        assert abs(pole_res_an - pole_res_alt) / abs(pole_res_an) < 1e-14
+        pole_res_fd = e_t * 0.5 * (eval_pole_piece(e_t) - eval_pole_piece(-e_t))
+        assert abs(pole_res_an - pole_res_fd) / abs(pole_res_an) < 1e-9
+        pole_res_excl = e_t * 0.5 * (eval_neg_excl_pole_piece(e_t) - eval_neg_excl_pole_piece(-e_t))
+        assert abs(pole_res_an - pole_res_excl) / abs(pole_res_an) < 1e-9
+
+    assert c_full_map["(0,2)"] / c_full_map["(3,0)"] == Fraction(2174, 387)
+
+    # 5b) Verify Rankin-Selberg identity and exact cancellation of collinear constant 1/eps pole in S_A and S_B:
+    s1_t, s2_t, u2_t = 1.7, 3.1, 2.5
+    S_t = s1_t + s2_t
+    G0_exact = (
+        (xi_c(2 * s2_t - 1) / xi_c(2 * s2_t)) * (u2_t ** (1 + s1_t - s2_t))
+        + (xi_c(2 * s1_t - 1) * xi_c(2 * s2_t - 1) / (xi_c(2 * s1_t) * xi_c(2 * s2_t))) * (u2_t ** (2 - S_t))
+        - (xi_c(2 * S_t - 1) / xi_c(2 * S_t)) * (u2_t ** (1 - S_t))
+        - (xi_c(2 * s1_t - 1) / xi_c(2 * s1_t)) * (xi_c(1 - 2 * s1_t + 2 * s2_t) / xi_c(2 - 2 * s1_t + 2 * s2_t)) * (u2_t ** (s1_t - s2_t))
+    ).real
+    ts = np.linspace(-20.0, 20.0, 1200)
+    dt = ts[1] - ts[0]
+    I_RS = float(np.sum([K_RS(0.5 + 1j * t, s1_t, s2_t) * (u2_t ** (0.5 + 1j * t)) for t in ts]).real) * dt / (2.0 * math.pi)
+    assert abs(G0_exact - I_RS) / abs(G0_exact) < 1e-9
+
+    # Verify exhaustively over all 432 Borel coset reps of W(E_6)/W_{1,2,3,4} that ONLY (w_15, w_16)
+    # reach the constant character 1 at S = 6 (at s = -5 and s = 6), and verify collinear M(w_16) cancellation:
+    v0_56 = (0, 0, 0, 0, 1, 1)
+    vis_56 = {v0_56: ()}
+    q_56 = deque([v0_56])
+    while q_56:
+        cur_w = q_56.popleft()
+        wd = vis_56[cur_w]
+        for j in range(6):
+            if cur_w[j] > 0:
+                nw = reflect_wt(A_E6, cur_w, j)
+                if nw not in vis_56:
+                    vis_56[nw] = wd + (j,)
+                    q_56.append(nw)
+    assert len(vis_56) == 432
+    uS = (Fraction(0), Fraction(0), Fraction(0), Fraction(0), Fraction(1), Fraction(0))
+    us = (Fraction(0), Fraction(0), Fraction(0), Fraction(0), Fraction(-1), Fraction(2))
+    u0 = tuple(Fraction(-1) for _ in range(6))
+    const_hits = []
+    for wd in vis_56.values():
+        wS = apply_word_wt_lin(A_E6, tuple(reversed(wd)), [Lin(x) for x in uS])
+        ws = apply_word_wt_lin(A_E6, tuple(reversed(wd)), [Lin(x) for x in us])
+        w0 = apply_word_wt_lin(A_E6, tuple(reversed(wd)), [Lin(x) for x in u0])
+        nz = [i for i in range(6) if ws[i].a != 0]
+        if nz:
+            i0 = nz[0]
+            sc = -(6 * wS[i0].a + w0[i0].a + 1) / ws[i0].a
+            if all(6 * wS[i].a + sc * ws[i].a + w0[i].a + 1 == 0 for i in range(6)):
+                const_hits.append((len(wd), sc))
+    assert sorted(const_hits) == [(15, Fraction(-5)), (16, Fraction(6))]
+
+    S_eps = 6.0002
+    d_res = 1e-8
+    for (s1_p, s2_p) in [(1.5001, 4.5001), (2.5001, 3.5001)]:
+        col_val = M_w16_E6(S_eps, S_eps).real
+        res_val = (-d_res * K_RS(S_eps + d_res, s1_p, s2_p) * M_w16_E6(S_eps, S_eps + d_res)).real
+        assert abs(col_val + res_val) / abs(col_val) < 1e-6
+
+    # 5c) Verify exact identity I^{excl, mu=0} + delta E^{opp, full} == 0 for all 14 eigenfunctions & nabla^6 R^4:
+    for d_val in [6.0, 6.0 + 1e-6, 2.0 + 1e-6, 6.37]:
+        B_d = float(sp_beta((d_val - 1.0) / 2.0, (d_val + 1.0) / 2.0))
+        for phis, fs, gs, C_pq in [(phis30, fs30, gs30, C_30), (phis02, fs02, gs02, C_02)]:
+            for r in [0, 2, 4, 6, 8, 10, 12]:
+                s = r + 1
+                c_excl = 6.0 * float(C_pq) * exact_J_excl(phis[r], d_val)
+                R_opp = 12.0 * float(C_pq) * opp_weight_float(phis[r], fs[r], gs[r], d_val) * B_d
+                c_shift = R_opp / (d_val * (d_val - 1.0) - s * (s - 1.0))
+                assert abs(c_excl + c_shift) / max(abs(c_excl), abs(c_shift)) < 1e-11
+    for d_val in [5.3, 6.0, 8.0]:
+        c_excl_01 = (4.0 / 3.0) * exact_J_excl(phi_01, d_val)
+        c_shift_01 = (8.0 / (3.0 * (d_val - 7.0))) * float(sp_beta((d_val - 3.0) / 2.0, (d_val - 3.0) / 2.0))
+        assert abs(c_excl_01 + c_shift_01) / abs(c_excl_01) < 1e-13
+    print("[PASS] Check 5: Full d=6+2eps Laurent expansion, Rankin-Selberg pole cancellation in S_A/S_B, and I^{excl,mu=0} + delta E^{opp,full} == 0 verified.")
+
+    # ------------------------------------------------------------------
+    # CHECK 6: Corrected D = 9 (d = 2) analysis (Request 2)
+    #          Exact match to reviewer's 2207/308 and GRV arXiv:0807.0389 Eqs. (4.32)-(4.33)
+    # ------------------------------------------------------------------
+    sf2_30 = sum(fs30[r] / (r * (r + 1) - 2) for r in fs30)
+    sf2_02 = sum(fs02[r] / (r * (r + 1) - 2) for r in fs02)
+    sfg2_30 = sum((fs30[r] + gs30[r]) / (r * (r + 1) - 2) for r in fs30)
+    sfg2_02 = sum((fs02[r] + gs02[r]) / (r * (r + 1) - 2) for r in fs02)
+    assert sf2_30 == Fraction(2207, 308)
+    assert sf2_02 == Fraction(20287, 2772)
+    assert sfg2_30 == 0 and sfg2_02 == 0
+    # Verify non-vanishing d = 2 opposite-charge sums (both old -3f+(f+g) and complete W_full):
+    assert -3 * sf2_30 + sfg2_30 == Fraction(-6621, 308)
+    assert -3 * sf2_02 + sfg2_02 == Fraction(-20287, 924)
+    tot_d2_30 = sum(opp_weights_exact(phis30[r], fs30[r], gs30[r], 2)[2] / (r * (r + 1) - 2) for r in fs30)
+    tot_d2_02 = sum(opp_weights_exact(phis02[r], fs02[r], gs02[r], 2)[2] / (r * (r + 1) - 2) for r in fs02)
+    assert tot_d2_30 == Fraction(-7653, 154) and tot_d2_02 == Fraction(-22405, 462)
+    # Exact reproduction of GRV arXiv:0807.0389 Eqs. (4.32)-(4.33):
+    assert 8 * sum(fs30[r] / (r * (r + 1) - 12) for r in fs30) == 96
+    assert 8 * sum(fs02[r] / (r * (r + 1) - 12) for r in fs02) == 96
+    assert 16 * sf2_30 == Fraction(8828, 77)     # GRV Eq. (4.32) genus-2 zeta(2)zeta(5) coeff!
+    assert 16 * sf2_02 == Fraction(81148, 693)   # GRV Eq. (4.33) genus-2 zeta(2)zeta(5) coeff!
+    assert bs30[0][(0, 0)] + 2 * sum((fs30[r] + gs30[r]) / (r * (r + 1)) for r in fs30 if r > 0) == 22
+    assert bs02[0][(0, 0)] + 2 * sum((fs02[r] + gs02[r]) / (r * (r + 1)) for r in fs02 if r > 0) == 21
+    print("[PASS] Check 6: D=9 (d=2) sum rules (2207/308, 20287/2772), non-vanishing d=2 opposite-charge sums, and GRV Eqs. (4.32)-(4.33) verified.")
+
+    # ------------------------------------------------------------------
+    # CHECK 7: Independent calibration against published 1506.00657 & 1510.07859
+    # ------------------------------------------------------------------
     ct_L6 = langlands_ct_E6([Lin(0), Lin(0), Lin(0), Lin(0), Lin(0), Lin(0, 1)], {5}, target_p=0)
     assert len(ct_L6) == 3
     ct_L6_by_len = {r["len"]: r for r in ct_L6}
@@ -798,7 +1186,6 @@ def main():
     assert ct_L2_by_len[4]["exp"] == Lin(3, 0)
     assert ct_L2_by_len[11]["exp"] == Lin(Fraction(33, 4), Fraction(-3, 2))
 
-    # 5b) P_6 (D=5->6 decompactification) exponents for all 6 zero-eigenvalue series
     expected_P6_exps = {
         0: [Fraction(0), Fraction(3, 4), Fraction(6)],
         1: [Fraction(0), Fraction(3), Fraction(33, 4)],
@@ -811,26 +1198,12 @@ def main():
         s0 = s_star_E6[node]
         s_lin = [Lin(0, 1) if i == node else Lin(0) for i in range(6)]
         res_P6 = langlands_ct_E6(s_lin, {node}, target_p=5)
-        exps6 = sorted(r["exp"].a + r["exp"].b * s0 for r in res_P6)
-        assert exps6 == expected_P6_exps[node]
+        assert sorted(r["exp"].a + r["exp"].b * s0 for r in res_P6) == expected_P6_exps[node]
 
-    # 5c) Universal J_3 boundary formula calibration on 1510.07859 lower orders:
-    #   nabla^6 R^4 (k=1, C=2/9, Phi=e1 - 5 e3/e2): J3 = -6 L1 L2 -> 3*C*(-6)*4 = -16 (1510.07859 eq 1796)
+    # Universal J_3 boundary formula calibration on 1510.07859 lower orders:
     assert 3 * Fraction(2, 9) * (-6) * 4 == -16
-    #   nabla^8 R^4 (k=2, C=1/135, Phi^(s) = 5*e2*b^(s-1)): 2 * 3 * C * (-2 * 5 * u_r) * 4 = -(16/9)*u_r?
-    #   Check exact coeff of pi^3 xi(d-3)xi(d-1) E_{(d-3)/2} E_{(d-1)/2} in 1510.07859 eqs (2011),(2016),(2023):
-    #   For Phi^(3) = (50/21)(e1^2 - e2): J3 = -(100/21) L1 L2 (L1+L2); 2 symmetric terms -> 3*(1/135)*2*(-100/21)*4 = -160/189!
-    for u_r, c15 in [
-        (Fraction(10, 21), Fraction(-160, 189)),
-        (Fraction(45, 77), Fraction(-80, 77)),
-        (Fraction(64, 33), Fraction(-1024, 297)),
-    ]:
-        # J3 coeff of L1 L2 (L1+L2) is -10 * u_r; 2 symmetric terms * 3 * C_{(2,0)} * 4 = -16/9 * u_r
+    for u_r, c15 in [(Fraction(10, 21), Fraction(-160, 189)), (Fraction(45, 77), Fraction(-80, 77)), (Fraction(64, 33), Fraction(-1024, 297))]:
         assert 3 * Fraction(1, 135) * 2 * (-10 * u_r) * 4 == c15
-    #   nabla^10 R^4 (k=3, C=2/8505, Phi = 2 e2^{3/2} B_{(1,1)}):
-    #   Direct J3 calculation gives J3 = -w^r (L1 L2)^2 - v^r L1 L2 (L1^2 + L2^2)
-    #   Check m=0 (coeff of (4*pi^2/9 * xi(d-1))^2 = (16/81) pi^4 xi(d-1)^2):
-    #     3 * C_{(1,1)} * (-w^r) * 4 / (16/81) = -w^r / 70!
     for w_r, cA15 in [
         (Fraction(-245, 33), Fraction(7, 66)),
         (Fraction(-14 * 1735, 143), Fraction(347, 143)),
@@ -839,9 +1212,6 @@ def main():
         (Fraction(6090 * 30, 2431), Fraction(-2610, 2431)),
     ]:
         assert (3 * Fraction(2, 8505) * (-w_r) * 4) / Fraction(16, 81) == cA15
-    #   Check m=2 (coeff of (4*pi*xi(d-3))*(4*pi^3/45*xi(d+1)) = (16/45) pi^4 xi(d-3)xi(d+1)):
-    #     2 symmetric terms * 3 * C_{(1,1)} * (-v^r) * 4 / (16/45) = -v^r / 63!
-    #     (Also flags the 1-digit typo -1356/1287 vs exact -1358/1287 at r=3 in 1510.07859 eq (4.100)!)
     for v_r, cB_exact in [
         (Fraction(14 * 679, 143), Fraction(-1358, 1287)),
         (Fraction(196 * 14, 13), Fraction(-392, 117)),
@@ -849,16 +1219,10 @@ def main():
         (Fraction(6090 * 11, 2431), Fraction(-290, 663)),
     ]:
         assert (3 * Fraction(2, 8505) * 2 * (-v_r) * 4) / Fraction(16, 45) == cB_exact
-    #   Check opposite-charge coefficient at nabla^6 R^4 (1510.07859 eq 1848) numerically at d=5,6,7:
-    for d in [5, 6, 7]:
-        lhs = 4.0 * (math.pi ** (5 - d)) * (sp_gamma((d - 3) / 2.0) ** 2) * (2.0 * (math.pi ** (d - 3)) / sp_gamma(d - 3))
-        rhs = (2.0 ** (7 - d)) * (math.pi ** 2.5) * sp_gamma((d - 3) / 2.0) / sp_gamma((d - 2) / 2.0)
-        assert abs(lhs - rhs) / abs(rhs) < 1e-13
-
-    print("[PASS] Check 5: Independent calibration against 1506.00657 (P_1) and 1510.07859 (P_6, nabla^6/8/10 R^4) verified.")
+    print("[PASS] Check 7: Literature calibration against 1506.00657 (P_1) and 1510.07859 (P_6, nabla^6/8/10 R^4) verified.")
 
     elapsed = time.time() - t0
-    print(f"\nALL VERIFICATION CHECKS PASSED EXACTLY in {elapsed:.2f}s.")
+    print(f"\nALL 7 VERIFICATION CHECKS PASSED in {elapsed:.2f}s.")
 
 
 if __name__ == "__main__":

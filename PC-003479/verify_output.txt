@@ -8,17 +8,29 @@
 
 === SUITE 2: 1105.6087 NORMAL-ORDERING BEREZINIAN & WEINGARTEN HARMONIC INTEGRALS ===
   BCH normal ordering: ||[(D^1)^2,(Dbar_N)^2]Phi||=0.00e+00, k1=-0.166666666667 (-1/6=-0.166666666667), k2=-5.52e-18 (vol=0), res=9.58e-17
-  1105.6087 Eq. (4.10) Weingarten U(N) check (N=4,5,6,8): exact match (max rel err < 1e-12)
-  1105.6087 Eq. (4.17) 945*I^6_1 = [23.000000, 12.000000] (exact [23, 12], err=1.04e-11)
-  1105.6087 Eq. (4.19) 30240*I^6_2 = [23.000000, -58.000000] (exact [23, -58], err=1.08e-11, det=-1610)
+  1105.6087 Eq. (4.8) Weingarten U(N) check (N=4,5,6,8): exact match (max rel err < 1e-12)
+  1105.6087 Eq. (4.16) 945*I^6_1 = [23.000000, 12.000000] (exact [23, 12], err=1.04e-11)
+  1105.6087 Eq. (4.17) 30240*I^6_2 = [23.000000, -58.000000] (exact [23, -58], err=1.08e-11, det=-1610)
   [PASS] Suite 2: 1105.6087 Berezinian and harmonic integrals verified.
 
-=== SUITE 3: ALL-ORDERS-IN-SCALARS O(lambda) SUSY & COVARIANCE AUDIT (2304.10514) ===
-  Exact 2-spinor identity ||dF^+_{ab} + (i d.sig chib)_{(a} eps_{b)}|| = 2.48e-16
-  N=5 (n_v=10): alg_id=1.51e-14 | O(lam)_cancel=3.39e-15 | G_cov(F^def)=1.80e-15 vs G_break(F^cl)=1.45e-04
-  N=6 (n_v=16): alg_id=4.40e-14 | O(lam)_cancel=1.83e-15 | G_cov(F^def)=2.43e-15 vs G_break(F^cl)=1.01e-04
-  N=8 (n_v=28): alg_id=1.81e-13 | O(lam)_cancel=6.49e-15 | G_cov(F^def)=9.45e-15 vs G_break(F^cl)=1.33e-04
-  [PASS] Suite 3: Exact O(lambda) cancellation and unitary-gauge G-covariance proved.
+=== SUITE 3: COMPLETE O(lambda) DEFORMED DUALITY & OFF-SHELL SUSY AUDIT (2304.10514) ===
+  [3A] 2-spinor identities: Dirac=1.57e-16, RS=4.21e-16, Noether(Dirac=3.82e-15, RS=2.34e-16) | local eps(x) Pauli: O^+=5.10e-16, Ob^-=3.26e-16
+  [3B/D/E] N=5 (n_v=10): alg_id=3.24e-14 (master=1.03e-15, V(x)_Svec=2.79e-15, Pauli=6.17e-16)
+           Dirac_cancel=1.00e-15 (M_rand=2.29e+00) | RS_cancel=1.31e-14 (Mbar_rand=2.65e+00)
+           3-way comm (1268)_I F^+=6.28e-15 (noEOM=3.79e-01, noVec=8.88e-01, M_rand=2.91e+00)
+           comm (0368) F^+=6.90e-15 | (0278) F^-=2.73e-15 | (1268)_I F^-=1.84e-15 | G_cov(F^def)=1.20e-15 vs F^cl=1.32e-04
+  [3B/D/E] N=6 (n_v=16): alg_id=1.03e-13 (master=1.17e-15, V(x)_Svec=7.06e-15, Pauli=9.92e-16)
+           Dirac_cancel=9.34e-15 (M_rand=2.86e+00) | RS_cancel=1.50e-14 (Mbar_rand=1.35e+01)
+           3-way comm (1268)_I F^+=6.42e-15 (noEOM=3.79e-01, noVec=8.88e-01, M_rand=4.45e+00)
+           comm (0368) F^+=6.89e-15 | (0278) F^-=3.11e-15 | (1268)_I F^-=2.40e-15 | G_cov(F^def)=3.10e-15 vs F^cl=1.14e-04
+  [3B/D/E] N=8 (n_v=28): alg_id=8.15e-13 (master=5.27e-15, V(x)_Svec=1.54e-14, Pauli=2.04e-15)
+           Dirac_cancel=4.65e-14 (M_rand=4.26e+00) | RS_cancel=1.11e-14 (Mbar_rand=9.35e+00)
+           3-way comm (1268)_I F^+=8.25e-15 (noEOM=3.79e-01, noVec=8.88e-01, M_rand=5.99e+00)
+           comm (0368) F^+=9.36e-15 | (0278) F^-=6.21e-15 | (1268)_I F^-=6.07e-15 | G_cov(F^def)=9.29e-15 vs F^cl=1.19e-04
+  [3C] All-4-legs OFF-SHELL (p_i^2 != 0) zero-parameter local EOM identities:
+       delta_eps R (RS EOM)=2.67e-16, Box F^+=1.51e-16 | (0188)=2.10e-15, (0368)=2.61e-15, (0278)=3.58e-15, (1268)_I=3.17e-16
+       D^4R^4 (1268)_I=3.04e-16, D^8R^4 (0368)=2.67e-15
+  [PASS] Suite 3: Complete O(lambda) cancellation, off-shell EOM removal, 3-way commutator, negative controls, and unitary-gauge G-covariance verified.
 
 === SUITE 4: EXACT LITTLEWOOD-PIERI PLETHYSM & SU(2,2|6) UNITARITY BOUNDS ===
   q  | n=2q | dim Sym^q(15)  | N=6 n_C(2q) | N=6 n_S(2q-1) | N=5 n_C,n_S | SU(2,2|6) multiplet status
@@ -51,4 +63,4 @@
   Unique cancelling 6-pt CT (-19 O_1 - O_2 + 18 O_3)/56448: SSL cancellation err=5.38e-16, 6-graviton R^6 coeff=-7.32e-16 (EXACT ZERO!)
   [PASS] Suite 6: Full 5-pt SSL & 6-pt NMHV classification and obstruction theorem verified.
 
-ALL 6 VERIFICATION SUITES PASSED IN 2.52s (EXIT 0).
+ALL 6 VERIFICATION SUITES PASSED IN 2.37s (EXIT 0).

@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """
-Verification script for PC-003496:
+Verification script for PC-003496 (Revised):
 Latent information and Zipf scaling under spatial subsampling.
 
-Dependencies: Python 3 stdlib, numpy, scipy only.
-Reproduces all numerical tables, bounds, exact identities, and scaling assertions
-reported in SOLUTION.md.
+Dependencies: Python 3 stdlib, numpy, scipy only (no network).
+Reproduces all numerical tables, exact identities, rigorous lower/upper bounds,
+and scaling assertions reported in SOLUTION.md and CHANGES.md.
 """
 
 import os
@@ -139,7 +139,7 @@ def posterior_is(Q_S, logdet_Q, sigma, rng, n_is=800, need_cov=False):
     return log_p_is, log_p_lap, ess, cov_phi
 
 
-def build_cov_sigma_lookup(G0, n_grid=300):
+def build_cov_sigma_lookup(G0, n_grid=400):
     xs, ws = np.polynomial.hermite.hermgauss(60)
     w_norm = ws / np.sqrt(np.pi)
     z = np.sqrt(2.0) * xs
@@ -193,7 +193,6 @@ def quantile_rank_profile(Es, B=12, q_lo=0.03, q_hi=0.97):
     edges = np.quantile(Es, qs)
     p_bin = qs[1] - qs[0]
     widths = np.maximum(edges[1:] - edges[:-1], 1e-6)
-    # Include lower tail [min(E), edges[0]] mass q_lo conservatively via exponential integral
     e0 = float(np.min(Es))
     w0 = max(edges[0] - e0, 1e-6)
     log_r0 = edges[0] + np.log(q_lo / w0) + np.log(-np.expm1(-w0))
@@ -203,7 +202,6 @@ def quantile_rank_profile(Es, B=12, q_lo=0.03, q_hi=0.97):
     for j in range(B):
         cur = np.logaddexp(cur, log_dr[j])
         log_r[j] = cur
-    # Fit slope dE / d(log r) over interior quantiles edges[2..B-1] vs log_r[1..B-2]
     slope = float(np.polyfit(log_r[1:-1], edges[2:-1], 1)[0])
     span_logr = float(log_r[-2] - log_r[1])
     return slope, span_logr, log_r, edges
@@ -233,13 +231,25 @@ def block1_foundations():
     assert abs(c_gff_vals[-1] - 0.044973) < 1e-5
     assert abs((green_function_2d(512)[0, 0] - green_function_2d(512)[0, 1]) - 0.25) < 1e-5
 
-    # Exact half-plane conditional variance v_hp and lower-bound constants C(v)
-    G64 = green_function_2d(64)
-    bx, by = np.meshgrid(np.arange(17), np.arange(17), indexing="ij")
-    c17 = np.column_stack([bx.ravel(), by.ravel()])
-    S17 = get_Sigma_S(G64, 64, c17)
-    past = np.arange(144)
-    v_hp = float(S17[144, 144] - S17[144, past] @ linalg.solve(S17[np.ix_(past, past)], S17[past, 144], assume_a="pos"))
+    # Exact infinite-lattice 2D GFF half-plane conditional variance via Helson-Lowdenslager / Szego:
+    # v_hp = exp(-4*G/pi), where G is Catalan's constant, confirmed by finite-patch convergence.
+    # Catalan's constant G = int_0^1 arctan(x)/x dx via Gauss-Legendre on [0,1] (machine precision, no warning)
+    gl_x, gl_w = np.polynomial.legendre.leggauss(64)
+    t_gl = 0.5 * (gl_x + 1.0)
+    G_catalan = float(0.5 * np.sum(gl_w * np.arctan(t_gl) / t_gl))
+    v_hp = float(np.exp(-4.0 * G_catalan / np.pi))
+
+    G128 = green_function_2d(128)
+    v_patches = {}
+    for m_patch in [17, 25]:
+        bx, by = np.meshgrid(np.arange(m_patch), np.arange(m_patch), indexing="ij")
+        cm = np.column_stack([bx.ravel(), by.ravel()])
+        Sm = get_Sigma_S(G128, 128, cm)
+        ctr = (m_patch * m_patch) // 2
+        past = np.arange(ctr)
+        v_patches[m_patch] = float(
+            Sm[ctr, ctr] - Sm[ctr, past] @ linalg.solve(Sm[np.ix_(past, past)], Sm[past, ctr], assume_a="pos")
+        )
 
     def lower_bound_const(v_cond):
         xs, ws = np.polynomial.hermite.hermgauss(60)
@@ -256,12 +266,20 @@ def block1_foundations():
 
     C_quarter = lower_bound_const(0.25)
     C_hp = lower_bound_const(v_hp)
-    print(f"\nHalf-plane conditional variance v_hp = {v_hp:.6f} (> 1/4 exact)")
+    print(
+        f"\nHalf-plane conditional variance: exact Szego v_hp = exp(-4G/pi) = {v_hp:.6f} "
+        f"(patches L=128: 17x17={v_patches[17]:.6f}, 25x25={v_patches[25]:.6f}; > 1/4 exact)"
+    )
     print(f"Lower-bound integrals: C(1/4) = {C_quarter:.6f}, C(v_hp) = {C_hp:.6f}, pi^2/3 = {np.pi**2/3:.6f}")
-    assert 0.31 < v_hp < 0.315
+    assert abs(v_hp - 0.311535) < 1e-5 and v_patches[25] > v_hp and v_patches[25] < v_patches[17]
     assert 0.151 < C_hp < 0.153
 
-    # Exact universal functions f_uni(alpha), kappa(alpha), and identity I_Phi
+    # Universal functions f_uni(alpha), rigorous Fourier-linear constant c_FL(alpha),
+    # quenched probit tilde_kappa(alpha), annealed probit kappa(alpha), and identity I_Phi
+    def g_probit(u):
+        lv = -u * u - np.log(2.0 * np.pi) - special.log_ndtr(u) - special.log_ndtr(-u)
+        return np.exp(lv)
+
     def f_uni_quad(alpha):
         if alpha <= 0.0:
             return float(np.log(2.0))
@@ -272,32 +290,57 @@ def block1_foundations():
             return -(np.exp(lp) * lp + np.exp(lq) * lq) * np.exp(-0.5 * z * z) / np.sqrt(2.0 * np.pi)
         return float(integrate.quad(f, -12.0, 12.0, epsabs=1e-12, epsrel=1e-12)[0])
 
-    def kappa_quad(alpha):
+    def kappa_annealed(alpha):
         if alpha <= 0.0:
             return float(2.0 / np.pi)
         s = np.sqrt(alpha / (1.0 - alpha))
-        def f(z):
-            u = s * z
-            lv = -u * u - np.log(2.0 * np.pi) - special.log_ndtr(u) - special.log_ndtr(-u)
-            return np.exp(lv - 0.5 * z * z) / np.sqrt(2.0 * np.pi)
         lim = 12.0 / max(1.0, s / 2.0)
-        return float(integrate.quad(f, -lim, lim, epsabs=1e-12, epsrel=1e-12)[0])
+        return float(integrate.quad(
+            lambda z: g_probit(s * z) * np.exp(-0.5 * z * z) / np.sqrt(2.0 * np.pi),
+            -lim, lim, epsabs=1e-12, epsrel=1e-12
+        )[0])
+
+    # Fast Gauss-Hermite for quenched probit tilde_kappa(alpha)
+    xs_gh, ws_gh = np.polynomial.hermite.hermgauss(160)
+    z_gh = np.sqrt(2.0) * xs_gh
+    w_gh = ws_gh / np.sqrt(np.pi)
+
+    def tilde_kappa_quenched(alpha):
+        if alpha <= 0.0:
+            return float(2.0 / np.pi)
+        s = np.sqrt(alpha / (1.0 - alpha))
+        g_vals = g_probit(s * z_gh)
+        lo, hi = 1e-15, 2.0 / np.pi
+        for _ in range(80):
+            mid = 0.5 * (lo + hi)
+            if float(np.sum(w_gh * (g_vals / (mid + g_vals)))) > 0.5:
+                lo = mid
+            else:
+                hi = mid
+        return 0.5 * (lo + hi)
 
     I_Phi_ent = float(integrate.quad(
         lambda u: -(np.exp(special.log_ndtr(u)) * special.log_ndtr(u)
                     + np.exp(special.log_ndtr(-u)) * special.log_ndtr(-u)),
         -15.0, 15.0, epsabs=1e-12, epsrel=1e-12
     )[0])
-    I_Phi_fish = float(integrate.quad(
-        lambda u: np.exp(-u * u - np.log(2.0 * np.pi) - special.log_ndtr(u) - special.log_ndtr(-u)),
-        -15.0, 15.0, epsabs=1e-12, epsrel=1e-12
-    )[0])
+    I_Phi_fish = float(integrate.quad(g_probit, -15.0, 15.0, epsabs=1e-12, epsrel=1e-12)[0])
     print(f"\nUniversal constant I_Phi: entropy={I_Phi_ent:.10f}, Fisher={I_Phi_fish:.10f}")
     assert abs(I_Phi_ent - I_Phi_fish) < 1e-10
     assert abs(f_uni_quad(0.5) - 0.5) < 1e-10
-    for a in [0.0, 0.25, 0.5, 0.75, 0.9, 0.99]:
-        fu, ka = f_uni_quad(a), kappa_quad(a)
-        print(f"  alpha={a:.2f}: f_uni(alpha)={fu:.6f} nats ({fu/np.log(2):.6f} bits) | kappa(alpha)={ka:.6f}")
+
+    print("\nUniversal uniform-sampling constants across alpha (multiplying K / ln(N/K) for M_1/2):")
+    for a in [0.0, 0.25, 0.5, 0.75, 0.85, 0.866, 0.90, 0.95]:
+        fu = f_uni_quad(a)
+        ka = kappa_annealed(a)
+        tk = tilde_kappa_quenched(a)
+        c_fl = max(0.0, (2.0 / np.pi) * (2.0 - 1.0 / np.sqrt(1.0 - a * a)) * (1.0 - a))
+        print(
+            f"  alpha={a:.3f}: f_uni={fu:.6f} nats | "
+            f"c_FL(rigorous lin)={c_fl:.6f} | tilde_kappa(quenched)={tk:.6f} | kappa(annealed)={ka:.6f}"
+        )
+        assert tk <= ka + 1e-10
+        assert c_fl <= tk + 1e-10
 
 
 # ==============================================================================
@@ -423,20 +466,66 @@ def block2_mutual_information():
         C_se = float(np.sqrt(np.sum((trap_w * ses) ** 2)))
         print(f"  ell={ell:2d} (K={K:2d}): I_K(0)/K={vals[0]:.5f} | C(K)={C_K:.5f} +/- {C_se:.5f}")
         if ell >= 4:
-            assert C_K > 0.1520, "C(K) must exceed half-plane lower bound 0.1520"
+            assert C_K > 0.15195, "C(K) must exceed exact half-plane lower bound C(v_hp) = 0.151954"
 
 
 # ==============================================================================
-# BLOCK 3: Part (b) -- Mode counts M_1/2, sandwich, self-averaging & capacity
+# BLOCK 3: Part (b) -- Contiguous small-K / f=1/4 LMMSE, Uniform Fourier-Linear
+#                      & Discrete-Laplacian Arcsine Spectrum Verification
 # ==============================================================================
 
 def block3_modes_sublinear():
     print("\n" + "=" * 78)
-    print("BLOCK 3: Part (b) -- Fourier Mode Sandwich, Sublinear Scaling & Capacity")
+    print("BLOCK 3: Part (b) -- Contiguous Small-K, Matrix Sandwich & Uniform M_1/2")
     print("=" * 78)
     rng = np.random.default_rng(202602)
 
-    # 3A: Exact trace identity and exact IS vs LMMSE/VT/nl sandwich at L=16, ell=4 (K=16) and L=32, ell=8 (K=64)
+    # 3A: Contiguous square zero-mode exact K=1 identity & small-K failure of M_1/2=1
+    print("Contiguous square zero-mode reduction 1 - R_0(S_blk) across small K (Request 1):")
+    for L in [4, 16, 64, 256]:
+        G = green_function_2d(L)
+        G0 = float(G[0, 0])
+        bw, _ = single_site_stats(G0)
+        rg, cg = build_cov_sigma_lookup(G0)
+        for ell in [1, 2, 3, 4, 8]:
+            if ell > L:
+                continue
+            K = ell * ell
+            bx, by = np.meshgrid(np.arange(ell), np.arange(ell), indexing="ij")
+            coords = np.column_stack([bx.ravel(), by.ravel()])
+            Sig = get_Sigma_S(G, L, coords)
+            ones = np.ones(K)
+            red_nl = float(ones @ linalg.solve(Sig, ones, assume_a="pos"))
+            red_vt = float(ones @ linalg.solve(Sig + (1.0 / bw) * np.eye(K), ones, assume_a="pos"))
+            Csig = np.interp(np.clip(Sig / G0, 0.0, 1.0), rg, cg)
+            np.fill_diagonal(Csig, 0.25)
+            red_lm = float(ones @ linalg.solve(Csig / (bw * bw), ones, assume_a="pos"))
+            if K == 1:
+                U_all, vs_all = real_fourier_modes_on_S(L, coords)
+                red_all = 4.0 * (bw * bw) * vs_all * (U_all[0] ** 2)
+                assert abs(red_lm - 4.0 * bw * bw) < 1e-12
+                assert abs(float(np.max(red_all)) - 4.0 * bw * bw) < 1e-12
+                assert float(np.max(red_all)) < 0.25 and red_vt < 0.25
+            if K == 4:
+                assert red_vt < 0.5, f"Expected M_1/2=0 at K=4, L={L}"
+            if K == 9 and L >= 64:
+                assert red_vt < 0.5, f"Expected M_1/2=0 at K=9, L={L}"
+            if ell in [2, 3, 4] or (L == 256 and ell == 8):
+                # Certify all nonzero modes q != 0 satisfy 1 - R_q^VT < 0.5 as well
+                U_nz, vs_nz = real_fourier_modes_on_S(L, coords, lam_cutoff=bw * 1.01)
+                if U_nz.shape[1] > 1:
+                    L_vt_nz = linalg.cholesky(Sig + (1.0 / bw) * np.eye(K), lower=True)
+                    Y_nz = linalg.solve_triangular(L_vt_nz, U_nz[:, 1:], lower=True)
+                    max_nz_vt = float(np.max(vs_nz[1:] * np.sum(Y_nz * Y_nz, axis=0)))
+                    assert max_nz_vt < 0.5, f"Unexpected nonzero mode >= 0.5 at L={L}, K={K}: {max_nz_vt}"
+            if ell in [1, 2, 3, 4] or (L == 256 and ell == 8):
+                print(
+                    f"  L={L:3d} ell={ell} (K={K:2d}, ln(N/K)={np.log(L*L/K):5.2f}) | "
+                    f"LM={red_lm:.5f} VT={red_vt:.5f} NL={red_nl:.5f} | 4*bar_w^2={4*bw*bw:.5f}"
+                )
+
+    # 3B: Exact trace identity and exact IS vs LMMSE/VT/NL sandwich
+    print("\nExact trace identity & IS vs LMMSE/VT/NL sandwich:")
     for L, ell, n_mc in [(16, 4, 300), (32, 8, 160)]:
         K = ell * ell
         N = L * L
@@ -467,12 +556,10 @@ def block3_modes_sublinear():
             np.fill_diagonal(C_sig, 0.25)
             red_lm = calc_red((1.0 / (bar_w * bar_w)) * C_sig)
 
-            # Verify exact trace identity sum(1 - R_q^nl) == K and Loewner ordering red_lm <= red_vt <= red_nl
             assert abs(float(np.sum(red_nl)) - K) < 1e-8
             assert np.all(red_lm <= red_vt + 1e-6)
             assert np.all(red_vt <= red_nl + 1e-10)
 
-            # Exact IS posterior covariance
             V_is = np.zeros((K, K))
             for _ in range(n_mc):
                 phi = L_Sig @ rng.standard_normal(K)
@@ -484,35 +571,116 @@ def block3_modes_sublinear():
             red_is = vs * np.sum(U_S * (B_S @ U_S), axis=0)
 
             print(
-                f"Sandwich L={L:2d} K={K:2d} {nm}: "
+                f"  Sandwich L={L:2d} K={K:2d} {nm}: "
                 f"red0(LM/IS/VT/NL)={red_lm[0]:.4f}/{red_is[0]:.4f}/{red_vt[0]:.4f}/{red_nl[0]:.4f} | "
                 f"M(LM/IS/VT/NL)={int(np.sum(red_lm>=0.5))}/{int(np.sum(red_is>=0.5))}/"
                 f"{int(np.sum(red_vt>=0.5))}/{int(np.sum(red_nl>=0.5))}"
             )
 
-    # 3B: Sublinear uniform M_1/2 scaling & self-averaging vs contiguous M_1/2 = 1
-    print("\nSublinear M_1/2 comparison (L = 64, 128, 256; K = 256, 576, 1024; 5 random draws for uni):")
+    # 3C: Macroscopic f=1/4 centered-mode LMMSE lower bound converging to M_cont(1/4)=3
+    print("\nMacroscopic contiguous f=1/4 LMMSE lower bound (centered modes, L=16, 32, 64):")
+    for L in [16, 32, 64]:
+        ell = L // 2
+        K = ell * ell
+        lam2d, v_q = laplacian_eigs(L)
+        G = np.fft.ifft2(v_q).real
+        G0 = float(G[0, 0])
+        bw, _ = single_site_stats(G0)
+        rg, cg = build_cov_sigma_lookup(G0)
+        bx, by = np.meshgrid(np.arange(ell), np.arange(ell), indexing="ij")
+        coords = np.column_stack([bx.ravel(), by.ravel()])
+        Sig = get_Sigma_S(G, L, coords)
+        C_S = np.interp(np.clip(Sig / G0, 0.0, 1.0), rg, cg)
+        np.fill_diagonal(C_S, 0.25)
+        x = coords[:, 0]
+        u0 = np.ones(K) / L
+        ph = 2.0 * np.pi * (x - 0.5 * (ell - 1)) / L
+        uc = np.sqrt(2.0) * np.cos(ph) / L
+        us = np.sqrt(2.0) * np.sin(ph) / L
+        M_vt = Sig + (1.0 / bw) * np.eye(K)
+        M_lm = C_S / (bw * bw)
+        r0_lm = float(v_q[0, 0]) * float(u0 @ linalg.solve(M_lm, u0, assume_a="pos"))
+        r1a_lm = float(v_q[1, 0]) * float(us @ linalg.solve(M_lm, us, assume_a="pos"))
+        r1a_vt = float(v_q[1, 0]) * float(us @ linalg.solve(M_vt, us, assume_a="pos"))
+        r1a_nl = float(v_q[1, 0]) * float(us @ linalg.solve(Sig, us, assume_a="pos"))
+        print(
+            f"  L={L:2d} (K={K:4d}): mode(0,0) LM={r0_lm:.5f} | "
+            f"mode(1,0)_anti LM={r1a_lm:.5f} VT={r1a_vt:.5f} NL={r1a_nl:.5f}"
+        )
+        if L == 64:
+            assert r0_lm > 0.94 and r1a_lm > 0.52, "At L=64 f=1/4, LMMSE lower bound must prove M_1/2 >= 3"
+
+    # 3D: Exact discrete-Laplacian identity for C_hat(q) & level-set flux bound (Request 2)
+    print("\nExact discrete-Laplacian identity for logistic C_hat(q) (L=128):")
+    L = 128
+    lam2d, v_q = laplacian_eigs(L)
+    G = np.fft.ifft2(v_q).real
+    G0 = float(G[0, 0])
+    bw, _ = single_site_stats(G0)
+    rg, cg = build_cov_sigma_lookup(G0, n_grid=500)
+    F = np.interp(np.clip(G / G0, 0.0, 1.0), rg, cg)
+    Delta_F = np.roll(F, 1, 0) + np.roll(F, -1, 0) + np.roll(F, 1, 1) + np.roll(F, -1, 1) - 4.0 * F
+    Delta_F_off0 = Delta_F.copy()
+    Delta_F_off0[0, 0] = 0.0
+    min_dF = float(np.min(Delta_F_off0))
+    assert min_dF >= -1e-12, f"Delta(g o G_L)(r) must be >= 0 for r!=0, got {min_dF}"
+    C_sig_full = F.copy()
+    C_sig_full[0, 0] = 0.25
+    C_hat = np.fft.fft2(C_sig_full).real
+    rx = np.arange(L)[:, None]
+    max_err = 0.0
+    for n1 in [1, 2, 4, 8, 16]:
+        q1 = 2.0 * np.pi * n1 / L
+        rhs = bw + float(np.sum(Delta_F_off0 * (1.0 - np.cos(q1 * rx)))) / float(lam2d[n1, 0])
+        err = abs(float(C_hat[n1, 0]) - rhs)
+        max_err = max(max_err, err)
+        print(f"  n=({n1:2d},0): C_hat={C_hat[n1,0]:.6f}, Laplacian_id={rhs:.6f}, diff={err:.2e}")
+    assert max_err < 1e-11
+    # Check high-q Van Trees cutoff outside [-pi/2, pi/2]^2 (where lambda(q) >= 2)
+    q_mask_high = (lam2d >= 2.0 - 1e-12)
+    max_high_q_vt = float(np.max(bw / (lam2d[q_mask_high] + 1.0 / (L * L) + bw)))
+    assert max_high_q_vt < 1.0 / 9.0, f"High-q VT bound must be < 1/9, got {max_high_q_vt}"
+
+    # 3E: Sublinear uniform M_1/2: exact design-averaged Fourier-linear lower bound vs empirical LMMSE/VT
+    print("\nSublinear uniform M_1/2: exact Fourier-linear lower bound vs empirical LMMSE & VT (5 draws):")
     for L in [64, 128, 256]:
         N = L * L
-        G = green_function_2d(L)
+        lam2d, v_q = laplacian_eigs(L)
+        G = np.fft.ifft2(v_q).real
         G0 = float(G[0, 0])
         bar_w, _ = single_site_stats(G0)
         rho_g, cov_g = build_cov_sigma_lookup(G0)
+        C_r = np.interp(np.clip(G / G0, 0.0, 1.0), rho_g, cov_g)
+        C_r[0, 0] = 0.25
+        C_hat_L = np.fft.fft2(C_r).real
+
         for ell in [16, 24, 32]:
             K = ell * ell
             if K >= N:
                 continue
             lam_cut = min(bar_w * 1.01, max(0.05, 4.0 * (K / N) * bar_w))
-            # Contiguous block VT & LMMSE (check all modes up to bar_w)
+            # Contiguous block LMMSE & VT
             bx, by = np.meshgrid(np.arange(ell), np.arange(ell), indexing="ij")
             c_blk = np.column_stack([bx.ravel(), by.ravel()])
             Sig_b = get_Sigma_S(G, L, c_blk)
             U_b, vs_b = real_fourier_modes_on_S(L, c_blk, lam_cutoff=bar_w * 1.01)
             Lb_vt = linalg.cholesky(Sig_b + (1.0 / bar_w) * np.eye(K), lower=True)
             red_b_vt = vs_b * np.sum(linalg.solve_triangular(Lb_vt, U_b, lower=True) ** 2, axis=0)
+            C_b = np.interp(np.clip(Sig_b / G0, 0.0, 1.0), rho_g, cov_g)
+            np.fill_diagonal(C_b, 0.25)
+            Lb_lm = linalg.cholesky((1.0 / (bar_w * bar_w)) * C_b, lower=True)
+            red_b_lm = vs_b * np.sum(linalg.solve_triangular(Lb_lm, U_b, lower=True) ** 2, axis=0)
             M_blk_vt = int(np.sum(red_b_vt >= 0.5))
+            M_blk_lm = int(np.sum(red_b_lm >= 0.5))
 
-            M_u_vts, M_u_lms = [], []
+            # Exact design-averaged Fourier-linear lower bound
+            red_fl_exact = 1.0 / (
+                N * (N - K) / (4.0 * K * (N - 1) * bar_w * bar_w * v_q)
+                + (N * (K - 1) / (K * (N - 1))) * (C_hat_L / (bar_w * bar_w * v_q))
+            )
+            M_u_fl_exact = int(np.sum(red_fl_exact >= 0.5))
+
+            M_u_vts, M_u_lms, M_u_fls = [], [], []
             for _ in range(5):
                 idx = rng.choice(N, size=K, replace=False)
                 c_u = np.column_stack([idx // L, idx % L])
@@ -524,21 +692,60 @@ def block3_modes_sublinear():
                 np.fill_diagonal(C_u, 0.25)
                 Lu_lm = linalg.cholesky((1.0 / (bar_w * bar_w)) * C_u, lower=True)
                 red_u_lm = vs_u * np.sum(linalg.solve_triangular(Lu_lm, U_u, lower=True) ** 2, axis=0)
+                norms2 = np.sum(U_u * U_u, axis=0)
+                quads = np.sum(U_u * (C_u @ U_u), axis=0)
+                red_u_fl = (bar_w * bar_w) * vs_u * (norms2 ** 2) / quads
                 M_u_vts.append(int(np.sum(red_u_vt >= 0.5)))
                 M_u_lms.append(int(np.sum(red_u_lm >= 0.5)))
-            pred = K / (4.0 * np.pi / bar_w + np.log(N / K))
+                M_u_fls.append(int(np.sum(red_u_fl >= 0.5)))
             print(
-                f"  L={L:3d} K={K:4d} (f={K/N:.4f}) | blk: M_vt={M_blk_vt:2d} | "
-                f"uni: M_vt={np.mean(M_u_vts):4.1f}+/-{np.std(M_u_vts):.1f} "
-                f"M_lm={np.mean(M_u_lms):4.1f}+/-{np.std(M_u_lms):.1f} (homog pred={pred:.2f})"
+                f"  L={L:3d} K={K:4d} (f={K/N:.4f}) | blk: LM={M_blk_lm}/VT={M_blk_vt} | "
+                f"uni: FL_ex={M_u_fl_exact:2d}, FL_emp={np.mean(M_u_fls):4.1f}, "
+                f"LM={np.mean(M_u_lms):4.1f}+/-{np.std(M_u_lms):.1f}, "
+                f"VT={np.mean(M_u_vts):4.1f}+/-{np.std(M_u_vts):.1f}"
             )
             if K / N <= 0.15:
-                assert M_blk_vt == 1
+                assert M_blk_lm == 1 and M_blk_vt == 1
             if K >= 576:
                 assert np.mean(M_u_lms) >= 9.0
 
-    # 3C: Contiguous block zero-mode capacity scaling
-    print("\nContiguous zero-mode capacity Cap_L(S_blk) = 1 - R_0^nl:")
+    # 3F: Nonlinear clipped-probit-inversion beating linear ceiling at alpha > sqrt(3)/2 (Request 2)
+    print("\nHigh-alpha (> sqrt(3)/2) probit-channel test: nonlinear clipped-probit vs linear ceiling:")
+    L_box = 64
+    _, v_box = laplacian_eigs(L_box)
+    G_box = np.fft.ifft2(v_box).real
+    V_R_base = float(G_box[0, 0])
+    sqrt_v = np.sqrt(v_box)
+    for alpha, m_spins, T in [(0.96, 5000, 3.2), (0.98, 20000, 3.6)]:
+        v_fast = (1.0 - alpha) / alpha * V_R_base
+        G_tot0 = V_R_base + v_fast
+        C_bar_inf = np.arcsin(np.clip(G_box / G_tot0, -1.0, 1.0)) / (2.0 * np.pi)
+        C_bar_hat = np.fft.fft2(C_bar_inf).real
+        bw_p = 1.0 / np.sqrt(2.0 * np.pi * G_tot0)
+        red_lin_inf = (bw_p ** 2) * v_box / C_bar_hat
+        eps_clip = float(special.ndtr(-T))
+        sqrt_vf = np.sqrt(v_fast)
+        nm = (16, 0)
+        tv, lv, nv = [], [], []
+        for _ in range(800):
+            z = rng.standard_normal((L_box, L_box))
+            M_fft = np.fft.fft2(z) * sqrt_v
+            M = np.fft.ifft2(M_fft).real
+            bar_sig = rng.binomial(m_spins, special.ndtr(M / sqrt_vf)) / m_spins
+            hat_M = sqrt_vf * special.ndtri(np.clip(bar_sig, eps_clip, 1.0 - eps_clip))
+            tv.append(M_fft[nm].real)
+            lv.append(np.fft.fft2(bar_sig - 0.5)[nm].real)
+            nv.append(np.fft.fft2(hat_M)[nm].real)
+        r2_lin = float(np.corrcoef(tv, lv)[0, 1] ** 2)
+        r2_nl = float(np.corrcoef(tv, nv)[0, 1] ** 2)
+        print(
+            f"  alpha={alpha:.2f} (V_R/v_fast={V_R_base/v_fast:4.1f}, m={m_spins:5d}) mode n=(16,0): "
+            f"exact_lin_ceiling={red_lin_inf[nm]:.4f} | MC_lin={r2_lin:.4f} | MC_clipped_probit={r2_nl:.4f}"
+        )
+        assert red_lin_inf[nm] < 0.5 and r2_nl > 0.53
+
+    # 3G: Contiguous block zero-mode capacity scaling
+    print("\nContiguous zero-mode capacity Cap_L(S_blk) = 1 - R_0^nl (upper bound only):")
     for L, ell in [(32, 4), (64, 8), (128, 8), (128, 16)]:
         G = green_function_2d(L)
         bx, by = np.meshgrid(np.arange(ell), np.arange(ell), indexing="ij")
@@ -633,7 +840,6 @@ def block4_phase_transition_and_freezing():
     r_data = {}
     for L in [64, 128]:
         ell = L // 2
-        N = L * L
         _, v_q = laplacian_eigs(L)
         Q = build_neg_laplacian_2d(L)
         mask = np.zeros((L, L), dtype=bool)
@@ -819,7 +1025,7 @@ def block5_zipf():
         sl = float(np.polyfit(np.log(ranks[w]), np.log(ps_all[w]), 1)[0])
         print(f"  L={L:3d} blk(K=16): sumP={tot_p:.5f} H={H_ex:.4f} VarE={VarE:.4f} (VarE/K^2={VarE/256:.5f}) P(1)={ps_all[0]:.5f} slope[1e2..1e4]={sl:.3f}")
 
-    # 5C: Large-K Zipf convergence (K = 16, 64, 256 at L = 32, 256; plus IS-vs-Laplace validation at L=64, K=64)
+    # 5C: Large-K Zipf convergence (K = 16, 64, 256 at L = 32, 64, 256)
     print("\nLarge-K Zipf convergence (E_min, Var(E)/K^2, log-rank span, slope dE/dlogr):")
     slopes_L256 = {}
     for L, ell, n_samp in [(32, 4, 800), (32, 8, 800), (32, 16, 600),
@@ -877,30 +1083,24 @@ def block5_zipf():
     assert slopes_L256[(256, "uni")][0] > 0.91 and slopes_L256[(256, "uni")][0] > slopes_L256[(64, "uni")][0]
     assert slopes_L256[(256, "blk")][1] > slopes_L256[(256, "uni")][1]
 
-    # 5D: Ultra-sparse contrast (1 << K << ln N) at G0 = 20, K = 64:
-    # For uni, Sigma = 1*1^T + (G0 - 1) I -> EXACT 1D Gauss-Hermite integral for P(sigma)!
+    # 5D: Ultra-sparse contrast (1 << K << ln N) at G0 = 20, K = 64
     print("\nUltra-sparse regime contrast (G0 = 20, simulating ln N ~ 250 >> K = 64):")
     G0_us = 20.0
     K = 64
-    # Exact 1D mixture for uni: phi_x = u + eta_x, u ~ N(0, 1), eta_x ~ iid N(0, G0 - 1)
     xs_gh, ws_gh = np.polynomial.hermite.hermgauss(80)
     w_n = ws_gh / np.sqrt(np.pi)
     u_nodes = np.sqrt(2.0) * xs_gh
-    # Exact marginal p(u) = E_{eta ~ N(0, G0 - 1)}[sigmoid(u + eta)]
     eta_nodes = np.sqrt(2.0 * (G0_us - 1.0)) * xs_gh
     p_u = sigmoid(u_nodes[:, None] + eta_nodes[None, :]) @ w_n
-    # Sample K=64 spins from exact uni model and compute exact E = -log P(sigma) via 1D quadrature!
     n_us = 2000
     u_draws = rng.standard_normal(n_us)
     p_draws = sigmoid(u_draws[:, None] + eta_nodes[None, :]) @ w_n
     k_ones = rng.binomial(K, p_draws)
-    # Exact log P(sigma) for a pattern with k ones: log sum_i w_n[i] p_u[i]^k (1-p_u[i])^(K-k)
     log_pu = np.log(p_u)
     log_qu = np.log(1.0 - p_u)
     log_terms = k_ones[:, None] * log_pu[None, :] + (K - k_ones[:, None]) * log_qu[None, :]
     m_t = np.max(log_terms, axis=1, keepdims=True)
     Es_uni_ex = -(m_t[:, 0] + np.log(np.sum(w_n[None, :] * np.exp(log_terms - m_t), axis=1)))
-    # Also exact H and D_KL from uniform over all k = 0..K!
     ks = np.arange(K + 1)
     lt_all = ks[:, None] * log_pu[None, :] + (K - ks[:, None]) * log_qu[None, :]
     mt_all = np.max(lt_all, axis=1, keepdims=True)
@@ -911,7 +1111,6 @@ def block5_zipf():
     VarE_uni_ex = float(np.sum(P_k * (-log_p_k - H_uni_ex) ** 2))
     Dkl_unif = K * np.log(2.0) - H_uni_ex
 
-    # Contiguous block at G0 = 20, K = 64 (exact IS on 200 samples + exact frozen fraction)
     G512 = green_function_2d(512)
     a_kern = G512[0, 0] - G512[:8, :8]
     bx, by = np.meshgrid(np.arange(8), np.arange(8), indexing="ij")

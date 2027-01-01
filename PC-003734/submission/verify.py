@@ -4,8 +4,10 @@ Self-contained verification script for Physics Commons PC-003734 (PC-3734):
 "Onset of dilute-instanton-gas behavior in physical-mass thermal QCD"
 
 Uses ONLY Python 3 standard library + numpy + scipy (no network, no external file I/O).
-Reproduces every analytical identity, benchmark cross-check, statistical test, table,
-and crossover scale reported in SOLUTION.md, asserting all key claims.
+Reproduces every analytical identity, published benchmark, statistical test, explicit
+onset criterion, endpoint, propagated uncertainty, and table reported in SOLUTION.md.
+Zero hard-coded summary onset windows: every reported scale and error bar is computed
+programmatically from the embedded datasets and stated mathematical criteria.
 """
 import math
 import time
@@ -27,17 +29,17 @@ RNG = np.random.default_rng(2026)
 T_CHI = 157.5
 ET_CHI = 1.5
 
-print("=" * 80)
+print("=" * 84)
 print("PC-003734 VERIFICATION SUITE — DILUTE-INSTANTON-GAS ONSET IN 2+1+1 THERMAL QCD")
-print("=" * 80)
+print("=" * 84)
 
 # ==============================================================================
-# EMBEDDED PUBLISHED LATTICE QCD TABLES & PDG/FLAG/CHPT INPUTS
+# EMBEDDED VERIFIED PUBLISHED LATTICE QCD TABLES & PDG/FLAG/CHPT INPUTS
 # ==============================================================================
 
-# 1. Wuppertal-Budapest 2016 [arXiv:1606.07494, Table 3 in som_ana.tex]:
+# 1. Wuppertal-Budapest 2016 [arXiv:1606.07494, som_ana.tex Table 3]:
 #    (T [MeV], log10(chi [fm^-4]), err_log10) — includes isospin factor 0.88 and
-#    bottom-quark shift (+1/3 to b above T_b = 1500 MeV).
+#    bottom-quark shift (+1/3 to b averaged across thresholds T_b = 1.0, 1.5, 2.0 GeV).
 WB_TAB3 = [
     ( 100,  -1.66, 0.05), ( 120,  -1.65, 0.07), ( 140,  -1.75, 0.09),
     ( 170,  -2.18, 0.05), ( 200,  -2.72, 0.06), ( 240,  -3.39, 0.06),
@@ -49,10 +51,12 @@ WB_TAB3 = [
 ]
 # WB 2016 Eq. (11) T=0 direct isospin-symmetric continuum susceptibility [fm^-4]:
 WB_T0_FM4 = (0.0245, math.sqrt(0.0024**2 + 0.0003**2 + 0.0012**2))
+# WB 2016 som_zero.tex quark mass ratio 1/R = m_s / m_ud:
+WB_R_INV = 27.63
 
 # WB 2016 continuum slope b_cont(T) = -d ln chi / d ln T for pure 4-flavor (3+1 / 2+1+1,
 # no bottom quark) extracted from vector gnuplot EPS figs/baT/baT.eps (Plot #1, 136 nodes,
-# axis calibration residual <= 0.0008 in b and <= 0.02% in T):
+# calibration residual <= 0.0008 in b and <= 0.02% in T; SB arrow at 25/3 = 8.333):
 WB_BAT_CONT = [
     ( 300, 7.815, 0.371), ( 350, 7.605, 0.322), ( 400, 7.500, 0.304),
     ( 450, 7.459, 0.296), ( 500, 7.450, 0.291), ( 550, 7.462, 0.291),
@@ -60,6 +64,32 @@ WB_BAT_CONT = [
     ( 900, 7.678, 0.320), (1000, 7.740, 0.329), (1200, 7.845, 0.347),
     (1400, 7.932, 0.363), (1600, 8.003, 0.377), (1800, 8.063, 0.389),
     (2000, 8.112, 0.401), (2500, 8.208, 0.423), (3000, 8.275, 0.438),
+]
+
+# WB 2016 direct continuum n_f = 3+1 (m_ud = m_s) susceptibility extracted from vector EPS
+# figs/chi3/chi3.eps (Plot #7 standard for T<=180 MeV, Plot #8 reweighted for T=200..500 MeV;
+# y-axis tick fit residual <= 0.001 dex). Tuple: (T [MeV], log10(chi_3+1 [fm^-4]), err_log10).
+WB_CHI3_CONT = [
+    (100.0, -0.097, 0.044),  # Plot #7 standard
+    (150.0, -0.136, 0.064),  # Plot #7 standard
+    (160.0, -0.285, 0.144),  # Plot #7 standard
+    (170.0, -0.271, 0.105),  # Plot #7 standard
+    (180.0, -0.241, 0.104),  # Plot #7 standard
+    (200.0, -0.254, 0.122),  # Plot #8 reweight
+    (250.0, -0.710, 0.068),  # Plot #8 reweight
+    (300.0, -1.240, 0.057),  # Plot #8 reweight
+]
+
+# WB 2016 som_ov.tex Table 1: overlap fixed-sector chiral condensate difference
+# (1/2) * m_ud * <pbp_ud>_{1-0} at T = 300 MeV (lowest simulated temperature in Table 1),
+# m_ud/m_s scan on 12^3 x 6 (beta=3.99, m_s=0.0690) and N_t/N_s checks at m_ud=m_s:
+WB_OVERLAP_300 = [
+    ("12x6, m_ud/m_s=1.00", 1.00, 0.01),
+    ("12x6, m_ud/m_s=0.67", 0.99, 0.01),
+    ("12x6, m_ud/m_s=0.25", 1.00, 0.01),
+    ("12x6, m_ud/m_s=0.10", 1.00, 0.01),
+    ("16x8, m_ud/m_s=1.00", 1.02, 0.02),
+    ("20x10, m_ud/m_s=1.00", 1.00, 0.01),
 ]
 
 def wb_to_211_z1(T, log10_chi_fm4, e_log10):
@@ -81,10 +111,13 @@ ECHI_WB_REL_ARR = np.array([math.log(10.0) * r[2] for r in WB_TAB3])
 def chi_wb_fm4(T):
     return math.exp(float(np.interp(math.log(T), np.log(TS_WB), np.log(CHI_WB_FM4_ARR))))
 
+def echi_wb_rel(T):
+    return float(np.interp(math.log(T), np.log(TS_WB), ECHI_WB_REL_ARR))
+
 # 2. Kotov, Lombardo & Trunin 2025 [arXiv:2502.15407]:
 #    All 27 finite-T points across B48, B64, C80, D96 extracted from matplotlib PDF
-#    vector streams (Z_pi_tau_3.pdf, chi3_tau_3_rounded.pdf, b2_3_tau_3_rounded_n.pdf;
-#    tick-spacing linearity <= 5e-7 pt). Tuple: (Nt, T[MeV], chi^(1/4), e_chi14, Z_pi, e_Zpi, b2, e_b2).
+#    vector streams (Z_pi_tau_3.pdf, chi3_tau_3_rounded.pdf, b2_3_tau_3_rounded_n.pdf).
+#    Tuple: (Nt, T[MeV], chi^(1/4), e_chi14, Z_pi, e_Zpi, b2, e_b2).
 KLT_DATA = {
     "B48": (48, 2478.60, [
         ( 6, 413.10,  52.05, 1.29,  0.7589, 0.0268, -0.0661, 0.0138),
@@ -122,8 +155,7 @@ KLT_DATA = {
         (20, 173.33, 100.58, 3.33,  0.0000, 0.0584,    None,   None),
     ]),
 }
-# Exact vector-extracted fermionic continuum band from 2502.15407 figures/chi_final.pdf
-# (434 polygon nodes, max tick residual 2.74e-7 MeV):
+# Vector-extracted fermionic continuum band from 2502.15407 figures/chi_final.pdf:
 KLT_CONT_FERM = {
     300: (16.30, 2.49),
     365: ( 4.58, 1.25),
@@ -132,7 +164,7 @@ KLT_CONT_FERM = {
     570: ( 2.42, 0.21),
 }
 
-# 3. Bonati et al. 2016 [arXiv:1512.06746, Table 2] (Ns=48, Nf=2+1, m_pi=135 MeV):
+# 3. Bonati et al. 2016 [arXiv:1512.06746, Table 2] (Ns=48, Nf=2+1, m_pi=135 MeV, Tc_ref=155 MeV):
 #    (Nt, a[fm], T/Tc, chi*a^4, e_chi*a^4, chi/chi0, e_ratio, b2, e_b2)
 BONATI16_TAB2 = [
     (16, 0.0824, 0.964, 6.12e-6,  0.48e-6, 0.817,  0.075,  -0.23,   0.33  ),
@@ -154,8 +186,31 @@ BONATI16_TAB2 = [
     ( 8, 0.0572, 2.777, 4.85e-8,  0.86e-8, 0.068,  0.027,  -0.091,  0.011 ),
     ( 6, 0.0572, 3.703, 2.51e-8,  0.72e-8, 0.035,  0.016,  -0.0792, 0.0012),
 ]
+# Bonati et al. 2018 [arXiv:1807.07954] continuum multicanonical verification temperature:
+T_B2_CONT_MULTICAN = 430.0  # MeV (-12*b2 = 1.0006(10) linear-a^2, 0.9997(3) const; Z_2/Z_0 ~ V_4^2)
 
-# 4. HotQCD 2016 [arXiv:1606.03145, data_to_arxiv/cont_all] (Nf=2+1 HISQ, m_l/m_s = 1/20, m_pi=160 MeV):
+# 4. Ding et al. 2026 [arXiv:2611.09150] (Nf=2+1 HISQ, m_l = m_s/10, m_pi = 220.61(6) MeV, T_pc ~ 170 MeV):
+#    Fixed spacing a ~ 0.117 fm (32^3 x Nt), extracted from figures/ctop.pdf (verified vs
+#    published A4*H^2/A2 = +1.9(1.8)% at 210.8 MeV and -0.4(0.6)% at 280.9 MeV):
+DING26_TPC = 170.0
+DING26_MPI = 220.61
+DING26_H_RATIO = 0.10
+DING26_A0117 = [
+    ( 70.2, 0.9802, 0.0206),
+    ( 93.6, 0.9894, 0.0260),
+    (105.3, 1.0118, 0.0113),
+    (120.4, 1.0586, 0.0213),
+    (140.4, 1.1395, 0.0283),
+    (168.5, 1.5025, 0.0281),
+    (210.8, 2.0380, 0.0343),
+    (280.9, 1.9918, 0.0117),
+]
+# Single continuum-extrapolated point at T = 210.8 MeV (Nt=8,10,12; text Sec. IV):
+DING26_CONT_T = 210.8
+DING26_CONT_CTOP = (1.81, 0.10)
+DING26_CONT_CHI_FM4 = (0.00833, 0.00054)
+
+# 5. HotQCD 2016 [arXiv:1606.03145, data_to_arxiv/cont_all] (Nf=2+1 HISQ, m_l/m_s = 1/20, m_pi~160 MeV):
 HOTQCD_CONT_ALL = {
     290: (27.57418, 2.79419),
     300: (25.54399, 2.73374),
@@ -166,55 +221,55 @@ HOTQCD_CONT_ALL = {
     500: ( 8.42706, 1.85683),
 }
 
-# 5. Athenodorou et al. 2022 [arXiv:2208.08921, Table 2] + Bonanno et al. PTBC 2024
-#    [arXiv:2404.14151, Table 4] (Nf=2+1 2-stout staggered, m_pi=135 MeV, chi^(1/4) [MeV]):
-PISA_SP   = [(230, 49.0, 11.0), (300, 40.0, 8.0), (365, 26.0, 5.0), (430, 15.0, 5.0), (570, 6.2, 1.2)]
-PISA_GLUO = [(230, 45.0, 11.0), (300, 27.0, 7.0), (365, 17.0, 6.0), (430, 11.0, 5.0), (570, 6.2, 1.2)]
+# 6. Athenodorou et al. 2022 [arXiv:2208.08921v2, JHEP 10 (2022) 197, Table 2] +
+#    Bonanno et al. PTBC 2024 [arXiv:2404.14151, Table 4] (Nf=2+1 2-stout staggered, m_pi~135 MeV):
+PISA_SP   = [(230, 49.0, 11.0), (300, 41.0,  8.0), (365, 26.5, 5.5), (430, 15.0, 5.0), (570, 6.2, 1.2)]
+PISA_GLUO = [(230, 38.0,  8.0), (300, 32.0, 10.0), (365, 20.0, 7.0), (430, 14.0, 5.0), (570, 6.2, 1.2)]
 
 
 # ==============================================================================
-# SECTION 1: LOW-TEMPERATURE (T <= T_chi) EXACT NLO/NNLO SU(2) ChPT EXCLUSION
+# SECTION 1: BELOW-T_chi ANALYSIS — CONTROLLED ChPT (T<=140 MeV) & EMPIRICAL GAP
 # ==============================================================================
-print("\n" + "-" * 80)
-print("SECTION 1: EXACT LOW-TEMPERATURE (T <= T_chi) SU(2) ChPT ANALYSIS (z=1, alpha_em=0)")
-print("-" * 80)
+print("\n" + "-" * 84)
+print("SECTION 1: BELOW-T_chi ANALYSIS — NLO/NNLO SU(2) ChPT (0-140 MeV) & LATTICE AUDIT")
+print("-" * 84)
 
 # Inputs from Gorghetto & Villadoro [1812.01008, Eq. (2.8), Eq. (3.11), Table 4]:
 M_PI = 134.9768
 F_PI, EF_PI = 92.30, 0.07
-H13_L4, EH13_L4 = -0.0049, 0.0012   # corrected sign from 1812.01008 Eq. (2.8)
+H13_L4, EH13_L4 = -0.0049, 0.0012
 L7, EL7 = 0.0065, 0.0038
 L3BAR, EL3BAR = 2.81, 0.49
 L4BAR, EL4BAR = 4.02, 0.25
-DELTA2_NNLO, EDELTA2_NNLO = -0.0071, 0.0029  # 1812.01008 Eq. (4.3)
+DELTA2_NNLO, EDELTA2_NNLO = -0.0071, 0.0029
 KAPPA = 1.0 / (16.0 * math.pi**2)
 
 def J0(xi):
     if xi > 400.0:
         return 0.0
     def integ(q):
-        e = math.sqrt(q*q + xi)
-        return 0.0 if e > 700.0 else -q*q * math.log1p(-math.exp(-e)) / (math.pi**2)
+        e = math.sqrt(q * q + xi)
+        return 0.0 if e > 700.0 else -q * q * math.log1p(-math.exp(-e)) / (math.pi**2)
     return integrate.quad(integ, 0.0, np.inf, epsabs=1e-13, epsrel=1e-12)[0]
 
 def J1(xi):
     if xi > 400.0:
         return 0.0
     def integ(q):
-        e = math.sqrt(q*q + xi)
-        return 0.0 if e > 700.0 else q*q / (2.0 * math.pi**2 * e * math.expm1(e))
+        e = math.sqrt(q * q + xi)
+        return 0.0 if e > 700.0 else q * q / (2.0 * math.pi**2 * e * math.expm1(e))
     return integrate.quad(integ, 0.0, np.inf, epsabs=1e-13, epsrel=1e-12)[0]
 
 def J2(xi):
     if xi > 400.0:
         return 0.0
     def integ(q):
-        e = math.sqrt(q*q + xi)
+        e = math.sqrt(q * q + xi)
         if e > 300.0:
             return 0.0
         em = math.exp(-e)
         d = 1.0 - em
-        return q*q * (em / (e**3 * d) + em / (e**2 * d**2)) / (4.0 * math.pi**2)
+        return q * q * (em / (e**3 * d) + em / (e**2 * d**2)) / (4.0 * math.pi**2)
     return integrate.quad(integ, 0.0, np.inf, epsabs=1e-13, epsrel=1e-12)[0]
 
 # Verify thermal integral derivative identities
@@ -272,7 +327,7 @@ assert abs(d1_phys - (-0.042)) < 0.002
 assert abs(b2_phys - (-0.0294)) < 0.001
 print(f"Benchmark [1812.01008] z=0.472: chi_NLO^(1/4) = {chi_phys**0.25:.2f} MeV (pub: 75.46(29)), d1 = {d1_phys:+.4f} (pub: -0.042(13)), b2 = {b2_phys:.4f} (pub: -0.029(2))")
 
-# Exact isospin-symmetric (z=1, alpha_em=0) T=0 Monte Carlo error propagation
+# Isospin-symmetric (z=1, alpha_em=0) T=0 and finite-T Monte Carlo LEC error propagation
 N_CHPT = 50000
 h_s = RNG.normal(H13_L4, EH13_L4, N_CHPT)
 l7_s = RNG.normal(L7, EL7, N_CHPT)
@@ -282,11 +337,6 @@ fp_s = RNG.normal(F_PI, EF_PI, N_CHPT)
 d2_s = RNG.normal(DELTA2_NNLO, EDELTA2_NNLO, N_CHPT)
 chi_lo_z1, chi_nlo_s, d1_s, b2_lo_z1, b2_nlo_s = chi_b2_T0(1.0, h_s, l7_s, l3_s, l4_s, fp_s)
 chi_nnlo_s = (0.25 * M_PI**2 * fp_s**2) * (1.0 + d1_s + d2_s)
-
-# Exact bare NLO quark-mass response C_top(T=0, z=1) = d ln chi_bare / d ln m_l from 1812.01008 Eq. (A.7):
-# delta_1^chi = (M^2/F^2) * [2(h1^r - h3^r - l7 + l3^r) - (3/2) kappa ln(M^2/mu^2)]
-#             = (M^2/F^2) * [2(h1^r - h3^r - l4^r) - 2 l7 + kappa*(2 l4bar - (1/2) l3bar)]
-# Differentiating wrt ln(M^2) adds -(3/2)*kappa*(M^2/F^2):
 ctop0_s = 1.0 + (M_PI / fp_s)**2 * (2.0 * h_s - 2.0 * l7_s + KAPPA * (2.0 * l4_s - 0.5 * l3_s - 1.5))
 
 chi_lo_14 = (0.25 * M_PI**2 * F_PI**2)**0.25
@@ -300,31 +350,50 @@ print(f"\nT=0 Isospin-Symmetric (z=1, alpha_em=0):")
 print(f"  LO:   chi^(1/4) = {chi_lo_14:.3f} MeV, b2 = {-1/48:.6f}, b4 = {+1/5760:+.6e}, dV(pi)/(2chi) = 2.000")
 print(f"  NLO:  chi^(1/4) = {chi_nlo_14_m:.2f} +/- {chi_nlo_14_e:.2f} MeV (d1 = {np.mean(d1_s):+.4f} +/- {np.std(d1_s):.4f}), b2 = {b2_nlo_m:.4f} +/- {b2_nlo_e:.4f} ({sep_b2_T0:+.1f}sigma from -1/12)")
 print(f"  NNLO: chi^(1/4) = {chi_nnlo_14_m:.2f} +/- {chi_nnlo_14_e:.2f} MeV (vs WB16 T=0: {(WB_T0_FM4[0]**0.25)*HBARC:.2f} +/- {0.25*(WB_T0_FM4[0]**0.25)*HBARC*(WB_T0_FM4[1]/WB_T0_FM4[0]):.2f} MeV)")
-print(f"  Exact bare NLO C_top(T=0, z=1) = {ctop0_m:.3f} +/- {ctop0_e:.3f} (vs DIGA = 2.000)")
+print(f"  Bare NLO C_top(T=0, z=1) = {ctop0_m:.3f} +/- {ctop0_e:.3f} (vs DIGA = 2.000)")
 assert abs(sep_b2_T0) > 45.0
 
-# Finite-T NLO SU(2) ChPT table and chi^2 comparison against WB16 Table 3 (100-140 MeV)
+# Finite-T NLO SU(2) ChPT table (0..140 MeV) with propagated LEC uncertainties
+# Analytical thermal derivatives of g_th(th, T) = -3/2 T^4 J0(m_pi^2 |cos(th/2)| / T^2):
+#   g2(T) = -3/8 m_pi^2 T^2 J1(xi),  g4(T) = +3/32 m_pi^2 T^2 J1(xi) - 9/32 m_pi^4 J2(xi)
 _, _, _, _, b2_NLO_cen = chi_b2_T0(1.0)
 c2_0, c4_0, c6_0 = derivs_even(lambda th: V_NLO_T(th, 0.0, z=1.0), h=0.05)
 assert abs(c2_0**0.25 - chi_nlo_14_m) < 0.01
 assert abs(c6_0 / (360.0 * c2_0) - 1.75e-4) < 0.05e-4
 
-print(f"\nFinite-T NLO SU(2) ChPT (z=1):")
-print(f"{'T[MeV]':6s} {'T/Tchi':7s} {'chi(T)/chi0':11s} {'chi14[MeV]':10s} {'b2_full':9s} {'b2_lin':9s} {'b4_full':11s} {'dV(pi)/2chi':11s} {'C_top':7s} {'WB16(z=1)[MeV]':18s}")
+print(f"\nFinite-T NLO SU(2) ChPT (z=1, controlled regime T <= 140 MeV):")
+print(f"{'T[MeV]':6s} {'T/Tchi':7s} {'d_th':7s} {'chi14[MeV]':10s} {'b2_full(LEC)':16s} {'b2_lin':9s} {'b4_full':11s} {'dV/2chi':8s} {'C_top':13s} {'WB16(z=1)[MeV]':16s}")
 chi2_lowT = 0.0
 wb_low_dict = {100: WB_TAB3[0], 120: WB_TAB3[1], 140: WB_TAB3[2]}
+chpt_results = {}
 for T in [0, 80, 100, 120, 140]:
     c2, c4, c6 = derivs_even(lambda th: V_NLO_T(th, T, z=1.0), h=0.05)
     b2_full = c4 / (12.0 * c2)
     b4_full = c6 / (360.0 * c2)
     if T == 0:
-        rat, b2_lin, ctop_T = 1.0, b2_NLO_cen, ctop0_m
+        dth = 0.0
+        b2_lin = b2_NLO_cen
+        b2_e = b2_nlo_e
+        ctop_m, ctop_e = ctop0_m, ctop0_e
     else:
         xi = (M_PI / T)**2
-        rat = 1.0 - 1.5 * (T / F_PI)**2 * J1(xi)
-        b2_lin = b2_NLO_cen * (1.0 + 4.5 * (M_PI / F_PI)**2 * J2(xi))
-        ctop_T = ctop0_m + (1.5 * (M_PI / F_PI)**2 * J2(xi)) / rat
+        j1, j2 = J1(xi), J2(xi)
+        dth = 1.5 * (T / F_PI)**2 * j1
+        g2_an = -0.375 * M_PI**2 * T**2 * j1
+        g4_an = (3.0 / 32.0) * M_PI**2 * T**2 * j1 - (9.0 / 32.0) * M_PI**4 * j2
+        # Verify analytical thermal derivatives against numerical finite differences
+        g2_num, g4_num, _ = derivs_even(lambda th: -1.5 * T**4 * J0((M_PI**2 / T**2) * abs(math.cos(th / 2.0))), h=0.05)
+        assert abs(g2_an - g2_num) / abs(g2_an) < 1e-6
+        assert abs(g4_an - g4_num) / abs(g4_an) < 1e-5
+        c4_0_s = 12.0 * chi_nlo_s * b2_nlo_s
+        b2_T_s = (c4_0_s + g4_an) / (12.0 * (chi_nlo_s + g2_an))
+        b2_e = float(np.std(b2_T_s))
+        b2_lin = b2_NLO_cen * (1.0 + 4.5 * (M_PI / F_PI)**2 * j2)
+        rat_s = 1.0 - 1.5 * (T / fp_s)**2 * j1
+        ctop_T_s = ctop0_s + (1.5 * (M_PI / fp_s)**2 * j2) / rat_s
+        ctop_m, ctop_e = float(np.mean(ctop_T_s)), float(np.std(ctop_T_s))
     bar_rat = (V_NLO_T(math.pi, T, z=1.0) - V_NLO_T(0.0, T, z=1.0)) / (2.0 * c2)
+    chpt_results[T] = (c2**0.25, b2_full, b2_e, b2_lin, b4_full, bar_rat, ctop_m, ctop_e, dth)
     wb_str = ""
     if T in wb_low_dict:
         c_wb, ec_wb = wb_to_211_z1(*wb_low_dict[T])
@@ -332,17 +401,54 @@ for T in [0, 80, 100, 120, 140]:
         e14_wb = 0.25 * c14_wb * (ec_wb / c_wb)
         chi2_lowT += ((c2**0.25 - c14_wb) / e14_wb)**2
         wb_str = f"{c14_wb:5.2f} +/- {e14_wb:4.2f}"
-    print(f"{T:6d} {T/T_CHI:7.3f} {c2/c2_0:11.4f} {c2**0.25:10.2f} {b2_full:+9.4f} {b2_lin:+9.4f} {b4_full:+11.2e} {bar_rat:11.3f} {ctop_T:7.3f} {wb_str:18s}")
-print(f"ChPT vs WB16(z=1) across T = 100, 120, 140 MeV: chi2 = {chi2_lowT:.2f} / 3 dof (p = {1.0 - chi2_dist.cdf(chi2_lowT, 3):.3f})")
-assert chi2_lowT < 2.0
+    print(f"{T:6d} {T/T_CHI:7.3f} {dth:7.4f} {c2**0.25:10.2f} {b2_full:+.4f}+/-{b2_e:.4f} {b2_lin:+9.4f} {b4_full:+11.2e} {bar_rat:8.3f} {ctop_m:.3f}+/-{ctop_e:.3f} {wb_str:16s}")
+
+p_lowT = 1.0 - chi2_dist.cdf(chi2_lowT, 3)
+sep_b2_140 = (chpt_results[140][1] - (-1.0 / 12.0)) / chpt_results[140][2]
+dth_157 = 1.5 * (T_CHI / F_PI)**2 * J1((M_PI / T_CHI)**2)
+print(f"ChPT vs WB16(z=1) across T = 100, 120, 140 MeV: chi2 = {chi2_lowT:.2f} / 3 dof (p = {p_lowT:.3f})")
+print(f"At T=140 MeV (0.89 T_chi): b2_full = {chpt_results[140][1]:.4f} +/- {chpt_results[140][2]:.4f} ({sep_b2_140:+.1f}sigma from -1/12); delta_th = {chpt_results[140][8]:.3f} -> {dth_157:.3f} at T_chi={T_CHI} MeV (heavy hadron resonances proliferate above ~140 MeV).")
+assert chi2_lowT < 2.0 and sep_b2_140 > 40.0
+
+# Below-T_chi & straddling-T_chi direct lattice audits (Request 3):
+# (a) WB16 local slope across [140, 170] MeV (straddling T_chi)
+T1_s, l1_s, e1_s = WB_TAB3[2]  # 140 MeV
+T2_s, l2_s, e2_s = WB_TAB3[3]  # 170 MeV
+b_140_170 = -(l2_s - l1_s) * math.log(10.0) / math.log(T2_s / T1_s)
+eb_140_170 = math.hypot(e1_s, e2_s) * math.log(10.0) / math.log(T2_s / T1_s)
+
+# (b) Physical-mass lattice b2 measurements below T_chi [1512.06746 Table 2]:
+b2_below_rows = []
+for r in BONATI16_TAB2:
+    Tp = HBARC / (r[0] * r[1])
+    if Tp < T_CHI:
+        b2_below_rows.append((Tp, r[1], r[2], r[7], r[8]))
+wt_bel = np.array([1.0 / x[4]**2 for x in b2_below_rows])
+vl_bel = np.array([x[3] for x in b2_below_rows])
+b2_bel_m = float(np.sum(wt_bel * vl_bel) / np.sum(wt_bel))
+b2_bel_e = 1.0 / math.sqrt(float(np.sum(wt_bel)))
+z_bel_diga = (b2_bel_m + 1.0 / 12.0) / b2_bel_e
+z_bel_chpt = (b2_bel_m - chpt_results[120][1]) / b2_bel_e
+
+# Confirm Kotov 2025 [2502.15407] has zero b2 measurements below T_chi
+klt_below_b2 = [r for _, (_, _, rows) in KLT_DATA.items() for r in rows if r[1] < T_CHI and r[6] is not None]
+assert len(klt_below_b2) == 0
+
+print(f"\nDirect Lattice Audit Below / Across T_chi = {T_CHI:.1f} +/- {ET_CHI:.1f} MeV:")
+print(f"  WB16 continuum chi_top local slope [140, 170] MeV: b_eff = {b_140_170:.2f} +/- {eb_140_170:.2f} (vs DIGA ~ 8.2)")
+for Tp, a, ttc, b2v, eb2v in sorted(b2_below_rows):
+    print(f"  Bonati16 [1512.06746] T={Tp:5.1f} MeV (a={a:.4f} fm, T/Tc={ttc:.3f}): b2 = {b2v:+.3f} +/- {eb2v:.3f} (z vs -1/12 = {(b2v+1/12)/eb2v:+.2f}s)")
+print(f"  Combined lattice b2(T < T_chi, n={len(b2_below_rows)}): {b2_bel_m:+.4f} +/- {b2_bel_e:.4f} (z vs -1/12 = {z_bel_diga:+.2f}s, z vs ChPT = {z_bel_chpt:+.2f}s) -> CANNOT exclude -1/12!")
+print(f"  Kotov25 [2502.15407] b2 measurements below T_chi: n = {len(klt_below_b2)} (lowest reported b2 is at T >= 173 MeV).")
+assert abs(z_bel_diga) < 1.0
 
 
 # ==============================================================================
 # SECTION 2: RESOLUTION OF KOTOV ET AL. (2502.15407) T ~ 300 MeV THRESHOLD
 # ==============================================================================
-print("\n" + "-" * 80)
+print("\n" + "-" * 84)
 print("SECTION 2: FINITE-VOLUME RESOLUTION OF KOTOV ET AL. (2502.15407) T ~ 300 MeV THRESHOLD")
-print("-" * 80)
+print("-" * 84)
 
 chi2_klt_all = 0.0
 ndof_klt_all = 0
@@ -369,7 +475,6 @@ print(f"  Active transition (e^-2lam > 0.01, n={ndof_klt_act}): chi2 = {chi2_klt
 assert ndof_klt_all == 27 and ndof_klt_act == 9
 assert chi2_klt_all < 30.0 and p_klt_all > 0.40
 
-# Fixed-a B48 vs B64 volume-scaling check + exact harmonic b2 correction
 lam_b48_413 = (48**3 * 6) * (52.05 / 2478.60)**4
 lam_b64_413 = (64**3 * 6) * (49.74 / 2478.60)**4
 lam_b48_310 = (48**3 * 8) * (84.59 / 2478.60)**4
@@ -380,7 +485,6 @@ print(f"\nDirect fixed-a volume scaling B48 (Ls=3.82 fm) -> B64 (Ls=5.09 fm, V64
 print(f"  T=309.8 MeV (Nt=8): B48 Z_obs=+0.0876(245) vs exp(-2*{lam_b48_310:.3f})={math.exp(-2*lam_b48_310):.4f} | B64 Z_obs=+0.0040(314) vs exp(-2*{lam_b64_310:.3f})={math.exp(-2*lam_b64_310):.4f}")
 print(f"  T=413.1 MeV (Nt=6): B48 Z_obs=0.7589(268) vs exp(-2*{lam_b48_413:.3f})={math.exp(-2*lam_b48_413):.4f} | B64 Z_obs=0.6544(157) vs DIGA={z_b64_413_diga:.4f}, harmonic-b2={z_b64_413_harm:.4f}")
 
-# D96 finite-a cutoff enhancement vs true continuum WB
 d96_pts = [(r[1], (r[2] / HBARC)**4) for r in KLT_DATA["D96"][2]][::-1]
 TS_D96 = np.array([p[0] for p in d96_pts])
 CHI_D96_FM4 = np.array([p[1] for p in d96_pts])
@@ -395,7 +499,6 @@ for T_k in [288.88, 346.66, 433.33, 577.77]:
     print(f"  T={T_k:6.2f} MeV: chi_D96 / chi_WB = {r_enh:6.1f}x  (chi^(1/4) ratio: {r_enh**0.25:.2f}x)")
 assert enh_ratios[288.88] > 180.0 and enh_ratios[433.33] > 1000.0
 
-# Apparent threshold T_*(Ls) for Z_DIGA(pi)/Z(0) = 0.05 and 0.50
 print("\nApparent finite-volume threshold T_*(Ls) where Z_DIGA(pi)/Z(0) crosses 0.05 and 0.50:")
 T_thresh = {}
 for label, fn, Ls in [
@@ -413,7 +516,6 @@ assert T_thresh["D96 finite-a (Ls=5.46 fm)"][0] > 300.0
 assert T_thresh["Continuum WB (Ls=5.46 fm)"][0] < 175.0
 assert T_thresh["Continuum WB (Ls=50.0 fm)"][1] > 400.0
 
-# Sign/overlap-problem noise angle on D96 (Fig. 15 of 2502.15407)
 print("\nSign/overlap breakdown angle theta_noise = arccos(1 - ln(1/sigma_MC)/lam) on D96:")
 for Nt, T, c14, ec14, zobs, ezobs, b2, eb2 in KLT_DATA["D96"][2]:
     lam = (96**3 * Nt) * (c14 / 3466.60)**4
@@ -423,14 +525,14 @@ for Nt, T, c14, ec14, zobs, ezobs, b2, eb2 in KLT_DATA["D96"][2]:
 
 
 # ==============================================================================
-# SECTION 3: EXACT INTEGER-Q CEILING, SKELLAM VARIANCE/BIAS & b2(T) AUDIT
+# SECTION 3: INTEGER-Q THEOREMS, SKELLAM SAMPLING & EXPLICIT b2(T) ONSET CRITERIA
 # ==============================================================================
-print("\n" + "-" * 80)
-print("SECTION 3: EXACT INTEGER-Q CEILING, SKELLAM SAMPLING THEOREMS & b2(T) AUDIT")
-print("-" * 80)
+print("\n" + "-" * 84)
+print("SECTION 3: INTEGER-Q CEILING, SKELLAM SAMPLING THEOREMS & EXPLICIT b2(T) CRITERIA")
+print("-" * 84)
 
-# 3A. Verify universal ceiling & small-lambda expansion on exact Leutwyler-Smilga SU(2) ChPT (z=1)
-print("3A) Exact Leutwyler-Smilga SU(2) ChPT (z=1, infinite-V b2 = -1/48 = -0.020833):")
+# 3A. Universal ceiling & small-lambda expansion on Leutwyler-Smilga SU(2) ChPT (z=1)
+print("3A) Leutwyler-Smilga SU(2) ChPT (z=1, infinite-V b2 = -1/48 = -0.020833):")
 qs_ls = np.arange(-40, 41)
 for u in [0.05, 0.2, 0.5, 1.0, 2.0, 5.0, 15.0]:
     Zq = iv(qs_ls, u)**2 - iv(qs_ls + 1, u) * iv(qs_ls - 1, u)
@@ -445,8 +547,8 @@ for u in [0.05, 0.2, 0.5, 1.0, 2.0, 5.0, 15.0]:
     assert b2 <= b2_max + 1e-12
     print(f"  u={u:5.2f}: lam={lam:7.4f}, b2={b2:+.6f} (ceiling={b2_max:+.4f}), R2={R2:.5f}, small-lam={b2_asymp:+.6f}")
 
-# 3B. Verify exact Skellam plug-in estimator Var(b2_hat) and O(1/N) bias
-print("\n3B) Exact Skellam plug-in estimator Var(b2_hat) and O(1/N) bias verification:")
+# 3B. Skellam plug-in estimator Var(b2_hat) and O(1/N) bias verification
+print("\n3B) Skellam plug-in estimator Var(b2_hat) and O(1/N) bias verification:")
 for lam in [0.5, 1.0, 2.0]:
     N_s, M_s = 4000, 10000
     Q = RNG.poisson(lam / 2.0, size=(M_s, N_s)) - RNG.poisson(lam / 2.0, size=(M_s, N_s))
@@ -461,7 +563,7 @@ for lam in [0.5, 1.0, 2.0]:
     assert abs(bias_mc - bias_th) < 4.0 * sd_mc / math.sqrt(M_s)
     print(f"  lam={lam:3.1f}: sd_MC={sd_mc:.5f} vs sd_th={sd_th:.5f}; bias_MC={bias_mc:+.5f} vs bias_th={bias_th:+.5f}")
 
-# 3C. Bonati et al. (1512.06746) Table 2 Row 18 exact ceiling & jackknife undercoverage test
+# 3C. Bonati et al. (1512.06746) Table 2 Row 18 ceiling & jackknife undercoverage test
 Nt18, a18, ttc18, chia4_18, echia4_18, _, _, b2_18, eb2_18 = BONATI16_TAB2[-1]
 lam18 = 48**3 * Nt18 * chia4_18
 Neff18 = (1.0 + 2.0 * lam18) / (lam18 * (echia4_18 / chia4_18)**2)
@@ -470,21 +572,18 @@ EN2_18 = Neff18 * p_ge2_18
 P_zero2_18 = math.exp(-EN2_18)
 b2_ceil18 = -1.0 / 12.0 + lam18 / 4.0
 eb2_ceil18 = (lam18 * (echia4_18 / chia4_18)) / 4.0
-print(f"\n3C) Bonati 2016 Table 2 Row 18 (a=0.0572 fm, Nt=6, T/Tc={ttc18:.3f}):")
+print(f"\n3C) Bonati 2016 Table 2 Row 18 (a=0.0572 fm, Nt=6, T={HBARC/(Nt18*a18):.1f} MeV, T/Tc={ttc18:.3f}):")
 print(f"  lam = {lam18:.4f}, N_eff = {Neff18:.0f}, E[N_|Q|>=2] = {EN2_18:.2f}, P(N_|Q|>=2 = 0) = {100*P_zero2_18:.1f}%")
-print(f"  Exact zero-|Q|>=2 ceiling: b2_max = {b2_ceil18:.5f} +/- {eb2_ceil18:.5f}  (Published: {b2_18:.4f} +/- {eb2_18:.4f})")
+print(f"  Zero-|Q|>=2 ceiling: b2_max = {b2_ceil18:.5f} +/- {eb2_ceil18:.5f}  (Published: {b2_18:.4f} +/- {eb2_18:.4f})")
 assert abs(b2_ceil18 - b2_18) < 1e-4 and abs(eb2_ceil18 - eb2_18) < 2e-5
 
-# Explicit jackknife coverage simulation at Row 18 parameters under an EXACT ideal Skellam gas
 N_jk_trials = 2000
 N_jk_samp = int(round(Neff18))
 Q_jk = RNG.poisson(lam18 / 2.0, size=(N_jk_trials, N_jk_samp)) - RNG.poisson(lam18 / 2.0, size=(N_jk_trials, N_jk_samp))
 S2 = np.sum(Q_jk**2, axis=1)
 S4 = np.sum(Q_jk**4, axis=1)
-valid_jk = S2 > 1  # avoid all-zero sample
+valid_jk = S2 > 1
 S2_v, S4_v, Q_v = S2[valid_jk], S4[valid_jk], Q_jk[valid_jk]
-# Exact leave-one-out jackknife for each trial (vectorized over distinct Q^2 values per trial!)
-# For each sample i: m2_(-i) = (S2 - q_i^2)/(N-1), m4_(-i) = (S4 - q_i^4)/(N-1)
 m2_all = S2_v / N_jk_samp
 m4_all = S4_v / N_jk_samp
 b2_all = -(m4_all - 3.0 * m2_all**2) / (12.0 * m2_all)
@@ -499,9 +598,10 @@ fp_up_2sig = float(np.mean(z_jk > 2.0))
 print(f"  Ideal-Skellam leave-one-out jackknife check (M={len(z_jk)}, N={N_jk_samp}): 2-sigma coverage = {100*cov_2sig:.1f}% (nominal 95.4%), false >+2sigma rate = {100*fp_up_2sig:.1f}%")
 assert cov_2sig < 0.15 and fp_up_2sig > 0.85
 
-# 3D. Fisher combined p-value sensitivity on Bonati 2016 a=0.0572 fm (1x and 2x N_eff)
+# 3D. Fisher combined p-value sensitivity on Bonati 2016 a=0.0572 fm
 fine_rows = [r for r in BONATI16_TAB2 if abs(r[1] - 0.0572) < 1e-4]
-print("\n3D) Exact Skellam null test on Bonati 2016 a = 0.0572 fm (T/Tc = 1.389..3.703):")
+print("\n3D) Finite-N_eff Skellam null test on Bonati 2016 a = 0.0572 fm (T = 215.6..575.0 MeV):")
+fisher_p_1x = {}
 for mult in [1.0, 2.0]:
     pvals = []
     for Nt, a, ttc, chia4, echia4, rat, erat, b2_obs, eb2_obs in fine_rows:
@@ -514,64 +614,108 @@ for mult in [1.0, 2.0]:
         ok = m2 > 0
         b2s = -(m4[ok] - 3.0 * m2[ok]**2) / (12.0 * m2[ok])
         pvals.append(float(np.mean(b2s >= b2_obs)))
-    for lbl, sl in [("all 6 (T>=1.39 Tc)", slice(0, 6)), ("last 5 (T>=1.59 Tc)", slice(1, 6))]:
+    for lbl, sl in [("all 6 (T>=216 MeV)", slice(0, 6)), ("last 5 (T>=246 MeV)", slice(1, 6))]:
         ps = pvals[sl]
         stat = -2.0 * sum(math.log(max(p, 1e-12)) for p in ps)
         pf = 1.0 - chi2_dist.cdf(stat, 2 * len(ps))
+        if mult == 1.0:
+            fisher_p_1x[lbl] = pf
         print(f"  {mult:.0f}x N_eff, {lbl:20s}: p_indiv={[round(p, 3) for p in ps]} -> Fisher p = {pf:.3f}")
         assert pf > 0.10
 
-# 3E. Binned well-sampled Bonati 2016 points (lam >= 0.25 and E[N_|Q|>=2] >= 5) + Virial re-analysis
+# 3E. Well-sampled Bonati 2016 empirical bins using physical T = hbar*c / (Nt * a)
 well_rows = []
 for r in BONATI16_TAB2:
     Nt, a, ttc, chia4, echia4, rat, erat, b2, eb2 = r
+    Tp = HBARC / (Nt * a)
     lam = 48**3 * Nt * chia4
     Neff = (1.0 + 2.0 * lam) / (lam * (echia4 / chia4)**2)
     EN2 = Neff * (1.0 - math.exp(-lam) * (float(iv(0, lam)) + 2.0 * float(iv(1, lam))))
     if lam >= 0.25 and EN2 >= 5.0:
-        well_rows.append((ttc, a, lam, EN2, b2, eb2, r))
+        well_rows.append((Tp, ttc, a, lam, EN2, b2, eb2, r))
 
-print("\n3E) Binned weighted averages of well-sampled Bonati 2016 points (lam >= 0.25, E[N_|Q|>=2] >= 5):")
-bin_pulls = {}
-for lbl, lo, hi in [
-    ("1.25 <= T/Tc <= 1.40 (200-217 MeV)", 1.25, 1.40),
-    ("1.45 <= T/Tc <= 1.65 (225-256 MeV)", 1.45, 1.65),
-    ("1.75 <= T/Tc <= 2.30 (270-355 MeV)", 1.75, 2.30),
+print("\n3E) Empirical binning of well-sampled Bonati 2016 points (lam >= 0.25, E[N_|Q|>=2] >= 5):")
+bin_stats = {}
+for key, lo, hi in [
+    ("below_Tchi", 100.0, 157.5),
+    ("near_Tchi",  157.5, 190.0),
+    ("excl_bin",   190.0, 225.0),
+    ("first_cons", 225.0, 260.0),
+    ("high_cons",  260.0, 400.0),
+    ("all_cons",   225.0, 400.0),
 ]:
-    sub = [w for w in well_rows if lo <= w[0] <= hi]
-    wt = np.array([1.0 / w[5]**2 for w in sub])
-    vl = np.array([w[4] for w in sub])
+    sub = sorted([w for w in well_rows if lo <= w[0] <= hi], key=lambda x: x[0])
+    wt = np.array([1.0 / w[6]**2 for w in sub])
+    vl = np.array([w[5] for w in sub])
     mn = float(np.sum(wt * vl) / np.sum(wt))
     er = 1.0 / math.sqrt(float(np.sum(wt)))
     c2 = float(np.sum(wt * (vl - mn)**2))
     pl = (mn + 1.0 / 12.0) / er
-    bin_pulls[lo] = pl
-    print(f"  {lbl:36s} (n={len(sub)}): b2 = {mn:+.4f} +/- {er:.4f} (chi2={c2:.2f}/{len(sub)-1}), pull vs -1/12 = {pl:+.2f}sigma")
-assert bin_pulls[1.25] > 4.0 and abs(bin_pulls[1.45]) < 1.5 and abs(bin_pulls[1.75]) < 1.0
+    t_lo_act, t_hi_act = sub[0][0], sub[-1][0]
+    bin_stats[key] = (t_lo_act, t_hi_act, len(sub), mn, er, c2, pl)
+    print(f"  {key:11s} [{t_lo_act:5.1f}..{t_hi_act:5.1f} MeV] (n={len(sub)}): b2 = {mn:+.4f} +/- {er:.4f} (chi2={c2:.2f}/{len(sub)-1}), pull vs -1/12 = {pl:+.2f}sigma")
 
-# Virial re-analysis on the 8 well-sampled points with T/Tc >= 1.25
-ws_high = [w[6] for w in well_rows if w[0] >= 1.25]
-ys_v = np.array([r[7] + 1.0 / 12.0 for r in ws_high])
-es_v = np.array([r[8] for r in ws_high])
+T_b2_last_excl = bin_stats["excl_bin"][1]      # 215.6 MeV (finest point in +4.06sigma exclusion bin, individually +2.02sigma)
+T_b2_first_cons = bin_stats["first_cons"][0]   # 232.6 MeV (first well-sampled consistent point)
+assert bin_stats["excl_bin"][6] > 4.0 and abs(bin_stats["first_cons"][6]) < 1.0 and abs(bin_stats["all_cons"][6]) < 0.5
+
+# 3F. Continuum-chi virial re-analysis + explicit tolerance criteria Delta_b2(T) <= eps with MC uncertainties
+ws_high = sorted([w for w in well_rows if w[0] >= 190.0], key=lambda x: x[0])
+Ts_v = np.array([w[0] for w in ws_high])
+ys_v = np.array([w[5] + 1.0 / 12.0 for w in ws_high])
+es_v = np.array([w[6] for w in ws_high])
 wt_v = 1.0 / es_v**2
-xs_pow = np.array([(1.0 / r[2])**2.7 / 8.0 for r in ws_high])
-xs_wb  = np.array([(chi_wb_fm4(r[2] * 155.0) / WB_T0_FM4[0]) / 8.0 for r in ws_high])
+xs_pow = np.array([(1.0 / w[1])**2.7 / 8.0 for w in ws_high])
+xs_wb  = np.array([(chi_wb_fm4(w[0]) / WB_T0_FM4[0]) / 8.0 for w in ws_high])
+
 d2_pow = float(np.sum(wt_v * xs_pow * ys_v) / np.sum(wt_v * xs_pow**2))
 ed2_pow = 1.0 / math.sqrt(float(np.sum(wt_v * xs_pow**2)))
 c2_pow = float(np.sum(wt_v * (ys_v - d2_pow * xs_pow)**2))
+
 d2_wb = float(np.sum(wt_v * xs_wb * ys_v) / np.sum(wt_v * xs_wb**2))
 ed2_wb = 1.0 / math.sqrt(float(np.sum(wt_v * xs_wb**2)))
 c2_wb = float(np.sum(wt_v * (ys_v - d2_wb * xs_wb)**2))
-# Predict T where |b2 - (-1/12)|/(1/12) drops below 10% and 3%, and -12*b2 at 430 MeV
-T_vir_10 = optimize.brentq(lambda T: 1.5 * d2_wb * (chi_wb_fm4(T) / WB_T0_FM4[0]) - 0.10, 160.0, 500.0)
-T_vir_03 = optimize.brentq(lambda T: 1.5 * d2_wb * (chi_wb_fm4(T) / WB_T0_FM4[0]) - 0.03, 160.0, 500.0)
-m12b2_430 = 1.0 - 1.5 * d2_wb * (chi_wb_fm4(430.0) / WB_T0_FM4[0])
-em12b2_430 = 1.5 * ed2_wb * (chi_wb_fm4(430.0) / WB_T0_FM4[0])
-print(f"\nVirial re-analysis on {len(ws_high)} well-sampled points (T/Tc >= 1.25):")
+p_vir_wb = 1.0 - chi2_dist.cdf(c2_wb, len(ws_high) - 1)
+
+# Propagate BOTH b2 statistical errors AND WB16 continuum chi(T) errors via Monte Carlo
+M_VIR = 5000
+vir_mc = {0.10: [], 0.05: [], 0.03: []}
+ln_chi_base = np.log(CHI_WB_FM4_ARR)
+for _ in range(M_VIR):
+    y_m = RNG.normal(ys_v, es_v)
+    ln_chi_m = ln_chi_base + RNG.normal(0.0, ECHI_WB_REL_ARR)
+    chi_fit_m = np.exp(np.interp(np.log(Ts_v), np.log(TS_WB), ln_chi_m))
+    xs_m = (chi_fit_m / WB_T0_FM4[0]) / 8.0
+    d2_m = float(np.sum(wt_v * xs_m * y_m) / np.sum(wt_v * xs_m**2))
+    if d2_m <= 0.1:
+        continue
+    seg_T = np.log(TS_WB[3:14])
+    seg_c = ln_chi_m[3:14]
+    for eps in [0.10, 0.05, 0.03]:
+        target_ln = math.log(eps * WB_T0_FM4[0] / (1.5 * d2_m))
+        idx = np.where(seg_c <= target_ln)[0]
+        if len(idx) > 0 and idx[0] > 0:
+            k = idx[0]
+            frac = (seg_c[k - 1] - target_ln) / (seg_c[k - 1] - seg_c[k])
+            vir_mc[eps].append(math.exp(seg_T[k - 1] + frac * (seg_T[k] - seg_T[k - 1])))
+
+vir_scales = {}
+print(f"\n3F) Continuum-chi virial fit on n={len(ws_high)} well-sampled points (T >= {Ts_v[0]:.1f} MeV):")
 print(f"  (Tc/T)^2.7 ansatz:  d2 = {d2_pow:.2f} +/- {ed2_pow:.2f}, chi2 = {c2_pow:.2f} / {len(ws_high)-1} dof")
-print(f"  WB continuum chi:   d2 = {d2_wb:.2f} +/- {ed2_wb:.2f}, chi2 = {c2_wb:.2f} / {len(ws_high)-1} dof (Delta chi2 = {c2_wb - c2_pow:+.2f})")
-print(f"  Continuum virial prediction: <10% dev above {T_vir_10:.1f} MeV ({T_vir_10/T_CHI:.2f} T_chi), <3% above {T_vir_03:.1f} MeV ({T_vir_03/T_CHI:.2f} T_chi)")
-print(f"  Predicted -12*b2(430 MeV) = {m12b2_430:.4f} +/- {em12b2_430:.4f} (vs Bonati 2018 [1807.07954] continuum: 0.9997(3) / 1.0006(10))")
+print(f"  WB continuum chi:   d2 = {d2_wb:.2f} +/- {ed2_wb:.2f}, chi2 = {c2_wb:.2f} / {len(ws_high)-1} dof (p={p_vir_wb:.3f}, Delta chi2 = {c2_wb - c2_pow:+.2f})")
+print("  Explicit virial tolerance criterion Delta_b2(T) = |b2(T) - (-1/12)| / (1/12) <= eps (MC propagated):")
+for eps in [0.10, 0.05, 0.03]:
+    T_cen = optimize.brentq(lambda T: 1.5 * d2_wb * (chi_wb_fm4(T) / WB_T0_FM4[0]) - eps, 170.0, 600.0)
+    arr = np.array(vir_mc[eps])
+    q16, q50, q84 = np.percentile(arr, [16, 50, 84])
+    q025, q975 = np.percentile(arr, [2.5, 97.5])
+    sd = float(np.std(arr))
+    vir_scales[eps] = (T_cen, q50, q84 - q50, q50 - q16, sd, q025, q975)
+    print(f"    eps={int(100*eps):2d}%: T_cen = {T_cen:5.1f} MeV | MC 68% = {q50:5.1f} (+{q84-q50:4.1f}/-{q50-q16:4.1f}) MeV ({T_cen/T_CHI:.2f} +/- {sd/T_CHI:.2f} T_chi) | 95% = [{q025:5.1f}, {q975:5.1f}] MeV")
+
+m12b2_430 = 1.0 - 1.5 * d2_wb * (chi_wb_fm4(T_B2_CONT_MULTICAN) / WB_T0_FM4[0])
+em12b2_430 = 1.5 * ed2_wb * (chi_wb_fm4(T_B2_CONT_MULTICAN) / WB_T0_FM4[0])
+print(f"  Extrapolated -12*b2(430 MeV) = {m12b2_430:.4f} +/- {em12b2_430:.4f} (vs continuum multicanonical [1807.07954]: 0.9997(3) / 1.0006(10))")
 assert c2_wb < c2_pow - 4.0 and abs(m12b2_430 - 0.9997) < 3.5 * em12b2_430
 
 # Audit Kotov 2025 D96 b2 points at T = 346.7, 433.3, 577.8 MeV
@@ -585,12 +729,56 @@ print(f"  Kotov 2025 D96 at 577.8 MeV: lam = {lam_d96_578:.4f} -> integer-Q ceil
 
 
 # ==============================================================================
-# SECTION 4: EXACT 2-LOOP RGI 2+1+1 DIGA, SLOPE ONSET & NORMALIZATION BOUND
+# SECTION 4: QUARK-MASS SCALING INPUTS, 2-LOOP RGI DIGA SLOPE & NORMALIZATION
 # ==============================================================================
-print("\n" + "-" * 80)
-print("SECTION 4: EXACT 2-LOOP RGI 2+1+1 DIGA VS CONTINUUM LATTICE QCD (T_slope & T_norm)")
-print("-" * 80)
+print("\n" + "-" * 84)
+print("SECTION 4: QUARK-MASS SCALING INPUTS, 2-LOOP RGI DIGA SLOPE & NORMALIZATION")
+print("-" * 84)
 
+# 4A. Quark-mass scaling audit matching published simulation inputs (Request 2)
+print("4A) Quark-Mass Scaling Inputs (published pion mass, N_f, T_pc, and simulation temperatures):")
+# (i) Ding et al. [2611.09150] (Nf=2+1 HISQ, m_l/m_s = 1/10, m_pi = 220.61 MeV, T_pc ~ 170 MeV)
+c211_coarse, ec211_coarse = DING26_A0117[6][1], DING26_A0117[6][2]
+c211_cont, ec211_cont = DING26_CONT_CTOP
+z_ding_2 = (c211_cont - 2.0) / ec211_cont
+coarse_overest = (c211_coarse / c211_cont - 1.0) * 100.0
+print(f"  [2611.09150] Nf=2+1 HISQ, m_pi={DING26_MPI:.2f} MeV (m_l=m_s/10), T_pc~{DING26_TPC:.0f} MeV:")
+print(f"    Fixed a~0.117 fm: C_top(168.5 MeV) = {DING26_A0117[5][1]:.3f}({DING26_A0117[5][2]*1000:.0f}), C_top(210.8) = {c211_coarse:.3f}({ec211_coarse*1000:.0f}), C_top(280.9) = {DING26_A0117[7][1]:.3f}({DING26_A0117[7][2]*1000:.0f})")
+print(f"    Single continuum point T={DING26_CONT_T:.1f} MeV ({DING26_CONT_T/DING26_TPC:.2f} T_pc): C_top^cont = {c211_cont:.2f} +/- {ec211_cont:.2f} ({z_ding_2:+.2f}sigma vs 2.0; coarse a~0.117 fm overestimates by +{coarse_overest:.1f}%)")
+
+# (ii) Continuum chord exponent at T = 210.8 MeV between m_l^phys (WB16) and m_s/10 (Ding26)
+chi_wb_211 = chi_wb_fm4(DING26_CONT_T)
+echi_wb_211_rel = echi_wb_rel(DING26_CONT_T)
+# Use WB16 ratio 1/R = 27.63 (or FLAG 27.42(12) -> gives 1.82 +/- 0.12)
+p_chord_211 = math.log(DING26_CONT_CHI_FM4[0] / chi_wb_211) / math.log(WB_R_INV * DING26_H_RATIO)
+ep_chord_211 = math.hypot(DING26_CONT_CHI_FM4[1] / DING26_CONT_CHI_FM4[0], echi_wb_211_rel) / math.log(WB_R_INV * DING26_H_RATIO)
+z_chord_211 = (p_chord_211 - 2.0) / ep_chord_211
+print(f"  Continuum chord exponent m_l^phys -> m_s/10 at T={DING26_CONT_T:.1f} MeV ({DING26_CONT_T/T_CHI:.2f} T_chi): p_eff = {p_chord_211:.2f} +/- {ep_chord_211:.2f} ({z_chord_211:+.2f}sigma vs 2.0)")
+
+# (iii) Direct continuum chord exponent m_l^phys -> m_s (2+1+1 vs 3+1 from 1606.07494 chi3.eps vs Table 3)
+print(f"  Continuum chord exponent m_l^phys -> m_s (WB16 2+1+1 vs 3+1, 1/R={WB_R_INV}; note heavier T_pc^(3+1) ~ 200 MeV):")
+l10_wb_z1_arr = np.array([r[1] - math.log10(0.88) for r in WB_TAB3])
+e10_wb_arr = np.array([r[2] for r in WB_TAB3])
+chord_wb = {}
+for T3, l3, el3 in WB_CHI3_CONT:
+    l211 = float(np.interp(math.log(T3), np.log(TS_WB), l10_wb_z1_arr))
+    e211 = float(np.interp(math.log(T3), np.log(TS_WB), e10_wb_arr))
+    peff = (l3 - l211) / math.log10(WB_R_INV)
+    epeff = math.hypot(el3, e211) / math.log10(WB_R_INV)
+    chord_wb[T3] = (peff, epeff, (peff - 2.0) / epeff)
+    print(f"    T={T3:5.1f} MeV ({T3/T_CHI:4.2f} T_chi): p_eff(2+1+1->3+1) = {peff:.3f} +/- {epeff:.3f} (z vs 2.0 = {(peff-2.0)/epeff:+.2f}s)")
+
+# (iv) WB16 Table 1 overlap benchmark at its lowest simulated temperature T = 300 MeV
+ov_vals = np.array([x[1] for x in WB_OVERLAP_300])
+ov_errs = np.array([x[2] for x in WB_OVERLAP_300])
+ov_mean = float(np.sum(ov_vals / ov_errs**2) / np.sum(1.0 / ov_errs**2))
+ov_err = 1.0 / math.sqrt(float(np.sum(1.0 / ov_errs**2)))
+T_mass_ov_upper = 300.0
+print(f"  [1606.07494 Table 1] Overlap Nf=2+1 at lowest simulated T={T_mass_ov_upper:.0f} MeV ({T_mass_ov_upper/T_CHI:.2f} T_chi, m_ud/m_s in [0.1, 1.0]):")
+print(f"    (1/2)*m_ud*<pbp_ud>_{{1-0}} = 1.00(1) at m_ud/m_s=0.10 (6-run mean {ov_mean:.3f} +/- {ov_err:.3f}) -> UPPER BOUND T_mass <= {T_mass_ov_upper:.0f} MeV.")
+assert chord_wb[200.0][2] < -3.0 and abs(chord_wb[250.0][2]) < 1.5 and abs(chord_wb[300.0][2]) < 1.0
+
+# 4B. 4-loop RGE and 2-loop RGI Boccaletti-Nogradi DIGA framework & benchmarks
 def beta_coeffs(nf):
     b0 = (11.0 - 2.0 / 3.0 * nf) / 4.0
     b1 = (102.0 - 38.0 / 3.0 * nf) / 16.0
@@ -677,7 +865,7 @@ def f_Debye_fermion(m_over_T):
     return (6.0 / math.pi**2) * integrate.quad(integ, 0.0, np.inf, epsabs=1e-13, epsrel=1e-12)[0]
 
 def massive_det_ratio(x, x0=1.0):
-    """Smooth 1-loop massive quark determinant matching exact small-x (e^c2 x^(1/3)) and large-x (1 - 1/(75 x^2))."""
+    """Smooth 1-loop massive quark determinant matching small-x (e^c2 x^(1/3)) and large-x (1 - 1/(75 x^2))."""
     if x <= 0.0:
         return 0.0
     c2 = 0.26144360
@@ -739,7 +927,6 @@ def chi_DIGA_211_smooth(T, Lambda4, ml_2G, ms_2G, mc_mc, mu_over_piT=1.0, x0=1.0
         return (lam**pow_lam) * Rc * math.exp(-S) if S < 300.0 else 0.0
     return pref3 * integrate.quad(integ, 0.0, 20.0, epsabs=1e-14, epsrel=1e-12)[0]
 
-# 4A. Benchmark tests: PDG alpha_s(M_Z) and Boccaletti & Nogradi [2001.03383] Sec. 5
 LAMBDA4, ELAMBDA4 = 292.0, 16.0
 ML_2G, EML_2G = 3.427, 0.051
 MS_2G, EMS_2G = 93.44, 0.68
@@ -750,11 +937,9 @@ LAMBDA5 = match_Lambda_up(LAMBDA4, 4180.0, 4)
 ALPHA_MZ = alpha_s_4loop(91187.6, LAMBDA5, 5)
 MC_2G = MC_MC * run_mass_factor(alpha_s_4loop(2000.0, LAMBDA4, 4), alpha_s_4loop(MC_MC, LAMBDA4, 4), 4)
 
-# Benchmark 1: Pure YM (Nf=0, T/Tc=4.1, Tc/Lambda^(0) = 1.26(7)) -> BN20: -13.80(10)(40)
 ln_ym = math.log(chi_DIGA_fixed_Nf(4.1, 0, 1.0 / 1.26, [], mu_over_piT=1.0))
-# Benchmark 2: Nf=3+1 (T=2000 MeV, Durr ms=95.5 MeV, mc=11.85*ms, Lambda4=292 MeV) -> BN20: +1.15(3)(46)
 ln_3p1 = math.log(chi_DIGA_fixed_Nf(2000.0, 4, LAMBDA4, [95.5, 95.5, 95.5, 11.85 * 95.5], mu_over_piT=1.0))
-print(f"4A) Perturbative Benchmarks:")
+print(f"\n4B) Perturbative Benchmarks:")
 print(f"  4-loop matching: Lambda^(4)=292(16) MeV -> Lambda^(3)={LAMBDA3:.1f} MeV, Lambda^(5)={LAMBDA5:.1f} MeV -> alpha_s(M_Z)={ALPHA_MZ:.4f} (PDG 2024: 0.1180(9))")
 print(f"  Running charm mass: mc(mc)=1273 MeV -> mc(2 GeV)={MC_2G:.1f} MeV")
 print(f"  BN20 [2001.03383] Nf=0  (T/Tc=4.1):  ln(chi/Tc^4)  = {ln_ym:.2f} (pub: -13.80(10)(40))")
@@ -763,7 +948,7 @@ assert abs(ALPHA_MZ - 0.1180) < 0.0005
 assert abs(ln_ym - (-13.80)) < 0.06
 assert abs(ln_3p1 - 1.15) < 0.10
 
-# 4B. Slope Onset T_slope: WB baT.eps continuum b_cont(T) vs exact 2-loop 2+1+1 DIGA
+# 4C. Slope Onset T_slope with explicit statistical & fractional criteria + uncertainty bands (Request 1)
 def b_diga_smooth(T, Lambda4=LAMBDA4, mu_over_piT=1.0, x0=1.0):
     dT = 0.01 * T
     c_p = chi_DIGA_211_smooth(T + dT, Lambda4, ML_2G, MS_2G, MC_MC, mu_over_piT=mu_over_piT, x0=x0)
@@ -777,25 +962,24 @@ def b_diga_nf4(T, Lambda4=LAMBDA4, mu_over_piT=1.0):
     c_m = chi_DIGA_fixed_Nf(T - dT, 4, Lambda4, [ML_2G, ML_2G, MS_2G, mc2], mu_over_piT=mu_over_piT)
     return -(math.log(c_p) - math.log(c_m)) / math.log((T + dT) / (T - dT))
 
-print("\n4B) Low-T Overshoot [WB Table 3] and Continuum Slope b_cont(T) [WB baT.eps] vs Exact 2-Loop 2+1+1 DIGA:")
-print("  Local interval slopes b_eff = -d ln chi / d ln T from WB Table 3 (140..350 MeV, chiral-restoration overshoot):")
+print("\n4C) Low-T Overshoot [WB Table 3] and Continuum Slope b_cont(T) [WB baT.eps] vs 2-Loop 2+1+1 DIGA:")
+print("  Local interval slopes b_eff = -d ln chi / d ln T from WB Table 3 (140..350 MeV):")
 for idx_lo in range(2, 7):
-    T1, l1, _ = WB_TAB3[idx_lo]
-    T2, l2, _ = WB_TAB3[idx_lo + 1]
+    T1, l1, e1 = WB_TAB3[idx_lo]
+    T2, l2, e2 = WB_TAB3[idx_lo + 1]
     b_int = -(l2 - l1) * math.log(10.0) / math.log(T2 / T1)
-    print(f"    [{T1:3d}, {T2:3d}] MeV (Tm={math.sqrt(T1*T2):5.1f} MeV): b_WB = {b_int:.2f}")
-print("\n  Direct continuum slope b_cont(T) [WB baT.eps] vs Exact 2-Loop 2+1+1 DIGA (asymmetric downward scale error):")
-print(f"{'T[MeV]':6s} {'T/Tchi':7s} {'b_cont(WB)':14s} {'b_DIGA(sm)':14s} {'b_DIGA(Nf4)':14s} {'pull_sm':8s} {'pull_4':8s}")
+    eb_int = math.hypot(e1, e2) * math.log(10.0) / math.log(T2 / T1)
+    print(f"    [{T1:3d}, {T2:3d}] MeV (Tm={math.sqrt(T1*T2):5.1f} MeV): b_WB = {b_int:.2f} +/- {eb_int:.2f}")
+
+print("\n  Direct continuum slope b_cont(T) [WB baT.eps] vs 2-Loop 2+1+1 DIGA (asymmetric downward scale error):")
+print(f"{'T[MeV]':6s} {'T/Tchi':7s} {'b_cont(WB)':14s} {'b_DIGA(sm)':14s} {'b_DIGA(Nf4)':14s} {'pull_sm':8s} {'pull_4':8s} {'delta_b(sm)':12s}")
 Ts_bat = np.array([r[0] for r in WB_BAT_CONT], dtype=float)
 bc_bat = np.array([r[1] for r in WB_BAT_CONT], dtype=float)
 ec_bat = np.array([r[2] for r in WB_BAT_CONT], dtype=float)
-pulls_sm = []
-pulls_4 = []
+pulls_sm, pulls_4, delta_sm, edelta_sm = [], [], [], []
 for T, bc, ec in WB_BAT_CONT:
     bs = b_diga_smooth(T)
     b4 = b_diga_nf4(T)
-    # Perturbative scale variation mu/piT in [0.5, 2.0] is strongly asymmetric UPWARD near the Landau pole;
-    # since b_cont(T) < b_DIGA(T) below 2 GeV, use the exact downward perturbative edge (mu = 2*pi*T) + Lambda4 +/- 16 MeV:
     bs_2pi = b_diga_smooth(T, mu_over_piT=2.0)
     b4_2pi = b_diga_nf4(T, mu_over_piT=2.0)
     ebs_dn_mu = max(0.0, bs - bs_2pi)
@@ -804,28 +988,41 @@ for T, bc, ec in WB_BAT_CONT:
     eb4_L = 0.5 * abs(b_diga_nf4(T, Lambda4=LAMBDA4 + ELAMBDA4) - b_diga_nf4(T, Lambda4=LAMBDA4 - ELAMBDA4))
     ebs_dn = math.hypot(ebs_dn_mu, ebs_L)
     eb4_dn = math.hypot(eb4_dn_mu, eb4_L)
-    p_s = (bc - bs) / math.hypot(ec, ebs_dn)
+    st_s = math.hypot(ec, ebs_dn)
+    p_s = (bc - bs) / st_s
     p_4 = (bc - b4) / math.hypot(ec, eb4_dn)
-    pulls_sm.append(p_s)
-    pulls_4.append(p_4)
+    db_s = (bs - bc) / bs
+    edb_s = st_s / bs
+    pulls_sm.append(p_s); pulls_4.append(p_4)
+    delta_sm.append(db_s); edelta_sm.append(edb_s)
     if T in [300, 350, 400, 500, 600, 700, 800, 1000, 1200, 1600, 2000, 2500, 3000]:
-        print(f"{T:6d} {T/T_CHI:7.2f} {bc:5.3f}+/-{ec:5.3f}  {bs:5.3f}(-{ebs_dn:5.3f}) {b4:5.3f}(-{eb4_dn:5.3f}) {p_s:+7.2f}s {p_4:+7.2f}s")
+        print(f"{T:6d} {T/T_CHI:7.2f} {bc:5.3f}+/-{ec:5.3f}  {bs:5.3f}(-{ebs_dn:5.3f}) {b4:5.3f}(-{eb4_dn:5.3f}) {p_s:+7.2f}s {p_4:+7.2f}s {100*db_s:+5.1f}+/-{100*edb_s:4.1f}%")
 
-# Interpolate exact 2-sigma, 1-sigma, and central crossing temperatures above the minimum T=500 MeV
+pulls_sm = np.array(pulls_sm); pulls_4 = np.array(pulls_4)
+delta_sm = np.array(delta_sm); edelta_sm = np.array(edelta_sm)
 mask_hi = Ts_bat >= 500.0
-T_slope_2sig_sm = float(np.interp(-2.0, np.array(pulls_sm)[mask_hi], Ts_bat[mask_hi]))
-T_slope_1sig_sm = float(np.interp(-1.0, np.array(pulls_sm)[mask_hi], Ts_bat[mask_hi]))
-T_slope_0_sm    = float(np.interp( 0.0, np.array(pulls_sm)[mask_hi], Ts_bat[mask_hi]))
-T_slope_2sig_4  = float(np.interp(-2.0, np.array(pulls_4)[mask_hi],  Ts_bat[mask_hi]))
-T_slope_1sig_4  = float(np.interp(-1.0, np.array(pulls_4)[mask_hi],  Ts_bat[mask_hi]))
-T_slope_0_4     = float(np.interp( 0.0, np.array(pulls_4)[mask_hi],  Ts_bat[mask_hi]))
-print(f"Slope onset (smooth 2+1+1 DIGA): 2sigma at {T_slope_2sig_sm:.0f} MeV ({T_slope_2sig_sm/T_CHI:.1f} T_chi), 1sigma at {T_slope_1sig_sm:.0f} MeV ({T_slope_1sig_sm/T_CHI:.1f} T_chi), central at {T_slope_0_sm:.0f} MeV ({T_slope_0_sm/T_CHI:.1f} T_chi)")
-print(f"Slope onset (fixed Nf=4 DIGA):   2sigma at {T_slope_2sig_4:.0f} MeV ({T_slope_2sig_4/T_CHI:.1f} T_chi), 1sigma at {T_slope_1sig_4:.0f} MeV ({T_slope_1sig_4/T_CHI:.1f} T_chi), central at {T_slope_0_4:.0f} MeV ({T_slope_0_4/T_CHI:.1f} T_chi)")
-assert min(pulls_sm) < -2.2 and 650.0 < T_slope_2sig_sm < 850.0 and 1000.0 < T_slope_1sig_sm < 1300.0
+T_slope_2sig_sm = float(np.interp(-2.0, pulls_sm[mask_hi], Ts_bat[mask_hi]))
+T_slope_1sig_sm = float(np.interp(-1.0, pulls_sm[mask_hi], Ts_bat[mask_hi]))
+T_slope_0_sm    = float(np.interp( 0.0, pulls_sm[mask_hi], Ts_bat[mask_hi]))
+T_slope_2sig_4  = float(np.interp(-2.0, pulls_4[mask_hi],  Ts_bat[mask_hi]))
+T_slope_1sig_4  = float(np.interp(-1.0, pulls_4[mask_hi],  Ts_bat[mask_hi]))
+T_slope_0_4     = float(np.interp( 0.0, pulls_4[mask_hi],  Ts_bat[mask_hi]))
 
-# 4C. Normalization ratio K(T) = chi_WB(T) / chi_DIGA(T) from T = 290 to 3000 MeV
-print("\n4C) Continuum Normalization Ratio K(T) = chi_WB(z=1, 2+1+1) / chi_DIGA(2-loop):")
-print(f"{'T[MeV]':6s} {'WB^1/4[MeV]':13s} {'DIGAs^1/4':10s} {'DIGA4^1/4':10s} {'K_sm':7s} {'K_Nf4':7s} {'elnK(lat/Lam/mu/tot)':24s} {'sig(K>1)':9s}")
+# Fractional-deficit criterion delta_b(T) = (b_DIGA - b_cont)/b_DIGA <= 5% (with 1sigma error-band crossings)
+Tm_rev = Ts_bat[mask_hi][::-1]
+T_slope_5pct_cen = float(np.interp(0.05, delta_sm[mask_hi][::-1], Tm_rev))
+T_slope_5pct_lo  = float(np.interp(0.05, (delta_sm[mask_hi] - edelta_sm[mask_hi])[::-1], Tm_rev))
+T_slope_5pct_hi  = float(np.interp(0.05, (delta_sm[mask_hi] + edelta_sm[mask_hi])[::-1], Tm_rev))
+
+print(f"\n  Explicit slope-onset criteria (above the T=500 MeV minimum, pull={pulls_sm[Ts_bat==500][0]:+.2f}sigma):")
+print(f"    Statistical pull z_b(T) (smooth 2+1+1): 2sigma at {T_slope_2sig_sm:.0f} MeV ({T_slope_2sig_sm/T_CHI:.2f} T_chi), 1sigma at {T_slope_1sig_sm:.0f} MeV ({T_slope_1sig_sm/T_CHI:.2f} T_chi), central match at {T_slope_0_sm:.0f} MeV ({T_slope_0_sm/T_CHI:.2f} T_chi; 1sigma band [{T_slope_1sig_sm:.0f}, >3000] MeV since z_b(3000)={pulls_sm[-1]:+.2f}s)")
+print(f"    Statistical pull z_b(T) (fixed Nf=4):   2sigma at {T_slope_2sig_4:.0f} MeV ({T_slope_2sig_4/T_CHI:.2f} T_chi), 1sigma at {T_slope_1sig_4:.0f} MeV ({T_slope_1sig_4/T_CHI:.2f} T_chi), central match at {T_slope_0_4:.0f} MeV ({T_slope_0_4/T_CHI:.2f} T_chi)")
+print(f"    Fractional deficit delta_b <= 5% (sm):  T = {T_slope_5pct_cen:.0f} MeV ({T_slope_5pct_cen/T_CHI:.2f} T_chi), 1sigma band [{T_slope_5pct_lo:.0f}, {T_slope_5pct_hi:.0f}] MeV")
+assert min(pulls_sm) < -2.2 and 650.0 < T_slope_2sig_sm < 800.0 and 1000.0 < T_slope_1sig_sm < 1250.0
+
+# 4D. Normalization ratio K(T) = chi_WB(T) / chi_DIGA(T) from T = 290 to 3000 MeV
+print("\n4D) Continuum Normalization Ratio K(T) = chi_WB(z=1, 2+1+1) / chi_DIGA(2-loop):")
+print(f"{'T[MeV]':6s} {'WB^1/4[MeV]':13s} {'DIGAs^1/4':10s} {'DIGA4^1/4':10s} {'K_sm':7s} {'K_Nf4':7s} {'elnK(lat/Lam/mu/tot)':22s} {'sig(sm/Nf4)':13s}")
 K_results = {}
 for T, l10, el10 in WB_TAB3:
     if T < 290:
@@ -847,23 +1044,31 @@ for T, l10, el10 in WB_TAB3:
     eln_K   = math.sqrt(eln_lat**2 + eln_Lam**2 + eln_mu**2 + eln_m**2)
     K_s = chi_wb / cs
     K_4 = chi_wb / c4
-    sig_K = math.log(K_s) / eln_K
-    K_results[T] = (K_s, K_4, eln_K, sig_K)
+    sig_Ks = math.log(K_s) / eln_K
+    sig_K4 = math.log(K_4) / eln_K
+    K_results[T] = (K_s, K_4, eln_K, sig_Ks, sig_K4)
     if T in [290, 350, 500, 720, 1000, 1500, 2100, 3000]:
-        print(f"{T:6d} {chi_wb**0.25:5.2f}+/-{0.25*chi_wb**0.25*eln_lat:4.2f}  {cs**0.25:10.2f} {c4**0.25:10.2f} {K_s:7.1f} {K_4:7.1f} {eln_lat:.2f}/{eln_Lam:.2f}/{eln_mu:.2f}/{eln_K:.2f}      {sig_K:+7.2f}s")
+        print(f"{T:6d} {chi_wb**0.25:5.2f}+/-{0.25*chi_wb**0.25*eln_lat:4.2f}  {cs**0.25:10.2f} {c4**0.25:10.2f} {K_s:7.1f} {K_4:7.1f} {eln_lat:.2f}/{eln_Lam:.2f}/{eln_mu:.2f}/{eln_K:.2f}    +{sig_Ks:.2f}/+{sig_K4:.2f}s")
 
-# Sensitivity check to smooth charm transition scale x0 in [0.5, 2.0] at T = 500, 1000, 3000 MeV
-print("\nCharm threshold interpolation sensitivity (x0 in [0.5, 2.0]) on chi_DIGA_smooth:")
+# Independent pure-4-flavor cross-check at T = 3000 MeV via direct integration of baT.eps from 500 MeV
+int_500_3000 = float(np.trapezoid(bc_bat[Ts_bat >= 500.0], np.log(Ts_bat[Ts_bat >= 500.0])))
+chi_3G_bat = chi_wb_fm4(500.0) * math.exp(-int_500_3000) * (HBARC**4)
+cs_3G = chi_DIGA_211_smooth(3000.0, LAMBDA4, ML_2G, MS_2G, MC_MC, mu_over_piT=1.0)
+K_sm_bat_3G = chi_3G_bat / cs_3G
+sig_K_bat_3G = math.log(K_sm_bat_3G) / K_results[3000][2]
+print(f"\n  Pure 4-flavor cross-check at 3.0 GeV (integrating baT.eps from 500 MeV, zero bottom shift):")
+print(f"    K_sm(baT-integrated) = {K_sm_bat_3G:.1f} (ln K = {math.log(K_sm_bat_3G):.2f} +/- {K_results[3000][2]:.2f}, +{sig_K_bat_3G:.2f}sigma vs K=1)")
+
+print("  Charm threshold interpolation sensitivity (x0 in [0.5, 2.0]) on chi_DIGA_smooth:")
 for T_chk in [500, 1000, 3000]:
-    c_mid = chi_DIGA_211_smooth(T_chk, LAMBDA4, ML_2G, MS_2G, MC_MC, x0=1.0)
-    c_lo  = chi_DIGA_211_smooth(T_chk, LAMBDA4, ML_2G, MS_2G, MC_MC, x0=0.5)
-    c_hi  = chi_DIGA_211_smooth(T_chk, LAMBDA4, ML_2G, MS_2G, MC_MC, x0=2.0)
+    c_lo = chi_DIGA_211_smooth(T_chk, LAMBDA4, ML_2G, MS_2G, MC_MC, x0=0.5)
+    c_hi = chi_DIGA_211_smooth(T_chk, LAMBDA4, ML_2G, MS_2G, MC_MC, x0=2.0)
     rel_spread = 0.5 * abs(math.log(c_hi) - math.log(c_lo))
-    print(f"  T={T_chk:4d} MeV: max |Delta ln chi| across x0 in [0.5, 2.0] = {rel_spread:.3f} (vs total elnK = {K_results[T_chk][2]:.2f})")
+    print(f"    T={T_chk:4d} MeV: max |Delta ln chi| across x0 in [0.5, 2.0] = {rel_spread:.3f} (vs total elnK = {K_results[T_chk][2]:.2f})")
     assert rel_spread < 0.08
-assert K_results[3000][3] > 3.0  # > 3sigma above K=1 at T = 3.0 GeV!
+assert K_results[3000][3] > 3.0 and K_results[3000][4] > 3.0 and sig_K_bat_3G > 3.0
 
-# 4D. Cross-collaboration continuum synthesis at T = 300, 365, 430, 500, 570 MeV
+# 4E. Cross-collaboration continuum synthesis at T = 300..570 MeV (using verified 2208.08921v2 Table 2)
 def fit_powerlaw_chi14(pts, T_min=0):
     sub = [p for p in pts if p[0] >= T_min]
     lnT = np.array([math.log(p[0]) for p in sub])
@@ -879,9 +1084,9 @@ def fit_powerlaw_chi14(pts, T_min=0):
 b_sp, eb_sp, c2_sp, dof_sp = fit_powerlaw_chi14(PISA_SP, T_min=300)
 b_gl, eb_gl, c2_gl, dof_gl = fit_powerlaw_chi14(PISA_GLUO, T_min=300)
 b_hot_all = -4.0 * math.log(HOTQCD_CONT_ALL[500][0] / HOTQCD_CONT_ALL[290][0]) / math.log(500.0 / 290.0)
-scale_hot_phys = math.sqrt(20.0 / (MS_2G / ML_2G))  # rescale m_l/m_s = 1/20 -> physical 1/27.27
+scale_hot_phys = math.sqrt(20.0 / (MS_2G / ML_2G))
 
-print(f"\n4D) Cross-Collaboration Continuum Comparison (T = 300..570 MeV):")
+print(f"\n4E) Cross-Collaboration Continuum Comparison (T = 300..570 MeV; Pisa updated to 2208.08921v2 Table 2):")
 print(f"  Slopes: Pisa SP (300-570) b = {b_sp:.2f}+/-{eb_sp:.2f}, Pisa gluo b = {b_gl:.2f}+/-{eb_gl:.2f}, HotQCD cont_all (290-500) b = {b_hot_all:.2f}")
 print(f"{'T[MeV]':6s} {'WB16(2+1+1)':13s} {'HotQCD(phys*)':14s} {'Pisa-SP(2+1)':13s} {'Kotov25(ferm)':14s} {'DIGA3^1/4':10s} {'DIGA4^1/4':10s} {'K_WB(4)':8s} {'K_Pisa(3)':9s}")
 cwb14_arr = (CHI_WB_FM4_ARR**0.25) * HBARC
@@ -897,7 +1102,6 @@ for T in [300, 365, 430, 500, 570]:
     d4 = chi_DIGA_fixed_Nf(T, 4, LAMBDA4, [ML_2G, ML_2G, MS_2G, MC_2G])**0.25
     print(f"{T:6d} {wv:5.2f}+/-{we:4.2f}   {h_str:14s} {sp_str:13s} {kt_str:14s} {d3:10.2f} {d4:10.2f} {(wv/d4)**4:8.1f} {(pisa_sp_d[T][0]/d3)**4 if T in pisa_sp_d else float('nan'):9.1f}")
 
-# Check consistency between WB16 and Bonanno PTBC 2024 at 570 MeV, and WB16 vs HotQCD(phys*) at 500 MeV
 wv_570 = math.exp(float(np.interp(math.log(570.0), np.log(TS_WB), np.log(cwb14_arr))))
 we_570 = float(np.interp(math.log(570.0), np.log(TS_WB), ewb14_arr))
 wv_500 = math.exp(float(np.interp(math.log(500.0), np.log(TS_WB), np.log(cwb14_arr))))
@@ -911,13 +1115,13 @@ print(f"  Agreement checks: WB16 vs PTBC24 at 570 MeV = {z_wb_ptbc:.2f}sigma; WB
 print(f"  Kotov25 outlier check at 570 MeV: {KLT_CONT_FERM[570][0]:.2f}({KLT_CONT_FERM[570][1]:.2f}) vs DIGA4 {d4_570:.2f} MeV ({z_klt_diga_570:+.1f}sigma, K={(KLT_CONT_FERM[570][0]/d4_570)**4:.2f})")
 assert z_wb_ptbc < 1.0 and z_wb_hot < 0.5
 
-# 4E. RG-scaling convergence brackets for T_norm (K <= 2) in pure 2+1+1 (Nf=4) QCD
+# 4F. RG-scaling convergence scales for T_norm (K <= 2) across ALL THREE scaling powers (Request 2)
 alpha_3GeV_nf4 = alpha_s_4loop(math.pi * 3000.0, LAMBDA4, 4)
-K4_3GeV = K_results[3000][1]
+Ksm_3GeV, K4_3GeV, elnK_3GeV, sig_sm_3GeV, sig_4_3GeV = K_results[3000]
 lnK4_3GeV = math.log(K4_3GeV)
-elnK_3GeV = K_results[3000][2]
+lnKsm_3GeV = math.log(Ksm_3GeV)
 
-def alpha_to_T_GeV_nf4(atarg):
+def log10_T_GeV_nf4(atarg):
     b0, b1, b2, b3 = beta_coeffs(4)
     a = atarg / math.pi
     def f(x):
@@ -926,33 +1130,80 @@ def alpha_to_T_GeV_nf4(atarg):
         return num / (b0**2 * poly)
     val = integrate.quad(f, 0.0, a, epsabs=1e-13, epsrel=1e-12)[0]
     L = 1.0 / (b0 * a) + (b1 / b0**2) * math.log(b0 * a) - val
-    return (LAMBDA4 * math.exp(0.5 * L) / math.pi) / 1000.0
+    return (math.log(LAMBDA4 / (1000.0 * math.pi)) + 0.5 * L) / math.log(10.0)
 
-print(f"\n4E) RG-Scaling Convergence Bracket for T_norm (K <= 2) in 2+1+1 (Nf=4) QCD:")
-print(f"  Anchor at T0 = 3.0 GeV: alpha_s^(4)(pi*T0) = {alpha_3GeV_nf4:.4f}, K_Nf4 = {K4_3GeV:.1f} (K_sm = {K_results[3000][0]:.1f}), ln K = {lnK4_3GeV:.2f} +/- {elnK_3GeV:.2f}")
-for lbl, p_rg in [("O(alpha_s^2)     [optimistic]", 2.0), ("O(alpha_s)       [generic 2-loop]", 1.0), ("O(sqrt(alpha_s)) [Debye/plasmon]", 0.5)]:
+def fmt_sci_log10(lg):
+    exp = math.floor(lg)
+    man = 10.0**(lg - exp)
+    return f"{man:.2f}e{exp:+d}"
+
+print(f"\n4F) RG-Scaling Convergence Scales for T_norm (K <= 2) in Pure 2+1+1 (Nf=4) QCD (ALL 3 CASES):")
+print(f"  Anchor T0 = 3.0 GeV: alpha_s^(4)(pi*T0) = {alpha_3GeV_nf4:.4f}, K_Nf4 = {K4_3GeV:.2f} (ln K = {lnK4_3GeV:.2f} +/- {elnK_3GeV:.2f}, +{sig_4_3GeV:.2f}s), K_sm = {Ksm_3GeV:.2f} (ln K = {lnKsm_3GeV:.2f} +/- {elnK_3GeV:.2f}, +{sig_sm_3GeV:.2f}s)")
+rg_cases = {}
+for key, lbl, p_rg in [
+    ("p2",  "p=2   [O(alpha_s^2), optimistic]",     2.0),
+    ("p1",  "p=1   [O(alpha_s), generic 2-loop]",   1.0),
+    ("p05", "p=1/2 [O(sqrt(alpha_s)), Debye/plasmon]", 0.5),
+]:
     a_cen = alpha_3GeV_nf4 * (math.log(2.0) / lnK4_3GeV)**(1.0 / p_rg)
     a_1lo = alpha_3GeV_nf4 * (math.log(2.0) / (lnK4_3GeV - elnK_3GeV))**(1.0 / p_rg)
-    T_cen = alpha_to_T_GeV_nf4(a_cen)
-    T_1lo = alpha_to_T_GeV_nf4(a_1lo)
-    print(f"  {lbl:36s}: alpha_targ = {a_cen:.4f} -> T_norm ~ {T_cen:.2e} GeV  (1sigma lower: {T_1lo:.2e} GeV)")
-    assert T_1lo > 30.0
+    a_1hi = alpha_3GeV_nf4 * (math.log(2.0) / (lnK4_3GeV + elnK_3GeV))**(1.0 / p_rg)
+    lg_c, lg_lo, lg_hi = log10_T_GeV_nf4(a_cen), log10_T_GeV_nf4(a_1lo), log10_T_GeV_nf4(a_1hi)
+    rg_cases[key] = (a_cen, lg_c, lg_lo, lg_hi)
+    print(f"  {lbl:42s}: alpha_targ={a_cen:.4f} -> T_norm ~ {fmt_sci_log10(lg_c)} GeV  (1sigma: [{fmt_sci_log10(lg_lo)}, {fmt_sci_log10(lg_hi)}] GeV)")
+    assert lg_lo > math.log10(30.0)
+
+# Scale-choice mu/(pi T) sensitivity for generic p = 1 case
+print("  Scale-choice sensitivity mu/(pi T) in [0.5, 2.0] for p=1 [O(alpha_s)]:")
+chi_3G_wb, _ = wb_to_211_z1(*WB_TAB3[-1])
+mu_sens = {}
+for mult in [0.5, 1.0, 2.0]:
+    c4_m = chi_DIGA_fixed_Nf(3000.0, 4, LAMBDA4, [ML_2G, ML_2G, MS_2G, MC_2G], mu_over_piT=mult)
+    Km = chi_3G_wb / c4_m
+    a_m = alpha_s_4loop(mult * math.pi * 3000.0, LAMBDA4, 4)
+    a_t = a_m * (math.log(2.0) / math.log(Km))
+    lg_T = log10_T_GeV_nf4(a_t) - math.log10(mult)
+    mu_sens[mult] = lg_T
+    print(f"    mu/(pi T)={mult:3.1f}: K_Nf4={Km:.2f}, alpha(mu0)={a_m:.4f} -> T_norm ~ {fmt_sci_log10(lg_T)} GeV")
 
 
 # ==============================================================================
-# SECTION 5: FINAL ONSET HIERARCHY ASSERTIONS & SUMMARY
+# SECTION 5: PROGRAMMATICALLY COMPUTED SUMMARY & ORDERING ASSERTIONS
+#            (ZERO HARD-CODED ONSET WINDOWS!)
 # ==============================================================================
-print("\n" + "=" * 80)
-print("SECTION 5: VERIFIED SCALE HIERARCHY (STRICT SEPARATION OF ONSETS)")
-print("=" * 80)
-print(f"  T_chi   = 157.5 +/- 1.5 MeV  (1.00 T_chi)  [chiral susceptibility peak]")
-print(f"  T_mass  = 210 - 300 MeV      (1.3 - 1.9 T_chi)  [C_top = d ln chi / d ln m_l -> 2]")
-print(f"  T_b2    = 240 - 350 MeV      (1.5 - 2.2 T_chi)  [b2 -> -1/12; ruled out >4sigma for T<=215 MeV; multicanonical confirmed at 430 MeV]")
-print(f"  T_slope = 700 - 1500 MeV     (4.4 - 9.5 T_chi)  [b_cont(T) enters 2sigma at {T_slope_2sig_sm:.0f} MeV, 1sigma at {T_slope_1sig_sm:.0f} MeV, central at {T_slope_0_sm:.0f} MeV]")
-print(f"  T_norm  > 3000 MeV           (> 19 T_chi)       [K(3 GeV) = 14.6-15.3 (+3.2sigma); RG bracket ~ 10^2 - 10^5 GeV]")
-print(f"  Below T_chi: NEITHER ideal-gas theta-shape (b2 = {b2_nlo_m:.4f}({b2_nlo_e:.4f}) at T=0; -0.0263 at 140 MeV) NOR semiclassical DIGA holds.")
+print("\n" + "=" * 84)
+print("SECTION 5: PROGRAMMATICALLY COMPUTED SCALE HIERARCHY & BELOW-T_chi SUMMARY")
+print("=" * 84)
+T10_c, T10_m, T10_ep, T10_em, T10_sd, _, _ = vir_scales[0.10]
+T05_c, T05_m, T05_ep, T05_em, T05_sd, _, _ = vir_scales[0.05]
+T03_c, T03_m, T03_ep, T03_em, T03_sd, _, _ = vir_scales[0.03]
 
-# Final ordering assertion
-assert T_CHI < 210.0 < 240.0 < T_slope_2sig_sm < T_slope_1sig_sm < 3000.0
+print(f"  1. Chiral crossover benchmark:")
+print(f"       T_chi = {T_CHI:.1f} +/- {ET_CHI:.1f} MeV (1.00 T_chi)")
+print(f"  2. Quark-mass scaling C_top -> 2 (simulation-bounded; no physical-mass continuum scan yet):")
+print(f"       Incomplete at T=200 MeV (WB chord p_eff={chord_wb[200.0][0]:.2f}({chord_wb[200.0][1]*100:.0f}), {chord_wb[200.0][2]:+.1f}s) and T={DING26_CONT_T:.1f} MeV (chord p_eff={p_chord_211:.2f}({ep_chord_211*100:.0f}), {z_chord_211:+.1f}s; local cont C_top={c211_cont:.2f}({ec211_cont*100:.0f}) at m_pi={DING26_MPI:.1f} MeV, T_pc~{DING26_TPC:.0f} MeV);")
+print(f"       WB chord reaches {chord_wb[250.0][0]:.2f}({chord_wb[250.0][1]*100:.0f}) ({chord_wb[250.0][2]:+.1f}s) at 250 MeV ({250/T_CHI:.2f} T_chi); overlap Z1/Z0 scaling verified to +/-1% by lowest run T={T_mass_ov_upper:.0f} MeV ({T_mass_ov_upper/T_CHI:.2f} T_chi, upper bound).")
+print(f"  3. Ideal-gas theta-shape & b2 -> -1/12:")
+print(f"       Model-independent continuum bracket: {T_b2_last_excl:.1f} MeV (last well-sampled finite-a >2s exclusion, bin +{bin_stats['excl_bin'][6]:.2f}s) to {T_B2_CONT_MULTICAN:.0f} MeV (first continuum multicanonical verification) [{T_b2_last_excl/T_CHI:.2f}-{T_B2_CONT_MULTICAN/T_CHI:.2f} T_chi];")
+print(f"       Finite-a well-sampled transition: {T_b2_last_excl:.1f} to {T_b2_first_cons:.1f} MeV [{T_b2_last_excl/T_CHI:.2f}-{T_b2_first_cons/T_CHI:.2f} T_chi];")
+print(f"       Virial tolerance criterion Delta_b2(T) <= eps: 10% at {T10_m:.1f} (+{T10_ep:.1f}/-{T10_em:.1f}) MeV ({T10_c/T_CHI:.2f} T_chi), 5% at {T05_m:.1f} (+{T05_ep:.1f}/-{T05_em:.1f}) MeV ({T05_c/T_CHI:.2f} T_chi), 3% at {T03_m:.1f} (+{T03_ep:.1f}/-{T03_em:.1f}) MeV ({T03_c/T_CHI:.2f} T_chi).")
+print(f"  4. Semiclassical 2-loop DIGA slope b_cont(T) -> b_DIGA(T) (above 500 MeV dip, pull={min(pulls_sm):+.2f}s):")
+print(f"       Statistical pull z_b: 2sigma entry at {T_slope_2sig_sm:.0f} MeV ({T_slope_2sig_sm/T_CHI:.2f} T_chi), 1sigma entry at {T_slope_1sig_sm:.0f} MeV ({T_slope_1sig_sm/T_CHI:.2f} T_chi), central crossing at {T_slope_0_sm:.0f} MeV ({T_slope_0_sm/T_CHI:.2f} T_chi; 1sigma band [{T_slope_1sig_sm:.0f}, >3000] MeV);")
+print(f"       Fractional deficit delta_b <= 5%: {T_slope_5pct_cen:.0f} MeV ({T_slope_5pct_cen/T_CHI:.2f} T_chi; 1sigma band [{T_slope_5pct_lo:.0f}, {T_slope_5pct_hi:.0f}] MeV).")
+print(f"  5. Semiclassical 2-loop DIGA normalization K(T) -> 1:")
+print(f"       Hard empirical lower bound: T_norm > 3000 MeV (> {3000/T_CHI:.1f} T_chi; K_sm={Ksm_3GeV:.1f} [+{sig_sm_3GeV:.2f}s], K_Nf4={K4_3GeV:.1f} [+{sig_4_3GeV:.2f}s], baT-int K_sm={K_sm_bat_3G:.1f} [+{sig_K_bat_3G:.2f}s]).")
+print(f"       Model-dependent RG estimates for K <= 2 (all 3 powers p=2, 1, 1/2):")
+print(f"         p=2: {fmt_sci_log10(rg_cases['p2'][1])} GeV [{fmt_sci_log10(rg_cases['p2'][2])}, {fmt_sci_log10(rg_cases['p2'][3])}]; p=1: {fmt_sci_log10(rg_cases['p1'][1])} GeV [{fmt_sci_log10(rg_cases['p1'][2])}, {fmt_sci_log10(rg_cases['p1'][3])}]; p=1/2: {fmt_sci_log10(rg_cases['p05'][1])} GeV [{fmt_sci_log10(rg_cases['p05'][2])}, {fmt_sci_log10(rg_cases['p05'][3])}].")
+print(f"  6. Below T_chi = {T_CHI:.1f} MeV:")
+print(f"       Semiclassical DIGA chi_top(T) ruled out everywhere up to/across T_chi (WB [140,170] MeV b_eff = {b_140_170:.2f} +/- {eb_140_170:.2f}; WB chord p_eff(150 MeV) = {chord_wb[150.0][0]:.2f} +/- {chord_wb[150.0][1]:.2f}).")
+print(f"       Ideal-gas theta-dependence ruled out in controlled ChPT range 0..140 MeV (b2(0)={b2_nlo_m:.4f}({b2_nlo_e*1e4:.0f}), b2(140)={chpt_results[140][1]:.4f}({chpt_results[140][2]*1e4:.0f}), +{sep_b2_140:.1f}s from -1/12);")
+print(f"       In (140, {T_CHI:.1f}] MeV, ChPT loses control and lattice b2(T < T_chi) = {b2_bel_m:+.4f} +/- {b2_bel_e:.4f} ({z_bel_diga:+.2f}s vs -1/12) is too noisy to exclude -1/12 -> empirically open gap.")
+
+# Programmatic hierarchy ordering assertions (strictly derived from computed variables)
+assert T_CHI < T_b2_last_excl < T_b2_first_cons < T10_c < T05_c < T03_c < T_B2_CONT_MULTICAN
+assert T_B2_CONT_MULTICAN < T_slope_2sig_sm < T_slope_5pct_cen < T_slope_1sig_sm < T_slope_0_sm < 3000.0
+assert T_mass_ov_upper < T_slope_2sig_sm < 3000.0
+assert rg_cases["p2"][1] < rg_cases["p1"][1] < rg_cases["p05"][1]
+
 elapsed = time.perf_counter() - T_START
 print(f"\nALL ASSERTIONS PASSED SUCCESSFULLY in {elapsed:.2f} s.")

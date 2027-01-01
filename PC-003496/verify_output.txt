@@ -11,16 +11,20 @@ L= 256 N=  65536 | G0=1.927513 c_GFF=0.044971 G0-G1=0.249993 G_anti=0.946717 | b
 L= 512 N= 262144 | G0=2.037832 c_GFF=0.044972 G0-G1=0.249998 G_anti=0.946719 | bar_w=0.180819 h_L=0.537612
 L=1024 N=1048576 | G0=2.148151 c_GFF=0.044973 G0-G1=0.249999 G_anti=0.946719 | bar_w=0.178654 h_L=0.532228
 
-Half-plane conditional variance v_hp = 0.311631 (> 1/4 exact)
-Lower-bound integrals: C(1/4) = 0.122517, C(v_hp) = 0.152000, pi^2/3 = 3.289868
+Half-plane conditional variance: exact Szego v_hp = exp(-4G/pi) = 0.311535 (patches L=128: 17x17=0.311717, 25x25=0.311599; > 1/4 exact)
+Lower-bound integrals: C(1/4) = 0.122517, C(v_hp) = 0.151954, pi^2/3 = 3.289868
 
 Universal constant I_Phi: entropy=1.8063945711, Fisher=1.8063945711
-  alpha=0.00: f_uni(alpha)=0.693147 nats (1.000000 bits) | kappa(alpha)=0.636620
-  alpha=0.25: f_uni(alpha)=0.606368 nats (0.874805 bits) | kappa(alpha)=0.570084
-  alpha=0.50: f_uni(alpha)=0.500000 nats (0.721348 bits) | kappa(alpha)=0.480538
-  alpha=0.75: f_uni(alpha)=0.356966 nats (0.514994 bits) | kappa(alpha)=0.350196
-  alpha=0.90: f_uni(alpha)=0.227044 nats (0.327555 bits) | kappa(alpha)=0.225348
-  alpha=0.99: f_uni(alpha)=0.072038 nats (0.103929 bits) | kappa(alpha)=0.071985
+
+Universal uniform-sampling constants across alpha (multiplying K / ln(N/K) for M_1/2):
+  alpha=0.000: f_uni=0.693147 nats | c_FL(rigorous lin)=0.636620 | tilde_kappa(quenched)=0.636620 | kappa(annealed)=0.636620
+  alpha=0.250: f_uni=0.606368 nats | c_FL(rigorous lin)=0.461806 | tilde_kappa(quenched)=0.563067 | kappa(annealed)=0.570084
+  alpha=0.500: f_uni=0.500000 nats | c_FL(rigorous lin)=0.269067 | tilde_kappa(quenched)=0.444784 | kappa(annealed)=0.480538
+  alpha=0.750: f_uni=0.356966 nats | c_FL(rigorous lin)=0.077690 | tilde_kappa(quenched)=0.251076 | kappa(annealed)=0.350196
+  alpha=0.850: f_uni=0.277550 nats | c_FL(rigorous lin)=0.009710 | tilde_kappa(quenched)=0.138525 | kappa(annealed)=0.274425
+  alpha=0.866: f_uni=0.262488 nats | c_FL(rigorous lin)=0.000015 | tilde_kappa(quenched)=0.118042 | kappa(annealed)=0.259852
+  alpha=0.900: f_uni=0.227044 nats | c_FL(rigorous lin)=0.000000 | tilde_kappa(quenched)=0.072747 | kappa(annealed)=0.225348
+  alpha=0.950: f_uni=0.160843 nats | c_FL(rigorous lin)=0.000000 | tilde_kappa(quenched)=0.011739 | kappa(annealed)=0.160246
 
 ==============================================================================
 BLOCK 2: Part (a) -- Learned Information I(phi; sigma_S): Contiguous vs Uniform
@@ -41,25 +45,61 @@ Contiguous-block bulk integral C(K) = (1/K) * int I_K(u) du (L -> inf kernel):
   ell= 8 (K=64): I_K(0)/K=0.04561 | C(K)=0.20944 +/- 0.00675
 
 ==============================================================================
-BLOCK 3: Part (b) -- Fourier Mode Sandwich, Sublinear Scaling & Capacity
+BLOCK 3: Part (b) -- Contiguous Small-K, Matrix Sandwich & Uniform M_1/2
 ==============================================================================
-Sandwich L=16 K=16 blk: red0(LM/IS/VT/NL)=0.6702/0.6734/0.6785/0.8787 | M(LM/IS/VT/NL)=1/1/1/1
-Sandwich L=16 K=16 uni: red0(LM/IS/VT/NL)=0.7337/0.7379/0.7408/0.9764 | M(LM/IS/VT/NL)=1/1/1/2
-Sandwich L=32 K=64 blk: red0(LM/IS/VT/NL)=0.8072/0.8136/0.8181/0.8920 | M(LM/IS/VT/NL)=1/1/1/1
-Sandwich L=32 K=64 uni: red0(LM/IS/VT/NL)=0.9074/0.9126/0.9168/0.9933 | M(LM/IS/VT/NL)=1/1/1/11
+Contiguous square zero-mode reduction 1 - R_0(S_blk) across small K (Request 1):
+  L=  4 ell=1 (K= 1, ln(N/K)= 2.77) | LM=0.15831 VT=0.15901 NL=0.79207 | 4*bar_w^2=0.15831
+  L=  4 ell=2 (K= 4, ln(N/K)= 1.39) | LM=0.42555 VT=0.42870 NL=0.92938 | 4*bar_w^2=0.15831
+  L=  4 ell=3 (K= 9, ln(N/K)= 0.58) | LM=0.62849 VT=0.63425 NL=0.98366 | 4*bar_w^2=0.15831
+  L=  4 ell=4 (K=16, ln(N/K)= 0.00) | LM=0.75318 VT=0.76094 NL=1.00000 | 4*bar_w^2=0.15831
+  L= 16 ell=1 (K= 1, ln(N/K)= 5.55) | LM=0.14917 VT=0.15005 NL=0.67299 | 4*bar_w^2=0.14917
+  L= 16 ell=2 (K= 4, ln(N/K)= 4.16) | LM=0.38418 VT=0.38800 NL=0.77958 | 4*bar_w^2=0.14917
+  L= 16 ell=3 (K= 9, ln(N/K)= 3.35) | LM=0.55647 VT=0.56300 NL=0.83825 | 4*bar_w^2=0.14917
+  L= 16 ell=4 (K=16, ln(N/K)= 2.77) | LM=0.67018 VT=0.67846 NL=0.87870 | 4*bar_w^2=0.14917
+  L= 64 ell=1 (K= 1, ln(N/K)= 8.32) | LM=0.14118 VT=0.14225 NL=0.58587 | 4*bar_w^2=0.14118
+  L= 64 ell=2 (K= 4, ln(N/K)= 6.93) | LM=0.34848 VT=0.35297 NL=0.66561 | 4*bar_w^2=0.14118
+  L= 64 ell=3 (K= 9, ln(N/K)= 6.12) | LM=0.49010 VT=0.49752 NL=0.70925 | 4*bar_w^2=0.14118
+  L= 64 ell=4 (K=16, ln(N/K)= 5.55) | LM=0.57971 VT=0.58891 NL=0.74011 | 4*bar_w^2=0.14118
+  L=256 ell=1 (K= 1, ln(N/K)=11.09) | LM=0.13406 VT=0.13532 NL=0.51880 | 4*bar_w^2=0.13406
+  L=256 ell=2 (K= 4, ln(N/K)= 9.70) | LM=0.31869 VT=0.32378 NL=0.58040 | 4*bar_w^2=0.13406
+  L=256 ell=3 (K= 9, ln(N/K)= 8.89) | LM=0.43708 VT=0.44526 NL=0.61338 | 4*bar_w^2=0.13406
+  L=256 ell=4 (K=16, ln(N/K)= 8.32) | LM=0.50896 VT=0.51893 NL=0.63645 | 4*bar_w^2=0.13406
+  L=256 ell=8 (K=64, ln(N/K)= 6.93) | LM=0.63325 VT=0.64519 NL=0.69352 | 4*bar_w^2=0.13406
 
-Sublinear M_1/2 comparison (L = 64, 128, 256; K = 256, 576, 1024; 5 random draws for uni):
-  L= 64 K= 256 (f=0.0625) | blk: M_vt= 1 | uni: M_vt= 4.4+/-0.5 M_lm= 3.2+/-0.4 (homog pred=3.67)
-  L= 64 K= 576 (f=0.1406) | blk: M_vt= 1 | uni: M_vt= 9.0+/-0.0 M_lm= 9.0+/-0.0 (homog pred=8.37)
-  L= 64 K=1024 (f=0.2500) | blk: M_vt= 3 | uni: M_vt=13.0+/-0.0 M_lm=13.0+/-0.0 (homog pred=15.00)
-  L=128 K= 256 (f=0.0156) | blk: M_vt= 1 | uni: M_vt= 3.8+/-0.4 M_lm= 2.6+/-0.5 (homog pred=3.56)
-  L=128 K= 576 (f=0.0352) | blk: M_vt= 1 | uni: M_vt= 9.0+/-0.0 M_lm= 9.0+/-0.0 (homog pred=8.10)
-  L=128 K=1024 (f=0.0625) | blk: M_vt= 1 | uni: M_vt=13.0+/-0.0 M_lm=12.8+/-0.4 (homog pred=14.52)
-  L=256 K= 256 (f=0.0039) | blk: M_vt= 1 | uni: M_vt= 2.8+/-0.4 M_lm= 2.4+/-0.5 (homog pred=3.45)
-  L=256 K= 576 (f=0.0088) | blk: M_vt= 1 | uni: M_vt= 9.0+/-0.0 M_lm= 9.0+/-0.0 (homog pred=7.85)
-  L=256 K=1024 (f=0.0156) | blk: M_vt= 1 | uni: M_vt=12.6+/-0.5 M_lm=10.8+/-0.4 (homog pred=14.07)
+Exact trace identity & IS vs LMMSE/VT/NL sandwich:
+  Sandwich L=16 K=16 blk: red0(LM/IS/VT/NL)=0.6702/0.6734/0.6785/0.8787 | M(LM/IS/VT/NL)=1/1/1/1
+  Sandwich L=16 K=16 uni: red0(LM/IS/VT/NL)=0.7337/0.7379/0.7408/0.9764 | M(LM/IS/VT/NL)=1/1/1/2
+  Sandwich L=32 K=64 blk: red0(LM/IS/VT/NL)=0.8072/0.8136/0.8181/0.8920 | M(LM/IS/VT/NL)=1/1/1/1
+  Sandwich L=32 K=64 uni: red0(LM/IS/VT/NL)=0.9074/0.9126/0.9168/0.9933 | M(LM/IS/VT/NL)=1/1/1/11
 
-Contiguous zero-mode capacity Cap_L(S_blk) = 1 - R_0^nl:
+Macroscopic contiguous f=1/4 LMMSE lower bound (centered modes, L=16, 32, 64):
+  L=16 (K=  64): mode(0,0) LM=0.87514 | mode(1,0)_anti LM=0.19641 VT=0.19942 NL=0.60211
+  L=32 (K= 256): mode(0,0) LM=0.93036 | mode(1,0)_anti LM=0.38509 VT=0.39523 NL=0.64258
+  L=64 (K=1024): mode(0,0) LM=0.95022 | mode(1,0)_anti LM=0.52807 VT=0.54496 NL=0.66427
+
+Exact discrete-Laplacian identity for logistic C_hat(q) (L=128):
+  n=( 1,0): C_hat=14.550782, Laplacian_id=14.550782, diff=8.60e-13
+  n=( 2,0): C_hat=3.875857, Laplacian_id=3.875857, diff=3.55e-15
+  n=( 4,0): C_hat=1.122637, Laplacian_id=1.122637, diff=1.88e-13
+  n=( 8,0): C_hat=0.424569, Laplacian_id=0.424569, diff=1.07e-13
+  n=(16,0): C_hat=0.248276, Laplacian_id=0.248276, diff=9.27e-14
+
+Sublinear uniform M_1/2: exact Fourier-linear lower bound vs empirical LMMSE & VT (5 draws):
+  L= 64 K= 256 (f=0.0625) | blk: LM=1/VT=1 | uni: FL_ex= 1, FL_emp= 2.4, LM= 3.2+/-0.4, VT= 4.4+/-0.5
+  L= 64 K= 576 (f=0.1406) | blk: LM=1/VT=1 | uni: FL_ex= 9, FL_emp= 7.8, LM= 9.0+/-0.0, VT= 9.0+/-0.0
+  L= 64 K=1024 (f=0.2500) | blk: LM=3/VT=3 | uni: FL_ex= 9, FL_emp=10.6, LM=13.0+/-0.0, VT=13.0+/-0.0
+  L=128 K= 256 (f=0.0156) | blk: LM=1/VT=1 | uni: FL_ex= 1, FL_emp= 1.2, LM= 2.6+/-0.5, VT= 3.8+/-0.4
+  L=128 K= 576 (f=0.0352) | blk: LM=1/VT=1 | uni: FL_ex= 5, FL_emp= 7.4, LM= 9.0+/-0.0, VT= 9.0+/-0.0
+  L=128 K=1024 (f=0.0625) | blk: LM=1/VT=1 | uni: FL_ex= 9, FL_emp= 9.2, LM=12.8+/-0.4, VT=13.0+/-0.0
+  L=256 K= 256 (f=0.0039) | blk: LM=1/VT=1 | uni: FL_ex= 1, FL_emp= 1.2, LM= 2.4+/-0.5, VT= 2.8+/-0.4
+  L=256 K= 576 (f=0.0088) | blk: LM=1/VT=1 | uni: FL_ex= 5, FL_emp= 7.0, LM= 9.0+/-0.0, VT= 9.0+/-0.0
+  L=256 K=1024 (f=0.0156) | blk: LM=1/VT=1 | uni: FL_ex= 9, FL_emp= 9.0, LM=10.8+/-0.4, VT=12.6+/-0.5
+
+High-alpha (> sqrt(3)/2) probit-channel test: nonlinear clipped-probit vs linear ceiling:
+  alpha=0.96 (V_R/v_fast=24.0, m= 5000) mode n=(16,0): exact_lin_ceiling=0.4968 | MC_lin=0.5351 | MC_clipped_probit=0.6771
+  alpha=0.98 (V_R/v_fast=49.0, m=20000) mode n=(16,0): exact_lin_ceiling=0.4527 | MC_lin=0.4632 | MC_clipped_probit=0.5856
+
+Contiguous zero-mode capacity Cap_L(S_blk) = 1 - R_0^nl (upper bound only):
   L= 32 ell= 4 (L/ell= 8.0): Cap=0.80486 | c_cap=-0.08849
   L= 64 ell= 8 (L/ell= 8.0): Cap=0.81704 | c_cap=-0.10702
   L=128 ell= 8 (L/ell=16.0): Cap=0.75066 | c_cap=-0.10910
@@ -137,5 +177,5 @@ Ultra-sparse regime contrast (G0 = 20, simulating ln N ~ 250 >> K = 64):
   G0=20 K=64 blk (Lap):   frac_frozen=0.270 | meanE=22.43 | VarE=284.39 (VarE/K=4.444) | E[10,50,90]=[ 2.03 22.55 45.72]
 
 ==============================================================================
-ALL VERIFICATION ASSERTIONS PASSED in 52.0s.
+ALL VERIFICATION ASSERTIONS PASSED in 53.2s.
 ==============================================================================

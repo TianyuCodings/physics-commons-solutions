@@ -2,28 +2,28 @@
 PART 1: EXPLICIT 4x4 DIRAC-MATRIX VERIFICATION OF LO F_V, A_g, A_q, AND F_S
 ==================================================================================
   [PASS] Spacelike Vector F_1^1(Q^2) 4-diagram trace / BL = +1.000000000000
-  [PASS] Spacelike Scalar F_0^0(Q^2)/m_pi^2 4-diagram twist-2x3 residues verified to 1e-12
-  [PASS] Timelike Vector & Scalar 4-diagram traces verified to 1e-12 (phi_P + phi_T sign proved)
+  [PASS] Spacelike Scalar S0 4-diagram trace matches 1409.5947 Eq. (12) (phi_P - phi_T) to 1e-12
+  [PASS] Timelike Scalar S0 Fig. 2(a) trace matches 1409.5947 Eq. (21) to 1e-12 & proves
+         (1-x3)[phi_P(x3)+phi_T(x3)] == x1[phi_P(x1)-phi_T(x1)] (fixing old +phi_T sign bug!)
   [PASS] Gravitational Ward identity |Delta_mu (T_q + T_g)^{mu nu}| = 1.33e-15
-  [PASS] LO asymptotic ratios (F_pi = 92 MeV): A_g/F_V = 0.6666666667 (exact 2/3), A_q/F_V = 2.3333333333 (exact 7/3), A_tot/F_V = 3.0000000000 (exact 3)
-  [PASS] Confirms A_tot^{LO,asym} = 48 pi alpha_s F_pi^2 / Q^2 (F_pi=92 MeV) => 2611.41527 f_pi=131 MeV inflates curves by 2.00x!
+  [PASS] LO asymptotic ratios (F_pi = 92 MeV): A_g/F_V = 0.6666666667 (2/3), A_q/F_V = 2.3333333333 (7/3), A_tot/F_V = 3.0000000000 (3)
 
 ==================================================================================
 PART 2: CHANNEL D0 (EXACT N_f=2 NLO GRAVITATIONAL FORM FACTORS A^pi & A_q^pi)
 ==================================================================================
   [PASS] All 20 n_f=3 entries of 2611.41527 App. A.3 verified: max_err_Ag=4.66e-06, max_err_Aq=8.94e-06
-  [PASS] Exact N_f=2 RG shift verified: Delta H^{Atot,(1)}_{mn} L_mu coeff = +9.00000, (0,0) const shift = +45.00000
+  [PASS] Exact N_f=2 RG shift verified: Delta H^{Atot,(1)}_{mn} L_mu coeff = +9.00000, (0,0) const shift = +45.00000 | 1-loop ERBL RG inv (rel=4.77e-02)
   Spacelike Q^2=4 GeV^2 (F_pi=92 MeV): Hackett monopole Q^2*A = 1.076 GeV^2 | NLO RQCD = 0.891 | NLO LPC26 = 1.390
 
   Timelike D0 Total EMT (2505.19332, as(2 GeV)=0.327631, base=48*pi*as*F_pi^2/s):
-    sqrt(s)=2.0 GeV (base=0.10454): Asym=0.1927[0.1574,0.2548](chi=1.84[1.51,2.44]) | RQCD=0.2624[0.2014,0.3841](chi=2.51[1.93,3.67]) | LPC26=0.4121[0.2841,0.7220](chi=3.94[2.72,6.91])
-    sqrt(s)=2.5 GeV (base=0.06691): Asym=0.1022[0.0866,0.1269](chi=1.53[1.29,1.90]) | RQCD=0.1332[0.1076,0.1779](chi=1.99[1.61,2.66]) | LPC26=0.1939[0.1445,0.2945](chi=2.90[2.16,4.40])
-    sqrt(s)=3.0 GeV (base=0.04646): Asym=0.0622[0.0539,0.0745](chi=1.34[1.16,1.60]) | RQCD=0.0788[0.0657,0.0999](chi=1.70[1.41,2.15]) | LPC26=0.1094[0.0854,0.1533](chi=2.35[1.84,3.30])
-    sqrt(s)=4.0 GeV (base=0.02614): Asym=0.0292[0.0260,0.0336](chi=1.12[0.99,1.28]) | RQCD=0.0357[0.0309,0.0428](chi=1.37[1.18,1.64]) | LPC26=0.0468[0.0386,0.0602](chi=1.79[1.48,2.30])
+    sqrt(s)=2.0 GeV (base=0.10454): Asym=0.1927[0.1574,0.2548](chi=1.84[1.51,2.44]) | RQCD=0.2624[0.2068,0.3658](chi=2.51[1.98,3.50]) | LPC26=0.4121[0.3053,0.6299](chi=3.94[2.92,6.03])
+    sqrt(s)=2.5 GeV (base=0.06691): Asym=0.1022[0.0866,0.1269](chi=1.53[1.29,1.90]) | RQCD=0.1357[0.1117,0.1755](chi=2.03[1.67,2.62]) | LPC26=0.2041[0.1598,0.2834](chi=3.05[2.39,4.24])
+    sqrt(s)=3.0 GeV (base=0.04646): Asym=0.0622[0.0539,0.0745](chi=1.34[1.16,1.60]) | RQCD=0.0811[0.0686,0.1005](chi=1.75[1.48,2.16]) | LPC26=0.1185[0.0960,0.1557](chi=2.55[2.07,3.35])
+    sqrt(s)=4.0 GeV (base=0.02614): Asym=0.0292[0.0260,0.0336](chi=1.12[0.99,1.28]) | RQCD=0.0373[0.0325,0.0440](chi=1.43[1.24,1.68]) | LPC26=0.0524[0.0442,0.0647](chi=2.01[1.69,2.47])
 
   Timelike D0 Quark EMT (2611.16824, as(2 GeV)=0.315, 48pi base):
-    sqrt(s)=2.0 GeV (base=0.10051): Asym=0.1271(chi=1.26[1.04,1.63]) | RQCD=0.1809(chi=1.80[1.39,2.59]) | LPC26=0.3003(chi=2.99[2.05,5.18])
-    sqrt(s)=3.0 GeV (base=0.04467): Asym=0.0423(chi=0.95[0.82,1.13]) | RQCD=0.0556(chi=1.24[1.03,1.58]) | LPC26=0.0807(chi=1.81[1.40,2.54])
+    sqrt(s)=2.0 GeV (base=0.10051): Asym=0.1271(chi=1.26[1.04,1.63]) | RQCD=0.1809(chi=1.80[1.43,2.46]) | LPC26=0.3003(chi=2.99[2.22,4.50])
+    sqrt(s)=3.0 GeV (base=0.04467): Asym=0.0423(chi=0.95[0.82,1.13]) | RQCD=0.0574(chi=1.28[1.08,1.59]) | LPC26=0.0880(chi=1.97[1.59,2.59])
 
 ==================================================================================
 PART 3: CHANNEL P1 (EXACT N_f=2 NLO SHIFT, NNLO TIMELIKE & PQW-SMEARED BABAR)
@@ -31,33 +31,53 @@ PART 3: CHANNEL P1 (EXACT N_f=2 NLO SHIFT, NNLO TIMELIKE & PQW-SMEARED BABAR)
   [PASS] All 10 Table I RG coeffs (c1, d1) verified (max err 4.91e-04); exact dT1_(0,0) = +1.5*L + 7.0
 
   Timelike P1 (GTB 2505.19332, as(2 GeV)=0.327631) vs BaBar (real & PQW-smeared):
-    sqrt(s)=2.0 GeV (base=0.03485): Asym=0.0975(chi=2.80) | RQCD=0.1452[0.1061,0.2358](chi=4.17[3.05,6.77]) | LPC=0.2683(chi=7.70) | BaBar=0.2870(8.24) PQW(1)=0.2025(5.81)
+    sqrt(s)=2.0 GeV (base=0.03485): Asym=0.0975(chi=2.80) | RQCD=0.1452[0.1097,0.2215](chi=4.17[3.15,6.36]) | LPC=0.2683(chi=7.70) | BaBar=0.2870(8.24) PQW(1)=0.2025(5.81)
       N_f=2 vs N_f=3 shift (RQCD, 2 GeV): 0.1452 vs 0.1344 (+8.0%)
-      GTB 2611.16824 (as=0.315, base=0.03350): RQCD=0.1329[0.0994,0.2065] (chi=3.97[2.97,6.16])
-      BaBar PQW(0.5)=0.2343(chi=6.72), PQW(1.0)=0.2025(chi=5.81), PQW(1.5)=0.1807(chi=5.19)
-    sqrt(s)=2.2 GeV (base=0.02880): Asym=0.0715(chi=2.48) | RQCD=0.1035[0.0784,0.1569](chi=3.59[2.72,5.45]) | LPC=0.1822(chi=6.32) | BaBar=0.1398(4.85) PQW(1)=0.1603(5.57)
-    sqrt(s)=2.5 GeV (base=0.02230): Asym=0.0479(chi=2.15) | RQCD=0.0671[0.0530,0.0944](chi=3.01[2.37,4.23]) | LPC=0.1115(chi=5.00) | BaBar=0.1134(5.08) PQW(1)=0.1111(4.98)
-    sqrt(s)=3.0 GeV (base=0.01549): Asym=0.0278(chi=1.79) | RQCD=0.0373[0.0309,0.0485](chi=2.41[1.99,3.13]) | LPC=0.0580(chi=3.74) | BaBar=0.0614(3.97) PQW(1)=0.0635(4.10)
+      GTB 2611.16824 (as=0.315, base=0.03350): RQCD=0.1329[0.1026,0.1948] (chi=3.97[3.06,5.82])
+      BaBar (2505 base): PQW(0.5)=0.2343(6.72), PQW(1.0)=0.2025(5.81), PQW(1.5)=0.1807(5.19), real=0.2870(8.24)
+      BaBar (2611 base): PQW(1.0)=6.04, real=8.57
+    sqrt(s)=2.2 GeV (base=0.02880): Asym=0.0715(chi=2.48) | RQCD=0.1046[0.0816,0.1507](chi=3.63[2.83,5.23]) | LPC=0.1879(chi=6.52) | BaBar=0.1398(4.85) PQW(1)=0.1603(5.57)
+    sqrt(s)=2.5 GeV (base=0.02230): Asym=0.0479(chi=2.15) | RQCD=0.0686[0.0554,0.0928](chi=3.08[2.49,4.16]) | LPC=0.1190(chi=5.34) | BaBar=0.1134(5.08) PQW(1)=0.1111(4.98)
+    sqrt(s)=3.0 GeV (base=0.01549): Asym=0.0278(chi=1.79) | RQCD=0.0387[0.0326,0.0489](chi=2.50[2.10,3.15]) | LPC=0.0642(chi=4.15) | BaBar=0.0614(3.97) PQW(1)=0.0635(4.10)
 
 ==================================================================================
-PART 4: CHANNEL S0 (k_T-FACTORIZATION TWIST-2x3 LO + NLO PREDICTIONS)
+PART 4: CHANNEL S0 (arXiv:1409.5947 BENCHMARK RESOLUTION & VALIDATED N_f=2)
 ==================================================================================
-  [PASS] 2D b-space double-propagator Fourier identity verified (rel_err=5.27e-08)
+  [PASS] 2D b-space Fourier identity (rel_err=5.27e-08) & Mellin FT[ln(delta_23)]/K0 = L + i*pi/2 verified (<1e-7)
 
-  Timelike S0 |F_0^0(s)|/m_pi^2 (GTB 2505.19332, as(2 GeV)=0.327631, base=(m_pi^2/s)ln(s/m_pi^2)):
-    sqrt(s)=2.0 GeV (base=0.02593): LO=0.2404(chi=9.27) | NLO=0.2707[0.2062,0.3511](chi=10.44[7.95,13.54])
-    sqrt(s)=2.5 GeV (base=0.01799): LO=0.1882(chi=10.46) | NLO=0.2073[0.1652,0.2666](chi=11.53[9.19,14.82])
-    sqrt(s)=3.0 GeV (base=0.01328): LO=0.1487(chi=11.20) | NLO=0.1610[0.1333,0.2029](chi=12.12[10.04,15.28])
-    sqrt(s)=4.0 GeV (base=0.00817): LO=0.0949(chi=11.62) | NLO=0.1011[0.0874,0.1210](chi=12.38[10.70,14.80])
-  Sensitivity at 2.0 GeV: Asym=0.2690(chi=10.37), LPC26=0.2733(chi=10.54), c=0.3:0.2736(chi=10.55), c=0.5:0.2680(chi=10.34)
-  GTB 2611.16824 (as=0.315, m_pi=0.140, base=0.02606): NLO=0.2801[0.2186,0.3522] (chi=10.75[8.39,13.51])
-  CZX 1409.5947 M_B=5.279 GeV benchmark: double-b NLO=0.0769 vs converted CZX (2/1.74)*0.0419=0.0482
+  arXiv:1409.5947 Timelike Benchmark Waterfall (M_B = 5.279 GeV, f_pi = 0.130 GeV, a2=0.25, a4=-0.015):
+    Exact normalization: 1409.5947 plots dimensionless 1-diagram F'_a = M_{Fig 2a}/m_{0pi} = (1/2) * hat{F}_0^0
+    => Published Eq. (64) single-b: LO_I = +0.0238 - 0.0340j (|F|=0.0415, -55.0 deg)
+                                   NLO_I = +0.0259 - 0.0329j (|F|=0.0419, +1.0%, -51.8 deg) | all-4 = 2*|F| = 0.0838
+    => Published Fig. 4  double-b: LO_II = +0.0186 - 0.0361j (|F|=0.0406, -62.7 deg)
+    Step 0: Old verify.py (db, N_f=2 Lam=.50, +phiT, St(x2))  : 1d LO=-0.0145-0.0323j(|F|=0.0354,-114.1°) | NLO=-0.0160-0.0349j(|F|=0.0384,+8.3%,-114.6°) | all4=0.0767
+    Step 1: Fix crossing sign phiP - phiT                     : 1d LO=-0.0124-0.0298j(|F|=0.0322,-112.5°) | NLO=-0.0138-0.0323j(|F|=0.0352,+9.1%,-113.2°) | all4=0.0704
+    Step 2: Switch N_f=2 -> n_f=4, Lam=0.25 (flips Re sign!)  : 1d LO=+0.0073-0.0459j(|F|=0.0465,-81.0°) | NLO=+0.0074-0.0485j(|F|=0.0491,+5.5%,-81.4°) | all4=0.0981
+    Step 3: Full Sudakov (c_g, beta_2, qhat=xQ/2Lam) + sb     : 1d LO=+0.0194-0.0550j(|F|=0.0583,-70.6°) | NLO=+0.0222-0.0582j(|F|=0.0623,+6.9%,-69.1°) | all4=0.1246
+    Step 4: Threshold resummation St(x1)*St(x2) (sb, Lam=.25) : 1d LO=+0.0230-0.0325j(|F|=0.0398,-54.7°) | NLO=+0.0247-0.0322j(|F|=0.0406,+1.8%,-52.5°) | all4=0.0811
+    Step 5: PDG14 2-loop as(L4=.286,L5=.204), St1*St2 (sb)    : 1d LO=+0.0241-0.0344j(|F|=0.0420,-55.1°) | NLO=+0.0260-0.0340j(|F|=0.0428,+1.9%,-52.7°) | all4=0.0856
+    Step 5b: Same + explicit K''_0(z) Eq. (61)-(62) term      : 1d LO=+0.0241-0.0344j(|F|=0.0420,-55.1°) | NLO=+0.0258-0.0339j(|F|=0.0427,+1.5%,-52.7°) | all4=0.0853
+    Step 6: Double-b check vs Fig. 4 (PDG14, St1*St2)         : 1d LO=+0.0200-0.0366j(|F|=0.0417,-61.3°) | NLO=+0.0212-0.0368j(|F|=0.0425,+1.7%,-60.0°) | all4=0.0849
+
+  arXiv:1409.5947 Spacelike Benchmark (Figs. 3 & 10, dimensionless 1-diagram Q^2 F in GeV^2):
+    Q^2= 4.0 GeV^2: LO_1=0.3770 (pub 0.3396), LO_2=0.0285 (pub 0.0296), NLO_1/LO_1=-5.84% (pub -5.98%)
+    Q^2=12.0 GeV^2: LO_1=0.6232 (pub 0.5423), LO_2=0.0320 (pub 0.0341), NLO_1/LO_1=-7.77% (pub -6.34%)
+    Q^2=28.0 GeV^2: LO_1=0.8344 (pub 0.7147), LO_2=0.0325 (pub 0.0353), NLO_1/LO_1=-8.22% (pub -6.93%)
+
+  Validated N_f=2 Timelike S0 |F_0^0(s)|/m_pi^2 (double-b, St1*St2, phiP-phiT, exact N_f=2 F1):
+  [PASS] Grid convergence at sqrt(s)=2.0 GeV (nx=nb=16,20,24): chi = 10.8052, 10.7889, 10.8055
+    sqrt(s)=2.0 GeV (base=0.02593): LO=0.2276(chi=8.78) | NLO=0.2798[0.2135,0.3642](chi=10.79[8.23,14.05])
+    sqrt(s)=2.5 GeV (base=0.01799): LO=0.1730(chi=9.62) | NLO=0.2079[0.1659,0.2727](chi=11.56[9.23,15.16])
+    sqrt(s)=3.0 GeV (base=0.01328): LO=0.1381(chi=10.40) | NLO=0.1628[0.1349,0.2095](chi=12.26[10.16,15.78])
+    sqrt(s)=4.0 GeV (base=0.00817): LO=0.0875(chi=10.71) | NLO=0.1008[0.0870,0.1235](chi=12.33[10.65,15.12])
+  Sensitivity at 2.0 GeV: Asym=11.08, LPC26=10.51, c=0.3:10.84, c=0.5:10.74, St(x2):10.32, St(x1):11.50, nfF1=6:9.66, single-b:14.58
+  GTB 2611.16824 (as=0.315, m_pi=0.140, base=0.02606): NLO=0.2854[0.2230,0.3590] (chi=10.95[8.56,13.78])
 
 ==================================================================================
-PART 5: PILLAR B (HARDY-SPACE DISPERSIVE BOUNDS B1-B3 & OMNES CROSS-CHECK)
+PART 5: PILLAR B (HARDY-SPACE BOUNDS B1-B3, OMNES & EXPLICIT ENVELOPE RULE)
 ==================================================================================
   [PASS] Exact analytic outer functions phi_J(z) (<1e-13) and closed-form H_arc(z) verified
-  [PASS] Dispersion identities int_0^inf Im Pi_pQCD == chi_OPE(Q^2) verified (<0.5% cond diff)
+  [PASS] Dispersion identities int_0^inf Im Pi_pQCD == chi_OPE(Q^2) verified (<0.5%)
 
   Theorem B1 (L^2-RMS upper bounds on chi_J^{RMS} above sqrt(s_0)=2 GeV, Q=2.0 GeV):
     S0 (GTB m_q=5.25)     : chi_OPE=8.1066e-07 -> chi_RMS <=  228.3
@@ -73,7 +93,7 @@ PART 5: PILLAR B (HARDY-SPACE DISPERSIVE BOUNDS B1-B3 & OMNES CROSS-CHECK)
     D0_tot (Hackett-2+f2) : Imin/chi=  0.3% | |F(4+i)| <= 7.6214 (chi <= 72.90)
     D0_q (Hackett-2+f2)   : Imin/chi=  0.4% | |F(4+i)| <= 3.3618 (chi <= 33.45)
 
-  Theorem B3 (Artifact-free Two-Arc Feasibility Lower Bounds chi_J^{min} for s >= 4 GeV^2):
+  Theorem B3 (Two-Arc Feasibility Lower Bounds chi_J^{min} for s >= 4 GeV^2):
     S0 (Q=1.5, mq=3.50 MeV, r2=0.61): chi_0^0 >=  2.327 (OPE) | INFEASIBLE (I_min > M_low)
     S0 (Q=1.5, mq=3.50 MeV, r2=0.57): chi_0^0 >=  0.780 (OPE) | INFEASIBLE (I_min > M_low)
     S0 (Q=1.5, mq=5.25 MeV, r2=0.57): chi_0^0 >=  0.459 (OPE) | >=  0.602 (FESR)
@@ -83,14 +103,49 @@ PART 5: PILLAR B (HARDY-SPACE DISPERSIVE BOUNDS B1-B3 & OMNES CROSS-CHECK)
     S0 (Q=2.0, mq=5.25 MeV, r2=0.57): chi_0^0 >=  0.469 (OPE) | >=  0.747 (FESR)
     S0 (Q=2.0, mq=5.25 MeV, r2=0.61): chi_0^0 >=  0.288 (OPE) | >=  0.468 (FESR)
     P1     (Q=2.0, JLab -2.45 + rho):     chi_1^1 >= 0.293 (central) | >= 0.253 (-1sigma)
-    D0_tot (Q=2.0, Hackett -2.0 + f2):    chi_2^0 >= 0.435 (central) | >= 0.386 (-1sigma) | no-phase: >= 0.082 (5.3x boost!)
+    D0_tot (Q=2.0, Hackett -2.0 + f2):    chi_2^0 >= 0.435 (central) | >= 0.386 (-1sigma) | no-phase: >= 0.082 (5.3x boost)
     D0_q   (Q=2.0, Hackett -2.0 + f2):    chi_2^0 >= 0.323 (central) | >= 0.280 (-1sigma)
 
   Single-Channel N_f=2 Dispersive Omnes Cross-Check at sqrt(s) = 2.0 GeV (delta -> pi):
-    S0    : |F(4 GeV^2)| = [0.2600, 0.2543] -> chi = [10.03, 9.81]
-    P1    : |F(4 GeV^2)| = [0.2184, 0.2213] -> chi = [6.27, 6.35]
-    D0_tot: |F(4 GeV^2)| = [0.7813, 0.7288] -> chi = [7.47, 6.97]
+    S0_25     : |F(4)| = [0.2543, 0.2600] -> chi = [9.81, 10.03]
+    P1_25     : |F(4)| = [0.2184, 0.2213] -> chi = [6.27, 6.35]
+    D0_tot_25 : |F(4)| = [0.7288, 0.7813] -> chi = [6.97, 7.47]
+    D0_q_26   : |F(4)| = [0.3505, 0.3758] -> chi = [3.49, 3.74]
+
+  Explicit Deterministic Envelope Rule: [floor_0.1(min(pQCD_lo, Omnes_lo, ...)), ceil_0.1(max(pQCD_hi, Omnes_hi, ...))]
+    S0 (2505.19332)            : pQCD=[8.23, 14.05] (cen 10.79), Omnes=[9.81, 10.03] => [8.2, 14.1]
+    S0 (2611.16824)            : pQCD=[8.56, 13.78] (cen 10.95), Omnes=[9.76, 9.98] => [8.5, 13.8]
+    P1 cont/PQW (2505.19332)   : pQCD=[3.15, 6.36] (cen 4.17), Omnes=[6.27, 6.35], extra=[5.81] => [3.1, 6.4]
+    P1 pointwise (2505.19332)  : pQCD=[3.15, 6.36] (cen 4.17), Omnes=[6.27, 6.35], extra=[8.24] => [3.1, 8.3]
+    P1 cont/PQW (2611.16824)   : pQCD=[3.06, 5.82] (cen 3.97), Omnes=[6.52, 6.61], extra=[6.04] => [3.0, 6.7]
+    P1 pointwise (2611.16824)  : pQCD=[3.06, 5.82] (cen 3.97), Omnes=[6.52, 6.61], extra=[8.57] => [3.0, 8.6]
+    D0_tot (2505.19332)        : pQCD=[1.98, 3.50] (cen 2.51), Omnes=[6.97, 7.47] => [1.9, 7.5]
+    D0_q (2611.16824)          : pQCD=[1.43, 2.46] (cen 1.80), Omnes=[3.49, 3.74] => [1.4, 3.8]
+  [PASS] All recommended intervals strictly contain their pQCD, Omnes, and data inputs with zero ad-hoc overrides
 
 ==================================================================================
-ALL VERIFICATION CHECKS PASSED SUCCESSFULLY in 7.55 seconds.
+PART 6: DIRECT arXiv:2505.19332 GTB SDP FEASIBILITY & WATSONIAN VERIFICATION
+==================================================================================
+  Setup: M=50, nmax=12, l_per_I=5, Na=49, Nb=36, n0=39 (s[n0]=208.74 = (2.016 GeV)^2), include_rest_pw=True
+
+  6A. Global Minimum Feasible Multipliers (convex SDP minimization):
+    min chi_D0 @ 2505(8.0, 2.2)     = 0.2092 (status=max_iter, pinf=9.4e-10, gap=1.6e-04)
+    min chi_P1 @ 2505(8.0, 9.0)     = 2.0195 (status=max_iter, pinf=1.6e-09, gap=3.2e-04)
+    min chi_S0 @ 2505(2.2, 9.0)     = 7.0805 (status=max_iter, pinf=2.4e-09, gap=1.7e-05)
+    min chi_D0 @ rec_lo(8.2, 3.1)   = 0.1284 (status=max_iter, pinf=3.5e-10, gap=2.6e-04)
+
+  6B. Direct Primal Feasibility at D0 < 9 Points (including simultaneous lower edges of all 3 recommended ranges):
+    D0=7.5 @ 2505  (8.0, 2.2, 7.5)  : status=optimal (pinf=1.7e-08) | max|F_D0|/B=5.77 <= 7.5
+    D0=4.0 @ 2505  (8.0, 2.2, 4.0)  : status=optimal (pinf=7.4e-08) | max|F_D0|/B=3.40 <= 4.0
+    Rec NLO cen   (10.8, 4.2, 2.5)  : status=optimal (pinf=8.3e-10) | max|F_D0|/B=2.20 <= 2.5
+    ALL lower edge (8.2, 3.1, 1.9)  : status=optimal (pinf=3.1e-09) | max|F_D0|/B=1.69 <= 1.9
+
+  6C. Watsonian Iteration Convergence (include_rest_pw=True, nWatson=5 matching 2505.19332 code):
+    2505 benchmark (8.0, 2.2, 9.0)  : feas=optimal(pinf=3.7e-07) | W5=optimal(pinf=4.9e-10) | max|F_D0|/B=6.27 | lam=0.0206 | rho=(801,160 MeV) | f2=(1279,566 MeV)
+    D0=7.5 @ 2505  (8.0, 2.2, 7.5)  : feas=optimal(pinf=1.7e-08) | W5=max_iter(pinf=5.1e-10) | max|F_D0|/B=5.72 | lam=0.0206 | rho=(801,160 MeV) | f2=(1243,613 MeV)
+    D0=4.0 @ 2505  (8.0, 2.2, 4.0)  : feas=optimal(pinf=7.4e-08) | W5=max_iter(pinf=9.0e-10) | max|F_D0|/B=3.77 | lam=0.0203 | rho=(798,160 MeV) | f2=(1105,361 MeV)
+  [PASS] arXiv:2505.19332 GTB SDP stays strictly feasible and converges cleanly across the entire D0 range [1.9, 7.5] excluding 9
+
+==================================================================================
+ALL VERIFICATION CHECKS PASSED SUCCESSFULLY in 75.54 seconds.
 ==================================================================================

@@ -9,19 +9,19 @@ no external conic solvers).
 
 Verifies:
   Suite 1: Perturbative QCD spectral densities (analytic + RAMBO 4-body MC),
-           Cauchy-Schwarz optimality of O_D2^{AA} over O_D2^{LL+RR}, phase-space
-           rescalings kappa_l^I(s), F1 Brodsky-Lepage UV envelope & rho_3(1690)
-           FESR saturation, and S2 Omnes repulsion logarithm.
-  Suite 2: Froissart-Gribov threshold cancellation identity Lambda_l^2 * P_l -> O(1),
-           one-loop ChPT lbar_1,2,3 inversion (catching arXiv:2611.16824 Eq. 4.12 typo),
-           Weinberg tree-level discrete-basis check, and 3-loop S0/P1 pinched FESRs
-           vs arXiv:2505.19332 Tables 5-6.
-  Suite 3: Full 6-channel vs 3-channel Gauge Theory Bootstrap optimization (7 runs
-           at M=40, nmax=16, l_per_I=5, Na=24, Nb=28, 15 Watsonian iterations each),
-           testing:
-             (a) 2x2 ablation: BASE vs FULL x w_el=0 vs w_el=40 (4pi-threshold elasticity)
-             (b) w_el plateau invariance (w_el=40 vs w_el=80)
-             (c) Low-energy chiral-tolerance stability (echi=2e-3 vs 4e-3)
+           4x4 Dirac-matrix Fierz exchange check for D2, Cauchy-Schwarz optimality
+           of O_D2^{AA} over O_D2^{LL+RR}, F1 BL prefactor (C_2(Nc)=Nc*C_F) &
+           rho_3(1690) FESR saturation, and S2 Omnes repulsion logarithm.
+  Suite 2: Froissart-Gribov threshold cancellation identity & exact dispersion
+           relation check on single/double-spectral basis vectors, 1-loop ChPT
+           lbar_1,2,3 inversion, Weinberg tree-level check, and 3-loop S0/P1 FESRs.
+  Suite 3: Pre-Watsonian convex feasible bounds (BASE vs FULL at echi=2e-3),
+           confirming 0% raw polytope narrowing prior to Watsonian saturation.
+  Suite 4: 18-run 6-channel (FULL) vs 3-channel (BASE_sat) GTB comparison with
+           unitarity saturation kept on non-form-factor partial waves (include_rest_pw=True,
+           per Eq. 2.29 of arXiv:2403.10772) across w_el in {0, 40, 80},
+           echi in {2, 4, 8}e-3, single-channel ablations (+S2, +F1), operator/matching
+           controls (S2 env-only, D2 LLRR), 3-seed spreads, and low-spin FG breakdown.
 """
 
 import os
@@ -1801,7 +1801,7 @@ class GTBModel:
         res['val'] = float(vec_x @ res['x'][:self.x_dim])
         return res
 
-    def watson_objective(self, v_prev, include_rest_pw=False, f2_channels=None):
+    def watson_objective(self, v_prev, include_rest_pw=True, f2_channels=None):
         """
         Build the linear functional c_max (to MAXIMIZE, so pass -c_max to solve())
         from previous solution v_prev:
@@ -1859,7 +1859,7 @@ class GTBModel:
 
         return c_max
 
-    def run_watson(self, v_init=None, n_iter=15, include_rest_pw=False, f2_channels=None, tol=1e-6, verbose=False):
+    def run_watson(self, v_init=None, n_iter=15, include_rest_pw=True, f2_channels=None, tol=1e-6, verbose=False):
         """Run Watsonian iteration starting from v_init (or feasibility solve if None)."""
         history = []
         if v_init is None:
@@ -1940,22 +1940,36 @@ class GTBModel:
 # PART D: VERIFICATION SUITES
 # =============================================================================
 
+def _effective_cpu_count():
+    """Return container-aware CPU count (respecting Linux cgroup v2/v1 quotas)."""
+    n_host = os.cpu_count() or 2
+    try:
+        with open("/sys/fs/cgroup/cpu.max") as f:
+            parts = f.read().strip().split()
+            if len(parts) == 2 and parts[0] != "max":
+                quota = int(parts[0])
+                period = int(parts[1])
+                if quota > 0 and period > 0:
+                    return max(1, min(n_host, quota // period))
+    except OSError:
+        pass
+    try:
+        with open("/sys/fs/cgroup/cpu/cpu.cfs_quota_us") as fq, open("/sys/fs/cgroup/cpu/cpu.cfs_period_us") as fp:
+            quota = int(fq.read().strip())
+            period = int(fp.read().strip())
+            if quota > 0 and period > 0:
+                return max(1, min(n_host, quota // period))
+    except OSError:
+        pass
+    return max(1, n_host // 2)
+
+
 def rambo_4body_massless(n_samples, rng):
     r"""
     Generate n_samples unweighted 4-body massless phase-space configurations
-    at total center-of-mass energy sqrt(s) = 1 (s = 1) via exact RAMBO algorithm.
-    Returns momenta p of shape (n_samples, 4, 4) with (E, px, py, pz) and
-    exact total massless 4-body phase-space volume Phi_4(s=1) = 1/(2^15 * 3 * pi^5) * (2pi)^4?
-    Wait: dPhi_4 = prod_{i=1}^4 (d^3 p_i / ((2pi)^3 2 E_i)) * (2pi)^4 delta^4(P - sum p_i)
-                 = 1 / (2^{15} * 3 * pi^5) * s^2  [since Phi_n(s) = (1/(8pi))^{n-1} s^{n-2} / ((n-1)!(n-2)!) * (1/(2pi)^{3n-4})?
-                 Let's check exact formula:
-                 Phi_n(s) = \int prod_{i=1}^n d^3p_i/((2pi)^3 2 E_i) (2pi)^4 delta^4(P - sum p_i)
-                          = 1 / (2*(4pi)^{2n-3} * Gamma(n) * Gamma(n-1)) * s^{n-2}.
-                 Check n=2: 1/(2 * 4pi * 1 * 1) = 1/(8pi). EXACT!
-                 Check n=3: 1/(2 * (4pi)^3 * 2 * 1) * s = s / (256 pi^3). EXACT!
-                 Check n=4: 1/(2 * (4pi)^5 * 6 * 2) * s^2 = s^2 / (24 * 1024 * pi^5) = s^2 / (24576 * pi^5). EXACT!
+    at total center-of-mass energy sqrt(s) = 1 (s = 1) via the RAMBO algorithm.
+    Total 4-body phase-space volume: Phi_4(s=1) = 1 / (24576 * pi^5).
     """
-    # Step 1: isotropic massless 4-vectors q_i with E_i ~ x exp(-x) (Gamma(2, 1))
     c = rng.uniform(-1.0, 1.0, size=(n_samples, 4))
     phi = rng.uniform(0.0, 2.0 * np.pi, size=(n_samples, 4))
     s_th = np.sqrt(np.maximum(1.0 - c * c, 0.0))
@@ -1968,13 +1982,12 @@ def rambo_4body_massless(n_samples, rng):
     q[:, :, 2] = q0 * s_th * np.sin(phi)
     q[:, :, 3] = q0 * c
 
-    # Step 2: boost to rest frame of Q = sum q_i and rescale to sqrt(s) = 1
-    Q = np.sum(q, axis=1)  # (N, 4)
+    Q = np.sum(q, axis=1)
     M = np.sqrt(np.maximum(Q[:, 0]**2 - np.sum(Q[:, 1:]**2, axis=1), 1e-30))
-    b = -Q[:, 1:] / M[:, None]  # (N, 3)
+    b = -Q[:, 1:] / M[:, None]
     gamma = Q[:, 0] / M
     a = 1.0 / (1.0 + gamma)
-    bq = np.sum(b[:, None, :] * q[:, :, 1:], axis=2)  # (N, 4)
+    bq = np.sum(b[:, None, :] * q[:, :, 1:], axis=2)
     p = np.empty_like(q)
     p[:, :, 0] = (gamma[:, None] * q[:, :, 0] + bq) / M[:, None]
     p[:, :, 1:] = (q[:, :, 1:] + b[:, None, :] * (q[:, :, 0] + a[:, None] * bq)[:, :, None]) / M[:, None, None]
@@ -1983,45 +1996,29 @@ def rambo_4body_massless(n_samples, rng):
 
 
 def suite1_qcd_uv_verification():
-    print("\n" + "=" * 88)
-    print("SUITE 1: PERTURBATIVE QCD SPECTRAL DENSITIES, OPTIMALITY, AND FORM-FACTOR ASYMPTOTICS")
-    print("=" * 88)
+    print("\n" + "=" * 92)
+    print("SUITE 1: PERTURBATIVE QCD SPECTRAL DENSITIES, FIERZ ALGEBRA, OPTIMALITY & UV ASYMPTOTICS")
+    print("=" * 92)
 
-    # 1A. F1 (I=1, ell=3) twist-2 spin-3 current
-    # Exact 2-body phase space at s=1 (massless):
-    #   j_{F1} = (1/2) tau^3 bar(psi) sD (i D_D)^2 psi.
-    #   In vacuum-to-q(p1)qbar(p2) at P.Delta = 0 (Delta = (0,0,1,i) or lightlike Delta = (1,0,0,1)
-    #   with P=(sqrt(s),0,0,0) -> wait: for traceless spin-3, P.Delta = 0 uses complex null Delta=(0,1,i,0)!
-    #   With P=(1,0,0,0), p1=(1/2, n/2), p2=(1/2, -n/2), Delta=(0,1,i,0):
-    #     p1.Delta = -(nx + i ny)/2 = -sin(th) e^{i phi} / 2, p2.Delta = -p1.Delta.
-    #   Direct spinor trace for 1 flavor:
-    #     Tr[sD p1 sD^* p2] = 2*(p1.D)(p2.D^*) + 2*(p1.D^*)(p2.D) - 2*(D.D^*)(p1.p2)
-    #     Since D=(0,1,i,0), D^*=(0,1,-i,0): D.D^* = -2, p1.p2 = s/2 = 1/2, |p1.D|^2 = sin^2(th)/4,
-    #     p1.D = -p2.D => Tr = -4 |p1.D|^2 - 2*(-2)*(1/2) = 2 - sin^2(th) = 1 + cos^2(th)?
-    #     Wait: in 2403.10772 Eq. (6.3)/(7.10), Delta is real lightlike with P.Delta = sqrt(s) (NOT 0!),
-    #     projected onto Gegenbauer/traceless spin-3! Check directly against 2403.10772 Eq. (7.10):
-    #     rho_{l, ABCD}(s) = (Nc/(2pi)^4) * (delta_AC delta_BD / pi) * (l+1)/(2^l * l) * B(l+1, l+1) * s^l.
-    #     For isovector j_3^3 = (1/2)(ubar...u - dbar...d), flavor sum = (1/2)^2 + (-1/2)^2 = 1/2!
-    #     Check l=1 (P1): flavor=1/2, (l+1)/(2^l l) B(2,2) = (2/2)*(1/6) = 1/6? Wait: let's check Beta(l+1,l+1)!
-    #     Beta(2,2) = 1!*1!/3! = 1/6; times 2/2 = 1/6; times 1/2 = 1/12; times Nc=3 = 1/4 => 1/(4pi) s! EXACT!
-    #     Check l=3 (F1): Beta(4,4) = 3!*3!/7! = 36/5040 = 1/140;
-    #       (l+1)/(2^l * l) = 4/(8*3) = 1/6; product = 1/840; flavor factor 1/2 => 1/1680!
-    #       rho_{F1}^{LO}(s) = (Nc/(2pi)^4) * s^3 / (1680 pi) = (1/(2pi)^4) * s^3 / (560 pi) for Nc=3!
+    # 1A. F1 (I=1, ell=3) twist-2 spin-3 current (arXiv:2403.10772 Eqs. 6.7, 6.26, 7.10)
     B44 = factorial(3) * factorial(3) / factorial(7)
     coeff_F1_from_2403 = 0.5 * (4.0 / (8.0 * 3.0)) * B44
     assert abs(coeff_F1_from_2403 - 1.0 / 1680.0) < 1e-15
+    # Verify BL coefficient with C_2(Nc) = (Nc^2 - 1)/2 = Nc * C_F (= 4 at Nc=3)
+    C2_Nc = (NC**2 - 1) / 2.0
+    H3 = 1.0 + 0.5 + 1.0 / 3.0
+    bl_F1_coeff = 72.0 * (C2_Nc / (NC**2)) * (1.0 / 4.0 + 2.0 * (H3 - 1.0) / 5.0)
+    assert abs(bl_F1_coeff - 56.0 / 3.0) < 1e-12
     s_test = S0_SCALE
     rhat_F1_inf = float(rho_pqcd_F1(s_test) / kappa_no_beta('F1', s_test))
     print(f"  [F1] rho_LO/(Nc*s^3/(2pi)^4*pi) = {coeff_F1_from_2403:.8f} (exact 1/1680 = {1/1680:.8f})")
+    print(f"  [F1] BL prefactor (C_2(3)=4)    = {bl_F1_coeff:.6f} (exact 56/3 = {56/3:.6f})")
     print(f"  [F1] Asymptotic rhohat_F1(inf)  = {rhat_F1_inf:.6f} (exact 4*Nc/3 = {4*NC/3:.6f})")
     assert abs(rhat_F1_inf - 4.0 * NC / 3.0) < 1e-12
 
-    # Check rho_3(1690) Breit-Wigner contribution to F1 pinched FESR (n=0):
+    # Check rho_3(1690) Breit-Wigner contribution to F1 pinched FESR (n=0)
     M_r3 = 1688.8 / MPI_MEV
     G_r3 = 161.0 / MPI_MEV
-    BR_2pi = 0.236
-    # On resonance peak: Im f_3^1 = (1/2)*BR*(1/pi*sqrt(s/(s-4)))? Better: |S_3^1 - 1| = 2*BR => |F_3^1(M)|^2
-    # In narrow-width BW: F_3^1(s) = F_3^1(0) * M^2 / (M^2 - s - i M Gamma)
     F0_r3 = 0.1021
     bw_sr0, _ = quad(
         lambda x: kappa_channel('F1', x) * (F0_r3**2 * M_r3**4 / ((M_r3**2 - x)**2 + (M_r3 * G_r3)**2))
@@ -2033,47 +2030,43 @@ def suite1_qcd_uv_verification():
         4.0, S0_SCALE
     )
     bw_ratio = bw_sr0 / pqcd_sr0
-    print(f"  [F1] rho_3(1690) BW 2pi / pQCD pinched FESR (n=0) = {bw_ratio:.4f} (comparable to P1/D0 ~0.10)")
+    print(f"  [F1] rho_3(1690) BW 2pi / pQCD pinched FESR (n=0) = {bw_ratio:.4f}")
     assert 0.04 < bw_ratio < 0.20
 
-    # 1B. RAMBO 4-body massless phase-space Monte Carlo verification of S2 and D2 LO spectral densities!
-    # For 4-quark operator O = (bar u Gamma_1 d)(bar u Gamma_2 d):
-    #   Sum over final ubar(p1) d(p2) ubar(p3) d(p4) with symmetry factor (1/2!)(1/2!) = 1/4 for identical
-    #   ubar-ubar and d-d pairs, and factor 2^2 = 4 from Wick contractions (direct + exchange):
-    #   Explicitly:
-    #     |M|^2 = 2 * [ Nc^2 * T_dir(p1,p2;p3,p4) + s_F * Nc * T_exc(p1,p2,p3,p4) ]   (after 1/4 identical-particle factor!)
-    #   Wait: let's compute the EXACT spinor traces for S2, D2^{LL+RR}, and D2^{AA} on 300k RAMBO samples at s=1!
-    #   1) S2: O_S2 = (bar u_L gamma_mu d_L)^2 + (bar u_R gamma_mu d_R)^2
-    #      By Fierz: (bar u_L g_mu d_L)(bar u_L g^mu d_L) is symmetric under d_1 <-> d_2 (+1)!
-    #      For L^2 alone (multiply by 2 for L^2 + R^2 since L and R do not interfere in massless QCD!):
-    #      M_{L}(1,2,3,4) = (vbar_1 g_mu P_L u_2)(vbar_3 g^mu P_L u_4) + (2 <-> 4) [with minus for fermion exchange]
-    #      Wait: Fierz identity for V-A: (vbar_1 g_mu P_L u_4)(vbar_3 g^mu P_L u_2) = +(vbar_1 g_mu P_L u_2)(vbar_3 g^mu P_L u_4)
-    #      (extra minus from Grassmann anticommutation cancels the -1 of Fierz, giving +1!).
-    #      Wait: in color space, direct has delta_{i1 i2} delta_{i3 i4}, exchange has delta_{i1 i4} delta_{i3 i2}.
-    #      Sum over colors: |c_dir + c_exc|^2 -> 2*(Nc^2 + Nc) = 2*Nc*(Nc + 1) times single-contraction spin trace!
-    #      Let's check single-contraction spin trace of |(vbar_1 g_mu P_L u_2)(vbar_3 g^mu P_L u_4)|^2:
-    #        T_{mu nu}(1,2) = Tr[p1 g_mu P_L p2 g_nu P_L] = 2*(p1_mu p2_nu + p1_nu p2_mu - (p1.p2) g_mu_nu - i eps_{mu a nu b} p1^a p2^b)
-    #        T_{mu nu}(1,2) T^{mu nu}(3,4) = 16 * (p1.p3)*(p2.p4)!  (classic V-A squared matrix element!)
-    #      Include BOTH L^2 and R^2 (*2), symmetry factor 1/(2!*2!) = 1/4, and 4 Wick pairings of (1,3)x(2,4):
-    #        Wait: 2 ways to pair ubar(1,3) with two bar-u fields, 2 ways to pair d(2,4) with two d fields = 4 pairings:
-    #        2 pairings give color delta_{12}delta_{34} (amplitude A_12,34 + A_34,12 = 2*A),
-    #        2 pairings give color delta_{14}delta_{32} (amplitude +2*A by Fierz+Grassmann!).
-    #        Sum over colors of |2*A*(delta_{12}delta_{34} + delta_{14}delta_{32})|^2
-    #          = 4 * |A|^2 * (Nc^2 + Nc^2 + 2*Nc) = 8 * Nc * (Nc + 1) * |A|^2!
-    #        Times 1/4 (identical particles) = 2 * Nc * (Nc + 1) * |A|^2!
-    #        Times 2 (L^2 + R^2) = 4 * Nc * (Nc + 1) * 16*(p1.p3)*(p2.p4) = 64 * Nc * (Nc + 1) * (p1.p3)*(p2.p4)!
-    #      Check spectral density convention:
-    #        rho(s) = (1/(2pi)^4) * \int dPhi_4 |M|^2 * (1/2)? Wait: let's check normalization of 2403.10772!
-    #        In 2403.10772 Eq. (7.3): (2pi)^4 rho(s) = \sum_n (2pi)^4 delta^4(P - p_n) |<n|O|0>|^2 = \int dPhi_4 |M|^2!
-    #        WAIT: verify factor of 1 vs 2! For P1: O = (1/2)(ubar g_mu u - dbar g_mu d):
-    #          \int dPhi_2 |M|^2 = (1/(8pi)) * (1/2) * Nc * <(Tr[p1 g_mu p2 g_nu]) / (-3 g^{mu nu})>
-    #          Tr = 4*(2 p1.p2) -> (-g^{mu nu}) * 4*(2 p1_mu p2_nu - p1.p2 g_mu_nu) = 4*(-2 + 4)*(s/2) = 4 s;
-    #          div by 3 spin states -> (4/3) s; wait in 2403.10772 P1 uses Delta=(0,1,i,0) or lightlike Delta with P.Delta = sqrt(s):
-    #          For S2 (scalar!), NO polarization projection needed! Let's check:
-    #          <p1.p3 * p2.p4> over 4-body phase space at s=1: E_1 E_3 = 1/16, average is 1/240!
-    #          Compute: 64 * Nc*(Nc+1) * <p1.p3 * p2.p4> * Phi_4(1)
-    #                 = 64 * Nc*(Nc+1) * (1/240) / (24576 * pi^5) = Nc*(Nc+1) / (92160 * pi^5)!!
-    #          EXACT TO THE LAST DIGIT: 24576 * 240 / 64 = 92160!!
+    # 1B. Explicit 4x4 Weyl-basis Dirac Fierz check for D2 spin-2 null polarization Delta_perp
+    s0_p = np.eye(2, dtype=complex)
+    s1_p = np.array([[0, 1], [1, 0]], dtype=complex)
+    s2_p = np.array([[0, -1j], [1j, 0]], dtype=complex)
+    s3_p = np.array([[1, 0], [0, -1]], dtype=complex)
+    sig = [s0_p, s1_p, s2_p, s3_p]
+    sigb = [s0_p, -s1_p, -s2_p, -s3_p]
+    gam = []
+    for mu in range(4):
+        M4 = np.zeros((4, 4), dtype=complex)
+        M4[:2, 2:] = sig[mu]
+        M4[2:, :2] = sigb[mu]
+        gam.append(M4)
+    g5 = 1j * gam[0] @ gam[1] @ gam[2] @ gam[3]
+    PL = 0.5 * (np.eye(4) - g5)
+    PR = 0.5 * (np.eye(4) + g5)
+    sD = -(gam[1] + 1j * gam[2]) / np.sqrt(2.0)
+    p1_t = np.array([1.0, 0.3, 0.5, 0.2])
+    p2_t = np.array([1.0, -0.3, -0.5, -0.2])
+    ps1 = p1_t[0]*gam[0] - p1_t[1]*gam[1] - p1_t[2]*gam[2] - p1_t[3]*gam[3]
+    ps2 = p2_t[0]*gam[0] - p2_t[1]*gam[1] - p2_t[2]*gam[2] - p2_t[3]*gam[3]
+    fierz_expected = {"LL": -1.0, "RR": -1.0, "LR": 0.0, "AA": -0.5}
+    for name, Aop, Bop in [("LL", sD @ PL, sD @ PL), ("RR", sD @ PR, sD @ PR),
+                           ("LR", sD @ PL, sD @ PR), ("AA", sD @ g5, sD @ g5)]:
+        M1, M2 = ps1 @ g5, ps2 @ g5
+        direct = np.trace(Aop @ M1) * np.trace(Bop @ M2) + np.trace(Aop @ M2) * np.trace(Bop @ M1)
+        exch = -np.trace(Aop @ M1 @ Bop @ M2) - np.trace(Aop @ M2 @ Bop @ M1)
+        ratio_f = (exch / direct).real
+        assert abs(ratio_f - fierz_expected[name]) < 1e-12
+        # Verify zero pseudoscalar (spin-0) contamination
+        assert abs(np.trace(Aop @ g5)) < 1e-12 and abs(np.trace(Aop @ g5 @ Bop @ g5)) < 1e-12
+    print("  [D2 Fierz] 4x4 Dirac check: exch/direct = {-1 (LL), -1 (RR), 0 (LR), -1/2 (AA)}, spin-0 = 0")
+
+    # 1C. RAMBO 4-body massless phase-space Monte Carlo verification of S2 and D2 LO spectral densities
     rng = np.random.default_rng(2025)
     p, phi4 = rambo_4body_massless(500_000, rng)
 
@@ -2084,21 +2077,12 @@ def suite1_qcd_uv_verification():
     p13 = dot4(p1, p3)
     p24 = dot4(p2, p4)
 
-    # S2: (2pi)^4 rho_S2(s=1) = Phi_4 * mean[64 * Nc*(Nc+1) * (p1.p3)*(p2.p4)]
     mc_S2 = phi4 * float(np.mean(64.0 * NC * (NC + 1) * p13 * p24))
     ana_S2 = float(rho_pqcd_S2(1.0) / INV_2PI4)
     rel_S2 = abs(mc_S2 - ana_S2) / ana_S2
     print(f"  [S2] (2pi)^4 rho_LO(s=1): MC = {mc_S2:.6e}, exact = {ana_S2:.6e} (rel diff = {rel_S2:.3%})")
     assert rel_S2 < 0.01
 
-    # D2: pure spin-2 complex null polarization Delta = (0, 1, i, 0)/sqrt(2)
-    #     (Delta^2 = 0, P.Delta = 0, Delta.Delta^* = -1).
-    #     In chiral basis, sigma_bar . Delta = [[0, -sqrt(2)], [0, 0]] is rank-1, so
-    #     (bar u_L sD d_L)^2 is Grassmann-antisymmetric (-1) under d_2 <-> d_4, giving
-    #     color sum 4*Nc*(Nc-1)*T_L(1,2)*T_L(3,4) for LL+RR, where
-    #       T_L(a,b) = |vbar_a sD P_L u_b|^2 = 2*[(pa.D)(pb.D^*) + (pa.D^*)(pb.D) + pa.pb + (pa^0 pb^3 - pa^3 pb^0)] >= 0.
-    #     For O_D2^{AA} = (L - R)^2 = L^2 + R^2 - 2 L R, the mixed-chirality L*R term has no exchange
-    #     interference and adds 4*Nc^2 * T_L(1,2)*T_R(3,4) -> total 4*Nc*(2*Nc - 1)*<T_L*T_L>.
     def TL_spin2(pa, pb, sign_hel=+1.0):
         pab = dot4(pa, pb)
         paD = -(pa[:, 1] + 1j * pa[:, 2]) / np.sqrt(2.0)
@@ -2119,13 +2103,11 @@ def suite1_qcd_uv_verification():
     print(f"  [D2 AA  ] (2pi)^4 rho_LO(s=1): MC = {mc_D2_AA:.6e}, exact = {ana_D2_AA:.6e} (rel diff = {rel_D2_AA:.3%})")
     assert rel_D2_LLRR < 0.01 and rel_D2_AA < 0.01
 
-    # Cauchy-Schwarz optimality ratio: (kappa_AA / rho_AA) / (kappa_LLRR / rho_LLRR) = (2Nc - 1)/(Nc - 1) = 2.5
     ratio_opt = ((kappa_no_beta('D2', s_test, d2_op='AA') / rho_pqcd_D2(s_test, op='AA'))
                  / (kappa_no_beta('D2', s_test, d2_op='LLRR') / rho_pqcd_D2(s_test, op='LLRR')))
     print(f"  [D2] Cauchy-Schwarz tightness ratio (AA / LLRR) = {ratio_opt:.6f} (exact (2Nc-1)/(Nc-1) = {(2*NC-1)/(NC-1):.6f})")
     assert abs(ratio_opt - (2.0 * NC - 1.0) / (NC - 1.0)) < 1e-12
 
-    # S2 Omnes logarithm check: ln(C_S2(s0) / B_pi(2 GeV)) > 0 => repulsive delta_0^2 < 0
     omnes_log = math.log(1.0 / 0.395)
     rhat_S2_s0 = float(rho_pqcd_S2(s_test) / kappa_no_beta('S2', s_test))
     rhat_D2_s0 = float(rho_pqcd_D2(s_test, op='AA') / kappa_no_beta('D2', s_test, d2_op='AA'))
@@ -2135,12 +2117,11 @@ def suite1_qcd_uv_verification():
 
 
 def suite2_analytic_identities():
-    print("\n" + "=" * 88)
-    print("SUITE 2: FROISSART-GRIBOV CANCELLATION, 1-LOOP CHPT INVERSION, BASIS & 3-LOOP FESR")
-    print("=" * 88)
+    print("\n" + "=" * 92)
+    print("SUITE 2: FROISSART-GRIBOV IDENTITIES, 1-LOOP CHPT INVERSION, BASIS & 3-LOOP FESR")
+    print("=" * 92)
 
-    # 2A. Exact Froissart-Gribov threshold cancellation identity:
-    #     lim_{x->4+} Lambda_l(x)^2 * P_l(1 + 8/(x-4)) = (2*l)! / (4^l * (l!)^2)
+    # 2A. Exact Froissart-Gribov threshold cancellation identity
     x_near = 4.0 + 1e-6
     print("  [FG threshold identity] lim_{x->4+} Lambda_l(x)^2 * P_l(1 + 8/(x-4)):")
     for ell in range(6):
@@ -2151,7 +2132,23 @@ def suite2_analytic_identities():
         print(f"    ell={ell}: numeric(x=4+1e-6) = {num_val:.6f}, exact = {ex_val:.6f} (rel={rel:.2e})")
         assert rel < 1e-3
 
-    # 2B. Exact 1-loop ChPT lbar_1, lbar_2, lbar_3 inversion check (verifying corrected lbar_3 formula!)
+    # 2B. Exact Froissart-Gribov dispersive integral check on basis vectors (single & double spectral)
+    basis = GTBAmplitudeBasis(M=40, nmax=16, l_per_I=5, nu0=-20.0)
+    M_hi = 2000
+    phi_hi = (np.arange(1, M_hi + 1) - 0.5) * np.pi / M_hi
+    s_hi = s_from_phi(phi_hi, basis.nu0)
+    ds_hi = ds_dphi(phi_hi, basis.nu0) * (np.pi / M_hi)
+    x_s1 = np.zeros(basis.x_dim); x_s1[1] = 1.0
+    a22_s1_ex = float(basis.a_vec[(2, 2)] @ x_s1)
+    a22_s1_fg = (4.0 / 15.0) * float(np.sum(np.sin(phi_hi) * ds_hi / (s_hi ** 3)))
+    x_r1 = np.zeros(basis.x_dim); x_r1[1 + 2 * basis.nmax] = 1.0
+    a22_r1_ex = float(basis.a_vec[(2, 2)] @ x_r1)
+    z_neg = z_map(-s_hi, basis.nu0).real
+    a22_r1_fg = (4.0 / 15.0) * float(np.sum(np.sin(phi_hi) * (1.0 + 2.0 * z_neg) * ds_hi / (s_hi ** 3)))
+    print(f"  [FG dispersion check] sigma1_1 ratio = {a22_s1_fg/a22_s1_ex:.8f}, rho1_11 ratio = {a22_r1_fg/a22_r1_ex:.8f}")
+    assert abs(a22_s1_fg / a22_s1_ex - 1.0) < 1e-7 and abs(a22_r1_fg / a22_r1_ex - 1.0) < 1e-7
+
+    # 2C. Exact 1-loop ChPT lbar_1, lbar_2, lbar_3 inversion check
     def If_unphys(s):
         r = np.sqrt(4.0 / s - 1.0)
         return 2.0 - 2.0 * r * np.arctan(1.0 / r)
@@ -2189,8 +2186,7 @@ def suite2_analytic_identities():
     print(f"  [1-loop ChPT LECs] recovered (l1,l2,l3)=({l1_r:.5f}, {l2_r:.5f}, {l3_r:.5f}) vs ({l1_t}, {l2_t}, {l3_t})")
     assert abs(l1_r - l1_t) < 1e-4 and abs(l2_r - l2_t) < 1e-4 and abs(l3_r - l3_t) < 1e-4
 
-    # 2C. Discrete basis verification on Weinberg tree-level amplitude
-    basis = GTBAmplitudeBasis(M=40, nmax=16, l_per_I=5, nu0=-20.0)
+    # 2D. Discrete basis verification on Weinberg tree-level amplitude
     lam_W = 1.0 / (32.0 * np.pi * FPI**2)
     rng = np.random.default_rng(7)
     pts, vals = [], []
@@ -2208,13 +2204,11 @@ def suite2_analytic_identities():
     assert abs(basis.a_vec[(2, 0)] @ x_W + 2.0 * lam_W) < 1e-3
     assert np.linalg.norm(basis.Mchi @ x_W) < 1e-8
 
-    # 2D. 3-loop S0 and P1 pinched FESR verification against arXiv:2505.19332 Tables 5 & 6
+    # 2E. 3-loop S0 and P1 pinched FESR verification against arXiv:2505.19332 Tables 5 & 6
     ap = ALPHAS / np.pi
-    # Table 5 (S0, n=0): c0=3.1750e-5, c1=2.4104e-4, c2=2.2490e-3
     pub_S0_0 = MQ**2 * (3.1750e-5 + 2.4104e-4 * ap + 2.2490e-3 * ap**2)
     calc_S0_0, _ = quad(lambda x: rho_pqcd_S0(x) * (1.0 - x / S0_SCALE) * np.exp(-x / S0_SCALE), 4.0, S0_SCALE)
     calc_S0_0 /= S0_SCALE**2
-    # Table 6 (P1, n=0): c0=5.2916e-6, c1=5.2916e-6, c2=2.1597e-5 (arXiv:2505.19332 Table 6)
     pub_P1_0 = 5.2916e-6 + 5.2916e-6 * ap + 2.1597e-5 * ap**2
     calc_P1_0, _ = quad(lambda x: rho_pqcd_P1(x) * (1.0 - x / S0_SCALE) * np.exp(-x / S0_SCALE), 4.0, S0_SCALE)
     calc_P1_0 /= S0_SCALE**2
@@ -2222,160 +2216,311 @@ def suite2_analytic_identities():
     assert abs(calc_S0_0 / pub_S0_0 - 1.0) < 0.01 and abs(calc_P1_0 / pub_P1_0 - 1.0) < 0.01
 
 
-def _run_gtb_job(job):
-    label, chs, w_el, echi, n_iter = job
-    t0 = time.perf_counter()
-    basis = GTBAmplitudeBasis(M=40, nmax=16, l_per_I=5, nu0=-20.0)
-    E_targets = [0.6, 1.0, 1.4, 1.75]
-    E_idx = [int(np.argmin(np.abs(basis.s_grid - (E * 1000.0 / MPI_MEV)**2))) for E in E_targets]
-    n_inel = int(np.sum(basis.s_grid < 16.0))
-    m = GTBModel(basis, uv_channels=chs, Na=24, Nb=28, echi=echi,
-                 s2_uv_mode='match', d2_uv_mode='match')
-    v = m.solve(np.zeros(m.n_vars), tol=1e-5)['x']
-    last_status = 'init'
-    for _ in range(n_iter):
-        c_max = m.watson_objective(v, include_rest_pw=False)
-        if w_el > 0.0:
-            x_p = v[:m.x_dim]
-            for I, ell in basis.channels:
-                sl = basis.ch_slice(I, ell, n_inel)
-                Mr = basis.Mrht[sl]; Mi = basis.Miht[sl]; Mh = basis.Mihh[sl]
-                r_p = Mr @ x_p; i_p = Mi @ x_p
-                c_max[:m.x_dim] += w_el * (r_p @ Mr + i_p @ Mi - np.sum(Mh, axis=0))
-        cn = np.linalg.norm(c_max)
-        if cn > 0.0:
-            c_max = c_max / cn
-        res = m.solve(-c_max, tol=1e-5, max_iter=60)
-        last_status = res['status']
-        v = res['x']
-
-    obs = m.extract_observables(v)
-    lecs = obs['lecs']
-    x = v[:m.x_dim]
-    sl_f1 = basis.ch_slice(1, 3)
-    im_h3 = float((basis.Miht[sl_f1] @ x)[3] * basis.Lambda_ch[(1, 3)][3])
-    return {
-        'label': label,
-        'elapsed': time.perf_counter() - t0,
-        'status': last_status,
-        'lam': lecs['lambda'],
-        'l1': lecs['lbar1'],
-        'l2': lecs['lbar2'],
-        'l3': lecs['lbar3'],
-        'a00': lecs['a_direct'][(0, 0)],
-        'a02': lecs['a_direct'][(2, 0)],
-        'a11_e3': lecs['a_direct'][(1, 1)] * 1e3,
-        'a20_e4': lecs['a_direct'][(0, 2)] * 1e4,
-        'a31_e5': lecs['a_direct'][(1, 3)] * 1e5,
-        'a22_dir_e4': lecs['a_direct'][(2, 2)] * 1e4,
-        'a22_chpt_e4': lecs['a22_chpt'] * 1e4,
-        'imh3_446': im_h3,
-        'S2_deg': [round(float(obs['pw']['S2']['delta_deg'][j]), 1) for j in E_idx],
-        'S2_eta': [round(float(obs['pw']['S2']['eta'][j]), 2) for j in E_idx],
-        'D2_deg': [round(float(obs['pw']['D2']['delta_deg'][j]), 1) for j in E_idx],
-        'D2_eta': [round(float(obs['pw']['D2']['eta'][j]), 2) for j in E_idx],
-        'F1_deg': [round(float(obs['pw']['F1']['delta_deg'][j]), 1) for j in E_idx],
-        'F1_eta': [round(float(obs['pw']['F1']['eta'][j]), 2) for j in E_idx],
-        'radii': {k: round(val['r2_fm2'], 3) for k, val in obs['radii'].items()},
-    }
+def _fg_low_spin(basis, x):
+    """Low-spin (ell <= 3) Froissart-Gribov channel breakdown of 10^4 * a_2^(2) (total and s < 16)."""
+    M_hi = 400
+    phi = (np.arange(1, M_hi + 1) - 0.5) * np.pi / M_hi
+    s = s_from_phi(phi, basis.nu0)
+    ds = ds_dphi(phi, basis.nu0) * (np.pi / M_hi)
+    low_chs = [(0, 0), (0, 2), (1, 1), (1, 3), (2, 0), (2, 2)]
+    names = ['S0', 'D0', 'P1', 'F1', 'S2', 'D2']
+    F_mat = basis.eval_f_matrix(s, low_chs)
+    C2 = {0: 1.0 / 3.0, 1: -0.5, 2: 1.0 / 6.0}
+    z_arg = 1.0 + 8.0 / (s - 4.0)
+    sub16 = s < 16.0
+    tot, sub = {}, {}
+    for idx, ((I, ell), nm) in enumerate(zip(low_chs, names)):
+        im_f = (F_mat[idx] @ x).imag
+        c_leg = np.zeros(ell + 1); c_leg[ell] = 1.0
+        Pl = legval(z_arg, c_leg)
+        integrand = (4.0 / 15.0) * C2[I] * 2.0 * (2 * ell + 1) * (im_f / (s ** 3)) * Pl * ds
+        tot[nm] = round(float(np.sum(integrand)) * 1e4, 3)
+        sub[nm] = round(float(np.sum(integrand[sub16])) * 1e4, 3)
+    return {'tot': tot, 'sub16': sub}
 
 
-def suite3_gtb_conic_verification():
-    print("\n" + "=" * 88)
-    print("SUITE 3: 6-CHANNEL vs 3-CHANNEL GTB CONIC OPTIMIZATION (2x2 ABLATION, PLATEAU & echi)")
-    print("=" * 88)
-    jobs = [
-        ("BASE_w0_e2",   ('S0', 'P1', 'D0'),                     0.0, 2e-3, 15),
-        ("FULL_w0_e2",   ('S0', 'P1', 'D0', 'F1', 'S2', 'D2'),   0.0, 2e-3, 15),
-        ("BASE_w40_e2",  ('S0', 'P1', 'D0'),                    40.0, 2e-3, 15),
-        ("FULL_w40_e2",  ('S0', 'P1', 'D0', 'F1', 'S2', 'D2'),  40.0, 2e-3, 15),
-        ("FULL_w80_e2",  ('S0', 'P1', 'D0', 'F1', 'S2', 'D2'),  80.0, 2e-3, 15),
-        ("BASE_w40_e4",  ('S0', 'P1', 'D0'),                    40.0, 4e-3, 15),
-        ("FULL_w40_e4",  ('S0', 'P1', 'D0', 'F1', 'S2', 'D2'),  40.0, 4e-3, 15),
+def _run_worker_task(task):
+    kind = task[0]
+    if kind == 'bounds':
+        _, tag, chs, echi, obs_subset = task
+        t0 = time.perf_counter()
+        basis = GTBAmplitudeBasis(M=40, nmax=16, l_per_I=5, nu0=-20.0)
+        E_targets = [0.6, 1.0, 1.4, 1.75]
+        E_idx = [int(np.argmin(np.abs(basis.s_grid - (E * 1000.0 / MPI_MEV)**2))) for E in E_targets]
+        m = GTBModel(basis, uv_channels=chs, Na=24, Nb=28, echi=echi,
+                     s2_uv_mode='match', d2_uv_mode='match')
+        all_specs = {
+            "lam": (basis.lam_vec, 1.0),
+            "a22": (basis.a_vec[(2, 2)], 1e4),
+            "Reh_S2_1.78": (basis.Mrht[basis.ch_slice(2, 0)][E_idx[3]] * basis.Lambda_ch[(2, 0)][E_idx[3]], 1.0),
+            "Reh_D2_1.78": (basis.Mrht[basis.ch_slice(2, 2)][E_idx[3]] * basis.Lambda_ch[(2, 2)][E_idx[3]], 1.0),
+            "Reh_F1_1.78": (basis.Mrht[basis.ch_slice(1, 3)][E_idx[3]] * basis.Lambda_ch[(1, 3)][E_idx[3]], 1.0),
+        }
+        out = {}
+        for name in obs_subset:
+            vec, sc = all_specs[name]
+            rlo = m.minimize_x_linear(vec, tol=1e-5, max_iter=60)
+            rhi = m.maximize_x_linear(vec, tol=1e-5, max_iter=60)
+            out[name] = (round(rlo['val'] * sc, 4), round(rhi['val'] * sc, 4), rlo['status'], rhi['status'])
+        return {'kind': 'bounds', 'label': tag, 'elapsed': time.perf_counter() - t0, 'bounds': out}
+
+    elif kind == 'gtb':
+        (_, label, chs, w_el, echi, n_iter, include_rest_pw, seed_mode, s2_mode, d2_op, do_fg) = task
+        t0 = time.perf_counter()
+        basis = GTBAmplitudeBasis(M=40, nmax=16, l_per_I=5, nu0=-20.0)
+        E_targets = [0.6, 1.0, 1.4, 1.75]
+        E_idx = [int(np.argmin(np.abs(basis.s_grid - (E * 1000.0 / MPI_MEV)**2))) for E in E_targets]
+        n_inel = int(np.sum(basis.s_grid < 16.0))
+        m = GTBModel(basis, uv_channels=chs, Na=24, Nb=28, echi=echi,
+                     s2_uv_mode=s2_mode, d2_uv_mode='match', d2_op=d2_op)
+        if seed_mode == 'zero':
+            v = m.solve(np.zeros(m.n_vars), tol=1e-5)['x']
+        elif seed_mode == 'max_lam':
+            v = m.maximize_x_linear(basis.lam_vec, tol=1e-5)['x']
+        elif seed_mode == 'min_lam':
+            v = m.minimize_x_linear(basis.lam_vec, tol=1e-5)['x']
+        else:
+            raise ValueError(seed_mode)
+
+        last_status = 'init'
+        for _ in range(n_iter):
+            c_max = m.watson_objective(v, include_rest_pw=include_rest_pw)
+            if w_el > 0.0:
+                x_p = v[:m.x_dim]
+                for I, ell in basis.channels:
+                    sl = basis.ch_slice(I, ell, n_inel)
+                    Mr = basis.Mrht[sl]; Mi = basis.Miht[sl]; Mh = basis.Mihh[sl]
+                    r_p = Mr @ x_p; i_p = Mi @ x_p
+                    c_max[:m.x_dim] += w_el * (r_p @ Mr + i_p @ Mi - np.sum(Mh, axis=0))
+            cn = np.linalg.norm(c_max)
+            if cn > 0.0:
+                c_max = c_max / cn
+            res = m.solve(-c_max, tol=1e-5, max_iter=60)
+            last_status = res['status']
+            v = res['x']
+
+        obs = m.extract_observables(v)
+        lecs = obs['lecs']
+        x = v[:m.x_dim]
+        sl_f1 = basis.ch_slice(1, 3)
+        im_h3 = float((basis.Miht[sl_f1] @ x)[3] * basis.Lambda_ch[(1, 3)][3])
+        fg = _fg_low_spin(basis, x) if do_fg else None
+        return {
+            'kind': 'gtb',
+            'label': label,
+            'elapsed': time.perf_counter() - t0,
+            'status': last_status,
+            'lam': lecs['lambda'],
+            'l1': lecs['lbar1'],
+            'l2': lecs['lbar2'],
+            'l3': lecs['lbar3'],
+            'a00': lecs['a_direct'][(0, 0)],
+            'a02': lecs['a_direct'][(2, 0)],
+            'a11_e3': lecs['a_direct'][(1, 1)] * 1e3,
+            'a20_e4': lecs['a_direct'][(0, 2)] * 1e4,
+            'a31_e5': lecs['a_direct'][(1, 3)] * 1e5,
+            'a22_dir_e4': lecs['a_direct'][(2, 2)] * 1e4,
+            'a22_chpt_e4': lecs['a22_chpt'] * 1e4,
+            'imh3_446': im_h3,
+            'S2_deg': [round(float(obs['pw']['S2']['delta_deg'][j]), 1) for j in E_idx],
+            'S2_eta': [round(float(obs['pw']['S2']['eta'][j]), 2) for j in E_idx],
+            'D2_deg': [round(float(obs['pw']['D2']['delta_deg'][j]), 1) for j in E_idx],
+            'D2_eta': [round(float(obs['pw']['D2']['eta'][j]), 2) for j in E_idx],
+            'F1_deg': [round(float(obs['pw']['F1']['delta_deg'][j]), 1) for j in E_idx],
+            'F1_eta': [round(float(obs['pw']['F1']['eta'][j]), 2) for j in E_idx],
+            'radii': {k: round(val['r2_fm2'], 3) for k, val in obs['radii'].items()},
+            'fg': fg,
+        }
+    else:
+        raise ValueError(kind)
+
+
+def suite3_and_4_gtb_verification():
+    print("\n" + "=" * 92)
+    print("SUITES 3 & 4: PRE-WATSONIAN BOUNDS AND 6-CHANNEL vs 3-CHANNEL (Eq. 2.29 BASE_sat) GTB")
+    print("=" * 92)
+    BASE = ('S0', 'P1', 'D0')
+    FULL = ('S0', 'P1', 'D0', 'F1', 'S2', 'D2')
+    BS2 = ('S0', 'P1', 'D0', 'S2')
+    BF1 = ('S0', 'P1', 'D0', 'F1')
+
+    # Canonical presentation order for GTB runs (all baselines use include_rest_pw=True per arXiv:2403.10772 Eq. 2.29)
+    gtb_specs = [
+        # Core 2x2 ablation + plateau + echi scan (zero seed)
+        ("BASE_sat_w0_e2",         BASE,  0.0, 2e-3, 15, True, 'zero',    'match', 'AA',   True),
+        ("FULL_w0_e2",             FULL,  0.0, 2e-3, 15, True, 'zero',    'match', 'AA',   True),
+        ("BASE_sat_w40_e2",        BASE, 40.0, 2e-3, 15, True, 'zero',    'match', 'AA',   True),
+        ("FULL_w40_e2",            FULL, 40.0, 2e-3, 15, True, 'zero',    'match', 'AA',   True),
+        ("BASE_sat_w80_e2",        BASE, 80.0, 2e-3, 15, True, 'zero',    'match', 'AA',   False),
+        ("FULL_w80_e2",            FULL, 80.0, 2e-3, 15, True, 'zero',    'match', 'AA',   False),
+        ("BASE_sat_w40_e4",        BASE, 40.0, 4e-3, 15, True, 'zero',    'match', 'AA',   True),
+        ("FULL_w40_e4",            FULL, 40.0, 4e-3, 15, True, 'zero',    'match', 'AA',   True),
+        ("BASE_sat_w40_e8",        BASE, 40.0, 8e-3, 15, True, 'zero',    'match', 'AA',   False),
+        ("FULL_w40_e8",            FULL, 40.0, 8e-3, 15, True, 'zero',    'match', 'AA',   False),
+        # Single-channel ablations at echi=4e-3 & operator/matching controls at echi=2e-3
+        ("BS2_sat_w40_e4",         BS2,  40.0, 4e-3, 15, True, 'zero',    'match', 'AA',   False),
+        ("BF1_sat_w40_e4",         BF1,  40.0, 4e-3, 15, True, 'zero',    'match', 'AA',   False),
+        ("FULL_s2env_w40_e2",      FULL, 40.0, 2e-3, 15, True, 'zero',    'env',   'AA',   False),
+        ("FULL_d2LLRR_w40_e2",     FULL, 40.0, 2e-3, 15, True, 'zero',    'match', 'LLRR', False),
+        # Multi-seed comparison (zero, max_lam, min_lam) against proper BASE_sat at w_el=40, echi=2e-3
+        ("BASE_sat_w40_e2_maxlam", BASE, 40.0, 2e-3, 15, True, 'max_lam', 'match', 'AA',   False),
+        ("BASE_sat_w40_e2_minlam", BASE, 40.0, 2e-3, 15, True, 'min_lam', 'match', 'AA',   False),
+        ("FULL_w40_e2_maxlam",     FULL, 40.0, 2e-3, 15, True, 'max_lam', 'match', 'AA',   False),
+        ("FULL_w40_e2_minlam",     FULL, 40.0, 2e-3, 15, True, 'min_lam', 'match', 'AA',   False),
     ]
-    n_workers = min(len(jobs), max(1, (os.cpu_count() or 2) // 2))
-    print(f"  Running {len(jobs)} GTB configurations with {n_workers} worker(s) (M=40, nmax=16, 15 Watsonian iters)...")
+    bound_tasks = [
+        ('bounds', 'FULL_e2', FULL, 2e-3, ("lam", "a22")),
+        ('bounds', 'FULL_e2', FULL, 2e-3, ("Reh_S2_1.78", "Reh_D2_1.78", "Reh_F1_1.78")),
+        ('bounds', 'BASE_e2', BASE, 2e-3, ("lam", "a22", "Reh_S2_1.78", "Reh_D2_1.78", "Reh_F1_1.78")),
+    ]
+    # Schedule longest 6-channel FULL tasks first for optimal parallel load balancing
+    all_tasks = [('gtb', *s) for s in gtb_specs if len(s[1]) == 6]
+    all_tasks += bound_tasks[:2]
+    all_tasks += [('gtb', *s) for s in gtb_specs if len(s[1]) < 6]
+    all_tasks += bound_tasks[2:]
+
+    n_workers = min(len(all_tasks), _effective_cpu_count())
+    print(f"  Running {len(gtb_specs)} GTB configurations + 3 convex-bound batches on {n_workers} worker(s) "
+          f"(M=40, nmax=16, 15 Watsonian iters)...", flush=True)
     t0 = time.perf_counter()
     if n_workers == 1:
-        results = [_run_gtb_job(j) for j in jobs]
+        raw_out = [_run_worker_task(tk) for tk in all_tasks]
     else:
         with ProcessPoolExecutor(max_workers=n_workers) as ex:
-            results = list(ex.map(_run_gtb_job, jobs))
-    res_map = {r['label']: r for r in results}
-    print(f"  Completed all {len(jobs)} GTB runs in {time.perf_counter()-t0:.1f}s wall time.\n")
+            raw_out = list(ex.map(_run_worker_task, all_tasks))
+    print(f"  Completed all {len(all_tasks)} tasks in {time.perf_counter() - t0:.1f}s wall time.\n")
 
-    hdr = (f"{'Config':12s} | {'stat':7s} | {'lam':7s} | {'a00':6s} | {'a20e4':5s} | {'a31e5':6s} | "
+    b_map = {}
+    for r in raw_out:
+        if r['kind'] == 'bounds':
+            b_map.setdefault(r['label'], {}).update(r['bounds'])
+    r_map = {r['label']: r for r in raw_out if r['kind'] == 'gtb'}
+    results = [r_map[s[0]] for s in gtb_specs]
+
+    # --- Suite 3 output & assertions: Pre-Watsonian convex feasible bounds ---
+    print("  [Suite 3: Pre-Watsonian convex feasible bounds at echi=2e-3 (no Watsonian saturation)]")
+    for obs in ("lam", "a22", "Reh_S2_1.78", "Reh_D2_1.78", "Reh_F1_1.78"):
+        blo, bhi, _, _ = b_map['BASE_e2'][obs]
+        flo, fhi, _, _ = b_map['FULL_e2'][obs]
+        bw, fw = bhi - blo, fhi - flo
+        red = (1.0 - fw / bw) * 100.0 if bw > 1e-12 else 0.0
+        print(f"    {obs:12s}: BASE [{blo:+9.4f}, {bhi:+9.4f}] | FULL [{flo:+9.4f}, {fhi:+9.4f}] | width red = {red:+5.2f}%")
+        assert abs(red) < 1.0, f"Unexpected pre-Watsonian narrowing on {obs}: {red}%"
+
+    # --- Suite 4 output: Watsonian GTB runs ---
+    print("\n  [Suite 4: Watsonian GTB runs (all baselines include Eq. 2.29 rest-pw saturation)]")
+    hdr = (f"{'Config':22s} | {'stat':7s} | {'lam':7s} | {'a00':6s} | {'a20e4':5s} | {'a31e5':6s} | "
            f"{'a22_dir':7s} | {'a22_chpt':8s} | {'gap':6s} | {'imh3':7s}")
     print(hdr)
     print("-" * len(hdr))
     for r in results:
         gap = r['a22_dir_e4'] - r['a22_chpt_e4']
-        print(f"{r['label']:12s} | {r['status']:7s} | {r['lam']:.5f} | {r['a00']:.4f} | {r['a20_e4']:5.2f} | "
+        print(f"{r['label']:22s} | {r['status']:7s} | {r['lam']:.5f} | {r['a00']:.4f} | {r['a20_e4']:5.2f} | "
               f"{r['a31_e5']:+6.1f} | {r['a22_dir_e4']:+7.3f} | {r['a22_chpt_e4']:+8.3f} | {gap:+6.2f} | {r['imh3_446']:.1e}")
-        print(f"   LECs: l1={r['l1']:+.2f}, l2={r['l2']:+.2f}, l3={r['l3']:+.2f}, a02={r['a02']:+.4f}, a11={r['a11_e3']:.2f}e-3, radii={r['radii']}")
-        print(f"   Probe E=[0.59,1.02,1.44,1.78]GeV: S2={r['S2_deg']} eta={r['S2_eta']} | D2={r['D2_deg']} | F1={r['F1_deg']}")
+        print(f"   LECs: l1={r['l1']:+.2f}, l2={r['l2']:+.2f}, l3={r['l3']:+.2f}, "
+              f"a02={r['a02']:+.4f}, a11={r['a11_e3']:.2f}e-3, radii={r['radii']}")
+        print(f"   Probe E=[0.59,1.02,1.44,1.78]GeV: S2={r['S2_deg']} eta={r['S2_eta']} | "
+              f"D2={r['D2_deg']} eta={r['D2_eta']} | F1={r['F1_deg']} eta={r['F1_eta']}")
 
-    # Quantitative assertions verifying all key scientific claims!
-    b0 = res_map["BASE_w0_e2"]
-    f0 = res_map["FULL_w0_e2"]
-    b40 = res_map["BASE_w40_e2"]
-    f40 = res_map["FULL_w40_e2"]
-    f80 = res_map["FULL_w80_e2"]
-    be4 = res_map["BASE_w40_e4"]
-    fe4 = res_map["FULL_w40_e4"]
+    print("\n  [Low-spin (ell <= 3) Froissart-Gribov channel breakdown of 10^4 * a_2^(2)]")
+    for lbl in ("BASE_sat_w0_e2", "FULL_w0_e2", "BASE_sat_w40_e2", "FULL_w40_e2", "BASE_sat_w40_e4", "FULL_w40_e4"):
+        fg = r_map[lbl]['fg']
+        print(f"    {lbl:16s}: tot={fg['tot']} | sub16={fg['sub16']}")
 
-    # 1. All 7 solves converge to optimal
+    # Summary of echi-scan and 3-seed spreads
+    for tag, lbls in [("echi in {2,4,8}e-3 (BASE_sat)", ["BASE_sat_w40_e2", "BASE_sat_w40_e4", "BASE_sat_w40_e8"]),
+                      ("echi in {2,4,8}e-3 (FULL)    ", ["FULL_w40_e2", "FULL_w40_e4", "FULL_w40_e8"]),
+                      ("3-seed at e2 (BASE_sat)      ", ["BASE_sat_w40_e2", "BASE_sat_w40_e2_maxlam", "BASE_sat_w40_e2_minlam"]),
+                      ("3-seed at e2 (FULL)          ", ["FULL_w40_e2", "FULL_w40_e2_maxlam", "FULL_w40_e2_minlam"])]:
+        s2_102 = [r_map[l]['S2_deg'][1] for l in lbls]
+        s2_144 = [r_map[l]['S2_deg'][2] for l in lbls]
+        s2_178 = [r_map[l]['S2_deg'][3] for l in lbls]
+        d2_144 = [r_map[l]['D2_deg'][2] for l in lbls]
+        d2_178 = [r_map[l]['D2_deg'][3] for l in lbls]
+        a22_v = [r_map[l]['a22_dir_e4'] for l in lbls]
+        print(f"  [Spread {tag}] S2(1.02,1.44,1.78)=({max(s2_102)-min(s2_102):4.1f}, {max(s2_144)-min(s2_144):4.1f}, {max(s2_178)-min(s2_178):4.1f})deg | "
+              f"D2(1.44,1.78)=({max(d2_144)-min(d2_144):4.1f}, {max(d2_178)-min(d2_178):4.1f})deg | "
+              f"10^4 a22 in [{min(a22_v):+.3f}, {max(a22_v):+.3f}]")
+
+    # =========================================================================
+    # Quantitative assertions verifying all revised claims
+    # =========================================================================
+    # 1. All 18 GTB solves converge to optimal
     for r in results:
         assert r['status'] == 'optimal', f"{r['label']} did not converge: {r['status']}"
 
-    # 2. Baseline (w_el=0) reproduces suppressed/wrong-sign a22 with large ChPT offset, huge a31 & unphysical S2 > 50 deg
-    assert (b0['a22_dir_e4'] - b0['a22_chpt_e4']) < -1.2
-    assert b0['a31_e5'] > 150.0 and b0['imh3_446'] > 1e-7
-    assert b0['S2_deg'][2] > 50.0
+    b0 = r_map["BASE_sat_w0_e2"]
+    f0 = r_map["FULL_w0_e2"]
+    b40 = r_map["BASE_sat_w40_e2"]
+    f40 = r_map["FULL_w40_e2"]
+    b80 = r_map["BASE_sat_w80_e2"]
+    f80 = r_map["FULL_w80_e2"]
+    be4 = r_map["BASE_sat_w40_e4"]
+    fe4 = r_map["FULL_w40_e4"]
+    be8 = r_map["BASE_sat_w40_e8"]
+    fe8 = r_map["FULL_w40_e8"]
+    bs2_e4 = r_map["BS2_sat_w40_e4"]
+    bf1_e4 = r_map["BF1_sat_w40_e4"]
+    f_env = r_map["FULL_s2env_w40_e2"]
+    f_llrr = r_map["FULL_d2LLRR_w40_e2"]
 
-    # 3. FULL (w_el=0) fixes S2 to repulsive (<0 deg) and raises F1 (>20 deg) via UV QCD alone,
-    #    while sub-threshold inelasticity still leaves >0.8e-4 ChPT offset and a31 > 150e-5
-    assert all(d < 0.0 for d in f0['S2_deg']) and min(f0['S2_eta']) >= 0.90
-    assert f0['F1_deg'][3] > 20.0
-    assert (f0['a22_dir_e4'] - f0['a22_chpt_e4']) < -0.8 and f0['imh3_446'] > 1e-7 and f0['a31_e5'] > 150.0
+    # 2. w_el=0: sub-threshold inelasticity in F1 injects <-3e-4 into a22 in BOTH BASE_sat and FULL;
+    #    new UV inputs alone barely change the direct-ChPT gap (-1.86 vs -1.69) and leave a22_dir negative (-0.238)
+    assert (b0['a22_dir_e4'] - b0['a22_chpt_e4']) < -1.5 and b0['a31_e5'] > 200.0
+    assert (f0['a22_dir_e4'] - f0['a22_chpt_e4']) < -1.5 and f0['a22_dir_e4'] < 0.0 and f0['a31_e5'] > 200.0
+    assert b0['fg']['sub16']['F1'] < -2.5 and f0['fg']['sub16']['F1'] < -2.5
+    assert b0['S2_deg'][3] > 20.0 and all(d < 0.0 for d in f0['S2_deg'])
 
-    # 4. BASE (w_el=40) removes sub-threshold inelasticity (a22_dir > +1.5, a31 < 15),
-    #    but without UV currents S2 still turns positive (>+10 deg) and F1 stays negative (<0 deg)
-    assert b40['a22_dir_e4'] > 1.5 and b40['a31_e5'] < 15.0 and b40['imh3_446'] < 1e-9
-    assert b40['S2_deg'][3] > 10.0 and b40['F1_deg'][3] < 0.0
+    # 3. w_el=40, echi=2e-3: BOTH BASE_sat and FULL eliminate sub-threshold F1 bias and give a22 ~ +1.71;
+    #    D2 is similar (~31 vs ~34 deg), while S2 sign above 1.4 GeV flips from positive (+25.0) to repulsive (-2.4)
+    assert abs(b40['a22_dir_e4'] - 1.707) < 0.05 and abs(f40['a22_dir_e4'] - 1.712) < 0.05
+    assert abs(b40['a22_dir_e4'] - f40['a22_dir_e4']) < 0.10
+    assert b40['imh3_446'] < 1e-9 and f40['imh3_446'] < 1e-9
+    assert abs(b40['fg']['sub16']['F1']) < 0.1 and abs(f40['fg']['sub16']['F1']) < 0.1
+    assert b40['S2_deg'][3] > 15.0 and all(d < 0.0 for d in f40['S2_deg'])
+    assert abs(b40['D2_deg'][3] - f40['D2_deg'][3]) < 5.0
 
-    # 5. FULL (w_el=40) achieves BOTH: stable direct a22 matching 1-loop ChPT & CGL (+1.70 +/- 0.13),
-    #    physical a31 ~ 5.4e-5 (CGL 5.6), a20 ~ 16.7e-4, strictly repulsive elastic S2, and positive F1!
-    assert 1.4 <= f40['a22_dir_e4'] <= 2.1
-    assert abs(f40['a22_dir_e4'] - f40['a22_chpt_e4']) < 0.40
-    assert 3.0 <= f40['a31_e5'] <= 8.0
-    assert 15.0 <= f40['a20_e4'] <= 18.5
-    assert f40['imh3_446'] < 1e-9
-    assert all(d < 0.0 for d in f40['S2_deg']) and min(f40['S2_eta']) >= 0.90
-    assert f40['F1_deg'][3] > 0.0
+    # 4. w_el=80 plateau: both BASE_sat (+1.704) and FULL (+1.649) stay near w_el=40
+    assert abs(b80['a22_dir_e4'] - b40['a22_dir_e4']) < 0.10
+    assert abs(f80['a22_dir_e4'] - f40['a22_dir_e4']) < 0.10
+    assert all(d < 0.0 for d in f80['S2_deg'])
 
-    # 6. Plateau stability at w_el=80: consistent direct/ChPT agreement, imh3 < 1e-9, repulsive S2, positive F1
-    gap40 = f40['a22_dir_e4'] - f40['a22_chpt_e4']
-    gap80 = f80['a22_dir_e4'] - f80['a22_chpt_e4']
-    assert 1.2 <= f80['a22_dir_e4'] <= 2.1
-    assert abs(gap80) < 0.40 and abs(gap80 - gap40) < 0.15
-    assert f80['imh3_446'] < 1e-9
-    assert all(d < 0.0 for d in f80['S2_deg']) and f80['F1_deg'][3] > 0.0
-    assert abs(f80['lam'] - f40['lam']) / f40['lam'] < 0.05
+    # 5. echi=4e-3: direct a22 roughly doubles in BOTH BASE_sat and FULL (so NOT stable across echi),
+    #    D2 is nearly unchanged (~41 vs ~40 deg), S2 sign near 1.78 GeV still differs (+17.0 vs -2.7),
+    #    F1 develops a rho_3(1690)-like resonance (>120 deg, isolated to +F1), and FULL closes the
+    #    direct-vs-1-loop ChPT gap from -0.68 (BASE_sat) to < 0.05 (isolated to +S2)!
+    assert be4['a22_dir_e4'] > 3.0 and fe4['a22_dir_e4'] > 3.0
+    assert abs(be4['a22_dir_e4'] - be4['a22_chpt_e4']) > 0.5
+    assert abs(fe4['a22_dir_e4'] - fe4['a22_chpt_e4']) < 0.05
+    assert abs(bs2_e4['a22_dir_e4'] - bs2_e4['a22_chpt_e4']) < 0.10
+    assert be4['S2_deg'][3] > 10.0 and all(d < 0.0 for d in fe4['S2_deg']) and all(d < 0.0 for d in bs2_e4['S2_deg'])
+    assert abs(be4['D2_deg'][3] - fe4['D2_deg'][3]) < 5.0
+    assert be4['F1_deg'][3] < 70.0 and fe4['F1_deg'][3] > 120.0 and bf1_e4['F1_deg'][3] > 120.0
 
-    # 7. Chiral-tolerance stability (echi=4e-3): BASE S2/D2 explode (>+100 deg), whereas FULL holds S2 repulsive (<0),
-    #    prevents fake D2 resonance (<50 deg), generates rho_3(1690)-like F1 (>100 deg), and matches ChPT a22 (<0.1e-4)!
-    assert be4['S2_deg'][1] > 100.0 and be4['D2_deg'][3] > 100.0
-    assert all(d < 0.0 for d in fe4['S2_deg']) and fe4['D2_deg'][3] < 50.0
-    assert fe4['F1_deg'][3] > 100.0
-    assert abs(fe4['a22_dir_e4'] - fe4['a22_chpt_e4']) < 0.10
+    # 6. echi in {2, 4, 8}e-3 scan: FULL narrows S2(1.78 GeV) spread by >20x vs BASE_sat and keeps S2 < 0
+    b_s2_span = max(b40['S2_deg'][3], be4['S2_deg'][3], be8['S2_deg'][3]) - min(b40['S2_deg'][3], be4['S2_deg'][3], be8['S2_deg'][3])
+    f_s2_span = max(f40['S2_deg'][3], fe4['S2_deg'][3], fe8['S2_deg'][3]) - min(f40['S2_deg'][3], fe4['S2_deg'][3], fe8['S2_deg'][3])
+    assert b_s2_span > 50.0 and f_s2_span < 3.0 and all(d < 0.0 for d in fe8['S2_deg'])
+
+    # 7. Multi-seed spread at echi=2e-3 (zero, max_lam, min_lam): FULL collapses S2(1.78) from 50.2 deg to 1.1 deg
+    #    and D2(1.78) from 26.7 deg to 2.4 deg against proper BASE_sat
+    b_ms_s2 = [r_map[l]['S2_deg'][3] for l in ("BASE_sat_w40_e2", "BASE_sat_w40_e2_maxlam", "BASE_sat_w40_e2_minlam")]
+    f_ms_s2 = [r_map[l]['S2_deg'][3] for l in ("FULL_w40_e2", "FULL_w40_e2_maxlam", "FULL_w40_e2_minlam")]
+    b_ms_d2 = [r_map[l]['D2_deg'][3] for l in ("BASE_sat_w40_e2", "BASE_sat_w40_e2_maxlam", "BASE_sat_w40_e2_minlam")]
+    f_ms_d2 = [r_map[l]['D2_deg'][3] for l in ("FULL_w40_e2", "FULL_w40_e2_maxlam", "FULL_w40_e2_minlam")]
+    assert (max(b_ms_s2) - min(b_ms_s2)) > 40.0 and (max(f_ms_s2) - min(f_ms_s2)) < 3.0
+    assert (max(b_ms_d2) - min(b_ms_d2)) > 20.0 and (max(f_ms_d2) - min(f_ms_d2)) < 5.0
+
+    # 8. Controls: S2 envelope-only loses repulsion (>+20 deg at 1.78 GeV); D2 LLRR is looser than optimal AA
+    assert f_env['S2_deg'][3] > 20.0
+    assert f_llrr['D2_deg'][3] > f40['D2_deg'][3] + 10.0
 
 
 if __name__ == '__main__':
     t_all = time.perf_counter()
     suite1_qcd_uv_verification()
     suite2_analytic_identities()
-    suite3_gtb_conic_verification()
-    print("\n" + "=" * 88)
+    suite3_and_4_gtb_verification()
+    print("\n" + "=" * 92)
     print(f"ALL VERIFICATION SUITES PASSED (total elapsed: {time.perf_counter() - t_all:.1f}s)")
-    print("=" * 88)
+    print("=" * 92)
